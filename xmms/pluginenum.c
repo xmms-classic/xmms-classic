@@ -19,17 +19,7 @@
  */
 #include "xmms.h"
 
-#ifdef HPUX
-# include <dl.h>
-#else
-# include <dlfcn.h>
-#endif
-
-#ifdef HPUX
-# define SHARED_LIB_EXT ".sl"
-#else
-# define SHARED_LIB_EXT ".so"
-#endif
+#include <dlfcn.h>
 
 #ifndef RTLD_NOW
 # define RTLD_NOW 0
@@ -223,50 +213,22 @@ void init_plugins(void)
 
 static void* open_dynamic_lib(char *filename)
 {
-#ifdef HPUX
-	return shl_load(filename, BIND_DEFERRED, 0);
-#else
 	return dlopen(filename, RTLD_NOW);
-#endif
 }
 
 static void close_dynamic_lib(void* handle)
 {
-#ifdef HPUX
-	shl_t h = handle;
-	shl_unload(h);
-#else
 	dlclose(handle);
-#endif
 }
 
 static void* find_dynamic_symbol(void *handle, char *symbol)
 {
-#ifdef HPUX
-	void *gpi;
-	shl_t h = handle;
-	if ((shl_findsym(&h, symbol, TYPE_PROCEDURE, &gpi)) != 0)
-		gpi = NULL;
-	return gpi;
-#else
-#ifdef SYMBOL_PREFIX
-	char *sym = g_strconcat(SYMBOL_PREFIX, symbol, NULL);
-	void *symh = dlsym(handle, sym);
-	g_free(sym);
-	return symh;
-#else
 	return dlsym(handle, symbol);
-#endif
-#endif
 }
 
 static void dynamic_lib_error(void)
 {
-#ifdef HPUX
-	perror("Error loading plugin!");
-#else
 	fprintf(stderr, "%s\n", dlerror());
-#endif
 }
 
 static int plugin_check_duplicate(char *filename)
@@ -400,7 +362,7 @@ void scan_plugins(char *dirname)
 		filename = g_strdup_printf("%s/%s", dirname, ent->d_name);
 		if (!stat(filename, &statbuf) && S_ISREG(statbuf.st_mode) &&
 		    (ext = strrchr(ent->d_name, '.')) != NULL)
-			if (!strcmp(ext, SHARED_LIB_EXT))
+			if (!strcmp(ext, ".so"))
 				add_plugin(filename);
 		g_free(filename);
 	}

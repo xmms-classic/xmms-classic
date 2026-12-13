@@ -282,7 +282,6 @@ static void configurewin_check_drive(GtkButton *w, gpointer data)
 			g_string_sprintfa(str, _("\nTotal length: %d:%.2d\n"),
 					  toc.leadout.minute,
 					  toc.leadout.second);
-#ifdef CDDA_HAS_READAUDIO
 			if (dae_track == -1)
 				g_string_sprintfa(str,
 						  _("Digital audio extraction "
@@ -310,9 +309,6 @@ static void configurewin_check_drive(GtkButton *w, gpointer data)
 						  "test failed: %s\n\n"),
 						strerror(-fr));
 			}
-#else
-			g_string_sprintfa(str, "\n");
-#endif
 		}
 		close(fd);
 	}
@@ -427,9 +423,6 @@ static GtkWidget* configurewin_add_drive(struct driveinfo *drive, void *nb)
 	gtk_check_button_set_group(GTK_CHECK_BUTTON(d->dae),
 				   GTK_CHECK_BUTTON(readmode_analog));
 	xmms_box_pack_start(GTK_BOX(readmode_box), d->dae, FALSE, 0);
-#ifndef CDDA_HAS_READAUDIO
-	gtk_widget_set_sensitive(readmode_frame, FALSE);
-#endif
 
 
 	volume_frame = gtk_frame_new(_("Volume control:"));

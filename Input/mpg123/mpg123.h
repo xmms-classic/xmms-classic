@@ -42,13 +42,6 @@ enum {
 #define MAXFRAMESIZE 1792
 #define MAX_SKIP_LENGTH (2000 * 1000)
 
-enum {
-	SYNTH_AUTO,
-	SYNTH_FPU,
-	SYNTH_3DNOW,
-	SYNTH_MMX,
-};
-
 struct id3v1tag_t {
 	char tag[3];
 	char title[30];
@@ -106,9 +99,6 @@ struct frame
 	struct al_table *alloc;
 	int (*synth) (real *, int, unsigned char *, int *);
 	int (*synth_mono) (real *, unsigned char *, int *);
-#ifdef USE_SIMD
-	void (*dct36)(real *,real *,real *,real *,real *);
-#endif
 	int stereo;
 	int jsbound;
 	int single;
@@ -131,7 +121,6 @@ struct frame
 	int original;
 	int emphasis;
 	int framesize;
-	int synth_type;
 };
 
 void mpg123_configure(void);
@@ -155,7 +144,6 @@ typedef struct
 	gchar *id3_format;
 	gboolean title_override, disable_id3v2;
 	int detect_by;
-	int default_synth;
 }
 MPG123Config;
 
@@ -265,25 +253,10 @@ extern void mpg123_huffman_decoder(int, int *);
 extern void mpg123_huffman_count1(int, int *);
 extern int mpg123_get_songlen(struct frame *fr, int no);
 
-#ifdef USE_SIMD
-void mpg123_dct64_mmx(real *,real *,real *);
-int mpg123_synth_1to1_mmx(real *, int, unsigned char *, int *);
-
 void mpg123_dct36(real *,real *,real *,real *,real *);
-void dct36_3dnow(real *,real *,real *,real *,real *);
-int mpg123_synth_1to1_3dnow(real *,int,unsigned char *,int *);
-
-int mpg123_getcpuflags(guint32 *fflags, guint32 *efflags);
-#else
-#define mpg123_getcpuflags(a, b)		\
-do {						\
-	*(a) = 0;				\
-	*(b) = 0;				\
-} while (0)
-#endif
 
 void mpg123_init_layer3(int);
-void mpg123_init_layer2(gboolean);
+void mpg123_init_layer2(void);
 void mpg123_make_decode_tables(long scaleval);
 void mpg123_make_conv16to8_table(void);
 void mpg123_dct64(real *, real *, real *);

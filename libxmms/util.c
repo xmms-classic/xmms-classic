@@ -6,13 +6,6 @@
 
 #ifdef HAVE_SCHED_H
 #include <sched.h>
-#elif defined HAVE_SYS_SCHED_H
-#include <sys/sched.h>
-#endif
-
-#ifdef __FreeBSD__
-#include <sys/types.h>
-#include <sys/sysctl.h>
 #endif
 
 #if TIME_WITH_SYS_TIME
@@ -75,20 +68,10 @@ GtkWidget *xmms_show_message(gchar * title, gchar * text, gchar * button_text, g
 gboolean xmms_check_realtime_priority(void)
 {
 #ifdef HAVE_SCHED_SETSCHEDULER
-#ifdef __FreeBSD__
-	int val = 0;
-	size_t len;
-
-	len = sizeof(val);
-	sysctlbyname("p1003_1b.priority_scheduling", &val, &len, NULL, 0);
-	if ( !val )
-		return FALSE;
+	return sched_getscheduler(0) == SCHED_RR;
+#else
+	return FALSE;
 #endif
-	if (sched_getscheduler(0) == SCHED_RR)
-		return TRUE;
-	else
-#endif
-		return FALSE;
 }
 
 void xmms_usleep(gint usec)

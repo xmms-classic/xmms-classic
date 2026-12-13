@@ -99,9 +99,6 @@
 /* Define to 1 if you have the `getgid' function. */
 #undef HAVE_GETGID
 
-/* Define to 1 if you have the `getmntinfo' function. */
-#undef HAVE_GETMNTINFO
-
 /* Define to 1 if you have the `getpagesize' function. */
 #undef HAVE_GETPAGESIZE
 
@@ -181,9 +178,6 @@
 /* Define to 1 if you have the `munmap' function. */
 #undef HAVE_MUNMAP
 
-/* Define if you have the FreeBSD newpcm driver */
-#undef HAVE_NEWPCM
-
 /* Define to 1 if you have the <nl_types.h> header file. */
 #undef HAVE_NL_TYPES_H
 
@@ -207,9 +201,6 @@
 
 /* Define to 1 if you have the `snprintf' function. */
 #undef HAVE_SNPRINTF
-
-/* Define to 1 if you have the `srandomdev' function. */
-#undef HAVE_SRANDOMDEV
 
 /* Define to 1 if you have the <stddef.h> header file. */
 #undef HAVE_STDDEF_H
@@ -242,20 +233,11 @@
 /* Define to 1 if you have the `strtoul' function. */
 #undef HAVE_STRTOUL
 
-/* Define to 1 if you have the <sys/cdio.h> header file. */
-#undef HAVE_SYS_CDIO_H
-
-/* Define to 1 if you have the <sys/cdrio.h> header file. */
-#undef HAVE_SYS_CDRIO_H
-
 /* Define to 1 if you have the <sys/ioctl.h> header file. */
 #undef HAVE_SYS_IOCTL_H
 
 /* Define to 1 if you have the <sys/param.h> header file. */
 #undef HAVE_SYS_PARAM_H
-
-/* Define to 1 if you have the <sys/sched.h> header file. */
-#undef HAVE_SYS_SCHED_H
 
 /* Define to 1 if you have the <sys/stat.h> header file. */
 #undef HAVE_SYS_STAT_H
@@ -347,14 +329,8 @@
 /* Define to 1 if you have the ANSI C header files. */
 #undef STDC_HEADERS
 
-/* Define to symbol prefix, if any */
-#undef SYMBOL_PREFIX
-
 /* Define if building with IPv6 support */
 #undef USE_IPV6
-
-/* Define if building with ia32 SIMD support */
-#undef USE_SIMD
 
 /* Enable extensions on AIX 3, Interix.  */
 #ifndef _ALL_SOURCE
@@ -398,18 +374,6 @@
 
 /* XF86VidMode extension is present */
 #undef XF86VIDMODE
-
-/* Define if cdrom access is in BSD style */
-#undef XMMS_CDROM_BSD
-
-/* Define if cdrom access uses Darwin variant */
-#undef XMMS_CDROM_BSD_DARWIN
-
-/* Define if cdrom access uses NetBSD variant */
-#undef XMMS_CDROM_BSD_NETBSD
-
-/* Define if cdrom access is in Solaris style */
-#undef XMMS_CDROM_SOLARIS
 
 /* Define to 1 if on MINIX. */
 #undef _MINIX

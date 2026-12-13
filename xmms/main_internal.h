@@ -31,8 +31,6 @@
 #include <fcntl.h>
 #ifdef HAVE_SCHED_H
 # include <sched.h>
-#elif defined HAVE_SYS_SCHED_H
-# include <sys/sched.h>
 #endif
 #include "libxmms/configfile.h"
 #include "libxmms/xmmsctrl.h"

@@ -215,9 +215,6 @@ int main(int argc, char **argv)
 
 	parse_cmd_line(argc, argv, &options);
 
-#ifdef HAVE_SRANDOMDEV
-	srandomdev();
-#else
 	{
 		int fd = open("/dev/urandom", O_RDONLY);
 		if (fd != -1)
@@ -230,7 +227,6 @@ int main(int argc, char **argv)
 		else
 			srandom(time(NULL));
 	}
-#endif
 
 	read_config();
 	saved_window_scale = cfg.window_scale;

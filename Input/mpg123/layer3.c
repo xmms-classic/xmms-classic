@@ -29,12 +29,6 @@ static real tfcos12[3];
 static real cos9[3], cos18[3];
 #endif
 
-#ifdef USE_SIMD
-# define DCT36 (fr->dct36)
-#else
-# define DCT36 mpg123_dct36
-#endif
-
 struct bandInfoStruct
 {
 	int longIdx[23];
@@ -1269,9 +1263,6 @@ do {								\
 	ts[SBLIMIT*(9+(v))] = out1[9+(v)] + tmpval * w[9+(v)];	\
 } while (0)
 
-#ifndef USE_SIMD
-static
-#endif
 void mpg123_dct36(real * inbuf, real * o1, real * o2, real * wintab, real * tsbuf)
 {
 	real tmp[18];
@@ -1598,8 +1589,8 @@ static void III_hybrid(real fsIn[SBLIMIT][SSLIMIT],
 	if (gr_info->mixed_block_flag)
 	{
 		sb = 2;
-		DCT36(fsIn[0],rawout1,rawout2,win[0],tspnt);
-		DCT36(fsIn[1],rawout1+18,rawout2+18,win1[0],tspnt+1);
+		mpg123_dct36(fsIn[0],rawout1,rawout2,win[0],tspnt);
+		mpg123_dct36(fsIn[1],rawout1+18,rawout2+18,win1[0],tspnt+1);
 		rawout1 += 36;
 		rawout2 += 36;
 		tspnt += 2;
@@ -1618,8 +1609,8 @@ static void III_hybrid(real fsIn[SBLIMIT][SSLIMIT],
 	{
 		for (; sb < gr_info->maxb; sb += 2, tspnt += 2, rawout1 += 36, rawout2 += 36)
 		{
-			DCT36(fsIn[sb], rawout1, rawout2, win[bt], tspnt);
-			DCT36(fsIn[sb+1], rawout1+18, rawout2+18, win1[bt], tspnt+1);
+			mpg123_dct36(fsIn[sb], rawout1, rawout2, win[bt], tspnt);
+			mpg123_dct36(fsIn[sb+1], rawout1+18, rawout2+18, win1[bt], tspnt+1);
 		}
 	}
 
@@ -1773,22 +1764,6 @@ int mpg123_do_layer3(struct frame *fr)
 				}
 			}
 		}
-
-#ifdef USE_SIMD
-		if (fr->synth_type == SYNTH_MMX && single < 0)
-		{
-			int i, sb;
-
-			for (sb = 0, i = 0; sb < SBLIMIT; sb++)
-			{
-				for (ss = 0; ss < SSLIMIT; ss++)
-				{
-					hybridIn[0][sb][ss] *= 16384.0;
-					hybridIn[1][sb][ss] *= 16384.0;
-				}
-			}
-		}
-#endif
 		for (ch = 0; ch < stereo1; ch++)
 		{
 			struct gr_info_s *gr_info = &(sideinfo.ch[ch].gr[gr]);
