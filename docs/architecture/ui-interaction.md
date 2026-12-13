@@ -422,7 +422,7 @@ the main thread and:
 3. On output failure (`time == -2`) → error UI + stop
 4. Otherwise update time displays, seekbar, playlist time
 5. **`input_update_vis(time)`** → drain vis queue → built-in + Vis plugins
-6. **`check_ctrlsocket()`** → apply remote commands queued by the control-socket reader thread
+6. **`check_ctrlsocket()`** → apply mutating remote commands queued by the control-socket reader thread
 7. Trigger skinned redraws as needed
 
 ```mermaid
@@ -462,8 +462,8 @@ flowchart LR
     end
 
     subgraph Process["xmms process"]
-        RTH[ctrlsocket reader thread<br/>accept + read commands]
-        SOCK[check_ctrlsocket in idle_func<br/>apply on GTK thread]
+        RTH[ctrlsocket reader thread<br/>getters · playlist edits · queue mutations]
+        SOCK[check_ctrlsocket in idle_func<br/>apply mutations on GTK thread]
         API["Same core APIs as UI<br/>playlist_play, input_*, cfg, show/hide"]
         CHROME[Window show/hide / toggle bits]
     end
@@ -471,7 +471,7 @@ flowchart LR
     CLI --> LIB --> RTH
     GEN --> RTH
     VISP --> RTH
-    RTH --> SOCK
+    RTH -->|"transport / window mutations"| SOCK
     SOCK --> API
     SOCK --> CHROME
 ```
@@ -479,8 +479,8 @@ flowchart LR
 | Mechanism | Role |
 | --- | --- |
 | `setup_ctrlsocket` | Opens the Unix socket and starts the reader thread |
-| Reader thread (`ctrlsocket_func`) | Accepts clients and queues parsed commands |
-| `check_ctrlsocket` (from `idle_func`) | Applies queued commands on the GTK/main thread |
+| Reader thread (`ctrlsocket_func`) | Accepts clients, parses frames, answers read-only getters, applies playlist edits, queues the rest |
+| `check_ctrlsocket` (from `idle_func`) | Applies queued mutations on the GTK/main thread |
 | `libxmms/xmmsctrl*.c` | Client API used by tools and plugins; framing lives in `libxmms/ctrlproto.c` |
 | `CMD_*` enum in `libxmms/ctrlproto.h` | Play, playlist edit, volume, EQ, window toggles, quit, … |
 

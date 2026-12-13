@@ -1,7 +1,540 @@
-## Architecture
+# Architecture
 
-`xmms/` contains GTK4 UI code and playback glue.
-`libxmms/` provides shared helpers and Unix-socket remote control.
-Input, Output, Effect, Visualization, and General plugins load dynamically.
-`Output/core/` holds the byte ring, conversion helpers, timing, and worker loop shared by the built-in output plugins.
-`tests/`, `packaging/`, and `tools/` protect build and release boundaries.
+This is the system-level map of XMMS Classic: what runs in which process, how
+the source tree is layered, which thread owns which state, and which call
+directions are allowed. It is the entry point for developers. The documents in
+[`docs/architecture/`](architecture/README.md) zoom into individual subsystems.
+
+Diagrams use [Mermaid](https://mermaid.js.org/) and render on GitHub and most
+Markdown previewers.
+
+## 1. At a glance
+
+XMMS Classic is a **single-process GTK4 player** with a **classic plugin ABI**.
+The process owns the UI, the playlist, the configuration, and the control
+socket; Input, Output, Effect, Visualization, and General plugins are shared
+objects loaded into that process with `dlopen()`. Audio never passes through
+the UI: an Input plugin decodes, the Effect chain and Output plugin move the
+samples to a device or a file.
+
+| Concern | Answer |
+| --- | --- |
+| Supported platform | Linux on x86-64; other Linux architectures build from the same sources but are not a tested target ([ADR-0005](adr/0005-supported-platform-linux-x86_64.md)) |
+| UI toolkit | GTK4 + GLib 2, on the **X11 backend** (`gdk_set_allowed_backends("x11")`); XWayland on Wayland |
+| Player processes | One per session by default; `wmxmms` and scripts are separate clients |
+| Media path | Input → Effect → Output (`Output/core` effect stage, ring, worker) |
+| Plugin mechanism | `dlopen()` + one exported `get_*plugin_info` symbol per module |
+| Control plane | `AF_UNIX` socket + `libxmms` client API |
+| Persistent state | `~/.xmms/` (config, playlist, skins, user plugins) |
+| Extension headers | `xmms/plugin.h`, `xmms/fullscreen.h`, and the installed `libxmms` headers |
+
+---
+
+## 2. System context (C4 level 1)
+
+Who talks to the player, and through what.
+
+```mermaid
+flowchart LR
+    USER["User<br/>mouse, keyboard, IR / joystick"]
+    subgraph desktop["Linux desktop (X11 or XWayland)"]
+        XMMS["xmms<br/>player process"]
+        DOCK["wmxmms<br/>dock client"]
+        CLIENT["scripts / other clients<br/>libxmms xmms_remote_*"]
+        WM["X11 server + window manager"]
+        DEV["ALSA device<br/>(PipeWire / PulseAudio<br/>via the ALSA layer)"]
+        DISK["Filesystem<br/>music, skins, plugins, ~/.xmms"]
+    end
+    NET["HTTP / Icecast servers"]
+
+    USER -->|"clicks, keys, remote buttons"| XMMS
+    USER -->|"dock buttons"| DOCK
+    XMMS -->|"skinned windows, dialogs"| WM
+    DOCK -->|"dock window"| WM
+    DOCK -->|"control socket"| XMMS
+    CLIENT -->|"control socket"| XMMS
+    XMMS -->|"PCM via libasound"| DEV
+    XMMS <-->|"read audio and skin files,<br/>write config and playlist"| DISK
+    XMMS <-->|"encoded bytes fetched<br/>by Input plugins"| NET
+```
+
+| Actor / system | Relationship |
+| --- | --- |
+| User | Drives the three skinned windows, dialogs, and hotkeys; may use an IR remote or joystick through a General plugin |
+| `wmxmms` | Out-of-process Window Maker dockapp; polls and sends transport commands over `libxmms` |
+| Scripts | Use the command line or `libxmms` to control a running session |
+| X11 server | Owns the windows, input events, and the screen; XMMS uses Xlib for docking, raising, and iconifying |
+| ALSA | The only shipped device backend; on modern desktops it usually reaches PipeWire or PulseAudio through their ALSA plugins |
+| Filesystem | Music, skin archives, plugin `.so` files, and the `~/.xmms` state directory |
+| Network | Only Input plugins that implement streaming (mpg123, Vorbis); there is no HTTP stack in the core |
+
+---
+
+## 3. Processes and containers (C4 level 2)
+
+```mermaid
+flowchart TB
+    subgraph player["xmms process (GTK main loop)"]
+        BIN["xmms binary<br/>UI · playlist · config · control server"]
+        subgraph plugins["dlopen'ed plugin modules"]
+            IN["Input .so"]
+            OUT["Output .so"]
+            FX["Effect .so"]
+            VIS["Visualization .so"]
+            GEN["General .so"]
+        end
+        BIN -->|"scan, dlopen, call vtables"| plugins
+        plugins -->|"injected helpers,<br/>libxmms, exported core symbols"| BIN
+    end
+
+    LIB["libxmms.so<br/>xmms_remote_* · configfile<br/>titlestring · formatter · util"]
+    DOCK["wmxmms"]
+    SCRIPTS["scripts"]
+
+    BIN --- LIB
+    DOCK --> LIB
+    SCRIPTS --> LIB
+    LIB -->|"AF_UNIX socket<br/>$TMPDIR/xmms_user.N"| BIN
+    OUT -.->|"links at build time"| OC["Output/core<br/>noinst static library"]
+```
+
+| Container | Runs in | Responsibility | Notes |
+| --- | --- | --- | --- |
+| **`xmms` binary** | Player process | GTK4 UI, playlist model, playback glue, config, control server, plugin host | Plugins live in the same address space; `-export-dynamic` lets them resolve core symbols |
+| **Plugin modules** | Player process | Decode, transform, render, or control the player | One `.so` per plugin, classified by its `get_*plugin_info` export |
+| **`libxmms.so`** | Player, dock, clients, some plugins | Remote-control client API plus reusable helpers | Installed with public headers |
+| **`wmxmms`** | Its own process | X11 dockapp front-end | No audio code; it controls a running player over the socket and can launch one |
+| **`Output/core`** | Linked into output plugins | Shared ring buffer, prebuffer, timing, worker loop, effect stage; conversion helper for file sinks | Plain static library; no `plugin.h` dependency (see [ADR-0004](adr/0004-output-core-owns-the-pipeline.md)) |
+
+### One instance per session
+
+Each player claims the lowest free Unix socket, `$TMPDIR/xmms_<user>.<n>`, and
+records `n` as its session id. By default `allow_multiple_instances` is off: if
+session 0 is already running, the new process forwards its command line to that
+session over `libxmms` and exits. `-n/--session` targets a specific session, and
+enabling multiple instances lets later launches take the next free index.
+Plugins receive the session id (`xmms_session`) so in-process General and Vis
+plugins can call the same remote API as external clients.
+
+---
+
+## 4. Source tree map
+
+| Path | Artifact | Responsibility |
+| --- | --- | --- |
+| `xmms/` | `xmms` executable | UI shell, skinned widget kit, skin loader, playlist, playback glue, control socket, config |
+| `libxmms/` | `libxmms.so` + installed headers | `xmms_remote_*` client, control wire codec, config files, title formatting, charset/string helpers |
+| `Input/` | `Input/*/.libs/*.so` | Decoders and streamers; produce PCM and drive the playback loop |
+| `Output/` | `Output/*/.libs/*.so` | Sinks: `alsa` (device) and `disk_writer` (file) |
+| `Output/core/` | `liboutputcore.la` (noinst) | Ring, prebuffer, timing, worker thread, effect stage, and the conversion helper used by file sinks |
+| `Effect/` | `Effect/*/.libs/*.so` | In-place PCM transforms (`echo_plugin`, `stereo_plugin`, `voice`) |
+| `Visualization/` | `Visualization/*/.libs/*.so` | Spectrum and scope renderers (`sanalyzer`, `blur_scope`, `opengl_spectrum`) |
+| `General/` | `General/*/.libs/*.so` | Out-of-band integrations (`ir`, `joystick`, `song_change`) |
+| `wmxmms/` | `wmxmms` executable | Window Maker dock client |
+| `tests/` | test programs + scripts | `make check`, golden-image parity, guard tests |
+| `packaging/`, `tools/` | Debian recipes, build/release helpers | Packaging, lint, release and site automation |
+| `docs/` | documentation | This map, subsystem deep dives, ADRs, manual |
+
+`xmms/` is internally split by responsibility. The important groups:
+
+| Group | Modules |
+| --- | --- |
+| Main window | `mainwin_window.c`, `mainwin_view.c`, `mainwin_controls.c`, `mainwin_events.c`, `mainwin_menu*.c`, `mainwin_idle.c` |
+| Playlist model | `playlist.c`, `playlist_playback.c`, `playlist_load.c`, `playlist_sort.c`, `playlist_info.c`, `playlist_api.c`, `playlist_notify.c` |
+| Playlist window | `playlistwin.c`, `playlistwin_content.c`, `playlistwin_input.c`, `playlistwin_dialogs.c`, `playlistwin_menu.c`, `playlistwin_delete.c` |
+| Equalizer | `equalizer.c`, `equalizer_window.c`, `equalizer_keys.c`, `eq_state.c`, `eq_presets*.c` |
+| Skinned windows | `skinnedwin.c`, `skinnedwin_chrome.c`, `skinnedwin_layout.c`, `dock.c` |
+| Widget kit | `widget.c`, `pbutton.c`, `tbutton.c`, `sbutton.c`, `hslider.c`, `textbox.c`, `svis.c`, `menurow.c`, `playstatus.c`, `number.c` |
+| Skin pipeline | `skin.c`, `bmp.c`, `bitmapfont.c`, `defskin/` |
+| Playback glue | `input.c`, `output.c`, `effect.c`, `visualization.c`, `general.c`, `outputplugin.c`, `pluginenum.c` |
+| Control plane | `controlsocket.c`, `controlsocket_actions.c` |
+| Configuration | `mainwin_config.c`, `util_config.c`, `main.h` (`Config cfg`) |
+
+---
+
+## 5. Module boundaries and dependency rules
+
+```mermaid
+flowchart TB
+    subgraph ui["UI layer"]
+        WINDOWS["Skinned windows + dialogs"]
+        WIDGETS["Widget kit + skin"]
+    end
+    subgraph core["Core services"]
+        FACADE["playlist · input · output · effect · vis · general"]
+        IDLE["idle_func"]
+        SOCK["control socket server"]
+        NOTIFY["playlist_notify"]
+        CFG["Config cfg"]
+    end
+    subgraph abi["Extension boundary"]
+        PLUGIN["plugin .so"]
+        ABI["xmms/plugin.h"]
+    end
+    LIB["libxmms"]
+    OC["Output/core"]
+    DOCK["wmxmms"]
+
+    WINDOWS --> WIDGETS
+    WINDOWS --> FACADE
+    WINDOWS --> CFG
+    IDLE --> FACADE
+    SOCK --> FACADE
+    FACADE --> ABI
+    FACADE -->|"vtable calls"| PLUGIN
+    PLUGIN -->|"injected helpers"| FACADE
+    PLUGIN -->|"some plugins"| LIB
+    PLUGIN -->|"output plugins"| OC
+    FACADE --> LIB
+    FACADE --> NOTIFY
+    NOTIFY --> WINDOWS
+    DOCK --> LIB
+```
+
+1. **UI calls core; core does not draw.** Window and dialog code call the
+   playlist/input/output/effect/vis façades. Model changes reach the view
+   through `playlist_notify.c`, which batches events and dispatches them on the
+   main thread. The documented exceptions (skin reload, plugin info dialog) are
+   listed in [playlist-and-streaming.md](architecture/playlist-and-streaming.md#1-playlist-entries-vs-playback).
+2. **Core never links a codec or a device library.** `xmms/` knows the vtable
+   layouts, not libmpg123, libvorbis, or libasound. All of those are resolved
+   inside plugin modules at run time.
+3. **Plugins do not depend on `xmms/*.c` internals.** They include the public
+   `xmms/plugin.h` and, when needed, the public `libxmms` headers, and receive
+   callback fields (`add_vis_pcm`, `set_info`, `output`, …) injected by the core
+   at load time. In-tree plugins also use build-only headers, but the installed
+   ABI is the public plugin and `libxmms` headers, not the private `.c` files.
+4. **`Output/core` is a device- and plugin-agnostic boundary.** It depends
+   only on GLib and pthread. Device operations arrive through `OutputCoreOps`;
+   the effect and conversion stage arrives through `OutputCoreEffectOps`. It
+   must not include `plugin.h` or call `get_current_effect_plugin()` itself.
+5. **`libxmms` is the installed shared library.** `xmms/plugin.h`,
+   `xmms/fullscreen.h`, and the installed `libxmms` headers are public.
+   Everything else in `xmms/`, plus private `libxmms` headers such as
+   `ctrlproto.h` and `xmmsctrl_internal.h`, may change without an ABI promise.
+6. **`wmxmms` is only a client.** It links `libxmms` and X11, never `xmms/`.
+7. **Streaming belongs to Input plugins.** The core treats `http://` like any
+   other filename; the HTTP client and metadata parsing live inside the plugin
+   that claims it.
+
+---
+
+## 6. Inside the player (C4 level 3)
+
+```mermaid
+flowchart TB
+    subgraph ui["UI layer (GTK main thread)"]
+        WINS["main · playlist · equalizer windows"]
+        DLG["preferences · skin browser · about · file dialogs"]
+        WK["widget kit<br/>pbutton · tbutton · hslider · textbox · svis"]
+        SK["skin loader<br/>skin.c · bmp.c · bitmapfont.c"]
+        DK["dock.c"]
+    end
+
+    subgraph services["Core services"]
+        IDLE["idle_func<br/>10 ms timeout"]
+        PL["playlist model<br/>three lists · current entry"]
+        PN["playlist_notify<br/>event queue"]
+        IN["input glue"]
+        OUT["output glue"]
+        FX["effect glue"]
+        VIS["visualization glue"]
+        GEN["general glue"]
+        SOCK["control socket server"]
+        CFG["Config cfg"]
+    end
+
+    subgraph host["Plugin host"]
+        PE["pluginenum<br/>scan · dlopen · classify · enable lists"]
+        VT["plugin vtables"]
+    end
+
+    WINS --> WK
+    WINS --> SK
+    WINS --> DK
+    WINS --> IN
+    WINS --> OUT
+    WINS --> PL
+    WINS --> CFG
+    DLG --> CFG
+    DLG --> SK
+    IDLE --> IN
+    IDLE --> PL
+    IDLE --> VIS
+    IDLE --> SOCK
+    IDLE --> WINS
+    PL --> PN
+    PN --> WINS
+    SOCK --> PL
+    SOCK --> IN
+    SOCK --> WINS
+    IN --> VT
+    OUT --> VT
+    FX --> VT
+    VIS --> VT
+    GEN --> VT
+    PE --> VT
+    PL --> IN
+    IN --> OUT
+```
+
+| Component | Owns | Talks to |
+| --- | --- | --- |
+| Skinned windows | Window chrome, widget lists, drawing surfaces, input events | Widget kit, skin loader, core façades |
+| Dialog windows | Plain GTK4 preferences, skin browser, file/URL dialogs | `cfg`, plugin host, skin loader |
+| Widget kit | Hit-testing and draw callbacks for buttons, sliders, text, and vis | Skin loader; callbacks into windows |
+| Skin loader | `Skin` state, bitmap caching, default skin, archive extraction | `bmp.c`, `defskin/` |
+| `playlist.c` | The playlist, shuffle list, queue, current entry, `PL_LOCK` | `playlist_*` modules |
+| `playlist_notify.c` | View-update events and the main-thread handoff | Playlist model, windows |
+| Input glue | Current input, seek/pause/stop, vis tap, metadata probes | Input vtables, output glue |
+| Output glue | Current output plugin, output selection | Output vtables |
+| Effect glue | Enabled effect list and the pseudo-plugin façade | Effect vtables |
+| Visualization glue | Vis queue, FFT, built-in analyzers, enabled Vis list | Vis vtables, windows |
+| General glue | Enabled General list and lifecycle | General vtables |
+| Control socket | Client sessions, wire framing, deferred replies | Core façades, windows |
+| Config | `Config cfg` and `~/.xmms/config` persistence | All of the above |
+| Plugin host | Loading, classification, enable/disable, cleanup | Every vtable list |
+
+---
+
+## 7. Threads and shared state
+
+```mermaid
+flowchart TB
+    subgraph main["GTK main thread"]
+        GTK["GTK event loop"]
+        IDLE["idle_func (~10 ms)"]
+        UIOPS["window, playlist, config operations"]
+        APPLY["check_ctrlsocket()"]
+        DRAIN["playlist_notify drain"]
+    end
+    subgraph reader["control socket reader"]
+        PARSE["accept, parse CMD_*<br/>answer getters · playlist edits"]
+    end
+    subgraph info["playlist get-info thread"]
+        PROBE["input_get_song_info()"]
+    end
+    subgraph decode["input decode thread (per track)"]
+        DEC["decode → add_vis_pcm → write_audio"]
+    end
+    subgraph worker["output worker (per output core)"]
+        PUMP["ring → write_chunk → device"]
+    end
+
+    GTK --> IDLE
+    IDLE --> APPLY
+    UIOPS -->|"load / viewport snapshot"| PROBE
+    PARSE -->|"packet queue"| APPLY
+    PROBE -->|"notify event"| DRAIN
+    DEC -->|"vis queue"| IDLE
+    DEC -->|"ring buffer"| PUMP
+```
+
+| Thread | Created by | Work | May touch |
+| --- | --- | --- | --- |
+| **GTK main** | `main()` | GTK events, drawing, playlist model, config, applying control commands | Everything on the UI side |
+| **Control socket reader** | `setup_ctrlsocket()` | Accept clients, parse frames, answer read-only getters, apply some playlist edits, queue the rest | Socket buffers, the packet queue, the playlist model under `PL_LOCK`, read-only core queries |
+| **Playlist get-info** | `playlist_start_get_info_thread()` | Probe missing titles and lengths | Copies filenames under `PL_LOCK`, then probes without it |
+| **Input decode** | Each Input plugin's `play_file()` | Decode, tap vis, wait for `buffer_free()`, call `write_audio()` | The plugin's own state, the vis queue, the output ring, metadata callbacks |
+| **Output worker** | `output_core_start()` | Pop chunks, write to the device, maintain timing | The ring and whatever device lock the adapter uses |
+| **Plugin-owned** | Plugins themselves | HTTP buffering, IR/joystick polling, OpenGL drawing | Their own state plus the public APIs |
+
+Shared-state rules:
+
+| State | Guard | Rule |
+| --- | --- | --- |
+| Playlist structure | `playlist_mutex` (`PL_LOCK`, private to the model) | Never hold across file or network I/O; publish snapshots instead |
+| Vis queue | `vis_mutex` | Producer is the decode thread, consumer is `idle_func` |
+| Enabled effect list | `emutex` | Effect enable/disable and `mod_samples`/`query_format` serialize here |
+| Window title text | `title_mutex` | Guards `mainwin_title_text`; `mainwin_set_info_text()` sets it and `idle_func` installs it on the window |
+| Model → view events | `playlist_notify` mutex + main-thread id | Queued events drain in a fixed order on the main thread |
+| Control packet queue | Socket mutexes and condition variables | The socket thread answers getters and applies playlist edits; other mutations wait for the main thread to apply them and reply |
+| Output ring | Single-producer/single-consumer indices | No ring lock; an adapter adds a device lock where the device needs one |
+
+Keep these rules in mind: **GTK and playlist-window drawing on the main
+thread only; audio threads never block on UI; slow I/O happens outside
+`PL_LOCK`; and cross-thread UI updates go through an event queue.**
+
+---
+
+## 8. The audio path on one page
+
+```mermaid
+flowchart LR
+    PL["Playlist entry"] -->|"playlist_play"| IN["input_play<br/>first is_our_file() wins"]
+    IN -->|"play_file"| DEC["Input decode thread"]
+    EQ["Equalizer"] -->|"input_set_eq"| DEC
+    DEC -->|"add_vis_pcm<br/>written_time"| VQ["vis queue"]
+    DEC -->|"write_audio"| W["Output adapter<br/>alsa / disk_writer"]
+    W -->|"Output/core write"| FX["Effect chain<br/>query_format · mod_samples"]
+    FX --> CV["convert → soft volume"]
+    CV --> RING["ring buffer + prebuffer"]
+    RING -->|"worker write_chunk"| DEV["ALSA device<br/>or WAV file"]
+    VQ -->|"idle_func"| VIS["FFT · Vis plugins<br/>skin analyzer"]
+```
+
+Two details matter for readers of the code:
+
+- **The equalizer is input-side.** It goes through `InputPlugin.set_eq`, not
+  through the Effect chain, so only decoders that implement it filter audio.
+- **Effects and conversion run on the producer side.** The adapter's
+  `OutputCoreEffectOps.process` is called from `output_core_write()` on the
+  decode thread, before samples enter the ring. The worker applies pending
+  pause and flush state and moves ring chunks to the device; it never runs
+  plugins. This is the contract established by
+  [ADR-0004](adr/0004-output-core-owns-the-pipeline.md) and covered in depth in
+  [processing-pipeline.md](architecture/processing-pipeline.md).
+
+---
+
+## 9. Lifecycle
+
+### Startup
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant Main as main()
+    participant Cfg as read_config
+    participant Sock as control socket
+    participant UI as mainwin_create
+    participant PE as init_plugins
+    participant W as playlist/EQ windows
+    participant Loop as GTK main loop
+
+    Main->>Cfg: read ~/.xmms/config
+    Main->>Main: choose X11 backend, gtk_init_check
+    Main->>Sock: claim $TMPDIR/xmms_user.N (skipped with -n)
+    alt socket owned, or -n targets a session
+        Main->>Main: forward CLI (session 0 unless -n), exit
+    else new session
+        Main->>Main: X11 session management, skin scale
+        Main->>UI: create main window
+        Main->>PE: scan plugin dirs, dlopen, classify
+        PE->>PE: restore enabled / disabled / current plugin from cfg
+        PE->>PE: init output, then input plugins
+        Main->>W: create playlist and equalizer windows
+        Main->>Main: load skin, popups, preferences, volume
+        Main->>Main: load ~/.xmms/xmms.m3u
+        Main->>Sock: start_ctrlsocket() (release reader)
+        Main->>W: show windows
+        Main->>Main: add 10 ms idle timeout
+        Main->>Main: start get-info thread
+        Main->>Loop: run GMainLoop
+    end
+```
+
+### Shutdown
+
+`mainwin_quit_cb()` stops playback, hides the windows, removes the idle
+timeout, saves `~/.xmms/config`, joins the control-socket and get-info
+threads, clears the playlist, calls plugin cleanups while pumping the GTK
+loop, and then exits. Plugin `cleanup()` hooks must therefore be safe when
+called from the main thread with no audio running.
+
+---
+
+## 10. Plugin boundary
+
+Every plugin exports exactly one entry point; the loader picks the list from
+it:
+
+| Kind | Entry symbol | Vtable | On the PCM path? |
+| --- | --- | --- | --- |
+| Input | `get_iplugin_info` | `InputPlugin` | Yes, source |
+| Output | `get_oplugin_info` | `OutputPlugin` | Yes, sink |
+| Effect | `get_eplugin_info` | `EffectPlugin` | Yes, transform |
+| Visualization | `get_vplugin_info` | `VisPlugin` | Side channel |
+| General | `get_gplugin_info` | `GeneralPlugin` | No |
+
+Search order is user plugins (`~/.xmms/Plugins`, including legacy subdirs),
+then the build tree when the install prefix is not populated, then the
+installed `$libdir/xmms/{Input,Output,Effect,General,Visualization}`. The same
+basename shadows earlier copies. Output and Input plugins are initialized at
+startup; effects, Vis, and General plugins activate through persisted enable
+lists. Discovery, enable/disable, and the full vtable contracts are in
+[plugin-system.md](architecture/plugin-system.md).
+
+A plugin is built against the installed headers with `xmms-config` (and the
+`xmms.m4` Autoconf macro). It receives core callbacks through fields the loader
+fills in, so it does not link against the `xmms` executable.
+
+---
+
+## 11. Files and state
+
+| Path | Contents |
+| --- | --- |
+| `~/.xmms/config` | Key/value `ConfigFile` data: `cfg` fields, plugin enable lists and basenames, window state |
+| `~/.xmms/xmms.m3u` | Default playlist, loaded at startup and saved on exit |
+| `~/.xmms/eq.preset`, `~/.xmms/eq.auto_preset` | User and automatic equalizer presets |
+| `~/.xmms/Skins/` | User skins (directory or archive export) |
+| `~/.xmms/Plugins/` | User plugin `.so` files; legacy subdirectories are still scanned |
+| `$TMPDIR/xmms_<user>.<n>` | Control socket for session `n` |
+| `$libdir/xmms/` | Installed plugin directories |
+| `$datadir/xmms/Skins` | System skins; `SKINSDIR` adds colon-separated search paths |
+
+Plugins persist their own settings in `~/.xmms/config` under private section
+names using `libxmms/configfile.c`. Skins may also be loaded from `.wsz`, `.zip`,
+`.tar`, `.tar.gz`, `.tgz`, or `.tar.bz2` archives; see
+[skins.md](architecture/skins.md).
+
+---
+
+## 12. Build-time link map
+
+```mermaid
+flowchart LR
+    subgraph built["Built artifacts"]
+        BIN["xmms"]
+        LIB["libxmms.so"]
+        PL["Input / Output / Effect / Vis / General .so"]
+        OC["Output/core (static)"]
+        DOCK["wmxmms"]
+    end
+    GTK["GTK4 + GLib"]
+    X11["X11 + Xext"]
+    Z["zlib"]
+    CODEC["codec / device libraries<br/>mpg123 · vorbis · mikmod · asound"]
+    PTH["pthread"]
+
+    BIN --> LIB
+    BIN --> GTK
+    BIN --> X11
+    BIN --> Z
+    BIN --> PTH
+    LIB --> GTK
+    DOCK --> LIB
+    DOCK --> GTK
+    DOCK --> X11
+    PL -.->|"most plugins"| GTK
+    PL -.-> PTH
+    PL -.->|"some plugins"| CODEC
+    PL -.->|"some plugins"| LIB
+    PL -.->|"output plugins"| OC
+```
+
+`Output/core` is a `noinst` libtool library: it is linked into each built-in
+output adapter and never installed. `xmms` and `libxmms` are built with
+`-export-dynamic`, so plugins that link neither GTK nor `libxmms` can resolve
+those symbols from the host process. Automake conditionals leave optional
+plugins out of the build when their dependency is missing; ALSA is the only
+device backend. The full Autotools layout, test suite, packaging, and CI map
+live in [build-and-test.md](architecture/build-and-test.md).
+
+---
+
+## 13. Where to go next
+
+| If you want to… | Read |
+| --- | --- |
+| Trace a click to playback | [UI interaction](architecture/ui-interaction.md) |
+| Change decode, effects, buffering, or device output | [Processing pipeline](architecture/processing-pipeline.md), [ADR-0004](adr/0004-output-core-owns-the-pipeline.md) |
+| Add or debug a plugin | [Plugin system](architecture/plugin-system.md) |
+| Control the player from another process | [External control](architecture/external-control.md) |
+| Work on playlist metadata or streaming | [Playlist and streaming](architecture/playlist-and-streaming.md) |
+| Change the build, tests, packaging, or CI | [Build and test](architecture/build-and-test.md) |
+| Work on skin loading or draw a skin | [Skins](architecture/skins.md), [manual §2.3](manual.md#23-skin-installation) |
+| Learn the vocabulary | [GLOSSARY.md](../GLOSSARY.md) |
+| See why a decision was made | [`docs/adr/`](adr/) |
+| Follow coding and test rules | [STANDARDS.md](STANDARDS.md), [CONTRIBUTING.md](../CONTRIBUTING.md) |
