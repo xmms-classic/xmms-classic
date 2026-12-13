@@ -14,6 +14,7 @@ xmmsctrl_commands.c \
 xmmsctrl_eq.c \
 xmmsctrl_internal.c xmmsctrl_internal.h \
 prefs_identity.h \
+visclient.h \
 ctrlproto.c ctrlproto.h \
 dirbrowser.c dirbrowser.h \
 util.c util.h \
@@ -23,5 +24,5 @@ xentry.c xentry.h \
 xconvert.c xconvert.h \
 charset.c charset.h
 
-xmmsinclude_HEADERS = configfile.h xmmsctrl.h dirbrowser.h util.h formatter.h titlestring.h xentry.h
+xmmsinclude_HEADERS = configfile.h xmmsctrl.h dirbrowser.h util.h formatter.h titlestring.h xentry.h visclient.h
 

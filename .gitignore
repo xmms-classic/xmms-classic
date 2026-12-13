@@ -39,6 +39,7 @@ autom4te.cache/
 # Built programs and generated scripts/manual pages
 /xmms/xmms
 /prefs/xmms-prefs
+/vis/xmms-vis
 /wmxmms/wmxmms
 /xmms-config
 /xmms.1
@@ -56,6 +57,9 @@ autom4te.cache/
 /tests/test-prefsclient
 /tests/test-prefs-config
 /tests/test-prefs-launch
+/tests/test-visclient
+/tests/test-vis-launch
+/tests/fixture-vis-client.so
 /tests/test-golden-parity
 /tests/test-mpg123-fileinfo
 /tests/test-hidpi-scale

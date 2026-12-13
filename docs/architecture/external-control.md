@@ -176,6 +176,21 @@ window in its own process and prefers a native Wayland backend:
 When the core exits, the registration connection closes and the client
 exits with it, so no orphan preferences window lingers.
 
+### `xmms-vis`, the visualization client host
+
+[`vis/`](../../vis) builds `xmms-vis`, a Wayland-first host for visualizers
+built against the thin client ABI in
+[`libxmms/visclient.h`](../../libxmms/visclient.h). See
+[vis-client-abi.md](vis-client-abi.md) for the ABI itself.
+
+- it loads one module, calls `init()` with the host handle, and gives it the
+  declared window size
+- it polls `CMD_VIS_FRAME` at the plugin's refresh interval and calls
+  `render()` with the ready PCM and frequency buffers
+- an empty frame is passed to `render()` as an idle state
+- when the core disappears, the next poll fails, the host quits, and the
+  window closes; no orphan visualizer lingers
+
 ---
 
 ## 4. wmxmms: Window Maker dock client

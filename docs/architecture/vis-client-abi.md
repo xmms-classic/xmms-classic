@@ -1,0 +1,103 @@
+# Client visualizers: xmms-vis and the thin ABI
+
+`xmms-vis` is the generic visualization client host. It runs in its own
+process, prefers a native Wayland display, and renders visualizers that are
+built against the thin ABI in
+[`libxmms/visclient.h`](../../libxmms/visclient.h). The player core keeps
+computing frames; the client asks for one frame at a time and draws it.
+
+This keeps a graphics-driver crash in a visualizer out of the playback
+process, and it lets visualization windows run native under Wayland while the
+skinned windows stay on X11/XWayland. The in-process `VisPlugin` ABI is
+unchanged; existing vis plugins keep loading in the core.
+
+---
+
+## 1. Process and transport
+
+```mermaid
+sequenceDiagram
+    participant V as xmms-vis
+    participant S as control socket
+    participant C as player core
+    V->>S: CMD_VIS_FRAME (wants, pcm channels, freq channels)
+    S->>C: vis_frame_compute()
+    C-->>S: ready PCM / frequency buffers
+    S-->>V: XmmsCtrlVisFrame
+    V->>V: plugin render()
+    V->>S: next poll (refresh_ms later)
+```
+
+- One command is one connection, like every other control-client command.
+- The poll is stateless: the client controls its own tick rate and can slow
+  down on a loaded machine.
+- When the core is gone, the next connect fails and the host exits, closing
+  its window. No registration hold is needed.
+- The frame reply mirrors the in-process vis data model: 512 PCM samples per
+  channel and 256 frequency bins per channel.
+
+An empty frame is a successful reply with `XMMS_VIS_CLIENT_FRAME_VALID` clear.
+The host still calls `render()`, so the visualizer can draw an idle state.
+
+## 2. ABI summary
+
+The header is installed as `<xmms/visclient.h>`. A module exports one symbol:
+
+```c
+const XmmsVisClient *xmms_vis_client_info(void);
+```
+
+`XmmsVisClient` declares the name, default window size, refresh interval,
+channel wants, and three callbacks:
+
+| Callback | Role |
+| --- | --- |
+| `init(host)` | Save the host handle, allocate resources, return success |
+| `cleanup()` | Release everything allocated in `init` |
+| `render(frame)` | Draw one frame, including the empty/idle frame |
+
+`XmmsVisClientHost` carries the window size, an opaque `user_data` pointer,
+and `present_rgba(user_data, pixels, width, height, stride)`. The visualizer
+renders into an RGBA8 buffer and hands it to the host; the host copies it and
+owns the window, presenting the buffer at the correct scale. The frame
+buffers passed to `render()` stay valid only for the duration of that call.
+
+No toolkit type appears in the ABI. The pixel buffer is a plain byte array.
+ABI version 1 is buffer-only; a later revision can add opaque native handles
+for renderers that cannot present pixels.
+
+## 3. Channel wants
+
+`wants` is a bitmask of `XMMS_VIS_CLIENT_WANT_PCM` and
+`XMMS_VIS_CLIENT_WANT_FREQ`; `pcm_channels` and `freq_channels` are 1 or 2.
+The host forwards those values in every `CMD_VIS_FRAME` request, so the core
+computes only the data the visualizer asked for. The reply echoes the wants
+and channels alongside the buffers.
+
+## 4. Host lifecycle
+
+1. Parse `--session N` and `--plugin PATH`, choose Wayland then X11
+   (`gdk_set_allowed_backends("wayland,x11")`), and open the display.
+2. Open the module, check the ABI version, size, wants, and callbacks.
+3. Create and realize the window, then call `init()` with the host handle.
+4. Poll `CMD_VIS_FRAME` every `refresh_ms` (the visualizer's request,
+   overridden by `--interval`, default 50 ms, clamped to 10–1000 ms) and call
+   `render()` for every reply. An empty frame clears the host surface before
+   `render()`, so a visualizer that ignores the flag cannot leave a stale frame
+   on screen.
+5. On poll failure, quit the main loop; otherwise close the window and unload
+   the module.
+
+The host is installed as `xmms-vis` by the normal build. Other processes can
+launch it directly; a future menu entry or visualizer port supplies the
+module path.
+
+## 5. Writing a visualizer
+
+1. Implement the three callbacks and export `xmms_vis_client_info`.
+2. Declare exactly the channels you render; do not assume PCM is present.
+3. Treat a frame without `XMMS_VIS_CLIENT_FRAME_VALID` as idle, not an error.
+4. Build a shared module against `<xmms/visclient.h>`; no host symbols are
+   linked, only the callbacks in `XmmsVisClientHost`.
+5. Test it with `tests/fixture-vis-client.c` as a reference and the host
+   lifecycle test as a harness.

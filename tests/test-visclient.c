@@ -1,0 +1,81 @@
+#include <glib.h>
+#include <string.h>
+#include <unistd.h>
+
+#include "test-vis-server.h"
+#include "vis/frame_poll.h"
+
+static gint new_session(void)
+{
+	return 20000 + (gint) (getpid() % 10000);
+}
+
+static void test_poll_carries_declared_wants(void)
+{
+	TestVisServer server;
+	XmmsCtrlVisFrame frame;
+	gint session = new_session();
+	guint16 wants;
+	guint16 pcm_channels;
+	guint16 freq_channels;
+	gint i;
+
+	test_vis_server_start(&server, session);
+	test_vis_server_set_valid(&server, TRUE);
+	g_assert_true(vis_frame_poll(session, XMMS_CTRL_VIS_WANT_PCM |
+				     XMMS_CTRL_VIS_WANT_FREQ, 2, 1, &frame));
+	g_assert_cmpuint(frame.flags, ==, XMMS_CTRL_VIS_FRAME_VALID);
+	g_assert_cmpuint(frame.wants, ==, XMMS_CTRL_VIS_WANT_PCM |
+			 XMMS_CTRL_VIS_WANT_FREQ);
+	g_assert_cmpuint(frame.pcm_channels, ==, 2);
+	g_assert_cmpuint(frame.freq_channels, ==, 1);
+	for (i = 0; i < XMMS_CTRL_VIS_PCM_SAMPLES; i++)
+	{
+		g_assert_cmpint(frame.pcm[0][i], ==, (gint16) i);
+		g_assert_cmpint(frame.pcm[1][i], ==, (gint16) -i);
+	}
+	for (i = 0; i < XMMS_CTRL_VIS_FREQ_BINS; i++)
+		g_assert_cmpint(frame.freq[0][i], ==, (gint16) (i * 3));
+	test_vis_server_last_request(&server, &wants, &pcm_channels,
+				     &freq_channels);
+	g_assert_cmpuint(wants, ==, XMMS_CTRL_VIS_WANT_PCM |
+			 XMMS_CTRL_VIS_WANT_FREQ);
+	g_assert_cmpuint(pcm_channels, ==, 2);
+	g_assert_cmpuint(freq_channels, ==, 1);
+	test_vis_server_stop(&server);
+}
+
+static void test_empty_frame_is_a_successful_reply(void)
+{
+	TestVisServer server;
+	XmmsCtrlVisFrame frame;
+	gint session = new_session();
+
+	test_vis_server_start(&server, session);
+	test_vis_server_set_valid(&server, FALSE);
+	g_assert_true(vis_frame_poll(session, XMMS_CTRL_VIS_WANT_PCM, 1, 1,
+				     &frame));
+	g_assert_cmpuint(frame.flags, ==, 0);
+	g_assert_cmpuint(frame.wants, ==, XMMS_CTRL_VIS_WANT_PCM);
+	g_assert_cmpuint(frame.pcm_channels, ==, 1);
+	test_vis_server_stop(&server);
+}
+
+static void test_missing_core_fails_the_poll(void)
+{
+	XmmsCtrlVisFrame frame;
+
+	g_assert_false(vis_frame_poll(new_session(), XMMS_CTRL_VIS_WANT_PCM,
+				      1, 1, &frame));
+}
+
+int main(int argc, char **argv)
+{
+	g_test_init(&argc, &argv, NULL);
+	g_test_add_func("/visclient/poll-wants",
+			test_poll_carries_declared_wants);
+	g_test_add_func("/visclient/empty-frame",
+			test_empty_frame_is_a_successful_reply);
+	g_test_add_func("/visclient/core-gone", test_missing_core_fails_the_poll);
+	return g_test_run();
+}

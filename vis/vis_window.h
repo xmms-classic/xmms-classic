@@ -1,0 +1,20 @@
+#ifndef VIS_WINDOW_H
+#define VIS_WINDOW_H
+
+#include <gtk/gtk.h>
+
+typedef struct VisWindow VisWindow;
+
+VisWindow *vis_window_new(GMainLoop *loop, const gchar *title,
+			  guint width, guint height);
+void vis_window_show(VisWindow *window);
+void vis_window_free(VisWindow *window);
+
+guint vis_window_width(VisWindow *window);
+guint vis_window_height(VisWindow *window);
+
+void vis_window_clear(VisWindow *window);
+gboolean vis_window_present_rgba(gpointer user_data, const guint8 *pixels,
+				 guint width, guint height, guint stride);
+
+#endif

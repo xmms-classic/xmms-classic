@@ -301,6 +301,11 @@ socket, and asks the core to show plugin dialogs. The core stays the only
 writer of `~/.xmms/config`; see
 [external-control.md](architecture/external-control.md).
 
+Client visualizers are out of process too. `xmms-vis` loads a visualizer
+built against the thin client ABI, polls ready frames over the control
+socket, and draws them in its own Wayland-first window; see
+[vis-client-abi.md](architecture/vis-client-abi.md).
+
 ---
 
 ## 7. Threads and shared state
@@ -538,6 +543,7 @@ live in [build-and-test.md](architecture/build-and-test.md).
 | Change decode, effects, buffering, or device output | [Processing pipeline](architecture/processing-pipeline.md), [ADR-0004](adr/0004-output-core-owns-the-pipeline.md) |
 | Add or debug a plugin | [Plugin system](architecture/plugin-system.md) |
 | Control the player from another process | [External control](architecture/external-control.md) |
+| Write or run a client-side visualizer | [Vis client ABI](architecture/vis-client-abi.md) |
 | Work on playlist metadata or streaming | [Playlist and streaming](architecture/playlist-and-streaming.md) |
 | Change the build, tests, packaging, or CI | [Build and test](architecture/build-and-test.md) |
 | Work on skin loading or draw a skin | [Skins](architecture/skins.md), [manual §2.3](manual.md#23-skin-installation) |

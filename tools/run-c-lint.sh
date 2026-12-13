@@ -29,5 +29,6 @@ exec cppcheck \
 	"$srcdir/libxmms" \
 	"$srcdir/prefs" \
 	"$srcdir/tests" \
+	"$srcdir/vis" \
 	"$srcdir/wmxmms" \
 	"$srcdir/xmms"
