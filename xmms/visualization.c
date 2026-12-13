@@ -18,7 +18,7 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
 #include "xmms.h"
-#include "fft.h"
+#include "vis_frame.h"
 
 struct VisPluginData *vp_data;
 extern Vis *active_vis;
@@ -64,6 +64,7 @@ void vis_playback_start(void)
 
 	if(vp_data->playback_started)
 		return;
+	vis_frame_clear();
 
 	while(node)
 	{
@@ -179,82 +180,11 @@ void vis_enable_from_stringified_list(gchar * list)
 	g_strfreev(plugins);
 }
 
-static void calc_stereo_pcm(gint16 dest[2][512], gint16 src[2][512], gint nch)
-{
-	memcpy(dest[0], src[0], 512 * sizeof(gint16));
-	if(nch == 1)
-		memcpy(dest[1], src[0], 512 * sizeof(gint16));
-	else
-		memcpy(dest[1], src[1], 512 * sizeof(gint16));
-}
-
-static void calc_mono_pcm(gint16 dest[2][512], gint16 src[2][512], gint nch)
-{
-	gint i;
-	gint16 *d, *sl, *sr;
-
-	if(nch == 1)
-		memcpy(dest[0], src[0], 512 * sizeof(gint16));
-	else
-	{
-		d = dest[0];
-		sl = src[0];
-		sr = src[1];
-		for(i = 0; i < 512; i++)
-		{
-			*(d++) = (*(sl++) + *(sr++)) >> 1;
-		}
-	}
-}
-
-static void calc_freq(gint16 *dest, gint16 *src)
-{
-	static fft_state *state = NULL;
-	gfloat tmp_out[257];
-	gint i;
-
-	if(!state)
-		state = fft_init();
-
-	fft_perform(src,tmp_out,state);
-
-	for(i = 0; i < 256; i++)
-		dest[i] = ((gint)sqrt(tmp_out[i + 1])) >> 8;
-}
-
-static void calc_mono_freq(gint16 dest[2][256], gint16 src[2][512], gint nch)
-{
-	gint i;
-	gint16 *d, *sl, *sr, tmp[512];
-
-	if(nch == 1)
-		calc_freq(dest[0], src[0]);
-	else
-	{
-		d = tmp;
-		sl = src[0];
-		sr = src[1];
-		for(i = 0; i < 512; i++)
-		{
-			*(d++) = (*(sl++) + *(sr++)) >> 1;
-		}
-		calc_freq(dest[0], tmp);
-	}
-}
-
-static void calc_stereo_freq(gint16 dest[2][256], gint16 src[2][512], gint nch)
-{
-	calc_freq(dest[0], src[0]);
-
-	if(nch == 2)
-		calc_freq(dest[1], src[1]);
-	else
-		memcpy(dest[1], dest[0], 256 * sizeof(gint16));
-}
-
 void vis_send_data(gint16 pcm_data[2][512], int nch, int length)
 {
 	GList *node = vp_data->enabled_list;
+
+	vis_frame_capture(pcm_data, nch);
 	VisPlugin *vp;
 	gint16 mono_freq[2][256], stereo_freq[2][256];
 	gboolean mono_freq_calced = FALSE, stereo_freq_calced = FALSE;
@@ -284,7 +214,7 @@ void vis_send_data(gint16 pcm_data[2][512], int nch, int length)
 			{
 				if (!mono_pcm_calced)
 				{
-					calc_mono_pcm(mono_pcm, pcm_data, nch);
+					vis_calc_mono_pcm(mono_pcm, pcm_data, nch);
 					mono_pcm_calced = TRUE;
 				}
 				vp->render_pcm(mono_pcm);
@@ -293,7 +223,7 @@ void vis_send_data(gint16 pcm_data[2][512], int nch, int length)
 			{
 				if (!stereo_pcm_calced)
 				{
-					calc_stereo_pcm(stereo_pcm, pcm_data, nch);
+					vis_calc_stereo_pcm(stereo_pcm, pcm_data, nch);
 					stereo_pcm_calced = TRUE;
 				}
 				vp->render_pcm(stereo_pcm);
@@ -305,7 +235,7 @@ void vis_send_data(gint16 pcm_data[2][512], int nch, int length)
 			{
 				if (!mono_freq_calced)
 				{
-					calc_mono_freq(mono_freq, pcm_data, nch);
+					vis_calc_mono_freq(mono_freq, pcm_data, nch);
 					mono_freq_calced = TRUE;
 				}
 				vp->render_freq(mono_freq);
@@ -314,7 +244,7 @@ void vis_send_data(gint16 pcm_data[2][512], int nch, int length)
 			{
 				if (!stereo_freq_calced)
 				{
-					calc_stereo_freq(stereo_freq, pcm_data, nch);
+					vis_calc_stereo_freq(stereo_freq, pcm_data, nch);
 					stereo_freq_calced = TRUE;
 				}
 				vp->render_freq(stereo_freq);
@@ -333,7 +263,7 @@ void vis_send_data(gint16 pcm_data[2][512], int nch, int length)
 			gint vu ,val;
 
 			if (!stereo_pcm_calced)
-				calc_stereo_pcm(stereo_pcm, pcm_data, nch);
+				vis_calc_stereo_pcm(stereo_pcm, pcm_data, nch);
 			vu = 0;
 			for (i = 0; i < 512; i++)
 			{
@@ -376,7 +306,7 @@ void vis_send_data(gint16 pcm_data[2][512], int nch, int length)
 			gint j, y, max;
 
 			if (!mono_freq_calced)
-				calc_mono_freq(mono_freq, pcm_data, nch);
+				vis_calc_mono_freq(mono_freq, pcm_data, nch);
 
 			memset(intern_vis_data, 0, 75);
 
@@ -415,7 +345,7 @@ void vis_send_data(gint16 pcm_data[2][512], int nch, int length)
 		gint pos, step;
 
 		if (!mono_pcm_calced)
-			calc_mono_pcm(mono_pcm, pcm_data, nch);
+			vis_calc_mono_pcm(mono_pcm, pcm_data, nch);
 
 		step = (length << 8) / 74;
 		for (i = 0, pos = 0; i < 75; i++, pos += step)

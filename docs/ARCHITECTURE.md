@@ -146,8 +146,8 @@ plugins can call the same remote API as external clients.
 | Skinned windows | `skinnedwin.c`, `skinnedwin_chrome.c`, `skinnedwin_layout.c`, `dock.c` |
 | Widget kit | `widget.c`, `pbutton.c`, `tbutton.c`, `sbutton.c`, `hslider.c`, `textbox.c`, `svis.c`, `menurow.c`, `playstatus.c`, `number.c` |
 | Skin pipeline | `skin.c`, `bmp.c`, `bitmapfont.c`, `defskin/` |
-| Playback glue | `input.c`, `output.c`, `effect.c`, `visualization.c`, `general.c`, `outputplugin.c`, `pluginenum.c` |
-| Control plane | `controlsocket.c`, `controlsocket_actions.c` |
+| Playback glue | `input.c`, `output.c`, `effect.c`, `visualization.c`, `vis_frame.c`, `general.c`, `outputplugin.c`, `pluginenum.c` |
+| Control plane | `controlsocket.c`, `controlsocket_actions.c`, `control_server.c` (display-free command handler), `control_backend.c` (core adapter) |
 | Configuration | `mainwin_config.c`, `util_config.c`, `main.h` (`Config cfg`) |
 
 ---

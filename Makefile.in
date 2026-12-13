@@ -337,6 +337,11 @@ EXTRA_DIST = \
 	tests/test-bitmap-font.c \
 	tests/test-charset-repair.c \
 	tests/test-ctrlproto.c \
+	tests/test-ctrlserver.c \
+	tests/test-ctrlserver-support.h \
+	tests/test-ctrlserver-vis.c \
+	tests/test-ctrlserver-registry.c \
+	tests/test-vis-frame.c \
 	tests/test-disk-writer-naming.c \
 	tests/test-vis-redraw.c \
 	tests/test-playlist-model.c \

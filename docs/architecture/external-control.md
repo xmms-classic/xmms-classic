@@ -15,7 +15,7 @@ Primary sources:
 | --- | --- |
 | Client API | [`libxmms/xmmsctrl.c`](../../libxmms/xmmsctrl.c), [`libxmms/xmmsctrl_commands.c`](../../libxmms/xmmsctrl_commands.c), [`libxmms/xmmsctrl_eq.c`](../../libxmms/xmmsctrl_eq.c), [`libxmms/xmmsctrl_internal.c`](../../libxmms/xmmsctrl_internal.c), [`libxmms/xmmsctrl.h`](../../libxmms/xmmsctrl.h) |
 | Wire codec | [`libxmms/ctrlproto.c`](../../libxmms/ctrlproto.c), [`libxmms/ctrlproto.h`](../../libxmms/ctrlproto.h) |
-| Server | [`xmms/controlsocket.c`](../../xmms/controlsocket.c), [`xmms/controlsocket_actions.c`](../../xmms/controlsocket_actions.c), [`xmms/controlsocket.h`](../../xmms/controlsocket.h) |
+| Server | [`xmms/controlsocket.c`](../../xmms/controlsocket.c), [`xmms/controlsocket_actions.c`](../../xmms/controlsocket_actions.c), [`xmms/control_server.c`](../../xmms/control_server.c) (display-free handler), [`xmms/control_backend.c`](../../xmms/control_backend.c) (core adapter), [`xmms/controlsocket.h`](../../xmms/controlsocket.h) |
 | Dock app | [`wmxmms/wmxmms.c`](../../wmxmms/wmxmms.c) |
 | General glue | [`xmms/general.c`](../../xmms/general.c), [`xmms/general.h`](../../xmms/general.h) |
 | Shipped General plugins | [`General/ir`](../../General/ir), [`General/joystick`](../../General/joystick), [`General/song_change`](../../General/song_change) |
@@ -130,6 +130,26 @@ sequenceDiagram
 Getters and playlist edits may take playlist locks in the reader thread.
 Commands that drive GTK, start playback, or touch window state wait for the
 main thread.
+
+The control-client commands (`CMD_PLUGIN_LIST`, `CMD_PLUGIN_SET_ENABLED`,
+`CMD_PLUGIN_CONFIGURE`, `CMD_PLUGIN_ABOUT`, `CMD_OUTPUT_SELECT`,
+`CMD_CONFIG_GET`, `CMD_CONFIG_SET`, `CMD_VIS_FRAME`) are handled by
+[`control_server.c`](../../xmms/control_server.c), a display-free command
+handler, through the core adapter in
+[`control_backend.c`](../../xmms/control_backend.c). Plugin and frame
+commands run on the main thread; `CMD_VIS_FRAME` returns one stateless
+frame using the same math as in-process vis plugins
+([`vis_frame.c`](../../xmms/vis_frame.c)).
+
+`CMD_CLIENT_REGISTER` takes an identity string and keeps that connection
+open and idle for the client's lifetime; a second registration of the same
+identity is refused. The core reaps the identity when the connection closes,
+so a crashed client never locks the name out. Clients send every other
+command on fresh connections, per the connection-per-command model.
+
+`CMD_CONFIG_GET` and `CMD_CONFIG_SET` address the config file directly.
+Keys that `save_config()` owns are rewritten by the core, so live options
+use their dedicated commands rather than a raw config write.
 
 ---
 

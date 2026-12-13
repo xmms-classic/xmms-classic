@@ -61,8 +61,104 @@ enum
 	CMD_PLAYQUEUE_ADD, CMD_GET_PLAYQUEUE_LENGTH, CMD_PLAYQUEUE_REMOVE,
 	CMD_TOGGLE_ADVANCE, CMD_IS_ADVANCE,
 	CMD_PLAYQUEUE_CLEAR, CMD_GET_PLAYQUEUE_POS_FROM_PLAYLIST_POS,
-	CMD_GET_PLAYLIST_POS_FROM_PLAYQUEUE_POS
+	CMD_GET_PLAYLIST_POS_FROM_PLAYQUEUE_POS,
+	CMD_PLUGIN_LIST, CMD_PLUGIN_SET_ENABLED, CMD_PLUGIN_CONFIGURE,
+	CMD_PLUGIN_ABOUT, CMD_OUTPUT_SELECT, CMD_CONFIG_GET, CMD_CONFIG_SET,
+	CMD_VIS_FRAME, CMD_CLIENT_REGISTER, CMD_CLIENT_UNREGISTER
 };
+
+/* Plugin categories mirror the preference pages. */
+enum
+{
+	XMMS_CTRL_PLUGIN_INPUT, XMMS_CTRL_PLUGIN_OUTPUT,
+	XMMS_CTRL_PLUGIN_GENERAL, XMMS_CTRL_PLUGIN_VIS,
+	XMMS_CTRL_PLUGIN_EFFECT
+};
+
+#define XMMS_CTRL_PLUGIN_ENABLED	(1 << 0)
+#define XMMS_CTRL_PLUGIN_SELECTED	(1 << 1)
+#define XMMS_CTRL_PLUGIN_CONFIGURABLE	(1 << 2)
+#define XMMS_CTRL_PLUGIN_ABOUTABLE	(1 << 3)
+
+/* Visualization frames use the in-process VisPlugin data model. */
+#define XMMS_CTRL_VIS_PCM_SAMPLES	512
+#define XMMS_CTRL_VIS_FREQ_BINS		256
+#define XMMS_CTRL_VIS_WANT_PCM		(1 << 0)
+#define XMMS_CTRL_VIS_WANT_FREQ		(1 << 1)
+#define XMMS_CTRL_VIS_FRAME_VALID	(1 << 0)
+
+typedef struct
+{
+	guint16 index;
+	guint16 category;
+	guint16 flags;
+	guint16 description_length;
+}
+XmmsCtrlPluginEntry;
+
+typedef struct
+{
+	guint16 category;
+	guint16 reserved;
+}
+XmmsCtrlCategoryRequest;
+
+typedef struct
+{
+	guint16 category;
+	guint16 index;
+	guint16 enabled;
+	guint16 reserved;
+}
+XmmsCtrlPluginState;
+
+typedef struct
+{
+	guint16 category;
+	guint16 index;
+}
+XmmsCtrlPluginRef;
+
+typedef struct
+{
+	guint16 index;
+	guint16 reserved;
+}
+XmmsCtrlOutputSelect;
+
+typedef struct
+{
+	guint16 ok;
+	guint16 reserved;
+}
+XmmsCtrlStatus;
+
+typedef struct
+{
+	guint16 found;
+	guint16 reserved;
+}
+XmmsCtrlConfigReply;
+
+typedef struct
+{
+	guint16 wants;
+	guint16 pcm_channels;
+	guint16 freq_channels;
+	guint16 reserved;
+}
+XmmsCtrlVisRequest;
+
+typedef struct
+{
+	guint16 wants;
+	guint16 pcm_channels;
+	guint16 freq_channels;
+	guint16 flags;
+	gint16 pcm[2][XMMS_CTRL_VIS_PCM_SAMPLES];
+	gint16 freq[2][XMMS_CTRL_VIS_FREQ_BINS];
+}
+XmmsCtrlVisFrame;
 
 int xmms_ctrl_read_all(int fd, void *buf, size_t count);
 int xmms_ctrl_write_all(int fd, const void *buf, size_t count);

@@ -19,6 +19,7 @@
  */
 #include "xmms.h"
 #include "controlsocket_internal.h"
+#include "control_backend.h"
 #include "libxmms/xmmsctrl.h"
 
 static gint session_id = 0;
@@ -68,6 +69,7 @@ gboolean setup_ctrlsocket(void)
 				session_id = i;
 				listen(ctrl_fd, 100);
 				going = TRUE;
+				ctrlsocket_backend_init();
 
 				pthread_create(&ctrlsocket_thread, NULL, ctrlsocket_func, NULL);
 				socket_name = g_strdup(saddr.sun_path);
@@ -129,6 +131,7 @@ void cleanup_ctrlsocket(void)
 		pthread_mutex_unlock(&packet_list_mutex);
 
 		pthread_join(ctrlsocket_thread, NULL);
+		ctrlsocket_backend_shutdown();
 		close(ctrl_fd);
 		unlink(socket_name);
 		g_free(socket_name);
@@ -205,6 +208,7 @@ void *ctrlsocket_func(void *arg)
 
 	while (going)
 	{
+		ctrlsocket_backend_reap();
 		FD_ZERO(&set);
 		FD_SET(ctrl_fd, &set);
 		tv.tv_sec = 0;
@@ -224,6 +228,34 @@ void *ctrlsocket_func(void *arg)
 			continue;
 		}
 		pkt->fd = fd;
+		if (xmms_ctrl_server_handles(pkt->hdr.command))
+		{
+			if (xmms_ctrl_registration_command(pkt->hdr.command))
+			{
+				if (ctrlsocket_handle_registration(pkt) !=
+				    XMMS_CTRL_SERVE_KEEP_OPEN)
+					close(pkt->fd);
+				g_free(pkt->data);
+				g_free(pkt);
+				continue;
+			}
+			pthread_mutex_lock(&packet_list_mutex);
+			if (!going)
+			{
+				pthread_mutex_unlock(&packet_list_mutex);
+				close(pkt->fd);
+				g_free(pkt->data);
+				g_free(pkt);
+				continue;
+			}
+			pkt->deferred_ack = TRUE;
+			packet_list = g_list_append(packet_list, pkt);
+			while (g_list_find(packet_list, pkt))
+				pthread_cond_wait(&packet_drained_cond,
+						  &packet_list_mutex);
+			pthread_mutex_unlock(&packet_list_mutex);
+			continue;
+		}
 		switch (pkt->hdr.command)
 		{
 			case CMD_GET_VERSION:
@@ -434,13 +466,14 @@ void check_ctrlsocket(void)
 	for (pkt_list = packet_list; pkt_list; pkt_list = next)
 	{
 		pkt = pkt_list->data;
-		quit_requested = ctrlsocket_run_packet(pkt);
 		next = g_list_next(pkt_list);
 		packet_list = g_list_remove_link(packet_list, pkt_list);
 		g_list_free_1(pkt_list);
+		quit_requested = ctrlsocket_run_packet(pkt);
 		if (pkt->deferred_ack)
 		{
-			xmms_ctrl_send_ack(pkt->fd);
+			if (!pkt->replied)
+				xmms_ctrl_send_ack(pkt->fd);
 			close(pkt->fd);
 		}
 		else

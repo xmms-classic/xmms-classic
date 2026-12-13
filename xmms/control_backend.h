@@ -1,0 +1,14 @@
+#ifndef CONTROL_BACKEND_H
+#define CONTROL_BACKEND_H
+
+#include "control_server.h"
+#include "controlsocket_internal.h"
+
+const XmmsCtrlBackend *ctrlsocket_backend(void);
+void ctrlsocket_backend_init(void);
+void ctrlsocket_backend_shutdown(void);
+void ctrlsocket_backend_reap(void);
+XmmsCtrlServeResult ctrlsocket_handle_registration(PacketNode *pkt);
+void ctrlsocket_run_extended(PacketNode *pkt);
+
+#endif
