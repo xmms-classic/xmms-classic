@@ -1,0 +1,114 @@
+#include <X11/Xlib.h>
+#include <glib.h>
+#include <glib/gstdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+#include "test-spawn-common.h"
+#include "libxmms/xmmsctrl.h"
+
+#ifndef XMMS_BINARY
+#define XMMS_BINARY "../xmms/xmms"
+#endif
+#ifndef PREFS_BINARY
+#define PREFS_BINARY "../prefs/xmms-prefs"
+#endif
+
+#define PREF_WAIT_ATTEMPTS 500
+#define PREF_WAIT_DELAY_US 20000
+
+static gchar *runtime_directory;
+
+static Window wait_for_window(Display *display, const gchar *title)
+{
+	return test_wait_for_window_attempts(display, title,
+					     PREF_WAIT_ATTEMPTS);
+}
+
+static gboolean child_exits(GPid child)
+{
+	guint attempt;
+
+	for (attempt = 0; attempt < PREF_WAIT_ATTEMPTS; attempt++)
+	{
+		if (!test_child_alive(child))
+			return TRUE;
+		g_usleep(PREF_WAIT_DELAY_US);
+	}
+	return FALSE;
+}
+
+static void test_preferences_client_lifecycle(void)
+{
+	gchar *log_path;
+	gchar *display_name = NULL;
+	Display *display;
+	GPid xvfb = 0;
+	GPid core = 0;
+	GPid second = 0;
+	const gchar *core_arguments[] = { XMMS_BINARY, NULL };
+	const gchar *prefs_arguments[] = { PREFS_BINARY, "-s", "0", NULL };
+	Window window;
+	guint attempt;
+
+	test_write_config(runtime_directory,
+			  "[xmms]\nplaylist_visible=FALSE\n"
+			  "equalizer_visible=FALSE\n");
+	g_setenv("GDK_BACKEND", "x11", TRUE);
+
+	g_assert_true(test_start_xvfb("1280x1024x24", &xvfb, &display_name));
+	display = XOpenDisplay(display_name);
+	g_assert_nonnull(display);
+	XSetErrorHandler(test_record_x_error);
+
+	log_path = g_build_filename(runtime_directory, "xmms.log", NULL);
+	test_spawn_on_display(display_name, core_arguments, NULL, NULL, NULL,
+			      NULL, log_path, &core);
+	window = wait_for_window(display, "XMMS");
+	g_assert_cmpuint(window, !=, None);
+	xmms_remote_show_prefs_box(0);
+	window = wait_for_window(display, "Preferences");
+	g_assert_cmpuint(window, !=, None);
+
+	test_spawn_on_display(display_name, prefs_arguments, NULL, NULL, NULL,
+			      NULL, log_path, &second);
+	g_assert_true(child_exits(second));
+	g_spawn_close_pid(second);
+
+	test_terminate_child(core);
+	for (attempt = 0; attempt < PREF_WAIT_ATTEMPTS; attempt++)
+	{
+		window = test_find_mapped_window(display,
+						 DefaultRootWindow(display),
+						 "Preferences");
+		if (window == None)
+			break;
+		g_usleep(PREF_WAIT_DELAY_US);
+	}
+	g_assert_cmpuint(window, ==, None);
+	g_assert_cmpint(test_unexpected_x_error, ==, 0);
+
+	XCloseDisplay(display);
+	g_free(log_path);
+	g_free(display_name);
+	test_terminate_child(xvfb);
+	test_remove_tree(runtime_directory);
+	g_free(runtime_directory);
+}
+
+int main(int argc, char **argv)
+{
+	gchar template[] = "/tmp/xmms-prefs-launch-XXXXXX";
+
+	runtime_directory = mkdtemp(template);
+	g_assert_nonnull(runtime_directory);
+	runtime_directory = g_strdup(runtime_directory);
+	g_setenv("HOME", runtime_directory, TRUE);
+	g_setenv("TMPDIR", runtime_directory, TRUE);
+	g_test_init(&argc, &argv, NULL);
+	g_test_add_func("/prefslaunch/lifecycle",
+			test_preferences_client_lifecycle);
+	return g_test_run();
+}

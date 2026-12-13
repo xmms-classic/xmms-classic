@@ -147,9 +147,34 @@ identity is refused. The core reaps the identity when the connection closes,
 so a crashed client never locks the name out. Clients send every other
 command on fresh connections, per the connection-per-command model.
 
-`CMD_CONFIG_GET` and `CMD_CONFIG_SET` address the config file directly.
-Keys that `save_config()` owns are rewritten by the core, so live options
-use their dedicated commands rather than a raw config write.
+`CMD_CONFIG_GET` and `CMD_CONFIG_SET` serve the preferences client. For
+keys in [`prefs_config.c`](../../xmms/prefs_config.c), the core reads the
+live `Config` value, applies the change to the running player, and writes
+it through `save_config()`, so the core stays the only writer of
+`~/.xmms/config`. Unknown keys (plugin-private sections) still read and
+write the config file directly.
+
+### `xmms-prefs`, the preferences control client
+
+[`prefs/`](../../prefs) builds `xmms-prefs`, which runs the preferences
+window in its own process and prefers a native Wayland backend:
+
+- it registers the `preferences` identity and stays connected while its
+  window exists; a second launch is refused and the core does not spawn a
+  duplicate
+- it fetches plugin lists with `CMD_PLUGIN_LIST`, toggles them with
+  `CMD_PLUGIN_SET_ENABLED`, and selects output with `CMD_OUTPUT_SELECT`
+- it reads and writes preference keys with `CMD_CONFIG_GET` /
+  `CMD_CONFIG_SET`; the core applies and persists them
+- Configure and About send `CMD_PLUGIN_CONFIGURE` / `CMD_PLUGIN_ABOUT`;
+  the dialogs open from the core process because the plugins are loaded
+  there
+- the player menu spawns it through
+  [`prefs_launch.c`](../../xmms/prefs_launch.c); direct launch takes the
+  usual session id (`-s` / `--session`)
+
+When the core exits, the registration connection closes and the client
+exits with it, so no orphan preferences window lingers.
 
 ---
 

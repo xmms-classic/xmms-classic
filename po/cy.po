@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: xmms-cy\n"
 "Report-Msgid-Bugs-To: http://bugs.xmms.org\n"
-"POT-Creation-Date: 2007-11-16 23:53+0100\n"
+"POT-Creation-Date: 2026-12-13 21:58+0800\n"
 "PO-Revision-Date: 2004-01-17 09:20-0000\n"
 "Last-Translator: Rhoslyn Prys <rhoslyn.prys@meddal.org.uk>\n"
 "Language-Team: Cymraeg/Welsh <rhoslyn.prys@meddal.org.uk>\n"
@@ -32,73 +32,73 @@ msgstr ""
 "\n"
 "Surround echo gan Carl van Schaik 1999"
 
-#: Effect/echo_plugin/gui.c:22
+#: Effect/echo_plugin/gui.c:27
 msgid "About Echo Plugin"
 msgstr "Ynghylch Ategyn Echo"
 
-#: Effect/echo_plugin/gui.c:23 Effect/echo_plugin/gui.c:135
-#: Effect/stereo_plugin/stereo.c:56 Effect/stereo_plugin/stereo.c:120
-#: Effect/voice/about.c:35 General/ir/about.c:51 General/ir/configure.c:205
-#: General/ir/configure.c:376 General/joystick/about.c:35
-#: General/joystick/configure.c:272 General/song_change/song_change.c:340
-#: Input/cdaudio/cddb.c:734 Input/cdaudio/cddb.c:742 Input/cdaudio/cddb.c:750
-#: Input/cdaudio/cddb.c:774 Input/cdaudio/configure.c:673
-#: Input/mikmod/plugin.c:125 Input/mikmod/plugin.c:616
-#: Input/mpg123/configure.c:586 Input/mpg123/fileinfo.c:138
-#: Input/mpg123/fileinfo.c:193 Input/mpg123/http.c:208
-#: Input/mpg123/mpg123.c:1151 Input/tonegen/tonegen.c:55
-#: Input/vorbis/configure.c:449 Input/vorbis/fileinfo.c:210
-#: Input/vorbis/http.c:208 Input/vorbis/vorbis.c:778
-#: Output/disk_writer/disk_writer.c:145 Output/disk_writer/disk_writer.c:438
-#: Output/alsa/about.c:46 Output/alsa/configure.c:437
-#: Visualization/blur_scope/config.c:101
-#: Visualization/opengl_spectrum/configure.c:73 libxmms/dirbrowser.c:342
-#: xmms/equalizer.c:1371 xmms/equalizer.c:1377 xmms/equalizer.c:1441
-#: xmms/equalizer.c:1450 xmms/equalizer.c:1701 xmms/input.c:254
-#: xmms/main.c:3529 xmms/playlistwin.c:733 xmms/playlistwin.c:844
-#: xmms/playlistwin.c:1428 xmms/playlistwin.c:1481 xmms/prefswin.c:310
-#: xmms/prefswin.c:1158 xmms/util.c:582
+#: Effect/echo_plugin/gui.c:28 Effect/echo_plugin/gui.c:127
+#: Effect/stereo_plugin/stereo.c:61 Effect/stereo_plugin/stereo.c:120
+#: Effect/voice/about.c:40 General/ir/about.c:65 General/ir/configure.c:217
+#: General/ir/configure.c:386 General/joystick/about.c:40
+#: General/joystick/configure.c:283 General/song_change/song_change.c:353
+#: Input/cdaudio/cddb.c:801 Input/cdaudio/cddb.c:807 Input/cdaudio/cddb.c:815
+#: Input/cdaudio/configure.c:635 Input/mikmod/plugin.c:95
+#: Input/mikmod/plugin.c:540 Input/mpg123/configure.c:546
+#: Input/mpg123/fileinfo.c:197 Input/mpg123/fileinfo.c:252
+#: Input/mpg123/http.c:210 Input/mpg123/mpg123.c:1155
+#: Input/tonegen/tonegen.c:59 Input/vorbis/configure.c:466
+#: Input/vorbis/fileinfo.c:217 Input/vorbis/http.c:211
+#: Input/vorbis/vorbis.c:694 Output/disk_writer/disk_writer.c:214
+#: Output/disk_writer/disk_writer.c:472 Output/alsa/about.c:53
+#: Output/alsa/configure.c:562 Visualization/blur_scope/config.c:109
+#: Visualization/opengl_spectrum/configure.c:83 libxmms/dirbrowser.c:612
+#: prefs/prefs_options.c:49 prefs/prefs_window.c:34 prefs/prefs_window.c:135
+#: xmms/eq_presets_dialog.c:347 xmms/eq_presets_dialog.c:360
+#: xmms/eq_presets_dialog.c:382 xmms/eq_presets_dialog.c:406
+#: xmms/eq_configure.c:150 xmms/input.c:249 xmms/mainwin_idle.c:34
+#: xmms/util_addurl.c:118
 msgid "OK"
 msgstr ""
 
-#: Effect/echo_plugin/gui.c:74
+#: Effect/echo_plugin/gui.c:79
 msgid "Configure Echo"
 msgstr "Ffurfweddu Echo"
 
-#: Effect/echo_plugin/gui.c:87
+#: Effect/echo_plugin/gui.c:94
 msgid "Delay: (ms)"
 msgstr "Oediad: (ms)"
 
-#: Effect/echo_plugin/gui.c:92
+#: Effect/echo_plugin/gui.c:98
 msgid "Feedback: (%)"
 msgstr "Adborth: (%)"
 
-#: Effect/echo_plugin/gui.c:97
+#: Effect/echo_plugin/gui.c:102
 msgid "Volume: (%)"
 msgstr "Sain:(%)"
 
-#: Effect/echo_plugin/gui.c:120
+#: Effect/echo_plugin/gui.c:121
 msgid "Surround echo"
 msgstr "Adlais o amgylch"
 
-#: Effect/echo_plugin/gui.c:143 Effect/stereo_plugin/stereo.c:129
-#: General/ir/configure.c:212 General/ir/configure.c:383
-#: General/joystick/configure.c:279 General/song_change/song_change.c:346
-#: Input/cdaudio/cddb.c:778 Input/cdaudio/configure.c:682
-#: Input/mikmod/plugin.c:623 Input/mpg123/configure.c:592
-#: Input/mpg123/fileinfo.c:442 Input/vorbis/configure.c:455
-#: Input/vorbis/fileinfo.c:714 Output/disk_writer/disk_writer.c:445
-#: Output/alsa/configure.c:443 Visualization/blur_scope/config.c:109
-#: Visualization/opengl_spectrum/configure.c:80 libxmms/dirbrowser.c:351
-#: xmms/equalizer.c:1371 xmms/equalizer.c:1377 xmms/equalizer.c:1441
-#: xmms/equalizer.c:1450 xmms/equalizer.c:1705 xmms/main.c:1519
-#: xmms/playlistwin.c:791 xmms/playlistwin.c:1482 xmms/prefswin.c:1162
-#: xmms/util.c:602
+#: Effect/echo_plugin/gui.c:132 Effect/stereo_plugin/stereo.c:125
+#: General/ir/configure.c:223 General/ir/configure.c:391
+#: General/joystick/configure.c:288 General/song_change/song_change.c:358
+#: Input/cdaudio/configure.c:643 Input/mikmod/plugin.c:544
+#: Input/mpg123/configure.c:550 Input/mpg123/fileinfo.c:513
+#: Input/vorbis/configure.c:470 Input/vorbis/fileinfo.c:846
+#: Output/disk_writer/disk_writer.c:479 Output/alsa/configure.c:567
+#: Visualization/blur_scope/config.c:116
+#: Visualization/opengl_spectrum/configure.c:88 libxmms/dirbrowser.c:617
+#: prefs/prefs_window.c:139 xmms/eq_presets_dialog.c:347
+#: xmms/eq_presets_dialog.c:360 xmms/eq_presets_dialog.c:382
+#: xmms/eq_presets_dialog.c:406 xmms/eq_configure.c:153
+#: xmms/mainwin_dialogs.c:115 xmms/util_addurl.c:134
 msgid "Cancel"
 msgstr "Dileu"
 
-#: Effect/echo_plugin/gui.c:150 Effect/stereo_plugin/stereo.c:136
-#: General/joystick/configure.c:285 xmms/equalizer.c:1711 xmms/prefswin.c:1166
+#: Effect/echo_plugin/gui.c:136 Effect/stereo_plugin/stereo.c:129
+#: General/joystick/configure.c:292 prefs/prefs_window.c:143
+#: xmms/eq_configure.c:157
 msgid "Apply"
 msgstr "Gosod"
 
@@ -112,28 +112,28 @@ msgstr ""
 "\n"
 "Gan Johan Levin 1999."
 
-#: Effect/stereo_plugin/stereo.c:35
+#: Effect/stereo_plugin/stereo.c:40
 #, c-format
 msgid "Extra Stereo Plugin %s"
 msgstr "Ategyn Extra Stereo %s"
 
-#: Effect/stereo_plugin/stereo.c:55
+#: Effect/stereo_plugin/stereo.c:60
 msgid "About Extra Stereo Plugin"
 msgstr "Ynghylch Ategyn Extra Stereo"
 
-#: Effect/stereo_plugin/stereo.c:97
+#: Effect/stereo_plugin/stereo.c:102
 msgid "Configure Extra Stereo"
 msgstr "Ffurfweddu Extra Stereo"
 
-#: Effect/stereo_plugin/stereo.c:99
+#: Effect/stereo_plugin/stereo.c:104
 msgid "Effect intensity:"
 msgstr "Dwyster yr effaith:"
 
-#: Effect/voice/about.c:31
+#: Effect/voice/about.c:36
 msgid "About Voice Removal Plugin"
 msgstr "Ynghylch Ategyn Voice Removal"
 
-#: Effect/voice/about.c:32
+#: Effect/voice/about.c:37
 msgid ""
 "XMMS Voice Removal Plugin\n"
 "\n"
@@ -143,21 +143,20 @@ msgstr ""
 "\n"
 "Ategyn tynnu Llais syml gan Anders Carlssin <andersca@gnu.org>"
 
-#: Effect/voice/voice.c:23
+#: Effect/voice/voice.c:20
 #, c-format
 msgid "Voice removal plugin %s"
 msgstr "Ategyn tynnu'r llais %s"
 
-#: General/ir/about.c:27 xmms/prefswin.c:775 xmms/prefswin.c:808
-#: xmms/prefswin.c:850 xmms/prefswin.c:895 xmms/prefswin.c:945
+#: General/ir/about.c:33 prefs/prefplugin.c:312
 msgid "About"
 msgstr "Ynghylch"
 
-#: General/ir/about.c:35
+#: General/ir/about.c:43
 msgid "XMMS IRman Plugin:"
 msgstr "Ategyn XMMS IRman:"
 
-#: General/ir/about.c:41
+#: General/ir/about.c:52
 msgid ""
 "Created by Charles Sielski <stray@teklabs.net>\n"
 "Control XMMS with your TV / VCR / Stereo remote \n"
@@ -167,11 +166,11 @@ msgstr ""
 "Rheoli  XMMS gyda eich rheolydd pell ar gyfer teledu, peiriant fideo a sain\n"
 "IRman page - http://www.evation.com/irman/"
 
-#: General/ir/configure.c:27 xmms/util.c:885
+#: General/ir/configure.c:27 xmms/util_filebrowser.c:439
 msgid "Play"
 msgstr "Chwarae"
 
-#: General/ir/configure.c:27 General/joystick/configure.c:26
+#: General/ir/configure.c:27 General/joystick/configure.c:25
 msgid "Stop"
 msgstr "Atal"
 
@@ -203,15 +202,15 @@ msgstr "Chwilio +5s"
 msgid "Vol -"
 msgstr "Sain -"
 
-#: General/ir/configure.c:30 General/joystick/configure.c:28
+#: General/ir/configure.c:30 General/joystick/configure.c:27
 msgid "Shuffle"
 msgstr "Cymysgu"
 
-#: General/ir/configure.c:30 General/joystick/configure.c:29
+#: General/ir/configure.c:30 General/joystick/configure.c:28
 msgid "Repeat"
 msgstr "Ailadrodd"
 
-#: General/ir/configure.c:30 xmms/prefswin.c:1070
+#: General/ir/configure.c:30 prefs/prefs_options.c:266
 msgid "Playlist"
 msgstr "Rhestr chwarae"
 
@@ -259,59 +258,59 @@ msgstr "8"
 msgid "9"
 msgstr "9"
 
-#: General/ir/configure.c:146
+#: General/ir/configure.c:151
 #, c-format
 msgid "`%s' Button Setup"
 msgstr "Botwm Gosod '%s'"
 
-#: General/ir/configure.c:156
+#: General/ir/configure.c:163
 msgid "Enter code or use remote"
 msgstr "Rhowch y cod neu ddefnyddio'r pell"
 
-#: General/ir/configure.c:255
+#: General/ir/configure.c:262
 msgid "XMMS IRman Configuration"
 msgstr "Ffurfweddiad XMMS IRman"
 
-#: General/ir/configure.c:269 Input/cdaudio/configure.c:377
-#: Input/cdaudio/configure.c:385
+#: General/ir/configure.c:282 Input/cdaudio/configure.c:385
+#: Input/cdaudio/configure.c:396
 msgid "Device:"
 msgstr "Dyfais:"
 
-#: General/ir/configure.c:278
+#: General/ir/configure.c:294
 msgid "Device: "
 msgstr "Dyfais: "
 
-#: General/ir/configure.c:288
+#: General/ir/configure.c:302
 msgid "IR code length: "
 msgstr "Hyd cod IR:"
 
-#: General/ir/configure.c:301
+#: General/ir/configure.c:310
 msgid "Controls:"
 msgstr "Rheolyddion:"
 
-#: General/ir/configure.c:339
+#: General/ir/configure.c:352
 msgid "Playlists:"
 msgstr "Rhestrau chwarae:"
 
-#: General/ir/configure.c:368
+#: General/ir/configure.c:379
 msgid "General"
 msgstr "Cyffredinol"
 
-#: General/ir/ir.c:50
+#: General/ir/ir.c:46
 #, c-format
 msgid "IRman Control %s"
 msgstr "Rheolydd IRman %s"
 
-#: General/ir/ir.c:189
+#: General/ir/ir.c:180
 #, c-format
 msgid "unable to open port `%s' (%s)\n"
 msgstr "methu agor porth '%s (%s)\n"
 
-#: General/joystick/about.c:28
+#: General/joystick/about.c:33
 msgid "About Joystick Driver"
 msgstr "Ynghylch Gyrrwr Ffon Rheoli"
 
-#: General/joystick/about.c:29
+#: General/joystick/about.c:34
 msgid ""
 "Joystick Control Plugin\n"
 "\n"
@@ -331,97 +330,97 @@ msgstr ""
 "\n"
 "Rheoli XMMS gyda un neu ddau ffon hud.\n"
 
-#: General/joystick/configure.c:26
+#: General/joystick/configure.c:25
 msgid "Play/Pause"
 msgstr "Chwarae/Oedi"
 
-#: General/joystick/configure.c:26
+#: General/joystick/configure.c:25
 msgid "Next Track"
 msgstr "Trac Nesaf"
 
-#: General/joystick/configure.c:26
+#: General/joystick/configure.c:25
 msgid "Prev Track"
 msgstr "Trac Cynt"
 
-#: General/joystick/configure.c:27
+#: General/joystick/configure.c:26
 msgid "Fwd 5 tracks"
 msgstr "Ymlaen 5 trac"
 
-#: General/joystick/configure.c:27
+#: General/joystick/configure.c:26
 msgid "Back 5 tracks"
 msgstr "Nôl 5 trac"
 
-#: General/joystick/configure.c:27
+#: General/joystick/configure.c:26
 msgid "Volume Up"
 msgstr "Codi'r Sain"
 
-#: General/joystick/configure.c:28
+#: General/joystick/configure.c:27
 msgid "Volume Down"
 msgstr "Gostwng y Sain"
 
-#: General/joystick/configure.c:28
+#: General/joystick/configure.c:27
 msgid "Forward 5s"
 msgstr "Ymlaen 5e"
 
-#: General/joystick/configure.c:28
+#: General/joystick/configure.c:27
 msgid "Rewind 5s"
 msgstr "Nôl 5s"
 
-#: General/joystick/configure.c:29
+#: General/joystick/configure.c:28
 msgid "Alternate"
 msgstr "Bob yn ail"
 
-#: General/joystick/configure.c:29
+#: General/joystick/configure.c:28
 msgid "Nothing"
 msgstr "Dim"
 
-#: General/joystick/configure.c:94
+#: General/joystick/configure.c:121
 msgid "XMMS Joystick Configuration"
 msgstr "Ffurfweddiad Ffon Rheoli  XMMS"
 
-#: General/joystick/configure.c:118
+#: General/joystick/configure.c:155
 msgid "Devices:"
 msgstr "Dyfeisiau:"
 
-#: General/joystick/configure.c:128
+#: General/joystick/configure.c:167
 msgid "Joystick 1:"
 msgstr "Ffon Rheoli 1:"
 
-#: General/joystick/configure.c:140
+#: General/joystick/configure.c:176
 msgid "Joystick 2:"
 msgstr "Ffon Rheoli 2:"
 
-#: General/joystick/configure.c:152
+#: General/joystick/configure.c:185
 msgid "Sensitivity (10-32767):"
 msgstr "Sensitifrwydd (10-32767):"
 
-#: General/joystick/configure.c:183
+#: General/joystick/configure.c:213
 msgid "Directionals:"
 msgstr "Cyfeiriadon:"
 
-#: General/joystick/configure.c:208
+#: General/joystick/configure.c:232
 msgid "Directionals (alternate):"
 msgstr "Cyfeiriadon: (bob yn ail):"
 
-#: General/joystick/configure.c:233
+#: General/joystick/configure.c:251
 msgid "Buttons:"
 msgstr "Botymau:"
 
-#: General/joystick/configure.c:244
+#: General/joystick/configure.c:267
 #, c-format
 msgid "Button %d:"
 msgstr "Botwm %d:"
 
-#: General/joystick/joy.c:60
+#: General/joystick/joy.c:56
 #, c-format
 msgid "Joystick Control %s"
 msgstr "Rheoli Ffon Rheoli %s"
 
-#: General/joystick/joy.c:159
+#: General/joystick/joy.c:150
 msgid "Joystick Control"
 msgstr "Rheoli Ffon Rheoli"
 
-#: General/joystick/joy.c:220 General/joystick/joy.c:270
+#: General/joystick/joy.c:209 General/joystick/joy.c:259
 msgid ""
 "\n"
 "Joystick Control: error reading"
@@ -434,11 +433,11 @@ msgstr ""
 msgid "Song Change %s"
 msgstr "Newid Cân %s"
 
-#: General/song_change/song_change.c:134 xmms/prefswin.c:301
+#: General/song_change/song_change.c:139 prefs/prefs_options.c:40
 msgid "Warning"
 msgstr "Rhybudd"
 
-#: General/song_change/song_change.c:145
+#: General/song_change/song_change.c:153
 msgid ""
 "Filename and song title tags should be inside double quotes (\").  Not doing "
 "so might be a security risk.  Continue anyway?"
@@ -446,46 +445,46 @@ msgstr ""
 "Dylai enw ffeil a thagiau teitl cân fod o fewn dyfynodau dwb (\"). Gall "
 "peidio gwneud achosi risg diogelwch. Parhau?"
 
-#: General/song_change/song_change.c:158 Input/mpg123/fileinfo.c:283
+#: General/song_change/song_change.c:166 Input/mpg123/fileinfo.c:367
 msgid "Yes"
 msgstr "Iawn"
 
-#: General/song_change/song_change.c:168 Input/mpg123/fileinfo.c:282
+#: General/song_change/song_change.c:174 Input/mpg123/fileinfo.c:366
 msgid "No"
 msgstr "Na"
 
-#: General/song_change/song_change.c:231
+#: General/song_change/song_change.c:234
 msgid "Song Change Configuration"
 msgstr "Ffurfweddu'r Newid Cân"
 
-#: General/song_change/song_change.c:238
+#: General/song_change/song_change.c:244
 #, fuzzy
 msgid "Commands"
 msgstr "Gorchymyn:"
 
-#: General/song_change/song_change.c:245
+#: General/song_change/song_change.c:254
 #, fuzzy
 msgid "Shell-command to run when xmms starts a new song."
 msgstr ""
 "Gorchymyn cragen.i'w redeg pan fo xmms wedi cyrraedd diwedd rhestr chwarae."
 
-#: General/song_change/song_change.c:254 General/song_change/song_change.c:277
-#: General/song_change/song_change.c:300
+#: General/song_change/song_change.c:263 General/song_change/song_change.c:288
+#: General/song_change/song_change.c:313
 msgid "Command:"
 msgstr "Gorchymyn:"
 
-#: General/song_change/song_change.c:268
+#: General/song_change/song_change.c:279
 #, fuzzy
 msgid "Shell-command to run toward the end of a song."
 msgstr ""
 "Gorchymyn cragen.i'w redeg pan fo xmms wedi cyrraedd diwedd rhestr chwarae."
 
-#: General/song_change/song_change.c:290
+#: General/song_change/song_change.c:303
 msgid "Shell-command to run when xmms reaches the end of the playlist."
 msgstr ""
 "Gorchymyn cragen.i'w redeg pan fo xmms wedi cyrraedd diwedd rhestr chwarae."
 
-#: General/song_change/song_change.c:313
+#: General/song_change/song_change.c:328
 #, c-format
 msgid ""
 "You can use the following format strings which will be substituted before "
@@ -501,41 +500,41 @@ msgid ""
 "%%p: Currently playing (1 or 0)"
 msgstr ""
 
-#: Input/cdaudio/cdaudio.c:162
+#: Input/cdaudio/cdaudio.c:112
 #, c-format
 msgid "CD Audio Player %s"
 msgstr "Chwaraeydd CD Sain %s"
 
-#: Input/cdaudio/cdaudio.c:567 Input/cdaudio/cdaudio.c:576
+#: Input/cdaudio/cdaudio.c:443 Input/cdaudio/cdaudio.c:452
 #, c-format
 msgid "CD Audio Track %02u"
 msgstr "Trac CD Sain %02u"
 
-#: Input/cdaudio/cddb.c:722
+#: Input/cdaudio/cddb.c:789
 msgid "Server"
 msgstr "Gwasanaethwr"
 
-#: Input/cdaudio/cddb.c:723
+#: Input/cdaudio/cddb.c:790
 msgid "Latitude"
 msgstr "Lledred"
 
-#: Input/cdaudio/cddb.c:724
+#: Input/cdaudio/cddb.c:791
 msgid "Longitude"
 msgstr "Hydred"
 
-#: Input/cdaudio/cddb.c:725
+#: Input/cdaudio/cddb.c:792
 msgid "Description"
 msgstr "Disgrifiad"
 
-#: Input/cdaudio/cddb.c:732 Input/cdaudio/cddb.c:738 Input/cdaudio/cddb.c:748
+#: Input/cdaudio/cddb.c:799 Input/cdaudio/cddb.c:803 Input/cdaudio/cddb.c:813
 msgid "CDDB"
 msgstr "CDDB"
 
-#: Input/cdaudio/cddb.c:733
+#: Input/cdaudio/cddb.c:800
 msgid "Unable to connect to CDDB-server"
 msgstr "Methu cysylltu â gwasanaethwr CDDB"
 
-#: Input/cdaudio/cddb.c:739
+#: Input/cdaudio/cddb.c:804
 msgid ""
 "Can't get server list from the current CDDB-server\n"
 "Unsupported CDDB protocol level"
@@ -543,32 +542,41 @@ msgstr ""
 "Methu derbyn rhestr gan y gwasanaethwr CDDB presennol\n"
 "Lefel protocol CBBD heb ei gynnal"
 
-#: Input/cdaudio/cddb.c:749
+#: Input/cdaudio/cddb.c:814
 msgid "No site information available"
 msgstr "Dim gwybodaeth safle ar gael"
 
-#: Input/cdaudio/cddb.c:757
+#: Input/cdaudio/cddb.c:821
 msgid "CDDB servers"
 msgstr "Gwasanaethwyr CDDB"
 
-#: Input/cdaudio/cddb.c:877 xmms/about.c:348 xmms/equalizer.c:1504
-#: xmms/equalizer.c:1508 xmms/input.c:431 xmms/main.c:1963 xmms/main.c:2346
-#: xmms/skinwin.c:86 xmms/util.c:873
+#: Input/cdaudio/cddb.c:823 prefs/prefs_font.c:40
+msgid "_OK"
+msgstr ""
+
+#: Input/cdaudio/cddb.c:824 prefs/prefs_font.c:39
+#, fuzzy
+msgid "_Cancel"
+msgstr "Dileu"
+
+#: Input/cdaudio/cddb.c:974 xmms/about.c:344 xmms/eq_presets_dialog.c:427
+#: xmms/eq_presets_dialog.c:438 xmms/input.c:428 xmms/mainwin_jtf.c:234
+#: xmms/mainwin_queue.c:254 xmms/skinwin.c:100 xmms/util_filebrowser.c:448
 msgid "Close"
 msgstr "Cau"
 
-#: Input/cdaudio/cdinfo.c:146 Input/cdaudio/cdinfo.c:147
-#: Input/cdaudio/cdinfo.c:148
+#: Input/cdaudio/cdinfo.c:102 Input/cdaudio/cdinfo.c:103
+#: Input/cdaudio/cdinfo.c:104
 msgid "(unknown)"
 msgstr "(anhysbys)"
 
-#: Input/cdaudio/configure.c:187 Input/cdaudio/configure.c:202
-#: Input/cdaudio/configure.c:536
+#: Input/cdaudio/configure.c:197 Input/cdaudio/configure.c:211
+#: Input/cdaudio/configure.c:531
 #, c-format
 msgid "Drive %d"
 msgstr "Gyrrwr %d"
 
-#: Input/cdaudio/configure.c:249
+#: Input/cdaudio/configure.c:258
 #, c-format
 msgid ""
 "Failed to open device %s\n"
@@ -579,7 +587,7 @@ msgstr ""
 "Gwall: %s\n"
 "\n"
 
-#: Input/cdaudio/configure.c:257
+#: Input/cdaudio/configure.c:266
 msgid ""
 "Failed to read \"Table of Contents\"\n"
 "Maybe no disc in the drive?\n"
@@ -589,7 +597,7 @@ msgstr ""
 "Efallai bod dim disg yn y gyrrwr?\n"
 "\n"
 
-#: Input/cdaudio/configure.c:262
+#: Input/cdaudio/configure.c:271
 #, c-format
 msgid ""
 "Device %s OK.\n"
@@ -598,12 +606,12 @@ msgstr ""
 "Dyfais %s Iawn.\n"
 "%d trac ar y ddisg"
 
-#: Input/cdaudio/configure.c:271
+#: Input/cdaudio/configure.c:280
 #, c-format
 msgid " (%d data tracks)"
 msgstr " (%d trac data)"
 
-#: Input/cdaudio/configure.c:273
+#: Input/cdaudio/configure.c:282
 #, c-format
 msgid ""
 "\n"
@@ -612,11 +620,11 @@ msgstr ""
 "\n"
 "Cyfanswm hyd: %d:%.2d\n"
 
-#: Input/cdaudio/configure.c:279
+#: Input/cdaudio/configure.c:287
 msgid "Digital audio extraction not tested as the disc has no audio tracks\n"
 msgstr "Heb brofi tynnu sain ddigidol - does gan y ddisg ddim traciau sain\n"
 
-#: Input/cdaudio/configure.c:296
+#: Input/cdaudio/configure.c:304
 msgid ""
 "Digital audio extraction test: OK\n"
 "\n"
@@ -624,7 +632,7 @@ msgstr ""
 "Prawf tynnu sain digidol: Iawn\n"
 "\n"
 
-#: Input/cdaudio/configure.c:300
+#: Input/cdaudio/configure.c:308
 #, c-format
 msgid ""
 "Digital audio extraction test failed: %s\n"
@@ -633,7 +641,7 @@ msgstr ""
 "Methodd prawf tynnu sain digidol: %s\n"
 "\n"
 
-#: Input/cdaudio/configure.c:313
+#: Input/cdaudio/configure.c:318
 #, c-format
 msgid ""
 "Failed to check directory %s\n"
@@ -642,54 +650,50 @@ msgstr ""
 "Methu gwirio'r cyfeiradur %s\n"
 "Gwall: %s"
 
-#: Input/cdaudio/configure.c:321
+#: Input/cdaudio/configure.c:326
 #, c-format
 msgid "Error: %s exists, but is not a directory"
 msgstr "Gwall: %s yn bodoli ond nid yw'n gyfeiriadur"
 
-#: Input/cdaudio/configure.c:326
+#: Input/cdaudio/configure.c:331
 #, c-format
 msgid "Directory %s OK."
 msgstr "Cyfeiriadur. %s Iawn"
 
-#: Input/cdaudio/configure.c:330
+#: Input/cdaudio/configure.c:335
 #, c-format
 msgid "Directory %s exists, but you do not have permission to access it."
 msgstr ""
 
-#: Input/cdaudio/configure.c:394
+#: Input/cdaudio/configure.c:404
 msgid "Directory:"
 msgstr "Cyfeiriadur:"
 
-#: Input/cdaudio/configure.c:403
+#: Input/cdaudio/configure.c:412
 msgid "Play mode:"
 msgstr "Modd chwarae:"
 
-#: Input/cdaudio/configure.c:409
+#: Input/cdaudio/configure.c:419
 msgid "Analog"
 msgstr "Analog"
 
-#: Input/cdaudio/configure.c:412
+#: Input/cdaudio/configure.c:422
 msgid "Digital audio extraction"
 msgstr "Tynnu awdio digidôl"
 
-#: Input/cdaudio/configure.c:422
+#: Input/cdaudio/configure.c:428
 msgid "Volume control:"
 msgstr "Rheolwr sain"
 
-#: Input/cdaudio/configure.c:428
+#: Input/cdaudio/configure.c:435
 msgid "No mixer"
 msgstr "Dim cymysgwr"
 
-#: Input/cdaudio/configure.c:431
+#: Input/cdaudio/configure.c:438
 msgid "CD-ROM drive"
 msgstr "Gyrrwr CD-ROM"
 
-#: Input/cdaudio/configure.c:434
-msgid "OSS mixer"
-msgstr "Cymysgwr OSS"
-
-#: Input/cdaudio/configure.c:458
+#: Input/cdaudio/configure.c:459
 msgid "Check drive..."
 msgstr "Gwirio'r gyrrwr..."
 
@@ -697,72 +701,60 @@ msgstr "Gwirio'r gyrrwr..."
 msgid "Remove drive"
 msgstr "Tynnu gyrrwr"
 
-#: Input/cdaudio/configure.c:512
+#: Input/cdaudio/configure.c:507
 msgid "CD Audio Player Configuration"
 msgstr "Ffurfweddiad Chwaraeydd CD Sain"
 
-#: Input/cdaudio/configure.c:548
+#: Input/cdaudio/configure.c:544
 msgid "Add drive"
 msgstr "Ychwaneg gyrrwr"
 
-#: Input/cdaudio/configure.c:556
+#: Input/cdaudio/configure.c:551
 msgid "Device"
 msgstr "Dyfais"
 
-#: Input/cdaudio/configure.c:566
+#: Input/cdaudio/configure.c:560
 msgid "CDDB:"
 msgstr "CDDB:"
 
-#: Input/cdaudio/configure.c:577
+#: Input/cdaudio/configure.c:572
 msgid "Use CDDB"
 msgstr "Defnyddiwch CDDB"
 
-#: Input/cdaudio/configure.c:581
+#: Input/cdaudio/configure.c:576
 msgid "Get server list"
 msgstr "Estyn rhestr gwasanaethwr"
 
-#: Input/cdaudio/configure.c:583
+#: Input/cdaudio/configure.c:578
 msgid "Show network window"
 msgstr "Dangos ffenestr rhwydwaith"
 
-#: Input/cdaudio/configure.c:593
+#: Input/cdaudio/configure.c:586
 msgid "CDDB server:"
 msgstr "Gwasanaethwr CDDB:"
 
-#: Input/cdaudio/configure.c:608
-msgid "CD Index:"
-msgstr "Mynegai CD:"
-
-#: Input/cdaudio/configure.c:615
-msgid "Use CD Index"
-msgstr "Defnyddiwch Fynegai'r CD"
-
-#: Input/cdaudio/configure.c:622
-msgid "CD Index server:"
-msgstr "Gwasanaethwr Mynegai CD:"
-
-#: Input/cdaudio/configure.c:637
+#: Input/cdaudio/configure.c:596
 msgid "Track names:"
 msgstr "Enwau'r Traciau:"
 
-#: Input/cdaudio/configure.c:643 Input/mpg123/configure.c:560
-#: Input/vorbis/configure.c:371
+#: Input/cdaudio/configure.c:605 Input/mpg123/configure.c:520
+#: Input/vorbis/configure.c:381
 msgid "Override generic titles"
 msgstr "Diystyru'r teitlau cyffredinol"
 
-#: Input/cdaudio/configure.c:656
+#: Input/cdaudio/configure.c:618
 msgid "Name format:"
 msgstr "Fformat enw:"
 
-#: Input/cdaudio/configure.c:666
+#: Input/cdaudio/configure.c:628
 msgid "CD Info"
 msgstr "Gwybodaeth am y CD"
 
-#: Input/mikmod/plugin.c:91
+#: Input/mikmod/plugin.c:67
 msgid "About mikmod plugin"
 msgstr "Ynghylch ategyn mikmod"
 
-#: Input/mikmod/plugin.c:115
+#: Input/mikmod/plugin.c:92
 msgid ""
 "Mikmod Plugin\n"
 "http://www.multimania.com/miodrag/mikmod/\n"
@@ -772,238 +764,230 @@ msgstr ""
 "http://www.multimania.com/miodrag/mikmod/\n"
 "Troswyd i xmms gan J. Nick Koston"
 
-#: Input/mikmod/plugin.c:184
+#: Input/mikmod/plugin.c:147
 #, c-format
 msgid "MikMod Player %s"
 msgstr "Chwaraewr MikMod %s"
 
-#: Input/mikmod/plugin.c:373
+#: Input/mikmod/plugin.c:336
 msgid "Couldn't load mod"
 msgstr "Methu llwytho mod"
 
-#: Input/mikmod/plugin.c:436
+#: Input/mikmod/plugin.c:392
 msgid "MikMod Configuration"
 msgstr "Ffurfweddiad Mik Mod"
 
-#: Input/mikmod/plugin.c:460 Input/mpg123/configure.c:262
+#: Input/mikmod/plugin.c:417 Input/mpg123/configure.c:248
 msgid "Resolution:"
 msgstr "Cydraniad:"
 
-#: Input/mikmod/plugin.c:471 Input/mpg123/configure.c:269
+#: Input/mikmod/plugin.c:427 Input/mpg123/configure.c:258
 msgid "16 bit"
 msgstr "16 did"
 
-#: Input/mikmod/plugin.c:479 Input/mpg123/configure.c:274
+#: Input/mikmod/plugin.c:432 Input/mpg123/configure.c:263
 msgid "8 bit"
 msgstr "8 did"
 
-#: Input/mikmod/plugin.c:487 Input/mpg123/configure.c:280
+#: Input/mikmod/plugin.c:439 Input/mpg123/configure.c:270
 msgid "Channels:"
 msgstr "Sianeli:"
 
-#: Input/mikmod/plugin.c:498 Input/mpg123/fileinfo.c:213
+#: Input/mikmod/plugin.c:449 Input/mpg123/fileinfo.c:272
 msgid "Stereo"
 msgstr "Stereo"
 
-#: Input/mikmod/plugin.c:506 Input/mpg123/configure.c:293
+#: Input/mikmod/plugin.c:454 Input/mpg123/configure.c:286
 msgid "Mono"
 msgstr "Mono"
 
-#: Input/mikmod/plugin.c:514
+#: Input/mikmod/plugin.c:461
 msgid "Downsample:"
 msgstr "Sampl i lawr:"
 
-#: Input/mikmod/plugin.c:525 Input/mpg123/configure.c:306
+#: Input/mikmod/plugin.c:471 Input/mpg123/configure.c:303
 msgid "1:1 (44 kHz)"
 msgstr "1:1 (44 kHz)"
 
-#: Input/mikmod/plugin.c:534 Input/mpg123/configure.c:311
+#: Input/mikmod/plugin.c:477 Input/mpg123/configure.c:308
 msgid "1:2 (22 kHz)"
 msgstr "1:2 (22 kHz)"
 
-#: Input/mikmod/plugin.c:542 Input/mpg123/configure.c:316
+#: Input/mikmod/plugin.c:484 Input/mpg123/configure.c:314
 msgid "1:4 (11 kHz)"
 msgstr "1:4 (11 kHz)"
 
-#: Input/mikmod/plugin.c:554
+#: Input/mikmod/plugin.c:493
 msgid "Look for hidden patterns in modules "
 msgstr "Edrych am batrymau wedi eu cuddio yn y modiwlau"
 
-#: Input/mikmod/plugin.c:561
+#: Input/mikmod/plugin.c:498
 msgid "Use surround mixing"
 msgstr "Defnyddio cymysgu amgylchynu"
 
-#: Input/mikmod/plugin.c:568
+#: Input/mikmod/plugin.c:503
 msgid "Force volume fade at the end of the module"
 msgstr "Gorfodi distewi sain ar ddiwedd y modiwl"
 
-#: Input/mikmod/plugin.c:575
+#: Input/mikmod/plugin.c:508
 msgid "Use interpolation"
 msgstr "Defnyddiwch ryngosodiad"
 
-#: Input/mikmod/plugin.c:582
+#: Input/mikmod/plugin.c:513
 msgid "Always use filename as title"
 msgstr ""
 
-#: Input/mikmod/plugin.c:589
+#: Input/mikmod/plugin.c:518
 msgid "Default panning separation"
 msgstr "Gwahanu panio rhagosodedig:"
 
-#: Input/mikmod/plugin.c:601
+#: Input/mikmod/plugin.c:529
 msgid "Quality"
 msgstr "Ansawdd"
 
-#: Input/mikmod/plugin.c:606 Input/mpg123/configure.c:367 xmms/equalizer.c:1653
-#: xmms/equalizer.c:1689 xmms/prefswin.c:960 xmms/prefswin.c:1055
-#: xmms/prefswin.c:1062
+#: Input/mikmod/plugin.c:532 Input/mpg123/configure.c:322
+#: prefs/prefs_options.c:137 prefs/prefs_options.c:257 prefs/prefs_window.c:122
+#: xmms/eq_configure.c:99 xmms/eq_configure.c:142
 msgid "Options"
 msgstr "Dewisiadau"
 
-#: Input/mpg123/configure.c:190
+#: Input/mpg123/configure.c:165
 msgid "Select the directory where you want to store the MPEG streams:"
 msgstr "Dewis y cyfeiriadur lle rydych am gadw llif MPEG:"
 
-#: Input/mpg123/configure.c:245
+#: Input/mpg123/configure.c:225
 msgid "MPG123 Configuration"
 msgstr "Ffurfweddiad MPG123"
 
-#: Input/mpg123/configure.c:287
+#: Input/mpg123/configure.c:280
 msgid "Stereo (if available)"
 msgstr "Stereo (os ar gael)"
 
-#: Input/mpg123/configure.c:299
+#: Input/mpg123/configure.c:293
 msgid "Down sample:"
 msgstr "Sampl i lawr:"
 
-#: Input/mpg123/configure.c:327
-msgid "Decoder:"
-msgstr "Datgodiwr"
-
-#: Input/mpg123/configure.c:334
-msgid "Automatic detection"
-msgstr "Canfod  Awtomatig"
-
-#: Input/mpg123/configure.c:338
-msgid "3DNow! optimized decoder"
-msgstr "Datgodiwr optimeiddiedig 3DNow!"
-
-#: Input/mpg123/configure.c:342
-msgid "MMX optimized decoder"
-msgstr "Datgodiwr optimeiddiedig 3DNow!"
-
-#: Input/mpg123/configure.c:346
-msgid "FPU decoder"
-msgstr "Datgodiwr FPU"
-
-#: Input/mpg123/configure.c:375
+#: Input/mpg123/configure.c:332
 msgid "Content"
 msgstr "Cynnwys"
 
-#: Input/mpg123/configure.c:379
+#: Input/mpg123/configure.c:334
 msgid "Extension"
 msgstr "Estyniad"
 
-#: Input/mpg123/configure.c:383
+#: Input/mpg123/configure.c:337
 msgid "Extension and content"
 msgstr "Estyniad a chynnwys"
 
-#: Input/mpg123/configure.c:403
+#: Input/mpg123/configure.c:358
 msgid "Decoder"
 msgstr "Datgodiwr"
 
-#: Input/mpg123/configure.c:407 Input/vorbis/configure.c:238
+#: Input/mpg123/configure.c:362 Input/vorbis/configure.c:246
 msgid "Buffering:"
 msgstr "Byffyru:"
 
-#: Input/mpg123/configure.c:418 Input/vorbis/configure.c:248
+#: Input/mpg123/configure.c:375 Input/vorbis/configure.c:259
 msgid "Buffer size (kb):"
 msgstr "Maint y byffer (kb):"
 
-#: Input/mpg123/configure.c:428 Input/vorbis/configure.c:257
+#: Input/mpg123/configure.c:384 Input/vorbis/configure.c:268
 msgid "Pre-buffer (percent):"
 msgstr "Cyn fyffer (y cant):"
 
-#: Input/mpg123/configure.c:438 Input/vorbis/configure.c:267
+#: Input/mpg123/configure.c:391 Input/vorbis/configure.c:275
 msgid "Proxy:"
 msgstr "Dirprwy:"
 
-#: Input/mpg123/configure.c:446 Input/vorbis/configure.c:275
+#: Input/mpg123/configure.c:401 Input/vorbis/configure.c:285
 msgid "Use proxy"
 msgstr "Defnyddiwch ddirprwy"
 
-#: Input/mpg123/configure.c:455 Input/vorbis/configure.c:284
+#: Input/mpg123/configure.c:410 Input/vorbis/configure.c:294
 msgid "Host:"
 msgstr "Gwesteiwr:"
 
-#: Input/mpg123/configure.c:462 Input/vorbis/configure.c:291
+#: Input/mpg123/configure.c:417 Input/vorbis/configure.c:301
 msgid "Port:"
 msgstr "Porth:"
 
-#: Input/mpg123/configure.c:472 Input/vorbis/configure.c:301
+#: Input/mpg123/configure.c:427 Input/vorbis/configure.c:311
 msgid "Use authentication"
 msgstr "Defnyddiwch ddilysu"
 
-#: Input/mpg123/configure.c:482 Input/vorbis/configure.c:311
+#: Input/mpg123/configure.c:437 Input/vorbis/configure.c:321
 msgid "Username:"
 msgstr "Enw Defnyddiwr:"
 
-#: Input/mpg123/configure.c:490 Input/vorbis/configure.c:319
+#: Input/mpg123/configure.c:445 Input/vorbis/configure.c:329
 msgid "Password:"
 msgstr "Cyfrinair:"
 
-#: Input/mpg123/configure.c:503 Input/vorbis/configure.c:332
+#: Input/mpg123/configure.c:455 Input/vorbis/configure.c:339
 msgid "Save stream to disk:"
 msgstr "Cadw'r llif i ddisg:"
 
-#: Input/mpg123/configure.c:511 Input/vorbis/configure.c:340
+#: Input/mpg123/configure.c:465 Input/vorbis/configure.c:349
 msgid "Save stream to disk"
 msgstr "Cadw'r llif i ddisg"
 
-#: Input/mpg123/configure.c:520 Input/vorbis/configure.c:349
-#: Output/disk_writer/disk_writer.c:403
+#: Input/mpg123/configure.c:474 Input/vorbis/configure.c:358
+#: Output/disk_writer/disk_writer.c:443
 msgid "Path:"
 msgstr "Llwybr:"
 
-#: Input/mpg123/configure.c:527 Input/vorbis/configure.c:356
-#: Output/disk_writer/disk_writer.c:414 xmms/prefswin.c:1080
-#: xmms/prefswin.c:1100
+#: Input/mpg123/configure.c:481 Input/vorbis/configure.c:365
+#: Output/disk_writer/disk_writer.c:454 prefs/prefs_options.c:276
+#: prefs/prefs_options.c:297
 msgid "Browse"
 msgstr "Pori"
 
-#: Input/mpg123/configure.c:531
+#: Input/mpg123/configure.c:485
 msgid "SHOUT/Icecast:"
 msgstr "SHOUT/Icecast:"
 
-#: Input/mpg123/configure.c:538
+#: Input/mpg123/configure.c:496
 msgid "Enable SHOUT/Icecast title streaming"
 msgstr "Galluogi llifo teitl SSHOUT/Icecast"
 
-#: Input/mpg123/configure.c:542
+#: Input/mpg123/configure.c:500
 msgid "Enable Icecast Metadata UDP Channel"
 msgstr "Galluogi Sianel Icecast Metadata UDP"
 
-#: Input/mpg123/configure.c:546 Input/vorbis/configure.c:360
+#: Input/mpg123/configure.c:504 Input/vorbis/configure.c:369
 msgid "Streaming"
 msgstr "Llifo"
 
-#: Input/mpg123/configure.c:548
+#: Input/mpg123/configure.c:506
 msgid "ID3 Tags:"
 msgstr "Tagiau ID3:"
 
-#: Input/mpg123/configure.c:555
+#: Input/mpg123/configure.c:515
 msgid "Disable ID3V2 tags"
 msgstr "Analluogi tagiau ID3V2"
 
-#: Input/mpg123/configure.c:569
+#: Input/mpg123/configure.c:529
 msgid "ID3 format:"
 msgstr "Fformat ID3:"
 
-#: Input/mpg123/configure.c:579 Input/vorbis/configure.c:391
-#: xmms/prefswin.c:1111 xmms/prefswin.c:1146
+#: Input/mpg123/configure.c:539 Input/vorbis/configure.c:402
+#: prefs/prefs_options.c:312 prefs/prefs_window.c:128
 msgid "Title"
 msgstr "Teitl"
 
-#: Input/mpg123/fileinfo.c:126
+#: Input/mpg123/fileinfo.c:133 Input/mpg123/fileinfo.c:155
+#: Input/mpg123/fileinfo.c:185 Input/mpg123/fileinfo.c:191
+msgid "Couldn't write tag!"
+msgstr "Methu ysgrifennu'r tag!"
+
+#: Input/mpg123/fileinfo.c:154
+#, c-format
+msgid ""
+"%s\n"
+"One or more fields are too long for an ID3v1 tag."
+msgstr ""
+
+#: Input/mpg123/fileinfo.c:184
 #, c-format
 msgid ""
 "%s\n"
@@ -1012,11 +996,7 @@ msgstr ""
 "%s\n"
 "Methu ysgrifennu i ffeil: %s"
 
-#: Input/mpg123/fileinfo.c:127 Input/mpg123/fileinfo.c:133
-msgid "Couldn't write tag!"
-msgstr "Methu ysgrifennu'r tag!"
-
-#: Input/mpg123/fileinfo.c:132 Input/mpg123/fileinfo.c:187
+#: Input/mpg123/fileinfo.c:190 Input/mpg123/fileinfo.c:246
 #, c-format
 msgid ""
 "%s\n"
@@ -1025,11 +1005,11 @@ msgstr ""
 "%s\n"
 "Methu agor ffeil '%s"
 
-#: Input/mpg123/fileinfo.c:137 Input/mpg123/fileinfo.c:192
+#: Input/mpg123/fileinfo.c:196 Input/mpg123/fileinfo.c:251
 msgid "File Info"
 msgstr "Gwybodaeth Ffeil"
 
-#: Input/mpg123/fileinfo.c:177
+#: Input/mpg123/fileinfo.c:236
 #, c-format
 msgid ""
 "%s\n"
@@ -1038,104 +1018,105 @@ msgstr ""
 "%s\n"
 "Meu tocio ffeil: %s"
 
-#: Input/mpg123/fileinfo.c:179 Input/mpg123/fileinfo.c:188
+#: Input/mpg123/fileinfo.c:238 Input/mpg123/fileinfo.c:247
 msgid "Couldn't remove tag!"
 msgstr "Methu tynnu'r tag!"
 
-#: Input/mpg123/fileinfo.c:183
+#: Input/mpg123/fileinfo.c:242
 msgid "No tag to remove!"
 msgstr "Dim tagiau i'w tynnu!"
 
-#: Input/mpg123/fileinfo.c:213
+#: Input/mpg123/fileinfo.c:272
 msgid "Joint stereo"
 msgstr "Stereo ar y cyd"
 
-#: Input/mpg123/fileinfo.c:214
+#: Input/mpg123/fileinfo.c:273
 msgid "Dual channel"
 msgstr "Sianel ddeuol"
 
-#: Input/mpg123/fileinfo.c:214
+#: Input/mpg123/fileinfo.c:273
 msgid "Single channel"
 msgstr "Sianel sengl"
 
-#: Input/mpg123/fileinfo.c:227 Input/mpg123/fileinfo.c:596
+#: Input/mpg123/fileinfo.c:286 Input/mpg123/fileinfo.c:683
 #, c-format
 msgid "Bitrate: %d kb/s"
 msgstr "Didradd: %d kb/s"
 
-#: Input/mpg123/fileinfo.c:229 Input/mpg123/fileinfo.c:599
-#: Input/vorbis/fileinfo.c:853
+#: Input/mpg123/fileinfo.c:288 Input/mpg123/fileinfo.c:686
+#: Input/vorbis/fileinfo.c:986
 #, c-format
 msgid "Samplerate: %d Hz"
 msgstr "Graddfa samplo: %d Hz"
 
-#: Input/mpg123/fileinfo.c:278
+#: Input/mpg123/fileinfo.c:362
 msgid "None"
 msgstr "Dim"
 
-#: Input/mpg123/fileinfo.c:279
+#: Input/mpg123/fileinfo.c:363
 msgid "50/15 ms"
 msgstr "50/15 ms"
 
-#: Input/mpg123/fileinfo.c:281
+#: Input/mpg123/fileinfo.c:365
 #, fuzzy
 msgid "CCITT J.17"
 msgstr "CCIT J.17"
 
-#: Input/mpg123/fileinfo.c:307 Input/vorbis/fileinfo.c:479 xmms/input.c:404
+#: Input/mpg123/fileinfo.c:392 Input/vorbis/fileinfo.c:485 xmms/input.c:399
 msgid "Filename:"
 msgstr "Enw ffeil:"
 
-#: Input/mpg123/fileinfo.c:321
+#: Input/mpg123/fileinfo.c:405
 msgid "ID3 Tag:"
 msgstr "Tag ID3"
 
-#: Input/mpg123/fileinfo.c:329 Input/vorbis/fileinfo.c:501
+#: Input/mpg123/fileinfo.c:415 Input/vorbis/fileinfo.c:507
 msgid "Title:"
 msgstr "Teitl:"
 
-#: Input/mpg123/fileinfo.c:339 Input/vorbis/fileinfo.c:511
+#: Input/mpg123/fileinfo.c:424 Input/vorbis/fileinfo.c:525
 msgid "Artist:"
 msgstr "Artist:"
 
-#: Input/mpg123/fileinfo.c:349 Input/vorbis/fileinfo.c:521
+#: Input/mpg123/fileinfo.c:433 Input/vorbis/fileinfo.c:543
 msgid "Album:"
 msgstr "Albwm:"
 
-#: Input/mpg123/fileinfo.c:359 Input/vorbis/fileinfo.c:531
+#: Input/mpg123/fileinfo.c:442 Input/vorbis/fileinfo.c:561
 msgid "Comment:"
 msgstr "Sylw:"
 
-#: Input/mpg123/fileinfo.c:369
+#: Input/mpg123/fileinfo.c:451
 msgid "Year:"
 msgstr "Blwyddyn:"
 
-#: Input/mpg123/fileinfo.c:380 Input/vorbis/fileinfo.c:552
+#: Input/mpg123/fileinfo.c:461 Input/vorbis/fileinfo.c:598
 msgid "Track number:"
 msgstr "Rhif y Trac:"
 
-#: Input/mpg123/fileinfo.c:391 Input/vorbis/fileinfo.c:563
+#: Input/mpg123/fileinfo.c:471 Input/vorbis/fileinfo.c:617
 msgid "Genre:"
 msgstr "Math:"
 
-#: Input/mpg123/fileinfo.c:430 Input/vorbis/fileinfo.c:700
+#: Input/mpg123/fileinfo.c:504 Input/vorbis/fileinfo.c:836
+#: xmms/eq_presets_ui.c:98
 msgid "Save"
 msgstr "Cadw"
 
-#: Input/mpg123/fileinfo.c:436
+#: Input/mpg123/fileinfo.c:508
 msgid "Remove ID3"
 msgstr "Tynnu ID3"
 
-#: Input/mpg123/fileinfo.c:448
+#: Input/mpg123/fileinfo.c:519
 msgid "MPEG Info:"
 msgstr "Gwybodaeth MPEG:"
 
-#: Input/mpg123/fileinfo.c:493 Input/vorbis/fileinfo.c:937 xmms/input.c:393
+#: Input/mpg123/fileinfo.c:569 Input/vorbis/fileinfo.c:1068 xmms/input.c:385
 #, c-format
 msgid "File Info - %s"
 msgstr "Gwybodaeth Ffeil - %s"
 
-#: Input/mpg123/fileinfo.c:586
+#: Input/mpg123/fileinfo.c:673
 #, c-format
 msgid ""
 "Bitrate: Variable,\n"
@@ -1144,7 +1125,7 @@ msgstr ""
 "Anrywiad Bitrate,\n"
 "avg. bitrate: %d kb/s"
 
-#: Input/mpg123/fileinfo.c:601
+#: Input/mpg123/fileinfo.c:688
 #, c-format
 msgid ""
 "%s\n"
@@ -1159,7 +1140,7 @@ msgstr ""
 "Gwreiddiol: %s\n"
 "Pwyslais: %s"
 
-#: Input/mpg123/fileinfo.c:608
+#: Input/mpg123/fileinfo.c:695
 #, c-format
 msgid ""
 "%d frames\n"
@@ -1168,44 +1149,44 @@ msgstr ""
 "%d ffrâm\n"
 "Maint Ffeil: %lu B"
 
-#: Input/mpg123/http.c:208 Input/vorbis/http.c:208
-#: Output/disk_writer/disk_writer.c:142
+#: Input/mpg123/http.c:209 Input/vorbis/http.c:210
+#: Output/disk_writer/disk_writer.c:211
 msgid "Error"
 msgstr "Gwall"
 
-#: Input/mpg123/http.c:374 Input/mpg123/http.c:428 Input/vorbis/http.c:329
-#: Input/vorbis/http.c:382
+#: Input/mpg123/http.c:387 Input/mpg123/http.c:441 Input/vorbis/http.c:343
+#: Input/vorbis/http.c:396
 #, c-format
 msgid "CONNECTING TO %s:%d"
 msgstr "CYSYLLTU A %s:%d"
 
-#: Input/mpg123/http.c:389 Input/vorbis/http.c:344
+#: Input/mpg123/http.c:402 Input/vorbis/http.c:358
 #, c-format
 msgid "Couldn't connect to host %s:%d"
 msgstr "Methu cysylltu â gwesteiwr %s:%d"
 
-#: Input/mpg123/http.c:395 Input/mpg123/http.c:413 Input/vorbis/http.c:351
-#: Input/vorbis/http.c:367
+#: Input/mpg123/http.c:408 Input/mpg123/http.c:426 Input/vorbis/http.c:365
+#: Input/vorbis/http.c:381
 #, c-format
 msgid "Couldn't look up host %s"
 msgstr "Methu chwilio am westeiwr %s"
 
-#: Input/mpg123/http.c:407 Input/vorbis/http.c:361
+#: Input/mpg123/http.c:420 Input/vorbis/http.c:375
 #, c-format
 msgid "LOOKING UP %s"
 msgstr "CHWILIO %s"
 
-#: Input/mpg123/http.c:435 Input/mpg123/http.c:456 Input/vorbis/http.c:389
-#: Input/vorbis/http.c:410
+#: Input/mpg123/http.c:448 Input/mpg123/http.c:469 Input/vorbis/http.c:403
+#: Input/vorbis/http.c:424
 #, c-format
 msgid "Couldn't connect to host %s"
 msgstr "Methu cysylltu â gwesteiwr %s"
 
-#: Input/mpg123/http.c:514 Input/vorbis/http.c:454
+#: Input/mpg123/http.c:527 Input/vorbis/http.c:468
 msgid "CONNECTED: WAITING FOR REPLY"
 msgstr "WEDI CYSYLLTU: AROS AM ATEB"
 
-#: Input/mpg123/http.c:555 Input/vorbis/http.c:495
+#: Input/mpg123/http.c:568 Input/vorbis/http.c:509
 #, c-format
 msgid ""
 "Couldn't connect to host %s\n"
@@ -1214,608 +1195,608 @@ msgstr ""
 "Methu cysylltu â'r gwesteiwr %s\n"
 "Adroddod y gwasanaethwr: %s"
 
-#: Input/mpg123/http.c:686 Input/vorbis/http.c:616
+#: Input/mpg123/http.c:698 Input/vorbis/http.c:630
 #, c-format
 msgid "PRE-BUFFERING: %dKB/%dKB"
 msgstr "RHAG-BYFFYRIO: %dKB/%dKB"
 
-#: Input/mpg123/mpg123.c:27 Input/vorbis/fileinfo.c:79
+#: Input/mpg123/mpg123.c:29 Input/vorbis/fileinfo.c:82
 msgid "Blues"
 msgstr "Y Felan"
 
-#: Input/mpg123/mpg123.c:27 Input/vorbis/fileinfo.c:79
+#: Input/mpg123/mpg123.c:29 Input/vorbis/fileinfo.c:82
 msgid "Classic Rock"
 msgstr "Roc Clasurol"
 
-#: Input/mpg123/mpg123.c:27 Input/vorbis/fileinfo.c:79
+#: Input/mpg123/mpg123.c:29 Input/vorbis/fileinfo.c:82
 msgid "Country"
 msgstr "Gwlad"
 
-#: Input/mpg123/mpg123.c:27 Input/vorbis/fileinfo.c:79
+#: Input/mpg123/mpg123.c:29 Input/vorbis/fileinfo.c:82
 msgid "Dance"
 msgstr "Dance"
 
-#: Input/mpg123/mpg123.c:28 Input/vorbis/fileinfo.c:80
+#: Input/mpg123/mpg123.c:30 Input/vorbis/fileinfo.c:83
 msgid "Disco"
 msgstr "Disgo"
 
-#: Input/mpg123/mpg123.c:28 Input/vorbis/fileinfo.c:80
+#: Input/mpg123/mpg123.c:30 Input/vorbis/fileinfo.c:83
 msgid "Funk"
 msgstr "Ffync"
 
-#: Input/mpg123/mpg123.c:28 Input/vorbis/fileinfo.c:80
+#: Input/mpg123/mpg123.c:30 Input/vorbis/fileinfo.c:83
 msgid "Grunge"
 msgstr "Grynge"
 
-#: Input/mpg123/mpg123.c:28 Input/vorbis/fileinfo.c:80
+#: Input/mpg123/mpg123.c:30 Input/vorbis/fileinfo.c:83
 msgid "Hip-Hop"
 msgstr "Hip-Hop"
 
-#: Input/mpg123/mpg123.c:29 Input/vorbis/fileinfo.c:81
+#: Input/mpg123/mpg123.c:31 Input/vorbis/fileinfo.c:84
 msgid "Jazz"
 msgstr "Jazz"
 
-#: Input/mpg123/mpg123.c:29 Input/vorbis/fileinfo.c:81
+#: Input/mpg123/mpg123.c:31 Input/vorbis/fileinfo.c:84
 msgid "Metal"
 msgstr "Metal"
 
-#: Input/mpg123/mpg123.c:29 Input/vorbis/fileinfo.c:81
+#: Input/mpg123/mpg123.c:31 Input/vorbis/fileinfo.c:84
 msgid "New Age"
 msgstr "New Age"
 
-#: Input/mpg123/mpg123.c:29 Input/vorbis/fileinfo.c:81
+#: Input/mpg123/mpg123.c:31 Input/vorbis/fileinfo.c:84
 msgid "Oldies"
 msgstr "Hen"
 
-#: Input/mpg123/mpg123.c:30 Input/vorbis/fileinfo.c:82
+#: Input/mpg123/mpg123.c:32 Input/vorbis/fileinfo.c:85
 msgid "Other"
 msgstr "Arall"
 
-#: Input/mpg123/mpg123.c:30 Input/vorbis/fileinfo.c:82
+#: Input/mpg123/mpg123.c:32 Input/vorbis/fileinfo.c:85
 msgid "Pop"
 msgstr "Pop"
 
-#: Input/mpg123/mpg123.c:30 Input/vorbis/fileinfo.c:82
+#: Input/mpg123/mpg123.c:32 Input/vorbis/fileinfo.c:85
 msgid "R&B"
 msgstr "R&B"
 
-#: Input/mpg123/mpg123.c:30 Input/vorbis/fileinfo.c:82
+#: Input/mpg123/mpg123.c:32 Input/vorbis/fileinfo.c:85
 msgid "Rap"
 msgstr "Rap"
 
-#: Input/mpg123/mpg123.c:30 Input/vorbis/fileinfo.c:82
+#: Input/mpg123/mpg123.c:32 Input/vorbis/fileinfo.c:85
 msgid "Reggae"
 msgstr "Reggae"
 
-#: Input/mpg123/mpg123.c:31 Input/vorbis/fileinfo.c:83
+#: Input/mpg123/mpg123.c:33 Input/vorbis/fileinfo.c:86
 msgid "Rock"
 msgstr "Roc"
 
-#: Input/mpg123/mpg123.c:31 Input/vorbis/fileinfo.c:83
+#: Input/mpg123/mpg123.c:33 Input/vorbis/fileinfo.c:86
 msgid "Techno"
 msgstr "Tecno"
 
-#: Input/mpg123/mpg123.c:31 Input/vorbis/fileinfo.c:83
+#: Input/mpg123/mpg123.c:33 Input/vorbis/fileinfo.c:86
 msgid "Industrial"
 msgstr "Industrial"
 
-#: Input/mpg123/mpg123.c:31 Input/vorbis/fileinfo.c:83
+#: Input/mpg123/mpg123.c:33 Input/vorbis/fileinfo.c:86
 msgid "Alternative"
 msgstr "Alternative"
 
-#: Input/mpg123/mpg123.c:32 Input/vorbis/fileinfo.c:84
+#: Input/mpg123/mpg123.c:34 Input/vorbis/fileinfo.c:87
 msgid "Ska"
 msgstr "Ska"
 
-#: Input/mpg123/mpg123.c:32 Input/vorbis/fileinfo.c:84
+#: Input/mpg123/mpg123.c:34 Input/vorbis/fileinfo.c:87
 msgid "Death Metal"
 msgstr "Death Metal"
 
-#: Input/mpg123/mpg123.c:32 Input/vorbis/fileinfo.c:84
+#: Input/mpg123/mpg123.c:34 Input/vorbis/fileinfo.c:87
 msgid "Pranks"
 msgstr "Pranks"
 
-#: Input/mpg123/mpg123.c:32 Input/vorbis/fileinfo.c:84
+#: Input/mpg123/mpg123.c:34 Input/vorbis/fileinfo.c:87
 msgid "Soundtrack"
 msgstr "Trac Sain"
 
-#: Input/mpg123/mpg123.c:33 Input/vorbis/fileinfo.c:85
+#: Input/mpg123/mpg123.c:35 Input/vorbis/fileinfo.c:88
 msgid "Euro-Techno"
 msgstr "Euro-Techno"
 
-#: Input/mpg123/mpg123.c:33 Input/vorbis/fileinfo.c:85
+#: Input/mpg123/mpg123.c:35 Input/vorbis/fileinfo.c:88
 msgid "Ambient"
 msgstr "Amgylchynol"
 
-#: Input/mpg123/mpg123.c:33 Input/vorbis/fileinfo.c:85
+#: Input/mpg123/mpg123.c:35 Input/vorbis/fileinfo.c:88
 msgid "Trip-Hop"
 msgstr "Trip-Hop"
 
-#: Input/mpg123/mpg123.c:33 Input/vorbis/fileinfo.c:85
+#: Input/mpg123/mpg123.c:35 Input/vorbis/fileinfo.c:88
 msgid "Vocal"
 msgstr "Lleisiol"
 
-#: Input/mpg123/mpg123.c:34 Input/vorbis/fileinfo.c:86
+#: Input/mpg123/mpg123.c:36 Input/vorbis/fileinfo.c:89
 msgid "Jazz+Funk"
 msgstr "Jazz+Funk"
 
-#: Input/mpg123/mpg123.c:34 Input/vorbis/fileinfo.c:86
+#: Input/mpg123/mpg123.c:36 Input/vorbis/fileinfo.c:89
 msgid "Fusion"
 msgstr "Fusion"
 
-#: Input/mpg123/mpg123.c:34 Input/vorbis/fileinfo.c:86
+#: Input/mpg123/mpg123.c:36 Input/vorbis/fileinfo.c:89
 msgid "Trance"
 msgstr "Trance"
 
-#: Input/mpg123/mpg123.c:34 Input/vorbis/fileinfo.c:86
+#: Input/mpg123/mpg123.c:36 Input/vorbis/fileinfo.c:89
 msgid "Classical"
 msgstr "Clasurôl"
 
-#: Input/mpg123/mpg123.c:35 Input/vorbis/fileinfo.c:87
+#: Input/mpg123/mpg123.c:37 Input/vorbis/fileinfo.c:90
 msgid "Instrumental"
 msgstr "Offerynnol"
 
-#: Input/mpg123/mpg123.c:35 Input/vorbis/fileinfo.c:87
+#: Input/mpg123/mpg123.c:37 Input/vorbis/fileinfo.c:90
 msgid "Acid"
 msgstr "Acid"
 
-#: Input/mpg123/mpg123.c:35 Input/vorbis/fileinfo.c:87
+#: Input/mpg123/mpg123.c:37 Input/vorbis/fileinfo.c:90
 msgid "House"
 msgstr "House"
 
-#: Input/mpg123/mpg123.c:35 Input/vorbis/fileinfo.c:87
+#: Input/mpg123/mpg123.c:37 Input/vorbis/fileinfo.c:90
 msgid "Game"
 msgstr "Gem"
 
-#: Input/mpg123/mpg123.c:36 Input/vorbis/fileinfo.c:88
+#: Input/mpg123/mpg123.c:38 Input/vorbis/fileinfo.c:91
 msgid "Sound Clip"
 msgstr "Clip Sain"
 
-#: Input/mpg123/mpg123.c:36 Input/vorbis/fileinfo.c:88
+#: Input/mpg123/mpg123.c:38 Input/vorbis/fileinfo.c:91
 msgid "Gospel"
 msgstr "Gospel"
 
-#: Input/mpg123/mpg123.c:36 Input/vorbis/fileinfo.c:88
+#: Input/mpg123/mpg123.c:38 Input/vorbis/fileinfo.c:91
 msgid "Noise"
 msgstr "Swn"
 
-#: Input/mpg123/mpg123.c:36 Input/vorbis/fileinfo.c:88
+#: Input/mpg123/mpg123.c:38 Input/vorbis/fileinfo.c:91
 msgid "AlternRock"
 msgstr "AlternRock"
 
-#: Input/mpg123/mpg123.c:37 Input/vorbis/fileinfo.c:89
+#: Input/mpg123/mpg123.c:39 Input/vorbis/fileinfo.c:92
 msgid "Bass"
 msgstr "Bas"
 
-#: Input/mpg123/mpg123.c:37 Input/vorbis/fileinfo.c:89
+#: Input/mpg123/mpg123.c:39 Input/vorbis/fileinfo.c:92
 msgid "Soul"
 msgstr "Soul"
 
-#: Input/mpg123/mpg123.c:37 Input/vorbis/fileinfo.c:89
+#: Input/mpg123/mpg123.c:39 Input/vorbis/fileinfo.c:92
 msgid "Punk"
 msgstr "Punk"
 
-#: Input/mpg123/mpg123.c:37 Input/vorbis/fileinfo.c:89
+#: Input/mpg123/mpg123.c:39 Input/vorbis/fileinfo.c:92
 msgid "Space"
 msgstr "Gofod"
 
-#: Input/mpg123/mpg123.c:38 Input/vorbis/fileinfo.c:90
+#: Input/mpg123/mpg123.c:40 Input/vorbis/fileinfo.c:93
 msgid "Meditative"
 msgstr "Meditative"
 
-#: Input/mpg123/mpg123.c:38 Input/vorbis/fileinfo.c:90
+#: Input/mpg123/mpg123.c:40 Input/vorbis/fileinfo.c:93
 msgid "Instrumental Pop"
 msgstr "Pop Offerynnol"
 
-#: Input/mpg123/mpg123.c:39 Input/vorbis/fileinfo.c:91
+#: Input/mpg123/mpg123.c:41 Input/vorbis/fileinfo.c:94
 msgid "Instrumental Rock"
 msgstr "Rock offerynnol"
 
-#: Input/mpg123/mpg123.c:39 Input/vorbis/fileinfo.c:91
+#: Input/mpg123/mpg123.c:41 Input/vorbis/fileinfo.c:94
 msgid "Ethnic"
 msgstr "Ethnig"
 
-#: Input/mpg123/mpg123.c:39 Input/vorbis/fileinfo.c:91
+#: Input/mpg123/mpg123.c:41 Input/vorbis/fileinfo.c:94
 msgid "Gothic"
 msgstr "Gothig"
 
-#: Input/mpg123/mpg123.c:40 Input/vorbis/fileinfo.c:92
+#: Input/mpg123/mpg123.c:42 Input/vorbis/fileinfo.c:95
 msgid "Darkwave"
 msgstr "Darkwave"
 
-#: Input/mpg123/mpg123.c:40 Input/vorbis/fileinfo.c:92
+#: Input/mpg123/mpg123.c:42 Input/vorbis/fileinfo.c:95
 msgid "Techno-Industrial"
 msgstr "Techno-Industrial"
 
-#: Input/mpg123/mpg123.c:40 Input/vorbis/fileinfo.c:92
+#: Input/mpg123/mpg123.c:42 Input/vorbis/fileinfo.c:95
 msgid "Electronic"
 msgstr "Electronig"
 
-#: Input/mpg123/mpg123.c:41 Input/vorbis/fileinfo.c:93
+#: Input/mpg123/mpg123.c:43 Input/vorbis/fileinfo.c:96
 msgid "Pop-Folk"
 msgstr "Pop-Folk"
 
-#: Input/mpg123/mpg123.c:41 Input/vorbis/fileinfo.c:93
+#: Input/mpg123/mpg123.c:43 Input/vorbis/fileinfo.c:96
 msgid "Eurodance"
 msgstr "Eurodance"
 
-#: Input/mpg123/mpg123.c:41 Input/vorbis/fileinfo.c:93
+#: Input/mpg123/mpg123.c:43 Input/vorbis/fileinfo.c:96
 msgid "Dream"
 msgstr "Dream"
 
-#: Input/mpg123/mpg123.c:42 Input/vorbis/fileinfo.c:94
+#: Input/mpg123/mpg123.c:44 Input/vorbis/fileinfo.c:97
 msgid "Southern Rock"
 msgstr "Southern Rock"
 
-#: Input/mpg123/mpg123.c:42 Input/vorbis/fileinfo.c:94
+#: Input/mpg123/mpg123.c:44 Input/vorbis/fileinfo.c:97
 msgid "Comedy"
 msgstr "Comedi"
 
-#: Input/mpg123/mpg123.c:42 Input/vorbis/fileinfo.c:94
+#: Input/mpg123/mpg123.c:44 Input/vorbis/fileinfo.c:97
 msgid "Cult"
 msgstr "Cult"
 
-#: Input/mpg123/mpg123.c:43 Input/vorbis/fileinfo.c:95
+#: Input/mpg123/mpg123.c:45 Input/vorbis/fileinfo.c:98
 msgid "Gangsta Rap"
 msgstr "Gangsta Rap"
 
-#: Input/mpg123/mpg123.c:43 Input/vorbis/fileinfo.c:95
+#: Input/mpg123/mpg123.c:45 Input/vorbis/fileinfo.c:98
 msgid "Top 40"
 msgstr "40 Uchaf"
 
-#: Input/mpg123/mpg123.c:43 Input/vorbis/fileinfo.c:95
+#: Input/mpg123/mpg123.c:45 Input/vorbis/fileinfo.c:98
 msgid "Christian Rap"
 msgstr "Rap Cristnogol"
 
-#: Input/mpg123/mpg123.c:44 Input/vorbis/fileinfo.c:96
+#: Input/mpg123/mpg123.c:46 Input/vorbis/fileinfo.c:99
 msgid "Pop/Funk"
 msgstr "Pop/Ffync"
 
-#: Input/mpg123/mpg123.c:44 Input/vorbis/fileinfo.c:96
+#: Input/mpg123/mpg123.c:46 Input/vorbis/fileinfo.c:99
 msgid "Jungle"
 msgstr "Jungle"
 
-#: Input/mpg123/mpg123.c:44 Input/vorbis/fileinfo.c:96
+#: Input/mpg123/mpg123.c:46 Input/vorbis/fileinfo.c:99
 msgid "Native American"
 msgstr "Native American"
 
-#: Input/mpg123/mpg123.c:45 Input/vorbis/fileinfo.c:97
+#: Input/mpg123/mpg123.c:47 Input/vorbis/fileinfo.c:100
 msgid "Cabaret"
 msgstr "Cabaret"
 
-#: Input/mpg123/mpg123.c:45 Input/vorbis/fileinfo.c:97
+#: Input/mpg123/mpg123.c:47 Input/vorbis/fileinfo.c:100
 msgid "New Wave"
 msgstr "New Wave"
 
-#: Input/mpg123/mpg123.c:45 Input/vorbis/fileinfo.c:97
+#: Input/mpg123/mpg123.c:47 Input/vorbis/fileinfo.c:100
 msgid "Psychedelic"
 msgstr "Psychedelic"
 
-#: Input/mpg123/mpg123.c:45 Input/vorbis/fileinfo.c:97
+#: Input/mpg123/mpg123.c:47 Input/vorbis/fileinfo.c:100
 msgid "Rave"
 msgstr "Rave"
 
-#: Input/mpg123/mpg123.c:46 Input/vorbis/fileinfo.c:98
+#: Input/mpg123/mpg123.c:48 Input/vorbis/fileinfo.c:101
 msgid "Showtunes"
 msgstr "Showtunes"
 
-#: Input/mpg123/mpg123.c:46 Input/vorbis/fileinfo.c:98
+#: Input/mpg123/mpg123.c:48 Input/vorbis/fileinfo.c:101
 msgid "Trailer"
 msgstr "Trailer"
 
-#: Input/mpg123/mpg123.c:46 Input/vorbis/fileinfo.c:98
+#: Input/mpg123/mpg123.c:48 Input/vorbis/fileinfo.c:101
 msgid "Lo-Fi"
 msgstr "Lo-Fi"
 
-#: Input/mpg123/mpg123.c:46 Input/vorbis/fileinfo.c:98
+#: Input/mpg123/mpg123.c:48 Input/vorbis/fileinfo.c:101
 msgid "Tribal"
 msgstr "Tribal"
 
-#: Input/mpg123/mpg123.c:47 Input/vorbis/fileinfo.c:99
+#: Input/mpg123/mpg123.c:49 Input/vorbis/fileinfo.c:102
 msgid "Acid Punk"
 msgstr "Acid Punk"
 
-#: Input/mpg123/mpg123.c:47 Input/vorbis/fileinfo.c:99
+#: Input/mpg123/mpg123.c:49 Input/vorbis/fileinfo.c:102
 msgid "Acid Jazz"
 msgstr "Acid Jazz"
 
-#: Input/mpg123/mpg123.c:47 Input/vorbis/fileinfo.c:99
+#: Input/mpg123/mpg123.c:49 Input/vorbis/fileinfo.c:102
 msgid "Polka"
 msgstr "Polka"
 
-#: Input/mpg123/mpg123.c:47 Input/vorbis/fileinfo.c:99
+#: Input/mpg123/mpg123.c:49 Input/vorbis/fileinfo.c:102
 msgid "Retro"
 msgstr "Retro"
 
-#: Input/mpg123/mpg123.c:48 Input/vorbis/fileinfo.c:100
+#: Input/mpg123/mpg123.c:50 Input/vorbis/fileinfo.c:103
 msgid "Musical"
 msgstr "Musical"
 
-#: Input/mpg123/mpg123.c:48 Input/vorbis/fileinfo.c:100
+#: Input/mpg123/mpg123.c:50 Input/vorbis/fileinfo.c:103
 msgid "Rock & Roll"
 msgstr "Roc a Rol"
 
-#: Input/mpg123/mpg123.c:48 Input/vorbis/fileinfo.c:100
+#: Input/mpg123/mpg123.c:50 Input/vorbis/fileinfo.c:103
 msgid "Hard Rock"
 msgstr "Roc Caled"
 
-#: Input/mpg123/mpg123.c:48 Input/vorbis/fileinfo.c:100
+#: Input/mpg123/mpg123.c:50 Input/vorbis/fileinfo.c:103
 msgid "Folk"
 msgstr "Gwerin"
 
-#: Input/mpg123/mpg123.c:49 Input/vorbis/fileinfo.c:101
+#: Input/mpg123/mpg123.c:51 Input/vorbis/fileinfo.c:104
 msgid "Folk/Rock"
 msgstr "Gwerin/Roc"
 
-#: Input/mpg123/mpg123.c:49 Input/vorbis/fileinfo.c:101
+#: Input/mpg123/mpg123.c:51 Input/vorbis/fileinfo.c:104
 msgid "National Folk"
 msgstr "Gwerin Cenedlaethol"
 
-#: Input/mpg123/mpg123.c:49 Input/vorbis/fileinfo.c:101
+#: Input/mpg123/mpg123.c:51 Input/vorbis/fileinfo.c:104
 msgid "Swing"
 msgstr "Swing"
 
-#: Input/mpg123/mpg123.c:50 Input/vorbis/fileinfo.c:102
+#: Input/mpg123/mpg123.c:52 Input/vorbis/fileinfo.c:105
 msgid "Fast-Fusion"
 msgstr "Fast-Fusion"
 
-#: Input/mpg123/mpg123.c:50 Input/vorbis/fileinfo.c:102
+#: Input/mpg123/mpg123.c:52 Input/vorbis/fileinfo.c:105
 msgid "Bebob"
 msgstr "Bebob"
 
-#: Input/mpg123/mpg123.c:50 Input/vorbis/fileinfo.c:102
+#: Input/mpg123/mpg123.c:52 Input/vorbis/fileinfo.c:105
 msgid "Latin"
 msgstr "Lladin"
 
-#: Input/mpg123/mpg123.c:50 Input/vorbis/fileinfo.c:102
+#: Input/mpg123/mpg123.c:52 Input/vorbis/fileinfo.c:105
 msgid "Revival"
 msgstr "Revival"
 
-#: Input/mpg123/mpg123.c:51 Input/vorbis/fileinfo.c:103
+#: Input/mpg123/mpg123.c:53 Input/vorbis/fileinfo.c:106
 msgid "Celtic"
 msgstr "Celtaidd"
 
-#: Input/mpg123/mpg123.c:51 Input/vorbis/fileinfo.c:103
+#: Input/mpg123/mpg123.c:53 Input/vorbis/fileinfo.c:106
 msgid "Bluegrass"
 msgstr "Bluegrass"
 
-#: Input/mpg123/mpg123.c:51 Input/vorbis/fileinfo.c:103
+#: Input/mpg123/mpg123.c:53 Input/vorbis/fileinfo.c:106
 msgid "Avantgarde"
 msgstr "Avantgarde"
 
-#: Input/mpg123/mpg123.c:52 Input/vorbis/fileinfo.c:104
+#: Input/mpg123/mpg123.c:54 Input/vorbis/fileinfo.c:107
 msgid "Gothic Rock"
 msgstr "Gothic Rock"
 
-#: Input/mpg123/mpg123.c:52 Input/vorbis/fileinfo.c:104
+#: Input/mpg123/mpg123.c:54 Input/vorbis/fileinfo.c:107
 msgid "Progressive Rock"
 msgstr "Progressive Rock"
 
-#: Input/mpg123/mpg123.c:53 Input/vorbis/fileinfo.c:105
+#: Input/mpg123/mpg123.c:55 Input/vorbis/fileinfo.c:108
 msgid "Psychedelic Rock"
 msgstr "Psychedelic Rock"
 
-#: Input/mpg123/mpg123.c:53 Input/vorbis/fileinfo.c:105
+#: Input/mpg123/mpg123.c:55 Input/vorbis/fileinfo.c:108
 msgid "Symphonic Rock"
 msgstr "Symphonic Rock"
 
-#: Input/mpg123/mpg123.c:53 Input/vorbis/fileinfo.c:105
+#: Input/mpg123/mpg123.c:55 Input/vorbis/fileinfo.c:108
 msgid "Slow Rock"
 msgstr "Slow Rock"
 
-#: Input/mpg123/mpg123.c:54 Input/vorbis/fileinfo.c:106
+#: Input/mpg123/mpg123.c:56 Input/vorbis/fileinfo.c:109
 msgid "Big Band"
 msgstr "Big Band"
 
-#: Input/mpg123/mpg123.c:54 Input/vorbis/fileinfo.c:106
+#: Input/mpg123/mpg123.c:56 Input/vorbis/fileinfo.c:109
 msgid "Chorus"
 msgstr "Chorus"
 
-#: Input/mpg123/mpg123.c:54 Input/vorbis/fileinfo.c:106
+#: Input/mpg123/mpg123.c:56 Input/vorbis/fileinfo.c:109
 msgid "Easy Listening"
 msgstr "Easy Listening"
 
-#: Input/mpg123/mpg123.c:55 Input/vorbis/fileinfo.c:107
+#: Input/mpg123/mpg123.c:57 Input/vorbis/fileinfo.c:110
 msgid "Acoustic"
 msgstr "Acoustig"
 
-#: Input/mpg123/mpg123.c:55 Input/vorbis/fileinfo.c:107
+#: Input/mpg123/mpg123.c:57 Input/vorbis/fileinfo.c:110
 msgid "Humour"
 msgstr "Hiwmor"
 
-#: Input/mpg123/mpg123.c:55 Input/vorbis/fileinfo.c:107
+#: Input/mpg123/mpg123.c:57 Input/vorbis/fileinfo.c:110
 msgid "Speech"
 msgstr "Llais"
 
-#: Input/mpg123/mpg123.c:55 Input/vorbis/fileinfo.c:107
+#: Input/mpg123/mpg123.c:57 Input/vorbis/fileinfo.c:110
 msgid "Chanson"
 msgstr "Chanson"
 
-#: Input/mpg123/mpg123.c:56 Input/vorbis/fileinfo.c:108
+#: Input/mpg123/mpg123.c:58 Input/vorbis/fileinfo.c:111
 msgid "Opera"
 msgstr "Opera"
 
-#: Input/mpg123/mpg123.c:56 Input/vorbis/fileinfo.c:108
+#: Input/mpg123/mpg123.c:58 Input/vorbis/fileinfo.c:111
 msgid "Chamber Music"
 msgstr "Cerddoriaeth Siambr"
 
-#: Input/mpg123/mpg123.c:56 Input/vorbis/fileinfo.c:108
+#: Input/mpg123/mpg123.c:58 Input/vorbis/fileinfo.c:111
 msgid "Sonata"
 msgstr "Sonata"
 
-#: Input/mpg123/mpg123.c:56 Input/vorbis/fileinfo.c:108
+#: Input/mpg123/mpg123.c:58 Input/vorbis/fileinfo.c:111
 msgid "Symphony"
 msgstr "Symffoni"
 
-#: Input/mpg123/mpg123.c:57 Input/vorbis/fileinfo.c:109
+#: Input/mpg123/mpg123.c:59 Input/vorbis/fileinfo.c:112
 msgid "Booty Bass"
 msgstr "Booty Bass"
 
-#: Input/mpg123/mpg123.c:57 Input/vorbis/fileinfo.c:109
+#: Input/mpg123/mpg123.c:59 Input/vorbis/fileinfo.c:112
 msgid "Primus"
 msgstr "Primus"
 
-#: Input/mpg123/mpg123.c:57 Input/vorbis/fileinfo.c:109
+#: Input/mpg123/mpg123.c:59 Input/vorbis/fileinfo.c:112
 msgid "Porn Groove"
 msgstr "Porn Groove"
 
-#: Input/mpg123/mpg123.c:58 Input/vorbis/fileinfo.c:110
+#: Input/mpg123/mpg123.c:60 Input/vorbis/fileinfo.c:113
 msgid "Satire"
 msgstr "Satire"
 
-#: Input/mpg123/mpg123.c:58 Input/vorbis/fileinfo.c:110
+#: Input/mpg123/mpg123.c:60 Input/vorbis/fileinfo.c:113
 msgid "Slow Jam"
 msgstr "Slow Jam"
 
-#: Input/mpg123/mpg123.c:58 Input/vorbis/fileinfo.c:110
+#: Input/mpg123/mpg123.c:60 Input/vorbis/fileinfo.c:113
 msgid "Club"
 msgstr "Club"
 
-#: Input/mpg123/mpg123.c:58 Input/vorbis/fileinfo.c:110
+#: Input/mpg123/mpg123.c:60 Input/vorbis/fileinfo.c:113
 msgid "Tango"
 msgstr "Tango"
 
-#: Input/mpg123/mpg123.c:59 Input/vorbis/fileinfo.c:111
+#: Input/mpg123/mpg123.c:61 Input/vorbis/fileinfo.c:114
 msgid "Samba"
 msgstr "Samba"
 
-#: Input/mpg123/mpg123.c:59 Input/vorbis/fileinfo.c:111
+#: Input/mpg123/mpg123.c:61 Input/vorbis/fileinfo.c:114
 msgid "Folklore"
 msgstr "Folklore"
 
-#: Input/mpg123/mpg123.c:59 Input/vorbis/fileinfo.c:111
+#: Input/mpg123/mpg123.c:61 Input/vorbis/fileinfo.c:114
 msgid "Ballad"
 msgstr "Baled"
 
-#: Input/mpg123/mpg123.c:59 Input/vorbis/fileinfo.c:111
+#: Input/mpg123/mpg123.c:61 Input/vorbis/fileinfo.c:114
 msgid "Power Ballad"
 msgstr "Power Ballad"
 
-#: Input/mpg123/mpg123.c:60 Input/vorbis/fileinfo.c:112
+#: Input/mpg123/mpg123.c:62 Input/vorbis/fileinfo.c:115
 msgid "Rhythmic Soul"
 msgstr "Rhythmic Soul"
 
-#: Input/mpg123/mpg123.c:60 Input/vorbis/fileinfo.c:112
+#: Input/mpg123/mpg123.c:62 Input/vorbis/fileinfo.c:115
 msgid "Freestyle"
 msgstr "Freestyle"
 
-#: Input/mpg123/mpg123.c:60 Input/vorbis/fileinfo.c:112
+#: Input/mpg123/mpg123.c:62 Input/vorbis/fileinfo.c:115
 msgid "Duet"
 msgstr "Duet"
 
-#: Input/mpg123/mpg123.c:61 Input/vorbis/fileinfo.c:113
+#: Input/mpg123/mpg123.c:63 Input/vorbis/fileinfo.c:116
 msgid "Punk Rock"
 msgstr "Punk Rock"
 
-#: Input/mpg123/mpg123.c:61 Input/vorbis/fileinfo.c:113
+#: Input/mpg123/mpg123.c:63 Input/vorbis/fileinfo.c:116
 msgid "Drum Solo"
 msgstr "Drum Solo"
 
-#: Input/mpg123/mpg123.c:61 Input/vorbis/fileinfo.c:113
+#: Input/mpg123/mpg123.c:63 Input/vorbis/fileinfo.c:116
 msgid "A Cappella"
 msgstr "A Cappella"
 
-#: Input/mpg123/mpg123.c:62 Input/vorbis/fileinfo.c:114
+#: Input/mpg123/mpg123.c:64 Input/vorbis/fileinfo.c:117
 msgid "Euro-House"
 msgstr "Euro-House"
 
-#: Input/mpg123/mpg123.c:62 Input/vorbis/fileinfo.c:114
+#: Input/mpg123/mpg123.c:64 Input/vorbis/fileinfo.c:117
 msgid "Dance Hall"
 msgstr "Dance Hall"
 
-#: Input/mpg123/mpg123.c:62 Input/vorbis/fileinfo.c:114
+#: Input/mpg123/mpg123.c:64 Input/vorbis/fileinfo.c:117
 msgid "Goa"
 msgstr "Goa"
 
-#: Input/mpg123/mpg123.c:63 Input/vorbis/fileinfo.c:115
+#: Input/mpg123/mpg123.c:65 Input/vorbis/fileinfo.c:118
 msgid "Drum & Bass"
 msgstr "Drwm a Bas"
 
-#: Input/mpg123/mpg123.c:63 Input/vorbis/fileinfo.c:115
+#: Input/mpg123/mpg123.c:65 Input/vorbis/fileinfo.c:118
 msgid "Club-House"
 msgstr "Club-House"
 
-#: Input/mpg123/mpg123.c:63 Input/vorbis/fileinfo.c:115
+#: Input/mpg123/mpg123.c:65 Input/vorbis/fileinfo.c:118
 msgid "Hardcore"
 msgstr "Hardcore"
 
-#: Input/mpg123/mpg123.c:64 Input/vorbis/fileinfo.c:116
+#: Input/mpg123/mpg123.c:66 Input/vorbis/fileinfo.c:119
 msgid "Terror"
 msgstr "Terror"
 
-#: Input/mpg123/mpg123.c:64 Input/vorbis/fileinfo.c:116
+#: Input/mpg123/mpg123.c:66 Input/vorbis/fileinfo.c:119
 msgid "Indie"
 msgstr "Indie"
 
-#: Input/mpg123/mpg123.c:64 Input/vorbis/fileinfo.c:116
+#: Input/mpg123/mpg123.c:66 Input/vorbis/fileinfo.c:119
 msgid "BritPop"
 msgstr "BritPop"
 
-#: Input/mpg123/mpg123.c:64 Input/vorbis/fileinfo.c:116
+#: Input/mpg123/mpg123.c:66 Input/vorbis/fileinfo.c:119
 msgid "Negerpunk"
 msgstr "Negerpunk"
 
-#: Input/mpg123/mpg123.c:65 Input/vorbis/fileinfo.c:117
+#: Input/mpg123/mpg123.c:67 Input/vorbis/fileinfo.c:120
 msgid "Polsk Punk"
 msgstr "Polsk Punk"
 
-#: Input/mpg123/mpg123.c:65 Input/vorbis/fileinfo.c:117
+#: Input/mpg123/mpg123.c:67 Input/vorbis/fileinfo.c:120
 msgid "Beat"
 msgstr "Beat"
 
-#: Input/mpg123/mpg123.c:65 Input/vorbis/fileinfo.c:117
+#: Input/mpg123/mpg123.c:67 Input/vorbis/fileinfo.c:120
 msgid "Christian Gangsta Rap"
 msgstr "Gangsta Rap Cristnogol"
 
-#: Input/mpg123/mpg123.c:66 Input/vorbis/fileinfo.c:118
+#: Input/mpg123/mpg123.c:68 Input/vorbis/fileinfo.c:121
 msgid "Heavy Metal"
 msgstr "Heavy Metal"
 
-#: Input/mpg123/mpg123.c:66 Input/vorbis/fileinfo.c:118
+#: Input/mpg123/mpg123.c:68 Input/vorbis/fileinfo.c:121
 msgid "Black Metal"
 msgstr "Black Metal"
 
-#: Input/mpg123/mpg123.c:66 Input/vorbis/fileinfo.c:118
+#: Input/mpg123/mpg123.c:68 Input/vorbis/fileinfo.c:121
 msgid "Crossover"
 msgstr "Crossover"
 
-#: Input/mpg123/mpg123.c:67 Input/vorbis/fileinfo.c:119
+#: Input/mpg123/mpg123.c:69 Input/vorbis/fileinfo.c:122
 msgid "Contemporary Christian"
 msgstr "Cristnogol Diweddar"
 
-#: Input/mpg123/mpg123.c:67 Input/vorbis/fileinfo.c:119
+#: Input/mpg123/mpg123.c:69 Input/vorbis/fileinfo.c:122
 msgid "Christian Rock"
 msgstr "Roc Cristnogol"
 
-#: Input/mpg123/mpg123.c:68 Input/vorbis/fileinfo.c:120
+#: Input/mpg123/mpg123.c:70 Input/vorbis/fileinfo.c:123
 msgid "Merengue"
 msgstr "Merengue"
 
-#: Input/mpg123/mpg123.c:68 Input/vorbis/fileinfo.c:120
+#: Input/mpg123/mpg123.c:70 Input/vorbis/fileinfo.c:123
 msgid "Salsa"
 msgstr "Salsa"
 
-#: Input/mpg123/mpg123.c:68 Input/vorbis/fileinfo.c:120
+#: Input/mpg123/mpg123.c:70 Input/vorbis/fileinfo.c:123
 msgid "Thrash Metal"
 msgstr "Thrash Metal"
 
-#: Input/mpg123/mpg123.c:69 Input/vorbis/fileinfo.c:121
+#: Input/mpg123/mpg123.c:71 Input/vorbis/fileinfo.c:124
 msgid "Anime"
 msgstr "Anime"
 
-#: Input/mpg123/mpg123.c:69 Input/vorbis/fileinfo.c:121
+#: Input/mpg123/mpg123.c:71 Input/vorbis/fileinfo.c:124
 msgid "JPop"
 msgstr "JPop"
 
-#: Input/mpg123/mpg123.c:69 Input/vorbis/fileinfo.c:121
+#: Input/mpg123/mpg123.c:71 Input/vorbis/fileinfo.c:124
 msgid "Synthpop"
 msgstr "Synthpop"
 
-#: Input/mpg123/mpg123.c:1148
+#: Input/mpg123/mpg123.c:1152
 msgid "About MPEG Layer 1/2/3 plugin"
 msgstr "Ynghylch ategyn MPEG Layer 1/2/3"
 
-#: Input/mpg123/mpg123.c:1149
+#: Input/mpg123/mpg123.c:1153
 msgid ""
 "mpg123 decoding engine by Michael Hipp <mh@mpg123.de>\n"
 "Plugin by The XMMS team"
@@ -1823,16 +1804,16 @@ msgstr ""
 "injan dadgodio mpg123 gan Michael Hipp <mh@mpg123.de>\n"
 "Ategyn gan The XMMS team"
 
-#: Input/mpg123/mpg123.c:1183
+#: Input/mpg123/mpg123.c:1187
 #, c-format
 msgid "MPEG Layer 1/2/3 Player %s"
 msgstr "MPEG Layer 1/2/3 Chwaraewr %s"
 
-#: Input/tonegen/tonegen.c:49
+#: Input/tonegen/tonegen.c:54
 msgid "About Tone Generator"
 msgstr "Ynghylch Cynhyrchydd Tôn"
 
-#: Input/tonegen/tonegen.c:51
+#: Input/tonegen/tonegen.c:55
 msgid ""
 "Sinus tone generator by Haavard Kvaalen <havardk@xmms.org>\n"
 "Modified by Daniel J. Peng <danielpeng@bigfoot.com>\n"
@@ -1847,64 +1828,64 @@ msgstr ""
 "frequency1;frequency2;frequency3;...\n"
 "e.e. tôn://2000;2005 i chwarae tôn 2000Hz a thôn 2005Hz"
 
-#: Input/tonegen/tonegen.c:164
+#: Input/tonegen/tonegen.c:167
 msgid "Tone Generator: "
 msgstr "Cynhyrchydd Tôn:"
 
-#: Input/tonegen/tonegen.c:264
+#: Input/tonegen/tonegen.c:267
 #, c-format
 msgid "Tone Generator %s"
 msgstr "Cynhyrchydd Tôn %s"
 
-#: Input/vorbis/configure.c:158
+#: Input/vorbis/configure.c:163
 msgid "Select the directory where you want to store the Ogg Vorbis streams:"
 msgstr "Dewiswch y cyfeiriadur lle rydych am gadw'r llif Ogg Vorbis:"
 
-#: Input/vorbis/configure.c:226
+#: Input/vorbis/configure.c:232
 msgid "Ogg Vorbis Configuration"
 msgstr "Ffurfweddiad Ogg Vorbis"
 
-#: Input/vorbis/configure.c:364
+#: Input/vorbis/configure.c:372
 msgid "Ogg Vorbis Tags:"
 msgstr "Tagiau Ogg Vorbis:"
 
-#: Input/vorbis/configure.c:380 xmms/prefswin.c:1120
+#: Input/vorbis/configure.c:391 prefs/prefs_options.c:320
 msgid "Title format:"
 msgstr "Fformat y teitl:"
 
-#: Input/vorbis/configure.c:395 Input/vorbis/fileinfo.c:645
+#: Input/vorbis/configure.c:405 Input/vorbis/fileinfo.c:747
 msgid "ReplayGain Settings:"
 msgstr "Gosodiadau'r ReplayGain:"
 
-#: Input/vorbis/configure.c:402
+#: Input/vorbis/configure.c:414
 msgid "Enable Clipping Prevention"
 msgstr "Galluogi Atal Clipio"
 
-#: Input/vorbis/configure.c:406
+#: Input/vorbis/configure.c:418
 msgid "Enable ReplayGain"
 msgstr "Galluogi ReplayGain"
 
-#: Input/vorbis/configure.c:410
+#: Input/vorbis/configure.c:422
 msgid "ReplayGain Type:"
 msgstr "Math ReplayGain:"
 
-#: Input/vorbis/configure.c:419
+#: Input/vorbis/configure.c:435
 msgid "use Track Gain/Peak"
 msgstr "defnyddiwch Cynnydd/Brig Trac"
 
-#: Input/vorbis/configure.c:426
+#: Input/vorbis/configure.c:442
 msgid "use Album Gain/Peak"
 msgstr "defnyddio Cynnydd/Brig Albwm"
 
-#: Input/vorbis/configure.c:436
+#: Input/vorbis/configure.c:454
 msgid "Enable 6dB Boost + Hard Limiting"
 msgstr "Galluogi Chwydd 6dB a Hard Limiting"
 
-#: Input/vorbis/configure.c:440
+#: Input/vorbis/configure.c:458
 msgid "ReplayGain"
 msgstr "ReplayGain"
 
-#: Input/vorbis/fileinfo.c:208
+#: Input/vorbis/fileinfo.c:215
 #, c-format
 msgid ""
 "An error occurred:\n"
@@ -1913,111 +1894,111 @@ msgstr ""
 "Digwyddodd gwall:\n"
 "%s"
 
-#: Input/vorbis/fileinfo.c:210
+#: Input/vorbis/fileinfo.c:217
 msgid "Error!"
 msgstr "Gwall!"
 
-#: Input/vorbis/fileinfo.c:238 Input/vorbis/fileinfo.c:293
-#: Input/vorbis/fileinfo.c:314 Input/vorbis/fileinfo.c:323
+#: Input/vorbis/fileinfo.c:245 Input/vorbis/fileinfo.c:300
+#: Input/vorbis/fileinfo.c:321 Input/vorbis/fileinfo.c:330
 msgid "Failed to modify tag"
 msgstr "Methu newid tag"
 
-#: Input/vorbis/fileinfo.c:493
+#: Input/vorbis/fileinfo.c:497
 msgid "Ogg Vorbis Tag:"
 msgstr "Tag Ogg Vorbis:"
 
-#: Input/vorbis/fileinfo.c:541
+#: Input/vorbis/fileinfo.c:579
 msgid "Date:"
 msgstr "Dyddiad!"
 
-#: Input/vorbis/fileinfo.c:582
+#: Input/vorbis/fileinfo.c:636
 msgid "Description:"
 msgstr "Disgrifiad:"
 
-#: Input/vorbis/fileinfo.c:592
+#: Input/vorbis/fileinfo.c:654
 msgid "Location:"
 msgstr "Lleoliad:"
 
-#: Input/vorbis/fileinfo.c:602
+#: Input/vorbis/fileinfo.c:672
 msgid "Version:"
 msgstr "Fersiwn:"
 
-#: Input/vorbis/fileinfo.c:613
+#: Input/vorbis/fileinfo.c:691
 msgid "ISRC number:"
 msgstr "Rhif ISRC:"
 
-#: Input/vorbis/fileinfo.c:624
+#: Input/vorbis/fileinfo.c:710
 msgid "Organization:"
 msgstr "Corff:"
 
-#: Input/vorbis/fileinfo.c:634
+#: Input/vorbis/fileinfo.c:728
 msgid "Copyright:"
 msgstr "Hawlfraint:"
 
-#: Input/vorbis/fileinfo.c:652
+#: Input/vorbis/fileinfo.c:757
 msgid "Track gain:"
 msgstr "Cynnydd trac:"
 
-#: Input/vorbis/fileinfo.c:662
+#: Input/vorbis/fileinfo.c:775
 msgid "Track peak:"
 msgstr "Brig trac:"
 
-#: Input/vorbis/fileinfo.c:673
+#: Input/vorbis/fileinfo.c:794
 msgid "Album gain:"
 msgstr "Cynydd albwm:"
 
-#: Input/vorbis/fileinfo.c:683
+#: Input/vorbis/fileinfo.c:812
 msgid "Album peak:"
 msgstr "Brig albwm:"
 
-#: Input/vorbis/fileinfo.c:707
+#: Input/vorbis/fileinfo.c:841
 msgid "Remove Tag"
 msgstr "Tynnu'r tag!"
 
-#: Input/vorbis/fileinfo.c:722
+#: Input/vorbis/fileinfo.c:851
 msgid "Ogg Vorbis Info:"
 msgstr "Gwybodaeth am Ogg Vorbis"
 
-#: Input/vorbis/fileinfo.c:851
+#: Input/vorbis/fileinfo.c:984
 #, c-format
 msgid "Nominal bitrate: %d kbps"
 msgstr "Didradd enwol:  %d kbps"
 
-#: Input/vorbis/fileinfo.c:852
+#: Input/vorbis/fileinfo.c:985
 #, fuzzy, c-format
 msgid "Average bitrate: %.1f kbps"
 msgstr "Didradd enwol:  %d kbps"
 
-#: Input/vorbis/fileinfo.c:854
+#: Input/vorbis/fileinfo.c:987
 #, c-format
 msgid "Channels: %d"
 msgstr "Sianeli: %d"
 
-#: Input/vorbis/fileinfo.c:855
+#: Input/vorbis/fileinfo.c:988
 #, c-format
 msgid "Length: %d:%.2d"
 msgstr "Hyd: %d:%.2d"
 
-#: Input/vorbis/fileinfo.c:856
+#: Input/vorbis/fileinfo.c:989
 #, c-format
 msgid "File size: %d B"
 msgstr "Maint ffeil: %d B"
 
-#: Input/vorbis/fileinfo.c:857
+#: Input/vorbis/fileinfo.c:990
 #, c-format
 msgid "Vendor: %s"
 msgstr ""
 
-#: Input/vorbis/vorbis.c:130
+#: Input/vorbis/vorbis.c:122
 #, c-format
 msgid "Ogg Vorbis Player %s"
 msgstr "Chwaraewr Ogg Vorbis %s"
 
-#: Input/vorbis/vorbis.c:761
+#: Input/vorbis/vorbis.c:681
 msgid "About Ogg Vorbis Plugin"
 msgstr "Ynghylch Ategyn Ogg Vorbis"
 
-#: Input/vorbis/vorbis.c:766
+#: Input/vorbis/vorbis.c:682
 msgid ""
 "Ogg Vorbis Plugin by the Xiph.org Foundation\n"
 "\n"
@@ -2049,98 +2030,17 @@ msgstr ""
 "\n"
 "Ewch i  Xiph.org Founfation yn http://www.xiph.org/\n"
 
-#: Input/wav/wav.c:82
+#: Input/wav/wav.c:62
 #, c-format
 msgid "Wave Player %s"
 msgstr "Chwaraewr Ton %s"
 
-#, c-format
-msgid "OSS Driver %s"
-msgstr "Gyrrwr OSS %s"
-
-msgid "About OSS Driver"
-msgstr "Ynghylch Gyrrwr OSS"
-
-msgid ""
-"XMMS OSS Driver\n"
-"\n"
-" This program is free software; you can redistribute it and/or modify\n"
-"it under the terms of the GNU General Public License as published by\n"
-"the Free Software Foundation; either version 2 of the License, or\n"
-"(at your option) any later version.\n"
-"\n"
-"This program is distributed in the hope that it will be useful,\n"
-"but WITHOUT ANY WARRANTY; without even the implied warranty of\n"
-"MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the\n"
-"GNU General Public License for more details.\n"
-"\n"
-"You should have received a copy of the GNU General Public License\n"
-"along with this program; if not, write to the Free Software\n"
-"Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307,\n"
-"USA."
-msgstr ""
-"Gyrrwr OSS XMMS\n"
-"\n"
-" Mae'r rhaglen hwn yn feddalwedd rhydd; cewch ei ailddosbarthu a/neu\n"
-"ei newid o dan amodau'r Drwydded Gyhoeddus Gyffredinol GNU fel y'i\n"
-"cyhoeddwyd gan y Free Software Foundation; un ai fersiwn 2 o'r\n"
-"drwydded neu yn ôl eich dewis) unrhyw fersiwn arall.\n"
-"\n"
-"Mae'r rhaglen yn cael ei ddosbarthu yn y gobaith y byddwch yn ei gael\n"
-"yn ddefnyddiol, on HEB UNRHYW WARANT; heb hyd yn oed awgrym\n"
-"o warant MASNACHOL neu ADDASRWYDD AR GYFER UNRHYW\n"
-"BWRPAS. Gw. y drwydded Gyhoeddus Gyffredin am ragor o wybodaeth.\n"
-"\n"
-"Dylech fod wedi derbyn copi o'r Drwydded gyda'r rhaglen; os nad cysylltwch\n"
-"â 'r Free Software Foundation, Inc.,  59 Temple Place - Suite 330, Boston,\n"
-" MA 02111-1307,\n"
-"USA."
-
-#, c-format
-msgid "Default (%s)"
-msgstr "Rhagosodedig (%s)"
-
-msgid "Default"
-msgstr "Rhagosodedig"
-
-msgid "OSS Driver configuration"
-msgstr "Ffurfweddu'r Gyrrwr OSS"
-
-#: Output/alsa/configure.c:289
-msgid "Audio device:"
-msgstr "Dyfais sain:"
-
-msgid "Use alternate device:"
-msgstr "Defnyddiwr ddyfais arall:"
-
-#: Output/alsa/configure.c:334
-msgid "Mixer device:"
-msgstr "Dyfais cymysgu"
-
-msgid "Devices"
-msgstr "Dyfeisiau"
-
-msgid "Buffer size (ms):"
-msgstr "Maint y byffer (ms):"
-
-msgid "Buffering"
-msgstr "Byffyru:"
-
-msgid "Mixer Settings:"
-msgstr "Gosodiadau Cymysgu"
-
-msgid "Volume controls Master not PCM"
-msgstr "Nid yw'r Prif reolwr sain yn PCM"
-
-msgid "Mixer"
-msgstr "Cymysgwr"
-
-#: Output/disk_writer/disk_writer.c:112
+#: Output/disk_writer/disk_writer.c:115
 #, c-format
 msgid "Disk Writer Plugin %s"
 msgstr "Ategyn Disk Writer %s"
 
-#: Output/disk_writer/disk_writer.c:143
+#: Output/disk_writer/disk_writer.c:212
 msgid ""
 "You cannot use the Disk Writer plugin\n"
 "when you're running in realtime mode."
@@ -2149,151 +2049,23 @@ msgstr ""
 "\n"
 "pan fyddwch yn rhedeg ym modd realtime."
 
-#: Output/disk_writer/disk_writer.c:344
+#: Output/disk_writer/disk_writer.c:375
 msgid "Select the directory where you want to store the output files:"
 msgstr "Dewiswch y cyfeiriadur lle rydych am gadw'r ffeiliau allbwn:"
 
-#: Output/disk_writer/disk_writer.c:392
+#: Output/disk_writer/disk_writer.c:431
 msgid "Disk Writer Configuration"
 msgstr "Ffurfweddiad Disk Writer"
 
-#: Output/disk_writer/disk_writer.c:421
+#: Output/disk_writer/disk_writer.c:459
 msgid "Don't strip file name extension"
 msgstr ""
 
-msgid "About ESounD Plugin"
-msgstr "Ynghylch Ategyn ESounD"
-
-msgid ""
-"XMMS ESounD Plugin\n"
-"\n"
-" This program is free software; you can redistribute it and/or modify\n"
-"it under the terms of the GNU General Public License as published by\n"
-"the Free Software Foundation; either version 2 of the License, or\n"
-"(at your option) any later version.\n"
-"\n"
-"This program is distributed in the hope that it will be useful,\n"
-"but WITHOUT ANY WARRANTY; without even the implied warranty of\n"
-"MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the\n"
-"GNU General Public License for more details.\n"
-"\n"
-"You should have received a copy of the GNU General Public License\n"
-"along with this program; if not, write to the Free Software\n"
-"Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307,\n"
-"USA."
-msgstr ""
-"Ategyn ESounD XMMS\n"
-"\n"
-" rhydd\n"
-" Cyffredinol\n"
-"\n"
-"\n"
-"\n"
-"\n"
-"\n"
-"\n"
-" Cyffredinol\n"
-"\n"
-" Cyffredinol\n"
-"\n"
-"\n"
-"."
-
-msgid "ESD Plugin configuration"
-msgstr "Ffurfweddu Ategyn ESD"
-
-msgid "Use remote host"
-msgstr "Defnyddio gwesteiwr pell"
-
-msgid "Volume controls OSS mixer"
-msgstr "Rheolwr sain cymysgydd OSS"
-
-#, c-format
-msgid "eSound Output Plugin %s"
-msgstr "Ategyn Allbwn eSound %s"
-
-#, c-format
-msgid "Solaris audio plugin %s"
-msgstr "Ategyn sain Solaris %s"
-
-msgid "About Solaris Audio Driver"
-msgstr "Ynghylch Solaris Audio Driver"
-
-msgid ""
-"XMMS Solaris Audio Driver\n"
-"\n"
-"Written by John Riddoch (jr@scms.rgu.ac.uk)\n"
-"with help from many contributors."
-msgstr ""
-"XMMS Solaris Audio Driver\n"
-"\n"
-"Ysgrifennwyd gan John Riddoch (jr@scms.rgu.ac.uk)\n"
-"gyda help gan lawer."
-
-#, c-format
-msgid "Default - %s"
-msgstr "Rhagosodedig - %s"
-
-#, c-format
-msgid "Soundcard #%d - %s"
-msgstr "Cerdyn sain #%d - %s"
-
-msgid "Configure Solaris driver"
-msgstr "Ffurfweddu gyrrwr Solaris"
-
-msgid "Always use AUDIODEV environment variable"
-msgstr "Defnyddiwch amrywiad amgylchedd AUDIODEV bob tro"
-
-msgid "Output ports:"
-msgstr "Pyrth allbwn:"
-
-msgid "Line out"
-msgstr "Llinell allan"
-
-msgid "Headphones"
-msgstr "Clust ffoniau"
-
-msgid "Internal speaker"
-msgstr "Seinydd mewnol"
-
-msgid "About the Sun Driver"
-msgstr "Ynghylch Gyrrwr Sun"
-
-msgid ""
-"XMMS BSD Sun Driver\n"
-"\n"
-"Copyright (c) 2001 CubeSoft Communications, Inc.\n"
-"Maintainer: <vedge at csoft.org>.\n"
-msgstr ""
-"XMMS BSD Sun Driver\n"
-"\n"
-" Hawlfraint (c) 2001 CubeSoft Communications, Inc.\n"
-"Cynhaliwr: <vedge at csoft.org>.\n"
-
-msgid "Audio control device:"
-msgstr "Dyfais rheoli sain:"
-
-msgid "Volume controls device:"
-msgstr "Dyfais rheoli sain:"
-
-msgid "XMMS uses mixer exclusively."
-msgstr " XMMS yn defnyddio'r cymysgydd yn unig"
-
-msgid "Status"
-msgstr "Statws"
-
-msgid "Sun driver configuration"
-msgstr "Ffurfweddu'r Gyrrwr Sun"
-
-#, c-format
-msgid "BSD Sun Driver %s"
-msgstr "Gyrrwr BSD Sun %s"
-
-#: Output/alsa/about.c:30
+#: Output/alsa/about.c:37
 msgid "About ALSA Driver"
 msgstr "Ynghylch Gyrrwr ALSA"
 
-#: Output/alsa/about.c:31
+#: Output/alsa/about.c:38
 msgid ""
 "XMMS ALSA Driver\n"
 "\n"
@@ -2335,88 +2107,96 @@ msgstr ""
 msgid "ALSA %s output plugin"
 msgstr "Ategyn allbwn ALSA %s"
 
-#: Output/alsa/configure.c:153
+#: Output/alsa/configure.c:186
 msgid "Unknown soundcard"
 msgstr "Cerdyn sain anhysbys"
 
-#: Output/alsa/configure.c:208
+#: Output/alsa/configure.c:241
 #, c-format
 msgid "Default PCM device (%s)"
 msgstr "Dyfais PCM rhagosodedig (%s)"
 
-#: Output/alsa/configure.c:275
+#: Output/alsa/configure.c:355
 msgid "ALSA Driver configuration"
 msgstr "Ffurfweddu'r Gyrrwr ALSA"
 
-#: Output/alsa/configure.c:303
+#: Output/alsa/configure.c:376
+msgid "Audio device:"
+msgstr "Dyfais sain:"
+
+#: Output/alsa/configure.c:399
 msgid "Mixer:"
 msgstr "Cymysgydd"
 
-#: Output/alsa/configure.c:311
+#: Output/alsa/configure.c:410
 msgid "Use software volume control"
 msgstr "Defnyddio rheolwr sain meddalwedd"
 
-#: Output/alsa/configure.c:321
+#: Output/alsa/configure.c:419
 msgid "Mixer card:"
 msgstr "Cerdyn cymysgu"
 
-#: Output/alsa/configure.c:354
+#: Output/alsa/configure.c:430
+msgid "Mixer device:"
+msgstr "Dyfais cymysgu"
+
+#: Output/alsa/configure.c:466
 msgid "Device settings"
 msgstr "Gosodiadau dyfais"
 
-#: Output/alsa/configure.c:360
+#: Output/alsa/configure.c:475
 #, fuzzy
 msgid "Soundcard:"
 msgstr "Cerdyn sain #%d - %s"
 
-#: Output/alsa/configure.c:373 Output/alsa/configure.c:415
+#: Output/alsa/configure.c:497 Output/alsa/configure.c:542
 msgid "Buffer time (ms):"
 msgstr "Amser byffer (ms):"
 
-#: Output/alsa/configure.c:387
+#: Output/alsa/configure.c:508
 msgid "Period time (ms):"
 msgstr "Cyfnod amser (ms):"
 
-#: Output/alsa/configure.c:402
+#: Output/alsa/configure.c:520
 msgid "XMMS:"
 msgstr ""
 
-#: Output/alsa/configure.c:430
+#: Output/alsa/configure.c:555
 msgid "Advanced settings"
 msgstr "Gosodiadau uwch"
 
-#: Visualization/blur_scope/blur_scope.c:62
+#: Visualization/blur_scope/blur_scope.c:64
 #, c-format
 msgid "Blur Scope %s"
 msgstr "Blur Scope %s"
 
-#: Visualization/blur_scope/blur_scope.c:157
+#: Visualization/blur_scope/blur_scope.c:240
 msgid "Blur scope"
 msgstr "Blur scope"
 
-#: Visualization/blur_scope/config.c:68
+#: Visualization/blur_scope/config.c:69
 msgid "Color Entry"
 msgstr "Cofnod Lliw"
 
-#: Visualization/blur_scope/config.c:76
-#: Visualization/opengl_spectrum/configure.c:51
+#: Visualization/blur_scope/config.c:80
+#: Visualization/opengl_spectrum/configure.c:58
 msgid "Options:"
 msgstr "Dewisiadau:"
 
-#: Visualization/opengl_spectrum/configure.c:43
+#: Visualization/opengl_spectrum/configure.c:47
 msgid "OpenGL Spectrum configuration"
 msgstr "Ffurfweddu OpenGL Spectrum "
 
-#: Visualization/opengl_spectrum/configure.c:57
+#: Visualization/opengl_spectrum/configure.c:70
 msgid "3DFX Fullscreen mode"
 msgstr "Modd sgrîn llawn £DFX"
 
-#: Visualization/opengl_spectrum/opengl_spectrum.c:123
-#: Visualization/opengl_spectrum/opengl_spectrum.c:124
+#: Visualization/opengl_spectrum/opengl_spectrum.c:117
+#: Visualization/opengl_spectrum/opengl_spectrum.c:118
 msgid "OpenGL Spectrum analyzer"
 msgstr "Dadansoddydd  OpenGL Spectrum"
 
-#: Visualization/opengl_spectrum/opengl_spectrum.c:142
+#: Visualization/opengl_spectrum/opengl_spectrum.c:136
 #, c-format
 msgid "OpenGL Spectrum analyzer %s"
 msgstr "Dadansoddydd  OpenGL Spectrum %s"
@@ -2426,115 +2206,382 @@ msgstr "Dadansoddydd  OpenGL Spectrum %s"
 msgid "Simple spectrum analyzer %s"
 msgstr "Dadansoddydd  sbectrwm syml %s"
 
-#: Visualization/sanalyzer/spectrum.c:86
+#: Visualization/sanalyzer/spectrum.c:181
 msgid "Spectrum analyzer"
 msgstr "Dadansoddwr sbectrwm"
 
-#: libxmms/titlestring.c:283
+#: libxmms/titlestring.c:264
 msgid "Performer/Artist"
 msgstr "Perfformiwr/Artist"
 
-#: libxmms/titlestring.c:284
+#: libxmms/titlestring.c:265
 msgid "Album"
 msgstr "Albwm"
 
-#: libxmms/titlestring.c:285
+#: libxmms/titlestring.c:266
 msgid "Genre"
 msgstr "Math"
 
-#: libxmms/titlestring.c:286
+#: libxmms/titlestring.c:267
 msgid "File name"
 msgstr "Enw ffeil"
 
-#: libxmms/titlestring.c:287
+#: libxmms/titlestring.c:268
 msgid "File path"
 msgstr "Llwybr ffeil"
 
-#: libxmms/titlestring.c:288
+#: libxmms/titlestring.c:269
 msgid "File extension"
 msgstr "Estyniad ffeil"
 
-#: libxmms/titlestring.c:289
+#: libxmms/titlestring.c:270
 msgid "Track name"
 msgstr "Enw trac"
 
-#: libxmms/titlestring.c:290
+#: libxmms/titlestring.c:271
 msgid "Track number"
 msgstr "Rhif y trac:"
 
-#: libxmms/titlestring.c:291
+#: libxmms/titlestring.c:272
 msgid "Date"
 msgstr "Dyddiad"
 
-#: libxmms/titlestring.c:292
+#: libxmms/titlestring.c:273
 msgid "Year"
 msgstr "Blwyddyn"
 
-#: libxmms/titlestring.c:293
+#: libxmms/titlestring.c:274
 msgid "Comment"
 msgstr "Sylw"
 
-#: wmxmms/getopt.c:632 xmms/getopt.c:632
+#: prefs/main.c:81
+#, fuzzy
+msgid "Unable to open a display.\n"
+msgstr ""
+"%s\n"
+"Methu agor ffeil '%s"
+
+#: prefs/main.c:87
+#, c-format
+msgid "XMMS is not running in session %d.\n"
+msgstr ""
+
+#: prefs/main.c:95
+#, c-format
+msgid "Preferences are already open for session %d.\n"
+msgstr ""
+
+#: prefs/main.c:104
+msgid "Unable to load plugin lists from the player.\n"
+msgstr ""
+
+#: prefs/main.c:112
+msgid "Unable to read preferences from the player.\n"
+msgstr ""
+
+#: prefs/prefs_options.c:41
+msgid ""
+"Realtime priority is a way for XMMS to get a higher\n"
+"priority  for CPU time.  This might give less \"skips\".\n"
+"\n"
+"This requires that XMMS is run with root privileges and\n"
+"may, although it's very unusual, lock up your computer.\n"
+"Running XMMS with root privileges might also have other\n"
+"security implications.\n"
+"\n"
+"Using this feature is not recommended.\n"
+"To activate this you need to restart XMMS."
+msgstr ""
+"Mae blaenoriaeth Realtime yn ffordd i XMMS gael\n"
+"blaenoriaeth uwch o amser y CPU. Efallai bydd hyn yn\n"
+"rhoi llai o \"sgipio\"\n"
+"\n"
+"Mae hyn yn gofyn i XMMS gael ei redeg heb freintiau gwraidd\n"
+"a gall gloi eich cyfrifiadur, er bod hynny'n anarferol.\n"
+"Mae i redeg XMMS gyda breintiau gwraidd yn codi peryglon\n"
+"diogelwch\n"
+"\n"
+"Nid ydym yn argymell hyn\n"
+"I'w gychwyn rhaid ail gychwyn XMMS.."
+
+#: prefs/prefs_options.c:147
+msgid "Read info on"
+msgstr "Darllen gwybodaeth ar"
+
+#: prefs/prefs_options.c:149
+msgid "play"
+msgstr "chwarae"
+
+#: prefs/prefs_options.c:151
+msgid "Read song title and length only when starting to play"
+msgstr "Darllen teitl a hyd cân wrth gychwyn canu yn unig "
+
+#: prefs/prefs_options.c:154
+msgid "demand"
+msgstr "gofyn"
+
+#: prefs/prefs_options.c:156
+msgid "Read song title and length when the song is visible in the playlist"
+msgstr "Darllen teitl a hyd cân pan yw'r gân i'w gweld ar y rhestr chwarae"
+
+#: prefs/prefs_options.c:159
+msgid "load"
+msgstr "llwytho"
+
+#: prefs/prefs_options.c:161
+msgid ""
+"Read song title and length as soon as the song is loaded to the playlist"
+msgstr ""
+"Darllen teitl a hyd cân gynted a'i bod yn cael ei llwytho i'r rhestr chwarae"
+
+#: prefs/prefs_options.c:164
+msgid "Allow multiple instances"
+msgstr "Caniatáu enghreifftiau aml"
+
+#: prefs/prefs_options.c:165
+msgid "Convert %20 to space"
+msgstr "Trosi %20 yn ofod"
+
+#: prefs/prefs_options.c:166
+msgid "Always show clutterbar"
+msgstr "Dangoswch y bar deunydd"
+
+#: prefs/prefs_options.c:167
+msgid ""
+"The \"clutterbar\" is the row of buttons at the left side of the main window"
+msgstr "Y \"bar clwstwr\" yw'r rhes o fotymau ar ochr chwith y brif ffenestr"
+
+#: prefs/prefs_options.c:168
+msgid "Convert underscore to space"
+msgstr "Trosi tan linell yn ofod"
+
+#: prefs/prefs_options.c:169
+msgid "Save window positions"
+msgstr "Cadw safleoedd ffenestri"
+
+#: prefs/prefs_options.c:170
+msgid "Dim titlebar when inactive"
+msgstr "Tywyllu'r bar teitl pan yn segur"
+
+#: prefs/prefs_options.c:171
+msgid "Show numbers in playlist"
+msgstr "Dangos rhifau ar y rhestr chwarae"
+
+#: prefs/prefs_options.c:172
+msgid "Sort \"Jump to file\" alphabetically"
+msgstr "Trefnu \"Neidio i ffeil\" yn ôl trefn yr wyddor"
+
+#: prefs/prefs_options.c:173
+msgid "Equalizer doublesize linked"
+msgstr "Cysylltwyd cydrannydd maint dwbl"
+
+#: prefs/prefs_options.c:174
+msgid "Use realtime priority when available"
+msgstr "Defnyddio blaenoriaeth realtime pan yw ar gael"
+
+#: prefs/prefs_options.c:175
+msgid "Run XMMS with higher priority (not recommended)"
+msgstr "Rhedeg XMMS gyda blaenoriaeth uwch (anghymeradwy)"
+
+#: prefs/prefs_options.c:177
+msgid "Smooth title scroll"
+msgstr "Sgrolio teitl yn llyfn"
+
+#: prefs/prefs_options.c:182
+msgid "Pause between songs for"
+msgstr "Oedi rhwng caneuon am"
+
+#: prefs/prefs_options.c:188
+msgid "seconds"
+msgstr "eiliad"
+
+#: prefs/prefs_options.c:194
+msgid "Snap windows at"
+msgstr "Taro ffenestr yn"
+
+#: prefs/prefs_options.c:196
+msgid ""
+"When moving windows around, snap them together, and towards screen edges at "
+"this distance"
+msgstr ""
+
+#: prefs/prefs_options.c:204
+msgid "pixels"
+msgstr "picseli"
+
+#: prefs/prefs_options.c:208
+msgid "Show window manager decorations"
+msgstr "Dangos addurniadau rheolwr ffenestri"
+
+#: prefs/prefs_options.c:209
+msgid "Use '\\' as a directory delimiter"
+msgstr "Defnyddiwch '\\' fel amffinydd cyfeiriadur"
+
+#: prefs/prefs_options.c:210
+#, fuzzy
+msgid ""
+"Recommended if you want to load playlists that were created in MS Windows"
+msgstr "Argymhellwyd os hoffech lwytho rhestrau chwarae grëwyd yn MS Windows"
+
+#: prefs/prefs_options.c:213
+msgid "Mouse Wheel adjusts Volume by (%)"
+msgstr "Olwyn y llygoden yn newid Sain yn ôl (%)"
+
+#: prefs/prefs_options.c:225
+msgid "Use meta-data in playlists"
+msgstr "Defnyddio meta-data mewn rhestrau chwarae"
+
+#: prefs/prefs_options.c:226
+msgid "Store information such as song title and length to playlists"
+msgstr ""
+
+#: prefs/prefs_options.c:236
+msgid "Select playlist font:"
+msgstr "Dewis ffont y rhestr chwarae:"
+
+#: prefs/prefs_options.c:245
+msgid "Select main window font:"
+msgstr "Dewis ffont"
+
+#: prefs/prefs_options.c:263
+msgid "Use fontsets (Enable for multi-byte charset support)"
+msgstr "Defnyddiwch setiau ffont (Galluogi ar gyfer cynnal set nodau aml beit)"
+
+#: prefs/prefs_options.c:282
+msgid "Main Window"
+msgstr "Prif Ffenestr"
+
+#: prefs/prefs_options.c:289
+msgid "Use X font"
+msgstr "Defnyddiwch ffontiau X"
+
+#: prefs/prefs_options.c:328
+#, fuzzy
+msgid "Advanced Title Options"
+msgstr "Gosodiadau uwch"
+
+#: prefs/prefs_options.c:335
+#, c-format
+msgid ""
+"%0.2n - Display a 0 padded 2 char long tracknumber\n"
+"\n"
+"For more details, please read the included README or http://www.xmms.org/"
+"docs/readme.php"
+msgstr ""
+
+#: prefs/prefs_plugin.c:305
+msgid "Input Plugins"
+msgstr "Ategynnau Mewnbwn"
+
+#: prefs/prefs_plugin.c:322
+msgid "Output Plugin"
+msgstr "Ategyn Allbwn"
+
+#: prefs/prefs_plugin.c:338 prefs/prefs_window.c:107
+msgid "General Plugins"
+msgstr "Ategynnau Cyffredinol"
+
+#: prefs/prefs_plugin.c:354 prefs/prefs_window.c:117
+msgid "Visualization Plugins"
+msgstr "Ategynnau Delweddu"
+
+#: prefs/prefs_plugin.c:370 prefs/prefs_window.c:102
+msgid "Effects Plugins"
+msgstr "Ategynnau Effeithiau"
+
+#: prefs/prefs_window.c:32 prefs/prefs_window.c:75
+msgid "Preferences"
+msgstr "Dewisiadau"
+
+#: prefs/prefs_window.c:33
+msgid "Unable to apply preferences to the player."
+msgstr ""
+
+#: prefs/prefs_window.c:97
+msgid "Audio I/O Plugins"
+msgstr "Ategynnau Sain I/O"
+
+#: prefs/prefs_window.c:125
+msgid "Fonts"
+msgstr "Ffontiau"
+
+#: prefs/prefplugin.c:118
+msgid " (enabled)"
+msgstr "[galluogwyd]"
+
+#: prefs/prefplugin.c:120
+msgid " (disabled)"
+msgstr "(analluogwyd)"
+
+#: prefs/prefplugin.c:308
+msgid "Configure"
+msgstr "Ffurfweddu"
+
+#: prefs/prefplugin.c:318
+msgid "Enable plugin"
+msgstr "Galluogi ategyn"
+
+#: wmxmms/getopt.c:393 xmms/getopt.c:393
 #, c-format
 msgid "%s: option `%s' is ambiguous\n"
 msgstr "%s: dewis `%s' yn aneglur\n"
 
-#: wmxmms/getopt.c:656 xmms/getopt.c:656
+#: wmxmms/getopt.c:414 xmms/getopt.c:414
 #, c-format
 msgid "%s: option `--%s' doesn't allow an argument\n"
 msgstr "%s: dewis `- nid yw -%s'  yn caniatáu ymresymiad\n"
 
-#: wmxmms/getopt.c:661 xmms/getopt.c:661
+#: wmxmms/getopt.c:418 xmms/getopt.c:418
 #, c-format
 msgid "%s: option `%c%s' doesn't allow an argument\n"
 msgstr "%s: dewis `- nid yw -%c%s'  yn caniatáu ymresymiad\n"
 
-#: wmxmms/getopt.c:678 wmxmms/getopt.c:851 xmms/getopt.c:678 xmms/getopt.c:851
+#: wmxmms/getopt.c:435 wmxmms/getopt.c:583 xmms/getopt.c:435 xmms/getopt.c:583
 #, c-format
 msgid "%s: option `%s' requires an argument\n"
 msgstr "%s: dewis `%s' angen ymresymiad\n"
 
-#: wmxmms/getopt.c:707 xmms/getopt.c:707
+#: wmxmms/getopt.c:459 xmms/getopt.c:459
 #, c-format
 msgid "%s: unrecognized option `--%s'\n"
 msgstr "%s: dewis heb ei adnabod `--%s'\n"
 
-#: wmxmms/getopt.c:711 xmms/getopt.c:711
+#: wmxmms/getopt.c:462 xmms/getopt.c:462
 #, c-format
 msgid "%s: unrecognized option `%c%s'\n"
 msgstr "%s: dewis heb ei adnabod `%c%s'\n"
 
-#: wmxmms/getopt.c:737 xmms/getopt.c:737
+#: wmxmms/getopt.c:485 xmms/getopt.c:485
 #, c-format
 msgid "%s: illegal option -- %c\n"
 msgstr "%s: dewis anghyfreithlon -- %c\n"
 
-#: wmxmms/getopt.c:740 xmms/getopt.c:740
+#: wmxmms/getopt.c:488 xmms/getopt.c:488
 #, c-format
 msgid "%s: invalid option -- %c\n"
 msgstr "%s: dewis annilys-- %c\n"
 
-#: wmxmms/getopt.c:770 wmxmms/getopt.c:900 xmms/getopt.c:770 xmms/getopt.c:900
+#: wmxmms/getopt.c:513 wmxmms/getopt.c:627 xmms/getopt.c:513 xmms/getopt.c:627
 #, c-format
 msgid "%s: option requires an argument -- %c\n"
 msgstr "%s: dewis angen ymresymiad -- %c\n"
 
-#: wmxmms/getopt.c:817 xmms/getopt.c:817
+#: wmxmms/getopt.c:551 xmms/getopt.c:551
 #, c-format
 msgid "%s: option `-W %s' is ambiguous\n"
 msgstr "%s: dewis `-W %s' yn aneglur\n"
 
-#: wmxmms/getopt.c:835 xmms/getopt.c:835
+#: wmxmms/getopt.c:567 xmms/getopt.c:567
 #, c-format
 msgid "%s: option `-W %s' doesn't allow an argument\n"
 msgstr "%s: dewis `- nid yw -W %s'  yn caniatáu ymresymiad\n"
 
-#: wmxmms/wmxmms.c:667
+#: wmxmms/wmxmms.c:798
 #, c-format
 msgid "ERROR: Couldn't find %s\n"
 msgstr "GWALL: Methu canfod %s\n"
 
-#: wmxmms/wmxmms.c:705
+#: wmxmms/wmxmms.c:855
 #, c-format
 msgid ""
 "Usage: %s [options]\n"
@@ -2567,996 +2614,1074 @@ msgstr ""
 "-v, --version\t\tDangos gwybodaeth am y fersiwn a gadael\n"
 "\n"
 
-#: xmms/about.c:28
+#: xmms/about.c:25
 msgid "Main Programming:"
 msgstr "Prif Raglennu:"
 
-#: xmms/about.c:29
+#: xmms/about.c:26
 msgid "Peter Alm"
 msgstr "Peter Alm"
 
-#: xmms/about.c:31
+#: xmms/about.c:28
 msgid "Additional Programming:"
 msgstr "Rhaglenni Ychwanegol:"
 
-#: xmms/about.c:33 xmms/about.c:181
+#: xmms/about.c:29 xmms/about.c:163
 msgid "Haavard Kvaalen"
 msgstr "Håvard Kvålen"
 
-#: xmms/about.c:34
+#: xmms/about.c:30
 msgid "Derrik Pates"
 msgstr "Derrik Pates"
 
-#: xmms/about.c:36
+#: xmms/about.c:32
 msgid "With Additional Help:"
 msgstr "Gyda Chymorth Ychwanegol:"
 
-#: xmms/about.c:37
+#: xmms/about.c:33
 msgid "Tony Arcieri"
 msgstr "Tony Arcieri"
 
-#: xmms/about.c:38
+#: xmms/about.c:34
 msgid "Sean Atkinson"
 msgstr "Sean Atkinson"
 
-#: xmms/about.c:39 xmms/about.c:136
+#: xmms/about.c:35 xmms/about.c:122
 msgid "Jorn Baayen"
 msgstr "Jorn Baayen"
 
-#: xmms/about.c:40
+#: xmms/about.c:36
 msgid "James M. Cape"
 msgstr "James M. Cape"
 
-#: xmms/about.c:41
+#: xmms/about.c:37
 msgid "Anders Carlsson (effect plugins)"
 msgstr "Anders Carlsson (ategynnau effeithiau)"
 
-#: xmms/about.c:42
+#: xmms/about.c:38
 msgid "Chun-Chung Chen (xfont patch)"
 msgstr "Chun-Chung Chen (clwt xfont)"
 
-#: xmms/about.c:43
+#: xmms/about.c:39
 msgid "Tim Ferguson (joystick plugin)"
 msgstr "Tim Ferguson (ategyn ffon rheoli)"
 
-#: xmms/about.c:44
+#: xmms/about.c:40
 msgid "Ben Gertzfield"
 msgstr "Ben Gertzfield"
 
-#: xmms/about.c:45
+#: xmms/about.c:41
 msgid "Vesa Halttunen"
 msgstr "Vesa Halttunen"
 
-#: xmms/about.c:46
+#: xmms/about.c:42
 msgid "Logan Hanks"
 msgstr "Logan Hanks"
 
-#: xmms/about.c:47
+#: xmms/about.c:43
 msgid "Eric L. Hernes (FreeBSD patches)"
 msgstr "Eric L. Hernes (ategynnau FreeBSD)"
 
-#: xmms/about.c:48
+#: xmms/about.c:44
 msgid "Ville Herva"
 msgstr "Ville Herva"
 
-#: xmms/about.c:49
+#: xmms/about.c:45
 msgid "Ian 'Hixie' Hickson"
 msgstr ""
 
-#: xmms/about.c:50
+#: xmms/about.c:46
 msgid "higway (MMX)"
 msgstr "higway (MMX)"
 
-#: xmms/about.c:51
+#: xmms/about.c:47
 msgid "Michael Hipp and others (MPG123 engine)"
 msgstr "Michael Hipp ac eraill (injan MPG123)"
 
-#: xmms/about.c:53
+#: xmms/about.c:48
 msgid "Olle Hallnas (compiling fixes)"
 msgstr "Olle Hällnäs (trwsio wrth grynhoi)"
 
-#: xmms/about.c:55
+#: xmms/about.c:49
 msgid "Matti Hamalainen"
 msgstr ""
 
-#: xmms/about.c:56
+#: xmms/about.c:50
 msgid "David Jacoby"
 msgstr "David Jacoby"
 
-#: xmms/about.c:57
+#: xmms/about.c:51
 msgid "Osamu Kayasono (3DNow!/MMX)"
 msgstr "Osamu Kayasono (3DNow!/MMX)"
 
-#: xmms/about.c:58
+#: xmms/about.c:52
 msgid "Lyle B Kempler"
 msgstr "Lyle B Kempler"
 
-#: xmms/about.c:59
+#: xmms/about.c:53
 msgid "J. Nick Koston (MikMod plugin)"
 msgstr "J. Nick Koston (ategyn MikMod)"
 
-#: xmms/about.c:60
+#: xmms/about.c:54
 msgid "Aaron Lehmann"
 msgstr "Aaron Lehmann"
 
-#: xmms/about.c:61
+#: xmms/about.c:55
 msgid "Johan Levin (echo + stereo plugin)"
 msgstr "Johan Levin (ategyn atsain a stereo)"
 
-#: xmms/about.c:62
+#: xmms/about.c:56
 msgid "Eric Lindvall"
 msgstr "Eric Lindvall"
 
-#: xmms/about.c:63 xmms/about.c:154
+#: xmms/about.c:57 xmms/about.c:138
 msgid "Colin Marquardt"
 msgstr "Colin Marquardt"
 
-#: xmms/about.c:64
+#: xmms/about.c:58
 msgid "Willem Monsuwe"
 msgstr "Willem Monsuwe"
 
-#: xmms/about.c:65
+#: xmms/about.c:59
 msgid "Heikki Orsila"
 msgstr ""
 
-#: xmms/about.c:66
+#: xmms/about.c:60
 msgid "Gian-Carlo Pascutto"
 msgstr "Gian-Carlo Pascutto"
 
-#: xmms/about.c:67
+#: xmms/about.c:61
 msgid "John Riddoch (Solaris plugin)"
 msgstr "John Riddoch (ategyn Solaris)"
 
-#: xmms/about.c:68
+#: xmms/about.c:62
 msgid "Josip Rodin"
 msgstr "Josip Rodin"
 
-#: xmms/about.c:69
+#: xmms/about.c:63
 msgid "Pablo Saratxaga (i18n)"
 msgstr "Pablo Saratxaga (i18n)"
 
-#: xmms/about.c:70
+#: xmms/about.c:64
 msgid "Carl van Schaik (pro logic plugin)"
 msgstr "Carl van Schaik (ategyn pro logic)"
 
-#: xmms/about.c:72
+#: xmms/about.c:65
 msgid "Joerg Schuler"
 msgstr "Jörg Schuler"
 
-#: xmms/about.c:73
+#: xmms/about.c:66
 msgid "Charles Sielski (irman plugin)"
 msgstr "Charles Sielski (ategyn irman)"
 
-#: xmms/about.c:74 xmms/about.c:182
+#: xmms/about.c:67 xmms/about.c:164
 msgid "Espen Skoglund"
 msgstr "Espen Skoglund"
 
-#: xmms/about.c:75
+#: xmms/about.c:68
 msgid "Matthieu Sozeau (ALSA plugin)"
 msgstr "Matthieu Sozeau (ategyn ALSA)"
 
-#: xmms/about.c:76
+#: xmms/about.c:69
 msgid "Kimura Takuhiro (3DNow!)"
 msgstr "Kimura Takuhiro (3DNow!)"
 
-#: xmms/about.c:77
+#: xmms/about.c:70
 msgid "Zinx Verituse"
 msgstr "Zinx Verituse"
 
-#: xmms/about.c:78
+#: xmms/about.c:71
 msgid "Ryan Weaver (RPMs among other things)"
 msgstr "Ryan Weaver (RPMs ymysg pethau eraill)"
 
-#: xmms/about.c:79
+#: xmms/about.c:72
 msgid "Chris Wilson"
 msgstr "Chris Wilson"
 
-#: xmms/about.c:80
+#: xmms/about.c:73
 msgid "Dave Yearke"
 msgstr "Dave Yearke"
 
-#: xmms/about.c:81
+#: xmms/about.c:74
 msgid "Stephan K. Zitz"
 msgstr "Stephan K. Zitz"
 
-#: xmms/about.c:83
+#: xmms/about.c:76
 msgid "Default skin:"
 msgstr "Croen rhagosodedig:"
 
-#: xmms/about.c:84
+#: xmms/about.c:77
 msgid "Leonard \"Blayde\" Tan"
 msgstr "Leonard \"Blayde\" Tan"
 
-#: xmms/about.c:85
+#: xmms/about.c:78
 msgid "Robin Sylvestre (Equalizer and Playlist)"
 msgstr "Robin Sylvestre (Cydraddolydd a Rhestr Chwarae)"
 
-#: xmms/about.c:86
+#: xmms/about.c:79
 msgid "Thomas Nilsson (New titles and cleanups)"
 msgstr "Thomas Nilsson (Teitlau newydd a glanhau)"
 
-#: xmms/about.c:88
+#: xmms/about.c:81
 msgid "Homepage and Graphics:"
 msgstr "Tudalen gartref a Graffigau"
 
-#: xmms/about.c:89 xmms/about.c:206
+#: xmms/about.c:82 xmms/about.c:186
 msgid "Thomas Nilsson"
 msgstr "Thomas Nilsson"
 
-#: xmms/about.c:91
+#: xmms/about.c:84
 msgid "Support and Docs:"
 msgstr "Cefnogaeth a Dogfennau:"
 
-#: xmms/about.c:93 xmms/about.c:205
+#: xmms/about.c:85 xmms/about.c:185
 msgid "Olle Hallnas"
 msgstr "Olle Hällnäs"
 
-#: xmms/about.c:98
+#: xmms/about.c:90
 msgid "Afrikaans:"
 msgstr "Afrikaans:"
 
-#: xmms/about.c:100
+#: xmms/about.c:91
 msgid "Schalk W. Cronje"
 msgstr "Schalk W. Cronjé "
 
-#: xmms/about.c:101
+#: xmms/about.c:92
 msgid "Albanian:"
 msgstr "Albaneg:"
 
-#: xmms/about.c:102
+#: xmms/about.c:93
 msgid "Naim Daka"
 msgstr "Naim Daka"
 
-#: xmms/about.c:103
+#: xmms/about.c:94
 msgid "Azerbaijani:"
 msgstr "Azerbaijani:"
 
-#: xmms/about.c:105
+#: xmms/about.c:95
 msgid "Metin Amiroff"
 msgstr "Metin Amiroff"
 
-#: xmms/about.c:107
+#: xmms/about.c:96
 msgid "Vasif Ismailoglu"
 msgstr "Vasif Ismailoglu"
 
-#: xmms/about.c:108
+#: xmms/about.c:97
 msgid "Basque:"
 msgstr "Basg:"
 
-#: xmms/about.c:110
+#: xmms/about.c:98
 msgid "Inigo Salvador Azurmendi"
 msgstr "Iñigo Salvador Azurmendi"
 
-#: xmms/about.c:111
+#: xmms/about.c:99
 msgid "Belarusian:"
 msgstr "Belaswseg:"
 
-#: xmms/about.c:112
+#: xmms/about.c:100
 msgid "Smaliakou Zmicer"
 msgstr "Smaliakou Zmicer"
 
-#: xmms/about.c:113
+#: xmms/about.c:101
 msgid "Bosnian:"
 msgstr "Bosnieg:"
 
-#: xmms/about.c:115
+#: xmms/about.c:102
 msgid "Amila Akagic"
 msgstr "Amila Akagic"
 
-#: xmms/about.c:116
+#: xmms/about.c:103
 msgid "Grabovica Eldin"
 msgstr "Grabovica Eldin"
 
-#: xmms/about.c:116
+#: xmms/about.c:103
 msgid "Vedran Ljubovic"
 msgstr "Vedran Ljubovic"
 
-#: xmms/about.c:117
+#: xmms/about.c:104
 msgid "Brazilian Portuguese:"
 msgstr "Portiwgaleg Brasilaidd"
 
-#: xmms/about.c:118
+#: xmms/about.c:105
 msgid "Juan Carlos Castro y Castro"
 msgstr "Juan Carlos Castro y Castro"
 
-#: xmms/about.c:119
+#: xmms/about.c:106
 msgid "Bulgarian:"
 msgstr "Bwlgareg:"
 
-#: xmms/about.c:120
+#: xmms/about.c:107
 msgid "Boyan Ivanov"
 msgstr "Boyan Ivanov"
 
-#: xmms/about.c:120
+#: xmms/about.c:107
 msgid "Yovko D. Lambrev"
 msgstr "Yovko D. Lambrev"
 
-#: xmms/about.c:121
+#: xmms/about.c:108
 msgid "Catalan:"
 msgstr "Catalaneg:"
 
-#: xmms/about.c:122
+#: xmms/about.c:109
 msgid "Albert Astals Cid"
 msgstr "Albert Astals Cid"
 
-#: xmms/about.c:122
+#: xmms/about.c:109
 msgid "Quico Llach"
 msgstr "Quico Llach"
 
-#: xmms/about.c:122 xmms/about.c:201
+#: xmms/about.c:109 xmms/about.c:182
 msgid "Jordi Mallach"
 msgstr "Jordi Mallach"
 
-#: xmms/about.c:123
+#: xmms/about.c:110
 msgid "Chinese:"
 msgstr "Tsieineaidd:"
 
-#: xmms/about.c:124
+#: xmms/about.c:111
 msgid "Chun-Chung Chen"
 msgstr "Chun-Chung Chen"
 
-#: xmms/about.c:124
+#: xmms/about.c:111
 msgid "Jouston Huang"
 msgstr "Jouston Huang"
 
-#: xmms/about.c:124
+#: xmms/about.c:111
 msgid "Andrew Lee"
 msgstr "Andrew Lee"
 
-#: xmms/about.c:125
+#: xmms/about.c:112
 msgid "Chih-Wei Huang"
 msgstr "Chih-Wei Huang"
 
-#: xmms/about.c:125
+#: xmms/about.c:112
 msgid "Shiyu Tang"
 msgstr "Shiyu Tang"
 
-#: xmms/about.c:125
+#: xmms/about.c:112
 msgid "Danny Zeng"
 msgstr "Danny Zeng"
 
-#: xmms/about.c:126
+#: xmms/about.c:113
 msgid "Croatian:"
 msgstr "Croataidd:"
 
-#: xmms/about.c:127
+#: xmms/about.c:114
 msgid "Vlatko Kosturjak"
 msgstr "Vlatko Kosturjak"
 
-#: xmms/about.c:127
+#: xmms/about.c:114
 msgid "Vladimir Vuksan"
 msgstr "Vladimir Vuksan"
 
-#: xmms/about.c:128
+#: xmms/about.c:115
 msgid "Czech:"
 msgstr "Tsiec:"
 
-#: xmms/about.c:130
+#: xmms/about.c:116
 msgid "Vladimir Marek"
 msgstr "Vladimír Marek"
 
-#: xmms/about.c:131
+#: xmms/about.c:117
 msgid "Radek Vybiral"
 msgstr "Radek Vybiral"
 
-#: xmms/about.c:132
+#: xmms/about.c:118
 msgid "Danish:"
 msgstr "Daneg:"
 
-#: xmms/about.c:133
+#: xmms/about.c:119
 msgid "Nikolaj Berg Amondsen"
 msgstr "Nikolaj Berg Amondsen"
 
-#: xmms/about.c:133
+#: xmms/about.c:119
 msgid "Troels Liebe Bentsen"
 msgstr "Troels Liebe Bentsen"
 
-#: xmms/about.c:134
+#: xmms/about.c:120
 msgid "Kenneth Christiansen"
 msgstr "Kenneth Christiansen"
 
-#: xmms/about.c:134
+#: xmms/about.c:120
 msgid "Keld Simonsen"
 msgstr "Keld Simonsen"
 
-#: xmms/about.c:135
+#: xmms/about.c:121
 msgid "Dutch:"
 msgstr "Isalmaeneg:"
 
-#: xmms/about.c:136
+#: xmms/about.c:122
 msgid "Bart Coppens"
 msgstr "Bart Coppens"
 
-#: xmms/about.c:136
+#: xmms/about.c:122
 msgid "Wilmer van der Gaast"
 msgstr "Wilmer van der Gaast"
 
-#: xmms/about.c:137
+#: xmms/about.c:123
 msgid "Tom Laermans"
 msgstr "Tom Laermans"
 
-#: xmms/about.c:138
+#: xmms/about.c:124
 msgid "Esperanto:"
 msgstr "Esperanto:"
 
-#: xmms/about.c:139
+#: xmms/about.c:125
 msgid "D. Dale Gulledge"
 msgstr "D. Dale Gulledge"
 
-#: xmms/about.c:140
+#: xmms/about.c:126
 msgid "Estonian:"
 msgstr "Estoneg:"
 
-#: xmms/about.c:141
+#: xmms/about.c:127
 msgid "Marek Laane"
 msgstr "Marek Laane"
 
-#: xmms/about.c:142
+#: xmms/about.c:128
 msgid "Finnish:"
 msgstr "Ffineg:"
 
-#: xmms/about.c:143
+#: xmms/about.c:129
 msgid "Thomas Backlund"
 msgstr "Thomas Backlund"
 
-#: xmms/about.c:143
+#: xmms/about.c:129
 msgid "Matias Griese"
 msgstr "Matias Griese"
 
-#: xmms/about.c:144
+#: xmms/about.c:130
 msgid "French:"
 msgstr "Ffrangeg:"
 
-#: xmms/about.c:145
+#: xmms/about.c:131
 msgid "Arnaud Boissinot"
 msgstr "Arnaud Boissinot"
 
-#: xmms/about.c:145
+#: xmms/about.c:131
 msgid "Eric Fernandez-Bellot"
 msgstr "Eric Fernandez-Bellot"
 
-#: xmms/about.c:146
+#: xmms/about.c:132
 msgid "Galician:"
 msgstr "Galesieg:"
 
-#: xmms/about.c:148
+#: xmms/about.c:133
 msgid "Alberto Garcia"
 msgstr "Alberto García"
 
-#: xmms/about.c:150
+#: xmms/about.c:134
 msgid "David Fernandez Vaamonde"
 msgstr "David Fernández Vaamonde"
 
-#: xmms/about.c:151
+#: xmms/about.c:135
 msgid "Georgian:"
 msgstr "Georgieg:"
 
-#: xmms/about.c:152
+#: xmms/about.c:136
 msgid "Aiet Kolkhi"
 msgstr "Aiet Kolkhi"
 
-#: xmms/about.c:153
+#: xmms/about.c:137
 msgid "German:"
 msgstr "Almaeneg:"
 
-#: xmms/about.c:154
+#: xmms/about.c:138
 msgid "Stefan Siegel"
 msgstr "Stefan Siegel"
 
-#: xmms/about.c:155
+#: xmms/about.c:139
 msgid "Greek:"
 msgstr "Groeg:"
 
-#: xmms/about.c:156
+#: xmms/about.c:140
 msgid "Kyritsis Athanasios"
 msgstr "Kyritsis Athanasios"
 
-#: xmms/about.c:157
+#: xmms/about.c:141
 msgid "Hungarian:"
 msgstr "Hwngareg:"
 
-#: xmms/about.c:158
+#: xmms/about.c:142
 msgid "Arpad Biro"
 msgstr "Arpad Biro"
 
-#: xmms/about.c:159
+#: xmms/about.c:143
 msgid "Indonesian:"
 msgstr "Indonesieg:"
 
-#: xmms/about.c:160
+#: xmms/about.c:144
 msgid "Budi Rachmanto"
 msgstr "Budi Rachmanto"
 
-#: xmms/about.c:161
+#: xmms/about.c:145
 msgid "Irish:"
 msgstr "Gwyddelig:"
 
-#: xmms/about.c:162
+#: xmms/about.c:146
 msgid "Alastair McKinstry"
 msgstr "Alastair McKinstry"
 
-#: xmms/about.c:163
+#: xmms/about.c:147
 msgid "Italian:"
 msgstr "Eidaleg"
 
-#: xmms/about.c:164
+#: xmms/about.c:148
 msgid "Paolo Lorenzin"
 msgstr "Paolo Lorenzin"
 
-#: xmms/about.c:164
+#: xmms/about.c:148
 msgid "Daniele Pighin"
 msgstr "Daniele Pighin"
 
-#: xmms/about.c:165
+#: xmms/about.c:149
 msgid "Japanese:"
 msgstr "Siapanëeg:"
 
-#: xmms/about.c:166
+#: xmms/about.c:150
 msgid "Hiroshi Takekawa"
 msgstr "Hiroshi Takekawa"
 
-#: xmms/about.c:167
+#: xmms/about.c:151
 msgid "Korean:"
 msgstr "Corëeg:"
 
-#: xmms/about.c:168
+#: xmms/about.c:152
 msgid "Jaegeum Choe"
 msgstr "Jaegeum Choe"
 
-#: xmms/about.c:168
+#: xmms/about.c:152
 msgid "Sang-Jin Hwang"
 msgstr "Sang-Jin Hwang"
 
-#: xmms/about.c:168
+#: xmms/about.c:152
 msgid "Byeong-Chan Kim"
 msgstr "Byeong-Chan Kim"
 
-#: xmms/about.c:169
+#: xmms/about.c:153
 msgid "Man-Yong Lee"
 msgstr "Man-Yong Lee"
 
-#: xmms/about.c:170
+#: xmms/about.c:154
 msgid "Lithuanian:"
 msgstr "Lithueneg"
 
-#: xmms/about.c:171
+#: xmms/about.c:155
 msgid "Gediminas Paulauskas"
 msgstr "Gediminas Paulauskas"
 
-#: xmms/about.c:172
+#: xmms/about.c:156
 msgid "Latvian:"
 msgstr "Latfieg:"
 
-#: xmms/about.c:174
+#: xmms/about.c:157
 msgid "Juris Kudins"
 msgstr "Juris Kudins"
 
-#: xmms/about.c:175
+#: xmms/about.c:158
 msgid "Vitauts Stochka"
 msgstr "Vitauts Stochka"
 
-#: xmms/about.c:176
+#: xmms/about.c:159
 msgid "Malay:"
 msgstr "Malay:"
 
-#: xmms/about.c:177
+#: xmms/about.c:160
 msgid "Muhammad Najmi Ahmad Zabidi"
 msgstr "Muhammad Najmi Ahmad Zabidi"
 
-#: xmms/about.c:178
+#: xmms/about.c:161
 msgid "Norwegian:"
 msgstr "Norwyeg"
 
-#: xmms/about.c:180
+#: xmms/about.c:162
 msgid "Andreas Bergstrom"
 msgstr "Andreas Bergstrøm"
 
-#: xmms/about.c:181
+#: xmms/about.c:163
 msgid "Terje Bjerkelia"
 msgstr "Terje Bjerkelia"
 
-#: xmms/about.c:181
+#: xmms/about.c:163
 msgid "Roy-Magne Mo"
 msgstr "Roy-Magne Mo"
 
-#: xmms/about.c:183
+#: xmms/about.c:165
 msgid "Polish:"
 msgstr "Pwyleg:"
 
-#: xmms/about.c:184
+#: xmms/about.c:166
 msgid "Grzegorz Kowal"
 msgstr "Grzegorz Kowal"
 
-#: xmms/about.c:185
+#: xmms/about.c:167
 msgid "Portuguese:"
 msgstr "Portiwgaleg:"
 
-#: xmms/about.c:186
+#: xmms/about.c:168
 msgid "Jorge Costa"
 msgstr "Jorge Costa"
 
-#: xmms/about.c:187
+#: xmms/about.c:169
 msgid "Romanian:"
 msgstr "Romaneg:"
 
-#: xmms/about.c:188
+#: xmms/about.c:170
 msgid "Florin Grad"
 msgstr "Florin Grad"
 
-#: xmms/about.c:190
+#: xmms/about.c:171
 msgid "Misu Moldovan"
 msgstr "Mişu Moldovan"
 
-#: xmms/about.c:191
+#: xmms/about.c:172
 msgid "Russian:"
 msgstr "Rwsieg:"
 
-#: xmms/about.c:192
+#: xmms/about.c:173
 msgid "Valek Filippov"
 msgstr "Valek Filippov"
 
-#: xmms/about.c:192
+#: xmms/about.c:173
 msgid "Alexandr P. Kovalenko"
 msgstr "Alexandr P. Kovalenko"
 
-#: xmms/about.c:193
+#: xmms/about.c:174
 msgid "Maxim Koshelev"
 msgstr "Maxim Koshelev"
 
-#: xmms/about.c:193
+#: xmms/about.c:174
 msgid "Aleksey Smirnov"
 msgstr "Aleksey Smirnov"
 
-#: xmms/about.c:194
+#: xmms/about.c:175
 msgid "Serbian:"
 msgstr "Serbeg:"
 
-#: xmms/about.c:195
+#: xmms/about.c:176
 msgid "Tomislav Jankovic"
 msgstr "Tomislav Jankovic"
 
-#: xmms/about.c:196
+#: xmms/about.c:177
 msgid "Slovak:"
 msgstr "Slofaceg:"
 
-#: xmms/about.c:197
+#: xmms/about.c:178
 msgid "Pavol Cvengros"
 msgstr "Pavol Cvengros"
 
-#: xmms/about.c:198
+#: xmms/about.c:179
 msgid "Slovenian:"
 msgstr "Slofeneg:"
 
-#: xmms/about.c:199
+#: xmms/about.c:180
 msgid "Tadej Panjtar"
 msgstr "Tadej Panjtar"
 
-#: xmms/about.c:199
+#: xmms/about.c:180
 msgid "Tomas Hornocek"
 msgstr "Tomas Hornocek"
 
-#: xmms/about.c:199
+#: xmms/about.c:180
 msgid "Jan Matis"
 msgstr "Jan Matis"
 
-#: xmms/about.c:200
+#: xmms/about.c:181
 msgid "Spanish:"
 msgstr "Spaeneg:"
 
-#: xmms/about.c:201
+#: xmms/about.c:182
 msgid "Fabian Mandelbaum"
 msgstr "Fabian Mandelbaum"
 
-#: xmms/about.c:203
+#: xmms/about.c:183
 msgid "Juan Manuel Garcia Molina"
 msgstr "Juan Manuel García Molina"
 
-#: xmms/about.c:204
+#: xmms/about.c:184
 msgid "Swedish:"
 msgstr "Swedeg:"
 
-#: xmms/about.c:205
+#: xmms/about.c:185
 msgid "David Hedbor"
 msgstr "David Hedbor"
 
-#: xmms/about.c:206
+#: xmms/about.c:186
 msgid "Christian Rose"
 msgstr "Christian Rose"
 
-#: xmms/about.c:206
+#: xmms/about.c:186
 msgid "Fuad Sabanovic"
 msgstr "Fuad Sabanovic"
 
-#: xmms/about.c:207
+#: xmms/about.c:187
 msgid "Tajik:"
 msgstr "Tajig:"
 
-#: xmms/about.c:208
+#: xmms/about.c:188
 msgid "Roger Kovacs"
 msgstr "Roger Kovacs"
 
-#: xmms/about.c:208
+#: xmms/about.c:188
 msgid "Dilshod Marupov"
 msgstr "Dilshod Marupov"
 
-#: xmms/about.c:209
+#: xmms/about.c:189
 msgid "Thai:"
 msgstr "Thai:"
 
-#: xmms/about.c:210
+#: xmms/about.c:190
 msgid "Pramote Khuwijitjaru"
 msgstr "Pramote Khuwijitjaru"
 
-#: xmms/about.c:210
+#: xmms/about.c:190
 msgid "Supphachoke Suntiwichaya"
 msgstr "Supphachoke Suntiwichaya"
 
-#: xmms/about.c:211
+#: xmms/about.c:191
 msgid "Turkish:"
 msgstr "Twrceg:"
 
-#: xmms/about.c:212
+#: xmms/about.c:192
 msgid "Nazmi Savga"
 msgstr "Nazmi Savga"
 
-#: xmms/about.c:214
+#: xmms/about.c:193
 msgid "Omer Fadil Usta"
 msgstr "Ömer Fadıl Usta"
 
-#: xmms/about.c:215
+#: xmms/about.c:194
 msgid "Ukrainian:"
 msgstr "Wcraneg:"
 
-#: xmms/about.c:216
+#: xmms/about.c:195
 msgid "Dmytro Koval'ov"
 msgstr "Dmytro Koval'ov"
 
-#: xmms/about.c:217
+#: xmms/about.c:196
 msgid "Uzbek:"
 msgstr "Uzbek:"
 
-#: xmms/about.c:218
+#: xmms/about.c:197
 msgid "Mashrab Kuvatov"
 msgstr "Mashrab Kuvatov"
 
-#: xmms/about.c:219
+#: xmms/about.c:198
 msgid "Vietnamese:"
 msgstr "Fietnameg:"
 
-#: xmms/about.c:220
+#: xmms/about.c:199
 msgid "Trinh Minh Thanh"
 msgstr "Trinh Minh Thanh"
 
-#: xmms/about.c:221
+#: xmms/about.c:200
 msgid "Walloon:"
 msgstr "Walloon:"
 
-#: xmms/about.c:222
+#: xmms/about.c:201
 msgid "Lucyin Mahin"
 msgstr "Lucyin Mahin"
 
-#: xmms/about.c:222
+#: xmms/about.c:201
 msgid "Pablo Saratxaga"
 msgstr "Pablo Saratxaga"
 
-#: xmms/about.c:223
+#: xmms/about.c:202
 msgid "Welsh:"
 msgstr "Cymraeg:"
 
-#: xmms/about.c:224
+#: xmms/about.c:203
 msgid "Rhoslyn Prys"
 msgstr "Rhoslyn Prys"
 
-#: xmms/about.c:288
+#: xmms/about.c:285
 msgid "About XMMS"
 msgstr "Ynghylch  XMMS"
 
-#: xmms/about.c:320
+#: xmms/about.c:314
 #, c-format
 msgid "XMMS %s - Cross platform multimedia player"
 msgstr "XMMS %s - Chwaraewr aml-gyfrwng traws blatfforn"
 
-#: xmms/about.c:327
+#: xmms/about.c:321
 msgid "Copyright (C) 1997-2004 4Front Technologies and The XMMS Team"
 msgstr "Hawlfraint (C) 1997-2004 4Front Technologies a Thîm XMMS"
 
-#: xmms/about.c:337
+#: xmms/about.c:332
 msgid "Credits"
 msgstr "Diolchiadau"
 
-#: xmms/about.c:342
+#: xmms/about.c:337
 msgid "Translators"
 msgstr "Cyfieithwyr"
 
-#: xmms/eq_slider.c:61
+#: xmms/cmdline.c:47
+#, c-format
+msgid ""
+"Usage: xmms [options] [files] ...\n"
+"\n"
+"Options:\n"
+"--------\n"
+msgstr ""
+"Defnydd: xmms [dewisiadau][ffeiliau]...\n"
+"\n"
+"Dewisiadau:\n"
+"---------\n"
+
+#: xmms/cmdline.c:51
+#, c-format
+msgid "Display this text and exit."
+msgstr "Dangos y testun hwn a gadael"
+
+#: xmms/cmdline.c:53
+#, c-format
+msgid "Select XMMS session (Default: 0)"
+msgstr "Dewis sesiwn XMMS (Rhagosodedig: 0)"
+
+#: xmms/cmdline.c:55
+#, c-format
+msgid "Skip backwards in playlist"
+msgstr "Sgipio nôl yn y rhestr chwarae"
+
+#: xmms/cmdline.c:57
+#, c-format
+msgid "Start playing current playlist"
+msgstr "Cychwyn chwarae'r rhestr chwarae"
+
+#: xmms/cmdline.c:59
+#, c-format
+msgid "Pause current song"
+msgstr "Oedi'r gân"
+
+#: xmms/cmdline.c:61
+#, c-format
+msgid "Stop current song"
+msgstr "Atal y gân"
+
+#: xmms/cmdline.c:63
+#, c-format
+msgid "Pause if playing, play otherwise"
+msgstr "Oedi os yn chwarae, chwarae fel arall"
+
+#: xmms/cmdline.c:65
+#, c-format
+msgid "Skip forward in playlist"
+msgstr "Sgipio mlaen yn y rhestr chwarae"
+
+#: xmms/cmdline.c:67
+#, c-format
+msgid "Don't clear the playlist"
+msgstr "Peidio clirio'r rhestr chwarae"
+
+#: xmms/cmdline.c:69
+#, c-format
+msgid "Add file(s) to playlist and queue"
+msgstr ""
+
+#: xmms/cmdline.c:70 xmms/cmdline.c:72 xmms/cmdline.c:74
+msgid "[=SWITCH]"
+msgstr ""
+
+#: xmms/cmdline.c:71
+#, c-format
+msgid "Toggle the 'shuffle' flag."
+msgstr ""
+
+#: xmms/cmdline.c:73
+#, c-format
+msgid "Toggle the 'repeat' flag."
+msgstr ""
+
+#: xmms/cmdline.c:75
+#, c-format
+msgid "Toggle the 'no playlist advance' flag."
+msgstr ""
+
+#: xmms/cmdline.c:77
+#, c-format
+msgid "SWITCH may be either 'on' or 'off'\n"
+msgstr ""
+
+#: xmms/cmdline.c:79
+#, c-format
+msgid "Show the main window."
+msgstr "Dangos y brif ffenestr."
+
+#: xmms/cmdline.c:81
+#, c-format
+msgid "Previous session ID"
+msgstr "Enw'r sesiwn blaenorol"
+
+#: xmms/cmdline.c:83
+#, c-format
+msgid "Print version number and exit."
+msgstr "Argraffu rhif y fersiwn a gadael"
+
+#: xmms/cmdline.c:85
+#, fuzzy, c-format
+msgid "Close remote session."
+msgstr "Defnyddio gwesteiwr pell"
+
+#: xmms/cmdline.c:247 xmms/cmdline.c:271 xmms/cmdline.c:295
+#, c-format
+msgid "Value '%s' not understood, must be either 'on' or 'off'.\n"
+msgstr ""
+
+#: xmms/eq_slider.c:80
 msgid "PREAMP"
 msgstr "CYNAMP"
 
-#: xmms/eq_slider.c:61
+#: xmms/eq_slider.c:80
 msgid "60HZ"
 msgstr "60HZ"
 
-#: xmms/eq_slider.c:61
+#: xmms/eq_slider.c:80
 msgid "170HZ"
 msgstr "170HZ"
 
-#: xmms/eq_slider.c:62
+#: xmms/eq_slider.c:81
 msgid "310HZ"
 msgstr "310HZ"
 
-#: xmms/eq_slider.c:62
+#: xmms/eq_slider.c:81
 msgid "600HZ"
 msgstr "600HZ"
 
-#: xmms/eq_slider.c:62
+#: xmms/eq_slider.c:81
 msgid "1KHZ"
 msgstr "1KHZ"
 
-#: xmms/eq_slider.c:63
+#: xmms/eq_slider.c:82
 msgid "3KHZ"
 msgstr "3KHZ"
 
-#: xmms/eq_slider.c:63
+#: xmms/eq_slider.c:82
 msgid "6KHZ"
 msgstr "6KHZ"
 
-#: xmms/eq_slider.c:63
+#: xmms/eq_slider.c:82
 msgid "12KHZ"
 msgstr "12KHZ"
 
-#: xmms/eq_slider.c:64
+#: xmms/eq_slider.c:83
 msgid "14KHZ"
 msgstr "14KHZ"
 
-#: xmms/eq_slider.c:64
+#: xmms/eq_slider.c:83
 msgid "16KHZ"
 msgstr "16KHZ"
 
-#: xmms/equalizer.c:80
-msgid "/Load"
+#: xmms/eq_presets_ui.c:73
+#, fuzzy
+msgid "Load"
 msgstr "/Llwytho"
 
-#: xmms/equalizer.c:81
-msgid "/Load/Preset"
-msgstr "/Llwytho/Rhagosod"
-
-#: xmms/equalizer.c:82
-msgid "/Load/Auto-load preset"
-msgstr "/Llwytho/Awtolwytho rhagosod"
-
-#: xmms/equalizer.c:83
-msgid "/Load/Default"
-msgstr "/Llwytho/Rhagosodedig"
-
-#: xmms/equalizer.c:84 xmms/equalizer.c:86
-msgid "/Load/-"
-msgstr "/Llwytho/-"
-
-#: xmms/equalizer.c:85
-msgid "/Load/Zero"
-msgstr "/Llwytho/Sero"
-
-#: xmms/equalizer.c:87
-msgid "/Load/From file"
-msgstr "/Llwytho/O'r ffeil"
-
-#: xmms/equalizer.c:88
-msgid "/Load/From WinAMP EQF file"
-msgstr "/Llwytho/O'r ffeil WinAMP EQF"
-
-#: xmms/equalizer.c:89
-msgid "/Import"
-msgstr "/Mewnforio"
-
-#: xmms/equalizer.c:90
-msgid "/Import/WinAMP Presets"
-msgstr "/Mewnforio/Rhagosodiadau WinAMP"
-
-#: xmms/equalizer.c:91
-msgid "/Save"
-msgstr "/Cadw"
-
-#: xmms/equalizer.c:92
-msgid "/Save/Preset"
-msgstr "/Cadw/Rhagosodiadau"
-
-#: xmms/equalizer.c:93
-msgid "/Save/Auto-load preset"
-msgstr "/Cadw/Awtolwytho rhagosodiadau"
-
-#: xmms/equalizer.c:94
-msgid "/Save/Default"
-msgstr "/Cadw/Rhagosodedig"
-
-#: xmms/equalizer.c:95
-msgid "/Save/-"
-msgstr "/Cadw/-"
-
-#: xmms/equalizer.c:96
-msgid "/Save/To file"
-msgstr "/Cadw/I ffeil"
-
-#: xmms/equalizer.c:97
-msgid "/Save/To WinAMP EQF file"
-msgstr "/Cadw/I ffeil WinAMP EQF"
-
-#: xmms/equalizer.c:98
-msgid "/Delete"
-msgstr "/Dileu"
-
-#: xmms/equalizer.c:99
-msgid "/Delete/Preset"
-msgstr "/Dileu/Rhagosodiadau"
-
-#: xmms/equalizer.c:100
-msgid "/Delete/Auto-load preset"
-msgstr "/Dileu/Awtolwytho Rhagosodiadau"
-
-#: xmms/equalizer.c:101
-msgid "/Configure Equalizer"
-msgstr "/Ffurfweddu'r  Hafalydd"
-
-#: xmms/equalizer.c:747
-msgid "XMMS Equalizer"
-msgstr "Hafalydd  XMMS"
-
-#: xmms/equalizer.c:1304
-msgid "Presets"
+#: xmms/eq_presets_ui.c:75 xmms/eq_presets_ui.c:100 xmms/eq_presets_ui.c:115
+#, fuzzy
+msgid "Preset"
 msgstr "Rhagosodau"
 
-#: xmms/equalizer.c:1371
-msgid "Load preset"
-msgstr "Llwytho'r rhagosodiadau"
+#: xmms/eq_presets_ui.c:76 xmms/eq_presets_ui.c:101 xmms/eq_presets_ui.c:117
+#, fuzzy
+msgid "Auto-load preset"
+msgstr "/Llwytho/Awtolwytho rhagosod"
 
-#: xmms/equalizer.c:1377
-msgid "Load auto-preset"
-msgstr "Llwytho'r awto-rhagosodiadau"
+#: xmms/eq_presets_ui.c:78 xmms/eq_presets_ui.c:103
+msgid "Default"
+msgstr "Rhagosodedig"
 
-#: xmms/equalizer.c:1400 xmms/equalizer.c:1415
-msgid "Load equalizer preset"
-msgstr "Llwytho rhagosodiadau'r hafalydd"
+#: xmms/eq_presets_ui.c:81
+msgid "Zero"
+msgstr ""
 
-#: xmms/equalizer.c:1430
-msgid "Import equalizer presets"
-msgstr "Mewnforio rhagosodiadau'r hafalydd"
+#: xmms/eq_presets_ui.c:84
+#, fuzzy
+msgid "From file"
+msgstr "/Llwytho/O'r ffeil"
 
-#: xmms/equalizer.c:1441
-msgid "Save preset"
-msgstr "Cadw'r rhagosodiadau"
+#: xmms/eq_presets_ui.c:86
+#, fuzzy
+msgid "From WinAMP EQF file"
+msgstr "/Llwytho/O'r ffeil WinAMP EQF"
 
-#: xmms/equalizer.c:1450
-msgid "Save auto-preset"
-msgstr "Cadw'r awto-ragosodiadau"
+#: xmms/eq_presets_ui.c:92
+#, fuzzy
+msgid "Import"
+msgstr "/Mewnforio"
 
-#: xmms/equalizer.c:1471 xmms/equalizer.c:1494
-msgid "Save equalizer preset"
-msgstr "Cadw rhagosodiadau'r hafalydd"
+#: xmms/eq_presets_ui.c:93
+#, fuzzy
+msgid "WinAMP Presets"
+msgstr "/Mewnforio/Rhagosodiadau WinAMP"
 
-#: xmms/equalizer.c:1504
-msgid "Delete preset"
-msgstr "Dileu'r rhagosodiadau"
+#: xmms/eq_presets_ui.c:106
+#, fuzzy
+msgid "To file"
+msgstr "Llwytho ffeiliau"
 
-#: xmms/equalizer.c:1504 xmms/equalizer.c:1508
+#: xmms/eq_presets_ui.c:108
+#, fuzzy
+msgid "To WinAMP EQF file"
+msgstr "/Cadw/I ffeil WinAMP EQF"
+
+#: xmms/eq_presets_ui.c:114 xmms/eq_presets_dialog.c:427
+#: xmms/eq_presets_dialog.c:438
 msgid "Delete"
 msgstr "Dileu"
 
-#: xmms/equalizer.c:1508
-msgid "Delete auto-preset"
-msgstr "Dileu'r awto-ragosodiadau"
-
-#: xmms/equalizer.c:1641
+#: xmms/eq_presets_ui.c:121 xmms/eq_configure.c:79
 msgid "Configure Equalizer"
 msgstr "Ffurfweddu'r Hafalydd"
 
-#: xmms/equalizer.c:1662
+#: xmms/eq_presets_ui.c:324 xmms/eq_presets_ui.c:333
+msgid "Load equalizer preset"
+msgstr "Llwytho rhagosodiadau'r hafalydd"
+
+#: xmms/eq_presets_ui.c:343
+msgid "Import equalizer presets"
+msgstr "Mewnforio rhagosodiadau'r hafalydd"
+
+#: xmms/eq_presets_ui.c:383 xmms/eq_presets_ui.c:408
+msgid "Save equalizer preset"
+msgstr "Cadw rhagosodiadau'r hafalydd"
+
+#: xmms/eq_presets_dialog.c:287
+msgid "Presets"
+msgstr "Rhagosodau"
+
+#: xmms/eq_presets_dialog.c:344
+msgid "Load auto-preset"
+msgstr "Llwytho'r awto-rhagosodiadau"
+
+#: xmms/eq_presets_dialog.c:357
+msgid "Load preset"
+msgstr "Llwytho'r rhagosodiadau"
+
+#: xmms/eq_presets_dialog.c:378
+msgid "Save auto-preset"
+msgstr "Cadw'r awto-ragosodiadau"
+
+#: xmms/eq_presets_dialog.c:402
+msgid "Save preset"
+msgstr "Cadw'r rhagosodiadau"
+
+#: xmms/eq_presets_dialog.c:424
+msgid "Delete auto-preset"
+msgstr "Dileu'r awto-ragosodiadau"
+
+#: xmms/eq_presets_dialog.c:435
+msgid "Delete preset"
+msgstr "Dileu'r rhagosodiadau"
+
+#: xmms/eq_configure.c:110
 msgid "Directory preset file:"
 msgstr "Ffeil rhagosodiadau'r cyfeiriadur"
 
-#: xmms/equalizer.c:1670
+#: xmms/eq_configure.c:119
 msgid "File preset extension:"
 msgstr "Estyniad rhagosodiadau'r ffeil:"
 
-#: xmms/equalizer.c:1677
+#: xmms/eq_configure.c:127
 msgid ""
 "If \"Auto\" is enabled on the equalizer, xmms will try to load equalizer "
 "presets like this:\n"
@@ -3572,622 +3697,24 @@ msgstr ""
 "\n"
 " rhagosodedig"
 
-#: xmms/input.c:252
+#: xmms/input.c:247
 msgid "No output plugin"
 msgstr "Dim ategyn allbwn"
 
-#: xmms/input.c:253
+#: xmms/input.c:248
 msgid "No output plugin has been selected"
 msgstr "Allbwn o ategyn heb ei ddewis"
 
-#: xmms/input.c:417
+#: xmms/input.c:413
 msgid "No input plugin recognized this file"
 msgstr "Ategyn mewnbwn heb adnabod y ffeil"
 
-#: xmms/input.c:419
+#: xmms/input.c:415
 #, c-format
 msgid "Input plugin: %s"
 msgstr "Ategyn mewnbwn: %s"
 
-#: xmms/main.c:128
-msgid "/Preferences"
-msgstr "/Dewisiadau"
-
-#: xmms/main.c:129
-msgid "/Skin Browser"
-msgstr "/Porwr Croen"
-
-#: xmms/main.c:130
-msgid "/Reload skin"
-msgstr "/Ail-lwytho'r croen"
-
-#: xmms/main.c:131 xmms/main.c:135 xmms/main.c:139 xmms/main.c:273
-#: xmms/main.c:278 xmms/main.c:282 xmms/main.c:302 xmms/playlistwin.c:161
-msgid "/-"
-msgstr "/-"
-
-#: xmms/main.c:132
-msgid "/Repeat"
-msgstr "/Ailadrodd"
-
-#: xmms/main.c:133
-msgid "/Shuffle"
-msgstr "/Cymysgu"
-
-#: xmms/main.c:134
-msgid "/No Playlist Advance"
-msgstr "/Dim Symud Ymlaen Trwy'r Rhestr Chwarae"
-
-#: xmms/main.c:136
-msgid "/Time Elapsed"
-msgstr "/Amser aeth Heibio"
-
-#: xmms/main.c:137
-msgid "/Time Remaining"
-msgstr "/Amser yn Weddill"
-
-#: xmms/main.c:138
-msgid "/Time Display (MMM:SS)"
-msgstr ""
-
-#: xmms/main.c:140
-msgid "/Always On Top"
-msgstr "/Bob Tro ar yr Wyneb"
-
-#: xmms/main.c:141
-msgid "/Show on all desktops"
-msgstr "/Dangos ar bob bwrdd gwaith"
-
-#: xmms/main.c:142
-msgid "/WindowShade Mode"
-msgstr "/Modd WindowShade"
-
-#: xmms/main.c:143
-msgid "/Playlist WindowShade Mode"
-msgstr "/Rhestr Chwarae Modd WindowShade"
-
-#: xmms/main.c:144
-msgid "/Equalizer WindowShade Mode"
-msgstr "/Modd WindowShade yr Hafalydd"
-
-#: xmms/main.c:145
-msgid "/DoubleSize"
-msgstr "/Maint Dwbl"
-
-#: xmms/main.c:146
-msgid "/Easy Move"
-msgstr "/Easy Move"
-
-#: xmms/main.c:162
-msgid "/File Info"
-msgstr "/Ffeil Gwybodaeth"
-
-#: xmms/main.c:163
-msgid "/Jump To File"
-msgstr "/Neidio i Ffeil"
-
-#: xmms/main.c:164
-msgid "/Jump To Time"
-msgstr "/Neidio i Amser"
-
-#: xmms/main.c:165
-msgid "/Autoscroll Song Name"
-msgstr "/Awtosgrolio Enw Cân"
-
-#: xmms/main.c:189
-msgid "/Visualization Mode"
-msgstr "/Modd Delweddu"
-
-#: xmms/main.c:190
-msgid "/Visualization Mode/Analyzer"
-msgstr "/Modd Delweddu/Dadansoddwr"
-
-#: xmms/main.c:191
-msgid "/Visualization Mode/Scope"
-msgstr "/Modd Delweddu/Cwmpas"
-
-#: xmms/main.c:192
-msgid "/Visualization Mode/Off"
-msgstr "/Modd Delweddu/Diffodd"
-
-#: xmms/main.c:193
-msgid "/Analyzer Mode"
-msgstr "/Modd Dadansoddwr"
-
-#: xmms/main.c:194
-msgid "/Analyzer Mode/Normal"
-msgstr "/Modd Dadansoddwr/Normal"
-
-#: xmms/main.c:195
-msgid "/Analyzer Mode/Fire"
-msgstr "/Modd Dadansoddwr/Tân"
-
-#: xmms/main.c:196
-msgid "/Analyzer Mode/Vertical Lines"
-msgstr "/Modd Dadansoddwr/Llinellau Fertigol"
-
-#: xmms/main.c:197 xmms/main.c:200
-msgid "/Analyzer Mode/-"
-msgstr "/Modd Dadansoddwr/-"
-
-#: xmms/main.c:198
-msgid "/Analyzer Mode/Lines"
-msgstr "/Modd Dadansoddwr/Llinellau"
-
-#: xmms/main.c:199
-msgid "/Analyzer Mode/Bars"
-msgstr "/Modd Dadansoddwr/Barau"
-
-#: xmms/main.c:201
-msgid "/Analyzer Mode/Peaks"
-msgstr "/Modd Dadansoddwr/Brigau"
-
-#: xmms/main.c:202
-msgid "/Scope Mode"
-msgstr "/Modd Cwmpas"
-
-#: xmms/main.c:203
-msgid "/Scope Mode/Dot Scope"
-msgstr "/Modd Cwmpas/Cwmpas Dot"
-
-#: xmms/main.c:204
-msgid "/Scope Mode/Line Scope"
-msgstr "/Modd Cwmpas/Cwmpas Llinell"
-
-#: xmms/main.c:205
-msgid "/Scope Mode/Solid Scope"
-msgstr "/Modd Cwmpas/Cwmpas Solet"
-
-#: xmms/main.c:206
-msgid "/WindowShade VU Mode"
-msgstr "/Modd WindowShade VU"
-
-#: xmms/main.c:207
-msgid "/WindowShade VU Mode/Normal"
-msgstr "/Modd WindowShade VU/Normal"
-
-#: xmms/main.c:208
-msgid "/WindowShade VU Mode/Smooth"
-msgstr "/Modd WindowShade VU/Llyfn"
-
-#: xmms/main.c:209
-msgid "/Refresh Rate"
-msgstr "/Graddfa Adnewyddu"
-
-#: xmms/main.c:210
-msgid "/Refresh Rate/Full (~50 fps)"
-msgstr "/Graddfa Adnewyddu/Llawn (~50fps)"
-
-#: xmms/main.c:211
-msgid "/Refresh Rate/Half (~25 fps)"
-msgstr "/Graddfa Adnewyddu/Hanner (~25 fps)"
-
-#: xmms/main.c:212
-msgid "/Refresh Rate/Quarter (~13 fps)"
-msgstr "/Graddfa Adnewyddu/Chwarter (~13 fps)"
-
-#: xmms/main.c:213
-msgid "/Refresh Rate/Eighth (~6 fps)"
-msgstr "/Graddfa Adnewyddu/Wythfed (~6 fps)"
-
-#: xmms/main.c:214
-msgid "/Analyzer Falloff"
-msgstr "/Cwymp Dadansoddwr"
-
-#: xmms/main.c:215
-msgid "/Analyzer Falloff/Slowest"
-msgstr "/Cwymp Dadansoddwr/Arafaf"
-
-#: xmms/main.c:216
-msgid "/Analyzer Falloff/Slow"
-msgstr "/Cwymp Dadansoddwr/Araf"
-
-#: xmms/main.c:217
-msgid "/Analyzer Falloff/Medium"
-msgstr "/Cwymp Dadansoddwr/Canolig"
-
-#: xmms/main.c:218
-msgid "/Analyzer Falloff/Fast"
-msgstr "/Cwymp Dadansoddwr/Cyflym"
-
-#: xmms/main.c:219
-msgid "/Analyzer Falloff/Fastest"
-msgstr "/Cwymp Dadansoddwr/Cyflymaf"
-
-#: xmms/main.c:220
-msgid "/Peaks Falloff"
-msgstr "/Cwymp Brigau"
-
-#: xmms/main.c:221
-msgid "/Peaks Falloff/Slowest"
-msgstr "/Cwymp Brigau/Arafaf"
-
-#: xmms/main.c:222
-msgid "/Peaks Falloff/Slow"
-msgstr "/Cwymp Brigau/Araf"
-
-#: xmms/main.c:223
-msgid "/Peaks Falloff/Medium"
-msgstr "/Cwymp Brigau/Canolig"
-
-#: xmms/main.c:224
-msgid "/Peaks Falloff/Fast"
-msgstr "/Cwymp Brigau/Cyflym"
-
-#: xmms/main.c:225
-msgid "/Peaks Falloff/Fastest"
-msgstr "/Cwymp Brigau/Cyflymaf"
-
-#: xmms/main.c:226
-msgid "/Visualization plugins"
-msgstr "/Ategynnau Delweddu"
-
-#: xmms/main.c:272
-msgid "/About XMMS"
-msgstr "/Ynghylch XMMS"
-
-#: xmms/main.c:274
-msgid "/Play File"
-msgstr "/Chwarae Ffeil"
-
-#: xmms/main.c:275
-msgid "/Play Directory"
-msgstr "/Cyfeiriadur Chwarae"
-
-#: xmms/main.c:276
-msgid "/Play Location"
-msgstr "/Lleoliad Chwarae"
-
-#: xmms/main.c:277 xmms/playlistwin.c:158
-msgid "/View File Info"
-msgstr "/Edrych ar Wybodaeth Ffeil"
-
-#: xmms/main.c:279
-msgid "/Main Window"
-msgstr "/Prif Ffenestr"
-
-#: xmms/main.c:280
-msgid "/Playlist Editor"
-msgstr "/Golygydd Rhestr Chwarae"
-
-#: xmms/main.c:281
-msgid "/Graphical EQ"
-msgstr "/EQ Graffigol"
-
-#: xmms/main.c:283
-msgid "/Options"
-msgstr "/Dewisiadau"
-
-#: xmms/main.c:284
-msgid "/Playback"
-msgstr "/Chwarae Nôl"
-
-#: xmms/main.c:285
-msgid "/Playback/Previous"
-msgstr "/Chwarae Nôl/Blaenorol"
-
-#: xmms/main.c:286
-msgid "/Playback/Play"
-msgstr "/Chwarae Nôl/Chwarae"
-
-#: xmms/main.c:287
-msgid "/Playback/Pause"
-msgstr "/Chwarae Nôl/Oedi"
-
-#: xmms/main.c:288
-msgid "/Playback/Stop"
-msgstr "/Chwarae Nôl/Atal"
-
-#: xmms/main.c:289
-msgid "/Playback/Next"
-msgstr "/Chwarae Nôl/Nesaf"
-
-#: xmms/main.c:290 xmms/main.c:297
-msgid "/Playback/-"
-msgstr "/Chwarae Nôl/-"
-
-#: xmms/main.c:292
-msgid "/Playback/Back 5 Seconds"
-msgstr "/Chwarae Nôl/Nôl 5 eiliad"
-
-#: xmms/main.c:293
-msgid "/Playback/Fwd 5 Seconds"
-msgstr "/Chwarae Nôl/Ymlaen 5 Eiliad"
-
-#: xmms/main.c:294
-msgid "/Playback/Start of List"
-msgstr "/Chwarae Nôl/Dechrau'r Rhestr"
-
-#: xmms/main.c:295
-msgid "/Playback/10 Tracks Back"
-msgstr "/Chwarae Nôl/10 Trac Nôl"
-
-#: xmms/main.c:296
-msgid "/Playback/10 Tracks Fwd"
-msgstr "/Chwarae Nôl/10 trac Ymlaen"
-
-#: xmms/main.c:298
-msgid "/Playback/Jump to Time"
-msgstr "/Chwarae Nôl/Neidio i'r Amser"
-
-#: xmms/main.c:299
-msgid "/Playback/Jump to File"
-msgstr "/Chwarae Nôl/Neidio i Ffeil"
-
-#: xmms/main.c:300
-msgid "/Playback/Clear Queue"
-msgstr "/Chwarae Nôl/Clirio'r Rhes"
-
-#: xmms/main.c:301
-msgid "/Visualization"
-msgstr "/Delweddu"
-
-#: xmms/main.c:303
-msgid "/Exit"
-msgstr "/Gadael"
-
-#: xmms/main.c:1466
-msgid "Jump to time"
-msgstr "Neidio i amser"
-
-#: xmms/main.c:1477
-msgid "Jump to:"
-msgstr "Neidio i:"
-
-#: xmms/main.c:1493
-msgid "minutes:seconds"
-msgstr "munudau:eiliadau"
-
-#: xmms/main.c:1500
-msgid "Track length:"
-msgstr "Hyd trac:"
-
-#: xmms/main.c:1514 xmms/main.c:1949
-msgid "Jump"
-msgstr "Neidio"
-
-#  I18N note: "Enqueue" here means "Add to playlist"
-#: xmms/main.c:1553 xmms/main.c:1892 xmms/main.c:2226
-msgid "Queue"
-msgstr "Ciw"
-
-#: xmms/main.c:1562
-msgid "Unqueue"
-msgstr "Dad-rhesu"
-
-#: xmms/main.c:1880 xmms/main.c:2202
-msgid "Jump to file"
-msgstr "Neidio i ffeil"
-
-#: xmms/main.c:1894 xmms/main.c:2228
-msgid "Q"
-msgstr ""
-
-#: xmms/main.c:1895 xmms/main.c:2229
-msgid "Files"
-msgstr "Ffeiliau"
-
-#: xmms/main.c:1911 xmms/main.c:2297
-msgid "Search: "
-msgstr "Chwilio:"
-
-#: xmms/main.c:2232
-msgid "Queued files: "
-msgstr ""
-
-#: xmms/main.c:2260
-msgid "Move up"
-msgstr ""
-
-#: xmms/main.c:2267
-#, fuzzy
-msgid "Move down"
-msgstr "Gostwng y Sain"
-
-#: xmms/main.c:2274
-#, fuzzy
-msgid "Remove"
-msgstr "/Tynnu"
-
-#: xmms/main.c:2445 xmms/playlistwin.c:640
-msgid "Select directory to add:"
-msgstr "Chwilio am gyfeiriadur i'w ychwanegu:"
-
-#: xmms/main.c:2494
-msgid "Enter location to play:"
-msgstr "Rhowch leoliad i chwarae:"
-
-#: xmms/main.c:2622
-#, c-format
-msgid "SEEK TO: %d:%-2.2d/%d:%-2.2d (%d%%)"
-msgstr "CHWILIO HYD: %d:%-2.2d/%d:%-2.2d (%d%%)"
-
-#: xmms/main.c:2647 xmms/main.c:3207
-#, c-format
-msgid "VOLUME: %d%%"
-msgstr "SAIN: %d%%"
-
-#: xmms/main.c:2676 xmms/main.c:3212
-#, c-format
-msgid "BALANCE: %d%% LEFT"
-msgstr "CYDBWYSEDD: %d%% CHWITH"
-
-#: xmms/main.c:2681 xmms/main.c:3215
-msgid "BALANCE: CENTER"
-msgstr "CYDBWYSEDD: CANOL"
-
-#: xmms/main.c:2686 xmms/main.c:3218
-#, c-format
-msgid "BALANCE: %d%% RIGHT"
-msgstr "CYDBWYSEDD: %d%% DE"
-
-#: xmms/main.c:3079
-msgid "OPTIONS MENU"
-msgstr "DEWISLEN DEWIS"
-
-#: xmms/main.c:3085
-msgid "DISABLE ALWAYS ON TOP (N/A)"
-msgstr "ANALLUOGI AR YR WYNEB BOB TRO"
-
-#: xmms/main.c:3087
-msgid "ENABLE ALWAYS ON TOP (N/A)"
-msgstr "GALLUOGI AR YR WYNEB BOB TRO "
-
-#: xmms/main.c:3090
-msgid "DISABLE ALWAYS ON TOP"
-msgstr "ANALLUOGI AR YR WYNEB"
-
-#: xmms/main.c:3092
-msgid "ENABLE ALWAYS ON TOP"
-msgstr "GALLUOGI AR YR WYNEB"
-
-#: xmms/main.c:3095
-msgid "FILE INFO BOX"
-msgstr "BLWCH GWYBODAETH FFEIL"
-
-#: xmms/main.c:3099
-msgid "DISABLE DOUBLESIZE"
-msgstr "ANALLUOGI DOUBLESIZE"
-
-#: xmms/main.c:3101
-msgid "ENABLE DOUBLESIZE"
-msgstr "GALLUOGI DWBL MAINT"
-
-#: xmms/main.c:3104
-msgid "VISUALIZATION MENU"
-msgstr "DEWISLEN DELWEDDU"
-
-#: xmms/main.c:3524
-msgid "Couldn't open audio"
-msgstr "Methu agor y sain"
-
-#: xmms/main.c:3525
-msgid ""
-"Please check that:\n"
-"\n"
-"Your soundcard is configured properly\n"
-"You have the correct output plugin selected\n"
-"No other program is blocking the soundcard"
-msgstr ""
-"Gwiriwch:\n"
-"\n"
-"Fod eich cerdyn sain wedi ei ffurfweddu'n gywir\n"
-"Nad oes rhaglen arall yn rhwystro'r cerdyn sain\n"
-"Nad oes rhaglen arall yn rhwystro'r cerdyn sain"
-
-#: xmms/main.c:3760
-#, c-format
-msgid ""
-"Usage: xmms [options] [files] ...\n"
-"\n"
-"Options:\n"
-"--------\n"
-msgstr ""
-"Defnydd: xmms [dewisiadau][ffeiliau]...\n"
-"\n"
-"Dewisiadau:\n"
-"---------\n"
-
-#: xmms/main.c:3765
-#, c-format
-msgid "Display this text and exit."
-msgstr "Dangos y testun hwn a gadael"
-
-#: xmms/main.c:3768
-#, c-format
-msgid "Select XMMS session (Default: 0)"
-msgstr "Dewis sesiwn XMMS (Rhagosodedig: 0)"
-
-#: xmms/main.c:3771
-#, c-format
-msgid "Skip backwards in playlist"
-msgstr "Sgipio nôl yn y rhestr chwarae"
-
-#: xmms/main.c:3774
-#, c-format
-msgid "Start playing current playlist"
-msgstr "Cychwyn chwarae'r rhestr chwarae"
-
-#: xmms/main.c:3777
-#, c-format
-msgid "Pause current song"
-msgstr "Oedi'r gân"
-
-#: xmms/main.c:3780
-#, c-format
-msgid "Stop current song"
-msgstr "Atal y gân"
-
-#: xmms/main.c:3783
-#, c-format
-msgid "Pause if playing, play otherwise"
-msgstr "Oedi os yn chwarae, chwarae fel arall"
-
-#: xmms/main.c:3786
-#, c-format
-msgid "Skip forward in playlist"
-msgstr "Sgipio mlaen yn y rhestr chwarae"
-
-#: xmms/main.c:3789
-#, c-format
-msgid "Don't clear the playlist"
-msgstr "Peidio clirio'r rhestr chwarae"
-
-#: xmms/main.c:3792
-#, c-format
-msgid "Add file(s) to playlist and queue"
-msgstr ""
-
-#: xmms/main.c:3793 xmms/main.c:3797 xmms/main.c:3801
-msgid "[=SWITCH]"
-msgstr ""
-
-#: xmms/main.c:3795
-#, c-format
-msgid "Toggle the 'shuffle' flag."
-msgstr ""
-
-#: xmms/main.c:3799
-#, c-format
-msgid "Toggle the 'repeat' flag."
-msgstr ""
-
-#: xmms/main.c:3803
-#, c-format
-msgid "Toggle the 'no playlist advance' flag."
-msgstr ""
-
-#: xmms/main.c:3806
-#, c-format
-msgid "SWITCH may be either 'on' or 'off'\n"
-msgstr ""
-
-#: xmms/main.c:3809
-#, c-format
-msgid "Show the main window."
-msgstr "Dangos y brif ffenestr."
-
-#: xmms/main.c:3812
-#, c-format
-msgid "Previous session ID"
-msgstr "Enw'r sesiwn blaenorol"
-
-#: xmms/main.c:3815
-#, c-format
-msgid "Print version number and exit."
-msgstr "Argraffu rhif y fersiwn a gadael"
-
-#: xmms/main.c:3818
-#, fuzzy, c-format
-msgid "Close remote session."
-msgstr "Defnyddio gwesteiwr pell"
-
-#: xmms/main.c:3994 xmms/main.c:4018 xmms/main.c:4042
-#, c-format
-msgid "Value '%s' not understood, must be either 'on' or 'off'.\n"
-msgstr ""
-
-#: xmms/main.c:4057
+#: xmms/main.c:55
 #, c-format
 msgid ""
 "\n"
@@ -4204,557 +3731,910 @@ msgstr ""
 "http://bugs.xmms.org a llanw adroddiad gwall.\n"
 "\n"
 
-#: xmms/main.c:4198
-msgid "GLib does not support threads."
-msgstr "Nid yw GLib yn cynnal trywyddion."
-
-#: xmms/main.c:4255
+#: xmms/mainwin_controls.c:245
 #, c-format
+msgid "SEEK TO: %d:%-2.2d/%d:%-2.2d (%d%%)"
+msgstr "CHWILIO HYD: %d:%-2.2d/%d:%-2.2d (%d%%)"
+
+#: xmms/mainwin_dialogs.c:67
+msgid "Jump to time"
+msgstr "Neidio i amser"
+
+#: xmms/mainwin_dialogs.c:80
+msgid "Jump to:"
+msgstr "Neidio i:"
+
+#: xmms/mainwin_dialogs.c:94
+msgid "minutes:seconds"
+msgstr "munudau:eiliadau"
+
+#: xmms/mainwin_dialogs.c:100
+msgid "Track length:"
+msgstr "Hyd trac:"
+
+#: xmms/mainwin_dialogs.c:111 xmms/mainwin_jtf.c:225
+msgid "Jump"
+msgstr "Neidio"
+
+#: xmms/mainwin_dialogs.c:146
+msgid "Select directory to add:"
+msgstr "Chwilio am gyfeiriadur i'w ychwanegu:"
+
+#: xmms/mainwin_dialogs.c:199
+msgid "Enter location to play:"
+msgstr "Rhowch leoliad i chwarae:"
+
+#: xmms/mainwin_idle.c:29
+msgid "Couldn't open audio"
+msgstr "Methu agor y sain"
+
+#: xmms/mainwin_idle.c:30
 msgid ""
-"Sorry, your GTK+ version (%d.%d.%d) doesn't work with XMMS.\n"
-"Please use GTK+ %s or newer.\n"
+"Please check that:\n"
+"\n"
+"Your soundcard is configured properly\n"
+"You have the correct output plugin selected\n"
+"No other program is blocking the soundcard"
 msgstr ""
-"Yn anffodus ni fydd eich fersiwn o GTK+  (%d.%d.%d) yn gweithio gyda XMMS\n"
-"Defnyddiwch GTK+ %s neu ddiweddarach.\n"
+"Gwiriwch:\n"
+"\n"
+"Fod eich cerdyn sain wedi ei ffurfweddu'n gywir\n"
+"Nad oes rhaglen arall yn rhwystro'r cerdyn sain\n"
+"Nad oes rhaglen arall yn rhwystro'r cerdyn sain"
 
-#: xmms/main.c:4325
-msgid "X Multimedia System"
-msgstr "System Aml-gyfrwng X"
+#  I18N note: "Enqueue" here means "Add to playlist"
+#: xmms/mainwin_jtf.c:50 xmms/mainwin_jtf.c:179 xmms/mainwin_queue.c:167
+msgid "Queue"
+msgstr "Ciw"
 
-#: xmms/playlistwin.c:95
-msgid "/Sort List"
-msgstr "/Rhestr Didoli"
+#: xmms/mainwin_jtf.c:55
+msgid "Unqueue"
+msgstr "Dad-rhesu"
 
-#: xmms/playlistwin.c:96
-msgid "/Sort List/By Title"
-msgstr "/Rhestr Didoli/Yn ôl Teitl"
+#: xmms/mainwin_jtf.c:167 xmms/mainwin_queue.c:144
+msgid "Jump to file"
+msgstr "Neidio i ffeil"
 
-#: xmms/playlistwin.c:98
-msgid "/Sort List/By Filename"
-msgstr "/Rhestr Didoli/Yn ôl Enw Ffeil"
+#: xmms/mainwin_jtf.c:191 xmms/mainwin_queue.c:205
+msgid "Search: "
+msgstr "Chwilio:"
 
-#: xmms/playlistwin.c:100
-msgid "/Sort List/By Path + Filename"
-msgstr "/Rhestr Didoli/Yn ôl Llwybr + Enw ffeil"
+#: xmms/mainwin_menu_cb.c:269
+msgid "OPTIONS MENU"
+msgstr "DEWISLEN DEWIS"
 
-#: xmms/playlistwin.c:102
-msgid "/Sort List/By Date"
-msgstr "/Rhestr Didoli/Yn ôl Dyddiad"
+#: xmms/mainwin_menu_cb.c:275
+msgid "DISABLE ALWAYS ON TOP (N/A)"
+msgstr "ANALLUOGI AR YR WYNEB BOB TRO"
 
-#: xmms/playlistwin.c:104 xmms/playlistwin.c:173
-msgid "/Selection"
-msgstr "/Dewis"
+#: xmms/mainwin_menu_cb.c:277
+msgid "ENABLE ALWAYS ON TOP (N/A)"
+msgstr "GALLUOGI AR YR WYNEB BOB TRO "
 
-#: xmms/playlistwin.c:105
+#: xmms/mainwin_menu_cb.c:280
+msgid "DISABLE ALWAYS ON TOP"
+msgstr "ANALLUOGI AR YR WYNEB"
+
+#: xmms/mainwin_menu_cb.c:282
+msgid "ENABLE ALWAYS ON TOP"
+msgstr "GALLUOGI AR YR WYNEB"
+
+#: xmms/mainwin_menu_cb.c:285
+msgid "FILE INFO BOX"
+msgstr "BLWCH GWYBODAETH FFEIL"
+
+#: xmms/mainwin_menu_cb.c:289
+msgid "DISABLE DOUBLESIZE"
+msgstr "ANALLUOGI DOUBLESIZE"
+
+#: xmms/mainwin_menu_cb.c:291
+msgid "ENABLE DOUBLESIZE"
+msgstr "GALLUOGI DWBL MAINT"
+
+#: xmms/mainwin_menu_cb.c:294
+msgid "VISUALIZATION MENU"
+msgstr "DEWISLEN DELWEDDU"
+
+#: xmms/mainwin_queue.c:175
+msgid "Queued files: "
+msgstr ""
+
+#: xmms/mainwin_queue.c:189
+msgid "Move up"
+msgstr ""
+
+#: xmms/mainwin_queue.c:191
 #, fuzzy
-msgid "/Selection/Sort By Title"
-msgstr "/Dewis Didoli/Yn ôl Teitl"
+msgid "Move down"
+msgstr "Gostwng y Sain"
 
-#: xmms/playlistwin.c:107
+#: xmms/mainwin_queue.c:193
 #, fuzzy
-msgid "/Selection/Sort By Filename"
-msgstr "/Dewis Didoli/Yn ôl Enw Ffeil"
-
-#: xmms/playlistwin.c:109
-#, fuzzy
-msgid "/Selection/Sort By Path + Filename"
-msgstr "/Dewis Didoli/Yn ôl LLwybr + Enw Ffeil"
-
-#: xmms/playlistwin.c:111
-#, fuzzy
-msgid "/Selection/Sort By Date"
-msgstr "/Dewis Didoli/Yn ôl Dyddiad"
-
-#: xmms/playlistwin.c:113
-#, fuzzy
-msgid "/Selection/Randomize"
-msgstr "/Dewis/-"
-
-#: xmms/playlistwin.c:116
-msgid "/Randomize List"
-msgstr "/Hapio'r Rhestr"
-
-#: xmms/playlistwin.c:118
-msgid "/Reverse List"
-msgstr "/Cildroi'r Rhestr"
-
-#: xmms/playlistwin.c:131
-msgid "/By extension"
-msgstr "/Yn ôl estyniad"
-
-#: xmms/playlistwin.c:148
-msgid "/Remove Dead Files"
-msgstr "/Tynnu Ffeiliau Marw"
-
-#: xmms/playlistwin.c:149
-msgid "/Physically Delete Files"
-msgstr "/Dileu Ffeiliau'n Gorfforol"
-
-#: xmms/playlistwin.c:159
-msgid "/Queue - Unqueue"
-msgstr "/Rhesu - Dad-rhesu"
-
-#: xmms/playlistwin.c:160
-#, fuzzy
-msgid "/Queue manager"
-msgstr "/Rhesu - Dad-rhesu"
-
-#: xmms/playlistwin.c:162
-msgid "/Add"
-msgstr "/Ychwanegu"
-
-#: xmms/playlistwin.c:163
-msgid "/Add/File"
-msgstr "/Ychwanegu/Ffeil"
-
-#: xmms/playlistwin.c:164
-msgid "/Add/Directory"
-msgstr "/Ychwanegu/Cyfeiriadur"
-
-#: xmms/playlistwin.c:165
-msgid "/Add/Url"
-msgstr "/Ychwanegu/Url"
-
-#: xmms/playlistwin.c:167
-msgid "/Remove"
+msgid "Remove"
 msgstr "/Tynnu"
 
-#: xmms/playlistwin.c:168
-msgid "/Remove/Selected"
-msgstr "/Tynnu/Dewis"
-
-#: xmms/playlistwin.c:169
-msgid "/Remove/Crop"
-msgstr "/Tynnu/Torri"
-
-#: xmms/playlistwin.c:170
-msgid "/Remove/All"
-msgstr "/Tynnu/Popeth"
-
-#: xmms/playlistwin.c:171
-msgid "/Remove/Misc"
-msgstr "/Tynnu/Amrywioll"
-
-#: xmms/playlistwin.c:174
-msgid "/Selection/Select All"
-msgstr "/Dewis/Dewis Popeth"
-
-#: xmms/playlistwin.c:175
-msgid "/Selection/Select None"
-msgstr "/Dewis/Dewis Dim"
-
-#: xmms/playlistwin.c:176
-msgid "/Selection/Invert Selection"
-msgstr "/Dewis/Troi'r Dewis"
-
-#: xmms/playlistwin.c:177
-msgid "/Selection/-"
-msgstr "/Dewis/-"
-
-#: xmms/playlistwin.c:178
-msgid "/Selection/Read Extended Info"
-msgstr "/Dewis/Darllen Gwybodaeth Estynedig"
-
-#: xmms/playlistwin.c:180
-msgid "/Sort"
-msgstr "/Trefnu yn ôl"
-
-#: xmms/playlistwin.c:182
-msgid "/Playlist"
-msgstr "/Rhestr Chwarae"
-
-#: xmms/playlistwin.c:183
-msgid "/Playlist/Load List"
-msgstr "/Rhestr Chwarae/Llwytho'r Rhestr"
-
-#: xmms/playlistwin.c:184
-msgid "/Playlist/Save List"
-msgstr "/Rhestr Chwarae/Cadw'r Rhestr"
-
-#: xmms/playlistwin.c:185
-msgid "/Playlist/New List"
-msgstr "/Rhestr Chwarae/Rhestr Newydd"
-
-#: xmms/playlistwin.c:618
-msgid "Enter URL to add:"
-msgstr "Rhoi URL i ychwanegu:"
-
-#: xmms/playlistwin.c:718
-msgid "Unable to write playlist!"
-msgstr "Methu ysgrifennu i'r rhestr chwarae!"
-
-#: xmms/playlistwin.c:721
-#, c-format
-msgid "Error writing playlist \"%s\": %s"
-msgstr "Gwall ysgrifennu'r rhestr chwarae \"%s\": %s"
-
-#: xmms/playlistwin.c:768
-msgid "File exists!"
-msgstr "Ffeil yn bod!"
-
-#: xmms/playlistwin.c:771
-#, c-format
-msgid "%s already exists."
-msgstr "%s yn bodoli'n barod"
-
-#: xmms/playlistwin.c:782
-msgid "Overwrite"
-msgstr "Ysgrifennu dros"
-
-#: xmms/playlistwin.c:839
-#, c-format
-msgid ""
-"Unknown file type for %s.\n"
-"The filename of the playlist should end in either \".m3u\" or \".pls\"."
-msgstr ""
-
-#: xmms/playlistwin.c:843
-msgid "Unable to save playlist"
-msgstr "Methu cadw'r rhestr chwarae"
-
-#: xmms/playlistwin.c:916
-msgid "Load playlist"
-msgstr "Llwytho'r rhestr chwarae"
-
-#: xmms/playlistwin.c:953
-msgid "Save playlist"
-msgstr "Cadw'r Rhestr Chwarae"
-
-#: xmms/playlistwin.c:971
-msgid "Save options"
-msgstr "Dewisiadau cadw"
-
-#: xmms/playlistwin.c:975
-msgid "Determine file type:"
-msgstr "Penderfynu'r math o ffeil:"
-
-#: xmms/playlistwin.c:1408
-#, c-format
-msgid "Failed to delete \"%s\": %s."
-msgstr "Methu dileu \"%s\": %s."
-
-#: xmms/playlistwin.c:1424
-#, c-format
-msgid "%d of %d files successfully deleted."
-msgstr "%d o %d ffeiliau wedi eu dileu'n llwyddiannus"
-
-#: xmms/playlistwin.c:1428
-msgid "XMMS: Files deleted"
-msgstr "XMMS: Ffeiliau wedi eu dileu"
-
-#: xmms/playlistwin.c:1459
-msgid "XMMS: Delete files?"
-msgstr "XMMS: Dileu ffeiliau?"
-
-#: xmms/playlistwin.c:1468
-#, c-format
-msgid "Really delete %d files?"
-msgstr "Dileu ffeiliau %d go iawn?"
-
-#: xmms/playlistwin.c:1470
-#, c-format
-msgid "Really delete: \"%s\"?"
-msgstr "Dileu \"%s\"?"
-
-#: xmms/playlistwin.c:1930
-msgid "XMMS Playlist"
-msgstr "Rhestr Chwarae XMMS"
-
-#: xmms/prefswin.c:302
-msgid ""
-"Realtime priority is a way for XMMS to get a higher\n"
-"priority  for CPU time.  This might give less \"skips\".\n"
-"\n"
-"This requires that XMMS is run with root privileges and\n"
-"may, although it's very unusual, lock up your computer.\n"
-"Running XMMS with root privileges might also have other\n"
-"security implications.\n"
-"\n"
-"Using this feature is not recommended.\n"
-"To activate this you need to restart XMMS."
-msgstr ""
-"Mae blaenoriaeth Realtime yn ffordd i XMMS gael\n"
-"blaenoriaeth uwch o amser y CPU. Efallai bydd hyn yn\n"
-"rhoi llai o \"sgipio\"\n"
-"\n"
-"Mae hyn yn gofyn i XMMS gael ei redeg heb freintiau gwraidd\n"
-"a gall gloi eich cyfrifiadur, er bod hynny'n anarferol.\n"
-"Mae i redeg XMMS gyda breintiau gwraidd yn codi peryglon\n"
-"diogelwch\n"
-"\n"
-"Nid ydym yn argymell hyn\n"
-"I'w gychwyn rhaid ail gychwyn XMMS.."
-
-#: xmms/prefswin.c:439
-msgid "Select playlist font:"
-msgstr "Dewis ffont y rhestr chwarae:"
-
-#: xmms/prefswin.c:466
-msgid "Select main window font:"
-msgstr "Dewis ffont"
-
-#: xmms/prefswin.c:719
-msgid "Preferences"
-msgstr "Dewisiadau"
-
-#: xmms/prefswin.c:742
-msgid "Input Plugins"
-msgstr "Ategynnau Mewnbwn"
-
-#: xmms/prefswin.c:750
-msgid "Input plugins"
-msgstr "Ategynnau mewnbwn"
-
-#: xmms/prefswin.c:772 xmms/prefswin.c:804 xmms/prefswin.c:846
-#: xmms/prefswin.c:891 xmms/prefswin.c:941
-msgid "Configure"
-msgstr "Ffurfweddu"
-
-#: xmms/prefswin.c:779 xmms/prefswin.c:854 xmms/prefswin.c:899
-#: xmms/prefswin.c:949
-msgid "Enable plugin"
-msgstr "Galluogi ategyn"
-
-#: xmms/prefswin.c:787
-msgid "Output Plugin"
-msgstr "Ategyn Allbwn"
-
-#: xmms/prefswin.c:812
-msgid "Audio I/O Plugins"
-msgstr "Ategynnau Sain I/O"
-
-#: xmms/prefswin.c:818 xmms/prefswin.c:858
-msgid "Effects Plugins"
-msgstr "Ategynnau Effeithiau"
-
-#: xmms/prefswin.c:825
-msgid "Effects plugins"
-msgstr "Ategynnau Effeithiau"
-
-#: xmms/prefswin.c:864 xmms/prefswin.c:903
-msgid "General Plugins"
-msgstr "Ategynnau Cyffredinol"
-
-#: xmms/prefswin.c:870
-msgid "General plugins"
-msgstr "Ategynnau cyffredinol"
-
-#: xmms/prefswin.c:911 xmms/prefswin.c:953
-msgid "Visualization Plugins"
-msgstr "Ategynnau Delweddu"
-
-#: xmms/prefswin.c:919
-msgid "Visualization plugins"
-msgstr "Ategynnau delweddu"
-
-#: xmms/prefswin.c:968
-msgid "Read info on"
-msgstr "Darllen gwybodaeth ar"
-
-#: xmms/prefswin.c:970
-msgid "play"
-msgstr "chwarae"
-
-#: xmms/prefswin.c:971
-msgid "Read song title and length only when starting to play"
-msgstr "Darllen teitl a hyd cân wrth gychwyn canu yn unig "
-
-#: xmms/prefswin.c:973
-msgid "demand"
-msgstr "gofyn"
-
-#: xmms/prefswin.c:974
-msgid "Read song title and length when the song is visible in the playlist"
-msgstr "Darllen teitl a hyd cân pan yw'r gân i'w gweld ar y rhestr chwarae"
-
-#: xmms/prefswin.c:976
-msgid "load"
-msgstr "llwytho"
-
-#: xmms/prefswin.c:977
-msgid ""
-"Read song title and length as soon as the song is loaded to the playlist"
-msgstr ""
-"Darllen teitl a hyd cân gynted a'i bod yn cael ei llwytho i'r rhestr chwarae"
-
-#: xmms/prefswin.c:980
-msgid "Allow multiple instances"
-msgstr "Caniatáu enghreifftiau aml"
-
-#: xmms/prefswin.c:982
-msgid "Convert %20 to space"
-msgstr "Trosi %20 yn ofod"
-
-#: xmms/prefswin.c:983
-msgid "Always show clutterbar"
-msgstr "Dangoswch y bar deunydd"
-
-#: xmms/prefswin.c:984
-msgid ""
-"The \"clutterbar\" is the row of buttons at the left side of the main window"
-msgstr "Y \"bar clwstwr\" yw'r rhes o fotymau ar ochr chwith y brif ffenestr"
-
-#: xmms/prefswin.c:986
-msgid "Convert underscore to space"
-msgstr "Trosi tan linell yn ofod"
-
-#: xmms/prefswin.c:987
-msgid "Save window positions"
-msgstr "Cadw safleoedd ffenestri"
-
-#: xmms/prefswin.c:989
-msgid "Dim titlebar when inactive"
-msgstr "Tywyllu'r bar teitl pan yn segur"
-
-#: xmms/prefswin.c:990
-msgid "Show numbers in playlist"
-msgstr "Dangos rhifau ar y rhestr chwarae"
-
-#: xmms/prefswin.c:992
-msgid "Sort \"Jump to file\" alphabetically"
-msgstr "Trefnu \"Neidio i ffeil\" yn ôl trefn yr wyddor"
-
-#: xmms/prefswin.c:993
-msgid "Equalizer doublesize linked"
-msgstr "Cysylltwyd cydrannydd maint dwbl"
-
-#: xmms/prefswin.c:995
-msgid "Use realtime priority when available"
-msgstr "Defnyddio blaenoriaeth realtime pan yw ar gael"
-
-#: xmms/prefswin.c:996
-msgid "Run XMMS with higher priority (not recommended)"
-msgstr "Rhedeg XMMS gyda blaenoriaeth uwch (anghymeradwy)"
-
-#: xmms/prefswin.c:998
-msgid "Smooth title scroll"
-msgstr "Sgrolio teitl yn llyfn"
-
-#: xmms/prefswin.c:1002
-msgid "Pause between songs for"
-msgstr "Oedi rhwng caneuon am"
-
-#: xmms/prefswin.c:1007
-msgid "seconds"
-msgstr "eiliad"
-
-#: xmms/prefswin.c:1013
-msgid ""
-"When moving windows around, snap them together, and towards screen edges at "
-"this distance"
-msgstr ""
-
-#: xmms/prefswin.c:1017
-msgid "Snap windows at"
-msgstr "Taro ffenestr yn"
-
-#: xmms/prefswin.c:1022
-msgid "pixels"
-msgstr "picseli"
-
-#: xmms/prefswin.c:1028
-msgid "Show window manager decorations"
-msgstr "Dangos addurniadau rheolwr ffenestri"
-
-#: xmms/prefswin.c:1032
-msgid "Use '\\' as a directory delimiter"
-msgstr "Defnyddiwch '\\' fel amffinydd cyfeiriadur"
-
-#: xmms/prefswin.c:1035
-#, fuzzy
-msgid ""
-"Recommended if you want to load playlists that were created in MS Windows"
-msgstr "Argymhellwyd os hoffech lwytho rhestrau chwarae grëwyd yn MS Windows"
-
-#: xmms/prefswin.c:1039
-msgid "Mouse Wheel adjusts Volume by (%)"
-msgstr "Olwyn y llygoden yn newid Sain yn ôl (%)"
-
-#: xmms/prefswin.c:1048
-msgid "Use meta-data in playlists"
-msgstr "Defnyddio meta-data mewn rhestrau chwarae"
-
-#: xmms/prefswin.c:1051
-msgid "Store information such as song title and length to playlists"
-msgstr ""
-
-#: xmms/prefswin.c:1067
-msgid "Use fontsets (Enable for multi-byte charset support)"
-msgstr "Defnyddiwch setiau ffont (Galluogi ar gyfer cynnal set nodau aml beit)"
-
-#: xmms/prefswin.c:1086
-msgid "Main Window"
-msgstr "Prif Ffenestr"
-
-#: xmms/prefswin.c:1093
-msgid "Use X font"
-msgstr "Defnyddiwch ffontiau X"
-
-#: xmms/prefswin.c:1105
-msgid "Fonts"
-msgstr "Ffontiau"
-
-#: xmms/prefswin.c:1129
-#, fuzzy
-msgid "Advanced Title Options"
-msgstr "Gosodiadau uwch"
-
-#: xmms/prefswin.c:1137
-#, c-format
-msgid ""
-"%0.2n - Display a 0 padded 2 char long tracknumber\n"
-"\n"
-"For more details, please read the included README or http://www.xmms.org/"
-"docs/readme.php"
-msgstr ""
-
-#: xmms/prefswin.c:1269 xmms/prefswin.c:1299 xmms/prefswin.c:1329
-msgid " (enabled)"
-msgstr "[galluogwyd]"
-
-#: xmms/prefswin.c:1358
-msgid " (disabled)"
-msgstr "(analluogwyd)"
-
-#: xmms/skinwin.c:50
+#: xmms/skinwin.c:55
 msgid "Skin selector"
 msgstr "Dewiswr croen"
 
-#: xmms/skinwin.c:58
+#: xmms/skinwin.c:66
 msgid "Skins"
 msgstr "Crwyn"
 
-#: xmms/skinwin.c:77
+#: xmms/skinwin.c:90
 msgid "Select random skin on play"
 msgstr "Dewis croen ar hap wrth chwarae"
 
-#: xmms/skinwin.c:195
+#: xmms/skinwin.c:219
 msgid "(none)"
 msgstr "(dim)"
 
-#: xmms/util.c:594
+#: xmms/util_addurl.c:126
 msgid "Enqueue"
 msgstr "Ychwanegu"
 
-#: xmms/util.c:830
+#: xmms/util_filebrowser.c:371
 msgid "Play files"
 msgstr "Ffeiliau chwarae"
 
-#: xmms/util.c:832
+#: xmms/util_filebrowser.c:371
 msgid "Load files"
 msgstr "Llwytho ffeiliau"
 
-#: xmms/util.c:859
+#: xmms/util_filebrowser.c:428
 msgid "Add selected files"
 msgstr "Ychwanegu'r dewis ffeiliau"
 
-#: xmms/util.c:863
+#: xmms/util_filebrowser.c:434
 msgid "Add all files in directory"
 msgstr "Ychwanegu pob ffeil yn y cyfeiriadur"
 
-#: xmms/util.c:887 xmms/util.c:905
+#: xmms/util_filebrowser.c:440
 msgid "Add"
 msgstr "Ychwanegu"
+
+#~ msgid "OSS mixer"
+#~ msgstr "Cymysgwr OSS"
+
+#~ msgid "CD Index:"
+#~ msgstr "Mynegai CD:"
+
+#~ msgid "Use CD Index"
+#~ msgstr "Defnyddiwch Fynegai'r CD"
+
+#~ msgid "CD Index server:"
+#~ msgstr "Gwasanaethwr Mynegai CD:"
+
+#~ msgid "Decoder:"
+#~ msgstr "Datgodiwr"
+
+#~ msgid "Automatic detection"
+#~ msgstr "Canfod  Awtomatig"
+
+#~ msgid "3DNow! optimized decoder"
+#~ msgstr "Datgodiwr optimeiddiedig 3DNow!"
+
+#~ msgid "MMX optimized decoder"
+#~ msgstr "Datgodiwr optimeiddiedig 3DNow!"
+
+#~ msgid "FPU decoder"
+#~ msgstr "Datgodiwr FPU"
+
+#, c-format
+#~ msgid "OSS Driver %s"
+#~ msgstr "Gyrrwr OSS %s"
+
+#~ msgid "About OSS Driver"
+#~ msgstr "Ynghylch Gyrrwr OSS"
+
+#~ msgid ""
+#~ "XMMS OSS Driver\n"
+#~ "\n"
+#~ " This program is free software; you can redistribute it and/or modify\n"
+#~ "it under the terms of the GNU General Public License as published by\n"
+#~ "the Free Software Foundation; either version 2 of the License, or\n"
+#~ "(at your option) any later version.\n"
+#~ "\n"
+#~ "This program is distributed in the hope that it will be useful,\n"
+#~ "but WITHOUT ANY WARRANTY; without even the implied warranty of\n"
+#~ "MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the\n"
+#~ "GNU General Public License for more details.\n"
+#~ "\n"
+#~ "You should have received a copy of the GNU General Public License\n"
+#~ "along with this program; if not, write to the Free Software\n"
+#~ "Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307,\n"
+#~ "USA."
+#~ msgstr ""
+#~ "Gyrrwr OSS XMMS\n"
+#~ "\n"
+#~ " Mae'r rhaglen hwn yn feddalwedd rhydd; cewch ei ailddosbarthu a/neu\n"
+#~ "ei newid o dan amodau'r Drwydded Gyhoeddus Gyffredinol GNU fel y'i\n"
+#~ "cyhoeddwyd gan y Free Software Foundation; un ai fersiwn 2 o'r\n"
+#~ "drwydded neu yn ôl eich dewis) unrhyw fersiwn arall.\n"
+#~ "\n"
+#~ "Mae'r rhaglen yn cael ei ddosbarthu yn y gobaith y byddwch yn ei gael\n"
+#~ "yn ddefnyddiol, on HEB UNRHYW WARANT; heb hyd yn oed awgrym\n"
+#~ "o warant MASNACHOL neu ADDASRWYDD AR GYFER UNRHYW\n"
+#~ "BWRPAS. Gw. y drwydded Gyhoeddus Gyffredin am ragor o wybodaeth.\n"
+#~ "\n"
+#~ "Dylech fod wedi derbyn copi o'r Drwydded gyda'r rhaglen; os nad "
+#~ "cysylltwch\n"
+#~ "â 'r Free Software Foundation, Inc.,  59 Temple Place - Suite 330, "
+#~ "Boston,\n"
+#~ " MA 02111-1307,\n"
+#~ "USA."
+
+#, c-format
+#~ msgid "Default (%s)"
+#~ msgstr "Rhagosodedig (%s)"
+
+#~ msgid "OSS Driver configuration"
+#~ msgstr "Ffurfweddu'r Gyrrwr OSS"
+
+#~ msgid "Use alternate device:"
+#~ msgstr "Defnyddiwr ddyfais arall:"
+
+#~ msgid "Devices"
+#~ msgstr "Dyfeisiau"
+
+#~ msgid "Buffer size (ms):"
+#~ msgstr "Maint y byffer (ms):"
+
+#~ msgid "Buffering"
+#~ msgstr "Byffyru:"
+
+#~ msgid "Mixer Settings:"
+#~ msgstr "Gosodiadau Cymysgu"
+
+#~ msgid "Volume controls Master not PCM"
+#~ msgstr "Nid yw'r Prif reolwr sain yn PCM"
+
+#~ msgid "Mixer"
+#~ msgstr "Cymysgwr"
+
+#~ msgid "About ESounD Plugin"
+#~ msgstr "Ynghylch Ategyn ESounD"
+
+#~ msgid ""
+#~ "XMMS ESounD Plugin\n"
+#~ "\n"
+#~ " This program is free software; you can redistribute it and/or modify\n"
+#~ "it under the terms of the GNU General Public License as published by\n"
+#~ "the Free Software Foundation; either version 2 of the License, or\n"
+#~ "(at your option) any later version.\n"
+#~ "\n"
+#~ "This program is distributed in the hope that it will be useful,\n"
+#~ "but WITHOUT ANY WARRANTY; without even the implied warranty of\n"
+#~ "MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the\n"
+#~ "GNU General Public License for more details.\n"
+#~ "\n"
+#~ "You should have received a copy of the GNU General Public License\n"
+#~ "along with this program; if not, write to the Free Software\n"
+#~ "Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307,\n"
+#~ "USA."
+#~ msgstr ""
+#~ "Ategyn ESounD XMMS\n"
+#~ "\n"
+#~ " rhydd\n"
+#~ " Cyffredinol\n"
+#~ "\n"
+#~ "\n"
+#~ "\n"
+#~ "\n"
+#~ "\n"
+#~ "\n"
+#~ " Cyffredinol\n"
+#~ "\n"
+#~ " Cyffredinol\n"
+#~ "\n"
+#~ "\n"
+#~ "."
+
+#~ msgid "ESD Plugin configuration"
+#~ msgstr "Ffurfweddu Ategyn ESD"
+
+#~ msgid "Use remote host"
+#~ msgstr "Defnyddio gwesteiwr pell"
+
+#~ msgid "Volume controls OSS mixer"
+#~ msgstr "Rheolwr sain cymysgydd OSS"
+
+#, c-format
+#~ msgid "eSound Output Plugin %s"
+#~ msgstr "Ategyn Allbwn eSound %s"
+
+#, c-format
+#~ msgid "Solaris audio plugin %s"
+#~ msgstr "Ategyn sain Solaris %s"
+
+#~ msgid "About Solaris Audio Driver"
+#~ msgstr "Ynghylch Solaris Audio Driver"
+
+#~ msgid ""
+#~ "XMMS Solaris Audio Driver\n"
+#~ "\n"
+#~ "Written by John Riddoch (jr@scms.rgu.ac.uk)\n"
+#~ "with help from many contributors."
+#~ msgstr ""
+#~ "XMMS Solaris Audio Driver\n"
+#~ "\n"
+#~ "Ysgrifennwyd gan John Riddoch (jr@scms.rgu.ac.uk)\n"
+#~ "gyda help gan lawer."
+
+#, c-format
+#~ msgid "Default - %s"
+#~ msgstr "Rhagosodedig - %s"
+
+#, c-format
+#~ msgid "Soundcard #%d - %s"
+#~ msgstr "Cerdyn sain #%d - %s"
+
+#~ msgid "Configure Solaris driver"
+#~ msgstr "Ffurfweddu gyrrwr Solaris"
+
+#~ msgid "Always use AUDIODEV environment variable"
+#~ msgstr "Defnyddiwch amrywiad amgylchedd AUDIODEV bob tro"
+
+#~ msgid "Output ports:"
+#~ msgstr "Pyrth allbwn:"
+
+#~ msgid "Line out"
+#~ msgstr "Llinell allan"
+
+#~ msgid "Headphones"
+#~ msgstr "Clust ffoniau"
+
+#~ msgid "Internal speaker"
+#~ msgstr "Seinydd mewnol"
+
+#~ msgid "About the Sun Driver"
+#~ msgstr "Ynghylch Gyrrwr Sun"
+
+#~ msgid ""
+#~ "XMMS BSD Sun Driver\n"
+#~ "\n"
+#~ "Copyright (c) 2001 CubeSoft Communications, Inc.\n"
+#~ "Maintainer: <vedge at csoft.org>.\n"
+#~ msgstr ""
+#~ "XMMS BSD Sun Driver\n"
+#~ "\n"
+#~ " Hawlfraint (c) 2001 CubeSoft Communications, Inc.\n"
+#~ "Cynhaliwr: <vedge at csoft.org>.\n"
+
+#~ msgid "Audio control device:"
+#~ msgstr "Dyfais rheoli sain:"
+
+#~ msgid "Volume controls device:"
+#~ msgstr "Dyfais rheoli sain:"
+
+#~ msgid "XMMS uses mixer exclusively."
+#~ msgstr " XMMS yn defnyddio'r cymysgydd yn unig"
+
+#~ msgid "Status"
+#~ msgstr "Statws"
+
+#~ msgid "Sun driver configuration"
+#~ msgstr "Ffurfweddu'r Gyrrwr Sun"
+
+#, c-format
+#~ msgid "BSD Sun Driver %s"
+#~ msgstr "Gyrrwr BSD Sun %s"
+
+#~ msgid "/Load/Preset"
+#~ msgstr "/Llwytho/Rhagosod"
+
+#~ msgid "/Load/Default"
+#~ msgstr "/Llwytho/Rhagosodedig"
+
+#~ msgid "/Load/-"
+#~ msgstr "/Llwytho/-"
+
+#~ msgid "/Load/Zero"
+#~ msgstr "/Llwytho/Sero"
+
+#~ msgid "/Save"
+#~ msgstr "/Cadw"
+
+#~ msgid "/Save/Preset"
+#~ msgstr "/Cadw/Rhagosodiadau"
+
+#~ msgid "/Save/Auto-load preset"
+#~ msgstr "/Cadw/Awtolwytho rhagosodiadau"
+
+#~ msgid "/Save/Default"
+#~ msgstr "/Cadw/Rhagosodedig"
+
+#~ msgid "/Save/-"
+#~ msgstr "/Cadw/-"
+
+#~ msgid "/Save/To file"
+#~ msgstr "/Cadw/I ffeil"
+
+#~ msgid "/Delete"
+#~ msgstr "/Dileu"
+
+#~ msgid "/Delete/Preset"
+#~ msgstr "/Dileu/Rhagosodiadau"
+
+#~ msgid "/Delete/Auto-load preset"
+#~ msgstr "/Dileu/Awtolwytho Rhagosodiadau"
+
+#~ msgid "/Configure Equalizer"
+#~ msgstr "/Ffurfweddu'r  Hafalydd"
+
+#~ msgid "XMMS Equalizer"
+#~ msgstr "Hafalydd  XMMS"
+
+#~ msgid "/Preferences"
+#~ msgstr "/Dewisiadau"
+
+#~ msgid "/Skin Browser"
+#~ msgstr "/Porwr Croen"
+
+#~ msgid "/Reload skin"
+#~ msgstr "/Ail-lwytho'r croen"
+
+#~ msgid "/-"
+#~ msgstr "/-"
+
+#~ msgid "/Repeat"
+#~ msgstr "/Ailadrodd"
+
+#~ msgid "/Shuffle"
+#~ msgstr "/Cymysgu"
+
+#~ msgid "/No Playlist Advance"
+#~ msgstr "/Dim Symud Ymlaen Trwy'r Rhestr Chwarae"
+
+#~ msgid "/Time Elapsed"
+#~ msgstr "/Amser aeth Heibio"
+
+#~ msgid "/Time Remaining"
+#~ msgstr "/Amser yn Weddill"
+
+#~ msgid "/Always On Top"
+#~ msgstr "/Bob Tro ar yr Wyneb"
+
+#~ msgid "/Show on all desktops"
+#~ msgstr "/Dangos ar bob bwrdd gwaith"
+
+#~ msgid "/WindowShade Mode"
+#~ msgstr "/Modd WindowShade"
+
+#~ msgid "/Playlist WindowShade Mode"
+#~ msgstr "/Rhestr Chwarae Modd WindowShade"
+
+#~ msgid "/Equalizer WindowShade Mode"
+#~ msgstr "/Modd WindowShade yr Hafalydd"
+
+#~ msgid "/DoubleSize"
+#~ msgstr "/Maint Dwbl"
+
+#~ msgid "/Easy Move"
+#~ msgstr "/Easy Move"
+
+#~ msgid "/File Info"
+#~ msgstr "/Ffeil Gwybodaeth"
+
+#~ msgid "/Jump To File"
+#~ msgstr "/Neidio i Ffeil"
+
+#~ msgid "/Jump To Time"
+#~ msgstr "/Neidio i Amser"
+
+#~ msgid "/Autoscroll Song Name"
+#~ msgstr "/Awtosgrolio Enw Cân"
+
+#~ msgid "/Visualization Mode"
+#~ msgstr "/Modd Delweddu"
+
+#~ msgid "/Visualization Mode/Analyzer"
+#~ msgstr "/Modd Delweddu/Dadansoddwr"
+
+#~ msgid "/Visualization Mode/Scope"
+#~ msgstr "/Modd Delweddu/Cwmpas"
+
+#~ msgid "/Visualization Mode/Off"
+#~ msgstr "/Modd Delweddu/Diffodd"
+
+#~ msgid "/Analyzer Mode"
+#~ msgstr "/Modd Dadansoddwr"
+
+#~ msgid "/Analyzer Mode/Normal"
+#~ msgstr "/Modd Dadansoddwr/Normal"
+
+#~ msgid "/Analyzer Mode/Fire"
+#~ msgstr "/Modd Dadansoddwr/Tân"
+
+#~ msgid "/Analyzer Mode/Vertical Lines"
+#~ msgstr "/Modd Dadansoddwr/Llinellau Fertigol"
+
+#~ msgid "/Analyzer Mode/-"
+#~ msgstr "/Modd Dadansoddwr/-"
+
+#~ msgid "/Analyzer Mode/Lines"
+#~ msgstr "/Modd Dadansoddwr/Llinellau"
+
+#~ msgid "/Analyzer Mode/Bars"
+#~ msgstr "/Modd Dadansoddwr/Barau"
+
+#~ msgid "/Analyzer Mode/Peaks"
+#~ msgstr "/Modd Dadansoddwr/Brigau"
+
+#~ msgid "/Scope Mode"
+#~ msgstr "/Modd Cwmpas"
+
+#~ msgid "/Scope Mode/Dot Scope"
+#~ msgstr "/Modd Cwmpas/Cwmpas Dot"
+
+#~ msgid "/Scope Mode/Line Scope"
+#~ msgstr "/Modd Cwmpas/Cwmpas Llinell"
+
+#~ msgid "/Scope Mode/Solid Scope"
+#~ msgstr "/Modd Cwmpas/Cwmpas Solet"
+
+#~ msgid "/WindowShade VU Mode"
+#~ msgstr "/Modd WindowShade VU"
+
+#~ msgid "/WindowShade VU Mode/Normal"
+#~ msgstr "/Modd WindowShade VU/Normal"
+
+#~ msgid "/WindowShade VU Mode/Smooth"
+#~ msgstr "/Modd WindowShade VU/Llyfn"
+
+#~ msgid "/Refresh Rate"
+#~ msgstr "/Graddfa Adnewyddu"
+
+#~ msgid "/Refresh Rate/Full (~50 fps)"
+#~ msgstr "/Graddfa Adnewyddu/Llawn (~50fps)"
+
+#~ msgid "/Refresh Rate/Half (~25 fps)"
+#~ msgstr "/Graddfa Adnewyddu/Hanner (~25 fps)"
+
+#~ msgid "/Refresh Rate/Quarter (~13 fps)"
+#~ msgstr "/Graddfa Adnewyddu/Chwarter (~13 fps)"
+
+#~ msgid "/Refresh Rate/Eighth (~6 fps)"
+#~ msgstr "/Graddfa Adnewyddu/Wythfed (~6 fps)"
+
+#~ msgid "/Analyzer Falloff"
+#~ msgstr "/Cwymp Dadansoddwr"
+
+#~ msgid "/Analyzer Falloff/Slowest"
+#~ msgstr "/Cwymp Dadansoddwr/Arafaf"
+
+#~ msgid "/Analyzer Falloff/Slow"
+#~ msgstr "/Cwymp Dadansoddwr/Araf"
+
+#~ msgid "/Analyzer Falloff/Medium"
+#~ msgstr "/Cwymp Dadansoddwr/Canolig"
+
+#~ msgid "/Analyzer Falloff/Fast"
+#~ msgstr "/Cwymp Dadansoddwr/Cyflym"
+
+#~ msgid "/Analyzer Falloff/Fastest"
+#~ msgstr "/Cwymp Dadansoddwr/Cyflymaf"
+
+#~ msgid "/Peaks Falloff"
+#~ msgstr "/Cwymp Brigau"
+
+#~ msgid "/Peaks Falloff/Slowest"
+#~ msgstr "/Cwymp Brigau/Arafaf"
+
+#~ msgid "/Peaks Falloff/Slow"
+#~ msgstr "/Cwymp Brigau/Araf"
+
+#~ msgid "/Peaks Falloff/Medium"
+#~ msgstr "/Cwymp Brigau/Canolig"
+
+#~ msgid "/Peaks Falloff/Fast"
+#~ msgstr "/Cwymp Brigau/Cyflym"
+
+#~ msgid "/Peaks Falloff/Fastest"
+#~ msgstr "/Cwymp Brigau/Cyflymaf"
+
+#~ msgid "/Visualization plugins"
+#~ msgstr "/Ategynnau Delweddu"
+
+#~ msgid "/About XMMS"
+#~ msgstr "/Ynghylch XMMS"
+
+#~ msgid "/Play File"
+#~ msgstr "/Chwarae Ffeil"
+
+#~ msgid "/Play Directory"
+#~ msgstr "/Cyfeiriadur Chwarae"
+
+#~ msgid "/Play Location"
+#~ msgstr "/Lleoliad Chwarae"
+
+#~ msgid "/View File Info"
+#~ msgstr "/Edrych ar Wybodaeth Ffeil"
+
+#~ msgid "/Main Window"
+#~ msgstr "/Prif Ffenestr"
+
+#~ msgid "/Playlist Editor"
+#~ msgstr "/Golygydd Rhestr Chwarae"
+
+#~ msgid "/Graphical EQ"
+#~ msgstr "/EQ Graffigol"
+
+#~ msgid "/Options"
+#~ msgstr "/Dewisiadau"
+
+#~ msgid "/Playback"
+#~ msgstr "/Chwarae Nôl"
+
+#~ msgid "/Playback/Previous"
+#~ msgstr "/Chwarae Nôl/Blaenorol"
+
+#~ msgid "/Playback/Play"
+#~ msgstr "/Chwarae Nôl/Chwarae"
+
+#~ msgid "/Playback/Pause"
+#~ msgstr "/Chwarae Nôl/Oedi"
+
+#~ msgid "/Playback/Stop"
+#~ msgstr "/Chwarae Nôl/Atal"
+
+#~ msgid "/Playback/Next"
+#~ msgstr "/Chwarae Nôl/Nesaf"
+
+#~ msgid "/Playback/-"
+#~ msgstr "/Chwarae Nôl/-"
+
+#~ msgid "/Playback/Back 5 Seconds"
+#~ msgstr "/Chwarae Nôl/Nôl 5 eiliad"
+
+#~ msgid "/Playback/Fwd 5 Seconds"
+#~ msgstr "/Chwarae Nôl/Ymlaen 5 Eiliad"
+
+#~ msgid "/Playback/Start of List"
+#~ msgstr "/Chwarae Nôl/Dechrau'r Rhestr"
+
+#~ msgid "/Playback/10 Tracks Back"
+#~ msgstr "/Chwarae Nôl/10 Trac Nôl"
+
+#~ msgid "/Playback/10 Tracks Fwd"
+#~ msgstr "/Chwarae Nôl/10 trac Ymlaen"
+
+#~ msgid "/Playback/Jump to Time"
+#~ msgstr "/Chwarae Nôl/Neidio i'r Amser"
+
+#~ msgid "/Playback/Jump to File"
+#~ msgstr "/Chwarae Nôl/Neidio i Ffeil"
+
+#~ msgid "/Playback/Clear Queue"
+#~ msgstr "/Chwarae Nôl/Clirio'r Rhes"
+
+#~ msgid "/Visualization"
+#~ msgstr "/Delweddu"
+
+#~ msgid "/Exit"
+#~ msgstr "/Gadael"
+
+#~ msgid "Files"
+#~ msgstr "Ffeiliau"
+
+#, c-format
+#~ msgid "VOLUME: %d%%"
+#~ msgstr "SAIN: %d%%"
+
+#, c-format
+#~ msgid "BALANCE: %d%% LEFT"
+#~ msgstr "CYDBWYSEDD: %d%% CHWITH"
+
+#~ msgid "BALANCE: CENTER"
+#~ msgstr "CYDBWYSEDD: CANOL"
+
+#, c-format
+#~ msgid "BALANCE: %d%% RIGHT"
+#~ msgstr "CYDBWYSEDD: %d%% DE"
+
+#~ msgid "GLib does not support threads."
+#~ msgstr "Nid yw GLib yn cynnal trywyddion."
+
+#, c-format
+#~ msgid ""
+#~ "Sorry, your GTK+ version (%d.%d.%d) doesn't work with XMMS.\n"
+#~ "Please use GTK+ %s or newer.\n"
+#~ msgstr ""
+#~ "Yn anffodus ni fydd eich fersiwn o GTK+  (%d.%d.%d) yn gweithio gyda "
+#~ "XMMS\n"
+#~ "Defnyddiwch GTK+ %s neu ddiweddarach.\n"
+
+#~ msgid "X Multimedia System"
+#~ msgstr "System Aml-gyfrwng X"
+
+#~ msgid "/Sort List"
+#~ msgstr "/Rhestr Didoli"
+
+#~ msgid "/Sort List/By Title"
+#~ msgstr "/Rhestr Didoli/Yn ôl Teitl"
+
+#~ msgid "/Sort List/By Filename"
+#~ msgstr "/Rhestr Didoli/Yn ôl Enw Ffeil"
+
+#~ msgid "/Sort List/By Path + Filename"
+#~ msgstr "/Rhestr Didoli/Yn ôl Llwybr + Enw ffeil"
+
+#~ msgid "/Sort List/By Date"
+#~ msgstr "/Rhestr Didoli/Yn ôl Dyddiad"
+
+#~ msgid "/Selection"
+#~ msgstr "/Dewis"
+
+#, fuzzy
+#~ msgid "/Selection/Sort By Title"
+#~ msgstr "/Dewis Didoli/Yn ôl Teitl"
+
+#, fuzzy
+#~ msgid "/Selection/Sort By Filename"
+#~ msgstr "/Dewis Didoli/Yn ôl Enw Ffeil"
+
+#, fuzzy
+#~ msgid "/Selection/Sort By Path + Filename"
+#~ msgstr "/Dewis Didoli/Yn ôl LLwybr + Enw Ffeil"
+
+#, fuzzy
+#~ msgid "/Selection/Sort By Date"
+#~ msgstr "/Dewis Didoli/Yn ôl Dyddiad"
+
+#, fuzzy
+#~ msgid "/Selection/Randomize"
+#~ msgstr "/Dewis/-"
+
+#~ msgid "/Randomize List"
+#~ msgstr "/Hapio'r Rhestr"
+
+#~ msgid "/Reverse List"
+#~ msgstr "/Cildroi'r Rhestr"
+
+#~ msgid "/By extension"
+#~ msgstr "/Yn ôl estyniad"
+
+#~ msgid "/Remove Dead Files"
+#~ msgstr "/Tynnu Ffeiliau Marw"
+
+#~ msgid "/Physically Delete Files"
+#~ msgstr "/Dileu Ffeiliau'n Gorfforol"
+
+#~ msgid "/Queue - Unqueue"
+#~ msgstr "/Rhesu - Dad-rhesu"
+
+#, fuzzy
+#~ msgid "/Queue manager"
+#~ msgstr "/Rhesu - Dad-rhesu"
+
+#~ msgid "/Add"
+#~ msgstr "/Ychwanegu"
+
+#~ msgid "/Add/File"
+#~ msgstr "/Ychwanegu/Ffeil"
+
+#~ msgid "/Add/Directory"
+#~ msgstr "/Ychwanegu/Cyfeiriadur"
+
+#~ msgid "/Add/Url"
+#~ msgstr "/Ychwanegu/Url"
+
+#~ msgid "/Remove"
+#~ msgstr "/Tynnu"
+
+#~ msgid "/Remove/Selected"
+#~ msgstr "/Tynnu/Dewis"
+
+#~ msgid "/Remove/Crop"
+#~ msgstr "/Tynnu/Torri"
+
+#~ msgid "/Remove/All"
+#~ msgstr "/Tynnu/Popeth"
+
+#~ msgid "/Remove/Misc"
+#~ msgstr "/Tynnu/Amrywioll"
+
+#~ msgid "/Selection/Select All"
+#~ msgstr "/Dewis/Dewis Popeth"
+
+#~ msgid "/Selection/Select None"
+#~ msgstr "/Dewis/Dewis Dim"
+
+#~ msgid "/Selection/Invert Selection"
+#~ msgstr "/Dewis/Troi'r Dewis"
+
+#~ msgid "/Selection/-"
+#~ msgstr "/Dewis/-"
+
+#~ msgid "/Selection/Read Extended Info"
+#~ msgstr "/Dewis/Darllen Gwybodaeth Estynedig"
+
+#~ msgid "/Sort"
+#~ msgstr "/Trefnu yn ôl"
+
+#~ msgid "/Playlist"
+#~ msgstr "/Rhestr Chwarae"
+
+#~ msgid "/Playlist/Load List"
+#~ msgstr "/Rhestr Chwarae/Llwytho'r Rhestr"
+
+#~ msgid "/Playlist/Save List"
+#~ msgstr "/Rhestr Chwarae/Cadw'r Rhestr"
+
+#~ msgid "/Playlist/New List"
+#~ msgstr "/Rhestr Chwarae/Rhestr Newydd"
+
+#~ msgid "Enter URL to add:"
+#~ msgstr "Rhoi URL i ychwanegu:"
+
+#~ msgid "Unable to write playlist!"
+#~ msgstr "Methu ysgrifennu i'r rhestr chwarae!"
+
+#, c-format
+#~ msgid "Error writing playlist \"%s\": %s"
+#~ msgstr "Gwall ysgrifennu'r rhestr chwarae \"%s\": %s"
+
+#~ msgid "File exists!"
+#~ msgstr "Ffeil yn bod!"
+
+#, c-format
+#~ msgid "%s already exists."
+#~ msgstr "%s yn bodoli'n barod"
+
+#~ msgid "Overwrite"
+#~ msgstr "Ysgrifennu dros"
+
+#~ msgid "Unable to save playlist"
+#~ msgstr "Methu cadw'r rhestr chwarae"
+
+#~ msgid "Load playlist"
+#~ msgstr "Llwytho'r rhestr chwarae"
+
+#~ msgid "Save playlist"
+#~ msgstr "Cadw'r Rhestr Chwarae"
+
+#~ msgid "Save options"
+#~ msgstr "Dewisiadau cadw"
+
+#~ msgid "Determine file type:"
+#~ msgstr "Penderfynu'r math o ffeil:"
+
+#, c-format
+#~ msgid "Failed to delete \"%s\": %s."
+#~ msgstr "Methu dileu \"%s\": %s."
+
+#, c-format
+#~ msgid "%d of %d files successfully deleted."
+#~ msgstr "%d o %d ffeiliau wedi eu dileu'n llwyddiannus"
+
+#~ msgid "XMMS: Files deleted"
+#~ msgstr "XMMS: Ffeiliau wedi eu dileu"
+
+#~ msgid "XMMS: Delete files?"
+#~ msgstr "XMMS: Dileu ffeiliau?"
+
+#, c-format
+#~ msgid "Really delete %d files?"
+#~ msgstr "Dileu ffeiliau %d go iawn?"
+
+#, c-format
+#~ msgid "Really delete: \"%s\"?"
+#~ msgstr "Dileu \"%s\"?"
+
+#~ msgid "XMMS Playlist"
+#~ msgstr "Rhestr Chwarae XMMS"
+
+#~ msgid "Input plugins"
+#~ msgstr "Ategynnau mewnbwn"
+
+#~ msgid "Effects plugins"
+#~ msgstr "Ategynnau Effeithiau"
+
+#~ msgid "General plugins"
+#~ msgstr "Ategynnau cyffredinol"
+
+#~ msgid "Visualization plugins"
+#~ msgstr "Ategynnau delweddu"
 
 #~ msgid "Ok"
 #~ msgstr "Iawn"

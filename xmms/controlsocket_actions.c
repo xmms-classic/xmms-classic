@@ -149,7 +149,7 @@ gboolean ctrlsocket_run_packet(PacketNode * pkt)
 			equalizerwin_show(!!tbool);
 			break;
 		case CMD_SHOW_PREFS_BOX:
-			show_prefs_window();
+			prefs_client_show(FALSE);
 			break;
 		case CMD_TOGGLE_AOT:
 			tbool = *((gboolean *) data);

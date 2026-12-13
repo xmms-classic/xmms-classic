@@ -27776,7 +27776,10 @@ subdirs="$subdirs libxmms"
 
 
 
-ac_config_files="$ac_config_files Makefile xmms.1 wmxmms.1 xmms-config xmms/Makefile xmms/defskin/Makefile Output/Makefile Output/core/Makefile Output/disk_writer/Makefile Output/alsa/Makefile Input/Makefile Input/wav/Makefile Input/mpg123/Makefile Input/mikmod/Makefile Input/cdaudio/Makefile Input/tonegen/Makefile Input/vorbis/Makefile Effect/Makefile Effect/voice/Makefile Effect/echo_plugin/Makefile Effect/stereo_plugin/Makefile General/Makefile General/ir/Makefile General/joystick/Makefile General/song_change/Makefile Visualization/Makefile Visualization/blur_scope/Makefile Visualization/sanalyzer/Makefile Visualization/opengl_spectrum/Makefile wmxmms/Makefile po/Makefile.in intl/Makefile"
+ac_config_commands="$ac_config_commands po-directories"
+
+
+ac_config_files="$ac_config_files Makefile xmms.1 wmxmms.1 xmms-config xmms/Makefile xmms/defskin/Makefile Output/Makefile Output/core/Makefile Output/disk_writer/Makefile Output/alsa/Makefile Input/Makefile Input/wav/Makefile Input/mpg123/Makefile Input/mikmod/Makefile Input/cdaudio/Makefile Input/tonegen/Makefile Input/vorbis/Makefile Effect/Makefile Effect/voice/Makefile Effect/echo_plugin/Makefile Effect/stereo_plugin/Makefile General/Makefile General/ir/Makefile General/joystick/Makefile General/song_change/Makefile Visualization/Makefile Visualization/blur_scope/Makefile Visualization/sanalyzer/Makefile Visualization/opengl_spectrum/Makefile wmxmms/Makefile prefs/Makefile po/Makefile.in intl/Makefile"
 
 ac_config_commands="$ac_config_commands default"
 
@@ -28530,6 +28533,7 @@ do
     "xmms/i18n.h") CONFIG_HEADERS="$CONFIG_HEADERS xmms/i18n.h" ;;
     "depfiles") CONFIG_COMMANDS="$CONFIG_COMMANDS depfiles" ;;
     "default-1") CONFIG_COMMANDS="$CONFIG_COMMANDS default-1" ;;
+    "po-directories") CONFIG_COMMANDS="$CONFIG_COMMANDS po-directories" ;;
     "Makefile") CONFIG_FILES="$CONFIG_FILES Makefile" ;;
     "xmms.1") CONFIG_FILES="$CONFIG_FILES xmms.1" ;;
     "wmxmms.1") CONFIG_FILES="$CONFIG_FILES wmxmms.1" ;;
@@ -28560,6 +28564,7 @@ do
     "Visualization/sanalyzer/Makefile") CONFIG_FILES="$CONFIG_FILES Visualization/sanalyzer/Makefile" ;;
     "Visualization/opengl_spectrum/Makefile") CONFIG_FILES="$CONFIG_FILES Visualization/opengl_spectrum/Makefile" ;;
     "wmxmms/Makefile") CONFIG_FILES="$CONFIG_FILES wmxmms/Makefile" ;;
+    "prefs/Makefile") CONFIG_FILES="$CONFIG_FILES prefs/Makefile" ;;
     "po/Makefile.in") CONFIG_FILES="$CONFIG_FILES po/Makefile.in" ;;
     "intl/Makefile") CONFIG_FILES="$CONFIG_FILES intl/Makefile" ;;
     "default") CONFIG_COMMANDS="$CONFIG_COMMANDS default" ;;
@@ -29346,6 +29351,7 @@ done
         ;;
       esac
     done ;;
+    "po-directories":C) : ;;
     "default":C) chmod +x xmms-config ;;
 
   esac

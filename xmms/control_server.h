@@ -56,7 +56,7 @@ void xmms_ctrl_plugin_info_free(gpointer info);
 
 XmmsCtrlRegistry *xmms_ctrl_registry_new(void);
 void xmms_ctrl_registry_free(XmmsCtrlRegistry *registry);
-gboolean xmms_ctrl_registry_holds(const XmmsCtrlRegistry *registry,
+gboolean xmms_ctrl_registry_holds(XmmsCtrlRegistry *registry,
 				  const gchar *identity);
 void xmms_ctrl_registry_reap(XmmsCtrlRegistry *registry);
 

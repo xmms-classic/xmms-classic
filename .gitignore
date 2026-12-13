@@ -38,6 +38,7 @@ autom4te.cache/
 
 # Built programs and generated scripts/manual pages
 /xmms/xmms
+/prefs/xmms-prefs
 /wmxmms/wmxmms
 /xmms-config
 /xmms.1
@@ -52,6 +53,9 @@ autom4te.cache/
 /tests/test-equalizer-presets
 /tests/test-eq-preset-incomplete
 /tests/test-prefplugin
+/tests/test-prefsclient
+/tests/test-prefs-config
+/tests/test-prefs-launch
 /tests/test-golden-parity
 /tests/test-mpg123-fileinfo
 /tests/test-hidpi-scale

@@ -4,13 +4,20 @@ xmmsincludedir = $(includedir)/xmms
 
 bin_PROGRAMS = xmms
 
+noinst_LIBRARIES = libbitmapfont.a
+libbitmapfont_a_SOURCES = bitmapfont.c bitmapfont.h
+
 xmms_LDFLAGS = -export-dynamic
 xmms_LDADD = @GTK_LIBS@ @PTHREAD_LIBS@ @SM_LIBS@ @VM_LIBS@ \
-@POSIX_LIBS@ $(top_builddir)/libxmms/libxmms.la @LTLIBINTL@ -lX11 -lXext -lm -lz \
+@POSIX_LIBS@ $(top_builddir)/libxmms/libxmms.la libbitmapfont.a \
+@LTLIBINTL@ -lX11 -lXext -lm -lz \
 @GTK_MCP_LIBS@
 
+XMMS_PREFS_BUILD_PATH = $(CURDIR)/../prefs/xmms-prefs
+
 INCLUDES = @GTK_CFLAGS@ @XMMS_DEFINES@ @GTK_MCP_CFLAGS@ \
--I$(top_builddir)/intl -I$(top_srcdir)
+-I$(top_builddir)/intl -I$(top_srcdir) \
+-DXMMS_PREFS_BUILD_PATH=\"$(XMMS_PREFS_BUILD_PATH)\"
 
 
 xmms_SOURCES =  bmp.c bmp.h \
@@ -24,7 +31,6 @@ util_menu.c util_menu.h \
 util_dialog.c util_dialog.h \
 util_addurl.c util_addurl.h \
 util_filebrowser.c util_filebrowser.h \
-bitmapfont.c bitmapfont.h \
 output.c output.h \
 fft.c fft.h \
 input.c input.h \
@@ -93,10 +99,8 @@ mainwin_idle.c mainwin_idle.h \
 cmdline.c cmdline.h \
 gtk_mcp.c \
 skinwin.c skinwin.h \
-prefplugin.c prefplugin.h \
-prefplugin_adapters.c \
-prefs_options.c prefs_options.h \
-prefswin.c prefswin.h \
+prefs_config.c prefs_config.h \
+prefs_launch.c prefs_launch.h \
 playlistwin.c playlistwin.h \
 playlistwin_internal.h \
 playlistwin_content.c \

@@ -1,14 +1,21 @@
-#include "xmms.h"
-#include "libxmms/util.h"
-#include "libxmms/titlestring.h"
 #include "prefs_options.h"
 
-struct option_info {
+#include <stdlib.h>
+
+#include "libxmms/util.h"
+#include "libxmms/titlestring.h"
+#include "prefs_font.h"
+#include "i18n.h"
+
+struct option_info
+{
 	GtkWidget *button;
-	gboolean *cfg;
+	const gchar *key;
 };
 
-struct PrefsOptions {
+struct PrefsOptions
+{
+	PrefsClient *client;
 	GtkWidget *options_page;
 	GtkWidget *fonts_page;
 	GtkWidget *title_page;
@@ -42,42 +49,42 @@ static void rt_toggled(GtkCheckButton *button, gpointer data)
 		_("OK"), FALSE, NULL, NULL);
 }
 
-static GtkWidget *option_new(PrefsOptions *options, gboolean *cfg)
+static GtkWidget *option_new(PrefsOptions *options, const gchar *key)
 {
 	struct option_info *info;
 
 	info = g_malloc(sizeof(struct option_info));
 	info->button = gtk_check_button_new();
-	info->cfg = cfg;
+	info->key = key;
 	options->option_list = g_list_prepend(options->option_list, info);
 
 	return info->button;
 }
 
-static GtkWidget *option_new_with_label(PrefsOptions *options, gboolean *cfg,
-					const char *label)
+static GtkWidget *option_new_with_label(PrefsOptions *options,
+					const gchar *key, const char *label)
 {
 	GtkWidget *button;
 
-	button = option_new(options, cfg);
+	button = option_new(options, key);
 	gtk_check_button_set_label(GTK_CHECK_BUTTON(button), label);
 
 	return button;
 }
 
-static GtkWidget *option_new_to_grid(PrefsOptions *options, gboolean *cfg,
+static GtkWidget *option_new_to_grid(PrefsOptions *options, const gchar *key,
 				     const char *label, GtkGrid *grid,
 				     int x, int y)
 {
 	GtkWidget *button;
 
-	button = option_new_with_label(options, cfg, label);
+	button = option_new_with_label(options, key, label);
 	gtk_grid_attach(grid, button, x, y, 1, 1);
 
 	return button;
 }
 
-static GtkWidget *radio_new(PrefsOptions *options, gboolean *cfg,
+static GtkWidget *radio_new(PrefsOptions *options, const gchar *key,
 			    GtkCheckButton *group)
 {
 	struct option_info *info;
@@ -85,24 +92,25 @@ static GtkWidget *radio_new(PrefsOptions *options, gboolean *cfg,
 
 	if (group)
 		gtk_check_button_set_group(GTK_CHECK_BUTTON(button), group);
-	if (cfg != NULL)
+	if (key != NULL)
 	{
 		info = g_malloc(sizeof(struct option_info));
 		info->button = button;
-		info->cfg = cfg;
+		info->key = key;
 		options->option_list = g_list_prepend(options->option_list, info);
 	}
 
 	return button;
 }
 
-static GtkWidget *radio_new_with_label(PrefsOptions *options, gboolean *cfg,
+static GtkWidget *radio_new_with_label(PrefsOptions *options,
+				       const gchar *key,
 				       GtkCheckButton *group,
 				       const char *label)
 {
 	GtkWidget *button;
 
-	button = radio_new(options, cfg, group);
+	button = radio_new(options, key, group);
 	gtk_check_button_set_label(GTK_CHECK_BUTTON(button), label);
 
 	return button;
@@ -123,6 +131,7 @@ static GtkWidget *build_options_page(PrefsOptions *options)
 	GtkWidget *pbs_box, *pbs, *pbs_label, *sw_box, *sw, *sd_label;
 	GtkWidget *mouse_box, *mouse_label, *opt;
 	GtkAdjustment *mouse_adj;
+	gint mouse_change;
 
 	page = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
 	frame = gtk_frame_new(_("Options"));
@@ -141,34 +150,34 @@ static GtkWidget *build_options_page(PrefsOptions *options)
 	gtk_widget_set_tooltip_text(giop,
 		_("Read song title and length only when starting to play"));
 	gtk_box_append(GTK_BOX(gi_box), giop);
-	giod = radio_new_with_label(options, &cfg.get_info_on_demand,
+	giod = radio_new_with_label(options, "get_info_on_demand",
 				    GTK_CHECK_BUTTON(giop), _("demand"));
 	gtk_widget_set_tooltip_text(giod,
 		_("Read song title and length when the song is visible in the playlist"));
 	gtk_box_append(GTK_BOX(gi_box), giod);
-	giol = radio_new_with_label(options, &cfg.get_info_on_load,
+	giol = radio_new_with_label(options, "get_info_on_load",
 				    GTK_CHECK_BUTTON(giop), _("load"));
 	gtk_widget_set_tooltip_text(giol,
 		_("Read song title and length as soon as the song is loaded to the playlist"));
 	gtk_box_append(GTK_BOX(gi_box), giol);
 	gtk_grid_attach(GTK_GRID(grid), gi_box, 0, 0, 1, 1);
-	option_new_to_grid(options, &cfg.allow_multiple_instances, _("Allow multiple instances"), GTK_GRID(grid), 1, 0);
-	option_new_to_grid(options, &cfg.convert_twenty, _("Convert %20 to space"), GTK_GRID(grid), 0, 1);
-	opt = option_new_to_grid(options, &cfg.always_show_cb, _("Always show clutterbar"), GTK_GRID(grid), 1, 1);
+	option_new_to_grid(options, "allow_multiple_instances", _("Allow multiple instances"), GTK_GRID(grid), 1, 0);
+	option_new_to_grid(options, "convert_%20", _("Convert %20 to space"), GTK_GRID(grid), 0, 1);
+	opt = option_new_to_grid(options, "always_show_cb", _("Always show clutterbar"), GTK_GRID(grid), 1, 1);
 	gtk_widget_set_tooltip_text(opt, _("The \"clutterbar\" is the row of buttons at the left side of the main window"));
-	option_new_to_grid(options, &cfg.convert_underscore, _("Convert underscore to space"), GTK_GRID(grid), 0, 2);
-	option_new_to_grid(options, &cfg.save_window_position, _("Save window positions"), GTK_GRID(grid), 1, 2);
-	option_new_to_grid(options, &cfg.dim_titlebar, _("Dim titlebar when inactive"), GTK_GRID(grid), 0, 3);
-	option_new_to_grid(options, &cfg.show_numbers_in_pl, _("Show numbers in playlist"), GTK_GRID(grid), 1, 3);
-	option_new_to_grid(options, &cfg.sort_jump_to_file, _("Sort \"Jump to file\" alphabetically"), GTK_GRID(grid), 0, 4);
-	option_new_to_grid(options, &cfg.eq_doublesize_linked, _("Equalizer doublesize linked"), GTK_GRID(grid), 1, 4);
-	opt = option_new_to_grid(options, &cfg.use_realtime, _("Use realtime priority when available"), GTK_GRID(grid), 0, 5);
+	option_new_to_grid(options, "convert_underscore", _("Convert underscore to space"), GTK_GRID(grid), 0, 2);
+	option_new_to_grid(options, "save_window_positions", _("Save window positions"), GTK_GRID(grid), 1, 2);
+	option_new_to_grid(options, "dim_titlebar", _("Dim titlebar when inactive"), GTK_GRID(grid), 0, 3);
+	option_new_to_grid(options, "show_numbers_in_pl", _("Show numbers in playlist"), GTK_GRID(grid), 1, 3);
+	option_new_to_grid(options, "sort_jump_to_file", _("Sort \"Jump to file\" alphabetically"), GTK_GRID(grid), 0, 4);
+	option_new_to_grid(options, "eq_doublesize_linked", _("Equalizer doublesize linked"), GTK_GRID(grid), 1, 4);
+	opt = option_new_to_grid(options, "use_realtime", _("Use realtime priority when available"), GTK_GRID(grid), 0, 5);
 	gtk_widget_set_tooltip_text(opt, _("Run XMMS with higher priority (not recommended)"));
 	g_signal_connect(opt, "toggled", G_CALLBACK(rt_toggled), options);
-	option_new_to_grid(options, &cfg.smooth_title_scroll, _("Smooth title scroll"), GTK_GRID(grid), 1, 5);
+	option_new_to_grid(options, "smooth_title_scroll", _("Smooth title scroll"), GTK_GRID(grid), 1, 5);
 
 	pbs_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 5);
-	pbs = option_new(options, &cfg.pause_between_songs);
+	pbs = option_new(options, "pause_between_songs");
 	gtk_check_button_set_label(GTK_CHECK_BUTTON(pbs),
 				   _("Pause between songs for"));
 	gtk_box_append(GTK_BOX(pbs_box), pbs);
@@ -181,7 +190,7 @@ static GtkWidget *build_options_page(PrefsOptions *options)
 	gtk_grid_attach(GTK_GRID(grid), pbs_box, 0, 6, 1, 1);
 
 	sw_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 5);
-	sw = option_new(options, &cfg.snap_windows);
+	sw = option_new(options, "snap_windows");
 	gtk_check_button_set_label(GTK_CHECK_BUTTON(sw), _("Snap windows at"));
 	gtk_widget_set_tooltip_text(sw,
 				    _("When moving windows around, snap them "
@@ -196,93 +205,27 @@ static GtkWidget *build_options_page(PrefsOptions *options)
 	gtk_box_append(GTK_BOX(sw_box), sd_label);
 	gtk_grid_attach(GTK_GRID(grid), sw_box, 1, 6, 1, 1);
 
-	option_new_to_grid(options, &cfg.show_wm_decorations, _("Show window manager decorations"), GTK_GRID(grid), 0, 7);
-	opt = option_new_to_grid(options, &cfg.use_backslash_as_dir_delimiter, _("Use \'\\\' as a directory delimiter"), GTK_GRID(grid), 1, 7);
+	option_new_to_grid(options, "show_wm_decorations", _("Show window manager decorations"), GTK_GRID(grid), 0, 7);
+	opt = option_new_to_grid(options, "use_backslash_as_dir_delimiter", _("Use \'\\\' as a directory delimiter"), GTK_GRID(grid), 1, 7);
 	gtk_widget_set_tooltip_text(opt, _("Recommended if you want to load playlists that were created in MS Windows"));
 
 	mouse_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 5);
 	mouse_label = gtk_label_new(_("Mouse Wheel adjusts Volume by (%)"));
 	gtk_box_append(GTK_BOX(mouse_box), mouse_label);
-	mouse_adj = gtk_adjustment_new(cfg.mouse_change, 1, 100, 1, 1, 1);
+	mouse_change = prefs_client_config_get_int(options->client, "xmms",
+						   "mouse_wheel_change");
+	if (mouse_change < 1)
+		mouse_change = 8;
+	mouse_adj = gtk_adjustment_new(mouse_change, 1, 100, 1, 1, 1);
 	options->mouse_spin = gtk_spin_button_new(GTK_ADJUSTMENT(mouse_adj), 1, 0);
 	gtk_widget_set_size_request(options->mouse_spin, 45, -1);
 	gtk_box_append(GTK_BOX(mouse_box), options->mouse_spin);
 	gtk_grid_attach(GTK_GRID(grid), mouse_box, 0, 8, 1, 1);
 
-	opt = option_new_to_grid(options, &cfg.use_pl_metadata, _("Use meta-data in playlists"), GTK_GRID(grid), 1, 8);
+	opt = option_new_to_grid(options, "use_pl_metadata", _("Use meta-data in playlists"), GTK_GRID(grid), 1, 8);
 	gtk_widget_set_tooltip_text(opt, _("Store information such as song title and length to playlists"));
 
 	return page;
-}
-
-static void font_list_response(GtkDialog *dialog, gint response, gpointer data)
-{
-	GtkEntry *entry = data;
-
-	if (response == GTK_RESPONSE_OK)
-	{
-		GtkListBox *list;
-		GtkListBoxRow *row;
-
-		list = g_object_get_data(G_OBJECT(dialog), "bitmap-font-list");
-		row = gtk_list_box_get_selected_row(list);
-		if (row)
-		{
-			GtkLabel *label = GTK_LABEL(
-				gtk_list_box_row_get_child(row));
-
-			gtk_editable_set_text(GTK_EDITABLE(entry),
-					      gtk_label_get_text(label));
-		}
-	}
-	gtk_window_destroy(GTK_WINDOW(dialog));
-}
-
-static void font_browse_dialog(const gchar *title, GtkEntry *entry)
-{
-	GtkWidget *dialog, *scroller, *list;
-	GList *fonts, *node;
-	gint index = 0;
-	gint current_row = -1;
-
-	dialog = gtk_dialog_new_with_buttons(title, NULL,
-					     GTK_DIALOG_MODAL |
-					     GTK_DIALOG_DESTROY_WITH_PARENT,
-					     _("_Cancel"), GTK_RESPONSE_CANCEL,
-					     _("_OK"), GTK_RESPONSE_OK,
-					     NULL);
-	list = gtk_list_box_new();
-	gtk_list_box_set_selection_mode(GTK_LIST_BOX(list),
-					GTK_SELECTION_SINGLE);
-	fonts = bitmap_font_list();
-	for (node = fonts; node; node = node->next)
-	{
-		GtkWidget *row = gtk_label_new((gchar *) node->data);
-
-		gtk_label_set_xalign(GTK_LABEL(row), 0.0);
-		gtk_list_box_append(GTK_LIST_BOX(list), row);
-		if (g_ascii_strcasecmp((gchar *) node->data,
-				       gtk_editable_get_text(GTK_EDITABLE(entry))) == 0)
-			current_row = index;
-		index++;
-	}
-	g_list_free_full(fonts, g_free);
-	if (current_row >= 0)
-		gtk_list_box_select_row(GTK_LIST_BOX(list),
-					gtk_list_box_get_row_at_index(
-						GTK_LIST_BOX(list),
-						current_row));
-
-	scroller = gtk_scrolled_window_new();
-	gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(scroller), list);
-	gtk_widget_set_size_request(scroller, 420, 300);
-	gtk_box_append(GTK_BOX(gtk_dialog_get_content_area(
-				GTK_DIALOG(dialog))), scroller);
-
-	g_object_set_data(G_OBJECT(dialog), "bitmap-font-list", list);
-	g_signal_connect(dialog, "response",
-			 G_CALLBACK(font_list_response), entry);
-	gtk_widget_show(dialog);
 }
 
 static void playlist_font_browse(GtkWidget *button, gpointer data)
@@ -290,8 +233,8 @@ static void playlist_font_browse(GtkWidget *button, gpointer data)
 	PrefsOptions *options = data;
 
 	(void) button;
-	font_browse_dialog(_("Select playlist font:"),
-			   GTK_ENTRY(options->playlist_font_entry));
+	prefs_font_browse_dialog(_("Select playlist font:"),
+				 GTK_ENTRY(options->playlist_font_entry));
 }
 
 static void mainwin_font_browse(GtkWidget *button, gpointer data)
@@ -299,8 +242,8 @@ static void mainwin_font_browse(GtkWidget *button, gpointer data)
 	PrefsOptions *options = data;
 
 	(void) button;
-	font_browse_dialog(_("Select main window font:"),
-			   GTK_ENTRY(options->mainwin_font_entry));
+	prefs_font_browse_dialog(_("Select main window font:"),
+				 GTK_ENTRY(options->mainwin_font_entry));
 }
 
 static GtkWidget *build_fonts_page(PrefsOptions *options)
@@ -316,7 +259,7 @@ static GtkWidget *build_fonts_page(PrefsOptions *options)
 	options_vbox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
 	margins(options_vbox, 5);
 	gtk_frame_set_child(GTK_FRAME(options_frame), options_vbox);
-	fontset = option_new_with_label(options, &cfg.use_fontsets,
+	fontset = option_new_with_label(options, "use_fontsets",
 		_("Use fontsets (Enable for multi-byte charset support)"));
 	xmms_box_pack_start(GTK_BOX(options_vbox), fontset, TRUE, 0);
 
@@ -342,7 +285,7 @@ static GtkWidget *build_fonts_page(PrefsOptions *options)
 	margins(mainwin_vbox, 5);
 	gtk_frame_set_child(GTK_FRAME(mainwin_frame), mainwin_vbox);
 
-	xfont = option_new_with_label(options, &cfg.mainwin_use_xfont,
+	xfont = option_new_with_label(options, "mainwin_use_xfont",
 				      _("Use X font"));
 	xmms_box_pack_start(GTK_BOX(mainwin_vbox), xfont, TRUE, 0);
 
@@ -400,10 +343,11 @@ static GtkWidget *build_title_page(PrefsOptions *options)
 	return page;
 }
 
-PrefsOptions *prefs_options_new(void)
+PrefsOptions *prefs_options_new(PrefsClient *client)
 {
 	PrefsOptions *options = g_new0(PrefsOptions, 1);
 
+	options->client = client;
 	options->options_page = build_options_page(options);
 	options->fonts_page = build_fonts_page(options);
 	options->title_page = build_title_page(options);
@@ -426,58 +370,126 @@ GtkWidget *prefs_options_title_page(PrefsOptions *options)
 	return options->title_page;
 }
 
-void prefs_options_read(PrefsOptions *options)
+static gboolean read_text_entry(PrefsOptions *options, const gchar *key,
+				GtkWidget *entry)
 {
-	char temp[10];
-	GList *node;
+	gchar *text = NULL;
+	gboolean ok;
 
-	options->is_opening = TRUE;
-	gtk_editable_set_text(GTK_EDITABLE(options->playlist_font_entry),
-			      cfg.playlist_font);
-	gtk_editable_set_text(GTK_EDITABLE(options->mainwin_font_entry),
-			      cfg.mainwin_font);
-	gtk_editable_set_text(GTK_EDITABLE(options->title_entry),
-			      cfg.gentitle_format);
-	sprintf(temp, "%u", cfg.snap_distance);
-	gtk_editable_set_text(GTK_EDITABLE(options->snap_entry), temp);
-	for (node = options->option_list; node; node = node->next)
+	ok = prefs_client_config_get_string(options->client, "xmms", key,
+					    &text);
+	if (!ok)
 	{
-		struct option_info *info = node->data;
-
-		gtk_check_button_set_active(GTK_CHECK_BUTTON(info->button),
-					    *(info->cfg));
+		g_free(text);
+		return FALSE;
 	}
-	sprintf(temp, "%d", cfg.pause_between_songs_time);
-	gtk_editable_set_text(GTK_EDITABLE(options->pause_entry), temp);
-	gtk_spin_button_set_value(GTK_SPIN_BUTTON(options->mouse_spin),
-				  cfg.mouse_change);
-	options->is_opening = FALSE;
+	gtk_editable_set_text(GTK_EDITABLE(entry), text);
+	g_free(text);
+	return TRUE;
 }
 
-void prefs_options_write(PrefsOptions *options)
+static gboolean read_int_entry(PrefsOptions *options, const gchar *key,
+			       GtkWidget *entry, gboolean unsigned_text)
+{
+	gchar *text;
+	gint value;
+
+	if (!prefs_client_config_get_int_value(options->client, "xmms", key,
+					       &value))
+		return FALSE;
+	if (unsigned_text)
+		text = g_strdup_printf("%u", (guint) MAX(value, 0));
+	else
+		text = g_strdup_printf("%d", value);
+	gtk_editable_set_text(GTK_EDITABLE(entry), text);
+	g_free(text);
+	return TRUE;
+}
+
+gboolean prefs_options_read(PrefsOptions *options)
 {
 	GList *node;
+	gint value;
+	gboolean ok = FALSE;
 
-	g_free(cfg.playlist_font);
-	g_free(cfg.mainwin_font);
-	g_free(cfg.gentitle_format);
+	options->is_opening = TRUE;
+	if (!read_text_entry(options, "playlist_font",
+			     options->playlist_font_entry) ||
+	    !read_text_entry(options, "mainwin_font",
+			     options->mainwin_font_entry) ||
+	    !read_text_entry(options, "generic_title_format",
+			     options->title_entry) ||
+	    !read_int_entry(options, "snap_distance", options->snap_entry,
+			    TRUE))
+		goto done;
+	for (node = options->option_list; node; node = node->next)
+	{
+		struct option_info *info = node->data;
+		gboolean active;
+
+		if (!prefs_client_config_get_bool_value(options->client, "xmms",
+							info->key, &active))
+			goto done;
+		gtk_check_button_set_active(GTK_CHECK_BUTTON(info->button),
+					    active);
+	}
+	if (!read_int_entry(options, "pause_between_songs_time",
+			    options->pause_entry, FALSE) ||
+	    !prefs_client_config_get_int_value(options->client, "xmms",
+					       "mouse_wheel_change", &value))
+		goto done;
+	gtk_spin_button_set_value(GTK_SPIN_BUTTON(options->mouse_spin), value);
+	ok = TRUE;
+
+done:
+	options->is_opening = FALSE;
+	return ok;
+}
+
+gboolean prefs_options_write(PrefsOptions *options)
+{
+	GList *node;
+	gboolean ok = TRUE;
+
 	for (node = options->option_list; node; node = node->next)
 	{
 		struct option_info *info = node->data;
 
-		*(info->cfg) = gtk_check_button_get_active
-			(GTK_CHECK_BUTTON(info->button));
+		if (!prefs_client_config_set_bool(options->client, "xmms",
+						  info->key,
+						  gtk_check_button_get_active(
+						     GTK_CHECK_BUTTON(
+							     info->button))))
+			ok = FALSE;
 	}
-	cfg.snap_distance = CLAMP(atoi(gtk_editable_get_text
-		(GTK_EDITABLE(options->snap_entry))), 0, 1000);
-	cfg.playlist_font = g_strdup(gtk_editable_get_text
-		(GTK_EDITABLE(options->playlist_font_entry)));
-	cfg.mainwin_font = g_strdup(gtk_editable_get_text
-		(GTK_EDITABLE(options->mainwin_font_entry)));
-	cfg.gentitle_format = g_strdup(gtk_editable_get_text
-		(GTK_EDITABLE(options->title_entry)));
-	cfg.pause_between_songs_time = CLAMP(atoi(gtk_editable_get_text
-		(GTK_EDITABLE(options->pause_entry))), 0, 1000);
-	cfg.mouse_change = gtk_spin_button_get_value_as_int
-		(GTK_SPIN_BUTTON(options->mouse_spin));
+	if (!prefs_client_config_set_int(options->client, "xmms",
+		"snap_distance",
+		CLAMP(atoi(gtk_editable_get_text(
+			GTK_EDITABLE(options->snap_entry))), 0, 1000)))
+		ok = FALSE;
+	if (!prefs_client_config_set_string(options->client, "xmms",
+		"playlist_font",
+		gtk_editable_get_text(GTK_EDITABLE(
+			options->playlist_font_entry))))
+		ok = FALSE;
+	if (!prefs_client_config_set_string(options->client, "xmms",
+		"mainwin_font",
+		gtk_editable_get_text(GTK_EDITABLE(
+			options->mainwin_font_entry))))
+		ok = FALSE;
+	if (!prefs_client_config_set_string(options->client, "xmms",
+		"generic_title_format",
+		gtk_editable_get_text(GTK_EDITABLE(options->title_entry))))
+		ok = FALSE;
+	if (!prefs_client_config_set_int(options->client, "xmms",
+		"pause_between_songs_time",
+		CLAMP(atoi(gtk_editable_get_text(
+			GTK_EDITABLE(options->pause_entry))), 0, 1000)))
+		ok = FALSE;
+	if (!prefs_client_config_set_int(options->client, "xmms",
+		"mouse_wheel_change",
+		gtk_spin_button_get_value_as_int(
+			GTK_SPIN_BUTTON(options->mouse_spin))))
+		ok = FALSE;
+	return ok;
 }

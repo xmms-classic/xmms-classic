@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: xmms VERSION\n"
 "Report-Msgid-Bugs-To: http://bugs.xmms.org\n"
-"POT-Creation-Date: 2007-11-16 23:53+0100\n"
+"POT-Creation-Date: 2026-12-13 21:58+0800\n"
 "PO-Revision-Date: 20.03.2003. 22:05\n"
 "Last-Translator: Amila Akagić <bono@linux.org.ba>\n"
 "Language-Team: Bosnian <lokal@lugbih.org>\n"
@@ -34,73 +34,73 @@ msgstr ""
 "\n"
 "Surround eho napravio Carl van Schaik 1999"
 
-#: Effect/echo_plugin/gui.c:22
+#: Effect/echo_plugin/gui.c:27
 msgid "About Echo Plugin"
 msgstr "O Eho priključku"
 
-#: Effect/echo_plugin/gui.c:23 Effect/echo_plugin/gui.c:135
-#: Effect/stereo_plugin/stereo.c:56 Effect/stereo_plugin/stereo.c:120
-#: Effect/voice/about.c:35 General/ir/about.c:51 General/ir/configure.c:205
-#: General/ir/configure.c:376 General/joystick/about.c:35
-#: General/joystick/configure.c:272 General/song_change/song_change.c:340
-#: Input/cdaudio/cddb.c:734 Input/cdaudio/cddb.c:742 Input/cdaudio/cddb.c:750
-#: Input/cdaudio/cddb.c:774 Input/cdaudio/configure.c:673
-#: Input/mikmod/plugin.c:125 Input/mikmod/plugin.c:616
-#: Input/mpg123/configure.c:586 Input/mpg123/fileinfo.c:138
-#: Input/mpg123/fileinfo.c:193 Input/mpg123/http.c:208
-#: Input/mpg123/mpg123.c:1151 Input/tonegen/tonegen.c:55
-#: Input/vorbis/configure.c:449 Input/vorbis/fileinfo.c:210
-#: Input/vorbis/http.c:208 Input/vorbis/vorbis.c:778
-#: Output/disk_writer/disk_writer.c:145 Output/disk_writer/disk_writer.c:438
-#: Output/alsa/about.c:46 Output/alsa/configure.c:437
-#: Visualization/blur_scope/config.c:101
-#: Visualization/opengl_spectrum/configure.c:73 libxmms/dirbrowser.c:342
-#: xmms/equalizer.c:1371 xmms/equalizer.c:1377 xmms/equalizer.c:1441
-#: xmms/equalizer.c:1450 xmms/equalizer.c:1701 xmms/input.c:254
-#: xmms/main.c:3529 xmms/playlistwin.c:733 xmms/playlistwin.c:844
-#: xmms/playlistwin.c:1428 xmms/playlistwin.c:1481 xmms/prefswin.c:310
-#: xmms/prefswin.c:1158 xmms/util.c:582
+#: Effect/echo_plugin/gui.c:28 Effect/echo_plugin/gui.c:127
+#: Effect/stereo_plugin/stereo.c:61 Effect/stereo_plugin/stereo.c:120
+#: Effect/voice/about.c:40 General/ir/about.c:65 General/ir/configure.c:217
+#: General/ir/configure.c:386 General/joystick/about.c:40
+#: General/joystick/configure.c:283 General/song_change/song_change.c:353
+#: Input/cdaudio/cddb.c:801 Input/cdaudio/cddb.c:807 Input/cdaudio/cddb.c:815
+#: Input/cdaudio/configure.c:635 Input/mikmod/plugin.c:95
+#: Input/mikmod/plugin.c:540 Input/mpg123/configure.c:546
+#: Input/mpg123/fileinfo.c:197 Input/mpg123/fileinfo.c:252
+#: Input/mpg123/http.c:210 Input/mpg123/mpg123.c:1155
+#: Input/tonegen/tonegen.c:59 Input/vorbis/configure.c:466
+#: Input/vorbis/fileinfo.c:217 Input/vorbis/http.c:211
+#: Input/vorbis/vorbis.c:694 Output/disk_writer/disk_writer.c:214
+#: Output/disk_writer/disk_writer.c:472 Output/alsa/about.c:53
+#: Output/alsa/configure.c:562 Visualization/blur_scope/config.c:109
+#: Visualization/opengl_spectrum/configure.c:83 libxmms/dirbrowser.c:612
+#: prefs/prefs_options.c:49 prefs/prefs_window.c:34 prefs/prefs_window.c:135
+#: xmms/eq_presets_dialog.c:347 xmms/eq_presets_dialog.c:360
+#: xmms/eq_presets_dialog.c:382 xmms/eq_presets_dialog.c:406
+#: xmms/eq_configure.c:150 xmms/input.c:249 xmms/mainwin_idle.c:34
+#: xmms/util_addurl.c:118
 msgid "OK"
 msgstr ""
 
-#: Effect/echo_plugin/gui.c:74
+#: Effect/echo_plugin/gui.c:79
 msgid "Configure Echo"
 msgstr "Podesi eho"
 
-#: Effect/echo_plugin/gui.c:87
+#: Effect/echo_plugin/gui.c:94
 msgid "Delay: (ms)"
 msgstr "Kašnjenje: (ms)"
 
-#: Effect/echo_plugin/gui.c:92
+#: Effect/echo_plugin/gui.c:98
 msgid "Feedback: (%)"
 msgstr "Povrat: (%)"
 
-#: Effect/echo_plugin/gui.c:97
+#: Effect/echo_plugin/gui.c:102
 msgid "Volume: (%)"
 msgstr "Jačina: (%)"
 
-#: Effect/echo_plugin/gui.c:120
+#: Effect/echo_plugin/gui.c:121
 msgid "Surround echo"
 msgstr "Surround eho"
 
-#: Effect/echo_plugin/gui.c:143 Effect/stereo_plugin/stereo.c:129
-#: General/ir/configure.c:212 General/ir/configure.c:383
-#: General/joystick/configure.c:279 General/song_change/song_change.c:346
-#: Input/cdaudio/cddb.c:778 Input/cdaudio/configure.c:682
-#: Input/mikmod/plugin.c:623 Input/mpg123/configure.c:592
-#: Input/mpg123/fileinfo.c:442 Input/vorbis/configure.c:455
-#: Input/vorbis/fileinfo.c:714 Output/disk_writer/disk_writer.c:445
-#: Output/alsa/configure.c:443 Visualization/blur_scope/config.c:109
-#: Visualization/opengl_spectrum/configure.c:80 libxmms/dirbrowser.c:351
-#: xmms/equalizer.c:1371 xmms/equalizer.c:1377 xmms/equalizer.c:1441
-#: xmms/equalizer.c:1450 xmms/equalizer.c:1705 xmms/main.c:1519
-#: xmms/playlistwin.c:791 xmms/playlistwin.c:1482 xmms/prefswin.c:1162
-#: xmms/util.c:602
+#: Effect/echo_plugin/gui.c:132 Effect/stereo_plugin/stereo.c:125
+#: General/ir/configure.c:223 General/ir/configure.c:391
+#: General/joystick/configure.c:288 General/song_change/song_change.c:358
+#: Input/cdaudio/configure.c:643 Input/mikmod/plugin.c:544
+#: Input/mpg123/configure.c:550 Input/mpg123/fileinfo.c:513
+#: Input/vorbis/configure.c:470 Input/vorbis/fileinfo.c:846
+#: Output/disk_writer/disk_writer.c:479 Output/alsa/configure.c:567
+#: Visualization/blur_scope/config.c:116
+#: Visualization/opengl_spectrum/configure.c:88 libxmms/dirbrowser.c:617
+#: prefs/prefs_window.c:139 xmms/eq_presets_dialog.c:347
+#: xmms/eq_presets_dialog.c:360 xmms/eq_presets_dialog.c:382
+#: xmms/eq_presets_dialog.c:406 xmms/eq_configure.c:153
+#: xmms/mainwin_dialogs.c:115 xmms/util_addurl.c:134
 msgid "Cancel"
 msgstr "Odustani"
 
-#: Effect/echo_plugin/gui.c:150 Effect/stereo_plugin/stereo.c:136
-#: General/joystick/configure.c:285 xmms/equalizer.c:1711 xmms/prefswin.c:1166
+#: Effect/echo_plugin/gui.c:136 Effect/stereo_plugin/stereo.c:129
+#: General/joystick/configure.c:292 prefs/prefs_window.c:143
+#: xmms/eq_configure.c:157
 msgid "Apply"
 msgstr "Primijeni"
 
@@ -114,28 +114,28 @@ msgstr ""
 "\n"
 "napravio Johan Levin 1999."
 
-#: Effect/stereo_plugin/stereo.c:35
+#: Effect/stereo_plugin/stereo.c:40
 #, c-format
 msgid "Extra Stereo Plugin %s"
 msgstr "Extra Stereo priključak %s"
 
-#: Effect/stereo_plugin/stereo.c:55
+#: Effect/stereo_plugin/stereo.c:60
 msgid "About Extra Stereo Plugin"
 msgstr "O Extra Stereo priključku"
 
-#: Effect/stereo_plugin/stereo.c:97
+#: Effect/stereo_plugin/stereo.c:102
 msgid "Configure Extra Stereo"
 msgstr "Podesi Extra Stereo"
 
-#: Effect/stereo_plugin/stereo.c:99
+#: Effect/stereo_plugin/stereo.c:104
 msgid "Effect intensity:"
 msgstr "Intenzitet efekta:"
 
-#: Effect/voice/about.c:31
+#: Effect/voice/about.c:36
 msgid "About Voice Removal Plugin"
 msgstr "O priključku za uklanjanje glasa"
 
-#: Effect/voice/about.c:32
+#: Effect/voice/about.c:37
 msgid ""
 "XMMS Voice Removal Plugin\n"
 "\n"
@@ -146,21 +146,20 @@ msgstr ""
 "Jednostavan priključak za uklanjanje glasa. Napravio Anders Carlsson "
 "<andersca@gnu.org>"
 
-#: Effect/voice/voice.c:23
+#: Effect/voice/voice.c:20
 #, c-format
 msgid "Voice removal plugin %s"
 msgstr "Priključak za uklanjanje glasa %s"
 
-#: General/ir/about.c:27 xmms/prefswin.c:775 xmms/prefswin.c:808
-#: xmms/prefswin.c:850 xmms/prefswin.c:895 xmms/prefswin.c:945
+#: General/ir/about.c:33 prefs/prefplugin.c:312
 msgid "About"
 msgstr "O programu"
 
-#: General/ir/about.c:35
+#: General/ir/about.c:43
 msgid "XMMS IRman Plugin:"
 msgstr "XMMS IRman priključak:"
 
-#: General/ir/about.c:41
+#: General/ir/about.c:52
 msgid ""
 "Created by Charles Sielski <stray@teklabs.net>\n"
 "Control XMMS with your TV / VCR / Stereo remote \n"
@@ -170,11 +169,11 @@ msgstr ""
 "Upravljajte XMMS-om sa daljinskim za TV/ Video/ Liniju \n"
 "IRman stranica - http://www.evation.com/irman/"
 
-#: General/ir/configure.c:27 xmms/util.c:885
+#: General/ir/configure.c:27 xmms/util_filebrowser.c:439
 msgid "Play"
 msgstr "Sviraj"
 
-#: General/ir/configure.c:27 General/joystick/configure.c:26
+#: General/ir/configure.c:27 General/joystick/configure.c:25
 msgid "Stop"
 msgstr "Stani"
 
@@ -206,15 +205,15 @@ msgstr "Traži +5s"
 msgid "Vol -"
 msgstr "Jač -"
 
-#: General/ir/configure.c:30 General/joystick/configure.c:28
+#: General/ir/configure.c:30 General/joystick/configure.c:27
 msgid "Shuffle"
 msgstr "Nasumice"
 
-#: General/ir/configure.c:30 General/joystick/configure.c:29
+#: General/ir/configure.c:30 General/joystick/configure.c:28
 msgid "Repeat"
 msgstr "Ponovi"
 
-#: General/ir/configure.c:30 xmms/prefswin.c:1070
+#: General/ir/configure.c:30 prefs/prefs_options.c:266
 msgid "Playlist"
 msgstr "Lista pjesama"
 
@@ -262,59 +261,59 @@ msgstr "8"
 msgid "9"
 msgstr "9"
 
-#: General/ir/configure.c:146
+#: General/ir/configure.c:151
 #, c-format
 msgid "`%s' Button Setup"
 msgstr "Podešavanje dugmeta `%s'"
 
-#: General/ir/configure.c:156
+#: General/ir/configure.c:163
 msgid "Enter code or use remote"
 msgstr "Unesite kod ili koristite udaljeni"
 
-#: General/ir/configure.c:255
+#: General/ir/configure.c:262
 msgid "XMMS IRman Configuration"
 msgstr "XMMS podešavanje IRman-a"
 
-#: General/ir/configure.c:269 Input/cdaudio/configure.c:377
-#: Input/cdaudio/configure.c:385
+#: General/ir/configure.c:282 Input/cdaudio/configure.c:385
+#: Input/cdaudio/configure.c:396
 msgid "Device:"
 msgstr "Uređaj:"
 
-#: General/ir/configure.c:278
+#: General/ir/configure.c:294
 msgid "Device: "
 msgstr "Uređaj: "
 
-#: General/ir/configure.c:288
+#: General/ir/configure.c:302
 msgid "IR code length: "
 msgstr "Dužina IR koda: "
 
-#: General/ir/configure.c:301
+#: General/ir/configure.c:310
 msgid "Controls:"
 msgstr "Komande:"
 
-#: General/ir/configure.c:339
+#: General/ir/configure.c:352
 msgid "Playlists:"
 msgstr "Liste pjesama:"
 
-#: General/ir/configure.c:368
+#: General/ir/configure.c:379
 msgid "General"
 msgstr "Uopšte"
 
-#: General/ir/ir.c:50
+#: General/ir/ir.c:46
 #, c-format
 msgid "IRman Control %s"
 msgstr "IRman kontrola %s"
 
-#: General/ir/ir.c:189
+#: General/ir/ir.c:180
 #, c-format
 msgid "unable to open port `%s' (%s)\n"
 msgstr "ne mogu otvoriti port `%s' (%s)\n"
 
-#: General/joystick/about.c:28
+#: General/joystick/about.c:33
 msgid "About Joystick Driver"
 msgstr "O drajverima za Džojstik"
 
-#: General/joystick/about.c:29
+#: General/joystick/about.c:34
 msgid ""
 "Joystick Control Plugin\n"
 "\n"
@@ -335,97 +334,97 @@ msgstr ""
 "\n"
 " Upravljajte XMMS-om sa jednim ili dva Džojstika.\n"
 
-#: General/joystick/configure.c:26
+#: General/joystick/configure.c:25
 msgid "Play/Pause"
 msgstr "Sviraj/Pauza"
 
-#: General/joystick/configure.c:26
+#: General/joystick/configure.c:25
 msgid "Next Track"
 msgstr "Sljedeća"
 
-#: General/joystick/configure.c:26
+#: General/joystick/configure.c:25
 msgid "Prev Track"
 msgstr "Prethodna"
 
-#: General/joystick/configure.c:27
+#: General/joystick/configure.c:26
 msgid "Fwd 5 tracks"
 msgstr "5 pjesama naprijed"
 
-#: General/joystick/configure.c:27
+#: General/joystick/configure.c:26
 msgid "Back 5 tracks"
 msgstr "5 pjesama nazad"
 
-#: General/joystick/configure.c:27
+#: General/joystick/configure.c:26
 msgid "Volume Up"
 msgstr "Pojačaj"
 
-#: General/joystick/configure.c:28
+#: General/joystick/configure.c:27
 msgid "Volume Down"
 msgstr "Utišaj"
 
-#: General/joystick/configure.c:28
+#: General/joystick/configure.c:27
 msgid "Forward 5s"
 msgstr "Naprijed 5s"
 
-#: General/joystick/configure.c:28
+#: General/joystick/configure.c:27
 msgid "Rewind 5s"
 msgstr "Vrati 5s"
 
-#: General/joystick/configure.c:29
+#: General/joystick/configure.c:28
 msgid "Alternate"
 msgstr "Pomoćna"
 
-#: General/joystick/configure.c:29
+#: General/joystick/configure.c:28
 msgid "Nothing"
 msgstr "Ništa"
 
-#: General/joystick/configure.c:94
+#: General/joystick/configure.c:121
 msgid "XMMS Joystick Configuration"
 msgstr "Podešavanje XMMS džojstika"
 
-#: General/joystick/configure.c:118
+#: General/joystick/configure.c:155
 msgid "Devices:"
 msgstr "Uređaji:"
 
-#: General/joystick/configure.c:128
+#: General/joystick/configure.c:167
 msgid "Joystick 1:"
 msgstr "Džojstik 1:"
 
-#: General/joystick/configure.c:140
+#: General/joystick/configure.c:176
 msgid "Joystick 2:"
 msgstr "Džojstik 2:"
 
-#: General/joystick/configure.c:152
+#: General/joystick/configure.c:185
 msgid "Sensitivity (10-32767):"
 msgstr "Osjetljivost (10-32767):"
 
-#: General/joystick/configure.c:183
+#: General/joystick/configure.c:213
 msgid "Directionals:"
 msgstr "Smjernice:"
 
-#: General/joystick/configure.c:208
+#: General/joystick/configure.c:232
 msgid "Directionals (alternate):"
 msgstr "Smjernice (dodatne):"
 
-#: General/joystick/configure.c:233
+#: General/joystick/configure.c:251
 msgid "Buttons:"
 msgstr "Dugmad:"
 
-#: General/joystick/configure.c:244
+#: General/joystick/configure.c:267
 #, c-format
 msgid "Button %d:"
 msgstr "Dugme %d:"
 
-#: General/joystick/joy.c:60
+#: General/joystick/joy.c:56
 #, c-format
 msgid "Joystick Control %s"
 msgstr "Kontrola džojstikom %s"
 
-#: General/joystick/joy.c:159
+#: General/joystick/joy.c:150
 msgid "Joystick Control"
 msgstr "Kontrola džojstika"
 
-#: General/joystick/joy.c:220 General/joystick/joy.c:270
+#: General/joystick/joy.c:209 General/joystick/joy.c:259
 msgid ""
 "\n"
 "Joystick Control: error reading"
@@ -438,56 +437,56 @@ msgstr ""
 msgid "Song Change %s"
 msgstr "Promjena pjesme %s"
 
-#: General/song_change/song_change.c:134 xmms/prefswin.c:301
+#: General/song_change/song_change.c:139 prefs/prefs_options.c:40
 msgid "Warning"
 msgstr "Upozorenje"
 
-#: General/song_change/song_change.c:145
+#: General/song_change/song_change.c:153
 msgid ""
 "Filename and song title tags should be inside double quotes (\").  Not doing "
 "so might be a security risk.  Continue anyway?"
 msgstr ""
 
-#: General/song_change/song_change.c:158 Input/mpg123/fileinfo.c:283
+#: General/song_change/song_change.c:166 Input/mpg123/fileinfo.c:367
 msgid "Yes"
 msgstr "Da"
 
-#: General/song_change/song_change.c:168 Input/mpg123/fileinfo.c:282
+#: General/song_change/song_change.c:174 Input/mpg123/fileinfo.c:366
 msgid "No"
 msgstr "Ne"
 
-#: General/song_change/song_change.c:231
+#: General/song_change/song_change.c:234
 msgid "Song Change Configuration"
 msgstr "Podešavanje za promjenu pjesme"
 
-#: General/song_change/song_change.c:238
+#: General/song_change/song_change.c:244
 #, fuzzy
 msgid "Commands"
 msgstr "Naredba:"
 
-#: General/song_change/song_change.c:245
+#: General/song_change/song_change.c:254
 #, fuzzy
 msgid "Shell-command to run when xmms starts a new song."
 msgstr ""
 "Pokreni ovu shell-naredbu kada xmms stigne do kraja liste za reprodukciju."
 
-#: General/song_change/song_change.c:254 General/song_change/song_change.c:277
-#: General/song_change/song_change.c:300
+#: General/song_change/song_change.c:263 General/song_change/song_change.c:288
+#: General/song_change/song_change.c:313
 msgid "Command:"
 msgstr "Naredba:"
 
-#: General/song_change/song_change.c:268
+#: General/song_change/song_change.c:279
 #, fuzzy
 msgid "Shell-command to run toward the end of a song."
 msgstr ""
 "Pokreni ovu shell-naredbu kada xmms stigne do kraja liste za reprodukciju."
 
-#: General/song_change/song_change.c:290
+#: General/song_change/song_change.c:303
 msgid "Shell-command to run when xmms reaches the end of the playlist."
 msgstr ""
 "Pokreni ovu shell-naredbu kada xmms stigne do kraja liste za reprodukciju."
 
-#: General/song_change/song_change.c:313
+#: General/song_change/song_change.c:328
 #, c-format
 msgid ""
 "You can use the following format strings which will be substituted before "
@@ -503,77 +502,86 @@ msgid ""
 "%%p: Currently playing (1 or 0)"
 msgstr ""
 
-#: Input/cdaudio/cdaudio.c:162
+#: Input/cdaudio/cdaudio.c:112
 #, c-format
 msgid "CD Audio Player %s"
 msgstr "CD player %s"
 
-#: Input/cdaudio/cdaudio.c:567 Input/cdaudio/cdaudio.c:576
+#: Input/cdaudio/cdaudio.c:443 Input/cdaudio/cdaudio.c:452
 #, c-format
 msgid "CD Audio Track %02u"
 msgstr "CD pjesma %02u"
 
-#: Input/cdaudio/cddb.c:722
+#: Input/cdaudio/cddb.c:789
 msgid "Server"
 msgstr "Server"
 
-#: Input/cdaudio/cddb.c:723
+#: Input/cdaudio/cddb.c:790
 #, fuzzy
 msgid "Latitude"
 msgstr "Latino"
 
-#: Input/cdaudio/cddb.c:724
+#: Input/cdaudio/cddb.c:791
 msgid "Longitude"
 msgstr ""
 
-#: Input/cdaudio/cddb.c:725
+#: Input/cdaudio/cddb.c:792
 #, fuzzy
 msgid "Description"
 msgstr "Opis:"
 
-#: Input/cdaudio/cddb.c:732 Input/cdaudio/cddb.c:738 Input/cdaudio/cddb.c:748
+#: Input/cdaudio/cddb.c:799 Input/cdaudio/cddb.c:803 Input/cdaudio/cddb.c:813
 #, fuzzy
 msgid "CDDB"
 msgstr "CDDB:"
 
-#: Input/cdaudio/cddb.c:733
+#: Input/cdaudio/cddb.c:800
 msgid "Unable to connect to CDDB-server"
 msgstr ""
 
-#: Input/cdaudio/cddb.c:739
+#: Input/cdaudio/cddb.c:804
 msgid ""
 "Can't get server list from the current CDDB-server\n"
 "Unsupported CDDB protocol level"
 msgstr ""
 
-#: Input/cdaudio/cddb.c:749
+#: Input/cdaudio/cddb.c:814
 #, fuzzy
 msgid "No site information available"
 msgstr "Stereo (ako postoji)"
 
-#: Input/cdaudio/cddb.c:757
+#: Input/cdaudio/cddb.c:821
 #, fuzzy
 msgid "CDDB servers"
 msgstr "CDDB server:"
 
-#: Input/cdaudio/cddb.c:877 xmms/about.c:348 xmms/equalizer.c:1504
-#: xmms/equalizer.c:1508 xmms/input.c:431 xmms/main.c:1963 xmms/main.c:2346
-#: xmms/skinwin.c:86 xmms/util.c:873
+#: Input/cdaudio/cddb.c:823 prefs/prefs_font.c:40
+msgid "_OK"
+msgstr ""
+
+#: Input/cdaudio/cddb.c:824 prefs/prefs_font.c:39
+#, fuzzy
+msgid "_Cancel"
+msgstr "Odustani"
+
+#: Input/cdaudio/cddb.c:974 xmms/about.c:344 xmms/eq_presets_dialog.c:427
+#: xmms/eq_presets_dialog.c:438 xmms/input.c:428 xmms/mainwin_jtf.c:234
+#: xmms/mainwin_queue.c:254 xmms/skinwin.c:100 xmms/util_filebrowser.c:448
 msgid "Close"
 msgstr "Zatvori"
 
-#: Input/cdaudio/cdinfo.c:146 Input/cdaudio/cdinfo.c:147
-#: Input/cdaudio/cdinfo.c:148
+#: Input/cdaudio/cdinfo.c:102 Input/cdaudio/cdinfo.c:103
+#: Input/cdaudio/cdinfo.c:104
 msgid "(unknown)"
 msgstr "(nepoznato)"
 
-#: Input/cdaudio/configure.c:187 Input/cdaudio/configure.c:202
-#: Input/cdaudio/configure.c:536
+#: Input/cdaudio/configure.c:197 Input/cdaudio/configure.c:211
+#: Input/cdaudio/configure.c:531
 #, c-format
 msgid "Drive %d"
 msgstr "Drajver %d"
 
-#: Input/cdaudio/configure.c:249
+#: Input/cdaudio/configure.c:258
 #, c-format
 msgid ""
 "Failed to open device %s\n"
@@ -584,7 +592,7 @@ msgstr ""
 "Greška:  %s\n"
 "\n"
 
-#: Input/cdaudio/configure.c:257
+#: Input/cdaudio/configure.c:266
 msgid ""
 "Failed to read \"Table of Contents\"\n"
 "Maybe no disc in the drive?\n"
@@ -594,7 +602,7 @@ msgstr ""
 "Možda nema diska u uređaju?\n"
 "\n"
 
-#: Input/cdaudio/configure.c:262
+#: Input/cdaudio/configure.c:271
 #, c-format
 msgid ""
 "Device %s OK.\n"
@@ -603,12 +611,12 @@ msgstr ""
 "Uređaj %s je u redu.\n"
 "Disk ima %d pjesama"
 
-#: Input/cdaudio/configure.c:271
+#: Input/cdaudio/configure.c:280
 #, c-format
 msgid " (%d data tracks)"
 msgstr " (%d pjesama)"
 
-#: Input/cdaudio/configure.c:273
+#: Input/cdaudio/configure.c:282
 #, fuzzy, c-format
 msgid ""
 "\n"
@@ -618,24 +626,24 @@ msgstr ""
 "Ukupna dužina: %d:%d\n"
 "\n"
 
-#: Input/cdaudio/configure.c:279
+#: Input/cdaudio/configure.c:287
 msgid "Digital audio extraction not tested as the disc has no audio tracks\n"
 msgstr ""
 
-#: Input/cdaudio/configure.c:296
+#: Input/cdaudio/configure.c:304
 msgid ""
 "Digital audio extraction test: OK\n"
 "\n"
 msgstr ""
 
-#: Input/cdaudio/configure.c:300
+#: Input/cdaudio/configure.c:308
 #, c-format
 msgid ""
 "Digital audio extraction test failed: %s\n"
 "\n"
 msgstr ""
 
-#: Input/cdaudio/configure.c:313
+#: Input/cdaudio/configure.c:318
 #, c-format
 msgid ""
 "Failed to check directory %s\n"
@@ -644,56 +652,52 @@ msgstr ""
 "Nisam uspio provjeriti direktorij %s\n"
 "Greška: %s"
 
-#: Input/cdaudio/configure.c:321
+#: Input/cdaudio/configure.c:326
 #, fuzzy, c-format
 msgid "Error: %s exists, but is not a directory"
 msgstr "Greška: %s postoji, ali nije direktorij"
 
-#: Input/cdaudio/configure.c:326
+#: Input/cdaudio/configure.c:331
 #, c-format
 msgid "Directory %s OK."
 msgstr "Direktorij %s je u redu."
 
-#: Input/cdaudio/configure.c:330
+#: Input/cdaudio/configure.c:335
 #, c-format
 msgid "Directory %s exists, but you do not have permission to access it."
 msgstr ""
 
-#: Input/cdaudio/configure.c:394
+#: Input/cdaudio/configure.c:404
 msgid "Directory:"
 msgstr "Direktorij:"
 
-#: Input/cdaudio/configure.c:403
+#: Input/cdaudio/configure.c:412
 #, fuzzy
 msgid "Play mode:"
 msgstr "/Sviraj datoteku"
 
-#: Input/cdaudio/configure.c:409
+#: Input/cdaudio/configure.c:419
 msgid "Analog"
 msgstr ""
 
-#: Input/cdaudio/configure.c:412
+#: Input/cdaudio/configure.c:422
 msgid "Digital audio extraction"
 msgstr ""
 
-#: Input/cdaudio/configure.c:422
+#: Input/cdaudio/configure.c:428
 msgid "Volume control:"
 msgstr "Kontrola jačine zvuka:"
 
-#: Input/cdaudio/configure.c:428
+#: Input/cdaudio/configure.c:435
 msgid "No mixer"
 msgstr "Bez miksera"
 
-#: Input/cdaudio/configure.c:431
+#: Input/cdaudio/configure.c:438
 #, fuzzy
 msgid "CD-ROM drive"
 msgstr "CDROM uređaj"
 
-#: Input/cdaudio/configure.c:434
-msgid "OSS mixer"
-msgstr "OSS mikser"
-
-#: Input/cdaudio/configure.c:458
+#: Input/cdaudio/configure.c:459
 msgid "Check drive..."
 msgstr "Provjerite uređaj..."
 
@@ -701,72 +705,60 @@ msgstr "Provjerite uređaj..."
 msgid "Remove drive"
 msgstr "Ukloni uređaj"
 
-#: Input/cdaudio/configure.c:512
+#: Input/cdaudio/configure.c:507
 msgid "CD Audio Player Configuration"
 msgstr "Podešavanje CD Player-a"
 
-#: Input/cdaudio/configure.c:548
+#: Input/cdaudio/configure.c:544
 msgid "Add drive"
 msgstr "Dodaj uređaj"
 
-#: Input/cdaudio/configure.c:556
+#: Input/cdaudio/configure.c:551
 msgid "Device"
 msgstr "Uređaj"
 
-#: Input/cdaudio/configure.c:566
+#: Input/cdaudio/configure.c:560
 msgid "CDDB:"
 msgstr "CDDB:"
 
-#: Input/cdaudio/configure.c:577
+#: Input/cdaudio/configure.c:572
 msgid "Use CDDB"
 msgstr "Koristi CDDB"
 
-#: Input/cdaudio/configure.c:581
+#: Input/cdaudio/configure.c:576
 msgid "Get server list"
 msgstr "Daj listu servera"
 
-#: Input/cdaudio/configure.c:583
+#: Input/cdaudio/configure.c:578
 msgid "Show network window"
 msgstr "Pokaži mrežni prozor"
 
-#: Input/cdaudio/configure.c:593
+#: Input/cdaudio/configure.c:586
 msgid "CDDB server:"
 msgstr "CDDB server:"
 
-#: Input/cdaudio/configure.c:608
-msgid "CD Index:"
-msgstr "Index CD-a:"
-
-#: Input/cdaudio/configure.c:615
-msgid "Use CD Index"
-msgstr "Koristi index CD-a"
-
-#: Input/cdaudio/configure.c:622
-msgid "CD Index server:"
-msgstr "Server za index CD-a:"
-
-#: Input/cdaudio/configure.c:637
+#: Input/cdaudio/configure.c:596
 msgid "Track names:"
 msgstr "Nazivi pjesama:"
 
-#: Input/cdaudio/configure.c:643 Input/mpg123/configure.c:560
-#: Input/vorbis/configure.c:371
+#: Input/cdaudio/configure.c:605 Input/mpg123/configure.c:520
+#: Input/vorbis/configure.c:381
 msgid "Override generic titles"
 msgstr "Preskoči generičke naslove"
 
-#: Input/cdaudio/configure.c:656
+#: Input/cdaudio/configure.c:618
 msgid "Name format:"
 msgstr "Format imena:"
 
-#: Input/cdaudio/configure.c:666
+#: Input/cdaudio/configure.c:628
 msgid "CD Info"
 msgstr "CD info"
 
-#: Input/mikmod/plugin.c:91
+#: Input/mikmod/plugin.c:67
 msgid "About mikmod plugin"
 msgstr "O mikmod priključku"
 
-#: Input/mikmod/plugin.c:115
+#: Input/mikmod/plugin.c:92
 msgid ""
 "Mikmod Plugin\n"
 "http://www.multimania.com/miodrag/mikmod/\n"
@@ -776,239 +768,231 @@ msgstr ""
 "http://www.multimania.com/miodrag/mikmod/\n"
 "Za XMMS portovao J. Nick Koston"
 
-#: Input/mikmod/plugin.c:184
+#: Input/mikmod/plugin.c:147
 #, c-format
 msgid "MikMod Player %s"
 msgstr "MikMod Player %s"
 
-#: Input/mikmod/plugin.c:373
+#: Input/mikmod/plugin.c:336
 msgid "Couldn't load mod"
 msgstr "Ne mogu učitati mod"
 
-#: Input/mikmod/plugin.c:436
+#: Input/mikmod/plugin.c:392
 msgid "MikMod Configuration"
 msgstr "Podešavanje MikMod-a"
 
-#: Input/mikmod/plugin.c:460 Input/mpg123/configure.c:262
+#: Input/mikmod/plugin.c:417 Input/mpg123/configure.c:248
 msgid "Resolution:"
 msgstr "Rezolucija:"
 
-#: Input/mikmod/plugin.c:471 Input/mpg123/configure.c:269
+#: Input/mikmod/plugin.c:427 Input/mpg123/configure.c:258
 msgid "16 bit"
 msgstr "16 bita"
 
-#: Input/mikmod/plugin.c:479 Input/mpg123/configure.c:274
+#: Input/mikmod/plugin.c:432 Input/mpg123/configure.c:263
 msgid "8 bit"
 msgstr "8 bita"
 
-#: Input/mikmod/plugin.c:487 Input/mpg123/configure.c:280
+#: Input/mikmod/plugin.c:439 Input/mpg123/configure.c:270
 msgid "Channels:"
 msgstr "Kanali:"
 
-#: Input/mikmod/plugin.c:498 Input/mpg123/fileinfo.c:213
+#: Input/mikmod/plugin.c:449 Input/mpg123/fileinfo.c:272
 msgid "Stereo"
 msgstr "Stereo"
 
-#: Input/mikmod/plugin.c:506 Input/mpg123/configure.c:293
+#: Input/mikmod/plugin.c:454 Input/mpg123/configure.c:286
 msgid "Mono"
 msgstr "Mono"
 
-#: Input/mikmod/plugin.c:514
+#: Input/mikmod/plugin.c:461
 #, fuzzy
 msgid "Downsample:"
 msgstr "Down sample:"
 
-#: Input/mikmod/plugin.c:525 Input/mpg123/configure.c:306
+#: Input/mikmod/plugin.c:471 Input/mpg123/configure.c:303
 msgid "1:1 (44 kHz)"
 msgstr "1:1 (44 kHz)"
 
-#: Input/mikmod/plugin.c:534 Input/mpg123/configure.c:311
+#: Input/mikmod/plugin.c:477 Input/mpg123/configure.c:308
 msgid "1:2 (22 kHz)"
 msgstr "1:2 (22 kHz)"
 
-#: Input/mikmod/plugin.c:542 Input/mpg123/configure.c:316
+#: Input/mikmod/plugin.c:484 Input/mpg123/configure.c:314
 msgid "1:4 (11 kHz)"
 msgstr "1:4 (11 kHz)"
 
-#: Input/mikmod/plugin.c:554
+#: Input/mikmod/plugin.c:493
 msgid "Look for hidden patterns in modules "
 msgstr "Potraži skrivene uzorke u modulima"
 
-#: Input/mikmod/plugin.c:561
+#: Input/mikmod/plugin.c:498
 msgid "Use surround mixing"
 msgstr "Koristi surround miksanje"
 
-#: Input/mikmod/plugin.c:568
+#: Input/mikmod/plugin.c:503
 msgid "Force volume fade at the end of the module"
 msgstr "Forsiraj smanjenje zvuka na kraju modula"
 
-#: Input/mikmod/plugin.c:575
+#: Input/mikmod/plugin.c:508
 msgid "Use interpolation"
 msgstr "Koristi interpolaciju"
 
-#: Input/mikmod/plugin.c:582
+#: Input/mikmod/plugin.c:513
 msgid "Always use filename as title"
 msgstr ""
 
-#: Input/mikmod/plugin.c:589
+#: Input/mikmod/plugin.c:518
 msgid "Default panning separation"
 msgstr "Uobičajeno dijeljenje"
 
-#: Input/mikmod/plugin.c:601
+#: Input/mikmod/plugin.c:529
 msgid "Quality"
 msgstr "Kvalitet"
 
-#: Input/mikmod/plugin.c:606 Input/mpg123/configure.c:367 xmms/equalizer.c:1653
-#: xmms/equalizer.c:1689 xmms/prefswin.c:960 xmms/prefswin.c:1055
-#: xmms/prefswin.c:1062
+#: Input/mikmod/plugin.c:532 Input/mpg123/configure.c:322
+#: prefs/prefs_options.c:137 prefs/prefs_options.c:257 prefs/prefs_window.c:122
+#: xmms/eq_configure.c:99 xmms/eq_configure.c:142
 msgid "Options"
 msgstr "Opcije"
 
-#: Input/mpg123/configure.c:190
+#: Input/mpg123/configure.c:165
 msgid "Select the directory where you want to store the MPEG streams:"
 msgstr "Odaberite u koji direktorij želite pohraniti MPEG nizove:"
 
-#: Input/mpg123/configure.c:245
+#: Input/mpg123/configure.c:225
 msgid "MPG123 Configuration"
 msgstr "Podešavanje MPEG123"
 
-#: Input/mpg123/configure.c:287
+#: Input/mpg123/configure.c:280
 msgid "Stereo (if available)"
 msgstr "Stereo (ako postoji)"
 
-#: Input/mpg123/configure.c:299
+#: Input/mpg123/configure.c:293
 msgid "Down sample:"
 msgstr "Down sample:"
 
-#: Input/mpg123/configure.c:327
-msgid "Decoder:"
-msgstr "Dekoder:"
-
-#: Input/mpg123/configure.c:334
-msgid "Automatic detection"
-msgstr "Automatsko prepoznavanje"
-
-#: Input/mpg123/configure.c:338
-msgid "3DNow! optimized decoder"
-msgstr "3Dnow! optimizovani dekoder"
-
-#: Input/mpg123/configure.c:342
-msgid "MMX optimized decoder"
-msgstr "MMX optimizovani dekoder"
-
-#: Input/mpg123/configure.c:346
-msgid "FPU decoder"
-msgstr "FPU dekoder"
-
-#: Input/mpg123/configure.c:375
+#: Input/mpg123/configure.c:332
 msgid "Content"
 msgstr "Sadržaj"
 
-#: Input/mpg123/configure.c:379
+#: Input/mpg123/configure.c:334
 msgid "Extension"
 msgstr "/Ekstenzija"
 
-#: Input/mpg123/configure.c:383
+#: Input/mpg123/configure.c:337
 msgid "Extension and content"
 msgstr "Ekstenzija i sadržaj"
 
-#: Input/mpg123/configure.c:403
+#: Input/mpg123/configure.c:358
 msgid "Decoder"
 msgstr "Dekoder"
 
-#: Input/mpg123/configure.c:407 Input/vorbis/configure.c:238
+#: Input/mpg123/configure.c:362 Input/vorbis/configure.c:246
 msgid "Buffering:"
 msgstr "Buffering:"
 
-#: Input/mpg123/configure.c:418 Input/vorbis/configure.c:248
+#: Input/mpg123/configure.c:375 Input/vorbis/configure.c:259
 msgid "Buffer size (kb):"
 msgstr "Veličina buffera (kb):"
 
-#: Input/mpg123/configure.c:428 Input/vorbis/configure.c:257
+#: Input/mpg123/configure.c:384 Input/vorbis/configure.c:268
 msgid "Pre-buffer (percent):"
 msgstr "Pre-buffer (procenata):"
 
-#: Input/mpg123/configure.c:438 Input/vorbis/configure.c:267
+#: Input/mpg123/configure.c:391 Input/vorbis/configure.c:275
 msgid "Proxy:"
 msgstr "Proxy:"
 
-#: Input/mpg123/configure.c:446 Input/vorbis/configure.c:275
+#: Input/mpg123/configure.c:401 Input/vorbis/configure.c:285
 msgid "Use proxy"
 msgstr "Koristi proxy"
 
-#: Input/mpg123/configure.c:455 Input/vorbis/configure.c:284
+#: Input/mpg123/configure.c:410 Input/vorbis/configure.c:294
 msgid "Host:"
 msgstr "Računar:"
 
-#: Input/mpg123/configure.c:462 Input/vorbis/configure.c:291
+#: Input/mpg123/configure.c:417 Input/vorbis/configure.c:301
 msgid "Port:"
 msgstr "Port:"
 
-#: Input/mpg123/configure.c:472 Input/vorbis/configure.c:301
+#: Input/mpg123/configure.c:427 Input/vorbis/configure.c:311
 msgid "Use authentication"
 msgstr "Koristi ovjeru"
 
-#: Input/mpg123/configure.c:482 Input/vorbis/configure.c:311
+#: Input/mpg123/configure.c:437 Input/vorbis/configure.c:321
 msgid "Username:"
 msgstr "Ime korisnika:"
 
-#: Input/mpg123/configure.c:490 Input/vorbis/configure.c:319
+#: Input/mpg123/configure.c:445 Input/vorbis/configure.c:329
 msgid "Password:"
 msgstr "Šifra:"
 
-#: Input/mpg123/configure.c:503 Input/vorbis/configure.c:332
+#: Input/mpg123/configure.c:455 Input/vorbis/configure.c:339
 msgid "Save stream to disk:"
 msgstr "Pohrani na disk:"
 
-#: Input/mpg123/configure.c:511 Input/vorbis/configure.c:340
+#: Input/mpg123/configure.c:465 Input/vorbis/configure.c:349
 msgid "Save stream to disk"
 msgstr "Pohrani na disk"
 
-#: Input/mpg123/configure.c:520 Input/vorbis/configure.c:349
-#: Output/disk_writer/disk_writer.c:403
+#: Input/mpg123/configure.c:474 Input/vorbis/configure.c:358
+#: Output/disk_writer/disk_writer.c:443
 msgid "Path:"
 msgstr "Put:"
 
-#: Input/mpg123/configure.c:527 Input/vorbis/configure.c:356
-#: Output/disk_writer/disk_writer.c:414 xmms/prefswin.c:1080
-#: xmms/prefswin.c:1100
+#: Input/mpg123/configure.c:481 Input/vorbis/configure.c:365
+#: Output/disk_writer/disk_writer.c:454 prefs/prefs_options.c:276
+#: prefs/prefs_options.c:297
 msgid "Browse"
 msgstr "Pregledaj"
 
-#: Input/mpg123/configure.c:531
+#: Input/mpg123/configure.c:485
 msgid "SHOUT/Icecast:"
 msgstr "SHOUT/Icecast:"
 
-#: Input/mpg123/configure.c:538
+#: Input/mpg123/configure.c:496
 msgid "Enable SHOUT/Icecast title streaming"
 msgstr "Uključi SHOUT/Icecast za prikaz naslova"
 
-#: Input/mpg123/configure.c:542
+#: Input/mpg123/configure.c:500
 msgid "Enable Icecast Metadata UDP Channel"
 msgstr "Uključi Icecast Metadata UDP Kanal"
 
-#: Input/mpg123/configure.c:546 Input/vorbis/configure.c:360
+#: Input/mpg123/configure.c:504 Input/vorbis/configure.c:369
 msgid "Streaming"
 msgstr "Streaming"
 
-#: Input/mpg123/configure.c:548
+#: Input/mpg123/configure.c:506
 msgid "ID3 Tags:"
 msgstr "ID3 dodaci:"
 
-#: Input/mpg123/configure.c:555
+#: Input/mpg123/configure.c:515
 msgid "Disable ID3V2 tags"
 msgstr "Isključi ID3V2 dodatke"
 
-#: Input/mpg123/configure.c:569
+#: Input/mpg123/configure.c:529
 msgid "ID3 format:"
 msgstr "Formatiranje ID3:"
 
-#: Input/mpg123/configure.c:579 Input/vorbis/configure.c:391
-#: xmms/prefswin.c:1111 xmms/prefswin.c:1146
+#: Input/mpg123/configure.c:539 Input/vorbis/configure.c:402
+#: prefs/prefs_options.c:312 prefs/prefs_window.c:128
 msgid "Title"
 msgstr "Naziv"
 
-#: Input/mpg123/fileinfo.c:126
+#: Input/mpg123/fileinfo.c:133 Input/mpg123/fileinfo.c:155
+#: Input/mpg123/fileinfo.c:185 Input/mpg123/fileinfo.c:191
+msgid "Couldn't write tag!"
+msgstr "Ne mogu upisati dodatak!"
+
+#: Input/mpg123/fileinfo.c:154
+#, c-format
+msgid ""
+"%s\n"
+"One or more fields are too long for an ID3v1 tag."
+msgstr ""
+
+#: Input/mpg123/fileinfo.c:184
 #, c-format
 msgid ""
 "%s\n"
@@ -1017,11 +1001,7 @@ msgstr ""
 "%s\n"
 "Nisam u mogućnosti da pišem u datoteku: %s"
 
-#: Input/mpg123/fileinfo.c:127 Input/mpg123/fileinfo.c:133
-msgid "Couldn't write tag!"
-msgstr "Ne mogu upisati dodatak!"
-
-#: Input/mpg123/fileinfo.c:132 Input/mpg123/fileinfo.c:187
+#: Input/mpg123/fileinfo.c:190 Input/mpg123/fileinfo.c:246
 #, c-format
 msgid ""
 "%s\n"
@@ -1030,11 +1010,11 @@ msgstr ""
 "%s\n"
 "Ne mogu otvoriti datoteku: %s"
 
-#: Input/mpg123/fileinfo.c:137 Input/mpg123/fileinfo.c:192
+#: Input/mpg123/fileinfo.c:196 Input/mpg123/fileinfo.c:251
 msgid "File Info"
 msgstr "Podaci o datoteci"
 
-#: Input/mpg123/fileinfo.c:177
+#: Input/mpg123/fileinfo.c:236
 #, c-format
 msgid ""
 "%s\n"
@@ -1043,104 +1023,105 @@ msgstr ""
 "%s\n"
 "Ne mogu smanjiti datoteku: %s"
 
-#: Input/mpg123/fileinfo.c:179 Input/mpg123/fileinfo.c:188
+#: Input/mpg123/fileinfo.c:238 Input/mpg123/fileinfo.c:247
 msgid "Couldn't remove tag!"
 msgstr "Ne mogu ukloniti dodatak!"
 
-#: Input/mpg123/fileinfo.c:183
+#: Input/mpg123/fileinfo.c:242
 msgid "No tag to remove!"
 msgstr "Nema dodataka za uklanjanje!"
 
-#: Input/mpg123/fileinfo.c:213
+#: Input/mpg123/fileinfo.c:272
 msgid "Joint stereo"
 msgstr "Joint stereo"
 
-#: Input/mpg123/fileinfo.c:214
+#: Input/mpg123/fileinfo.c:273
 msgid "Dual channel"
 msgstr "Dupli kanal"
 
-#: Input/mpg123/fileinfo.c:214
+#: Input/mpg123/fileinfo.c:273
 msgid "Single channel"
 msgstr "Jedan kanal"
 
-#: Input/mpg123/fileinfo.c:227 Input/mpg123/fileinfo.c:596
+#: Input/mpg123/fileinfo.c:286 Input/mpg123/fileinfo.c:683
 #, c-format
 msgid "Bitrate: %d kb/s"
 msgstr "Bitrate: %d kb/s"
 
-#: Input/mpg123/fileinfo.c:229 Input/mpg123/fileinfo.c:599
-#: Input/vorbis/fileinfo.c:853
+#: Input/mpg123/fileinfo.c:288 Input/mpg123/fileinfo.c:686
+#: Input/vorbis/fileinfo.c:986
 #, fuzzy, c-format
 msgid "Samplerate: %d Hz"
 msgstr "Razina uzorka: %d Hz"
 
-#: Input/mpg123/fileinfo.c:278
+#: Input/mpg123/fileinfo.c:362
 msgid "None"
 msgstr "Ništa"
 
-#: Input/mpg123/fileinfo.c:279
+#: Input/mpg123/fileinfo.c:363
 msgid "50/15 ms"
 msgstr "50/15 ms"
 
-#: Input/mpg123/fileinfo.c:281
+#: Input/mpg123/fileinfo.c:365
 #, fuzzy
 msgid "CCITT J.17"
 msgstr "CCIT J.17"
 
-#: Input/mpg123/fileinfo.c:307 Input/vorbis/fileinfo.c:479 xmms/input.c:404
+#: Input/mpg123/fileinfo.c:392 Input/vorbis/fileinfo.c:485 xmms/input.c:399
 msgid "Filename:"
 msgstr "Datoteka:"
 
-#: Input/mpg123/fileinfo.c:321
+#: Input/mpg123/fileinfo.c:405
 msgid "ID3 Tag:"
 msgstr "ID3 dodatak:"
 
-#: Input/mpg123/fileinfo.c:329 Input/vorbis/fileinfo.c:501
+#: Input/mpg123/fileinfo.c:415 Input/vorbis/fileinfo.c:507
 msgid "Title:"
 msgstr "Naziv:"
 
-#: Input/mpg123/fileinfo.c:339 Input/vorbis/fileinfo.c:511
+#: Input/mpg123/fileinfo.c:424 Input/vorbis/fileinfo.c:525
 msgid "Artist:"
 msgstr "Izvođač:"
 
-#: Input/mpg123/fileinfo.c:349 Input/vorbis/fileinfo.c:521
+#: Input/mpg123/fileinfo.c:433 Input/vorbis/fileinfo.c:543
 msgid "Album:"
 msgstr "Album:"
 
-#: Input/mpg123/fileinfo.c:359 Input/vorbis/fileinfo.c:531
+#: Input/mpg123/fileinfo.c:442 Input/vorbis/fileinfo.c:561
 msgid "Comment:"
 msgstr "Komentar:"
 
-#: Input/mpg123/fileinfo.c:369
+#: Input/mpg123/fileinfo.c:451
 msgid "Year:"
 msgstr "Godina:"
 
-#: Input/mpg123/fileinfo.c:380 Input/vorbis/fileinfo.c:552
+#: Input/mpg123/fileinfo.c:461 Input/vorbis/fileinfo.c:598
 msgid "Track number:"
 msgstr "Broj pjesme:"
 
-#: Input/mpg123/fileinfo.c:391 Input/vorbis/fileinfo.c:563
+#: Input/mpg123/fileinfo.c:471 Input/vorbis/fileinfo.c:617
 msgid "Genre:"
 msgstr "Žanr:"
 
-#: Input/mpg123/fileinfo.c:430 Input/vorbis/fileinfo.c:700
+#: Input/mpg123/fileinfo.c:504 Input/vorbis/fileinfo.c:836
+#: xmms/eq_presets_ui.c:98
 msgid "Save"
 msgstr "Snimi"
 
-#: Input/mpg123/fileinfo.c:436
+#: Input/mpg123/fileinfo.c:508
 msgid "Remove ID3"
 msgstr "Ukloni ID3"
 
-#: Input/mpg123/fileinfo.c:448
+#: Input/mpg123/fileinfo.c:519
 msgid "MPEG Info:"
 msgstr "MPEG Info:"
 
-#: Input/mpg123/fileinfo.c:493 Input/vorbis/fileinfo.c:937 xmms/input.c:393
+#: Input/mpg123/fileinfo.c:569 Input/vorbis/fileinfo.c:1068 xmms/input.c:385
 #, c-format
 msgid "File Info - %s"
 msgstr "Podaci o datoteci - %s"
 
-#: Input/mpg123/fileinfo.c:586
+#: Input/mpg123/fileinfo.c:673
 #, c-format
 msgid ""
 "Bitrate: Variable,\n"
@@ -1149,7 +1130,7 @@ msgstr ""
 "Bitrate: Promjenjiv,\n"
 "prosj. bitrate: %d kb/s"
 
-#: Input/mpg123/fileinfo.c:601
+#: Input/mpg123/fileinfo.c:688
 #, c-format
 msgid ""
 "%s\n"
@@ -1164,7 +1145,7 @@ msgstr ""
 "Original: %s\n"
 "Naglašeno: %s"
 
-#: Input/mpg123/fileinfo.c:608
+#: Input/mpg123/fileinfo.c:695
 #, c-format
 msgid ""
 "%d frames\n"
@@ -1173,44 +1154,44 @@ msgstr ""
 "%d okvira\n"
 "Veličina: %lu B"
 
-#: Input/mpg123/http.c:208 Input/vorbis/http.c:208
-#: Output/disk_writer/disk_writer.c:142
+#: Input/mpg123/http.c:209 Input/vorbis/http.c:210
+#: Output/disk_writer/disk_writer.c:211
 msgid "Error"
 msgstr "Greška"
 
-#: Input/mpg123/http.c:374 Input/mpg123/http.c:428 Input/vorbis/http.c:329
-#: Input/vorbis/http.c:382
+#: Input/mpg123/http.c:387 Input/mpg123/http.c:441 Input/vorbis/http.c:343
+#: Input/vorbis/http.c:396
 #, c-format
 msgid "CONNECTING TO %s:%d"
 msgstr "POVEZUJEM SE SA %s:%d"
 
-#: Input/mpg123/http.c:389 Input/vorbis/http.c:344
+#: Input/mpg123/http.c:402 Input/vorbis/http.c:358
 #, fuzzy, c-format
 msgid "Couldn't connect to host %s:%d"
 msgstr "Nisam se povezao sa računarom %s"
 
-#: Input/mpg123/http.c:395 Input/mpg123/http.c:413 Input/vorbis/http.c:351
-#: Input/vorbis/http.c:367
+#: Input/mpg123/http.c:408 Input/mpg123/http.c:426 Input/vorbis/http.c:365
+#: Input/vorbis/http.c:381
 #, c-format
 msgid "Couldn't look up host %s"
 msgstr "Nisam našao računar %s"
 
-#: Input/mpg123/http.c:407 Input/vorbis/http.c:361
+#: Input/mpg123/http.c:420 Input/vorbis/http.c:375
 #, c-format
 msgid "LOOKING UP %s"
 msgstr "TRAŽIM %s"
 
-#: Input/mpg123/http.c:435 Input/mpg123/http.c:456 Input/vorbis/http.c:389
-#: Input/vorbis/http.c:410
+#: Input/mpg123/http.c:448 Input/mpg123/http.c:469 Input/vorbis/http.c:403
+#: Input/vorbis/http.c:424
 #, c-format
 msgid "Couldn't connect to host %s"
 msgstr "Nisam se povezao sa računarom %s"
 
-#: Input/mpg123/http.c:514 Input/vorbis/http.c:454
+#: Input/mpg123/http.c:527 Input/vorbis/http.c:468
 msgid "CONNECTED: WAITING FOR REPLY"
 msgstr "POVEZAN: ČEKAM ODGOVOR"
 
-#: Input/mpg123/http.c:555 Input/vorbis/http.c:495
+#: Input/mpg123/http.c:568 Input/vorbis/http.c:509
 #, c-format
 msgid ""
 "Couldn't connect to host %s\n"
@@ -1219,623 +1200,623 @@ msgstr ""
 "Nisam se uspio spojiti na računar %s\n"
 "Server javlja: %s"
 
-#: Input/mpg123/http.c:686 Input/vorbis/http.c:616
+#: Input/mpg123/http.c:698 Input/vorbis/http.c:630
 #, c-format
 msgid "PRE-BUFFERING: %dKB/%dKB"
 msgstr "PRE-BUFFERING: %dKB/%dKB"
 
-#: Input/mpg123/mpg123.c:27 Input/vorbis/fileinfo.c:79
+#: Input/mpg123/mpg123.c:29 Input/vorbis/fileinfo.c:82
 msgid "Blues"
 msgstr "Bluz"
 
-#: Input/mpg123/mpg123.c:27 Input/vorbis/fileinfo.c:79
+#: Input/mpg123/mpg123.c:29 Input/vorbis/fileinfo.c:82
 msgid "Classic Rock"
 msgstr "Klasični rock"
 
-#: Input/mpg123/mpg123.c:27 Input/vorbis/fileinfo.c:79
+#: Input/mpg123/mpg123.c:29 Input/vorbis/fileinfo.c:82
 msgid "Country"
 msgstr "Country"
 
-#: Input/mpg123/mpg123.c:27 Input/vorbis/fileinfo.c:79
+#: Input/mpg123/mpg123.c:29 Input/vorbis/fileinfo.c:82
 msgid "Dance"
 msgstr "Dance"
 
-#: Input/mpg123/mpg123.c:28 Input/vorbis/fileinfo.c:80
+#: Input/mpg123/mpg123.c:30 Input/vorbis/fileinfo.c:83
 msgid "Disco"
 msgstr "Disco"
 
-#: Input/mpg123/mpg123.c:28 Input/vorbis/fileinfo.c:80
+#: Input/mpg123/mpg123.c:30 Input/vorbis/fileinfo.c:83
 msgid "Funk"
 msgstr "Funk"
 
-#: Input/mpg123/mpg123.c:28 Input/vorbis/fileinfo.c:80
+#: Input/mpg123/mpg123.c:30 Input/vorbis/fileinfo.c:83
 msgid "Grunge"
 msgstr "Grunge"
 
-#: Input/mpg123/mpg123.c:28 Input/vorbis/fileinfo.c:80
+#: Input/mpg123/mpg123.c:30 Input/vorbis/fileinfo.c:83
 msgid "Hip-Hop"
 msgstr "Hip-Hop"
 
-#: Input/mpg123/mpg123.c:29 Input/vorbis/fileinfo.c:81
+#: Input/mpg123/mpg123.c:31 Input/vorbis/fileinfo.c:84
 msgid "Jazz"
 msgstr "Jazz"
 
-#: Input/mpg123/mpg123.c:29 Input/vorbis/fileinfo.c:81
+#: Input/mpg123/mpg123.c:31 Input/vorbis/fileinfo.c:84
 msgid "Metal"
 msgstr "Metal"
 
-#: Input/mpg123/mpg123.c:29 Input/vorbis/fileinfo.c:81
+#: Input/mpg123/mpg123.c:31 Input/vorbis/fileinfo.c:84
 msgid "New Age"
 msgstr "New Age"
 
-#: Input/mpg123/mpg123.c:29 Input/vorbis/fileinfo.c:81
+#: Input/mpg123/mpg123.c:31 Input/vorbis/fileinfo.c:84
 msgid "Oldies"
 msgstr "Stare"
 
-#: Input/mpg123/mpg123.c:30 Input/vorbis/fileinfo.c:82
+#: Input/mpg123/mpg123.c:32 Input/vorbis/fileinfo.c:85
 msgid "Other"
 msgstr "Ostali"
 
-#: Input/mpg123/mpg123.c:30 Input/vorbis/fileinfo.c:82
+#: Input/mpg123/mpg123.c:32 Input/vorbis/fileinfo.c:85
 msgid "Pop"
 msgstr "Pop"
 
-#: Input/mpg123/mpg123.c:30 Input/vorbis/fileinfo.c:82
+#: Input/mpg123/mpg123.c:32 Input/vorbis/fileinfo.c:85
 msgid "R&B"
 msgstr "R&B"
 
-#: Input/mpg123/mpg123.c:30 Input/vorbis/fileinfo.c:82
+#: Input/mpg123/mpg123.c:32 Input/vorbis/fileinfo.c:85
 msgid "Rap"
 msgstr "Rap"
 
-#: Input/mpg123/mpg123.c:30 Input/vorbis/fileinfo.c:82
+#: Input/mpg123/mpg123.c:32 Input/vorbis/fileinfo.c:85
 msgid "Reggae"
 msgstr "Reggae"
 
-#: Input/mpg123/mpg123.c:31 Input/vorbis/fileinfo.c:83
+#: Input/mpg123/mpg123.c:33 Input/vorbis/fileinfo.c:86
 msgid "Rock"
 msgstr "Rock"
 
-#: Input/mpg123/mpg123.c:31 Input/vorbis/fileinfo.c:83
+#: Input/mpg123/mpg123.c:33 Input/vorbis/fileinfo.c:86
 msgid "Techno"
 msgstr "Techno"
 
-#: Input/mpg123/mpg123.c:31 Input/vorbis/fileinfo.c:83
+#: Input/mpg123/mpg123.c:33 Input/vorbis/fileinfo.c:86
 msgid "Industrial"
 msgstr "Industrial"
 
-#: Input/mpg123/mpg123.c:31 Input/vorbis/fileinfo.c:83
+#: Input/mpg123/mpg123.c:33 Input/vorbis/fileinfo.c:86
 msgid "Alternative"
 msgstr "Alternativa"
 
-#: Input/mpg123/mpg123.c:32 Input/vorbis/fileinfo.c:84
+#: Input/mpg123/mpg123.c:34 Input/vorbis/fileinfo.c:87
 msgid "Ska"
 msgstr "Ska"
 
-#: Input/mpg123/mpg123.c:32 Input/vorbis/fileinfo.c:84
+#: Input/mpg123/mpg123.c:34 Input/vorbis/fileinfo.c:87
 msgid "Death Metal"
 msgstr "Death Metal"
 
-#: Input/mpg123/mpg123.c:32 Input/vorbis/fileinfo.c:84
+#: Input/mpg123/mpg123.c:34 Input/vorbis/fileinfo.c:87
 msgid "Pranks"
 msgstr "Pranks"
 
-#: Input/mpg123/mpg123.c:32 Input/vorbis/fileinfo.c:84
+#: Input/mpg123/mpg123.c:34 Input/vorbis/fileinfo.c:87
 msgid "Soundtrack"
 msgstr "Soundtrack"
 
-#: Input/mpg123/mpg123.c:33 Input/vorbis/fileinfo.c:85
+#: Input/mpg123/mpg123.c:35 Input/vorbis/fileinfo.c:88
 msgid "Euro-Techno"
 msgstr "Euro-Techno"
 
-#: Input/mpg123/mpg123.c:33 Input/vorbis/fileinfo.c:85
+#: Input/mpg123/mpg123.c:35 Input/vorbis/fileinfo.c:88
 msgid "Ambient"
 msgstr "Ambientalna"
 
-#: Input/mpg123/mpg123.c:33 Input/vorbis/fileinfo.c:85
+#: Input/mpg123/mpg123.c:35 Input/vorbis/fileinfo.c:88
 msgid "Trip-Hop"
 msgstr "Trip-Hop"
 
-#: Input/mpg123/mpg123.c:33 Input/vorbis/fileinfo.c:85
+#: Input/mpg123/mpg123.c:35 Input/vorbis/fileinfo.c:88
 msgid "Vocal"
 msgstr "Vokalna"
 
-#: Input/mpg123/mpg123.c:34 Input/vorbis/fileinfo.c:86
+#: Input/mpg123/mpg123.c:36 Input/vorbis/fileinfo.c:89
 msgid "Jazz+Funk"
 msgstr "Jazz+Funk"
 
-#: Input/mpg123/mpg123.c:34 Input/vorbis/fileinfo.c:86
+#: Input/mpg123/mpg123.c:36 Input/vorbis/fileinfo.c:89
 msgid "Fusion"
 msgstr "Fusion"
 
-#: Input/mpg123/mpg123.c:34 Input/vorbis/fileinfo.c:86
+#: Input/mpg123/mpg123.c:36 Input/vorbis/fileinfo.c:89
 msgid "Trance"
 msgstr "Trance"
 
-#: Input/mpg123/mpg123.c:34 Input/vorbis/fileinfo.c:86
+#: Input/mpg123/mpg123.c:36 Input/vorbis/fileinfo.c:89
 msgid "Classical"
 msgstr "Klasika"
 
-#: Input/mpg123/mpg123.c:35 Input/vorbis/fileinfo.c:87
+#: Input/mpg123/mpg123.c:37 Input/vorbis/fileinfo.c:90
 msgid "Instrumental"
 msgstr "Instrumentala"
 
-#: Input/mpg123/mpg123.c:35 Input/vorbis/fileinfo.c:87
+#: Input/mpg123/mpg123.c:37 Input/vorbis/fileinfo.c:90
 msgid "Acid"
 msgstr "Acid"
 
-#: Input/mpg123/mpg123.c:35 Input/vorbis/fileinfo.c:87
+#: Input/mpg123/mpg123.c:37 Input/vorbis/fileinfo.c:90
 msgid "House"
 msgstr "House"
 
-#: Input/mpg123/mpg123.c:35 Input/vorbis/fileinfo.c:87
+#: Input/mpg123/mpg123.c:37 Input/vorbis/fileinfo.c:90
 msgid "Game"
 msgstr "Igra"
 
-#: Input/mpg123/mpg123.c:36 Input/vorbis/fileinfo.c:88
+#: Input/mpg123/mpg123.c:38 Input/vorbis/fileinfo.c:91
 msgid "Sound Clip"
 msgstr "Zvučni odlomak"
 
-#: Input/mpg123/mpg123.c:36 Input/vorbis/fileinfo.c:88
+#: Input/mpg123/mpg123.c:38 Input/vorbis/fileinfo.c:91
 msgid "Gospel"
 msgstr "Gospel"
 
-#: Input/mpg123/mpg123.c:36 Input/vorbis/fileinfo.c:88
+#: Input/mpg123/mpg123.c:38 Input/vorbis/fileinfo.c:91
 msgid "Noise"
 msgstr "Šum"
 
-#: Input/mpg123/mpg123.c:36 Input/vorbis/fileinfo.c:88
+#: Input/mpg123/mpg123.c:38 Input/vorbis/fileinfo.c:91
 msgid "AlternRock"
 msgstr "AlternRock"
 
-#: Input/mpg123/mpg123.c:37 Input/vorbis/fileinfo.c:89
+#: Input/mpg123/mpg123.c:39 Input/vorbis/fileinfo.c:92
 msgid "Bass"
 msgstr "Bas"
 
-#: Input/mpg123/mpg123.c:37 Input/vorbis/fileinfo.c:89
+#: Input/mpg123/mpg123.c:39 Input/vorbis/fileinfo.c:92
 msgid "Soul"
 msgstr "Soul"
 
-#: Input/mpg123/mpg123.c:37 Input/vorbis/fileinfo.c:89
+#: Input/mpg123/mpg123.c:39 Input/vorbis/fileinfo.c:92
 msgid "Punk"
 msgstr "Punk"
 
-#: Input/mpg123/mpg123.c:37 Input/vorbis/fileinfo.c:89
+#: Input/mpg123/mpg123.c:39 Input/vorbis/fileinfo.c:92
 msgid "Space"
 msgstr "Space"
 
-#: Input/mpg123/mpg123.c:38 Input/vorbis/fileinfo.c:90
+#: Input/mpg123/mpg123.c:40 Input/vorbis/fileinfo.c:93
 msgid "Meditative"
 msgstr "Meditativna"
 
-#: Input/mpg123/mpg123.c:38 Input/vorbis/fileinfo.c:90
+#: Input/mpg123/mpg123.c:40 Input/vorbis/fileinfo.c:93
 msgid "Instrumental Pop"
 msgstr "Instrumentalni Pop"
 
-#: Input/mpg123/mpg123.c:39 Input/vorbis/fileinfo.c:91
+#: Input/mpg123/mpg123.c:41 Input/vorbis/fileinfo.c:94
 msgid "Instrumental Rock"
 msgstr "Instrumentalni Rock"
 
-#: Input/mpg123/mpg123.c:39 Input/vorbis/fileinfo.c:91
+#: Input/mpg123/mpg123.c:41 Input/vorbis/fileinfo.c:94
 msgid "Ethnic"
 msgstr "Etno"
 
-#: Input/mpg123/mpg123.c:39 Input/vorbis/fileinfo.c:91
+#: Input/mpg123/mpg123.c:41 Input/vorbis/fileinfo.c:94
 msgid "Gothic"
 msgstr "Gotski"
 
-#: Input/mpg123/mpg123.c:40 Input/vorbis/fileinfo.c:92
+#: Input/mpg123/mpg123.c:42 Input/vorbis/fileinfo.c:95
 msgid "Darkwave"
 msgstr "Darkwave"
 
-#: Input/mpg123/mpg123.c:40 Input/vorbis/fileinfo.c:92
+#: Input/mpg123/mpg123.c:42 Input/vorbis/fileinfo.c:95
 msgid "Techno-Industrial"
 msgstr "Techno-Industrial"
 
-#: Input/mpg123/mpg123.c:40 Input/vorbis/fileinfo.c:92
+#: Input/mpg123/mpg123.c:42 Input/vorbis/fileinfo.c:95
 msgid "Electronic"
 msgstr "Electronska"
 
-#: Input/mpg123/mpg123.c:41 Input/vorbis/fileinfo.c:93
+#: Input/mpg123/mpg123.c:43 Input/vorbis/fileinfo.c:96
 msgid "Pop-Folk"
 msgstr "Pop-Folk"
 
-#: Input/mpg123/mpg123.c:41 Input/vorbis/fileinfo.c:93
+#: Input/mpg123/mpg123.c:43 Input/vorbis/fileinfo.c:96
 msgid "Eurodance"
 msgstr "Eurodance"
 
-#: Input/mpg123/mpg123.c:41 Input/vorbis/fileinfo.c:93
+#: Input/mpg123/mpg123.c:43 Input/vorbis/fileinfo.c:96
 msgid "Dream"
 msgstr "Dream"
 
-#: Input/mpg123/mpg123.c:42 Input/vorbis/fileinfo.c:94
+#: Input/mpg123/mpg123.c:44 Input/vorbis/fileinfo.c:97
 msgid "Southern Rock"
 msgstr "Southern Rock"
 
-#: Input/mpg123/mpg123.c:42 Input/vorbis/fileinfo.c:94
+#: Input/mpg123/mpg123.c:44 Input/vorbis/fileinfo.c:97
 msgid "Comedy"
 msgstr "Comedy"
 
-#: Input/mpg123/mpg123.c:42 Input/vorbis/fileinfo.c:94
+#: Input/mpg123/mpg123.c:44 Input/vorbis/fileinfo.c:97
 msgid "Cult"
 msgstr "Kultna"
 
-#: Input/mpg123/mpg123.c:43 Input/vorbis/fileinfo.c:95
+#: Input/mpg123/mpg123.c:45 Input/vorbis/fileinfo.c:98
 msgid "Gangsta Rap"
 msgstr "Gangsta Rap"
 
-#: Input/mpg123/mpg123.c:43 Input/vorbis/fileinfo.c:95
+#: Input/mpg123/mpg123.c:45 Input/vorbis/fileinfo.c:98
 msgid "Top 40"
 msgstr "Top 40"
 
-#: Input/mpg123/mpg123.c:43 Input/vorbis/fileinfo.c:95
+#: Input/mpg123/mpg123.c:45 Input/vorbis/fileinfo.c:98
 msgid "Christian Rap"
 msgstr "Christian Rap"
 
-#: Input/mpg123/mpg123.c:44 Input/vorbis/fileinfo.c:96
+#: Input/mpg123/mpg123.c:46 Input/vorbis/fileinfo.c:99
 msgid "Pop/Funk"
 msgstr "Pop/Funk"
 
-#: Input/mpg123/mpg123.c:44 Input/vorbis/fileinfo.c:96
+#: Input/mpg123/mpg123.c:46 Input/vorbis/fileinfo.c:99
 msgid "Jungle"
 msgstr "Jungle"
 
-#: Input/mpg123/mpg123.c:44 Input/vorbis/fileinfo.c:96
+#: Input/mpg123/mpg123.c:46 Input/vorbis/fileinfo.c:99
 msgid "Native American"
 msgstr "Native American"
 
-#: Input/mpg123/mpg123.c:45 Input/vorbis/fileinfo.c:97
+#: Input/mpg123/mpg123.c:47 Input/vorbis/fileinfo.c:100
 msgid "Cabaret"
 msgstr "Cabaret"
 
-#: Input/mpg123/mpg123.c:45 Input/vorbis/fileinfo.c:97
+#: Input/mpg123/mpg123.c:47 Input/vorbis/fileinfo.c:100
 msgid "New Wave"
 msgstr "New Wave"
 
-#: Input/mpg123/mpg123.c:45 Input/vorbis/fileinfo.c:97
+#: Input/mpg123/mpg123.c:47 Input/vorbis/fileinfo.c:100
 msgid "Psychedelic"
 msgstr "Psychedelic"
 
-#: Input/mpg123/mpg123.c:45 Input/vorbis/fileinfo.c:97
+#: Input/mpg123/mpg123.c:47 Input/vorbis/fileinfo.c:100
 msgid "Rave"
 msgstr "Rave"
 
-#: Input/mpg123/mpg123.c:46 Input/vorbis/fileinfo.c:98
+#: Input/mpg123/mpg123.c:48 Input/vorbis/fileinfo.c:101
 msgid "Showtunes"
 msgstr "Showtunes"
 
-#: Input/mpg123/mpg123.c:46 Input/vorbis/fileinfo.c:98
+#: Input/mpg123/mpg123.c:48 Input/vorbis/fileinfo.c:101
 msgid "Trailer"
 msgstr "Odlomak"
 
-#: Input/mpg123/mpg123.c:46 Input/vorbis/fileinfo.c:98
+#: Input/mpg123/mpg123.c:48 Input/vorbis/fileinfo.c:101
 msgid "Lo-Fi"
 msgstr "Lo-Fi"
 
-#: Input/mpg123/mpg123.c:46 Input/vorbis/fileinfo.c:98
+#: Input/mpg123/mpg123.c:48 Input/vorbis/fileinfo.c:101
 msgid "Tribal"
 msgstr "Tribal"
 
-#: Input/mpg123/mpg123.c:47 Input/vorbis/fileinfo.c:99
+#: Input/mpg123/mpg123.c:49 Input/vorbis/fileinfo.c:102
 msgid "Acid Punk"
 msgstr "Acid Punk"
 
-#: Input/mpg123/mpg123.c:47 Input/vorbis/fileinfo.c:99
+#: Input/mpg123/mpg123.c:49 Input/vorbis/fileinfo.c:102
 msgid "Acid Jazz"
 msgstr "Acid Jazz"
 
-#: Input/mpg123/mpg123.c:47 Input/vorbis/fileinfo.c:99
+#: Input/mpg123/mpg123.c:49 Input/vorbis/fileinfo.c:102
 msgid "Polka"
 msgstr "Polka"
 
-#: Input/mpg123/mpg123.c:47 Input/vorbis/fileinfo.c:99
+#: Input/mpg123/mpg123.c:49 Input/vorbis/fileinfo.c:102
 msgid "Retro"
 msgstr "Retro"
 
-#: Input/mpg123/mpg123.c:48 Input/vorbis/fileinfo.c:100
+#: Input/mpg123/mpg123.c:50 Input/vorbis/fileinfo.c:103
 msgid "Musical"
 msgstr "Mjuzikl"
 
-#: Input/mpg123/mpg123.c:48 Input/vorbis/fileinfo.c:100
+#: Input/mpg123/mpg123.c:50 Input/vorbis/fileinfo.c:103
 msgid "Rock & Roll"
 msgstr "Rock & Roll"
 
-#: Input/mpg123/mpg123.c:48 Input/vorbis/fileinfo.c:100
+#: Input/mpg123/mpg123.c:50 Input/vorbis/fileinfo.c:103
 msgid "Hard Rock"
 msgstr "Hard Rock"
 
-#: Input/mpg123/mpg123.c:48 Input/vorbis/fileinfo.c:100
+#: Input/mpg123/mpg123.c:50 Input/vorbis/fileinfo.c:103
 msgid "Folk"
 msgstr "Folk"
 
-#: Input/mpg123/mpg123.c:49 Input/vorbis/fileinfo.c:101
+#: Input/mpg123/mpg123.c:51 Input/vorbis/fileinfo.c:104
 msgid "Folk/Rock"
 msgstr "Folk/Rock"
 
-#: Input/mpg123/mpg123.c:49 Input/vorbis/fileinfo.c:101
+#: Input/mpg123/mpg123.c:51 Input/vorbis/fileinfo.c:104
 msgid "National Folk"
 msgstr "National Folk"
 
-#: Input/mpg123/mpg123.c:49 Input/vorbis/fileinfo.c:101
+#: Input/mpg123/mpg123.c:51 Input/vorbis/fileinfo.c:104
 msgid "Swing"
 msgstr "Swing"
 
-#: Input/mpg123/mpg123.c:50 Input/vorbis/fileinfo.c:102
+#: Input/mpg123/mpg123.c:52 Input/vorbis/fileinfo.c:105
 msgid "Fast-Fusion"
 msgstr "Fast-Fusion"
 
-#: Input/mpg123/mpg123.c:50 Input/vorbis/fileinfo.c:102
+#: Input/mpg123/mpg123.c:52 Input/vorbis/fileinfo.c:105
 msgid "Bebob"
 msgstr "Bebob"
 
-#: Input/mpg123/mpg123.c:50 Input/vorbis/fileinfo.c:102
+#: Input/mpg123/mpg123.c:52 Input/vorbis/fileinfo.c:105
 msgid "Latin"
 msgstr "Latino"
 
-#: Input/mpg123/mpg123.c:50 Input/vorbis/fileinfo.c:102
+#: Input/mpg123/mpg123.c:52 Input/vorbis/fileinfo.c:105
 msgid "Revival"
 msgstr "Revival"
 
-#: Input/mpg123/mpg123.c:51 Input/vorbis/fileinfo.c:103
+#: Input/mpg123/mpg123.c:53 Input/vorbis/fileinfo.c:106
 msgid "Celtic"
 msgstr "Keltska"
 
-#: Input/mpg123/mpg123.c:51 Input/vorbis/fileinfo.c:103
+#: Input/mpg123/mpg123.c:53 Input/vorbis/fileinfo.c:106
 msgid "Bluegrass"
 msgstr "Bluegrass"
 
-#: Input/mpg123/mpg123.c:51 Input/vorbis/fileinfo.c:103
+#: Input/mpg123/mpg123.c:53 Input/vorbis/fileinfo.c:106
 msgid "Avantgarde"
 msgstr "Avangarda"
 
-#: Input/mpg123/mpg123.c:52 Input/vorbis/fileinfo.c:104
+#: Input/mpg123/mpg123.c:54 Input/vorbis/fileinfo.c:107
 msgid "Gothic Rock"
 msgstr "Gothic Rock"
 
-#: Input/mpg123/mpg123.c:52 Input/vorbis/fileinfo.c:104
+#: Input/mpg123/mpg123.c:54 Input/vorbis/fileinfo.c:107
 msgid "Progressive Rock"
 msgstr "Progresiva"
 
-#: Input/mpg123/mpg123.c:53 Input/vorbis/fileinfo.c:105
+#: Input/mpg123/mpg123.c:55 Input/vorbis/fileinfo.c:108
 msgid "Psychedelic Rock"
 msgstr "Psychedelic Rock"
 
-#: Input/mpg123/mpg123.c:53 Input/vorbis/fileinfo.c:105
+#: Input/mpg123/mpg123.c:55 Input/vorbis/fileinfo.c:108
 msgid "Symphonic Rock"
 msgstr "Simfonijski Rock"
 
-#: Input/mpg123/mpg123.c:53 Input/vorbis/fileinfo.c:105
+#: Input/mpg123/mpg123.c:55 Input/vorbis/fileinfo.c:108
 msgid "Slow Rock"
 msgstr "Lagani Rock"
 
-#: Input/mpg123/mpg123.c:54 Input/vorbis/fileinfo.c:106
+#: Input/mpg123/mpg123.c:56 Input/vorbis/fileinfo.c:109
 msgid "Big Band"
 msgstr "Veliki orkestar"
 
-#: Input/mpg123/mpg123.c:54 Input/vorbis/fileinfo.c:106
+#: Input/mpg123/mpg123.c:56 Input/vorbis/fileinfo.c:109
 msgid "Chorus"
 msgstr "Hor"
 
-#: Input/mpg123/mpg123.c:54 Input/vorbis/fileinfo.c:106
+#: Input/mpg123/mpg123.c:56 Input/vorbis/fileinfo.c:109
 msgid "Easy Listening"
 msgstr "Lagana muzika"
 
-#: Input/mpg123/mpg123.c:55 Input/vorbis/fileinfo.c:107
+#: Input/mpg123/mpg123.c:57 Input/vorbis/fileinfo.c:110
 msgid "Acoustic"
 msgstr "Akustična"
 
-#: Input/mpg123/mpg123.c:55 Input/vorbis/fileinfo.c:107
+#: Input/mpg123/mpg123.c:57 Input/vorbis/fileinfo.c:110
 msgid "Humour"
 msgstr "Humor"
 
-#: Input/mpg123/mpg123.c:55 Input/vorbis/fileinfo.c:107
+#: Input/mpg123/mpg123.c:57 Input/vorbis/fileinfo.c:110
 msgid "Speech"
 msgstr "Govor"
 
-#: Input/mpg123/mpg123.c:55 Input/vorbis/fileinfo.c:107
+#: Input/mpg123/mpg123.c:57 Input/vorbis/fileinfo.c:110
 msgid "Chanson"
 msgstr "Šansona"
 
-#: Input/mpg123/mpg123.c:56 Input/vorbis/fileinfo.c:108
+#: Input/mpg123/mpg123.c:58 Input/vorbis/fileinfo.c:111
 msgid "Opera"
 msgstr "Opera"
 
-#: Input/mpg123/mpg123.c:56 Input/vorbis/fileinfo.c:108
+#: Input/mpg123/mpg123.c:58 Input/vorbis/fileinfo.c:111
 msgid "Chamber Music"
 msgstr "Kamerna Muzika"
 
-#: Input/mpg123/mpg123.c:56 Input/vorbis/fileinfo.c:108
+#: Input/mpg123/mpg123.c:58 Input/vorbis/fileinfo.c:111
 msgid "Sonata"
 msgstr "Sonata"
 
-#: Input/mpg123/mpg123.c:56 Input/vorbis/fileinfo.c:108
+#: Input/mpg123/mpg123.c:58 Input/vorbis/fileinfo.c:111
 msgid "Symphony"
 msgstr "Simfonija"
 
-#: Input/mpg123/mpg123.c:57 Input/vorbis/fileinfo.c:109
+#: Input/mpg123/mpg123.c:59 Input/vorbis/fileinfo.c:112
 msgid "Booty Bass"
 msgstr "Booty Bas"
 
-#: Input/mpg123/mpg123.c:57 Input/vorbis/fileinfo.c:109
+#: Input/mpg123/mpg123.c:59 Input/vorbis/fileinfo.c:112
 msgid "Primus"
 msgstr "Primus"
 
-#: Input/mpg123/mpg123.c:57 Input/vorbis/fileinfo.c:109
+#: Input/mpg123/mpg123.c:59 Input/vorbis/fileinfo.c:112
 msgid "Porn Groove"
 msgstr "Porn Groove"
 
-#: Input/mpg123/mpg123.c:58 Input/vorbis/fileinfo.c:110
+#: Input/mpg123/mpg123.c:60 Input/vorbis/fileinfo.c:113
 msgid "Satire"
 msgstr "Satira"
 
-#: Input/mpg123/mpg123.c:58 Input/vorbis/fileinfo.c:110
+#: Input/mpg123/mpg123.c:60 Input/vorbis/fileinfo.c:113
 msgid "Slow Jam"
 msgstr "Slow Jam"
 
-#: Input/mpg123/mpg123.c:58 Input/vorbis/fileinfo.c:110
+#: Input/mpg123/mpg123.c:60 Input/vorbis/fileinfo.c:113
 msgid "Club"
 msgstr "Klupska"
 
-#: Input/mpg123/mpg123.c:58 Input/vorbis/fileinfo.c:110
+#: Input/mpg123/mpg123.c:60 Input/vorbis/fileinfo.c:113
 msgid "Tango"
 msgstr "Tango"
 
-#: Input/mpg123/mpg123.c:59 Input/vorbis/fileinfo.c:111
+#: Input/mpg123/mpg123.c:61 Input/vorbis/fileinfo.c:114
 msgid "Samba"
 msgstr "Samba"
 
-#: Input/mpg123/mpg123.c:59 Input/vorbis/fileinfo.c:111
+#: Input/mpg123/mpg123.c:61 Input/vorbis/fileinfo.c:114
 msgid "Folklore"
 msgstr "Folklor"
 
-#: Input/mpg123/mpg123.c:59 Input/vorbis/fileinfo.c:111
+#: Input/mpg123/mpg123.c:61 Input/vorbis/fileinfo.c:114
 msgid "Ballad"
 msgstr "Balada"
 
-#: Input/mpg123/mpg123.c:59 Input/vorbis/fileinfo.c:111
+#: Input/mpg123/mpg123.c:61 Input/vorbis/fileinfo.c:114
 msgid "Power Ballad"
 msgstr "Snažna balada"
 
-#: Input/mpg123/mpg123.c:60 Input/vorbis/fileinfo.c:112
+#: Input/mpg123/mpg123.c:62 Input/vorbis/fileinfo.c:115
 msgid "Rhythmic Soul"
 msgstr "Ritmički Soul"
 
-#: Input/mpg123/mpg123.c:60 Input/vorbis/fileinfo.c:112
+#: Input/mpg123/mpg123.c:62 Input/vorbis/fileinfo.c:115
 msgid "Freestyle"
 msgstr "Freestyle"
 
-#: Input/mpg123/mpg123.c:60 Input/vorbis/fileinfo.c:112
+#: Input/mpg123/mpg123.c:62 Input/vorbis/fileinfo.c:115
 msgid "Duet"
 msgstr "Duet"
 
-#: Input/mpg123/mpg123.c:61 Input/vorbis/fileinfo.c:113
+#: Input/mpg123/mpg123.c:63 Input/vorbis/fileinfo.c:116
 msgid "Punk Rock"
 msgstr "Punk Rock"
 
-#: Input/mpg123/mpg123.c:61 Input/vorbis/fileinfo.c:113
+#: Input/mpg123/mpg123.c:63 Input/vorbis/fileinfo.c:116
 msgid "Drum Solo"
 msgstr "Solo bubanj"
 
-#: Input/mpg123/mpg123.c:61 Input/vorbis/fileinfo.c:113
+#: Input/mpg123/mpg123.c:63 Input/vorbis/fileinfo.c:116
 msgid "A Cappella"
 msgstr "A Cappella"
 
-#: Input/mpg123/mpg123.c:62 Input/vorbis/fileinfo.c:114
+#: Input/mpg123/mpg123.c:64 Input/vorbis/fileinfo.c:117
 msgid "Euro-House"
 msgstr "Euro-House"
 
-#: Input/mpg123/mpg123.c:62 Input/vorbis/fileinfo.c:114
+#: Input/mpg123/mpg123.c:64 Input/vorbis/fileinfo.c:117
 msgid "Dance Hall"
 msgstr "Plesna dvorana"
 
-#: Input/mpg123/mpg123.c:62 Input/vorbis/fileinfo.c:114
+#: Input/mpg123/mpg123.c:64 Input/vorbis/fileinfo.c:117
 msgid "Goa"
 msgstr "Goa"
 
-#: Input/mpg123/mpg123.c:63 Input/vorbis/fileinfo.c:115
+#: Input/mpg123/mpg123.c:65 Input/vorbis/fileinfo.c:118
 msgid "Drum & Bass"
 msgstr "Drum & Bass"
 
-#: Input/mpg123/mpg123.c:63 Input/vorbis/fileinfo.c:115
+#: Input/mpg123/mpg123.c:65 Input/vorbis/fileinfo.c:118
 msgid "Club-House"
 msgstr "Club-House"
 
-#: Input/mpg123/mpg123.c:63 Input/vorbis/fileinfo.c:115
+#: Input/mpg123/mpg123.c:65 Input/vorbis/fileinfo.c:118
 msgid "Hardcore"
 msgstr "Hardcore"
 
-#: Input/mpg123/mpg123.c:64 Input/vorbis/fileinfo.c:116
+#: Input/mpg123/mpg123.c:66 Input/vorbis/fileinfo.c:119
 msgid "Terror"
 msgstr "Terror"
 
-#: Input/mpg123/mpg123.c:64 Input/vorbis/fileinfo.c:116
+#: Input/mpg123/mpg123.c:66 Input/vorbis/fileinfo.c:119
 msgid "Indie"
 msgstr "Indijska"
 
-#: Input/mpg123/mpg123.c:64 Input/vorbis/fileinfo.c:116
+#: Input/mpg123/mpg123.c:66 Input/vorbis/fileinfo.c:119
 msgid "BritPop"
 msgstr "Britanski pop"
 
-#: Input/mpg123/mpg123.c:64 Input/vorbis/fileinfo.c:116
+#: Input/mpg123/mpg123.c:66 Input/vorbis/fileinfo.c:119
 msgid "Negerpunk"
 msgstr "Crnački punk"
 
-#: Input/mpg123/mpg123.c:65 Input/vorbis/fileinfo.c:117
+#: Input/mpg123/mpg123.c:67 Input/vorbis/fileinfo.c:120
 msgid "Polsk Punk"
 msgstr "Poljski Punk"
 
-#: Input/mpg123/mpg123.c:65 Input/vorbis/fileinfo.c:117
+#: Input/mpg123/mpg123.c:67 Input/vorbis/fileinfo.c:120
 msgid "Beat"
 msgstr "Ritam"
 
-#: Input/mpg123/mpg123.c:65 Input/vorbis/fileinfo.c:117
+#: Input/mpg123/mpg123.c:67 Input/vorbis/fileinfo.c:120
 msgid "Christian Gangsta Rap"
 msgstr "Christian Gangsta Rap"
 
-#: Input/mpg123/mpg123.c:66 Input/vorbis/fileinfo.c:118
+#: Input/mpg123/mpg123.c:68 Input/vorbis/fileinfo.c:121
 msgid "Heavy Metal"
 msgstr "Heavy Metal"
 
-#: Input/mpg123/mpg123.c:66 Input/vorbis/fileinfo.c:118
+#: Input/mpg123/mpg123.c:68 Input/vorbis/fileinfo.c:121
 msgid "Black Metal"
 msgstr "Black Metal"
 
-#: Input/mpg123/mpg123.c:66 Input/vorbis/fileinfo.c:118
+#: Input/mpg123/mpg123.c:68 Input/vorbis/fileinfo.c:121
 msgid "Crossover"
 msgstr "Crossover"
 
-#: Input/mpg123/mpg123.c:67 Input/vorbis/fileinfo.c:119
+#: Input/mpg123/mpg123.c:69 Input/vorbis/fileinfo.c:122
 msgid "Contemporary Christian"
 msgstr "Savremena hrišćanska"
 
-#: Input/mpg123/mpg123.c:67 Input/vorbis/fileinfo.c:119
+#: Input/mpg123/mpg123.c:69 Input/vorbis/fileinfo.c:122
 msgid "Christian Rock"
 msgstr "Christian Rock"
 
-#: Input/mpg123/mpg123.c:68 Input/vorbis/fileinfo.c:120
+#: Input/mpg123/mpg123.c:70 Input/vorbis/fileinfo.c:123
 msgid "Merengue"
 msgstr "Merengue"
 
-#: Input/mpg123/mpg123.c:68 Input/vorbis/fileinfo.c:120
+#: Input/mpg123/mpg123.c:70 Input/vorbis/fileinfo.c:123
 msgid "Salsa"
 msgstr "Salsa"
 
-#: Input/mpg123/mpg123.c:68 Input/vorbis/fileinfo.c:120
+#: Input/mpg123/mpg123.c:70 Input/vorbis/fileinfo.c:123
 msgid "Thrash Metal"
 msgstr "Thrash Metal"
 
-#: Input/mpg123/mpg123.c:69 Input/vorbis/fileinfo.c:121
+#: Input/mpg123/mpg123.c:71 Input/vorbis/fileinfo.c:124
 msgid "Anime"
 msgstr "Anime"
 
-#: Input/mpg123/mpg123.c:69 Input/vorbis/fileinfo.c:121
+#: Input/mpg123/mpg123.c:71 Input/vorbis/fileinfo.c:124
 msgid "JPop"
 msgstr "JPop"
 
-#: Input/mpg123/mpg123.c:69 Input/vorbis/fileinfo.c:121
+#: Input/mpg123/mpg123.c:71 Input/vorbis/fileinfo.c:124
 msgid "Synthpop"
 msgstr "Synthpop"
 
-#: Input/mpg123/mpg123.c:1148
+#: Input/mpg123/mpg123.c:1152
 msgid "About MPEG Layer 1/2/3 plugin"
 msgstr "O dodatku: MPEG sloj 1/2/3"
 
-#: Input/mpg123/mpg123.c:1149
+#: Input/mpg123/mpg123.c:1153
 msgid ""
 "mpg123 decoding engine by Michael Hipp <mh@mpg123.de>\n"
 "Plugin by The XMMS team"
 msgstr ""
 
-#: Input/mpg123/mpg123.c:1183
+#: Input/mpg123/mpg123.c:1187
 #, c-format
 msgid "MPEG Layer 1/2/3 Player %s"
 msgstr "MPEG sloj 1/2/3 Player %s"
 
-#: Input/tonegen/tonegen.c:49
+#: Input/tonegen/tonegen.c:54
 msgid "About Tone Generator"
 msgstr "O generatoru tona"
 
-#: Input/tonegen/tonegen.c:51
+#: Input/tonegen/tonegen.c:55
 msgid ""
 "Sinus tone generator by Haavard Kvaalen <havardk@xmms.org>\n"
 "Modified by Daniel J. Peng <danielpeng@bigfoot.com>\n"
@@ -1849,67 +1830,67 @@ msgstr ""
 "Za upotrebu, dodajte URL: tone://frekvencija1;frekvencija2;frekvencija3;...\n"
 "Npr. tone://2000;2005 za rerodukciju tonova od 2000Hz i 2005Hz"
 
-#: Input/tonegen/tonegen.c:164
+#: Input/tonegen/tonegen.c:167
 msgid "Tone Generator: "
 msgstr "Generator tona: "
 
-#: Input/tonegen/tonegen.c:264
+#: Input/tonegen/tonegen.c:267
 #, c-format
 msgid "Tone Generator %s"
 msgstr "Generator tona %s"
 
-#: Input/vorbis/configure.c:158
+#: Input/vorbis/configure.c:163
 msgid "Select the directory where you want to store the Ogg Vorbis streams:"
 msgstr "Odaberite direktorij gdje ćete pohranjivati Ogg Vorbis:"
 
-#: Input/vorbis/configure.c:226
+#: Input/vorbis/configure.c:232
 msgid "Ogg Vorbis Configuration"
 msgstr "Podešavanje Ogg Vorbisa"
 
-#: Input/vorbis/configure.c:364
+#: Input/vorbis/configure.c:372
 msgid "Ogg Vorbis Tags:"
 msgstr "Ogg Vorbis dodaci:"
 
-#: Input/vorbis/configure.c:380 xmms/prefswin.c:1120
+#: Input/vorbis/configure.c:391 prefs/prefs_options.c:320
 msgid "Title format:"
 msgstr "Format naslova:"
 
-#: Input/vorbis/configure.c:395 Input/vorbis/fileinfo.c:645
+#: Input/vorbis/configure.c:405 Input/vorbis/fileinfo.c:747
 #, fuzzy
 msgid "ReplayGain Settings:"
 msgstr "Postavke miksete:"
 
-#: Input/vorbis/configure.c:402
+#: Input/vorbis/configure.c:414
 msgid "Enable Clipping Prevention"
 msgstr "Spriječi sjeckanje"
 
-#: Input/vorbis/configure.c:406
+#: Input/vorbis/configure.c:418
 #, fuzzy
 msgid "Enable ReplayGain"
 msgstr "Poboljšaj reprodukciju"
 
-#: Input/vorbis/configure.c:410
+#: Input/vorbis/configure.c:422
 msgid "ReplayGain Type:"
 msgstr "Vrsta poboljšanja reprodukcije"
 
-#: Input/vorbis/configure.c:419
+#: Input/vorbis/configure.c:435
 #, fuzzy
 msgid "use Track Gain/Peak"
 msgstr "koristi radio poboljšanje"
 
-#: Input/vorbis/configure.c:426
+#: Input/vorbis/configure.c:442
 msgid "use Album Gain/Peak"
 msgstr ""
 
-#: Input/vorbis/configure.c:436
+#: Input/vorbis/configure.c:454
 msgid "Enable 6dB Boost + Hard Limiting"
 msgstr "Pojačaj za 6db + strogo ogranjičenje"
 
-#: Input/vorbis/configure.c:440
+#: Input/vorbis/configure.c:458
 msgid "ReplayGain"
 msgstr "Poboljšanje reprodukcije"
 
-#: Input/vorbis/fileinfo.c:208
+#: Input/vorbis/fileinfo.c:215
 #, fuzzy, c-format
 msgid ""
 "An error occurred:\n"
@@ -1918,124 +1899,124 @@ msgstr ""
 "Došlo je do greške:\n"
 "%s"
 
-#: Input/vorbis/fileinfo.c:210
+#: Input/vorbis/fileinfo.c:217
 #, fuzzy
 msgid "Error!"
 msgstr "Greška"
 
-#: Input/vorbis/fileinfo.c:238 Input/vorbis/fileinfo.c:293
-#: Input/vorbis/fileinfo.c:314 Input/vorbis/fileinfo.c:323
+#: Input/vorbis/fileinfo.c:245 Input/vorbis/fileinfo.c:300
+#: Input/vorbis/fileinfo.c:321 Input/vorbis/fileinfo.c:330
 msgid "Failed to modify tag"
 msgstr "Nisam izmijenio dodatak"
 
-#: Input/vorbis/fileinfo.c:493
+#: Input/vorbis/fileinfo.c:497
 #, fuzzy
 msgid "Ogg Vorbis Tag:"
 msgstr "Ogg Vorbis dodaci:"
 
-#: Input/vorbis/fileinfo.c:541
+#: Input/vorbis/fileinfo.c:579
 #, fuzzy
 msgid "Date:"
 msgstr "Datum:"
 
-#: Input/vorbis/fileinfo.c:582
+#: Input/vorbis/fileinfo.c:636
 #, fuzzy
 msgid "Description:"
 msgstr "Opis:"
 
-#: Input/vorbis/fileinfo.c:592
+#: Input/vorbis/fileinfo.c:654
 #, fuzzy
 msgid "Location:"
 msgstr "Latino"
 
-#: Input/vorbis/fileinfo.c:602
+#: Input/vorbis/fileinfo.c:672
 #, fuzzy
 msgid "Version:"
 msgstr "Verzija:"
 
-#: Input/vorbis/fileinfo.c:613
+#: Input/vorbis/fileinfo.c:691
 #, fuzzy
 msgid "ISRC number:"
 msgstr "Broj pjesme:"
 
-#: Input/vorbis/fileinfo.c:624
+#: Input/vorbis/fileinfo.c:710
 msgid "Organization:"
 msgstr "Organizacija:"
 
-#: Input/vorbis/fileinfo.c:634
+#: Input/vorbis/fileinfo.c:728
 msgid "Copyright:"
 msgstr "Autorska prava:"
 
-#: Input/vorbis/fileinfo.c:652
+#: Input/vorbis/fileinfo.c:757
 #, fuzzy
 msgid "Track gain:"
 msgstr "Nazivi pjesama:"
 
-#: Input/vorbis/fileinfo.c:662
+#: Input/vorbis/fileinfo.c:775
 #, fuzzy
 msgid "Track peak:"
 msgstr "Nazivi pjesama:"
 
-#: Input/vorbis/fileinfo.c:673
+#: Input/vorbis/fileinfo.c:794
 #, fuzzy
 msgid "Album gain:"
 msgstr "Album:"
 
-#: Input/vorbis/fileinfo.c:683
+#: Input/vorbis/fileinfo.c:812
 #, fuzzy
 msgid "Album peak:"
 msgstr "Album:"
 
-#: Input/vorbis/fileinfo.c:707
+#: Input/vorbis/fileinfo.c:841
 #, fuzzy
 msgid "Remove Tag"
 msgstr "Ukloni dodatke"
 
-#: Input/vorbis/fileinfo.c:722
+#: Input/vorbis/fileinfo.c:851
 #, fuzzy
 msgid "Ogg Vorbis Info:"
 msgstr "Podaci o Ogg Vorbis-u:"
 
-#: Input/vorbis/fileinfo.c:851
+#: Input/vorbis/fileinfo.c:984
 #, fuzzy, c-format
 msgid "Nominal bitrate: %d kbps"
 msgstr "Pretpostavljeni bitrate: %d kbps"
 
-#: Input/vorbis/fileinfo.c:852
+#: Input/vorbis/fileinfo.c:985
 #, fuzzy, c-format
 msgid "Average bitrate: %.1f kbps"
 msgstr "Pretpostavljeni bitrate: %d kbps"
 
-#: Input/vorbis/fileinfo.c:854
+#: Input/vorbis/fileinfo.c:987
 #, fuzzy, c-format
 msgid "Channels: %d"
 msgstr "Kanali: %d"
 
-#: Input/vorbis/fileinfo.c:855
+#: Input/vorbis/fileinfo.c:988
 #, c-format
 msgid "Length: %d:%.2d"
 msgstr "Dužina: %d:%.2d"
 
-#: Input/vorbis/fileinfo.c:856
+#: Input/vorbis/fileinfo.c:989
 #, fuzzy, c-format
 msgid "File size: %d B"
 msgstr "Veličina datoteke: %dB"
 
-#: Input/vorbis/fileinfo.c:857
+#: Input/vorbis/fileinfo.c:990
 #, c-format
 msgid "Vendor: %s"
 msgstr ""
 
-#: Input/vorbis/vorbis.c:130
+#: Input/vorbis/vorbis.c:122
 #, c-format
 msgid "Ogg Vorbis Player %s"
 msgstr "Ogg Vorbis Player %s"
 
-#: Input/vorbis/vorbis.c:761
+#: Input/vorbis/vorbis.c:681
 msgid "About Ogg Vorbis Plugin"
 msgstr "O Ogg Vorbis priključku"
 
-#: Input/vorbis/vorbis.c:766
+#: Input/vorbis/vorbis.c:682
 msgid ""
 "Ogg Vorbis Plugin by the Xiph.org Foundation\n"
 "\n"
@@ -2066,98 +2047,17 @@ msgstr ""
 "\n"
 "Posjetite Xiphophorus na http://www.xiph.org/\n"
 
-#: Input/wav/wav.c:82
+#: Input/wav/wav.c:62
 #, c-format
 msgid "Wave Player %s"
 msgstr "Wave Player %s"
 
-#, c-format
-msgid "OSS Driver %s"
-msgstr "OSS Driver %s"
-
-msgid "About OSS Driver"
-msgstr "O OSS Diveru"
-
-msgid ""
-"XMMS OSS Driver\n"
-"\n"
-" This program is free software; you can redistribute it and/or modify\n"
-"it under the terms of the GNU General Public License as published by\n"
-"the Free Software Foundation; either version 2 of the License, or\n"
-"(at your option) any later version.\n"
-"\n"
-"This program is distributed in the hope that it will be useful,\n"
-"but WITHOUT ANY WARRANTY; without even the implied warranty of\n"
-"MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the\n"
-"GNU General Public License for more details.\n"
-"\n"
-"You should have received a copy of the GNU General Public License\n"
-"along with this program; if not, write to the Free Software\n"
-"Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307,\n"
-"USA."
-msgstr ""
-"XMMS OSS Driver\n"
-"\n"
-"Ovaj program je besplatan; možete ga redistribuirati i/ ili mijenjati\n"
-"pod uslovima GNU Opšte Javne Licence koju je izdala\n"
-"Fondacija za Besplatan Software, bilo da se radi o verziji 2\n"
-"ili (po vašem izboru) novijoj verziji.\n"
-"\n"
-"Ovaj program je distribuiran u nadi da će biti od koristi,\n"
-"ali BEZ IKAKVIH GARANCIJA; čak i bez garancije koja podruzmijeva\n"
-"MOGUĆNOST PRODAVANjA ili PODOBNOSTI ZA ODREĐENE NAMJENE.\n"
-"Za više detalja pročitajte GNU Lincencu\n"
-"\n"
-"Sa ovim programoms bi trebalo da dobijete i GNU Licencu.\n"
-"Ako niste, pišite Fondaciji za Besplatan Software na adresu\n"
-"Free Software Foundation, Inc., 59 Temple Place - Suite 330,\n"
-"Boston, MA 02111-1307, USA."
-
-#, c-format
-msgid "Default (%s)"
-msgstr "Uobičajeno (%s)"
-
-msgid "Default"
-msgstr "Uobičajeno"
-
-msgid "OSS Driver configuration"
-msgstr "Podešavanje OSS Driver-a"
-
-#: Output/alsa/configure.c:289
-msgid "Audio device:"
-msgstr "Audio uređaj:"
-
-msgid "Use alternate device:"
-msgstr "Koristite pomoćni uređaj:"
-
-#: Output/alsa/configure.c:334
-msgid "Mixer device:"
-msgstr "Mikseta:"
-
-msgid "Devices"
-msgstr "Uređaji"
-
-msgid "Buffer size (ms):"
-msgstr "Veličina buffera (ms):"
-
-msgid "Buffering"
-msgstr "Buffering"
-
-msgid "Mixer Settings:"
-msgstr "Postavke miksete:"
-
-msgid "Volume controls Master not PCM"
-msgstr "Jačinu zvuka kontroliše glavna, ne PCM mikseta"
-
-msgid "Mixer"
-msgstr "Mikseta"
-
-#: Output/disk_writer/disk_writer.c:112
+#: Output/disk_writer/disk_writer.c:115
 #, c-format
 msgid "Disk Writer Plugin %s"
 msgstr "Priključak za pisanje na disk %s"
 
-#: Output/disk_writer/disk_writer.c:143
+#: Output/disk_writer/disk_writer.c:212
 msgid ""
 "You cannot use the Disk Writer plugin\n"
 "when you're running in realtime mode."
@@ -2165,153 +2065,24 @@ msgstr ""
 "Ne možete koristiti priključak za pisanje da disk\n"
 "kada radite u real-time modusu."
 
-#: Output/disk_writer/disk_writer.c:344
+#: Output/disk_writer/disk_writer.c:375
 msgid "Select the directory where you want to store the output files:"
 msgstr "Odaberite direktorij za pohranjivanje izlaznih datoteka:"
 
-#: Output/disk_writer/disk_writer.c:392
+#: Output/disk_writer/disk_writer.c:431
 msgid "Disk Writer Configuration"
 msgstr "Podešavanje pisanja na disk"
 
-#: Output/disk_writer/disk_writer.c:421
+#: Output/disk_writer/disk_writer.c:459
 msgid "Don't strip file name extension"
 msgstr ""
 
-msgid "About ESounD Plugin"
-msgstr "O ESounD priključku"
-
-msgid ""
-"XMMS ESounD Plugin\n"
-"\n"
-" This program is free software; you can redistribute it and/or modify\n"
-"it under the terms of the GNU General Public License as published by\n"
-"the Free Software Foundation; either version 2 of the License, or\n"
-"(at your option) any later version.\n"
-"\n"
-"This program is distributed in the hope that it will be useful,\n"
-"but WITHOUT ANY WARRANTY; without even the implied warranty of\n"
-"MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the\n"
-"GNU General Public License for more details.\n"
-"\n"
-"You should have received a copy of the GNU General Public License\n"
-"along with this program; if not, write to the Free Software\n"
-"Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307,\n"
-"USA."
-msgstr ""
-"XMMS ESounD Priključak\n"
-"\n"
-"Ovaj program je besplatan; možete ga redistribuirati i/ili mijenjati\n"
-"pod uslovima GNU Opšte Javne Licence kou je izdala\n"
-"Fondacija za Besplatan Software, bilo da se radi o verziji 2\n"
-"ili (po vašem izboru) novijoj verziji.\n"
-"\n"
-"Ovaj program je distribuiran u nadi da će biti od koristi,\n"
-"ali BEZ IKAKVIH GARANCIJA; čak i bez garancije koja podruzmijeva\n"
-"MOGUĆNOST PRODAVANjA ili PODOBNOSTI ZA ODREĐENE NAMJENE.\n"
-"Za više detalja pročitajte GNU Lincencu\n"
-"\n"
-"Sa ovim programoms bi trebalo da dobijete i GNU Licencu.\n"
-"Ako niste, pišite Fondaciji za Besplatan Software na adresu\n"
-"Free Software Foundation, Inc., 59 Temple Place - Suite 330,\n"
-"Boston, MA 02111-1307, USA."
-
-msgid "ESD Plugin configuration"
-msgstr "Podešavanje ESD priključka"
-
-msgid "Use remote host"
-msgstr "Koristite udaljeni server"
-
-#, fuzzy
-msgid "Volume controls OSS mixer"
-msgstr "Jačinu zvuka kontroliše glavna, ne PCM mikseta"
-
-#, c-format
-msgid "eSound Output Plugin %s"
-msgstr "Priključak za izlaz eSound %s"
-
-#, c-format
-msgid "Solaris audio plugin %s"
-msgstr "Solaris audio priključak %s"
-
-msgid "About Solaris Audio Driver"
-msgstr "O Solaris audio driver-u"
-
-msgid ""
-"XMMS Solaris Audio Driver\n"
-"\n"
-"Written by John Riddoch (jr@scms.rgu.ac.uk)\n"
-"with help from many contributors."
-msgstr ""
-"XMMS Solaris audio driver\n"
-"\n"
-"Napravio John Riddoch (jr@scms.rgu.ac.uk)\n"
-"uz pomoć drugih koji su dali doprinos."
-
-#, c-format
-msgid "Default - %s"
-msgstr "Uobičajeno - %s"
-
-#, c-format
-msgid "Soundcard #%d - %s"
-msgstr "Zvučna karta #%d - %s"
-
-msgid "Configure Solaris driver"
-msgstr "Podesite Solaris driver"
-
-msgid "Always use AUDIODEV environment variable"
-msgstr "Uvijek koristi promjenjivu AUDIODEV okruženja"
-
-msgid "Output ports:"
-msgstr "Izlazni portovi:"
-
-msgid "Line out"
-msgstr "Izlaz"
-
-msgid "Headphones"
-msgstr "Slušalice"
-
-msgid "Internal speaker"
-msgstr "Računarski zvučnik"
-
-#, fuzzy
-msgid "About the Sun Driver"
-msgstr "O OSS Diveru"
-
-msgid ""
-"XMMS BSD Sun Driver\n"
-"\n"
-"Copyright (c) 2001 CubeSoft Communications, Inc.\n"
-"Maintainer: <vedge at csoft.org>.\n"
-msgstr ""
-
-#, fuzzy
-msgid "Audio control device:"
-msgstr "Audio uređaj:"
-
-#, fuzzy
-msgid "Volume controls device:"
-msgstr "Kontrola jačine zvuka:"
-
-msgid "XMMS uses mixer exclusively."
-msgstr ""
-
-msgid "Status"
-msgstr ""
-
-#, fuzzy
-msgid "Sun driver configuration"
-msgstr "Podešavanje OSS Driver-a"
-
-#, fuzzy, c-format
-msgid "BSD Sun Driver %s"
-msgstr "OSS Driver %s"
-
-#: Output/alsa/about.c:30
+#: Output/alsa/about.c:37
 #, fuzzy
 msgid "About ALSA Driver"
 msgstr "O OSS Diveru"
 
-#: Output/alsa/about.c:31
+#: Output/alsa/about.c:38
 #, fuzzy
 msgid ""
 "XMMS ALSA Driver\n"
@@ -2354,96 +2125,104 @@ msgstr ""
 msgid "ALSA %s output plugin"
 msgstr "Priključak za izlaz"
 
-#: Output/alsa/configure.c:153
+#: Output/alsa/configure.c:186
 msgid "Unknown soundcard"
 msgstr ""
 
-#: Output/alsa/configure.c:208
+#: Output/alsa/configure.c:241
 #, fuzzy, c-format
 msgid "Default PCM device (%s)"
 msgstr "Uobičajeno (%s)"
 
-#: Output/alsa/configure.c:275
+#: Output/alsa/configure.c:355
 #, fuzzy
 msgid "ALSA Driver configuration"
 msgstr "Podešavanje OSS Driver-a"
 
-#: Output/alsa/configure.c:303
+#: Output/alsa/configure.c:376
+msgid "Audio device:"
+msgstr "Audio uređaj:"
+
+#: Output/alsa/configure.c:399
 #, fuzzy
 msgid "Mixer:"
 msgstr "Mikseta"
 
-#: Output/alsa/configure.c:311
+#: Output/alsa/configure.c:410
 #, fuzzy
 msgid "Use software volume control"
 msgstr "Kontrola jačine zvuka:"
 
-#: Output/alsa/configure.c:321
+#: Output/alsa/configure.c:419
 #, fuzzy
 msgid "Mixer card:"
 msgstr "Mikseta:"
 
-#: Output/alsa/configure.c:354
+#: Output/alsa/configure.c:430
+msgid "Mixer device:"
+msgstr "Mikseta:"
+
+#: Output/alsa/configure.c:466
 #, fuzzy
 msgid "Device settings"
 msgstr "Postavke miksete:"
 
-#: Output/alsa/configure.c:360
+#: Output/alsa/configure.c:475
 #, fuzzy
 msgid "Soundcard:"
 msgstr "Zvučna karta #%d - %s"
 
-#: Output/alsa/configure.c:373 Output/alsa/configure.c:415
+#: Output/alsa/configure.c:497 Output/alsa/configure.c:542
 #, fuzzy
 msgid "Buffer time (ms):"
 msgstr "Veličina buffera (ms):"
 
-#: Output/alsa/configure.c:387
+#: Output/alsa/configure.c:508
 #, fuzzy
 msgid "Period time (ms):"
 msgstr "Veličina buffera (ms):"
 
-#: Output/alsa/configure.c:402
+#: Output/alsa/configure.c:520
 #, fuzzy
 msgid "XMMS:"
 msgstr "XMMS"
 
-#: Output/alsa/configure.c:430
+#: Output/alsa/configure.c:555
 msgid "Advanced settings"
 msgstr ""
 
-#: Visualization/blur_scope/blur_scope.c:62
+#: Visualization/blur_scope/blur_scope.c:64
 #, c-format
 msgid "Blur Scope %s"
 msgstr "Doseg zamućivanja %s"
 
-#: Visualization/blur_scope/blur_scope.c:157
+#: Visualization/blur_scope/blur_scope.c:240
 msgid "Blur scope"
 msgstr "Doseg zamućivanja"
 
-#: Visualization/blur_scope/config.c:68
+#: Visualization/blur_scope/config.c:69
 msgid "Color Entry"
 msgstr "Unos boja"
 
-#: Visualization/blur_scope/config.c:76
-#: Visualization/opengl_spectrum/configure.c:51
+#: Visualization/blur_scope/config.c:80
+#: Visualization/opengl_spectrum/configure.c:58
 msgid "Options:"
 msgstr "Opcije:"
 
-#: Visualization/opengl_spectrum/configure.c:43
+#: Visualization/opengl_spectrum/configure.c:47
 msgid "OpenGL Spectrum configuration"
 msgstr "Podešavanje OpenGL spektra"
 
-#: Visualization/opengl_spectrum/configure.c:57
+#: Visualization/opengl_spectrum/configure.c:70
 msgid "3DFX Fullscreen mode"
 msgstr "3DFX Cijeli ekran"
 
-#: Visualization/opengl_spectrum/opengl_spectrum.c:123
-#: Visualization/opengl_spectrum/opengl_spectrum.c:124
+#: Visualization/opengl_spectrum/opengl_spectrum.c:117
+#: Visualization/opengl_spectrum/opengl_spectrum.c:118
 msgid "OpenGL Spectrum analyzer"
 msgstr "OpenGL Analizator spektra"
 
-#: Visualization/opengl_spectrum/opengl_spectrum.c:142
+#: Visualization/opengl_spectrum/opengl_spectrum.c:136
 #, c-format
 msgid "OpenGL Spectrum analyzer %s"
 msgstr "OpenGL Analizator spektra %s"
@@ -2453,127 +2232,397 @@ msgstr "OpenGL Analizator spektra %s"
 msgid "Simple spectrum analyzer %s"
 msgstr "Jednostavni analizator spektra %s"
 
-#: Visualization/sanalyzer/spectrum.c:86
+#: Visualization/sanalyzer/spectrum.c:181
 msgid "Spectrum analyzer"
 msgstr "Analizator spektra"
 
-#: libxmms/titlestring.c:283
+#: libxmms/titlestring.c:264
 #, fuzzy
 msgid "Performer/Artist"
 msgstr ""
 "= Izvođač\n"
 "= Album"
 
-#: libxmms/titlestring.c:284
+#: libxmms/titlestring.c:265
 #, fuzzy
 msgid "Album"
 msgstr "Album:"
 
-#: libxmms/titlestring.c:285
+#: libxmms/titlestring.c:266
 #, fuzzy
 msgid "Genre"
 msgstr "Žanr:"
 
-#: libxmms/titlestring.c:286
+#: libxmms/titlestring.c:267
 #, fuzzy
 msgid "File name"
 msgstr "Datoteka:"
 
-#: libxmms/titlestring.c:287
+#: libxmms/titlestring.c:268
 msgid "File path"
 msgstr "Put datoteke"
 
-#: libxmms/titlestring.c:288
+#: libxmms/titlestring.c:269
 #, fuzzy
 msgid "File extension"
 msgstr "Vrsta postavki"
 
-#: libxmms/titlestring.c:289
+#: libxmms/titlestring.c:270
 #, fuzzy
 msgid "Track name"
 msgstr "Nazivi pjesama:"
 
-#: libxmms/titlestring.c:290
+#: libxmms/titlestring.c:271
 #, fuzzy
 msgid "Track number"
 msgstr "Broj pjesme:"
 
-#: libxmms/titlestring.c:291
+#: libxmms/titlestring.c:272
 #, fuzzy
 msgid "Date"
 msgstr "Dance"
 
-#: libxmms/titlestring.c:292
+#: libxmms/titlestring.c:273
 #, fuzzy
 msgid "Year"
 msgstr "Godina:"
 
-#: libxmms/titlestring.c:293
+#: libxmms/titlestring.c:274
 #, fuzzy
 msgid "Comment"
 msgstr "Komentar:"
 
-#: wmxmms/getopt.c:632 xmms/getopt.c:632
+#: prefs/main.c:81
+#, fuzzy
+msgid "Unable to open a display.\n"
+msgstr ""
+"%s\n"
+"Ne mogu otvoriti datoteku: %s"
+
+#: prefs/main.c:87
+#, c-format
+msgid "XMMS is not running in session %d.\n"
+msgstr ""
+
+#: prefs/main.c:95
+#, c-format
+msgid "Preferences are already open for session %d.\n"
+msgstr ""
+
+#: prefs/main.c:104
+msgid "Unable to load plugin lists from the player.\n"
+msgstr ""
+
+#: prefs/main.c:112
+msgid "Unable to read preferences from the player.\n"
+msgstr ""
+
+#: prefs/prefs_options.c:41
+#, fuzzy
+msgid ""
+"Realtime priority is a way for XMMS to get a higher\n"
+"priority  for CPU time.  This might give less \"skips\".\n"
+"\n"
+"This requires that XMMS is run with root privileges and\n"
+"may, although it's very unusual, lock up your computer.\n"
+"Running XMMS with root privileges might also have other\n"
+"security implications.\n"
+"\n"
+"Using this feature is not recommended.\n"
+"To activate this you need to restart XMMS."
+msgstr ""
+"Prioritet za realtime je način da XMMX osigura\n"
+"dovoljno CPU vremena koliko mu treba za dekodiranje audio datoteka\n"
+"bez ikakvih \"preskakanja\".\n"
+"\n"
+"Ovo zahtijeva da se XMMS pokrene sa root privilegijama,\n"
+"te se može, mada vrlo rijetko, desiti da se vaš računar zaglavi.\n"
+"\n"
+"Smatrajte se upozorenim, da aktivirate ovo morate\n"
+"restartovati XMMS."
+
+#: prefs/prefs_options.c:147
+msgid "Read info on"
+msgstr "Čitaj podatke pri"
+
+#: prefs/prefs_options.c:149
+#, fuzzy
+msgid "play"
+msgstr "Sviraj"
+
+#: prefs/prefs_options.c:151
+msgid "Read song title and length only when starting to play"
+msgstr ""
+
+#: prefs/prefs_options.c:154
+msgid "demand"
+msgstr "zahtijeva"
+
+#: prefs/prefs_options.c:156
+msgid "Read song title and length when the song is visible in the playlist"
+msgstr ""
+
+#: prefs/prefs_options.c:159
+msgid "load"
+msgstr "učitavanju"
+
+#: prefs/prefs_options.c:161
+msgid ""
+"Read song title and length as soon as the song is loaded to the playlist"
+msgstr ""
+
+#: prefs/prefs_options.c:164
+msgid "Allow multiple instances"
+msgstr "Omogući višestruke instance"
+
+#: prefs/prefs_options.c:165
+msgid "Convert %20 to space"
+msgstr "Pretvori %20 u razmak"
+
+#: prefs/prefs_options.c:166
+msgid "Always show clutterbar"
+msgstr "Uvijek pokaži clutterbar"
+
+#: prefs/prefs_options.c:167
+msgid ""
+"The \"clutterbar\" is the row of buttons at the left side of the main window"
+msgstr ""
+
+#: prefs/prefs_options.c:168
+msgid "Convert underscore to space"
+msgstr "Pretvori donju crtu u razmak"
+
+#: prefs/prefs_options.c:169
+msgid "Save window positions"
+msgstr "Sačuvaj položaje prozora"
+
+#: prefs/prefs_options.c:170
+msgid "Dim titlebar when inactive"
+msgstr "Zatamni naslovnu traku ako nije aktivna"
+
+#: prefs/prefs_options.c:171
+msgid "Show numbers in playlist"
+msgstr "Pokaži broj u listi za reprodukciju"
+
+#: prefs/prefs_options.c:172
+#, fuzzy
+msgid "Sort \"Jump to file\" alphabetically"
+msgstr "Poredajte \"Idite na datoteku\" po abecedi"
+
+#: prefs/prefs_options.c:173
+msgid "Equalizer doublesize linked"
+msgstr "Ekvilajzer je povezan sa dvostrukom veličinom"
+
+#: prefs/prefs_options.c:174
+msgid "Use realtime priority when available"
+msgstr "Kada je moguće, koristi realtime prioritet"
+
+#: prefs/prefs_options.c:175
+msgid "Run XMMS with higher priority (not recommended)"
+msgstr ""
+
+#: prefs/prefs_options.c:177
+msgid "Smooth title scroll"
+msgstr "Glatko listanje naslova"
+
+#: prefs/prefs_options.c:182
+msgid "Pause between songs for"
+msgstr "Pauza između pjesama "
+
+#: prefs/prefs_options.c:188
+#, fuzzy
+msgid "seconds"
+msgstr "minuta:sekundi"
+
+#: prefs/prefs_options.c:194
+msgid "Snap windows at"
+msgstr "Uhvati prozor na"
+
+#: prefs/prefs_options.c:196
+msgid ""
+"When moving windows around, snap them together, and towards screen edges at "
+"this distance"
+msgstr ""
+
+#: prefs/prefs_options.c:204
+msgid "pixels"
+msgstr "piksela"
+
+#: prefs/prefs_options.c:208
+#, fuzzy
+msgid "Show window manager decorations"
+msgstr "Ne sakrivaj ukrase za menadžera prozora"
+
+#: prefs/prefs_options.c:209
+msgid "Use '\\' as a directory delimiter"
+msgstr "Koristi '\\' kao graničnik za direktorij"
+
+#: prefs/prefs_options.c:210
+msgid ""
+"Recommended if you want to load playlists that were created in MS Windows"
+msgstr ""
+
+#: prefs/prefs_options.c:213
+msgid "Mouse Wheel adjusts Volume by (%)"
+msgstr "Točkić miša podešava zvuk za (%)"
+
+#: prefs/prefs_options.c:225
+#, fuzzy
+msgid "Use meta-data in playlists"
+msgstr "Čitaj meta podatke iz liste pjesama"
+
+#: prefs/prefs_options.c:226
+msgid "Store information such as song title and length to playlists"
+msgstr ""
+
+#: prefs/prefs_options.c:236
+msgid "Select playlist font:"
+msgstr "Odaberite font za listu:"
+
+#: prefs/prefs_options.c:245
+msgid "Select main window font:"
+msgstr "Odaberite font za glavni prozor:"
+
+#: prefs/prefs_options.c:263
+msgid "Use fontsets (Enable for multi-byte charset support)"
+msgstr "Koristi setove slova (Uključi za podršku set multi-byte znakova)"
+
+#: prefs/prefs_options.c:282
+msgid "Main Window"
+msgstr "Glavni prozor"
+
+#: prefs/prefs_options.c:289
+msgid "Use X font"
+msgstr "Koristi slova X"
+
+#: prefs/prefs_options.c:328
+#, fuzzy
+msgid "Advanced Title Options"
+msgstr "Postavke miksete:"
+
+#: prefs/prefs_options.c:335
+#, c-format
+msgid ""
+"%0.2n - Display a 0 padded 2 char long tracknumber\n"
+"\n"
+"For more details, please read the included README or http://www.xmms.org/"
+"docs/readme.php"
+msgstr ""
+
+#: prefs/prefs_plugin.c:305
+msgid "Input Plugins"
+msgstr "Priključci za ulaz"
+
+#: prefs/prefs_plugin.c:322
+msgid "Output Plugin"
+msgstr "Priključak za izlaz"
+
+#: prefs/prefs_plugin.c:338 prefs/prefs_window.c:107
+msgid "General Plugins"
+msgstr "Opšti priključci"
+
+#: prefs/prefs_plugin.c:354 prefs/prefs_window.c:117
+msgid "Visualization Plugins"
+msgstr "Priključci za vizualizaciju"
+
+#: prefs/prefs_plugin.c:370 prefs/prefs_window.c:102
+#, fuzzy
+msgid "Effects Plugins"
+msgstr "Priključci za efekte"
+
+#: prefs/prefs_window.c:32 prefs/prefs_window.c:75
+msgid "Preferences"
+msgstr "Preferirano"
+
+#: prefs/prefs_window.c:33
+msgid "Unable to apply preferences to the player."
+msgstr ""
+
+#: prefs/prefs_window.c:97
+msgid "Audio I/O Plugins"
+msgstr "Zvučni I/O priključci"
+
+#: prefs/prefs_window.c:125
+msgid "Fonts"
+msgstr "Slova"
+
+#: prefs/prefplugin.c:118
+msgid " (enabled)"
+msgstr " (uključen)"
+
+#: prefs/prefplugin.c:120
+msgid " (disabled)"
+msgstr " (isključen)"
+
+#: prefs/prefplugin.c:308
+msgid "Configure"
+msgstr "Podesi"
+
+#: prefs/prefplugin.c:318
+msgid "Enable plugin"
+msgstr "Uključi priključak"
+
+#: wmxmms/getopt.c:393 xmms/getopt.c:393
 #, c-format
 msgid "%s: option `%s' is ambiguous\n"
 msgstr "%s: opcija `%s' je dvosmislena\n"
 
-#: wmxmms/getopt.c:656 xmms/getopt.c:656
+#: wmxmms/getopt.c:414 xmms/getopt.c:414
 #, c-format
 msgid "%s: option `--%s' doesn't allow an argument\n"
 msgstr "%s: opcija `--%s' nema argumente\n"
 
-#: wmxmms/getopt.c:661 xmms/getopt.c:661
+#: wmxmms/getopt.c:418 xmms/getopt.c:418
 #, c-format
 msgid "%s: option `%c%s' doesn't allow an argument\n"
 msgstr "%s: opcija `%c%s' nema argumente\n"
 
-#: wmxmms/getopt.c:678 wmxmms/getopt.c:851 xmms/getopt.c:678 xmms/getopt.c:851
+#: wmxmms/getopt.c:435 wmxmms/getopt.c:583 xmms/getopt.c:435 xmms/getopt.c:583
 #, c-format
 msgid "%s: option `%s' requires an argument\n"
 msgstr "%s: opcija `%s' zahtijeva argument\n"
 
-#: wmxmms/getopt.c:707 xmms/getopt.c:707
+#: wmxmms/getopt.c:459 xmms/getopt.c:459
 #, c-format
 msgid "%s: unrecognized option `--%s'\n"
 msgstr "%s: nije prepoznata opcija `--%s'\n"
 
-#: wmxmms/getopt.c:711 xmms/getopt.c:711
+#: wmxmms/getopt.c:462 xmms/getopt.c:462
 #, c-format
 msgid "%s: unrecognized option `%c%s'\n"
 msgstr "%s: nije prepoznata opcija `%c%s'\n"
 
-#: wmxmms/getopt.c:737 xmms/getopt.c:737
+#: wmxmms/getopt.c:485 xmms/getopt.c:485
 #, c-format
 msgid "%s: illegal option -- %c\n"
 msgstr "%s: nedozvoljena opcija -- %c\n"
 
-#: wmxmms/getopt.c:740 xmms/getopt.c:740
+#: wmxmms/getopt.c:488 xmms/getopt.c:488
 #, c-format
 msgid "%s: invalid option -- %c\n"
 msgstr "%s: nevažeća opcija -- %c\n"
 
-#: wmxmms/getopt.c:770 wmxmms/getopt.c:900 xmms/getopt.c:770 xmms/getopt.c:900
+#: wmxmms/getopt.c:513 wmxmms/getopt.c:627 xmms/getopt.c:513 xmms/getopt.c:627
 #, c-format
 msgid "%s: option requires an argument -- %c\n"
 msgstr "%s: opcija zahtijeva argument -- %c\n"
 
-#: wmxmms/getopt.c:817 xmms/getopt.c:817
+#: wmxmms/getopt.c:551 xmms/getopt.c:551
 #, c-format
 msgid "%s: option `-W %s' is ambiguous\n"
 msgstr "%s: opcija `-W %s' je dvosmislena\n"
 
-#: wmxmms/getopt.c:835 xmms/getopt.c:835
+#: wmxmms/getopt.c:567 xmms/getopt.c:567
 #, c-format
 msgid "%s: option `-W %s' doesn't allow an argument\n"
 msgstr "%s: opcija `-W %s' nema argumente\n"
 
-#: wmxmms/wmxmms.c:667
+#: wmxmms/wmxmms.c:798
 #, c-format
 msgid "ERROR: Couldn't find %s\n"
 msgstr "GREŠKA: Ne mogu naći %s\n"
 
-#: wmxmms/wmxmms.c:705
+#: wmxmms/wmxmms.c:855
 #, c-format
 msgid ""
 "Usage: %s [options]\n"
@@ -2606,1015 +2655,1092 @@ msgstr ""
 "-v, --version\t\tPrikaži podatke o verziji i izađi\n"
 "\n"
 
-#: xmms/about.c:28
+#: xmms/about.c:25
 msgid "Main Programming:"
 msgstr "Glavno programiranje:"
 
-#: xmms/about.c:29
+#: xmms/about.c:26
 msgid "Peter Alm"
 msgstr "Peter Alm"
 
-#: xmms/about.c:31
+#: xmms/about.c:28
 msgid "Additional Programming:"
 msgstr "Dodatno programiranje:"
 
-#: xmms/about.c:33 xmms/about.c:181
+#: xmms/about.c:29 xmms/about.c:163
 msgid "Haavard Kvaalen"
 msgstr "Haavard Kvaalen"
 
-#: xmms/about.c:34
+#: xmms/about.c:30
 msgid "Derrik Pates"
 msgstr "Derrik Pates"
 
-#: xmms/about.c:36
+#: xmms/about.c:32
 msgid "With Additional Help:"
 msgstr "Uz dodatnu pomoć:"
 
-#: xmms/about.c:37
+#: xmms/about.c:33
 msgid "Tony Arcieri"
 msgstr ""
 
-#: xmms/about.c:38
+#: xmms/about.c:34
 msgid "Sean Atkinson"
 msgstr "Sean-a Atkinson-a"
 
-#: xmms/about.c:39 xmms/about.c:136
+#: xmms/about.c:35 xmms/about.c:122
 msgid "Jorn Baayen"
 msgstr "Jorn Baayen"
 
-#: xmms/about.c:40
+#: xmms/about.c:36
 msgid "James M. Cape"
 msgstr "James M. Cape"
 
-#: xmms/about.c:41
+#: xmms/about.c:37
 msgid "Anders Carlsson (effect plugins)"
 msgstr "Anders Carlsson (priključci za efekte)"
 
-#: xmms/about.c:42
+#: xmms/about.c:38
 msgid "Chun-Chung Chen (xfont patch)"
 msgstr "Chun-Chung Chen (xfont zakrpa)"
 
-#: xmms/about.c:43
+#: xmms/about.c:39
 msgid "Tim Ferguson (joystick plugin)"
 msgstr "Tim Ferguson (priključak za džojstik)"
 
-#: xmms/about.c:44
+#: xmms/about.c:40
 msgid "Ben Gertzfield"
 msgstr "Ben Gertzfield"
 
-#: xmms/about.c:45
+#: xmms/about.c:41
 msgid "Vesa Halttunen"
 msgstr "Vesa Halttunen"
 
-#: xmms/about.c:46
+#: xmms/about.c:42
 msgid "Logan Hanks"
 msgstr "Logan Hanks"
 
-#: xmms/about.c:47
+#: xmms/about.c:43
 msgid "Eric L. Hernes (FreeBSD patches)"
 msgstr "Eric L. Hernes (FreeBSD zakrpe)"
 
-#: xmms/about.c:48
+#: xmms/about.c:44
 msgid "Ville Herva"
 msgstr "Ville Herva"
 
-#: xmms/about.c:49
+#: xmms/about.c:45
 msgid "Ian 'Hixie' Hickson"
 msgstr ""
 
-#: xmms/about.c:50
+#: xmms/about.c:46
 msgid "higway (MMX)"
 msgstr ""
 
-#: xmms/about.c:51
+#: xmms/about.c:47
 msgid "Michael Hipp and others (MPG123 engine)"
 msgstr "Michael Hipp i drugi (MPG123 engine)"
 
-#: xmms/about.c:53
+#: xmms/about.c:48
 msgid "Olle Hallnas (compiling fixes)"
 msgstr "Olle Haellnaes (popravke kompajliranja)"
 
-#: xmms/about.c:55
+#: xmms/about.c:49
 msgid "Matti Hamalainen"
 msgstr ""
 
-#: xmms/about.c:56
+#: xmms/about.c:50
 msgid "David Jacoby"
 msgstr "David Jacoby"
 
-#: xmms/about.c:57
+#: xmms/about.c:51
 msgid "Osamu Kayasono (3DNow!/MMX)"
 msgstr "Osamu Kayasono (3DNow!/MMX)"
 
-#: xmms/about.c:58
+#: xmms/about.c:52
 msgid "Lyle B Kempler"
 msgstr "Lyle B Kempler"
 
-#: xmms/about.c:59
+#: xmms/about.c:53
 msgid "J. Nick Koston (MikMod plugin)"
 msgstr "J. Nick Koston (MikMod priključak)"
 
-#: xmms/about.c:60
+#: xmms/about.c:54
 msgid "Aaron Lehmann"
 msgstr "Aaron Lehmann"
 
-#: xmms/about.c:61
+#: xmms/about.c:55
 msgid "Johan Levin (echo + stereo plugin)"
 msgstr "Johan Levin (eho + stereo priključak)"
 
-#: xmms/about.c:62
+#: xmms/about.c:56
 msgid "Eric Lindvall"
 msgstr "Eric Lindvall"
 
-#: xmms/about.c:63 xmms/about.c:154
+#: xmms/about.c:57 xmms/about.c:138
 msgid "Colin Marquardt"
 msgstr "Colin Marquardt"
 
-#: xmms/about.c:64
+#: xmms/about.c:58
 msgid "Willem Monsuwe"
 msgstr "Willem Monsuwe"
 
-#: xmms/about.c:65
+#: xmms/about.c:59
 msgid "Heikki Orsila"
 msgstr ""
 
-#: xmms/about.c:66
+#: xmms/about.c:60
 msgid "Gian-Carlo Pascutto"
 msgstr ""
 
-#: xmms/about.c:67
+#: xmms/about.c:61
 msgid "John Riddoch (Solaris plugin)"
 msgstr "John Riddoch (Solaris priključak)"
 
-#: xmms/about.c:68
+#: xmms/about.c:62
 msgid "Josip Rodin"
 msgstr ""
 
-#: xmms/about.c:69
+#: xmms/about.c:63
 msgid "Pablo Saratxaga (i18n)"
 msgstr "Pablo Saratxaga (i18n)"
 
-#: xmms/about.c:70
+#: xmms/about.c:64
 msgid "Carl van Schaik (pro logic plugin)"
 msgstr "Carl van Schaik (pro logic priključak)"
 
-#: xmms/about.c:72
+#: xmms/about.c:65
 msgid "Joerg Schuler"
 msgstr "Joerg Schuler"
 
-#: xmms/about.c:73
+#: xmms/about.c:66
 msgid "Charles Sielski (irman plugin)"
 msgstr "Charles Sielski (irman priključak)"
 
-#: xmms/about.c:74 xmms/about.c:182
+#: xmms/about.c:67 xmms/about.c:164
 msgid "Espen Skoglund"
 msgstr "Espen Skoglund"
 
-#: xmms/about.c:75
+#: xmms/about.c:68
 msgid "Matthieu Sozeau (ALSA plugin)"
 msgstr ""
 
-#: xmms/about.c:76
+#: xmms/about.c:69
 msgid "Kimura Takuhiro (3DNow!)"
 msgstr "Kimura Takuhiro (3DNow!)"
 
-#: xmms/about.c:77
+#: xmms/about.c:70
 msgid "Zinx Verituse"
 msgstr "Zinx Verituse"
 
-#: xmms/about.c:78
+#: xmms/about.c:71
 msgid "Ryan Weaver (RPMs among other things)"
 msgstr "Ryan Weaver (RedHat RPMs između ostalog)"
 
-#: xmms/about.c:79
+#: xmms/about.c:72
 msgid "Chris Wilson"
 msgstr "Chris Wilson"
 
-#: xmms/about.c:80
+#: xmms/about.c:73
 msgid "Dave Yearke"
 msgstr "Dave Yearke"
 
-#: xmms/about.c:81
+#: xmms/about.c:74
 msgid "Stephan K. Zitz"
 msgstr "Stephan K. Zitz"
 
-#: xmms/about.c:83
+#: xmms/about.c:76
 #, fuzzy
 msgid "Default skin:"
 msgstr "Uobičajeno - %s"
 
-#: xmms/about.c:84
+#: xmms/about.c:77
 msgid "Leonard \"Blayde\" Tan"
 msgstr ""
 
-#: xmms/about.c:85
+#: xmms/about.c:78
 msgid "Robin Sylvestre (Equalizer and Playlist)"
 msgstr ""
 
-#: xmms/about.c:86
+#: xmms/about.c:79
 msgid "Thomas Nilsson (New titles and cleanups)"
 msgstr ""
 
-#: xmms/about.c:88
+#: xmms/about.c:81
 msgid "Homepage and Graphics:"
 msgstr "Početna stranica i grafika:"
 
-#: xmms/about.c:89 xmms/about.c:206
+#: xmms/about.c:82 xmms/about.c:186
 msgid "Thomas Nilsson"
 msgstr "Thomas Nilsson"
 
-#: xmms/about.c:91
+#: xmms/about.c:84
 msgid "Support and Docs:"
 msgstr "Podrška i dokumentacija:"
 
-#: xmms/about.c:93 xmms/about.c:205
+#: xmms/about.c:85 xmms/about.c:185
 msgid "Olle Hallnas"
 msgstr "Olle Haellnaes"
 
-#: xmms/about.c:98
+#: xmms/about.c:90
 msgid "Afrikaans:"
 msgstr "Afrikanski:"
 
-#: xmms/about.c:100
+#: xmms/about.c:91
 msgid "Schalk W. Cronje"
 msgstr "Schalk W. Cronjé"
 
-#: xmms/about.c:101
+#: xmms/about.c:92
 #, fuzzy
 msgid "Albanian:"
 msgstr "Album:"
 
-#: xmms/about.c:102
+#: xmms/about.c:93
 #, fuzzy
 msgid "Naim Daka"
 msgstr "Nazmi Savga"
 
-#: xmms/about.c:103
+#: xmms/about.c:94
 msgid "Azerbaijani:"
 msgstr "AzerbejDžanski:"
 
-#: xmms/about.c:105
+#: xmms/about.c:95
 msgid "Metin Amiroff"
 msgstr ""
 
-#: xmms/about.c:107
+#: xmms/about.c:96
 msgid "Vasif Ismailoglu"
 msgstr "Vasif Ismailoglu"
 
-#: xmms/about.c:108
+#: xmms/about.c:97
 msgid "Basque:"
 msgstr "Baskijski:"
 
-#: xmms/about.c:110
+#: xmms/about.c:98
 msgid "Inigo Salvador Azurmendi"
 msgstr "Iñigo Salvador Azurmendi"
 
-#: xmms/about.c:111
+#: xmms/about.c:99
 #, fuzzy
 msgid "Belarusian:"
 msgstr "Bugarski:"
 
-#: xmms/about.c:112
+#: xmms/about.c:100
 msgid "Smaliakou Zmicer"
 msgstr ""
 
-#: xmms/about.c:113
+#: xmms/about.c:101
 #, fuzzy
 msgid "Bosnian:"
 msgstr "Rumunski:"
 
-#: xmms/about.c:115
+#: xmms/about.c:102
 msgid "Amila Akagic"
 msgstr ""
 
-#: xmms/about.c:116
+#: xmms/about.c:103
 msgid "Grabovica Eldin"
 msgstr ""
 
-#: xmms/about.c:116
+#: xmms/about.c:103
 msgid "Vedran Ljubovic"
 msgstr ""
 
-#: xmms/about.c:117
+#: xmms/about.c:104
 msgid "Brazilian Portuguese:"
 msgstr "Brazilsko-portugalski:"
 
-#: xmms/about.c:118
+#: xmms/about.c:105
 msgid "Juan Carlos Castro y Castro"
 msgstr "Juan Carlos Castro y Castro"
 
-#: xmms/about.c:119
+#: xmms/about.c:106
 #, fuzzy
 msgid "Bulgarian:"
 msgstr "Bugarski:"
 
-#: xmms/about.c:120
+#: xmms/about.c:107
 msgid "Boyan Ivanov"
 msgstr ""
 
-#: xmms/about.c:120
+#: xmms/about.c:107
 msgid "Yovko D. Lambrev"
 msgstr "Yovko D. Lambrev"
 
-#: xmms/about.c:121
+#: xmms/about.c:108
 msgid "Catalan:"
 msgstr "Katalonski:"
 
-#: xmms/about.c:122
+#: xmms/about.c:109
 msgid "Albert Astals Cid"
 msgstr ""
 
-#: xmms/about.c:122
+#: xmms/about.c:109
 msgid "Quico Llach"
 msgstr "Quico Llach"
 
-#: xmms/about.c:122 xmms/about.c:201
+#: xmms/about.c:109 xmms/about.c:182
 msgid "Jordi Mallach"
 msgstr "Jordi Mallach"
 
-#: xmms/about.c:123
+#: xmms/about.c:110
 msgid "Chinese:"
 msgstr "Kineski:"
 
-#: xmms/about.c:124
+#: xmms/about.c:111
 msgid "Chun-Chung Chen"
 msgstr "Chun-Chung Chen"
 
-#: xmms/about.c:124
+#: xmms/about.c:111
 msgid "Jouston Huang"
 msgstr "Jouston Huang"
 
-#: xmms/about.c:124
+#: xmms/about.c:111
 msgid "Andrew Lee"
 msgstr "Andrew Lee"
 
-#: xmms/about.c:125
+#: xmms/about.c:112
 msgid "Chih-Wei Huang"
 msgstr "Chih-Wei Huang"
 
-#: xmms/about.c:125
+#: xmms/about.c:112
 msgid "Shiyu Tang"
 msgstr ""
 
-#: xmms/about.c:125
+#: xmms/about.c:112
 msgid "Danny Zeng"
 msgstr "Danny Zeng"
 
-#: xmms/about.c:126
+#: xmms/about.c:113
 msgid "Croatian:"
 msgstr "Hrvatski:"
 
-#: xmms/about.c:127
+#: xmms/about.c:114
 msgid "Vlatko Kosturjak"
 msgstr "Vlatko Kosturjak"
 
-#: xmms/about.c:127
+#: xmms/about.c:114
 msgid "Vladimir Vuksan"
 msgstr "Vladimir Vuksan"
 
-#: xmms/about.c:128
+#: xmms/about.c:115
 msgid "Czech:"
 msgstr "Češki:"
 
-#: xmms/about.c:130
+#: xmms/about.c:116
 msgid "Vladimir Marek"
 msgstr "Vladimír Marek"
 
-#: xmms/about.c:131
+#: xmms/about.c:117
 msgid "Radek Vybiral"
 msgstr "Radek Vybiral"
 
-#: xmms/about.c:132
+#: xmms/about.c:118
 msgid "Danish:"
 msgstr "Danski:"
 
-#: xmms/about.c:133
+#: xmms/about.c:119
 msgid "Nikolaj Berg Amondsen"
 msgstr "Nikolaj Berg Amondsen"
 
-#: xmms/about.c:133
+#: xmms/about.c:119
 msgid "Troels Liebe Bentsen"
 msgstr "Troles Lebe Bentsen"
 
-#: xmms/about.c:134
+#: xmms/about.c:120
 msgid "Kenneth Christiansen"
 msgstr "Kenneth Christiansen"
 
-#: xmms/about.c:134
+#: xmms/about.c:120
 msgid "Keld Simonsen"
 msgstr "Kelt Simonsen"
 
-#: xmms/about.c:135
+#: xmms/about.c:121
 msgid "Dutch:"
 msgstr "Holandski:"
 
-#: xmms/about.c:136
+#: xmms/about.c:122
 msgid "Bart Coppens"
 msgstr ""
 
-#: xmms/about.c:136
+#: xmms/about.c:122
 msgid "Wilmer van der Gaast"
 msgstr "Wilmer van der Gaast"
 
-#: xmms/about.c:137
+#: xmms/about.c:123
 msgid "Tom Laermans"
 msgstr "Tom Laermans"
 
-#: xmms/about.c:138
+#: xmms/about.c:124
 msgid "Esperanto:"
 msgstr "Esperanto:"
 
-#: xmms/about.c:139
+#: xmms/about.c:125
 msgid "D. Dale Gulledge"
 msgstr "D. Dale Gulledge"
 
-#: xmms/about.c:140
+#: xmms/about.c:126
 #, fuzzy
 msgid "Estonian:"
 msgstr "Rumunski:"
 
-#: xmms/about.c:141
+#: xmms/about.c:127
 msgid "Marek Laane"
 msgstr ""
 
-#: xmms/about.c:142
+#: xmms/about.c:128
 #, fuzzy
 msgid "Finnish:"
 msgstr "Danski:"
 
-#: xmms/about.c:143
+#: xmms/about.c:129
 #, fuzzy
 msgid "Thomas Backlund"
 msgstr "Thomas Nilsson"
 
-#: xmms/about.c:143
+#: xmms/about.c:129
 msgid "Matias Griese"
 msgstr ""
 
-#: xmms/about.c:144
+#: xmms/about.c:130
 msgid "French:"
 msgstr "Francuski:"
 
-#: xmms/about.c:145
+#: xmms/about.c:131
 msgid "Arnaud Boissinot"
 msgstr "Arnaud Boissinot"
 
-#: xmms/about.c:145
+#: xmms/about.c:131
 msgid "Eric Fernandez-Bellot"
 msgstr "Eric Fernandez-Bellot"
 
-#: xmms/about.c:146
+#: xmms/about.c:132
 msgid "Galician:"
 msgstr "Galski:"
 
-#: xmms/about.c:148
+#: xmms/about.c:133
 msgid "Alberto Garcia"
 msgstr "Alberto García"
 
-#: xmms/about.c:150
+#: xmms/about.c:134
 msgid "David Fernandez Vaamonde"
 msgstr "David Fernández Vaamonde"
 
-#: xmms/about.c:151
+#: xmms/about.c:135
 #, fuzzy
 msgid "Georgian:"
 msgstr "Njemački:"
 
-#: xmms/about.c:152
+#: xmms/about.c:136
 msgid "Aiet Kolkhi"
 msgstr ""
 
-#: xmms/about.c:153
+#: xmms/about.c:137
 #, fuzzy
 msgid "German:"
 msgstr "Njemački:"
 
-#: xmms/about.c:154
+#: xmms/about.c:138
 msgid "Stefan Siegel"
 msgstr "Stefan Siegel"
 
-#: xmms/about.c:155
+#: xmms/about.c:139
 #, fuzzy
 msgid "Greek:"
 msgstr "Grčki:"
 
-#: xmms/about.c:156
+#: xmms/about.c:140
 msgid "Kyritsis Athanasios"
 msgstr "Kyritsis Athanasios"
 
-#: xmms/about.c:157
+#: xmms/about.c:141
 msgid "Hungarian:"
 msgstr "Madjarski"
 
-#: xmms/about.c:158
+#: xmms/about.c:142
 msgid "Arpad Biro"
 msgstr "Arpad Biro"
 
-#: xmms/about.c:159
+#: xmms/about.c:143
 msgid "Indonesian:"
 msgstr "Indonezijski:"
 
-#: xmms/about.c:160
+#: xmms/about.c:144
 msgid "Budi Rachmanto"
 msgstr "Budi Rachmanto"
 
-#: xmms/about.c:161
+#: xmms/about.c:145
 #, fuzzy
 msgid "Irish:"
 msgstr "Irski:"
 
-#: xmms/about.c:162
+#: xmms/about.c:146
 msgid "Alastair McKinstry"
 msgstr "Alastair McKinstry"
 
-#: xmms/about.c:163
+#: xmms/about.c:147
 msgid "Italian:"
 msgstr "Italijanski:"
 
-#: xmms/about.c:164
+#: xmms/about.c:148
 msgid "Paolo Lorenzin"
 msgstr "Paolo Lorenzin"
 
-#: xmms/about.c:164
+#: xmms/about.c:148
 msgid "Daniele Pighin"
 msgstr ""
 
-#: xmms/about.c:165
+#: xmms/about.c:149
 msgid "Japanese:"
 msgstr "Japanski:"
 
-#: xmms/about.c:166
+#: xmms/about.c:150
 msgid "Hiroshi Takekawa"
 msgstr "Hiroshi Takekawa"
 
-#: xmms/about.c:167
+#: xmms/about.c:151
 msgid "Korean:"
 msgstr "Korejski:"
 
-#: xmms/about.c:168
+#: xmms/about.c:152
 msgid "Jaegeum Choe"
 msgstr "Jaegeum Choe"
 
-#: xmms/about.c:168
+#: xmms/about.c:152
 msgid "Sang-Jin Hwang"
 msgstr "Sang-Jin Hwang"
 
-#: xmms/about.c:168
+#: xmms/about.c:152
 msgid "Byeong-Chan Kim"
 msgstr "Byeong-Chan Kim"
 
-#: xmms/about.c:169
+#: xmms/about.c:153
 msgid "Man-Yong Lee"
 msgstr "Man-Yong Lee"
 
-#: xmms/about.c:170
+#: xmms/about.c:154
 msgid "Lithuanian:"
 msgstr "Litvanski:"
 
-#: xmms/about.c:171
+#: xmms/about.c:155
 msgid "Gediminas Paulauskas"
 msgstr "Gediminas Paulauskas"
 
-#: xmms/about.c:172
+#: xmms/about.c:156
 msgid "Latvian:"
 msgstr "Latvijski:"
 
-#: xmms/about.c:174
+#: xmms/about.c:157
 msgid "Juris Kudins"
 msgstr "Juris Kudins"
 
-#: xmms/about.c:175
+#: xmms/about.c:158
 msgid "Vitauts Stochka"
 msgstr "Vitatus Stochka"
 
-#: xmms/about.c:176
+#: xmms/about.c:159
 #, fuzzy
 msgid "Malay:"
 msgstr "Sviraj"
 
-#: xmms/about.c:177
+#: xmms/about.c:160
 msgid "Muhammad Najmi Ahmad Zabidi"
 msgstr ""
 
-#: xmms/about.c:178
+#: xmms/about.c:161
 msgid "Norwegian:"
 msgstr "Norveški"
 
-#: xmms/about.c:180
+#: xmms/about.c:162
 msgid "Andreas Bergstrom"
 msgstr "Andreas Bergstrøm"
 
-#: xmms/about.c:181
+#: xmms/about.c:163
 msgid "Terje Bjerkelia"
 msgstr "Terje Bjerkelia"
 
-#: xmms/about.c:181
+#: xmms/about.c:163
 msgid "Roy-Magne Mo"
 msgstr "Roy-Magne Mo"
 
-#: xmms/about.c:183
+#: xmms/about.c:165
 msgid "Polish:"
 msgstr "Poljski:"
 
-#: xmms/about.c:184
+#: xmms/about.c:166
 msgid "Grzegorz Kowal"
 msgstr "Grzegorz Kowal"
 
-#: xmms/about.c:185
+#: xmms/about.c:167
 msgid "Portuguese:"
 msgstr "Portugalski:"
 
-#: xmms/about.c:186
+#: xmms/about.c:168
 msgid "Jorge Costa"
 msgstr "Jorge Coste"
 
-#: xmms/about.c:187
+#: xmms/about.c:169
 msgid "Romanian:"
 msgstr "Rumunski:"
 
-#: xmms/about.c:188
+#: xmms/about.c:170
 msgid "Florin Grad"
 msgstr "Florin Grad"
 
-#: xmms/about.c:190
+#: xmms/about.c:171
 msgid "Misu Moldovan"
 msgstr "Mişu Moldovan"
 
-#: xmms/about.c:191
+#: xmms/about.c:172
 msgid "Russian:"
 msgstr "Ruski:"
 
-#: xmms/about.c:192
+#: xmms/about.c:173
 msgid "Valek Filippov"
 msgstr "Valek Filippov"
 
-#: xmms/about.c:192
+#: xmms/about.c:173
 msgid "Alexandr P. Kovalenko"
 msgstr "Alexandr P. Kovalenko"
 
-#: xmms/about.c:193
+#: xmms/about.c:174
 msgid "Maxim Koshelev"
 msgstr "Maxim Kishelev"
 
-#: xmms/about.c:193
+#: xmms/about.c:174
 msgid "Aleksey Smirnov"
 msgstr "Aleksey Smirnov"
 
-#: xmms/about.c:194
+#: xmms/about.c:175
 msgid "Serbian:"
 msgstr "Srpski:"
 
-#: xmms/about.c:195
+#: xmms/about.c:176
 msgid "Tomislav Jankovic"
 msgstr "Tomislav Janković"
 
-#: xmms/about.c:196
+#: xmms/about.c:177
 msgid "Slovak:"
 msgstr "Slovački:"
 
-#: xmms/about.c:197
+#: xmms/about.c:178
 msgid "Pavol Cvengros"
 msgstr "Pavol Cvengros"
 
-#: xmms/about.c:198
+#: xmms/about.c:179
 #, fuzzy
 msgid "Slovenian:"
 msgstr "Slovački:"
 
-#: xmms/about.c:199
+#: xmms/about.c:180
 msgid "Tadej Panjtar"
 msgstr ""
 
-#: xmms/about.c:199
+#: xmms/about.c:180
 msgid "Tomas Hornocek"
 msgstr "Tomas Hornocek"
 
-#: xmms/about.c:199
+#: xmms/about.c:180
 msgid "Jan Matis"
 msgstr "Jan Matis"
 
-#: xmms/about.c:200
+#: xmms/about.c:181
 msgid "Spanish:"
 msgstr "Španski:"
 
-#: xmms/about.c:201
+#: xmms/about.c:182
 msgid "Fabian Mandelbaum"
 msgstr "Fabian Mandelbaum"
 
-#: xmms/about.c:203
+#: xmms/about.c:183
 msgid "Juan Manuel Garcia Molina"
 msgstr "Juan Manuel García Molina"
 
-#: xmms/about.c:204
+#: xmms/about.c:184
 msgid "Swedish:"
 msgstr "Švedski"
 
-#: xmms/about.c:205
+#: xmms/about.c:185
 msgid "David Hedbor"
 msgstr "David Hedbor"
 
-#: xmms/about.c:206
+#: xmms/about.c:186
 #, fuzzy
 msgid "Christian Rose"
 msgstr "Christian Rock"
 
-#: xmms/about.c:206
+#: xmms/about.c:186
 msgid "Fuad Sabanovic"
 msgstr "Fuad Šabanović"
 
-#: xmms/about.c:207
+#: xmms/about.c:187
 msgid "Tajik:"
 msgstr "Tadžikistanski:"
 
-#: xmms/about.c:208
+#: xmms/about.c:188
 msgid "Roger Kovacs"
 msgstr "Roger Kovacs"
 
-#: xmms/about.c:208
+#: xmms/about.c:188
 msgid "Dilshod Marupov"
 msgstr "Dilshod Marupov"
 
-#: xmms/about.c:209
+#: xmms/about.c:189
 msgid "Thai:"
 msgstr "TAi:"
 
-#: xmms/about.c:210
+#: xmms/about.c:190
 msgid "Pramote Khuwijitjaru"
 msgstr ""
 
-#: xmms/about.c:210
+#: xmms/about.c:190
 msgid "Supphachoke Suntiwichaya"
 msgstr "Supphachoke Suntiwichaya"
 
-#: xmms/about.c:211
+#: xmms/about.c:191
 msgid "Turkish:"
 msgstr "Turski:"
 
-#: xmms/about.c:212
+#: xmms/about.c:192
 msgid "Nazmi Savga"
 msgstr "Nazmi Savga"
 
-#: xmms/about.c:214
+#: xmms/about.c:193
 msgid "Omer Fadil Usta"
 msgstr "Ömer Fadıl Usta"
 
-#: xmms/about.c:215
+#: xmms/about.c:194
 msgid "Ukrainian:"
 msgstr "Ukrainski:"
 
-#: xmms/about.c:216
+#: xmms/about.c:195
 msgid "Dmytro Koval'ov"
 msgstr "Dmytro Koval'ov "
 
-#: xmms/about.c:217
+#: xmms/about.c:196
 msgid "Uzbek:"
 msgstr ""
 
-#: xmms/about.c:218
+#: xmms/about.c:197
 msgid "Mashrab Kuvatov"
 msgstr ""
 
-#: xmms/about.c:219
+#: xmms/about.c:198
 msgid "Vietnamese:"
 msgstr "Vijetnamski:"
 
-#: xmms/about.c:220
+#: xmms/about.c:199
 msgid "Trinh Minh Thanh"
 msgstr "Trinh Minh Thanh"
 
-#: xmms/about.c:221
+#: xmms/about.c:200
 msgid "Walloon:"
 msgstr "Valonski:"
 
-#: xmms/about.c:222
+#: xmms/about.c:201
 msgid "Lucyin Mahin"
 msgstr "Lucyin Mahin"
 
-#: xmms/about.c:222
+#: xmms/about.c:201
 msgid "Pablo Saratxaga"
 msgstr "Pablo Saratxaga"
 
-#: xmms/about.c:223
+#: xmms/about.c:202
 #, fuzzy
 msgid "Welsh:"
 msgstr "Poljski:"
 
-#: xmms/about.c:224
+#: xmms/about.c:203
 msgid "Rhoslyn Prys"
 msgstr ""
 
-#: xmms/about.c:288
+#: xmms/about.c:285
 msgid "About XMMS"
 msgstr "O XMMS-u"
 
-#: xmms/about.c:320
+#: xmms/about.c:314
 #, c-format
 msgid "XMMS %s - Cross platform multimedia player"
 msgstr "XMMS %s - Međuplatformski multimedijalni player"
 
-#: xmms/about.c:327
+#: xmms/about.c:321
 #, fuzzy
 msgid "Copyright (C) 1997-2004 4Front Technologies and The XMMS Team"
 msgstr "Autorska prava (C) 1997-2004 4Front Technologies"
 
-#: xmms/about.c:337
+#: xmms/about.c:332
 msgid "Credits"
 msgstr "Zasluge"
 
-#: xmms/about.c:342
+#: xmms/about.c:337
 msgid "Translators"
 msgstr "Prevodioci"
 
-#: xmms/eq_slider.c:61
+#: xmms/cmdline.c:47
+#, c-format
+msgid ""
+"Usage: xmms [options] [files] ...\n"
+"\n"
+"Options:\n"
+"--------\n"
+msgstr ""
+"Upotreba: xmms [opcije] [datoteke] ...\n"
+"\n"
+"Opcije:\n"
+
+#: xmms/cmdline.c:51
+#, c-format
+msgid "Display this text and exit."
+msgstr "Prikaž ovaj tekst i izađi."
+
+#: xmms/cmdline.c:53
+#, c-format
+msgid "Select XMMS session (Default: 0)"
+msgstr "Izaberite XMMS sesiju (Uobičajeano: 0)"
+
+#: xmms/cmdline.c:55
+#, fuzzy, c-format
+msgid "Skip backwards in playlist"
+msgstr "Pokaži broj u listi za reprodukciju"
+
+#: xmms/cmdline.c:57
+#, c-format
+msgid "Start playing current playlist"
+msgstr "Počni da sviraš trenutnu listu pjesama "
+
+#: xmms/cmdline.c:59
+#, fuzzy, c-format
+msgid "Pause current song"
+msgstr "Pauza između pjesama"
+
+#: xmms/cmdline.c:61
+#, c-format
+msgid "Stop current song"
+msgstr "Zaustavi trenutnu pjesmu"
+
+#: xmms/cmdline.c:63
+#, c-format
+msgid "Pause if playing, play otherwise"
+msgstr "Pauziraj ako svira, i obratno"
+
+#: xmms/cmdline.c:65
+#, fuzzy, c-format
+msgid "Skip forward in playlist"
+msgstr "Pokaži broj u listi za reprodukciju"
+
+#: xmms/cmdline.c:67
+#, c-format
+msgid "Don't clear the playlist"
+msgstr "Nemoj da brišeš listu pjesama"
+
+#: xmms/cmdline.c:69
+#, c-format
+msgid "Add file(s) to playlist and queue"
+msgstr ""
+
+#: xmms/cmdline.c:70 xmms/cmdline.c:72 xmms/cmdline.c:74
+msgid "[=SWITCH]"
+msgstr ""
+
+#: xmms/cmdline.c:71
+#, c-format
+msgid "Toggle the 'shuffle' flag."
+msgstr ""
+
+#: xmms/cmdline.c:73
+#, c-format
+msgid "Toggle the 'repeat' flag."
+msgstr ""
+
+#: xmms/cmdline.c:75
+#, c-format
+msgid "Toggle the 'no playlist advance' flag."
+msgstr ""
+
+#: xmms/cmdline.c:77
+#, c-format
+msgid "SWITCH may be either 'on' or 'off'\n"
+msgstr ""
+
+#: xmms/cmdline.c:79
+#, fuzzy, c-format
+msgid "Show the main window."
+msgstr "Pokaži mrežni prozor"
+
+#: xmms/cmdline.c:81
+#, c-format
+msgid "Previous session ID"
+msgstr ""
+
+#: xmms/cmdline.c:83
+#, c-format
+msgid "Print version number and exit."
+msgstr "Odštampaj broj verzije i izađi"
+
+#: xmms/cmdline.c:85
+#, fuzzy, c-format
+msgid "Close remote session."
+msgstr "Koristite udaljeni server"
+
+#: xmms/cmdline.c:247 xmms/cmdline.c:271 xmms/cmdline.c:295
+#, c-format
+msgid "Value '%s' not understood, must be either 'on' or 'off'.\n"
+msgstr ""
+
+#: xmms/eq_slider.c:80
 msgid "PREAMP"
 msgstr "Predpojačalo"
 
-#: xmms/eq_slider.c:61
+#: xmms/eq_slider.c:80
 msgid "60HZ"
 msgstr "60HZ"
 
-#: xmms/eq_slider.c:61
+#: xmms/eq_slider.c:80
 msgid "170HZ"
 msgstr "170HZ"
 
-#: xmms/eq_slider.c:62
+#: xmms/eq_slider.c:81
 msgid "310HZ"
 msgstr "310HZ"
 
-#: xmms/eq_slider.c:62
+#: xmms/eq_slider.c:81
 msgid "600HZ"
 msgstr "600HZ"
 
-#: xmms/eq_slider.c:62
+#: xmms/eq_slider.c:81
 msgid "1KHZ"
 msgstr "1KHZ"
 
-#: xmms/eq_slider.c:63
+#: xmms/eq_slider.c:82
 msgid "3KHZ"
 msgstr "3KHZ"
 
-#: xmms/eq_slider.c:63
+#: xmms/eq_slider.c:82
 msgid "6KHZ"
 msgstr "6KHZ"
 
-#: xmms/eq_slider.c:63
+#: xmms/eq_slider.c:82
 msgid "12KHZ"
 msgstr "12KHZ"
 
-#: xmms/eq_slider.c:64
+#: xmms/eq_slider.c:83
 msgid "14KHZ"
 msgstr "14KHZ"
 
-#: xmms/eq_slider.c:64
+#: xmms/eq_slider.c:83
 msgid "16KHZ"
 msgstr "16KHZ"
 
-#: xmms/equalizer.c:80
-msgid "/Load"
+#: xmms/eq_presets_ui.c:73
+#, fuzzy
+msgid "Load"
 msgstr "/Učitaj"
 
-#: xmms/equalizer.c:81
-msgid "/Load/Preset"
-msgstr "/Učitaj/Postavku"
-
-#: xmms/equalizer.c:82
-msgid "/Load/Auto-load preset"
-msgstr "/Učitaj/Automatsku postavku"
-
-#: xmms/equalizer.c:83
-msgid "/Load/Default"
-msgstr "/Učitaj/Uobičajeno"
-
-#: xmms/equalizer.c:84 xmms/equalizer.c:86
-msgid "/Load/-"
-msgstr "/Učitaj/-"
-
-#: xmms/equalizer.c:85
-msgid "/Load/Zero"
-msgstr "/Učitaj/Ništa"
-
-#: xmms/equalizer.c:87
-msgid "/Load/From file"
-msgstr "/Učitaj/Iz datoteke"
-
-#: xmms/equalizer.c:88
-msgid "/Load/From WinAMP EQF file"
-msgstr "/Učitaj/Iz WinAmp EQF datoteke"
-
-#: xmms/equalizer.c:89
-msgid "/Import"
-msgstr "/Uvezi"
-
-#: xmms/equalizer.c:90
-msgid "/Import/WinAMP Presets"
-msgstr "/Uvezi/Winamp postavke"
-
-#: xmms/equalizer.c:91
-msgid "/Save"
-msgstr "/Spasi"
-
-#: xmms/equalizer.c:92
-msgid "/Save/Preset"
-msgstr "/Spasi/Postavku"
-
-#: xmms/equalizer.c:93
-msgid "/Save/Auto-load preset"
-msgstr "/Spasi/Automatsku postavku"
-
-#: xmms/equalizer.c:94
-msgid "/Save/Default"
-msgstr "/Spasi/Uobičajeno"
-
-#: xmms/equalizer.c:95
-msgid "/Save/-"
-msgstr "/Spasi/-"
-
-#: xmms/equalizer.c:96
-msgid "/Save/To file"
-msgstr "/Spasi/U datoteku"
-
-#: xmms/equalizer.c:97
-msgid "/Save/To WinAMP EQF file"
-msgstr "/Spasi/U WinAMP EQF datoteku"
-
-#: xmms/equalizer.c:98
-msgid "/Delete"
-msgstr "/Obriši"
-
-#: xmms/equalizer.c:99
-msgid "/Delete/Preset"
-msgstr "/Obriši/Postavku"
-
-#: xmms/equalizer.c:100
-msgid "/Delete/Auto-load preset"
-msgstr "/Obriši/Automatske postavke"
-
-#: xmms/equalizer.c:101
-msgid "/Configure Equalizer"
-msgstr "/Podesite Ekvilajzer"
-
-#: xmms/equalizer.c:747
-msgid "XMMS Equalizer"
-msgstr "XMMS Ekvilajzer"
-
-#: xmms/equalizer.c:1304
-msgid "Presets"
+#: xmms/eq_presets_ui.c:75 xmms/eq_presets_ui.c:100 xmms/eq_presets_ui.c:115
+#, fuzzy
+msgid "Preset"
 msgstr "Postavljeno"
 
-#: xmms/equalizer.c:1371
-msgid "Load preset"
-msgstr "Učitaj postavku"
+#: xmms/eq_presets_ui.c:76 xmms/eq_presets_ui.c:101 xmms/eq_presets_ui.c:117
+#, fuzzy
+msgid "Auto-load preset"
+msgstr "/Učitaj/Automatsku postavku"
 
-#: xmms/equalizer.c:1377
-msgid "Load auto-preset"
-msgstr "Učitaj automatske postavke"
+#: xmms/eq_presets_ui.c:78 xmms/eq_presets_ui.c:103
+msgid "Default"
+msgstr "Uobičajeno"
 
-#: xmms/equalizer.c:1400 xmms/equalizer.c:1415
+#: xmms/eq_presets_ui.c:81
+msgid "Zero"
+msgstr ""
+
+#: xmms/eq_presets_ui.c:84
+#, fuzzy
+msgid "From file"
+msgstr "/Učitaj/Iz datoteke"
+
+#: xmms/eq_presets_ui.c:86
+#, fuzzy
+msgid "From WinAMP EQF file"
+msgstr "/Učitaj/Iz WinAmp EQF datoteke"
+
+#: xmms/eq_presets_ui.c:92
+#, fuzzy
+msgid "Import"
+msgstr "/Uvezi"
+
+#: xmms/eq_presets_ui.c:93
+#, fuzzy
+msgid "WinAMP Presets"
+msgstr "/Uvezi/Winamp postavke"
+
+#: xmms/eq_presets_ui.c:106
+#, fuzzy
+msgid "To file"
+msgstr "Učitaj datoteke"
+
+#: xmms/eq_presets_ui.c:108
+#, fuzzy
+msgid "To WinAMP EQF file"
+msgstr "/Spasi/U WinAMP EQF datoteku"
+
+#: xmms/eq_presets_ui.c:114 xmms/eq_presets_dialog.c:427
+#: xmms/eq_presets_dialog.c:438
+msgid "Delete"
+msgstr "Obriši"
+
+#: xmms/eq_presets_ui.c:121 xmms/eq_configure.c:79
+msgid "Configure Equalizer"
+msgstr "Podesite Ekvilajzer"
+
+#: xmms/eq_presets_ui.c:324 xmms/eq_presets_ui.c:333
 msgid "Load equalizer preset"
 msgstr "Učitaj postavke za ekvilajzer"
 
-#: xmms/equalizer.c:1430
+#: xmms/eq_presets_ui.c:343
 #, fuzzy
 msgid "Import equalizer presets"
 msgstr "Učitaj postavke za ekvilajzer"
 
-#: xmms/equalizer.c:1441
-msgid "Save preset"
-msgstr "Spasi postavke"
-
-#: xmms/equalizer.c:1450
-msgid "Save auto-preset"
-msgstr "Spasi automatske postavke"
-
-#: xmms/equalizer.c:1471 xmms/equalizer.c:1494
+#: xmms/eq_presets_ui.c:383 xmms/eq_presets_ui.c:408
 msgid "Save equalizer preset"
 msgstr "Spasi postavke za ekvilajzer"
 
-#: xmms/equalizer.c:1504
-msgid "Delete preset"
-msgstr "Obriši postavke"
+#: xmms/eq_presets_dialog.c:287
+msgid "Presets"
+msgstr "Postavljeno"
 
-#: xmms/equalizer.c:1504 xmms/equalizer.c:1508
-msgid "Delete"
-msgstr "Obriši"
+#: xmms/eq_presets_dialog.c:344
+msgid "Load auto-preset"
+msgstr "Učitaj automatske postavke"
 
-#: xmms/equalizer.c:1508
+#: xmms/eq_presets_dialog.c:357
+msgid "Load preset"
+msgstr "Učitaj postavku"
+
+#: xmms/eq_presets_dialog.c:378
+msgid "Save auto-preset"
+msgstr "Spasi automatske postavke"
+
+#: xmms/eq_presets_dialog.c:402
+msgid "Save preset"
+msgstr "Spasi postavke"
+
+#: xmms/eq_presets_dialog.c:424
 msgid "Delete auto-preset"
 msgstr "Obriši automatske postavke"
 
-#: xmms/equalizer.c:1641
-msgid "Configure Equalizer"
-msgstr "Podesite Ekvilajzer"
+#: xmms/eq_presets_dialog.c:435
+msgid "Delete preset"
+msgstr "Obriši postavke"
 
-#: xmms/equalizer.c:1662
+#: xmms/eq_configure.c:110
 msgid "Directory preset file:"
 msgstr "Direktorij za postavke:"
 
-#: xmms/equalizer.c:1670
+#: xmms/eq_configure.c:119
 msgid "File preset extension:"
 msgstr "Vrsta postavki"
 
-#: xmms/equalizer.c:1677
+#: xmms/eq_configure.c:127
 msgid ""
 "If \"Auto\" is enabled on the equalizer, xmms will try to load equalizer "
 "presets like this:\n"
@@ -3631,626 +3757,25 @@ msgstr ""
 "3: Traži preset snimljen \"auto-load\" opcijom\n"
 "4: Konačno, pokušaj učitati \"default\" preset"
 
-#: xmms/input.c:252
+#: xmms/input.c:247
 #, fuzzy
 msgid "No output plugin"
 msgstr "Priključak za izlaz"
 
-#: xmms/input.c:253
+#: xmms/input.c:248
 msgid "No output plugin has been selected"
 msgstr ""
 
-#: xmms/input.c:417
+#: xmms/input.c:413
 msgid "No input plugin recognized this file"
 msgstr ""
 
-#: xmms/input.c:419
+#: xmms/input.c:415
 #, fuzzy, c-format
 msgid "Input plugin: %s"
 msgstr "Priključci za ulaz"
 
-#: xmms/main.c:128
-msgid "/Preferences"
-msgstr "/Preferirano"
-
-#: xmms/main.c:129
-msgid "/Skin Browser"
-msgstr "/Preglednik košuljica"
-
-#: xmms/main.c:130
-msgid "/Reload skin"
-msgstr "/Ponovo učitaj košuljicu"
-
-#: xmms/main.c:131 xmms/main.c:135 xmms/main.c:139 xmms/main.c:273
-#: xmms/main.c:278 xmms/main.c:282 xmms/main.c:302 xmms/playlistwin.c:161
-msgid "/-"
-msgstr "/-"
-
-#: xmms/main.c:132
-msgid "/Repeat"
-msgstr "/Ponovi"
-
-#: xmms/main.c:133
-msgid "/Shuffle"
-msgstr "/Nasumice"
-
-#: xmms/main.c:134
-msgid "/No Playlist Advance"
-msgstr "/Nema napretka u listi pjesama"
-
-#: xmms/main.c:136
-msgid "/Time Elapsed"
-msgstr "/Proteklo vrijeme"
-
-#: xmms/main.c:137
-msgid "/Time Remaining"
-msgstr "/Ostalo vremena"
-
-#: xmms/main.c:138
-msgid "/Time Display (MMM:SS)"
-msgstr ""
-
-#: xmms/main.c:140
-msgid "/Always On Top"
-msgstr "/Uvijek na vrhu"
-
-#: xmms/main.c:141
-msgid "/Show on all desktops"
-msgstr ""
-
-#: xmms/main.c:142
-msgid "/WindowShade Mode"
-msgstr "/Sjena prozora"
-
-#: xmms/main.c:143
-msgid "/Playlist WindowShade Mode"
-msgstr "/Lista pjesama u sjeni prozora"
-
-#: xmms/main.c:144
-msgid "/Equalizer WindowShade Mode"
-msgstr "/Ekvilajzer u sjeni prozora"
-
-#: xmms/main.c:145
-msgid "/DoubleSize"
-msgstr "/Dvaput veći"
-
-#: xmms/main.c:146
-msgid "/Easy Move"
-msgstr "/Lagano pomjeranje"
-
-#: xmms/main.c:162
-msgid "/File Info"
-msgstr "/Podaci o datoteci"
-
-#: xmms/main.c:163
-msgid "/Jump To File"
-msgstr "/Idi do datoteke"
-
-#: xmms/main.c:164
-msgid "/Jump To Time"
-msgstr "/Idi do vremena"
-
-#: xmms/main.c:165
-#, fuzzy
-msgid "/Autoscroll Song Name"
-msgstr "/Automatsko skrolovanje naziva"
-
-#: xmms/main.c:189
-msgid "/Visualization Mode"
-msgstr "/Način vizualizacije"
-
-#: xmms/main.c:190
-msgid "/Visualization Mode/Analyzer"
-msgstr "/Način vizualizacije/Analizator"
-
-#: xmms/main.c:191
-msgid "/Visualization Mode/Scope"
-msgstr "/Način vizualizacije/Širina"
-
-#: xmms/main.c:192
-msgid "/Visualization Mode/Off"
-msgstr "/Način vizualizacije/Isključi"
-
-#: xmms/main.c:193
-msgid "/Analyzer Mode"
-msgstr "/Izgled analizatora"
-
-#: xmms/main.c:194
-msgid "/Analyzer Mode/Normal"
-msgstr "/Izgled analizatora/Normalan"
-
-#: xmms/main.c:195
-msgid "/Analyzer Mode/Fire"
-msgstr "/Izgled analizatora/Vatra"
-
-#: xmms/main.c:196
-msgid "/Analyzer Mode/Vertical Lines"
-msgstr "/Izgled analizatora/Uspravne linije"
-
-#: xmms/main.c:197 xmms/main.c:200
-msgid "/Analyzer Mode/-"
-msgstr "/Izgled analizatora/-"
-
-#: xmms/main.c:198
-msgid "/Analyzer Mode/Lines"
-msgstr "/Izgled analizatora/Linije"
-
-#: xmms/main.c:199
-msgid "/Analyzer Mode/Bars"
-msgstr "/Izgled analizatora/Šipke"
-
-#: xmms/main.c:201
-msgid "/Analyzer Mode/Peaks"
-msgstr "/Izgled analizatora/Vrhovi"
-
-#: xmms/main.c:202
-msgid "/Scope Mode"
-msgstr "/Mod opsega"
-
-#: xmms/main.c:203
-msgid "/Scope Mode/Dot Scope"
-msgstr "/Mod opsega/Tačkasti"
-
-#: xmms/main.c:204
-msgid "/Scope Mode/Line Scope"
-msgstr "/Mod opsega/Linijski"
-
-#: xmms/main.c:205
-msgid "/Scope Mode/Solid Scope"
-msgstr "/Mod opsega/Kruti"
-
-#: xmms/main.c:206
-msgid "/WindowShade VU Mode"
-msgstr "/Modus VU u Sjeni prozora"
-
-#: xmms/main.c:207
-msgid "/WindowShade VU Mode/Normal"
-msgstr "/Modus VU u Sjeni prozora/Normalan"
-
-#: xmms/main.c:208
-msgid "/WindowShade VU Mode/Smooth"
-msgstr "/Modus VU u Sjeni prozora/Glatki"
-
-#: xmms/main.c:209
-msgid "/Refresh Rate"
-msgstr "/Vrijednost osvježavanja"
-
-#: xmms/main.c:210
-msgid "/Refresh Rate/Full (~50 fps)"
-msgstr "/Vrijednost osvježavanja/Puna (~50 fps)"
-
-#: xmms/main.c:211
-msgid "/Refresh Rate/Half (~25 fps)"
-msgstr "/Vrijednost osvježavanja/Pola (~25 fps)"
-
-#: xmms/main.c:212
-msgid "/Refresh Rate/Quarter (~13 fps)"
-msgstr "/Vrijednost osvježavanja/Četvrtina (~13 fps)"
-
-#: xmms/main.c:213
-msgid "/Refresh Rate/Eighth (~6 fps)"
-msgstr "/Vrijednost osvježavanja/Osmina (~6 fps)"
-
-#: xmms/main.c:214
-msgid "/Analyzer Falloff"
-msgstr "/Opadanje analizatora"
-
-#: xmms/main.c:215
-msgid "/Analyzer Falloff/Slowest"
-msgstr "/Opadanje analizatora/Najsporije"
-
-#: xmms/main.c:216
-msgid "/Analyzer Falloff/Slow"
-msgstr "/Opadanje analizatora/Sporo"
-
-#: xmms/main.c:217
-msgid "/Analyzer Falloff/Medium"
-msgstr "/Opadanje analizatora/Srednje"
-
-#: xmms/main.c:218
-msgid "/Analyzer Falloff/Fast"
-msgstr "/Opadanje analizatora/Brzo"
-
-#: xmms/main.c:219
-msgid "/Analyzer Falloff/Fastest"
-msgstr "/Opadanje analizatora/Najbrže"
-
-#: xmms/main.c:220
-msgid "/Peaks Falloff"
-msgstr "/Opadanje vrhova"
-
-#: xmms/main.c:221
-msgid "/Peaks Falloff/Slowest"
-msgstr "/Opadanje vrhova/Najsporije"
-
-#: xmms/main.c:222
-msgid "/Peaks Falloff/Slow"
-msgstr "/Opadanje vrhova/Sporo"
-
-#: xmms/main.c:223
-msgid "/Peaks Falloff/Medium"
-msgstr "/Opadanje vrhova/Srednje"
-
-#: xmms/main.c:224
-msgid "/Peaks Falloff/Fast"
-msgstr "/Opadanje vrhova/Brzo"
-
-#: xmms/main.c:225
-msgid "/Peaks Falloff/Fastest"
-msgstr "/Opadanje vrhova/Najbrže"
-
-#: xmms/main.c:226
-msgid "/Visualization plugins"
-msgstr "/Priključci za vizualizaciju"
-
-#: xmms/main.c:272
-msgid "/About XMMS"
-msgstr "/O XMMS-u"
-
-#: xmms/main.c:274
-msgid "/Play File"
-msgstr "/Sviraj datoteku"
-
-#: xmms/main.c:275
-msgid "/Play Directory"
-msgstr "/Sviraj direktorij"
-
-#: xmms/main.c:276
-msgid "/Play Location"
-msgstr "/Sviraj sa mjesta"
-
-#: xmms/main.c:277 xmms/playlistwin.c:158
-msgid "/View File Info"
-msgstr "/Pogledaj podatke o datoteci"
-
-#: xmms/main.c:279
-msgid "/Main Window"
-msgstr "/Glavni prozor"
-
-#: xmms/main.c:280
-msgid "/Playlist Editor"
-msgstr "/Kreator za liste pjesama"
-
-#: xmms/main.c:281
-msgid "/Graphical EQ"
-msgstr "/Grafički EQ"
-
-#: xmms/main.c:283
-msgid "/Options"
-msgstr "/Opcije"
-
-#: xmms/main.c:284
-msgid "/Playback"
-msgstr "/Reprodukcija"
-
-#: xmms/main.c:285
-msgid "/Playback/Previous"
-msgstr "/Reprodukcija/Prethodna"
-
-#: xmms/main.c:286
-msgid "/Playback/Play"
-msgstr "/Reprodukcija/Sviraj"
-
-#: xmms/main.c:287
-msgid "/Playback/Pause"
-msgstr "/Reprodukcija/Pauza"
-
-#: xmms/main.c:288
-msgid "/Playback/Stop"
-msgstr "/Reprodukcija/Stop"
-
-#: xmms/main.c:289
-msgid "/Playback/Next"
-msgstr "/Reprodukcija/Sljedeća"
-
-#: xmms/main.c:290 xmms/main.c:297
-msgid "/Playback/-"
-msgstr "/Reprodukcija/-"
-
-#: xmms/main.c:292
-msgid "/Playback/Back 5 Seconds"
-msgstr "/Reprodukcija/Vrati 5 skundi"
-
-#: xmms/main.c:293
-msgid "/Playback/Fwd 5 Seconds"
-msgstr "/Reprodukcija/naprijed 5 sekundi"
-
-#: xmms/main.c:294
-msgid "/Playback/Start of List"
-msgstr "/Reprodukcija/Početak liste"
-
-#: xmms/main.c:295
-msgid "/Playback/10 Tracks Back"
-msgstr "/Reprodukcija/10 pjesama unazad"
-
-#: xmms/main.c:296
-msgid "/Playback/10 Tracks Fwd"
-msgstr "/Reprodukcija/10 pjesama unaprijed"
-
-#: xmms/main.c:298
-msgid "/Playback/Jump to Time"
-msgstr "/Reprodukcija/Idi na vrijeme"
-
-#: xmms/main.c:299
-msgid "/Playback/Jump to File"
-msgstr "/Reprodukcija/Idi na datoteku"
-
-#: xmms/main.c:300
-#, fuzzy
-msgid "/Playback/Clear Queue"
-msgstr "/Reprodukcija/Pauza"
-
-#: xmms/main.c:301
-msgid "/Visualization"
-msgstr "/Vizualizacija"
-
-#: xmms/main.c:303
-msgid "/Exit"
-msgstr "/Izađi"
-
-#: xmms/main.c:1466
-msgid "Jump to time"
-msgstr "Idi na vrijeme"
-
-#: xmms/main.c:1477
-msgid "Jump to:"
-msgstr "Idi na:"
-
-#: xmms/main.c:1493
-msgid "minutes:seconds"
-msgstr "minuta:sekundi"
-
-#: xmms/main.c:1500
-msgid "Track length:"
-msgstr "Trajanje pjesme:"
-
-#: xmms/main.c:1514 xmms/main.c:1949
-msgid "Jump"
-msgstr "Idi"
-
-#: xmms/main.c:1553 xmms/main.c:1892 xmms/main.c:2226
-#, fuzzy
-msgid "Queue"
-msgstr "Dodaj"
-
-#: xmms/main.c:1562
-#, fuzzy
-msgid "Unqueue"
-msgstr "Dodaj"
-
-#: xmms/main.c:1880 xmms/main.c:2202
-msgid "Jump to file"
-msgstr "Idi na datoteku"
-
-#: xmms/main.c:1894 xmms/main.c:2228
-msgid "Q"
-msgstr ""
-
-#: xmms/main.c:1895 xmms/main.c:2229
-msgid "Files"
-msgstr "Datoteke"
-
-#: xmms/main.c:1911 xmms/main.c:2297
-msgid "Search: "
-msgstr "Traži: "
-
-#: xmms/main.c:2232
-msgid "Queued files: "
-msgstr ""
-
-#: xmms/main.c:2260
-msgid "Move up"
-msgstr ""
-
-#: xmms/main.c:2267
-#, fuzzy
-msgid "Move down"
-msgstr "Utišaj"
-
-#: xmms/main.c:2274
-#, fuzzy
-msgid "Remove"
-msgstr "/Ukloni"
-
-#: xmms/main.c:2445 xmms/playlistwin.c:640
-msgid "Select directory to add:"
-msgstr "Odaberite direktorij da dodate:"
-
-#: xmms/main.c:2494
-msgid "Enter location to play:"
-msgstr "Unesite mjesto za reprodukciju:"
-
-#: xmms/main.c:2622
-#, c-format
-msgid "SEEK TO: %d:%-2.2d/%d:%-2.2d (%d%%)"
-msgstr "TRAŽI DO: %d:%-2.2d/%d:%-2.2d (%d%%)"
-
-#: xmms/main.c:2647 xmms/main.c:3207
-#, c-format
-msgid "VOLUME: %d%%"
-msgstr "JAČINA: %d%%"
-
-#: xmms/main.c:2676 xmms/main.c:3212
-#, c-format
-msgid "BALANCE: %d%% LEFT"
-msgstr "BALANS: %d%% LIJEVO"
-
-#: xmms/main.c:2681 xmms/main.c:3215
-msgid "BALANCE: CENTER"
-msgstr "BALANS: SREDINA"
-
-#: xmms/main.c:2686 xmms/main.c:3218
-#, c-format
-msgid "BALANCE: %d%% RIGHT"
-msgstr "BALANS: %d%% DESNO"
-
-#: xmms/main.c:3079
-msgid "OPTIONS MENU"
-msgstr "Meni sa opcijama"
-
-#: xmms/main.c:3085
-msgid "DISABLE ALWAYS ON TOP (N/A)"
-msgstr "ISKLJUČI UVIJEK NA VRHU (N/A)"
-
-#: xmms/main.c:3087
-msgid "ENABLE ALWAYS ON TOP (N/A)"
-msgstr "UKLJUČI UVIJEK NA VRHU (N/A) "
-
-#: xmms/main.c:3090
-msgid "DISABLE ALWAYS ON TOP"
-msgstr "ISKLJUČI UVIJEK NA VRHU"
-
-#: xmms/main.c:3092
-msgid "ENABLE ALWAYS ON TOP"
-msgstr "UKLJUČI UVIJEK NA VRHU"
-
-#: xmms/main.c:3095
-msgid "FILE INFO BOX"
-msgstr "PODACI O DATOTECI"
-
-#: xmms/main.c:3099
-msgid "DISABLE DOUBLESIZE"
-msgstr "ISKLJUČI DVOSTRUKU VELIČINU"
-
-#: xmms/main.c:3101
-msgid "ENABLE DOUBLESIZE"
-msgstr "UKLJUČI DVOSTRUKU VELIČINU"
-
-#: xmms/main.c:3104
-msgid "VISUALIZATION MENU"
-msgstr "MENI ZA VIZUALIZACIJU"
-
-#: xmms/main.c:3524
-msgid "Couldn't open audio"
-msgstr "Ne mogu da otvorim zvuk"
-
-#: xmms/main.c:3525
-#, fuzzy
-msgid ""
-"Please check that:\n"
-"\n"
-"Your soundcard is configured properly\n"
-"You have the correct output plugin selected\n"
-"No other program is blocking the soundcard"
-msgstr ""
-"Molim provjerite da:\n"
-"\n"
-"1. ste izabrali ispravan priključak za izlaz\n"
-"2. drugi program ne blokira zvučnu kartu\n"
-"3. je zvučna karta pravilno podešena"
-
-#: xmms/main.c:3760
-#, c-format
-msgid ""
-"Usage: xmms [options] [files] ...\n"
-"\n"
-"Options:\n"
-"--------\n"
-msgstr ""
-"Upotreba: xmms [opcije] [datoteke] ...\n"
-"\n"
-"Opcije:\n"
-
-#: xmms/main.c:3765
-#, c-format
-msgid "Display this text and exit."
-msgstr "Prikaž ovaj tekst i izađi."
-
-#: xmms/main.c:3768
-#, c-format
-msgid "Select XMMS session (Default: 0)"
-msgstr "Izaberite XMMS sesiju (Uobičajeano: 0)"
-
-#: xmms/main.c:3771
-#, fuzzy, c-format
-msgid "Skip backwards in playlist"
-msgstr "Pokaži broj u listi za reprodukciju"
-
-#: xmms/main.c:3774
-#, c-format
-msgid "Start playing current playlist"
-msgstr "Počni da sviraš trenutnu listu pjesama "
-
-#: xmms/main.c:3777
-#, fuzzy, c-format
-msgid "Pause current song"
-msgstr "Pauza između pjesama"
-
-#: xmms/main.c:3780
-#, c-format
-msgid "Stop current song"
-msgstr "Zaustavi trenutnu pjesmu"
-
-#: xmms/main.c:3783
-#, c-format
-msgid "Pause if playing, play otherwise"
-msgstr "Pauziraj ako svira, i obratno"
-
-#: xmms/main.c:3786
-#, fuzzy, c-format
-msgid "Skip forward in playlist"
-msgstr "Pokaži broj u listi za reprodukciju"
-
-#: xmms/main.c:3789
-#, c-format
-msgid "Don't clear the playlist"
-msgstr "Nemoj da brišeš listu pjesama"
-
-#: xmms/main.c:3792
-#, c-format
-msgid "Add file(s) to playlist and queue"
-msgstr ""
-
-#: xmms/main.c:3793 xmms/main.c:3797 xmms/main.c:3801
-msgid "[=SWITCH]"
-msgstr ""
-
-#: xmms/main.c:3795
-#, c-format
-msgid "Toggle the 'shuffle' flag."
-msgstr ""
-
-#: xmms/main.c:3799
-#, c-format
-msgid "Toggle the 'repeat' flag."
-msgstr ""
-
-#: xmms/main.c:3803
-#, c-format
-msgid "Toggle the 'no playlist advance' flag."
-msgstr ""
-
-#: xmms/main.c:3806
-#, c-format
-msgid "SWITCH may be either 'on' or 'off'\n"
-msgstr ""
-
-#: xmms/main.c:3809
-#, fuzzy, c-format
-msgid "Show the main window."
-msgstr "Pokaži mrežni prozor"
-
-#: xmms/main.c:3812
-#, c-format
-msgid "Previous session ID"
-msgstr ""
-
-#: xmms/main.c:3815
-#, c-format
-msgid "Print version number and exit."
-msgstr "Odštampaj broj verzije i izađi"
-
-#: xmms/main.c:3818
-#, fuzzy, c-format
-msgid "Close remote session."
-msgstr "Koristite udaljeni server"
-
-#: xmms/main.c:3994 xmms/main.c:4018 xmms/main.c:4042
-#, c-format
-msgid "Value '%s' not understood, must be either 'on' or 'off'.\n"
-msgstr ""
-
-#: xmms/main.c:4057
+#: xmms/main.c:55
 #, c-format
 msgid ""
 "\n"
@@ -4267,576 +3792,899 @@ msgstr ""
 "http://www.xmms.org/bugs i popunite izvještaj za greške.\n"
 "\n"
 
-#: xmms/main.c:4198
-msgid "GLib does not support threads."
-msgstr ""
-
-#: xmms/main.c:4255
-#, fuzzy, c-format
-msgid ""
-"Sorry, your GTK+ version (%d.%d.%d) doesn't work with XMMS.\n"
-"Please use GTK+ %s or newer.\n"
-msgstr "Žao mi je, vaša GTK+ verzija (%d.%d.%d) ne radi sa XMMS-om.\n"
-
-#: xmms/main.c:4325
-msgid "X Multimedia System"
-msgstr "X Multimedijalni sistem"
-
-#: xmms/playlistwin.c:95
-msgid "/Sort List"
-msgstr "/Poredaj listu"
-
-#: xmms/playlistwin.c:96
-msgid "/Sort List/By Title"
-msgstr "/Poredajte listu/Po nazivima"
-
-#: xmms/playlistwin.c:98
-msgid "/Sort List/By Filename"
-msgstr "/Poredajte listu/Po nazivima datoteka"
-
-#: xmms/playlistwin.c:100
-msgid "/Sort List/By Path + Filename"
-msgstr "/Poredajte listu/Po putu i nazivu datoteke"
-
-#: xmms/playlistwin.c:102
-#, fuzzy
-msgid "/Sort List/By Date"
-msgstr "/Poredajte listu/Po nazivima"
-
-#: xmms/playlistwin.c:104 xmms/playlistwin.c:173
-msgid "/Selection"
-msgstr "/Odabir"
-
-#: xmms/playlistwin.c:105
-#, fuzzy
-msgid "/Selection/Sort By Title"
-msgstr "/Poredajte odabrano/Po naslovima"
-
-#: xmms/playlistwin.c:107
-#, fuzzy
-msgid "/Selection/Sort By Filename"
-msgstr "/Poredajte odabrano/Po nazivu datoteka"
-
-#: xmms/playlistwin.c:109
-#, fuzzy
-msgid "/Selection/Sort By Path + Filename"
-msgstr "/Poredajte odabrano/Po putu i nazivu datoteke"
-
-#: xmms/playlistwin.c:111
-#, fuzzy
-msgid "/Selection/Sort By Date"
-msgstr "/Poredajte odabrano/Po naslovima"
-
-#: xmms/playlistwin.c:113
-#, fuzzy
-msgid "/Selection/Randomize"
-msgstr "/Odabir/-"
-
-#: xmms/playlistwin.c:116
-msgid "/Randomize List"
-msgstr "/Razbacaj listu"
-
-#: xmms/playlistwin.c:118
-msgid "/Reverse List"
-msgstr "/Okreni listu"
-
-#: xmms/playlistwin.c:131
-msgid "/By extension"
-msgstr "/Po ekstenziji"
-
-#: xmms/playlistwin.c:148
-msgid "/Remove Dead Files"
-msgstr "/Ukloni nepostojeće datoteke"
-
-#: xmms/playlistwin.c:149
-msgid "/Physically Delete Files"
-msgstr "/Obriši datoteke fizički"
-
-#: xmms/playlistwin.c:159
-#, fuzzy
-msgid "/Queue - Unqueue"
-msgstr "/Reprodukcija/-"
-
-#: xmms/playlistwin.c:160
-msgid "/Queue manager"
-msgstr ""
-
-#: xmms/playlistwin.c:162
-msgid "/Add"
-msgstr "/Dodaj"
-
-#: xmms/playlistwin.c:163
-msgid "/Add/File"
-msgstr "/Dodaj/Datoteku"
-
-#: xmms/playlistwin.c:164
-#, fuzzy
-msgid "/Add/Directory"
-msgstr "/Dodaj/Direktorij"
-
-#: xmms/playlistwin.c:165
-msgid "/Add/Url"
-msgstr "/Dodaj/Url"
-
-#: xmms/playlistwin.c:167
-msgid "/Remove"
-msgstr "/Ukloni"
-
-#: xmms/playlistwin.c:168
-msgid "/Remove/Selected"
-msgstr "/Ukloni/Odabrano"
-
-#: xmms/playlistwin.c:169
-msgid "/Remove/Crop"
-msgstr "/Ukloni/Isječak"
-
-#: xmms/playlistwin.c:170
-msgid "/Remove/All"
-msgstr "/Ukloni/Sve"
-
-#: xmms/playlistwin.c:171
-#, fuzzy
-msgid "/Remove/Misc"
-msgstr "/Ukloni/Ostalo"
-
-#: xmms/playlistwin.c:174
-msgid "/Selection/Select All"
-msgstr "/Odabir/Izaberite sve"
-
-#: xmms/playlistwin.c:175
-#, fuzzy
-msgid "/Selection/Select None"
-msgstr "/Odabir/Ne biraj ništa"
-
-#: xmms/playlistwin.c:176
-#, fuzzy
-msgid "/Selection/Invert Selection"
-msgstr "/Odabir/Invertiraj odabir"
-
-#: xmms/playlistwin.c:177
-msgid "/Selection/-"
-msgstr "/Odabir/-"
-
-#: xmms/playlistwin.c:178
-msgid "/Selection/Read Extended Info"
-msgstr "/Odabir/Čitaj proširene informacije"
-
-#: xmms/playlistwin.c:180
-#, fuzzy
-msgid "/Sort"
-msgstr "/Poredaj"
-
-#: xmms/playlistwin.c:182
-#, fuzzy
-msgid "/Playlist"
-msgstr "/Lista pjesama"
-
-#: xmms/playlistwin.c:183
-#, fuzzy
-msgid "/Playlist/Load List"
-msgstr "/Liste pjesama/Učitaj listu"
-
-#: xmms/playlistwin.c:184
-#, fuzzy
-msgid "/Playlist/Save List"
-msgstr "/Lista pjesama/Spasi listu"
-
-#: xmms/playlistwin.c:185
-#, fuzzy
-msgid "/Playlist/New List"
-msgstr "/Lista pjesama/Nova lista"
-
-#: xmms/playlistwin.c:618
-msgid "Enter URL to add:"
-msgstr "Unesite URL da dodate:"
-
-#: xmms/playlistwin.c:718
-#, fuzzy
-msgid "Unable to write playlist!"
-msgstr "Ne mogu da spasim listu za reprodukciju"
-
-#: xmms/playlistwin.c:721
+#: xmms/mainwin_controls.c:245
 #, c-format
-msgid "Error writing playlist \"%s\": %s"
-msgstr ""
+msgid "SEEK TO: %d:%-2.2d/%d:%-2.2d (%d%%)"
+msgstr "TRAŽI DO: %d:%-2.2d/%d:%-2.2d (%d%%)"
 
-#: xmms/playlistwin.c:768
-#, fuzzy
-msgid "File exists!"
-msgstr "Vrsta postavki"
+#: xmms/mainwin_dialogs.c:67
+msgid "Jump to time"
+msgstr "Idi na vrijeme"
 
-#: xmms/playlistwin.c:771
-#, fuzzy, c-format
-msgid "%s already exists."
-msgstr "Vrsta postavki"
+#: xmms/mainwin_dialogs.c:80
+msgid "Jump to:"
+msgstr "Idi na:"
 
-#: xmms/playlistwin.c:782
-msgid "Overwrite"
-msgstr ""
-
-#: xmms/playlistwin.c:839
-#, c-format
-msgid ""
-"Unknown file type for %s.\n"
-"The filename of the playlist should end in either \".m3u\" or \".pls\"."
-msgstr ""
-
-#: xmms/playlistwin.c:843
-#, fuzzy
-msgid "Unable to save playlist"
-msgstr "Ne mogu da spasim listu za reprodukciju"
-
-#: xmms/playlistwin.c:916
-msgid "Load playlist"
-msgstr "Učitaj listu pjesama"
-
-#: xmms/playlistwin.c:953
-msgid "Save playlist"
-msgstr "Sačuvaj listu za reprodukciju"
-
-#: xmms/playlistwin.c:971
-#, fuzzy
-msgid "Save options"
-msgstr "Sačuvaj opcije"
-
-#: xmms/playlistwin.c:975
-msgid "Determine file type:"
-msgstr "Odredi vrstu datoteke:"
-
-#: xmms/playlistwin.c:1408
-#, c-format
-msgid "Failed to delete \"%s\": %s."
-msgstr "Nisam obrisao \"%s\": %s."
-
-#: xmms/playlistwin.c:1424
-#, c-format
-msgid "%d of %d files successfully deleted."
-msgstr "Uspješno obrisanih %d od %d datoteka."
-
-#: xmms/playlistwin.c:1428
-msgid "XMMS: Files deleted"
-msgstr "XMMW: Datoteke su obrisane"
-
-#: xmms/playlistwin.c:1459
-msgid "XMMS: Delete files?"
-msgstr "XMMS: Da obrišem datoteke?"
-
-#: xmms/playlistwin.c:1468
-#, c-format
-msgid "Really delete %d files?"
-msgstr "Da stvarno obrišem %d datoteka?"
-
-#: xmms/playlistwin.c:1470
-#, c-format
-msgid "Really delete: \"%s\"?"
-msgstr "Da stvarno obrišem: \"%s\"?"
-
-#: xmms/playlistwin.c:1930
-msgid "XMMS Playlist"
-msgstr "XMMS lista pjesama"
-
-#: xmms/prefswin.c:302
-#, fuzzy
-msgid ""
-"Realtime priority is a way for XMMS to get a higher\n"
-"priority  for CPU time.  This might give less \"skips\".\n"
-"\n"
-"This requires that XMMS is run with root privileges and\n"
-"may, although it's very unusual, lock up your computer.\n"
-"Running XMMS with root privileges might also have other\n"
-"security implications.\n"
-"\n"
-"Using this feature is not recommended.\n"
-"To activate this you need to restart XMMS."
-msgstr ""
-"Prioritet za realtime je način da XMMX osigura\n"
-"dovoljno CPU vremena koliko mu treba za dekodiranje audio datoteka\n"
-"bez ikakvih \"preskakanja\".\n"
-"\n"
-"Ovo zahtijeva da se XMMS pokrene sa root privilegijama,\n"
-"te se može, mada vrlo rijetko, desiti da se vaš računar zaglavi.\n"
-"\n"
-"Smatrajte se upozorenim, da aktivirate ovo morate\n"
-"restartovati XMMS."
-
-#: xmms/prefswin.c:439
-msgid "Select playlist font:"
-msgstr "Odaberite font za listu:"
-
-#: xmms/prefswin.c:466
-msgid "Select main window font:"
-msgstr "Odaberite font za glavni prozor:"
-
-#: xmms/prefswin.c:719
-msgid "Preferences"
-msgstr "Preferirano"
-
-#: xmms/prefswin.c:742
-msgid "Input Plugins"
-msgstr "Priključci za ulaz"
-
-#: xmms/prefswin.c:750
-msgid "Input plugins"
-msgstr "Priključci za ulaz"
-
-#: xmms/prefswin.c:772 xmms/prefswin.c:804 xmms/prefswin.c:846
-#: xmms/prefswin.c:891 xmms/prefswin.c:941
-msgid "Configure"
-msgstr "Podesi"
-
-#: xmms/prefswin.c:779 xmms/prefswin.c:854 xmms/prefswin.c:899
-#: xmms/prefswin.c:949
-msgid "Enable plugin"
-msgstr "Uključi priključak"
-
-#: xmms/prefswin.c:787
-msgid "Output Plugin"
-msgstr "Priključak za izlaz"
-
-#: xmms/prefswin.c:812
-msgid "Audio I/O Plugins"
-msgstr "Zvučni I/O priključci"
-
-#: xmms/prefswin.c:818 xmms/prefswin.c:858
-#, fuzzy
-msgid "Effects Plugins"
-msgstr "Priključci za efekte"
-
-#: xmms/prefswin.c:825
-#, fuzzy
-msgid "Effects plugins"
-msgstr "Priključci za efekte"
-
-#: xmms/prefswin.c:864 xmms/prefswin.c:903
-msgid "General Plugins"
-msgstr "Opšti priključci"
-
-#: xmms/prefswin.c:870
-msgid "General plugins"
-msgstr "Opšti priključci"
-
-#: xmms/prefswin.c:911 xmms/prefswin.c:953
-msgid "Visualization Plugins"
-msgstr "Priključci za vizualizaciju"
-
-#: xmms/prefswin.c:919
-msgid "Visualization plugins"
-msgstr "Priključci za vizualizaciju"
-
-#: xmms/prefswin.c:968
-msgid "Read info on"
-msgstr "Čitaj podatke pri"
-
-#: xmms/prefswin.c:970
-#, fuzzy
-msgid "play"
-msgstr "Sviraj"
-
-#: xmms/prefswin.c:971
-msgid "Read song title and length only when starting to play"
-msgstr ""
-
-#: xmms/prefswin.c:973
-msgid "demand"
-msgstr "zahtijeva"
-
-#: xmms/prefswin.c:974
-msgid "Read song title and length when the song is visible in the playlist"
-msgstr ""
-
-#: xmms/prefswin.c:976
-msgid "load"
-msgstr "učitavanju"
-
-#: xmms/prefswin.c:977
-msgid ""
-"Read song title and length as soon as the song is loaded to the playlist"
-msgstr ""
-
-#: xmms/prefswin.c:980
-msgid "Allow multiple instances"
-msgstr "Omogući višestruke instance"
-
-#: xmms/prefswin.c:982
-msgid "Convert %20 to space"
-msgstr "Pretvori %20 u razmak"
-
-#: xmms/prefswin.c:983
-msgid "Always show clutterbar"
-msgstr "Uvijek pokaži clutterbar"
-
-#: xmms/prefswin.c:984
-msgid ""
-"The \"clutterbar\" is the row of buttons at the left side of the main window"
-msgstr ""
-
-#: xmms/prefswin.c:986
-msgid "Convert underscore to space"
-msgstr "Pretvori donju crtu u razmak"
-
-#: xmms/prefswin.c:987
-msgid "Save window positions"
-msgstr "Sačuvaj položaje prozora"
-
-#: xmms/prefswin.c:989
-msgid "Dim titlebar when inactive"
-msgstr "Zatamni naslovnu traku ako nije aktivna"
-
-#: xmms/prefswin.c:990
-msgid "Show numbers in playlist"
-msgstr "Pokaži broj u listi za reprodukciju"
-
-#: xmms/prefswin.c:992
-#, fuzzy
-msgid "Sort \"Jump to file\" alphabetically"
-msgstr "Poredajte \"Idite na datoteku\" po abecedi"
-
-#: xmms/prefswin.c:993
-msgid "Equalizer doublesize linked"
-msgstr "Ekvilajzer je povezan sa dvostrukom veličinom"
-
-#: xmms/prefswin.c:995
-msgid "Use realtime priority when available"
-msgstr "Kada je moguće, koristi realtime prioritet"
-
-#: xmms/prefswin.c:996
-msgid "Run XMMS with higher priority (not recommended)"
-msgstr ""
-
-#: xmms/prefswin.c:998
-msgid "Smooth title scroll"
-msgstr "Glatko listanje naslova"
-
-#: xmms/prefswin.c:1002
-msgid "Pause between songs for"
-msgstr "Pauza između pjesama "
-
-#: xmms/prefswin.c:1007
-#, fuzzy
-msgid "seconds"
+#: xmms/mainwin_dialogs.c:94
+msgid "minutes:seconds"
 msgstr "minuta:sekundi"
 
-#: xmms/prefswin.c:1013
-msgid ""
-"When moving windows around, snap them together, and towards screen edges at "
-"this distance"
-msgstr ""
+#: xmms/mainwin_dialogs.c:100
+msgid "Track length:"
+msgstr "Trajanje pjesme:"
 
-#: xmms/prefswin.c:1017
-msgid "Snap windows at"
-msgstr "Uhvati prozor na"
+#: xmms/mainwin_dialogs.c:111 xmms/mainwin_jtf.c:225
+msgid "Jump"
+msgstr "Idi"
 
-#: xmms/prefswin.c:1022
-msgid "pixels"
-msgstr "piksela"
+#: xmms/mainwin_dialogs.c:146
+msgid "Select directory to add:"
+msgstr "Odaberite direktorij da dodate:"
 
-#: xmms/prefswin.c:1028
+#: xmms/mainwin_dialogs.c:199
+msgid "Enter location to play:"
+msgstr "Unesite mjesto za reprodukciju:"
+
+#: xmms/mainwin_idle.c:29
+msgid "Couldn't open audio"
+msgstr "Ne mogu da otvorim zvuk"
+
+#: xmms/mainwin_idle.c:30
 #, fuzzy
-msgid "Show window manager decorations"
-msgstr "Ne sakrivaj ukrase za menadžera prozora"
-
-#: xmms/prefswin.c:1032
-msgid "Use '\\' as a directory delimiter"
-msgstr "Koristi '\\' kao graničnik za direktorij"
-
-#: xmms/prefswin.c:1035
 msgid ""
-"Recommended if you want to load playlists that were created in MS Windows"
-msgstr ""
-
-#: xmms/prefswin.c:1039
-msgid "Mouse Wheel adjusts Volume by (%)"
-msgstr "Točkić miša podešava zvuk za (%)"
-
-#: xmms/prefswin.c:1048
-#, fuzzy
-msgid "Use meta-data in playlists"
-msgstr "Čitaj meta podatke iz liste pjesama"
-
-#: xmms/prefswin.c:1051
-msgid "Store information such as song title and length to playlists"
-msgstr ""
-
-#: xmms/prefswin.c:1067
-msgid "Use fontsets (Enable for multi-byte charset support)"
-msgstr "Koristi setove slova (Uključi za podršku set multi-byte znakova)"
-
-#: xmms/prefswin.c:1086
-msgid "Main Window"
-msgstr "Glavni prozor"
-
-#: xmms/prefswin.c:1093
-msgid "Use X font"
-msgstr "Koristi slova X"
-
-#: xmms/prefswin.c:1105
-msgid "Fonts"
-msgstr "Slova"
-
-#: xmms/prefswin.c:1129
-#, fuzzy
-msgid "Advanced Title Options"
-msgstr "Postavke miksete:"
-
-#: xmms/prefswin.c:1137
-#, c-format
-msgid ""
-"%0.2n - Display a 0 padded 2 char long tracknumber\n"
+"Please check that:\n"
 "\n"
-"For more details, please read the included README or http://www.xmms.org/"
-"docs/readme.php"
+"Your soundcard is configured properly\n"
+"You have the correct output plugin selected\n"
+"No other program is blocking the soundcard"
+msgstr ""
+"Molim provjerite da:\n"
+"\n"
+"1. ste izabrali ispravan priključak za izlaz\n"
+"2. drugi program ne blokira zvučnu kartu\n"
+"3. je zvučna karta pravilno podešena"
+
+#: xmms/mainwin_jtf.c:50 xmms/mainwin_jtf.c:179 xmms/mainwin_queue.c:167
+#, fuzzy
+msgid "Queue"
+msgstr "Dodaj"
+
+#: xmms/mainwin_jtf.c:55
+#, fuzzy
+msgid "Unqueue"
+msgstr "Dodaj"
+
+#: xmms/mainwin_jtf.c:167 xmms/mainwin_queue.c:144
+msgid "Jump to file"
+msgstr "Idi na datoteku"
+
+#: xmms/mainwin_jtf.c:191 xmms/mainwin_queue.c:205
+msgid "Search: "
+msgstr "Traži: "
+
+#: xmms/mainwin_menu_cb.c:269
+msgid "OPTIONS MENU"
+msgstr "Meni sa opcijama"
+
+#: xmms/mainwin_menu_cb.c:275
+msgid "DISABLE ALWAYS ON TOP (N/A)"
+msgstr "ISKLJUČI UVIJEK NA VRHU (N/A)"
+
+#: xmms/mainwin_menu_cb.c:277
+msgid "ENABLE ALWAYS ON TOP (N/A)"
+msgstr "UKLJUČI UVIJEK NA VRHU (N/A) "
+
+#: xmms/mainwin_menu_cb.c:280
+msgid "DISABLE ALWAYS ON TOP"
+msgstr "ISKLJUČI UVIJEK NA VRHU"
+
+#: xmms/mainwin_menu_cb.c:282
+msgid "ENABLE ALWAYS ON TOP"
+msgstr "UKLJUČI UVIJEK NA VRHU"
+
+#: xmms/mainwin_menu_cb.c:285
+msgid "FILE INFO BOX"
+msgstr "PODACI O DATOTECI"
+
+#: xmms/mainwin_menu_cb.c:289
+msgid "DISABLE DOUBLESIZE"
+msgstr "ISKLJUČI DVOSTRUKU VELIČINU"
+
+#: xmms/mainwin_menu_cb.c:291
+msgid "ENABLE DOUBLESIZE"
+msgstr "UKLJUČI DVOSTRUKU VELIČINU"
+
+#: xmms/mainwin_menu_cb.c:294
+msgid "VISUALIZATION MENU"
+msgstr "MENI ZA VIZUALIZACIJU"
+
+#: xmms/mainwin_queue.c:175
+msgid "Queued files: "
 msgstr ""
 
-#: xmms/prefswin.c:1269 xmms/prefswin.c:1299 xmms/prefswin.c:1329
-msgid " (enabled)"
-msgstr " (uključen)"
+#: xmms/mainwin_queue.c:189
+msgid "Move up"
+msgstr ""
 
-#: xmms/prefswin.c:1358
-msgid " (disabled)"
-msgstr " (isključen)"
+#: xmms/mainwin_queue.c:191
+#, fuzzy
+msgid "Move down"
+msgstr "Utišaj"
 
-#: xmms/skinwin.c:50
+#: xmms/mainwin_queue.c:193
+#, fuzzy
+msgid "Remove"
+msgstr "/Ukloni"
+
+#: xmms/skinwin.c:55
 msgid "Skin selector"
 msgstr "Biranje košuljica"
 
-#: xmms/skinwin.c:58
+#: xmms/skinwin.c:66
 msgid "Skins"
 msgstr "Košuljice"
 
-#: xmms/skinwin.c:77
+#: xmms/skinwin.c:90
 msgid "Select random skin on play"
 msgstr "Pri reprodukciji nasumice izaberi košuljicu"
 
-#: xmms/skinwin.c:195
+#: xmms/skinwin.c:219
 msgid "(none)"
 msgstr "(ništa)"
 
-#: xmms/util.c:594
+#: xmms/util_addurl.c:126
 msgid "Enqueue"
 msgstr "Dodaj"
 
-#: xmms/util.c:830
+#: xmms/util_filebrowser.c:371
 #, fuzzy
 msgid "Play files"
 msgstr "/Sviraj datoteku"
 
-#: xmms/util.c:832
+#: xmms/util_filebrowser.c:371
 #, fuzzy
 msgid "Load files"
 msgstr "Učitaj datoteke"
 
-#: xmms/util.c:859
+#: xmms/util_filebrowser.c:428
 msgid "Add selected files"
 msgstr "Dodaj odabrane datoteke"
 
-#: xmms/util.c:863
+#: xmms/util_filebrowser.c:434
 msgid "Add all files in directory"
 msgstr "Dodaj sve iz direktorija"
 
-#: xmms/util.c:887 xmms/util.c:905
+#: xmms/util_filebrowser.c:440
 #, fuzzy
 msgid "Add"
 msgstr "/Dodaj"
+
+#~ msgid "OSS mixer"
+#~ msgstr "OSS mikser"
+
+#~ msgid "CD Index:"
+#~ msgstr "Index CD-a:"
+
+#~ msgid "Use CD Index"
+#~ msgstr "Koristi index CD-a"
+
+#~ msgid "CD Index server:"
+#~ msgstr "Server za index CD-a:"
+
+#~ msgid "Decoder:"
+#~ msgstr "Dekoder:"
+
+#~ msgid "Automatic detection"
+#~ msgstr "Automatsko prepoznavanje"
+
+#~ msgid "3DNow! optimized decoder"
+#~ msgstr "3Dnow! optimizovani dekoder"
+
+#~ msgid "MMX optimized decoder"
+#~ msgstr "MMX optimizovani dekoder"
+
+#~ msgid "FPU decoder"
+#~ msgstr "FPU dekoder"
+
+#, c-format
+#~ msgid "OSS Driver %s"
+#~ msgstr "OSS Driver %s"
+
+#~ msgid "About OSS Driver"
+#~ msgstr "O OSS Diveru"
+
+#~ msgid ""
+#~ "XMMS OSS Driver\n"
+#~ "\n"
+#~ " This program is free software; you can redistribute it and/or modify\n"
+#~ "it under the terms of the GNU General Public License as published by\n"
+#~ "the Free Software Foundation; either version 2 of the License, or\n"
+#~ "(at your option) any later version.\n"
+#~ "\n"
+#~ "This program is distributed in the hope that it will be useful,\n"
+#~ "but WITHOUT ANY WARRANTY; without even the implied warranty of\n"
+#~ "MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the\n"
+#~ "GNU General Public License for more details.\n"
+#~ "\n"
+#~ "You should have received a copy of the GNU General Public License\n"
+#~ "along with this program; if not, write to the Free Software\n"
+#~ "Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307,\n"
+#~ "USA."
+#~ msgstr ""
+#~ "XMMS OSS Driver\n"
+#~ "\n"
+#~ "Ovaj program je besplatan; možete ga redistribuirati i/ ili mijenjati\n"
+#~ "pod uslovima GNU Opšte Javne Licence koju je izdala\n"
+#~ "Fondacija za Besplatan Software, bilo da se radi o verziji 2\n"
+#~ "ili (po vašem izboru) novijoj verziji.\n"
+#~ "\n"
+#~ "Ovaj program je distribuiran u nadi da će biti od koristi,\n"
+#~ "ali BEZ IKAKVIH GARANCIJA; čak i bez garancije koja podruzmijeva\n"
+#~ "MOGUĆNOST PRODAVANjA ili PODOBNOSTI ZA ODREĐENE NAMJENE.\n"
+#~ "Za više detalja pročitajte GNU Lincencu\n"
+#~ "\n"
+#~ "Sa ovim programoms bi trebalo da dobijete i GNU Licencu.\n"
+#~ "Ako niste, pišite Fondaciji za Besplatan Software na adresu\n"
+#~ "Free Software Foundation, Inc., 59 Temple Place - Suite 330,\n"
+#~ "Boston, MA 02111-1307, USA."
+
+#, c-format
+#~ msgid "Default (%s)"
+#~ msgstr "Uobičajeno (%s)"
+
+#~ msgid "OSS Driver configuration"
+#~ msgstr "Podešavanje OSS Driver-a"
+
+#~ msgid "Use alternate device:"
+#~ msgstr "Koristite pomoćni uređaj:"
+
+#~ msgid "Devices"
+#~ msgstr "Uređaji"
+
+#~ msgid "Buffer size (ms):"
+#~ msgstr "Veličina buffera (ms):"
+
+#~ msgid "Buffering"
+#~ msgstr "Buffering"
+
+#~ msgid "Mixer Settings:"
+#~ msgstr "Postavke miksete:"
+
+#~ msgid "Volume controls Master not PCM"
+#~ msgstr "Jačinu zvuka kontroliše glavna, ne PCM mikseta"
+
+#~ msgid "Mixer"
+#~ msgstr "Mikseta"
+
+#~ msgid "About ESounD Plugin"
+#~ msgstr "O ESounD priključku"
+
+#~ msgid ""
+#~ "XMMS ESounD Plugin\n"
+#~ "\n"
+#~ " This program is free software; you can redistribute it and/or modify\n"
+#~ "it under the terms of the GNU General Public License as published by\n"
+#~ "the Free Software Foundation; either version 2 of the License, or\n"
+#~ "(at your option) any later version.\n"
+#~ "\n"
+#~ "This program is distributed in the hope that it will be useful,\n"
+#~ "but WITHOUT ANY WARRANTY; without even the implied warranty of\n"
+#~ "MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the\n"
+#~ "GNU General Public License for more details.\n"
+#~ "\n"
+#~ "You should have received a copy of the GNU General Public License\n"
+#~ "along with this program; if not, write to the Free Software\n"
+#~ "Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307,\n"
+#~ "USA."
+#~ msgstr ""
+#~ "XMMS ESounD Priključak\n"
+#~ "\n"
+#~ "Ovaj program je besplatan; možete ga redistribuirati i/ili mijenjati\n"
+#~ "pod uslovima GNU Opšte Javne Licence kou je izdala\n"
+#~ "Fondacija za Besplatan Software, bilo da se radi o verziji 2\n"
+#~ "ili (po vašem izboru) novijoj verziji.\n"
+#~ "\n"
+#~ "Ovaj program je distribuiran u nadi da će biti od koristi,\n"
+#~ "ali BEZ IKAKVIH GARANCIJA; čak i bez garancije koja podruzmijeva\n"
+#~ "MOGUĆNOST PRODAVANjA ili PODOBNOSTI ZA ODREĐENE NAMJENE.\n"
+#~ "Za više detalja pročitajte GNU Lincencu\n"
+#~ "\n"
+#~ "Sa ovim programoms bi trebalo da dobijete i GNU Licencu.\n"
+#~ "Ako niste, pišite Fondaciji za Besplatan Software na adresu\n"
+#~ "Free Software Foundation, Inc., 59 Temple Place - Suite 330,\n"
+#~ "Boston, MA 02111-1307, USA."
+
+#~ msgid "ESD Plugin configuration"
+#~ msgstr "Podešavanje ESD priključka"
+
+#~ msgid "Use remote host"
+#~ msgstr "Koristite udaljeni server"
+
+#, fuzzy
+#~ msgid "Volume controls OSS mixer"
+#~ msgstr "Jačinu zvuka kontroliše glavna, ne PCM mikseta"
+
+#, c-format
+#~ msgid "eSound Output Plugin %s"
+#~ msgstr "Priključak za izlaz eSound %s"
+
+#, c-format
+#~ msgid "Solaris audio plugin %s"
+#~ msgstr "Solaris audio priključak %s"
+
+#~ msgid "About Solaris Audio Driver"
+#~ msgstr "O Solaris audio driver-u"
+
+#~ msgid ""
+#~ "XMMS Solaris Audio Driver\n"
+#~ "\n"
+#~ "Written by John Riddoch (jr@scms.rgu.ac.uk)\n"
+#~ "with help from many contributors."
+#~ msgstr ""
+#~ "XMMS Solaris audio driver\n"
+#~ "\n"
+#~ "Napravio John Riddoch (jr@scms.rgu.ac.uk)\n"
+#~ "uz pomoć drugih koji su dali doprinos."
+
+#, c-format
+#~ msgid "Default - %s"
+#~ msgstr "Uobičajeno - %s"
+
+#, c-format
+#~ msgid "Soundcard #%d - %s"
+#~ msgstr "Zvučna karta #%d - %s"
+
+#~ msgid "Configure Solaris driver"
+#~ msgstr "Podesite Solaris driver"
+
+#~ msgid "Always use AUDIODEV environment variable"
+#~ msgstr "Uvijek koristi promjenjivu AUDIODEV okruženja"
+
+#~ msgid "Output ports:"
+#~ msgstr "Izlazni portovi:"
+
+#~ msgid "Line out"
+#~ msgstr "Izlaz"
+
+#~ msgid "Headphones"
+#~ msgstr "Slušalice"
+
+#~ msgid "Internal speaker"
+#~ msgstr "Računarski zvučnik"
+
+#, fuzzy
+#~ msgid "About the Sun Driver"
+#~ msgstr "O OSS Diveru"
+
+#, fuzzy
+#~ msgid "Audio control device:"
+#~ msgstr "Audio uređaj:"
+
+#, fuzzy
+#~ msgid "Volume controls device:"
+#~ msgstr "Kontrola jačine zvuka:"
+
+#, fuzzy
+#~ msgid "Sun driver configuration"
+#~ msgstr "Podešavanje OSS Driver-a"
+
+#, fuzzy, c-format
+#~ msgid "BSD Sun Driver %s"
+#~ msgstr "OSS Driver %s"
+
+#~ msgid "/Load/Preset"
+#~ msgstr "/Učitaj/Postavku"
+
+#~ msgid "/Load/Default"
+#~ msgstr "/Učitaj/Uobičajeno"
+
+#~ msgid "/Load/-"
+#~ msgstr "/Učitaj/-"
+
+#~ msgid "/Load/Zero"
+#~ msgstr "/Učitaj/Ništa"
+
+#~ msgid "/Save"
+#~ msgstr "/Spasi"
+
+#~ msgid "/Save/Preset"
+#~ msgstr "/Spasi/Postavku"
+
+#~ msgid "/Save/Auto-load preset"
+#~ msgstr "/Spasi/Automatsku postavku"
+
+#~ msgid "/Save/Default"
+#~ msgstr "/Spasi/Uobičajeno"
+
+#~ msgid "/Save/-"
+#~ msgstr "/Spasi/-"
+
+#~ msgid "/Save/To file"
+#~ msgstr "/Spasi/U datoteku"
+
+#~ msgid "/Delete"
+#~ msgstr "/Obriši"
+
+#~ msgid "/Delete/Preset"
+#~ msgstr "/Obriši/Postavku"
+
+#~ msgid "/Delete/Auto-load preset"
+#~ msgstr "/Obriši/Automatske postavke"
+
+#~ msgid "/Configure Equalizer"
+#~ msgstr "/Podesite Ekvilajzer"
+
+#~ msgid "XMMS Equalizer"
+#~ msgstr "XMMS Ekvilajzer"
+
+#~ msgid "/Preferences"
+#~ msgstr "/Preferirano"
+
+#~ msgid "/Skin Browser"
+#~ msgstr "/Preglednik košuljica"
+
+#~ msgid "/Reload skin"
+#~ msgstr "/Ponovo učitaj košuljicu"
+
+#~ msgid "/-"
+#~ msgstr "/-"
+
+#~ msgid "/Repeat"
+#~ msgstr "/Ponovi"
+
+#~ msgid "/Shuffle"
+#~ msgstr "/Nasumice"
+
+#~ msgid "/No Playlist Advance"
+#~ msgstr "/Nema napretka u listi pjesama"
+
+#~ msgid "/Time Elapsed"
+#~ msgstr "/Proteklo vrijeme"
+
+#~ msgid "/Time Remaining"
+#~ msgstr "/Ostalo vremena"
+
+#~ msgid "/Always On Top"
+#~ msgstr "/Uvijek na vrhu"
+
+#~ msgid "/WindowShade Mode"
+#~ msgstr "/Sjena prozora"
+
+#~ msgid "/Playlist WindowShade Mode"
+#~ msgstr "/Lista pjesama u sjeni prozora"
+
+#~ msgid "/Equalizer WindowShade Mode"
+#~ msgstr "/Ekvilajzer u sjeni prozora"
+
+#~ msgid "/DoubleSize"
+#~ msgstr "/Dvaput veći"
+
+#~ msgid "/Easy Move"
+#~ msgstr "/Lagano pomjeranje"
+
+#~ msgid "/File Info"
+#~ msgstr "/Podaci o datoteci"
+
+#~ msgid "/Jump To File"
+#~ msgstr "/Idi do datoteke"
+
+#~ msgid "/Jump To Time"
+#~ msgstr "/Idi do vremena"
+
+#, fuzzy
+#~ msgid "/Autoscroll Song Name"
+#~ msgstr "/Automatsko skrolovanje naziva"
+
+#~ msgid "/Visualization Mode"
+#~ msgstr "/Način vizualizacije"
+
+#~ msgid "/Visualization Mode/Analyzer"
+#~ msgstr "/Način vizualizacije/Analizator"
+
+#~ msgid "/Visualization Mode/Scope"
+#~ msgstr "/Način vizualizacije/Širina"
+
+#~ msgid "/Visualization Mode/Off"
+#~ msgstr "/Način vizualizacije/Isključi"
+
+#~ msgid "/Analyzer Mode"
+#~ msgstr "/Izgled analizatora"
+
+#~ msgid "/Analyzer Mode/Normal"
+#~ msgstr "/Izgled analizatora/Normalan"
+
+#~ msgid "/Analyzer Mode/Fire"
+#~ msgstr "/Izgled analizatora/Vatra"
+
+#~ msgid "/Analyzer Mode/Vertical Lines"
+#~ msgstr "/Izgled analizatora/Uspravne linije"
+
+#~ msgid "/Analyzer Mode/-"
+#~ msgstr "/Izgled analizatora/-"
+
+#~ msgid "/Analyzer Mode/Lines"
+#~ msgstr "/Izgled analizatora/Linije"
+
+#~ msgid "/Analyzer Mode/Bars"
+#~ msgstr "/Izgled analizatora/Šipke"
+
+#~ msgid "/Analyzer Mode/Peaks"
+#~ msgstr "/Izgled analizatora/Vrhovi"
+
+#~ msgid "/Scope Mode"
+#~ msgstr "/Mod opsega"
+
+#~ msgid "/Scope Mode/Dot Scope"
+#~ msgstr "/Mod opsega/Tačkasti"
+
+#~ msgid "/Scope Mode/Line Scope"
+#~ msgstr "/Mod opsega/Linijski"
+
+#~ msgid "/Scope Mode/Solid Scope"
+#~ msgstr "/Mod opsega/Kruti"
+
+#~ msgid "/WindowShade VU Mode"
+#~ msgstr "/Modus VU u Sjeni prozora"
+
+#~ msgid "/WindowShade VU Mode/Normal"
+#~ msgstr "/Modus VU u Sjeni prozora/Normalan"
+
+#~ msgid "/WindowShade VU Mode/Smooth"
+#~ msgstr "/Modus VU u Sjeni prozora/Glatki"
+
+#~ msgid "/Refresh Rate"
+#~ msgstr "/Vrijednost osvježavanja"
+
+#~ msgid "/Refresh Rate/Full (~50 fps)"
+#~ msgstr "/Vrijednost osvježavanja/Puna (~50 fps)"
+
+#~ msgid "/Refresh Rate/Half (~25 fps)"
+#~ msgstr "/Vrijednost osvježavanja/Pola (~25 fps)"
+
+#~ msgid "/Refresh Rate/Quarter (~13 fps)"
+#~ msgstr "/Vrijednost osvježavanja/Četvrtina (~13 fps)"
+
+#~ msgid "/Refresh Rate/Eighth (~6 fps)"
+#~ msgstr "/Vrijednost osvježavanja/Osmina (~6 fps)"
+
+#~ msgid "/Analyzer Falloff"
+#~ msgstr "/Opadanje analizatora"
+
+#~ msgid "/Analyzer Falloff/Slowest"
+#~ msgstr "/Opadanje analizatora/Najsporije"
+
+#~ msgid "/Analyzer Falloff/Slow"
+#~ msgstr "/Opadanje analizatora/Sporo"
+
+#~ msgid "/Analyzer Falloff/Medium"
+#~ msgstr "/Opadanje analizatora/Srednje"
+
+#~ msgid "/Analyzer Falloff/Fast"
+#~ msgstr "/Opadanje analizatora/Brzo"
+
+#~ msgid "/Analyzer Falloff/Fastest"
+#~ msgstr "/Opadanje analizatora/Najbrže"
+
+#~ msgid "/Peaks Falloff"
+#~ msgstr "/Opadanje vrhova"
+
+#~ msgid "/Peaks Falloff/Slowest"
+#~ msgstr "/Opadanje vrhova/Najsporije"
+
+#~ msgid "/Peaks Falloff/Slow"
+#~ msgstr "/Opadanje vrhova/Sporo"
+
+#~ msgid "/Peaks Falloff/Medium"
+#~ msgstr "/Opadanje vrhova/Srednje"
+
+#~ msgid "/Peaks Falloff/Fast"
+#~ msgstr "/Opadanje vrhova/Brzo"
+
+#~ msgid "/Peaks Falloff/Fastest"
+#~ msgstr "/Opadanje vrhova/Najbrže"
+
+#~ msgid "/Visualization plugins"
+#~ msgstr "/Priključci za vizualizaciju"
+
+#~ msgid "/About XMMS"
+#~ msgstr "/O XMMS-u"
+
+#~ msgid "/Play File"
+#~ msgstr "/Sviraj datoteku"
+
+#~ msgid "/Play Directory"
+#~ msgstr "/Sviraj direktorij"
+
+#~ msgid "/Play Location"
+#~ msgstr "/Sviraj sa mjesta"
+
+#~ msgid "/View File Info"
+#~ msgstr "/Pogledaj podatke o datoteci"
+
+#~ msgid "/Main Window"
+#~ msgstr "/Glavni prozor"
+
+#~ msgid "/Playlist Editor"
+#~ msgstr "/Kreator za liste pjesama"
+
+#~ msgid "/Graphical EQ"
+#~ msgstr "/Grafički EQ"
+
+#~ msgid "/Options"
+#~ msgstr "/Opcije"
+
+#~ msgid "/Playback"
+#~ msgstr "/Reprodukcija"
+
+#~ msgid "/Playback/Previous"
+#~ msgstr "/Reprodukcija/Prethodna"
+
+#~ msgid "/Playback/Play"
+#~ msgstr "/Reprodukcija/Sviraj"
+
+#~ msgid "/Playback/Pause"
+#~ msgstr "/Reprodukcija/Pauza"
+
+#~ msgid "/Playback/Stop"
+#~ msgstr "/Reprodukcija/Stop"
+
+#~ msgid "/Playback/Next"
+#~ msgstr "/Reprodukcija/Sljedeća"
+
+#~ msgid "/Playback/-"
+#~ msgstr "/Reprodukcija/-"
+
+#~ msgid "/Playback/Back 5 Seconds"
+#~ msgstr "/Reprodukcija/Vrati 5 skundi"
+
+#~ msgid "/Playback/Fwd 5 Seconds"
+#~ msgstr "/Reprodukcija/naprijed 5 sekundi"
+
+#~ msgid "/Playback/Start of List"
+#~ msgstr "/Reprodukcija/Početak liste"
+
+#~ msgid "/Playback/10 Tracks Back"
+#~ msgstr "/Reprodukcija/10 pjesama unazad"
+
+#~ msgid "/Playback/10 Tracks Fwd"
+#~ msgstr "/Reprodukcija/10 pjesama unaprijed"
+
+#~ msgid "/Playback/Jump to Time"
+#~ msgstr "/Reprodukcija/Idi na vrijeme"
+
+#~ msgid "/Playback/Jump to File"
+#~ msgstr "/Reprodukcija/Idi na datoteku"
+
+#, fuzzy
+#~ msgid "/Playback/Clear Queue"
+#~ msgstr "/Reprodukcija/Pauza"
+
+#~ msgid "/Visualization"
+#~ msgstr "/Vizualizacija"
+
+#~ msgid "/Exit"
+#~ msgstr "/Izađi"
+
+#~ msgid "Files"
+#~ msgstr "Datoteke"
+
+#, c-format
+#~ msgid "VOLUME: %d%%"
+#~ msgstr "JAČINA: %d%%"
+
+#, c-format
+#~ msgid "BALANCE: %d%% LEFT"
+#~ msgstr "BALANS: %d%% LIJEVO"
+
+#~ msgid "BALANCE: CENTER"
+#~ msgstr "BALANS: SREDINA"
+
+#, c-format
+#~ msgid "BALANCE: %d%% RIGHT"
+#~ msgstr "BALANS: %d%% DESNO"
+
+#, fuzzy, c-format
+#~ msgid ""
+#~ "Sorry, your GTK+ version (%d.%d.%d) doesn't work with XMMS.\n"
+#~ "Please use GTK+ %s or newer.\n"
+#~ msgstr "Žao mi je, vaša GTK+ verzija (%d.%d.%d) ne radi sa XMMS-om.\n"
+
+#~ msgid "X Multimedia System"
+#~ msgstr "X Multimedijalni sistem"
+
+#~ msgid "/Sort List"
+#~ msgstr "/Poredaj listu"
+
+#~ msgid "/Sort List/By Title"
+#~ msgstr "/Poredajte listu/Po nazivima"
+
+#~ msgid "/Sort List/By Filename"
+#~ msgstr "/Poredajte listu/Po nazivima datoteka"
+
+#~ msgid "/Sort List/By Path + Filename"
+#~ msgstr "/Poredajte listu/Po putu i nazivu datoteke"
+
+#, fuzzy
+#~ msgid "/Sort List/By Date"
+#~ msgstr "/Poredajte listu/Po nazivima"
+
+#~ msgid "/Selection"
+#~ msgstr "/Odabir"
+
+#, fuzzy
+#~ msgid "/Selection/Sort By Title"
+#~ msgstr "/Poredajte odabrano/Po naslovima"
+
+#, fuzzy
+#~ msgid "/Selection/Sort By Filename"
+#~ msgstr "/Poredajte odabrano/Po nazivu datoteka"
+
+#, fuzzy
+#~ msgid "/Selection/Sort By Path + Filename"
+#~ msgstr "/Poredajte odabrano/Po putu i nazivu datoteke"
+
+#, fuzzy
+#~ msgid "/Selection/Sort By Date"
+#~ msgstr "/Poredajte odabrano/Po naslovima"
+
+#, fuzzy
+#~ msgid "/Selection/Randomize"
+#~ msgstr "/Odabir/-"
+
+#~ msgid "/Randomize List"
+#~ msgstr "/Razbacaj listu"
+
+#~ msgid "/Reverse List"
+#~ msgstr "/Okreni listu"
+
+#~ msgid "/By extension"
+#~ msgstr "/Po ekstenziji"
+
+#~ msgid "/Remove Dead Files"
+#~ msgstr "/Ukloni nepostojeće datoteke"
+
+#~ msgid "/Physically Delete Files"
+#~ msgstr "/Obriši datoteke fizički"
+
+#, fuzzy
+#~ msgid "/Queue - Unqueue"
+#~ msgstr "/Reprodukcija/-"
+
+#~ msgid "/Add"
+#~ msgstr "/Dodaj"
+
+#~ msgid "/Add/File"
+#~ msgstr "/Dodaj/Datoteku"
+
+#, fuzzy
+#~ msgid "/Add/Directory"
+#~ msgstr "/Dodaj/Direktorij"
+
+#~ msgid "/Add/Url"
+#~ msgstr "/Dodaj/Url"
+
+#~ msgid "/Remove"
+#~ msgstr "/Ukloni"
+
+#~ msgid "/Remove/Selected"
+#~ msgstr "/Ukloni/Odabrano"
+
+#~ msgid "/Remove/Crop"
+#~ msgstr "/Ukloni/Isječak"
+
+#~ msgid "/Remove/All"
+#~ msgstr "/Ukloni/Sve"
+
+#, fuzzy
+#~ msgid "/Remove/Misc"
+#~ msgstr "/Ukloni/Ostalo"
+
+#~ msgid "/Selection/Select All"
+#~ msgstr "/Odabir/Izaberite sve"
+
+#, fuzzy
+#~ msgid "/Selection/Select None"
+#~ msgstr "/Odabir/Ne biraj ništa"
+
+#, fuzzy
+#~ msgid "/Selection/Invert Selection"
+#~ msgstr "/Odabir/Invertiraj odabir"
+
+#~ msgid "/Selection/-"
+#~ msgstr "/Odabir/-"
+
+#~ msgid "/Selection/Read Extended Info"
+#~ msgstr "/Odabir/Čitaj proširene informacije"
+
+#, fuzzy
+#~ msgid "/Sort"
+#~ msgstr "/Poredaj"
+
+#, fuzzy
+#~ msgid "/Playlist"
+#~ msgstr "/Lista pjesama"
+
+#, fuzzy
+#~ msgid "/Playlist/Load List"
+#~ msgstr "/Liste pjesama/Učitaj listu"
+
+#, fuzzy
+#~ msgid "/Playlist/Save List"
+#~ msgstr "/Lista pjesama/Spasi listu"
+
+#, fuzzy
+#~ msgid "/Playlist/New List"
+#~ msgstr "/Lista pjesama/Nova lista"
+
+#~ msgid "Enter URL to add:"
+#~ msgstr "Unesite URL da dodate:"
+
+#, fuzzy
+#~ msgid "Unable to write playlist!"
+#~ msgstr "Ne mogu da spasim listu za reprodukciju"
+
+#, fuzzy
+#~ msgid "File exists!"
+#~ msgstr "Vrsta postavki"
+
+#, fuzzy, c-format
+#~ msgid "%s already exists."
+#~ msgstr "Vrsta postavki"
+
+#, fuzzy
+#~ msgid "Unable to save playlist"
+#~ msgstr "Ne mogu da spasim listu za reprodukciju"
+
+#~ msgid "Load playlist"
+#~ msgstr "Učitaj listu pjesama"
+
+#~ msgid "Save playlist"
+#~ msgstr "Sačuvaj listu za reprodukciju"
+
+#, fuzzy
+#~ msgid "Save options"
+#~ msgstr "Sačuvaj opcije"
+
+#~ msgid "Determine file type:"
+#~ msgstr "Odredi vrstu datoteke:"
+
+#, c-format
+#~ msgid "Failed to delete \"%s\": %s."
+#~ msgstr "Nisam obrisao \"%s\": %s."
+
+#, c-format
+#~ msgid "%d of %d files successfully deleted."
+#~ msgstr "Uspješno obrisanih %d od %d datoteka."
+
+#~ msgid "XMMS: Files deleted"
+#~ msgstr "XMMW: Datoteke su obrisane"
+
+#~ msgid "XMMS: Delete files?"
+#~ msgstr "XMMS: Da obrišem datoteke?"
+
+#, c-format
+#~ msgid "Really delete %d files?"
+#~ msgstr "Da stvarno obrišem %d datoteka?"
+
+#, c-format
+#~ msgid "Really delete: \"%s\"?"
+#~ msgstr "Da stvarno obrišem: \"%s\"?"
+
+#~ msgid "XMMS Playlist"
+#~ msgstr "XMMS lista pjesama"
+
+#~ msgid "Input plugins"
+#~ msgstr "Priključci za ulaz"
+
+#, fuzzy
+#~ msgid "Effects plugins"
+#~ msgstr "Priključci za efekte"
+
+#~ msgid "General plugins"
+#~ msgstr "Opšti priključci"
+
+#~ msgid "Visualization plugins"
+#~ msgstr "Priključci za vizualizaciju"
 
 #~ msgid "Ok"
 #~ msgstr "U redu"

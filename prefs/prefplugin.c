@@ -330,11 +330,11 @@ GtkWidget *prefplugin_page_widget(PrefPluginPage *page)
 	return page->frame;
 }
 
-void prefplugin_page_commit(PrefPluginPage *page)
+gboolean prefplugin_page_commit(PrefPluginPage *page)
 {
 	if (!page->ops->deferred_commit || page->selected < 0)
-		return;
-	page->ops->commit(page->selected);
+		return TRUE;
+	return page->ops->commit ? page->ops->commit(page->selected) : TRUE;
 }
 
 gint prefplugin_page_selected(PrefPluginPage *page)

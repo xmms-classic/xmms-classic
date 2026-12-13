@@ -103,10 +103,11 @@ static gint fake_current(void)
 	return current_index;
 }
 
-static void fake_commit(gint index)
+static gboolean fake_commit(gint index)
 {
 	commit_calls++;
 	last_index = index;
+	return TRUE;
 }
 
 static PrefPluginOps make_ops(PrefPluginContainer container,

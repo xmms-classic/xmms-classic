@@ -44,6 +44,12 @@ libxmms/dirbrowser.c
 libxmms/titlestring.c
 libxmms/util.c
 libxmms/xmmsctrl.c
+prefs/main.c
+prefs/prefs_font.c
+prefs/prefs_options.c
+prefs/prefs_plugin.c
+prefs/prefs_window.c
+prefs/prefplugin.c
 wmxmms/getopt.c
 wmxmms/getopt1.c
 wmxmms/wmxmms.c
@@ -87,10 +93,6 @@ xmms/playlist_slider.c
 xmms/playlistwin.c
 xmms/playstatus.c
 xmms/pluginenum.c
-xmms/prefplugin.c
-xmms/prefplugin_adapters.c
-xmms/prefs_options.c
-xmms/prefswin.c
 xmms/sbutton.c
 xmms/skin.c
 xmms/skinwin.c

@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: xmms 1.2.5\n"
 "Report-Msgid-Bugs-To: http://bugs.xmms.org\n"
-"POT-Creation-Date: 2007-11-16 23:53+0100\n"
+"POT-Creation-Date: 2026-12-13 21:58+0800\n"
 "PO-Revision-Date: 2001-05-24 20:16+0200\n"
 "Last-Translator: Gediminas Paulauskas <menesis@delfi.lt>\n"
 "Language-Team: Lithuanian <komp_lt@konferencijos.lt>\n"
@@ -32,73 +32,73 @@ msgstr ""
 "\n"
 "Apsupantis aidas sukurtas Carl van Schaik, 1999"
 
-#: Effect/echo_plugin/gui.c:22
+#: Effect/echo_plugin/gui.c:27
 msgid "About Echo Plugin"
 msgstr "Apie Aido áskiepá"
 
-#: Effect/echo_plugin/gui.c:23 Effect/echo_plugin/gui.c:135
-#: Effect/stereo_plugin/stereo.c:56 Effect/stereo_plugin/stereo.c:120
-#: Effect/voice/about.c:35 General/ir/about.c:51 General/ir/configure.c:205
-#: General/ir/configure.c:376 General/joystick/about.c:35
-#: General/joystick/configure.c:272 General/song_change/song_change.c:340
-#: Input/cdaudio/cddb.c:734 Input/cdaudio/cddb.c:742 Input/cdaudio/cddb.c:750
-#: Input/cdaudio/cddb.c:774 Input/cdaudio/configure.c:673
-#: Input/mikmod/plugin.c:125 Input/mikmod/plugin.c:616
-#: Input/mpg123/configure.c:586 Input/mpg123/fileinfo.c:138
-#: Input/mpg123/fileinfo.c:193 Input/mpg123/http.c:208
-#: Input/mpg123/mpg123.c:1151 Input/tonegen/tonegen.c:55
-#: Input/vorbis/configure.c:449 Input/vorbis/fileinfo.c:210
-#: Input/vorbis/http.c:208 Input/vorbis/vorbis.c:778
-#: Output/disk_writer/disk_writer.c:145 Output/disk_writer/disk_writer.c:438
-#: Output/alsa/about.c:46 Output/alsa/configure.c:437
-#: Visualization/blur_scope/config.c:101
-#: Visualization/opengl_spectrum/configure.c:73 libxmms/dirbrowser.c:342
-#: xmms/equalizer.c:1371 xmms/equalizer.c:1377 xmms/equalizer.c:1441
-#: xmms/equalizer.c:1450 xmms/equalizer.c:1701 xmms/input.c:254
-#: xmms/main.c:3529 xmms/playlistwin.c:733 xmms/playlistwin.c:844
-#: xmms/playlistwin.c:1428 xmms/playlistwin.c:1481 xmms/prefswin.c:310
-#: xmms/prefswin.c:1158 xmms/util.c:582
+#: Effect/echo_plugin/gui.c:28 Effect/echo_plugin/gui.c:127
+#: Effect/stereo_plugin/stereo.c:61 Effect/stereo_plugin/stereo.c:120
+#: Effect/voice/about.c:40 General/ir/about.c:65 General/ir/configure.c:217
+#: General/ir/configure.c:386 General/joystick/about.c:40
+#: General/joystick/configure.c:283 General/song_change/song_change.c:353
+#: Input/cdaudio/cddb.c:801 Input/cdaudio/cddb.c:807 Input/cdaudio/cddb.c:815
+#: Input/cdaudio/configure.c:635 Input/mikmod/plugin.c:95
+#: Input/mikmod/plugin.c:540 Input/mpg123/configure.c:546
+#: Input/mpg123/fileinfo.c:197 Input/mpg123/fileinfo.c:252
+#: Input/mpg123/http.c:210 Input/mpg123/mpg123.c:1155
+#: Input/tonegen/tonegen.c:59 Input/vorbis/configure.c:466
+#: Input/vorbis/fileinfo.c:217 Input/vorbis/http.c:211
+#: Input/vorbis/vorbis.c:694 Output/disk_writer/disk_writer.c:214
+#: Output/disk_writer/disk_writer.c:472 Output/alsa/about.c:53
+#: Output/alsa/configure.c:562 Visualization/blur_scope/config.c:109
+#: Visualization/opengl_spectrum/configure.c:83 libxmms/dirbrowser.c:612
+#: prefs/prefs_options.c:49 prefs/prefs_window.c:34 prefs/prefs_window.c:135
+#: xmms/eq_presets_dialog.c:347 xmms/eq_presets_dialog.c:360
+#: xmms/eq_presets_dialog.c:382 xmms/eq_presets_dialog.c:406
+#: xmms/eq_configure.c:150 xmms/input.c:249 xmms/mainwin_idle.c:34
+#: xmms/util_addurl.c:118
 msgid "OK"
 msgstr ""
 
-#: Effect/echo_plugin/gui.c:74
+#: Effect/echo_plugin/gui.c:79
 msgid "Configure Echo"
 msgstr "Nustatyti aidà"
 
-#: Effect/echo_plugin/gui.c:87
+#: Effect/echo_plugin/gui.c:94
 msgid "Delay: (ms)"
 msgstr "Delsa: (ms)"
 
-#: Effect/echo_plugin/gui.c:92
+#: Effect/echo_plugin/gui.c:98
 msgid "Feedback: (%)"
 msgstr "Gráþimas: (%)"
 
-#: Effect/echo_plugin/gui.c:97
+#: Effect/echo_plugin/gui.c:102
 msgid "Volume: (%)"
 msgstr "Garsumas: (%)"
 
-#: Effect/echo_plugin/gui.c:120
+#: Effect/echo_plugin/gui.c:121
 msgid "Surround echo"
 msgstr "Apsupantis aidas"
 
-#: Effect/echo_plugin/gui.c:143 Effect/stereo_plugin/stereo.c:129
-#: General/ir/configure.c:212 General/ir/configure.c:383
-#: General/joystick/configure.c:279 General/song_change/song_change.c:346
-#: Input/cdaudio/cddb.c:778 Input/cdaudio/configure.c:682
-#: Input/mikmod/plugin.c:623 Input/mpg123/configure.c:592
-#: Input/mpg123/fileinfo.c:442 Input/vorbis/configure.c:455
-#: Input/vorbis/fileinfo.c:714 Output/disk_writer/disk_writer.c:445
-#: Output/alsa/configure.c:443 Visualization/blur_scope/config.c:109
-#: Visualization/opengl_spectrum/configure.c:80 libxmms/dirbrowser.c:351
-#: xmms/equalizer.c:1371 xmms/equalizer.c:1377 xmms/equalizer.c:1441
-#: xmms/equalizer.c:1450 xmms/equalizer.c:1705 xmms/main.c:1519
-#: xmms/playlistwin.c:791 xmms/playlistwin.c:1482 xmms/prefswin.c:1162
-#: xmms/util.c:602
+#: Effect/echo_plugin/gui.c:132 Effect/stereo_plugin/stereo.c:125
+#: General/ir/configure.c:223 General/ir/configure.c:391
+#: General/joystick/configure.c:288 General/song_change/song_change.c:358
+#: Input/cdaudio/configure.c:643 Input/mikmod/plugin.c:544
+#: Input/mpg123/configure.c:550 Input/mpg123/fileinfo.c:513
+#: Input/vorbis/configure.c:470 Input/vorbis/fileinfo.c:846
+#: Output/disk_writer/disk_writer.c:479 Output/alsa/configure.c:567
+#: Visualization/blur_scope/config.c:116
+#: Visualization/opengl_spectrum/configure.c:88 libxmms/dirbrowser.c:617
+#: prefs/prefs_window.c:139 xmms/eq_presets_dialog.c:347
+#: xmms/eq_presets_dialog.c:360 xmms/eq_presets_dialog.c:382
+#: xmms/eq_presets_dialog.c:406 xmms/eq_configure.c:153
+#: xmms/mainwin_dialogs.c:115 xmms/util_addurl.c:134
 msgid "Cancel"
 msgstr "Atðaukti"
 
-#: Effect/echo_plugin/gui.c:150 Effect/stereo_plugin/stereo.c:136
-#: General/joystick/configure.c:285 xmms/equalizer.c:1711 xmms/prefswin.c:1166
+#: Effect/echo_plugin/gui.c:136 Effect/stereo_plugin/stereo.c:129
+#: General/joystick/configure.c:292 prefs/prefs_window.c:143
+#: xmms/eq_configure.c:157
 msgid "Apply"
 msgstr "Pritaikyti"
 
@@ -112,28 +112,28 @@ msgstr ""
 "\n"
 "Sukûrë Johan Levin 1999."
 
-#: Effect/stereo_plugin/stereo.c:35
+#: Effect/stereo_plugin/stereo.c:40
 #, c-format
 msgid "Extra Stereo Plugin %s"
 msgstr "Extra Stereo áskiepis %s"
 
-#: Effect/stereo_plugin/stereo.c:55
+#: Effect/stereo_plugin/stereo.c:60
 msgid "About Extra Stereo Plugin"
 msgstr "Apie Extra Stereo áskiepá"
 
-#: Effect/stereo_plugin/stereo.c:97
+#: Effect/stereo_plugin/stereo.c:102
 msgid "Configure Extra Stereo"
 msgstr "Nustatyti Extra Stereo"
 
-#: Effect/stereo_plugin/stereo.c:99
+#: Effect/stereo_plugin/stereo.c:104
 msgid "Effect intensity:"
 msgstr "Efekto intensyvumas:"
 
-#: Effect/voice/about.c:31
+#: Effect/voice/about.c:36
 msgid "About Voice Removal Plugin"
 msgstr "Apie balso paðalinimo áskiepá"
 
-#: Effect/voice/about.c:32
+#: Effect/voice/about.c:37
 msgid ""
 "XMMS Voice Removal Plugin\n"
 "\n"
@@ -144,21 +144,20 @@ msgstr ""
 "Paprastas balso paðalinimo áskiepis, paraðytas Anders Carlsson "
 "<andersca@gnu.org>"
 
-#: Effect/voice/voice.c:23
+#: Effect/voice/voice.c:20
 #, c-format
 msgid "Voice removal plugin %s"
 msgstr "Balso paðalinimo áskiepis %s"
 
-#: General/ir/about.c:27 xmms/prefswin.c:775 xmms/prefswin.c:808
-#: xmms/prefswin.c:850 xmms/prefswin.c:895 xmms/prefswin.c:945
+#: General/ir/about.c:33 prefs/prefplugin.c:312
 msgid "About"
 msgstr "Apie"
 
-#: General/ir/about.c:35
+#: General/ir/about.c:43
 msgid "XMMS IRman Plugin:"
 msgstr "XMMS IRman áskiepis:"
 
-#: General/ir/about.c:41
+#: General/ir/about.c:52
 msgid ""
 "Created by Charles Sielski <stray@teklabs.net>\n"
 "Control XMMS with your TV / VCR / Stereo remote \n"
@@ -168,11 +167,11 @@ msgstr ""
 "Valdyk XMMS su savo TV / VCR / Stereo valdymo pultu\n"
 "IRman svetainë - http://www.evation.com/irman/"
 
-#: General/ir/configure.c:27 xmms/util.c:885
+#: General/ir/configure.c:27 xmms/util_filebrowser.c:439
 msgid "Play"
 msgstr "Groti"
 
-#: General/ir/configure.c:27 General/joystick/configure.c:26
+#: General/ir/configure.c:27 General/joystick/configure.c:25
 msgid "Stop"
 msgstr "Sustoti"
 
@@ -204,15 +203,15 @@ msgstr "Siekti +5s"
 msgid "Vol -"
 msgstr "Gars -"
 
-#: General/ir/configure.c:30 General/joystick/configure.c:28
+#: General/ir/configure.c:30 General/joystick/configure.c:27
 msgid "Shuffle"
 msgstr "Atsitiktinai"
 
-#: General/ir/configure.c:30 General/joystick/configure.c:29
+#: General/ir/configure.c:30 General/joystick/configure.c:28
 msgid "Repeat"
 msgstr "Kartoti"
 
-#: General/ir/configure.c:30 xmms/prefswin.c:1070
+#: General/ir/configure.c:30 prefs/prefs_options.c:266
 msgid "Playlist"
 msgstr "Grojaraðtis"
 
@@ -260,59 +259,59 @@ msgstr "8"
 msgid "9"
 msgstr "9"
 
-#: General/ir/configure.c:146
+#: General/ir/configure.c:151
 #, c-format
 msgid "`%s' Button Setup"
 msgstr "Mygtuko ¥%s´ nustatymas"
 
-#: General/ir/configure.c:156
+#: General/ir/configure.c:163
 msgid "Enter code or use remote"
 msgstr "Ávesk kodà arba naudok pultà"
 
-#: General/ir/configure.c:255
+#: General/ir/configure.c:262
 msgid "XMMS IRman Configuration"
 msgstr "XMMS IRman nustatymas"
 
-#: General/ir/configure.c:269 Input/cdaudio/configure.c:377
-#: Input/cdaudio/configure.c:385
+#: General/ir/configure.c:282 Input/cdaudio/configure.c:385
+#: Input/cdaudio/configure.c:396
 msgid "Device:"
 msgstr "Árenginys:"
 
-#: General/ir/configure.c:278
+#: General/ir/configure.c:294
 msgid "Device: "
 msgstr "Árenginys: "
 
-#: General/ir/configure.c:288
+#: General/ir/configure.c:302
 msgid "IR code length: "
 msgstr "IR kodo ilgis: "
 
-#: General/ir/configure.c:301
+#: General/ir/configure.c:310
 msgid "Controls:"
 msgstr "Valdikliai:"
 
-#: General/ir/configure.c:339
+#: General/ir/configure.c:352
 msgid "Playlists:"
 msgstr "Grojaraðèiai:"
 
-#: General/ir/configure.c:368
+#: General/ir/configure.c:379
 msgid "General"
 msgstr "Pagrindai"
 
-#: General/ir/ir.c:50
+#: General/ir/ir.c:46
 #, c-format
 msgid "IRman Control %s"
 msgstr "IRman valdymas %s"
 
-#: General/ir/ir.c:189
+#: General/ir/ir.c:180
 #, c-format
 msgid "unable to open port `%s' (%s)\n"
 msgstr "negaliu atidaryti prievado ¥%s´ (%s)\n"
 
-#: General/joystick/about.c:28
+#: General/joystick/about.c:33
 msgid "About Joystick Driver"
 msgstr "Apie vairalazdës tvarkyklæ"
 
-#: General/joystick/about.c:29
+#: General/joystick/about.c:34
 #, fuzzy
 msgid ""
 "Joystick Control Plugin\n"
@@ -333,97 +332,97 @@ msgstr ""
 "\n"
 " Valdyk XMMS viena ar dviem vairalazdëm"
 
-#: General/joystick/configure.c:26
+#: General/joystick/configure.c:25
 msgid "Play/Pause"
 msgstr "Groti/Pauzë"
 
-#: General/joystick/configure.c:26
+#: General/joystick/configure.c:25
 msgid "Next Track"
 msgstr "Kita daina"
 
-#: General/joystick/configure.c:26
+#: General/joystick/configure.c:25
 msgid "Prev Track"
 msgstr "Buvusi daina"
 
-#: General/joystick/configure.c:27
+#: General/joystick/configure.c:26
 msgid "Fwd 5 tracks"
 msgstr "Pirmyn 5 dainom"
 
-#: General/joystick/configure.c:27
+#: General/joystick/configure.c:26
 msgid "Back 5 tracks"
 msgstr "Atgal 5 dainom"
 
-#: General/joystick/configure.c:27
+#: General/joystick/configure.c:26
 msgid "Volume Up"
 msgstr "Pagarsinti"
 
-#: General/joystick/configure.c:28
+#: General/joystick/configure.c:27
 msgid "Volume Down"
 msgstr "Patylinti"
 
-#: General/joystick/configure.c:28
+#: General/joystick/configure.c:27
 msgid "Forward 5s"
 msgstr "Pirmyn 5s"
 
-#: General/joystick/configure.c:28
+#: General/joystick/configure.c:27
 msgid "Rewind 5s"
 msgstr "Atgal 5s"
 
-#: General/joystick/configure.c:29
+#: General/joystick/configure.c:28
 msgid "Alternate"
 msgstr "Alternatyva"
 
-#: General/joystick/configure.c:29
+#: General/joystick/configure.c:28
 msgid "Nothing"
 msgstr "Nieko"
 
-#: General/joystick/configure.c:94
+#: General/joystick/configure.c:121
 msgid "XMMS Joystick Configuration"
 msgstr "XMMS Vairalazdës nustatymas"
 
-#: General/joystick/configure.c:118
+#: General/joystick/configure.c:155
 msgid "Devices:"
 msgstr "Árenginiai:"
 
-#: General/joystick/configure.c:128
+#: General/joystick/configure.c:167
 msgid "Joystick 1:"
 msgstr "Vairalazdë 1:"
 
-#: General/joystick/configure.c:140
+#: General/joystick/configure.c:176
 msgid "Joystick 2:"
 msgstr "Vairalazdë 2:"
 
-#: General/joystick/configure.c:152
+#: General/joystick/configure.c:185
 msgid "Sensitivity (10-32767):"
 msgstr "Jautrumas (10-32767):"
 
-#: General/joystick/configure.c:183
+#: General/joystick/configure.c:213
 msgid "Directionals:"
 msgstr "Kreipikliai:"
 
-#: General/joystick/configure.c:208
+#: General/joystick/configure.c:232
 msgid "Directionals (alternate):"
 msgstr "Kreipikliai (alternatyva):"
 
-#: General/joystick/configure.c:233
+#: General/joystick/configure.c:251
 msgid "Buttons:"
 msgstr "Mygtukai:"
 
-#: General/joystick/configure.c:244
+#: General/joystick/configure.c:267
 #, c-format
 msgid "Button %d:"
 msgstr "Mygtukas %d:"
 
-#: General/joystick/joy.c:60
+#: General/joystick/joy.c:56
 #, c-format
 msgid "Joystick Control %s"
 msgstr "Valdymas vairalazde %s"
 
-#: General/joystick/joy.c:159
+#: General/joystick/joy.c:150
 msgid "Joystick Control"
 msgstr "Valdymas vairalazde"
 
-#: General/joystick/joy.c:220 General/joystick/joy.c:270
+#: General/joystick/joy.c:209 General/joystick/joy.c:259
 msgid ""
 "\n"
 "Joystick Control: error reading"
@@ -436,53 +435,53 @@ msgstr ""
 msgid "Song Change %s"
 msgstr "Dainos keitimas %s"
 
-#: General/song_change/song_change.c:134 xmms/prefswin.c:301
+#: General/song_change/song_change.c:139 prefs/prefs_options.c:40
 msgid "Warning"
 msgstr "Áspëjimas"
 
-#: General/song_change/song_change.c:145
+#: General/song_change/song_change.c:153
 msgid ""
 "Filename and song title tags should be inside double quotes (\").  Not doing "
 "so might be a security risk.  Continue anyway?"
 msgstr ""
 
-#: General/song_change/song_change.c:158 Input/mpg123/fileinfo.c:283
+#: General/song_change/song_change.c:166 Input/mpg123/fileinfo.c:367
 msgid "Yes"
 msgstr "Taip"
 
-#: General/song_change/song_change.c:168 Input/mpg123/fileinfo.c:282
+#: General/song_change/song_change.c:174 Input/mpg123/fileinfo.c:366
 msgid "No"
 msgstr "Ne"
 
-#: General/song_change/song_change.c:231
+#: General/song_change/song_change.c:234
 msgid "Song Change Configuration"
 msgstr "Dainos keitimo nustatymas"
 
-#: General/song_change/song_change.c:238
+#: General/song_change/song_change.c:244
 #, fuzzy
 msgid "Commands"
 msgstr "Komanda:"
 
-#: General/song_change/song_change.c:245
+#: General/song_change/song_change.c:254
 #, fuzzy
 msgid "Shell-command to run when xmms starts a new song."
 msgstr "Shell komanda, ávykdoma, kai xmms pasiekia grojaraðèio pabaigà."
 
-#: General/song_change/song_change.c:254 General/song_change/song_change.c:277
-#: General/song_change/song_change.c:300
+#: General/song_change/song_change.c:263 General/song_change/song_change.c:288
+#: General/song_change/song_change.c:313
 msgid "Command:"
 msgstr "Komanda:"
 
-#: General/song_change/song_change.c:268
+#: General/song_change/song_change.c:279
 #, fuzzy
 msgid "Shell-command to run toward the end of a song."
 msgstr "Shell komanda, ávykdoma, kai xmms pasiekia grojaraðèio pabaigà."
 
-#: General/song_change/song_change.c:290
+#: General/song_change/song_change.c:303
 msgid "Shell-command to run when xmms reaches the end of the playlist."
 msgstr "Shell komanda, ávykdoma, kai xmms pasiekia grojaraðèio pabaigà."
 
-#: General/song_change/song_change.c:313
+#: General/song_change/song_change.c:328
 #, c-format
 msgid ""
 "You can use the following format strings which will be substituted before "
@@ -498,77 +497,86 @@ msgid ""
 "%%p: Currently playing (1 or 0)"
 msgstr ""
 
-#: Input/cdaudio/cdaudio.c:162
+#: Input/cdaudio/cdaudio.c:112
 #, c-format
 msgid "CD Audio Player %s"
 msgstr "CD Audio grotuvas %s"
 
-#: Input/cdaudio/cdaudio.c:567 Input/cdaudio/cdaudio.c:576
+#: Input/cdaudio/cdaudio.c:443 Input/cdaudio/cdaudio.c:452
 #, c-format
 msgid "CD Audio Track %02u"
 msgstr "CD Audio takelis %02u"
 
-#: Input/cdaudio/cddb.c:722
+#: Input/cdaudio/cddb.c:789
 msgid "Server"
 msgstr "Serveris"
 
-#: Input/cdaudio/cddb.c:723
+#: Input/cdaudio/cddb.c:790
 #, fuzzy
 msgid "Latitude"
 msgstr "Lotynø"
 
-#: Input/cdaudio/cddb.c:724
+#: Input/cdaudio/cddb.c:791
 msgid "Longitude"
 msgstr ""
 
-#: Input/cdaudio/cddb.c:725
+#: Input/cdaudio/cddb.c:792
 #, fuzzy
 msgid "Description"
 msgstr "Apraðymas:"
 
-#: Input/cdaudio/cddb.c:732 Input/cdaudio/cddb.c:738 Input/cdaudio/cddb.c:748
+#: Input/cdaudio/cddb.c:799 Input/cdaudio/cddb.c:803 Input/cdaudio/cddb.c:813
 #, fuzzy
 msgid "CDDB"
 msgstr "CDDB:"
 
-#: Input/cdaudio/cddb.c:733
+#: Input/cdaudio/cddb.c:800
 msgid "Unable to connect to CDDB-server"
 msgstr ""
 
-#: Input/cdaudio/cddb.c:739
+#: Input/cdaudio/cddb.c:804
 msgid ""
 "Can't get server list from the current CDDB-server\n"
 "Unsupported CDDB protocol level"
 msgstr ""
 
-#: Input/cdaudio/cddb.c:749
+#: Input/cdaudio/cddb.c:814
 #, fuzzy
 msgid "No site information available"
 msgstr "Stereo (jei ámanoma)"
 
-#: Input/cdaudio/cddb.c:757
+#: Input/cdaudio/cddb.c:821
 #, fuzzy
 msgid "CDDB servers"
 msgstr "CDDB serveris:"
 
-#: Input/cdaudio/cddb.c:877 xmms/about.c:348 xmms/equalizer.c:1504
-#: xmms/equalizer.c:1508 xmms/input.c:431 xmms/main.c:1963 xmms/main.c:2346
-#: xmms/skinwin.c:86 xmms/util.c:873
+#: Input/cdaudio/cddb.c:823 prefs/prefs_font.c:40
+msgid "_OK"
+msgstr ""
+
+#: Input/cdaudio/cddb.c:824 prefs/prefs_font.c:39
+#, fuzzy
+msgid "_Cancel"
+msgstr "Atðaukti"
+
+#: Input/cdaudio/cddb.c:974 xmms/about.c:344 xmms/eq_presets_dialog.c:427
+#: xmms/eq_presets_dialog.c:438 xmms/input.c:428 xmms/mainwin_jtf.c:234
+#: xmms/mainwin_queue.c:254 xmms/skinwin.c:100 xmms/util_filebrowser.c:448
 msgid "Close"
 msgstr "Uþdaryti"
 
-#: Input/cdaudio/cdinfo.c:146 Input/cdaudio/cdinfo.c:147
-#: Input/cdaudio/cdinfo.c:148
+#: Input/cdaudio/cdinfo.c:102 Input/cdaudio/cdinfo.c:103
+#: Input/cdaudio/cdinfo.c:104
 msgid "(unknown)"
 msgstr "(neþinomas)"
 
-#: Input/cdaudio/configure.c:187 Input/cdaudio/configure.c:202
-#: Input/cdaudio/configure.c:536
+#: Input/cdaudio/configure.c:197 Input/cdaudio/configure.c:211
+#: Input/cdaudio/configure.c:531
 #, fuzzy, c-format
 msgid "Drive %d"
 msgstr "OSS tvarkyklë %s"
 
-#: Input/cdaudio/configure.c:249
+#: Input/cdaudio/configure.c:258
 #, fuzzy, c-format
 msgid ""
 "Failed to open device %s\n"
@@ -576,108 +584,103 @@ msgid ""
 "\n"
 msgstr "Nepavyko iðtrinti \"%s\": %s."
 
-#: Input/cdaudio/configure.c:257
+#: Input/cdaudio/configure.c:266
 msgid ""
 "Failed to read \"Table of Contents\"\n"
 "Maybe no disc in the drive?\n"
 "\n"
 msgstr ""
 
-#: Input/cdaudio/configure.c:262
+#: Input/cdaudio/configure.c:271
 #, c-format
 msgid ""
 "Device %s OK.\n"
 "Disc has %d tracks"
 msgstr ""
 
-#: Input/cdaudio/configure.c:271
+#: Input/cdaudio/configure.c:280
 #, fuzzy, c-format
 msgid " (%d data tracks)"
 msgstr "Pirmyn 5 dainom"
 
-#: Input/cdaudio/configure.c:273
+#: Input/cdaudio/configure.c:282
 #, fuzzy, c-format
 msgid ""
 "\n"
 "Total length: %d:%.2d\n"
 msgstr "Ilgis: %d:%d.2d"
 
-#: Input/cdaudio/configure.c:279
+#: Input/cdaudio/configure.c:287
 msgid "Digital audio extraction not tested as the disc has no audio tracks\n"
 msgstr ""
 
-#: Input/cdaudio/configure.c:296
+#: Input/cdaudio/configure.c:304
 msgid ""
 "Digital audio extraction test: OK\n"
 "\n"
 msgstr ""
 
-#: Input/cdaudio/configure.c:300
+#: Input/cdaudio/configure.c:308
 #, c-format
 msgid ""
 "Digital audio extraction test failed: %s\n"
 "\n"
 msgstr ""
 
-#: Input/cdaudio/configure.c:313
+#: Input/cdaudio/configure.c:318
 #, fuzzy, c-format
 msgid ""
 "Failed to check directory %s\n"
 "Error: %s"
 msgstr "Nepavyko iðtrinti \"%s\": %s."
 
-#: Input/cdaudio/configure.c:321
+#: Input/cdaudio/configure.c:326
 #, c-format
 msgid "Error: %s exists, but is not a directory"
 msgstr ""
 
-#: Input/cdaudio/configure.c:326
+#: Input/cdaudio/configure.c:331
 #, fuzzy, c-format
 msgid "Directory %s OK."
 msgstr "Katalogas:"
 
-#: Input/cdaudio/configure.c:330
+#: Input/cdaudio/configure.c:335
 #, c-format
 msgid "Directory %s exists, but you do not have permission to access it."
 msgstr ""
 
-#: Input/cdaudio/configure.c:394
+#: Input/cdaudio/configure.c:404
 msgid "Directory:"
 msgstr "Katalogas:"
 
-#: Input/cdaudio/configure.c:403
+#: Input/cdaudio/configure.c:412
 msgid "Play mode:"
 msgstr ""
 
-#: Input/cdaudio/configure.c:409
+#: Input/cdaudio/configure.c:419
 msgid "Analog"
 msgstr ""
 
-#: Input/cdaudio/configure.c:412
+#: Input/cdaudio/configure.c:422
 msgid "Digital audio extraction"
 msgstr ""
 
-#: Input/cdaudio/configure.c:422
+#: Input/cdaudio/configure.c:428
 #, fuzzy
 msgid "Volume control:"
 msgstr "Patylinti"
 
-#: Input/cdaudio/configure.c:428
+#: Input/cdaudio/configure.c:435
 #, fuzzy
 msgid "No mixer"
 msgstr "Noise"
 
-#: Input/cdaudio/configure.c:431
+#: Input/cdaudio/configure.c:438
 #, fuzzy
 msgid "CD-ROM drive"
 msgstr "CDROM kaupikliu"
 
-#: Input/cdaudio/configure.c:434
-#, fuzzy
-msgid "OSS mixer"
-msgstr "OSS mikðeriu"
-
-#: Input/cdaudio/configure.c:458
+#: Input/cdaudio/configure.c:459
 msgid "Check drive..."
 msgstr ""
 
@@ -686,72 +689,60 @@ msgstr ""
 msgid "Remove drive"
 msgstr "/Paðalinti nesanèias bylas"
 
-#: Input/cdaudio/configure.c:512
+#: Input/cdaudio/configure.c:507
 msgid "CD Audio Player Configuration"
 msgstr "CD Audio grotuvo nustatymas"
 
-#: Input/cdaudio/configure.c:548
+#: Input/cdaudio/configure.c:544
 msgid "Add drive"
 msgstr ""
 
-#: Input/cdaudio/configure.c:556
+#: Input/cdaudio/configure.c:551
 msgid "Device"
 msgstr "Árenginys"
 
-#: Input/cdaudio/configure.c:566
+#: Input/cdaudio/configure.c:560
 msgid "CDDB:"
 msgstr "CDDB:"
 
-#: Input/cdaudio/configure.c:577
+#: Input/cdaudio/configure.c:572
 msgid "Use CDDB"
 msgstr "Naudoti CDDB"
 
-#: Input/cdaudio/configure.c:581
+#: Input/cdaudio/configure.c:576
 msgid "Get server list"
 msgstr "Gauti serveriø sàraðà"
 
-#: Input/cdaudio/configure.c:583
+#: Input/cdaudio/configure.c:578
 msgid "Show network window"
 msgstr "Rodyti tinklo langà"
 
-#: Input/cdaudio/configure.c:593
+#: Input/cdaudio/configure.c:586
 msgid "CDDB server:"
 msgstr "CDDB serveris:"
 
-#: Input/cdaudio/configure.c:608
-msgid "CD Index:"
-msgstr "CD Index:"
-
-#: Input/cdaudio/configure.c:615
-msgid "Use CD Index"
-msgstr "Naudoti CD Index"
-
-#: Input/cdaudio/configure.c:622
-msgid "CD Index server:"
-msgstr "CD Index serveris:"
-
-#: Input/cdaudio/configure.c:637
+#: Input/cdaudio/configure.c:596
 msgid "Track names:"
 msgstr "Takeliø pavadinimai:"
 
-#: Input/cdaudio/configure.c:643 Input/mpg123/configure.c:560
-#: Input/vorbis/configure.c:371
+#: Input/cdaudio/configure.c:605 Input/mpg123/configure.c:520
+#: Input/vorbis/configure.c:381
 msgid "Override generic titles"
 msgstr "Perraðyti paprastus pavadinimus"
 
-#: Input/cdaudio/configure.c:656
+#: Input/cdaudio/configure.c:618
 msgid "Name format:"
 msgstr "Pavadinimo formatas:"
 
-#: Input/cdaudio/configure.c:666
+#: Input/cdaudio/configure.c:628
 msgid "CD Info"
 msgstr "CD Info"
 
-#: Input/mikmod/plugin.c:91
+#: Input/mikmod/plugin.c:67
 msgid "About mikmod plugin"
 msgstr "Apie mikmod áskiepá"
 
-#: Input/mikmod/plugin.c:115
+#: Input/mikmod/plugin.c:92
 msgid ""
 "Mikmod Plugin\n"
 "http://www.multimania.com/miodrag/mikmod/\n"
@@ -761,371 +752,356 @@ msgstr ""
 "http://www.multimania.com/miodrag/mikmod/\n"
 "Pritaikë XMMS J. Nick Koston"
 
-#: Input/mikmod/plugin.c:184
+#: Input/mikmod/plugin.c:147
 #, c-format
 msgid "MikMod Player %s"
 msgstr "MikMod grotuvas %s"
 
-#: Input/mikmod/plugin.c:373
+#: Input/mikmod/plugin.c:336
 msgid "Couldn't load mod"
 msgstr "Negaliu ákelti mod"
 
-#: Input/mikmod/plugin.c:436
+#: Input/mikmod/plugin.c:392
 msgid "MikMod Configuration"
 msgstr "MikMod nustatymas"
 
-#: Input/mikmod/plugin.c:460 Input/mpg123/configure.c:262
+#: Input/mikmod/plugin.c:417 Input/mpg123/configure.c:248
 msgid "Resolution:"
 msgstr "Raiðka:"
 
-#: Input/mikmod/plugin.c:471 Input/mpg123/configure.c:269
+#: Input/mikmod/plugin.c:427 Input/mpg123/configure.c:258
 msgid "16 bit"
 msgstr "16 bitø"
 
-#: Input/mikmod/plugin.c:479 Input/mpg123/configure.c:274
+#: Input/mikmod/plugin.c:432 Input/mpg123/configure.c:263
 msgid "8 bit"
 msgstr "8 bitø"
 
-#: Input/mikmod/plugin.c:487 Input/mpg123/configure.c:280
+#: Input/mikmod/plugin.c:439 Input/mpg123/configure.c:270
 msgid "Channels:"
 msgstr "Kanalai:"
 
-#: Input/mikmod/plugin.c:498 Input/mpg123/fileinfo.c:213
+#: Input/mikmod/plugin.c:449 Input/mpg123/fileinfo.c:272
 msgid "Stereo"
 msgstr "Stereo"
 
-#: Input/mikmod/plugin.c:506 Input/mpg123/configure.c:293
+#: Input/mikmod/plugin.c:454 Input/mpg123/configure.c:286
 msgid "Mono"
 msgstr "Mono"
 
-#: Input/mikmod/plugin.c:514
+#: Input/mikmod/plugin.c:461
 #, fuzzy
 msgid "Downsample:"
 msgstr "Sumaþinti daþná:"
 
-#: Input/mikmod/plugin.c:525 Input/mpg123/configure.c:306
+#: Input/mikmod/plugin.c:471 Input/mpg123/configure.c:303
 msgid "1:1 (44 kHz)"
 msgstr "1:1 (44 kHz)"
 
-#: Input/mikmod/plugin.c:534 Input/mpg123/configure.c:311
+#: Input/mikmod/plugin.c:477 Input/mpg123/configure.c:308
 msgid "1:2 (22 kHz)"
 msgstr "1:2 (22 kHz)"
 
-#: Input/mikmod/plugin.c:542 Input/mpg123/configure.c:316
+#: Input/mikmod/plugin.c:484 Input/mpg123/configure.c:314
 msgid "1:4 (11 kHz)"
 msgstr "1:4 (11 kHz)"
 
-#: Input/mikmod/plugin.c:554
+#: Input/mikmod/plugin.c:493
 msgid "Look for hidden patterns in modules "
 msgstr "Ieðkoti paslëptø patternø moduliuose"
 
-#: Input/mikmod/plugin.c:561
+#: Input/mikmod/plugin.c:498
 msgid "Use surround mixing"
 msgstr "Naudoti apsupantá miksavimà"
 
-#: Input/mikmod/plugin.c:568
+#: Input/mikmod/plugin.c:503
 msgid "Force volume fade at the end of the module"
 msgstr "Priversti garsumà uþgesti modulio gale"
 
-#: Input/mikmod/plugin.c:575
+#: Input/mikmod/plugin.c:508
 msgid "Use interpolation"
 msgstr "Naudoti interpoliacijà"
 
-#: Input/mikmod/plugin.c:582
+#: Input/mikmod/plugin.c:513
 msgid "Always use filename as title"
 msgstr ""
 
-#: Input/mikmod/plugin.c:589
+#: Input/mikmod/plugin.c:518
 msgid "Default panning separation"
 msgstr "Áprastas panning atskyrimas"
 
-#: Input/mikmod/plugin.c:601
+#: Input/mikmod/plugin.c:529
 msgid "Quality"
 msgstr "Kokybë"
 
-#: Input/mikmod/plugin.c:606 Input/mpg123/configure.c:367 xmms/equalizer.c:1653
-#: xmms/equalizer.c:1689 xmms/prefswin.c:960 xmms/prefswin.c:1055
-#: xmms/prefswin.c:1062
+#: Input/mikmod/plugin.c:532 Input/mpg123/configure.c:322
+#: prefs/prefs_options.c:137 prefs/prefs_options.c:257 prefs/prefs_window.c:122
+#: xmms/eq_configure.c:99 xmms/eq_configure.c:142
 msgid "Options"
 msgstr "Parinktys"
 
-#: Input/mpg123/configure.c:190
+#: Input/mpg123/configure.c:165
 msgid "Select the directory where you want to store the MPEG streams:"
 msgstr "Pasirink katalogà, kuriame nori talpinti MPEG srautus:"
 
-#: Input/mpg123/configure.c:245
+#: Input/mpg123/configure.c:225
 msgid "MPG123 Configuration"
 msgstr "mpg123 nustatymas"
 
-#: Input/mpg123/configure.c:287
+#: Input/mpg123/configure.c:280
 msgid "Stereo (if available)"
 msgstr "Stereo (jei ámanoma)"
 
-#: Input/mpg123/configure.c:299
+#: Input/mpg123/configure.c:293
 msgid "Down sample:"
 msgstr "Sumaþinti daþná:"
 
-#: Input/mpg123/configure.c:327
-msgid "Decoder:"
-msgstr "Dekoderis:"
-
-#: Input/mpg123/configure.c:334
-#, fuzzy
-msgid "Automatic detection"
-msgstr "Leisti atpaþinti savaime"
-
-#: Input/mpg123/configure.c:338
-#, fuzzy
-msgid "3DNow! optimized decoder"
-msgstr "naudoti 3DNow! optimizuotà dekoderá"
-
-#: Input/mpg123/configure.c:342
-#, fuzzy
-msgid "MMX optimized decoder"
-msgstr "naudoti 3DNow! optimizuotà dekoderá"
-
-#: Input/mpg123/configure.c:346
-#, fuzzy
-msgid "FPU decoder"
-msgstr "naudoti FPU dekoderá"
-
-#: Input/mpg123/configure.c:375
+#: Input/mpg123/configure.c:332
 #, fuzzy
 msgid "Content"
 msgstr "Komentaras"
 
-#: Input/mpg123/configure.c:379
+#: Input/mpg123/configure.c:334
 #, fuzzy
 msgid "Extension"
 msgstr "Bylos plëtinys"
 
-#: Input/mpg123/configure.c:383
+#: Input/mpg123/configure.c:337
 msgid "Extension and content"
 msgstr ""
 
-#: Input/mpg123/configure.c:403
+#: Input/mpg123/configure.c:358
 msgid "Decoder"
 msgstr "Dekoderis"
 
-#: Input/mpg123/configure.c:407 Input/vorbis/configure.c:238
+#: Input/mpg123/configure.c:362 Input/vorbis/configure.c:246
 msgid "Buffering:"
 msgstr "Buferizavimas:"
 
-#: Input/mpg123/configure.c:418 Input/vorbis/configure.c:248
+#: Input/mpg123/configure.c:375 Input/vorbis/configure.c:259
 msgid "Buffer size (kb):"
 msgstr "Buferio dydis (kB):"
 
-#: Input/mpg123/configure.c:428 Input/vorbis/configure.c:257
+#: Input/mpg123/configure.c:384 Input/vorbis/configure.c:268
 msgid "Pre-buffer (percent):"
 msgstr "Pre-buferis (%):"
 
-#: Input/mpg123/configure.c:438 Input/vorbis/configure.c:267
+#: Input/mpg123/configure.c:391 Input/vorbis/configure.c:275
 msgid "Proxy:"
 msgstr "Proxy:"
 
-#: Input/mpg123/configure.c:446 Input/vorbis/configure.c:275
+#: Input/mpg123/configure.c:401 Input/vorbis/configure.c:285
 msgid "Use proxy"
 msgstr "Naudoti proxy"
 
-#: Input/mpg123/configure.c:455 Input/vorbis/configure.c:284
+#: Input/mpg123/configure.c:410 Input/vorbis/configure.c:294
 msgid "Host:"
 msgstr "Hostas:"
 
-#: Input/mpg123/configure.c:462 Input/vorbis/configure.c:291
+#: Input/mpg123/configure.c:417 Input/vorbis/configure.c:301
 msgid "Port:"
 msgstr "Prievadas:"
 
-#: Input/mpg123/configure.c:472 Input/vorbis/configure.c:301
+#: Input/mpg123/configure.c:427 Input/vorbis/configure.c:311
 msgid "Use authentication"
 msgstr "Patvirtinti prieigà"
 
-#: Input/mpg123/configure.c:482 Input/vorbis/configure.c:311
+#: Input/mpg123/configure.c:437 Input/vorbis/configure.c:321
 msgid "Username:"
 msgstr "Vartotojo vardas:"
 
-#: Input/mpg123/configure.c:490 Input/vorbis/configure.c:319
+#: Input/mpg123/configure.c:445 Input/vorbis/configure.c:329
 msgid "Password:"
 msgstr "Slaptaþodis:"
 
-#: Input/mpg123/configure.c:503 Input/vorbis/configure.c:332
+#: Input/mpg123/configure.c:455 Input/vorbis/configure.c:339
 msgid "Save stream to disk:"
 msgstr "Iðsaugoti stream'à á diskà:"
 
-#: Input/mpg123/configure.c:511 Input/vorbis/configure.c:340
+#: Input/mpg123/configure.c:465 Input/vorbis/configure.c:349
 msgid "Save stream to disk"
 msgstr "Iðsaugoti stream'à á diskà"
 
-#: Input/mpg123/configure.c:520 Input/vorbis/configure.c:349
-#: Output/disk_writer/disk_writer.c:403
+#: Input/mpg123/configure.c:474 Input/vorbis/configure.c:358
+#: Output/disk_writer/disk_writer.c:443
 msgid "Path:"
 msgstr "Kelias:"
 
-#: Input/mpg123/configure.c:527 Input/vorbis/configure.c:356
-#: Output/disk_writer/disk_writer.c:414 xmms/prefswin.c:1080
-#: xmms/prefswin.c:1100
+#: Input/mpg123/configure.c:481 Input/vorbis/configure.c:365
+#: Output/disk_writer/disk_writer.c:454 prefs/prefs_options.c:276
+#: prefs/prefs_options.c:297
 msgid "Browse"
 msgstr "Narðyti"
 
-#: Input/mpg123/configure.c:531
+#: Input/mpg123/configure.c:485
 msgid "SHOUT/Icecast:"
 msgstr "SHOUT/Icecast:"
 
-#: Input/mpg123/configure.c:538
+#: Input/mpg123/configure.c:496
 msgid "Enable SHOUT/Icecast title streaming"
 msgstr "Leisti SHOUT/Icecast pavadinimo streaming'à"
 
-#: Input/mpg123/configure.c:542
+#: Input/mpg123/configure.c:500
 msgid "Enable Icecast Metadata UDP Channel"
 msgstr "Leisti Icecast Metadata UDP kanalà"
 
-#: Input/mpg123/configure.c:546 Input/vorbis/configure.c:360
+#: Input/mpg123/configure.c:504 Input/vorbis/configure.c:369
 msgid "Streaming"
 msgstr "Streaming'as"
 
-#: Input/mpg123/configure.c:548
+#: Input/mpg123/configure.c:506
 msgid "ID3 Tags:"
 msgstr "ID3 tagai:"
 
-#: Input/mpg123/configure.c:555
+#: Input/mpg123/configure.c:515
 msgid "Disable ID3V2 tags"
 msgstr "Uþdrausti ID3v2 tagus"
 
-#: Input/mpg123/configure.c:569
+#: Input/mpg123/configure.c:529
 msgid "ID3 format:"
 msgstr "ID3 formatas:"
 
-#: Input/mpg123/configure.c:579 Input/vorbis/configure.c:391
-#: xmms/prefswin.c:1111 xmms/prefswin.c:1146
+#: Input/mpg123/configure.c:539 Input/vorbis/configure.c:402
+#: prefs/prefs_options.c:312 prefs/prefs_window.c:128
 msgid "Title"
 msgstr "Pavadinimas"
 
-#: Input/mpg123/fileinfo.c:126
+#: Input/mpg123/fileinfo.c:133 Input/mpg123/fileinfo.c:155
+#: Input/mpg123/fileinfo.c:185 Input/mpg123/fileinfo.c:191
+msgid "Couldn't write tag!"
+msgstr "Negaliu áraðyti tago!"
+
+#: Input/mpg123/fileinfo.c:154
+#, c-format
+msgid ""
+"%s\n"
+"One or more fields are too long for an ID3v1 tag."
+msgstr ""
+
+#: Input/mpg123/fileinfo.c:184
 #, c-format
 msgid ""
 "%s\n"
 "Unable to write to file: %s"
 msgstr ""
 
-#: Input/mpg123/fileinfo.c:127 Input/mpg123/fileinfo.c:133
-msgid "Couldn't write tag!"
-msgstr "Negaliu áraðyti tago!"
-
-#: Input/mpg123/fileinfo.c:132 Input/mpg123/fileinfo.c:187
+#: Input/mpg123/fileinfo.c:190 Input/mpg123/fileinfo.c:246
 #, fuzzy, c-format
 msgid ""
 "%s\n"
 "Unable to open file: %s"
 msgstr "negaliu atidaryti prievado ¥%s´ (%s)\n"
 
-#: Input/mpg123/fileinfo.c:137 Input/mpg123/fileinfo.c:192
+#: Input/mpg123/fileinfo.c:196 Input/mpg123/fileinfo.c:251
 msgid "File Info"
 msgstr "Bylos info"
 
-#: Input/mpg123/fileinfo.c:177
+#: Input/mpg123/fileinfo.c:236
 #, c-format
 msgid ""
 "%s\n"
 "Unable to truncate file: %s"
 msgstr ""
 
-#: Input/mpg123/fileinfo.c:179 Input/mpg123/fileinfo.c:188
+#: Input/mpg123/fileinfo.c:238 Input/mpg123/fileinfo.c:247
 msgid "Couldn't remove tag!"
 msgstr "Negaliu paðalinti tago!"
 
-#: Input/mpg123/fileinfo.c:183
+#: Input/mpg123/fileinfo.c:242
 msgid "No tag to remove!"
 msgstr "Nëra trinamo tago!"
 
-#: Input/mpg123/fileinfo.c:213
+#: Input/mpg123/fileinfo.c:272
 msgid "Joint stereo"
 msgstr "Jungtinis Stereo"
 
-#: Input/mpg123/fileinfo.c:214
+#: Input/mpg123/fileinfo.c:273
 msgid "Dual channel"
 msgstr "Dvigubas kanalas"
 
-#: Input/mpg123/fileinfo.c:214
+#: Input/mpg123/fileinfo.c:273
 msgid "Single channel"
 msgstr "Viengubas kanalas"
 
-#: Input/mpg123/fileinfo.c:227 Input/mpg123/fileinfo.c:596
+#: Input/mpg123/fileinfo.c:286 Input/mpg123/fileinfo.c:683
 #, c-format
 msgid "Bitrate: %d kb/s"
 msgstr "Bitø sekos greitis: %d kB/s"
 
-#: Input/mpg123/fileinfo.c:229 Input/mpg123/fileinfo.c:599
-#: Input/vorbis/fileinfo.c:853
+#: Input/mpg123/fileinfo.c:288 Input/mpg123/fileinfo.c:686
+#: Input/vorbis/fileinfo.c:986
 #, c-format
 msgid "Samplerate: %d Hz"
 msgstr "Semplø daþnis: %d Hz"
 
-#: Input/mpg123/fileinfo.c:278
+#: Input/mpg123/fileinfo.c:362
 msgid "None"
 msgstr "Joks"
 
-#: Input/mpg123/fileinfo.c:279
+#: Input/mpg123/fileinfo.c:363
 msgid "50/15 ms"
 msgstr "50/15 ms"
 
-#: Input/mpg123/fileinfo.c:281
+#: Input/mpg123/fileinfo.c:365
 #, fuzzy
 msgid "CCITT J.17"
 msgstr "CCIT J.17"
 
-#: Input/mpg123/fileinfo.c:307 Input/vorbis/fileinfo.c:479 xmms/input.c:404
+#: Input/mpg123/fileinfo.c:392 Input/vorbis/fileinfo.c:485 xmms/input.c:399
 msgid "Filename:"
 msgstr "Bylos vardas:"
 
-#: Input/mpg123/fileinfo.c:321
+#: Input/mpg123/fileinfo.c:405
 msgid "ID3 Tag:"
 msgstr "ID3 tagas:"
 
-#: Input/mpg123/fileinfo.c:329 Input/vorbis/fileinfo.c:501
+#: Input/mpg123/fileinfo.c:415 Input/vorbis/fileinfo.c:507
 msgid "Title:"
 msgstr "Pavadinimas:"
 
-#: Input/mpg123/fileinfo.c:339 Input/vorbis/fileinfo.c:511
+#: Input/mpg123/fileinfo.c:424 Input/vorbis/fileinfo.c:525
 msgid "Artist:"
 msgstr "Atlikëjas:"
 
-#: Input/mpg123/fileinfo.c:349 Input/vorbis/fileinfo.c:521
+#: Input/mpg123/fileinfo.c:433 Input/vorbis/fileinfo.c:543
 msgid "Album:"
 msgstr "Albumas:"
 
-#: Input/mpg123/fileinfo.c:359 Input/vorbis/fileinfo.c:531
+#: Input/mpg123/fileinfo.c:442 Input/vorbis/fileinfo.c:561
 msgid "Comment:"
 msgstr "Komentaras:"
 
-#: Input/mpg123/fileinfo.c:369
+#: Input/mpg123/fileinfo.c:451
 msgid "Year:"
 msgstr "Metai:"
 
-#: Input/mpg123/fileinfo.c:380 Input/vorbis/fileinfo.c:552
+#: Input/mpg123/fileinfo.c:461 Input/vorbis/fileinfo.c:598
 msgid "Track number:"
 msgstr "Takelio numeris:"
 
-#: Input/mpg123/fileinfo.c:391 Input/vorbis/fileinfo.c:563
+#: Input/mpg123/fileinfo.c:471 Input/vorbis/fileinfo.c:617
 msgid "Genre:"
 msgstr "Þanras:"
 
-#: Input/mpg123/fileinfo.c:430 Input/vorbis/fileinfo.c:700
+#: Input/mpg123/fileinfo.c:504 Input/vorbis/fileinfo.c:836
+#: xmms/eq_presets_ui.c:98
 msgid "Save"
 msgstr "Iðsaugoti"
 
-#: Input/mpg123/fileinfo.c:436
+#: Input/mpg123/fileinfo.c:508
 msgid "Remove ID3"
 msgstr "Paðalinti ID3"
 
-#: Input/mpg123/fileinfo.c:448
+#: Input/mpg123/fileinfo.c:519
 msgid "MPEG Info:"
 msgstr "MPEG info:"
 
-#: Input/mpg123/fileinfo.c:493 Input/vorbis/fileinfo.c:937 xmms/input.c:393
+#: Input/mpg123/fileinfo.c:569 Input/vorbis/fileinfo.c:1068 xmms/input.c:385
 #, c-format
 msgid "File Info - %s"
 msgstr "Bylos info -- %s"
 
-#: Input/mpg123/fileinfo.c:586
+#: Input/mpg123/fileinfo.c:673
 #, c-format
 msgid ""
 "Bitrate: Variable,\n"
@@ -1134,7 +1110,7 @@ msgstr ""
 "Bitø sekos greitis: kintamas,\n"
 "vidutiniðkai %d kB/s"
 
-#: Input/mpg123/fileinfo.c:601
+#: Input/mpg123/fileinfo.c:688
 #, c-format
 msgid ""
 "%s\n"
@@ -1149,7 +1125,7 @@ msgstr ""
 "Originalas: %s\n"
 "Pabrëþimas: %s"
 
-#: Input/mpg123/fileinfo.c:608
+#: Input/mpg123/fileinfo.c:695
 #, c-format
 msgid ""
 "%d frames\n"
@@ -1158,44 +1134,44 @@ msgstr ""
 "%d freimø\n"
 "Bylos dydis: %lu B"
 
-#: Input/mpg123/http.c:208 Input/vorbis/http.c:208
-#: Output/disk_writer/disk_writer.c:142
+#: Input/mpg123/http.c:209 Input/vorbis/http.c:210
+#: Output/disk_writer/disk_writer.c:211
 msgid "Error"
 msgstr "Klaida"
 
-#: Input/mpg123/http.c:374 Input/mpg123/http.c:428 Input/vorbis/http.c:329
-#: Input/vorbis/http.c:382
+#: Input/mpg123/http.c:387 Input/mpg123/http.c:441 Input/vorbis/http.c:343
+#: Input/vorbis/http.c:396
 #, c-format
 msgid "CONNECTING TO %s:%d"
 msgstr "JUNGIUOSI PRIE %s:%d"
 
-#: Input/mpg123/http.c:389 Input/vorbis/http.c:344
+#: Input/mpg123/http.c:402 Input/vorbis/http.c:358
 #, fuzzy, c-format
 msgid "Couldn't connect to host %s:%d"
 msgstr "Negalëjau prisijungti prie hosto %s"
 
-#: Input/mpg123/http.c:395 Input/mpg123/http.c:413 Input/vorbis/http.c:351
-#: Input/vorbis/http.c:367
+#: Input/mpg123/http.c:408 Input/mpg123/http.c:426 Input/vorbis/http.c:365
+#: Input/vorbis/http.c:381
 #, c-format
 msgid "Couldn't look up host %s"
 msgstr "Negalëjau surasti hosto %s"
 
-#: Input/mpg123/http.c:407 Input/vorbis/http.c:361
+#: Input/mpg123/http.c:420 Input/vorbis/http.c:375
 #, c-format
 msgid "LOOKING UP %s"
 msgstr "IEÐKAU %s"
 
-#: Input/mpg123/http.c:435 Input/mpg123/http.c:456 Input/vorbis/http.c:389
-#: Input/vorbis/http.c:410
+#: Input/mpg123/http.c:448 Input/mpg123/http.c:469 Input/vorbis/http.c:403
+#: Input/vorbis/http.c:424
 #, c-format
 msgid "Couldn't connect to host %s"
 msgstr "Negalëjau prisijungti prie hosto %s"
 
-#: Input/mpg123/http.c:514 Input/vorbis/http.c:454
+#: Input/mpg123/http.c:527 Input/vorbis/http.c:468
 msgid "CONNECTED: WAITING FOR REPLY"
 msgstr "PRISIJUNGIAU: LAUKIU ATSAKYMO"
 
-#: Input/mpg123/http.c:555 Input/vorbis/http.c:495
+#: Input/mpg123/http.c:568 Input/vorbis/http.c:509
 #, c-format
 msgid ""
 "Couldn't connect to host %s\n"
@@ -1204,625 +1180,625 @@ msgstr ""
 "Negalëjau prisijungti prie hosto %s\n"
 "Serveris praneðë: %s"
 
-#: Input/mpg123/http.c:686 Input/vorbis/http.c:616
+#: Input/mpg123/http.c:698 Input/vorbis/http.c:630
 #, c-format
 msgid "PRE-BUFFERING: %dKB/%dKB"
 msgstr "PRE-BUFERIZUOJU: %dKB/%dKB"
 
-#: Input/mpg123/mpg123.c:27 Input/vorbis/fileinfo.c:79
+#: Input/mpg123/mpg123.c:29 Input/vorbis/fileinfo.c:82
 msgid "Blues"
 msgstr "Bliuzas"
 
-#: Input/mpg123/mpg123.c:27 Input/vorbis/fileinfo.c:79
+#: Input/mpg123/mpg123.c:29 Input/vorbis/fileinfo.c:82
 msgid "Classic Rock"
 msgstr "Klasikinis rokas"
 
-#: Input/mpg123/mpg123.c:27 Input/vorbis/fileinfo.c:79
+#: Input/mpg123/mpg123.c:29 Input/vorbis/fileinfo.c:82
 msgid "Country"
 msgstr "Kantri"
 
-#: Input/mpg123/mpg123.c:27 Input/vorbis/fileinfo.c:79
+#: Input/mpg123/mpg123.c:29 Input/vorbis/fileinfo.c:82
 msgid "Dance"
 msgstr "Dance"
 
-#: Input/mpg123/mpg123.c:28 Input/vorbis/fileinfo.c:80
+#: Input/mpg123/mpg123.c:30 Input/vorbis/fileinfo.c:83
 msgid "Disco"
 msgstr "Disco"
 
-#: Input/mpg123/mpg123.c:28 Input/vorbis/fileinfo.c:80
+#: Input/mpg123/mpg123.c:30 Input/vorbis/fileinfo.c:83
 msgid "Funk"
 msgstr "Funk"
 
-#: Input/mpg123/mpg123.c:28 Input/vorbis/fileinfo.c:80
+#: Input/mpg123/mpg123.c:30 Input/vorbis/fileinfo.c:83
 msgid "Grunge"
 msgstr "Grunge"
 
-#: Input/mpg123/mpg123.c:28 Input/vorbis/fileinfo.c:80
+#: Input/mpg123/mpg123.c:30 Input/vorbis/fileinfo.c:83
 msgid "Hip-Hop"
 msgstr "Hip-Hop"
 
-#: Input/mpg123/mpg123.c:29 Input/vorbis/fileinfo.c:81
+#: Input/mpg123/mpg123.c:31 Input/vorbis/fileinfo.c:84
 msgid "Jazz"
 msgstr "Dþiazas"
 
-#: Input/mpg123/mpg123.c:29 Input/vorbis/fileinfo.c:81
+#: Input/mpg123/mpg123.c:31 Input/vorbis/fileinfo.c:84
 msgid "Metal"
 msgstr "Metalas"
 
-#: Input/mpg123/mpg123.c:29 Input/vorbis/fileinfo.c:81
+#: Input/mpg123/mpg123.c:31 Input/vorbis/fileinfo.c:84
 msgid "New Age"
 msgstr "New Age"
 
-#: Input/mpg123/mpg123.c:29 Input/vorbis/fileinfo.c:81
+#: Input/mpg123/mpg123.c:31 Input/vorbis/fileinfo.c:84
 msgid "Oldies"
 msgstr "Oldies"
 
-#: Input/mpg123/mpg123.c:30 Input/vorbis/fileinfo.c:82
+#: Input/mpg123/mpg123.c:32 Input/vorbis/fileinfo.c:85
 msgid "Other"
 msgstr "Kitas"
 
-#: Input/mpg123/mpg123.c:30 Input/vorbis/fileinfo.c:82
+#: Input/mpg123/mpg123.c:32 Input/vorbis/fileinfo.c:85
 msgid "Pop"
 msgstr "Pop"
 
-#: Input/mpg123/mpg123.c:30 Input/vorbis/fileinfo.c:82
+#: Input/mpg123/mpg123.c:32 Input/vorbis/fileinfo.c:85
 msgid "R&B"
 msgstr "R&B"
 
-#: Input/mpg123/mpg123.c:30 Input/vorbis/fileinfo.c:82
+#: Input/mpg123/mpg123.c:32 Input/vorbis/fileinfo.c:85
 msgid "Rap"
 msgstr "Rap"
 
-#: Input/mpg123/mpg123.c:30 Input/vorbis/fileinfo.c:82
+#: Input/mpg123/mpg123.c:32 Input/vorbis/fileinfo.c:85
 msgid "Reggae"
 msgstr "Reggae"
 
-#: Input/mpg123/mpg123.c:31 Input/vorbis/fileinfo.c:83
+#: Input/mpg123/mpg123.c:33 Input/vorbis/fileinfo.c:86
 msgid "Rock"
 msgstr "Rokas"
 
-#: Input/mpg123/mpg123.c:31 Input/vorbis/fileinfo.c:83
+#: Input/mpg123/mpg123.c:33 Input/vorbis/fileinfo.c:86
 msgid "Techno"
 msgstr "Techno"
 
-#: Input/mpg123/mpg123.c:31 Input/vorbis/fileinfo.c:83
+#: Input/mpg123/mpg123.c:33 Input/vorbis/fileinfo.c:86
 msgid "Industrial"
 msgstr "Industrial"
 
-#: Input/mpg123/mpg123.c:31 Input/vorbis/fileinfo.c:83
+#: Input/mpg123/mpg123.c:33 Input/vorbis/fileinfo.c:86
 msgid "Alternative"
 msgstr "Alternative"
 
-#: Input/mpg123/mpg123.c:32 Input/vorbis/fileinfo.c:84
+#: Input/mpg123/mpg123.c:34 Input/vorbis/fileinfo.c:87
 msgid "Ska"
 msgstr "Ska"
 
-#: Input/mpg123/mpg123.c:32 Input/vorbis/fileinfo.c:84
+#: Input/mpg123/mpg123.c:34 Input/vorbis/fileinfo.c:87
 msgid "Death Metal"
 msgstr "Death Metal"
 
-#: Input/mpg123/mpg123.c:32 Input/vorbis/fileinfo.c:84
+#: Input/mpg123/mpg123.c:34 Input/vorbis/fileinfo.c:87
 msgid "Pranks"
 msgstr "Pranks"
 
-#: Input/mpg123/mpg123.c:32 Input/vorbis/fileinfo.c:84
+#: Input/mpg123/mpg123.c:34 Input/vorbis/fileinfo.c:87
 msgid "Soundtrack"
 msgstr "Garso takelis"
 
-#: Input/mpg123/mpg123.c:33 Input/vorbis/fileinfo.c:85
+#: Input/mpg123/mpg123.c:35 Input/vorbis/fileinfo.c:88
 msgid "Euro-Techno"
 msgstr "Euro-Techno"
 
-#: Input/mpg123/mpg123.c:33 Input/vorbis/fileinfo.c:85
+#: Input/mpg123/mpg123.c:35 Input/vorbis/fileinfo.c:88
 msgid "Ambient"
 msgstr "Ambient"
 
-#: Input/mpg123/mpg123.c:33 Input/vorbis/fileinfo.c:85
+#: Input/mpg123/mpg123.c:35 Input/vorbis/fileinfo.c:88
 msgid "Trip-Hop"
 msgstr "Trip-Hop"
 
-#: Input/mpg123/mpg123.c:33 Input/vorbis/fileinfo.c:85
+#: Input/mpg123/mpg123.c:35 Input/vorbis/fileinfo.c:88
 msgid "Vocal"
 msgstr "Vocal"
 
-#: Input/mpg123/mpg123.c:34 Input/vorbis/fileinfo.c:86
+#: Input/mpg123/mpg123.c:36 Input/vorbis/fileinfo.c:89
 msgid "Jazz+Funk"
 msgstr "Jazz+Funk"
 
-#: Input/mpg123/mpg123.c:34 Input/vorbis/fileinfo.c:86
+#: Input/mpg123/mpg123.c:36 Input/vorbis/fileinfo.c:89
 msgid "Fusion"
 msgstr "Fusion"
 
-#: Input/mpg123/mpg123.c:34 Input/vorbis/fileinfo.c:86
+#: Input/mpg123/mpg123.c:36 Input/vorbis/fileinfo.c:89
 msgid "Trance"
 msgstr "Trance"
 
-#: Input/mpg123/mpg123.c:34 Input/vorbis/fileinfo.c:86
+#: Input/mpg123/mpg123.c:36 Input/vorbis/fileinfo.c:89
 msgid "Classical"
 msgstr "Klasikinis"
 
-#: Input/mpg123/mpg123.c:35 Input/vorbis/fileinfo.c:87
+#: Input/mpg123/mpg123.c:37 Input/vorbis/fileinfo.c:90
 msgid "Instrumental"
 msgstr "Instrumentinis"
 
-#: Input/mpg123/mpg123.c:35 Input/vorbis/fileinfo.c:87
+#: Input/mpg123/mpg123.c:37 Input/vorbis/fileinfo.c:90
 msgid "Acid"
 msgstr "Acid"
 
-#: Input/mpg123/mpg123.c:35 Input/vorbis/fileinfo.c:87
+#: Input/mpg123/mpg123.c:37 Input/vorbis/fileinfo.c:90
 msgid "House"
 msgstr "House"
 
-#: Input/mpg123/mpg123.c:35 Input/vorbis/fileinfo.c:87
+#: Input/mpg123/mpg123.c:37 Input/vorbis/fileinfo.c:90
 msgid "Game"
 msgstr "Þaidimas"
 
-#: Input/mpg123/mpg123.c:36 Input/vorbis/fileinfo.c:88
+#: Input/mpg123/mpg123.c:38 Input/vorbis/fileinfo.c:91
 msgid "Sound Clip"
 msgstr "Garso klipas"
 
-#: Input/mpg123/mpg123.c:36 Input/vorbis/fileinfo.c:88
+#: Input/mpg123/mpg123.c:38 Input/vorbis/fileinfo.c:91
 msgid "Gospel"
 msgstr "Gospel"
 
-#: Input/mpg123/mpg123.c:36 Input/vorbis/fileinfo.c:88
+#: Input/mpg123/mpg123.c:38 Input/vorbis/fileinfo.c:91
 msgid "Noise"
 msgstr "Noise"
 
-#: Input/mpg123/mpg123.c:36 Input/vorbis/fileinfo.c:88
+#: Input/mpg123/mpg123.c:38 Input/vorbis/fileinfo.c:91
 #, fuzzy
 msgid "AlternRock"
 msgstr "Southern Rock"
 
-#: Input/mpg123/mpg123.c:37 Input/vorbis/fileinfo.c:89
+#: Input/mpg123/mpg123.c:39 Input/vorbis/fileinfo.c:92
 msgid "Bass"
 msgstr "Bass"
 
-#: Input/mpg123/mpg123.c:37 Input/vorbis/fileinfo.c:89
+#: Input/mpg123/mpg123.c:39 Input/vorbis/fileinfo.c:92
 msgid "Soul"
 msgstr "Soul"
 
-#: Input/mpg123/mpg123.c:37 Input/vorbis/fileinfo.c:89
+#: Input/mpg123/mpg123.c:39 Input/vorbis/fileinfo.c:92
 msgid "Punk"
 msgstr "Punk"
 
-#: Input/mpg123/mpg123.c:37 Input/vorbis/fileinfo.c:89
+#: Input/mpg123/mpg123.c:39 Input/vorbis/fileinfo.c:92
 msgid "Space"
 msgstr "Space"
 
-#: Input/mpg123/mpg123.c:38 Input/vorbis/fileinfo.c:90
+#: Input/mpg123/mpg123.c:40 Input/vorbis/fileinfo.c:93
 msgid "Meditative"
 msgstr "Meditative"
 
-#: Input/mpg123/mpg123.c:38 Input/vorbis/fileinfo.c:90
+#: Input/mpg123/mpg123.c:40 Input/vorbis/fileinfo.c:93
 msgid "Instrumental Pop"
 msgstr "Instrumental Pop"
 
-#: Input/mpg123/mpg123.c:39 Input/vorbis/fileinfo.c:91
+#: Input/mpg123/mpg123.c:41 Input/vorbis/fileinfo.c:94
 msgid "Instrumental Rock"
 msgstr "Instrumental Rock"
 
-#: Input/mpg123/mpg123.c:39 Input/vorbis/fileinfo.c:91
+#: Input/mpg123/mpg123.c:41 Input/vorbis/fileinfo.c:94
 msgid "Ethnic"
 msgstr "Etninë"
 
-#: Input/mpg123/mpg123.c:39 Input/vorbis/fileinfo.c:91
+#: Input/mpg123/mpg123.c:41 Input/vorbis/fileinfo.c:94
 msgid "Gothic"
 msgstr "Gothic"
 
-#: Input/mpg123/mpg123.c:40 Input/vorbis/fileinfo.c:92
+#: Input/mpg123/mpg123.c:42 Input/vorbis/fileinfo.c:95
 msgid "Darkwave"
 msgstr "Darkwave"
 
-#: Input/mpg123/mpg123.c:40 Input/vorbis/fileinfo.c:92
+#: Input/mpg123/mpg123.c:42 Input/vorbis/fileinfo.c:95
 msgid "Techno-Industrial"
 msgstr "Techno-Industrial"
 
-#: Input/mpg123/mpg123.c:40 Input/vorbis/fileinfo.c:92
+#: Input/mpg123/mpg123.c:42 Input/vorbis/fileinfo.c:95
 msgid "Electronic"
 msgstr "Electronic"
 
-#: Input/mpg123/mpg123.c:41 Input/vorbis/fileinfo.c:93
+#: Input/mpg123/mpg123.c:43 Input/vorbis/fileinfo.c:96
 msgid "Pop-Folk"
 msgstr "Pop-Folk"
 
-#: Input/mpg123/mpg123.c:41 Input/vorbis/fileinfo.c:93
+#: Input/mpg123/mpg123.c:43 Input/vorbis/fileinfo.c:96
 msgid "Eurodance"
 msgstr "Eurodance"
 
-#: Input/mpg123/mpg123.c:41 Input/vorbis/fileinfo.c:93
+#: Input/mpg123/mpg123.c:43 Input/vorbis/fileinfo.c:96
 msgid "Dream"
 msgstr "Dream"
 
-#: Input/mpg123/mpg123.c:42 Input/vorbis/fileinfo.c:94
+#: Input/mpg123/mpg123.c:44 Input/vorbis/fileinfo.c:97
 msgid "Southern Rock"
 msgstr "Southern Rock"
 
-#: Input/mpg123/mpg123.c:42 Input/vorbis/fileinfo.c:94
+#: Input/mpg123/mpg123.c:44 Input/vorbis/fileinfo.c:97
 msgid "Comedy"
 msgstr "Komedija"
 
-#: Input/mpg123/mpg123.c:42 Input/vorbis/fileinfo.c:94
+#: Input/mpg123/mpg123.c:44 Input/vorbis/fileinfo.c:97
 msgid "Cult"
 msgstr "Cult"
 
-#: Input/mpg123/mpg123.c:43 Input/vorbis/fileinfo.c:95
+#: Input/mpg123/mpg123.c:45 Input/vorbis/fileinfo.c:98
 msgid "Gangsta Rap"
 msgstr "Gangsta Rap"
 
-#: Input/mpg123/mpg123.c:43 Input/vorbis/fileinfo.c:95
+#: Input/mpg123/mpg123.c:45 Input/vorbis/fileinfo.c:98
 msgid "Top 40"
 msgstr "Top 40"
 
-#: Input/mpg123/mpg123.c:43 Input/vorbis/fileinfo.c:95
+#: Input/mpg123/mpg123.c:45 Input/vorbis/fileinfo.c:98
 msgid "Christian Rap"
 msgstr "Christian Rap"
 
-#: Input/mpg123/mpg123.c:44 Input/vorbis/fileinfo.c:96
+#: Input/mpg123/mpg123.c:46 Input/vorbis/fileinfo.c:99
 msgid "Pop/Funk"
 msgstr "Pop/Funk"
 
-#: Input/mpg123/mpg123.c:44 Input/vorbis/fileinfo.c:96
+#: Input/mpg123/mpg123.c:46 Input/vorbis/fileinfo.c:99
 msgid "Jungle"
 msgstr "Jungle"
 
-#: Input/mpg123/mpg123.c:44 Input/vorbis/fileinfo.c:96
+#: Input/mpg123/mpg123.c:46 Input/vorbis/fileinfo.c:99
 msgid "Native American"
 msgstr "Native American"
 
-#: Input/mpg123/mpg123.c:45 Input/vorbis/fileinfo.c:97
+#: Input/mpg123/mpg123.c:47 Input/vorbis/fileinfo.c:100
 msgid "Cabaret"
 msgstr "Kabaretas"
 
-#: Input/mpg123/mpg123.c:45 Input/vorbis/fileinfo.c:97
+#: Input/mpg123/mpg123.c:47 Input/vorbis/fileinfo.c:100
 msgid "New Wave"
 msgstr "New Wave"
 
-#: Input/mpg123/mpg123.c:45 Input/vorbis/fileinfo.c:97
+#: Input/mpg123/mpg123.c:47 Input/vorbis/fileinfo.c:100
 msgid "Psychedelic"
 msgstr "Psychedelic"
 
-#: Input/mpg123/mpg123.c:45 Input/vorbis/fileinfo.c:97
+#: Input/mpg123/mpg123.c:47 Input/vorbis/fileinfo.c:100
 msgid "Rave"
 msgstr "Rave"
 
-#: Input/mpg123/mpg123.c:46 Input/vorbis/fileinfo.c:98
+#: Input/mpg123/mpg123.c:48 Input/vorbis/fileinfo.c:101
 msgid "Showtunes"
 msgstr "Showtunes"
 
-#: Input/mpg123/mpg123.c:46 Input/vorbis/fileinfo.c:98
+#: Input/mpg123/mpg123.c:48 Input/vorbis/fileinfo.c:101
 msgid "Trailer"
 msgstr "Trailer"
 
-#: Input/mpg123/mpg123.c:46 Input/vorbis/fileinfo.c:98
+#: Input/mpg123/mpg123.c:48 Input/vorbis/fileinfo.c:101
 msgid "Lo-Fi"
 msgstr "Lo-Fi"
 
-#: Input/mpg123/mpg123.c:46 Input/vorbis/fileinfo.c:98
+#: Input/mpg123/mpg123.c:48 Input/vorbis/fileinfo.c:101
 msgid "Tribal"
 msgstr "Tribal"
 
-#: Input/mpg123/mpg123.c:47 Input/vorbis/fileinfo.c:99
+#: Input/mpg123/mpg123.c:49 Input/vorbis/fileinfo.c:102
 msgid "Acid Punk"
 msgstr "Acid Punk"
 
-#: Input/mpg123/mpg123.c:47 Input/vorbis/fileinfo.c:99
+#: Input/mpg123/mpg123.c:49 Input/vorbis/fileinfo.c:102
 msgid "Acid Jazz"
 msgstr "Acid Jazz"
 
-#: Input/mpg123/mpg123.c:47 Input/vorbis/fileinfo.c:99
+#: Input/mpg123/mpg123.c:49 Input/vorbis/fileinfo.c:102
 msgid "Polka"
 msgstr "Polka"
 
-#: Input/mpg123/mpg123.c:47 Input/vorbis/fileinfo.c:99
+#: Input/mpg123/mpg123.c:49 Input/vorbis/fileinfo.c:102
 msgid "Retro"
 msgstr "Retro"
 
-#: Input/mpg123/mpg123.c:48 Input/vorbis/fileinfo.c:100
+#: Input/mpg123/mpg123.c:50 Input/vorbis/fileinfo.c:103
 msgid "Musical"
 msgstr "Musical"
 
-#: Input/mpg123/mpg123.c:48 Input/vorbis/fileinfo.c:100
+#: Input/mpg123/mpg123.c:50 Input/vorbis/fileinfo.c:103
 msgid "Rock & Roll"
 msgstr "Rock & Roll"
 
-#: Input/mpg123/mpg123.c:48 Input/vorbis/fileinfo.c:100
+#: Input/mpg123/mpg123.c:50 Input/vorbis/fileinfo.c:103
 msgid "Hard Rock"
 msgstr "Hard Rock"
 
-#: Input/mpg123/mpg123.c:48 Input/vorbis/fileinfo.c:100
+#: Input/mpg123/mpg123.c:50 Input/vorbis/fileinfo.c:103
 msgid "Folk"
 msgstr "Folk"
 
-#: Input/mpg123/mpg123.c:49 Input/vorbis/fileinfo.c:101
+#: Input/mpg123/mpg123.c:51 Input/vorbis/fileinfo.c:104
 msgid "Folk/Rock"
 msgstr "Folk/Rock"
 
-#: Input/mpg123/mpg123.c:49 Input/vorbis/fileinfo.c:101
+#: Input/mpg123/mpg123.c:51 Input/vorbis/fileinfo.c:104
 msgid "National Folk"
 msgstr "National Folk"
 
-#: Input/mpg123/mpg123.c:49 Input/vorbis/fileinfo.c:101
+#: Input/mpg123/mpg123.c:51 Input/vorbis/fileinfo.c:104
 msgid "Swing"
 msgstr "Swing"
 
-#: Input/mpg123/mpg123.c:50 Input/vorbis/fileinfo.c:102
+#: Input/mpg123/mpg123.c:52 Input/vorbis/fileinfo.c:105
 msgid "Fast-Fusion"
 msgstr "Fast-Fusion"
 
-#: Input/mpg123/mpg123.c:50 Input/vorbis/fileinfo.c:102
+#: Input/mpg123/mpg123.c:52 Input/vorbis/fileinfo.c:105
 msgid "Bebob"
 msgstr "Bebob"
 
-#: Input/mpg123/mpg123.c:50 Input/vorbis/fileinfo.c:102
+#: Input/mpg123/mpg123.c:52 Input/vorbis/fileinfo.c:105
 msgid "Latin"
 msgstr "Lotynø"
 
-#: Input/mpg123/mpg123.c:50 Input/vorbis/fileinfo.c:102
+#: Input/mpg123/mpg123.c:52 Input/vorbis/fileinfo.c:105
 msgid "Revival"
 msgstr "Revival"
 
-#: Input/mpg123/mpg123.c:51 Input/vorbis/fileinfo.c:103
+#: Input/mpg123/mpg123.c:53 Input/vorbis/fileinfo.c:106
 msgid "Celtic"
 msgstr "Keltø"
 
-#: Input/mpg123/mpg123.c:51 Input/vorbis/fileinfo.c:103
+#: Input/mpg123/mpg123.c:53 Input/vorbis/fileinfo.c:106
 msgid "Bluegrass"
 msgstr "Bluegrass"
 
-#: Input/mpg123/mpg123.c:51 Input/vorbis/fileinfo.c:103
+#: Input/mpg123/mpg123.c:53 Input/vorbis/fileinfo.c:106
 msgid "Avantgarde"
 msgstr "Avantgardas"
 
-#: Input/mpg123/mpg123.c:52 Input/vorbis/fileinfo.c:104
+#: Input/mpg123/mpg123.c:54 Input/vorbis/fileinfo.c:107
 msgid "Gothic Rock"
 msgstr "Gothic Rock"
 
-#: Input/mpg123/mpg123.c:52 Input/vorbis/fileinfo.c:104
+#: Input/mpg123/mpg123.c:54 Input/vorbis/fileinfo.c:107
 msgid "Progressive Rock"
 msgstr "Progressive Rock"
 
-#: Input/mpg123/mpg123.c:53 Input/vorbis/fileinfo.c:105
+#: Input/mpg123/mpg123.c:55 Input/vorbis/fileinfo.c:108
 msgid "Psychedelic Rock"
 msgstr "Psychedelic Rock"
 
-#: Input/mpg123/mpg123.c:53 Input/vorbis/fileinfo.c:105
+#: Input/mpg123/mpg123.c:55 Input/vorbis/fileinfo.c:108
 msgid "Symphonic Rock"
 msgstr "Symphonic Rock"
 
-#: Input/mpg123/mpg123.c:53 Input/vorbis/fileinfo.c:105
+#: Input/mpg123/mpg123.c:55 Input/vorbis/fileinfo.c:108
 msgid "Slow Rock"
 msgstr "Slow Rock"
 
-#: Input/mpg123/mpg123.c:54 Input/vorbis/fileinfo.c:106
+#: Input/mpg123/mpg123.c:56 Input/vorbis/fileinfo.c:109
 msgid "Big Band"
 msgstr "Big Band"
 
-#: Input/mpg123/mpg123.c:54 Input/vorbis/fileinfo.c:106
+#: Input/mpg123/mpg123.c:56 Input/vorbis/fileinfo.c:109
 msgid "Chorus"
 msgstr "Chorus"
 
-#: Input/mpg123/mpg123.c:54 Input/vorbis/fileinfo.c:106
+#: Input/mpg123/mpg123.c:56 Input/vorbis/fileinfo.c:109
 msgid "Easy Listening"
 msgstr "Lengvai klausoma"
 
-#: Input/mpg123/mpg123.c:55 Input/vorbis/fileinfo.c:107
+#: Input/mpg123/mpg123.c:57 Input/vorbis/fileinfo.c:110
 msgid "Acoustic"
 msgstr "Akustinë"
 
-#: Input/mpg123/mpg123.c:55 Input/vorbis/fileinfo.c:107
+#: Input/mpg123/mpg123.c:57 Input/vorbis/fileinfo.c:110
 msgid "Humour"
 msgstr "Humour"
 
-#: Input/mpg123/mpg123.c:55 Input/vorbis/fileinfo.c:107
+#: Input/mpg123/mpg123.c:57 Input/vorbis/fileinfo.c:110
 msgid "Speech"
 msgstr "Kalba"
 
-#: Input/mpg123/mpg123.c:55 Input/vorbis/fileinfo.c:107
+#: Input/mpg123/mpg123.c:57 Input/vorbis/fileinfo.c:110
 msgid "Chanson"
 msgstr "Chanson"
 
-#: Input/mpg123/mpg123.c:56 Input/vorbis/fileinfo.c:108
+#: Input/mpg123/mpg123.c:58 Input/vorbis/fileinfo.c:111
 msgid "Opera"
 msgstr "Opera"
 
-#: Input/mpg123/mpg123.c:56 Input/vorbis/fileinfo.c:108
+#: Input/mpg123/mpg123.c:58 Input/vorbis/fileinfo.c:111
 msgid "Chamber Music"
 msgstr "Chamber Music"
 
-#: Input/mpg123/mpg123.c:56 Input/vorbis/fileinfo.c:108
+#: Input/mpg123/mpg123.c:58 Input/vorbis/fileinfo.c:111
 msgid "Sonata"
 msgstr "Sonata"
 
-#: Input/mpg123/mpg123.c:56 Input/vorbis/fileinfo.c:108
+#: Input/mpg123/mpg123.c:58 Input/vorbis/fileinfo.c:111
 msgid "Symphony"
 msgstr "Simfonija"
 
-#: Input/mpg123/mpg123.c:57 Input/vorbis/fileinfo.c:109
+#: Input/mpg123/mpg123.c:59 Input/vorbis/fileinfo.c:112
 msgid "Booty Bass"
 msgstr "Booty Bass"
 
-#: Input/mpg123/mpg123.c:57 Input/vorbis/fileinfo.c:109
+#: Input/mpg123/mpg123.c:59 Input/vorbis/fileinfo.c:112
 msgid "Primus"
 msgstr "Primus"
 
-#: Input/mpg123/mpg123.c:57 Input/vorbis/fileinfo.c:109
+#: Input/mpg123/mpg123.c:59 Input/vorbis/fileinfo.c:112
 msgid "Porn Groove"
 msgstr "Porn Groove"
 
-#: Input/mpg123/mpg123.c:58 Input/vorbis/fileinfo.c:110
+#: Input/mpg123/mpg123.c:60 Input/vorbis/fileinfo.c:113
 msgid "Satire"
 msgstr "Satyra"
 
-#: Input/mpg123/mpg123.c:58 Input/vorbis/fileinfo.c:110
+#: Input/mpg123/mpg123.c:60 Input/vorbis/fileinfo.c:113
 msgid "Slow Jam"
 msgstr "Slow Jam"
 
-#: Input/mpg123/mpg123.c:58 Input/vorbis/fileinfo.c:110
+#: Input/mpg123/mpg123.c:60 Input/vorbis/fileinfo.c:113
 msgid "Club"
 msgstr "Club"
 
-#: Input/mpg123/mpg123.c:58 Input/vorbis/fileinfo.c:110
+#: Input/mpg123/mpg123.c:60 Input/vorbis/fileinfo.c:113
 msgid "Tango"
 msgstr "Tango"
 
-#: Input/mpg123/mpg123.c:59 Input/vorbis/fileinfo.c:111
+#: Input/mpg123/mpg123.c:61 Input/vorbis/fileinfo.c:114
 msgid "Samba"
 msgstr "Samba"
 
-#: Input/mpg123/mpg123.c:59 Input/vorbis/fileinfo.c:111
+#: Input/mpg123/mpg123.c:61 Input/vorbis/fileinfo.c:114
 msgid "Folklore"
 msgstr "Folkloras"
 
-#: Input/mpg123/mpg123.c:59 Input/vorbis/fileinfo.c:111
+#: Input/mpg123/mpg123.c:61 Input/vorbis/fileinfo.c:114
 msgid "Ballad"
 msgstr "Baladë"
 
-#: Input/mpg123/mpg123.c:59 Input/vorbis/fileinfo.c:111
+#: Input/mpg123/mpg123.c:61 Input/vorbis/fileinfo.c:114
 msgid "Power Ballad"
 msgstr "Power Ballad"
 
-#: Input/mpg123/mpg123.c:60 Input/vorbis/fileinfo.c:112
+#: Input/mpg123/mpg123.c:62 Input/vorbis/fileinfo.c:115
 msgid "Rhythmic Soul"
 msgstr "Rhythmic Soul"
 
-#: Input/mpg123/mpg123.c:60 Input/vorbis/fileinfo.c:112
+#: Input/mpg123/mpg123.c:62 Input/vorbis/fileinfo.c:115
 msgid "Freestyle"
 msgstr "Freestyle"
 
-#: Input/mpg123/mpg123.c:60 Input/vorbis/fileinfo.c:112
+#: Input/mpg123/mpg123.c:62 Input/vorbis/fileinfo.c:115
 msgid "Duet"
 msgstr "Duetas"
 
-#: Input/mpg123/mpg123.c:61 Input/vorbis/fileinfo.c:113
+#: Input/mpg123/mpg123.c:63 Input/vorbis/fileinfo.c:116
 msgid "Punk Rock"
 msgstr "Punk Rock"
 
-#: Input/mpg123/mpg123.c:61 Input/vorbis/fileinfo.c:113
+#: Input/mpg123/mpg123.c:63 Input/vorbis/fileinfo.c:116
 msgid "Drum Solo"
 msgstr "Drum Solo"
 
-#: Input/mpg123/mpg123.c:61 Input/vorbis/fileinfo.c:113
+#: Input/mpg123/mpg123.c:63 Input/vorbis/fileinfo.c:116
 msgid "A Cappella"
 msgstr "A Cappella"
 
-#: Input/mpg123/mpg123.c:62 Input/vorbis/fileinfo.c:114
+#: Input/mpg123/mpg123.c:64 Input/vorbis/fileinfo.c:117
 msgid "Euro-House"
 msgstr "Euro-House"
 
-#: Input/mpg123/mpg123.c:62 Input/vorbis/fileinfo.c:114
+#: Input/mpg123/mpg123.c:64 Input/vorbis/fileinfo.c:117
 msgid "Dance Hall"
 msgstr "Dance Hall"
 
-#: Input/mpg123/mpg123.c:62 Input/vorbis/fileinfo.c:114
+#: Input/mpg123/mpg123.c:64 Input/vorbis/fileinfo.c:117
 msgid "Goa"
 msgstr "Goa"
 
-#: Input/mpg123/mpg123.c:63 Input/vorbis/fileinfo.c:115
+#: Input/mpg123/mpg123.c:65 Input/vorbis/fileinfo.c:118
 msgid "Drum & Bass"
 msgstr "Drum & Bass"
 
-#: Input/mpg123/mpg123.c:63 Input/vorbis/fileinfo.c:115
+#: Input/mpg123/mpg123.c:65 Input/vorbis/fileinfo.c:118
 msgid "Club-House"
 msgstr "Club-House"
 
-#: Input/mpg123/mpg123.c:63 Input/vorbis/fileinfo.c:115
+#: Input/mpg123/mpg123.c:65 Input/vorbis/fileinfo.c:118
 msgid "Hardcore"
 msgstr "Hardcore"
 
-#: Input/mpg123/mpg123.c:64 Input/vorbis/fileinfo.c:116
+#: Input/mpg123/mpg123.c:66 Input/vorbis/fileinfo.c:119
 msgid "Terror"
 msgstr "Terror"
 
-#: Input/mpg123/mpg123.c:64 Input/vorbis/fileinfo.c:116
+#: Input/mpg123/mpg123.c:66 Input/vorbis/fileinfo.c:119
 msgid "Indie"
 msgstr "Indie"
 
-#: Input/mpg123/mpg123.c:64 Input/vorbis/fileinfo.c:116
+#: Input/mpg123/mpg123.c:66 Input/vorbis/fileinfo.c:119
 msgid "BritPop"
 msgstr "BritPop"
 
-#: Input/mpg123/mpg123.c:64 Input/vorbis/fileinfo.c:116
+#: Input/mpg123/mpg123.c:66 Input/vorbis/fileinfo.c:119
 msgid "Negerpunk"
 msgstr "Negerpunk"
 
-#: Input/mpg123/mpg123.c:65 Input/vorbis/fileinfo.c:117
+#: Input/mpg123/mpg123.c:67 Input/vorbis/fileinfo.c:120
 msgid "Polsk Punk"
 msgstr "Polsk Punk"
 
-#: Input/mpg123/mpg123.c:65 Input/vorbis/fileinfo.c:117
+#: Input/mpg123/mpg123.c:67 Input/vorbis/fileinfo.c:120
 msgid "Beat"
 msgstr "Beat"
 
-#: Input/mpg123/mpg123.c:65 Input/vorbis/fileinfo.c:117
+#: Input/mpg123/mpg123.c:67 Input/vorbis/fileinfo.c:120
 msgid "Christian Gangsta Rap"
 msgstr "Christian Gangsta Rap"
 
-#: Input/mpg123/mpg123.c:66 Input/vorbis/fileinfo.c:118
+#: Input/mpg123/mpg123.c:68 Input/vorbis/fileinfo.c:121
 msgid "Heavy Metal"
 msgstr "Heavy Metal"
 
-#: Input/mpg123/mpg123.c:66 Input/vorbis/fileinfo.c:118
+#: Input/mpg123/mpg123.c:68 Input/vorbis/fileinfo.c:121
 msgid "Black Metal"
 msgstr "Black Metal"
 
-#: Input/mpg123/mpg123.c:66 Input/vorbis/fileinfo.c:118
+#: Input/mpg123/mpg123.c:68 Input/vorbis/fileinfo.c:121
 msgid "Crossover"
 msgstr "Crossover"
 
-#: Input/mpg123/mpg123.c:67 Input/vorbis/fileinfo.c:119
+#: Input/mpg123/mpg123.c:69 Input/vorbis/fileinfo.c:122
 msgid "Contemporary Christian"
 msgstr "Contemporary Christian"
 
-#: Input/mpg123/mpg123.c:67 Input/vorbis/fileinfo.c:119
+#: Input/mpg123/mpg123.c:69 Input/vorbis/fileinfo.c:122
 msgid "Christian Rock"
 msgstr "Krikðèioniðkas rokas"
 
-#: Input/mpg123/mpg123.c:68 Input/vorbis/fileinfo.c:120
+#: Input/mpg123/mpg123.c:70 Input/vorbis/fileinfo.c:123
 msgid "Merengue"
 msgstr "Merengue"
 
-#: Input/mpg123/mpg123.c:68 Input/vorbis/fileinfo.c:120
+#: Input/mpg123/mpg123.c:70 Input/vorbis/fileinfo.c:123
 msgid "Salsa"
 msgstr "Salsa"
 
-#: Input/mpg123/mpg123.c:68 Input/vorbis/fileinfo.c:120
+#: Input/mpg123/mpg123.c:70 Input/vorbis/fileinfo.c:123
 msgid "Thrash Metal"
 msgstr "Thrash Metal"
 
-#: Input/mpg123/mpg123.c:69 Input/vorbis/fileinfo.c:121
+#: Input/mpg123/mpg123.c:71 Input/vorbis/fileinfo.c:124
 msgid "Anime"
 msgstr "Anime"
 
-#: Input/mpg123/mpg123.c:69 Input/vorbis/fileinfo.c:121
+#: Input/mpg123/mpg123.c:71 Input/vorbis/fileinfo.c:124
 msgid "JPop"
 msgstr "JPop"
 
-#: Input/mpg123/mpg123.c:69 Input/vorbis/fileinfo.c:121
+#: Input/mpg123/mpg123.c:71 Input/vorbis/fileinfo.c:124
 msgid "Synthpop"
 msgstr "Synthpop"
 
-#: Input/mpg123/mpg123.c:1148
+#: Input/mpg123/mpg123.c:1152
 #, fuzzy
 msgid "About MPEG Layer 1/2/3 plugin"
 msgstr "MPEG Layer 1/2/3 grotuvas %s"
 
-#: Input/mpg123/mpg123.c:1149
+#: Input/mpg123/mpg123.c:1153
 msgid ""
 "mpg123 decoding engine by Michael Hipp <mh@mpg123.de>\n"
 "Plugin by The XMMS team"
 msgstr ""
 
-#: Input/mpg123/mpg123.c:1183
+#: Input/mpg123/mpg123.c:1187
 #, c-format
 msgid "MPEG Layer 1/2/3 Player %s"
 msgstr "MPEG Layer 1/2/3 grotuvas %s"
 
-#: Input/tonegen/tonegen.c:49
+#: Input/tonegen/tonegen.c:54
 msgid "About Tone Generator"
 msgstr "Apie Tonø generatoriø"
 
-#: Input/tonegen/tonegen.c:51
+#: Input/tonegen/tonegen.c:55
 #, fuzzy
 msgid ""
 "Sinus tone generator by Haavard Kvaalen <havardk@xmms.org>\n"
@@ -1837,66 +1813,66 @@ msgstr ""
 "Kad já naudotum, áraðyk URL: tone://DAÞNIS1;DAÞNIS2;DAÞNIS3;...\n"
 "pvz., tone://2000;2005, kad iðgirstum 2000Hz bei 2005Hz tonus"
 
-#: Input/tonegen/tonegen.c:164
+#: Input/tonegen/tonegen.c:167
 msgid "Tone Generator: "
 msgstr "Tonø generatorius: "
 
-#: Input/tonegen/tonegen.c:264
+#: Input/tonegen/tonegen.c:267
 #, c-format
 msgid "Tone Generator %s"
 msgstr "Tonø generatorius: %s"
 
-#: Input/vorbis/configure.c:158
+#: Input/vorbis/configure.c:163
 msgid "Select the directory where you want to store the Ogg Vorbis streams:"
 msgstr "Pasirink katalogà, kuriame nori talpinti Ogg Vorbis srautus:"
 
-#: Input/vorbis/configure.c:226
+#: Input/vorbis/configure.c:232
 msgid "Ogg Vorbis Configuration"
 msgstr "Ogg Vorbis nustatymas"
 
-#: Input/vorbis/configure.c:364
+#: Input/vorbis/configure.c:372
 msgid "Ogg Vorbis Tags:"
 msgstr "Ogg Vorbis tagai:"
 
-#: Input/vorbis/configure.c:380 xmms/prefswin.c:1120
+#: Input/vorbis/configure.c:391 prefs/prefs_options.c:320
 msgid "Title format:"
 msgstr "Pavadinimo formatas:"
 
-#: Input/vorbis/configure.c:395 Input/vorbis/fileinfo.c:645
+#: Input/vorbis/configure.c:405 Input/vorbis/fileinfo.c:747
 #, fuzzy
 msgid "ReplayGain Settings:"
 msgstr "Mikðerio parinktys:"
 
-#: Input/vorbis/configure.c:402
+#: Input/vorbis/configure.c:414
 msgid "Enable Clipping Prevention"
 msgstr ""
 
-#: Input/vorbis/configure.c:406
+#: Input/vorbis/configure.c:418
 #, fuzzy
 msgid "Enable ReplayGain"
 msgstr "Naudoti áskiepá"
 
-#: Input/vorbis/configure.c:410
+#: Input/vorbis/configure.c:422
 msgid "ReplayGain Type:"
 msgstr ""
 
-#: Input/vorbis/configure.c:419
+#: Input/vorbis/configure.c:435
 msgid "use Track Gain/Peak"
 msgstr ""
 
-#: Input/vorbis/configure.c:426
+#: Input/vorbis/configure.c:442
 msgid "use Album Gain/Peak"
 msgstr ""
 
-#: Input/vorbis/configure.c:436
+#: Input/vorbis/configure.c:454
 msgid "Enable 6dB Boost + Hard Limiting"
 msgstr ""
 
-#: Input/vorbis/configure.c:440
+#: Input/vorbis/configure.c:458
 msgid "ReplayGain"
 msgstr ""
 
-#: Input/vorbis/fileinfo.c:208
+#: Input/vorbis/fileinfo.c:215
 #, fuzzy, c-format
 msgid ""
 "An error occurred:\n"
@@ -1905,115 +1881,115 @@ msgstr ""
 "Ávyko klaida:\n"
 "%s"
 
-#: Input/vorbis/fileinfo.c:210
+#: Input/vorbis/fileinfo.c:217
 msgid "Error!"
 msgstr "Klaida!"
 
-#: Input/vorbis/fileinfo.c:238 Input/vorbis/fileinfo.c:293
-#: Input/vorbis/fileinfo.c:314 Input/vorbis/fileinfo.c:323
+#: Input/vorbis/fileinfo.c:245 Input/vorbis/fileinfo.c:300
+#: Input/vorbis/fileinfo.c:321 Input/vorbis/fileinfo.c:330
 msgid "Failed to modify tag"
 msgstr "Nepavyko pakeisti tago"
 
-#: Input/vorbis/fileinfo.c:493
+#: Input/vorbis/fileinfo.c:497
 msgid "Ogg Vorbis Tag:"
 msgstr "Ogg Vorbis tagas:"
 
-#: Input/vorbis/fileinfo.c:541
+#: Input/vorbis/fileinfo.c:579
 msgid "Date:"
 msgstr "Data:"
 
-#: Input/vorbis/fileinfo.c:582
+#: Input/vorbis/fileinfo.c:636
 msgid "Description:"
 msgstr "Apraðymas:"
 
-#: Input/vorbis/fileinfo.c:592
+#: Input/vorbis/fileinfo.c:654
 msgid "Location:"
 msgstr "Vieta:"
 
-#: Input/vorbis/fileinfo.c:602
+#: Input/vorbis/fileinfo.c:672
 msgid "Version:"
 msgstr "Versija:"
 
-#: Input/vorbis/fileinfo.c:613
+#: Input/vorbis/fileinfo.c:691
 msgid "ISRC number:"
 msgstr "ISRC numeris:"
 
-#: Input/vorbis/fileinfo.c:624
+#: Input/vorbis/fileinfo.c:710
 msgid "Organization:"
 msgstr "Organizacija:"
 
-#: Input/vorbis/fileinfo.c:634
+#: Input/vorbis/fileinfo.c:728
 msgid "Copyright:"
 msgstr "Autorinës teisës:"
 
-#: Input/vorbis/fileinfo.c:652
+#: Input/vorbis/fileinfo.c:757
 #, fuzzy
 msgid "Track gain:"
 msgstr "Takeliø pavadinimai:"
 
-#: Input/vorbis/fileinfo.c:662
+#: Input/vorbis/fileinfo.c:775
 #, fuzzy
 msgid "Track peak:"
 msgstr "Takeliø pavadinimai:"
 
-#: Input/vorbis/fileinfo.c:673
+#: Input/vorbis/fileinfo.c:794
 #, fuzzy
 msgid "Album gain:"
 msgstr "Albumas:"
 
-#: Input/vorbis/fileinfo.c:683
+#: Input/vorbis/fileinfo.c:812
 #, fuzzy
 msgid "Album peak:"
 msgstr "Albumas:"
 
-#: Input/vorbis/fileinfo.c:707
+#: Input/vorbis/fileinfo.c:841
 msgid "Remove Tag"
 msgstr "Paðalinti tagà"
 
-#: Input/vorbis/fileinfo.c:722
+#: Input/vorbis/fileinfo.c:851
 msgid "Ogg Vorbis Info:"
 msgstr "Ogg Vorbis info:"
 
-#: Input/vorbis/fileinfo.c:851
+#: Input/vorbis/fileinfo.c:984
 #, c-format
 msgid "Nominal bitrate: %d kbps"
 msgstr "Nominalus bitø sekos greitis: %d kbps"
 
-#: Input/vorbis/fileinfo.c:852
+#: Input/vorbis/fileinfo.c:985
 #, fuzzy, c-format
 msgid "Average bitrate: %.1f kbps"
 msgstr "Nominalus bitø sekos greitis: %d kbps"
 
-#: Input/vorbis/fileinfo.c:854
+#: Input/vorbis/fileinfo.c:987
 #, c-format
 msgid "Channels: %d"
 msgstr "Kanalai: %d"
 
-#: Input/vorbis/fileinfo.c:855
+#: Input/vorbis/fileinfo.c:988
 #, c-format
 msgid "Length: %d:%.2d"
 msgstr "Ilgis: %d:%d.2d"
 
-#: Input/vorbis/fileinfo.c:856
+#: Input/vorbis/fileinfo.c:989
 #, c-format
 msgid "File size: %d B"
 msgstr "Bylos dydis: %d B"
 
-#: Input/vorbis/fileinfo.c:857
+#: Input/vorbis/fileinfo.c:990
 #, c-format
 msgid "Vendor: %s"
 msgstr ""
 
-#: Input/vorbis/vorbis.c:130
+#: Input/vorbis/vorbis.c:122
 #, c-format
 msgid "Ogg Vorbis Player %s"
 msgstr "Ogg Vorbis grotuvas %s"
 
-#: Input/vorbis/vorbis.c:761
+#: Input/vorbis/vorbis.c:681
 msgid "About Ogg Vorbis Plugin"
 msgstr "Apie Ogg Vorbis áskiepá"
 
-#: Input/vorbis/vorbis.c:766
+#: Input/vorbis/vorbis.c:682
 #, fuzzy
 msgid ""
 "Ogg Vorbis Plugin by the Xiph.org Foundation\n"
@@ -2045,97 +2021,17 @@ msgstr ""
 "\n"
 "Aplankyk Xiphophorus adresu http://www.xiph.org/\n"
 
-#: Input/wav/wav.c:82
+#: Input/wav/wav.c:62
 #, c-format
 msgid "Wave Player %s"
 msgstr "Wave grotuvas %s"
 
-#, c-format
-msgid "OSS Driver %s"
-msgstr "OSS tvarkyklë %s"
-
-msgid "About OSS Driver"
-msgstr "Apie OSS Tvarkyklæ"
-
-msgid ""
-"XMMS OSS Driver\n"
-"\n"
-" This program is free software; you can redistribute it and/or modify\n"
-"it under the terms of the GNU General Public License as published by\n"
-"the Free Software Foundation; either version 2 of the License, or\n"
-"(at your option) any later version.\n"
-"\n"
-"This program is distributed in the hope that it will be useful,\n"
-"but WITHOUT ANY WARRANTY; without even the implied warranty of\n"
-"MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the\n"
-"GNU General Public License for more details.\n"
-"\n"
-"You should have received a copy of the GNU General Public License\n"
-"along with this program; if not, write to the Free Software\n"
-"Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307,\n"
-"USA."
-msgstr ""
-"XMMS OSS Tvarkyklë\n"
-"\n"
-"Ði programa yra laisva programinë áranga; tu gali platinti jà arba/ir\n"
-"keisti jà pagal GNU General Public License sàlygas, kurias paskelbë\n"
-"Free Software Foundation; arba 2 Licenzijos versijà, arba (pagal tavo \n"
-"pasirinkimà) bet kurià vëlesnæ versijà.\n"
-"\n"
-"Ði programa yra platinama, tikintis, kad ji bus naudinga, bet\n"
-"BE JOKIOS GARANTIJOS: netgi be numanomos garantijos \n"
-"VERTINGUMUI arba TINKAMUMUI KOKIAM NORS TIKSLUI.  Þiûrëk á\n"
-"GNU General Public License dël detaliø.\n"
-"\n"
-"Tu turëjai gauti GNU General Public License kopijà kartu su ðia programa;\n"
-"jeigu ne, paraðyk á Free Software Foundation, Inc., \n"
-"59 Temple Place - Suite 330, Boston, MA 02111-1307, USA."
-
-#, c-format
-msgid "Default (%s)"
-msgstr "Áprastas (%s)"
-
-msgid "Default"
-msgstr "Áprastas"
-
-msgid "OSS Driver configuration"
-msgstr "OSS tvarkyklës nustatymas"
-
-#: Output/alsa/configure.c:289
-msgid "Audio device:"
-msgstr "Garso árenginys:"
-
-msgid "Use alternate device:"
-msgstr "Naudoti alternatyvø árenginá:"
-
-#: Output/alsa/configure.c:334
-msgid "Mixer device:"
-msgstr "Mikðerio árenginys:"
-
-msgid "Devices"
-msgstr "Árenginiai"
-
-msgid "Buffer size (ms):"
-msgstr "Buferio dydis (ms):"
-
-msgid "Buffering"
-msgstr "Buferizavimas"
-
-msgid "Mixer Settings:"
-msgstr "Mikðerio parinktys:"
-
-msgid "Volume controls Master not PCM"
-msgstr "Garsumas keièia Master, o ne PCM"
-
-msgid "Mixer"
-msgstr "Mikðeris"
-
-#: Output/disk_writer/disk_writer.c:112
+#: Output/disk_writer/disk_writer.c:115
 #, c-format
 msgid "Disk Writer Plugin %s"
 msgstr "Raðymo á diskà áskiepis %s"
 
-#: Output/disk_writer/disk_writer.c:143
+#: Output/disk_writer/disk_writer.c:212
 msgid ""
 "You cannot use the Disk Writer plugin\n"
 "when you're running in realtime mode."
@@ -2143,152 +2039,24 @@ msgstr ""
 "Tu negali naudoti Raðymo á diskà áskiepio,\n"
 "kai XMMS veikia realaus laiko reþimu."
 
-#: Output/disk_writer/disk_writer.c:344
+#: Output/disk_writer/disk_writer.c:375
 msgid "Select the directory where you want to store the output files:"
 msgstr "Pasirink katalogà, á kurá raðyti iðvesties bylas:"
 
-#: Output/disk_writer/disk_writer.c:392
+#: Output/disk_writer/disk_writer.c:431
 msgid "Disk Writer Configuration"
 msgstr "Raðymo á diskà nustatymas"
 
-#: Output/disk_writer/disk_writer.c:421
+#: Output/disk_writer/disk_writer.c:459
 msgid "Don't strip file name extension"
 msgstr ""
 
-msgid "About ESounD Plugin"
-msgstr "Apie ESounD Pluginà"
-
-msgid ""
-"XMMS ESounD Plugin\n"
-"\n"
-" This program is free software; you can redistribute it and/or modify\n"
-"it under the terms of the GNU General Public License as published by\n"
-"the Free Software Foundation; either version 2 of the License, or\n"
-"(at your option) any later version.\n"
-"\n"
-"This program is distributed in the hope that it will be useful,\n"
-"but WITHOUT ANY WARRANTY; without even the implied warranty of\n"
-"MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the\n"
-"GNU General Public License for more details.\n"
-"\n"
-"You should have received a copy of the GNU General Public License\n"
-"along with this program; if not, write to the Free Software\n"
-"Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307,\n"
-"USA."
-msgstr ""
-"XMMS ESounD áskiepis\n"
-"\n"
-"Ði programa yra laisva programinë áranga; tu gali platinti jà arba/ir\n"
-"keisti jà pagal GNU General Public License sàlygas, kurias paskelbë\n"
-"Free Software Foundation; arba 2 Licenzijos versijà, arba (pagal tavo \n"
-"pasirinkimà) bet kurià vëlesnæ versijà.\n"
-"\n"
-"Ði programa yra platinama, tikintis, kad ji bus naudinga, bet\n"
-"BE JOKIOS GARANTIJOS: netgi be numanomos garantijos \n"
-"VERTINGUMUI arba TINKAMUMUI KOKIAM NORS TIKSLUI.  Þiûrëk á\n"
-"GNU General Public License dël detaliø.\n"
-"\n"
-"Tu turëjai gauti GNU General Public License kopijà kartu su ðia programa;\n"
-"jeigu ne, paraðyk á Free Software Foundation, Inc., \n"
-"59 Temple Place - Suite 330, Boston, MA 02111-1307, USA."
-
-msgid "ESD Plugin configuration"
-msgstr "ESD áskiepio nustatymas"
-
-msgid "Use remote host"
-msgstr "Naudoti nutolusá hostà"
-
-#, fuzzy
-msgid "Volume controls OSS mixer"
-msgstr "Garsumas keièia Master, o ne PCM"
-
-#, c-format
-msgid "eSound Output Plugin %s"
-msgstr "eSound iðvesties áskiepis %s"
-
-#, c-format
-msgid "Solaris audio plugin %s"
-msgstr "Solaris garso áskiepis %s"
-
-msgid "About Solaris Audio Driver"
-msgstr "Apie Solaris garso áskiepá"
-
-msgid ""
-"XMMS Solaris Audio Driver\n"
-"\n"
-"Written by John Riddoch (jr@scms.rgu.ac.uk)\n"
-"with help from many contributors."
-msgstr ""
-"XMMS Solaris garso tvarkyklë\n"
-"\n"
-"Paraðë John Riddoch <jr@scms.rgu.ac.uk>\n"
-"su daugelio þmoniø pagalba."
-
-#, c-format
-msgid "Default - %s"
-msgstr "Áprastas - %s"
-
-#, c-format
-msgid "Soundcard #%d - %s"
-msgstr "Garso plokðtë #%d - %s"
-
-msgid "Configure Solaris driver"
-msgstr "Nustatyti Solaris tvarkyklæ"
-
-msgid "Always use AUDIODEV environment variable"
-msgstr "Visada naudoti AUDIODEV aplinkos kintamàjá"
-
-msgid "Output ports:"
-msgstr "Iðvesties prievadai:"
-
-msgid "Line out"
-msgstr "Line out"
-
-msgid "Headphones"
-msgstr "Ausinës"
-
-msgid "Internal speaker"
-msgstr "Vidinis garsiakalbis"
-
-#, fuzzy
-msgid "About the Sun Driver"
-msgstr "Apie OSS Tvarkyklæ"
-
-msgid ""
-"XMMS BSD Sun Driver\n"
-"\n"
-"Copyright (c) 2001 CubeSoft Communications, Inc.\n"
-"Maintainer: <vedge at csoft.org>.\n"
-msgstr ""
-
-#, fuzzy
-msgid "Audio control device:"
-msgstr "Garso árenginys:"
-
-#, fuzzy
-msgid "Volume controls device:"
-msgstr "Garsumas keièia Master, o ne PCM"
-
-msgid "XMMS uses mixer exclusively."
-msgstr ""
-
-msgid "Status"
-msgstr ""
-
-#, fuzzy
-msgid "Sun driver configuration"
-msgstr "OSS tvarkyklës nustatymas"
-
-#, fuzzy, c-format
-msgid "BSD Sun Driver %s"
-msgstr "OSS tvarkyklë %s"
-
-#: Output/alsa/about.c:30
+#: Output/alsa/about.c:37
 #, fuzzy
 msgid "About ALSA Driver"
 msgstr "Apie OSS Tvarkyklæ"
 
-#: Output/alsa/about.c:31
+#: Output/alsa/about.c:38
 #, fuzzy
 msgid ""
 "XMMS ALSA Driver\n"
@@ -2330,96 +2098,104 @@ msgstr ""
 msgid "ALSA %s output plugin"
 msgstr "Iðvesties áskiepiai"
 
-#: Output/alsa/configure.c:153
+#: Output/alsa/configure.c:186
 msgid "Unknown soundcard"
 msgstr ""
 
-#: Output/alsa/configure.c:208
+#: Output/alsa/configure.c:241
 #, fuzzy, c-format
 msgid "Default PCM device (%s)"
 msgstr "Áprastas (%s)"
 
-#: Output/alsa/configure.c:275
+#: Output/alsa/configure.c:355
 #, fuzzy
 msgid "ALSA Driver configuration"
 msgstr "OSS tvarkyklës nustatymas"
 
-#: Output/alsa/configure.c:303
+#: Output/alsa/configure.c:376
+msgid "Audio device:"
+msgstr "Garso árenginys:"
+
+#: Output/alsa/configure.c:399
 #, fuzzy
 msgid "Mixer:"
 msgstr "Mikðeris"
 
-#: Output/alsa/configure.c:311
+#: Output/alsa/configure.c:410
 #, fuzzy
 msgid "Use software volume control"
 msgstr "Patylinti"
 
-#: Output/alsa/configure.c:321
+#: Output/alsa/configure.c:419
 #, fuzzy
 msgid "Mixer card:"
 msgstr "Mikðerio árenginys:"
 
-#: Output/alsa/configure.c:354
+#: Output/alsa/configure.c:430
+msgid "Mixer device:"
+msgstr "Mikðerio árenginys:"
+
+#: Output/alsa/configure.c:466
 #, fuzzy
 msgid "Device settings"
 msgstr "Mikðerio parinktys:"
 
-#: Output/alsa/configure.c:360
+#: Output/alsa/configure.c:475
 #, fuzzy
 msgid "Soundcard:"
 msgstr "Garso plokðtë #%d - %s"
 
-#: Output/alsa/configure.c:373 Output/alsa/configure.c:415
+#: Output/alsa/configure.c:497 Output/alsa/configure.c:542
 #, fuzzy
 msgid "Buffer time (ms):"
 msgstr "Buferio dydis (ms):"
 
-#: Output/alsa/configure.c:387
+#: Output/alsa/configure.c:508
 #, fuzzy
 msgid "Period time (ms):"
 msgstr "Buferio dydis (ms):"
 
-#: Output/alsa/configure.c:402
+#: Output/alsa/configure.c:520
 #, fuzzy
 msgid "XMMS:"
 msgstr "XMMS"
 
-#: Output/alsa/configure.c:430
+#: Output/alsa/configure.c:555
 msgid "Advanced settings"
 msgstr ""
 
-#: Visualization/blur_scope/blur_scope.c:62
+#: Visualization/blur_scope/blur_scope.c:64
 #, c-format
 msgid "Blur Scope %s"
 msgstr "Blur akiratis %s"
 
-#: Visualization/blur_scope/blur_scope.c:157
+#: Visualization/blur_scope/blur_scope.c:240
 msgid "Blur scope"
 msgstr "Blur akiratis"
 
-#: Visualization/blur_scope/config.c:68
+#: Visualization/blur_scope/config.c:69
 msgid "Color Entry"
 msgstr "Spalvos ávestis"
 
-#: Visualization/blur_scope/config.c:76
-#: Visualization/opengl_spectrum/configure.c:51
+#: Visualization/blur_scope/config.c:80
+#: Visualization/opengl_spectrum/configure.c:58
 msgid "Options:"
 msgstr "Parinktys:"
 
-#: Visualization/opengl_spectrum/configure.c:43
+#: Visualization/opengl_spectrum/configure.c:47
 msgid "OpenGL Spectrum configuration"
 msgstr "OpenGL spektro nustatymas"
 
-#: Visualization/opengl_spectrum/configure.c:57
+#: Visualization/opengl_spectrum/configure.c:70
 msgid "3DFX Fullscreen mode"
 msgstr "3DFX Viso ekrano reþimas"
 
-#: Visualization/opengl_spectrum/opengl_spectrum.c:123
-#: Visualization/opengl_spectrum/opengl_spectrum.c:124
+#: Visualization/opengl_spectrum/opengl_spectrum.c:117
+#: Visualization/opengl_spectrum/opengl_spectrum.c:118
 msgid "OpenGL Spectrum analyzer"
 msgstr "OpenGL Spektro analizë"
 
-#: Visualization/opengl_spectrum/opengl_spectrum.c:142
+#: Visualization/opengl_spectrum/opengl_spectrum.c:136
 #, c-format
 msgid "OpenGL Spectrum analyzer %s"
 msgstr "OpenGL Spektro analizë %s"
@@ -2429,115 +2205,381 @@ msgstr "OpenGL Spektro analizë %s"
 msgid "Simple spectrum analyzer %s"
 msgstr "Paprasta spektro analizë %s"
 
-#: Visualization/sanalyzer/spectrum.c:86
+#: Visualization/sanalyzer/spectrum.c:181
 msgid "Spectrum analyzer"
 msgstr "Spektro analizë"
 
-#: libxmms/titlestring.c:283
+#: libxmms/titlestring.c:264
 msgid "Performer/Artist"
 msgstr "Atlikëjas"
 
-#: libxmms/titlestring.c:284
+#: libxmms/titlestring.c:265
 msgid "Album"
 msgstr "Albumas"
 
-#: libxmms/titlestring.c:285
+#: libxmms/titlestring.c:266
 msgid "Genre"
 msgstr "Þanras"
 
-#: libxmms/titlestring.c:286
+#: libxmms/titlestring.c:267
 msgid "File name"
 msgstr "Bylos vardas"
 
-#: libxmms/titlestring.c:287
+#: libxmms/titlestring.c:268
 msgid "File path"
 msgstr "Bylos kelias"
 
-#: libxmms/titlestring.c:288
+#: libxmms/titlestring.c:269
 msgid "File extension"
 msgstr "Bylos plëtinys"
 
-#: libxmms/titlestring.c:289
+#: libxmms/titlestring.c:270
 msgid "Track name"
 msgstr "Takelio pavadinimas"
 
-#: libxmms/titlestring.c:290
+#: libxmms/titlestring.c:271
 msgid "Track number"
 msgstr "Takelio numeris"
 
-#: libxmms/titlestring.c:291
+#: libxmms/titlestring.c:272
 msgid "Date"
 msgstr "Data"
 
-#: libxmms/titlestring.c:292
+#: libxmms/titlestring.c:273
 msgid "Year"
 msgstr "Metai"
 
-#: libxmms/titlestring.c:293
+#: libxmms/titlestring.c:274
 msgid "Comment"
 msgstr "Komentaras"
 
-#: wmxmms/getopt.c:632 xmms/getopt.c:632
+#: prefs/main.c:81
+#, fuzzy
+msgid "Unable to open a display.\n"
+msgstr "negaliu atidaryti prievado ¥%s´ (%s)\n"
+
+#: prefs/main.c:87
+#, c-format
+msgid "XMMS is not running in session %d.\n"
+msgstr ""
+
+#: prefs/main.c:95
+#, c-format
+msgid "Preferences are already open for session %d.\n"
+msgstr ""
+
+#: prefs/main.c:104
+msgid "Unable to load plugin lists from the player.\n"
+msgstr ""
+
+#: prefs/main.c:112
+msgid "Unable to read preferences from the player.\n"
+msgstr ""
+
+#: prefs/prefs_options.c:41
+#, fuzzy
+msgid ""
+"Realtime priority is a way for XMMS to get a higher\n"
+"priority  for CPU time.  This might give less \"skips\".\n"
+"\n"
+"This requires that XMMS is run with root privileges and\n"
+"may, although it's very unusual, lock up your computer.\n"
+"Running XMMS with root privileges might also have other\n"
+"security implications.\n"
+"\n"
+"Using this feature is not recommended.\n"
+"To activate this you need to restart XMMS."
+msgstr ""
+"Realaus laiko prioritetas yra bûdas uþtikrinti, kad XMMS visada gaus \n"
+"tiek CPU laiko, kiek reikia dekoduoti garso bylas be jokiø trikiø.\n"
+"\n"
+"Tai reikalauja, kad XMMS bûtø leidþiama su root privilegijomis, ir\n"
+"gali, nors tai ir labai neáprasta, uþðaldyti tavo kompiuterá.\n"
+"\n"
+"Tu buvai perspëtas. Kad tai aktyvuotum, turi perleisti XMMS."
+
+#: prefs/prefs_options.c:147
+msgid "Read info on"
+msgstr "Skaityti info"
+
+#: prefs/prefs_options.c:149
+#, fuzzy
+msgid "play"
+msgstr "Groti"
+
+#: prefs/prefs_options.c:151
+msgid "Read song title and length only when starting to play"
+msgstr ""
+
+#: prefs/prefs_options.c:154
+msgid "demand"
+msgstr "parodant"
+
+#: prefs/prefs_options.c:156
+msgid "Read song title and length when the song is visible in the playlist"
+msgstr ""
+
+#: prefs/prefs_options.c:159
+msgid "load"
+msgstr "ákeliant"
+
+#: prefs/prefs_options.c:161
+msgid ""
+"Read song title and length as soon as the song is loaded to the playlist"
+msgstr ""
+
+#: prefs/prefs_options.c:164
+msgid "Allow multiple instances"
+msgstr "Leisti kelis ásikûnijimus"
+
+#: prefs/prefs_options.c:165
+msgid "Convert %20 to space"
+msgstr "Paversti %20 tarpais"
+
+#: prefs/prefs_options.c:166
+msgid "Always show clutterbar"
+msgstr "Visada rodyti mygtukø stulpelá"
+
+#: prefs/prefs_options.c:167
+msgid ""
+"The \"clutterbar\" is the row of buttons at the left side of the main window"
+msgstr ""
+
+#: prefs/prefs_options.c:168
+msgid "Convert underscore to space"
+msgstr "Paversti pabraukimus tarpais"
+
+#: prefs/prefs_options.c:169
+msgid "Save window positions"
+msgstr "Iðsaugoti langø vietas"
+
+#: prefs/prefs_options.c:170
+msgid "Dim titlebar when inactive"
+msgstr "Uþtemdyti pavadinimà, kai neaktyvus"
+
+#: prefs/prefs_options.c:171
+msgid "Show numbers in playlist"
+msgstr "Rodyti numerius grojaraðtyje"
+
+#: prefs/prefs_options.c:172
+#, fuzzy
+msgid "Sort \"Jump to file\" alphabetically"
+msgstr "Rikiuoti ¥Ðokti á bylà´ pagal abëcëlæ"
+
+#: prefs/prefs_options.c:173
+msgid "Equalizer doublesize linked"
+msgstr "Ekvalaizeris dvigubo dydþio, prilipintas"
+
+#: prefs/prefs_options.c:174
+msgid "Use realtime priority when available"
+msgstr "Naudoti realaus laiko prioritetà, kai ámanoma"
+
+#: prefs/prefs_options.c:175
+msgid "Run XMMS with higher priority (not recommended)"
+msgstr ""
+
+#: prefs/prefs_options.c:177
+msgid "Smooth title scroll"
+msgstr "Glodi pavadinimo slinktis"
+
+#: prefs/prefs_options.c:182
+msgid "Pause between songs for"
+msgstr "Daryti tarp dainø"
+
+#: prefs/prefs_options.c:188
+#, fuzzy
+msgid "seconds"
+msgstr "minuèiø:sekundþiø"
+
+#: prefs/prefs_options.c:194
+msgid "Snap windows at"
+msgstr "Èiuptelëti langus ið"
+
+#: prefs/prefs_options.c:196
+msgid ""
+"When moving windows around, snap them together, and towards screen edges at "
+"this distance"
+msgstr ""
+
+#: prefs/prefs_options.c:204
+msgid "pixels"
+msgstr "taðkeliø"
+
+#: prefs/prefs_options.c:208
+#, fuzzy
+msgid "Show window manager decorations"
+msgstr "Nepaslëpti langø tvarkyklës dekoracijø"
+
+#: prefs/prefs_options.c:209
+msgid "Use '\\' as a directory delimiter"
+msgstr "Naudoti ¥\\´ kaip katalogø skyriklá"
+
+#: prefs/prefs_options.c:210
+msgid ""
+"Recommended if you want to load playlists that were created in MS Windows"
+msgstr ""
+
+#: prefs/prefs_options.c:213
+msgid "Mouse Wheel adjusts Volume by (%)"
+msgstr "Pelës ratukas keièia garsumà kas (%)"
+
+#: prefs/prefs_options.c:225
+#, fuzzy
+msgid "Use meta-data in playlists"
+msgstr "Rodyti numerius grojaraðtyje"
+
+#: prefs/prefs_options.c:226
+msgid "Store information such as song title and length to playlists"
+msgstr ""
+
+#: prefs/prefs_options.c:236
+msgid "Select playlist font:"
+msgstr "Pasirink grojaraðèio ðriftà:"
+
+#: prefs/prefs_options.c:245
+msgid "Select main window font:"
+msgstr "Pasirink pagrindinio lango ðriftà:"
+
+#: prefs/prefs_options.c:263
+msgid "Use fontsets (Enable for multi-byte charset support)"
+msgstr "Naudoti fontsetus (Leisti keleto baitø kodavimø palaikymà)"
+
+#: prefs/prefs_options.c:282
+msgid "Main Window"
+msgstr "Pagrindinis langas"
+
+#: prefs/prefs_options.c:289
+msgid "Use X font"
+msgstr "Naudoti X ðriftà"
+
+#: prefs/prefs_options.c:328
+#, fuzzy
+msgid "Advanced Title Options"
+msgstr "Garsumas nustatomas:"
+
+#: prefs/prefs_options.c:335
+#, c-format
+msgid ""
+"%0.2n - Display a 0 padded 2 char long tracknumber\n"
+"\n"
+"For more details, please read the included README or http://www.xmms.org/"
+"docs/readme.php"
+msgstr ""
+
+#: prefs/prefs_plugin.c:305
+msgid "Input Plugins"
+msgstr "Ávesties áskiepiai"
+
+#: prefs/prefs_plugin.c:322
+msgid "Output Plugin"
+msgstr "Iðvesties áskiepiai"
+
+#: prefs/prefs_plugin.c:338 prefs/prefs_window.c:107
+msgid "General Plugins"
+msgstr "Bendrieji áskiepiai"
+
+#: prefs/prefs_plugin.c:354 prefs/prefs_window.c:117
+msgid "Visualization Plugins"
+msgstr "Vizualizacijos áskiepiai"
+
+#: prefs/prefs_plugin.c:370 prefs/prefs_window.c:102
+#, fuzzy
+msgid "Effects Plugins"
+msgstr "Efektø áskiepiai"
+
+#: prefs/prefs_window.c:32 prefs/prefs_window.c:75
+msgid "Preferences"
+msgstr "Nuostatos"
+
+#: prefs/prefs_window.c:33
+msgid "Unable to apply preferences to the player."
+msgstr ""
+
+#: prefs/prefs_window.c:97
+msgid "Audio I/O Plugins"
+msgstr "Garso I/O áskiepiai"
+
+#: prefs/prefs_window.c:125
+msgid "Fonts"
+msgstr "Ðriftai"
+
+#: prefs/prefplugin.c:118
+msgid " (enabled)"
+msgstr " (ájungtas)"
+
+#: prefs/prefplugin.c:120
+msgid " (disabled)"
+msgstr " (iðjungtas)"
+
+#: prefs/prefplugin.c:308
+msgid "Configure"
+msgstr "Nustatyti"
+
+#: prefs/prefplugin.c:318
+msgid "Enable plugin"
+msgstr "Naudoti áskiepá"
+
+#: wmxmms/getopt.c:393 xmms/getopt.c:393
 #, c-format
 msgid "%s: option `%s' is ambiguous\n"
 msgstr "%s: parinktis ¥%s´ yra nevienareikðmë\n"
 
-#: wmxmms/getopt.c:656 xmms/getopt.c:656
+#: wmxmms/getopt.c:414 xmms/getopt.c:414
 #, c-format
 msgid "%s: option `--%s' doesn't allow an argument\n"
 msgstr "%s: parinktis ¥--%s´ neleidþia nurodyti argumento\n"
 
-#: wmxmms/getopt.c:661 xmms/getopt.c:661
+#: wmxmms/getopt.c:418 xmms/getopt.c:418
 #, c-format
 msgid "%s: option `%c%s' doesn't allow an argument\n"
 msgstr "%s: parinktis ¥%c%s´ neleidþia nurodyti argumento\n"
 
-#: wmxmms/getopt.c:678 wmxmms/getopt.c:851 xmms/getopt.c:678 xmms/getopt.c:851
+#: wmxmms/getopt.c:435 wmxmms/getopt.c:583 xmms/getopt.c:435 xmms/getopt.c:583
 #, c-format
 msgid "%s: option `%s' requires an argument\n"
 msgstr "%s: parinktis ¥%s´ reikalauja argumento\n"
 
-#: wmxmms/getopt.c:707 xmms/getopt.c:707
+#: wmxmms/getopt.c:459 xmms/getopt.c:459
 #, c-format
 msgid "%s: unrecognized option `--%s'\n"
 msgstr "%s: neatpaþinta parinktis ¥--%s´\n"
 
-#: wmxmms/getopt.c:711 xmms/getopt.c:711
+#: wmxmms/getopt.c:462 xmms/getopt.c:462
 #, c-format
 msgid "%s: unrecognized option `%c%s'\n"
 msgstr "%s: neatpaþinta parinktis ¥%c%s´\n"
 
-#: wmxmms/getopt.c:737 xmms/getopt.c:737
+#: wmxmms/getopt.c:485 xmms/getopt.c:485
 #, c-format
 msgid "%s: illegal option -- %c\n"
 msgstr "%s: neteisëta parinktis -- %c\n"
 
-#: wmxmms/getopt.c:740 xmms/getopt.c:740
+#: wmxmms/getopt.c:488 xmms/getopt.c:488
 #, c-format
 msgid "%s: invalid option -- %c\n"
 msgstr "%s: negaliojanti parinktis -- %c\n"
 
-#: wmxmms/getopt.c:770 wmxmms/getopt.c:900 xmms/getopt.c:770 xmms/getopt.c:900
+#: wmxmms/getopt.c:513 wmxmms/getopt.c:627 xmms/getopt.c:513 xmms/getopt.c:627
 #, c-format
 msgid "%s: option requires an argument -- %c\n"
 msgstr "%s: parinktis reikalauja argumento -- %c\n"
 
-#: wmxmms/getopt.c:817 xmms/getopt.c:817
+#: wmxmms/getopt.c:551 xmms/getopt.c:551
 #, c-format
 msgid "%s: option `-W %s' is ambiguous\n"
 msgstr "%s: parinktis ¥-W %s´ nevienareikðmë\n"
 
-#: wmxmms/getopt.c:835 xmms/getopt.c:835
+#: wmxmms/getopt.c:567 xmms/getopt.c:567
 #, c-format
 msgid "%s: option `-W %s' doesn't allow an argument\n"
 msgstr "%s: parinktis ¥-W %s´ neleidþia nurodyti argumento\n"
 
-#: wmxmms/wmxmms.c:667
+#: wmxmms/wmxmms.c:798
 #, c-format
 msgid "ERROR: Couldn't find %s\n"
 msgstr "KLAIDA: negaliu rasti %s\n"
 
-#: wmxmms/wmxmms.c:705
+#: wmxmms/wmxmms.c:855
 #, c-format
 msgid ""
 "Usage: %s [options]\n"
@@ -2568,1025 +2610,1098 @@ msgstr ""
 "-v, --version\t\tParodyti versijos informacijà ir iðeiti\n"
 "\n"
 
-#: xmms/about.c:28
+#: xmms/about.c:25
 msgid "Main Programming:"
 msgstr "Pagrindinis programavimas:"
 
-#: xmms/about.c:29
+#: xmms/about.c:26
 msgid "Peter Alm"
 msgstr "Peter Alm"
 
-#: xmms/about.c:31
+#: xmms/about.c:28
 msgid "Additional Programming:"
 msgstr "Papildomas programavimas:"
 
-#: xmms/about.c:33 xmms/about.c:181
+#: xmms/about.c:29 xmms/about.c:163
 #, fuzzy
 msgid "Haavard Kvaalen"
 msgstr "Håvard Kvålen"
 
-#: xmms/about.c:34
+#: xmms/about.c:30
 msgid "Derrik Pates"
 msgstr "Derrik Pates"
 
-#: xmms/about.c:36
+#: xmms/about.c:32
 msgid "With Additional Help:"
 msgstr "Su papildoma pagalba ið:"
 
-#: xmms/about.c:37
+#: xmms/about.c:33
 msgid "Tony Arcieri"
 msgstr ""
 
-#: xmms/about.c:38
+#: xmms/about.c:34
 msgid "Sean Atkinson"
 msgstr "Sean Atkinson"
 
-#: xmms/about.c:39 xmms/about.c:136
+#: xmms/about.c:35 xmms/about.c:122
 msgid "Jorn Baayen"
 msgstr "Jorn Baayen"
 
-#: xmms/about.c:40
+#: xmms/about.c:36
 msgid "James M. Cape"
 msgstr "James M. Cape"
 
-#: xmms/about.c:41
+#: xmms/about.c:37
 msgid "Anders Carlsson (effect plugins)"
 msgstr "Anders Carlsson (efektø áskiepiai)"
 
-#: xmms/about.c:42
+#: xmms/about.c:38
 msgid "Chun-Chung Chen (xfont patch)"
 msgstr "Chun-Chung Chen (xfont lopas)"
 
-#: xmms/about.c:43
+#: xmms/about.c:39
 msgid "Tim Ferguson (joystick plugin)"
 msgstr "Tim Ferguson (vairalazdës áskiepis)"
 
-#: xmms/about.c:44
+#: xmms/about.c:40
 msgid "Ben Gertzfield"
 msgstr "Ben Gertzfield"
 
-#: xmms/about.c:45
+#: xmms/about.c:41
 msgid "Vesa Halttunen"
 msgstr "Vesa Halttunen"
 
-#: xmms/about.c:46
+#: xmms/about.c:42
 msgid "Logan Hanks"
 msgstr "Logan Hanks"
 
-#: xmms/about.c:47
+#: xmms/about.c:43
 msgid "Eric L. Hernes (FreeBSD patches)"
 msgstr "Eric L. Hernes (FreeBSD pataisymai)"
 
-#: xmms/about.c:48
+#: xmms/about.c:44
 msgid "Ville Herva"
 msgstr "Ville Herva"
 
-#: xmms/about.c:49
+#: xmms/about.c:45
 msgid "Ian 'Hixie' Hickson"
 msgstr ""
 
-#: xmms/about.c:50
+#: xmms/about.c:46
 msgid "higway (MMX)"
 msgstr ""
 
-#: xmms/about.c:51
+#: xmms/about.c:47
 msgid "Michael Hipp and others (MPG123 engine)"
 msgstr "Michael Hipp ir kitø (MPG123 variklis)"
 
-#: xmms/about.c:53
+#: xmms/about.c:48
 #, fuzzy
 msgid "Olle Hallnas (compiling fixes)"
 msgstr "Olle Hällnäs (kompiliavimo pataisymai)"
 
-#: xmms/about.c:55
+#: xmms/about.c:49
 msgid "Matti Hamalainen"
 msgstr ""
 
-#: xmms/about.c:56
+#: xmms/about.c:50
 msgid "David Jacoby"
 msgstr "David Jacoby"
 
-#: xmms/about.c:57
+#: xmms/about.c:51
 #, fuzzy
 msgid "Osamu Kayasono (3DNow!/MMX)"
 msgstr "Osamu Kayasono (3DNow!)"
 
-#: xmms/about.c:58
+#: xmms/about.c:52
 msgid "Lyle B Kempler"
 msgstr "Lyle B Kempler"
 
-#: xmms/about.c:59
+#: xmms/about.c:53
 msgid "J. Nick Koston (MikMod plugin)"
 msgstr "J. Nick Koston (MikMod áskiepis)"
 
-#: xmms/about.c:60
+#: xmms/about.c:54
 msgid "Aaron Lehmann"
 msgstr "Aaron Lehmann"
 
-#: xmms/about.c:61
+#: xmms/about.c:55
 msgid "Johan Levin (echo + stereo plugin)"
 msgstr "Johan Levin (echo + stereo áskiepiai)"
 
-#: xmms/about.c:62
+#: xmms/about.c:56
 msgid "Eric Lindvall"
 msgstr "Eric Lindvall"
 
-#: xmms/about.c:63 xmms/about.c:154
+#: xmms/about.c:57 xmms/about.c:138
 msgid "Colin Marquardt"
 msgstr "Colin Marquardt"
 
-#: xmms/about.c:64
+#: xmms/about.c:58
 msgid "Willem Monsuwe"
 msgstr "Willem Monsuwe"
 
-#: xmms/about.c:65
+#: xmms/about.c:59
 msgid "Heikki Orsila"
 msgstr ""
 
-#: xmms/about.c:66
+#: xmms/about.c:60
 msgid "Gian-Carlo Pascutto"
 msgstr ""
 
-#: xmms/about.c:67
+#: xmms/about.c:61
 msgid "John Riddoch (Solaris plugin)"
 msgstr "John Riddoch (Solaris áskiepis)"
 
-#: xmms/about.c:68
+#: xmms/about.c:62
 msgid "Josip Rodin"
 msgstr ""
 
-#: xmms/about.c:69
+#: xmms/about.c:63
 msgid "Pablo Saratxaga (i18n)"
 msgstr "Pablo Saratxaga (i18n)"
 
-#: xmms/about.c:70
+#: xmms/about.c:64
 msgid "Carl van Schaik (pro logic plugin)"
 msgstr "Carl van Schaik (pro logic áskiepis)"
 
-#: xmms/about.c:72
+#: xmms/about.c:65
 #, fuzzy
 msgid "Joerg Schuler"
 msgstr "Jörg Schuler"
 
-#: xmms/about.c:73
+#: xmms/about.c:66
 msgid "Charles Sielski (irman plugin)"
 msgstr "Charles Sielski (IRMan áskiepis)"
 
-#: xmms/about.c:74 xmms/about.c:182
+#: xmms/about.c:67 xmms/about.c:164
 msgid "Espen Skoglund"
 msgstr "Espen Skoglund"
 
-#: xmms/about.c:75
+#: xmms/about.c:68
 msgid "Matthieu Sozeau (ALSA plugin)"
 msgstr ""
 
-#: xmms/about.c:76
+#: xmms/about.c:69
 msgid "Kimura Takuhiro (3DNow!)"
 msgstr "Kimura Takuhiro (3DNow!)"
 
-#: xmms/about.c:77
+#: xmms/about.c:70
 msgid "Zinx Verituse"
 msgstr "Zinx Verituse"
 
-#: xmms/about.c:78
+#: xmms/about.c:71
 msgid "Ryan Weaver (RPMs among other things)"
 msgstr "Ryan Weaver (RPM'ai ir kiti dalykai)"
 
-#: xmms/about.c:79
+#: xmms/about.c:72
 msgid "Chris Wilson"
 msgstr "Chris Wilson"
 
-#: xmms/about.c:80
+#: xmms/about.c:73
 msgid "Dave Yearke"
 msgstr "Dave Yearke"
 
-#: xmms/about.c:81
+#: xmms/about.c:74
 msgid "Stephan K. Zitz"
 msgstr "Stephan K. Zitz"
 
-#: xmms/about.c:83
+#: xmms/about.c:76
 #, fuzzy
 msgid "Default skin:"
 msgstr "Áprastas (%s)"
 
-#: xmms/about.c:84
+#: xmms/about.c:77
 msgid "Leonard \"Blayde\" Tan"
 msgstr ""
 
-#: xmms/about.c:85
+#: xmms/about.c:78
 msgid "Robin Sylvestre (Equalizer and Playlist)"
 msgstr ""
 
-#: xmms/about.c:86
+#: xmms/about.c:79
 msgid "Thomas Nilsson (New titles and cleanups)"
 msgstr ""
 
-#: xmms/about.c:88
+#: xmms/about.c:81
 msgid "Homepage and Graphics:"
 msgstr "Svetainë ir grafika:"
 
-#: xmms/about.c:89 xmms/about.c:206
+#: xmms/about.c:82 xmms/about.c:186
 msgid "Thomas Nilsson"
 msgstr "Thomas Nilsson"
 
-#: xmms/about.c:91
+#: xmms/about.c:84
 msgid "Support and Docs:"
 msgstr "Palaikymas ir dokumentai:"
 
-#: xmms/about.c:93 xmms/about.c:205
+#: xmms/about.c:85 xmms/about.c:185
 #, fuzzy
 msgid "Olle Hallnas"
 msgstr "Olle Hällnäs"
 
-#: xmms/about.c:98
+#: xmms/about.c:90
 msgid "Afrikaans:"
 msgstr "Afrikieèiø:"
 
-#: xmms/about.c:100
+#: xmms/about.c:91
 #, fuzzy
 msgid "Schalk W. Cronje"
 msgstr "Schalk W. Cronjé "
 
-#: xmms/about.c:101
+#: xmms/about.c:92
 #, fuzzy
 msgid "Albanian:"
 msgstr "Albumas:"
 
-#: xmms/about.c:102
+#: xmms/about.c:93
 #, fuzzy
 msgid "Naim Daka"
 msgstr "Nazmi Savga"
 
-#: xmms/about.c:103
+#: xmms/about.c:94
 msgid "Azerbaijani:"
 msgstr "Azerbaidþanieèiø:"
 
-#: xmms/about.c:105
+#: xmms/about.c:95
 msgid "Metin Amiroff"
 msgstr ""
 
-#: xmms/about.c:107
+#: xmms/about.c:96
 msgid "Vasif Ismailoglu"
 msgstr "Vasif Ismailoglu"
 
-#: xmms/about.c:108
+#: xmms/about.c:97
 msgid "Basque:"
 msgstr ""
 
-#: xmms/about.c:110
+#: xmms/about.c:98
 msgid "Inigo Salvador Azurmendi"
 msgstr ""
 
-#: xmms/about.c:111
+#: xmms/about.c:99
 #, fuzzy
 msgid "Belarusian:"
 msgstr "Bulgarø:"
 
-#: xmms/about.c:112
+#: xmms/about.c:100
 msgid "Smaliakou Zmicer"
 msgstr ""
 
-#: xmms/about.c:113
+#: xmms/about.c:101
 #, fuzzy
 msgid "Bosnian:"
 msgstr "Rumunø:"
 
-#: xmms/about.c:115
+#: xmms/about.c:102
 msgid "Amila Akagic"
 msgstr ""
 
-#: xmms/about.c:116
+#: xmms/about.c:103
 msgid "Grabovica Eldin"
 msgstr ""
 
-#: xmms/about.c:116
+#: xmms/about.c:103
 msgid "Vedran Ljubovic"
 msgstr ""
 
-#: xmms/about.c:117
+#: xmms/about.c:104
 msgid "Brazilian Portuguese:"
 msgstr "Brazilø portugalø:"
 
-#: xmms/about.c:118
+#: xmms/about.c:105
 msgid "Juan Carlos Castro y Castro"
 msgstr "Juan Carlos Castro y Castro"
 
-#: xmms/about.c:119
+#: xmms/about.c:106
 msgid "Bulgarian:"
 msgstr "Bulgarø:"
 
-#: xmms/about.c:120
+#: xmms/about.c:107
 msgid "Boyan Ivanov"
 msgstr ""
 
-#: xmms/about.c:120
+#: xmms/about.c:107
 msgid "Yovko D. Lambrev"
 msgstr "Yovko D. Lambrev"
 
-#: xmms/about.c:121
+#: xmms/about.c:108
 msgid "Catalan:"
 msgstr "Katalonø:"
 
-#: xmms/about.c:122
+#: xmms/about.c:109
 msgid "Albert Astals Cid"
 msgstr ""
 
-#: xmms/about.c:122
+#: xmms/about.c:109
 msgid "Quico Llach"
 msgstr "Quico Llach"
 
-#: xmms/about.c:122 xmms/about.c:201
+#: xmms/about.c:109 xmms/about.c:182
 msgid "Jordi Mallach"
 msgstr ""
 
-#: xmms/about.c:123
+#: xmms/about.c:110
 msgid "Chinese:"
 msgstr "Kinø:"
 
-#: xmms/about.c:124
+#: xmms/about.c:111
 msgid "Chun-Chung Chen"
 msgstr "Chun-Chung Chen"
 
-#: xmms/about.c:124
+#: xmms/about.c:111
 msgid "Jouston Huang"
 msgstr "Jouston Huang"
 
-#: xmms/about.c:124
+#: xmms/about.c:111
 msgid "Andrew Lee"
 msgstr "Andrew Lee"
 
-#: xmms/about.c:125
+#: xmms/about.c:112
 msgid "Chih-Wei Huang"
 msgstr "Chih-Wei Huang"
 
-#: xmms/about.c:125
+#: xmms/about.c:112
 msgid "Shiyu Tang"
 msgstr ""
 
-#: xmms/about.c:125
+#: xmms/about.c:112
 msgid "Danny Zeng"
 msgstr "Danny Zeng"
 
-#: xmms/about.c:126
+#: xmms/about.c:113
 msgid "Croatian:"
 msgstr "Kroatø:"
 
-#: xmms/about.c:127
+#: xmms/about.c:114
 msgid "Vlatko Kosturjak"
 msgstr "Vlatko Kosturjak"
 
-#: xmms/about.c:127
+#: xmms/about.c:114
 msgid "Vladimir Vuksan"
 msgstr "Vladimir Vuksan"
 
-#: xmms/about.c:128
+#: xmms/about.c:115
 msgid "Czech:"
 msgstr "Èekø:"
 
-#: xmms/about.c:130
+#: xmms/about.c:116
 #, fuzzy
 msgid "Vladimir Marek"
 msgstr "Vladimir Marek"
 
-#: xmms/about.c:131
+#: xmms/about.c:117
 msgid "Radek Vybiral"
 msgstr "Radek Vybiral"
 
-#: xmms/about.c:132
+#: xmms/about.c:118
 msgid "Danish:"
 msgstr "Danø:"
 
-#: xmms/about.c:133
+#: xmms/about.c:119
 msgid "Nikolaj Berg Amondsen"
 msgstr "Nikolaj Berg Amondsen"
 
-#: xmms/about.c:133
+#: xmms/about.c:119
 msgid "Troels Liebe Bentsen"
 msgstr "Troels Liebe Bentsen"
 
-#: xmms/about.c:134
+#: xmms/about.c:120
 msgid "Kenneth Christiansen"
 msgstr "Kenneth Christiansen"
 
-#: xmms/about.c:134
+#: xmms/about.c:120
 msgid "Keld Simonsen"
 msgstr "Keld Simonsen"
 
-#: xmms/about.c:135
+#: xmms/about.c:121
 msgid "Dutch:"
 msgstr "Olandø:"
 
-#: xmms/about.c:136
+#: xmms/about.c:122
 msgid "Bart Coppens"
 msgstr ""
 
-#: xmms/about.c:136
+#: xmms/about.c:122
 msgid "Wilmer van der Gaast"
 msgstr ""
 
-#: xmms/about.c:137
+#: xmms/about.c:123
 msgid "Tom Laermans"
 msgstr "Tom Laermans"
 
-#: xmms/about.c:138
+#: xmms/about.c:124
 msgid "Esperanto:"
 msgstr "Esperanto:"
 
-#: xmms/about.c:139
+#: xmms/about.c:125
 msgid "D. Dale Gulledge"
 msgstr "D. Dale Gulledge"
 
-#: xmms/about.c:140
+#: xmms/about.c:126
 #, fuzzy
 msgid "Estonian:"
 msgstr "Rumunø:"
 
-#: xmms/about.c:141
+#: xmms/about.c:127
 msgid "Marek Laane"
 msgstr ""
 
-#: xmms/about.c:142
+#: xmms/about.c:128
 #, fuzzy
 msgid "Finnish:"
 msgstr "Danø:"
 
-#: xmms/about.c:143
+#: xmms/about.c:129
 #, fuzzy
 msgid "Thomas Backlund"
 msgstr "Thomas Nilsson"
 
-#: xmms/about.c:143
+#: xmms/about.c:129
 msgid "Matias Griese"
 msgstr ""
 
-#: xmms/about.c:144
+#: xmms/about.c:130
 msgid "French:"
 msgstr "Prancûzø:"
 
-#: xmms/about.c:145
+#: xmms/about.c:131
 #, fuzzy
 msgid "Arnaud Boissinot"
 msgstr "Arpad Biro"
 
-#: xmms/about.c:145
+#: xmms/about.c:131
 msgid "Eric Fernandez-Bellot"
 msgstr "Eric Fernandez-Bellot"
 
-#: xmms/about.c:146
+#: xmms/about.c:132
 msgid "Galician:"
 msgstr "Galø:"
 
-#: xmms/about.c:148
+#: xmms/about.c:133
 #, fuzzy
 msgid "Alberto Garcia"
 msgstr "Alberto García"
 
-#: xmms/about.c:150
+#: xmms/about.c:134
 #, fuzzy
 msgid "David Fernandez Vaamonde"
 msgstr "David Fernandez Vaamonde"
 
-#: xmms/about.c:151
+#: xmms/about.c:135
 #, fuzzy
 msgid "Georgian:"
 msgstr "Vokieèiø:"
 
-#: xmms/about.c:152
+#: xmms/about.c:136
 msgid "Aiet Kolkhi"
 msgstr ""
 
-#: xmms/about.c:153
+#: xmms/about.c:137
 msgid "German:"
 msgstr "Vokieèiø:"
 
-#: xmms/about.c:154
+#: xmms/about.c:138
 msgid "Stefan Siegel"
 msgstr "Stefan Siegel"
 
-#: xmms/about.c:155
+#: xmms/about.c:139
 msgid "Greek:"
 msgstr "Graikø:"
 
-#: xmms/about.c:156
+#: xmms/about.c:140
 msgid "Kyritsis Athanasios"
 msgstr "Kyritsis Athanasios"
 
-#: xmms/about.c:157
+#: xmms/about.c:141
 msgid "Hungarian:"
 msgstr "Vengrø:"
 
-#: xmms/about.c:158
+#: xmms/about.c:142
 msgid "Arpad Biro"
 msgstr "Arpad Biro"
 
-#: xmms/about.c:159
+#: xmms/about.c:143
 msgid "Indonesian:"
 msgstr "Indonezieèiø:"
 
-#: xmms/about.c:160
+#: xmms/about.c:144
 msgid "Budi Rachmanto"
 msgstr "Budi Rachmanto"
 
-#: xmms/about.c:161
+#: xmms/about.c:145
 msgid "Irish:"
 msgstr "Airiø:"
 
-#: xmms/about.c:162
+#: xmms/about.c:146
 msgid "Alastair McKinstry"
 msgstr "Alastair McKinstry"
 
-#: xmms/about.c:163
+#: xmms/about.c:147
 msgid "Italian:"
 msgstr "Italø:"
 
-#: xmms/about.c:164
+#: xmms/about.c:148
 msgid "Paolo Lorenzin"
 msgstr "Paolo Lorenzin"
 
-#: xmms/about.c:164
+#: xmms/about.c:148
 msgid "Daniele Pighin"
 msgstr ""
 
-#: xmms/about.c:165
+#: xmms/about.c:149
 msgid "Japanese:"
 msgstr "Japonø:"
 
-#: xmms/about.c:166
+#: xmms/about.c:150
 msgid "Hiroshi Takekawa"
 msgstr "Hiroshi Takekawa"
 
-#: xmms/about.c:167
+#: xmms/about.c:151
 msgid "Korean:"
 msgstr "Korëjieèiø:"
 
-#: xmms/about.c:168
+#: xmms/about.c:152
 msgid "Jaegeum Choe"
 msgstr "Jaegeum Choe"
 
-#: xmms/about.c:168
+#: xmms/about.c:152
 msgid "Sang-Jin Hwang"
 msgstr "Sang-Jin Hwang"
 
-#: xmms/about.c:168
+#: xmms/about.c:152
 msgid "Byeong-Chan Kim"
 msgstr "Byeong-Chan Kim"
 
-#: xmms/about.c:169
+#: xmms/about.c:153
 msgid "Man-Yong Lee"
 msgstr "Man-Yong Lee"
 
-#: xmms/about.c:170
+#: xmms/about.c:154
 msgid "Lithuanian:"
 msgstr "Lietuviø:"
 
-#: xmms/about.c:171
+#: xmms/about.c:155
 msgid "Gediminas Paulauskas"
 msgstr "Gediminas Paulauskas"
 
-#: xmms/about.c:172
+#: xmms/about.c:156
 msgid "Latvian:"
 msgstr "Latviø:"
 
-#: xmms/about.c:174
+#: xmms/about.c:157
 msgid "Juris Kudins"
 msgstr ""
 
-#: xmms/about.c:175
+#: xmms/about.c:158
 msgid "Vitauts Stochka"
 msgstr "Vitauts Stochka"
 
-#: xmms/about.c:176
+#: xmms/about.c:159
 #, fuzzy
 msgid "Malay:"
 msgstr "Groti"
 
-#: xmms/about.c:177
+#: xmms/about.c:160
 msgid "Muhammad Najmi Ahmad Zabidi"
 msgstr ""
 
-#: xmms/about.c:178
+#: xmms/about.c:161
 msgid "Norwegian:"
 msgstr "Norvegø:"
 
-#: xmms/about.c:180
+#: xmms/about.c:162
 #, fuzzy
 msgid "Andreas Bergstrom"
 msgstr "Andreas Bergstrom"
 
-#: xmms/about.c:181
+#: xmms/about.c:163
 msgid "Terje Bjerkelia"
 msgstr "Terje Bjerkelia"
 
-#: xmms/about.c:181
+#: xmms/about.c:163
 msgid "Roy-Magne Mo"
 msgstr ""
 
-#: xmms/about.c:183
+#: xmms/about.c:165
 msgid "Polish:"
 msgstr "Lenkø:"
 
-#: xmms/about.c:184
+#: xmms/about.c:166
 msgid "Grzegorz Kowal"
 msgstr "Grzegorz Kowal"
 
-#: xmms/about.c:185
+#: xmms/about.c:167
 msgid "Portuguese:"
 msgstr "Portugalø:"
 
-#: xmms/about.c:186
+#: xmms/about.c:168
 msgid "Jorge Costa"
 msgstr "Jorge Costa"
 
-#: xmms/about.c:187
+#: xmms/about.c:169
 msgid "Romanian:"
 msgstr "Rumunø:"
 
-#: xmms/about.c:188
+#: xmms/about.c:170
 msgid "Florin Grad"
 msgstr "Florin Grad"
 
-#: xmms/about.c:190
+#: xmms/about.c:171
 msgid "Misu Moldovan"
 msgstr "Misu Moldovan"
 
-#: xmms/about.c:191
+#: xmms/about.c:172
 msgid "Russian:"
 msgstr "Rusø:"
 
-#: xmms/about.c:192
+#: xmms/about.c:173
 msgid "Valek Filippov"
 msgstr "Valek Filippov"
 
-#: xmms/about.c:192
+#: xmms/about.c:173
 msgid "Alexandr P. Kovalenko"
 msgstr "Alexandr P. Kovalenko"
 
-#: xmms/about.c:193
+#: xmms/about.c:174
 msgid "Maxim Koshelev"
 msgstr "Maxim Koshelev"
 
-#: xmms/about.c:193
+#: xmms/about.c:174
 msgid "Aleksey Smirnov"
 msgstr "Aleksey Smirnov"
 
-#: xmms/about.c:194
+#: xmms/about.c:175
 msgid "Serbian:"
 msgstr "Serbø:"
 
-#: xmms/about.c:195
+#: xmms/about.c:176
 msgid "Tomislav Jankovic"
 msgstr "Tomislav Jankovic"
 
-#: xmms/about.c:196
+#: xmms/about.c:177
 msgid "Slovak:"
 msgstr "Slovakø:"
 
-#: xmms/about.c:197
+#: xmms/about.c:178
 msgid "Pavol Cvengros"
 msgstr "Pavol Cvengros"
 
-#: xmms/about.c:198
+#: xmms/about.c:179
 #, fuzzy
 msgid "Slovenian:"
 msgstr "Slovakø:"
 
-#: xmms/about.c:199
+#: xmms/about.c:180
 msgid "Tadej Panjtar"
 msgstr ""
 
-#: xmms/about.c:199
+#: xmms/about.c:180
 msgid "Tomas Hornocek"
 msgstr "Tomas Hornocek"
 
-#: xmms/about.c:199
+#: xmms/about.c:180
 msgid "Jan Matis"
 msgstr "Jan Matis"
 
-#: xmms/about.c:200
+#: xmms/about.c:181
 msgid "Spanish:"
 msgstr "Ispanø:"
 
-#: xmms/about.c:201
+#: xmms/about.c:182
 msgid "Fabian Mandelbaum"
 msgstr "Fabian Mandelbaum"
 
-#: xmms/about.c:203
+#: xmms/about.c:183
 #, fuzzy
 msgid "Juan Manuel Garcia Molina"
 msgstr "Juan Manuel Garcia Molina"
 
-#: xmms/about.c:204
+#: xmms/about.c:184
 msgid "Swedish:"
 msgstr "Ðvedø:"
 
-#: xmms/about.c:205
+#: xmms/about.c:185
 msgid "David Hedbor"
 msgstr "David Hedbor"
 
-#: xmms/about.c:206
+#: xmms/about.c:186
 msgid "Christian Rose"
 msgstr "Christian Rose"
 
-#: xmms/about.c:206
+#: xmms/about.c:186
 msgid "Fuad Sabanovic"
 msgstr "Fuad Sabanovic"
 
-#: xmms/about.c:207
+#: xmms/about.c:187
 msgid "Tajik:"
 msgstr ""
 
-#: xmms/about.c:208
+#: xmms/about.c:188
 msgid "Roger Kovacs"
 msgstr ""
 
-#: xmms/about.c:208
+#: xmms/about.c:188
 msgid "Dilshod Marupov"
 msgstr ""
 
-#: xmms/about.c:209
+#: xmms/about.c:189
 msgid "Thai:"
 msgstr ""
 
-#: xmms/about.c:210
+#: xmms/about.c:190
 msgid "Pramote Khuwijitjaru"
 msgstr ""
 
-#: xmms/about.c:210
+#: xmms/about.c:190
 msgid "Supphachoke Suntiwichaya"
 msgstr ""
 
-#: xmms/about.c:211
+#: xmms/about.c:191
 msgid "Turkish:"
 msgstr "Turkø:"
 
-#: xmms/about.c:212
+#: xmms/about.c:192
 msgid "Nazmi Savga"
 msgstr "Nazmi Savga"
 
-#: xmms/about.c:214
+#: xmms/about.c:193
 #, fuzzy
 msgid "Omer Fadil Usta"
 msgstr "Ömer Fadil Usta"
 
-#: xmms/about.c:215
+#: xmms/about.c:194
 msgid "Ukrainian:"
 msgstr "Ukrainieèiø:"
 
-#: xmms/about.c:216
+#: xmms/about.c:195
 msgid "Dmytro Koval'ov"
 msgstr "Dmytro Koval'ov"
 
-#: xmms/about.c:217
+#: xmms/about.c:196
 msgid "Uzbek:"
 msgstr ""
 
-#: xmms/about.c:218
+#: xmms/about.c:197
 msgid "Mashrab Kuvatov"
 msgstr ""
 
-#: xmms/about.c:219
+#: xmms/about.c:198
 #, fuzzy
 msgid "Vietnamese:"
 msgstr "Bylos vardas:"
 
-#: xmms/about.c:220
+#: xmms/about.c:199
 msgid "Trinh Minh Thanh"
 msgstr ""
 
-#: xmms/about.c:221
+#: xmms/about.c:200
 msgid "Walloon:"
 msgstr "Valonø:"
 
-#: xmms/about.c:222
+#: xmms/about.c:201
 msgid "Lucyin Mahin"
 msgstr "Lucyin Mahin"
 
-#: xmms/about.c:222
+#: xmms/about.c:201
 msgid "Pablo Saratxaga"
 msgstr "Pablo Saratxaga"
 
-#: xmms/about.c:223
+#: xmms/about.c:202
 #, fuzzy
 msgid "Welsh:"
 msgstr "Lenkø:"
 
-#: xmms/about.c:224
+#: xmms/about.c:203
 msgid "Rhoslyn Prys"
 msgstr ""
 
-#: xmms/about.c:288
+#: xmms/about.c:285
 msgid "About XMMS"
 msgstr "Apie XMMS"
 
-#: xmms/about.c:320
+#: xmms/about.c:314
 #, c-format
 msgid "XMMS %s - Cross platform multimedia player"
 msgstr "XMMS %s - Multimedijos grotuvas daugeliui platformø"
 
-#: xmms/about.c:327
+#: xmms/about.c:321
 #, fuzzy
 msgid "Copyright (C) 1997-2004 4Front Technologies and The XMMS Team"
 msgstr "Copyright (C) 1997-2004 4Front Technologies"
 
-#: xmms/about.c:337
+#: xmms/about.c:332
 msgid "Credits"
 msgstr "Padëka"
 
-#: xmms/about.c:342
+#: xmms/about.c:337
 msgid "Translators"
 msgstr "Vertëjai"
 
-#: xmms/eq_slider.c:61
+#: xmms/cmdline.c:47
+#, c-format
+msgid ""
+"Usage: xmms [options] [files] ...\n"
+"\n"
+"Options:\n"
+"--------\n"
+msgstr ""
+
+#: xmms/cmdline.c:51
+#, c-format
+msgid "Display this text and exit."
+msgstr ""
+
+#: xmms/cmdline.c:53
+#, c-format
+msgid "Select XMMS session (Default: 0)"
+msgstr ""
+
+#: xmms/cmdline.c:55
+#, fuzzy, c-format
+msgid "Skip backwards in playlist"
+msgstr "Rodyti numerius grojaraðtyje"
+
+#: xmms/cmdline.c:57
+#, c-format
+msgid "Start playing current playlist"
+msgstr ""
+
+#: xmms/cmdline.c:59
+#, fuzzy, c-format
+msgid "Pause current song"
+msgstr "Daryti tarp dainø"
+
+#: xmms/cmdline.c:61
+#, c-format
+msgid "Stop current song"
+msgstr ""
+
+#: xmms/cmdline.c:63
+#, c-format
+msgid "Pause if playing, play otherwise"
+msgstr ""
+
+#: xmms/cmdline.c:65
+#, fuzzy, c-format
+msgid "Skip forward in playlist"
+msgstr "Rodyti numerius grojaraðtyje"
+
+#: xmms/cmdline.c:67
+#, c-format
+msgid "Don't clear the playlist"
+msgstr ""
+
+#: xmms/cmdline.c:69
+#, c-format
+msgid "Add file(s) to playlist and queue"
+msgstr ""
+
+#: xmms/cmdline.c:70 xmms/cmdline.c:72 xmms/cmdline.c:74
+msgid "[=SWITCH]"
+msgstr ""
+
+#: xmms/cmdline.c:71
+#, c-format
+msgid "Toggle the 'shuffle' flag."
+msgstr ""
+
+#: xmms/cmdline.c:73
+#, c-format
+msgid "Toggle the 'repeat' flag."
+msgstr ""
+
+#: xmms/cmdline.c:75
+#, c-format
+msgid "Toggle the 'no playlist advance' flag."
+msgstr ""
+
+#: xmms/cmdline.c:77
+#, c-format
+msgid "SWITCH may be either 'on' or 'off'\n"
+msgstr ""
+
+#: xmms/cmdline.c:79
+#, fuzzy, c-format
+msgid "Show the main window."
+msgstr "Rodyti tinklo langà"
+
+#: xmms/cmdline.c:81
+#, c-format
+msgid "Previous session ID"
+msgstr ""
+
+#: xmms/cmdline.c:83
+#, c-format
+msgid "Print version number and exit."
+msgstr ""
+
+#: xmms/cmdline.c:85
+#, fuzzy, c-format
+msgid "Close remote session."
+msgstr "Naudoti nutolusá hostà"
+
+#: xmms/cmdline.c:247 xmms/cmdline.c:271 xmms/cmdline.c:295
+#, c-format
+msgid "Value '%s' not understood, must be either 'on' or 'off'.\n"
+msgstr ""
+
+#: xmms/eq_slider.c:80
 msgid "PREAMP"
 msgstr "PREAMP"
 
-#: xmms/eq_slider.c:61
+#: xmms/eq_slider.c:80
 msgid "60HZ"
 msgstr "60HZ"
 
-#: xmms/eq_slider.c:61
+#: xmms/eq_slider.c:80
 msgid "170HZ"
 msgstr "170HZ"
 
-#: xmms/eq_slider.c:62
+#: xmms/eq_slider.c:81
 msgid "310HZ"
 msgstr "310HZ"
 
-#: xmms/eq_slider.c:62
+#: xmms/eq_slider.c:81
 msgid "600HZ"
 msgstr "600HZ"
 
-#: xmms/eq_slider.c:62
+#: xmms/eq_slider.c:81
 msgid "1KHZ"
 msgstr "1KHZ"
 
-#: xmms/eq_slider.c:63
+#: xmms/eq_slider.c:82
 msgid "3KHZ"
 msgstr "3KHZ"
 
-#: xmms/eq_slider.c:63
+#: xmms/eq_slider.c:82
 msgid "6KHZ"
 msgstr "6KHZ"
 
-#: xmms/eq_slider.c:63
+#: xmms/eq_slider.c:82
 msgid "12KHZ"
 msgstr "12KHZ"
 
-#: xmms/eq_slider.c:64
+#: xmms/eq_slider.c:83
 msgid "14KHZ"
 msgstr "14KHZ"
 
-#: xmms/eq_slider.c:64
+#: xmms/eq_slider.c:83
 msgid "16KHZ"
 msgstr "16KHZ"
 
-#: xmms/equalizer.c:80
-msgid "/Load"
+#: xmms/eq_presets_ui.c:73
+#, fuzzy
+msgid "Load"
 msgstr "/Ákelti"
 
-#: xmms/equalizer.c:81
-msgid "/Load/Preset"
-msgstr "/Ákelti/Preset'à"
-
-#: xmms/equalizer.c:82
-msgid "/Load/Auto-load preset"
-msgstr "/Ákelti/Ásikeliantá preset'à"
-
-#: xmms/equalizer.c:83
-msgid "/Load/Default"
-msgstr "/Ákelti/Áprastà"
-
-#: xmms/equalizer.c:84 xmms/equalizer.c:86
-msgid "/Load/-"
-msgstr "/Ákelti/-"
-
-#: xmms/equalizer.c:85
-msgid "/Load/Zero"
-msgstr "/Ákelti/Nulius"
-
-#: xmms/equalizer.c:87
-msgid "/Load/From file"
-msgstr "/Ákelti/Ið bylos"
-
-#: xmms/equalizer.c:88
-msgid "/Load/From WinAMP EQF file"
-msgstr "/Ákelti/Ið WinAMP EQF bylos"
-
-#: xmms/equalizer.c:89
+#: xmms/eq_presets_ui.c:75 xmms/eq_presets_ui.c:100 xmms/eq_presets_ui.c:115
 #, fuzzy
-msgid "/Import"
-msgstr "/Rikiuoti"
-
-#: xmms/equalizer.c:90
-msgid "/Import/WinAMP Presets"
-msgstr ""
-
-#: xmms/equalizer.c:91
-msgid "/Save"
-msgstr "/Iðsaugoti"
-
-#: xmms/equalizer.c:92
-msgid "/Save/Preset"
-msgstr "/Iðsaugoti/Preset'à"
-
-#: xmms/equalizer.c:93
-msgid "/Save/Auto-load preset"
-msgstr "/Iðsaugoti/Ásikeliantá preset'à"
-
-#: xmms/equalizer.c:94
-msgid "/Save/Default"
-msgstr "/Iðsaugoti/Áprastà"
-
-#: xmms/equalizer.c:95
-msgid "/Save/-"
-msgstr "/Iðsaugoti/-"
-
-#: xmms/equalizer.c:96
-msgid "/Save/To file"
-msgstr "/Iðsaugoti/Á bylà"
-
-#: xmms/equalizer.c:97
-msgid "/Save/To WinAMP EQF file"
-msgstr "/Iðsaugoti/Á WinAMP EQF bylà"
-
-#: xmms/equalizer.c:98
-msgid "/Delete"
-msgstr "/Iðtrinti"
-
-#: xmms/equalizer.c:99
-msgid "/Delete/Preset"
-msgstr "/Iðtrinti/Preset'à"
-
-#: xmms/equalizer.c:100
-msgid "/Delete/Auto-load preset"
-msgstr "/Iðtrinti/Ásikelianti preset'à"
-
-#: xmms/equalizer.c:101
-msgid "/Configure Equalizer"
-msgstr "/Nustatyti ekvalaizerá"
-
-#: xmms/equalizer.c:747
-msgid "XMMS Equalizer"
-msgstr "XMMS Ekvalaizeris"
-
-#: xmms/equalizer.c:1304
-msgid "Presets"
+msgid "Preset"
 msgstr "Preset'ai"
 
-#: xmms/equalizer.c:1371
-msgid "Load preset"
-msgstr "Ákelti preset'à"
+#: xmms/eq_presets_ui.c:76 xmms/eq_presets_ui.c:101 xmms/eq_presets_ui.c:117
+#, fuzzy
+msgid "Auto-load preset"
+msgstr "/Ákelti/Ásikeliantá preset'à"
 
-#: xmms/equalizer.c:1377
-msgid "Load auto-preset"
-msgstr "Ákelti ásikeliantá preset'à"
+#: xmms/eq_presets_ui.c:78 xmms/eq_presets_ui.c:103
+msgid "Default"
+msgstr "Áprastas"
 
-#: xmms/equalizer.c:1400 xmms/equalizer.c:1415
+#: xmms/eq_presets_ui.c:81
+msgid "Zero"
+msgstr ""
+
+#: xmms/eq_presets_ui.c:84
+#, fuzzy
+msgid "From file"
+msgstr "/Ákelti/Ið bylos"
+
+#: xmms/eq_presets_ui.c:86
+#, fuzzy
+msgid "From WinAMP EQF file"
+msgstr "/Ákelti/Ið WinAMP EQF bylos"
+
+#: xmms/eq_presets_ui.c:92
+#, fuzzy
+msgid "Import"
+msgstr "/Rikiuoti"
+
+#: xmms/eq_presets_ui.c:93
+#, fuzzy
+msgid "WinAMP Presets"
+msgstr "Preset'ai"
+
+#: xmms/eq_presets_ui.c:106
+#, fuzzy
+msgid "To file"
+msgstr "Pridëti bylà(as)"
+
+#: xmms/eq_presets_ui.c:108
+#, fuzzy
+msgid "To WinAMP EQF file"
+msgstr "/Iðsaugoti/Á WinAMP EQF bylà"
+
+#: xmms/eq_presets_ui.c:114 xmms/eq_presets_dialog.c:427
+#: xmms/eq_presets_dialog.c:438
+msgid "Delete"
+msgstr "Iðtrinti"
+
+#: xmms/eq_presets_ui.c:121 xmms/eq_configure.c:79
+msgid "Configure Equalizer"
+msgstr "Ekvalaizerio nuostatos"
+
+#: xmms/eq_presets_ui.c:324 xmms/eq_presets_ui.c:333
 msgid "Load equalizer preset"
 msgstr "Ákelti ekvalaizerio preset'à"
 
-#: xmms/equalizer.c:1430
+#: xmms/eq_presets_ui.c:343
 #, fuzzy
 msgid "Import equalizer presets"
 msgstr "Ákelti ekvalaizerio preset'à"
 
-#: xmms/equalizer.c:1441
-msgid "Save preset"
-msgstr "Saugoti preset'à"
-
-#: xmms/equalizer.c:1450
-msgid "Save auto-preset"
-msgstr "Saugoti ásikelianti preset'à"
-
-#: xmms/equalizer.c:1471 xmms/equalizer.c:1494
+#: xmms/eq_presets_ui.c:383 xmms/eq_presets_ui.c:408
 msgid "Save equalizer preset"
 msgstr "Saugoti ekvalaizerio preset'à"
 
-#: xmms/equalizer.c:1504
-msgid "Delete preset"
-msgstr "Iðtrinti preset'à"
+#: xmms/eq_presets_dialog.c:287
+msgid "Presets"
+msgstr "Preset'ai"
 
-#: xmms/equalizer.c:1504 xmms/equalizer.c:1508
-msgid "Delete"
-msgstr "Iðtrinti"
+#: xmms/eq_presets_dialog.c:344
+msgid "Load auto-preset"
+msgstr "Ákelti ásikeliantá preset'à"
 
-#: xmms/equalizer.c:1508
+#: xmms/eq_presets_dialog.c:357
+msgid "Load preset"
+msgstr "Ákelti preset'à"
+
+#: xmms/eq_presets_dialog.c:378
+msgid "Save auto-preset"
+msgstr "Saugoti ásikelianti preset'à"
+
+#: xmms/eq_presets_dialog.c:402
+msgid "Save preset"
+msgstr "Saugoti preset'à"
+
+#: xmms/eq_presets_dialog.c:424
 msgid "Delete auto-preset"
 msgstr "Iðtrinti ásikeliantá preset'à"
 
-#: xmms/equalizer.c:1641
-msgid "Configure Equalizer"
-msgstr "Ekvalaizerio nuostatos"
+#: xmms/eq_presets_dialog.c:435
+msgid "Delete preset"
+msgstr "Iðtrinti preset'à"
 
-#: xmms/equalizer.c:1662
+#: xmms/eq_configure.c:110
 msgid "Directory preset file:"
 msgstr "Katalogo presetø byla:"
 
-#: xmms/equalizer.c:1670
+#: xmms/eq_configure.c:119
 msgid "File preset extension:"
 msgstr "Presetø bylø priesagos:"
 
-#: xmms/equalizer.c:1677
+#: xmms/eq_configure.c:127
 msgid ""
 "If \"Auto\" is enabled on the equalizer, xmms will try to load equalizer "
 "presets like this:\n"
@@ -3603,623 +3718,25 @@ msgstr ""
 "3: Ieðkos preseto, iðsaugoto su \"auto-load\" galimybe.\n"
 "4. Galiausiai, bandys ákelti \"áprastà\" presetà."
 
-#: xmms/input.c:252
+#: xmms/input.c:247
 #, fuzzy
 msgid "No output plugin"
 msgstr "Iðvesties áskiepiai"
 
-#: xmms/input.c:253
+#: xmms/input.c:248
 msgid "No output plugin has been selected"
 msgstr ""
 
-#: xmms/input.c:417
+#: xmms/input.c:413
 msgid "No input plugin recognized this file"
 msgstr ""
 
-#: xmms/input.c:419
+#: xmms/input.c:415
 #, fuzzy, c-format
 msgid "Input plugin: %s"
 msgstr "Ávesties áskiepiai"
 
-#: xmms/main.c:128
-msgid "/Preferences"
-msgstr "/Nuostatos"
-
-#: xmms/main.c:129
-msgid "/Skin Browser"
-msgstr "/Rûbø narðyklë"
-
-#: xmms/main.c:130
-msgid "/Reload skin"
-msgstr "/Perkrauti rûbà"
-
-#: xmms/main.c:131 xmms/main.c:135 xmms/main.c:139 xmms/main.c:273
-#: xmms/main.c:278 xmms/main.c:282 xmms/main.c:302 xmms/playlistwin.c:161
-msgid "/-"
-msgstr "/-"
-
-#: xmms/main.c:132
-msgid "/Repeat"
-msgstr "/Kartoti"
-
-#: xmms/main.c:133
-msgid "/Shuffle"
-msgstr "/Atsitiktinai"
-
-#: xmms/main.c:134
-msgid "/No Playlist Advance"
-msgstr "/Nesislinkti grojaraðèiu"
-
-#: xmms/main.c:136
-msgid "/Time Elapsed"
-msgstr "/Praëjæs laikas"
-
-#: xmms/main.c:137
-msgid "/Time Remaining"
-msgstr "/Likæs laikas"
-
-#: xmms/main.c:138
-msgid "/Time Display (MMM:SS)"
-msgstr ""
-
-#: xmms/main.c:140
-msgid "/Always On Top"
-msgstr "/Visada virðuje"
-
-#: xmms/main.c:141
-msgid "/Show on all desktops"
-msgstr ""
-
-#: xmms/main.c:142
-msgid "/WindowShade Mode"
-msgstr "/Pagr. langas suvyniotas"
-
-#: xmms/main.c:143
-msgid "/Playlist WindowShade Mode"
-msgstr "/Grojaraðtis suvyniotas"
-
-#: xmms/main.c:144
-msgid "/Equalizer WindowShade Mode"
-msgstr "/Ekvalaizeris suvyniotas"
-
-#: xmms/main.c:145
-msgid "/DoubleSize"
-msgstr "/Dvigubo dydþio"
-
-#: xmms/main.c:146
-msgid "/Easy Move"
-msgstr "/Laisvai perkeliamas"
-
-#: xmms/main.c:162
-msgid "/File Info"
-msgstr "/Bylos info"
-
-#: xmms/main.c:163
-msgid "/Jump To File"
-msgstr "/Perðokti á bylà"
-
-#: xmms/main.c:164
-msgid "/Jump To Time"
-msgstr "/Perðokti á laikà"
-
-#: xmms/main.c:165
-#, fuzzy
-msgid "/Autoscroll Song Name"
-msgstr "/Slinkti dainos pavadinimà"
-
-#: xmms/main.c:189
-msgid "/Visualization Mode"
-msgstr "/Vizualizacijos bûdas"
-
-#: xmms/main.c:190
-msgid "/Visualization Mode/Analyzer"
-msgstr "/Vizualizacijos bûdas/Analizë"
-
-#: xmms/main.c:191
-msgid "/Visualization Mode/Scope"
-msgstr "/Vizualizacijos bûdas/Akiratis"
-
-#: xmms/main.c:192
-msgid "/Visualization Mode/Off"
-msgstr "/Vizualizacijos bûdas/Iðjungta"
-
-#: xmms/main.c:193
-msgid "/Analyzer Mode"
-msgstr "/Analizës bûdas"
-
-#: xmms/main.c:194
-msgid "/Analyzer Mode/Normal"
-msgstr "/Analizës bûdas/Normali"
-
-#: xmms/main.c:195
-msgid "/Analyzer Mode/Fire"
-msgstr "/Analizës bûdas/Ugnis"
-
-#: xmms/main.c:196
-msgid "/Analyzer Mode/Vertical Lines"
-msgstr "/Analizës bûdas/Gulsèios linijos"
-
-#: xmms/main.c:197 xmms/main.c:200
-msgid "/Analyzer Mode/-"
-msgstr "/Analizës bûdas/-"
-
-#: xmms/main.c:198
-msgid "/Analyzer Mode/Lines"
-msgstr "/Analizës bûdas/Linijos"
-
-#: xmms/main.c:199
-msgid "/Analyzer Mode/Bars"
-msgstr "/Analizës bûdas/Stulpeliai"
-
-#: xmms/main.c:201
-msgid "/Analyzer Mode/Peaks"
-msgstr "/Analizës bûdas/Pikai"
-
-#: xmms/main.c:202
-msgid "/Scope Mode"
-msgstr "/Akiraèio bûdas"
-
-#: xmms/main.c:203
-msgid "/Scope Mode/Dot Scope"
-msgstr "/Akiraèio bûdas/Taðkinis akiratis"
-
-#: xmms/main.c:204
-msgid "/Scope Mode/Line Scope"
-msgstr "/Akiraèio bûdas/Linijinis akiratis"
-
-#: xmms/main.c:205
-msgid "/Scope Mode/Solid Scope"
-msgstr "/Akiraèio bûdas/Vientisas akiratis"
-
-#: xmms/main.c:206
-msgid "/WindowShade VU Mode"
-msgstr "/Suvynioto lango VU bûdas"
-
-#: xmms/main.c:207
-msgid "/WindowShade VU Mode/Normal"
-msgstr "/Suvynioto lango VU bûdas/Normalus"
-
-#: xmms/main.c:208
-msgid "/WindowShade VU Mode/Smooth"
-msgstr "/Suvynioto lango VU bûdas/Glodus"
-
-#: xmms/main.c:209
-msgid "/Refresh Rate"
-msgstr "/Atnaujinimo daþnis"
-
-#: xmms/main.c:210
-msgid "/Refresh Rate/Full (~50 fps)"
-msgstr "/Atnaujinimo daþnis/Pilnas (~50 fps)"
-
-#: xmms/main.c:211
-msgid "/Refresh Rate/Half (~25 fps)"
-msgstr "/Atnaujinimo daþnis/Pusë (~25 fps)"
-
-#: xmms/main.c:212
-msgid "/Refresh Rate/Quarter (~13 fps)"
-msgstr "/Atnaujinimo daþnis/Ketvirtis (~13 fps)"
-
-#: xmms/main.c:213
-msgid "/Refresh Rate/Eighth (~6 fps)"
-msgstr "/Atnaujinimo daþnis/Aðtuntadalis (~6 fps)"
-
-#: xmms/main.c:214
-msgid "/Analyzer Falloff"
-msgstr "/Analizës atkritimas"
-
-#: xmms/main.c:215
-msgid "/Analyzer Falloff/Slowest"
-msgstr "/Analizës atkritimas/Lëèiausias"
-
-#: xmms/main.c:216
-msgid "/Analyzer Falloff/Slow"
-msgstr "/Analizës atkritimas/Lëtas"
-
-#: xmms/main.c:217
-msgid "/Analyzer Falloff/Medium"
-msgstr "/Analizës atkritimas/Vidutinis"
-
-#: xmms/main.c:218
-msgid "/Analyzer Falloff/Fast"
-msgstr "/Analizës atkritimas/Greitas"
-
-#: xmms/main.c:219
-msgid "/Analyzer Falloff/Fastest"
-msgstr "/Analizës atkritimas/Greièiausias"
-
-#: xmms/main.c:220
-msgid "/Peaks Falloff"
-msgstr "/Pikø atkritimas"
-
-#: xmms/main.c:221
-msgid "/Peaks Falloff/Slowest"
-msgstr "/Pikø atkritimas/Lëèiausias"
-
-#: xmms/main.c:222
-msgid "/Peaks Falloff/Slow"
-msgstr "/Pikø atkritimas/Lëtas"
-
-#: xmms/main.c:223
-msgid "/Peaks Falloff/Medium"
-msgstr "/Pikø atkritimas/Vidutinis"
-
-#: xmms/main.c:224
-msgid "/Peaks Falloff/Fast"
-msgstr "/Pikø atkritimas/Greitas"
-
-#: xmms/main.c:225
-msgid "/Peaks Falloff/Fastest"
-msgstr "/Pikø atkritimas/Greièiausias"
-
-#: xmms/main.c:226
-msgid "/Visualization plugins"
-msgstr "/Vizualizacijos áskiepiai"
-
-#: xmms/main.c:272
-msgid "/About XMMS"
-msgstr "/Apie XMMS"
-
-#: xmms/main.c:274
-msgid "/Play File"
-msgstr "/Groti bylà"
-
-#: xmms/main.c:275
-msgid "/Play Directory"
-msgstr "/Groti katalogà"
-
-#: xmms/main.c:276
-msgid "/Play Location"
-msgstr "/Groti adresà"
-
-#: xmms/main.c:277 xmms/playlistwin.c:158
-msgid "/View File Info"
-msgstr "/Rodyti bylos info"
-
-#: xmms/main.c:279
-msgid "/Main Window"
-msgstr "/Pagrindinis langas"
-
-#: xmms/main.c:280
-msgid "/Playlist Editor"
-msgstr "/Grojaraðtis"
-
-#: xmms/main.c:281
-msgid "/Graphical EQ"
-msgstr "/Ekvalaizeris"
-
-#: xmms/main.c:283
-msgid "/Options"
-msgstr "/Parinktys"
-
-#: xmms/main.c:284
-msgid "/Playback"
-msgstr "/Grojimas"
-
-#: xmms/main.c:285
-msgid "/Playback/Previous"
-msgstr "/Grojimas/Praeitas"
-
-#: xmms/main.c:286
-msgid "/Playback/Play"
-msgstr "/Grojimas/Groti"
-
-#: xmms/main.c:287
-msgid "/Playback/Pause"
-msgstr "/Grojimas/Pauzë"
-
-#: xmms/main.c:288
-msgid "/Playback/Stop"
-msgstr "/Grojimas/Sustoti"
-
-#: xmms/main.c:289
-msgid "/Playback/Next"
-msgstr "/Grojimas/Kitas"
-
-#: xmms/main.c:290 xmms/main.c:297
-msgid "/Playback/-"
-msgstr "/Grojimas/-"
-
-#: xmms/main.c:292
-msgid "/Playback/Back 5 Seconds"
-msgstr "/Grojimas/Atgal 5 sekundes"
-
-#: xmms/main.c:293
-msgid "/Playback/Fwd 5 Seconds"
-msgstr "/Grojimas/Pirmyn 5 sekundes"
-
-#: xmms/main.c:294
-msgid "/Playback/Start of List"
-msgstr "/Grojimas/Grojaraðèio pradþia"
-
-#: xmms/main.c:295
-msgid "/Playback/10 Tracks Back"
-msgstr "/Grojimas/10 takeliø atgal"
-
-#: xmms/main.c:296
-msgid "/Playback/10 Tracks Fwd"
-msgstr "/Grojimas/10 takeliø pirmyn"
-
-#: xmms/main.c:298
-msgid "/Playback/Jump to Time"
-msgstr "/Grojimas/Ðokti á laikà"
-
-#: xmms/main.c:299
-msgid "/Playback/Jump to File"
-msgstr "/Grojimas/Ðokti á bylà"
-
-#: xmms/main.c:300
-#, fuzzy
-msgid "/Playback/Clear Queue"
-msgstr "/Grojimas/Pauzë"
-
-#: xmms/main.c:301
-msgid "/Visualization"
-msgstr "/Vizualizacija"
-
-#: xmms/main.c:303
-msgid "/Exit"
-msgstr "/Iðeiti"
-
-#: xmms/main.c:1466
-msgid "Jump to time"
-msgstr "Ðokti á laikà"
-
-#: xmms/main.c:1477
-msgid "Jump to:"
-msgstr "Ðokti á:"
-
-#: xmms/main.c:1493
-msgid "minutes:seconds"
-msgstr "minuèiø:sekundþiø"
-
-#: xmms/main.c:1500
-msgid "Track length:"
-msgstr "Takelio ilgis:"
-
-#: xmms/main.c:1514 xmms/main.c:1949
-msgid "Jump"
-msgstr "Ðokti"
-
-#: xmms/main.c:1553 xmms/main.c:1892 xmms/main.c:2226
-#, fuzzy
-msgid "Queue"
-msgstr "Ádëti á eilæ"
-
-#: xmms/main.c:1562
-#, fuzzy
-msgid "Unqueue"
-msgstr "Ádëti á eilæ"
-
-#: xmms/main.c:1880 xmms/main.c:2202
-msgid "Jump to file"
-msgstr "Ðokti á bylà"
-
-#: xmms/main.c:1894 xmms/main.c:2228
-msgid "Q"
-msgstr ""
-
-#: xmms/main.c:1895 xmms/main.c:2229
-msgid "Files"
-msgstr "Bylos"
-
-#: xmms/main.c:1911 xmms/main.c:2297
-msgid "Search: "
-msgstr "Paieðka: "
-
-#: xmms/main.c:2232
-msgid "Queued files: "
-msgstr ""
-
-#: xmms/main.c:2260
-msgid "Move up"
-msgstr ""
-
-#: xmms/main.c:2267
-#, fuzzy
-msgid "Move down"
-msgstr "Patylinti"
-
-#: xmms/main.c:2274
-#, fuzzy
-msgid "Remove"
-msgstr "/Paðalinti"
-
-#: xmms/main.c:2445 xmms/playlistwin.c:640
-msgid "Select directory to add:"
-msgstr "Pasirink, kurá katalogà pridëti:"
-
-#: xmms/main.c:2494
-msgid "Enter location to play:"
-msgstr "Ávesk adresà, ið kur groti:"
-
-#: xmms/main.c:2622
-#, c-format
-msgid "SEEK TO: %d:%-2.2d/%d:%-2.2d (%d%%)"
-msgstr "SIEKTI: %d:%-2.2d/%d:%-2.2d (%d%%)"
-
-#: xmms/main.c:2647 xmms/main.c:3207
-#, c-format
-msgid "VOLUME: %d%%"
-msgstr "GARSUMAS: %d%%"
-
-#: xmms/main.c:2676 xmms/main.c:3212
-#, c-format
-msgid "BALANCE: %d%% LEFT"
-msgstr "BALANSAS: %d%% KAIRËJE"
-
-#: xmms/main.c:2681 xmms/main.c:3215
-msgid "BALANCE: CENTER"
-msgstr "BALANSAS: VIDURYS"
-
-#: xmms/main.c:2686 xmms/main.c:3218
-#, c-format
-msgid "BALANCE: %d%% RIGHT"
-msgstr "BALANSAS: %d%% DEÐINËJE"
-
-#: xmms/main.c:3079
-msgid "OPTIONS MENU"
-msgstr "NUOSTATØ MENIU"
-
-#: xmms/main.c:3085
-msgid "DISABLE ALWAYS ON TOP (N/A)"
-msgstr "NEBÛTI VISADA VIRÐUJE (NEINA)"
-
-#: xmms/main.c:3087
-msgid "ENABLE ALWAYS ON TOP (N/A)"
-msgstr "BÛTI VISADA VIRÐUJE (NEINA)"
-
-#: xmms/main.c:3090
-msgid "DISABLE ALWAYS ON TOP"
-msgstr "NEBÛTI VISADA VIRÐUJE"
-
-#: xmms/main.c:3092
-msgid "ENABLE ALWAYS ON TOP"
-msgstr "BÛTI VISADA VIRÐUJE"
-
-#: xmms/main.c:3095
-msgid "FILE INFO BOX"
-msgstr "BYLOS INFO"
-
-#: xmms/main.c:3099
-msgid "DISABLE DOUBLESIZE"
-msgstr "NEBÛTI DVIGUBO DYDÞIO"
-
-#: xmms/main.c:3101
-msgid "ENABLE DOUBLESIZE"
-msgstr "BÛTI DVIGUBO DYDÞIO"
-
-#: xmms/main.c:3104
-msgid "VISUALIZATION MENU"
-msgstr "VIZUALIZACIJOS MENIU"
-
-#: xmms/main.c:3524
-msgid "Couldn't open audio"
-msgstr "Negaliu atidaryti garso"
-
-#: xmms/main.c:3525
-#, fuzzy
-msgid ""
-"Please check that:\n"
-"\n"
-"Your soundcard is configured properly\n"
-"You have the correct output plugin selected\n"
-"No other program is blocking the soundcard"
-msgstr ""
-"Pasitikrink ar:\n"
-"\n"
-"1. Pasirinkai teisingà iðvesties áskiepá\n"
-"2. Jokia kita programa neblokuoja garso kortos\n"
-"3. Tavo garso korta teisingai sutvarkyta"
-
-#: xmms/main.c:3760
-#, c-format
-msgid ""
-"Usage: xmms [options] [files] ...\n"
-"\n"
-"Options:\n"
-"--------\n"
-msgstr ""
-
-#: xmms/main.c:3765
-#, c-format
-msgid "Display this text and exit."
-msgstr ""
-
-#: xmms/main.c:3768
-#, c-format
-msgid "Select XMMS session (Default: 0)"
-msgstr ""
-
-#: xmms/main.c:3771
-#, fuzzy, c-format
-msgid "Skip backwards in playlist"
-msgstr "Rodyti numerius grojaraðtyje"
-
-#: xmms/main.c:3774
-#, c-format
-msgid "Start playing current playlist"
-msgstr ""
-
-#: xmms/main.c:3777
-#, fuzzy, c-format
-msgid "Pause current song"
-msgstr "Daryti tarp dainø"
-
-#: xmms/main.c:3780
-#, c-format
-msgid "Stop current song"
-msgstr ""
-
-#: xmms/main.c:3783
-#, c-format
-msgid "Pause if playing, play otherwise"
-msgstr ""
-
-#: xmms/main.c:3786
-#, fuzzy, c-format
-msgid "Skip forward in playlist"
-msgstr "Rodyti numerius grojaraðtyje"
-
-#: xmms/main.c:3789
-#, c-format
-msgid "Don't clear the playlist"
-msgstr ""
-
-#: xmms/main.c:3792
-#, c-format
-msgid "Add file(s) to playlist and queue"
-msgstr ""
-
-#: xmms/main.c:3793 xmms/main.c:3797 xmms/main.c:3801
-msgid "[=SWITCH]"
-msgstr ""
-
-#: xmms/main.c:3795
-#, c-format
-msgid "Toggle the 'shuffle' flag."
-msgstr ""
-
-#: xmms/main.c:3799
-#, c-format
-msgid "Toggle the 'repeat' flag."
-msgstr ""
-
-#: xmms/main.c:3803
-#, c-format
-msgid "Toggle the 'no playlist advance' flag."
-msgstr ""
-
-#: xmms/main.c:3806
-#, c-format
-msgid "SWITCH may be either 'on' or 'off'\n"
-msgstr ""
-
-#: xmms/main.c:3809
-#, fuzzy, c-format
-msgid "Show the main window."
-msgstr "Rodyti tinklo langà"
-
-#: xmms/main.c:3812
-#, c-format
-msgid "Previous session ID"
-msgstr ""
-
-#: xmms/main.c:3815
-#, c-format
-msgid "Print version number and exit."
-msgstr ""
-
-#: xmms/main.c:3818
-#, fuzzy, c-format
-msgid "Close remote session."
-msgstr "Naudoti nutolusá hostà"
-
-#: xmms/main.c:3994 xmms/main.c:4018 xmms/main.c:4042
-#, c-format
-msgid "Value '%s' not understood, must be either 'on' or 'off'.\n"
-msgstr ""
-
-#: xmms/main.c:4057
+#: xmms/main.c:55
 #, c-format
 msgid ""
 "\n"
@@ -4236,569 +3753,887 @@ msgstr ""
 "http://bugs.xmms.org ir uþpildyti klaidos praneðimà.\n"
 "\n"
 
-#: xmms/main.c:4198
-msgid "GLib does not support threads."
-msgstr ""
-
-#: xmms/main.c:4255
+#: xmms/mainwin_controls.c:245
 #, c-format
-msgid ""
-"Sorry, your GTK+ version (%d.%d.%d) doesn't work with XMMS.\n"
-"Please use GTK+ %s or newer.\n"
-msgstr ""
-"Gaila, bet tavo GTK+ versija (%d.%d.%d) neveikia su XMMS.\n"
-"P\n"
-"raðom naudoti GTK+ %s ar naujesnæ.\n"
-
-#: xmms/main.c:4325
-msgid "X Multimedia System"
-msgstr ""
-
-#: xmms/playlistwin.c:95
-msgid "/Sort List"
-msgstr "/Rikiuoti sàraðà"
-
-#: xmms/playlistwin.c:96
-msgid "/Sort List/By Title"
-msgstr "/Rikiuoti sàraðà/Pagal pavadinimà"
-
-#: xmms/playlistwin.c:98
-msgid "/Sort List/By Filename"
-msgstr "/Rikiuoti sàraðà/Pagal bylos vardà"
-
-#: xmms/playlistwin.c:100
-msgid "/Sort List/By Path + Filename"
-msgstr "/Rikiuoti sàraðà/Pagal kelià + bylà"
-
-#: xmms/playlistwin.c:102
-#, fuzzy
-msgid "/Sort List/By Date"
-msgstr "/Rikiuoti sàraðà/Pagal pavadinimà"
-
-#: xmms/playlistwin.c:104 xmms/playlistwin.c:173
-msgid "/Selection"
-msgstr "/Parinkimas"
-
-#: xmms/playlistwin.c:105
-#, fuzzy
-msgid "/Selection/Sort By Title"
-msgstr "/Rikiuoti parinkimà/Pagal pavadinimà"
-
-#: xmms/playlistwin.c:107
-#, fuzzy
-msgid "/Selection/Sort By Filename"
-msgstr "/Rikiuoti parinkimà/Pagal bylos vardà"
-
-#: xmms/playlistwin.c:109
-#, fuzzy
-msgid "/Selection/Sort By Path + Filename"
-msgstr "/Rikiuoti parinkimà/Pagal kelià + bylà"
-
-#: xmms/playlistwin.c:111
-#, fuzzy
-msgid "/Selection/Sort By Date"
-msgstr "/Rikiuoti parinkimà/Pagal pavadinimà"
-
-#: xmms/playlistwin.c:113
-#, fuzzy
-msgid "/Selection/Randomize"
-msgstr "/Parinkimas"
-
-#: xmms/playlistwin.c:116
-msgid "/Randomize List"
-msgstr "/Sumaiðyti sàraðà"
-
-#: xmms/playlistwin.c:118
-msgid "/Reverse List"
-msgstr "/Apversti sàraðà"
-
-#: xmms/playlistwin.c:131
-#, fuzzy
-msgid "/By extension"
-msgstr "Bylos plëtinys"
-
-#: xmms/playlistwin.c:148
-msgid "/Remove Dead Files"
-msgstr "/Paðalinti nesanèias bylas"
-
-#: xmms/playlistwin.c:149
-msgid "/Physically Delete Files"
-msgstr "/Fiziðkai iðtrinti bylas"
-
-#: xmms/playlistwin.c:159
-#, fuzzy
-msgid "/Queue - Unqueue"
-msgstr "/Grojimas/-"
-
-#: xmms/playlistwin.c:160
-msgid "/Queue manager"
-msgstr ""
-
-#: xmms/playlistwin.c:162
-msgid "/Add"
-msgstr "/Pridëti"
-
-#: xmms/playlistwin.c:163
-msgid "/Add/File"
-msgstr "/Pridëti/Bylà"
-
-#: xmms/playlistwin.c:164
-msgid "/Add/Directory"
-msgstr "/Pridëti/Katalogà"
-
-#: xmms/playlistwin.c:165
-msgid "/Add/Url"
-msgstr "/Pridëti/URL"
-
-#: xmms/playlistwin.c:167
-msgid "/Remove"
-msgstr "/Paðalinti"
-
-#: xmms/playlistwin.c:168
-msgid "/Remove/Selected"
-msgstr "/Paðalinti/Parinktas"
-
-#: xmms/playlistwin.c:169
-msgid "/Remove/Crop"
-msgstr "/Paðalinti/Iðskyrus parinktas"
-
-#: xmms/playlistwin.c:170
-msgid "/Remove/All"
-msgstr "/Paðalinti/Visas"
-
-#: xmms/playlistwin.c:171
-msgid "/Remove/Misc"
-msgstr "/Paðalinti/Ávairûs"
-
-#: xmms/playlistwin.c:174
-msgid "/Selection/Select All"
-msgstr "/Parinkimas/Paþymëti visas"
-
-#: xmms/playlistwin.c:175
-msgid "/Selection/Select None"
-msgstr "/Parinkimas/Atþymëti visas"
-
-#: xmms/playlistwin.c:176
-msgid "/Selection/Invert Selection"
-msgstr "/Parinkimas/Apkeisti paþymëjimà"
-
-#: xmms/playlistwin.c:177
-#, fuzzy
-msgid "/Selection/-"
-msgstr "/Parinkimas"
-
-#: xmms/playlistwin.c:178
-msgid "/Selection/Read Extended Info"
-msgstr ""
-
-#: xmms/playlistwin.c:180
-msgid "/Sort"
-msgstr "/Rikiuoti"
-
-#: xmms/playlistwin.c:182
-msgid "/Playlist"
-msgstr "/Grojaraðtis"
-
-#: xmms/playlistwin.c:183
-msgid "/Playlist/Load List"
-msgstr "/Grojaraðtis/Ákelti sàraðà"
-
-#: xmms/playlistwin.c:184
-msgid "/Playlist/Save List"
-msgstr "/Grojaraðtis/Iðsaugoti sàraðà"
-
-#: xmms/playlistwin.c:185
-msgid "/Playlist/New List"
-msgstr "/Grojaraðtis/Naujas sàraðas"
-
-#: xmms/playlistwin.c:618
-msgid "Enter URL to add:"
-msgstr "Ávesk, koká URL pridëti:"
-
-#: xmms/playlistwin.c:718
-msgid "Unable to write playlist!"
-msgstr ""
-
-#: xmms/playlistwin.c:721
-#, c-format
-msgid "Error writing playlist \"%s\": %s"
-msgstr ""
-
-#: xmms/playlistwin.c:768
-#, fuzzy
-msgid "File exists!"
-msgstr "Bylos plëtinys"
-
-#: xmms/playlistwin.c:771
-#, fuzzy, c-format
-msgid "%s already exists."
-msgstr "Bylos plëtinys"
-
-#: xmms/playlistwin.c:782
-msgid "Overwrite"
-msgstr ""
-
-#: xmms/playlistwin.c:839
-#, c-format
-msgid ""
-"Unknown file type for %s.\n"
-"The filename of the playlist should end in either \".m3u\" or \".pls\"."
-msgstr ""
-
-#: xmms/playlistwin.c:843
-#, fuzzy
-msgid "Unable to save playlist"
-msgstr "Iðsaugoti grojaraðtá"
-
-#: xmms/playlistwin.c:916
-msgid "Load playlist"
-msgstr "Ákelti grojaraðtá"
-
-#: xmms/playlistwin.c:953
-msgid "Save playlist"
-msgstr "Iðsaugoti grojaraðtá"
-
-#: xmms/playlistwin.c:971
-#, fuzzy
-msgid "Save options"
-msgstr "Iðsaugoti langø vietas"
-
-#: xmms/playlistwin.c:975
-msgid "Determine file type:"
-msgstr ""
-
-#: xmms/playlistwin.c:1408
-#, c-format
-msgid "Failed to delete \"%s\": %s."
-msgstr "Nepavyko iðtrinti \"%s\": %s."
-
-#: xmms/playlistwin.c:1424
-#, c-format
-msgid "%d of %d files successfully deleted."
-msgstr "%d ið %d bylø sëkmingai iðtrintos."
-
-#: xmms/playlistwin.c:1428
-msgid "XMMS: Files deleted"
-msgstr "XMMS: Bylos iðtrintos"
-
-#: xmms/playlistwin.c:1459
-msgid "XMMS: Delete files?"
-msgstr "XMMS: iðtrinti bylas?"
-
-#: xmms/playlistwin.c:1468
-#, c-format
-msgid "Really delete %d files?"
-msgstr "Tikrai iðtrinti %d bylas?"
-
-#: xmms/playlistwin.c:1470
-#, c-format
-msgid "Really delete: \"%s\"?"
-msgstr "Tikrai iðtrinti: \"%s\"?"
-
-#: xmms/playlistwin.c:1930
-msgid "XMMS Playlist"
-msgstr "XMMS Grojaraðtis"
-
-#: xmms/prefswin.c:302
-#, fuzzy
-msgid ""
-"Realtime priority is a way for XMMS to get a higher\n"
-"priority  for CPU time.  This might give less \"skips\".\n"
-"\n"
-"This requires that XMMS is run with root privileges and\n"
-"may, although it's very unusual, lock up your computer.\n"
-"Running XMMS with root privileges might also have other\n"
-"security implications.\n"
-"\n"
-"Using this feature is not recommended.\n"
-"To activate this you need to restart XMMS."
-msgstr ""
-"Realaus laiko prioritetas yra bûdas uþtikrinti, kad XMMS visada gaus \n"
-"tiek CPU laiko, kiek reikia dekoduoti garso bylas be jokiø trikiø.\n"
-"\n"
-"Tai reikalauja, kad XMMS bûtø leidþiama su root privilegijomis, ir\n"
-"gali, nors tai ir labai neáprasta, uþðaldyti tavo kompiuterá.\n"
-"\n"
-"Tu buvai perspëtas. Kad tai aktyvuotum, turi perleisti XMMS."
-
-#: xmms/prefswin.c:439
-msgid "Select playlist font:"
-msgstr "Pasirink grojaraðèio ðriftà:"
-
-#: xmms/prefswin.c:466
-msgid "Select main window font:"
-msgstr "Pasirink pagrindinio lango ðriftà:"
-
-#: xmms/prefswin.c:719
-msgid "Preferences"
-msgstr "Nuostatos"
-
-#: xmms/prefswin.c:742
-msgid "Input Plugins"
-msgstr "Ávesties áskiepiai"
-
-#: xmms/prefswin.c:750
-msgid "Input plugins"
-msgstr "Ávesties áskiepiai"
-
-#: xmms/prefswin.c:772 xmms/prefswin.c:804 xmms/prefswin.c:846
-#: xmms/prefswin.c:891 xmms/prefswin.c:941
-msgid "Configure"
-msgstr "Nustatyti"
-
-#: xmms/prefswin.c:779 xmms/prefswin.c:854 xmms/prefswin.c:899
-#: xmms/prefswin.c:949
-msgid "Enable plugin"
-msgstr "Naudoti áskiepá"
-
-#: xmms/prefswin.c:787
-msgid "Output Plugin"
-msgstr "Iðvesties áskiepiai"
-
-#: xmms/prefswin.c:812
-msgid "Audio I/O Plugins"
-msgstr "Garso I/O áskiepiai"
-
-#: xmms/prefswin.c:818 xmms/prefswin.c:858
-#, fuzzy
-msgid "Effects Plugins"
-msgstr "Efektø áskiepiai"
-
-#: xmms/prefswin.c:825
-#, fuzzy
-msgid "Effects plugins"
-msgstr "Efektø áskiepiai"
-
-#: xmms/prefswin.c:864 xmms/prefswin.c:903
-msgid "General Plugins"
-msgstr "Bendrieji áskiepiai"
-
-#: xmms/prefswin.c:870
-msgid "General plugins"
-msgstr "Bendrieji áskiepiai"
-
-#: xmms/prefswin.c:911 xmms/prefswin.c:953
-msgid "Visualization Plugins"
-msgstr "Vizualizacijos áskiepiai"
-
-#: xmms/prefswin.c:919
-msgid "Visualization plugins"
-msgstr "Vizualizacijos áskiepiai"
-
-#: xmms/prefswin.c:968
-msgid "Read info on"
-msgstr "Skaityti info"
-
-#: xmms/prefswin.c:970
-#, fuzzy
-msgid "play"
-msgstr "Groti"
-
-#: xmms/prefswin.c:971
-msgid "Read song title and length only when starting to play"
-msgstr ""
-
-#: xmms/prefswin.c:973
-msgid "demand"
-msgstr "parodant"
-
-#: xmms/prefswin.c:974
-msgid "Read song title and length when the song is visible in the playlist"
-msgstr ""
-
-#: xmms/prefswin.c:976
-msgid "load"
-msgstr "ákeliant"
-
-#: xmms/prefswin.c:977
-msgid ""
-"Read song title and length as soon as the song is loaded to the playlist"
-msgstr ""
-
-#: xmms/prefswin.c:980
-msgid "Allow multiple instances"
-msgstr "Leisti kelis ásikûnijimus"
-
-#: xmms/prefswin.c:982
-msgid "Convert %20 to space"
-msgstr "Paversti %20 tarpais"
-
-#: xmms/prefswin.c:983
-msgid "Always show clutterbar"
-msgstr "Visada rodyti mygtukø stulpelá"
-
-#: xmms/prefswin.c:984
-msgid ""
-"The \"clutterbar\" is the row of buttons at the left side of the main window"
-msgstr ""
-
-#: xmms/prefswin.c:986
-msgid "Convert underscore to space"
-msgstr "Paversti pabraukimus tarpais"
-
-#: xmms/prefswin.c:987
-msgid "Save window positions"
-msgstr "Iðsaugoti langø vietas"
-
-#: xmms/prefswin.c:989
-msgid "Dim titlebar when inactive"
-msgstr "Uþtemdyti pavadinimà, kai neaktyvus"
-
-#: xmms/prefswin.c:990
-msgid "Show numbers in playlist"
-msgstr "Rodyti numerius grojaraðtyje"
-
-#: xmms/prefswin.c:992
-#, fuzzy
-msgid "Sort \"Jump to file\" alphabetically"
-msgstr "Rikiuoti ¥Ðokti á bylà´ pagal abëcëlæ"
-
-#: xmms/prefswin.c:993
-msgid "Equalizer doublesize linked"
-msgstr "Ekvalaizeris dvigubo dydþio, prilipintas"
-
-#: xmms/prefswin.c:995
-msgid "Use realtime priority when available"
-msgstr "Naudoti realaus laiko prioritetà, kai ámanoma"
-
-#: xmms/prefswin.c:996
-msgid "Run XMMS with higher priority (not recommended)"
-msgstr ""
-
-#: xmms/prefswin.c:998
-msgid "Smooth title scroll"
-msgstr "Glodi pavadinimo slinktis"
-
-#: xmms/prefswin.c:1002
-msgid "Pause between songs for"
-msgstr "Daryti tarp dainø"
-
-#: xmms/prefswin.c:1007
-#, fuzzy
-msgid "seconds"
+msgid "SEEK TO: %d:%-2.2d/%d:%-2.2d (%d%%)"
+msgstr "SIEKTI: %d:%-2.2d/%d:%-2.2d (%d%%)"
+
+#: xmms/mainwin_dialogs.c:67
+msgid "Jump to time"
+msgstr "Ðokti á laikà"
+
+#: xmms/mainwin_dialogs.c:80
+msgid "Jump to:"
+msgstr "Ðokti á:"
+
+#: xmms/mainwin_dialogs.c:94
+msgid "minutes:seconds"
 msgstr "minuèiø:sekundþiø"
 
-#: xmms/prefswin.c:1013
-msgid ""
-"When moving windows around, snap them together, and towards screen edges at "
-"this distance"
-msgstr ""
+#: xmms/mainwin_dialogs.c:100
+msgid "Track length:"
+msgstr "Takelio ilgis:"
 
-#: xmms/prefswin.c:1017
-msgid "Snap windows at"
-msgstr "Èiuptelëti langus ið"
+#: xmms/mainwin_dialogs.c:111 xmms/mainwin_jtf.c:225
+msgid "Jump"
+msgstr "Ðokti"
 
-#: xmms/prefswin.c:1022
-msgid "pixels"
-msgstr "taðkeliø"
+#: xmms/mainwin_dialogs.c:146
+msgid "Select directory to add:"
+msgstr "Pasirink, kurá katalogà pridëti:"
 
-#: xmms/prefswin.c:1028
+#: xmms/mainwin_dialogs.c:199
+msgid "Enter location to play:"
+msgstr "Ávesk adresà, ið kur groti:"
+
+#: xmms/mainwin_idle.c:29
+msgid "Couldn't open audio"
+msgstr "Negaliu atidaryti garso"
+
+#: xmms/mainwin_idle.c:30
 #, fuzzy
-msgid "Show window manager decorations"
-msgstr "Nepaslëpti langø tvarkyklës dekoracijø"
-
-#: xmms/prefswin.c:1032
-msgid "Use '\\' as a directory delimiter"
-msgstr "Naudoti ¥\\´ kaip katalogø skyriklá"
-
-#: xmms/prefswin.c:1035
 msgid ""
-"Recommended if you want to load playlists that were created in MS Windows"
-msgstr ""
-
-#: xmms/prefswin.c:1039
-msgid "Mouse Wheel adjusts Volume by (%)"
-msgstr "Pelës ratukas keièia garsumà kas (%)"
-
-#: xmms/prefswin.c:1048
-#, fuzzy
-msgid "Use meta-data in playlists"
-msgstr "Rodyti numerius grojaraðtyje"
-
-#: xmms/prefswin.c:1051
-msgid "Store information such as song title and length to playlists"
-msgstr ""
-
-#: xmms/prefswin.c:1067
-msgid "Use fontsets (Enable for multi-byte charset support)"
-msgstr "Naudoti fontsetus (Leisti keleto baitø kodavimø palaikymà)"
-
-#: xmms/prefswin.c:1086
-msgid "Main Window"
-msgstr "Pagrindinis langas"
-
-#: xmms/prefswin.c:1093
-msgid "Use X font"
-msgstr "Naudoti X ðriftà"
-
-#: xmms/prefswin.c:1105
-msgid "Fonts"
-msgstr "Ðriftai"
-
-#: xmms/prefswin.c:1129
-#, fuzzy
-msgid "Advanced Title Options"
-msgstr "Garsumas nustatomas:"
-
-#: xmms/prefswin.c:1137
-#, c-format
-msgid ""
-"%0.2n - Display a 0 padded 2 char long tracknumber\n"
+"Please check that:\n"
 "\n"
-"For more details, please read the included README or http://www.xmms.org/"
-"docs/readme.php"
+"Your soundcard is configured properly\n"
+"You have the correct output plugin selected\n"
+"No other program is blocking the soundcard"
+msgstr ""
+"Pasitikrink ar:\n"
+"\n"
+"1. Pasirinkai teisingà iðvesties áskiepá\n"
+"2. Jokia kita programa neblokuoja garso kortos\n"
+"3. Tavo garso korta teisingai sutvarkyta"
+
+#: xmms/mainwin_jtf.c:50 xmms/mainwin_jtf.c:179 xmms/mainwin_queue.c:167
+#, fuzzy
+msgid "Queue"
+msgstr "Ádëti á eilæ"
+
+#: xmms/mainwin_jtf.c:55
+#, fuzzy
+msgid "Unqueue"
+msgstr "Ádëti á eilæ"
+
+#: xmms/mainwin_jtf.c:167 xmms/mainwin_queue.c:144
+msgid "Jump to file"
+msgstr "Ðokti á bylà"
+
+#: xmms/mainwin_jtf.c:191 xmms/mainwin_queue.c:205
+msgid "Search: "
+msgstr "Paieðka: "
+
+#: xmms/mainwin_menu_cb.c:269
+msgid "OPTIONS MENU"
+msgstr "NUOSTATØ MENIU"
+
+#: xmms/mainwin_menu_cb.c:275
+msgid "DISABLE ALWAYS ON TOP (N/A)"
+msgstr "NEBÛTI VISADA VIRÐUJE (NEINA)"
+
+#: xmms/mainwin_menu_cb.c:277
+msgid "ENABLE ALWAYS ON TOP (N/A)"
+msgstr "BÛTI VISADA VIRÐUJE (NEINA)"
+
+#: xmms/mainwin_menu_cb.c:280
+msgid "DISABLE ALWAYS ON TOP"
+msgstr "NEBÛTI VISADA VIRÐUJE"
+
+#: xmms/mainwin_menu_cb.c:282
+msgid "ENABLE ALWAYS ON TOP"
+msgstr "BÛTI VISADA VIRÐUJE"
+
+#: xmms/mainwin_menu_cb.c:285
+msgid "FILE INFO BOX"
+msgstr "BYLOS INFO"
+
+#: xmms/mainwin_menu_cb.c:289
+msgid "DISABLE DOUBLESIZE"
+msgstr "NEBÛTI DVIGUBO DYDÞIO"
+
+#: xmms/mainwin_menu_cb.c:291
+msgid "ENABLE DOUBLESIZE"
+msgstr "BÛTI DVIGUBO DYDÞIO"
+
+#: xmms/mainwin_menu_cb.c:294
+msgid "VISUALIZATION MENU"
+msgstr "VIZUALIZACIJOS MENIU"
+
+#: xmms/mainwin_queue.c:175
+msgid "Queued files: "
 msgstr ""
 
-#: xmms/prefswin.c:1269 xmms/prefswin.c:1299 xmms/prefswin.c:1329
-msgid " (enabled)"
-msgstr " (ájungtas)"
+#: xmms/mainwin_queue.c:189
+msgid "Move up"
+msgstr ""
 
-#: xmms/prefswin.c:1358
-msgid " (disabled)"
-msgstr " (iðjungtas)"
+#: xmms/mainwin_queue.c:191
+#, fuzzy
+msgid "Move down"
+msgstr "Patylinti"
 
-#: xmms/skinwin.c:50
+#: xmms/mainwin_queue.c:193
+#, fuzzy
+msgid "Remove"
+msgstr "/Paðalinti"
+
+#: xmms/skinwin.c:55
 msgid "Skin selector"
 msgstr "Rûbø pasirinkimas"
 
-#: xmms/skinwin.c:58
+#: xmms/skinwin.c:66
 msgid "Skins"
 msgstr "Rûbai"
 
-#: xmms/skinwin.c:77
+#: xmms/skinwin.c:90
 msgid "Select random skin on play"
 msgstr "Parinkti atsitiktiná rûbà grojant"
 
-#: xmms/skinwin.c:195
+#: xmms/skinwin.c:219
 msgid "(none)"
 msgstr "(jokio)"
 
-#: xmms/util.c:594
+#: xmms/util_addurl.c:126
 msgid "Enqueue"
 msgstr "Ádëti á eilæ"
 
-#: xmms/util.c:830
+#: xmms/util_filebrowser.c:371
 #, fuzzy
 msgid "Play files"
 msgstr "/Groti bylà"
 
-#: xmms/util.c:832
+#: xmms/util_filebrowser.c:371
 #, fuzzy
 msgid "Load files"
 msgstr "Pridëti bylà(as)"
 
-#: xmms/util.c:859
+#: xmms/util_filebrowser.c:428
 msgid "Add selected files"
 msgstr "Pridëti parinktas bylas"
 
-#: xmms/util.c:863
+#: xmms/util_filebrowser.c:434
 msgid "Add all files in directory"
 msgstr "Pridëti visas bylas kataloge"
 
-#: xmms/util.c:887 xmms/util.c:905
+#: xmms/util_filebrowser.c:440
 #, fuzzy
 msgid "Add"
 msgstr "/Pridëti"
+
+#, fuzzy
+#~ msgid "OSS mixer"
+#~ msgstr "OSS mikðeriu"
+
+#~ msgid "CD Index:"
+#~ msgstr "CD Index:"
+
+#~ msgid "Use CD Index"
+#~ msgstr "Naudoti CD Index"
+
+#~ msgid "CD Index server:"
+#~ msgstr "CD Index serveris:"
+
+#~ msgid "Decoder:"
+#~ msgstr "Dekoderis:"
+
+#, fuzzy
+#~ msgid "Automatic detection"
+#~ msgstr "Leisti atpaþinti savaime"
+
+#, fuzzy
+#~ msgid "3DNow! optimized decoder"
+#~ msgstr "naudoti 3DNow! optimizuotà dekoderá"
+
+#, fuzzy
+#~ msgid "MMX optimized decoder"
+#~ msgstr "naudoti 3DNow! optimizuotà dekoderá"
+
+#, fuzzy
+#~ msgid "FPU decoder"
+#~ msgstr "naudoti FPU dekoderá"
+
+#, c-format
+#~ msgid "OSS Driver %s"
+#~ msgstr "OSS tvarkyklë %s"
+
+#~ msgid "About OSS Driver"
+#~ msgstr "Apie OSS Tvarkyklæ"
+
+#~ msgid ""
+#~ "XMMS OSS Driver\n"
+#~ "\n"
+#~ " This program is free software; you can redistribute it and/or modify\n"
+#~ "it under the terms of the GNU General Public License as published by\n"
+#~ "the Free Software Foundation; either version 2 of the License, or\n"
+#~ "(at your option) any later version.\n"
+#~ "\n"
+#~ "This program is distributed in the hope that it will be useful,\n"
+#~ "but WITHOUT ANY WARRANTY; without even the implied warranty of\n"
+#~ "MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the\n"
+#~ "GNU General Public License for more details.\n"
+#~ "\n"
+#~ "You should have received a copy of the GNU General Public License\n"
+#~ "along with this program; if not, write to the Free Software\n"
+#~ "Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307,\n"
+#~ "USA."
+#~ msgstr ""
+#~ "XMMS OSS Tvarkyklë\n"
+#~ "\n"
+#~ "Ði programa yra laisva programinë áranga; tu gali platinti jà arba/ir\n"
+#~ "keisti jà pagal GNU General Public License sàlygas, kurias paskelbë\n"
+#~ "Free Software Foundation; arba 2 Licenzijos versijà, arba (pagal tavo \n"
+#~ "pasirinkimà) bet kurià vëlesnæ versijà.\n"
+#~ "\n"
+#~ "Ði programa yra platinama, tikintis, kad ji bus naudinga, bet\n"
+#~ "BE JOKIOS GARANTIJOS: netgi be numanomos garantijos \n"
+#~ "VERTINGUMUI arba TINKAMUMUI KOKIAM NORS TIKSLUI.  Þiûrëk á\n"
+#~ "GNU General Public License dël detaliø.\n"
+#~ "\n"
+#~ "Tu turëjai gauti GNU General Public License kopijà kartu su ðia "
+#~ "programa;\n"
+#~ "jeigu ne, paraðyk á Free Software Foundation, Inc., \n"
+#~ "59 Temple Place - Suite 330, Boston, MA 02111-1307, USA."
+
+#, c-format
+#~ msgid "Default (%s)"
+#~ msgstr "Áprastas (%s)"
+
+#~ msgid "OSS Driver configuration"
+#~ msgstr "OSS tvarkyklës nustatymas"
+
+#~ msgid "Use alternate device:"
+#~ msgstr "Naudoti alternatyvø árenginá:"
+
+#~ msgid "Devices"
+#~ msgstr "Árenginiai"
+
+#~ msgid "Buffer size (ms):"
+#~ msgstr "Buferio dydis (ms):"
+
+#~ msgid "Buffering"
+#~ msgstr "Buferizavimas"
+
+#~ msgid "Mixer Settings:"
+#~ msgstr "Mikðerio parinktys:"
+
+#~ msgid "Volume controls Master not PCM"
+#~ msgstr "Garsumas keièia Master, o ne PCM"
+
+#~ msgid "Mixer"
+#~ msgstr "Mikðeris"
+
+#~ msgid "About ESounD Plugin"
+#~ msgstr "Apie ESounD Pluginà"
+
+#~ msgid ""
+#~ "XMMS ESounD Plugin\n"
+#~ "\n"
+#~ " This program is free software; you can redistribute it and/or modify\n"
+#~ "it under the terms of the GNU General Public License as published by\n"
+#~ "the Free Software Foundation; either version 2 of the License, or\n"
+#~ "(at your option) any later version.\n"
+#~ "\n"
+#~ "This program is distributed in the hope that it will be useful,\n"
+#~ "but WITHOUT ANY WARRANTY; without even the implied warranty of\n"
+#~ "MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the\n"
+#~ "GNU General Public License for more details.\n"
+#~ "\n"
+#~ "You should have received a copy of the GNU General Public License\n"
+#~ "along with this program; if not, write to the Free Software\n"
+#~ "Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307,\n"
+#~ "USA."
+#~ msgstr ""
+#~ "XMMS ESounD áskiepis\n"
+#~ "\n"
+#~ "Ði programa yra laisva programinë áranga; tu gali platinti jà arba/ir\n"
+#~ "keisti jà pagal GNU General Public License sàlygas, kurias paskelbë\n"
+#~ "Free Software Foundation; arba 2 Licenzijos versijà, arba (pagal tavo \n"
+#~ "pasirinkimà) bet kurià vëlesnæ versijà.\n"
+#~ "\n"
+#~ "Ði programa yra platinama, tikintis, kad ji bus naudinga, bet\n"
+#~ "BE JOKIOS GARANTIJOS: netgi be numanomos garantijos \n"
+#~ "VERTINGUMUI arba TINKAMUMUI KOKIAM NORS TIKSLUI.  Þiûrëk á\n"
+#~ "GNU General Public License dël detaliø.\n"
+#~ "\n"
+#~ "Tu turëjai gauti GNU General Public License kopijà kartu su ðia "
+#~ "programa;\n"
+#~ "jeigu ne, paraðyk á Free Software Foundation, Inc., \n"
+#~ "59 Temple Place - Suite 330, Boston, MA 02111-1307, USA."
+
+#~ msgid "ESD Plugin configuration"
+#~ msgstr "ESD áskiepio nustatymas"
+
+#~ msgid "Use remote host"
+#~ msgstr "Naudoti nutolusá hostà"
+
+#, fuzzy
+#~ msgid "Volume controls OSS mixer"
+#~ msgstr "Garsumas keièia Master, o ne PCM"
+
+#, c-format
+#~ msgid "eSound Output Plugin %s"
+#~ msgstr "eSound iðvesties áskiepis %s"
+
+#, c-format
+#~ msgid "Solaris audio plugin %s"
+#~ msgstr "Solaris garso áskiepis %s"
+
+#~ msgid "About Solaris Audio Driver"
+#~ msgstr "Apie Solaris garso áskiepá"
+
+#~ msgid ""
+#~ "XMMS Solaris Audio Driver\n"
+#~ "\n"
+#~ "Written by John Riddoch (jr@scms.rgu.ac.uk)\n"
+#~ "with help from many contributors."
+#~ msgstr ""
+#~ "XMMS Solaris garso tvarkyklë\n"
+#~ "\n"
+#~ "Paraðë John Riddoch <jr@scms.rgu.ac.uk>\n"
+#~ "su daugelio þmoniø pagalba."
+
+#, c-format
+#~ msgid "Default - %s"
+#~ msgstr "Áprastas - %s"
+
+#, c-format
+#~ msgid "Soundcard #%d - %s"
+#~ msgstr "Garso plokðtë #%d - %s"
+
+#~ msgid "Configure Solaris driver"
+#~ msgstr "Nustatyti Solaris tvarkyklæ"
+
+#~ msgid "Always use AUDIODEV environment variable"
+#~ msgstr "Visada naudoti AUDIODEV aplinkos kintamàjá"
+
+#~ msgid "Output ports:"
+#~ msgstr "Iðvesties prievadai:"
+
+#~ msgid "Line out"
+#~ msgstr "Line out"
+
+#~ msgid "Headphones"
+#~ msgstr "Ausinës"
+
+#~ msgid "Internal speaker"
+#~ msgstr "Vidinis garsiakalbis"
+
+#, fuzzy
+#~ msgid "About the Sun Driver"
+#~ msgstr "Apie OSS Tvarkyklæ"
+
+#, fuzzy
+#~ msgid "Audio control device:"
+#~ msgstr "Garso árenginys:"
+
+#, fuzzy
+#~ msgid "Volume controls device:"
+#~ msgstr "Garsumas keièia Master, o ne PCM"
+
+#, fuzzy
+#~ msgid "Sun driver configuration"
+#~ msgstr "OSS tvarkyklës nustatymas"
+
+#, fuzzy, c-format
+#~ msgid "BSD Sun Driver %s"
+#~ msgstr "OSS tvarkyklë %s"
+
+#~ msgid "/Load/Preset"
+#~ msgstr "/Ákelti/Preset'à"
+
+#~ msgid "/Load/Default"
+#~ msgstr "/Ákelti/Áprastà"
+
+#~ msgid "/Load/-"
+#~ msgstr "/Ákelti/-"
+
+#~ msgid "/Load/Zero"
+#~ msgstr "/Ákelti/Nulius"
+
+#~ msgid "/Save"
+#~ msgstr "/Iðsaugoti"
+
+#~ msgid "/Save/Preset"
+#~ msgstr "/Iðsaugoti/Preset'à"
+
+#~ msgid "/Save/Auto-load preset"
+#~ msgstr "/Iðsaugoti/Ásikeliantá preset'à"
+
+#~ msgid "/Save/Default"
+#~ msgstr "/Iðsaugoti/Áprastà"
+
+#~ msgid "/Save/-"
+#~ msgstr "/Iðsaugoti/-"
+
+#~ msgid "/Save/To file"
+#~ msgstr "/Iðsaugoti/Á bylà"
+
+#~ msgid "/Delete"
+#~ msgstr "/Iðtrinti"
+
+#~ msgid "/Delete/Preset"
+#~ msgstr "/Iðtrinti/Preset'à"
+
+#~ msgid "/Delete/Auto-load preset"
+#~ msgstr "/Iðtrinti/Ásikelianti preset'à"
+
+#~ msgid "/Configure Equalizer"
+#~ msgstr "/Nustatyti ekvalaizerá"
+
+#~ msgid "XMMS Equalizer"
+#~ msgstr "XMMS Ekvalaizeris"
+
+#~ msgid "/Preferences"
+#~ msgstr "/Nuostatos"
+
+#~ msgid "/Skin Browser"
+#~ msgstr "/Rûbø narðyklë"
+
+#~ msgid "/Reload skin"
+#~ msgstr "/Perkrauti rûbà"
+
+#~ msgid "/-"
+#~ msgstr "/-"
+
+#~ msgid "/Repeat"
+#~ msgstr "/Kartoti"
+
+#~ msgid "/Shuffle"
+#~ msgstr "/Atsitiktinai"
+
+#~ msgid "/No Playlist Advance"
+#~ msgstr "/Nesislinkti grojaraðèiu"
+
+#~ msgid "/Time Elapsed"
+#~ msgstr "/Praëjæs laikas"
+
+#~ msgid "/Time Remaining"
+#~ msgstr "/Likæs laikas"
+
+#~ msgid "/Always On Top"
+#~ msgstr "/Visada virðuje"
+
+#~ msgid "/WindowShade Mode"
+#~ msgstr "/Pagr. langas suvyniotas"
+
+#~ msgid "/Playlist WindowShade Mode"
+#~ msgstr "/Grojaraðtis suvyniotas"
+
+#~ msgid "/Equalizer WindowShade Mode"
+#~ msgstr "/Ekvalaizeris suvyniotas"
+
+#~ msgid "/DoubleSize"
+#~ msgstr "/Dvigubo dydþio"
+
+#~ msgid "/Easy Move"
+#~ msgstr "/Laisvai perkeliamas"
+
+#~ msgid "/File Info"
+#~ msgstr "/Bylos info"
+
+#~ msgid "/Jump To File"
+#~ msgstr "/Perðokti á bylà"
+
+#~ msgid "/Jump To Time"
+#~ msgstr "/Perðokti á laikà"
+
+#, fuzzy
+#~ msgid "/Autoscroll Song Name"
+#~ msgstr "/Slinkti dainos pavadinimà"
+
+#~ msgid "/Visualization Mode"
+#~ msgstr "/Vizualizacijos bûdas"
+
+#~ msgid "/Visualization Mode/Analyzer"
+#~ msgstr "/Vizualizacijos bûdas/Analizë"
+
+#~ msgid "/Visualization Mode/Scope"
+#~ msgstr "/Vizualizacijos bûdas/Akiratis"
+
+#~ msgid "/Visualization Mode/Off"
+#~ msgstr "/Vizualizacijos bûdas/Iðjungta"
+
+#~ msgid "/Analyzer Mode"
+#~ msgstr "/Analizës bûdas"
+
+#~ msgid "/Analyzer Mode/Normal"
+#~ msgstr "/Analizës bûdas/Normali"
+
+#~ msgid "/Analyzer Mode/Fire"
+#~ msgstr "/Analizës bûdas/Ugnis"
+
+#~ msgid "/Analyzer Mode/Vertical Lines"
+#~ msgstr "/Analizës bûdas/Gulsèios linijos"
+
+#~ msgid "/Analyzer Mode/-"
+#~ msgstr "/Analizës bûdas/-"
+
+#~ msgid "/Analyzer Mode/Lines"
+#~ msgstr "/Analizës bûdas/Linijos"
+
+#~ msgid "/Analyzer Mode/Bars"
+#~ msgstr "/Analizës bûdas/Stulpeliai"
+
+#~ msgid "/Analyzer Mode/Peaks"
+#~ msgstr "/Analizës bûdas/Pikai"
+
+#~ msgid "/Scope Mode"
+#~ msgstr "/Akiraèio bûdas"
+
+#~ msgid "/Scope Mode/Dot Scope"
+#~ msgstr "/Akiraèio bûdas/Taðkinis akiratis"
+
+#~ msgid "/Scope Mode/Line Scope"
+#~ msgstr "/Akiraèio bûdas/Linijinis akiratis"
+
+#~ msgid "/Scope Mode/Solid Scope"
+#~ msgstr "/Akiraèio bûdas/Vientisas akiratis"
+
+#~ msgid "/WindowShade VU Mode"
+#~ msgstr "/Suvynioto lango VU bûdas"
+
+#~ msgid "/WindowShade VU Mode/Normal"
+#~ msgstr "/Suvynioto lango VU bûdas/Normalus"
+
+#~ msgid "/WindowShade VU Mode/Smooth"
+#~ msgstr "/Suvynioto lango VU bûdas/Glodus"
+
+#~ msgid "/Refresh Rate"
+#~ msgstr "/Atnaujinimo daþnis"
+
+#~ msgid "/Refresh Rate/Full (~50 fps)"
+#~ msgstr "/Atnaujinimo daþnis/Pilnas (~50 fps)"
+
+#~ msgid "/Refresh Rate/Half (~25 fps)"
+#~ msgstr "/Atnaujinimo daþnis/Pusë (~25 fps)"
+
+#~ msgid "/Refresh Rate/Quarter (~13 fps)"
+#~ msgstr "/Atnaujinimo daþnis/Ketvirtis (~13 fps)"
+
+#~ msgid "/Refresh Rate/Eighth (~6 fps)"
+#~ msgstr "/Atnaujinimo daþnis/Aðtuntadalis (~6 fps)"
+
+#~ msgid "/Analyzer Falloff"
+#~ msgstr "/Analizës atkritimas"
+
+#~ msgid "/Analyzer Falloff/Slowest"
+#~ msgstr "/Analizës atkritimas/Lëèiausias"
+
+#~ msgid "/Analyzer Falloff/Slow"
+#~ msgstr "/Analizës atkritimas/Lëtas"
+
+#~ msgid "/Analyzer Falloff/Medium"
+#~ msgstr "/Analizës atkritimas/Vidutinis"
+
+#~ msgid "/Analyzer Falloff/Fast"
+#~ msgstr "/Analizës atkritimas/Greitas"
+
+#~ msgid "/Analyzer Falloff/Fastest"
+#~ msgstr "/Analizës atkritimas/Greièiausias"
+
+#~ msgid "/Peaks Falloff"
+#~ msgstr "/Pikø atkritimas"
+
+#~ msgid "/Peaks Falloff/Slowest"
+#~ msgstr "/Pikø atkritimas/Lëèiausias"
+
+#~ msgid "/Peaks Falloff/Slow"
+#~ msgstr "/Pikø atkritimas/Lëtas"
+
+#~ msgid "/Peaks Falloff/Medium"
+#~ msgstr "/Pikø atkritimas/Vidutinis"
+
+#~ msgid "/Peaks Falloff/Fast"
+#~ msgstr "/Pikø atkritimas/Greitas"
+
+#~ msgid "/Peaks Falloff/Fastest"
+#~ msgstr "/Pikø atkritimas/Greièiausias"
+
+#~ msgid "/Visualization plugins"
+#~ msgstr "/Vizualizacijos áskiepiai"
+
+#~ msgid "/About XMMS"
+#~ msgstr "/Apie XMMS"
+
+#~ msgid "/Play File"
+#~ msgstr "/Groti bylà"
+
+#~ msgid "/Play Directory"
+#~ msgstr "/Groti katalogà"
+
+#~ msgid "/Play Location"
+#~ msgstr "/Groti adresà"
+
+#~ msgid "/View File Info"
+#~ msgstr "/Rodyti bylos info"
+
+#~ msgid "/Main Window"
+#~ msgstr "/Pagrindinis langas"
+
+#~ msgid "/Playlist Editor"
+#~ msgstr "/Grojaraðtis"
+
+#~ msgid "/Graphical EQ"
+#~ msgstr "/Ekvalaizeris"
+
+#~ msgid "/Options"
+#~ msgstr "/Parinktys"
+
+#~ msgid "/Playback"
+#~ msgstr "/Grojimas"
+
+#~ msgid "/Playback/Previous"
+#~ msgstr "/Grojimas/Praeitas"
+
+#~ msgid "/Playback/Play"
+#~ msgstr "/Grojimas/Groti"
+
+#~ msgid "/Playback/Pause"
+#~ msgstr "/Grojimas/Pauzë"
+
+#~ msgid "/Playback/Stop"
+#~ msgstr "/Grojimas/Sustoti"
+
+#~ msgid "/Playback/Next"
+#~ msgstr "/Grojimas/Kitas"
+
+#~ msgid "/Playback/-"
+#~ msgstr "/Grojimas/-"
+
+#~ msgid "/Playback/Back 5 Seconds"
+#~ msgstr "/Grojimas/Atgal 5 sekundes"
+
+#~ msgid "/Playback/Fwd 5 Seconds"
+#~ msgstr "/Grojimas/Pirmyn 5 sekundes"
+
+#~ msgid "/Playback/Start of List"
+#~ msgstr "/Grojimas/Grojaraðèio pradþia"
+
+#~ msgid "/Playback/10 Tracks Back"
+#~ msgstr "/Grojimas/10 takeliø atgal"
+
+#~ msgid "/Playback/10 Tracks Fwd"
+#~ msgstr "/Grojimas/10 takeliø pirmyn"
+
+#~ msgid "/Playback/Jump to Time"
+#~ msgstr "/Grojimas/Ðokti á laikà"
+
+#~ msgid "/Playback/Jump to File"
+#~ msgstr "/Grojimas/Ðokti á bylà"
+
+#, fuzzy
+#~ msgid "/Playback/Clear Queue"
+#~ msgstr "/Grojimas/Pauzë"
+
+#~ msgid "/Visualization"
+#~ msgstr "/Vizualizacija"
+
+#~ msgid "/Exit"
+#~ msgstr "/Iðeiti"
+
+#~ msgid "Files"
+#~ msgstr "Bylos"
+
+#, c-format
+#~ msgid "VOLUME: %d%%"
+#~ msgstr "GARSUMAS: %d%%"
+
+#, c-format
+#~ msgid "BALANCE: %d%% LEFT"
+#~ msgstr "BALANSAS: %d%% KAIRËJE"
+
+#~ msgid "BALANCE: CENTER"
+#~ msgstr "BALANSAS: VIDURYS"
+
+#, c-format
+#~ msgid "BALANCE: %d%% RIGHT"
+#~ msgstr "BALANSAS: %d%% DEÐINËJE"
+
+#, c-format
+#~ msgid ""
+#~ "Sorry, your GTK+ version (%d.%d.%d) doesn't work with XMMS.\n"
+#~ "Please use GTK+ %s or newer.\n"
+#~ msgstr ""
+#~ "Gaila, bet tavo GTK+ versija (%d.%d.%d) neveikia su XMMS.\n"
+#~ "P\n"
+#~ "raðom naudoti GTK+ %s ar naujesnæ.\n"
+
+#~ msgid "/Sort List"
+#~ msgstr "/Rikiuoti sàraðà"
+
+#~ msgid "/Sort List/By Title"
+#~ msgstr "/Rikiuoti sàraðà/Pagal pavadinimà"
+
+#~ msgid "/Sort List/By Filename"
+#~ msgstr "/Rikiuoti sàraðà/Pagal bylos vardà"
+
+#~ msgid "/Sort List/By Path + Filename"
+#~ msgstr "/Rikiuoti sàraðà/Pagal kelià + bylà"
+
+#, fuzzy
+#~ msgid "/Sort List/By Date"
+#~ msgstr "/Rikiuoti sàraðà/Pagal pavadinimà"
+
+#~ msgid "/Selection"
+#~ msgstr "/Parinkimas"
+
+#, fuzzy
+#~ msgid "/Selection/Sort By Title"
+#~ msgstr "/Rikiuoti parinkimà/Pagal pavadinimà"
+
+#, fuzzy
+#~ msgid "/Selection/Sort By Filename"
+#~ msgstr "/Rikiuoti parinkimà/Pagal bylos vardà"
+
+#, fuzzy
+#~ msgid "/Selection/Sort By Path + Filename"
+#~ msgstr "/Rikiuoti parinkimà/Pagal kelià + bylà"
+
+#, fuzzy
+#~ msgid "/Selection/Sort By Date"
+#~ msgstr "/Rikiuoti parinkimà/Pagal pavadinimà"
+
+#, fuzzy
+#~ msgid "/Selection/Randomize"
+#~ msgstr "/Parinkimas"
+
+#~ msgid "/Randomize List"
+#~ msgstr "/Sumaiðyti sàraðà"
+
+#~ msgid "/Reverse List"
+#~ msgstr "/Apversti sàraðà"
+
+#, fuzzy
+#~ msgid "/By extension"
+#~ msgstr "Bylos plëtinys"
+
+#~ msgid "/Remove Dead Files"
+#~ msgstr "/Paðalinti nesanèias bylas"
+
+#~ msgid "/Physically Delete Files"
+#~ msgstr "/Fiziðkai iðtrinti bylas"
+
+#, fuzzy
+#~ msgid "/Queue - Unqueue"
+#~ msgstr "/Grojimas/-"
+
+#~ msgid "/Add"
+#~ msgstr "/Pridëti"
+
+#~ msgid "/Add/File"
+#~ msgstr "/Pridëti/Bylà"
+
+#~ msgid "/Add/Directory"
+#~ msgstr "/Pridëti/Katalogà"
+
+#~ msgid "/Add/Url"
+#~ msgstr "/Pridëti/URL"
+
+#~ msgid "/Remove"
+#~ msgstr "/Paðalinti"
+
+#~ msgid "/Remove/Selected"
+#~ msgstr "/Paðalinti/Parinktas"
+
+#~ msgid "/Remove/Crop"
+#~ msgstr "/Paðalinti/Iðskyrus parinktas"
+
+#~ msgid "/Remove/All"
+#~ msgstr "/Paðalinti/Visas"
+
+#~ msgid "/Remove/Misc"
+#~ msgstr "/Paðalinti/Ávairûs"
+
+#~ msgid "/Selection/Select All"
+#~ msgstr "/Parinkimas/Paþymëti visas"
+
+#~ msgid "/Selection/Select None"
+#~ msgstr "/Parinkimas/Atþymëti visas"
+
+#~ msgid "/Selection/Invert Selection"
+#~ msgstr "/Parinkimas/Apkeisti paþymëjimà"
+
+#, fuzzy
+#~ msgid "/Selection/-"
+#~ msgstr "/Parinkimas"
+
+#~ msgid "/Sort"
+#~ msgstr "/Rikiuoti"
+
+#~ msgid "/Playlist"
+#~ msgstr "/Grojaraðtis"
+
+#~ msgid "/Playlist/Load List"
+#~ msgstr "/Grojaraðtis/Ákelti sàraðà"
+
+#~ msgid "/Playlist/Save List"
+#~ msgstr "/Grojaraðtis/Iðsaugoti sàraðà"
+
+#~ msgid "/Playlist/New List"
+#~ msgstr "/Grojaraðtis/Naujas sàraðas"
+
+#~ msgid "Enter URL to add:"
+#~ msgstr "Ávesk, koká URL pridëti:"
+
+#, fuzzy
+#~ msgid "File exists!"
+#~ msgstr "Bylos plëtinys"
+
+#, fuzzy, c-format
+#~ msgid "%s already exists."
+#~ msgstr "Bylos plëtinys"
+
+#, fuzzy
+#~ msgid "Unable to save playlist"
+#~ msgstr "Iðsaugoti grojaraðtá"
+
+#~ msgid "Load playlist"
+#~ msgstr "Ákelti grojaraðtá"
+
+#~ msgid "Save playlist"
+#~ msgstr "Iðsaugoti grojaraðtá"
+
+#, fuzzy
+#~ msgid "Save options"
+#~ msgstr "Iðsaugoti langø vietas"
+
+#, c-format
+#~ msgid "Failed to delete \"%s\": %s."
+#~ msgstr "Nepavyko iðtrinti \"%s\": %s."
+
+#, c-format
+#~ msgid "%d of %d files successfully deleted."
+#~ msgstr "%d ið %d bylø sëkmingai iðtrintos."
+
+#~ msgid "XMMS: Files deleted"
+#~ msgstr "XMMS: Bylos iðtrintos"
+
+#~ msgid "XMMS: Delete files?"
+#~ msgstr "XMMS: iðtrinti bylas?"
+
+#, c-format
+#~ msgid "Really delete %d files?"
+#~ msgstr "Tikrai iðtrinti %d bylas?"
+
+#, c-format
+#~ msgid "Really delete: \"%s\"?"
+#~ msgstr "Tikrai iðtrinti: \"%s\"?"
+
+#~ msgid "XMMS Playlist"
+#~ msgstr "XMMS Grojaraðtis"
+
+#~ msgid "Input plugins"
+#~ msgstr "Ávesties áskiepiai"
+
+#, fuzzy
+#~ msgid "Effects plugins"
+#~ msgstr "Efektø áskiepiai"
+
+#~ msgid "General plugins"
+#~ msgstr "Bendrieji áskiepiai"
+
+#~ msgid "Visualization plugins"
+#~ msgstr "Vizualizacijos áskiepiai"
 
 #~ msgid "Ok"
 #~ msgstr "Gerai"

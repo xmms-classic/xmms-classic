@@ -39,7 +39,7 @@ typedef struct {
 	void (*configure)(gint index);
 	void (*about)(gint index);
 	gint (*current)(void);
-	void (*commit)(gint index);
+	gboolean (*commit)(gint index);
 } PrefPluginOps;
 
 typedef struct PrefPluginPage PrefPluginPage;
@@ -48,7 +48,7 @@ const PrefPluginOps *prefplugin_ops(PrefPluginKind kind);
 PrefPluginPage *prefplugin_page_new(const PrefPluginOps *ops);
 GtkWidget *prefplugin_page_widget(PrefPluginPage *page);
 void prefplugin_page_refresh(PrefPluginPage *page);
-void prefplugin_page_commit(PrefPluginPage *page);
+gboolean prefplugin_page_commit(PrefPluginPage *page);
 gint prefplugin_page_selected(PrefPluginPage *page);
 
 #endif

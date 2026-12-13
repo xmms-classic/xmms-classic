@@ -11,6 +11,7 @@
 #include "xmms.h"
 #include "control_backend.h"
 #include "vis_frame.h"
+#include "prefs_config.h"
 #include "libxmms/configfile.h"
 
 G_STATIC_ASSERT(XMMS_CTRL_VIS_PCM_SAMPLES == VIS_FRAME_PCM_SAMPLES);
@@ -340,6 +341,8 @@ static gboolean core_config_get(gpointer data, const gchar *section,
 	gboolean found;
 
 	(void) data;
+	if (prefs_config_get(section, key, value))
+		return TRUE;
 	cfgfile = xmms_cfg_open_default_file();
 	found = xmms_cfg_read_string(cfgfile, (gchar *) section,
 				     (gchar *) key, value);
@@ -354,6 +357,8 @@ static gboolean core_config_set(gpointer data, const gchar *section,
 	gboolean written;
 
 	(void) data;
+	if (prefs_config_known(section, key))
+		return prefs_config_set(section, key, value);
 	cfgfile = xmms_cfg_open_default_file();
 	xmms_cfg_write_string(cfgfile, (gchar *) section, (gchar *) key,
 			      (gchar *) value);
@@ -425,6 +430,14 @@ void ctrlsocket_backend_shutdown(void)
 void ctrlsocket_backend_reap(void)
 {
 	xmms_ctrl_registry_reap(ctrl_registry);
+}
+
+gboolean ctrlsocket_client_registered(const gchar *identity)
+{
+	if (!ctrl_registry)
+		return FALSE;
+	xmms_ctrl_registry_reap(ctrl_registry);
+	return xmms_ctrl_registry_holds(ctrl_registry, identity);
 }
 
 static XmmsCtrlServeResult dispatch(PacketNode *pkt)

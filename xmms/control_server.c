@@ -23,6 +23,7 @@
 struct XmmsCtrlRegistry
 {
 	GHashTable *by_identity;
+	GMutex lock;
 };
 
 XmmsCtrlPluginInfo *xmms_ctrl_plugin_info_new(guint16 index, guint16 category,
@@ -59,6 +60,7 @@ XmmsCtrlRegistry *xmms_ctrl_registry_new(void)
 
 	registry->by_identity = g_hash_table_new_full(g_str_hash, g_str_equal,
 						      g_free, NULL);
+	g_mutex_init(&registry->lock);
 	return registry;
 }
 
@@ -73,45 +75,64 @@ void xmms_ctrl_registry_free(XmmsCtrlRegistry *registry)
 {
 	if (!registry)
 		return;
+	g_mutex_lock(&registry->lock);
 	g_hash_table_foreach(registry->by_identity, registry_close_all, NULL);
 	g_hash_table_destroy(registry->by_identity);
+	g_mutex_unlock(&registry->lock);
+	g_mutex_clear(&registry->lock);
 	g_free(registry);
 }
 
-gboolean xmms_ctrl_registry_holds(const XmmsCtrlRegistry *registry,
+gboolean xmms_ctrl_registry_holds(XmmsCtrlRegistry *registry,
 				  const gchar *identity)
 {
+	gboolean held;
+
 	if (!registry || !identity)
 		return FALSE;
-	return g_hash_table_contains(registry->by_identity, identity);
+	g_mutex_lock(&registry->lock);
+	held = g_hash_table_contains(registry->by_identity, identity);
+	g_mutex_unlock(&registry->lock);
+	return held;
 }
 
 static gboolean registry_register(XmmsCtrlRegistry *registry, gint fd,
 				  const gchar *identity)
 {
+	gboolean accepted = FALSE;
+
 	if (!registry || !identity || !*identity)
 		return FALSE;
-	if (g_hash_table_contains(registry->by_identity, identity))
-		return FALSE;
-	g_hash_table_insert(registry->by_identity, g_strdup(identity),
-			    GINT_TO_POINTER(fd + 1));
-	return TRUE;
+	g_mutex_lock(&registry->lock);
+	if (!g_hash_table_contains(registry->by_identity, identity))
+	{
+		g_hash_table_insert(registry->by_identity, g_strdup(identity),
+				    GINT_TO_POINTER(fd + 1));
+		accepted = TRUE;
+	}
+	g_mutex_unlock(&registry->lock);
+	return accepted;
 }
 
 static gboolean registry_unregister(XmmsCtrlRegistry *registry, gint fd,
 				    const gchar *identity)
 {
 	gpointer value;
+	gboolean removed = FALSE;
 
 	if (!registry || !identity)
 		return FALSE;
+	g_mutex_lock(&registry->lock);
 	value = g_hash_table_lookup(registry->by_identity, identity);
-	if (!value)
-		return FALSE;
-	g_hash_table_remove(registry->by_identity, identity);
-	if (registry_fd(value) != fd)
+	if (value)
+	{
+		g_hash_table_remove(registry->by_identity, identity);
+		removed = TRUE;
+	}
+	g_mutex_unlock(&registry->lock);
+	if (value && registry_fd(value) != fd)
 		close(registry_fd(value));
-	return TRUE;
+	return removed;
 }
 
 static gboolean registry_fd_alive(gint fd)
@@ -139,6 +160,7 @@ void xmms_ctrl_registry_reap(XmmsCtrlRegistry *registry)
 
 	if (!registry)
 		return;
+	g_mutex_lock(&registry->lock);
 	g_hash_table_iter_init(&iter, registry->by_identity);
 	while (g_hash_table_iter_next(&iter, &key, &value))
 	{
@@ -148,6 +170,7 @@ void xmms_ctrl_registry_reap(XmmsCtrlRegistry *registry)
 			g_hash_table_iter_remove(&iter);
 		}
 	}
+	g_mutex_unlock(&registry->lock);
 }
 
 gboolean xmms_ctrl_server_handles(guint16 command)

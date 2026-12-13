@@ -306,7 +306,6 @@ int main(int argc, char **argv)
 	init_skins();
 	load_skin(cfg.skin);
 	create_popups();
-	create_prefs_window();
 	read_volume(VOLSET_STARTUP);
 
 	filename = g_strconcat(g_get_home_dir(), "/.xmms/xmms.m3u", NULL);
