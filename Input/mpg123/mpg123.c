@@ -12,9 +12,6 @@
 #include <unistd.h>
 #endif
 
-#define CPU_HAS_MMX() (cpu_fflags & 0x800000)
-#define CPU_HAS_3DNOW() (cpu_efflags & 0x80000000)
-
 static const long outscale = 32768;
 
 PlayerInfo *mpg123_info = NULL;
@@ -24,7 +21,6 @@ static gboolean audio_error = FALSE, output_opened = FALSE, dopause = FALSE;
 gint mpg123_bitrate, mpg123_frequency, mpg123_length, mpg123_layer, mpg123_lsf;
 gchar *mpg123_title = NULL, *mpg123_filename = NULL;
 static int disp_bitrate, skip_frames = 0;
-static int cpu_fflags, cpu_efflags;
 gboolean mpg123_stereo, mpg123_mpeg25;
 int mpg123_mode;
 
@@ -89,7 +85,6 @@ static void set_synth_functions(struct frame *fr)
 {
 	typedef int (*func) (real *, int, unsigned char *, int *);
 	typedef int (*func_mono) (real *, unsigned char *, int *);
-	typedef void (*func_dct36)(real *, real *, real *, real *, real *);
 
 	int ds = fr->down_sample;
 	int p8 = 0;
@@ -101,15 +96,7 @@ static void set_synth_functions(struct frame *fr)
 		 mpg123_synth_4to1},
 		{mpg123_synth_1to1_8bit,
 		 mpg123_synth_2to1_8bit,
-		 mpg123_synth_4to1_8bit},
-#ifdef USE_SIMD
-		{mpg123_synth_1to1_mmx,
-		 mpg123_synth_2to1,
-		 mpg123_synth_4to1},
-		{mpg123_synth_1to1_3dnow,
-		 mpg123_synth_2to1,
-		 mpg123_synth_4to1}
-#endif
+		 mpg123_synth_4to1_8bit}
 	};
 
 	static func_mono funcs_mono[2][4] =
@@ -122,35 +109,10 @@ static void set_synth_functions(struct frame *fr)
 		 mpg123_synth_4to1_8bit_mono}
 	};
 
-#ifdef USE_SIMD
-	static func_dct36 funcs_dct36[2] = {mpg123_dct36, dct36_3dnow};
-#endif
-
 	if (mpg123_cfg.resolution == 8)
 		p8 = 1;
 	fr->synth = funcs[p8][ds];
 	fr->synth_mono = funcs_mono[p8][ds];
-	fr->synth_type = SYNTH_FPU;
-
-#ifdef USE_SIMD
-	fr->dct36 = funcs_dct36[0];
-
-	if (CPU_HAS_3DNOW() && !p8 &&
-	    (mpg123_cfg.default_synth == SYNTH_3DNOW ||
-	     mpg123_cfg.default_synth == SYNTH_AUTO))
-	{
-		fr->synth = funcs[3][ds];
-		fr->dct36 = funcs_dct36[1];
-		fr->synth_type = SYNTH_3DNOW;
-	}
-	else if (CPU_HAS_MMX() && !p8 &&
-		 (mpg123_cfg.default_synth == SYNTH_MMX ||
-		  mpg123_cfg.default_synth == SYNTH_AUTO))
-	{
-		fr->synth = funcs[2][ds];
-		fr->synth_type = SYNTH_MMX;
-	}
-#endif
 	if (p8)
 	{
 		mpg123_make_conv16to8_table();
@@ -177,7 +139,6 @@ static void init(void)
 	mpg123_cfg.title_override = FALSE;
 	mpg123_cfg.disable_id3v2 = FALSE;
 	mpg123_cfg.detect_by = DETECT_EXTENSION;
-	mpg123_cfg.default_synth = SYNTH_AUTO;
 
 	cfg = xmms_cfg_open_default_file();
 
@@ -205,7 +166,6 @@ static void init(void)
 	if (!xmms_cfg_read_string(cfg, "MPG123", "id3_format", &mpg123_cfg.id3_format))
 		mpg123_cfg.id3_format = g_strdup("%p - %t");
 	xmms_cfg_read_int(cfg, "MPG123", "detect_by", &mpg123_cfg.detect_by);
-	xmms_cfg_read_int(cfg, "MPG123", "default_synth", &mpg123_cfg.default_synth);
 
 	xmms_cfg_free(cfg);
 
@@ -213,7 +173,6 @@ static void init(void)
 		mpg123_cfg.resolution = 16;
 	mpg123_cfg.channels = CLAMP(mpg123_cfg.channels, 0, 2);
 	mpg123_cfg.downsample = CLAMP(mpg123_cfg.downsample, 0, 2);
-	mpg123_getcpuflags(&cpu_fflags, &cpu_efflags);
 }
 
 static int read_n_bytes(FILE * file, guint8 * buf, int n)

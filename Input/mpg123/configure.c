@@ -12,12 +12,6 @@ static GtkWidget *decode_ch_frame, *decode_ch_vbox, *decode_ch_stereo, *decode_c
 static GtkWidget *decode_freq_frame, *decode_freq_vbox, *decode_freq_1to1,
          *decode_freq_1to2, *decode_freq_1to4;
 static GtkWidget *option_frame, *option_vbox, *detect_by_content, *detect_by_extension, *detect_by_both;
-#ifdef USE_SIMD
-static GtkWidget *auto_select, *decoder_3dnow, *decoder_mmx, *decoder_fpu;
-
-static void auto_select_cb(GtkWidget * w, gpointer data);
-#endif
-
 static GtkAdjustment *streaming_size_adj, *streaming_pre_adj;
 static GtkWidget *streaming_proxy_use, *streaming_proxy_host_entry;
 static GtkWidget *streaming_proxy_port_entry, *streaming_save_use, *streaming_save_entry;
@@ -66,16 +60,6 @@ static void mpg123_configurewin_ok(GtkWidget * widget, gpointer data)
 		mpg123_cfg.detect_by = DETECT_BOTH;
 	else mpg123_cfg.detect_by = DETECT_EXTENSION;
 
-#ifdef USE_SIMD
-	if (gtk_check_button_get_active(GTK_CHECK_BUTTON(auto_select)))
-                mpg123_cfg.default_synth = SYNTH_AUTO;
-        else if (gtk_check_button_get_active(GTK_CHECK_BUTTON(decoder_fpu)))
-                mpg123_cfg.default_synth = SYNTH_FPU;
-        else if (gtk_check_button_get_active(GTK_CHECK_BUTTON(decoder_mmx)))
-                mpg123_cfg.default_synth = SYNTH_MMX;
-        else mpg123_cfg.default_synth = SYNTH_3DNOW;
-
-#endif
 	mpg123_cfg.http_buffer_size = (gint) gtk_adjustment_get_value(GTK_ADJUSTMENT(streaming_size_adj));
 	mpg123_cfg.http_prebuffer = (gint) gtk_adjustment_get_value(GTK_ADJUSTMENT(streaming_pre_adj));
 
@@ -141,26 +125,11 @@ static void mpg123_configurewin_ok(GtkWidget * widget, gpointer data)
 	xmms_cfg_write_boolean(cfg, "MPG123", "disable_id3v2", mpg123_cfg.disable_id3v2);
 	xmms_cfg_write_string(cfg, "MPG123", "id3_format", mpg123_cfg.id3_format);
 	xmms_cfg_write_int(cfg, "MPG123", "detect_by", mpg123_cfg.detect_by);
-#ifdef USE_SIMD
-	xmms_cfg_write_int(cfg, "MPG123", "default_synth", mpg123_cfg.default_synth);
-#endif
 	xmms_cfg_write_file(cfg, filename);
 	xmms_cfg_free(cfg);
 	g_free(filename);
 	gtk_window_destroy(GTK_WINDOW(mpg123_configurewin));
 }
-
-#ifdef USE_SIMD
-static void auto_select_cb(GtkWidget * w, gpointer data)
-{
-	gboolean autom = gtk_check_button_get_active(GTK_CHECK_BUTTON(w));
-
-	gtk_widget_set_sensitive(decoder_fpu, !autom);
-	gtk_widget_set_sensitive(decoder_mmx, !autom);
-	gtk_widget_set_sensitive(decoder_3dnow, !autom);
-}
-
-#endif
 
 static void proxy_use_cb(GtkWidget * w, gpointer data)
 {
@@ -350,55 +319,6 @@ void mpg123_configure(void)
 	xmms_box_pack_start(GTK_BOX(decode_freq_vbox), decode_freq_1to4, FALSE, 0);
 
 
-#ifdef USE_SIMD
-{
-	GtkWidget *decoder_frame, *decoder_vbox;
-
-	decoder_frame = gtk_frame_new(_("Decoder:"));
-	xmms_box_pack_start(GTK_BOX(decode_vbox), decoder_frame, FALSE, 0);
-
-	decoder_vbox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 5);
-	gtk_widget_set_margin_start(decoder_vbox, 5);
-	gtk_widget_set_margin_end(decoder_vbox, 5);
-	gtk_widget_set_margin_top(decoder_vbox, 5);
-	gtk_widget_set_margin_bottom(decoder_vbox, 5);
-	gtk_frame_set_child(GTK_FRAME(decoder_frame), decoder_vbox);
-
-	auto_select = gtk_check_button_new_with_label(_("Automatic detection"));
-	xmms_box_pack_start(GTK_BOX(decoder_vbox), auto_select, FALSE, 0);
-	g_signal_connect(auto_select, "toggled", G_CALLBACK(auto_select_cb), NULL);
-
-	decoder_3dnow = gtk_check_button_new_with_label(_("3DNow! optimized decoder"));
-	xmms_box_pack_start(GTK_BOX(decoder_vbox), decoder_3dnow, FALSE, 0);
-
-	decoder_mmx = gtk_check_button_new_with_label(_("MMX optimized decoder"));
-	gtk_check_button_set_group(GTK_CHECK_BUTTON(decoder_mmx),
-				   GTK_CHECK_BUTTON(decoder_3dnow));
-	xmms_box_pack_start(GTK_BOX(decoder_vbox), decoder_mmx, FALSE, 0);
-
-	decoder_fpu = gtk_check_button_new_with_label(_("FPU decoder"));
-	gtk_check_button_set_group(GTK_CHECK_BUTTON(decoder_fpu),
-				   GTK_CHECK_BUTTON(decoder_3dnow));
-	xmms_box_pack_start(GTK_BOX(decoder_vbox), decoder_fpu, FALSE, 0);
-
-	switch (mpg123_cfg.default_synth)
-	{
-		case SYNTH_3DNOW:
-			gtk_check_button_set_active(GTK_CHECK_BUTTON(decoder_3dnow), TRUE);
-			break;
-		case SYNTH_MMX:
-			gtk_check_button_set_active(GTK_CHECK_BUTTON(decoder_mmx), TRUE);
-			break;
-		case SYNTH_FPU:
-			gtk_check_button_set_active(GTK_CHECK_BUTTON(decoder_fpu), TRUE);
-			break;
-		default:
-			gtk_check_button_set_active(GTK_CHECK_BUTTON(decoder_fpu), TRUE);
-			gtk_check_button_set_active(GTK_CHECK_BUTTON(auto_select), TRUE);
-			break;
-	}
-}
-#endif
 	option_frame = gtk_frame_new(_("Options"));
 	xmms_box_pack_start(GTK_BOX(decode_vbox), option_frame, FALSE, 0);
 

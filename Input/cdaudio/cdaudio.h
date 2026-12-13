@@ -38,31 +38,12 @@
 
 #include "cdinfo.h"
 
-#ifdef HAVE_MNTENT_H
-#include <mntent.h>
-#endif
-
-#ifdef HAVE_GETMNTINFO
-#include <sys/param.h>
-#include <sys/ucred.h>
-#include <sys/mount.h>
-#endif
-
 #ifndef CD_FRAMES
 #define CD_FRAMES 75
 #endif
 
 #ifdef HAVE_LINUX_CDROM_H
 #include <linux/cdrom.h>
-#elif defined HAVE_SYS_CDIO_H
-#include <sys/cdio.h>
-#endif
-#if defined HAVE_SYS_CDRIO_H
-#include <sys/cdrio.h>
-#endif
-
-#if defined(CDROMREADAUDIO) || defined(CDIOCREADAUDIO) || defined(CDROMCDDA) || defined(CDRIOCSETBLOCKSIZE)
-# define CDDA_HAS_READAUDIO
 #endif
 
 #ifndef CD_FRAMESIZE_RAW
@@ -71,19 +52,10 @@
 
 #define CDDA_DAE_FRAMES 8
 
-#ifndef CDDA_HAS_READAUDIO
-#warning "Digital audio extraction has not been ported to this platform"
-#define read_audio_data(fd, pos, num, buf) -1
-#else
 int read_audio_data(int fd, int pos, int num, void *buf);
-#endif
 
 
-#ifdef __FreeBSD__
-#define CDOPENFLAGS O_RDONLY
-#else
 #define CDOPENFLAGS (O_RDONLY | O_NONBLOCK)
-#endif
 
 
 #define CDDB_DEFAULT_SERVER "freedb.freedb.org"

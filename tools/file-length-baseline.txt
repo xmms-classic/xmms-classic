@@ -34,7 +34,6 @@ xmms/fullscreen.c	539
 xmms/getopt.c	727
 xmms/input.c	586
 xmms/playlist_list.c	525
-xmms/pluginenum.c	506
 xmms/skin.c	939
 xmms/textbox.c	549
 xmms/widget.c	723

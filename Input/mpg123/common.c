@@ -380,14 +380,14 @@ int mpg123_decode_header(struct frame *fr, unsigned long newhead)
 	{
 		case 1:
 			fr->do_layer = mpg123_do_layer1;
-			mpg123_init_layer2(fr->synth_type == SYNTH_MMX);
+			mpg123_init_layer2();
 			fr->framesize = tabsel_123[fr->lsf][0][fr->bitrate_index] * 12000;
 			fr->framesize /= mpg123_freqs[fr->sampling_frequency];
 			fr->framesize = ((fr->framesize + fr->padding) << 2) - 4;
 			break;
 		case 2:
 			fr->do_layer = mpg123_do_layer2;
-			mpg123_init_layer2(fr->synth_type == SYNTH_MMX);
+			mpg123_init_layer2();
 			fr->framesize = tabsel_123[fr->lsf][1][fr->bitrate_index] * 144000;
 			fr->framesize /= mpg123_freqs[fr->sampling_frequency];
 			fr->framesize += fr->padding - 4;

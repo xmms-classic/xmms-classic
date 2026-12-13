@@ -75,7 +75,7 @@ See [plugin-system.md](plugin-system.md) for search order and basename shadowing
 | GTK4 / GLib2 | Required UI toolkit |
 | ALSA | `Output/alsa` (default preference on modern Linux) |
 | Vorbis / MikMod / OpenGL | Optional Input / Vis plugins |
-| SIMD / IPv6 | Optional code paths |
+| IPv6 | Optional code path |
 | `--enable-gtk-mcp` | [gtk-mcp](https://github.com/alex-oleshkevich/gtk-mcp) debug agent (default off) |
 
 Exact flags live in `./configure --help` and [README](../../README.md).

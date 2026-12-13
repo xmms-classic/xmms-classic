@@ -62,31 +62,13 @@ am__libmpg123_la_SOURCES_DIST = mpg123.c mpg123.h common.c \
 	layer1.c layer2.c layer3.c equalizer.c http.c huffman.h \
 	getbits.h dxhead.c dxhead.h id3.c id3.h id3_frame.c \
 	id3_frame_content.c id3_frame_text.c id3_frame_url.c \
-	id3_header.h id3_tag.c unicode.c decode.c dct64.c \
-	decode_i386.c dct64_i386.c decode_i586.s decode_3dnow.s \
-	dct64_3dnow.s dct36_3dnow.s getcpuflags.s dct64_MMX.s \
-	decode_MMX.s
+	id3_header.h id3_tag.c unicode.c decode.c dct64.c
 am__objects_1 = mpg123.lo common.lo stream-position.lo tabinit.lo configure.lo \
 	fileinfo.lo id3v2-write.lo decode_2to1.lo decode_4to1.lo layer1.lo layer2.lo \
 	layer3.lo equalizer.lo http.lo dxhead.lo id3.lo id3_frame.lo \
 	id3_frame_content.lo id3_frame_text.lo id3_frame_url.lo \
 	id3_tag.lo unicode.lo
-@ARCH_X86_FALSE@am__objects_2 = decode.lo dct64.lo
-@ARCH_X86_TRUE@@USE_SIMD_FALSE@@USE_X86ASM_TRUE@am__objects_2 = decode_i386.lo \
-@ARCH_X86_TRUE@@USE_SIMD_FALSE@@USE_X86ASM_TRUE@	dct64_i386.lo \
-@ARCH_X86_TRUE@@USE_SIMD_FALSE@@USE_X86ASM_TRUE@	decode_i586.lo
-@ARCH_X86_TRUE@@USE_SIMD_TRUE@@USE_X86ASM_TRUE@am__objects_2 =  \
-@ARCH_X86_TRUE@@USE_SIMD_TRUE@@USE_X86ASM_TRUE@	decode_i386.lo \
-@ARCH_X86_TRUE@@USE_SIMD_TRUE@@USE_X86ASM_TRUE@	dct64_i386.lo \
-@ARCH_X86_TRUE@@USE_SIMD_TRUE@@USE_X86ASM_TRUE@	decode_i586.lo \
-@ARCH_X86_TRUE@@USE_SIMD_TRUE@@USE_X86ASM_TRUE@	decode_3dnow.lo \
-@ARCH_X86_TRUE@@USE_SIMD_TRUE@@USE_X86ASM_TRUE@	dct64_3dnow.lo \
-@ARCH_X86_TRUE@@USE_SIMD_TRUE@@USE_X86ASM_TRUE@	dct36_3dnow.lo \
-@ARCH_X86_TRUE@@USE_SIMD_TRUE@@USE_X86ASM_TRUE@	getcpuflags.lo \
-@ARCH_X86_TRUE@@USE_SIMD_TRUE@@USE_X86ASM_TRUE@	dct64_MMX.lo \
-@ARCH_X86_TRUE@@USE_SIMD_TRUE@@USE_X86ASM_TRUE@	decode_MMX.lo
-@ARCH_X86_TRUE@@USE_X86ASM_FALSE@am__objects_2 = decode_i386.lo \
-@ARCH_X86_TRUE@@USE_X86ASM_FALSE@	dct64_i386.lo
+am__objects_2 = decode.lo dct64.lo
 am_libmpg123_la_OBJECTS = $(am__objects_1) $(am__objects_2)
 libmpg123_la_OBJECTS = $(am_libmpg123_la_OBJECTS)
 DEFAULT_INCLUDES = -I. -I$(srcdir) -I$(top_builddir) -I$(top_builddir)/xmms
@@ -116,9 +98,6 @@ AMDEP_FALSE = @AMDEP_FALSE@
 AMDEP_TRUE = @AMDEP_TRUE@
 AMTAR = @AMTAR@
 AR = @AR@
-ARCH_DEFINES = @ARCH_DEFINES@
-ARCH_X86_FALSE = @ARCH_X86_FALSE@
-ARCH_X86_TRUE = @ARCH_X86_TRUE@
 AUTOCONF = @AUTOCONF@
 AUTOHEADER = @AUTOHEADER@
 AUTOMAKE = @AUTOMAKE@
@@ -235,10 +214,6 @@ USE_IPV6 = @USE_IPV6@
 USE_IPV6_FALSE = @USE_IPV6_FALSE@
 USE_IPV6_TRUE = @USE_IPV6_TRUE@
 USE_NLS = @USE_NLS@
-USE_SIMD_FALSE = @USE_SIMD_FALSE@
-USE_SIMD_TRUE = @USE_SIMD_TRUE@
-USE_X86ASM_FALSE = @USE_X86ASM_FALSE@
-USE_X86ASM_TRUE = @USE_X86ASM_TRUE@
 VERSION = @VERSION@
 VISUALIZATION_PLUGINS = @VISUALIZATION_PLUGINS@
 VISUALIZATION_PLUGIN_DIR = @VISUALIZATION_PLUGIN_DIR@
@@ -316,21 +291,14 @@ id3.c id3.h \
 id3_frame.c id3_frame_content.c id3_frame_text.c id3_frame_url.c \
 id3_header.h id3_tag.c unicode.c
 
-@ARCH_X86_FALSE@EXTRA_SRC = decode.c dct64.c
-@ARCH_X86_TRUE@@USE_SIMD_FALSE@@USE_X86ASM_TRUE@EXTRA_SRC = decode_i386.c dct64_i386.c decode_i586.s 
-@ARCH_X86_TRUE@@USE_SIMD_TRUE@@USE_X86ASM_TRUE@EXTRA_SRC = decode_i386.c dct64_i386.c decode_i586.s \
-@ARCH_X86_TRUE@@USE_SIMD_TRUE@@USE_X86ASM_TRUE@            decode_3dnow.s dct64_3dnow.s dct36_3dnow.s getcpuflags.s \
-@ARCH_X86_TRUE@@USE_SIMD_TRUE@@USE_X86ASM_TRUE@            dct64_MMX.s decode_MMX.s
+EXTRA_SRC = decode.c dct64.c
 
-@ARCH_X86_TRUE@@USE_X86ASM_FALSE@EXTRA_SRC = decode_i386.c dct64_i386.c
-EXTRA_DIST = decode.c decode_i386.c decode_i586.s decode_3dnow.s dct64_i386.c \
-             getbits.c dct64.c dct64_3dnow.s dct36_3dnow.s getcpuflags.s \
-             dct64_MMX.s decode_MMX.s
+EXTRA_DIST = decode.c dct64.c getbits.c
 
 libmpg123_la_SOURCES = $(COMMON_SRC) $(EXTRA_SRC)
 libmpg123_la_LDFLAGS = @PLUGIN_LDFLAGS@
 libmpg123_la_LIBADD = @GTK_LIBS@ @PTHREAD_LIBS@ @Z_LIBS@ $(top_builddir)/libxmms/libxmms.la -lm
-INCLUDES = @GTK_CFLAGS@ @ARCH_DEFINES@ -I$(top_builddir)/intl -I$(top_srcdir)
+INCLUDES = @GTK_CFLAGS@ -I$(top_builddir)/intl -I$(top_srcdir)
 all: all-am
 
 .SUFFIXES:
@@ -404,11 +372,9 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/stream-position.Plo@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/configure.Plo@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/dct64.Plo@am__quote@
-@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/dct64_i386.Plo@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/decode.Plo@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/decode_2to1.Plo@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/decode_4to1.Plo@am__quote@
-@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/decode_i386.Plo@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/dxhead.Plo@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/equalizer.Plo@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/fileinfo.Plo@am__quote@

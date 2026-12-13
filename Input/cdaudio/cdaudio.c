@@ -25,57 +25,12 @@
 #include "libxmms/util.h"
 #include "libxmms/titlestring.h"
 
-#ifdef CDROMSTOP
-# define XMMS_STOP CDROMSTOP
-#elif defined CDIOCSTOP
-# define XMMS_STOP CDIOCSTOP
-#else
-# error "No stop ioctl"
-#endif
-
-#ifdef CDIOCPAUSE
-# define XMMS_PAUSE CDIOCPAUSE
-#elif defined CDROMPAUSE
-# define XMMS_PAUSE CDROMPAUSE
-#else
-# error "No pause ioctl"
-#endif
-
-#ifdef CDIOCRESUME
-# define XMMS_RESUME CDIOCRESUME
-#elif defined CDROMRESUME
-# define XMMS_RESUME CDROMRESUME
-#else
-# error "No resume ioctl"
-#endif
-
-
 #ifndef CDDA_DEVICE
-# ifdef HAVE_SYS_CDIO_H
-#  ifdef __FreeBSD__
-#   define CDDA_DEVICE "/dev/acd0"
-#  elif defined __OpenBSD__
-#   define CDDA_DEVICE "/dev/cd0c"
-#  else
-#   define CDDA_DEVICE "/vol/dev/aliases/cdrom0"
-#  endif
-# else
-#   define CDDA_DEVICE "/dev/cdrom"
-# endif
+# define CDDA_DEVICE "/dev/cdrom"
 #endif
 
 #ifndef CDDA_DIRECTORY
-# ifdef HAVE_SYS_CDIO_H
-#  ifdef __FreeBSD__
-#   define CDDA_DIRECTORY "/cdrom"
-#  elif defined __OpenBSD__
-#   define CDDA_DIRECTORY "/cdrom"
-#  else
-#   define CDDA_DIRECTORY "/cdrom/cdrom0"
-#  endif
-# else
-#   define CDDA_DIRECTORY "/mnt/cdrom"
-# endif
+# define CDDA_DIRECTORY "/mnt/cdrom"
 #endif
 
 static char * cdda_get_title(cdda_disc_toc_t *toc, int track);
@@ -289,56 +244,6 @@ static int is_our_file(char *filename)
 	return FALSE;
 }
 
-static gboolean is_mounted(char * device_name)
-{
-#if defined(HAVE_MNTENT_H) || defined(HAVE_GETMNTINFO)
-  	char devname[256];
-  	struct stat st;
-#if defined(HAVE_MNTENT_H)
- 	FILE *mounts;
- 	struct mntent *mnt;
-#elif defined(HAVE_GETMNTINFO)
- 	struct statfs *fsp;
- 	int entries;
-#endif
-
-	if (lstat(device_name, &st) < 0)
-		return FALSE;
-
-	if (S_ISLNK(st.st_mode))
-		readlink(device_name, devname, 256);
-	else
-		strncpy(devname, device_name, 256);
-
-#if defined(HAVE_MNTENT_H)
-	if ((mounts = setmntent(MOUNTED, "r")) == NULL)
-		return TRUE;
-
-	while ((mnt = getmntent(mounts)) != NULL)
-	{
-		if (strcmp(mnt->mnt_fsname, devname) == 0)
-		{
-			endmntent(mounts);
-			return TRUE;
-		}
-	}
-	endmntent(mounts);
-#elif defined(HAVE_GETMNTINFO)
- 	entries = getmntinfo(&fsp, MNT_NOWAIT);
- 	if (entries < 0)
- 		return FALSE;
-
-	while (entries-- > 0)
-	{
-		if (!strcmp(fsp->f_mntfromname, devname))
-			return TRUE;
-		fsp++;
-	}
-#endif
-#endif
-	return FALSE;
-}
-
 static GList *scan_dir(char *dir)
 {
 	GList *list = NULL;
@@ -465,9 +370,6 @@ static void play_file(char *filename)
 	if ((drive = cdda_find_drive(filename)) == NULL)
 		return;
 
-	if (is_mounted(drive->device))
-		return;
-
 	tmp = strrchr(filename, '/');
 	if (tmp)
 		tmp++;
@@ -493,10 +395,6 @@ static void play_file(char *filename)
 			 (track_len  * 1000) / 75, 44100 * 2 * 2 * 8, 44100, 2);
 
 	memcpy(&cdda_playing.drive, drive, sizeof (struct driveinfo));
-#ifndef CDDA_HAS_READAUDIO
-	cdda_playing.drive.dae = FALSE;
-#endif
-
 	cdda_playing.track = track;
 
 	is_paused = FALSE;
@@ -563,7 +461,7 @@ static gboolean stop_timeout(gpointer data)
 	fd = open(to->device, CDOPENFLAGS);
 	if (fd != -1)
 	{
-		ioctl(fd, XMMS_STOP, 0);
+		ioctl(fd, CDROMSTOP, 0);
 		close(fd);
 	}
 	timeout_destroy(to);
@@ -584,7 +482,7 @@ static void stop(void)
 		cdda_ip.output->close_audio();
 	}
 	else
-		ioctl(cdda_playing.fd, XMMS_PAUSE, 0);
+		ioctl(cdda_playing.fd, CDROMPAUSE, 0);
 
 	close(cdda_playing.fd);
 	cdda_playing.fd = -1;
@@ -609,17 +507,15 @@ static void cdda_pause(short p)
 	if (p)
 	{
 		pause_time = get_time();
-		ioctl(cdda_playing.fd, XMMS_PAUSE, 0);
+		ioctl(cdda_playing.fd, CDROMPAUSE, 0);
 	}
 	else
 	{
-		ioctl(cdda_playing.fd, XMMS_RESUME, 0);
+		ioctl(cdda_playing.fd, CDROMRESUME, 0);
 		pause_time = -1;
 	}
 	is_paused = p;
 }
-
-#ifdef XMMS_CDROM_SOLARIS
 
 static void play_ioctl(struct cdda_msf *start, struct cdda_msf *end)
 {
@@ -688,21 +584,12 @@ static void drive_set_volume(int l, int r)
 #endif
 }
 
-#ifdef CDROMREADAUDIO
 int read_audio_data(int fd, int pos, int num, void *buf)
 {
 	struct cdrom_read_audio cdra;
 
-#if 1
 	cdra.addr.lba = pos - CDDA_MSF_OFFSET;
 	cdra.addr_format = CDROM_LBA;
-#else
-	cdra.addr.msf.minute = pos / (60 * 75);
-	cdra.addr.msf.second = (pos / 75) % 60;
-	cdra.addr.msf.frame = pos % 75;
-	cdra.addr_format = CDROM_MSF;
-#endif
-
 	cdra.nframes = num;
 	cdra.buf = buf;
 
@@ -711,23 +598,6 @@ int read_audio_data(int fd, int pos, int num, void *buf)
 
 	return cdra.nframes;
 }
-#endif
-
-#if defined(CDROMCDDA)
-int read_audio_data(int fd, int pos, int num, void *buf)
-{
-	struct cdrom_cdda cdra;
-
-	cdra.cdda_addr = pos - CDDA_MSF_OFFSET;
-	cdra.cdda_length = num;
-	cdra.cdda_data = buf;
-	cdra.cdda_subcode = CDROM_DA_NO_SUBCODE;
-	if (ioctl(fd, CDROMCDDA, &cdra) < 0)
-		return -errno;
-
-	return cdra.cdda_length;
-}
-#endif
 
 static gboolean cdda_get_toc_lowlevel(int fd, cdda_disc_toc_t *info)
 {
@@ -764,225 +634,6 @@ static gboolean cdda_get_toc_lowlevel(int fd, cdda_disc_toc_t *info)
 
 	return TRUE;
 }
-
-#endif
-
-#ifdef XMMS_CDROM_BSD
-
-static void play_ioctl(struct cdda_msf *start, struct cdda_msf *end)
-{
-	struct ioc_play_msf msf;
-
-	msf.start_m = start->minute;
-	msf.start_s = start->second;
-	msf.start_f = start->frame;
-	msf.end_m = end->minute;
-	msf.end_s = end->second;
-	msf.end_f = end->frame;
-	ioctl(cdda_playing.fd, CDIOCPLAYMSF, &msf);
-}
-
-static int get_current_frame(void)
-{
-	struct ioc_read_subchannel subchnl;
-	struct cd_sub_channel_info subinfo;
-	subchnl.address_format = CD_MSF_FORMAT;
-	subchnl.data_format = CD_CURRENT_POSITION;
-	subchnl.track = 0;
-	subchnl.data_len = sizeof(subinfo);
-	subchnl.data = &subinfo;
-	if (ioctl(cdda_playing.fd, CDIOCREADSUBCHANNEL, &subchnl) < 0)
-		return -1;
-
-#ifdef XMMS_CDROM_BSD_DARWIN
-	return ((subchnl.data->what.position.absaddr[1] * 60
-		 subchnl.data->what.position.absaddr[2]) * 75 +
-		subchnl.data->what.position.absaddr[3]);
-#else
-	return (LBA(subchnl.data->what.position.absaddr.msf));
-#endif
-}
-
-static void drive_get_volume(int *l, int *r)
-{
-	struct ioc_vol vol;
-
-	if (cdda_playing.fd != -1)
-	{
-		ioctl(cdda_playing.fd, CDIOCGETVOL, &vol);
-		*l = (100 * vol.vol[0]) / 255;
-		*r = (100 * vol.vol[1]) / 255;
-	}
-}
-
-static void drive_set_volume(int l, int r)
-{
-	struct ioc_vol vol;
-
-	if (cdda_playing.fd != -1)
-	{
-		vol.vol[0] = vol.vol[2] = (l * 255) / 100;
-		vol.vol[1] = vol.vol[3] = (r * 255) / 100;
-		ioctl(cdda_playing.fd, CDIOCSETVOL, &vol);
-	}
-}
-
-
-#ifdef __FreeBSD__
-# if defined(CDIOCREADAUDIO)
-int read_audio_data(int fd, int pos, int num, void *buf)
-{
-	struct ioc_read_audio cdra;
-
-	cdra.address.lba = pos - CDDA_MSF_OFFSET;
-	cdra.address_format = CD_LBA_FORMAT;
-	cdra.nframes = num;
-	cdra.buffer = buf;
-
-	if (ioctl(fd, CDIOCREADAUDIO, &cdra) < 0)
-		return -errno;
-
-	return cdra.nframes;
-}
-# else
-int read_audio_data(int fd, int pos, int num, void *buf)
-{
-	int bsize = 2352;
-
-	if (ioctl(fd, CDRIOCSETBLOCKSIZE, &bsize) == -1)
-		return -errno;
-	if (pread(fd, buf, num*bsize, (pos - 150)*bsize) != num*bsize)
-		return 0;
-	return num;
-}
-# endif
-#endif
-
-#ifdef XMMS_CDROM_BSD_NETBSD
-
-static gboolean cdda_get_toc_lowlevel(int fd, cdda_disc_toc_t *info)
-{
-	struct ioc_toc_header tochdr;
-	struct ioc_read_toc_entry tocentry;
-	struct cd_toc_entry tocentrydata;
-	int i;
-
-	if (ioctl(fd, CDIOREADTOCHEADER, &tochdr))
-		return FALSE;
-
-	for (i = tochdr.starting_track; i <= tochdr.ending_track; i++)
-	{
-		tocentry.address_format = CD_MSF_FORMAT;
-
-		tocentry.starting_track = i;
-		tocentry.data = &tocentrydata;
-		tocentry.data_len = sizeof(tocentrydata);
-		if (ioctl(fd, CDIOREADTOCENTRYS, &tocentry))
-			return FALSE;
-		info->track[i].minute = tocentry.data->addr.msf.minute;
-		info->track[i].second = tocentry.data->addr.msf.second;
-		info->track[i].frame = tocentry.data->addr.msf.frame;
-		info->track[i].flags.data_track =
-		    (tocentry.data->control & 4) == 4;
-	}
-
-	tocentry.address_format = CD_MSF_FORMAT;
-
-	tocentry.starting_track = 0xAA;
-	tocentry.data = &tocentrydata;
-	tocentry.data_len = sizeof(tocentrydata);
-	if (ioctl(fd, CDIOREADTOCENTRYS, &tocentry))
-		return FALSE;
-	info->leadout.minute = tocentry.data->addr.msf.minute;
-	info->leadout.second = tocentry.data->addr.msf.second;
-	info->leadout.frame = tocentry.data->addr.msf.frame;
-
-	info->first_track = tochdr.starting_track;
-	info->last_track = tochdr.ending_track;
-
-	return TRUE;
-}
-
-#elif defined(XMMS_CDROM_BSD_DARWIN)
-
-static gboolean cdda_get_toc_lowlevel(int fd, cdda_disc_toc_t *info)
-{
-	struct ioc_toc_header tochdr;
-	struct ioc_read_toc_entry tocentry;
-	int i;
-
-	if (ioctl(fd, CDIOREADTOCHEADER, &tochdr))
-		return FALSE;
-
-	for (i = tochdr.starting_track; i <= tochdr.ending_track; i++)
-	{
-		tocentry.address_format = CD_MSF_FORMAT;
-
-		tocentry.starting_track = i;
-		if (ioctl(fd, CDIOREADTOCENTRYS, &tocentry))
-			return FALSE;
-		info->track[i].minute =	tocentry.data->addr[1];
-		info->track[i].second = tocentry.data->addr[2];
-		info->track[i].frame = tocentry.data->addr[3];
-		info->track[i].flags.data_track =
-			(tocentry.data->control & 4) == 4;
-	}
-
-	tocentry.address_format = CD_MSF_FORMAT;
-
-	tocentry.starting_track = 0xAA;
-	if (ioctl(fd, CDIOREADTOCENTRYS, &tocentry))
-		return FALSE;
-	info->leadout.minute = tocentry.data->addr[1];
-	info->leadout.second = tocentry.data->addr[2];
-	info->leadout.frame = tocentry.data->addr[3];
-
-	return TRUE;
-}
-
-#else
-
-static gboolean cdda_get_toc_lowlevel(int fd, cdda_disc_toc_t *info)
-{
-	struct ioc_toc_header tochdr;
-	struct ioc_read_toc_single_entry tocentry;
-	int i;
-
-	if (ioctl(fd, CDIOREADTOCHEADER, &tochdr))
-		return FALSE;
-
-	for (i = tochdr.starting_track; i <= tochdr.ending_track; i++)
-	{
-		tocentry.address_format = CD_MSF_FORMAT;
-
-		tocentry.track = i;
-		if (ioctl(fd, CDIOREADTOCENTRY, &tocentry))
-			return FALSE;
-		info->track[i].minute = tocentry.entry.addr.msf.minute;
-		info->track[i].second = tocentry.entry.addr.msf.second;
-		info->track[i].frame = tocentry.entry.addr.msf.frame;
-		info->track[i].flags.data_track =
-		    (tocentry.entry.control & 4) == 4;
-	}
-
-	tocentry.address_format = CD_MSF_FORMAT;
-
-	tocentry.track = 0xAA;
-	if (ioctl(fd, CDIOREADTOCENTRY, &tocentry))
-		return FALSE;
-	info->leadout.minute = tocentry.entry.addr.msf.minute;
-	info->leadout.second = tocentry.entry.addr.msf.second;
-	info->leadout.frame = tocentry.entry.addr.msf.frame;
-
-	info->first_track = tochdr.starting_track;
-	info->last_track = tochdr.ending_track;
-
-	return TRUE;
-}
-#endif
-
-#endif
-
 
 static void seek(int time)
 {
@@ -1111,9 +762,6 @@ gboolean cdda_get_toc(cdda_disc_toc_t *info, const char *device)
 {
 	gboolean retv = FALSE;
 	int fd;
-
-	if (is_mounted(device))
-		return FALSE;
 
 	if ((fd = open(device, CDOPENFLAGS)) == -1)
 		return FALSE;

@@ -37,5 +37,6 @@ builds a native sound backend for Solaris or the BSDs.
 - The second output adapter is Disk Writer, a file sink rather than a device,
   which is enough to keep `Output/core` a real seam rather than a
   single-adapter abstraction.
-- Non-Linux `#ifdef` branches and 32-bit x86 assembly are a separate cleanup;
-  this decision removes the plugins, not every host check.
+- Non-Linux `#ifdef` branches and 32-bit x86 assembly were removed in a
+  follow-up cleanup; this decision itself removed the plugins, not every host
+  check.

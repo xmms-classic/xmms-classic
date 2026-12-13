@@ -72,6 +72,11 @@ for XMMS Classic.
   cross-window callers are unchanged.
 
 ### Removed
+- The `--enable-simd` build option, the 32-bit x86 decoders and DSP assembly
+  in the MPEG input plugin, and the x86 blur assembly in the blur-scope
+  visualizer. Every Linux architecture now builds the portable C paths, so
+  `configure` also no longer probes FreeBSD, NetBSD, OpenBSD, Darwin, or HP-UX
+  hosts.
 - The Solaris, BSD Sun, eSound, and native OSS output plugins. The fork targets
   modern Linux, where ALSA is the device backend and Disk Writer is the file
   backend; the removed plugins either never built here or were already disabled

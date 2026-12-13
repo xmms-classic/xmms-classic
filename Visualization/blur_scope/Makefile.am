@@ -7,14 +7,8 @@ libbscope_la_LIBADD = @GTK_LIBS@ @PTHREAD_LIBS@
 
 COMMON_SRC = blur_scope.c blur_scope.h config.c
 
-if USE_X86ASM
+EXTRA_DIST = xmms_logo.xpm
 
-EXTRA_SRC = blur_8.s
+libbscope_la_SOURCES = $(COMMON_SRC)
 
-endif
-
-EXTRA_DIST = blur_8.s xmms_logo.xpm
-
-libbscope_la_SOURCES =  $(COMMON_SRC) $(EXTRA_SRC)
-
-INCLUDES = @GTK_CFLAGS@ @ARCH_DEFINES@ -I$(top_builddir)/intl -I$(top_srcdir)
+INCLUDES = @GTK_CFLAGS@ -I$(top_builddir)/intl -I$(top_srcdir)

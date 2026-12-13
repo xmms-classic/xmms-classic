@@ -19,7 +19,7 @@ int mpg123_do_layer3(struct frame *fr)
 	return 0;
 }
 
-void mpg123_init_layer2(gboolean mmx)
+void mpg123_init_layer2(void)
 {
 }
 

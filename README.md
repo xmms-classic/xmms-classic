@@ -131,7 +131,6 @@ The `Install path:` line at the end of its output says which.
 | `--disable-user-plugin-dir` | Ignore plugins in `~/.xmms/Plugins` |
 | `--with-cdda-device=PATH` | Default CD-ROM device for the CD audio plugin |
 | `--enable-ipv6` | Enable IPv6 support |
-| `--enable-simd` | Use 3DNow! and MMX on x86 |
 
 `./configure --help` lists the rest.
 
