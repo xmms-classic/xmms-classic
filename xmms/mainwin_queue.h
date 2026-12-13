@@ -22,8 +22,9 @@
 #define XMMS_MAINWIN_QUEUE_H
 
 #include "xmms.h"
+#include "mainwin_playlist_dialog.h"
 
-void mainwin_queue_manager_queue_refresh(GtkWidget * widget, gpointer userdata);
+void mainwin_queue_manager_queue_refresh(MainwinPlaylistDialog * dialog);
 
 
 #endif /* XMMS_MAINWIN_QUEUE_H */

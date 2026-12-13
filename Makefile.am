@@ -125,6 +125,7 @@ EXTRA_DIST = \
 	tests/test-x11-capture.h \
 	tests/test-release-tools.sh \
 	tests/test-text-filter.c \
+	tests/test-jtf-search.c \
 	tests/test-util-header.c \
 	tests/test-xentry.c \
 	tools/build-deb.sh \

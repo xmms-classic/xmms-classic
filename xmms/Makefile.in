@@ -79,8 +79,10 @@ am_xmms_OBJECTS = bmp.$(OBJEXT) skin.$(OBJEXT) \
 	mainwin_menu.$(OBJEXT) mainwin_menu_build.$(OBJEXT) \
 	mainwin_config.$(OBJEXT) mainwin_window.$(OBJEXT) \
 	mainwin_events.$(OBJEXT) mainwin_dialogs.$(OBJEXT) \
-	mainwin_list.$(OBJEXT) mainwin_jtf.$(OBJEXT) \
+	mainwin_list.$(OBJEXT) mainwin_playlist_dialog.$(OBJEXT) \
+	mainwin_jtf.$(OBJEXT) \
 	mainwin_queue.$(OBJEXT) mainwin_controls.$(OBJEXT) \
+	jtf_search.$(OBJEXT) \
 	mainwin_menu_cb.$(OBJEXT) mainwin_icons.$(OBJEXT) \
 	mainwin_create.$(OBJEXT) mainwin_view.$(OBJEXT) \
 	mainwin_volume.$(OBJEXT) mainwin_idle.$(OBJEXT) cmdline.$(OBJEXT) \
@@ -396,8 +398,10 @@ mainwin_window.c mainwin_window.h \
 mainwin_events.c mainwin_events.h \
 mainwin_dialogs.c mainwin_dialogs.h \
 mainwin_list.c mainwin_list.h \
+mainwin_playlist_dialog.c mainwin_playlist_dialog.h \
 mainwin_jtf.c mainwin_jtf.h \
 mainwin_queue.c mainwin_queue.h \
+jtf_search.c jtf_search.h \
 mainwin_controls.c mainwin_controls.h \
 mainwin_menu_cb.c mainwin_menu_cb.h \
 mainwin_icons.c mainwin_icons.h \
@@ -564,11 +568,13 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/mainwin_config.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/mainwin_controls.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/mainwin_create.Po@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/mainwin_playlist_dialog.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/mainwin_dialogs.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/mainwin_events.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/mainwin_icons.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/mainwin_idle.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/mainwin_jtf.Po@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/jtf_search.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/mainwin_list.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/mainwin_menu.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/mainwin_menu_build.Po@am__quote@

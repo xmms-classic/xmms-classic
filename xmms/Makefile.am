@@ -75,8 +75,10 @@ mainwin_window.c mainwin_window.h \
 mainwin_events.c mainwin_events.h \
 mainwin_dialogs.c mainwin_dialogs.h \
 mainwin_list.c mainwin_list.h \
+mainwin_playlist_dialog.c mainwin_playlist_dialog.h \
 mainwin_jtf.c mainwin_jtf.h \
 mainwin_queue.c mainwin_queue.h \
+jtf_search.c jtf_search.h \
 mainwin_controls.c mainwin_controls.h \
 mainwin_menu_cb.c mainwin_menu_cb.h \
 mainwin_icons.c mainwin_icons.h \

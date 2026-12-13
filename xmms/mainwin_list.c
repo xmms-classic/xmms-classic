@@ -29,6 +29,53 @@ void mainwin_list_entry_free(gpointer data)
 	g_free(entry);
 }
 
+MainwinListEntry *mainwin_list_entry_new(gint pos, const gchar * queue,
+					 const gchar * title)
+{
+	MainwinListEntry *entry = g_new0(MainwinListEntry, 1);
+
+	entry->pos = pos;
+	entry->queue = g_strdup(queue);
+	entry->title = g_strdup(title);
+	return entry;
+}
+
+GPtrArray *mainwin_list_entries_from_snapshot(const GPtrArray * rows,
+					      const GArray * positions,
+					      MainwinListColumn column)
+{
+	GPtrArray *entries;
+	guint count, i;
+
+	entries = g_ptr_array_new_with_free_func(mainwin_list_entry_free);
+	count = positions ? positions->len : rows->len;
+	for (i = 0; i < count; i++)
+	{
+		guint index = positions ?
+			g_array_index(positions, guint, i) : i;
+		PlaylistRow *row = g_ptr_array_index(rows, index);
+		gchar *queue;
+		gint pos;
+
+		if (column == MAINWIN_LIST_QUEUE_POSITION)
+		{
+			pos = (gint) i;
+			queue = g_strdup_printf("%u", i + 1);
+		}
+		else
+		{
+			pos = row->position;
+			queue = row->queue_position != -1 ?
+				g_strdup_printf("%i", row->queue_position + 1) :
+				g_strdup(" ");
+		}
+		g_ptr_array_add(entries,
+				mainwin_list_entry_new(pos, queue, row->title));
+		g_free(queue);
+	}
+	return entries;
+}
+
 gint mainwin_list_row_pos(GtkListBoxRow * row)
 {
 	if (!row)
@@ -66,6 +113,61 @@ GtkScrolledWindow *mainwin_list_scrolled(GtkListBox * list)
 	ancestor = gtk_widget_get_ancestor(GTK_WIDGET(list),
 					   GTK_TYPE_SCROLLED_WINDOW);
 	return ancestor ? GTK_SCROLLED_WINDOW(ancestor) : NULL;
+}
+
+gdouble mainwin_list_scroll_value(GtkListBox * list)
+{
+	GtkScrolledWindow *scroll;
+	GtkAdjustment *adjustment;
+
+	scroll = mainwin_list_scrolled(list);
+	if (!scroll)
+		return 0;
+	adjustment = gtk_scrolled_window_get_vadjustment(scroll);
+	return gtk_adjustment_get_value(adjustment);
+}
+
+void mainwin_list_scroll_restore(GtkListBox * list, gdouble value,
+				 gboolean clamp_bottom)
+{
+	GtkScrolledWindow *scroll;
+	GtkAdjustment *adjustment;
+
+	scroll = mainwin_list_scrolled(list);
+	if (!scroll)
+		return;
+	adjustment = gtk_scrolled_window_get_vadjustment(scroll);
+	if (clamp_bottom &&
+	    value + gtk_adjustment_get_page_size(adjustment) >
+	    gtk_adjustment_get_upper(adjustment))
+		value = gtk_adjustment_get_upper(adjustment) -
+			gtk_adjustment_get_page_size(adjustment);
+	gtk_adjustment_set_value(adjustment, value);
+}
+
+void mainwin_list_fill(GtkListBox * list, GPtrArray * entries,
+		       gint row_pos)
+{
+	gint selected = -1;
+	guint i;
+
+	gtk_list_box_remove_all(list);
+	for (i = 0; i < entries->len; i++)
+	{
+		MainwinListEntry *entry = g_ptr_array_index(entries, i);
+		GtkListBoxRow *row;
+
+		row = mainwin_list_row_new(entry->queue, entry->title,
+					   entry->pos);
+		gtk_list_box_append(list, GTK_WIDGET(row));
+		if (entry->pos == row_pos)
+			selected = (gint) i;
+	}
+	if (selected < 0 && entries->len > 0)
+		selected = 0;
+	gtk_list_box_select_row(list, selected >= 0 ?
+				gtk_list_box_get_row_at_index(list, selected) :
+				NULL);
 }
 
 void mainwin_list_scroll_into_view(GtkListBox * list)
