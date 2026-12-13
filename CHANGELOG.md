@@ -27,6 +27,12 @@ for XMMS Classic.
   for development builds only.
 
 ### Changed
+- The main-window menu now comes from one declaration table that feeds the
+  menu, the actions, the keyboard shortcuts, and the saved startup state.
+  The Main Window, Playlist Editor, and Graphical EQ entries now start checked
+  from the config. Duplicate bindings are gone: `Ctrl+E` switches the timer,
+  `J` and `Ctrl+J` open the playback jump dialogs, and Easy Move has no
+  shortcut.
 - Jump-to-file and the queue manager now use the same keys: Return
   activates the focused list, Escape closes, arrows move the selection,
   and Delete removes the selected queued file.

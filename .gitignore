@@ -46,6 +46,7 @@ autom4te.cache/
 /tests/test-filebrowser
 /tests/test-font-load
 /tests/test-bitmap-font
+/tests/test-menu-declaration
 /tests/test-menu-popup
 /tests/test-playlist-font-scale
 /tests/test-equalizer-presets

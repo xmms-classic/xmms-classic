@@ -65,52 +65,11 @@ void create_popups(void)
 {
 	mainwin_build_menus();
 
-	mainwin_menu_sync("opt-shuffle", MAINWIN_MENU_OPTIONS,
-			  MAINWIN_OPT_SHUFFLE, cfg.shuffle);
-	mainwin_menu_sync("opt-repeat", MAINWIN_MENU_OPTIONS,
-			  MAINWIN_OPT_REPEAT, cfg.repeat);
-	mainwin_menu_sync("opt-easy-move", MAINWIN_MENU_OPTIONS,
-			  MAINWIN_OPT_EASY_MOVE, cfg.easy_move);
-	mainwin_menu_sync("opt-npa", MAINWIN_MENU_OPTIONS, MAINWIN_OPT_NPA,
-			  cfg.no_playlist_advance);
-	mainwin_menu_sync_radio("opt-timer", MAINWIN_MENU_OPTIONS,
-				cfg.timer_mode == TIMER_ELAPSED ?
-				MAINWIN_OPT_TELAPSED : MAINWIN_OPT_TREMAINING);
-	mainwin_menu_sync("opt-timer-display", MAINWIN_MENU_OPTIONS,
-			  MAINWIN_OPT_TDISPLAY, cfg.timer_minutes_only);
-	mainwin_menu_sync("opt-always-on-top", MAINWIN_MENU_OPTIONS,
-			  MAINWIN_OPT_ALWAYS, cfg.always_on_top);
-	mainwin_menu_sync("opt-sticky", MAINWIN_MENU_OPTIONS,
-			  MAINWIN_OPT_STICKY, cfg.sticky);
-	mainwin_menu_sync("opt-double-size", MAINWIN_MENU_OPTIONS,
-			  MAINWIN_OPT_DOUBLESIZE, cfg.doublesize);
-	mainwin_menu_sync("opt-main-shade", MAINWIN_MENU_OPTIONS,
-			  MAINWIN_OPT_WS, cfg.player_shaded);
-	mainwin_menu_sync("opt-playlist-shade", MAINWIN_MENU_OPTIONS,
-			  MAINWIN_OPT_PWS, cfg.playlist_shaded);
-	mainwin_menu_sync("opt-eq-shade", MAINWIN_MENU_OPTIONS,
-			  MAINWIN_OPT_EQWS, cfg.equalizer_shaded);
-
-	mainwin_menu_sync("song-autoscroll", MAINWIN_MENU_SONGNAME,
-			  MAINWIN_SONGNAME_SCROLL, cfg.autoscroll);
-
-	mainwin_menu_sync_radio("vis-mode", MAINWIN_MENU_VIS, cfg.vis_type);
-	mainwin_menu_sync_radio("vis-analyzer-mode", MAINWIN_MENU_VIS,
-				MAINWIN_VIS_ANALYZER_NORMAL + cfg.analyzer_mode);
-	mainwin_menu_sync_radio("vis-analyzer-type", MAINWIN_MENU_VIS,
-				MAINWIN_VIS_ANALYZER_LINES + cfg.analyzer_type);
-	mainwin_menu_sync("vis-analyzer-peaks", MAINWIN_MENU_VIS,
-			  MAINWIN_VIS_ANALYZER_PEAKS, cfg.analyzer_peaks);
-	mainwin_menu_sync_radio("vis-scope-mode", MAINWIN_MENU_VIS,
-				MAINWIN_VIS_SCOPE_DOT + cfg.scope_mode);
-	mainwin_menu_sync_radio("vis-vu-mode", MAINWIN_MENU_VIS,
-				MAINWIN_VIS_VU_NORMAL + cfg.vu_mode);
-	mainwin_menu_sync_radio("vis-refresh", MAINWIN_MENU_VIS,
-				MAINWIN_VIS_REFRESH_FULL + cfg.vis_refresh);
-	mainwin_menu_sync_radio("vis-afalloff", MAINWIN_MENU_VIS,
-				MAINWIN_VIS_AFALLOFF_SLOWEST + cfg.analyzer_falloff);
-	mainwin_menu_sync_radio("vis-pfalloff", MAINWIN_MENU_VIS,
-				MAINWIN_VIS_PFALLOFF_SLOWEST + cfg.peaks_falloff);
+	playlist_set_shuffle(cfg.shuffle);
+	tbutton_set_toggled(mainwin_shuffle, cfg.shuffle);
+	tbutton_set_toggled(mainwin_repeat, cfg.repeat);
+	hint_set_always(cfg.always_on_top);
+	hint_set_sticky(cfg.sticky);
 }
 
 static void mainwin_create_widgets(void)

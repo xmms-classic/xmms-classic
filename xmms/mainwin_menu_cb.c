@@ -39,6 +39,9 @@ void mainwin_songname_menu_callback(gpointer cb_data, guint action, GtkWidget * 
 			cfg.autoscroll = mainwin_menu_get_checked("song-autoscroll");
 			textbox_set_scroll(mainwin_info, cfg.autoscroll);
 			break;
+		default:
+			g_warning("unhandled songname menu item %u", action);
+			break;
 	}
 }
 
@@ -108,6 +111,10 @@ void mainwin_options_menu_callback(gpointer cb_data, guint action, GtkWidget * w
 		break;
 	case MAINWIN_OPT_NPA:
 		cfg.no_playlist_advance = mainwin_menu_get_checked("opt-npa");
+		break;
+	default:
+		g_warning("unhandled options menu item %u", action);
+		break;
 	}
 }
 
@@ -165,6 +172,9 @@ void mainwin_vis_menu_callback(gpointer cb_data, guint action, GtkWidget * w)
 		show_prefs_window();
 		prefswin_show_vis_plugins_page();
 		break;
+	default:
+		g_warning("unhandled visualization menu item %u", action);
+		break;
 	}
 }
 
@@ -214,8 +224,6 @@ void mainwin_general_menu_callback(gpointer cb_data, guint action, GtkWidget * w
 	case MAINWIN_GENERAL_NEXT:
 		playlist_next();
 		break;
-	case MAINWIN_GENERAL_STOPFADE:
-		break;
 	case MAINWIN_GENERAL_BACK5SEC:
 		if (get_input_playing() && playlist_get_current_length() != -1)
 			input_seek((((input_get_time() / 1000) - 5 >= 0) ? (input_get_time() / 1000) - 5 : 0));
@@ -244,6 +252,9 @@ void mainwin_general_menu_callback(gpointer cb_data, guint action, GtkWidget * w
 		break;
 	case MAINWIN_GENERAL_EXIT:
 		mainwin_quit_cb();
+		break;
+	default:
+		g_warning("unhandled general menu item %u", action);
 		break;
 	}
 }
@@ -300,19 +311,15 @@ void mainwin_mr_release(MenuRowItem i)
 					event.y_root);
 			break;
 		case MENUROW_ALWAYS:
-			mainwin_menu_sync("opt-always-on-top",
-					  MAINWIN_MENU_OPTIONS,
-					  MAINWIN_OPT_ALWAYS,
-					  mainwin_menurow->mr_always_selected);
+			mainwin_menu_sync_checked("opt-always-on-top",
+						  mainwin_menurow->mr_always_selected);
 			break;
 		case MENUROW_FILEINFOBOX:
 			playlist_fileinfo_current();
 			break;
 		case MENUROW_DOUBLESIZE:
-			mainwin_menu_sync("opt-double-size",
-					  MAINWIN_MENU_OPTIONS,
-					  MAINWIN_OPT_DOUBLESIZE,
-					  mainwin_menurow->mr_doublesize_selected);
+			mainwin_menu_sync_checked("opt-double-size",
+						  mainwin_menurow->mr_doublesize_selected);
 			break;
 		case MENUROW_VISUALIZATION:
 			util_menu_popup(mainwin_vis_menu, event.x_root,
@@ -326,7 +333,7 @@ void mainwin_mr_release(MenuRowItem i)
 
 void set_timer_mode(TimerMode mode)
 {
-	mainwin_menu_sync_radio("opt-timer", MAINWIN_MENU_OPTIONS,
+	mainwin_menu_sync_radio("opt-timer",
 				mode == TIMER_ELAPSED ? MAINWIN_OPT_TELAPSED :
 				MAINWIN_OPT_TREMAINING);
 }

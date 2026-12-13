@@ -99,6 +99,7 @@ EXTRA_DIST = \
 	tests/test-file-length-guard.sh \
 	tests/test-intl-generated-sources.sh \
 	tests/test-keyboard-shortcuts.c \
+	tests/test-menu-declaration.c \
 	tests/test-menu-popup.c \
 	tests/test-mpg123-file-duration.c \
 	tests/test-mpg123-fileinfo.c \

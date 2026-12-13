@@ -70,6 +70,7 @@ main.c main.h \
 main_internal.h \
 mainwin_menu.c mainwin_menu.h \
 mainwin_menu_build.c mainwin_menu_build.h \
+mainwin_menu_table.c mainwin_menu_table.h \
 mainwin_config.c mainwin_config.h \
 mainwin_window.c mainwin_window.h \
 mainwin_events.c mainwin_events.h \

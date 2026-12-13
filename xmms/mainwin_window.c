@@ -22,9 +22,7 @@
 
 void mainwin_set_always_on_top(gboolean always)
 {
-	mainwin_menu_sync("opt-always-on-top", MAINWIN_MENU_OPTIONS,
-			  MAINWIN_OPT_ALWAYS,
-			  mainwin_menurow->mr_always_selected);
+	mainwin_menu_sync_checked("opt-always-on-top", always);
 }
 
 void mainwin_raise_widget(GtkWidget * widget)
@@ -44,8 +42,7 @@ void set_doublesize(gboolean ds)
 
 void mainwin_set_shade(gboolean shaded)
 {
-	mainwin_menu_sync("opt-main-shade", MAINWIN_MENU_OPTIONS,
-			  MAINWIN_OPT_WS, shaded);
+	mainwin_menu_sync_checked("opt-main-shade", shaded);
 }
 
 void player_apply_shade(SkinnedWindow * sw, gboolean shaded)
@@ -110,7 +107,7 @@ void mainwin_vis_set_analyzer_type(AnalyzerType mode)
 
 void mainwin_vis_set_type(VisType mode)
 {
-	mainwin_menu_sync_radio("vis-mode", MAINWIN_MENU_VIS, mode);
+	mainwin_menu_sync_radio("vis-mode", mode);
 }
 
 void mainwin_vis_set_type_menu_cb(VisType mode)

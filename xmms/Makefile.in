@@ -77,6 +77,7 @@ am_xmms_OBJECTS = bmp.$(OBJEXT) skin.$(OBJEXT) \
 	playlist_slider.$(OBJEXT) playlist_popup.$(OBJEXT) \
 	eq_graph.$(OBJEXT) eq_slider.$(OBJEXT) eq_state.$(OBJEXT) main.$(OBJEXT) \
 	mainwin_menu.$(OBJEXT) mainwin_menu_build.$(OBJEXT) \
+	mainwin_menu_table.$(OBJEXT) \
 	mainwin_config.$(OBJEXT) mainwin_window.$(OBJEXT) \
 	mainwin_events.$(OBJEXT) mainwin_dialogs.$(OBJEXT) \
 	mainwin_list.$(OBJEXT) mainwin_playlist_dialog.$(OBJEXT) \
@@ -393,6 +394,7 @@ main.c main.h \
 main_internal.h \
 mainwin_menu.c mainwin_menu.h \
 mainwin_menu_build.c mainwin_menu_build.h \
+mainwin_menu_table.c mainwin_menu_table.h \
 mainwin_config.c mainwin_config.h \
 mainwin_window.c mainwin_window.h \
 mainwin_events.c mainwin_events.h \
@@ -578,6 +580,7 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/mainwin_list.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/mainwin_menu.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/mainwin_menu_build.Po@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/mainwin_menu_table.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/mainwin_menu_cb.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/mainwin_queue.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/mainwin_view.Po@am__quote@

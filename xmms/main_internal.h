@@ -39,6 +39,7 @@
 #include "libxmms/util.h"
 #include "libxmms/dirbrowser.h"
 #include "outputplugin.h"
+#include "mainwin_menu_table.h"
 
 /* Menu identifier contract shared by the menu model, builder and callbacks. */
 enum
@@ -75,23 +76,11 @@ enum
 	MAINWIN_GENERAL_SHOWMWIN, MAINWIN_GENERAL_SHOWPLWIN,
 	MAINWIN_GENERAL_SHOWEQWIN, MAINWIN_GENERAL_PREV, MAINWIN_GENERAL_PLAY,
 	MAINWIN_GENERAL_PAUSE, MAINWIN_GENERAL_STOP, MAINWIN_GENERAL_NEXT,
-	MAINWIN_GENERAL_STOPFADE, MAINWIN_GENERAL_BACK5SEC,
+	MAINWIN_GENERAL_BACK5SEC,
 	MAINWIN_GENERAL_FWD5SEC, MAINWIN_GENERAL_START, MAINWIN_GENERAL_BACK10,
 	MAINWIN_GENERAL_FWD10, MAINWIN_GENERAL_JTT, MAINWIN_GENERAL_JTF,
 	MAINWIN_GENERAL_CQUEUE, MAINWIN_GENERAL_EXIT
 };
-
-enum
-{
-	MAINWIN_MENU_OPTIONS, MAINWIN_MENU_SONGNAME, MAINWIN_MENU_VIS,
-	MAINWIN_MENU_GENERAL
-};
-
-#define MAINWIN_MENU_ITEM(menu, item) \
-	GUINT_TO_POINTER((((guint) (menu)) << 16) | (guint) (item))
-#define MAINWIN_MENU_OF(data) ((guint) GPOINTER_TO_UINT(data) >> 16)
-#define MAINWIN_ITEM_OF(data) ((guint) GPOINTER_TO_UINT(data) & 0xffff)
-#define MW(name) "mw." #name
 
 enum
 {
