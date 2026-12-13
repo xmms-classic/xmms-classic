@@ -2,11 +2,13 @@
 
 This directory documents the internal architecture of XMMS Classic: UI, audio
 pipeline, plugins, external control, playlist/streaming side paths, and
-build/test layout.
+build/test layout. For the system-level view of processes, containers, threads,
+and dependency rules, start with [docs/ARCHITECTURE.md](../ARCHITECTURE.md).
 
 | Document | Contents |
 | --- | --- |
-| [UI interaction](ui-interaction.md) | Windows, skinned widgets, core APIs, idle loop, remote control — start here if you are new to the codebase |
+| [System overview](../ARCHITECTURE.md) | Processes, containers, threads, module boundaries, dependency rules. Start here for the system view |
+| [UI interaction](ui-interaction.md) | Windows, skinned widgets, core APIs, idle loop, remote control. Start here to follow the UI code |
 | [Processing pipeline](processing-pipeline.md) | End-to-end PCM path, plugin roles, threading, visualization side-channel |
 | [Plugin system](plugin-system.md) | Discovery, loading, vtables, enable/disable lifecycle |
 | [External control](external-control.md) | libxmms, wmxmms, General plugins, control socket clients |
@@ -24,6 +26,7 @@ xmms/                 Core player (GTK UI, playlist, plugin glue)
 libxmms/              Shared helpers (config, titles, remote control API)
 Input/                Input plugins  (decode → PCM; some embed HTTP)
 Output/               Output plugins (PCM → device / file)
+Output/core/          Shared ring, worker loop, effect stage, conversion helper
 Effect/               Effect plugins (in-place PCM transforms)
 Visualization/        Vis plugins    (PCM / spectrum renderers)
 General/              General plugins (IR, joystick, song change; not on PCM path)
@@ -39,14 +42,15 @@ config, control socket)—not the media engine itself. See
 [UI interaction](ui-interaction.md).
 
 **Playlist picks a file → an Input plugin decodes it to PCM → the selected
-Output plugin runs enabled Effect plugins, converts format if needed, and
-writes to the audio device, while a time-stamped PCM tap feeds Visualization
-and the built-in analyzer/scope.**
+Output plugin runs enabled Effect plugins, converts and buffers the samples in
+`Output/core`, and writes them to the audio device, while a time-stamped PCM tap
+feeds Visualization and the built-in analyzer/scope.**
 
 ## Suggested reading paths
 
 | If you want to… | Read |
 | --- | --- |
+| Get the system view first | [System overview](../ARCHITECTURE.md) |
 | Learn the desktop UI | [UI interaction](ui-interaction.md) → [processing pipeline](processing-pipeline.md) |
 | Write or debug a plugin | [Plugin system](plugin-system.md) → pipeline or [external control](external-control.md) for General |
 | Drive XMMS from another program | [External control](external-control.md) |

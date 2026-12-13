@@ -11,6 +11,7 @@ Primary sources:
 | Plugin vtables | [`xmms/plugin.h`](../../xmms/plugin.h) |
 | Playback dispatch | [`xmms/playlist.c`](../../xmms/playlist.c), [`xmms/input.c`](../../xmms/input.c) |
 | Effect chaining | [`xmms/effect.c`](../../xmms/effect.c) |
+| Output pipeline | [`Output/core/output_core.c`](../../Output/core/output_core.c), `output_pump.c`, `output_convert.c` |
 | Output / effects call site | e.g. [`Output/alsa/audio.c`](../../Output/alsa/audio.c) |
 | Visualization | [`xmms/input.c`](../../xmms/input.c) (`input_add_vis_pcm`), [`xmms/visualization.c`](../../xmms/visualization.c) |
 | UI timebase | [`xmms/mainwin_idle.c`](../../xmms/mainwin_idle.c) (`idle_func`) |
@@ -37,11 +38,12 @@ flowchart LR
         PCM["PCM block"]
     end
 
-    subgraph Out["Output plugin"]
+    subgraph Out["Output plugin + Output/core"]
         WR[write_audio]
         EP[Effect chain<br/>pseudo plugin]
         CVT[format / rate / ch<br/>conversion]
         VOL[optional volume<br/>e.g. ALSA soft vol]
+        RING[ring buffer +<br/>prebuffer]
         HW["Audio device / disk file"]
     end
 
@@ -57,7 +59,7 @@ flowchart LR
     IP --> PCM
     PCM -->|add_vis_pcm| VQ
     PCM -->|write_audio| WR
-    WR --> EP --> CVT --> VOL --> HW
+    WR --> EP --> CVT --> VOL --> RING --> HW
     IDLE -->|input_update_vis time| VQ
     VQ --> VS --> VP
     VS --> IV
@@ -71,9 +73,9 @@ flowchart LR
 | Decode | **Input** plugin | Open file/stream, decode to interleaved PCM, drive playback loop |
 | EQ (optional) | Input plugin `set_eq` | Applied inside the decoder when supported (e.g. mpg123) |
 | Vis tap | Core (`input_add_vis_pcm`) | Normalize PCM to `gint16[2][512]`, queue by output timestamp |
-| Buffering | **Output** plugin | Often a ring buffer + worker thread (e.g. ALSA; not every backend) |
-| Effects | **Effect** plugins via pseudo-plugin | In-place `mod_samples`, optional format negotiation |
-| Device write | **Output** plugin | Convert format/rate/channels, optional soft volume, write to h/w or file |
+| Buffering | `Output/core` in the output plugin | Ring buffer, prebuffer, written/output accounting, worker thread |
+| Effects | **Effect** plugins via pseudo-plugin, run by the output adapter | Producer-side `query_format` / `mod_samples` on the decode thread |
+| Device write | **Output** adapter | Adapter-specific `write_chunk`; conversion and soft volume sit in its effect stage |
 | Vis render | Core + **Vis** plugins | FFT / mono-stereo prep, `render_pcm` / `render_freq` |
 
 ---
@@ -148,21 +150,34 @@ flowchart TB
         D4 -->|no| D6 --> D4
     end
 
-    subgraph OutputPlugin["Output plugin (e.g. ALSA)"]
-        O1[Enqueue into ring buffer<br/>write_audio callback]
-        O2[Output worker thread]
-        O3[Dequeue block]
-        O4["get_current_effect_plugin()<br/>→ pseudo EffectPlugin"]
-        O5["query_format → maybe reopen device"]
-        O6["mod_samples chain"]
-        O7[format / stereo / rate convert]
-        O8[optional soft volume<br/>backend-specific]
-        O9["alsa_write_audio → snd_pcm_writei"]
-        O1 --> O2 --> O3 --> O4 --> O5 --> O6 --> O7 --> O8 --> O9
+    subgraph Producer["Output adapter on the decode thread<br/>(output_core_write)"]
+        P1["effects get_format<br/>→ pseudo query_format"]
+        P2{"format / rate /<br/>channels changed?"}
+        P3[reopen device]
+        P4["effects process<br/>→ mod_samples chain"]
+        P5[format / stereo / rate convert]
+        P6[optional soft volume<br/>adapter-specific]
+        P7["ring write (wr_index)"]
+        P1 --> P2
+        P2 -->|yes| P3 --> P4
+        P2 -->|no| P4
+        P4 --> P5 --> P6 --> P7
     end
 
-    D5 --> O1
+    subgraph Worker["Output/core worker thread"]
+        W1[Dequeue chunk]
+        W2["write_chunk → snd_pcm_writei<br/>or WAV file"]
+        W1 --> W2
+    end
+
+    D5 --> P1
+    P7 --> W1
 ```
+
+Effects and conversion run **before** the ring, on the decode thread, inside
+`output_core_write()`. The worker thread only applies pending pause/flush state
+and moves ring chunks to the device, so the input never touches device APIs and
+the worker never runs plugins.
 
 ### Back-pressure contract
 
@@ -172,7 +187,7 @@ The input thread must not overrun the output buffer:
 | --- | --- |
 | `open_audio(fmt, rate, nch)` | Open/reconfigure device; output may downmix if h/w cannot match |
 | `buffer_free()` | Bytes the input may still write |
-| `write_audio(ptr, length)` | Push PCM into the output’s buffer |
+| `write_audio(ptr, length)` | Run the effect stage, then push PCM into the ring (or write inline for a realtime adapter) |
 | `written_time()` | Timestamp of data already handed to output (used for vis sync) |
 | `output_time()` | Current audible position (used for UI time and seeking) |
 | `flush(time)` | Drop buffered audio and reset internal clocks (seek) |
@@ -194,7 +209,7 @@ enabled list under a mutex.
 
 ```mermaid
 flowchart TB
-    OP[Output plugin write path]
+    OP["Output adapter write path<br/>(output_core_write)"]
     GCEP["get_current_effect_plugin()"]
     PSEUDO["pseudo_effect_plugin<br/>(xmms/effect.c)"]
     QF["query_format(fmt, rate, nch)"]
@@ -220,10 +235,13 @@ enabled-list order, not one combined walk.
 From [`xmms/plugin.h`](../../xmms/plugin.h) and [`xmms/effect.c`](../../xmms/effect.c):
 
 - **`query_format`** — each enabled effect may rewrite the negotiated
-  `AFormat`, sample rate, and channel count. The output plugin may reopen the
-  device if the result differs from the current stream.
+  `AFormat`, sample rate, and channel count. `Output/core` compares the result
+  with the current effect format and calls the adapter's `reopen` op when it
+  changed.
 - **`mod_samples`** — transforms PCM in place (via `gpointer *data`) and
   returns the new length in bytes. Effects run in **enabled-list order**.
+- **Both passes run on the decode thread** from `output_core_write()`, before
+  the samples enter the ring. The worker thread never calls effect plugins.
 - **`effects_enabled()`** always returns true; the pseudo plugin is always the
   “current” effect. Individual effects are toggled via
   `enable_effect_plugin()`.
@@ -237,31 +255,35 @@ From [`xmms/plugin.h`](../../xmms/plugin.h) and [`xmms/effect.c`](../../xmms/eff
 
 ### ALSA write path (concrete)
 
-Simplified from `Output/alsa/audio.c` → `alsa_do_write()`:
+Simplified from `Output/alsa/audio.c` (`alsa_effect_get_format`,
+`alsa_effect_process`, `alsa_write_chunk`) and `Output/core/output_core.c`:
 
 ```mermaid
 flowchart TD
-    A[PCM block from ring buffer] --> B{effects_enabled?}
-    B -->|yes| C[ep->query_format]
-    C --> D{format/rate/ch changed?}
-    D -->|yes| E[reopen ALSA PCM]
-    D -->|no| F[ep->mod_samples]
-    E --> F
-    B -->|no| G[skip effects]
-    F --> H[optional format convert]
-    G --> H
-    H --> I[optional stereo convert]
-    I --> J[optional rate convert]
-    J --> K{ALSA soft_volume?}
-    K -->|yes| L[volume_adjust]
-    K -->|no| M[snd_pcm_writei]
+    A["PCM block from decoder<br/>output->write_audio"] --> B["output_core_write"]
+    B --> C{effects_enabled?}
+    C -->|yes| D["alsa_effect_get_format<br/>→ ep->query_format"]
+    D --> E{format/rate/ch changed?}
+    E -->|yes| F["reopen ALSA PCM"]
+    E -->|no| G["alsa_effect_process"]
+    F --> G
+    C -->|no| G
+    G --> H[format convert]
+    H --> I[stereo convert]
+    I --> J[rate convert]
+    J --> K{soft_volume?}
+    K -->|yes| L[alsa_volume_adjust]
+    K -->|no| M[ring write]
     L --> M
+    M --> N["worker: alsa_write_chunk<br/>snd_pcm_writei"]
 ```
 
-Effects therefore run **inside the output plugin**, after the ring buffer and
-before hardware conversion — not inside the input decoder. Software volume in
-this diagram is ALSA-specific; other outputs may use hardware volume only or
-no ring buffer at all.
+Effects therefore run **on the producer side inside the output adapter**,
+before the ring buffer, not inside the input decoder and not in the worker.
+Device conversion and ALSA software volume are part of the same producer-side
+effect stage. Other outputs do not have to convert or apply soft volume; Disk
+Writer converts to its WAV target format through `output_core_convert()` and
+drains before finalising the header.
 
 ---
 
@@ -367,9 +389,9 @@ flowchart TB
         DEC[decode + write_audio loop]
     end
 
-    subgraph OutT["Output worker thread(s)"]
+    subgraph OutT["Output/core worker thread(s)"]
         RING[ring buffer consumer]
-        FX[effect + convert + h/w write]
+        FX[device write]
         RING --> FX
     end
 
@@ -382,7 +404,7 @@ flowchart TB
 
     DEC -->|add_vis_pcm| VQ
     IDLE -->|input_update_vis| VQ
-    FX -->|mod_samples| EL
+    DEC -->|mod_samples via output adapter| EL
     PLCTL --> OPS
     DEC --> OPS
 ```
@@ -390,10 +412,10 @@ flowchart TB
 | Thread | Typical work |
 | --- | --- |
 | GTK main | UI, preferences, playlist edits |
-| Control-socket reader | Accept clients and queue remote commands |
-| `idle_func` | Poll `input_get_time()`, advance playlist on EOF, drain vis queue, apply queued socket commands |
-| Input plugin | Blocking decode, `buffer_free` wait, `write_audio` |
-| Output plugin | Drain ring buffer, run effects, write to ALSA/disk |
+| Control-socket reader | Accept clients, answer read-only getters, apply playlist edits, queue the rest |
+| `idle_func` | Poll `input_get_time()`, advance playlist on EOF, drain vis queue, apply queued socket mutations |
+| Input plugin | Blocking decode, effects/convert via the output adapter, `buffer_free` wait, `write_audio` |
+| Output worker | Drain the ring buffer and write to ALSA/disk; apply pause/flush state |
 
 Cross-thread rules of thumb from the existing code:
 
@@ -452,11 +474,10 @@ flowchart TB
     H --> I["add_vis_pcm(written_time, ...)"]
     H --> J["wait buffer_free"]
     H --> K["output->write_audio(pcm, n)"]
-    K --> L["ALSA ring buffer"]
-    L --> M["alsa_do_write"]
-    M --> N["pseudo effect: echo → stereo → …"]
-    N --> O["convert / soft vol"]
-    O --> P["snd_pcm_writei → speakers"]
+    K --> L["output_core_write<br/>effects → convert → soft vol"]
+    L --> M["ring buffer"]
+    M --> N["worker: alsa_write_chunk"]
+    N --> O["snd_pcm_writei → speakers"]
     I --> Q["vis queue"]
     R["idle_func"] --> Q
     Q --> S["FFT + Vis plugins + skin analyzer"]
@@ -475,11 +496,12 @@ Shipped plugins that participate in this story:
 
 ## 10. Design takeaways
 
-1. **Inputs push; outputs buffer.** The decoder thread is the producer; the
-   output plugin absorbs burstiness with a ring buffer and back-pressure via
+1. **Inputs push; outputs buffer.** The decoder thread is the producer;
+   `Output/core` absorbs burstiness with a ring buffer and back-pressure via
    `buffer_free()`.
-2. **Effects are output-side.** They see the same PCM the device is about to
-   play, and may force a device reopen through `query_format`.
+2. **Effects are output-owned but producer-side.** The output adapter runs them
+   from `output_core_write()` before the ring, and they may force a device
+   reopen through `query_format`.
 3. **Visualization is time-aligned, not device-tapped.** Using
    `written_time()` keeps scopes/analyzers roughly in sync with buffered
    audio rather than raw decode time.

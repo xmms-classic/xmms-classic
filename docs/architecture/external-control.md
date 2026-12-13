@@ -108,11 +108,16 @@ sequenceDiagram
     participant Core as playlist / input / windows
 
     C->>T: connect + ClientPktHeader + payload
-    T->>T: parse CMD_* 
-    T->>Q: enqueue work
-    I->>Q: dequeue on GTK thread
-    I->>Core: playlist_play / set_volume / show window …
-    I-->>C: ServerPktHeader + reply data (when needed)
+    T->>T: parse CMD_*
+    alt read-only getter
+        T->>Core: get_playlist_length / input_get_time / …
+        T-->>C: ServerPktHeader + reply
+    else transport or window mutation
+        T->>Q: enqueue work
+        I->>Q: dequeue on GTK thread
+        I->>Core: playlist_play / set_volume / show window …
+        I-->>C: ServerPktHeader + deferred reply
+    end
 ```
 
 | Piece | Detail |
@@ -120,9 +125,11 @@ sequenceDiagram
 | Transport | `AF_UNIX` stream socket |
 | Framing | `ClientPktHeader` / `ServerPktHeader` in [`libxmms/ctrlproto.h`](../../libxmms/ctrlproto.h) |
 | Commands | `CMD_PLAY`, `CMD_PAUSE`, playlist ops, volume, EQ, window toggles, quit, playqueue, … |
-| Threading | **Reader thread** accepts and parses; **`check_ctrlsocket()`** applies on the main/GTK thread from `idle_func` |
+| Threading | The **reader thread** accepts, parses, answers read-only getters, and may apply playlist edits under the playlist lock; **`check_ctrlsocket()`** applies the remaining mutations on the main/GTK thread from `idle_func` |
 
-That split avoids driving GTK and playlist locks from the socket thread.
+Getters and playlist edits may take playlist locks in the reader thread.
+Commands that drive GTK, start playback, or touch window state wait for the
+main thread.
 
 ---
 

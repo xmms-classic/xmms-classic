@@ -34,6 +34,7 @@ Makefile.am                  SUBDIRS order
   libxmms                    shared library + headers
   xmms                       main binary (links libxmms, dlopens plugins)
   Output Input Effect General Visualization
+    Output/core              shared ring, worker, effect stage, conversion helper (noinst)
   wmxmms                     dockapp binary
   po                         translations
 tests/                       regression suite (invoked via make check)
@@ -48,6 +49,8 @@ flowchart TB
     MAKE --> LIB[libxmms.la]
     MAKE --> BIN[xmms binary]
     MAKE --> PLUG["*.so plugins<br/>Input/Output/Effect/General/Vis"]
+    MAKE --> CORE["Output/core<br/>(noinst)"]
+    CORE -->|"output plugins only"| PLUG
     MAKE --> DOCK[wmxmms]
     LIB --> BIN
     LIB --> DOCK
@@ -120,6 +123,7 @@ install, or install the library where the loader looks.
 | `libxmms/` | `libxmms.so` + headers | Remote API + config/title helpers |
 | `xmms/` | `xmms` executable | Core UI + glue; **does not** statically link codecs |
 | `Input/*`, `Output/*`, … | `lib*.so` via libtool | One plugin per subdirectory |
+| `Output/core/` | `liboutputcore.la` (noinst) | Ring buffer, worker loop, timing, effect stage, and conversion helper, linked into output adapters |
 | `wmxmms/` | `wmxmms` executable | Socket client only |
 | `po/` | `.mo` translations | gettext |
 | `tests/` | test binaries + shell tests | Not installed |
@@ -143,6 +147,7 @@ flowchart LR
     MC --> SH[shell scripts]
     UNIT --> LIBT["libxmms pieces<br/>xentry, …"]
     UNIT --> CORET["xmms pieces<br/>pluginenum, util, outputplugin, …"]
+    UNIT --> OUTT["Output/core<br/>ring, pacing, convert"]
     UNIT --> PLT["plugin pieces<br/>alsa pcm/volume, mpg123, …"]
     SH --> REL[release metadata]
     SH --> PKG[packaging recipes]
@@ -159,6 +164,7 @@ flowchart LR
 | `test-popup-position` | menu/popup coordinate helpers (needs X11) |
 | `test-pluginenum` | plugin scan/classify with **fixture** `.so` under `tests/test-plugins` |
 | `test-outputplugin` | ALSA path discovery helpers in `outputplugin.c` |
+| `test-output-core` / `test-output-pacing` / `test-output-drain` / `test-output-convert` | `Output/core` ring, prebuffer, worker pacing, drain, and format conversion |
 | `test-alsa-pcm-state` / `test-alsa-volume` | ALSA output internals |
 | `test-mpg123-file-duration` / `test-mpg123-stream-position` | mpg123 duration/position logic |
 
@@ -286,7 +292,7 @@ meets the gate before merge.
 
 The same user-managed pre-push section (`PUSH GUARDRAILS v2`) also caps file
 size, enforcing the 500-line convention from AGENTS.md: no tracked
-`.c`/`.h` file (intl/ excluded) may exceed 500 lines. The 51 files that
+`.c`/`.h` file (intl/ excluded) may exceed 500 lines. The files that
 were already over the limit when the guard landed are grandfathered in
 [`tools/file-length-baseline.txt`](../../tools/file-length-baseline.txt);
 the recorded count is a growth cap, so a legacy file may shrink freely but
