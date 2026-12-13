@@ -38,7 +38,6 @@ void vis_disable_plugin(VisPlugin *vp)
 {
 	gint i = g_list_index(vp_data->vis_list,vp);
 	enable_vis_plugin(i, FALSE);
-	prefswin_vplugins_rescan();
 }
 
 void vis_about(int i)

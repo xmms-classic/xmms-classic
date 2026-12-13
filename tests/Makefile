@@ -2,13 +2,13 @@ srcdir ?= .
 top_srcdir ?= ..
 top_builddir ?= $(top_srcdir)
 
-CPPFLAGS += -I$(top_builddir) -I$(top_builddir)/xmms -I$(top_srcdir) -I$(top_srcdir)/libxmms -I$(top_srcdir)/xmms
+CPPFLAGS += -I$(top_builddir) -I$(top_builddir)/xmms -I$(top_srcdir) -I$(top_srcdir)/libxmms -I$(top_srcdir)/xmms -I$(top_srcdir)/prefs
 override CFLAGS += $(shell pkg-config --cflags gtk4)
 LDLIBS += $(shell pkg-config --libs gtk4)
 
-.PHONY: check clean test-bare-launch test-c-lint test-comment-guard test-file-length-guard test-intl-generated-sources test-package-recipes test-plugin-linkage test-release-tools test-eq-presets-isolation test-eq-preset-incomplete test-vis-redraw test-menu-declaration
+.PHONY: check clean test-bare-launch test-c-lint test-comment-guard test-file-length-guard test-intl-generated-sources test-package-recipes test-plugin-linkage test-release-tools test-prefplugin test-prefsclient test-prefs-config test-prefs-launch test-prefs-isolation test-eq-presets-isolation test-eq-preset-incomplete test-vis-redraw test-menu-declaration
 
-check: test-bare-launch test-xentry test-util-header test-output-core test-output-drain test-output-convert test-filebrowser test-font-load test-equalizer-presets test-eq-preset-incomplete test-equalizer-window test-eq-state test-skinnedwin-chrome test-prefplugin test-eq-presets-isolation test-ctrlserver test-ctrlserver-vis test-ctrlserver-registry test-vis-frame test-bitmap-font test-playlist-font-scale test-popup-position test-popup-interaction test-save-dialog test-menu-popup test-menu-declaration test-keyboard-shortcuts test-pluginenum test-outputplugin test-output-pacing test-alsa-volume test-mpg123-file-duration test-mpg123-fileinfo test-mpg123-stream-position test-hidpi-scale test-hidpi-startup test-dock-resnap test-playlist-wheel test-skinnedwin-layout test-app-icon test-golden-parity test-charset-repair test-playlist-model test-text-filter test-jtf-search test-ctrlproto test-disk-writer-naming test-vis-redraw test-c-lint test-comment-guard test-file-length-guard test-intl-generated-sources test-package-recipes test-plugin-linkage test-release-tools
+check: test-bare-launch test-xentry test-util-header test-output-core test-output-drain test-output-convert test-filebrowser test-font-load test-equalizer-presets test-eq-preset-incomplete test-equalizer-window test-eq-state test-skinnedwin-chrome test-prefplugin test-prefsclient test-prefs-config test-prefs-launch test-prefs-isolation test-eq-presets-isolation test-ctrlserver test-ctrlserver-vis test-ctrlserver-registry test-vis-frame test-bitmap-font test-playlist-font-scale test-popup-position test-popup-interaction test-save-dialog test-menu-popup test-menu-declaration test-keyboard-shortcuts test-pluginenum test-outputplugin test-output-pacing test-alsa-volume test-mpg123-file-duration test-mpg123-fileinfo test-mpg123-stream-position test-hidpi-scale test-hidpi-startup test-dock-resnap test-playlist-wheel test-skinnedwin-layout test-app-icon test-golden-parity test-charset-repair test-playlist-model test-text-filter test-jtf-search test-ctrlproto test-disk-writer-naming test-vis-redraw test-c-lint test-comment-guard test-file-length-guard test-intl-generated-sources test-package-recipes test-plugin-linkage test-release-tools
 	./test-xentry
 	./test-util-header
 	./test-output-core
@@ -21,6 +21,9 @@ check: test-bare-launch test-xentry test-util-header test-output-core test-outpu
 	./test-equalizer-window
 	./test-eq-state
 	./test-prefplugin
+	./test-prefsclient
+	./test-prefs-config
+	./test-prefs-launch
 	./test-bitmap-font
 	./test-playlist-font-scale
 	./test-popup-position
@@ -92,8 +95,25 @@ test-eq-state: $(srcdir)/test-eq-state.c $(top_srcdir)/xmms/eq_state.c $(top_src
 test-skinnedwin-chrome: $(srcdir)/test-skinnedwin-chrome.c $(top_srcdir)/xmms/skinnedwin_chrome.c $(top_srcdir)/xmms/skinnedwin_chrome.h
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-skinnedwin-chrome.c $(top_srcdir)/xmms/skinnedwin_chrome.c $(LDLIBS)
 
-test-prefplugin: $(srcdir)/test-prefplugin.c $(top_srcdir)/xmms/prefplugin.c $(top_srcdir)/xmms/prefplugin.h
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-prefplugin.c $(top_srcdir)/xmms/prefplugin.c $(LDLIBS)
+test-prefplugin: $(srcdir)/test-prefplugin.c $(top_srcdir)/prefs/prefplugin.c $(top_srcdir)/prefs/prefplugin.h
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-prefplugin.c $(top_srcdir)/prefs/prefplugin.c $(LDLIBS)
+
+test-prefsclient: override CPPFLAGS += -DHAVE_CONFIG_H
+test-prefsclient: $(srcdir)/test-prefsclient.c $(top_srcdir)/prefs/prefs_client.c $(top_srcdir)/prefs/prefs_client.h $(top_srcdir)/libxmms/ctrlproto.c $(top_srcdir)/libxmms/ctrlproto.h $(top_srcdir)/libxmms/xmmsctrl.c $(top_srcdir)/libxmms/xmmsctrl_commands.c $(top_srcdir)/libxmms/xmmsctrl_internal.c
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-prefsclient.c $(top_srcdir)/prefs/prefs_client.c $(top_srcdir)/libxmms/ctrlproto.c $(top_srcdir)/libxmms/xmmsctrl.c $(top_srcdir)/libxmms/xmmsctrl_commands.c $(top_srcdir)/libxmms/xmmsctrl_internal.c $(LDLIBS) -pthread -lm
+
+test-prefs-config: override CPPFLAGS += -DHAVE_CONFIG_H
+test-prefs-config: $(srcdir)/test-prefs-config.c $(top_srcdir)/xmms/prefs_config.c $(top_srcdir)/xmms/prefs_config.h
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-prefs-config.c $(top_srcdir)/xmms/prefs_config.c $(LDLIBS) -lm
+
+test-prefs-launch: override CPPFLAGS += -DHAVE_CONFIG_H
+test-prefs-launch: override CFLAGS += -DXMMS_BINARY=\"$(top_builddir)/xmms/xmms\" -DPREFS_BINARY=\"$(top_builddir)/prefs/xmms-prefs\"
+test-prefs-launch: $(srcdir)/test-prefs-launch.c $(srcdir)/test-spawn-common.c $(srcdir)/test-spawn-common.h $(srcdir)/test-x11-capture.c $(srcdir)/test-x11-capture.h $(top_builddir)/xmms/xmms $(top_builddir)/prefs/xmms-prefs $(top_srcdir)/libxmms/ctrlproto.c $(top_srcdir)/libxmms/xmmsctrl.c $(top_srcdir)/libxmms/xmmsctrl_commands.c $(top_srcdir)/libxmms/xmmsctrl_internal.c
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-prefs-launch.c $(srcdir)/test-spawn-common.c $(srcdir)/test-x11-capture.c $(top_srcdir)/libxmms/ctrlproto.c $(top_srcdir)/libxmms/xmmsctrl.c $(top_srcdir)/libxmms/xmmsctrl_commands.c $(top_srcdir)/libxmms/xmmsctrl_internal.c $(LDLIBS) -lX11 -lXtst -pthread -lm
+
+test-prefs-isolation:
+	@! grep -R -E 'xmms_cfg_|configfile\.h|fopen\(|g_file_set_contents' $(top_srcdir)/prefs --include='*.c' --include='*.h'
+	@! grep -R -E '#include.*"(xmms\.h|main\.h|prefs_config\.h)"' $(top_srcdir)/prefs --include='*.c' --include='*.h'
 
 test-eq-presets-isolation:
 	@! grep -Eq '#include.*(<gtk|<gdk|<cairo|X11/|"xmms\.h"|"widget\.h"|"eq_slider\.h")' $(top_srcdir)/xmms/eq_presets.c $(top_srcdir)/xmms/eq_presets.h
@@ -304,4 +324,4 @@ test-release-tools:
 	$(srcdir)/test-release-tools.sh $(top_srcdir)
 
 clean:
-	rm -rf test-xentry test-util-header test-output-core test-output-drain test-output-convert test-filebrowser test-font-load test-equalizer-presets test-eq-preset-incomplete test-equalizer-window test-eq-state test-skinnedwin-chrome test-prefplugin test-bitmap-font test-playlist-font-scale test-popup-position test-popup-interaction test-save-dialog mini-wm test-menu-popup test-menu-declaration test-keyboard-shortcuts test-pluginenum test-outputplugin test-output-pacing test-alsa-volume test-mpg123-file-duration test-mpg123-fileinfo test-mpg123-stream-position test-hidpi-scale test-hidpi-startup test-dock-resnap test-playlist-wheel test-skinnedwin-layout test-app-icon test-golden-parity test-charset-repair test-playlist-model test-text-filter test-jtf-search test-ctrlproto test-disk-writer-naming test-vis-redraw test-plugins test-outputplugin-plugins
+	rm -rf test-xentry test-util-header test-output-core test-output-drain test-output-convert test-filebrowser test-font-load test-equalizer-presets test-eq-preset-incomplete test-equalizer-window test-eq-state test-skinnedwin-chrome test-prefplugin test-prefsclient test-prefs-config test-prefs-launch test-bitmap-font test-playlist-font-scale test-popup-position test-popup-interaction test-save-dialog mini-wm test-menu-popup test-menu-declaration test-keyboard-shortcuts test-pluginenum test-outputplugin test-output-pacing test-alsa-volume test-mpg123-file-duration test-mpg123-fileinfo test-mpg123-stream-position test-hidpi-scale test-hidpi-startup test-dock-resnap test-playlist-wheel test-skinnedwin-layout test-app-icon test-golden-parity test-charset-repair test-playlist-model test-text-filter test-jtf-search test-ctrlproto test-ctrlserver test-ctrlserver-vis test-ctrlserver-registry test-vis-frame test-disk-writer-naming test-vis-redraw test-plugins test-outputplugin-plugins

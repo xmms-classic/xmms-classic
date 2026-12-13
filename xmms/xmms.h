@@ -74,7 +74,7 @@
 #include "eq_slider.h"
 #include "main.h"
 #include "skinwin.h"
-#include "prefswin.h"
+#include "prefs_launch.h"
 #include "playlistwin.h"
 #include "equalizer.h"
 #include "about.h"

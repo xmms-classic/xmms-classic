@@ -1,0 +1,16 @@
+bin_PROGRAMS = xmms-prefs
+
+xmms_prefs_LDADD = @GTK_LIBS@ $(top_builddir)/libxmms/libxmms.la \
+	$(top_builddir)/xmms/libbitmapfont.a @LTLIBINTL@ -lm -lz
+
+xmms_prefs_SOURCES = main.c \
+	prefs_client.c prefs_client.h \
+	prefs_font.c prefs_font.h \
+	prefs_options.c prefs_options.h \
+	prefs_plugin.c prefs_plugin.h \
+	prefs_window.c prefs_window.h \
+	prefplugin.c prefplugin.h
+
+INCLUDES = @GTK_CFLAGS@ @XMMS_DEFINES@ \
+	-I$(top_builddir)/intl -I$(top_builddir)/xmms \
+	-I$(top_srcdir) -I$(top_srcdir)/libxmms -I$(top_srcdir)/xmms

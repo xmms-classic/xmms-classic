@@ -13,6 +13,7 @@ xmmsctrl.c xmmsctrl.h \
 xmmsctrl_commands.c \
 xmmsctrl_eq.c \
 xmmsctrl_internal.c xmmsctrl_internal.h \
+prefs_identity.h \
 ctrlproto.c ctrlproto.h \
 dirbrowser.c dirbrowser.h \
 util.c util.h \

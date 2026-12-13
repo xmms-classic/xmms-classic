@@ -455,6 +455,8 @@ AC_CONFIG_SUBDIRS([libxmms])
 AC_SUBST([xmmsdir])
 AC_SUBST([plugindir])
 
+AC_CONFIG_COMMANDS([po-directories], [:])
+
 AC_OUTPUT([
 Makefile
 xmms.1
@@ -486,6 +488,7 @@ Visualization/blur_scope/Makefile
 Visualization/sanalyzer/Makefile
 Visualization/opengl_spectrum/Makefile
 wmxmms/Makefile
+prefs/Makefile
 po/Makefile.in
 intl/Makefile],
 [chmod +x xmms-config])

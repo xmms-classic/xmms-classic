@@ -38,6 +38,7 @@ POST_UNINSTALL = :
 build_triplet = @build@
 host_triplet = @host@
 bin_PROGRAMS = xmms$(EXEEXT)
+noinst_LIBRARIES = libbitmapfont.a
 subdir = xmms
 DIST_COMMON = $(srcdir)/Makefile.am $(srcdir)/Makefile.in \
 	$(srcdir)/i18n.h.in $(xmmsinclude_HEADERS)
@@ -52,11 +53,16 @@ CONFIG_CLEAN_FILES =
 am__installdirs = "$(DESTDIR)$(bindir)" "$(DESTDIR)$(xmmsincludedir)"
 binPROGRAMS_INSTALL = $(INSTALL_PROGRAM)
 PROGRAMS = $(bin_PROGRAMS)
+LIBRARIES = $(noinst_LIBRARIES)
+ARFLAGS = cru
+libbitmapfont_a_AR = $(AR) $(ARFLAGS)
+libbitmapfont_a_LIBADD =
+am_libbitmapfont_a_OBJECTS = bitmapfont.$(OBJEXT)
+libbitmapfont_a_OBJECTS = $(am_libbitmapfont_a_OBJECTS)
 am_xmms_OBJECTS = bmp.$(OBJEXT) skin.$(OBJEXT) \
 	util_config.$(OBJEXT) util_text.$(OBJEXT) util_font.$(OBJEXT) \
 	util_scale.$(OBJEXT) util_menu.$(OBJEXT) util_dialog.$(OBJEXT) \
 	util_addurl.$(OBJEXT) util_filebrowser.$(OBJEXT) \
-	bitmapfont.$(OBJEXT) \
 	output.$(OBJEXT) fft.$(OBJEXT) input.$(OBJEXT) \
 	effect.$(OBJEXT) general.$(OBJEXT) visualization.$(OBJEXT) \
 	vis_frame.$(OBJEXT) \
@@ -89,9 +95,8 @@ am_xmms_OBJECTS = bmp.$(OBJEXT) skin.$(OBJEXT) \
 	mainwin_menu_cb.$(OBJEXT) mainwin_icons.$(OBJEXT) \
 	mainwin_create.$(OBJEXT) mainwin_view.$(OBJEXT) \
 	mainwin_volume.$(OBJEXT) mainwin_idle.$(OBJEXT) cmdline.$(OBJEXT) \
-	gtk_mcp.$(OBJEXT) skinwin.$(OBJEXT) prefplugin.$(OBJEXT) \
-	prefplugin_adapters.$(OBJEXT) prefs_options.$(OBJEXT) \
-	prefswin.$(OBJEXT) \
+	gtk_mcp.$(OBJEXT) skinwin.$(OBJEXT) \
+	prefs_config.$(OBJEXT) prefs_launch.$(OBJEXT) \
 	playlistwin.$(OBJEXT) \
 	playlistwin_content.$(OBJEXT) playlistwin_input.$(OBJEXT) \
 	playlistwin_dialogs.$(OBJEXT) playlistwin_menu.$(OBJEXT) \
@@ -104,7 +109,8 @@ am_xmms_OBJECTS = bmp.$(OBJEXT) skin.$(OBJEXT) \
 	sm.$(OBJEXT) getopt.$(OBJEXT) getopt1.$(OBJEXT) \
 	urldecode.$(OBJEXT) mkdtemp.$(OBJEXT)
 xmms_OBJECTS = $(am_xmms_OBJECTS)
-xmms_DEPENDENCIES = $(top_builddir)/libxmms/libxmms.la
+xmms_DEPENDENCIES = $(top_builddir)/libxmms/libxmms.la \
+	libbitmapfont.a
 DEFAULT_INCLUDES = -I. -I$(srcdir) -I$(top_builddir) -I.
 depcomp = $(SHELL) $(top_srcdir)/depcomp
 am__depfiles_maybe = depfiles
@@ -116,8 +122,8 @@ LTCOMPILE = $(LIBTOOL) --tag=CC --mode=compile $(CC) $(DEFS) \
 CCLD = $(CC)
 LINK = $(LIBTOOL) --tag=CC --mode=link $(CCLD) $(AM_CFLAGS) $(CFLAGS) \
 	$(AM_LDFLAGS) $(LDFLAGS) -o $@
-SOURCES = $(xmms_SOURCES)
-DIST_SOURCES = $(xmms_SOURCES)
+SOURCES = $(xmms_SOURCES) $(libbitmapfont_a_SOURCES)
+DIST_SOURCES = $(xmms_SOURCES) $(libbitmapfont_a_SOURCES)
 RECURSIVE_TARGETS = all-recursive check-recursive dvi-recursive \
 	html-recursive info-recursive install-data-recursive \
 	install-exec-recursive install-info-recursive \
@@ -326,11 +332,17 @@ SUBDIRS = defskin
 xmmsincludedir = $(includedir)/xmms
 xmms_LDFLAGS = -export-dynamic
 xmms_LDADD = @GTK_LIBS@ @PTHREAD_LIBS@ @SM_LIBS@ @VM_LIBS@ \
-@POSIX_LIBS@ $(top_builddir)/libxmms/libxmms.la @LTLIBINTL@ -lX11 -lXext -lm -lz \
+@POSIX_LIBS@ $(top_builddir)/libxmms/libxmms.la libbitmapfont.a \
+@LTLIBINTL@ -lX11 -lXext -lm -lz \
 @GTK_MCP_LIBS@
 
+XMMS_PREFS_BUILD_PATH = $(CURDIR)/../prefs/xmms-prefs
+
 INCLUDES = @GTK_CFLAGS@ @XMMS_DEFINES@ @GTK_MCP_CFLAGS@ \
--I$(top_builddir)/intl -I$(top_srcdir)
+-I$(top_builddir)/intl -I$(top_srcdir) \
+-DXMMS_PREFS_BUILD_PATH=\"$(XMMS_PREFS_BUILD_PATH)\"
+
+libbitmapfont_a_SOURCES = bitmapfont.c bitmapfont.h
 
 xmms_SOURCES = bmp.c bmp.h \
 skin.c skin.h \
@@ -343,7 +355,6 @@ util_menu.c util_menu.h \
 util_dialog.c util_dialog.h \
 util_addurl.c util_addurl.h \
 util_filebrowser.c util_filebrowser.h \
-bitmapfont.c bitmapfont.h \
 output.c output.h \
 fft.c fft.h \
 input.c input.h \
@@ -412,10 +423,8 @@ mainwin_idle.c mainwin_idle.h \
 cmdline.c cmdline.h \
 gtk_mcp.c \
 skinwin.c skinwin.h \
-prefplugin.c prefplugin.h \
-prefplugin_adapters.c \
-prefs_options.c prefs_options.h \
-prefswin.c prefswin.h \
+prefs_config.c prefs_config.h \
+prefs_launch.c prefs_launch.h \
 playlistwin.c playlistwin.h \
 playlistwin_internal.h \
 playlistwin_content.c \
@@ -517,12 +526,18 @@ uninstall-binPROGRAMS:
 	  rm -f "$(DESTDIR)$(bindir)/$$f"; \
 	done
 
+clean-noinstLIBRARIES:
+	-test -z "$(noinst_LIBRARIES)" || rm -f $(noinst_LIBRARIES)
 clean-binPROGRAMS:
 	@list='$(bin_PROGRAMS)'; for p in $$list; do \
 	  f=`echo $$p|sed 's/$(EXEEXT)$$//'`; \
 	  echo " rm -f $$p $$f"; \
 	  rm -f $$p $$f ; \
 	done
+libbitmapfont.a: $(libbitmapfont_a_OBJECTS) $(libbitmapfont_a_DEPENDENCIES)
+	-rm -f libbitmapfont.a
+	$(libbitmapfont_a_AR) libbitmapfont.a $(libbitmapfont_a_OBJECTS) $(libbitmapfont_a_LIBADD)
+	$(RANLIB) libbitmapfont.a
 xmms$(EXEEXT): $(xmms_OBJECTS) $(xmms_DEPENDENCIES)
 	@rm -f xmms$(EXEEXT)
 	$(LINK) $(xmms_LDFLAGS) $(xmms_OBJECTS) $(xmms_LDADD) $(LIBS)
@@ -603,6 +618,8 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/playlist_list.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/playlist_popup.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/playlist_slider.Po@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/prefs_config.Po@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/prefs_launch.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/playlistwin.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/playlistwin_content.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/playlistwin_input.Po@am__quote@
@@ -611,13 +628,9 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/playlistwin_delete.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/playstatus.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/pluginenum.Po@am__quote@
-@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/prefswin.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/sbutton.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/skin.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/skinwin.Po@am__quote@
-@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/prefplugin.Po@am__quote@
-@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/prefplugin_adapters.Po@am__quote@
-@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/prefs_options.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/sm.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/svis.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/tbutton.Po@am__quote@
@@ -859,7 +872,7 @@ distdir: $(DISTFILES)
 	done
 check-am: all-am
 check: check-recursive
-all-am: Makefile $(PROGRAMS) $(HEADERS) i18n.h
+all-am: Makefile $(PROGRAMS) $(LIBRARIES) $(HEADERS) i18n.h
 installdirs: installdirs-recursive
 installdirs-am:
 	for dir in "$(DESTDIR)$(bindir)" "$(DESTDIR)$(xmmsincludedir)"; do \
@@ -891,7 +904,8 @@ maintainer-clean-generic:
 	@echo "it deletes files that may require special tools to rebuild."
 clean: clean-recursive
 
-clean-am: clean-binPROGRAMS clean-generic clean-libtool mostlyclean-am
+clean-am: clean-binPROGRAMS clean-noinstLIBRARIES clean-generic \
+	clean-libtool mostlyclean-am
 
 distclean: distclean-recursive
 	-rm -rf ./$(DEPDIR)

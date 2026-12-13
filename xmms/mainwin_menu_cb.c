@@ -50,7 +50,7 @@ void mainwin_options_menu_callback(gpointer cb_data, guint action, GtkWidget * w
 	switch (action)
 	{
 	case MAINWIN_OPT_PREFS:
-		show_prefs_window();
+		prefs_client_show(FALSE);
 		break;
 	case MAINWIN_OPT_SKIN:
 		show_skin_window();
@@ -169,8 +169,7 @@ void mainwin_vis_menu_callback(gpointer cb_data, guint action, GtkWidget * w)
 		mainwin_vis_set_pfalloff(action - MAINWIN_VIS_PFALLOFF_SLOWEST);
 		break;
 	case MAINWIN_VIS_PLUGINS:
-		show_prefs_window();
-		prefswin_show_vis_plugins_page();
+		prefs_client_show(TRUE);
 		break;
 	default:
 		g_warning("unhandled visualization menu item %u", action);

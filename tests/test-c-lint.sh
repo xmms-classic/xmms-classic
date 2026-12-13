@@ -57,6 +57,7 @@ for argument in \
 	'-D_(String)=String' \
 	"--suppressions-list=$srcdir/tools/cppcheck-suppressions.txt" \
 	"$srcdir/xmms" \
+	"$srcdir/prefs" \
 	"$srcdir/tests"
 do
 	if grep -Fx -- "$argument" "$args_file" >/dev/null; then
@@ -81,7 +82,7 @@ fi
 
 fixture_root="$tmpdir/fixture-project"
 mkdir -p "$fixture_root/tools"
-for directory in Effect General Input Output Visualization libxmms tests wmxmms xmms
+for directory in Effect General Input Output Visualization libxmms prefs tests wmxmms xmms
 do
 	mkdir -p "$fixture_root/$directory"
 done

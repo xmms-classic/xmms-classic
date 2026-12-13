@@ -22,7 +22,7 @@ Primary sources:
 | Playlist model | [`xmms/playlist.c`](../../xmms/playlist.c) and `playlist_playback.c`, `playlist_load.c`, `playlist_sort.c`, `playlist_info.c`, `playlist_api.c` |
 | Model to view updates | [`xmms/playlist_notify.c`](../../xmms/playlist_notify.c) |
 | Equalizer window | [`xmms/equalizer.c`](../../xmms/equalizer.c) and `equalizer_window.c`, `equalizer_keys.c`, `eq_state.c`, `eq_presets*.c`, `eq_configure.c` |
-| Preferences | [`xmms/prefswin.c`](../../xmms/prefswin.c), `prefplugin*.c`, `prefs_options.c` |
+| Preferences | [`prefs/prefs_window.c`](../../prefs/prefs_window.c), `prefs/prefs_plugin.c`, `prefs/prefs_options.c`, `prefs/prefs_client.c`, [`xmms/prefs_config.c`](../../xmms/prefs_config.c), [`xmms/prefs_launch.c`](../../xmms/prefs_launch.c) |
 | Skins | [`xmms/skin.c`](../../xmms/skin.c) |
 | Window docking | [`xmms/dock.c`](../../xmms/dock.c) |
 | Remote control | [`xmms/controlsocket.c`](../../xmms/controlsocket.c), [`libxmms/xmmsctrl.h`](../../libxmms/xmmsctrl.h) |
@@ -129,20 +129,20 @@ flowchart LR
     end
 
     subgraph Dialogs["Mostly stock GTK dialogs"]
-        PREF[prefswin.c + prefs modules]
         SKINW[skinwin.c]
         ABOUT[about.c]
         FILE[file / URL / jump dialogs]
         PCFG[plugin about/configure]
     end
 
+    PREF["xmms-prefs\ncontrol client"]
     MW ---|EQ / PL toggle buttons| EQ
     MW --- PW
-    MW --> PREF
+    MW -.->|control socket| PREF
     MW --> SKINW
     MW --> ABOUT
     MW --> FILE
-    PREF --> PCFG
+    PREF -->|plugin commands| PCFG
 ```
 
 | Window | Global widget | Main responsibilities |
@@ -150,7 +150,7 @@ flowchart LR
 | **Main player** | `mainwin` | Transport, volume/balance, seek, title, bitrate, built-in vis, menus |
 | **Playlist editor** | `playlistwin` | List view, add/remove/sort, queue, its own mini transport |
 | **Equalizer** | `equalizerwin` | On/off, preamp, 10 bands, presets; volume/balance mirrors |
-| **Preferences** | (prefswin) | Plugin pages, output selection, title format, misc options |
+| **Preferences** | `xmms-prefs` window | Plugin pages, output selection, title format, misc options; talks to the core over the socket |
 | **Skin browser** | (skinwin) | Pick `.wsz` / skin directories |
 
 The playlist window is split by responsibility: `playlistwin.c` keeps the
@@ -392,22 +392,25 @@ feature that asks the *current input* to filter, if it can. See
 
 ### 5.4 Preferences: select output / toggle plugins
 
-The preferences window is the main **plugin management UI**:
+The preferences window is the main **plugin management UI**, and it runs
+out of process as `xmms-prefs`, a control client:
 
-- lists come from `get_input_list()`, `get_output_list()`, etc.
-- the five plugin pages (input and output share the Audio I/O tab) use one
-  page core in `prefplugin.c` (list and dropdown containers), driven by the
-  adapters in `prefplugin_adapters.c`
-- enabling effects/vis/general calls `enable_*_plugin`
-- choosing output calls `set_current_output_plugin` and updates
-  `cfg.outputplugin`
-- About/Configure buttons call `*_about` / `*_configure`, which invoke the
-  plugin’s own GTK dialogs
-- the Options, Fonts, and Title pages live in `prefs_options.c`
+- `prefs/prefs_window.c` builds the notebook; `prefs/prefplugin.c` holds the
+  list/dropdown page core; `prefs/prefs_plugin.c` supplies plugin lists and
+  enable/configure/about commands over the control socket
+- the five plugin pages (input and output share the Audio I/O tab) match the
+  plugin categories the core enumerates
+- enabling effects/vis/general sends `CMD_PLUGIN_SET_ENABLED`; choosing output
+  sends `CMD_OUTPUT_SELECT` when the dialog is applied
+- About/Configure send `CMD_PLUGIN_ABOUT` / `CMD_PLUGIN_CONFIGURE`; the core
+  invokes the plugin’s own GTK dialog, because the plugin lives in the core
+  process
+- the Options, Fonts, and Title pages live in `prefs/prefs_options.c` and use
+  `CMD_CONFIG_GET` / `CMD_CONFIG_SET`
 
-`prefswin.c` builds the window and applies the changes.
-
-No audio flows through prefswin; it only mutates selection state and `cfg`.
+The core applies known preference keys in `xmms/prefs_config.c` and remains
+the only writer of `~/.xmms/config`. No audio flows through the preferences
+client; it only mutates selection state and config through the socket.
 
 ---
 
@@ -541,7 +544,7 @@ A simplified startup order when reading `main.c`:
 1. Read **`~/.xmms/config`** into `Config cfg`
 2. **`setup_ctrlsocket()`** — Unix socket + reader thread
 3. **`init_plugins()`** — `dlopen` inputs/outputs/effects/vis/general
-4. Create skinned windows (main / playlist / equalizer) and prefs/skin dialogs
+4. Create skinned windows (main / playlist / equalizer) and skin dialogs
 5. **`g_timeout_add(10, idle_func, …)`** — UI heartbeat
 6. **`g_main_loop_run()`** — event loop
 
@@ -552,7 +555,7 @@ A simplified startup order when reading `main.c`:
 3. **`playlist_play` in `playlist.c`** — how UI play becomes a filename  
 4. **`input_play` in `input.c`** — bridge into plugins  
 5. **`widget.h` + one control (`pbutton.c`)** — how skinned hit-testing works  
-6. **`prefswin.c` + `prefplugin.c` (preferences)** — how users enable pipeline pieces  
+6. **`prefs/` (`xmms-prefs`)** — how users enable pipeline pieces over the socket
 7. **`controlsocket.c` command switch** — parallel non-GUI entry points  
 8. Then [processing-pipeline.md](processing-pipeline.md) for PCM detail  
 
@@ -566,7 +569,7 @@ A simplified startup order when reading `main.c`:
 | Playlist data structure | `playlist.c` |
 | EQ sliders | `equalizer_window.c`, `eq_slider.c` |
 | Skin loading | `skin.c`, `skinwin.c` |
-| Preferences / plugin enable | `prefswin.c`, `prefplugin*.c` |
+| Preferences / plugin enable | `prefs/`, `xmms/prefs_config.c` |
 | Built-in analyzer/scope | `vis.c`, `svis.c`, `visualization.c` |
 | Window snapping | `dock.c` |
 | Remote control socket API | `controlsocket.c`, `controlsocket_actions.c`, `libxmms/xmmsctrl*.c`, `libxmms/ctrlproto.c` |

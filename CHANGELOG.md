@@ -30,6 +30,9 @@ for XMMS Classic.
   plugins, select the output plugin, fetch one visualization frame with
   the requester's channel wants, and register a client identity so a
   second instance does not open the same auxiliary window.
+- The preferences window now runs as `xmms-prefs`, a Wayland-first control
+  client. It reads and mutates config and plugin state over the control
+  socket, and the player core remains the only writer of `~/.xmms/config`.
 
 ### Changed
 - The main-window menu now comes from one declaration table that feeds the
