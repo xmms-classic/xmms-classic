@@ -92,6 +92,7 @@ EXTRA_DIST = \
 	tests/test-hidpi-startup.c \
 	tests/test-dock-resnap.c \
 	tests/test-playlist-wheel.c \
+	tests/test-skinnedwin-chrome.c \
 	tests/test-skinnedwin-layout.c \
 	tests/test-c-lint.sh \
 	tests/test-comment-guard.sh \

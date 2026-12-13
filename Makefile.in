@@ -376,6 +376,7 @@ EXTRA_DIST = \
 	tests/test-hidpi-startup.c \
 	tests/test-dock-resnap.c \
 	tests/test-playlist-wheel.c \
+	tests/test-skinnedwin-chrome.c \
 	tests/test-skinnedwin-layout.c \
 	tests/test-popup-interaction.c \
 	tests/test-save-dialog.c \
