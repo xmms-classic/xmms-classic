@@ -22,3 +22,29 @@ _Avoid_: control list, hit area
 Byte-identical rendered output between a build and its committed
 baseline. Held as an acceptance bar for the three skinned windows.
 _Avoid_: visual parity, looks the same
+
+**Player core**:
+The process that runs playback, loads the plugins, and owns the three
+skinned windows.
+_Avoid_: server, daemon, backend
+
+**Control socket**:
+The per-session AF_UNIX socket on which the player core serves commands
+to control clients.
+_Avoid_: session socket, IPC socket
+
+**Control client**:
+A separate process that drives or observes the player core over the
+control socket, such as the wmxmms dock app, the preferences client, or
+a vis client.
+_Avoid_: remote, frontend
+
+**Vis plugin**:
+A visualizer loaded into the player core through the in-process plugin
+ABI.
+_Avoid_: visualization plugin (ambiguous with vis client)
+
+**Vis client**:
+A control client that fetches visualization frames over the control
+socket and renders them in its own windows.
+_Avoid_: external visualizer

@@ -25,6 +25,11 @@ for XMMS Classic.
   [gtk-mcp](https://github.com/alex-oleshkevich/gtk-mcp) debug agent, so a
   coding agent can inspect and drive the running UI. Off by default; meant
   for development builds only.
+- The control socket protocol now serves control clients: enumerate the
+  loaded plugins, read and write plugin configuration, enable and disable
+  plugins, select the output plugin, fetch one visualization frame with
+  the requester's channel wants, and register a client identity so a
+  second instance does not open the same auxiliary window.
 
 ### Changed
 - The main-window menu now comes from one declaration table that feeds the

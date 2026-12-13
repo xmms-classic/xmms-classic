@@ -8,7 +8,7 @@ LDLIBS += $(shell pkg-config --libs gtk4)
 
 .PHONY: check clean test-bare-launch test-c-lint test-comment-guard test-file-length-guard test-intl-generated-sources test-package-recipes test-plugin-linkage test-release-tools test-eq-presets-isolation test-eq-preset-incomplete test-vis-redraw test-menu-declaration
 
-check: test-bare-launch test-xentry test-util-header test-output-core test-output-drain test-output-convert test-filebrowser test-font-load test-equalizer-presets test-eq-preset-incomplete test-equalizer-window test-eq-state test-skinnedwin-chrome test-prefplugin test-eq-presets-isolation test-bitmap-font test-playlist-font-scale test-popup-position test-popup-interaction test-save-dialog test-menu-popup test-menu-declaration test-keyboard-shortcuts test-pluginenum test-outputplugin test-output-pacing test-alsa-volume test-mpg123-file-duration test-mpg123-fileinfo test-mpg123-stream-position test-hidpi-scale test-hidpi-startup test-dock-resnap test-playlist-wheel test-skinnedwin-layout test-app-icon test-golden-parity test-charset-repair test-playlist-model test-text-filter test-jtf-search test-ctrlproto test-disk-writer-naming test-vis-redraw test-c-lint test-comment-guard test-file-length-guard test-intl-generated-sources test-package-recipes test-plugin-linkage test-release-tools
+check: test-bare-launch test-xentry test-util-header test-output-core test-output-drain test-output-convert test-filebrowser test-font-load test-equalizer-presets test-eq-preset-incomplete test-equalizer-window test-eq-state test-skinnedwin-chrome test-prefplugin test-eq-presets-isolation test-ctrlserver test-ctrlserver-vis test-ctrlserver-registry test-vis-frame test-bitmap-font test-playlist-font-scale test-popup-position test-popup-interaction test-save-dialog test-menu-popup test-menu-declaration test-keyboard-shortcuts test-pluginenum test-outputplugin test-output-pacing test-alsa-volume test-mpg123-file-duration test-mpg123-fileinfo test-mpg123-stream-position test-hidpi-scale test-hidpi-startup test-dock-resnap test-playlist-wheel test-skinnedwin-layout test-app-icon test-golden-parity test-charset-repair test-playlist-model test-text-filter test-jtf-search test-ctrlproto test-disk-writer-naming test-vis-redraw test-c-lint test-comment-guard test-file-length-guard test-intl-generated-sources test-package-recipes test-plugin-linkage test-release-tools
 	./test-xentry
 	./test-util-header
 	./test-output-core
@@ -52,6 +52,10 @@ check: test-bare-launch test-xentry test-util-header test-output-core test-outpu
 	./test-text-filter
 	./test-jtf-search
 	./test-ctrlproto
+	./test-ctrlserver
+	./test-ctrlserver-vis
+	./test-ctrlserver-registry
+	./test-vis-frame
 	./test-disk-writer-naming
 	./test-vis-redraw
 
@@ -140,6 +144,22 @@ test-charset-repair: $(srcdir)/test-charset-repair.c $(top_srcdir)/libxmms/chars
 
 test-disk-writer-naming: $(srcdir)/test-disk-writer-naming.c $(top_srcdir)/Output/disk_writer/disk_writer_naming.c $(top_srcdir)/Output/disk_writer/disk_writer_naming.h
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-disk-writer-naming.c $(top_srcdir)/Output/disk_writer/disk_writer_naming.c $(LDLIBS)
+
+test-ctrlserver: override CPPFLAGS += -DHAVE_CONFIG_H
+test-ctrlserver: $(srcdir)/test-ctrlserver.c $(srcdir)/test-ctrlserver-support.h $(top_srcdir)/libxmms/ctrlproto.c $(top_srcdir)/libxmms/ctrlproto.h $(top_srcdir)/xmms/control_server.c $(top_srcdir)/xmms/control_server.h
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-ctrlserver.c $(top_srcdir)/libxmms/ctrlproto.c $(top_srcdir)/xmms/control_server.c $(LDLIBS)
+
+test-ctrlserver-vis: override CPPFLAGS += -DHAVE_CONFIG_H
+test-ctrlserver-vis: $(srcdir)/test-ctrlserver-vis.c $(srcdir)/test-ctrlserver-support.h $(top_srcdir)/libxmms/ctrlproto.c $(top_srcdir)/libxmms/ctrlproto.h $(top_srcdir)/xmms/control_server.c $(top_srcdir)/xmms/control_server.h
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-ctrlserver-vis.c $(top_srcdir)/libxmms/ctrlproto.c $(top_srcdir)/xmms/control_server.c $(LDLIBS)
+
+test-ctrlserver-registry: override CPPFLAGS += -DHAVE_CONFIG_H
+test-ctrlserver-registry: $(srcdir)/test-ctrlserver-registry.c $(srcdir)/test-ctrlserver-support.h $(top_srcdir)/libxmms/ctrlproto.c $(top_srcdir)/libxmms/ctrlproto.h $(top_srcdir)/xmms/control_server.c $(top_srcdir)/xmms/control_server.h
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-ctrlserver-registry.c $(top_srcdir)/libxmms/ctrlproto.c $(top_srcdir)/xmms/control_server.c $(LDLIBS)
+
+test-vis-frame: override CPPFLAGS += -DHAVE_CONFIG_H
+test-vis-frame: $(srcdir)/test-vis-frame.c $(top_srcdir)/xmms/vis_frame.c $(top_srcdir)/xmms/vis_frame.h $(top_srcdir)/xmms/fft.c $(top_srcdir)/xmms/fft.h
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-vis-frame.c $(top_srcdir)/xmms/vis_frame.c $(top_srcdir)/xmms/fft.c $(LDLIBS) -lm
 
 test-ctrlproto: override CPPFLAGS += -DHAVE_CONFIG_H
 test-ctrlproto: $(srcdir)/test-ctrlproto.c $(top_srcdir)/libxmms/ctrlproto.c $(top_srcdir)/libxmms/ctrlproto.h

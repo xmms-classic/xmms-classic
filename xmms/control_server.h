@@ -1,0 +1,83 @@
+/*  XMMS - Cross-platform multimedia player
+ *
+ *  Control-socket commands for control clients. This layer is
+ *  display-server independent; the core supplies a backend and the
+ *  tests supply a fake over a socket pair.
+ *
+ *  This program is free software; you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation; either version 2 of the License, or
+ *  (at your option) any later version.
+ */
+#ifndef CONTROL_SERVER_H
+#define CONTROL_SERVER_H
+
+#include <glib.h>
+#include "libxmms/ctrlproto.h"
+
+typedef struct
+{
+	guint16 index;
+	guint16 category;
+	guint16 flags;
+	gchar *description;
+}
+XmmsCtrlPluginInfo;
+
+typedef struct
+{
+	gpointer user_data;
+
+	/* Returned array and its contents are released by the caller. */
+	GPtrArray *(*list_plugins)(gpointer user_data, guint16 category);
+	gboolean (*set_plugin_enabled)(gpointer user_data, guint16 category,
+				       guint16 index, gboolean enabled);
+	gboolean (*plugin_configure)(gpointer user_data, guint16 category,
+				     guint16 index);
+	gboolean (*plugin_about)(gpointer user_data, guint16 category,
+				 guint16 index);
+	gboolean (*select_output)(gpointer user_data, guint16 index);
+	gboolean (*config_get)(gpointer user_data, const gchar *section,
+			       const gchar *key, gchar **value);
+	gboolean (*config_set)(gpointer user_data, const gchar *section,
+			       const gchar *key, const gchar *value);
+	gboolean (*vis_frame)(gpointer user_data,
+			      const XmmsCtrlVisRequest *request,
+			      XmmsCtrlVisFrame *frame);
+}
+XmmsCtrlBackend;
+
+typedef struct XmmsCtrlRegistry XmmsCtrlRegistry;
+
+XmmsCtrlPluginInfo *xmms_ctrl_plugin_info_new(guint16 index, guint16 category,
+					      guint16 flags,
+					      const gchar *description);
+void xmms_ctrl_plugin_info_free(gpointer info);
+
+XmmsCtrlRegistry *xmms_ctrl_registry_new(void);
+void xmms_ctrl_registry_free(XmmsCtrlRegistry *registry);
+gboolean xmms_ctrl_registry_holds(const XmmsCtrlRegistry *registry,
+				  const gchar *identity);
+void xmms_ctrl_registry_reap(XmmsCtrlRegistry *registry);
+
+gboolean xmms_ctrl_server_handles(guint16 command);
+gboolean xmms_ctrl_registration_command(guint16 command);
+
+typedef enum
+{
+	XMMS_CTRL_SERVE_ERROR = -1,
+	XMMS_CTRL_SERVE_CLOSE = 0,
+	XMMS_CTRL_SERVE_KEEP_OPEN = 1
+}
+XmmsCtrlServeResult;
+
+XmmsCtrlServeResult xmms_ctrl_handle_packet(const XmmsCtrlBackend *backend,
+					    XmmsCtrlRegistry *registry,
+					    gint fd, guint16 command,
+					    gconstpointer data,
+					    guint32 length);
+XmmsCtrlServeResult xmms_ctrl_serve_one(const XmmsCtrlBackend *backend,
+					XmmsCtrlRegistry *registry,
+					gint fd);
+
+#endif

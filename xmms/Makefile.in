@@ -59,12 +59,14 @@ am_xmms_OBJECTS = bmp.$(OBJEXT) skin.$(OBJEXT) \
 	bitmapfont.$(OBJEXT) \
 	output.$(OBJEXT) fft.$(OBJEXT) input.$(OBJEXT) \
 	effect.$(OBJEXT) general.$(OBJEXT) visualization.$(OBJEXT) \
+	vis_frame.$(OBJEXT) \
 	fullscreen.$(OBJEXT) pluginenum.$(OBJEXT) outputplugin.$(OBJEXT) \
 	playlist.$(OBJEXT) playlist_notify.$(OBJEXT) \
 	playlist_playback.$(OBJEXT) playlist_load.$(OBJEXT) \
 	playlist_sort.$(OBJEXT) playlist_info.$(OBJEXT) \
 	playlist_api.$(OBJEXT) \
 	controlsocket.$(OBJEXT) controlsocket_actions.$(OBJEXT) \
+	control_server.$(OBJEXT) control_backend.$(OBJEXT) \
 	dock.$(OBJEXT) skinnedwin.$(OBJEXT) \
 	skinnedwin_chrome.$(OBJEXT) \
 	skinnedwin_layout.$(OBJEXT) \
@@ -348,6 +350,7 @@ input.c input.h \
 effect.c effect.h \
 general.c general.h \
 visualization.c visualization.h \
+vis_frame.c vis_frame.h \
 fullscreen.c fullscreen.h \
 pluginenum.c pluginenum.h \
 outputplugin.c outputplugin.h \
@@ -361,6 +364,8 @@ playlist_info.c \
 playlist_api.c \
 controlsocket.c controlsocket.h \
 controlsocket_actions.c controlsocket_internal.h \
+control_server.c control_server.h \
+control_backend.c control_backend.h \
 dock.c dock.h \
 skinnedwin.c skinnedwin.h \
 skinnedwin_chrome.c skinnedwin_chrome.h \
@@ -534,6 +539,9 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/cmdline.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/controlsocket.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/controlsocket_actions.Po@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/control_server.Po@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/control_backend.Po@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/vis_frame.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/dock.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/skinnedwin.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/skinnedwin_chrome.Po@am__quote@

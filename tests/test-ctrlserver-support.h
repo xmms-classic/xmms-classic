@@ -1,0 +1,175 @@
+#ifndef TEST_CTRLSERVER_SUPPORT_H
+#define TEST_CTRLSERVER_SUPPORT_H
+
+#include <string.h>
+#include <sys/socket.h>
+#include <unistd.h>
+#include "../libxmms/ctrlproto.h"
+#include "../xmms/control_server.h"
+
+typedef struct
+{
+	GPtrArray *plugins;
+	guint16 last_category;
+	gchar *enabled_section;
+	gchar *enabled_key;
+	gchar *stored_value;
+	gboolean set_called;
+	guint16 set_category;
+	guint16 set_index;
+	gboolean set_enabled;
+	gboolean configure_called;
+	gboolean about_called;
+	guint16 output_index;
+	gboolean select_called;
+	XmmsCtrlVisRequest vis_request;
+	XmmsCtrlVisFrame vis_frame;
+	gboolean vis_valid;
+}
+FakeBackend;
+
+static inline gboolean fake_set_plugin_enabled(gpointer user_data,
+					       guint16 category, guint16 index,
+					       gboolean enabled)
+{
+	FakeBackend *fake = user_data;
+
+	fake->set_called = TRUE;
+	fake->set_category = category;
+	fake->set_index = index;
+	fake->set_enabled = enabled;
+	return TRUE;
+}
+
+static inline gboolean fake_plugin_configure(gpointer user_data,
+					     guint16 category, guint16 index)
+{
+	FakeBackend *fake = user_data;
+
+	fake->configure_called = TRUE;
+	fake->set_category = category;
+	fake->set_index = index;
+	return TRUE;
+}
+
+static inline gboolean fake_plugin_about(gpointer user_data, guint16 category,
+					 guint16 index)
+{
+	FakeBackend *fake = user_data;
+
+	fake->about_called = TRUE;
+	fake->set_category = category;
+	fake->set_index = index;
+	return TRUE;
+}
+
+static inline gboolean fake_select_output(gpointer user_data, guint16 index)
+{
+	FakeBackend *fake = user_data;
+
+	fake->select_called = TRUE;
+	fake->output_index = index;
+	return TRUE;
+}
+
+static inline gboolean fake_config_get(gpointer user_data,
+				       const gchar *section,
+				       const gchar *key, gchar **value)
+{
+	FakeBackend *fake = user_data;
+
+	g_free(fake->enabled_section);
+	g_free(fake->enabled_key);
+	fake->enabled_section = g_strdup(section);
+	fake->enabled_key = g_strdup(key);
+	if (!fake->stored_value)
+		return FALSE;
+	*value = g_strdup(fake->stored_value);
+	return TRUE;
+}
+
+static inline gboolean fake_config_set(gpointer user_data,
+				       const gchar *section,
+				       const gchar *key,
+				       const gchar *value)
+{
+	FakeBackend *fake = user_data;
+
+	fake->set_called = TRUE;
+	g_free(fake->enabled_section);
+	g_free(fake->enabled_key);
+	g_free(fake->stored_value);
+	fake->enabled_section = g_strdup(section);
+	fake->enabled_key = g_strdup(key);
+	fake->stored_value = g_strdup(value);
+	return TRUE;
+}
+
+static inline gboolean fake_vis_frame(gpointer user_data,
+				      const XmmsCtrlVisRequest *request,
+				      XmmsCtrlVisFrame *frame)
+{
+	FakeBackend *fake = user_data;
+	guint16 wants = frame->wants;
+	guint16 pcm_channels = frame->pcm_channels;
+	guint16 freq_channels = frame->freq_channels;
+
+	fake->vis_request = *request;
+	*frame = fake->vis_frame;
+	frame->wants = wants;
+	frame->pcm_channels = pcm_channels;
+	frame->freq_channels = freq_channels;
+	return fake->vis_valid;
+}
+
+static inline GPtrArray *fake_list_plugins(gpointer user_data,
+					   guint16 category)
+{
+	FakeBackend *fake = user_data;
+
+	fake->last_category = category;
+	return g_ptr_array_ref(fake->plugins);
+}
+
+static inline XmmsCtrlBackend fake_backend(FakeBackend *fake)
+{
+	XmmsCtrlBackend backend = {
+		.user_data = fake,
+		.list_plugins = fake_list_plugins,
+		.set_plugin_enabled = fake_set_plugin_enabled,
+		.plugin_configure = fake_plugin_configure,
+		.plugin_about = fake_plugin_about,
+		.select_output = fake_select_output,
+		.config_get = fake_config_get,
+		.config_set = fake_config_set,
+		.vis_frame = fake_vis_frame,
+	};
+
+	return backend;
+}
+
+static inline void open_pair(int sv[2])
+{
+	gint rc = socketpair(AF_UNIX, SOCK_STREAM, 0, sv);
+
+	g_assert_cmpint(rc, ==, 0);
+}
+
+static inline void close_pair(int sv[2])
+{
+	close(sv[0]);
+	close(sv[1]);
+}
+
+static inline void send_request(int fd, guint16 command, const void *data,
+				guint32 length)
+{
+	g_assert_true(xmms_ctrl_send_request(fd, command, data, length));
+}
+
+static inline void recv_reply(int fd, ServerPktHeader *hdr, gpointer *data)
+{
+	g_assert_true(xmms_ctrl_recv_reply(fd, hdr, data));
+}
+
+#endif

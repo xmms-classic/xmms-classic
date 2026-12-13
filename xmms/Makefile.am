@@ -31,6 +31,7 @@ input.c input.h \
 effect.c effect.h \
 general.c general.h \
 visualization.c visualization.h \
+vis_frame.c vis_frame.h \
 fullscreen.c fullscreen.h \
 pluginenum.c pluginenum.h \
 outputplugin.c outputplugin.h \
@@ -44,6 +45,8 @@ playlist_info.c \
 playlist_api.c \
 controlsocket.c controlsocket.h \
 controlsocket_actions.c controlsocket_internal.h \
+control_server.c control_server.h \
+control_backend.c control_backend.h \
 dock.c dock.h \
 skinnedwin.c skinnedwin.h \
 skinnedwin_chrome.c skinnedwin_chrome.h \
