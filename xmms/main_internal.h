@@ -135,6 +135,7 @@ extern SVis *mainwin_svis;
 #include "mainwin_events.h"
 #include "mainwin_dialogs.h"
 #include "mainwin_list.h"
+#include "mainwin_playlist_dialog.h"
 #include "mainwin_jtf.h"
 #include "mainwin_queue.h"
 #include "mainwin_controls.h"

@@ -409,6 +409,7 @@ EXTRA_DIST = \
 	tests/test-prefplugin.c \
 	tests/test-release-tools.sh \
 	tests/test-text-filter.c \
+	tests/test-jtf-search.c \
 	tests/test-util-header.c \
 	tests/test-xentry.c \
 	tools/build-deb.sh \

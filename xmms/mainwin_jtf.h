@@ -22,13 +22,14 @@
 #define XMMS_MAINWIN_JTF_H
 
 #include "xmms.h"
+#include "mainwin_playlist_dialog.h"
 
 void mainwin_jtf_set_qbtn_label(GtkListBox * list, GtkWidget * button);
 void mainwin_jump_to_file_edit_cb(GtkWidget * widget, gpointer userdata);
-void mainwin_jump_to_file_clist_refresh(GtkWidget * widget, gpointer userdata);
-void mainwin_jump_to_file_queue_toggle(gint pos, gpointer userdata);
+void mainwin_jump_to_file_refresh(MainwinPlaylistDialog * dialog,
+				  gboolean keep_scroll);
+void mainwin_jump_to_file_queue_toggle(gint pos, MainwinPlaylistDialog * dialog);
 void mainwin_jump_to_file_queue_cb(GtkButton * widget, gpointer userdata);
-void mainwin_jump_to_file_cleanup(GtkWidget * window, gpointer userdata);
 void mainwin_jump_to_file(void);
 
 

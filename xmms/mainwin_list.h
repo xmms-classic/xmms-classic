@@ -25,6 +25,12 @@
 
 #define MAINWIN_LIST_PAGE 10
 
+typedef enum
+{
+	MAINWIN_LIST_PLAYLIST_POSITION,
+	MAINWIN_LIST_QUEUE_POSITION
+} MainwinListColumn;
+
 typedef struct
 {
 	gint pos;
@@ -33,10 +39,21 @@ typedef struct
 } MainwinListEntry;
 
 void mainwin_list_entry_free(gpointer data);
+MainwinListEntry *mainwin_list_entry_new(gint pos, const gchar * queue,
+					 const gchar * title);
+GPtrArray *mainwin_list_entries_from_snapshot(const GPtrArray * rows,
+					      const GArray * positions,
+					      MainwinListColumn column);
 gint mainwin_list_row_pos(GtkListBoxRow * row);
 GtkListBoxRow *mainwin_list_row_new(const gchar * queue,
 				    const gchar * title, gint pos);
 GtkScrolledWindow *mainwin_list_scrolled(GtkListBox * list);
+gdouble mainwin_list_scroll_value(GtkListBox * list);
+void mainwin_list_scroll_restore(GtkListBox * list, gdouble value,
+				 gboolean clamp_bottom);
+/* Rebuild list from entries, reselecting the entry whose pos is row_pos. */
+void mainwin_list_fill(GtkListBox * list, GPtrArray * entries,
+		       gint row_pos);
 void mainwin_list_scroll_into_view(GtkListBox * list);
 void mainwin_list_move_selection(GtkListBox * list, gint step);
 gint mainwin_list_entry_compare(gconstpointer a, gconstpointer b);
