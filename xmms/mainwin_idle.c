@@ -186,7 +186,7 @@ gint idle_func(gpointer data)
 
 	check_ctrlsocket();
 
-	draw_main_window(mainwin_force_redraw);
+	skinnedwin_draw(main_sw, mainwin_force_redraw);
 	if(!count)
 	{
 		read_volume(VOLSET_UPDATE);
@@ -196,7 +196,7 @@ gint idle_func(gpointer data)
 		count--;
 	mainwin_force_redraw = FALSE;
 	draw_playlist_window(FALSE);
-	draw_equalizer_window(FALSE);
+	skinnedwin_draw(equalizer_sw, FALSE);
 
 	if (mainwin_title_text)
 	{

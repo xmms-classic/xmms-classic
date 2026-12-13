@@ -61,7 +61,7 @@ void prefswin_apply_changes(void)
 	prefs_options_write(options);
 	prefplugin_page_commit(output_page);
 
-	equalizerwin_set_scale(EQUALIZER_SCALE);
+	skinnedwin_set_scale(equalizer_sw, EQUALIZER_SCALE);
 
 	if (cfg.dim_titlebar)
 	{
@@ -101,9 +101,9 @@ void prefswin_apply_changes(void)
 	playlistwin_update_list();
 	mainwin_set_info_text();
 
-	draw_main_window(TRUE);
+	skinnedwin_draw(main_sw, TRUE);
 	draw_playlist_window(TRUE);
-	draw_equalizer_window(TRUE);
+	skinnedwin_draw(equalizer_sw, TRUE);
 
 	save_config();
 }

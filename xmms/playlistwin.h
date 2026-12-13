@@ -24,12 +24,12 @@
 #define PLAYLIST_WIDTH (cfg.playlist_width * PLAYLIST_SCALE)
 #define PLAYLIST_HEIGHT ((cfg.playlist_shaded ? 14 : cfg.playlist_height) * PLAYLIST_SCALE)
 
+extern SkinnedWindow *playlist_sw;
+
 void playlistwin_update_list(void);
 gboolean playlistwin_item_visible(int index);
 gint playlistwin_get_toprow(void);
 void playlistwin_set_toprow(gint top);
-void playlistwin_set_shade_menu_cb(gboolean shaded);
-void playlistwin_raise(void);
 void playlistwin_create(void);
 void playlistwin_recreate(void);
 void playlistwin_set_scale(void);
@@ -37,10 +37,6 @@ void draw_playlist_window(gboolean force);
 void playlistwin_hide_timer(void);
 void playlistwin_set_time(gint time, gint length, TimerMode mode);
 void playlistwin_show(gboolean show);
-void playlistwin_real_show(void);
-void playlistwin_real_hide(void);
-void playlistwin_queue_redraw(void);
-void playlistwin_record_position(void);
 void playlistwin_scroll(int num);
 void playlistwin_vis_disable(void);
 void playlistwin_vis_enable(void);

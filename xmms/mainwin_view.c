@@ -302,7 +302,7 @@ void mainwin_clear_song_info(void)
 	mainwin_view_set_shaded_time_text("   ", "  ");
 	mainwin_controls_set_progress_visible(FALSE, FALSE);
 	playlistwin_hide_timer();
-	draw_main_window(TRUE);
+	skinnedwin_draw(main_sw, TRUE);
 	vis_clear(active_vis);
 	gtk_window_set_title(GTK_WINDOW(mainwin), "XMMS");
 }

@@ -87,13 +87,16 @@ void mainwin_options_menu_callback(gpointer cb_data, guint action, GtkWidget * w
 		hint_set_sticky(cfg.sticky);
 		break;
 	case MAINWIN_OPT_WS:
-		mainwin_set_shade_menu_cb(mainwin_menu_get_checked("opt-main-shade"));
+		skinnedwin_set_shade(main_sw,
+				     mainwin_menu_get_checked("opt-main-shade"));
 		break;
 	case MAINWIN_OPT_PWS:
-		playlistwin_set_shade_menu_cb(mainwin_menu_get_checked("opt-playlist-shade"));
+		skinnedwin_set_shade(playlist_sw,
+				     mainwin_menu_get_checked("opt-playlist-shade"));
 		break;
 	case MAINWIN_OPT_EQWS:
-		equalizerwin_set_shade_menu_cb(mainwin_menu_get_checked("opt-eq-shade"));
+		skinnedwin_set_shade(equalizer_sw,
+				     mainwin_menu_get_checked("opt-eq-shade"));
 		break;
 	case MAINWIN_OPT_DOUBLESIZE:
 		mainwin_menurow->mr_doublesize_selected = mainwin_menu_get_checked("opt-double-size");
@@ -185,22 +188,16 @@ void mainwin_general_menu_callback(gpointer cb_data, guint action, GtkWidget * w
 		playlist_fileinfo_current();
 		break;
 	case MAINWIN_GENERAL_SHOWMWIN:
-		if (mainwin_menu_get_checked("gen-show-main"))
-			mainwin_real_show();
-		else
-			mainwin_real_hide();
+		skinnedwin_show(main_sw,
+				mainwin_menu_get_checked("gen-show-main"));
 		break;
 	case MAINWIN_GENERAL_SHOWPLWIN:
-		if (mainwin_menu_get_checked("gen-show-playlist"))
-			playlistwin_real_show();
-		else
-			playlistwin_real_hide();
+		skinnedwin_show(playlist_sw,
+				mainwin_menu_get_checked("gen-show-playlist"));
 		break;
 	case MAINWIN_GENERAL_SHOWEQWIN:
-		if (mainwin_menu_get_checked("gen-show-eq"))
-			equalizerwin_real_show();
-		else
-			equalizerwin_real_hide();
+		skinnedwin_show(equalizer_sw,
+				mainwin_menu_get_checked("gen-show-eq"));
 		break;
 	case MAINWIN_GENERAL_PREV:
 		playlist_prev();

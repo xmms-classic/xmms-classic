@@ -59,6 +59,7 @@ autom4te.cache/
 /tests/test-util-header
 /tests/test-playlist-wheel
 /tests/test-skinnedwin-layout
+/tests/test-skinnedwin-chrome
 /tests/test-keyboard-shortcuts
 /tests/test-mpg123-file-duration
 /tests/test-mpg123-stream-position

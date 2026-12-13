@@ -728,9 +728,9 @@ static void _load_skin(const gchar * path, gboolean force)
 
 	setup_skin_masks();
 
-	draw_main_window(TRUE);
+	skinnedwin_draw(main_sw, TRUE);
 	draw_playlist_window(TRUE);
-	draw_equalizer_window(TRUE);
+	skinnedwin_draw(equalizer_sw, TRUE);
 	playlistwin_update_list();
 }
 

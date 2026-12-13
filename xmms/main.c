@@ -326,7 +326,7 @@ int main(int argc, char **argv)
 		dock_set_uposition(mainwin, cfg.player_x, cfg.player_y);
 
 	if (!cfg.player_visible && (cfg.playlist_visible || cfg.equalizer_visible))
-		mainwin_real_hide();
+		skinnedwin_real_hide(main_sw);
 	else
 		mainwin_show(TRUE);
 	if (cfg.playlist_visible)
@@ -334,7 +334,7 @@ int main(int argc, char **argv)
 	if (cfg.equalizer_visible)
 		equalizerwin_show(TRUE);
 
-	draw_main_window(TRUE);
+	skinnedwin_draw(main_sw, TRUE);
 
 	mainwin_timeout_tag = g_timeout_add(10, idle_func, NULL);
 	playlist_start_get_info_thread();

@@ -108,7 +108,7 @@ static void sw_create_shell(SkinnedWindow * sw)
 	gtk_window_set_decorated(GTK_WINDOW(sw->window),
 				 cfg.show_wm_decorations);
 	gtk_window_set_title(GTK_WINDOW(sw->window), _(spec->title));
-	if (mainwin && spec->role != SKINNED_ROLE_PLAYER)
+	if (mainwin && skinnedwin_chrome_transient(spec->role))
 		gtk_window_set_transient_for(GTK_WINDOW(sw->window),
 					     GTK_WINDOW(mainwin));
 
@@ -166,7 +166,7 @@ void skinnedwin_recreate(SkinnedWindow * sw)
 
 	if (sw->spec->mask != SKINNED_MASK_NONE)
 		skinnedwin_set_shape_mask(sw);
-	if (sw->spec->draw_on_recreate)
+	if (skinnedwin_chrome_draw_on_recreate(sw->spec->role))
 		skinnedwin_draw(sw, TRUE);
 }
 
@@ -181,10 +181,12 @@ void skinnedwin_show(SkinnedWindow * sw, gboolean show)
 void skinnedwin_real_show(SkinnedWindow * sw)
 {
 	const SkinnedWindowSpec *spec = sw->spec;
+	SkinnedShowPlan plan = skinnedwin_chrome_show_plan(sw->spec->role,
+							   cfg.show_wm_decorations);
 
 	if (spec->before_show)
 		spec->before_show(sw);
-	if (spec->shape_on_show)
+	if (plan.shape)
 	{
 		*spec->visible = TRUE;
 		skinnedwin_set_shape_mask(sw);
@@ -199,20 +201,13 @@ void skinnedwin_real_show(SkinnedWindow * sw)
 	if (pposition_broken && *spec->pos_x != -1 && cfg.save_window_position)
 		dock_set_uposition(sw->window, *spec->pos_x, *spec->pos_y);
 
-	if (cfg.show_wm_decorations && !spec->draw_on_decorated_show)
-	{
-		*spec->visible = TRUE;
-		if (spec->shown)
-			spec->shown(sw);
-		return;
-	}
-
-	if (spec->set_default_size_on_show)
+	if (plan.resize)
 		util_set_default_window_size(GTK_WINDOW(sw->window),
 					     skinnedwin_device_w(sw), skinnedwin_device_h(sw));
 
-	skinnedwin_draw(sw, TRUE);
-	if (spec->raise_on_show)
+	if (plan.draw)
+		skinnedwin_draw(sw, TRUE);
+	if (plan.raise)
 		skinnedwin_raise(sw);
 
 	*spec->visible = TRUE;
@@ -246,7 +241,8 @@ void skinnedwin_set_shade(SkinnedWindow * sw, gboolean shaded)
 	new_h = (shaded ? spec->shade_height : spec->skin_height()) *
 		sw_scale(sw);
 
-	if (cfg.show_wm_decorations && spec->gtk_shade_resize)
+	if (cfg.show_wm_decorations &&
+	    skinnedwin_chrome_resize_shell_on_shade(sw->spec->role))
 		util_set_default_window_size(GTK_WINDOW(sw->window),
 					     skinnedwin_device_w(sw), new_h);
 	else
@@ -265,7 +261,8 @@ void skinnedwin_set_shape_mask(SkinnedWindow * sw)
 
 	if (spec->mask == SKINNED_MASK_NONE || cfg.show_wm_decorations)
 		return;
-	if (spec->shape_requires_visible && !*spec->visible)
+	if (skinnedwin_chrome_shape_requires_visible(sw->spec->role) &&
+	    !*spec->visible)
 		return;
 
 	dock_apply_shape_mask(sw->window,
@@ -289,7 +286,7 @@ void skinnedwin_configure(SkinnedWindow * sw, WidgetEvent * event)
 	else
 		skinnedwin_record_position(sw);
 
-	if (sw->spec->shape_on_configure)
+	if (skinnedwin_chrome_shape_on_configure(sw->spec->role))
 		skinnedwin_set_shape_mask(sw);
 }
 
@@ -312,7 +309,8 @@ void skinnedwin_draw(SkinnedWindow * sw, gboolean force)
 	Widget *w;
 	gboolean redraw = FALSE;
 
-	if (spec->draw_requires_visible && !*spec->visible)
+	if (skinnedwin_chrome_draw_requires_visible(sw->spec->role) &&
+	    !*spec->visible)
 		return;
 
 	lock_widget_list(wlist);
@@ -358,10 +356,11 @@ void skinnedwin_raise(SkinnedWindow * sw)
 {
 	GdkSurface *surface;
 
-	if (sw->spec->raise_requires_visible && !*sw->spec->visible)
+	if (skinnedwin_chrome_raise_requires_visible(sw->spec->role) &&
+	    !*sw->spec->visible)
 		return;
 
-	if (sw->spec->use_present_for_raise)
+	if (skinnedwin_chrome_present_on_raise(sw->spec->role))
 	{
 		gtk_window_present(GTK_WINDOW(sw->window));
 		return;

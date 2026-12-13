@@ -46,6 +46,7 @@ controlsocket.c controlsocket.h \
 controlsocket_actions.c controlsocket_internal.h \
 dock.c dock.h \
 skinnedwin.c skinnedwin.h \
+skinnedwin_chrome.c skinnedwin_chrome.h \
 skinnedwin_layout.c skinnedwin_internal.h \
 widget.c widget.h \
 sbutton.c sbutton.h \
