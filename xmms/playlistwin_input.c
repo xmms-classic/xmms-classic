@@ -92,7 +92,7 @@ void playlistwin_motion(GtkWidget * widget, WidgetEvent * event, gpointer callba
 		util_set_default_window_size(GTK_WINDOW(playlistwin),
 					     PLAYLIST_WIDTH, PLAYLIST_HEIGHT);
 		playlistwin_create_mask();
-		playlistwin_queue_redraw();
+		skinnedwin_queue_redraw(playlist_sw);
 		draw_playlist_window(TRUE);
 	}
 	else if (dock_is_moving(playlistwin))
@@ -135,7 +135,7 @@ void playlistwin_press(GtkWidget * widget, WidgetEvent * event, gpointer callbac
 			playlistwin_resizing = TRUE;
 			playlistwin_resize_x = cfg.playlist_width - event->x;
 			playlistwin_resize_y = cfg.playlist_height - event->y;
-			playlistwin_raise();
+			skinnedwin_raise(playlist_sw);
 		}
 	}
 	else if (event->button == 1 && REGION_L(12, 37, 29, 11))
@@ -234,7 +234,7 @@ void playlistwin_press(GtkWidget * widget, WidgetEvent * event, gpointer callbac
 		}
 		else
 		{
-			playlistwin_raise();
+			skinnedwin_raise(playlist_sw);
 			dock_move_press(dock_window_list, playlistwin,
 					event, FALSE);
 		}

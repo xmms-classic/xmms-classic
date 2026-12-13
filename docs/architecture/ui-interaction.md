@@ -164,6 +164,14 @@ from row snapshots, so `PL_LOCK` never leaves the model. Selection lives only in
 `PlaylistEntry.selected`, with the window keeping just its keyboard anchor
 (`pl_prev_*`).
 
+The three windows share `skinnedwin.c`, which holds the GTK shell, dock
+registration, the skin surface, and the show/hide/raise/draw/shape/scale seam.
+Chrome behaviour that differs by role, such as repainting on show or raising
+through `gtk_window_present()` instead of `XRaiseWindow()`, lives in
+`skinnedwin_chrome.c` and is keyed by role. `SkinnedWindowSpec` carries only
+the window's data and callbacks, so callers no longer pick these rules one flag
+at a time.
+
 Window positions, visibility, shade mode, and the skin scale live in
 **`Config cfg`** ([`main.h`](../../xmms/main.h)) and are saved on exit
 (`doublesize` persists as "scaled vs 1x"). `window_scale` records the

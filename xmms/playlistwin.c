@@ -131,20 +131,10 @@ static void playlist_apply_shade(SkinnedWindow * sw, gboolean shaded)
 	playlistwin_set_hints();
 }
 
-void playlistwin_set_shade_menu_cb(gboolean shaded)
-{
-	skinnedwin_set_shade(playlist_sw, shaded);
-}
-
 void playlistwin_set_shade(gboolean shaded)
 {
 	mainwin_menu_set_checked("opt-playlist-shade", shaded);
 	skinnedwin_set_shade(playlist_sw, shaded);
-}
-
-void playlistwin_raise(void)
-{
-	skinnedwin_raise(playlist_sw);
 }
 
 void playlistwin_scroll(int num)
@@ -178,12 +168,6 @@ void playlistwin_inverse_selection(void)
 	playlistwin_update_list();
 }
 
-
-void playlistwin_record_position(void)
-{
-	skinnedwin_record_position(playlist_sw);
-}
-
 static void playlist_configure_hook(SkinnedWindow * sw, WidgetEvent * event)
 {
 	GtkWidget *window = skinnedwin_window(sw);
@@ -205,11 +189,6 @@ static void playlist_configure_hook(SkinnedWindow * sw, WidgetEvent * event)
 	skinnedwin_record_position(sw);
 }
 
-void playlistwin_queue_redraw(void)
-{
-	skinnedwin_queue_redraw(playlist_sw);
-}
-
 void playlistwin_set_scale(void)
 {
 	playlist_list_set_font(cfg.playlist_font, cfg.playlist_font_scale);
@@ -218,7 +197,7 @@ void playlistwin_set_scale(void)
 	util_set_default_window_size(GTK_WINDOW(playlistwin),
 				     PLAYLIST_WIDTH, PLAYLIST_HEIGHT);
 	playlistwin_create_mask();
-	playlistwin_queue_redraw();
+	skinnedwin_queue_redraw(playlist_sw);
 	draw_playlist_window(TRUE);
 }
 
@@ -328,16 +307,6 @@ static const SkinnedWindowSpec playlist_spec = {
 	.xclass = "XMMS_Playlist",
 	.role = SKINNED_ROLE_PLAYLIST,
 	.resizable = TRUE,
-	.gtk_shade_resize = TRUE,
-	.draw_on_decorated_show = TRUE,
-	.draw_on_recreate = FALSE,
-	.shape_on_configure = FALSE,
-	.shape_on_show = FALSE,
-	.shape_requires_visible = FALSE,
-	.raise_on_show = FALSE,
-	.raise_requires_visible = TRUE,
-	.use_present_for_raise = FALSE,
-	.set_default_size_on_show = TRUE,
 	.mask = SKINNED_MASK_NONE,
 	.shade_height = 14,
 	.skin_width = playlist_skin_width,
@@ -383,14 +352,4 @@ void playlistwin_show(gboolean show)
 {
 	mainwin_menu_set_checked("gen-show-playlist", show);
 	skinnedwin_show(playlist_sw, show);
-}
-
-void playlistwin_real_show(void)
-{
-	skinnedwin_real_show(playlist_sw);
-}
-
-void playlistwin_real_hide(void)
-{
-	skinnedwin_real_hide(playlist_sw);
 }

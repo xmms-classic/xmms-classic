@@ -20,6 +20,7 @@
 
 #include <gtk/gtk.h>
 #include "widget.h"
+#include "skinnedwin_chrome.h"
 
 typedef struct _SkinnedWindow SkinnedWindow;
 
@@ -29,30 +30,12 @@ typedef enum
 }
 SkinnedMask;
 
-typedef enum
-{
-	SKINNED_ROLE_NONE, SKINNED_ROLE_PLAYER, SKINNED_ROLE_PLAYLIST,
-	SKINNED_ROLE_EQUALIZER
-}
-SkinnedRole;
-
 typedef struct
 {
 	const gchar *title;
 	const gchar *xclass;
 	SkinnedRole role;
 	gboolean resizable;
-	gboolean gtk_shade_resize;
-	gboolean draw_on_decorated_show;
-	gboolean draw_on_recreate;
-	gboolean draw_requires_visible;
-	gboolean shape_on_configure;
-	gboolean shape_on_show;
-	gboolean shape_requires_visible;
-	gboolean raise_on_show;
-	gboolean raise_requires_visible;
-	gboolean use_present_for_raise;
-	gboolean set_default_size_on_show;
 	SkinnedMask mask;
 	gint shade_height;
 	gint (*skin_width) (void);

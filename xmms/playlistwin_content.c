@@ -247,7 +247,7 @@ void playlistwin_resize(int width, int height)
 	playlistwin_draw_frame();
 	draw_widget_list(playlistwin_wlist, &dummy, TRUE);
 	clear_widget_list_redraw(playlistwin_wlist);
-	playlistwin_queue_redraw();
+	skinnedwin_queue_redraw(playlist_sw);
 }
 
 static gboolean playlistwin_resize_handler(gpointer data)

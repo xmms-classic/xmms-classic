@@ -52,7 +52,6 @@ extern GtkWidget *playlistwin_area;
 extern GList *playlistwin_wlist;
 extern PlayList_List *playlistwin_list;
 extern PButton *playlistwin_shade, *playlistwin_close;
-extern SkinnedWindow *playlist_sw;
 extern PlaylistSlider *playlistwin_slider;
 extern TextBox *playlistwin_time_min, *playlistwin_time_sec;
 extern TextBox *playlistwin_info, *playlistwin_sinfo;

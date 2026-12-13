@@ -31,7 +31,7 @@ void mainwin_release(GtkWidget * widget, WidgetEvent * event, gpointer callback_
 	event->y /= util_to_logical_scale(cfg.doublesize + 1);
 	handle_release_cb(mainwin_wlist, widget, event);
 
-	draw_main_window(FALSE);
+	skinnedwin_draw(main_sw, FALSE);
 
 }
 
@@ -48,7 +48,7 @@ void mainwin_motion(GtkWidget * widget, WidgetEvent * event, gpointer callback_d
 	else
 	{
 		handle_motion_cb(mainwin_wlist, widget, event);
-		draw_main_window(FALSE);
+		skinnedwin_draw(main_sw, FALSE);
 	}
 
 }
@@ -122,8 +122,8 @@ void mainwin_press(GtkWidget * widget, WidgetEvent * event, gpointer callback_da
 	    (cfg.easy_move || event->y < 14))
 	{
 		mainwin_raise_widget(mainwin);
-		equalizerwin_raise();
-		playlistwin_raise();
+		skinnedwin_raise(equalizer_sw);
+		skinnedwin_raise(playlist_sw);
 		dock_move_press(dock_window_list, mainwin, event, TRUE);
 	}
 	else if (event->button == 1 && event->n_press == 2 &&
@@ -141,7 +141,7 @@ void mainwin_press(GtkWidget * widget, WidgetEvent * event, gpointer callback_da
 	else
 	{
 		handle_press_cb(mainwin_wlist, widget, event);
-		draw_main_window(FALSE);
+		skinnedwin_draw(main_sw, FALSE);
 	}
 
 	if ((event->button == 1) && event->n_press != 2 &&
@@ -193,15 +193,15 @@ void mainwin_focus_in(GtkWidget * widget, WidgetEvent * event, gpointer callback
 	if (!cfg.player_visible)
 	{
 		if (cfg.playlist_visible)
-			playlistwin_raise();
+			skinnedwin_raise(playlist_sw);
 		else if (cfg.equalizer_visible)
-			equalizerwin_raise();
+			skinnedwin_raise(equalizer_sw);
 	}
 	mainwin_menubtn->pb_allow_draw = TRUE;
 	mainwin_minimize->pb_allow_draw = TRUE;
 	mainwin_shade->pb_allow_draw = TRUE;
 	mainwin_close->pb_allow_draw = TRUE;
-	draw_main_window(TRUE);
+	skinnedwin_draw(main_sw, TRUE);
 }
 
 void mainwin_focus_out(GtkWidget * widget, WidgetEvent * event, gpointer callback_data)
@@ -211,7 +211,7 @@ void mainwin_focus_out(GtkWidget * widget, WidgetEvent * event, gpointer callbac
 	mainwin_minimize->pb_allow_draw = FALSE;
 	mainwin_shade->pb_allow_draw = FALSE;
 	mainwin_close->pb_allow_draw = FALSE;
-	draw_main_window(TRUE);
+	skinnedwin_draw(main_sw, TRUE);
 }
 
 gboolean mainwin_keypress(GtkWidget * w, WidgetEvent * event, gpointer data)

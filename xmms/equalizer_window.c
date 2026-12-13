@@ -191,7 +191,7 @@ void equalizerwin_press(GtkWidget * widget, WidgetEvent * event,
 	    ((cfg.easy_move || cfg.equalizer_shaded || event->y < 14) &&
 	     !inside_sensitive_widgets(event->x, event->y)))
 	{
-		equalizerwin_raise();
+		skinnedwin_raise(equalizer_sw);
 		dock_move_press(dock_window_list, equalizerwin, event, FALSE);
 	}
 	else if (event->button == 1 && event->n_press == 2 && event->y < 14)
@@ -210,7 +210,7 @@ void equalizerwin_press(GtkWidget * widget, WidgetEvent * event,
 	else
 	{
 		handle_press_cb(equalizerwin_wlist, widget, event);
-		draw_equalizer_window(FALSE);
+		skinnedwin_draw(equalizer_sw, FALSE);
 	}
 }
 
@@ -228,7 +228,7 @@ void equalizerwin_motion(GtkWidget * widget, WidgetEvent * event,
 	else
 	{
 		handle_motion_cb(equalizerwin_wlist, widget, event);
-		draw_main_window(FALSE);
+		skinnedwin_draw(main_sw, FALSE);
 	}
 }
 
@@ -244,7 +244,7 @@ void equalizerwin_release(GtkWidget * widget, WidgetEvent * event,
 	else
 	{
 		handle_release_cb(equalizerwin_wlist, widget, event);
-		draw_equalizer_window(FALSE);
+		skinnedwin_draw(equalizer_sw, FALSE);
 	}
 }
 
@@ -258,7 +258,7 @@ void equalizerwin_focus_in(GtkWidget * widget, WidgetEvent * event,
 	equalizerwin_close->pb_allow_draw = TRUE;
 	equalizerwin_shade->pb_allow_draw = TRUE;
 	equalizerwin_focus = TRUE;
-	draw_equalizer_window(TRUE);
+	skinnedwin_draw(equalizer_sw, TRUE);
 }
 
 void equalizerwin_focus_out(GtkWidget * widget, WidgetEvent * event,
@@ -271,7 +271,7 @@ void equalizerwin_focus_out(GtkWidget * widget, WidgetEvent * event,
 	equalizerwin_close->pb_allow_draw = FALSE;
 	equalizerwin_shade->pb_allow_draw = FALSE;
 	equalizerwin_focus = FALSE;
-	draw_equalizer_window(TRUE);
+	skinnedwin_draw(equalizer_sw, TRUE);
 }
 
 static gint equalizerwin_volume_frame_cb(gint pos)

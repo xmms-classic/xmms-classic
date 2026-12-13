@@ -105,7 +105,6 @@ enum
 
 extern cairo_surface_t *mainwin_bg;
 extern GList *mainwin_wlist;
-extern SkinnedWindow *main_sw;
 extern Vis *active_vis;
 extern gboolean mainwin_force_redraw;
 extern gboolean playlist_font_scale_from_config;

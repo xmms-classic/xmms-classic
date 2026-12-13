@@ -24,7 +24,7 @@
 #include "equalizer_internal.h"
 
 GtkWidget *equalizerwin;
-static SkinnedWindow *equalizer_sw;
+SkinnedWindow *equalizer_sw;
 extern TButton *mainwin_eq;
 
 cairo_surface_t *equalizerwin_bg;
@@ -43,21 +43,6 @@ static void equalizerwin_capture_values(gfloat * preamp,
 		bands[i] = cfg.equalizer_bands[i];
 }
 
-void equalizerwin_set_shape_mask(void)
-{
-	skinnedwin_set_shape_mask(equalizer_sw);
-}
-
-void equalizerwin_set_scale(gint scale_minus_one)
-{
-	skinnedwin_set_scale(equalizer_sw, scale_minus_one);
-}
-
-void equalizerwin_set_shade_menu_cb(gboolean shaded)
-{
-	skinnedwin_set_shade(equalizer_sw, shaded);
-}
-
 void equalizerwin_shade_toggle(void)
 {
 	equalizerwin_set_shade(!cfg.equalizer_shaded);
@@ -67,16 +52,6 @@ void equalizerwin_set_shade(gboolean shaded)
 {
 	skinnedwin_set_shade(equalizer_sw, shaded);
 	mainwin_menu_set_checked("opt-eq-shade", shaded);
-}
-
-void equalizerwin_raise(void)
-{
-	skinnedwin_raise(equalizer_sw);
-}
-
-void draw_equalizer_window(gboolean force)
-{
-	skinnedwin_draw(equalizer_sw, force);
 }
 
 static gint eq_skin_width(void)
@@ -157,16 +132,6 @@ static const SkinnedWindowSpec equalizer_spec = {
 	.xclass = "XMMS_Equalizer",
 	.role = SKINNED_ROLE_EQUALIZER,
 	.resizable = FALSE,
-	.gtk_shade_resize = FALSE,
-	.draw_on_decorated_show = TRUE,
-	.draw_on_recreate = FALSE,
-	.shape_on_configure = FALSE,
-	.shape_on_show = FALSE,
-	.shape_requires_visible = FALSE,
-	.raise_on_show = FALSE,
-	.raise_requires_visible = TRUE,
-	.use_present_for_raise = TRUE,
-	.set_default_size_on_show = TRUE,
 	.mask = SKINNED_MASK_EQ,
 	.shade_height = 14,
 	.skin_width = eq_skin_width,
@@ -206,16 +171,6 @@ void equalizerwin_show(gboolean show)
 	mainwin_menu_set_checked("gen-show-eq", show);
 }
 
-void equalizerwin_real_show(void)
-{
-	skinnedwin_real_show(equalizer_sw);
-}
-
-void equalizerwin_real_hide(void)
-{
-	skinnedwin_real_hide(equalizer_sw);
-}
-
 void equalizerwin_load_auto_preset(gchar * filename)
 {
 	gfloat preamp, bands[EQP_BANDS];
@@ -230,14 +185,4 @@ void equalizerwin_load_auto_preset(gchar * filename)
 				cfg.eqpreset_extension, cfg.eqpreset_default_file,
 				&preamp, bands))
 		equalizerwin_set_values(preamp, bands);
-}
-
-void equalizerwin_record_position(void)
-{
-	skinnedwin_record_position(equalizer_sw);
-}
-
-void equalizerwin_queue_redraw(void)
-{
-	skinnedwin_queue_redraw(equalizer_sw);
 }

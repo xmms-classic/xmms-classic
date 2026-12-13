@@ -61,16 +61,6 @@ static void player_hidden(SkinnedWindow * sw)
 	mainwin_vis_set_active_vis(MAINWIN_VIS_ACTIVE_PLAYLISTWIN);
 }
 
-void mainwin_real_show(void)
-{
-	skinnedwin_real_show(main_sw);
-}
-
-void mainwin_real_hide(void)
-{
-	skinnedwin_real_hide(main_sw);
-}
-
 void create_popups(void)
 {
 	mainwin_build_menus();
@@ -179,17 +169,6 @@ static const SkinnedWindowSpec player_spec = {
 	.xclass = "XMMS_Player",
 	.role = SKINNED_ROLE_PLAYER,
 	.resizable = FALSE,
-	.gtk_shade_resize = FALSE,
-	.draw_on_decorated_show = FALSE,
-	.draw_on_recreate = TRUE,
-	.draw_requires_visible = TRUE,
-	.shape_on_configure = TRUE,
-	.shape_on_show = TRUE,
-	.shape_requires_visible = TRUE,
-	.raise_on_show = TRUE,
-	.raise_requires_visible = FALSE,
-	.use_present_for_raise = FALSE,
-	.set_default_size_on_show = FALSE,
 	.mask = SKINNED_MASK_MAIN,
 	.shade_height = 14,
 	.skin_width = player_skin_width,

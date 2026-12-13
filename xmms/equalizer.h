@@ -24,21 +24,15 @@
 #define EQUALIZER_HEIGHT ((cfg.equalizer_shaded ? 14 : 116) * (EQUALIZER_SCALE + 1))
 #define EQUALIZER_WIDTH ( 275 * (EQUALIZER_SCALE + 1))
 
-void equalizerwin_set_scale(gint scale_minus_one);
-void equalizerwin_set_shade_menu_cb(gboolean shaded);
+extern SkinnedWindow *equalizer_sw;
+
 void equalizerwin_set_shade(gboolean shaded);
 void equalizerwin_shade_toggle(void);
-void equalizerwin_raise(void);
 void equalizerwin_move(gint x, gint y);
-void draw_equalizer_window(gboolean force);
 void equalizerwin_create(void);
 void equalizerwin_recreate(void);
 void equalizerwin_show(gboolean show);
-void equalizerwin_real_show(void);
-void equalizerwin_real_hide(void);
 void equalizerwin_load_auto_preset(gchar * filename);
-void equalizerwin_queue_redraw(void);
-void equalizerwin_record_position(void);
 void equalizerwin_set_volume_slider(gint percent);
 void equalizerwin_set_balance_slider(gint percent);
 void equalizerwin_set_preamp(gfloat preamp);
@@ -48,6 +42,5 @@ void equalizerwin_set_active(gboolean active);
 void equalizerwin_apply_state(void);
 gfloat equalizerwin_get_preamp(void);
 gfloat equalizerwin_get_band(gint band);
-void equalizerwin_set_shape_mask(void);
 
 #endif

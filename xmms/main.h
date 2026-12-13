@@ -70,6 +70,7 @@ Config;
 extern Config cfg;
 
 extern GtkWidget *mainwin;
+extern SkinnedWindow *main_sw;
 extern GList *disabled_iplugins;
 extern GtkWidget *equalizerwin;
 extern GtkWidget *playlistwin;
@@ -80,7 +81,6 @@ extern gboolean pposition_broken;
 void save_config(void);
 void gtk_mcp_init(void);
 
-void draw_main_window(gboolean);
 void mainwin_quit_cb(void);
 void set_timer_mode(TimerMode mode);
 void mainwin_lock_info_text(gchar * text);
@@ -88,9 +88,6 @@ void mainwin_release_info_text(void);
 void mainwin_play_pushed(void);
 void mainwin_stop_pushed(void);
 void mainwin_eject_pushed(void);
-
-void mainwin_queue_redraw(void);
-void mainwin_record_position(void);
 
 void mainwin_adjust_volume_motion(gint v);
 void mainwin_adjust_volume_release(void);
@@ -112,16 +109,12 @@ void mainwin_set_balance_diff(gint diff);
 gboolean mainwin_keypress(GtkWidget * w, WidgetEvent * event, gpointer data);
 
 void mainwin_show(gboolean);
-void mainwin_real_show(void);
-void mainwin_real_hide(void);
 void mainwin_menu_set_checked(const gchar * item, gboolean checked);
 void mainwin_shuffle_pushed(gboolean toggled);
 void mainwin_repeat_pushed(gboolean toggled);
 void mainwin_advance_pushed(gboolean toggled);
 void mainwin_disable_seekbar(void);
-void mainwin_set_shape_mask(void);
 void mainwin_recreate(void);
-void mainwin_set_shade_menu_cb(gboolean shaded);
 void mainwin_set_shade(gboolean shaded);
 void mainwin_shade_toggle(void);
 void mainwin_queue_manager(void);

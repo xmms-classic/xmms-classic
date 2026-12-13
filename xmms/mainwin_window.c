@@ -37,12 +37,6 @@ void mainwin_raise_widget(GtkWidget * widget)
 			     GDK_SURFACE_XID(surface));
 }
 
-void mainwin_set_shape_mask(void)
-{
-	skinnedwin_set_shape_mask(main_sw);
-}
-
-
 void set_doublesize(gboolean ds)
 {
 	skinnedwin_set_scale_all(ds, skin_scale_target);
@@ -72,11 +66,6 @@ void player_apply_shade(SkinnedWindow * sw, gboolean shaded)
 
 		mainwin_shade->pb_ny = mainwin_shade->pb_py = 18;
 	}
-}
-
-void mainwin_set_shade_menu_cb(gboolean shaded)
-{
-	skinnedwin_set_shade(main_sw, shaded);
 }
 
 void mainwin_vis_set_active_vis(gint new_vis)
@@ -215,21 +204,6 @@ void player_paint_bg(SkinnedWindow * sw, cairo_t * cr)
 	skin_draw_pixmap(cr, SKIN_MAIN, 0, 0, 0, 0, 275,
 			 cfg.player_shaded ? 14 : 116);
 	mainwin_paint_titlebar(cr, mainwin_focus);
-}
-
-void draw_main_window(gboolean force)
-{
-	skinnedwin_draw(main_sw, force);
-}
-
-void mainwin_record_position(void)
-{
-	skinnedwin_record_position(main_sw);
-}
-
-void mainwin_queue_redraw(void)
-{
-	skinnedwin_queue_redraw(main_sw);
 }
 
 void mainwin_restore_background(gint x, gint y, gint width, gint height)
