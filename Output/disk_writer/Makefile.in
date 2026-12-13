@@ -56,7 +56,7 @@ am__installdirs = "$(DESTDIR)$(libdir)"
 libLTLIBRARIES_INSTALL = $(INSTALL)
 LTLIBRARIES = $(lib_LTLIBRARIES)
 libdisk_writer_la_DEPENDENCIES = ../core/liboutputcore.la
-am_libdisk_writer_la_OBJECTS = disk_writer.lo
+am_libdisk_writer_la_OBJECTS = disk_writer.lo disk_writer_naming.lo
 libdisk_writer_la_OBJECTS = $(am_libdisk_writer_la_OBJECTS)
 DEFAULT_INCLUDES = -I. -I$(srcdir) -I$(top_builddir) -I$(top_builddir)/xmms
 depcomp = $(SHELL) $(top_srcdir)/depcomp
@@ -270,7 +270,7 @@ xmmsdir = @xmmsdir@
 lib_LTLIBRARIES = libdisk_writer.la
 libdisk_writer_la_LDFLAGS = @PLUGIN_LDFLAGS@
 libdisk_writer_la_LIBADD = ../core/liboutputcore.la @GTK_LIBS@ @PTHREAD_LIBS@
-libdisk_writer_la_SOURCES = disk_writer.c
+libdisk_writer_la_SOURCES = disk_writer.c disk_writer_naming.c disk_writer_naming.h
 INCLUDES = @GTK_CFLAGS@ -I$(top_builddir)/intl -I$(top_srcdir) -I$(top_srcdir)/Output/core
 all: all-am
 
@@ -342,6 +342,7 @@ distclean-compile:
 	-rm -f *.tab.c
 
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/disk_writer.Plo@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/disk_writer_naming.Plo@am__quote@
 
 .c.o:
 @am__fastdepCC_TRUE@	if $(COMPILE) -MT $@ -MD -MP -MF "$(DEPDIR)/$*.Tpo" -c -o $@ $<; \
