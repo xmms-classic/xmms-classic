@@ -22,23 +22,15 @@
 #define XMMS_MAINWIN_MENU_H
 
 #include "xmms.h"
+#include "mainwin_menu_table.h"
 
 void mainwin_menu_create_row(void);
 GSimpleActionGroup *mainwin_menu_action_group(void);
 void mainwin_menu_set_action_group(GSimpleActionGroup *group);
-void mainwin_menu_plain_cb(GSimpleAction * action, GVariant * parameter,
-			   gpointer data);
-void mainwin_menu_append(GMenu * menu, const gchar * label,
-			 const gchar * action, gint target);
-void mainwin_menu_add(const gchar * name, guint menu, guint item,
-		      GCallback activate, const GVariantType * state_type,
-		      gint initial);
-void mainwin_menu_add_toggle(const gchar * name, guint menu, guint item);
-void mainwin_menu_add_radio(const gchar * name, guint menu, gint initial);
-gboolean mainwin_menu_get_checked(const gchar * name);
-void mainwin_menu_sync(const gchar * name, guint menu, guint item,
-		       gboolean checked);
-void mainwin_menu_sync_radio(const gchar * name, guint menu, gint value);
+void mainwin_menu_register_item(const MainwinMenuEntry *entry);
+gboolean mainwin_menu_get_checked(const gchar * id);
+void mainwin_menu_sync_checked(const gchar * id, gboolean checked);
+void mainwin_menu_sync_radio(const gchar * id, gint item_value);
 void mainwin_widget_destroyed(GtkWidget * widget, gpointer data);
 void mainwin_install_accelerators(void);
 gboolean mainwin_menu_inside(gint x, gint y);

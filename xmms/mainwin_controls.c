@@ -177,20 +177,17 @@ void mainwin_stop_pushed(void)
 
 void mainwin_shuffle_pushed(gboolean toggled)
 {
-	mainwin_menu_sync("opt-shuffle", MAINWIN_MENU_OPTIONS,
-			  MAINWIN_OPT_SHUFFLE, toggled);
+	mainwin_menu_sync_checked("opt-shuffle", toggled);
 }
 
 void mainwin_repeat_pushed(gboolean toggled)
 {
-	mainwin_menu_sync("opt-repeat", MAINWIN_MENU_OPTIONS,
-			  MAINWIN_OPT_REPEAT, toggled);
+	mainwin_menu_sync_checked("opt-repeat", toggled);
 }
 
 void mainwin_advance_pushed(gboolean toggled)
 {
-	mainwin_menu_sync("opt-npa", MAINWIN_MENU_OPTIONS, MAINWIN_OPT_NPA,
-			  toggled);
+	mainwin_menu_sync_checked("opt-npa", toggled);
 }
 
 void mainwin_pl_pushed(gboolean toggled)
