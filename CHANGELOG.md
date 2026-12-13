@@ -30,6 +30,10 @@ for XMMS Classic.
 - Jump-to-file and the queue manager now use the same keys: Return
   activates the focused list, Escape closes, arrows move the selection,
   and Delete removes the selected queued file.
+- Disk Writer now names its output file from the in-process playlist instead
+  of round-tripping through the control socket, so the plugin no longer needs
+  a control session to save the current track. The naming rules are unchanged
+  and pinned by `tests/test-disk-writer-naming`.
 - The app now picks the X11 backend itself at startup
   (`gdk_set_allowed_backends("x11")`) instead of leaving the choice to GTK, so
   a bare `./xmms/xmms` runs from a Wayland session with no `GDK_BACKEND` or

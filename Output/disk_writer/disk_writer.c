@@ -29,11 +29,12 @@
 #include <string.h>
 
 #include "xmms/plugin.h"
-#include "libxmms/xmmsctrl.h"
+#include "xmms/playlist.h"
 #include "libxmms/dirbrowser.h"
 #include "libxmms/configfile.h"
 #include "libxmms/util.h"
 #include "output_core.h"
+#include "disk_writer_naming.h"
 
 struct wavhead
 {
@@ -75,7 +76,6 @@ static gboolean use_suffix = FALSE;
 
 static gchar *file_path = NULL;
 static struct wavhead header;
-gint ctrlsocket_get_session_id(void);
 
 static void disk_init(void);
 static gint disk_open(AFormat fmt, gint rate, gint nch);
@@ -199,7 +199,7 @@ static const OutputCoreEffectOps disk_effect_ops = {
 
 static gint disk_open(AFormat fmt, gint rate, gint nch)
 {
-	gchar *filename, *title, *temp;
+	gchar *filename, *title, *path;
 	gint pos;
 	OutputCoreFormat in, effect, wav;
 	OutputSampleKind sample;
@@ -215,31 +215,18 @@ static gint disk_open(AFormat fmt, gint rate, gint nch)
 		return 0;
 	}
 
-	pos = xmms_remote_get_playlist_pos(ctrlsocket_get_session_id());
-	title = xmms_remote_get_playlist_file(ctrlsocket_get_session_id(), pos);
-	if (!use_suffix) {
-		if (title != NULL && (temp = strrchr(title, '.')) != NULL) {
-			*temp = '\0';
-		}
-	}
-	if (title == NULL || strlen(g_basename(title)) == 0)
-	{
-		g_free(title);
-		title = xmms_remote_get_playlist_title(ctrlsocket_get_session_id(), pos);
-		while (title != NULL && (temp = strchr(title, '/')) != NULL)
-			*temp = '-';
-
-		if (title == NULL || strlen(g_basename(title)) == 0)
-		{
-			g_free(title);
-			title = g_strdup_printf("xmms-%d", pos);
-		}
-	}
-	filename = g_strdup_printf("%s/%s.wav", file_path, g_basename(title));
+	pos = get_playlist_position();
+	filename = playlist_get_filename(pos);
+	title = NULL;
+	if (disk_writer_naming_needs_title(filename, use_suffix))
+		title = playlist_get_songtitle(pos);
+	path = disk_writer_naming_build_path(file_path, filename, title, pos,
+					     use_suffix);
+	g_free(filename);
 	g_free(title);
 
-	disk_state.file = fopen(filename, "wb");
-	g_free(filename);
+	disk_state.file = fopen(path, "wb");
+	g_free(path);
 
 	if (!disk_state.file)
 		return 0;

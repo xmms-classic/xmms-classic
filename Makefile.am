@@ -60,6 +60,7 @@ EXTRA_DIST = \
 	tests/test-bitmap-font.c \
 	tests/test-charset-repair.c \
 	tests/test-ctrlproto.c \
+	tests/test-disk-writer-naming.c \
 	tests/test-vis-redraw.c \
 	tests/test-playlist-model.c \
 	tests/test-equalizer-presets.c \
