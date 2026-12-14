@@ -364,7 +364,7 @@ test-jtf-search: $(srcdir)/test-jtf-search.c $(top_srcdir)/xmms/jtf_search.c $(t
 # widget.c joins because util_menu_popup() calls
 # widget_surface_root_origin(); the placement probe itself goes
 # through Xlib directly.
-test-popup-position: $(srcdir)/test-popup-position.c $(srcdir)/mini-wm.c $(srcdir)/mini-wm.h $(top_srcdir)/xmms/util_menu.c $(top_srcdir)/xmms/util_menu.h $(top_srcdir)/xmms/util.h $(top_srcdir)/xmms/widget.c $(top_srcdir)/xmms/widget.h
+test-popup-position: $(srcdir)/test-popup-position.c $(srcdir)/test-frame-timings-filter.h $(srcdir)/mini-wm.c $(srcdir)/mini-wm.h $(top_srcdir)/xmms/util_menu.c $(top_srcdir)/xmms/util_menu.h $(top_srcdir)/xmms/util.h $(top_srcdir)/xmms/widget.c $(top_srcdir)/xmms/widget.h
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-popup-position.c $(srcdir)/mini-wm.c $(top_srcdir)/xmms/util_menu.c $(top_srcdir)/xmms/widget.c $(LDLIBS) -lX11
 
 # Popup interaction (xmms-classic-q3i): drives the real xmms binary under a
@@ -389,7 +389,7 @@ test-save-dialog: $(srcdir)/test-save-dialog.c $(srcdir)/test-spawn-common.c $(s
 # Menu popups (xmms-classic-nt4): util_menu_popup() against a real X
 # server. Blocked on the same shared headers as test-filebrowser until
 # xmms-classic-s9m lands (util.h's GtkSignalFunc/GtkFileSelection).
-test-menu-popup: $(srcdir)/test-menu-popup.c $(top_srcdir)/xmms/util_menu.c $(top_srcdir)/xmms/util_menu.h $(top_srcdir)/xmms/util.h $(top_srcdir)/xmms/widget.c $(top_srcdir)/xmms/widget.h
+test-menu-popup: $(srcdir)/test-menu-popup.c $(srcdir)/test-frame-timings-filter.h $(top_srcdir)/xmms/util_menu.c $(top_srcdir)/xmms/util_menu.h $(top_srcdir)/xmms/util.h $(top_srcdir)/xmms/widget.c $(top_srcdir)/xmms/widget.h
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-menu-popup.c $(top_srcdir)/xmms/util_menu.c $(top_srcdir)/xmms/widget.c $(LDLIBS) -lX11
 
 test-menu-declaration: $(srcdir)/test-menu-declaration.c $(top_srcdir)/xmms/mainwin_menu_table.c $(top_srcdir)/xmms/mainwin_menu_table.h
