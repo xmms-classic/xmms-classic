@@ -12,6 +12,7 @@ void vis_window_free(VisWindow *window);
 
 guint vis_window_width(VisWindow *window);
 guint vis_window_height(VisWindow *window);
+void vis_window_get_size(VisWindow *window, guint *width, guint *height);
 
 guint vis_window_add_tick(VisWindow *window, GtkTickCallback callback,
 			  gpointer data, GDestroyNotify destroy);

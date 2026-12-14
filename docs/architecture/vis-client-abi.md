@@ -52,7 +52,10 @@ const XmmsVisClient *xmms_vis_client_info(void);
 ```
 
 `XmmsVisClient` declares the name, default window size, refresh interval,
-channel wants, and three callbacks:
+channel wants, and three callbacks. `XmmsVisClientHost` also carries an
+optional `get_size` callback at the end of the struct. A visualizer checks
+`host->size` before using it, so modules built against the original struct
+still work.
 
 | Callback | Role |
 | --- | --- |
@@ -123,5 +126,7 @@ pixels back as RGBA, and hands them to `present_rgba()`. It opens the
 compositor's Wayland display and uses `EGL_PLATFORM_WAYLAND_KHR` when
 `WAYLAND_DISPLAY` is set, falls back to the EGL default display on X11, and
 uses Mesa's surfaceless platform when neither is available. The module uses no
-GLX and no Xlib calls. The in-process `Visualization/opengl_spectrum` plugin
+GLX and no Xlib calls. It reads the current window size through `get_size`
+and renders at that size, capped at 1280x960, so a maximized window is not a
+scaled-up 640x480 frame. The in-process `Visualization/opengl_spectrum` plugin
 keeps its X11/GLX path and stays available to the core.

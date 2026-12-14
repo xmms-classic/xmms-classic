@@ -110,6 +110,19 @@ guint vis_window_height(VisWindow *window)
 	return window ? window->height : 0;
 }
 
+void vis_window_get_size(VisWindow *window, guint *width, guint *height)
+{
+	guint current_width;
+	guint current_height;
+
+	if (!window || !width || !height)
+		return;
+	current_width = gtk_widget_get_width(window->picture);
+	current_height = gtk_widget_get_height(window->picture);
+	*width = current_width ? current_width : window->width;
+	*height = current_height ? current_height : window->height;
+}
+
 guint vis_window_add_tick(VisWindow *window, GtkTickCallback callback,
 			  gpointer data, GDestroyNotify destroy)
 {

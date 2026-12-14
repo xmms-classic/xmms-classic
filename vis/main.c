@@ -111,6 +111,11 @@ static gboolean render_frame(GtkWidget *widget, GdkFrameClock *clock,
 	return G_SOURCE_CONTINUE;
 }
 
+static void window_get_size(gpointer user_data, guint *width, guint *height)
+{
+	vis_window_get_size(user_data, width, height);
+}
+
 static gboolean start_plugin(VisApp *app)
 {
 	XmmsVisClientHost host;
@@ -122,6 +127,7 @@ static gboolean start_plugin(VisApp *app)
 	host.height = vis_window_height(app->window);
 	host.user_data = app->window;
 	host.present_rgba = vis_window_present_rgba;
+	host.get_size = window_get_size;
 	app->initialized = vis_host_plugin_init(app->plugin, &host);
 	return app->initialized;
 }

@@ -36,11 +36,14 @@
 #define DEFAULT_REFRESH_MS 33
 #define MAX_FRAME_SECONDS 0.25
 #define FRAMES_PER_SECOND 60.0f
+#define MAX_RENDER_WIDTH 1280
+#define MAX_RENDER_HEIGHT 960
 
 static XmmsVisClientHost *host;
 static EGLDisplay display = EGL_NO_DISPLAY;
 static EGLContext context = EGL_NO_CONTEXT;
 static EGLSurface surface = EGL_NO_SURFACE;
+static EGLConfig config;
 #ifdef HAVE_WAYLAND_CLIENT
 static struct wl_display *wayland_connection;
 #endif
@@ -115,6 +118,7 @@ static gboolean create_context(EGLDisplay candidate)
 		return FALSE;
 	}
 	display = candidate;
+	config = new_config;
 	context = new_context;
 	surface = new_surface;
 	return TRUE;
@@ -206,6 +210,61 @@ static void configure_gl(void)
 	glEnable(GL_DEPTH_TEST);
 	glDepthFunc(GL_LESS);
 	glPixelStorei(GL_PACK_ALIGNMENT, 1);
+}
+
+static gboolean resize_surface(guint new_width, guint new_height)
+{
+	EGLint surface_attrs[] = {
+		EGL_WIDTH, (EGLint) new_width,
+		EGL_HEIGHT, (EGLint) new_height,
+		EGL_NONE
+	};
+	EGLSurface new_surface;
+	guint8 *new_pixels;
+
+	if (new_width == 0 || new_height == 0 || display == EGL_NO_DISPLAY)
+		return FALSE;
+	new_pixels = g_try_malloc((gsize) new_width * new_height * 4);
+	if (!new_pixels)
+		return FALSE;
+	new_surface = eglCreatePbufferSurface(display, config, surface_attrs);
+	if (new_surface == EGL_NO_SURFACE)
+	{
+		g_free(new_pixels);
+		return FALSE;
+	}
+	if (!eglMakeCurrent(display, new_surface, new_surface, context))
+	{
+		eglDestroySurface(display, new_surface);
+		g_free(new_pixels);
+		return FALSE;
+	}
+	if (surface != EGL_NO_SURFACE)
+		eglDestroySurface(display, surface);
+	g_free(pixels);
+	pixels = new_pixels;
+	surface = new_surface;
+	width = new_width;
+	height = new_height;
+	glViewport(0, 0, width, height);
+	return TRUE;
+}
+
+static void resize_to_window(void)
+{
+	guint target_width = width;
+	guint target_height = height;
+
+	if (host->size < G_STRUCT_OFFSET(XmmsVisClientHost, get_size) +
+			  sizeof (host->get_size) || !host->get_size)
+		return;
+	host->get_size(host->user_data, &target_width, &target_height);
+	if (target_width > MAX_RENDER_WIDTH)
+		target_width = MAX_RENDER_WIDTH;
+	if (target_height > MAX_RENDER_HEIGHT)
+		target_height = MAX_RENDER_HEIGHT;
+	if (target_width != width || target_height != height)
+		resize_surface(target_width, target_height);
 }
 
 static void draw_rectangle(GLfloat x1, GLfloat y1, GLfloat z1, GLfloat x2,
@@ -382,6 +441,7 @@ static void spectrum_render(const XmmsVisClientFrame *frame)
 
 	if (!host || !pixels || display == EGL_NO_DISPLAY)
 		return;
+	resize_to_window();
 	valid = frame && (frame->flags & XMMS_VIS_CLIENT_FRAME_VALID);
 	now = g_get_monotonic_time();
 	seconds = (now - last_render) / 1000000.0;
