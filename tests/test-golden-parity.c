@@ -17,9 +17,9 @@
 #endif
 
 const GoldenWindow golden_windows[] = {
-	{ "main", "XMMS", 275, 116 },
-	{ "playlist", "XMMS Playlist", 275, 232 },
-	{ "equalizer", "XMMS Equalizer", 275, 116 },
+	{ "main", "XMMS Classic", 275, 116 },
+	{ "playlist", "XMMS Classic Playlist", 275, 232 },
+	{ "equalizer", "XMMS Classic Equalizer", 275, 116 },
 };
 
 const GoldenCombo golden_combos[] = {

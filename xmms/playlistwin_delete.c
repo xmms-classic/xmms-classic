@@ -54,7 +54,7 @@ static void playlistwin_physically_delete_cb(GtkWidget *widget, gpointer data)
 
 	if (message)
 	{
-		xmms_show_message(_("XMMS: Files deleted"), message, _("OK"), FALSE, NULL, NULL);
+		xmms_show_message(_("XMMS Classic: Files deleted"), message, _("OK"), FALSE, NULL, NULL);
 		g_free(message);
 	}
 }
@@ -98,7 +98,7 @@ void playlistwin_physically_delete(void)
 	if (!selected_list)
 		return;
 
-	dialog = gtk_dialog_new_with_buttons(_("XMMS: Delete files?"), NULL,
+	dialog = gtk_dialog_new_with_buttons(_("XMMS Classic: Delete files?"), NULL,
 					     GTK_DIALOG_MODAL,
 					     _("OK"), GTK_RESPONSE_OK,
 					     _("Cancel"), GTK_RESPONSE_CANCEL,

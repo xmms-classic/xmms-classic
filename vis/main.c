@@ -165,7 +165,7 @@ int main(int argc, char **argv)
 	guint refresh_ms;
 	GOptionEntry entries[] = {
 		{ "session", 's', 0, G_OPTION_ARG_INT, &session_id,
-		  "XMMS session id", "N" },
+		  "XMMS Classic session id", "N" },
 		{ "plugin", 'p', 0, G_OPTION_ARG_FILENAME, &plugin_path,
 		  "Visualizer module to load", "PATH" },
 		{ "interval", 'i', 0, G_OPTION_ARG_INT, &interval_ms,
@@ -204,7 +204,7 @@ int main(int argc, char **argv)
 
 	if (!xmms_remote_is_running(session_id))
 	{
-		g_printerr(_("XMMS is not running in session %d.\n"),
+		g_printerr(_("XMMS Classic is not running in session %d.\n"),
 			   session_id);
 		g_free(plugin_path);
 		return 1;

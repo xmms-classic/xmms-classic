@@ -54,7 +54,7 @@ int main(int argc, char **argv)
 	GError *error = NULL;
 	GOptionEntry entries[] = {
 		{ "session", 's', 0, G_OPTION_ARG_INT, &session_id,
-		  "XMMS session id", "N" },
+		  "XMMS Classic session id", "N" },
 		{ "vis", 0, 0, G_OPTION_ARG_NONE, &show_vis_page,
 		  "Open the visualization plugins page", NULL },
 		{ NULL, 0, 0, 0, NULL, NULL, NULL }
@@ -84,7 +84,7 @@ int main(int argc, char **argv)
 
 	if (!xmms_remote_is_running(session_id))
 	{
-		g_printerr(_("XMMS is not running in session %d.\n"),
+		g_printerr(_("XMMS Classic is not running in session %d.\n"),
 			   session_id);
 		return 1;
 	}

@@ -259,7 +259,7 @@ void ir_configure(void)
 		irconf_mainwin = gtk_window_new();
 		g_signal_connect(irconf_mainwin, "destroy",
 				 G_CALLBACK(irconf_destroyed), &irconf_mainwin);
-		gtk_window_set_title(GTK_WINDOW(irconf_mainwin), _("XMMS IRman Configuration"));
+		gtk_window_set_title(GTK_WINDOW(irconf_mainwin), _("XMMS Classic IRman Configuration"));
 		gtk_window_set_resizable(GTK_WINDOW(irconf_mainwin), FALSE);
 
 		vbox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10);

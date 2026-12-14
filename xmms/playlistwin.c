@@ -303,7 +303,7 @@ static void playlist_connect_events(SkinnedWindow * sw, GtkWidget * window,
 }
 
 static const SkinnedWindowSpec playlist_spec = {
-	.title = "XMMS Playlist",
+	.title = "XMMS Classic Playlist",
 	.xclass = "XMMS_Playlist",
 	.role = SKINNED_ROLE_PLAYLIST,
 	.resizable = TRUE,

@@ -109,7 +109,7 @@ static void launch_and_measure_on(const gchar *display_name,
 	test_spawn_with_env(arguments, environment, NULL, NULL, &child);
 	g_strfreev(environment);
 
-	main_window = wait_for_window(display, "XMMS");
+	main_window = wait_for_window(display, "XMMS Classic");
 	if (main_window != None)
 		test_wait_for_stable_size(display, main_window, width, height);
 
@@ -334,8 +334,8 @@ static void test_first_run_seeds_doublesize_config(void)
 	g_assert_cmpfloat(seeded_scale, >=, 1.5);
 	g_free(config_contents);
 
-	eq_window = wait_for_window(display, "XMMS Equalizer");
-	playlist_window = wait_for_window(display, "XMMS Playlist");
+	eq_window = wait_for_window(display, "XMMS Classic Equalizer");
+	playlist_window = wait_for_window(display, "XMMS Classic Playlist");
 	g_assert_cmpuint(eq_window, !=, None);
 	g_assert_cmpuint(playlist_window, !=, None);
 	test_wait_for_geometry(display, main_window, &main_box);
@@ -411,7 +411,7 @@ static void test_gdk_scale_click_reaches_skin_widgets(void)
 
 	g_assert_cmpuint(test_find_mapped_window(display,
 						 DefaultRootWindow(display),
-						 "XMMS Equalizer"), ==, None);
+						 "XMMS Classic Equalizer"), ==, None);
 
 	test_wait_for_geometry(display, main_window, &box);
 	layout_scale = box.width / SINGLE_SIZE_WIDTH;
@@ -427,7 +427,7 @@ static void test_gdk_scale_click_reaches_skin_widgets(void)
 	XTestFakeButtonEvent(display, 1, False, CurrentTime);
 	XFlush(display);
 
-	g_assert_cmpuint(wait_for_window(display, "XMMS Equalizer"), !=,
+	g_assert_cmpuint(wait_for_window(display, "XMMS Classic Equalizer"), !=,
 			 None);
 
 	finish_launch(child, display, runtime_directory);

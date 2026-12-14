@@ -68,7 +68,7 @@ static EffectPlugin pseudo_effect_plugin =
 {
 	NULL,
 	NULL,
-	"XMMS Multiple Effects Support",
+	"XMMS Classic Multiple Effects Support",
 	NULL,
 	NULL,
 	NULL,

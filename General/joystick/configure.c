@@ -118,7 +118,7 @@ void joy_configure(void)
 		joyconf_mainwin = gtk_window_new();
 		g_signal_connect(joyconf_mainwin, "destroy",
 				 G_CALLBACK(joyconf_destroyed), &joyconf_mainwin);
-		gtk_window_set_title(GTK_WINDOW(joyconf_mainwin), _("XMMS Joystick Configuration"));
+		gtk_window_set_title(GTK_WINDOW(joyconf_mainwin), _("XMMS Classic Joystick Configuration"));
 		gtk_window_set_resizable(GTK_WINDOW(joyconf_mainwin), FALSE);
 
 		hbox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10);

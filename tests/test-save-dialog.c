@@ -191,7 +191,7 @@ static void test_save_popup_cancel_dialog(void)
 	g_assert_nonnull(display);
 	XSetErrorHandler(test_record_x_error);
 
-	playlist_window = test_wait_for_window(display, "XMMS Playlist");
+	playlist_window = test_wait_for_window(display, "XMMS Classic Playlist");
 	if (playlist_window == None)
 	{
 		g_test_message("FAIL xmms playlist window never appeared");

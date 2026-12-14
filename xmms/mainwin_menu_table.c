@@ -205,7 +205,7 @@ static const MainwinMenuEntry mainwin_menu_entries[] =
 	MW_END,
 
 	MW_ROOT(MAINWIN_MENU_GENERAL),
-	MW_PLAIN("About XMMS", "gen-about", MAINWIN_MENU_GENERAL,
+	MW_PLAIN("About XMMS Classic", "gen-about", MAINWIN_MENU_GENERAL,
 		 MAINWIN_GENERAL_ABOUT, NULL),
 	MW_SECTION,
 	MW_PLAIN("Play File", "gen-play-file", MAINWIN_MENU_GENERAL,

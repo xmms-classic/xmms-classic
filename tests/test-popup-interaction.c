@@ -172,7 +172,7 @@ static void launch_xmms(const gchar *display_name,
 	g_assert_nonnull(display);
 	XSetErrorHandler(test_record_x_error);
 
-	playlist_window = test_wait_for_window(display, "XMMS Playlist");
+	playlist_window = test_wait_for_window(display, "XMMS Classic Playlist");
 	if (playlist_window == None)
 	{
 		g_test_message("xmms playlist window never appeared");

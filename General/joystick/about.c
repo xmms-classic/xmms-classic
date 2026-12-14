@@ -30,13 +30,13 @@ void joy_about(void)
 		return;
 
 	aboutbox = xmms_show_message(
-		_("About Joystick Driver"),
+		_("About XMMS Classic Joystick Driver"),
 		_("Joystick Control Plugin\n\n"
 		  "Created by Tim Ferguson <timf@dgs.monash.edu.au>.\n"
 		  "http://www.dgs.monash.edu.au/~timf/\n\n"
 		  "5+ button support by Justin Wake "
 		  "<justin@globalsoft.com.au>\n\n"
-		  "Control XMMS with one or two joysticks.\n"),
+		  "Control XMMS Classic with one or two joysticks.\n"),
 		_("OK"), FALSE, NULL, NULL);
 
 	g_signal_connect(aboutbox, "destroy",

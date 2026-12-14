@@ -135,9 +135,9 @@ static void start_fixture(Fixture *f, const gchar *config)
 			      "TMPDIR", f->runtime_directory,
 			      f->log_path, &f->child);
 
-	f->main_window = test_wait_for_window(f->display, "XMMS");
-	f->eq_window = test_wait_for_window(f->display, "XMMS Equalizer");
-	f->playlist_window = test_wait_for_window(f->display, "XMMS Playlist");
+	f->main_window = test_wait_for_window(f->display, "XMMS Classic");
+	f->eq_window = test_wait_for_window(f->display, "XMMS Classic Equalizer");
+	f->playlist_window = test_wait_for_window(f->display, "XMMS Classic Playlist");
 	g_assert_cmpuint(f->main_window, !=, None);
 	g_assert_cmpuint(f->eq_window, !=, None);
 	g_assert_cmpuint(f->playlist_window, !=, None);

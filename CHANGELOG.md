@@ -47,6 +47,10 @@ for XMMS Classic.
   covered.
 
 ### Changed
+- Window titles, the About dialog and menu, the in-skin version text, and
+  the plugin configuration and About windows now say XMMS Classic instead
+  of XMMS. The binary, package, `--version` output and X11 window classes
+  keep their historical `xmms` names.
 - Vulnerability reports now go to the public issue tracker like any other
   report. `SECURITY.md` no longer asks for private contact, and the issue
   templates include a dedicated security report form.

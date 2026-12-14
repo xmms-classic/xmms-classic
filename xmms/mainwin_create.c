@@ -124,7 +124,7 @@ static void player_connect_events(SkinnedWindow * sw, GtkWidget * window,
 }
 
 static const SkinnedWindowSpec player_spec = {
-	.title = "XMMS",
+	.title = "XMMS Classic",
 	.xclass = "XMMS_Player",
 	.role = SKINNED_ROLE_PLAYER,
 	.resizable = FALSE,

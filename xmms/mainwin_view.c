@@ -174,11 +174,11 @@ static void mainwin_update_title_text(void)
 	g_free(mainwin_title_text);
 	if (tmp != NULL)
 	{
-		mainwin_title_text = g_strdup_printf("XMMS - %s", tmp);
+		mainwin_title_text = g_strdup_printf("XMMS Classic - %s", tmp);
 		g_free(tmp);
 	}
 	else
-		mainwin_title_text = g_strdup("XMMS");
+		mainwin_title_text = g_strdup("XMMS Classic");
 	pthread_mutex_unlock(&title_mutex);
 }
 
@@ -203,7 +203,7 @@ void mainwin_set_info_text(void)
 	}
 	else
 	{
-		text = g_strdup_printf("%s %s", PACKAGE, VERSION);
+		text = g_strdup_printf("XMMS Classic %s", VERSION);
 		textbox_set_text(mainwin_info, text);
 		g_free(text);
 	}
@@ -304,7 +304,7 @@ void mainwin_clear_song_info(void)
 	playlistwin_hide_timer();
 	skinnedwin_draw(main_sw, TRUE);
 	vis_clear(active_vis);
-	gtk_window_set_title(GTK_WINDOW(mainwin), "XMMS");
+	gtk_window_set_title(GTK_WINDOW(mainwin), "XMMS Classic");
 }
 
 void mainwin_disable_seekbar(void)

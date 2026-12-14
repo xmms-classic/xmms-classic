@@ -66,7 +66,7 @@ static void test_preferences_client_lifecycle(void)
 	log_path = g_build_filename(runtime_directory, "xmms.log", NULL);
 	test_spawn_on_display(display_name, core_arguments, NULL, NULL, NULL,
 			      NULL, log_path, &core);
-	window = wait_for_window(display, "XMMS");
+	window = wait_for_window(display, "XMMS Classic");
 	g_assert_cmpuint(window, !=, None);
 	xmms_remote_show_prefs_box(0);
 	window = wait_for_window(display, "Preferences");

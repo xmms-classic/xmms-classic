@@ -30,7 +30,8 @@ void ir_about(void)
 	ir_about_win = gtk_window_new();
 	g_signal_connect(ir_about_win, "destroy",
 			 G_CALLBACK(ir_about_destroyed), &ir_about_win);
-	gtk_window_set_title(GTK_WINDOW(ir_about_win), _("About"));
+	gtk_window_set_title(GTK_WINDOW(ir_about_win),
+			     _("About XMMS Classic IRman"));
 	gtk_window_set_resizable(GTK_WINDOW(ir_about_win), FALSE);
 
 	vbox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10);
@@ -40,7 +41,7 @@ void ir_about(void)
 	gtk_widget_set_margin_bottom(vbox, 10);
 	gtk_window_set_child(GTK_WINDOW(ir_about_win), vbox);
 
-	frame = gtk_frame_new(_("XMMS IRman Plugin:"));
+	frame = gtk_frame_new(_("XMMS Classic IRman Plugin:"));
 	gtk_box_append(GTK_BOX(vbox), frame);
 	textbox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10);
 	gtk_widget_set_margin_start(textbox, 10);
@@ -50,7 +51,7 @@ void ir_about(void)
 	gtk_frame_set_child(GTK_FRAME(frame), textbox);
 
 	label = gtk_label_new(_("Created by Charles Sielski <stray@teklabs.net>\n"
-				"Control XMMS with your TV / VCR / Stereo remote \n"
+				"Control XMMS Classic with your TV / VCR / Stereo remote \n"
 				"IRman page - http://www.evation.com/irman/"));
 
 	gtk_box_append(GTK_BOX(textbox), label);

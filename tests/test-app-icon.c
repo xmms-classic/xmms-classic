@@ -275,7 +275,7 @@ static void test_main_window_publishes_multi_size_icon(void)
 	g_strfreev(environment);
 	g_assert_true(spawned);
 
-	main_window = wait_for_window(display, "XMMS");
+	main_window = wait_for_window(display, "XMMS Classic");
 	g_assert_true(main_window != None);
 	XSync(display, False);
 

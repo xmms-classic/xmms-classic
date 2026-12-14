@@ -50,7 +50,7 @@ void display_usage(void)
 	fprintf(stderr, "\n  -h, --help			");
 	fprintf(stderr, _("Display this text and exit."));
 	fprintf(stderr, "\n  -n, --session			");
-	fprintf(stderr, _("Select XMMS session (Default: 0)"));
+	fprintf(stderr, _("Select XMMS Classic session (Default: 0)"));
 	fprintf(stderr, "\n  -r, --rew			");
 	fprintf(stderr, _("Skip backwards in playlist"));
 	fprintf(stderr, "\n  -p, --play			");

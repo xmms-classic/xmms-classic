@@ -158,9 +158,9 @@ static void launch_and_measure_on(const gchar *display_name,
 	test_spawn_with_env(arguments, environment, NULL, NULL, &child);
 	g_strfreev(environment);
 
-	main_window = wait_for_window(display, "XMMS");
-	eq_window = wait_for_window(display, "XMMS Equalizer");
-	playlist_window = wait_for_window(display, "XMMS Playlist");
+	main_window = wait_for_window(display, "XMMS Classic");
+	eq_window = wait_for_window(display, "XMMS Classic Equalizer");
+	playlist_window = wait_for_window(display, "XMMS Classic Playlist");
 	wait_for_settled_layout(display, main_window, eq_window,
 				playlist_window, main_box, eq_box,
 				playlist_box);

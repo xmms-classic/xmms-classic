@@ -168,7 +168,7 @@ static void test_main_window_activates_menu_shortcuts(void)
 	display = XOpenDisplay(NULL);
 	g_assert_nonnull(display);
 	XSetErrorHandler(record_x_error);
-	main_window = wait_for_window(display, "XMMS");
+	main_window = wait_for_window(display, "XMMS Classic");
 	if (main_window != None)
 	{
 		send_key(display, main_window, XK_p, ControlMask);

@@ -67,7 +67,7 @@ VisWindow *vis_window_new(GMainLoop *loop, const gchar *title,
 	window->height = height ? height : 240;
 	window->window = gtk_window_new();
 	window->picture = gtk_picture_new();
-	gtk_window_set_title(GTK_WINDOW(window->window), title ? title : "XMMS");
+	gtk_window_set_title(GTK_WINDOW(window->window), title ? title : "XMMS Classic");
 	gtk_window_set_default_size(GTK_WINDOW(window->window), window->width,
 				    window->height);
 	gtk_picture_set_can_shrink(GTK_PICTURE(window->picture), TRUE);

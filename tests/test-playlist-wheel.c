@@ -92,7 +92,7 @@ static void launch_on(const gchar *display_name, const gchar *config,
 	test_spawn_with_env(arguments, environment, NULL, NULL, &child);
 	g_strfreev(environment);
 
-	playlist_window = wait_for_window(display, "XMMS Playlist");
+	playlist_window = wait_for_window(display, "XMMS Classic Playlist");
 	g_assert_cmpuint(playlist_window, !=, None);
 	g_usleep(500000);
 

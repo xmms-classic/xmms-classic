@@ -282,7 +282,7 @@ void show_about_window(void)
 		return;
 
 	about_window = gtk_window_new();
-	gtk_window_set_title(GTK_WINDOW(about_window), _("About XMMS"));
+	gtk_window_set_title(GTK_WINDOW(about_window), _("About XMMS Classic"));
 	g_signal_connect(about_window, "destroy",
 			 G_CALLBACK(about_destroyed), &about_window);
 	widget_connect_key(about_window, util_dialog_keypress_cb, NULL);
@@ -311,7 +311,7 @@ void show_about_window(void)
 	gtk_frame_set_child(GTK_FRAME(about_credits_logo_frame),
 			    about_credits_logo);
 
-	text = g_strdup_printf(_("XMMS %s - Cross platform multimedia player"),
+	text = g_strdup_printf(_("XMMS Classic %s - Cross platform multimedia player"),
 			       VERSION);
 	label = gtk_label_new(text);
 	g_free(text);

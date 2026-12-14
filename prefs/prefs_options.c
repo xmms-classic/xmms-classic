@@ -38,14 +38,14 @@ static void rt_toggled(GtkCheckButton *button, gpointer data)
 
 	xmms_show_message(
 		_("Warning"),
-		_("Realtime priority is a way for XMMS to get a higher\n"
-		  "priority  for CPU time.  This might give less \"skips\".\n\n"
-		  "This requires that XMMS is run with root privileges and\n"
-		  "may, although it's very unusual, lock up your computer.\n"
-		  "Running XMMS with root privileges might also have other\n"
-		  "security implications.\n\n"
+		_("Realtime priority is a way for XMMS Classic to get a\n"
+		  "higher priority  for CPU time.  This might give less \"skips\".\n\n"
+		  "This requires that XMMS Classic is run with root privileges\n"
+		  "and may, although it's very unusual, lock up your computer.\n"
+		  "Running XMMS Classic with root privileges might also have\n"
+		  "other security implications.\n\n"
 		  "Using this feature is not recommended.\n"
-		  "To activate this you need to restart XMMS."),
+		  "To activate this you need to restart XMMS Classic."),
 		_("OK"), FALSE, NULL, NULL);
 }
 
@@ -172,7 +172,7 @@ static GtkWidget *build_options_page(PrefsOptions *options)
 	option_new_to_grid(options, "sort_jump_to_file", _("Sort \"Jump to file\" alphabetically"), GTK_GRID(grid), 0, 4);
 	option_new_to_grid(options, "eq_doublesize_linked", _("Equalizer doublesize linked"), GTK_GRID(grid), 1, 4);
 	opt = option_new_to_grid(options, "use_realtime", _("Use realtime priority when available"), GTK_GRID(grid), 0, 5);
-	gtk_widget_set_tooltip_text(opt, _("Run XMMS with higher priority (not recommended)"));
+	gtk_widget_set_tooltip_text(opt, _("Run XMMS Classic with higher priority (not recommended)"));
 	g_signal_connect(opt, "toggled", G_CALLBACK(rt_toggled), options);
 	option_new_to_grid(options, "smooth_title_scroll", _("Smooth title scroll"), GTK_GRID(grid), 1, 5);
 

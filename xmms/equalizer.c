@@ -128,7 +128,7 @@ static void eq_connect_events(SkinnedWindow * sw, GtkWidget * window,
 }
 
 static const SkinnedWindowSpec equalizer_spec = {
-	.title = "XMMS Equalizer",
+	.title = "XMMS Classic Equalizer",
 	.xclass = "XMMS_Equalizer",
 	.role = SKINNED_ROLE_EQUALIZER,
 	.resizable = FALSE,

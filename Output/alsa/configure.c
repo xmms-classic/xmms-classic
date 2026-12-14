@@ -517,7 +517,7 @@ void alsa_configure(void)
 	gtk_grid_attach(GTK_GRID(buffer_table), period_time_spin, 1, 1, 1, 1);
 
 
-	buffer_frame = gtk_frame_new(_("XMMS:"));
+	buffer_frame = gtk_frame_new(_("XMMS Classic:"));
 	gtk_box_append(GTK_BOX(advanced_vbox), buffer_frame);
 	gtk_widget_set_hexpand(buffer_frame, TRUE);
 	gtk_widget_set_vexpand(buffer_frame, TRUE);

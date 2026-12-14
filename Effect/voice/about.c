@@ -33,8 +33,8 @@ void voice_about(void)
 		return;
 
 	dialog = xmms_show_message(
-		_("About Voice Removal Plugin"),
-		_("XMMS Voice Removal Plugin\n\n"
+		_("About XMMS Classic Voice Removal Plugin"),
+		_("XMMS Classic Voice Removal Plugin\n\n"
 		  "A simple voice removal plugin by "
 		  "Anders Carlsson <andersca@gnu.org>"),
 		_("OK"), FALSE, NULL, NULL);
