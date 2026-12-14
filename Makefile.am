@@ -1,6 +1,6 @@
 AUTOMAKE_OPTIONS = foreign
 
-SUBDIRS = intl libxmms xmms Output Input Effect General Visualization wmxmms prefs po
+SUBDIRS = intl libxmms xmms Output Input Effect General Visualization wmxmms prefs vis po
 
 bin_SCRIPTS = xmms-config
 
@@ -121,10 +121,15 @@ EXTRA_DIST = \
 	tests/test-playlist-font-scale.c \
 	tests/test-popup-position.c \
 	tests/test-popup-interaction.c \
+	tests/fixture-vis-client.c \
 	tests/test-prefplugin.c \
 	tests/test-prefsclient.c \
 	tests/test-prefs-config.c \
 	tests/test-prefs-launch.c \
+	tests/test-visclient.c \
+	tests/test-vis-launch.c \
+	tests/test-vis-server.c \
+	tests/test-vis-server.h \
 	tests/test-save-dialog.c \
 	tests/mini-wm.c \
 	tests/mini-wm.h \

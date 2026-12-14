@@ -1,5 +1,6 @@
 usr/bin/xmms
 usr/bin/xmms-prefs
+usr/bin/xmms-vis
 usr/bin/wmxmms
 usr/lib/*/libxmms.so.1*
 usr/lib/*/xmms/

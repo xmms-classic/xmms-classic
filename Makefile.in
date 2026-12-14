@@ -279,7 +279,7 @@ subdirs = @subdirs@
 sysconfdir = @sysconfdir@
 target_alias = @target_alias@
 xmmsdir = @xmmsdir@
-SUBDIRS = intl libxmms xmms Output Input Effect General Visualization wmxmms prefs po
+SUBDIRS = intl libxmms xmms Output Input Effect General Visualization wmxmms prefs vis po
 bin_SCRIPTS = xmms-config
 EXTRA_DIST = \
 	.editorconfig \
@@ -332,6 +332,7 @@ EXTRA_DIST = \
 	tests/Makefile \
 	tests/fixture-input-plugin.c \
 	tests/fixture-output-plugin.c \
+	tests/fixture-vis-client.c \
 	tests/test-app-icon.c \
 	tests/test-alsa-volume.c \
 	tests/test-bitmap-font.c \
@@ -411,6 +412,10 @@ EXTRA_DIST = \
 	tests/test-prefsclient.c \
 	tests/test-prefs-config.c \
 	tests/test-prefs-launch.c \
+	tests/test-visclient.c \
+	tests/test-vis-launch.c \
+	tests/test-vis-server.c \
+	tests/test-vis-server.h \
 	tests/test-release-tools.sh \
 	tests/test-text-filter.c \
 	tests/test-jtf-search.c \

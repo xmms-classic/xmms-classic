@@ -105,3 +105,4 @@ xmms/util_filebrowser.c
 xmms/vis.c
 xmms/visualization.c
 xmms/widget.c
+vis/main.c

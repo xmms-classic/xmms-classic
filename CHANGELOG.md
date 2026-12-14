@@ -33,6 +33,10 @@ for XMMS Classic.
 - The preferences window now runs as `xmms-prefs`, a Wayland-first control
   client. It reads and mutates config and plugin state over the control
   socket, and the player core remains the only writer of `~/.xmms/config`.
+- `xmms-vis` is a Wayland-first visualization client host. It loads a
+  visualizer built against the thin ABI in `<xmms/visclient.h>`, polls ready
+  frames over the control socket at the visualizer's own rate, renders empty
+  frames as an idle state, and exits when the player core goes away.
 
 ### Changed
 - The main-window menu now comes from one declaration table that feeds the

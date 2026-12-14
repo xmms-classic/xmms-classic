@@ -489,6 +489,7 @@ Visualization/sanalyzer/Makefile
 Visualization/opengl_spectrum/Makefile
 wmxmms/Makefile
 prefs/Makefile
+vis/Makefile
 po/Makefile.in
 intl/Makefile],
 [chmod +x xmms-config])

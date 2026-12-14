@@ -12,6 +12,7 @@ and dependency rules, start with [docs/ARCHITECTURE.md](../ARCHITECTURE.md).
 | [Processing pipeline](processing-pipeline.md) | End-to-end PCM path, plugin roles, threading, visualization side-channel |
 | [Plugin system](plugin-system.md) | Discovery, loading, vtables, enable/disable lifecycle |
 | [External control](external-control.md) | libxmms, wmxmms, General plugins, control socket clients |
+| [Vis client ABI](vis-client-abi.md) | `xmms-vis` host, frame polling, thin visualizer ABI |
 | [Playlist and streaming](playlist-and-streaming.md) | Get-info thread, lazy metadata, HTTP/Icecast inside Input plugins |
 | [Build and test](build-and-test.md) | Autotools layout, `make check`, packaging, CI |
 | [Skins](skins.md) | Hard requirements for WinAmp 2 / XMMS skin files (artists + developers) |

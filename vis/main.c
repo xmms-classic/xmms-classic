@@ -1,0 +1,180 @@
+#include <gtk/gtk.h>
+#include <locale.h>
+#include <string.h>
+
+#include "config.h"
+#include "i18n.h"
+#include "libxmms/visclient.h"
+#include "libxmms/xmmsctrl.h"
+#include "frame_poll.h"
+#include "vis_host.h"
+#include "vis_window.h"
+
+typedef struct
+{
+	VisHostPlugin *plugin;
+	VisWindow *window;
+	GMainLoop *loop;
+	guint timer;
+	gboolean initialized;
+}
+VisApp;
+
+static gint session_id = 0;
+static gint interval_ms = 0;
+static gchar *plugin_path = NULL;
+
+static void deliver_frame(VisApp *app, const XmmsCtrlVisFrame *wire)
+{
+	XmmsVisClientFrame frame;
+
+	memset(&frame, 0, sizeof (frame));
+	frame.wants = wire->wants;
+	frame.pcm_channels = wire->pcm_channels;
+	frame.freq_channels = wire->freq_channels;
+	frame.flags = wire->flags;
+	frame.pcm[0] = wire->pcm[0];
+	frame.pcm[1] = wire->pcm[1];
+	frame.freq[0] = wire->freq[0];
+	frame.freq[1] = wire->freq[1];
+	frame.pcm_samples = XMMS_VIS_CLIENT_PCM_SAMPLES;
+	frame.freq_bins = XMMS_VIS_CLIENT_FREQ_BINS;
+	if (!(frame.flags & XMMS_VIS_CLIENT_FRAME_VALID))
+		vis_window_clear(app->window);
+	vis_host_plugin_render(app->plugin, &frame);
+}
+
+static gboolean poll_frame(gpointer data)
+{
+	VisApp *app = data;
+	const XmmsVisClient *info = vis_host_plugin_info(app->plugin);
+	XmmsCtrlVisFrame wire;
+
+	if (!vis_frame_poll(session_id, info->wants, info->pcm_channels,
+			    info->freq_channels, &wire))
+	{
+		app->timer = 0;
+		g_main_loop_quit(app->loop);
+		return G_SOURCE_REMOVE;
+	}
+	deliver_frame(app, &wire);
+	return G_SOURCE_CONTINUE;
+}
+
+static gboolean start_plugin(VisApp *app)
+{
+	XmmsVisClientHost host;
+
+	memset(&host, 0, sizeof (host));
+	host.size = sizeof (host);
+	host.abi_version = XMMS_VIS_CLIENT_ABI_VERSION;
+	host.width = vis_window_width(app->window);
+	host.height = vis_window_height(app->window);
+	host.user_data = app->window;
+	host.present_rgba = vis_window_present_rgba;
+	app->initialized = vis_host_plugin_init(app->plugin, &host);
+	return app->initialized;
+}
+
+static void cleanup(VisApp *app)
+{
+	if (app->timer)
+	{
+		g_source_remove(app->timer);
+		app->timer = 0;
+	}
+	if (app->initialized)
+		vis_host_plugin_cleanup(app->plugin);
+	if (app->window)
+		vis_window_free(app->window);
+	if (app->plugin)
+		vis_host_plugin_close(app->plugin);
+}
+
+int main(int argc, char **argv)
+{
+	VisApp app = { 0 };
+	const XmmsVisClient *info;
+	GOptionContext *context;
+	GError *error = NULL;
+	guint refresh_ms;
+	GOptionEntry entries[] = {
+		{ "session", 's', 0, G_OPTION_ARG_INT, &session_id,
+		  "XMMS session id", "N" },
+		{ "plugin", 'p', 0, G_OPTION_ARG_FILENAME, &plugin_path,
+		  "Visualizer module to load", "PATH" },
+		{ "interval", 'i', 0, G_OPTION_ARG_INT, &interval_ms,
+		  "Poll interval in milliseconds", "MS" },
+		{ NULL, 0, 0, 0, NULL, NULL, NULL }
+	};
+
+	setlocale(LC_ALL, "");
+	bindtextdomain(PACKAGE, LOCALEDIR);
+	textdomain(PACKAGE);
+
+	context = g_option_context_new(NULL);
+	g_option_context_add_main_entries(context, entries, NULL);
+	if (!g_option_context_parse(context, &argc, &argv, &error))
+	{
+		g_printerr("%s\n", error->message);
+		g_error_free(error);
+		g_option_context_free(context);
+		return 1;
+	}
+	g_option_context_free(context);
+
+	if (!plugin_path)
+	{
+		g_printerr(_("No visualizer module given; use --plugin.\n"));
+		return 1;
+	}
+
+	gdk_set_allowed_backends("wayland,x11");
+	if (!gtk_init_check())
+	{
+		g_printerr(_("Unable to open a display.\n"));
+		g_free(plugin_path);
+		return 1;
+	}
+
+	if (!xmms_remote_is_running(session_id))
+	{
+		g_printerr(_("XMMS is not running in session %d.\n"),
+			   session_id);
+		g_free(plugin_path);
+		return 1;
+	}
+
+	app.plugin = vis_host_plugin_open(plugin_path, &error);
+	if (!app.plugin)
+	{
+		g_printerr("%s\n", error->message);
+		g_error_free(error);
+		g_free(plugin_path);
+		return 1;
+	}
+	info = vis_host_plugin_info(app.plugin);
+	app.loop = g_main_loop_new(NULL, FALSE);
+	app.window = vis_window_new(app.loop, info->name, info->width,
+				    info->height);
+	vis_window_show(app.window);
+	if (!start_plugin(&app))
+	{
+		g_printerr(_("The visualizer failed to start.\n"));
+		cleanup(&app);
+		g_main_loop_unref(app.loop);
+		g_free(plugin_path);
+		return 1;
+	}
+
+	refresh_ms = interval_ms ? (guint) interval_ms :
+		     info->refresh_ms ? info->refresh_ms : 50;
+	refresh_ms = CLAMP(refresh_ms, 10, 1000);
+	app.timer = g_timeout_add(refresh_ms, poll_frame, &app);
+	g_main_loop_run(app.loop);
+
+	cleanup(&app);
+	g_main_loop_unref(app.loop);
+	g_free(plugin_path);
+	return 0;
+}

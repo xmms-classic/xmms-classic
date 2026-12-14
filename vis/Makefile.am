@@ -1,0 +1,12 @@
+bin_PROGRAMS = xmms-vis
+
+xmms_vis_LDADD = @GTK_LIBS@ $(top_builddir)/libxmms/libxmms.la @LTLIBINTL@ -lgmodule-2.0
+
+xmms_vis_SOURCES = main.c \
+	frame_poll.c frame_poll.h \
+	vis_host.c vis_host.h \
+	vis_window.c vis_window.h
+
+INCLUDES = @GTK_CFLAGS@ @XMMS_DEFINES@ \
+	-I$(top_builddir)/intl -I$(top_builddir)/xmms \
+	-I$(top_srcdir) -I$(top_srcdir)/libxmms -I$(top_srcdir)/xmms

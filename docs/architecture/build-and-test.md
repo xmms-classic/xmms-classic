@@ -36,6 +36,7 @@ Makefile.am                  SUBDIRS order
   Output Input Effect General Visualization
     Output/core              shared ring, worker, effect stage, conversion helper (noinst)
   wmxmms                     dockapp binary
+  vis                         visualization client host (xmms-vis)
   po                         translations
 tests/                       regression suite (invoked via make check)
 packaging/debian/            Debian package recipes
