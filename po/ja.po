@@ -5,7 +5,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: xmms 1.2.8\n"
 "Report-Msgid-Bugs-To: http://bugs.xmms.org\n"
-"POT-Creation-Date: 2026-12-14 21:27+0800\n"
+"POT-Creation-Date: 2026-12-14 22:48+0800\n"
 "PO-Revision-Date: 2004-01-17 15:44+0900\n"
 "Last-Translator: Hiroshi Takekawa <sian@big.or.jp>\n"
 "Language-Team: Japanese <ja@li.org>\n"
@@ -55,7 +55,9 @@ msgstr "エコープラグインについて"
 #: xmms/eq_presets_dialog.c:347 xmms/eq_presets_dialog.c:360
 #: xmms/eq_presets_dialog.c:382 xmms/eq_presets_dialog.c:406
 #: xmms/eq_configure.c:150 xmms/input.c:249 xmms/mainwin_idle.c:34
-#: xmms/util_addurl.c:118 xmms/vis_host_control.c:63 xmms/vis_host_control.c:83
+#: xmms/playlistwin_delete.c:57 xmms/playlistwin_delete.c:103
+#: xmms/playlistwin_dialogs.c:139 xmms/util_addurl.c:118
+#: xmms/vis_host_control.c:63 xmms/vis_host_control.c:83
 msgid "OK"
 msgstr ""
 
@@ -91,7 +93,8 @@ msgstr "サラウンドエコー"
 #: prefs/prefs_window.c:171 xmms/eq_presets_dialog.c:347
 #: xmms/eq_presets_dialog.c:360 xmms/eq_presets_dialog.c:382
 #: xmms/eq_presets_dialog.c:406 xmms/eq_configure.c:153
-#: xmms/mainwin_dialogs.c:115 xmms/util_addurl.c:134
+#: xmms/mainwin_dialogs.c:115 xmms/playlistwin_delete.c:104
+#: xmms/playlistwin_dialogs.c:189 xmms/util_addurl.c:134
 msgid "Cancel"
 msgstr "取消"
 
@@ -210,6 +213,7 @@ msgid "Repeat"
 msgstr "繰り返し"
 
 #: General/ir/configure.c:30 prefs/prefs_options.c:266
+#: xmms/playlistwin_menu.c:227
 msgid "Playlist"
 msgstr "プレイリスト"
 
@@ -551,6 +555,7 @@ msgid "_OK"
 msgstr ""
 
 #: Input/cdaudio/cddb.c:824 prefs/prefs_font.c:39
+#: xmms/playlistwin_dialogs.c:329 xmms/playlistwin_dialogs.c:369
 #, fuzzy
 msgid "_Cancel"
 msgstr "取消"
@@ -1196,6 +1201,15 @@ msgstr ""
 #, c-format
 msgid "PRE-BUFFERING: %dKB/%dKB"
 msgstr "PRE-BUFFERING: %dKB/%dKB"
+
+#: Input/mpg123/id3_frame_content.c:92 Input/mpg123/id3_frame_content.c:152
+msgid "Remix"
+msgstr ""
+
+#: Input/mpg123/id3_frame_content.c:97 Input/mpg123/id3_frame_content.c:154
+#, fuzzy
+msgid "Cover"
+msgstr "Crossover"
 
 #: Input/mpg123/mpg123.c:29 Input/vorbis/fileinfo.c:82
 msgid "Blues"
@@ -2191,6 +2205,12 @@ msgstr "3DFX フルスクリーンモード"
 #, c-format
 msgid "OpenGL Spectrum analyzer %s"
 msgstr "OpenGL スペクトラムアナライザ %s"
+
+#: Visualization/opengl_spectrum/window.c:103
+#: Visualization/opengl_spectrum/window.c:104
+#: vis/opengl_spectrum/opengl_spectrum.c:489
+msgid "OpenGL Spectrum analyzer"
+msgstr "OpenGL スペクトラムアナライザ"
 
 #: Visualization/sanalyzer/spectrum.c:66
 #, c-format
@@ -3752,7 +3772,7 @@ msgstr "トラック長:"
 msgid "Jump"
 msgstr "飛ぶ"
 
-#: xmms/mainwin_dialogs.c:146
+#: xmms/mainwin_dialogs.c:146 xmms/playlistwin_dialogs.c:100
 msgid "Select directory to add:"
 msgstr "追加するディレクトリを選択:"
 
@@ -3843,10 +3863,284 @@ msgstr ""
 msgid "Move down"
 msgstr "音量小"
 
-#: xmms/mainwin_queue.c:193
+#: xmms/mainwin_queue.c:193 xmms/playlistwin_menu.c:205
 #, fuzzy
 msgid "Remove"
 msgstr "/削除"
+
+#: xmms/mainwin_volume.c:36 xmms/mainwin_volume.c:218
+#, c-format
+msgid "VOLUME: %d%%"
+msgstr "音量: %d%%"
+
+#: xmms/mainwin_volume.c:65 xmms/mainwin_volume.c:222
+#, c-format
+msgid "BALANCE: %d%% LEFT"
+msgstr "バランス: %d%% 左"
+
+#: xmms/mainwin_volume.c:70 xmms/mainwin_volume.c:224
+msgid "BALANCE: CENTER"
+msgstr "バランス: 中央"
+
+#: xmms/mainwin_volume.c:75 xmms/mainwin_volume.c:226
+#, c-format
+msgid "BALANCE: %d%% RIGHT"
+msgstr "バランス: %d%% 右"
+
+#: xmms/playlistwin_delete.c:39
+#, c-format
+msgid "Failed to delete \"%s\": %s."
+msgstr "\"%s\" の削除に失敗しました: %s"
+
+#: xmms/playlistwin_delete.c:53
+#, c-format
+msgid "%d of %d files successfully deleted."
+msgstr "%d(%d中)個のファイルを削除しました。"
+
+#: xmms/playlistwin_delete.c:57
+msgid "XMMS: Files deleted"
+msgstr "XMMS: ファイルを削除しました"
+
+#: xmms/playlistwin_delete.c:101
+msgid "XMMS: Delete files?"
+msgstr "XMMS: ファイルを削除しますか？"
+
+#: xmms/playlistwin_delete.c:109
+#, c-format
+msgid "Really delete %d files?"
+msgstr "%d 個のファイルを本当に削除しますか？"
+
+#: xmms/playlistwin_delete.c:111
+#, c-format
+msgid "Really delete: \"%s\"?"
+msgstr "\"%s\" を本当に削除しますか？"
+
+#: xmms/playlistwin_dialogs.c:76
+msgid "Enter URL to add:"
+msgstr "追加するURLを入力してください:"
+
+#: xmms/playlistwin_dialogs.c:135
+#, c-format
+msgid "Error writing playlist \"%s\": %s"
+msgstr "プレイリスト \"%s\" を保存中にエラーが発生しました: %s"
+
+#: xmms/playlistwin_dialogs.c:137
+msgid "Unable to write playlist!"
+msgstr "プレイリストを保存できません"
+
+#: xmms/playlistwin_dialogs.c:186
+msgid "File exists!"
+msgstr "ファイルが存在します!"
+
+#: xmms/playlistwin_dialogs.c:188
+msgid "Overwrite"
+msgstr "上書き"
+
+#: xmms/playlistwin_dialogs.c:192
+#, c-format
+msgid "%s already exists."
+msgstr "%s は既に存在します。"
+
+#: xmms/playlistwin_dialogs.c:325
+msgid "Load playlist"
+msgstr "プレイリストを読込"
+
+#: xmms/playlistwin_dialogs.c:330
+#, fuzzy
+msgid "_Load"
+msgstr "/読込"
+
+#: xmms/playlistwin_dialogs.c:338 xmms/playlistwin_dialogs.c:380
+#, fuzzy
+msgid "Playlist file:"
+msgstr "プレイリストの最後"
+
+#: xmms/playlistwin_dialogs.c:365
+msgid "Save playlist"
+msgstr "プレイリストを保存"
+
+#: xmms/playlistwin_dialogs.c:370
+#, fuzzy
+msgid "_Save"
+msgstr "保存"
+
+#: xmms/playlistwin_dialogs.c:398
+#, fuzzy
+msgid "Format:"
+msgstr "ID3 フォーマット"
+
+#: xmms/playlistwin_dialogs.c:400
+msgid "M3U"
+msgstr ""
+
+#: xmms/playlistwin_dialogs.c:403
+msgid "PLS"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:127
+#, fuzzy
+msgid "By Title"
+msgstr "タイトル"
+
+#: xmms/playlistwin_menu.c:128
+#, fuzzy
+msgid "By Filename"
+msgstr "ファイル名:"
+
+#: xmms/playlistwin_menu.c:129
+#, fuzzy
+msgid "By Path + Filename"
+msgstr "/ソートリスト/パスを含んだファイル名順"
+
+#: xmms/playlistwin_menu.c:130
+#, fuzzy
+msgid "By Date"
+msgstr "日付"
+
+#: xmms/playlistwin_menu.c:131
+#, fuzzy
+msgid "Sort List"
+msgstr "/ソートリスト"
+
+#: xmms/playlistwin_menu.c:134
+#, fuzzy
+msgid "Sort By Title"
+msgstr "/ソートリスト/タイトル順"
+
+#: xmms/playlistwin_menu.c:135
+#, fuzzy
+msgid "Sort By Filename"
+msgstr "/ソートリスト/ファイル名順"
+
+#: xmms/playlistwin_menu.c:136
+#, fuzzy
+msgid "Sort By Path + Filename"
+msgstr "/ソートリスト/パスを含んだファイル名順"
+
+#: xmms/playlistwin_menu.c:137
+#, fuzzy
+msgid "Sort By Date"
+msgstr "/ソートリスト/日付順"
+
+#: xmms/playlistwin_menu.c:138
+#, fuzzy
+msgid "Randomize"
+msgstr "/リストをランダムにかきまぜる"
+
+#: xmms/playlistwin_menu.c:139 xmms/playlistwin_menu.c:218
+#, fuzzy
+msgid "Selection"
+msgstr "/選択"
+
+#: xmms/playlistwin_menu.c:142
+#, fuzzy
+msgid "Randomize List"
+msgstr "/リストをランダムにかきまぜる"
+
+#: xmms/playlistwin_menu.c:143
+#, fuzzy
+msgid "Reverse List"
+msgstr "/リストを逆順に"
+
+#: xmms/playlistwin_menu.c:175
+#, fuzzy
+msgid "Remove Dead Files"
+msgstr "/既にないファイルをリストから消す"
+
+#: xmms/playlistwin_menu.c:176
+#, fuzzy
+msgid "Physically Delete Files"
+msgstr "/ファイルそのものを削除する"
+
+#: xmms/playlistwin_menu.c:187
+#, fuzzy
+msgid "View File Info"
+msgstr "/ファイル情報を見る"
+
+#: xmms/playlistwin_menu.c:188
+#, fuzzy
+msgid "Queue - Unqueue"
+msgstr "/キュー - キューから外す"
+
+#: xmms/playlistwin_menu.c:189
+#, fuzzy
+msgid "Queue manager"
+msgstr "/キュー - キューから外す"
+
+#: xmms/playlistwin_menu.c:194
+#, fuzzy
+msgid "File"
+msgstr "ファイル"
+
+#: xmms/playlistwin_menu.c:195
+#, fuzzy
+msgid "Directory"
+msgstr "ディレクトリ:"
+
+#: xmms/playlistwin_menu.c:196
+msgid "Url"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:197 xmms/util_filebrowser.c:440
+msgid "Add"
+msgstr "追加する"
+
+#: xmms/playlistwin_menu.c:200
+#, fuzzy
+msgid "Selected"
+msgstr "/削除/選択したもの"
+
+#: xmms/playlistwin_menu.c:201
+msgid "Crop"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:202
+msgid "All"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:203
+msgid "Misc"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:208
+#, fuzzy
+msgid "Select All"
+msgstr "/選択/全て"
+
+#: xmms/playlistwin_menu.c:209
+#, fuzzy
+msgid "Select None"
+msgstr "/選択"
+
+#: xmms/playlistwin_menu.c:210
+#, fuzzy
+msgid "Invert Selection"
+msgstr "/ソート選択"
+
+#: xmms/playlistwin_menu.c:214
+#, fuzzy
+msgid "Read Extended Info"
+msgstr "/選択/拡張情報を読む"
+
+#: xmms/playlistwin_menu.c:220
+#, fuzzy
+msgid "Sort"
+msgstr "/ソート"
+
+#: xmms/playlistwin_menu.c:224
+#, fuzzy
+msgid "Load List"
+msgstr "ファイルを読込"
+
+#: xmms/playlistwin_menu.c:225
+#, fuzzy
+msgid "Save List"
+msgstr "プレイリストを保存"
+
+#: xmms/playlistwin_menu.c:226
+#, fuzzy
+msgid "New List"
+msgstr "/プレイリスト/新規"
 
 #: xmms/skinwin.c:55
 msgid "Skin selector"
@@ -3884,10 +4178,6 @@ msgstr "選択したファイルを追加"
 msgid "Add all files in directory"
 msgstr "ディレクトリの全ファイルを追加"
 
-#: xmms/util_filebrowser.c:440
-msgid "Add"
-msgstr "追加する"
-
 #: xmms/vis_host_control.c:56
 #, c-format
 msgid "Unable to start %s: it was terminated by signal %d."
@@ -3917,10 +4207,6 @@ msgstr ""
 #: vis/main.c:228
 msgid "The visualizer failed to start.\n"
 msgstr ""
-
-#: vis/opengl_spectrum/opengl_spectrum.c:489
-msgid "OpenGL Spectrum analyzer"
-msgstr "OpenGL スペクトラムアナライザ"
 
 #: vis/opengl_spectrum/opengl_spectrum.c:490
 #, fuzzy
@@ -4375,9 +4661,6 @@ msgstr "OpenGL スペクトラムアナライザ %s"
 #~ msgid "/Play Location"
 #~ msgstr "/URLを再生"
 
-#~ msgid "/View File Info"
-#~ msgstr "/ファイル情報を見る"
-
 #~ msgid "/Main Window"
 #~ msgstr "/メインウィンドウ"
 
@@ -4441,24 +4724,6 @@ msgstr "OpenGL スペクトラムアナライザ %s"
 #~ msgid "/Exit"
 #~ msgstr "/終了"
 
-#~ msgid "Files"
-#~ msgstr "ファイル"
-
-#, c-format
-#~ msgid "VOLUME: %d%%"
-#~ msgstr "音量: %d%%"
-
-#, c-format
-#~ msgid "BALANCE: %d%% LEFT"
-#~ msgstr "バランス: %d%% 左"
-
-#~ msgid "BALANCE: CENTER"
-#~ msgstr "バランス: 中央"
-
-#, c-format
-#~ msgid "BALANCE: %d%% RIGHT"
-#~ msgstr "バランス: %d%% 右"
-
 #~ msgid "GLib does not support threads."
 #~ msgstr "GLib がスレッドをサポートしていません。"
 
@@ -4472,24 +4737,6 @@ msgstr "OpenGL スペクトラムアナライザ %s"
 
 #~ msgid "X Multimedia System"
 #~ msgstr "X Multimedia System"
-
-#~ msgid "/Sort List"
-#~ msgstr "/ソートリスト"
-
-#~ msgid "/Sort List/By Title"
-#~ msgstr "/ソートリスト/タイトル順"
-
-#~ msgid "/Sort List/By Filename"
-#~ msgstr "/ソートリスト/ファイル名順"
-
-#~ msgid "/Sort List/By Path + Filename"
-#~ msgstr "/ソートリスト/パスを含んだファイル名順"
-
-#~ msgid "/Sort List/By Date"
-#~ msgstr "/ソートリスト/日付順"
-
-#~ msgid "/Selection"
-#~ msgstr "/選択"
 
 #, fuzzy
 #~ msgid "/Selection/Sort By Title"
@@ -4511,27 +4758,8 @@ msgstr "OpenGL スペクトラムアナライザ %s"
 #~ msgid "/Selection/Randomize"
 #~ msgstr "/選択/-"
 
-#~ msgid "/Randomize List"
-#~ msgstr "/リストをランダムにかきまぜる"
-
-#~ msgid "/Reverse List"
-#~ msgstr "/リストを逆順に"
-
 #~ msgid "/By extension"
 #~ msgstr "/拡張子による"
-
-#~ msgid "/Remove Dead Files"
-#~ msgstr "/既にないファイルをリストから消す"
-
-#~ msgid "/Physically Delete Files"
-#~ msgstr "/ファイルそのものを削除する"
-
-#~ msgid "/Queue - Unqueue"
-#~ msgstr "/キュー - キューから外す"
-
-#, fuzzy
-#~ msgid "/Queue manager"
-#~ msgstr "/キュー - キューから外す"
 
 #~ msgid "/Add"
 #~ msgstr "/追加"
@@ -4548,9 +4776,6 @@ msgstr "OpenGL スペクトラムアナライザ %s"
 #~ msgid "/Remove"
 #~ msgstr "/削除"
 
-#~ msgid "/Remove/Selected"
-#~ msgstr "/削除/選択したもの"
-
 #~ msgid "/Remove/Crop"
 #~ msgstr "/削除/選択してないもの"
 
@@ -4559,9 +4784,6 @@ msgstr "OpenGL スペクトラムアナライザ %s"
 
 #~ msgid "/Remove/Misc"
 #~ msgstr "/削除/その他"
-
-#~ msgid "/Selection/Select All"
-#~ msgstr "/選択/全て"
 
 #~ msgid "/Selection/Select None"
 #~ msgstr "/選択/選択しない"
@@ -4572,12 +4794,6 @@ msgstr "OpenGL スペクトラムアナライザ %s"
 #~ msgid "/Selection/-"
 #~ msgstr "/選択/-"
 
-#~ msgid "/Selection/Read Extended Info"
-#~ msgstr "/選択/拡張情報を読む"
-
-#~ msgid "/Sort"
-#~ msgstr "/ソート"
-
 #~ msgid "/Playlist"
 #~ msgstr "/プレイリスト"
 
@@ -4587,65 +4803,14 @@ msgstr "OpenGL スペクトラムアナライザ %s"
 #~ msgid "/Playlist/Save List"
 #~ msgstr "/プレイリスト/リスト保存"
 
-#~ msgid "/Playlist/New List"
-#~ msgstr "/プレイリスト/新規"
-
-#~ msgid "Enter URL to add:"
-#~ msgstr "追加するURLを入力してください:"
-
-#~ msgid "Unable to write playlist!"
-#~ msgstr "プレイリストを保存できません"
-
-#, c-format
-#~ msgid "Error writing playlist \"%s\": %s"
-#~ msgstr "プレイリスト \"%s\" を保存中にエラーが発生しました: %s"
-
-#~ msgid "File exists!"
-#~ msgstr "ファイルが存在します!"
-
-#, c-format
-#~ msgid "%s already exists."
-#~ msgstr "%s は既に存在します。"
-
-#~ msgid "Overwrite"
-#~ msgstr "上書き"
-
 #~ msgid "Unable to save playlist"
 #~ msgstr "プレイリストを保存できません"
-
-#~ msgid "Load playlist"
-#~ msgstr "プレイリストを読込"
-
-#~ msgid "Save playlist"
-#~ msgstr "プレイリストを保存"
 
 #~ msgid "Save options"
 #~ msgstr "オプションを保存"
 
 #~ msgid "Determine file type:"
 #~ msgstr "決定したファイルタイプ:"
-
-#, c-format
-#~ msgid "Failed to delete \"%s\": %s."
-#~ msgstr "\"%s\" の削除に失敗しました: %s"
-
-#, c-format
-#~ msgid "%d of %d files successfully deleted."
-#~ msgstr "%d(%d中)個のファイルを削除しました。"
-
-#~ msgid "XMMS: Files deleted"
-#~ msgstr "XMMS: ファイルを削除しました"
-
-#~ msgid "XMMS: Delete files?"
-#~ msgstr "XMMS: ファイルを削除しますか？"
-
-#, c-format
-#~ msgid "Really delete %d files?"
-#~ msgstr "%d 個のファイルを本当に削除しますか？"
-
-#, c-format
-#~ msgid "Really delete: \"%s\"?"
-#~ msgstr "\"%s\" を本当に削除しますか？"
 
 #~ msgid "XMMS Playlist"
 #~ msgstr "XMMSプレイリスト"
@@ -4665,9 +4830,6 @@ msgstr "OpenGL スペクトラムアナライザ %s"
 #~ msgid "Song change"
 #~ msgstr "曲変更"
 
-#~ msgid "Playlist end"
-#~ msgstr "プレイリストの最後"
-
 #~ msgid ""
 #~ "Shell-command to run when xmms changes song.  It can optionally include "
 #~ "the string %%s which will be replaced by the new song title."
@@ -4680,9 +4842,6 @@ msgstr "OpenGL スペクトラムアナライザ %s"
 
 #~ msgid "Mmap mode"
 #~ msgstr "Mmap モード"
-
-#~ msgid "/Sort Selection"
-#~ msgstr "/ソート選択"
 
 #~ msgid "Unknown file type for %s"
 #~ msgstr "%s のファイルタイプが不明です"

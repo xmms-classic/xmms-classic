@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: xmms VERSION\n"
 "Report-Msgid-Bugs-To: http://bugs.xmms.org\n"
-"POT-Creation-Date: 2026-12-14 21:27+0800\n"
+"POT-Creation-Date: 2026-12-14 22:48+0800\n"
 "PO-Revision-Date: 20.03.2003. 22:05\n"
 "Last-Translator: Amila Akagić <bono@linux.org.ba>\n"
 "Language-Team: Bosnian <lokal@lugbih.org>\n"
@@ -58,7 +58,9 @@ msgstr "O Eho priključku"
 #: xmms/eq_presets_dialog.c:347 xmms/eq_presets_dialog.c:360
 #: xmms/eq_presets_dialog.c:382 xmms/eq_presets_dialog.c:406
 #: xmms/eq_configure.c:150 xmms/input.c:249 xmms/mainwin_idle.c:34
-#: xmms/util_addurl.c:118 xmms/vis_host_control.c:63 xmms/vis_host_control.c:83
+#: xmms/playlistwin_delete.c:57 xmms/playlistwin_delete.c:103
+#: xmms/playlistwin_dialogs.c:139 xmms/util_addurl.c:118
+#: xmms/vis_host_control.c:63 xmms/vis_host_control.c:83
 msgid "OK"
 msgstr ""
 
@@ -94,7 +96,8 @@ msgstr "Surround eho"
 #: prefs/prefs_window.c:171 xmms/eq_presets_dialog.c:347
 #: xmms/eq_presets_dialog.c:360 xmms/eq_presets_dialog.c:382
 #: xmms/eq_presets_dialog.c:406 xmms/eq_configure.c:153
-#: xmms/mainwin_dialogs.c:115 xmms/util_addurl.c:134
+#: xmms/mainwin_dialogs.c:115 xmms/playlistwin_delete.c:104
+#: xmms/playlistwin_dialogs.c:189 xmms/util_addurl.c:134
 msgid "Cancel"
 msgstr "Odustani"
 
@@ -214,6 +217,7 @@ msgid "Repeat"
 msgstr "Ponovi"
 
 #: General/ir/configure.c:30 prefs/prefs_options.c:266
+#: xmms/playlistwin_menu.c:227
 msgid "Playlist"
 msgstr "Lista pjesama"
 
@@ -560,6 +564,7 @@ msgid "_OK"
 msgstr ""
 
 #: Input/cdaudio/cddb.c:824 prefs/prefs_font.c:39
+#: xmms/playlistwin_dialogs.c:329 xmms/playlistwin_dialogs.c:369
 #, fuzzy
 msgid "_Cancel"
 msgstr "Odustani"
@@ -1204,6 +1209,16 @@ msgstr ""
 #, c-format
 msgid "PRE-BUFFERING: %dKB/%dKB"
 msgstr "PRE-BUFFERING: %dKB/%dKB"
+
+#: Input/mpg123/id3_frame_content.c:92 Input/mpg123/id3_frame_content.c:152
+#, fuzzy
+msgid "Remix"
+msgstr "(Remix)"
+
+#: Input/mpg123/id3_frame_content.c:97 Input/mpg123/id3_frame_content.c:154
+#, fuzzy
+msgid "Cover"
+msgstr "(Obrada)"
 
 #: Input/mpg123/mpg123.c:29 Input/vorbis/fileinfo.c:82
 msgid "Blues"
@@ -2221,6 +2236,12 @@ msgstr "3DFX Cijeli ekran"
 #, c-format
 msgid "OpenGL Spectrum analyzer %s"
 msgstr "OpenGL Analizator spektra %s"
+
+#: Visualization/opengl_spectrum/window.c:103
+#: Visualization/opengl_spectrum/window.c:104
+#: vis/opengl_spectrum/opengl_spectrum.c:489
+msgid "OpenGL Spectrum analyzer"
+msgstr "OpenGL Analizator spektra"
 
 #: Visualization/sanalyzer/spectrum.c:66
 #, c-format
@@ -3817,7 +3838,7 @@ msgstr "Trajanje pjesme:"
 msgid "Jump"
 msgstr "Idi"
 
-#: xmms/mainwin_dialogs.c:146
+#: xmms/mainwin_dialogs.c:146 xmms/playlistwin_dialogs.c:100
 msgid "Select directory to add:"
 msgstr "Odaberite direktorij da dodate:"
 
@@ -3911,10 +3932,287 @@ msgstr ""
 msgid "Move down"
 msgstr "Utišaj"
 
-#: xmms/mainwin_queue.c:193
+#: xmms/mainwin_queue.c:193 xmms/playlistwin_menu.c:205
 #, fuzzy
 msgid "Remove"
 msgstr "/Ukloni"
+
+#: xmms/mainwin_volume.c:36 xmms/mainwin_volume.c:218
+#, c-format
+msgid "VOLUME: %d%%"
+msgstr "JAČINA: %d%%"
+
+#: xmms/mainwin_volume.c:65 xmms/mainwin_volume.c:222
+#, c-format
+msgid "BALANCE: %d%% LEFT"
+msgstr "BALANS: %d%% LIJEVO"
+
+#: xmms/mainwin_volume.c:70 xmms/mainwin_volume.c:224
+msgid "BALANCE: CENTER"
+msgstr "BALANS: SREDINA"
+
+#: xmms/mainwin_volume.c:75 xmms/mainwin_volume.c:226
+#, c-format
+msgid "BALANCE: %d%% RIGHT"
+msgstr "BALANS: %d%% DESNO"
+
+#: xmms/playlistwin_delete.c:39
+#, c-format
+msgid "Failed to delete \"%s\": %s."
+msgstr "Nisam obrisao \"%s\": %s."
+
+#: xmms/playlistwin_delete.c:53
+#, c-format
+msgid "%d of %d files successfully deleted."
+msgstr "Uspješno obrisanih %d od %d datoteka."
+
+#: xmms/playlistwin_delete.c:57
+msgid "XMMS: Files deleted"
+msgstr "XMMW: Datoteke su obrisane"
+
+#: xmms/playlistwin_delete.c:101
+msgid "XMMS: Delete files?"
+msgstr "XMMS: Da obrišem datoteke?"
+
+#: xmms/playlistwin_delete.c:109
+#, c-format
+msgid "Really delete %d files?"
+msgstr "Da stvarno obrišem %d datoteka?"
+
+#: xmms/playlistwin_delete.c:111
+#, c-format
+msgid "Really delete: \"%s\"?"
+msgstr "Da stvarno obrišem: \"%s\"?"
+
+#: xmms/playlistwin_dialogs.c:76
+msgid "Enter URL to add:"
+msgstr "Unesite URL da dodate:"
+
+#: xmms/playlistwin_dialogs.c:135
+#, c-format
+msgid "Error writing playlist \"%s\": %s"
+msgstr ""
+
+#: xmms/playlistwin_dialogs.c:137
+#, fuzzy
+msgid "Unable to write playlist!"
+msgstr "Ne mogu da spasim listu za reprodukciju"
+
+#: xmms/playlistwin_dialogs.c:186
+#, fuzzy
+msgid "File exists!"
+msgstr "Vrsta postavki"
+
+#: xmms/playlistwin_dialogs.c:188
+msgid "Overwrite"
+msgstr ""
+
+#: xmms/playlistwin_dialogs.c:192
+#, fuzzy, c-format
+msgid "%s already exists."
+msgstr "Vrsta postavki"
+
+#: xmms/playlistwin_dialogs.c:325
+msgid "Load playlist"
+msgstr "Učitaj listu pjesama"
+
+#: xmms/playlistwin_dialogs.c:330
+#, fuzzy
+msgid "_Load"
+msgstr "/Učitaj"
+
+#: xmms/playlistwin_dialogs.c:338 xmms/playlistwin_dialogs.c:380
+#, fuzzy
+msgid "Playlist file:"
+msgstr "Kraj liste pjesama"
+
+#: xmms/playlistwin_dialogs.c:365
+msgid "Save playlist"
+msgstr "Sačuvaj listu za reprodukciju"
+
+#: xmms/playlistwin_dialogs.c:370
+#, fuzzy
+msgid "_Save"
+msgstr "Snimi"
+
+#: xmms/playlistwin_dialogs.c:398
+#, fuzzy
+msgid "Format:"
+msgstr "Formatiranje ID3:"
+
+#: xmms/playlistwin_dialogs.c:400
+msgid "M3U"
+msgstr ""
+
+#: xmms/playlistwin_dialogs.c:403
+msgid "PLS"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:127
+#, fuzzy
+msgid "By Title"
+msgstr "Naziv"
+
+#: xmms/playlistwin_menu.c:128
+#, fuzzy
+msgid "By Filename"
+msgstr "Datoteka:"
+
+#: xmms/playlistwin_menu.c:129
+#, fuzzy
+msgid "By Path + Filename"
+msgstr "/Poredajte listu/Po putu i nazivu datoteke"
+
+#: xmms/playlistwin_menu.c:130
+#, fuzzy
+msgid "By Date"
+msgstr "Dance"
+
+#: xmms/playlistwin_menu.c:131
+#, fuzzy
+msgid "Sort List"
+msgstr "/Poredaj listu"
+
+#: xmms/playlistwin_menu.c:134
+#, fuzzy
+msgid "Sort By Title"
+msgstr "/Poredajte listu/Po nazivima"
+
+#: xmms/playlistwin_menu.c:135
+#, fuzzy
+msgid "Sort By Filename"
+msgstr "/Poredajte listu/Po nazivima datoteka"
+
+#: xmms/playlistwin_menu.c:136
+#, fuzzy
+msgid "Sort By Path + Filename"
+msgstr "/Poredajte listu/Po putu i nazivu datoteke"
+
+#: xmms/playlistwin_menu.c:137
+#, fuzzy
+msgid "Sort By Date"
+msgstr "/Poredajte listu/Po nazivima"
+
+#: xmms/playlistwin_menu.c:138
+#, fuzzy
+msgid "Randomize"
+msgstr "/Razbacaj listu"
+
+#: xmms/playlistwin_menu.c:139 xmms/playlistwin_menu.c:218
+#, fuzzy
+msgid "Selection"
+msgstr "/Odabir"
+
+#: xmms/playlistwin_menu.c:142
+#, fuzzy
+msgid "Randomize List"
+msgstr "/Razbacaj listu"
+
+#: xmms/playlistwin_menu.c:143
+#, fuzzy
+msgid "Reverse List"
+msgstr "/Okreni listu"
+
+#: xmms/playlistwin_menu.c:175
+#, fuzzy
+msgid "Remove Dead Files"
+msgstr "/Ukloni nepostojeće datoteke"
+
+#: xmms/playlistwin_menu.c:176
+#, fuzzy
+msgid "Physically Delete Files"
+msgstr "/Obriši datoteke fizički"
+
+#: xmms/playlistwin_menu.c:187
+#, fuzzy
+msgid "View File Info"
+msgstr "/Pogledaj podatke o datoteci"
+
+#: xmms/playlistwin_menu.c:188
+#, fuzzy
+msgid "Queue - Unqueue"
+msgstr "/Reprodukcija/-"
+
+#: xmms/playlistwin_menu.c:189
+msgid "Queue manager"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:194
+#, fuzzy
+msgid "File"
+msgstr "Datoteke"
+
+#: xmms/playlistwin_menu.c:195
+#, fuzzy
+msgid "Directory"
+msgstr "Direktorij:"
+
+#: xmms/playlistwin_menu.c:196
+msgid "Url"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:197 xmms/util_filebrowser.c:440
+#, fuzzy
+msgid "Add"
+msgstr "/Dodaj"
+
+#: xmms/playlistwin_menu.c:200
+#, fuzzy
+msgid "Selected"
+msgstr "/Ukloni/Odabrano"
+
+#: xmms/playlistwin_menu.c:201
+msgid "Crop"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:202
+#, fuzzy
+msgid "All"
+msgstr "Visoki"
+
+#: xmms/playlistwin_menu.c:203
+msgid "Misc"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:208
+#, fuzzy
+msgid "Select All"
+msgstr "/Odabir/Izaberite sve"
+
+#: xmms/playlistwin_menu.c:209
+#, fuzzy
+msgid "Select None"
+msgstr "/Odabir"
+
+#: xmms/playlistwin_menu.c:210
+#, fuzzy
+msgid "Invert Selection"
+msgstr "/Poredajte odabrano"
+
+#: xmms/playlistwin_menu.c:214
+#, fuzzy
+msgid "Read Extended Info"
+msgstr "/Odabir/Čitaj proširene informacije"
+
+#: xmms/playlistwin_menu.c:220
+#, fuzzy
+msgid "Sort"
+msgstr "/Poredaj"
+
+#: xmms/playlistwin_menu.c:224
+#, fuzzy
+msgid "Load List"
+msgstr "Učitaj datoteke"
+
+#: xmms/playlistwin_menu.c:225
+#, fuzzy
+msgid "Save List"
+msgstr "Sačuvaj listu za reprodukciju"
+
+#: xmms/playlistwin_menu.c:226
+#, fuzzy
+msgid "New List"
+msgstr "/Lista pjesama/Nova lista"
 
 #: xmms/skinwin.c:55
 msgid "Skin selector"
@@ -3954,11 +4252,6 @@ msgstr "Dodaj odabrane datoteke"
 msgid "Add all files in directory"
 msgstr "Dodaj sve iz direktorija"
 
-#: xmms/util_filebrowser.c:440
-#, fuzzy
-msgid "Add"
-msgstr "/Dodaj"
-
 #: xmms/vis_host_control.c:56
 #, c-format
 msgid "Unable to start %s: it was terminated by signal %d."
@@ -3988,10 +4281,6 @@ msgstr ""
 #: vis/main.c:228
 msgid "The visualizer failed to start.\n"
 msgstr ""
-
-#: vis/opengl_spectrum/opengl_spectrum.c:489
-msgid "OpenGL Spectrum analyzer"
-msgstr "OpenGL Analizator spektra"
 
 #: vis/opengl_spectrum/opengl_spectrum.c:490
 #, fuzzy
@@ -4434,9 +4723,6 @@ msgstr "OpenGL Analizator spektra %s"
 #~ msgid "/Play Location"
 #~ msgstr "/Sviraj sa mjesta"
 
-#~ msgid "/View File Info"
-#~ msgstr "/Pogledaj podatke o datoteci"
-
 #~ msgid "/Main Window"
 #~ msgstr "/Glavni prozor"
 
@@ -4501,24 +4787,6 @@ msgstr "OpenGL Analizator spektra %s"
 #~ msgid "/Exit"
 #~ msgstr "/Izađi"
 
-#~ msgid "Files"
-#~ msgstr "Datoteke"
-
-#, c-format
-#~ msgid "VOLUME: %d%%"
-#~ msgstr "JAČINA: %d%%"
-
-#, c-format
-#~ msgid "BALANCE: %d%% LEFT"
-#~ msgstr "BALANS: %d%% LIJEVO"
-
-#~ msgid "BALANCE: CENTER"
-#~ msgstr "BALANS: SREDINA"
-
-#, c-format
-#~ msgid "BALANCE: %d%% RIGHT"
-#~ msgstr "BALANS: %d%% DESNO"
-
 #, fuzzy, c-format
 #~ msgid ""
 #~ "Sorry, your GTK+ version (%d.%d.%d) doesn't work with XMMS.\n"
@@ -4527,25 +4795,6 @@ msgstr "OpenGL Analizator spektra %s"
 
 #~ msgid "X Multimedia System"
 #~ msgstr "X Multimedijalni sistem"
-
-#~ msgid "/Sort List"
-#~ msgstr "/Poredaj listu"
-
-#~ msgid "/Sort List/By Title"
-#~ msgstr "/Poredajte listu/Po nazivima"
-
-#~ msgid "/Sort List/By Filename"
-#~ msgstr "/Poredajte listu/Po nazivima datoteka"
-
-#~ msgid "/Sort List/By Path + Filename"
-#~ msgstr "/Poredajte listu/Po putu i nazivu datoteke"
-
-#, fuzzy
-#~ msgid "/Sort List/By Date"
-#~ msgstr "/Poredajte listu/Po nazivima"
-
-#~ msgid "/Selection"
-#~ msgstr "/Odabir"
 
 #, fuzzy
 #~ msgid "/Selection/Sort By Title"
@@ -4567,24 +4816,8 @@ msgstr "OpenGL Analizator spektra %s"
 #~ msgid "/Selection/Randomize"
 #~ msgstr "/Odabir/-"
 
-#~ msgid "/Randomize List"
-#~ msgstr "/Razbacaj listu"
-
-#~ msgid "/Reverse List"
-#~ msgstr "/Okreni listu"
-
 #~ msgid "/By extension"
 #~ msgstr "/Po ekstenziji"
-
-#~ msgid "/Remove Dead Files"
-#~ msgstr "/Ukloni nepostojeće datoteke"
-
-#~ msgid "/Physically Delete Files"
-#~ msgstr "/Obriši datoteke fizički"
-
-#, fuzzy
-#~ msgid "/Queue - Unqueue"
-#~ msgstr "/Reprodukcija/-"
 
 #~ msgid "/Add"
 #~ msgstr "/Dodaj"
@@ -4602,9 +4835,6 @@ msgstr "OpenGL Analizator spektra %s"
 #~ msgid "/Remove"
 #~ msgstr "/Ukloni"
 
-#~ msgid "/Remove/Selected"
-#~ msgstr "/Ukloni/Odabrano"
-
 #~ msgid "/Remove/Crop"
 #~ msgstr "/Ukloni/Isječak"
 
@@ -4614,9 +4844,6 @@ msgstr "OpenGL Analizator spektra %s"
 #, fuzzy
 #~ msgid "/Remove/Misc"
 #~ msgstr "/Ukloni/Ostalo"
-
-#~ msgid "/Selection/Select All"
-#~ msgstr "/Odabir/Izaberite sve"
 
 #, fuzzy
 #~ msgid "/Selection/Select None"
@@ -4628,13 +4855,6 @@ msgstr "OpenGL Analizator spektra %s"
 
 #~ msgid "/Selection/-"
 #~ msgstr "/Odabir/-"
-
-#~ msgid "/Selection/Read Extended Info"
-#~ msgstr "/Odabir/Čitaj proširene informacije"
-
-#, fuzzy
-#~ msgid "/Sort"
-#~ msgstr "/Poredaj"
 
 #, fuzzy
 #~ msgid "/Playlist"
@@ -4649,33 +4869,8 @@ msgstr "OpenGL Analizator spektra %s"
 #~ msgstr "/Lista pjesama/Spasi listu"
 
 #, fuzzy
-#~ msgid "/Playlist/New List"
-#~ msgstr "/Lista pjesama/Nova lista"
-
-#~ msgid "Enter URL to add:"
-#~ msgstr "Unesite URL da dodate:"
-
-#, fuzzy
-#~ msgid "Unable to write playlist!"
-#~ msgstr "Ne mogu da spasim listu za reprodukciju"
-
-#, fuzzy
-#~ msgid "File exists!"
-#~ msgstr "Vrsta postavki"
-
-#, fuzzy, c-format
-#~ msgid "%s already exists."
-#~ msgstr "Vrsta postavki"
-
-#, fuzzy
 #~ msgid "Unable to save playlist"
 #~ msgstr "Ne mogu da spasim listu za reprodukciju"
-
-#~ msgid "Load playlist"
-#~ msgstr "Učitaj listu pjesama"
-
-#~ msgid "Save playlist"
-#~ msgstr "Sačuvaj listu za reprodukciju"
 
 #, fuzzy
 #~ msgid "Save options"
@@ -4683,28 +4878,6 @@ msgstr "OpenGL Analizator spektra %s"
 
 #~ msgid "Determine file type:"
 #~ msgstr "Odredi vrstu datoteke:"
-
-#, c-format
-#~ msgid "Failed to delete \"%s\": %s."
-#~ msgstr "Nisam obrisao \"%s\": %s."
-
-#, c-format
-#~ msgid "%d of %d files successfully deleted."
-#~ msgstr "Uspješno obrisanih %d od %d datoteka."
-
-#~ msgid "XMMS: Files deleted"
-#~ msgstr "XMMW: Datoteke su obrisane"
-
-#~ msgid "XMMS: Delete files?"
-#~ msgstr "XMMS: Da obrišem datoteke?"
-
-#, c-format
-#~ msgid "Really delete %d files?"
-#~ msgstr "Da stvarno obrišem %d datoteka?"
-
-#, c-format
-#~ msgid "Really delete: \"%s\"?"
-#~ msgstr "Da stvarno obrišem: \"%s\"?"
 
 #~ msgid "XMMS Playlist"
 #~ msgstr "XMMS lista pjesama"
@@ -4724,9 +4897,6 @@ msgstr "OpenGL Analizator spektra %s"
 
 #~ msgid "Song change"
 #~ msgstr "Promjena pjesme"
-
-#~ msgid "Playlist end"
-#~ msgstr "Kraj liste pjesama"
 
 #~ msgid ""
 #~ "Shell-command to run when xmms changes song.  It can optionally include "
@@ -4776,9 +4946,6 @@ msgstr "OpenGL Analizator spektra %s"
 #~ "Ako radite na libc5 Linux sistemu a instalirali ste GLIB & GTK+ prije "
 #~ "instalacije LinuxThreads-a, morate ponovo sastaviti GLIB & GTK+\n"
 
-#~ msgid "/Sort Selection"
-#~ msgstr "/Poredajte odabrano"
-
 #~ msgid "Unknown filetype for %s"
 #~ msgstr "Vrsta datoteke za %s nije poznata"
 
@@ -4820,9 +4987,6 @@ msgstr "OpenGL Analizator spektra %s"
 
 #~ msgid " (Cover)"
 #~ msgstr " (Obrada)"
-
-#~ msgid "Alt"
-#~ msgstr "Visoki"
 
 #~ msgid "use Audiophile Gain"
 #~ msgstr "koristi poboljšanje za Audiofile"
@@ -4882,12 +5046,6 @@ msgstr "OpenGL Analizator spektra %s"
 
 #~ msgid "Message"
 #~ msgstr "Poruka"
-
-#~ msgid "(Remix)"
-#~ msgstr "(Remix)"
-
-#~ msgid "(Cover)"
-#~ msgstr "(Obrada)"
 
 #~ msgid ""
 #~ "= Track name\n"

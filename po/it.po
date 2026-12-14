@@ -10,7 +10,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: xmms-it\n"
 "Report-Msgid-Bugs-To: http://bugs.xmms.org\n"
-"POT-Creation-Date: 2026-12-14 21:27+0800\n"
+"POT-Creation-Date: 2026-12-14 22:48+0800\n"
 "PO-Revision-Date: 2003-04-04 18:51+0200\n"
 "Last-Translator: Daniele Pighin <daniele@dcs.it>\n"
 "Language-Team: italiano <it@li.org>\n"
@@ -61,7 +61,9 @@ msgstr "A proposito del plugin Eco"
 #: xmms/eq_presets_dialog.c:347 xmms/eq_presets_dialog.c:360
 #: xmms/eq_presets_dialog.c:382 xmms/eq_presets_dialog.c:406
 #: xmms/eq_configure.c:150 xmms/input.c:249 xmms/mainwin_idle.c:34
-#: xmms/util_addurl.c:118 xmms/vis_host_control.c:63 xmms/vis_host_control.c:83
+#: xmms/playlistwin_delete.c:57 xmms/playlistwin_delete.c:103
+#: xmms/playlistwin_dialogs.c:139 xmms/util_addurl.c:118
+#: xmms/vis_host_control.c:63 xmms/vis_host_control.c:83
 msgid "OK"
 msgstr ""
 
@@ -97,7 +99,8 @@ msgstr "Eco surround"
 #: prefs/prefs_window.c:171 xmms/eq_presets_dialog.c:347
 #: xmms/eq_presets_dialog.c:360 xmms/eq_presets_dialog.c:382
 #: xmms/eq_presets_dialog.c:406 xmms/eq_configure.c:153
-#: xmms/mainwin_dialogs.c:115 xmms/util_addurl.c:134
+#: xmms/mainwin_dialogs.c:115 xmms/playlistwin_delete.c:104
+#: xmms/playlistwin_dialogs.c:189 xmms/util_addurl.c:134
 msgid "Cancel"
 msgstr "Annulla"
 
@@ -216,6 +219,7 @@ msgid "Repeat"
 msgstr "Esecuzione ciclica"
 
 #: General/ir/configure.c:30 prefs/prefs_options.c:266
+#: xmms/playlistwin_menu.c:227
 msgid "Playlist"
 msgstr "Lista di esecuzione"
 
@@ -564,6 +568,7 @@ msgid "_OK"
 msgstr ""
 
 #: Input/cdaudio/cddb.c:824 prefs/prefs_font.c:39
+#: xmms/playlistwin_dialogs.c:329 xmms/playlistwin_dialogs.c:369
 #, fuzzy
 msgid "_Cancel"
 msgstr "Annulla"
@@ -1209,6 +1214,16 @@ msgstr ""
 #, c-format
 msgid "PRE-BUFFERING: %dKB/%dKB"
 msgstr "PRE-BUFFERING: %dKB/%dKB"
+
+#: Input/mpg123/id3_frame_content.c:92 Input/mpg123/id3_frame_content.c:152
+#, fuzzy
+msgid "Remix"
+msgstr "(Remix)"
+
+#: Input/mpg123/id3_frame_content.c:97 Input/mpg123/id3_frame_content.c:154
+#, fuzzy
+msgid "Cover"
+msgstr "(Cover)"
 
 #: Input/mpg123/mpg123.c:29 Input/vorbis/fileinfo.c:82
 msgid "Blues"
@@ -2192,6 +2207,12 @@ msgstr "Modalità a tutto schermo per 3DFX"
 #, c-format
 msgid "OpenGL Spectrum analyzer %s"
 msgstr "Analizzatore di spettro OpenGL %s"
+
+#: Visualization/opengl_spectrum/window.c:103
+#: Visualization/opengl_spectrum/window.c:104
+#: vis/opengl_spectrum/opengl_spectrum.c:489
+msgid "OpenGL Spectrum analyzer"
+msgstr "Analizzatore di spettro OpenGL"
 
 #: Visualization/sanalyzer/spectrum.c:66
 #, c-format
@@ -3781,7 +3802,7 @@ msgstr "Lunghezza traccia:"
 msgid "Jump"
 msgstr "Salta"
 
-#: xmms/mainwin_dialogs.c:146
+#: xmms/mainwin_dialogs.c:146 xmms/playlistwin_dialogs.c:100
 msgid "Select directory to add:"
 msgstr "Scegli una directory da aggiungere:"
 
@@ -3874,10 +3895,284 @@ msgstr ""
 msgid "Move down"
 msgstr "Abbassa il volume"
 
-#: xmms/mainwin_queue.c:193
+#: xmms/mainwin_queue.c:193 xmms/playlistwin_menu.c:205
 #, fuzzy
 msgid "Remove"
 msgstr "/Rimuovi"
+
+#: xmms/mainwin_volume.c:36 xmms/mainwin_volume.c:218
+#, c-format
+msgid "VOLUME: %d%%"
+msgstr "VOLUME: %d%%"
+
+#: xmms/mainwin_volume.c:65 xmms/mainwin_volume.c:222
+#, c-format
+msgid "BALANCE: %d%% LEFT"
+msgstr "BILANCIAMENTO: %d%% SINISTRA"
+
+#: xmms/mainwin_volume.c:70 xmms/mainwin_volume.c:224
+msgid "BALANCE: CENTER"
+msgstr "BILANCIAMENTO: CENTRO"
+
+#: xmms/mainwin_volume.c:75 xmms/mainwin_volume.c:226
+#, c-format
+msgid "BALANCE: %d%% RIGHT"
+msgstr "BILANCIAMENTO: %d%% DESTRA"
+
+#: xmms/playlistwin_delete.c:39
+#, c-format
+msgid "Failed to delete \"%s\": %s."
+msgstr "Eliminazione non avvenuta \"%s\": %s."
+
+#: xmms/playlistwin_delete.c:53
+#, c-format
+msgid "%d of %d files successfully deleted."
+msgstr "%d di%d file eliminati correttamente."
+
+#: xmms/playlistwin_delete.c:57
+msgid "XMMS: Files deleted"
+msgstr "XMMS: file eliminati"
+
+#: xmms/playlistwin_delete.c:101
+msgid "XMMS: Delete files?"
+msgstr "XMMS: vuoi eliminare i file?"
+
+#: xmms/playlistwin_delete.c:109
+#, c-format
+msgid "Really delete %d files?"
+msgstr "Vuoi davvero eliminare %d file?"
+
+#: xmms/playlistwin_delete.c:111
+#, c-format
+msgid "Really delete: \"%s\"?"
+msgstr "Conferma eliminazione:\"%s\"?"
+
+#: xmms/playlistwin_dialogs.c:76
+msgid "Enter URL to add:"
+msgstr "Inserisci l'URL da aggiungere:"
+
+#: xmms/playlistwin_dialogs.c:135
+#, c-format
+msgid "Error writing playlist \"%s\": %s"
+msgstr "Errore salvando la lista di esecuzione \"%s\": %s"
+
+#: xmms/playlistwin_dialogs.c:137
+msgid "Unable to write playlist!"
+msgstr "Impossibile salvare la lista di esecuzione!"
+
+#: xmms/playlistwin_dialogs.c:186
+msgid "File exists!"
+msgstr "Il file esiste!"
+
+#: xmms/playlistwin_dialogs.c:188
+msgid "Overwrite"
+msgstr "Sovrascrivi"
+
+#: xmms/playlistwin_dialogs.c:192
+#, fuzzy, c-format
+msgid "%s already exists."
+msgstr "%s esiste già."
+
+#: xmms/playlistwin_dialogs.c:325
+msgid "Load playlist"
+msgstr "Carica lista di esecuzione"
+
+#: xmms/playlistwin_dialogs.c:330
+#, fuzzy
+msgid "_Load"
+msgstr "/Carica"
+
+#: xmms/playlistwin_dialogs.c:338 xmms/playlistwin_dialogs.c:380
+#, fuzzy
+msgid "Playlist file:"
+msgstr "Fine della lista di esecuzione"
+
+#: xmms/playlistwin_dialogs.c:365
+msgid "Save playlist"
+msgstr "Salva lista di esecuzione"
+
+#: xmms/playlistwin_dialogs.c:370
+#, fuzzy
+msgid "_Save"
+msgstr "Salva"
+
+#: xmms/playlistwin_dialogs.c:398
+#, fuzzy
+msgid "Format:"
+msgstr "Formato ID3:"
+
+#: xmms/playlistwin_dialogs.c:400
+msgid "M3U"
+msgstr ""
+
+#: xmms/playlistwin_dialogs.c:403
+msgid "PLS"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:127
+#, fuzzy
+msgid "By Title"
+msgstr "Titolo"
+
+#: xmms/playlistwin_menu.c:128
+#, fuzzy
+msgid "By Filename"
+msgstr "Nome file:"
+
+#: xmms/playlistwin_menu.c:129
+#, fuzzy
+msgid "By Path + Filename"
+msgstr "/Ordina la lista/Per percorso + nome del file"
+
+#: xmms/playlistwin_menu.c:130
+#, fuzzy
+msgid "By Date"
+msgstr "Data"
+
+#: xmms/playlistwin_menu.c:131
+#, fuzzy
+msgid "Sort List"
+msgstr "/Ordina la lista"
+
+#: xmms/playlistwin_menu.c:134
+#, fuzzy
+msgid "Sort By Title"
+msgstr "/Ordina la lista/Per titolo"
+
+#: xmms/playlistwin_menu.c:135
+#, fuzzy
+msgid "Sort By Filename"
+msgstr "/Ordina la lista/Per nome del file"
+
+#: xmms/playlistwin_menu.c:136
+#, fuzzy
+msgid "Sort By Path + Filename"
+msgstr "/Ordina la lista/Per percorso + nome del file"
+
+#: xmms/playlistwin_menu.c:137
+#, fuzzy
+msgid "Sort By Date"
+msgstr "/Ordina la lista/Per data"
+
+#: xmms/playlistwin_menu.c:138
+#, fuzzy
+msgid "Randomize"
+msgstr "/Ordina la lista in maniera casuale"
+
+#: xmms/playlistwin_menu.c:139 xmms/playlistwin_menu.c:218
+#, fuzzy
+msgid "Selection"
+msgstr "/Selezione"
+
+#: xmms/playlistwin_menu.c:142
+#, fuzzy
+msgid "Randomize List"
+msgstr "/Ordina la lista in maniera casuale"
+
+#: xmms/playlistwin_menu.c:143
+#, fuzzy
+msgid "Reverse List"
+msgstr "/Inverti la lista"
+
+#: xmms/playlistwin_menu.c:175
+#, fuzzy
+msgid "Remove Dead Files"
+msgstr "/Elimina i file mancanti"
+
+#: xmms/playlistwin_menu.c:176
+#, fuzzy
+msgid "Physically Delete Files"
+msgstr "/Elimina fisicamente i file"
+
+#: xmms/playlistwin_menu.c:187
+#, fuzzy
+msgid "View File Info"
+msgstr "/Informazioni sul file"
+
+#: xmms/playlistwin_menu.c:188
+#, fuzzy
+msgid "Queue - Unqueue"
+msgstr "/Esecuzione/Coda - rimovi dalla coda"
+
+#: xmms/playlistwin_menu.c:189
+msgid "Queue manager"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:194
+#, fuzzy
+msgid "File"
+msgstr "File"
+
+#: xmms/playlistwin_menu.c:195
+#, fuzzy
+msgid "Directory"
+msgstr "Directory:"
+
+#: xmms/playlistwin_menu.c:196
+msgid "Url"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:197 xmms/util_filebrowser.c:440
+msgid "Add"
+msgstr "Aggiungi"
+
+#: xmms/playlistwin_menu.c:200
+#, fuzzy
+msgid "Selected"
+msgstr "/Rimuovi/Selezione"
+
+#: xmms/playlistwin_menu.c:201
+msgid "Crop"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:202
+#, fuzzy
+msgid "All"
+msgstr "Alt"
+
+#: xmms/playlistwin_menu.c:203
+msgid "Misc"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:208
+#, fuzzy
+msgid "Select All"
+msgstr "/Selezione/Seleziona tutto"
+
+#: xmms/playlistwin_menu.c:209
+#, fuzzy
+msgid "Select None"
+msgstr "/Selezione"
+
+#: xmms/playlistwin_menu.c:210
+#, fuzzy
+msgid "Invert Selection"
+msgstr "/Ordina la selezione"
+
+#: xmms/playlistwin_menu.c:214
+#, fuzzy
+msgid "Read Extended Info"
+msgstr "/Selezione/Leggi informazioni estese"
+
+#: xmms/playlistwin_menu.c:220
+#, fuzzy
+msgid "Sort"
+msgstr "/Ordina"
+
+#: xmms/playlistwin_menu.c:224
+#, fuzzy
+msgid "Load List"
+msgstr "Carica i file"
+
+#: xmms/playlistwin_menu.c:225
+#, fuzzy
+msgid "Save List"
+msgstr "Salva lista di esecuzione"
+
+#: xmms/playlistwin_menu.c:226
+#, fuzzy
+msgid "New List"
+msgstr "/Lista di esecuzione/Nuova"
 
 #: xmms/skinwin.c:55
 msgid "Skin selector"
@@ -3915,10 +4210,6 @@ msgstr "Aggiungi i file selezionati"
 msgid "Add all files in directory"
 msgstr "Aggiungi tutti i file nella directory"
 
-#: xmms/util_filebrowser.c:440
-msgid "Add"
-msgstr "Aggiungi"
-
 #: xmms/vis_host_control.c:56
 #, c-format
 msgid "Unable to start %s: it was terminated by signal %d."
@@ -3948,10 +4239,6 @@ msgstr ""
 #: vis/main.c:228
 msgid "The visualizer failed to start.\n"
 msgstr ""
-
-#: vis/opengl_spectrum/opengl_spectrum.c:489
-msgid "OpenGL Spectrum analyzer"
-msgstr "Analizzatore di spettro OpenGL"
 
 #: vis/opengl_spectrum/opengl_spectrum.c:490
 #, fuzzy
@@ -4393,9 +4680,6 @@ msgstr "Analizzatore di spettro OpenGL %s"
 #~ msgid "/Play Location"
 #~ msgstr "/Suona locazione"
 
-#~ msgid "/View File Info"
-#~ msgstr "/Informazioni sul file"
-
 #~ msgid "/Main Window"
 #~ msgstr "/Finestra principale"
 
@@ -4459,24 +4743,6 @@ msgstr "Analizzatore di spettro OpenGL %s"
 #~ msgid "/Exit"
 #~ msgstr "/Uscita"
 
-#~ msgid "Files"
-#~ msgstr "File"
-
-#, c-format
-#~ msgid "VOLUME: %d%%"
-#~ msgstr "VOLUME: %d%%"
-
-#, c-format
-#~ msgid "BALANCE: %d%% LEFT"
-#~ msgstr "BILANCIAMENTO: %d%% SINISTRA"
-
-#~ msgid "BALANCE: CENTER"
-#~ msgstr "BILANCIAMENTO: CENTRO"
-
-#, c-format
-#~ msgid "BALANCE: %d%% RIGHT"
-#~ msgstr "BILANCIAMENTO: %d%% DESTRA"
-
 #, c-format
 #~ msgid ""
 #~ "Sorry, your GTK+ version (%d.%d.%d) doesn't work with XMMS.\n"
@@ -4487,24 +4753,6 @@ msgstr "Analizzatore di spettro OpenGL %s"
 
 #~ msgid "X Multimedia System"
 #~ msgstr "X Multimedia System"
-
-#~ msgid "/Sort List"
-#~ msgstr "/Ordina la lista"
-
-#~ msgid "/Sort List/By Title"
-#~ msgstr "/Ordina la lista/Per titolo"
-
-#~ msgid "/Sort List/By Filename"
-#~ msgstr "/Ordina la lista/Per nome del file"
-
-#~ msgid "/Sort List/By Path + Filename"
-#~ msgstr "/Ordina la lista/Per percorso + nome del file"
-
-#~ msgid "/Sort List/By Date"
-#~ msgstr "/Ordina la lista/Per data"
-
-#~ msgid "/Selection"
-#~ msgstr "/Selezione"
 
 #, fuzzy
 #~ msgid "/Selection/Sort By Title"
@@ -4526,24 +4774,8 @@ msgstr "Analizzatore di spettro OpenGL %s"
 #~ msgid "/Selection/Randomize"
 #~ msgstr "/Selezione/-"
 
-#~ msgid "/Randomize List"
-#~ msgstr "/Ordina la lista in maniera casuale"
-
-#~ msgid "/Reverse List"
-#~ msgstr "/Inverti la lista"
-
 #~ msgid "/By extension"
 #~ msgstr "/Per estensione"
-
-#~ msgid "/Remove Dead Files"
-#~ msgstr "/Elimina i file mancanti"
-
-#~ msgid "/Physically Delete Files"
-#~ msgstr "/Elimina fisicamente i file"
-
-#, fuzzy
-#~ msgid "/Queue - Unqueue"
-#~ msgstr "/Esecuzione/Coda - rimovi dalla coda"
 
 #~ msgid "/Add"
 #~ msgstr "/Aggiungi"
@@ -4560,9 +4792,6 @@ msgstr "Analizzatore di spettro OpenGL %s"
 #~ msgid "/Remove"
 #~ msgstr "/Rimuovi"
 
-#~ msgid "/Remove/Selected"
-#~ msgstr "/Rimuovi/Selezione"
-
 #~ msgid "/Remove/Crop"
 #~ msgstr "/Rimuovi/Tutto tranne la selezione"
 
@@ -4571,9 +4800,6 @@ msgstr "Analizzatore di spettro OpenGL %s"
 
 #~ msgid "/Remove/Misc"
 #~ msgstr "/Rimuovi/Miscellanea"
-
-#~ msgid "/Selection/Select All"
-#~ msgstr "/Selezione/Seleziona tutto"
 
 #~ msgid "/Selection/Select None"
 #~ msgstr "/Selezione/Deseleziona tutto"
@@ -4584,12 +4810,6 @@ msgstr "Analizzatore di spettro OpenGL %s"
 #~ msgid "/Selection/-"
 #~ msgstr "/Selezione/-"
 
-#~ msgid "/Selection/Read Extended Info"
-#~ msgstr "/Selezione/Leggi informazioni estese"
-
-#~ msgid "/Sort"
-#~ msgstr "/Ordina"
-
 #~ msgid "/Playlist"
 #~ msgstr "/Lista di esecuzione"
 
@@ -4599,65 +4819,14 @@ msgstr "Analizzatore di spettro OpenGL %s"
 #~ msgid "/Playlist/Save List"
 #~ msgstr "/Lista di esecuzione/Salva"
 
-#~ msgid "/Playlist/New List"
-#~ msgstr "/Lista di esecuzione/Nuova"
-
-#~ msgid "Enter URL to add:"
-#~ msgstr "Inserisci l'URL da aggiungere:"
-
-#~ msgid "Unable to write playlist!"
-#~ msgstr "Impossibile salvare la lista di esecuzione!"
-
-#, c-format
-#~ msgid "Error writing playlist \"%s\": %s"
-#~ msgstr "Errore salvando la lista di esecuzione \"%s\": %s"
-
-#~ msgid "File exists!"
-#~ msgstr "Il file esiste!"
-
-#, fuzzy, c-format
-#~ msgid "%s already exists."
-#~ msgstr "%s esiste già."
-
-#~ msgid "Overwrite"
-#~ msgstr "Sovrascrivi"
-
 #~ msgid "Unable to save playlist"
 #~ msgstr "Impossibile salvare la lista di esecuzione"
-
-#~ msgid "Load playlist"
-#~ msgstr "Carica lista di esecuzione"
-
-#~ msgid "Save playlist"
-#~ msgstr "Salva lista di esecuzione"
 
 #~ msgid "Save options"
 #~ msgstr "Salva le opzioni"
 
 #~ msgid "Determine file type:"
 #~ msgstr "Determina il tipo di file"
-
-#, c-format
-#~ msgid "Failed to delete \"%s\": %s."
-#~ msgstr "Eliminazione non avvenuta \"%s\": %s."
-
-#, c-format
-#~ msgid "%d of %d files successfully deleted."
-#~ msgstr "%d di%d file eliminati correttamente."
-
-#~ msgid "XMMS: Files deleted"
-#~ msgstr "XMMS: file eliminati"
-
-#~ msgid "XMMS: Delete files?"
-#~ msgstr "XMMS: vuoi eliminare i file?"
-
-#, c-format
-#~ msgid "Really delete %d files?"
-#~ msgstr "Vuoi davvero eliminare %d file?"
-
-#, c-format
-#~ msgid "Really delete: \"%s\"?"
-#~ msgstr "Conferma eliminazione:\"%s\"?"
 
 #~ msgid "XMMS Playlist"
 #~ msgstr "Lista di esecuzione di XMMS"
@@ -4676,9 +4845,6 @@ msgstr "Analizzatore di spettro OpenGL %s"
 
 #~ msgid "Song change"
 #~ msgstr "Cambia Canzone"
-
-#~ msgid "Playlist end"
-#~ msgstr "Fine della lista di esecuzione"
 
 #~ msgid ""
 #~ "Shell-command to run when xmms changes song.  It can optionally include "
@@ -4733,9 +4899,6 @@ msgstr "Analizzatore di spettro OpenGL %s"
 #~ "Se hai un sistema linux basato su libc5 e hai installato GLIB & GTK+ "
 #~ "prima\n"
 #~ "di LinuxThreads devi ricompilare GLIB & GTK+\n"
-
-#~ msgid "/Sort Selection"
-#~ msgstr "/Ordina la selezione"
 
 #~ msgid "Unknown filetype for %s"
 #~ msgstr "Tipo di file sconosciuto per %s"
@@ -4807,9 +4970,6 @@ msgstr "Analizzatore di spettro OpenGL %s"
 #~ msgid "IDCin Play"
 #~ msgstr "Suona IDCin"
 
-#~ msgid "Alt"
-#~ msgstr "Alt"
-
 #~ msgid "Radio:"
 #~ msgstr "Radio:"
 
@@ -4857,12 +5017,6 @@ msgstr "Analizzatore di spettro OpenGL %s"
 
 #~ msgid " Close "
 #~ msgstr " Chiudi "
-
-#~ msgid "(Remix)"
-#~ msgstr "(Remix)"
-
-#~ msgid "(Cover)"
-#~ msgstr "(Cover)"
 
 #~ msgid ""
 #~ "\n"

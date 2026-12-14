@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: th-x\n"
 "Report-Msgid-Bugs-To: http://bugs.xmms.org\n"
-"POT-Creation-Date: 2026-12-14 21:27+0800\n"
+"POT-Creation-Date: 2026-12-14 22:48+0800\n"
 "PO-Revision-Date: 2004-01-18 16:25+0700\n"
 "Last-Translator: Supphachoke Suntiwichaya <mrchoke@opentle.org>\n"
 "Language-Team: Thai <l10n@opentle.org>\n"
@@ -59,7 +59,9 @@ msgstr "เกี่ยวกับปลั๊กอินเสียงก้
 #: xmms/eq_presets_dialog.c:347 xmms/eq_presets_dialog.c:360
 #: xmms/eq_presets_dialog.c:382 xmms/eq_presets_dialog.c:406
 #: xmms/eq_configure.c:150 xmms/input.c:249 xmms/mainwin_idle.c:34
-#: xmms/util_addurl.c:118 xmms/vis_host_control.c:63 xmms/vis_host_control.c:83
+#: xmms/playlistwin_delete.c:57 xmms/playlistwin_delete.c:103
+#: xmms/playlistwin_dialogs.c:139 xmms/util_addurl.c:118
+#: xmms/vis_host_control.c:63 xmms/vis_host_control.c:83
 msgid "OK"
 msgstr ""
 
@@ -95,7 +97,8 @@ msgstr "เสียงก้องรอบทิศทาง"
 #: prefs/prefs_window.c:171 xmms/eq_presets_dialog.c:347
 #: xmms/eq_presets_dialog.c:360 xmms/eq_presets_dialog.c:382
 #: xmms/eq_presets_dialog.c:406 xmms/eq_configure.c:153
-#: xmms/mainwin_dialogs.c:115 xmms/util_addurl.c:134
+#: xmms/mainwin_dialogs.c:115 xmms/playlistwin_delete.c:104
+#: xmms/playlistwin_dialogs.c:189 xmms/util_addurl.c:134
 msgid "Cancel"
 msgstr "ยกเลิก"
 
@@ -214,6 +217,7 @@ msgid "Repeat"
 msgstr "เล่นวนซ้ำ"
 
 #: General/ir/configure.c:30 prefs/prefs_options.c:266
+#: xmms/playlistwin_menu.c:227
 msgid "Playlist"
 msgstr "รายการเพลง"
 
@@ -556,6 +560,7 @@ msgid "_OK"
 msgstr ""
 
 #: Input/cdaudio/cddb.c:824 prefs/prefs_font.c:39
+#: xmms/playlistwin_dialogs.c:329 xmms/playlistwin_dialogs.c:369
 #, fuzzy
 msgid "_Cancel"
 msgstr "ยกเลิก"
@@ -1199,6 +1204,16 @@ msgstr ""
 #, c-format
 msgid "PRE-BUFFERING: %dKB/%dKB"
 msgstr "ก่อนการบัฟเฟอร์: %dกิโลไบต์/%dกิโลไบต์"
+
+#: Input/mpg123/id3_frame_content.c:92 Input/mpg123/id3_frame_content.c:152
+#, fuzzy
+msgid "Remix"
+msgstr " (รีมิกซ์)"
+
+#: Input/mpg123/id3_frame_content.c:97 Input/mpg123/id3_frame_content.c:154
+#, fuzzy
+msgid "Cover"
+msgstr " (ครอบคลุม)"
 
 #: Input/mpg123/mpg123.c:29 Input/vorbis/fileinfo.c:82
 msgid "Blues"
@@ -2185,6 +2200,12 @@ msgstr "โหมดมุมมองเต็มจอ 3DFX"
 #, c-format
 msgid "OpenGL Spectrum analyzer %s"
 msgstr "ตัววิเคราะห์สเปกตรัม OpenGL %s"
+
+#: Visualization/opengl_spectrum/window.c:103
+#: Visualization/opengl_spectrum/window.c:104
+#: vis/opengl_spectrum/opengl_spectrum.c:489
+msgid "OpenGL Spectrum analyzer"
+msgstr "ตัววิเคราะห์สเปกตรัม OpenGL"
 
 #: Visualization/sanalyzer/spectrum.c:66
 #, c-format
@@ -3743,7 +3764,7 @@ msgstr "ความยาวแทร็ค:"
 msgid "Jump"
 msgstr "ไปที่"
 
-#: xmms/mainwin_dialogs.c:146
+#: xmms/mainwin_dialogs.c:146 xmms/playlistwin_dialogs.c:100
 msgid "Select directory to add:"
 msgstr "เลือกไดเรกทอรีที่จะเพิ่ม:"
 
@@ -3834,10 +3855,285 @@ msgstr ""
 msgid "Move down"
 msgstr "ลดระดับเสียง"
 
-#: xmms/mainwin_queue.c:193
+#: xmms/mainwin_queue.c:193 xmms/playlistwin_menu.c:205
 #, fuzzy
 msgid "Remove"
 msgstr "/ลบ"
+
+#: xmms/mainwin_volume.c:36 xmms/mainwin_volume.c:218
+#, c-format
+msgid "VOLUME: %d%%"
+msgstr "ระดับเสียง: %d%%"
+
+#: xmms/mainwin_volume.c:65 xmms/mainwin_volume.c:222
+#, c-format
+msgid "BALANCE: %d%% LEFT"
+msgstr "ความสมดุลเสียง: %d%% ทางซ้าย"
+
+#: xmms/mainwin_volume.c:70 xmms/mainwin_volume.c:224
+msgid "BALANCE: CENTER"
+msgstr "ความสมดุลเสียง: ตรงกลาง"
+
+#: xmms/mainwin_volume.c:75 xmms/mainwin_volume.c:226
+#, c-format
+msgid "BALANCE: %d%% RIGHT"
+msgstr "ความสมดุลเสียง: %d%% ทางขวา"
+
+#: xmms/playlistwin_delete.c:39
+#, c-format
+msgid "Failed to delete \"%s\": %s."
+msgstr "ไม่สามารถลบ \"%s\": %s."
+
+#: xmms/playlistwin_delete.c:53
+#, c-format
+msgid "%d of %d files successfully deleted."
+msgstr "ลบ %d ของไฟล์ %d สำเร็จ"
+
+#: xmms/playlistwin_delete.c:57
+msgid "XMMS: Files deleted"
+msgstr "XMMS: ไฟล์ถูกลบ"
+
+#: xmms/playlistwin_delete.c:101
+msgid "XMMS: Delete files?"
+msgstr "XMMS: ลบไฟล์ใช่หรือไม่"
+
+#: xmms/playlistwin_delete.c:109
+#, c-format
+msgid "Really delete %d files?"
+msgstr "จะลบไฟล์ %d จริงหรือไม่?"
+
+#: xmms/playlistwin_delete.c:111
+#, c-format
+msgid "Really delete: \"%s\"?"
+msgstr "จะลบ \"%s\" จริงหรือไม่?"
+
+#: xmms/playlistwin_dialogs.c:76
+msgid "Enter URL to add:"
+msgstr "ใส่ URL เพื่อเพิ่ม:"
+
+#: xmms/playlistwin_dialogs.c:135
+#, c-format
+msgid "Error writing playlist \"%s\": %s"
+msgstr "เกิดความผิดพลาดในการเขียนรายการเพลง \"%s\": %s"
+
+#: xmms/playlistwin_dialogs.c:137
+msgid "Unable to write playlist!"
+msgstr "ไม่สามารถบันทึกรายการเพลง!"
+
+#: xmms/playlistwin_dialogs.c:186
+msgid "File exists!"
+msgstr "มีไฟล์นี้อยู่แล้ว!"
+
+#: xmms/playlistwin_dialogs.c:188
+msgid "Overwrite"
+msgstr "เขียนทับ"
+
+#: xmms/playlistwin_dialogs.c:192
+#, c-format
+msgid "%s already exists."
+msgstr "%s นั้นมีอยู่แล้ว "
+
+#: xmms/playlistwin_dialogs.c:325
+msgid "Load playlist"
+msgstr "โหลดรายการเพลง"
+
+#: xmms/playlistwin_dialogs.c:330
+#, fuzzy
+msgid "_Load"
+msgstr "/โหลด"
+
+#: xmms/playlistwin_dialogs.c:338 xmms/playlistwin_dialogs.c:380
+#, fuzzy
+msgid "Playlist file:"
+msgstr "การจบรายการเพลง"
+
+#: xmms/playlistwin_dialogs.c:365
+msgid "Save playlist"
+msgstr "บันทึกรายการเพลง"
+
+#: xmms/playlistwin_dialogs.c:370
+#, fuzzy
+msgid "_Save"
+msgstr "บันทึก"
+
+#: xmms/playlistwin_dialogs.c:398
+#, fuzzy
+msgid "Format:"
+msgstr "รูปแบบ ID3:"
+
+#: xmms/playlistwin_dialogs.c:400
+msgid "M3U"
+msgstr ""
+
+#: xmms/playlistwin_dialogs.c:403
+msgid "PLS"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:127
+#, fuzzy
+msgid "By Title"
+msgstr "ชื่อเพลง"
+
+#: xmms/playlistwin_menu.c:128
+#, fuzzy
+msgid "By Filename"
+msgstr "ชื่อไฟล์:"
+
+#: xmms/playlistwin_menu.c:129
+#, fuzzy
+msgid "By Path + Filename"
+msgstr "/เรียงลำดับรายการ/ตามพาธ + ชื่อไฟล์"
+
+#: xmms/playlistwin_menu.c:130
+#, fuzzy
+msgid "By Date"
+msgstr "วันที่"
+
+#: xmms/playlistwin_menu.c:131
+#, fuzzy
+msgid "Sort List"
+msgstr "/เรียงลำดับรายการ"
+
+#: xmms/playlistwin_menu.c:134
+#, fuzzy
+msgid "Sort By Title"
+msgstr "/เรียงลำดับรายการ/ตามชื่อเพลง"
+
+#: xmms/playlistwin_menu.c:135
+#, fuzzy
+msgid "Sort By Filename"
+msgstr "/เรียงลำดับรายการ/ตามชื่อไฟล์"
+
+#: xmms/playlistwin_menu.c:136
+#, fuzzy
+msgid "Sort By Path + Filename"
+msgstr "/เรียงลำดับรายการ/ตามพาธ + ชื่อไฟล์"
+
+#: xmms/playlistwin_menu.c:137
+#, fuzzy
+msgid "Sort By Date"
+msgstr "/เรียงลำดับรายการ/ตามวันที่"
+
+#: xmms/playlistwin_menu.c:138
+#, fuzzy
+msgid "Randomize"
+msgstr "/รายการแบบสุ่ม"
+
+#: xmms/playlistwin_menu.c:139 xmms/playlistwin_menu.c:218
+#, fuzzy
+msgid "Selection"
+msgstr "/การเลือก"
+
+#: xmms/playlistwin_menu.c:142
+#, fuzzy
+msgid "Randomize List"
+msgstr "/รายการแบบสุ่ม"
+
+#: xmms/playlistwin_menu.c:143
+#, fuzzy
+msgid "Reverse List"
+msgstr "/รายการแบบย้อนกลับ"
+
+#: xmms/playlistwin_menu.c:175
+#, fuzzy
+msgid "Remove Dead Files"
+msgstr "/ลบไฟล์ที่ใช้ไม่ได้ออก"
+
+#: xmms/playlistwin_menu.c:176
+#, fuzzy
+msgid "Physically Delete Files"
+msgstr "/ลบไฟล์จริงที่อยู่ในระบบ"
+
+#: xmms/playlistwin_menu.c:187
+#, fuzzy
+msgid "View File Info"
+msgstr "/แสดงข้อมูลไฟล์"
+
+#: xmms/playlistwin_menu.c:188
+#, fuzzy
+msgid "Queue - Unqueue"
+msgstr "/เข้าคิว - ยกเลิกคิว"
+
+#: xmms/playlistwin_menu.c:189
+#, fuzzy
+msgid "Queue manager"
+msgstr "/เข้าคิว - ยกเลิกคิว"
+
+#: xmms/playlistwin_menu.c:194
+#, fuzzy
+msgid "File"
+msgstr "ไฟล์"
+
+#: xmms/playlistwin_menu.c:195
+#, fuzzy
+msgid "Directory"
+msgstr "ไดเรกทอรี:"
+
+#: xmms/playlistwin_menu.c:196
+msgid "Url"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:197 xmms/util_filebrowser.c:440
+msgid "Add"
+msgstr "เพิ่ม"
+
+#: xmms/playlistwin_menu.c:200
+#, fuzzy
+msgid "Selected"
+msgstr "/ลบ/ที่เลือกไว้"
+
+#: xmms/playlistwin_menu.c:201
+msgid "Crop"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:202
+#, fuzzy
+msgid "All"
+msgstr "Alt"
+
+#: xmms/playlistwin_menu.c:203
+msgid "Misc"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:208
+#, fuzzy
+msgid "Select All"
+msgstr "/การเลือก/เลือกทั้งหมด"
+
+#: xmms/playlistwin_menu.c:209
+#, fuzzy
+msgid "Select None"
+msgstr "/การเลือก"
+
+#: xmms/playlistwin_menu.c:210
+#, fuzzy
+msgid "Invert Selection"
+msgstr "/การเลือกการเรียงลำดับ"
+
+#: xmms/playlistwin_menu.c:214
+#, fuzzy
+msgid "Read Extended Info"
+msgstr "/การเลือก/อ่านข้อมูลส่วนขยาย"
+
+#: xmms/playlistwin_menu.c:220
+#, fuzzy
+msgid "Sort"
+msgstr "/เรียงลำดับ"
+
+#: xmms/playlistwin_menu.c:224
+#, fuzzy
+msgid "Load List"
+msgstr "โหลดไฟล์"
+
+#: xmms/playlistwin_menu.c:225
+#, fuzzy
+msgid "Save List"
+msgstr "บันทึกรายการเพลง"
+
+#: xmms/playlistwin_menu.c:226
+#, fuzzy
+msgid "New List"
+msgstr "/รายการเพลง/สร้างรายการใหม่"
 
 #: xmms/skinwin.c:55
 msgid "Skin selector"
@@ -3875,10 +4171,6 @@ msgstr "เพิ่มไฟล์ที่เลือก"
 msgid "Add all files in directory"
 msgstr "เพิ่มไฟล์ในไดเร็กทอรี"
 
-#: xmms/util_filebrowser.c:440
-msgid "Add"
-msgstr "เพิ่ม"
-
 #: xmms/vis_host_control.c:56
 #, c-format
 msgid "Unable to start %s: it was terminated by signal %d."
@@ -3908,10 +4200,6 @@ msgstr ""
 #: vis/main.c:228
 msgid "The visualizer failed to start.\n"
 msgstr ""
-
-#: vis/opengl_spectrum/opengl_spectrum.c:489
-msgid "OpenGL Spectrum analyzer"
-msgstr "ตัววิเคราะห์สเปกตรัม OpenGL"
 
 #: vis/opengl_spectrum/opengl_spectrum.c:490
 #, fuzzy
@@ -4362,9 +4650,6 @@ msgstr "ตัววิเคราะห์สเปกตรัม OpenGL %s"
 #~ msgid "/Play Location"
 #~ msgstr "/เล่นจากที่เก็บบนเว็บ"
 
-#~ msgid "/View File Info"
-#~ msgstr "/แสดงข้อมูลไฟล์"
-
 #~ msgid "/Main Window"
 #~ msgstr "/หน้าต่างหลัก"
 
@@ -4428,24 +4713,6 @@ msgstr "ตัววิเคราะห์สเปกตรัม OpenGL %s"
 #~ msgid "/Exit"
 #~ msgstr "/ออกจากโปรแกรม"
 
-#~ msgid "Files"
-#~ msgstr "ไฟล์"
-
-#, c-format
-#~ msgid "VOLUME: %d%%"
-#~ msgstr "ระดับเสียง: %d%%"
-
-#, c-format
-#~ msgid "BALANCE: %d%% LEFT"
-#~ msgstr "ความสมดุลเสียง: %d%% ทางซ้าย"
-
-#~ msgid "BALANCE: CENTER"
-#~ msgstr "ความสมดุลเสียง: ตรงกลาง"
-
-#, c-format
-#~ msgid "BALANCE: %d%% RIGHT"
-#~ msgstr "ความสมดุลเสียง: %d%% ทางขวา"
-
 #~ msgid "GLib does not support threads."
 #~ msgstr "GLib ไม่สนับสนุน threads"
 
@@ -4459,24 +4726,6 @@ msgstr "ตัววิเคราะห์สเปกตรัม OpenGL %s"
 
 #~ msgid "X Multimedia System"
 #~ msgstr "ระบบมัลติมีเดียบน X"
-
-#~ msgid "/Sort List"
-#~ msgstr "/เรียงลำดับรายการ"
-
-#~ msgid "/Sort List/By Title"
-#~ msgstr "/เรียงลำดับรายการ/ตามชื่อเพลง"
-
-#~ msgid "/Sort List/By Filename"
-#~ msgstr "/เรียงลำดับรายการ/ตามชื่อไฟล์"
-
-#~ msgid "/Sort List/By Path + Filename"
-#~ msgstr "/เรียงลำดับรายการ/ตามพาธ + ชื่อไฟล์"
-
-#~ msgid "/Sort List/By Date"
-#~ msgstr "/เรียงลำดับรายการ/ตามวันที่"
-
-#~ msgid "/Selection"
-#~ msgstr "/การเลือก"
 
 #, fuzzy
 #~ msgid "/Selection/Sort By Title"
@@ -4498,27 +4747,8 @@ msgstr "ตัววิเคราะห์สเปกตรัม OpenGL %s"
 #~ msgid "/Selection/Randomize"
 #~ msgstr "/การเลือก/-"
 
-#~ msgid "/Randomize List"
-#~ msgstr "/รายการแบบสุ่ม"
-
-#~ msgid "/Reverse List"
-#~ msgstr "/รายการแบบย้อนกลับ"
-
 #~ msgid "/By extension"
 #~ msgstr "/โดยการขยาย"
-
-#~ msgid "/Remove Dead Files"
-#~ msgstr "/ลบไฟล์ที่ใช้ไม่ได้ออก"
-
-#~ msgid "/Physically Delete Files"
-#~ msgstr "/ลบไฟล์จริงที่อยู่ในระบบ"
-
-#~ msgid "/Queue - Unqueue"
-#~ msgstr "/เข้าคิว - ยกเลิกคิว"
-
-#, fuzzy
-#~ msgid "/Queue manager"
-#~ msgstr "/เข้าคิว - ยกเลิกคิว"
 
 #~ msgid "/Add"
 #~ msgstr "/เพิ่ม"
@@ -4535,9 +4765,6 @@ msgstr "ตัววิเคราะห์สเปกตรัม OpenGL %s"
 #~ msgid "/Remove"
 #~ msgstr "/ลบ"
 
-#~ msgid "/Remove/Selected"
-#~ msgstr "/ลบ/ที่เลือกไว้"
-
 #~ msgid "/Remove/Crop"
 #~ msgstr "/ลบ/ส่วนที่ไม่เลือก"
 
@@ -4546,9 +4773,6 @@ msgstr "ตัววิเคราะห์สเปกตรัม OpenGL %s"
 
 #~ msgid "/Remove/Misc"
 #~ msgstr "/ลบ/อื่นๆ"
-
-#~ msgid "/Selection/Select All"
-#~ msgstr "/การเลือก/เลือกทั้งหมด"
 
 #~ msgid "/Selection/Select None"
 #~ msgstr "/การเลือก/ไม่เลือก"
@@ -4559,12 +4783,6 @@ msgstr "ตัววิเคราะห์สเปกตรัม OpenGL %s"
 #~ msgid "/Selection/-"
 #~ msgstr "/การเลือก/-"
 
-#~ msgid "/Selection/Read Extended Info"
-#~ msgstr "/การเลือก/อ่านข้อมูลส่วนขยาย"
-
-#~ msgid "/Sort"
-#~ msgstr "/เรียงลำดับ"
-
 #~ msgid "/Playlist"
 #~ msgstr "/รายการเพลง"
 
@@ -4574,65 +4792,14 @@ msgstr "ตัววิเคราะห์สเปกตรัม OpenGL %s"
 #~ msgid "/Playlist/Save List"
 #~ msgstr "/รายการเพลง/บันทึกรายการ"
 
-#~ msgid "/Playlist/New List"
-#~ msgstr "/รายการเพลง/สร้างรายการใหม่"
-
-#~ msgid "Enter URL to add:"
-#~ msgstr "ใส่ URL เพื่อเพิ่ม:"
-
-#~ msgid "Unable to write playlist!"
-#~ msgstr "ไม่สามารถบันทึกรายการเพลง!"
-
-#, c-format
-#~ msgid "Error writing playlist \"%s\": %s"
-#~ msgstr "เกิดความผิดพลาดในการเขียนรายการเพลง \"%s\": %s"
-
-#~ msgid "File exists!"
-#~ msgstr "มีไฟล์นี้อยู่แล้ว!"
-
-#, c-format
-#~ msgid "%s already exists."
-#~ msgstr "%s นั้นมีอยู่แล้ว "
-
-#~ msgid "Overwrite"
-#~ msgstr "เขียนทับ"
-
 #~ msgid "Unable to save playlist"
 #~ msgstr "ไม่สามารถบันทึกรายการเพลง"
-
-#~ msgid "Load playlist"
-#~ msgstr "โหลดรายการเพลง"
-
-#~ msgid "Save playlist"
-#~ msgstr "บันทึกรายการเพลง"
 
 #~ msgid "Save options"
 #~ msgstr "บันทึกตัวเลือก"
 
 #~ msgid "Determine file type:"
 #~ msgstr "ตรวจสอบชนิดของไฟล์"
-
-#, c-format
-#~ msgid "Failed to delete \"%s\": %s."
-#~ msgstr "ไม่สามารถลบ \"%s\": %s."
-
-#, c-format
-#~ msgid "%d of %d files successfully deleted."
-#~ msgstr "ลบ %d ของไฟล์ %d สำเร็จ"
-
-#~ msgid "XMMS: Files deleted"
-#~ msgstr "XMMS: ไฟล์ถูกลบ"
-
-#~ msgid "XMMS: Delete files?"
-#~ msgstr "XMMS: ลบไฟล์ใช่หรือไม่"
-
-#, c-format
-#~ msgid "Really delete %d files?"
-#~ msgstr "จะลบไฟล์ %d จริงหรือไม่?"
-
-#, c-format
-#~ msgid "Really delete: \"%s\"?"
-#~ msgstr "จะลบ \"%s\" จริงหรือไม่?"
 
 #~ msgid "XMMS Playlist"
 #~ msgstr "รายการเพลง XMMS"
@@ -4652,9 +4819,6 @@ msgstr "ตัววิเคราะห์สเปกตรัม OpenGL %s"
 #~ msgid "Song change"
 #~ msgstr "การเปลี่ยนเพลง"
 
-#~ msgid "Playlist end"
-#~ msgstr "การจบรายการเพลง"
-
 #~ msgid ""
 #~ "Shell-command to run when xmms changes song.  It can optionally include "
 #~ "the string %%s which will be replaced by the new song title."
@@ -4667,9 +4831,6 @@ msgstr "ตัววิเคราะห์สเปกตรัม OpenGL %s"
 
 #~ msgid "Mmap mode"
 #~ msgstr "โหมด Mmap"
-
-#~ msgid "/Sort Selection"
-#~ msgstr "/การเลือกการเรียงลำดับ"
 
 #~ msgid "Unknown file type for %s"
 #~ msgstr "ไม่รู้จักชนิดไฟล์ %s "
@@ -4746,12 +4907,6 @@ msgstr "ตัววิเคราะห์สเปกตรัม OpenGL %s"
 #~ msgid "Detect files by content (instead of file extention)"
 #~ msgstr "ตรวจสอบไฟล์ตามข้อมูลภายใน (ดูจากนามสกุล)"
 
-#~ msgid " (Remix)"
-#~ msgstr " (รีมิกซ์)"
-
-#~ msgid " (Cover)"
-#~ msgstr " (ครอบคลุม)"
-
 #~ msgid "Effect/General Plugins"
 #~ msgstr "ปลั๊กอิน เอฟเฟ็กต์/พื้นฐาน"
 
@@ -4769,9 +4924,6 @@ msgstr "ตัววิเคราะห์สเปกตรัม OpenGL %s"
 
 #~ msgid "IDCin Play"
 #~ msgstr "เล่น IDCin"
-
-#~ msgid "Alt"
-#~ msgstr "Alt"
 
 #~ msgid "use Audiophile Gain"
 #~ msgstr "ใช้ Audiophile Gain"

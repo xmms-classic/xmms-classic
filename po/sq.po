@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: xmms 1.2.3\n"
 "Report-Msgid-Bugs-To: http://bugs.xmms.org\n"
-"POT-Creation-Date: 2026-12-14 21:27+0800\n"
+"POT-Creation-Date: 2026-12-14 22:48+0800\n"
 "PO-Revision-Date: 2002-06.11 20:30+0100\n"
 "Last-Translator: Naim Daka <naim70@freesurf.ch>\n"
 "Language-Team: Albanian <LL@li.org>\n"
@@ -58,7 +58,9 @@ msgstr "Në lidhje me Modulin e Echos"
 #: xmms/eq_presets_dialog.c:347 xmms/eq_presets_dialog.c:360
 #: xmms/eq_presets_dialog.c:382 xmms/eq_presets_dialog.c:406
 #: xmms/eq_configure.c:150 xmms/input.c:249 xmms/mainwin_idle.c:34
-#: xmms/util_addurl.c:118 xmms/vis_host_control.c:63 xmms/vis_host_control.c:83
+#: xmms/playlistwin_delete.c:57 xmms/playlistwin_delete.c:103
+#: xmms/playlistwin_dialogs.c:139 xmms/util_addurl.c:118
+#: xmms/vis_host_control.c:63 xmms/vis_host_control.c:83
 msgid "OK"
 msgstr ""
 
@@ -94,7 +96,8 @@ msgstr "Surround echo"
 #: prefs/prefs_window.c:171 xmms/eq_presets_dialog.c:347
 #: xmms/eq_presets_dialog.c:360 xmms/eq_presets_dialog.c:382
 #: xmms/eq_presets_dialog.c:406 xmms/eq_configure.c:153
-#: xmms/mainwin_dialogs.c:115 xmms/util_addurl.c:134
+#: xmms/mainwin_dialogs.c:115 xmms/playlistwin_delete.c:104
+#: xmms/playlistwin_dialogs.c:189 xmms/util_addurl.c:134
 msgid "Cancel"
 msgstr "Anulo"
 
@@ -213,6 +216,7 @@ msgid "Repeat"
 msgstr "Përsërite"
 
 #: General/ir/configure.c:30 prefs/prefs_options.c:266
+#: xmms/playlistwin_menu.c:227
 msgid "Playlist"
 msgstr "Çfaqe listën"
 
@@ -561,6 +565,7 @@ msgid "_OK"
 msgstr ""
 
 #: Input/cdaudio/cddb.c:824 prefs/prefs_font.c:39
+#: xmms/playlistwin_dialogs.c:329 xmms/playlistwin_dialogs.c:369
 #, fuzzy
 msgid "_Cancel"
 msgstr "Anulo"
@@ -1204,6 +1209,16 @@ msgstr ""
 #, c-format
 msgid "PRE-BUFFERING: %dKB/%dKB"
 msgstr "PARA-SHTYTËZIMI: %dKB/%dKB"
+
+#: Input/mpg123/id3_frame_content.c:92 Input/mpg123/id3_frame_content.c:152
+#, fuzzy
+msgid "Remix"
+msgstr " (Remix)"
+
+#: Input/mpg123/id3_frame_content.c:97 Input/mpg123/id3_frame_content.c:154
+#, fuzzy
+msgid "Cover"
+msgstr " (Mbulle)"
 
 #: Input/mpg123/mpg123.c:29 Input/vorbis/fileinfo.c:82
 msgid "Blues"
@@ -2205,6 +2220,12 @@ msgstr "Modë 3DFX në tërë sipërfaqen e ekranit"
 #, c-format
 msgid "OpenGL Spectrum analyzer %s"
 msgstr "Analizues i Spektrit OpenGL %s"
+
+#: Visualization/opengl_spectrum/window.c:103
+#: Visualization/opengl_spectrum/window.c:104
+#: vis/opengl_spectrum/opengl_spectrum.c:489
+msgid "OpenGL Spectrum analyzer"
+msgstr "Analizues i Spektrit OpenGL"
 
 #: Visualization/sanalyzer/spectrum.c:66
 #, c-format
@@ -3790,7 +3811,7 @@ msgstr "Gjatësia e Pistës:"
 msgid "Jump"
 msgstr "Kalo"
 
-#: xmms/mainwin_dialogs.c:146
+#: xmms/mainwin_dialogs.c:146 xmms/playlistwin_dialogs.c:100
 msgid "Select directory to add:"
 msgstr "Zgjedhni Repertorin për shtim:"
 
@@ -3883,10 +3904,284 @@ msgstr ""
 msgid "Move down"
 msgstr "Zbrite Vëllimin"
 
-#: xmms/mainwin_queue.c:193
+#: xmms/mainwin_queue.c:193 xmms/playlistwin_menu.c:205
 #, fuzzy
 msgid "Remove"
 msgstr "/Zhduki"
+
+#: xmms/mainwin_volume.c:36 xmms/mainwin_volume.c:218
+#, c-format
+msgid "VOLUME: %d%%"
+msgstr "VËLLIMI: %d%%"
+
+#: xmms/mainwin_volume.c:65 xmms/mainwin_volume.c:222
+#, c-format
+msgid "BALANCE: %d%% LEFT"
+msgstr "PESHORJA: %d%% MAJTASË"
+
+#: xmms/mainwin_volume.c:70 xmms/mainwin_volume.c:224
+msgid "BALANCE: CENTER"
+msgstr "PESHORJA: NË QENDËR"
+
+#: xmms/mainwin_volume.c:75 xmms/mainwin_volume.c:226
+#, c-format
+msgid "BALANCE: %d%% RIGHT"
+msgstr "PESHORJA: %d%% DJATHTAS"
+
+#: xmms/playlistwin_delete.c:39
+#, c-format
+msgid "Failed to delete \"%s\": %s."
+msgstr "E pa mundur shlyerja \"%s\":%s."
+
+#: xmms/playlistwin_delete.c:53
+#, c-format
+msgid "%d of %d files successfully deleted."
+msgstr "%d skedare nga %d janë shlyer me sukses."
+
+#: xmms/playlistwin_delete.c:57
+msgid "XMMS: Files deleted"
+msgstr "XMMS: Skedaret e Shlyera"
+
+#: xmms/playlistwin_delete.c:101
+msgid "XMMS: Delete files?"
+msgstr "XMMS: Shlyej Skedaret?"
+
+#: xmms/playlistwin_delete.c:109
+#, c-format
+msgid "Really delete %d files?"
+msgstr "Me të vërtet i shlyeni %d skedare?"
+
+#: xmms/playlistwin_delete.c:111
+#, c-format
+msgid "Really delete: \"%s\"?"
+msgstr "Me të vërtet i shlyeni: \"%s\"?"
+
+#: xmms/playlistwin_dialogs.c:76
+msgid "Enter URL to add:"
+msgstr "Hyni URL-in Shtesë:"
+
+#: xmms/playlistwin_dialogs.c:135
+#, c-format
+msgid "Error writing playlist \"%s\": %s"
+msgstr "Gabim gjatë leximit të listës \"%s\": %s"
+
+#: xmms/playlistwin_dialogs.c:137
+msgid "Unable to write playlist!"
+msgstr "I pa mundur shkrimi i listave lexuese!"
+
+#: xmms/playlistwin_dialogs.c:186
+msgid "File exists!"
+msgstr "Skedarja ekziston!"
+
+#: xmms/playlistwin_dialogs.c:188
+msgid "Overwrite"
+msgstr "Zëvendësoje"
+
+#: xmms/playlistwin_dialogs.c:192
+#, fuzzy, c-format
+msgid "%s already exists."
+msgstr "%s ekzsiton veqse."
+
+#: xmms/playlistwin_dialogs.c:325
+msgid "Load playlist"
+msgstr "Ngarkoje Listën Lexuese"
+
+#: xmms/playlistwin_dialogs.c:330
+#, fuzzy
+msgid "_Load"
+msgstr "/Ngarkoje"
+
+#: xmms/playlistwin_dialogs.c:338 xmms/playlistwin_dialogs.c:380
+#, fuzzy
+msgid "Playlist file:"
+msgstr "Mbarim i Listës së leximit"
+
+#: xmms/playlistwin_dialogs.c:365
+msgid "Save playlist"
+msgstr "Shpëtoje Listën Lexuese"
+
+#: xmms/playlistwin_dialogs.c:370
+#, fuzzy
+msgid "_Save"
+msgstr "Shpëtoje"
+
+#: xmms/playlistwin_dialogs.c:398
+#, fuzzy
+msgid "Format:"
+msgstr "Formë ID3:"
+
+#: xmms/playlistwin_dialogs.c:400
+msgid "M3U"
+msgstr ""
+
+#: xmms/playlistwin_dialogs.c:403
+msgid "PLS"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:127
+#, fuzzy
+msgid "By Title"
+msgstr "Titulli"
+
+#: xmms/playlistwin_menu.c:128
+#, fuzzy
+msgid "By Filename"
+msgstr "Emri i skedares:"
+
+#: xmms/playlistwin_menu.c:129
+#, fuzzy
+msgid "By Path + Filename"
+msgstr "/Radhite Listën/Simbas Shtegut + Emri i Skedares"
+
+#: xmms/playlistwin_menu.c:130
+#, fuzzy
+msgid "By Date"
+msgstr "Data"
+
+#: xmms/playlistwin_menu.c:131
+#, fuzzy
+msgid "Sort List"
+msgstr "/Radhite Listën"
+
+#: xmms/playlistwin_menu.c:134
+#, fuzzy
+msgid "Sort By Title"
+msgstr "/Radhite Listën/Simbas Titullit"
+
+#: xmms/playlistwin_menu.c:135
+#, fuzzy
+msgid "Sort By Filename"
+msgstr "/Radhite Listën/Simbas Emrit të Skedares"
+
+#: xmms/playlistwin_menu.c:136
+#, fuzzy
+msgid "Sort By Path + Filename"
+msgstr "/Radhite Listën/Simbas Shtegut + Emri i Skedares"
+
+#: xmms/playlistwin_menu.c:137
+#, fuzzy
+msgid "Sort By Date"
+msgstr "/Radhite Listën/Simbas Datës"
+
+#: xmms/playlistwin_menu.c:138
+#, fuzzy
+msgid "Randomize"
+msgstr "/Përzieje Listën"
+
+#: xmms/playlistwin_menu.c:139 xmms/playlistwin_menu.c:218
+#, fuzzy
+msgid "Selection"
+msgstr "/Zgjedhje"
+
+#: xmms/playlistwin_menu.c:142
+#, fuzzy
+msgid "Randomize List"
+msgstr "/Përzieje Listën"
+
+#: xmms/playlistwin_menu.c:143
+#, fuzzy
+msgid "Reverse List"
+msgstr "/Përmbyse Listën"
+
+#: xmms/playlistwin_menu.c:175
+#, fuzzy
+msgid "Remove Dead Files"
+msgstr "/Zhduki Skedaret e Vdekura"
+
+#: xmms/playlistwin_menu.c:176
+#, fuzzy
+msgid "Physically Delete Files"
+msgstr "/Skedaret e Vdekura Fizikishtë"
+
+#: xmms/playlistwin_menu.c:187
+#, fuzzy
+msgid "View File Info"
+msgstr "/Çfaqi Infomacionet mbi Skedaren"
+
+#: xmms/playlistwin_menu.c:188
+#, fuzzy
+msgid "Queue - Unqueue"
+msgstr "/Lexoje/Rradhitje - Çrathitje"
+
+#: xmms/playlistwin_menu.c:189
+msgid "Queue manager"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:194
+#, fuzzy
+msgid "File"
+msgstr "Skedaret"
+
+#: xmms/playlistwin_menu.c:195
+#, fuzzy
+msgid "Directory"
+msgstr "Repertori:"
+
+#: xmms/playlistwin_menu.c:196
+msgid "Url"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:197 xmms/util_filebrowser.c:440
+msgid "Add"
+msgstr "Shtoje"
+
+#: xmms/playlistwin_menu.c:200
+#, fuzzy
+msgid "Selected"
+msgstr "/Zhduki/Të Zgjedhurat"
+
+#: xmms/playlistwin_menu.c:201
+msgid "Crop"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:202
+#, fuzzy
+msgid "All"
+msgstr "Alt"
+
+#: xmms/playlistwin_menu.c:203
+msgid "Misc"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:208
+#, fuzzy
+msgid "Select All"
+msgstr "/Zgjedhje/Zgjedhi Gjitha"
+
+#: xmms/playlistwin_menu.c:209
+#, fuzzy
+msgid "Select None"
+msgstr "/Zgjedhje"
+
+#: xmms/playlistwin_menu.c:210
+#, fuzzy
+msgid "Invert Selection"
+msgstr "/Radhite Zgjedhjen"
+
+#: xmms/playlistwin_menu.c:214
+#, fuzzy
+msgid "Read Extended Info"
+msgstr "/Zgjedhje/Informacionin Lexues i Shtrirë"
+
+#: xmms/playlistwin_menu.c:220
+#, fuzzy
+msgid "Sort"
+msgstr "/Radhite"
+
+#: xmms/playlistwin_menu.c:224
+#, fuzzy
+msgid "Load List"
+msgstr "Ngarkoi skedaret"
+
+#: xmms/playlistwin_menu.c:225
+#, fuzzy
+msgid "Save List"
+msgstr "Shpëtoje Listën Lexuese"
+
+#: xmms/playlistwin_menu.c:226
+#, fuzzy
+msgid "New List"
+msgstr "/Lista Lexuese/Listë e Re"
 
 #: xmms/skinwin.c:55
 msgid "Skin selector"
@@ -3924,10 +4219,6 @@ msgstr "Shtoi skedaret e zgjedhura"
 msgid "Add all files in directory"
 msgstr "Shtoni të gjitha skedaret në repertor"
 
-#: xmms/util_filebrowser.c:440
-msgid "Add"
-msgstr "Shtoje"
-
 #: xmms/vis_host_control.c:56
 #, c-format
 msgid "Unable to start %s: it was terminated by signal %d."
@@ -3957,10 +4248,6 @@ msgstr ""
 #: vis/main.c:228
 msgid "The visualizer failed to start.\n"
 msgstr ""
-
-#: vis/opengl_spectrum/opengl_spectrum.c:489
-msgid "OpenGL Spectrum analyzer"
-msgstr "Analizues i Spektrit OpenGL"
 
 #: vis/opengl_spectrum/opengl_spectrum.c:490
 #, fuzzy
@@ -4413,9 +4700,6 @@ msgstr "Analizues i Spektrit OpenGL %s"
 #~ msgid "/Play Location"
 #~ msgstr "/Lexo Në Rrethinë"
 
-#~ msgid "/View File Info"
-#~ msgstr "/Çfaqi Infomacionet mbi Skedaren"
-
 #~ msgid "/Main Window"
 #~ msgstr "/Dritarja Kryesore"
 
@@ -4479,24 +4763,6 @@ msgstr "Analizues i Spektrit OpenGL %s"
 #~ msgid "/Exit"
 #~ msgstr "/Dalja"
 
-#~ msgid "Files"
-#~ msgstr "Skedaret"
-
-#, c-format
-#~ msgid "VOLUME: %d%%"
-#~ msgstr "VËLLIMI: %d%%"
-
-#, c-format
-#~ msgid "BALANCE: %d%% LEFT"
-#~ msgstr "PESHORJA: %d%% MAJTASË"
-
-#~ msgid "BALANCE: CENTER"
-#~ msgstr "PESHORJA: NË QENDËR"
-
-#, c-format
-#~ msgid "BALANCE: %d%% RIGHT"
-#~ msgstr "PESHORJA: %d%% DJATHTAS"
-
 #, c-format
 #~ msgid ""
 #~ "Sorry, your GTK+ version (%d.%d.%d) doesn't work with XMMS.\n"
@@ -4507,24 +4773,6 @@ msgstr "Analizues i Spektrit OpenGL %s"
 
 #~ msgid "X Multimedia System"
 #~ msgstr "X Multimedia Sistem"
-
-#~ msgid "/Sort List"
-#~ msgstr "/Radhite Listën"
-
-#~ msgid "/Sort List/By Title"
-#~ msgstr "/Radhite Listën/Simbas Titullit"
-
-#~ msgid "/Sort List/By Filename"
-#~ msgstr "/Radhite Listën/Simbas Emrit të Skedares"
-
-#~ msgid "/Sort List/By Path + Filename"
-#~ msgstr "/Radhite Listën/Simbas Shtegut + Emri i Skedares"
-
-#~ msgid "/Sort List/By Date"
-#~ msgstr "/Radhite Listën/Simbas Datës"
-
-#~ msgid "/Selection"
-#~ msgstr "/Zgjedhje"
 
 #, fuzzy
 #~ msgid "/Selection/Sort By Title"
@@ -4546,24 +4794,8 @@ msgstr "Analizues i Spektrit OpenGL %s"
 #~ msgid "/Selection/Randomize"
 #~ msgstr "/Zgjedhje/-"
 
-#~ msgid "/Randomize List"
-#~ msgstr "/Përzieje Listën"
-
-#~ msgid "/Reverse List"
-#~ msgstr "/Përmbyse Listën"
-
 #~ msgid "/By extension"
 #~ msgstr "/Mes shtrirjes"
-
-#~ msgid "/Remove Dead Files"
-#~ msgstr "/Zhduki Skedaret e Vdekura"
-
-#~ msgid "/Physically Delete Files"
-#~ msgstr "/Skedaret e Vdekura Fizikishtë"
-
-#, fuzzy
-#~ msgid "/Queue - Unqueue"
-#~ msgstr "/Lexoje/Rradhitje - Çrathitje"
 
 #~ msgid "/Add"
 #~ msgstr "/Shtoje"
@@ -4580,9 +4812,6 @@ msgstr "Analizues i Spektrit OpenGL %s"
 #~ msgid "/Remove"
 #~ msgstr "/Zhduki"
 
-#~ msgid "/Remove/Selected"
-#~ msgstr "/Zhduki/Të Zgjedhurat"
-
 #~ msgid "/Remove/Crop"
 #~ msgstr "/Zhduki/Të pa Zgjedhurat"
 
@@ -4591,9 +4820,6 @@ msgstr "Analizues i Spektrit OpenGL %s"
 
 #~ msgid "/Remove/Misc"
 #~ msgstr "/Zhduki/Të Ndryshmet"
-
-#~ msgid "/Selection/Select All"
-#~ msgstr "/Zgjedhje/Zgjedhi Gjitha"
 
 #~ msgid "/Selection/Select None"
 #~ msgstr "/Zgjedhje/Zgjedhe Asnjërën"
@@ -4604,12 +4830,6 @@ msgstr "Analizues i Spektrit OpenGL %s"
 #~ msgid "/Selection/-"
 #~ msgstr "/Zgjedhje/-"
 
-#~ msgid "/Selection/Read Extended Info"
-#~ msgstr "/Zgjedhje/Informacionin Lexues i Shtrirë"
-
-#~ msgid "/Sort"
-#~ msgstr "/Radhite"
-
 #~ msgid "/Playlist"
 #~ msgstr "/Lista Lexuese"
 
@@ -4619,65 +4839,14 @@ msgstr "Analizues i Spektrit OpenGL %s"
 #~ msgid "/Playlist/Save List"
 #~ msgstr "/Lista Lexuese/Shpëtoje Listën"
 
-#~ msgid "/Playlist/New List"
-#~ msgstr "/Lista Lexuese/Listë e Re"
-
-#~ msgid "Enter URL to add:"
-#~ msgstr "Hyni URL-in Shtesë:"
-
-#~ msgid "Unable to write playlist!"
-#~ msgstr "I pa mundur shkrimi i listave lexuese!"
-
-#, c-format
-#~ msgid "Error writing playlist \"%s\": %s"
-#~ msgstr "Gabim gjatë leximit të listës \"%s\": %s"
-
-#~ msgid "File exists!"
-#~ msgstr "Skedarja ekziston!"
-
-#, fuzzy, c-format
-#~ msgid "%s already exists."
-#~ msgstr "%s ekzsiton veqse."
-
-#~ msgid "Overwrite"
-#~ msgstr "Zëvendësoje"
-
 #~ msgid "Unable to save playlist"
 #~ msgstr "Regjistrimi i listave lexuese është i pa mundur"
-
-#~ msgid "Load playlist"
-#~ msgstr "Ngarkoje Listën Lexuese"
-
-#~ msgid "Save playlist"
-#~ msgstr "Shpëtoje Listën Lexuese"
 
 #~ msgid "Save options"
 #~ msgstr "Shpëtoi opcionet"
 
 #~ msgid "Determine file type:"
 #~ msgstr "Caktoje tipin e skedares:"
-
-#, c-format
-#~ msgid "Failed to delete \"%s\": %s."
-#~ msgstr "E pa mundur shlyerja \"%s\":%s."
-
-#, c-format
-#~ msgid "%d of %d files successfully deleted."
-#~ msgstr "%d skedare nga %d janë shlyer me sukses."
-
-#~ msgid "XMMS: Files deleted"
-#~ msgstr "XMMS: Skedaret e Shlyera"
-
-#~ msgid "XMMS: Delete files?"
-#~ msgstr "XMMS: Shlyej Skedaret?"
-
-#, c-format
-#~ msgid "Really delete %d files?"
-#~ msgstr "Me të vërtet i shlyeni %d skedare?"
-
-#, c-format
-#~ msgid "Really delete: \"%s\"?"
-#~ msgstr "Me të vërtet i shlyeni: \"%s\"?"
 
 #~ msgid "XMMS Playlist"
 #~ msgstr "XMMS Lista Lexuese"
@@ -4696,9 +4865,6 @@ msgstr "Analizues i Spektrit OpenGL %s"
 
 #~ msgid "Song change"
 #~ msgstr "Ndërroje Këngën"
-
-#~ msgid "Playlist end"
-#~ msgstr "Mbarim i Listës së leximit"
 
 #~ msgid ""
 #~ "Shell-command to run when xmms changes song.  It can optionally include "
@@ -4754,9 +4920,6 @@ msgstr "Analizues i Spektrit OpenGL %s"
 #~ "në GLIB & GTK+ dhe\n"
 #~ "mbas instalimit LinuxThreads, ju duhet ta rikompiloni GLIB & GTK+\n"
 
-#~ msgid "/Sort Selection"
-#~ msgstr "/Radhite Zgjedhjen"
-
 #~ msgid "Unknown filetype for %s"
 #~ msgstr "Skedare e pa njoftur për %s"
 
@@ -4777,12 +4940,6 @@ msgstr "Analizues i Spektrit OpenGL %s"
 
 #~ msgid "Detect files by content (instead of file extention)"
 #~ msgstr "Gjyrmo skedaret me përmbajtje (e jo në shtesë)"
-
-#~ msgid " (Remix)"
-#~ msgstr " (Remix)"
-
-#~ msgid " (Cover)"
-#~ msgstr " (Mbulle)"
 
 #~ msgid "/m3u"
 #~ msgstr "/m3u"
@@ -4807,9 +4964,6 @@ msgstr "Analizues i Spektrit OpenGL %s"
 
 #~ msgid "IDCin Play"
 #~ msgstr "Lexoje IDCin"
-
-#~ msgid "Alt"
-#~ msgstr "Alt"
 
 #~ msgid "use Audiophile Gain"
 #~ msgstr "përdore Stacionuesin Audiophile"

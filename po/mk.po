@@ -10,7 +10,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: mk\n"
 "Report-Msgid-Bugs-To: http://bugs.xmms.org\n"
-"POT-Creation-Date: 2026-12-14 21:27+0800\n"
+"POT-Creation-Date: 2026-12-14 22:48+0800\n"
 "PO-Revision-Date: 2004-01-31 13:49+0100\n"
 "Last-Translator: Aleksandar Savic <savica@mt.net.mk>\n"
 "Language-Team: Macedonian <mksoftver@hedona.on.net.mk>\n"
@@ -61,7 +61,9 @@ msgstr "За плагинот за ехо ефект"
 #: xmms/eq_presets_dialog.c:347 xmms/eq_presets_dialog.c:360
 #: xmms/eq_presets_dialog.c:382 xmms/eq_presets_dialog.c:406
 #: xmms/eq_configure.c:150 xmms/input.c:249 xmms/mainwin_idle.c:34
-#: xmms/util_addurl.c:118 xmms/vis_host_control.c:63 xmms/vis_host_control.c:83
+#: xmms/playlistwin_delete.c:57 xmms/playlistwin_delete.c:103
+#: xmms/playlistwin_dialogs.c:139 xmms/util_addurl.c:118
+#: xmms/vis_host_control.c:63 xmms/vis_host_control.c:83
 msgid "OK"
 msgstr ""
 
@@ -97,7 +99,8 @@ msgstr "Surround ехо"
 #: prefs/prefs_window.c:171 xmms/eq_presets_dialog.c:347
 #: xmms/eq_presets_dialog.c:360 xmms/eq_presets_dialog.c:382
 #: xmms/eq_presets_dialog.c:406 xmms/eq_configure.c:153
-#: xmms/mainwin_dialogs.c:115 xmms/util_addurl.c:134
+#: xmms/mainwin_dialogs.c:115 xmms/playlistwin_delete.c:104
+#: xmms/playlistwin_dialogs.c:189 xmms/util_addurl.c:134
 msgid "Cancel"
 msgstr "Откажи"
 
@@ -217,6 +220,7 @@ msgid "Repeat"
 msgstr "Повтори"
 
 #: General/ir/configure.c:30 prefs/prefs_options.c:266
+#: xmms/playlistwin_menu.c:227
 msgid "Playlist"
 msgstr "Плејлиста"
 
@@ -562,6 +566,7 @@ msgid "_OK"
 msgstr ""
 
 #: Input/cdaudio/cddb.c:824 prefs/prefs_font.c:39
+#: xmms/playlistwin_dialogs.c:329 xmms/playlistwin_dialogs.c:369
 #, fuzzy
 msgid "_Cancel"
 msgstr "Откажи"
@@ -1209,6 +1214,16 @@ msgstr ""
 #, c-format
 msgid "PRE-BUFFERING: %dKB/%dKB"
 msgstr "Пре-баферирање: %dKB/%dKB"
+
+#: Input/mpg123/id3_frame_content.c:92 Input/mpg123/id3_frame_content.c:152
+#, fuzzy
+msgid "Remix"
+msgstr "(Ремикс)"
+
+#: Input/mpg123/id3_frame_content.c:97 Input/mpg123/id3_frame_content.c:154
+#, fuzzy
+msgid "Cover"
+msgstr "(Cover)"
 
 #: Input/mpg123/mpg123.c:29 Input/vorbis/fileinfo.c:82
 msgid "Blues"
@@ -2206,6 +2221,12 @@ msgstr "3DFX режим за цел екран"
 #, c-format
 msgid "OpenGL Spectrum analyzer %s"
 msgstr "OpenGL Sprectrum анализатор %s"
+
+#: Visualization/opengl_spectrum/window.c:103
+#: Visualization/opengl_spectrum/window.c:104
+#: vis/opengl_spectrum/opengl_spectrum.c:489
+msgid "OpenGL Spectrum analyzer"
+msgstr "OpenGL Spectrum анализатор"
 
 #: Visualization/sanalyzer/spectrum.c:66
 #, c-format
@@ -3774,7 +3795,7 @@ msgstr "Должина на песна:"
 msgid "Jump"
 msgstr "Оди"
 
-#: xmms/mainwin_dialogs.c:146
+#: xmms/mainwin_dialogs.c:146 xmms/playlistwin_dialogs.c:100
 msgid "Select directory to add:"
 msgstr "Избери директориум за додавање:"
 
@@ -3865,10 +3886,285 @@ msgstr ""
 msgid "Move down"
 msgstr "Намали гласност"
 
-#: xmms/mainwin_queue.c:193
+#: xmms/mainwin_queue.c:193 xmms/playlistwin_menu.c:205
 #, fuzzy
 msgid "Remove"
 msgstr "/Отстрани"
+
+#: xmms/mainwin_volume.c:36 xmms/mainwin_volume.c:218
+#, c-format
+msgid "VOLUME: %d%%"
+msgstr "Звук: %d%%"
+
+#: xmms/mainwin_volume.c:65 xmms/mainwin_volume.c:222
+#, c-format
+msgid "BALANCE: %d%% LEFT"
+msgstr "Баланс: %d%% Лев"
+
+#: xmms/mainwin_volume.c:70 xmms/mainwin_volume.c:224
+msgid "BALANCE: CENTER"
+msgstr "Баланс: средина"
+
+#: xmms/mainwin_volume.c:75 xmms/mainwin_volume.c:226
+#, c-format
+msgid "BALANCE: %d%% RIGHT"
+msgstr "Баланс: %d%% Десен"
+
+#: xmms/playlistwin_delete.c:39
+#, c-format
+msgid "Failed to delete \"%s\": %s."
+msgstr "Не може да се избрише \"%s\": %s."
+
+#: xmms/playlistwin_delete.c:53
+#, c-format
+msgid "%d of %d files successfully deleted."
+msgstr "%d од %d датотеки успено се избришани."
+
+#: xmms/playlistwin_delete.c:57
+msgid "XMMS: Files deleted"
+msgstr "XMMS: Избришани датотеки"
+
+#: xmms/playlistwin_delete.c:101
+msgid "XMMS: Delete files?"
+msgstr "XMMS: Бриши датотеки?"
+
+#: xmms/playlistwin_delete.c:109
+#, c-format
+msgid "Really delete %d files?"
+msgstr "Навистина да ги избришам %d датотеките?"
+
+#: xmms/playlistwin_delete.c:111
+#, c-format
+msgid "Really delete: \"%s\"?"
+msgstr "Навистина да го избришам : \"%s\"?"
+
+#: xmms/playlistwin_dialogs.c:76
+msgid "Enter URL to add:"
+msgstr "Внеси URL за додавање:"
+
+#: xmms/playlistwin_dialogs.c:135
+#, c-format
+msgid "Error writing playlist \"%s\": %s"
+msgstr "Грешка во снимање на плејлистата \"%s\": %s"
+
+#: xmms/playlistwin_dialogs.c:137
+msgid "Unable to write playlist!"
+msgstr "Не може да се сними плејлистата!"
+
+#: xmms/playlistwin_dialogs.c:186
+msgid "File exists!"
+msgstr "Датотеката постои!"
+
+#: xmms/playlistwin_dialogs.c:188
+msgid "Overwrite"
+msgstr "Пребриши"
+
+#: xmms/playlistwin_dialogs.c:192
+#, c-format
+msgid "%s already exists."
+msgstr "%s веќе постои."
+
+#: xmms/playlistwin_dialogs.c:325
+msgid "Load playlist"
+msgstr "Вчитај плејлиста"
+
+#: xmms/playlistwin_dialogs.c:330
+#, fuzzy
+msgid "_Load"
+msgstr "/Вчитај"
+
+#: xmms/playlistwin_dialogs.c:338 xmms/playlistwin_dialogs.c:380
+#, fuzzy
+msgid "Playlist file:"
+msgstr "Крај на плејлиста"
+
+#: xmms/playlistwin_dialogs.c:365
+msgid "Save playlist"
+msgstr "Сними плејлиста"
+
+#: xmms/playlistwin_dialogs.c:370
+#, fuzzy
+msgid "_Save"
+msgstr "Сними"
+
+#: xmms/playlistwin_dialogs.c:398
+#, fuzzy
+msgid "Format:"
+msgstr "ID3 формат:"
+
+#: xmms/playlistwin_dialogs.c:400
+msgid "M3U"
+msgstr ""
+
+#: xmms/playlistwin_dialogs.c:403
+msgid "PLS"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:127
+#, fuzzy
+msgid "By Title"
+msgstr "Наслов"
+
+#: xmms/playlistwin_menu.c:128
+#, fuzzy
+msgid "By Filename"
+msgstr "Име на датотека:"
+
+#: xmms/playlistwin_menu.c:129
+#, fuzzy
+msgid "By Path + Filename"
+msgstr "/Подреди Листа/По патека + име на датотека"
+
+#: xmms/playlistwin_menu.c:130
+#, fuzzy
+msgid "By Date"
+msgstr "Дата"
+
+#: xmms/playlistwin_menu.c:131
+#, fuzzy
+msgid "Sort List"
+msgstr "/Подреди листа"
+
+#: xmms/playlistwin_menu.c:134
+#, fuzzy
+msgid "Sort By Title"
+msgstr "/Подреди листа/По наслов"
+
+#: xmms/playlistwin_menu.c:135
+#, fuzzy
+msgid "Sort By Filename"
+msgstr "/Подреди листа/По име на датотека"
+
+#: xmms/playlistwin_menu.c:136
+#, fuzzy
+msgid "Sort By Path + Filename"
+msgstr "/Подреди Листа/По патека + име на датотека"
+
+#: xmms/playlistwin_menu.c:137
+#, fuzzy
+msgid "Sort By Date"
+msgstr "/Подреди листа/По дата"
+
+#: xmms/playlistwin_menu.c:138
+#, fuzzy
+msgid "Randomize"
+msgstr "/Измешај ја листата"
+
+#: xmms/playlistwin_menu.c:139 xmms/playlistwin_menu.c:218
+#, fuzzy
+msgid "Selection"
+msgstr "/Избор"
+
+#: xmms/playlistwin_menu.c:142
+#, fuzzy
+msgid "Randomize List"
+msgstr "/Измешај ја листата"
+
+#: xmms/playlistwin_menu.c:143
+#, fuzzy
+msgid "Reverse List"
+msgstr "/Преврти ја листата"
+
+#: xmms/playlistwin_menu.c:175
+#, fuzzy
+msgid "Remove Dead Files"
+msgstr "/Отстрани мртви датотеки"
+
+#: xmms/playlistwin_menu.c:176
+#, fuzzy
+msgid "Physically Delete Files"
+msgstr "/Физички избриши датотеки"
+
+#: xmms/playlistwin_menu.c:187
+#, fuzzy
+msgid "View File Info"
+msgstr "/Види инфо за датотеката"
+
+#: xmms/playlistwin_menu.c:188
+#, fuzzy
+msgid "Queue - Unqueue"
+msgstr "/Стави - извади од редица"
+
+#: xmms/playlistwin_menu.c:189
+#, fuzzy
+msgid "Queue manager"
+msgstr "/Стави - извади од редица"
+
+#: xmms/playlistwin_menu.c:194
+#, fuzzy
+msgid "File"
+msgstr "Датотеки"
+
+#: xmms/playlistwin_menu.c:195
+#, fuzzy
+msgid "Directory"
+msgstr "Директориум:"
+
+#: xmms/playlistwin_menu.c:196
+msgid "Url"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:197 xmms/util_filebrowser.c:440
+msgid "Add"
+msgstr "Додади"
+
+#: xmms/playlistwin_menu.c:200
+#, fuzzy
+msgid "Selected"
+msgstr "/Отстрани/Селектирано"
+
+#: xmms/playlistwin_menu.c:201
+msgid "Crop"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:202
+#, fuzzy
+msgid "All"
+msgstr "Алт"
+
+#: xmms/playlistwin_menu.c:203
+msgid "Misc"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:208
+#, fuzzy
+msgid "Select All"
+msgstr "/Избор/Избери ги сите"
+
+#: xmms/playlistwin_menu.c:209
+#, fuzzy
+msgid "Select None"
+msgstr "/Избор"
+
+#: xmms/playlistwin_menu.c:210
+#, fuzzy
+msgid "Invert Selection"
+msgstr "/Избор на подредување"
+
+#: xmms/playlistwin_menu.c:214
+#, fuzzy
+msgid "Read Extended Info"
+msgstr "/Избор/Читај продолжени информации"
+
+#: xmms/playlistwin_menu.c:220
+#, fuzzy
+msgid "Sort"
+msgstr "/Подреди"
+
+#: xmms/playlistwin_menu.c:224
+#, fuzzy
+msgid "Load List"
+msgstr "Вчитај датотеки"
+
+#: xmms/playlistwin_menu.c:225
+#, fuzzy
+msgid "Save List"
+msgstr "Сними плејлиста"
+
+#: xmms/playlistwin_menu.c:226
+#, fuzzy
+msgid "New List"
+msgstr "/Плејлиста./Нова листа"
 
 #: xmms/skinwin.c:55
 msgid "Skin selector"
@@ -3906,10 +4202,6 @@ msgstr "Додади ги избраните датотеки"
 msgid "Add all files in directory"
 msgstr "Додади ги сите датотеки во директориумот"
 
-#: xmms/util_filebrowser.c:440
-msgid "Add"
-msgstr "Додади"
-
 #: xmms/vis_host_control.c:56
 #, c-format
 msgid "Unable to start %s: it was terminated by signal %d."
@@ -3939,10 +4231,6 @@ msgstr ""
 #: vis/main.c:228
 msgid "The visualizer failed to start.\n"
 msgstr ""
-
-#: vis/opengl_spectrum/opengl_spectrum.c:489
-msgid "OpenGL Spectrum analyzer"
-msgstr "OpenGL Spectrum анализатор"
 
 #: vis/opengl_spectrum/opengl_spectrum.c:490
 #, fuzzy
@@ -4399,9 +4687,6 @@ msgstr "OpenGL Sprectrum анализатор %s"
 #~ msgid "/Play Location"
 #~ msgstr "/Пушти локација"
 
-#~ msgid "/View File Info"
-#~ msgstr "/Види инфо за датотеката"
-
 #~ msgid "/Main Window"
 #~ msgstr "/Главен прозорец"
 
@@ -4465,24 +4750,6 @@ msgstr "OpenGL Sprectrum анализатор %s"
 #~ msgid "/Exit"
 #~ msgstr "/Излез"
 
-#~ msgid "Files"
-#~ msgstr "Датотеки"
-
-#, c-format
-#~ msgid "VOLUME: %d%%"
-#~ msgstr "Звук: %d%%"
-
-#, c-format
-#~ msgid "BALANCE: %d%% LEFT"
-#~ msgstr "Баланс: %d%% Лев"
-
-#~ msgid "BALANCE: CENTER"
-#~ msgstr "Баланс: средина"
-
-#, c-format
-#~ msgid "BALANCE: %d%% RIGHT"
-#~ msgstr "Баланс: %d%% Десен"
-
 #~ msgid "GLib does not support threads."
 #~ msgstr "GLib не поддржува низи."
 
@@ -4496,24 +4763,6 @@ msgstr "OpenGL Sprectrum анализатор %s"
 
 #~ msgid "X Multimedia System"
 #~ msgstr "X мултимедија систем"
-
-#~ msgid "/Sort List"
-#~ msgstr "/Подреди листа"
-
-#~ msgid "/Sort List/By Title"
-#~ msgstr "/Подреди листа/По наслов"
-
-#~ msgid "/Sort List/By Filename"
-#~ msgstr "/Подреди листа/По име на датотека"
-
-#~ msgid "/Sort List/By Path + Filename"
-#~ msgstr "/Подреди Листа/По патека + име на датотека"
-
-#~ msgid "/Sort List/By Date"
-#~ msgstr "/Подреди листа/По дата"
-
-#~ msgid "/Selection"
-#~ msgstr "/Избор"
 
 #, fuzzy
 #~ msgid "/Selection/Sort By Title"
@@ -4535,27 +4784,8 @@ msgstr "OpenGL Sprectrum анализатор %s"
 #~ msgid "/Selection/Randomize"
 #~ msgstr "/Избор/-"
 
-#~ msgid "/Randomize List"
-#~ msgstr "/Измешај ја листата"
-
-#~ msgid "/Reverse List"
-#~ msgstr "/Преврти ја листата"
-
 #~ msgid "/By extension"
 #~ msgstr "/По наставка"
-
-#~ msgid "/Remove Dead Files"
-#~ msgstr "/Отстрани мртви датотеки"
-
-#~ msgid "/Physically Delete Files"
-#~ msgstr "/Физички избриши датотеки"
-
-#~ msgid "/Queue - Unqueue"
-#~ msgstr "/Стави - извади од редица"
-
-#, fuzzy
-#~ msgid "/Queue manager"
-#~ msgstr "/Стави - извади од редица"
 
 #~ msgid "/Add"
 #~ msgstr "/Додади"
@@ -4572,9 +4802,6 @@ msgstr "OpenGL Sprectrum анализатор %s"
 #~ msgid "/Remove"
 #~ msgstr "/Отстрани"
 
-#~ msgid "/Remove/Selected"
-#~ msgstr "/Отстрани/Селектирано"
-
 #~ msgid "/Remove/Crop"
 #~ msgstr "/Отстрани/Отсечи"
 
@@ -4583,9 +4810,6 @@ msgstr "OpenGL Sprectrum анализатор %s"
 
 #~ msgid "/Remove/Misc"
 #~ msgstr "/Отстрани/разно"
-
-#~ msgid "/Selection/Select All"
-#~ msgstr "/Избор/Избери ги сите"
 
 #~ msgid "/Selection/Select None"
 #~ msgstr "/Избор/Не избирај ништо"
@@ -4596,12 +4820,6 @@ msgstr "OpenGL Sprectrum анализатор %s"
 #~ msgid "/Selection/-"
 #~ msgstr "/Избор/-"
 
-#~ msgid "/Selection/Read Extended Info"
-#~ msgstr "/Избор/Читај продолжени информации"
-
-#~ msgid "/Sort"
-#~ msgstr "/Подреди"
-
 #~ msgid "/Playlist"
 #~ msgstr "/Плејлиста"
 
@@ -4611,65 +4829,14 @@ msgstr "OpenGL Sprectrum анализатор %s"
 #~ msgid "/Playlist/Save List"
 #~ msgstr "/Плејлиста/Сними листа"
 
-#~ msgid "/Playlist/New List"
-#~ msgstr "/Плејлиста./Нова листа"
-
-#~ msgid "Enter URL to add:"
-#~ msgstr "Внеси URL за додавање:"
-
-#~ msgid "Unable to write playlist!"
-#~ msgstr "Не може да се сними плејлистата!"
-
-#, c-format
-#~ msgid "Error writing playlist \"%s\": %s"
-#~ msgstr "Грешка во снимање на плејлистата \"%s\": %s"
-
-#~ msgid "File exists!"
-#~ msgstr "Датотеката постои!"
-
-#, c-format
-#~ msgid "%s already exists."
-#~ msgstr "%s веќе постои."
-
-#~ msgid "Overwrite"
-#~ msgstr "Пребриши"
-
 #~ msgid "Unable to save playlist"
 #~ msgstr "Не може да се сними плејлистата"
-
-#~ msgid "Load playlist"
-#~ msgstr "Вчитај плејлиста"
-
-#~ msgid "Save playlist"
-#~ msgstr "Сними плејлиста"
 
 #~ msgid "Save options"
 #~ msgstr "Сними опции"
 
 #~ msgid "Determine file type:"
 #~ msgstr "Одреди тип на датотека:"
-
-#, c-format
-#~ msgid "Failed to delete \"%s\": %s."
-#~ msgstr "Не може да се избрише \"%s\": %s."
-
-#, c-format
-#~ msgid "%d of %d files successfully deleted."
-#~ msgstr "%d од %d датотеки успено се избришани."
-
-#~ msgid "XMMS: Files deleted"
-#~ msgstr "XMMS: Избришани датотеки"
-
-#~ msgid "XMMS: Delete files?"
-#~ msgstr "XMMS: Бриши датотеки?"
-
-#, c-format
-#~ msgid "Really delete %d files?"
-#~ msgstr "Навистина да ги избришам %d датотеките?"
-
-#, c-format
-#~ msgid "Really delete: \"%s\"?"
-#~ msgstr "Навистина да го избришам : \"%s\"?"
 
 #~ msgid "XMMS Playlist"
 #~ msgstr "XMMS плејлиста"
@@ -4689,9 +4856,6 @@ msgstr "OpenGL Sprectrum анализатор %s"
 #~ msgid "Song change"
 #~ msgstr "Промени песна"
 
-#~ msgid "Playlist end"
-#~ msgstr "Крај на плејлиста"
-
 #~ msgid ""
 #~ "Shell-command to run when xmms changes song.  It can optionally include "
 #~ "the string %%s which will be replaced by the new song title."
@@ -4704,9 +4868,6 @@ msgstr "OpenGL Sprectrum анализатор %s"
 
 #~ msgid "Mmap mode"
 #~ msgstr "Мmap режим"
-
-#~ msgid "/Sort Selection"
-#~ msgstr "/Избор на подредување"
 
 #~ msgid "Unknown file type for %s"
 #~ msgstr "Непознат тип на датотека за %s"
@@ -4767,9 +4928,6 @@ msgstr "OpenGL Sprectrum анализатор %s"
 #~ msgid " Close "
 #~ msgstr " Затвори "
 
-#~ msgid "Alt"
-#~ msgstr "Алт"
-
 #~ msgid "Detect files by content (instead of file extention)"
 #~ msgstr "Одреди ги фајловите по содржина (наместо по екстензија)"
 
@@ -4805,14 +4963,8 @@ msgstr "OpenGL Sprectrum анализатор %s"
 #~ msgid " (Remix)"
 #~ msgstr " (Ремикс)"
 
-#~ msgid "(Remix)"
-#~ msgstr "(Ремикс)"
-
 #~ msgid " (Cover)"
 #~ msgstr " (Cover)"
-
-#~ msgid "(Cover)"
-#~ msgstr "(Cover)"
 
 #~ msgid ""
 #~ "= Track name\n"

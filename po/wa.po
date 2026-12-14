@@ -12,7 +12,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: xmms 1.2.3\n"
 "Report-Msgid-Bugs-To: http://bugs.xmms.org\n"
-"POT-Creation-Date: 2026-12-14 21:27+0800\n"
+"POT-Creation-Date: 2026-12-14 22:48+0800\n"
 "PO-Revision-Date: 2002-05-03 14:36MET\n"
 "Last-Translator: Pablo Saratxaga <pablo@mandrakesoft.com>\n"
 "Language-Team: Walon <linux-wa@chanae.alphanet.ch>\n"
@@ -62,7 +62,9 @@ msgstr "Å dfait do tchôke-divins d' eco"
 #: xmms/eq_presets_dialog.c:347 xmms/eq_presets_dialog.c:360
 #: xmms/eq_presets_dialog.c:382 xmms/eq_presets_dialog.c:406
 #: xmms/eq_configure.c:150 xmms/input.c:249 xmms/mainwin_idle.c:34
-#: xmms/util_addurl.c:118 xmms/vis_host_control.c:63 xmms/vis_host_control.c:83
+#: xmms/playlistwin_delete.c:57 xmms/playlistwin_delete.c:103
+#: xmms/playlistwin_dialogs.c:139 xmms/util_addurl.c:118
+#: xmms/vis_host_control.c:63 xmms/vis_host_control.c:83
 msgid "OK"
 msgstr ""
 
@@ -98,7 +100,8 @@ msgstr "Eco surround"
 #: prefs/prefs_window.c:171 xmms/eq_presets_dialog.c:347
 #: xmms/eq_presets_dialog.c:360 xmms/eq_presets_dialog.c:382
 #: xmms/eq_presets_dialog.c:406 xmms/eq_configure.c:153
-#: xmms/mainwin_dialogs.c:115 xmms/util_addurl.c:134
+#: xmms/mainwin_dialogs.c:115 xmms/playlistwin_delete.c:104
+#: xmms/playlistwin_dialogs.c:189 xmms/util_addurl.c:134
 msgid "Cancel"
 msgstr "Rinoncî"
 
@@ -215,6 +218,7 @@ msgid "Repeat"
 msgstr "Ripeter"
 
 #: General/ir/configure.c:30 prefs/prefs_options.c:266
+#: xmms/playlistwin_menu.c:227
 msgid "Playlist"
 msgstr "Djivêye a djower"
 
@@ -562,6 +566,7 @@ msgid "_OK"
 msgstr ""
 
 #: Input/cdaudio/cddb.c:824 prefs/prefs_font.c:39
+#: xmms/playlistwin_dialogs.c:329 xmms/playlistwin_dialogs.c:369
 #, fuzzy
 msgid "_Cancel"
 msgstr "Rinoncî"
@@ -1195,6 +1200,15 @@ msgstr ""
 #, c-format
 msgid "PRE-BUFFERING: %dKB/%dKB"
 msgstr "PRE-TAMPON: %dKo/%dKo"
+
+#: Input/mpg123/id3_frame_content.c:92 Input/mpg123/id3_frame_content.c:152
+msgid "Remix"
+msgstr ""
+
+#: Input/mpg123/id3_frame_content.c:97 Input/mpg123/id3_frame_content.c:154
+#, fuzzy
+msgid "Cover"
+msgstr " (Coviete)"
 
 #: Input/mpg123/mpg123.c:29 Input/vorbis/fileinfo.c:82
 msgid "Blues"
@@ -2207,6 +2221,12 @@ msgstr "Môde 3DFX waitroûle etire"
 #: Visualization/opengl_spectrum/opengl_spectrum.c:77
 #, c-format
 msgid "OpenGL Spectrum analyzer %s"
+msgstr ""
+
+#: Visualization/opengl_spectrum/window.c:103
+#: Visualization/opengl_spectrum/window.c:104
+#: vis/opengl_spectrum/opengl_spectrum.c:489
+msgid "OpenGL Spectrum analyzer"
 msgstr ""
 
 #: Visualization/sanalyzer/spectrum.c:66
@@ -3760,7 +3780,7 @@ msgstr "Longueu del djive:"
 msgid "Jump"
 msgstr "Potchî"
 
-#: xmms/mainwin_dialogs.c:146
+#: xmms/mainwin_dialogs.c:146 xmms/playlistwin_dialogs.c:100
 msgid "Select directory to add:"
 msgstr "Tchoezixhoz on ridant a radjouter:"
 
@@ -3853,10 +3873,283 @@ msgstr ""
 msgid "Move down"
 msgstr "Volume"
 
-#: xmms/mainwin_queue.c:193
+#: xmms/mainwin_queue.c:193 xmms/playlistwin_menu.c:205
 #, fuzzy
 msgid "Remove"
 msgstr "/Bodjî"
+
+#: xmms/mainwin_volume.c:36 xmms/mainwin_volume.c:218
+#, c-format
+msgid "VOLUME: %d%%"
+msgstr "VOLUME: %d%%"
+
+#: xmms/mainwin_volume.c:65 xmms/mainwin_volume.c:222
+#, c-format
+msgid "BALANCE: %d%% LEFT"
+msgstr ""
+
+#: xmms/mainwin_volume.c:70 xmms/mainwin_volume.c:224
+msgid "BALANCE: CENTER"
+msgstr ""
+
+#: xmms/mainwin_volume.c:75 xmms/mainwin_volume.c:226
+#, c-format
+msgid "BALANCE: %d%% RIGHT"
+msgstr ""
+
+#: xmms/playlistwin_delete.c:39
+#, c-format
+msgid "Failed to delete \"%s\": %s."
+msgstr "Dji n' a savou disfacer «%s»: %s."
+
+#: xmms/playlistwin_delete.c:53
+#, c-format
+msgid "%d of %d files successfully deleted."
+msgstr "%d di %d fitchîs ont stî disfacés."
+
+#: xmms/playlistwin_delete.c:57
+msgid "XMMS: Files deleted"
+msgstr "XMMS: Fitchîs disfacés"
+
+#: xmms/playlistwin_delete.c:101
+msgid "XMMS: Delete files?"
+msgstr "XMMS: Disfacer les fitchîs?"
+
+#: xmms/playlistwin_delete.c:109
+#, c-format
+msgid "Really delete %d files?"
+msgstr "Volez-ve vormint disfacer %d fitchîs?"
+
+#: xmms/playlistwin_delete.c:111
+#, c-format
+msgid "Really delete: \"%s\"?"
+msgstr "Volez-ve vormint disfacer «%s»?"
+
+#: xmms/playlistwin_dialogs.c:76
+msgid "Enter URL to add:"
+msgstr "Tapez ene hårdeye a radjouter:"
+
+#: xmms/playlistwin_dialogs.c:135
+#, c-format
+msgid "Error writing playlist \"%s\": %s"
+msgstr ""
+
+#: xmms/playlistwin_dialogs.c:137
+msgid "Unable to write playlist!"
+msgstr "Dji n' sai schaper l' djivêye a djower!"
+
+#: xmms/playlistwin_dialogs.c:186
+msgid "File exists!"
+msgstr "Li fitchî egzistêye dedja!"
+
+#: xmms/playlistwin_dialogs.c:188
+msgid "Overwrite"
+msgstr "Sipotchî"
+
+#: xmms/playlistwin_dialogs.c:192
+#, fuzzy, c-format
+msgid "%s already exists."
+msgstr "%s egzistêye dedja."
+
+#: xmms/playlistwin_dialogs.c:325
+msgid "Load playlist"
+msgstr "Tcherdjî l' djivêye a djower"
+
+#: xmms/playlistwin_dialogs.c:330
+#, fuzzy
+msgid "_Load"
+msgstr "/Tcherdjî"
+
+#: xmms/playlistwin_dialogs.c:338 xmms/playlistwin_dialogs.c:380
+#, fuzzy
+msgid "Playlist file:"
+msgstr "Fén del djivêye a djower"
+
+#: xmms/playlistwin_dialogs.c:365
+msgid "Save playlist"
+msgstr "Schaper l' djivêye a djower"
+
+#: xmms/playlistwin_dialogs.c:370
+#, fuzzy
+msgid "_Save"
+msgstr "Schaper"
+
+#: xmms/playlistwin_dialogs.c:398
+#, fuzzy
+msgid "Format:"
+msgstr "Cogne ID3:"
+
+#: xmms/playlistwin_dialogs.c:400
+msgid "M3U"
+msgstr ""
+
+#: xmms/playlistwin_dialogs.c:403
+msgid "PLS"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:127
+#, fuzzy
+msgid "By Title"
+msgstr "Tite"
+
+#: xmms/playlistwin_menu.c:128
+#, fuzzy
+msgid "By Filename"
+msgstr "No d' fitchî:"
+
+#: xmms/playlistwin_menu.c:129
+#, fuzzy
+msgid "By Path + Filename"
+msgstr "/Relire djivêye/Pa tchimin + no d' fitchî"
+
+#: xmms/playlistwin_menu.c:130
+#, fuzzy
+msgid "By Date"
+msgstr "Date"
+
+#: xmms/playlistwin_menu.c:131
+#, fuzzy
+msgid "Sort List"
+msgstr "/Relire djivêye"
+
+#: xmms/playlistwin_menu.c:134
+#, fuzzy
+msgid "Sort By Title"
+msgstr "/Relire djivêye/Pa tite"
+
+#: xmms/playlistwin_menu.c:135
+#, fuzzy
+msgid "Sort By Filename"
+msgstr "/Relire djivêye/Pa no d' fitchî"
+
+#: xmms/playlistwin_menu.c:136
+#, fuzzy
+msgid "Sort By Path + Filename"
+msgstr "/Relire djivêye/Pa tchimin + no d' fitchî"
+
+#: xmms/playlistwin_menu.c:137
+#, fuzzy
+msgid "Sort By Date"
+msgstr "/Relire djivêye/Pa date"
+
+#: xmms/playlistwin_menu.c:138
+#, fuzzy
+msgid "Randomize"
+msgstr "/Djivêye a l' astcheyance"
+
+#: xmms/playlistwin_menu.c:139 xmms/playlistwin_menu.c:218
+#, fuzzy
+msgid "Selection"
+msgstr "/Seleccion"
+
+#: xmms/playlistwin_menu.c:142
+#, fuzzy
+msgid "Randomize List"
+msgstr "/Djivêye a l' astcheyance"
+
+#: xmms/playlistwin_menu.c:143
+#, fuzzy
+msgid "Reverse List"
+msgstr "/Djivêye å rvier"
+
+#: xmms/playlistwin_menu.c:175
+#, fuzzy
+msgid "Remove Dead Files"
+msgstr "/Bodjî foû les fitchîs moirts"
+
+#: xmms/playlistwin_menu.c:176
+#, fuzzy
+msgid "Physically Delete Files"
+msgstr "/Disfacer po d' bon les fitchîs"
+
+#: xmms/playlistwin_menu.c:187
+#, fuzzy
+msgid "View File Info"
+msgstr "/Vey informåcion sol fitchî"
+
+#: xmms/playlistwin_menu.c:188
+#, fuzzy
+msgid "Queue - Unqueue"
+msgstr "/Djower/Cawer - Discawer"
+
+#: xmms/playlistwin_menu.c:189
+msgid "Queue manager"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:194
+#, fuzzy
+msgid "File"
+msgstr "Fitchîs"
+
+#: xmms/playlistwin_menu.c:195
+#, fuzzy
+msgid "Directory"
+msgstr "Ridant:"
+
+#: xmms/playlistwin_menu.c:196
+msgid "Url"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:197 xmms/util_filebrowser.c:440
+msgid "Add"
+msgstr "Radjouter"
+
+#: xmms/playlistwin_menu.c:200
+#, fuzzy
+msgid "Selected"
+msgstr "/Bodjî/Tchoezis"
+
+#: xmms/playlistwin_menu.c:201
+msgid "Crop"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:202
+#, fuzzy
+msgid "All"
+msgstr "Alt"
+
+#: xmms/playlistwin_menu.c:203
+msgid "Misc"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:208
+#, fuzzy
+msgid "Select All"
+msgstr "/Seleccion/Tchoezi totafwait"
+
+#: xmms/playlistwin_menu.c:209
+#, fuzzy
+msgid "Select None"
+msgstr "/Seleccion"
+
+#: xmms/playlistwin_menu.c:210
+#, fuzzy
+msgid "Invert Selection"
+msgstr "/Relire seleccion"
+
+#: xmms/playlistwin_menu.c:214
+msgid "Read Extended Info"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:220
+#, fuzzy
+msgid "Sort"
+msgstr "/Relire"
+
+#: xmms/playlistwin_menu.c:224
+#, fuzzy
+msgid "Load List"
+msgstr "Tcherdjî fitchîs"
+
+#: xmms/playlistwin_menu.c:225
+#, fuzzy
+msgid "Save List"
+msgstr "Schaper l' djivêye a djower"
+
+#: xmms/playlistwin_menu.c:226
+#, fuzzy
+msgid "New List"
+msgstr "/Djivêye a djower/Novele djivêye"
 
 #: xmms/skinwin.c:55
 msgid "Skin selector"
@@ -3894,10 +4187,6 @@ msgstr "Radjouter fitchîs tchoezis"
 msgid "Add all files in directory"
 msgstr "Radjouter tos les fitchîs do ridant"
 
-#: xmms/util_filebrowser.c:440
-msgid "Add"
-msgstr "Radjouter"
-
 #: xmms/vis_host_control.c:56
 #, c-format
 msgid "Unable to start %s: it was terminated by signal %d."
@@ -3924,10 +4213,6 @@ msgstr ""
 
 #: vis/main.c:228
 msgid "The visualizer failed to start.\n"
-msgstr ""
-
-#: vis/opengl_spectrum/opengl_spectrum.c:489
-msgid "OpenGL Spectrum analyzer"
 msgstr ""
 
 #: vis/opengl_spectrum/opengl_spectrum.c:490
@@ -4353,9 +4638,6 @@ msgstr ""
 #~ msgid "/Play Location"
 #~ msgstr "/Djower eplaeçmint"
 
-#~ msgid "/View File Info"
-#~ msgstr "/Vey informåcion sol fitchî"
-
 #~ msgid "/Main Window"
 #~ msgstr "/Mwaisse purnea"
 
@@ -4420,13 +4702,6 @@ msgstr ""
 #~ msgid "/Exit"
 #~ msgstr "/Moûssî foû"
 
-#~ msgid "Files"
-#~ msgstr "Fitchîs"
-
-#, c-format
-#~ msgid "VOLUME: %d%%"
-#~ msgstr "VOLUME: %d%%"
-
 #, c-format
 #~ msgid ""
 #~ "Sorry, your GTK+ version (%d.%d.%d) doesn't work with XMMS.\n"
@@ -4437,24 +4712,6 @@ msgstr ""
 
 #~ msgid "X Multimedia System"
 #~ msgstr "XMMS (Sistinme Multimedia po X)"
-
-#~ msgid "/Sort List"
-#~ msgstr "/Relire djivêye"
-
-#~ msgid "/Sort List/By Title"
-#~ msgstr "/Relire djivêye/Pa tite"
-
-#~ msgid "/Sort List/By Filename"
-#~ msgstr "/Relire djivêye/Pa no d' fitchî"
-
-#~ msgid "/Sort List/By Path + Filename"
-#~ msgstr "/Relire djivêye/Pa tchimin + no d' fitchî"
-
-#~ msgid "/Sort List/By Date"
-#~ msgstr "/Relire djivêye/Pa date"
-
-#~ msgid "/Selection"
-#~ msgstr "/Seleccion"
 
 #, fuzzy
 #~ msgid "/Selection/Sort By Title"
@@ -4476,24 +4733,8 @@ msgstr ""
 #~ msgid "/Selection/Randomize"
 #~ msgstr "/Seleccion/-"
 
-#~ msgid "/Randomize List"
-#~ msgstr "/Djivêye a l' astcheyance"
-
-#~ msgid "/Reverse List"
-#~ msgstr "/Djivêye å rvier"
-
 #~ msgid "/By extension"
 #~ msgstr "/Pa cawete des fitchîs "
-
-#~ msgid "/Remove Dead Files"
-#~ msgstr "/Bodjî foû les fitchîs moirts"
-
-#~ msgid "/Physically Delete Files"
-#~ msgstr "/Disfacer po d' bon les fitchîs"
-
-#, fuzzy
-#~ msgid "/Queue - Unqueue"
-#~ msgstr "/Djower/Cawer - Discawer"
 
 #~ msgid "/Add"
 #~ msgstr "/Radjouter"
@@ -4510,9 +4751,6 @@ msgstr ""
 #~ msgid "/Remove"
 #~ msgstr "/Bodjî"
 
-#~ msgid "/Remove/Selected"
-#~ msgstr "/Bodjî/Tchoezis"
-
 # TODO: kimint ratoûrner çoula ?
 #~ msgid "/Remove/Crop"
 #~ msgstr "/Bodjî/Crop"
@@ -4523,9 +4761,6 @@ msgstr ""
 #~ msgid "/Remove/Misc"
 #~ msgstr "/Bodjî/Totès sôrtes"
 
-#~ msgid "/Selection/Select All"
-#~ msgstr "/Seleccion/Tchoezi totafwait"
-
 #~ msgid "/Selection/Select None"
 #~ msgstr "/Seleccion/N' endè tchoezi nouk"
 
@@ -4534,9 +4769,6 @@ msgstr ""
 
 #~ msgid "/Selection/-"
 #~ msgstr "/Seleccion/-"
-
-#~ msgid "/Sort"
-#~ msgstr "/Relire"
 
 #~ msgid "/Playlist"
 #~ msgstr "/Djivêye a djower"
@@ -4547,58 +4779,11 @@ msgstr ""
 #~ msgid "/Playlist/Save List"
 #~ msgstr "/Djivêye a djower/Schaper l' djivêye"
 
-#~ msgid "/Playlist/New List"
-#~ msgstr "/Djivêye a djower/Novele djivêye"
-
-#~ msgid "Enter URL to add:"
-#~ msgstr "Tapez ene hårdeye a radjouter:"
-
-#~ msgid "Unable to write playlist!"
-#~ msgstr "Dji n' sai schaper l' djivêye a djower!"
-
-#~ msgid "File exists!"
-#~ msgstr "Li fitchî egzistêye dedja!"
-
-#, fuzzy, c-format
-#~ msgid "%s already exists."
-#~ msgstr "%s egzistêye dedja."
-
-#~ msgid "Overwrite"
-#~ msgstr "Sipotchî"
-
 #~ msgid "Unable to save playlist"
 #~ msgstr "Dji n' sai schaper l' djivêye a djower"
 
-#~ msgid "Load playlist"
-#~ msgstr "Tcherdjî l' djivêye a djower"
-
-#~ msgid "Save playlist"
-#~ msgstr "Schaper l' djivêye a djower"
-
 #~ msgid "Save options"
 #~ msgstr "Tchuzes po schaper"
-
-#, c-format
-#~ msgid "Failed to delete \"%s\": %s."
-#~ msgstr "Dji n' a savou disfacer «%s»: %s."
-
-#, c-format
-#~ msgid "%d of %d files successfully deleted."
-#~ msgstr "%d di %d fitchîs ont stî disfacés."
-
-#~ msgid "XMMS: Files deleted"
-#~ msgstr "XMMS: Fitchîs disfacés"
-
-#~ msgid "XMMS: Delete files?"
-#~ msgstr "XMMS: Disfacer les fitchîs?"
-
-#, c-format
-#~ msgid "Really delete %d files?"
-#~ msgstr "Volez-ve vormint disfacer %d fitchîs?"
-
-#, c-format
-#~ msgid "Really delete: \"%s\"?"
-#~ msgstr "Volez-ve vormint disfacer «%s»?"
 
 #~ msgid "XMMS Playlist"
 #~ msgstr "XMMS - Djivêye a djower"
@@ -4617,9 +4802,6 @@ msgstr ""
 
 #~ msgid "Song change"
 #~ msgstr "Candjmint di Tchanson"
-
-#~ msgid "Playlist end"
-#~ msgstr "Fén del djivêye a djower"
 
 #~ msgid ""
 #~ "Shell-command to run when xmms changes song.  It can optionally include "
@@ -4658,9 +4840,6 @@ msgstr ""
 #~ msgid "About..."
 #~ msgstr "Å dfait..."
 
-#~ msgid "/Sort Selection"
-#~ msgstr "/Relire seleccion"
-
 #~ msgid "Transparent playlist window"
 #~ msgstr "Djivêye a djower k' on voet houte"
 
@@ -4685,14 +4864,8 @@ msgstr ""
 #~ msgstr ""
 #~ "Loukî å dvins po detecter les fitchîs (el plaece di loukî l' egztencion)"
 
-#~ msgid " (Cover)"
-#~ msgstr " (Coviete)"
-
 #~ msgid "Effect/General Plugins"
 #~ msgstr "Tchôke-divins djenerås/efets"
 
 #~ msgid "Volume setting:"
 #~ msgstr "Apontiaedje do volume:"
-
-#~ msgid "Alt"
-#~ msgstr "Alt"

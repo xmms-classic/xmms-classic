@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: xmms 1.2.5\n"
 "Report-Msgid-Bugs-To: http://bugs.xmms.org\n"
-"POT-Creation-Date: 2026-12-14 21:27+0800\n"
+"POT-Creation-Date: 2026-12-14 22:48+0800\n"
 "PO-Revision-Date: 2001-11-12 01:00+0100\n"
 "Last-Translator: Roy-Magne Mo <rmo@sunnmore.net>\n"
 "Language-Team: nynorsk <nn@li.org>\n"
@@ -58,7 +58,9 @@ msgstr "Om Ekkotilkopling"
 #: xmms/eq_presets_dialog.c:347 xmms/eq_presets_dialog.c:360
 #: xmms/eq_presets_dialog.c:382 xmms/eq_presets_dialog.c:406
 #: xmms/eq_configure.c:150 xmms/input.c:249 xmms/mainwin_idle.c:34
-#: xmms/util_addurl.c:118 xmms/vis_host_control.c:63 xmms/vis_host_control.c:83
+#: xmms/playlistwin_delete.c:57 xmms/playlistwin_delete.c:103
+#: xmms/playlistwin_dialogs.c:139 xmms/util_addurl.c:118
+#: xmms/vis_host_control.c:63 xmms/vis_host_control.c:83
 msgid "OK"
 msgstr ""
 
@@ -94,7 +96,8 @@ msgstr "Kringsettingsekko"
 #: prefs/prefs_window.c:171 xmms/eq_presets_dialog.c:347
 #: xmms/eq_presets_dialog.c:360 xmms/eq_presets_dialog.c:382
 #: xmms/eq_presets_dialog.c:406 xmms/eq_configure.c:153
-#: xmms/mainwin_dialogs.c:115 xmms/util_addurl.c:134
+#: xmms/mainwin_dialogs.c:115 xmms/playlistwin_delete.c:104
+#: xmms/playlistwin_dialogs.c:189 xmms/util_addurl.c:134
 msgid "Cancel"
 msgstr "Avbryt"
 
@@ -214,6 +217,7 @@ msgid "Repeat"
 msgstr "Repeter"
 
 #: General/ir/configure.c:30 prefs/prefs_options.c:266
+#: xmms/playlistwin_menu.c:227
 msgid "Playlist"
 msgstr "Speleliste"
 
@@ -556,6 +560,7 @@ msgid "_OK"
 msgstr ""
 
 #: Input/cdaudio/cddb.c:824 prefs/prefs_font.c:39
+#: xmms/playlistwin_dialogs.c:329 xmms/playlistwin_dialogs.c:369
 #, fuzzy
 msgid "_Cancel"
 msgstr "Avbryt"
@@ -1185,6 +1190,16 @@ msgstr ""
 #, c-format
 msgid "PRE-BUFFERING: %dKB/%dKB"
 msgstr "PRE-BUFFRAR: %dKB/%dKB"
+
+#: Input/mpg123/id3_frame_content.c:92 Input/mpg123/id3_frame_content.c:152
+#, fuzzy
+msgid "Remix"
+msgstr "(Remiks)"
+
+#: Input/mpg123/id3_frame_content.c:97 Input/mpg123/id3_frame_content.c:154
+#, fuzzy
+msgid "Cover"
+msgstr "(Cover)"
 
 #: Input/mpg123/mpg123.c:29 Input/vorbis/fileinfo.c:82
 msgid "Blues"
@@ -2198,6 +2213,12 @@ msgstr "3DFX fullskjerm-modus"
 #, c-format
 msgid "OpenGL Spectrum analyzer %s"
 msgstr "OpenGL spektrumanalyse %s"
+
+#: Visualization/opengl_spectrum/window.c:103
+#: Visualization/opengl_spectrum/window.c:104
+#: vis/opengl_spectrum/opengl_spectrum.c:489
+msgid "OpenGL Spectrum analyzer"
+msgstr "Spektrumanalyse for OpenGL"
 
 #: Visualization/sanalyzer/spectrum.c:66
 #, c-format
@@ -3791,7 +3812,7 @@ msgstr "Songlengde:"
 msgid "Jump"
 msgstr "Hopp"
 
-#: xmms/mainwin_dialogs.c:146
+#: xmms/mainwin_dialogs.c:146 xmms/playlistwin_dialogs.c:100
 msgid "Select directory to add:"
 msgstr "Vel katalog som skal leggast til:"
 
@@ -3885,10 +3906,288 @@ msgstr ""
 msgid "Move down"
 msgstr "Minsk lydstyrke"
 
-#: xmms/mainwin_queue.c:193
+#: xmms/mainwin_queue.c:193 xmms/playlistwin_menu.c:205
 #, fuzzy
 msgid "Remove"
 msgstr "/Fjern"
+
+#: xmms/mainwin_volume.c:36 xmms/mainwin_volume.c:218
+#, c-format
+msgid "VOLUME: %d%%"
+msgstr "LYDSTYRKE: %d%%"
+
+#: xmms/mainwin_volume.c:65 xmms/mainwin_volume.c:222
+#, c-format
+msgid "BALANCE: %d%% LEFT"
+msgstr "BALANSE: %d%% VENSTRE"
+
+#: xmms/mainwin_volume.c:70 xmms/mainwin_volume.c:224
+msgid "BALANCE: CENTER"
+msgstr "BALANSE: SENTER"
+
+#: xmms/mainwin_volume.c:75 xmms/mainwin_volume.c:226
+#, c-format
+msgid "BALANCE: %d%% RIGHT"
+msgstr "BALANSE: %d%% HOEGRE"
+
+#: xmms/playlistwin_delete.c:39
+#, c-format
+msgid "Failed to delete \"%s\": %s."
+msgstr "Klarte ikkje å slette \"%s\": %s."
+
+#: xmms/playlistwin_delete.c:53
+#, c-format
+msgid "%d of %d files successfully deleted."
+msgstr "%d av %d filer vart sletta."
+
+#: xmms/playlistwin_delete.c:57
+msgid "XMMS: Files deleted"
+msgstr "XMMS: Filer sletta"
+
+#: xmms/playlistwin_delete.c:101
+msgid "XMMS: Delete files?"
+msgstr "XMMS: Slette filer?"
+
+#: xmms/playlistwin_delete.c:109
+#, c-format
+msgid "Really delete %d files?"
+msgstr "Verkeleg slette %d filer?"
+
+#: xmms/playlistwin_delete.c:111
+#, c-format
+msgid "Really delete: \"%s\"?"
+msgstr "Verkelig slette: \"%s\"?"
+
+#: xmms/playlistwin_dialogs.c:76
+msgid "Enter URL to add:"
+msgstr "Skriv inn URL som skal leggjast til:"
+
+#: xmms/playlistwin_dialogs.c:135
+#, c-format
+msgid "Error writing playlist \"%s\": %s"
+msgstr ""
+
+#: xmms/playlistwin_dialogs.c:137
+#, fuzzy
+msgid "Unable to write playlist!"
+msgstr "Ikkje tøm speleliste"
+
+#: xmms/playlistwin_dialogs.c:186
+#, fuzzy
+msgid "File exists!"
+msgstr "Filending"
+
+#: xmms/playlistwin_dialogs.c:188
+msgid "Overwrite"
+msgstr ""
+
+#: xmms/playlistwin_dialogs.c:192
+#, fuzzy, c-format
+msgid "%s already exists."
+msgstr "Filending"
+
+#: xmms/playlistwin_dialogs.c:325
+msgid "Load playlist"
+msgstr "Last inn speleliste"
+
+#: xmms/playlistwin_dialogs.c:330
+#, fuzzy
+msgid "_Load"
+msgstr "/Last inn"
+
+#: xmms/playlistwin_dialogs.c:338 xmms/playlistwin_dialogs.c:380
+#, fuzzy
+msgid "Playlist file:"
+msgstr "Speleliste-slutt"
+
+#: xmms/playlistwin_dialogs.c:365
+msgid "Save playlist"
+msgstr "Lagre speleliste"
+
+#: xmms/playlistwin_dialogs.c:370
+#, fuzzy
+msgid "_Save"
+msgstr "Lagre"
+
+#: xmms/playlistwin_dialogs.c:398
+#, fuzzy
+msgid "Format:"
+msgstr "ID3-format:"
+
+#: xmms/playlistwin_dialogs.c:400
+msgid "M3U"
+msgstr ""
+
+#: xmms/playlistwin_dialogs.c:403
+msgid "PLS"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:127
+#, fuzzy
+msgid "By Title"
+msgstr "Tittel"
+
+#: xmms/playlistwin_menu.c:128
+#, fuzzy
+msgid "By Filename"
+msgstr "Filnamn:"
+
+#: xmms/playlistwin_menu.c:129
+#, fuzzy
+msgid "By Path + Filename"
+msgstr "/Sortér liste/Etter filstig og filnamn"
+
+#: xmms/playlistwin_menu.c:130
+#, fuzzy
+msgid "By Date"
+msgstr "Dato"
+
+#: xmms/playlistwin_menu.c:131
+#, fuzzy
+msgid "Sort List"
+msgstr "/Sortér liste"
+
+#: xmms/playlistwin_menu.c:134
+#, fuzzy
+msgid "Sort By Title"
+msgstr "/Sortér liste/Etter tittel"
+
+#: xmms/playlistwin_menu.c:135
+#, fuzzy
+msgid "Sort By Filename"
+msgstr "/Sortér liste/Etter filnamn"
+
+#: xmms/playlistwin_menu.c:136
+#, fuzzy
+msgid "Sort By Path + Filename"
+msgstr "/Sortér liste/Etter filstig og filnamn"
+
+#
+#: xmms/playlistwin_menu.c:137
+#, fuzzy
+msgid "Sort By Date"
+msgstr "/Sortér liste/Etter dato"
+
+#: xmms/playlistwin_menu.c:138
+#, fuzzy
+msgid "Randomize"
+msgstr "/Stokk om på lista"
+
+#: xmms/playlistwin_menu.c:139 xmms/playlistwin_menu.c:218
+#, fuzzy
+msgid "Selection"
+msgstr "/Valde"
+
+#: xmms/playlistwin_menu.c:142
+#, fuzzy
+msgid "Randomize List"
+msgstr "/Stokk om på lista"
+
+#: xmms/playlistwin_menu.c:143
+#, fuzzy
+msgid "Reverse List"
+msgstr "/Reversert liste"
+
+#: xmms/playlistwin_menu.c:175
+#, fuzzy
+msgid "Remove Dead Files"
+msgstr "/Fjern daude filer"
+
+#: xmms/playlistwin_menu.c:176
+#, fuzzy
+msgid "Physically Delete Files"
+msgstr "/Fysisk slett filer"
+
+#: xmms/playlistwin_menu.c:187
+#, fuzzy
+msgid "View File Info"
+msgstr "/Vis filinfo"
+
+#: xmms/playlistwin_menu.c:188
+#, fuzzy
+msgid "Queue - Unqueue"
+msgstr "/Avspeling/-"
+
+#: xmms/playlistwin_menu.c:189
+msgid "Queue manager"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:194
+#, fuzzy
+msgid "File"
+msgstr "Filer"
+
+#: xmms/playlistwin_menu.c:195
+#, fuzzy
+msgid "Directory"
+msgstr "Katalog:"
+
+#: xmms/playlistwin_menu.c:196
+msgid "Url"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:197 xmms/util_filebrowser.c:440
+#, fuzzy
+msgid "Add"
+msgstr "/Legg til"
+
+#: xmms/playlistwin_menu.c:200
+#, fuzzy
+msgid "Selected"
+msgstr "/Fjern/Valde"
+
+#: xmms/playlistwin_menu.c:201
+msgid "Crop"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:202
+#, fuzzy
+msgid "All"
+msgstr "Alt"
+
+#: xmms/playlistwin_menu.c:203
+msgid "Misc"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:208
+#, fuzzy
+msgid "Select All"
+msgstr "/Valde/Vel alle"
+
+#: xmms/playlistwin_menu.c:209
+#, fuzzy
+msgid "Select None"
+msgstr "/Valde"
+
+#: xmms/playlistwin_menu.c:210
+#, fuzzy
+msgid "Invert Selection"
+msgstr "/Sortér utval"
+
+#: xmms/playlistwin_menu.c:214
+#, fuzzy
+msgid "Read Extended Info"
+msgstr "/Valde/Les utvida informasjon"
+
+#: xmms/playlistwin_menu.c:220
+#, fuzzy
+msgid "Sort"
+msgstr "/Sortér"
+
+#: xmms/playlistwin_menu.c:224
+#, fuzzy
+msgid "Load List"
+msgstr "Last fil(er)"
+
+#: xmms/playlistwin_menu.c:225
+#, fuzzy
+msgid "Save List"
+msgstr "Lagre speleliste"
+
+#: xmms/playlistwin_menu.c:226
+#, fuzzy
+msgid "New List"
+msgstr "/Speleliste/Ny"
 
 #: xmms/skinwin.c:55
 msgid "Skin selector"
@@ -3928,11 +4227,6 @@ msgstr "Legg til valde filer"
 msgid "Add all files in directory"
 msgstr "Legg til alle filer i katalogen"
 
-#: xmms/util_filebrowser.c:440
-#, fuzzy
-msgid "Add"
-msgstr "/Legg til"
-
 #: xmms/vis_host_control.c:56
 #, c-format
 msgid "Unable to start %s: it was terminated by signal %d."
@@ -3960,10 +4254,6 @@ msgstr ""
 #: vis/main.c:228
 msgid "The visualizer failed to start.\n"
 msgstr ""
-
-#: vis/opengl_spectrum/opengl_spectrum.c:489
-msgid "OpenGL Spectrum analyzer"
-msgstr "Spektrumanalyse for OpenGL"
 
 #: vis/opengl_spectrum/opengl_spectrum.c:490
 #, fuzzy
@@ -4410,9 +4700,6 @@ msgstr "OpenGL spektrumanalyse %s"
 #~ msgid "/Play Location"
 #~ msgstr "/Spel av adresse"
 
-#~ msgid "/View File Info"
-#~ msgstr "/Vis filinfo"
-
 #~ msgid "/Main Window"
 #~ msgstr "/Hovudvindauge"
 
@@ -4477,24 +4764,6 @@ msgstr "OpenGL spektrumanalyse %s"
 #~ msgid "/Exit"
 #~ msgstr "/Avslutt"
 
-#~ msgid "Files"
-#~ msgstr "Filer"
-
-#, c-format
-#~ msgid "VOLUME: %d%%"
-#~ msgstr "LYDSTYRKE: %d%%"
-
-#, c-format
-#~ msgid "BALANCE: %d%% LEFT"
-#~ msgstr "BALANSE: %d%% VENSTRE"
-
-#~ msgid "BALANCE: CENTER"
-#~ msgstr "BALANSE: SENTER"
-
-#, c-format
-#~ msgid "BALANCE: %d%% RIGHT"
-#~ msgstr "BALANSE: %d%% HOEGRE"
-
 #, c-format
 #~ msgid ""
 #~ "Sorry, your GTK+ version (%d.%d.%d) doesn't work with XMMS.\n"
@@ -4505,25 +4774,6 @@ msgstr "OpenGL spektrumanalyse %s"
 
 #~ msgid "X Multimedia System"
 #~ msgstr "X Multimedia-system"
-
-#~ msgid "/Sort List"
-#~ msgstr "/Sortér liste"
-
-#~ msgid "/Sort List/By Title"
-#~ msgstr "/Sortér liste/Etter tittel"
-
-#~ msgid "/Sort List/By Filename"
-#~ msgstr "/Sortér liste/Etter filnamn"
-
-#~ msgid "/Sort List/By Path + Filename"
-#~ msgstr "/Sortér liste/Etter filstig og filnamn"
-
-#
-#~ msgid "/Sort List/By Date"
-#~ msgstr "/Sortér liste/Etter dato"
-
-#~ msgid "/Selection"
-#~ msgstr "/Valde"
 
 #, fuzzy
 #~ msgid "/Selection/Sort By Title"
@@ -4546,25 +4796,9 @@ msgstr "OpenGL spektrumanalyse %s"
 #~ msgid "/Selection/Randomize"
 #~ msgstr "/Valde/-"
 
-#~ msgid "/Randomize List"
-#~ msgstr "/Stokk om på lista"
-
-#~ msgid "/Reverse List"
-#~ msgstr "/Reversert liste"
-
 #, fuzzy
 #~ msgid "/By extension"
 #~ msgstr "Filending"
-
-#~ msgid "/Remove Dead Files"
-#~ msgstr "/Fjern daude filer"
-
-#~ msgid "/Physically Delete Files"
-#~ msgstr "/Fysisk slett filer"
-
-#, fuzzy
-#~ msgid "/Queue - Unqueue"
-#~ msgstr "/Avspeling/-"
 
 #~ msgid "/Add"
 #~ msgstr "/Legg til"
@@ -4581,9 +4815,6 @@ msgstr "OpenGL spektrumanalyse %s"
 #~ msgid "/Remove"
 #~ msgstr "/Fjern"
 
-#~ msgid "/Remove/Selected"
-#~ msgstr "/Fjern/Valde"
-
 #~ msgid "/Remove/Crop"
 #~ msgstr "/Fjern/Ikkje-valde"
 
@@ -4592,9 +4823,6 @@ msgstr "OpenGL spektrumanalyse %s"
 
 #~ msgid "/Remove/Misc"
 #~ msgstr "/Fjern/Ymse"
-
-#~ msgid "/Selection/Select All"
-#~ msgstr "/Valde/Vel alle"
 
 #~ msgid "/Selection/Select None"
 #~ msgstr "/Valde/Vel ingen"
@@ -4605,12 +4833,6 @@ msgstr "OpenGL spektrumanalyse %s"
 #~ msgid "/Selection/-"
 #~ msgstr "/Valde/-"
 
-#~ msgid "/Selection/Read Extended Info"
-#~ msgstr "/Valde/Les utvida informasjon"
-
-#~ msgid "/Sort"
-#~ msgstr "/Sortér"
-
 #~ msgid "/Playlist"
 #~ msgstr "/Speleliste"
 
@@ -4620,59 +4842,13 @@ msgstr "OpenGL spektrumanalyse %s"
 #~ msgid "/Playlist/Save List"
 #~ msgstr "/Speleliste/Lagre"
 
-#~ msgid "/Playlist/New List"
-#~ msgstr "/Speleliste/Ny"
-
-#~ msgid "Enter URL to add:"
-#~ msgstr "Skriv inn URL som skal leggjast til:"
-
-#, fuzzy
-#~ msgid "Unable to write playlist!"
-#~ msgstr "Ikkje tøm speleliste"
-
-#, fuzzy
-#~ msgid "File exists!"
-#~ msgstr "Filending"
-
-#, fuzzy, c-format
-#~ msgid "%s already exists."
-#~ msgstr "Filending"
-
 #, fuzzy
 #~ msgid "Unable to save playlist"
-#~ msgstr "Lagre speleliste"
-
-#~ msgid "Load playlist"
-#~ msgstr "Last inn speleliste"
-
-#~ msgid "Save playlist"
 #~ msgstr "Lagre speleliste"
 
 #, fuzzy
 #~ msgid "Save options"
 #~ msgstr "Lagre vindaugsposisjonar"
-
-#, c-format
-#~ msgid "Failed to delete \"%s\": %s."
-#~ msgstr "Klarte ikkje å slette \"%s\": %s."
-
-#, c-format
-#~ msgid "%d of %d files successfully deleted."
-#~ msgstr "%d av %d filer vart sletta."
-
-#~ msgid "XMMS: Files deleted"
-#~ msgstr "XMMS: Filer sletta"
-
-#~ msgid "XMMS: Delete files?"
-#~ msgstr "XMMS: Slette filer?"
-
-#, c-format
-#~ msgid "Really delete %d files?"
-#~ msgstr "Verkeleg slette %d filer?"
-
-#, c-format
-#~ msgid "Really delete: \"%s\"?"
-#~ msgstr "Verkelig slette: \"%s\"?"
 
 #~ msgid "XMMS Playlist"
 #~ msgstr "Speleliste for XMMS"
@@ -4692,9 +4868,6 @@ msgstr "OpenGL spektrumanalyse %s"
 
 #~ msgid "Song change"
 #~ msgstr "Songskifte"
-
-#~ msgid "Playlist end"
-#~ msgstr "Speleliste-slutt"
 
 #~ msgid ""
 #~ "Shell-command to run when xmms changes song.  It can optionally include "
@@ -4756,14 +4929,8 @@ msgstr "OpenGL spektrumanalyse %s"
 #~ "installerte LinuxThreads, så må du rekompilere GLIB og GTK+.\n"
 #~ "\n"
 
-#~ msgid "/Sort Selection"
-#~ msgstr "/Sortér utval"
-
 #~ msgid "Transparent playlist window"
 #~ msgstr "Gjennomsiktig spelelistevindauge"
-
-#~ msgid "Alt"
-#~ msgstr "Alt"
 
 #~ msgid "Detect files by content (instead of file extention)"
 #~ msgstr "Kjenn att filer på innhaldet (istaden for filnamnet)"
@@ -4803,12 +4970,6 @@ msgstr "OpenGL spektrumanalyse %s"
 
 #~ msgid "s"
 #~ msgstr "s"
-
-#~ msgid "(Remix)"
-#~ msgstr "(Remiks)"
-
-#~ msgid "(Cover)"
-#~ msgstr "(Cover)"
 
 #~ msgid ""
 #~ "\n"
