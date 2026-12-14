@@ -129,4 +129,6 @@ uses Mesa's surfaceless platform when neither is available. The module uses no
 GLX and no Xlib calls. It reads the current window size through `get_size`
 and renders at that size, capped at 1280x960, so a maximized window is not a
 scaled-up 640x480 frame. The in-process `Visualization/opengl_spectrum` plugin
-keeps its X11/GLX path and stays available to the core.
+keeps its X11/GLX path and stays available to the core. It pulls the latest
+captured frame from its own draw thread, so its bars keep moving while the
+player window is minimized or covered.

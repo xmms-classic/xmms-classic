@@ -2,11 +2,13 @@
 #include <gmodule.h>
 #include <glib.h>
 #include <glib/gstdio.h>
+#include <string.h>
 #include <unistd.h>
 
 #include "test-spawn-common.h"
 #include "test-x11-capture.h"
 #include "xmms/plugin.h"
+#include "xmms/vis_frame.h"
 
 #ifndef OPENGL_PLUGIN_PATH
 #define OPENGL_PLUGIN_PATH \
@@ -15,6 +17,37 @@
 
 #define OPENGL_WAIT_ATTEMPTS 250
 #define OPENGL_WAIT_DELAY_US 20000
+
+static gint frame_source_calls;
+
+/* The plugin pulls frames from the core through this weak reference. */
+void vis_frame_compute(gboolean want_pcm, gint pcm_channels,
+		       gboolean want_freq, gint freq_channels,
+		       gint16 pcm[2][VIS_FRAME_PCM_SAMPLES],
+		       gint16 freq[2][VIS_FRAME_FREQ_BINS])
+{
+	(void) want_pcm;
+	(void) pcm_channels;
+	(void) want_freq;
+	(void) freq_channels;
+	(void) pcm;
+	memset(freq, 0, 2 * VIS_FRAME_FREQ_BINS * sizeof (gint16));
+	freq[0][3] = 1 << 12;
+	g_atomic_int_inc(&frame_source_calls);
+}
+
+static gboolean wait_for_frame_source(void)
+{
+	guint attempt;
+
+	for (attempt = 0; attempt < OPENGL_WAIT_ATTEMPTS; attempt++)
+	{
+		if (g_atomic_int_get(&frame_source_calls) > 0)
+			return TRUE;
+		g_usleep(OPENGL_WAIT_DELAY_US);
+	}
+	return FALSE;
+}
 
 static VisPlugin *load_plugin(GModule **module)
 {
@@ -118,6 +151,7 @@ static void test_inprocess_opengl_resize(void)
 	g_assert_nonnull(plugin);
 	g_assert_nonnull(plugin->init);
 	g_assert_nonnull(plugin->cleanup);
+	g_atomic_int_set(&frame_source_calls, 0);
 	plugin->init();
 
 	window = test_wait_for_window_attempts(display,
@@ -125,6 +159,7 @@ static void test_inprocess_opengl_resize(void)
 					       OPENGL_WAIT_ATTEMPTS);
 	g_assert_cmpuint(window, !=, None);
 	g_assert_true(wait_for_colour(display, window));
+	g_assert_true(wait_for_frame_source());
 	g_assert_cmpint(frame_difference(display, window), >, 0);
 
 	XResizeWindow(display, window, 900, 700);
@@ -135,9 +170,11 @@ static void test_inprocess_opengl_resize(void)
 	XUnmapWindow(display, window);
 	XSync(display, False);
 	g_usleep(300000);
+	g_atomic_int_set(&frame_source_calls, 0);
 	XMapWindow(display, window);
 	XSync(display, False);
 	g_assert_true(wait_for_colour(display, window));
+	g_assert_true(wait_for_frame_source());
 	g_assert_cmpint(frame_difference(display, window), >, 0);
 
 	plugin->cleanup();

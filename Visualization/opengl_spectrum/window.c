@@ -373,6 +373,7 @@ static void *draw_thread_func(void *arg)
 				if(z_angle >= 360.0)
 					z_angle -= 360.0;
 
+				oglspectrum_pull_freq();
 				draw_bars();
 			}
 		}

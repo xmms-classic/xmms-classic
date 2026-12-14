@@ -42,7 +42,9 @@ for XMMS Classic.
   and uses the compositor for fullscreen. It renders at the window size, up to
   1280x960, so a maximized window stays sharp. Resizing and hiding the window
   no longer stall it. The in-process plugin also stops blocking on window
-  resize or when its window is obscured.
+  resize or when its window is obscured, and pulls spectrum frames from its
+  draw thread so the bars keep moving when the player window is minimized or
+  covered.
 
 ### Changed
 - The main-window menu now comes from one declaration table that feeds the

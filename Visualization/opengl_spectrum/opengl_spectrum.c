@@ -25,6 +25,25 @@
 #include "opengl_spectrum.h"
 #include "runtime.h"
 #include "xmms/i18n.h"
+#include "xmms/vis_frame.h"
+
+/* Weak: the standalone plugin test loads this module without the core. */
+extern void vis_frame_compute(gboolean want_pcm, gint pcm_channels,
+			      gboolean want_freq, gint freq_channels,
+			      gint16 pcm[2][VIS_FRAME_PCM_SAMPLES],
+			      gint16 freq[2][VIS_FRAME_FREQ_BINS])
+	__attribute__((weak));
+
+void oglspectrum_pull_freq(void)
+{
+	gint16 pcm[2][VIS_FRAME_PCM_SAMPLES];
+	gint16 freq[2][VIS_FRAME_FREQ_BINS];
+
+	if (!vis_frame_compute)
+		return;
+	vis_frame_compute(FALSE, 0, TRUE, 1, pcm, freq);
+	oglspectrum_render_freq(freq);
+}
 
 OGLSpectrumConfig oglspectrum_cfg;
 
@@ -80,6 +99,9 @@ void oglspectrum_read_config(void)
 static void oglspectrum_init(void)
 {
 	oglspectrum_read_config();
+
+	/* A current core can be pulled from the draw thread; an older one pushes. */
+	oglspectrum_vp.num_freq_chs_wanted = vis_frame_compute ? 0 : 1;
 
 	if(!oglspectrum_cfg.tdfx_mode)
 		oglspectrum_start_display();
