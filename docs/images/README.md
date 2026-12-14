@@ -1,5 +1,22 @@
 # Image credits
 
+## `screencast.gif`
+
+Screencast of XMMS Classic playing music, with the player, playlist editor,
+equalizer, OpenGL spectrum analyzer, spectrum analyzer and Blur scope open.
+
+- **Author:** Tuomo Tuunanen
+- **Source:** Original recording created for this fork
+- **License:** [GNU General Public License version 2 or later](../../COPYING)
+  (`GPL-2.0-or-later`)
+- **Recorded:** 14 December 2026
+- **Original capture:** `Kooha-2026-12-14-14-46-57.webm`, 728×886, 30 fps,
+  13 seconds; held outside the repository
+- **Modifications:** Converted to GIF with ffmpeg: 12 fps, scaled to 520×633
+  with Lanczos resampling, 128-colour palette with Bayer dithering
+- **SHA-256:**
+  `5436e67939d6c93d2ae7a44eb6cc7998e36f01d7ddbb55e2b4b726f16887612c`
+
 ## `xmms.png`
 
 Screenshot of the classic XMMS interface.

@@ -8,9 +8,8 @@ on:
       - ".github/workflows/pages.yml"
       - "site/**"
       - "tools/build-site.sh"
-      - "tests/baselines/**"
+      - "docs/images/**"
       - "packaging/icons/**"
-      - "docs/images/xmms.png"
   pull_request:
     paths: *site-paths
   workflow_dispatch:

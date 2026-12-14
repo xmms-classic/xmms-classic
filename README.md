@@ -7,12 +7,12 @@
 ![Toolkit](https://img.shields.io/badge/toolkit-GTK4-729fcf)
 ![Platform](https://img.shields.io/badge/platform-Linux-4c9e2f)
 
-![The classic XMMS interface](docs/images/xmms.png)
+![XMMS Classic playing music: the player, playlist editor, equalizer, OpenGL spectrum analyzer, spectrum analyzer and Blur scope](docs/images/screencast.gif)
 
-*The classic XMMS interface. Screenshot by
-[ShadowDragon](https://en.wikipedia.org/wiki/User:ShadowDragon), licensed under
-[GPL-2.0-or-later](docs/images/README.md), via
-[Wikimedia Commons](https://commons.wikimedia.org/wiki/File:XMMS_(1).png).*
+*XMMS Classic playing music: the player, playlist editor, equalizer, OpenGL
+spectrum analyzer, spectrum analyzer and Blur scope. Screencast by Tuomo
+Tuunanen, licensed under
+[GPL-2.0-or-later](docs/images/README.md).*
 
 ---
 
@@ -293,5 +293,5 @@ This repository is not the original XMMS project.
 ## License
 
 GPL-2.0-or-later. The full text is in [COPYING](COPYING), and contributions
-are made under the same license. The screenshot above is licensed identically;
+are made under the same license. The screencast above is licensed identically;
 see [docs/images/README.md](docs/images/README.md).
