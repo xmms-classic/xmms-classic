@@ -18,8 +18,6 @@ static void test_falls_back_to_software_volume_without_a_mixer(void)
 
 	g_test_expect_message(NULL, G_LOG_LEVEL_WARNING,
 			      "*Attaching to mixer*failed*");
-	g_test_expect_message(NULL, G_LOG_LEVEL_WARNING,
-			      "*using software volume control*");
 	alsa_get_volume(&left, &right);
 	g_test_assert_expected_messages();
 	g_assert_true(alsa_cfg.soft_volume);

@@ -58,6 +58,7 @@ EXTRA_DIST = \
 	tests/fixture-output-plugin.c \
 	tests/test-app-icon.c \
 	tests/test-alsa-volume.c \
+	tests/test-alsa-mixer-probe.c \
 	tests/test-bitmap-font.c \
 	tests/test-charset-repair.c \
 	tests/test-ctrlproto.c \
