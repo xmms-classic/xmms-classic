@@ -27,8 +27,14 @@ gboolean vis_frame_poll(gint session, guint16 wants, guint16 pcm_channels,
 	fd = xmms_connect_to_session_timeout(session, FRAME_POLL_TIMEOUT_MS);
 	if (fd == -1)
 		return FALSE;
-	setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof (timeout));
-	setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &timeout, sizeof (timeout));
+	if (setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &timeout,
+		       sizeof (timeout)) < 0 ||
+	    setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &timeout,
+		       sizeof (timeout)) < 0)
+	{
+		close(fd);
+		return FALSE;
+	}
 	if (xmms_ctrl_send_request(fd, CMD_VIS_FRAME, &request,
 				   sizeof (request)) &&
 	    xmms_ctrl_recv_reply(fd, &header, &reply) &&

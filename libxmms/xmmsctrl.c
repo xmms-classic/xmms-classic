@@ -50,9 +50,9 @@ static int connect_session(int session, int timeout_ms)
 	saddr.sun_family = AF_UNIX;
 	stored_uid = getuid();
 	euid = geteuid();
-	(void) setuid(euid);
+	setuid(euid);
 	g_snprintf(saddr.sun_path, 108, "%s/xmms_%s.%d", g_get_tmp_dir(), g_get_user_name(), session);
-	(void) setreuid(stored_uid, euid);
+	setreuid(stored_uid, euid);
 	if (timeout_ms < 0)
 	{
 		if (connect(fd, (struct sockaddr *) &saddr, sizeof (saddr)) != -1)
@@ -69,10 +69,18 @@ static int connect_session(int session, int timeout_ms)
 			close(fd);
 			return -1;
 		}
-		fcntl(fd, F_SETFL, flags | O_NONBLOCK);
+		if (fcntl(fd, F_SETFL, flags | O_NONBLOCK) < 0)
+		{
+			close(fd);
+			return -1;
+		}
 		if (connect(fd, (struct sockaddr *) &saddr, sizeof (saddr)) == 0)
 		{
-			fcntl(fd, F_SETFL, flags);
+			if (fcntl(fd, F_SETFL, flags) < 0)
+			{
+				close(fd);
+				return -1;
+			}
 			return fd;
 		}
 		if (errno == EINPROGRESS)
@@ -90,7 +98,11 @@ static int connect_session(int session, int timeout_ms)
 				if (getsockopt(fd, SOL_SOCKET, SO_ERROR, &error,
 					       &length) == 0 && error == 0)
 				{
-					fcntl(fd, F_SETFL, flags);
+					if (fcntl(fd, F_SETFL, flags) < 0)
+					{
+						close(fd);
+						return -1;
+					}
 					return fd;
 				}
 			}
