@@ -408,9 +408,9 @@ void oglspectrum_start_display(void)
 	if (dpy)
 		return;
 	if(oglspectrum_cfg.tdfx_mode)
-		putenv("MESA_GLX_FX=fullscreen");
+		g_setenv("MESA_GLX_FX", "fullscreen", TRUE);
 	else
-		putenv("MESA_GLX_FX=""");
+		g_setenv("MESA_GLX_FX", "", TRUE);
 
 	for(x = 0; x < 16; x++)
 	{

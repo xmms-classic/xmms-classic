@@ -126,6 +126,11 @@ for XMMS Classic.
   without marking the widget for redraw, so GTK4 kept showing the last
   frame until another widget forced a repaint. They now queue a redraw on
   every update, and the three shaded main-window baselines are refreshed.
+- Closing XMMS with the in-process OpenGL spectrum plugin enabled no longer
+  segfaults. The plugin stored a literal from its own module in `environ` with
+  `putenv()`; unloading the module left a dangling pointer for the next
+  `getenv()`. It now uses `g_setenv()`, which copies the value, and
+  `test-opengl-quit` covers the graceful quit path.
 - Skinned window sizes on scaled X11 displays: `gtk_window_set_default_size()`
   and `widget_surface_paint()` take logical pixels, while the skin geometry,
   the X shape mask and the raw X resize calls are all in device pixels. A
