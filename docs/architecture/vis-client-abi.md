@@ -87,12 +87,13 @@ and channels alongside the buffers.
    (`gdk_set_allowed_backends("wayland,x11")`), and open the display.
 2. Open the module, check the ABI version, size, wants, and callbacks.
 3. Create and realize the window, then call `init()` with the host handle.
-4. Poll `CMD_VIS_FRAME` every `refresh_ms` (the visualizer's request,
-   overridden by `--interval`, default 50 ms, clamped to 10–1000 ms) and call
-   `render()` for every reply. Polling runs on the drawing area's frame clock,
-   so a hidden or compositor-occluded window stops polling until it becomes
-   visible again. An empty frame clears the host surface before `render()`, so
-   a visualizer that ignores the flag cannot leave a stale frame on screen.
+4. Poll `CMD_VIS_FRAME` on a worker thread every `refresh_ms` (the
+   visualizer's request, overridden by `--interval`, default 50 ms, clamped to
+   10–1000 ms) and keep the latest reply in a one-slot mailbox. The drawing
+   area's frame clock renders the latest reply, so a hidden or
+   compositor-occluded window stops rendering but keeps polling. An empty
+   frame clears the host surface before `render()`, so a visualizer that
+   ignores the flag cannot leave a stale frame on screen.
 5. On poll failure, retry for three seconds; if the core is still
    unreachable, quit the main loop. Otherwise close the window and unload the
    module.
