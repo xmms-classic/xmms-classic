@@ -444,11 +444,11 @@ test-outputplugin-plugins/Output/alsa/.libs/libALSA.so:
 
 test-alsa-volume: override CFLAGS += -ffunction-sections -fdata-sections $(shell pkg-config --cflags alsa)
 test-alsa-volume: LDFLAGS += -Wl,--gc-sections
-test-alsa-volume: $(srcdir)/test-alsa-volume.c $(top_srcdir)/Output/alsa/mixer.c $(top_srcdir)/Output/alsa/mixer.h $(top_srcdir)/Output/alsa/alsa.h
+test-alsa-volume: $(srcdir)/test-alsa-volume.c $(srcdir)/test-alsa-fixture.h $(top_srcdir)/Output/alsa/mixer.c $(top_srcdir)/Output/alsa/mixer.h $(top_srcdir)/Output/alsa/alsa.h
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-alsa-volume.c $(top_srcdir)/Output/alsa/mixer.c $(LDLIBS) $(shell pkg-config --libs alsa) -lm -lpthread
 
 test-alsa-mixer-probe: override CFLAGS += $(shell pkg-config --cflags alsa)
-test-alsa-mixer-probe: $(srcdir)/test-alsa-mixer-probe.c $(top_srcdir)/Output/alsa/mixer.c $(top_srcdir)/Output/alsa/mixer.h $(top_srcdir)/Output/alsa/alsa.h
+test-alsa-mixer-probe: $(srcdir)/test-alsa-mixer-probe.c $(srcdir)/test-alsa-fixture.h $(top_srcdir)/Output/alsa/mixer.c $(top_srcdir)/Output/alsa/mixer.h $(top_srcdir)/Output/alsa/alsa.h
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-alsa-mixer-probe.c $(top_srcdir)/Output/alsa/mixer.c $(LDLIBS) -lm -lpthread
 
 test-mpg123-file-duration: override CFLAGS += -ffunction-sections -fdata-sections

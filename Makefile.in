@@ -336,6 +336,7 @@ EXTRA_DIST = \
 	tests/fixture-vis-client.c \
 	tests/test-app-icon.c \
 	tests/test-alsa-volume.c \
+	tests/test-alsa-fixture.h \
 	tests/test-alsa-mixer-probe.c \
 	tests/test-bitmap-font.c \
 	tests/test-charset-repair.c \
