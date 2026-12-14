@@ -13,6 +13,7 @@ struct PrefsWindow
 	GtkWidget *ok;
 	PrefPluginPage *output_page;
 	PrefPluginPage *vis_page;
+	PrefPluginPage *vis_client_page;
 	guint vis_page_index;
 	PrefsOptions *options;
 };
@@ -45,6 +46,26 @@ static void prefs_window_ok_clicked(GtkWidget *widget, gpointer data)
 		return;
 	}
 	gtk_window_destroy(GTK_WINDOW(window->window));
+}
+
+/* Both sections on the Visualizations page poll only while that page is
+ * the selected one; a hidden page leaves the core alone. */
+static void sync_polling(PrefsWindow *window, guint page_num)
+{
+	gboolean visible = page_num == window->vis_page_index;
+
+	prefplugin_page_set_visible(window->vis_page, visible);
+	prefplugin_page_set_visible(window->vis_client_page, visible);
+}
+
+static void notebook_switch_page(GtkNotebook *notebook, GtkWidget *child,
+				 guint page_num, gpointer data)
+{
+	PrefsWindow *window = data;
+
+	(void) notebook;
+	(void) child;
+	sync_polling(window, page_num);
 }
 
 static void prefs_window_cancel_clicked(GtkWidget *widget, gpointer data)
@@ -119,8 +140,13 @@ PrefsWindow *prefs_window_new(PrefsClient *client)
 	/* The vis host plugins ride below the classic in-process list:
 	 * always rendered, checkbox-only, no configure or about. */
 	page = prefplugin_page_new(prefs_plugin_ops(PREF_PLUGIN_VIS_CLIENT));
+	window->vis_client_page = page;
 	xmms_box_pack_start(GTK_BOX(vis_box),
 			    prefplugin_page_widget(page), TRUE, 0);
+	g_signal_connect(window->notebook, "switch-page",
+			 G_CALLBACK(notebook_switch_page), window);
+	sync_polling(window, gtk_notebook_get_current_page(
+		GTK_NOTEBOOK(window->notebook)));
 
 	window->options = prefs_options_new(client);
 	gtk_notebook_append_page(GTK_NOTEBOOK(window->notebook),
@@ -171,4 +197,5 @@ void prefs_window_show_vis_page(PrefsWindow *window)
 {
 	gtk_notebook_set_current_page(GTK_NOTEBOOK(window->notebook),
 				      window->vis_page_index);
+	sync_polling(window, window->vis_page_index);
 }

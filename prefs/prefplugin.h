@@ -32,6 +32,7 @@ typedef struct {
 	gboolean has_enable;
 	gboolean deferred_commit;
 	GList *(*list)(void);
+	void (*reload)(void);
 	gchar *(*description)(gpointer plugin);
 	gboolean (*has_configure)(gpointer plugin);
 	gboolean (*has_about)(gpointer plugin);
@@ -49,6 +50,8 @@ const PrefPluginOps *prefplugin_ops(PrefPluginKind kind);
 PrefPluginPage *prefplugin_page_new(const PrefPluginOps *ops);
 GtkWidget *prefplugin_page_widget(PrefPluginPage *page);
 void prefplugin_page_refresh(PrefPluginPage *page);
+void prefplugin_page_set_visible(PrefPluginPage *page, gboolean visible);
+void prefplugin_page_set_poll_interval(PrefPluginPage *page, guint interval_ms);
 gboolean prefplugin_page_commit(PrefPluginPage *page);
 gint prefplugin_page_selected(PrefPluginPage *page);
 

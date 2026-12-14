@@ -1,6 +1,8 @@
 #include "prefplugin.h"
 #include "i18n.h"
 
+#define DEFAULT_POLL_INTERVAL_MS 2000
+
 struct PrefPluginPage {
 	const PrefPluginOps *ops;
 	GtkWidget *frame;
@@ -12,6 +14,9 @@ struct PrefPluginPage {
 	GtkWidget *enable;
 	gint selected;
 	gboolean updating;
+	gboolean visible;
+	guint poll_interval_ms;
+	guint poll_source;
 };
 
 static void pack_start(GtkWidget *box, GtkWidget *child, gboolean expand, gint padding)
@@ -256,6 +261,68 @@ void prefplugin_page_refresh(PrefPluginPage *page)
 	update_sensitivity(page);
 }
 
+/* A poll re-reads the backing list, then repaints through the same path
+ * an explicit refresh takes, so selection and scroll survive. */
+static gboolean poll_timeout(gpointer data)
+{
+	PrefPluginPage *page = data;
+
+	if (page->ops->reload)
+		page->ops->reload();
+	prefplugin_page_refresh(page);
+	return G_SOURCE_CONTINUE;
+}
+
+static void poll_stop(PrefPluginPage *page)
+{
+	if (!page->poll_source)
+		return;
+	g_source_remove(page->poll_source);
+	page->poll_source = 0;
+}
+
+static void poll_start(PrefPluginPage *page)
+{
+	if (page->poll_source || !page->visible)
+		return;
+	page->poll_source = g_timeout_add(page->poll_interval_ms,
+					  poll_timeout, page);
+}
+
+void prefplugin_page_set_visible(PrefPluginPage *page, gboolean visible)
+{
+	if (page->visible == visible)
+		return;
+	page->visible = visible;
+	if (visible)
+		poll_start(page);
+	else
+		poll_stop(page);
+}
+
+/* Zero fires on every main-loop iteration; tests use it to drive the
+ * timer without waiting. Production keeps the default. */
+void prefplugin_page_set_poll_interval(PrefPluginPage *page, guint interval_ms)
+{
+	gboolean running = page->poll_source != 0;
+
+	page->poll_interval_ms = interval_ms;
+	if (running)
+	{
+		poll_stop(page);
+		poll_start(page);
+	}
+}
+
+static void page_destroyed(GtkWidget *widget, gpointer data)
+{
+	PrefPluginPage *page = data;
+
+	(void) widget;
+	poll_stop(page);
+	g_free(page);
+}
+
 PrefPluginPage *prefplugin_page_new(const PrefPluginOps *ops)
 {
 	PrefPluginPage *page = g_new0(PrefPluginPage, 1);
@@ -265,7 +332,10 @@ PrefPluginPage *prefplugin_page_new(const PrefPluginOps *ops)
 
 	page->ops = ops;
 	page->selected = -1;
+	page->poll_interval_ms = DEFAULT_POLL_INTERVAL_MS;
 	page->frame = gtk_frame_new(_(ops->frame_title));
+	g_signal_connect(page->frame, "destroy", G_CALLBACK(page_destroyed),
+			 page);
 	vbox = gtk_box_new(GTK_ORIENTATION_VERTICAL, ops->list_spacing);
 	gtk_widget_set_margin_start(vbox, 5);
 	gtk_widget_set_margin_end(vbox, 5);

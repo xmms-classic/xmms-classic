@@ -183,6 +183,16 @@ static GList *vis_client_list(void)
 	return plugin_list(PREF_PLUGIN_VIS_CLIENT);
 }
 
+static void vis_reload(void)
+{
+	prefs_plugin_refresh(PREF_PLUGIN_VIS);
+}
+
+static void vis_client_reload(void)
+{
+	prefs_plugin_refresh(PREF_PLUGIN_VIS_CLIENT);
+}
+
 static gboolean input_enabled(gint index)
 {
 	return plugin_enabled(index, PREF_PLUGIN_INPUT);
@@ -374,6 +384,7 @@ static const PrefPluginOps vis_ops = {
 	.marker = PREF_MARK_ENABLED,
 	.has_enable = TRUE,
 	.list = vis_list,
+	.reload = vis_reload,
 	.description = plugin_description,
 	.has_configure = plugin_has_configure,
 	.has_about = plugin_has_about,
@@ -390,6 +401,7 @@ static const PrefPluginOps vis_client_ops = {
 	.marker = PREF_MARK_NONE,
 	.has_enable = TRUE,
 	.list = vis_client_list,
+	.reload = vis_client_reload,
 	.description = plugin_description,
 	.enabled = vis_client_enabled,
 	.set_enabled = vis_client_set_enabled,
