@@ -203,7 +203,7 @@ used in CI.
 (main, playlist, equalizer) at skin scales 1x/2x/3x, shaded and unshaded:
 18 PNGs under `tests/baselines/`, named `<window>-<scale>-<shade>.png`.
 Each capture comes from a real XMMS instance on a private Xvfb with a
-default-only configuration (epic `xmms-gtk4-pzb` decision D5: no custom
+default-only configuration (epic `xmms-classic-pzb` decision D5: no custom
 fonts, `mainwin_use_xfont` off), read straight out of the X window with
 `XGetImage`, so no resampling or colour management can touch the pixels.
 

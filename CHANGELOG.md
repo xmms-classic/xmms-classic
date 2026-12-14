@@ -155,7 +155,7 @@ for XMMS Classic.
   integer scale that produced the saved coordinates (`window_scale`), converts
   them to the startup scale, and resnaps the dock group from the live window
   sizes instead of reconstructing 1x geometry. A 1.5-scale layout relaunched at
-  2x no longer overlaps or leaves a gap (`xmms-gtk4-ewb`). Shade and DoubleSize
+  2x no longer overlaps or leaves a gap (`xmms-classic-ewb`). Shade and DoubleSize
   changes also verify the X window size against the skin geometry, so the
   device-pixel invariant cannot drift silently.
 
