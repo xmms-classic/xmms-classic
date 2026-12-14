@@ -1,0 +1,9 @@
+#!/usr/bin/env sh
+
+# --- BEGIN XMMS BUILD FRESHNESS ---
+# Rebuild after a rebase or amend so ./xmms/xmms is not run stale.
+if root=$(git rev-parse --show-toplevel 2>/dev/null) &&
+	[ -x "$root/tools/ensure-build.sh" ]; then
+	"$root/tools/ensure-build.sh" || exit $?
+fi
+# --- END XMMS BUILD FRESHNESS ---

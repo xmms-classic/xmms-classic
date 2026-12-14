@@ -36,6 +36,14 @@ display; in a headless environment, run them through Xvfb:
 xvfb-run --auto-servernum make check
 ```
 
+Git hooks in `.beads/hooks` rebuild the in-tree build after `git merge`,
+`git pull`, rebases and branch switches, so `./xmms/xmms` uses the current
+sources instead of objects and plugins from before the merge. If the rebuild
+fails, fix the errors before launching the player. Set
+`XMMS_SKIP_BUILD_HOOK=1` when you do not want that rebuild. If the hooks stop
+running after moving or renaming the checkout, run
+`git config core.hooksPath .beads/hooks`.
+
 On Ubuntu 24.04 or a compatible Debian build environment, build the runtime
 and development packages with:
 

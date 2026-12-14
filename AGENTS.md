@@ -8,8 +8,10 @@ Stack: C, GTK4, GLib2, GNU Autotools, libtool, and GitHub Actions.
 
 Work happens in a fresh git worktree branched from `origin/main` under `.worktrees/`;
 `configure` and the generated `Makefile.in` files are tracked, so run
-`./configure && make` at the worktree root before running tests. Git hooks are
-managed by beads: `core.hooksPath` points at `.beads/hooks`.
+`./configure && make` at the worktree root before running tests. Git hooks
+rebuild the tree after merges, rebases and branch switches through
+`tools/ensure-build.sh`; set `XMMS_SKIP_BUILD_HOOK=1` to skip that build. Git
+hooks are managed by beads: `core.hooksPath` points at `.beads/hooks`.
 
 Work is tracked in bd (Beads), see `docs/agents/issue-tracker.md` for the workflow.
 Triage uses the five canonical roles as bd labels (`docs/agents/triage-labels.md`).
