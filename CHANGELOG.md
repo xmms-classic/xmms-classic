@@ -117,6 +117,12 @@ for XMMS Classic.
   `X Multimedia System` desktop-comment string in `main.c`.
 
 ### Fixed
+- Playback with the Blur scope visualization no longer aborts the player.
+  The plugin painted its frame surface as a cairo source and then wrote
+  pixels into the same image surface directly; the snapshot left by the
+  paint made the next `cairo_surface_mark_dirty()` fail its assertion.
+  The surface is flushed before the write, and `test-blur-scope-render`
+  renders repeated frames to keep the path covered.
 - Equalizer presets no longer load random preamp and band values from an
   incomplete `~/.xmms/eq.preset` or `eq.auto_preset`. The reader allocated
   the preset before filling only the keys present in the file, so a truncated
