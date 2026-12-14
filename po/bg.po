@@ -13,7 +13,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: xmms\n"
 "Report-Msgid-Bugs-To: http://bugs.xmms.org\n"
-"POT-Creation-Date: 2026-12-13 21:58+0800\n"
+"POT-Creation-Date: 2026-12-14 21:27+0800\n"
 "PO-Revision-Date: 2006-11-30 10:27+0200\n"
 "Last-Translator: Zlatko Popov <zlatkopopov@fsa-bg.org>\n"
 "Language-Team:  <bg@li.org>\n"
@@ -60,11 +60,11 @@ msgstr "Относно приставката за ехо"
 #: Output/disk_writer/disk_writer.c:472 Output/alsa/about.c:53
 #: Output/alsa/configure.c:562 Visualization/blur_scope/config.c:109
 #: Visualization/opengl_spectrum/configure.c:83 libxmms/dirbrowser.c:612
-#: prefs/prefs_options.c:49 prefs/prefs_window.c:34 prefs/prefs_window.c:135
+#: prefs/prefs_options.c:49 prefs/prefs_window.c:35 prefs/prefs_window.c:167
 #: xmms/eq_presets_dialog.c:347 xmms/eq_presets_dialog.c:360
 #: xmms/eq_presets_dialog.c:382 xmms/eq_presets_dialog.c:406
 #: xmms/eq_configure.c:150 xmms/input.c:249 xmms/mainwin_idle.c:34
-#: xmms/util_addurl.c:118
+#: xmms/util_addurl.c:118 xmms/vis_host_control.c:63 xmms/vis_host_control.c:83
 msgid "OK"
 msgstr "ОК"
 
@@ -97,7 +97,7 @@ msgstr "Съраунд ехо"
 #: Output/disk_writer/disk_writer.c:479 Output/alsa/configure.c:567
 #: Visualization/blur_scope/config.c:116
 #: Visualization/opengl_spectrum/configure.c:88 libxmms/dirbrowser.c:617
-#: prefs/prefs_window.c:139 xmms/eq_presets_dialog.c:347
+#: prefs/prefs_window.c:171 xmms/eq_presets_dialog.c:347
 #: xmms/eq_presets_dialog.c:360 xmms/eq_presets_dialog.c:382
 #: xmms/eq_presets_dialog.c:406 xmms/eq_configure.c:153
 #: xmms/mainwin_dialogs.c:115 xmms/util_addurl.c:134
@@ -105,7 +105,7 @@ msgid "Cancel"
 msgstr "Отказ"
 
 #: Effect/echo_plugin/gui.c:136 Effect/stereo_plugin/stereo.c:129
-#: General/joystick/configure.c:292 prefs/prefs_window.c:143
+#: General/joystick/configure.c:292 prefs/prefs_window.c:175
 #: xmms/eq_configure.c:157
 msgid "Apply"
 msgstr "Прилагане"
@@ -157,7 +157,7 @@ msgstr ""
 msgid "Voice removal plugin %s"
 msgstr "Приставка за отстраняване на глас %s"
 
-#: General/ir/about.c:33 prefs/prefplugin.c:312
+#: General/ir/about.c:33 prefs/prefplugin.c:393
 msgid "About"
 msgstr "Относно"
 
@@ -865,7 +865,7 @@ msgid "Quality"
 msgstr "Качество"
 
 #: Input/mikmod/plugin.c:532 Input/mpg123/configure.c:322
-#: prefs/prefs_options.c:137 prefs/prefs_options.c:257 prefs/prefs_window.c:122
+#: prefs/prefs_options.c:137 prefs/prefs_options.c:257 prefs/prefs_window.c:154
 #: xmms/eq_configure.c:99 xmms/eq_configure.c:142
 msgid "Options"
 msgstr "Опции"
@@ -990,7 +990,7 @@ msgid "ID3 format:"
 msgstr "ID3 формат:"
 
 #: Input/mpg123/configure.c:539 Input/vorbis/configure.c:402
-#: prefs/prefs_options.c:312 prefs/prefs_window.c:128
+#: prefs/prefs_options.c:312 prefs/prefs_window.c:160
 msgid "Title"
 msgstr "Заглавие"
 
@@ -2185,7 +2185,7 @@ msgstr "Разширени настройки"
 msgid "Blur Scope %s"
 msgstr "Осцилоскоп %s"
 
-#: Visualization/blur_scope/blur_scope.c:240
+#: Visualization/blur_scope/blur_scope.c:243
 msgid "Blur scope"
 msgstr "Осцилоскоп"
 
@@ -2206,12 +2206,7 @@ msgstr "Конфигуриране на OpenGL спектър"
 msgid "3DFX Fullscreen mode"
 msgstr "3dfx цял екран"
 
-#: Visualization/opengl_spectrum/opengl_spectrum.c:117
-#: Visualization/opengl_spectrum/opengl_spectrum.c:118
-msgid "OpenGL Spectrum analyzer"
-msgstr "OpenGL спектрален анализатор"
-
-#: Visualization/opengl_spectrum/opengl_spectrum.c:136
+#: Visualization/opengl_spectrum/opengl_spectrum.c:77
 #, c-format
 msgid "OpenGL Spectrum analyzer %s"
 msgstr "OpenGL спектрален анализатор %s"
@@ -2269,14 +2264,14 @@ msgstr "Година"
 msgid "Comment"
 msgstr "Коментар"
 
-#: prefs/main.c:81
+#: prefs/main.c:81 vis/main.c:200
 #, fuzzy
 msgid "Unable to open a display.\n"
 msgstr ""
 "%s\n"
 "Невъзможно отваряне на файл: %s"
 
-#: prefs/main.c:87
+#: prefs/main.c:87 vis/main.c:207
 #, c-format
 msgid "XMMS is not running in session %d.\n"
 msgstr ""
@@ -2493,55 +2488,60 @@ msgstr ""
 "За повече подробности, моля прочетете README или http://www.xmms.org/docs/"
 "readme.php"
 
-#: prefs/prefs_plugin.c:305
+#: prefs/prefs_plugin.c:332
 msgid "Input Plugins"
 msgstr "Входни приставки"
 
-#: prefs/prefs_plugin.c:322
+#: prefs/prefs_plugin.c:349
 msgid "Output Plugin"
 msgstr "Изходна приставка"
 
-#: prefs/prefs_plugin.c:338 prefs/prefs_window.c:107
+#: prefs/prefs_plugin.c:365 prefs/prefs_window.c:128
 msgid "General Plugins"
 msgstr "Общи приставки"
 
-#: prefs/prefs_plugin.c:354 prefs/prefs_window.c:117
+#: prefs/prefs_plugin.c:381 prefs/prefs_window.c:138
 msgid "Visualization Plugins"
 msgstr "Визуални приставки"
 
-#: prefs/prefs_plugin.c:370 prefs/prefs_window.c:102
+#: prefs/prefs_plugin.c:398
+#, fuzzy
+msgid "Wayland visualization plugins"
+msgstr "Визуални приставки"
+
+#: prefs/prefs_plugin.c:411 prefs/prefs_window.c:123
 msgid "Effects Plugins"
 msgstr "Приставки за ефекти"
 
-#: prefs/prefs_window.c:32 prefs/prefs_window.c:75
+#: prefs/prefs_window.c:33 prefs/prefs_window.c:96
 msgid "Preferences"
 msgstr "Настройки"
 
-#: prefs/prefs_window.c:33
+#: prefs/prefs_window.c:34
 msgid "Unable to apply preferences to the player."
 msgstr ""
 
-#: prefs/prefs_window.c:97
+#: prefs/prefs_window.c:118
 msgid "Audio I/O Plugins"
 msgstr "Вх/изх аудио приставки"
 
-#: prefs/prefs_window.c:125
+#: prefs/prefs_window.c:157
 msgid "Fonts"
 msgstr "Шрифтове"
 
-#: prefs/prefplugin.c:118
+#: prefs/prefplugin.c:127
 msgid " (enabled)"
 msgstr " (вкл.)"
 
-#: prefs/prefplugin.c:120
+#: prefs/prefplugin.c:129
 msgid " (disabled)"
 msgstr " (изкл.)"
 
-#: prefs/prefplugin.c:308
+#: prefs/prefplugin.c:386
 msgid "Configure"
 msgstr "Конфигуриране"
 
-#: prefs/prefplugin.c:318
+#: prefs/prefplugin.c:401
 msgid "Enable plugin"
 msgstr "Включване на приставката"
 
@@ -3740,7 +3740,7 @@ msgstr "Никоя входна приставка не можа да разпо
 msgid "Input plugin: %s"
 msgstr "Входна приставка: %s"
 
-#: xmms/main.c:55
+#: xmms/main.c:57
 #, c-format
 msgid ""
 "\n"
@@ -3915,6 +3915,45 @@ msgstr "Всички файлове от директорията"
 #: xmms/util_filebrowser.c:440
 msgid "Add"
 msgstr "Добавяне"
+
+#: xmms/vis_host_control.c:56
+#, c-format
+msgid "Unable to start %s: it was terminated by signal %d."
+msgstr ""
+
+#: xmms/vis_host_control.c:60
+#, c-format
+msgid "Unable to start %s: it exited with status %d."
+msgstr ""
+
+#: xmms/vis_host_control.c:63 xmms/vis_host_control.c:83
+#, fuzzy
+msgid "Visualization error"
+msgstr "/Визуализация"
+
+#: xmms/vis_host_control.c:81
+#, fuzzy, c-format
+msgid "Unable to start %s: %s"
+msgstr ""
+"%s\n"
+"Невъзможно орязване на файл: %s"
+
+#: vis/main.c:193
+msgid "No visualizer module given; use --plugin.\n"
+msgstr ""
+
+#: vis/main.c:228
+msgid "The visualizer failed to start.\n"
+msgstr ""
+
+#: vis/opengl_spectrum/opengl_spectrum.c:489
+msgid "OpenGL Spectrum analyzer"
+msgstr "OpenGL спектрален анализатор"
+
+#: vis/opengl_spectrum/opengl_spectrum.c:490
+#, fuzzy
+msgid "Rotating OpenGL spectrum bars"
+msgstr "OpenGL спектрален анализатор %s"
 
 #~ msgid "OSS mixer"
 #~ msgstr "OSS миксер"
@@ -4252,9 +4291,6 @@ msgstr "Добавяне"
 
 #~ msgid "/Autoscroll Song Name"
 #~ msgstr "/Автопревъртане на името"
-
-#~ msgid "/Visualization Mode"
-#~ msgstr "/Визуализация"
 
 #~ msgid "/Visualization Mode/Analyzer"
 #~ msgstr "/Визуализация/Анализатор"
@@ -4669,9 +4705,6 @@ msgstr "Добавяне"
 
 #~ msgid "General plugins"
 #~ msgstr "Общи приставки"
-
-#~ msgid "Visualization plugins"
-#~ msgstr "Визуални приставки"
 
 #~ msgid "/Sort Selection"
 #~ msgstr "/Сортиране на маркираното"

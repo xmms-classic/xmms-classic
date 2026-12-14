@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: fr-1.2.9-pre1\n"
 "Report-Msgid-Bugs-To: http://bugs.xmms.org\n"
-"POT-Creation-Date: 2026-12-13 21:58+0800\n"
+"POT-Creation-Date: 2026-12-14 21:27+0800\n"
 "PO-Revision-Date: 2004-01-17 13:46+0100\n"
 "Last-Translator: Arnaud Boissinot <arnaud.boissinot@wanadoo.fr>\n"
 "Language-Team: Français <fr@li.org>\n"
@@ -58,11 +58,11 @@ msgstr "A propos du greffon Écho"
 #: Output/disk_writer/disk_writer.c:472 Output/alsa/about.c:53
 #: Output/alsa/configure.c:562 Visualization/blur_scope/config.c:109
 #: Visualization/opengl_spectrum/configure.c:83 libxmms/dirbrowser.c:612
-#: prefs/prefs_options.c:49 prefs/prefs_window.c:34 prefs/prefs_window.c:135
+#: prefs/prefs_options.c:49 prefs/prefs_window.c:35 prefs/prefs_window.c:167
 #: xmms/eq_presets_dialog.c:347 xmms/eq_presets_dialog.c:360
 #: xmms/eq_presets_dialog.c:382 xmms/eq_presets_dialog.c:406
 #: xmms/eq_configure.c:150 xmms/input.c:249 xmms/mainwin_idle.c:34
-#: xmms/util_addurl.c:118
+#: xmms/util_addurl.c:118 xmms/vis_host_control.c:63 xmms/vis_host_control.c:83
 msgid "OK"
 msgstr ""
 
@@ -111,7 +111,7 @@ msgstr "Écho surround"
 #: Output/disk_writer/disk_writer.c:479 Output/alsa/configure.c:567
 #: Visualization/blur_scope/config.c:116
 #: Visualization/opengl_spectrum/configure.c:88 libxmms/dirbrowser.c:617
-#: prefs/prefs_window.c:139 xmms/eq_presets_dialog.c:347
+#: prefs/prefs_window.c:171 xmms/eq_presets_dialog.c:347
 #: xmms/eq_presets_dialog.c:360 xmms/eq_presets_dialog.c:382
 #: xmms/eq_presets_dialog.c:406 xmms/eq_configure.c:153
 #: xmms/mainwin_dialogs.c:115 xmms/util_addurl.c:134
@@ -121,7 +121,7 @@ msgstr "Annuler"
 # Effect/echo_plugin/gui.c:150 Effect/stereo_plugin/stereo.c:136
 # General/joystick/configure.c:273 xmms/equalizer.c:1514 xmms/prefswin.c:849
 #: Effect/echo_plugin/gui.c:136 Effect/stereo_plugin/stereo.c:129
-#: General/joystick/configure.c:292 prefs/prefs_window.c:143
+#: General/joystick/configure.c:292 prefs/prefs_window.c:175
 #: xmms/eq_configure.c:157
 msgid "Apply"
 msgstr "Appliquer"
@@ -182,7 +182,7 @@ msgstr "Greffon Retrait de Voix %s"
 
 # General/ir/about.c:27 xmms/prefswin.c:552 xmms/prefswin.c:585
 # xmms/prefswin.c:622 xmms/prefswin.c:662 xmms/prefswin.c:708
-#: General/ir/about.c:33 prefs/prefplugin.c:312
+#: General/ir/about.c:33 prefs/prefplugin.c:393
 msgid "About"
 msgstr "A propos de"
 
@@ -1016,7 +1016,7 @@ msgstr "Qualité"
 # xmms/equalizer.c:1456 xmms/equalizer.c:1492 xmms/prefswin.c:723
 # xmms/prefswin.c:830
 #: Input/mikmod/plugin.c:532 Input/mpg123/configure.c:322
-#: prefs/prefs_options.c:137 prefs/prefs_options.c:257 prefs/prefs_window.c:122
+#: prefs/prefs_options.c:137 prefs/prefs_options.c:257 prefs/prefs_window.c:154
 #: xmms/eq_configure.c:99 xmms/eq_configure.c:142
 msgid "Options"
 msgstr "Options"
@@ -1171,7 +1171,7 @@ msgstr "Format ID3:"
 
 # Input/mpg123/configure.c:586
 #: Input/mpg123/configure.c:539 Input/vorbis/configure.c:402
-#: prefs/prefs_options.c:312 prefs/prefs_window.c:128
+#: prefs/prefs_options.c:312 prefs/prefs_window.c:160
 msgid "Title"
 msgstr "Titre"
 
@@ -2593,7 +2593,7 @@ msgid "Blur Scope %s"
 msgstr "Oscilloscope flou %s"
 
 # Visualization/blur_scope/blur_scope.c:156
-#: Visualization/blur_scope/blur_scope.c:240
+#: Visualization/blur_scope/blur_scope.c:243
 msgid "Blur scope"
 msgstr "Oscilloscope flou"
 
@@ -2619,15 +2619,8 @@ msgstr "Configuration de spectre OpenGL"
 msgid "3DFX Fullscreen mode"
 msgstr "Mode 3DFX plein écran"
 
-# Visualization/opengl_spectrum/opengl_spectrum.c:123
-# Visualization/opengl_spectrum/opengl_spectrum.c:124
-#: Visualization/opengl_spectrum/opengl_spectrum.c:117
-#: Visualization/opengl_spectrum/opengl_spectrum.c:118
-msgid "OpenGL Spectrum analyzer"
-msgstr "Analyseur de spectre OpenGL"
-
 # Visualization/opengl_spectrum/opengl_spectrum.c:140
-#: Visualization/opengl_spectrum/opengl_spectrum.c:136
+#: Visualization/opengl_spectrum/opengl_spectrum.c:77
 #, c-format
 msgid "OpenGL Spectrum analyzer %s"
 msgstr "Analyseur de spectre OpenGL %s"
@@ -2696,14 +2689,14 @@ msgid "Comment"
 msgstr "Commentaire"
 
 # General/ir/ir.c:186
-#: prefs/main.c:81
+#: prefs/main.c:81 vis/main.c:200
 #, fuzzy
 msgid "Unable to open a display.\n"
 msgstr ""
 "%s\n"
 "Impossible d'ouvrir le fichier: %s"
 
-#: prefs/main.c:87
+#: prefs/main.c:87 vis/main.c:207
 #, c-format
 msgid "XMMS is not running in session %d.\n"
 msgstr ""
@@ -2948,66 +2941,72 @@ msgid ""
 msgstr ""
 
 # xmms/prefswin.c:520
-#: prefs/prefs_plugin.c:305
+#: prefs/prefs_plugin.c:332
 msgid "Input Plugins"
 msgstr "Greffons d'entrée"
 
 # xmms/prefswin.c:564
-#: prefs/prefs_plugin.c:322
+#: prefs/prefs_plugin.c:349
 msgid "Output Plugin"
 msgstr "Greffon de sortie"
 
 # xmms/prefswin.c:633
-#: prefs/prefs_plugin.c:338 prefs/prefs_window.c:107
+#: prefs/prefs_plugin.c:365 prefs/prefs_window.c:128
 msgid "General Plugins"
 msgstr "Greffons généraux"
 
 # xmms/prefswin.c:678 xmms/prefswin.c:716
-#: prefs/prefs_plugin.c:354 prefs/prefs_window.c:117
+#: prefs/prefs_plugin.c:381 prefs/prefs_window.c:138
 msgid "Visualization Plugins"
 msgstr "Greffons de visualisation"
 
+# xmms/prefswin.c:490
+#: prefs/prefs_plugin.c:398
+#, fuzzy
+msgid "Wayland visualization plugins"
+msgstr "Greffons de visualisation"
+
 # xmms/prefswin.c:601
-#: prefs/prefs_plugin.c:370 prefs/prefs_window.c:102
+#: prefs/prefs_plugin.c:411 prefs/prefs_window.c:123
 msgid "Effects Plugins"
 msgstr "Greffons d'effets"
 
 # xmms/prefswin.c:498
-#: prefs/prefs_window.c:32 prefs/prefs_window.c:75
+#: prefs/prefs_window.c:33 prefs/prefs_window.c:96
 msgid "Preferences"
 msgstr "Préférences"
 
-#: prefs/prefs_window.c:33
+#: prefs/prefs_window.c:34
 msgid "Unable to apply preferences to the player."
 msgstr ""
 
 # xmms/prefswin.c:589
-#: prefs/prefs_window.c:97
+#: prefs/prefs_window.c:118
 msgid "Audio I/O Plugins"
 msgstr "E/S Audio"
 
-#: prefs/prefs_window.c:125
+#: prefs/prefs_window.c:157
 msgid "Fonts"
 msgstr "Polices"
 
 # xmms/prefswin.c:1018 xmms/prefswin.c:1048
-#: prefs/prefplugin.c:118
+#: prefs/prefplugin.c:127
 msgid " (enabled)"
 msgstr " (activé)"
 
 # xmms/prefswin.c:1077
-#: prefs/prefplugin.c:120
+#: prefs/prefplugin.c:129
 msgid " (disabled)"
 msgstr " (désactivé)"
 
 # xmms/prefswin.c:549 xmms/prefswin.c:581 xmms/prefswin.c:618
 # xmms/prefswin.c:658 xmms/prefswin.c:704
-#: prefs/prefplugin.c:308
+#: prefs/prefplugin.c:386
 msgid "Configure"
 msgstr "Configurer"
 
 # xmms/prefswin.c:556 xmms/prefswin.c:666 xmms/prefswin.c:712
-#: prefs/prefplugin.c:318
+#: prefs/prefplugin.c:401
 msgid "Enable plugin"
 msgstr "Greffon activé"
 
@@ -4320,7 +4319,7 @@ msgid "Input plugin: %s"
 msgstr "Greffon d'entrée: %s"
 
 # xmms/main.c:3090
-#: xmms/main.c:55
+#: xmms/main.c:57
 #, c-format
 msgid ""
 "\n"
@@ -4531,6 +4530,49 @@ msgstr "Ajouter tous les fichiers dans le répertoire"
 #: xmms/util_filebrowser.c:440
 msgid "Add"
 msgstr "Ajouter"
+
+#: xmms/vis_host_control.c:56
+#, c-format
+msgid "Unable to start %s: it was terminated by signal %d."
+msgstr ""
+
+#: xmms/vis_host_control.c:60
+#, c-format
+msgid "Unable to start %s: it exited with status %d."
+msgstr ""
+
+# xmms/main.c:180
+#: xmms/vis_host_control.c:63 xmms/vis_host_control.c:83
+#, fuzzy
+msgid "Visualization error"
+msgstr "/Mode de visualisation"
+
+#: xmms/vis_host_control.c:81
+#, fuzzy, c-format
+msgid "Unable to start %s: %s"
+msgstr ""
+"%s\n"
+"Impossible de tronquer le fichier: %s"
+
+#: vis/main.c:193
+msgid "No visualizer module given; use --plugin.\n"
+msgstr ""
+
+#: vis/main.c:228
+msgid "The visualizer failed to start.\n"
+msgstr ""
+
+# Visualization/opengl_spectrum/opengl_spectrum.c:123
+# Visualization/opengl_spectrum/opengl_spectrum.c:124
+#: vis/opengl_spectrum/opengl_spectrum.c:489
+msgid "OpenGL Spectrum analyzer"
+msgstr "Analyseur de spectre OpenGL"
+
+# Visualization/opengl_spectrum/opengl_spectrum.c:140
+#: vis/opengl_spectrum/opengl_spectrum.c:490
+#, fuzzy
+msgid "Rotating OpenGL spectrum bars"
+msgstr "Analyseur de spectre OpenGL %s"
 
 # Input/cdaudio/configure.c:150
 #~ msgid "OSS mixer"
@@ -4911,10 +4953,6 @@ msgstr "Ajouter"
 # xmms/main.c:158 xmms/main.c:2104 xmms/main.c:2546
 #~ msgid "/Autoscroll Song Name"
 #~ msgstr "/Auto-défilement du nom de la chanson"
-
-# xmms/main.c:180
-#~ msgid "/Visualization Mode"
-#~ msgstr "/Mode de visualisation"
 
 # xmms/main.c:181 xmms/main.c:182 xmms/main.c:183
 #~ msgid "/Visualization Mode/Analyzer"
@@ -5433,10 +5471,6 @@ msgstr "Ajouter"
 # xmms/prefswin.c:489
 #~ msgid "General plugins"
 #~ msgstr "Greffons généraux"
-
-# xmms/prefswin.c:490
-#~ msgid "Visualization plugins"
-#~ msgstr "Greffons de visualisation"
 
 # Effect/echo_plugin/gui.c:23 Effect/echo_plugin/gui.c:135
 # Effect/stereo_plugin/stereo.c:56 Effect/stereo_plugin/stereo.c:120

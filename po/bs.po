@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: xmms VERSION\n"
 "Report-Msgid-Bugs-To: http://bugs.xmms.org\n"
-"POT-Creation-Date: 2026-12-13 21:58+0800\n"
+"POT-Creation-Date: 2026-12-14 21:27+0800\n"
 "PO-Revision-Date: 20.03.2003. 22:05\n"
 "Last-Translator: Amila Akagić <bono@linux.org.ba>\n"
 "Language-Team: Bosnian <lokal@lugbih.org>\n"
@@ -54,11 +54,11 @@ msgstr "O Eho priključku"
 #: Output/disk_writer/disk_writer.c:472 Output/alsa/about.c:53
 #: Output/alsa/configure.c:562 Visualization/blur_scope/config.c:109
 #: Visualization/opengl_spectrum/configure.c:83 libxmms/dirbrowser.c:612
-#: prefs/prefs_options.c:49 prefs/prefs_window.c:34 prefs/prefs_window.c:135
+#: prefs/prefs_options.c:49 prefs/prefs_window.c:35 prefs/prefs_window.c:167
 #: xmms/eq_presets_dialog.c:347 xmms/eq_presets_dialog.c:360
 #: xmms/eq_presets_dialog.c:382 xmms/eq_presets_dialog.c:406
 #: xmms/eq_configure.c:150 xmms/input.c:249 xmms/mainwin_idle.c:34
-#: xmms/util_addurl.c:118
+#: xmms/util_addurl.c:118 xmms/vis_host_control.c:63 xmms/vis_host_control.c:83
 msgid "OK"
 msgstr ""
 
@@ -91,7 +91,7 @@ msgstr "Surround eho"
 #: Output/disk_writer/disk_writer.c:479 Output/alsa/configure.c:567
 #: Visualization/blur_scope/config.c:116
 #: Visualization/opengl_spectrum/configure.c:88 libxmms/dirbrowser.c:617
-#: prefs/prefs_window.c:139 xmms/eq_presets_dialog.c:347
+#: prefs/prefs_window.c:171 xmms/eq_presets_dialog.c:347
 #: xmms/eq_presets_dialog.c:360 xmms/eq_presets_dialog.c:382
 #: xmms/eq_presets_dialog.c:406 xmms/eq_configure.c:153
 #: xmms/mainwin_dialogs.c:115 xmms/util_addurl.c:134
@@ -99,7 +99,7 @@ msgid "Cancel"
 msgstr "Odustani"
 
 #: Effect/echo_plugin/gui.c:136 Effect/stereo_plugin/stereo.c:129
-#: General/joystick/configure.c:292 prefs/prefs_window.c:143
+#: General/joystick/configure.c:292 prefs/prefs_window.c:175
 #: xmms/eq_configure.c:157
 msgid "Apply"
 msgstr "Primijeni"
@@ -151,7 +151,7 @@ msgstr ""
 msgid "Voice removal plugin %s"
 msgstr "Priključak za uklanjanje glasa %s"
 
-#: General/ir/about.c:33 prefs/prefplugin.c:312
+#: General/ir/about.c:33 prefs/prefplugin.c:393
 msgid "About"
 msgstr "O programu"
 
@@ -851,7 +851,7 @@ msgid "Quality"
 msgstr "Kvalitet"
 
 #: Input/mikmod/plugin.c:532 Input/mpg123/configure.c:322
-#: prefs/prefs_options.c:137 prefs/prefs_options.c:257 prefs/prefs_window.c:122
+#: prefs/prefs_options.c:137 prefs/prefs_options.c:257 prefs/prefs_window.c:154
 #: xmms/eq_configure.c:99 xmms/eq_configure.c:142
 msgid "Options"
 msgstr "Opcije"
@@ -976,7 +976,7 @@ msgid "ID3 format:"
 msgstr "Formatiranje ID3:"
 
 #: Input/mpg123/configure.c:539 Input/vorbis/configure.c:402
-#: prefs/prefs_options.c:312 prefs/prefs_window.c:128
+#: prefs/prefs_options.c:312 prefs/prefs_window.c:160
 msgid "Title"
 msgstr "Naziv"
 
@@ -2196,7 +2196,7 @@ msgstr ""
 msgid "Blur Scope %s"
 msgstr "Doseg zamućivanja %s"
 
-#: Visualization/blur_scope/blur_scope.c:240
+#: Visualization/blur_scope/blur_scope.c:243
 msgid "Blur scope"
 msgstr "Doseg zamućivanja"
 
@@ -2217,12 +2217,7 @@ msgstr "Podešavanje OpenGL spektra"
 msgid "3DFX Fullscreen mode"
 msgstr "3DFX Cijeli ekran"
 
-#: Visualization/opengl_spectrum/opengl_spectrum.c:117
-#: Visualization/opengl_spectrum/opengl_spectrum.c:118
-msgid "OpenGL Spectrum analyzer"
-msgstr "OpenGL Analizator spektra"
-
-#: Visualization/opengl_spectrum/opengl_spectrum.c:136
+#: Visualization/opengl_spectrum/opengl_spectrum.c:77
 #, c-format
 msgid "OpenGL Spectrum analyzer %s"
 msgstr "OpenGL Analizator spektra %s"
@@ -2292,14 +2287,14 @@ msgstr "Godina:"
 msgid "Comment"
 msgstr "Komentar:"
 
-#: prefs/main.c:81
+#: prefs/main.c:81 vis/main.c:200
 #, fuzzy
 msgid "Unable to open a display.\n"
 msgstr ""
 "%s\n"
 "Ne mogu otvoriti datoteku: %s"
 
-#: prefs/main.c:87
+#: prefs/main.c:87 vis/main.c:207
 #, c-format
 msgid "XMMS is not running in session %d.\n"
 msgstr ""
@@ -2509,56 +2504,61 @@ msgid ""
 "docs/readme.php"
 msgstr ""
 
-#: prefs/prefs_plugin.c:305
+#: prefs/prefs_plugin.c:332
 msgid "Input Plugins"
 msgstr "Priključci za ulaz"
 
-#: prefs/prefs_plugin.c:322
+#: prefs/prefs_plugin.c:349
 msgid "Output Plugin"
 msgstr "Priključak za izlaz"
 
-#: prefs/prefs_plugin.c:338 prefs/prefs_window.c:107
+#: prefs/prefs_plugin.c:365 prefs/prefs_window.c:128
 msgid "General Plugins"
 msgstr "Opšti priključci"
 
-#: prefs/prefs_plugin.c:354 prefs/prefs_window.c:117
+#: prefs/prefs_plugin.c:381 prefs/prefs_window.c:138
 msgid "Visualization Plugins"
 msgstr "Priključci za vizualizaciju"
 
-#: prefs/prefs_plugin.c:370 prefs/prefs_window.c:102
+#: prefs/prefs_plugin.c:398
+#, fuzzy
+msgid "Wayland visualization plugins"
+msgstr "Priključci za vizualizaciju"
+
+#: prefs/prefs_plugin.c:411 prefs/prefs_window.c:123
 #, fuzzy
 msgid "Effects Plugins"
 msgstr "Priključci za efekte"
 
-#: prefs/prefs_window.c:32 prefs/prefs_window.c:75
+#: prefs/prefs_window.c:33 prefs/prefs_window.c:96
 msgid "Preferences"
 msgstr "Preferirano"
 
-#: prefs/prefs_window.c:33
+#: prefs/prefs_window.c:34
 msgid "Unable to apply preferences to the player."
 msgstr ""
 
-#: prefs/prefs_window.c:97
+#: prefs/prefs_window.c:118
 msgid "Audio I/O Plugins"
 msgstr "Zvučni I/O priključci"
 
-#: prefs/prefs_window.c:125
+#: prefs/prefs_window.c:157
 msgid "Fonts"
 msgstr "Slova"
 
-#: prefs/prefplugin.c:118
+#: prefs/prefplugin.c:127
 msgid " (enabled)"
 msgstr " (uključen)"
 
-#: prefs/prefplugin.c:120
+#: prefs/prefplugin.c:129
 msgid " (disabled)"
 msgstr " (isključen)"
 
-#: prefs/prefplugin.c:308
+#: prefs/prefplugin.c:386
 msgid "Configure"
 msgstr "Podesi"
 
-#: prefs/prefplugin.c:318
+#: prefs/prefplugin.c:401
 msgid "Enable plugin"
 msgstr "Uključi priključak"
 
@@ -3775,7 +3775,7 @@ msgstr ""
 msgid "Input plugin: %s"
 msgstr "Priključci za ulaz"
 
-#: xmms/main.c:55
+#: xmms/main.c:57
 #, c-format
 msgid ""
 "\n"
@@ -3958,6 +3958,45 @@ msgstr "Dodaj sve iz direktorija"
 #, fuzzy
 msgid "Add"
 msgstr "/Dodaj"
+
+#: xmms/vis_host_control.c:56
+#, c-format
+msgid "Unable to start %s: it was terminated by signal %d."
+msgstr ""
+
+#: xmms/vis_host_control.c:60
+#, c-format
+msgid "Unable to start %s: it exited with status %d."
+msgstr ""
+
+#: xmms/vis_host_control.c:63 xmms/vis_host_control.c:83
+#, fuzzy
+msgid "Visualization error"
+msgstr "/Način vizualizacije"
+
+#: xmms/vis_host_control.c:81
+#, fuzzy, c-format
+msgid "Unable to start %s: %s"
+msgstr ""
+"%s\n"
+"Ne mogu smanjiti datoteku: %s"
+
+#: vis/main.c:193
+msgid "No visualizer module given; use --plugin.\n"
+msgstr ""
+
+#: vis/main.c:228
+msgid "The visualizer failed to start.\n"
+msgstr ""
+
+#: vis/opengl_spectrum/opengl_spectrum.c:489
+msgid "OpenGL Spectrum analyzer"
+msgstr "OpenGL Analizator spektra"
+
+#: vis/opengl_spectrum/opengl_spectrum.c:490
+#, fuzzy
+msgid "Rotating OpenGL spectrum bars"
+msgstr "OpenGL Analizator spektra %s"
 
 #~ msgid "OSS mixer"
 #~ msgstr "OSS mikser"
@@ -4274,9 +4313,6 @@ msgstr "/Dodaj"
 #, fuzzy
 #~ msgid "/Autoscroll Song Name"
 #~ msgstr "/Automatsko skrolovanje naziva"
-
-#~ msgid "/Visualization Mode"
-#~ msgstr "/Način vizualizacije"
 
 #~ msgid "/Visualization Mode/Analyzer"
 #~ msgstr "/Način vizualizacije/Analizator"
@@ -4682,9 +4718,6 @@ msgstr "/Dodaj"
 
 #~ msgid "General plugins"
 #~ msgstr "Opšti priključci"
-
-#~ msgid "Visualization plugins"
-#~ msgstr "Priključci za vizualizaciju"
 
 #~ msgid "Ok"
 #~ msgstr "U redu"

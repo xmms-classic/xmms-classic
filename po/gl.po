@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: xmms 1.2.6\n"
 "Report-Msgid-Bugs-To: http://bugs.xmms.org\n"
-"POT-Creation-Date: 2026-12-13 21:58+0800\n"
+"POT-Creation-Date: 2026-12-14 21:27+0800\n"
 "PO-Revision-Date: 2001-07-12 03:15+0100\n"
 "Last-Translator: Alberto García <berto@gpul.org>\n"
 "Language-Team: Galician <trasno@ceu.fi.udc.es>\n"
@@ -53,11 +53,11 @@ msgstr "Acerca do Plugin de Eco"
 #: Output/disk_writer/disk_writer.c:472 Output/alsa/about.c:53
 #: Output/alsa/configure.c:562 Visualization/blur_scope/config.c:109
 #: Visualization/opengl_spectrum/configure.c:83 libxmms/dirbrowser.c:612
-#: prefs/prefs_options.c:49 prefs/prefs_window.c:34 prefs/prefs_window.c:135
+#: prefs/prefs_options.c:49 prefs/prefs_window.c:35 prefs/prefs_window.c:167
 #: xmms/eq_presets_dialog.c:347 xmms/eq_presets_dialog.c:360
 #: xmms/eq_presets_dialog.c:382 xmms/eq_presets_dialog.c:406
 #: xmms/eq_configure.c:150 xmms/input.c:249 xmms/mainwin_idle.c:34
-#: xmms/util_addurl.c:118
+#: xmms/util_addurl.c:118 xmms/vis_host_control.c:63 xmms/vis_host_control.c:83
 msgid "OK"
 msgstr ""
 
@@ -90,7 +90,7 @@ msgstr "Eco envolvente"
 #: Output/disk_writer/disk_writer.c:479 Output/alsa/configure.c:567
 #: Visualization/blur_scope/config.c:116
 #: Visualization/opengl_spectrum/configure.c:88 libxmms/dirbrowser.c:617
-#: prefs/prefs_window.c:139 xmms/eq_presets_dialog.c:347
+#: prefs/prefs_window.c:171 xmms/eq_presets_dialog.c:347
 #: xmms/eq_presets_dialog.c:360 xmms/eq_presets_dialog.c:382
 #: xmms/eq_presets_dialog.c:406 xmms/eq_configure.c:153
 #: xmms/mainwin_dialogs.c:115 xmms/util_addurl.c:134
@@ -98,7 +98,7 @@ msgid "Cancel"
 msgstr "Cancelar"
 
 #: Effect/echo_plugin/gui.c:136 Effect/stereo_plugin/stereo.c:129
-#: General/joystick/configure.c:292 prefs/prefs_window.c:143
+#: General/joystick/configure.c:292 prefs/prefs_window.c:175
 #: xmms/eq_configure.c:157
 msgid "Apply"
 msgstr "Aplicar"
@@ -150,7 +150,7 @@ msgstr ""
 msgid "Voice removal plugin %s"
 msgstr "Plugin de eliminación de voz %s"
 
-#: General/ir/about.c:33 prefs/prefplugin.c:312
+#: General/ir/about.c:33 prefs/prefplugin.c:393
 msgid "About"
 msgstr "Acerca de"
 
@@ -835,7 +835,7 @@ msgid "Quality"
 msgstr "Calidade"
 
 #: Input/mikmod/plugin.c:532 Input/mpg123/configure.c:322
-#: prefs/prefs_options.c:137 prefs/prefs_options.c:257 prefs/prefs_window.c:122
+#: prefs/prefs_options.c:137 prefs/prefs_options.c:257 prefs/prefs_window.c:154
 #: xmms/eq_configure.c:99 xmms/eq_configure.c:142
 msgid "Options"
 msgstr "Opcións"
@@ -962,7 +962,7 @@ msgid "ID3 format:"
 msgstr "Formato ID3:"
 
 #: Input/mpg123/configure.c:539 Input/vorbis/configure.c:402
-#: prefs/prefs_options.c:312 prefs/prefs_window.c:128
+#: prefs/prefs_options.c:312 prefs/prefs_window.c:160
 msgid "Title"
 msgstr "Título"
 
@@ -2169,7 +2169,7 @@ msgstr ""
 msgid "Blur Scope %s"
 msgstr "Osciloscopio Borroso %s"
 
-#: Visualization/blur_scope/blur_scope.c:240
+#: Visualization/blur_scope/blur_scope.c:243
 msgid "Blur scope"
 msgstr "Osciloscopio borroso"
 
@@ -2190,12 +2190,7 @@ msgstr "Configuración do Espectro OpenGL"
 msgid "3DFX Fullscreen mode"
 msgstr "Modo de pantalla completa 3DFX"
 
-#: Visualization/opengl_spectrum/opengl_spectrum.c:117
-#: Visualization/opengl_spectrum/opengl_spectrum.c:118
-msgid "OpenGL Spectrum analyzer"
-msgstr "Analizador de Espectro OpenGL"
-
-#: Visualization/opengl_spectrum/opengl_spectrum.c:136
+#: Visualization/opengl_spectrum/opengl_spectrum.c:77
 #, c-format
 msgid "OpenGL Spectrum analyzer %s"
 msgstr "Analizador de Espectro OpenGL %s"
@@ -2253,12 +2248,12 @@ msgstr "Ano"
 msgid "Comment"
 msgstr "Comentario"
 
-#: prefs/main.c:81
+#: prefs/main.c:81 vis/main.c:200
 #, fuzzy
 msgid "Unable to open a display.\n"
 msgstr "non se puido abrir o porto `%s' (%s)\n"
 
-#: prefs/main.c:87
+#: prefs/main.c:87 vis/main.c:207
 #, c-format
 msgid "XMMS is not running in session %d.\n"
 msgstr ""
@@ -2469,56 +2464,61 @@ msgid ""
 "docs/readme.php"
 msgstr ""
 
-#: prefs/prefs_plugin.c:305
+#: prefs/prefs_plugin.c:332
 msgid "Input Plugins"
 msgstr "Plugins de entrada"
 
-#: prefs/prefs_plugin.c:322
+#: prefs/prefs_plugin.c:349
 msgid "Output Plugin"
 msgstr "Plugin de saída"
 
-#: prefs/prefs_plugin.c:338 prefs/prefs_window.c:107
+#: prefs/prefs_plugin.c:365 prefs/prefs_window.c:128
 msgid "General Plugins"
 msgstr "Plugins Xerais"
 
-#: prefs/prefs_plugin.c:354 prefs/prefs_window.c:117
+#: prefs/prefs_plugin.c:381 prefs/prefs_window.c:138
 msgid "Visualization Plugins"
 msgstr "Plugins de Visualización"
 
-#: prefs/prefs_plugin.c:370 prefs/prefs_window.c:102
+#: prefs/prefs_plugin.c:398
+#, fuzzy
+msgid "Wayland visualization plugins"
+msgstr "Plugins de visualización"
+
+#: prefs/prefs_plugin.c:411 prefs/prefs_window.c:123
 #, fuzzy
 msgid "Effects Plugins"
 msgstr "Plugins de Efecto"
 
-#: prefs/prefs_window.c:32 prefs/prefs_window.c:75
+#: prefs/prefs_window.c:33 prefs/prefs_window.c:96
 msgid "Preferences"
 msgstr "Preferencias"
 
-#: prefs/prefs_window.c:33
+#: prefs/prefs_window.c:34
 msgid "Unable to apply preferences to the player."
 msgstr ""
 
-#: prefs/prefs_window.c:97
+#: prefs/prefs_window.c:118
 msgid "Audio I/O Plugins"
 msgstr "Plugins de E/S de Audio"
 
-#: prefs/prefs_window.c:125
+#: prefs/prefs_window.c:157
 msgid "Fonts"
 msgstr "Tipos de letra"
 
-#: prefs/prefplugin.c:118
+#: prefs/prefplugin.c:127
 msgid " (enabled)"
 msgstr " (habilitado)"
 
-#: prefs/prefplugin.c:120
+#: prefs/prefplugin.c:129
 msgid " (disabled)"
 msgstr " (deshabilitado)"
 
-#: prefs/prefplugin.c:308
+#: prefs/prefplugin.c:386
 msgid "Configure"
 msgstr "Configurar"
 
-#: prefs/prefplugin.c:318
+#: prefs/prefplugin.c:401
 msgid "Enable plugin"
 msgstr "Habilitar plugin"
 
@@ -3745,7 +3745,7 @@ msgstr ""
 msgid "Input plugin: %s"
 msgstr "Plugins de entrada"
 
-#: xmms/main.c:55
+#: xmms/main.c:57
 #, c-format
 msgid ""
 "\n"
@@ -3927,6 +3927,43 @@ msgstr "Engadir tódolos ficheiros do directorio"
 #, fuzzy
 msgid "Add"
 msgstr "/Engadir"
+
+#: xmms/vis_host_control.c:56
+#, c-format
+msgid "Unable to start %s: it was terminated by signal %d."
+msgstr ""
+
+#: xmms/vis_host_control.c:60
+#, c-format
+msgid "Unable to start %s: it exited with status %d."
+msgstr ""
+
+#: xmms/vis_host_control.c:63 xmms/vis_host_control.c:83
+#, fuzzy
+msgid "Visualization error"
+msgstr "/Modo de Visualización"
+
+#: xmms/vis_host_control.c:81
+#, fuzzy, c-format
+msgid "Unable to start %s: %s"
+msgstr "non se puido abrir o porto `%s' (%s)\n"
+
+#: vis/main.c:193
+msgid "No visualizer module given; use --plugin.\n"
+msgstr ""
+
+#: vis/main.c:228
+msgid "The visualizer failed to start.\n"
+msgstr ""
+
+#: vis/opengl_spectrum/opengl_spectrum.c:489
+msgid "OpenGL Spectrum analyzer"
+msgstr "Analizador de Espectro OpenGL"
+
+#: vis/opengl_spectrum/opengl_spectrum.c:490
+#, fuzzy
+msgid "Rotating OpenGL spectrum bars"
+msgstr "Analizador de Espectro OpenGL %s"
 
 #, fuzzy
 #~ msgid "OSS mixer"
@@ -4245,9 +4282,6 @@ msgstr "/Engadir"
 #, fuzzy
 #~ msgid "/Autoscroll Song Name"
 #~ msgstr "/Autodesprazamento do título da canción"
-
-#~ msgid "/Visualization Mode"
-#~ msgstr "/Modo de Visualización"
 
 #~ msgid "/Visualization Mode/Analyzer"
 #~ msgstr "/Modo de Visualización/Analizador"
@@ -4643,9 +4677,6 @@ msgstr "/Engadir"
 
 #~ msgid "General plugins"
 #~ msgstr "Plugins xerais"
-
-#~ msgid "Visualization plugins"
-#~ msgstr "Plugins de visualización"
 
 #~ msgid "Ok"
 #~ msgstr "Ok"

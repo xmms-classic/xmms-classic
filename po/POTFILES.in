@@ -103,6 +103,7 @@ xmms/textbox.c
 xmms/util_addurl.c
 xmms/util_filebrowser.c
 xmms/vis.c
+xmms/vis_host_control.c
 xmms/visualization.c
 xmms/widget.c
 vis/main.c
