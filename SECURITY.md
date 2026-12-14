@@ -13,21 +13,20 @@ are in scope.
 
 ## Reporting a vulnerability
 
-Please do not publish exploit details in a GitHub issue.
-
-Use a private contact method listed by the
-[maintainer](https://github.com/tuunanet). If no private method is available,
-open a minimal issue asking the maintainer to establish private contact; include
-no technical details until a private channel is agreed.
+Report a vulnerability by opening an issue in the
+[issue tracker](https://github.com/xmms-classic/xmms-classic/issues) with the
+security report template. The report is public from the moment you submit it;
+there is no private channel.
 
 Include, when possible:
 
 - the affected code and configuration;
+- the revision you tested;
 - steps or a proof of concept that reproduces the issue;
 - expected impact;
 - tested operating system and compiler; and
 - any proposed mitigation.
 
 The maintainer will acknowledge the report, assess impact, and coordinate a fix
-and disclosure timeline. Please allow reasonable time for a fix before public
-disclosure.
+in the issue. Please allow reasonable time for a fix before publishing
+additional details elsewhere.

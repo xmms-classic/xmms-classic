@@ -1,9 +1,9 @@
 # Developing XMMS Classic
 
-Bug reports and feature requests go to the
+Bug reports, feature requests, and vulnerability reports go to the
 [issue tracker](https://github.com/xmms-classic/xmms-classic/issues), and pull
-requests are welcome. Do not post exploit details there;
-[SECURITY.md](SECURITY.md) explains how to report a vulnerability privately.
+requests are welcome. Security reports are public like any other issue;
+[SECURITY.md](SECURITY.md) lists what a vulnerability report should contain.
 
 This guide is the reference for building, testing and changing XMMS Classic.
 
