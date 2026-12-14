@@ -42,6 +42,7 @@ void test_terminate_child(GPid child);
 void test_terminate_child_attempts(GPid child, guint attempts,
 				   guint delay_us);
 gboolean test_child_alive(GPid child);
+gboolean test_wait_child_exits(GPid child);
 gboolean test_launch_exited(TestLaunch *launch);
 void test_remove_tree(const gchar *path);
 void test_write_config(const gchar *home, const gchar *content);

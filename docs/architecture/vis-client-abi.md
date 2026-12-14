@@ -31,8 +31,12 @@ sequenceDiagram
 - One command is one connection, like every other control-client command.
 - The poll is stateless: the client controls its own tick rate and can slow
   down on a loaded machine.
+- Connect, read, and write have a one-second timeout. A stalled core cannot
+  freeze the client window.
 - When the core is gone, the next connect fails and the host exits, closing
-  its window. No registration hold is needed.
+  its window. No registration hold is needed. A failed poll keeps retrying
+  for three seconds first, so a briefly busy core does not close the
+  visualizer.
 - The frame reply mirrors the in-process vis data model: 512 PCM samples per
   channel and 256 frequency bins per channel.
 
@@ -48,7 +52,10 @@ const XmmsVisClient *xmms_vis_client_info(void);
 ```
 
 `XmmsVisClient` declares the name, default window size, refresh interval,
-channel wants, and three callbacks:
+channel wants, and three callbacks. `XmmsVisClientHost` also carries an
+optional `get_size` callback at the end of the struct. A visualizer checks
+`host->size` before using it, so modules built against the original struct
+still work.
 
 | Callback | Role |
 | --- | --- |
@@ -80,17 +87,25 @@ and channels alongside the buffers.
    (`gdk_set_allowed_backends("wayland,x11")`), and open the display.
 2. Open the module, check the ABI version, size, wants, and callbacks.
 3. Create and realize the window, then call `init()` with the host handle.
-4. Poll `CMD_VIS_FRAME` every `refresh_ms` (the visualizer's request,
-   overridden by `--interval`, default 50 ms, clamped to 10–1000 ms) and call
-   `render()` for every reply. An empty frame clears the host surface before
-   `render()`, so a visualizer that ignores the flag cannot leave a stale frame
-   on screen.
-5. On poll failure, quit the main loop; otherwise close the window and unload
-   the module.
+4. Poll `CMD_VIS_FRAME` on a worker thread every `refresh_ms` (the
+   visualizer's request, overridden by `--interval`, default 50 ms, clamped to
+   10–1000 ms) and keep the latest reply in a one-slot mailbox. The drawing
+   area's frame clock renders the latest reply, so a hidden or
+   compositor-occluded window stops rendering but keeps polling. An empty
+   frame clears the host surface before `render()`, so a visualizer that
+   ignores the flag cannot leave a stale frame on screen.
+5. On poll failure, retry for three seconds; if the core is still
+   unreachable, quit the main loop. Otherwise close the window and unload the
+   module.
+
+The host owns the window, so fullscreen is a host concern: `F11` toggles
+`gtk_window_fullscreen()`, and `Escape` leaves fullscreen. The compositor
+chooses the mode; the host never touches XRandR or the legacy video-mode
+switching code.
 
 The host is installed as `xmms-vis` by the normal build. Other processes can
-launch it directly; a future menu entry or visualizer port supplies the
-module path.
+launch it directly; the module path is the only argument a visualizer port
+needs to supply.
 
 ## 5. Writing a visualizer
 
@@ -101,3 +116,20 @@ module path.
    linked, only the callbacks in `XmmsVisClientHost`.
 5. Test it with `tests/fixture-vis-client.c` as a reference and the host
    lifecycle test as a harness.
+
+## 6. Reference client: OpenGL Spectrum analyzer
+
+`vis/opengl_spectrum/` builds `libopengl_spectrum_vis.so`, the first
+client-side visualizer. It is installed under
+`$(plugindir)/VisClient` and loads through `xmms-vis`. It asks only for
+frequency data, renders the rotating bars offscreen through EGL, reads the
+pixels back as RGBA, and hands them to `present_rgba()`. It opens the
+compositor's Wayland display and uses `EGL_PLATFORM_WAYLAND_KHR` when
+`WAYLAND_DISPLAY` is set, falls back to the EGL default display on X11, and
+uses Mesa's surfaceless platform when neither is available. The module uses no
+GLX and no Xlib calls. It reads the current window size through `get_size`
+and renders at that size, capped at 1280x960, so a maximized window is not a
+scaled-up 640x480 frame. The in-process `Visualization/opengl_spectrum` plugin
+keeps its X11/GLX path and stays available to the core. It pulls the latest
+captured frame from its own draw thread, so its bars keep moving while the
+player window is minimized or covered.

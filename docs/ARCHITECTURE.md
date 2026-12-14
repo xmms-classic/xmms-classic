@@ -129,6 +129,7 @@ plugins can call the same remote API as external clients.
 | `Output/core/` | `liboutputcore.la` (noinst) | Ring, prebuffer, timing, worker thread, effect stage, and the conversion helper used by file sinks |
 | `Effect/` | `Effect/*/.libs/*.so` | In-place PCM transforms (`echo_plugin`, `stereo_plugin`, `voice`) |
 | `Visualization/` | `Visualization/*/.libs/*.so` | Spectrum and scope renderers (`sanalyzer`, `blur_scope`, `opengl_spectrum`) |
+| `vis/` | `xmms-vis` executable, `VisClient/*.so` | Wayland-first visualizer host and its client modules (`opengl_spectrum`) |
 | `General/` | `General/*/.libs/*.so` | Out-of-band integrations (`ir`, `joystick`, `song_change`) |
 | `wmxmms/` | `wmxmms` executable | Window Maker dock client |
 | `tests/` | test programs + scripts | `make check`, golden-image parity, guard tests |
@@ -320,13 +321,13 @@ flowchart TB
         DRAIN["playlist_notify drain"]
     end
     subgraph reader["control socket reader"]
-        PARSE["accept, parse CMD_*<br/>answer getters · playlist edits"]
+        PARSE["accept, parse CMD_*<br/>getters · playlist edits · vis frames"]
     end
     subgraph info["playlist get-info thread"]
         PROBE["input_get_song_info()"]
     end
     subgraph decode["input decode thread (per track)"]
-        DEC["decode → add_vis_pcm → write_audio"]
+        DEC["decode → add_vis_pcm → capture frame → write_audio"]
     end
     subgraph worker["output worker (per output core)"]
         PUMP["ring → write_chunk → device"]
@@ -344,11 +345,11 @@ flowchart TB
 | Thread | Created by | Work | May touch |
 | --- | --- | --- | --- |
 | **GTK main** | `main()` | GTK events, drawing, playlist model, config, applying control commands | Everything on the UI side |
-| **Control socket reader** | `setup_ctrlsocket()` | Accept clients, parse frames, answer read-only getters, apply some playlist edits, queue the rest | Socket buffers, the packet queue, the playlist model under `PL_LOCK`, read-only core queries |
+| **Control socket reader** | `setup_ctrlsocket()` | Accept clients, parse frames, answer read-only getters and `CMD_VIS_FRAME`, apply some playlist edits, queue the rest | Socket buffers, the packet queue, the playlist model under `PL_LOCK`, read-only core queries, the vis frame buffer and FFT state under their locks |
 | **Playlist get-info** | `playlist_start_get_info_thread()` | Probe missing titles and lengths | Copies filenames under `PL_LOCK`, then probes without it |
-| **Input decode** | Each Input plugin's `play_file()` | Decode, tap vis, wait for `buffer_free()`, call `write_audio()` | The plugin's own state, the vis queue, the output ring, metadata callbacks |
+| **Input decode** | Each Input plugin's `play_file()` | Decode, tap vis, capture the frame, wait for `buffer_free()`, call `write_audio()` | The plugin's own state, the vis queue and frame buffer, the output ring, metadata callbacks |
 | **Output worker** | `output_core_start()` | Pop chunks, write to the device, maintain timing | The ring and whatever device lock the adapter uses |
-| **Plugin-owned** | Plugins themselves | HTTP buffering, IR/joystick polling, OpenGL drawing | Their own state plus the public APIs |
+| **Plugin-owned** | Plugins themselves | HTTP buffering, IR/joystick polling, OpenGL drawing, pulling vis frames | Their own state, the public APIs, the vis frame buffer and FFT state under their locks |
 
 Shared-state rules:
 
@@ -356,6 +357,8 @@ Shared-state rules:
 | --- | --- | --- |
 | Playlist structure | `playlist_mutex` (`PL_LOCK`, private to the model) | Never hold across file or network I/O; publish snapshots instead |
 | Vis queue | `vis_mutex` | Producer is the decode thread, consumer is `idle_func` |
+| Vis frame buffer | `frame_lock` | Producer is the decode thread; consumers are the control socket thread and in-process vis draw threads |
+| Vis FFT state | `fft_lock` | Serializes `vis_frame_compute()` callers |
 | Enabled effect list | `emutex` | Effect enable/disable and `mod_samples`/`query_format` serialize here |
 | Window title text | `title_mutex` | Guards `mainwin_title_text`; `mainwin_set_info_text()` sets it and `idle_func` installs it on the window |
 | Model → view events | `playlist_notify` mutex + main-thread id | Queued events drain in a fixed order on the main thread |

@@ -35,6 +35,7 @@ typedef struct
 	gpointer user_data;
 	gboolean (*present_rgba)(gpointer user_data, const guint8 *pixels,
 				 guint width, guint height, guint stride);
+	void (*get_size)(gpointer user_data, guint *width, guint *height);
 }
 XmmsVisClientHost;
 

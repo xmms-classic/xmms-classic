@@ -22,7 +22,6 @@ Input/vorbis/http.c	688
 Input/vorbis/vorbis.c	792
 Input/wav/wav.c	620
 Output/alsa/configure.c	573
-Visualization/opengl_spectrum/opengl_spectrum.c	532
 libxmms/dirbrowser.c	641
 libxmms/xconvert.c	729
 wmxmms/getopt.c	727

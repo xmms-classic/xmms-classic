@@ -37,6 +37,7 @@ Makefile.am                  SUBDIRS order
     Output/core              shared ring, worker, effect stage, conversion helper (noinst)
   wmxmms                     dockapp binary
   vis                         visualization client host (xmms-vis)
+  vis/opengl_spectrum         EGL visualizer module loaded by xmms-vis
   po                         translations
 tests/                       regression suite (invoked via make check)
 packaging/debian/            Debian package recipes
@@ -69,6 +70,7 @@ flowchart TB
 | Installed | `PLUGIN_DIR` (e.g. `.../lib/xmms/{Input,Output,…}`) |
 | Uninstalled / in-tree | `BUILD_PLUGIN_DIR/.../.libs` when `PLUGIN_DIR` is not present yet |
 | User override | `~/.xmms/Plugins` (and legacy subdirs) |
+| Client visualizers | `.../lib/xmms/VisClient`, loaded by `xmms-vis` with `--plugin` |
 
 See [plugin-system.md](plugin-system.md) for search order and basename shadowing.
 

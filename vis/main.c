@@ -10,12 +10,21 @@
 #include "vis_host.h"
 #include "vis_window.h"
 
+#define POLL_GRACE_US (3 * G_TIME_SPAN_SECOND)
+
 typedef struct
 {
 	VisHostPlugin *plugin;
 	VisWindow *window;
 	GMainLoop *loop;
-	guint timer;
+	guint tick_id;
+	guint refresh_ms;
+	GThread *poller;
+	GMutex lock;
+	XmmsCtrlVisFrame pending;
+	gboolean has_pending;
+	gint poller_stop;
+	gint core_lost;
 	gboolean initialized;
 }
 VisApp;
@@ -44,21 +53,67 @@ static void deliver_frame(VisApp *app, const XmmsCtrlVisFrame *wire)
 	vis_host_plugin_render(app->plugin, &frame);
 }
 
-static gboolean poll_frame(gpointer data)
+static gpointer poller_thread(gpointer data)
 {
 	VisApp *app = data;
 	const XmmsVisClient *info = vis_host_plugin_info(app->plugin);
-	XmmsCtrlVisFrame wire;
+	gint64 last_success = g_get_monotonic_time();
 
-	if (!vis_frame_poll(session_id, info->wants, info->pcm_channels,
-			    info->freq_channels, &wire))
+	while (!g_atomic_int_get(&app->poller_stop))
 	{
-		app->timer = 0;
+		XmmsCtrlVisFrame wire;
+
+		if (vis_frame_poll(session_id, info->wants,
+				   info->pcm_channels, info->freq_channels,
+				   &wire))
+		{
+			last_success = g_get_monotonic_time();
+			g_mutex_lock(&app->lock);
+			app->pending = wire;
+			app->has_pending = TRUE;
+			g_mutex_unlock(&app->lock);
+		}
+		else if (g_get_monotonic_time() - last_success > POLL_GRACE_US)
+		{
+			g_atomic_int_set(&app->core_lost, TRUE);
+			break;
+		}
+		g_usleep((gulong) app->refresh_ms * 1000);
+	}
+	return NULL;
+}
+
+static gboolean render_frame(GtkWidget *widget, GdkFrameClock *clock,
+			     gpointer data)
+{
+	VisApp *app = data;
+	XmmsCtrlVisFrame wire;
+	gboolean has_frame;
+
+	(void) widget;
+	(void) clock;
+	if (g_atomic_int_get(&app->core_lost))
+	{
+		app->tick_id = 0;
 		g_main_loop_quit(app->loop);
 		return G_SOURCE_REMOVE;
 	}
-	deliver_frame(app, &wire);
+	g_mutex_lock(&app->lock);
+	has_frame = app->has_pending;
+	if (has_frame)
+	{
+		wire = app->pending;
+		app->has_pending = FALSE;
+	}
+	g_mutex_unlock(&app->lock);
+	if (has_frame)
+		deliver_frame(app, &wire);
 	return G_SOURCE_CONTINUE;
+}
+
+static void window_get_size(gpointer user_data, guint *width, guint *height)
+{
+	vis_window_get_size(user_data, width, height);
 }
 
 static gboolean start_plugin(VisApp *app)
@@ -72,16 +127,23 @@ static gboolean start_plugin(VisApp *app)
 	host.height = vis_window_height(app->window);
 	host.user_data = app->window;
 	host.present_rgba = vis_window_present_rgba;
+	host.get_size = window_get_size;
 	app->initialized = vis_host_plugin_init(app->plugin, &host);
 	return app->initialized;
 }
 
 static void cleanup(VisApp *app)
 {
-	if (app->timer)
+	if (app->tick_id)
 	{
-		g_source_remove(app->timer);
-		app->timer = 0;
+		vis_window_remove_tick(app->window, app->tick_id);
+		app->tick_id = 0;
+	}
+	if (app->poller)
+	{
+		g_atomic_int_set(&app->poller_stop, TRUE);
+		g_thread_join(app->poller);
+		app->poller = NULL;
 	}
 	if (app->initialized)
 		vis_host_plugin_cleanup(app->plugin);
@@ -89,12 +151,15 @@ static void cleanup(VisApp *app)
 		vis_window_free(app->window);
 	if (app->plugin)
 		vis_host_plugin_close(app->plugin);
+	g_mutex_clear(&app->lock);
 }
 
 int main(int argc, char **argv)
 {
 	VisApp app = { 0 };
 	const XmmsVisClient *info;
+
+	g_mutex_init(&app.lock);
 	GOptionContext *context;
 	GError *error = NULL;
 	guint refresh_ms;
@@ -170,7 +235,9 @@ int main(int argc, char **argv)
 	refresh_ms = interval_ms ? (guint) interval_ms :
 		     info->refresh_ms ? info->refresh_ms : 50;
 	refresh_ms = CLAMP(refresh_ms, 10, 1000);
-	app.timer = g_timeout_add(refresh_ms, poll_frame, &app);
+	app.refresh_ms = refresh_ms;
+	app.poller = g_thread_new("xmms-vis-poll", poller_thread, &app);
+	app.tick_id = vis_window_add_tick(app.window, render_frame, &app, NULL);
 	g_main_loop_run(app.loop);
 
 	cleanup(&app);

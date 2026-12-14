@@ -37,6 +37,14 @@ for XMMS Classic.
   visualizer built against the thin ABI in `<xmms/visclient.h>`, polls ready
   frames over the control socket at the visualizer's own rate, renders empty
   frames as an idle state, and exits when the player core goes away.
+- The OpenGL Spectrum analyzer is available as a client visualizer. It renders
+  through EGL with no GLX or Xlib calls, presents RGBA frames to `xmms-vis`,
+  and uses the compositor for fullscreen. It renders at the window size, up to
+  1280x960, so a maximized window stays sharp. Resizing and hiding the window
+  no longer stall it. The in-process plugin also stops blocking on window
+  resize or when its window is obscured, and pulls spectrum frames from its
+  draw thread so the bars keep moving when the player window is minimized or
+  covered.
 
 ### Changed
 - The main-window menu now comes from one declaration table that feeds the
@@ -118,6 +126,11 @@ for XMMS Classic.
   without marking the widget for redraw, so GTK4 kept showing the last
   frame until another widget forced a repaint. They now queue a redraw on
   every update, and the three shaded main-window baselines are refreshed.
+- Closing XMMS with the in-process OpenGL spectrum plugin enabled no longer
+  segfaults. The plugin stored a literal from its own module in `environ` with
+  `putenv()`; unloading the module left a dangling pointer for the next
+  `getenv()`. It now uses `g_setenv()`, which copies the value, and
+  `test-opengl-quit` covers the graceful quit path.
 - Skinned window sizes on scaled X11 displays: `gtk_window_set_default_size()`
   and `widget_surface_paint()` take logical pixels, while the skin geometry,
   the X shape mask and the raw X resize calls are all in device pixels. A

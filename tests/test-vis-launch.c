@@ -52,19 +52,6 @@ static gboolean wait_for_colour(Display *display, Window window,
 	return FALSE;
 }
 
-static gboolean child_exits(GPid child)
-{
-	guint attempt;
-
-	for (attempt = 0; attempt < VIS_WAIT_ATTEMPTS; attempt++)
-	{
-		if (!test_child_alive(child))
-			return TRUE;
-		g_usleep(VIS_WAIT_DELAY_US);
-	}
-	return FALSE;
-}
-
 static void test_vis_host_lifecycle(void)
 {
 	TestVisServer server;
@@ -122,7 +109,7 @@ static void test_vis_host_lifecycle(void)
 	g_assert_true(wait_for_colour(display, window, FALSE));
 
 	test_vis_server_stop(&server);
-	g_assert_true(child_exits(host));
+	g_assert_true(test_wait_child_exits(host));
 	g_spawn_close_pid(host);
 	g_assert_cmpuint(test_find_mapped_window(display,
 						 DefaultRootWindow(display),

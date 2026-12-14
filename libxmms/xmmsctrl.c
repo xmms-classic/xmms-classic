@@ -22,7 +22,10 @@
 #include "config.h"
 #endif
 
+#include <errno.h>
+#include <fcntl.h>
 #include <glib.h>
+#include <poll.h>
 #include <sys/types.h>
 #include <sys/socket.h>
 #include <sys/un.h>
@@ -36,26 +39,87 @@
 #include <unistd.h>
 #endif
 
-int xmms_connect_to_session(int session)
+static int connect_session(int session, int timeout_ms)
 {
 	int fd;
 	uid_t stored_uid, euid;
 	struct sockaddr_un saddr;
 
-	if ((fd = socket(AF_UNIX, SOCK_STREAM, 0)) != -1)
+	if ((fd = socket(AF_UNIX, SOCK_STREAM, 0)) == -1)
+		return -1;
+	saddr.sun_family = AF_UNIX;
+	stored_uid = getuid();
+	euid = geteuid();
+	setuid(euid);
+	g_snprintf(saddr.sun_path, 108, "%s/xmms_%s.%d", g_get_tmp_dir(), g_get_user_name(), session);
+	setreuid(stored_uid, euid);
+	if (timeout_ms < 0)
 	{
-		saddr.sun_family = AF_UNIX;
-		stored_uid = getuid();
-		euid = geteuid();
-		setuid(euid);
-		g_snprintf(saddr.sun_path, 108, "%s/xmms_%s.%d", g_get_tmp_dir(), g_get_user_name(), session);
-		setreuid(stored_uid, euid);
 		if (connect(fd, (struct sockaddr *) &saddr, sizeof (saddr)) != -1)
 			return fd;
 	}
-	if (fd != -1)
-		close(fd);
+	else
+	{
+		int flags = fcntl(fd, F_GETFL, 0);
+		struct pollfd pfd = { fd, POLLOUT, 0 };
+		int result;
+
+		if (flags < 0)
+		{
+			close(fd);
+			return -1;
+		}
+		if (fcntl(fd, F_SETFL, flags | O_NONBLOCK) < 0)
+		{
+			close(fd);
+			return -1;
+		}
+		if (connect(fd, (struct sockaddr *) &saddr, sizeof (saddr)) == 0)
+		{
+			if (fcntl(fd, F_SETFL, flags) < 0)
+			{
+				close(fd);
+				return -1;
+			}
+			return fd;
+		}
+		if (errno == EINPROGRESS)
+		{
+			do
+			{
+				result = poll(&pfd, 1, timeout_ms);
+			}
+			while (result < 0 && errno == EINTR);
+			if (result > 0)
+			{
+				int error = 0;
+				socklen_t length = sizeof (error);
+
+				if (getsockopt(fd, SOL_SOCKET, SO_ERROR, &error,
+					       &length) == 0 && error == 0)
+				{
+					if (fcntl(fd, F_SETFL, flags) < 0)
+					{
+						close(fd);
+						return -1;
+					}
+					return fd;
+				}
+			}
+		}
+	}
+	close(fd);
 	return -1;
+}
+
+int xmms_connect_to_session(int session)
+{
+	return connect_session(session, -1);
+}
+
+int xmms_connect_to_session_timeout(int session, int timeout_ms)
+{
+	return connect_session(session, timeout_ms);
 }
 
 void xmms_remote_playlist(int session, char ** list, int num, gboolean enqueue)
