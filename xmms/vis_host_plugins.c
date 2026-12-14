@@ -129,9 +129,3 @@ GList *vis_host_plugins_list(void)
 {
 	return entries;
 }
-
-void vis_host_plugins_shutdown(void)
-{
-	g_list_free_full(entries, entry_free);
-	entries = NULL;
-}

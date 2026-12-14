@@ -46,15 +46,15 @@ static GPid zulu_pid;
 static gint kill_calls;
 static GPid last_killed_pid;
 
-/* The kill-hook harness: SIGTERM, then SIGKILL. The manager's own
- * escalation policy is exercised by the tests without this hook. */
+/* The kill-hook harness: SIGTERM, then SIGKILL after the same short
+ * grace the manager allows. */
 static void test_reap_child(GPid pid)
 {
 	gint status = 0;
 	guint attempt;
 
 	kill(pid, SIGTERM);
-	for (attempt = 0; attempt < 100; attempt++)
+	for (attempt = 0; attempt < 12; attempt++)
 	{
 		if (waitpid(pid, &status, WNOHANG) == pid)
 			break;

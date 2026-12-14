@@ -28,15 +28,20 @@
 
 #define VIS_HOST_LIFECYCLE_ERROR (vis_host_lifecycle_error_quark())
 
-/* How long a SIGTERMed child may linger before SIGKILL. */
-#define TERMINATE_ATTEMPTS 100
-#define TERMINATE_DELAY_US 20000
+/* How long a SIGTERMed child may linger before SIGKILL, in total. */
+#define TERMINATE_GRACE_US (250 * 1000)
+#define TERMINATE_POLL_US 20000
+/* An interactive enable that dies this soon failed to start. */
+#define STARTUP_GRACE_US (2 * G_TIME_SPAN_SECOND)
 
 typedef struct
 {
 	gchar *module_path;
 	GPid pid;
 	guint watch_id;
+	gint64 spawned_at;
+	gboolean interactive;
+	gboolean reaped;
 }
 VisHostChild;
 
@@ -46,6 +51,7 @@ static gboolean restoring;
 static GList *children;
 static VisHostSpawnFunc spawn_func;
 static VisHostKillFunc kill_func;
+static VisHostExitReportFunc exit_report_func;
 
 static GQuark vis_host_lifecycle_error_quark(void)
 {
@@ -134,30 +140,18 @@ static gchar *stringify_enabled(void)
 	return list ? g_string_free(list, FALSE) : NULL;
 }
 
-static gchar *config_file_path(void)
-{
-	return g_strconcat(g_get_home_dir(), "/.xmms/config", NULL);
-}
-
 /* The player core is the sole writer of the configuration file
  * (ADR 0006). The enabled set rides one key there, mirroring the
  * legacy enabled_vplugins conventions: comma-separated basenames,
  * removed when the set is empty. */
 static void persist_enabled_set(void)
 {
-	gchar *filename;
-	gchar *directory;
 	ConfigFile *cfgfile;
 	gchar *list;
 
 	if (restoring)
 		return;
-	filename = config_file_path();
-	directory = g_path_get_dirname(filename);
-	g_mkdir_with_parents(directory, 0700);
-	cfgfile = xmms_cfg_open_file(filename);
-	if (!cfgfile)
-		cfgfile = xmms_cfg_new();
+	cfgfile = xmms_cfg_open_default_file();
 	list = stringify_enabled();
 	if (list)
 	{
@@ -168,25 +162,28 @@ static void persist_enabled_set(void)
 	else
 		xmms_cfg_remove_key(cfgfile, "xmms",
 				    "enabled_vis_host_plugins");
-	xmms_cfg_write_file(cfgfile, filename);
+	xmms_cfg_write_default_file(cfgfile);
 	xmms_cfg_free(cfgfile);
-	g_free(directory);
-	g_free(filename);
 }
 
 static void child_exited_cb(GPid pid, gint status, gpointer data)
 {
 	VisHostChild *child = data;
+	gboolean report;
 
-	(void) status;
 	child->watch_id = 0;
 	g_spawn_close_pid(pid);
 	children = g_list_remove(children, child);
-	child_free(child);
 	/* The window is gone for any reason, so the enabled set follows
 	 * reality — except while the core itself is going away. */
+	report = exit_report_func && child->interactive && !shutting_down &&
+		 g_get_monotonic_time() - child->spawned_at <
+			 STARTUP_GRACE_US;
 	if (!shutting_down)
 		persist_enabled_set();
+	if (report)
+		exit_report_func(child->module_path, status);
+	child_free(child);
 }
 
 static gboolean spawn_host(const gchar *host_path, gint host_session,
@@ -206,36 +203,99 @@ static gboolean spawn_host(const gchar *host_path, gint host_session,
 	return spawned;
 }
 
+static gboolean reap_within(GPid pid, gint64 deadline)
+{
+	gint status;
+
+	while (g_get_monotonic_time() < deadline)
+	{
+		if (waitpid(pid, &status, WNOHANG) == pid)
+			return TRUE;
+		g_usleep(TERMINATE_POLL_US);
+	}
+	return waitpid(pid, &status, WNOHANG) == pid;
+}
+
 /* Terminate politely, then force if the child lingers. */
 static void terminate_host(GPid pid)
 {
-	gint status = 0;
-	guint attempt;
+	gint status;
 
 	kill(pid, SIGTERM);
-	for (attempt = 0; attempt < TERMINATE_ATTEMPTS; attempt++)
+	if (reap_within(pid, g_get_monotonic_time() + TERMINATE_GRACE_US))
+		return;
+	kill(pid, SIGKILL);
+	waitpid(pid, &status, 0);
+}
+
+static void detach_watch(VisHostChild *child)
+{
+	if (child->watch_id)
 	{
-		if (waitpid(pid, &status, WNOHANG) == pid)
+		g_source_remove(child->watch_id);
+		child->watch_id = 0;
+	}
+}
+
+/* Shutdown signals every child before waiting once, so N hung clients
+ * do not multiply the stall. */
+static void terminate_all_hosts(void)
+{
+	GList *node;
+	gint64 deadline;
+
+	for (node = children; node; node = node->next)
+	{
+		VisHostChild *child = node->data;
+
+		detach_watch(child);
+		kill(child->pid, SIGTERM);
+	}
+
+	deadline = g_get_monotonic_time() + TERMINATE_GRACE_US;
+	while (g_get_monotonic_time() < deadline)
+	{
+		gboolean lingering = FALSE;
+
+		for (node = children; node; node = node->next)
+		{
+			VisHostChild *child = node->data;
+			gint status;
+
+			if (child->reaped)
+				continue;
+			if (waitpid(child->pid, &status, WNOHANG) ==
+			    child->pid)
+				child->reaped = TRUE;
+			else
+				lingering = TRUE;
+		}
+		if (!lingering)
 			break;
-		g_usleep(TERMINATE_DELAY_US);
+		g_usleep(TERMINATE_POLL_US);
 	}
-	if (waitpid(pid, &status, WNOHANG) != pid)
+
+	for (node = children; node; node = node->next)
 	{
-		kill(pid, SIGKILL);
-		waitpid(pid, &status, 0);
+		VisHostChild *child = node->data;
+		gint status;
+
+		if (!child->reaped)
+		{
+			kill(child->pid, SIGKILL);
+			waitpid(child->pid, &status, 0);
+		}
+		g_spawn_close_pid(child->pid);
 	}
-	g_spawn_close_pid(pid);
+	g_list_free_full(children, (GDestroyNotify) child_free);
+	children = NULL;
 }
 
 static void forget_child(VisHostChild *child)
 {
 	VisHostKillFunc terminate = kill_func ? kill_func : terminate_host;
 
-	if (child->watch_id)
-	{
-		g_source_remove(child->watch_id);
-		child->watch_id = 0;
-	}
+	detach_watch(child);
 	terminate(child->pid);
 	g_spawn_close_pid(child->pid);
 	children = g_list_remove(children, child);
@@ -256,8 +316,14 @@ void vis_host_lifecycle_init(gint new_session_id)
 void vis_host_lifecycle_shutdown(void)
 {
 	shutting_down = TRUE;
-	while (children)
-		forget_child(children->data);
+	if (kill_func)
+	{
+		/* The injected hook owns the whole per-child teardown. */
+		while (children)
+			forget_child(children->data);
+		return;
+	}
+	terminate_all_hosts();
 }
 
 gboolean vis_host_lifecycle_enable(const gchar *module_path, GError **error)
@@ -288,6 +354,8 @@ gboolean vis_host_lifecycle_enable(const gchar *module_path, GError **error)
 	child = g_new0(VisHostChild, 1);
 	child->module_path = g_strdup(module_path);
 	child->pid = pid;
+	child->spawned_at = g_get_monotonic_time();
+	child->interactive = !restoring;
 	child->watch_id = g_child_watch_add(pid, child_exited_cb, child);
 	children = g_list_append(children, child);
 	persist_enabled_set();
@@ -315,16 +383,12 @@ static const VisHostPluginEntry *find_entry(const GList *registry,
  * keeps its names so a missing or failing plugin is retried later. */
 void vis_host_lifecycle_restore(const GList *registry)
 {
-	gchar *filename = config_file_path();
 	ConfigFile *cfgfile;
 	gchar *list = NULL;
 	gchar **names;
 	gint i;
 
-	cfgfile = xmms_cfg_open_file(filename);
-	g_free(filename);
-	if (!cfgfile)
-		return;
+	cfgfile = xmms_cfg_open_default_file();
 	if (!xmms_cfg_read_string(cfgfile, "xmms",
 				  "enabled_vis_host_plugins", &list))
 		list = NULL;
@@ -387,4 +451,9 @@ void vis_host_lifecycle_set_spawn_func(VisHostSpawnFunc func)
 void vis_host_lifecycle_set_kill_func(VisHostKillFunc func)
 {
 	kill_func = func;
+}
+
+void vis_host_lifecycle_set_exit_report_func(VisHostExitReportFunc func)
+{
+	exit_report_func = func;
 }

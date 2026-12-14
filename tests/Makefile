@@ -6,9 +6,9 @@ CPPFLAGS += -I$(top_builddir) -I$(top_builddir)/xmms -I$(top_srcdir) -I$(top_src
 override CFLAGS += $(shell pkg-config --cflags gtk4)
 LDLIBS += $(shell pkg-config --libs gtk4)
 
-.PHONY: check clean test-bare-launch test-c-lint test-comment-guard test-ensure-build test-file-length-guard test-intl-generated-sources test-package-recipes test-plugin-linkage test-release-tools test-prefplugin test-prefplugin-poll test-prefsclient test-prefs-config test-prefs-launch test-prefs-isolation test-visclient test-vis-launch test-vis-opengl test-vis-opengl-isolation test-opengl-resize test-opengl-quit test-eq-presets-isolation test-eq-preset-incomplete test-vis-redraw test-blur-scope-render test-menu-declaration test-vis-host-plugin test-vis-host-plugins test-vis-host-plugins-empty test-prefplugin-vis-client test-vis-host-lifecycle test-vis-host-restore test-vis-host-toggle
+.PHONY: check clean test-bare-launch test-c-lint test-comment-guard test-ensure-build test-file-length-guard test-intl-generated-sources test-package-recipes test-plugin-linkage test-release-tools test-prefplugin test-prefplugin-buttons test-prefplugin-poll test-prefsclient test-prefs-config test-prefs-launch test-prefs-isolation test-visclient test-vis-launch test-vis-opengl test-vis-opengl-isolation test-opengl-resize test-opengl-quit test-eq-presets-isolation test-eq-preset-incomplete test-vis-redraw test-blur-scope-render test-menu-declaration test-vis-host-plugin test-vis-host-plugins test-vis-host-plugins-empty test-prefplugin-vis-client test-vis-host-lifecycle test-vis-host-restore test-vis-host-toggle test-vis-host-early-exit
 
-check: test-bare-launch test-xentry test-util-header test-output-core test-output-drain test-output-convert test-filebrowser test-font-load test-equalizer-presets test-eq-preset-incomplete test-equalizer-window test-eq-state test-skinnedwin-chrome test-prefplugin test-prefplugin-vis-client test-prefplugin-poll test-prefsclient test-prefs-config test-prefs-launch test-prefs-isolation test-eq-presets-isolation test-ctrlserver test-ctrlserver-vis test-ctrlserver-registry test-vis-frame test-visclient test-vis-host-plugin test-vis-host-plugins test-vis-host-plugins-empty test-vis-host-lifecycle test-vis-host-restore test-vis-launch test-vis-host-toggle test-vis-opengl test-vis-opengl-isolation test-opengl-resize test-opengl-quit test-bitmap-font test-playlist-font-scale test-popup-position test-popup-interaction test-save-dialog test-menu-popup test-menu-declaration test-keyboard-shortcuts test-pluginenum test-outputplugin test-output-pacing test-alsa-volume test-mpg123-file-duration test-mpg123-fileinfo test-mpg123-stream-position test-hidpi-scale test-hidpi-startup test-dock-resnap test-playlist-wheel test-skinnedwin-layout test-app-icon test-golden-parity test-charset-repair test-playlist-model test-text-filter test-jtf-search test-ctrlproto test-disk-writer-naming test-vis-redraw test-blur-scope-render test-c-lint test-comment-guard test-ensure-build test-file-length-guard test-intl-generated-sources test-package-recipes test-plugin-linkage test-release-tools
+check: test-bare-launch test-xentry test-util-header test-output-core test-output-drain test-output-convert test-filebrowser test-font-load test-equalizer-presets test-eq-preset-incomplete test-equalizer-window test-eq-state test-skinnedwin-chrome test-prefplugin test-prefplugin-vis-client test-prefplugin-poll test-prefplugin-buttons test-prefsclient test-prefs-config test-prefs-launch test-prefs-isolation test-eq-presets-isolation test-ctrlserver test-ctrlserver-vis test-ctrlserver-registry test-vis-frame test-visclient test-vis-host-plugin test-vis-host-plugins test-vis-host-plugins-empty test-vis-host-lifecycle test-vis-host-restore test-vis-launch test-vis-host-toggle test-vis-host-early-exit test-vis-opengl test-vis-opengl-isolation test-opengl-resize test-opengl-quit test-bitmap-font test-playlist-font-scale test-popup-position test-popup-interaction test-save-dialog test-menu-popup test-menu-declaration test-keyboard-shortcuts test-pluginenum test-outputplugin test-output-pacing test-alsa-volume test-mpg123-file-duration test-mpg123-fileinfo test-mpg123-stream-position test-hidpi-scale test-hidpi-startup test-dock-resnap test-playlist-wheel test-skinnedwin-layout test-app-icon test-golden-parity test-charset-repair test-playlist-model test-text-filter test-jtf-search test-ctrlproto test-disk-writer-naming test-vis-redraw test-blur-scope-render test-c-lint test-comment-guard test-ensure-build test-file-length-guard test-intl-generated-sources test-package-recipes test-plugin-linkage test-release-tools
 	./test-xentry
 	./test-util-header
 	./test-output-core
@@ -23,6 +23,7 @@ check: test-bare-launch test-xentry test-util-header test-output-core test-outpu
 	./test-prefplugin
 	./test-prefplugin-vis-client
 	./test-prefplugin-poll
+	./test-prefplugin-buttons
 	./test-prefsclient
 	./test-prefs-config
 	./test-prefs-launch
@@ -69,6 +70,7 @@ check: test-bare-launch test-xentry test-util-header test-output-core test-outpu
 	./test-vis-host-restore
 	./test-vis-launch
 	./test-vis-host-toggle
+	./test-vis-host-early-exit
 	@if [ -f "$(top_builddir)/vis/opengl_spectrum/.libs/libopengl_spectrum_vis.so" ]; then \
 		./test-vis-opengl; \
 	else \
@@ -128,6 +130,9 @@ test-prefplugin-vis-client: $(srcdir)/test-prefplugin-vis-client.c $(top_srcdir)
 
 test-prefplugin-poll: $(srcdir)/test-prefplugin-poll.c $(top_srcdir)/prefs/prefplugin.c $(top_srcdir)/prefs/prefplugin.h
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-prefplugin-poll.c $(top_srcdir)/prefs/prefplugin.c $(LDLIBS)
+
+test-prefplugin-buttons: $(srcdir)/test-prefplugin-buttons.c $(top_srcdir)/prefs/prefplugin.c $(top_srcdir)/prefs/prefplugin.h
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-prefplugin-buttons.c $(top_srcdir)/prefs/prefplugin.c $(LDLIBS)
 
 test-prefsclient: override CPPFLAGS += -DHAVE_CONFIG_H
 test-prefsclient: $(srcdir)/test-prefsclient.c $(top_srcdir)/prefs/prefs_client.c $(top_srcdir)/prefs/prefs_client.h $(top_srcdir)/libxmms/ctrlproto.c $(top_srcdir)/libxmms/ctrlproto.h $(top_srcdir)/libxmms/xmmsctrl.c $(top_srcdir)/libxmms/xmmsctrl_commands.c $(top_srcdir)/libxmms/xmmsctrl_internal.c
@@ -236,6 +241,14 @@ test-vis-launch: $(srcdir)/test-vis-launch.c $(srcdir)/test-vis-server.c $(srcdi
 test-vis-host-toggle: override CPPFLAGS += -DHAVE_CONFIG_H -DXMMS_VIS_BUILD_PATH=\"$(top_builddir)/vis/xmms-vis\"
 test-vis-host-toggle: $(srcdir)/test-vis-host-toggle.c $(srcdir)/test-vis-server.c $(srcdir)/test-vis-server.h $(srcdir)/test-spawn-common.c $(srcdir)/test-spawn-common.h $(srcdir)/test-x11-capture.c $(srcdir)/test-x11-capture.h $(top_srcdir)/xmms/vis_host_lifecycle.c $(top_srcdir)/xmms/vis_host_lifecycle.h $(top_srcdir)/libxmms/configfile.c $(top_srcdir)/libxmms/configfile.h $(top_srcdir)/libxmms/ctrlproto.c $(top_srcdir)/libxmms/ctrlproto.h $(top_builddir)/vis/xmms-vis vis-scan-plugins/vis/alpha/.libs/libalpha.so vis-scan-plugins/vis/zulu/.libs/libzulu.so
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-vis-host-toggle.c $(srcdir)/test-vis-server.c $(srcdir)/test-spawn-common.c $(srcdir)/test-x11-capture.c $(top_srcdir)/xmms/vis_host_lifecycle.c $(top_srcdir)/libxmms/configfile.c $(top_srcdir)/libxmms/ctrlproto.c $(LDLIBS) -lX11 -lXtst -pthread -lm
+
+# Failure handling and bounded teardown (xmms-classic-ji4.2): an
+# interactive enable that exits inside the startup grace window reports
+# once, while restore, user disable and shutdown stay silent; stubborn
+# children cost one short bounded wait, shared across shutdown.
+test-vis-host-early-exit: override CPPFLAGS += -DHAVE_CONFIG_H -DXMMS_VIS_BUILD_PATH=\"$(top_builddir)/vis/xmms-vis\"
+test-vis-host-early-exit: $(srcdir)/test-vis-host-early-exit.c $(top_srcdir)/xmms/vis_host_lifecycle.c $(top_srcdir)/xmms/vis_host_lifecycle.h $(top_srcdir)/xmms/vis_host_plugins.h $(top_srcdir)/libxmms/configfile.c $(top_srcdir)/libxmms/configfile.h
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-vis-host-early-exit.c $(top_srcdir)/xmms/vis_host_lifecycle.c $(top_srcdir)/libxmms/configfile.c $(LDLIBS)
 
 test-vis-opengl: override CPPFLAGS += -DHAVE_CONFIG_H
 test-vis-opengl: override CFLAGS += -DVIS_BINARY=\"$(top_builddir)/vis/xmms-vis\" -DVIS_OPENGL_MODULE=\"$(top_builddir)/vis/opengl_spectrum/.libs/libopengl_spectrum_vis.so\"
@@ -472,4 +485,4 @@ test-release-tools:
 	$(srcdir)/test-release-tools.sh $(top_srcdir)
 
 clean:
-	rm -rf test-xentry test-util-header test-output-core test-output-drain test-output-convert test-filebrowser test-font-load test-equalizer-presets test-eq-preset-incomplete test-equalizer-window test-eq-state test-skinnedwin-chrome test-prefplugin test-prefplugin-poll test-prefsclient test-prefs-config test-prefs-launch test-visclient test-vis-launch test-vis-opengl test-opengl-resize test-blur-scope-render test-bitmap-font test-playlist-font-scale test-popup-position test-popup-interaction test-save-dialog mini-wm test-menu-popup test-menu-declaration test-keyboard-shortcuts test-pluginenum test-outputplugin test-output-pacing test-alsa-volume test-mpg123-file-duration test-mpg123-fileinfo test-mpg123-stream-position test-hidpi-scale test-hidpi-startup test-dock-resnap test-playlist-wheel test-skinnedwin-layout test-app-icon test-golden-parity test-charset-repair test-playlist-model test-text-filter test-jtf-search test-ctrlproto test-ctrlserver test-ctrlserver-vis test-ctrlserver-registry test-vis-frame test-disk-writer-naming test-vis-redraw test-plugins test-outputplugin-plugins fixture-vis-client.so fixture-vis-client-invalid.so fixture-vis-client-nosym.so test-vis-host-plugin test-vis-host-plugins test-vis-host-plugins-empty vis-scan-plugins vis-scan-plugins-empty test-prefplugin-vis-client
+	rm -rf test-xentry test-util-header test-output-core test-output-drain test-output-convert test-filebrowser test-font-load test-equalizer-presets test-eq-preset-incomplete test-equalizer-window test-eq-state test-skinnedwin-chrome test-prefplugin test-prefplugin-poll test-prefplugin-buttons test-prefsclient test-prefs-config test-prefs-launch test-visclient test-vis-launch test-vis-opengl test-opengl-resize test-blur-scope-render test-bitmap-font test-playlist-font-scale test-popup-position test-popup-interaction test-save-dialog mini-wm test-menu-popup test-menu-declaration test-keyboard-shortcuts test-pluginenum test-outputplugin test-output-pacing test-alsa-volume test-mpg123-file-duration test-mpg123-fileinfo test-mpg123-stream-position test-hidpi-scale test-hidpi-startup test-dock-resnap test-playlist-wheel test-skinnedwin-layout test-app-icon test-golden-parity test-charset-repair test-playlist-model test-text-filter test-jtf-search test-ctrlproto test-ctrlserver test-ctrlserver-vis test-ctrlserver-registry test-vis-frame test-disk-writer-naming test-vis-redraw test-plugins test-outputplugin-plugins fixture-vis-client.so fixture-vis-client-invalid.so fixture-vis-client-nosym.so test-vis-host-plugin test-vis-host-plugins test-vis-host-plugins-empty vis-scan-plugins vis-scan-plugins-empty test-prefplugin-vis-client test-vis-host-lifecycle test-vis-host-restore test-vis-host-toggle test-vis-host-early-exit

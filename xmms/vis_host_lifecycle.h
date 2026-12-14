@@ -25,6 +25,10 @@ typedef gboolean (*VisHostSpawnFunc)(const gchar *host_path,
 				     const gchar *module_path,
 				     GPid *pid_out, GError **error);
 typedef void (*VisHostKillFunc)(GPid pid);
+/* Called once when an interactively enabled host exits inside the
+ * startup grace window; the wait status lets the core name the reason. */
+typedef void (*VisHostExitReportFunc)(const gchar *module_path,
+				      gint wait_status);
 
 void vis_host_lifecycle_init(gint session_id);
 
@@ -43,5 +47,6 @@ void vis_host_lifecycle_restore(const GList *registry);
 /* Test seams: replace the real spawn or kill; NULL restores it. */
 void vis_host_lifecycle_set_spawn_func(VisHostSpawnFunc func);
 void vis_host_lifecycle_set_kill_func(VisHostKillFunc func);
+void vis_host_lifecycle_set_exit_report_func(VisHostExitReportFunc func);
 
 #endif

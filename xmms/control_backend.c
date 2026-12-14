@@ -12,6 +12,7 @@
 #include "vis_frame.h"
 #include "vis_host_plugins.h"
 #include "vis_host_lifecycle.h"
+#include "vis_host_control.h"
 #include "prefs_config.h"
 #include "libxmms/configfile.h"
 
@@ -156,30 +157,6 @@ static GPtrArray *core_list_plugins(gpointer data, guint16 category)
 	return result;
 }
 
-static gboolean core_vis_client_set_enabled(guint16 index, gboolean enabled)
-{
-	VisHostPluginEntry *entry;
-	GError *error = NULL;
-
-	entry = g_list_nth_data(vis_host_plugins_list(), index);
-	if (!entry)
-		return FALSE;
-	if (enabled == vis_host_lifecycle_enabled(entry->path))
-		return TRUE;
-	if (enabled && !vis_host_lifecycle_enable(entry->path, &error))
-	{
-		util_error_dialog(_("Visualization error"),
-				  _("Unable to start %s: %s"),
-				  entry->description, error->message);
-		g_error_free(error);
-		return FALSE;
-	}
-	if (!enabled)
-		vis_host_lifecycle_disable(entry->path);
-	/* The lifecycle persists its own key, not save_config. */
-	return TRUE;
-}
-
 static gboolean core_set_plugin_enabled(gpointer data, guint16 category,
 					guint16 index, gboolean enabled)
 {
@@ -228,7 +205,7 @@ static gboolean core_set_plugin_enabled(gpointer data, guint16 category,
 		enable_effect_plugin(index, enabled);
 		break;
 	case XMMS_CTRL_PLUGIN_VIS_CLIENT:
-		return core_vis_client_set_enabled(index, enabled);
+		return vis_host_control_set_enabled(index, enabled);
 	default:
 		return FALSE;
 	}
@@ -291,8 +268,6 @@ static gboolean core_plugin_configure(gpointer data, guint16 category,
 			effect_configure(index);
 			return TRUE;
 		}
-	case XMMS_CTRL_PLUGIN_VIS_CLIENT:
-		return FALSE;
 	default:
 		return FALSE;
 	}
@@ -353,8 +328,6 @@ static gboolean core_plugin_about(gpointer data, guint16 category,
 			effect_about(index);
 			return TRUE;
 		}
-	case XMMS_CTRL_PLUGIN_VIS_CLIENT:
-		return FALSE;
 	default:
 		return FALSE;
 	}
@@ -460,12 +433,14 @@ const XmmsCtrlBackend *ctrlsocket_backend(void)
 void ctrlsocket_backend_init(void)
 {
 	ctrl_registry = xmms_ctrl_registry_new();
+	vis_host_control_init();
 }
 
 void ctrlsocket_backend_shutdown(void)
 {
 	xmms_ctrl_registry_free(ctrl_registry);
 	ctrl_registry = NULL;
+	vis_host_control_shutdown();
 }
 
 void ctrlsocket_backend_reap(void)

@@ -75,6 +75,7 @@ am_xmms_OBJECTS = bmp.$(OBJEXT) skin.$(OBJEXT) \
 	control_server.$(OBJEXT) control_backend.$(OBJEXT) \
 	vis_host_plugins.$(OBJEXT) \
 	vis_host_lifecycle.$(OBJEXT) \
+	vis_host_control.$(OBJEXT) \
 	dock.$(OBJEXT) skinnedwin.$(OBJEXT) \
 	skinnedwin_chrome.$(OBJEXT) \
 	skinnedwin_layout.$(OBJEXT) \
@@ -383,6 +384,7 @@ control_server.c control_server.h \
 control_backend.c control_backend.h \
 vis_host_plugins.c vis_host_plugins.h \
 vis_host_lifecycle.c vis_host_lifecycle.h \
+vis_host_control.c vis_host_control.h \
 dock.c dock.h \
 skinnedwin.c skinnedwin.h \
 skinnedwin_chrome.c skinnedwin_chrome.h \
@@ -564,6 +566,7 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/control_backend.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/vis_host_plugins.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/vis_host_lifecycle.Po@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/vis_host_control.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/vis_frame.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/dock.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/skinnedwin.Po@am__quote@

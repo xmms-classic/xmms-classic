@@ -62,7 +62,7 @@ static void reap_child(GPid pid)
 	guint attempt;
 
 	kill(pid, SIGTERM);
-	for (attempt = 0; attempt < 100; attempt++)
+	for (attempt = 0; attempt < 12; attempt++)
 	{
 		if (waitpid(pid, &status, WNOHANG) == pid)
 			break;
@@ -360,6 +360,7 @@ static void test_restore_without_a_persisted_set_launches_nothing(void)
 static void test_restart_after_a_hand_closed_window_launches_nothing(void)
 {
 	GList *registry = build_registry();
+	gchar *value;
 
 	reset_environment();
 	write_enabled_set("libalpha.so");
@@ -367,14 +368,21 @@ static void test_restart_after_a_hand_closed_window_launches_nothing(void)
 	vis_host_lifecycle_set_kill_func(reap_child);
 	vis_host_lifecycle_init(21);
 
+	/* Phase 1: the remembered plugin does launch, then exits on its
+	 * own and its removal reaches the configuration file. */
 	vis_host_lifecycle_restore(registry);
+	g_assert_true(spawned_only(MODULE_ALPHA));
 	g_assert_true(wait_until(alpha_disabled, NULL));
+	value = read_enabled_set();
+	g_assert_null(value);
 	vis_host_lifecycle_shutdown();
 
+	/* Phase 2: the next start launches nothing. */
+	reset_recorder();
 	vis_host_lifecycle_set_spawn_func(fake_spawn);
 	vis_host_lifecycle_init(22);
 	vis_host_lifecycle_restore(registry);
-	g_assert_cmpint(spawn_calls, ==, 1);
+	g_assert_cmpint(spawn_calls, ==, 0);
 
 	vis_host_lifecycle_shutdown();
 	g_list_free_full(registry, entry_free);

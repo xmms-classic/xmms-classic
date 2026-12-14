@@ -90,9 +90,6 @@ static void test_scans_the_build_tree_sorted_and_skips_invalid(void)
 	entry = entry_with_basename(plugins, "libzulu.so");
 	g_assert_nonnull(entry);
 	g_assert_nonnull(strstr(entry->path, "vis/zulu/.libs/libzulu.so"));
-
-	vis_host_plugins_shutdown();
-	g_assert_null(vis_host_plugins_list());
 }
 
 /* Runs second: installs a module into ~/.xmms/Plugins/VisClient and
@@ -122,7 +119,6 @@ static void test_scans_the_user_plugin_directory(void)
 	g_assert_nonnull(strstr(entry->path,
 				"/.xmms/Plugins/VisClient/libhome.so"));
 
-	vis_host_plugins_shutdown();
 	g_free(dir);
 }
 

@@ -379,14 +379,17 @@ PrefPluginPage *prefplugin_page_new(const PrefPluginOps *ops)
 	gtk_widget_set_halign(buttons, GTK_ALIGN_START);
 	pack_start(row, buttons, TRUE, 0);
 
-	/* Sections whose ops carry no configure and about callbacks run
-	 * without the buttons at all: there is nothing to offer. */
-	if (ops->configure && ops->about)
+	/* Each callback owns its button: a page that offers only one still
+	 * gets that one. */
+	if (ops->configure)
 	{
 		page->configure = gtk_button_new_with_label(_("Configure"));
 		g_signal_connect(page->configure, "clicked",
 				 G_CALLBACK(configure_clicked), page);
 		pack_start(buttons, page->configure, TRUE, 0);
+	}
+	if (ops->about)
+	{
 		page->about = gtk_button_new_with_label(_("About"));
 		g_signal_connect(page->about, "clicked",
 				 G_CALLBACK(about_clicked), page);

@@ -30,6 +30,4 @@ void vis_host_plugins_scan(void);
 /* The registry, sorted by description. Owned by the registry. */
 GList *vis_host_plugins_list(void);
 
-void vis_host_plugins_shutdown(void);
-
 #endif

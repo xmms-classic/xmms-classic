@@ -168,10 +168,14 @@ static void test_toggle_launches_and_closes_windows(void)
 int main(int argc, char **argv)
 {
 	gint result;
+	gchar *config_dir;
 
 	scratch_home = g_dir_make_tmp("xmms-vis-toggle-XXXXXX", NULL);
 	g_assert_nonnull(scratch_home);
 	g_setenv("HOME", scratch_home, TRUE);
+	config_dir = g_build_filename(scratch_home, ".xmms", NULL);
+	g_mkdir_with_parents(config_dir, 0700);
+	g_free(config_dir);
 	config_path = g_build_filename(scratch_home, ".xmms", "config",
 				       NULL);
 

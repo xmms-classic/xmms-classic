@@ -18,8 +18,6 @@ static void test_nothing_installed_lists_nothing(void)
 {
 	vis_host_plugins_scan();
 	g_assert_null(vis_host_plugins_list());
-	vis_host_plugins_shutdown();
-	g_assert_null(vis_host_plugins_list());
 }
 
 int main(int argc, char **argv)
