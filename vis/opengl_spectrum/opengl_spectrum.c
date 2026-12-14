@@ -396,7 +396,6 @@ static void spectrum_render(const XmmsVisClientFrame *frame)
 	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 	if (valid)
 		draw_bars();
-	glFinish();
 
 	stride = width * 4;
 	glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, pixels);

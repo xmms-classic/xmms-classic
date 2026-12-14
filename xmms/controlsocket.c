@@ -20,6 +20,7 @@
 #include "xmms.h"
 #include "controlsocket_internal.h"
 #include "control_backend.h"
+#include "control_server.h"
 #include "libxmms/xmmsctrl.h"
 
 static gint session_id = 0;
@@ -102,7 +103,6 @@ gint ctrlsocket_get_session_id(void)
 {
 	return session_id;
 }
-
 void cleanup_ctrlsocket(void)
 {
 	if (ctrl_fd)
@@ -113,12 +113,10 @@ void cleanup_ctrlsocket(void)
 		going = FALSE;
 		pthread_cond_signal(&start_cond);
 		pthread_mutex_unlock(&start_mutex);
-
 		pthread_mutex_lock(&packet_list_mutex);
 		for (node = packet_list; node; node = next)
 		{
 			PacketNode *pkt = node->data;
-
 			next = g_list_next(node);
 			if (pkt->deferred_ack)
 			{
@@ -129,19 +127,16 @@ void cleanup_ctrlsocket(void)
 		}
 		pthread_cond_broadcast(&packet_drained_cond);
 		pthread_mutex_unlock(&packet_list_mutex);
-
 		pthread_join(ctrlsocket_thread, NULL);
 		ctrlsocket_backend_shutdown();
 		close(ctrl_fd);
 		unlink(socket_name);
 		g_free(socket_name);
 		ctrl_fd = 0;
-
 		pthread_mutex_lock(&packet_list_mutex);
 		for (node = packet_list; node; node = next)
 		{
 			PacketNode *pkt = node->data;
-
 			next = g_list_next(node);
 			if (pkt->data)
 				g_free(pkt->data);
@@ -152,7 +147,6 @@ void cleanup_ctrlsocket(void)
 		pthread_mutex_unlock(&packet_list_mutex);
 	}
 }
-
 void start_ctrlsocket(void)
 {
 	pthread_mutex_lock(&start_mutex);
@@ -228,6 +222,17 @@ void *ctrlsocket_func(void *arg)
 			continue;
 		}
 		pkt->fd = fd;
+		if (pkt->hdr.command == CMD_VIS_FRAME)
+		{
+			xmms_ctrl_handle_packet(ctrlsocket_backend(), NULL,
+						pkt->fd, pkt->hdr.command,
+						pkt->data,
+						pkt->hdr.data_length);
+			close(pkt->fd);
+			g_free(pkt->data);
+			g_free(pkt);
+			continue;
+		}
 		if (xmms_ctrl_server_handles(pkt->hdr.command))
 		{
 			if (xmms_ctrl_registration_command(pkt->hdr.command))

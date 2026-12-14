@@ -19,6 +19,7 @@
  */
 #include "xmms.h"
 #include "fft.h"
+#include "vis_frame.h"
 #include "libxmms/titlestring.h"
 #include "libxmms/util.h"
 #include "libxmms/xentry.h"
@@ -196,12 +197,10 @@ InputVisType input_get_vis_type()
 {
 	return INPUT_VIS_OFF;
 }
-
 void input_add_vis_pcm(int time, AFormat fmt, int nch, int length, void *ptr)
 {
 	struct vis_node *vis_node;
 	int max;
-
 	max = length / nch;
 	if (fmt == FMT_U16_LE || fmt == FMT_U16_BE || fmt == FMT_U16_NE ||
 	    fmt == FMT_S16_LE || fmt == FMT_S16_BE || fmt == FMT_S16_NE)
@@ -213,6 +212,7 @@ void input_add_vis_pcm(int time, AFormat fmt, int nch, int length, void *ptr)
 	vis_node->nch = nch;
 	vis_node->length = max;
 	convert_to_s16_ne(fmt,ptr,vis_node->data[0],vis_node->data[1],nch,max);
+	vis_frame_capture(vis_node->data, nch);
 
 	pthread_mutex_lock(&vis_mutex);
 	vis_list = g_list_append(vis_list, vis_node);

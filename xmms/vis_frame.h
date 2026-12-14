@@ -7,7 +7,7 @@
 #define VIS_FRAME_PCM_SAMPLES 512
 #define VIS_FRAME_FREQ_BINS 256
 
-void vis_frame_capture(gint16 pcm_data[2][VIS_FRAME_PCM_SAMPLES], gint nch);
+void vis_frame_capture(const void *pcm_data, gint nch);
 void vis_frame_clear(void);
 gboolean vis_frame_available(void);
 void vis_frame_compute(gboolean want_pcm, gint pcm_channels,

@@ -34,7 +34,9 @@ sequenceDiagram
 - Connect, read, and write have a one-second timeout. A stalled core cannot
   freeze the client window.
 - When the core is gone, the next connect fails and the host exits, closing
-  its window. No registration hold is needed.
+  its window. No registration hold is needed. A failed poll keeps retrying
+  for three seconds first, so a briefly busy core does not close the
+  visualizer.
 - The frame reply mirrors the in-process vis data model: 512 PCM samples per
   channel and 256 frequency bins per channel.
 
@@ -88,8 +90,9 @@ and channels alongside the buffers.
    so a hidden or compositor-occluded window stops polling until it becomes
    visible again. An empty frame clears the host surface before `render()`, so
    a visualizer that ignores the flag cannot leave a stale frame on screen.
-5. On poll failure, quit the main loop; otherwise close the window and unload
-   the module.
+5. On poll failure, retry for three seconds; if the core is still
+   unreachable, quit the main loop. Otherwise close the window and unload the
+   module.
 
 The host owns the window, so fullscreen is a host concern: `F11` toggles
 `gtk_window_fullscreen()`, and `Escape` leaves fullscreen. The compositor

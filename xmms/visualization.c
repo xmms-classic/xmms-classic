@@ -182,8 +182,6 @@ void vis_enable_from_stringified_list(gchar * list)
 void vis_send_data(gint16 pcm_data[2][512], int nch, int length)
 {
 	GList *node = vp_data->enabled_list;
-
-	vis_frame_capture(pcm_data, nch);
 	VisPlugin *vp;
 	gint16 mono_freq[2][256], stereo_freq[2][256];
 	gboolean mono_freq_calced = FALSE, stereo_freq_calced = FALSE;

@@ -18,28 +18,40 @@
 #include "fft.h"
 #include "vis_frame.h"
 
+G_LOCK_DEFINE_STATIC(frame_lock);
+G_LOCK_DEFINE_STATIC(fft_lock);
+
 static gint16 frame_pcm[2][VIS_FRAME_PCM_SAMPLES];
 static gint frame_nch;
 static gboolean frame_valid;
 
-void vis_frame_capture(gint16 pcm_data[2][VIS_FRAME_PCM_SAMPLES], gint nch)
+void vis_frame_capture(const void *pcm_data, gint nch)
 {
 	if (!pcm_data || nch < 1)
 		return;
+	G_LOCK(frame_lock);
 	memcpy(frame_pcm, pcm_data, sizeof (frame_pcm));
 	frame_nch = nch;
 	frame_valid = TRUE;
+	G_UNLOCK(frame_lock);
 }
 
 void vis_frame_clear(void)
 {
+	G_LOCK(frame_lock);
 	frame_valid = FALSE;
 	frame_nch = 0;
+	G_UNLOCK(frame_lock);
 }
 
 gboolean vis_frame_available(void)
 {
-	return frame_valid;
+	gboolean valid;
+
+	G_LOCK(frame_lock);
+	valid = frame_valid;
+	G_UNLOCK(frame_lock);
+	return valid;
 }
 
 void vis_calc_stereo_pcm(gint16 dest[2][VIS_FRAME_PCM_SAMPLES],
@@ -79,9 +91,11 @@ static void calc_freq(gint16 *dest, gint16 *src)
 	gfloat tmp_out[VIS_FRAME_FREQ_BINS + 1];
 	gint i;
 
+	G_LOCK(fft_lock);
 	if (!state)
 		state = fft_init();
 	fft_perform(src, tmp_out, state);
+	G_UNLOCK(fft_lock);
 	for (i = 0; i < VIS_FRAME_FREQ_BINS; i++)
 		dest[i] = ((gint) sqrt(tmp_out[i + 1])) >> 8;
 }
@@ -121,22 +135,32 @@ void vis_frame_compute(gboolean want_pcm, gint pcm_channels,
 		       gint16 pcm[2][VIS_FRAME_PCM_SAMPLES],
 		       gint16 freq[2][VIS_FRAME_FREQ_BINS])
 {
+	gint16 frame_copy[2][VIS_FRAME_PCM_SAMPLES];
+	gint nch;
+	gboolean valid;
+
 	memset(pcm, 0, 2 * VIS_FRAME_PCM_SAMPLES * sizeof (gint16));
 	memset(freq, 0, 2 * VIS_FRAME_FREQ_BINS * sizeof (gint16));
-	if (!frame_valid)
+	G_LOCK(frame_lock);
+	valid = frame_valid;
+	nch = frame_nch;
+	if (valid)
+		memcpy(frame_copy, frame_pcm, sizeof (frame_copy));
+	G_UNLOCK(frame_lock);
+	if (!valid)
 		return;
 	if (want_pcm)
 	{
 		if (pcm_channels == 1)
-			vis_calc_mono_pcm(pcm, frame_pcm, frame_nch);
+			vis_calc_mono_pcm(pcm, frame_copy, nch);
 		else
-			vis_calc_stereo_pcm(pcm, frame_pcm, frame_nch);
+			vis_calc_stereo_pcm(pcm, frame_copy, nch);
 	}
 	if (want_freq)
 	{
 		if (freq_channels == 1)
-			vis_calc_mono_freq(freq, frame_pcm, frame_nch);
+			vis_calc_mono_freq(freq, frame_copy, nch);
 		else
-			vis_calc_stereo_freq(freq, frame_pcm, frame_nch);
+			vis_calc_stereo_freq(freq, frame_copy, nch);
 	}
 }
