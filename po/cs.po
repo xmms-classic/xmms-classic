@@ -10,7 +10,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: xmms-cs\n"
 "Report-Msgid-Bugs-To: http://bugs.xmms.org\n"
-"POT-Creation-Date: 2026-12-14 21:27+0800\n"
+"POT-Creation-Date: 2026-12-14 22:48+0800\n"
 "PO-Revision-Date: 2003-08-11 10:01GMT+0100\n"
 "Last-Translator: Radek Vybíral <Radek.Vybiral@vsb.cz>\n"
 "Language-Team: Czech <cs@li.org>\n"
@@ -61,7 +61,9 @@ msgstr "O Echo Pluginu"
 #: xmms/eq_presets_dialog.c:347 xmms/eq_presets_dialog.c:360
 #: xmms/eq_presets_dialog.c:382 xmms/eq_presets_dialog.c:406
 #: xmms/eq_configure.c:150 xmms/input.c:249 xmms/mainwin_idle.c:34
-#: xmms/util_addurl.c:118 xmms/vis_host_control.c:63 xmms/vis_host_control.c:83
+#: xmms/playlistwin_delete.c:57 xmms/playlistwin_delete.c:103
+#: xmms/playlistwin_dialogs.c:139 xmms/util_addurl.c:118
+#: xmms/vis_host_control.c:63 xmms/vis_host_control.c:83
 msgid "OK"
 msgstr ""
 
@@ -97,7 +99,8 @@ msgstr "Surround echo"
 #: prefs/prefs_window.c:171 xmms/eq_presets_dialog.c:347
 #: xmms/eq_presets_dialog.c:360 xmms/eq_presets_dialog.c:382
 #: xmms/eq_presets_dialog.c:406 xmms/eq_configure.c:153
-#: xmms/mainwin_dialogs.c:115 xmms/util_addurl.c:134
+#: xmms/mainwin_dialogs.c:115 xmms/playlistwin_delete.c:104
+#: xmms/playlistwin_dialogs.c:189 xmms/util_addurl.c:134
 msgid "Cancel"
 msgstr "Zrušit"
 
@@ -217,6 +220,7 @@ msgid "Repeat"
 msgstr "Stále opakovat skladby"
 
 #: General/ir/configure.c:30 prefs/prefs_options.c:266
+#: xmms/playlistwin_menu.c:227
 msgid "Playlist"
 msgstr "Seznam skladeb"
 
@@ -568,6 +572,7 @@ msgid "_OK"
 msgstr ""
 
 #: Input/cdaudio/cddb.c:824 prefs/prefs_font.c:39
+#: xmms/playlistwin_dialogs.c:329 xmms/playlistwin_dialogs.c:369
 #, fuzzy
 msgid "_Cancel"
 msgstr "Zrušit"
@@ -1217,6 +1222,16 @@ msgstr ""
 #, c-format
 msgid "PRE-BUFFERING: %dKB/%dKB"
 msgstr "PRE-BUFFERING: %dKB/%dKB"
+
+#: Input/mpg123/id3_frame_content.c:92 Input/mpg123/id3_frame_content.c:152
+#, fuzzy
+msgid "Remix"
+msgstr "(Remix)"
+
+#: Input/mpg123/id3_frame_content.c:97 Input/mpg123/id3_frame_content.c:154
+#, fuzzy
+msgid "Cover"
+msgstr "(Obal)"
 
 #: Input/mpg123/mpg123.c:29 Input/vorbis/fileinfo.c:82
 msgid "Blues"
@@ -2219,6 +2234,12 @@ msgstr "3DFX na celou obrazovku"
 #, c-format
 msgid "OpenGL Spectrum analyzer %s"
 msgstr "OpenGL analyzér spektra %s"
+
+#: Visualization/opengl_spectrum/window.c:103
+#: Visualization/opengl_spectrum/window.c:104
+#: vis/opengl_spectrum/opengl_spectrum.c:489
+msgid "OpenGL Spectrum analyzer"
+msgstr "OpenGL analyzátor spektra"
 
 #: Visualization/sanalyzer/spectrum.c:66
 #, c-format
@@ -3799,7 +3820,7 @@ msgstr "Délka stopy:"
 msgid "Jump"
 msgstr "Přejít"
 
-#: xmms/mainwin_dialogs.c:146
+#: xmms/mainwin_dialogs.c:146 xmms/playlistwin_dialogs.c:100
 msgid "Select directory to add:"
 msgstr "Vyberte si adresář, který chcete přidat"
 
@@ -3892,10 +3913,285 @@ msgstr ""
 msgid "Move down"
 msgstr "Snížení hlasitosti"
 
-#: xmms/mainwin_queue.c:193
+#: xmms/mainwin_queue.c:193 xmms/playlistwin_menu.c:205
 #, fuzzy
 msgid "Remove"
 msgstr "/Odstranit"
+
+#: xmms/mainwin_volume.c:36 xmms/mainwin_volume.c:218
+#, c-format
+msgid "VOLUME: %d%%"
+msgstr "HLASITOST: %d%%"
+
+#: xmms/mainwin_volume.c:65 xmms/mainwin_volume.c:222
+#, c-format
+msgid "BALANCE: %d%% LEFT"
+msgstr "VYVÁŽENÍ: %d%% VLEVO"
+
+#: xmms/mainwin_volume.c:70 xmms/mainwin_volume.c:224
+msgid "BALANCE: CENTER"
+msgstr "VYVÁŽENÍ: STŘED"
+
+#: xmms/mainwin_volume.c:75 xmms/mainwin_volume.c:226
+#, c-format
+msgid "BALANCE: %d%% RIGHT"
+msgstr "ROVNOVÁHA: %d%% VPRAVO"
+
+#: xmms/playlistwin_delete.c:39
+#, c-format
+msgid "Failed to delete \"%s\": %s."
+msgstr "Pokus o výmaz \"%s\": %s selhal."
+
+#: xmms/playlistwin_delete.c:53
+#, c-format
+msgid "%d of %d files successfully deleted."
+msgstr "%d z %d souborů úspěšně smazáno."
+
+#: xmms/playlistwin_delete.c:57
+msgid "XMMS: Files deleted"
+msgstr "XMMS: Soubory smazány"
+
+#: xmms/playlistwin_delete.c:101
+msgid "XMMS: Delete files?"
+msgstr "XMMS: Smazat soubory?"
+
+#: xmms/playlistwin_delete.c:109
+#, c-format
+msgid "Really delete %d files?"
+msgstr "Opravdu smazat %d soubory(ů)?"
+
+#: xmms/playlistwin_delete.c:111
+#, c-format
+msgid "Really delete: \"%s\"?"
+msgstr "Opravdu smazat: \"%s\"?"
+
+#: xmms/playlistwin_dialogs.c:76
+msgid "Enter URL to add:"
+msgstr "Zadejte URL, které chcete přidat:"
+
+#: xmms/playlistwin_dialogs.c:135
+#, c-format
+msgid "Error writing playlist \"%s\": %s"
+msgstr "Chyba při ukládání seznamu skladeb \"%s\": %s"
+
+#: xmms/playlistwin_dialogs.c:137
+msgid "Unable to write playlist!"
+msgstr "Nelze uložit seznam skladeb!"
+
+#: xmms/playlistwin_dialogs.c:186
+msgid "File exists!"
+msgstr "Soubor existuje!"
+
+#: xmms/playlistwin_dialogs.c:188
+msgid "Overwrite"
+msgstr "Přepsat"
+
+#: xmms/playlistwin_dialogs.c:192
+#, fuzzy, c-format
+msgid "%s already exists."
+msgstr "%s již existuje."
+
+#: xmms/playlistwin_dialogs.c:325
+msgid "Load playlist"
+msgstr "Načíst seznam skladeb"
+
+#: xmms/playlistwin_dialogs.c:330
+#, fuzzy
+msgid "_Load"
+msgstr "/Nahrát"
+
+# *******************fix me******************
+#: xmms/playlistwin_dialogs.c:338 xmms/playlistwin_dialogs.c:380
+#, fuzzy
+msgid "Playlist file:"
+msgstr "Konec seznamu"
+
+#: xmms/playlistwin_dialogs.c:365
+msgid "Save playlist"
+msgstr "Uložit seznam skladeb"
+
+#: xmms/playlistwin_dialogs.c:370
+#, fuzzy
+msgid "_Save"
+msgstr "Uložit"
+
+#: xmms/playlistwin_dialogs.c:398
+#, fuzzy
+msgid "Format:"
+msgstr "ID3 formát:"
+
+#: xmms/playlistwin_dialogs.c:400
+msgid "M3U"
+msgstr ""
+
+#: xmms/playlistwin_dialogs.c:403
+msgid "PLS"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:127
+#, fuzzy
+msgid "By Title"
+msgstr "Název"
+
+#: xmms/playlistwin_menu.c:128
+#, fuzzy
+msgid "By Filename"
+msgstr "Soubor:"
+
+#: xmms/playlistwin_menu.c:129
+#, fuzzy
+msgid "By Path + Filename"
+msgstr "/Setřídit seznam/Podle cesty + názvu souboru"
+
+#: xmms/playlistwin_menu.c:130
+#, fuzzy
+msgid "By Date"
+msgstr "Datum"
+
+#: xmms/playlistwin_menu.c:131
+#, fuzzy
+msgid "Sort List"
+msgstr "/Setřídit seznam"
+
+#: xmms/playlistwin_menu.c:134
+#, fuzzy
+msgid "Sort By Title"
+msgstr "/Setřídit seznam/Podle názvu"
+
+#: xmms/playlistwin_menu.c:135
+#, fuzzy
+msgid "Sort By Filename"
+msgstr "/Setřídit seznam/Podle názvu souboru"
+
+#: xmms/playlistwin_menu.c:136
+#, fuzzy
+msgid "Sort By Path + Filename"
+msgstr "/Setřídit seznam/Podle cesty + názvu souboru"
+
+#: xmms/playlistwin_menu.c:137
+#, fuzzy
+msgid "Sort By Date"
+msgstr "/Setřídit seznam/Podle datumu"
+
+#: xmms/playlistwin_menu.c:138
+#, fuzzy
+msgid "Randomize"
+msgstr "/Zamíchat seznam"
+
+#: xmms/playlistwin_menu.c:139 xmms/playlistwin_menu.c:218
+#, fuzzy
+msgid "Selection"
+msgstr "/Výběr"
+
+#: xmms/playlistwin_menu.c:142
+#, fuzzy
+msgid "Randomize List"
+msgstr "/Zamíchat seznam"
+
+#: xmms/playlistwin_menu.c:143
+#, fuzzy
+msgid "Reverse List"
+msgstr "/Opačný seznam"
+
+#: xmms/playlistwin_menu.c:175
+#, fuzzy
+msgid "Remove Dead Files"
+msgstr "/Odstranit mrtvé soubory"
+
+#: xmms/playlistwin_menu.c:176
+#, fuzzy
+msgid "Physically Delete Files"
+msgstr "/Fyzicky odstranit soubory"
+
+#: xmms/playlistwin_menu.c:187
+#, fuzzy
+msgid "View File Info"
+msgstr "/Zobrazit informace o souboru"
+
+#: xmms/playlistwin_menu.c:188
+#, fuzzy
+msgid "Queue - Unqueue"
+msgstr "/Přehrávání/Do fronty - z fronty"
+
+#: xmms/playlistwin_menu.c:189
+msgid "Queue manager"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:194
+#, fuzzy
+msgid "File"
+msgstr "Soubory"
+
+#: xmms/playlistwin_menu.c:195
+#, fuzzy
+msgid "Directory"
+msgstr "Adresář:"
+
+#: xmms/playlistwin_menu.c:196
+msgid "Url"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:197 xmms/util_filebrowser.c:440
+msgid "Add"
+msgstr "Přidat"
+
+#: xmms/playlistwin_menu.c:200
+#, fuzzy
+msgid "Selected"
+msgstr "/Odstranit/Vybrané"
+
+#: xmms/playlistwin_menu.c:201
+msgid "Crop"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:202
+#, fuzzy
+msgid "All"
+msgstr "Alt"
+
+#: xmms/playlistwin_menu.c:203
+msgid "Misc"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:208
+#, fuzzy
+msgid "Select All"
+msgstr "/Výběr/Vybrat všechno"
+
+#: xmms/playlistwin_menu.c:209
+#, fuzzy
+msgid "Select None"
+msgstr "/Výběr"
+
+#: xmms/playlistwin_menu.c:210
+#, fuzzy
+msgid "Invert Selection"
+msgstr "/Setřídit výběr"
+
+#: xmms/playlistwin_menu.c:214
+#, fuzzy
+msgid "Read Extended Info"
+msgstr "/Výběr/Načíst další informace"
+
+#: xmms/playlistwin_menu.c:220
+#, fuzzy
+msgid "Sort"
+msgstr "/Setřídit"
+
+#: xmms/playlistwin_menu.c:224
+#, fuzzy
+msgid "Load List"
+msgstr "Načíst soubory"
+
+#: xmms/playlistwin_menu.c:225
+#, fuzzy
+msgid "Save List"
+msgstr "Uložit seznam skladeb"
+
+#: xmms/playlistwin_menu.c:226
+#, fuzzy
+msgid "New List"
+msgstr "/Seznam skladeb/Nový seznam skladeb"
 
 #: xmms/skinwin.c:55
 msgid "Skin selector"
@@ -3933,10 +4229,6 @@ msgstr "Přidat označené soubory"
 msgid "Add all files in directory"
 msgstr "Přidat všechny soubory v adresáři"
 
-#: xmms/util_filebrowser.c:440
-msgid "Add"
-msgstr "Přidat"
-
 #: xmms/vis_host_control.c:56
 #, c-format
 msgid "Unable to start %s: it was terminated by signal %d."
@@ -3966,10 +4258,6 @@ msgstr ""
 #: vis/main.c:228
 msgid "The visualizer failed to start.\n"
 msgstr ""
-
-#: vis/opengl_spectrum/opengl_spectrum.c:489
-msgid "OpenGL Spectrum analyzer"
-msgstr "OpenGL analyzátor spektra"
 
 #: vis/opengl_spectrum/opengl_spectrum.c:490
 #, fuzzy
@@ -4430,9 +4718,6 @@ msgstr "OpenGL analyzér spektra %s"
 #~ msgid "/Play Location"
 #~ msgstr "/Hrát z adresy"
 
-#~ msgid "/View File Info"
-#~ msgstr "/Zobrazit informace o souboru"
-
 #~ msgid "/Main Window"
 #~ msgstr "/Hlavní okno"
 
@@ -4496,24 +4781,6 @@ msgstr "OpenGL analyzér spektra %s"
 #~ msgid "/Exit"
 #~ msgstr "/Konec"
 
-#~ msgid "Files"
-#~ msgstr "Soubory"
-
-#, c-format
-#~ msgid "VOLUME: %d%%"
-#~ msgstr "HLASITOST: %d%%"
-
-#, c-format
-#~ msgid "BALANCE: %d%% LEFT"
-#~ msgstr "VYVÁŽENÍ: %d%% VLEVO"
-
-#~ msgid "BALANCE: CENTER"
-#~ msgstr "VYVÁŽENÍ: STŘED"
-
-#, c-format
-#~ msgid "BALANCE: %d%% RIGHT"
-#~ msgstr "ROVNOVÁHA: %d%% VPRAVO"
-
 #, c-format
 #~ msgid ""
 #~ "Sorry, your GTK+ version (%d.%d.%d) doesn't work with XMMS.\n"
@@ -4524,24 +4791,6 @@ msgstr "OpenGL analyzér spektra %s"
 
 #~ msgid "X Multimedia System"
 #~ msgstr "Multimediální přehrávač"
-
-#~ msgid "/Sort List"
-#~ msgstr "/Setřídit seznam"
-
-#~ msgid "/Sort List/By Title"
-#~ msgstr "/Setřídit seznam/Podle názvu"
-
-#~ msgid "/Sort List/By Filename"
-#~ msgstr "/Setřídit seznam/Podle názvu souboru"
-
-#~ msgid "/Sort List/By Path + Filename"
-#~ msgstr "/Setřídit seznam/Podle cesty + názvu souboru"
-
-#~ msgid "/Sort List/By Date"
-#~ msgstr "/Setřídit seznam/Podle datumu"
-
-#~ msgid "/Selection"
-#~ msgstr "/Výběr"
 
 #, fuzzy
 #~ msgid "/Selection/Sort By Title"
@@ -4563,24 +4812,8 @@ msgstr "OpenGL analyzér spektra %s"
 #~ msgid "/Selection/Randomize"
 #~ msgstr "/Výběr/-"
 
-#~ msgid "/Randomize List"
-#~ msgstr "/Zamíchat seznam"
-
-#~ msgid "/Reverse List"
-#~ msgstr "/Opačný seznam"
-
 #~ msgid "/By extension"
 #~ msgstr "/Podle přípony"
-
-#~ msgid "/Remove Dead Files"
-#~ msgstr "/Odstranit mrtvé soubory"
-
-#~ msgid "/Physically Delete Files"
-#~ msgstr "/Fyzicky odstranit soubory"
-
-#, fuzzy
-#~ msgid "/Queue - Unqueue"
-#~ msgstr "/Přehrávání/Do fronty - z fronty"
 
 #~ msgid "/Add"
 #~ msgstr "/Přidat"
@@ -4597,9 +4830,6 @@ msgstr "OpenGL analyzér spektra %s"
 #~ msgid "/Remove"
 #~ msgstr "/Odstranit"
 
-#~ msgid "/Remove/Selected"
-#~ msgstr "/Odstranit/Vybrané"
-
 #~ msgid "/Remove/Crop"
 #~ msgstr "/Odstranit/Seznam"
 
@@ -4608,9 +4838,6 @@ msgstr "OpenGL analyzér spektra %s"
 
 #~ msgid "/Remove/Misc"
 #~ msgstr "/Odstranit/Jiné"
-
-#~ msgid "/Selection/Select All"
-#~ msgstr "/Výběr/Vybrat všechno"
 
 #~ msgid "/Selection/Select None"
 #~ msgstr "/Výběr/Zrušit výběr"
@@ -4621,12 +4848,6 @@ msgstr "OpenGL analyzér spektra %s"
 #~ msgid "/Selection/-"
 #~ msgstr "/Výběr/-"
 
-#~ msgid "/Selection/Read Extended Info"
-#~ msgstr "/Výběr/Načíst další informace"
-
-#~ msgid "/Sort"
-#~ msgstr "/Setřídit"
-
 #~ msgid "/Playlist"
 #~ msgstr "/Seznam skladeb"
 
@@ -4636,65 +4857,14 @@ msgstr "OpenGL analyzér spektra %s"
 #~ msgid "/Playlist/Save List"
 #~ msgstr "/Seznam skladeb/Uložit seznam skladeb"
 
-#~ msgid "/Playlist/New List"
-#~ msgstr "/Seznam skladeb/Nový seznam skladeb"
-
-#~ msgid "Enter URL to add:"
-#~ msgstr "Zadejte URL, které chcete přidat:"
-
-#~ msgid "Unable to write playlist!"
-#~ msgstr "Nelze uložit seznam skladeb!"
-
-#, c-format
-#~ msgid "Error writing playlist \"%s\": %s"
-#~ msgstr "Chyba při ukládání seznamu skladeb \"%s\": %s"
-
-#~ msgid "File exists!"
-#~ msgstr "Soubor existuje!"
-
-#, fuzzy, c-format
-#~ msgid "%s already exists."
-#~ msgstr "%s již existuje."
-
-#~ msgid "Overwrite"
-#~ msgstr "Přepsat"
-
 #~ msgid "Unable to save playlist"
 #~ msgstr "Nelze uložit seznam skladeb"
-
-#~ msgid "Load playlist"
-#~ msgstr "Načíst seznam skladeb"
-
-#~ msgid "Save playlist"
-#~ msgstr "Uložit seznam skladeb"
 
 #~ msgid "Save options"
 #~ msgstr "Uložit volby"
 
 #~ msgid "Determine file type:"
 #~ msgstr "Urči typ souboru:"
-
-#, c-format
-#~ msgid "Failed to delete \"%s\": %s."
-#~ msgstr "Pokus o výmaz \"%s\": %s selhal."
-
-#, c-format
-#~ msgid "%d of %d files successfully deleted."
-#~ msgstr "%d z %d souborů úspěšně smazáno."
-
-#~ msgid "XMMS: Files deleted"
-#~ msgstr "XMMS: Soubory smazány"
-
-#~ msgid "XMMS: Delete files?"
-#~ msgstr "XMMS: Smazat soubory?"
-
-#, c-format
-#~ msgid "Really delete %d files?"
-#~ msgstr "Opravdu smazat %d soubory(ů)?"
-
-#, c-format
-#~ msgid "Really delete: \"%s\"?"
-#~ msgstr "Opravdu smazat: \"%s\"?"
 
 #~ msgid "XMMS Playlist"
 #~ msgstr "XMMS seznam skladeb"
@@ -4713,10 +4883,6 @@ msgstr "OpenGL analyzér spektra %s"
 
 #~ msgid "Song change"
 #~ msgstr "Změna skladby"
-
-# *******************fix me******************
-#~ msgid "Playlist end"
-#~ msgstr "Konec seznamu"
 
 #~ msgid ""
 #~ "Shell-command to run when xmms changes song.  It can optionally include "
@@ -4779,17 +4945,11 @@ msgstr "OpenGL analyzér spektra %s"
 #~ "Pokud máte linux založený na libc5, potřebujete, předtím než\n"
 #~ "nainstalujete LinuxThreads, překompilovat GLIB & GTK+\n"
 
-#~ msgid "/Sort Selection"
-#~ msgstr "/Setřídit výběr"
-
 #~ msgid "Unknown filetype for %s"
 #~ msgstr "Neznámý typ souboru pro %s"
 
 #~ msgid "Transparent playlist window"
 #~ msgstr "Transparentní okno se seznamem skladeb"
-
-#~ msgid "Alt"
-#~ msgstr "Alt"
 
 #~ msgid "Detect files by content (instead of file extention)"
 #~ msgstr "Detekovat soubory podle obsahu (místo podle koncovky)"
@@ -4835,12 +4995,6 @@ msgstr "OpenGL analyzér spektra %s"
 
 #~ msgid "Message"
 #~ msgstr "Zprva"
-
-#~ msgid "(Remix)"
-#~ msgstr "(Remix)"
-
-#~ msgid "(Cover)"
-#~ msgstr "(Obal)"
 
 #~ msgid ""
 #~ "\n"

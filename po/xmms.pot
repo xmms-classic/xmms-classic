@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: http://bugs.xmms.org\n"
-"POT-Creation-Date: 2026-12-14 21:27+0800\n"
+"POT-Creation-Date: 2026-12-14 22:48+0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -54,7 +54,9 @@ msgstr ""
 #: xmms/eq_presets_dialog.c:347 xmms/eq_presets_dialog.c:360
 #: xmms/eq_presets_dialog.c:382 xmms/eq_presets_dialog.c:406
 #: xmms/eq_configure.c:150 xmms/input.c:249 xmms/mainwin_idle.c:34
-#: xmms/util_addurl.c:118 xmms/vis_host_control.c:63 xmms/vis_host_control.c:83
+#: xmms/playlistwin_delete.c:57 xmms/playlistwin_delete.c:103
+#: xmms/playlistwin_dialogs.c:139 xmms/util_addurl.c:118
+#: xmms/vis_host_control.c:63 xmms/vis_host_control.c:83
 msgid "OK"
 msgstr ""
 
@@ -90,7 +92,8 @@ msgstr ""
 #: prefs/prefs_window.c:171 xmms/eq_presets_dialog.c:347
 #: xmms/eq_presets_dialog.c:360 xmms/eq_presets_dialog.c:382
 #: xmms/eq_presets_dialog.c:406 xmms/eq_configure.c:153
-#: xmms/mainwin_dialogs.c:115 xmms/util_addurl.c:134
+#: xmms/mainwin_dialogs.c:115 xmms/playlistwin_delete.c:104
+#: xmms/playlistwin_dialogs.c:189 xmms/util_addurl.c:134
 msgid "Cancel"
 msgstr ""
 
@@ -200,6 +203,7 @@ msgid "Repeat"
 msgstr ""
 
 #: General/ir/configure.c:30 prefs/prefs_options.c:266
+#: xmms/playlistwin_menu.c:227
 msgid "Playlist"
 msgstr ""
 
@@ -524,6 +528,7 @@ msgid "_OK"
 msgstr ""
 
 #: Input/cdaudio/cddb.c:824 prefs/prefs_font.c:39
+#: xmms/playlistwin_dialogs.c:329 xmms/playlistwin_dialogs.c:369
 msgid "_Cancel"
 msgstr ""
 
@@ -1129,6 +1134,14 @@ msgstr ""
 #: Input/mpg123/http.c:698 Input/vorbis/http.c:630
 #, c-format
 msgid "PRE-BUFFERING: %dKB/%dKB"
+msgstr ""
+
+#: Input/mpg123/id3_frame_content.c:92 Input/mpg123/id3_frame_content.c:152
+msgid "Remix"
+msgstr ""
+
+#: Input/mpg123/id3_frame_content.c:97 Input/mpg123/id3_frame_content.c:154
+msgid "Cover"
 msgstr ""
 
 #: Input/mpg123/mpg123.c:29 Input/vorbis/fileinfo.c:82
@@ -2081,6 +2094,12 @@ msgstr ""
 #: Visualization/opengl_spectrum/opengl_spectrum.c:77
 #, c-format
 msgid "OpenGL Spectrum analyzer %s"
+msgstr ""
+
+#: Visualization/opengl_spectrum/window.c:103
+#: Visualization/opengl_spectrum/window.c:104
+#: vis/opengl_spectrum/opengl_spectrum.c:489
+msgid "OpenGL Spectrum analyzer"
 msgstr ""
 
 #: Visualization/sanalyzer/spectrum.c:66
@@ -3587,7 +3606,7 @@ msgstr ""
 msgid "Jump"
 msgstr ""
 
-#: xmms/mainwin_dialogs.c:146
+#: xmms/mainwin_dialogs.c:146 xmms/playlistwin_dialogs.c:100
 msgid "Select directory to add:"
 msgstr ""
 
@@ -3672,8 +3691,249 @@ msgstr ""
 msgid "Move down"
 msgstr ""
 
-#: xmms/mainwin_queue.c:193
+#: xmms/mainwin_queue.c:193 xmms/playlistwin_menu.c:205
 msgid "Remove"
+msgstr ""
+
+#: xmms/mainwin_volume.c:36 xmms/mainwin_volume.c:218
+#, c-format
+msgid "VOLUME: %d%%"
+msgstr ""
+
+#: xmms/mainwin_volume.c:65 xmms/mainwin_volume.c:222
+#, c-format
+msgid "BALANCE: %d%% LEFT"
+msgstr ""
+
+#: xmms/mainwin_volume.c:70 xmms/mainwin_volume.c:224
+msgid "BALANCE: CENTER"
+msgstr ""
+
+#: xmms/mainwin_volume.c:75 xmms/mainwin_volume.c:226
+#, c-format
+msgid "BALANCE: %d%% RIGHT"
+msgstr ""
+
+#: xmms/playlistwin_delete.c:39
+#, c-format
+msgid "Failed to delete \"%s\": %s."
+msgstr ""
+
+#: xmms/playlistwin_delete.c:53
+#, c-format
+msgid "%d of %d files successfully deleted."
+msgstr ""
+
+#: xmms/playlistwin_delete.c:57
+msgid "XMMS: Files deleted"
+msgstr ""
+
+#: xmms/playlistwin_delete.c:101
+msgid "XMMS: Delete files?"
+msgstr ""
+
+#: xmms/playlistwin_delete.c:109
+#, c-format
+msgid "Really delete %d files?"
+msgstr ""
+
+#: xmms/playlistwin_delete.c:111
+#, c-format
+msgid "Really delete: \"%s\"?"
+msgstr ""
+
+#: xmms/playlistwin_dialogs.c:76
+msgid "Enter URL to add:"
+msgstr ""
+
+#: xmms/playlistwin_dialogs.c:135
+#, c-format
+msgid "Error writing playlist \"%s\": %s"
+msgstr ""
+
+#: xmms/playlistwin_dialogs.c:137
+msgid "Unable to write playlist!"
+msgstr ""
+
+#: xmms/playlistwin_dialogs.c:186
+msgid "File exists!"
+msgstr ""
+
+#: xmms/playlistwin_dialogs.c:188
+msgid "Overwrite"
+msgstr ""
+
+#: xmms/playlistwin_dialogs.c:192
+#, c-format
+msgid "%s already exists."
+msgstr ""
+
+#: xmms/playlistwin_dialogs.c:325
+msgid "Load playlist"
+msgstr ""
+
+#: xmms/playlistwin_dialogs.c:330
+msgid "_Load"
+msgstr ""
+
+#: xmms/playlistwin_dialogs.c:338 xmms/playlistwin_dialogs.c:380
+msgid "Playlist file:"
+msgstr ""
+
+#: xmms/playlistwin_dialogs.c:365
+msgid "Save playlist"
+msgstr ""
+
+#: xmms/playlistwin_dialogs.c:370
+msgid "_Save"
+msgstr ""
+
+#: xmms/playlistwin_dialogs.c:398
+msgid "Format:"
+msgstr ""
+
+#: xmms/playlistwin_dialogs.c:400
+msgid "M3U"
+msgstr ""
+
+#: xmms/playlistwin_dialogs.c:403
+msgid "PLS"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:127
+msgid "By Title"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:128
+msgid "By Filename"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:129
+msgid "By Path + Filename"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:130
+msgid "By Date"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:131
+msgid "Sort List"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:134
+msgid "Sort By Title"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:135
+msgid "Sort By Filename"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:136
+msgid "Sort By Path + Filename"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:137
+msgid "Sort By Date"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:138
+msgid "Randomize"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:139 xmms/playlistwin_menu.c:218
+msgid "Selection"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:142
+msgid "Randomize List"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:143
+msgid "Reverse List"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:175
+msgid "Remove Dead Files"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:176
+msgid "Physically Delete Files"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:187
+msgid "View File Info"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:188
+msgid "Queue - Unqueue"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:189
+msgid "Queue manager"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:194
+msgid "File"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:195
+msgid "Directory"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:196
+msgid "Url"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:197 xmms/util_filebrowser.c:440
+msgid "Add"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:200
+msgid "Selected"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:201
+msgid "Crop"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:202
+msgid "All"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:203
+msgid "Misc"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:208
+msgid "Select All"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:209
+msgid "Select None"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:210
+msgid "Invert Selection"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:214
+msgid "Read Extended Info"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:220
+msgid "Sort"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:224
+msgid "Load List"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:225
+msgid "Save List"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:226
+msgid "New List"
 msgstr ""
 
 #: xmms/skinwin.c:55
@@ -3712,10 +3972,6 @@ msgstr ""
 msgid "Add all files in directory"
 msgstr ""
 
-#: xmms/util_filebrowser.c:440
-msgid "Add"
-msgstr ""
-
 #: xmms/vis_host_control.c:56
 #, c-format
 msgid "Unable to start %s: it was terminated by signal %d."
@@ -3741,10 +3997,6 @@ msgstr ""
 
 #: vis/main.c:228
 msgid "The visualizer failed to start.\n"
-msgstr ""
-
-#: vis/opengl_spectrum/opengl_spectrum.c:489
-msgid "OpenGL Spectrum analyzer"
 msgstr ""
 
 #: vis/opengl_spectrum/opengl_spectrum.c:490

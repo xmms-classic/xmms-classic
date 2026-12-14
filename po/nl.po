@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: nl\n"
 "Report-Msgid-Bugs-To: http://bugs.xmms.org\n"
-"POT-Creation-Date: 2026-12-14 21:27+0800\n"
+"POT-Creation-Date: 2026-12-14 22:48+0800\n"
 "PO-Revision-Date: 2004-01-28 00:15+0100\n"
 "Last-Translator: Bart Coppens <bart@bartcoppens.be>\n"
 "Language-Team:  <en@li.org>\n"
@@ -60,7 +60,9 @@ msgstr "Info over de Echo-plugin"
 #: xmms/eq_presets_dialog.c:347 xmms/eq_presets_dialog.c:360
 #: xmms/eq_presets_dialog.c:382 xmms/eq_presets_dialog.c:406
 #: xmms/eq_configure.c:150 xmms/input.c:249 xmms/mainwin_idle.c:34
-#: xmms/util_addurl.c:118 xmms/vis_host_control.c:63 xmms/vis_host_control.c:83
+#: xmms/playlistwin_delete.c:57 xmms/playlistwin_delete.c:103
+#: xmms/playlistwin_dialogs.c:139 xmms/util_addurl.c:118
+#: xmms/vis_host_control.c:63 xmms/vis_host_control.c:83
 msgid "OK"
 msgstr ""
 
@@ -96,7 +98,8 @@ msgstr "Surround-echo"
 #: prefs/prefs_window.c:171 xmms/eq_presets_dialog.c:347
 #: xmms/eq_presets_dialog.c:360 xmms/eq_presets_dialog.c:382
 #: xmms/eq_presets_dialog.c:406 xmms/eq_configure.c:153
-#: xmms/mainwin_dialogs.c:115 xmms/util_addurl.c:134
+#: xmms/mainwin_dialogs.c:115 xmms/playlistwin_delete.c:104
+#: xmms/playlistwin_dialogs.c:189 xmms/util_addurl.c:134
 msgid "Cancel"
 msgstr "Annuleren"
 
@@ -216,6 +219,7 @@ msgid "Repeat"
 msgstr "Herhalen"
 
 #: General/ir/configure.c:30 prefs/prefs_options.c:266
+#: xmms/playlistwin_menu.c:227
 msgid "Playlist"
 msgstr "Afspeellijst"
 
@@ -567,6 +571,7 @@ msgid "_OK"
 msgstr ""
 
 #: Input/cdaudio/cddb.c:824 prefs/prefs_font.c:39
+#: xmms/playlistwin_dialogs.c:329 xmms/playlistwin_dialogs.c:369
 #, fuzzy
 msgid "_Cancel"
 msgstr "Annuleren"
@@ -1212,6 +1217,15 @@ msgstr ""
 #, c-format
 msgid "PRE-BUFFERING: %dKB/%dKB"
 msgstr "PRE-BUFFEREN: %dKB/%dKB"
+
+#: Input/mpg123/id3_frame_content.c:92 Input/mpg123/id3_frame_content.c:152
+msgid "Remix"
+msgstr ""
+
+#: Input/mpg123/id3_frame_content.c:97 Input/mpg123/id3_frame_content.c:154
+#, fuzzy
+msgid "Cover"
+msgstr "Crossover"
 
 #: Input/mpg123/mpg123.c:29 Input/vorbis/fileinfo.c:82
 msgid "Blues"
@@ -2191,6 +2205,12 @@ msgstr "3DFX Fullscreen modus"
 #, c-format
 msgid "OpenGL Spectrum analyzer %s"
 msgstr "OpenGL Spectrum analyzer %s"
+
+#: Visualization/opengl_spectrum/window.c:103
+#: Visualization/opengl_spectrum/window.c:104
+#: vis/opengl_spectrum/opengl_spectrum.c:489
+msgid "OpenGL Spectrum analyzer"
+msgstr "OpenGL Spectrum Analyzer"
 
 #: Visualization/sanalyzer/spectrum.c:66
 #, c-format
@@ -3760,7 +3780,7 @@ msgstr "Track-lengte:"
 msgid "Jump"
 msgstr "Spring"
 
-#: xmms/mainwin_dialogs.c:146
+#: xmms/mainwin_dialogs.c:146 xmms/playlistwin_dialogs.c:100
 msgid "Select directory to add:"
 msgstr "Selecteer map om toe te voegen:"
 
@@ -3851,10 +3871,285 @@ msgstr ""
 msgid "Move down"
 msgstr "Volume omlaag"
 
-#: xmms/mainwin_queue.c:193
+#: xmms/mainwin_queue.c:193 xmms/playlistwin_menu.c:205
 #, fuzzy
 msgid "Remove"
 msgstr "/Verwijder"
+
+#: xmms/mainwin_volume.c:36 xmms/mainwin_volume.c:218
+#, c-format
+msgid "VOLUME: %d%%"
+msgstr "VOLUME: %d%%"
+
+#: xmms/mainwin_volume.c:65 xmms/mainwin_volume.c:222
+#, c-format
+msgid "BALANCE: %d%% LEFT"
+msgstr "BALANS: %d%% LINKS"
+
+#: xmms/mainwin_volume.c:70 xmms/mainwin_volume.c:224
+msgid "BALANCE: CENTER"
+msgstr "BALANS: MIDDEN"
+
+#: xmms/mainwin_volume.c:75 xmms/mainwin_volume.c:226
+#, c-format
+msgid "BALANCE: %d%% RIGHT"
+msgstr "BALANS: %d%% RECHTS"
+
+#: xmms/playlistwin_delete.c:39
+#, c-format
+msgid "Failed to delete \"%s\": %s."
+msgstr "Het verwijderen van \"%s\" mislukte: %s."
+
+#: xmms/playlistwin_delete.c:53
+#, c-format
+msgid "%d of %d files successfully deleted."
+msgstr "%d van de %d bestanden zijn succesvol gewist."
+
+#: xmms/playlistwin_delete.c:57
+msgid "XMMS: Files deleted"
+msgstr "XMMS: bestanden gewist"
+
+#: xmms/playlistwin_delete.c:101
+msgid "XMMS: Delete files?"
+msgstr "XMMS: Geselecteerde bestanden verwijderen?"
+
+#: xmms/playlistwin_delete.c:109
+#, c-format
+msgid "Really delete %d files?"
+msgstr "Wil je daadwerkelijk %d bestanden verwijderen?"
+
+# , c-format
+#: xmms/playlistwin_delete.c:111
+#, c-format
+msgid "Really delete: \"%s\"?"
+msgstr "Ben je zeker dat je \"%s\" wil verwijderen?"
+
+#: xmms/playlistwin_dialogs.c:76
+msgid "Enter URL to add:"
+msgstr "URL om toe te voegen:"
+
+#: xmms/playlistwin_dialogs.c:135
+#, c-format
+msgid "Error writing playlist \"%s\": %s"
+msgstr "Fout bij het wegschrijven van de afspeellijst: \"%s\": %s"
+
+#: xmms/playlistwin_dialogs.c:137
+msgid "Unable to write playlist!"
+msgstr "Kon de afspeellijst niet wegschrijven!"
+
+#: xmms/playlistwin_dialogs.c:186
+msgid "File exists!"
+msgstr "Bestand bestaat!"
+
+#: xmms/playlistwin_dialogs.c:188
+msgid "Overwrite"
+msgstr "Overschrijven"
+
+#: xmms/playlistwin_dialogs.c:192
+#, c-format
+msgid "%s already exists."
+msgstr "%s bestaat reeds."
+
+#: xmms/playlistwin_dialogs.c:325
+msgid "Load playlist"
+msgstr "Afspeellijst inladen"
+
+#: xmms/playlistwin_dialogs.c:330
+#, fuzzy
+msgid "_Load"
+msgstr "/Inladen"
+
+#: xmms/playlistwin_dialogs.c:338 xmms/playlistwin_dialogs.c:380
+#, fuzzy
+msgid "Playlist file:"
+msgstr "Einde van afspeellijst"
+
+#: xmms/playlistwin_dialogs.c:365
+msgid "Save playlist"
+msgstr "Afspeellijst opslaan"
+
+#: xmms/playlistwin_dialogs.c:370
+#, fuzzy
+msgid "_Save"
+msgstr "Opslaan"
+
+#: xmms/playlistwin_dialogs.c:398
+#, fuzzy
+msgid "Format:"
+msgstr "ID3 Formaat:"
+
+#: xmms/playlistwin_dialogs.c:400
+msgid "M3U"
+msgstr ""
+
+#: xmms/playlistwin_dialogs.c:403
+msgid "PLS"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:127
+#, fuzzy
+msgid "By Title"
+msgstr "Titel"
+
+#: xmms/playlistwin_menu.c:128
+#, fuzzy
+msgid "By Filename"
+msgstr "Bestandsnaam:"
+
+#: xmms/playlistwin_menu.c:129
+#, fuzzy
+msgid "By Path + Filename"
+msgstr "/Lijst sorteren/Op pad + bestandsnaam"
+
+#: xmms/playlistwin_menu.c:130
+#, fuzzy
+msgid "By Date"
+msgstr "Datum"
+
+#: xmms/playlistwin_menu.c:131
+#, fuzzy
+msgid "Sort List"
+msgstr "/Lijst sorteren"
+
+#: xmms/playlistwin_menu.c:134
+#, fuzzy
+msgid "Sort By Title"
+msgstr "/Lijst sorteren/Op titel"
+
+#: xmms/playlistwin_menu.c:135
+#, fuzzy
+msgid "Sort By Filename"
+msgstr "/Lijst sorteren/Op bestandsnaam"
+
+#: xmms/playlistwin_menu.c:136
+#, fuzzy
+msgid "Sort By Path + Filename"
+msgstr "/Lijst sorteren/Op pad + bestandsnaam"
+
+#: xmms/playlistwin_menu.c:137
+#, fuzzy
+msgid "Sort By Date"
+msgstr "/Lijst sorteren/Op datum"
+
+#: xmms/playlistwin_menu.c:138
+#, fuzzy
+msgid "Randomize"
+msgstr "/Willekeurige lijst"
+
+#: xmms/playlistwin_menu.c:139 xmms/playlistwin_menu.c:218
+#, fuzzy
+msgid "Selection"
+msgstr "/Selectie"
+
+#: xmms/playlistwin_menu.c:142
+#, fuzzy
+msgid "Randomize List"
+msgstr "/Willekeurige lijst"
+
+#: xmms/playlistwin_menu.c:143
+#, fuzzy
+msgid "Reverse List"
+msgstr "/Lijst omkeren"
+
+#: xmms/playlistwin_menu.c:175
+#, fuzzy
+msgid "Remove Dead Files"
+msgstr "/Verdwenen bestanden verwijderen"
+
+#: xmms/playlistwin_menu.c:176
+#, fuzzy
+msgid "Physically Delete Files"
+msgstr "/Wis bestand permanent"
+
+#: xmms/playlistwin_menu.c:187
+#, fuzzy
+msgid "View File Info"
+msgstr "/Bestandsinfo bekijken"
+
+#: xmms/playlistwin_menu.c:188
+#, fuzzy
+msgid "Queue - Unqueue"
+msgstr "/Aan wachtlijst toevoegen - verwijderen"
+
+#: xmms/playlistwin_menu.c:189
+#, fuzzy
+msgid "Queue manager"
+msgstr "/Aan wachtlijst toevoegen - verwijderen"
+
+#: xmms/playlistwin_menu.c:194
+#, fuzzy
+msgid "File"
+msgstr "Bestanden"
+
+#: xmms/playlistwin_menu.c:195
+#, fuzzy
+msgid "Directory"
+msgstr "Map:"
+
+#: xmms/playlistwin_menu.c:196
+msgid "Url"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:197 xmms/util_filebrowser.c:440
+msgid "Add"
+msgstr "Voeg Toe"
+
+#: xmms/playlistwin_menu.c:200
+#, fuzzy
+msgid "Selected"
+msgstr "/Verwijder/Geselecteerd"
+
+#: xmms/playlistwin_menu.c:201
+msgid "Crop"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:202
+msgid "All"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:203
+msgid "Misc"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:208
+#, fuzzy
+msgid "Select All"
+msgstr "/Selectie/Selecteer Alles"
+
+#: xmms/playlistwin_menu.c:209
+#, fuzzy
+msgid "Select None"
+msgstr "/Selectie"
+
+#: xmms/playlistwin_menu.c:210
+#, fuzzy
+msgid "Invert Selection"
+msgstr "/Selectie sorteren"
+
+#: xmms/playlistwin_menu.c:214
+#, fuzzy
+msgid "Read Extended Info"
+msgstr "/Selectie/Lees uitgebreide info"
+
+#: xmms/playlistwin_menu.c:220
+#, fuzzy
+msgid "Sort"
+msgstr "/Sorteren"
+
+#: xmms/playlistwin_menu.c:224
+#, fuzzy
+msgid "Load List"
+msgstr "Bestanden laden"
+
+#: xmms/playlistwin_menu.c:225
+#, fuzzy
+msgid "Save List"
+msgstr "Afspeellijst opslaan"
+
+#: xmms/playlistwin_menu.c:226
+#, fuzzy
+msgid "New List"
+msgstr "/Afspeellijst/Nieuwe Afspeellijst"
 
 #: xmms/skinwin.c:55
 msgid "Skin selector"
@@ -3892,10 +4187,6 @@ msgstr "Geselecteerde bestanden toevoegen"
 msgid "Add all files in directory"
 msgstr "Alle bestanden in map toevoegen"
 
-#: xmms/util_filebrowser.c:440
-msgid "Add"
-msgstr "Voeg Toe"
-
 #: xmms/vis_host_control.c:56
 #, c-format
 msgid "Unable to start %s: it was terminated by signal %d."
@@ -3925,10 +4216,6 @@ msgstr ""
 #: vis/main.c:228
 msgid "The visualizer failed to start.\n"
 msgstr ""
-
-#: vis/opengl_spectrum/opengl_spectrum.c:489
-msgid "OpenGL Spectrum analyzer"
-msgstr "OpenGL Spectrum Analyzer"
 
 #: vis/opengl_spectrum/opengl_spectrum.c:490
 #, fuzzy
@@ -4297,9 +4584,6 @@ msgstr "OpenGL Spectrum analyzer %s"
 #~ msgid "/Play Location"
 #~ msgstr "/Locatie afspelen"
 
-#~ msgid "/View File Info"
-#~ msgstr "/Bestandsinfo bekijken"
-
 #~ msgid "/Main Window"
 #~ msgstr "/Hoofdvenster"
 
@@ -4363,24 +4647,6 @@ msgstr "OpenGL Spectrum analyzer %s"
 #~ msgid "/Exit"
 #~ msgstr "/Afsluiten"
 
-#~ msgid "Files"
-#~ msgstr "Bestanden"
-
-#, c-format
-#~ msgid "VOLUME: %d%%"
-#~ msgstr "VOLUME: %d%%"
-
-#, c-format
-#~ msgid "BALANCE: %d%% LEFT"
-#~ msgstr "BALANS: %d%% LINKS"
-
-#~ msgid "BALANCE: CENTER"
-#~ msgstr "BALANS: MIDDEN"
-
-#, c-format
-#~ msgid "BALANCE: %d%% RIGHT"
-#~ msgstr "BALANS: %d%% RECHTS"
-
 #~ msgid "GLib does not support threads."
 #~ msgstr "GLib ondersteunt het gebruik van threads niet."
 
@@ -4394,24 +4660,6 @@ msgstr "OpenGL Spectrum analyzer %s"
 
 #~ msgid "X Multimedia System"
 #~ msgstr "X Multimedia Systeem"
-
-#~ msgid "/Sort List"
-#~ msgstr "/Lijst sorteren"
-
-#~ msgid "/Sort List/By Title"
-#~ msgstr "/Lijst sorteren/Op titel"
-
-#~ msgid "/Sort List/By Filename"
-#~ msgstr "/Lijst sorteren/Op bestandsnaam"
-
-#~ msgid "/Sort List/By Path + Filename"
-#~ msgstr "/Lijst sorteren/Op pad + bestandsnaam"
-
-#~ msgid "/Sort List/By Date"
-#~ msgstr "/Lijst sorteren/Op datum"
-
-#~ msgid "/Selection"
-#~ msgstr "/Selectie"
 
 #, fuzzy
 #~ msgid "/Selection/Sort By Title"
@@ -4433,27 +4681,8 @@ msgstr "OpenGL Spectrum analyzer %s"
 #~ msgid "/Selection/Randomize"
 #~ msgstr "/Selectie/-"
 
-#~ msgid "/Randomize List"
-#~ msgstr "/Willekeurige lijst"
-
-#~ msgid "/Reverse List"
-#~ msgstr "/Lijst omkeren"
-
 #~ msgid "/By extension"
 #~ msgstr "/Op extensie"
-
-#~ msgid "/Remove Dead Files"
-#~ msgstr "/Verdwenen bestanden verwijderen"
-
-#~ msgid "/Physically Delete Files"
-#~ msgstr "/Wis bestand permanent"
-
-#~ msgid "/Queue - Unqueue"
-#~ msgstr "/Aan wachtlijst toevoegen - verwijderen"
-
-#, fuzzy
-#~ msgid "/Queue manager"
-#~ msgstr "/Aan wachtlijst toevoegen - verwijderen"
 
 #~ msgid "/Add"
 #~ msgstr "/Voeg Toe"
@@ -4470,9 +4699,6 @@ msgstr "OpenGL Spectrum analyzer %s"
 #~ msgid "/Remove"
 #~ msgstr "/Verwijder"
 
-#~ msgid "/Remove/Selected"
-#~ msgstr "/Verwijder/Geselecteerd"
-
 #~ msgid "/Remove/Crop"
 #~ msgstr "/Verwijder/Crop"
 
@@ -4481,9 +4707,6 @@ msgstr "OpenGL Spectrum analyzer %s"
 
 #~ msgid "/Remove/Misc"
 #~ msgstr "/Verwijder/Diversen"
-
-#~ msgid "/Selection/Select All"
-#~ msgstr "/Selectie/Selecteer Alles"
 
 #~ msgid "/Selection/Select None"
 #~ msgstr "/Selectie/Selecteer niets"
@@ -4494,12 +4717,6 @@ msgstr "OpenGL Spectrum analyzer %s"
 #~ msgid "/Selection/-"
 #~ msgstr "/Selectie/-"
 
-#~ msgid "/Selection/Read Extended Info"
-#~ msgstr "/Selectie/Lees uitgebreide info"
-
-#~ msgid "/Sort"
-#~ msgstr "/Sorteren"
-
 #~ msgid "/Playlist"
 #~ msgstr "/Afspeellijst"
 
@@ -4509,66 +4726,14 @@ msgstr "OpenGL Spectrum analyzer %s"
 #~ msgid "/Playlist/Save List"
 #~ msgstr "/Afspeellijst opslaan"
 
-#~ msgid "/Playlist/New List"
-#~ msgstr "/Afspeellijst/Nieuwe Afspeellijst"
-
-#~ msgid "Enter URL to add:"
-#~ msgstr "URL om toe te voegen:"
-
-#~ msgid "Unable to write playlist!"
-#~ msgstr "Kon de afspeellijst niet wegschrijven!"
-
-#, c-format
-#~ msgid "Error writing playlist \"%s\": %s"
-#~ msgstr "Fout bij het wegschrijven van de afspeellijst: \"%s\": %s"
-
-#~ msgid "File exists!"
-#~ msgstr "Bestand bestaat!"
-
-#, c-format
-#~ msgid "%s already exists."
-#~ msgstr "%s bestaat reeds."
-
-#~ msgid "Overwrite"
-#~ msgstr "Overschrijven"
-
 #~ msgid "Unable to save playlist"
 #~ msgstr "Kan afspeellijst niet opslaan"
-
-#~ msgid "Load playlist"
-#~ msgstr "Afspeellijst inladen"
-
-#~ msgid "Save playlist"
-#~ msgstr "Afspeellijst opslaan"
 
 #~ msgid "Save options"
 #~ msgstr "Opties opslaan"
 
 #~ msgid "Determine file type:"
 #~ msgstr "Ontdek bestandstype:"
-
-#, c-format
-#~ msgid "Failed to delete \"%s\": %s."
-#~ msgstr "Het verwijderen van \"%s\" mislukte: %s."
-
-#, c-format
-#~ msgid "%d of %d files successfully deleted."
-#~ msgstr "%d van de %d bestanden zijn succesvol gewist."
-
-#~ msgid "XMMS: Files deleted"
-#~ msgstr "XMMS: bestanden gewist"
-
-#~ msgid "XMMS: Delete files?"
-#~ msgstr "XMMS: Geselecteerde bestanden verwijderen?"
-
-#, c-format
-#~ msgid "Really delete %d files?"
-#~ msgstr "Wil je daadwerkelijk %d bestanden verwijderen?"
-
-# , c-format
-#, c-format
-#~ msgid "Really delete: \"%s\"?"
-#~ msgstr "Ben je zeker dat je \"%s\" wil verwijderen?"
 
 #~ msgid "XMMS Playlist"
 #~ msgstr "XMMS Afspeellijst"
@@ -4588,9 +4753,6 @@ msgstr "OpenGL Spectrum analyzer %s"
 #~ msgid "Song change"
 #~ msgstr "Wisselen van nummer"
 
-#~ msgid "Playlist end"
-#~ msgstr "Einde van afspeellijst"
-
 #~ msgid ""
 #~ "Shell-command to run when xmms changes song.  It can optionally include "
 #~ "the string %%s which will be replaced by the new song title."
@@ -4604,9 +4766,6 @@ msgstr "OpenGL Spectrum analyzer %s"
 
 #~ msgid "Mmap mode"
 #~ msgstr "Mmap modus"
-
-#~ msgid "/Sort Selection"
-#~ msgstr "/Selectie sorteren"
 
 #~ msgid "Unknown file type for %s"
 #~ msgstr "Onbekend bestandstype van %s"

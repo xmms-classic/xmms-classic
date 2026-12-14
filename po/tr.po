@@ -10,7 +10,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: xmms 1.2.7\n"
 "Report-Msgid-Bugs-To: http://bugs.xmms.org\n"
-"POT-Creation-Date: 2026-12-14 21:27+0800\n"
+"POT-Creation-Date: 2026-12-14 22:48+0800\n"
 "PO-Revision-Date: 2003-08-07 23:38+0200\n"
 "Last-Translator: Ömer Fadıl USTA <omer_fad@hotmail.com>\n"
 "Language-Team: Turkish <tr@li.org>\n"
@@ -61,7 +61,9 @@ msgstr "Yankı Eklentisi Hakkında"
 #: xmms/eq_presets_dialog.c:347 xmms/eq_presets_dialog.c:360
 #: xmms/eq_presets_dialog.c:382 xmms/eq_presets_dialog.c:406
 #: xmms/eq_configure.c:150 xmms/input.c:249 xmms/mainwin_idle.c:34
-#: xmms/util_addurl.c:118 xmms/vis_host_control.c:63 xmms/vis_host_control.c:83
+#: xmms/playlistwin_delete.c:57 xmms/playlistwin_delete.c:103
+#: xmms/playlistwin_dialogs.c:139 xmms/util_addurl.c:118
+#: xmms/vis_host_control.c:63 xmms/vis_host_control.c:83
 msgid "OK"
 msgstr ""
 
@@ -97,7 +99,8 @@ msgstr "Surround yankı"
 #: prefs/prefs_window.c:171 xmms/eq_presets_dialog.c:347
 #: xmms/eq_presets_dialog.c:360 xmms/eq_presets_dialog.c:382
 #: xmms/eq_presets_dialog.c:406 xmms/eq_configure.c:153
-#: xmms/mainwin_dialogs.c:115 xmms/util_addurl.c:134
+#: xmms/mainwin_dialogs.c:115 xmms/playlistwin_delete.c:104
+#: xmms/playlistwin_dialogs.c:189 xmms/util_addurl.c:134
 msgid "Cancel"
 msgstr "Vazgeç"
 
@@ -218,6 +221,7 @@ msgid "Repeat"
 msgstr "Tekrar"
 
 #: General/ir/configure.c:30 prefs/prefs_options.c:266
+#: xmms/playlistwin_menu.c:227
 msgid "Playlist"
 msgstr "Parça listesi"
 
@@ -561,6 +565,7 @@ msgid "_OK"
 msgstr ""
 
 #: Input/cdaudio/cddb.c:824 prefs/prefs_font.c:39
+#: xmms/playlistwin_dialogs.c:329 xmms/playlistwin_dialogs.c:369
 #, fuzzy
 msgid "_Cancel"
 msgstr "Vazgeç"
@@ -1201,6 +1206,15 @@ msgstr ""
 #, c-format
 msgid "PRE-BUFFERING: %dKB/%dKB"
 msgstr "ÖN-TAMPONLAMA: %dKB/%dKB"
+
+#: Input/mpg123/id3_frame_content.c:92 Input/mpg123/id3_frame_content.c:152
+msgid "Remix"
+msgstr ""
+
+#: Input/mpg123/id3_frame_content.c:97 Input/mpg123/id3_frame_content.c:154
+#, fuzzy
+msgid "Cover"
+msgstr "Crossover"
 
 #: Input/mpg123/mpg123.c:29 Input/vorbis/fileinfo.c:82
 msgid "Blues"
@@ -2198,6 +2212,12 @@ msgstr "3DFX Tam Ekran Kipi"
 #, c-format
 msgid "OpenGL Spectrum analyzer %s"
 msgstr "OpenGL Görüntü analizci %s"
+
+#: Visualization/opengl_spectrum/window.c:103
+#: Visualization/opengl_spectrum/window.c:104
+#: vis/opengl_spectrum/opengl_spectrum.c:489
+msgid "OpenGL Spectrum analyzer"
+msgstr "OpenGL Görüntü analizci"
 
 #: Visualization/sanalyzer/spectrum.c:66
 #, c-format
@@ -3779,7 +3799,7 @@ msgstr "Parça uzunluğu:"
 msgid "Jump"
 msgstr "Atla"
 
-#: xmms/mainwin_dialogs.c:146
+#: xmms/mainwin_dialogs.c:146 xmms/playlistwin_dialogs.c:100
 msgid "Select directory to add:"
 msgstr "Eklenecek dizini seçin:"
 
@@ -3873,10 +3893,283 @@ msgstr ""
 msgid "Move down"
 msgstr "Volümü Azalt"
 
-#: xmms/mainwin_queue.c:193
+#: xmms/mainwin_queue.c:193 xmms/playlistwin_menu.c:205
 #, fuzzy
 msgid "Remove"
 msgstr "/Kaldır"
+
+#: xmms/mainwin_volume.c:36 xmms/mainwin_volume.c:218
+#, c-format
+msgid "VOLUME: %d%%"
+msgstr "VOLÜM: %d%%"
+
+#: xmms/mainwin_volume.c:65 xmms/mainwin_volume.c:222
+#, c-format
+msgid "BALANCE: %d%% LEFT"
+msgstr "BALANS: %d%% SOL"
+
+#: xmms/mainwin_volume.c:70 xmms/mainwin_volume.c:224
+msgid "BALANCE: CENTER"
+msgstr "BALANS: ORTADA"
+
+#: xmms/mainwin_volume.c:75 xmms/mainwin_volume.c:226
+#, c-format
+msgid "BALANCE: %d%% RIGHT"
+msgstr "BALANS: %d%% SAĞ"
+
+#: xmms/playlistwin_delete.c:39
+#, c-format
+msgid "Failed to delete \"%s\": %s."
+msgstr "\"%s\" silinirken Hata oluştu: %s."
+
+#: xmms/playlistwin_delete.c:53
+#, c-format
+msgid "%d of %d files successfully deleted."
+msgstr "%d of %d dosyaları başarılı bir şekilde silindi "
+
+#: xmms/playlistwin_delete.c:57
+msgid "XMMS: Files deleted"
+msgstr "XMMS: Dosyalar silindi"
+
+#: xmms/playlistwin_delete.c:101
+msgid "XMMS: Delete files?"
+msgstr "XMMS: Dosya(lar) silinsin mi ?"
+
+#: xmms/playlistwin_delete.c:109
+#, c-format
+msgid "Really delete %d files?"
+msgstr "Gerçekten \"%d\" dosya(ları) silinsin mi ?"
+
+#: xmms/playlistwin_delete.c:111
+#, c-format
+msgid "Really delete: \"%s\"?"
+msgstr "Gerçekten \"%s\" dosya(ları) silinsin mi ?"
+
+#: xmms/playlistwin_dialogs.c:76
+msgid "Enter URL to add:"
+msgstr "Eklenecek URL'yi girin:"
+
+#: xmms/playlistwin_dialogs.c:135
+#, c-format
+msgid "Error writing playlist \"%s\": %s"
+msgstr "\"%s\" parça listesine yazılırken hata oluştu: %s"
+
+#: xmms/playlistwin_dialogs.c:137
+msgid "Unable to write playlist!"
+msgstr "Parça listesi yazılamıyor!"
+
+#: xmms/playlistwin_dialogs.c:186
+msgid "File exists!"
+msgstr "Dosya mevcut!"
+
+#: xmms/playlistwin_dialogs.c:188
+msgid "Overwrite"
+msgstr "Üzerine Yaz"
+
+#: xmms/playlistwin_dialogs.c:192
+#, fuzzy, c-format
+msgid "%s already exists."
+msgstr "%s zaten mevcut."
+
+#: xmms/playlistwin_dialogs.c:325
+msgid "Load playlist"
+msgstr "Liste yükle"
+
+#: xmms/playlistwin_dialogs.c:330
+#, fuzzy
+msgid "_Load"
+msgstr "/Yükle"
+
+#: xmms/playlistwin_dialogs.c:338 xmms/playlistwin_dialogs.c:380
+#, fuzzy
+msgid "Playlist file:"
+msgstr "Parça Listesi sonu"
+
+#: xmms/playlistwin_dialogs.c:365
+msgid "Save playlist"
+msgstr "Listeyi kaydet"
+
+#: xmms/playlistwin_dialogs.c:370
+#, fuzzy
+msgid "_Save"
+msgstr "Kaydet"
+
+#: xmms/playlistwin_dialogs.c:398
+#, fuzzy
+msgid "Format:"
+msgstr "ID3 biçimi:"
+
+#: xmms/playlistwin_dialogs.c:400
+msgid "M3U"
+msgstr ""
+
+#: xmms/playlistwin_dialogs.c:403
+msgid "PLS"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:127
+#, fuzzy
+msgid "By Title"
+msgstr "Başlık"
+
+#: xmms/playlistwin_menu.c:128
+#, fuzzy
+msgid "By Filename"
+msgstr "Dosya adı:"
+
+#: xmms/playlistwin_menu.c:129
+#, fuzzy
+msgid "By Path + Filename"
+msgstr "/Listeyi Sırala/Yol+Dosya adında göre"
+
+#: xmms/playlistwin_menu.c:130
+#, fuzzy
+msgid "By Date"
+msgstr "Tarih"
+
+#: xmms/playlistwin_menu.c:131
+#, fuzzy
+msgid "Sort List"
+msgstr "/Listeyi Sırala"
+
+#: xmms/playlistwin_menu.c:134
+#, fuzzy
+msgid "Sort By Title"
+msgstr "/Listeyi Sırala/Başlığa göre"
+
+#: xmms/playlistwin_menu.c:135
+#, fuzzy
+msgid "Sort By Filename"
+msgstr "/Listeyi Sırala/Dosya adına göre"
+
+#: xmms/playlistwin_menu.c:136
+#, fuzzy
+msgid "Sort By Path + Filename"
+msgstr "/Listeyi Sırala/Yol+Dosya adında göre"
+
+#: xmms/playlistwin_menu.c:137
+#, fuzzy
+msgid "Sort By Date"
+msgstr "/Listeyi Sırala/Tarihine göre"
+
+#: xmms/playlistwin_menu.c:138
+#, fuzzy
+msgid "Randomize"
+msgstr "/Listeyi Rastgele yap"
+
+#: xmms/playlistwin_menu.c:139 xmms/playlistwin_menu.c:218
+#, fuzzy
+msgid "Selection"
+msgstr "/Seçim"
+
+#: xmms/playlistwin_menu.c:142
+#, fuzzy
+msgid "Randomize List"
+msgstr "/Listeyi Rastgele yap"
+
+#: xmms/playlistwin_menu.c:143
+#, fuzzy
+msgid "Reverse List"
+msgstr "/Listeyi Ters Çevir"
+
+#: xmms/playlistwin_menu.c:175
+#, fuzzy
+msgid "Remove Dead Files"
+msgstr "/Ölü Dosyaları Sil"
+
+#: xmms/playlistwin_menu.c:176
+#, fuzzy
+msgid "Physically Delete Files"
+msgstr "/Fiziksel olarak Dosyayı sil"
+
+#: xmms/playlistwin_menu.c:187
+#, fuzzy
+msgid "View File Info"
+msgstr "/Dosya Hakkındaki Bilgiyi Göster"
+
+#: xmms/playlistwin_menu.c:188
+#, fuzzy
+msgid "Queue - Unqueue"
+msgstr "/Çal/Kuyrukla - Kuyruklama"
+
+#: xmms/playlistwin_menu.c:189
+msgid "Queue manager"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:194
+#, fuzzy
+msgid "File"
+msgstr "Dosyalar"
+
+#: xmms/playlistwin_menu.c:195
+#, fuzzy
+msgid "Directory"
+msgstr "Dizin:"
+
+#: xmms/playlistwin_menu.c:196
+msgid "Url"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:197 xmms/util_filebrowser.c:440
+msgid "Add"
+msgstr "Ekle"
+
+#: xmms/playlistwin_menu.c:200
+#, fuzzy
+msgid "Selected"
+msgstr "/Kaldır/Seçilen(ler)i"
+
+#: xmms/playlistwin_menu.c:201
+msgid "Crop"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:202
+msgid "All"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:203
+msgid "Misc"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:208
+#, fuzzy
+msgid "Select All"
+msgstr "/Seçim/Hepsini Seç"
+
+#: xmms/playlistwin_menu.c:209
+#, fuzzy
+msgid "Select None"
+msgstr "/Seçim"
+
+#: xmms/playlistwin_menu.c:210
+#, fuzzy
+msgid "Invert Selection"
+msgstr "/Seçileni Sırala"
+
+#: xmms/playlistwin_menu.c:214
+#, fuzzy
+msgid "Read Extended Info"
+msgstr "/Seçim/Harici Bilgiyi oku"
+
+#: xmms/playlistwin_menu.c:220
+#, fuzzy
+msgid "Sort"
+msgstr "/Sırala"
+
+#: xmms/playlistwin_menu.c:224
+#, fuzzy
+msgid "Load List"
+msgstr "Dosyaları yükle"
+
+#: xmms/playlistwin_menu.c:225
+#, fuzzy
+msgid "Save List"
+msgstr "Listeyi kaydet"
+
+#: xmms/playlistwin_menu.c:226
+#, fuzzy
+msgid "New List"
+msgstr "/Liste/Yeni"
 
 #: xmms/skinwin.c:55
 msgid "Skin selector"
@@ -3914,10 +4207,6 @@ msgstr "Seçili dosyaları ekle"
 msgid "Add all files in directory"
 msgstr "Dizindeki tüm dosyaları ekle"
 
-#: xmms/util_filebrowser.c:440
-msgid "Add"
-msgstr "Ekle"
-
 #: xmms/vis_host_control.c:56
 #, c-format
 msgid "Unable to start %s: it was terminated by signal %d."
@@ -3947,10 +4236,6 @@ msgstr ""
 #: vis/main.c:228
 msgid "The visualizer failed to start.\n"
 msgstr ""
-
-#: vis/opengl_spectrum/opengl_spectrum.c:489
-msgid "OpenGL Spectrum analyzer"
-msgstr "OpenGL Görüntü analizci"
 
 #: vis/opengl_spectrum/opengl_spectrum.c:490
 #, fuzzy
@@ -4390,9 +4675,6 @@ msgstr "OpenGL Görüntü analizci %s"
 #~ msgid "/Play Location"
 #~ msgstr "/Adresten Çal"
 
-#~ msgid "/View File Info"
-#~ msgstr "/Dosya Hakkındaki Bilgiyi Göster"
-
 #~ msgid "/Main Window"
 #~ msgstr "/Ana Pencere"
 
@@ -4456,24 +4738,6 @@ msgstr "OpenGL Görüntü analizci %s"
 #~ msgid "/Exit"
 #~ msgstr "/Çık"
 
-#~ msgid "Files"
-#~ msgstr "Dosyalar"
-
-#, c-format
-#~ msgid "VOLUME: %d%%"
-#~ msgstr "VOLÜM: %d%%"
-
-#, c-format
-#~ msgid "BALANCE: %d%% LEFT"
-#~ msgstr "BALANS: %d%% SOL"
-
-#~ msgid "BALANCE: CENTER"
-#~ msgstr "BALANS: ORTADA"
-
-#, c-format
-#~ msgid "BALANCE: %d%% RIGHT"
-#~ msgstr "BALANS: %d%% SAĞ"
-
 #, c-format
 #~ msgid ""
 #~ "Sorry, your GTK+ version (%d.%d.%d) doesn't work with XMMS.\n"
@@ -4484,24 +4748,6 @@ msgstr "OpenGL Görüntü analizci %s"
 
 #~ msgid "X Multimedia System"
 #~ msgstr "X Multimedya Sistem"
-
-#~ msgid "/Sort List"
-#~ msgstr "/Listeyi Sırala"
-
-#~ msgid "/Sort List/By Title"
-#~ msgstr "/Listeyi Sırala/Başlığa göre"
-
-#~ msgid "/Sort List/By Filename"
-#~ msgstr "/Listeyi Sırala/Dosya adına göre"
-
-#~ msgid "/Sort List/By Path + Filename"
-#~ msgstr "/Listeyi Sırala/Yol+Dosya adında göre"
-
-#~ msgid "/Sort List/By Date"
-#~ msgstr "/Listeyi Sırala/Tarihine göre"
-
-#~ msgid "/Selection"
-#~ msgstr "/Seçim"
 
 #, fuzzy
 #~ msgid "/Selection/Sort By Title"
@@ -4523,24 +4769,8 @@ msgstr "OpenGL Görüntü analizci %s"
 #~ msgid "/Selection/Randomize"
 #~ msgstr "/Seçim/-"
 
-#~ msgid "/Randomize List"
-#~ msgstr "/Listeyi Rastgele yap"
-
-#~ msgid "/Reverse List"
-#~ msgstr "/Listeyi Ters Çevir"
-
 #~ msgid "/By extension"
 #~ msgstr "/Uzantisina göre"
-
-#~ msgid "/Remove Dead Files"
-#~ msgstr "/Ölü Dosyaları Sil"
-
-#~ msgid "/Physically Delete Files"
-#~ msgstr "/Fiziksel olarak Dosyayı sil"
-
-#, fuzzy
-#~ msgid "/Queue - Unqueue"
-#~ msgstr "/Çal/Kuyrukla - Kuyruklama"
 
 #~ msgid "/Add"
 #~ msgstr "/Ekle"
@@ -4557,9 +4787,6 @@ msgstr "OpenGL Görüntü analizci %s"
 #~ msgid "/Remove"
 #~ msgstr "/Kaldır"
 
-#~ msgid "/Remove/Selected"
-#~ msgstr "/Kaldır/Seçilen(ler)i"
-
 #~ msgid "/Remove/Crop"
 #~ msgstr "/Kaldır/Seçim(ler) Haricindekileri"
 
@@ -4568,9 +4795,6 @@ msgstr "OpenGL Görüntü analizci %s"
 
 #~ msgid "/Remove/Misc"
 #~ msgstr "/Kaldır/Misc"
-
-#~ msgid "/Selection/Select All"
-#~ msgstr "/Seçim/Hepsini Seç"
 
 #~ msgid "/Selection/Select None"
 #~ msgstr "/Seçim/Hiçbirini Seçme"
@@ -4581,12 +4805,6 @@ msgstr "OpenGL Görüntü analizci %s"
 #~ msgid "/Selection/-"
 #~ msgstr "/Seçim/-"
 
-#~ msgid "/Selection/Read Extended Info"
-#~ msgstr "/Seçim/Harici Bilgiyi oku"
-
-#~ msgid "/Sort"
-#~ msgstr "/Sırala"
-
 #~ msgid "/Playlist"
 #~ msgstr "/Liste"
 
@@ -4596,65 +4814,14 @@ msgstr "OpenGL Görüntü analizci %s"
 #~ msgid "/Playlist/Save List"
 #~ msgstr "/Liste/Kaydet"
 
-#~ msgid "/Playlist/New List"
-#~ msgstr "/Liste/Yeni"
-
-#~ msgid "Enter URL to add:"
-#~ msgstr "Eklenecek URL'yi girin:"
-
-#~ msgid "Unable to write playlist!"
-#~ msgstr "Parça listesi yazılamıyor!"
-
-#, c-format
-#~ msgid "Error writing playlist \"%s\": %s"
-#~ msgstr "\"%s\" parça listesine yazılırken hata oluştu: %s"
-
-#~ msgid "File exists!"
-#~ msgstr "Dosya mevcut!"
-
-#, fuzzy, c-format
-#~ msgid "%s already exists."
-#~ msgstr "%s zaten mevcut."
-
-#~ msgid "Overwrite"
-#~ msgstr "Üzerine Yaz"
-
 #~ msgid "Unable to save playlist"
 #~ msgstr "Parça Listesi Kayıt Edilemiyor"
-
-#~ msgid "Load playlist"
-#~ msgstr "Liste yükle"
-
-#~ msgid "Save playlist"
-#~ msgstr "Listeyi kaydet"
 
 #~ msgid "Save options"
 #~ msgstr "Seçenekleri Kaydet"
 
 #~ msgid "Determine file type:"
 #~ msgstr "Dosya türü tespiti:"
-
-#, c-format
-#~ msgid "Failed to delete \"%s\": %s."
-#~ msgstr "\"%s\" silinirken Hata oluştu: %s."
-
-#, c-format
-#~ msgid "%d of %d files successfully deleted."
-#~ msgstr "%d of %d dosyaları başarılı bir şekilde silindi "
-
-#~ msgid "XMMS: Files deleted"
-#~ msgstr "XMMS: Dosyalar silindi"
-
-#~ msgid "XMMS: Delete files?"
-#~ msgstr "XMMS: Dosya(lar) silinsin mi ?"
-
-#, c-format
-#~ msgid "Really delete %d files?"
-#~ msgstr "Gerçekten \"%d\" dosya(ları) silinsin mi ?"
-
-#, c-format
-#~ msgid "Really delete: \"%s\"?"
-#~ msgstr "Gerçekten \"%s\" dosya(ları) silinsin mi ?"
 
 #~ msgid "XMMS Playlist"
 #~ msgstr "XMMS Parça Sıra Listesi"
@@ -4673,9 +4840,6 @@ msgstr "OpenGL Görüntü analizci %s"
 
 #~ msgid "Song change"
 #~ msgstr "Parça Değiştir"
-
-#~ msgid "Playlist end"
-#~ msgstr "Parça Listesi sonu"
 
 #~ msgid ""
 #~ "Shell-command to run when xmms changes song.  It can optionally include "
@@ -4729,9 +4893,6 @@ msgstr "OpenGL Görüntü analizci %s"
 #~ "\n"
 #~ "Libc5 tabanlı bir linux sisteme sahipseniz ve LinuxThreads kurmadan\n"
 #~ "önce GLIB & GTK+ kurduysanız, GLIB ve GTK+'yı tekrar derlemelisiniz\n"
-
-#~ msgid "/Sort Selection"
-#~ msgstr "/Seçileni Sırala"
 
 #~ msgid "Unknown filetype for %s"
 #~ msgstr "%s için Bilinmeyen Dosya türü"

@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: xmms 1.2.5\n"
 "Report-Msgid-Bugs-To: http://bugs.xmms.org\n"
-"POT-Creation-Date: 2026-12-14 21:27+0800\n"
+"POT-Creation-Date: 2026-12-14 22:48+0800\n"
 "PO-Revision-Date: 2001-05-24 20:16+0200\n"
 "Last-Translator: Gediminas Paulauskas <menesis@delfi.lt>\n"
 "Language-Team: Lithuanian <komp_lt@konferencijos.lt>\n"
@@ -56,7 +56,9 @@ msgstr "Apie Aido áskiepá"
 #: xmms/eq_presets_dialog.c:347 xmms/eq_presets_dialog.c:360
 #: xmms/eq_presets_dialog.c:382 xmms/eq_presets_dialog.c:406
 #: xmms/eq_configure.c:150 xmms/input.c:249 xmms/mainwin_idle.c:34
-#: xmms/util_addurl.c:118 xmms/vis_host_control.c:63 xmms/vis_host_control.c:83
+#: xmms/playlistwin_delete.c:57 xmms/playlistwin_delete.c:103
+#: xmms/playlistwin_dialogs.c:139 xmms/util_addurl.c:118
+#: xmms/vis_host_control.c:63 xmms/vis_host_control.c:83
 msgid "OK"
 msgstr ""
 
@@ -92,7 +94,8 @@ msgstr "Apsupantis aidas"
 #: prefs/prefs_window.c:171 xmms/eq_presets_dialog.c:347
 #: xmms/eq_presets_dialog.c:360 xmms/eq_presets_dialog.c:382
 #: xmms/eq_presets_dialog.c:406 xmms/eq_configure.c:153
-#: xmms/mainwin_dialogs.c:115 xmms/util_addurl.c:134
+#: xmms/mainwin_dialogs.c:115 xmms/playlistwin_delete.c:104
+#: xmms/playlistwin_dialogs.c:189 xmms/util_addurl.c:134
 msgid "Cancel"
 msgstr "Atðaukti"
 
@@ -212,6 +215,7 @@ msgid "Repeat"
 msgstr "Kartoti"
 
 #: General/ir/configure.c:30 prefs/prefs_options.c:266
+#: xmms/playlistwin_menu.c:227
 msgid "Playlist"
 msgstr "Grojaraðtis"
 
@@ -555,6 +559,7 @@ msgid "_OK"
 msgstr ""
 
 #: Input/cdaudio/cddb.c:824 prefs/prefs_font.c:39
+#: xmms/playlistwin_dialogs.c:329 xmms/playlistwin_dialogs.c:369
 #, fuzzy
 msgid "_Cancel"
 msgstr "Atðaukti"
@@ -1184,6 +1189,16 @@ msgstr ""
 #, c-format
 msgid "PRE-BUFFERING: %dKB/%dKB"
 msgstr "PRE-BUFERIZUOJU: %dKB/%dKB"
+
+#: Input/mpg123/id3_frame_content.c:92 Input/mpg123/id3_frame_content.c:152
+#, fuzzy
+msgid "Remix"
+msgstr "(Remiksas)"
+
+#: Input/mpg123/id3_frame_content.c:97 Input/mpg123/id3_frame_content.c:154
+#, fuzzy
+msgid "Cover"
+msgstr "(Koveris)"
 
 #: Input/mpg123/mpg123.c:29 Input/vorbis/fileinfo.c:82
 msgid "Blues"
@@ -2194,6 +2209,12 @@ msgstr "3DFX Viso ekrano reþimas"
 #, c-format
 msgid "OpenGL Spectrum analyzer %s"
 msgstr "OpenGL Spektro analizë %s"
+
+#: Visualization/opengl_spectrum/window.c:103
+#: Visualization/opengl_spectrum/window.c:104
+#: vis/opengl_spectrum/opengl_spectrum.c:489
+msgid "OpenGL Spectrum analyzer"
+msgstr "OpenGL Spektro analizë"
 
 #: Visualization/sanalyzer/spectrum.c:66
 #, c-format
@@ -3778,7 +3799,7 @@ msgstr "Takelio ilgis:"
 msgid "Jump"
 msgstr "Ðokti"
 
-#: xmms/mainwin_dialogs.c:146
+#: xmms/mainwin_dialogs.c:146 xmms/playlistwin_dialogs.c:100
 msgid "Select directory to add:"
 msgstr "Pasirink, kurá katalogà pridëti:"
 
@@ -3872,10 +3893,286 @@ msgstr ""
 msgid "Move down"
 msgstr "Patylinti"
 
-#: xmms/mainwin_queue.c:193
+#: xmms/mainwin_queue.c:193 xmms/playlistwin_menu.c:205
 #, fuzzy
 msgid "Remove"
 msgstr "/Paðalinti"
+
+#: xmms/mainwin_volume.c:36 xmms/mainwin_volume.c:218
+#, c-format
+msgid "VOLUME: %d%%"
+msgstr "GARSUMAS: %d%%"
+
+#: xmms/mainwin_volume.c:65 xmms/mainwin_volume.c:222
+#, c-format
+msgid "BALANCE: %d%% LEFT"
+msgstr "BALANSAS: %d%% KAIRËJE"
+
+#: xmms/mainwin_volume.c:70 xmms/mainwin_volume.c:224
+msgid "BALANCE: CENTER"
+msgstr "BALANSAS: VIDURYS"
+
+#: xmms/mainwin_volume.c:75 xmms/mainwin_volume.c:226
+#, c-format
+msgid "BALANCE: %d%% RIGHT"
+msgstr "BALANSAS: %d%% DEÐINËJE"
+
+#: xmms/playlistwin_delete.c:39
+#, c-format
+msgid "Failed to delete \"%s\": %s."
+msgstr "Nepavyko iðtrinti \"%s\": %s."
+
+#: xmms/playlistwin_delete.c:53
+#, c-format
+msgid "%d of %d files successfully deleted."
+msgstr "%d ið %d bylø sëkmingai iðtrintos."
+
+#: xmms/playlistwin_delete.c:57
+msgid "XMMS: Files deleted"
+msgstr "XMMS: Bylos iðtrintos"
+
+#: xmms/playlistwin_delete.c:101
+msgid "XMMS: Delete files?"
+msgstr "XMMS: iðtrinti bylas?"
+
+#: xmms/playlistwin_delete.c:109
+#, c-format
+msgid "Really delete %d files?"
+msgstr "Tikrai iðtrinti %d bylas?"
+
+#: xmms/playlistwin_delete.c:111
+#, c-format
+msgid "Really delete: \"%s\"?"
+msgstr "Tikrai iðtrinti: \"%s\"?"
+
+#: xmms/playlistwin_dialogs.c:76
+msgid "Enter URL to add:"
+msgstr "Ávesk, koká URL pridëti:"
+
+#: xmms/playlistwin_dialogs.c:135
+#, c-format
+msgid "Error writing playlist \"%s\": %s"
+msgstr ""
+
+#: xmms/playlistwin_dialogs.c:137
+#, fuzzy
+msgid "Unable to write playlist!"
+msgstr "Iðsaugoti grojaraðtá"
+
+#: xmms/playlistwin_dialogs.c:186
+#, fuzzy
+msgid "File exists!"
+msgstr "Bylos plëtinys"
+
+#: xmms/playlistwin_dialogs.c:188
+msgid "Overwrite"
+msgstr ""
+
+#: xmms/playlistwin_dialogs.c:192
+#, fuzzy, c-format
+msgid "%s already exists."
+msgstr "Bylos plëtinys"
+
+#: xmms/playlistwin_dialogs.c:325
+msgid "Load playlist"
+msgstr "Ákelti grojaraðtá"
+
+#: xmms/playlistwin_dialogs.c:330
+#, fuzzy
+msgid "_Load"
+msgstr "/Ákelti"
+
+#: xmms/playlistwin_dialogs.c:338 xmms/playlistwin_dialogs.c:380
+#, fuzzy
+msgid "Playlist file:"
+msgstr "Grojaraðèio pabaiga"
+
+#: xmms/playlistwin_dialogs.c:365
+msgid "Save playlist"
+msgstr "Iðsaugoti grojaraðtá"
+
+#: xmms/playlistwin_dialogs.c:370
+#, fuzzy
+msgid "_Save"
+msgstr "Iðsaugoti"
+
+#: xmms/playlistwin_dialogs.c:398
+#, fuzzy
+msgid "Format:"
+msgstr "ID3 formatas:"
+
+#: xmms/playlistwin_dialogs.c:400
+msgid "M3U"
+msgstr ""
+
+#: xmms/playlistwin_dialogs.c:403
+msgid "PLS"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:127
+#, fuzzy
+msgid "By Title"
+msgstr "Pavadinimas"
+
+#: xmms/playlistwin_menu.c:128
+#, fuzzy
+msgid "By Filename"
+msgstr "Bylos vardas:"
+
+#: xmms/playlistwin_menu.c:129
+#, fuzzy
+msgid "By Path + Filename"
+msgstr "/Rikiuoti sàraðà/Pagal kelià + bylà"
+
+#: xmms/playlistwin_menu.c:130
+#, fuzzy
+msgid "By Date"
+msgstr "Data"
+
+#: xmms/playlistwin_menu.c:131
+#, fuzzy
+msgid "Sort List"
+msgstr "/Rikiuoti sàraðà"
+
+#: xmms/playlistwin_menu.c:134
+#, fuzzy
+msgid "Sort By Title"
+msgstr "/Rikiuoti sàraðà/Pagal pavadinimà"
+
+#: xmms/playlistwin_menu.c:135
+#, fuzzy
+msgid "Sort By Filename"
+msgstr "/Rikiuoti sàraðà/Pagal bylos vardà"
+
+#: xmms/playlistwin_menu.c:136
+#, fuzzy
+msgid "Sort By Path + Filename"
+msgstr "/Rikiuoti sàraðà/Pagal kelià + bylà"
+
+#: xmms/playlistwin_menu.c:137
+#, fuzzy
+msgid "Sort By Date"
+msgstr "/Rikiuoti sàraðà/Pagal pavadinimà"
+
+#: xmms/playlistwin_menu.c:138
+#, fuzzy
+msgid "Randomize"
+msgstr "/Sumaiðyti sàraðà"
+
+#: xmms/playlistwin_menu.c:139 xmms/playlistwin_menu.c:218
+#, fuzzy
+msgid "Selection"
+msgstr "/Parinkimas"
+
+#: xmms/playlistwin_menu.c:142
+#, fuzzy
+msgid "Randomize List"
+msgstr "/Sumaiðyti sàraðà"
+
+#: xmms/playlistwin_menu.c:143
+#, fuzzy
+msgid "Reverse List"
+msgstr "/Apversti sàraðà"
+
+#: xmms/playlistwin_menu.c:175
+#, fuzzy
+msgid "Remove Dead Files"
+msgstr "/Paðalinti nesanèias bylas"
+
+#: xmms/playlistwin_menu.c:176
+#, fuzzy
+msgid "Physically Delete Files"
+msgstr "/Fiziðkai iðtrinti bylas"
+
+#: xmms/playlistwin_menu.c:187
+#, fuzzy
+msgid "View File Info"
+msgstr "/Rodyti bylos info"
+
+#: xmms/playlistwin_menu.c:188
+#, fuzzy
+msgid "Queue - Unqueue"
+msgstr "/Grojimas/-"
+
+#: xmms/playlistwin_menu.c:189
+msgid "Queue manager"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:194
+#, fuzzy
+msgid "File"
+msgstr "Bylos"
+
+#: xmms/playlistwin_menu.c:195
+#, fuzzy
+msgid "Directory"
+msgstr "Katalogas:"
+
+#: xmms/playlistwin_menu.c:196
+msgid "Url"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:197 xmms/util_filebrowser.c:440
+#, fuzzy
+msgid "Add"
+msgstr "/Pridëti"
+
+#: xmms/playlistwin_menu.c:200
+#, fuzzy
+msgid "Selected"
+msgstr "/Paðalinti/Parinktas"
+
+#: xmms/playlistwin_menu.c:201
+msgid "Crop"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:202
+#, fuzzy
+msgid "All"
+msgstr "Alt"
+
+#: xmms/playlistwin_menu.c:203
+msgid "Misc"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:208
+#, fuzzy
+msgid "Select All"
+msgstr "/Parinkimas/Paþymëti visas"
+
+#: xmms/playlistwin_menu.c:209
+#, fuzzy
+msgid "Select None"
+msgstr "/Parinkimas"
+
+#: xmms/playlistwin_menu.c:210
+#, fuzzy
+msgid "Invert Selection"
+msgstr "/Rikiuoti parinkimà"
+
+#: xmms/playlistwin_menu.c:214
+msgid "Read Extended Info"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:220
+#, fuzzy
+msgid "Sort"
+msgstr "/Rikiuoti"
+
+#: xmms/playlistwin_menu.c:224
+#, fuzzy
+msgid "Load List"
+msgstr "Pridëti bylà(as)"
+
+#: xmms/playlistwin_menu.c:225
+#, fuzzy
+msgid "Save List"
+msgstr "Iðsaugoti grojaraðtá"
+
+#: xmms/playlistwin_menu.c:226
+#, fuzzy
+msgid "New List"
+msgstr "/Grojaraðtis/Naujas sàraðas"
 
 #: xmms/skinwin.c:55
 msgid "Skin selector"
@@ -3915,11 +4212,6 @@ msgstr "Pridëti parinktas bylas"
 msgid "Add all files in directory"
 msgstr "Pridëti visas bylas kataloge"
 
-#: xmms/util_filebrowser.c:440
-#, fuzzy
-msgid "Add"
-msgstr "/Pridëti"
-
 #: xmms/vis_host_control.c:56
 #, c-format
 msgid "Unable to start %s: it was terminated by signal %d."
@@ -3947,10 +4239,6 @@ msgstr ""
 #: vis/main.c:228
 msgid "The visualizer failed to start.\n"
 msgstr ""
-
-#: vis/opengl_spectrum/opengl_spectrum.c:489
-msgid "OpenGL Spectrum analyzer"
-msgstr "OpenGL Spektro analizë"
 
 #: vis/opengl_spectrum/opengl_spectrum.c:490
 #, fuzzy
@@ -4398,9 +4686,6 @@ msgstr "OpenGL Spektro analizë %s"
 #~ msgid "/Play Location"
 #~ msgstr "/Groti adresà"
 
-#~ msgid "/View File Info"
-#~ msgstr "/Rodyti bylos info"
-
 #~ msgid "/Main Window"
 #~ msgstr "/Pagrindinis langas"
 
@@ -4465,24 +4750,6 @@ msgstr "OpenGL Spektro analizë %s"
 #~ msgid "/Exit"
 #~ msgstr "/Iðeiti"
 
-#~ msgid "Files"
-#~ msgstr "Bylos"
-
-#, c-format
-#~ msgid "VOLUME: %d%%"
-#~ msgstr "GARSUMAS: %d%%"
-
-#, c-format
-#~ msgid "BALANCE: %d%% LEFT"
-#~ msgstr "BALANSAS: %d%% KAIRËJE"
-
-#~ msgid "BALANCE: CENTER"
-#~ msgstr "BALANSAS: VIDURYS"
-
-#, c-format
-#~ msgid "BALANCE: %d%% RIGHT"
-#~ msgstr "BALANSAS: %d%% DEÐINËJE"
-
 #, c-format
 #~ msgid ""
 #~ "Sorry, your GTK+ version (%d.%d.%d) doesn't work with XMMS.\n"
@@ -4491,25 +4758,6 @@ msgstr "OpenGL Spektro analizë %s"
 #~ "Gaila, bet tavo GTK+ versija (%d.%d.%d) neveikia su XMMS.\n"
 #~ "P\n"
 #~ "raðom naudoti GTK+ %s ar naujesnæ.\n"
-
-#~ msgid "/Sort List"
-#~ msgstr "/Rikiuoti sàraðà"
-
-#~ msgid "/Sort List/By Title"
-#~ msgstr "/Rikiuoti sàraðà/Pagal pavadinimà"
-
-#~ msgid "/Sort List/By Filename"
-#~ msgstr "/Rikiuoti sàraðà/Pagal bylos vardà"
-
-#~ msgid "/Sort List/By Path + Filename"
-#~ msgstr "/Rikiuoti sàraðà/Pagal kelià + bylà"
-
-#, fuzzy
-#~ msgid "/Sort List/By Date"
-#~ msgstr "/Rikiuoti sàraðà/Pagal pavadinimà"
-
-#~ msgid "/Selection"
-#~ msgstr "/Parinkimas"
 
 #, fuzzy
 #~ msgid "/Selection/Sort By Title"
@@ -4531,25 +4779,9 @@ msgstr "OpenGL Spektro analizë %s"
 #~ msgid "/Selection/Randomize"
 #~ msgstr "/Parinkimas"
 
-#~ msgid "/Randomize List"
-#~ msgstr "/Sumaiðyti sàraðà"
-
-#~ msgid "/Reverse List"
-#~ msgstr "/Apversti sàraðà"
-
 #, fuzzy
 #~ msgid "/By extension"
 #~ msgstr "Bylos plëtinys"
-
-#~ msgid "/Remove Dead Files"
-#~ msgstr "/Paðalinti nesanèias bylas"
-
-#~ msgid "/Physically Delete Files"
-#~ msgstr "/Fiziðkai iðtrinti bylas"
-
-#, fuzzy
-#~ msgid "/Queue - Unqueue"
-#~ msgstr "/Grojimas/-"
 
 #~ msgid "/Add"
 #~ msgstr "/Pridëti"
@@ -4566,9 +4798,6 @@ msgstr "OpenGL Spektro analizë %s"
 #~ msgid "/Remove"
 #~ msgstr "/Paðalinti"
 
-#~ msgid "/Remove/Selected"
-#~ msgstr "/Paðalinti/Parinktas"
-
 #~ msgid "/Remove/Crop"
 #~ msgstr "/Paðalinti/Iðskyrus parinktas"
 
@@ -4577,9 +4806,6 @@ msgstr "OpenGL Spektro analizë %s"
 
 #~ msgid "/Remove/Misc"
 #~ msgstr "/Paðalinti/Ávairûs"
-
-#~ msgid "/Selection/Select All"
-#~ msgstr "/Parinkimas/Paþymëti visas"
 
 #~ msgid "/Selection/Select None"
 #~ msgstr "/Parinkimas/Atþymëti visas"
@@ -4591,9 +4817,6 @@ msgstr "OpenGL Spektro analizë %s"
 #~ msgid "/Selection/-"
 #~ msgstr "/Parinkimas"
 
-#~ msgid "/Sort"
-#~ msgstr "/Rikiuoti"
-
 #~ msgid "/Playlist"
 #~ msgstr "/Grojaraðtis"
 
@@ -4603,55 +4826,9 @@ msgstr "OpenGL Spektro analizë %s"
 #~ msgid "/Playlist/Save List"
 #~ msgstr "/Grojaraðtis/Iðsaugoti sàraðà"
 
-#~ msgid "/Playlist/New List"
-#~ msgstr "/Grojaraðtis/Naujas sàraðas"
-
-#~ msgid "Enter URL to add:"
-#~ msgstr "Ávesk, koká URL pridëti:"
-
-#, fuzzy
-#~ msgid "File exists!"
-#~ msgstr "Bylos plëtinys"
-
-#, fuzzy, c-format
-#~ msgid "%s already exists."
-#~ msgstr "Bylos plëtinys"
-
-#, fuzzy
-#~ msgid "Unable to save playlist"
-#~ msgstr "Iðsaugoti grojaraðtá"
-
-#~ msgid "Load playlist"
-#~ msgstr "Ákelti grojaraðtá"
-
-#~ msgid "Save playlist"
-#~ msgstr "Iðsaugoti grojaraðtá"
-
 #, fuzzy
 #~ msgid "Save options"
 #~ msgstr "Iðsaugoti langø vietas"
-
-#, c-format
-#~ msgid "Failed to delete \"%s\": %s."
-#~ msgstr "Nepavyko iðtrinti \"%s\": %s."
-
-#, c-format
-#~ msgid "%d of %d files successfully deleted."
-#~ msgstr "%d ið %d bylø sëkmingai iðtrintos."
-
-#~ msgid "XMMS: Files deleted"
-#~ msgstr "XMMS: Bylos iðtrintos"
-
-#~ msgid "XMMS: Delete files?"
-#~ msgstr "XMMS: iðtrinti bylas?"
-
-#, c-format
-#~ msgid "Really delete %d files?"
-#~ msgstr "Tikrai iðtrinti %d bylas?"
-
-#, c-format
-#~ msgid "Really delete: \"%s\"?"
-#~ msgstr "Tikrai iðtrinti: \"%s\"?"
 
 #~ msgid "XMMS Playlist"
 #~ msgstr "XMMS Grojaraðtis"
@@ -4671,9 +4848,6 @@ msgstr "OpenGL Spektro analizë %s"
 
 #~ msgid "Song change"
 #~ msgstr "Dainos keitimas"
-
-#~ msgid "Playlist end"
-#~ msgstr "Grojaraðèio pabaiga"
 
 #~ msgid ""
 #~ "Shell-command to run when xmms changes song.  It can optionally include "
@@ -4732,17 +4906,11 @@ msgstr "OpenGL Spektro analizë %s"
 #~ "Jei naudoji libc5 pagrástà Linux sistemà ir ádiegei Glib ir GTK+ \n"
 #~ "prieð ádiegiant LinuxThreads, tu turi perkompiliuoti Glib ir GTK+\n"
 
-#~ msgid "/Sort Selection"
-#~ msgstr "/Rikiuoti parinkimà"
-
 #~ msgid "Transparent playlist window"
 #~ msgstr "Skaidrus grojaraðèio langas"
 
 #~ msgid " Close "
 #~ msgstr " Uþdaryti "
-
-#~ msgid "Alt"
-#~ msgstr "Alt"
 
 #~ msgid "Detect files by content (instead of file extention)"
 #~ msgstr "Atpaþinti bylas pagal turiná (o ne pagal priesagà)"
@@ -4753,14 +4921,8 @@ msgstr "OpenGL Spektro analizë %s"
 #~ msgid " (Remix)"
 #~ msgstr " (Remiksas)"
 
-#~ msgid "(Remix)"
-#~ msgstr "(Remiksas)"
-
 #~ msgid " (Cover)"
 #~ msgstr " (Koveris)"
-
-#~ msgid "(Cover)"
-#~ msgstr "(Koveris)"
 
 #~ msgid "Huffman decode error.\n"
 #~ msgstr "Huffmano dekodavimo klaida.\n"
