@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: xmms\n"
 "Report-Msgid-Bugs-To: http://bugs.xmms.org\n"
-"POT-Creation-Date: 2026-12-14 21:27+0800\n"
+"POT-Creation-Date: 2026-12-14 22:48+0800\n"
 "PO-Revision-Date: 2003-01-29 23:50+0400\n"
 "Last-Translator: Aiet Kolkhi <aiet@gmx.net>\n"
 "Language-Team: Georgian\n"
@@ -57,7 +57,9 @@ msgstr "ექო ფლაგ-ინის შესახებ"
 #: xmms/eq_presets_dialog.c:347 xmms/eq_presets_dialog.c:360
 #: xmms/eq_presets_dialog.c:382 xmms/eq_presets_dialog.c:406
 #: xmms/eq_configure.c:150 xmms/input.c:249 xmms/mainwin_idle.c:34
-#: xmms/util_addurl.c:118 xmms/vis_host_control.c:63 xmms/vis_host_control.c:83
+#: xmms/playlistwin_delete.c:57 xmms/playlistwin_delete.c:103
+#: xmms/playlistwin_dialogs.c:139 xmms/util_addurl.c:118
+#: xmms/vis_host_control.c:63 xmms/vis_host_control.c:83
 msgid "OK"
 msgstr ""
 
@@ -93,7 +95,8 @@ msgstr "სარაუნდ-ექო"
 #: prefs/prefs_window.c:171 xmms/eq_presets_dialog.c:347
 #: xmms/eq_presets_dialog.c:360 xmms/eq_presets_dialog.c:382
 #: xmms/eq_presets_dialog.c:406 xmms/eq_configure.c:153
-#: xmms/mainwin_dialogs.c:115 xmms/util_addurl.c:134
+#: xmms/mainwin_dialogs.c:115 xmms/playlistwin_delete.c:104
+#: xmms/playlistwin_dialogs.c:189 xmms/util_addurl.c:134
 msgid "Cancel"
 msgstr "სტოპ!"
 
@@ -214,6 +217,7 @@ msgid "Repeat"
 msgstr "გამეორება"
 
 #: General/ir/configure.c:30 prefs/prefs_options.c:266
+#: xmms/playlistwin_menu.c:227
 msgid "Playlist"
 msgstr "დაკვრის სია"
 
@@ -557,6 +561,7 @@ msgid "_OK"
 msgstr ""
 
 #: Input/cdaudio/cddb.c:824 prefs/prefs_font.c:39
+#: xmms/playlistwin_dialogs.c:329 xmms/playlistwin_dialogs.c:369
 #, fuzzy
 msgid "_Cancel"
 msgstr "სტოპ!"
@@ -1201,6 +1206,15 @@ msgstr ""
 #, c-format
 msgid "PRE-BUFFERING: %dKB/%dKB"
 msgstr "პრე-ბუფერირება: %dKB/%dKB"
+
+#: Input/mpg123/id3_frame_content.c:92 Input/mpg123/id3_frame_content.c:152
+msgid "Remix"
+msgstr ""
+
+#: Input/mpg123/id3_frame_content.c:97 Input/mpg123/id3_frame_content.c:154
+#, fuzzy
+msgid "Cover"
+msgstr "Crossover"
 
 #: Input/mpg123/mpg123.c:29 Input/vorbis/fileinfo.c:82
 msgid "Blues"
@@ -2208,6 +2222,12 @@ msgstr "3DFX მთელ-ეკრანიანი რეჟიმი"
 #, c-format
 msgid "OpenGL Spectrum analyzer %s"
 msgstr "OpenGL Spectrum analyzer %s"
+
+#: Visualization/opengl_spectrum/window.c:103
+#: Visualization/opengl_spectrum/window.c:104
+#: vis/opengl_spectrum/opengl_spectrum.c:489
+msgid "OpenGL Spectrum analyzer"
+msgstr "OpenGL Spectrum analyzer"
 
 #: Visualization/sanalyzer/spectrum.c:66
 #, c-format
@@ -3791,7 +3811,7 @@ msgstr "სიმღერის სიგრძე:"
 msgid "Jump"
 msgstr "გადახტი"
 
-#: xmms/mainwin_dialogs.c:146
+#: xmms/mainwin_dialogs.c:146 xmms/playlistwin_dialogs.c:100
 msgid "Select directory to add:"
 msgstr "დასამატებელი უჯრის ამორჩევა:"
 
@@ -3885,10 +3905,283 @@ msgstr ""
 msgid "Move down"
 msgstr "ხმის დაწევა"
 
-#: xmms/mainwin_queue.c:193
+#: xmms/mainwin_queue.c:193 xmms/playlistwin_menu.c:205
 #, fuzzy
 msgid "Remove"
 msgstr "/მოშორება"
+
+#: xmms/mainwin_volume.c:36 xmms/mainwin_volume.c:218
+#, c-format
+msgid "VOLUME: %d%%"
+msgstr "ხმა: %d%%"
+
+#: xmms/mainwin_volume.c:65 xmms/mainwin_volume.c:222
+#, c-format
+msgid "BALANCE: %d%% LEFT"
+msgstr "ბალანსი: %d%% მარცხნივ"
+
+#: xmms/mainwin_volume.c:70 xmms/mainwin_volume.c:224
+msgid "BALANCE: CENTER"
+msgstr "ბალანსი: ცენტრი"
+
+#: xmms/mainwin_volume.c:75 xmms/mainwin_volume.c:226
+#, c-format
+msgid "BALANCE: %d%% RIGHT"
+msgstr "ბალანსი: %d%% მარჯვნივ"
+
+#: xmms/playlistwin_delete.c:39
+#, c-format
+msgid "Failed to delete \"%s\": %s."
+msgstr "ვერ წავშალე \"%s\": %s."
+
+#: xmms/playlistwin_delete.c:53
+#, c-format
+msgid "%d of %d files successfully deleted."
+msgstr "%d (სულ %d ფაილიდან) წარმატებით წავშალე."
+
+#: xmms/playlistwin_delete.c:57
+msgid "XMMS: Files deleted"
+msgstr "XMMS: ფაილები წავშალე"
+
+#: xmms/playlistwin_delete.c:101
+msgid "XMMS: Delete files?"
+msgstr "XMMS: წავშალო ფაილები?"
+
+#: xmms/playlistwin_delete.c:109
+#, c-format
+msgid "Really delete %d files?"
+msgstr "ნუთუ დავიჯერო, რომ მართლა გნებავთ %d ფაილის წაშლა?"
+
+#: xmms/playlistwin_delete.c:111
+#, c-format
+msgid "Really delete: \"%s\"?"
+msgstr "მართლა წავშალო: \"%s\"?"
+
+#: xmms/playlistwin_dialogs.c:76
+msgid "Enter URL to add:"
+msgstr "შეიყვანეთ დასამატებელი URL:"
+
+#: xmms/playlistwin_dialogs.c:135
+#, c-format
+msgid "Error writing playlist \"%s\": %s"
+msgstr "შეცდომა დასაკრავი სიის დამახსოვრებისას \"%s\": %s"
+
+#: xmms/playlistwin_dialogs.c:137
+msgid "Unable to write playlist!"
+msgstr "ვერ დავიმახსოვრე დასაკრავი სია!"
+
+#: xmms/playlistwin_dialogs.c:186
+msgid "File exists!"
+msgstr "ფაილი არსებობს!"
+
+#: xmms/playlistwin_dialogs.c:188
+msgid "Overwrite"
+msgstr "თავზე გადაწერა"
+
+#: xmms/playlistwin_dialogs.c:192
+#, fuzzy, c-format
+msgid "%s already exists."
+msgstr "%s უკვე არსებობს."
+
+#: xmms/playlistwin_dialogs.c:325
+msgid "Load playlist"
+msgstr "დასაკრავი სიის გამოძახება"
+
+#: xmms/playlistwin_dialogs.c:330
+#, fuzzy
+msgid "_Load"
+msgstr "/გამოძახება"
+
+#: xmms/playlistwin_dialogs.c:338 xmms/playlistwin_dialogs.c:380
+#, fuzzy
+msgid "Playlist file:"
+msgstr "დაკვრის სიის ბოლო"
+
+#: xmms/playlistwin_dialogs.c:365
+msgid "Save playlist"
+msgstr "დასაკრავი სიის დამახსოვრება"
+
+#: xmms/playlistwin_dialogs.c:370
+#, fuzzy
+msgid "_Save"
+msgstr "დამახსოვრება"
+
+#: xmms/playlistwin_dialogs.c:398
+#, fuzzy
+msgid "Format:"
+msgstr "ID3 ფორმატი"
+
+#: xmms/playlistwin_dialogs.c:400
+msgid "M3U"
+msgstr ""
+
+#: xmms/playlistwin_dialogs.c:403
+msgid "PLS"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:127
+#, fuzzy
+msgid "By Title"
+msgstr "სათაური"
+
+#: xmms/playlistwin_menu.c:128
+#, fuzzy
+msgid "By Filename"
+msgstr "ფაილის სახელი:"
+
+#: xmms/playlistwin_menu.c:129
+#, fuzzy
+msgid "By Path + Filename"
+msgstr "/სიის დალაგება/მდებარეობის + ფაილის სახელის მიხედვით"
+
+#: xmms/playlistwin_menu.c:130
+#, fuzzy
+msgid "By Date"
+msgstr "თარიღი"
+
+#: xmms/playlistwin_menu.c:131
+#, fuzzy
+msgid "Sort List"
+msgstr "/სიის დალაგება"
+
+#: xmms/playlistwin_menu.c:134
+#, fuzzy
+msgid "Sort By Title"
+msgstr "/სიის დალაგება/სათაურის მიხედვით"
+
+#: xmms/playlistwin_menu.c:135
+#, fuzzy
+msgid "Sort By Filename"
+msgstr "/სიის დალაგება/ფაილის სახელის მიხედვით"
+
+#: xmms/playlistwin_menu.c:136
+#, fuzzy
+msgid "Sort By Path + Filename"
+msgstr "/სიის დალაგება/მდებარეობის + ფაილის სახელის მიხედვით"
+
+#: xmms/playlistwin_menu.c:137
+#, fuzzy
+msgid "Sort By Date"
+msgstr "/სიის დალაგება/თარიღის მიხედვით"
+
+#: xmms/playlistwin_menu.c:138
+#, fuzzy
+msgid "Randomize"
+msgstr "/სიის ალალბედზე დალაგება"
+
+#: xmms/playlistwin_menu.c:139 xmms/playlistwin_menu.c:218
+#, fuzzy
+msgid "Selection"
+msgstr "/ამორჩევა"
+
+#: xmms/playlistwin_menu.c:142
+#, fuzzy
+msgid "Randomize List"
+msgstr "/სიის ალალბედზე დალაგება"
+
+#: xmms/playlistwin_menu.c:143
+#, fuzzy
+msgid "Reverse List"
+msgstr "/სიის შებრუნება"
+
+#: xmms/playlistwin_menu.c:175
+#, fuzzy
+msgid "Remove Dead Files"
+msgstr "/ამოშალე სიიდან არარსებული ფაილები"
+
+#: xmms/playlistwin_menu.c:176
+#, fuzzy
+msgid "Physically Delete Files"
+msgstr "/წაშალე თვითონ ფაილები"
+
+#: xmms/playlistwin_menu.c:187
+#, fuzzy
+msgid "View File Info"
+msgstr "/ფაილის ინფორმაციის ნახვა"
+
+#: xmms/playlistwin_menu.c:188
+#, fuzzy
+msgid "Queue - Unqueue"
+msgstr "/დაკვრა/-"
+
+#: xmms/playlistwin_menu.c:189
+msgid "Queue manager"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:194
+#, fuzzy
+msgid "File"
+msgstr "ფაილები"
+
+#: xmms/playlistwin_menu.c:195
+#, fuzzy
+msgid "Directory"
+msgstr "უჯრა:"
+
+#: xmms/playlistwin_menu.c:196
+msgid "Url"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:197 xmms/util_filebrowser.c:440
+msgid "Add"
+msgstr "დამატება"
+
+#: xmms/playlistwin_menu.c:200
+#, fuzzy
+msgid "Selected"
+msgstr "/მოშორება/ამორჩეულის"
+
+#: xmms/playlistwin_menu.c:201
+msgid "Crop"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:202
+msgid "All"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:203
+msgid "Misc"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:208
+#, fuzzy
+msgid "Select All"
+msgstr "/ამორჩევა/ამოირჩიე ყველა"
+
+#: xmms/playlistwin_menu.c:209
+#, fuzzy
+msgid "Select None"
+msgstr "/ამორჩევა"
+
+#: xmms/playlistwin_menu.c:210
+#, fuzzy
+msgid "Invert Selection"
+msgstr "/ამორჩეულის დალაგება"
+
+#: xmms/playlistwin_menu.c:214
+#, fuzzy
+msgid "Read Extended Info"
+msgstr "/ამორჩევა/წაიკითხე გაფართოებული ინფორმაცია"
+
+#: xmms/playlistwin_menu.c:220
+#, fuzzy
+msgid "Sort"
+msgstr "/დალაგება"
+
+#: xmms/playlistwin_menu.c:224
+#, fuzzy
+msgid "Load List"
+msgstr "ფაილების გამოძახება"
+
+#: xmms/playlistwin_menu.c:225
+#, fuzzy
+msgid "Save List"
+msgstr "დასაკრავი სიის დამახსოვრება"
+
+#: xmms/playlistwin_menu.c:226
+#, fuzzy
+msgid "New List"
+msgstr "/დასაკრავი სია/ახალი სიია"
 
 #: xmms/skinwin.c:55
 msgid "Skin selector"
@@ -3926,10 +4219,6 @@ msgstr "ამორცეული ფაილების დამატე�
 msgid "Add all files in directory"
 msgstr "დაამატე უჯრაში მყოფი ყველა ფაილი"
 
-#: xmms/util_filebrowser.c:440
-msgid "Add"
-msgstr "დამატება"
-
 #: xmms/vis_host_control.c:56
 #, c-format
 msgid "Unable to start %s: it was terminated by signal %d."
@@ -3959,10 +4248,6 @@ msgstr ""
 #: vis/main.c:228
 msgid "The visualizer failed to start.\n"
 msgstr ""
-
-#: vis/opengl_spectrum/opengl_spectrum.c:489
-msgid "OpenGL Spectrum analyzer"
-msgstr "OpenGL Spectrum analyzer"
 
 #: vis/opengl_spectrum/opengl_spectrum.c:490
 #, fuzzy
@@ -4405,9 +4690,6 @@ msgstr "OpenGL Spectrum analyzer %s"
 #~ msgid "/Play Location"
 #~ msgstr "/მდებარეობის დაკვრა"
 
-#~ msgid "/View File Info"
-#~ msgstr "/ფაილის ინფორმაციის ნახვა"
-
 #~ msgid "/Main Window"
 #~ msgstr "/მთავარი სარკმელი"
 
@@ -4472,24 +4754,6 @@ msgstr "OpenGL Spectrum analyzer %s"
 #~ msgid "/Exit"
 #~ msgstr "/გამოსვლა"
 
-#~ msgid "Files"
-#~ msgstr "ფაილები"
-
-#, c-format
-#~ msgid "VOLUME: %d%%"
-#~ msgstr "ხმა: %d%%"
-
-#, c-format
-#~ msgid "BALANCE: %d%% LEFT"
-#~ msgstr "ბალანსი: %d%% მარცხნივ"
-
-#~ msgid "BALANCE: CENTER"
-#~ msgstr "ბალანსი: ცენტრი"
-
-#, c-format
-#~ msgid "BALANCE: %d%% RIGHT"
-#~ msgstr "ბალანსი: %d%% მარჯვნივ"
-
 #, c-format
 #~ msgid ""
 #~ "Sorry, your GTK+ version (%d.%d.%d) doesn't work with XMMS.\n"
@@ -4500,24 +4764,6 @@ msgstr "OpenGL Spectrum analyzer %s"
 
 #~ msgid "X Multimedia System"
 #~ msgstr "X მულტიმედია სისტემა"
-
-#~ msgid "/Sort List"
-#~ msgstr "/სიის დალაგება"
-
-#~ msgid "/Sort List/By Title"
-#~ msgstr "/სიის დალაგება/სათაურის მიხედვით"
-
-#~ msgid "/Sort List/By Filename"
-#~ msgstr "/სიის დალაგება/ფაილის სახელის მიხედვით"
-
-#~ msgid "/Sort List/By Path + Filename"
-#~ msgstr "/სიის დალაგება/მდებარეობის + ფაილის სახელის მიხედვით"
-
-#~ msgid "/Sort List/By Date"
-#~ msgstr "/სიის დალაგება/თარიღის მიხედვით"
-
-#~ msgid "/Selection"
-#~ msgstr "/ამორჩევა"
 
 #, fuzzy
 #~ msgid "/Selection/Sort By Title"
@@ -4539,24 +4785,8 @@ msgstr "OpenGL Spectrum analyzer %s"
 #~ msgid "/Selection/Randomize"
 #~ msgstr "/ამორჩევა/-"
 
-#~ msgid "/Randomize List"
-#~ msgstr "/სიის ალალბედზე დალაგება"
-
-#~ msgid "/Reverse List"
-#~ msgstr "/სიის შებრუნება"
-
 #~ msgid "/By extension"
 #~ msgstr "/გაფართოების მიხედვით"
-
-#~ msgid "/Remove Dead Files"
-#~ msgstr "/ამოშალე სიიდან არარსებული ფაილები"
-
-#~ msgid "/Physically Delete Files"
-#~ msgstr "/წაშალე თვითონ ფაილები"
-
-#, fuzzy
-#~ msgid "/Queue - Unqueue"
-#~ msgstr "/დაკვრა/-"
 
 #~ msgid "/Add"
 #~ msgstr "/დამატება"
@@ -4573,9 +4803,6 @@ msgstr "OpenGL Spectrum analyzer %s"
 #~ msgid "/Remove"
 #~ msgstr "/მოშორება"
 
-#~ msgid "/Remove/Selected"
-#~ msgstr "/მოშორება/ამორჩეულის"
-
 #~ msgid "/Remove/Crop"
 #~ msgstr "/მოშორება/მოჭრა"
 
@@ -4584,9 +4811,6 @@ msgstr "OpenGL Spectrum analyzer %s"
 
 #~ msgid "/Remove/Misc"
 #~ msgstr "/მოშორება/სხვადასხვა"
-
-#~ msgid "/Selection/Select All"
-#~ msgstr "/ამორჩევა/ამოირჩიე ყველა"
 
 #~ msgid "/Selection/Select None"
 #~ msgstr "/ამორჩევა/არცერთი არ ამოირჩიო"
@@ -4597,12 +4821,6 @@ msgstr "OpenGL Spectrum analyzer %s"
 #~ msgid "/Selection/-"
 #~ msgstr "/ამორჩევა/-"
 
-#~ msgid "/Selection/Read Extended Info"
-#~ msgstr "/ამორჩევა/წაიკითხე გაფართოებული ინფორმაცია"
-
-#~ msgid "/Sort"
-#~ msgstr "/დალაგება"
-
 #~ msgid "/Playlist"
 #~ msgstr "/დასაკრავი სია"
 
@@ -4612,65 +4830,14 @@ msgstr "OpenGL Spectrum analyzer %s"
 #~ msgid "/Playlist/Save List"
 #~ msgstr "/დასაკრავი სია/სიის დამახსოვრება"
 
-#~ msgid "/Playlist/New List"
-#~ msgstr "/დასაკრავი სია/ახალი სიია"
-
-#~ msgid "Enter URL to add:"
-#~ msgstr "შეიყვანეთ დასამატებელი URL:"
-
-#~ msgid "Unable to write playlist!"
-#~ msgstr "ვერ დავიმახსოვრე დასაკრავი სია!"
-
-#, c-format
-#~ msgid "Error writing playlist \"%s\": %s"
-#~ msgstr "შეცდომა დასაკრავი სიის დამახსოვრებისას \"%s\": %s"
-
-#~ msgid "File exists!"
-#~ msgstr "ფაილი არსებობს!"
-
-#, fuzzy, c-format
-#~ msgid "%s already exists."
-#~ msgstr "%s უკვე არსებობს."
-
-#~ msgid "Overwrite"
-#~ msgstr "თავზე გადაწერა"
-
 #~ msgid "Unable to save playlist"
 #~ msgstr "ვერ ვიმახსოვრებ დასაკრავ სიას"
-
-#~ msgid "Load playlist"
-#~ msgstr "დასაკრავი სიის გამოძახება"
-
-#~ msgid "Save playlist"
-#~ msgstr "დასაკრავი სიის დამახსოვრება"
 
 #~ msgid "Save options"
 #~ msgstr "დამახსოვრების პარამეტრები"
 
 #~ msgid "Determine file type:"
 #~ msgstr "ფაილის ტიპის განსაზღვრა:"
-
-#, c-format
-#~ msgid "Failed to delete \"%s\": %s."
-#~ msgstr "ვერ წავშალე \"%s\": %s."
-
-#, c-format
-#~ msgid "%d of %d files successfully deleted."
-#~ msgstr "%d (სულ %d ფაილიდან) წარმატებით წავშალე."
-
-#~ msgid "XMMS: Files deleted"
-#~ msgstr "XMMS: ფაილები წავშალე"
-
-#~ msgid "XMMS: Delete files?"
-#~ msgstr "XMMS: წავშალო ფაილები?"
-
-#, c-format
-#~ msgid "Really delete %d files?"
-#~ msgstr "ნუთუ დავიჯერო, რომ მართლა გნებავთ %d ფაილის წაშლა?"
-
-#, c-format
-#~ msgid "Really delete: \"%s\"?"
-#~ msgstr "მართლა წავშალო: \"%s\"?"
 
 #~ msgid "XMMS Playlist"
 #~ msgstr "XMMS დასაკრავი სია"
@@ -4689,9 +4856,6 @@ msgstr "OpenGL Spectrum analyzer %s"
 
 #~ msgid "Song change"
 #~ msgstr "სიმღერის შეცვლა"
-
-#~ msgid "Playlist end"
-#~ msgstr "დაკვრის სიის ბოლო"
 
 #~ msgid ""
 #~ "Shell-command to run when xmms changes song.  It can optionally include "
@@ -4745,9 +4909,6 @@ msgstr "OpenGL Spectrum analyzer %s"
 #~ "მანამდე\n"
 #~ "ჩაწერეთ, ვიდრე LinuxThreads, მაშინ GLIB & GTK+-ის თავიდან კომპილირიება "
 #~ "მოგიწევთ\n"
-
-#~ msgid "/Sort Selection"
-#~ msgstr "/ამორჩეულის დალაგება"
 
 #~ msgid "Unknown filetype for %s"
 #~ msgstr "უცნობი ტიპის ფაილის %s-სთვის"

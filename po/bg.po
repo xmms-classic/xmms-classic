@@ -13,7 +13,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: xmms\n"
 "Report-Msgid-Bugs-To: http://bugs.xmms.org\n"
-"POT-Creation-Date: 2026-12-14 21:27+0800\n"
+"POT-Creation-Date: 2026-12-14 22:48+0800\n"
 "PO-Revision-Date: 2006-11-30 10:27+0200\n"
 "Last-Translator: Zlatko Popov <zlatkopopov@fsa-bg.org>\n"
 "Language-Team:  <bg@li.org>\n"
@@ -64,7 +64,9 @@ msgstr "Относно приставката за ехо"
 #: xmms/eq_presets_dialog.c:347 xmms/eq_presets_dialog.c:360
 #: xmms/eq_presets_dialog.c:382 xmms/eq_presets_dialog.c:406
 #: xmms/eq_configure.c:150 xmms/input.c:249 xmms/mainwin_idle.c:34
-#: xmms/util_addurl.c:118 xmms/vis_host_control.c:63 xmms/vis_host_control.c:83
+#: xmms/playlistwin_delete.c:57 xmms/playlistwin_delete.c:103
+#: xmms/playlistwin_dialogs.c:139 xmms/util_addurl.c:118
+#: xmms/vis_host_control.c:63 xmms/vis_host_control.c:83
 msgid "OK"
 msgstr "ОК"
 
@@ -100,7 +102,8 @@ msgstr "Съраунд ехо"
 #: prefs/prefs_window.c:171 xmms/eq_presets_dialog.c:347
 #: xmms/eq_presets_dialog.c:360 xmms/eq_presets_dialog.c:382
 #: xmms/eq_presets_dialog.c:406 xmms/eq_configure.c:153
-#: xmms/mainwin_dialogs.c:115 xmms/util_addurl.c:134
+#: xmms/mainwin_dialogs.c:115 xmms/playlistwin_delete.c:104
+#: xmms/playlistwin_dialogs.c:189 xmms/util_addurl.c:134
 msgid "Cancel"
 msgstr "Отказ"
 
@@ -220,6 +223,7 @@ msgid "Repeat"
 msgstr "Повторение"
 
 #: General/ir/configure.c:30 prefs/prefs_options.c:266
+#: xmms/playlistwin_menu.c:227
 msgid "Playlist"
 msgstr "Списък с песни"
 
@@ -572,6 +576,7 @@ msgid "_OK"
 msgstr "ОК"
 
 #: Input/cdaudio/cddb.c:824 prefs/prefs_font.c:39
+#: xmms/playlistwin_dialogs.c:329 xmms/playlistwin_dialogs.c:369
 #, fuzzy
 msgid "_Cancel"
 msgstr "Отказ"
@@ -1217,6 +1222,15 @@ msgstr ""
 #, c-format
 msgid "PRE-BUFFERING: %dKB/%dKB"
 msgstr "ПРЕДВ.-БУФЕР: %dкБ%dкБ"
+
+#: Input/mpg123/id3_frame_content.c:92 Input/mpg123/id3_frame_content.c:152
+msgid "Remix"
+msgstr ""
+
+#: Input/mpg123/id3_frame_content.c:97 Input/mpg123/id3_frame_content.c:154
+#, fuzzy
+msgid "Cover"
+msgstr "Кросоувър"
 
 #: Input/mpg123/mpg123.c:29 Input/vorbis/fileinfo.c:82
 msgid "Blues"
@@ -2210,6 +2224,12 @@ msgstr "3dfx цял екран"
 #, c-format
 msgid "OpenGL Spectrum analyzer %s"
 msgstr "OpenGL спектрален анализатор %s"
+
+#: Visualization/opengl_spectrum/window.c:103
+#: Visualization/opengl_spectrum/window.c:104
+#: vis/opengl_spectrum/opengl_spectrum.c:489
+msgid "OpenGL Spectrum analyzer"
+msgstr "OpenGL спектрален анализатор"
 
 #: Visualization/sanalyzer/spectrum.c:66
 #, c-format
@@ -3782,7 +3802,7 @@ msgstr "Времетраене:"
 msgid "Jump"
 msgstr "Прескачане"
 
-#: xmms/mainwin_dialogs.c:146
+#: xmms/mainwin_dialogs.c:146 xmms/playlistwin_dialogs.c:100
 msgid "Select directory to add:"
 msgstr "Отваряне на директория:"
 
@@ -3872,9 +3892,283 @@ msgstr "Преместване нагоре"
 msgid "Move down"
 msgstr "Преместване надолу"
 
-#: xmms/mainwin_queue.c:193
+#: xmms/mainwin_queue.c:193 xmms/playlistwin_menu.c:205
 msgid "Remove"
 msgstr "Премахване"
+
+#: xmms/mainwin_volume.c:36 xmms/mainwin_volume.c:218
+#, c-format
+msgid "VOLUME: %d%%"
+msgstr "СИЛА НА ЗВУКА: %d%%"
+
+#: xmms/mainwin_volume.c:65 xmms/mainwin_volume.c:222
+#, c-format
+msgid "BALANCE: %d%% LEFT"
+msgstr "БАЛАНС: %d%% ЛЯВО"
+
+#: xmms/mainwin_volume.c:70 xmms/mainwin_volume.c:224
+msgid "BALANCE: CENTER"
+msgstr "БАЛАНС: ЦЕНТЪР"
+
+#: xmms/mainwin_volume.c:75 xmms/mainwin_volume.c:226
+#, c-format
+msgid "BALANCE: %d%% RIGHT"
+msgstr "БАЛАНС: %d%% ДЯСНО"
+
+#: xmms/playlistwin_delete.c:39
+#, c-format
+msgid "Failed to delete \"%s\": %s."
+msgstr "Невъзможно изтриване на \"%s\": %s."
+
+#: xmms/playlistwin_delete.c:53
+#, c-format
+msgid "%d of %d files successfully deleted."
+msgstr "%d от %d файла са изтрити успешно."
+
+#: xmms/playlistwin_delete.c:57
+msgid "XMMS: Files deleted"
+msgstr "XMMS: Файловете са изтрити"
+
+#: xmms/playlistwin_delete.c:101
+msgid "XMMS: Delete files?"
+msgstr "XMMS: Изтриване?"
+
+#: xmms/playlistwin_delete.c:109
+#, c-format
+msgid "Really delete %d files?"
+msgstr "Наистина ли да бъдат изтрити тези %d файла?"
+
+#: xmms/playlistwin_delete.c:111
+#, c-format
+msgid "Really delete: \"%s\"?"
+msgstr "Наистина ли да бъдат изтрити \"%s\"?"
+
+#: xmms/playlistwin_dialogs.c:76
+msgid "Enter URL to add:"
+msgstr "Въведете URL за добавяне:"
+
+#: xmms/playlistwin_dialogs.c:135
+#, c-format
+msgid "Error writing playlist \"%s\": %s"
+msgstr "Грешка при запис на списък \"%s\": %s"
+
+#: xmms/playlistwin_dialogs.c:137
+msgid "Unable to write playlist!"
+msgstr "Записът в списъка с песни е невъзможен!"
+
+#: xmms/playlistwin_dialogs.c:186
+msgid "File exists!"
+msgstr "Файлът съществува!"
+
+#: xmms/playlistwin_dialogs.c:188
+msgid "Overwrite"
+msgstr "Презапис"
+
+#: xmms/playlistwin_dialogs.c:192
+#, c-format
+msgid "%s already exists."
+msgstr "%s вече съществува."
+
+#: xmms/playlistwin_dialogs.c:325
+msgid "Load playlist"
+msgstr "Зареждане на списък"
+
+#: xmms/playlistwin_dialogs.c:330
+#, fuzzy
+msgid "_Load"
+msgstr "/Зареждане"
+
+#: xmms/playlistwin_dialogs.c:338 xmms/playlistwin_dialogs.c:380
+#, fuzzy
+msgid "Playlist file:"
+msgstr "Списък с песни:"
+
+#: xmms/playlistwin_dialogs.c:365
+msgid "Save playlist"
+msgstr "Запис на списък"
+
+#: xmms/playlistwin_dialogs.c:370
+#, fuzzy
+msgid "_Save"
+msgstr "Запис"
+
+#: xmms/playlistwin_dialogs.c:398
+#, fuzzy
+msgid "Format:"
+msgstr "ID3 формат:"
+
+#: xmms/playlistwin_dialogs.c:400
+msgid "M3U"
+msgstr ""
+
+#: xmms/playlistwin_dialogs.c:403
+msgid "PLS"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:127
+#, fuzzy
+msgid "By Title"
+msgstr "Заглавие"
+
+#: xmms/playlistwin_menu.c:128
+#, fuzzy
+msgid "By Filename"
+msgstr "Име на файл:"
+
+#: xmms/playlistwin_menu.c:129
+#, fuzzy
+msgid "By Path + Filename"
+msgstr "/Сортиране на списъка/По път + име"
+
+#: xmms/playlistwin_menu.c:130
+#, fuzzy
+msgid "By Date"
+msgstr "Дата"
+
+#: xmms/playlistwin_menu.c:131
+#, fuzzy
+msgid "Sort List"
+msgstr "/Сортиране на списъка"
+
+#: xmms/playlistwin_menu.c:134
+#, fuzzy
+msgid "Sort By Title"
+msgstr "/Сортиране на списъка/По заглавие"
+
+#: xmms/playlistwin_menu.c:135
+#, fuzzy
+msgid "Sort By Filename"
+msgstr "/Сортиране на списъка/По име"
+
+#: xmms/playlistwin_menu.c:136
+#, fuzzy
+msgid "Sort By Path + Filename"
+msgstr "/Сортиране на списъка/По път + име"
+
+#: xmms/playlistwin_menu.c:137
+#, fuzzy
+msgid "Sort By Date"
+msgstr "/Сортиране на списъка/По дата"
+
+#: xmms/playlistwin_menu.c:138
+#, fuzzy
+msgid "Randomize"
+msgstr "/Разбъркване на списъка"
+
+#: xmms/playlistwin_menu.c:139 xmms/playlistwin_menu.c:218
+#, fuzzy
+msgid "Selection"
+msgstr "/Маркиране"
+
+#: xmms/playlistwin_menu.c:142
+#, fuzzy
+msgid "Randomize List"
+msgstr "/Разбъркване на списъка"
+
+#: xmms/playlistwin_menu.c:143
+#, fuzzy
+msgid "Reverse List"
+msgstr "/Инвертиране на списъка"
+
+#: xmms/playlistwin_menu.c:175
+#, fuzzy
+msgid "Remove Dead Files"
+msgstr "/Премахване на мъртвите файлове"
+
+#: xmms/playlistwin_menu.c:176
+#, fuzzy
+msgid "Physically Delete Files"
+msgstr "/Физическо изтриване на файловете"
+
+#: xmms/playlistwin_menu.c:187
+#, fuzzy
+msgid "View File Info"
+msgstr "/Показване на информация за файла"
+
+#: xmms/playlistwin_menu.c:188
+#, fuzzy
+msgid "Queue - Unqueue"
+msgstr "/Поставяне или премахване от опашката"
+
+#: xmms/playlistwin_menu.c:189
+#, fuzzy
+msgid "Queue manager"
+msgstr "/Управление на опашката"
+
+#: xmms/playlistwin_menu.c:194
+#, fuzzy
+msgid "File"
+msgstr "Файлове"
+
+#: xmms/playlistwin_menu.c:195
+#, fuzzy
+msgid "Directory"
+msgstr "Директория:"
+
+#: xmms/playlistwin_menu.c:196
+msgid "Url"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:197 xmms/util_filebrowser.c:440
+msgid "Add"
+msgstr "Добавяне"
+
+#: xmms/playlistwin_menu.c:200
+#, fuzzy
+msgid "Selected"
+msgstr "/Премахване/Файл"
+
+#: xmms/playlistwin_menu.c:201
+msgid "Crop"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:202
+msgid "All"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:203
+msgid "Misc"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:208
+#, fuzzy
+msgid "Select All"
+msgstr "/Маркиране/Всичко"
+
+#: xmms/playlistwin_menu.c:209
+#, fuzzy
+msgid "Select None"
+msgstr "/Маркиране"
+
+#: xmms/playlistwin_menu.c:210
+#, fuzzy
+msgid "Invert Selection"
+msgstr "/Сортиране на маркираното"
+
+#: xmms/playlistwin_menu.c:214
+#, fuzzy
+msgid "Read Extended Info"
+msgstr "/Маркиране/Допълнителна информация"
+
+#: xmms/playlistwin_menu.c:220
+#, fuzzy
+msgid "Sort"
+msgstr "/Сортиране"
+
+#: xmms/playlistwin_menu.c:224
+#, fuzzy
+msgid "Load List"
+msgstr "Зареждане на файлове"
+
+#: xmms/playlistwin_menu.c:225
+#, fuzzy
+msgid "Save List"
+msgstr "Запис на списък"
+
+#: xmms/playlistwin_menu.c:226
+#, fuzzy
+msgid "New List"
+msgstr "/Списък с песни/Нов"
 
 #: xmms/skinwin.c:55
 msgid "Skin selector"
@@ -3912,10 +4206,6 @@ msgstr "Добавяне на маркираните файлове"
 msgid "Add all files in directory"
 msgstr "Всички файлове от директорията"
 
-#: xmms/util_filebrowser.c:440
-msgid "Add"
-msgstr "Добавяне"
-
 #: xmms/vis_host_control.c:56
 #, c-format
 msgid "Unable to start %s: it was terminated by signal %d."
@@ -3945,10 +4235,6 @@ msgstr ""
 #: vis/main.c:228
 msgid "The visualizer failed to start.\n"
 msgstr ""
-
-#: vis/opengl_spectrum/opengl_spectrum.c:489
-msgid "OpenGL Spectrum analyzer"
-msgstr "OpenGL спектрален анализатор"
 
 #: vis/opengl_spectrum/opengl_spectrum.c:490
 #, fuzzy
@@ -4412,9 +4698,6 @@ msgstr "OpenGL спектрален анализатор %s"
 #~ msgid "/Play Location"
 #~ msgstr "/Отваряне на местоположение"
 
-#~ msgid "/View File Info"
-#~ msgstr "/Показване на информация за файла"
-
 #~ msgid "/Main Window"
 #~ msgstr "/Главен прозорец"
 
@@ -4481,24 +4764,6 @@ msgstr "OpenGL спектрален анализатор %s"
 #~ msgid "Q"
 #~ msgstr "Q"
 
-#~ msgid "Files"
-#~ msgstr "Файлове"
-
-#, c-format
-#~ msgid "VOLUME: %d%%"
-#~ msgstr "СИЛА НА ЗВУКА: %d%%"
-
-#, c-format
-#~ msgid "BALANCE: %d%% LEFT"
-#~ msgstr "БАЛАНС: %d%% ЛЯВО"
-
-#~ msgid "BALANCE: CENTER"
-#~ msgstr "БАЛАНС: ЦЕНТЪР"
-
-#, c-format
-#~ msgid "BALANCE: %d%% RIGHT"
-#~ msgstr "БАЛАНС: %d%% ДЯСНО"
-
 #~ msgid "GLib does not support threads."
 #~ msgstr "Glib не поддържа нишки."
 
@@ -4512,24 +4777,6 @@ msgstr "OpenGL спектрален анализатор %s"
 
 #~ msgid "X Multimedia System"
 #~ msgstr "X Multimedia System"
-
-#~ msgid "/Sort List"
-#~ msgstr "/Сортиране на списъка"
-
-#~ msgid "/Sort List/By Title"
-#~ msgstr "/Сортиране на списъка/По заглавие"
-
-#~ msgid "/Sort List/By Filename"
-#~ msgstr "/Сортиране на списъка/По име"
-
-#~ msgid "/Sort List/By Path + Filename"
-#~ msgstr "/Сортиране на списъка/По път + име"
-
-#~ msgid "/Sort List/By Date"
-#~ msgstr "/Сортиране на списъка/По дата"
-
-#~ msgid "/Selection"
-#~ msgstr "/Маркиране"
 
 #, fuzzy
 #~ msgid "/Selection/Sort By Title"
@@ -4551,26 +4798,8 @@ msgstr "OpenGL спектрален анализатор %s"
 #~ msgid "/Selection/Randomize"
 #~ msgstr "/Маркиране/-"
 
-#~ msgid "/Randomize List"
-#~ msgstr "/Разбъркване на списъка"
-
-#~ msgid "/Reverse List"
-#~ msgstr "/Инвертиране на списъка"
-
 #~ msgid "/By extension"
 #~ msgstr "/По разширение"
-
-#~ msgid "/Remove Dead Files"
-#~ msgstr "/Премахване на мъртвите файлове"
-
-#~ msgid "/Physically Delete Files"
-#~ msgstr "/Физическо изтриване на файловете"
-
-#~ msgid "/Queue - Unqueue"
-#~ msgstr "/Поставяне или премахване от опашката"
-
-#~ msgid "/Queue manager"
-#~ msgstr "/Управление на опашката"
 
 #~ msgid "/Add"
 #~ msgstr "/Добавяне"
@@ -4587,9 +4816,6 @@ msgstr "OpenGL спектрален анализатор %s"
 #~ msgid "/Remove"
 #~ msgstr "/Премахване"
 
-#~ msgid "/Remove/Selected"
-#~ msgstr "/Премахване/Файл"
-
 #~ msgid "/Remove/Crop"
 #~ msgstr "/Премахване/Всичко освен маркираното"
 
@@ -4598,9 +4824,6 @@ msgstr "OpenGL спектрален анализатор %s"
 
 #~ msgid "/Remove/Misc"
 #~ msgstr "/Премахване/Разни"
-
-#~ msgid "/Selection/Select All"
-#~ msgstr "/Маркиране/Всичко"
 
 #~ msgid "/Selection/Select None"
 #~ msgstr "/Маркиране/Нищо"
@@ -4611,12 +4834,6 @@ msgstr "OpenGL спектрален анализатор %s"
 #~ msgid "/Selection/-"
 #~ msgstr "/Маркиране/-"
 
-#~ msgid "/Selection/Read Extended Info"
-#~ msgstr "/Маркиране/Допълнителна информация"
-
-#~ msgid "/Sort"
-#~ msgstr "/Сортиране"
-
 #~ msgid "/Playlist"
 #~ msgstr "/Списък с песни"
 
@@ -4625,29 +4842,6 @@ msgstr "OpenGL спектрален анализатор %s"
 
 #~ msgid "/Playlist/Save List"
 #~ msgstr "/Списък с песни/Запис на списък"
-
-#~ msgid "/Playlist/New List"
-#~ msgstr "/Списък с песни/Нов"
-
-#~ msgid "Enter URL to add:"
-#~ msgstr "Въведете URL за добавяне:"
-
-#~ msgid "Unable to write playlist!"
-#~ msgstr "Записът в списъка с песни е невъзможен!"
-
-#, c-format
-#~ msgid "Error writing playlist \"%s\": %s"
-#~ msgstr "Грешка при запис на списък \"%s\": %s"
-
-#~ msgid "File exists!"
-#~ msgstr "Файлът съществува!"
-
-#, c-format
-#~ msgid "%s already exists."
-#~ msgstr "%s вече съществува."
-
-#~ msgid "Overwrite"
-#~ msgstr "Презапис"
 
 #, c-format
 #~ msgid ""
@@ -4660,39 +4854,11 @@ msgstr "OpenGL спектрален анализатор %s"
 #~ msgid "Unable to save playlist"
 #~ msgstr "Записът на списъка беше неуспешен"
 
-#~ msgid "Load playlist"
-#~ msgstr "Зареждане на списък"
-
-#~ msgid "Save playlist"
-#~ msgstr "Запис на списък"
-
 #~ msgid "Save options"
 #~ msgstr "Запис на настройките"
 
 #~ msgid "Determine file type:"
 #~ msgstr "Определяне на типа:"
-
-#, c-format
-#~ msgid "Failed to delete \"%s\": %s."
-#~ msgstr "Невъзможно изтриване на \"%s\": %s."
-
-#, c-format
-#~ msgid "%d of %d files successfully deleted."
-#~ msgstr "%d от %d файла са изтрити успешно."
-
-#~ msgid "XMMS: Files deleted"
-#~ msgstr "XMMS: Файловете са изтрити"
-
-#~ msgid "XMMS: Delete files?"
-#~ msgstr "XMMS: Изтриване?"
-
-#, c-format
-#~ msgid "Really delete %d files?"
-#~ msgstr "Наистина ли да бъдат изтрити тези %d файла?"
-
-#, c-format
-#~ msgid "Really delete: \"%s\"?"
-#~ msgstr "Наистина ли да бъдат изтрити \"%s\"?"
 
 #~ msgid "XMMS Playlist"
 #~ msgstr "XMMS - списък с песни"
@@ -4705,6 +4871,3 @@ msgstr "OpenGL спектрален анализатор %s"
 
 #~ msgid "General plugins"
 #~ msgstr "Общи приставки"
-
-#~ msgid "/Sort Selection"
-#~ msgstr "/Сортиране на маркираното"

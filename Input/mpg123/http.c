@@ -481,7 +481,7 @@ static void *http_buffer_loop(void *arg)
 			if (!eof)
 			{
 				gchar *auth = NULL, *proxy_auth = NULL;
-				gchar udpspace[30];
+				gchar udpspace[30] = "";
 				int udp_port;
 
 				if (mpg123_cfg.use_udp_channel)

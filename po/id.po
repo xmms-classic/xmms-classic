@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: 0.1\n"
 "Report-Msgid-Bugs-To: http://bugs.xmms.org\n"
-"POT-Creation-Date: 2026-12-14 21:27+0800\n"
+"POT-Creation-Date: 2026-12-14 22:48+0800\n"
 "PO-Revision-Date: 2003-08-06 07:20+0900\n"
 "Last-Translator: Budi Rachmanto <rac@linux-mandrake.com>\n"
 "Language-Team: Indonesia <rac@linux-mandrake.com>\n"
@@ -56,7 +56,9 @@ msgstr "Tentang Plugin Echo"
 #: xmms/eq_presets_dialog.c:347 xmms/eq_presets_dialog.c:360
 #: xmms/eq_presets_dialog.c:382 xmms/eq_presets_dialog.c:406
 #: xmms/eq_configure.c:150 xmms/input.c:249 xmms/mainwin_idle.c:34
-#: xmms/util_addurl.c:118 xmms/vis_host_control.c:63 xmms/vis_host_control.c:83
+#: xmms/playlistwin_delete.c:57 xmms/playlistwin_delete.c:103
+#: xmms/playlistwin_dialogs.c:139 xmms/util_addurl.c:118
+#: xmms/vis_host_control.c:63 xmms/vis_host_control.c:83
 msgid "OK"
 msgstr ""
 
@@ -92,7 +94,8 @@ msgstr "Echo surround"
 #: prefs/prefs_window.c:171 xmms/eq_presets_dialog.c:347
 #: xmms/eq_presets_dialog.c:360 xmms/eq_presets_dialog.c:382
 #: xmms/eq_presets_dialog.c:406 xmms/eq_configure.c:153
-#: xmms/mainwin_dialogs.c:115 xmms/util_addurl.c:134
+#: xmms/mainwin_dialogs.c:115 xmms/playlistwin_delete.c:104
+#: xmms/playlistwin_dialogs.c:189 xmms/util_addurl.c:134
 msgid "Cancel"
 msgstr "Batal"
 
@@ -211,6 +214,7 @@ msgid "Repeat"
 msgstr "Ulang"
 
 #: General/ir/configure.c:30 prefs/prefs_options.c:266
+#: xmms/playlistwin_menu.c:227
 msgid "Playlist"
 msgstr "Daftar main"
 
@@ -553,6 +557,7 @@ msgid "_OK"
 msgstr ""
 
 #: Input/cdaudio/cddb.c:824 prefs/prefs_font.c:39
+#: xmms/playlistwin_dialogs.c:329 xmms/playlistwin_dialogs.c:369
 #, fuzzy
 msgid "_Cancel"
 msgstr "Batal"
@@ -1196,6 +1201,16 @@ msgstr ""
 #, c-format
 msgid "PRE-BUFFERING: %dKB/%dKB"
 msgstr "PRE-BUFFERING: %dKB/%dKB"
+
+#: Input/mpg123/id3_frame_content.c:92 Input/mpg123/id3_frame_content.c:152
+#, fuzzy
+msgid "Remix"
+msgstr "(Remix)"
+
+#: Input/mpg123/id3_frame_content.c:97 Input/mpg123/id3_frame_content.c:154
+#, fuzzy
+msgid "Cover"
+msgstr "(Cover)"
 
 #: Input/mpg123/mpg123.c:29 Input/vorbis/fileinfo.c:82
 msgid "Blues"
@@ -2192,6 +2207,12 @@ msgstr "3DFX Fullscreen mode"
 #, c-format
 msgid "OpenGL Spectrum analyzer %s"
 msgstr "OpenGL Spectrum analyzer %s"
+
+#: Visualization/opengl_spectrum/window.c:103
+#: Visualization/opengl_spectrum/window.c:104
+#: vis/opengl_spectrum/opengl_spectrum.c:489
+msgid "OpenGL Spectrum analyzer"
+msgstr "OpenGL Spectrum analyzer"
 
 #: Visualization/sanalyzer/spectrum.c:66
 #, c-format
@@ -3764,7 +3785,7 @@ msgstr "Panjang trek:"
 msgid "Jump"
 msgstr "Loncat"
 
-#: xmms/mainwin_dialogs.c:146
+#: xmms/mainwin_dialogs.c:146 xmms/playlistwin_dialogs.c:100
 msgid "Select directory to add:"
 msgstr "Pilih tambahan direktori:"
 
@@ -3857,10 +3878,284 @@ msgstr ""
 msgid "Move down"
 msgstr "Kecilkan Suara"
 
-#: xmms/mainwin_queue.c:193
+#: xmms/mainwin_queue.c:193 xmms/playlistwin_menu.c:205
 #, fuzzy
 msgid "Remove"
 msgstr "/Hapus"
+
+#: xmms/mainwin_volume.c:36 xmms/mainwin_volume.c:218
+#, c-format
+msgid "VOLUME: %d%%"
+msgstr "VOLUME: %d%%"
+
+#: xmms/mainwin_volume.c:65 xmms/mainwin_volume.c:222
+#, c-format
+msgid "BALANCE: %d%% LEFT"
+msgstr "BALANCE: %d%% KIRI"
+
+#: xmms/mainwin_volume.c:70 xmms/mainwin_volume.c:224
+msgid "BALANCE: CENTER"
+msgstr "BALANCE: TENGAH"
+
+#: xmms/mainwin_volume.c:75 xmms/mainwin_volume.c:226
+#, c-format
+msgid "BALANCE: %d%% RIGHT"
+msgstr "BALANCE: %d%% KANAN"
+
+#: xmms/playlistwin_delete.c:39
+#, c-format
+msgid "Failed to delete \"%s\": %s."
+msgstr "Gagal hapus \"%s\": %s."
+
+#: xmms/playlistwin_delete.c:53
+#, c-format
+msgid "%d of %d files successfully deleted."
+msgstr "%d dari %d file sukses terhapus."
+
+#: xmms/playlistwin_delete.c:57
+msgid "XMMS: Files deleted"
+msgstr "XMMS: File terhapus"
+
+#: xmms/playlistwin_delete.c:101
+msgid "XMMS: Delete files?"
+msgstr "XMMS: Hapus file?"
+
+#: xmms/playlistwin_delete.c:109
+#, c-format
+msgid "Really delete %d files?"
+msgstr "Jadi hapus %d file?"
+
+#: xmms/playlistwin_delete.c:111
+#, c-format
+msgid "Really delete: \"%s\"?"
+msgstr "Benar? Hapus: \"%s\"?"
+
+#: xmms/playlistwin_dialogs.c:76
+msgid "Enter URL to add:"
+msgstr "Masukkan URL:"
+
+#: xmms/playlistwin_dialogs.c:135
+#, c-format
+msgid "Error writing playlist \"%s\": %s"
+msgstr "Error menulis playlist \"%s\": %s"
+
+#: xmms/playlistwin_dialogs.c:137
+msgid "Unable to write playlist!"
+msgstr "Gagal tulis daftar main!"
+
+#: xmms/playlistwin_dialogs.c:186
+msgid "File exists!"
+msgstr "File ada!"
+
+#: xmms/playlistwin_dialogs.c:188
+msgid "Overwrite"
+msgstr "Tindih"
+
+#: xmms/playlistwin_dialogs.c:192
+#, fuzzy, c-format
+msgid "%s already exists."
+msgstr "%s sudah ada."
+
+#: xmms/playlistwin_dialogs.c:325
+msgid "Load playlist"
+msgstr "Muat daftar main"
+
+#: xmms/playlistwin_dialogs.c:330
+#, fuzzy
+msgid "_Load"
+msgstr "/Muat"
+
+#: xmms/playlistwin_dialogs.c:338 xmms/playlistwin_dialogs.c:380
+#, fuzzy
+msgid "Playlist file:"
+msgstr "Akhir daftar main"
+
+#: xmms/playlistwin_dialogs.c:365
+msgid "Save playlist"
+msgstr "Simpan daftar main"
+
+#: xmms/playlistwin_dialogs.c:370
+#, fuzzy
+msgid "_Save"
+msgstr "Simpan"
+
+#: xmms/playlistwin_dialogs.c:398
+#, fuzzy
+msgid "Format:"
+msgstr "Format ID3:"
+
+#: xmms/playlistwin_dialogs.c:400
+msgid "M3U"
+msgstr ""
+
+#: xmms/playlistwin_dialogs.c:403
+msgid "PLS"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:127
+#, fuzzy
+msgid "By Title"
+msgstr "Judul"
+
+#: xmms/playlistwin_menu.c:128
+#, fuzzy
+msgid "By Filename"
+msgstr "Nama file:"
+
+#: xmms/playlistwin_menu.c:129
+#, fuzzy
+msgid "By Path + Filename"
+msgstr "/Sort List/Path + Nama File"
+
+#: xmms/playlistwin_menu.c:130
+#, fuzzy
+msgid "By Date"
+msgstr "Tanggal"
+
+#: xmms/playlistwin_menu.c:131
+#, fuzzy
+msgid "Sort List"
+msgstr "/Sort List"
+
+#: xmms/playlistwin_menu.c:134
+#, fuzzy
+msgid "Sort By Title"
+msgstr "/Sort List/Judul"
+
+#: xmms/playlistwin_menu.c:135
+#, fuzzy
+msgid "Sort By Filename"
+msgstr "/Sort List/Nama File"
+
+#: xmms/playlistwin_menu.c:136
+#, fuzzy
+msgid "Sort By Path + Filename"
+msgstr "/Sort List/Path + Nama File"
+
+#: xmms/playlistwin_menu.c:137
+#, fuzzy
+msgid "Sort By Date"
+msgstr "/Sort List/Tanggal"
+
+#: xmms/playlistwin_menu.c:138
+#, fuzzy
+msgid "Randomize"
+msgstr "/Randomisasi List"
+
+#: xmms/playlistwin_menu.c:139 xmms/playlistwin_menu.c:218
+#, fuzzy
+msgid "Selection"
+msgstr "/Pilihan"
+
+#: xmms/playlistwin_menu.c:142
+#, fuzzy
+msgid "Randomize List"
+msgstr "/Randomisasi List"
+
+#: xmms/playlistwin_menu.c:143
+#, fuzzy
+msgid "Reverse List"
+msgstr "/Balikkan List"
+
+#: xmms/playlistwin_menu.c:175
+#, fuzzy
+msgid "Remove Dead Files"
+msgstr "/Hapus File Invalid"
+
+#: xmms/playlistwin_menu.c:176
+#, fuzzy
+msgid "Physically Delete Files"
+msgstr "/Hapus File Sesungguhnya"
+
+#: xmms/playlistwin_menu.c:187
+#, fuzzy
+msgid "View File Info"
+msgstr "/Lihat Info File"
+
+#: xmms/playlistwin_menu.c:188
+#, fuzzy
+msgid "Queue - Unqueue"
+msgstr "/Playback/Queue - Unqueue"
+
+#: xmms/playlistwin_menu.c:189
+msgid "Queue manager"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:194
+#, fuzzy
+msgid "File"
+msgstr "File"
+
+#: xmms/playlistwin_menu.c:195
+#, fuzzy
+msgid "Directory"
+msgstr "Direktori:"
+
+#: xmms/playlistwin_menu.c:196
+msgid "Url"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:197 xmms/util_filebrowser.c:440
+msgid "Add"
+msgstr "Tambahkan"
+
+#: xmms/playlistwin_menu.c:200
+#, fuzzy
+msgid "Selected"
+msgstr "/Hapus/Terpilih"
+
+#: xmms/playlistwin_menu.c:201
+msgid "Crop"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:202
+#, fuzzy
+msgid "All"
+msgstr "Alt"
+
+#: xmms/playlistwin_menu.c:203
+msgid "Misc"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:208
+#, fuzzy
+msgid "Select All"
+msgstr "/Pilihan/Pilih Semua"
+
+#: xmms/playlistwin_menu.c:209
+#, fuzzy
+msgid "Select None"
+msgstr "/Pilihan"
+
+#: xmms/playlistwin_menu.c:210
+#, fuzzy
+msgid "Invert Selection"
+msgstr "/Seleksi Sortir"
+
+#: xmms/playlistwin_menu.c:214
+#, fuzzy
+msgid "Read Extended Info"
+msgstr "/Pilihan/Baca Info Tambahan"
+
+#: xmms/playlistwin_menu.c:220
+#, fuzzy
+msgid "Sort"
+msgstr "/Sortir"
+
+#: xmms/playlistwin_menu.c:224
+#, fuzzy
+msgid "Load List"
+msgstr "Muat file"
+
+#: xmms/playlistwin_menu.c:225
+#, fuzzy
+msgid "Save List"
+msgstr "Simpan daftar main"
+
+#: xmms/playlistwin_menu.c:226
+#, fuzzy
+msgid "New List"
+msgstr "/Daftar main/List Baru"
 
 #: xmms/skinwin.c:55
 msgid "Skin selector"
@@ -3898,10 +4193,6 @@ msgstr "Tambah file pilihan"
 msgid "Add all files in directory"
 msgstr "Tambah semua file di direktori"
 
-#: xmms/util_filebrowser.c:440
-msgid "Add"
-msgstr "Tambahkan"
-
 #: xmms/vis_host_control.c:56
 #, c-format
 msgid "Unable to start %s: it was terminated by signal %d."
@@ -3931,10 +4222,6 @@ msgstr ""
 #: vis/main.c:228
 msgid "The visualizer failed to start.\n"
 msgstr ""
-
-#: vis/opengl_spectrum/opengl_spectrum.c:489
-msgid "OpenGL Spectrum analyzer"
-msgstr "OpenGL Spectrum analyzer"
 
 #: vis/opengl_spectrum/opengl_spectrum.c:490
 #, fuzzy
@@ -4376,9 +4663,6 @@ msgstr "OpenGL Spectrum analyzer %s"
 #~ msgid "/Play Location"
 #~ msgstr "/Play Lokasi"
 
-#~ msgid "/View File Info"
-#~ msgstr "/Lihat Info File"
-
 #~ msgid "/Main Window"
 #~ msgstr "/Window Utama"
 
@@ -4442,24 +4726,6 @@ msgstr "OpenGL Spectrum analyzer %s"
 #~ msgid "/Exit"
 #~ msgstr "/Keluar"
 
-#~ msgid "Files"
-#~ msgstr "File"
-
-#, c-format
-#~ msgid "VOLUME: %d%%"
-#~ msgstr "VOLUME: %d%%"
-
-#, c-format
-#~ msgid "BALANCE: %d%% LEFT"
-#~ msgstr "BALANCE: %d%% KIRI"
-
-#~ msgid "BALANCE: CENTER"
-#~ msgstr "BALANCE: TENGAH"
-
-#, c-format
-#~ msgid "BALANCE: %d%% RIGHT"
-#~ msgstr "BALANCE: %d%% KANAN"
-
 #, c-format
 #~ msgid ""
 #~ "Sorry, your GTK+ version (%d.%d.%d) doesn't work with XMMS.\n"
@@ -4470,24 +4736,6 @@ msgstr "OpenGL Spectrum analyzer %s"
 
 #~ msgid "X Multimedia System"
 #~ msgstr "Sistem Multimedia X"
-
-#~ msgid "/Sort List"
-#~ msgstr "/Sort List"
-
-#~ msgid "/Sort List/By Title"
-#~ msgstr "/Sort List/Judul"
-
-#~ msgid "/Sort List/By Filename"
-#~ msgstr "/Sort List/Nama File"
-
-#~ msgid "/Sort List/By Path + Filename"
-#~ msgstr "/Sort List/Path + Nama File"
-
-#~ msgid "/Sort List/By Date"
-#~ msgstr "/Sort List/Tanggal"
-
-#~ msgid "/Selection"
-#~ msgstr "/Pilihan"
 
 #, fuzzy
 #~ msgid "/Selection/Sort By Title"
@@ -4509,24 +4757,8 @@ msgstr "OpenGL Spectrum analyzer %s"
 #~ msgid "/Selection/Randomize"
 #~ msgstr "/Pilihan/-"
 
-#~ msgid "/Randomize List"
-#~ msgstr "/Randomisasi List"
-
-#~ msgid "/Reverse List"
-#~ msgstr "/Balikkan List"
-
 #~ msgid "/By extension"
 #~ msgstr "/Dg ekstensi"
-
-#~ msgid "/Remove Dead Files"
-#~ msgstr "/Hapus File Invalid"
-
-#~ msgid "/Physically Delete Files"
-#~ msgstr "/Hapus File Sesungguhnya"
-
-#, fuzzy
-#~ msgid "/Queue - Unqueue"
-#~ msgstr "/Playback/Queue - Unqueue"
 
 #~ msgid "/Add"
 #~ msgstr "/Tambah"
@@ -4543,9 +4775,6 @@ msgstr "OpenGL Spectrum analyzer %s"
 #~ msgid "/Remove"
 #~ msgstr "/Hapus"
 
-#~ msgid "/Remove/Selected"
-#~ msgstr "/Hapus/Terpilih"
-
 #~ msgid "/Remove/Crop"
 #~ msgstr "/Hapus/Crop"
 
@@ -4554,9 +4783,6 @@ msgstr "OpenGL Spectrum analyzer %s"
 
 #~ msgid "/Remove/Misc"
 #~ msgstr "/Hapus/Lain-lain"
-
-#~ msgid "/Selection/Select All"
-#~ msgstr "/Pilihan/Pilih Semua"
 
 #~ msgid "/Selection/Select None"
 #~ msgstr "/Pilihan/Tiada Pilihan"
@@ -4567,12 +4793,6 @@ msgstr "OpenGL Spectrum analyzer %s"
 #~ msgid "/Selection/-"
 #~ msgstr "/Pilihan/-"
 
-#~ msgid "/Selection/Read Extended Info"
-#~ msgstr "/Pilihan/Baca Info Tambahan"
-
-#~ msgid "/Sort"
-#~ msgstr "/Sortir"
-
 #~ msgid "/Playlist"
 #~ msgstr "/Daftar main"
 
@@ -4582,65 +4802,14 @@ msgstr "OpenGL Spectrum analyzer %s"
 #~ msgid "/Playlist/Save List"
 #~ msgstr "/Daftar main/Simpan List"
 
-#~ msgid "/Playlist/New List"
-#~ msgstr "/Daftar main/List Baru"
-
-#~ msgid "Enter URL to add:"
-#~ msgstr "Masukkan URL:"
-
-#~ msgid "Unable to write playlist!"
-#~ msgstr "Gagal tulis daftar main!"
-
-#, c-format
-#~ msgid "Error writing playlist \"%s\": %s"
-#~ msgstr "Error menulis playlist \"%s\": %s"
-
-#~ msgid "File exists!"
-#~ msgstr "File ada!"
-
-#, fuzzy, c-format
-#~ msgid "%s already exists."
-#~ msgstr "%s sudah ada."
-
-#~ msgid "Overwrite"
-#~ msgstr "Tindih"
-
 #~ msgid "Unable to save playlist"
 #~ msgstr "Gagal simpan daftar main"
-
-#~ msgid "Load playlist"
-#~ msgstr "Muat daftar main"
-
-#~ msgid "Save playlist"
-#~ msgstr "Simpan daftar main"
 
 #~ msgid "Save options"
 #~ msgstr "Simpan opsi"
 
 #~ msgid "Determine file type:"
 #~ msgstr "Tentukan tipe file:"
-
-#, c-format
-#~ msgid "Failed to delete \"%s\": %s."
-#~ msgstr "Gagal hapus \"%s\": %s."
-
-#, c-format
-#~ msgid "%d of %d files successfully deleted."
-#~ msgstr "%d dari %d file sukses terhapus."
-
-#~ msgid "XMMS: Files deleted"
-#~ msgstr "XMMS: File terhapus"
-
-#~ msgid "XMMS: Delete files?"
-#~ msgstr "XMMS: Hapus file?"
-
-#, c-format
-#~ msgid "Really delete %d files?"
-#~ msgstr "Jadi hapus %d file?"
-
-#, c-format
-#~ msgid "Really delete: \"%s\"?"
-#~ msgstr "Benar? Hapus: \"%s\"?"
 
 #~ msgid "XMMS Playlist"
 #~ msgstr "Daftar main XMMS"
@@ -4659,9 +4828,6 @@ msgstr "OpenGL Spectrum analyzer %s"
 
 #~ msgid "Song change"
 #~ msgstr "Ganti lagu"
-
-#~ msgid "Playlist end"
-#~ msgstr "Akhir daftar main"
 
 #~ msgid ""
 #~ "Shell-command to run when xmms changes song.  It can optionally include "
@@ -4714,9 +4880,6 @@ msgstr "OpenGL Spectrum analyzer %s"
 #~ "\n"
 #~ "Jika sistem Anda berbasis libc5, GLIB & GTK+ terinstal sebelum Anda\n"
 #~ "menginstal LinuxThreads, Anda harus kompail ulang GLIB & GTK+\n"
-
-#~ msgid "/Sort Selection"
-#~ msgstr "/Seleksi Sortir"
 
 #~ msgid "Unknown filetype for %s"
 #~ msgstr "Tipe file %s tak dikenal"
@@ -4785,9 +4948,6 @@ msgstr "OpenGL Spectrum analyzer %s"
 #~ msgid "IDCin Play"
 #~ msgstr "IDCin Play"
 
-#~ msgid "Alt"
-#~ msgstr "Alt"
-
 #~ msgid "use Audiophile Gain"
 #~ msgstr "pakai Audiophile Gain"
 
@@ -4817,12 +4977,6 @@ msgstr "OpenGL Spectrum analyzer %s"
 
 #~ msgid " Close "
 #~ msgstr " Tutup "
-
-#~ msgid "(Remix)"
-#~ msgstr "(Remix)"
-
-#~ msgid "(Cover)"
-#~ msgstr "(Cover)"
 
 #~ msgid ""
 #~ "\n"

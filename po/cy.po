@@ -6,7 +6,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: xmms-cy\n"
 "Report-Msgid-Bugs-To: http://bugs.xmms.org\n"
-"POT-Creation-Date: 2026-12-14 21:27+0800\n"
+"POT-Creation-Date: 2026-12-14 22:48+0800\n"
 "PO-Revision-Date: 2004-01-17 09:20-0000\n"
 "Last-Translator: Rhoslyn Prys <rhoslyn.prys@meddal.org.uk>\n"
 "Language-Team: Cymraeg/Welsh <rhoslyn.prys@meddal.org.uk>\n"
@@ -56,7 +56,9 @@ msgstr "Ynghylch Ategyn Echo"
 #: xmms/eq_presets_dialog.c:347 xmms/eq_presets_dialog.c:360
 #: xmms/eq_presets_dialog.c:382 xmms/eq_presets_dialog.c:406
 #: xmms/eq_configure.c:150 xmms/input.c:249 xmms/mainwin_idle.c:34
-#: xmms/util_addurl.c:118 xmms/vis_host_control.c:63 xmms/vis_host_control.c:83
+#: xmms/playlistwin_delete.c:57 xmms/playlistwin_delete.c:103
+#: xmms/playlistwin_dialogs.c:139 xmms/util_addurl.c:118
+#: xmms/vis_host_control.c:63 xmms/vis_host_control.c:83
 msgid "OK"
 msgstr ""
 
@@ -92,7 +94,8 @@ msgstr "Adlais o amgylch"
 #: prefs/prefs_window.c:171 xmms/eq_presets_dialog.c:347
 #: xmms/eq_presets_dialog.c:360 xmms/eq_presets_dialog.c:382
 #: xmms/eq_presets_dialog.c:406 xmms/eq_configure.c:153
-#: xmms/mainwin_dialogs.c:115 xmms/util_addurl.c:134
+#: xmms/mainwin_dialogs.c:115 xmms/playlistwin_delete.c:104
+#: xmms/playlistwin_dialogs.c:189 xmms/util_addurl.c:134
 msgid "Cancel"
 msgstr "Dileu"
 
@@ -211,6 +214,7 @@ msgid "Repeat"
 msgstr "Ailadrodd"
 
 #: General/ir/configure.c:30 prefs/prefs_options.c:266
+#: xmms/playlistwin_menu.c:227
 msgid "Playlist"
 msgstr "Rhestr chwarae"
 
@@ -555,6 +559,7 @@ msgid "_OK"
 msgstr ""
 
 #: Input/cdaudio/cddb.c:824 prefs/prefs_font.c:39
+#: xmms/playlistwin_dialogs.c:329 xmms/playlistwin_dialogs.c:369
 #, fuzzy
 msgid "_Cancel"
 msgstr "Dileu"
@@ -1199,6 +1204,15 @@ msgstr ""
 #, c-format
 msgid "PRE-BUFFERING: %dKB/%dKB"
 msgstr "RHAG-BYFFYRIO: %dKB/%dKB"
+
+#: Input/mpg123/id3_frame_content.c:92 Input/mpg123/id3_frame_content.c:152
+msgid "Remix"
+msgstr ""
+
+#: Input/mpg123/id3_frame_content.c:97 Input/mpg123/id3_frame_content.c:154
+#, fuzzy
+msgid "Cover"
+msgstr "Crossover"
 
 #: Input/mpg123/mpg123.c:29 Input/vorbis/fileinfo.c:82
 msgid "Blues"
@@ -2195,6 +2209,12 @@ msgstr "Modd sgrîn llawn £DFX"
 #, c-format
 msgid "OpenGL Spectrum analyzer %s"
 msgstr "Dadansoddydd  OpenGL Spectrum %s"
+
+#: Visualization/opengl_spectrum/window.c:103
+#: Visualization/opengl_spectrum/window.c:104
+#: vis/opengl_spectrum/opengl_spectrum.c:489
+msgid "OpenGL Spectrum analyzer"
+msgstr "Dadansoddydd  OpenGL Spectrum"
 
 #: Visualization/sanalyzer/spectrum.c:66
 #, c-format
@@ -3756,7 +3776,7 @@ msgstr "Hyd trac:"
 msgid "Jump"
 msgstr "Neidio"
 
-#: xmms/mainwin_dialogs.c:146
+#: xmms/mainwin_dialogs.c:146 xmms/playlistwin_dialogs.c:100
 msgid "Select directory to add:"
 msgstr "Chwilio am gyfeiriadur i'w ychwanegu:"
 
@@ -3848,10 +3868,284 @@ msgstr ""
 msgid "Move down"
 msgstr "Gostwng y Sain"
 
-#: xmms/mainwin_queue.c:193
+#: xmms/mainwin_queue.c:193 xmms/playlistwin_menu.c:205
 #, fuzzy
 msgid "Remove"
 msgstr "/Tynnu"
+
+#: xmms/mainwin_volume.c:36 xmms/mainwin_volume.c:218
+#, c-format
+msgid "VOLUME: %d%%"
+msgstr "SAIN: %d%%"
+
+#: xmms/mainwin_volume.c:65 xmms/mainwin_volume.c:222
+#, c-format
+msgid "BALANCE: %d%% LEFT"
+msgstr "CYDBWYSEDD: %d%% CHWITH"
+
+#: xmms/mainwin_volume.c:70 xmms/mainwin_volume.c:224
+msgid "BALANCE: CENTER"
+msgstr "CYDBWYSEDD: CANOL"
+
+#: xmms/mainwin_volume.c:75 xmms/mainwin_volume.c:226
+#, c-format
+msgid "BALANCE: %d%% RIGHT"
+msgstr "CYDBWYSEDD: %d%% DE"
+
+#: xmms/playlistwin_delete.c:39
+#, c-format
+msgid "Failed to delete \"%s\": %s."
+msgstr "Methu dileu \"%s\": %s."
+
+#: xmms/playlistwin_delete.c:53
+#, c-format
+msgid "%d of %d files successfully deleted."
+msgstr "%d o %d ffeiliau wedi eu dileu'n llwyddiannus"
+
+#: xmms/playlistwin_delete.c:57
+msgid "XMMS: Files deleted"
+msgstr "XMMS: Ffeiliau wedi eu dileu"
+
+#: xmms/playlistwin_delete.c:101
+msgid "XMMS: Delete files?"
+msgstr "XMMS: Dileu ffeiliau?"
+
+#: xmms/playlistwin_delete.c:109
+#, c-format
+msgid "Really delete %d files?"
+msgstr "Dileu ffeiliau %d go iawn?"
+
+#: xmms/playlistwin_delete.c:111
+#, c-format
+msgid "Really delete: \"%s\"?"
+msgstr "Dileu \"%s\"?"
+
+#: xmms/playlistwin_dialogs.c:76
+msgid "Enter URL to add:"
+msgstr "Rhoi URL i ychwanegu:"
+
+#: xmms/playlistwin_dialogs.c:135
+#, c-format
+msgid "Error writing playlist \"%s\": %s"
+msgstr "Gwall ysgrifennu'r rhestr chwarae \"%s\": %s"
+
+#: xmms/playlistwin_dialogs.c:137
+msgid "Unable to write playlist!"
+msgstr "Methu ysgrifennu i'r rhestr chwarae!"
+
+#: xmms/playlistwin_dialogs.c:186
+msgid "File exists!"
+msgstr "Ffeil yn bod!"
+
+#: xmms/playlistwin_dialogs.c:188
+msgid "Overwrite"
+msgstr "Ysgrifennu dros"
+
+#: xmms/playlistwin_dialogs.c:192
+#, c-format
+msgid "%s already exists."
+msgstr "%s yn bodoli'n barod"
+
+#: xmms/playlistwin_dialogs.c:325
+msgid "Load playlist"
+msgstr "Llwytho'r rhestr chwarae"
+
+#: xmms/playlistwin_dialogs.c:330
+#, fuzzy
+msgid "_Load"
+msgstr "/Llwytho"
+
+#: xmms/playlistwin_dialogs.c:338 xmms/playlistwin_dialogs.c:380
+#, fuzzy
+msgid "Playlist file:"
+msgstr "Diwedd Rhestr Chwarae"
+
+#: xmms/playlistwin_dialogs.c:365
+msgid "Save playlist"
+msgstr "Cadw'r Rhestr Chwarae"
+
+#: xmms/playlistwin_dialogs.c:370
+#, fuzzy
+msgid "_Save"
+msgstr "Cadw"
+
+#: xmms/playlistwin_dialogs.c:398
+#, fuzzy
+msgid "Format:"
+msgstr "Fformat ID3:"
+
+#: xmms/playlistwin_dialogs.c:400
+msgid "M3U"
+msgstr ""
+
+#: xmms/playlistwin_dialogs.c:403
+msgid "PLS"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:127
+#, fuzzy
+msgid "By Title"
+msgstr "Teitl"
+
+#: xmms/playlistwin_menu.c:128
+#, fuzzy
+msgid "By Filename"
+msgstr "Enw ffeil:"
+
+#: xmms/playlistwin_menu.c:129
+#, fuzzy
+msgid "By Path + Filename"
+msgstr "/Rhestr Didoli/Yn ôl Llwybr + Enw ffeil"
+
+#: xmms/playlistwin_menu.c:130
+#, fuzzy
+msgid "By Date"
+msgstr "Dyddiad"
+
+#: xmms/playlistwin_menu.c:131
+#, fuzzy
+msgid "Sort List"
+msgstr "/Rhestr Didoli"
+
+#: xmms/playlistwin_menu.c:134
+#, fuzzy
+msgid "Sort By Title"
+msgstr "/Rhestr Didoli/Yn ôl Teitl"
+
+#: xmms/playlistwin_menu.c:135
+#, fuzzy
+msgid "Sort By Filename"
+msgstr "/Rhestr Didoli/Yn ôl Enw Ffeil"
+
+#: xmms/playlistwin_menu.c:136
+#, fuzzy
+msgid "Sort By Path + Filename"
+msgstr "/Rhestr Didoli/Yn ôl Llwybr + Enw ffeil"
+
+#: xmms/playlistwin_menu.c:137
+#, fuzzy
+msgid "Sort By Date"
+msgstr "/Rhestr Didoli/Yn ôl Dyddiad"
+
+#: xmms/playlistwin_menu.c:138
+#, fuzzy
+msgid "Randomize"
+msgstr "/Hapio'r Rhestr"
+
+#: xmms/playlistwin_menu.c:139 xmms/playlistwin_menu.c:218
+#, fuzzy
+msgid "Selection"
+msgstr "/Dewis"
+
+#: xmms/playlistwin_menu.c:142
+#, fuzzy
+msgid "Randomize List"
+msgstr "/Hapio'r Rhestr"
+
+#: xmms/playlistwin_menu.c:143
+#, fuzzy
+msgid "Reverse List"
+msgstr "/Cildroi'r Rhestr"
+
+#: xmms/playlistwin_menu.c:175
+#, fuzzy
+msgid "Remove Dead Files"
+msgstr "/Tynnu Ffeiliau Marw"
+
+#: xmms/playlistwin_menu.c:176
+#, fuzzy
+msgid "Physically Delete Files"
+msgstr "/Dileu Ffeiliau'n Gorfforol"
+
+#: xmms/playlistwin_menu.c:187
+#, fuzzy
+msgid "View File Info"
+msgstr "/Edrych ar Wybodaeth Ffeil"
+
+#: xmms/playlistwin_menu.c:188
+#, fuzzy
+msgid "Queue - Unqueue"
+msgstr "/Rhesu - Dad-rhesu"
+
+#: xmms/playlistwin_menu.c:189
+#, fuzzy
+msgid "Queue manager"
+msgstr "/Rhesu - Dad-rhesu"
+
+#: xmms/playlistwin_menu.c:194
+#, fuzzy
+msgid "File"
+msgstr "Ffeiliau"
+
+#: xmms/playlistwin_menu.c:195
+#, fuzzy
+msgid "Directory"
+msgstr "Cyfeiriadur:"
+
+#: xmms/playlistwin_menu.c:196
+msgid "Url"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:197 xmms/util_filebrowser.c:440
+msgid "Add"
+msgstr "Ychwanegu"
+
+#: xmms/playlistwin_menu.c:200
+#, fuzzy
+msgid "Selected"
+msgstr "/Tynnu/Dewis"
+
+#: xmms/playlistwin_menu.c:201
+msgid "Crop"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:202
+msgid "All"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:203
+msgid "Misc"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:208
+#, fuzzy
+msgid "Select All"
+msgstr "/Dewis/Dewis Popeth"
+
+#: xmms/playlistwin_menu.c:209
+#, fuzzy
+msgid "Select None"
+msgstr "/Dewis"
+
+#: xmms/playlistwin_menu.c:210
+#, fuzzy
+msgid "Invert Selection"
+msgstr "/Dewis Didoli"
+
+#: xmms/playlistwin_menu.c:214
+#, fuzzy
+msgid "Read Extended Info"
+msgstr "/Dewis/Darllen Gwybodaeth Estynedig"
+
+#: xmms/playlistwin_menu.c:220
+#, fuzzy
+msgid "Sort"
+msgstr "/Trefnu yn ôl"
+
+#: xmms/playlistwin_menu.c:224
+#, fuzzy
+msgid "Load List"
+msgstr "Llwytho ffeiliau"
+
+#: xmms/playlistwin_menu.c:225
+#, fuzzy
+msgid "Save List"
+msgstr "Cadw'r Rhestr Chwarae"
+
+#: xmms/playlistwin_menu.c:226
+#, fuzzy
+msgid "New List"
+msgstr "/Rhestr Chwarae/Rhestr Newydd"
 
 #: xmms/skinwin.c:55
 msgid "Skin selector"
@@ -3889,10 +4183,6 @@ msgstr "Ychwanegu'r dewis ffeiliau"
 msgid "Add all files in directory"
 msgstr "Ychwanegu pob ffeil yn y cyfeiriadur"
 
-#: xmms/util_filebrowser.c:440
-msgid "Add"
-msgstr "Ychwanegu"
-
 #: xmms/vis_host_control.c:56
 #, c-format
 msgid "Unable to start %s: it was terminated by signal %d."
@@ -3922,10 +4212,6 @@ msgstr ""
 #: vis/main.c:228
 msgid "The visualizer failed to start.\n"
 msgstr ""
-
-#: vis/opengl_spectrum/opengl_spectrum.c:489
-msgid "OpenGL Spectrum analyzer"
-msgstr "Dadansoddydd  OpenGL Spectrum"
 
 #: vis/opengl_spectrum/opengl_spectrum.c:490
 #, fuzzy
@@ -4384,9 +4670,6 @@ msgstr "Dadansoddydd  OpenGL Spectrum %s"
 #~ msgid "/Play Location"
 #~ msgstr "/Lleoliad Chwarae"
 
-#~ msgid "/View File Info"
-#~ msgstr "/Edrych ar Wybodaeth Ffeil"
-
 #~ msgid "/Main Window"
 #~ msgstr "/Prif Ffenestr"
 
@@ -4450,24 +4733,6 @@ msgstr "Dadansoddydd  OpenGL Spectrum %s"
 #~ msgid "/Exit"
 #~ msgstr "/Gadael"
 
-#~ msgid "Files"
-#~ msgstr "Ffeiliau"
-
-#, c-format
-#~ msgid "VOLUME: %d%%"
-#~ msgstr "SAIN: %d%%"
-
-#, c-format
-#~ msgid "BALANCE: %d%% LEFT"
-#~ msgstr "CYDBWYSEDD: %d%% CHWITH"
-
-#~ msgid "BALANCE: CENTER"
-#~ msgstr "CYDBWYSEDD: CANOL"
-
-#, c-format
-#~ msgid "BALANCE: %d%% RIGHT"
-#~ msgstr "CYDBWYSEDD: %d%% DE"
-
 #~ msgid "GLib does not support threads."
 #~ msgstr "Nid yw GLib yn cynnal trywyddion."
 
@@ -4482,24 +4747,6 @@ msgstr "Dadansoddydd  OpenGL Spectrum %s"
 
 #~ msgid "X Multimedia System"
 #~ msgstr "System Aml-gyfrwng X"
-
-#~ msgid "/Sort List"
-#~ msgstr "/Rhestr Didoli"
-
-#~ msgid "/Sort List/By Title"
-#~ msgstr "/Rhestr Didoli/Yn ôl Teitl"
-
-#~ msgid "/Sort List/By Filename"
-#~ msgstr "/Rhestr Didoli/Yn ôl Enw Ffeil"
-
-#~ msgid "/Sort List/By Path + Filename"
-#~ msgstr "/Rhestr Didoli/Yn ôl Llwybr + Enw ffeil"
-
-#~ msgid "/Sort List/By Date"
-#~ msgstr "/Rhestr Didoli/Yn ôl Dyddiad"
-
-#~ msgid "/Selection"
-#~ msgstr "/Dewis"
 
 #, fuzzy
 #~ msgid "/Selection/Sort By Title"
@@ -4521,27 +4768,8 @@ msgstr "Dadansoddydd  OpenGL Spectrum %s"
 #~ msgid "/Selection/Randomize"
 #~ msgstr "/Dewis/-"
 
-#~ msgid "/Randomize List"
-#~ msgstr "/Hapio'r Rhestr"
-
-#~ msgid "/Reverse List"
-#~ msgstr "/Cildroi'r Rhestr"
-
 #~ msgid "/By extension"
 #~ msgstr "/Yn ôl estyniad"
-
-#~ msgid "/Remove Dead Files"
-#~ msgstr "/Tynnu Ffeiliau Marw"
-
-#~ msgid "/Physically Delete Files"
-#~ msgstr "/Dileu Ffeiliau'n Gorfforol"
-
-#~ msgid "/Queue - Unqueue"
-#~ msgstr "/Rhesu - Dad-rhesu"
-
-#, fuzzy
-#~ msgid "/Queue manager"
-#~ msgstr "/Rhesu - Dad-rhesu"
 
 #~ msgid "/Add"
 #~ msgstr "/Ychwanegu"
@@ -4558,9 +4786,6 @@ msgstr "Dadansoddydd  OpenGL Spectrum %s"
 #~ msgid "/Remove"
 #~ msgstr "/Tynnu"
 
-#~ msgid "/Remove/Selected"
-#~ msgstr "/Tynnu/Dewis"
-
 #~ msgid "/Remove/Crop"
 #~ msgstr "/Tynnu/Torri"
 
@@ -4569,9 +4794,6 @@ msgstr "Dadansoddydd  OpenGL Spectrum %s"
 
 #~ msgid "/Remove/Misc"
 #~ msgstr "/Tynnu/Amrywioll"
-
-#~ msgid "/Selection/Select All"
-#~ msgstr "/Dewis/Dewis Popeth"
 
 #~ msgid "/Selection/Select None"
 #~ msgstr "/Dewis/Dewis Dim"
@@ -4582,12 +4804,6 @@ msgstr "Dadansoddydd  OpenGL Spectrum %s"
 #~ msgid "/Selection/-"
 #~ msgstr "/Dewis/-"
 
-#~ msgid "/Selection/Read Extended Info"
-#~ msgstr "/Dewis/Darllen Gwybodaeth Estynedig"
-
-#~ msgid "/Sort"
-#~ msgstr "/Trefnu yn ôl"
-
 #~ msgid "/Playlist"
 #~ msgstr "/Rhestr Chwarae"
 
@@ -4597,65 +4813,14 @@ msgstr "Dadansoddydd  OpenGL Spectrum %s"
 #~ msgid "/Playlist/Save List"
 #~ msgstr "/Rhestr Chwarae/Cadw'r Rhestr"
 
-#~ msgid "/Playlist/New List"
-#~ msgstr "/Rhestr Chwarae/Rhestr Newydd"
-
-#~ msgid "Enter URL to add:"
-#~ msgstr "Rhoi URL i ychwanegu:"
-
-#~ msgid "Unable to write playlist!"
-#~ msgstr "Methu ysgrifennu i'r rhestr chwarae!"
-
-#, c-format
-#~ msgid "Error writing playlist \"%s\": %s"
-#~ msgstr "Gwall ysgrifennu'r rhestr chwarae \"%s\": %s"
-
-#~ msgid "File exists!"
-#~ msgstr "Ffeil yn bod!"
-
-#, c-format
-#~ msgid "%s already exists."
-#~ msgstr "%s yn bodoli'n barod"
-
-#~ msgid "Overwrite"
-#~ msgstr "Ysgrifennu dros"
-
 #~ msgid "Unable to save playlist"
 #~ msgstr "Methu cadw'r rhestr chwarae"
-
-#~ msgid "Load playlist"
-#~ msgstr "Llwytho'r rhestr chwarae"
-
-#~ msgid "Save playlist"
-#~ msgstr "Cadw'r Rhestr Chwarae"
 
 #~ msgid "Save options"
 #~ msgstr "Dewisiadau cadw"
 
 #~ msgid "Determine file type:"
 #~ msgstr "Penderfynu'r math o ffeil:"
-
-#, c-format
-#~ msgid "Failed to delete \"%s\": %s."
-#~ msgstr "Methu dileu \"%s\": %s."
-
-#, c-format
-#~ msgid "%d of %d files successfully deleted."
-#~ msgstr "%d o %d ffeiliau wedi eu dileu'n llwyddiannus"
-
-#~ msgid "XMMS: Files deleted"
-#~ msgstr "XMMS: Ffeiliau wedi eu dileu"
-
-#~ msgid "XMMS: Delete files?"
-#~ msgstr "XMMS: Dileu ffeiliau?"
-
-#, c-format
-#~ msgid "Really delete %d files?"
-#~ msgstr "Dileu ffeiliau %d go iawn?"
-
-#, c-format
-#~ msgid "Really delete: \"%s\"?"
-#~ msgstr "Dileu \"%s\"?"
 
 #~ msgid "XMMS Playlist"
 #~ msgstr "Rhestr Chwarae XMMS"
@@ -4675,9 +4840,6 @@ msgstr "Dadansoddydd  OpenGL Spectrum %s"
 #~ msgid "Song change"
 #~ msgstr "Newid cân"
 
-#~ msgid "Playlist end"
-#~ msgstr "Diwedd Rhestr Chwarae"
-
 #~ msgid ""
 #~ "Shell-command to run when xmms changes song.  It can optionally include "
 #~ "the string %%s which will be replaced by the new song title."
@@ -4690,9 +4852,6 @@ msgstr "Dadansoddydd  OpenGL Spectrum %s"
 
 #~ msgid "Mmap mode"
 #~ msgstr "Modd mmap"
-
-#~ msgid "/Sort Selection"
-#~ msgstr "/Dewis Didoli"
 
 #~ msgid "Unknown file type for %s"
 #~ msgstr "Math anhysbys o ffeil i %s"

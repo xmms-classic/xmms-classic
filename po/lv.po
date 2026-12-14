@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: xmms 1.2.5\n"
 "Report-Msgid-Bugs-To: http://bugs.xmms.org\n"
-"POT-Creation-Date: 2026-12-14 21:27+0800\n"
+"POT-Creation-Date: 2026-12-14 22:48+0800\n"
 "PO-Revision-Date: 2001-08-22 17:28+0200\n"
 "Last-Translator: Juris Kudiòð <cooker@inbox.lv>\n"
 "Language-Team: Latvian\n"
@@ -56,7 +56,9 @@ msgstr "Par atbalss pluginu"
 #: xmms/eq_presets_dialog.c:347 xmms/eq_presets_dialog.c:360
 #: xmms/eq_presets_dialog.c:382 xmms/eq_presets_dialog.c:406
 #: xmms/eq_configure.c:150 xmms/input.c:249 xmms/mainwin_idle.c:34
-#: xmms/util_addurl.c:118 xmms/vis_host_control.c:63 xmms/vis_host_control.c:83
+#: xmms/playlistwin_delete.c:57 xmms/playlistwin_delete.c:103
+#: xmms/playlistwin_dialogs.c:139 xmms/util_addurl.c:118
+#: xmms/vis_host_control.c:63 xmms/vis_host_control.c:83
 msgid "OK"
 msgstr ""
 
@@ -92,7 +94,8 @@ msgstr "Telpiska atbalss"
 #: prefs/prefs_window.c:171 xmms/eq_presets_dialog.c:347
 #: xmms/eq_presets_dialog.c:360 xmms/eq_presets_dialog.c:382
 #: xmms/eq_presets_dialog.c:406 xmms/eq_configure.c:153
-#: xmms/mainwin_dialogs.c:115 xmms/util_addurl.c:134
+#: xmms/mainwin_dialogs.c:115 xmms/playlistwin_delete.c:104
+#: xmms/playlistwin_dialogs.c:189 xmms/util_addurl.c:134
 msgid "Cancel"
 msgstr "Atsaukt"
 
@@ -211,6 +214,7 @@ msgid "Repeat"
 msgstr "Atkârtot"
 
 #: General/ir/configure.c:30 prefs/prefs_options.c:266
+#: xmms/playlistwin_menu.c:227
 msgid "Playlist"
 msgstr "Saraksts"
 
@@ -556,6 +560,7 @@ msgid "_OK"
 msgstr ""
 
 #: Input/cdaudio/cddb.c:824 prefs/prefs_font.c:39
+#: xmms/playlistwin_dialogs.c:329 xmms/playlistwin_dialogs.c:369
 #, fuzzy
 msgid "_Cancel"
 msgstr "Atsaukt"
@@ -1185,6 +1190,16 @@ msgstr ""
 #, c-format
 msgid "PRE-BUFFERING: %dKB/%dKB"
 msgstr "RAKSTU BUFERÎ: %dKB/%dKB"
+
+#: Input/mpg123/id3_frame_content.c:92 Input/mpg123/id3_frame_content.c:152
+#, fuzzy
+msgid "Remix"
+msgstr "(Remix)"
+
+#: Input/mpg123/id3_frame_content.c:97 Input/mpg123/id3_frame_content.c:154
+#, fuzzy
+msgid "Cover"
+msgstr "(Cover)"
 
 #: Input/mpg123/mpg123.c:29 Input/vorbis/fileinfo.c:82
 msgid "Blues"
@@ -2162,6 +2177,12 @@ msgstr "3DFX pilnekrâna reþîms"
 #, c-format
 msgid "OpenGL Spectrum analyzer %s"
 msgstr "OpenGL spektra analizators %s"
+
+#: Visualization/opengl_spectrum/window.c:103
+#: Visualization/opengl_spectrum/window.c:104
+#: vis/opengl_spectrum/opengl_spectrum.c:489
+msgid "OpenGL Spectrum analyzer"
+msgstr "OpenGL spektra analizators"
 
 #: Visualization/sanalyzer/spectrum.c:66
 #, c-format
@@ -3726,7 +3747,7 @@ msgstr "Treka garums:"
 msgid "Jump"
 msgstr "Pâriet"
 
-#: xmms/mainwin_dialogs.c:146
+#: xmms/mainwin_dialogs.c:146 xmms/playlistwin_dialogs.c:100
 msgid "Select directory to add:"
 msgstr "Izvçlieties pievienojamo katalogu:"
 
@@ -3813,10 +3834,288 @@ msgstr ""
 msgid "Move down"
 msgstr "Klusâk"
 
-#: xmms/mainwin_queue.c:193
+#: xmms/mainwin_queue.c:193 xmms/playlistwin_menu.c:205
 #, fuzzy
 msgid "Remove"
 msgstr "Noòemt"
+
+#: xmms/mainwin_volume.c:36 xmms/mainwin_volume.c:218
+#, c-format
+msgid "VOLUME: %d%%"
+msgstr "SKAÄ»UMS: %d%%"
+
+#: xmms/mainwin_volume.c:65 xmms/mainwin_volume.c:222
+#, c-format
+msgid "BALANCE: %d%% LEFT"
+msgstr ""
+
+#: xmms/mainwin_volume.c:70 xmms/mainwin_volume.c:224
+msgid "BALANCE: CENTER"
+msgstr ""
+
+#: xmms/mainwin_volume.c:75 xmms/mainwin_volume.c:226
+#, c-format
+msgid "BALANCE: %d%% RIGHT"
+msgstr ""
+
+#: xmms/playlistwin_delete.c:39
+#, c-format
+msgid "Failed to delete \"%s\": %s."
+msgstr "Neizdevâs izdzçst \"%s\": %s."
+
+#: xmms/playlistwin_delete.c:53
+#, c-format
+msgid "%d of %d files successfully deleted."
+msgstr "%d no %d failiem veiksmîgi izdzçsti."
+
+#: xmms/playlistwin_delete.c:57
+msgid "XMMS: Files deleted"
+msgstr "XMMS: Faili izdzçsti"
+
+#: xmms/playlistwin_delete.c:101
+msgid "XMMS: Delete files?"
+msgstr "XMMS: Dzçst failus?"
+
+#: xmms/playlistwin_delete.c:109
+#, c-format
+msgid "Really delete %d files?"
+msgstr "Tieðâm dzçst %d failus?"
+
+#: xmms/playlistwin_delete.c:111
+#, c-format
+msgid "Really delete: \"%s\"?"
+msgstr "Tieðâm dzçst: \"%s\"?"
+
+#: xmms/playlistwin_dialogs.c:76
+#, fuzzy
+msgid "Enter URL to add:"
+msgstr "Ievadiet URL kuru pievienot:"
+
+#: xmms/playlistwin_dialogs.c:135
+#, c-format
+msgid "Error writing playlist \"%s\": %s"
+msgstr ""
+
+#: xmms/playlistwin_dialogs.c:137
+#, fuzzy
+msgid "Unable to write playlist!"
+msgstr "Saglabât pleilisti"
+
+#: xmms/playlistwin_dialogs.c:186
+#, fuzzy
+msgid "File exists!"
+msgstr "Faila info"
+
+#: xmms/playlistwin_dialogs.c:188
+msgid "Overwrite"
+msgstr ""
+
+#: xmms/playlistwin_dialogs.c:192
+#, fuzzy, c-format
+msgid "%s already exists."
+msgstr "Faila info"
+
+#: xmms/playlistwin_dialogs.c:325
+#, fuzzy
+msgid "Load playlist"
+msgstr "Ielâdçt pleilisti"
+
+#: xmms/playlistwin_dialogs.c:330
+#, fuzzy
+msgid "_Load"
+msgstr "/Ielâdçt"
+
+#: xmms/playlistwin_dialogs.c:338 xmms/playlistwin_dialogs.c:380
+#, fuzzy
+msgid "Playlist file:"
+msgstr "Saraksta beigas"
+
+#: xmms/playlistwin_dialogs.c:365
+#, fuzzy
+msgid "Save playlist"
+msgstr "Saglabât pleilisti"
+
+#: xmms/playlistwin_dialogs.c:370
+#, fuzzy
+msgid "_Save"
+msgstr "Saglabât"
+
+#: xmms/playlistwin_dialogs.c:398
+#, fuzzy
+msgid "Format:"
+msgstr "ID3 formâts:"
+
+#: xmms/playlistwin_dialogs.c:400
+msgid "M3U"
+msgstr ""
+
+#: xmms/playlistwin_dialogs.c:403
+msgid "PLS"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:127
+#, fuzzy
+msgid "By Title"
+msgstr "Nosaukums"
+
+#: xmms/playlistwin_menu.c:128
+#, fuzzy
+msgid "By Filename"
+msgstr "Faila nosaukums:"
+
+#: xmms/playlistwin_menu.c:129
+#, fuzzy
+msgid "By Path + Filename"
+msgstr "/Kârtot sarakstu/Pçc ceïa + faila nosaukuma"
+
+#: xmms/playlistwin_menu.c:130
+#, fuzzy
+msgid "By Date"
+msgstr "Dejas"
+
+#: xmms/playlistwin_menu.c:131
+#, fuzzy
+msgid "Sort List"
+msgstr "/Kârtot sarakstu"
+
+#: xmms/playlistwin_menu.c:134
+#, fuzzy
+msgid "Sort By Title"
+msgstr "/Kârtot sarakstu/Pçc nosaukuma"
+
+#: xmms/playlistwin_menu.c:135
+#, fuzzy
+msgid "Sort By Filename"
+msgstr "/Kârtot sarakstu/Pçc faila nosaukuma"
+
+#: xmms/playlistwin_menu.c:136
+#, fuzzy
+msgid "Sort By Path + Filename"
+msgstr "/Kârtot sarakstu/Pçc ceïa + faila nosaukuma"
+
+#: xmms/playlistwin_menu.c:137
+#, fuzzy
+msgid "Sort By Date"
+msgstr "/Kârtot sarakstu/Pçc datuma"
+
+#: xmms/playlistwin_menu.c:138
+#, fuzzy
+msgid "Randomize"
+msgstr "/Izvçle"
+
+#: xmms/playlistwin_menu.c:139 xmms/playlistwin_menu.c:218
+#, fuzzy
+msgid "Selection"
+msgstr "/Izvçle"
+
+#: xmms/playlistwin_menu.c:142
+msgid "Randomize List"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:143
+#, fuzzy
+msgid "Reverse List"
+msgstr "/Apgâzt sarakstu"
+
+#: xmms/playlistwin_menu.c:175
+#, fuzzy
+msgid "Remove Dead Files"
+msgstr "/Noòemt beigtos failus"
+
+#: xmms/playlistwin_menu.c:176
+#, fuzzy
+msgid "Physically Delete Files"
+msgstr "/Fiziski izdzçst failus"
+
+#: xmms/playlistwin_menu.c:187
+#, fuzzy
+msgid "View File Info"
+msgstr "/Skatît faila info"
+
+#: xmms/playlistwin_menu.c:188
+#, fuzzy
+msgid "Queue - Unqueue"
+msgstr "/Atskaòoðana/-"
+
+#: xmms/playlistwin_menu.c:189
+msgid "Queue manager"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:194
+#, fuzzy
+msgid "File"
+msgstr "Faili"
+
+#: xmms/playlistwin_menu.c:195
+#, fuzzy
+msgid "Directory"
+msgstr "Katalogs:"
+
+#: xmms/playlistwin_menu.c:196
+msgid "Url"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:197 xmms/util_filebrowser.c:440
+#, fuzzy
+msgid "Add"
+msgstr "/Pievienot"
+
+#: xmms/playlistwin_menu.c:200
+#, fuzzy
+msgid "Selected"
+msgstr "/Noòemt/Izvçtos"
+
+#: xmms/playlistwin_menu.c:201
+msgid "Crop"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:202
+#, fuzzy
+msgid "All"
+msgstr "Alt"
+
+#: xmms/playlistwin_menu.c:203
+msgid "Misc"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:208
+#, fuzzy
+msgid "Select All"
+msgstr "/Izvçle/Izvçlçties visu"
+
+#: xmms/playlistwin_menu.c:209
+#, fuzzy
+msgid "Select None"
+msgstr "/Izvçle"
+
+#: xmms/playlistwin_menu.c:210
+#, fuzzy
+msgid "Invert Selection"
+msgstr "/Kârtot izvçli"
+
+#: xmms/playlistwin_menu.c:214
+msgid "Read Extended Info"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:220
+#, fuzzy
+msgid "Sort"
+msgstr "/Kârtot"
+
+#: xmms/playlistwin_menu.c:224
+#, fuzzy
+msgid "Load List"
+msgstr "Ielâdçt failu(s)"
+
+#: xmms/playlistwin_menu.c:225
+#, fuzzy
+msgid "Save List"
+msgstr "Saglabât pleilisti"
+
+#: xmms/playlistwin_menu.c:226
+#, fuzzy
+msgid "New List"
+msgstr "/Pleiliste/Jauns saraksts"
 
 #: xmms/skinwin.c:55
 msgid "Skin selector"
@@ -3856,11 +4155,6 @@ msgstr "Pievienot izvçlçtos failus"
 msgid "Add all files in directory"
 msgstr "Pievienot visu kataloga failus"
 
-#: xmms/util_filebrowser.c:440
-#, fuzzy
-msgid "Add"
-msgstr "/Pievienot"
-
 #: xmms/vis_host_control.c:56
 #, c-format
 msgid "Unable to start %s: it was terminated by signal %d."
@@ -3888,10 +4182,6 @@ msgstr ""
 #: vis/main.c:228
 msgid "The visualizer failed to start.\n"
 msgstr ""
-
-#: vis/opengl_spectrum/opengl_spectrum.c:489
-msgid "OpenGL Spectrum analyzer"
-msgstr "OpenGL spektra analizators"
 
 #: vis/opengl_spectrum/opengl_spectrum.c:490
 #, fuzzy
@@ -4065,9 +4355,6 @@ msgstr "OpenGL spektra analizators %s"
 #~ msgid "/Play Location"
 #~ msgstr "/Atskaòot vietu"
 
-#~ msgid "/View File Info"
-#~ msgstr "/Skatît faila info"
-
 #~ msgid "/Main Window"
 #~ msgstr "/Galvenais logs"
 
@@ -4129,36 +4416,11 @@ msgstr "OpenGL spektra analizators %s"
 #~ msgid "/Exit"
 #~ msgstr "/Iziet"
 
-#~ msgid "Files"
-#~ msgstr "Faili"
-
-#, c-format
-#~ msgid "VOLUME: %d%%"
-#~ msgstr "SKAÄ»UMS: %d%%"
-
 #, fuzzy, c-format
 #~ msgid ""
 #~ "Sorry, your GTK+ version (%d.%d.%d) doesn't work with XMMS.\n"
 #~ "Please use GTK+ %s or newer.\n"
 #~ msgstr "Diemþçl jûsu GTK+ versija (%d.%d.%d) nestrâdâ ar XMMS.\n"
-
-#~ msgid "/Sort List"
-#~ msgstr "/Kârtot sarakstu"
-
-#~ msgid "/Sort List/By Title"
-#~ msgstr "/Kârtot sarakstu/Pçc nosaukuma"
-
-#~ msgid "/Sort List/By Filename"
-#~ msgstr "/Kârtot sarakstu/Pçc faila nosaukuma"
-
-#~ msgid "/Sort List/By Path + Filename"
-#~ msgstr "/Kârtot sarakstu/Pçc ceïa + faila nosaukuma"
-
-#~ msgid "/Sort List/By Date"
-#~ msgstr "/Kârtot sarakstu/Pçc datuma"
-
-#~ msgid "/Selection"
-#~ msgstr "/Izvçle"
 
 #, fuzzy
 #~ msgid "/Selection/Sort By Title"
@@ -4177,26 +4439,8 @@ msgstr "OpenGL spektra analizators %s"
 #~ msgstr "/Kârtot izvçli/Pçc datuma"
 
 #, fuzzy
-#~ msgid "/Selection/Randomize"
-#~ msgstr "/Izvçle"
-
-#, fuzzy
-#~ msgid "/Reverse List"
-#~ msgstr "/Apgâzt sarakstu"
-
-#, fuzzy
 #~ msgid "/By extension"
 #~ msgstr "Faila info"
-
-#~ msgid "/Remove Dead Files"
-#~ msgstr "/Noòemt beigtos failus"
-
-#~ msgid "/Physically Delete Files"
-#~ msgstr "/Fiziski izdzçst failus"
-
-#, fuzzy
-#~ msgid "/Queue - Unqueue"
-#~ msgstr "/Atskaòoðana/-"
 
 #~ msgid "/Add"
 #~ msgstr "/Pievienot"
@@ -4215,10 +4459,6 @@ msgstr "OpenGL spektra analizators %s"
 #~ msgstr "Noòemt"
 
 #, fuzzy
-#~ msgid "/Remove/Selected"
-#~ msgstr "/Noòemt/Izvçtos"
-
-#, fuzzy
 #~ msgid "/Remove/Crop"
 #~ msgstr "/Noòemt/Apgriezt"
 
@@ -4229,9 +4469,6 @@ msgstr "OpenGL spektra analizators %s"
 #~ msgid "/Remove/Misc"
 #~ msgstr "/Noòemt/Misc"
 
-#~ msgid "/Selection/Select All"
-#~ msgstr "/Izvçle/Izvçlçties visu"
-
 #~ msgid "/Selection/Select None"
 #~ msgstr "/Izvçle/Neko neizvçlçties"
 
@@ -4241,9 +4478,6 @@ msgstr "OpenGL spektra analizators %s"
 #, fuzzy
 #~ msgid "/Selection/-"
 #~ msgstr "/Izvçle"
-
-#~ msgid "/Sort"
-#~ msgstr "/Kârtot"
 
 #, fuzzy
 #~ msgid "/Playlist"
@@ -4258,58 +4492,8 @@ msgstr "OpenGL spektra analizators %s"
 #~ msgstr "/Pleiliste/Saglabât sarakstu"
 
 #, fuzzy
-#~ msgid "/Playlist/New List"
-#~ msgstr "/Pleiliste/Jauns saraksts"
-
-#, fuzzy
-#~ msgid "Enter URL to add:"
-#~ msgstr "Ievadiet URL kuru pievienot:"
-
-#, fuzzy
-#~ msgid "File exists!"
-#~ msgstr "Faila info"
-
-#, fuzzy, c-format
-#~ msgid "%s already exists."
-#~ msgstr "Faila info"
-
-#, fuzzy
-#~ msgid "Unable to save playlist"
-#~ msgstr "Saglabât pleilisti"
-
-#, fuzzy
-#~ msgid "Load playlist"
-#~ msgstr "Ielâdçt pleilisti"
-
-#, fuzzy
-#~ msgid "Save playlist"
-#~ msgstr "Saglabât pleilisti"
-
-#, fuzzy
 #~ msgid "Save options"
 #~ msgstr "Saglabât pleilisti"
-
-#, c-format
-#~ msgid "Failed to delete \"%s\": %s."
-#~ msgstr "Neizdevâs izdzçst \"%s\": %s."
-
-#, c-format
-#~ msgid "%d of %d files successfully deleted."
-#~ msgstr "%d no %d failiem veiksmîgi izdzçsti."
-
-#~ msgid "XMMS: Files deleted"
-#~ msgstr "XMMS: Faili izdzçsti"
-
-#~ msgid "XMMS: Delete files?"
-#~ msgstr "XMMS: Dzçst failus?"
-
-#, c-format
-#~ msgid "Really delete %d files?"
-#~ msgstr "Tieðâm dzçst %d failus?"
-
-#, c-format
-#~ msgid "Really delete: \"%s\"?"
-#~ msgstr "Tieðâm dzçst: \"%s\"?"
 
 #, fuzzy
 #~ msgid "Effects plugins"
@@ -4320,9 +4504,6 @@ msgstr "OpenGL spektra analizators %s"
 
 #~ msgid "Song change"
 #~ msgstr "Dziemas maiòa"
-
-#~ msgid "Playlist end"
-#~ msgstr "Saraksta beigas"
 
 #~ msgid ""
 #~ "Shell-command to run when xmms changes song.  It can optionally include "
@@ -4345,14 +4526,8 @@ msgstr "OpenGL spektra analizators %s"
 #~ msgid "About..."
 #~ msgstr "Par..."
 
-#~ msgid "/Sort Selection"
-#~ msgstr "/Kârtot izvçli"
-
 #~ msgid " Close "
 #~ msgstr " Aizvçrt "
-
-#~ msgid "Alt"
-#~ msgstr "Alt"
 
 #~ msgid "Detect files by content (instead of file extention)"
 #~ msgstr "Meklçt failus pçs satura (nevis pçc paplaðinâjuma)"
@@ -4360,14 +4535,8 @@ msgstr "OpenGL spektra analizators %s"
 #~ msgid " (Remix)"
 #~ msgstr " (Remix)"
 
-#~ msgid "(Remix)"
-#~ msgstr "(Remix)"
-
 #~ msgid " (Cover)"
 #~ msgstr " (Cover)"
-
-#~ msgid "(Cover)"
-#~ msgstr "(Cover)"
 
 #~ msgid "Huffman decode error.\n"
 #~ msgstr "Huffman dekodera kïûda.\n"
