@@ -15,8 +15,6 @@
 void vis_host_control_init(void);
 void vis_host_control_shutdown(void);
 
-/* Enable or disable the registry entry at index; TRUE when the state
- * now matches the request. */
 gboolean vis_host_control_set_enabled(guint16 index, gboolean enabled);
 
 #endif
