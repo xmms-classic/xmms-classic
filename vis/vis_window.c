@@ -28,8 +28,15 @@ static void draw_frame(GtkDrawingArea *area, cairo_t *cr, int width,
 	cairo_save(cr);
 	cairo_scale(cr, (double) width / window->surface_width,
 		    (double) height / window->surface_height);
-	cairo_set_source_surface(cr, window->surface, 0, 0);
-	cairo_paint(cr);
+	{
+		cairo_pattern_t *pattern =
+			cairo_pattern_create_for_surface(window->surface);
+
+		cairo_pattern_set_filter(pattern, CAIRO_FILTER_NEAREST);
+		cairo_set_source(cr, pattern);
+		cairo_paint(cr);
+		cairo_pattern_destroy(pattern);
+	}
 	cairo_restore(cr);
 }
 
@@ -113,6 +120,21 @@ guint vis_window_width(VisWindow *window)
 guint vis_window_height(VisWindow *window)
 {
 	return window ? window->height : 0;
+}
+
+guint vis_window_add_tick(VisWindow *window, GtkTickCallback callback,
+			  gpointer data, GDestroyNotify destroy)
+{
+	if (!window)
+		return 0;
+	return gtk_widget_add_tick_callback(window->area, callback, data,
+					    destroy);
+}
+
+void vis_window_remove_tick(VisWindow *window, guint id)
+{
+	if (window && id)
+		gtk_widget_remove_tick_callback(window->area, id);
 }
 
 void vis_window_clear(VisWindow *window)

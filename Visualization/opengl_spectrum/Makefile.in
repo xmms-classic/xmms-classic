@@ -57,8 +57,9 @@ libLTLIBRARIES_INSTALL = $(INSTALL)
 LTLIBRARIES = $(lib_LTLIBRARIES)
 libogl_spectrum_la_DEPENDENCIES =
 am__libogl_spectrum_la_SOURCES_DIST = opengl_spectrum.c \
-	opengl_spectrum.h configure.c
-@HAVE_OPENGL_TRUE@am__objects_1 = opengl_spectrum.lo configure.lo
+	opengl_spectrum.h configure.c window.c runtime.h
+@HAVE_OPENGL_TRUE@am__objects_1 = opengl_spectrum.lo configure.lo \
+@HAVE_OPENGL_TRUE@	window.lo
 am_libogl_spectrum_la_OBJECTS = $(am__objects_1)
 libogl_spectrum_la_OBJECTS = $(am_libogl_spectrum_la_OBJECTS)
 @HAVE_OPENGL_TRUE@am_libogl_spectrum_la_rpath = -rpath $(libdir)
@@ -268,7 +269,7 @@ xmmsdir = @xmmsdir@
 @HAVE_OPENGL_TRUE@oglspectrumltlibs = libogl_spectrum.la
 @HAVE_OPENGL_FALSE@oglspectrumsources = 
 @HAVE_OPENGL_TRUE@oglspectrumsources = opengl_spectrum.c opengl_spectrum.h configure.c 
-EXTRA_DIST = opengl_spectrum.c configure.c opengl_spectrum.h
+EXTRA_DIST = opengl_spectrum.c configure.c opengl_spectrum.h window.c runtime.h
 lib_LTLIBRARIES = $(oglspectrumltlibs)
 libogl_spectrum_la_LDFLAGS = @PLUGIN_LDFLAGS@
 libogl_spectrum_la_LIBADD = @GTK_LIBS@ @OPENGL_LIBS@
@@ -345,6 +346,7 @@ distclean-compile:
 
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/configure.Plo@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/opengl_spectrum.Plo@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/window.Plo@am__quote@
 
 .c.o:
 @am__fastdepCC_TRUE@	if $(COMPILE) -MT $@ -MD -MP -MF "$(DEPDIR)/$*.Tpo" -c -o $@ $<; \

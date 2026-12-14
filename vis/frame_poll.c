@@ -1,24 +1,34 @@
 #include "frame_poll.h"
 
 #include <string.h>
+#include <sys/socket.h>
+#include <sys/time.h>
 #include <unistd.h>
 
 #include "libxmms/xmmsctrl.h"
+
+#define FRAME_POLL_TIMEOUT_MS 1000
 
 gboolean vis_frame_poll(gint session, guint16 wants, guint16 pcm_channels,
 			guint16 freq_channels, XmmsCtrlVisFrame *frame)
 {
 	XmmsCtrlVisRequest request = { wants, pcm_channels, freq_channels, 0 };
 	ServerPktHeader header;
+	struct timeval timeout = {
+		FRAME_POLL_TIMEOUT_MS / 1000,
+		(FRAME_POLL_TIMEOUT_MS % 1000) * 1000
+	};
 	gpointer reply = NULL;
 	gint fd;
 	gboolean ok = FALSE;
 
 	if (!frame)
 		return FALSE;
-	fd = xmms_connect_to_session(session);
+	fd = xmms_connect_to_session_timeout(session, FRAME_POLL_TIMEOUT_MS);
 	if (fd == -1)
 		return FALSE;
+	setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof (timeout));
+	setsockopt(fd, SOL_SOCKET, SO_SNDTIMEO, &timeout, sizeof (timeout));
 	if (xmms_ctrl_send_request(fd, CMD_VIS_FRAME, &request,
 				   sizeof (request)) &&
 	    xmms_ctrl_recv_reply(fd, &header, &reply) &&

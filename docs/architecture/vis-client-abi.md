@@ -31,6 +31,8 @@ sequenceDiagram
 - One command is one connection, like every other control-client command.
 - The poll is stateless: the client controls its own tick rate and can slow
   down on a loaded machine.
+- Connect, read, and write have a one-second timeout. A stalled core cannot
+  freeze the client window.
 - When the core is gone, the next connect fails and the host exits, closing
   its window. No registration hold is needed.
 - The frame reply mirrors the in-process vis data model: 512 PCM samples per
@@ -82,9 +84,10 @@ and channels alongside the buffers.
 3. Create and realize the window, then call `init()` with the host handle.
 4. Poll `CMD_VIS_FRAME` every `refresh_ms` (the visualizer's request,
    overridden by `--interval`, default 50 ms, clamped to 10–1000 ms) and call
-   `render()` for every reply. An empty frame clears the host surface before
-   `render()`, so a visualizer that ignores the flag cannot leave a stale frame
-   on screen.
+   `render()` for every reply. Polling runs on the drawing area's frame clock,
+   so a hidden or compositor-occluded window stops polling until it becomes
+   visible again. An empty frame clears the host surface before `render()`, so
+   a visualizer that ignores the flag cannot leave a stale frame on screen.
 5. On poll failure, quit the main loop; otherwise close the window and unload
    the module.
 

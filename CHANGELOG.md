@@ -39,7 +39,9 @@ for XMMS Classic.
   frames as an idle state, and exits when the player core goes away.
 - The OpenGL Spectrum analyzer is available as a client visualizer. It renders
   through EGL with no GLX or Xlib calls, presents RGBA frames to `xmms-vis`,
-  and uses the compositor for fullscreen. The in-process plugin is unchanged.
+  and uses the compositor for fullscreen. Resizing and hiding the window no
+  longer stall it. The in-process plugin also stops blocking on window resize
+  or when its window is obscured.
 
 ### Changed
 - The main-window menu now comes from one declaration table that feeds the

@@ -13,6 +13,10 @@ void vis_window_free(VisWindow *window);
 guint vis_window_width(VisWindow *window);
 guint vis_window_height(VisWindow *window);
 
+guint vis_window_add_tick(VisWindow *window, GtkTickCallback callback,
+			  gpointer data, GDestroyNotify destroy);
+void vis_window_remove_tick(VisWindow *window, guint id);
+
 void vis_window_clear(VisWindow *window);
 gboolean vis_window_present_rgba(gpointer user_data, const guint8 *pixels,
 				 guint width, guint height, guint stride);

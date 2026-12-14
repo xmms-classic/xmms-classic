@@ -15,7 +15,9 @@ typedef struct
 	VisHostPlugin *plugin;
 	VisWindow *window;
 	GMainLoop *loop;
-	guint timer;
+	guint tick_id;
+	guint refresh_ms;
+	gint64 last_poll;
 	gboolean initialized;
 }
 VisApp;
@@ -44,16 +46,25 @@ static void deliver_frame(VisApp *app, const XmmsCtrlVisFrame *wire)
 	vis_host_plugin_render(app->plugin, &frame);
 }
 
-static gboolean poll_frame(gpointer data)
+static gboolean poll_frame(GtkWidget *widget, GdkFrameClock *clock,
+			   gpointer data)
 {
 	VisApp *app = data;
 	const XmmsVisClient *info = vis_host_plugin_info(app->plugin);
 	XmmsCtrlVisFrame wire;
+	gint64 now;
 
+	(void) widget;
+	(void) clock;
+	now = g_get_monotonic_time();
+	if (app->last_poll &&
+	    now - app->last_poll < (gint64) app->refresh_ms * 1000)
+		return G_SOURCE_CONTINUE;
+	app->last_poll = now;
 	if (!vis_frame_poll(session_id, info->wants, info->pcm_channels,
 			    info->freq_channels, &wire))
 	{
-		app->timer = 0;
+		app->tick_id = 0;
 		g_main_loop_quit(app->loop);
 		return G_SOURCE_REMOVE;
 	}
@@ -78,10 +89,10 @@ static gboolean start_plugin(VisApp *app)
 
 static void cleanup(VisApp *app)
 {
-	if (app->timer)
+	if (app->tick_id)
 	{
-		g_source_remove(app->timer);
-		app->timer = 0;
+		vis_window_remove_tick(app->window, app->tick_id);
+		app->tick_id = 0;
 	}
 	if (app->initialized)
 		vis_host_plugin_cleanup(app->plugin);
@@ -170,7 +181,8 @@ int main(int argc, char **argv)
 	refresh_ms = interval_ms ? (guint) interval_ms :
 		     info->refresh_ms ? info->refresh_ms : 50;
 	refresh_ms = CLAMP(refresh_ms, 10, 1000);
-	app.timer = g_timeout_add(refresh_ms, poll_frame, &app);
+	app.refresh_ms = refresh_ms;
+	app.tick_id = vis_window_add_tick(app.window, poll_frame, &app, NULL);
 	g_main_loop_run(app.loop);
 
 	cleanup(&app);

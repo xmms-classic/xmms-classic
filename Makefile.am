@@ -129,6 +129,7 @@ EXTRA_DIST = \
 	tests/test-visclient.c \
 	tests/test-vis-launch.c \
 	tests/test-vis-opengl.c \
+	tests/test-opengl-resize.c \
 	tests/test-vis-server.c \
 	tests/test-vis-server.h \
 	tests/test-save-dialog.c \

@@ -1,7 +1,7 @@
 if HAVE_OPENGL
 
 oglspectrumltlibs = libogl_spectrum.la
-oglspectrumsources = opengl_spectrum.c opengl_spectrum.h configure.c 
+oglspectrumsources = opengl_spectrum.c opengl_spectrum.h configure.c window.c runtime.h
 
 else
 
@@ -10,7 +10,7 @@ oglspectrumsources =
 
 endif
 
-EXTRA_DIST = opengl_spectrum.c configure.c opengl_spectrum.h
+EXTRA_DIST = opengl_spectrum.c configure.c opengl_spectrum.h window.c runtime.h
 
 lib_LTLIBRARIES = $(oglspectrumltlibs)
 

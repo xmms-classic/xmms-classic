@@ -126,6 +126,19 @@ static void test_opengl_vis_client(void)
 	g_assert_cmpuint(pcm_channels, ==, 1);
 	g_assert_cmpuint(freq_channels, ==, 1);
 
+	XResizeWindow(display, window, 1024, 768);
+	XSync(display, False);
+	g_assert_true(wait_for_colour(display, window, TRUE));
+	g_assert_true(test_child_alive(host));
+
+	XUnmapWindow(display, window);
+	XSync(display, False);
+	g_usleep(300000);
+	XMapWindow(display, window);
+	XSync(display, False);
+	g_assert_true(wait_for_colour(display, window, TRUE));
+	g_assert_true(test_child_alive(host));
+
 	test_vis_server_set_valid(&server, FALSE);
 	g_assert_true(wait_for_colour(display, window, FALSE));
 

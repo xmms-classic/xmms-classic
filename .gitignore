@@ -60,6 +60,7 @@ autom4te.cache/
 /tests/test-visclient
 /tests/test-vis-launch
 /tests/test-vis-opengl
+/tests/test-opengl-resize
 /tests/fixture-vis-client.so
 /tests/test-golden-parity
 /tests/test-mpg123-fileinfo

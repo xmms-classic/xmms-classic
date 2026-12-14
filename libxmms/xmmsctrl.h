@@ -27,6 +27,7 @@ extern "C" {
 #endif
 
 gint xmms_connect_to_session(gint session);
+gint xmms_connect_to_session_timeout(gint session, gint timeout_ms);
 void xmms_remote_playlist(gint session, gchar ** list, gint num, gboolean enqueue);
 gint xmms_remote_get_version(gint session);
 void xmms_remote_playlist_add(gint session, GList * list);
