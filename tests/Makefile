@@ -6,9 +6,9 @@ CPPFLAGS += -I$(top_builddir) -I$(top_builddir)/xmms -I$(top_srcdir) -I$(top_src
 override CFLAGS += $(shell pkg-config --cflags gtk4)
 LDLIBS += $(shell pkg-config --libs gtk4)
 
-.PHONY: check clean test-bare-launch test-c-lint test-comment-guard test-file-length-guard test-intl-generated-sources test-package-recipes test-plugin-linkage test-release-tools test-prefplugin test-prefsclient test-prefs-config test-prefs-launch test-prefs-isolation test-visclient test-vis-launch test-vis-opengl test-vis-opengl-isolation test-opengl-resize test-opengl-quit test-eq-presets-isolation test-eq-preset-incomplete test-vis-redraw test-blur-scope-render test-menu-declaration
+.PHONY: check clean test-bare-launch test-c-lint test-comment-guard test-ensure-build test-file-length-guard test-intl-generated-sources test-package-recipes test-plugin-linkage test-release-tools test-prefplugin test-prefsclient test-prefs-config test-prefs-launch test-prefs-isolation test-visclient test-vis-launch test-vis-opengl test-vis-opengl-isolation test-opengl-resize test-opengl-quit test-eq-presets-isolation test-eq-preset-incomplete test-vis-redraw test-blur-scope-render test-menu-declaration
 
-check: test-bare-launch test-xentry test-util-header test-output-core test-output-drain test-output-convert test-filebrowser test-font-load test-equalizer-presets test-eq-preset-incomplete test-equalizer-window test-eq-state test-skinnedwin-chrome test-prefplugin test-prefsclient test-prefs-config test-prefs-launch test-prefs-isolation test-eq-presets-isolation test-ctrlserver test-ctrlserver-vis test-ctrlserver-registry test-vis-frame test-visclient test-vis-launch test-vis-opengl test-vis-opengl-isolation test-opengl-resize test-opengl-quit test-bitmap-font test-playlist-font-scale test-popup-position test-popup-interaction test-save-dialog test-menu-popup test-menu-declaration test-keyboard-shortcuts test-pluginenum test-outputplugin test-output-pacing test-alsa-volume test-mpg123-file-duration test-mpg123-fileinfo test-mpg123-stream-position test-hidpi-scale test-hidpi-startup test-dock-resnap test-playlist-wheel test-skinnedwin-layout test-app-icon test-golden-parity test-charset-repair test-playlist-model test-text-filter test-jtf-search test-ctrlproto test-disk-writer-naming test-vis-redraw test-blur-scope-render test-c-lint test-comment-guard test-file-length-guard test-intl-generated-sources test-package-recipes test-plugin-linkage test-release-tools
+check: test-bare-launch test-xentry test-util-header test-output-core test-output-drain test-output-convert test-filebrowser test-font-load test-equalizer-presets test-eq-preset-incomplete test-equalizer-window test-eq-state test-skinnedwin-chrome test-prefplugin test-prefsclient test-prefs-config test-prefs-launch test-prefs-isolation test-eq-presets-isolation test-ctrlserver test-ctrlserver-vis test-ctrlserver-registry test-vis-frame test-visclient test-vis-launch test-vis-opengl test-vis-opengl-isolation test-opengl-resize test-opengl-quit test-bitmap-font test-playlist-font-scale test-popup-position test-popup-interaction test-save-dialog test-menu-popup test-menu-declaration test-keyboard-shortcuts test-pluginenum test-outputplugin test-output-pacing test-alsa-volume test-mpg123-file-duration test-mpg123-fileinfo test-mpg123-stream-position test-hidpi-scale test-hidpi-startup test-dock-resnap test-playlist-wheel test-skinnedwin-layout test-app-icon test-golden-parity test-charset-repair test-playlist-model test-text-filter test-jtf-search test-ctrlproto test-disk-writer-naming test-vis-redraw test-blur-scope-render test-c-lint test-comment-guard test-ensure-build test-file-length-guard test-intl-generated-sources test-package-recipes test-plugin-linkage test-release-tools
 	./test-xentry
 	./test-util-header
 	./test-output-core
@@ -359,6 +359,9 @@ test-c-lint:
 
 test-comment-guard:
 	$(srcdir)/test-comment-guard.sh $(top_srcdir)
+
+test-ensure-build:
+	$(srcdir)/test-ensure-build.sh $(top_srcdir)
 
 test-file-length-guard:
 	$(srcdir)/test-file-length-guard.sh $(top_srcdir)

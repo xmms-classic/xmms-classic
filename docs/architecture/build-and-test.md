@@ -16,6 +16,7 @@ Primary sources:
 | Tests | [`tests/`](../../tests), [`tests/Makefile`](../../tests/Makefile) |
 | C lint | [`tools/run-c-lint.sh`](../../tools/run-c-lint.sh), [`tools/cppcheck-suppressions.txt`](../../tools/cppcheck-suppressions.txt) |
 | Comment ratio guard | [`tools/check-comment-ratio.py`](../../tools/check-comment-ratio.py), [`.beads/hooks/pre-push`](../../.beads/hooks/pre-push) |
+| Build freshness | [`tools/ensure-build.sh`](../../tools/ensure-build.sh), [`.beads/hooks/post-merge`](../../.beads/hooks/post-merge), [`.beads/hooks/post-checkout`](../../.beads/hooks/post-checkout), [`.beads/hooks/post-rewrite`](../../.beads/hooks/post-rewrite) |
 | File length guard | [`tools/check-file-length.py`](../../tools/check-file-length.py), [`tools/file-length-baseline.txt`](../../tools/file-length-baseline.txt) |
 | Packaging | [`packaging/debian/`](../../packaging/debian), [`tools/build-deb.sh`](../../tools/build-deb.sh) |
 | CI | [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) |
@@ -62,6 +63,18 @@ flowchart TB
     MAKE --> DIST[make dist / distcheck]
     MAKE --> DEB[make deb]
 ```
+
+### Build freshness after merges
+
+Git changes source files without rebuilding them. `.beads/hooks/post-merge`,
+`post-checkout` and `post-rewrite` call
+[`tools/ensure-build.sh`](../../tools/ensure-build.sh), which runs `make -q`
+and rebuilds only when the tree is out of date. When `Makefile` is missing it
+recreates the Makefiles from `config.status`, so saved `./configure` options
+still apply; a tree that was never configured is left for you to configure.
+This keeps the in-tree binary and the `.libs` plugins that `./xmms/xmms` loads
+in step with the checkout. A failed build prints the error, so fix it before
+launching the player. Set `XMMS_SKIP_BUILD_HOOK=1` to skip the rebuild.
 
 ### Runtime plugin locations
 

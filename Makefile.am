@@ -101,6 +101,7 @@ EXTRA_DIST = \
 	tests/test-skinnedwin-layout.c \
 	tests/test-c-lint.sh \
 	tests/test-comment-guard.sh \
+	tests/test-ensure-build.sh \
 	tests/test-file-length-guard.sh \
 	tests/test-intl-generated-sources.sh \
 	tests/test-keyboard-shortcuts.c \
@@ -156,6 +157,7 @@ EXTRA_DIST = \
 	tools/check-file-length.py \
 	tools/file-length-baseline.txt \
 	tools/run-c-lint.sh \
+	tools/ensure-build.sh \
 	tools/extract-release-notes.sh \
 	tools/generate-app-icon.py \
 	xmms.m4

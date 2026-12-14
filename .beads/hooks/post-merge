@@ -57,3 +57,11 @@ if command -v bd >/dev/null 2>&1; then
   if [ "$_bd_exit" -ne 0 ]; then exit "$_bd_exit"; fi
 fi
 # --- END BEADS INTEGRATION v1.3.2 ---
+
+# --- BEGIN XMMS BUILD FRESHNESS ---
+# Rebuild so ./xmms/xmms never loads objects or plugins from before the merge.
+if root=$(git rev-parse --show-toplevel 2>/dev/null) &&
+	[ -x "$root/tools/ensure-build.sh" ]; then
+	"$root/tools/ensure-build.sh" || exit $?
+fi
+# --- END XMMS BUILD FRESHNESS ---
