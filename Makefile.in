@@ -289,6 +289,7 @@ EXTRA_DIST = \
 	.github/ISSUE_TEMPLATE/bug_report.yml \
 	.github/ISSUE_TEMPLATE/config.yml \
 	.github/ISSUE_TEMPLATE/feature_request.yml \
+	.github/ISSUE_TEMPLATE/security_report.yml \
 	.github/pull_request_template.md \
 	.github/workflows/pages.yml \
 	.github/workflows/release-linux-packages.yml \

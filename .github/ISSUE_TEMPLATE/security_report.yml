@@ -1,0 +1,66 @@
+name: Security report
+description: Report a vulnerability in XMMS Classic
+title: "[Security]: "
+labels: [security]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Security reports are public issues, like every other report. See [SECURITY.md](https://github.com/xmms-classic/xmms-classic/blob/main/SECURITY.md) for the policy. Include enough detail to reproduce the problem, including a proof of concept when you have one.
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary
+      description: What is the vulnerability?
+    validations:
+      required: true
+  - type: textarea
+    id: affected
+    attributes:
+      label: Affected code and configuration
+      description: Which component is affected, and how is it configured?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce or proof of concept
+      placeholder: |
+        1. Configure with …
+        2. Run …
+        3. Observe …
+    validations:
+      required: true
+  - type: textarea
+    id: impact
+    attributes:
+      label: Expected impact
+      description: What can an attacker do, and under which conditions?
+    validations:
+      required: true
+  - type: input
+    id: revision
+    attributes:
+      label: Revision
+      description: Commit SHA, branch, or release used
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Operating system and compiler
+      placeholder: Ubuntu 24.04, gcc 14.2.0
+  - type: textarea
+    id: mitigation
+    attributes:
+      label: Proposed mitigation
+      description: Optional fix or hardening you have in mind.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues for this problem.
+          required: true
+        - label: I read SECURITY.md and understand this report is public.
+          required: true

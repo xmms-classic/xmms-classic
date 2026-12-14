@@ -47,6 +47,9 @@ for XMMS Classic.
   covered.
 
 ### Changed
+- Vulnerability reports now go to the public issue tracker like any other
+  report. `SECURITY.md` no longer asks for private contact, and the issue
+  templates include a dedicated security report form.
 - The README and the project website now open with a screencast GIF of the
   player, playlist, equalizer, OpenGL spectrum analyzer, spectrum analyzer and
   Blur scope instead of static window screenshots. The 2004 screenshot remains

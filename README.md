@@ -251,10 +251,10 @@ together and where to start reading.
 
 ## Contributing
 
-Report bugs and request features in the
-[issue tracker](https://github.com/xmms-classic/xmms-classic/issues). Do not post
-exploit details there; [SECURITY.md](SECURITY.md) explains how to report a
-vulnerability privately.
+Report bugs, request features, and vulnerabilities in the
+[issue tracker](https://github.com/xmms-classic/xmms-classic/issues). Every issue
+is public; [SECURITY.md](SECURITY.md) lists what a vulnerability report should
+contain.
 
 Before you open a pull request, build with `./configure` and
 `make -j"$(nproc)"` and run `make check`. User-visible changes belong under
