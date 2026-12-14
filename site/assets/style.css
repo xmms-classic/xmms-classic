@@ -354,26 +354,18 @@ a:hover {
 	font-weight: 700;
 }
 
-.windows {
-	display: grid;
-	grid-template-columns: repeat(2, minmax(0, 1fr));
-	gap: 0 clamp(1rem, 4.2vw, 3.125rem);
-	max-width: 71.875rem;
+.screencast {
+	max-width: 520px;
 	margin-inline: auto;
 }
 
-.windows__stack {
-	display: grid;
-}
-
-.windows img {
+.screencast img {
 	display: block;
 	width: 100%;
 	height: auto;
 }
 
-.windows figcaption {
-	grid-column: 1 / -1;
+.screencast figcaption {
 	margin-top: 1rem;
 	color: var(--text-faint);
 	font-size: 0.9rem;
@@ -680,11 +672,6 @@ kbd {
 }
 
 @media (max-width: 44rem) {
-	.windows {
-		grid-template-columns: 1fr;
-		gap: 1rem;
-	}
-
 	.brand {
 		display: none;
 	}

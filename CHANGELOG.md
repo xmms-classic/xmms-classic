@@ -47,6 +47,11 @@ for XMMS Classic.
   covered.
 
 ### Changed
+- The README and the project website now open with a screencast GIF of the
+  player, playlist, equalizer, OpenGL spectrum analyzer, spectrum analyzer and
+  Blur scope instead of static window screenshots. The 2004 screenshot remains
+  in the website's lineage section. The website no longer copies the window
+  captures from `tests/baselines/`.
 - The main-window menu now comes from one declaration table that feeds the
   menu, the actions, the keyboard shortcuts, and the saved startup state.
   The Main Window, Playlist Editor, and Graphical EQ entries now start checked
