@@ -18,6 +18,8 @@
 
 #include <glib.h>
 
+#include "vis_host_plugins.h"
+
 typedef gboolean (*VisHostSpawnFunc)(const gchar *host_path,
 				     gint session_id,
 				     const gchar *module_path,
@@ -35,8 +37,10 @@ gboolean vis_host_lifecycle_disable(const gchar *module_path);
 
 gboolean vis_host_lifecycle_enabled(const gchar *module_path);
 
-/* Test seams: replace the real spawn or kill; NULL restores the real
- * implementation. Only the lifecycle tests use these. */
+/* Launch the persisted enabled set; startup failures are logged only. */
+void vis_host_lifecycle_restore(const GList *registry);
+
+/* Test seams: replace the real spawn or kill; NULL restores it. */
 void vis_host_lifecycle_set_spawn_func(VisHostSpawnFunc func);
 void vis_host_lifecycle_set_kill_func(VisHostKillFunc func);
 

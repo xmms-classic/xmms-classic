@@ -20,6 +20,7 @@
 #include <unistd.h>
 
 #include "libxmms/configfile.h"
+#include "vis_host_plugins.h"
 
 #ifndef XMMS_VIS_BUILD_PATH
 #define XMMS_VIS_BUILD_PATH NULL
@@ -41,6 +42,7 @@ VisHostChild;
 
 static gint session_id;
 static gboolean shutting_down;
+static gboolean restoring;
 static GList *children;
 static VisHostSpawnFunc spawn_func;
 static VisHostKillFunc kill_func;
@@ -132,18 +134,26 @@ static gchar *stringify_enabled(void)
 	return list ? g_string_free(list, FALSE) : NULL;
 }
 
+static gchar *config_file_path(void)
+{
+	return g_strconcat(g_get_home_dir(), "/.xmms/config", NULL);
+}
+
 /* The player core is the sole writer of the configuration file
  * (ADR 0006). The enabled set rides one key there, mirroring the
  * legacy enabled_vplugins conventions: comma-separated basenames,
  * removed when the set is empty. */
 static void persist_enabled_set(void)
 {
-	gchar *filename = g_strconcat(g_get_home_dir(), "/.xmms/config",
-				      NULL);
-	gchar *directory = g_path_get_dirname(filename);
+	gchar *filename;
+	gchar *directory;
 	ConfigFile *cfgfile;
 	gchar *list;
 
+	if (restoring)
+		return;
+	filename = config_file_path();
+	directory = g_path_get_dirname(filename);
 	g_mkdir_with_parents(directory, 0700);
 	cfgfile = xmms_cfg_open_file(filename);
 	if (!cfgfile)
@@ -240,6 +250,7 @@ void vis_host_lifecycle_init(gint new_session_id)
 	children = NULL;
 	session_id = new_session_id;
 	shutting_down = FALSE;
+	restoring = FALSE;
 }
 
 void vis_host_lifecycle_shutdown(void)
@@ -281,6 +292,73 @@ gboolean vis_host_lifecycle_enable(const gchar *module_path, GError **error)
 	children = g_list_append(children, child);
 	persist_enabled_set();
 	return TRUE;
+}
+
+static const VisHostPluginEntry *find_entry(const GList *registry,
+					    const gchar *name)
+{
+	const GList *node;
+
+	for (node = registry; node; node = node->next)
+	{
+		const VisHostPluginEntry *entry = node->data;
+
+		if (!strcmp(module_basename(entry->path), name))
+			return entry;
+	}
+	return NULL;
+}
+
+/* Launch every plugin the config remembers as enabled; call after the
+ * registry scan and vis_host_lifecycle_init(). Failures are logged
+ * only and the rest of the set still launches. The remembered set
+ * keeps its names so a missing or failing plugin is retried later. */
+void vis_host_lifecycle_restore(const GList *registry)
+{
+	gchar *filename = config_file_path();
+	ConfigFile *cfgfile;
+	gchar *list = NULL;
+	gchar **names;
+	gint i;
+
+	cfgfile = xmms_cfg_open_file(filename);
+	g_free(filename);
+	if (!cfgfile)
+		return;
+	if (!xmms_cfg_read_string(cfgfile, "xmms",
+				  "enabled_vis_host_plugins", &list))
+		list = NULL;
+	xmms_cfg_free(cfgfile);
+	if (!list)
+		return;
+
+	names = g_strsplit(list, ",", -1);
+	g_free(list);
+	restoring = TRUE;
+	for (i = 0; names[i]; i++)
+	{
+		const VisHostPluginEntry *entry;
+		GError *error = NULL;
+		gchar *name = g_strstrip(names[i]);
+
+		if (!*name)
+			continue;
+		entry = find_entry(registry, name);
+		if (!entry)
+		{
+			g_warning("vis host plugin %s is not installed",
+				  name);
+			continue;
+		}
+		if (!vis_host_lifecycle_enable(entry->path, &error))
+		{
+			g_warning("vis host plugin %s (%s): %s",
+				  entry->description, name, error->message);
+			g_error_free(error);
+		}
+	}
+	restoring = FALSE;
+	g_strfreev(names);
 }
 
 gboolean vis_host_lifecycle_disable(const gchar *module_path)
