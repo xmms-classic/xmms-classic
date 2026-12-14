@@ -106,3 +106,4 @@ xmms/vis.c
 xmms/visualization.c
 xmms/widget.c
 vis/main.c
+vis/opengl_spectrum/opengl_spectrum.c

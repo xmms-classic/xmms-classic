@@ -79,6 +79,8 @@ dnl so every Makefile.am continues to work unchanged.
 PKG_PROG_PKG_CONFIG
 PKG_CHECK_MODULES([GTK], [gtk4 >= 4.10],,
 	[AC_MSG_ERROR([*** GTK4 >= 4.10 not installed - please install first ***])])
+PKG_CHECK_MODULES([GLIB], [glib-2.0 >= 2.66],,
+	[AC_MSG_ERROR([*** GLib >= 2.66 not installed - please install first ***])])
 AC_PATH_PROG([XMMS_PATH],[xmms],[no])
 
 
@@ -208,6 +210,30 @@ else
 fi
 AC_SUBST([OPENGL_LIBS])
 AM_CONDITIONAL([HAVE_OPENGL], [test "x$have_opengl" = "xyes"])
+
+have_opengl_egl=no
+have_wayland_client=no
+OPENGL_EGL_LIBS=
+if test "x$have_opengl" = "xyes"; then
+	have_opengl_egl=yes
+	AC_COMPILE_IFELSE([AC_LANG_PROGRAM([[
+#include <EGL/egl.h>
+#include <EGL/eglext.h>
+]], [[(void) 0;]])],,[have_opengl_egl=no])
+	if test "x$have_opengl_egl" = "xyes"; then
+		AC_CHECK_LIB([EGL],[eglGetDisplay],[OPENGL_EGL_LIBS="-lEGL"],[have_opengl_egl=no])
+	fi
+	if test "x$have_opengl_egl" = "xyes"; then
+		PKG_CHECK_MODULES([WAYLAND_CLIENT], [wayland-client], [have_wayland_client=yes], [have_wayland_client=no])
+		if test "x$have_wayland_client" = "xyes"; then
+			AC_DEFINE([HAVE_WAYLAND_CLIENT], [1], [Define to 1 to use the Wayland EGL platform])
+		fi
+	fi
+fi
+AC_SUBST([OPENGL_EGL_LIBS])
+AM_CONDITIONAL([HAVE_OPENGL_EGL], [test "x$have_opengl_egl" = "xyes"])
+VIS_CLIENT_LDFLAGS='-module -avoid-version -export-symbols-regex "xmms_vis_client_info"'
+AC_SUBST([VIS_CLIENT_LDFLAGS])
 
 
 dnl ***
@@ -490,6 +516,7 @@ Visualization/opengl_spectrum/Makefile
 wmxmms/Makefile
 prefs/Makefile
 vis/Makefile
+vis/opengl_spectrum/Makefile
 po/Makefile.in
 intl/Makefile],
 [chmod +x xmms-config])
@@ -505,6 +532,8 @@ echo "  Build ALSA plugin:          $have_alsa"
 echo "  Build mikmod plugin:        $have_mikmod"
 echo "  Build Ogg Vorbis plugin:    $have_oggvorbis"
 echo "  Build OpenGL plugins:       $have_opengl"
+echo "  Build OpenGL vis client:    $have_opengl_egl"
+echo "  Wayland EGL in vis client:  $have_wayland_client"
 echo "  Pthread flag:               $PTHREAD_LIBS"
 echo "  Use one plugin dir:         $enable_one_plugin_dir"
 echo "  Allow user plugin dir:      $enable_user_plugin_dir"

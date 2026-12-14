@@ -40,10 +40,32 @@ static gboolean close_requested(GtkWindow *widget, gpointer data)
 	return TRUE;
 }
 
+static gboolean key_pressed(GtkEventControllerKey *controller, guint keyval,
+			    guint keycode, GdkModifierType state, gpointer data)
+{
+	VisWindow *window = data;
+	GtkWindow *gtk_window = GTK_WINDOW(window->window);
+	gboolean fullscreen = gtk_window_is_fullscreen(gtk_window);
+
+	(void) controller;
+	(void) keycode;
+	(void) state;
+	if (keyval != GDK_KEY_F11 && keyval != GDK_KEY_Escape)
+		return FALSE;
+	if (keyval == GDK_KEY_Escape && !fullscreen)
+		return FALSE;
+	if (fullscreen)
+		gtk_window_unfullscreen(gtk_window);
+	else
+		gtk_window_fullscreen(gtk_window);
+	return TRUE;
+}
+
 VisWindow *vis_window_new(GMainLoop *loop, const gchar *title,
 			  guint width, guint height)
 {
 	VisWindow *window = g_new0(VisWindow, 1);
+	GtkEventController *keys;
 
 	window->loop = loop;
 	window->width = width ? width : 320;
@@ -58,6 +80,9 @@ VisWindow *vis_window_new(GMainLoop *loop, const gchar *title,
 	gtk_window_set_child(GTK_WINDOW(window->window), window->area);
 	g_signal_connect(window->window, "close-request",
 			 G_CALLBACK(close_requested), loop);
+	keys = gtk_event_controller_key_new();
+	g_signal_connect(keys, "key-pressed", G_CALLBACK(key_pressed), window);
+	gtk_widget_add_controller(window->window, keys);
 	return window;
 }
 

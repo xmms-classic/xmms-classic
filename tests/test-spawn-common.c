@@ -237,6 +237,19 @@ gboolean test_child_alive(GPid child)
 	return waitpid(child, &status, WNOHANG) == 0;
 }
 
+gboolean test_wait_child_exits(GPid child)
+{
+	guint attempt;
+
+	for (attempt = 0; attempt < WINDOW_WAIT_ATTEMPTS; attempt++)
+	{
+		if (!test_child_alive(child))
+			return TRUE;
+		g_usleep(WINDOW_WAIT_DELAY_US);
+	}
+	return FALSE;
+}
+
 void test_remove_tree(const gchar *path)
 {
 	GDir *directory;

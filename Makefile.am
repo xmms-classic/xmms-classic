@@ -1,6 +1,6 @@
 AUTOMAKE_OPTIONS = foreign
 
-SUBDIRS = intl libxmms xmms Output Input Effect General Visualization wmxmms prefs vis po
+SUBDIRS = intl libxmms xmms Output Input Effect General Visualization wmxmms prefs vis vis/opengl_spectrum po
 
 bin_SCRIPTS = xmms-config
 
@@ -128,6 +128,7 @@ EXTRA_DIST = \
 	tests/test-prefs-launch.c \
 	tests/test-visclient.c \
 	tests/test-vis-launch.c \
+	tests/test-vis-opengl.c \
 	tests/test-vis-server.c \
 	tests/test-vis-server.h \
 	tests/test-save-dialog.c \

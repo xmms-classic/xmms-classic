@@ -88,9 +88,14 @@ and channels alongside the buffers.
 5. On poll failure, quit the main loop; otherwise close the window and unload
    the module.
 
+The host owns the window, so fullscreen is a host concern: `F11` toggles
+`gtk_window_fullscreen()`, and `Escape` leaves fullscreen. The compositor
+chooses the mode; the host never touches XRandR or the legacy video-mode
+switching code.
+
 The host is installed as `xmms-vis` by the normal build. Other processes can
-launch it directly; a future menu entry or visualizer port supplies the
-module path.
+launch it directly; the module path is the only argument a visualizer port
+needs to supply.
 
 ## 5. Writing a visualizer
 
@@ -101,3 +106,16 @@ module path.
    linked, only the callbacks in `XmmsVisClientHost`.
 5. Test it with `tests/fixture-vis-client.c` as a reference and the host
    lifecycle test as a harness.
+
+## 6. Reference client: OpenGL Spectrum analyzer
+
+`vis/opengl_spectrum/` builds `libopengl_spectrum_vis.so`, the first
+client-side visualizer. It is installed under
+`$(plugindir)/VisClient` and loads through `xmms-vis`. It asks only for
+frequency data, renders the rotating bars offscreen through EGL, reads the
+pixels back as RGBA, and hands them to `present_rgba()`. It opens the
+compositor's Wayland display and uses `EGL_PLATFORM_WAYLAND_KHR` when
+`WAYLAND_DISPLAY` is set, falls back to the EGL default display on X11, and
+uses Mesa's surfaceless platform when neither is available. The module uses no
+GLX and no Xlib calls. The in-process `Visualization/opengl_spectrum` plugin
+keeps its X11/GLX path and stays available to the core.
