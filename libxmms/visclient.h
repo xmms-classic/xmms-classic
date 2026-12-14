@@ -13,6 +13,7 @@
 #define XMMS_VISCLIENT_H
 
 #include <glib.h>
+#include <gmodule.h>
 
 G_BEGIN_DECLS
 
@@ -72,6 +73,15 @@ XmmsVisClient;
 
 /* Every client visualizer exports exactly this symbol. */
 const XmmsVisClient *xmms_vis_client_info(void);
+
+/* Shared descriptor rules with the player core registry. */
+gboolean xmms_vis_client_descriptor_valid(const XmmsVisClient *info);
+
+/* Open a module, validate its descriptor, and return it; on failure
+ * NULL with error set. */
+const XmmsVisClient *xmms_vis_client_module_open(const gchar *path,
+						 GModule **module,
+						 GError **error);
 
 G_END_DECLS
 

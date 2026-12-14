@@ -4,8 +4,8 @@
 #include "i18n.h"
 
 static PrefsClient *plugin_client;
-static GPtrArray *plugin_entries[5];
-static GList *plugin_views[5];
+static GPtrArray *plugin_entries[6];
+static GList *plugin_views[6];
 
 static guint16 plugin_category(PrefPluginKind kind)
 {
@@ -21,6 +21,8 @@ static guint16 plugin_category(PrefPluginKind kind)
 		return XMMS_CTRL_PLUGIN_VIS;
 	case PREF_PLUGIN_EFFECT:
 		return XMMS_CTRL_PLUGIN_EFFECT;
+	case PREF_PLUGIN_VIS_CLIENT:
+		return XMMS_CTRL_PLUGIN_VIS_CLIENT;
 	}
 	return XMMS_CTRL_PLUGIN_INPUT;
 }
@@ -62,7 +64,7 @@ gboolean prefs_plugin_init(PrefsClient *client)
 	gboolean ok = TRUE;
 
 	plugin_client = client;
-	for (kind = PREF_PLUGIN_INPUT; kind <= PREF_PLUGIN_EFFECT; kind++)
+	for (kind = PREF_PLUGIN_INPUT; kind <= PREF_PLUGIN_VIS_CLIENT; kind++)
 	{
 		clear_entries(kind);
 		if (!prefs_plugin_refresh(kind))
@@ -176,6 +178,21 @@ static GList *effect_list(void)
 	return plugin_list(PREF_PLUGIN_EFFECT);
 }
 
+static GList *vis_client_list(void)
+{
+	return plugin_list(PREF_PLUGIN_VIS_CLIENT);
+}
+
+static void vis_reload(void)
+{
+	prefs_plugin_refresh(PREF_PLUGIN_VIS);
+}
+
+static void vis_client_reload(void)
+{
+	prefs_plugin_refresh(PREF_PLUGIN_VIS_CLIENT);
+}
+
 static gboolean input_enabled(gint index)
 {
 	return plugin_enabled(index, PREF_PLUGIN_INPUT);
@@ -254,6 +271,16 @@ static void effect_configure(gint index)
 static void effect_about(gint index)
 {
 	plugin_about(index, PREF_PLUGIN_EFFECT);
+}
+
+static gboolean vis_client_enabled(gint index)
+{
+	return plugin_enabled(index, PREF_PLUGIN_VIS_CLIENT);
+}
+
+static void vis_client_set_enabled(gint index, gboolean enabled)
+{
+	plugin_set_enabled(index, enabled, PREF_PLUGIN_VIS_CLIENT);
 }
 
 static void output_configure(gint index)
@@ -357,6 +384,7 @@ static const PrefPluginOps vis_ops = {
 	.marker = PREF_MARK_ENABLED,
 	.has_enable = TRUE,
 	.list = vis_list,
+	.reload = vis_reload,
 	.description = plugin_description,
 	.has_configure = plugin_has_configure,
 	.has_about = plugin_has_about,
@@ -364,6 +392,19 @@ static const PrefPluginOps vis_ops = {
 	.set_enabled = vis_set_enabled,
 	.configure = vis_configure,
 	.about = vis_about,
+};
+
+static const PrefPluginOps vis_client_ops = {
+	.frame_title = N_("Wayland visualization plugins"),
+	.list_spacing = 10,
+	.container = PREF_CONTAINER_LIST,
+	.marker = PREF_MARK_NONE,
+	.has_enable = TRUE,
+	.list = vis_client_list,
+	.reload = vis_client_reload,
+	.description = plugin_description,
+	.enabled = vis_client_enabled,
+	.set_enabled = vis_client_set_enabled,
 };
 
 static const PrefPluginOps effect_ops = {
@@ -396,6 +437,8 @@ const PrefPluginOps *prefs_plugin_ops(PrefPluginKind kind)
 		return &vis_ops;
 	case PREF_PLUGIN_EFFECT:
 		return &effect_ops;
+	case PREF_PLUGIN_VIS_CLIENT:
+		return &vis_client_ops;
 	}
 	return NULL;
 }

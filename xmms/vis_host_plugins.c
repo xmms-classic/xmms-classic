@@ -1,0 +1,131 @@
+/*  XMMS - Cross-platform multimedia player
+ *
+ *  Registry of installed vis host plugins. The core dlopens each vis
+ *  client module found in the plugin directories, reads its descriptor
+ *  through the shared vis client library, and lists the accepted ones
+ *  for the control protocol. The descriptors' strings are copied out
+ *  and the modules are closed again: nothing from them ever runs in
+ *  the core, because the vis client host owns the module lifecycle
+ *  (ADR 0007).
+ *
+ *  This program is free software; you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation; either version 2 of the License, or
+ *  (at your option) any later version.
+ */
+#include "vis_host_plugins.h"
+
+#include <gmodule.h>
+#include <string.h>
+
+#include "libxmms/visclient.h"
+
+static GList *entries;
+
+static gint entry_compare(gconstpointer a, gconstpointer b)
+{
+	const VisHostPluginEntry *ap = a, *bp = b;
+
+	return strcasecmp(ap->description, bp->description);
+}
+
+static void entry_free(gpointer data)
+{
+	VisHostPluginEntry *entry = data;
+
+	g_free(entry->path);
+	g_free(entry->description);
+	g_free(entry);
+}
+
+static void add_module(const gchar *path)
+{
+	GModule *module = NULL;
+	GError *error = NULL;
+	const XmmsVisClient *info;
+	VisHostPluginEntry *entry;
+
+	info = xmms_vis_client_module_open(path, &module, &error);
+	if (!info)
+	{
+		/* One bad module must not stop the scan. */
+		g_error_free(error);
+		return;
+	}
+	entry = g_new0(VisHostPluginEntry, 1);
+	entry->path = g_strdup(path);
+	entry->description = g_strdup(info->description);
+	g_module_close(module);
+	entries = g_list_insert_sorted(entries, entry, entry_compare);
+}
+
+static void scan_dir(const gchar *dirname)
+{
+	GDir *dir = g_dir_open(dirname, 0, NULL);
+	const gchar *name;
+
+	if (!dir)
+		return;
+	while ((name = g_dir_read_name(dir)))
+	{
+		gchar *path;
+
+		if (!strcmp(name, ".") || !strcmp(name, ".."))
+			continue;
+		path = g_build_filename(dirname, name, NULL);
+		add_module(path);
+		g_free(path);
+	}
+	g_dir_close(dir);
+}
+
+/* The build tree lays vis client modules out as vis/<plugin>/.libs,
+ * mirroring how pluginenum.c scans the rest of the tree. */
+static void scan_build_tree(void)
+{
+	GDir *dir = g_dir_open(BUILD_PLUGIN_DIR "/vis", 0, NULL);
+	const gchar *name;
+
+	if (!dir)
+		return;
+	while ((name = g_dir_read_name(dir)))
+	{
+		gchar *libs;
+
+		if (!strcmp(name, ".") || !strcmp(name, ".."))
+			continue;
+		libs = g_build_filename(BUILD_PLUGIN_DIR, "vis", name,
+					".libs", NULL);
+		scan_dir(libs);
+		g_free(libs);
+	}
+	g_dir_close(dir);
+}
+
+void vis_host_plugins_scan(void)
+{
+	g_list_free_full(entries, entry_free);
+	entries = NULL;
+
+#ifndef DISABLE_USER_PLUGIN_DIR
+	{
+		gchar *dir = g_strconcat(g_get_home_dir(),
+					 "/.xmms/Plugins/VisClient", NULL);
+
+		scan_dir(dir);
+		g_free(dir);
+	}
+#endif
+#ifdef BUILD_PLUGIN_DIR
+	/* Same gate as pluginenum.c: the build tree only counts when the
+	 * install prefix does not. */
+	if (!g_file_test(PLUGIN_DIR, G_FILE_TEST_IS_DIR))
+		scan_build_tree();
+#endif
+	scan_dir(PLUGIN_DIR "/VisClient");
+}
+
+GList *vis_host_plugins_list(void)
+{
+	return entries;
+}

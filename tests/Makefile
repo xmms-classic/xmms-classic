@@ -6,9 +6,9 @@ CPPFLAGS += -I$(top_builddir) -I$(top_builddir)/xmms -I$(top_srcdir) -I$(top_src
 override CFLAGS += $(shell pkg-config --cflags gtk4)
 LDLIBS += $(shell pkg-config --libs gtk4)
 
-.PHONY: check clean test-bare-launch test-c-lint test-comment-guard test-ensure-build test-file-length-guard test-intl-generated-sources test-package-recipes test-plugin-linkage test-release-tools test-prefplugin test-prefsclient test-prefs-config test-prefs-launch test-prefs-isolation test-visclient test-vis-launch test-vis-opengl test-vis-opengl-isolation test-opengl-resize test-opengl-quit test-eq-presets-isolation test-eq-preset-incomplete test-vis-redraw test-blur-scope-render test-menu-declaration
+.PHONY: check clean test-bare-launch test-c-lint test-comment-guard test-ensure-build test-file-length-guard test-intl-generated-sources test-package-recipes test-plugin-linkage test-release-tools test-prefplugin test-prefplugin-buttons test-prefplugin-poll test-prefsclient test-prefs-config test-prefs-launch test-prefs-isolation test-visclient test-vis-launch test-vis-opengl test-vis-opengl-isolation test-opengl-resize test-opengl-quit test-eq-presets-isolation test-eq-preset-incomplete test-vis-redraw test-blur-scope-render test-menu-declaration test-vis-host-plugin test-vis-host-plugins test-vis-host-plugins-empty test-prefplugin-vis-client test-vis-host-lifecycle test-vis-host-restore test-vis-host-toggle test-vis-host-early-exit
 
-check: test-bare-launch test-xentry test-util-header test-output-core test-output-drain test-output-convert test-filebrowser test-font-load test-equalizer-presets test-eq-preset-incomplete test-equalizer-window test-eq-state test-skinnedwin-chrome test-prefplugin test-prefsclient test-prefs-config test-prefs-launch test-prefs-isolation test-eq-presets-isolation test-ctrlserver test-ctrlserver-vis test-ctrlserver-registry test-vis-frame test-visclient test-vis-launch test-vis-opengl test-vis-opengl-isolation test-opengl-resize test-opengl-quit test-bitmap-font test-playlist-font-scale test-popup-position test-popup-interaction test-save-dialog test-menu-popup test-menu-declaration test-keyboard-shortcuts test-pluginenum test-outputplugin test-output-pacing test-alsa-volume test-mpg123-file-duration test-mpg123-fileinfo test-mpg123-stream-position test-hidpi-scale test-hidpi-startup test-dock-resnap test-playlist-wheel test-skinnedwin-layout test-app-icon test-golden-parity test-charset-repair test-playlist-model test-text-filter test-jtf-search test-ctrlproto test-disk-writer-naming test-vis-redraw test-blur-scope-render test-c-lint test-comment-guard test-ensure-build test-file-length-guard test-intl-generated-sources test-package-recipes test-plugin-linkage test-release-tools
+check: test-bare-launch test-xentry test-util-header test-output-core test-output-drain test-output-convert test-filebrowser test-font-load test-equalizer-presets test-eq-preset-incomplete test-equalizer-window test-eq-state test-skinnedwin-chrome test-prefplugin test-prefplugin-vis-client test-prefplugin-poll test-prefplugin-buttons test-prefsclient test-prefs-config test-prefs-launch test-prefs-isolation test-eq-presets-isolation test-ctrlserver test-ctrlserver-vis test-ctrlserver-registry test-vis-frame test-visclient test-vis-host-plugin test-vis-host-plugins test-vis-host-plugins-empty test-vis-host-lifecycle test-vis-host-restore test-vis-launch test-vis-host-toggle test-vis-host-early-exit test-vis-opengl test-vis-opengl-isolation test-opengl-resize test-opengl-quit test-bitmap-font test-playlist-font-scale test-popup-position test-popup-interaction test-save-dialog test-menu-popup test-menu-declaration test-keyboard-shortcuts test-pluginenum test-outputplugin test-output-pacing test-alsa-volume test-mpg123-file-duration test-mpg123-fileinfo test-mpg123-stream-position test-hidpi-scale test-hidpi-startup test-dock-resnap test-playlist-wheel test-skinnedwin-layout test-app-icon test-golden-parity test-charset-repair test-playlist-model test-text-filter test-jtf-search test-ctrlproto test-disk-writer-naming test-vis-redraw test-blur-scope-render test-c-lint test-comment-guard test-ensure-build test-file-length-guard test-intl-generated-sources test-package-recipes test-plugin-linkage test-release-tools
 	./test-xentry
 	./test-util-header
 	./test-output-core
@@ -21,6 +21,9 @@ check: test-bare-launch test-xentry test-util-header test-output-core test-outpu
 	./test-equalizer-window
 	./test-eq-state
 	./test-prefplugin
+	./test-prefplugin-vis-client
+	./test-prefplugin-poll
+	./test-prefplugin-buttons
 	./test-prefsclient
 	./test-prefs-config
 	./test-prefs-launch
@@ -60,7 +63,14 @@ check: test-bare-launch test-xentry test-util-header test-output-core test-outpu
 	./test-ctrlserver-registry
 	./test-vis-frame
 	./test-visclient
+	./test-vis-host-plugin
+	./test-vis-host-plugins
+	./test-vis-host-plugins-empty
+	./test-vis-host-lifecycle
+	./test-vis-host-restore
 	./test-vis-launch
+	./test-vis-host-toggle
+	./test-vis-host-early-exit
 	@if [ -f "$(top_builddir)/vis/opengl_spectrum/.libs/libopengl_spectrum_vis.so" ]; then \
 		./test-vis-opengl; \
 	else \
@@ -115,6 +125,15 @@ test-skinnedwin-chrome: $(srcdir)/test-skinnedwin-chrome.c $(top_srcdir)/xmms/sk
 test-prefplugin: $(srcdir)/test-prefplugin.c $(top_srcdir)/prefs/prefplugin.c $(top_srcdir)/prefs/prefplugin.h
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-prefplugin.c $(top_srcdir)/prefs/prefplugin.c $(LDLIBS)
 
+test-prefplugin-vis-client: $(srcdir)/test-prefplugin-vis-client.c $(top_srcdir)/prefs/prefplugin.c $(top_srcdir)/prefs/prefplugin.h
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-prefplugin-vis-client.c $(top_srcdir)/prefs/prefplugin.c $(LDLIBS)
+
+test-prefplugin-poll: $(srcdir)/test-prefplugin-poll.c $(top_srcdir)/prefs/prefplugin.c $(top_srcdir)/prefs/prefplugin.h
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-prefplugin-poll.c $(top_srcdir)/prefs/prefplugin.c $(LDLIBS)
+
+test-prefplugin-buttons: $(srcdir)/test-prefplugin-buttons.c $(top_srcdir)/prefs/prefplugin.c $(top_srcdir)/prefs/prefplugin.h
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-prefplugin-buttons.c $(top_srcdir)/prefs/prefplugin.c $(LDLIBS)
+
 test-prefsclient: override CPPFLAGS += -DHAVE_CONFIG_H
 test-prefsclient: $(srcdir)/test-prefsclient.c $(top_srcdir)/prefs/prefs_client.c $(top_srcdir)/prefs/prefs_client.h $(top_srcdir)/libxmms/ctrlproto.c $(top_srcdir)/libxmms/ctrlproto.h $(top_srcdir)/libxmms/xmmsctrl.c $(top_srcdir)/libxmms/xmmsctrl_commands.c $(top_srcdir)/libxmms/xmmsctrl_internal.c
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-prefsclient.c $(top_srcdir)/prefs/prefs_client.c $(top_srcdir)/libxmms/ctrlproto.c $(top_srcdir)/libxmms/xmmsctrl.c $(top_srcdir)/libxmms/xmmsctrl_commands.c $(top_srcdir)/libxmms/xmmsctrl_internal.c $(LDLIBS) -pthread -lm
@@ -135,14 +154,101 @@ test-prefs-isolation:
 $(top_builddir)/tests/fixture-vis-client.so: $(srcdir)/fixture-vis-client.c $(top_srcdir)/libxmms/visclient.h
 	$(CC) $(CPPFLAGS) $(CFLAGS) -fPIC -shared -o $@ $(srcdir)/fixture-vis-client.c $(LDLIBS)
 
+$(top_builddir)/tests/fixture-vis-client-invalid.so: $(srcdir)/fixture-vis-client-invalid.c $(top_srcdir)/libxmms/visclient.h
+	$(CC) $(CPPFLAGS) $(CFLAGS) -fPIC -shared -o $@ $(srcdir)/fixture-vis-client-invalid.c $(LDLIBS)
+
+$(top_builddir)/tests/fixture-vis-client-nosym.so: $(srcdir)/fixture-vis-client-nosym.c
+	$(CC) $(CPPFLAGS) $(CFLAGS) -fPIC -shared -o $@ $(srcdir)/fixture-vis-client-nosym.c $(LDLIBS)
+
+# Descriptor validation is shared between the vis client host and the
+# player core scan (xmms-classic-ji4.1); the same fixture modules feed
+# both seams.
+test-vis-host-plugin: override CPPFLAGS += -DHAVE_CONFIG_H
+test-vis-host-plugin: override CFLAGS += -DVIS_FIXTURE=\"$(top_builddir)/tests/fixture-vis-client.so\" -DVIS_INVALID_FIXTURE=\"$(top_builddir)/tests/fixture-vis-client-invalid.so\" -DVIS_NOSYM_FIXTURE=\"$(top_builddir)/tests/fixture-vis-client-nosym.so\"
+test-vis-host-plugin: $(srcdir)/test-vis-host-plugin.c $(top_srcdir)/vis/vis_host.c $(top_srcdir)/vis/vis_host.h $(top_srcdir)/libxmms/visclient.c $(top_srcdir)/libxmms/visclient.h $(top_builddir)/tests/fixture-vis-client.so $(top_builddir)/tests/fixture-vis-client-invalid.so $(top_builddir)/tests/fixture-vis-client-nosym.so
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-vis-host-plugin.c $(top_srcdir)/vis/vis_host.c $(top_srcdir)/libxmms/visclient.c $(LDLIBS) -lgmodule-2.0
+
+# The player core's vis host plugin registry scan (xmms-classic-ji4.1):
+# fixture modules laid out the way the build tree lays them out, under
+# vis/<plugin>/.libs, plus a garbage file that must be skipped quietly.
+# A dedicated module for the user-directory scan: it is symlinked into
+# the scratch home's VisClient directory.
+vis-scan-plugins/home/.libs/libhome.so:
+	mkdir -p $(dir $@)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -fPIC -shared -o $@ -DFIXTURE_NAME='"Home fixture"' -DFIXTURE_DESCRIPTION='"Home fixture visualizer"' $(srcdir)/fixture-vis-client.c $(LDLIBS)
+
+test-vis-host-plugins: override CPPFLAGS += -DHAVE_CONFIG_H -DBUILD_PLUGIN_DIR=\"$(CURDIR)/vis-scan-plugins\" -DPLUGIN_DIR=\"/nonexistent\" -DSCAN_FIXTURE=\"$(CURDIR)/vis-scan-plugins/home/.libs/libhome.so\"
+test-vis-host-plugins: $(srcdir)/test-vis-host-plugins.c $(top_srcdir)/xmms/vis_host_plugins.c $(top_srcdir)/xmms/vis_host_plugins.h $(top_srcdir)/libxmms/visclient.c $(top_srcdir)/libxmms/visclient.h vis-scan-plugins/vis/alpha/.libs/libalpha.so vis-scan-plugins/vis/zulu/.libs/libzulu.so vis-scan-plugins/vis/broken/.libs/libbroken.so vis-scan-plugins/vis/nosym/.libs/libnosym.so vis-scan-plugins/vis/nosym/.libs/garbage.so vis-scan-plugins/home/.libs/libhome.so
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-vis-host-plugins.c $(top_srcdir)/xmms/vis_host_plugins.c $(top_srcdir)/libxmms/visclient.c $(LDLIBS) -lgmodule-2.0
+
+vis-scan-plugins/vis/alpha/.libs/libalpha.so:
+	mkdir -p $(dir $@)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -fPIC -shared -o $@ -DFIXTURE_NAME='"Alpha fixture"' -DFIXTURE_DESCRIPTION='"Alpha fixture visualizer"' $(srcdir)/fixture-vis-client.c $(LDLIBS)
+
+vis-scan-plugins/vis/zulu/.libs/libzulu.so:
+	mkdir -p $(dir $@)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -fPIC -shared -o $@ -DFIXTURE_NAME='"Zulu fixture"' -DFIXTURE_DESCRIPTION='"Zulu fixture visualizer"' $(srcdir)/fixture-vis-client.c $(LDLIBS)
+
+vis-scan-plugins/vis/broken/.libs/libbroken.so:
+	mkdir -p $(dir $@)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -fPIC -shared -o $@ $(srcdir)/fixture-vis-client-invalid.c $(LDLIBS)
+
+vis-scan-plugins/vis/nosym/.libs/libnosym.so:
+	mkdir -p $(dir $@)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -fPIC -shared -o $@ $(srcdir)/fixture-vis-client-nosym.c $(LDLIBS)
+
+vis-scan-plugins/vis/nosym/.libs/garbage.so:
+	mkdir -p $(dir $@)
+	echo "this is not a module" > $@
+
+# With no modules anywhere (empty scratch build dir, empty home) the
+# registry stays empty.
+test-vis-host-plugins-empty: override CPPFLAGS += -DHAVE_CONFIG_H -DBUILD_PLUGIN_DIR=\"$(CURDIR)/vis-scan-plugins-empty\" -DPLUGIN_DIR=\"/nonexistent\"
+test-vis-host-plugins-empty: $(srcdir)/test-vis-host-plugins-empty.c $(top_srcdir)/xmms/vis_host_plugins.c $(top_srcdir)/xmms/vis_host_plugins.h $(top_srcdir)/libxmms/visclient.c $(top_srcdir)/libxmms/visclient.h vis-scan-plugins-empty/.built
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-vis-host-plugins-empty.c $(top_srcdir)/xmms/vis_host_plugins.c $(top_srcdir)/libxmms/visclient.c $(LDLIBS) -lgmodule-2.0
+
+vis-scan-plugins-empty/.built:
+	mkdir -p $(dir $@)
+	touch $@
+
 test-visclient: override CPPFLAGS += -DHAVE_CONFIG_H
 test-visclient: $(srcdir)/test-visclient.c $(srcdir)/test-vis-server.c $(srcdir)/test-vis-server.h $(top_srcdir)/vis/frame_poll.c $(top_srcdir)/vis/frame_poll.h $(top_srcdir)/libxmms/ctrlproto.c $(top_srcdir)/libxmms/ctrlproto.h $(top_srcdir)/libxmms/xmmsctrl.c $(top_srcdir)/libxmms/xmmsctrl_commands.c $(top_srcdir)/libxmms/xmmsctrl_internal.c
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-visclient.c $(srcdir)/test-vis-server.c $(top_srcdir)/vis/frame_poll.c $(top_srcdir)/libxmms/ctrlproto.c $(top_srcdir)/libxmms/xmmsctrl.c $(top_srcdir)/libxmms/xmmsctrl_commands.c $(top_srcdir)/libxmms/xmmsctrl_internal.c $(LDLIBS) -pthread -lm
+
+# The player core's vis client host lifecycle (xmms-classic-ji4.2):
+# injectable spawn and kill hooks, real children, and the persisted
+# enabled set asserted in a scratch home's configuration file.
+test-vis-host-lifecycle: override CPPFLAGS += -DHAVE_CONFIG_H -DXMMS_VIS_BUILD_PATH=\"$(top_builddir)/vis/xmms-vis\"
+test-vis-host-lifecycle: $(srcdir)/test-vis-host-lifecycle.c $(top_srcdir)/xmms/vis_host_lifecycle.c $(top_srcdir)/xmms/vis_host_lifecycle.h $(top_srcdir)/libxmms/configfile.c $(top_srcdir)/libxmms/configfile.h
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-vis-host-lifecycle.c $(top_srcdir)/xmms/vis_host_lifecycle.c $(top_srcdir)/libxmms/configfile.c $(LDLIBS)
+
+# Startup restore of the persisted enabled set (xmms-classic-ji4.3):
+# the lifecycle maps remembered basenames to registry entries and
+# launches them, with the config key round-tripped through a scratch
+# home's real configuration file.
+test-vis-host-restore: override CPPFLAGS += -DHAVE_CONFIG_H -DXMMS_VIS_BUILD_PATH=\"$(top_builddir)/vis/xmms-vis\"
+test-vis-host-restore: $(srcdir)/test-vis-host-restore.c $(top_srcdir)/xmms/vis_host_lifecycle.c $(top_srcdir)/xmms/vis_host_lifecycle.h $(top_srcdir)/xmms/vis_host_plugins.h $(top_srcdir)/libxmms/configfile.c $(top_srcdir)/libxmms/configfile.h
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-vis-host-restore.c $(top_srcdir)/xmms/vis_host_lifecycle.c $(top_srcdir)/libxmms/configfile.c $(LDLIBS)
 
 test-vis-launch: override CPPFLAGS += -DHAVE_CONFIG_H
 test-vis-launch: override CFLAGS += -DVIS_BINARY=\"$(top_builddir)/vis/xmms-vis\" -DVIS_FIXTURE=\"$(top_builddir)/tests/fixture-vis-client.so\"
 test-vis-launch: $(srcdir)/test-vis-launch.c $(srcdir)/test-vis-server.c $(srcdir)/test-vis-server.h $(srcdir)/test-spawn-common.c $(srcdir)/test-spawn-common.h $(srcdir)/test-x11-capture.c $(srcdir)/test-x11-capture.h $(top_builddir)/vis/xmms-vis $(top_builddir)/tests/fixture-vis-client.so $(top_srcdir)/libxmms/ctrlproto.c
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-vis-launch.c $(srcdir)/test-vis-server.c $(srcdir)/test-spawn-common.c $(srcdir)/test-x11-capture.c $(top_srcdir)/libxmms/ctrlproto.c $(LDLIBS) -lX11 -lXtst -pthread -lm
+
+# Toggling vis host plugins end to end (xmms-classic-ji4.2): the real
+# host binary driven through the core's lifecycle manager against the
+# scan-fixture modules, with windows asserted on the throwaway Xvfb.
+test-vis-host-toggle: override CPPFLAGS += -DHAVE_CONFIG_H -DXMMS_VIS_BUILD_PATH=\"$(top_builddir)/vis/xmms-vis\"
+test-vis-host-toggle: $(srcdir)/test-vis-host-toggle.c $(srcdir)/test-vis-server.c $(srcdir)/test-vis-server.h $(srcdir)/test-spawn-common.c $(srcdir)/test-spawn-common.h $(srcdir)/test-x11-capture.c $(srcdir)/test-x11-capture.h $(top_srcdir)/xmms/vis_host_lifecycle.c $(top_srcdir)/xmms/vis_host_lifecycle.h $(top_srcdir)/libxmms/configfile.c $(top_srcdir)/libxmms/configfile.h $(top_srcdir)/libxmms/ctrlproto.c $(top_srcdir)/libxmms/ctrlproto.h $(top_builddir)/vis/xmms-vis vis-scan-plugins/vis/alpha/.libs/libalpha.so vis-scan-plugins/vis/zulu/.libs/libzulu.so
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-vis-host-toggle.c $(srcdir)/test-vis-server.c $(srcdir)/test-spawn-common.c $(srcdir)/test-x11-capture.c $(top_srcdir)/xmms/vis_host_lifecycle.c $(top_srcdir)/libxmms/configfile.c $(top_srcdir)/libxmms/ctrlproto.c $(LDLIBS) -lX11 -lXtst -pthread -lm
+
+# Failure handling and bounded teardown (xmms-classic-ji4.2): an
+# interactive enable that exits inside the startup grace window reports
+# once, while restore, user disable and shutdown stay silent; stubborn
+# children cost one short bounded wait, shared across shutdown.
+test-vis-host-early-exit: override CPPFLAGS += -DHAVE_CONFIG_H -DXMMS_VIS_BUILD_PATH=\"$(top_builddir)/vis/xmms-vis\"
+test-vis-host-early-exit: $(srcdir)/test-vis-host-early-exit.c $(top_srcdir)/xmms/vis_host_lifecycle.c $(top_srcdir)/xmms/vis_host_lifecycle.h $(top_srcdir)/xmms/vis_host_plugins.h $(top_srcdir)/libxmms/configfile.c $(top_srcdir)/libxmms/configfile.h
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-vis-host-early-exit.c $(top_srcdir)/xmms/vis_host_lifecycle.c $(top_srcdir)/libxmms/configfile.c $(LDLIBS)
 
 test-vis-opengl: override CPPFLAGS += -DHAVE_CONFIG_H
 test-vis-opengl: override CFLAGS += -DVIS_BINARY=\"$(top_builddir)/vis/xmms-vis\" -DVIS_OPENGL_MODULE=\"$(top_builddir)/vis/opengl_spectrum/.libs/libopengl_spectrum_vis.so\"
@@ -379,4 +485,4 @@ test-release-tools:
 	$(srcdir)/test-release-tools.sh $(top_srcdir)
 
 clean:
-	rm -rf test-xentry test-util-header test-output-core test-output-drain test-output-convert test-filebrowser test-font-load test-equalizer-presets test-eq-preset-incomplete test-equalizer-window test-eq-state test-skinnedwin-chrome test-prefplugin test-prefsclient test-prefs-config test-prefs-launch test-visclient test-vis-launch test-vis-opengl test-opengl-resize test-blur-scope-render test-bitmap-font test-playlist-font-scale test-popup-position test-popup-interaction test-save-dialog mini-wm test-menu-popup test-menu-declaration test-keyboard-shortcuts test-pluginenum test-outputplugin test-output-pacing test-alsa-volume test-mpg123-file-duration test-mpg123-fileinfo test-mpg123-stream-position test-hidpi-scale test-hidpi-startup test-dock-resnap test-playlist-wheel test-skinnedwin-layout test-app-icon test-golden-parity test-charset-repair test-playlist-model test-text-filter test-jtf-search test-ctrlproto test-ctrlserver test-ctrlserver-vis test-ctrlserver-registry test-vis-frame test-disk-writer-naming test-vis-redraw test-plugins test-outputplugin-plugins fixture-vis-client.so
+	rm -rf test-xentry test-util-header test-output-core test-output-drain test-output-convert test-filebrowser test-font-load test-equalizer-presets test-eq-preset-incomplete test-equalizer-window test-eq-state test-skinnedwin-chrome test-prefplugin test-prefplugin-poll test-prefplugin-buttons test-prefsclient test-prefs-config test-prefs-launch test-visclient test-vis-launch test-vis-opengl test-opengl-resize test-blur-scope-render test-bitmap-font test-playlist-font-scale test-popup-position test-popup-interaction test-save-dialog mini-wm test-menu-popup test-menu-declaration test-keyboard-shortcuts test-pluginenum test-outputplugin test-output-pacing test-alsa-volume test-mpg123-file-duration test-mpg123-fileinfo test-mpg123-stream-position test-hidpi-scale test-hidpi-startup test-dock-resnap test-playlist-wheel test-skinnedwin-layout test-app-icon test-golden-parity test-charset-repair test-playlist-model test-text-filter test-jtf-search test-ctrlproto test-ctrlserver test-ctrlserver-vis test-ctrlserver-registry test-vis-frame test-disk-writer-naming test-vis-redraw test-plugins test-outputplugin-plugins fixture-vis-client.so fixture-vis-client-invalid.so fixture-vis-client-nosym.so test-vis-host-plugin test-vis-host-plugins test-vis-host-plugins-empty vis-scan-plugins vis-scan-plugins-empty test-prefplugin-vis-client test-vis-host-lifecycle test-vis-host-restore test-vis-host-toggle test-vis-host-early-exit

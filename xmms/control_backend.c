@@ -1,7 +1,6 @@
 /*  XMMS - Cross-platform multimedia player
  *
- *  Backend for the control-client protocol. Everything here runs on the
- *  main thread; the socket thread only reads requests and defers them.
+ *  Backend for the control-client protocol (main thread only).
  *
  *  This program is free software; you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -11,6 +10,9 @@
 #include "xmms.h"
 #include "control_backend.h"
 #include "vis_frame.h"
+#include "vis_host_plugins.h"
+#include "vis_host_lifecycle.h"
+#include "vis_host_control.h"
 #include "prefs_config.h"
 #include "libxmms/configfile.h"
 
@@ -139,6 +141,16 @@ static GPtrArray *core_list_plugins(gpointer data, guint16 category)
 			index++;
 		}
 		break;
+	case XMMS_CTRL_PLUGIN_VIS_CLIENT:
+		for (node = vis_host_plugins_list(); node; node = node->next)
+		{
+			VisHostPluginEntry *entry = node->data;
+			append_plugin(result, index++, category,
+				      plugin_flags(vis_host_lifecycle_enabled(entry->path),
+						   FALSE, FALSE, FALSE),
+				      entry->description, entry->path);
+		}
+		break;
 	default:
 		break;
 	}
@@ -192,6 +204,8 @@ static gboolean core_set_plugin_enabled(gpointer data, guint16 category,
 			return TRUE;
 		enable_effect_plugin(index, enabled);
 		break;
+	case XMMS_CTRL_PLUGIN_VIS_CLIENT:
+		return vis_host_control_set_enabled(index, enabled);
 	default:
 		return FALSE;
 	}
@@ -419,12 +433,14 @@ const XmmsCtrlBackend *ctrlsocket_backend(void)
 void ctrlsocket_backend_init(void)
 {
 	ctrl_registry = xmms_ctrl_registry_new();
+	vis_host_control_init();
 }
 
 void ctrlsocket_backend_shutdown(void)
 {
 	xmms_ctrl_registry_free(ctrl_registry);
 	ctrl_registry = NULL;
+	vis_host_control_shutdown();
 }
 
 void ctrlsocket_backend_reap(void)

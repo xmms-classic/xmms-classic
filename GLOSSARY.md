@@ -48,3 +48,8 @@ _Avoid_: visualization plugin (ambiguous with vis client)
 A control client that fetches visualization frames over the control
 socket and renders them in its own windows.
 _Avoid_: external visualizer
+
+**Vis host plugin**:
+A visualizer plugin loaded and rendered inside the vis client, in a
+window of the vis client's own, rather than inside the player core.
+_Avoid_: xmms-vis plugin (process name), external visualizer plugin

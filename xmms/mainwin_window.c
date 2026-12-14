@@ -19,6 +19,7 @@
  */
 
 #include "main_internal.h"
+#include "vis_host_lifecycle.h"
 
 void mainwin_set_always_on_top(gboolean always)
 {
@@ -163,6 +164,7 @@ void mainwin_quit_cb(void)
 	g_source_remove(mainwin_timeout_tag);
 	util_set_cursor(NULL);
 	save_config();
+	vis_host_lifecycle_shutdown();
 	cleanup_ctrlsocket();
 	playlist_stop_get_info_thread();
 	playlist_clear();

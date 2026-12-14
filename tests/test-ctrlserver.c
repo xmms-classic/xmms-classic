@@ -16,6 +16,19 @@ static void test_new_command_numbers_are_frozen(void)
 	g_assert_cmpint(CMD_CLIENT_UNREGISTER, ==, 70);
 }
 
+/* The vis-client category rides the existing plugin commands
+ * additively (ADR 0006); the established categories keep their
+ * numbers. */
+static void test_plugin_categories_are_frozen(void)
+{
+	g_assert_cmpint(XMMS_CTRL_PLUGIN_INPUT, ==, 0);
+	g_assert_cmpint(XMMS_CTRL_PLUGIN_OUTPUT, ==, 1);
+	g_assert_cmpint(XMMS_CTRL_PLUGIN_GENERAL, ==, 2);
+	g_assert_cmpint(XMMS_CTRL_PLUGIN_VIS, ==, 3);
+	g_assert_cmpint(XMMS_CTRL_PLUGIN_EFFECT, ==, 4);
+	g_assert_cmpint(XMMS_CTRL_PLUGIN_VIS_CLIENT, ==, 5);
+}
+
 static void test_new_payload_layout_is_frozen(void)
 {
 	g_assert_cmpuint(sizeof(XmmsCtrlPluginEntry), ==, 8);
@@ -293,15 +306,63 @@ static void test_existing_commands_are_not_extended(void)
 	g_assert_false(xmms_ctrl_registration_command(CMD_PLUGIN_LIST));
 }
 
+/* The new category rides CMD_PLUGIN_LIST additively: same payload
+ * layout, entries stamped with the requested category. */
+static void test_vis_client_category_round_trip(void)
+{
+	guint32 count;
+	XmmsCtrlPluginEntry entry;
+	XmmsCtrlCategoryRequest request = { XMMS_CTRL_PLUGIN_VIS_CLIENT, 0 };
+	FakeBackend fake = { 0 };
+	XmmsCtrlBackend backend;
+	XmmsCtrlRegistry *registry;
+	ServerPktHeader hdr;
+	gpointer reply = NULL;
+	guint32 offset;
+	int sv[2];
+
+	fake.plugins = g_ptr_array_new_with_free_func(xmms_ctrl_plugin_info_free);
+	g_ptr_array_add(fake.plugins,
+			xmms_ctrl_plugin_info_new(0, XMMS_CTRL_PLUGIN_VIS_CLIENT,
+						  0,
+						  "Spectrum   [libopengl_spectrum_vis.so]"));
+	backend = fake_backend(&fake);
+	registry = xmms_ctrl_registry_new();
+
+	open_pair(sv);
+	send_request(sv[0], CMD_PLUGIN_LIST, &request, sizeof (request));
+	g_assert_cmpint(xmms_ctrl_serve_one(&backend, registry, sv[1]), ==,
+			XMMS_CTRL_SERVE_CLOSE);
+	recv_reply(sv[0], &hdr, &reply);
+
+	g_assert_cmpuint(fake.last_category, ==, XMMS_CTRL_PLUGIN_VIS_CLIENT);
+	memcpy(&count, reply, sizeof (count));
+	g_assert_cmpuint(count, ==, 1);
+	offset = sizeof (count);
+	memcpy(&entry, (gchar *) reply + offset, sizeof (entry));
+	g_assert_cmpuint(entry.index, ==, 0);
+	g_assert_cmpuint(entry.category, ==, XMMS_CTRL_PLUGIN_VIS_CLIENT);
+	g_assert_cmpuint(entry.flags, ==, 0);
+
+	g_free(reply);
+	close_pair(sv);
+	xmms_ctrl_registry_free(registry);
+	g_ptr_array_unref(fake.plugins);
+}
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
 	g_test_add_func("/ctrlserver/command-numbers",
 			test_new_command_numbers_are_frozen);
+	g_test_add_func("/ctrlserver/plugin-categories",
+			test_plugin_categories_are_frozen);
 	g_test_add_func("/ctrlserver/payload-layout",
 			test_new_payload_layout_is_frozen);
 	g_test_add_func("/ctrlserver/plugin-list",
 			test_plugin_list_round_trip);
+	g_test_add_func("/ctrlserver/vis-client-category",
+			test_vis_client_category_round_trip);
 	g_test_add_func("/ctrlserver/config-get",
 			test_config_get_round_trip);
 	g_test_add_func("/ctrlserver/config-get-missing",

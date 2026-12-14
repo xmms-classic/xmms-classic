@@ -115,9 +115,12 @@ static void handle_request(FakeServer *server, gint fd)
 					  TEST_PLUGIN_CONFIGURABLE_FLAG |
 					  TEST_PLUGIN_ABOUTABLE_FLAG,
 					  "First   [first.so]");
+			/* The core's state changes between polls: the second
+			 * enumeration reports the plugin disabled. */
 			fake_plugin_entry(payload, 1, category,
-					  TEST_PLUGIN_ENABLED_FLAG |
-					  TEST_PLUGIN_SELECTED_FLAG,
+					  TEST_PLUGIN_SELECTED_FLAG |
+					  (server->list_calls == 1 ?
+					   TEST_PLUGIN_ENABLED_FLAG : 0),
 					  "Second   [second.so]");
 			xmms_ctrl_send_reply(fd, payload->data, payload->len);
 			g_byte_array_free(payload, TRUE);
@@ -358,6 +361,73 @@ static void test_plugin_commands(void)
 	g_assert_cmpuint(server.last_index, ==, 5);
 }
 
+/* The Wayland visualization section enumerates through the same
+ * command with the new category, and toggles with the same set-enabled
+ * command. */
+static void test_vis_client_category(void)
+{
+	FakeServer server;
+	gint session = new_session();
+	PrefsClient *client;
+	GPtrArray *plugins;
+	PrefsPluginEntry *entry;
+
+	server_start(&server, session);
+	client = prefs_client_new(session);
+	plugins = prefs_client_list_plugins(client,
+					    XMMS_CTRL_PLUGIN_VIS_CLIENT);
+	g_assert_nonnull(plugins);
+	g_assert_cmpuint(plugins->len, ==, 2);
+	entry = g_ptr_array_index(plugins, 0);
+	g_assert_cmpuint(entry->category, ==, XMMS_CTRL_PLUGIN_VIS_CLIENT);
+	entry = g_ptr_array_index(plugins, 1);
+	g_assert_cmpuint(entry->index, ==, 1);
+	g_assert_true(prefs_client_set_plugin_enabled(client,
+		XMMS_CTRL_PLUGIN_VIS_CLIENT, 1, TRUE));
+	prefs_client_free(client);
+	server_stop(&server);
+	g_assert_cmpint(server.list_calls, ==, 1);
+	g_assert_cmpuint(server.last_category, ==,
+			 XMMS_CTRL_PLUGIN_VIS_CLIENT);
+	g_assert_cmpint(server.enable_calls, ==, 1);
+	g_assert_cmpuint(server.last_index, ==, 1);
+	g_assert_true(server.last_enabled);
+}
+
+/* Preferences poll by asking again, each on its own connection. The
+ * second reply carries the state after an external change. */
+static void test_repeated_enumeration(void)
+{
+	FakeServer server;
+	gint session = new_session();
+	PrefsClient *client;
+	GPtrArray *first;
+	GPtrArray *second;
+	PrefsPluginEntry *entry;
+
+	server_start(&server, session);
+	client = prefs_client_new(session);
+	first = prefs_client_list_plugins(client,
+					  XMMS_CTRL_PLUGIN_VIS_CLIENT);
+	second = prefs_client_list_plugins(client,
+					   XMMS_CTRL_PLUGIN_VIS_CLIENT);
+	g_assert_nonnull(first);
+	g_assert_nonnull(second);
+	g_assert_cmpuint(first->len, ==, 2);
+	g_assert_cmpuint(second->len, ==, 2);
+	entry = g_ptr_array_index(first, 1);
+	g_assert_true(entry->flags & TEST_PLUGIN_ENABLED_FLAG);
+	entry = g_ptr_array_index(second, 1);
+	g_assert_false(entry->flags & TEST_PLUGIN_ENABLED_FLAG);
+	g_ptr_array_unref(first);
+	g_ptr_array_unref(second);
+	prefs_client_free(client);
+	server_stop(&server);
+	g_assert_cmpint(server.list_calls, ==, 2);
+	g_assert_cmpuint(server.last_category, ==,
+			 XMMS_CTRL_PLUGIN_VIS_CLIENT);
+}
+
 static void test_config_round_trip(void)
 {
 	FakeServer server;
@@ -398,6 +468,10 @@ int main(int argc, char **argv)
 	g_test_add_func("/prefsclient/registration", test_registration);
 	g_test_add_func("/prefsclient/plugin-list", test_plugin_list);
 	g_test_add_func("/prefsclient/plugin-commands", test_plugin_commands);
+	g_test_add_func("/prefsclient/vis-client-category",
+			test_vis_client_category);
+	g_test_add_func("/prefsclient/repeated-enumeration",
+			test_repeated_enumeration);
 	g_test_add_func("/prefsclient/config-round-trip",
 			test_config_round_trip);
 	return g_test_run();
