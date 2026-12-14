@@ -74,14 +74,11 @@ XmmsVisClient;
 /* Every client visualizer exports exactly this symbol. */
 const XmmsVisClient *xmms_vis_client_info(void);
 
-/* Shared descriptor rules: TRUE when the host and the player core
- * registry both accept the module behind this descriptor. */
+/* Shared descriptor rules with the player core registry. */
 gboolean xmms_vis_client_descriptor_valid(const XmmsVisClient *info);
 
-/* Open a vis client module, validate its descriptor, and return it.
- * On success *module (if requested) holds a handle the caller keeps
- * open; on failure NULL is returned, *module stays NULL, and error is
- * set. */
+/* Open a module, validate its descriptor, and return it; on failure
+ * NULL with error set. */
 const XmmsVisClient *xmms_vis_client_module_open(const gchar *path,
 						 GModule **module,
 						 GError **error);

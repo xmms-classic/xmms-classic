@@ -1,7 +1,6 @@
 /*  XMMS - Cross-platform multimedia player
  *
- *  Backend for the control-client protocol. Everything here runs on the
- *  main thread; the socket thread only reads requests and defers them.
+ *  Backend for the control-client protocol (main thread only).
  *
  *  This program is free software; you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by
@@ -12,6 +11,7 @@
 #include "control_backend.h"
 #include "vis_frame.h"
 #include "vis_host_plugins.h"
+#include "vis_host_lifecycle.h"
 #include "prefs_config.h"
 #include "libxmms/configfile.h"
 
@@ -141,16 +141,12 @@ static GPtrArray *core_list_plugins(gpointer data, guint16 category)
 		}
 		break;
 	case XMMS_CTRL_PLUGIN_VIS_CLIENT:
-		/* Vis host plugins: never enabled at scan time (the
-		 * lifecycle lands with the spawn ticket), and never
-		 * configurable or aboutable over the vis client ABI. */
 		for (node = vis_host_plugins_list(); node; node = node->next)
 		{
 			VisHostPluginEntry *entry = node->data;
-
 			append_plugin(result, index++, category,
-				      plugin_flags(FALSE, FALSE, FALSE,
-						   FALSE),
+				      plugin_flags(vis_host_lifecycle_enabled(entry->path),
+						   FALSE, FALSE, FALSE),
 				      entry->description, entry->path);
 		}
 		break;
@@ -158,6 +154,30 @@ static GPtrArray *core_list_plugins(gpointer data, guint16 category)
 		break;
 	}
 	return result;
+}
+
+static gboolean core_vis_client_set_enabled(guint16 index, gboolean enabled)
+{
+	VisHostPluginEntry *entry;
+	GError *error = NULL;
+
+	entry = g_list_nth_data(vis_host_plugins_list(), index);
+	if (!entry)
+		return FALSE;
+	if (enabled == vis_host_lifecycle_enabled(entry->path))
+		return TRUE;
+	if (enabled && !vis_host_lifecycle_enable(entry->path, &error))
+	{
+		util_error_dialog(_("Visualization error"),
+				  _("Unable to start %s: %s"),
+				  entry->description, error->message);
+		g_error_free(error);
+		return FALSE;
+	}
+	if (!enabled)
+		vis_host_lifecycle_disable(entry->path);
+	/* The lifecycle persists its own key, not save_config. */
+	return TRUE;
 }
 
 static gboolean core_set_plugin_enabled(gpointer data, guint16 category,
@@ -208,10 +228,7 @@ static gboolean core_set_plugin_enabled(gpointer data, guint16 category,
 		enable_effect_plugin(index, enabled);
 		break;
 	case XMMS_CTRL_PLUGIN_VIS_CLIENT:
-		/* Accepted but ignored for now: spawning and closing the
-		 * vis client host processes is the next ticket (ji4.2).
-		 * Nothing to persist yet, so skip save_config too. */
-		return TRUE;
+		return core_vis_client_set_enabled(index, enabled);
 	default:
 		return FALSE;
 	}
@@ -275,8 +292,6 @@ static gboolean core_plugin_configure(gpointer data, guint16 category,
 			return TRUE;
 		}
 	case XMMS_CTRL_PLUGIN_VIS_CLIENT:
-		/* Unsupported: the vis client ABI has no configure
-		 * callback, and the module never runs in this process. */
 		return FALSE;
 	default:
 		return FALSE;
@@ -339,7 +354,6 @@ static gboolean core_plugin_about(gpointer data, guint16 category,
 			return TRUE;
 		}
 	case XMMS_CTRL_PLUGIN_VIS_CLIENT:
-		/* Unsupported: the vis client ABI has no about callback. */
 		return FALSE;
 	default:
 		return FALSE;

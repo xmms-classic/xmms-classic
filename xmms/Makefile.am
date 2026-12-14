@@ -14,10 +14,12 @@ xmms_LDADD = @GTK_LIBS@ @PTHREAD_LIBS@ @SM_LIBS@ @VM_LIBS@ \
 @GTK_MCP_LIBS@
 
 XMMS_PREFS_BUILD_PATH = $(CURDIR)/../prefs/xmms-prefs
+XMMS_VIS_BUILD_PATH = $(CURDIR)/../vis/xmms-vis
 
 INCLUDES = @GTK_CFLAGS@ @XMMS_DEFINES@ @GTK_MCP_CFLAGS@ \
 -I$(top_builddir)/intl -I$(top_srcdir) \
--DXMMS_PREFS_BUILD_PATH=\"$(XMMS_PREFS_BUILD_PATH)\"
+-DXMMS_PREFS_BUILD_PATH=\"$(XMMS_PREFS_BUILD_PATH)\" \
+-DXMMS_VIS_BUILD_PATH=\"$(XMMS_VIS_BUILD_PATH)\"
 
 
 xmms_SOURCES =  bmp.c bmp.h \
@@ -54,6 +56,7 @@ controlsocket_actions.c controlsocket_internal.h \
 control_server.c control_server.h \
 control_backend.c control_backend.h \
 vis_host_plugins.c vis_host_plugins.h \
+vis_host_lifecycle.c vis_host_lifecycle.h \
 dock.c dock.h \
 skinnedwin.c skinnedwin.h \
 skinnedwin_chrome.c skinnedwin_chrome.h \

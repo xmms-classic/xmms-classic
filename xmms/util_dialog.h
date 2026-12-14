@@ -26,5 +26,6 @@ typedef struct _WidgetEvent WidgetEvent;
 
 void util_set_cursor(GtkWidget *window);
 gboolean util_dialog_keypress_cb(GtkWidget *w, WidgetEvent *event, gpointer data);
+void util_error_dialog(const gchar *title, const gchar *format, ...) G_GNUC_PRINTF(2, 3);
 
 #endif
