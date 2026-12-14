@@ -44,6 +44,7 @@ check: test-bare-launch test-xentry test-util-header test-output-core test-outpu
 	fi
 	./test-alsa-volume
 	./test-alsa-mixer-probe -p /alsa-mixer-probe/missing-element
+	./test-alsa-mixer-probe -p /alsa-mixer-probe/reprobes-after-config-change
 	./test-alsa-mixer-probe -p /alsa-mixer-probe/keeps-hardware-volume
 	./test-alsa-mixer-probe -p /alsa-mixer-probe/falls-back-to-master
 	./test-mpg123-file-duration

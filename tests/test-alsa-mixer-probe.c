@@ -2,8 +2,7 @@
 #include <string.h>
 
 #include "../Output/alsa/mixer.h"
-
-struct alsa_config alsa_cfg;
+#include "test-alsa-fixture.h"
 
 #define MAX_FAKE_ELEMS 4
 
@@ -174,44 +173,65 @@ static void fake_add_element(const char *name, long left, long right)
 	fake_elem_count++;
 }
 
-static void cfg_reset(void)
+static void test_missing_element(void)
 {
-	memset(&alsa_cfg, 0, sizeof(alsa_cfg));
-	alsa_cfg.mixer_card = 0;
-	alsa_cfg.mixer_device = g_strdup("PCM");
-	alsa_cfg.vol.left = 73;
-	alsa_cfg.vol.right = 41;
+	fake_reset();
+	alsa_cfg_reset(0);
+
+	g_assert_cmpint(alsa_setup_mixer(), ==, -1);
+	g_assert_cmpint(probe_count, ==, 1);
+	g_assert_cmpint(message_count, ==, 1);
+	g_assert_nonnull(strstr(message_last, "software volume"));
+
+	alsa_cleanup_mixer();
+	g_assert_cmpint(alsa_setup_mixer(), ==, -1);
+	g_assert_cmpint(probe_count, ==, 1);
+	g_assert_cmpint(message_count, ==, 1);
+
+	assert_software_volume_roundtrip();
+
+	g_assert_cmpint(alsa_setup_mixer(), ==, 0);
+	g_assert_cmpint(probe_count, ==, 1);
+	g_assert_cmpint(message_count, ==, 1);
+
+	alsa_cleanup_mixer();
+	alsa_cfg_clear();
 }
 
-static void test_missing_element(void)
+static void test_reprobes_after_config_change(void)
 {
 	int left = -1;
 	int right = -1;
 
 	fake_reset();
-	cfg_reset();
+	alsa_cfg_reset(0);
 
 	g_assert_cmpint(alsa_setup_mixer(), ==, -1);
+	g_assert_cmpint(probe_count, ==, 1);
 	g_assert_cmpint(message_count, ==, 1);
-	g_assert_nonnull(strstr(message_last, "software volume"));
-
-	alsa_get_volume(&left, &right);
-	g_assert_true(alsa_cfg.soft_volume);
-	g_assert_cmpint(left, ==, 73);
-	g_assert_cmpint(right, ==, 41);
-
-	alsa_set_volume(35, 65);
-	alsa_get_volume(&left, &right);
-	g_assert_cmpint(left, ==, 35);
-	g_assert_cmpint(right, ==, 65);
 
 	alsa_cleanup_mixer();
-	g_assert_cmpint(probe_count, ==, 1);
 	g_assert_cmpint(alsa_setup_mixer(), ==, -1);
 	g_assert_cmpint(probe_count, ==, 1);
 	g_assert_cmpint(message_count, ==, 1);
 
-	g_free(alsa_cfg.mixer_device);
+	alsa_cfg.mixer_card = 1;
+	fake_add_element("PCM", 33, 44);
+
+	alsa_set_volume(50, 60);
+	g_assert_cmpint(probe_count, ==, 2);
+	g_assert_cmpint(message_count, ==, 1);
+	g_assert_false(alsa_cfg.soft_volume);
+	g_assert_cmpint(fake_elems[0].left, ==, 50);
+	g_assert_cmpint(fake_elems[0].right, ==, 60);
+
+	alsa_get_volume(&left, &right);
+	g_assert_cmpint(left, ==, 50);
+	g_assert_cmpint(right, ==, 60);
+	g_assert_cmpint(message_count, ==, 1);
+
+	alsa_cleanup_mixer();
+	alsa_cfg_clear();
 }
 
 static void test_keeps_hardware_volume(void)
@@ -221,7 +241,7 @@ static void test_keeps_hardware_volume(void)
 
 	fake_reset();
 	fake_add_element("PCM", 33, 44);
-	cfg_reset();
+	alsa_cfg_reset(0);
 
 	g_assert_cmpint(alsa_setup_mixer(), ==, 0);
 	alsa_set_volume(50, 60);
@@ -234,7 +254,7 @@ static void test_keeps_hardware_volume(void)
 	g_assert_cmpint(message_count, ==, 0);
 
 	alsa_cleanup_mixer();
-	g_free(alsa_cfg.mixer_device);
+	alsa_cfg_clear();
 }
 
 static void test_falls_back_to_master(void)
@@ -244,7 +264,7 @@ static void test_falls_back_to_master(void)
 
 	fake_reset();
 	fake_add_element("Master", 70, 80);
-	cfg_reset();
+	alsa_cfg_reset(0);
 
 	g_assert_cmpint(alsa_setup_mixer(), ==, 0);
 	alsa_set_volume(40, 70);
@@ -257,7 +277,7 @@ static void test_falls_back_to_master(void)
 	g_assert_cmpint(message_count, ==, 0);
 
 	alsa_cleanup_mixer();
-	g_free(alsa_cfg.mixer_device);
+	alsa_cfg_clear();
 }
 
 int main(int argc, char **argv)
@@ -268,6 +288,8 @@ int main(int argc, char **argv)
 
 	g_test_add_func("/alsa-mixer-probe/missing-element",
 			test_missing_element);
+	g_test_add_func("/alsa-mixer-probe/reprobes-after-config-change",
+			test_reprobes_after_config_change);
 	g_test_add_func("/alsa-mixer-probe/keeps-hardware-volume",
 			test_keeps_hardware_volume);
 	g_test_add_func("/alsa-mixer-probe/falls-back-to-master",
