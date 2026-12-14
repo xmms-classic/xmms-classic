@@ -67,7 +67,7 @@ libxmms_la_DEPENDENCIES =
 am_libxmms_la_OBJECTS = configfile.lo xmmsctrl.lo xmmsctrl_commands.lo \
 	xmmsctrl_eq.lo xmmsctrl_internal.lo ctrlproto.lo dirbrowser.lo \
 	util.lo formatter.lo titlestring.lo xentry.lo xconvert.lo \
-	charset.lo
+	charset.lo visclient.lo
 libxmms_la_OBJECTS = $(am_libxmms_la_OBJECTS)
 DEFAULT_INCLUDES = -I. -I$(srcdir) -I.
 depcomp = $(SHELL) $(top_srcdir)/../depcomp
@@ -211,7 +211,7 @@ AUTOMAKE_OPTIONS = foreign
 xmmsincludedir = $(includedir)/xmms
 lib_LTLIBRARIES = libxmms.la
 libxmms_la_LDFLAGS = -export-dynamic -version-info $(LIBXMMS_MAJOR_VERSION):$(LIBXMMS_MINOR_VERSION):$(LIBXMMS_MICRO_VERSION)
-libxmms_la_LIBADD = @GTK_LIBS@ @POSIX_LIBS@
+libxmms_la_LIBADD = @GTK_LIBS@ @POSIX_LIBS@ -lgmodule-2.0
 INCLUDES = @GTK_CFLAGS@ -I../intl -I.. -I$(top_srcdir)/..
 libxmms_la_SOURCES = \
 configfile.c configfile.h \
@@ -220,7 +220,7 @@ xmmsctrl_commands.c \
 xmmsctrl_eq.c \
 xmmsctrl_internal.c xmmsctrl_internal.h \
 prefs_identity.h \
-visclient.h \
+visclient.c visclient.h \
 ctrlproto.c ctrlproto.h \
 dirbrowser.c dirbrowser.h \
 util.c util.h \
@@ -335,6 +335,7 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/xmmsctrl_eq.Plo@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/xmmsctrl_internal.Plo@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/ctrlproto.Plo@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/visclient.Plo@am__quote@
 
 .c.o:
 @am__fastdepCC_TRUE@	if $(COMPILE) -MT $@ -MD -MP -MF "$(DEPDIR)/$*.Tpo" -c -o $@ $<; \

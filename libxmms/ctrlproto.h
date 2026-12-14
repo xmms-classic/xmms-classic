@@ -67,12 +67,13 @@ enum
 	CMD_VIS_FRAME, CMD_CLIENT_REGISTER, CMD_CLIENT_UNREGISTER
 };
 
-/* Plugin categories mirror the preference pages. */
+/* Plugin categories mirror the preference pages. New values are
+ * appended only: the wire protocol is additive (ADR 0006). */
 enum
 {
 	XMMS_CTRL_PLUGIN_INPUT, XMMS_CTRL_PLUGIN_OUTPUT,
 	XMMS_CTRL_PLUGIN_GENERAL, XMMS_CTRL_PLUGIN_VIS,
-	XMMS_CTRL_PLUGIN_EFFECT
+	XMMS_CTRL_PLUGIN_EFFECT, XMMS_CTRL_PLUGIN_VIS_CLIENT
 };
 
 #define XMMS_CTRL_PLUGIN_ENABLED	(1 << 0)

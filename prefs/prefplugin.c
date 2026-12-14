@@ -54,10 +54,14 @@ static void update_sensitivity(PrefPluginPage *page)
 	gpointer plugin = selected_plugin(page);
 	const PrefPluginOps *ops = page->ops;
 
-	gtk_widget_set_sensitive(page->configure,
-				 plugin != NULL && ops->has_configure(plugin));
-	gtk_widget_set_sensitive(page->about,
-				 plugin != NULL && ops->has_about(plugin));
+	if (page->configure)
+		gtk_widget_set_sensitive(page->configure,
+					 plugin != NULL &&
+					 ops->has_configure(plugin));
+	if (page->about)
+		gtk_widget_set_sensitive(page->about,
+					 plugin != NULL &&
+					 ops->has_about(plugin));
 	if (page->enable)
 	{
 		gtk_widget_set_sensitive(page->enable, plugin != NULL);
@@ -92,7 +96,7 @@ static void row_activated(GtkListBox *list, GtkListBoxRow *row, gpointer data)
 
 	(void) list;
 	(void) row;
-	if (page->selected >= 0)
+	if (page->ops->configure && page->selected >= 0)
 		page->ops->configure(page->selected);
 }
 
@@ -305,13 +309,19 @@ PrefPluginPage *prefplugin_page_new(const PrefPluginOps *ops)
 	gtk_widget_set_halign(buttons, GTK_ALIGN_START);
 	pack_start(row, buttons, TRUE, 0);
 
-	page->configure = gtk_button_new_with_label(_("Configure"));
-	g_signal_connect(page->configure, "clicked",
-			 G_CALLBACK(configure_clicked), page);
-	pack_start(buttons, page->configure, TRUE, 0);
-	page->about = gtk_button_new_with_label(_("About"));
-	g_signal_connect(page->about, "clicked", G_CALLBACK(about_clicked), page);
-	pack_start(buttons, page->about, TRUE, 0);
+	/* Sections whose ops carry no configure and about callbacks run
+	 * without the buttons at all: there is nothing to offer. */
+	if (ops->configure && ops->about)
+	{
+		page->configure = gtk_button_new_with_label(_("Configure"));
+		g_signal_connect(page->configure, "clicked",
+				 G_CALLBACK(configure_clicked), page);
+		pack_start(buttons, page->configure, TRUE, 0);
+		page->about = gtk_button_new_with_label(_("About"));
+		g_signal_connect(page->about, "clicked",
+				 G_CALLBACK(about_clicked), page);
+		pack_start(buttons, page->about, TRUE, 0);
+	}
 
 	if (ops->has_enable)
 	{

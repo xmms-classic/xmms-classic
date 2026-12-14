@@ -1,5 +1,13 @@
 #include "libxmms/visclient.h"
 
+#ifndef FIXTURE_NAME
+#define FIXTURE_NAME "Vis Fixture"
+#endif
+
+#ifndef FIXTURE_DESCRIPTION
+#define FIXTURE_DESCRIPTION "Protocol fixture visualizer"
+#endif
+
 static XmmsVisClientHost *fixture_host;
 static guint8 *fixture_pixels;
 static guint fixture_width;
@@ -47,8 +55,8 @@ const XmmsVisClient *xmms_vis_client_info(void)
 	static const XmmsVisClient fixture = {
 		.abi_version = XMMS_VIS_CLIENT_ABI_VERSION,
 		.size = sizeof (fixture),
-		.name = "Vis Fixture",
-		.description = "Protocol fixture visualizer",
+		.name = FIXTURE_NAME,
+		.description = FIXTURE_DESCRIPTION,
 		.width = 160,
 		.height = 120,
 		.refresh_ms = 40,

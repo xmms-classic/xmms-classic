@@ -116,6 +116,12 @@ PrefsWindow *prefs_window_new(PrefsClient *client)
 		GTK_NOTEBOOK(window->notebook), vis_box,
 		gtk_label_new(_("Visualization Plugins")));
 
+	/* The vis host plugins ride below the classic in-process list:
+	 * always rendered, checkbox-only, no configure or about. */
+	page = prefplugin_page_new(prefs_plugin_ops(PREF_PLUGIN_VIS_CLIENT));
+	xmms_box_pack_start(GTK_BOX(vis_box),
+			    prefplugin_page_widget(page), TRUE, 0);
+
 	window->options = prefs_options_new(client);
 	gtk_notebook_append_page(GTK_NOTEBOOK(window->notebook),
 				 prefs_options_options_page(window->options),

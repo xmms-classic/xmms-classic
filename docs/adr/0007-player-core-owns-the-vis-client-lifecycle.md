@@ -1,0 +1,50 @@
+# The player core owns the vis client lifecycle
+
+The vis client ABI is pull-only and the vis client host requires an
+explicit module path, so nothing in the player could list the
+installed visualizers or launch them: the only way to run one was
+hand-starting `xmms-vis` from a terminal with the right session number
+and module path. Preferences needed both — a list of what is
+installed, and a way to turn one on and off.
+
+## Decision
+
+The player core enumerates vis client modules as a new plugin category
+on the existing plugin enumeration command, scanning the vis client
+plugin directories with the descriptor rules shared with the vis
+client host. The core also owns the spawn and teardown of vis client
+host processes: enabling a vis host plugin spawns one generic
+`xmms-vis` process with the session id and the module path, disabling
+terminates it, and core exit reaps every child it spawned. The
+preferences client observes state through the protocol and refreshes
+by polling; it never spawns anything.
+
+This completes the auxiliary windows program of ADR 0006, and upholds
+its contracts: the core remains the sole writer of the configuration
+file, the protocol change is additive, and visualizers keep running in
+one generic vis client host binary that prefers Wayland and falls back
+to X11.
+
+## Considered options
+
+- **Load the vis client modules in-process** — rejected. It defeats
+  ADR 0006's crash isolation (a GL visualizer would take playback down
+  with the core) and the per-process Wayland display the vis client
+  host provides.
+- **Let the preferences client own spawning** — rejected. The spawned
+  children would die with the preferences window, and the core would
+  not own their state or their teardown.
+- **A push channel for lifecycle state** — rejected already by ADR
+  0006: the control socket is connection-per-command, and preferences
+  polling is deliberate.
+
+## Consequences
+
+- The core holds child process handles for the visualizers it
+  launched, and tracks them across the player's lifetime.
+- The enabled set of vis host plugins is persisted only through core
+  configuration writes; control clients reach it exclusively through
+  protocol commands.
+- A module accepted by the core's scan is accepted by the vis client
+  host and vice versa, because descriptor validation lives once, in
+  the shared vis client library.

@@ -19,6 +19,7 @@
  */
 
 #include "main_internal.h"
+#include "vis_host_plugins.h"
 
 #define RANDTABLE_SIZE 128
 
@@ -297,6 +298,7 @@ int main(int argc, char **argv)
 	mainwin_create();
 
 	init_plugins();
+	vis_host_plugins_scan();
 
 	playlistwin_create();
 	equalizerwin_create();

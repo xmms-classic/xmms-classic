@@ -11,6 +11,7 @@
 #include "xmms.h"
 #include "control_backend.h"
 #include "vis_frame.h"
+#include "vis_host_plugins.h"
 #include "prefs_config.h"
 #include "libxmms/configfile.h"
 
@@ -139,6 +140,20 @@ static GPtrArray *core_list_plugins(gpointer data, guint16 category)
 			index++;
 		}
 		break;
+	case XMMS_CTRL_PLUGIN_VIS_CLIENT:
+		/* Vis host plugins: never enabled at scan time (the
+		 * lifecycle lands with the spawn ticket), and never
+		 * configurable or aboutable over the vis client ABI. */
+		for (node = vis_host_plugins_list(); node; node = node->next)
+		{
+			VisHostPluginEntry *entry = node->data;
+
+			append_plugin(result, index++, category,
+				      plugin_flags(FALSE, FALSE, FALSE,
+						   FALSE),
+				      entry->description, entry->path);
+		}
+		break;
 	default:
 		break;
 	}
@@ -192,6 +207,11 @@ static gboolean core_set_plugin_enabled(gpointer data, guint16 category,
 			return TRUE;
 		enable_effect_plugin(index, enabled);
 		break;
+	case XMMS_CTRL_PLUGIN_VIS_CLIENT:
+		/* Accepted but ignored for now: spawning and closing the
+		 * vis client host processes is the next ticket (ji4.2).
+		 * Nothing to persist yet, so skip save_config too. */
+		return TRUE;
 	default:
 		return FALSE;
 	}
@@ -254,6 +274,10 @@ static gboolean core_plugin_configure(gpointer data, guint16 category,
 			effect_configure(index);
 			return TRUE;
 		}
+	case XMMS_CTRL_PLUGIN_VIS_CLIENT:
+		/* Unsupported: the vis client ABI has no configure
+		 * callback, and the module never runs in this process. */
+		return FALSE;
 	default:
 		return FALSE;
 	}
@@ -314,6 +338,9 @@ static gboolean core_plugin_about(gpointer data, guint16 category,
 			effect_about(index);
 			return TRUE;
 		}
+	case XMMS_CTRL_PLUGIN_VIS_CLIENT:
+		/* Unsupported: the vis client ABI has no about callback. */
+		return FALSE;
 	default:
 		return FALSE;
 	}

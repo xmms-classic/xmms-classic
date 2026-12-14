@@ -358,6 +358,39 @@ static void test_plugin_commands(void)
 	g_assert_cmpuint(server.last_index, ==, 5);
 }
 
+/* The Wayland visualization section enumerates through the same
+ * command with the new category, and toggles with the same set-enabled
+ * command. */
+static void test_vis_client_category(void)
+{
+	FakeServer server;
+	gint session = new_session();
+	PrefsClient *client;
+	GPtrArray *plugins;
+	PrefsPluginEntry *entry;
+
+	server_start(&server, session);
+	client = prefs_client_new(session);
+	plugins = prefs_client_list_plugins(client,
+					    XMMS_CTRL_PLUGIN_VIS_CLIENT);
+	g_assert_nonnull(plugins);
+	g_assert_cmpuint(plugins->len, ==, 2);
+	entry = g_ptr_array_index(plugins, 0);
+	g_assert_cmpuint(entry->category, ==, XMMS_CTRL_PLUGIN_VIS_CLIENT);
+	entry = g_ptr_array_index(plugins, 1);
+	g_assert_cmpuint(entry->index, ==, 1);
+	g_assert_true(prefs_client_set_plugin_enabled(client,
+		XMMS_CTRL_PLUGIN_VIS_CLIENT, 1, TRUE));
+	prefs_client_free(client);
+	server_stop(&server);
+	g_assert_cmpint(server.list_calls, ==, 1);
+	g_assert_cmpuint(server.last_category, ==,
+			 XMMS_CTRL_PLUGIN_VIS_CLIENT);
+	g_assert_cmpint(server.enable_calls, ==, 1);
+	g_assert_cmpuint(server.last_index, ==, 1);
+	g_assert_true(server.last_enabled);
+}
+
 static void test_config_round_trip(void)
 {
 	FakeServer server;
@@ -398,6 +431,8 @@ int main(int argc, char **argv)
 	g_test_add_func("/prefsclient/registration", test_registration);
 	g_test_add_func("/prefsclient/plugin-list", test_plugin_list);
 	g_test_add_func("/prefsclient/plugin-commands", test_plugin_commands);
+	g_test_add_func("/prefsclient/vis-client-category",
+			test_vis_client_category);
 	g_test_add_func("/prefsclient/config-round-trip",
 			test_config_round_trip);
 	return g_test_run();
