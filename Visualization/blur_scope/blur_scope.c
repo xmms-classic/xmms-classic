@@ -144,6 +144,9 @@ static void bscope_update_frame(void)
 	if(!frame_surface)
 		return;
 
+	/* bscope_draw() paints this surface as a cairo source, which leaves a
+	 * snapshot behind; detach it before writing pixels directly. */
+	cairo_surface_flush(frame_surface);
 	data = cairo_image_surface_get_data(frame_surface);
 	stride = cairo_image_surface_get_stride(frame_surface);
 	for(y = 0; y < HEIGHT; y++)
