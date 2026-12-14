@@ -2,6 +2,8 @@
 #include <gdk/x11/gdkx.h>
 #include <X11/Xlib.h>
 
+#include "test-frame-timings-filter.h"
+
 #include "../xmms/widget.h"
 #include "../xmms/util.h"
 
@@ -165,6 +167,7 @@ int main(int argc, char **argv)
 	g_setenv("GDK_BACKEND", "x11", TRUE);
 	gtk_init();
 	g_test_init(&argc, &argv, NULL);
+	test_ignore_frame_timings_warning();
 
 	display = gdk_display_get_default();
 	monitor = g_list_model_get_item(gdk_display_get_monitors(display), 0);

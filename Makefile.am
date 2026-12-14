@@ -104,6 +104,7 @@ EXTRA_DIST = \
 	tests/test-comment-guard.sh \
 	tests/test-ensure-build.sh \
 	tests/test-file-length-guard.sh \
+	tests/test-frame-timings-filter.h \
 	tests/test-intl-generated-sources.sh \
 	tests/test-keyboard-shortcuts.c \
 	tests/test-menu-declaration.c \

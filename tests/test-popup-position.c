@@ -4,6 +4,7 @@
 #include <stdlib.h>
 
 #include "mini-wm.h"
+#include "test-frame-timings-filter.h"
 
 #include "../xmms/widget.h"
 #include "../xmms/util.h"
@@ -312,6 +313,7 @@ int main(int argc, char **argv)
 	g_setenv("GDK_BACKEND", "x11", TRUE);
 	gtk_init();
 	g_test_init(&argc, &argv, NULL);
+	test_ignore_frame_timings_warning();
 
 	g_test_add_func("/popup-position/popup-window-uses-requested-coordinates",
 			test_popup_window_uses_requested_coordinates);
