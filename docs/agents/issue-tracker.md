@@ -2,7 +2,7 @@
 
 Issues and specs for `xmms-classic/xmms-classic` live in the repository's beads database, `.beads/`, managed with the `bd` CLI (v1.3.x, installed as `bd` and `beads`). The database is committed to git, so issues travel with clones and are reviewable in pull requests.
 
-Issue IDs look like `xmms-gtk4-<hash>` (e.g. `xmms-gtk4-a3f2dd`); the prefix comes from `.beads/config.yaml`. Always quote IDs in full — there is no `#42` number space.
+Issue IDs look like `xmms-classic-<hash>` (e.g. `xmms-classic-a3f2dd`); the prefix is stored in the beads database and can be changed with `bd rename-prefix`. Always quote IDs in full — there is no `#42` number space.
 
 GitHub remains the public face for humans (`SECURITY.md` and `docs/manual.md` point there). When an issue mirrors a GitHub issue, record it with `--external-ref gh-<n>` at creation time.
 

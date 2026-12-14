@@ -78,7 +78,7 @@ test-xentry: $(srcdir)/test-xentry.c $(top_srcdir)/libxmms/xentry.c $(top_srcdir
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-xentry.c $(top_srcdir)/libxmms/xentry.c $(LDLIBS)
 
 # Header self-containment: xmms/util.h compiles as the first include
-# of an otherwise empty translation unit (xmms-gtk4-mnl, edj's
+# of an otherwise empty translation unit (xmms-classic-mnl, edj's
 # follow-up). A broken util.h fails this build, not just the tests
 # that include it after other headers.
 test-util-header: $(srcdir)/test-util-header.c $(top_srcdir)/xmms/util.h
@@ -165,11 +165,11 @@ test-eq-presets-isolation:
 test-bitmap-font: $(srcdir)/test-bitmap-font.c $(top_srcdir)/xmms/bitmapfont.c $(top_srcdir)/xmms/bitmapfont.h
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-bitmap-font.c $(top_srcdir)/xmms/bitmapfont.c $(LDLIBS) -lz -lm -lX11
 
-# Pins the playlist_list.c:553 scale ladder (xmms-gtk4-trq). Blocked on
-# the same shared headers as test-font-load until xmms-gtk4-nt4
+# Pins the playlist_list.c:553 scale ladder (xmms-classic-trq). Blocked on
+# the same shared headers as test-font-load until xmms-classic-nt4
 # lands: util.h's GtkItemFactory prototypes and main.h's GtkItemFactory.
 # util.h's GtkSignalFunc/GtkFileSelection and util.c's dialog code went
-# away with xmms-gtk4-s9m.
+# away with xmms-classic-s9m.
 test-playlist-font-scale: override CFLAGS += -ffunction-sections -fdata-sections
 test-playlist-font-scale: LDFLAGS += -Wl,--gc-sections
 test-playlist-font-scale: $(srcdir)/test-playlist-font-scale.c $(top_srcdir)/xmms/playlist_list.c $(top_srcdir)/xmms/playlist.c $(top_srcdir)/xmms/playlist_load.c $(top_srcdir)/xmms/playlist_sort.c $(top_srcdir)/xmms/playlist_playback.c $(top_srcdir)/xmms/playlist_api.c $(top_srcdir)/xmms/util_font.c $(top_srcdir)/xmms/util_text.c $(top_srcdir)/xmms/bitmapfont.c $(top_srcdir)/libxmms/charset.c $(top_srcdir)/xmms/util_config.c
@@ -252,7 +252,7 @@ test-jtf-search: $(srcdir)/test-jtf-search.c $(top_srcdir)/xmms/jtf_search.c $(t
 test-popup-position: $(srcdir)/test-popup-position.c $(srcdir)/mini-wm.c $(srcdir)/mini-wm.h $(top_srcdir)/xmms/util_menu.c $(top_srcdir)/xmms/util_menu.h $(top_srcdir)/xmms/util.h $(top_srcdir)/xmms/widget.c $(top_srcdir)/xmms/widget.h
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-popup-position.c $(srcdir)/mini-wm.c $(top_srcdir)/xmms/util_menu.c $(top_srcdir)/xmms/widget.c $(LDLIBS) -lX11
 
-# Popup interaction (xmms-gtk4-q3i): drives the real xmms binary under a
+# Popup interaction (xmms-classic-q3i): drives the real xmms binary under a
 # mini window manager with XTest, so pointer tracking and selection are
 # exercised the way a desktop session runs them.
 mini-wm: override CPPFLAGS += -DMINI_WM_STANDALONE
@@ -271,9 +271,9 @@ test-save-dialog: LDFLAGS += -Wl,--gc-sections
 test-save-dialog: $(srcdir)/test-save-dialog.c $(srcdir)/test-spawn-common.c $(srcdir)/test-spawn-common.h mini-wm $(top_builddir)/xmms/xmms
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-save-dialog.c $(srcdir)/test-spawn-common.c $(LDLIBS) -lX11 -lXtst
 
-# Menu popups (xmms-gtk4-nt4): util_menu_popup() against a real X
+# Menu popups (xmms-classic-nt4): util_menu_popup() against a real X
 # server. Blocked on the same shared headers as test-filebrowser until
-# xmms-gtk4-s9m lands (util.h's GtkSignalFunc/GtkFileSelection).
+# xmms-classic-s9m lands (util.h's GtkSignalFunc/GtkFileSelection).
 test-menu-popup: $(srcdir)/test-menu-popup.c $(top_srcdir)/xmms/util_menu.c $(top_srcdir)/xmms/util_menu.h $(top_srcdir)/xmms/util.h $(top_srcdir)/xmms/widget.c $(top_srcdir)/xmms/widget.h
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-menu-popup.c $(top_srcdir)/xmms/util_menu.c $(top_srcdir)/xmms/widget.c $(LDLIBS) -lX11
 
