@@ -181,7 +181,8 @@ Before publishing the draft:
 5. run the AppImage (`./xmms-classic_<version>_amd64.AppImage --version`) and
    smoke-test it;
 6. sideload the snap (`sudo snap install --dangerous
-   xmms-classic_<version>_amd64.snap`) and smoke-test it; and
+   xmms-classic_<version>_amd64.snap`) and smoke-test it, including audio
+   playback through the `audio-playback` PulseAudio socket; and
 7. confirm release validation, the Ubuntu package job, the AppImage job, and the
    snap job succeeded for the tagged commit on `main`.
 

@@ -61,6 +61,8 @@ for entry in \
 	usr/lib/xmms/Visualization/libbscope.so \
 	usr/lib/xmms/Visualization/libsanalyzer.so \
 	usr/share/alsa/alsa.conf \
+	usr/lib/x86_64-linux-gnu/alsa-lib/libasound_module_pcm_pulse.so \
+	usr/lib/x86_64-linux-gnu/alsa-lib/libasound_module_ctl_pulse.so \
 	usr/lib/x86_64-linux-gnu/gdk-pixbuf-2.0/2.10.0/loaders.cache \
 	usr/share/fonts/X11/misc/fonts.dir \
 	usr/share/fonts/X11/misc/fonts.alias \
@@ -85,7 +87,7 @@ extract="$(mktemp -d)"
 trap 'rm -rf "$extract"' EXIT
 unsquashfs -no-progress -d "$extract" "$snap" \
 	meta/snap.yaml meta/gui/xmms-classic.desktop bin/xmms-launcher \
-	usr/bin/xmms >/dev/null ||
+	usr/bin/xmms usr/share/alsa/alsa.conf >/dev/null ||
 	fail "unsquashfs could not extract the snap metadata"
 
 snap_name="$(sed -n 's/^name: *//p' "$extract/meta/snap.yaml" | head -n1)"
@@ -100,6 +102,11 @@ snap_version="$(sed -n 's/^version: *//p' "$extract/meta/snap.yaml" | head -n1)"
 [ "$snap_version" = "$declared_version" ] ||
 	fail "meta/snap.yaml version $snap_version does not match configure.in $declared_version"
 
+for plug in audio-playback network; do
+	grep -Eq "^    - ${plug}$" "$extract/meta/snap.yaml" ||
+		fail "meta/snap.yaml does not request the $plug plug"
+done
+
 launcher="$extract/bin/xmms-launcher"
 grep -q 'XMMS_FONT_PATH=' "$launcher" ||
 	fail "the launcher lost the XMMS_FONT_PATH export"
@@ -107,12 +114,23 @@ grep -q 'LD_LIBRARY_PATH=.*pulseaudio' "$launcher" ||
 	fail "the launcher lost the staged PulseAudio library path"
 grep -q 'ALSA_CONFIG_PATH=' "$launcher" ||
 	fail "the launcher lost the staged ALSA configuration path"
+grep -q 'ALSA_PLUGIN_DIR=' "$launcher" ||
+	fail "the launcher lost the staged ALSA plugin directory"
+grep -q 'PULSE_SERVER=' "$launcher" ||
+	fail "the launcher lost the PulseAudio socket export"
 grep -q 'GDK_PIXBUF_MODULE_FILE=' "$launcher" ||
 	fail "the launcher lost the staged gdk-pixbuf loader cache"
 grep -q 'XCURSOR_PATH=' "$launcher" ||
 	fail "the launcher lost the XCURSOR_PATH export"
 grep -Fq 'exec "$SNAP/usr/bin/xmms" "$@"' "$launcher" ||
 	fail "the launcher no longer execs the snap's xmms binary"
+
+grep -q 'pcm\.!default' "$extract/usr/share/alsa/alsa.conf" ||
+	fail "the staged ALSA config does not override the default PCM"
+grep -q 'ctl\.!default' "$extract/usr/share/alsa/alsa.conf" ||
+	fail "the staged ALSA config does not override the default control device"
+grep -q 'type pulse' "$extract/usr/share/alsa/alsa.conf" ||
+	fail "the staged ALSA config does not route through PulseAudio"
 
 grep -aFq '/snap/xmms-classic/current/usr/lib/xmms' "$extract/usr/bin/xmms" ||
 	fail "usr/bin/xmms does not use the snap-relative plugin directory"

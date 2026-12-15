@@ -47,6 +47,7 @@ parts:
     build-packages:
       - gettext
       - libasound2-dev
+      - libasound2-plugins
       - libegl-dev
       - libgl-dev
       - libglib2.0-bin
@@ -66,6 +67,7 @@ parts:
     stage-packages:
       - fonts-dejavu-core
       - libasound2t64
+      - libpulse0
       - libegl1
       - libgl1
       - libgtk-4-1
@@ -104,6 +106,29 @@ parts:
       find "$CRAFT_PART_INSTALL" \( -name '*.a' -o -name '*.la' \) -delete
       rm -f "$CRAFT_PART_INSTALL/usr/lib/libxmms.so"
 
+      alsa_plugin_src=/usr/lib/x86_64-linux-gnu/alsa-lib
+      alsa_plugin_dst="$CRAFT_PART_INSTALL/usr/lib/x86_64-linux-gnu/alsa-lib"
+      install -d -m 755 "$alsa_plugin_dst"
+      install -m 644 \
+        "$alsa_plugin_src/libasound_module_pcm_pulse.so" \
+        "$alsa_plugin_src/libasound_module_ctl_pulse.so" \
+        "$alsa_plugin_dst/"
+      cat >> "$CRAFT_PART_INSTALL/usr/share/alsa/alsa.conf" <<'EOF'
+
+      # Strict snaps cannot open host ALSA devices; route the default PCM
+      # through the PulseAudio socket exposed by the audio-playback interface.
+      pcm.!default {
+          type pulse
+          hint {
+              show on
+              description "Default ALSA Output (PulseAudio)"
+          }
+      }
+      ctl.!default {
+          type pulse
+      }
+      EOF
+
       fontdir="$CRAFT_PART_INSTALL/usr/share/fonts/X11/misc"
       mkfontdir "$fontdir"
       cp "$CRAFT_PART_INSTALL/etc/X11/fonts/misc/xfonts-base.alias" \
@@ -135,6 +160,11 @@ parts:
       export LD_LIBRARY_PATH="$SNAP/usr/lib/x86_64-linux-gnu/pulseaudio${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
       export ALSA_CONFIG_PATH="$SNAP/usr/share/alsa/alsa.conf"
       export ALSA_CONFIG_DIR="$SNAP/usr/share/alsa"
+      export ALSA_PLUGIN_DIR="$SNAP/usr/lib/x86_64-linux-gnu/alsa-lib"
+      pulse_socket="/run/user/$(id -u)/pulse/native"
+      if [ -S "$pulse_socket" ]; then
+        export PULSE_SERVER="${PULSE_SERVER:-unix:$pulse_socket}"
+      fi
       export GDK_PIXBUF_MODULE_FILE="$SNAP/usr/lib/x86_64-linux-gnu/gdk-pixbuf-2.0/2.10.0/loaders.cache"
       export XMMS_FONT_PATH="$SNAP/usr/share/fonts/X11/misc${XMMS_FONT_PATH:+:$XMMS_FONT_PATH}"
       export XCURSOR_PATH="$HOME/.icons:$SNAP/usr/share/icons:$SNAP/usr/share/pixmaps:/usr/share/icons:/usr/share/pixmaps${XCURSOR_PATH:+:$XCURSOR_PATH}"
