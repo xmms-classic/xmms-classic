@@ -9,7 +9,7 @@ generated gettext sources under intl/ are out of scope entirely.
 Modes:
   --tree COMMIT   scan tracked .c/.h blobs in COMMIT (pre-push hook use)
   FILE...         scan the named working-tree files
-  (neither)       scan all tracked .c/.h files in the working tree
+  (neither)       scan tracked .c/.h files in a checkout, or walk a tarball tree
 
 Metric: comment lines touched by non-license comment spans divided by
 total file lines (wc -l semantics). A file fails when
@@ -19,6 +19,7 @@ math so the 5% boundary is exact.
 Exit codes: 0 clean, 1 violations, 2 usage or IO error.
 """
 import argparse
+import os
 import re
 import subprocess
 import sys
@@ -145,6 +146,34 @@ def read_text(path):
         return fh.read().decode('latin-1')
 
 
+def repo_toplevel():
+    try:
+        out = subprocess.run(['git', 'rev-parse', '--show-toplevel'],
+                             capture_output=True)
+        if out.returncode != 0:
+            return None
+        return out.stdout.decode('utf-8', 'surrogateescape').strip() or None
+    except OSError:
+        return None
+
+
+def working_tree_code_paths():
+    """Tracked paths in a checkout, or a directory walk in a release tarball."""
+    top = repo_toplevel()
+    if top and os.path.realpath(top) == os.path.realpath(os.getcwd()):
+        out = subprocess.run(['git', 'ls-files', '-z', '*.c', '*.h'],
+                             capture_output=True, check=True).stdout
+        return [p for p in out.decode('latin-1').split('\x00') if p]
+    paths = []
+    for root, dirs, files in os.walk('.'):
+        dirs[:] = [d for d in dirs if d not in ('.git', '_build')]
+        for name in files:
+            rel = os.path.relpath(os.path.join(root, name), '.')
+            if is_code_path(rel):
+                paths.append(rel)
+    return paths
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('--tree', metavar='COMMIT',
@@ -174,9 +203,7 @@ def main():
             text = blob_text(oid)
             results.append((path, comment_line_count(text), total_lines(text)))
     else:
-        paths = args.files or subprocess.run(
-            ['git', 'ls-files', '-z', '*.c', '*.h'],
-            capture_output=True, check=True).stdout.decode('latin-1').split('\x00')
+        paths = args.files or working_tree_code_paths()
         for path in filter(None, paths):
             if not is_code_path(path):
                 continue
