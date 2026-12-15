@@ -47,6 +47,10 @@ for XMMS Classic.
   covered.
 
 ### Changed
+- Playlist load and save, Add/Play files, and Add/Play directory now use the
+  standard GTK file choosers. Playlist dialogs filter M3U and PLS files, save
+  uses the chooser's overwrite confirmation, and file selection supports
+  multi-select with audio filters.
 - Vulnerability reports now go to the public issue tracker like any other
   report. `SECURITY.md` no longer asks for private contact, and the issue
   templates include a dedicated security report form.

@@ -26,7 +26,7 @@
 void mainwin_jump_to_time_cb(GtkWidget * widget, GtkWidget * entry);
 void mainwin_dialog_cancel_clicked(GtkWidget * button, gpointer data);
 void mainwin_jump_to_time(void);
-void mainwin_add_dir_handler(gchar * dir);
+void mainwin_add_dir_handler(const gchar * dir);
 void mainwin_show_dirbrowser(void);
 void mainwin_url_ok_clicked(GtkWidget * w, GtkWidget * entry);
 void mainwin_url_enqueue_clicked(GtkWidget * w, GtkWidget * entry);

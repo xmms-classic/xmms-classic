@@ -8,27 +8,38 @@
 
 Config cfg;
 static GList *added_files;
+static gint cleared_calls;
+static gint played_calls;
+static gint list_update_calls;
 
 void playlist_ins(gchar *filename, glong pos)
 {
+	(void) pos;
 	added_files = g_list_append(added_files, g_strdup(filename));
 }
 
 void playlistwin_update_list(void)
 {
-}
-
-GList *input_scan_dir(gchar *directory)
-{
-	return NULL;
+	list_update_calls++;
 }
 
 void playlist_clear(void)
 {
+	cleared_calls++;
 }
 
 void playlist_play(void)
 {
+	played_calls++;
+}
+
+static void reset_playlist_state(void)
+{
+	g_list_free_full(added_files, g_free);
+	added_files = NULL;
+	cleared_calls = 0;
+	played_calls = 0;
+	list_update_calls = 0;
 }
 
 static void process_events(void)
@@ -74,123 +85,59 @@ static GtkWidget *find_entry(GtkWidget *widget)
 	return NULL;
 }
 
-static GtkWidget *find_list_with_row(GtkWidget *widget, const gchar *name)
+static GListStore *file_list_for_paths(const gchar *first, const gchar *second)
 {
-	GtkWidget *child, *found;
-	int index;
+	GListStore *store = g_list_store_new(G_TYPE_FILE);
+	GFile *file;
 
-	if (GTK_IS_LIST_BOX(widget))
+	file = g_file_new_for_path(first);
+	g_list_store_append(store, file);
+	g_object_unref(file);
+	if (second)
 	{
-		for (index = 0;; index++)
-		{
-			GtkListBoxRow *row = gtk_list_box_get_row_at_index(
-				GTK_LIST_BOX(widget), index);
-			GtkWidget *label;
-
-			if (!row)
-				break;
-			label = gtk_list_box_row_get_child(row);
-			if (label && GTK_IS_LABEL(label) &&
-			    !g_strcmp0(gtk_label_get_text(GTK_LABEL(label)), name))
-				return widget;
-		}
+		file = g_file_new_for_path(second);
+		g_list_store_append(store, file);
+		g_object_unref(file);
 	}
-	for (child = gtk_widget_get_first_child(widget);
-	     child; child = gtk_widget_get_next_sibling(child))
-	{
-		found = find_list_with_row(child, name);
-		if (found)
-			return found;
-	}
-	return NULL;
+	return store;
 }
 
 static void test_add_selected_file(void)
 {
 	gchar directory[] = "/tmp/xmms-filebrowser-XXXXXX";
-	gchar *file;
-	GtkWidget *window, *entry, *list, *add_selected;
-
-	g_assert_nonnull(g_mkdtemp(directory));
-	file = g_build_filename(directory, "Electronic Fridays.mp3", NULL);
-	g_assert_true(g_file_set_contents(file, "", 0, NULL));
-
-	window = util_create_filebrowser(FALSE);
-	g_assert_true(GTK_IS_WINDOW(window));
-	process_events();
-
-	entry = find_entry(window);
-	g_assert_nonnull(entry);
-	{
-		gchar *directory_with_slash = g_strconcat(directory, "/", NULL);
-
-		gtk_editable_set_text(GTK_EDITABLE(entry), directory_with_slash);
-		g_free(directory_with_slash);
-	}
-	g_signal_emit_by_name(entry, "activate");
-	process_events();
-
-	list = find_list_with_row(window, "Electronic Fridays.mp3");
-	g_assert_nonnull(list);
-	gtk_list_box_select_all(GTK_LIST_BOX(list));
-
-	add_selected = find_button(window, "Add selected files");
-	g_assert_nonnull(add_selected);
-	g_signal_emit_by_name(add_selected, "clicked");
-
-	g_assert_cmpuint(g_list_length(added_files), ==, 1);
-	g_assert_cmpstr(added_files->data, ==, file);
-
-	g_list_free_full(added_files, g_free);
-	added_files = NULL;
-	g_free(cfg.filesel_path);
-	cfg.filesel_path = NULL;
-	gtk_window_destroy(GTK_WINDOW(window));
-	g_remove(file);
-	g_rmdir(directory);
-	g_free(file);
-}
-
-static void test_add_all_files_in_directory(void)
-{
-	gchar directory[] = "/tmp/xmms-filebrowser-XXXXXX";
 	gchar *first_file, *second_file;
-	GtkWidget *window, *entry, *add_all;
+	GListStore *store;
+	gchar *expected_directory;
 
 	g_assert_nonnull(g_mkdtemp(directory));
-	first_file = g_build_filename(directory, "first.mp3", NULL);
+	first_file = g_build_filename(directory, "Electronic Fridays.mp3", NULL);
 	second_file = g_build_filename(directory, "second.ogg", NULL);
-	g_assert_true(g_file_set_contents(first_file, "", 0, NULL));
-	g_assert_true(g_file_set_contents(second_file, "", 0, NULL));
-
-	window = util_create_filebrowser(FALSE);
-	g_assert_true(GTK_IS_WINDOW(window));
-	process_events();
-
-	entry = find_entry(window);
-	g_assert_nonnull(entry);
 	{
-		gchar *directory_with_slash = g_strconcat(directory, "/", NULL);
+		gboolean first_ok = g_file_set_contents(first_file, "", 0, NULL);
+		gboolean second_ok = g_file_set_contents(second_file, "", 0, NULL);
 
-		gtk_editable_set_text(GTK_EDITABLE(entry), directory_with_slash);
-		g_free(directory_with_slash);
+		g_assert_true(first_ok);
+		g_assert_true(second_ok);
 	}
-	g_signal_emit_by_name(entry, "activate");
+
+	reset_playlist_state();
+	store = file_list_for_paths(first_file, second_file);
+	util_filebrowser_add_selection(G_LIST_MODEL(store), FALSE);
 	process_events();
 
-	add_all = find_button(window, "Add all files in directory");
-	g_assert_nonnull(add_all);
-	g_signal_emit_by_name(add_all, "clicked");
-
+	g_assert_cmpint(cleared_calls, ==, 0);
+	g_assert_cmpint(played_calls, ==, 0);
+	g_assert_cmpint(list_update_calls, ==, 1);
 	g_assert_cmpuint(g_list_length(added_files), ==, 2);
 	g_assert_cmpstr(added_files->data, ==, first_file);
 	g_assert_cmpstr(added_files->next->data, ==, second_file);
 
-	g_list_free_full(added_files, g_free);
-	added_files = NULL;
+	expected_directory = g_strconcat(directory, "/", NULL);
+	g_assert_cmpstr(cfg.filesel_path, ==, expected_directory);
+	g_free(expected_directory);
+	g_object_unref(store);
 	g_free(cfg.filesel_path);
 	cfg.filesel_path = NULL;
-	gtk_window_destroy(GTK_WINDOW(window));
 	g_remove(first_file);
 	g_remove(second_file);
 	g_rmdir(directory);
@@ -198,6 +145,45 @@ static void test_add_all_files_in_directory(void)
 	g_free(second_file);
 }
 
+static void test_play_selection_replaces_playlist(void)
+{
+	gchar directory[] = "/tmp/xmms-filebrowser-XXXXXX";
+	gchar *file;
+	GListStore *store;
+
+	g_assert_nonnull(g_mkdtemp(directory));
+	file = g_build_filename(directory, "track.mp3", NULL);
+	{
+		gboolean file_ok = g_file_set_contents(file, "", 0, NULL);
+
+		g_assert_true(file_ok);
+	}
+
+	reset_playlist_state();
+	store = file_list_for_paths(file, NULL);
+	util_filebrowser_add_selection(G_LIST_MODEL(store), TRUE);
+	process_events();
+
+	g_assert_cmpint(cleared_calls, ==, 1);
+	g_assert_cmpint(played_calls, ==, 1);
+	g_assert_cmpint(list_update_calls, ==, 1);
+	g_assert_cmpuint(g_list_length(added_files), ==, 1);
+	g_assert_cmpstr(added_files->data, ==, file);
+
+	g_object_unref(store);
+	g_free(cfg.filesel_path);
+	cfg.filesel_path = NULL;
+	g_remove(file);
+	g_rmdir(directory);
+	g_free(file);
+}
+
+static void test_directory_helper(void)
+{
+	g_assert_true(util_filebrowser_is_dir("/"));
+	g_assert_true(util_filebrowser_is_dir(NULL));
+	g_assert_false(util_filebrowser_is_dir("/definitely/not/here"));
+}
 
 static gint url_ok_calls;
 static gint url_enqueue_calls;
@@ -205,6 +191,7 @@ static gchar *url_last_text;
 
 static void url_ok(GtkWidget *button, GtkWidget *entry)
 {
+	(void) button;
 	url_ok_calls++;
 	g_free(url_last_text);
 	url_last_text = g_strdup(gtk_editable_get_text(GTK_EDITABLE(entry)));
@@ -212,6 +199,7 @@ static void url_ok(GtkWidget *button, GtkWidget *entry)
 
 static void url_enqueue(GtkWidget *button, GtkWidget *entry)
 {
+	(void) button;
 	url_enqueue_calls++;
 	g_free(url_last_text);
 	url_last_text = g_strdup(gtk_editable_get_text(GTK_EDITABLE(entry)));
@@ -285,8 +273,10 @@ int main(int argc, char **argv)
 	g_test_init(&argc, &argv, NULL);
 	g_test_add_func("/filebrowser/add-selected-file",
 			test_add_selected_file);
-	g_test_add_func("/filebrowser/add-all-files-in-directory",
-			test_add_all_files_in_directory);
+	g_test_add_func("/filebrowser/play-selection",
+			test_play_selection_replaces_playlist);
+	g_test_add_func("/filebrowser/directory-helper",
+			test_directory_helper);
 	g_test_add_func("/add-url/ok", test_add_url_ok);
 	g_test_add_func("/add-url/enqueue", test_add_url_enqueue);
 

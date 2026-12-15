@@ -151,6 +151,8 @@ void test_spawn_on_display(const gchar *display_name,
 	environment = g_environ_unsetenv(environment, "XDG_CURRENT_DESKTOP");
 	environment = g_environ_setenv(environment, "GTK_USE_PORTAL", "0",
 				       TRUE);
+	environment = g_environ_setenv(environment, "GDK_DEBUG",
+				       "no-portals", TRUE);
 	/* Xvfb has no usable Vulkan device; the GSK Vulkan renderer loses
 	 * the device and GDK aborts when a window is torn down mid-present.
 	 * The Cairo renderer is pure software and stable there. */

@@ -21,16 +21,19 @@
 #include "libxmms/dirbrowser.h"
 #include "libxmms/util.h"
 
-static GtkWidget *playlistwin_url_window = NULL;
-static GtkWidget *playlistwin_save_filesel, *playlistwin_load_filesel;
-static GtkWidget *playlistwin_save_entry, *playlistwin_save_pls;
-static GtkWidget *playlistwin_load_entry;
+#include <errno.h>
 
-struct overwrite_data {
-	char *filename;
-	int pls;
-	GtkWidget *fsel;
+static GtkWidget *playlistwin_url_window = NULL;
+static GtkWidget *playlistwin_save_filesel = NULL;
+static GtkFileDialog *playlistwin_load_filesel = NULL;
+
+static const gchar *const playlist_open_patterns[] = {
+	"*.m3u", "*.M3U", "*.pls", "*.PLS", NULL
 };
+
+static const gchar *const m3u_patterns[] = { "*.m3u", "*.M3U", NULL };
+static const gchar *const pls_patterns[] = { "*.pls", "*.PLS", NULL };
+static const gchar *const all_patterns[] = { "*", NULL };
 
 static void playlistwin_widget_destroyed(GtkWidget *widget, gpointer data)
 {
@@ -39,13 +42,7 @@ static void playlistwin_widget_destroyed(GtkWidget *widget, gpointer data)
 
 void playlistwin_show_filebrowser(void)
 {
-	static GtkWidget *filebrowser;
-	if (filebrowser != NULL)
-		return;
-
-	filebrowser = util_create_filebrowser(FALSE);
-	g_signal_connect(filebrowser, "destroy",
-			 G_CALLBACK(playlistwin_widget_destroyed), &filebrowser);
+	util_show_filebrowser(GTK_WINDOW(playlistwin), FALSE);
 }
 
 static void playlistwin_url_ok_clicked(GtkWidget * w, GtkWidget * entry)
@@ -83,7 +80,7 @@ void playlistwin_show_add_url_window(void)
 
 }
 
-static void playlistwin_add_dir_handler(char * dir)
+static void playlistwin_add_dir_handler(const gchar *dir)
 {
 	g_free(cfg.filesel_path);
 	cfg.filesel_path = g_strdup(dir);
@@ -92,20 +89,9 @@ static void playlistwin_add_dir_handler(char * dir)
 
 void playlistwin_show_dirbrowser(void)
 {
-	static GtkWidget *dir_browser;
-
-	if (dir_browser)
-		return;
-
-	dir_browser = xmms_create_dir_browser(_("Select directory to add:"),
-					      cfg.filesel_path,
-					      GTK_SELECTION_MULTIPLE,
-					      playlistwin_add_dir_handler);
-	g_signal_connect(dir_browser, "destroy",
-			 G_CALLBACK(playlistwin_widget_destroyed), &dir_browser);
-	gtk_window_set_transient_for(GTK_WINDOW(dir_browser),
-				     GTK_WINDOW(playlistwin));
-	gtk_widget_show(dir_browser);
+	xmms_show_dir_browser(GTK_WINDOW(playlistwin), _("Add directory"),
+			      cfg.filesel_path, TRUE,
+			      playlistwin_add_dir_handler);
 }
 
 void playlistwin_fileinfo(void)
@@ -120,295 +106,270 @@ void playlistwin_fileinfo(void)
 		playlist_fileinfo_current();
 }
 
-static void playlistwin_dialog_response_destroy(GtkDialog *dialog,
-						gint response,
-						gpointer data)
+static void playlistwin_save_playlist_error(const gchar *path, gint saved_errno)
 {
-	gtk_window_destroy(GTK_WINDOW(dialog));
-}
-
-static void playlistwin_save_playlist_error(char* path, GtkWidget *filesel)
-{
-	GtkWidget *dialog, *label, *ok;
-	char *text;
+	GtkAlertDialog *dialog;
+	gchar *text;
 
 	text = g_strdup_printf(_("Error writing playlist \"%s\": %s"),
-			       path, strerror(errno));
-	dialog = gtk_dialog_new_with_buttons(_("Unable to write playlist!"),
-					     GTK_WINDOW(filesel), 0,
-					     _("OK"), GTK_RESPONSE_OK, NULL);
-	label = gtk_label_new(text);
+			       path, g_strerror(saved_errno));
+	dialog = gtk_alert_dialog_new("%s", _("Unable to write playlist!"));
+	gtk_alert_dialog_set_detail(dialog, text);
+	gtk_alert_dialog_set_modal(dialog, TRUE);
+	gtk_alert_dialog_show(dialog, GTK_WINDOW(playlistwin));
+	g_object_unref(dialog);
 	g_free(text);
-	gtk_widget_set_margin_start(label, 10);
-	gtk_widget_set_margin_end(label, 10);
-	gtk_widget_set_margin_top(label, 10);
-	gtk_widget_set_margin_bottom(label, 10);
-	gtk_box_append(GTK_BOX(gtk_dialog_get_content_area(GTK_DIALOG(dialog))),
-		       label);
-
-	ok = gtk_dialog_get_widget_for_response(GTK_DIALOG(dialog),
-						GTK_RESPONSE_OK);
-	gtk_window_set_default_widget(GTK_WINDOW(dialog), ok);
-	g_signal_connect(dialog, "response",
-			 G_CALLBACK(playlistwin_dialog_response_destroy), NULL);
-
-	gtk_widget_show(dialog);
 }
 
-static void playlistwin_check_overwrite_response(GtkDialog *dialog,
-						 gint response,
-						 gpointer user_data)
+static void playlistwin_set_playlist_path(const gchar *filename)
 {
-	struct overwrite_data *data = user_data;
-
-	if (response == GTK_RESPONSE_OK)
-	{
-		if (!playlist_save(data->filename, data->pls))
-			playlistwin_save_playlist_error(data->filename,
-							data->fsel);
-	}
-	g_free(data->filename);
-	g_free(data);
-	gtk_window_destroy(GTK_WINDOW(dialog));
-}
-
-static void playlistwin_check_overwrite(GtkWidget *filesel, char *filename, int pls)
-{
-	GtkWidget *dialog, *label, *overwrite;
-	char *text;
-	struct overwrite_data *data;
-
-	data = g_malloc0(sizeof (*data));
-	data->filename = filename;
-	data->pls = pls;
-	data->fsel = filesel;
-
-	dialog = gtk_dialog_new_with_buttons(_("File exists!"),
-					     GTK_WINDOW(filesel), 0,
-					     _("Overwrite"), GTK_RESPONSE_OK,
-					     _("Cancel"), GTK_RESPONSE_CANCEL,
-					     NULL);
-
-	text = g_strdup_printf(_("%s already exists."), filename);
-	label = gtk_label_new(text);
-	g_free(text);
-	gtk_widget_set_margin_start(label, 10);
-	gtk_widget_set_margin_end(label, 10);
-	gtk_widget_set_margin_top(label, 10);
-	gtk_widget_set_margin_bottom(label, 10);
-	gtk_box_append(GTK_BOX(gtk_dialog_get_content_area(GTK_DIALOG(dialog))),
-		       label);
-
-	overwrite = gtk_dialog_get_widget_for_response(GTK_DIALOG(dialog),
-						       GTK_RESPONSE_OK);
-	gtk_window_set_default_widget(GTK_WINDOW(dialog), overwrite);
-	g_signal_connect(dialog, "response",
-			 G_CALLBACK(playlistwin_check_overwrite_response),
-			 data);
-
-	gtk_widget_show(dialog);
-}
-
-static void playlistwin_save_to(char *filename, gboolean pls)
-{
-	char *slash;
-	struct stat statd;
-	int len;
-
-	if (util_filebrowser_is_dir(filename))
-	{
-		g_free(filename);
-		return;
-	}
-
-	if ((slash = strrchr(filename, '/')) != NULL)
-		len = slash - filename + 1;
-	else
-		len = strlen(filename);
-
 	g_free(cfg.playlist_path);
-	cfg.playlist_path = g_strndup(filename, len);
-
-	if (stat(filename, &statd) == 0)
-	{
-		playlistwin_check_overwrite(playlistwin, filename, pls);
-		return;
-	}
-	if (!playlist_save(filename, pls))
-		playlistwin_save_playlist_error(filename, playlistwin);
-	g_free(filename);
+	cfg.playlist_path = util_filebrowser_directory_of(filename);
 }
 
-static gchar *playlistwin_compose_playlist_path(const gchar * name)
+static gboolean playlistwin_save_to(const gchar *filename, gboolean pls)
 {
+	if (!playlist_save((char *) filename, pls))
+	{
+		playlistwin_save_playlist_error(filename, errno);
+		return FALSE;
+	}
+	playlistwin_set_playlist_path(filename);
+	return TRUE;
+}
+
+static GtkFileFilter *playlistwin_filter_new(const gchar *name,
+					     const gchar * const *patterns)
+{
+	GtkFileFilter *filter = gtk_file_filter_new();
+	guint i;
+
+	gtk_file_filter_set_name(filter, name);
+	for (i = 0; patterns[i]; i++)
+		gtk_file_filter_add_pattern(filter, patterns[i]);
+	return filter;
+}
+
+static gchar *playlistwin_save_filename(const gchar *path, gboolean pls)
+{
+	const gchar *slash = strrchr(path, '/');
+	const gchar *base = slash ? slash + 1 : path;
+	const gchar *dot = strrchr(base, '.');
+	const gchar *ext = pls ? ".pls" : ".m3u";
+
+	if (dot && dot > base &&
+	    (!g_ascii_strcasecmp(dot, ".m3u") ||
+	     !g_ascii_strcasecmp(dot, ".pls")))
+	{
+		if (!g_ascii_strcasecmp(dot, ext))
+			return g_strdup(path);
+		{
+			gchar *stem = g_strndup(path, dot - path);
+			gchar *result = g_strconcat(stem, ext, NULL);
+
+			g_free(stem);
+			return result;
+		}
+	}
+	return g_strconcat(path, ext, NULL);
+}
+
+static void playlistwin_load_filesel_response(GObject *source,
+					      GAsyncResult *result,
+					      gpointer data)
+{
+	GFile *file;
 	gchar *path;
 
-	if (strchr(name, '/') || !cfg.playlist_path)
-		return g_strdup(name);
-	path = g_strconcat(cfg.playlist_path, name, NULL);
-	return path;
-}
-
-static gchar *playlistwin_apply_playlist_extension(const gchar * name,
-						   gboolean pls)
-{
-	const gchar *ext = pls ? ".pls" : ".m3u";
-	const gchar *dot = strrchr(name, '.');
-
-	if (dot && dot > name && (!strcmp(dot, ".m3u") || !strcmp(dot, ".pls")))
-		return g_strndup(name, dot - name + strlen(ext));
-	return g_strconcat(name, ext, NULL);
-}
-
-static void playlistwin_save_filesel_response(GtkDialog * dialog,
-					     gint response, gpointer data)
-{
-	if (response == GTK_RESPONSE_ACCEPT)
+	(void) data;
+	file = gtk_file_dialog_open_finish(GTK_FILE_DIALOG(source), result, NULL);
+	path = file ? g_file_get_path(file) : NULL;
+	if (path && *path && !util_filebrowser_is_dir(path))
 	{
-		const gchar *name = gtk_editable_get_text(GTK_EDITABLE(playlistwin_save_entry));
-		gboolean pls = gtk_check_button_get_active(GTK_CHECK_BUTTON(playlistwin_save_pls));
-		gchar *path, *full;
-
-		if (name && *name)
-		{
-			full = playlistwin_apply_playlist_extension(name, pls);
-			path = playlistwin_compose_playlist_path(full);
-			g_free(full);
-			playlistwin_save_to(path, pls);
-		}
+		playlistwin_set_playlist_path(path);
+		playlist_clear();
+		mainwin_clear_song_info();
+		mainwin_set_info_text();
+		playlist_load(path);
 	}
-	gtk_window_destroy(GTK_WINDOW(dialog));
-	playlistwin_save_filesel = NULL;
-}
-
-static void playlistwin_load_filesel_response(GtkDialog * dialog,
-					     gint response, gpointer data)
-{
-	if (response == GTK_RESPONSE_ACCEPT)
-	{
-		const gchar *name = gtk_editable_get_text(GTK_EDITABLE(playlistwin_load_entry));
-		gchar *path;
-
-		if (name && *name)
-		{
-			char *text, *tmp;
-
-			path = playlistwin_compose_playlist_path(name);
-			text = g_strdup(path);
-			if ((tmp = strrchr(text, '/')) != NULL)
-				*(tmp + 1) = '\0';
-			g_free(cfg.playlist_path);
-			cfg.playlist_path = g_strdup(text);
-			g_free(text);
-
-			playlist_clear();
-			mainwin_clear_song_info();
-			mainwin_set_info_text();
-
-			playlist_load(path);
-			g_free(path);
-		}
-	}
-	gtk_window_destroy(GTK_WINDOW(dialog));
+	g_free(path);
+	g_clear_object(&file);
 	playlistwin_load_filesel = NULL;
+	g_object_unref(source);
 }
 
 void playlistwin_show_load_filesel(void)
 {
-	GtkWidget *dialog, *box, *label, *entry;
+	GtkFileDialog *dialog;
+	GListStore *filters;
+	GtkFileFilter *playlists, *all;
 
 	if (playlistwin_load_filesel)
+		return;
+
+	dialog = gtk_file_dialog_new();
+	playlistwin_load_filesel = dialog;
+	gtk_file_dialog_set_title(dialog, _("Load playlist"));
+	gtk_file_dialog_set_accept_label(dialog, _("Load"));
+	gtk_file_dialog_set_modal(dialog, TRUE);
+	util_filebrowser_set_dialog_folder(dialog, cfg.playlist_path);
+
+	filters = g_list_store_new(GTK_TYPE_FILE_FILTER);
+	playlists = playlistwin_filter_new(_("Playlist files (*.m3u, *.pls)"),
+					   playlist_open_patterns);
+	all = playlistwin_filter_new(_("All files"), all_patterns);
+	g_list_store_append(filters, playlists);
+	g_list_store_append(filters, all);
+	gtk_file_dialog_set_filters(dialog, G_LIST_MODEL(filters));
+	gtk_file_dialog_set_default_filter(dialog, playlists);
+	g_object_unref(playlists);
+	g_object_unref(all);
+	g_object_unref(filters);
+
+	gtk_file_dialog_open(dialog, GTK_WINDOW(playlistwin), NULL,
+			     playlistwin_load_filesel_response, NULL);
+}
+
+struct PlaylistSaveRequest {
+	GtkWidget *dialog;
+	gchar *filename;
+	gboolean pls;
+};
+
+G_GNUC_BEGIN_IGNORE_DEPRECATIONS
+
+static void playlistwin_save_overwrite_response(GObject *source,
+						GAsyncResult *result,
+						gpointer data)
+{
+	struct PlaylistSaveRequest *request = data;
+	GError *error = NULL;
+	gint response;
+
+	response = gtk_alert_dialog_choose_finish(GTK_ALERT_DIALOG(source),
+						  result, &error);
+	g_clear_error(&error);
+	if (response == 1)
 	{
-		gtk_window_present(GTK_WINDOW(playlistwin_load_filesel));
+		playlistwin_save_to(request->filename, request->pls);
+		gtk_window_destroy(GTK_WINDOW(request->dialog));
+	}
+	g_free(request->filename);
+	g_free(request);
+}
+
+static void playlistwin_save_chooser_response(GtkDialog *dialog,
+					      gint response,
+					      gpointer data)
+{
+	(void) data;
+
+	if (response == GTK_RESPONSE_ACCEPT)
+	{
+		GtkFileChooser *chooser = GTK_FILE_CHOOSER(dialog);
+		GtkFileFilter *selected =
+			gtk_file_chooser_get_filter(chooser);
+		GtkFileFilter *pls_filter =
+			g_object_get_data(G_OBJECT(dialog),
+					  "xmms-playlist-pls-filter");
+		gboolean pls = selected && selected == pls_filter;
+		GFile *file = gtk_file_chooser_get_file(chooser);
+		gchar *path = file ? g_file_get_path(file) : NULL;
+
+		g_clear_object(&file);
+		if (path && *path)
+		{
+			gchar *filename = playlistwin_save_filename(path, pls);
+
+			if (g_strcmp0(filename, path) != 0 &&
+			    g_file_test(filename, G_FILE_TEST_EXISTS))
+			{
+				struct PlaylistSaveRequest *request =
+					g_new0(struct PlaylistSaveRequest, 1);
+				GtkAlertDialog *alert;
+				gchar *detail;
+				const gchar *buttons[] = {
+					_("Cancel"), _("Overwrite"), NULL
+				};
+
+				request->dialog = GTK_WIDGET(dialog);
+				request->filename = filename;
+				request->pls = pls;
+				detail = g_strdup_printf(_("%s already exists."),
+							 filename);
+				alert = gtk_alert_dialog_new("%s",
+							     _("File exists!"));
+				gtk_alert_dialog_set_detail(alert, detail);
+				gtk_alert_dialog_set_buttons(alert, buttons);
+				gtk_alert_dialog_set_cancel_button(alert, 0);
+				gtk_alert_dialog_set_default_button(alert, 1);
+				gtk_alert_dialog_choose(
+					alert, GTK_WINDOW(dialog), NULL,
+					playlistwin_save_overwrite_response,
+					request);
+				g_object_unref(alert);
+				g_free(detail);
+				g_free(path);
+				return;
+			}
+			playlistwin_save_to(filename, pls);
+			g_free(filename);
+			gtk_window_destroy(GTK_WINDOW(dialog));
+		}
+		g_free(path);
 		return;
 	}
-	dialog = gtk_dialog_new_with_buttons(_("Load playlist"),
-					     GTK_WINDOW(playlistwin),
-					     GTK_DIALOG_MODAL |
-					     GTK_DIALOG_DESTROY_WITH_PARENT,
-					     _("_Cancel"), GTK_RESPONSE_CANCEL,
-					     _("_Load"), GTK_RESPONSE_ACCEPT,
-					     NULL);
-
-	box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 5);
-	gtk_widget_set_margin_start(box, 10);
-	gtk_widget_set_margin_end(box, 10);
-	gtk_widget_set_margin_top(box, 10);
-	gtk_widget_set_margin_bottom(box, 10);
-	label = gtk_label_new(_("Playlist file:"));
-	gtk_box_append(GTK_BOX(box), label);
-	entry = gtk_entry_new();
-	g_object_set(entry, "width-chars", 32, NULL);
-	if (cfg.playlist_path)
-		gtk_editable_set_text(GTK_EDITABLE(entry), cfg.playlist_path);
-	gtk_box_append(GTK_BOX(box), entry);
-	gtk_box_append(GTK_BOX(gtk_dialog_get_content_area(GTK_DIALOG(dialog))),
-		       box);
-	playlistwin_load_entry = entry;
-
-	g_signal_connect(dialog, "response",
-			 G_CALLBACK(playlistwin_load_filesel_response), NULL);
-	playlistwin_load_filesel = dialog;
-	gtk_window_present(GTK_WINDOW(dialog));
+	gtk_window_destroy(GTK_WINDOW(dialog));
 }
 
 void playlistwin_show_save_filesel(void)
 {
-	GtkWidget *dialog, *box, *label, *entry, *m3u, *pls;
-	gchar *preset;
+	GtkWidget *dialog;
+	GtkFileChooser *chooser;
+	GtkFileFilter *m3u, *pls;
+	GFile *folder;
 
 	if (playlistwin_save_filesel)
 	{
 		gtk_window_present(GTK_WINDOW(playlistwin_save_filesel));
 		return;
 	}
-	dialog = gtk_dialog_new_with_buttons(_("Save playlist"),
-					     GTK_WINDOW(playlistwin),
-					     GTK_DIALOG_MODAL |
-					     GTK_DIALOG_DESTROY_WITH_PARENT,
-					     _("_Cancel"), GTK_RESPONSE_CANCEL,
-					     _("_Save"), GTK_RESPONSE_ACCEPT,
-					     NULL);
 
-	/* File name and format in one dialog: the extension of the saved
-	 * playlist is the format radio, applied on Save. */
-	box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 5);
-	gtk_widget_set_margin_start(box, 10);
-	gtk_widget_set_margin_end(box, 10);
-	gtk_widget_set_margin_top(box, 10);
-	gtk_widget_set_margin_bottom(box, 10);
-	label = gtk_label_new(_("Playlist file:"));
-	gtk_box_append(GTK_BOX(box), label);
-	entry = gtk_entry_new();
-	g_object_set(entry, "width-chars", 24, NULL);
-	preset = g_strdup_printf("%s%s",
-				 cfg.playlist_path ? cfg.playlist_path : "",
-				 "playlist.m3u");
-	gtk_editable_set_text(GTK_EDITABLE(entry), preset);
-	g_free(preset);
-	gtk_box_append(GTK_BOX(box), entry);
-	gtk_box_append(GTK_BOX(gtk_dialog_get_content_area(GTK_DIALOG(dialog))),
-		       box);
-	playlistwin_save_entry = entry;
+	dialog = gtk_file_chooser_dialog_new(
+		_("Save playlist"), GTK_WINDOW(playlistwin),
+		GTK_FILE_CHOOSER_ACTION_SAVE,
+		_("_Cancel"), GTK_RESPONSE_CANCEL,
+		_("_Save"), GTK_RESPONSE_ACCEPT, NULL);
+	playlistwin_save_filesel = dialog;
+	gtk_window_set_modal(GTK_WINDOW(dialog), TRUE);
+	gtk_window_set_destroy_with_parent(GTK_WINDOW(dialog), TRUE);
+	chooser = GTK_FILE_CHOOSER(dialog);
+	gtk_dialog_set_default_response(GTK_DIALOG(dialog),
+					GTK_RESPONSE_ACCEPT);
+	gtk_file_chooser_set_current_name(chooser, "playlist.m3u");
 
-	box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 5);
-	gtk_widget_set_margin_start(box, 10);
-	gtk_widget_set_margin_end(box, 10);
-	gtk_widget_set_margin_bottom(box, 10);
-	label = gtk_label_new(_("Format:"));
-	gtk_box_append(GTK_BOX(box), label);
-	m3u = gtk_check_button_new_with_mnemonic(_("M3U"));
-	gtk_check_button_set_active(GTK_CHECK_BUTTON(m3u), TRUE);
-	gtk_box_append(GTK_BOX(box), m3u);
-	pls = gtk_check_button_new_with_mnemonic(_("PLS"));
-	gtk_check_button_set_group(GTK_CHECK_BUTTON(pls), GTK_CHECK_BUTTON(m3u));
-	gtk_box_append(GTK_BOX(box), pls);
-	gtk_box_append(GTK_BOX(gtk_dialog_get_content_area(GTK_DIALOG(dialog))),
-		       box);
-	playlistwin_save_pls = pls;
+	folder = util_filebrowser_folder_for_path(cfg.playlist_path);
+	if (folder)
+	{
+		gtk_file_chooser_set_current_folder(chooser, folder, NULL);
+		g_object_unref(folder);
+	}
+
+	m3u = playlistwin_filter_new(_("M3U playlist (*.m3u)"), m3u_patterns);
+	pls = playlistwin_filter_new(_("PLS playlist (*.pls)"), pls_patterns);
+	gtk_file_chooser_add_filter(chooser, m3u);
+	gtk_file_chooser_add_filter(chooser, pls);
+	gtk_file_chooser_set_filter(chooser, m3u);
+	g_object_unref(m3u);
+	g_object_set_data(G_OBJECT(dialog), "xmms-playlist-pls-filter", pls);
+	g_object_unref(pls);
 
 	g_signal_connect(dialog, "response",
-			 G_CALLBACK(playlistwin_save_filesel_response), NULL);
-	playlistwin_save_filesel = dialog;
+			 G_CALLBACK(playlistwin_save_chooser_response), NULL);
+	g_signal_connect(dialog, "destroy",
+			 G_CALLBACK(playlistwin_widget_destroyed),
+			 &playlistwin_save_filesel);
 	gtk_window_present(GTK_WINDOW(dialog));
 }
+
+G_GNUC_END_IGNORE_DEPRECATIONS

@@ -22,7 +22,6 @@
 
 static GtkWidget *mainwin_jtt = NULL;
 static GtkWidget *mainwin_url_window = NULL;
-static GtkWidget *mainwin_dir_browser = NULL;
 
 void mainwin_jump_to_time_cb(GtkWidget * widget, GtkWidget * entry)
 {
@@ -129,7 +128,7 @@ void mainwin_jump_to_time(void)
 	gtk_widget_grab_focus(time_entry);
 }
 
-void mainwin_add_dir_handler(gchar * dir)
+void mainwin_add_dir_handler(const gchar *dir)
 {
 	if (cfg.filesel_path)
 		g_free(cfg.filesel_path);
@@ -141,19 +140,9 @@ void mainwin_add_dir_handler(gchar * dir)
 
 void mainwin_show_dirbrowser(void)
 {
-	if (!mainwin_dir_browser)
-	{
-		mainwin_dir_browser = xmms_create_dir_browser(_("Select directory to add:"), cfg.filesel_path, GTK_SELECTION_SINGLE, mainwin_add_dir_handler);
-		g_signal_connect(mainwin_dir_browser, "destroy",
-				 G_CALLBACK(mainwin_widget_destroyed),
-				 &mainwin_dir_browser);
-		widget_connect_key(mainwin_dir_browser, util_dialog_keypress_cb,
-				   NULL);
-		gtk_window_set_transient_for(GTK_WINDOW(mainwin_dir_browser), GTK_WINDOW(mainwin));
-	}
-	if (!gtk_widget_get_visible(mainwin_dir_browser))
-		gtk_widget_show(mainwin_dir_browser);
-
+	xmms_show_dir_browser(GTK_WINDOW(mainwin), _("Play directory"),
+			      cfg.filesel_path, FALSE,
+			      mainwin_add_dir_handler);
 }
 
 void mainwin_url_ok_clicked(GtkWidget * w, GtkWidget * entry)

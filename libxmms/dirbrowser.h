@@ -24,6 +24,11 @@
 extern "C" {
 #endif
 
+typedef void (*XmmsDirBrowserCallback)(const gchar *path);
+
+void xmms_show_dir_browser(GtkWindow *parent, const gchar *title,
+			   const gchar *current_path, gboolean multiple,
+			   XmmsDirBrowserCallback callback);
 GtkWidget *xmms_create_dir_browser(gchar * title, gchar * current_path, GtkSelectionMode mode, void (*handler) (gchar *));
 
 #ifdef __cplusplus
