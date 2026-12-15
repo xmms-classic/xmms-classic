@@ -225,7 +225,9 @@ The test compares every capture byte for byte against its baseline in one
 test case, `/golden-parity/current-build`, which runs against `xmms/xmms`
 from the build tree. If that binary is absent, the test skips with a
 message instead of failing; when it runs, any pixel drift fails loudly,
-naming every window/scale/shade that differs and how many pixels.
+naming every window/scale/shade that differs and how many pixels. The
+unshaded main window's idle info text is excluded because it prints the
+package version.
 
 Regenerate the baselines only when an intentional rendering change has
 landed:

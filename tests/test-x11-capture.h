@@ -30,6 +30,7 @@ void test_wait_for_geometry(Display *display, Window window,
 guchar test_pixel_channel(unsigned long pixel, unsigned long mask);
 GdkPixbuf *test_ximage_to_pixbuf(XImage *image);
 gboolean test_pixel_diff(GdkPixbuf *baseline, GdkPixbuf *capture,
+			 const TestWindowBox *exclude,
 			 guint *differing, guint *first_x, guint *first_y);
 
 #endif

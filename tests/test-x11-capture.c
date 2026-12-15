@@ -277,6 +277,7 @@ GdkPixbuf *test_ximage_to_pixbuf(XImage *image)
 }
 
 gboolean test_pixel_diff(GdkPixbuf *baseline, GdkPixbuf *capture,
+			 const TestWindowBox *exclude,
 			 guint *differing, guint *first_x, guint *first_y)
 {
 	guint width = gdk_pixbuf_get_width(baseline);
@@ -295,16 +296,23 @@ gboolean test_pixel_diff(GdkPixbuf *baseline, GdkPixbuf *capture,
 	{
 		const guchar *row_a = pixels_a + y * stride_a;
 		const guchar *row_b = pixels_b + y * stride_b;
+		gboolean row_excluded = exclude &&
+			y >= (guint) exclude->y &&
+			y < (guint) (exclude->y + exclude->height);
 
-		if (memcmp(row_a, row_b, width * 3) == 0)
+		if (!exclude && memcmp(row_a, row_b, width * 3) == 0)
 			continue;
-		equal = FALSE;
 		for (x = 0; x < width; x++)
 		{
+			if (row_excluded &&
+			    x >= (guint) exclude->x &&
+			    x < (guint) (exclude->x + exclude->width))
+				continue;
 			if (row_a[x * 3] == row_b[x * 3] &&
 			    row_a[x * 3 + 1] == row_b[x * 3 + 1] &&
 			    row_a[x * 3 + 2] == row_b[x * 3 + 2])
 				continue;
+			equal = FALSE;
 			if (*differing == 0)
 			{
 				*first_x = x;

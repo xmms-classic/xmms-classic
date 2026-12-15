@@ -160,6 +160,23 @@ static void run_parity_test(void)
 		GError *error = NULL;
 		guint differing = 0, first_x = 0, first_y = 0;
 		guint baseline_w = 0, baseline_h = 0;
+		TestWindowBox exclude;
+		const TestWindowBox *exclude_box = NULL;
+		const GoldenWindow *window =
+			&golden_windows[index % golden_window_count];
+		const GoldenCombo *combo =
+			&golden_combos[index / golden_window_count];
+
+		if (!strcmp(window->id, "main") && !combo->shaded)
+		{
+			guint scale = (guint) combo->scale;
+
+			exclude.x = 112 * scale;
+			exclude.y = 26 * scale;
+			exclude.width = 153 * scale;
+			exclude.height = 8 * scale;
+			exclude_box = &exclude;
+		}
 
 		if (capture->errors[index])
 		{
@@ -209,7 +226,8 @@ static void run_parity_test(void)
 			problems++;
 		}
 		else if (!test_pixel_diff(baseline, capture->images[index],
-					  &differing, &first_x, &first_y))
+					  exclude_box, &differing,
+					  &first_x, &first_y))
 		{
 			g_test_message("pixel mismatch for %s: %u of %u "
 				       "pixels differ, first at %u,%u", name,
