@@ -201,7 +201,14 @@ expect_pass "comment markers inside strings do not count" "$dir/string.c"
 expect_fail "line comments count" "$dir/linecomments.c"
 expect_pass "XPM format marker does not count" "$dir/xpm.c"
 
-if (cd "$srcdir" && python3 tools/check-comment-ratio.py --tree HEAD --quiet); then
+git_repo=false
+if [ "$(git -C "$srcdir" rev-parse --show-toplevel 2>/dev/null || true)" = "$srcdir" ]; then
+	git_repo=true
+	tree_args="--tree HEAD"
+else
+	tree_args=""
+fi
+if (cd "$srcdir" && python3 tools/check-comment-ratio.py --quiet $tree_args); then
 	ok "current HEAD tree passes"
 else
 	not_ok "current HEAD tree passes"
@@ -209,6 +216,8 @@ fi
 
 if [ ! -f "$hook" ]; then
 	echo "ok - hook checks skipped (no .beads/hooks/pre-push)"
+elif [ "$git_repo" != true ]; then
+	echo "ok - hook checks skipped (not a git checkout)"
 else
 if grep -q 'check-comment-ratio\.py' "$hook" \
 	&& grep -q 'BEGIN PUSH GUARDRAILS' "$hook"; then

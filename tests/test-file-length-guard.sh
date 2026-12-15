@@ -97,7 +97,9 @@ expect_pass "intl/ sources are out of scope" \
 expect_pass "a missing baseline file leaves every file on its own" \
 	--baseline missing.tsv at-limit.c
 
+git_repo=false
 if [ "$(git -C "$srcdir" rev-parse --show-toplevel 2>/dev/null || true)" = "$srcdir" ]; then
+	git_repo=true
 	tree_args="--tree HEAD"
 else
 	tree_args=""
@@ -109,21 +111,26 @@ else
 	not_ok "current HEAD tree passes with the committed baseline"
 fi
 
-clean_blob=$(awk 'BEGIN { for (i = 1; i <= 500; i++) printf "int v%d = %d;\n", i, i }' \
-	| git -C "$srcdir" hash-object -w --stdin)
-only_tree=$(printf '100644 blob %s\tclean.c\n' "$clean_blob" \
-	| git -C "$srcdir" mktree)
-gone_baseline=$(printf 'gone.c\t700\n' > "$dir/base-gone.tsv"; cat "$dir/base-gone.tsv")
-printf 'gone.c\t700\n' > "$dir/base-gone.tsv"
-if python3 "$checker" --tree "$only_tree" \
-		--baseline "$dir/base-gone.tsv" >/dev/null 2>&1; then
-	not_ok "a baseline entry for a file missing from the tree is stale"
+if [ "$git_repo" = true ]; then
+	clean_blob=$(awk 'BEGIN { for (i = 1; i <= 500; i++) printf "int v%d = %d;\n", i, i }' \
+		| git -C "$srcdir" hash-object -w --stdin)
+	only_tree=$(printf '100644 blob %s\tclean.c\n' "$clean_blob" \
+		| git -C "$srcdir" mktree)
+	printf 'gone.c\t700\n' > "$dir/base-gone.tsv"
+	if python3 "$checker" --tree "$only_tree" \
+			--baseline "$dir/base-gone.tsv" >/dev/null 2>&1; then
+		not_ok "a baseline entry for a file missing from the tree is stale"
+	else
+		ok "a baseline entry for a file missing from the tree is stale"
+	fi
 else
-	ok "a baseline entry for a file missing from the tree is stale"
+	echo "ok - git tree baseline check skipped (not a git checkout)"
 fi
 
 if [ ! -f "$hook" ]; then
 	echo "ok - hook checks skipped (no .beads/hooks/pre-push)"
+elif [ "$git_repo" != true ]; then
+	echo "ok - hook checks skipped (not a git checkout)"
 else
 if grep -q 'check-comment-ratio\.py' "$hook" \
 	&& grep -q 'check-file-length\.py' "$hook" \
