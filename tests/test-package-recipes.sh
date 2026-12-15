@@ -376,8 +376,18 @@ require_text snap/snapcraft.yaml 'libgtk-4-1' \
 	'stages the GTK 4 runtime'
 require_text snap/snapcraft.yaml 'libasound2t64' \
 	'stages the ALSA runtime'
+require_text snap/snapcraft.yaml 'libasound2-plugins' \
+	'builds the ALSA PulseAudio plugin for the snap'
+require_text snap/snapcraft.yaml 'libasound_module_pcm_pulse.so' \
+	'copies the ALSA PulseAudio plugin into the snap'
+require_text snap/snapcraft.yaml 'ALSA_PLUGIN_DIR=' \
+	'exports the staged ALSA plugin directory in the snap launcher'
+require_text snap/snapcraft.yaml 'PULSE_SERVER=' \
+	'exports the host PulseAudio socket in the snap launcher'
 require_text snap/snapcraft.yaml 'audio-playback' \
 	'requests audio playback access'
+require_text snap/snapcraft.yaml '      - network' \
+	'requests network access for internet radio streaming'
 require_text tools/check-snap.sh 'setuid/setgid' \
 	'gates setuid and setgid payload entries'
 require_text tools/check-snap.sh 'desktop-file-validate' \

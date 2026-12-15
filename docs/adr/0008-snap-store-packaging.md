@@ -56,6 +56,14 @@ The launcher exports `XMMS_FONT_PATH`, cursor/data/schema paths, and
 `FONTCONFIG_FILE` before execing `$SNAP/usr/bin/xmms`; the auxiliary
 `xmms-prefs` and `xmms-vis` binaries are found next to the core executable.
 
+Strict confinement cannot open the host's ALSA devices. The recipe stages
+`libpulse0` and copies the PulseAudio ALSA PCM and control plugin modules from
+the build environment, appends `pcm.!default`/`ctl.!default` `type pulse`
+overrides to the staged `alsa.conf`, and points the launcher at the plugin
+directory. It also exports `PULSE_SERVER` for the host
+`/run/user/<uid>/pulse/native` socket allowed by `audio-playback`, so the
+default ALSA output reaches the desktop's PulseAudio-compatible server.
+
 ### D3. The release workflow builds and gates; publishing is manual and edge-first
 
 `make snap` runs `tools/build-snap.sh` (host destructive mode on Ubuntu 24.04,
