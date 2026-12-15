@@ -7,11 +7,10 @@
 ![Toolkit](https://img.shields.io/badge/toolkit-GTK4-729fcf)
 ![Platform](https://img.shields.io/badge/platform-Linux-4c9e2f)
 
-![XMMS Classic playing music: the player, playlist editor, equalizer, OpenGL spectrum analyzer, spectrum analyzer and Blur scope](docs/images/screencast.gif)
+![XMMS Classic playing music: the OpenGL spectrum analyzer, player, equalizer and playlist editor](docs/images/screencast.gif)
 
-*XMMS Classic playing music: the player, playlist editor, equalizer, OpenGL
-spectrum analyzer, spectrum analyzer and Blur scope. Screencast by Tuomo
-Tuunanen, licensed under
+*XMMS Classic playing music: the OpenGL spectrum analyzer, player, equalizer
+and playlist editor. Screencast by Tuomo Tuunanen, licensed under
 [GPL-2.0-or-later](docs/images/README.md).*
 
 ---

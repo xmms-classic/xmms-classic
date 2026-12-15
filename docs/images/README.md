@@ -2,20 +2,20 @@
 
 ## `screencast.gif`
 
-Screencast of XMMS Classic playing music, with the player, playlist editor,
-equalizer, OpenGL spectrum analyzer, spectrum analyzer and Blur scope open.
+Screencast of XMMS Classic playing music, with the OpenGL spectrum analyzer,
+player, equalizer and playlist editor open.
 
 - **Author:** Tuomo Tuunanen
 - **Source:** Original recording created for this fork
 - **License:** [GNU General Public License version 2 or later](../../COPYING)
   (`GPL-2.0-or-later`)
-- **Recorded:** 14 December 2026
-- **Original capture:** `Kooha-2026-12-14-14-46-57.webm`, 728×886, 30 fps,
-  13 seconds; held outside the repository
-- **Modifications:** Converted to GIF with ffmpeg: 12 fps, scaled to 520×633
-  with Lanczos resampling, 128-colour palette with Bayer dithering
+- **Recorded:** 15 December 2026
+- **Original capture:** `Kooha-2026-12-15-16-38-25.webm`, 1918×884, 30 fps,
+  13.3 seconds; held outside the repository
+- **Modifications:** Converted to GIF with ffmpeg and gifski: 30 fps, scaled to
+  960×442 with Lanczos resampling, gifski 1.34.0 at quality 85
 - **SHA-256:**
-  `5436e67939d6c93d2ae7a44eb6cc7998e36f01d7ddbb55e2b4b726f16887612c`
+  `c75fad2fcaf917eecf68d722b0c12140b3901ef7cfe92f6056586a72ab384e04`
 
 ## `xmms.png`
 
