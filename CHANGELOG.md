@@ -47,6 +47,12 @@ for XMMS Classic.
   covered.
 
 ### Changed
+- `xmms-vis` now prefers a `GtkGLArea` with GTK's GL renderer and lets GL
+  visualizers draw directly into the host context instead of round-tripping
+  pixels through the CPU. The OpenGL Spectrum analyzer renders its bars from a
+  vertex buffer on the GPU when the host supports it and keeps the EGL
+  readback path for buffer-only hosts; the bars look the same, with several
+  times less CPU use.
 - Playlist load and save, Add/Play files, and Add/Play directory now use the
   standard GTK file choosers. Playlist dialogs filter M3U and PLS files, save
   uses the chooser's overwrite confirmation, and file selection supports

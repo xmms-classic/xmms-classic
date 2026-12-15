@@ -29,8 +29,10 @@
 
 #include "libxmms/visclient.h"
 #include "xmms/i18n.h"
+#include "bars.h"
+#include "direct_gl.h"
 
-#define NUM_BANDS 16
+#define NUM_BANDS BARS_NUM_BANDS
 #define DEFAULT_WIDTH 640
 #define DEFAULT_HEIGHT 480
 #define DEFAULT_REFRESH_MS 33
@@ -50,12 +52,14 @@ static struct wl_display *wayland_connection;
 static guint width;
 static guint height;
 static guint8 *pixels;
-static GLfloat heights[NUM_BANDS][NUM_BANDS];
-static GLfloat x_angle = 20.0f, x_speed = 0.0f;
-static GLfloat y_angle = 45.0f, y_speed = 0.5f;
-static GLfloat z_angle = 0.0f, z_speed = 0.0f;
+static gfloat heights[NUM_BANDS][NUM_BANDS];
+static gfloat x_angle = 20.0f, x_speed = 0.0f;
+static gfloat y_angle = 45.0f, y_speed = 0.5f;
+static gfloat z_angle = 0.0f, z_speed = 0.0f;
 static gint64 last_render;
 static gboolean present_warned;
+static gboolean use_gl;
+static gfloat fallback_vertices[BARS_DATA_FLOATS];
 
 static void stop_egl(void);
 
@@ -207,6 +211,7 @@ static void configure_gl(void)
 	glFrustum(-1, 1, -1, 1, 1.5, 10);
 	glMatrixMode(GL_MODELVIEW);
 	glLoadIdentity();
+	glScalef(1.0f, -1.0f, 1.0f);
 	glEnable(GL_DEPTH_TEST);
 	glDepthFunc(GL_LESS);
 	glPixelStorei(GL_PACK_ALIGNMENT, 1);
@@ -267,88 +272,29 @@ static void resize_to_window(void)
 		resize_surface(target_width, target_height);
 }
 
-static void draw_rectangle(GLfloat x1, GLfloat y1, GLfloat z1, GLfloat x2,
-			   GLfloat y2, GLfloat z2)
-{
-	if (y1 == y2)
-	{
-		glVertex3f(x1, y1, z1);
-		glVertex3f(x2, y1, z1);
-		glVertex3f(x2, y2, z2);
-
-		glVertex3f(x2, y2, z2);
-		glVertex3f(x1, y2, z2);
-		glVertex3f(x1, y1, z1);
-	}
-	else
-	{
-		glVertex3f(x1, y1, z1);
-		glVertex3f(x2, y1, z2);
-		glVertex3f(x2, y2, z2);
-
-		glVertex3f(x2, y2, z2);
-		glVertex3f(x1, y2, z1);
-		glVertex3f(x1, y1, z1);
-	}
-}
-
-static void draw_bar(GLfloat x_offset, GLfloat z_offset, GLfloat bar_height,
-		     GLfloat red, GLfloat green, GLfloat blue)
-{
-	GLfloat bar_width = 0.1;
-
-	glColor3f(red, green, blue);
-	draw_rectangle(x_offset, bar_height, z_offset, x_offset + bar_width,
-		       bar_height, z_offset + 0.1);
-	draw_rectangle(x_offset, 0, z_offset, x_offset + bar_width, 0,
-		       z_offset + 0.1);
-
-	glColor3f(0.5 * red, 0.5 * green, 0.5 * blue);
-	draw_rectangle(x_offset, 0.0, z_offset + 0.1, x_offset + bar_width,
-		       bar_height, z_offset + 0.1);
-	draw_rectangle(x_offset, 0.0, z_offset, x_offset + bar_width,
-		       bar_height, z_offset);
-
-	glColor3f(0.25 * red, 0.25 * green, 0.25 * blue);
-	draw_rectangle(x_offset, 0.0, z_offset, x_offset, bar_height,
-		       z_offset + 0.1);
-	draw_rectangle(x_offset + bar_width, 0.0, z_offset,
-		       x_offset + bar_width, bar_height, z_offset + 0.1);
-}
-
 static void draw_bars(void)
 {
-	gint x, y;
-	GLfloat x_offset, z_offset, red_base, blue_base;
-
 	glPushMatrix();
 	glTranslatef(0.0, -0.5, -5.0);
 	glRotatef(x_angle, 1.0, 0.0, 0.0);
 	glRotatef(y_angle, 0.0, 1.0, 0.0);
 	glRotatef(z_angle, 0.0, 0.0, 1.0);
-
-	glBegin(GL_TRIANGLES);
-	for (y = 0; y < NUM_BANDS; y++)
-	{
-		z_offset = -1.6 + ((15 - y) * 0.2);
-		blue_base = y * (1.0 / 15);
-		red_base = 1.0 - blue_base;
-		for (x = 0; x < NUM_BANDS; x++)
-		{
-			x_offset = -1.6 + (x * 0.2);
-			draw_bar(x_offset, z_offset, heights[y][x],
-				 red_base - (x * (red_base / 15.0)),
-				 x * (1.0 / 15), blue_base);
-		}
-	}
-	glEnd();
-
+	bars_build(heights, fallback_vertices);
+	glEnableClientState(GL_VERTEX_ARRAY);
+	glEnableClientState(GL_COLOR_ARRAY);
+	glVertexPointer(3, GL_FLOAT, BARS_FLOATS_PER_VERTEX * sizeof (gfloat),
+			fallback_vertices);
+	glColorPointer(3, GL_FLOAT, BARS_FLOATS_PER_VERTEX * sizeof (gfloat),
+		       fallback_vertices + 3);
+	glDrawArrays(GL_TRIANGLES, 0, BARS_VERTEX_COUNT);
+	glDisableClientState(GL_COLOR_ARRAY);
+	glDisableClientState(GL_VERTEX_ARRAY);
 	glPopMatrix();
 }
 
 static void advance_angles(double seconds)
 {
-	GLfloat frames = seconds * FRAMES_PER_SECOND;
+	gfloat frames = seconds * FRAMES_PER_SECOND;
 
 	x_angle = fmodf(x_angle + x_speed * frames, 360.0f);
 	y_angle = fmodf(y_angle + y_speed * frames, 360.0f);
@@ -361,9 +307,9 @@ static void update_bands(const gint16 *data, guint bins)
 		0, 1, 2, 3, 5, 7, 10, 14, 20, 28, 40, 54, 74, 101, 137, 187,
 		255
 	};
-	GLfloat scale = 1.0f / logf(256.0f);
+	gfloat scale = 1.0f / logf(256.0f);
 	gint row, band, bin, peak;
-	GLfloat height;
+	gfloat height;
 
 	for (row = NUM_BANDS - 1; row > 0; row--)
 		for (band = 0; band < NUM_BANDS; band++)
@@ -384,29 +330,20 @@ static void update_bands(const gint16 *data, guint bins)
 	}
 }
 
-static void flip_rows(guint8 *buffer, guint width, guint height)
-{
-	guint stride = width * 4;
-	guint8 *row = g_malloc(stride);
-	guint y;
-
-	for (y = 0; y < height / 2; y++)
-	{
-		guint8 *top = buffer + y * stride;
-		guint8 *bottom = buffer + (height - 1 - y) * stride;
-
-		memcpy(row, top, stride);
-		memcpy(top, bottom, stride);
-		memcpy(bottom, row, stride);
-	}
-	g_free(row);
-}
-
 static gboolean spectrum_init(XmmsVisClientHost *client_host)
 {
 	if (!client_host || !client_host->present_rgba)
 		return FALSE;
 	host = client_host;
+	use_gl = client_host->size >=
+			G_STRUCT_OFFSET(XmmsVisClientHost, gl_available) +
+				sizeof (client_host->gl_available) &&
+		client_host->gl_available;
+	memset(heights, 0, sizeof (heights));
+	last_render = g_get_monotonic_time();
+	present_warned = FALSE;
+	if (use_gl)
+		return TRUE;
 	width = client_host->width ? client_host->width : DEFAULT_WIDTH;
 	height = client_host->height ? client_host->height : DEFAULT_HEIGHT;
 	pixels = g_malloc((gsize) width * height * 4);
@@ -415,57 +352,83 @@ static gboolean spectrum_init(XmmsVisClientHost *client_host)
 		g_free(pixels);
 		pixels = NULL;
 		host = NULL;
+		use_gl = FALSE;
 		return FALSE;
 	}
 	configure_gl();
-	memset(heights, 0, sizeof (heights));
-	last_render = g_get_monotonic_time();
-	present_warned = FALSE;
 	return TRUE;
 }
 
 static void spectrum_cleanup(void)
 {
-	stop_egl();
-	g_free(pixels);
-	pixels = NULL;
+	if (use_gl)
+	{
+		if (host &&
+		    host->size >=
+			    G_STRUCT_OFFSET(XmmsVisClientHost,
+					    make_gl_current) +
+				    sizeof (host->make_gl_current) &&
+		    host->make_gl_current &&
+		    host->make_gl_current(host->user_data))
+			direct_gl_cleanup();
+	}
+	else
+	{
+		stop_egl();
+		g_free(pixels);
+		pixels = NULL;
+	}
 	host = NULL;
+	use_gl = FALSE;
 }
 
-static void spectrum_render(const XmmsVisClientFrame *frame)
+static gboolean update_frame(const XmmsVisClientFrame *frame)
 {
-	gboolean valid;
-	gint64 now;
-	double seconds;
-	guint stride;
+	gboolean valid = frame &&
+		(frame->flags & XMMS_VIS_CLIENT_FRAME_VALID);
+	gint64 now = g_get_monotonic_time();
+	double seconds = (now - last_render) / 1000000.0;
 
-	if (!host || !pixels || display == EGL_NO_DISPLAY)
-		return;
-	resize_to_window();
-	valid = frame && (frame->flags & XMMS_VIS_CLIENT_FRAME_VALID);
-	now = g_get_monotonic_time();
-	seconds = (now - last_render) / 1000000.0;
 	last_render = now;
 	if (seconds > MAX_FRAME_SECONDS)
 		seconds = MAX_FRAME_SECONDS;
 	advance_angles(seconds);
 	if (valid && frame->freq[0] && frame->freq_bins)
 		update_bands(frame->freq[0], frame->freq_bins);
+	return valid;
+}
 
+static void spectrum_render(const XmmsVisClientFrame *frame)
+{
+	gboolean valid;
+	guint stride;
+
+	if (!host || !pixels || display == EGL_NO_DISPLAY)
+		return;
+	resize_to_window();
+	valid = update_frame(frame);
 	glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
 	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 	if (valid)
 		draw_bars();
-
 	stride = width * 4;
 	glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
-	flip_rows(pixels, width, height);
 	if (!host->present_rgba(host->user_data, pixels, width, height, stride) &&
 	    !present_warned)
 	{
 		g_warning("xmms-vis rejected a visualization frame");
 		present_warned = TRUE;
 	}
+}
+
+static void spectrum_render_gl(const XmmsVisClientFrame *frame)
+{
+	gboolean valid;
+
+	if (!host || !use_gl)
+		return;
+	valid = update_frame(frame);
+	direct_gl_render(heights, x_angle, y_angle, z_angle, valid);
 }
 
 const XmmsVisClient *xmms_vis_client_info(void)
@@ -484,6 +447,7 @@ const XmmsVisClient *xmms_vis_client_info(void)
 		.init = spectrum_init,
 		.cleanup = spectrum_cleanup,
 		.render = spectrum_render,
+		.render_gl = spectrum_render_gl,
 	};
 
 	spectrum.name = _("OpenGL Spectrum analyzer");

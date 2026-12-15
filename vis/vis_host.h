@@ -15,5 +15,8 @@ gboolean vis_host_plugin_init(VisHostPlugin *plugin, XmmsVisClientHost *host);
 void vis_host_plugin_cleanup(VisHostPlugin *plugin);
 void vis_host_plugin_render(VisHostPlugin *plugin,
 			    const XmmsVisClientFrame *frame);
+gboolean vis_host_plugin_has_gl_render(VisHostPlugin *plugin);
+void vis_host_plugin_render_gl(VisHostPlugin *plugin,
+			       const XmmsVisClientFrame *frame);
 
 #endif

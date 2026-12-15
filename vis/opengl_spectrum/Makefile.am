@@ -3,7 +3,7 @@ visclientdir = $(plugindir)/VisClient
 if HAVE_OPENGL_EGL
 
 visclientltlibs = libopengl_spectrum_vis.la
-visclientsources = opengl_spectrum.c
+visclientsources = opengl_spectrum.c bars.c bars.h direct_gl.c direct_gl.h
 
 else
 
@@ -12,13 +12,13 @@ visclientsources =
 
 endif
 
-EXTRA_DIST = opengl_spectrum.c
+EXTRA_DIST = opengl_spectrum.c bars.c bars.h direct_gl.c direct_gl.h
 
 visclient_LTLIBRARIES = $(visclientltlibs)
 
 libopengl_spectrum_vis_la_LDFLAGS = @VIS_CLIENT_LDFLAGS@
 libopengl_spectrum_vis_la_LIBADD = @GLIB_LIBS@ @WAYLAND_CLIENT_LIBS@ \
-	@OPENGL_LIBS@ @OPENGL_EGL_LIBS@ @LTLIBINTL@ -lm
+	@OPENGL_LIBS@ @OPENGL_EGL_LIBS@ @LTLIBINTL@ -lepoxy -lm
 
 libopengl_spectrum_vis_la_SOURCES = $(visclientsources)
 

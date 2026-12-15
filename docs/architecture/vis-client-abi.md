@@ -69,9 +69,15 @@ renders into an RGBA8 buffer and hands it to the host; the host copies it and
 owns the window, presenting the buffer at the correct scale. The frame
 buffers passed to `render()` stay valid only for the duration of that call.
 
+Both structs carry optional fields appended at the end, guarded by `size`:
+`XmmsVisClientHost.gl_available` and `make_gl_current`, and
+`XmmsVisClient.render_gl`. When both sides support it, the host calls
+`render_gl()` from its GL render pass with the context current, so the
+visualizer draws straight to the GPU without a pixel readback; otherwise the
+host calls `render()` and presents the buffer. Modules and hosts built against
+the original buffer-only structs keep working.
+
 No toolkit type appears in the ABI. The pixel buffer is a plain byte array.
-ABI version 1 is buffer-only; a later revision can add opaque native handles
-for renderers that cannot present pixels.
 
 ## 3. Channel wants
 
@@ -91,7 +97,9 @@ and channels alongside the buffers.
    visualizer's request, overridden by `--interval`, default 50 ms, clamped to
    10–1000 ms) and keep the latest reply in a one-slot mailbox. The drawing
    area's frame clock renders the latest reply, so a hidden or
-   compositor-occluded window stops rendering but keeps polling. An empty
+   compositor-occluded window stops rendering but keeps polling. The host uses
+   a `GtkGLArea` when GL is available (preferring GTK's GL renderer unless
+   `GSK_RENDERER` is set) and falls back to a `GtkPicture` otherwise. An empty
    frame clears the host surface before `render()`, so a visualizer that
    ignores the flag cannot leave a stale frame on screen.
 5. On poll failure, retry for three seconds; if the core is still
@@ -122,14 +130,18 @@ needs to supply.
 `vis/opengl_spectrum/` builds `libopengl_spectrum_vis.so`, the first
 client-side visualizer. It is installed under
 `$(plugindir)/VisClient` and loads through `xmms-vis`. It asks only for
-frequency data, renders the rotating bars offscreen through EGL, reads the
-pixels back as RGBA, and hands them to `present_rgba()`. It opens the
-compositor's Wayland display and uses `EGL_PLATFORM_WAYLAND_KHR` when
-`WAYLAND_DISPLAY` is set, falls back to the EGL default display on X11, and
-uses Mesa's surfaceless platform when neither is available. The module uses no
-GLX and no Xlib calls. It reads the current window size through `get_size`
-and renders at that size, capped at 1280x960, so a maximized window is not a
-scaled-up 640x480 frame. The in-process `Visualization/opengl_spectrum` plugin
-keeps its X11/GLX path and stays available to the core. It pulls the latest
-captured frame from its own draw thread, so its bars keep moving while the
-player window is minimized or covered.
+frequency data and renders the rotating bars from shared vertex geometry.
+Against a GL-capable host it compiles GLES/OpenGL shaders once and draws the
+bars through a dynamic vertex buffer directly into the host's context, with no
+pixel readback or texture upload. Against a buffer-only host it falls back to
+an offscreen EGL pbuffer, reads the pixels back as RGBA (with the projection
+already flipped to match host row order), and hands them to `present_rgba()`.
+The fallback opens the compositor's Wayland display and uses
+`EGL_PLATFORM_WAYLAND_KHR` when `WAYLAND_DISPLAY` is set, falls back to the EGL
+default display on X11, and uses Mesa's surfaceless platform when neither is
+available; it reads the window size through `get_size` and caps the render at
+1280x960. The module uses no GLX and no Xlib calls. The in-process
+`Visualization/opengl_spectrum` plugin keeps its X11/GLX path and stays
+available to the core. It pulls the latest captured frame from its own draw
+thread, so its bars keep moving while the player window is minimized or
+covered.

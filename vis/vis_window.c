@@ -1,12 +1,23 @@
 #include "vis_window.h"
 
+#include <epoxy/gl.h>
+
+#include "vis_gl.h"
+
 struct VisWindow
 {
 	GtkWidget *window;
+	GtkWidget *area;
 	GtkWidget *picture;
+	GtkWidget *content;
 	GMainLoop *loop;
 	guint width;
 	guint height;
+	gboolean use_gl;
+	gboolean in_render;
+	gboolean (*render_cb)(gpointer data);
+	gpointer render_data;
+	VisGlBuffer gl;
 };
 
 static void install_background(void)
@@ -16,10 +27,12 @@ static void install_background(void)
 #if GTK_MAJOR_VERSION > 4 || \
 	(GTK_MAJOR_VERSION == 4 && GTK_MINOR_VERSION >= 12)
 	gtk_css_provider_load_from_string(provider,
-					  "picture { background-color: black; }");
+					  "picture { background-color: black; }"
+					  "glarea { background-color: black; }");
 #else
 	gtk_css_provider_load_from_data(provider,
-					"picture { background-color: black; }",
+					"picture { background-color: black; }"
+					"glarea { background-color: black; }",
 					-1);
 #endif
 	gtk_style_context_add_provider_for_display(
@@ -56,6 +69,46 @@ static gboolean key_pressed(GtkEventControllerKey *controller, guint keyval,
 	return TRUE;
 }
 
+static gboolean gl_render(GtkGLArea *area, GdkGLContext *context,
+			  gpointer data)
+{
+	VisWindow *window = data;
+	gboolean direct;
+
+	(void) area;
+	glDisable(GL_DEPTH_TEST);
+	glDisable(GL_CULL_FACE);
+	glDisable(GL_BLEND);
+	glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+	window->in_render = TRUE;
+	direct = window->render_cb ? window->render_cb(window->render_data)
+				   : FALSE;
+	window->in_render = FALSE;
+	if (!direct)
+		vis_gl_draw(&window->gl, context);
+	return TRUE;
+}
+
+static void gl_realize(GtkGLArea *area, gpointer data)
+{
+	VisWindow *window = data;
+
+	(void) area;
+	vis_gl_forget_context(&window->gl);
+}
+
+static void gl_unrealize(GtkGLArea *area, gpointer data)
+{
+	VisWindow *window = data;
+
+	(void) area;
+	if (!window->area || !vis_gl_realized(&window->gl))
+		return;
+	gtk_gl_area_make_current(GTK_GL_AREA(window->area));
+	vis_gl_unrealize(&window->gl);
+}
+
 VisWindow *vis_window_new(GMainLoop *loop, const gchar *title,
 			  guint width, guint height)
 {
@@ -66,14 +119,18 @@ VisWindow *vis_window_new(GMainLoop *loop, const gchar *title,
 	window->width = width ? width : 320;
 	window->height = height ? height : 240;
 	window->window = gtk_window_new();
-	window->picture = gtk_picture_new();
+	window->area = gtk_gl_area_new();
+	gtk_gl_area_set_has_depth_buffer(GTK_GL_AREA(window->area), TRUE);
+	window->content = window->area;
 	gtk_window_set_title(GTK_WINDOW(window->window), title ? title : "XMMS");
 	gtk_window_set_default_size(GTK_WINDOW(window->window), window->width,
 				    window->height);
-	gtk_picture_set_can_shrink(GTK_PICTURE(window->picture), TRUE);
-	gtk_picture_set_content_fit(GTK_PICTURE(window->picture),
-				    GTK_CONTENT_FIT_FILL);
-	gtk_window_set_child(GTK_WINDOW(window->window), window->picture);
+	gtk_window_set_child(GTK_WINDOW(window->window), window->area);
+	g_signal_connect(window->area, "render", G_CALLBACK(gl_render), window);
+	g_signal_connect(window->area, "realize", G_CALLBACK(gl_realize),
+			 window);
+	g_signal_connect(window->area, "unrealize", G_CALLBACK(gl_unrealize),
+			 window);
 	g_signal_connect(window->window, "close-request",
 			 G_CALLBACK(close_requested), loop);
 	keys = gtk_event_controller_key_new();
@@ -83,11 +140,39 @@ VisWindow *vis_window_new(GMainLoop *loop, const gchar *title,
 	return window;
 }
 
+static void create_picture(VisWindow *window)
+{
+	window->picture = gtk_picture_new();
+	gtk_picture_set_can_shrink(GTK_PICTURE(window->picture), TRUE);
+	gtk_picture_set_content_fit(GTK_PICTURE(window->picture),
+				    GTK_CONTENT_FIT_FILL);
+	window->content = window->picture;
+	gtk_window_set_child(GTK_WINDOW(window->window), window->picture);
+	window->area = NULL;
+}
+
 void vis_window_show(VisWindow *window)
 {
+	GdkGLContext *context;
+
 	if (!window)
 		return;
 	gtk_widget_realize(window->window);
+	if (window->area)
+		gtk_widget_realize(window->area);
+	context = window->area
+		? gtk_gl_area_get_context(GTK_GL_AREA(window->area))
+		: NULL;
+	if (!context ||
+	    gtk_gl_area_get_error(GTK_GL_AREA(window->area)) != NULL)
+	{
+		create_picture(window);
+		window->use_gl = FALSE;
+	}
+	else
+	{
+		window->use_gl = TRUE;
+	}
 	gtk_window_present(GTK_WINDOW(window->window));
 }
 
@@ -97,6 +182,7 @@ void vis_window_free(VisWindow *window)
 		return;
 	if (window->window)
 		gtk_window_destroy(GTK_WINDOW(window->window));
+	vis_gl_clear(&window->gl);
 	g_free(window);
 }
 
@@ -117,8 +203,10 @@ void vis_window_get_size(VisWindow *window, guint *width, guint *height)
 
 	if (!window || !width || !height)
 		return;
-	current_width = gtk_widget_get_width(window->picture);
-	current_height = gtk_widget_get_height(window->picture);
+	current_width = window->content
+		? gtk_widget_get_width(window->content) : 0;
+	current_height = window->content
+		? gtk_widget_get_height(window->content) : 0;
 	*width = current_width ? current_width : window->width;
 	*height = current_height ? current_height : window->height;
 }
@@ -126,43 +214,96 @@ void vis_window_get_size(VisWindow *window, guint *width, guint *height)
 guint vis_window_add_tick(VisWindow *window, GtkTickCallback callback,
 			  gpointer data, GDestroyNotify destroy)
 {
-	if (!window)
+	if (!window || !window->content)
 		return 0;
-	return gtk_widget_add_tick_callback(window->picture, callback, data,
+	return gtk_widget_add_tick_callback(window->content, callback, data,
 					    destroy);
 }
 
 void vis_window_remove_tick(VisWindow *window, guint id)
 {
-	if (window && id)
-		gtk_widget_remove_tick_callback(window->picture, id);
+	if (window && window->content && id)
+		gtk_widget_remove_tick_callback(window->content, id);
 }
 
 void vis_window_clear(VisWindow *window)
 {
 	if (!window)
 		return;
-	gtk_picture_set_paintable(GTK_PICTURE(window->picture), NULL);
+	if (window->use_gl)
+	{
+		vis_gl_clear(&window->gl);
+		if (!window->in_render)
+			vis_window_request_render(window);
+		return;
+	}
+	if (window->picture)
+		gtk_picture_set_paintable(GTK_PICTURE(window->picture), NULL);
 }
 
 gboolean vis_window_present_rgba(gpointer user_data, const guint8 *pixels,
 				 guint width, guint height, guint stride)
 {
 	VisWindow *window = user_data;
-	GdkTexture *texture;
-	GBytes *bytes;
 
 	if (!window || !pixels || width == 0 || height == 0 ||
 	    stride < width * 4)
 		return FALSE;
-	bytes = g_bytes_new(pixels, (gsize) stride * height);
-	texture = gdk_memory_texture_new((int) width, (int) height,
-					 GDK_MEMORY_R8G8B8A8, bytes, stride);
-	g_bytes_unref(bytes);
-	if (!texture)
+	if (window->use_gl)
+	{
+		vis_gl_upload(&window->gl, pixels, width, height, stride);
+		if (!window->in_render)
+			vis_window_request_render(window);
+		return TRUE;
+	}
+	else
+	{
+		GdkTexture *texture;
+		GBytes *bytes;
+
+		if (!window->picture)
+			return FALSE;
+		bytes = g_bytes_new(pixels, (gsize) stride * height);
+		texture = gdk_memory_texture_new((int) width, (int) height,
+						 GDK_MEMORY_R8G8B8A8, bytes,
+						 stride);
+		g_bytes_unref(bytes);
+		if (!texture)
+			return FALSE;
+		gtk_picture_set_paintable(GTK_PICTURE(window->picture),
+					  GDK_PAINTABLE(texture));
+		g_object_unref(texture);
+		return TRUE;
+	}
+}
+
+gboolean vis_window_has_gl(VisWindow *window)
+{
+	return window && window->use_gl && window->area &&
+	       gtk_gl_area_get_context(GTK_GL_AREA(window->area)) != NULL &&
+	       gtk_gl_area_get_error(GTK_GL_AREA(window->area)) == NULL;
+}
+
+gboolean vis_window_make_gl_current(VisWindow *window)
+{
+	if (!vis_window_has_gl(window))
 		return FALSE;
-	gtk_picture_set_paintable(GTK_PICTURE(window->picture),
-				  GDK_PAINTABLE(texture));
-	g_object_unref(texture);
+	gtk_gl_area_make_current(GTK_GL_AREA(window->area));
 	return TRUE;
+}
+
+void vis_window_set_renderer(VisWindow *window,
+			     gboolean (*render)(gpointer data), gpointer data)
+{
+	if (!window)
+		return;
+	window->render_cb = render;
+	window->render_data = data;
+}
+
+void vis_window_request_render(VisWindow *window)
+{
+	if (!window || !window->use_gl || !window->area)
+		return;
+	gtk_gl_area_queue_render(GTK_GL_AREA(window->area));
 }

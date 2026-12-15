@@ -26,6 +26,12 @@ typedef struct
 	gint poller_stop;
 	gint core_lost;
 	gboolean initialized;
+	XmmsCtrlVisFrame ready;
+	gboolean has_ready;
+	XmmsCtrlVisFrame last;
+	gboolean has_last;
+	gboolean gl_mode;
+	gboolean gl_direct;
 }
 VisApp;
 
@@ -33,24 +39,64 @@ static gint session_id = 0;
 static gint interval_ms = 0;
 static gchar *plugin_path = NULL;
 
+static void fill_client_frame(XmmsVisClientFrame *frame,
+			      const XmmsCtrlVisFrame *wire)
+{
+	memset(frame, 0, sizeof (*frame));
+	frame->wants = wire->wants;
+	frame->pcm_channels = wire->pcm_channels;
+	frame->freq_channels = wire->freq_channels;
+	frame->flags = wire->flags;
+	frame->pcm[0] = wire->pcm[0];
+	frame->pcm[1] = wire->pcm[1];
+	frame->freq[0] = wire->freq[0];
+	frame->freq[1] = wire->freq[1];
+	frame->pcm_samples = XMMS_VIS_CLIENT_PCM_SAMPLES;
+	frame->freq_bins = XMMS_VIS_CLIENT_FREQ_BINS;
+}
+
 static void deliver_frame(VisApp *app, const XmmsCtrlVisFrame *wire)
 {
 	XmmsVisClientFrame frame;
 
-	memset(&frame, 0, sizeof (frame));
-	frame.wants = wire->wants;
-	frame.pcm_channels = wire->pcm_channels;
-	frame.freq_channels = wire->freq_channels;
-	frame.flags = wire->flags;
-	frame.pcm[0] = wire->pcm[0];
-	frame.pcm[1] = wire->pcm[1];
-	frame.freq[0] = wire->freq[0];
-	frame.freq[1] = wire->freq[1];
-	frame.pcm_samples = XMMS_VIS_CLIENT_PCM_SAMPLES;
-	frame.freq_bins = XMMS_VIS_CLIENT_FREQ_BINS;
+	fill_client_frame(&frame, wire);
 	if (!(frame.flags & XMMS_VIS_CLIENT_FRAME_VALID))
 		vis_window_clear(app->window);
 	vis_host_plugin_render(app->plugin, &frame);
+}
+
+static gboolean gl_paint(gpointer data)
+{
+	VisApp *app = data;
+	XmmsCtrlVisFrame wire;
+	gboolean have_frame = FALSE;
+
+	if (app->has_ready)
+	{
+		wire = app->ready;
+		app->has_ready = FALSE;
+		app->last = wire;
+		app->has_last = TRUE;
+		have_frame = TRUE;
+	}
+	if (app->gl_direct)
+	{
+		XmmsVisClientFrame frame;
+
+		if (!have_frame)
+		{
+			if (app->has_last)
+				wire = app->last;
+			else
+				memset(&wire, 0, sizeof (wire));
+		}
+		fill_client_frame(&frame, &wire);
+		vis_host_plugin_render_gl(app->plugin, &frame);
+		return TRUE;
+	}
+	if (have_frame)
+		deliver_frame(app, &wire);
+	return FALSE;
 }
 
 static gpointer poller_thread(gpointer data)
@@ -107,13 +153,27 @@ static gboolean render_frame(GtkWidget *widget, GdkFrameClock *clock,
 	}
 	g_mutex_unlock(&app->lock);
 	if (has_frame)
-		deliver_frame(app, &wire);
+	{
+		if (app->gl_mode)
+		{
+			app->ready = wire;
+			app->has_ready = TRUE;
+			vis_window_request_render(app->window);
+		}
+		else
+			deliver_frame(app, &wire);
+	}
 	return G_SOURCE_CONTINUE;
 }
 
 static void window_get_size(gpointer user_data, guint *width, guint *height)
 {
 	vis_window_get_size(user_data, width, height);
+}
+
+static gboolean window_make_gl_current(gpointer user_data)
+{
+	return vis_window_make_gl_current(user_data);
 }
 
 static gboolean start_plugin(VisApp *app)
@@ -128,8 +188,17 @@ static gboolean start_plugin(VisApp *app)
 	host.user_data = app->window;
 	host.present_rgba = vis_window_present_rgba;
 	host.get_size = window_get_size;
+	host.gl_available = vis_window_has_gl(app->window);
+	host.make_gl_current = window_make_gl_current;
 	app->initialized = vis_host_plugin_init(app->plugin, &host);
-	return app->initialized;
+	if (!app->initialized)
+		return FALSE;
+	app->gl_mode = host.gl_available;
+	app->gl_direct = host.gl_available &&
+			 vis_host_plugin_has_gl_render(app->plugin);
+	if (app->gl_mode)
+		vis_window_set_renderer(app->window, gl_paint, app);
+	return TRUE;
 }
 
 static void cleanup(VisApp *app)
@@ -194,6 +263,8 @@ int main(int argc, char **argv)
 		return 1;
 	}
 
+	if (!g_getenv("GSK_RENDERER"))
+		g_setenv("GSK_RENDERER", "gl", TRUE);
 	gdk_set_allowed_backends("wayland,x11");
 	if (!gtk_init_check())
 	{
