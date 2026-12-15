@@ -4,6 +4,7 @@ Priority: optional
 Maintainer: XMMS Classic contributors <47913151+tuunanet@users.noreply.github.com>
 Build-Depends:
  cppcheck,
+ dbus-x11,
  debhelper-compat (= 13),
  gettext,
  libasound2-dev [linux-any],

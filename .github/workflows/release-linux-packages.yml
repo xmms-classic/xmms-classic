@@ -136,6 +136,7 @@ jobs:
             build-essential \
             ca-certificates \
             cppcheck \
+            dbus-x11 \
             debhelper-compat \
             dpkg-dev \
             file \
