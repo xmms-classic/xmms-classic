@@ -144,16 +144,7 @@ void mainwin_controls_reset_progress(void)
 
 void mainwin_eject_pushed(void)
 {
-	static GtkWidget *filebrowser;
-	if (filebrowser != NULL)
-	{
-		mainwin_raise_widget(filebrowser);
-		return;
-	}
-	filebrowser = util_create_filebrowser(TRUE);
-	g_signal_connect(filebrowser, "destroy",
-			 G_CALLBACK(mainwin_widget_destroyed), &filebrowser);
-	widget_connect_key(filebrowser, util_dialog_keypress_cb, NULL);
+	util_show_filebrowser(GTK_WINDOW(mainwin), TRUE);
 }
 
 void mainwin_play_pushed(void)

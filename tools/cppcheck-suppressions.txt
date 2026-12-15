@@ -49,13 +49,6 @@ shiftNegativeLHS:Input/vorbis/vorbis.c:599 # legacy portability
 leakReturnValNotUsed:Output/alsa/init.c:66 # legacy error
 ctunullpointer:libxmms/charset.c:112 # legacy error
 nullPointer:libxmms/charset.c:112 # legacy warning
-readdirCalled:libxmms/dirbrowser.c:191 # legacy portability (Cppcheck 2.13)
-memleak:libxmms/dirbrowser.c:175 # legacy error
-readdirCalled:libxmms/dirbrowser.c:195 # legacy portability (Cppcheck 2.13)
-memleak:libxmms/dirbrowser.c:383 # legacy error
-assertWithSideEffect:tests/test-filebrowser.c:116 # legacy warning
-assertWithSideEffect:tests/test-filebrowser.c:163 # legacy warning
-assertWithSideEffect:tests/test-filebrowser.c:164 # legacy warning
 invalidPrintfArgType_sint:xmms/bmp.c:195 # legacy warning
 invalidPrintfArgType_sint:xmms/bmp.c:249 # legacy warning
 invalidPrintfArgType_sint:xmms/bmp.c:258 # legacy warning

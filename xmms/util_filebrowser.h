@@ -22,7 +22,13 @@
 
 #include <gtk/gtk.h>
 
-GtkWidget *util_create_filebrowser(gboolean clear_pl_on_ok);
-gboolean util_filebrowser_is_dir(const gchar * path);
+void util_show_filebrowser(GtkWindow *parent, gboolean play_selection);
+void util_filebrowser_add_selection(GListModel *files,
+				    gboolean replace_and_play);
+gchar *util_filebrowser_directory_of(const gchar *path);
+GFile *util_filebrowser_folder_for_path(const gchar *path);
+void util_filebrowser_set_dialog_folder(GtkFileDialog *dialog,
+					const gchar *path);
+gboolean util_filebrowser_is_dir(const gchar *path);
 
 #endif
