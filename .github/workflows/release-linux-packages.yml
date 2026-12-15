@@ -288,9 +288,71 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  build-snap:
+    name: Snap amd64
+    needs: [validate-release]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out selected ref
+        # actions/checkout v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Install snapcraft
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo snap install snapcraft --classic --channel=9.x/stable
+          snapcraft --version
+
+      - name: Validate requested release version
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          tools/check-release-version.sh "${VERSION}"
+
+      - name: Pack the strict snap
+        shell: bash
+        run: |
+          set -euo pipefail
+          tools/build-snap.sh "${GITHUB_WORKSPACE}" "${GITHUB_WORKSPACE}/snap-artifacts"
+
+      - name: Check the snap payload
+        shell: bash
+        run: |
+          set -euo pipefail
+          tools/check-snap.sh "${GITHUB_WORKSPACE}" "${GITHUB_WORKSPACE}/snap-artifacts"
+
+      - name: Name and inspect snap artifact
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          snap="snap-artifacts/xmms-classic_${VERSION}_amd64.snap"
+          test -f "${snap}"
+          mkdir -p release-artifacts
+          cp "${snap}" release-artifacts/
+          (
+            cd release-artifacts
+            sha256sum "xmms-classic_${VERSION}_amd64.snap" > SNAP-SHA256SUMS
+            sha256sum --check SNAP-SHA256SUMS
+          )
+
+      - name: Upload snap artifact
+        # actions/upload-artifact v7.0.1
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: xmms-${{ inputs.version }}-snap-amd64
+          path: release-artifacts/*
+          if-no-files-found: error
+          retention-days: 30
+
   create-release:
     name: Create draft GitHub Release
-    needs: [validate-release, build-package]
+    needs: [validate-release, build-package, build-snap]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -322,6 +384,13 @@ jobs:
           name: xmms-${{ inputs.version }}-ubuntu26.04-amd64
           path: staging/ubuntu26.04
 
+      - name: Download snap package
+        # actions/download-artifact v8.0.1
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: xmms-${{ inputs.version }}-snap-amd64
+          path: staging/snap
+
       - name: Verify and assemble release assets
         shell: bash
         run: |
@@ -333,11 +402,16 @@ jobs:
               sha256sum --check SHA256SUMS
             )
           done
+          (
+            cd staging/snap
+            sha256sum --check SNAP-SHA256SUMS
+          )
 
           mkdir -p release-assets
           cp staging/linuxmint22.3/*.deb release-assets/
           cp staging/ubuntu26.04/*.deb release-assets/
           cp "staging/linuxmint22.3/xmms-${VERSION}.tar.gz" release-assets/
+          cp staging/snap/xmms-classic_${VERSION}_amd64.snap release-assets/
           cp staging/release-inputs/release-notes.md release-assets/
           cp staging/linuxmint22.3/PACKAGE-METADATA.txt \
             release-assets/PACKAGE-METADATA-linuxmint22.3.txt
@@ -358,6 +432,8 @@ jobs:
               'linuxmintd/mint22.3-amd64@sha256:f71f1a261ef2957022ae74ad2b89ebbc8fcb2f25e40d8d7cdb599aa9e2748a8e'
             printf 'Ubuntu image: %s\n' \
               'ubuntu@sha256:7c2884fd32770fc6c173b78e0dc2278a2851d89f5447919edbc45475ac55dd6a'
+            printf 'Snap: xmms-classic_%s_amd64.snap (strict, core24)\n' \
+              "${VERSION}"
           } > release-assets/RELEASE-METADATA.txt
 
           (
@@ -365,6 +441,7 @@ jobs:
             LC_ALL=C sha256sum \
               ./*.deb \
               ./*.tar.gz \
+              ./xmms-classic_*.snap \
               PACKAGE-METADATA-linuxmint22.3.txt \
               PACKAGE-METADATA-ubuntu26.04.txt \
               PACKAGES-SHA256SUMS-linuxmint22.3 \

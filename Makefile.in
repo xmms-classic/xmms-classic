@@ -293,6 +293,7 @@ EXTRA_DIST = \
 	.github/pull_request_template.md \
 	.github/workflows/pages.yml \
 	.github/workflows/release-linux-packages.yml \
+	.github/workflows/snap-publish.yml \
 	CHANGELOG.md \
 	CODE_OF_CONDUCT.md \
 	CONTRIBUTING.md \
@@ -330,6 +331,7 @@ EXTRA_DIST = \
 	packaging/xmms.desktop \
 	site/assets/style.css \
 	site/index.html \
+	snap/snapcraft.yaml \
 	tests/Makefile \
 	tests/fixture-input-plugin.c \
 	tests/fixture-output-plugin.c \
@@ -431,8 +433,10 @@ EXTRA_DIST = \
 	tests/test-util-header.c \
 	tests/test-xentry.c \
 	tools/build-deb.sh \
+	tools/build-snap.sh \
 	tools/build-site.sh \
 	tools/check-release-version.sh \
+	tools/check-snap.sh \
 	tools/cppcheck-suppressions.txt \
 	tools/check-comment-ratio.py \
 	tools/check-file-length.py \
@@ -888,6 +892,14 @@ deb:
 
 DEB_OUTPUT_DIR = $(top_builddir)/deb-artifacts
 
+snap:
+	$(SHELL) '$(top_srcdir)/tools/build-snap.sh' '$(top_srcdir)' '$(SNAP_OUTPUT_DIR)'
+
+check-snap:
+	$(SHELL) '$(top_srcdir)/tools/check-snap.sh' '$(top_srcdir)' '$(SNAP_OUTPUT_DIR)'
+
+SNAP_OUTPUT_DIR = $(top_builddir)/snap-artifacts
+
 check-local:
 	$(mkdir_p) tests
 	@top_srcdir=`cd $(top_srcdir) && pwd`; top_builddir=`pwd`; \
@@ -991,7 +1003,7 @@ uninstall-man: uninstall-man1
 
 .PHONY: $(RECURSIVE_TARGETS) CTAGS GTAGS all all-am am--refresh check \
 	check-am check-local clean clean-generic clean-libtool clean-local clean-recursive \
-	ctags ctags-recursive deb lint dist dist-all dist-bzip2 dist-gzip \
+	ctags ctags-recursive check-snap deb lint dist dist-all dist-bzip2 dist-gzip \
 	dist-shar dist-tarZ dist-zip distcheck distclean \
 	distclean-generic distclean-hdr distclean-libtool \
 	distclean-recursive distclean-tags distcleancheck distdir \
@@ -1001,7 +1013,7 @@ uninstall-man: uninstall-man1
 	install-info-am install-m4dataDATA install-man install-man1 \
 	install-strip installcheck installcheck-am installdirs \
 	installdirs-am maintainer-clean maintainer-clean-generic \
-	maintainer-clean-recursive mostlyclean mostlyclean-generic \
+	maintainer-clean-recursive mostlyclean mostlyclean-generic snap \
 	mostlyclean-libtool mostlyclean-recursive pdf pdf-am ps ps-am \
 	tags tags-recursive uninstall uninstall-am \
 	uninstall-binSCRIPTS uninstall-info-am uninstall-m4dataDATA \

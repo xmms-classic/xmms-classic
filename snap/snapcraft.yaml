@@ -1,0 +1,157 @@
+name: xmms-classic
+title: XMMS Classic
+base: core24
+
+adopt-info: xmms
+
+summary: Classic skinnable audio player
+description: |
+  XMMS Classic is a preservation fork of XMMS 1.2.11 ported to GTK 4.
+  It plays MP3, Ogg Vorbis, WAV, tracker modules, CD audio and
+  HTTP/Icecast/Shoutcast streams, and keeps the classic WinAmp 2.x skinning
+  and plugin architecture. The skinned player runs on X11 (XWayland on
+  Wayland); preferences and visualizer clients use GTK 4 and native Wayland
+  when available.
+
+license: GPL-2.0-or-later
+contact: https://github.com/xmms-classic/xmms-classic/issues
+website: https://xmms-classic.github.io
+source-code: https://github.com/xmms-classic/xmms-classic
+issues: https://github.com/xmms-classic/xmms-classic/issues
+
+confinement: strict
+grade: stable
+
+platforms:
+  amd64:
+
+apps:
+  xmms-classic:
+    command: bin/xmms-launcher
+    desktop: meta/gui/xmms-classic.desktop
+    plugs:
+      - audio-playback
+      - desktop
+      - home
+      - network
+      - opengl
+      - optical-drive
+      - removable-media
+      - wayland
+      - x11
+
+parts:
+  xmms:
+    plugin: autotools
+    source: .
+    build-packages:
+      - gettext
+      - libasound2-dev
+      - libegl-dev
+      - libgl-dev
+      - libglib2.0-bin
+      - libgtk-4-dev
+      - libmikmod-dev
+      - libsm-dev
+      - libvorbis-dev
+      - libwayland-dev
+      - libx11-dev
+      - libxext-dev
+      - libxxf86vm-dev
+      - make
+      - pkg-config
+      - shared-mime-info
+      - xfonts-utils
+      - zlib1g-dev
+    stage-packages:
+      - fonts-dejavu-core
+      - libasound2t64
+      - libegl1
+      - libgl1
+      - libgtk-4-1
+      - libmikmod3
+      - libsm6
+      - libvorbisfile3
+      - libwayland-client0
+      - libx11-6
+      - libxext6
+      - libxxf86vm1
+      - librsvg2-common
+      - xfonts-base
+      - yaru-theme-icon
+    override-pull: |
+      craftctl default
+      version="$(sed -n 's/^AM_INIT_AUTOMAKE(\[xmms\], \[\([^]]*\)\])$/\1/p' "$SNAPCRAFT_PROJECT_DIR/configure.in")"
+      test -n "$version"
+      craftctl set version="$version"
+    override-build: |
+      cd "$CRAFT_PART_BUILD"
+      if [ -f Makefile ]; then
+        make distclean >/dev/null 2>&1 || true
+      fi
+      ./configure --prefix=/snap/xmms-classic/current/usr
+      make -j"$(nproc)"
+      make install DESTDIR="$CRAFT_PART_INSTALL"
+      cp -a "$CRAFT_PART_INSTALL/snap/xmms-classic/current/usr/." \
+        "$CRAFT_PART_INSTALL/usr/"
+      rm -rf "$CRAFT_PART_INSTALL/snap"
+
+      rm -rf "$CRAFT_PART_INSTALL/usr/include" \
+        "$CRAFT_PART_INSTALL/usr/share/gettext" \
+        "$CRAFT_PART_INSTALL/usr/share/aclocal" \
+        "$CRAFT_PART_INSTALL/usr/share/info" \
+        "$CRAFT_PART_INSTALL/usr/bin/xmms-config"
+      find "$CRAFT_PART_INSTALL" \( -name '*.a' -o -name '*.la' \) -delete
+      rm -f "$CRAFT_PART_INSTALL/usr/lib/libxmms.so"
+
+      fontdir="$CRAFT_PART_INSTALL/usr/share/fonts/X11/misc"
+      mkfontdir "$fontdir"
+      cp "$CRAFT_PART_INSTALL/etc/X11/fonts/misc/xfonts-base.alias" \
+        "$fontdir/fonts.alias"
+
+      if [ -d "$CRAFT_PART_INSTALL/usr/share/mime" ]; then
+        update-mime-database "$CRAFT_PART_INSTALL/usr/share/mime"
+      fi
+      loaders_dir="$CRAFT_PART_INSTALL/usr/lib/x86_64-linux-gnu/gdk-pixbuf-2.0/2.10.0/loaders"
+      query_loaders=/usr/lib/x86_64-linux-gnu/gdk-pixbuf-2.0/gdk-pixbuf-query-loaders
+      if [ -d "$loaders_dir" ] && [ -x "$query_loaders" ]; then
+        "$query_loaders" "$loaders_dir"/*.so |
+          sed "s|$CRAFT_PART_INSTALL|/snap/xmms-classic/current|g" \
+            > "$(dirname "$loaders_dir")/loaders.cache"
+      fi
+      if [ -d "$CRAFT_PART_INSTALL/usr/share/glib-2.0/schemas" ]; then
+        glib-compile-schemas "$CRAFT_PART_INSTALL/usr/share/glib-2.0/schemas"
+      fi
+      if [ -f "$CRAFT_PART_INSTALL/etc/fonts/fonts.conf" ]; then
+        sed -i '/<fontconfig>/a\	<dir>/snap/xmms-classic/current/usr/share/fonts</dir>' \
+          "$CRAFT_PART_INSTALL/etc/fonts/fonts.conf"
+        sed -i '\|<cachedir>/var/cache/fontconfig</cachedir>|d' \
+          "$CRAFT_PART_INSTALL/etc/fonts/fonts.conf"
+      fi
+
+      install -d -m 755 "$CRAFT_PART_INSTALL/bin" "$CRAFT_PART_INSTALL/meta/gui"
+      cat > "$CRAFT_PART_INSTALL/bin/xmms-launcher" <<'EOF'
+      #!/bin/sh
+      export LD_LIBRARY_PATH="$SNAP/usr/lib/x86_64-linux-gnu/pulseaudio${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+      export ALSA_CONFIG_PATH="$SNAP/usr/share/alsa/alsa.conf"
+      export ALSA_CONFIG_DIR="$SNAP/usr/share/alsa"
+      export GDK_PIXBUF_MODULE_FILE="$SNAP/usr/lib/x86_64-linux-gnu/gdk-pixbuf-2.0/2.10.0/loaders.cache"
+      export XMMS_FONT_PATH="$SNAP/usr/share/fonts/X11/misc${XMMS_FONT_PATH:+:$XMMS_FONT_PATH}"
+      export XCURSOR_PATH="$HOME/.icons:$SNAP/usr/share/icons:$SNAP/usr/share/pixmaps:/usr/share/icons:/usr/share/pixmaps${XCURSOR_PATH:+:$XCURSOR_PATH}"
+      export XCURSOR_THEME="${XCURSOR_THEME:-Adwaita}"
+      export XDG_DATA_DIRS="$SNAP/usr/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
+      export GSETTINGS_SCHEMA_DIR="$SNAP/usr/share/glib-2.0/schemas"
+      if [ -f "$SNAP/etc/fonts/fonts.conf" ]; then
+        export FONTCONFIG_FILE="$SNAP/etc/fonts/fonts.conf"
+      fi
+      exec "$SNAP/usr/bin/xmms" "$@"
+      EOF
+      chmod 755 "$CRAFT_PART_INSTALL/bin/xmms-launcher"
+
+      install -m 644 \
+        "$SNAPCRAFT_PROJECT_DIR/packaging/icons/hicolor/512x512/apps/xmms.png" \
+        "$CRAFT_PART_INSTALL/meta/gui/icon.png"
+      sed -e 's|^Exec=xmms %U$|Exec=xmms-classic|' \
+        -e 's|^Icon=xmms$|Icon=${SNAP}/meta/gui/icon.png|' \
+        "$SNAPCRAFT_PROJECT_DIR/packaging/xmms.desktop" \
+        > "$CRAFT_PART_INSTALL/meta/gui/xmms-classic.desktop"

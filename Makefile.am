@@ -16,6 +16,7 @@ EXTRA_DIST = \
 	.github/pull_request_template.md \
 	.github/workflows/pages.yml \
 	.github/workflows/release-linux-packages.yml \
+	.github/workflows/snap-publish.yml \
 	CHANGELOG.md \
 	CODE_OF_CONDUCT.md \
 	CONTRIBUTING.md \
@@ -53,6 +54,7 @@ EXTRA_DIST = \
 	packaging/xmms.desktop \
 	site/assets/style.css \
 	site/index.html \
+	snap/snapcraft.yaml \
 	tests/Makefile \
 	tests/fixture-input-plugin.c \
 	tests/fixture-output-plugin.c \
@@ -154,8 +156,10 @@ EXTRA_DIST = \
 	tests/test-util-header.c \
 	tests/test-xentry.c \
 	tools/build-deb.sh \
+	tools/build-snap.sh \
 	tools/build-site.sh \
 	tools/check-release-version.sh \
+	tools/check-snap.sh \
 	tools/cppcheck-suppressions.txt \
 	tools/check-comment-ratio.py \
 	tools/check-file-length.py \
@@ -171,7 +175,7 @@ m4data_DATA = xmms.m4
 
 man_MANS = xmms.1 wmxmms.1
 
-.PHONY: deb lint
+.PHONY: deb lint snap check-snap
 
 lint:
 	$(SHELL) '$(top_srcdir)/tools/run-c-lint.sh'
@@ -186,6 +190,14 @@ deb:
 		"$$archive" '$(DEB_OUTPUT_DIR)' '$(top_srcdir)/packaging'
 
 DEB_OUTPUT_DIR = $(top_builddir)/deb-artifacts
+
+snap:
+	$(SHELL) '$(top_srcdir)/tools/build-snap.sh' '$(top_srcdir)' '$(SNAP_OUTPUT_DIR)'
+
+check-snap:
+	$(SHELL) '$(top_srcdir)/tools/check-snap.sh' '$(top_srcdir)' '$(SNAP_OUTPUT_DIR)'
+
+SNAP_OUTPUT_DIR = $(top_builddir)/snap-artifacts
 
 check-local:
 	$(mkdir_p) tests

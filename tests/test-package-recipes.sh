@@ -84,7 +84,11 @@ for file in \
 	packaging/debian/source/format \
 	packaging/debian/xmms.install \
 	tools/build-deb.sh \
-	.github/workflows/release-linux-packages.yml
+	tools/build-snap.sh \
+	tools/check-snap.sh \
+	snap/snapcraft.yaml \
+	.github/workflows/release-linux-packages.yml \
+	.github/workflows/snap-publish.yml
 do
 	require_file "$file"
 done
@@ -254,8 +258,8 @@ require_text .github/workflows/release-linux-packages.yml \
 require_text .github/workflows/release-linux-packages.yml 'create-release:' \
 	'adds final release assembly'
 require_text .github/workflows/release-linux-packages.yml \
-	'needs: [validate-release, build-package]' \
-	'gates release assembly on both package variants'
+	'needs: [validate-release, build-package, build-snap]' \
+	'gates release assembly on both package variants and the snap'
 require_text .github/workflows/release-linux-packages.yml 'contents: write' \
 	'grants release write permission explicitly'
 require_text .github/workflows/release-linux-packages.yml \
@@ -333,6 +337,72 @@ require_text Visualization/sanalyzer/xmms_logo.xpm '"250 100 ' \
 	'sizes the spectrum analyzer background to its window'
 require_text Visualization/blur_scope/xmms_logo.xpm '"256 128 ' \
 	'sizes the Blur Scope background to its window'
+
+require_text Makefile.am 'tools/build-snap.sh' \
+	'builds snaps through the shared helper'
+require_text Makefile.in 'tools/build-snap.sh' \
+	'ships the generated snap build target'
+require_text Makefile.am 'tools/check-snap.sh' \
+	'checks packed snaps through the shared helper'
+require_text Makefile.in 'tools/check-snap.sh' \
+	'ships the generated snap check target'
+require_text snap/snapcraft.yaml 'name: xmms-classic' \
+	'uses the registered Snap Store name'
+require_text snap/snapcraft.yaml 'base: core24' \
+	'builds the snap on core24'
+require_text snap/snapcraft.yaml 'confinement: strict' \
+	'ships the snap under strict confinement'
+require_text snap/snapcraft.yaml 'grade: stable' \
+	'declares a stable-grade snap recipe'
+require_text snap/snapcraft.yaml 'adopt-info: xmms' \
+	'adopts the version from the Autotools part'
+require_text snap/snapcraft.yaml '--prefix=/snap/xmms-classic/current/usr' \
+	'compiles snap-relative plugin and data paths'
+require_text snap/snapcraft.yaml 'XMMS_FONT_PATH=' \
+	'exports the staged bitmap font directory in the launcher'
+require_text snap/snapcraft.yaml 'xfonts-base' \
+	'stages the X bitmap fonts used by the skinned UI'
+require_text snap/snapcraft.yaml 'libgtk-4-1' \
+	'stages the GTK 4 runtime'
+require_text snap/snapcraft.yaml 'libasound2t64' \
+	'stages the ALSA runtime'
+require_text snap/snapcraft.yaml 'audio-playback' \
+	'requests audio playback access'
+require_text tools/check-snap.sh 'setuid/setgid' \
+	'gates setuid and setgid payload entries'
+require_text tools/check-snap.sh 'desktop-file-validate' \
+	'validates the snap desktop entry'
+require_text .github/workflows/release-linux-packages.yml 'build-snap:' \
+	'builds the snap in the release workflow'
+require_text .github/workflows/release-linux-packages.yml \
+	'tools/check-snap.sh' \
+	'gates the release snap with the local checker'
+require_text .github/workflows/release-linux-packages.yml \
+	'xmms-classic_${VERSION}_amd64.snap' \
+	'names the snap release asset'
+require_text .github/workflows/release-linux-packages.yml \
+	'needs: [validate-release, build-package, build-snap]' \
+	'assembles the release only after the snap succeeds'
+require_text .github/workflows/release-linux-packages.yml \
+	'./xmms-classic_*.snap' \
+	'checksums the snap in the release manifest'
+require_text .github/workflows/snap-publish.yml 'workflow_dispatch:' \
+	'publishes snaps only on manual dispatch'
+require_absent_text .github/workflows/snap-publish.yml 'push:' \
+	'does not publish snaps on push'
+require_absent_text .github/workflows/snap-publish.yml 'pull_request:' \
+	'does not publish snaps for pull requests'
+require_text .github/workflows/snap-publish.yml 'default: edge' \
+	'defaults snap publishing to the edge channel'
+require_text .github/workflows/snap-publish.yml \
+	'canonical/action-publish@214b86e5ca036ead1668c79afb81e550e6c54d40' \
+	'pins the snap store publish action'
+require_text .github/workflows/snap-publish.yml \
+	'SNAPCRAFT_STORE_CREDENTIALS' \
+	'uses the snap-scoped store credential'
+require_text .github/workflows/snap-publish.yml \
+	'api.snapcraft.io/v2/snaps/info/$SNAP_NAME' \
+	'verifies the channel serves the published version'
 
 if test "$failures" -ne 0; then
 	echo "$failures package recipe checks failed" >&2
