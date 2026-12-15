@@ -2,6 +2,8 @@ srcdir ?= .
 top_srcdir ?= ..
 top_builddir ?= $(top_srcdir)
 
+export GTK_A11Y ?= none
+
 CPPFLAGS += -I$(top_builddir) -I$(top_builddir)/xmms -I$(top_srcdir) -I$(top_srcdir)/libxmms -I$(top_srcdir)/xmms -I$(top_srcdir)/prefs
 override CFLAGS += $(shell pkg-config --cflags gtk4)
 LDLIBS += $(shell pkg-config --libs gtk4)

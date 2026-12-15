@@ -110,6 +110,8 @@ require_text Makefile.in 'lint:' \
 	'ships the generated C lint target'
 require_text tests/Makefile 'test-c-lint:' \
 	'runs C lint contract tests from make check'
+require_text tests/Makefile 'export GTK_A11Y ?= none' \
+	'disables the accessibility bus in headless test runs'
 require_text Makefile.am 'tools/cppcheck-suppressions.txt' \
 	'distributes the C lint baseline'
 require_text Makefile.am 'docs/architecture/build-and-test.md' \
