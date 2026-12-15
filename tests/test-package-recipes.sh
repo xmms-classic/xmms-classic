@@ -158,6 +158,8 @@ require_text Makefile.am 'tools/build-site.sh' \
 	'builds the website through the shared helper'
 require_text packaging/debian/control ' cppcheck,' \
 	'declares the C analyzer as a Debian build dependency'
+require_text packaging/debian/control ' dbus-x11,' \
+	'declares the session bus helper as a Debian test dependency'
 require_text CONTRIBUTING.md 'make lint' \
 	'documents the local C lint command'
 require_text CONTRIBUTING.md 'suppression baseline' \
@@ -203,6 +205,8 @@ require_absent_text .github/workflows/release-linux-packages.yml 'push:' \
 require_text .github/workflows/release-linux-packages.yml \
 	'ubuntu@sha256:261d8cb462e9e7dba34577fd5e443220b1d9cc650157958bbab4523a5c5124e2' \
 	'pins the Ubuntu 24.04 LTS amd64 build image'
+require_text .github/workflows/release-linux-packages.yml 'dbus-x11' \
+	'installs the session bus helper for package tests'
 require_text .github/workflows/release-linux-packages.yml 'target_id: ubuntu' \
 	'adds an Ubuntu package target'
 require_text .github/workflows/release-linux-packages.yml 'target_name: Ubuntu 24.04 LTS' \
