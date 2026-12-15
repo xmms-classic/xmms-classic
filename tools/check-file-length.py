@@ -27,6 +27,8 @@ DEFAULT_LIMIT = 500
 DEFAULT_BASELINE = 'tools/file-length-baseline.txt'
 
 
+GENERATED_CODE_PATHS = {'config.h', 'libxmms/config.h', 'xmms/i18n.h'}
+
 def is_code_path(path):
     return (path.endswith('.c') or path.endswith('.h')) \
         and not path.startswith('intl/')
@@ -90,6 +92,8 @@ def working_tree_code_paths():
         dirs[:] = [d for d in dirs if d not in ('.git', '_build')]
         for name in files:
             rel = os.path.relpath(os.path.join(root, name), '.')
+            if rel in GENERATED_CODE_PATHS:
+                continue
             if is_code_path(rel):
                 paths.append(rel)
     return paths
