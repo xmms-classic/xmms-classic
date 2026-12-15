@@ -15,6 +15,20 @@ for XMMS Classic.
 
 ## [Unreleased]
 
+## [1.3.2] - 2026-12-15
+
+First published release; includes all 1.3.0 changes plus the release-gate
+fixes below.
+
+### Fixed
+- Release checks and Debian builds pass from a source tarball: the guard
+  tests handle non-git trees, generated config headers are ignored,
+  golden parity masks the version text, and newer test sources ship in the
+  distribution tarball.
+- The release workflow installs `x11-utils` for the bare-launch test, tracks
+  the Cppcheck 2.13 suppression line numbers, and retries destructive
+  snapcraft builds with sudo when build packages need root.
+
 ## [1.3.0] - 2026-12-15
 
 ### Added
