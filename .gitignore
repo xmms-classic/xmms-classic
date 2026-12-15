@@ -82,6 +82,7 @@ autom4te.cache/
 /tests/test-outputplugin
 /tests/test-alsa-pcm-state
 /tests/test-alsa-volume
+/tests/test-alsa-mixer-probe
 /tests/test-output-pacing
 /tests/test-app-icon
 /tests/test-charset-repair

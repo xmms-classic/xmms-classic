@@ -10,7 +10,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: xmms\n"
 "Report-Msgid-Bugs-To: http://bugs.xmms.org\n"
-"POT-Creation-Date: 2026-12-14 21:27+0800\n"
+"POT-Creation-Date: 2026-12-14 22:48+0800\n"
 "PO-Revision-Date: 2002-08-16 15:32+0200\n"
 "Last-Translator: Christian Rose <menthos@menthos.com>\n"
 "Language-Team: Swedish <sv@li.org>\n"
@@ -60,7 +60,9 @@ msgstr "Om ekoinsticksmodul"
 #: xmms/eq_presets_dialog.c:347 xmms/eq_presets_dialog.c:360
 #: xmms/eq_presets_dialog.c:382 xmms/eq_presets_dialog.c:406
 #: xmms/eq_configure.c:150 xmms/input.c:249 xmms/mainwin_idle.c:34
-#: xmms/util_addurl.c:118 xmms/vis_host_control.c:63 xmms/vis_host_control.c:83
+#: xmms/playlistwin_delete.c:57 xmms/playlistwin_delete.c:103
+#: xmms/playlistwin_dialogs.c:139 xmms/util_addurl.c:118
+#: xmms/vis_host_control.c:63 xmms/vis_host_control.c:83
 msgid "OK"
 msgstr "OK"
 
@@ -96,7 +98,8 @@ msgstr "Surround-eko"
 #: prefs/prefs_window.c:171 xmms/eq_presets_dialog.c:347
 #: xmms/eq_presets_dialog.c:360 xmms/eq_presets_dialog.c:382
 #: xmms/eq_presets_dialog.c:406 xmms/eq_configure.c:153
-#: xmms/mainwin_dialogs.c:115 xmms/util_addurl.c:134
+#: xmms/mainwin_dialogs.c:115 xmms/playlistwin_delete.c:104
+#: xmms/playlistwin_dialogs.c:189 xmms/util_addurl.c:134
 msgid "Cancel"
 msgstr "Avbryt"
 
@@ -216,6 +219,7 @@ msgid "Repeat"
 msgstr "Repetera"
 
 #: General/ir/configure.c:30 prefs/prefs_options.c:266
+#: xmms/playlistwin_menu.c:227
 msgid "Playlist"
 msgstr "Spellista"
 
@@ -561,6 +565,7 @@ msgid "_OK"
 msgstr "OK"
 
 #: Input/cdaudio/cddb.c:824 prefs/prefs_font.c:39
+#: xmms/playlistwin_dialogs.c:329 xmms/playlistwin_dialogs.c:369
 #, fuzzy
 msgid "_Cancel"
 msgstr "Avbryt"
@@ -1207,6 +1212,16 @@ msgstr ""
 #, c-format
 msgid "PRE-BUFFERING: %dKB/%dKB"
 msgstr "FÖRBUFFRAR: %d KB / %d KB"
+
+#: Input/mpg123/id3_frame_content.c:92 Input/mpg123/id3_frame_content.c:152
+#, fuzzy
+msgid "Remix"
+msgstr "(Remix)"
+
+#: Input/mpg123/id3_frame_content.c:97 Input/mpg123/id3_frame_content.c:154
+#, fuzzy
+msgid "Cover"
+msgstr "(Cover)"
 
 #: Input/mpg123/mpg123.c:29 Input/vorbis/fileinfo.c:82
 msgid "Blues"
@@ -2209,6 +2224,12 @@ msgstr "3DFX-helskärmsläge"
 #, c-format
 msgid "OpenGL Spectrum analyzer %s"
 msgstr "OpenGL-spektrumanalysator %s"
+
+#: Visualization/opengl_spectrum/window.c:103
+#: Visualization/opengl_spectrum/window.c:104
+#: vis/opengl_spectrum/opengl_spectrum.c:489
+msgid "OpenGL Spectrum analyzer"
+msgstr "OpenGL-spektrumanalysator"
 
 #: Visualization/sanalyzer/spectrum.c:66
 #, c-format
@@ -3786,7 +3807,7 @@ msgstr "Spårlängd:"
 msgid "Jump"
 msgstr "Hoppa"
 
-#: xmms/mainwin_dialogs.c:146
+#: xmms/mainwin_dialogs.c:146 xmms/playlistwin_dialogs.c:100
 msgid "Select directory to add:"
 msgstr "Välj katalog som ska läggas till:"
 
@@ -3879,10 +3900,284 @@ msgstr ""
 msgid "Move down"
 msgstr "Sänk volym"
 
-#: xmms/mainwin_queue.c:193
+#: xmms/mainwin_queue.c:193 xmms/playlistwin_menu.c:205
 #, fuzzy
 msgid "Remove"
 msgstr "/Ta bort"
+
+#: xmms/mainwin_volume.c:36 xmms/mainwin_volume.c:218
+#, c-format
+msgid "VOLUME: %d%%"
+msgstr "VOLYM: %d%%"
+
+#: xmms/mainwin_volume.c:65 xmms/mainwin_volume.c:222
+#, c-format
+msgid "BALANCE: %d%% LEFT"
+msgstr "BALANS: %d%% VÄNSTER"
+
+#: xmms/mainwin_volume.c:70 xmms/mainwin_volume.c:224
+msgid "BALANCE: CENTER"
+msgstr "BALANS: CENTER"
+
+#: xmms/mainwin_volume.c:75 xmms/mainwin_volume.c:226
+#, c-format
+msgid "BALANCE: %d%% RIGHT"
+msgstr "BALANS: %d%% HÖGER"
+
+#: xmms/playlistwin_delete.c:39
+#, c-format
+msgid "Failed to delete \"%s\": %s."
+msgstr "Kunde inte ta bort \"%s\": %s."
+
+#: xmms/playlistwin_delete.c:53
+#, c-format
+msgid "%d of %d files successfully deleted."
+msgstr "%d av %d filer togs bort utan problem."
+
+#: xmms/playlistwin_delete.c:57
+msgid "XMMS: Files deleted"
+msgstr "XMMS: Filer borttagna"
+
+#: xmms/playlistwin_delete.c:101
+msgid "XMMS: Delete files?"
+msgstr "XMMS: Ta bort filer?"
+
+#: xmms/playlistwin_delete.c:109
+#, c-format
+msgid "Really delete %d files?"
+msgstr "Vill du verkligen ta bort %d filer?"
+
+#: xmms/playlistwin_delete.c:111
+#, c-format
+msgid "Really delete: \"%s\"?"
+msgstr "Vill du verkligen ta bort: \"%s\"?"
+
+#: xmms/playlistwin_dialogs.c:76
+msgid "Enter URL to add:"
+msgstr "Ange URL som ska läggas till:"
+
+#: xmms/playlistwin_dialogs.c:135
+#, c-format
+msgid "Error writing playlist \"%s\": %s"
+msgstr "Fel vid skrivning av spellistan \"%s\": %s"
+
+#: xmms/playlistwin_dialogs.c:137
+msgid "Unable to write playlist!"
+msgstr "Kan inte skriva spellista!"
+
+#: xmms/playlistwin_dialogs.c:186
+msgid "File exists!"
+msgstr "Filen finns!"
+
+#: xmms/playlistwin_dialogs.c:188
+msgid "Overwrite"
+msgstr "Skriv över"
+
+#: xmms/playlistwin_dialogs.c:192
+#, c-format
+msgid "%s already exists."
+msgstr "%s finns redan."
+
+#: xmms/playlistwin_dialogs.c:325
+msgid "Load playlist"
+msgstr "Läs in spellista"
+
+#: xmms/playlistwin_dialogs.c:330
+#, fuzzy
+msgid "_Load"
+msgstr "Inläsning"
+
+#: xmms/playlistwin_dialogs.c:338 xmms/playlistwin_dialogs.c:380
+#, fuzzy
+msgid "Playlist file:"
+msgstr "Slutet av spellista"
+
+#: xmms/playlistwin_dialogs.c:365
+msgid "Save playlist"
+msgstr "Spara spellista"
+
+#: xmms/playlistwin_dialogs.c:370
+#, fuzzy
+msgid "_Save"
+msgstr "Spara"
+
+#: xmms/playlistwin_dialogs.c:398
+#, fuzzy
+msgid "Format:"
+msgstr "ID3-format:"
+
+#: xmms/playlistwin_dialogs.c:400
+msgid "M3U"
+msgstr ""
+
+#: xmms/playlistwin_dialogs.c:403
+msgid "PLS"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:127
+#, fuzzy
+msgid "By Title"
+msgstr "Titel"
+
+#: xmms/playlistwin_menu.c:128
+#, fuzzy
+msgid "By Filename"
+msgstr "Filnamn:"
+
+#: xmms/playlistwin_menu.c:129
+#, fuzzy
+msgid "By Path + Filename"
+msgstr "/Sortera lista/Efter sökväg och filnamn"
+
+#: xmms/playlistwin_menu.c:130
+#, fuzzy
+msgid "By Date"
+msgstr "Datum"
+
+#: xmms/playlistwin_menu.c:131
+#, fuzzy
+msgid "Sort List"
+msgstr "/Sortera lista"
+
+#: xmms/playlistwin_menu.c:134
+#, fuzzy
+msgid "Sort By Title"
+msgstr "/Sortera lista/Efter titel"
+
+#: xmms/playlistwin_menu.c:135
+#, fuzzy
+msgid "Sort By Filename"
+msgstr "/Sortera lista/Efter filnamn"
+
+#: xmms/playlistwin_menu.c:136
+#, fuzzy
+msgid "Sort By Path + Filename"
+msgstr "/Sortera lista/Efter sökväg och filnamn"
+
+#: xmms/playlistwin_menu.c:137
+#, fuzzy
+msgid "Sort By Date"
+msgstr "/Sortera lista/Efter datum"
+
+#: xmms/playlistwin_menu.c:138
+#, fuzzy
+msgid "Randomize"
+msgstr "/Slumpa listan"
+
+#: xmms/playlistwin_menu.c:139 xmms/playlistwin_menu.c:218
+#, fuzzy
+msgid "Selection"
+msgstr "/Markering"
+
+#: xmms/playlistwin_menu.c:142
+#, fuzzy
+msgid "Randomize List"
+msgstr "/Slumpa listan"
+
+#: xmms/playlistwin_menu.c:143
+#, fuzzy
+msgid "Reverse List"
+msgstr "/Vänd på listan"
+
+#: xmms/playlistwin_menu.c:175
+#, fuzzy
+msgid "Remove Dead Files"
+msgstr "/Ta bort icke-existerande filer"
+
+#: xmms/playlistwin_menu.c:176
+#, fuzzy
+msgid "Physically Delete Files"
+msgstr "/Ta bort filer fysiskt"
+
+#: xmms/playlistwin_menu.c:187
+#, fuzzy
+msgid "View File Info"
+msgstr "/Visa filinformation"
+
+#: xmms/playlistwin_menu.c:188
+#, fuzzy
+msgid "Queue - Unqueue"
+msgstr "/Uppspelning/Lägg till i kö - Ta bort från kö"
+
+#: xmms/playlistwin_menu.c:189
+msgid "Queue manager"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:194
+#, fuzzy
+msgid "File"
+msgstr "Filer"
+
+#: xmms/playlistwin_menu.c:195
+#, fuzzy
+msgid "Directory"
+msgstr "Katalog:"
+
+#: xmms/playlistwin_menu.c:196
+msgid "Url"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:197 xmms/util_filebrowser.c:440
+msgid "Add"
+msgstr "Lägg till"
+
+#: xmms/playlistwin_menu.c:200
+#, fuzzy
+msgid "Selected"
+msgstr "/Ta bort/Markerade"
+
+#: xmms/playlistwin_menu.c:201
+msgid "Crop"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:202
+#, fuzzy
+msgid "All"
+msgstr "Alt"
+
+#: xmms/playlistwin_menu.c:203
+msgid "Misc"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:208
+#, fuzzy
+msgid "Select All"
+msgstr "/Markering/Markera allt"
+
+#: xmms/playlistwin_menu.c:209
+#, fuzzy
+msgid "Select None"
+msgstr "/Markering"
+
+#: xmms/playlistwin_menu.c:210
+#, fuzzy
+msgid "Invert Selection"
+msgstr "/Sortera valda"
+
+#: xmms/playlistwin_menu.c:214
+#, fuzzy
+msgid "Read Extended Info"
+msgstr "/Markering/Läs utökad information"
+
+#: xmms/playlistwin_menu.c:220
+#, fuzzy
+msgid "Sort"
+msgstr "/Sortera"
+
+#: xmms/playlistwin_menu.c:224
+#, fuzzy
+msgid "Load List"
+msgstr "Läs in filer"
+
+#: xmms/playlistwin_menu.c:225
+#, fuzzy
+msgid "Save List"
+msgstr "Spara spellista"
+
+#: xmms/playlistwin_menu.c:226
+#, fuzzy
+msgid "New List"
+msgstr "/Spellista/Ny lista"
 
 #: xmms/skinwin.c:55
 msgid "Skin selector"
@@ -3920,10 +4215,6 @@ msgstr "Lägg till valda filer"
 msgid "Add all files in directory"
 msgstr "Lägg till alla filer i katalogen"
 
-#: xmms/util_filebrowser.c:440
-msgid "Add"
-msgstr "Lägg till"
-
 #: xmms/vis_host_control.c:56
 #, c-format
 msgid "Unable to start %s: it was terminated by signal %d."
@@ -3953,10 +4244,6 @@ msgstr ""
 #: vis/main.c:228
 msgid "The visualizer failed to start.\n"
 msgstr ""
-
-#: vis/opengl_spectrum/opengl_spectrum.c:489
-msgid "OpenGL Spectrum analyzer"
-msgstr "OpenGL-spektrumanalysator"
 
 #: vis/opengl_spectrum/opengl_spectrum.c:490
 #, fuzzy
@@ -4423,9 +4710,6 @@ msgstr "OpenGL-spektrumanalysator %s"
 #~ msgid "/Play Location"
 #~ msgstr "/Spela adress"
 
-#~ msgid "/View File Info"
-#~ msgstr "/Visa filinformation"
-
 #~ msgid "/Main Window"
 #~ msgstr "/Huvudfönster"
 
@@ -4489,24 +4773,6 @@ msgstr "OpenGL-spektrumanalysator %s"
 #~ msgid "/Exit"
 #~ msgstr "/Avsluta"
 
-#~ msgid "Files"
-#~ msgstr "Filer"
-
-#, c-format
-#~ msgid "VOLUME: %d%%"
-#~ msgstr "VOLYM: %d%%"
-
-#, c-format
-#~ msgid "BALANCE: %d%% LEFT"
-#~ msgstr "BALANS: %d%% VÄNSTER"
-
-#~ msgid "BALANCE: CENTER"
-#~ msgstr "BALANS: CENTER"
-
-#, c-format
-#~ msgid "BALANCE: %d%% RIGHT"
-#~ msgstr "BALANS: %d%% HÖGER"
-
 #, c-format
 #~ msgid ""
 #~ "Sorry, your GTK+ version (%d.%d.%d) doesn't work with XMMS.\n"
@@ -4517,24 +4783,6 @@ msgstr "OpenGL-spektrumanalysator %s"
 
 #~ msgid "X Multimedia System"
 #~ msgstr "X Multimedia System"
-
-#~ msgid "/Sort List"
-#~ msgstr "/Sortera lista"
-
-#~ msgid "/Sort List/By Title"
-#~ msgstr "/Sortera lista/Efter titel"
-
-#~ msgid "/Sort List/By Filename"
-#~ msgstr "/Sortera lista/Efter filnamn"
-
-#~ msgid "/Sort List/By Path + Filename"
-#~ msgstr "/Sortera lista/Efter sökväg och filnamn"
-
-#~ msgid "/Sort List/By Date"
-#~ msgstr "/Sortera lista/Efter datum"
-
-#~ msgid "/Selection"
-#~ msgstr "/Markering"
 
 #, fuzzy
 #~ msgid "/Selection/Sort By Title"
@@ -4556,24 +4804,8 @@ msgstr "OpenGL-spektrumanalysator %s"
 #~ msgid "/Selection/Randomize"
 #~ msgstr "/Markering/-"
 
-#~ msgid "/Randomize List"
-#~ msgstr "/Slumpa listan"
-
-#~ msgid "/Reverse List"
-#~ msgstr "/Vänd på listan"
-
 #~ msgid "/By extension"
 #~ msgstr "/Efter filändelse"
-
-#~ msgid "/Remove Dead Files"
-#~ msgstr "/Ta bort icke-existerande filer"
-
-#~ msgid "/Physically Delete Files"
-#~ msgstr "/Ta bort filer fysiskt"
-
-#, fuzzy
-#~ msgid "/Queue - Unqueue"
-#~ msgstr "/Uppspelning/Lägg till i kö - Ta bort från kö"
 
 #~ msgid "/Add"
 #~ msgstr "/Lägg till"
@@ -4590,9 +4822,6 @@ msgstr "OpenGL-spektrumanalysator %s"
 #~ msgid "/Remove"
 #~ msgstr "/Ta bort"
 
-#~ msgid "/Remove/Selected"
-#~ msgstr "/Ta bort/Markerade"
-
 #~ msgid "/Remove/Crop"
 #~ msgstr "/Ta bort/Allt annat"
 
@@ -4601,9 +4830,6 @@ msgstr "OpenGL-spektrumanalysator %s"
 
 #~ msgid "/Remove/Misc"
 #~ msgstr "/Ta bort/Diverse"
-
-#~ msgid "/Selection/Select All"
-#~ msgstr "/Markering/Markera allt"
 
 #~ msgid "/Selection/Select None"
 #~ msgstr "/Markering/Markera ingen"
@@ -4614,12 +4840,6 @@ msgstr "OpenGL-spektrumanalysator %s"
 #~ msgid "/Selection/-"
 #~ msgstr "/Markering/-"
 
-#~ msgid "/Selection/Read Extended Info"
-#~ msgstr "/Markering/Läs utökad information"
-
-#~ msgid "/Sort"
-#~ msgstr "/Sortera"
-
 #~ msgid "/Playlist"
 #~ msgstr "/Spellista"
 
@@ -4629,65 +4849,14 @@ msgstr "OpenGL-spektrumanalysator %s"
 #~ msgid "/Playlist/Save List"
 #~ msgstr "/Spellista/Spara lista"
 
-#~ msgid "/Playlist/New List"
-#~ msgstr "/Spellista/Ny lista"
-
-#~ msgid "Enter URL to add:"
-#~ msgstr "Ange URL som ska läggas till:"
-
-#~ msgid "Unable to write playlist!"
-#~ msgstr "Kan inte skriva spellista!"
-
-#, c-format
-#~ msgid "Error writing playlist \"%s\": %s"
-#~ msgstr "Fel vid skrivning av spellistan \"%s\": %s"
-
-#~ msgid "File exists!"
-#~ msgstr "Filen finns!"
-
-#, c-format
-#~ msgid "%s already exists."
-#~ msgstr "%s finns redan."
-
-#~ msgid "Overwrite"
-#~ msgstr "Skriv över"
-
 #~ msgid "Unable to save playlist"
 #~ msgstr "Kan inte spara spellista"
-
-#~ msgid "Load playlist"
-#~ msgstr "Läs in spellista"
-
-#~ msgid "Save playlist"
-#~ msgstr "Spara spellista"
 
 #~ msgid "Save options"
 #~ msgstr "Spara alternativ"
 
 #~ msgid "Determine file type:"
 #~ msgstr "Avgör filtyp:"
-
-#, c-format
-#~ msgid "Failed to delete \"%s\": %s."
-#~ msgstr "Kunde inte ta bort \"%s\": %s."
-
-#, c-format
-#~ msgid "%d of %d files successfully deleted."
-#~ msgstr "%d av %d filer togs bort utan problem."
-
-#~ msgid "XMMS: Files deleted"
-#~ msgstr "XMMS: Filer borttagna"
-
-#~ msgid "XMMS: Delete files?"
-#~ msgstr "XMMS: Ta bort filer?"
-
-#, c-format
-#~ msgid "Really delete %d files?"
-#~ msgstr "Vill du verkligen ta bort %d filer?"
-
-#, c-format
-#~ msgid "Really delete: \"%s\"?"
-#~ msgstr "Vill du verkligen ta bort: \"%s\"?"
 
 #~ msgid "XMMS Playlist"
 #~ msgstr "XMMS spellista"
@@ -4709,9 +4878,6 @@ msgstr "OpenGL-spektrumanalysator %s"
 
 #~ msgid "Song change"
 #~ msgstr "Spårbyte"
-
-#~ msgid "Playlist end"
-#~ msgstr "Slutet av spellista"
 
 #~ msgid ""
 #~ "Shell-command to run when xmms changes song.  It can optionally include "
@@ -4833,9 +4999,6 @@ msgstr "OpenGL-spektrumanalysator %s"
 #~ "GTK+\n"
 #~ "innan du installerade LinuxThreads, måste du kompilera om GLIB och GTK+\n"
 
-#~ msgid "/Sort Selection"
-#~ msgstr "/Sortera valda"
-
 #~ msgid "%s already exist."
 #~ msgstr "%s finns redan."
 
@@ -4875,9 +5038,6 @@ msgstr "OpenGL-spektrumanalysator %s"
 #~ msgid " (Cover)"
 #~ msgstr " (Cover)"
 
-#~ msgid "Alt"
-#~ msgstr "Alt"
-
 #~ msgid "use Audiophile Gain"
 #~ msgstr "använd audiofilförstärkning"
 
@@ -4907,12 +5067,6 @@ msgstr "OpenGL-spektrumanalysator %s"
 
 #~ msgid "s"
 #~ msgstr "s"
-
-#~ msgid "(Remix)"
-#~ msgstr "(Remix)"
-
-#~ msgid "(Cover)"
-#~ msgstr "(Cover)"
 
 #~ msgid " Close "
 #~ msgstr " Stäng "

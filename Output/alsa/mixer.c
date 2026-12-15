@@ -29,6 +29,18 @@ static snd_mixer_elem_t *pcm_element;
 static snd_mixer_t *mixer;
 static gboolean mixer_start = TRUE;
 static guint mixer_timeout;
+/* Configuration the last failed element probe ran against. The probe is
+   skipped only while the effective configuration still matches it, so
+   close/open cycles stay silent while a configuration change re-probes. */
+static int failed_probe_card = -1;
+static char *failed_probe_device;
+
+static gboolean probe_failed_for_current_config(void)
+{
+	return failed_probe_device != NULL &&
+	       failed_probe_card == alsa_cfg.mixer_card &&
+	       g_strcmp0(failed_probe_device, alsa_cfg.mixer_device) == 0;
+}
 
 void alsa_debug(char *str, ...)
 {
@@ -134,6 +146,12 @@ int alsa_setup_mixer(void)
 
 	alsa_debug("alsa_setup_mixer");
 
+	if (alsa_cfg.soft_volume)
+		return 0;
+
+	if (probe_failed_for_current_config())
+		return -1;
+
 	if ((err = alsa_get_mixer(&mixer, alsa_cfg.mixer_card)) < 0)
 		return err;
 
@@ -141,14 +159,29 @@ int alsa_setup_mixer(void)
 
 	pcm_element = alsa_get_mixer_elem(mixer, name, index);
 
+	if (!pcm_element)
+	{
+		alsa_debug("alsa_setup_mixer: element \"%s\" not found, "
+			   "trying \"Master\"", name);
+		pcm_element = alsa_get_mixer_elem(mixer, "Master", 0);
+	}
+
 	g_free(name);
 
 	if (!pcm_element)
 	{
-		g_warning("alsa_setup_mixer(): Failed to find mixer element: %s",
-			  alsa_cfg.mixer_device);
+		alsa_cleanup_mixer();
+		g_free(failed_probe_device);
+		failed_probe_device = g_strdup(alsa_cfg.mixer_device);
+		failed_probe_card = alsa_cfg.mixer_card;
+		g_message("No ALSA mixer element \"%s\" on card %d; using "
+			  "software volume control", alsa_cfg.mixer_device,
+			  alsa_cfg.mixer_card);
 		return -1;
 	}
+
+	g_free(failed_probe_device);
+	failed_probe_device = NULL;
 
 	snd_mixer_selem_get_playback_volume(pcm_element,
 					    SND_MIXER_SCHN_FRONT_LEFT, &a);
@@ -210,7 +243,6 @@ static void alsa_ensure_volume_control(void)
 	{
 		alsa_cleanup_mixer();
 		alsa_cfg.soft_volume = TRUE;
-		g_warning("ALSA mixer unavailable; using software volume control");
 	}
 }
 

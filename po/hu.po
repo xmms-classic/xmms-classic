@@ -9,7 +9,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: xmms\n"
 "Report-Msgid-Bugs-To: http://bugs.xmms.org\n"
-"POT-Creation-Date: 2026-12-14 21:27+0800\n"
+"POT-Creation-Date: 2026-12-14 22:48+0800\n"
 "PO-Revision-Date: 2004-01-17 15:54+0100\n"
 "Last-Translator: Arpad Biro <biro_arpad@yahoo.com>\n"
 "Language-Team: Hungarian\n"
@@ -60,7 +60,9 @@ msgstr "Az Echo modul névjegye"
 #: xmms/eq_presets_dialog.c:347 xmms/eq_presets_dialog.c:360
 #: xmms/eq_presets_dialog.c:382 xmms/eq_presets_dialog.c:406
 #: xmms/eq_configure.c:150 xmms/input.c:249 xmms/mainwin_idle.c:34
-#: xmms/util_addurl.c:118 xmms/vis_host_control.c:63 xmms/vis_host_control.c:83
+#: xmms/playlistwin_delete.c:57 xmms/playlistwin_delete.c:103
+#: xmms/playlistwin_dialogs.c:139 xmms/util_addurl.c:118
+#: xmms/vis_host_control.c:63 xmms/vis_host_control.c:83
 msgid "OK"
 msgstr ""
 
@@ -96,7 +98,8 @@ msgstr "Térhatású visszhang"
 #: prefs/prefs_window.c:171 xmms/eq_presets_dialog.c:347
 #: xmms/eq_presets_dialog.c:360 xmms/eq_presets_dialog.c:382
 #: xmms/eq_presets_dialog.c:406 xmms/eq_configure.c:153
-#: xmms/mainwin_dialogs.c:115 xmms/util_addurl.c:134
+#: xmms/mainwin_dialogs.c:115 xmms/playlistwin_delete.c:104
+#: xmms/playlistwin_dialogs.c:189 xmms/util_addurl.c:134
 msgid "Cancel"
 msgstr "Mégsem"
 
@@ -215,6 +218,7 @@ msgid "Repeat"
 msgstr "Ismétlés"
 
 #: General/ir/configure.c:30 prefs/prefs_options.c:266
+#: xmms/playlistwin_menu.c:227
 msgid "Playlist"
 msgstr "Lejátszólista"
 
@@ -563,6 +567,7 @@ msgid "_OK"
 msgstr ""
 
 #: Input/cdaudio/cddb.c:824 prefs/prefs_font.c:39
+#: xmms/playlistwin_dialogs.c:329 xmms/playlistwin_dialogs.c:369
 #, fuzzy
 msgid "_Cancel"
 msgstr "Mégsem"
@@ -1218,6 +1223,16 @@ msgstr ""
 #, c-format
 msgid "PRE-BUFFERING: %dKB/%dKB"
 msgstr "ELÕ-PUFFERELÉS: %dKB/%dKB"
+
+#: Input/mpg123/id3_frame_content.c:92 Input/mpg123/id3_frame_content.c:152
+#, fuzzy
+msgid "Remix"
+msgstr " (Remix)"
+
+#: Input/mpg123/id3_frame_content.c:97 Input/mpg123/id3_frame_content.c:154
+#, fuzzy
+msgid "Cover"
+msgstr " (Feldolgozás)"
 
 #: Input/mpg123/mpg123.c:29 Input/vorbis/fileinfo.c:82
 msgid "Blues"
@@ -2229,6 +2244,12 @@ msgstr "3DFX teljes képernyõs mód"
 #, c-format
 msgid "OpenGL Spectrum analyzer %s"
 msgstr "OpenGL Spectrum analyzer (spektrum-analizátor) %s"
+
+#: Visualization/opengl_spectrum/window.c:103
+#: Visualization/opengl_spectrum/window.c:104
+#: vis/opengl_spectrum/opengl_spectrum.c:489
+msgid "OpenGL Spectrum analyzer"
+msgstr "OpenGL Spektrum-analizátor"
 
 #: Visualization/sanalyzer/spectrum.c:66
 #, c-format
@@ -3800,7 +3821,7 @@ msgstr "A szám hossza:"
 msgid "Jump"
 msgstr "Ugrás"
 
-#: xmms/mainwin_dialogs.c:146
+#: xmms/mainwin_dialogs.c:146 xmms/playlistwin_dialogs.c:100
 msgid "Select directory to add:"
 msgstr "A felveendõ könyvtár:"
 
@@ -3891,10 +3912,285 @@ msgstr ""
 msgid "Move down"
 msgstr "Hangerõ -"
 
-#: xmms/mainwin_queue.c:193
+#: xmms/mainwin_queue.c:193 xmms/playlistwin_menu.c:205
 #, fuzzy
 msgid "Remove"
 msgstr "/Eltávolítás"
+
+#: xmms/mainwin_volume.c:36 xmms/mainwin_volume.c:218
+#, c-format
+msgid "VOLUME: %d%%"
+msgstr "HANGERÕ: %d%%"
+
+#: xmms/mainwin_volume.c:65 xmms/mainwin_volume.c:222
+#, c-format
+msgid "BALANCE: %d%% LEFT"
+msgstr "BALANSZ: %d%% BAL"
+
+#: xmms/mainwin_volume.c:70 xmms/mainwin_volume.c:224
+msgid "BALANCE: CENTER"
+msgstr "BALANSZ: KÖZÉP"
+
+#: xmms/mainwin_volume.c:75 xmms/mainwin_volume.c:226
+#, c-format
+msgid "BALANCE: %d%% RIGHT"
+msgstr "BALANSZ: %d%% JOBB"
+
+#: xmms/playlistwin_delete.c:39
+#, c-format
+msgid "Failed to delete \"%s\": %s."
+msgstr "\"%s\" törlése nem sikerült: %s."
+
+#: xmms/playlistwin_delete.c:53
+#, c-format
+msgid "%d of %d files successfully deleted."
+msgstr "%2$d fájlból %1$d sikeresen törölve."
+
+#: xmms/playlistwin_delete.c:57
+msgid "XMMS: Files deleted"
+msgstr "XMMS: Fájlok törölve"
+
+#: xmms/playlistwin_delete.c:101
+msgid "XMMS: Delete files?"
+msgstr "XMMS: Törli a fájlokat?"
+
+#: xmms/playlistwin_delete.c:109
+#, c-format
+msgid "Really delete %d files?"
+msgstr "Valóban törölni kíván %d fájlt?"
+
+#: xmms/playlistwin_delete.c:111
+#, c-format
+msgid "Really delete: \"%s\"?"
+msgstr "Valóban törli: \"%s\"?"
+
+#: xmms/playlistwin_dialogs.c:76
+msgid "Enter URL to add:"
+msgstr "A felveendõ URL:"
+
+#: xmms/playlistwin_dialogs.c:135
+#, c-format
+msgid "Error writing playlist \"%s\": %s"
+msgstr "Hiba a(z) \"%s\" lejátszólista mentésekor: %s"
+
+#: xmms/playlistwin_dialogs.c:137
+msgid "Unable to write playlist!"
+msgstr "Nem sikerült menteni a lejátszólistát."
+
+#: xmms/playlistwin_dialogs.c:186
+msgid "File exists!"
+msgstr "Ilyen nevû fájl már létezik."
+
+#: xmms/playlistwin_dialogs.c:188
+msgid "Overwrite"
+msgstr "Felülírás"
+
+#: xmms/playlistwin_dialogs.c:192
+#, c-format
+msgid "%s already exists."
+msgstr "%s már létezik."
+
+#: xmms/playlistwin_dialogs.c:325
+msgid "Load playlist"
+msgstr "Lejátszólista betöltése"
+
+#: xmms/playlistwin_dialogs.c:330
+#, fuzzy
+msgid "_Load"
+msgstr "/Betöltés"
+
+#: xmms/playlistwin_dialogs.c:338 xmms/playlistwin_dialogs.c:380
+#, fuzzy
+msgid "Playlist file:"
+msgstr "Lejátszólista vége"
+
+#: xmms/playlistwin_dialogs.c:365
+msgid "Save playlist"
+msgstr "Lejátszólista mentése"
+
+#: xmms/playlistwin_dialogs.c:370
+#, fuzzy
+msgid "_Save"
+msgstr "Mentés"
+
+#: xmms/playlistwin_dialogs.c:398
+#, fuzzy
+msgid "Format:"
+msgstr "ID3 formátum:"
+
+#: xmms/playlistwin_dialogs.c:400
+msgid "M3U"
+msgstr ""
+
+#: xmms/playlistwin_dialogs.c:403
+msgid "PLS"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:127
+#, fuzzy
+msgid "By Title"
+msgstr "Cím"
+
+#: xmms/playlistwin_menu.c:128
+#, fuzzy
+msgid "By Filename"
+msgstr "Fájlnév:"
+
+#: xmms/playlistwin_menu.c:129
+#, fuzzy
+msgid "By Path + Filename"
+msgstr "/Lista rendezése/Útvonal + fájlnév alapján"
+
+#: xmms/playlistwin_menu.c:130
+#, fuzzy
+msgid "By Date"
+msgstr "Dátum"
+
+#: xmms/playlistwin_menu.c:131
+#, fuzzy
+msgid "Sort List"
+msgstr "/Lista rendezése"
+
+#: xmms/playlistwin_menu.c:134
+#, fuzzy
+msgid "Sort By Title"
+msgstr "/Lista rendezése/Cím alapján"
+
+#: xmms/playlistwin_menu.c:135
+#, fuzzy
+msgid "Sort By Filename"
+msgstr "/Lista rendezése/Fájlnév alapján"
+
+#: xmms/playlistwin_menu.c:136
+#, fuzzy
+msgid "Sort By Path + Filename"
+msgstr "/Lista rendezése/Útvonal + fájlnév alapján"
+
+#: xmms/playlistwin_menu.c:137
+#, fuzzy
+msgid "Sort By Date"
+msgstr "/Lista rendezése/Dátum alapján"
+
+#: xmms/playlistwin_menu.c:138
+#, fuzzy
+msgid "Randomize"
+msgstr "/Véletlenszerû listasorrend"
+
+#: xmms/playlistwin_menu.c:139 xmms/playlistwin_menu.c:218
+#, fuzzy
+msgid "Selection"
+msgstr "/Kijelölés"
+
+#: xmms/playlistwin_menu.c:142
+#, fuzzy
+msgid "Randomize List"
+msgstr "/Véletlenszerû listasorrend"
+
+#: xmms/playlistwin_menu.c:143
+#, fuzzy
+msgid "Reverse List"
+msgstr "/Lista megfordítása"
+
+#: xmms/playlistwin_menu.c:175
+#, fuzzy
+msgid "Remove Dead Files"
+msgstr "/Nem létezõ fájlok eltávolítása"
+
+#: xmms/playlistwin_menu.c:176
+#, fuzzy
+msgid "Physically Delete Files"
+msgstr "/Fájlok fizikai törlése"
+
+#: xmms/playlistwin_menu.c:187
+#, fuzzy
+msgid "View File Info"
+msgstr "/Fájlinfó megjelenítése"
+
+#: xmms/playlistwin_menu.c:188
+#, fuzzy
+msgid "Queue - Unqueue"
+msgstr "/Betevés a sorba - kivevés a sorból"
+
+#: xmms/playlistwin_menu.c:189
+#, fuzzy
+msgid "Queue manager"
+msgstr "/Betevés a sorba - kivevés a sorból"
+
+#: xmms/playlistwin_menu.c:194
+#, fuzzy
+msgid "File"
+msgstr "Fájlok"
+
+#: xmms/playlistwin_menu.c:195
+#, fuzzy
+msgid "Directory"
+msgstr "Könyvtár:"
+
+#: xmms/playlistwin_menu.c:196
+msgid "Url"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:197 xmms/util_filebrowser.c:440
+msgid "Add"
+msgstr "Hozzáadás"
+
+#: xmms/playlistwin_menu.c:200
+#, fuzzy
+msgid "Selected"
+msgstr "/Eltávolítás/Kijelölt"
+
+#: xmms/playlistwin_menu.c:201
+msgid "Crop"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:202
+#, fuzzy
+msgid "All"
+msgstr "Alt"
+
+#: xmms/playlistwin_menu.c:203
+msgid "Misc"
+msgstr ""
+
+#: xmms/playlistwin_menu.c:208
+#, fuzzy
+msgid "Select All"
+msgstr "/Kijelölés/Minden kijelölése"
+
+#: xmms/playlistwin_menu.c:209
+#, fuzzy
+msgid "Select None"
+msgstr "/Kijelölés"
+
+#: xmms/playlistwin_menu.c:210
+#, fuzzy
+msgid "Invert Selection"
+msgstr "/Kijelölés rendezése"
+
+#: xmms/playlistwin_menu.c:214
+#, fuzzy
+msgid "Read Extended Info"
+msgstr "/Kijelölés/Kiterjesztett információ beolvasása"
+
+#: xmms/playlistwin_menu.c:220
+#, fuzzy
+msgid "Sort"
+msgstr "/Rendezés"
+
+#: xmms/playlistwin_menu.c:224
+#, fuzzy
+msgid "Load List"
+msgstr "Fájlok betöltése"
+
+#: xmms/playlistwin_menu.c:225
+#, fuzzy
+msgid "Save List"
+msgstr "Lejátszólista mentése"
+
+#: xmms/playlistwin_menu.c:226
+#, fuzzy
+msgid "New List"
+msgstr "/Lejátszólista/Új lista"
 
 #: xmms/skinwin.c:55
 msgid "Skin selector"
@@ -3932,10 +4228,6 @@ msgstr "Kijelölt fájlokat felvesz"
 msgid "Add all files in directory"
 msgstr "A könyvtár összes fájlját felveszi"
 
-#: xmms/util_filebrowser.c:440
-msgid "Add"
-msgstr "Hozzáadás"
-
 #: xmms/vis_host_control.c:56
 #, c-format
 msgid "Unable to start %s: it was terminated by signal %d."
@@ -3965,10 +4257,6 @@ msgstr ""
 #: vis/main.c:228
 msgid "The visualizer failed to start.\n"
 msgstr ""
-
-#: vis/opengl_spectrum/opengl_spectrum.c:489
-msgid "OpenGL Spectrum analyzer"
-msgstr "OpenGL Spektrum-analizátor"
 
 #: vis/opengl_spectrum/opengl_spectrum.c:490
 #, fuzzy
@@ -4423,9 +4711,6 @@ msgstr "OpenGL Spectrum analyzer (spektrum-analizátor) %s"
 #~ msgid "/Play Location"
 #~ msgstr "/Hely lejátszása"
 
-#~ msgid "/View File Info"
-#~ msgstr "/Fájlinfó megjelenítése"
-
 #~ msgid "/Main Window"
 #~ msgstr "/Fõablak"
 
@@ -4489,24 +4774,6 @@ msgstr "OpenGL Spectrum analyzer (spektrum-analizátor) %s"
 #~ msgid "/Exit"
 #~ msgstr "/Kilépés"
 
-#~ msgid "Files"
-#~ msgstr "Fájlok"
-
-#, c-format
-#~ msgid "VOLUME: %d%%"
-#~ msgstr "HANGERÕ: %d%%"
-
-#, c-format
-#~ msgid "BALANCE: %d%% LEFT"
-#~ msgstr "BALANSZ: %d%% BAL"
-
-#~ msgid "BALANCE: CENTER"
-#~ msgstr "BALANSZ: KÖZÉP"
-
-#, c-format
-#~ msgid "BALANCE: %d%% RIGHT"
-#~ msgstr "BALANSZ: %d%% JOBB"
-
 #~ msgid "GLib does not support threads."
 #~ msgstr "A GLib nem támogatja a szálkezelést (thread)."
 
@@ -4520,24 +4787,6 @@ msgstr "OpenGL Spectrum analyzer (spektrum-analizátor) %s"
 
 #~ msgid "X Multimedia System"
 #~ msgstr "X Multimedia System"
-
-#~ msgid "/Sort List"
-#~ msgstr "/Lista rendezése"
-
-#~ msgid "/Sort List/By Title"
-#~ msgstr "/Lista rendezése/Cím alapján"
-
-#~ msgid "/Sort List/By Filename"
-#~ msgstr "/Lista rendezése/Fájlnév alapján"
-
-#~ msgid "/Sort List/By Path + Filename"
-#~ msgstr "/Lista rendezése/Útvonal + fájlnév alapján"
-
-#~ msgid "/Sort List/By Date"
-#~ msgstr "/Lista rendezése/Dátum alapján"
-
-#~ msgid "/Selection"
-#~ msgstr "/Kijelölés"
 
 #, fuzzy
 #~ msgid "/Selection/Sort By Title"
@@ -4559,27 +4808,8 @@ msgstr "OpenGL Spectrum analyzer (spektrum-analizátor) %s"
 #~ msgid "/Selection/Randomize"
 #~ msgstr "/Kijelölés/-"
 
-#~ msgid "/Randomize List"
-#~ msgstr "/Véletlenszerû listasorrend"
-
-#~ msgid "/Reverse List"
-#~ msgstr "/Lista megfordítása"
-
 #~ msgid "/By extension"
 #~ msgstr "/Kiterjesztés alapján"
-
-#~ msgid "/Remove Dead Files"
-#~ msgstr "/Nem létezõ fájlok eltávolítása"
-
-#~ msgid "/Physically Delete Files"
-#~ msgstr "/Fájlok fizikai törlése"
-
-#~ msgid "/Queue - Unqueue"
-#~ msgstr "/Betevés a sorba - kivevés a sorból"
-
-#, fuzzy
-#~ msgid "/Queue manager"
-#~ msgstr "/Betevés a sorba - kivevés a sorból"
 
 #~ msgid "/Add"
 #~ msgstr "/Hozzáadás"
@@ -4596,9 +4826,6 @@ msgstr "OpenGL Spectrum analyzer (spektrum-analizátor) %s"
 #~ msgid "/Remove"
 #~ msgstr "/Eltávolítás"
 
-#~ msgid "/Remove/Selected"
-#~ msgstr "/Eltávolítás/Kijelölt"
-
 #~ msgid "/Remove/Crop"
 #~ msgstr "/Eltávolítás/Levágás"
 
@@ -4607,9 +4834,6 @@ msgstr "OpenGL Spectrum analyzer (spektrum-analizátor) %s"
 
 #~ msgid "/Remove/Misc"
 #~ msgstr "/Eltávolítás/Egyéb"
-
-#~ msgid "/Selection/Select All"
-#~ msgstr "/Kijelölés/Minden kijelölése"
 
 #~ msgid "/Selection/Select None"
 #~ msgstr "/Kijelölés/Kijelölések megszüntetése"
@@ -4620,12 +4844,6 @@ msgstr "OpenGL Spectrum analyzer (spektrum-analizátor) %s"
 #~ msgid "/Selection/-"
 #~ msgstr "/Kijelölés/-"
 
-#~ msgid "/Selection/Read Extended Info"
-#~ msgstr "/Kijelölés/Kiterjesztett információ beolvasása"
-
-#~ msgid "/Sort"
-#~ msgstr "/Rendezés"
-
 #~ msgid "/Playlist"
 #~ msgstr "/Lejátszólista"
 
@@ -4635,65 +4853,14 @@ msgstr "OpenGL Spectrum analyzer (spektrum-analizátor) %s"
 #~ msgid "/Playlist/Save List"
 #~ msgstr "/Lejátszólista/Lista mentése"
 
-#~ msgid "/Playlist/New List"
-#~ msgstr "/Lejátszólista/Új lista"
-
-#~ msgid "Enter URL to add:"
-#~ msgstr "A felveendõ URL:"
-
-#~ msgid "Unable to write playlist!"
-#~ msgstr "Nem sikerült menteni a lejátszólistát."
-
-#, c-format
-#~ msgid "Error writing playlist \"%s\": %s"
-#~ msgstr "Hiba a(z) \"%s\" lejátszólista mentésekor: %s"
-
-#~ msgid "File exists!"
-#~ msgstr "Ilyen nevû fájl már létezik."
-
-#, c-format
-#~ msgid "%s already exists."
-#~ msgstr "%s már létezik."
-
-#~ msgid "Overwrite"
-#~ msgstr "Felülírás"
-
 #~ msgid "Unable to save playlist"
 #~ msgstr "Nem sikerült a lejátszólista mentése"
-
-#~ msgid "Load playlist"
-#~ msgstr "Lejátszólista betöltése"
-
-#~ msgid "Save playlist"
-#~ msgstr "Lejátszólista mentése"
 
 #~ msgid "Save options"
 #~ msgstr "Mentési opciók"
 
 #~ msgid "Determine file type:"
 #~ msgstr "Fájltípus meghatározása:"
-
-#, c-format
-#~ msgid "Failed to delete \"%s\": %s."
-#~ msgstr "\"%s\" törlése nem sikerült: %s."
-
-#, c-format
-#~ msgid "%d of %d files successfully deleted."
-#~ msgstr "%2$d fájlból %1$d sikeresen törölve."
-
-#~ msgid "XMMS: Files deleted"
-#~ msgstr "XMMS: Fájlok törölve"
-
-#~ msgid "XMMS: Delete files?"
-#~ msgstr "XMMS: Törli a fájlokat?"
-
-#, c-format
-#~ msgid "Really delete %d files?"
-#~ msgstr "Valóban törölni kíván %d fájlt?"
-
-#, c-format
-#~ msgid "Really delete: \"%s\"?"
-#~ msgstr "Valóban törli: \"%s\"?"
 
 #~ msgid "XMMS Playlist"
 #~ msgstr "XMMS lejátszólista"
@@ -4713,9 +4880,6 @@ msgstr "OpenGL Spectrum analyzer (spektrum-analizátor) %s"
 #~ msgid "Song change"
 #~ msgstr "Számváltás"
 
-#~ msgid "Playlist end"
-#~ msgstr "Lejátszólista vége"
-
 #~ msgid ""
 #~ "Shell-command to run when xmms changes song.  It can optionally include "
 #~ "the string %%s which will be replaced by the new song title."
@@ -4728,9 +4892,6 @@ msgstr "OpenGL Spectrum analyzer (spektrum-analizátor) %s"
 
 #~ msgid "Mmap mode"
 #~ msgstr "Mmap-mód"
-
-#~ msgid "/Sort Selection"
-#~ msgstr "/Kijelölés rendezése"
 
 #~ msgid "Unknown file type for %s"
 #~ msgstr "Ismeretlen típusú fájl: %s"
@@ -4787,17 +4948,8 @@ msgstr "OpenGL Spectrum analyzer (spektrum-analizátor) %s"
 #~ msgid "Transparent playlist window"
 #~ msgstr "Áttetszõ lejátszólista-ablak"
 
-#~ msgid "Alt"
-#~ msgstr "Alt"
-
 #~ msgid "Detect files by content (instead of file extention)"
 #~ msgstr "Fájlok osztályozása tartalom alapján (fájlkiterjesztés helyett)"
-
-#~ msgid " (Remix)"
-#~ msgstr " (Remix)"
-
-#~ msgid " (Cover)"
-#~ msgstr " (Feldolgozás)"
 
 #~ msgid "Huffman decode error.\n"
 #~ msgstr "Huffman-dekódolási hiba.\n"

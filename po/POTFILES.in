@@ -23,6 +23,7 @@ Input/mpg123/common.c
 Input/mpg123/configure.c
 Input/mpg123/fileinfo.c
 Input/mpg123/http.c
+Input/mpg123/id3_frame_content.c
 Input/mpg123/mpg123.c
 Input/tonegen/tonegen.c
 Input/vorbis/configure.c
@@ -38,6 +39,7 @@ Visualization/blur_scope/blur_scope.c
 Visualization/blur_scope/config.c
 Visualization/opengl_spectrum/configure.c
 Visualization/opengl_spectrum/opengl_spectrum.c
+Visualization/opengl_spectrum/window.c
 Visualization/sanalyzer/spectrum.c
 libxmms/configfile.c
 libxmms/dirbrowser.c
@@ -80,7 +82,9 @@ xmms/mainwin_idle.c
 xmms/mainwin_jtf.c
 xmms/mainwin_menu_build.c
 xmms/mainwin_menu_cb.c
+xmms/mainwin_menu_table.c
 xmms/mainwin_queue.c
+xmms/mainwin_volume.c
 xmms/menurow.c
 xmms/monostereo.c
 xmms/number.c
@@ -91,10 +95,14 @@ xmms/playlist_list.c
 xmms/playlist_popup.c
 xmms/playlist_slider.c
 xmms/playlistwin.c
+xmms/playlistwin_delete.c
+xmms/playlistwin_dialogs.c
+xmms/playlistwin_menu.c
 xmms/playstatus.c
 xmms/pluginenum.c
 xmms/sbutton.c
 xmms/skin.c
+xmms/skinnedwin.c
 xmms/skinwin.c
 xmms/sm.c
 xmms/svis.c
@@ -108,3 +116,5 @@ xmms/visualization.c
 xmms/widget.c
 vis/main.c
 vis/opengl_spectrum/opengl_spectrum.c
+# Deliberately excluded: tests/test-menu-popup.c. Its _("Test item") strings
+# are test fixtures, not shipped UI, so they must not reach the catalogs.
