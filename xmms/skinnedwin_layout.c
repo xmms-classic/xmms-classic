@@ -131,6 +131,9 @@ void skinnedwin_set_scale_all(gint new_scale)
 	dock_resize(dock_window_list, skinnedwin_window(main_sw),
 		    skinnedwin_skin_width(main_sw) * new_scale,
 		    skinnedwin_skin_height(main_sw) * new_scale);
+	util_set_default_window_size(GTK_WINDOW(skinnedwin_window(main_sw)),
+				     skinnedwin_device_w(main_sw),
+				     skinnedwin_device_h(main_sw));
 	skinnedwin_set_shape_mask(main_sw);
 	skinnedwin_draw(main_sw, TRUE);
 	if (eq_resized)
