@@ -406,6 +406,8 @@ require_text snap/snapcraft.yaml 'audio-playback' \
 	'requests audio playback access'
 require_text snap/snapcraft.yaml '      - network' \
 	'requests network access for internet radio streaming'
+require_text snap/snapcraft.yaml '      - network-bind' \
+	'requests network-bind so seccomp allows listen on the control socket'
 require_text tools/check-snap.sh 'setuid/setgid' \
 	'gates setuid and setgid payload entries'
 require_text tools/check-snap.sh 'desktop-file-validate' \

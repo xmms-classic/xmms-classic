@@ -66,10 +66,10 @@ gboolean setup_ctrlsocket(void)
 				break;
 			}
 			if (saddr_len > 0 &&
-			    bind(ctrl_fd, (struct sockaddr *) &saddr, saddr_len) != -1)
+			    bind(ctrl_fd, (struct sockaddr *) &saddr, saddr_len) != -1 &&
+			    listen(ctrl_fd, 100) != -1)
 			{
 				session_id = i;
-				listen(ctrl_fd, 100);
 				going = TRUE;
 				ctrlsocket_backend_init();
 
@@ -79,8 +79,10 @@ gboolean setup_ctrlsocket(void)
 				retval = TRUE;
 				break;
 			}
-			g_critical("setup_ctrlsocket(): Failed to assign %s to a socket (Error: %s)",
-				   saddr.sun_path, strerror(errno));
+			g_critical("setup_ctrlsocket(): Failed to bind or listen on %s (Error: %s)",
+				   saddr.sun_path[0] ? saddr.sun_path
+						     : saddr.sun_path + 1,
+				   strerror(errno));
 			break;
 		}
 	}
