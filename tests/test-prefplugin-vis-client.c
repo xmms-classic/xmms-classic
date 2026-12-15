@@ -150,9 +150,18 @@ static const gchar *row_text(GtkWidget *list, gint index)
 	GtkWidget *label;
 
 	g_assert_nonnull(row);
-	label = gtk_list_box_row_get_child(row);
-	g_assert_true(GTK_IS_LABEL(label));
+	label = find_widget(GTK_WIDGET(row), GTK_TYPE_LABEL);
+	g_assert_nonnull(label);
 	return gtk_label_get_text(GTK_LABEL(label));
+}
+
+static GtkWidget *row_check(GtkWidget *list, gint index)
+{
+	GtkListBoxRow *row = gtk_list_box_get_row_at_index(GTK_LIST_BOX(list),
+							   index);
+
+	g_assert_nonnull(row);
+	return find_widget(GTK_WIDGET(row), GTK_TYPE_CHECK_BUTTON);
 }
 
 static void test_hides_configure_and_about(void)
@@ -176,23 +185,22 @@ static void test_rows_are_checkbox_only(void)
 	PrefPluginPage *page;
 	GtkWidget *root;
 	GtkWidget *list;
-	GtkWidget *enable;
 
 	reset_fakes();
 	page = prefplugin_page_new(&ops);
 	root = prefplugin_page_widget(page);
 	list = find_widget(root, GTK_TYPE_LIST_BOX);
-	enable = find_widget(root, GTK_TYPE_CHECK_BUTTON);
 
 	g_assert_cmpint(row_count(list), ==, 3);
-	/* PREF_MARK_NONE: no "(enabled)" suffix, the checkbox carries
-	 * the state. */
 	g_assert_cmpstr(row_text(list, 1), ==, "Beta   [b.so]");
+	g_assert_true(gtk_check_button_get_active(
+		GTK_CHECK_BUTTON(row_check(list, 1))));
 
 	gtk_list_box_select_row(GTK_LIST_BOX(list),
 				gtk_list_box_get_row_at_index(
 					GTK_LIST_BOX(list), 1));
-	g_assert_true(gtk_check_button_get_active(GTK_CHECK_BUTTON(enable)));
+	g_assert_true(gtk_check_button_get_active(
+		GTK_CHECK_BUTTON(row_check(list, 1))));
 	g_assert_cmpstr(row_text(list, 1), ==, "Beta   [b.so]");
 }
 
@@ -202,7 +210,6 @@ static void test_renders_when_empty(void)
 	PrefPluginPage *page;
 	GtkWidget *root;
 	GtkWidget *list;
-	GtkWidget *enable;
 
 	reset_fakes();
 	g_list_free(fake_items);
@@ -210,12 +217,11 @@ static void test_renders_when_empty(void)
 	page = prefplugin_page_new(&ops);
 	root = prefplugin_page_widget(page);
 	list = find_widget(root, GTK_TYPE_LIST_BOX);
-	enable = find_widget(root, GTK_TYPE_CHECK_BUTTON);
 
 	g_assert_nonnull(root);
 	g_assert_nonnull(list);
 	g_assert_cmpint(row_count(list), ==, 0);
-	g_assert_false(gtk_widget_get_sensitive(enable));
+	g_assert_null(find_widget(root, GTK_TYPE_CHECK_BUTTON));
 }
 
 static void test_toggle_is_immediate(void)
@@ -224,19 +230,18 @@ static void test_toggle_is_immediate(void)
 	PrefPluginPage *page;
 	GtkWidget *root;
 	GtkWidget *list;
-	GtkWidget *enable;
 
 	reset_fakes();
 	page = prefplugin_page_new(&ops);
 	root = prefplugin_page_widget(page);
 	list = find_widget(root, GTK_TYPE_LIST_BOX);
-	enable = find_widget(root, GTK_TYPE_CHECK_BUTTON);
 	prefplugin_page_refresh(page);
 	gtk_list_box_select_row(GTK_LIST_BOX(list),
 				gtk_list_box_get_row_at_index(
 					GTK_LIST_BOX(list), 0));
 
-	gtk_check_button_set_active(GTK_CHECK_BUTTON(enable), TRUE);
+	gtk_check_button_set_active(
+		GTK_CHECK_BUTTON(row_check(list, 0)), TRUE);
 	g_assert_cmpint(set_enabled_calls, ==, 1);
 	g_assert_cmpint(last_index, ==, 0);
 	g_assert_true(last_enabled);
@@ -245,7 +250,8 @@ static void test_toggle_is_immediate(void)
 	prefplugin_page_refresh(page);
 	g_assert_cmpint(set_enabled_calls, ==, 1);
 	g_assert_cmpint(prefplugin_page_selected(page), ==, 0);
-	g_assert_true(gtk_check_button_get_active(GTK_CHECK_BUTTON(enable)));
+	g_assert_true(gtk_check_button_get_active(
+		GTK_CHECK_BUTTON(row_check(list, 0))));
 }
 
 static void test_sends_no_configure_or_about(void)

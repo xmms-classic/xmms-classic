@@ -44,6 +44,8 @@ static void mainwin_menu_append_entry(GMenu * menu,
 	if (entry->kind == MAINWIN_MENU_KIND_RADIO)
 		g_menu_item_set_attribute_value(item, "target",
 						g_variant_new_int32(entry->item));
+	if (entry->accel)
+		g_menu_item_set_attribute(item, "accel", "s", entry->accel);
 	g_menu_append_item(menu, item);
 	g_object_unref(item);
 }

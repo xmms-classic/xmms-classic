@@ -129,9 +129,18 @@ static const gchar *row_text(GtkWidget *list, gint index)
 	GtkWidget *label;
 
 	g_assert_nonnull(row);
-	label = gtk_list_box_row_get_child(row);
-	g_assert_true(GTK_IS_LABEL(label));
+	label = find_widget(GTK_WIDGET(row), GTK_TYPE_LABEL);
+	g_assert_nonnull(label);
 	return gtk_label_get_text(GTK_LABEL(label));
+}
+
+static GtkWidget *row_check(GtkWidget *list, gint index)
+{
+	GtkListBoxRow *row = gtk_list_box_get_row_at_index(GTK_LIST_BOX(list),
+							   index);
+
+	g_assert_nonnull(row);
+	return find_widget(GTK_WIDGET(row), GTK_TYPE_CHECK_BUTTON);
 }
 
 static void pump_iterations(guint count)
@@ -150,14 +159,12 @@ static void pump_until_reload(gint target, guint max)
 		g_main_context_iteration(NULL, FALSE);
 }
 
-static PrefPluginPage *visible_page(PrefPluginOps *ops, GtkWidget **list_out,
-				    GtkWidget **enable_out)
+static PrefPluginPage *visible_page(PrefPluginOps *ops, GtkWidget **list_out)
 {
 	PrefPluginPage *page = prefplugin_page_new(ops);
 	GtkWidget *root = prefplugin_page_widget(page);
 
 	*list_out = find_widget(root, GTK_TYPE_LIST_BOX);
-	*enable_out = find_widget(root, GTK_TYPE_CHECK_BUTTON);
 	prefplugin_page_set_poll_interval(page, 0);
 	prefplugin_page_set_visible(page, TRUE);
 	return page;
@@ -168,10 +175,9 @@ static void test_hidden_page_does_not_poll(void)
 	PrefPluginOps ops = make_ops();
 	PrefPluginPage *page;
 	GtkWidget *list;
-	GtkWidget *enable;
 
 	reset_fakes();
-	page = visible_page(&ops, &list, &enable);
+	page = visible_page(&ops, &list);
 	prefplugin_page_set_visible(page, FALSE);
 	pump_iterations(20);
 	g_assert_cmpint(reload_calls, ==, 0);
@@ -191,24 +197,26 @@ static void test_poll_reflects_external_changes(void)
 	PrefPluginOps ops = make_ops();
 	PrefPluginPage *page;
 	GtkWidget *list;
-	GtkWidget *enable;
 
 	reset_fakes();
-	page = visible_page(&ops, &list, &enable);
+	page = visible_page(&ops, &list);
 	gtk_list_box_select_row(GTK_LIST_BOX(list),
 				gtk_list_box_get_row_at_index(
 					GTK_LIST_BOX(list), 1));
-	g_assert_true(gtk_check_button_get_active(GTK_CHECK_BUTTON(enable)));
+	g_assert_true(gtk_check_button_get_active(
+		GTK_CHECK_BUTTON(row_check(list, 1))));
 
 	pump_until_reload(1, 20);
 	g_assert_cmpint(reload_calls, >=, 1);
 	g_assert_cmpint(prefplugin_page_selected(page), ==, 1);
-	g_assert_false(gtk_check_button_get_active(GTK_CHECK_BUTTON(enable)));
+	g_assert_false(gtk_check_button_get_active(
+		GTK_CHECK_BUTTON(row_check(list, 1))));
 
 	gtk_list_box_select_row(GTK_LIST_BOX(list),
 				gtk_list_box_get_row_at_index(
 					GTK_LIST_BOX(list), 0));
-	g_assert_true(gtk_check_button_get_active(GTK_CHECK_BUTTON(enable)));
+	g_assert_true(gtk_check_button_get_active(
+		GTK_CHECK_BUTTON(row_check(list, 0))));
 }
 
 static void test_poll_preserves_selection_and_scroll(void)
@@ -216,12 +224,11 @@ static void test_poll_preserves_selection_and_scroll(void)
 	PrefPluginOps ops = make_ops();
 	PrefPluginPage *page;
 	GtkWidget *list;
-	GtkWidget *enable;
 	GtkWidget *scroller;
 	GtkAdjustment *adjustment;
 
 	reset_fakes();
-	page = visible_page(&ops, &list, &enable);
+	page = visible_page(&ops, &list);
 	scroller = find_widget(prefplugin_page_widget(page),
 			       GTK_TYPE_SCROLLED_WINDOW);
 	adjustment = gtk_scrolled_window_get_vadjustment(
@@ -244,16 +251,16 @@ static void test_toggle_works_while_polling(void)
 	PrefPluginOps ops = make_ops();
 	PrefPluginPage *page;
 	GtkWidget *list;
-	GtkWidget *enable;
 
 	reset_fakes();
-	page = visible_page(&ops, &list, &enable);
+	page = visible_page(&ops, &list);
 	pump_until_reload(1, 20);
 	gtk_list_box_select_row(GTK_LIST_BOX(list),
 				gtk_list_box_get_row_at_index(
 					GTK_LIST_BOX(list), 0));
 
-	gtk_check_button_set_active(GTK_CHECK_BUTTON(enable), FALSE);
+	gtk_check_button_set_active(
+		GTK_CHECK_BUTTON(row_check(list, 0)), FALSE);
 	g_assert_cmpint(set_enabled_calls, ==, 1);
 	g_assert_cmpint(last_index, ==, 0);
 	g_assert_false(last_enabled);
