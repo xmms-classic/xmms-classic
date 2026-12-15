@@ -86,8 +86,8 @@ static const MainwinMenuEntry mainwin_menu_entries[] =
 		  "<Control><Alt>W", &cfg.equalizer_shaded),
 	MW_END,
 	MW_SECTION,
-	MW_TOGGLE("DoubleSize", "opt-double-size", MAINWIN_MENU_OPTIONS,
-		  MAINWIN_OPT_DOUBLESIZE, "<Control>D", &cfg.doublesize),
+	MW_TOGGLE("Double size", "opt-double-size", MAINWIN_MENU_OPTIONS,
+		  MAINWIN_OPT_DOUBLESIZE, "<Control>D", &cfg.skin_enlarge),
 	MW_TOGGLE("Easy Move", "opt-easy-move", MAINWIN_MENU_OPTIONS,
 		  MAINWIN_OPT_EASY_MOVE, NULL, &cfg.easy_move),
 	MW_END,
@@ -285,6 +285,26 @@ const MainwinMenuEntry *mainwin_menu_find(const gchar * id)
 			return &mainwin_menu_entries[i];
 	}
 	return NULL;
+}
+
+const gchar *mainwin_menu_entry_label(const MainwinMenuEntry *entry)
+{
+	if (entry->row != MAINWIN_MENU_ROW_ITEM ||
+	    g_strcmp0(entry->id, "opt-double-size"))
+		return entry->label;
+	if (cfg.skin_baseline_scale >= XMMS_SKIN_MAX_SCALE)
+		return N_("Maximum size");
+	if (cfg.skin_baseline_scale >= XMMS_SKIN_MAX_SCALE - 1)
+		return N_("Triple size");
+	return N_("Double size");
+}
+
+gboolean mainwin_menu_entry_enabled(const MainwinMenuEntry *entry)
+{
+	if (entry->row == MAINWIN_MENU_ROW_ITEM &&
+	    !g_strcmp0(entry->id, "opt-double-size"))
+		return cfg.skin_baseline_scale < XMMS_SKIN_MAX_SCALE;
+	return TRUE;
 }
 
 gint mainwin_menu_entry_state(const MainwinMenuEntry *entry)

@@ -60,6 +60,8 @@ typedef struct
 
 const MainwinMenuEntry *mainwin_menu_table(gsize *count);
 const MainwinMenuEntry *mainwin_menu_find(const gchar *id);
+const gchar *mainwin_menu_entry_label(const MainwinMenuEntry *entry);
+gboolean mainwin_menu_entry_enabled(const MainwinMenuEntry *entry);
 gint mainwin_menu_entry_state(const MainwinMenuEntry *entry);
 
 #endif /* XMMS_MAINWIN_MENU_TABLE_H */

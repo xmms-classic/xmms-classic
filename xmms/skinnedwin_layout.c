@@ -92,22 +92,20 @@ static void sw_config_size(SkinnedWindow * sw, gint scale, SWDockGeom * geom)
 	geom->h = skinnedwin_skin_height(sw) * scale;
 }
 
-void skinnedwin_set_scale_all(gboolean ds, gint target)
+void skinnedwin_set_scale_all(gint new_scale)
 {
 	SkinnedWindow *main_sw = skinnedwin_by_role(SKINNED_ROLE_PLAYER);
 	SkinnedWindow *eq_sw = skinnedwin_by_role(SKINNED_ROLE_EQUALIZER);
 	SkinnedWindow *pl_sw = skinnedwin_by_role(SKINNED_ROLE_PLAYLIST);
 	gboolean eq_resized;
-	gint old_scale, new_scale;
+	gint old_scale;
 	SWDockGeom main_old, eq_old, pl_old;
 
 	if (!main_sw || !eq_sw || !pl_sw)
 		return;
 
 	old_scale = cfg.doublesize + 1;
-	new_scale = ds ? target : 1;
-	if (new_scale < 1)
-		new_scale = 1;
+	new_scale = CLAMP(new_scale, 1, XMMS_SKIN_MAX_SCALE);
 	eq_resized = cfg.eq_doublesize_linked;
 
 	dock_get_widget_pos(skinnedwin_window(main_sw), &main_old.x, &main_old.y);

@@ -28,7 +28,6 @@ GtkWidget *mainwin;
 GMenu *mainwin_options_menu, *mainwin_vis_menu;
 GMenu *mainwin_general_menu;
 cairo_surface_t *mainwin_bg = NULL;
-gint skin_scale_target = 2;
 gboolean xmms_first_run = FALSE;
 gboolean playlist_font_scale_from_config = FALSE;
 
@@ -162,7 +161,7 @@ static gint startup_skin_scale(void)
 		return util_skin_scale_for_display(width, height,
 						   util_get_xft_dpi());
 	}
-	return 0;
+	return CLAMP(cfg.doublesize + 1, 1, XMMS_SKIN_MAX_SCALE);
 }
 
 static void first_run_layout(gint scale)
@@ -272,16 +271,16 @@ int main(int argc, char **argv)
 	sm_client_id = sm_init(argc, argv, options.previous_session_id);
 	gdk_x11_set_sm_client_id(sm_client_id);
 	scale = startup_skin_scale();
-	if (scale > 0)
-	{
-		cfg.doublesize = scale - 1;
-		if (scale >= 2)
-			skin_autoscaled = TRUE;
-	}
+	cfg.skin_baseline_scale = CLAMP(scale, 1, XMMS_SKIN_MAX_SCALE);
+	cfg.doublesize = cfg.skin_baseline_scale - 1;
+	if (cfg.skin_enlarge && cfg.doublesize + 1 < XMMS_SKIN_MAX_SCALE)
+		cfg.doublesize++;
+	if ((cfg.skin_scale >= 1.0 || cfg.skin_autoscale) &&
+	    cfg.doublesize >= 1)
+		skin_autoscaled = TRUE;
 	if (!playlist_font_scale_from_config)
 		cfg.playlist_font_scale =
 			util_playlist_font_scale_for_skin_scale(cfg.doublesize + 1);
-	skin_scale_target = (cfg.doublesize >= 1) ? cfg.doublesize + 1 : 2;
 	if (!xmms_first_run && saved_window_scale > 0 &&
 	    saved_window_scale != cfg.doublesize + 1)
 	{

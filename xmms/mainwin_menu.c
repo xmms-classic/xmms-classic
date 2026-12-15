@@ -26,7 +26,7 @@ MenuRow *mainwin_menurow;
 void mainwin_menu_create_row(void)
 {
 	mainwin_menurow = create_menurow(&mainwin_wlist, mainwin_bg, 10, 22, 304, 0, 304, 44, mainwin_mr_change, mainwin_mr_release, SKIN_TITLEBAR);
-	mainwin_menurow->mr_doublesize_selected = (cfg.doublesize != 0);
+	mainwin_menurow->mr_doublesize_selected = cfg.skin_enlarge;
 	mainwin_menurow->mr_always_selected = cfg.always_on_top;
 }
 
@@ -134,6 +134,8 @@ void mainwin_menu_register_item(const MainwinMenuEntry * entry)
 	else
 		action = g_simple_action_new(entry->id, NULL);
 
+	if (!mainwin_menu_entry_enabled(entry))
+		g_simple_action_set_enabled(action, FALSE);
 	g_signal_connect(action, "activate", activate, (gpointer) entry);
 	g_action_map_add_action(G_ACTION_MAP(menu_actions), G_ACTION(action));
 	g_object_unref(action);
@@ -220,6 +222,8 @@ static gboolean mainwin_accelerator_cb(GtkWidget * widget, GVariant * args,
 	(void) widget;
 	(void) args;
 	if (!menu_actions)
+		return TRUE;
+	if (!mainwin_menu_entry_enabled(entry))
 		return TRUE;
 	g_action_group_activate_action(G_ACTION_GROUP(menu_actions), entry->id,
 				       entry->kind == MAINWIN_MENU_KIND_RADIO ?

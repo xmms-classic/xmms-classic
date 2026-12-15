@@ -102,10 +102,21 @@ void mainwin_options_menu_callback(gpointer cb_data, guint action, GtkWidget * w
 				     mainwin_menu_get_checked("opt-eq-shade"));
 		break;
 	case MAINWIN_OPT_DOUBLESIZE:
-		mainwin_menurow->mr_doublesize_selected = mainwin_menu_get_checked("opt-double-size");
+	{
+		gboolean enlarged =
+			mainwin_menu_get_checked("opt-double-size");
+
+		if (cfg.skin_baseline_scale >= XMMS_SKIN_MAX_SCALE)
+		{
+			mainwin_menu_set_checked("opt-double-size",
+						 cfg.skin_enlarge);
+			break;
+		}
+		mainwin_menurow->mr_doublesize_selected = enlarged;
 		draw_widget(mainwin_menurow);
-		set_doublesize(mainwin_menurow->mr_doublesize_selected);
+		mainwin_set_enlarged(enlarged);
 		break;
+	}
 	case MAINWIN_OPT_EASY_MOVE:
 		cfg.easy_move = mainwin_menu_get_checked("opt-easy-move");
 		break;
@@ -285,7 +296,19 @@ void mainwin_mr_change(MenuRowItem i)
 			mainwin_lock_info_text(_("FILE INFO BOX"));
 			break;
 		case MENUROW_DOUBLESIZE:
-			if (mainwin_menurow->mr_doublesize_selected)
+			if (cfg.skin_baseline_scale >= XMMS_SKIN_MAX_SCALE)
+				mainwin_lock_info_text(_("MAXIMUM SIZE"));
+			else if (cfg.skin_baseline_scale >=
+				 XMMS_SKIN_MAX_SCALE - 1)
+			{
+				if (mainwin_menurow->mr_doublesize_selected)
+					mainwin_lock_info_text(
+						_("DISABLE TRIPLE SIZE"));
+				else
+					mainwin_lock_info_text(
+						_("ENABLE TRIPLE SIZE"));
+			}
+			else if (mainwin_menurow->mr_doublesize_selected)
 				mainwin_lock_info_text(_("DISABLE DOUBLESIZE"));
 			else
 				mainwin_lock_info_text(_("ENABLE DOUBLESIZE"));
@@ -317,8 +340,9 @@ void mainwin_mr_release(MenuRowItem i)
 			playlist_fileinfo_current();
 			break;
 		case MENUROW_DOUBLESIZE:
-			mainwin_menu_sync_checked("opt-double-size",
-						  mainwin_menurow->mr_doublesize_selected);
+			if (cfg.skin_baseline_scale < XMMS_SKIN_MAX_SCALE)
+				mainwin_menu_sync_checked("opt-double-size",
+					mainwin_menurow->mr_doublesize_selected);
 			break;
 		case MENUROW_VISUALIZATION:
 			util_menu_popup(mainwin_vis_menu, event.x_root,
