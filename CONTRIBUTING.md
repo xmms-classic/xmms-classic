@@ -58,6 +58,17 @@ privileges; required build dependencies must already be installed.
 If a change affects UI or audio behavior, also describe the manual runtime
 testing performed in the pull request.
 
+On a host with `snapcraft` (and podman or docker when the host Ubuntu release
+differs from the core24 build base), pack and gate the strict snap with:
+
+```sh
+make snap
+make check-snap
+```
+
+The recipe lives in `snap/snapcraft.yaml`; releasing and publishing are
+covered in [docs/releases.md](docs/releases.md).
+
 ## C static analysis
 
 Install Cppcheck, then run the regression gate:

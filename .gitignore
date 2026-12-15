@@ -94,6 +94,10 @@ autom4te.cache/
 /xmms-[0-9]*/
 /xmms-[0-9]*.tar.*
 /deb-artifacts/
+/snap-artifacts/
+/parts/
+/prime/
+/stage/
 
 # Agent / Repomix generated contents (do not commit)
 /.pi/npm/

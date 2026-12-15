@@ -16,6 +16,11 @@ for XMMS Classic.
 ## [Unreleased]
 
 ### Added
+- Snap Store packaging: a strict-confinement core24 snap recipe for the
+  registered `xmms-classic` store name, built from source inside snapcraft
+  with staged GTK 4/ALSA/codec/font packages, a launcher for snap-relative
+  paths, local `make snap` / `make check-snap` tooling, and a release
+  build job plus manual edge-first `Snap Store publish` workflow.
 - A project website at <https://xmms-classic.github.io>. `site/` holds the
   page, `tools/build-site.sh` assembles it with the app icon, the window
   captures from `tests/baselines/` and the classic screenshot from

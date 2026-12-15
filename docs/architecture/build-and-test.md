@@ -18,7 +18,7 @@ Primary sources:
 | Comment ratio guard | [`tools/check-comment-ratio.py`](../../tools/check-comment-ratio.py), [`.beads/hooks/pre-push`](../../.beads/hooks/pre-push) |
 | Build freshness | [`tools/ensure-build.sh`](../../tools/ensure-build.sh), [`.beads/hooks/post-merge`](../../.beads/hooks/post-merge), [`.beads/hooks/post-checkout`](../../.beads/hooks/post-checkout), [`.beads/hooks/post-rewrite`](../../.beads/hooks/post-rewrite) |
 | File length guard | [`tools/check-file-length.py`](../../tools/check-file-length.py), [`tools/file-length-baseline.txt`](../../tools/file-length-baseline.txt) |
-| Packaging | [`packaging/debian/`](../../packaging/debian), [`tools/build-deb.sh`](../../tools/build-deb.sh) |
+| Packaging | [`packaging/debian/`](../../packaging/debian), [`snap/snapcraft.yaml`](../../snap/snapcraft.yaml), [`tools/build-deb.sh`](../../tools/build-deb.sh), [`tools/build-snap.sh`](../../tools/build-snap.sh), [`tools/check-snap.sh`](../../tools/check-snap.sh) |
 | CI | [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) |
 | Release tools | [`tools/check-release-version.sh`](../../tools/check-release-version.sh), `extract-release-notes.sh` |
 
@@ -62,6 +62,7 @@ flowchart TB
     CHK --> T["tests/*"]
     MAKE --> DIST[make dist / distcheck]
     MAKE --> DEB[make deb]
+    MAKE --> SNAP[make snap / check-snap]
 ```
 
 ### Build freshness after merges

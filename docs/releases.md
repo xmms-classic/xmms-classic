@@ -4,7 +4,8 @@ XMMS Classic uses deliberate, manually tested releases. Merging a pull request t
 `main` runs no CI; the automated gates are local. Official releases start as
 draft GitHub Releases, created by a manually dispatched workflow run on an
 annotated `v*` tag. Publishing the draft is a manual maintainer decision after
-its notes and artifacts have been reviewed.
+its notes and artifacts have been reviewed. Publishing the snap to the Snap
+Store is a second manual dispatch after the release is public.
 
 ## Release lifecycle
 
@@ -15,8 +16,10 @@ pull requests -> main
              -> merge, then annotated vVERSION tag on main
              -> manual dispatch of "Linux packages and release" on the tag
              -> Linux Mint 22.3 + Ubuntu 26.04 package builds (lintian, tests)
+             -> strict core24 snap pack and gate on Ubuntu 24.04
              -> draft GitHub Release
              -> manual review, install tests, publication
+             -> manual dispatch of "Snap Store publish" (default latest/edge)
 ```
 
 ## 1. Prepare the release branch
@@ -66,16 +69,24 @@ Every command must exit 0. `make check` runs the e2e suites, which need `xvfb`
 and `xauth`; `make distcheck` is the distribution gate that catches files
 missing from the tarball.
 
-Optional, but recommended before tagging: rehearse the package build.
+Optional, but recommended before tagging: rehearse the package builds.
 `tools/build-deb.sh` requires `lintian` (`sudo apt install lintian`), which the
-release workflow otherwise runs only after the tag exists:
+release workflow otherwise runs only after the tag exists, and the snap recipe
+needs `snapcraft`:
 
 ```sh
 make \
   DEB_SOURCE_ARCHIVE="$PWD/xmms-$VERSION.tar.gz" \
   DEB_OUTPUT_DIR="$PWD/deb-artifacts" \
   deb
+make snap
+make check-snap
 ```
+
+`make snap` runs `snapcraft pack --destructive-mode` on an Ubuntu 24.04 host;
+on a different Ubuntu release it builds inside an `ubuntu:24.04` container
+with podman or docker. `make check-snap` verifies the packed squashfs,
+metadata, snap-relative paths, plugins, fonts, and desktop entry.
 
 ## 3. Merge, tag, and dispatch
 
@@ -109,10 +120,15 @@ DEBs, runs lintian and the Xvfb-backed package tests through `make deb`,
 installs both packages, and checks `xmms --version` plus the development
 headers. The Mint artifact also carries the canonical source archive.
 
-Once release validation and both targets succeed, the final job re-verifies
+The `build-snap` job builds the strict core24 snap from the tagged source using
+the same `tools/build-snap.sh` and `tools/check-snap.sh` the repository uses
+locally. It runs on `ubuntu-24.04`, verifies
+`xmms-classic_<version>_amd64.snap`, and uploads it as an artifact.
+
+Once release validation and all build jobs succeed, the final job re-verifies
 the checksums and creates a draft GitHub Release named `XMMS Classic $VERSION`,
-containing four DEBs, the source archive, release notes, per-target metadata,
-per-target package checksums, and a release-level `SHA256SUMS`.
+containing four DEBs, the source archive, the `.snap`, release notes,
+per-target metadata and checksums, and a release-level `SHA256SUMS`.
 
 Rerunning the workflow on the same tag repairs an existing draft and replaces
 its assets. It refuses to touch a published Release.
@@ -124,20 +140,59 @@ Before publishing the draft:
 1. confirm the tag and displayed version;
 2. read the extracted release notes;
 3. download the source archive and verify `SHA256SUMS`;
-4. install and smoke-test each package pair on its named distribution; and
-5. confirm release validation and both package jobs succeeded for the tagged
-   commit on `main`.
+4. install and smoke-test each package pair on its named distribution;
+5. sideload the snap (`sudo snap install --dangerous
+   xmms-classic_<version>_amd64.snap`) and smoke-test it; and
+6. confirm release validation, both package jobs, and the snap job succeeded
+   for the tagged commit on `main`.
 
 Then publish the draft. Publication is permanent: the tag, notes, and all
 assets become release history and are never replaced. Delete the short-lived
 release branch afterwards.
+
+## 6. Publish the snap to the Snap Store
+
+The store entry is `xmms-classic`, a strict-confinement core24 snap (ADR 0008).
+The release workflow never touches the store. After the GitHub Release is
+public, dispatch **Snap Store publish**:
+
+```sh
+gh workflow run snap-publish.yml --ref main \
+  -f "tag=v$VERSION" -f "channel=edge"
+```
+
+The channel defaults to `edge`. The workflow checks the channel and credential,
+downloads the release's `xmms-classic_<version>_amd64.snap` and `SHA256SUMS`,
+verifies the checksum, uploads it with `canonical/action-publish`, and waits
+for the public store info API to serve the release version on
+`latest/<channel>`. A publish to `beta`, `candidate`, or `stable` is accepted
+deliberately and announced; promotion remains manual.
+
+Publishing authenticates with the repository secret
+`SNAPCRAFT_STORE_CREDENTIALS`, a `snapcraft export-login` export scoped to the
+`xmms-classic` snap and the `package_access`, `package_push`,
+`package_update`, and `package_release` ACLs:
+
+```sh
+snapcraft export-login --snaps xmms-classic \
+  --acls package_access,package_push,package_update,package_release \
+  snap-login.txt
+```
+
+Store the file contents as the repository secret and delete the local file.
+The exoshelf credential is scoped to `exoshelf` only and cannot upload this
+snap. The store listing text seeds from the recipe on first upload; later
+listing edits (screenshots, category, banner) are maintained on the Snapcraft
+dashboard, not in git.
 
 ## Rollback and hotfixes
 
 A GitHub Release is immutable release history, not a deployment that can be
 rolled back. If a published artifact is defective: mark it in the release
 notes, branch from the maintained commit, prepare and test a new patch
-version, and publish it through this same process.
+version, and publish it through this same process. For a bad snap revision,
+close the faulty revision on the affected channel and publish the new patch
+version; do not rewrite release assets.
 
 ## Environment caveats
 
@@ -160,9 +215,13 @@ The package workflow
 pins the
 [Linux Mint](https://hub.docker.com/r/linuxmintd/mint22.3-amd64) and
 [Ubuntu](https://hub.docker.com/_/ubuntu) container images by manifest digest,
-dispatches only on tags, and keeps package jobs read-only; the final job alone
+dispatches only on tags, and keeps build jobs read-only; the final job alone
 receives `contents: write`. Draft assembly uses the pinned GitHub artifact
-actions and `gh release create --verify-tag --draft`. Release tooling lives in
+actions and `gh release create --verify-tag --draft`. The snap publish workflow
+is [`.github/workflows/snap-publish.yml`](../.github/workflows/snap-publish.yml);
+the recipe is [`snap/snapcraft.yaml`](../snap/snapcraft.yaml), with
+[`tools/build-snap.sh`](../tools) and [`tools/check-snap.sh`](../tools) for
+local packing and gating (ADR 0008). Release tooling lives in
 [`tools/`](../tools) (`check-release-version.sh`, `extract-release-notes.sh`,
 `build-deb.sh`) and is covered by
 [`tests/test-release-tools.sh`](../tests/test-release-tools.sh). Package
