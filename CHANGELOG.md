@@ -15,6 +15,8 @@ for XMMS Classic.
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-15
+
 ### Added
 - Snap Store packaging: a strict-confinement core24 snap recipe for the
   registered `xmms-classic` store name, built from source inside snapcraft
