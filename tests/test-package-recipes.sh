@@ -398,6 +398,10 @@ require_text snap/snapcraft.yaml 'ALSA_PLUGIN_DIR=' \
 	'exports the staged ALSA plugin directory in the snap launcher'
 require_text snap/snapcraft.yaml 'PULSE_SERVER=' \
 	'exports the host PulseAudio socket in the snap launcher'
+require_text snap/snapcraft.yaml 'XMMS_SOCKET_ABSTRACT=1' \
+	'exports the abstract control socket flag in the snap launcher'
+require_text snap/snapcraft.yaml 'GTK_A11Y=none' \
+	'disables the accessibility bus in the snap launcher'
 require_text snap/snapcraft.yaml 'audio-playback' \
 	'requests audio playback access'
 require_text snap/snapcraft.yaml '      - network' \

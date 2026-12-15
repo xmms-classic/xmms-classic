@@ -22,6 +22,7 @@
 #include "control_backend.h"
 #include "control_server.h"
 #include "libxmms/xmmsctrl.h"
+#include "libxmms/xmmsctrl_internal.h"
 
 static gint session_id = 0;
 static gint ctrl_fd = 0;
@@ -41,22 +42,21 @@ gboolean setup_ctrlsocket(void)
 {
 	struct sockaddr_un saddr;
 	gboolean retval = FALSE;
+	gsize saddr_len;
 	gint i;
 
 	if ((ctrl_fd = socket(AF_UNIX, SOCK_STREAM, 0)) != -1)
 	{
 		for (i = 0;; i++)
 		{
-			saddr.sun_family = AF_UNIX;
-			g_snprintf(saddr.sun_path, 108, "%s/xmms_%s.%d",
-				   g_get_tmp_dir(), g_get_user_name(), i);
+			saddr_len = xmms_ctrl_socket_address(i, &saddr);
 			if (!xmms_remote_is_running(i))
 			{
-				if ((unlink(saddr.sun_path) == -1) && errno != ENOENT)
+				if (!xmms_ctrl_socket_is_abstract() &&
+				    unlink(saddr.sun_path) == -1 && errno != ENOENT)
 				{
-					g_log(NULL, G_LOG_LEVEL_CRITICAL,
-					      "setup_ctrlsocket(): Failed to unlink %s (Error: %s)",
-					      saddr.sun_path, strerror(errno));
+					g_critical("setup_ctrlsocket(): Failed to unlink %s (Error: %s)",
+						   saddr.sun_path, strerror(errno));
 				}
 			}
 			else
@@ -65,7 +65,8 @@ gboolean setup_ctrlsocket(void)
 					continue;
 				break;
 			}
-			if (bind(ctrl_fd, (struct sockaddr *) &saddr, sizeof (saddr)) != -1)
+			if (saddr_len > 0 &&
+			    bind(ctrl_fd, (struct sockaddr *) &saddr, saddr_len) != -1)
 			{
 				session_id = i;
 				listen(ctrl_fd, 100);
@@ -73,27 +74,23 @@ gboolean setup_ctrlsocket(void)
 				ctrlsocket_backend_init();
 
 				pthread_create(&ctrlsocket_thread, NULL, ctrlsocket_func, NULL);
-				socket_name = g_strdup(saddr.sun_path);
+				socket_name = xmms_ctrl_socket_is_abstract() ?
+					NULL : g_strdup(saddr.sun_path);
 				retval = TRUE;
 				break;
 			}
-			else
-			{
-				g_log(NULL, G_LOG_LEVEL_CRITICAL,
-				      "setup_ctrlsocket(): Failed to assign %s to a socket (Error: %s)",
-				      saddr.sun_path, strerror(errno));
-				break;
-			}
+			g_critical("setup_ctrlsocket(): Failed to assign %s to a socket (Error: %s)",
+				   saddr.sun_path, strerror(errno));
+			break;
 		}
 	}
 	else
-		g_log(NULL, G_LOG_LEVEL_CRITICAL,
-		      "setup_ctrlsocket(): Failed to open socket: %s", strerror(errno));
+		g_critical("setup_ctrlsocket(): Failed to open socket: %s",
+			   strerror(errno));
 
-	if (!retval)
+	if (!retval && ctrl_fd != -1)
 	{
-		if (ctrl_fd != -1)
-			close(ctrl_fd);
+		close(ctrl_fd);
 		ctrl_fd = 0;
 	}
 	return retval;
@@ -130,7 +127,8 @@ void cleanup_ctrlsocket(void)
 		pthread_join(ctrlsocket_thread, NULL);
 		ctrlsocket_backend_shutdown();
 		close(ctrl_fd);
-		unlink(socket_name);
+		if (socket_name)
+			unlink(socket_name);
 		g_free(socket_name);
 		ctrl_fd = 0;
 		pthread_mutex_lock(&packet_list_mutex);

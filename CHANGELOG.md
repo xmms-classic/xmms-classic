@@ -101,6 +101,11 @@ plugin architecture, audio and HiDPI fixes, and reproducible Linux packaging.
   policy, release terminology, and the first-release changelog archive.
 
 ### Fixed
+- Fixed the Preferences and visualizer clients in the strict snap by giving
+  every control-socket endpoint a shared address helper that binds and
+  connects through an abstract `snap.<instance>.**` unix socket when the
+  launcher exports `XMMS_SOCKET_ABSTRACT=1`; the default `$TMPDIR` filesystem
+  socket is unchanged outside snaps.
 - Fixed audio playback in the strict core24 snap by staging the ALSA
   PulseAudio plugin, overriding the default ALSA PCM and control device to use
   it, and pointing the launcher at the host PulseAudio socket exposed by

@@ -120,6 +120,10 @@ grep -q 'PULSE_SERVER=' "$launcher" ||
 	fail "the launcher lost the PulseAudio socket export"
 grep -q 'GDK_PIXBUF_MODULE_FILE=' "$launcher" ||
 	fail "the launcher lost the staged gdk-pixbuf loader cache"
+grep -q 'XMMS_SOCKET_ABSTRACT=1' "$launcher" ||
+	fail "the launcher does not enable the abstract control socket"
+grep -q 'GTK_A11Y=none' "$launcher" ||
+	fail "the launcher does not disable the GTK accessibility bus"
 grep -q 'XCURSOR_PATH=' "$launcher" ||
 	fail "the launcher lost the XCURSOR_PATH export"
 grep -Fq 'exec "$SNAP/usr/bin/xmms-classic" "$@"' "$launcher" ||

@@ -464,6 +464,9 @@ static void test_config_round_trip(void)
 
 int main(int argc, char **argv)
 {
+	/* The fake server binds the filesystem path, so pin the client
+	 * helper to the same mode even if a snap environment leaks in. */
+	g_unsetenv("XMMS_SOCKET_ABSTRACT");
 	g_test_init(&argc, &argv, NULL);
 	g_test_add_func("/prefsclient/registration", test_registration);
 	g_test_add_func("/prefsclient/plugin-list", test_plugin_list);

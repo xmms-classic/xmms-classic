@@ -3,6 +3,10 @@
 
 #include <glib.h>
 
+struct sockaddr_un;
+
+gboolean xmms_ctrl_socket_is_abstract(void);
+gsize xmms_ctrl_socket_address(gint session, struct sockaddr_un *addr);
 gboolean xmms_ctrl_client_request(int session, guint32 cmd, const void *arg,
 				  guint32 arg_length, gpointer *reply,
 				  guint32 *reply_length);

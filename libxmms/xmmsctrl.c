@@ -25,6 +25,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <glib.h>
+#include <stddef.h>
 #include <poll.h>
 #include <sys/types.h>
 #include <sys/socket.h>
@@ -39,23 +40,83 @@
 #include <unistd.h>
 #endif
 
+/* The strict snap profile only admits abstract unix sockets named
+ * snap.<instance>.** for the snap's own processes, so the snap launcher
+ * exports XMMS_SOCKET_ABSTRACT=1 and every control-socket endpoint (the
+ * player core, xmms-prefs, xmms-vis and wmxmms) goes through
+ * xmms_ctrl_socket_address(). */
+#define XMMS_CTRL_SNAP_NAME "xmms-classic"
+
+gboolean xmms_ctrl_socket_is_abstract(void)
+{
+	const gchar *flag = g_getenv("XMMS_SOCKET_ABSTRACT");
+
+	return flag != NULL && strcmp(flag, "0") != 0;
+}
+
+static gchar *ctrl_socket_abstract_name(int session)
+{
+	const gchar *instance = g_getenv("SNAP_INSTANCE_NAME");
+
+	if (!instance || !*instance)
+		instance = XMMS_CTRL_SNAP_NAME;
+	return g_strdup_printf("snap.%s.xmms_%s.%d", instance,
+			       g_get_user_name(), session);
+}
+
+/* Fills *addr for the session and returns the length to pass to
+ * bind()/connect(), or 0 when the name does not fit sun_path. Without
+ * XMMS_SOCKET_ABSTRACT this is the historical $TMPDIR/xmms_<user>.<session>
+ * path at the full sockaddr_un length; abstract mode stores the name
+ * behind a leading NUL and must never be unlink()ed. */
+gsize xmms_ctrl_socket_address(gint session, struct sockaddr_un *addr)
+{
+	gchar *name;
+	gsize length;
+
+	memset(addr, 0, sizeof (*addr));
+	addr->sun_family = AF_UNIX;
+	if (!xmms_ctrl_socket_is_abstract())
+	{
+		g_snprintf(addr->sun_path, sizeof (addr->sun_path),
+			   "%s/xmms_%s.%d", g_get_tmp_dir(),
+			   g_get_user_name(), session);
+		return sizeof (*addr);
+	}
+	name = ctrl_socket_abstract_name(session);
+	length = strlen(name);
+	if (length + 2 > sizeof (addr->sun_path))
+	{
+		g_free(name);
+		return 0;
+	}
+	memcpy(addr->sun_path + 1, name, length + 1);
+	g_free(name);
+	return offsetof(struct sockaddr_un, sun_path) + 1 + length;
+}
+
 static int connect_session(int session, int timeout_ms)
 {
 	int fd;
 	uid_t stored_uid, euid;
 	struct sockaddr_un saddr;
+	gsize saddr_length;
 
 	if ((fd = socket(AF_UNIX, SOCK_STREAM, 0)) == -1)
 		return -1;
-	saddr.sun_family = AF_UNIX;
 	stored_uid = getuid();
 	euid = geteuid();
 	setuid(euid);
-	g_snprintf(saddr.sun_path, 108, "%s/xmms_%s.%d", g_get_tmp_dir(), g_get_user_name(), session);
+	saddr_length = xmms_ctrl_socket_address(session, &saddr);
 	setreuid(stored_uid, euid);
+	if (saddr_length == 0)
+	{
+		close(fd);
+		return -1;
+	}
 	if (timeout_ms < 0)
 	{
-		if (connect(fd, (struct sockaddr *) &saddr, sizeof (saddr)) != -1)
+		if (connect(fd, (struct sockaddr *) &saddr, saddr_length) != -1)
 			return fd;
 	}
 	else
@@ -74,7 +135,7 @@ static int connect_session(int session, int timeout_ms)
 			close(fd);
 			return -1;
 		}
-		if (connect(fd, (struct sockaddr *) &saddr, sizeof (saddr)) == 0)
+		if (connect(fd, (struct sockaddr *) &saddr, saddr_length) == 0)
 		{
 			if (fcntl(fd, F_SETFL, flags) < 0)
 			{
