@@ -344,6 +344,7 @@ EXTRA_DIST = \
 	tests/test-bitmap-font.c \
 	tests/test-charset-repair.c \
 	tests/test-ctrlproto.c \
+	tests/test-ctrlsocket-address.c \
 	tests/test-ctrlserver.c \
 	tests/test-ctrlserver-support.h \
 	tests/test-ctrlserver-vis.c \

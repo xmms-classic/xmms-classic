@@ -107,6 +107,9 @@ void test_vis_server_start(TestVisServer *server, gint session)
 {
 	struct sockaddr_un address;
 
+	/* Binds the filesystem path; spawned xmms-vis binaries inherit
+	 * this environment, keeping both endpoints in the same mode. */
+	g_unsetenv("XMMS_SOCKET_ABSTRACT");
 	memset(server, 0, sizeof (*server));
 	server->listen_fd = -1;
 	g_mutex_init(&server->lock);
