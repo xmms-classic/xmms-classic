@@ -2,7 +2,7 @@
 Name=XMMS Classic
 GenericName=Audio Player
 Comment=Play music with the classic XMMS interface
-Exec=xmms %U
+Exec=xmms-classic %U
 Icon=xmms
 Terminal=false
 Type=Application

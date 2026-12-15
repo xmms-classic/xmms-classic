@@ -52,6 +52,6 @@ case $jobs in
 esac
 echo "xmms-classic: rebuilding the in-tree build"
 if ! make -j"$jobs"; then
-	echo "xmms-classic: build failed; fix the errors above before running ./xmms/xmms" >&2
+	echo "xmms-classic: build failed; fix the errors above before running ./xmms/xmms-classic" >&2
 	exit 1
 fi

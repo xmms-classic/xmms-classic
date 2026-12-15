@@ -10,7 +10,7 @@
 #include "test-x11-capture.h"
 
 #ifndef XMMS_BINARY
-#define XMMS_BINARY "../xmms/xmms"
+#define XMMS_BINARY "../xmms/xmms-classic"
 #endif
 #ifndef GOLDEN_BASELINE_DIR
 #define GOLDEN_BASELINE_DIR "baselines"
@@ -115,7 +115,7 @@ static void run_parity_test(void)
 	{
 		gchar *message = g_strdup_printf(
 			"current build binary not found at %s; build "
-			"xmms/xmms before running the gate", binary);
+			"xmms/xmms-classic before running the gate", binary);
 
 		g_test_skip(message);
 		g_free(message);

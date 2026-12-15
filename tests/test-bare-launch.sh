@@ -1,5 +1,5 @@
 #!/bin/sh
-# Bare dev launch contract: ./xmms/xmms must start from the build tree
+# Bare dev launch contract: ./xmms/xmms-classic must start from the build tree
 # with no LD_LIBRARY_PATH and no GDK_BACKEND prefix, come up with its
 # windows on the X server, and resolve the in-tree libxmms rather than
 # the stale system copy.
@@ -17,7 +17,7 @@
 set -eu
 
 top_builddir=$(cd "${1:?usage: test-bare-launch.sh <top_builddir>}" && pwd -P)
-xmms=$top_builddir/xmms/xmms
+xmms=$top_builddir/xmms/xmms-classic
 failures=0
 
 ok()
@@ -47,7 +47,7 @@ trap cleanup EXIT INT TERM
 # libraries and run without any help from LD_LIBRARY_PATH.
 if version=$(env -u LD_LIBRARY_PATH -u GDK_BACKEND HOME="$home" TMPDIR="$home" \
 	"$xmms" --version 2>&1) &&
-	printf '%s\n' "$version" | grep '^xmms ' >/dev/null; then
+	printf '%s\n' "$version" | grep '^xmms-classic ' >/dev/null; then
 	ok "bare --version runs and prints the version"
 else
 	not_ok "bare --version runs and prints the version: $version"

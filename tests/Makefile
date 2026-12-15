@@ -153,8 +153,8 @@ test-prefs-config: $(srcdir)/test-prefs-config.c $(top_srcdir)/xmms/prefs_config
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-prefs-config.c $(top_srcdir)/xmms/prefs_config.c $(LDLIBS) -lm
 
 test-prefs-launch: override CPPFLAGS += -DHAVE_CONFIG_H
-test-prefs-launch: override CFLAGS += -DXMMS_BINARY=\"$(top_builddir)/xmms/xmms\" -DPREFS_BINARY=\"$(top_builddir)/prefs/xmms-prefs\"
-test-prefs-launch: $(srcdir)/test-prefs-launch.c $(srcdir)/test-spawn-common.c $(srcdir)/test-spawn-common.h $(srcdir)/test-x11-capture.c $(srcdir)/test-x11-capture.h $(top_builddir)/xmms/xmms $(top_builddir)/prefs/xmms-prefs $(top_srcdir)/libxmms/ctrlproto.c $(top_srcdir)/libxmms/xmmsctrl.c $(top_srcdir)/libxmms/xmmsctrl_commands.c $(top_srcdir)/libxmms/xmmsctrl_internal.c
+test-prefs-launch: override CFLAGS += -DXMMS_BINARY=\"$(top_builddir)/xmms/xmms-classic\" -DPREFS_BINARY=\"$(top_builddir)/prefs/xmms-prefs\"
+test-prefs-launch: $(srcdir)/test-prefs-launch.c $(srcdir)/test-spawn-common.c $(srcdir)/test-spawn-common.h $(srcdir)/test-x11-capture.c $(srcdir)/test-x11-capture.h $(top_builddir)/xmms/xmms-classic $(top_builddir)/prefs/xmms-prefs $(top_srcdir)/libxmms/ctrlproto.c $(top_srcdir)/libxmms/xmmsctrl.c $(top_srcdir)/libxmms/xmmsctrl_commands.c $(top_srcdir)/libxmms/xmmsctrl_internal.c
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-prefs-launch.c $(srcdir)/test-spawn-common.c $(srcdir)/test-x11-capture.c $(top_srcdir)/libxmms/ctrlproto.c $(top_srcdir)/libxmms/xmmsctrl.c $(top_srcdir)/libxmms/xmmsctrl_commands.c $(top_srcdir)/libxmms/xmmsctrl_internal.c $(LDLIBS) -lX11 -lXtst -pthread -lm
 
 test-prefs-isolation:
@@ -303,27 +303,27 @@ test-playlist-font-scale: $(srcdir)/test-playlist-font-scale.c $(top_srcdir)/xmm
 test-hidpi-scale: $(srcdir)/test-hidpi-scale.c $(top_srcdir)/xmms/util_scale.c $(top_srcdir)/xmms/util_scale.h $(top_srcdir)/xmms/util.h
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-hidpi-scale.c $(top_srcdir)/xmms/util_scale.c $(LDLIBS) -lX11
 
-test-hidpi-startup: override CFLAGS += -DXMMS_BINARY=\"$(top_builddir)/xmms/xmms\"
-test-hidpi-startup: $(srcdir)/test-hidpi-startup.c $(srcdir)/test-spawn-common.c $(srcdir)/test-spawn-common.h $(srcdir)/test-x11-capture.c $(srcdir)/test-x11-capture.h $(top_builddir)/xmms/xmms
+test-hidpi-startup: override CFLAGS += -DXMMS_BINARY=\"$(top_builddir)/xmms/xmms-classic\"
+test-hidpi-startup: $(srcdir)/test-hidpi-startup.c $(srcdir)/test-spawn-common.c $(srcdir)/test-spawn-common.h $(srcdir)/test-x11-capture.c $(srcdir)/test-x11-capture.h $(top_builddir)/xmms/xmms-classic
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-hidpi-startup.c $(srcdir)/test-spawn-common.c $(srcdir)/test-x11-capture.c $(LDLIBS) -lX11 -lXtst
 
-test-skinnedwin-layout: override CFLAGS += -DXMMS_BINARY=\"$(top_builddir)/xmms/xmms\"
-test-skinnedwin-layout: $(srcdir)/test-skinnedwin-layout.c $(srcdir)/test-spawn-common.c $(srcdir)/test-spawn-common.h $(top_builddir)/xmms/xmms
+test-skinnedwin-layout: override CFLAGS += -DXMMS_BINARY=\"$(top_builddir)/xmms/xmms-classic\"
+test-skinnedwin-layout: $(srcdir)/test-skinnedwin-layout.c $(srcdir)/test-spawn-common.c $(srcdir)/test-spawn-common.h $(top_builddir)/xmms/xmms-classic
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-skinnedwin-layout.c $(srcdir)/test-spawn-common.c $(LDLIBS) -lX11 -lXtst -lXext
 
-test-dock-resnap: override CFLAGS += -DXMMS_BINARY=\"$(top_builddir)/xmms/xmms\"
-test-dock-resnap: $(srcdir)/test-dock-resnap.c $(srcdir)/test-spawn-common.c $(srcdir)/test-spawn-common.h $(srcdir)/test-x11-capture.c $(srcdir)/test-x11-capture.h $(top_builddir)/xmms/xmms
+test-dock-resnap: override CFLAGS += -DXMMS_BINARY=\"$(top_builddir)/xmms/xmms-classic\"
+test-dock-resnap: $(srcdir)/test-dock-resnap.c $(srcdir)/test-spawn-common.c $(srcdir)/test-spawn-common.h $(srcdir)/test-x11-capture.c $(srcdir)/test-x11-capture.h $(top_builddir)/xmms/xmms-classic
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-dock-resnap.c $(srcdir)/test-spawn-common.c $(srcdir)/test-x11-capture.c $(LDLIBS) -lX11 -lXtst
 
-test-playlist-wheel: override CFLAGS += -DXMMS_BINARY=\"$(top_builddir)/xmms/xmms\"
-test-playlist-wheel: $(srcdir)/test-playlist-wheel.c $(srcdir)/test-spawn-common.c $(srcdir)/test-spawn-common.h $(srcdir)/test-x11-capture.c $(srcdir)/test-x11-capture.h $(top_builddir)/xmms/xmms
+test-playlist-wheel: override CFLAGS += -DXMMS_BINARY=\"$(top_builddir)/xmms/xmms-classic\"
+test-playlist-wheel: $(srcdir)/test-playlist-wheel.c $(srcdir)/test-spawn-common.c $(srcdir)/test-spawn-common.h $(srcdir)/test-x11-capture.c $(srcdir)/test-x11-capture.h $(top_builddir)/xmms/xmms-classic
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-playlist-wheel.c $(srcdir)/test-spawn-common.c $(srcdir)/test-x11-capture.c $(LDLIBS) -lX11 -lXtst
 
-test-app-icon: override CFLAGS += -DXMMS_BINARY=\"$(top_builddir)/xmms/xmms\"
-test-app-icon: $(srcdir)/test-app-icon.c $(top_builddir)/xmms/xmms
+test-app-icon: override CFLAGS += -DXMMS_BINARY=\"$(top_builddir)/xmms/xmms-classic\"
+test-app-icon: $(srcdir)/test-app-icon.c $(top_builddir)/xmms/xmms-classic
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-app-icon.c $(LDLIBS) -lX11
 
-test-golden-parity: override CFLAGS += -DXMMS_BINARY=\"$(top_builddir)/xmms/xmms\" -DGOLDEN_BASELINE_DIR=\"$(srcdir)/baselines\"
+test-golden-parity: override CFLAGS += -DXMMS_BINARY=\"$(top_builddir)/xmms/xmms-classic\" -DGOLDEN_BASELINE_DIR=\"$(srcdir)/baselines\"
 test-golden-parity: $(srcdir)/test-golden-parity.c $(srcdir)/test-golden-capture.c $(srcdir)/test-golden-capture.h $(srcdir)/test-spawn-common.c $(srcdir)/test-spawn-common.h $(srcdir)/test-x11-capture.c $(srcdir)/test-x11-capture.h
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-golden-parity.c $(srcdir)/test-golden-capture.c $(srcdir)/test-spawn-common.c $(srcdir)/test-x11-capture.c $(LDLIBS) -lX11 -lXtst
 
@@ -386,14 +386,14 @@ mini-wm: $(srcdir)/mini-wm.c $(srcdir)/mini-wm.h
 
 test-popup-interaction: override CFLAGS += -ffunction-sections -fdata-sections
 test-popup-interaction: LDFLAGS += -Wl,--gc-sections
-test-popup-interaction: $(srcdir)/test-popup-interaction.c $(srcdir)/test-spawn-common.c $(srcdir)/test-spawn-common.h $(srcdir)/test-x11-capture.c $(srcdir)/test-x11-capture.h mini-wm $(top_builddir)/xmms/xmms
+test-popup-interaction: $(srcdir)/test-popup-interaction.c $(srcdir)/test-spawn-common.c $(srcdir)/test-spawn-common.h $(srcdir)/test-x11-capture.c $(srcdir)/test-x11-capture.h mini-wm $(top_builddir)/xmms/xmms-classic
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-popup-interaction.c $(srcdir)/test-spawn-common.c $(srcdir)/test-x11-capture.c $(LDLIBS) -lX11 -lXtst
 
 # Save dialog (playlistwin.c save flow): SAVE popup item opens one file
 # dialog; cancelling it must not abort the player.
 test-save-dialog: override CFLAGS += -ffunction-sections -fdata-sections
 test-save-dialog: LDFLAGS += -Wl,--gc-sections
-test-save-dialog: $(srcdir)/test-save-dialog.c $(srcdir)/test-spawn-common.c $(srcdir)/test-spawn-common.h mini-wm $(top_builddir)/xmms/xmms
+test-save-dialog: $(srcdir)/test-save-dialog.c $(srcdir)/test-spawn-common.c $(srcdir)/test-spawn-common.h mini-wm $(top_builddir)/xmms/xmms-classic
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-save-dialog.c $(srcdir)/test-spawn-common.c $(LDLIBS) -lX11 -lXtst
 
 # Menu popups (xmms-classic-nt4): util_menu_popup() against a real X
@@ -405,8 +405,8 @@ test-menu-popup: $(srcdir)/test-menu-popup.c $(srcdir)/test-frame-timings-filter
 test-menu-declaration: $(srcdir)/test-menu-declaration.c $(top_srcdir)/xmms/mainwin_menu_table.c $(top_srcdir)/xmms/mainwin_menu_table.h
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-menu-declaration.c $(top_srcdir)/xmms/mainwin_menu_table.c $(LDLIBS)
 
-test-keyboard-shortcuts: override CFLAGS += -DXMMS_BINARY=\"$(top_builddir)/xmms/xmms\"
-test-keyboard-shortcuts: $(srcdir)/test-keyboard-shortcuts.c $(top_builddir)/xmms/xmms
+test-keyboard-shortcuts: override CFLAGS += -DXMMS_BINARY=\"$(top_builddir)/xmms/xmms-classic\"
+test-keyboard-shortcuts: $(srcdir)/test-keyboard-shortcuts.c $(top_builddir)/xmms/xmms-classic
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-keyboard-shortcuts.c $(LDLIBS) -lX11 -lXtst
 
 test-pluginenum: override CFLAGS += -ffunction-sections -fdata-sections -DBUILD_PLUGIN_DIR=\"$(CURDIR)/test-plugins\" -DPLUGIN_DIR=\"/nonexistent\" -DPLUGINSUBS='"Output","Input"'

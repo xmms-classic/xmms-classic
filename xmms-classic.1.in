@@ -1,9 +1,9 @@
 .\" Installation data root: @datarootdir@
-.TH XMMS 1 "17 March 2004" "Version @VERSION@" "XMMS Manual Pages"
+.TH XMMS-CLASSIC 1 "17 March 2004" "Version @VERSION@" "XMMS Manual Pages"
 .SH NAME
-XMMS \- an audio player for X.
+xmms-classic \- an audio player for X.
 .SH SYNOPSIS
-.B xmms
+.B xmms-classic
 [\-h] [\-\-help] [\-n \fI<session>\fP] [\-\-session=\fI<session>\fP]
 [\-r] [\-\-rew] [\-p] [\-\-play] [\-u] [\-\-pause] [\-s] [\-\-stop]
 [\-t] [\-\-play\-pause] [\-f] [\-\-fwd] [\-e] [\-\-enqueue] [\-S]

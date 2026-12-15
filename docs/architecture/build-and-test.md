@@ -33,7 +33,7 @@ configure.in / configure     feature probes (GTK4, ALSA, Vorbis, MikMod, …)
 Makefile.am                  SUBDIRS order
   intl
   libxmms                    shared library + headers
-  xmms                       main binary (links libxmms, dlopens plugins)
+  xmms-classic               main binary (links libxmms, dlopens plugins)
   Output Input Effect General Visualization
     Output/core              shared ring, worker, effect stage, conversion helper (noinst)
   wmxmms                     dockapp binary
@@ -50,7 +50,7 @@ tools/                       deb build + release helpers
 flowchart TB
     CFG[./configure] --> MAKE[make]
     MAKE --> LIB[libxmms.la]
-    MAKE --> BIN[xmms binary]
+    MAKE --> BIN[xmms-classic binary]
     MAKE --> PLUG["*.so plugins<br/>Input/Output/Effect/General/Vis"]
     MAKE --> CORE["Output/core<br/>(noinst)"]
     CORE -->|"output plugins only"| PLUG
@@ -74,7 +74,7 @@ Git changes source files without rebuilding them. `.beads/hooks/post-merge`,
 and rebuilds only when the tree is out of date. When `Makefile` is missing it
 recreates the Makefiles from `config.status`, so saved `./configure` options
 still apply; a tree that was never configured is left for you to configure.
-This keeps the in-tree binary and the `.libs` plugins that `./xmms/xmms` loads
+This keeps the in-tree binary and the `.libs` plugins that `./xmms/xmms-classic` loads
 in step with the checkout. A failed build prints the error, so fix it before
 launching the player. Set `XMMS_SKIP_BUILD_HOOK=1` to skip the rebuild.
 
@@ -124,7 +124,7 @@ install -m 644 crates/gtk-mcp-agent-capi/include/gtk-mcp-agent.h ~/.local/includ
 
 ./configure --enable-gtk-mcp --with-gtk-mcp-prefix="$HOME/.local"
 make
-LD_LIBRARY_PATH="$HOME/.local/lib" ./xmms/xmms &
+LD_LIBRARY_PATH="$HOME/.local/lib" ./xmms/xmms-classic &
 gtk-mcp apps
 ```
 
@@ -139,7 +139,7 @@ install, or install the library where the loader looks.
 | Tree | Artifact | Notes |
 | --- | --- | --- |
 | `libxmms/` | `libxmms.so` + headers | Remote API + config/title helpers |
-| `xmms/` | `xmms` executable | Core UI + glue; **does not** statically link codecs |
+| `xmms/` | `xmms-classic` executable | Core UI + glue; **does not** statically link codecs |
 | `Input/*`, `Output/*`, … | `lib*.so` via libtool | One plugin per subdirectory |
 | `Output/core/` | `liboutputcore.la` (noinst) | Ring buffer, worker loop, timing, effect stage, and conversion helper, linked into output adapters |
 | `wmxmms/` | `wmxmms` executable | Socket client only |
@@ -224,7 +224,7 @@ fonts, `mainwin_use_xfont` off), read straight out of the X window with
 `XGetImage`, so no resampling or colour management can touch the pixels.
 
 The test compares every capture byte for byte against its baseline in one
-test case, `/golden-parity/current-build`, which runs against `xmms/xmms`
+test case, `/golden-parity/current-build`, which runs against `xmms/xmms-classic`
 from the build tree. If that binary is absent, the test skips with a
 message instead of failing; when it runs, any pixel drift fails loudly,
 naming every window/scale/shade that differs and how many pixels. The
@@ -236,11 +236,11 @@ landed:
 
 ```sh
 make -C tests test-golden-parity
-tests/test-golden-parity --capture xmms/xmms tests/baselines
+tests/test-golden-parity --capture xmms/xmms-classic tests/baselines
 git add tests/baselines   # review the PNG diff before committing
 ```
 
-`--capture <xmms-binary> <output-dir>` writes all 18 PNGs and exits
+`--capture <xmms-classic-binary> <output-dir>` writes all 18 PNGs and exits
 non-zero if any window cannot be captured. Re-running it against the same
 build must produce byte-identical files; the comparison depends on it.
 The captures are specific to the machine that takes them: playlist rows
@@ -415,7 +415,7 @@ secret with `gh secret set PAGES_DEPLOY_KEY --repo xmms-classic/xmms-classic`.
 | --- | --- |
 | `libxmms` linked by `xmms` + `wmxmms` | [external-control.md](external-control.md) |
 | Plugins as `.so` | [plugin-system.md](plugin-system.md) |
-| `xmms` binary contents | [ui-interaction.md](ui-interaction.md), [processing-pipeline.md](processing-pipeline.md) |
+| `xmms-classic` binary contents | [ui-interaction.md](ui-interaction.md), [processing-pipeline.md](processing-pipeline.md) |
 | Tests for pluginenum / ALSA / mpg123 | Guard rails for those subsystems—not a second architecture |
 
 When you change glue code (`pluginenum`, `outputplugin`, playlist info,
@@ -427,7 +427,7 @@ only on manual UI clicks.
 ## 7. Newcomer checklist
 
 1. `./configure && make -j && xvfb-run make check`
-2. Run `xmms` from the build tree (plugins via `BUILD_PLUGIN_DIR`) or install  
+2. Run `xmms-classic` from the build tree (plugins via `BUILD_PLUGIN_DIR`) or install  
 3. Read [ui-interaction.md](ui-interaction.md) then
    [processing-pipeline.md](processing-pipeline.md)  
 4. For packaging work, start with `packaging/debian/` + `make deb`  

@@ -1,7 +1,7 @@
 # External control: libxmms, wmxmms, and General plugins
 
 XMMS Classic is not only the three skinned windows. A second process model sits
-beside the UI: **clients talk to a running `xmms` over a Unix-domain control
+beside the UI: **clients talk to a running `xmms-classic` over a Unix-domain control
 socket**, using APIs in **`libxmms`**. Dock apps, scripts, IR remotes, and
 in-process General plugins all share that path.
 
@@ -26,22 +26,22 @@ Primary sources:
 ## 1. Why a separate control path exists
 
 The classic WinAmp-style UI is one client of the player. Others need the same
-transport without embedding GTK chrome or linking the whole `xmms` binary:
+transport without embedding GTK chrome or linking the whole `xmms-classic` binary:
 
 | Consumer | Process | How it reaches core APIs |
 | --- | --- | --- |
-| Main skinned UI | `xmms` | Direct C calls (`playlist_play`, `input_*`, …) |
+| Main skinned UI | `xmms-classic` | Direct C calls (`playlist_play`, `input_*`, …) |
 | **wmxmms** | separate | `xmms_remote_*` → control socket |
 | Scripts / tools | separate | same client API (or raw protocol) |
-| **General plugins** | inside `xmms` | often `xmms_remote_*` with `xmms_session` |
-| Vis plugins (optional) | inside `xmms` | same session id if they need remote ops |
+| **General plugins** | inside `xmms-classic` | often `xmms_remote_*` with `xmms_session` |
+| Vis plugins (optional) | inside `xmms-classic` | same session id if they need remote ops |
 
 Design rule: **prefer core APIs + thin socket handlers** so UI and remote
 clients stay consistent (see ui-interaction takeaways).
 
 ```mermaid
 flowchart TB
-    subgraph InProc["Inside xmms process"]
+    subgraph InProc["Inside xmms-classic process"]
         UI[Skinned UI]
         CORE[playlist / input / output / cfg]
         SOCK[controlsocket server]
@@ -86,7 +86,7 @@ Typical client usage pattern:
 ```c
 gint session = 0;  /* or -s / configure choice */
 if (!xmms_remote_is_running(session))
-    /* start xmms or error out */;
+    /* start xmms-classic or error out */;
 xmms_remote_playlist_add_url_string(session, path);
 xmms_remote_play(session);
 ```
@@ -212,7 +212,7 @@ flowchart LR
     DOCK --> POLL --> API --> XMMS
 ```
 
-It does **not** decode audio or load skins for the main player. If `xmms` is
+It does **not** decode audio or load skins for the main player. If `xmms-classic` is
 not running, remote calls fail/`is_running` is false—the dock is a remote
 control, not a second engine.
 
@@ -295,7 +295,7 @@ flowchart TB
 | Question | Answer |
 | --- | --- |
 | Does a General plugin hear PCM? | No |
-| Can wmxmms work without the main window visible? | Yes, if `xmms` is running |
+| Can wmxmms work without the main window visible? | Yes, if `xmms-classic` is running |
 | Should a new tray/media-key integration be Input or General? | **General** (or an external `libxmms` client) |
 | Should it call `playlist_play` directly? | Prefer **`xmms_remote_play`** from plugins/clients so locking/socket rules stay centralized |
 

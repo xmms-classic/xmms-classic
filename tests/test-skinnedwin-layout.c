@@ -10,7 +10,7 @@
 #include "test-spawn-common.h"
 
 #ifndef XMMS_BINARY
-#define XMMS_BINARY "../xmms/xmms"
+#define XMMS_BINARY "../xmms/xmms-classic"
 #endif
 
 #define SAVED_1X_CONFIG \

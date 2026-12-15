@@ -67,6 +67,10 @@ plugin architecture, audio and HiDPI fixes, and reproducible Linux packaging.
   `XMMS_DATA_DIR`, `XMMS_LOCALE_DIR`) relocate a packaged build.
 
 ### Changed
+- The player executable is now `xmms-classic` instead of `xmms` in build trees,
+  installs, the desktop entry, the Debian package, the AppImage, and the snap.
+  Historical runtime identifiers such as `~/.xmms`, plugin directories, and the
+  `libxmms` library remain unchanged.
 - The main-window menu now comes from one declaration table feeding the menu,
   actions, keyboard shortcuts, and saved startup state. `Ctrl+E` switches the
   timer, `J` and `Ctrl+J` open the jump dialogs, and Easy Move has no shortcut.

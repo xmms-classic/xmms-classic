@@ -172,8 +172,22 @@ require_text docs/architecture/build-and-test.md 'tools/cppcheck-suppressions.tx
 	'documents the lint baseline path'
 require_text packaging/xmms.desktop 'Name=XMMS Classic' \
 	'uses current branding in the desktop entry'
-require_text packaging/xmms.desktop 'Exec=xmms %U' \
-	'preserves the xmms executable name'
+require_text packaging/xmms.desktop 'Exec=xmms-classic %U' \
+	'launches the xmms-classic executable from the desktop entry'
+require_text packaging/debian/xmms.install 'usr/bin/xmms-classic' \
+	'installs the xmms-classic executable in the runtime package'
+require_text xmms/Makefile.am 'bin_PROGRAMS = xmms-classic' \
+	'builds the player executable as xmms-classic'
+require_text xmms/Makefile.in 'bin_PROGRAMS = xmms-classic$(EXEEXT)' \
+	'ships the generated xmms-classic build rule'
+require_text tools/build-deb.sh 'usr/bin/xmms-classic' \
+	'checks the packaged xmms-classic executable'
+require_text tools/check-snap.sh 'usr/bin/xmms-classic' \
+	'gates the snap payload for the xmms-classic executable'
+require_text tools/check-appimage.sh 'usr/bin/xmms-classic' \
+	'gates the AppImage payload for the xmms-classic executable'
+require_text .github/workflows/release-linux-packages.yml 'xmms-classic --version' \
+	'checks the installed xmms-classic binary in the package smoke test'
 require_absent_text packaging/xmms.desktop 'Encoding=' \
 	'does not use the obsolete desktop Encoding key'
 require_text packaging/xmms.desktop 'StartupWMClass=xmms' \

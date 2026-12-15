@@ -37,12 +37,13 @@ autom4te.cache/
 .libs/
 
 # Built programs and generated scripts/manual pages
-/xmms/xmms
+/xmms/xmms-classic
 /prefs/xmms-prefs
 /vis/xmms-vis
 /wmxmms/wmxmms
 /xmms-config
 /xmms.1
+/xmms-classic.1
 /wmxmms.1
 /tests/test-xentry
 /tests/test-filebrowser

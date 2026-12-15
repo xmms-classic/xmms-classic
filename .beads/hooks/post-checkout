@@ -59,7 +59,7 @@ fi
 # --- END BEADS INTEGRATION v1.3.2 ---
 
 # --- BEGIN XMMS BUILD FRESHNESS ---
-# Rebuild after a branch switch so ./xmms/xmms is not run stale.
+# Rebuild after a branch switch so ./xmms/xmms-classic is not run stale.
 if [ "${3:-0}" = "1" ] &&
 	root=$(git rev-parse --show-toplevel 2>/dev/null) &&
 	[ -x "$root/tools/ensure-build.sh" ]; then

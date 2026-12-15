@@ -37,7 +37,7 @@ xvfb-run --auto-servernum make check
 ```
 
 Git hooks in `.beads/hooks` rebuild the in-tree build after `git merge`,
-`git pull`, rebases and branch switches, so `./xmms/xmms` uses the current
+`git pull`, rebases and branch switches, so `./xmms/xmms-classic` uses the current
 sources instead of objects and plugins from before the merge. If the rebuild
 fails, fix the errors before launching the player. Set
 `XMMS_SKIP_BUILD_HOOK=1` when you do not want that rebuild. If the hooks stop

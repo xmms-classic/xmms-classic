@@ -47,7 +47,7 @@ setuid_lines="$(awk '/^[-bd]..[sS]|^[-bd].....[sS]/ {print}' <<<"$listing" || tr
 
 for entry in \
 	bin/xmms-launcher \
-	usr/bin/xmms \
+	usr/bin/xmms-classic \
 	usr/bin/xmms-prefs \
 	usr/bin/xmms-vis \
 	usr/bin/wmxmms \
@@ -87,7 +87,7 @@ extract="$(mktemp -d)"
 trap 'rm -rf "$extract"' EXIT
 unsquashfs -no-progress -d "$extract" "$snap" \
 	meta/snap.yaml meta/gui/xmms-classic.desktop bin/xmms-launcher \
-	usr/bin/xmms usr/share/alsa/alsa.conf >/dev/null ||
+	usr/bin/xmms-classic usr/share/alsa/alsa.conf >/dev/null ||
 	fail "unsquashfs could not extract the snap metadata"
 
 snap_name="$(sed -n 's/^name: *//p' "$extract/meta/snap.yaml" | head -n1)"
@@ -122,8 +122,8 @@ grep -q 'GDK_PIXBUF_MODULE_FILE=' "$launcher" ||
 	fail "the launcher lost the staged gdk-pixbuf loader cache"
 grep -q 'XCURSOR_PATH=' "$launcher" ||
 	fail "the launcher lost the XCURSOR_PATH export"
-grep -Fq 'exec "$SNAP/usr/bin/xmms" "$@"' "$launcher" ||
-	fail "the launcher no longer execs the snap's xmms binary"
+grep -Fq 'exec "$SNAP/usr/bin/xmms-classic" "$@"' "$launcher" ||
+	fail "the launcher no longer execs the snap's xmms-classic binary"
 
 grep -q 'pcm\.!default' "$extract/usr/share/alsa/alsa.conf" ||
 	fail "the staged ALSA config does not override the default PCM"
@@ -132,10 +132,10 @@ grep -q 'ctl\.!default' "$extract/usr/share/alsa/alsa.conf" ||
 grep -q 'type pulse' "$extract/usr/share/alsa/alsa.conf" ||
 	fail "the staged ALSA config does not route through PulseAudio"
 
-grep -aFq '/snap/xmms-classic/current/usr/lib/xmms' "$extract/usr/bin/xmms" ||
-	fail "usr/bin/xmms does not use the snap-relative plugin directory"
-grep -aFq '/snap/xmms-classic/current/usr/share/locale' "$extract/usr/bin/xmms" ||
-	fail "usr/bin/xmms does not use the snap-relative locale directory"
+grep -aFq '/snap/xmms-classic/current/usr/lib/xmms' "$extract/usr/bin/xmms-classic" ||
+	fail "usr/bin/xmms-classic does not use the snap-relative plugin directory"
+grep -aFq '/snap/xmms-classic/current/usr/share/locale' "$extract/usr/bin/xmms-classic" ||
+	fail "usr/bin/xmms-classic does not use the snap-relative locale directory"
 
 desktop="$extract/meta/gui/xmms-classic.desktop"
 [ -f "$desktop" ] || fail "desktop entry missing (meta/gui/xmms-classic.desktop)"

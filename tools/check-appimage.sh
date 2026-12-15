@@ -57,7 +57,7 @@ for entry in \
 	xmms-classic.desktop \
 	xmms-classic.png \
 	.DirIcon \
-	usr/bin/xmms \
+	usr/bin/xmms-classic \
 	usr/bin/xmms-prefs \
 	usr/bin/xmms-vis \
 	usr/bin/wmxmms \
@@ -147,12 +147,12 @@ for export_line in \
 	grep -q "$export_line" "$apprun" ||
 		fail "AppRun lost the $export_line export"
 done
-grep -Fq 'exec "$APPDIR/usr/bin/xmms" "$@"' "$apprun" ||
-	fail "AppRun no longer execs the bundled xmms binary"
+grep -Fq 'exec "$APPDIR/usr/bin/xmms-classic" "$@"' "$apprun" ||
+	fail "AppRun no longer execs the bundled xmms-classic binary"
 
 for env_name in XMMS_PLUGIN_DIR XMMS_DATA_DIR XMMS_LOCALE_DIR; do
-	grep -aFq "$env_name" "$appdir/usr/bin/xmms" ||
-		fail "usr/bin/xmms does not carry the $env_name override"
+	grep -aFq "$env_name" "$appdir/usr/bin/xmms-classic" ||
+		fail "usr/bin/xmms-classic does not carry the $env_name override"
 done
 grep -aFq XMMS_LOCALE_DIR "$appdir/usr/bin/xmms-prefs" ||
 	fail "usr/bin/xmms-prefs does not carry the XMMS_LOCALE_DIR override"
@@ -177,7 +177,7 @@ version_output="$(
 		HOME="$smoke_home" TMPDIR="$smoke_tmp" \
 		"$appdir/AppRun" --version 2>&1
 )" || fail "extracted AppRun --version failed: $version_output"
-[ "$version_output" = "xmms $declared_version" ] ||
-	fail "AppRun --version printed '$version_output', expected 'xmms $declared_version'"
+[ "$version_output" = "xmms-classic $declared_version" ] ||
+	fail "AppRun --version printed '$version_output', expected 'xmms-classic $declared_version'"
 
 echo "check-appimage: OK (version $declared_version, amd64, type-2, bundled plugins/fonts/runtime, relocatable paths locked)"

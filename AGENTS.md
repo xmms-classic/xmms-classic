@@ -21,7 +21,7 @@ Triage uses the five canonical roles as bd labels (`docs/agents/triage-labels.md
 - Use `gtk-mcp` skill when inspecting, testing or debugging a running GTK4 application.
 - The gtk-mcp agent is off by default: build with
   `./configure --enable-gtk-mcp --with-gtk-mcp-prefix="$HOME/.local"` and run with
-  `LD_LIBRARY_PATH="$HOME/.local/lib" ./xmms/xmms`; a plain `./configure` turns it off.
+  `LD_LIBRARY_PATH="$HOME/.local/lib" ./xmms/xmms-classic`; a plain `./configure` turns it off.
 
 ## Completing a task
 
@@ -69,7 +69,7 @@ Refer to the `graft` skill for the full guide. Trust the answer and act; do not 
 | Action | Command |
 | --- | --- |
 | Configure | `./configure` |
-| Run | `./xmms/xmms` |
+| Run | `./xmms/xmms-classic` |
 | Build | `make -j"$(nproc)"` |
 | Test | `xvfb-run --auto-servernum make check` |
 | Lint | `make lint` |

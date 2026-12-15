@@ -10,7 +10,7 @@
 #include "test-spawn-common.h"
 
 #ifndef XMMS_BINARY
-#define XMMS_BINARY "../xmms/xmms"
+#define XMMS_BINARY "../xmms/xmms-classic"
 #endif
 
 /* LOAD LIST button region (REGION_R): x [W-46,W-23), y [H-23,H-11);
@@ -194,7 +194,7 @@ static void test_save_popup_cancel_dialog(void)
 	playlist_window = test_wait_for_window(display, "XMMS Playlist");
 	if (playlist_window == None)
 	{
-		g_test_message("FAIL xmms playlist window never appeared");
+		g_test_message("FAIL xmms-classic playlist window never appeared");
 		failed = TRUE;
 		test_dump_log_tail(xmms_log, "save");
 		goto cleanup;
@@ -288,7 +288,7 @@ static void test_save_popup_cancel_dialog(void)
 			}
 			if (attempt < CANCEL_WATCH_ATTEMPTS)
 			{
-				g_test_message("FAIL xmms died on save cancel "
+				g_test_message("FAIL xmms-classic died on save cancel "
 					       "(sig=%d code=%d)",
 					       WIFSIGNALED(status)
 					       ? WTERMSIG(status) : 0,

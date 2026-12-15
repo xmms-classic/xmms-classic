@@ -37,7 +37,7 @@ PRE_UNINSTALL = :
 POST_UNINSTALL = :
 build_triplet = @build@
 host_triplet = @host@
-bin_PROGRAMS = xmms$(EXEEXT)
+bin_PROGRAMS = xmms-classic$(EXEEXT)
 noinst_LIBRARIES = libbitmapfont.a
 subdir = xmms
 DIST_COMMON = $(srcdir)/Makefile.am $(srcdir)/Makefile.in \
@@ -59,7 +59,7 @@ libbitmapfont_a_AR = $(AR) $(ARFLAGS)
 libbitmapfont_a_LIBADD =
 am_libbitmapfont_a_OBJECTS = bitmapfont.$(OBJEXT)
 libbitmapfont_a_OBJECTS = $(am_libbitmapfont_a_OBJECTS)
-am_xmms_OBJECTS = bmp.$(OBJEXT) skin.$(OBJEXT) \
+am_xmms_classic_OBJECTS = bmp.$(OBJEXT) skin.$(OBJEXT) \
 	util_config.$(OBJEXT) util_text.$(OBJEXT) util_font.$(OBJEXT) \
 	util_scale.$(OBJEXT) util_menu.$(OBJEXT) util_dialog.$(OBJEXT) \
 	util_addurl.$(OBJEXT) util_filebrowser.$(OBJEXT) \
@@ -111,8 +111,8 @@ am_xmms_OBJECTS = bmp.$(OBJEXT) skin.$(OBJEXT) \
 	equalizer.$(OBJEXT) hints.$(OBJEXT) about.$(OBJEXT) \
 	sm.$(OBJEXT) getopt.$(OBJEXT) getopt1.$(OBJEXT) \
 	urldecode.$(OBJEXT) mkdtemp.$(OBJEXT)
-xmms_OBJECTS = $(am_xmms_OBJECTS)
-xmms_DEPENDENCIES = $(top_builddir)/libxmms/libxmms.la \
+xmms_classic_OBJECTS = $(am_xmms_classic_OBJECTS)
+xmms_classic_DEPENDENCIES = $(top_builddir)/libxmms/libxmms.la \
 	libbitmapfont.a
 DEFAULT_INCLUDES = -I. -I$(srcdir) -I$(top_builddir) -I.
 depcomp = $(SHELL) $(top_srcdir)/depcomp
@@ -125,8 +125,8 @@ LTCOMPILE = $(LIBTOOL) --tag=CC --mode=compile $(CC) $(DEFS) \
 CCLD = $(CC)
 LINK = $(LIBTOOL) --tag=CC --mode=link $(CCLD) $(AM_CFLAGS) $(CFLAGS) \
 	$(AM_LDFLAGS) $(LDFLAGS) -o $@
-SOURCES = $(xmms_SOURCES) $(libbitmapfont_a_SOURCES)
-DIST_SOURCES = $(xmms_SOURCES) $(libbitmapfont_a_SOURCES)
+SOURCES = $(xmms_classic_SOURCES) $(libbitmapfont_a_SOURCES)
+DIST_SOURCES = $(xmms_classic_SOURCES) $(libbitmapfont_a_SOURCES)
 RECURSIVE_TARGETS = all-recursive check-recursive dvi-recursive \
 	html-recursive info-recursive install-data-recursive \
 	install-exec-recursive install-info-recursive \
@@ -333,8 +333,8 @@ target_alias = @target_alias@
 xmmsdir = @xmmsdir@
 SUBDIRS = defskin
 xmmsincludedir = $(includedir)/xmms
-xmms_LDFLAGS = -export-dynamic
-xmms_LDADD = @GTK_LIBS@ @PTHREAD_LIBS@ @SM_LIBS@ @VM_LIBS@ \
+xmms_classic_LDFLAGS = -export-dynamic
+xmms_classic_LDADD = @GTK_LIBS@ @PTHREAD_LIBS@ @SM_LIBS@ @VM_LIBS@ \
 @POSIX_LIBS@ $(top_builddir)/libxmms/libxmms.la libbitmapfont.a \
 @LTLIBINTL@ -lX11 -lXext -lm -lz \
 @GTK_MCP_LIBS@
@@ -349,7 +349,7 @@ INCLUDES = @GTK_CFLAGS@ @XMMS_DEFINES@ @GTK_MCP_CFLAGS@ \
 
 libbitmapfont_a_SOURCES = bitmapfont.c bitmapfont.h
 
-xmms_SOURCES = bmp.c bmp.h \
+xmms_classic_SOURCES = bmp.c bmp.h \
 skin.c skin.h \
 util.h \
 util_config.c util_config.h \
@@ -546,9 +546,9 @@ libbitmapfont.a: $(libbitmapfont_a_OBJECTS) $(libbitmapfont_a_DEPENDENCIES)
 	-rm -f libbitmapfont.a
 	$(libbitmapfont_a_AR) libbitmapfont.a $(libbitmapfont_a_OBJECTS) $(libbitmapfont_a_LIBADD)
 	$(RANLIB) libbitmapfont.a
-xmms$(EXEEXT): $(xmms_OBJECTS) $(xmms_DEPENDENCIES)
-	@rm -f xmms$(EXEEXT)
-	$(LINK) $(xmms_LDFLAGS) $(xmms_OBJECTS) $(xmms_LDADD) $(LIBS)
+xmms-classic$(EXEEXT): $(xmms_classic_OBJECTS) $(xmms_classic_DEPENDENCIES)
+	@rm -f xmms-classic$(EXEEXT)
+	$(LINK) $(xmms_classic_LDFLAGS) $(xmms_classic_OBJECTS) $(xmms_classic_LDADD) $(LIBS)
 
 mostlyclean-compile:
 	-rm -f *.$(OBJEXT)

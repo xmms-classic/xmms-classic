@@ -189,7 +189,7 @@ EXTRA_DIST = \
 m4datadir = $(datadir)/aclocal
 m4data_DATA = xmms.m4
 
-man_MANS = xmms.1 wmxmms.1
+man_MANS = xmms-classic.1 wmxmms.1
 
 .PHONY: deb lint snap check-snap appimage check-appimage
 

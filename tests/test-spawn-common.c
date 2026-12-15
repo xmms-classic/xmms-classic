@@ -1,5 +1,5 @@
 /* Shared spawn/scaffold helpers for the integration tests that launch
- * the real xmms binary on a throwaway Xvfb display. */
+ * the real xmms-classic binary on a throwaway Xvfb display. */
 #include "test-spawn-common.h"
 
 #include <X11/Xlib.h>

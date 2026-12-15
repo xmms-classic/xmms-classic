@@ -59,7 +59,7 @@ without a thread.
   `process`/`write` split that let adapters re-implement the same choreography.
 - **Make the core include `plugin.h` and call the effect plugin directly** —
   rejected. The core would depend on the plugin ABI and could no longer be
-  unit tested without the xmms executable. The injected ops keep the seam.
+  unit tested without the xmms-classic executable. The injected ops keep the seam.
 - **Lock the whole ring** — rejected as unnecessary. The existing
   single-producer/single-consumer index scheme stays; adapters serialise the
   device with their own lock.

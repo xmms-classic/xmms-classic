@@ -154,7 +154,7 @@
 cd xmms-classic
 ./configure
 make -j"$(nproc)"
-./xmms/xmms</code></pre>
+./xmms/xmms-classic</code></pre>
 			<p class="prose">The last command starts the player from the build tree. It loads the
 			plugins from the build tree as well, so nothing needs installing first. The summary at
 			the end of the <code>configure</code> output lists the plugins it will build.</p>
@@ -163,13 +163,13 @@ make -j"$(nproc)"
 		<h3>Install</h3>
 		<div class="split">
 <pre class="well code" tabindex="0"><code>sudo make install</code></pre>
-			<p class="prose">This puts <code>xmms</code>, <code>wmxmms</code> and
+			<p class="prose">This puts <code>xmms-classic</code>, <code>wmxmms</code> and
 			<code>xmms-config</code> in <code>&lt;prefix&gt;/bin</code>, the plugins in
 			<code>&lt;prefix&gt;/lib/xmms/</code>, and the man pages and translations under
 			<code>&lt;prefix&gt;/share</code>. Only the Debian package installs a desktop entry
 			and icons.</p>
 			<p class="prose">Without <code>--prefix</code>, <code>configure</code> installs
-			under <code>/usr/local</code>, unless it finds an installed <code>xmms</code> on the
+			under <code>/usr/local</code>, unless it finds an installed <code>xmms-classic</code> on the
 			<code>PATH</code> and takes that installation's prefix instead. The
 			<code>Install path:</code> line at the end of its output says which.</p>
 		</div>
@@ -188,14 +188,14 @@ make -j"$(nproc)"
 		</div>
 
 		<h3>Command line</h3>
-<pre class="well code" tabindex="0"><code>xmms                    <span class="comment"># start the player</span>
-xmms *.mp3              <span class="comment"># replace the playlist with these files and play them</span>
-xmms -e ~/music/*.ogg   <span class="comment"># add these files to the running player's playlist</span>
-xmms -t                 <span class="comment"># toggle play and pause on the running player</span>
-xmms -q                 <span class="comment"># quit the running player</span></code></pre>
-		<p class="prose">When XMMS is already running, a new <code>xmms</code> process passes its
-		files and options to that instance over the control socket and exits. <code>xmms
-		--help</code> lists every option and <code>man xmms</code> describes them.</p>
+<pre class="well code" tabindex="0"><code>xmms-classic                    <span class="comment"># start the player</span>
+xmms-classic *.mp3              <span class="comment"># replace the playlist with these files and play them</span>
+xmms-classic -e ~/music/*.ogg   <span class="comment"># add these files to the running player's playlist</span>
+xmms-classic -t                 <span class="comment"># toggle play and pause on the running player</span>
+xmms-classic -q                 <span class="comment"># quit the running player</span></code></pre>
+		<p class="prose">When XMMS is already running, a new <code>xmms-classic</code> process passes its
+		files and options to that instance over the control socket and exits. <code>xmms-classic
+		--help</code> lists every option and <code>man xmms-classic</code> describes them.</p>
 
 		<h3>Keyboard</h3>
 		<ul class="keys">

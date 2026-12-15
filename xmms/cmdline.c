@@ -44,7 +44,7 @@ static struct option long_options[] =
 
 void display_usage(void)
 {
-	fprintf(stderr, _("Usage: xmms [options] [files] ...\n\n"
+	fprintf(stderr, _("Usage: xmms-classic [options] [files] ...\n\n"
 			  "Options:\n"
 			  "--------\n"));
 	fprintf(stderr, "\n  -h, --help			");
@@ -151,7 +151,7 @@ void parse_cmd_line(int argc, char **argv, struct cmdlineopt *opt)
 				opt->queue = TRUE;
 				break;
 			case 'v':
-				printf("%s %s\n", PACKAGE, VERSION);
+				printf("%s %s\n", XMMS_APP_NAME, VERSION);
 				exit(0);
 				break;
 			case 'i':

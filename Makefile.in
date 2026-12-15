@@ -40,7 +40,7 @@ host_triplet = @host@
 DIST_COMMON = $(am__configure_deps) $(srcdir)/Makefile.am \
 	$(srcdir)/Makefile.in $(srcdir)/config.h.in \
 	$(srcdir)/wmxmms.1.in $(srcdir)/xmms-config.in \
-	$(srcdir)/xmms.1.in \
+	$(srcdir)/xmms-classic.1.in \
 	$(top_srcdir)/configure $(top_srcdir)/intl/Makefile.in \
 	ABOUT-NLS COPYING config.guess config.rpath config.sub depcomp \
 	install-sh ltmain.sh missing
@@ -54,7 +54,7 @@ am__CONFIG_DISTCLEAN_FILES = config.status config.cache config.log \
  configure.lineno configure.status.lineno
 mkinstalldirs = $(install_sh) -d
 CONFIG_HEADER = config.h $(top_builddir)/xmms/i18n.h
-CONFIG_CLEAN_FILES = xmms.1 wmxmms.1 xmms-config \
+CONFIG_CLEAN_FILES = xmms-classic.1 wmxmms.1 xmms-config \
 	intl/Makefile
 am__installdirs = "$(DESTDIR)$(bindir)" "$(DESTDIR)$(man1dir)" \
 	"$(DESTDIR)$(m4datadir)"
@@ -464,7 +464,7 @@ EXTRA_DIST = \
 	xmms.m4
 m4datadir = $(datadir)/aclocal
 m4data_DATA = xmms.m4
-man_MANS = xmms.1 wmxmms.1
+man_MANS = xmms-classic.1 wmxmms.1
 all: config.h
 	$(MAKE) $(AM_MAKEFLAGS) all-recursive
 
@@ -519,7 +519,7 @@ $(srcdir)/config.h.in:  $(am__configure_deps)
 
 distclean-hdr:
 	-rm -f config.h stamp-h1
-xmms.1: $(top_builddir)/config.status $(srcdir)/xmms.1.in
+xmms-classic.1: $(top_builddir)/config.status $(srcdir)/xmms-classic.1.in
 	cd $(top_builddir) && $(SHELL) ./config.status $@
 wmxmms.1: $(top_builddir)/config.status $(srcdir)/wmxmms.1.in
 	cd $(top_builddir) && $(SHELL) ./config.status $@

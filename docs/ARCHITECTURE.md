@@ -38,7 +38,7 @@ Who talks to the player, and through what.
 flowchart LR
     USER["User<br/>mouse, keyboard, IR / joystick"]
     subgraph desktop["Linux desktop (X11 or XWayland)"]
-        XMMS["xmms<br/>player process"]
+        XMMS["xmms-classic<br/>player process"]
         DOCK["wmxmms<br/>dock client"]
         CLIENT["scripts / other clients<br/>libxmms xmms_remote_*"]
         WM["X11 server + window manager"]
@@ -74,8 +74,8 @@ flowchart LR
 
 ```mermaid
 flowchart TB
-    subgraph player["xmms process (GTK main loop)"]
-        BIN["xmms binary<br/>UI · playlist · config · control server"]
+    subgraph player["xmms-classic process (GTK main loop)"]
+        BIN["xmms-classic binary<br/>UI · playlist · config · control server"]
         subgraph plugins["dlopen'ed plugin modules"]
             IN["Input .so"]
             OUT["Output .so"]
@@ -100,7 +100,7 @@ flowchart TB
 
 | Container | Runs in | Responsibility | Notes |
 | --- | --- | --- | --- |
-| **`xmms` binary** | Player process | GTK4 UI, playlist model, playback glue, config, control server, plugin host | Plugins live in the same address space; `-export-dynamic` lets them resolve core symbols |
+| **`xmms-classic` binary** | Player process | GTK4 UI, playlist model, playback glue, config, control server, plugin host | Plugins live in the same address space; `-export-dynamic` lets them resolve core symbols |
 | **Plugin modules** | Player process | Decode, transform, render, or control the player | One `.so` per plugin, classified by its `get_*plugin_info` export |
 | **`libxmms.so`** | Player, dock, clients, some plugins | Remote-control client API plus reusable helpers | Installed with public headers |
 | **`wmxmms`** | Its own process | X11 dockapp front-end | No audio code; it controls a running player over the socket and can launch one |
@@ -122,7 +122,7 @@ plugins can call the same remote API as external clients.
 
 | Path | Artifact | Responsibility |
 | --- | --- | --- |
-| `xmms/` | `xmms` executable | UI shell, skinned widget kit, skin loader, playlist, playback glue, control socket, config |
+| `xmms/` | `xmms-classic` executable | UI shell, skinned widget kit, skin loader, playlist, playback glue, control socket, config |
 | `libxmms/` | `libxmms.so` + installed headers | `xmms_remote_*` client, control wire codec, config files, title formatting, charset/string helpers |
 | `Input/` | `Input/*/.libs/*.so` | Decoders and streamers; produce PCM and drive the playback loop |
 | `Output/` | `Output/*/.libs/*.so` | Sinks: `alsa` (device) and `disk_writer` (file) |
@@ -471,7 +471,7 @@ lists. Discovery, enable/disable, and the full vtable contracts are in
 
 A plugin is built against the installed headers with `xmms-config` (and the
 `xmms.m4` Autoconf macro). It receives core callbacks through fields the loader
-fills in, so it does not link against the `xmms` executable.
+fills in, so it does not link against the `xmms-classic` executable.
 
 ---
 
@@ -500,7 +500,7 @@ names using `libxmms/configfile.c`. Skins may also be loaded from `.wsz`, `.zip`
 ```mermaid
 flowchart LR
     subgraph built["Built artifacts"]
-        BIN["xmms"]
+        BIN["xmms-classic"]
         LIB["libxmms.so"]
         PL["Input / Output / Effect / Vis / General .so"]
         OC["Output/core (static)"]
@@ -529,7 +529,7 @@ flowchart LR
 ```
 
 `Output/core` is a `noinst` libtool library: it is linked into each built-in
-output adapter and never installed. `xmms` and `libxmms` are built with
+output adapter and never installed. `xmms-classic` and `libxmms` are built with
 `-export-dynamic`, so plugins that link neither GTK nor `libxmms` can resolve
 those symbols from the host process. Automake conditionals leave optional
 plugins out of the build when their dependency is missing; ALSA is the only

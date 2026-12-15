@@ -244,7 +244,7 @@ jobs:
           apt-get install -y \
             "./release-artifacts/xmms_${VERSION}-1.${ASSET_SUFFIX}_amd64.deb" \
             "./release-artifacts/libxmms-dev_${VERSION}-1.${ASSET_SUFFIX}_amd64.deb"
-          test "$(xmms --version)" = "xmms ${VERSION}"
+          test "$(xmms-classic --version)" = "xmms-classic ${VERSION}"
           test -f /usr/include/xmms/plugin.h
 
       - name: Generate checksums

@@ -11,7 +11,7 @@
 #include "test-x11-capture.h"
 
 #ifndef XMMS_BINARY
-#define XMMS_BINARY "../xmms/xmms"
+#define XMMS_BINARY "../xmms/xmms-classic"
 #endif
 
 /* SUB button logical region: x [41,66), y [H-29,H-11); popup: 25 wide,
@@ -175,7 +175,7 @@ static void launch_xmms(const gchar *display_name,
 	playlist_window = test_wait_for_window(display, "XMMS Playlist");
 	if (playlist_window == None)
 	{
-		g_test_message("xmms playlist window never appeared");
+		g_test_message("xmms-classic playlist window never appeared");
 		*child_out = child;
 		*playlist_out = None;
 		return;
@@ -237,7 +237,7 @@ static void run_popup_interaction(const gchar *test_label,
 		    &playlist_window);
 	if (playlist_window == None)
 	{
-		g_test_message("%s: FAIL xmms playlist window never appeared",
+		g_test_message("%s: FAIL xmms-classic playlist window never appeared",
 			       test_label);
 		failed = TRUE;
 		test_dump_log_tail(xmms_log, test_label);
@@ -343,11 +343,11 @@ static void run_popup_interaction(const gchar *test_label,
 		}
 	}
 
-	g_test_message("%s: xmms alive at end: %s", test_label,
+	g_test_message("%s: xmms-classic alive at end: %s", test_label,
 		       test_child_alive(child) ? "yes" : "NO");
 	if (!test_child_alive(child))
 	{
-		g_test_message("%s: FAIL xmms died during interaction",
+		g_test_message("%s: FAIL xmms-classic died during interaction",
 			       test_label);
 		failed = TRUE;
 	}
