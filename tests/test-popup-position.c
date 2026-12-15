@@ -163,6 +163,7 @@ static void test_popup_uses_requested_coordinates(void)
 	g_assert_cmpint(250, <=, y + (gint) height + 8);
 
 	gtk_popover_popdown(GTK_POPOVER(popover));
+	pump();
 	gtk_widget_unparent(popover);
 	gtk_window_destroy(GTK_WINDOW(window));
 	g_object_unref(menu);
