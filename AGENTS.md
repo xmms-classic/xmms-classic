@@ -31,22 +31,17 @@ Triage uses the five canonical roles as bd labels (`docs/agents/triage-labels.md
 3. Run the full gate once: skip it for docs-only changes, meaning the diff
    touches only `*.md` files or other non-code scopes; proofread the diff
    instead.
-4. Review the branch with the `code-review` skill (Standards + Spec, fixed
-   point `origin/main`) and fold findings in before pushing. Docs-only
-   changes use one pass instead of both axes: check each factual claim
-   against the doc it cites.
-5. Assemble the evidence captured along the way into before/after pairs.
-6. Commit with a clear message (conventional commits), rebase onto the latest
+4. Commit with a clear message (conventional commits), rebase onto the latest
    `origin/main`, and rerun the gate (the docs-only skip in step 2 applies).
-7. Push (`git push -u origin <branch>`; after rebasing a pushed branch,
+5. Push (`git push -u origin <branch>`; after rebasing a pushed branch,
    `--force-with-lease`). Open the PR with the `pr` skill's body template
    (summary, evidence, merge danger) and run the title and body through
    `unslop` before posting.
-8. Tracker data rides Dolt, not git: `bd dolt pull` before tracker work in a
+6. Tracker data rides Dolt, not git: `bd dolt pull` before tracker work in a
    session, `bd dolt push` after it. Beads never adds files to a task PR
    (`.beads/*.jsonl` are local-only). Full rules live in
    `docs/agents/issue-tracker.md`.
-9. Remove the worktree after the PR merges.
+7. Remove the worktree after the PR merges.
 
 ## Repository exploration and context guidelines
 
