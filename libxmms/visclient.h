@@ -37,6 +37,8 @@ typedef struct
 	gboolean (*present_rgba)(gpointer user_data, const guint8 *pixels,
 				 guint width, guint height, guint stride);
 	void (*get_size)(gpointer user_data, guint *width, guint *height);
+	gboolean gl_available;
+	gboolean (*make_gl_current)(gpointer user_data);
 }
 XmmsVisClientHost;
 
@@ -68,6 +70,7 @@ typedef struct
 	gboolean (*init)(XmmsVisClientHost *host);
 	void (*cleanup)(void);
 	void (*render)(const XmmsVisClientFrame *frame);
+	void (*render_gl)(const XmmsVisClientFrame *frame);
 }
 XmmsVisClient;
 

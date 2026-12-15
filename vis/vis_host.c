@@ -71,3 +71,20 @@ void vis_host_plugin_render(VisHostPlugin *plugin,
 	if (plugin && plugin->initialized && frame)
 		plugin->info->render(frame);
 }
+
+gboolean vis_host_plugin_has_gl_render(VisHostPlugin *plugin)
+{
+	return plugin && plugin->info &&
+	       plugin->info->size >=
+		       G_STRUCT_OFFSET(XmmsVisClient, render_gl) +
+			       sizeof (plugin->info->render_gl) &&
+	       plugin->info->render_gl != NULL;
+}
+
+void vis_host_plugin_render_gl(VisHostPlugin *plugin,
+			       const XmmsVisClientFrame *frame)
+{
+	if (plugin && plugin->initialized && frame &&
+	    vis_host_plugin_has_gl_render(plugin))
+		plugin->info->render_gl(frame);
+}

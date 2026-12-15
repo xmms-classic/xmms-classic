@@ -56,8 +56,10 @@ am__installdirs = "$(DESTDIR)$(visclientdir)"
 visclientLTLIBRARIES_INSTALL = $(INSTALL)
 LTLIBRARIES = $(visclient_LTLIBRARIES)
 libopengl_spectrum_vis_la_DEPENDENCIES =
-am__libopengl_spectrum_vis_la_SOURCES_DIST = opengl_spectrum.c
-@HAVE_OPENGL_EGL_TRUE@am__objects_1 = opengl_spectrum.lo
+am__libopengl_spectrum_vis_la_SOURCES_DIST = opengl_spectrum.c bars.c \
+	bars.h direct_gl.c direct_gl.h
+@HAVE_OPENGL_EGL_TRUE@am__objects_1 = opengl_spectrum.lo bars.lo \
+@HAVE_OPENGL_EGL_TRUE@	direct_gl.lo
 am_libopengl_spectrum_vis_la_OBJECTS = $(am__objects_1)
 libopengl_spectrum_vis_la_OBJECTS = \
 	$(am_libopengl_spectrum_vis_la_OBJECTS)
@@ -275,12 +277,13 @@ xmmsdir = @xmmsdir@
 @HAVE_OPENGL_EGL_FALSE@visclientltlibs = 
 @HAVE_OPENGL_EGL_TRUE@visclientltlibs = libopengl_spectrum_vis.la
 @HAVE_OPENGL_EGL_FALSE@visclientsources = 
-@HAVE_OPENGL_EGL_TRUE@visclientsources = opengl_spectrum.c 
-EXTRA_DIST = opengl_spectrum.c
+@HAVE_OPENGL_EGL_TRUE@visclientsources = opengl_spectrum.c bars.c \
+@HAVE_OPENGL_EGL_TRUE@	bars.h direct_gl.c direct_gl.h
+EXTRA_DIST = opengl_spectrum.c bars.c bars.h direct_gl.c direct_gl.h
 visclient_LTLIBRARIES = $(visclientltlibs)
 libopengl_spectrum_vis_la_LDFLAGS = @VIS_CLIENT_LDFLAGS@
 libopengl_spectrum_vis_la_LIBADD = @GLIB_LIBS@ @WAYLAND_CLIENT_LIBS@ \
-	@OPENGL_LIBS@ @OPENGL_EGL_LIBS@ @LTLIBINTL@ -lm
+	@OPENGL_LIBS@ @OPENGL_EGL_LIBS@ @LTLIBINTL@ -lepoxy -lm
 libopengl_spectrum_vis_la_SOURCES = $(visclientsources)
 INCLUDES = @GLIB_CFLAGS@ @WAYLAND_CLIENT_CFLAGS@ @XMMS_DEFINES@ \
 	-I$(top_builddir)/intl -I$(top_srcdir) -I$(top_srcdir)/libxmms \
@@ -355,6 +358,8 @@ distclean-compile:
 	-rm -f *.tab.c
 
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/opengl_spectrum.Plo@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/bars.Plo@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/direct_gl.Plo@am__quote@
 
 .c.o:
 @am__fastdepCC_TRUE@	if $(COMPILE) -MT $@ -MD -MP -MF "$(DEPDIR)/$*.Tpo" -c -o $@ $<; \
