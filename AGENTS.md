@@ -89,6 +89,7 @@ graft skeleton <file>             # a file's API in ~200 tokens
 graft grep "<pattern>"            # exhaustive, ranked by coupling
 graft callers <symbol> --depth 2  # blast radius before a rename or refactor
 graft map                         # orientation in an unfamiliar area
+gtk-mcp prime                     # prints the `gtk-mcp` full usage guide and tool index.
 ```
 
 ## Writing for humans
