@@ -6,7 +6,7 @@
 set -eu
 
 top_builddir=$(cd "${1:?usage: test-opengl-quit.sh <top_builddir>}" && pwd -P)
-xmms=$top_builddir/xmms/xmms
+xmms=$top_builddir/xmms/xmms-classic
 plugin=$top_builddir/Visualization/opengl_spectrum/.libs/libogl_spectrum.so
 failures=0
 
@@ -84,15 +84,15 @@ while kill -0 "$child" 2>/dev/null && test "$deadline" -gt 0; do
 done
 
 if kill -0 "$child" 2>/dev/null; then
-	not_ok "xmms exits after a remote quit"
+	not_ok "xmms-classic exits after a remote quit"
 else
 	status=0
 	wait "$child" || status=$?
 	child=
 	if test "$status" -eq 0; then
-		ok "xmms exits cleanly with the opengl plugin enabled"
+		ok "xmms-classic exits cleanly with the opengl plugin enabled"
 	else
-		not_ok "xmms exits cleanly with the opengl plugin enabled (status=$status)"
+		not_ok "xmms-classic exits cleanly with the opengl plugin enabled (status=$status)"
 		cat "$home/xmms.log" >&2 || :
 	fi
 fi

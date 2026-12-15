@@ -4224,8 +4224,8 @@ fi
 prefix_save=$prefix
 if test "x$prefix" = xNONE; then
   printf %s "checking for prefix by " >&6
-  # Extract the first word of "xmms", so it can be a program name with args.
-set dummy xmms; ac_word=$2
+  # Extract the first word of "xmms-classic", so it can be a program name with args.
+set dummy xmms-classic; ac_word=$2
 { printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking for $ac_word" >&5
 printf %s "checking for $ac_word... " >&6; }
 if test ${ac_cv_path_ac_prefix_program+y}
@@ -4319,6 +4319,15 @@ printf "%s\n" X"$prefix" |
 	  s/.*/./; q'`
   fi
 fi
+
+# A store-installed snap at /snap/bin is not an install prefix.
+case "$prefix" in
+  /snap|/snap/*)
+    if test "x$prefix_save" = "xNONE"; then
+      prefix=/usr/local
+    fi
+    ;;
+esac
 
 
 
@@ -21241,8 +21250,8 @@ else
 printf "%s\n" "yes" >&6; }
 
 fi
-# Extract the first word of "xmms", so it can be a program name with args.
-set dummy xmms; ac_word=$2
+# Extract the first word of "xmms-classic", so it can be a program name with args.
+set dummy xmms-classic; ac_word=$2
 { printf "%s\n" "$as_me:${as_lineno-$LINENO}: checking for $ac_word" >&5
 printf %s "checking for $ac_word... " >&6; }
 if test ${ac_cv_path_XMMS_PATH+y}
@@ -21286,6 +21295,9 @@ else
   { printf "%s\n" "$as_me:${as_lineno-$LINENO}: result: no" >&5
 printf "%s\n" "no" >&6; }
 fi
+case "$XMMS_PATH" in
+  /snap/bin/xmms-classic) XMMS_PATH=no ;;
+esac
 
 
 
@@ -28039,7 +28051,7 @@ subdirs="$subdirs libxmms"
 ac_config_commands="$ac_config_commands po-directories"
 
 
-ac_config_files="$ac_config_files Makefile xmms.1 wmxmms.1 xmms-config xmms/Makefile xmms/defskin/Makefile Output/Makefile Output/core/Makefile Output/disk_writer/Makefile Output/alsa/Makefile Input/Makefile Input/wav/Makefile Input/mpg123/Makefile Input/mikmod/Makefile Input/cdaudio/Makefile Input/tonegen/Makefile Input/vorbis/Makefile Effect/Makefile Effect/voice/Makefile Effect/echo_plugin/Makefile Effect/stereo_plugin/Makefile General/Makefile General/ir/Makefile General/joystick/Makefile General/song_change/Makefile Visualization/Makefile Visualization/blur_scope/Makefile Visualization/sanalyzer/Makefile Visualization/opengl_spectrum/Makefile wmxmms/Makefile prefs/Makefile vis/Makefile vis/opengl_spectrum/Makefile po/Makefile.in intl/Makefile"
+ac_config_files="$ac_config_files Makefile xmms-classic.1 wmxmms.1 xmms-config xmms/Makefile xmms/defskin/Makefile Output/Makefile Output/core/Makefile Output/disk_writer/Makefile Output/alsa/Makefile Input/Makefile Input/wav/Makefile Input/mpg123/Makefile Input/mikmod/Makefile Input/cdaudio/Makefile Input/tonegen/Makefile Input/vorbis/Makefile Effect/Makefile Effect/voice/Makefile Effect/echo_plugin/Makefile Effect/stereo_plugin/Makefile General/Makefile General/ir/Makefile General/joystick/Makefile General/song_change/Makefile Visualization/Makefile Visualization/blur_scope/Makefile Visualization/sanalyzer/Makefile Visualization/opengl_spectrum/Makefile wmxmms/Makefile prefs/Makefile vis/Makefile vis/opengl_spectrum/Makefile po/Makefile.in intl/Makefile"
 
 ac_config_commands="$ac_config_commands default"
 
@@ -28799,7 +28811,7 @@ do
     "default-1") CONFIG_COMMANDS="$CONFIG_COMMANDS default-1" ;;
     "po-directories") CONFIG_COMMANDS="$CONFIG_COMMANDS po-directories" ;;
     "Makefile") CONFIG_FILES="$CONFIG_FILES Makefile" ;;
-    "xmms.1") CONFIG_FILES="$CONFIG_FILES xmms.1" ;;
+    "xmms-classic.1") CONFIG_FILES="$CONFIG_FILES xmms-classic.1" ;;
     "wmxmms.1") CONFIG_FILES="$CONFIG_FILES wmxmms.1" ;;
     "xmms-config") CONFIG_FILES="$CONFIG_FILES xmms-config" ;;
     "xmms/Makefile") CONFIG_FILES="$CONFIG_FILES xmms/Makefile" ;;
@@ -29805,7 +29817,7 @@ echo ""
 echo "Configuration:"
 echo "  Install path:               ${prefix}"
 if test "x$XMMS_PATH" != "xno"; then
-echo "  Current xmms                $XMMS_PATH"
+echo "  Current xmms-classic        $XMMS_PATH"
 fi
 
 echo "  Build ALSA plugin:          $have_alsa"
@@ -29828,13 +29840,13 @@ if test "x$xmms_cv_lib_xlibs_threadsafe" = "xno"; then
   echo "ftp://ftp.dent.med.uni-muenchen.de/pub/wmglo/"
 fi
 
-if test "x$XMMS_PATH" != "xno" && test "x$prefix/bin/xmms" != "x$XMMS_PATH"; then
+if test "x$XMMS_PATH" != "xno" && test "x$prefix/bin/xmms-classic" != "x$XMMS_PATH"; then
   echo ""
-  echo "Note: Configure has discovered that you already have xmms installed"
-  echo "and it do not match with the given --prefix. You have xmms installed "
-  echo "in $XMMS_PATH and you chose $prefix/bin/xmms."
-  echo "If you don't want two copies of XMMS installed, rerun configure with"
-  echo "the --prefix option set to the location of the old xmms, or uninstall"
-  echo "the old xmms."
+  echo "Note: Configure has discovered that you already have xmms-classic installed"
+  echo "and it do not match with the given --prefix. You have xmms-classic installed "
+  echo "in $XMMS_PATH and you chose $prefix/bin/xmms-classic."
+  echo "If you don't want two copies of XMMS Classic installed, rerun configure with"
+  echo "the --prefix option set to the location of the old xmms-classic, or uninstall"
+  echo "the old xmms-classic."
 fi
 

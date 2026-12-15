@@ -26,9 +26,9 @@ XMMS Classic builds the last upstream release, XMMS 1.2.11 from 2007, on GTK 4 a
 GLib 2 in place of the original GTK1, so the classic player keeps working on
 current systems. The player, playlist and equalizer windows are painted from
 WinAmp 2.x skins; GTK 4 supplies the windows, the input events and the stock
-dialogs. The historical names are kept on purpose. The binary is `xmms`, the
-configuration lives in `~/.xmms/config`, and plugins implement the classic XMMS
-plugin interfaces.
+dialogs. The player executable is `xmms-classic`; historical runtime names
+such as the `~/.xmms/config` state directory and the classic XMMS plugin
+interfaces are kept on purpose.
 
 The player runs on GTK's X11 backend because the UI calls Xlib directly to
 raise, iconify and dock its windows. On Wayland that means XWayland. XMMS
@@ -96,7 +96,7 @@ git clone https://github.com/xmms-classic/xmms-classic.git
 cd xmms-classic
 ./configure
 make -j"$(nproc)"
-./xmms/xmms
+./xmms/xmms-classic
 ```
 
 The last command starts the player from the build tree. It loads the plugins
@@ -109,13 +109,13 @@ the end of the `configure` output lists the plugins it will build.
 sudo make install
 ```
 
-This puts `xmms`, `wmxmms` and `xmms-config` in `<prefix>/bin`, the plugins in
+This puts `xmms-classic`, `wmxmms` and `xmms-config` in `<prefix>/bin`, the plugins in
 `<prefix>/lib/xmms/`, the `libxmms` library in `<prefix>/lib` with its headers
 in `<prefix>/include/xmms`, and the man pages and translations under
 `<prefix>/share`. Only the Debian package installs a desktop entry and icons.
 
 Without `--prefix`, `configure` installs under `/usr/local`, unless it finds an
-installed `xmms` on the `PATH` and takes that installation's prefix instead.
+installed `xmms-classic` on the `PATH` and takes that installation's prefix instead.
 The `Install path:` line at the end of its output says which.
 
 ### Configure options
@@ -137,7 +137,7 @@ The `Install path:` line at the end of its output says which.
 
 `make deb` builds two unsigned packages in `deb-artifacts/`:
 
-- `xmms` contains the player, its plugins, the `wmxmms` dock app, the desktop
+- `xmms` contains the `xmms-classic` player, its plugins, the `wmxmms` dock app, the desktop
   entry and icons, the man pages and the translations.
 - `libxmms-dev` contains the headers, `xmms-config` and the `xmms.m4` Autoconf
   macro for building plugins.
@@ -169,16 +169,17 @@ metadata.
 ### Command line
 
 ```sh
-xmms                    # start the player
-xmms *.mp3              # replace the playlist with these files and play them
-xmms -e ~/music/*.ogg   # add these files to the running player's playlist
-xmms -t                 # toggle play and pause on the running player
-xmms -q                 # quit the running player
+xmms-classic                    # start the player
+xmms-classic *.mp3              # replace the playlist with these files and play them
+xmms-classic -e ~/music/*.ogg   # add these files to the running player's playlist
+xmms-classic -t                 # toggle play and pause on the running player
+xmms-classic -q                 # quit the running player
 ```
 
-When XMMS is already running, a new `xmms` process passes its files and
-options to that instance over the control socket and exits. `xmms --help`
-lists every option and `man xmms` describes them.
+When XMMS is already running, a new `xmms-classic` process passes its files
+and options to that instance over the control socket and exits.
+`xmms-classic --help` lists every option and `man xmms-classic` describes
+them.
 
 The `z`, `x`, `c`, `v` and `b` keys select previous, play, pause, stop and
 next. The manual has the [full key list](docs/manual.md#311-key-bindings).

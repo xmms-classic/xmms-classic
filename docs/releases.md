@@ -80,7 +80,7 @@ git archive HEAD | tar -x -C /tmp/release-check/src
 cd /tmp/release-check/src
 tools/check-release-version.sh "$VERSION" .
 ./configure && make -j"$(nproc)"
-HOME="$PWD" ./xmms/xmms --version        # prints: xmms $VERSION
+HOME="$PWD" ./xmms/xmms-classic --version        # prints: xmms-classic $VERSION
 xvfb-run --auto-servernum make check     # e2e suites self-host their Xvfb
 make lint
 xvfb-run --auto-servernum make distcheck # produces xmms-$VERSION.tar.gz
@@ -148,7 +148,7 @@ Its first job repeats the tag checks above and fails closed on any mismatch.
 The workflow builds in a digest-pinned Ubuntu 24.04 LTS Noble amd64 container.
 The package job builds the source archive, builds both DEBs, runs lintian and
 the Xvfb-backed package tests through `make deb`, installs both packages, and
-checks `xmms --version` plus the development headers. Its artifact carries the
+checks `xmms-classic --version` plus the development headers. Its artifact carries the
 canonical source archive for the release.
 
 The `build-appimage` job builds the self-contained amd64 AppImage from a clean

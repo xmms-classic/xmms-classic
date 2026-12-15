@@ -452,7 +452,7 @@ flowchart LR
         VISP[Vis plugins optional]
     end
 
-    subgraph Process["xmms process"]
+    subgraph Process["xmms-classic process"]
         RTH[ctrlsocket reader thread<br/>getters · playlist edits · queue mutations]
         SOCK[check_ctrlsocket in idle_func<br/>apply mutations on GTK thread]
         API["Same core APIs as UI<br/>playlist_play, input_*, cfg, show/hide"]

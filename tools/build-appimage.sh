@@ -284,7 +284,7 @@ install -d -m 755 "$appdir/usr/bin"
 install -m 644 "$project_root/packaging/icons/hicolor/512x512/apps/xmms.png" \
 	"$appdir/xmms-classic.png"
 ln -sf xmms-classic.png "$appdir/.DirIcon"
-sed -e 's|^Exec=xmms %U$|Exec=xmms-classic|' \
+sed -e 's|^Exec=xmms-classic %U$|Exec=xmms-classic|' \
 	-e 's|^Icon=xmms$|Icon=xmms-classic|' \
 	"$project_root/packaging/xmms.desktop" \
 	> "$appdir/xmms-classic.desktop"
@@ -325,7 +325,7 @@ if [ -f "$APPDIR/etc/fonts/fonts.conf.template" ]; then
 		> "$runtime_cache/fonts.conf"
 	export FONTCONFIG_FILE="$runtime_cache/fonts.conf"
 fi
-exec "$APPDIR/usr/bin/xmms" "$@"
+exec "$APPDIR/usr/bin/xmms-classic" "$@"
 EOF
 chmod 755 "$appdir/AppRun"
 

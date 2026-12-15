@@ -85,6 +85,10 @@ lintian --fail-on error "$runtime" "$devel"
 extract_dir=$build_root/installed
 mkdir "$extract_dir"
 dpkg-deb -x "$runtime" "$extract_dir"
+if test ! -x "$extract_dir/usr/bin/xmms-classic"; then
+	echo "error: runtime package does not contain usr/bin/xmms-classic" >&2
+	exit 1
+fi
 plugin=$(find "$extract_dir/usr/lib" -path '*/xmms/Input/libmpg123.so' \
 	-type f -print -quit)
 if test -z "$plugin"; then

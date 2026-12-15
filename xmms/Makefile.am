@@ -2,13 +2,13 @@ SUBDIRS = defskin
 
 xmmsincludedir = $(includedir)/xmms
 
-bin_PROGRAMS = xmms
+bin_PROGRAMS = xmms-classic
 
 noinst_LIBRARIES = libbitmapfont.a
 libbitmapfont_a_SOURCES = bitmapfont.c bitmapfont.h
 
-xmms_LDFLAGS = -export-dynamic
-xmms_LDADD = @GTK_LIBS@ @PTHREAD_LIBS@ @SM_LIBS@ @VM_LIBS@ \
+xmms_classic_LDFLAGS = -export-dynamic
+xmms_classic_LDADD = @GTK_LIBS@ @PTHREAD_LIBS@ @SM_LIBS@ @VM_LIBS@ \
 @POSIX_LIBS@ $(top_builddir)/libxmms/libxmms.la libbitmapfont.a \
 @LTLIBINTL@ -lX11 -lXext -lm -lz \
 @GTK_MCP_LIBS@
@@ -22,7 +22,7 @@ INCLUDES = @GTK_CFLAGS@ @XMMS_DEFINES@ @GTK_MCP_CFLAGS@ \
 -DXMMS_VIS_BUILD_PATH=\"$(XMMS_VIS_BUILD_PATH)\"
 
 
-xmms_SOURCES =  bmp.c bmp.h \
+xmms_classic_SOURCES =  bmp.c bmp.h \
 skin.c skin.h \
 util.h \
 util_config.c util_config.h \

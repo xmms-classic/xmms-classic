@@ -53,7 +53,7 @@ Runtime shared libraries and the fixed X bitmap fonts come from
 `fonts.alias` generate the metadata `bitmapfont.c` expects, and
 `fonts-dejavu-core` provides a GTK font even on hosts without system fonts.
 The launcher exports `XMMS_FONT_PATH`, cursor/data/schema paths, and
-`FONTCONFIG_FILE` before execing `$SNAP/usr/bin/xmms`; the auxiliary
+`FONTCONFIG_FILE` before execing `$SNAP/usr/bin/xmms-classic`; the auxiliary
 `xmms-prefs` and `xmms-vis` binaries are found next to the core executable.
 
 Strict confinement cannot open the host's ALSA devices. The recipe stages

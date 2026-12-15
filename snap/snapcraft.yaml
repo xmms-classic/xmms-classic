@@ -174,14 +174,14 @@ parts:
       if [ -f "$SNAP/etc/fonts/fonts.conf" ]; then
         export FONTCONFIG_FILE="$SNAP/etc/fonts/fonts.conf"
       fi
-      exec "$SNAP/usr/bin/xmms" "$@"
+      exec "$SNAP/usr/bin/xmms-classic" "$@"
       EOF
       chmod 755 "$CRAFT_PART_INSTALL/bin/xmms-launcher"
 
       install -m 644 \
         "$SNAPCRAFT_PROJECT_DIR/packaging/icons/hicolor/512x512/apps/xmms.png" \
         "$CRAFT_PART_INSTALL/meta/gui/icon.png"
-      sed -e 's|^Exec=xmms %U$|Exec=xmms-classic|' \
+      sed -e 's|^Exec=xmms-classic %U$|Exec=xmms-classic|' \
         -e 's|^Icon=xmms$|Icon=${SNAP}/meta/gui/icon.png|' \
         "$SNAPCRAFT_PROJECT_DIR/packaging/xmms.desktop" \
         > "$CRAFT_PART_INSTALL/meta/gui/xmms-classic.desktop"

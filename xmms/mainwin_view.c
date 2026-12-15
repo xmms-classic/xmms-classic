@@ -203,7 +203,7 @@ void mainwin_set_info_text(void)
 	}
 	else
 	{
-		text = g_strdup_printf("%s %s", PACKAGE, VERSION);
+		text = g_strdup_printf("%s %s", XMMS_APP_NAME, VERSION);
 		textbox_set_text(mainwin_info, text);
 		g_free(text);
 	}

@@ -18,6 +18,8 @@
 #ifndef XMMS_H
 #define XMMS_H
 
+#define XMMS_APP_NAME "xmms-classic"
+
 #include <gtk/gtk.h>
 #include <gdk/x11/gdkx.h>
 #include <gdk/gdkkeysyms.h>

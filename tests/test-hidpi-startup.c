@@ -8,7 +8,7 @@
 #include "test-x11-capture.h"
 
 #ifndef XMMS_BINARY
-#define XMMS_BINARY "../xmms/xmms"
+#define XMMS_BINARY "../xmms/xmms-classic"
 #endif
 
 #define SUITE_WAIT_ATTEMPTS 100

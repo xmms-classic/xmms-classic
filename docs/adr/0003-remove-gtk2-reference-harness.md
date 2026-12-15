@@ -39,7 +39,7 @@ only on this checkout.
   missing.
 - Baselines now measure the app we ship. Regenerate them on every
   intentional rendering change
-  (`tests/test-golden-parity --capture xmms/xmms tests/baselines`, see
+  (`tests/test-golden-parity --capture xmms/xmms-classic tests/baselines`, see
   docs/architecture/build-and-test.md). Drift away from GTK2 rendering is no
   longer detected automatically; the behavioural smoke checklist and the
   pixel-parity bar ADR-0002 defends carry that forward.

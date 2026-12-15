@@ -8,7 +8,7 @@
 #include <sys/wait.h>
 
 #ifndef XMMS_BINARY
-#define XMMS_BINARY "../xmms/xmms"
+#define XMMS_BINARY "../xmms/xmms-classic"
 #endif
 
 #define WINDOW_WAIT_ATTEMPTS 100

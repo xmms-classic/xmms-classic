@@ -994,10 +994,10 @@ Displays the oh-so-standard green-yellow-red spectrum bars. No configuration.
 
 ## 4. Command Line Options
 
-`xmms --help` will produce:
+`xmms-classic --help` will produce:
 
 ```
-Usage: xmms [options] [files] ...
+Usage: xmms-classic [options] [files] ...
 
 Options:
 --------
@@ -1032,16 +1032,16 @@ Options:
 You can specify files on the command line, e.g:
 
 ```
-xmms file1.mp3 file2.mp3 file3.mp3
-xmms *.mp3
-xmms playlist.m3u   (note: playlists must be named .m3u)
+xmms-classic file1.mp3 file2.mp3 file3.mp3
+xmms-classic *.mp3
+xmms-classic playlist.m3u   (note: playlists must be named .m3u)
 ```
 
 If you do this while XMMS is running, the current playlist will be cleared and
 the files/playlist specified on the command line will be used instead.
 
 To keep the current playlist intact use the `-e` option. For more information
-type `man xmms`.
+type `man xmms-classic`.
 
 ---
 
@@ -1124,7 +1124,7 @@ To make Netscape use XMMS on Shoutcast streams you just have to load up Netscape
 and choose **view/preferences/Navigator/applications**, add a new handler:
 
 - set mimetype: `audio/x-scpls`
-- set application: `xmms %s`
+- set application: `xmms-classic %s`
 
 hit the OK button and off you go!
 
@@ -1132,7 +1132,7 @@ And for mp3 streams:
 
 - Set mimetype: `audio/x-mpegurl`
 - Set suffix: `m3u`
-- Set application: `xmms %s`
+- Set application: `xmms-classic %s`
 
 ### 7.2. Tips and Tricks
 
@@ -1144,8 +1144,8 @@ can be bound to a key. I use AfterStep and the useless window keys for this.
 Here is an example from my `.steprc`:
 
 ```
-Key     Meta_R  A       N       Exec "xmms" xmms -r
-Key     Menu    A       N       Exec "xmms" xmms -f
+Key     Meta_R  A       N       Exec "xmms" xmms-classic -r
+Key     Menu    A       N       Exec "xmms" xmms-classic -f
 ```
 
 If you want all your mp3's in one playlist an easy way is:

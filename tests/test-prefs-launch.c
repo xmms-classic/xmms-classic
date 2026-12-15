@@ -10,7 +10,7 @@
 #include "libxmms/xmmsctrl.h"
 
 #ifndef XMMS_BINARY
-#define XMMS_BINARY "../xmms/xmms"
+#define XMMS_BINARY "../xmms/xmms-classic"
 #endif
 #ifndef PREFS_BINARY
 #define PREFS_BINARY "../prefs/xmms-prefs"

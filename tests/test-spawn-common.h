@@ -1,4 +1,4 @@
-/* Spawn helpers for tests that launch xmms on a throwaway Xvfb. */
+/* Spawn helpers for tests that launch xmms-classic on a throwaway Xvfb. */
 #include <X11/Xlib.h>
 #include <X11/Xatom.h>
 #include <X11/Xutil.h>

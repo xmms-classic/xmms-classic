@@ -32,7 +32,16 @@ AC_ARG_WITH([cdda-dir],
   AC_DEFINE_UNQUOTED([CDDA_DIRECTORY],["$withval"], [Path to default cdaudio directory.]))
 
 prefix_save=$prefix
-AC_PREFIX_PROGRAM([xmms])
+AC_PREFIX_PROGRAM([xmms-classic])
+
+dnl A store-installed snap at /snap/bin is not an install prefix.
+case "$prefix" in
+  /snap|/snap/*)
+    if test "x$prefix_save" = "xNONE"; then
+      prefix=/usr/local
+    fi
+    ;;
+esac
 
 
 dnl work around a bug in AC_PREFIX_PROGRAM in autoconf 2.53-2.57
@@ -81,7 +90,10 @@ PKG_CHECK_MODULES([GTK], [gtk4 >= 4.10],,
 	[AC_MSG_ERROR([*** GTK4 >= 4.10 not installed - please install first ***])])
 PKG_CHECK_MODULES([GLIB], [glib-2.0 >= 2.66],,
 	[AC_MSG_ERROR([*** GLib >= 2.66 not installed - please install first ***])])
-AC_PATH_PROG([XMMS_PATH],[xmms],[no])
+AC_PATH_PROG([XMMS_PATH],[xmms-classic],[no])
+case "$XMMS_PATH" in
+  /snap/bin/xmms-classic) XMMS_PATH=no ;;
+esac
 
 
 dnl ***
@@ -485,7 +497,7 @@ AC_CONFIG_COMMANDS([po-directories], [:])
 
 AC_OUTPUT([
 Makefile
-xmms.1
+xmms-classic.1
 wmxmms.1
 xmms-config
 xmms/Makefile
@@ -525,7 +537,7 @@ echo ""
 echo "Configuration:"
 echo "  Install path:               ${prefix}"
 if test "x$XMMS_PATH" != "xno"; then
-echo "  Current xmms                $XMMS_PATH"
+echo "  Current xmms-classic        $XMMS_PATH"
 fi
 
 echo "  Build ALSA plugin:          $have_alsa"
@@ -548,12 +560,12 @@ if test "x$xmms_cv_lib_xlibs_threadsafe" = "xno"; then
   echo "ftp://ftp.dent.med.uni-muenchen.de/pub/wmglo/"
 fi
 
-if test "x$XMMS_PATH" != "xno" && test "x$prefix/bin/xmms" != "x$XMMS_PATH"; then
+if test "x$XMMS_PATH" != "xno" && test "x$prefix/bin/xmms-classic" != "x$XMMS_PATH"; then
   echo ""
-  echo "Note: Configure has discovered that you already have xmms installed"
-  echo "and it do not match with the given --prefix. You have xmms installed "
-  echo "in $XMMS_PATH and you chose $prefix/bin/xmms."
-  echo "If you don't want two copies of XMMS installed, rerun configure with"
-  echo "the --prefix option set to the location of the old xmms, or uninstall"
-  echo "the old xmms."
+  echo "Note: Configure has discovered that you already have xmms-classic installed"
+  echo "and it do not match with the given --prefix. You have xmms-classic installed "
+  echo "in $XMMS_PATH and you chose $prefix/bin/xmms-classic."
+  echo "If you don't want two copies of XMMS Classic installed, rerun configure with"
+  echo "the --prefix option set to the location of the old xmms-classic, or uninstall"
+  echo "the old xmms-classic."
 fi

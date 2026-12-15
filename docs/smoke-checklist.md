@@ -12,8 +12,8 @@ item says so; stock GTK dialogs are out of scope.
 - **X11 is the default backend.** The build restricts GDK to X11 at
   startup, so a bare launch works from a Wayland session too; no
   `GDK_BACKEND` or `WAYLAND_DISPLAY` prefix is needed.
-- **Build:** `xmms/xmms` from a full `make`.
-- Headless: `xvfb-run --auto-servernum ./xmms/xmms`, but a human at a
+- **Build:** `xmms/xmms-classic` from a full `make`.
+- Headless: `xvfb-run --auto-servernum ./xmms/xmms-classic`, but a human at a
   display is still needed to interact; see Execution record.
 - Successive runs read the same `~/.xmms` config, so settings made in
   one run are visible in the next: that is deliberate, so every run
@@ -45,7 +45,7 @@ per run.
 | 9 | Windowshade | Double-click the main window titlebar; restore; repeat on the playlist window. | Main shades to the 14 px strip at 1× (28/42 px at 2×/3×) and restores to the previous size; same for the playlist window. |
 | 10 | Drag / resize | Drag the main window around; resize the playlist with its corner grip; close and reopen the player. | Windows move and resize smoothly; positions are restored on reopen (position saving on). |
 | 11 | Docking snap | Drag each window within a few pixels of another XMMS window, then near a screen edge; change the screen resolution and back. | Windows snap edge-to-edge within the snap distance and the group stays inside the screen; after the resolution change they re-dock (automated geometry twin: `tests/test-dock-resnap`). |
-| 12 | Remote control | With the player running, run `xmms -p`, `-t`, `-u`, `-s`, `-f`, `-r`, `-m`, `-q` from a terminal. | Each command affects the running instance (play, toggle, pause, stop, next, prev, show main window, quit) and the second instance exits without opening a window. |
+| 12 | Remote control | With the player running, run `xmms-classic -p`, `-t`, `-u`, `-s`, `-f`, `-r`, `-m`, `-q` from a terminal. | Each command affects the running instance (play, toggle, pause, stop, next, prev, show main window, quit) and the second instance exits without opening a window. |
 
 ## Execution record
 
