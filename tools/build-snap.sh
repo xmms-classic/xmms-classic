@@ -48,7 +48,8 @@ elif grep -q "cannot be performed on this" "$pack_log"; then
 	output_rel=$(realpath --relative-to="$root" "$output")
 	"$engine" run --rm -v "$root":/project -w /project "$image" \
 		snapcraft pack --destructive-mode --output "/project/$output_rel"
-elif grep -q "Error installing snap" "$pack_log" && command -v sudo >/dev/null 2>&1; then
+elif grep -qE "Cannot install all requested build packages|Error installing snap|not running as superuser" "$pack_log" &&
+	command -v sudo >/dev/null 2>&1; then
 	sudo snapcraft pack --destructive-mode --output "$output"
 else
 	echo "error: snapcraft pack failed" >&2

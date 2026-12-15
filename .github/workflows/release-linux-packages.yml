@@ -171,6 +171,7 @@ jobs:
             libxtst-dev \
             libxxf86vm-dev \
             lintian \
+            x11-utils \
             pkg-config \
             xauth \
             xfonts-base \
