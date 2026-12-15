@@ -21,6 +21,7 @@
 #include "main_internal.h"
 #include "vis_host_lifecycle.h"
 #include "vis_host_plugins.h"
+#include "libxmms/xmms_paths.h"
 
 #define RANDTABLE_SIZE 128
 
@@ -206,7 +207,7 @@ int main(int argc, char **argv)
 #endif
 
 #ifdef ENABLE_NLS
-	bindtextdomain(PACKAGE, LOCALEDIR);
+	bindtextdomain(PACKAGE, XMMS_LOCALE_DIR);
 	textdomain(PACKAGE);
 #endif
 

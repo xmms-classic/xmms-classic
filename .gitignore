@@ -68,6 +68,7 @@ autom4te.cache/
 /tests/test-hidpi-startup
 /tests/test-dock-resnap
 /tests/test-util-header
+/tests/test-xmms-paths
 /tests/test-playlist-wheel
 /tests/test-skinnedwin-layout
 /tests/test-skinnedwin-chrome
@@ -95,6 +96,7 @@ autom4te.cache/
 /xmms-[0-9]*.tar.*
 /deb-artifacts/
 /snap-artifacts/
+/appimage-artifacts/
 /parts/
 /prime/
 /stage/

@@ -19,6 +19,7 @@
 #include <string.h>
 
 #include "libxmms/visclient.h"
+#include "libxmms/xmms_paths.h"
 
 static GList *entries;
 
@@ -104,6 +105,9 @@ static void scan_build_tree(void)
 
 void vis_host_plugins_scan(void)
 {
+	const gchar *plugin_dir = XMMS_PLUGIN_DIR;
+	gchar *vis_dir;
+
 	g_list_free_full(entries, entry_free);
 	entries = NULL;
 
@@ -119,10 +123,12 @@ void vis_host_plugins_scan(void)
 #ifdef BUILD_PLUGIN_DIR
 	/* Same gate as pluginenum.c: the build tree only counts when the
 	 * install prefix does not. */
-	if (!g_file_test(PLUGIN_DIR, G_FILE_TEST_IS_DIR))
+	if (!g_file_test(plugin_dir, G_FILE_TEST_IS_DIR))
 		scan_build_tree();
 #endif
-	scan_dir(PLUGIN_DIR "/VisClient");
+	vis_dir = g_build_filename(plugin_dir, "VisClient", NULL);
+	scan_dir(vis_dir);
+	g_free(vis_dir);
 }
 
 GList *vis_host_plugins_list(void)

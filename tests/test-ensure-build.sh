@@ -29,6 +29,20 @@ not_ok()
 dir=$(mktemp -d)
 trap 'rm -rf "$dir"' EXIT INT TERM
 
+have_git=0
+if command -v git >/dev/null 2>&1; then
+	have_git=1
+fi
+
+skip_without_git()
+{
+	if [ "$have_git" -eq 1 ]; then
+		return 1
+	fi
+	ok "$1 (skipped: git not available)"
+	return 0
+}
+
 mkdir -p "$dir/bin"
 cat > "$dir/bin/make" <<'EOF'
 #!/bin/sh
@@ -73,7 +87,9 @@ new_build_case()
 {
 	case_dir=$dir/$1
 	mkdir -p "$case_dir"
-	git -C "$case_dir" init -q
+	if [ "$have_git" -eq 1 ]; then
+		git -C "$case_dir" init -q
+	fi
 	: > "$case_dir/configure"
 	: > "$case_dir/Makefile"
 	echo "$case_dir"
@@ -107,6 +123,9 @@ expect_logs()
 
 test_up_to_date_skips_build()
 {
+	if skip_without_git "up-to-date tree only runs make -q"; then
+		return
+	fi
 	case_dir=$(new_build_case uptodate)
 	make_log=$dir/uptodate.make
 	conf_log=$dir/uptodate.conf
@@ -127,6 +146,9 @@ test_up_to_date_skips_build()
 
 test_stale_tree_rebuilds()
 {
+	if skip_without_git "stale tree runs make -q and then make -j"; then
+		return
+	fi
 	case_dir=$(new_build_case stale)
 	make_log=$dir/stale.make
 	conf_log=$dir/stale.conf
@@ -147,6 +169,9 @@ test_stale_tree_rebuilds()
 
 test_failed_build_fails_loudly()
 {
+	if skip_without_git "failed build returns a nonzero status"; then
+		return
+	fi
 	case_dir=$(new_build_case failing)
 	make_log=$dir/failing.make
 	conf_log=$dir/failing.conf
@@ -165,9 +190,14 @@ test_failed_build_fails_loudly()
 
 test_missing_makefile_runs_config_status()
 {
+	if skip_without_git "missing Makefile reuses config.status"; then
+		return
+	fi
 	case_dir=$dir/recreate
 	mkdir -p "$case_dir"
-	git -C "$case_dir" init -q
+	if [ "$have_git" -eq 1 ]; then
+		git -C "$case_dir" init -q
+	fi
 	: > "$case_dir/configure"
 	write_config_status "$case_dir"
 	make_log=$dir/recreate.make
@@ -185,9 +215,14 @@ test_missing_makefile_runs_config_status()
 
 test_failed_config_status_fails_loudly()
 {
+	if skip_without_git "failed config.status returns a nonzero status"; then
+		return
+	fi
 	case_dir=$dir/recreate-fails
 	mkdir -p "$case_dir"
-	git -C "$case_dir" init -q
+	if [ "$have_git" -eq 1 ]; then
+		git -C "$case_dir" init -q
+	fi
 	: > "$case_dir/configure"
 	write_config_status "$case_dir"
 	make_log=$dir/recreate-fails.make
@@ -207,9 +242,14 @@ test_failed_config_status_fails_loudly()
 
 test_unconfigured_tree_is_left_alone()
 {
+	if skip_without_git "unconfigured tree asks for an explicit ./configure"; then
+		return
+	fi
 	case_dir=$dir/unconfigured
 	mkdir -p "$case_dir"
-	git -C "$case_dir" init -q
+	if [ "$have_git" -eq 1 ]; then
+		git -C "$case_dir" init -q
+	fi
 	: > "$case_dir/configure"
 	make_log=$dir/unconfigured.make
 	conf_log=$dir/unconfigured.conf
@@ -231,6 +271,9 @@ test_unconfigured_tree_is_left_alone()
 
 test_skip_environment()
 {
+	if skip_without_git "XMMS_SKIP_BUILD_HOOK bypasses the rebuild"; then
+		return
+	fi
 	case_dir=$(new_build_case skipped)
 	make_log=$dir/skipped.make
 	conf_log=$dir/skipped.conf
@@ -258,6 +301,42 @@ test_skip_environment()
 		not_ok "XMMS_SKIP_BUILD_HOOK=0 still rebuilds"
 	fi
 	XMMS_SKIP_BUILD_HOOK=
+}
+
+run_helper_without_git()
+{
+	(
+		cd "$1" || exit 99
+		MAKE_LOG=$2
+		CONFIGURE_LOG=$3
+		export MAKE_LOG CONFIGURE_LOG
+		export GIT_CEILING_DIRECTORIES=$dir
+		export PATH="$dir/no-git-bin"
+		/bin/sh "$helper"
+	)
+}
+
+test_helper_without_git()
+{
+	case_dir=$dir/no-git
+	mkdir -p "$case_dir" "$dir/no-git-bin"
+	: > "$case_dir/configure"
+	: > "$case_dir/Makefile"
+	make_log=$dir/no-git.make
+	conf_log=$dir/no-git.conf
+	MAKE_Q_STATUS=0
+	MAKE_STATUS=0
+	CONFIGURE_STATUS=0
+
+	if run_helper_without_git "$case_dir" "$make_log" "$conf_log"; then
+		if [ ! -e "$make_log" ] && [ ! -e "$conf_log" ]; then
+			ok "source tarball without git is left alone"
+		else
+			not_ok "source tarball without git is left alone"
+		fi
+	else
+		not_ok "source tarball without git is left alone"
+	fi
 }
 
 test_outside_git_repo()
@@ -332,6 +411,7 @@ test_missing_makefile_runs_config_status
 test_failed_config_status_fails_loudly
 test_unconfigured_tree_is_left_alone
 test_skip_environment
+test_helper_without_git
 test_outside_git_repo
 test_hooks_are_wired
 

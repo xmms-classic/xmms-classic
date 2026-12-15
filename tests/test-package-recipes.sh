@@ -83,10 +83,13 @@ for file in \
 	packaging/debian/rules \
 	packaging/debian/source/format \
 	packaging/debian/xmms.install \
+	tools/build-appimage.sh \
 	tools/build-deb.sh \
 	tools/build-snap.sh \
+	tools/check-appimage.sh \
 	tools/check-snap.sh \
 	snap/snapcraft.yaml \
+	libxmms/xmms_paths.h \
 	.github/workflows/release-linux-packages.yml \
 	.github/workflows/snap-publish.yml
 do
@@ -142,9 +145,9 @@ require_text docs/architecture/build-and-test.md 'check-file-length.py' \
 require_text Makefile.am 'tools/build-deb.sh' \
 	'builds Debian packages through the shared helper'
 require_text Makefile.am '.github/workflows/release-linux-packages.yml' \
-	'distributes the Linux Mint package workflow'
+	'distributes the Linux package workflow'
 require_text Makefile.in '.github/workflows/release-linux-packages.yml' \
-	'ships the generated Linux Mint workflow distribution rule'
+	'ships the generated Linux workflow distribution rule'
 require_text Makefile.am '.github/workflows/pages.yml' \
 	'distributes the website workflow'
 require_text Makefile.in '.github/workflows/pages.yml' \
@@ -198,40 +201,41 @@ require_absent_text .github/workflows/release-linux-packages.yml 'pull_request:'
 require_absent_text .github/workflows/release-linux-packages.yml 'push:' \
 	'does not build release artifacts on push'
 require_text .github/workflows/release-linux-packages.yml \
-	'linuxmintd/mint22.3-amd64@sha256:f71f1a261ef2957022ae74ad2b89ebbc8fcb2f25e40d8d7cdb599aa9e2748a8e' \
-	'pins the Linux Mint 22.3 build image'
-require_text .github/workflows/release-linux-packages.yml \
-	'ubuntu@sha256:7c2884fd32770fc6c173b78e0dc2278a2851d89f5447919edbc45475ac55dd6a' \
-	'pins the Ubuntu 26.04 amd64 build image'
+	'ubuntu@sha256:261d8cb462e9e7dba34577fd5e443220b1d9cc650157958bbab4523a5c5124e2' \
+	'pins the Ubuntu 24.04 LTS amd64 build image'
 require_text .github/workflows/release-linux-packages.yml 'target_id: ubuntu' \
 	'adds an Ubuntu package target'
-require_text .github/workflows/release-linux-packages.yml 'target_release: "26.04"' \
-	'identifies Ubuntu 26.04'
-require_text .github/workflows/release-linux-packages.yml 'target_codename: resolute' \
-	'identifies Ubuntu Resolute'
+require_text .github/workflows/release-linux-packages.yml 'target_name: Ubuntu 24.04 LTS' \
+	'identifies Ubuntu 24.04 LTS'
+require_text .github/workflows/release-linux-packages.yml 'target_release: "24.04"' \
+	'identifies Ubuntu 24.04'
+require_text .github/workflows/release-linux-packages.yml 'target_codename: noble' \
+	'identifies Ubuntu Noble'
+require_text .github/workflows/release-linux-packages.yml 'deb_distribution: noble' \
+	'marks package metadata for Ubuntu Noble'
 require_text .github/workflows/release-linux-packages.yml \
-	'deb_revision: 1~ubuntu26.04' \
-	'uses an Ubuntu 26.04 package revision'
+	'deb_revision: 1~ubuntu24.04' \
+	'uses an Ubuntu 24.04 package revision'
+require_text .github/workflows/release-linux-packages.yml 'asset_suffix: ubuntu24.04' \
+	'names Ubuntu 24.04 release assets'
+require_text .github/workflows/release-linux-packages.yml 'expected_libc: "2.39"' \
+	'checks the Ubuntu 24.04 glibc baseline'
+require_text .github/workflows/release-linux-packages.yml 'carry_source: true' \
+	'carries the source archive with the Ubuntu package artifact'
+require_absent_text .github/workflows/release-linux-packages.yml 'linuxmint' \
+	'does not include a Linux Mint release target'
+require_absent_text .github/workflows/release-linux-packages.yml 'Linux Mint' \
+	'does not document Linux Mint release packages'
+require_absent_text .github/workflows/release-linux-packages.yml 'mint22.3' \
+	'does not build release packages on Linux Mint 22.3'
+require_absent_text .github/workflows/release-linux-packages.yml 'ubuntu26.04' \
+	'does not build release packages on Ubuntu 26.04'
 require_text .github/workflows/release-linux-packages.yml \
 	'${ASSET_SUFFIX}_amd64.deb' \
 	'checks target-specific downloadable package names'
 require_text .github/workflows/release-linux-packages.yml \
 	'xmms-${{ inputs.version }}-${{ matrix.asset_suffix }}-amd64' \
-	'uploads distinct target artifacts'
-require_text .github/workflows/release-linux-packages.yml \
-	'official-package-repositories.list' \
-	'verifies the Linux Mint package repository configured by the image'
-require_text .github/workflows/release-linux-packages.yml \
-	'codename="${TARGET_CODENAME}"' \
-	'verifies the Linux Mint image codename'
-require_absent_text .github/workflows/release-linux-packages.yml \
-	'/etc/linuxmint/info' \
-	'does not require desktop-only Linux Mint identity metadata'
-require_text .github/workflows/release-linux-packages.yml 'deb_distribution: zena' \
-	'marks package metadata for Linux Mint Zena'
-require_text .github/workflows/release-linux-packages.yml \
-	'deb_revision: 1~linuxmint22.3' \
-	'uses a Linux Mint package revision'
+	'uploads target release artifacts'
 require_text .github/workflows/release-linux-packages.yml \
 	'PACKAGES-SHA256SUMS' \
 	'publishes package checksums'
@@ -258,8 +262,8 @@ require_text .github/workflows/release-linux-packages.yml \
 require_text .github/workflows/release-linux-packages.yml 'create-release:' \
 	'adds final release assembly'
 require_text .github/workflows/release-linux-packages.yml \
-	'needs: [validate-release, build-package, build-snap]' \
-	'gates release assembly on both package variants and the snap'
+	'needs: [validate-release, build-package, build-snap, build-appimage]' \
+	'gates release assembly on packages, snap, and AppImage'
 require_text .github/workflows/release-linux-packages.yml 'contents: write' \
 	'grants release write permission explicitly'
 require_text .github/workflows/release-linux-packages.yml \
@@ -381,13 +385,100 @@ require_text .github/workflows/release-linux-packages.yml \
 	'xmms-classic_${VERSION}_amd64.snap' \
 	'names the snap release asset'
 require_text .github/workflows/release-linux-packages.yml \
-	'needs: [validate-release, build-package, build-snap]' \
-	'assembles the release only after the snap succeeds'
+	'needs: [validate-release, build-package, build-snap, build-appimage]' \
+	'assembles the release only after all artifacts succeed'
 require_text .github/workflows/release-linux-packages.yml \
 	'./xmms-classic_*.snap' \
 	'checksums the snap in the release manifest'
-require_text .github/workflows/snap-publish.yml 'workflow_dispatch:' \
-	'publishes snaps only on manual dispatch'
+
+require_text Makefile.am 'tools/build-appimage.sh' \
+	'builds AppImages through the shared helper'
+require_text Makefile.am 'tools/check-appimage.sh' \
+	'checks AppImages through the shared helper'
+require_text Makefile.am 'appimage:' \
+	'exposes a top-level make appimage target'
+require_text Makefile.am 'check-appimage:' \
+	'exposes a top-level make check-appimage target'
+require_text Makefile.am 'APPIMAGE_OUTPUT_DIR' \
+	'defines an AppImage output directory'
+require_text Makefile.in 'tools/build-appimage.sh' \
+	'ships the generated AppImage build target'
+require_text Makefile.in 'tools/check-appimage.sh' \
+	'ships the generated AppImage check target'
+require_text Makefile.in 'appimage:' \
+	'ships the generated appimage target'
+require_text Makefile.in 'check-appimage:' \
+	'ships the generated check-appimage target'
+require_text Makefile.in 'APPIMAGE_OUTPUT_DIR' \
+	'ships the generated AppImage output directory variable'
+require_text libxmms/Makefile.am 'xmms_paths.h' \
+	'distributes the runtime path override header'
+require_text libxmms/Makefile.in 'xmms_paths.h' \
+	'ships the generated rule for the runtime path override header'
+require_text tests/Makefile 'test-xmms-paths:' \
+	'runs the runtime path override unit test from make check'
+require_text Makefile.am 'tests/test-xmms-paths.c' \
+	'distributes the runtime path override regression test'
+require_text Makefile.in 'tests/test-xmms-paths.c' \
+	'ships the generated distribution rule for the path override test'
+require_text tools/build-appimage.sh \
+	'e8c1169c4af66c3184d7ee110713d4be04befe671fa358e2c1591ee840553b03' \
+	'pins the appimagetool checksum'
+require_text tools/build-appimage.sh 'APPIMAGETOOL' \
+	'accepts a pre-downloaded appimagetool after checksum verification'
+require_text tools/build-appimage.sh '--appimage-extract-and-run' \
+	'runs appimagetool without FUSE'
+require_text tools/build-appimage.sh '--no-appstream' \
+	'creates AppImages without AppStream metadata'
+require_text tools/build-appimage.sh 'XMMS_APPIMAGE_IN_CONTAINER' \
+	'supports the Ubuntu 24.04 container fallback'
+require_text tools/build-appimage.sh 'XMMS_PLUGIN_DIR=' \
+	'exports the relocatable plugin directory from AppRun'
+require_text tools/build-appimage.sh 'XMMS_DATA_DIR=' \
+	'exports the relocatable data directory from AppRun'
+require_text tools/build-appimage.sh 'XMMS_LOCALE_DIR=' \
+	'exports the relocatable locale directory from AppRun'
+require_text tools/build-appimage.sh 'GDK_PIXBUF_MODULE_FILE=' \
+	'exports the runtime gdk-pixbuf loader cache'
+require_text tools/build-appimage.sh 'FONTCONFIG_FILE=' \
+	'exports the runtime fontconfig configuration'
+require_text tools/check-appimage.sh '414902' \
+	'checks the type-2 AppImage magic'
+require_text tools/check-appimage.sh '--appimage-extract' \
+	'extracts the AppImage without FUSE'
+require_text tools/check-appimage.sh 'desktop-file-validate' \
+	'validates the AppImage desktop entry'
+require_text tools/check-appimage.sh 'XMMS_PLUGIN_DIR' \
+	'checks embedded relocatable path overrides'
+require_text tools/check-appimage.sh 'AppRun' \
+	'checks AppRun launcher and exports'
+require_text .github/workflows/release-linux-packages.yml 'build-appimage:' \
+	'builds the AppImage in the release workflow'
+require_text .github/workflows/release-linux-packages.yml \
+	'tools/build-appimage.sh' \
+	'builds the release AppImage with the local helper'
+require_text .github/workflows/release-linux-packages.yml \
+	'tools/check-appimage.sh' \
+	'gates the release AppImage with the local checker'
+require_text .github/workflows/release-linux-packages.yml \
+	'xmms-classic_${VERSION}_amd64.AppImage' \
+	'names the AppImage release asset'
+require_text .github/workflows/release-linux-packages.yml \
+	'xmms-classic_*.AppImage' \
+	'checksums the AppImage in the release manifest'
+require_text .github/workflows/release-linux-packages.yml 'APPIMAGE-SHA256SUMS' \
+	'verifies the AppImage artifact checksum'
+require_text .github/workflows/release-linux-packages.yml \
+	'xmms-${{ inputs.version }}-appimage-amd64' \
+	'uploads the AppImage release artifact'
+require_text docs/releases.md 'make appimage' \
+	'documents the local AppImage build'
+require_text docs/releases.md 'make check-appimage' \
+	'documents the local AppImage gate'
+require_text README.md 'make appimage' \
+	'documents the AppImage build in the README'
+
+require_text .github/workflows/snap-publish.yml 'workflow_dispatch:' 	'publishes snaps only on manual dispatch'
 require_absent_text .github/workflows/snap-publish.yml 'push:' \
 	'does not publish snaps on push'
 require_absent_text .github/workflows/snap-publish.yml 'pull_request:' \

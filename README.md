@@ -146,10 +146,23 @@ The build runs the test suite under Xvfb and checks both packages with
 lintian. Besides the build requirements it needs `debhelper`, `dpkg-dev` and
 `lintian`. It never uses `sudo`.
 
-A GitHub Release carries the same two packages for Linux Mint 22.3 and Ubuntu
-26.04 on amd64, the source archive and a `SHA256SUMS` file. See the
+A GitHub Release carries the same two packages built for Ubuntu 24.04 LTS on
+amd64, a self-contained amd64 AppImage built on Ubuntu 24.04, a strict core24
+snap, the source archive and a `SHA256SUMS` file. See the
 [releases page](https://github.com/xmms-classic/xmms-classic/releases) and the
 [release process](docs/releases.md).
+
+On Ubuntu 24.04, or through the `ubuntu:24.04` container fallback with podman or
+docker, build and gate the self-contained AppImage with:
+
+```sh
+make appimage
+make check-appimage
+```
+
+The AppImage bundles the player's GTK 4 runtime libraries, plugins, fonts,
+environment data and relocatable path handling; it carries no self-update
+metadata.
 
 ## Usage
 

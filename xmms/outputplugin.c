@@ -1,5 +1,6 @@
 #include <glib.h>
 
+#include "libxmms/xmms_paths.h"
 #include "outputplugin.h"
 
 static gchar *existing_plugin_path(gchar *path)
@@ -12,10 +13,11 @@ static gchar *existing_plugin_path(gchar *path)
 
 gchar *output_plugin_find_alsa(const gchar *output_plugin_dir)
 {
+	const gchar *plugin_dir = XMMS_PLUGIN_DIR;
 	gchar *path;
 
 #ifdef BUILD_PLUGIN_DIR
-	if (!g_file_test(PLUGIN_DIR, G_FILE_TEST_IS_DIR))
+	if (!g_file_test(plugin_dir, G_FILE_TEST_IS_DIR))
 	{
 		path = g_build_filename(BUILD_PLUGIN_DIR, "Output", "alsa",
 						".libs", "libALSA.so", NULL);
@@ -25,7 +27,7 @@ gchar *output_plugin_find_alsa(const gchar *output_plugin_dir)
 	}
 #endif
 
-	path = g_build_filename(PLUGIN_DIR, output_plugin_dir, "libALSA.so", NULL);
+	path = g_build_filename(plugin_dir, output_plugin_dir, "libALSA.so", NULL);
 	return existing_plugin_path(path);
 }
 

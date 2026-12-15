@@ -69,3 +69,35 @@ _Avoid_: default double size, normal mode
 The state where skinned windows use one skin-scale step above the
 baseline scale.
 _Avoid_: double-size mode
+
+**Release version**:
+The SemVer `MAJOR.MINOR.PATCH` version XMMS Classic assigns to its own
+releases, beginning at 0.1.0; before 1.0, PATCH carries fixes and MINOR carries
+features or breaking changes.
+_Avoid_: fork version, upstream version
+
+**Upstream baseline**:
+XMMS 1.2.11, the last original XMMS release, kept as provenance for this
+preservation fork rather than as part of XMMS Classic's version sequence.
+_Avoid_: parent version
+
+**Release tag**:
+The annotated `vMAJOR.MINOR.PATCH` Git tag on `main` that identifies a release
+version and is validated by the release workflow.
+_Avoid_: version tag
+
+**Draft release**:
+A GitHub Release whose notes and assets can still be edited or replaced; its
+release tag and version remain mutable until publication.
+_Avoid_: pre-release
+
+**Published release**:
+A GitHub Release after manual publication; its tag, version, notes, and assets
+are immutable release history.
+_Avoid_: final release, live release
+
+**Unpublished release tag**:
+A release tag whose GitHub Release has not been published, including one with
+no Release yet; the documented exception that may be deleted or force-updated
+to reuse its version.
+_Avoid_: draft tag

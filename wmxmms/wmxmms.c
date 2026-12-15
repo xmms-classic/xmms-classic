@@ -30,8 +30,8 @@
 
 #include "xmms/i18n.h"
 #include "config.h"
-
 #include "libxmms/xmmsctrl.h"
+#include "libxmms/xmms_paths.h"
 #include "xmms-dock-master.xpm"
 
 #include "getopt.h"
@@ -791,7 +791,7 @@ void init(void)
 	XSetWMHints(widget_display(window), widget_xid(window), &hints);
 
 	if (!icon_name)
-		icon_name = g_strdup_printf("%s/wmxmms.xpm", DATA_DIR);
+		icon_name = g_strdup_printf("%s/wmxmms.xpm", XMMS_DATA_DIR);
 	icon = gdk_pixbuf_new_from_file(icon_name, NULL);
 	if (!icon)
 	{
@@ -886,7 +886,7 @@ int main(int argc, char **argv)
 
 	setlocale(LC_ALL, "");
 #ifdef ENABLE_NLS
-	bindtextdomain(PACKAGE, LOCALEDIR);
+	bindtextdomain(PACKAGE, XMMS_LOCALE_DIR);
 	textdomain(PACKAGE);
 #endif
 

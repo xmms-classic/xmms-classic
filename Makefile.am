@@ -24,6 +24,7 @@ EXTRA_DIST = \
 	README.md \
 	SECURITY.md \
 	docs/architecture/build-and-test.md \
+	docs/history/unpublished-fork-drafts.md \
 	docs/images/README.md \
 	docs/images/xmms.png \
 	docs/manual.md \
@@ -154,6 +155,7 @@ EXTRA_DIST = \
 	tests/test-text-filter.c \
 	tests/test-jtf-search.c \
 	tests/test-util-header.c \
+	tests/test-xmms-paths.c \
 	tests/test-xentry.c \
 	tests/fixture-vis-client-invalid.c \
 	tests/fixture-vis-client-nosym.c \
@@ -167,9 +169,11 @@ EXTRA_DIST = \
 	tests/test-vis-host-plugins.c \
 	tests/test-vis-host-restore.c \
 	tests/test-vis-host-toggle.c \
+	tools/build-appimage.sh \
 	tools/build-deb.sh \
 	tools/build-snap.sh \
 	tools/build-site.sh \
+	tools/check-appimage.sh \
 	tools/check-release-version.sh \
 	tools/check-snap.sh \
 	tools/cppcheck-suppressions.txt \
@@ -187,7 +191,7 @@ m4data_DATA = xmms.m4
 
 man_MANS = xmms.1 wmxmms.1
 
-.PHONY: deb lint snap check-snap
+.PHONY: deb lint snap check-snap appimage check-appimage
 
 lint:
 	$(SHELL) '$(top_srcdir)/tools/run-c-lint.sh'
@@ -210,6 +214,20 @@ check-snap:
 	$(SHELL) '$(top_srcdir)/tools/check-snap.sh' '$(top_srcdir)' '$(SNAP_OUTPUT_DIR)'
 
 SNAP_OUTPUT_DIR = $(top_builddir)/snap-artifacts
+
+appimage:
+	@archive='$(APPIMAGE_SOURCE_ARCHIVE)'; \
+	if test -z "$$archive"; then \
+		$(MAKE) dist-gzip; \
+		archive='$(top_builddir)/$(PACKAGE)-$(VERSION).tar.gz'; \
+	fi; \
+	$(SHELL) '$(top_srcdir)/tools/build-appimage.sh' '$(VERSION)' \
+		"$$archive" '$(APPIMAGE_OUTPUT_DIR)' '$(top_srcdir)'
+
+check-appimage:
+	$(SHELL) '$(top_srcdir)/tools/check-appimage.sh' '$(top_srcdir)' '$(APPIMAGE_OUTPUT_DIR)'
+
+APPIMAGE_OUTPUT_DIR = $(top_builddir)/appimage-artifacts
 
 check-local:
 	$(mkdir_p) tests
