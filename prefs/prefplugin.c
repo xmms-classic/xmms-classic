@@ -252,7 +252,8 @@ static void dropdown_changed(GObject *object, GParamSpec *pspec, gpointer data)
 	if (page->updating)
 		return;
 	selected = gtk_drop_down_get_selected(GTK_DROP_DOWN(object));
-	page->selected = (selected == GTK_INVALID_LIST_POSITION) ? -1 : (gint) selected;
+	if (selected != GTK_INVALID_LIST_POSITION)
+		page->selected = (gint) selected;
 	update_sensitivity(page);
 }
 
