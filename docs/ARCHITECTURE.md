@@ -381,9 +381,9 @@ flowchart LR
     DEC -->|"add_vis_pcm<br/>written_time"| VQ["vis queue"]
     DEC -->|"write_audio"| W["Output adapter<br/>alsa / disk_writer"]
     W -->|"Output/core write"| FX["Effect chain<br/>query_format · mod_samples"]
-    FX --> CV["convert → soft volume"]
+    FX --> CV["convert"]
     CV --> RING["ring buffer + prebuffer"]
-    RING -->|"worker write_chunk"| DEV["ALSA device<br/>or WAV file"]
+    RING -->|"worker write_chunk"| SV["soft volume (ALSA)"] --> DEV["ALSA device<br/>or WAV file"]
     VQ -->|"idle_func"| VIS["FFT · Vis plugins<br/>skin analyzer"]
 ```
 
@@ -394,8 +394,8 @@ Two details matter for readers of the code:
 - **Effects and conversion run on the producer side.** The adapter's
   `OutputCoreEffectOps.process` is called from `output_core_write()` on the
   decode thread, before samples enter the ring. The worker applies pending
-  pause and flush state and moves ring chunks to the device; it never runs
-  plugins. This is the contract established by
+  pause and flush state, ALSA software volume and moves ring chunks to the
+  device; it never runs plugins. This is the contract established by
   [ADR-0004](adr/0004-output-core-owns-the-pipeline.md) and covered in depth in
   [processing-pipeline.md](architecture/processing-pipeline.md).
 

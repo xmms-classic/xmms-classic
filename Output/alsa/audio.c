@@ -277,10 +277,6 @@ static int alsa_effect_process(void *ctx, gpointer *data, int length)
 						     alsa_effectf->rate,
 						     alsa_outputf->rate);
 
-	if (alsa_cfg.soft_volume)
-		alsa_volume_adjust(buf, length, alsa_outputf->xmms_format,
-				   alsa_outputf->channels);
-
 	*data = buf;
 	return length;
 }
@@ -294,6 +290,8 @@ void alsa_write(gpointer data, int length)
 static int alsa_write_chunk(void *ctx, const char *data, int length)
 {
 	snd_pcm_sframes_t written_frames;
+	const char *src = data;
+	char *scaled = NULL;
 	int total = 0;
 
 	(void) ctx;
@@ -305,17 +303,28 @@ static int alsa_write_chunk(void *ctx, const char *data, int length)
 		return 0;
 	}
 
+	if (alsa_cfg.soft_volume && alsa_outputf &&
+	    (alsa_cfg.vol.left != 100 || alsa_cfg.vol.right != 100))
+	{
+		scaled = g_malloc(length);
+		memcpy(scaled, src, length);
+		alsa_volume_adjust(scaled, length,
+				   alsa_outputf->xmms_format,
+				   alsa_outputf->channels);
+		src = scaled;
+	}
+
 	while (length > 0)
 	{
 		int frames = snd_pcm_bytes_to_frames(alsa_pcm, length);
-		written_frames = snd_pcm_writei(alsa_pcm, data, frames);
+		written_frames = snd_pcm_writei(alsa_pcm, src, frames);
 
 		if (written_frames > 0)
 		{
 			int written = snd_pcm_frames_to_bytes(alsa_pcm,
 							      written_frames);
 			length -= written;
-			data += written;
+			src += written;
 			total += written;
 		}
 		else
@@ -329,6 +338,7 @@ static int alsa_write_chunk(void *ctx, const char *data, int length)
 			}
 		}
 	}
+	g_free(scaled);
 	pthread_mutex_unlock(&alsa_mutex);
 
 	return total;
