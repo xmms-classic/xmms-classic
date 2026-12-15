@@ -543,6 +543,7 @@ live in [build-and-test.md](architecture/build-and-test.md).
 | If you want to… | Read |
 | --- | --- |
 | Trace a click to playback | [UI interaction](architecture/ui-interaction.md) |
+| Work on skinned window sizing, double size, shapes, or docking | [Skinned windows](architecture/skinned-windows.md), [ADR-0008](adr/0008-baseline-relative-skin-scale.md) |
 | Change decode, effects, buffering, or device output | [Processing pipeline](architecture/processing-pipeline.md), [ADR-0004](adr/0004-output-core-owns-the-pipeline.md) |
 | Add or debug a plugin | [Plugin system](architecture/plugin-system.md) |
 | Control the player from another process | [External control](architecture/external-control.md) |

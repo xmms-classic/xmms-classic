@@ -9,6 +9,7 @@ and dependency rules, start with [docs/ARCHITECTURE.md](../ARCHITECTURE.md).
 | --- | --- |
 | [System overview](../ARCHITECTURE.md) | Processes, containers, threads, module boundaries, dependency rules. Start here for the system view |
 | [UI interaction](ui-interaction.md) | Windows, skinned widgets, core APIs, idle loop, remote control. Start here to follow the UI code |
+| [Skinned windows](skinned-windows.md) | Baseline vs enlarged sizing, GTK/X11 geometry, shapes, docking, playlist font scaling |
 | [Processing pipeline](processing-pipeline.md) | End-to-end PCM path, plugin roles, threading, visualization side-channel |
 | [Plugin system](plugin-system.md) | Discovery, loading, vtables, enable/disable lifecycle |
 | [External control](external-control.md) | libxmms, wmxmms, General plugins, control socket clients |
@@ -56,5 +57,6 @@ feeds Visualization and the built-in analyzer/scope.**
 | Write or debug a plugin | [Plugin system](plugin-system.md) → pipeline or [external control](external-control.md) for General |
 | Drive XMMS from another program | [External control](external-control.md) |
 | Understand playlist titles / HTTP URLs | [Playlist and streaming](playlist-and-streaming.md) |
+| Understand double size or skinned window sizing | [Skinned windows](skinned-windows.md), [ADR-0008](../adr/0008-baseline-relative-skin-scale.md) |
 | Run tests or change the build | [Build and test](build-and-test.md), [CONTRIBUTING.md](../../CONTRIBUTING.md) |
 | Draw or package a skin | [Skins](skins.md), [manual §2.3](../manual.md#23-skin-installation) |
