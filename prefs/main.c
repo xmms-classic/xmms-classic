@@ -7,6 +7,7 @@
 #include "config.h"
 #include "i18n.h"
 #include "libxmms/prefs_identity.h"
+#include "libxmms/xmms_paths.h"
 #include "libxmms/xmmsctrl.h"
 #include "prefs_client.h"
 #include "prefs_plugin.h"
@@ -61,7 +62,7 @@ int main(int argc, char **argv)
 	};
 
 	setlocale(LC_ALL, "");
-	bindtextdomain(PACKAGE, LOCALEDIR);
+	bindtextdomain(PACKAGE, XMMS_LOCALE_DIR);
 	textdomain(PACKAGE);
 
 	context = g_option_context_new(NULL);

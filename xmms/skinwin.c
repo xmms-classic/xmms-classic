@@ -17,6 +17,7 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
 #include "xmms.h"
+#include "libxmms/xmms_paths.h"
 
 GtkWidget *skinwin, *skinwin_list, *skinwin_close;
 GList *skinlist = NULL;
@@ -226,7 +227,7 @@ void scan_skins(void)
 	str = g_strconcat(g_get_home_dir(), "/.xmms/Skins", NULL);
 	scan_skindir(str);
 	g_free(str);
-	str = g_strconcat(DATA_DIR, "/Skins", NULL);
+	str = g_strconcat(XMMS_DATA_DIR, "/Skins", NULL);
 	scan_skindir(str);
 	g_free(str);
 	skinlist = g_list_sort(skinlist, skinlist_compare_func);

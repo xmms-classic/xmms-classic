@@ -18,6 +18,7 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
 #include "xmms.h"
+#include "libxmms/xmms_paths.h"
 
 #include <dlfcn.h>
 
@@ -86,6 +87,7 @@ static int vislist_compare_func(const void *a, const void *b)
 void init_plugins(void)
 {
 	char *dir, *temp, *temp2;
+	const char *plugin_dir = XMMS_PLUGIN_DIR;
 	GList *node, *disabled_iplugin_names = NULL;
 	int dirsel = 0;
 
@@ -127,7 +129,7 @@ void init_plugins(void)
 #endif
 
 #ifdef BUILD_PLUGIN_DIR
-	if (!g_file_test(PLUGIN_DIR, G_FILE_TEST_IS_DIR))
+	if (!g_file_test(plugin_dir, G_FILE_TEST_IS_DIR))
 	{
 		while (build_plugin_dir_list[dirsel])
 		{
@@ -142,7 +144,7 @@ void init_plugins(void)
 
 	while (plugin_dir_list[dirsel])
 	{
-		dir = g_strconcat(PLUGIN_DIR, "/",
+		dir = g_strconcat(plugin_dir, "/",
 				  plugin_dir_list[dirsel++], NULL);
 		scan_plugins(dir);
 		g_free(dir);

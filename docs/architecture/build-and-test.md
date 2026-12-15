@@ -18,7 +18,7 @@ Primary sources:
 | Comment ratio guard | [`tools/check-comment-ratio.py`](../../tools/check-comment-ratio.py), [`.beads/hooks/pre-push`](../../.beads/hooks/pre-push) |
 | Build freshness | [`tools/ensure-build.sh`](../../tools/ensure-build.sh), [`.beads/hooks/post-merge`](../../.beads/hooks/post-merge), [`.beads/hooks/post-checkout`](../../.beads/hooks/post-checkout), [`.beads/hooks/post-rewrite`](../../.beads/hooks/post-rewrite) |
 | File length guard | [`tools/check-file-length.py`](../../tools/check-file-length.py), [`tools/file-length-baseline.txt`](../../tools/file-length-baseline.txt) |
-| Packaging | [`packaging/debian/`](../../packaging/debian), [`snap/snapcraft.yaml`](../../snap/snapcraft.yaml), [`tools/build-deb.sh`](../../tools/build-deb.sh), [`tools/build-snap.sh`](../../tools/build-snap.sh), [`tools/check-snap.sh`](../../tools/check-snap.sh) |
+| Packaging | [`packaging/debian/`](../../packaging/debian), [`snap/snapcraft.yaml`](../../snap/snapcraft.yaml), [`tools/build-deb.sh`](../../tools/build-deb.sh), [`tools/build-snap.sh`](../../tools/build-snap.sh), [`tools/check-snap.sh`](../../tools/check-snap.sh), [`tools/build-appimage.sh`](../../tools/build-appimage.sh), [`tools/check-appimage.sh`](../../tools/check-appimage.sh) |
 | CI | [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) |
 | Release tools | [`tools/check-release-version.sh`](../../tools/check-release-version.sh), `extract-release-notes.sh` |
 
@@ -63,6 +63,7 @@ flowchart TB
     MAKE --> DIST[make dist / distcheck]
     MAKE --> DEB[make deb]
     MAKE --> SNAP[make snap / check-snap]
+    MAKE --> APPIMAGE[make appimage / check-appimage]
 ```
 
 ### Build freshness after merges
@@ -176,6 +177,7 @@ flowchart LR
 | Test | Focus |
 | --- | --- |
 | `test-xentry` | `libxmms` entry word-motion / UTF-8 |
+| `test-xmms-paths` | packaged runtime path override fallback and override logic |
 | `test-filebrowser` | file browser helpers in `xmms/util_filebrowser.c` |
 | `test-font-load` | font fallback helpers |
 | `test-popup-position` | menu/popup coordinate helpers (needs X11) |
@@ -340,14 +342,22 @@ flowchart LR
 | --- | --- |
 | `packaging/debian/` | `control`, `rules`, `.install` files for `xmms` and `libxmms-dev` |
 | `tools/build-deb.sh` | Helper invoked via `make deb` |
+| `tools/build-appimage.sh` | Builds the self-contained Ubuntu 24.04 amd64 AppImage from the source archive, invoked via `make appimage` |
+| `tools/check-appimage.sh` | Gates the AppImage payload, relocatable path overrides, and `AppRun --version`, invoked via `make check-appimage` |
+| `libxmms/xmms_paths.h` | Runtime `XMMS_PLUGIN_DIR`, `XMMS_DATA_DIR`, and `XMMS_LOCALE_DIR` overrides used by packaged builds such as the AppImage |
 | `packaging/xmms.desktop` | Desktop entry metadata |
 | `packaging/icons/hicolor/` | Themed launcher icons for the desktop entry, generated from `xmms/app-icon.png` by `tools/generate-app-icon.py` |
 | `site/` + `tools/build-site.sh` | The website at <https://xmms-classic.github.io>: the page, plus the icon and the window captures copied in from their canonical files |
-| `.github/workflows/release-linux-packages.yml` | Manual Linux Mint 22.3 + Ubuntu 26.04 package builds and draft Release assembly |
+| `.github/workflows/release-linux-packages.yml` | Manual Ubuntu 24.04 LTS package, AppImage, and snap builds with draft Release assembly |
 | `.github/workflows/pages.yml` | Assembles the website and publishes it to `xmms-classic/xmms-classic.github.io` |
 
 Debian packages are a **distribution** concern; runtime architecture does not
-change when installed from deb vs `make install`.
+change when installed from deb vs `make install`. The AppImage build configures
+the same source archive with `--prefix=/usr`, strips development and static
+files, bundles runtime library closure plus GTK 4 data, fonts, plugins,
+gdk-pixbuf loaders, GLib schemas, and ALSA configuration, leaves glibc and the
+host graphics/Wayland driver stack to the system, and exports the `XMMS_*` path
+overrides from `AppRun`.
 
 ---
 
@@ -355,24 +365,27 @@ change when installed from deb vs `make install`.
 
 [`.github/workflows/release-linux-packages.yml`](../../.github/workflows/release-linux-packages.yml)
 is manually dispatched on a matching annotated version tag. It validates that
-tag before running a two-target matrix in digest-pinned Linux Mint 22.3 Zena
-and Ubuntu 26.04 Resolute amd64 containers:
+tag before running a digest-pinned Ubuntu 24.04 LTS Noble amd64 package build,
+an Ubuntu 24.04 AppImage build, and an Ubuntu 24.04 strict core24 snap build:
 
 ```mermaid
 flowchart TB
     M["workflow_dispatch + SemVer tag"] --> TAG[Validate annotated tag on main]
-    TAG --> MINT[Build / install-test Mint packages]
-    TAG --> UBUNTU[Build / install-test Ubuntu packages]
-    MINT --> MINTART[Upload Mint artifact]
-    UBUNTU --> UBUNTUART[Upload Ubuntu artifact]
-    MINTART --> FANIN[Download and re-verify checksums]
-    UBUNTUART --> FANIN
-    FANIN --> ASSEMBLE[Assemble packages, source, notes, and metadata]
+    TAG --> UBUNTU[Build / install-test Ubuntu 24.04 DEBs]
+    TAG --> APPIMAGE[Build and gate Ubuntu 24.04 AppImage]
+    TAG --> SNAP[Pack and gate core24 snap]
+    UBUNTU --> UBUNTUART[Upload DEB + source artifact]
+    APPIMAGE --> APPART[Upload AppImage artifact]
+    SNAP --> SNAPART[Upload snap artifact]
+    UBUNTUART --> FANIN[Download and re-verify checksums]
+    APPART --> FANIN
+    SNAPART --> FANIN
+    FANIN --> ASSEMBLE[Assemble packages, source, AppImage, snap, notes, and metadata]
     ASSEMBLE --> DRAFT[Create or resume draft GitHub Release]
 ```
 
 Build and validation jobs use read-only repository permissions and immutable
-pins for both container images and GitHub actions. `make deb` remains the only
+pins for the container image and GitHub actions. `make deb` remains the only
 package build entry point, so local and hosted builds share recipes and tests.
 Only the final fan-in job receives `actions: read` and `contents: write`; it
 cannot alter a published Release and never publishes a draft automatically.

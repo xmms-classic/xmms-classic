@@ -5,6 +5,7 @@
 #include "config.h"
 #include "i18n.h"
 #include "libxmms/visclient.h"
+#include "libxmms/xmms_paths.h"
 #include "libxmms/xmmsctrl.h"
 #include "frame_poll.h"
 #include "vis_host.h"
@@ -243,7 +244,7 @@ int main(int argc, char **argv)
 	};
 
 	setlocale(LC_ALL, "");
-	bindtextdomain(PACKAGE, LOCALEDIR);
+	bindtextdomain(PACKAGE, XMMS_LOCALE_DIR);
 	textdomain(PACKAGE);
 
 	context = g_option_context_new(NULL);

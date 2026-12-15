@@ -7,6 +7,24 @@ annotated `v*` tag. Publishing the draft is a manual maintainer decision after
 its notes and artifacts have been reviewed. Publishing the snap to the Snap
 Store is a second manual dispatch after the release is public.
 
+## Versioning and tag policy
+
+XMMS Classic uses its own [Semantic Versioning](https://semver.org/) line
+starting at `0.1.0`. Upstream XMMS 1.2.11 is the preservation baseline and
+provenance, not part of that version sequence. Before 1.0.0, PATCH releases carry
+fixes and MINOR releases carry features or breaking changes; 1.0.0 is a
+deliberate later statement of stability.
+
+Tags and versions are mutable until their GitHub Release is published. Before
+publication a maintainer may delete or force-update an unpublished release tag,
+reuse the version for a corrected candidate, and replace draft notes or assets.
+After publication the tag, version, release notes, and assets are immutable; a
+fix gets a new release version instead.
+
+Unpublished release tags are the documented exception to the project rules
+against deleting release tags and force-pushing. Branches, shared history, and
+published releases remain immutable.
+
 ## Release lifecycle
 
 ```text
@@ -15,7 +33,8 @@ pull requests -> main
              -> release gates on a pristine export of the commit
              -> merge, then annotated vVERSION tag on main
              -> manual dispatch of "Linux packages and release" on the tag
-             -> Linux Mint 22.3 + Ubuntu 26.04 package builds (lintian, tests)
+             -> Ubuntu 24.04 LTS amd64 DEB build (lintian, tests)
+             -> self-contained Ubuntu 24.04 amd64 AppImage build and gate
              -> strict core24 snap pack and gate on Ubuntu 24.04
              -> draft GitHub Release
              -> manual review, install tests, publication
@@ -24,8 +43,8 @@ pull requests -> main
 
 ## 1. Prepare the release branch
 
-Pick a SemVer `MAJOR.MINOR.PATCH` version, branch from an up-to-date `main`
-(`release/VERSION`), and commit exactly three changes:
+Pick the next SemVer `MAJOR.MINOR.PATCH` version, branch from an up-to-date
+`main` (`release/VERSION`), and prepare the release metadata:
 
 1. the version in `configure.in` (`AM_INIT_AUTOMAKE`);
 2. the same version in the shipped generated `configure` (its single
@@ -33,10 +52,12 @@ Pick a SemVer `MAJOR.MINOR.PATCH` version, branch from an up-to-date `main`
 3. `CHANGELOG.md`'s `[Unreleased]` content folded into a dated `[VERSION]`
    entry, with a fresh empty `[Unreleased]` above it.
 
-The legacy Autotools stack cannot be regenerated unchanged with modern
-`autoreconf`; update the narrowly scoped generated version fields rather than
-committing a broad regeneration. The edited `configure` line is verifiable
-against a real regeneration: `autoconf -o /tmp/configure.check`, then compare.
+Release-specific tooling, packaging, and documentation changes may travel in
+the same release branch pull request. The legacy Autotools stack cannot be
+regenerated unchanged with modern `autoreconf`; update the narrowly scoped
+generated version fields rather than committing a broad regeneration. The
+edited `configure` line is verifiable against a real regeneration:
+`autoconf -o /tmp/configure.check`, then compare.
 
 Validate the metadata and open the pull request:
 
@@ -79,9 +100,18 @@ make \
   DEB_SOURCE_ARCHIVE="$PWD/xmms-$VERSION.tar.gz" \
   DEB_OUTPUT_DIR="$PWD/deb-artifacts" \
   deb
+make appimage
+make check-appimage
 make snap
 make check-snap
 ```
+
+`make appimage` builds a self-contained amd64 AppImage from the source archive
+on an Ubuntu 24.04 host, or inside an `ubuntu:24.04` container with podman or
+docker elsewhere. `make check-appimage` verifies the exact artifact name,
+type-2 AppImage header, bundled plugins, fonts, and runtime libraries, the
+desktop entry, relocatable path overrides, and `AppRun --version`. It carries no
+self-update metadata.
 
 `make snap` runs `snapcraft pack --destructive-mode` on an Ubuntu 24.04 host;
 on a different Ubuntu release it builds inside an `ubuntu:24.04` container
@@ -100,9 +130,10 @@ git push origin "v$VERSION"
 
 A release tag must be annotated, use the exact `vMAJOR.MINOR.PATCH` form,
 point at a `main` commit, match `configure.in` and `configure`, and have
-exactly one non-empty `CHANGELOG.md` entry. Treat a pushed tag as final: if a
-release step fails afterwards, prepare a new patch version rather than moving
-the tag.
+exactly one non-empty `CHANGELOG.md` entry. Until the GitHub Release is
+published, a tag and version may be deleted or force-updated to repair a
+candidate; after publication they are immutable, so prepare a new version
+rather than moving a published tag.
 
 Then dispatch **Linux packages and release** on that tag:
 
@@ -114,11 +145,16 @@ Its first job repeats the tag checks above and fails closed on any mismatch.
 
 ## 4. Packages and the draft Release
 
-The workflow builds in digest-pinned Linux Mint 22.3 Zena and Ubuntu 26.04
-Resolute amd64 containers. Each target builds the source archive, builds both
-DEBs, runs lintian and the Xvfb-backed package tests through `make deb`,
-installs both packages, and checks `xmms --version` plus the development
-headers. The Mint artifact also carries the canonical source archive.
+The workflow builds in a digest-pinned Ubuntu 24.04 LTS Noble amd64 container.
+The package job builds the source archive, builds both DEBs, runs lintian and
+the Xvfb-backed package tests through `make deb`, installs both packages, and
+checks `xmms --version` plus the development headers. Its artifact carries the
+canonical source archive for the release.
+
+The `build-appimage` job builds the self-contained amd64 AppImage from a clean
+source tarball on `ubuntu-24.04` using the same `tools/build-appimage.sh` and
+`tools/check-appimage.sh` the repository uses locally. It verifies
+`xmms-classic_<version>_amd64.AppImage` and uploads it as an artifact.
 
 The `build-snap` job builds the strict core24 snap from the tagged source using
 the same `tools/build-snap.sh` and `tools/check-snap.sh` the repository uses
@@ -127,8 +163,9 @@ locally. It runs on `ubuntu-24.04`, verifies
 
 Once release validation and all build jobs succeed, the final job re-verifies
 the checksums and creates a draft GitHub Release named `XMMS Classic $VERSION`,
-containing four DEBs, the source archive, the `.snap`, release notes,
-per-target metadata and checksums, and a release-level `SHA256SUMS`.
+containing the two Ubuntu 24.04 DEBs, the source archive, the `.AppImage`, the
+`.snap`, release notes, per-target metadata and checksums, and a release-level
+`SHA256SUMS`.
 
 Rerunning the workflow on the same tag repairs an existing draft and replaces
 its assets. It refuses to touch a published Release.
@@ -140,11 +177,13 @@ Before publishing the draft:
 1. confirm the tag and displayed version;
 2. read the extracted release notes;
 3. download the source archive and verify `SHA256SUMS`;
-4. install and smoke-test each package pair on its named distribution;
-5. sideload the snap (`sudo snap install --dangerous
+4. install and smoke-test the Ubuntu 24.04 package pair on Ubuntu 24.04;
+5. run the AppImage (`./xmms-classic_<version>_amd64.AppImage --version`) and
+   smoke-test it;
+6. sideload the snap (`sudo snap install --dangerous
    xmms-classic_<version>_amd64.snap`) and smoke-test it; and
-6. confirm release validation, both package jobs, and the snap job succeeded
-   for the tagged commit on `main`.
+7. confirm release validation, the Ubuntu package job, the AppImage job, and the
+   snap job succeeded for the tagged commit on `main`.
 
 Then publish the draft. Publication is permanent: the tag, notes, and all
 assets become release history and are never replaced. Delete the short-lived
@@ -187,12 +226,13 @@ dashboard, not in git.
 
 ## Rollback and hotfixes
 
-A GitHub Release is immutable release history, not a deployment that can be
-rolled back. If a published artifact is defective: mark it in the release
-notes, branch from the maintained commit, prepare and test a new patch
-version, and publish it through this same process. For a bad snap revision,
-close the faulty revision on the affected channel and publish the new patch
-version; do not rewrite release assets.
+A published GitHub Release is immutable release history, not a deployment that
+can be rolled back. If a published artifact is defective: mark it in the release
+notes, branch from the maintained commit, prepare and test a new patch version,
+and publish it through this same process. For a bad snap revision, close the
+faulty revision on the affected channel and publish the new patch version; do
+not rewrite release assets. An unpublished release tag may instead be deleted or
+force-updated and its version reused before publication, as described above.
 
 ## Environment caveats
 
@@ -212,18 +252,20 @@ version; do not rewrite release assets.
 
 The package workflow
 ([`.github/workflows/release-linux-packages.yml`](../.github/workflows/release-linux-packages.yml))
-pins the
-[Linux Mint](https://hub.docker.com/r/linuxmintd/mint22.3-amd64) and
-[Ubuntu](https://hub.docker.com/_/ubuntu) container images by manifest digest,
-dispatches only on tags, and keeps build jobs read-only; the final job alone
-receives `contents: write`. Draft assembly uses the pinned GitHub artifact
-actions and `gh release create --verify-tag --draft`. The snap publish workflow
-is [`.github/workflows/snap-publish.yml`](../.github/workflows/snap-publish.yml);
+pins the Ubuntu 24.04 LTS [Ubuntu](https://hub.docker.com/_/ubuntu) container
+image by manifest digest, dispatches only on tags, and keeps build jobs
+read-only; the final job alone receives `contents: write`. Draft assembly uses
+the pinned GitHub artifact actions and `gh release create --verify-tag --draft`.
+The snap publish workflow is
+[`.github/workflows/snap-publish.yml`](../.github/workflows/snap-publish.yml);
 the recipe is [`snap/snapcraft.yaml`](../snap/snapcraft.yaml), with
 [`tools/build-snap.sh`](../tools) and [`tools/check-snap.sh`](../tools) for
-local packing and gating (ADR 0008). Release tooling lives in
+local packing and gating (ADR 0008). The AppImage builders are
+[`tools/build-appimage.sh`](../tools) and
+[`tools/check-appimage.sh`](../tools). Release tooling lives in
 [`tools/`](../tools) (`check-release-version.sh`, `extract-release-notes.sh`,
-`build-deb.sh`) and is covered by
-[`tests/test-release-tools.sh`](../tests/test-release-tools.sh). Package
+`build-deb.sh`, `build-appimage.sh`) and is covered by
+[`tests/test-release-tools.sh`](../tests/test-release-tools.sh) and
+[`tests/test-package-recipes.sh`](../tests/test-package-recipes.sh). Package
 recipes follow the official
 [Debian maintainer reference](https://www.debian.org/doc/manuals/debmake-doc/).

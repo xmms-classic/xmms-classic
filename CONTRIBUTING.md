@@ -66,8 +66,17 @@ make snap
 make check-snap
 ```
 
-The recipe lives in `snap/snapcraft.yaml`; releasing and publishing are
-covered in [docs/releases.md](docs/releases.md).
+The recipe lives in `snap/snapcraft.yaml`. On Ubuntu 24.04 (or inside an
+`ubuntu:24.04` container via podman or docker elsewhere), build and gate the
+self-contained amd64 AppImage with:
+
+```sh
+make appimage
+make check-appimage
+```
+
+Releasing and publishing are covered in
+[docs/releases.md](docs/releases.md).
 
 ## C static analysis
 

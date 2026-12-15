@@ -74,26 +74,16 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - target_id: linuxmint
-            target_name: Linux Mint 22.3
-            target_release: "22.3"
-            target_codename: zena
-            image: linuxmintd/mint22.3-amd64@sha256:f71f1a261ef2957022ae74ad2b89ebbc8fcb2f25e40d8d7cdb599aa9e2748a8e
-            deb_distribution: zena
-            deb_revision: 1~linuxmint22.3
-            asset_suffix: linuxmint22.3
+          - target_id: ubuntu
+            target_name: Ubuntu 24.04 LTS
+            target_release: "24.04"
+            target_codename: noble
+            image: ubuntu@sha256:261d8cb462e9e7dba34577fd5e443220b1d9cc650157958bbab4523a5c5124e2
+            deb_distribution: noble
+            deb_revision: 1~ubuntu24.04
+            asset_suffix: ubuntu24.04
             expected_libc: "2.39"
             carry_source: true
-          - target_id: ubuntu
-            target_name: Ubuntu 26.04
-            target_release: "26.04"
-            target_codename: resolute
-            image: ubuntu@sha256:7c2884fd32770fc6c173b78e0dc2278a2851d89f5447919edbc45475ac55dd6a
-            deb_distribution: resolute
-            deb_revision: 1~ubuntu26.04
-            asset_suffix: ubuntu26.04
-            expected_libc: "2.43"
-            carry_source: false
     container:
       image: ${{ matrix.image }}
       options: --security-opt seccomp=unconfined
@@ -119,16 +109,6 @@ jobs:
         run: |
           set -euo pipefail
           case "${TARGET_ID}" in
-            linuxmint)
-              mint_sources=/etc/apt/sources.list.d/official-package-repositories.list
-              test -r "${mint_sources}"
-              awk -v codename="${TARGET_CODENAME}" '
-                $1 == "deb" &&
-                $2 ~ /^https?:\/\/packages\.linuxmint\.com\/?$/ &&
-                $3 == codename { found = 1 }
-                END { exit !found }
-              ' "${mint_sources}"
-              ;;
             ubuntu)
               test -r /etc/os-release
               # shellcheck disable=SC1091
@@ -351,9 +331,113 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
+  build-appimage:
+    name: AppImage amd64
+    needs: [validate-release]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Check out selected ref
+        # actions/checkout v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Install AppImage build dependencies
+        shell: bash
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            adwaita-icon-theme \
+            binutils \
+            build-essential \
+            ca-certificates \
+            curl \
+            desktop-file-utils \
+            file \
+            fonts-dejavu-core \
+            gettext \
+            libasound2-dev \
+            libegl-dev \
+            libgl-dev \
+            libglib2.0-bin \
+            libgtk-4-dev \
+            libmikmod-dev \
+            libsm-dev \
+            libvorbis-dev \
+            libwayland-dev \
+            libx11-dev \
+            libxext-dev \
+            libxxf86vm-dev \
+            librsvg2-common \
+            pkg-config \
+            shared-mime-info \
+            xfonts-base \
+            xfonts-utils \
+            zlib1g-dev
+
+      - name: Validate requested release version
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          tools/check-release-version.sh "${VERSION}"
+
+      - name: Build clean source archive and AppImage
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          touch aclocal.m4 configure config.h.in Makefile.in
+          touch libxmms/aclocal.m4 libxmms/configure \
+            libxmms/config.h.in libxmms/Makefile.in
+          ./configure
+          make dist-gzip
+          tools/build-appimage.sh "${VERSION}" \
+            "${GITHUB_WORKSPACE}/xmms-${VERSION}.tar.gz" \
+            "${GITHUB_WORKSPACE}/appimage-artifacts" \
+            "${GITHUB_WORKSPACE}"
+
+      - name: Check the AppImage payload
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          tools/check-appimage.sh "${GITHUB_WORKSPACE}" \
+            "${GITHUB_WORKSPACE}/appimage-artifacts"
+
+      - name: Name and checksum AppImage artifact
+        shell: bash
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          appimage="appimage-artifacts/xmms-classic_${VERSION}_amd64.AppImage"
+          test -f "${appimage}"
+          mkdir -p release-artifacts
+          cp "${appimage}" release-artifacts/
+          (
+            cd release-artifacts
+            sha256sum "xmms-classic_${VERSION}_amd64.AppImage" > APPIMAGE-SHA256SUMS
+            sha256sum --check APPIMAGE-SHA256SUMS
+          )
+
+      - name: Upload AppImage artifact
+        # actions/upload-artifact v7.0.1
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: xmms-${{ inputs.version }}-appimage-amd64
+          path: release-artifacts/*
+          if-no-files-found: error
+          retention-days: 30
+
   create-release:
     name: Create draft GitHub Release
-    needs: [validate-release, build-package, build-snap]
+    needs: [validate-release, build-package, build-snap, build-appimage]
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
@@ -371,19 +455,19 @@ jobs:
           name: xmms-${{ inputs.version }}-release-inputs
           path: staging/release-inputs
 
-      - name: Download Linux Mint packages
-        # actions/download-artifact v8.0.1
-        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
-        with:
-          name: xmms-${{ inputs.version }}-linuxmint22.3-amd64
-          path: staging/linuxmint22.3
-
       - name: Download Ubuntu packages
         # actions/download-artifact v8.0.1
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
         with:
-          name: xmms-${{ inputs.version }}-ubuntu26.04-amd64
-          path: staging/ubuntu26.04
+          name: xmms-${{ inputs.version }}-ubuntu24.04-amd64
+          path: staging/ubuntu24.04
+
+      - name: Download AppImage
+        # actions/download-artifact v8.0.1
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c
+        with:
+          name: xmms-${{ inputs.version }}-appimage-amd64
+          path: staging/appimage
 
       - name: Download snap package
         # actions/download-artifact v8.0.1
@@ -396,32 +480,31 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for target in linuxmint22.3 ubuntu26.04; do
-            (
-              cd "staging/${target}"
-              sha256sum --check PACKAGES-SHA256SUMS
-              sha256sum --check SHA256SUMS
-            )
-          done
+          (
+            cd staging/ubuntu24.04
+            sha256sum --check PACKAGES-SHA256SUMS
+            sha256sum --check SHA256SUMS
+          )
+          (
+            cd staging/appimage
+            sha256sum --check APPIMAGE-SHA256SUMS
+          )
           (
             cd staging/snap
             sha256sum --check SNAP-SHA256SUMS
           )
 
           mkdir -p release-assets
-          cp staging/linuxmint22.3/*.deb release-assets/
-          cp staging/ubuntu26.04/*.deb release-assets/
-          cp "staging/linuxmint22.3/xmms-${VERSION}.tar.gz" release-assets/
+          cp staging/ubuntu24.04/*.deb release-assets/
+          cp "staging/ubuntu24.04/xmms-${VERSION}.tar.gz" release-assets/
+          cp "staging/appimage/xmms-classic_${VERSION}_amd64.AppImage" \
+            release-assets/
           cp staging/snap/xmms-classic_${VERSION}_amd64.snap release-assets/
           cp staging/release-inputs/release-notes.md release-assets/
-          cp staging/linuxmint22.3/PACKAGE-METADATA.txt \
-            release-assets/PACKAGE-METADATA-linuxmint22.3.txt
-          cp staging/ubuntu26.04/PACKAGE-METADATA.txt \
-            release-assets/PACKAGE-METADATA-ubuntu26.04.txt
-          cp staging/linuxmint22.3/PACKAGES-SHA256SUMS \
-            release-assets/PACKAGES-SHA256SUMS-linuxmint22.3
-          cp staging/ubuntu26.04/PACKAGES-SHA256SUMS \
-            release-assets/PACKAGES-SHA256SUMS-ubuntu26.04
+          cp staging/ubuntu24.04/PACKAGE-METADATA.txt \
+            release-assets/PACKAGE-METADATA-ubuntu24.04.txt
+          cp staging/ubuntu24.04/PACKAGES-SHA256SUMS \
+            release-assets/PACKAGES-SHA256SUMS-ubuntu24.04
 
           {
             printf 'XMMS version: %s\n' "${VERSION}"
@@ -429,10 +512,10 @@ jobs:
             printf 'Source commit: %s\n' "${GITHUB_SHA}"
             printf 'Workflow run: https://github.com/%s/actions/runs/%s\n' \
               "${GITHUB_REPOSITORY}" "${GITHUB_RUN_ID}"
-            printf 'Linux Mint image: %s\n' \
-              'linuxmintd/mint22.3-amd64@sha256:f71f1a261ef2957022ae74ad2b89ebbc8fcb2f25e40d8d7cdb599aa9e2748a8e'
             printf 'Ubuntu image: %s\n' \
-              'ubuntu@sha256:7c2884fd32770fc6c173b78e0dc2278a2851d89f5447919edbc45475ac55dd6a'
+              'ubuntu@sha256:261d8cb462e9e7dba34577fd5e443220b1d9cc650157958bbab4523a5c5124e2'
+            printf 'AppImage: xmms-classic_%s_amd64.AppImage (Ubuntu 24.04, self-contained)\n' \
+              "${VERSION}"
             printf 'Snap: xmms-classic_%s_amd64.snap (strict, core24)\n' \
               "${VERSION}"
           } > release-assets/RELEASE-METADATA.txt
@@ -442,11 +525,10 @@ jobs:
             LC_ALL=C sha256sum \
               ./*.deb \
               ./*.tar.gz \
+              ./xmms-classic_*.AppImage \
               ./xmms-classic_*.snap \
-              PACKAGE-METADATA-linuxmint22.3.txt \
-              PACKAGE-METADATA-ubuntu26.04.txt \
-              PACKAGES-SHA256SUMS-linuxmint22.3 \
-              PACKAGES-SHA256SUMS-ubuntu26.04 \
+              PACKAGE-METADATA-ubuntu24.04.txt \
+              PACKAGES-SHA256SUMS-ubuntu24.04 \
               RELEASE-METADATA.txt \
               release-notes.md > SHA256SUMS
             sha256sum --check SHA256SUMS
