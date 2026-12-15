@@ -234,7 +234,7 @@ static GtkWidget *build_options_page(PrefsOptions *options)
 						  1, 0);
 	gtk_box_append(GTK_BOX(row), options->mouse_spin);
 	gtk_box_append(GTK_BOX(box), row);
-	option_to_box(options, "eq_doublesize_linked", _("Equalizer doublesize linked"), box);
+	option_to_box(options, "eq_doublesize_linked", _("Equalizer enlargement linked"), box);
 
 	box = section_new(page, _("Playlist and file names"));
 	option_to_box(options, "convert_%20", _("Convert %20 to space"), box);

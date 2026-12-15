@@ -173,31 +173,35 @@ the window's data and callbacks, so callers no longer pick these rules one flag
 at a time.
 
 Window positions, visibility, shade mode, and the skin scale live in
-**`Config cfg`** ([`main.h`](../../xmms/main.h)) and are saved on exit
-(`doublesize` persists as "scaled vs 1x"). `window_scale` records the
-integer scale that produced the saved window coordinates, so a relaunch at a
-different scale converts them before the dock group is resnapped. Before the
-windows are
-created, `main.c` computes a startup skin scale (`startup_skin_scale()`):
-an explicit `skin_scale` coefficient in the config wins; otherwise the
-strongest automatic signal decides — the display resolution relative to
-the QHD baseline (`util_skin_scale_for_display()`, 2560x1440 = 1x,
+**`Config cfg`** ([`main.h`](../../xmms/main.h)) and are saved on exit.
+`cfg.skin_enlarge` persists the user's choice to enlarge the windows one
+step above the baseline; `cfg.skin_scale` persists an explicit baseline
+coefficient. `window_scale` records the integer scale that produced the
+saved window coordinates, so a relaunch at a different scale converts them
+before the dock group is resnapped. Before the windows are created, `main.c`
+computes the baseline scale (`startup_skin_scale()`): an explicit
+`skin_scale` coefficient wins; otherwise `skin_autoscale` (default TRUE)
+uses the strongest automatic signal — display resolution relative to the
+QHD baseline (`util_skin_scale_for_display()`, 2560x1440 = 1x,
 3840x2160 = 2x, 7680x4320 = 3x) versus `Xft.dpi` from the X
 `RESOURCE_MANAGER` property (`util_get_xft_dpi()`), for HiDPI desktops
-whose compositors leave XWayland unscaled. `cfg.doublesize` holds the
-extra scale factor (0 = 1x, 1 = 2x, 2 = 3x); every skinned window draws
-its widgets at 1x into a cairo surface that the window's draw callback
-scales with `cairo_scale()`, and input handlers divide event coordinates
-back by `util_to_logical_scale()`, the logical size of one skin pixel,
-so a click lands on the widget under it. The decision is
-authoritative in both directions when a signal exists (scale 2 or 3
-doubles/triples the windows before creation; scale 1 clears a stale
-scaled state saved by an earlier session). Only `skin_autoscale=FALSE`
-with no `skin_scale` override honors the persisted bit unchanged.
-`skin_autoscale` (default TRUE) opts out of the automatic signals
-persistently, while an explicit `skin_scale` value is honored
-regardless. The Ctrl+D / DoubleSize toggle switches between 1x and the
-session's chosen scale for the running session.
+whose compositors leave XWayland unscaled. With autoscale disabled and no
+`skin_scale` override, the legacy `doublesize` bit supplies a 2x baseline.
+`cfg.skin_baseline_scale` holds the resulting 1×–3× baseline, and
+`cfg.doublesize` holds the derived effective extra scale factor (0 = 1x,
+1 = 2x, 2 = 3x): the baseline plus one step when `skin_enlarge` is set and
+the 3× cap allows it. Every skinned window draws its widgets at 1x into a
+cairo surface that the window's draw callback scales with `cairo_scale()`,
+and input handlers divide event coordinates back by
+`util_to_logical_scale()`, the logical size of one skin pixel, so a click
+lands on the widget under it. A fresh install seeds `skin_autoscale=TRUE`,
+`skin_scale=0`, and `skin_enlarge=FALSE`, so it starts at the autoscale
+baseline with the toggle unchecked. The Ctrl+D / Options size toggle
+switches the relative enlargement: it is labelled Double size at a 1×
+baseline and Triple size at a 2× baseline, and is shown disabled as Maximum
+size at 3×. Existing autoscale configs ignore the saved legacy `doublesize`
+bit for the toggle, while the `skin_autoscale=FALSE` opt-out path keeps
+reading it as its baseline.
 
 The three skinned windows are registered with **`dock.c`** so they can snap
 together and move as a group — that is UI chrome only; it does not affect

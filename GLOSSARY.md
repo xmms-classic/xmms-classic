@@ -53,3 +53,19 @@ _Avoid_: external visualizer
 A visualizer plugin loaded and rendered inside the vis client, in a
 window of the vis client's own, rather than inside the player core.
 _Avoid_: xmms-vis plugin (process name), external visualizer plugin
+
+**Skin scale**:
+The integer multiplier (1×–3×) applied to skinned window layout, drawing,
+and hit regions.
+_Avoid_: zoom, resolution
+
+**Baseline scale**:
+The skin scale selected from an explicit user setting or the display's
+resolution and DPI. It is the size skinned windows use unless the user
+deliberately enlarges them.
+_Avoid_: default double size, normal mode
+
+**Enlarged windows**:
+The state where skinned windows use one skin-scale step above the
+baseline scale.
+_Avoid_: double-size mode

@@ -1,5 +1,8 @@
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
+#include <X11/extensions/XTest.h>
+#include <X11/extensions/shape.h>
+#include <X11/keysym.h>
 #include <glib.h>
 #include <glib/gstdio.h>
 #include <string.h>
@@ -38,6 +41,22 @@
 	"playlist_height=232\n" \
 	"skin_scale=2.0\n" \
 	"window_scale=2\n" \
+	"save_window_position=TRUE\n" \
+	"playlist_visible=TRUE\n" \
+	"equalizer_visible=TRUE\n"
+
+#define SINGLE_SCALE_CONFIG \
+	"[xmms]\n" \
+	"player_x=20\n" \
+	"player_y=20\n" \
+	"equalizer_x=295\n" \
+	"equalizer_y=20\n" \
+	"playlist_x=20\n" \
+	"playlist_y=136\n" \
+	"playlist_width=300\n" \
+	"playlist_height=232\n" \
+	"skin_scale=1.0\n" \
+	"skin_autoscale=FALSE\n" \
 	"save_window_position=TRUE\n" \
 	"playlist_visible=TRUE\n" \
 	"equalizer_visible=TRUE\n"
@@ -154,6 +173,50 @@ static void stop_fixture(Fixture *f)
 	g_free(f->display_name);
 }
 
+static void send_ctrl_d(Display *display, Window window)
+{
+	KeyCode control, d;
+
+	XSetInputFocus(display, window, RevertToParent, CurrentTime);
+	control = XKeysymToKeycode(display, XK_Control_L);
+	d = XKeysymToKeycode(display, XK_d);
+	XTestFakeKeyEvent(display, control, True, CurrentTime);
+	XTestFakeKeyEvent(display, d, True, CurrentTime);
+	XTestFakeKeyEvent(display, d, False, CurrentTime);
+	XTestFakeKeyEvent(display, control, False, CurrentTime);
+	XSync(display, False);
+}
+
+static void assert_size_hints(Display *display, Window window, gint width,
+			      gint height)
+{
+	XSizeHints hints;
+	long supplied = 0;
+
+	g_assert_true(XGetWMNormalHints(display, window, &hints, &supplied));
+	g_assert_true(hints.flags & PMinSize);
+	g_assert_true(hints.flags & PMaxSize);
+	g_assert_cmpint(hints.min_width, ==, width);
+	g_assert_cmpint(hints.max_width, ==, width);
+	g_assert_cmpint(hints.min_height, ==, height);
+	g_assert_cmpint(hints.max_height, ==, height);
+}
+
+static gint shape_width(Display *display, Window window)
+{
+	XRectangle *rects;
+	gint count = 0, ordering = 0, width = 0, i;
+
+	rects = XShapeGetRectangles(display, window, ShapeBounding, &count,
+				    &ordering);
+	if (!rects)
+		return 0;
+	for (i = 0; i < count; i++)
+		width = MAX(width, rects[i].x + rects[i].width);
+	XFree(rects);
+	return width;
+}
+
 static void click_shade(Fixture *f, const WindowBox *main_box)
 {
 	gint scale = main_box->width / 275;
@@ -210,6 +273,41 @@ static void test_shade_toggle_keeps_device_size(void)
 	stop_fixture(&f);
 }
 
+static void test_enlarge_updates_shape_masks(void)
+{
+	Fixture f;
+	WindowBox main_box, eq_box, playlist_box;
+
+	start_fixture(&f, SINGLE_SCALE_CONFIG);
+	wait_for_layout(&f, &main_box, &eq_box, &playlist_box);
+	g_assert_cmpint(main_box.width, ==, 275);
+	assert_size_hints(f.display, f.main_window, 275, 116);
+	assert_size_hints(f.display, f.eq_window, 275, 116);
+	g_assert_cmpint(shape_width(f.display, f.main_window), ==, 275);
+	g_assert_cmpint(shape_width(f.display, f.eq_window), ==, 275);
+
+	send_ctrl_d(f.display, f.main_window);
+	wait_for_layout(&f, &main_box, &eq_box, &playlist_box);
+	g_assert_cmpint(test_unexpected_x_error, ==, 0);
+	g_assert_cmpint(main_box.width, ==, 550);
+	g_assert_cmpint(eq_box.width, ==, 550);
+	assert_size_hints(f.display, f.main_window, 550, 232);
+	assert_size_hints(f.display, f.eq_window, 550, 232);
+	assert_size_hints(f.display, f.playlist_window, 600, 464);
+	g_assert_cmpint(shape_width(f.display, f.main_window), ==, 550);
+	g_assert_cmpint(shape_width(f.display, f.eq_window), ==, 550);
+
+	send_ctrl_d(f.display, f.main_window);
+	wait_for_layout(&f, &main_box, &eq_box, &playlist_box);
+	g_assert_cmpint(test_unexpected_x_error, ==, 0);
+	g_assert_cmpint(main_box.width, ==, 275);
+	assert_size_hints(f.display, f.main_window, 275, 116);
+	assert_size_hints(f.display, f.eq_window, 275, 116);
+	assert_size_hints(f.display, f.playlist_window, 300, 232);
+
+	stop_fixture(&f);
+}
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
@@ -217,5 +315,7 @@ int main(int argc, char **argv)
 			test_saved_1x_positions_stay_flush);
 	g_test_add_func("/skinnedwin-layout/shade-toggle-keeps-device-size",
 			test_shade_toggle_keeps_device_size);
+	g_test_add_func("/skinnedwin-layout/enlarge-updates-shape-masks",
+			test_enlarge_updates_shape_masks);
 	return g_test_run();
 }

@@ -36,9 +36,18 @@ void mainwin_raise_widget(GtkWidget * widget)
 			     GDK_SURFACE_XID(surface));
 }
 
-void set_doublesize(gboolean ds)
+void mainwin_set_enlarged(gboolean enlarged)
 {
-	skinnedwin_set_scale_all(ds, skin_scale_target);
+	gint scale;
+
+	if (cfg.skin_baseline_scale >= XMMS_SKIN_MAX_SCALE)
+		return;
+	cfg.skin_enlarge = enlarged;
+	scale = cfg.skin_baseline_scale + (enlarged ? 1 : 0);
+	if (!playlist_font_scale_from_config)
+		cfg.playlist_font_scale =
+			util_playlist_font_scale_for_skin_scale(scale);
+	skinnedwin_set_scale_all(scale);
 }
 
 void mainwin_set_shade(gboolean shaded)

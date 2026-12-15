@@ -120,7 +120,8 @@ void menurow_button_release(GtkWidget * w, WidgetEvent * event, gpointer data)
 		mr->mr_bpushed = FALSE;
 		if (mr->mr_selected == MENUROW_ALWAYS)
 			mr->mr_always_selected = !mr->mr_always_selected;
-		if (mr->mr_selected == MENUROW_DOUBLESIZE)
+		if (mr->mr_selected == MENUROW_DOUBLESIZE &&
+		    cfg.skin_baseline_scale < XMMS_SKIN_MAX_SCALE)
 			mr->mr_doublesize_selected = !mr->mr_doublesize_selected;
 		if (mr->mr_selected != -1 && mr->mr_release_callback)
 			mr->mr_release_callback(mr->mr_selected);

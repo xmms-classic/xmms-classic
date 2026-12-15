@@ -39,7 +39,7 @@ static void mainwin_menu_append_entry(GMenu * menu,
 	GMenuItem *item;
 	gchar *action = g_strdup_printf("mw.%s", entry->id);
 
-	item = g_menu_item_new(_(entry->label), action);
+	item = g_menu_item_new(_(mainwin_menu_entry_label(entry)), action);
 	g_free(action);
 	if (entry->kind == MAINWIN_MENU_KIND_RADIO)
 		g_menu_item_set_attribute_value(item, "target",

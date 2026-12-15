@@ -23,7 +23,7 @@
 
 #include "xmms.h"
 
-void set_doublesize(gboolean ds);
+void mainwin_set_enlarged(gboolean enlarged);
 void mainwin_raise_widget(GtkWidget * widget);
 void player_apply_shade(SkinnedWindow * sw, gboolean shaded);
 void player_paint_bg(SkinnedWindow * sw, cairo_t * cr);

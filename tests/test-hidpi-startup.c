@@ -160,76 +160,60 @@ static void launch_and_measure(const gchar *config_extra, const gchar *dpi,
 			      NULL, NULL, NULL, NULL, NULL);
 }
 
-static void test_dpi_192_starts_doublesize(void)
+static void assert_measured(const gchar *config_extra, const gchar *dpi,
+			    guint expect_width, guint expect_height)
 {
 	guint width = 0, height = 0;
 
-	launch_and_measure(NULL, "192", &width, &height);
+	launch_and_measure(config_extra, dpi, &width, &height);
 	g_assert_cmpint(test_unexpected_x_error, ==, 0);
-	g_assert_cmpuint(width, ==, DOUBLE_SIZE_WIDTH);
-	g_assert_cmpuint(height, ==, DOUBLE_SIZE_HEIGHT);
+	g_assert_cmpuint(width, ==, expect_width);
+	g_assert_cmpuint(height, ==, expect_height);
+}
+
+static void test_dpi_192_starts_doublesize(void)
+{
+	assert_measured(NULL, "192", DOUBLE_SIZE_WIDTH, DOUBLE_SIZE_HEIGHT);
 }
 
 static void test_dpi_96_matches_scale_rule(void)
 {
-	guint width = 0, height = 0;
 	gint expected = expected_startup_scale("96");
 
-	launch_and_measure(NULL, "96", &width, &height);
-	g_assert_cmpint(test_unexpected_x_error, ==, 0);
-	g_assert_cmpuint(width, ==, (guint) expected * SINGLE_SIZE_WIDTH);
-	g_assert_cmpuint(height, ==, (guint) expected * SINGLE_SIZE_HEIGHT);
+	assert_measured(NULL, "96", (guint) expected * SINGLE_SIZE_WIDTH,
+			(guint) expected * SINGLE_SIZE_HEIGHT);
 }
 
 static void test_dpi_unset_matches_scale_rule(void)
 {
-	guint width = 0, height = 0;
 	gint expected = expected_startup_scale(NULL);
 
-	launch_and_measure(NULL, NULL, &width, &height);
-	g_assert_cmpint(test_unexpected_x_error, ==, 0);
-	g_assert_cmpuint(width, ==, (guint) expected * SINGLE_SIZE_WIDTH);
-	g_assert_cmpuint(height, ==, (guint) expected * SINGLE_SIZE_HEIGHT);
+	assert_measured(NULL, NULL, (guint) expected * SINGLE_SIZE_WIDTH,
+			(guint) expected * SINGLE_SIZE_HEIGHT);
 }
 
 static void test_autoscale_opt_out_starts_single_size(void)
 {
-	guint width = 0, height = 0;
-
-	launch_and_measure("skin_autoscale=FALSE\n", "192", &width, &height);
-	g_assert_cmpint(test_unexpected_x_error, ==, 0);
-	g_assert_cmpuint(width, ==, SINGLE_SIZE_WIDTH);
-	g_assert_cmpuint(height, ==, SINGLE_SIZE_HEIGHT);
+	assert_measured("skin_autoscale=FALSE\n", "192",
+			SINGLE_SIZE_WIDTH, SINGLE_SIZE_HEIGHT);
 }
 
 static void test_skin_scale_override_pins_single_size(void)
 {
-	guint width = 0, height = 0;
-
-	launch_and_measure("skin_scale=1.0\n", "192", &width, &height);
-	g_assert_cmpint(test_unexpected_x_error, ==, 0);
-	g_assert_cmpuint(width, ==, SINGLE_SIZE_WIDTH);
-	g_assert_cmpuint(height, ==, SINGLE_SIZE_HEIGHT);
+	assert_measured("skin_scale=1.0\n", "192",
+			SINGLE_SIZE_WIDTH, SINGLE_SIZE_HEIGHT);
 }
 
 static void test_skin_scale_override_forces_doublesize(void)
 {
-	guint width = 0, height = 0;
-
-	launch_and_measure("skin_scale=1.5\n", NULL, &width, &height);
-	g_assert_cmpint(test_unexpected_x_error, ==, 0);
-	g_assert_cmpuint(width, ==, DOUBLE_SIZE_WIDTH);
-	g_assert_cmpuint(height, ==, DOUBLE_SIZE_HEIGHT);
+	assert_measured("skin_scale=1.5\n", NULL,
+			DOUBLE_SIZE_WIDTH, DOUBLE_SIZE_HEIGHT);
 }
 
 static void test_skin_scale_override_triple_size(void)
 {
-	guint width = 0, height = 0;
-
-	launch_and_measure("skin_scale=3.0\n", NULL, &width, &height);
-	g_assert_cmpint(test_unexpected_x_error, ==, 0);
-	g_assert_cmpuint(width, ==, TRIPLE_SIZE_WIDTH);
-	g_assert_cmpuint(height, ==, TRIPLE_SIZE_HEIGHT);
+	assert_measured("skin_scale=3.0\n", NULL,
+			TRIPLE_SIZE_WIDTH, TRIPLE_SIZE_HEIGHT);
 }
 
 static void run_on_private_screen(const gchar *geometry, guint *width,
@@ -285,26 +269,46 @@ static void test_resolution_8k_starts_triple_size(void)
 
 static void test_skin_scale_override_wins_over_persisted_doublesize(void)
 {
-	guint width = 0, height = 0;
-
-	launch_and_measure("skin_scale=1.0\n"
-			   "doublesize=TRUE\n", NULL, &width, &height);
-	g_assert_cmpint(test_unexpected_x_error, ==, 0);
-	g_assert_cmpuint(width, ==, SINGLE_SIZE_WIDTH);
-	g_assert_cmpuint(height, ==, SINGLE_SIZE_HEIGHT);
+	assert_measured("skin_scale=1.0\n"
+			"doublesize=TRUE\n", NULL,
+			SINGLE_SIZE_WIDTH, SINGLE_SIZE_HEIGHT);
 }
 
 static void test_autoscale_clears_persisted_doublesize(void)
 {
-	guint width = 0, height = 0;
-
-	launch_and_measure("doublesize=TRUE\n", "96", &width, &height);
-	g_assert_cmpint(test_unexpected_x_error, ==, 0);
-	g_assert_cmpuint(width, ==, SINGLE_SIZE_WIDTH);
-	g_assert_cmpuint(height, ==, SINGLE_SIZE_HEIGHT);
+	assert_measured("doublesize=TRUE\n", "96",
+			SINGLE_SIZE_WIDTH, SINGLE_SIZE_HEIGHT);
+	assert_measured("doublesize=TRUE\n", "192",
+			DOUBLE_SIZE_WIDTH, DOUBLE_SIZE_HEIGHT);
 }
 
-static void test_first_run_seeds_doublesize_config(void)
+static void test_legacy_opt_out_doublesize_is_baseline(void)
+{
+	assert_measured("skin_autoscale=FALSE\n"
+			"doublesize=TRUE\n", "192",
+			DOUBLE_SIZE_WIDTH, DOUBLE_SIZE_HEIGHT);
+}
+
+static void test_skin_enlarge_adds_one_step(void)
+{
+	assert_measured("skin_scale=1.0\n"
+			"skin_enlarge=TRUE\n", NULL,
+			DOUBLE_SIZE_WIDTH, DOUBLE_SIZE_HEIGHT);
+	assert_measured("skin_scale=1.5\n"
+			"skin_enlarge=TRUE\n", NULL,
+			TRIPLE_SIZE_WIDTH, TRIPLE_SIZE_HEIGHT);
+	assert_measured("skin_enlarge=TRUE\n", "192",
+			TRIPLE_SIZE_WIDTH, TRIPLE_SIZE_HEIGHT);
+}
+
+static void test_skin_enlarge_caps_at_triple_size(void)
+{
+	assert_measured("skin_scale=3.0\n"
+			"skin_enlarge=TRUE\n", NULL,
+			TRIPLE_SIZE_WIDTH, TRIPLE_SIZE_HEIGHT);
+}
+
+static void test_first_run_uses_autoscale_baseline(void)
 {
 	guint width = 0, height = 0;
 	gchar *config_contents = NULL;
@@ -322,16 +326,17 @@ static void test_first_run_seeds_doublesize_config(void)
 			      &config_contents, &child, &display,
 			      &main_window, &runtime_directory);
 	g_assert_cmpint(test_unexpected_x_error, ==, 0);
-	g_assert_cmpuint(width, ==, DOUBLE_SIZE_WIDTH);
-	g_assert_cmpuint(height, ==, DOUBLE_SIZE_HEIGHT);
+	g_assert_cmpuint(width, ==, SINGLE_SIZE_WIDTH);
+	g_assert_cmpuint(height, ==, SINGLE_SIZE_HEIGHT);
 
 	g_assert_nonnull(config_contents);
-	g_assert_nonnull(strstr(config_contents, "doublesize=TRUE"));
+	g_assert_nonnull(strstr(config_contents, "doublesize=FALSE"));
 	g_assert_nonnull(strstr(config_contents, "skin_autoscale=TRUE"));
+	g_assert_nonnull(strstr(config_contents, "skin_enlarge=FALSE"));
 	scale = strstr(config_contents, "skin_scale=");
 	g_assert_nonnull(scale);
 	seeded_scale = g_ascii_strtod(scale + strlen("skin_scale="), NULL);
-	g_assert_cmpfloat(seeded_scale, >=, 1.5);
+	g_assert_cmpfloat(seeded_scale, ==, 0.0);
 	g_free(config_contents);
 
 	eq_window = wait_for_window(display, "XMMS Equalizer");
@@ -344,19 +349,18 @@ static void test_first_run_seeds_doublesize_config(void)
 
 	g_assert_cmpint(eq_box.y, ==, main_box.y);
 	g_assert_cmpint(eq_box.x, ==, main_box.x + (gint) main_box.width);
-	g_assert_cmpuint(eq_box.width, ==, DOUBLE_SIZE_WIDTH);
-	g_assert_cmpuint(eq_box.height, ==, DOUBLE_SIZE_HEIGHT);
+	g_assert_cmpuint(eq_box.width, ==, SINGLE_SIZE_WIDTH);
+	g_assert_cmpuint(eq_box.height, ==, SINGLE_SIZE_HEIGHT);
 
 	g_assert_cmpint(playlist_box.x, ==, main_box.x);
 	g_assert_cmpint(playlist_box.y, ==, main_box.y + (gint) main_box.height);
-	g_assert_cmpuint(playlist_box.width, ==, 2 * DOUBLE_SIZE_WIDTH);
-	g_assert_cmpuint(playlist_box.height, ==,
-			 FIRST_RUN_PLAYLIST_HEIGHT * 2);
+	g_assert_cmpuint(playlist_box.width, ==, 2 * SINGLE_SIZE_WIDTH);
+	g_assert_cmpuint(playlist_box.height, ==, FIRST_RUN_PLAYLIST_HEIGHT);
 
 	screen_w = DisplayWidth(display, DefaultScreen(display));
 	screen_h = DisplayHeight(display, DefaultScreen(display));
-	group_w = 2 * DOUBLE_SIZE_WIDTH;
-	group_h = (SINGLE_SIZE_HEIGHT + FIRST_RUN_PLAYLIST_HEIGHT) * 2;
+	group_w = 2 * SINGLE_SIZE_WIDTH;
+	group_h = SINGLE_SIZE_HEIGHT + FIRST_RUN_PLAYLIST_HEIGHT;
 	expect_x = (screen_w - group_w) / 2;
 	expect_y = (screen_h - group_h) / 2;
 	if (expect_x < 0)
@@ -465,8 +469,14 @@ int main(int argc, char **argv)
 			test_skin_scale_override_wins_over_persisted_doublesize);
 	g_test_add_func("/hidpi-startup/autoscale-clears-persisted-doublesize",
 			test_autoscale_clears_persisted_doublesize);
-	g_test_add_func("/hidpi-startup/first-run-seeds-doublesize-config",
-			test_first_run_seeds_doublesize_config);
+	g_test_add_func("/hidpi-startup/legacy-opt-out-doublesize-is-baseline",
+			test_legacy_opt_out_doublesize_is_baseline);
+	g_test_add_func("/hidpi-startup/skin-enlarge-adds-one-step",
+			test_skin_enlarge_adds_one_step);
+	g_test_add_func("/hidpi-startup/skin-enlarge-caps-at-triple-size",
+			test_skin_enlarge_caps_at_triple_size);
+	g_test_add_func("/hidpi-startup/first-run-uses-autoscale-baseline",
+			test_first_run_uses_autoscale_baseline);
 	g_test_add_func("/hidpi-startup/gdk-scale-keeps-device-size",
 			test_gdk_scale_keeps_documented_device_size);
 	g_test_add_func("/hidpi-startup/gdk-scale-click-reaches-skin-widgets",

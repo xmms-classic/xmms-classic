@@ -45,6 +45,8 @@ static void write_first_run_config(const gchar *filename)
 			       cfg.doublesize != 0);
 	xmms_cfg_write_boolean(cfgfile, "xmms", "skin_autoscale",
 			       cfg.skin_autoscale);
+	xmms_cfg_write_boolean(cfgfile, "xmms", "skin_enlarge",
+			       cfg.skin_enlarge);
 	xmms_cfg_write_float(cfgfile, "xmms", "skin_scale", cfg.skin_scale);
 	xmms_cfg_write_file(cfgfile, filename);
 	xmms_cfg_free(cfgfile);
@@ -74,6 +76,8 @@ void read_config(void)
 	cfg.get_info_on_demand = TRUE;
 	cfg.eq_doublesize_linked = TRUE;
 	cfg.skin_autoscale = TRUE;
+	cfg.skin_enlarge = FALSE;
+	cfg.skin_baseline_scale = 1;
 	cfg.skin_scale = 0;
 	cfg.player_visible = TRUE;
 	cfg.no_playlist_advance = FALSE;
@@ -145,6 +149,7 @@ void read_config(void)
 		xmms_cfg_read_boolean(cfgfile, "xmms", "doublesize", &doublesize_flag);
 		cfg.doublesize = doublesize_flag;
 		xmms_cfg_read_boolean(cfgfile, "xmms", "skin_autoscale", &cfg.skin_autoscale);
+		xmms_cfg_read_boolean(cfgfile, "xmms", "skin_enlarge", &cfg.skin_enlarge);
 		xmms_cfg_read_float(cfgfile, "xmms", "skin_scale", &cfg.skin_scale);
 		xmms_cfg_read_boolean(cfgfile, "xmms", "autoscroll_songname", &cfg.autoscroll);
 		xmms_cfg_read_int(cfgfile, "xmms", "timer_mode", &cfg.timer_mode);
@@ -225,9 +230,10 @@ void read_config(void)
 	}
 	else
 	{
-		cfg.doublesize = 1;
+		cfg.doublesize = 0;
 		cfg.skin_autoscale = TRUE;
-		cfg.skin_scale = XMMS_DEFAULT_SKIN_SCALE;
+		cfg.skin_enlarge = FALSE;
+		cfg.skin_scale = 0;
 		cfg.equalizer_visible = TRUE;
 		cfg.playlist_visible = TRUE;
 		cfg.playlist_width = XMMS_FIRST_RUN_PLAYLIST_WIDTH;
@@ -342,8 +348,10 @@ void save_config(void)
 	xmms_cfg_write_boolean(cfgfile, "xmms", "player_visible", cfg.player_visible);
 	xmms_cfg_write_boolean(cfgfile, "xmms", "shuffle", cfg.shuffle);
 	xmms_cfg_write_boolean(cfgfile, "xmms", "repeat", cfg.repeat);
-	xmms_cfg_write_boolean(cfgfile, "xmms", "doublesize", cfg.doublesize != 0);
+	xmms_cfg_write_boolean(cfgfile, "xmms", "doublesize",
+			       cfg.skin_baseline_scale > 1);
 	xmms_cfg_write_boolean(cfgfile, "xmms", "skin_autoscale", cfg.skin_autoscale);
+	xmms_cfg_write_boolean(cfgfile, "xmms", "skin_enlarge", cfg.skin_enlarge);
 	xmms_cfg_write_float(cfgfile, "xmms", "skin_scale", cfg.skin_scale);
 	xmms_cfg_write_boolean(cfgfile, "xmms", "autoscroll_songname", cfg.autoscroll);
 	xmms_cfg_write_int(cfgfile, "xmms", "timer_mode", cfg.timer_mode);
@@ -365,7 +373,10 @@ void save_config(void)
 	xmms_cfg_write_boolean(cfgfile, "xmms", "playlist_visible", cfg.playlist_visible);
 	xmms_cfg_write_boolean(cfgfile, "xmms", "playlist_transparent", cfg.playlist_transparent);
 	xmms_cfg_write_string(cfgfile, "xmms", "playlist_font", cfg.playlist_font);
-	xmms_cfg_write_int(cfgfile, "xmms", "playlist_font_scale", cfg.playlist_font_scale);
+	if (playlist_font_scale_from_config)
+		xmms_cfg_write_int(cfgfile, "xmms", "playlist_font_scale", cfg.playlist_font_scale);
+	else
+		xmms_cfg_remove_key(cfgfile, "xmms", "playlist_font_scale");
 	xmms_cfg_write_boolean(cfgfile, "xmms", "use_fontsets", cfg.use_fontsets);
 	xmms_cfg_write_boolean(cfgfile, "xmms", "mainwin_use_xfont", cfg.mainwin_use_xfont);
 	xmms_cfg_write_string(cfgfile, "xmms", "mainwin_font", cfg.mainwin_font);

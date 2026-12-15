@@ -437,11 +437,13 @@ Widget positions live in C (`create_pbutton`, `create_hslider`, …). Skins
 **cannot** move the Play button. Changing layout requires code changes, not
 skin format extensions.
 
-### 8.3 Scale (DoubleSize / triple size)
+### 8.3 Scale (baseline / enlarged)
 
-The UI supports integer scales 1×–3× (`cfg.doublesize` holds the extra
-scale factor 0/1/2); the playlist window always follows the player's
-scale. At scale > 1 each window keeps a 1× ARGB32 cairo surface; every
+The UI supports integer scales 1×–3×. `cfg.skin_baseline_scale` holds the
+display or explicit baseline, `cfg.skin_enlarge` holds the persisted
+one-step enlargement choice, and `cfg.doublesize` holds the derived extra
+scale factor 0/1/2; the playlist window always follows the player's scale.
+At scale > 1 each window keeps a 1× ARGB32 cairo surface; every
 widget still draws at 1×, and the window's `GtkDrawingArea` replicates
 the pixels at paint time by scaling that surface with `cairo_scale()`
 (nearest-neighbour). Window input handlers divide event coordinates by

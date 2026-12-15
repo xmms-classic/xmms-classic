@@ -1,5 +1,6 @@
 #include <X11/Xlib.h>
 #include <X11/extensions/XTest.h>
+#include <X11/keysym.h>
 #include <glib.h>
 
 #include "test-spawn-common.h"
@@ -100,6 +101,20 @@ static void launch_on(const gchar *display_name, const gchar *config,
 	*child_out = child;
 	*display_out = display;
 	*runtime_dir_out = runtime_directory;
+}
+
+static void send_ctrl_d(Display *display, Window window)
+{
+	KeyCode control, d;
+
+	XSetInputFocus(display, window, RevertToParent, CurrentTime);
+	control = XKeysymToKeycode(display, XK_Control_L);
+	d = XKeysymToKeycode(display, XK_d);
+	XTestFakeKeyEvent(display, control, True, CurrentTime);
+	XTestFakeKeyEvent(display, d, True, CurrentTime);
+	XTestFakeKeyEvent(display, d, False, CurrentTime);
+	XTestFakeKeyEvent(display, control, False, CurrentTime);
+	XSync(display, False);
 }
 
 static void send_wheel_notch(Display *display, Window window, guint button)
@@ -319,6 +334,74 @@ static void test_playlist_honours_explicit_font_scale(void)
 	g_assert_cmpint(pitch, <=, 46);
 }
 
+static void assert_toggle_pitch(const gchar *config, gint expect_pitch_low,
+				gint expect_pitch_high)
+{
+	GPid xvfb_pid = 0, child;
+	gchar *display_name = NULL, *runtime_directory = NULL;
+	Display *display;
+	Window main_window, playlist_window;
+	XImage *settled;
+	guint width = 0, height = 0;
+	gint pitch_single, pitch_double;
+
+	if (!test_start_xvfb("1280x1024x24", &xvfb_pid, &display_name))
+	{
+		g_test_skip("Xvfb is not available");
+		return;
+	}
+	launch_on(display_name, config, &playlist_window, &child,
+		  &display, &runtime_directory);
+	main_window = test_wait_for_window(display, "XMMS");
+	g_assert_cmpuint(main_window, !=, None);
+	test_wait_for_stable_region(display, playlist_window, PLAYLIST_LIST_Y,
+				    WHEEL_SETTLE_ATTEMPTS, &settled);
+	XDestroyImage(settled);
+	pitch_single = measure_text_row_pitch(display, playlist_window, 1);
+
+	send_ctrl_d(display, main_window);
+	g_assert_true(test_wait_for_window_geometry(display, playlist_window,
+						    600, 464, &width, &height,
+						    SUITE_WAIT_ATTEMPTS));
+	test_wait_for_stable_region(display, playlist_window, PLAYLIST_LIST_Y,
+				    WHEEL_SETTLE_ATTEMPTS, &settled);
+	XDestroyImage(settled);
+	pitch_double = measure_text_row_pitch(display, playlist_window, 2);
+
+	terminate_child(child);
+	XCloseDisplay(display);
+	test_remove_tree(runtime_directory);
+	g_free(runtime_directory);
+	terminate_child(xvfb_pid);
+	g_free(display_name);
+	g_assert_cmpint(test_unexpected_x_error, ==, 0);
+
+	g_test_message("runtime toggle row pitch: 1x=%dpx, 2x=%dpx",
+		       pitch_single, pitch_double);
+	g_assert_cmpint(pitch_single, >=, 10);
+	g_assert_cmpint(pitch_single, <=, 16);
+	g_assert_cmpint(pitch_double, >=, expect_pitch_low);
+	g_assert_cmpint(pitch_double, <=, expect_pitch_high);
+}
+
+static void test_playlist_text_follows_runtime_scale(void)
+{
+	assert_toggle_pitch(WHEEL_CONFIG, 22, 30);
+}
+
+static void test_playlist_saved_default_font_stays_auto(void)
+{
+	assert_toggle_pitch(WHEEL_CONFIG
+			    "playlist_font_scale=100\n"
+			    "window_scale=1\n", 22, 30);
+}
+
+static void test_playlist_explicit_font_survives_runtime_scale(void)
+{
+	assert_toggle_pitch(WHEEL_CONFIG
+			    "playlist_font_scale=100\n", 38, 46);
+}
+
 int main(int argc, char **argv)
 {
 	GPid xvfb_pid = 0;
@@ -332,6 +415,12 @@ int main(int argc, char **argv)
 			test_playlist_text_scales_with_skin);
 	g_test_add_func("/playlist-wheel/honours-explicit-font-scale",
 			test_playlist_honours_explicit_font_scale);
+	g_test_add_func("/playlist-wheel/text-follows-runtime-scale",
+			test_playlist_text_follows_runtime_scale);
+	g_test_add_func("/playlist-wheel/saved-default-font-stays-auto",
+			test_playlist_saved_default_font_stays_auto);
+	g_test_add_func("/playlist-wheel/explicit-font-survives-runtime-scale",
+			test_playlist_explicit_font_survives_runtime_scale);
 
 	if (!test_start_xvfb("1280x1024x24", &xvfb_pid, &xvfb_display))
 	{

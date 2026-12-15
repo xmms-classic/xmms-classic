@@ -28,7 +28,6 @@
 #define XMMS_SKIN_BASE_WIDTH 2560
 #define XMMS_SKIN_BASE_HEIGHT 1440
 #define XMMS_SKIN_MAX_SCALE 3
-#define XMMS_DEFAULT_SKIN_SCALE 1.5
 #define XMMS_FIRST_RUN_PLAYLIST_WIDTH 550
 
 gint util_xft_dpi_parse(const gchar *value);

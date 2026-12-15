@@ -191,10 +191,10 @@ static void test_config_seeds_initial_state(void)
 	g_assert_cmpint(state, ==, 0);
 
 	entry = require_entry("opt-double-size");
-	cfg.doublesize = 2;
+	cfg.skin_enlarge = TRUE;
 	state = mainwin_menu_entry_state(entry);
 	g_assert_cmpint(state, ==, 1);
-	cfg.doublesize = 0;
+	cfg.skin_enlarge = FALSE;
 	state = mainwin_menu_entry_state(entry);
 	g_assert_cmpint(state, ==, 0);
 
@@ -233,6 +233,24 @@ static void test_config_seeds_initial_state(void)
 	cfg.vis_refresh = 0;
 }
 
+static void test_size_toggle_tracks_baseline(void)
+{
+	const MainwinMenuEntry *entry = require_entry("opt-double-size");
+
+	cfg.skin_baseline_scale = 1;
+	g_assert_cmpstr(mainwin_menu_entry_label(entry), ==, "Double size");
+	g_assert_true(mainwin_menu_entry_enabled(entry));
+
+	cfg.skin_baseline_scale = 2;
+	g_assert_cmpstr(mainwin_menu_entry_label(entry), ==, "Triple size");
+	g_assert_true(mainwin_menu_entry_enabled(entry));
+
+	cfg.skin_baseline_scale = 3;
+	g_assert_cmpstr(mainwin_menu_entry_label(entry), ==, "Maximum size");
+	g_assert_false(mainwin_menu_entry_enabled(entry));
+	cfg.skin_baseline_scale = 1;
+}
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
@@ -244,6 +262,8 @@ int main(int argc, char **argv)
 			test_radio_groups_are_consistent);
 	g_test_add_func("/menu-declaration/config-seeds-initial-state",
 			test_config_seeds_initial_state);
+	g_test_add_func("/menu-declaration/size-toggle-tracks-baseline",
+			test_size_toggle_tracks_baseline);
 
 	return g_test_run();
 }

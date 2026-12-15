@@ -97,7 +97,6 @@ extern gboolean mainwin_force_redraw;
 extern gboolean playlist_font_scale_from_config;
 extern gboolean xmms_first_run;
 extern gchar *mainwin_title_text;
-extern gint skin_scale_target;
 extern pthread_mutex_t title_mutex;
 extern gchar *plugin_dir_list[];
 

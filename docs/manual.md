@@ -236,7 +236,7 @@ When you start up XMMS, you will get a console very similar to that of WinAmp.
   - **O** : Options menu
   - **A** : Always on top
   - **I** : File info box
-  - **D** : Double size mode
+  - **D** : Toggle enlarged window size
   - **V** : Visualization menu
 - Underneath the track title are the following static informational data:
   - bit rate in KBps (usually 128 or 112)
@@ -282,7 +282,7 @@ When you start up XMMS, you will get a console very similar to that of WinAmp.
 | `Ctrl+r` | Time remaining |
 | `Ctrl+a` | Always on top |
 | `Ctrl+w` | Winshade mode |
-| `Ctrl+d` | Doublesize mode |
+| `Ctrl+d` | Toggle enlarged window size |
 | `Ctrl+e` | Easy move |
 | `Ctrl+j` | Jump to time |
 | `Ctrl+z` | Start of list |
@@ -507,8 +507,8 @@ Here you change most of XMMS's behavior and settings.
   instead of letting the windowmanager choose location.
 - **Show numbers in playlist** — Enables the display of the internal track
   number in the playlist.
-- **Equalizer doublesize linked** — Will display the Equalizer in doublesize if
-  you make XMMS doublesize.
+- **Equalizer enlargement linked** — Will enlarge the Equalizer together with
+  the player when the size toggle is enabled.
 - On desktops that report a HiDPI scale through `Xft.dpi` (150% or more),
   XMMS starts scaled up automatically so the skinned windows stay
   readable where the compositor leaves XWayland unscaled. The same
@@ -524,24 +524,27 @@ Here you change most of XMMS's behavior and settings.
   yourself: `skin_scale=1.0` keeps the classic size on a large screen,
   values from 1.5 select doublesize (550x232), values from 2.5 select
   triple size (825x348), and `0` (the default) restores the automatic
-  choice. When a decision signal is present (automatic scaling enabled
-  or an explicit `skin_scale`), it decides the startup size in both
-  directions and replaces a stale `doublesize=TRUE` that an earlier
-  doubled session saved; the Ctrl+D toggle still switches between 1x
-  and the session's chosen scale for the running session. To keep a
-  non-default size across restarts, set `skin_scale` — note that XMMS
-  rewrites its config on exit, so edit it while XMMS is not running.
+  choice. This scale is the baseline: the Ctrl+D toggle and Options menu
+  item enlarge the windows by one supported step above it, labelled
+  **Double size** at a 1× baseline and **Triple size** at a 2× baseline;
+  at a 3× baseline the item is disabled as **Maximum size**. The toggle
+  choice is saved as `skin_enlarge` and never shrinks the windows below
+  the display-appropriate baseline. To keep a non-default baseline across
+  restarts, set `skin_scale` — note that XMMS rewrites its config on exit,
+  so edit it while XMMS is not running. The legacy `doublesize` key is
+  kept for configs with `skin_autoscale=FALSE` and no `skin_scale`.
   `window_scale` in the same section records the integer scale that produced
   the saved window positions; XMMS writes it on exit and uses it to keep
   docked windows aligned after a scale change. It is bookkeeping, not a
   user setting.
-  A fresh install (no `~/.xmms/config` yet) opens in doublesize on any
-  display: XMMS creates the config at first startup with
-  `doublesize=TRUE`, `skin_autoscale=TRUE`, and `skin_scale=1.5`.
-  The first session also opens the classic arrangement centered on
-  the screen — equalizer docked beside the player, playlist spanning
-  their combined width below. Existing configs are never rewritten
-  with these defaults.
+  A fresh install (no `~/.xmms/config` yet) opens at the automatic baseline
+  on any display: XMMS creates the config at first startup with
+  `doublesize=FALSE`, `skin_autoscale=TRUE`, `skin_scale=0`, and
+  `skin_enlarge=FALSE` — classic 1× on a 1080p screen, doublesize on 4K,
+  and triple size on 8K. The first session also opens the classic
+  arrangement centered on the screen — equalizer docked beside the player,
+  playlist spanning their combined width below. Existing configs are never
+  rewritten with these defaults.
 - **Smooth title scroll** — Makes the title scroll go smoother.
 - **Snap window at [ ] pixels** — Tells XMMS how close you can position the
   three windows until they dock / snap together with each other.
@@ -561,11 +564,12 @@ Here you can change the fonts XMMS uses.
   every pixel. The text size can additionally be scaled with
   `playlist_font_scale` in the `[xmms]` section of `~/.xmms/config`: a
   percentage applied to the chosen font's size **on top of the skin
-  scale**, clamped to 25–400. A first launch seeds the percentage that
-  keeps the font at that native size (100 at 1x, 50 at 2x, 34 at 3x), so
-  the skin paint does the enlarging and every glyph stays crisp; a value
-  already in the config is used as written, and `100` reproduces the
-  ladder GTK2 drew. Percentages that do not land on a real
+  scale**, clamped to 25–400. Without a configured value, XMMS derives
+  the percentage that keeps the font at that native size (100 at 1x, 50 at
+  2x, 34 at 3x) and recomputes it when the skin scale changes, so the skin
+  paint does the enlarging and every glyph stays crisp; a value present in
+  the config is used as written, and `100` reproduces the ladder GTK2
+  drew. Percentages that do not land on a real
   font size rewrite the font's XLFD name and the in-process
   bitmap-font loader rescales the glyphs to match
   ([ADR-0002](adr/0002-playlist-text-own-bitmap-font.md)), which can

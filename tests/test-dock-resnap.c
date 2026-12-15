@@ -27,6 +27,11 @@
 	"playlist_visible=TRUE\n" \
 	"equalizer_visible=TRUE\n"
 
+#define SINGLE_CHAIN_CONFIG \
+	VERTICAL_CHAIN_CONFIG \
+	"skin_scale=1.0\n" \
+	"skin_autoscale=FALSE\n"
+
 #define TRIPLE_CHAIN_CONFIG \
 	"[xmms]\n" \
 	"player_x=20\n" \
@@ -294,7 +299,7 @@ static void test_autoscaled_start_is_flush(void)
 	finish_child(child, display, runtime_directory);
 }
 
-static void test_double_toggle_stays_flush(void)
+static void test_enlarge_toggle_from_single_baseline_stays_flush(void)
 {
 	TestWindowBox main_box, eq_box, playlist_box;
 	GPid child;
@@ -302,14 +307,9 @@ static void test_double_toggle_stays_flush(void)
 	Window main_window, eq_window, playlist_window;
 	gchar *runtime_directory;
 
-	launch_and_measure(VERTICAL_CHAIN_CONFIG, "192", &main_box, &eq_box,
+	launch_and_measure(SINGLE_CHAIN_CONFIG, NULL, &main_box, &eq_box,
 			   &playlist_box, &child, &display, &main_window,
 			   &eq_window, &playlist_window, &runtime_directory);
-
-	send_ctrl_d(display, main_window);
-	wait_for_settled_layout(display, main_window, eq_window,
-				playlist_window, &main_box, &eq_box,
-				&playlist_box);
 	g_assert_cmpint(test_unexpected_x_error, ==, 0);
 	assert_flush_single_stack(&main_box, &eq_box, &playlist_box);
 
@@ -320,7 +320,53 @@ static void test_double_toggle_stays_flush(void)
 	g_assert_cmpint(test_unexpected_x_error, ==, 0);
 	assert_flush_doubled_stack(&main_box, &eq_box, &playlist_box);
 
+	send_ctrl_d(display, main_window);
+	wait_for_settled_layout(display, main_window, eq_window,
+				playlist_window, &main_box, &eq_box,
+				&playlist_box);
+	g_assert_cmpint(test_unexpected_x_error, ==, 0);
+	assert_flush_single_stack(&main_box, &eq_box, &playlist_box);
+
 	finish_child(child, display, runtime_directory);
+}
+
+static void test_enlarge_toggle_from_double_baseline_stays_flush(void)
+{
+	TestWindowBox main_box, eq_box, playlist_box;
+	GPid child, xvfb_pid = 0;
+	Display *display;
+	Window main_window, eq_window, playlist_window;
+	gchar *runtime_directory, *display_name = NULL;
+
+	if (!test_start_xvfb("2560x1440x24", &xvfb_pid, &display_name))
+	{
+		g_test_skip("Xvfb is not available");
+		return;
+	}
+	launch_and_measure_on(display_name, VERTICAL_CHAIN_CONFIG, "192",
+			      &main_box, &eq_box, &playlist_box, &child,
+			      &display, &main_window, &eq_window,
+			      &playlist_window, &runtime_directory);
+	g_assert_cmpint(test_unexpected_x_error, ==, 0);
+	assert_flush_doubled_stack(&main_box, &eq_box, &playlist_box);
+
+	send_ctrl_d(display, main_window);
+	wait_for_settled_layout(display, main_window, eq_window,
+				playlist_window, &main_box, &eq_box,
+				&playlist_box);
+	g_assert_cmpint(test_unexpected_x_error, ==, 0);
+	assert_flush_triple_stack(&main_box, &eq_box, &playlist_box);
+
+	send_ctrl_d(display, main_window);
+	wait_for_settled_layout(display, main_window, eq_window,
+				playlist_window, &main_box, &eq_box,
+				&playlist_box);
+	g_assert_cmpint(test_unexpected_x_error, ==, 0);
+	assert_flush_doubled_stack(&main_box, &eq_box, &playlist_box);
+
+	finish_child(child, display, runtime_directory);
+	terminate_child(xvfb_pid);
+	g_free(display_name);
 }
 
 static void test_triple_start_and_toggle_stay_flush(void)
@@ -348,7 +394,7 @@ static void test_triple_start_and_toggle_stay_flush(void)
 				playlist_window, &main_box, &eq_box,
 				&playlist_box);
 	g_assert_cmpint(test_unexpected_x_error, ==, 0);
-	assert_flush_single_stack(&main_box, &eq_box, &playlist_box);
+	assert_flush_triple_stack(&main_box, &eq_box, &playlist_box);
 
 	send_ctrl_d(display, main_window);
 	wait_for_settled_layout(display, main_window, eq_window,
@@ -408,8 +454,10 @@ int main(int argc, char **argv)
 	g_test_init(&argc, &argv, NULL);
 	g_test_add_func("/dock-resnap/autoscaled-start-is-flush",
 			test_autoscaled_start_is_flush);
-	g_test_add_func("/dock-resnap/double-toggle-stays-flush",
-			test_double_toggle_stays_flush);
+	g_test_add_func("/dock-resnap/enlarge-toggle-from-single-baseline",
+			test_enlarge_toggle_from_single_baseline_stays_flush);
+	g_test_add_func("/dock-resnap/enlarge-toggle-from-double-baseline",
+			test_enlarge_toggle_from_double_baseline_stays_flush);
 	g_test_add_func("/dock-resnap/triple-start-and-toggle-stay-flush",
 			test_triple_start_and_toggle_stay_flush);
 	g_test_add_func("/dock-resnap/playlist-drag-resize-at-triple-scale",
