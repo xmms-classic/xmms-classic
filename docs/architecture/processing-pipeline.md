@@ -42,8 +42,8 @@ flowchart LR
         WR[write_audio]
         EP[Effect chain<br/>pseudo plugin]
         CVT[format / rate / ch<br/>conversion]
-        VOL[optional volume<br/>e.g. ALSA soft vol]
         RING[ring buffer +<br/>prebuffer]
+        VOL[optional volume<br/>e.g. ALSA soft vol]
         HW["Audio device / disk file"]
     end
 
@@ -59,7 +59,7 @@ flowchart LR
     IP --> PCM
     PCM -->|add_vis_pcm| VQ
     PCM -->|write_audio| WR
-    WR --> EP --> CVT --> VOL --> RING --> HW
+    WR --> EP --> CVT --> RING --> VOL --> HW
     IDLE -->|input_update_vis time| VQ
     VQ --> VS --> VP
     VS --> IV
@@ -75,7 +75,7 @@ flowchart LR
 | Vis tap | Core (`input_add_vis_pcm`) | Normalize PCM to `gint16[2][512]`, queue by output timestamp |
 | Buffering | `Output/core` in the output plugin | Ring buffer, prebuffer, written/output accounting, worker thread |
 | Effects | **Effect** plugins via pseudo-plugin, run by the output adapter | Producer-side `query_format` / `mod_samples` on the decode thread |
-| Device write | **Output** adapter | Adapter-specific `write_chunk`; conversion and soft volume sit in its effect stage |
+| Device write | **Output** adapter | Adapter-specific `write_chunk`; conversion sits in its effect stage, soft volume applies as the ring drains to the device |
 | Vis render | Core + **Vis** plugins | FFT / mono-stereo prep, `render_pcm` / `render_freq` |
 
 ---
@@ -156,28 +156,28 @@ flowchart TB
         P3[reopen device]
         P4["effects process<br/>→ mod_samples chain"]
         P5[format / stereo / rate convert]
-        P6[optional soft volume<br/>adapter-specific]
-        P7["ring write (wr_index)"]
+        P6["ring write (wr_index)"]
         P1 --> P2
         P2 -->|yes| P3 --> P4
         P2 -->|no| P4
-        P4 --> P5 --> P6 --> P7
+        P4 --> P5 --> P6
     end
 
     subgraph Worker["Output/core worker thread"]
         W1[Dequeue chunk]
-        W2["write_chunk → snd_pcm_writei<br/>or WAV file"]
-        W1 --> W2
+        W2[optional soft volume<br/>adapter-specific]
+        W3["write_chunk → snd_pcm_writei<br/>or WAV file"]
+        W1 --> W2 --> W3
     end
 
     D5 --> P1
-    P7 --> W1
+    P6 --> W1
 ```
 
 Effects and conversion run **before** the ring, on the decode thread, inside
-`output_core_write()`. The worker thread only applies pending pause/flush state
-and moves ring chunks to the device, so the input never touches device APIs and
-the worker never runs plugins.
+`output_core_write()`. The worker thread applies pending pause/flush state and
+adapter soft volume, then moves ring chunks to the device, so the input never
+touches device APIs and the worker never runs plugins.
 
 ### Back-pressure contract
 
@@ -271,19 +271,21 @@ flowchart TD
     G --> H[format convert]
     H --> I[stereo convert]
     I --> J[rate convert]
-    J --> K{soft_volume?}
+    J --> M[ring write]
+    M --> N["worker: alsa_write_chunk"]
+    N --> K{soft_volume?}
     K -->|yes| L[alsa_volume_adjust]
-    K -->|no| M[ring write]
-    L --> M
-    M --> N["worker: alsa_write_chunk<br/>snd_pcm_writei"]
+    K -->|no| O["snd_pcm_writei"]
+    L --> O
 ```
 
-Effects therefore run **on the producer side inside the output adapter**,
-before the ring buffer, not inside the input decoder and not in the worker.
-Device conversion and ALSA software volume are part of the same producer-side
-effect stage. Other outputs do not have to convert or apply soft volume; Disk
-Writer converts to its WAV target format through `output_core_convert()` and
-drains before finalising the header.
+Effects and device conversion run **on the producer side inside the output
+adapter**, before the ring buffer, not inside the input decoder and not in the
+worker. ALSA software volume is applied by the worker just before
+`snd_pcm_writei`, so slider changes affect the next chunk written to the
+device instead of audio already queued in the ring. Other outputs do not have
+to convert or apply soft volume; Disk Writer converts to its WAV target format
+through `output_core_convert()` and drains before finalising the header.
 
 ---
 
@@ -415,7 +417,7 @@ flowchart TB
 | Control-socket reader | Accept clients, answer read-only getters, apply playlist edits, queue the rest |
 | `idle_func` | Poll `input_get_time()`, advance playlist on EOF, drain vis queue, apply queued socket mutations |
 | Input plugin | Blocking decode, effects/convert via the output adapter, `buffer_free` wait, `write_audio` |
-| Output worker | Drain the ring buffer and write to ALSA/disk; apply pause/flush state |
+| Output worker | Drain the ring buffer and write to ALSA/disk; apply pause/flush state and ALSA soft volume |
 
 Cross-thread rules of thumb from the existing code:
 
@@ -474,9 +476,9 @@ flowchart TB
     H --> I["add_vis_pcm(written_time, ...)"]
     H --> J["wait buffer_free"]
     H --> K["output->write_audio(pcm, n)"]
-    K --> L["output_core_write<br/>effects → convert → soft vol"]
+    K --> L["output_core_write<br/>effects → convert"]
     L --> M["ring buffer"]
-    M --> N["worker: alsa_write_chunk"]
+    M --> N["worker: alsa_write_chunk<br/>soft vol → write"]
     N --> O["snd_pcm_writei → speakers"]
     I --> Q["vis queue"]
     R["idle_func"] --> Q

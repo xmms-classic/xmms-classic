@@ -443,9 +443,9 @@ test-outputplugin-plugins/Output/alsa/.libs/libALSA.so:
 	mkdir -p test-outputplugin-plugins/Output/alsa/.libs
 	touch $@
 
-test-alsa-volume: override CFLAGS += -ffunction-sections -fdata-sections $(shell pkg-config --cflags alsa)
+test-alsa-volume: override CFLAGS += -ffunction-sections -fdata-sections -I$(top_srcdir)/Output/core $(shell pkg-config --cflags alsa)
 test-alsa-volume: LDFLAGS += -Wl,--gc-sections
-test-alsa-volume: $(srcdir)/test-alsa-volume.c $(srcdir)/test-alsa-fixture.h $(top_srcdir)/Output/alsa/mixer.c $(top_srcdir)/Output/alsa/mixer.h $(top_srcdir)/Output/alsa/alsa.h
+test-alsa-volume: $(srcdir)/test-alsa-volume.c $(srcdir)/test-alsa-fixture.h $(top_srcdir)/Output/alsa/audio.c $(top_srcdir)/Output/alsa/mixer.c $(top_srcdir)/Output/alsa/mixer.h $(top_srcdir)/Output/alsa/alsa.h $(top_srcdir)/Output/alsa/pcm.h
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-alsa-volume.c $(top_srcdir)/Output/alsa/mixer.c $(LDLIBS) $(shell pkg-config --libs alsa) -lm -lpthread
 
 test-alsa-mixer-probe: override CFLAGS += $(shell pkg-config --cflags alsa)
