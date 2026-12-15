@@ -82,9 +82,49 @@ static GtkWidget *util_menu_popup_parent(guint x_root, guint y_root)
 	return parent ? parent : fallback;
 }
 
+static GtkWidget *util_menu_stack(GtkWidget *popover)
+{
+	GtkWidget *scroller = gtk_popover_get_child(GTK_POPOVER(popover));
+	GtkWidget *stack;
+
+	if (!scroller || !GTK_IS_SCROLLED_WINDOW(scroller))
+		return NULL;
+	stack = gtk_scrolled_window_get_child(GTK_SCROLLED_WINDOW(scroller));
+	if (stack && GTK_IS_VIEWPORT(stack))
+		stack = gtk_viewport_get_child(GTK_VIEWPORT(stack));
+	return stack && GTK_IS_STACK(stack) ? stack : NULL;
+}
+
+static void util_menu_submenu_changed(GObject *object, GParamSpec *pspec,
+				      gpointer data)
+{
+	GtkWidget *popover = data;
+	GdkRectangle rect;
+
+	(void) object;
+	(void) pspec;
+	if (!gtk_widget_get_visible(popover) ||
+	    !gtk_popover_get_pointing_to(GTK_POPOVER(popover), &rect))
+		return;
+	/* Re-present the popup so a taller submenu gets the full height. */
+	gtk_popover_set_pointing_to(GTK_POPOVER(popover), &rect);
+}
+
+static gboolean util_menu_show_cb(gpointer data)
+{
+	GtkWidget *popover = data;
+
+	if (util_menu_popover != popover ||
+	    !gtk_widget_get_parent(popover))
+		return G_SOURCE_REMOVE;
+	gtk_popover_popup(GTK_POPOVER(popover));
+	return G_SOURCE_REMOVE;
+}
+
 void util_menu_popup(GMenu *menu, guint x_root, guint y_root)
 {
 	GtkWidget *parent;
+	GtkWidget *stack;
 	GdkRectangle rect;
 	gint wx, wy;
 
@@ -98,7 +138,12 @@ void util_menu_popup(GMenu *menu, guint x_root, guint y_root)
 					       util_menu_action_group);
 
 	if (util_menu_popover)
+	{
+		g_object_remove_weak_pointer(G_OBJECT(util_menu_popover),
+					     (gpointer *) &util_menu_popover);
 		gtk_widget_unparent(util_menu_popover);
+		util_menu_popover = NULL;
+	}
 	util_menu_popover = gtk_popover_menu_new_from_model(G_MENU_MODEL(menu));
 	g_object_add_weak_pointer(G_OBJECT(util_menu_popover),
 				  (gpointer *) &util_menu_popover);
@@ -111,7 +156,18 @@ void util_menu_popup(GMenu *menu, guint x_root, guint y_root)
 	rect.width = 1;
 	rect.height = 1;
 	gtk_popover_set_pointing_to(GTK_POPOVER(util_menu_popover), &rect);
-	gtk_popover_popup(GTK_POPOVER(util_menu_popover));
+	/* GtkPopoverMenu finishes synchronising its separators at default
+	 * priority; wait one idle turn so the popup sizes to the full menu. */
+	stack = util_menu_stack(util_menu_popover);
+	if (stack)
+	{
+		gtk_stack_set_visible_child_name(GTK_STACK(stack), "main");
+		g_signal_connect(stack, "notify::visible-child-name",
+				 G_CALLBACK(util_menu_submenu_changed),
+				 util_menu_popover);
+	}
+	g_idle_add_full(G_PRIORITY_DEFAULT_IDLE, util_menu_show_cb,
+			g_object_ref(util_menu_popover), g_object_unref);
 }
 
 #ifdef ENABLE_NLS

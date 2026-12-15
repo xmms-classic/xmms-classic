@@ -177,7 +177,6 @@ typedef struct {
 	GtkWidget *scroller;
 	GtkWidget *configure;
 	GtkWidget *about;
-	GtkWidget *enable;
 } PageWidgets;
 
 static PageWidgets widgets_of(PrefPluginPage *page)
@@ -190,8 +189,16 @@ static PageWidgets widgets_of(PrefPluginPage *page)
 	widgets.scroller = find_widget(root, GTK_TYPE_SCROLLED_WINDOW);
 	widgets.configure = find_button(root, "Configure");
 	widgets.about = find_button(root, "About");
-	widgets.enable = find_widget(root, GTK_TYPE_CHECK_BUTTON);
 	return widgets;
+}
+
+static GtkWidget *row_check(GtkWidget *list, gint index)
+{
+	GtkListBoxRow *row = gtk_list_box_get_row_at_index(GTK_LIST_BOX(list),
+							   index);
+
+	g_assert_nonnull(row);
+	return find_widget(GTK_WIDGET(row), GTK_TYPE_CHECK_BUTTON);
 }
 
 static gint row_count(GtkWidget *list)
@@ -212,12 +219,12 @@ static const gchar *row_text(GtkWidget *list, gint index)
 	GtkWidget *label;
 
 	g_assert_nonnull(row);
-	label = gtk_list_box_row_get_child(row);
-	g_assert_true(GTK_IS_LABEL(label));
+	label = find_widget(GTK_WIDGET(row), GTK_TYPE_LABEL);
+	g_assert_nonnull(label);
 	return gtk_label_get_text(GTK_LABEL(label));
 }
 
-static void test_rows_and_markers(void)
+static void test_rows_and_checkboxes(void)
 {
 	PrefPluginOps ops = make_ops(PREF_CONTAINER_LIST, PREF_MARK_ENABLED,
 				     TRUE, FALSE);
@@ -228,29 +235,17 @@ static void test_rows_and_markers(void)
 	widgets = widgets_of(page);
 	g_assert_cmpint(row_count(widgets.list), ==, 3);
 	g_assert_cmpstr(row_text(widgets.list, 0), ==, "Alpha   [a.so]");
-	g_assert_cmpstr(row_text(widgets.list, 1), ==, "Beta   [b.so] (enabled)");
+	g_assert_cmpstr(row_text(widgets.list, 1), ==, "Beta   [b.so]");
 	g_assert_cmpstr(row_text(widgets.list, 2), ==, "Gamma   [c.so]");
+	g_assert_false(gtk_check_button_get_active(
+		GTK_CHECK_BUTTON(row_check(widgets.list, 0))));
+	g_assert_true(gtk_check_button_get_active(
+		GTK_CHECK_BUTTON(row_check(widgets.list, 1))));
 
 	g_assert_cmpint(prefplugin_page_selected(page), ==, -1);
 	g_assert_false(gtk_widget_get_sensitive(widgets.configure));
 	g_assert_false(gtk_widget_get_sensitive(widgets.about));
-	g_assert_false(gtk_widget_get_sensitive(widgets.enable));
-}
-
-static void test_disabled_marker(void)
-{
-	PrefPluginOps ops = make_ops(PREF_CONTAINER_LIST, PREF_MARK_DISABLED,
-				     TRUE, FALSE);
-	PrefPluginPage *page;
-	PageWidgets widgets;
-	reset_fakes();
-	page = prefplugin_page_new(&ops);
-	widgets = widgets_of(page);
-	g_assert_cmpstr(row_text(widgets.list, 0), ==,
-			"Alpha   [a.so] (disabled)");
-	g_assert_cmpstr(row_text(widgets.list, 1), ==, "Beta   [b.so]");
-	g_assert_cmpstr(row_text(widgets.list, 2), ==,
-			"Gamma   [c.so] (disabled)");
+	g_assert_true(gtk_widget_get_sensitive(row_check(widgets.list, 0)));
 }
 
 static void test_empty_list_disables_all(void)
@@ -266,9 +261,10 @@ static void test_empty_list_disables_all(void)
 	widgets = widgets_of(page);
 
 	g_assert_cmpint(row_count(widgets.list), ==, 0);
+	g_assert_null(find_widget(prefplugin_page_widget(page),
+				  GTK_TYPE_CHECK_BUTTON));
 	g_assert_false(gtk_widget_get_sensitive(widgets.configure));
 	g_assert_false(gtk_widget_get_sensitive(widgets.about));
-	g_assert_false(gtk_widget_get_sensitive(widgets.enable));
 }
 
 static void test_selection_sensitivity(void)
@@ -281,31 +277,32 @@ static void test_selection_sensitivity(void)
 	reset_fakes();
 	prefplugin_page_refresh(page);
 
+	g_assert_cmpint(prefplugin_page_selected(page), ==, -1);
 	gtk_list_box_select_row(list, gtk_list_box_get_row_at_index(list, 0));
 	g_assert_cmpint(prefplugin_page_selected(page), ==, 0);
 	g_assert_true(gtk_widget_get_sensitive(widgets.configure));
 	g_assert_false(gtk_widget_get_sensitive(widgets.about));
-	g_assert_true(gtk_widget_get_sensitive(widgets.enable));
-	g_assert_false(gtk_check_button_get_active(GTK_CHECK_BUTTON(widgets.enable)));
+	g_assert_false(gtk_check_button_get_active(
+		GTK_CHECK_BUTTON(row_check(widgets.list, 0))));
 
 	gtk_list_box_select_row(list, gtk_list_box_get_row_at_index(list, 1));
 	g_assert_cmpint(prefplugin_page_selected(page), ==, 1);
 	g_assert_true(gtk_widget_get_sensitive(widgets.configure));
 	g_assert_true(gtk_widget_get_sensitive(widgets.about));
-	g_assert_true(gtk_check_button_get_active(GTK_CHECK_BUTTON(widgets.enable)));
+	g_assert_true(gtk_check_button_get_active(
+		GTK_CHECK_BUTTON(row_check(widgets.list, 1))));
 
 	gtk_list_box_select_row(list, gtk_list_box_get_row_at_index(list, 2));
 	g_assert_cmpint(prefplugin_page_selected(page), ==, 2);
 	g_assert_false(gtk_widget_get_sensitive(widgets.configure));
 	g_assert_false(gtk_widget_get_sensitive(widgets.about));
-	g_assert_true(gtk_widget_get_sensitive(widgets.enable));
-	g_assert_false(gtk_check_button_get_active(GTK_CHECK_BUTTON(widgets.enable)));
+	g_assert_false(gtk_check_button_get_active(
+		GTK_CHECK_BUTTON(row_check(widgets.list, 2))));
 
 	gtk_list_box_unselect_all(list);
 	g_assert_cmpint(prefplugin_page_selected(page), ==, -1);
 	g_assert_false(gtk_widget_get_sensitive(widgets.configure));
 	g_assert_false(gtk_widget_get_sensitive(widgets.about));
-	g_assert_false(gtk_widget_get_sensitive(widgets.enable));
 }
 
 static void test_dispatch(void)
@@ -345,16 +342,19 @@ static void test_enable_toggle_and_refresh(void)
 	prefplugin_page_refresh(page);
 	gtk_list_box_select_row(list, gtk_list_box_get_row_at_index(list, 0));
 
-	gtk_check_button_set_active(GTK_CHECK_BUTTON(widgets.enable), TRUE);
+	gtk_check_button_set_active(
+		GTK_CHECK_BUTTON(row_check(widgets.list, 0)), TRUE);
 	g_assert_cmpint(set_enabled_calls, ==, 1);
 	g_assert_cmpint(last_index, ==, 0);
 	g_assert_true(last_enabled);
-	g_assert_cmpstr(row_text(widgets.list, 0), ==, "Alpha   [a.so] (enabled)");
+	g_assert_cmpstr(row_text(widgets.list, 0), ==, "Alpha   [a.so]");
 
 	prefplugin_page_refresh(page);
 	g_assert_cmpint(set_enabled_calls, ==, 1);
 	g_assert_cmpint(prefplugin_page_selected(page), ==, 0);
-	g_assert_cmpstr(row_text(widgets.list, 0), ==, "Alpha   [a.so] (enabled)");
+	g_assert_cmpstr(row_text(widgets.list, 0), ==, "Alpha   [a.so]");
+	g_assert_true(gtk_check_button_get_active(
+		GTK_CHECK_BUTTON(row_check(widgets.list, 0))));
 }
 
 static void test_refresh_keeps_selection_and_scroll(void)
@@ -396,7 +396,8 @@ static void test_dropdown_defers_commit(void)
 	widgets = widgets_of(page);
 
 	g_assert_nonnull(widgets.dropdown);
-	g_assert_null(widgets.enable);
+	g_assert_null(find_widget(prefplugin_page_widget(page),
+				  GTK_TYPE_CHECK_BUTTON));
 	g_assert_cmpint(gtk_drop_down_get_selected(
 		GTK_DROP_DOWN(widgets.dropdown)), ==, 1);
 	g_assert_cmpint(prefplugin_page_selected(page), ==, 1);
@@ -483,8 +484,7 @@ int main(void)
 {
 	gtk_init();
 
-	test_rows_and_markers();
-	test_disabled_marker();
+	test_rows_and_checkboxes();
 	test_empty_list_disables_all();
 	test_selection_sensitivity();
 	test_dispatch();
