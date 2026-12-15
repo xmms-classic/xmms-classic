@@ -44,6 +44,9 @@ void mainwin_set_enlarged(gboolean enlarged)
 		return;
 	cfg.skin_enlarge = enlarged;
 	scale = cfg.skin_baseline_scale + (enlarged ? 1 : 0);
+	if (!playlist_font_scale_from_config)
+		cfg.playlist_font_scale =
+			util_playlist_font_scale_for_skin_scale(scale);
 	skinnedwin_set_scale_all(scale);
 }
 

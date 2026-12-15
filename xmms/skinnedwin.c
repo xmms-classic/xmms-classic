@@ -258,6 +258,7 @@ void skinnedwin_set_shade(SkinnedWindow * sw, gboolean shaded)
 void skinnedwin_set_shape_mask(SkinnedWindow * sw)
 {
 	const SkinnedWindowSpec *spec = sw->spec;
+	MaskIndex mask;
 
 	if (spec->mask == SKINNED_MASK_NONE || cfg.show_wm_decorations)
 		return;
@@ -265,8 +266,10 @@ void skinnedwin_set_shape_mask(SkinnedWindow * sw)
 	    !*spec->visible)
 		return;
 
+	mask = spec->mask == SKINNED_MASK_MAIN ? SKIN_MASK_MAIN :
+		SKIN_MASK_EQ;
 	dock_apply_shape_mask(sw->window,
-			      skin_get_mask(spec->mask, sw_scale(sw),
+			      skin_get_mask(mask, sw_scale(sw),
 					    *spec->shaded));
 }
 

@@ -278,6 +278,10 @@ int main(int argc, char **argv)
 	if ((cfg.skin_scale >= 1.0 || cfg.skin_autoscale) &&
 	    cfg.doublesize >= 1)
 		skin_autoscaled = TRUE;
+	if (playlist_font_scale_from_config && saved_window_scale > 0 &&
+	    cfg.playlist_font_scale ==
+		util_playlist_font_scale_for_skin_scale(saved_window_scale))
+		playlist_font_scale_from_config = FALSE;
 	if (!playlist_font_scale_from_config)
 		cfg.playlist_font_scale =
 			util_playlist_font_scale_for_skin_scale(cfg.doublesize + 1);
