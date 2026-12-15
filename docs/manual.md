@@ -1080,7 +1080,7 @@ Others:
 - Timer Elapsed/Timer Remaining
 - Plug-in system Output/Input/Effect/General/Visualization
 - Equalizer
-- Double Size option
+- Enlarged window size option (Double/Triple size)
 - WinAmp 2.0 skin support (can use `wsz` files)
 - GTK Requesters (with theme support)
 - Streaming/Shoutcast(1.0/1.1)/Icecast support

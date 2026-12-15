@@ -120,9 +120,10 @@ headers. If a BMP fails to load, that layer silently falls back to default.
 
 ## 3. Canvas sizes (hard layout)
 
-Windows are fixed; the scale multiplies them (you still author at 1×
-coordinates). XMMS supports integer scales 1×–3× (DoubleSize/triple
-size).
+Windows are fixed; the skin scale multiplies them and authors still draw at
+1× coordinates. XMMS supports integer scales 1×–3×: the display chooses a
+baseline and the Options toggle or Ctrl+D enlarges it one step. See
+[Skinned windows](skinned-windows.md) for the runtime sizing policy.
 
 | Window | Normal | Windowshade | 2× normal | 3× normal |
 | --- | --- | --- | --- | --- |
@@ -341,7 +342,8 @@ Sliders (preamp + 10 bands) sample vertical strips inside `eqmain` via
 
 When shaded, height is **14 px**. Art comes mainly from **titlebar** (main) and
 **eq_ex / eqmain** slices (EQ). Transport hit targets move to the shade bar
-(small invisible/`sbutton` regions). Always test **shade** and **doublesize**.
+(small invisible/`sbutton` regions). Always test **shade**, baseline size,
+and enlarged size.
 
 ---
 
@@ -373,7 +375,7 @@ PointList=0,0,274,0,274,115,0,115,0,0,50,50,100,50,100,100,50,100
 
 - `NumPoints` — comma-separated vertex counts per polygon  
 - `PointList` — flat `x,y` list for all polygons in order  
-- Doublesize masks multiply coordinates by 2 automatically  
+- Cached masks multiply polygon coordinates by the current skin scale 1×–3×
 
 If omitted or invalid → **full rectangle** mask (normal rectangular window).
 
@@ -393,8 +395,8 @@ focus region.txt on **main + EQ** first.
 6. Optional polish: `balance`, `viscolor.txt`, `region.txt`, `eq_ex`,
    `playpaus`, `monoster`.  
 7. Zip as **`.wsz`** (or folder under `~/.xmms/Skins/`).  
-8. Test in XMMS: normal, **windowshade**, **doublesize**, playlist resize,
-   EQ on/off, all transport buttons, volume/seek.  
+8. Test in XMMS: baseline size, enlarged size, **windowshade**, playlist
+   resize, EQ on/off, all transport buttons, volume/seek.
 9. Press **F5** after overwriting files to reload.
 
 ### Common failure modes
@@ -439,21 +441,15 @@ skin format extensions.
 
 ### 8.3 Scale (baseline / enlarged)
 
-The UI supports integer scales 1×–3×. `cfg.skin_baseline_scale` holds the
-display or explicit baseline, `cfg.skin_enlarge` holds the persisted
-one-step enlargement choice, and `cfg.doublesize` holds the derived extra
-scale factor 0/1/2; the playlist window always follows the player's scale.
-At scale > 1 each window keeps a 1× ARGB32 cairo surface; every
-widget still draws at 1×, and the window's `GtkDrawingArea` replicates
-the pixels at paint time by scaling that surface with `cairo_scale()`
-(nearest-neighbour). Window input handlers divide event coordinates by
-the logical pixels one 1x skin pixel occupies
-(`util_to_logical_scale()`), the same factor the paint uses, so hit
-testing follows the surface down. Shape masks are generated per scale (points
-from `region.txt` multiply by the scale). Playlist resize steps and
-geometry hints multiply by the scale as well (25·s / 29·s from a base
-of 275·s × 116·s). Authors still deliver 1× BMPs; hit testing never
-changes.
+The UI supports integer skin scales 1×–3×. Authors still deliver 1× BMPs. At
+scale > 1 each window keeps a 1× ARGB32 cairo surface; widgets draw at 1× and
+the window replicates the pixels at paint time with `cairo_scale()`
+(nearest-neighbour). Input handlers divide event coordinates by the same
+logical scale, shape masks are generated per scale, and playlist resize steps
+and geometry hints multiply by the scale. The display-selected baseline, the
+one-step enlargement toggle, runtime GTK/X11 size updates, window-manager
+hints, docking, and playlist font scaling are documented in
+[Skinned windows](skinned-windows.md).
 
 ### 8.4 Compatibility priority
 
@@ -487,5 +483,6 @@ third-party tools).
 ## Related reading
 
 - [UI interaction](ui-interaction.md) — how skinned widgets sit on GTK windows  
+- [Skinned windows](skinned-windows.md) — sizing, geometry, masks, and fonts
 - [User manual — Skin installation](../manual.md#23-skin-installation)  
 - Built-in fallback art: [`xmms/defskin/`](../../xmms/defskin)  
