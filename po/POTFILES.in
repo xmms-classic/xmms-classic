@@ -116,5 +116,6 @@ xmms/visualization.c
 xmms/widget.c
 vis/main.c
 vis/plugins/opengl_spectrum/opengl_spectrum.c
+vis/plugins/christmas_tree/christmas_tree.c
 # Deliberately excluded: tests/test-menu-popup.c. Its _("Test item") strings
 # are test fixtures, not shipped UI, so they must not reach the catalogs.

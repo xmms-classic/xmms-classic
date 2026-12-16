@@ -30,6 +30,8 @@ DEFAULT_BASELINE = 'tools/file-length-baseline.txt'
 GENERATED_CODE_PATHS = {'config.h', 'libxmms/config.h', 'xmms/i18n.h'}
 
 def is_code_path(path):
+    if 'third_party' in path.replace('\\', '/').split('/'):
+        return False
     return (path.endswith('.c') or path.endswith('.h')) \
         and not path.startswith('intl/')
 

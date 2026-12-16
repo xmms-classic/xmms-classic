@@ -143,6 +143,8 @@ EXTRA_DIST = \
 	tests/test-visclient.c \
 	tests/test-vis-launch.c \
 	tests/test-vis-opengl.c \
+	tests/test-christmas-tree-gltf.c \
+	tests/test-vis-christmas-tree.c \
 	tests/test-opengl-resize.c \
 	tests/test-blur-scope-render.c \
 	tests/test-opengl-quit.sh \

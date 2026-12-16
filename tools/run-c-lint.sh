@@ -10,7 +10,7 @@ script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 srcdir=$(CDPATH= cd -- "$script_dir/.." && pwd)
 
 echo "Running $(cppcheck --version)" >&2
-exec cppcheck \
+set -- \
 	--quiet \
 	--enable=warning,performance,portability \
 	--error-exitcode=1 \
@@ -32,3 +32,9 @@ exec cppcheck \
 	"$srcdir/vis" \
 	"$srcdir/wmxmms" \
 	"$srcdir/xmms"
+for dir in "$srcdir"/vis/plugins/*/third_party; do
+	if [ -d "$dir" ]; then
+		set -- "$@" "-i$dir"
+	fi
+done
+exec cppcheck "$@"
