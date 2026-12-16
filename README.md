@@ -252,6 +252,7 @@ Output/          output plugins
 Effect/          effect plugins
 General/         general plugins
 Visualization/   visualization plugins
+vis/             vis client host and vis host plugins (vis/plugins/<name>)
 wmxmms/          the Window Maker dock app
 tests/           the regression suite behind make check
 packaging/       Debian packaging and the desktop entry

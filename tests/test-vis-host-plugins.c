@@ -86,10 +86,10 @@ static void test_scans_the_build_tree_sorted_and_skips_invalid(void)
 					     "Broken fixture visualizer"));
 	entry = entry_with_basename(plugins, "libalpha.so");
 	g_assert_nonnull(entry);
-	g_assert_nonnull(strstr(entry->path, "vis/alpha/.libs/libalpha.so"));
+	g_assert_nonnull(strstr(entry->path, "vis/plugins/alpha/.libs/libalpha.so"));
 	entry = entry_with_basename(plugins, "libzulu.so");
 	g_assert_nonnull(entry);
-	g_assert_nonnull(strstr(entry->path, "vis/zulu/.libs/libzulu.so"));
+	g_assert_nonnull(strstr(entry->path, "vis/plugins/zulu/.libs/libzulu.so"));
 }
 
 /* Runs second: installs a module into ~/.xmms/Plugins/VisClient and

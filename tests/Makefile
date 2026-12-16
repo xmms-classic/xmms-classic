@@ -79,7 +79,7 @@ check: test-bare-launch test-xentry test-util-header test-xmms-paths test-output
 	./test-vis-launch
 	./test-vis-host-toggle
 	./test-vis-host-early-exit
-	@if [ -f "$(top_builddir)/vis/opengl_spectrum/.libs/libopengl_spectrum_vis.so" ]; then \
+	@if [ -f "$(top_builddir)/vis/plugins/opengl_spectrum/.libs/libopengl_spectrum_vis.so" ]; then \
 		./test-vis-opengl; \
 	else \
 		echo "test-vis-opengl: SKIP (EGL visualizer not built)"; \
@@ -181,7 +181,7 @@ test-vis-host-plugin: $(srcdir)/test-vis-host-plugin.c $(top_srcdir)/vis/vis_hos
 
 # The player core's vis host plugin registry scan (xmms-classic-ji4.1):
 # fixture modules laid out the way the build tree lays them out, under
-# vis/<plugin>/.libs, plus a garbage file that must be skipped quietly.
+# vis/plugins/<plugin>/.libs, plus a garbage file that must be skipped quietly.
 # A dedicated module for the user-directory scan: it is symlinked into
 # the scratch home's VisClient directory.
 vis-scan-plugins/home/.libs/libhome.so:
@@ -189,26 +189,26 @@ vis-scan-plugins/home/.libs/libhome.so:
 	$(CC) $(CPPFLAGS) $(CFLAGS) -fPIC -shared -o $@ -DFIXTURE_NAME='"Home fixture"' -DFIXTURE_DESCRIPTION='"Home fixture visualizer"' $(srcdir)/fixture-vis-client.c $(LDLIBS)
 
 test-vis-host-plugins: override CPPFLAGS += -DHAVE_CONFIG_H -DBUILD_PLUGIN_DIR=\"$(CURDIR)/vis-scan-plugins\" -DPLUGIN_DIR=\"/nonexistent\" -DSCAN_FIXTURE=\"$(CURDIR)/vis-scan-plugins/home/.libs/libhome.so\"
-test-vis-host-plugins: $(srcdir)/test-vis-host-plugins.c $(top_srcdir)/xmms/vis_host_plugins.c $(top_srcdir)/xmms/vis_host_plugins.h $(top_srcdir)/libxmms/visclient.c $(top_srcdir)/libxmms/visclient.h vis-scan-plugins/vis/alpha/.libs/libalpha.so vis-scan-plugins/vis/zulu/.libs/libzulu.so vis-scan-plugins/vis/broken/.libs/libbroken.so vis-scan-plugins/vis/nosym/.libs/libnosym.so vis-scan-plugins/vis/nosym/.libs/garbage.so vis-scan-plugins/home/.libs/libhome.so
+test-vis-host-plugins: $(srcdir)/test-vis-host-plugins.c $(top_srcdir)/xmms/vis_host_plugins.c $(top_srcdir)/xmms/vis_host_plugins.h $(top_srcdir)/libxmms/visclient.c $(top_srcdir)/libxmms/visclient.h vis-scan-plugins/vis/plugins/alpha/.libs/libalpha.so vis-scan-plugins/vis/plugins/zulu/.libs/libzulu.so vis-scan-plugins/vis/plugins/broken/.libs/libbroken.so vis-scan-plugins/vis/plugins/nosym/.libs/libnosym.so vis-scan-plugins/vis/plugins/nosym/.libs/garbage.so vis-scan-plugins/home/.libs/libhome.so
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-vis-host-plugins.c $(top_srcdir)/xmms/vis_host_plugins.c $(top_srcdir)/libxmms/visclient.c $(LDLIBS) -lgmodule-2.0
 
-vis-scan-plugins/vis/alpha/.libs/libalpha.so:
+vis-scan-plugins/vis/plugins/alpha/.libs/libalpha.so:
 	mkdir -p $(dir $@)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -fPIC -shared -o $@ -DFIXTURE_NAME='"Alpha fixture"' -DFIXTURE_DESCRIPTION='"Alpha fixture visualizer"' $(srcdir)/fixture-vis-client.c $(LDLIBS)
 
-vis-scan-plugins/vis/zulu/.libs/libzulu.so:
+vis-scan-plugins/vis/plugins/zulu/.libs/libzulu.so:
 	mkdir -p $(dir $@)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -fPIC -shared -o $@ -DFIXTURE_NAME='"Zulu fixture"' -DFIXTURE_DESCRIPTION='"Zulu fixture visualizer"' $(srcdir)/fixture-vis-client.c $(LDLIBS)
 
-vis-scan-plugins/vis/broken/.libs/libbroken.so:
+vis-scan-plugins/vis/plugins/broken/.libs/libbroken.so:
 	mkdir -p $(dir $@)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -fPIC -shared -o $@ $(srcdir)/fixture-vis-client-invalid.c $(LDLIBS)
 
-vis-scan-plugins/vis/nosym/.libs/libnosym.so:
+vis-scan-plugins/vis/plugins/nosym/.libs/libnosym.so:
 	mkdir -p $(dir $@)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -fPIC -shared -o $@ $(srcdir)/fixture-vis-client-nosym.c $(LDLIBS)
 
-vis-scan-plugins/vis/nosym/.libs/garbage.so:
+vis-scan-plugins/vis/plugins/nosym/.libs/garbage.so:
 	mkdir -p $(dir $@)
 	echo "this is not a module" > $@
 
@@ -250,7 +250,7 @@ test-vis-launch: $(srcdir)/test-vis-launch.c $(srcdir)/test-vis-server.c $(srcdi
 # host binary driven through the core's lifecycle manager against the
 # scan-fixture modules, with windows asserted on the throwaway Xvfb.
 test-vis-host-toggle: override CPPFLAGS += -DHAVE_CONFIG_H -DXMMS_VIS_BUILD_PATH=\"$(top_builddir)/vis/xmms-vis\"
-test-vis-host-toggle: $(srcdir)/test-vis-host-toggle.c $(srcdir)/test-vis-server.c $(srcdir)/test-vis-server.h $(srcdir)/test-spawn-common.c $(srcdir)/test-spawn-common.h $(srcdir)/test-x11-capture.c $(srcdir)/test-x11-capture.h $(top_srcdir)/xmms/vis_host_lifecycle.c $(top_srcdir)/xmms/vis_host_lifecycle.h $(top_srcdir)/libxmms/configfile.c $(top_srcdir)/libxmms/configfile.h $(top_srcdir)/libxmms/ctrlproto.c $(top_srcdir)/libxmms/ctrlproto.h $(top_builddir)/vis/xmms-vis vis-scan-plugins/vis/alpha/.libs/libalpha.so vis-scan-plugins/vis/zulu/.libs/libzulu.so
+test-vis-host-toggle: $(srcdir)/test-vis-host-toggle.c $(srcdir)/test-vis-server.c $(srcdir)/test-vis-server.h $(srcdir)/test-spawn-common.c $(srcdir)/test-spawn-common.h $(srcdir)/test-x11-capture.c $(srcdir)/test-x11-capture.h $(top_srcdir)/xmms/vis_host_lifecycle.c $(top_srcdir)/xmms/vis_host_lifecycle.h $(top_srcdir)/libxmms/configfile.c $(top_srcdir)/libxmms/configfile.h $(top_srcdir)/libxmms/ctrlproto.c $(top_srcdir)/libxmms/ctrlproto.h $(top_builddir)/vis/xmms-vis vis-scan-plugins/vis/plugins/alpha/.libs/libalpha.so vis-scan-plugins/vis/plugins/zulu/.libs/libzulu.so
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-vis-host-toggle.c $(srcdir)/test-vis-server.c $(srcdir)/test-spawn-common.c $(srcdir)/test-x11-capture.c $(top_srcdir)/xmms/vis_host_lifecycle.c $(top_srcdir)/libxmms/configfile.c $(top_srcdir)/libxmms/ctrlproto.c $(LDLIBS) -lX11 -lXtst -pthread -lm
 
 # Failure handling and bounded teardown (xmms-classic-ji4.2): an
@@ -262,12 +262,12 @@ test-vis-host-early-exit: $(srcdir)/test-vis-host-early-exit.c $(top_srcdir)/xmm
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-vis-host-early-exit.c $(top_srcdir)/xmms/vis_host_lifecycle.c $(top_srcdir)/libxmms/configfile.c $(LDLIBS)
 
 test-vis-opengl: override CPPFLAGS += -DHAVE_CONFIG_H
-test-vis-opengl: override CFLAGS += -DVIS_BINARY=\"$(top_builddir)/vis/xmms-vis\" -DVIS_OPENGL_MODULE=\"$(top_builddir)/vis/opengl_spectrum/.libs/libopengl_spectrum_vis.so\"
+test-vis-opengl: override CFLAGS += -DVIS_BINARY=\"$(top_builddir)/vis/xmms-vis\" -DVIS_OPENGL_MODULE=\"$(top_builddir)/vis/plugins/opengl_spectrum/.libs/libopengl_spectrum_vis.so\"
 test-vis-opengl: $(srcdir)/test-vis-opengl.c $(srcdir)/test-vis-server.c $(srcdir)/test-vis-server.h $(srcdir)/test-spawn-common.c $(srcdir)/test-spawn-common.h $(srcdir)/test-x11-capture.c $(srcdir)/test-x11-capture.h $(top_builddir)/vis/xmms-vis $(top_srcdir)/libxmms/ctrlproto.c
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-vis-opengl.c $(srcdir)/test-vis-server.c $(srcdir)/test-spawn-common.c $(srcdir)/test-x11-capture.c $(top_srcdir)/libxmms/ctrlproto.c $(LDLIBS) -lX11 -lXtst -pthread -lm
 
 test-vis-opengl-isolation:
-	@! grep -R -E 'glX|GL/glx\.h|X11/|Xlib\.h|XF86VidMode|MESA_GLX_FX' $(top_srcdir)/vis/opengl_spectrum --include='*.c' --include='*.h'
+	@! grep -R -E 'glX|GL/glx\.h|X11/|Xlib\.h|XF86VidMode|MESA_GLX_FX' $(top_srcdir)/vis/plugins/opengl_spectrum --include='*.c' --include='*.h'
 	@if [ -f "$(top_builddir)/Visualization/opengl_spectrum/.libs/libogl_spectrum.so" ]; then \
 		nm -D --defined-only "$(top_builddir)/Visualization/opengl_spectrum/.libs/libogl_spectrum.so" | grep -q ' get_vplugin_info$$' || \
 		{ echo "in-process OpenGL plugin is missing get_vplugin_info"; exit 1; }; \

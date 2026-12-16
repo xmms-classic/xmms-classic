@@ -1,12 +1,12 @@
-# Client visualizers: xmms-vis and the thin ABI
+# Vis host plugins: xmms-vis and the thin ABI
 
-`xmms-vis` is the generic visualization client host. It runs in its own
-process, prefers a native Wayland display, and renders visualizers that are
-built against the thin ABI in
-[`libxmms/visclient.h`](../../libxmms/visclient.h). The player core keeps
-computing frames; the client asks for one frame at a time and draws it.
+`xmms-vis` is the generic vis client host. It runs in its own process,
+prefers a native Wayland display, and renders vis host plugins built against
+the thin ABI in [`libxmms/visclient.h`](../../libxmms/visclient.h). The player
+core keeps computing frames; the vis client asks for one frame at a time and
+draws it.
 
-This keeps a graphics-driver crash in a visualizer out of the playback
+This keeps a graphics-driver crash in a vis host plugin out of the playback
 process, and it lets visualization windows run native under Wayland while the
 skinned windows stay on X11/XWayland. The in-process `VisPlugin` ABI is
 unchanged; existing vis plugins keep loading in the core.
@@ -115,22 +115,51 @@ The host is installed as `xmms-vis` by the normal build. Other processes can
 launch it directly; the module path is the only argument a visualizer port
 needs to supply.
 
-## 5. Writing a visualizer
+## 5. Vis host plugin source and asset layout
+
+Every vis host plugin has one source directory under `vis/plugins/`, named in
+`snake_case` after its module stem. The vis client host runtime stays in
+`vis/`, outside those per-plugin directories:
+
+```text
+vis/                            vis client host runtime (xmms-vis)
+vis/plugins/<name>/             one vis host plugin, named for its module stem
+vis/plugins/<name>/assets/      runtime assets kept in the source tree
+vis/plugins/<name>/blender/     editable Blender sources and export script
+```
+
+The module builds as `lib<name>_vis.so` and installs flat in
+`$(plugindir)/VisClient` beside the other vis host plugins, with the existing
+`xmms_vis_client_info` descriptor ABI unchanged. In the build tree libtool
+places it at `BUILD_PLUGIN_DIR/vis/plugins/<name>/.libs/lib<name>_vis.so`,
+which the player core's registry scan mirrors.
+
+Runtime assets install under a per-plugin directory in the XMMS data
+directory, `$(datadir)/xmms/<name>/`. A plugin locates them through the
+existing `XMMS_DATA_DIR` override as `XMMS_DATA_DIR/<name>/...`, so packaged
+builds and tests can redirect the data directory. Editable `.blend` files and
+the manual export script live in `blender/` and are never invoked by the
+normal build; only exported runtime assets such as `.glb` models are
+installed. A plugin with no assets ships neither directory. There is no
+template generator, placeholder directory, or shared helper library.
+
+## 6. Writing a vis host plugin
 
 1. Implement the three callbacks and export `xmms_vis_client_info`.
 2. Declare exactly the channels you render; do not assume PCM is present.
 3. Treat a frame without `XMMS_VIS_CLIENT_FRAME_VALID` as idle, not an error.
-4. Build a shared module against `<xmms/visclient.h>`; no host symbols are
-   linked, only the callbacks in `XmmsVisClientHost`.
+4. Build a shared module named `lib<name>_vis.so` against
+   `<xmms/visclient.h>`; no host symbols are linked, only the callbacks in
+   `XmmsVisClientHost`.
 5. Test it with `tests/fixture-vis-client.c` as a reference and the host
    lifecycle test as a harness.
 
-## 6. Reference client: OpenGL Spectrum analyzer
+## 7. Reference vis host plugin: OpenGL Spectrum analyzer
 
-`vis/opengl_spectrum/` builds `libopengl_spectrum_vis.so`, the first
-client-side visualizer. It is installed under
-`$(plugindir)/VisClient` and loads through `xmms-vis`. It asks only for
-frequency data and renders the rotating bars from shared vertex geometry.
+`vis/plugins/opengl_spectrum/` builds `libopengl_spectrum_vis.so`, the first
+vis host plugin. It is installed under `$(plugindir)/VisClient` and loads
+through `xmms-vis`. It asks only for frequency data and renders the rotating
+bars from shared vertex geometry.
 Against a GL-capable host it compiles GLES/OpenGL shaders once and draws the
 bars through a dynamic vertex buffer directly into the host's context, with no
 pixel readback or texture upload. Against a buffer-only host it falls back to

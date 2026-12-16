@@ -51,7 +51,9 @@ _Avoid_: external visualizer
 
 **Vis host plugin**:
 A visualizer plugin loaded and rendered inside the vis client, in a
-window of the vis client's own, rather than inside the player core.
+window of the vis client's own, rather than inside the player core. Each
+lives in `vis/plugins/<snake_case_name>/` and installs flat as
+`lib<name>_vis.so` under `VisClient`.
 _Avoid_: xmms-vis plugin (process name), external visualizer plugin
 
 **Skin scale**:
