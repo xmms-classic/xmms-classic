@@ -323,6 +323,74 @@ a:hover {
 	text-align: center;
 }
 
+.downloads {
+	display: flex;
+	justify-content: center;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.85rem;
+	margin-bottom: 1rem;
+}
+
+.store-badge {
+	display: inline-flex;
+	border-radius: 3px;
+	text-decoration: none;
+}
+
+.store-badge:hover {
+	box-shadow: 0 0 0 1px var(--blue);
+}
+
+.store-badge img {
+	display: block;
+	width: 182px;
+	height: 56px;
+}
+
+.store-badge--github {
+	align-items: center;
+	gap: 0.5rem;
+	width: 182px;
+	height: 56px;
+	padding: 0 0.65rem;
+	color: #fff;
+	background: #252525;
+	border: 1px solid #cdcdcd;
+	font-family: Ubuntu, var(--sans);
+}
+
+.store-badge--github:hover {
+	color: #fff;
+	background: #2e2e2e;
+}
+
+.store-badge--github svg {
+	flex: none;
+	width: 1.75rem;
+	height: 1.75rem;
+	fill: currentColor;
+}
+
+.store-badge__text {
+	display: flex;
+	flex-direction: column;
+	gap: 0.18rem;
+	line-height: 1;
+	white-space: nowrap;
+}
+
+.store-badge__small {
+	font-size: 0.72rem;
+	font-weight: 500;
+}
+
+.store-badge__large {
+	font-size: 1rem;
+	font-weight: 500;
+	letter-spacing: -0.01em;
+}
+
 .actions {
 	display: flex;
 	justify-content: center;
@@ -627,6 +695,59 @@ kbd {
 	margin-bottom: 0.5rem;
 }
 
+/* FAQ */
+
+.faq {
+	display: grid;
+	gap: 0.75rem;
+	max-width: 68ch;
+}
+
+.faq details {
+	break-inside: avoid;
+}
+
+.faq summary {
+	position: relative;
+	padding: 0.85rem 3rem 0.85rem 1rem;
+	color: var(--text);
+	font: 600 0.95rem/1.45 var(--mono);
+	cursor: pointer;
+	list-style: none;
+}
+
+.faq summary::-webkit-details-marker {
+	display: none;
+}
+
+.faq summary:hover {
+	color: #fff;
+	background: rgba(255, 255, 255, 0.03);
+}
+
+.faq summary::after {
+	content: "+";
+	position: absolute;
+	top: 50%;
+	right: 1rem;
+	transform: translateY(-50%);
+	color: var(--blue);
+	font: 700 1.2rem/1 var(--mono);
+}
+
+.faq details[open] summary {
+	margin-bottom: 0.85rem;
+	border-bottom: 1px solid #303030;
+}
+
+.faq details[open] summary::after {
+	content: "\2212";
+}
+
+.faq details p {
+	padding: 0 1rem 1rem;
+}
+
 /* Footer */
 
 .footer {
@@ -727,6 +848,7 @@ kbd {
 
 	.topbar,
 	.skip-link,
+	.downloads,
 	.actions {
 		display: none;
 	}

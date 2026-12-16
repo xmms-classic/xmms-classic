@@ -4,7 +4,7 @@
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<title>XMMS Classic – a preservation fork of XMMS 1.2.11</title>
-	<meta name="description" content="XMMS Classic builds XMMS 1.2.11, the last upstream release from 2007, on GTK 4, so the classic skinnable audio player keeps working on current Linux systems. In early development, with no releases yet.">
+	<meta name="description" content="XMMS Classic builds XMMS 1.2.11, the last upstream release from 2007, on GTK 4, so the classic skinnable audio player keeps working on current Linux systems. Linux packages are available from the Snap Store and GitHub Releases.">
 	<meta name="color-scheme" content="dark">
 	<meta name="theme-color" content="#0f0f0f">
 	<link rel="canonical" href="https://xmms-classic.github.io/">
@@ -15,7 +15,7 @@
 	<meta property="og:type" content="website">
 	<meta property="og:site_name" content="XMMS Classic">
 	<meta property="og:title" content="XMMS Classic">
-	<meta property="og:description" content="A preservation fork of XMMS 1.2.11 for modern Linux systems. In early development, with no releases yet.">
+	<meta property="og:description" content="A preservation fork of XMMS 1.2.11 for modern Linux systems. Linux packages are available from the Snap Store and GitHub Releases.">
 	<meta property="og:url" content="https://xmms-classic.github.io/">
 	<meta property="og:image" content="https://xmms-classic.github.io/assets/images/icon-256.png">
 	<meta name="twitter:card" content="summary">
@@ -46,7 +46,7 @@
 	<section class="hero wrap" aria-labelledby="title">
 		<p class="lcd status">
 			<span class="lcd__label">Status</span>
-			<span>In early development. No releases yet.</span>
+			<span>In early development. Linux packages are available.</span>
 		</p>
 
 		<h1 id="title">
@@ -60,6 +60,21 @@
 		plugin architecture. XMMS Classic builds the last upstream release, XMMS 1.2.11 from 2007,
 		on GTK 4 and GLib 2 in place of the original GTK1, so the classic player keeps working on
 		current systems.</p>
+
+		<div class="downloads">
+			<a class="store-badge" href="https://snapcraft.io/xmms-classic">
+				<img src="https://snapcraft.io/en/dark/install.svg" width="182" height="56" alt="Get it from the Snap Store">
+			</a>
+			<a class="store-badge store-badge--github" href="https://github.com/xmms-classic/xmms-classic/releases">
+				<svg viewBox="0 0 16 16" aria-hidden="true">
+					<path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/>
+				</svg>
+				<span class="store-badge__text">
+					<span class="store-badge__small">Get it from</span>
+					<span class="store-badge__large">GitHub Releases</span>
+				</span>
+			</a>
+		</div>
 
 		<div class="actions">
 			<a class="btn btn--primary" href="#build">Build from source</a>
@@ -128,8 +143,8 @@
 
 		<p class="lcd status">
 			<span class="lcd__label">Note</span>
-			<span>There are no releases yet. XMMS Classic is in early development, so build it
-			from source.</span>
+			<span>XMMS Classic is in early development. Prebuilt packages are available from
+			the Snap Store and GitHub Releases; build from source to run the latest checkout.</span>
 		</p>
 
 		<p class="prose">The build uses GNU Autotools. <code>configure</code> and the generated
@@ -289,6 +304,56 @@ xmms-classic -q                 <span class="comment"># quit the running player<
 			<li><a href="https://github.com/hec-ovi/xubamp">xubamp</a> is a from-scratch Rust
 			reimplementation of Winamp 2.9x for Wayland and PipeWire.</li>
 		</ul>
+	</section>
+
+	<section id="faq" class="section wrap" aria-labelledby="faq-title">
+		<div class="plate section__head">
+			<h2 id="faq-title">Frequently asked questions</h2>
+		</div>
+		<div class="faq">
+			<details class="well">
+				<summary>Is XMMS Classic the original XMMS?</summary>
+				<p>No. XMMS Classic is a preservation fork of XMMS 1.2.11, the last upstream
+				release from 2007, rebuilt on GTK 4 and GLib 2. It is not affiliated with the
+				original XMMS project, whose website and bug tracker are offline.</p>
+			</details>
+			<details class="well">
+				<summary>Which packages are available?</summary>
+				<p>Official packages target Ubuntu 24.04 LTS on amd64. The snap is on the
+				<a href="https://snapcraft.io/xmms-classic">Snap Store</a>, and
+				<a href="https://github.com/xmms-classic/xmms-classic/releases">GitHub Releases</a>
+				carry the <code>xmms</code> and <code>libxmms-dev</code> DEBs, a self-contained
+				AppImage, the snap, the source archive and a <code>SHA256SUMS</code> file. On other
+				distributions, <a href="#build">build from source</a>.</p>
+			</details>
+			<details class="well">
+				<summary>Does it work on Wayland?</summary>
+				<p>Yes, through XWayland. The player uses GTK's X11 backend because its UI calls
+				Xlib directly to raise, iconify and dock its windows, and selects that backend
+				itself. The preferences and visualizer clients use GTK 4 and native Wayland when
+				available.</p>
+			</details>
+			<details class="well">
+				<summary>Can I use my WinAmp 2.x skins and XMMS plugins?</summary>
+				<p>Yes. WinAmp 2.x skins load from a directory or from <code>.wsz</code>,
+				<code>.zip</code>, <code>.tar</code>, <code>.tar.gz</code>, <code>.tgz</code> and
+				<code>.tar.bz2</code> archives. The classic plugin API and vtable ABI are preserved
+				for input, output, effect, general and visualization plugins.</p>
+			</details>
+			<details class="well">
+				<summary>Which audio formats and streams does it play?</summary>
+				<p>MPEG layer 1/2/3, Ogg Vorbis, WAV, tracker modules through libmikmod, CD audio,
+				and HTTP, Icecast and Shoutcast streams.</p>
+			</details>
+			<details class="well">
+				<summary>Where should I report bugs or security issues?</summary>
+				<p>Report bugs and feature requests in the public
+				<a href="https://github.com/xmms-classic/xmms-classic/issues">issue tracker</a>.
+				Report vulnerabilities as described in the
+				<a href="https://github.com/xmms-classic/xmms-classic/blob/main/SECURITY.md">security
+				policy</a>.</p>
+			</details>
+		</div>
 	</section>
 </main>
 
