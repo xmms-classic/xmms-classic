@@ -117,6 +117,8 @@ def total_lines(text):
 
 
 def is_code_path(path):
+    if 'third_party' in path.replace('\\', '/').split('/'):
+        return False
     return (path.endswith('.c') or path.endswith('.h')) \
         and not path.startswith('intl/')
 

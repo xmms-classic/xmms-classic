@@ -73,6 +73,13 @@ else
 	ok "excludes generated intl sources"
 fi
 
+if grep -Fx -- "-i$srcdir/vis/plugins/christmas_tree/third_party" "$args_file" \
+	>/dev/null; then
+	ok "excludes vendored third_party headers"
+else
+	not_ok "excludes vendored third_party headers"
+fi
+
 if "$srcdir/tools/run-c-lint.sh" >"$output_file" 2>&1; then
 	ok "accepts the reviewed legacy baseline"
 else

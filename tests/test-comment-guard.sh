@@ -182,6 +182,14 @@ int f8 = 8;
 // a trailing note
 EOF
 
+mkdir -p "$dir/third_party/vendor"
+cat > "$dir/third_party/vendor/heavy.h" <<'EOF'
+/* vendored header with lots of commentary */
+/* second comment line */
+/* third comment line */
+int vendor_value = 1;
+EOF
+
 cat > "$dir/xpm.c" <<'EOF'
 /* XPM */
 static char *g[] =
@@ -200,6 +208,8 @@ expect_pass "license header does not count" "$dir/licensed.c"
 expect_pass "comment markers inside strings do not count" "$dir/string.c"
 expect_fail "line comments count" "$dir/linecomments.c"
 expect_pass "XPM format marker does not count" "$dir/xpm.c"
+expect_pass "third_party vendored sources are out of scope" \
+	"$dir/third_party/vendor/heavy.h"
 
 git_repo=false
 if [ "$(git -C "$srcdir" rev-parse --show-toplevel 2>/dev/null || true)" = "$srcdir" ]; then

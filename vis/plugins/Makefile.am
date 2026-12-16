@@ -1,1 +1,1 @@
-SUBDIRS = opengl_spectrum
+SUBDIRS = opengl_spectrum christmas_tree
