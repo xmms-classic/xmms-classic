@@ -32,13 +32,13 @@ EXTRA_DIST = \
 	docs/smoke-checklist.md \
 	mkinstalldirs \
 	packaging/debian/control \
-	packaging/debian/xmms.lintian-overrides \
+	packaging/debian/xmms-classic.lintian-overrides \
 	packaging/debian/copyright \
-	packaging/debian/libxmms-dev.install \
+	packaging/debian/xmms-classic-dev.install \
 	packaging/debian/rules \
 	packaging/debian/source/format \
-	packaging/debian/xmms.docs \
-	packaging/debian/xmms.install \
+	packaging/debian/xmms-classic.docs \
+	packaging/debian/xmms-classic.install \
 	packaging/icons/hicolor/16x16/apps/xmms.png \
 	packaging/icons/hicolor/22x22/apps/xmms.png \
 	packaging/icons/hicolor/24x24/apps/xmms.png \

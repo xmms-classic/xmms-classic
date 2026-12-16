@@ -56,7 +56,7 @@ cp -a "$packaging_dir" "$source_dir/packaging"
 cp -a "$packaging_dir/debian" "$source_dir/debian"
 release_date=$(date --date="@$source_date_epoch" --rfc-email)
 cat > "$source_dir/debian/changelog" <<EOF
-xmms (1:$version-$revision) $distribution; urgency=medium
+xmms-classic ($version-$revision) $distribution; urgency=medium
 
   * Package XMMS Classic $version.
 
@@ -74,12 +74,12 @@ if test "$#" -ne 2 || test ! -f "$1" || test ! -f "$2"; then
 	exit 1
 fi
 
-runtime=$(find "$build_root" -maxdepth 1 -name 'xmms_*.deb' -type f -print)
-devel=$(find "$build_root" -maxdepth 1 -name 'libxmms-dev_*.deb' -type f -print)
+runtime=$(find "$build_root" -maxdepth 1 -name 'xmms-classic_*.deb' -type f -print)
+devel=$(find "$build_root" -maxdepth 1 -name 'xmms-classic-dev_*.deb' -type f -print)
 test -n "$runtime" && test -n "$devel"
-test "$(dpkg-deb --field "$runtime" Package)" = xmms
-test "$(dpkg-deb --field "$devel" Package)" = libxmms-dev
-test "$(dpkg-deb --field "$runtime" Version)" = "1:$version-$revision"
+test "$(dpkg-deb --field "$runtime" Package)" = xmms-classic
+test "$(dpkg-deb --field "$devel" Package)" = xmms-classic-dev
+test "$(dpkg-deb --field "$runtime" Version)" = "$version-$revision"
 lintian --fail-on error "$runtime" "$devel"
 
 extract_dir=$build_root/installed
@@ -101,7 +101,8 @@ if ldd -r "$plugin" 2>&1 | grep 'undefined symbol: .*_ZGV'; then
 	exit 1
 fi
 
-rm -f "$output_dir"/xmms_*.deb "$output_dir"/libxmms-dev_*.deb
+rm -f "$output_dir"/xmms_*.deb "$output_dir"/libxmms-dev_*.deb \
+	"$output_dir"/xmms-classic_*.deb "$output_dir"/xmms-classic-dev_*.deb
 cp "$runtime" "$devel" "$output_dir"/
 runtime=$output_dir/$(basename "$runtime")
 devel=$output_dir/$(basename "$devel")

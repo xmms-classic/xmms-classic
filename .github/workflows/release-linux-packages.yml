@@ -209,14 +209,14 @@ jobs:
           done
           rm -rf release-artifacts/raw
 
-          runtime="release-artifacts/xmms_${VERSION}-1.${ASSET_SUFFIX}_amd64.deb"
-          development="release-artifacts/libxmms-dev_${VERSION}-1.${ASSET_SUFFIX}_amd64.deb"
+          runtime="release-artifacts/xmms-classic_${VERSION}-1.${ASSET_SUFFIX}_amd64.deb"
+          development="release-artifacts/xmms-classic-dev_${VERSION}-1.${ASSET_SUFFIX}_amd64.deb"
           test -f "${runtime}"
           test -f "${development}"
-          test "$(dpkg-deb --field "${runtime}" Package)" = xmms
-          test "$(dpkg-deb --field "${development}" Package)" = libxmms-dev
+          test "$(dpkg-deb --field "${runtime}" Package)" = xmms-classic
+          test "$(dpkg-deb --field "${development}" Package)" = xmms-classic-dev
           test "$(dpkg-deb --field "${runtime}" Version)" = \
-            "1:${VERSION}-${DEB_REVISION}"
+            "${VERSION}-${DEB_REVISION}"
           test "$(dpkg-deb --field "${runtime}" Architecture)" = amd64
 
           {
@@ -241,9 +241,36 @@ jobs:
           VERSION: ${{ inputs.version }}
         run: |
           set -euo pipefail
+
+          # The 0.1.0 release shipped this payload under the legacy names.
+          # Repack the runtime package as that legacy package and install it
+          # first, so installing the renamed pair has to replace it.
+          legacy_root=$(mktemp -d)
+          legacy_dir="${legacy_root}/package"
+          mkdir -p "${legacy_dir}"
+          dpkg-deb --raw-extract \
+            "./release-artifacts/xmms-classic_${VERSION}-1.${ASSET_SUFFIX}_amd64.deb" \
+            "${legacy_dir}"
+          sed -i \
+            -e 's/^Source: .*/Source: xmms/' \
+            -e 's/^Package: .*/Package: xmms/' \
+            -e 's/^Version: /Version: 1:/' \
+            -e '/^Conflicts: xmms$/d' \
+            -e '/^Replaces: xmms$/d' \
+            -e '/^Breaks: xmms$/d' \
+            "${legacy_dir}/DEBIAN/control"
+          dpkg-deb --build --root-owner-group "${legacy_dir}" \
+            "${legacy_root}/xmms.deb"
+          apt-get install -y "${legacy_root}/xmms.deb"
+          test "$(dpkg-query -W -f='${Status}' xmms)" = 'install ok installed'
+
           apt-get install -y \
-            "./release-artifacts/xmms_${VERSION}-1.${ASSET_SUFFIX}_amd64.deb" \
-            "./release-artifacts/libxmms-dev_${VERSION}-1.${ASSET_SUFFIX}_amd64.deb"
+            "./release-artifacts/xmms-classic_${VERSION}-1.${ASSET_SUFFIX}_amd64.deb" \
+            "./release-artifacts/xmms-classic-dev_${VERSION}-1.${ASSET_SUFFIX}_amd64.deb"
+          if dpkg-query -W xmms 2>/dev/null; then
+            echo 'legacy xmms package survived the migration' >&2
+            exit 1
+          fi
           test "$(xmms-classic --version)" = "xmms-classic ${VERSION}"
           test -f /usr/include/xmms/plugin.h
 

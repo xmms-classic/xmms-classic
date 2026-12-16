@@ -19,6 +19,14 @@ for XMMS Classic.
 
 ## [Unreleased]
 
+### Changed
+- Renamed the Debian packages to `xmms-classic` and `xmms-classic-dev` and
+  dropped the `1:` epoch, so the artifacts are `xmms-classic_*_amd64.deb` and
+  `xmms-classic-dev_*_amd64.deb`. Both declare `Conflicts`, `Replaces` and
+  `Breaks` against the legacy `xmms` and `libxmms-dev` packages, so `apt`
+  replaces them when installing the new pair. The README documents the update
+  path.
+
 ## [0.1.0] - 2026-12-15
 
 First release of XMMS Classic, starting the project's own SemVer line at
