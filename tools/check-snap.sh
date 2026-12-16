@@ -108,10 +108,15 @@ snap_version="$(sed -n 's/^version: *//p' "$extract/meta/snap.yaml" | head -n1)"
 [ "$snap_version" = "$declared_version" ] ||
 	fail "meta/snap.yaml version $snap_version does not match configure.in $declared_version"
 
-for plug in audio-playback gsettings network network-bind; do
+for plug in audio-playback gsettings network network-bind xmms-config; do
 	grep -Eq "^    - ${plug}$" "$extract/meta/snap.yaml" ||
 		fail "meta/snap.yaml does not request the $plug plug"
 done
+
+grep -q 'interface: personal-files' "$extract/meta/snap.yaml" ||
+	fail "meta/snap.yaml does not define the xmms-config personal-files plug"
+grep -Fq '$HOME/.xmms' "$extract/meta/snap.yaml" ||
+	fail "xmms-config personal-files plug does not grant \$HOME/.xmms"
 
 grep -aFq 'org.gnome.desktop.interface' \
 	"$extract/usr/share/glib-2.0/schemas/gschemas.compiled" ||
@@ -132,6 +137,10 @@ grep -q 'GDK_PIXBUF_MODULE_FILE=' "$launcher" ||
 	fail "the launcher lost the staged gdk-pixbuf loader cache"
 grep -q 'GSK_RENDERER=cairo' "$launcher" ||
 	fail "the launcher does not force the Cairo renderer"
+grep -Fq 'XMMS_USER_DIR="$SNAP_REAL_HOME/.xmms"' "$launcher" ||
+	fail "the launcher does not point XMMS at the host ~/.xmms directory"
+grep -Fq 'XMMS_USER_DIR="$SNAP_USER_COMMON/.xmms"' "$launcher" ||
+	fail "the launcher has no snap-local fallback for XMMS_USER_DIR"
 grep -q 'GIO_MODULE_DIR=' "$launcher" ||
 	fail "the launcher lost the staged GIO module directory"
 grep -q 'XMMS_SOCKET_ABSTRACT=1' "$launcher" ||

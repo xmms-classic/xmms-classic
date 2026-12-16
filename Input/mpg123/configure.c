@@ -1,6 +1,7 @@
 #include "mpg123.h"
 #include "libxmms/configfile.h"
 #include "libxmms/dirbrowser.h"
+#include "libxmms/xmms_paths.h"
 #include "libxmms/titlestring.h"
 #include "libxmms/util.h"
 
@@ -96,7 +97,7 @@ static void mpg123_configurewin_ok(GtkWidget * widget, gpointer data)
 	g_free(mpg123_cfg.id3_format);
 	mpg123_cfg.id3_format = g_strdup(gtk_editable_get_text(GTK_EDITABLE(title_id3_entry)));
 
-	filename = g_strconcat(g_get_home_dir(), "/.xmms/config", NULL);
+	filename = xmms_user_path("config");
 	cfg = xmms_cfg_open_file(filename);
 	if (!cfg)
 		cfg = xmms_cfg_new();

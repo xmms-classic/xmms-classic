@@ -23,6 +23,7 @@
 #include "xmms/plugin.h"
 #include "libxmms/util.h"
 #include "libxmms/configfile.h"
+#include "libxmms/xmms_paths.h"
 #include "xmms_logo.xpm"
 #include "blur_scope.h"
 #include "xmms/i18n.h"
@@ -87,7 +88,7 @@ void bscope_read_config(void)
 	if(!config_read)
 	{
 		bscope_cfg.color = 0xFF3F7F;
-		filename = g_strconcat(g_get_home_dir(), "/.xmms/config", NULL);
+		filename = xmms_user_path("config");
 		cfg = xmms_cfg_open_file(filename);
 
 		if (cfg)

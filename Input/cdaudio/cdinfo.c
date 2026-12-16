@@ -24,6 +24,7 @@
 #include "cdaudio.h"
 #include "cdinfo.h"
 #include "xmms/i18n.h"
+#include "libxmms/xmms_paths.h"
 
 void cdda_cdinfo_flush(cdinfo_t * cdinfo)
 {
@@ -117,7 +118,7 @@ void cdda_cdinfo_write_file(guint32 cddb_discid, cdinfo_t *cdinfo)
 
 	sprintf(sectionname, "%08x", cddb_discid);
 
-	filename = g_strconcat(g_get_home_dir(), "/.xmms/cdinfo", NULL);
+	filename = xmms_user_path("cdinfo");
 	if ((cfg = xmms_cfg_open_file(filename)) == NULL)
 		cfg = xmms_cfg_new();
 
@@ -157,7 +158,7 @@ gboolean cdda_cdinfo_read_file(guint32 cddb_discid, cdinfo_t *cdinfo)
 
 	sprintf(sectionname, "%08x", cddb_discid);
 
-	filename = g_strconcat(g_get_home_dir(), "/.xmms/cdinfo", NULL);
+	filename = xmms_user_path("cdinfo");
 	if ((cfg = xmms_cfg_open_file(filename)) == NULL)
 	{
 		g_free(filename);

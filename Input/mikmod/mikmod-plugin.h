@@ -7,6 +7,7 @@
 #include <pthread.h>
 #include <gtk/gtk.h>
 #include "xmms/plugin.h"
+#include "libxmms/xmms_paths.h"
 #include <mikmod.h>
 
 extern InputPlugin mikmod_ip;
