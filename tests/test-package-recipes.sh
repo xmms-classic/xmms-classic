@@ -57,6 +57,20 @@ require_absent_text()
 	fi
 }
 
+# Whole-line variant, for names that are prefixes of other names
+# (xmms-classic vs xmms-classic-dev).
+require_line()
+{
+	file=$1
+	text=$2
+	description=$3
+	if test -f "$srcdir/$file" && grep -Fx -- "$text" "$srcdir/$file" >/dev/null; then
+		ok "$description"
+	else
+		not_ok "$description"
+	fi
+}
+
 # The website publish step only runs on main, so its invariants have to be
 # checked inside that step: an export that is commented out or moved to another
 # step would still satisfy a whole-file match.
@@ -79,10 +93,12 @@ for file in \
 	packaging/xmms.desktop \
 	packaging/debian/control \
 	packaging/debian/copyright \
-	packaging/debian/libxmms-dev.install \
+	packaging/debian/xmms-classic-dev.install \
 	packaging/debian/rules \
 	packaging/debian/source/format \
-	packaging/debian/xmms.install \
+	packaging/debian/xmms-classic.docs \
+	packaging/debian/xmms-classic.install \
+	packaging/debian/xmms-classic.lintian-overrides \
 	tools/build-appimage.sh \
 	tools/build-deb.sh \
 	tools/build-snap.sh \
@@ -174,7 +190,7 @@ require_text packaging/xmms.desktop 'Name=XMMS Classic' \
 	'uses current branding in the desktop entry'
 require_text packaging/xmms.desktop 'Exec=xmms-classic %U' \
 	'launches the xmms-classic executable from the desktop entry'
-require_text packaging/debian/xmms.install 'usr/bin/xmms-classic' \
+require_text packaging/debian/xmms-classic.install 'usr/bin/xmms-classic' \
 	'installs the xmms-classic executable in the runtime package'
 require_text xmms/Makefile.am 'bin_PROGRAMS = xmms-classic' \
 	'builds the player executable as xmms-classic'
@@ -212,6 +228,20 @@ require_text tools/build-deb.sh 'lintian --fail-on error' \
 	'runs Debian package policy checks from make deb'
 require_absent_text tools/build-deb.sh 'sudo' \
 	'never elevates privileges from make deb'
+require_line tools/build-deb.sh \
+	'xmms-classic ($version-$revision) $distribution; urgency=medium' \
+	'writes an epoch-free changelog entry under the new source name'
+require_line tools/build-deb.sh \
+	'test "$(dpkg-deb --field "$runtime" Package)" = xmms-classic' \
+	'verifies the built runtime package name'
+require_line tools/build-deb.sh \
+	'test "$(dpkg-deb --field "$devel" Package)" = xmms-classic-dev' \
+	'verifies the built development package name'
+require_line tools/build-deb.sh \
+	'test "$(dpkg-deb --field "$runtime" Version)" = "$version-$revision"' \
+	'verifies the epoch-free package version'
+require_absent_text tools/build-deb.sh '1:$version-$revision' \
+	'does not build an epoch-prefixed version'
 require_text .github/workflows/release-linux-packages.yml 'workflow_dispatch:' \
 	'builds distribution packages only on manual dispatch'
 require_absent_text .github/workflows/release-linux-packages.yml 'pull_request:' \
@@ -253,6 +283,27 @@ require_absent_text .github/workflows/release-linux-packages.yml 'ubuntu26.04' \
 require_text .github/workflows/release-linux-packages.yml \
 	'${ASSET_SUFFIX}_amd64.deb' \
 	'checks target-specific downloadable package names'
+require_text .github/workflows/release-linux-packages.yml \
+	'xmms-classic_${VERSION}-1.${ASSET_SUFFIX}_amd64.deb' \
+	'names the published runtime package artifact'
+require_text .github/workflows/release-linux-packages.yml \
+	'xmms-classic-dev_${VERSION}-1.${ASSET_SUFFIX}_amd64.deb' \
+	'names the published development package artifact'
+require_absent_text .github/workflows/release-linux-packages.yml \
+	'release-artifacts/xmms_${VERSION}' \
+	'does not publish the legacy runtime package artifact'
+require_absent_text .github/workflows/release-linux-packages.yml \
+	'release-artifacts/libxmms-dev_${VERSION}' \
+	'does not publish the legacy development package artifact'
+require_text .github/workflows/release-linux-packages.yml \
+	'dpkg-deb --raw-extract' \
+	'repacks the payload under the legacy package name'
+require_text .github/workflows/release-linux-packages.yml \
+	'apt-get install -y "${legacy_root}/xmms.deb"' \
+	'installs the legacy package before the renamed pair'
+require_text .github/workflows/release-linux-packages.yml \
+	'if dpkg-query -W xmms 2>/dev/null; then' \
+	'fails the release if the legacy package survives the migration'
 require_text .github/workflows/release-linux-packages.yml \
 	'xmms-${{ inputs.version }}-${{ matrix.asset_suffix }}-amd64' \
 	'uploads target release artifacts'
@@ -309,10 +360,42 @@ require_text .github/workflows/release-linux-packages.yml \
 require_text .github/workflows/release-linux-packages.yml \
 	'gh release upload "${RELEASE_TAG}" --clobber' \
 	'allows safe draft repair on rerun'
-require_text packaging/debian/control 'Package: xmms' \
+require_line packaging/debian/control 'Source: xmms-classic' \
+	'names the Debian source package xmms-classic'
+require_line packaging/debian/control 'Package: xmms-classic' \
 	'defines the Debian runtime package'
-require_text packaging/debian/control 'Package: libxmms-dev' \
+require_line packaging/debian/control 'Package: xmms-classic-dev' \
 	'defines the Debian development package'
+require_text packaging/debian/control 'xmms-classic (= ${binary:Version})' \
+	'ties the development package to the runtime package version'
+require_line packaging/debian/control 'Conflicts: xmms' \
+	'conflicts with the legacy xmms runtime package'
+require_line packaging/debian/control 'Replaces: xmms' \
+	'takes over the files of the legacy xmms runtime package'
+require_line packaging/debian/control 'Breaks: xmms' \
+	'breaks the legacy xmms runtime package on upgrade'
+require_line packaging/debian/control 'Conflicts: libxmms-dev' \
+	'conflicts with the legacy libxmms-dev development package'
+require_line packaging/debian/control 'Replaces: libxmms-dev' \
+	'takes over the files of the legacy libxmms-dev development package'
+require_line packaging/debian/control 'Breaks: libxmms-dev' \
+	'breaks the legacy libxmms-dev development package on upgrade'
+require_absent_file packaging/debian/xmms.install \
+	'does not ship the legacy runtime .install file'
+require_absent_file packaging/debian/xmms.docs \
+	'does not ship the legacy runtime .docs file'
+require_absent_file packaging/debian/xmms.lintian-overrides \
+	'does not ship the legacy runtime lintian overrides'
+require_absent_file packaging/debian/libxmms-dev.install \
+	'does not ship the legacy development .install file'
+require_text Makefile.am 'packaging/debian/xmms-classic.install' \
+	'distributes the renamed runtime .install file'
+require_text Makefile.in 'packaging/debian/xmms-classic.install' \
+	'ships the generated distribution rule for the renamed runtime .install file'
+require_text README.md 'sudo apt install ./' \
+	'documents installing the release packages with apt'
+require_text README.md 'legacy `xmms` and `libxmms-dev`' \
+	'documents the update path from the legacy packages'
 require_text packaging/debian/rules './configure' \
 	'configures the Debian build explicitly'
 require_text packaging/debian/rules 'override_dh_autoreconf:' \
@@ -340,7 +423,7 @@ require_text xmms/Makefile.am 'app-icon.png' \
 	'distributes the master application artwork'
 require_text xmms/Makefile.in 'app-icon.png' \
 	'ships the generated distribution rule for the master artwork'
-require_text packaging/debian/xmms.install 'usr/share/icons/hicolor/' \
+require_text packaging/debian/xmms-classic.install 'usr/share/icons/hicolor/' \
 	'packages the themed launcher icons'
 require_text packaging/debian/rules 'packaging/icons/hicolor' \
 	'installs the themed launcher icons'

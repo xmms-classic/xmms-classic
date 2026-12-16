@@ -1,4 +1,4 @@
-Source: xmms
+Source: xmms-classic
 Section: sound
 Priority: optional
 Maintainer: XMMS Classic contributors <47913151+tuunanet@users.noreply.github.com>
@@ -24,8 +24,11 @@ Standards-Version: 4.7.2
 Homepage: https://github.com/xmms-classic/xmms-classic
 Rules-Requires-Root: no
 
-Package: xmms
+Package: xmms-classic
 Architecture: any
+Conflicts: xmms
+Replaces: xmms
+Breaks: xmms
 Depends: ${misc:Depends}, ${shlibs:Depends}, xfonts-base
 Recommends: unzip
 Description: classic skinnable audio player
@@ -37,13 +40,16 @@ Description: classic skinnable audio player
  This package includes the player, bundled input and output plugins,
  visualizations, effects, translations, and the Window Maker dock applet.
 
-Package: libxmms-dev
+Package: xmms-classic-dev
 Section: libdevel
 Architecture: any
+Conflicts: libxmms-dev
+Replaces: libxmms-dev
+Breaks: libxmms-dev
 Depends:
  libglib2.0-dev,
  libgtk-4-dev (>= 4.10),
- xmms (= ${binary:Version}),
+ xmms-classic (= ${binary:Version}),
  ${misc:Depends}
 Description: development files for XMMS Classic plugins
  Headers, static and shared-library linker files, xmms-config, and the Autoconf

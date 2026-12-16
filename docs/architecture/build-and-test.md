@@ -340,7 +340,7 @@ flowchart LR
 
 | Path | Role |
 | --- | --- |
-| `packaging/debian/` | `control`, `rules`, `.install` files for `xmms` and `libxmms-dev` |
+| `packaging/debian/` | `control`, `rules`, `.install` files for `xmms-classic` and `xmms-classic-dev` |
 | `tools/build-deb.sh` | Helper invoked via `make deb` |
 | `tools/build-appimage.sh` | Builds the self-contained Ubuntu 24.04 amd64 AppImage from the source archive, invoked via `make appimage` |
 | `tools/check-appimage.sh` | Gates the AppImage payload, relocatable path overrides, and `AppRun --version`, invoked via `make check-appimage` |

@@ -188,8 +188,12 @@ make -j"$(nproc)"
 			<code>PATH</code> and takes that installation's prefix instead. The
 			<code>Install path:</code> line at the end of its output says which.</p>
 		</div>
-		<p class="prose"><code>make deb</code> builds the <code>xmms</code> and
-		<code>libxmms-dev</code> packages in <code>deb-artifacts/</code>.</p>
+		<p class="prose"><code>make deb</code> builds the <code>xmms-classic</code> and
+		<code>xmms-classic-dev</code> packages in <code>deb-artifacts/</code>. Install the
+		downloaded pair with <code>sudo apt install ./xmms-classic_*_amd64.deb
+		./xmms-classic-dev_*_amd64.deb</code>. <code>apt</code> resolves the dependencies a
+		plain <code>dpkg -i</code> would miss, and drops the legacy <code>xmms</code> and
+		<code>libxmms-dev</code> packages on the way.</p>
 
 		<h3>Display</h3>
 		<p class="prose">The player runs on GTK's X11 backend because the UI calls Xlib directly to
@@ -322,7 +326,7 @@ xmms-classic -q                 <span class="comment"># quit the running player<
 				<p>Official packages target Ubuntu 24.04 LTS on amd64. The snap is on the
 				<a href="https://snapcraft.io/xmms-classic">Snap Store</a>, and
 				<a href="https://github.com/xmms-classic/xmms-classic/releases">GitHub Releases</a>
-				carry the <code>xmms</code> and <code>libxmms-dev</code> DEBs, a self-contained
+				carry the <code>xmms-classic</code> and <code>xmms-classic-dev</code> DEBs, a self-contained
 				AppImage, the snap, the source archive and a <code>SHA256SUMS</code> file. On other
 				distributions, <a href="#build">build from source</a>.</p>
 			</details>

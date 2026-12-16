@@ -137,10 +137,26 @@ The `Install path:` line at the end of its output says which.
 
 `make deb` builds two unsigned packages in `deb-artifacts/`:
 
-- `xmms` contains the `xmms-classic` player, its plugins, the `wmxmms` dock app, the desktop
+- `xmms-classic` contains the `xmms-classic` player, its plugins, the `wmxmms` dock app, the desktop
   entry and icons, the man pages and the translations.
-- `libxmms-dev` contains the headers, `xmms-config` and the `xmms.m4` Autoconf
+- `xmms-classic-dev` contains the headers, `xmms-config` and the `xmms.m4` Autoconf
   macro for building plugins.
+
+Run this in the directory that holds the downloaded files:
+
+```sh
+sudo apt install ./xmms-classic_*_amd64.deb ./xmms-classic-dev_*_amd64.deb
+```
+
+`apt` reads the dependencies out of the package files and resolves them
+itself. It also drops the legacy `xmms` and `libxmms-dev` packages from the
+0.1.0 release while installing the new pair, so the command above is the
+update path from that release.
+
+`dpkg -i` does none of that. It stops on the missing `libmikmod3`, and it
+refuses a legacy install outright because the new package declares
+`Conflicts: xmms`. Install `libmikmod3` and remove `xmms` first if you use
+`dpkg -i`.
 
 The build runs the test suite under Xvfb and checks both packages with
 lintian. Besides the build requirements it needs `debhelper`, `dpkg-dev` and
