@@ -23,6 +23,7 @@
 #include <strings.h>
 
 #include "libxmms/configfile.h"
+#include "libxmms/xmms_paths.h"
 #include "eq_presets.h"
 
 struct EqPresetStore
@@ -67,7 +68,7 @@ static GList *eqp_read_preset_file(const gchar * fname)
 	gint i, p = 0;
 	EqPreset *preset;
 
-	filename = g_build_filename(g_get_home_dir(), ".xmms", fname, NULL);
+	filename = xmms_user_path(fname);
 	if ((cfgfile = xmms_cfg_open_file(filename)) == NULL)
 	{
 		g_free(filename);
@@ -132,7 +133,7 @@ static void eqp_write_preset_file(GList * list, const gchar * fname)
 		}
 		node = g_list_next(node);
 	}
-	filename = g_build_filename(g_get_home_dir(), ".xmms", fname, NULL);
+	filename = xmms_user_path(fname);
 	xmms_cfg_write_file(cfgfile, filename);
 	xmms_cfg_free(cfgfile);
 	g_free(filename);

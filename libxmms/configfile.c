@@ -27,6 +27,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include "configfile.h"
+#include "xmms_paths.h"
 #include <locale.h>
 
 static ConfigSection *xmms_cfg_create_section(ConfigFile * cfg, char * name);
@@ -103,7 +104,7 @@ gchar * xmms_cfg_get_default_filename(void)
 {
 	static char *filename = NULL;
 	if (!filename)
-		filename = g_strconcat(g_get_home_dir(), "/.xmms/config", NULL);
+		filename = xmms_user_path("config");
 	return filename;
 }
 

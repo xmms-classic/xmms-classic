@@ -3,6 +3,7 @@
 #include <gtk/gtk.h>
 
 #include "libxmms/configfile.h"
+#include "libxmms/xmms_paths.h"
 #include "opengl_spectrum.h"
 
 #include "xmms/i18n.h"
@@ -24,7 +25,7 @@ static void configure_ok(GtkWidget *w, gpointer data)
 
 	oglspectrum_cfg.tdfx_mode = gtk_check_button_get_active(GTK_CHECK_BUTTON(options_3dfx_fullscreen));
 
-	filename = g_strconcat(g_get_home_dir(), "/.xmms/config", NULL);
+	filename = xmms_user_path("config");
 	cfg = xmms_cfg_open_file(filename);
 	if (!cfg)
 		cfg = xmms_cfg_new();

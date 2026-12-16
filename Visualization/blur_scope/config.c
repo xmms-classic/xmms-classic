@@ -3,6 +3,7 @@
 #include <gtk/gtk.h>
 
 #include "libxmms/configfile.h"
+#include "libxmms/xmms_paths.h"
 #include "blur_scope.h"
 #include "xmms/i18n.h"
 
@@ -33,7 +34,7 @@ static void configure_ok(GtkWidget *w, gpointer data)
 	gchar *filename;
 
 
-	filename = g_strconcat(g_get_home_dir(), "/.xmms/config", NULL);
+	filename = xmms_user_path("config");
 	cfg = xmms_cfg_open_file(filename);
 	if (!cfg)
 		cfg = xmms_cfg_new();

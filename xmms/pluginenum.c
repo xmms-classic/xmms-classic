@@ -113,15 +113,18 @@ void init_plugins(void)
 
 
 #ifndef DISABLE_USER_PLUGIN_DIR
-	dir = g_strconcat(g_get_home_dir(), "/.xmms/Plugins", NULL);
+	dir = xmms_user_path("Plugins");
 	scan_plugins(dir);
 	g_free(dir);
 
 
 	while (plugin_dir_list[dirsel])
 	{
-		dir = g_strconcat(g_get_home_dir(), "/.xmms/Plugins/",
-				  plugin_dir_list[dirsel++], NULL);
+		gchar *user_dir = xmms_user_dir();
+
+		dir = g_build_filename(user_dir, "Plugins",
+				       plugin_dir_list[dirsel++], NULL);
+		g_free(user_dir);
 		scan_plugins(dir);
 		g_free(dir);
 	}

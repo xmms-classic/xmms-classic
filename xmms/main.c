@@ -317,7 +317,7 @@ int main(int argc, char **argv)
 	create_popups();
 	read_volume(VOLSET_STARTUP);
 
-	filename = g_strconcat(g_get_home_dir(), "/.xmms/xmms.m3u", NULL);
+	filename = xmms_user_path("xmms.m3u");
 	playlist_load(filename);
 	g_free(filename);
 	playlist_set_position(cfg.playlist_position);

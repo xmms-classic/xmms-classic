@@ -13,6 +13,7 @@
  */
 
 #include "xmms/i18n.h"
+#include "libxmms/xmms_paths.h"
 #include "ir.h"
 
 static volatile gboolean keepGoing = FALSE;
@@ -91,7 +92,7 @@ void irapp_read_config(void)
 	ircfg.button_playlist = g_strdup("");
 	ircfg.button_plus100 = g_strdup("");
 
-	filename = g_strconcat(g_get_home_dir(), "/.xmms/config", NULL);
+	filename = xmms_user_path("config");
 	cfgfile = xmms_cfg_open_file(filename);
 	if (cfgfile)
 	{
@@ -133,7 +134,7 @@ void irapp_save_config(void)
 	gchar *filename, buttontext[20];
 	gint i;
 
-	filename = g_strconcat(g_get_home_dir(), "/.xmms/config", NULL);
+	filename = xmms_user_path("config");
 	cfgfile = xmms_cfg_open_file(filename);
 	if (!cfgfile)
 		cfgfile = xmms_cfg_new();

@@ -595,7 +595,7 @@ static void config_ok(GtkWidget * widget, gpointer data)
 	mikmod_cfg.def_pansep = (guchar)gtk_adjustment_get_value(GTK_ADJUSTMENT(pansep_adj));
 	md_pansep = mikmod_cfg.def_pansep;
 
-	filename = g_strconcat(g_get_home_dir(), "/.xmms/config", NULL);
+	filename = xmms_user_path("config");
 	cfg = xmms_cfg_open_file(filename);
 	if (!cfg)
 		cfg = xmms_cfg_new();

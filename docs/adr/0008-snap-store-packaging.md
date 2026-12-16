@@ -36,8 +36,8 @@ The snap is hand-authored at `snap/snapcraft.yaml` with `base: core24`,
 XMMS needs classic confinement, setuid helpers, or a browser sandbox, so
 strict avoids the manual classic-confinement store review. The interface set
 is `audio-playback`, `desktop`, `gsettings`, `home`, `network`,
-`network-bind`, `opengl`, `optical-drive`, `removable-media`, `wayland`, and
-`x11`.
+`network-bind`, `opengl`, `optical-drive`, `removable-media`, `wayland`,
+`x11`, and a `personal-files` plug named `xmms-config` for `$HOME/.xmms`.
 
 ### D2. Build from source with snap-relative compile-time paths
 
@@ -58,6 +58,12 @@ the confined Vulkan popup flicker, plus `XMMS_FONT_PATH`, cursor/data/schema
 paths, `GIO_MODULE_DIR`, and `FONTCONFIG_FILE` before execing
 `$SNAP/usr/bin/xmms-classic`; the auxiliary
 `xmms-prefs` and `xmms-vis` binaries are found next to the core executable.
+It also sets `XMMS_USER_DIR` to the host `~/.xmms` when the `xmms-config`
+`personal-files` plug is connected and writable, falling back to
+`$SNAP_USER_COMMON/.xmms` so settings survive revisions even before the plug is
+connected. The application's user-state path helper honours that override so
+config, playlists, skins, presets, and plugin config stay in `~/.xmms` across
+snap reinstalls.
 
 Strict confinement cannot open the host's ALSA devices. The recipe stages
 `libpulse0` and copies the PulseAudio ALSA PCM and control plugin modules from
@@ -120,5 +126,10 @@ there, not in git.
   (the exoshelf credential is scoped to `exoshelf` only) and `make snap`
   needs snapcraft plus, on hosts newer than 24.04, podman or docker for the
   core24 container fallback.
+- `xmms-config` is a `personal-files` plug for `$HOME/.xmms`; it is not
+  auto-connected until the store declaration grants it. Sideloaded installs
+  need `sudo snap connect xmms-classic:xmms-config` to use the host
+  `~/.xmms`; until connected, the launcher keeps settings in
+  `$SNAP_USER_COMMON/.xmms`.
 - Sideload validation remains user-run because installing a snap needs sudo:
   `sudo snap install --dangerous snap-artifacts/xmms-classic_<version>_amd64.snap`.

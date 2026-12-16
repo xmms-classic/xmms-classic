@@ -224,7 +224,7 @@ void scan_skins(void)
 		g_list_free(skinlist);
 	}
 	skinlist = NULL;
-	str = g_strconcat(g_get_home_dir(), "/.xmms/Skins", NULL);
+	str = xmms_user_path("Skins");
 	scan_skindir(str);
 	g_free(str);
 	str = g_strconcat(XMMS_DATA_DIR, "/Skins", NULL);

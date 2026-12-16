@@ -34,10 +34,35 @@ static void test_overrides(void)
 	g_assert_cmpstr(XMMS_LOCALE_DIR, ==, "/bundle/locale");
 }
 
+static void test_user_dir(void)
+{
+	gchar *expected, *path;
+
+	g_unsetenv("XMMS_USER_DIR");
+	expected = g_build_filename(g_get_home_dir(), ".xmms", NULL);
+	path = xmms_user_dir();
+	g_assert_cmpstr(path, ==, expected);
+	g_free(expected);
+	g_free(path);
+
+	g_setenv("XMMS_USER_DIR", "", TRUE);
+	expected = g_build_filename(g_get_home_dir(), ".xmms", "config", NULL);
+	path = xmms_user_path("config");
+	g_assert_cmpstr(path, ==, expected);
+	g_free(expected);
+	g_free(path);
+
+	g_setenv("XMMS_USER_DIR", "/host/.xmms", TRUE);
+	path = xmms_user_path("config");
+	g_assert_cmpstr(path, ==, "/host/.xmms/config");
+	g_free(path);
+}
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
 	g_test_add_func("/paths/fallbacks", test_fallbacks);
 	g_test_add_func("/paths/overrides", test_overrides);
+	g_test_add_func("/paths/user-dir", test_user_dir);
 	return g_test_run();
 }

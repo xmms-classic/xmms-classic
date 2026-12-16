@@ -19,18 +19,19 @@
  */
 
 #include "main_internal.h"
+#include "libxmms/xmms_paths.h"
 
 void make_xmms_dir(void)
 {
 	gchar *filename;
 
-	filename = g_strconcat(g_get_home_dir(), "/.xmms", NULL);
+	filename = xmms_user_dir();
 	mkdir(filename, S_IRWXU | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH);
 	g_free(filename);
-	filename = g_strconcat(g_get_home_dir(), "/.xmms/Skins", NULL);
+	filename = xmms_user_path("Skins");
 	mkdir(filename, S_IRWXU | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH);
 	g_free(filename);
-	filename = g_strconcat(g_get_home_dir(), "/.xmms/Plugins", NULL);
+	filename = xmms_user_path("Plugins");
 	mkdir(filename, S_IRWXU | S_IRGRP | S_IXGRP | S_IROTH | S_IXOTH);
 	g_free(filename);
 }
@@ -119,7 +120,7 @@ void read_config(void)
 
 	cfg.gentitle_format = NULL;
 
-	filename = g_strconcat(g_get_home_dir(), "/.xmms/config", NULL);
+	filename = xmms_user_path("config");
 	cfgfile = xmms_cfg_open_file(filename);
 	if (cfgfile)
 	{
@@ -321,7 +322,7 @@ void save_config(void)
 	}
 	else
 		cfg.disabled_iplugins = g_strdup("");
-	filename = g_strconcat(g_get_home_dir(), "/.xmms/config", NULL);
+	filename = xmms_user_path("config");
 	cfgfile = xmms_cfg_open_file(filename);
 	if (!cfgfile)
 		cfgfile = xmms_cfg_new();
@@ -461,7 +462,7 @@ void save_config(void)
 	xmms_cfg_free(cfgfile);
 
 	g_free(filename);
-	filename = g_strconcat(g_get_home_dir(), "/.xmms/xmms.m3u", NULL);
+	filename = xmms_user_path("xmms.m3u");
 	playlist_save(filename, FALSE);
 	g_free(filename);
 }

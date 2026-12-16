@@ -22,6 +22,7 @@
 
 #include "xmms/plugin.h"
 #include "libxmms/configfile.h"
+#include "libxmms/xmms_paths.h"
 #include "opengl_spectrum.h"
 #include "runtime.h"
 #include "xmms/i18n.h"
@@ -85,7 +86,7 @@ void oglspectrum_read_config(void)
 
 	oglspectrum_cfg.tdfx_mode = FALSE;
 
-	filename = g_strconcat(g_get_home_dir(), "/.xmms/config", NULL);
+	filename = xmms_user_path("config");
 	cfg = xmms_cfg_open_file(filename);
 
 	if (cfg)

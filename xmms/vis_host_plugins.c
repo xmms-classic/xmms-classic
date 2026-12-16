@@ -113,8 +113,7 @@ void vis_host_plugins_scan(void)
 
 #ifndef DISABLE_USER_PLUGIN_DIR
 	{
-		gchar *dir = g_strconcat(g_get_home_dir(),
-					 "/.xmms/Plugins/VisClient", NULL);
+		gchar *dir = xmms_user_path("Plugins/VisClient");
 
 		scan_dir(dir);
 		g_free(dir);
