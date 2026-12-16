@@ -64,6 +64,11 @@ for entry in \
 	usr/lib/x86_64-linux-gnu/alsa-lib/libasound_module_pcm_pulse.so \
 	usr/lib/x86_64-linux-gnu/alsa-lib/libasound_module_ctl_pulse.so \
 	usr/lib/x86_64-linux-gnu/gdk-pixbuf-2.0/2.10.0/loaders.cache \
+	usr/lib/x86_64-linux-gnu/gio/modules/libdconfsettings.so \
+	usr/lib/x86_64-linux-gnu/gio/modules/giomodule.cache \
+	usr/share/glib-2.0/schemas/gschemas.compiled \
+	usr/share/glib-2.0/schemas/org.gnome.desktop.interface.gschema.xml \
+	usr/share/themes/Yaru-purple-dark/gtk-4.0/gtk.css \
 	usr/share/fonts/X11/misc/fonts.dir \
 	usr/share/fonts/X11/misc/fonts.alias \
 	meta/gui/xmms-classic.desktop \
@@ -87,7 +92,8 @@ extract="$(mktemp -d)"
 trap 'rm -rf "$extract"' EXIT
 unsquashfs -no-progress -d "$extract" "$snap" \
 	meta/snap.yaml meta/gui/xmms-classic.desktop bin/xmms-launcher \
-	usr/bin/xmms-classic usr/share/alsa/alsa.conf >/dev/null ||
+	usr/bin/xmms-classic usr/share/alsa/alsa.conf \
+	usr/share/glib-2.0/schemas/gschemas.compiled >/dev/null ||
 	fail "unsquashfs could not extract the snap metadata"
 
 snap_name="$(sed -n 's/^name: *//p' "$extract/meta/snap.yaml" | head -n1)"
@@ -102,10 +108,14 @@ snap_version="$(sed -n 's/^version: *//p' "$extract/meta/snap.yaml" | head -n1)"
 [ "$snap_version" = "$declared_version" ] ||
 	fail "meta/snap.yaml version $snap_version does not match configure.in $declared_version"
 
-for plug in audio-playback network network-bind; do
+for plug in audio-playback gsettings network network-bind; do
 	grep -Eq "^    - ${plug}$" "$extract/meta/snap.yaml" ||
 		fail "meta/snap.yaml does not request the $plug plug"
 done
+
+grep -aFq 'org.gnome.desktop.interface' \
+	"$extract/usr/share/glib-2.0/schemas/gschemas.compiled" ||
+	fail "compiled schemas do not include org.gnome.desktop.interface"
 
 launcher="$extract/bin/xmms-launcher"
 grep -q 'XMMS_FONT_PATH=' "$launcher" ||
@@ -120,6 +130,10 @@ grep -q 'PULSE_SERVER=' "$launcher" ||
 	fail "the launcher lost the PulseAudio socket export"
 grep -q 'GDK_PIXBUF_MODULE_FILE=' "$launcher" ||
 	fail "the launcher lost the staged gdk-pixbuf loader cache"
+grep -q 'GSK_RENDERER=cairo' "$launcher" ||
+	fail "the launcher does not force the Cairo renderer"
+grep -q 'GIO_MODULE_DIR=' "$launcher" ||
+	fail "the launcher lost the staged GIO module directory"
 grep -q 'XMMS_SOCKET_ABSTRACT=1' "$launcher" ||
 	fail "the launcher does not enable the abstract control socket"
 grep -q 'GTK_A11Y=none' "$launcher" ||
