@@ -19,6 +19,12 @@ for XMMS Classic.
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-16
+
+### Added
+- Added Snap Store and GitHub Releases download links plus a collapsible FAQ to
+  the project website.
+
 ### Changed
 - Renamed the Debian packages to `xmms-classic` and `xmms-classic-dev` and
   dropped the `1:` epoch, so the artifacts are `xmms-classic_*_amd64.deb` and
@@ -26,6 +32,16 @@ for XMMS Classic.
   `Breaks` against the legacy `xmms` and `libxmms-dev` packages, so `apt`
   replaces them when installing the new pair. The README documents the update
   path.
+- The strict snap now keeps user state in the host `~/.xmms` directory through
+  the `xmms-config` `personal-files` plug, with a persistent
+  `$SNAP_USER_COMMON/.xmms` fallback until the plug is connected. Settings
+  survive snap reinstalls and are shared with the Debian and AppImage builds.
+
+### Fixed
+- Fixed Options menu flickering and black rendering in the strict snap by
+  forcing the Cairo renderer. The snap also requests the `gsettings` plug and
+  stages GSettings schemas, the dconf backend, and the Yaru GTK theme so
+  desktop dark-mode settings are inherited.
 
 ## [0.1.0] - 2026-12-15
 
