@@ -302,8 +302,8 @@ require_text .github/workflows/release-linux-packages.yml \
 	'apt-get install -y "${legacy_root}/xmms.deb"' \
 	'installs the legacy package before the renamed pair'
 require_text .github/workflows/release-linux-packages.yml \
-	'if dpkg-query -W xmms 2>/dev/null; then' \
-	'fails the release if the legacy package survives the migration'
+	"if dpkg-query -W -f='\${Status}' xmms 2>/dev/null | grep -q '^install ok installed\$'; then" \
+	'fails the release if the legacy package is still installed'
 require_text .github/workflows/release-linux-packages.yml \
 	'xmms-${{ inputs.version }}-${{ matrix.asset_suffix }}-amd64' \
 	'uploads target release artifacts'
