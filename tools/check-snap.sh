@@ -102,7 +102,7 @@ snap_version="$(sed -n 's/^version: *//p' "$extract/meta/snap.yaml" | head -n1)"
 [ "$snap_version" = "$declared_version" ] ||
 	fail "meta/snap.yaml version $snap_version does not match configure.in $declared_version"
 
-for plug in audio-playback network; do
+for plug in audio-playback network network-bind; do
 	grep -Eq "^    - ${plug}$" "$extract/meta/snap.yaml" ||
 		fail "meta/snap.yaml does not request the $plug plug"
 done
