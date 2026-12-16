@@ -129,7 +129,8 @@ plugins can call the same remote API as external clients.
 | `Output/core/` | `liboutputcore.la` (noinst) | Ring, prebuffer, timing, worker thread, effect stage, and the conversion helper used by file sinks |
 | `Effect/` | `Effect/*/.libs/*.so` | In-place PCM transforms (`echo_plugin`, `stereo_plugin`, `voice`) |
 | `Visualization/` | `Visualization/*/.libs/*.so` | Spectrum and scope renderers (`sanalyzer`, `blur_scope`, `opengl_spectrum`) |
-| `vis/` | `xmms-vis` executable, `VisClient/*.so` | Wayland-first visualizer host and its client modules (`opengl_spectrum`) |
+| `vis/` | `xmms-vis` executable, `VisClient/*.so` | Vis client host runtime and installed vis host plugin modules |
+| `vis/plugins/<name>/` | `lib<name>_vis.so` | One source directory per vis host plugin, named in `snake_case` after its module stem; runtime assets install under `$datadir/xmms/<name>` |
 | `General/` | `General/*/.libs/*.so` | Out-of-band integrations (`ir`, `joystick`, `song_change`) |
 | `wmxmms/` | `wmxmms` executable | Window Maker dock client |
 | `tests/` | test programs + scripts | `make check`, golden-image parity, guard tests |
@@ -302,7 +303,7 @@ socket, and asks the core to show plugin dialogs. The core stays the only
 writer of `~/.xmms/config`; see
 [external-control.md](architecture/external-control.md).
 
-Client visualizers are out of process too. `xmms-vis` loads a visualizer
+Vis host plugins are out of process too. `xmms-vis` loads a vis host plugin
 built against the thin client ABI, polls ready frames over the control
 socket, and draws them in its own Wayland-first window; see
 [vis-client-abi.md](architecture/vis-client-abi.md).
@@ -485,8 +486,9 @@ fills in, so it does not link against the `xmms-classic` executable.
 | `~/.xmms/Skins/` | User skins (directory or archive export) |
 | `~/.xmms/Plugins/` | User plugin `.so` files; legacy subdirectories are still scanned |
 | `$TMPDIR/xmms_<user>.<n>` | Control socket for session `n` |
-| `$libdir/xmms/` | Installed plugin directories |
+| `$libdir/xmms/` | Installed plugin directories; vis host plugins sit flat in `VisClient/` as `lib<name>_vis.so` |
 | `$datadir/xmms/Skins` | System skins; `SKINSDIR` adds colon-separated search paths |
+| `$datadir/xmms/<name>/` | Runtime assets for one vis host plugin, read through `XMMS_DATA_DIR/<name>` |
 
 Plugins persist their own settings in `~/.xmms/config` under private section
 names using `libxmms/configfile.c`. Skins may also be loaded from `.wsz`, `.zip`,
@@ -547,7 +549,7 @@ live in [build-and-test.md](architecture/build-and-test.md).
 | Change decode, effects, buffering, or device output | [Processing pipeline](architecture/processing-pipeline.md), [ADR-0004](adr/0004-output-core-owns-the-pipeline.md) |
 | Add or debug a plugin | [Plugin system](architecture/plugin-system.md) |
 | Control the player from another process | [External control](architecture/external-control.md) |
-| Write or run a client-side visualizer | [Vis client ABI](architecture/vis-client-abi.md) |
+| Write or run a vis host plugin | [Vis client ABI](architecture/vis-client-abi.md), [ADR-0009](adr/0009-vis-host-plugin-layout.md) |
 | Work on playlist metadata or streaming | [Playlist and streaming](architecture/playlist-and-streaming.md) |
 | Change the build, tests, packaging, or CI | [Build and test](architecture/build-and-test.md) |
 | Work on skin loading or draw a skin | [Skins](architecture/skins.md), [manual §2.3](manual.md#23-skin-installation) |

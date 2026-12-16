@@ -978,11 +978,11 @@ the arrow keys to change the X and Z axis, and `Q` + `W` to change the Y axis.
 
 Pressing `Enter` will change back to the default settings.
 
-On a Wayland session, prefer the client variant. It is installed as
+On a Wayland session, prefer the vis host plugin. It is installed as
 `libopengl_spectrum_vis.so` under the `VisClient` directory of the XMMS plugin
 tree and runs in its own process through `xmms-vis`, so a graphics driver crash
 cannot take playback down with it. Start it with
-`xmms-vis --plugin <path-to-libopengl_spectrum_vis.so>`. The client variant
+`xmms-vis --plugin <path-to-libopengl_spectrum_vis.so>`. The vis host plugin
 renders through EGL, has no 3DFX fullscreen mode, and toggles compositor
 fullscreen with `F11` (`Escape` leaves fullscreen).
 

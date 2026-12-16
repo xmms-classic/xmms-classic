@@ -37,8 +37,9 @@ Makefile.am                  SUBDIRS order
   Output Input Effect General Visualization
     Output/core              shared ring, worker, effect stage, conversion helper (noinst)
   wmxmms                     dockapp binary
-  vis                         visualization client host (xmms-vis)
-  vis/opengl_spectrum         EGL visualizer module loaded by xmms-vis
+  vis                         vis client host runtime (xmms-vis)
+  vis/plugins                 vis host plugin sources, one directory per module stem
+  vis/plugins/opengl_spectrum OpenGL Spectrum vis host plugin loaded by xmms-vis
   po                         translations
 tests/                       regression suite (invoked via make check)
 packaging/debian/            Debian package recipes
@@ -85,7 +86,16 @@ launching the player. Set `XMMS_SKIP_BUILD_HOOK=1` to skip the rebuild.
 | Installed | `PLUGIN_DIR` (e.g. `.../lib/xmms/{Input,Output,…}`) |
 | Uninstalled / in-tree | `BUILD_PLUGIN_DIR/.../.libs` when `PLUGIN_DIR` is not present yet |
 | User override | `~/.xmms/Plugins` (and legacy subdirs) |
-| Client visualizers | `.../lib/xmms/VisClient`, loaded by `xmms-vis` with `--plugin` |
+| Vis host plugins (installed) | `.../lib/xmms/VisClient/lib<name>_vis.so`, flat, loaded by `xmms-vis` with `--plugin` |
+| Vis host plugins (build tree) | `BUILD_PLUGIN_DIR/vis/plugins/<name>/.libs/lib<name>_vis.so` |
+
+Vis host plugin sources live in `vis/plugins/<name>/`, named in `snake_case`
+after the module stem; the vis client host runtime stays in `vis/`. Their
+runtime assets install under `$(datadir)/xmms/<name>/` and are read through
+`XMMS_DATA_DIR/<name>`; source assets and Blender sources stay in the
+plugin's `assets/` and `blender/` subdirectories. See
+[vis-client-abi.md](vis-client-abi.md) for the layout and
+[ADR-0009](../adr/0009-vis-host-plugin-layout.md) for the decision.
 
 See [plugin-system.md](plugin-system.md) for search order and basename shadowing.
 
@@ -142,6 +152,8 @@ install, or install the library where the loader looks.
 | `xmms/` | `xmms-classic` executable | Core UI + glue; **does not** statically link codecs |
 | `Input/*`, `Output/*`, … | `lib*.so` via libtool | One plugin per subdirectory |
 | `Output/core/` | `liboutputcore.la` (noinst) | Ring buffer, worker loop, timing, effect stage, and conversion helper, linked into output adapters |
+| `vis/` | `xmms-vis` executable | Vis client host runtime |
+| `vis/plugins/<name>/` | `VisClient/lib<name>_vis.so` | One vis host plugin per `snake_case` source directory named for its module stem; runtime assets install under `$(datadir)/xmms/<name>/` |
 | `wmxmms/` | `wmxmms` executable | Socket client only |
 | `po/` | `.mo` translations | gettext |
 | `tests/` | test binaries + shell tests | Not installed |

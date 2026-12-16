@@ -528,7 +528,8 @@ Visualization/opengl_spectrum/Makefile
 wmxmms/Makefile
 prefs/Makefile
 vis/Makefile
-vis/opengl_spectrum/Makefile
+vis/plugins/Makefile
+vis/plugins/opengl_spectrum/Makefile
 po/Makefile.in
 intl/Makefile],
 [chmod +x xmms-config])

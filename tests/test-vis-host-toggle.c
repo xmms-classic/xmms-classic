@@ -30,8 +30,8 @@
 #ifndef XMMS_VIS_BUILD_PATH
 #define XMMS_VIS_BUILD_PATH "../vis/xmms-vis"
 #endif
-#define ALPHA_MODULE "vis-scan-plugins/vis/alpha/.libs/libalpha.so"
-#define ZULU_MODULE "vis-scan-plugins/vis/zulu/.libs/libzulu.so"
+#define ALPHA_MODULE "vis-scan-plugins/vis/plugins/alpha/.libs/libalpha.so"
+#define ZULU_MODULE "vis-scan-plugins/vis/plugins/zulu/.libs/libzulu.so"
 
 #define WINDOW_WAIT_ATTEMPTS 250
 #define WINDOW_WAIT_DELAY_US 20000

@@ -1,6 +1,6 @@
 AUTOMAKE_OPTIONS = foreign
 
-SUBDIRS = intl libxmms xmms Output Input Effect General Visualization wmxmms prefs vis vis/opengl_spectrum po
+SUBDIRS = intl libxmms xmms Output Input Effect General Visualization wmxmms prefs vis vis/plugins po
 
 bin_SCRIPTS = xmms-config
 
@@ -21,9 +21,14 @@ EXTRA_DIST = \
 	CODE_OF_CONDUCT.md \
 	CONTRIBUTING.md \
 	CONTRIBUTORS.md \
+	GLOSSARY.md \
 	README.md \
 	SECURITY.md \
+	docs/ARCHITECTURE.md \
+	docs/adr/0009-vis-host-plugin-layout.md \
+	docs/architecture/README.md \
 	docs/architecture/build-and-test.md \
+	docs/architecture/vis-client-abi.md \
 	docs/history/unpublished-fork-drafts.md \
 	docs/images/README.md \
 	docs/images/xmms.png \
