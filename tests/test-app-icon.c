@@ -252,7 +252,7 @@ static void test_main_window_publishes_multi_size_icon(void)
 	Window main_window;
 	XWMHints *hints;
 	GList *icons, *node;
-	guint index, width, height, depth;
+	guint attempt, index, width, height, depth;
 	gboolean readable;
 
 	runtime_directory = g_dir_make_tmp("xmms-app-icon-XXXXXX", NULL);
@@ -300,7 +300,23 @@ static void test_main_window_publishes_multi_size_icon(void)
 	}
 	g_list_free_full(icons, free_icon);
 
-	hints = XGetWMHints(display, main_window);
+	/* The player writes _NET_WM_ICON and the legacy WM_HINTS icon as
+	 * two separate X requests, so a mapped window can briefly show
+	 * the EWMH icon without the pixmap hints. */
+	hints = NULL;
+	for (attempt = 0; attempt < WINDOW_WAIT_ATTEMPTS; attempt++)
+	{
+		hints = XGetWMHints(display, main_window);
+		if (hints && (hints->flags & IconPixmapHint) &&
+		    (hints->flags & IconMaskHint))
+			break;
+		if (hints)
+		{
+			XFree(hints);
+			hints = NULL;
+		}
+		g_usleep(WINDOW_WAIT_DELAY_US);
+	}
 	g_assert_nonnull(hints);
 	g_assert_true((hints->flags & IconPixmapHint) != 0);
 	readable = pixmap_geometry(display, hints->icon_pixmap, &width,
