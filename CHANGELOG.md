@@ -19,6 +19,15 @@ for XMMS Classic.
 
 ## [Unreleased]
 
+## [0.1.2] - 2026-12-16
+
+### Changed
+- The strict snap now stores user state in `$SNAP_USER_COMMON/.xmms` instead
+  of requesting `personal-files` access to the host `~/.xmms` directory. This
+  keeps the snap on the automatic Snap Store review path while settings still
+  survive snap updates and refreshes; host `~/.xmms` remains separate from the
+  Debian and AppImage builds.
+
 ## [0.1.1] - 2026-12-16
 
 ### Added
