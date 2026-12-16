@@ -35,8 +35,9 @@ The snap is hand-authored at `snap/snapcraft.yaml` with `base: core24`,
 `confinement: strict`, `grade: stable`, and `platforms: amd64`. Nothing in
 XMMS needs classic confinement, setuid helpers, or a browser sandbox, so
 strict avoids the manual classic-confinement store review. The interface set
-is `audio-playback`, `desktop`, `home`, `network`, `opengl`,
-`optical-drive`, `removable-media`, `wayland`, and `x11`.
+is `audio-playback`, `desktop`, `gsettings`, `home`, `network`,
+`network-bind`, `opengl`, `optical-drive`, `removable-media`, `wayland`, and
+`x11`.
 
 ### D2. Build from source with snap-relative compile-time paths
 
@@ -48,12 +49,14 @@ paths. The recipe strips headers, static archives, libtool files,
 `xmms-config`, and the unversioned development library from the runtime
 payload.
 
-Runtime shared libraries and the fixed X bitmap fonts come from
-`stage-packages` resolved against Ubuntu 24.04. `mkfontdir` and the package's
-`fonts.alias` generate the metadata `bitmapfont.c` expects, and
-`fonts-dejavu-core` provides a GTK font even on hosts without system fonts.
-The launcher exports `XMMS_FONT_PATH`, cursor/data/schema paths, and
-`FONTCONFIG_FILE` before execing `$SNAP/usr/bin/xmms-classic`; the auxiliary
+Runtime shared libraries, the Yaru GTK theme, desktop GSettings schemas, and
+the fixed X bitmap fonts come from `stage-packages` resolved against Ubuntu
+24.04. `mkfontdir` and the package's `fonts.alias` generate the metadata
+`bitmapfont.c` expects, and `fonts-dejavu-core` provides a GTK font even on
+hosts without system fonts. The launcher exports `GSK_RENDERER=cairo` to avoid
+the confined Vulkan popup flicker, plus `XMMS_FONT_PATH`, cursor/data/schema
+paths, `GIO_MODULE_DIR`, and `FONTCONFIG_FILE` before execing
+`$SNAP/usr/bin/xmms-classic`; the auxiliary
 `xmms-prefs` and `xmms-vis` binaries are found next to the core executable.
 
 Strict confinement cannot open the host's ALSA devices. The recipe stages

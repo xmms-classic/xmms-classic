@@ -485,6 +485,20 @@ require_text snap/snapcraft.yaml 'XMMS_SOCKET_ABSTRACT=1' \
 	'exports the abstract control socket flag in the snap launcher'
 require_text snap/snapcraft.yaml 'GTK_A11Y=none' \
 	'disables the accessibility bus in the snap launcher'
+require_text snap/snapcraft.yaml 'GSK_RENDERER=cairo' \
+	'forces the stable Cairo renderer for snap popup menus'
+require_text snap/snapcraft.yaml 'GIO_MODULE_DIR=' \
+	'points GIO at the staged settings backend modules'
+require_text snap/snapcraft.yaml 'gio-querymodules' \
+	'builds the staged GIO module cache'
+require_text snap/snapcraft.yaml 'gsettings-desktop-schemas' \
+	'stages the desktop GSettings schemas for theme and color-scheme reads'
+require_text snap/snapcraft.yaml 'dconf-gsettings-backend' \
+	'stages the dconf GSettings backend'
+require_text snap/snapcraft.yaml 'yaru-theme-gtk' \
+	'stages the Yaru GTK 4 theme used by the desktop color scheme'
+require_text snap/snapcraft.yaml '      - gsettings' \
+	'requests the gsettings plug for host desktop settings'
 require_text snap/snapcraft.yaml 'audio-playback' \
 	'requests audio playback access'
 require_text snap/snapcraft.yaml '      - network' \
@@ -495,6 +509,14 @@ require_text tools/check-snap.sh 'setuid/setgid' \
 	'gates setuid and setgid payload entries'
 require_text tools/check-snap.sh 'desktop-file-validate' \
 	'validates the snap desktop entry'
+require_text tools/check-snap.sh 'GSK_RENDERER=cairo' \
+	'gates the snap Cairo renderer export'
+require_text tools/check-snap.sh 'gschemas.compiled' \
+	'gates the compiled GSettings schema payload'
+require_text tools/check-snap.sh 'libdconfsettings.so' \
+	'gates the staged dconf GSettings backend'
+require_text tools/check-snap.sh 'Yaru-purple-dark' \
+	'gates the staged Yaru dark GTK theme'
 require_text .github/workflows/release-linux-packages.yml 'build-snap:' \
 	'builds the snap in the release workflow'
 require_text .github/workflows/release-linux-packages.yml \

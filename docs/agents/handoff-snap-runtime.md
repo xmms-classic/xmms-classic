@@ -112,13 +112,17 @@ on every launch (the tests already run with `GTK_A11Y=none`).
 
 ## Other snap runtime notes
 
-- **Black Options menu:** not yet diagnosed. First reproduce through the real
-  launcher (`snap run xmms-classic`), not by executing
-  `$SNAP/usr/bin/xmms-classic` directly. Direct execution skips
+- **Options menu rendering and theme:** the launcher now exports
+  `GSK_RENDERER=cairo` so GTK's default Vulkan renderer cannot flicker or
+  paint the menu black under strict confinement. The recipe also requests the
+  `gsettings` plug, stages `gsettings-desktop-schemas`,
+  `dconf-gsettings-backend`, and `yaru-theme-gtk` (strict snaps cannot see
+  host `/usr/share/themes`), compiles the schema and GIO module caches, and
+  points the launcher at them. `tools/check-snap.sh` gates all of these.
+  Reproduce through the real launcher (`snap run xmms-classic`), not by
+  executing `$SNAP/usr/bin/xmms-classic` directly: direct execution skips
   `GDK_PIXBUF_MODULE_FILE` and produced the white-skin/XPM warnings in an
-  earlier test. If the black menu reproduces through the launcher, try
-  `export GSK_RENDERER=cairo` in the launcher (GTK’s default Vulkan renderer
-  is a likely suspect under confinement) and verify with the popup tests.
+  earlier test.
 - **Audio:** already fixed in PR #88. The snap stages the PulseAudio ALSA
   plugin modules, overrides the default PCM/control to `type pulse`, and
   exports `ALSA_PLUGIN_DIR` plus `PULSE_SERVER` for the host
@@ -154,7 +158,9 @@ on every launch (the tests already run with `GTK_A11Y=none`).
    would require a manual review and is retired for this project.
 6. After the socket fix lands: rebuild the draft Release on a new `main`
    commit (delete the unpublished draft/tag, retag, rerun the release
-   workflow), sideload-test Preferences, then publish manually. The Store
-   listing for `xmms-classic` was still private/`resource-not-found` via the
+   workflow), sideload-test Preferences, the visualizer, and the Options menu
+   (repeated opens plus a light/dark theme toggle), then publish manually.
+   The Store listing for `xmms-classic` was still
+   private/`resource-not-found` via the
    public API, so make sure the snap is visible in the Snapcraft dashboard
    before the first publish acceptance check.
