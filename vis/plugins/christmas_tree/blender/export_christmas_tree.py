@@ -26,9 +26,13 @@ def main():
         export_apply=True,
         export_yup=True,
         export_materials="EXPORT",
+        export_texcoords=False,
         export_cameras=False,
         export_lights=False,
         export_animations=False,
+        export_skins=False,
+        export_morph=False,
+        export_extras=False,
         use_selection=False,
     )
     print(f"exported {output}")
