@@ -7,6 +7,7 @@
  */
 #include <glib.h>
 #include <glib/gstdio.h>
+#include <locale.h>
 #include <math.h>
 #include <string.h>
 #include <unistd.h>
@@ -248,11 +249,29 @@ static void test_rejects_corrupt_file(void)
 	g_free(path);
 }
 
+static void test_decimal_comma(void)
+{
+	const char *locales[] = { "fi_FI.UTF-8", "de_DE.UTF-8", "fr_FR.UTF-8" };
+	gchar *saved = g_strdup(setlocale(LC_NUMERIC, NULL));
+	guint i;
+
+	for (i = 0; i < G_N_ELEMENTS(locales); i++)
+		if (setlocale(LC_NUMERIC, locales[i]))
+			break;
+	if (i == G_N_ELEMENTS(locales))
+		g_test_skip("No decimal-comma locale installed");
+	else
+		test_loads_committed_model();
+	setlocale(LC_NUMERIC, saved);
+	g_free(saved);
+}
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
 	g_test_add_func("/christmas-tree/gltf/loads-committed-model",
 			test_loads_committed_model);
+	g_test_add_func("/christmas-tree/gltf/decimal-comma", test_decimal_comma);
 	g_test_add_func("/christmas-tree/gltf/gift-clearance",
 			test_gifts_clear_rotating_branches);
 	g_test_add_func("/christmas-tree/gltf/no-textures-or-animation",

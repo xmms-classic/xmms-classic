@@ -11,6 +11,8 @@
 #include <stdarg.h>
 #include <string.h>
 
+/* glTF JSON always uses a decimal point, regardless of LC_NUMERIC. */
+#define CGLTF_ATOF(str) g_ascii_strtod((str), NULL)
 #define CGLTF_IMPLEMENTATION
 #include <cgltf.h>
 #include <cglm/cglm.h>
