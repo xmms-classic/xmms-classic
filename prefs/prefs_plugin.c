@@ -283,6 +283,16 @@ static void vis_client_set_enabled(gint index, gboolean enabled)
 	plugin_set_enabled(index, enabled, PREF_PLUGIN_VIS_CLIENT);
 }
 
+static void vis_client_configure(gint index)
+{
+	plugin_configure(index, PREF_PLUGIN_VIS_CLIENT);
+}
+
+static void vis_client_about(gint index)
+{
+	plugin_about(index, PREF_PLUGIN_VIS_CLIENT);
+}
+
 static void output_configure(gint index)
 {
 	plugin_configure(index, PREF_PLUGIN_OUTPUT);
@@ -385,6 +395,7 @@ static const PrefPluginOps vis_ops = {
 	.container = PREF_CONTAINER_LIST,
 	.marker = PREF_MARK_ENABLED,
 	.has_enable = TRUE,
+	.external_actions = TRUE,
 	.list = vis_list,
 	.reload = vis_reload,
 	.description = plugin_description,
@@ -403,11 +414,16 @@ static const PrefPluginOps vis_client_ops = {
 	.container = PREF_CONTAINER_LIST,
 	.marker = PREF_MARK_NONE,
 	.has_enable = TRUE,
+	.external_actions = TRUE,
 	.list = vis_client_list,
 	.reload = vis_client_reload,
 	.description = plugin_description,
+	.has_configure = plugin_has_configure,
+	.has_about = plugin_has_about,
 	.enabled = vis_client_enabled,
 	.set_enabled = vis_client_set_enabled,
+	.configure = vis_client_configure,
+	.about = vis_client_about,
 };
 
 static const PrefPluginOps effect_ops = {

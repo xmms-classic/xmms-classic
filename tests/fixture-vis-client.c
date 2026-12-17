@@ -31,6 +31,14 @@ static void fixture_cleanup(void)
 	fixture_host = NULL;
 }
 
+static void fixture_configure(void)
+{
+}
+
+static void fixture_about(void)
+{
+}
+
 static void fixture_render(const XmmsVisClientFrame *frame)
 {
 	gboolean valid = (frame->flags & XMMS_VIS_CLIENT_FRAME_VALID) != 0;
@@ -66,6 +74,8 @@ const XmmsVisClient *xmms_vis_client_info(void)
 		.init = fixture_init,
 		.cleanup = fixture_cleanup,
 		.render = fixture_render,
+		.configure = fixture_configure,
+		.about = fixture_about,
 	};
 
 	return &fixture;

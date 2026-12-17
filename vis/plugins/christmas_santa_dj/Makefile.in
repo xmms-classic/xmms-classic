@@ -36,7 +36,7 @@ PRE_UNINSTALL = :
 POST_UNINSTALL = :
 build_triplet = @build@
 host_triplet = @host@
-subdir = vis/plugins/christmas_tree
+subdir = vis/plugins/christmas_santa_dj
 DIST_COMMON = $(srcdir)/Makefile.am $(srcdir)/Makefile.in
 ACLOCAL_M4 = $(top_srcdir)/aclocal.m4
 am__aclocal_m4_deps = $(top_srcdir)/acinclude.m4 \
@@ -53,26 +53,27 @@ am__vpath_adj = case $$p in \
   esac;
 am__strip_dir = `echo $$p | sed -e 's|^.*/||'`;
 am__installdirs = "$(DESTDIR)$(visclientdir)" \
-	"$(DESTDIR)$(christmastreedatadir)"
+	"$(DESTDIR)$(christmassantadjdatadir)"
 visclientLTLIBRARIES_INSTALL = $(INSTALL)
 LTLIBRARIES = $(visclient_LTLIBRARIES)
-christmastreedataDATA_INSTALL = $(INSTALL_DATA)
-DATA = $(christmastreedata_DATA)
-libchristmas_tree_vis_la_DEPENDENCIES =
-am__libchristmas_tree_vis_la_SOURCES_DIST = christmas_tree.c \
-	gltf_loader.c gltf_loader.h direct_gl.c direct_gl.h shaders.c \
+christmassantadjdataDATA_INSTALL = $(INSTALL_DATA)
+DATA = $(christmassantadjdata_DATA)
+libchristmas_santa_dj_vis_la_DEPENDENCIES =
+am__libchristmas_santa_dj_vis_la_SOURCES_DIST = christmas_santa_dj.c \
+	dialogs.c dialogs.h gltf_loader.c gltf_loader.h direct_gl.c direct_gl.h shaders.c \
 	shaders.h gl_helpers.c gl_helpers.h audio_analysis.c \
 	audio_analysis.h scene_effects.c scene_effects.h placeholder.c \
 	placeholder.h placeholder_gl.c placeholder_gl.h
-@HAVE_OPENGL_EGL_TRUE@am__objects_1 = christmas_tree.lo gltf_loader.lo \
+@HAVE_OPENGL_EGL_TRUE@am__objects_1 = christmas_santa_dj.lo dialogs.lo \
+@HAVE_OPENGL_EGL_TRUE@	gltf_loader.lo \
 @HAVE_OPENGL_EGL_TRUE@	direct_gl.lo shaders.lo gl_helpers.lo \
 @HAVE_OPENGL_EGL_TRUE@	audio_analysis.lo scene_effects.lo \
 @HAVE_OPENGL_EGL_TRUE@	placeholder.lo placeholder_gl.lo \
 @HAVE_OPENGL_EGL_TRUE@	vis_plugin_gl.lo vis_plugin_egl.lo
-am_libchristmas_tree_vis_la_OBJECTS = $(am__objects_1)
-libchristmas_tree_vis_la_OBJECTS = \
-	$(am_libchristmas_tree_vis_la_OBJECTS)
-@HAVE_OPENGL_EGL_TRUE@am_libchristmas_tree_vis_la_rpath = -rpath \
+am_libchristmas_santa_dj_vis_la_OBJECTS = $(am__objects_1)
+libchristmas_santa_dj_vis_la_OBJECTS = \
+	$(am_libchristmas_santa_dj_vis_la_OBJECTS)
+@HAVE_OPENGL_EGL_TRUE@am_libchristmas_santa_dj_vis_la_rpath = -rpath \
 @HAVE_OPENGL_EGL_TRUE@	$(visclientdir)
 DEFAULT_INCLUDES = -I. -I$(srcdir) -I$(top_builddir) -I$(top_builddir)/xmms
 depcomp = $(SHELL) $(top_srcdir)/depcomp
@@ -85,8 +86,8 @@ LTCOMPILE = $(LIBTOOL) --tag=CC --mode=compile $(CC) $(DEFS) \
 CCLD = $(CC)
 LINK = $(LIBTOOL) --tag=CC --mode=link $(CCLD) $(AM_CFLAGS) $(CFLAGS) \
 	$(AM_LDFLAGS) $(LDFLAGS) -o $@
-SOURCES = $(libchristmas_tree_vis_la_SOURCES)
-DIST_SOURCES = $(am__libchristmas_tree_vis_la_SOURCES_DIST)
+SOURCES = $(libchristmas_santa_dj_vis_la_SOURCES)
+DIST_SOURCES = $(am__libchristmas_santa_dj_vis_la_SOURCES_DIST)
 ETAGS = etags
 CTAGS = ctags
 DISTFILES = $(DIST_COMMON) $(DIST_SOURCES) $(TEXINFOS) $(EXTRA_DIST)
@@ -281,22 +282,25 @@ sharedstatedir = @sharedstatedir@
 subdirs = @subdirs@
 sysconfdir = @sysconfdir@
 target_alias = @target_alias@
-christmastreedatadir = $(datadir)/xmms/christmas_tree
+christmassantadjdatadir = $(datadir)/xmms/christmas_santa_dj
 visclientdir = $(plugindir)/VisClient
 xmmsdir = @xmmsdir@
 @HAVE_OPENGL_EGL_FALSE@visclientltlibs = 
-@HAVE_OPENGL_EGL_TRUE@visclientltlibs = libchristmas_tree_vis.la
+@HAVE_OPENGL_EGL_TRUE@visclientltlibs = libchristmas_santa_dj_vis.la
 @HAVE_OPENGL_EGL_FALSE@visclientsources = 
-@HAVE_OPENGL_EGL_TRUE@visclientsources = christmas_tree.c gltf_loader.c \
+@HAVE_OPENGL_EGL_TRUE@visclientsources = christmas_santa_dj.c dialogs.c dialogs.h \
+@HAVE_OPENGL_EGL_TRUE@	gltf_loader.c \
 @HAVE_OPENGL_EGL_TRUE@	gltf_loader.h direct_gl.c direct_gl.h shaders.c \
 @HAVE_OPENGL_EGL_TRUE@	shaders.h gl_helpers.c gl_helpers.h \
 @HAVE_OPENGL_EGL_TRUE@	audio_analysis.c audio_analysis.h scene_effects.c \
 @HAVE_OPENGL_EGL_TRUE@	scene_effects.h placeholder.c placeholder.h \
 @HAVE_OPENGL_EGL_TRUE@	placeholder_gl.c placeholder_gl.h
-@HAVE_OPENGL_EGL_FALSE@christmastreedata_DATA = 
-@HAVE_OPENGL_EGL_TRUE@christmastreedata_DATA = assets/christmas_tree.glb
+@HAVE_OPENGL_EGL_FALSE@christmassantadjdata_DATA =
+@HAVE_OPENGL_EGL_TRUE@christmassantadjdata_DATA = assets/christmas_santa_dj.glb
 EXTRA_DIST = \
-	christmas_tree.c \
+	christmas_santa_dj.c \
+	dialogs.c \
+	dialogs.h \
 	gltf_loader.c \
 	gltf_loader.h \
 	direct_gl.c \
@@ -313,9 +317,9 @@ EXTRA_DIST = \
 	placeholder.h \
 	placeholder_gl.c \
 	placeholder_gl.h \
-	assets/christmas_tree.glb \
-	blender/christmas_tree.blend \
-	blender/export_christmas_tree.py \
+	assets/christmas_santa_dj.glb \
+	blender/christmas_santa_dj.blend \
+	blender/export_christmas_santa_dj.py \
 	third_party/cglm/LICENSE \
 	third_party/cglm/include/cglm/aabb2d.h \
 	third_party/cglm/include/cglm/affine-mat.h \
@@ -507,11 +511,11 @@ EXTRA_DIST = \
 	third_party/cgltf/LICENSE \
 	third_party/cgltf/cgltf.h
 visclient_LTLIBRARIES = $(visclientltlibs)
-libchristmas_tree_vis_la_LDFLAGS = @VIS_CLIENT_LDFLAGS@
-libchristmas_tree_vis_la_LIBADD = @GLIB_LIBS@ @WAYLAND_CLIENT_LIBS@ \
-	@OPENGL_LIBS@ @OPENGL_EGL_LIBS@ @LTLIBINTL@ -lepoxy -lm
-libchristmas_tree_vis_la_SOURCES = $(visclientsources)
-INCLUDES = @GLIB_CFLAGS@ @WAYLAND_CLIENT_CFLAGS@ @XMMS_DEFINES@ \
+libchristmas_santa_dj_vis_la_LDFLAGS = @VIS_CLIENT_LDFLAGS@
+libchristmas_santa_dj_vis_la_LIBADD = @GLIB_LIBS@ @GTK_LIBS@ \
+	@WAYLAND_CLIENT_LIBS@ @OPENGL_LIBS@ @OPENGL_EGL_LIBS@ @LTLIBINTL@ -lepoxy -lm
+libchristmas_santa_dj_vis_la_SOURCES = $(visclientsources)
+INCLUDES = @GLIB_CFLAGS@ @GTK_CFLAGS@ @WAYLAND_CLIENT_CFLAGS@ @XMMS_DEFINES@ \
 	-I$(top_builddir)/intl -I$(top_srcdir) -I$(top_srcdir)/libxmms \
 	-I$(top_srcdir)/xmms -I$(srcdir)/third_party/cglm/include \
 	-I$(srcdir)/third_party/cgltf -I$(top_srcdir)/vis
@@ -528,9 +532,9 @@ $(srcdir)/Makefile.in:  $(srcdir)/Makefile.am  $(am__configure_deps)
 	      exit 1;; \
 	  esac; \
 	done; \
-	echo ' cd $(top_srcdir) && $(AUTOMAKE) --gnu  vis/plugins/christmas_tree/Makefile'; \
+	echo ' cd $(top_srcdir) && $(AUTOMAKE) --gnu  vis/plugins/christmas_santa_dj/Makefile'; \
 	cd $(top_srcdir) && \
-	  $(AUTOMAKE) --gnu  vis/plugins/christmas_tree/Makefile
+	  $(AUTOMAKE) --gnu  vis/plugins/christmas_santa_dj/Makefile
 .PRECIOUS: Makefile
 Makefile: $(srcdir)/Makefile.in $(top_builddir)/config.status
 	@case '$?' in \
@@ -567,22 +571,22 @@ uninstall-visclientLTLIBRARIES:
 	  $(LIBTOOL) --mode=uninstall rm -f "$(DESTDIR)$(visclientdir)/$$p"; \
 	done
 
-install-christmastreedataDATA: $(christmastreedata_DATA)
+install-christmassantadjdataDATA: $(christmassantadjdata_DATA)
 	@$(NORMAL_INSTALL)
-	test -z "$(christmastreedatadir)" || $(mkdir_p) "$(DESTDIR)$(christmastreedatadir)"
-	@list='$(christmastreedata_DATA)'; for p in $$list; do \
+	test -z "$(christmassantadjdatadir)" || $(mkdir_p) "$(DESTDIR)$(christmassantadjdatadir)"
+	@list='$(christmassantadjdata_DATA)'; for p in $$list; do \
 	  if test -f "$$p"; then d=; else d="$(srcdir)/"; fi; \
 	  f=$(am__strip_dir) \
-	  echo " $(christmastreedataDATA_INSTALL) '$$d$$p' '$(DESTDIR)$(christmastreedatadir)/$$f'"; \
-	  $(christmastreedataDATA_INSTALL) "$$d$$p" "$(DESTDIR)$(christmastreedatadir)/$$f"; \
+	  echo " $(christmassantadjdataDATA_INSTALL) '$$d$$p' '$(DESTDIR)$(christmassantadjdatadir)/$$f'"; \
+	  $(christmassantadjdataDATA_INSTALL) "$$d$$p" "$(DESTDIR)$(christmassantadjdatadir)/$$f"; \
 	done
 
-uninstall-christmastreedataDATA:
+uninstall-christmassantadjdataDATA:
 	@$(NORMAL_UNINSTALL)
-	@list='$(christmastreedata_DATA)'; for p in $$list; do \
+	@list='$(christmassantadjdata_DATA)'; for p in $$list; do \
 	  f=$(am__strip_dir) \
-	  echo " rm -f '$(DESTDIR)$(christmastreedatadir)/$$f'"; \
-	  rm -f "$(DESTDIR)$(christmastreedatadir)/$$f"; \
+	  echo " rm -f '$(DESTDIR)$(christmassantadjdatadir)/$$f'"; \
+	  rm -f "$(DESTDIR)$(christmassantadjdatadir)/$$f"; \
 	done
 
 clean-visclientLTLIBRARIES:
@@ -593,8 +597,8 @@ clean-visclientLTLIBRARIES:
 	  echo "rm -f \"$${dir}/so_locations\""; \
 	  rm -f "$${dir}/so_locations"; \
 	done
-libchristmas_tree_vis.la: $(libchristmas_tree_vis_la_OBJECTS) $(libchristmas_tree_vis_la_DEPENDENCIES) 
-	$(LINK) $(am_libchristmas_tree_vis_la_rpath) $(libchristmas_tree_vis_la_LDFLAGS) $(libchristmas_tree_vis_la_OBJECTS) $(libchristmas_tree_vis_la_LIBADD) $(LIBS)
+libchristmas_santa_dj_vis.la: $(libchristmas_santa_dj_vis_la_OBJECTS) $(libchristmas_santa_dj_vis_la_DEPENDENCIES)
+	$(LINK) $(am_libchristmas_santa_dj_vis_la_rpath) $(libchristmas_santa_dj_vis_la_LDFLAGS) $(libchristmas_santa_dj_vis_la_OBJECTS) $(libchristmas_santa_dj_vis_la_LIBADD) $(LIBS)
 
 mostlyclean-compile:
 	-rm -f *.$(OBJEXT)
@@ -602,7 +606,8 @@ mostlyclean-compile:
 distclean-compile:
 	-rm -f *.tab.c
 
-@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/christmas_tree.Plo@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/christmas_santa_dj.Plo@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/dialogs.Plo@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/gltf_loader.Plo@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/direct_gl.Plo@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/shaders.Plo@am__quote@
@@ -728,7 +733,7 @@ check-am: all-am
 check: check-am
 all-am: Makefile $(LTLIBRARIES) $(DATA)
 installdirs:
-	for dir in "$(DESTDIR)$(visclientdir)" "$(DESTDIR)$(christmastreedatadir)"; do \
+	for dir in "$(DESTDIR)$(visclientdir)" "$(DESTDIR)$(christmassantadjdatadir)"; do \
 	  test -z "$$dir" || $(mkdir_p) "$$dir"; \
 	done
 install: install-am
@@ -776,7 +781,7 @@ info: info-am
 
 info-am:
 
-install-data-am: install-christmastreedataDATA
+install-data-am: install-christmassantadjdataDATA
 
 install-exec-am: install-visclientLTLIBRARIES
 
@@ -805,19 +810,19 @@ ps: ps-am
 ps-am:
 
 uninstall-am: uninstall-info-am uninstall-visclientLTLIBRARIES \
-	uninstall-christmastreedataDATA
+	uninstall-christmassantadjdataDATA
 
 .PHONY: CTAGS GTAGS all all-am check check-am clean clean-generic \
 	clean-libtool clean-visclientLTLIBRARIES ctags distclean \
 	distclean-compile distclean-generic distclean-libtool \
 	distclean-tags distdir dvi dvi-am html html-am info info-am \
-	install install-am install-christmastreedataDATA install-data \
+	install install-am install-christmassantadjdataDATA install-data \
 	install-data-am install-exec install-exec-am install-info \
 	install-info-am install-man install-strip installcheck \
 	installcheck-am installdirs maintainer-clean \
 	maintainer-clean-generic mostlyclean mostlyclean-compile \
 	mostlyclean-generic mostlyclean-libtool pdf pdf-am ps ps-am tags \
-	uninstall uninstall-am uninstall-christmastreedataDATA \
+	uninstall uninstall-am uninstall-christmassantadjdataDATA \
 	uninstall-info-am uninstall-visclientLTLIBRARIES
 
 # Tell versions [3.59,3.63) of GNU make to not export all variables.

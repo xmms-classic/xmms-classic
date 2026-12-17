@@ -20,6 +20,8 @@ struct PrefPluginPage {
 	gboolean visible;
 	guint poll_interval_ms;
 	guint poll_source;
+	void (*selection_changed)(PrefPluginPage *page, gpointer data);
+	gpointer selection_data;
 };
 
 static void pack_start(GtkWidget *box, GtkWidget *child, gboolean expand)
@@ -32,18 +34,17 @@ static void pack_start(GtkWidget *box, GtkWidget *child, gboolean expand)
 	}
 }
 
+
 static gpointer selected_plugin(PrefPluginPage *page)
 {
 	if (page->selected < 0)
 		return NULL;
 	return g_list_nth_data(page->ops->list(), page->selected);
 }
-
 static void update_sensitivity(PrefPluginPage *page)
 {
 	gpointer plugin = selected_plugin(page);
 	const PrefPluginOps *ops = page->ops;
-
 	if (page->configure)
 		gtk_widget_set_sensitive(page->configure,
 					 plugin && ops->has_configure(plugin));
@@ -54,38 +55,32 @@ static void update_sensitivity(PrefPluginPage *page)
 		gtk_widget_set_sensitive(page->dropdown, ops->list() != NULL);
 	if (page->hint)
 		gtk_widget_set_visible(page->hint, plugin == NULL);
+	if (page->selection_changed)
+		page->selection_changed(page, page->selection_data);
 }
-
 static void configure_clicked(GtkButton *button, gpointer data)
 {
 	PrefPluginPage *page = data;
 	(void) button;
-	if (page->selected >= 0)
-		page->ops->configure(page->selected);
+	prefplugin_page_configure_selected(page);
 }
-
 static void about_clicked(GtkButton *button, gpointer data)
 {
 	PrefPluginPage *page = data;
 	(void) button;
-	if (page->selected >= 0)
-		page->ops->about(page->selected);
+	prefplugin_page_about_selected(page);
 }
-
 static void row_activated(GtkListBox *list, GtkListBoxRow *row, gpointer data)
 {
 	PrefPluginPage *page = data;
 	(void) list;
 	(void) row;
-	if (page->ops->configure && page->selected >= 0)
-		page->ops->configure(page->selected);
+	prefplugin_page_configure_selected(page);
 }
-
 static void row_enable_toggled(GtkCheckButton *button, gpointer data)
 {
 	PrefPluginPage *page = data;
 	gint index;
-
 	if (page->updating || !page->ops->set_enabled)
 		return;
 	index = GPOINTER_TO_INT(g_object_get_data(G_OBJECT(button),
@@ -97,24 +92,20 @@ static void row_enable_toggled(GtkCheckButton *button, gpointer data)
 	prefplugin_page_refresh(page);
 	g_object_unref(button);
 }
-
 static gchar *plugin_label(PrefPluginPage *page, gpointer plugin)
 {
 	return page->ops->description(plugin);
 }
-
 static void list_row_selected(GtkListBox *list, gpointer data)
 {
 	PrefPluginPage *page = data;
 	GtkListBoxRow *row = gtk_list_box_get_selected_row(list);
-
 	if (row)
 		page->selected = gtk_list_box_row_get_index(row);
 	else
 		page->selected = -1;
 	update_sensitivity(page);
 }
-
 static gboolean picked_check_button(GtkWidget *widget)
 {
 	while (widget && !GTK_IS_LIST_BOX_ROW(widget))
@@ -125,10 +116,10 @@ static gboolean picked_check_button(GtkWidget *widget)
 	}
 	return FALSE;
 }
-
 static void list_click_pressed(GtkGestureClick *gesture, gint n_press,
 			       gdouble x, gdouble y, gpointer data)
 {
+
 	PrefPluginPage *page = data;
 	GtkListBox *list = GTK_LIST_BOX(page->list);
 	GtkListBoxRow *row;
@@ -153,13 +144,12 @@ static void list_click_pressed(GtkGestureClick *gesture, gint n_press,
 	gtk_gesture_set_state(GTK_GESTURE(gesture),
 			      GTK_EVENT_SEQUENCE_CLAIMED);
 }
-
 static gboolean list_key_pressed(GtkEventControllerKey *controller,
 				 guint keyval, guint keycode,
 				 GdkModifierType state, gpointer data)
 {
-	PrefPluginPage *page = data;
 
+	PrefPluginPage *page = data;
 	(void) controller;
 	(void) keycode;
 	(void) state;
@@ -168,22 +158,18 @@ static gboolean list_key_pressed(GtkEventControllerKey *controller,
 	gtk_list_box_unselect_all(GTK_LIST_BOX(page->list));
 	return TRUE;
 }
-
 static void clear_rows(GtkListBox *list)
 {
 	GtkListBoxRow *row;
-
 	while ((row = gtk_list_box_get_row_at_index(list, 0)) != NULL)
 		gtk_list_box_remove(list, GTK_WIDGET(row));
 }
-
 static void append_row(PrefPluginPage *page, const gchar *text, gint index)
 {
 	GtkListBox *list = GTK_LIST_BOX(page->list);
 	GtkWidget *row = gtk_list_box_row_new();
 	GtkWidget *hbox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
 	GtkWidget *label = gtk_label_new(text);
-
 	gtk_label_set_xalign(GTK_LABEL(label), 0.0);
 	gtk_label_set_ellipsize(GTK_LABEL(label), PANGO_ELLIPSIZE_END);
 	gtk_widget_set_hexpand(label, TRUE);
@@ -192,7 +178,6 @@ static void append_row(PrefPluginPage *page, const gchar *text, gint index)
 	    page->ops->set_enabled)
 	{
 		GtkWidget *enable = gtk_check_button_new_with_label(_("Enabled"));
-
 		gtk_widget_set_valign(enable, GTK_ALIGN_CENTER);
 		gtk_widget_set_tooltip_text(enable, _("Enable this plugin"));
 		gtk_check_button_set_active(GTK_CHECK_BUTTON(enable),
@@ -211,6 +196,7 @@ static void append_row(PrefPluginPage *page, const gchar *text, gint index)
 	gtk_list_box_append(list, row);
 }
 
+
 static void refresh_list(PrefPluginPage *page)
 {
 	GtkAdjustment *adjustment;
@@ -218,22 +204,18 @@ static void refresh_list(PrefPluginPage *page)
 	gint selected = page->selected;
 	gint count = 0;
 	GList *node;
-
 	adjustment = gtk_scrolled_window_get_vadjustment
 		(GTK_SCROLLED_WINDOW(page->scroller));
 	position = gtk_adjustment_get_value(adjustment);
-
 	page->updating = TRUE;
 	clear_rows(GTK_LIST_BOX(page->list));
 	for (node = page->ops->list(); node; node = node->next)
 	{
 		gchar *text = plugin_label(page, node->data);
-
 		append_row(page, text, count);
 		g_free(text);
 		count++;
 	}
-
 	page->selected = (selected >= 0 && selected < count) ? selected : -1;
 	if (page->selected >= 0)
 		gtk_list_box_select_row(GTK_LIST_BOX(page->list),
@@ -242,12 +224,10 @@ static void refresh_list(PrefPluginPage *page)
 	gtk_adjustment_set_value(adjustment, position);
 	page->updating = FALSE;
 }
-
 static void dropdown_changed(GObject *object, GParamSpec *pspec, gpointer data)
 {
 	PrefPluginPage *page = data;
 	guint selected;
-
 	(void) pspec;
 	if (page->updating)
 		return;
@@ -256,7 +236,6 @@ static void dropdown_changed(GObject *object, GParamSpec *pspec, gpointer data)
 		page->selected = (gint) selected;
 	update_sensitivity(page);
 }
-
 static void refresh_dropdown(PrefPluginPage *page)
 {
 	const PrefPluginOps *ops = page->ops;
@@ -264,17 +243,14 @@ static void refresh_dropdown(PrefPluginPage *page)
 	GList *node;
 	gint count = 0;
 	gint selected;
-
 	selected = page->selected;
 	if (selected < 0 && ops->current)
 		selected = ops->current();
-
 	page->updating = TRUE;
 	model = gtk_string_list_new(NULL);
 	for (node = ops->list(); node; node = node->next)
 	{
 		gchar *text = plugin_label(page, node->data);
-
 		gtk_string_list_append(model, text);
 		g_free(text);
 		count++;
@@ -282,7 +258,6 @@ static void refresh_dropdown(PrefPluginPage *page)
 	gtk_drop_down_set_model(GTK_DROP_DOWN(page->dropdown),
 				G_LIST_MODEL(model));
 	g_object_unref(model);
-
 	if (selected < 0 || selected >= count)
 	{
 		gtk_drop_down_set_selected(GTK_DROP_DOWN(page->dropdown),
@@ -297,7 +272,6 @@ static void refresh_dropdown(PrefPluginPage *page)
 	}
 	page->updating = FALSE;
 }
-
 void prefplugin_page_refresh(PrefPluginPage *page)
 {
 	if (page->list)
@@ -306,17 +280,14 @@ void prefplugin_page_refresh(PrefPluginPage *page)
 		refresh_dropdown(page);
 	update_sensitivity(page);
 }
-
 static gboolean poll_timeout(gpointer data)
 {
 	PrefPluginPage *page = data;
-
 	if (page->ops->reload)
 		page->ops->reload();
 	prefplugin_page_refresh(page);
 	return G_SOURCE_CONTINUE;
 }
-
 static void poll_stop(PrefPluginPage *page)
 {
 	if (!page->poll_source)
@@ -324,15 +295,13 @@ static void poll_stop(PrefPluginPage *page)
 	g_source_remove(page->poll_source);
 	page->poll_source = 0;
 }
-
 static void poll_start(PrefPluginPage *page)
 {
 	if (page->poll_source || !page->visible)
 		return;
-	page->poll_source = g_timeout_add(page->poll_interval_ms,
-					  poll_timeout, page);
+	page->poll_source = g_timeout_add(page->poll_interval_ms, poll_timeout,
+					  page);
 }
-
 void prefplugin_page_set_visible(PrefPluginPage *page, gboolean visible)
 {
 	if (page->visible == visible)
@@ -343,11 +312,9 @@ void prefplugin_page_set_visible(PrefPluginPage *page, gboolean visible)
 	else
 		poll_stop(page);
 }
-
 void prefplugin_page_set_poll_interval(PrefPluginPage *page, guint interval_ms)
 {
 	gboolean running = page->poll_source != 0;
-
 	page->poll_interval_ms = interval_ms;
 	if (running)
 	{
@@ -355,16 +322,13 @@ void prefplugin_page_set_poll_interval(PrefPluginPage *page, guint interval_ms)
 		poll_start(page);
 	}
 }
-
 static void page_destroyed(GtkWidget *widget, gpointer data)
 {
 	PrefPluginPage *page = data;
-
 	(void) widget;
 	poll_stop(page);
 	g_free(page);
 }
-
 static const gchar *page_hint(const PrefPluginOps *ops)
 {
 	if (ops->configure && ops->about)
@@ -373,22 +337,19 @@ static const gchar *page_hint(const PrefPluginOps *ops)
 		return _("Select a plugin to configure it.");
 	return _("Select a plugin to view details.");
 }
-
 static GtkWidget *action_button(const gchar *label, GCallback callback,
 				gpointer data)
 {
-	GtkWidget *button = gtk_button_new_with_label(label);
 
+	GtkWidget *button = gtk_button_new_with_label(label);
 	g_signal_connect(button, "clicked", callback, data);
 	return button;
 }
-
 PrefPluginPage *prefplugin_page_new(const PrefPluginOps *ops)
 {
 	PrefPluginPage *page = g_new0(PrefPluginPage, 1);
 	GtkWidget *vbox, *row, *buttons;
 	gint list_height;
-
 	page->ops = ops;
 	page->selected = -1;
 	page->poll_interval_ms = DEFAULT_POLL_INTERVAL_MS;
@@ -400,19 +361,16 @@ PrefPluginPage *prefplugin_page_new(const PrefPluginOps *ops)
 	gtk_widget_set_margin_top(vbox, 10);
 	gtk_widget_set_margin_bottom(vbox, 10);
 	gtk_frame_set_child(GTK_FRAME(page->frame), vbox);
-
 	if (ops->container == PREF_CONTAINER_LIST)
 	{
 		GtkGesture *click;
 		GtkEventController *key;
-
 		page->list = gtk_list_box_new();
 		gtk_list_box_set_selection_mode(GTK_LIST_BOX(page->list),
 						GTK_SELECTION_SINGLE);
-		gtk_list_box_set_activate_on_single_click
-			(GTK_LIST_BOX(page->list), FALSE);
-		gtk_list_box_set_show_separators(GTK_LIST_BOX(page->list),
-						 TRUE);
+		gtk_list_box_set_activate_on_single_click(GTK_LIST_BOX(page->list),
+							  FALSE);
+		gtk_list_box_set_show_separators(GTK_LIST_BOX(page->list), TRUE);
 		g_signal_connect(page->list, "selected-rows-changed",
 				 G_CALLBACK(list_row_selected), page);
 		g_signal_connect(page->list, "row-activated",
@@ -422,9 +380,9 @@ PrefPluginPage *prefplugin_page_new(const PrefPluginOps *ops)
 					      GDK_BUTTON_PRIMARY);
 		gtk_event_controller_set_propagation_phase(
 			GTK_EVENT_CONTROLLER(click), GTK_PHASE_CAPTURE);
-		g_signal_connect(click, "pressed", G_CALLBACK(list_click_pressed), page);
-		gtk_widget_add_controller(page->list,
-					  GTK_EVENT_CONTROLLER(click));
+		g_signal_connect(click, "pressed", G_CALLBACK(list_click_pressed),
+				 page);
+		gtk_widget_add_controller(page->list, GTK_EVENT_CONTROLLER(click));
 		key = gtk_event_controller_key_new();
 		g_signal_connect(key, "key-pressed",
 				 G_CALLBACK(list_key_pressed), page);
@@ -448,8 +406,7 @@ PrefPluginPage *prefplugin_page_new(const PrefPluginOps *ops)
 		gtk_widget_set_hexpand(page->dropdown, TRUE);
 		gtk_box_append(GTK_BOX(vbox), page->dropdown);
 	}
-
-	if (ops->configure || ops->about)
+	if (!ops->external_actions && (ops->configure || ops->about))
 	{
 		row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10);
 		page->hint = gtk_label_new(page_hint(ops));
@@ -477,16 +434,13 @@ PrefPluginPage *prefplugin_page_new(const PrefPluginOps *ops)
 		gtk_box_append(GTK_BOX(row), buttons);
 		gtk_box_append(GTK_BOX(vbox), row);
 	}
-
 	prefplugin_page_refresh(page);
 	return page;
 }
-
 GtkWidget *prefplugin_page_widget(PrefPluginPage *page)
 {
 	return page->frame;
 }
-
 gboolean prefplugin_page_commit(PrefPluginPage *page)
 {
 	if (!page->ops->deferred_commit || page->selected < 0)
@@ -497,4 +451,44 @@ gboolean prefplugin_page_commit(PrefPluginPage *page)
 gint prefplugin_page_selected(PrefPluginPage *page)
 {
 	return page->selected;
+}
+void prefplugin_page_set_selection_changed(PrefPluginPage *page,
+	void (*callback)(PrefPluginPage *page, gpointer data), gpointer data)
+{
+
+	page->selection_changed = callback;
+	page->selection_data = data;
+}
+void prefplugin_page_clear_selection(PrefPluginPage *page)
+{
+	if (page->list && page->selected >= 0)
+		gtk_list_box_unselect_all(GTK_LIST_BOX(page->list));
+}
+gboolean prefplugin_page_can_configure(PrefPluginPage *page)
+{
+	gpointer plugin = page ? selected_plugin(page) : NULL;
+	return plugin && page->ops->has_configure &&
+	       page->ops->has_configure(plugin);
+}
+gboolean prefplugin_page_can_about(PrefPluginPage *page)
+{
+	gpointer plugin = page ? selected_plugin(page) : NULL;
+	return plugin && page->ops->has_about && page->ops->has_about(plugin);
+}
+void prefplugin_page_configure_selected(PrefPluginPage *page)
+{
+	if (page && page->selected >= 0 && page->ops->configure)
+		page->ops->configure(page->selected);
+}
+void prefplugin_page_about_selected(PrefPluginPage *page)
+{
+	if (page && page->selected >= 0 && page->ops->about)
+		page->ops->about(page->selected);
+}
+void prefplugin_page_append_footer(PrefPluginPage *page, GtkWidget *footer)
+{
+	if (!page || !footer)
+		return;
+	gtk_box_append(GTK_BOX(gtk_frame_get_child(GTK_FRAME(page->frame))),
+		       footer);
 }

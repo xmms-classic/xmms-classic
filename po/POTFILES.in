@@ -50,6 +50,7 @@ prefs/main.c
 prefs/prefs_font.c
 prefs/prefs_options.c
 prefs/prefs_plugin.c
+prefs/prefs_vis.c
 prefs/prefs_window.c
 prefs/prefplugin.c
 wmxmms/getopt.c
@@ -116,6 +117,7 @@ xmms/visualization.c
 xmms/widget.c
 vis/main.c
 vis/plugins/opengl_spectrum/opengl_spectrum.c
-vis/plugins/christmas_tree/christmas_tree.c
+vis/plugins/christmas_santa_dj/christmas_santa_dj.c
+vis/plugins/christmas_santa_dj/dialogs.c
 # Deliberately excluded: tests/test-menu-popup.c. Its _("Test item") strings
 # are test fixtures, not shipped UI, so they must not reach the catalogs.

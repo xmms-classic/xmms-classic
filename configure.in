@@ -531,7 +531,7 @@ prefs/Makefile
 vis/Makefile
 vis/plugins/Makefile
 vis/plugins/opengl_spectrum/Makefile
-vis/plugins/christmas_tree/Makefile
+vis/plugins/christmas_santa_dj/Makefile
 po/Makefile.in
 intl/Makefile],
 [chmod +x xmms-config])

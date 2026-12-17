@@ -36,7 +36,7 @@ build. There is no placeholder directory or template generator yet.
 Shared GL/EGL helpers live directly under `vis/` as `vis_plugin_gl.*` and
 `vis_plugin_egl.*`. Each plugin compiles those sources into its own module;
 there is no separate shared runtime library or ABI. They cover only the
-concerns the OpenGL Spectrum and Christmas Tree plugins both proved:
+concerns the OpenGL Spectrum and Santa DJ plugins both proved:
 
 - GL context version detection, shader variant selection (OpenGL ES, legacy
   desktop GL, and core GLSL), and shader compile/link diagnostics;
@@ -67,7 +67,7 @@ plugin's third-party area. They do not adopt a 3D engine or framework.
   host supports. Low-level GL with tiny vendored headers keeps packages
   unchanged and the rendered behavior explicit.
 - **Extract shared GL/EGL helpers before a second plugin exists**. Rejected
-  at first and deferred until the Christmas Tree plugin also exercised shader
+  at first and deferred until the Santa DJ plugin also exercised shader
   variants and offscreen EGL rendering. The shared helpers now come from
   those two consumers instead of speculation.
 

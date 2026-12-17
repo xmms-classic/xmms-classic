@@ -1,21 +1,23 @@
-christmastreedatadir = $(datadir)/xmms/christmas_tree
+christmassantadjdatadir = $(datadir)/xmms/christmas_santa_dj
 
 if HAVE_OPENGL_EGL
 
-visclientltlibs = libchristmas_tree_vis.la
-visclientsources = christmas_tree.c gltf_loader.c gltf_loader.h direct_gl.c direct_gl.h shaders.c shaders.h gl_helpers.c gl_helpers.h audio_analysis.c audio_analysis.h scene_effects.c scene_effects.h placeholder.c placeholder.h placeholder_gl.c placeholder_gl.h
-christmastreedata_DATA = assets/christmas_tree.glb
+visclientltlibs = libchristmas_santa_dj_vis.la
+visclientsources = christmas_santa_dj.c dialogs.c dialogs.h gltf_loader.c gltf_loader.h direct_gl.c direct_gl.h shaders.c shaders.h gl_helpers.c gl_helpers.h audio_analysis.c audio_analysis.h scene_effects.c scene_effects.h placeholder.c placeholder.h placeholder_gl.c placeholder_gl.h
+christmassantadjdata_DATA = assets/christmas_santa_dj.glb
 
 else
 
 visclientltlibs =
 visclientsources =
-christmastreedata_DATA =
+christmassantadjdata_DATA =
 
 endif
 
 EXTRA_DIST = \
-	christmas_tree.c \
+	christmas_santa_dj.c \
+	dialogs.c \
+	dialogs.h \
 	gltf_loader.c \
 	gltf_loader.h \
 	direct_gl.c \
@@ -32,9 +34,9 @@ EXTRA_DIST = \
 	placeholder.h \
 	placeholder_gl.c \
 	placeholder_gl.h \
-	assets/christmas_tree.glb \
-	blender/christmas_tree.blend \
-	blender/export_christmas_tree.py \
+	assets/christmas_santa_dj.glb \
+	blender/christmas_santa_dj.blend \
+	blender/export_christmas_santa_dj.py \
 	third_party/cglm/LICENSE \
 	third_party/cglm/include/cglm/aabb2d.h \
 	third_party/cglm/include/cglm/affine-mat.h \
@@ -228,13 +230,14 @@ EXTRA_DIST = \
 
 visclient_LTLIBRARIES = $(visclientltlibs)
 
-libchristmas_tree_vis_la_LDFLAGS = @VIS_CLIENT_LDFLAGS@
-libchristmas_tree_vis_la_LIBADD = @GLIB_LIBS@ @WAYLAND_CLIENT_LIBS@ \
-	@OPENGL_LIBS@ @OPENGL_EGL_LIBS@ @LTLIBINTL@ -lepoxy -lm
+libchristmas_santa_dj_vis_la_LDFLAGS = @VIS_CLIENT_LDFLAGS@
+libchristmas_santa_dj_vis_la_LIBADD = @GLIB_LIBS@ @GTK_LIBS@ \
+	@WAYLAND_CLIENT_LIBS@ @OPENGL_LIBS@ @OPENGL_EGL_LIBS@ @LTLIBINTL@ \
+	-lepoxy -lm
 
-libchristmas_tree_vis_la_SOURCES = $(visclientsources)
+libchristmas_santa_dj_vis_la_SOURCES = $(visclientsources)
 
-INCLUDES = @GLIB_CFLAGS@ @WAYLAND_CLIENT_CFLAGS@ @XMMS_DEFINES@ \
+INCLUDES = @GLIB_CFLAGS@ @GTK_CFLAGS@ @WAYLAND_CLIENT_CFLAGS@ @XMMS_DEFINES@ \
 	-I$(top_builddir)/intl -I$(top_srcdir) -I$(top_srcdir)/libxmms \
 	-I$(top_srcdir)/xmms -I$(srcdir)/third_party/cglm/include \
 	-I$(srcdir)/third_party/cgltf -I$(top_srcdir)/vis

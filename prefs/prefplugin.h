@@ -31,6 +31,7 @@ typedef struct {
 	PrefPluginMarker marker;
 	gboolean has_enable;
 	gboolean deferred_commit;
+	gboolean external_actions;
 	GList *(*list)(void);
 	void (*reload)(void);
 	gchar *(*description)(gpointer plugin);
@@ -54,5 +55,15 @@ void prefplugin_page_set_visible(PrefPluginPage *page, gboolean visible);
 void prefplugin_page_set_poll_interval(PrefPluginPage *page, guint interval_ms);
 gboolean prefplugin_page_commit(PrefPluginPage *page);
 gint prefplugin_page_selected(PrefPluginPage *page);
+void prefplugin_page_set_selection_changed(
+	PrefPluginPage *page,
+	void (*callback)(PrefPluginPage *page, gpointer data),
+	gpointer data);
+void prefplugin_page_clear_selection(PrefPluginPage *page);
+gboolean prefplugin_page_can_configure(PrefPluginPage *page);
+gboolean prefplugin_page_can_about(PrefPluginPage *page);
+void prefplugin_page_configure_selected(PrefPluginPage *page);
+void prefplugin_page_about_selected(PrefPluginPage *page);
+void prefplugin_page_append_footer(PrefPluginPage *page, GtkWidget *footer);
 
 #endif

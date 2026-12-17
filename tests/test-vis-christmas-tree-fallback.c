@@ -21,7 +21,7 @@
 #endif
 #ifndef VIS_CHRISTMAS_TREE_MODULE
 #define VIS_CHRISTMAS_TREE_MODULE \
-	"../vis/plugins/christmas_tree/.libs/libchristmas_tree_vis.so"
+	"../vis/plugins/christmas_santa_dj/.libs/libchristmas_santa_dj_vis.so"
 #endif
 
 #define VIS_WAIT_ATTEMPTS 250
@@ -119,7 +119,8 @@ static void run_host_case(Display *display, const gchar *display_name,
 	test_vis_server_set_valid(&server, TRUE);
 	test_spawn_on_display(display_name, arguments, "GDK_BACKEND", "x11",
 			      "XMMS_DATA_DIR", data_root, log_path, &host);
-	window = test_wait_for_window_attempts(display, "Christmas Tree",
+	window = test_wait_for_window_attempts(display,
+					       "Santa DJ Visualization",
 					       VIS_WAIT_ATTEMPTS);
 	g_assert_cmpuint(window, !=, None);
 	if (!wait_for_placeholder(display, window))
@@ -144,14 +145,14 @@ static void run_host_case(Display *display, const gchar *display_name,
 	g_spawn_close_pid(host);
 	g_assert_cmpuint(test_find_mapped_window(display,
 						 DefaultRootWindow(display),
-						 "Christmas Tree"),
+						 "Santa DJ Visualization"),
 			 ==, None);
 	g_assert_cmpint(test_unexpected_x_error, ==, 0);
 	g_free(log_path);
 	g_free(session_text);
 }
 
-static void test_christmas_tree_placeholder_fallback(void)
+static void test_christmas_santa_dj_placeholder_fallback(void)
 {
 	gchar template[] = "/tmp/xmms-vis-christmas-fallback-XXXXXX";
 	gchar *runtime_directory;
@@ -171,10 +172,10 @@ static void test_christmas_tree_placeholder_fallback(void)
 	g_setenv("TMPDIR", runtime_directory, TRUE);
 	missing_root = g_build_filename(runtime_directory, "missing", NULL);
 	corrupt_root = g_build_filename(runtime_directory, "corrupt", NULL);
-	corrupt_plugin_dir = g_build_filename(corrupt_root, "christmas_tree",
+	corrupt_plugin_dir = g_build_filename(corrupt_root, "christmas_santa_dj",
 					      NULL);
 	corrupt_target = g_build_filename(corrupt_plugin_dir,
-					  "christmas_tree.glb", NULL);
+					  "christmas_santa_dj.glb", NULL);
 	g_assert_cmpint(g_mkdir_with_parents(missing_root, 0700), ==, 0);
 	g_assert_cmpint(g_mkdir_with_parents(corrupt_plugin_dir, 0700), ==, 0);
 	{
@@ -207,6 +208,6 @@ int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
 	g_test_add_func("/vischristmastree/placeholder-fallback",
-			test_christmas_tree_placeholder_fallback);
+			test_christmas_santa_dj_placeholder_fallback);
 	return g_test_run();
 }

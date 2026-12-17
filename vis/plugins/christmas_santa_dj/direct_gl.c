@@ -50,7 +50,7 @@ static gboolean create_scene_program(void)
 	ShaderPair sources = christmas_scene_shader_sources();
 
 	scene_program = vis_plugin_gl_link_program(&sources,
-						   "Christmas Tree");
+						   "Santa DJ");
 	if (!scene_program)
 		return FALSE;
 	angle_location = glGetUniformLocation(scene_program, "angle");
@@ -71,7 +71,7 @@ static gboolean create_sky_program(void)
 	ShaderPair sources = christmas_sky_shader_sources();
 
 	sky_program = vis_plugin_gl_link_program(&sources,
-						 "Christmas Tree");
+						 "Santa DJ");
 	if (!sky_program)
 		return FALSE;
 	sky_clock_location = glGetUniformLocation(sky_program, "clock_phase");

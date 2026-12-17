@@ -41,7 +41,7 @@ static gboolean initialize_placeholder(void)
 	placeholder_initialized = TRUE;
 	sources = christmas_placeholder_shader_sources();
 	placeholder_program = vis_plugin_gl_link_program(&sources,
-							 "Christmas Tree");
+							 "Santa DJ");
 	if (!placeholder_program)
 	{
 		placeholder_failed = TRUE;

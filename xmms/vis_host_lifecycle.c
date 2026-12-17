@@ -443,6 +443,33 @@ gboolean vis_host_lifecycle_enabled(const gchar *module_path)
 	return child_with_path(module_path) != NULL;
 }
 
+gboolean vis_host_lifecycle_show_dialog(const gchar *module_path,
+					gboolean about, GError **error)
+{
+	gchar *host_path;
+	const gchar *action = about ? "--about" : "--configure";
+	const gchar *argv[5];
+	gboolean spawned;
+
+	g_return_val_if_fail(module_path != NULL, FALSE);
+	host_path = resolve_host_binary();
+	if (!host_path)
+	{
+		g_set_error(error, VIS_HOST_LIFECYCLE_ERROR, 0,
+			    "unable to find the xmms-vis binary");
+		return FALSE;
+	}
+	argv[0] = host_path;
+	argv[1] = "--plugin";
+	argv[2] = module_path;
+	argv[3] = action;
+	argv[4] = NULL;
+	spawned = g_spawn_async(NULL, (gchar **) argv, NULL,
+				G_SPAWN_SEARCH_PATH, NULL, NULL, NULL, error);
+	g_free(host_path);
+	return spawned;
+}
+
 void vis_host_lifecycle_set_spawn_func(VisHostSpawnFunc func)
 {
 	spawn_func = func;

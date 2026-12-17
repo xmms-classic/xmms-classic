@@ -56,6 +56,8 @@ static void add_module(const gchar *path)
 	entry = g_new0(VisHostPluginEntry, 1);
 	entry->path = g_strdup(path);
 	entry->description = g_strdup(info->description);
+	entry->configurable = xmms_vis_client_has_configure(info);
+	entry->aboutable = xmms_vis_client_has_about(info);
 	g_module_close(module);
 	entries = g_list_insert_sorted(entries, entry, entry_compare);
 }
