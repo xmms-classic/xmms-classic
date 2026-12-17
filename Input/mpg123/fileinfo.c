@@ -63,7 +63,7 @@ static void set_entry_tag(GtkEntry * entry, char * tag, int length)
 	g_free(text);
 }
 
-static void get_entry_tag(GtkEntry * entry, char * tag, int length)
+static G_GNUC_UNUSED void get_entry_tag(GtkEntry * entry, char * tag, int length)
 {
 	strncpy(tag, gtk_editable_get_text(GTK_EDITABLE(entry)), length);
 }
@@ -73,41 +73,58 @@ static gboolean mpg123_file_info_text_fits_id3v1(const char *text, size_t length
 	return strlen(text) <= length;
 }
 
-static char *mpg123_file_info_get_id3v2_title(FILE *file)
+static struct id3v2tag_t *mpg123_file_info_get_id3v2(FILE *file)
 {
 	struct id3_tag *id3;
 	struct id3v2tag_t *tag;
-	char *title = NULL;
-
 	if (!file)
 		return NULL;
-
 	fseek(file, 0, SEEK_SET);
 	id3 = id3_open_fp(file, 0);
 	if (!id3)
 		return NULL;
-
 	tag = mpg123_id3v2_get(id3);
-	if (tag->title)
-		title = g_strdup(tag->title);
-	mpg123_id3v2_destroy(tag);
 	id3_close(id3);
+	return tag;
+}
 
+static G_GNUC_UNUSED char *mpg123_file_info_get_id3v2_title(FILE *file)
+{
+	struct id3v2tag_t *tag = mpg123_file_info_get_id3v2(file);
+	char *title = tag && tag->title ? g_strdup(tag->title) : NULL;
+	if (tag)
+		mpg123_id3v2_destroy(tag);
 	return title;
 }
 
-static int genre_find_index(GList *genre_list, int id)
+static int genre_find_index(GList *genres, int id)
 {
+	GList *list = genres;
 	int idx = 0;
-	while (genre_list)
+	while (genres)
 	{
-		struct genre_item *item = genre_list->data;
+		struct genre_item *item = genres->data;
 		if (item->id == id)
 			break;
 		idx++;
-		genre_list = genre_list->next;
+		genres = genres->next;
 	}
-	return idx;
+	return genres || id == 0xff ? idx : genre_find_index(list, 0xff);
+}
+
+static int genre_find_name_index(GList *genres, const char *name)
+{
+	GList *list = genres;
+	int idx = 0;
+	for (; genres && name; genres = genres->next, idx++)
+	{
+		struct genre_item *item = genres->data;
+		if (!strcasecmp(item->name, name) ||
+		    (item->id < GENRE_MAX &&
+		     !strcasecmp(mpg123_id3_genres[item->id], name)))
+			break;
+	}
+	return genres ? idx : genre_find_index(list, 0xff);
 }
 
 static int genre_comp_func(gconstpointer a, gconstpointer b)
@@ -118,7 +135,7 @@ static int genre_comp_func(gconstpointer a, gconstpointer b)
 
 static void save_cb(GtkWidget * w, gpointer data)
 {
-	int fd, tracknum;
+	int tracknum;
 	struct id3v1tag_t tag;
 	char *msg = NULL;
 	gboolean id3v2_found = FALSE;
@@ -127,8 +144,16 @@ static void save_cb(GtkWidget * w, gpointer data)
 		return;
 
 	if (!mpg123_cfg.disable_id3v2 &&
-	    !mpg123_id3v2_write_title(current_filename,
-		gtk_editable_get_text(GTK_EDITABLE(title_entry)), &id3v2_found, &msg) &&
+	    !mpg123_id3v2_write_fields(
+		current_filename,
+		gtk_editable_get_text(GTK_EDITABLE(title_entry)),
+		gtk_editable_get_text(GTK_EDITABLE(artist_entry)),
+		gtk_editable_get_text(GTK_EDITABLE(album_entry)),
+		gtk_editable_get_text(GTK_EDITABLE(comment_entry)),
+		gtk_editable_get_text(GTK_EDITABLE(year_entry)),
+		gtk_editable_get_text(GTK_EDITABLE(tracknum_entry)),
+		current_genre == 0xff ? -1 : current_genre,
+		&id3v2_found, &msg) &&
 	    !msg)
 		msg = g_strdup(_("Couldn't write tag!"));
 
@@ -153,43 +178,24 @@ static void save_cb(GtkWidget * w, gpointer data)
 			sizeof (tag.u.v1_0.comment)))
 			msg = g_strdup_printf(_("%s\nOne or more fields are too long for an ID3v1 tag."),
 					      _("Couldn't write tag!"));
-		else if ((fd = open(current_filename, O_RDWR)) != -1)
-		{
-			lseek(fd, -128, SEEK_END);
-			read(fd, &tag, sizeof (struct id3v1tag_t));
-
-			if (!strncmp(tag.tag, "TAG", 3))
-				lseek(fd, -128, SEEK_END);
-			else
-				lseek(fd, 0, SEEK_END);
-			tag.tag[0] = 'T';
-			tag.tag[1] = 'A';
-			tag.tag[2] = 'G';
-			get_entry_tag(GTK_ENTRY(title_entry), tag.title, 30);
-			get_entry_tag(GTK_ENTRY(artist_entry), tag.artist, 30);
-			get_entry_tag(GTK_ENTRY(album_entry), tag.album, 30);
-			get_entry_tag(GTK_ENTRY(year_entry), tag.year, 4);
-			if (tracknum > 0)
-			{
-				get_entry_tag(GTK_ENTRY(comment_entry),
-					      tag.u.v1_1.comment, 28);
-				tag.u.v1_1.__zero = 0;
-				tag.u.v1_1.track_number = MIN(tracknum, 255);
-			}
-			else
-				get_entry_tag(GTK_ENTRY(comment_entry),
-					      tag.u.v1_0.comment, 30);
-			tag.genre = current_genre;
-			if (write(fd, &tag, sizeof (tag)) != sizeof (tag))
-				msg = g_strdup_printf(_("%s\nUnable to write to file: %s"),
-						      _("Couldn't write tag!"),
-						      strerror(errno));
-			close(fd);
-		}
 		else
-			msg = g_strdup_printf(_("%s\nUnable to open file: %s"),
-					      _("Couldn't write tag!"),
-					      strerror(errno));
+		{
+			char *detail = id3v1_write_tag(
+				current_filename,
+				gtk_editable_get_text(GTK_EDITABLE(title_entry)),
+				gtk_editable_get_text(GTK_EDITABLE(artist_entry)),
+				gtk_editable_get_text(GTK_EDITABLE(album_entry)),
+				gtk_editable_get_text(GTK_EDITABLE(year_entry)),
+				gtk_editable_get_text(GTK_EDITABLE(comment_entry)),
+				tracknum, current_genre);
+			if (detail)
+			{
+				msg = g_strdup_printf(_("%s\n%s"),
+						      _("Couldn't write tag!"),
+						      detail);
+				g_free(detail);
+			}
+		}
 	}
 	if (msg)
 	{
@@ -217,37 +223,16 @@ static void label_set_text(GtkWidget * label, char *str, ...)
 
 static void remove_id3_cb(GtkWidget * w, gpointer data)
 {
-	int fd, len;
-	struct id3v1tag_t tag;
-	char *msg = NULL;
+	char *detail, *msg = NULL;
 
 	if (!strncasecmp(current_filename, "http://", 7))
 		return;
-
-	if ((fd = open(current_filename, O_RDWR)) != -1)
+	detail = id3v1_remove_tag(current_filename);
+	if (detail)
 	{
-		len = lseek(fd, -128, SEEK_END);
-		read(fd, &tag, sizeof (struct id3v1tag_t));
-
-		if (!strncmp(tag.tag, "TAG", 3))
-		{
-			if (ftruncate(fd, len))
-				msg = g_strdup_printf(
-					_("%s\n"
-					  "Unable to truncate file: %s"),
-					_("Couldn't remove tag!"),
-					strerror(errno));
-		}
-		else
-			msg = strdup(_("No tag to remove!"));
-		close(fd);
-	}
-	else
-		msg = g_strdup_printf(_("%s\nUnable to open file: %s"),
-				      _("Couldn't remove tag!"),
-				      strerror(errno));
-	if (msg)
-	{
+		msg = g_strdup_printf(_("%s\n%s"), _("Couldn't remove tag!"),
+				      detail);
+		g_free(detail);
 		GtkWidget *mwin = xmms_show_message(_("File Info"), msg,
 						    _("OK"), FALSE, NULL, NULL);
 		gtk_window_set_transient_for(GTK_WINDOW(mwin),
@@ -309,6 +294,22 @@ static void genre_select_index(guint index)
 {
 	gtk_drop_down_set_selected(GTK_DROP_DOWN(genre_combo), index);
 	genre_set_current_from_index(index);
+}
+
+static void file_info_set_text(GtkWidget *entry, const char *text)
+{
+	if (text)
+		gtk_editable_set_text(GTK_EDITABLE(entry), text);
+}
+
+static void file_info_set_int(GtkWidget *entry, int value)
+{
+	char text[16];
+
+	if (value <= 0)
+		return;
+	g_snprintf(text, sizeof (text), "%d", value);
+	gtk_editable_set_text(GTK_EDITABLE(entry), text);
 }
 
 static void genre_set_popdown(GtkWidget *combo, GList *genres)
@@ -603,7 +604,7 @@ void mpg123_file_info_box(char *filename)
 	{
 		struct frame frm;
 		gboolean id3_found = FALSE;
-		gboolean id3v2_title_found = FALSE;
+		struct id3v2tag_t *id3v2 = NULL;
 		guint8 *buf;
 		double tpf;
 		int pos;
@@ -611,15 +612,7 @@ void mpg123_file_info_box(char *filename)
 		guint32 num_frames;
 
 		if (!mpg123_cfg.disable_id3v2)
-		{
-			tmp = mpg123_file_info_get_id3v2_title(fh);
-			if (tmp)
-			{
-				gtk_editable_set_text(GTK_EDITABLE(title_entry), tmp);
-				g_free(tmp);
-				id3v2_title_found = TRUE;
-			}
-		}
+			id3v2 = mpg123_file_info_get_id3v2(fh);
 
 		fseek(fh, -sizeof (tag), SEEK_END);
 		if (fread(&tag, 1, sizeof (tag), fh) == sizeof (tag))
@@ -627,22 +620,16 @@ void mpg123_file_info_box(char *filename)
 			if (!strncmp(tag.tag, "TAG", 3))
 			{
 				id3_found = TRUE;
-				if (!id3v2_title_found)
-					set_entry_tag(GTK_ENTRY(title_entry),
-						      tag.title, 30);
-				set_entry_tag(GTK_ENTRY(artist_entry),
-					      tag.artist, 30);
-				set_entry_tag(GTK_ENTRY(album_entry),
-					      tag.album, 30);
-				set_entry_tag(GTK_ENTRY(year_entry),
-					      tag.year, 4);
+				set_entry_tag(GTK_ENTRY(title_entry), tag.title, 30);
+				set_entry_tag(GTK_ENTRY(artist_entry), tag.artist, 30);
+				set_entry_tag(GTK_ENTRY(album_entry), tag.album, 30);
+				set_entry_tag(GTK_ENTRY(year_entry), tag.year, 4);
 				if (tag.u.v1_1.__zero == 0 && tag.u.v1_1.track_number > 0)
 				{
-					char *temp = g_strdup_printf("%d", tag.u.v1_1.track_number);
 					set_entry_tag(GTK_ENTRY(comment_entry),
 						      tag.u.v1_1.comment, 28);
-					gtk_editable_set_text(GTK_EDITABLE(tracknum_entry), temp);
-					g_free(temp);
+					file_info_set_int(tracknum_entry,
+							  tag.u.v1_1.track_number);
 				}
 				else
 				{
@@ -650,9 +637,21 @@ void mpg123_file_info_box(char *filename)
 						      tag.u.v1_0.comment, 30);
 					gtk_editable_set_text(GTK_EDITABLE(tracknum_entry), "");
 				}
-
 				genre_select_index(genre_find_index(genre_list, tag.genre));
 			}
+		}
+		if (id3v2)
+		{
+			file_info_set_text(title_entry, id3v2->title);
+			file_info_set_text(artist_entry, id3v2->artist);
+			file_info_set_text(album_entry, id3v2->album);
+			file_info_set_text(comment_entry, id3v2->comment);
+			file_info_set_int(year_entry, id3v2->year);
+			file_info_set_int(tracknum_entry, id3v2->track_number);
+			if (id3v2->genre)
+				genre_select_index(genre_find_name_index(
+					genre_list, id3v2->genre));
+			mpg123_id3v2_destroy(id3v2);
 		}
 		rewind(fh);
 

@@ -114,17 +114,16 @@ static GSList* id3_get_content_v23(struct id3_frame *frame)
 		}
 	}
 
-	if (*ptr == 0) {
-		g_slist_free(list);
-		g_free(input);
-		return NULL;
+	if (*ptr != 0)
+	{
+		if (!strncmp(ptr, "((", 2))
+			ptr++;
+		list = push_element(list, -1, ptr);
 	}
-
-	if (strncmp(ptr, "((", 2))
-		ptr++;
-	list = push_element(list, -1, ptr);
 	g_free(input);
 
+	if (!list)
+		return NULL;
 	return list;
 }
 

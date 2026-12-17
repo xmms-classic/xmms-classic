@@ -296,6 +296,128 @@ static void test_id3v23_flagged_title_is_unchanged(void)
 	g_unlink(filename);
 }
 
+static void write_id3v24_frame(FILE *file, const char *id,
+			       const guint8 *payload, size_t payload_size)
+{
+	fwrite(id, 1, 4, file);
+	fputc((payload_size >> 21) & 0x7f, file);
+	fputc((payload_size >> 14) & 0x7f, file);
+	fputc((payload_size >> 7) & 0x7f, file);
+	fputc(payload_size & 0x7f, file);
+	fputc(0, file);
+	fputc(0, file);
+	fwrite(payload, 1, payload_size, file);
+}
+
+static void test_id3v24_all_fields_write(void)
+{
+	char filename[] = "/tmp/xmms-id3v24-fields-XXXXXX";
+	const guint8 txxx[] = { 3, 'k', 'e', 'y', 0, 'v', 'a', 'l' };
+	const guint8 old_title[] = { 3, 'o', 'l', 'd' };
+	const char *expected_genre = mpg123_get_id3_genre(9);
+	FILE *file;
+	struct id3_tag *id3;
+	struct id3v2tag_t *tag;
+	char *error = NULL;
+	gboolean found = FALSE;
+	int fd = g_mkstemp(filename);
+
+	g_assert_cmpint(fd, !=, -1);
+	file = fdopen(fd, "wb");
+	g_assert_nonnull(file);
+	fwrite("ID3", 1, 3, file);
+	fputc(4, file);
+	fputc(0, file);
+	fputc(0, file);
+	fputc(0, file);
+	fputc(0, file);
+	fputc(0, file);
+	fputc(sizeof (txxx) + ID3_FRAMEHDR_SIZE + sizeof (old_title) +
+	      ID3_FRAMEHDR_SIZE, file);
+	write_id3v24_frame(file, "TXXX", txxx, sizeof (txxx));
+	write_id3v24_frame(file, "TIT2", old_title, sizeof (old_title));
+	fwrite("audio", 1, 5, file);
+	fclose(file);
+
+	g_assert_true(mpg123_id3v2_write_fields(
+		filename, "New title", "New artist", "New album",
+		"New comment", "2024", "7", 9, &found, &error));
+	g_assert_true(found);
+	g_assert_null(error);
+
+	file = fopen(filename, "rb");
+	g_assert_nonnull(file);
+	id3 = id3_open_fp(file, 0);
+	g_assert_nonnull(id3);
+	tag = mpg123_id3v2_get(id3);
+	g_assert_cmpstr(tag->title, ==, "New title");
+	g_assert_cmpstr(tag->artist, ==, "New artist");
+	g_assert_cmpstr(tag->album, ==, "New album");
+	g_assert_cmpstr(tag->comment, ==, "New comment");
+	g_assert_cmpint(tag->year, ==, 2024);
+	g_assert_cmpint(tag->track_number, ==, 7);
+	g_assert_cmpstr(tag->genre, ==, expected_genre);
+	mpg123_id3v2_destroy(tag);
+	id3_close(id3);
+	fclose(file);
+	g_unlink(filename);
+}
+
+static void test_id3v23_all_fields_write(void)
+{
+	char filename[] = "/tmp/xmms-id3v23-fields-XXXXXX";
+	const guint8 old_title[] = { 0, 'o', 'l', 'd' };
+	const guint8 old_genre[] = { 0, 'M', 'u', 's', 'i', 'c' };
+	const char *expected_genre = mpg123_get_id3_genre(9);
+	guint32 tag_size = ID3_FRAMEHDR_SIZE + sizeof (old_title) +
+			    ID3_FRAMEHDR_SIZE + sizeof (old_genre);
+	FILE *file;
+	struct id3_tag *id3;
+	struct id3v2tag_t *tag;
+	char *error = NULL;
+	gboolean found = FALSE;
+	int fd = g_mkstemp(filename);
+
+	g_assert_cmpint(fd, !=, -1);
+	file = fdopen(fd, "wb");
+	g_assert_nonnull(file);
+	fwrite("ID3", 1, 3, file);
+	fputc(3, file);
+	fputc(0, file);
+	fputc(0, file);
+	fputc((tag_size >> 21) & 0x7f, file);
+	fputc((tag_size >> 14) & 0x7f, file);
+	fputc((tag_size >> 7) & 0x7f, file);
+	fputc(tag_size & 0x7f, file);
+	write_id3v23_frame(file, "TIT2", 0, old_title, sizeof (old_title));
+	write_id3v23_frame(file, "TCON", 0, old_genre, sizeof (old_genre));
+	fwrite("audio", 1, 5, file);
+	fclose(file);
+
+	g_assert_true(mpg123_id3v2_write_fields(
+		filename, "T\303\251l\303\251", "Artist", "Album",
+		"Comment", "2023", "12", 9, &found, &error));
+	g_assert_true(found);
+	g_assert_null(error);
+
+	file = fopen(filename, "rb");
+	g_assert_nonnull(file);
+	id3 = id3_open_fp(file, 0);
+	g_assert_nonnull(id3);
+	tag = mpg123_id3v2_get(id3);
+	g_assert_cmpstr(tag->title, ==, "T\303\251l\303\251");
+	g_assert_cmpstr(tag->artist, ==, "Artist");
+	g_assert_cmpstr(tag->album, ==, "Album");
+	g_assert_cmpstr(tag->comment, ==, "Comment");
+	g_assert_cmpint(tag->year, ==, 2023);
+	g_assert_cmpint(tag->track_number, ==, 12);
+	g_assert_cmpstr(tag->genre, ==, expected_genre);
+	mpg123_id3v2_destroy(tag);
+	id3_close(id3);
+	fclose(file);
+	g_unlink(filename);
+}
+
 static void test_id3v1_text_limits_are_byte_based(void)
 {
 	const char *fifteen_characters =
@@ -356,6 +478,10 @@ int main(int argc, char **argv)
 			test_id3v23_title_write_preserves_other_data);
 	g_test_add_func("/mpg123-fileinfo/id3v23-flagged-title",
 			test_id3v23_flagged_title_is_unchanged);
+	g_test_add_func("/mpg123-fileinfo/id3v24-all-fields-write",
+			test_id3v24_all_fields_write);
+	g_test_add_func("/mpg123-fileinfo/id3v23-all-fields-write",
+			test_id3v23_all_fields_write);
 	g_test_add_func("/mpg123-fileinfo/id3v1-byte-limits",
 			test_id3v1_text_limits_are_byte_based);
 	g_test_add_func("/mpg123-fileinfo/keypress-handling",
