@@ -68,10 +68,16 @@ void santa_dj_show_about(void)
 	GtkWidget *box;
 	GtkWidget *window = new_dialog(_("About Santa DJ Visualization"),
 				       _("Santa DJ Visualization"), &box);
-	GtkWidget *author = gtk_label_new(_("Tuomo Tuunanen December 2026"));
+	GtkWidget *details = gtk_box_new(GTK_ORIENTATION_VERTICAL, 4);
+	GtkWidget *author = gtk_label_new(_("Tuomo Tuunanen"));
+	GtkWidget *created = gtk_label_new(_("Created in December 2026"));
 
 	gtk_label_set_xalign(GTK_LABEL(author), 0.0);
-	gtk_box_append(GTK_BOX(box), author);
+	gtk_label_set_xalign(GTK_LABEL(created), 0.0);
+	gtk_widget_add_css_class(created, "dim-label");
+	gtk_box_append(GTK_BOX(details), author);
+	gtk_box_append(GTK_BOX(details), created);
+	gtk_box_append(GTK_BOX(box), details);
 	add_close_button(window, box);
 	gtk_window_present(GTK_WINDOW(window));
 }

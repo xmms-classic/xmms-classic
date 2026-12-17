@@ -265,7 +265,8 @@ static void test_dialogs(void)
 	window = toplevel_titled("About Santa DJ Visualization");
 	g_assert_nonnull(window);
 	g_assert_true(tree_has_label(window, "Santa DJ Visualization"));
-	g_assert_true(tree_has_label(window, "Tuomo Tuunanen December 2026"));
+	g_assert_true(tree_has_label(window, "Tuomo Tuunanen"));
+	g_assert_true(tree_has_label(window, "Created in December 2026"));
 	gtk_window_destroy(GTK_WINDOW(window));
 
 	g_assert_true(xmms_vis_client_show_configure(info));
