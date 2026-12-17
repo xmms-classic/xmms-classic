@@ -83,6 +83,15 @@ static const char *credit_text[] =
 	NULL,
  N_("Support and Docs:"),
 	N_("Olle Hallnas"),
+	NULL,
+ N_("GTK 2 Port:"),
+	N_("Oleg Pudeyev"),
+	NULL,
+ N_("GTK 4 Port:"),
+	N_("Tuomo Tuunanen"),
+	NULL,
+ N_("Santa DJ Visualization:"),
+	N_("Tuomo Tuunanen"),
 	NULL, NULL};
 
 static const char *translators[] =
@@ -204,58 +213,60 @@ static const char *translators[] =
 	NULL
 };
 
-static void credit_list_append(GtkWidget * list, const gchar * left,
-			       const gchar * right)
+static GtkWidget *credit_label(const gchar * text)
 {
-	GtkWidget *row, *box, *label;
+	GtkWidget *label = gtk_label_new(text);
 
-	row = gtk_list_box_row_new();
-	box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 10);
-	label = gtk_label_new(left);
-	gtk_label_set_xalign(GTK_LABEL(label), 1.0);
-	gtk_box_append(GTK_BOX(box), label);
-	label = gtk_label_new(right);
 	gtk_label_set_xalign(GTK_LABEL(label), 0.0);
-	gtk_widget_set_hexpand(label, TRUE);
-	gtk_box_append(GTK_BOX(box), label);
-	gtk_list_box_row_set_child(GTK_LIST_BOX_ROW(row), box);
-	gtk_list_box_append(GTK_LIST_BOX(list), row);
+	gtk_label_set_wrap(GTK_LABEL(label), TRUE);
+	gtk_label_set_wrap_mode(GTK_LABEL(label), PANGO_WRAP_WORD_CHAR);
+	return label;
 }
 
 static GtkWidget* generate_credit_list(const char *text[], gboolean sec_space)
 {
-	GtkWidget *list, *scrollwin;
+	GtkWidget *grid, *scrollwin;
 	int i = 0;
+	int row = 0;
 
-	list = gtk_list_box_new();
-	gtk_list_box_set_selection_mode(GTK_LIST_BOX(list), GTK_SELECTION_NONE);
+	grid = gtk_grid_new();
+	gtk_grid_set_column_spacing(GTK_GRID(grid), 18);
+	gtk_grid_set_row_spacing(GTK_GRID(grid), 6);
+	gtk_widget_set_hexpand(grid, TRUE);
+	gtk_widget_set_margin_start(grid, 16);
+	gtk_widget_set_margin_end(grid, 16);
+	gtk_widget_set_margin_top(grid, 16);
+	gtk_widget_set_margin_bottom(grid, 16);
 
 	while (text[i])
 	{
-		const gchar *left, *right;
+		GtkWidget *header, *names;
 
-		left = gettext(text[i++]);
-		right = gettext(text[i++]);
-		credit_list_append(list, left, right);
+		header = gtk_label_new(gettext(text[i++]));
+		gtk_label_set_xalign(GTK_LABEL(header), 1.0);
+		gtk_widget_set_valign(header, GTK_ALIGN_START);
+		gtk_widget_add_css_class(header, "heading");
+		gtk_grid_attach(GTK_GRID(grid), header, 0, row, 1, 1);
+
+		names = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
+		gtk_widget_set_hexpand(names, TRUE);
+		gtk_box_append(GTK_BOX(names),
+			       credit_label(gettext(text[i++])));
 		while (text[i])
-		{
-			right = gettext(text[i++]);
-			credit_list_append(list, "", right);
-		}
+			gtk_box_append(GTK_BOX(names),
+				       credit_label(gettext(text[i++])));
 		i++;
 		if (text[i] && sec_space)
-			credit_list_append(list, "", "");
+			gtk_widget_set_margin_bottom(names, 10);
+		gtk_grid_attach(GTK_GRID(grid), names, 1, row, 1, 1);
+		row++;
 	}
 
 	scrollwin = gtk_scrolled_window_new();
 	gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(scrollwin),
-				       GTK_POLICY_NEVER, GTK_POLICY_ALWAYS);
-	gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(scrollwin), list);
-	gtk_widget_set_margin_start(scrollwin, 10);
-	gtk_widget_set_margin_end(scrollwin, 10);
-	gtk_widget_set_margin_top(scrollwin, 10);
-	gtk_widget_set_margin_bottom(scrollwin, 10);
-	gtk_widget_set_size_request(scrollwin, -1, 120);
+				       GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
+	gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(scrollwin), grid);
+	gtk_widget_set_vexpand(scrollwin, TRUE);
 
 	return scrollwin;
 }
@@ -271,9 +282,8 @@ void show_about_window(void)
 	static GtkWidget *about_window = NULL;
 	static GdkTexture *xmms_logo_texture = NULL;
 
-	GtkWidget *about_vbox, *about_notebook;
-	GtkWidget *about_credits_logo_box, *about_credits_logo_frame;
-	GtkWidget *about_credits_logo;
+	GtkWidget *about_vbox, *about_stack, *about_switcher;
+	GtkWidget *about_logo;
 	GtkWidget *bbox, *close_btn;
 	GtkWidget *label, *list;
 	gchar *text;
@@ -283,62 +293,77 @@ void show_about_window(void)
 
 	about_window = gtk_window_new();
 	gtk_window_set_title(GTK_WINDOW(about_window), _("About XMMS"));
+	if (mainwin)
+		gtk_window_set_transient_for(GTK_WINDOW(about_window),
+					     GTK_WINDOW(mainwin));
+	gtk_window_set_default_size(GTK_WINDOW(about_window), 560, 560);
+	gtk_widget_set_size_request(about_window, 440, 420);
 	g_signal_connect(about_window, "destroy",
 			 G_CALLBACK(about_destroyed), &about_window);
 	widget_connect_key(about_window, util_dialog_keypress_cb, NULL);
 
-	about_vbox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 5);
-	gtk_widget_set_margin_start(about_vbox, 10);
-	gtk_widget_set_margin_end(about_vbox, 10);
-	gtk_widget_set_margin_top(about_vbox, 10);
-	gtk_widget_set_margin_bottom(about_vbox, 10);
+	about_vbox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
+	gtk_widget_set_margin_start(about_vbox, 18);
+	gtk_widget_set_margin_end(about_vbox, 18);
+	gtk_widget_set_margin_top(about_vbox, 18);
+	gtk_widget_set_margin_bottom(about_vbox, 18);
 	gtk_window_set_child(GTK_WINDOW(about_window), about_vbox);
 
 	if (!xmms_logo_texture)
 		xmms_logo_texture = gdk_texture_new_for_pixbuf(
 			gdk_pixbuf_new_from_xpm_data((const char **) xmms_logo));
 
-	about_credits_logo_box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 0);
-	gtk_box_set_homogeneous(GTK_BOX(about_credits_logo_box), TRUE);
-	gtk_box_append(GTK_BOX(about_vbox), about_credits_logo_box);
-
-	about_credits_logo_frame = gtk_frame_new(NULL);
-	gtk_box_append(GTK_BOX(about_credits_logo_box),
-		       about_credits_logo_frame);
-
-	about_credits_logo = gtk_image_new_from_paintable(
+	about_logo = gtk_image_new_from_paintable(
 		GDK_PAINTABLE(xmms_logo_texture));
-	gtk_frame_set_child(GTK_FRAME(about_credits_logo_frame),
-			    about_credits_logo);
+	gtk_image_set_pixel_size(GTK_IMAGE(about_logo), 96);
+	gtk_widget_set_halign(about_logo, GTK_ALIGN_CENTER);
+	gtk_box_append(GTK_BOX(about_vbox), about_logo);
 
-	text = g_strdup_printf(_("XMMS %s - Cross platform multimedia player"),
-			       VERSION);
+	text = g_strdup_printf(_("XMMS %s"), VERSION);
 	label = gtk_label_new(text);
 	g_free(text);
+	gtk_widget_add_css_class(label, "title-1");
+	gtk_box_append(GTK_BOX(about_vbox), label);
 
+	label = gtk_label_new(_("Cross platform multimedia player"));
 	gtk_box_append(GTK_BOX(about_vbox), label);
 
 	label = gtk_label_new(_("Copyright (C) 1997-2004 4Front Technologies "
 				"and The XMMS Team"));
+	gtk_label_set_wrap(GTK_LABEL(label), TRUE);
+	gtk_label_set_justify(GTK_LABEL(label), GTK_JUSTIFY_CENTER);
+	gtk_widget_add_css_class(label, "dim-label");
+	gtk_widget_set_margin_start(label, 8);
+	gtk_widget_set_margin_end(label, 8);
 	gtk_box_append(GTK_BOX(about_vbox), label);
 
-	about_notebook = gtk_notebook_new();
-	gtk_box_append(GTK_BOX(about_vbox), about_notebook);
-	gtk_widget_set_vexpand(about_notebook, TRUE);
+	about_stack = gtk_stack_new();
+	gtk_stack_set_transition_type(GTK_STACK(about_stack),
+				      GTK_STACK_TRANSITION_TYPE_CROSSFADE);
+	gtk_widget_set_vexpand(about_stack, TRUE);
+	gtk_widget_set_margin_top(about_stack, 8);
+
+	about_switcher = gtk_stack_switcher_new();
+	gtk_stack_switcher_set_stack(GTK_STACK_SWITCHER(about_switcher),
+				     GTK_STACK(about_stack));
+	gtk_widget_set_halign(about_switcher, GTK_ALIGN_CENTER);
+	gtk_widget_set_margin_top(about_switcher, 4);
+	gtk_box_append(GTK_BOX(about_vbox), about_switcher);
 
 	list = generate_credit_list(credit_text, TRUE);
-
-	gtk_notebook_append_page(GTK_NOTEBOOK(about_notebook), list,
-				 gtk_label_new(_("Credits")));
+	gtk_stack_add_titled(GTK_STACK(about_stack), list, "credits",
+			     _("Credits"));
 
 	list = generate_credit_list(translators, FALSE);
+	gtk_stack_add_titled(GTK_STACK(about_stack), list, "translators",
+			     _("Translators"));
+	gtk_stack_set_visible_child_name(GTK_STACK(about_stack), "credits");
 
-	gtk_notebook_append_page(GTK_NOTEBOOK(about_notebook), list,
-				 gtk_label_new(_("Translators")));
+	gtk_box_append(GTK_BOX(about_vbox), about_stack);
 
-	bbox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 5);
-	gtk_box_set_homogeneous(GTK_BOX(bbox), TRUE);
+	bbox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
 	gtk_widget_set_halign(bbox, GTK_ALIGN_END);
+	gtk_widget_set_margin_top(bbox, 4);
 	gtk_box_append(GTK_BOX(about_vbox), bbox);
 
 	close_btn = gtk_button_new_with_label(_("Close"));
