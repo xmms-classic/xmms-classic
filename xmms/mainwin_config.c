@@ -233,7 +233,7 @@ void read_config(void)
 	{
 		cfg.doublesize = 0;
 		cfg.skin_autoscale = TRUE;
-		cfg.skin_enlarge = FALSE;
+		cfg.skin_enlarge = TRUE;
 		cfg.skin_scale = 0;
 		cfg.equalizer_visible = TRUE;
 		cfg.playlist_visible = TRUE;
