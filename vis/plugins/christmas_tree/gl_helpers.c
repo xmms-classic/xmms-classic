@@ -74,8 +74,25 @@ void christmas_gl_upload_primitive(ChristmasGpuMesh *gpu,
 	gpu->star = prim->name &&
 		g_strcmp0(prim->name, "StarTopper") == 0;
 	gpu->snow_base = g_strcmp0(prim->name, "Base") == 0;
-	gpu->fixed = gpu->star || gpu->snow_base ||
-		(prim->name && g_str_has_prefix(prim->name, "Gift"));
+	if (prim->name)
+	{
+		static const struct { const gchar *prefix; ChristmasPart part; } parts[] = {
+			{ "Fir", FIR }, { "Chain", FIR }, { "Cap", FIR },
+			{ "Bauble_", FIR }, { "Santa", SANTA },
+			{ "Scratch", SCRATCH },
+			{ "ElfA", ELF_A }, { "ElfB", ELF_B },
+			{ "Meter_", METER }, { "Mirror", MIRROR },
+			{ "Timber", TIMBER }, { "Boards", FLOOR_BOARDS },
+			{ "Fairy", FAIRY }, { "Lantern", LANTERN }
+		};
+
+		for (i = 0; i < G_N_ELEMENTS(parts); i++)
+			if (g_str_has_prefix(prim->name, parts[i].prefix))
+			{
+				gpu->part = parts[i].part;
+				break;
+			}
+	}
 	gpu->phase = 0.0f;
 	if (gpu->ornament)
 		gpu->phase = (gfloat) g_ascii_strtoll(

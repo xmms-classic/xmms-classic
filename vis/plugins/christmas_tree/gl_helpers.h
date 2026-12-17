@@ -15,6 +15,22 @@
 #include "gltf_loader.h"
 #include "vis_plugin_gl.h"
 
+typedef enum
+{
+	CABIN,
+	FIR,
+	SANTA,
+	SCRATCH,
+	ELF_A,
+	ELF_B,
+	METER,
+	MIRROR,
+	TIMBER,
+	FLOOR_BOARDS,
+	FAIRY,
+	LANTERN
+} ChristmasPart;
+
 typedef struct
 {
 	GLuint vao;
@@ -26,7 +42,7 @@ typedef struct
 	gboolean ornament;
 	gboolean star;
 	gboolean snow_base;
-	gboolean fixed;
+	ChristmasPart part;
 	gfloat phase;
 	gfloat pivot[3];
 } ChristmasGpuMesh;

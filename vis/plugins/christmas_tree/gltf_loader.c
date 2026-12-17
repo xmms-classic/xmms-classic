@@ -86,6 +86,8 @@ static gboolean load_primitive(VisitContext *ctx, const cgltf_node *node,
 	out->material_index = primitive->material ?
 		(guint) (primitive->material - ctx->data->materials) : 0;
 	glm_mat4_pick3(world, normal_matrix);
+	glm_mat3_inv(normal_matrix, normal_matrix);
+	glm_mat3_transpose(normal_matrix);
 	for (i = 0; i < out->vertex_count; i++)
 	{
 		gfloat raw_position[3];

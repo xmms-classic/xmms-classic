@@ -410,10 +410,12 @@ Scene rules keep the runtime simple and reproducible:
   only. No image textures, UV atlases, skins, morph targets, or baked
   animation.
 - Named empty nodes mark runtime placement: `LightAnchor_*`,
-  `OrnamentAnchor_*`, `TreeTop`, and `TreeRoot` in the Christmas scene.
+  `OrnamentAnchor_*`, `TreeTop`, `TreeRoot`, `LaserLeft`, and `LaserRight`
+  in the Christmas scene. Keep the mesh prefixes in `gl_helpers.c` when
+  editing the characters, booth, mirror ball, and lights.
 - The export script enables `export_apply` and Y-up, and disables texcoords,
   cameras, lights, animations, skins, morphs, and extras. Keep the exported
-  `.glb` small; the committed Christmas model is under 128 KiB.
+  `.glb` small; the cabin scene shares meshes and stays under 512 KiB.
 
 The plugin has a pure loader interface in
 [`gltf_loader.h`](../vis/plugins/christmas_tree/gltf_loader.h):
@@ -430,9 +432,9 @@ if (!model)
 
 `christmas_model_load()` returns renderable primitives, materials, anchors,
 and bounds, or a `GError` for missing, unreadable, or malformed input. All
-runtime motion (star pulse, twinkle, ornament bob, snow, camera drift, beat
-surge) is driven by the audio analysis, not baked into the glTF. The loader
-and committed model are tested in
+motion runs in the plugin. The tree turns and snow falls outside the
+window at steady speeds. Audio drives the DJ, elves, meters, and lighting.
+The loader and committed model are tested in
 [`tests/test-christmas-tree-gltf.c`](../tests/test-christmas-tree-gltf.c);
 the procedural light/snow effects are tested in
 [`tests/test-christmas-tree-effects.c`](../tests/test-christmas-tree-effects.c).

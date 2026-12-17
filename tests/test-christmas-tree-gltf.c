@@ -36,7 +36,7 @@ static void test_loads_committed_model(void)
 	gboolean blue = FALSE;
 
 	g_assert_cmpint(g_stat(MODEL_PATH, &asset_stat), ==, 0);
-	g_assert_cmpint(asset_stat.st_size, <, 128 * 1024);
+	g_assert_cmpint(asset_stat.st_size, <, 512 * 1024);
 	g_assert_no_error(error);
 	g_assert_nonnull(model);
 	g_assert_cmpuint(model->primitive_count, >=, 12);
@@ -96,14 +96,16 @@ static void test_loads_committed_model(void)
 	g_assert_true(emissive_star);
 	g_assert_true(red);
 	g_assert_true(blue);
-	g_assert_cmpfloat(model->min[1], >=, -0.05f);
+	g_assert_cmpfloat(model->min[1], >=, -0.3f);
 	g_assert_cmpfloat(model->min[1], <=, 0.05f);
-	g_assert_cmpfloat(model->max[1], >=, 3.2f);
-	g_assert_cmpfloat(model->max[1], <=, 4.0f);
-	g_assert_cmpfloat(model->max[0] - model->min[0], >=, 3.5f);
-	g_assert_cmpfloat(model->max[0] - model->min[0], <=, 4.8f);
-	g_assert_cmpfloat(model->max[2] - model->min[2], >=, 3.5f);
-	g_assert_cmpfloat(model->max[2] - model->min[2], <=, 4.8f);
+	g_assert_cmpfloat(model->max[1], >=, 5.0f);
+	g_assert_cmpfloat(model->max[1], <=, 6.5f);
+	g_assert_cmpfloat(model->max[0] - model->min[0], >=, 10.0f);
+	g_assert_cmpfloat(model->max[0] - model->min[0], <=, 13.0f);
+	g_assert_cmpfloat(model->max[2] - model->min[2], >=, 8.0f);
+	g_assert_cmpfloat(model->max[2] - model->min[2], <=, 11.0f);
+	g_assert_nonnull(christmas_model_find_anchor(model, "LaserLeft"));
+	g_assert_nonnull(christmas_model_find_anchor(model, "LaserRight"));
 	for (i = 0; i < model->anchor_count; i++)
 	{
 		const ChristmasAnchor *anchor = &model->anchors[i];
