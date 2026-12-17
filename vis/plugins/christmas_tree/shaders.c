@@ -81,12 +81,12 @@ ShaderPair christmas_scene_shader_sources(void)
 {
 	static const gchar *gles_vertex =
 		"#version 100\n"
-		"precision mediump float;\n"
+		"precision highp float;\n"
 		"uniform mat4 mvp;\n"
 		"attribute vec3 position;\n"
 		"attribute vec3 normal;\n"
-		"varying vec3 local_pos;\n"
-		"varying vec3 vertex_normal;\n"
+		"varying mediump vec3 local_pos;\n"
+		"varying mediump vec3 vertex_normal;\n"
 		"void main() {\n"
 		"  gl_Position = mvp * vec4(position, 1.0);\n"
 		"  local_pos = position;\n"

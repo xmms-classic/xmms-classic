@@ -183,7 +183,8 @@ static void scene_matrix(gfloat aspect, mat4 mvp)
 	if (aspect < REFERENCE_ASPECT)
 		vfov = 2.0f * atanf(tanf(vfov * 0.5f) *
 				    (REFERENCE_ASPECT / aspect));
-	glm_perspective(vfov, aspect, 0.1f, 100.0f, projection);
+	/* Fit the snowfall volume so 16-bit depth buffers resolve the trim. */
+	glm_perspective(vfov, aspect, 2.0f, 12.0f, projection);
 	glm_lookat(eye, center, up, view);
 	glm_mat4_mul(projection, view, mvp);
 }
