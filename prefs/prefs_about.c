@@ -17,7 +17,12 @@
  *  along with this program; if not, write to the Free Software
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
-#include "xmms.h"
+#include "prefs_about.h"
+
+#include <gdk/gdkkeysyms.h>
+
+#include "config.h"
+#include "i18n.h"
 #include "xmms_logo.xpm"
 
 
@@ -156,35 +161,41 @@ static GtkWidget* generate_credit_list(const char *text[], gboolean sec_space)
 }
 
 
-static void about_destroyed(GtkWidget * widget, gpointer data)
+static gboolean prefs_about_key_pressed(GtkEventControllerKey *controller,
+					guint keyval, guint keycode,
+					GdkModifierType state, gpointer data)
 {
-	*(GtkWidget **) data = NULL;
+	GtkWindow *window = data;
+
+	(void) controller;
+	(void) keycode;
+	(void) state;
+	if (keyval != GDK_KEY_Escape)
+		return FALSE;
+	gtk_window_destroy(window);
+	return TRUE;
 }
 
-void show_about_window(void)
+GtkWidget *prefs_about_window_new(void)
 {
-	static GtkWidget *about_window = NULL;
-	static GdkTexture *xmms_logo_texture = NULL;
-
+	GtkWidget *about_window;
+	GdkTexture *xmms_logo_texture;
 	GtkWidget *about_vbox, *about_stack, *about_switcher;
 	GtkWidget *about_logo;
 	GtkWidget *bbox, *close_btn;
 	GtkWidget *label, *list;
+	GtkEventController *keys;
 	gchar *text;
-
-	if (about_window)
-		return;
 
 	about_window = gtk_window_new();
 	gtk_window_set_title(GTK_WINDOW(about_window), _("About XMMS Classic"));
-	if (mainwin)
-		gtk_window_set_transient_for(GTK_WINDOW(about_window),
-					     GTK_WINDOW(mainwin));
 	gtk_window_set_default_size(GTK_WINDOW(about_window), 560, 560);
 	gtk_widget_set_size_request(about_window, 440, 420);
-	g_signal_connect(about_window, "destroy",
-			 G_CALLBACK(about_destroyed), &about_window);
-	widget_connect_key(about_window, util_dialog_keypress_cb, NULL);
+
+	keys = gtk_event_controller_key_new();
+	g_signal_connect(keys, "key-pressed",
+			 G_CALLBACK(prefs_about_key_pressed), about_window);
+	gtk_widget_add_controller(about_window, keys);
 
 	about_vbox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
 	gtk_widget_set_margin_start(about_vbox, 18);
@@ -193,12 +204,11 @@ void show_about_window(void)
 	gtk_widget_set_margin_bottom(about_vbox, 18);
 	gtk_window_set_child(GTK_WINDOW(about_window), about_vbox);
 
-	if (!xmms_logo_texture)
-		xmms_logo_texture = gdk_texture_new_for_pixbuf(
-			gdk_pixbuf_new_from_xpm_data((const char **) xmms_logo));
-
+	xmms_logo_texture = gdk_texture_new_for_pixbuf(
+		gdk_pixbuf_new_from_xpm_data((const char **) xmms_logo));
 	about_logo = gtk_image_new_from_paintable(
 		GDK_PAINTABLE(xmms_logo_texture));
+	g_object_unref(xmms_logo_texture);
 	gtk_image_set_pixel_size(GTK_IMAGE(about_logo), 96);
 	gtk_widget_set_halign(about_logo, GTK_ALIGN_CENTER);
 	gtk_box_append(GTK_BOX(about_vbox), about_logo);
@@ -249,5 +259,5 @@ void show_about_window(void)
 	gtk_box_append(GTK_BOX(bbox), close_btn);
 	gtk_window_set_default_widget(GTK_WINDOW(about_window), close_btn);
 
-	gtk_window_present(GTK_WINDOW(about_window));
+	return about_window;
 }

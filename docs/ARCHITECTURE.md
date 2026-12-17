@@ -227,7 +227,7 @@ flowchart TB
 flowchart TB
     subgraph ui["UI layer (GTK main thread)"]
         WINS["main · playlist · equalizer windows"]
-        DLG["skin browser · about · file dialogs"]
+        DLG["skin browser · file dialogs"]
         WK["widget kit<br/>pbutton · tbutton · hslider · textbox · svis"]
         SK["skin loader<br/>skin.c · bmp.c · bitmapfont.c"]
         DK["dock.c"]
@@ -283,7 +283,7 @@ flowchart TB
 | Component | Owns | Talks to |
 | --- | --- | --- |
 | Skinned windows | Window chrome, widget lists, drawing surfaces, input events | Widget kit, skin loader, core façades |
-| Dialog windows | Plain GTK4 skin browser, about, file/URL dialogs | `cfg`, skin loader |
+| Dialog windows | Plain GTK4 skin browser and file/URL dialogs | `cfg`, skin loader |
 | Widget kit | Hit-testing and draw callbacks for buttons, sliders, text, and vis | Skin loader; callbacks into windows |
 | Skin loader | `Skin` state, bitmap caching, default skin, archive extraction | `bmp.c`, `defskin/` |
 | `playlist.c` | The playlist, shuffle list, queue, current entry, `PL_LOCK` | `playlist_*` modules |
@@ -297,10 +297,10 @@ flowchart TB
 | Config | `Config cfg` and `~/.xmms/config` persistence | All of the above |
 | Plugin host | Loading, classification, enable/disable, cleanup | Every vtable list |
 
-The preferences window is not in this process. `xmms-prefs` is a control
-client that reads and mutates config and plugin state over the control
-socket, and asks the core to show plugin dialogs. The core stays the only
-writer of `~/.xmms/config`; see
+The preferences and about windows are not in this process. `xmms-prefs` is a
+Wayland-first control client: its default mode reads and mutates config and
+plugin state over the control socket, and `--about` shows the About window.
+The core stays the only writer of `~/.xmms/config`; see
 [external-control.md](architecture/external-control.md).
 
 Vis host plugins are out of process too. `xmms-vis` loads a vis host plugin

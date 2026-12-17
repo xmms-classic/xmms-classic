@@ -123,7 +123,6 @@ equalizer_internal.h \
 equalizer_window.c \
 equalizer_keys.c \
 hints.c hints.h \
-about.c about.h \
 sm.c sm.h \
 plugin.h \
 xmms.h \

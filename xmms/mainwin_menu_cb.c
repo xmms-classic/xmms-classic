@@ -193,7 +193,7 @@ void mainwin_general_menu_callback(gpointer cb_data, guint action, GtkWidget * w
 	switch (action)
 	{
 	case MAINWIN_GENERAL_ABOUT:
-		show_about_window();
+		prefs_client_show_about();
 		break;
 	case MAINWIN_GENERAL_PLAYFILE:
 		mainwin_eject_pushed();

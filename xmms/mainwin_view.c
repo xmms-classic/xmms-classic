@@ -74,7 +74,8 @@ void mainwin_view_create_body(void)
 	mainwin_sec_num = create_number(&mainwin_wlist, mainwin_bg, 90, 26, SKIN_NUMBERS);
 	hide_widget(mainwin_sec_num);
 
-	mainwin_about = create_sbutton(&mainwin_wlist, mainwin_bg, 247, 83, 20, 25, show_about_window);
+	mainwin_about = create_sbutton(&mainwin_wlist, mainwin_bg, 247, 83, 20, 25,
+				       prefs_client_show_about);
 
 	mainwin_vis = create_vis(&mainwin_wlist, mainwin_bg, 24, 43, 76);
 	mainwin_vis->vs_clear_cb = mainwin_restore_background;

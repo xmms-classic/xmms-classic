@@ -4,6 +4,7 @@ xmms_prefs_LDADD = @GTK_LIBS@ $(top_builddir)/libxmms/libxmms.la \
 	$(top_builddir)/xmms/libbitmapfont.a @LTLIBINTL@ -lm -lz
 
 xmms_prefs_SOURCES = main.c \
+	prefs_about.c prefs_about.h \
 	prefs_client.c prefs_client.h \
 	prefs_font.c prefs_font.h \
 	prefs_options.c prefs_options.h \

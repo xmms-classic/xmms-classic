@@ -156,6 +156,7 @@ gboolean ctrlsocket_run_packet(PacketNode * pkt)
 			mainwin_set_always_on_top(tbool);
 			break;
 		case CMD_SHOW_ABOUT_BOX:
+			prefs_client_show_about();
 			break;
 		case CMD_EJECT:
 			mainwin_eject_pushed();
