@@ -19,6 +19,8 @@ for XMMS Classic.
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-17
+
 ### Added
 - Playlist context menus now support full keyboard navigation, focus
   restoration, accessible menu roles and states, screen-edge-aware cascading
