@@ -24,24 +24,12 @@ void christmas_effects_init(ChristmasEffects *effects,
 	GRand *random;
 	guint i;
 	guint count = 0;
-	gfloat min_x = -2.4f;
-	gfloat max_x = 2.4f;
-	gfloat min_z = -2.0f;
-	gfloat max_z = 2.2f;
-	gfloat min_y = 0.0f;
-	gfloat max_y = 4.2f;
 
 	if (!effects)
 		return;
 	memset(effects, 0, sizeof (*effects));
 	if (model)
 	{
-		min_x = model->min[0] - 1.2f;
-		max_x = model->max[0] + 1.2f;
-		min_z = model->min[2] - 0.8f;
-		max_z = model->max[2] + 1.0f;
-		min_y = model->min[1] - 2.0f;
-		max_y = model->max[1] + 1.6f;
 		for (i = 0; i < model->anchor_count; i++)
 			if (g_str_has_prefix(model->anchors[i].name,
 					     "LightAnchor_"))
@@ -59,14 +47,11 @@ void christmas_effects_init(ChristmasEffects *effects,
 	{
 		ChristmasSnowflake *flake = &effects->snowflakes[i];
 
-		flake->base_x = min_x +
-			g_rand_double_range(random, 0.0, 1.0) *
-				(max_x - min_x);
-		flake->base_z = min_z +
-			g_rand_double_range(random, 0.0, 1.0) *
-				(max_z - min_z);
-		flake->top_y = max_y;
-		flake->fall_range = max_y - min_y;
+		/* Keep the entire drift beyond the window at z = -3. */
+		flake->base_x = g_rand_double_range(random, -3.7, 2.5);
+		flake->base_z = g_rand_double_range(random, -5.5, -3.4);
+		flake->top_y = 5.3f;
+		flake->fall_range = 5.3f;
 		flake->speed = 0.21f +
 			(gfloat) g_rand_double_range(random, 0.0, 0.39);
 		flake->size = (gfloat) g_rand_double_range(random, 0.011, 0.030);

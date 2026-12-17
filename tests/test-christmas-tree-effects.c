@@ -64,6 +64,13 @@ static void test_procedural_lights_and_snow(void)
 		christmas_effects_update(&effects, &animation);
 	}
 	g_assert_cmpfloat(first_y, !=, effects.snow_vertices[1]);
+	for (i = 0; i < effects.snowflake_count; i++)
+	{
+		guint offset = i * CHRISTMAS_SNOW_VERTICES_PER_FLAKE *
+			CHRISTMAS_SNOW_FLOATS_PER_VERTEX;
+
+		g_assert_cmpfloat(effects.snow_vertices[offset + 2], <, -3.0f);
+	}
 	for (i = 0; i < effects.snowflake_count *
 			CHRISTMAS_SNOW_VERTICES_PER_FLAKE *
 			CHRISTMAS_SNOW_FLOATS_PER_VERTEX; i++)

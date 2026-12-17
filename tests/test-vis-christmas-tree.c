@@ -97,8 +97,8 @@ static void assert_snow_covers_plinth(Display *display, Window window)
 
 	g_assert_nonnull(image);
 	/* Sample the snow just above the gold trim, between the gifts. */
-	for (gint y = image->height * 92 / 100; y < image->height * 94 / 100; y++)
-		for (gint x = image->width * 43 / 100; x < image->width * 57 / 100; x++)
+	for (gint y = image->height * 89 / 100; y < image->height * 91 / 100; y++)
+		for (gint x = image->width * 19 / 100; x < image->width * 30 / 100; x++)
 		{
 			gulong pixel = XGetPixel(image, x, y);
 
