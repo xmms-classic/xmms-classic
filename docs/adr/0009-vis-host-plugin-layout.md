@@ -64,9 +64,9 @@ plugin's third-party area. They do not adopt a 3D engine or framework.
   works against the direct-GL, offscreen-EGL, and CPU-fallback tiers the
   host supports. Low-level GL with tiny vendored headers keeps packages
   unchanged and the rendered behavior explicit.
-- **Extract shared GL/EGL helpers before a second plugin exists** — rejected
+- **Extract shared GL/EGL helpers before a second plugin exists**. Rejected
   at first and deferred until the Christmas Tree plugin also exercised shader
-  variants and offscreen EGL rendering. The shared surface is now grounded in
+  variants and offscreen EGL rendering. The shared helpers now come from
   those two consumers instead of speculation.
 
 ## Consequences
