@@ -3,6 +3,7 @@
 #include <epoxy/gl.h>
 
 #include "vis_gl.h"
+#include "vis_window_icon.h"
 
 struct VisWindow
 {
@@ -11,6 +12,7 @@ struct VisWindow
 	GtkWidget *picture;
 	GtkWidget *content;
 	GMainLoop *loop;
+	gchar *icon_path;
 	guint width;
 	guint height;
 	gboolean use_gl;
@@ -151,6 +153,17 @@ static void create_picture(VisWindow *window)
 	window->area = NULL;
 }
 
+void vis_window_set_icon(VisWindow *window, const gchar *app_id,
+			 const gchar *icon_path)
+{
+	if (!window)
+		return;
+	g_free(window->icon_path);
+	window->icon_path = g_strdup(icon_path);
+	if (app_id && *app_id)
+		gtk_window_set_icon_name(GTK_WINDOW(window->window), app_id);
+}
+
 void vis_window_show(VisWindow *window)
 {
 	GdkGLContext *context;
@@ -158,6 +171,7 @@ void vis_window_show(VisWindow *window)
 	if (!window)
 		return;
 	gtk_widget_realize(window->window);
+	vis_window_icon_apply(window->window, window->icon_path);
 	if (window->area)
 		gtk_widget_realize(window->area);
 	context = window->area
@@ -183,6 +197,7 @@ void vis_window_free(VisWindow *window)
 	if (window->window)
 		gtk_window_destroy(GTK_WINDOW(window->window));
 	vis_gl_clear(&window->gl);
+	g_free(window->icon_path);
 	g_free(window);
 }
 

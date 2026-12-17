@@ -73,11 +73,14 @@ buffers passed to `render()` stay valid only for the duration of that call.
 
 Both structs carry optional fields appended at the end, guarded by `size`:
 `XmmsVisClientHost.gl_available` and `make_gl_current`, and
-`XmmsVisClient.render_gl`, `configure`, and `about`. When both sides support
-it, the host calls `render_gl()` from its GL render pass with the context
-current, so the visualizer draws straight to the GPU without a pixel readback;
-otherwise the host calls `render()` and presents the buffer. Modules and hosts
-built against the original buffer-only structs keep working.
+`XmmsVisClient.render_gl`, `configure`, `about`, `icon_path`, and `app_id`.
+When both sides support it, the host calls `render_gl()` from its GL render
+pass with the context current, so the visualizer draws straight to the GPU
+without a pixel readback; otherwise the host calls `render()` and presents
+the buffer. `icon_path` supplies a transparent PNG for the X11 window icon,
+and `app_id` names the launcher desktop entry matched by the Wayland `app_id`
+and X11 `WM_CLASS`. Modules and hosts built against the original buffer-only
+structs keep working.
 
 The player core records whether `configure` and `about` are present without
 calling them. Preferences shows Configure and About for the selected Wayland
@@ -96,13 +99,15 @@ and channels alongside the buffers.
 
 ## 4. Host lifecycle
 
-1. Parse `--session N` and `--plugin PATH`, choose Wayland then X11
-   (`gdk_set_allowed_backends("wayland,x11")`), and open the display.
-2. Open the module, check the ABI version, size, wants, and callbacks. With
+1. Parse `--session N` and `--plugin PATH`, open the module, check the ABI
+   version, size, wants, callbacks, and optional `app_id`, then set the GTK
+   program name before choosing Wayland then X11
+   (`gdk_set_allowed_backends("wayland,x11")`) and opening the display. With
    `--configure` or `--about`, call that optional callback, keep the main loop
    running until its windows close, and exit without polling the core.
-3. Create and realize the window, then call `init()` with the host handle.
-4. Poll `CMD_VIS_FRAME` on a worker thread every `refresh_ms` (the
+2. Create and realize the window with the plugin title and optional
+   `icon_path` window icon, then call `init()` with the host handle.
+3. Poll `CMD_VIS_FRAME` on a worker thread every `refresh_ms` (the
    visualizer's request, overridden by `--interval`, default 50 ms, clamped to
    10–1000 ms) and keep the latest reply in a one-slot mailbox. The drawing
    area's frame clock renders the latest reply, so a hidden or
@@ -111,7 +116,7 @@ and channels alongside the buffers.
    `GSK_RENDERER` is set) and falls back to a `GtkPicture` otherwise. An empty
    frame clears the host surface before `render()`, so a visualizer that
    ignores the flag cannot leave a stale frame on screen.
-5. On poll failure, retry for three seconds; if the core is still
+4. On poll failure, retry for three seconds; if the core is still
    unreachable, quit the main loop. Otherwise close the window and unload the
    module.
 
@@ -152,9 +157,9 @@ configure-time source root makes this work for both in-tree and out-of-tree
 builds without environment setup, while packaged builds and fallback tests
 can still redirect lookup through `XMMS_DATA_DIR`. Editable `.blend` files and
 the manual export script live in `blender/` and are never invoked by the
-normal build; only exported runtime assets such as `.glb` models are
-installed. A plugin with no assets ships neither directory. There is no
-template generator or placeholder directory.
+normal build; only exported runtime assets such as `.glb` models and icon
+PNGs are installed. A plugin with no assets ships neither directory. There is
+no template generator or placeholder directory.
 
 Shared GL/EGL helpers for vis host plugins live directly under `vis/`:
 

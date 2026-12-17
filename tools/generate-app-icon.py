@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
-"""Regenerate every icon derived from xmms/app-icon.png.
+"""Regenerate every icon derived from the committed master artwork.
 
 Usage: tools/generate-app-icon.py [--check] [SOURCE_ROOT]
 
-The build never runs this script. It is a maintainer tool: after editing
-xmms/app-icon.png, run it and commit the rewritten files together with the
-master artwork. --check regenerates in memory, compares with the source tree,
-and exits non-zero when a derived icon is missing or stale. Exact bytes depend
-on the Pillow version; regenerate when a different one reports drift.
+The build never runs this script. It is a maintainer tool: after editing a
+master PNG, run it and commit the rewritten files together with the master.
+--check regenerates in memory, compares with the source tree, and exits
+non-zero when a derived icon is missing or stale. Exact bytes depend on the
+Pillow version; regenerate when a different one reports drift.
 
 Requires Python 3 and Pillow (Debian/Ubuntu: python3-pil).
 """
@@ -20,6 +20,8 @@ from pathlib import Path
 from PIL import Image
 
 MASTER = "xmms/app-icon.png"
+SANTA_DJ_MASTER = "vis/plugins/christmas_santa_dj/assets/christmas_santa_dj_icon.png"
+SANTA_DJ_ICON = "santa-dj-visualization"
 
 # Renditions mainwin_set_icon() publishes through _NET_WM_ICON. The 16x16 one
 # doubles as the legacy WM_HINTS pixmap.
@@ -107,6 +109,15 @@ def derive(master):
         yield path, png(palettize(render(master, size)))
 
 
+def derive_santa_dj(master):
+    """Yield the launcher icon renditions for Santa DJ Visualization."""
+    for size in HICOLOR_SIZES:
+        path = "packaging/icons/hicolor/%dx%d/apps/%s.png" % (
+            size, size, SANTA_DJ_ICON)
+        yield path, png(master.resize((size, size),
+                                      Image.Resampling.LANCZOS))
+
+
 def main(argv):
     default_root = Path(__file__).resolve().parent.parent
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
@@ -118,9 +129,14 @@ def main(argv):
     master_path = args.source_root / MASTER
     if not master_path.is_file():
         parser.error("master artwork not found: %s" % master_path)
+    santa_dj_path = args.source_root / SANTA_DJ_MASTER
+    if not santa_dj_path.is_file():
+        parser.error("master artwork not found: %s" % santa_dj_path)
     master = Image.open(master_path).convert("RGB")
+    santa_dj = Image.open(santa_dj_path).convert("RGBA")
     stale = []
-    for path, content in derive(master):
+    derived = list(derive(master)) + list(derive_santa_dj(santa_dj))
+    for path, content in derived:
         target = args.source_root / path
         if args.check:
             if not target.is_file() or target.read_bytes() != content:

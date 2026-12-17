@@ -116,7 +116,8 @@ sudo make install
 This puts `xmms-classic`, `wmxmms` and `xmms-config` in `<prefix>/bin`, the plugins in
 `<prefix>/lib/xmms/`, the `libxmms` library in `<prefix>/lib` with its headers
 in `<prefix>/include/xmms`, and the man pages and translations under
-`<prefix>/share`. Only the Debian package installs a desktop entry and icons.
+`<prefix>/share`. Only the Debian package and AppImage bundle desktop
+entries and icons.
 
 Without `--prefix`, `configure` installs under `/usr/local`, unless it finds an
 installed `xmms-classic` on the `PATH` and takes that installation's prefix instead.

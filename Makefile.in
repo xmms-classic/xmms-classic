@@ -335,7 +335,21 @@ EXTRA_DIST = \
 	packaging/icons/hicolor/192x192/apps/xmms.png \
 	packaging/icons/hicolor/256x256/apps/xmms.png \
 	packaging/icons/hicolor/512x512/apps/xmms.png \
+	packaging/icons/hicolor/16x16/apps/santa-dj-visualization.png \
+	packaging/icons/hicolor/22x22/apps/santa-dj-visualization.png \
+	packaging/icons/hicolor/24x24/apps/santa-dj-visualization.png \
+	packaging/icons/hicolor/32x32/apps/santa-dj-visualization.png \
+	packaging/icons/hicolor/36x36/apps/santa-dj-visualization.png \
+	packaging/icons/hicolor/48x48/apps/santa-dj-visualization.png \
+	packaging/icons/hicolor/64x64/apps/santa-dj-visualization.png \
+	packaging/icons/hicolor/72x72/apps/santa-dj-visualization.png \
+	packaging/icons/hicolor/96x96/apps/santa-dj-visualization.png \
+	packaging/icons/hicolor/128x128/apps/santa-dj-visualization.png \
+	packaging/icons/hicolor/192x192/apps/santa-dj-visualization.png \
+	packaging/icons/hicolor/256x256/apps/santa-dj-visualization.png \
+	packaging/icons/hicolor/512x512/apps/santa-dj-visualization.png \
 	packaging/xmms.desktop \
+	packaging/santa-dj-visualization.desktop \
 	site/assets/style.css \
 	site/index.html \
 	snap/snapcraft.yaml \
@@ -344,6 +358,7 @@ EXTRA_DIST = \
 	tests/fixture-output-plugin.c \
 	tests/fixture-vis-client.c \
 	tests/test-app-icon.c \
+	tests/test-vis-app-icon.c \
 	tests/test-alsa-volume.c \
 	tests/test-alsa-fixture.h \
 	tests/test-alsa-mixer-probe.c \

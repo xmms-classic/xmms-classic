@@ -10,6 +10,7 @@
 #include "frame_poll.h"
 #include "vis_host.h"
 #include "vis_window.h"
+#include "vis_window_icon.h"
 
 #define POLL_GRACE_US (3 * G_TIME_SPAN_SECOND)
 
@@ -259,6 +260,7 @@ int main(int argc, char **argv)
 {
 	VisApp app = { 0 };
 	const XmmsVisClient *info;
+	const gchar *app_id;
 
 	g_mutex_init(&app.lock);
 	GOptionContext *context;
@@ -305,16 +307,6 @@ int main(int argc, char **argv)
 		return 1;
 	}
 
-	if (!g_getenv("GSK_RENDERER"))
-		g_setenv("GSK_RENDERER", "gl", TRUE);
-	gdk_set_allowed_backends("wayland,x11");
-	if (!gtk_init_check())
-	{
-		g_printerr(_("Unable to open a display.\n"));
-		g_free(plugin_path);
-		return 1;
-	}
-
 	if (!action_configure && !action_about &&
 	    !xmms_remote_is_running(session_id))
 	{
@@ -332,18 +324,40 @@ int main(int argc, char **argv)
 		g_free(plugin_path);
 		return 1;
 	}
+	info = vis_host_plugin_info(app.plugin);
+	app_id = xmms_vis_client_app_id(info);
+	if (!app_id || !*app_id)
+		app_id = "xmms-vis";
+	vis_window_icon_ensure_launcher(app_id, info->name, info->description,
+					xmms_vis_client_icon_path(info));
+	g_set_prgname(app_id);
+
+	if (!g_getenv("GSK_RENDERER"))
+		g_setenv("GSK_RENDERER", "gl", TRUE);
+	gdk_set_allowed_backends("wayland,x11");
+	if (!gtk_init_check())
+	{
+		g_printerr(_("Unable to open a display.\n"));
+		vis_host_plugin_close(app.plugin);
+		g_free(plugin_path);
+		return 1;
+	}
+
 	if (action_configure || action_about)
 	{
-		gboolean ok = run_action_dialog(app.plugin);
+		gboolean ok;
 
+		gtk_window_set_default_icon_name(app_id);
+		ok = run_action_dialog(app.plugin);
 		vis_host_plugin_close(app.plugin);
 		g_free(plugin_path);
 		return ok ? 0 : 1;
 	}
-	info = vis_host_plugin_info(app.plugin);
 	app.loop = g_main_loop_new(NULL, FALSE);
 	app.window = vis_window_new(app.loop, info->name, info->width,
 				    info->height);
+	vis_window_set_icon(app.window, app_id,
+			    xmms_vis_client_icon_path(info));
 	vis_window_show(app.window);
 	if (!start_plugin(&app))
 	{

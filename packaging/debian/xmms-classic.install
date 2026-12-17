@@ -5,6 +5,7 @@ usr/bin/wmxmms
 usr/lib/*/libxmms.so.1*
 usr/lib/*/xmms/
 usr/share/applications/xmms.desktop
+usr/share/applications/santa-dj-visualization.desktop
 usr/share/icons/hicolor/
 usr/share/locale/
 usr/share/man/man1/

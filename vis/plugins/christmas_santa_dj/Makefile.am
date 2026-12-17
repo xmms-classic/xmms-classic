@@ -4,7 +4,7 @@ if HAVE_OPENGL_EGL
 
 visclientltlibs = libchristmas_santa_dj_vis.la
 visclientsources = christmas_santa_dj.c dialogs.c dialogs.h gltf_loader.c gltf_loader.h direct_gl.c direct_gl.h shaders.c shaders.h gl_helpers.c gl_helpers.h audio_analysis.c audio_analysis.h scene_effects.c scene_effects.h placeholder.c placeholder.h placeholder_gl.c placeholder_gl.h
-christmassantadjdata_DATA = assets/christmas_santa_dj.glb
+christmassantadjdata_DATA = assets/christmas_santa_dj.glb assets/christmas_santa_dj_icon.png
 
 else
 
@@ -35,6 +35,7 @@ EXTRA_DIST = \
 	placeholder_gl.c \
 	placeholder_gl.h \
 	assets/christmas_santa_dj.glb \
+	assets/christmas_santa_dj_icon.png \
 	blender/christmas_santa_dj.blend \
 	blender/export_christmas_santa_dj.py \
 	third_party/cglm/LICENSE \

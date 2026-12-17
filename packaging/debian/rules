@@ -29,6 +29,8 @@ override_dh_auto_install:
 	find $(CURDIR)/debian/tmp -name '*.la' -delete
 	install -D -m 0644 packaging/xmms.desktop \
 		$(CURDIR)/debian/tmp/usr/share/applications/xmms.desktop
+	install -D -m 0644 packaging/santa-dj-visualization.desktop \
+		$(CURDIR)/debian/tmp/usr/share/applications/santa-dj-visualization.desktop
 	set -e; for icon in packaging/icons/hicolor/*/*/*.png; do \
 		install -D -m 0644 "$$icon" \
 			"$(CURDIR)/debian/tmp/usr/share/icons/hicolor/$${icon#packaging/icons/hicolor/}"; \

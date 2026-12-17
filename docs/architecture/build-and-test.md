@@ -367,8 +367,9 @@ flowchart LR
 | `tools/build-appimage.sh` | Builds the self-contained Ubuntu 24.04 amd64 AppImage from the source archive, invoked via `make appimage` |
 | `tools/check-appimage.sh` | Gates the AppImage payload, relocatable path overrides, and `AppRun --version`, invoked via `make check-appimage` |
 | `libxmms/xmms_paths.h` | Runtime `XMMS_PLUGIN_DIR`, `XMMS_DATA_DIR`, and `XMMS_LOCALE_DIR` overrides used by packaged builds such as the AppImage, plus build-tree vis host plugin asset resolution |
-| `packaging/xmms.desktop` | Desktop entry metadata |
-| `packaging/icons/hicolor/` | Themed launcher icons for the desktop entry, generated from `xmms/app-icon.png` by `tools/generate-app-icon.py` |
+| `packaging/xmms.desktop` | Player desktop entry metadata |
+| `packaging/santa-dj-visualization.desktop` | Hidden launcher entry grouping the Santa DJ visualizer window with its icon |
+| `packaging/icons/hicolor/` | Themed launcher icons for the player and Santa DJ visualizer, generated from the master PNGs by `tools/generate-app-icon.py` |
 | `site/` + `tools/build-site.sh` | The website at <https://xmms-classic.github.io>: the page, plus the icon and the window captures copied in from their canonical files |
 | `.github/workflows/release-linux-packages.yml` | Manual Ubuntu 24.04 LTS package, AppImage, and snap builds with draft Release assembly |
 | `.github/workflows/pages.yml` | Assembles the website and publishes it to `xmms-classic/xmms-classic.github.io` |

@@ -1,0 +1,12 @@
+[Desktop Entry]
+Name=Santa DJ Visualization
+GenericName=Music Visualizer
+Comment=3D Santa DJ visualization
+Exec=xmms-vis
+Icon=santa-dj-visualization
+Terminal=false
+Type=Application
+Categories=AudioVideo;Audio;
+NoDisplay=true
+StartupNotify=false
+StartupWMClass=santa-dj-visualization
