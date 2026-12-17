@@ -90,6 +90,7 @@ static void test_santa_dj_window_icon(void)
 	desktop_ok = g_file_get_contents(desktop_path, &desktop_contents,
 					 NULL, NULL);
 	g_assert_true(desktop_ok);
+	g_assert_nonnull(strstr(desktop_contents, "Exec=/"));
 	g_assert_nonnull(strstr(desktop_contents,
 				"Icon=santa-dj-visualization\n"));
 	g_assert_nonnull(strstr(desktop_contents,

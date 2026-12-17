@@ -182,6 +182,17 @@ static void set_legacy_icons(Display *dpy, Window xwin, GdkPixbuf *source)
 }
 #endif
 
+static gchar *launcher_executable(void)
+{
+	gchar *executable = g_file_read_link("/proc/self/exe", NULL);
+
+	if (executable &&
+	    g_file_test(executable, G_FILE_TEST_IS_EXECUTABLE))
+		return executable;
+	g_free(executable);
+	return g_strdup("xmms-vis");
+}
+
 static gboolean bundled_data_dir(const gchar *dir)
 {
 	const gchar *bundled[] = { g_getenv("APPDIR"), g_getenv("SNAP") };
@@ -294,6 +305,7 @@ void vis_window_icon_ensure_launcher(const gchar *app_id, const gchar *name,
 	gchar *desktop_path;
 	gchar *contents;
 	gchar *existing = NULL;
+	gchar *executable;
 	const gchar *display_name;
 	const gchar *comment;
 
@@ -305,12 +317,13 @@ void vis_window_icon_ensure_launcher(const gchar *app_id, const gchar *name,
 		source_mtime = source_stat.st_mtime;
 	display_name = (name && *name) ? name : app_id;
 	comment = (description && *description) ? description : display_name;
+	executable = launcher_executable();
 	contents = g_strdup_printf(
 		"[Desktop Entry]\n"
 		"Name=%s\n"
 		"GenericName=Music Visualizer\n"
 		"Comment=%s\n"
-		"Exec=xmms-vis\n"
+		"Exec=%s\n"
 		"Icon=%s\n"
 		"Terminal=false\n"
 		"Type=Application\n"
@@ -318,7 +331,8 @@ void vis_window_icon_ensure_launcher(const gchar *app_id, const gchar *name,
 		"NoDisplay=true\n"
 		"StartupNotify=false\n"
 		"StartupWMClass=%s\n",
-		display_name, comment, app_id, app_id);
+		display_name, comment, executable, app_id, app_id);
+	g_free(executable);
 	directory = g_build_filename(g_get_user_data_dir(), "applications",
 				     NULL);
 	filename = g_strdup_printf("%s.desktop", app_id);
