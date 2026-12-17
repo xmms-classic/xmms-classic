@@ -450,6 +450,8 @@ struct id3v2tag_t* mpg123_id3v2_get(struct id3_tag *id3d)
 		tag->artist = id3v2_get_text(id3d, ID3_TPE2);
 	tag->album = id3v2_get_text(id3d, ID3_TALB);
 	tag->year = id3v2_get_num(id3d, ID3_TYER);
+	if (!tag->year)
+		tag->year = id3v2_get_num(id3d, ID3_TDRC);
 	tag->track_number = id3v2_get_num(id3d, ID3_TRCK);
 	tag->comment = id3v2_get_text(id3d, ID3_COMM);
 	tag->genre = id3v2_get_text(id3d, ID3_TCON);

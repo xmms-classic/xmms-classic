@@ -35,7 +35,7 @@ shiftNegativeLHS:Input/mpg123/layer3.c:939 # legacy portability
 shiftNegativeLHS:Input/mpg123/layer3.c:949 # legacy portability
 shiftNegativeLHS:Input/mpg123/layer3.c:967 # legacy portability
 shiftNegativeLHS:Input/mpg123/layer3.c:999 # legacy portability
-signConversion:Input/mpg123/mpg123.c:496 # legacy warning
+signConversion:Input/mpg123/mpg123.c:498 # legacy warning
 nullPointerOutOfMemory:Input/mpg123/mpg123.c:725 # legacy warning
 nullPointerOutOfMemory:Input/mpg123/mpg123.c:726 # legacy warning
 nullPointerOutOfMemory:Input/mpg123/mpg123.c:727 # legacy warning
