@@ -114,19 +114,50 @@ static gboolean util_menu_show_cb(gpointer data)
 {
 	GtkWidget *popover = data;
 
-	if (util_menu_popover != popover ||
-	    !gtk_widget_get_parent(popover))
+	if (!gtk_widget_get_parent(popover))
 		return G_SOURCE_REMOVE;
 	gtk_popover_popup(GTK_POPOVER(popover));
 	return G_SOURCE_REMOVE;
 }
 
+static void util_menu_connect_menu(GtkWidget *popover)
+{
+	GtkWidget *stack = util_menu_stack(popover);
+
+	if (!stack)
+		return;
+	gtk_stack_set_visible_child_name(GTK_STACK(stack), "main");
+	if (g_object_get_data(G_OBJECT(stack), "xmms-submenu-connected"))
+		return;
+	g_signal_connect_object(stack, "notify::visible-child-name",
+				G_CALLBACK(util_menu_submenu_changed),
+				popover, 0);
+	g_object_set_data(G_OBJECT(stack), "xmms-submenu-connected",
+			  GINT_TO_POINTER(1));
+}
+
+void util_menu_present(GtkWidget *parent, GtkWidget *popover,
+		       guint x_root, guint y_root)
+{
+	GdkRectangle rect;
+	gint wx, wy;
+
+	widget_surface_root_origin(parent, &wx, &wy);
+	rect.x = (gint) x_root - wx;
+	rect.y = (gint) y_root - wy;
+	rect.width = 1;
+	rect.height = 1;
+	gtk_popover_set_pointing_to(GTK_POPOVER(popover), &rect);
+	/* GtkPopoverMenu finishes synchronising its separators at default
+	 * priority; wait one idle turn so the popup sizes to the full menu. */
+	util_menu_connect_menu(popover);
+	g_idle_add_full(G_PRIORITY_DEFAULT_IDLE, util_menu_show_cb,
+			g_object_ref(popover), g_object_unref);
+}
+
 void util_menu_popup(GMenu *menu, guint x_root, guint y_root)
 {
 	GtkWidget *parent;
-	GtkWidget *stack;
-	GdkRectangle rect;
-	gint wx, wy;
 
 	if (!menu)
 		return;
@@ -149,25 +180,7 @@ void util_menu_popup(GMenu *menu, guint x_root, guint y_root)
 				  (gpointer *) &util_menu_popover);
 	gtk_widget_set_parent(util_menu_popover, parent);
 	gtk_popover_set_has_arrow(GTK_POPOVER(util_menu_popover), FALSE);
-
-	widget_surface_root_origin(parent, &wx, &wy);
-	rect.x = (gint) x_root - wx;
-	rect.y = (gint) y_root - wy;
-	rect.width = 1;
-	rect.height = 1;
-	gtk_popover_set_pointing_to(GTK_POPOVER(util_menu_popover), &rect);
-	/* GtkPopoverMenu finishes synchronising its separators at default
-	 * priority; wait one idle turn so the popup sizes to the full menu. */
-	stack = util_menu_stack(util_menu_popover);
-	if (stack)
-	{
-		gtk_stack_set_visible_child_name(GTK_STACK(stack), "main");
-		g_signal_connect(stack, "notify::visible-child-name",
-				 G_CALLBACK(util_menu_submenu_changed),
-				 util_menu_popover);
-	}
-	g_idle_add_full(G_PRIORITY_DEFAULT_IDLE, util_menu_show_cb,
-			g_object_ref(util_menu_popover), g_object_unref);
+	util_menu_present(parent, util_menu_popover, x_root, y_root);
 }
 
 #ifdef ENABLE_NLS

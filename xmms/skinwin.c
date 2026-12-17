@@ -21,11 +21,30 @@
 
 GtkWidget *skinwin, *skinwin_list, *skinwin_close;
 GList *skinlist = NULL;
+static GtkWidget *skinwin_hint;
 
 static gboolean skinwin_hide(GtkWidget * widget, gpointer data)
 {
-	gtk_widget_hide(skinwin);
+	gtk_widget_set_visible(skinwin, FALSE);
 	return TRUE;
+}
+
+static void skinwin_close_clicked(GtkButton * button, gpointer data)
+{
+	(void) button;
+	(void) data;
+	gtk_widget_set_visible(skinwin, FALSE);
+}
+
+static gboolean skinwin_keypress_cb(GtkWidget * widget, WidgetEvent * event,
+				    gpointer data)
+{
+	if (event && event->keyval == GDK_KEY_Escape)
+	{
+		gtk_widget_set_visible(skinwin, FALSE);
+		return TRUE;
+	}
+	return FALSE;
 }
 
 void change_skin_event(GtkListBox * list, GtkListBoxRow * row, gpointer data)
@@ -49,59 +68,68 @@ static void enable_random_skin_event(GtkWidget * widget, gpointer data)
 
 void create_skin_window(void)
 {
-	GtkWidget *vbox, *hbox, *main_hbox, *separator, *scrolled_win, *checkbox;
+	GtkWidget *vbox, *header_box, *main_hbox, *separator, *scrolled_win, *checkbox;
 	GtkWidget *header;
 
 	skinwin = gtk_window_new();
 	gtk_window_set_title(GTK_WINDOW(skinwin), _("Skin selector"));
 	gtk_window_set_transient_for(GTK_WINDOW(skinwin), GTK_WINDOW(mainwin));
+	gtk_window_set_default_size(GTK_WINDOW(skinwin), 420, 480);
+	gtk_widget_set_size_request(skinwin, 360, 380);
 	widget_connect_close(skinwin, skinwin_hide, NULL);
+	widget_connect_key(skinwin, skinwin_keypress_cb, NULL);
 
-	vbox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 5);
-	gtk_widget_set_margin_start(vbox, 10);
-	gtk_widget_set_margin_end(vbox, 10);
-	gtk_widget_set_margin_top(vbox, 10);
-	gtk_widget_set_margin_bottom(vbox, 10);
+	vbox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 12);
+	gtk_widget_set_margin_start(vbox, 18);
+	gtk_widget_set_margin_end(vbox, 18);
+	gtk_widget_set_margin_top(vbox, 18);
+	gtk_widget_set_margin_bottom(vbox, 18);
 	gtk_window_set_child(GTK_WINDOW(skinwin), vbox);
 
+	header_box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 2);
 	header = gtk_label_new(_("Skins"));
 	gtk_widget_set_halign(header, GTK_ALIGN_START);
-	gtk_box_append(GTK_BOX(vbox), header);
+	gtk_widget_add_css_class(header, "title-2");
+	gtk_box_append(GTK_BOX(header_box), header);
+	skinwin_hint = gtk_label_new("");
+	gtk_label_set_xalign(GTK_LABEL(skinwin_hint), 0.0);
+	gtk_label_set_wrap(GTK_LABEL(skinwin_hint), TRUE);
+	gtk_label_set_wrap_mode(GTK_LABEL(skinwin_hint), PANGO_WRAP_WORD_CHAR);
+	gtk_widget_set_hexpand(skinwin_hint, TRUE);
+	gtk_widget_add_css_class(skinwin_hint, "dim-label");
+	gtk_box_append(GTK_BOX(header_box), skinwin_hint);
+	gtk_box_append(GTK_BOX(vbox), header_box);
+
 	skinwin_list = gtk_list_box_new();
 	gtk_list_box_set_selection_mode(GTK_LIST_BOX(skinwin_list), GTK_SELECTION_SINGLE);
-	g_signal_connect(skinwin_list, "row-selected",
+	gtk_list_box_set_activate_on_single_click(GTK_LIST_BOX(skinwin_list), TRUE);
+	g_signal_connect(skinwin_list, "row-activated",
 			 G_CALLBACK(change_skin_event), NULL);
 	scrolled_win = gtk_scrolled_window_new();
-	gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(scrolled_win), GTK_POLICY_AUTOMATIC, GTK_POLICY_ALWAYS);
+	gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(scrolled_win), GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
 	gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(scrolled_win), skinwin_list);
-	gtk_widget_set_margin_start(scrolled_win, 5);
-	gtk_widget_set_margin_end(scrolled_win, 5);
-	gtk_widget_set_margin_top(scrolled_win, 5);
-	gtk_widget_set_margin_bottom(scrolled_win, 5);
-	gtk_widget_set_size_request(scrolled_win, 250, 200);
-	gtk_box_append(GTK_BOX(vbox), scrolled_win);
+	gtk_widget_add_css_class(scrolled_win, "frame");
+	gtk_widget_set_hexpand(scrolled_win, TRUE);
 	gtk_widget_set_vexpand(scrolled_win, TRUE);
+	gtk_box_append(GTK_BOX(vbox), scrolled_win);
 
 	separator = gtk_separator_new(GTK_ORIENTATION_HORIZONTAL);
 	gtk_box_append(GTK_BOX(vbox), separator);
 
-	main_hbox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 5);
+	main_hbox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
 	gtk_box_append(GTK_BOX(vbox), main_hbox);
 
 	checkbox = gtk_check_button_new_with_label(_("Select random skin on play"));
+	gtk_widget_set_hexpand(checkbox, TRUE);
+	gtk_widget_set_halign(checkbox, GTK_ALIGN_START);
 	gtk_box_append(GTK_BOX(main_hbox), checkbox);
 	gtk_check_button_set_active(GTK_CHECK_BUTTON(checkbox), cfg.random_skin_on_play);
 	g_signal_connect(checkbox, "toggled", G_CALLBACK(enable_random_skin_event), NULL);
 
-	hbox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 5);
-	gtk_box_set_homogeneous(GTK_BOX(hbox), TRUE);
-	gtk_widget_set_halign(hbox, GTK_ALIGN_END);
-	gtk_widget_set_hexpand(hbox, TRUE);
-	gtk_box_append(GTK_BOX(main_hbox), hbox);
 	skinwin_close = gtk_button_new_with_label(_("Close"));
-	g_signal_connect_swapped(skinwin_close, "clicked",
-				 G_CALLBACK(gtk_widget_hide), skinwin);
-	gtk_box_append(GTK_BOX(hbox), skinwin_close);
+	g_signal_connect(skinwin_close, "clicked",
+			 G_CALLBACK(skinwin_close_clicked), NULL);
+	gtk_box_append(GTK_BOX(main_hbox), skinwin_close);
 	gtk_window_set_default_widget(GTK_WINDOW(skinwin), skinwin_close);
 }
 
@@ -206,6 +234,13 @@ static void skinwin_append_row(const gchar * name)
 	GtkWidget *label = gtk_label_new(name);
 
 	gtk_label_set_xalign(GTK_LABEL(label), 0.0);
+	gtk_label_set_ellipsize(GTK_LABEL(label), PANGO_ELLIPSIZE_END);
+	gtk_widget_set_hexpand(label, TRUE);
+	gtk_widget_set_margin_start(label, 4);
+	gtk_widget_set_margin_end(label, 4);
+	gtk_widget_set_margin_top(label, 4);
+	gtk_widget_set_margin_bottom(label, 4);
+	gtk_widget_set_tooltip_text(label, name);
 	gtk_list_box_row_set_child(GTK_LIST_BOX_ROW(row), label);
 	gtk_list_box_append(GTK_LIST_BOX(skinwin_list), row);
 }
@@ -216,6 +251,8 @@ void scan_skins(void)
 	GList *entry;
 	char *none, *str, *skinsdir;
 	gchar **list;
+	gchar *hint;
+	guint count;
 
 	none = _("(none)");
 	if (skinlist)
@@ -230,7 +267,6 @@ void scan_skins(void)
 	str = g_strconcat(XMMS_DATA_DIR, "/Skins", NULL);
 	scan_skindir(str);
 	g_free(str);
-	skinlist = g_list_sort(skinlist, skinlist_compare_func);
 	skinsdir = getenv("SKINSDIR");
 	if (skinsdir)
 	{
@@ -238,7 +274,24 @@ void scan_skins(void)
 		i = 0;
 		while (list[i])
 			scan_skindir(list[i++]);
+		g_strfreev(list);
 	}
+	skinlist = g_list_sort(skinlist, skinlist_compare_func);
+
+	count = g_list_length(skinlist);
+	if (count == 0)
+	{
+		str = xmms_user_path("Skins");
+		hint = g_strdup_printf(_("No skins found. Add skin folders or archives to %s."), str);
+		g_free(str);
+	}
+	else
+		hint = g_strdup_printf(ngettext("%u skin found. Select one to apply it.",
+					       "%u skins found. Select one to apply it.",
+					       count), count);
+	if (skinwin_hint)
+		gtk_label_set_text(GTK_LABEL(skinwin_hint), hint);
+	g_free(hint);
 
 	for (;;)
 	{

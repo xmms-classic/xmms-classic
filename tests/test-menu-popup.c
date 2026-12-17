@@ -115,12 +115,254 @@ static void test_popup_stays_on_screen(void)
 	g_object_unref(menu);
 }
 
+static void assert_fully_visible(GtkWidget * popover, const gchar * what)
+{
+	GtkWidget *scroller = gtk_popover_get_child(GTK_POPOVER(popover));
+	GtkAdjustment *adjustment;
+
+	g_assert_nonnull(scroller);
+	g_assert_true(GTK_IS_SCROLLED_WINDOW(scroller));
+	adjustment = gtk_scrolled_window_get_vadjustment(
+		GTK_SCROLLED_WINDOW(scroller));
+	g_test_message("%s: height %d, content %.1f, page %.1f", what,
+		       gtk_widget_get_height(popover),
+		       gtk_adjustment_get_upper(adjustment),
+		       gtk_adjustment_get_page_size(adjustment));
+	g_assert_cmpfloat(gtk_adjustment_get_upper(adjustment), <=,
+			  gtk_adjustment_get_page_size(adjustment) + 0.5);
+}
+
+static void test_multi_section_menu_fits(void)
+{
+	GtkWidget *popover;
+	GMenu *menu, *section, *branch;
+	gint i;
+
+	menu = g_menu_new();
+	for (i = 0; i < 3; i++)
+		g_menu_append(menu, _("Test item"), "mw.test");
+	section = g_menu_new();
+	for (i = 0; i < 5; i++)
+	{
+		gchar *label = g_strdup_printf("Submenu %d", i + 1);
+
+		branch = g_menu_new();
+		g_menu_append(branch, _("Sub item"), "mw.test");
+		g_menu_append(branch, _("Sub item"), "mw.test");
+		g_menu_append_submenu(section, label, G_MENU_MODEL(branch));
+		g_free(label);
+	}
+	g_menu_append_section(menu, NULL, G_MENU_MODEL(section));
+
+	util_menu_popup(menu, 100, 100);
+	pump();
+
+	popover = find_popover(test_window);
+	g_assert_nonnull(popover);
+	g_assert_true(gtk_widget_get_mapped(popover));
+	assert_fully_visible(popover, "multi-section menu");
+
+	gtk_popover_popdown(GTK_POPOVER(popover));
+	g_object_unref(menu);
+}
+
 static gint activated = 0;
 
 static void on_test_action(GSimpleAction * action, GVariant * parameter,
 			   gpointer data)
 {
 	activated++;
+}
+
+static GtkWidget *find_button_with_label(GtkWidget * widget,
+					 const gchar * text)
+{
+	GtkWidget *child, *parent, *found;
+
+	if (GTK_IS_LABEL(widget) &&
+	    g_strcmp0(gtk_label_get_text(GTK_LABEL(widget)), text) == 0)
+	{
+		parent = gtk_widget_get_parent(widget);
+		while (parent && !GTK_IS_BUTTON(parent))
+			parent = gtk_widget_get_parent(parent);
+		if (parent)
+			return parent;
+	}
+	for (child = gtk_widget_get_first_child(widget); child;
+	     child = gtk_widget_get_next_sibling(child))
+	{
+		found = find_button_with_label(child, text);
+		if (found)
+			return found;
+	}
+	return NULL;
+}
+
+static GtkWidget *find_descendant_popover(GtkWidget * widget)
+{
+	GtkWidget *child, *found;
+
+	for (child = gtk_widget_get_first_child(widget); child;
+	     child = gtk_widget_get_next_sibling(child))
+	{
+		if (GTK_IS_POPOVER(child))
+			return child;
+		found = find_descendant_popover(child);
+		if (found)
+			return found;
+	}
+	return NULL;
+}
+
+static GtkEventController *find_motion_controller(GtkWidget * widget)
+{
+	GListModel *controllers = gtk_widget_observe_controllers(widget);
+	GtkEventController *motion = NULL;
+	guint i, n = g_list_model_get_n_items(controllers);
+
+	for (i = 0; i < n; i++)
+	{
+		GObject *controller = g_list_model_get_item(controllers, i);
+
+		if (GTK_IS_EVENT_CONTROLLER_MOTION(controller))
+			motion = GTK_EVENT_CONTROLLER(controller);
+		g_object_unref(controller);
+		if (motion)
+			break;
+	}
+	g_object_unref(controllers);
+	return motion;
+}
+
+static void test_hover_opens_flyout_submenu(void)
+{
+	GtkWidget *root = NULL, *trigger, *child, *button;
+	GSimpleActionGroup *group;
+	GSimpleAction *action;
+	GtkEventController *motion;
+	GMenu *menu, *branch;
+
+	activated = 0;
+	group = g_simple_action_group_new();
+	action = g_simple_action_new("test", NULL);
+	g_signal_connect(action, "activate", G_CALLBACK(on_test_action), NULL);
+	g_action_map_add_action(G_ACTION_MAP(group), G_ACTION(action));
+	g_object_unref(action);
+
+	menu = g_menu_new();
+	g_menu_append(menu, _("Main item"), "mw.test");
+	branch = g_menu_new();
+	g_menu_append(branch, _("Sub item"), "mw.test");
+	g_menu_append_submenu(menu, "Submenu 1", G_MENU_MODEL(branch));
+
+	util_menu_popup_flyout(&root, G_MENU_MODEL(menu), test_window,
+			       G_ACTION_GROUP(group), 100, 100);
+	pump();
+	g_assert_nonnull(root);
+	g_assert_true(GTK_IS_POPOVER(root));
+	g_assert_true(gtk_widget_get_mapped(root));
+	g_assert_null(find_descendant_popover(root));
+
+	trigger = find_button_with_label(root, "Submenu 1");
+	g_assert_nonnull(trigger);
+	motion = find_motion_controller(trigger);
+	g_assert_nonnull(motion);
+
+	g_signal_emit_by_name(motion, "enter", 0.0, 0.0);
+	g_usleep(350 * 1000);
+	pump();
+
+	child = find_descendant_popover(root);
+	g_assert_nonnull(child);
+	g_assert_true(gtk_widget_get_mapped(child));
+	g_assert_true(gtk_widget_get_mapped(root));
+
+	button = find_button_with_label(child, "Sub item");
+	g_assert_nonnull(button);
+	g_signal_emit_by_name(button, "clicked");
+	g_assert_cmpint(activated, ==, 1);
+	pump();
+	g_assert_false(gtk_widget_get_mapped(root));
+
+	gtk_widget_unparent(root);
+	g_object_unref(menu);
+	g_object_unref(group);
+}
+
+static void hover_button(GtkWidget * button)
+{
+	GtkEventController *motion = find_motion_controller(button);
+
+	g_assert_nonnull(motion);
+	g_signal_emit_by_name(motion, "enter", 0.0, 0.0);
+	g_usleep(350 * 1000);
+	pump();
+}
+
+static void test_switching_submenu_keeps_parent_flyouts(void)
+{
+	GtkWidget *root = NULL, *trigger, *middle, *child, *leaf;
+	GSimpleActionGroup *group;
+	GSimpleAction *action;
+	GMenu *menu, *sort, *selection, *list;
+
+	activated = 0;
+	group = g_simple_action_group_new();
+	action = g_simple_action_new("test", NULL);
+	g_signal_connect(action, "activate", G_CALLBACK(on_test_action), NULL);
+	g_action_map_add_action(G_ACTION_MAP(group), G_ACTION(action));
+	g_object_unref(action);
+
+	list = g_menu_new();
+	g_menu_append(list, _("By Title"), "mw.test");
+	selection = g_menu_new();
+	g_menu_append(selection, _("Select All"), "mw.test");
+	sort = g_menu_new();
+	g_menu_append_submenu(sort, "Sort List", G_MENU_MODEL(list));
+	g_menu_append_submenu(sort, "Selection", G_MENU_MODEL(selection));
+	g_menu_append(sort, _("Randomize List"), "mw.test");
+	menu = g_menu_new();
+	g_menu_append(menu, _("Main item"), "mw.test");
+	g_menu_append_submenu(menu, "Sort", G_MENU_MODEL(sort));
+
+	util_menu_popup_flyout(&root, G_MENU_MODEL(menu), test_window,
+			       G_ACTION_GROUP(group), 100, 100);
+	pump();
+	g_assert_nonnull(root);
+
+	trigger = find_button_with_label(root, "Sort");
+	g_assert_nonnull(trigger);
+	hover_button(trigger);
+	middle = find_descendant_popover(root);
+	g_assert_nonnull(middle);
+	g_assert_true(gtk_widget_get_mapped(middle));
+
+	trigger = find_button_with_label(middle, "Selection");
+	g_assert_nonnull(trigger);
+	hover_button(trigger);
+	child = find_descendant_popover(middle);
+	g_assert_nonnull(child);
+	g_assert_true(gtk_widget_get_mapped(child));
+
+	trigger = find_button_with_label(middle, "Sort List");
+	g_assert_nonnull(trigger);
+	hover_button(trigger);
+	g_assert_true(gtk_widget_get_mapped(root));
+	g_assert_true(gtk_widget_get_mapped(middle));
+	child = find_descendant_popover(middle);
+	g_assert_nonnull(child);
+	g_assert_true(gtk_widget_get_mapped(child));
+
+	leaf = find_button_with_label(child, "By Title");
+	g_assert_nonnull(leaf);
+	g_signal_emit_by_name(leaf, "clicked");
+	g_assert_cmpint(activated, ==, 1);
+	pump();
+	g_assert_false(gtk_widget_get_mapped(root));
+
+	gtk_widget_unparent(root);
+	g_object_unref(menu);
+	g_object_unref(group);
 }
 
 static void test_item_activates_its_action(void)
@@ -185,6 +427,12 @@ int main(int argc, char **argv)
 	g_test_add_func("/menu-popup/at-requested-point",
 			test_popup_at_requested_point);
 	g_test_add_func("/menu-popup/stays-on-screen", test_popup_stays_on_screen);
+	g_test_add_func("/menu-popup/multi-section-menu-fits",
+			test_multi_section_menu_fits);
+	g_test_add_func("/menu-popup/hover-opens-flyout-submenu",
+			test_hover_opens_flyout_submenu);
+	g_test_add_func("/menu-popup/switching-submenu-keeps-parent-flyouts",
+			test_switching_submenu_keeps_parent_flyouts);
 	g_test_add_func("/menu-popup/item-activates-action",
 			test_item_activates_its_action);
 

@@ -30,6 +30,7 @@ util_text.c util_text.h \
 util_font.c util_font.h \
 util_scale.c util_scale.h \
 util_menu.c util_menu.h \
+flyout_menu.c flyout_menu.h \
 util_dialog.c util_dialog.h \
 util_addurl.c util_addurl.h \
 util_filebrowser.c util_filebrowser.h \

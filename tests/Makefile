@@ -459,8 +459,8 @@ test-save-dialog: $(srcdir)/test-save-dialog.c $(srcdir)/test-spawn-common.c $(s
 # Menu popups (xmms-classic-nt4): util_menu_popup() against a real X
 # server. Blocked on the same shared headers as test-filebrowser until
 # xmms-classic-s9m lands (util.h's GtkSignalFunc/GtkFileSelection).
-test-menu-popup: $(srcdir)/test-menu-popup.c $(srcdir)/test-frame-timings-filter.h $(top_srcdir)/xmms/util_menu.c $(top_srcdir)/xmms/util_menu.h $(top_srcdir)/xmms/util.h $(top_srcdir)/xmms/widget.c $(top_srcdir)/xmms/widget.h
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-menu-popup.c $(top_srcdir)/xmms/util_menu.c $(top_srcdir)/xmms/widget.c $(LDLIBS) -lX11
+test-menu-popup: $(srcdir)/test-menu-popup.c $(srcdir)/test-frame-timings-filter.h $(top_srcdir)/xmms/util_menu.c $(top_srcdir)/xmms/util_menu.h $(top_srcdir)/xmms/flyout_menu.c $(top_srcdir)/xmms/util.h $(top_srcdir)/xmms/widget.c $(top_srcdir)/xmms/widget.h
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-menu-popup.c $(top_srcdir)/xmms/util_menu.c $(top_srcdir)/xmms/flyout_menu.c $(top_srcdir)/xmms/widget.c $(LDLIBS) -lX11
 
 test-menu-declaration: $(srcdir)/test-menu-declaration.c $(top_srcdir)/xmms/mainwin_menu_table.c $(top_srcdir)/xmms/mainwin_menu_table.h
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-menu-declaration.c $(top_srcdir)/xmms/mainwin_menu_table.c $(LDLIBS)
