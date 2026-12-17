@@ -270,6 +270,9 @@ together and where to start reading.
   preferences, plugins and command-line options
 - [Architecture](docs/architecture/README.md): UI, audio pipeline, plugin
   system, remote control, playlist and streaming, build and tests
+- [Vis host plugin developer guide](docs/vis-host-plugins.md): vis host plugin
+  ABI and lifecycle, layout, audio frames, direct GL and EGL/CPU fallback
+  tiers, Blender-to-glTF assets, discovery, and testing
 - [Skin format reference](docs/architecture/skins.md): what a skin can contain
 - [Changelog](CHANGELOG.md)
 - [Release process](docs/releases.md)

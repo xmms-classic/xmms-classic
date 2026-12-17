@@ -35,6 +35,7 @@
 				<li><a href="#features">Features</a></li>
 				<li><a href="#build">Build</a></li>
 				<li><a href="#usage">Usage</a></li>
+				<li><a href="#plugins">Plugins</a></li>
 				<li><a href="#docs">Docs</a></li>
 				<li><a class="btn btn--small" href="https://github.com/xmms-classic/xmms-classic">GitHub</a></li>
 			</ul>
@@ -234,6 +235,33 @@ xmms-classic -q                 <span class="comment"># quit the running player<
 		and in each directory named by the <code>SKINSDIR</code> environment variable.</p>
 	</section>
 
+	<section id="plugins" class="section wrap" aria-labelledby="plugins-title">
+		<div class="plate section__head">
+			<h2 id="plugins-title">Write a vis host plugin</h2>
+		</div>
+		<p class="prose">Vis host plugins run inside the separate <code>xmms-vis</code> process, so a
+		visualizer crash cannot take down playback. Each plugin lives in its own
+		<code>vis/plugins/&lt;snake_case&gt;/</code> directory and installs flat as
+		<code>lib&lt;name&gt;_vis.so</code> under <code>VisClient</code>.</p>
+		<ul class="features">
+			<li>A thin descriptor and lifecycle ABI in <code>xmms/visclient.h</code>, with audio frames
+			requested as mono or stereo PCM or frequency data</li>
+			<li>Direct GL rendering in the host context, an offscreen EGL fallback for buffer hosts, and
+			a CPU-drawn placeholder when assets or EGL are unavailable</li>
+			<li>A reproducible Blender-to-glTF workflow for static low-poly scenes with runtime-driven
+			animation, plus shared GL/EGL helpers for plugin authors</li>
+			<li>Discovery through Preferences, headless Xvfb tests with a mock control server, and source
+			isolation guards for native Wayland compatibility</li>
+		</ul>
+		<p class="more">Start with the <a
+		href="https://github.com/xmms-classic/xmms-classic/blob/main/docs/vis-host-plugins.md">vis host
+		plugin developer guide</a>, and use the <a
+		href="https://github.com/xmms-classic/xmms-classic/tree/main/vis/plugins/opengl_spectrum">OpenGL
+		Spectrum</a> and <a
+		href="https://github.com/xmms-classic/xmms-classic/tree/main/vis/plugins/christmas_tree">Christmas
+		Tree</a> plugins as worked examples.</p>
+	</section>
+
 	<section id="docs" class="section wrap" aria-labelledby="docs-title">
 		<div class="plate section__head">
 			<h2 id="docs-title">Documentation</h2>
@@ -248,6 +276,11 @@ xmms-classic -q                 <span class="comment"># quit the running player<
 				<dt><a href="https://github.com/xmms-classic/xmms-classic/blob/main/docs/architecture/README.md">Architecture</a></dt>
 				<dd>UI, audio pipeline, plugin system, remote control, playlist and streaming,
 				build and tests.</dd>
+			</div>
+			<div>
+				<dt><a href="https://github.com/xmms-classic/xmms-classic/blob/main/docs/vis-host-plugins.md">Vis host plugin developer guide</a></dt>
+				<dd>ABI, lifecycle, audio frames, GL and fallback rendering, Blender-to-glTF assets,
+				discovery and testing.</dd>
 			</div>
 			<div>
 				<dt><a href="https://github.com/xmms-classic/xmms-classic/blob/main/docs/architecture/skins.md">Skin format reference</a></dt>

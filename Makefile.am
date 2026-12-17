@@ -35,6 +35,7 @@ EXTRA_DIST = \
 	docs/manual.md \
 	docs/releases.md \
 	docs/smoke-checklist.md \
+	docs/vis-host-plugins.md \
 	mkinstalldirs \
 	packaging/debian/control \
 	packaging/debian/xmms-classic.lintian-overrides \
