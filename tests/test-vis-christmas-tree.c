@@ -37,7 +37,10 @@
 #define SKY_SAMPLE_THRESHOLD 1000
 #define SNOW_SAMPLE_THRESHOLD 150
 #define WARM_SAMPLE_THRESHOLD 100
+#define BRIGHT_SAMPLE_THRESHOLD 50
 #define GREEN_THRESHOLD 30
+#define IDLE_FRAME_DELAY_US 250000
+#define IDLE_CHANGE_THRESHOLD 20
 
 typedef struct
 {
@@ -45,12 +48,14 @@ typedef struct
 	guint sky;
 	guint snow;
 	guint warm;
+	guint bright;
+	gulong luminosity;
 } SceneColours;
 
 static SceneColours sample_scene_colours(Display *display, Window window)
 {
 	XImage *image = test_grab_window(display, window);
-	SceneColours colours = { 0, 0, 0, 0 };
+	SceneColours colours = { 0, 0, 0, 0, 0, 0 };
 	gint x;
 	gint y;
 
@@ -66,7 +71,11 @@ static SceneColours sample_scene_colours(Display *display, Window window)
 				test_pixel_channel(pixel, image->green_mask);
 			guchar blue =
 				test_pixel_channel(pixel, image->blue_mask);
+			guchar peak = MAX(red, MAX(green, blue));
 
+			colours.luminosity += red + green + blue;
+			if (peak > 180)
+				colours.bright++;
 			if (green > GREEN_THRESHOLD &&
 			    green > red + 10 && green > blue + 10)
 				colours.green++;
@@ -84,12 +93,58 @@ static SceneColours sample_scene_colours(Display *display, Window window)
 	return colours;
 }
 
+static guint count_scene_changes(Display *display, Window window)
+{
+	XImage *first = test_grab_window(display, window);
+	XImage *second;
+	guint changed = 0;
+	gint x;
+	gint y;
+
+	if (!first)
+		return 0;
+	g_usleep(IDLE_FRAME_DELAY_US);
+	second = test_grab_window(display, window);
+	if (!second)
+	{
+		XDestroyImage(first);
+		return 0;
+	}
+	for (y = 0; y < first->height && y < second->height; y += 4)
+	{
+		for (x = 0; x < first->width && x < second->width; x += 4)
+		{
+			gulong a = XGetPixel(first, x, y);
+			gulong b = XGetPixel(second, x, y);
+			gint dr = abs((gint) test_pixel_channel(
+					      a, first->red_mask) -
+				      (gint) test_pixel_channel(
+					      b, second->red_mask));
+			gint dg = abs((gint) test_pixel_channel(
+					      a, first->green_mask) -
+				      (gint) test_pixel_channel(
+					      b, second->green_mask));
+			gint db = abs((gint) test_pixel_channel(
+					      a, first->blue_mask) -
+				      (gint) test_pixel_channel(
+					      b, second->blue_mask));
+
+			if (MAX(dr, MAX(dg, db)) >= 8)
+				changed++;
+		}
+	}
+	XDestroyImage(first);
+	XDestroyImage(second);
+	return changed;
+}
+
 static gboolean scene_colours_visible(const SceneColours *colours)
 {
 	return colours->green >= GREEN_SAMPLE_THRESHOLD &&
 	       colours->sky >= SKY_SAMPLE_THRESHOLD &&
 	       colours->snow >= SNOW_SAMPLE_THRESHOLD &&
-	       colours->warm >= WARM_SAMPLE_THRESHOLD;
+	       colours->warm >= WARM_SAMPLE_THRESHOLD &&
+	       colours->bright >= BRIGHT_SAMPLE_THRESHOLD;
 }
 
 static gboolean wait_for_scene(Display *display, Window window)
@@ -214,6 +269,11 @@ static void test_christmas_tree_vis_client(void)
 	guint16 wants;
 	guint16 pcm_channels;
 	guint16 freq_channels;
+	gint16 active_freq[XMMS_CTRL_VIS_FREQ_BINS] = { 0 };
+	gint16 silent_freq[XMMS_CTRL_VIS_FREQ_BINS] = { 0 };
+	SceneColours active_colours;
+	SceneColours idle_colours;
+	guint i;
 
 	test_descriptor();
 	test_registry_discovery();
@@ -230,7 +290,11 @@ static void test_christmas_tree_vis_client(void)
 	XSetErrorHandler(test_record_x_error);
 
 	session_text = g_strdup_printf("%d", session);
+	for (i = 0; i < XMMS_CTRL_VIS_FREQ_BINS; i++)
+		active_freq[i] = 24000;
 	test_vis_server_start(&server, session);
+	test_vis_server_set_frequency(&server, active_freq,
+				      XMMS_CTRL_VIS_FREQ_BINS);
 	test_vis_server_set_valid(&server, TRUE);
 
 	log_path = g_build_filename(runtime_directory, "xmms-vis.log", NULL);
@@ -256,7 +320,45 @@ static void test_christmas_tree_vis_client(void)
 	g_assert_cmpuint(wants, ==, XMMS_CTRL_VIS_WANT_FREQ);
 	g_assert_cmpuint(pcm_channels, ==, 1);
 	g_assert_cmpuint(freq_channels, ==, 1);
+	g_usleep(300000);
+	active_colours = sample_scene_colours(display, window);
+	g_assert_true(scene_colours_visible(&active_colours));
 
+	test_vis_server_set_valid(&server, FALSE);
+	g_usleep(500000);
+	assert_scene_at_size(display, window, FALSE, 960, 720);
+	idle_colours = sample_scene_colours(display, window);
+	g_assert_true(scene_colours_visible(&idle_colours));
+	g_test_message("active bright=%u luma=%lu; idle bright=%u luma=%lu",
+		       active_colours.bright, active_colours.luminosity,
+		       idle_colours.bright, idle_colours.luminosity);
+	g_assert_cmpuint(active_colours.bright, >, idle_colours.bright);
+	g_assert_cmpuint(count_scene_changes(display, window), >=,
+			 IDLE_CHANGE_THRESHOLD);
+
+	test_vis_server_set_frequency(&server, silent_freq,
+				      XMMS_CTRL_VIS_FREQ_BINS);
+	test_vis_server_set_valid(&server, TRUE);
+	assert_scene_at_size(display, window, FALSE, 960, 720);
+	g_usleep(300000);
+	idle_colours = sample_scene_colours(display, window);
+	g_assert_true(scene_colours_visible(&idle_colours));
+	g_assert_cmpuint(count_scene_changes(display, window), >=,
+			 IDLE_CHANGE_THRESHOLD);
+	test_vis_server_set_frequency(&server, active_freq,
+				      XMMS_CTRL_VIS_FREQ_BINS);
+	for (i = 0; i < 5; i++)
+	{
+		test_vis_server_set_valid(&server, TRUE);
+		g_usleep(60000);
+		test_vis_server_set_valid(&server, FALSE);
+		g_usleep(60000);
+		g_assert_true(test_child_alive(host));
+	}
+	test_vis_server_set_frequency(&server, active_freq,
+				      XMMS_CTRL_VIS_FREQ_BINS);
+	test_vis_server_set_valid(&server, TRUE);
+	assert_scene_at_size(display, window, TRUE, 1024, 768);
 	assert_scene_at_size(display, window, TRUE, 1280, 1024);
 	assert_scene_at_size(display, window, TRUE, 1024, 768);
 	assert_scene_at_size(display, window, TRUE, 600, 900);

@@ -12,6 +12,7 @@
 #include "libxmms/visclient.h"
 #include "libxmms/xmms_paths.h"
 #include "xmms/i18n.h"
+#include "audio_analysis.h"
 #include "direct_gl.h"
 #include "gltf_loader.h"
 
@@ -21,6 +22,8 @@
 
 static XmmsVisClientHost *host;
 static ChristmasModel *model;
+static ChristmasAudioAnalysis analysis;
+static gint64 last_render;
 
 static gchar *model_path(void)
 {
@@ -36,6 +39,8 @@ static gboolean christmas_init(XmmsVisClientHost *client_host)
 	if (!client_host || !client_host->present_rgba)
 		return FALSE;
 	host = client_host;
+	christmas_audio_analysis_init(&analysis);
+	last_render = g_get_monotonic_time();
 	path = model_path();
 	model = christmas_model_load(path, &error);
 	if (!model)
@@ -59,6 +64,7 @@ static void christmas_cleanup(void)
 	christmas_model_free(model);
 	model = NULL;
 	host = NULL;
+	christmas_audio_analysis_init(&analysis);
 }
 
 static void christmas_render(const XmmsVisClientFrame *frame)
@@ -68,10 +74,23 @@ static void christmas_render(const XmmsVisClientFrame *frame)
 
 static void christmas_render_gl(const XmmsVisClientFrame *frame)
 {
-	(void) frame;
+	gboolean valid;
+	gint64 now;
+	gdouble seconds;
+
 	if (!host || !model)
 		return;
-	christmas_direct_gl_render(model);
+	now = g_get_monotonic_time();
+	seconds = (now - last_render) / 1000000.0;
+	last_render = now;
+	valid = frame &&
+		(frame->flags & XMMS_VIS_CLIENT_FRAME_VALID) &&
+		frame->freq[0] && frame->freq_bins;
+	christmas_audio_analysis_update(&analysis,
+					valid ? frame->freq[0] : NULL,
+					valid ? frame->freq_bins : 0,
+					valid, seconds);
+	christmas_direct_gl_render(model, &analysis);
 }
 
 const XmmsVisClient *xmms_vis_client_info(void)

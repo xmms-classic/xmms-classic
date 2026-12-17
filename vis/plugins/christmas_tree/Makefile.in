@@ -61,9 +61,11 @@ DATA = $(christmastreedata_DATA)
 libchristmas_tree_vis_la_DEPENDENCIES =
 am__libchristmas_tree_vis_la_SOURCES_DIST = christmas_tree.c \
 	gltf_loader.c gltf_loader.h direct_gl.c direct_gl.h shaders.c \
-	shaders.h
+	shaders.h gl_helpers.c gl_helpers.h audio_analysis.c \
+	audio_analysis.h scene_effects.c scene_effects.h
 @HAVE_OPENGL_EGL_TRUE@am__objects_1 = christmas_tree.lo gltf_loader.lo \
-@HAVE_OPENGL_EGL_TRUE@	direct_gl.lo shaders.lo
+@HAVE_OPENGL_EGL_TRUE@	direct_gl.lo shaders.lo gl_helpers.lo \
+@HAVE_OPENGL_EGL_TRUE@	audio_analysis.lo scene_effects.lo
 am_libchristmas_tree_vis_la_OBJECTS = $(am__objects_1)
 libchristmas_tree_vis_la_OBJECTS = \
 	$(am_libchristmas_tree_vis_la_OBJECTS)
@@ -283,7 +285,10 @@ xmmsdir = @xmmsdir@
 @HAVE_OPENGL_EGL_TRUE@visclientltlibs = libchristmas_tree_vis.la
 @HAVE_OPENGL_EGL_FALSE@visclientsources = 
 @HAVE_OPENGL_EGL_TRUE@visclientsources = christmas_tree.c gltf_loader.c \
-@HAVE_OPENGL_EGL_TRUE@	gltf_loader.h direct_gl.c direct_gl.h shaders.c shaders.h
+@HAVE_OPENGL_EGL_TRUE@	gltf_loader.h direct_gl.c direct_gl.h shaders.c \
+@HAVE_OPENGL_EGL_TRUE@	shaders.h gl_helpers.c gl_helpers.h \
+@HAVE_OPENGL_EGL_TRUE@	audio_analysis.c audio_analysis.h scene_effects.c \
+@HAVE_OPENGL_EGL_TRUE@	scene_effects.h
 @HAVE_OPENGL_EGL_FALSE@christmastreedata_DATA = 
 @HAVE_OPENGL_EGL_TRUE@christmastreedata_DATA = assets/christmas_tree.glb
 EXTRA_DIST = \
@@ -294,6 +299,12 @@ EXTRA_DIST = \
 	direct_gl.h \
 	shaders.c \
 	shaders.h \
+	gl_helpers.c \
+	gl_helpers.h \
+	audio_analysis.c \
+	audio_analysis.h \
+	scene_effects.c \
+	scene_effects.h \
 	assets/christmas_tree.glb \
 	blender/christmas_tree.blend \
 	blender/export_christmas_tree.py \
@@ -587,6 +598,9 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/gltf_loader.Plo@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/direct_gl.Plo@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/shaders.Plo@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/gl_helpers.Plo@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/audio_analysis.Plo@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/scene_effects.Plo@am__quote@
 
 .c.o:
 @am__fastdepCC_TRUE@	if $(COMPILE) -MT $@ -MD -MP -MF "$(DEPDIR)/$*.Tpo" -c -o $@ $<; \

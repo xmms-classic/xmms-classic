@@ -42,6 +42,7 @@ static void fill_frame(TestVisServer *server, XmmsCtrlVisFrame *frame,
 		g_mutex_unlock(&server->lock);
 		return;
 	}
+	memcpy(frame->freq, server->freq, sizeof (server->freq));
 	g_mutex_unlock(&server->lock);
 	frame->flags = XMMS_CTRL_VIS_FRAME_VALID;
 	for (i = 0; i < XMMS_CTRL_VIS_PCM_SAMPLES; i++)
@@ -49,8 +50,6 @@ static void fill_frame(TestVisServer *server, XmmsCtrlVisFrame *frame,
 		frame->pcm[0][i] = (gint16) i;
 		frame->pcm[1][i] = (gint16) -i;
 	}
-	for (i = 0; i < XMMS_CTRL_VIS_FREQ_BINS; i++)
-		frame->freq[0][i] = (gint16) (i * 3);
 }
 
 static void handle_request(TestVisServer *server, gint fd)
@@ -106,6 +105,7 @@ static gpointer server_thread(gpointer data)
 void test_vis_server_start(TestVisServer *server, gint session)
 {
 	struct sockaddr_un address;
+	guint i;
 
 	/* Binds the filesystem path; spawned xmms-vis binaries inherit
 	 * this environment, keeping both endpoints in the same mode. */
@@ -131,6 +131,11 @@ void test_vis_server_start(TestVisServer *server, gint session)
 		listening = listen(server->listen_fd, 8);
 		g_assert_cmpint(listening, ==, 0);
 	}
+	for (i = 0; i < XMMS_CTRL_VIS_FREQ_BINS; i++)
+	{
+		server->freq[0][i] = (gint16) (i * 3);
+		server->freq[1][i] = (gint16) (i * 3);
+	}
 	pthread_create(&server->thread, NULL, server_thread, server);
 }
 
@@ -148,6 +153,21 @@ void test_vis_server_set_valid(TestVisServer *server, gboolean valid)
 {
 	g_mutex_lock(&server->lock);
 	server->valid = valid;
+	g_mutex_unlock(&server->lock);
+}
+
+void test_vis_server_set_frequency(TestVisServer *server, const gint16 *mono,
+				   guint bins)
+{
+	guint i;
+
+	g_mutex_lock(&server->lock);
+	memset(server->freq, 0, sizeof (server->freq));
+	for (i = 0; i < MIN(bins, XMMS_CTRL_VIS_FREQ_BINS); i++)
+	{
+		server->freq[0][i] = mono[i];
+		server->freq[1][i] = mono[i];
+	}
 	g_mutex_unlock(&server->lock);
 }
 
