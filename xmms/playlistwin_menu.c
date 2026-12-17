@@ -266,22 +266,9 @@ void playlistwin_build_menus(void)
 void playlistwin_pop_menu(GtkWidget ** slot, GMenu * model,
 				 gint x_root, gint y_root)
 {
-	GdkRectangle rect;
-	gint wx, wy;
-
-	if (!*slot)
-	{
-		*slot = gtk_popover_menu_new_from_model(G_MENU_MODEL(model));
-		gtk_widget_set_parent(GTK_WIDGET(*slot), playlistwin_area);
-		gtk_popover_set_has_arrow(GTK_POPOVER(*slot), FALSE);
-	}
-	widget_surface_root_origin(playlistwin_area, &wx, &wy);
-	rect.x = x_root - wx;
-	rect.y = y_root - wy;
-	rect.width = 1;
-	rect.height = 1;
-	gtk_popover_set_pointing_to(GTK_POPOVER(*slot), &rect);
-	gtk_popover_popup(GTK_POPOVER(*slot));
+	util_menu_popup_flyout(slot, G_MENU_MODEL(model), playlistwin_area,
+			       G_ACTION_GROUP(playlistwin_menu_actions),
+			       x_root, y_root);
 }
 
 void playlistwin_menu_set_sensitive(const gchar *name,

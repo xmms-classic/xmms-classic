@@ -27,6 +27,11 @@
 void util_move_popup_window(GtkWidget *window, gint x, gint y);
 void util_show_popup_window_at(GtkWidget *window, gint x, gint y);
 void util_menu_popup(GMenu * menu, guint x_root, guint y_root);
+void util_menu_present(GtkWidget * parent, GtkWidget * popover,
+		       guint x_root, guint y_root);
+void util_menu_popup_flyout(GtkWidget ** slot, GMenuModel * model,
+			    GtkWidget * parent, GActionGroup * actions,
+			    guint x_root, guint y_root);
 void util_menu_set_action_group(const gchar * prefix, GActionGroup * group);
 
 #if ENABLE_NLS
