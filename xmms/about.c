@@ -83,7 +83,10 @@ static const char *credit_text[] =
 	NULL,
  N_("Support and Docs:"),
 	N_("Olle Hallnas"),
-	NULL,
+	NULL, NULL};
+
+static const char *xmms_classic_credit_text[] =
+{
  N_("GTK 2 Port:"),
 	N_("Oleg Pudeyev"),
 	NULL,
@@ -93,125 +96,6 @@ static const char *credit_text[] =
  N_("Santa DJ Visualization:"),
 	N_("Tuomo Tuunanen"),
 	NULL, NULL};
-
-static const char *translators[] =
-{
- N_("Afrikaans:"),
-	N_("Schalk W. Cronje"), NULL,
- N_("Albanian:"),
-	N_("Naim Daka"), NULL,
- N_("Azerbaijani:"),
-	N_("Metin Amiroff"),
-	N_("Vasif Ismailoglu"), NULL,
- N_("Basque:"),
-	N_("Inigo Salvador Azurmendi"), NULL,
- N_("Belarusian:"),
-	N_("Smaliakou Zmicer"), NULL,
- N_("Bosnian:"),
-	N_("Amila Akagic"),
-	N_("Grabovica Eldin"), N_("Vedran Ljubovic"), NULL,
- N_("Brazilian Portuguese:"),
-	N_("Juan Carlos Castro y Castro"), NULL,
- N_("Bulgarian:"),
-	N_("Boyan Ivanov"), N_("Yovko D. Lambrev"), NULL,
- N_("Catalan:"),
-	N_("Albert Astals Cid"), N_("Quico Llach"), N_("Jordi Mallach"), NULL,
- N_("Chinese:"),
-	N_("Chun-Chung Chen"), N_("Jouston Huang"), N_("Andrew Lee"),
-	N_("Chih-Wei Huang"), N_("Shiyu Tang"), N_("Danny Zeng"), NULL,
- N_("Croatian:"),
-	N_("Vlatko Kosturjak"), N_("Vladimir Vuksan"), NULL,
- N_("Czech:"),
-	N_("Vladimir Marek"),
-	N_("Radek Vybiral"), NULL,
- N_("Danish:"),
-	N_("Nikolaj Berg Amondsen"), N_("Troels Liebe Bentsen"),
-	N_("Kenneth Christiansen"), N_("Keld Simonsen"), NULL,
- N_("Dutch:"),
-	N_("Jorn Baayen"), N_("Bart Coppens"), N_("Wilmer van der Gaast"),
-	N_("Tom Laermans"), NULL,
- N_("Esperanto:"),
-	N_("D. Dale Gulledge"), NULL,
- N_("Estonian:"),
-	N_("Marek Laane"), NULL,
- N_("Finnish:"),
-	N_("Thomas Backlund"), N_("Matias Griese"), NULL,
- N_("French:"),
-	N_("Arnaud Boissinot"), N_("Eric Fernandez-Bellot"), NULL,
- N_("Galician:"),
-	N_("Alberto Garcia"),
-	N_("David Fernandez Vaamonde"), NULL,
- N_("Georgian:"),
-	N_("Aiet Kolkhi"), NULL,
- N_("German:"),
-	N_("Colin Marquardt"), N_("Stefan Siegel"), NULL,
- N_("Greek:"),
-	N_("Kyritsis Athanasios"), NULL,
- N_("Hungarian:"),
-	N_("Arpad Biro"), NULL,
- N_("Indonesian:"),
-	N_("Budi Rachmanto"), NULL,
- N_("Irish:"),
-	N_("Alastair McKinstry"), NULL,
- N_("Italian:"),
-	N_("Paolo Lorenzin"), N_("Daniele Pighin"), NULL,
- N_("Japanese:"),
-	N_("Hiroshi Takekawa"), NULL,
- N_("Korean:"),
-	N_("Jaegeum Choe"), N_("Sang-Jin Hwang"), N_("Byeong-Chan Kim"),
-	N_("Man-Yong Lee"), NULL,
- N_("Lithuanian:"),
-	N_("Gediminas Paulauskas"), NULL,
- N_("Latvian:"),
-	N_("Juris Kudins"),
-	N_("Vitauts Stochka"), NULL,
- N_("Malay:"),
-	N_("Muhammad Najmi Ahmad Zabidi"), NULL,
- N_("Norwegian:"),
-	N_("Andreas Bergstrom"),
-	N_("Terje Bjerkelia"), N_("Haavard Kvaalen"), N_("Roy-Magne Mo"),
-	N_("Espen Skoglund"), NULL,
- N_("Polish:"),
-	N_("Grzegorz Kowal"), NULL,
- N_("Portuguese:"),
-	N_("Jorge Costa"), NULL,
- N_("Romanian:"),
-	N_("Florin Grad"),
-	N_("Misu Moldovan"), NULL,
- N_("Russian:"),
-	N_("Valek Filippov"), N_("Alexandr P. Kovalenko"),
-	N_("Maxim Koshelev"), N_("Aleksey Smirnov"), NULL,
- N_("Serbian:"),
-	N_("Tomislav Jankovic"), NULL,
- N_("Slovak:"),
-	N_("Pavol Cvengros"), NULL,
- N_("Slovenian:"),
-	N_("Tadej Panjtar"), N_("Tomas Hornocek"), N_("Jan Matis"), NULL,
- N_("Spanish:"),
-	N_("Fabian Mandelbaum"), N_("Jordi Mallach"),
-	N_("Juan Manuel Garcia Molina"), NULL,
- N_("Swedish:"),
-	N_("David Hedbor"), N_("Olle Hallnas"),
-	N_("Thomas Nilsson"), N_("Christian Rose"), N_("Fuad Sabanovic"), NULL,
- N_("Tajik:"),
-	N_("Roger Kovacs"), N_("Dilshod Marupov"), NULL,
- N_("Thai:"),
-	N_("Pramote Khuwijitjaru"), N_("Supphachoke Suntiwichaya"), NULL,
- N_("Turkish:"),
-	N_("Nazmi Savga"),
-	N_("Omer Fadil Usta"), NULL,
- N_("Ukrainian:"),
-	N_("Dmytro Koval'ov"), NULL,
- N_("Uzbek:"),
-	N_("Mashrab Kuvatov"), NULL,
- N_("Vietnamese:"),
-	N_("Trinh Minh Thanh"), NULL,
- N_("Walloon:"),
-	N_("Lucyin Mahin"), N_("Pablo Saratxaga"), NULL,
- N_("Welsh:"),
-	N_("Rhoslyn Prys"), NULL,
-	NULL
-};
 
 static GtkWidget *credit_label(const gchar * text)
 {
@@ -292,7 +176,7 @@ void show_about_window(void)
 		return;
 
 	about_window = gtk_window_new();
-	gtk_window_set_title(GTK_WINDOW(about_window), _("About XMMS"));
+	gtk_window_set_title(GTK_WINDOW(about_window), _("About XMMS Classic"));
 	if (mainwin)
 		gtk_window_set_transient_for(GTK_WINDOW(about_window),
 					     GTK_WINDOW(mainwin));
@@ -319,22 +203,13 @@ void show_about_window(void)
 	gtk_widget_set_halign(about_logo, GTK_ALIGN_CENTER);
 	gtk_box_append(GTK_BOX(about_vbox), about_logo);
 
-	text = g_strdup_printf(_("XMMS %s"), VERSION);
+	text = g_strdup_printf(_("XMMS Classic %s"), VERSION);
 	label = gtk_label_new(text);
 	g_free(text);
 	gtk_widget_add_css_class(label, "title-1");
 	gtk_box_append(GTK_BOX(about_vbox), label);
 
-	label = gtk_label_new(_("Cross platform multimedia player"));
-	gtk_box_append(GTK_BOX(about_vbox), label);
-
-	label = gtk_label_new(_("Copyright (C) 1997-2004 4Front Technologies "
-				"and The XMMS Team"));
-	gtk_label_set_wrap(GTK_LABEL(label), TRUE);
-	gtk_label_set_justify(GTK_LABEL(label), GTK_JUSTIFY_CENTER);
-	gtk_widget_add_css_class(label, "dim-label");
-	gtk_widget_set_margin_start(label, 8);
-	gtk_widget_set_margin_end(label, 8);
+	label = gtk_label_new(_("Linux multimedia player"));
 	gtk_box_append(GTK_BOX(about_vbox), label);
 
 	about_stack = gtk_stack_new();
@@ -352,11 +227,13 @@ void show_about_window(void)
 
 	list = generate_credit_list(credit_text, TRUE);
 	gtk_stack_add_titled(GTK_STACK(about_stack), list, "credits",
-			     _("Credits"));
+			     _("XMMS 1.2.11 Credits"));
 
-	list = generate_credit_list(translators, FALSE);
-	gtk_stack_add_titled(GTK_STACK(about_stack), list, "translators",
-			     _("Translators"));
+	list = generate_credit_list(xmms_classic_credit_text, TRUE);
+	gtk_stack_add_titled(GTK_STACK(about_stack), list,
+			     "xmms-classic-credits",
+			     _("XMMS Classic Credits"));
+
 	gtk_stack_set_visible_child_name(GTK_STACK(about_stack), "credits");
 
 	gtk_box_append(GTK_BOX(about_vbox), about_stack);
