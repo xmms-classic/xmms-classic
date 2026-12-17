@@ -41,7 +41,7 @@ typedef struct
 	gboolean has_vao;
 	gboolean ornament;
 	gboolean star;
-	gboolean snow_base;
+	guint meter;
 	ChristmasPart part;
 	gfloat phase;
 	gfloat pivot[3];

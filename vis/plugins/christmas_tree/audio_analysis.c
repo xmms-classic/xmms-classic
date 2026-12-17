@@ -68,6 +68,28 @@ void christmas_audio_analysis_init(ChristmasAudioAnalysis *analysis)
 	analysis->idle = TRUE;
 }
 
+static void update_meters(ChristmasAudioAnalysis *analysis, const gint16 *bins,
+			  guint count, gfloat dt)
+{
+	/* Match Visualization/sanalyzer/spectrum.c at the 16 ms refresh rate. */
+	static const guint edges[CHRISTMAS_METER_BANDS + 1] = {
+		0, 1, 2, 3, 5, 7, 10, 14, 20, 28, 40, 54, 74, 101, 137, 187, 255
+	};
+	gfloat fall = 0.04f * dt / 0.016f;
+
+	for (guint i = 0; i < CHRISTMAS_METER_BANDS; i++)
+	{
+		gint peak = 0;
+		gfloat level;
+
+		for (guint j = edges[i]; j < edges[i + 1] && j < count; j++)
+			peak = MAX(peak, bins[j]);
+		peak >>= 7;
+		level = peak ? logf(peak) / logf(256.0f) : 0;
+		analysis->meters[i] = MAX(level, analysis->meters[i] - fall);
+	}
+}
+
 void christmas_audio_analysis_update(ChristmasAudioAnalysis *analysis,
 				     const gint16 *freq_bins,
 				     guint bin_count,
@@ -90,6 +112,7 @@ void christmas_audio_analysis_update(ChristmasAudioAnalysis *analysis,
 	dt = (gfloat) CLAMP(delta_seconds, 0.0, (gdouble) MAX_STEP_SECONDS);
 	analysis->time += dt;
 	has_frame = frame_valid && freq_bins && bin_count > 0;
+	update_meters(analysis, freq_bins, has_frame ? bin_count : 0, dt);
 	if (has_frame)
 	{
 		raw_bass = band_level(freq_bins, bin_count,

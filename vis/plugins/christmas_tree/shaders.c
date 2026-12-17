@@ -11,20 +11,21 @@
 	"uniform vec4 base_color;\n" \
 	"uniform vec3 emissive;\n" \
 	"uniform float metal;\n" \
-	"uniform bool snow_base;\n" \
 	"uniform float angle;\n" \
 	"uniform int sprite;\n" \
 	"uniform vec4 party;\n" \
 	"uniform int surface;\n" \
 	"vec3 mirror_ball(vec3 n) {\n" \
-	"  vec2 uv = vec2(atan(n.x,n.z)*5.093+party.x*2.4, asin(clamp(n.y,-1.0,1.0))*5.093);\n" \
-	"  vec2 tile = floor(uv);\n" \
+	"  vec2 uv = vec2(atan(n.x,n.z)+party.y, asin(clamp(n.y,-1.0,1.0)))*(16.0/3.14159265);\n" \
+	"  vec2 tile = (floor(uv)+0.5)*(3.14159265/16.0);\n" \
 	"  vec2 edge = abs(fract(uv)-0.5);\n" \
-	"  float seam = 1.0-smoothstep(0.41,0.5,max(edge.x,edge.y));\n" \
-	"  float phase = tile.x*7.93 + tile.y*33.7 + 1.7*party.x;\n" \
-	"  float flash = pow(max(0.0,sin(phase)),12.0);\n" \
-	"  vec3 hue = mix(vec3(0.11,0.76,1.0),vec3(1.0,0.13,0.65),0.5+0.5*cos(phase*0.7));\n" \
-	"  return vec3(0.06,0.08,0.18)+seam*(hue*(0.46+0.26*n.y+0.3*sin(phase))+flash*(0.75+party.z));\n" \
+	"  float face = 1.0-smoothstep(0.22,0.5,max(edge.x,edge.y));\n" \
+	"  float phase = 4.0*tile.x + 7.0*tile.y - 2.0*party.y;\n" \
+	"  float flash = pow(max(0.0,sin(phase)),8.0);\n" \
+	"  vec3 hue = mix(vec3(0.11,0.76,1.0),vec3(1.0,0.13,0.65),0.5+0.5*cos(3.0*tile.x-5.0*tile.y));\n" \
+	"  vec3 light = hue*(0.52+0.22*n.y+0.18*sin(phase))+flash*(0.48+0.23*party.z+0.35*party.w);\n" \
+	"  vec3 reflection = vec3(0.16,0.18,0.36)+0.12*light;\n" \
+	"  return mix(reflection,vec3(0.08,0.10,0.21)+light,face);\n" \
 	"}\n" \
 	"vec3 lasers(vec2 uv) {\n" \
 	"  float side = emissive.r > emissive.b ? -1.0 : 1.0;\n" \
@@ -50,14 +51,9 @@
 	"  vec3 n = normalize(normal);\n" \
 	"  if (surface == 1) return vec4(mirror_ball(n),1.0);\n" \
 	"  if (surface == 4) {\n" \
-	"    float row = (local_pos.y-0.275)*16.66;\n" \
+	"    float row = max(0.0,(local_pos.y-0.275)*16.66);\n" \
 	"    float on = step(floor(row)+0.5,base_color.a*12.0)*step(0.14,fract(row));\n" \
 	"    return vec4(vec3(0.052,0.045,0.087)+emissive*(0.09+on),1.0);\n" \
-	"  }\n" \
-	"  if (snow_base) {\n" \
-	"    float shade = smoothstep(0.1, 1.8, length(local_pos.xz));\n" \
-	"    vec3 snow = mix(vec3(0.19,0.3,0.55),base_color.rgb,shade);\n" \
-	"    return vec4(snow * (0.72+0.28*n.y),1.0);\n" \
 	"  }\n" \
 	"  n.xz = mat2(cos(angle), -sin(angle), sin(angle), cos(angle)) * n.xz;\n" \
 	"  float key = max(dot(n, normalize(vec3(-0.55,0.85,0.64))), 0.0);\n" \
@@ -79,7 +75,7 @@
 	"      vec2 elf = vec2(min(abs(p.x-1.68),abs(p.x-4.27)),(p.y-1.74)*1.35);\n" \
 	"      float feet = smoothstep(0.1,0.5,length(elf));\n" \
 	"      float stage = smoothstep(0.0,0.57,length(max(abs(p-vec2(3.47,0))-vec2(1.3,0.47),0.0)));\n" \
-	"      float tree = smoothstep(2.01,2.45,length(p));\n" \
+	"      float tree = smoothstep(0.45,1.65,length(p));\n" \
 	"      lit *= 0.27+0.73*min(min(feet,stage),tree);\n" \
 	"    }\n" \
 	"  }\n" \

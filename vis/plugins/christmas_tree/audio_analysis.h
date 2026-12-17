@@ -11,6 +11,7 @@
 #include <glib.h>
 
 #define CHRISTMAS_AUDIO_BINS 256u
+#define CHRISTMAS_METER_BANDS 16
 #define CHRISTMAS_BASS_START_BIN 0u
 #define CHRISTMAS_BASS_END_BIN 8u
 #define CHRISTMAS_MID_START_BIN 8u
@@ -30,7 +31,8 @@ typedef struct
 	gfloat light_twinkle;
 	gfloat beat_surge;
 	gfloat idle_mix;
-	gfloat time;
+	gdouble time;
+	gfloat meters[CHRISTMAS_METER_BANDS];
 	guint beat_count;
 	gboolean idle;
 	gfloat previous_weighted;

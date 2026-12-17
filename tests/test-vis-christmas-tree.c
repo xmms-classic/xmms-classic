@@ -31,7 +31,6 @@
 #define VIS_WAIT_DELAY_US 20000
 #define GREEN_SAMPLE_THRESHOLD 200
 #define SKY_SAMPLE_THRESHOLD 1000
-#define SNOW_SAMPLE_THRESHOLD 150
 #define WARM_SAMPLE_THRESHOLD 100
 #define BRIGHT_SAMPLE_THRESHOLD 50
 #define GREEN_THRESHOLD 30
@@ -42,7 +41,6 @@ typedef struct
 {
 	guint green;
 	guint sky;
-	guint snow;
 	guint warm;
 	guint bright;
 	gulong luminosity;
@@ -78,9 +76,6 @@ static SceneColours sample_scene_colours(Display *display, Window window)
 			if (blue > 20 && blue > red + 8 &&
 			    blue > green + 4)
 				colours.sky++;
-			if (red > 120 && green > 130 && blue > 140 &&
-			    blue >= red)
-				colours.snow++;
 			if (red > 120 && red > blue + 40)
 				colours.warm++;
 		}
@@ -89,25 +84,26 @@ static SceneColours sample_scene_colours(Display *display, Window window)
 	return colours;
 }
 
-static void assert_snow_covers_plinth(Display *display, Window window)
+static void assert_tree_stand(Display *display, Window window)
 {
 	XImage *image = test_grab_window(display, window);
-	guint dark = 0;
+	guint red = 0;
 	guint total = 0;
 
 	g_assert_nonnull(image);
-	/* Sample the snow just above the gold trim, between the gifts. */
-	for (gint y = image->height * 89 / 100; y < image->height * 91 / 100; y++)
-		for (gint x = image->width * 19 / 100; x < image->width * 30 / 100; x++)
+	/* The red cup sits below the trunk at the default 960x720 size. */
+	for (gint y = 555; y < 573; y++)
+		for (gint x = 248; x < 302; x++)
 		{
 			gulong pixel = XGetPixel(image, x, y);
 
-			if (test_pixel_channel(pixel, image->red_mask) < 110)
-				dark++;
+			if (test_pixel_channel(pixel, image->red_mask) > 130 &&
+			    test_pixel_channel(pixel, image->green_mask) < 85)
+				red++;
 			total++;
 		}
 	XDestroyImage(image);
-	g_assert_cmpuint(dark * 100, <, total);
+	g_assert_cmpuint(red * 2, >, total);
 }
 
 static guint count_scene_changes(Display *display, Window window)
@@ -159,7 +155,6 @@ static gboolean scene_colours_visible(const SceneColours *colours)
 {
 	return colours->green >= GREEN_SAMPLE_THRESHOLD &&
 	       colours->sky >= SKY_SAMPLE_THRESHOLD &&
-	       colours->snow >= SNOW_SAMPLE_THRESHOLD &&
 	       colours->warm >= WARM_SAMPLE_THRESHOLD &&
 	       colours->bright >= BRIGHT_SAMPLE_THRESHOLD;
 }
@@ -194,9 +189,9 @@ static void assert_scene_at_size(Display *display, Window window,
 	{
 		SceneColours colours = sample_scene_colours(display, window);
 
-		g_test_message("colours at %ux%u: green=%u sky=%u snow=%u "
+		g_test_message("colours at %ux%u: green=%u sky=%u "
 			       "warm=%u", width, height, colours.green,
-			       colours.sky, colours.snow, colours.warm);
+			       colours.sky, colours.warm);
 	}
 	g_assert_true(visible);
 }
@@ -316,7 +311,7 @@ static void test_christmas_tree_vis_client(void)
 	g_usleep(300000);
 	active_colours = sample_scene_colours(display, window);
 	g_assert_true(scene_colours_visible(&active_colours));
-	assert_snow_covers_plinth(display, window);
+	assert_tree_stand(display, window);
 
 	test_vis_server_set_valid(&server, FALSE);
 	g_usleep(500000);
