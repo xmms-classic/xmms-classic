@@ -30,8 +30,8 @@
 #define XMMS_VIS_BUILD_PATH "../vis/xmms-vis"
 #endif
 
-#define MODULE_ALPHA "/build/vis/alpha/.libs/libalpha.so"
-#define MODULE_ZULU "/build/vis/zulu/.libs/libzulu.so"
+#define MODULE_ALPHA "/build/vis/plugins/alpha/.libs/libalpha.so"
+#define MODULE_ZULU "/build/vis/plugins/zulu/.libs/libzulu.so"
 
 static gchar *scratch_home;
 static gchar *config_path;

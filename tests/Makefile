@@ -8,9 +8,9 @@ CPPFLAGS += -I$(top_builddir) -I$(top_builddir)/xmms -I$(top_srcdir) -I$(top_src
 override CFLAGS += $(shell pkg-config --cflags gtk4)
 LDLIBS += $(shell pkg-config --libs gtk4)
 
-.PHONY: check clean test-bare-launch test-c-lint test-comment-guard test-ensure-build test-file-length-guard test-intl-generated-sources test-package-recipes test-plugin-linkage test-release-tools test-xmms-paths test-prefplugin test-prefplugin-buttons test-prefplugin-poll test-prefsclient test-prefs-config test-prefs-launch test-prefs-isolation test-visclient test-vis-launch test-vis-opengl test-vis-opengl-isolation test-opengl-resize test-opengl-quit test-eq-presets-isolation test-eq-preset-incomplete test-vis-redraw test-blur-scope-render test-menu-declaration test-vis-host-plugin test-vis-host-plugins test-vis-host-plugins-empty test-prefplugin-vis-client test-vis-host-lifecycle test-vis-host-restore test-vis-host-toggle test-vis-host-early-exit
+.PHONY: check clean test-bare-launch test-c-lint test-comment-guard test-ensure-build test-file-length-guard test-intl-generated-sources test-package-recipes test-plugin-linkage test-release-tools test-xmms-paths test-prefplugin test-prefplugin-buttons test-prefplugin-poll test-prefsclient test-prefs-config test-prefs-launch test-prefs-isolation test-visclient test-vis-launch test-vis-opengl test-vis-opengl-isolation test-opengl-resize test-opengl-quit test-christmas-tree-gltf test-christmas-tree-effects test-christmas-tree-audio test-christmas-tree-fallback test-vis-christmas-tree test-vis-christmas-tree-fallback test-vis-christmas-tree-isolation test-eq-presets-isolation test-eq-preset-incomplete test-vis-redraw test-blur-scope-render test-menu-declaration test-vis-host-plugin test-vis-host-plugins test-vis-host-plugins-empty test-prefplugin-vis-client test-vis-host-lifecycle test-vis-host-restore test-vis-host-toggle test-vis-host-early-exit
 
-check: test-bare-launch test-xentry test-util-header test-xmms-paths test-output-core test-output-drain test-output-convert test-filebrowser test-font-load test-equalizer-presets test-eq-preset-incomplete test-equalizer-window test-eq-state test-skinnedwin-chrome test-prefplugin test-prefplugin-vis-client test-prefplugin-poll test-prefplugin-buttons test-prefsclient test-prefs-config test-prefs-launch test-prefs-isolation test-eq-presets-isolation test-ctrlserver test-ctrlserver-vis test-ctrlserver-registry test-vis-frame test-ctrlsocket-address test-visclient test-vis-host-plugin test-vis-host-plugins test-vis-host-plugins-empty test-vis-host-lifecycle test-vis-host-restore test-vis-launch test-vis-host-toggle test-vis-host-early-exit test-vis-opengl test-vis-opengl-isolation test-opengl-resize test-opengl-quit test-bitmap-font test-playlist-font-scale test-popup-position test-popup-interaction test-save-dialog test-menu-popup test-menu-declaration test-keyboard-shortcuts test-pluginenum test-outputplugin test-output-pacing test-alsa-volume test-alsa-mixer-probe test-mpg123-file-duration test-mpg123-fileinfo test-mpg123-stream-position test-hidpi-scale test-hidpi-startup test-dock-resnap test-playlist-wheel test-skinnedwin-layout test-app-icon test-golden-parity test-charset-repair test-playlist-model test-text-filter test-jtf-search test-ctrlproto test-disk-writer-naming test-vis-redraw test-blur-scope-render test-c-lint test-comment-guard test-ensure-build test-file-length-guard test-intl-generated-sources test-package-recipes test-plugin-linkage test-release-tools
+check: test-bare-launch test-xentry test-util-header test-xmms-paths test-output-core test-output-drain test-output-convert test-filebrowser test-font-load test-equalizer-presets test-eq-preset-incomplete test-equalizer-window test-eq-state test-skinnedwin-chrome test-prefplugin test-prefplugin-vis-client test-prefplugin-poll test-prefplugin-buttons test-prefsclient test-prefs-config test-prefs-launch test-prefs-isolation test-eq-presets-isolation test-ctrlserver test-ctrlserver-vis test-ctrlserver-registry test-vis-frame test-ctrlsocket-address test-visclient test-vis-host-plugin test-vis-host-plugins test-vis-host-plugins-empty test-vis-host-lifecycle test-vis-host-restore test-vis-launch test-vis-host-toggle test-vis-host-early-exit test-vis-opengl test-vis-opengl-isolation test-opengl-resize test-opengl-quit test-christmas-tree-gltf test-christmas-tree-effects test-christmas-tree-audio test-christmas-tree-fallback test-vis-christmas-tree test-vis-christmas-tree-fallback test-vis-christmas-tree-isolation test-bitmap-font test-playlist-font-scale test-popup-position test-popup-interaction test-save-dialog test-menu-popup test-menu-declaration test-keyboard-shortcuts test-pluginenum test-outputplugin test-output-pacing test-alsa-volume test-alsa-mixer-probe test-mpg123-file-duration test-mpg123-fileinfo test-mpg123-stream-position test-hidpi-scale test-hidpi-startup test-dock-resnap test-playlist-wheel test-skinnedwin-layout test-app-icon test-golden-parity test-charset-repair test-playlist-model test-text-filter test-jtf-search test-ctrlproto test-disk-writer-naming test-vis-redraw test-blur-scope-render test-c-lint test-comment-guard test-ensure-build test-file-length-guard test-intl-generated-sources test-package-recipes test-plugin-linkage test-release-tools
 	./test-xentry
 	./test-util-header
 	./test-xmms-paths
@@ -79,10 +79,25 @@ check: test-bare-launch test-xentry test-util-header test-xmms-paths test-output
 	./test-vis-launch
 	./test-vis-host-toggle
 	./test-vis-host-early-exit
-	@if [ -f "$(top_builddir)/vis/opengl_spectrum/.libs/libopengl_spectrum_vis.so" ]; then \
+	@if [ -f "$(top_builddir)/vis/plugins/opengl_spectrum/.libs/libopengl_spectrum_vis.so" ]; then \
 		./test-vis-opengl; \
 	else \
 		echo "test-vis-opengl: SKIP (EGL visualizer not built)"; \
+	fi
+	./test-christmas-tree-gltf
+	./test-christmas-tree-effects
+	./test-christmas-tree-audio
+	@if [ -f "$(top_builddir)/vis/plugins/christmas_tree/.libs/libchristmas_tree_vis.so" ]; then \
+		./test-christmas-tree-fallback; \
+	else \
+		echo "test-christmas-tree-fallback: SKIP (Christmas Tree visualizer not built)"; \
+	fi
+	@if [ -f "$(top_builddir)/vis/plugins/christmas_tree/.libs/libchristmas_tree_vis.so" ]; then \
+		./test-vis-christmas-tree; \
+		./test-vis-christmas-tree-fallback; \
+	else \
+		echo "test-vis-christmas-tree: SKIP (Christmas Tree visualizer not built)"; \
+		echo "test-vis-christmas-tree-fallback: SKIP (Christmas Tree visualizer not built)"; \
 	fi
 	@if [ -f "$(top_builddir)/Visualization/opengl_spectrum/.libs/libogl_spectrum.so" ]; then \
 		./test-opengl-resize; \
@@ -181,7 +196,7 @@ test-vis-host-plugin: $(srcdir)/test-vis-host-plugin.c $(top_srcdir)/vis/vis_hos
 
 # The player core's vis host plugin registry scan (xmms-classic-ji4.1):
 # fixture modules laid out the way the build tree lays them out, under
-# vis/<plugin>/.libs, plus a garbage file that must be skipped quietly.
+# vis/plugins/<plugin>/.libs, plus a garbage file that must be skipped quietly.
 # A dedicated module for the user-directory scan: it is symlinked into
 # the scratch home's VisClient directory.
 vis-scan-plugins/home/.libs/libhome.so:
@@ -189,26 +204,26 @@ vis-scan-plugins/home/.libs/libhome.so:
 	$(CC) $(CPPFLAGS) $(CFLAGS) -fPIC -shared -o $@ -DFIXTURE_NAME='"Home fixture"' -DFIXTURE_DESCRIPTION='"Home fixture visualizer"' $(srcdir)/fixture-vis-client.c $(LDLIBS)
 
 test-vis-host-plugins: override CPPFLAGS += -DHAVE_CONFIG_H -DBUILD_PLUGIN_DIR=\"$(CURDIR)/vis-scan-plugins\" -DPLUGIN_DIR=\"/nonexistent\" -DSCAN_FIXTURE=\"$(CURDIR)/vis-scan-plugins/home/.libs/libhome.so\"
-test-vis-host-plugins: $(srcdir)/test-vis-host-plugins.c $(top_srcdir)/xmms/vis_host_plugins.c $(top_srcdir)/xmms/vis_host_plugins.h $(top_srcdir)/libxmms/visclient.c $(top_srcdir)/libxmms/visclient.h vis-scan-plugins/vis/alpha/.libs/libalpha.so vis-scan-plugins/vis/zulu/.libs/libzulu.so vis-scan-plugins/vis/broken/.libs/libbroken.so vis-scan-plugins/vis/nosym/.libs/libnosym.so vis-scan-plugins/vis/nosym/.libs/garbage.so vis-scan-plugins/home/.libs/libhome.so
+test-vis-host-plugins: $(srcdir)/test-vis-host-plugins.c $(top_srcdir)/xmms/vis_host_plugins.c $(top_srcdir)/xmms/vis_host_plugins.h $(top_srcdir)/libxmms/visclient.c $(top_srcdir)/libxmms/visclient.h vis-scan-plugins/vis/plugins/alpha/.libs/libalpha.so vis-scan-plugins/vis/plugins/zulu/.libs/libzulu.so vis-scan-plugins/vis/plugins/broken/.libs/libbroken.so vis-scan-plugins/vis/plugins/nosym/.libs/libnosym.so vis-scan-plugins/vis/plugins/nosym/.libs/garbage.so vis-scan-plugins/home/.libs/libhome.so
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-vis-host-plugins.c $(top_srcdir)/xmms/vis_host_plugins.c $(top_srcdir)/libxmms/visclient.c $(LDLIBS) -lgmodule-2.0
 
-vis-scan-plugins/vis/alpha/.libs/libalpha.so:
+vis-scan-plugins/vis/plugins/alpha/.libs/libalpha.so:
 	mkdir -p $(dir $@)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -fPIC -shared -o $@ -DFIXTURE_NAME='"Alpha fixture"' -DFIXTURE_DESCRIPTION='"Alpha fixture visualizer"' $(srcdir)/fixture-vis-client.c $(LDLIBS)
 
-vis-scan-plugins/vis/zulu/.libs/libzulu.so:
+vis-scan-plugins/vis/plugins/zulu/.libs/libzulu.so:
 	mkdir -p $(dir $@)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -fPIC -shared -o $@ -DFIXTURE_NAME='"Zulu fixture"' -DFIXTURE_DESCRIPTION='"Zulu fixture visualizer"' $(srcdir)/fixture-vis-client.c $(LDLIBS)
 
-vis-scan-plugins/vis/broken/.libs/libbroken.so:
+vis-scan-plugins/vis/plugins/broken/.libs/libbroken.so:
 	mkdir -p $(dir $@)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -fPIC -shared -o $@ $(srcdir)/fixture-vis-client-invalid.c $(LDLIBS)
 
-vis-scan-plugins/vis/nosym/.libs/libnosym.so:
+vis-scan-plugins/vis/plugins/nosym/.libs/libnosym.so:
 	mkdir -p $(dir $@)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -fPIC -shared -o $@ $(srcdir)/fixture-vis-client-nosym.c $(LDLIBS)
 
-vis-scan-plugins/vis/nosym/.libs/garbage.so:
+vis-scan-plugins/vis/plugins/nosym/.libs/garbage.so:
 	mkdir -p $(dir $@)
 	echo "this is not a module" > $@
 
@@ -250,7 +265,7 @@ test-vis-launch: $(srcdir)/test-vis-launch.c $(srcdir)/test-vis-server.c $(srcdi
 # host binary driven through the core's lifecycle manager against the
 # scan-fixture modules, with windows asserted on the throwaway Xvfb.
 test-vis-host-toggle: override CPPFLAGS += -DHAVE_CONFIG_H -DXMMS_VIS_BUILD_PATH=\"$(top_builddir)/vis/xmms-vis\"
-test-vis-host-toggle: $(srcdir)/test-vis-host-toggle.c $(srcdir)/test-vis-server.c $(srcdir)/test-vis-server.h $(srcdir)/test-spawn-common.c $(srcdir)/test-spawn-common.h $(srcdir)/test-x11-capture.c $(srcdir)/test-x11-capture.h $(top_srcdir)/xmms/vis_host_lifecycle.c $(top_srcdir)/xmms/vis_host_lifecycle.h $(top_srcdir)/libxmms/configfile.c $(top_srcdir)/libxmms/configfile.h $(top_srcdir)/libxmms/ctrlproto.c $(top_srcdir)/libxmms/ctrlproto.h $(top_builddir)/vis/xmms-vis vis-scan-plugins/vis/alpha/.libs/libalpha.so vis-scan-plugins/vis/zulu/.libs/libzulu.so
+test-vis-host-toggle: $(srcdir)/test-vis-host-toggle.c $(srcdir)/test-vis-server.c $(srcdir)/test-vis-server.h $(srcdir)/test-spawn-common.c $(srcdir)/test-spawn-common.h $(srcdir)/test-x11-capture.c $(srcdir)/test-x11-capture.h $(top_srcdir)/xmms/vis_host_lifecycle.c $(top_srcdir)/xmms/vis_host_lifecycle.h $(top_srcdir)/libxmms/configfile.c $(top_srcdir)/libxmms/configfile.h $(top_srcdir)/libxmms/ctrlproto.c $(top_srcdir)/libxmms/ctrlproto.h $(top_builddir)/vis/xmms-vis vis-scan-plugins/vis/plugins/alpha/.libs/libalpha.so vis-scan-plugins/vis/plugins/zulu/.libs/libzulu.so
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-vis-host-toggle.c $(srcdir)/test-vis-server.c $(srcdir)/test-spawn-common.c $(srcdir)/test-x11-capture.c $(top_srcdir)/xmms/vis_host_lifecycle.c $(top_srcdir)/libxmms/configfile.c $(top_srcdir)/libxmms/ctrlproto.c $(LDLIBS) -lX11 -lXtst -pthread -lm
 
 # Failure handling and bounded teardown (xmms-classic-ji4.2): an
@@ -262,12 +277,42 @@ test-vis-host-early-exit: $(srcdir)/test-vis-host-early-exit.c $(top_srcdir)/xmm
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-vis-host-early-exit.c $(top_srcdir)/xmms/vis_host_lifecycle.c $(top_srcdir)/libxmms/configfile.c $(LDLIBS)
 
 test-vis-opengl: override CPPFLAGS += -DHAVE_CONFIG_H
-test-vis-opengl: override CFLAGS += -DVIS_BINARY=\"$(top_builddir)/vis/xmms-vis\" -DVIS_OPENGL_MODULE=\"$(top_builddir)/vis/opengl_spectrum/.libs/libopengl_spectrum_vis.so\"
+test-vis-opengl: override CFLAGS += -DVIS_BINARY=\"$(top_builddir)/vis/xmms-vis\" -DVIS_OPENGL_MODULE=\"$(top_builddir)/vis/plugins/opengl_spectrum/.libs/libopengl_spectrum_vis.so\"
 test-vis-opengl: $(srcdir)/test-vis-opengl.c $(srcdir)/test-vis-server.c $(srcdir)/test-vis-server.h $(srcdir)/test-spawn-common.c $(srcdir)/test-spawn-common.h $(srcdir)/test-x11-capture.c $(srcdir)/test-x11-capture.h $(top_builddir)/vis/xmms-vis $(top_srcdir)/libxmms/ctrlproto.c
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-vis-opengl.c $(srcdir)/test-vis-server.c $(srcdir)/test-spawn-common.c $(srcdir)/test-x11-capture.c $(top_srcdir)/libxmms/ctrlproto.c $(LDLIBS) -lX11 -lXtst -pthread -lm
 
+test-christmas-tree-gltf: override CPPFLAGS += -DMODEL_PATH=\"$(top_srcdir)/vis/plugins/christmas_tree/assets/christmas_tree.glb\" -I$(top_srcdir)/vis/plugins/christmas_tree -I$(top_srcdir)/vis/plugins/christmas_tree/third_party/cglm/include -I$(top_srcdir)/vis/plugins/christmas_tree/third_party/cgltf
+test-christmas-tree-gltf: $(srcdir)/test-christmas-tree-gltf.c $(top_srcdir)/vis/plugins/christmas_tree/gltf_loader.c $(top_srcdir)/vis/plugins/christmas_tree/gltf_loader.h
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-christmas-tree-gltf.c $(top_srcdir)/vis/plugins/christmas_tree/gltf_loader.c $(LDLIBS) -lm
+
+test-christmas-tree-audio: override CPPFLAGS += -I$(top_srcdir)/vis/plugins/christmas_tree
+test-christmas-tree-audio: $(srcdir)/test-christmas-tree-audio.c $(top_srcdir)/vis/plugins/christmas_tree/audio_analysis.c $(top_srcdir)/vis/plugins/christmas_tree/audio_analysis.h
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-christmas-tree-audio.c $(top_srcdir)/vis/plugins/christmas_tree/audio_analysis.c $(LDLIBS) -lm
+
+test-christmas-tree-effects: override CPPFLAGS += -DMODEL_PATH=\"$(top_srcdir)/vis/plugins/christmas_tree/assets/christmas_tree.glb\" -I$(top_srcdir)/vis/plugins/christmas_tree -I$(top_srcdir)/vis/plugins/christmas_tree/third_party/cglm/include -I$(top_srcdir)/vis/plugins/christmas_tree/third_party/cgltf
+test-christmas-tree-effects: $(srcdir)/test-christmas-tree-effects.c $(top_srcdir)/vis/plugins/christmas_tree/gltf_loader.c $(top_srcdir)/vis/plugins/christmas_tree/gltf_loader.h $(top_srcdir)/vis/plugins/christmas_tree/audio_analysis.c $(top_srcdir)/vis/plugins/christmas_tree/audio_analysis.h $(top_srcdir)/vis/plugins/christmas_tree/scene_effects.c $(top_srcdir)/vis/plugins/christmas_tree/scene_effects.h
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-christmas-tree-effects.c $(top_srcdir)/vis/plugins/christmas_tree/gltf_loader.c $(top_srcdir)/vis/plugins/christmas_tree/audio_analysis.c $(top_srcdir)/vis/plugins/christmas_tree/scene_effects.c $(LDLIBS) -lm
+
+test-christmas-tree-fallback: override CPPFLAGS += -DVIS_CHRISTMAS_TREE_MODULE=\"$(top_builddir)/vis/plugins/christmas_tree/.libs/libchristmas_tree_vis.so\" -DVIS_CHRISTMAS_TREE_ASSET=\"$(top_srcdir)/vis/plugins/christmas_tree/assets/christmas_tree.glb\" -I$(top_srcdir)/vis/plugins/christmas_tree
+test-christmas-tree-fallback: $(srcdir)/test-christmas-tree-fallback.c $(top_srcdir)/vis/plugins/christmas_tree/placeholder.c $(top_srcdir)/vis/plugins/christmas_tree/placeholder.h $(top_srcdir)/vis/plugins/christmas_tree/audio_analysis.c $(top_srcdir)/vis/plugins/christmas_tree/audio_analysis.h $(top_srcdir)/libxmms/visclient.c $(top_srcdir)/libxmms/visclient.h
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-christmas-tree-fallback.c $(top_srcdir)/vis/plugins/christmas_tree/placeholder.c $(top_srcdir)/vis/plugins/christmas_tree/audio_analysis.c $(top_srcdir)/libxmms/visclient.c $(LDLIBS) -lgmodule-2.0 -lm
+
+test-vis-christmas-tree: override CPPFLAGS += -DHAVE_CONFIG_H -DBUILD_PLUGIN_DIR=\"$(top_builddir)\" -DPLUGIN_DIR=\"/nonexistent\" -DVIS_BINARY=\"$(top_builddir)/vis/xmms-vis\" -DVIS_CHRISTMAS_TREE_MODULE=\"$(top_builddir)/vis/plugins/christmas_tree/.libs/libchristmas_tree_vis.so\" -DVIS_CHRISTMAS_TREE_ASSET=\"$(top_srcdir)/vis/plugins/christmas_tree/assets/christmas_tree.glb\"
+test-vis-christmas-tree: $(srcdir)/test-vis-christmas-tree.c $(srcdir)/test-vis-server.c $(srcdir)/test-vis-server.h $(srcdir)/test-spawn-common.c $(srcdir)/test-spawn-common.h $(srcdir)/test-x11-capture.c $(srcdir)/test-x11-capture.h $(top_builddir)/vis/xmms-vis $(top_srcdir)/libxmms/ctrlproto.c $(top_srcdir)/libxmms/visclient.c $(top_srcdir)/xmms/vis_host_plugins.c $(top_srcdir)/xmms/vis_host_plugins.h
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-vis-christmas-tree.c $(srcdir)/test-vis-server.c $(srcdir)/test-spawn-common.c $(srcdir)/test-x11-capture.c $(top_srcdir)/libxmms/ctrlproto.c $(top_srcdir)/libxmms/visclient.c $(top_srcdir)/xmms/vis_host_plugins.c $(LDLIBS) -lgmodule-2.0 -lX11 -lXtst -pthread -lm
+
+test-vis-christmas-tree-fallback: override CPPFLAGS += -DHAVE_CONFIG_H -DVIS_BINARY=\"$(top_builddir)/vis/xmms-vis\" -DVIS_CHRISTMAS_TREE_MODULE=\"$(top_builddir)/vis/plugins/christmas_tree/.libs/libchristmas_tree_vis.so\"
+test-vis-christmas-tree-fallback: $(srcdir)/test-vis-christmas-tree-fallback.c $(srcdir)/test-vis-server.c $(srcdir)/test-vis-server.h $(srcdir)/test-spawn-common.c $(srcdir)/test-spawn-common.h $(srcdir)/test-x11-capture.c $(srcdir)/test-x11-capture.h $(top_builddir)/vis/xmms-vis $(top_srcdir)/libxmms/ctrlproto.c
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-vis-christmas-tree-fallback.c $(srcdir)/test-vis-server.c $(srcdir)/test-spawn-common.c $(srcdir)/test-x11-capture.c $(top_srcdir)/libxmms/ctrlproto.c $(LDLIBS) -lX11 -lXtst -pthread -lm
+
+test-vis-christmas-tree-isolation:
+	@! grep -R -E 'glX|GL/glx\.h|X11/|Xlib\.h|XF86VidMode|MESA_GLX_FX' --exclude-dir=third_party $(top_srcdir)/vis/plugins/christmas_tree --include='*.c' --include='*.h'
+	@if [ -f "$(top_builddir)/vis/plugins/christmas_tree/.libs/libchristmas_tree_vis.so" ]; then \
+		! nm -D --undefined-only "$(top_builddir)/vis/plugins/christmas_tree/.libs/libchristmas_tree_vis.so" | grep -E ' (glX|XOpenDisplay|Xrm|XCreate)'; \
+	fi
+
 test-vis-opengl-isolation:
-	@! grep -R -E 'glX|GL/glx\.h|X11/|Xlib\.h|XF86VidMode|MESA_GLX_FX' $(top_srcdir)/vis/opengl_spectrum --include='*.c' --include='*.h'
+	@! grep -R -E 'glX|GL/glx\.h|X11/|Xlib\.h|XF86VidMode|MESA_GLX_FX' $(top_srcdir)/vis/plugins/opengl_spectrum --include='*.c' --include='*.h'
 	@if [ -f "$(top_builddir)/Visualization/opengl_spectrum/.libs/libogl_spectrum.so" ]; then \
 		nm -D --defined-only "$(top_builddir)/Visualization/opengl_spectrum/.libs/libogl_spectrum.so" | grep -q ' get_vplugin_info$$' || \
 		{ echo "in-process OpenGL plugin is missing get_vplugin_info"; exit 1; }; \
@@ -508,4 +553,4 @@ test-release-tools:
 	$(srcdir)/test-release-tools.sh $(top_srcdir)
 
 clean:
-	rm -rf test-xentry test-util-header test-xmms-paths test-output-core test-output-drain test-output-convert test-filebrowser test-font-load test-equalizer-presets test-eq-preset-incomplete test-equalizer-window test-eq-state test-skinnedwin-chrome test-prefplugin test-prefplugin-poll test-prefplugin-buttons test-prefsclient test-prefs-config test-prefs-launch test-visclient test-vis-launch test-vis-opengl test-opengl-resize test-blur-scope-render test-bitmap-font test-playlist-font-scale test-popup-position test-popup-interaction test-save-dialog mini-wm test-menu-popup test-menu-declaration test-keyboard-shortcuts test-pluginenum test-outputplugin test-output-pacing test-alsa-volume test-alsa-mixer-probe test-mpg123-file-duration test-mpg123-fileinfo test-mpg123-stream-position test-hidpi-scale test-hidpi-startup test-dock-resnap test-playlist-wheel test-skinnedwin-layout test-app-icon test-golden-parity test-charset-repair test-playlist-model test-text-filter test-jtf-search test-ctrlproto test-ctrlsocket-address test-ctrlserver test-ctrlserver-vis test-ctrlserver-registry test-vis-frame test-disk-writer-naming test-vis-redraw test-plugins test-outputplugin-plugins fixture-vis-client.so fixture-vis-client-invalid.so fixture-vis-client-nosym.so test-vis-host-plugin test-vis-host-plugins test-vis-host-plugins-empty vis-scan-plugins vis-scan-plugins-empty test-prefplugin-vis-client test-vis-host-lifecycle test-vis-host-restore test-vis-host-toggle test-vis-host-early-exit
+	rm -rf test-xentry test-util-header test-xmms-paths test-output-core test-output-drain test-output-convert test-filebrowser test-font-load test-equalizer-presets test-eq-preset-incomplete test-equalizer-window test-eq-state test-skinnedwin-chrome test-prefplugin test-prefplugin-poll test-prefplugin-buttons test-prefsclient test-prefs-config test-prefs-launch test-visclient test-vis-launch test-vis-opengl test-opengl-resize test-christmas-tree-gltf test-christmas-tree-effects test-christmas-tree-audio test-christmas-tree-fallback test-vis-christmas-tree test-vis-christmas-tree-fallback test-blur-scope-render test-bitmap-font test-playlist-font-scale test-popup-position test-popup-interaction test-save-dialog mini-wm test-menu-popup test-menu-declaration test-keyboard-shortcuts test-pluginenum test-outputplugin test-output-pacing test-alsa-volume test-alsa-mixer-probe test-mpg123-file-duration test-mpg123-fileinfo test-mpg123-stream-position test-hidpi-scale test-hidpi-startup test-dock-resnap test-playlist-wheel test-skinnedwin-layout test-app-icon test-golden-parity test-charset-repair test-playlist-model test-text-filter test-jtf-search test-ctrlproto test-ctrlsocket-address test-ctrlserver test-ctrlserver-vis test-ctrlserver-registry test-vis-frame test-disk-writer-naming test-vis-redraw test-plugins test-outputplugin-plugins fixture-vis-client.so fixture-vis-client-invalid.so fixture-vis-client-nosym.so test-vis-host-plugin test-vis-host-plugins test-vis-host-plugins-empty vis-scan-plugins vis-scan-plugins-empty test-prefplugin-vis-client test-vis-host-lifecycle test-vis-host-restore test-vis-host-toggle test-vis-host-early-exit

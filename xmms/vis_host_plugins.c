@@ -80,11 +80,12 @@ static void scan_dir(const gchar *dirname)
 	g_dir_close(dir);
 }
 
-/* The build tree lays vis client modules out as vis/<plugin>/.libs,
- * mirroring how pluginenum.c scans the rest of the tree. */
+/* The build tree lays vis host plugins out as
+ * vis/plugins/<plugin>/.libs, mirroring how pluginenum.c scans the rest
+ * of the tree. */
 static void scan_build_tree(void)
 {
-	GDir *dir = g_dir_open(BUILD_PLUGIN_DIR "/vis", 0, NULL);
+	GDir *dir = g_dir_open(BUILD_PLUGIN_DIR "/vis/plugins", 0, NULL);
 	const gchar *name;
 
 	if (!dir)
@@ -95,8 +96,8 @@ static void scan_build_tree(void)
 
 		if (!strcmp(name, ".") || !strcmp(name, ".."))
 			continue;
-		libs = g_build_filename(BUILD_PLUGIN_DIR, "vis", name,
-					".libs", NULL);
+		libs = g_build_filename(BUILD_PLUGIN_DIR, "vis", "plugins",
+					name, ".libs", NULL);
 		scan_dir(libs);
 		g_free(libs);
 	}

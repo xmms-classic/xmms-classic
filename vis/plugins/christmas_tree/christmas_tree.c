@@ -1,0 +1,286 @@
+/*  XMMS - Cross-platform multimedia player
+ *
+ *  This program is free software; you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation; either version 2 of the License, or
+ *  (at your option) any later version.
+ */
+#include "config.h"
+
+#include <string.h>
+
+#include "libxmms/visclient.h"
+#include "libxmms/xmms_paths.h"
+#include "xmms/i18n.h"
+#include "audio_analysis.h"
+#include "direct_gl.h"
+#include "gltf_loader.h"
+#include "placeholder.h"
+#include "placeholder_gl.h"
+#include "vis_plugin_egl.h"
+
+#define DEFAULT_WIDTH 960
+#define DEFAULT_HEIGHT 720
+#define DEFAULT_REFRESH_MS 16
+#define MAX_RENDER_WIDTH 1920
+#define MAX_RENDER_HEIGHT 1080
+
+typedef enum
+{
+	RENDER_CPU_PLACEHOLDER,
+	RENDER_DIRECT_GL,
+	RENDER_OFFSCREEN_EGL
+} ChristmasRenderMode;
+
+static XmmsVisClientHost *host;
+static ChristmasModel *model;
+static ChristmasAudioAnalysis analysis;
+static VisPluginEgl offscreen;
+static ChristmasRenderMode mode = RENDER_CPU_PLACEHOLDER;
+static gboolean host_gl;
+static gboolean present_warned;
+static gboolean resize_warned;
+static guint8 *placeholder_pixels;
+static guint placeholder_width;
+static guint placeholder_height;
+static gint64 last_render;
+
+static gchar *model_path(void)
+{
+	return g_build_filename(XMMS_DATA_DIR, "christmas_tree",
+				"christmas_tree.glb", NULL);
+}
+
+static gboolean host_has_gl(const XmmsVisClientHost *client_host)
+{
+	return client_host &&
+	       client_host->size >=
+		       G_STRUCT_OFFSET(XmmsVisClientHost, gl_available) +
+			       sizeof (client_host->gl_available) &&
+	       client_host->gl_available;
+}
+
+static gboolean host_make_current(void)
+{
+	if (!host || host->size < G_STRUCT_OFFSET(XmmsVisClientHost,
+						   make_gl_current) +
+					   sizeof (host->make_gl_current) ||
+	    !host->make_gl_current)
+		return FALSE;
+	return host->make_gl_current(host->user_data);
+}
+
+static void current_size(guint *width, guint *height)
+{
+	guint target_width = *width;
+	guint target_height = *height;
+
+	if (host &&
+	    host->size >= G_STRUCT_OFFSET(XmmsVisClientHost, get_size) +
+			    sizeof (host->get_size) &&
+	    host->get_size)
+		host->get_size(host->user_data, &target_width, &target_height);
+	if (target_width == 0)
+		target_width = *width;
+	if (target_height == 0)
+		target_height = *height;
+	*width = CLAMP(target_width, 1, MAX_RENDER_WIDTH);
+	*height = CLAMP(target_height, 1, MAX_RENDER_HEIGHT);
+}
+
+static void update_analysis(const XmmsVisClientFrame *frame)
+{
+	gboolean valid;
+	gint64 now = g_get_monotonic_time();
+	gdouble seconds = (now - last_render) / 1000000.0;
+
+	last_render = now;
+	valid = frame &&
+		(frame->flags & XMMS_VIS_CLIENT_FRAME_VALID) &&
+		frame->freq[0] && frame->freq_bins;
+	christmas_audio_analysis_update(&analysis,
+					valid ? frame->freq[0] : NULL,
+					valid ? frame->freq_bins : 0,
+					valid, seconds);
+}
+
+static void present_pixels(const guint8 *pixels, guint width, guint height)
+{
+	if (!host || !host->present_rgba || !pixels || width == 0 ||
+	    height == 0)
+		return;
+	if (!host->present_rgba(host->user_data, pixels, width, height,
+				width * 4) &&
+	    !present_warned)
+	{
+		g_warning("xmms-vis rejected a Christmas Tree frame");
+		present_warned = TRUE;
+	}
+}
+
+static void render_placeholder_buffer(void)
+{
+	guint width = placeholder_width ? placeholder_width : DEFAULT_WIDTH;
+	guint height = placeholder_height ? placeholder_height :
+					    DEFAULT_HEIGHT;
+	guint8 *pixels;
+
+	current_size(&width, &height);
+	if (!placeholder_pixels || width != placeholder_width ||
+	    height != placeholder_height)
+	{
+		pixels = g_try_realloc(placeholder_pixels,
+				       (gsize) width * height * 4);
+		if (!pixels)
+			return;
+		placeholder_pixels = pixels;
+		placeholder_width = width;
+		placeholder_height = height;
+	}
+	christmas_placeholder_fill(placeholder_pixels, width, height,
+				   width * 4, &analysis);
+	present_pixels(placeholder_pixels, width, height);
+}
+
+static gboolean christmas_init(XmmsVisClientHost *client_host)
+{
+	GError *error = NULL;
+	gchar *path;
+
+	if (!client_host || !client_host->present_rgba)
+		return FALSE;
+	host = client_host;
+	christmas_audio_analysis_init(&analysis);
+	last_render = g_get_monotonic_time();
+	present_warned = FALSE;
+	resize_warned = FALSE;
+	path = model_path();
+	model = christmas_model_load(path, &error);
+	if (!model)
+	{
+		g_warning("Christmas Tree: %s; using CPU placeholder",
+			  error ? error->message : "model unavailable");
+		if (error)
+			g_error_free(error);
+	}
+	g_free(path);
+	host_gl = host_has_gl(client_host);
+	if (!model)
+		mode = RENDER_CPU_PLACEHOLDER;
+	else if (host_gl)
+		mode = RENDER_DIRECT_GL;
+	else
+	{
+		guint width = client_host->width ? client_host->width :
+						   DEFAULT_WIDTH;
+		guint height = client_host->height ? client_host->height :
+						     DEFAULT_HEIGHT;
+
+		current_size(&width, &height);
+		if (vis_plugin_egl_start(&offscreen, width, height))
+			mode = RENDER_OFFSCREEN_EGL;
+		else
+		{
+			g_warning("Christmas Tree: offscreen EGL unavailable; "
+				  "using CPU placeholder");
+			mode = RENDER_CPU_PLACEHOLDER;
+		}
+	}
+	return TRUE;
+}
+
+static void christmas_cleanup(void)
+{
+	if (mode == RENDER_OFFSCREEN_EGL)
+	{
+		christmas_direct_gl_cleanup();
+		christmas_placeholder_gl_cleanup();
+		vis_plugin_egl_stop(&offscreen);
+	}
+	else if (host_gl && host_make_current())
+	{
+		christmas_direct_gl_cleanup();
+		christmas_placeholder_gl_cleanup();
+	}
+	g_free(placeholder_pixels);
+	placeholder_pixels = NULL;
+	placeholder_width = 0;
+	placeholder_height = 0;
+	christmas_model_free(model);
+	model = NULL;
+	host = NULL;
+	host_gl = FALSE;
+	mode = RENDER_CPU_PLACEHOLDER;
+	present_warned = FALSE;
+	resize_warned = FALSE;
+	christmas_audio_analysis_init(&analysis);
+}
+
+static void christmas_render(const XmmsVisClientFrame *frame)
+{
+	guint width;
+	guint height;
+
+	if (!host)
+		return;
+	update_analysis(frame);
+	if (mode != RENDER_OFFSCREEN_EGL)
+	{
+		render_placeholder_buffer();
+		return;
+	}
+	width = offscreen.width;
+	height = offscreen.height;
+	current_size(&width, &height);
+	if ((width != offscreen.width || height != offscreen.height) &&
+	    !vis_plugin_egl_resize(&offscreen, width, height) &&
+	    !resize_warned)
+	{
+		g_warning("Christmas Tree: could not resize offscreen surface");
+		resize_warned = TRUE;
+	}
+	christmas_direct_gl_render(model, &analysis);
+	if (!vis_plugin_egl_read(&offscreen, TRUE))
+	{
+		g_warning("Christmas Tree: offscreen readback failed; "
+			  "using CPU placeholder");
+		render_placeholder_buffer();
+		return;
+	}
+	present_pixels(offscreen.pixels, offscreen.width, offscreen.height);
+}
+
+static void christmas_render_gl(const XmmsVisClientFrame *frame)
+{
+	if (!host)
+		return;
+	update_analysis(frame);
+	if (model)
+		christmas_direct_gl_render(model, &analysis);
+	else
+		christmas_placeholder_gl_render(&analysis);
+}
+
+const XmmsVisClient *xmms_vis_client_info(void)
+{
+	static XmmsVisClient christmas = {
+		.abi_version = XMMS_VIS_CLIENT_ABI_VERSION,
+		.size = sizeof (christmas),
+		.name = NULL,
+		.description = NULL,
+		.width = DEFAULT_WIDTH,
+		.height = DEFAULT_HEIGHT,
+		.refresh_ms = DEFAULT_REFRESH_MS,
+		.wants = XMMS_VIS_CLIENT_WANT_FREQ,
+		.pcm_channels = 1,
+		.freq_channels = 1,
+		.init = christmas_init,
+		.cleanup = christmas_cleanup,
+		.render = christmas_render,
+		.render_gl = christmas_render_gl,
+	};
+
+	christmas.name = _("Christmas Tree");
+	christmas.description = _("3D Christmas tree visualization");
+	return &christmas;
+}

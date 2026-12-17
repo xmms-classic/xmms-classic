@@ -1,6 +1,6 @@
 AUTOMAKE_OPTIONS = foreign
 
-SUBDIRS = intl libxmms xmms Output Input Effect General Visualization wmxmms prefs vis vis/opengl_spectrum po
+SUBDIRS = intl libxmms xmms Output Input Effect General Visualization wmxmms prefs vis vis/plugins po
 
 bin_SCRIPTS = xmms-config
 
@@ -21,15 +21,21 @@ EXTRA_DIST = \
 	CODE_OF_CONDUCT.md \
 	CONTRIBUTING.md \
 	CONTRIBUTORS.md \
+	GLOSSARY.md \
 	README.md \
 	SECURITY.md \
+	docs/ARCHITECTURE.md \
+	docs/adr/0009-vis-host-plugin-layout.md \
+	docs/architecture/README.md \
 	docs/architecture/build-and-test.md \
+	docs/architecture/vis-client-abi.md \
 	docs/history/unpublished-fork-drafts.md \
 	docs/images/README.md \
 	docs/images/xmms.png \
 	docs/manual.md \
 	docs/releases.md \
 	docs/smoke-checklist.md \
+	docs/vis-host-plugins.md \
 	mkinstalldirs \
 	packaging/debian/control \
 	packaging/debian/xmms-classic.lintian-overrides \
@@ -138,6 +144,12 @@ EXTRA_DIST = \
 	tests/test-visclient.c \
 	tests/test-vis-launch.c \
 	tests/test-vis-opengl.c \
+	tests/test-christmas-tree-gltf.c \
+	tests/test-christmas-tree-effects.c \
+	tests/test-christmas-tree-audio.c \
+	tests/test-christmas-tree-fallback.c \
+	tests/test-vis-christmas-tree.c \
+	tests/test-vis-christmas-tree-fallback.c \
 	tests/test-opengl-resize.c \
 	tests/test-blur-scope-render.c \
 	tests/test-opengl-quit.sh \

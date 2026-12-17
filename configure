@@ -28051,7 +28051,7 @@ subdirs="$subdirs libxmms"
 ac_config_commands="$ac_config_commands po-directories"
 
 
-ac_config_files="$ac_config_files Makefile xmms-classic.1 wmxmms.1 xmms-config xmms/Makefile xmms/defskin/Makefile Output/Makefile Output/core/Makefile Output/disk_writer/Makefile Output/alsa/Makefile Input/Makefile Input/wav/Makefile Input/mpg123/Makefile Input/mikmod/Makefile Input/cdaudio/Makefile Input/tonegen/Makefile Input/vorbis/Makefile Effect/Makefile Effect/voice/Makefile Effect/echo_plugin/Makefile Effect/stereo_plugin/Makefile General/Makefile General/ir/Makefile General/joystick/Makefile General/song_change/Makefile Visualization/Makefile Visualization/blur_scope/Makefile Visualization/sanalyzer/Makefile Visualization/opengl_spectrum/Makefile wmxmms/Makefile prefs/Makefile vis/Makefile vis/opengl_spectrum/Makefile po/Makefile.in intl/Makefile"
+ac_config_files="$ac_config_files Makefile xmms-classic.1 wmxmms.1 xmms-config xmms/Makefile xmms/defskin/Makefile Output/Makefile Output/core/Makefile Output/disk_writer/Makefile Output/alsa/Makefile Input/Makefile Input/wav/Makefile Input/mpg123/Makefile Input/mikmod/Makefile Input/cdaudio/Makefile Input/tonegen/Makefile Input/vorbis/Makefile Effect/Makefile Effect/voice/Makefile Effect/echo_plugin/Makefile Effect/stereo_plugin/Makefile General/Makefile General/ir/Makefile General/joystick/Makefile General/song_change/Makefile Visualization/Makefile Visualization/blur_scope/Makefile Visualization/sanalyzer/Makefile Visualization/opengl_spectrum/Makefile wmxmms/Makefile prefs/Makefile vis/Makefile vis/plugins/Makefile vis/plugins/opengl_spectrum/Makefile vis/plugins/christmas_tree/Makefile po/Makefile.in intl/Makefile"
 
 ac_config_commands="$ac_config_commands default"
 
@@ -28842,7 +28842,9 @@ do
     "wmxmms/Makefile") CONFIG_FILES="$CONFIG_FILES wmxmms/Makefile" ;;
     "prefs/Makefile") CONFIG_FILES="$CONFIG_FILES prefs/Makefile" ;;
     "vis/Makefile") CONFIG_FILES="$CONFIG_FILES vis/Makefile" ;;
-    "vis/opengl_spectrum/Makefile") CONFIG_FILES="$CONFIG_FILES vis/opengl_spectrum/Makefile" ;;
+    "vis/plugins/Makefile") CONFIG_FILES="$CONFIG_FILES vis/plugins/Makefile" ;;
+    "vis/plugins/opengl_spectrum/Makefile") CONFIG_FILES="$CONFIG_FILES vis/plugins/opengl_spectrum/Makefile" ;;
+    "vis/plugins/christmas_tree/Makefile") CONFIG_FILES="$CONFIG_FILES vis/plugins/christmas_tree/Makefile" ;;
     "po/Makefile.in") CONFIG_FILES="$CONFIG_FILES po/Makefile.in" ;;
     "intl/Makefile") CONFIG_FILES="$CONFIG_FILES intl/Makefile" ;;
     "default") CONFIG_COMMANDS="$CONFIG_COMMANDS default" ;;

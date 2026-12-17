@@ -252,6 +252,7 @@ Output/          output plugins
 Effect/          effect plugins
 General/         general plugins
 Visualization/   visualization plugins
+vis/             vis client host and vis host plugins (vis/plugins/<name>)
 wmxmms/          the Window Maker dock app
 tests/           the regression suite behind make check
 packaging/       Debian packaging and the desktop entry
@@ -269,6 +270,9 @@ together and where to start reading.
   preferences, plugins and command-line options
 - [Architecture](docs/architecture/README.md): UI, audio pipeline, plugin
   system, remote control, playlist and streaming, build and tests
+- [Vis host plugin developer guide](docs/vis-host-plugins.md): vis host plugin
+  ABI and lifecycle, layout, audio frames, direct GL and EGL/CPU fallback
+  tiers, Blender-to-glTF assets, discovery, and testing
 - [Skin format reference](docs/architecture/skins.md): what a skin can contain
 - [Changelog](CHANGELOG.md)
 - [Release process](docs/releases.md)

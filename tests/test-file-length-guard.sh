@@ -60,7 +60,7 @@ expect_fail()
 dir=$(mktemp -d)
 trap 'rm -rf "$dir"' EXIT INT TERM
 
-mkdir -p "$dir/intl"
+mkdir -p "$dir/intl" "$dir/third_party/vendor"
 
 awk 'BEGIN { for (i = 1; i <= 500; i++) printf "int v%d = %d;\n", i, i }' \
 	> "$dir/at-limit.c"
@@ -75,6 +75,8 @@ awk 'BEGIN { for (i = 1; i <= 300; i++) printf "int s%d = %d;\n", i, i }' \
 awk 'BEGIN { for (i = 1; i <= 701; i++) printf "int x%d = %d;\n", i, i }' \
 	> "$dir/intl/big.c"
 
+awk 'BEGIN { for (i = 1; i <= 700; i++) printf "int t%d = %d;\n", i, i }' \
+	> "$dir/third_party/vendor/big.h"
 printf 'grandfathered.c\t600\n' > "$dir/base-ok.tsv"
 printf 'grandfathered-grown.c\t600\n' > "$dir/base-cap.tsv"
 printf 'over-limit.c\t500\n' > "$dir/base-limit.tsv"
@@ -94,6 +96,8 @@ expect_fail "baseline entry for a file that shrank below the limit is stale" \
 	--baseline base-stale.tsv shrunk.c
 expect_pass "intl/ sources are out of scope" \
 	--baseline base-ok.tsv intl/big.c
+expect_pass "third_party vendored sources are out of scope" \
+	--baseline base-ok.tsv third_party/vendor/big.h
 expect_pass "a missing baseline file leaves every file on its own" \
 	--baseline missing.tsv at-limit.c
 

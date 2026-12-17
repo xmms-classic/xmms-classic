@@ -13,7 +13,8 @@ and dependency rules, start with [docs/ARCHITECTURE.md](../ARCHITECTURE.md).
 | [Processing pipeline](processing-pipeline.md) | End-to-end PCM path, plugin roles, threading, visualization side-channel |
 | [Plugin system](plugin-system.md) | Discovery, loading, vtables, enable/disable lifecycle |
 | [External control](external-control.md) | libxmms, wmxmms, General plugins, control socket clients |
-| [Vis client ABI](vis-client-abi.md) | `xmms-vis` host, frame polling, thin visualizer ABI |
+| [Vis client ABI](vis-client-abi.md) | `xmms-vis` host, frame polling, thin ABI, vis host plugin layout and assets |
+| [Vis host plugin developer guide](../vis-host-plugins.md) | Building, rendering, packaging, and testing a vis host plugin with the OpenGL Spectrum and Christmas Tree examples |
 | [Playlist and streaming](playlist-and-streaming.md) | Get-info thread, lazy metadata, HTTP/Icecast inside Input plugins |
 | [Build and test](build-and-test.md) | Autotools layout, `make check`, packaging, CI |
 | [Skins](skins.md) | Hard requirements for WinAmp 2 / XMMS skin files (artists + developers) |
@@ -31,6 +32,7 @@ Output/               Output plugins (PCM → device / file)
 Output/core/          Shared ring, worker loop, effect stage, conversion helper
 Effect/               Effect plugins (in-place PCM transforms)
 Visualization/        Vis plugins    (PCM / spectrum renderers)
+vis/                  Vis client host runtime and vis host plugin sources (vis/plugins/<name>)
 General/              General plugins (IR, joystick, song change; not on PCM path)
 wmxmms/               Dockapp client (libxmms remote API)
 tests/                Regression suite (make check)
@@ -55,6 +57,7 @@ feeds Visualization and the built-in analyzer/scope.**
 | Get the system view first | [System overview](../ARCHITECTURE.md) |
 | Learn the desktop UI | [UI interaction](ui-interaction.md) → [processing pipeline](processing-pipeline.md) |
 | Write or debug a plugin | [Plugin system](plugin-system.md) → pipeline or [external control](external-control.md) for General |
+| Write a vis host plugin | [Vis host plugin developer guide](../vis-host-plugins.md) |
 | Drive XMMS from another program | [External control](external-control.md) |
 | Understand playlist titles / HTTP URLs | [Playlist and streaming](playlist-and-streaming.md) |
 | Understand double size or skinned window sizing | [Skinned windows](skinned-windows.md), [ADR-0008](../adr/0008-baseline-relative-skin-scale.md) |

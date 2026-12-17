@@ -61,6 +61,10 @@ autom4te.cache/
 /tests/test-visclient
 /tests/test-vis-launch
 /tests/test-vis-opengl
+/tests/test-christmas-tree-gltf
+/tests/test-christmas-tree-audio
+/tests/test-christmas-tree-effects
+/tests/test-vis-christmas-tree
 /tests/test-opengl-resize
 /tests/fixture-vis-client.so
 /tests/test-golden-parity
