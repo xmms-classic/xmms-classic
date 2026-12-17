@@ -208,9 +208,35 @@ static void test_invalid_frame_idle_and_transitions(void)
 	}
 }
 
+static void test_desk_spectrum(void)
+{
+	ChristmasAudioAnalysis audio;
+	gint16 bins[CHRISTMAS_AUDIO_BINS] = { 0 };
+
+	christmas_audio_analysis_init(&audio);
+	bins[19] = 1024;
+	bins[20] = 512;
+	bins[27] = 2048;
+	bins[254] = 8192;
+	christmas_audio_analysis_update(&audio, bins, G_N_ELEMENTS(bins), TRUE, 0.016);
+	g_assert_cmpfloat_with_epsilon(audio.meters[7], 0.375f, 0.001f);
+	g_assert_cmpfloat_with_epsilon(audio.meters[8], 0.5f, 0.001f);
+	g_assert_cmpfloat_with_epsilon(audio.meters[15], 0.75f, 0.001f);
+	g_assert_cmpfloat(audio.meters[9], ==, 0);
+	christmas_audio_analysis_update(&audio, bins, 20, TRUE, 0.032);
+	g_assert_cmpfloat_with_epsilon(audio.meters[7], 0.375f, 0.001f);
+	g_assert_cmpfloat_with_epsilon(audio.meters[8], 0.42f, 0.001f);
+	christmas_audio_analysis_update(&audio, NULL, 0, FALSE, 0.016);
+	g_assert_cmpfloat_with_epsilon(audio.meters[8], 0.38f, 0.001f);
+	settle_silence(&audio, 30);
+	for (guint i = 0; i < CHRISTMAS_METER_BANDS; i++)
+		g_assert_cmpfloat(audio.meters[i], ==, 0);
+}
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
+	g_test_add_func("/christmas-tree/audio/desk-spectrum", test_desk_spectrum);
 	g_test_add_func("/christmas-tree/audio/band-assignment",
 			test_band_assignment);
 	g_test_add_func("/christmas-tree/audio/beat-onset",

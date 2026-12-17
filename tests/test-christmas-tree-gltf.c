@@ -30,7 +30,6 @@ static void test_loads_committed_model(void)
 	guint ornament_anchors = 0;
 	gboolean green = FALSE;
 	gboolean brown = FALSE;
-	gboolean snow = FALSE;
 	gboolean emissive_star = FALSE;
 	gboolean red = FALSE;
 	gboolean blue = FALSE;
@@ -80,9 +79,6 @@ static void test_loads_committed_model(void)
 			green = TRUE;
 		if (base[0] > base[1] && base[0] > base[2])
 			brown = TRUE;
-		if (base[0] > 0.65f && base[1] > 0.7f && base[2] > 0.75f &&
-		    base[2] >= base[0])
-			snow = TRUE;
 		if (emissive[0] > 0.3f && emissive[0] > emissive[2] * 2.0f)
 			emissive_star = TRUE;
 		if (base[0] > base[1] + 0.25f && base[0] > base[2] + 0.25f)
@@ -92,7 +88,6 @@ static void test_loads_committed_model(void)
 	}
 	g_assert_true(green);
 	g_assert_true(brown);
-	g_assert_true(snow);
 	g_assert_true(emissive_star);
 	g_assert_true(red);
 	g_assert_true(blue);
@@ -139,6 +134,8 @@ static void test_gifts_clear_rotating_branches(void)
 	GError *error = NULL;
 	ChristmasModel *model = christmas_model_load(MODEL_PATH, &error);
 	gfloat radius = 0;
+	gfloat floor_y = -G_MAXFLOAT;
+	gfloat stand_y = G_MAXFLOAT;
 	guint gifts = 0;
 
 	g_assert_no_error(error);
@@ -146,22 +143,29 @@ static void test_gifts_clear_rotating_branches(void)
 	{
 		const ChristmasPrimitive *p = &model->primitives[i];
 
-		if (!g_str_has_prefix(p->name, "Fir"))
-			continue;
+		g_assert_cmpstr(p->name, !=, "Base");
+		g_assert_cmpstr(p->name, !=, "Plinth");
 		for (guint j = 0; j < p->vertex_count; j++)
 		{
 			const gfloat *v = &p->positions[j * 3];
 
-			radius = fmaxf(radius, hypotf(v[0], v[2]));
+			if (g_str_has_prefix(p->name, "Fir"))
+				radius = fmaxf(radius, hypotf(v[0], v[2]));
+			else if (g_str_equal(p->name, "Boards"))
+				floor_y = MAX(floor_y, v[1]);
+			else if (g_str_equal(p->name, "Stand"))
+				stand_y = MIN(stand_y, v[1]);
 		}
 	}
 	g_assert_cmpfloat(radius, >, 0);
+	g_assert_cmpfloat_with_epsilon(stand_y, floor_y, 0.001f);
 	for (guint i = 0; i < model->primitive_count; i++)
 	{
 		const ChristmasPrimitive *p = &model->primitives[i];
 		gfloat x = 0;
 		gfloat z = 0;
 		gfloat distance;
+		gfloat bottom = G_MAXFLOAT;
 
 		if (!g_str_has_prefix(p->name, "GiftPaper"))
 			continue;
@@ -169,8 +173,10 @@ static void test_gifts_clear_rotating_branches(void)
 		for (guint j = 0; j < p->vertex_count; j++)
 		{
 			x += p->positions[j * 3];
+			bottom = MIN(bottom, p->positions[j * 3 + 1]);
 			z += p->positions[j * 3 + 2];
 		}
+		g_assert_cmpfloat_with_epsilon(bottom, floor_y, 0.001f);
 		/* The entire box must lie beyond a tangent to the swept circle. */
 		distance = hypotf(x, z);
 		for (guint j = 0; j < p->vertex_count; j++)

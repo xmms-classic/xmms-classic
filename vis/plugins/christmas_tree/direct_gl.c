@@ -23,7 +23,6 @@ static GLuint scene_program;
 static GLint mvp_location;
 static GLint angle_location;
 static GLint metal_location;
-static GLint snow_base_location;
 static GLint party_location;
 static GLint surface_location;
 static GLint sprite_location;
@@ -56,7 +55,6 @@ static gboolean create_scene_program(void)
 		return FALSE;
 	angle_location = glGetUniformLocation(scene_program, "angle");
 	metal_location = glGetUniformLocation(scene_program, "metal");
-	snow_base_location = glGetUniformLocation(scene_program, "snow_base");
 	party_location = glGetUniformLocation(scene_program, "party");
 	surface_location = glGetUniformLocation(scene_program, "surface");
 	sprite_location = glGetUniformLocation(scene_program, "sprite");
@@ -187,7 +185,6 @@ static void scene_matrix(gfloat aspect, mat4 mvp)
 	if (aspect < REFERENCE_ASPECT)
 		vfov = 2.0f * atanf(tanf(vfov * 0.5f) *
 				    (REFERENCE_ASPECT / aspect));
-	/* Fit the snowfall volume so 16-bit depth buffers resolve the trim. */
 	glm_perspective(vfov, aspect, 2.0f, 16.0f, projection);
 	glm_lookat(eye, center, up, view);
 	glm_mat4_mul(projection, view, mvp);
@@ -212,6 +209,7 @@ static void draw_scene_meshes(const ChristmasModel *model, mat4 view,
 	guint i;
 	mat4 santa, scratch, elf_a, elf_b;
 	gfloat sway = sinf(audio->time * 2.6f);
+	gfloat mirror_angle = fmod(audio->time * 0.32, 2 * G_PI);
 	gfloat nod = 0.075f * audio->beat_surge;
 
 	glm_translate_to(view, (vec3) { 0.045f * sway, -nod, 0 }, santa);
@@ -219,7 +217,7 @@ static void draw_scene_meshes(const ChristmasModel *model, mat4 view,
 			 scratch);
 	glm_translate_to(view, (vec3) { 0, nod + 0.023f * sway, 0 }, elf_a);
 	glm_translate_to(view, (vec3) { 0, nod - 0.023f * sway, 0 }, elf_b);
-	glUniform4f(party_location, audio->time, audio->bass, audio->treble,
+	glUniform4f(party_location, audio->time, mirror_angle, audio->treble,
 		    audio->beat_surge);
 	glUniform1i(sprite_location, 0);
 	for (i = 0; i < gpu_primitive_count; i++)
@@ -247,16 +245,10 @@ static void draw_scene_meshes(const ChristmasModel *model, mat4 view,
 		case TIMBER: surface = 2; break;
 		case FLOOR_BOARDS: surface = 3; break;
 		case METER:
-		{
-			gfloat x = gpu->pivot[0];
-			gfloat band = x < 3.1f ? audio->bass :
-				(x < 3.85f ? audio->mid : audio->treble);
-			gfloat wave = sinf(x * 15 + audio->time * 4);
-
 			surface = 4;
-			level = 0.16f + 0.07f * wave + band * (0.69f + 0.22f * wave);
+			level = gpu->meter < CHRISTMAS_METER_BANDS ?
+				audio->meters[gpu->meter] : 0;
 			break;
-		}
 		default: break;
 		}
 
@@ -265,7 +257,6 @@ static void draw_scene_meshes(const ChristmasModel *model, mat4 view,
 				material->base_color[j] * glow;
 		glUniform1f(angle_location, gpu->part == FIR ? angle : 0);
 		glUniform1f(metal_location, material->metallic);
-		glUniform1i(snow_base_location, gpu->snow_base);
 		glUniform1i(surface_location, surface);
 		glUniform4f(base_color_location, material->base_color[0],
 			    material->base_color[1], material->base_color[2], level);
@@ -367,10 +358,12 @@ static void draw_lights(const ChristmasModel *model, mat4 view, mat4 rotation,
 			vec3 gold = { 1.0f, 0.63f, 0.12f };
 			gfloat pulse = audio->star_pulse + 0.4f * audio->beat_surge;
 
-			glm_vec3_copy(gpu->pivot, position);
-			position[2] += 0.14f;
+			glm_mat4_mulv3(rotation, gpu->pivot, 1, position);
+			/* The star's points cross the glow plane as they turn. */
+			glDisable(GL_DEPTH_TEST);
 			draw_glow(view, position, gold, 0.58f + 0.38f * pulse,
 				  0.52f + pulse);
+			glEnable(GL_DEPTH_TEST);
 		}
 		else if (gpu->ornament && gpu->material_index < model->material_count)
 		{
