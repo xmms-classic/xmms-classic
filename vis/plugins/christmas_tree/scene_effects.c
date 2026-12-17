@@ -40,7 +40,7 @@ void christmas_effects_init(ChristmasEffects *effects,
 		max_x = model->max[0] + 1.2f;
 		min_z = model->min[2] - 0.8f;
 		max_z = model->max[2] + 1.0f;
-		min_y = model->min[1] - 0.1f;
+		min_y = model->min[1] - 2.0f;
 		max_y = model->max[1] + 1.6f;
 		for (i = 0; i < model->anchor_count; i++)
 			if (g_str_has_prefix(model->anchors[i].name,
@@ -67,10 +67,9 @@ void christmas_effects_init(ChristmasEffects *effects,
 				(max_z - min_z);
 		flake->top_y = max_y;
 		flake->fall_range = max_y - min_y;
-		flake->speed = 0.35f +
-			(gfloat) g_rand_double_range(random, 0.0, 0.55);
-		flake->size = 0.018f +
-			(gfloat) g_rand_double_range(random, 0.0, 0.025);
+		flake->speed = 0.21f +
+			(gfloat) g_rand_double_range(random, 0.0, 0.39);
+		flake->size = (gfloat) g_rand_double_range(random, 0.011, 0.030);
 		flake->phase = (gfloat) g_rand_double_range(random, 0.0,
 							      G_PI * 2.0);
 	}
@@ -95,7 +94,7 @@ void christmas_effects_init(ChristmasEffects *effects,
 		memcpy(light->color, light_palette[palette_index],
 		       sizeof (light->color));
 		light->phase = (gfloat) count * 2.399f;
-		light->scale = 0.072f;
+		light->scale = 0.22f;
 		count++;
 	}
 }
@@ -110,13 +109,14 @@ void christmas_effects_free(ChristmasEffects *effects)
 	memset(effects, 0, sizeof (*effects));
 }
 
-static void append_vertex(gfloat *vertex, gfloat x, gfloat y, gfloat z)
+static void append_vertex(gfloat *vertex, gfloat x, gfloat y, gfloat z,
+			  gfloat u, gfloat v)
 {
 	vertex[0] = x;
 	vertex[1] = y;
 	vertex[2] = z;
-	vertex[3] = 0.0f;
-	vertex[4] = 0.0f;
+	vertex[3] = u;
+	vertex[4] = v;
 	vertex[5] = 1.0f;
 }
 
@@ -132,8 +132,7 @@ void christmas_effects_update(ChristmasEffects *effects,
 	for (i = 0; i < effects->snowflake_count; i++)
 	{
 		const ChristmasSnowflake *flake = &effects->snowflakes[i];
-		gfloat fall = time * flake->speed *
-			(0.45f + animation->snow_speed * 0.9f);
+		gfloat fall = time * flake->speed;
 		gfloat y = flake->top_y -
 			fmodf(fall + flake->phase * flake->fall_range,
 			      flake->fall_range);
@@ -141,28 +140,27 @@ void christmas_effects_update(ChristmasEffects *effects,
 			sinf(time * 0.7f + flake->phase) * 0.22f;
 		gfloat z = flake->base_z +
 			cosf(time * 0.5f + flake->phase) * 0.08f;
-		gfloat size = flake->size *
-			(1.0f + 0.35f * animation->beat_surge);
+		gfloat size = flake->size;
 		gfloat *vertex = &effects->snow_vertices[
 			i * CHRISTMAS_SNOW_VERTICES_PER_FLAKE *
 			CHRISTMAS_SNOW_FLOATS_PER_VERTEX];
 
-		append_vertex(&vertex[0], x - size, y - size, z);
-		append_vertex(&vertex[6], x + size, y - size, z);
-		append_vertex(&vertex[12], x + size, y + size, z);
-		append_vertex(&vertex[18], x - size, y - size, z);
-		append_vertex(&vertex[24], x + size, y + size, z);
-		append_vertex(&vertex[30], x - size, y + size, z);
+		append_vertex(&vertex[0], x - size, y - size, z, -1, -1);
+		append_vertex(&vertex[6], x + size, y - size, z, 1, -1);
+		append_vertex(&vertex[12], x + size, y + size, z, 1, 1);
+		append_vertex(&vertex[18], x - size, y - size, z, -1, -1);
+		append_vertex(&vertex[24], x + size, y + size, z, 1, 1);
+		append_vertex(&vertex[30], x - size, y + size, z, -1, 1);
 	}
 	for (i = 0; i < effects->light_count; i++)
 	{
 		ChristmasLight *light = &effects->lights[i];
-		gfloat twinkle = 0.5f + 0.5f * sinf(
-			time * (1.6f + 2.5f * animation->treble) +
-			light->phase);
-		gfloat base = 0.10f + 0.75f * animation->light_twinkle;
-		gfloat intensity = base * (0.35f + 0.65f * twinkle) +
-			0.45f * animation->beat_surge;
+		gfloat twinkle = 0.5f + 0.5f * sinf(time * 2.2f + light->phase);
+		gfloat chase = 0.5f + 0.5f * cosf(5.0f * light->position[1] -
+						  time * 4.0f);
+		gfloat intensity = 0.38f + 0.32f * twinkle +
+			animation->mid * chase + animation->treble * twinkle +
+			0.42f * animation->beat_surge;
 
 		light->intensity = CLAMP(intensity, 0.0f, 1.5f);
 	}

@@ -10,46 +10,72 @@
 #define SCENE_FRAGMENT_BODY \
 	"uniform vec4 base_color;\n" \
 	"uniform vec3 emissive;\n" \
-	"vec3 shade_colour(vec3 normal) {\n" \
+	"uniform float metal;\n" \
+	"uniform bool snow_base;\n" \
+	"uniform float angle;\n" \
+	"uniform int sprite;\n" \
+	"vec4 shade_colour(vec3 normal) {\n" \
+	"  if (sprite != 0) {\n" \
+	"    vec2 p = abs(normal.xy);\n" \
+	"    float r = length(p);\n" \
+	"    if (sprite == 1)\n" \
+	"      return vec4(base_color.rgb, 0.82 * (1.0 - smoothstep(0.08, 1.0, r)));\n" \
+	"    float glow = max(0.0, exp(-4.8*r) - 0.009);\n" \
+	"    float rays = max(0.0, 1.0-r) * exp(-65.0*min(p.x,p.y));\n" \
+	"    float core = 1.0 - smoothstep(0.08, 0.16, r);\n" \
+	"    return vec4(emissive * (glow + 0.34*rays + core) +\n" \
+	"                vec3(0.48*core*base_color.a), 1.0);\n" \
+	"  }\n" \
 	"  vec3 n = normalize(normal);\n" \
-	"  vec3 key_dir = normalize(vec3(-0.35, 0.75, 0.55));\n" \
-	"  vec3 fill_dir = normalize(vec3(0.6, 0.25, 0.4));\n" \
-	"  float key = max(dot(n, key_dir), 0.0);\n" \
-	"  float fill = max(dot(n, fill_dir), 0.0);\n" \
-	"  vec3 base = clamp(base_color.rgb, 0.0, 1.0);\n" \
-	"  vec3 lit = base * (0.28 + 0.85 * key + 0.22 * fill);\n" \
-	"  lit += base * vec3(0.05, 0.07, 0.14);\n" \
-	"  lit += emissive;\n" \
-	"  return clamp(lit, 0.0, 1.0);\n" \
+	"  if (snow_base) {\n" \
+	"    float shade = smoothstep(0.1, 1.8, length(local_pos.xz));\n" \
+	"    vec3 snow = mix(vec3(0.19,0.3,0.55),base_color.rgb,shade);\n" \
+	"    return vec4(snow * (0.72+0.28*n.y),1.0);\n" \
+	"  }\n" \
+	"  n.xz = mat2(cos(angle), -sin(angle), sin(angle), cos(angle)) * n.xz;\n" \
+	"  float key = max(dot(n, normalize(vec3(-0.55,0.85,0.64))), 0.0);\n" \
+	"  float edge = pow(1.0 - abs(n.z), 3.0);\n" \
+	"  float gloss = max(dot(n, normalize(vec3(-0.38,0.45,0.82))), 0.0);\n" \
+	"  vec3 lit = base_color.rgb * (vec3(0.32,0.38,0.49) + key*vec3(0.83,0.76,0.65));\n" \
+	"  lit += vec3(0.32,0.69,1.0)*edge*(0.13 + metal*0.46);\n" \
+	"  lit += metal * (1.8*pow(gloss,64.0) + 0.32*pow(gloss,8.0));\n" \
+	"  return vec4(lit + emissive, 1.0);\n" \
 	"}\n"
 
 #define SKY_FRAGMENT_BODY \
 	"uniform float aspect;\n" \
+	"uniform float clock_phase;\n" \
 	"float hash21(vec2 p) {\n" \
 	"  vec2 q = fract(p * vec2(0.1031, 0.0973));\n" \
 	"  q = fract(q * vec2(17.31, 23.97) + q.yx * 5.13);\n" \
-	"  q = fract(q * vec2(31.17, 19.73) + q.yx);\n" \
 	"  return fract((q.x + q.y) * 7.31);\n" \
 	"}\n" \
+	"float forest(float x, float y) {\n" \
+	"  float h = hash21(vec2(floor(x), 1.0));\n" \
+	"  float d = abs(fract(x)-0.5);\n" \
+	"  return 1.0-smoothstep(0.0,0.003,y - (0.025+0.09*h)*(1.0-2.0*d));\n" \
+	"}\n" \
 	"vec3 sky_colour(vec2 uv) {\n" \
-	"  float y = clamp(uv.y, 0.0, 1.0);\n" \
-	"  vec3 bottom = vec3(0.015, 0.035, 0.10);\n" \
-	"  vec3 horizon = vec3(0.035, 0.075, 0.20);\n" \
-	"  vec3 top = vec3(0.010, 0.020, 0.085);\n" \
-	"  vec3 colour = mix(bottom, horizon, smoothstep(0.0, 0.42, y));\n" \
-	"  colour = mix(colour, top, smoothstep(0.42, 1.0, y));\n" \
-	"  vec2 p = vec2(uv.x * aspect, uv.y) * 22.0;\n" \
-	"  vec2 cell = floor(p);\n" \
-	"  vec2 local = fract(p);\n" \
-	"  float h = hash21(cell);\n" \
-	"  float h2 = hash21(cell + vec2(17.0, 31.0));\n" \
-	"  vec2 centre = vec2(0.25 + 0.5 * h2, 0.25 + 0.5 * hash21(cell + 5.7));\n" \
-	"  float star = 1.0 - smoothstep(0.0, 0.11, length(local - centre));\n" \
-	"  float star_mask = step(0.76, h) * smoothstep(0.18, 0.45, y);\n" \
-	"  colour += vec3(0.95, 0.97, 1.0) * star * star_mask * (0.65 + 0.35 * h2);\n" \
-	"  return colour;\n" \
+	"  float x = (uv.x-0.5)*aspect;\n" \
+	"  float y = uv.y;\n" \
+	"  vec3 colour = mix(vec3(0.24,0.39,0.62), vec3(0.018,0.028,0.12),\n" \
+	"                    smoothstep(0.19, 0.94, y));\n" \
+	"  float u = x + 0.12*y + 0.035*sin(clock_phase);\n" \
+	"  float arc = 0.56 + 0.10*sin(6.0*u+clock_phase) + 0.045*cos(13.0*u);\n" \
+	"  float veil = smoothstep(arc-0.1, arc, y) * exp(-6.0*max(y-arc,0.0));\n" \
+	"  colour += vec3(0.01,0.44,0.32)*veil*(0.7+0.17*sin(43.0*u)+0.08*cos(97.0*u));\n" \
+	"  vec2 p = vec2(x,y)*26.0;\n" \
+	"  float h = hash21(floor(p));\n" \
+	"  vec2 centre = 0.18+0.64*vec2(h,hash21(floor(p)+5.7));\n" \
+	"  float star = 1.0 - smoothstep(0.0, 0.085, length(fract(p)-centre));\n" \
+	"  colour += star * step(0.69,h) * (0.58+0.35*sin(clock_phase*9.0+h*90.0));\n" \
+	"  float ridge = 0.235+0.064*sin(9.0*x)+0.043*cos(19.0*x)+0.012*sin(66.0*x);\n" \
+	"  colour = mix(colour,vec3(0.105,0.19,0.35),forest(x*44.0,y-ridge));\n" \
+	"  float hill = 0.16+0.045*cos(7.0*x+1.5);\n" \
+	"  colour = mix(colour,vec3(0.038,0.085,0.19),forest(x*26.0,y-hill));\n" \
+	"  colour = mix(colour,vec3(0.023,0.045,0.115),1.0-smoothstep(0.0,0.2,y));\n" \
+	"  return colour * (1.0-0.44*smoothstep(0.3,0.92, length(vec2(x,y-0.5))));\n" \
 	"}\n"
-
 
 ShaderPair christmas_scene_shader_sources(void)
 {
@@ -59,53 +85,59 @@ ShaderPair christmas_scene_shader_sources(void)
 		"uniform mat4 mvp;\n"
 		"attribute vec3 position;\n"
 		"attribute vec3 normal;\n"
+		"varying vec3 local_pos;\n"
 		"varying vec3 vertex_normal;\n"
 		"void main() {\n"
 		"  gl_Position = mvp * vec4(position, 1.0);\n"
+		"  local_pos = position;\n"
 		"  vertex_normal = normal;\n"
 		"}\n";
 	static const gchar *gles_fragment =
 		"#version 100\n"
 		"precision mediump float;\n"
+		"varying vec3 local_pos;\n"
 		"varying vec3 vertex_normal;\n" SCENE_FRAGMENT_BODY
 		"void main() {\n"
-		"  gl_FragColor = vec4(shade_colour(vertex_normal), "
-		"base_color.a);\n"
+		"  gl_FragColor = shade_colour(vertex_normal);\n"
 		"}\n";
 	static const gchar *legacy_vertex =
 		"#version 120\n"
 		"uniform mat4 mvp;\n"
 		"attribute vec3 position;\n"
 		"attribute vec3 normal;\n"
+		"varying vec3 local_pos;\n"
 		"varying vec3 vertex_normal;\n"
 		"void main() {\n"
 		"  gl_Position = mvp * vec4(position, 1.0);\n"
+		"  local_pos = position;\n"
 		"  vertex_normal = normal;\n"
 		"}\n";
 	static const gchar *legacy_fragment =
 		"#version 120\n"
+		"varying vec3 local_pos;\n"
 		"varying vec3 vertex_normal;\n" SCENE_FRAGMENT_BODY
 		"void main() {\n"
-		"  gl_FragColor = vec4(shade_colour(vertex_normal), "
-		"base_color.a);\n"
+		"  gl_FragColor = shade_colour(vertex_normal);\n"
 		"}\n";
 	static const gchar *core_vertex =
 		"#version 150\n"
 		"uniform mat4 mvp;\n"
 		"in vec3 position;\n"
 		"in vec3 normal;\n"
+		"out vec3 local_pos;\n"
 		"out vec3 vertex_normal;\n"
 		"void main() {\n"
 		"  gl_Position = mvp * vec4(position, 1.0);\n"
+		"  local_pos = position;\n"
 		"  vertex_normal = normal;\n"
 		"}\n";
 	static const gchar *core_fragment =
 		"#version 150\n"
+		"in vec3 local_pos;\n"
 		"in vec3 vertex_normal;\n"
 		"out vec4 fragment_colour;\n" SCENE_FRAGMENT_BODY
 		"void main() {\n"
-		"  fragment_colour = vec4(shade_colour(vertex_normal), "
-		"base_color.a);\n"
+		"  fragment_colour = shade_colour(vertex_normal);\n"
 		"}\n";
 
 	return vis_plugin_gl_select_shader(

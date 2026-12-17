@@ -132,6 +132,56 @@ static void test_loads_committed_model(void)
 	christmas_model_free(model);
 }
 
+static void test_gifts_clear_rotating_branches(void)
+{
+	GError *error = NULL;
+	ChristmasModel *model = christmas_model_load(MODEL_PATH, &error);
+	gfloat radius = 0;
+	guint gifts = 0;
+
+	g_assert_no_error(error);
+	for (guint i = 0; i < model->primitive_count; i++)
+	{
+		const ChristmasPrimitive *p = &model->primitives[i];
+
+		if (!g_str_has_prefix(p->name, "Fir"))
+			continue;
+		for (guint j = 0; j < p->vertex_count; j++)
+		{
+			const gfloat *v = &p->positions[j * 3];
+
+			radius = fmaxf(radius, hypotf(v[0], v[2]));
+		}
+	}
+	g_assert_cmpfloat(radius, >, 0);
+	for (guint i = 0; i < model->primitive_count; i++)
+	{
+		const ChristmasPrimitive *p = &model->primitives[i];
+		gfloat x = 0;
+		gfloat z = 0;
+		gfloat distance;
+
+		if (!g_str_has_prefix(p->name, "GiftPaper"))
+			continue;
+		gifts++;
+		for (guint j = 0; j < p->vertex_count; j++)
+		{
+			x += p->positions[j * 3];
+			z += p->positions[j * 3 + 2];
+		}
+		/* The entire box must lie beyond a tangent to the swept circle. */
+		distance = hypotf(x, z);
+		for (guint j = 0; j < p->vertex_count; j++)
+		{
+			const gfloat *v = &p->positions[j * 3];
+
+			g_assert_cmpfloat(v[0] * x + v[2] * z, >, radius * distance);
+		}
+	}
+	g_assert_cmpuint(gifts, >, 0);
+	christmas_model_free(model);
+}
+
 static void test_committed_model_has_no_textures_or_animation(void)
 {
 	gchar *contents = NULL;
@@ -195,6 +245,8 @@ int main(int argc, char **argv)
 	g_test_init(&argc, &argv, NULL);
 	g_test_add_func("/christmas-tree/gltf/loads-committed-model",
 			test_loads_committed_model);
+	g_test_add_func("/christmas-tree/gltf/gift-clearance",
+			test_gifts_clear_rotating_branches);
 	g_test_add_func("/christmas-tree/gltf/no-textures-or-animation",
 			test_committed_model_has_no_textures_or_animation);
 	g_test_add_func("/christmas-tree/gltf/rejects-missing-file",

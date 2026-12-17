@@ -28,9 +28,6 @@ typedef struct
 	gfloat energy;
 	gfloat star_pulse;
 	gfloat light_twinkle;
-	gfloat ornament_bob;
-	gfloat snow_speed;
-	gfloat camera_drift;
 	gfloat beat_surge;
 	gfloat idle_mix;
 	gfloat time;

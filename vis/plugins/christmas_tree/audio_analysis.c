@@ -83,9 +83,6 @@ void christmas_audio_analysis_update(ChristmasAudioAnalysis *analysis,
 	gfloat flux = 0.0f;
 	gfloat idle_wave;
 	gfloat idle_twinkle;
-	gfloat idle_bob;
-	gfloat idle_snow;
-	gfloat idle_camera;
 	gfloat target;
 
 	if (!analysis)
@@ -159,9 +156,6 @@ void christmas_audio_analysis_update(ChristmasAudioAnalysis *analysis,
 		clamp01(analysis->beat + 0.25f * analysis->onset);
 	idle_wave = 0.5f + 0.5f * sinf(analysis->time * 1.10f);
 	idle_twinkle = 0.5f + 0.5f * sinf(analysis->time * 1.70f);
-	idle_bob = 0.5f + 0.5f * sinf(analysis->time * 1.30f);
-	idle_snow = 0.5f + 0.5f * sinf(analysis->time * 0.70f);
-	idle_camera = 0.5f + 0.5f * sinf(analysis->time * 0.50f);
 	target = 0.08f + 0.55f * analysis->treble +
 		 0.45f * analysis->beat +
 		 analysis->idle_mix * (0.10f + 0.22f * idle_wave);
@@ -173,23 +167,4 @@ void christmas_audio_analysis_update(ChristmasAudioAnalysis *analysis,
 	analysis->light_twinkle = smooth_to(analysis->light_twinkle,
 					    clamp01(target), dt,
 					    0.08f, 0.22f);
-	target = 0.08f + 0.45f * analysis->bass +
-		 0.25f * analysis->mid + 0.30f * analysis->beat +
-		 analysis->idle_mix * (0.10f + 0.12f * idle_bob);
-	analysis->ornament_bob = smooth_to(analysis->ornament_bob,
-					   clamp01(target), dt,
-					   0.08f, 0.20f);
-	target = 0.35f + 0.20f * analysis->mid +
-		 0.25f * analysis->treble + 0.35f * analysis->beat +
-		 analysis->idle_mix * (0.20f + 0.08f * idle_snow);
-	analysis->snow_speed = smooth_to(analysis->snow_speed,
-					 CLAMP(target, 0.0f, 1.2f),
-					 dt, 0.10f, 0.25f);
-	target = 0.18f + 0.30f * analysis->bass +
-		 0.25f * analysis->mid + 0.15f * analysis->treble +
-		 0.20f * analysis->beat +
-		 analysis->idle_mix * (0.15f + 0.10f * idle_camera);
-	analysis->camera_drift = smooth_to(analysis->camera_drift,
-					   clamp01(target), dt,
-					   0.10f, 0.25f);
 }

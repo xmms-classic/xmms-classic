@@ -78,10 +78,51 @@ static void test_procedural_lights_and_snow(void)
 	christmas_model_free(model);
 }
 
+static void test_music_changes_lights_without_moving_snow(void)
+{
+	GError *error = NULL;
+	ChristmasModel *model = christmas_model_load(MODEL_PATH, &error);
+	ChristmasEffects effects;
+	ChristmasAudioAnalysis audio = { .time = 120.0f };
+	gint16 bins[CHRISTMAS_AUDIO_BINS] = { 0 };
+	gfloat intensity;
+	gfloat y;
+	guint i;
+
+	g_assert_no_error(error);
+	christmas_effects_init(&effects, model);
+	christmas_effects_update(&effects, &audio);
+	intensity = effects.lights[0].intensity;
+	y = effects.snow_vertices[1];
+	for (i = 0; i < 40; i++)
+	{
+		gfloat next;
+		gfloat distance;
+		const ChristmasSnowflake *flake = &effects.snowflakes[0];
+
+		bins[2] = i < 5 ? 24000 : 0;
+		christmas_audio_analysis_update(&audio, bins, G_N_ELEMENTS(bins),
+						TRUE, 1.0 / 60.0);
+		christmas_effects_update(&effects, &audio);
+		if (i == 0)
+			g_assert_cmpfloat(effects.lights[0].intensity, >, intensity);
+		next = effects.snow_vertices[1];
+		distance = y - next;
+		if (distance < 0)
+			distance += flake->fall_range;
+		g_assert_cmpfloat_with_epsilon(distance, flake->speed / 60, 0.0001f);
+		y = next;
+	}
+	christmas_effects_free(&effects);
+	christmas_model_free(model);
+}
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
 	g_test_add_func("/christmas-tree/effects/procedural-elements",
 			test_procedural_lights_and_snow);
+	g_test_add_func("/christmas-tree/effects/steady-snow",
+			test_music_changes_lights_without_moving_snow);
 	return g_test_run();
 }

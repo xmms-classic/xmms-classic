@@ -73,6 +73,9 @@ void christmas_gl_upload_primitive(ChristmasGpuMesh *gpu,
 		g_str_has_prefix(prim->name, "Bauble_");
 	gpu->star = prim->name &&
 		g_strcmp0(prim->name, "StarTopper") == 0;
+	gpu->snow_base = g_strcmp0(prim->name, "Base") == 0;
+	gpu->fixed = gpu->star || gpu->snow_base ||
+		(prim->name && g_str_has_prefix(prim->name, "Gift"));
 	gpu->phase = 0.0f;
 	if (gpu->ornament)
 		gpu->phase = (gfloat) g_ascii_strtoll(
@@ -94,64 +97,18 @@ void christmas_gl_init_bulb_mesh(ChristmasGpuMesh *gpu, gboolean use_vao,
 				 GLint position_location,
 				 GLint normal_location)
 {
-	const guint stacks = 4;
-	const guint slices = 6;
-	const guint vertex_count = (stacks + 1) * (slices + 1);
-	const guint index_count = stacks * slices * 6;
-	gfloat *positions = g_new(gfloat, vertex_count * 3);
-	gfloat *normals = g_new(gfloat, vertex_count * 3);
-	guint32 *indices = g_new(guint32, index_count);
-	ChristmasPrimitive primitive = { 0 };
-	guint stack;
-	guint slice;
-	guint vertex = 0;
-	guint index = 0;
+	gfloat positions[] = { -1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0 };
+	guint32 indices[] = { 0, 1, 2, 0, 2, 3 };
+	ChristmasPrimitive primitive = {
+		.positions = positions,
+		.normals = positions,
+		.vertex_count = 4,
+		.indices = indices,
+		.index_count = 6
+	};
 
-	for (stack = 0; stack <= stacks; stack++)
-	{
-		gfloat phi = G_PI * (gfloat) stack / (gfloat) stacks;
-		for (slice = 0; slice <= slices; slice++)
-		{
-			gfloat theta = 2.0f * G_PI * (gfloat) slice /
-				(gfloat) slices;
-			gfloat x = sinf(phi) * cosf(theta);
-			gfloat y = cosf(phi);
-			gfloat z = sinf(phi) * sinf(theta);
-
-			positions[vertex * 3] = x;
-			positions[vertex * 3 + 1] = y;
-			positions[vertex * 3 + 2] = z;
-			normals[vertex * 3] = x;
-			normals[vertex * 3 + 1] = y;
-			normals[vertex * 3 + 2] = z;
-			vertex++;
-		}
-	}
-	for (stack = 0; stack < stacks; stack++)
-	{
-		for (slice = 0; slice < slices; slice++)
-		{
-			guint32 a = stack * (slices + 1) + slice;
-			guint32 b = a + slices + 1;
-
-			indices[index++] = a;
-			indices[index++] = b;
-			indices[index++] = a + 1;
-			indices[index++] = a + 1;
-			indices[index++] = b;
-			indices[index++] = b + 1;
-		}
-	}
-	primitive.positions = positions;
-	primitive.normals = normals;
-	primitive.vertex_count = vertex_count;
-	primitive.indices = indices;
-	primitive.index_count = index_count;
 	christmas_gl_upload_primitive(gpu, &primitive, use_vao,
 				      position_location, normal_location);
-	g_free(positions);
-	g_free(normals);
-	g_free(indices);
 }
 
 void christmas_gl_init_snow_mesh(ChristmasGpuMesh *gpu, guint vertex_count,

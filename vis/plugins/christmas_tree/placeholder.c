@@ -314,9 +314,7 @@ static void draw_snowfall(guint8 *pixels, guint width, guint height,
 		guint h2 = hash_u32(i * 2891336453u + 31u);
 		gfloat base_x = (gfloat) (h1 % width);
 		gfloat speed = 0.35f + (gfloat) (h2 % 100) / 100.0f;
-		gfloat fall = animation->time * speed *
-			(0.45f + animation->snow_speed * 0.9f) *
-			(height * 0.18f);
+		gfloat fall = animation->time * speed * height * 0.14f;
 		gint x = (gint) (base_x +
 				 sinf(animation->time * 0.7f + i) *
 					 (width * 0.006f));
