@@ -3,7 +3,7 @@ christmastreedatadir = $(datadir)/xmms/christmas_tree
 if HAVE_OPENGL_EGL
 
 visclientltlibs = libchristmas_tree_vis.la
-visclientsources = christmas_tree.c gltf_loader.c gltf_loader.h direct_gl.c direct_gl.h shaders.c shaders.h gl_helpers.c gl_helpers.h audio_analysis.c audio_analysis.h scene_effects.c scene_effects.h offscreen_gl.c offscreen_gl.h placeholder.c placeholder.h placeholder_gl.c placeholder_gl.h
+visclientsources = christmas_tree.c gltf_loader.c gltf_loader.h direct_gl.c direct_gl.h shaders.c shaders.h gl_helpers.c gl_helpers.h audio_analysis.c audio_analysis.h scene_effects.c scene_effects.h placeholder.c placeholder.h placeholder_gl.c placeholder_gl.h
 christmastreedata_DATA = assets/christmas_tree.glb
 
 else
@@ -28,8 +28,6 @@ EXTRA_DIST = \
 	audio_analysis.h \
 	scene_effects.c \
 	scene_effects.h \
-	offscreen_gl.c \
-	offscreen_gl.h \
 	placeholder.c \
 	placeholder.h \
 	placeholder_gl.c \
@@ -239,4 +237,10 @@ libchristmas_tree_vis_la_SOURCES = $(visclientsources)
 INCLUDES = @GLIB_CFLAGS@ @WAYLAND_CLIENT_CFLAGS@ @XMMS_DEFINES@ \
 	-I$(top_builddir)/intl -I$(top_srcdir) -I$(top_srcdir)/libxmms \
 	-I$(top_srcdir)/xmms -I$(srcdir)/third_party/cglm/include \
-	-I$(srcdir)/third_party/cgltf
+	-I$(srcdir)/third_party/cgltf -I$(top_srcdir)/vis
+
+vis_plugin_gl.lo: $(top_srcdir)/vis/vis_plugin_gl.c $(top_srcdir)/vis/vis_plugin_gl.h
+	$(LTCOMPILE) -c -o $@ $(top_srcdir)/vis/vis_plugin_gl.c
+
+vis_plugin_egl.lo: $(top_srcdir)/vis/vis_plugin_egl.c $(top_srcdir)/vis/vis_plugin_egl.h
+	$(LTCOMPILE) -c -o $@ $(top_srcdir)/vis/vis_plugin_egl.c

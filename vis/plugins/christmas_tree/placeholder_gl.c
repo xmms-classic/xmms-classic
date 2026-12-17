@@ -40,7 +40,8 @@ static gboolean initialize_placeholder(void)
 		return !placeholder_failed;
 	placeholder_initialized = TRUE;
 	sources = christmas_placeholder_shader_sources();
-	placeholder_program = christmas_gl_link_program(&sources);
+	placeholder_program = vis_plugin_gl_link_program(&sources,
+							 "Christmas Tree");
 	if (!placeholder_program)
 	{
 		placeholder_failed = TRUE;
@@ -63,7 +64,7 @@ static gboolean initialize_placeholder(void)
 	glBindBuffer(GL_ARRAY_BUFFER, placeholder_vbo);
 	glBufferData(GL_ARRAY_BUFFER, sizeof (vertices), vertices,
 		     GL_STATIC_DRAW);
-	placeholder_use_vao = !christmas_shader_context_is_gles();
+	placeholder_use_vao = !vis_plugin_gl_context_is_gles();
 	if (placeholder_use_vao)
 	{
 		glGenVertexArrays(1, &placeholder_vao);

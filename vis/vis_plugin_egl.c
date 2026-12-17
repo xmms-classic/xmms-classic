@@ -7,7 +7,7 @@
  */
 #include "config.h"
 
-#include "offscreen_gl.h"
+#include "vis_plugin_egl.h"
 
 #include <EGL/eglext.h>
 #include <GL/gl.h>
@@ -17,7 +17,7 @@
 #include <wayland-client.h>
 #endif
 
-static gboolean create_context(ChristmasOffscreenGl *gl, EGLDisplay candidate,
+static gboolean create_context(VisPluginEgl *egl, EGLDisplay candidate,
 			       guint width, guint height)
 {
 	EGLint major;
@@ -75,15 +75,15 @@ static gboolean create_context(ChristmasOffscreenGl *gl, EGLDisplay candidate,
 		eglTerminate(candidate);
 		return FALSE;
 	}
-	gl->display = candidate;
-	gl->config = config;
-	gl->context = context;
-	gl->surface = surface;
+	egl->display = candidate;
+	egl->config = config;
+	egl->context = context;
+	egl->surface = surface;
 	return TRUE;
 }
 
 #ifdef HAVE_WAYLAND_CLIENT
-static gboolean start_wayland_egl(ChristmasOffscreenGl *gl,
+static gboolean start_wayland_egl(VisPluginEgl *egl,
 				  PFNEGLGETPLATFORMDISPLAYEXTPROC
 					  get_platform_display,
 				  guint width, guint height)
@@ -101,9 +101,9 @@ static gboolean start_wayland_egl(ChristmasOffscreenGl *gl,
 					 NULL);
 #endif
 	if (candidate != EGL_NO_DISPLAY &&
-	    create_context(gl, candidate, width, height))
+	    create_context(egl, candidate, width, height))
 	{
-		gl->wayland_connection = connection;
+		egl->wayland_connection = connection;
 		return TRUE;
 	}
 	wl_display_disconnect(connection);
@@ -111,7 +111,7 @@ static gboolean start_wayland_egl(ChristmasOffscreenGl *gl,
 }
 #endif
 
-static gboolean start_egl(ChristmasOffscreenGl *gl, guint width, guint height)
+static gboolean start_egl(VisPluginEgl *egl, guint width, guint height)
 {
 	PFNEGLGETPLATFORMDISPLAYEXTPROC get_platform_display;
 	EGLDisplay candidate;
@@ -119,7 +119,7 @@ static gboolean start_egl(ChristmasOffscreenGl *gl, guint width, guint height)
 	get_platform_display = (PFNEGLGETPLATFORMDISPLAYEXTPROC)
 		eglGetProcAddress("eglGetPlatformDisplayEXT");
 #ifdef HAVE_WAYLAND_CLIENT
-	if (start_wayland_egl(gl, get_platform_display, width, height))
+	if (start_wayland_egl(egl, get_platform_display, width, height))
 		return TRUE;
 #endif
 #ifdef EGL_PLATFORM_SURFACELESS_MESA
@@ -128,7 +128,7 @@ static gboolean start_egl(ChristmasOffscreenGl *gl, guint width, guint height)
 		candidate = get_platform_display(EGL_PLATFORM_SURFACELESS_MESA,
 						 EGL_DEFAULT_DISPLAY, NULL);
 		if (candidate != EGL_NO_DISPLAY &&
-		    create_context(gl, candidate, width, height))
+		    create_context(egl, candidate, width, height))
 			return TRUE;
 	}
 #else
@@ -136,43 +136,41 @@ static gboolean start_egl(ChristmasOffscreenGl *gl, guint width, guint height)
 #endif
 	candidate = eglGetDisplay(EGL_DEFAULT_DISPLAY);
 	return candidate != EGL_NO_DISPLAY &&
-	       create_context(gl, candidate, width, height);
+	       create_context(egl, candidate, width, height);
 }
 
-gboolean christmas_offscreen_gl_start(ChristmasOffscreenGl *gl,
-				      guint width, guint height)
+gboolean vis_plugin_egl_start(VisPluginEgl *egl, guint width, guint height)
 {
 	guint8 *pixels;
 
-	if (!gl || width == 0 || height == 0)
+	if (!egl || width == 0 || height == 0)
 		return FALSE;
-	memset(gl, 0, sizeof (*gl));
-	gl->display = EGL_NO_DISPLAY;
-	gl->context = EGL_NO_CONTEXT;
-	gl->surface = EGL_NO_SURFACE;
+	memset(egl, 0, sizeof (*egl));
+	egl->display = EGL_NO_DISPLAY;
+	egl->context = EGL_NO_CONTEXT;
+	egl->surface = EGL_NO_SURFACE;
 	pixels = g_try_malloc((gsize) width * height * 4);
 	if (!pixels)
 		return FALSE;
-	if (!start_egl(gl, width, height))
+	if (!start_egl(egl, width, height))
 	{
 		g_free(pixels);
-		memset(gl, 0, sizeof (*gl));
-		gl->display = EGL_NO_DISPLAY;
-		gl->context = EGL_NO_CONTEXT;
-		gl->surface = EGL_NO_SURFACE;
+		memset(egl, 0, sizeof (*egl));
+		egl->display = EGL_NO_DISPLAY;
+		egl->context = EGL_NO_CONTEXT;
+		egl->surface = EGL_NO_SURFACE;
 		return FALSE;
 	}
-	gl->width = width;
-	gl->height = height;
-	gl->pixels = pixels;
+	egl->width = width;
+	egl->height = height;
+	egl->pixels = pixels;
 	glViewport(0, 0, (GLsizei) width, (GLsizei) height);
 	glPixelStorei(GL_PACK_ALIGNMENT, 1);
 	glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
 	return TRUE;
 }
 
-gboolean christmas_offscreen_gl_resize(ChristmasOffscreenGl *gl,
-				       guint width, guint height)
+gboolean vis_plugin_egl_resize(VisPluginEgl *egl, guint width, guint height)
 {
 	EGLint surface_attrs[] = {
 		EGL_WIDTH, (EGLint) width,
@@ -182,60 +180,59 @@ gboolean christmas_offscreen_gl_resize(ChristmasOffscreenGl *gl,
 	EGLSurface new_surface;
 	guint8 *new_pixels;
 
-	if (!gl || width == 0 || height == 0 ||
-	    gl->display == EGL_NO_DISPLAY)
+	if (!egl || width == 0 || height == 0 ||
+	    egl->display == EGL_NO_DISPLAY)
 		return FALSE;
-	if (width == gl->width && height == gl->height)
+	if (width == egl->width && height == egl->height)
 		return TRUE;
 	new_pixels = g_try_malloc((gsize) width * height * 4);
 	if (!new_pixels)
 		return FALSE;
-	new_surface = eglCreatePbufferSurface(gl->display, gl->config,
+	new_surface = eglCreatePbufferSurface(egl->display, egl->config,
 					      surface_attrs);
 	if (new_surface == EGL_NO_SURFACE)
 	{
 		g_free(new_pixels);
 		return FALSE;
 	}
-	if (!eglMakeCurrent(gl->display, new_surface, new_surface,
-			    gl->context))
+	if (!eglMakeCurrent(egl->display, new_surface, new_surface,
+			    egl->context))
 	{
-		eglDestroySurface(gl->display, new_surface);
+		eglDestroySurface(egl->display, new_surface);
 		g_free(new_pixels);
 		return FALSE;
 	}
-	if (gl->surface != EGL_NO_SURFACE)
-		eglDestroySurface(gl->display, gl->surface);
-	g_free(gl->pixels);
-	gl->pixels = new_pixels;
-	gl->surface = new_surface;
-	gl->width = width;
-	gl->height = height;
+	if (egl->surface != EGL_NO_SURFACE)
+		eglDestroySurface(egl->display, egl->surface);
+	g_free(egl->pixels);
+	egl->pixels = new_pixels;
+	egl->surface = new_surface;
+	egl->width = width;
+	egl->height = height;
 	glViewport(0, 0, (GLsizei) width, (GLsizei) height);
 	return TRUE;
 }
 
-gboolean christmas_offscreen_gl_read(ChristmasOffscreenGl *gl,
-				     gboolean flip_vertical)
+gboolean vis_plugin_egl_read(VisPluginEgl *egl, gboolean flip_vertical)
 {
 	guint row;
 
-	if (!gl || gl->display == EGL_NO_DISPLAY || !gl->pixels)
+	if (!egl || egl->display == EGL_NO_DISPLAY || !egl->pixels)
 		return FALSE;
 	glPixelStorei(GL_PACK_ALIGNMENT, 1);
-	glReadPixels(0, 0, (GLsizei) gl->width, (GLsizei) gl->height,
-		     GL_RGBA, GL_UNSIGNED_BYTE, gl->pixels);
+	glReadPixels(0, 0, (GLsizei) egl->width, (GLsizei) egl->height,
+		     GL_RGBA, GL_UNSIGNED_BYTE, egl->pixels);
 	if (!flip_vertical)
 		return TRUE;
-	for (row = 0; row < gl->height / 2; row++)
+	for (row = 0; row < egl->height / 2; row++)
 	{
-		guint8 *top = gl->pixels +
-			(gsize) row * gl->width * 4;
-		guint8 *bottom = gl->pixels +
-			(gsize) (gl->height - 1 - row) * gl->width * 4;
+		guint8 *top = egl->pixels +
+			(gsize) row * egl->width * 4;
+		guint8 *bottom = egl->pixels +
+			(gsize) (egl->height - 1 - row) * egl->width * 4;
 		guint column;
 
-		for (column = 0; column < gl->width; column++)
+		for (column = 0; column < egl->width; column++)
 		{
 			guint8 *a = top + column * 4;
 			guint8 *b = bottom + column * 4;
@@ -257,27 +254,27 @@ gboolean christmas_offscreen_gl_read(ChristmasOffscreenGl *gl,
 	return TRUE;
 }
 
-void christmas_offscreen_gl_stop(ChristmasOffscreenGl *gl)
+void vis_plugin_egl_stop(VisPluginEgl *egl)
 {
-	if (!gl)
+	if (!egl)
 		return;
-	if (gl->display != EGL_NO_DISPLAY)
+	if (egl->display != EGL_NO_DISPLAY)
 	{
-		eglMakeCurrent(gl->display, EGL_NO_SURFACE, EGL_NO_SURFACE,
+		eglMakeCurrent(egl->display, EGL_NO_SURFACE, EGL_NO_SURFACE,
 			       EGL_NO_CONTEXT);
-		if (gl->surface != EGL_NO_SURFACE)
-			eglDestroySurface(gl->display, gl->surface);
-		if (gl->context != EGL_NO_CONTEXT)
-			eglDestroyContext(gl->display, gl->context);
-		eglTerminate(gl->display);
+		if (egl->surface != EGL_NO_SURFACE)
+			eglDestroySurface(egl->display, egl->surface);
+		if (egl->context != EGL_NO_CONTEXT)
+			eglDestroyContext(egl->display, egl->context);
+		eglTerminate(egl->display);
 	}
 #ifdef HAVE_WAYLAND_CLIENT
-	if (gl->wayland_connection)
-		wl_display_disconnect(gl->wayland_connection);
+	if (egl->wayland_connection)
+		wl_display_disconnect(egl->wayland_connection);
 #endif
-	g_free(gl->pixels);
-	memset(gl, 0, sizeof (*gl));
-	gl->display = EGL_NO_DISPLAY;
-	gl->context = EGL_NO_CONTEXT;
-	gl->surface = EGL_NO_SURFACE;
+	g_free(egl->pixels);
+	memset(egl, 0, sizeof (*egl));
+	egl->display = EGL_NO_DISPLAY;
+	egl->context = EGL_NO_CONTEXT;
+	egl->surface = EGL_NO_SURFACE;
 }

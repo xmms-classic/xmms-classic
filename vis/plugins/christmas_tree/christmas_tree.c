@@ -15,9 +15,9 @@
 #include "audio_analysis.h"
 #include "direct_gl.h"
 #include "gltf_loader.h"
-#include "offscreen_gl.h"
 #include "placeholder.h"
 #include "placeholder_gl.h"
+#include "vis_plugin_egl.h"
 
 #define DEFAULT_WIDTH 960
 #define DEFAULT_HEIGHT 720
@@ -35,7 +35,7 @@ typedef enum
 static XmmsVisClientHost *host;
 static ChristmasModel *model;
 static ChristmasAudioAnalysis analysis;
-static ChristmasOffscreenGl offscreen;
+static VisPluginEgl offscreen;
 static ChristmasRenderMode mode = RENDER_CPU_PLACEHOLDER;
 static gboolean host_gl;
 static gboolean present_warned;
@@ -177,7 +177,7 @@ static gboolean christmas_init(XmmsVisClientHost *client_host)
 						     DEFAULT_HEIGHT;
 
 		current_size(&width, &height);
-		if (christmas_offscreen_gl_start(&offscreen, width, height))
+		if (vis_plugin_egl_start(&offscreen, width, height))
 			mode = RENDER_OFFSCREEN_EGL;
 		else
 		{
@@ -195,7 +195,7 @@ static void christmas_cleanup(void)
 	{
 		christmas_direct_gl_cleanup();
 		christmas_placeholder_gl_cleanup();
-		christmas_offscreen_gl_stop(&offscreen);
+		vis_plugin_egl_stop(&offscreen);
 	}
 	else if (host_gl && host_make_current())
 	{
@@ -233,14 +233,14 @@ static void christmas_render(const XmmsVisClientFrame *frame)
 	height = offscreen.height;
 	current_size(&width, &height);
 	if ((width != offscreen.width || height != offscreen.height) &&
-	    !christmas_offscreen_gl_resize(&offscreen, width, height) &&
+	    !vis_plugin_egl_resize(&offscreen, width, height) &&
 	    !resize_warned)
 	{
 		g_warning("Christmas Tree: could not resize offscreen surface");
 		resize_warned = TRUE;
 	}
 	christmas_direct_gl_render(model, &analysis);
-	if (!christmas_offscreen_gl_read(&offscreen, TRUE))
+	if (!vis_plugin_egl_read(&offscreen, TRUE))
 	{
 		g_warning("Christmas Tree: offscreen readback failed; "
 			  "using CPU placeholder");

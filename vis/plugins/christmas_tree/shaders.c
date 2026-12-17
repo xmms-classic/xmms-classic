@@ -7,9 +7,6 @@
  */
 #include "shaders.h"
 
-#include <epoxy/gl.h>
-#include <stdio.h>
-
 #define SCENE_FRAGMENT_BODY \
 	"uniform vec4 base_color;\n" \
 	"uniform vec3 emissive;\n" \
@@ -53,26 +50,6 @@
 	"  return colour;\n" \
 	"}\n"
 
-
-gboolean christmas_shader_context_is_gles(void)
-{
-	const gchar *version = (const gchar *) glGetString(GL_VERSION);
-
-	return version && g_str_has_prefix(version, "OpenGL ES");
-}
-
-static gboolean context_needs_core_glsl(void)
-{
-	const gchar *version = (const gchar *) glGetString(GL_VERSION);
-	gint major = 0;
-	gint minor = 0;
-
-	if (!version || !g_ascii_isdigit(version[0]))
-		return FALSE;
-	if (sscanf(version, "%d.%d", &major, &minor) != 2)
-		return FALSE;
-	return major > 3 || (major == 3 && minor >= 2);
-}
 
 ShaderPair christmas_scene_shader_sources(void)
 {
@@ -131,13 +108,10 @@ ShaderPair christmas_scene_shader_sources(void)
 		"base_color.a);\n"
 		"}\n";
 
-	if (!christmas_shader_context_is_gles())
-	{
-		if (context_needs_core_glsl())
-			return (ShaderPair) { core_vertex, core_fragment };
-		return (ShaderPair) { legacy_vertex, legacy_fragment };
-	}
-	return (ShaderPair) { gles_vertex, gles_fragment };
+	return vis_plugin_gl_select_shader(
+		&(ShaderPair) { gles_vertex, gles_fragment },
+		&(ShaderPair) { legacy_vertex, legacy_fragment },
+		&(ShaderPair) { core_vertex, core_fragment });
 }
 
 ShaderPair christmas_sky_shader_sources(void)
@@ -187,13 +161,10 @@ ShaderPair christmas_sky_shader_sources(void)
 		"  fragment_colour = vec4(sky_colour(uv), 1.0);\n"
 		"}\n";
 
-	if (!christmas_shader_context_is_gles())
-	{
-		if (context_needs_core_glsl())
-			return (ShaderPair) { core_vertex, core_fragment };
-		return (ShaderPair) { legacy_vertex, legacy_fragment };
-	}
-	return (ShaderPair) { gles_vertex, gles_fragment };
+	return vis_plugin_gl_select_shader(
+		&(ShaderPair) { gles_vertex, gles_fragment },
+		&(ShaderPair) { legacy_vertex, legacy_fragment },
+		&(ShaderPair) { core_vertex, core_fragment });
 }
 
 ShaderPair christmas_placeholder_shader_sources(void)
@@ -250,11 +221,8 @@ ShaderPair christmas_placeholder_shader_sources(void)
 		"  fragment_colour = texture(image, uv);\n"
 		"}\n";
 
-	if (!christmas_shader_context_is_gles())
-	{
-		if (context_needs_core_glsl())
-			return (ShaderPair) { core_vertex, core_fragment };
-		return (ShaderPair) { legacy_vertex, legacy_fragment };
-	}
-	return (ShaderPair) { gles_vertex, gles_fragment };
+	return vis_plugin_gl_select_shader(
+		&(ShaderPair) { gles_vertex, gles_fragment },
+		&(ShaderPair) { legacy_vertex, legacy_fragment },
+		&(ShaderPair) { core_vertex, core_fragment });
 }

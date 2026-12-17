@@ -24,4 +24,10 @@ libopengl_spectrum_vis_la_SOURCES = $(visclientsources)
 
 INCLUDES = @GLIB_CFLAGS@ @WAYLAND_CLIENT_CFLAGS@ @XMMS_DEFINES@ \
 	-I$(top_builddir)/intl -I$(top_srcdir) -I$(top_srcdir)/libxmms \
-	-I$(top_srcdir)/xmms
+	-I$(top_srcdir)/xmms -I$(top_srcdir)/vis
+
+vis_plugin_gl.lo: $(top_srcdir)/vis/vis_plugin_gl.c $(top_srcdir)/vis/vis_plugin_gl.h
+	$(LTCOMPILE) -c -o $@ $(top_srcdir)/vis/vis_plugin_gl.c
+
+vis_plugin_egl.lo: $(top_srcdir)/vis/vis_plugin_egl.c $(top_srcdir)/vis/vis_plugin_egl.h
+	$(LTCOMPILE) -c -o $@ $(top_srcdir)/vis/vis_plugin_egl.c

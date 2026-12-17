@@ -10,13 +10,10 @@
 
 #include <glib.h>
 
-typedef struct
-{
-	const gchar *vertex;
-	const gchar *fragment;
-} ShaderPair;
+#include "vis_plugin_gl.h"
 
-gboolean christmas_shader_context_is_gles(void);
+typedef VisShaderPair ShaderPair;
+
 ShaderPair christmas_scene_shader_sources(void);
 ShaderPair christmas_sky_shader_sources(void);
 ShaderPair christmas_placeholder_shader_sources(void);

@@ -2,8 +2,9 @@
 
 #include <epoxy/gl.h>
 #include <stdint.h>
-#include <stdio.h>
 #include <string.h>
+
+#include "vis_plugin_gl.h"
 
 static guint program;
 static guint vbo;
@@ -15,45 +16,6 @@ static GLint mvp_location;
 static GLint position_location;
 static GLint colour_location;
 static gfloat vertex_data[BARS_DATA_FLOATS];
-
-static guint compile_shader(guint type, const gchar *source)
-{
-	guint shader = glCreateShader(type);
-	GLint ok = 0;
-
-	glShaderSource(shader, 1, (const GLchar * const *) &source, NULL);
-	glCompileShader(shader);
-	glGetShaderiv(shader, GL_COMPILE_STATUS, &ok);
-	if (!ok)
-	{
-		GLchar log[512] = { 0 };
-
-		glGetShaderInfoLog(shader, sizeof (log), NULL, log);
-		g_warning("opengl spectrum shader failed: %s", log);
-		glDeleteShader(shader);
-		return 0;
-	}
-	return shader;
-}
-
-static gboolean context_is_gles(void)
-{
-	const char *version = (const char *) glGetString(GL_VERSION);
-
-	return version && g_str_has_prefix(version, "OpenGL ES");
-}
-
-static gboolean context_needs_core_glsl(void)
-{
-	const char *version = (const char *) glGetString(GL_VERSION);
-	gint major = 0, minor = 0;
-
-	if (!version || !g_ascii_isdigit(version[0]))
-		return FALSE;
-	if (sscanf(version, "%d.%d", &major, &minor) != 2)
-		return FALSE;
-	return major > 3 || (major == 3 && minor >= 2);
-}
 
 static gboolean create_program(void)
 {
@@ -108,49 +70,15 @@ static gboolean create_program(void)
 		"void main() {\n"
 		"  fragment_colour = vec4(vertex_colour, 1.0);\n"
 		"}\n";
-	const gchar *vs_source = gles_vertex;
-	const gchar *fs_source = gles_fragment;
-	guint vs, fs;
-	GLint ok = 0;
+	VisShaderPair sources;
 
-	if (!context_is_gles())
-	{
-		if (context_needs_core_glsl())
-		{
-			vs_source = core_vertex;
-			fs_source = core_fragment;
-		}
-		else
-		{
-			vs_source = legacy_vertex;
-			fs_source = legacy_fragment;
-		}
-	}
-	vs = compile_shader(GL_VERTEX_SHADER, vs_source);
-	fs = compile_shader(GL_FRAGMENT_SHADER, fs_source);
-	if (!vs || !fs)
-	{
-		if (vs)
-			glDeleteShader(vs);
-		if (fs)
-			glDeleteShader(fs);
+	sources = vis_plugin_gl_select_shader(
+		&(VisShaderPair) { gles_vertex, gles_fragment },
+		&(VisShaderPair) { legacy_vertex, legacy_fragment },
+		&(VisShaderPair) { core_vertex, core_fragment });
+	program = vis_plugin_gl_link_program(&sources, "OpenGL Spectrum");
+	if (!program)
 		return FALSE;
-	}
-	program = glCreateProgram();
-	glAttachShader(program, vs);
-	glAttachShader(program, fs);
-	glLinkProgram(program);
-	glDeleteShader(vs);
-	glDeleteShader(fs);
-	glGetProgramiv(program, GL_LINK_STATUS, &ok);
-	if (!ok)
-	{
-		GLchar log[512] = { 0 };
-
-		glGetProgramInfoLog(program, sizeof (log), NULL, log);
-		g_warning("opengl spectrum link failed: %s", log);
-		return FALSE;
-	}
 	mvp_location = glGetUniformLocation(program, "mvp");
 	position_location = glGetAttribLocation(program, "position");
 	colour_location = glGetAttribLocation(program, "colour");
@@ -167,7 +95,7 @@ static gboolean init_direct_gl(void)
 		failed = TRUE;
 		return FALSE;
 	}
-	use_vao = !context_is_gles();
+	use_vao = !vis_plugin_gl_context_is_gles();
 	glGenBuffers(1, &vbo);
 	glBindBuffer(GL_ARRAY_BUFFER, vbo);
 	glBufferData(GL_ARRAY_BUFFER, sizeof (vertex_data), NULL,

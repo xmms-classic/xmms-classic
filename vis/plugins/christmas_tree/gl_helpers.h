@@ -13,7 +13,7 @@
 #include <cglm/cglm.h>
 
 #include "gltf_loader.h"
-#include "shaders.h"
+#include "vis_plugin_gl.h"
 
 typedef struct
 {
@@ -29,7 +29,6 @@ typedef struct
 	gfloat pivot[3];
 } ChristmasGpuMesh;
 
-GLuint christmas_gl_link_program(const ShaderPair *sources);
 void christmas_gl_upload_primitive(ChristmasGpuMesh *gpu,
 				   const ChristmasPrimitive *prim,
 				   gboolean use_vao, GLint position_location,
