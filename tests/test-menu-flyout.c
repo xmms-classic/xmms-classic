@@ -63,9 +63,6 @@ static GtkWidget *find_popover_with_label(GtkWidget * widget,
 {
 	GtkWidget *child, *found;
 
-	if (GTK_IS_POPOVER(widget) && gtk_widget_get_mapped(widget) &&
-	    widget_has_label(widget, label))
-		return widget;
 	for (child = gtk_widget_get_first_child(widget); child;
 	     child = gtk_widget_get_next_sibling(child))
 	{
@@ -73,6 +70,9 @@ static GtkWidget *find_popover_with_label(GtkWidget * widget,
 		if (found)
 			return found;
 	}
+	if (GTK_IS_POPOVER(widget) && gtk_widget_get_mapped(widget) &&
+	    widget_has_label(widget, label))
+		return widget;
 	return NULL;
 }
 
@@ -86,7 +86,9 @@ static GtkEventController *find_controller(GtkWidget * widget, GType type)
 	{
 		GObject *controller = g_list_model_get_item(controllers, i);
 
-		if (G_TYPE_CHECK_INSTANCE_TYPE(controller, type))
+		if (G_TYPE_CHECK_INSTANCE_TYPE(controller, type) &&
+		    gtk_event_controller_get_widget(
+			    GTK_EVENT_CONTROLLER(controller)) == widget)
 			match = GTK_EVENT_CONTROLLER(controller);
 		g_object_unref(controller);
 		if (match)

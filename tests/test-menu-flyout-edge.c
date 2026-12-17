@@ -63,9 +63,6 @@ static GtkWidget *find_popover_with_label(GtkWidget * widget,
 {
 	GtkWidget *child, *found;
 
-	if (GTK_IS_POPOVER(widget) && gtk_widget_get_mapped(widget) &&
-	    widget_has_label(widget, label))
-		return widget;
 	for (child = gtk_widget_get_first_child(widget); child;
 	     child = gtk_widget_get_next_sibling(child))
 	{
@@ -73,6 +70,9 @@ static GtkWidget *find_popover_with_label(GtkWidget * widget,
 		if (found)
 			return found;
 	}
+	if (GTK_IS_POPOVER(widget) && gtk_widget_get_mapped(widget) &&
+	    widget_has_label(widget, label))
+		return widget;
 	return NULL;
 }
 
@@ -86,7 +86,9 @@ static GtkEventController *find_controller(GtkWidget * widget, GType type)
 	{
 		GObject *controller = g_list_model_get_item(controllers, i);
 
-		if (G_TYPE_CHECK_INSTANCE_TYPE(controller, type))
+		if (G_TYPE_CHECK_INSTANCE_TYPE(controller, type) &&
+		    gtk_event_controller_get_widget(
+			    GTK_EVENT_CONTROLLER(controller)) == widget)
 			match = GTK_EVENT_CONTROLLER(controller);
 		g_object_unref(controller);
 		if (match)
@@ -148,6 +150,26 @@ static void widget_rect(GtkWidget * widget, GdkRectangle * rect)
 	rect->height = (gint) (bounds.size.height + 0.5);
 }
 
+static void popover_content_rect(GtkWidget * popover, GdkRectangle * rect)
+{
+	GdkSurface *surface = gtk_native_get_surface(GTK_NATIVE(popover));
+	GdkDisplay *display = gdk_surface_get_display(surface);
+	GtkWidget *box = gtk_popover_get_child(GTK_POPOVER(popover));
+	graphene_rect_t bounds;
+	Window root, child;
+	int ox = 0, oy = 0;
+
+	g_assert_true(XTranslateCoordinates(GDK_DISPLAY_XDISPLAY(display),
+		GDK_SURFACE_XID(surface),
+		gdk_x11_display_get_xrootwindow(display), 0, 0,
+		&ox, &oy, &child));
+	g_assert_true(gtk_widget_compute_bounds(box, popover, &bounds));
+	rect->x = ox + (gint) (bounds.origin.x + 0.5);
+	rect->y = oy + (gint) (bounds.origin.y + 0.5);
+	rect->width = (gint) (bounds.size.width + 0.5);
+	rect->height = (gint) (bounds.size.height + 0.5);
+}
+
 static GMenu *make_edge_menu(void)
 {
 	GMenu *menu = g_menu_new(), *branch = g_menu_new();
@@ -168,7 +190,7 @@ static GMenu *make_edge_menu(void)
 
 static void test_edge_placement(void)
 {
-	GtkWidget *root = NULL, *trigger, *child, *root_box, *child_box;
+	GtkWidget *root = NULL, *trigger, *child;
 	GdkRectangle root_rect, child_rect, surface;
 	GMenu *menu = make_edge_menu();
 
@@ -179,10 +201,8 @@ static void test_edge_placement(void)
 	hover_button(trigger);
 	child = find_popover_with_label(test_window, "Sub 1");
 	g_assert_nonnull(child);
-	root_box = gtk_popover_get_child(GTK_POPOVER(root));
-	child_box = gtk_popover_get_child(GTK_POPOVER(child));
-	widget_rect(root_box, &root_rect);
-	widget_rect(child_box, &child_rect);
+	popover_content_rect(root, &root_rect);
+	popover_content_rect(child, &child_rect);
 	surface_rect(child, &surface);
 	g_test_message("right edge child %d,%d %dx%d root %d,%d",
 		       child_rect.x, child_rect.y, child_rect.width,
@@ -203,10 +223,8 @@ static void test_edge_placement(void)
 	hover_button(trigger);
 	child = find_popover_with_label(test_window, "Sub 1");
 	g_assert_nonnull(child);
-	root_box = gtk_popover_get_child(GTK_POPOVER(root));
-	child_box = gtk_popover_get_child(GTK_POPOVER(child));
-	widget_rect(root_box, &root_rect);
-	widget_rect(child_box, &child_rect);
+	popover_content_rect(root, &root_rect);
+	popover_content_rect(child, &child_rect);
 	surface_rect(child, &surface);
 	g_test_message("bottom edge child %d,%d %dx%d root %d,%d",
 		       child_rect.x, child_rect.y, child_rect.width,
@@ -226,10 +244,8 @@ static void test_edge_placement(void)
 	hover_button(trigger);
 	child = find_popover_with_label(test_window, "Sub 1");
 	g_assert_nonnull(child);
-	root_box = gtk_popover_get_child(GTK_POPOVER(root));
-	child_box = gtk_popover_get_child(GTK_POPOVER(child));
-	widget_rect(root_box, &root_rect);
-	widget_rect(child_box, &child_rect);
+	popover_content_rect(root, &root_rect);
+	popover_content_rect(child, &child_rect);
 	g_test_message("top-left child %d,%d %dx%d root %d,%d",
 		       child_rect.x, child_rect.y, child_rect.width,
 		       child_rect.height, root_rect.x, root_rect.y);
@@ -250,7 +266,7 @@ static void test_edge_placement(void)
 static void test_child_anchor_placement(void)
 {
 	GtkWidget *anchor = gtk_drawing_area_new();
-	GtkWidget *root = NULL, *trigger, *child, *root_box, *child_box;
+	GtkWidget *root = NULL, *trigger, *child;
 	GdkRectangle anchor_rect, root_rect, child_rect;
 	GMenu *menu = make_edge_menu();
 
@@ -264,10 +280,8 @@ static void test_child_anchor_placement(void)
 	hover_button(trigger);
 	child = find_popover_with_label(test_window, "Sub 1");
 	g_assert_nonnull(child);
-	root_box = gtk_popover_get_child(GTK_POPOVER(root));
-	child_box = gtk_popover_get_child(GTK_POPOVER(child));
-	widget_rect(root_box, &root_rect);
-	widget_rect(child_box, &child_rect);
+	popover_content_rect(root, &root_rect);
+	popover_content_rect(child, &child_rect);
 	g_assert_cmpint(child_rect.x, >, root_rect.x);
 	g_assert_cmpint(ABS(child_rect.x -
 			    (root_rect.x + root_rect.width)), <=, 2);

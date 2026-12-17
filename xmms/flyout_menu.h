@@ -11,7 +11,6 @@
 #include "util_menu.h"
 
 #define UTIL_MENU_FLYOUT_ATTACH_OFFSET 9
-#define UTIL_MENU_FLYOUT_SHADOW_MARGIN 12
 
 typedef struct UtilFlyoutLevel UtilFlyoutLevel;
 
@@ -28,7 +27,6 @@ struct UtilFlyoutLevel
 	GtkWidget *popover;
 	GtkWidget *box;
 	GActionGroup *actions;
-	GtkWidget *anchor;
 	UtilFlyoutLevel *root;
 	UtilFlyoutLevel *parent;
 	UtilFlyoutLevel *child;

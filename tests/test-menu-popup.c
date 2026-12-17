@@ -203,9 +203,6 @@ static GtkWidget *find_popover_with_label(GtkWidget * widget,
 {
 	GtkWidget *child, *found;
 
-	if (GTK_IS_POPOVER(widget) && gtk_widget_get_mapped(widget) &&
-	    find_button_with_label(widget, label))
-		return widget;
 	for (child = gtk_widget_get_first_child(widget); child;
 	     child = gtk_widget_get_next_sibling(child))
 	{
@@ -213,6 +210,9 @@ static GtkWidget *find_popover_with_label(GtkWidget * widget,
 		if (found)
 			return found;
 	}
+	if (GTK_IS_POPOVER(widget) && gtk_widget_get_mapped(widget) &&
+	    find_button_with_label(widget, label))
+		return widget;
 	return NULL;
 }
 

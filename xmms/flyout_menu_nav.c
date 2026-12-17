@@ -450,7 +450,6 @@ void util_flyout_install_navigation(UtilFlyoutLevel *level)
 	GtkEventController *key = gtk_event_controller_key_new();
 	GtkEventController *motion = gtk_event_controller_motion_new();
 
-	gtk_event_controller_set_propagation_phase(key, GTK_PHASE_CAPTURE);
 	g_signal_connect(key, "key-pressed",
 			 G_CALLBACK(util_flyout_key_pressed), level);
 	gtk_widget_add_controller(level->popover, key);

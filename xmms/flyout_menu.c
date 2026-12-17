@@ -7,7 +7,6 @@
  */
 #include "flyout_menu.h"
 #include "util_menu.h"
-#include "widget.h"
 
 /*
  * GtkPopoverMenu stacks submenus inside one popover; cascading sibling
@@ -324,102 +323,23 @@ static void util_flyout_build_model(UtilFlyoutLevel *level, GMenuModel *model)
 	}
 }
 
-static void util_flyout_anchor_origin(GtkWidget *anchor, gint *x, gint *y)
-{
-	GtkWidget *native = GTK_WIDGET(gtk_widget_get_native(anchor));
-	graphene_rect_t bounds;
-
-	widget_surface_root_origin(native, x, y);
-	if (anchor != native &&
-	    gtk_widget_compute_bounds(anchor, native, &bounds))
-	{
-		*x += (gint) (bounds.origin.x + 0.5);
-		*y += (gint) (bounds.origin.y + 0.5);
-	}
-}
-
-static GdkMonitor *util_flyout_monitor_for(GtkWidget *anchor)
-{
-	GtkNative *native = gtk_widget_get_native(anchor);
-	GdkSurface *surface = native ? gtk_native_get_surface(native) : NULL;
-	GdkDisplay *display = gtk_widget_get_display(anchor);
-
-	if (surface)
-		return gdk_display_get_monitor_at_surface(display, surface);
-	return NULL;
-}
-
-static gboolean util_flyout_widget_screen_rect(GtkWidget *widget,
-					       GdkRectangle *rect)
-{
-	GtkNative *native = gtk_widget_get_native(widget);
-	GtkWidget *native_widget;
-	graphene_rect_t bounds;
-	gint nx = 0, ny = 0;
-
-	if (!native)
-		return FALSE;
-	native_widget = GTK_WIDGET(native);
-	widget_surface_root_origin(native_widget, &nx, &ny);
-	if (!gtk_widget_compute_bounds(widget, native_widget, &bounds))
-		return FALSE;
-	rect->x = nx + (gint) (bounds.origin.x + 0.5);
-	rect->y = ny + (gint) (bounds.origin.y + 0.5);
-	rect->width = MAX(1, (gint) (bounds.size.width + 0.5));
-	rect->height = MAX(1, (gint) (bounds.size.height + 0.5));
-	return TRUE;
-}
-
 static void util_flyout_place_child(UtilFlyoutLevel *child, GtkWidget *button)
 {
-	GdkRectangle trigger = { 0, 0, 1, 1 };
-	GdkRectangle screen = { 0, 0, 1, 1 };
-	GdkRectangle monitor_rect;
-	GdkMonitor *monitor = util_flyout_monitor_for(child->anchor);
-	gint ax, ay, minimum, width, height, offset_y = 0;
-	gboolean place_left = FALSE;
+	gint minimum, height, trigger_height;
 
-	util_flyout_widget_screen_rect(button, &screen);
-	util_flyout_anchor_origin(child->anchor, &ax, &ay);
-	trigger.x = screen.x - ax;
-	trigger.y = screen.y - ay;
-	trigger.width = screen.width;
-	trigger.height = screen.height;
-	gtk_widget_measure(child->box, GTK_ORIENTATION_HORIZONTAL, -1,
-			   &minimum, &width, NULL, NULL);
 	gtk_widget_measure(child->box, GTK_ORIENTATION_VERTICAL, -1,
 			   &minimum, &height, NULL, NULL);
-	if (monitor)
-	{
-		gint right_space, left_space, needed;
-		gint default_top, max_top, desired_top;
-
-		gdk_monitor_get_geometry(monitor, &monitor_rect);
-		right_space = monitor_rect.x + monitor_rect.width -
-			(screen.x + screen.width);
-		left_space = screen.x - monitor_rect.x;
-		needed = width + 2 * UTIL_MENU_FLYOUT_SHADOW_MARGIN;
-		if (right_space < needed && left_space > right_space)
-			place_left = TRUE;
-		default_top = screen.y + screen.height / 2 - height / 2;
-		max_top = MAX(monitor_rect.y,
-			      monitor_rect.y + monitor_rect.height - height);
-		desired_top = CLAMP(screen.y, monitor_rect.y, max_top);
-		offset_y = desired_top - default_top;
-	}
-	gtk_popover_set_position(GTK_POPOVER(child->popover),
-				 place_left ? GTK_POS_LEFT : GTK_POS_RIGHT);
-	gtk_popover_set_pointing_to(GTK_POPOVER(child->popover), &trigger);
+	trigger_height = gtk_widget_get_height(button);
+	gtk_popover_set_position(GTK_POPOVER(child->popover), GTK_POS_RIGHT);
 	gtk_popover_set_offset(GTK_POPOVER(child->popover),
-			       place_left ? UTIL_MENU_FLYOUT_ATTACH_OFFSET :
-			       -UTIL_MENU_FLYOUT_ATTACH_OFFSET, offset_y);
+			       -UTIL_MENU_FLYOUT_ATTACH_OFFSET,
+			       (height - trigger_height) / 2);
 }
 
 static UtilFlyoutLevel *util_flyout_level_new(GMenuModel *model,
 					      GActionGroup *actions,
 					      UtilFlyoutLevel *root,
-					      UtilFlyoutLevel *parent,
-					      GtkWidget *anchor)
+					      UtilFlyoutLevel *parent)
 {
 	UtilFlyoutLevel *level = g_new0(UtilFlyoutLevel, 1);
 	GtkWidget *menu;
@@ -431,7 +351,6 @@ static UtilFlyoutLevel *util_flyout_level_new(GMenuModel *model,
 	menu = util_flyout_menu_new(&level->box);
 	gtk_popover_set_child(GTK_POPOVER(level->popover), menu);
 	level->actions = actions;
-	level->anchor = anchor;
 	level->root = root ? root : level;
 	level->parent = parent;
 	level->items = g_ptr_array_new();
@@ -458,9 +377,9 @@ static void util_flyout_open_child(UtilFlyoutLevel *level, GtkWidget *button,
 	}
 	util_flyout_close_child(level);
 	child = util_flyout_level_new(model, level->actions, level->root,
-				      level, level->anchor);
+				      level);
 	child->trigger_button = button;
-	gtk_widget_set_parent(child->popover, child->anchor);
+	gtk_widget_set_parent(child->popover, button);
 	util_flyout_place_child(child, button);
 	level->child = child;
 	util_flyout_item_set_expanded(button, TRUE);
@@ -483,7 +402,7 @@ void util_menu_popup_flyout(GtkWidget **slot, GMenuModel *model,
 		gtk_widget_unparent(*slot);
 		*slot = NULL;
 	}
-	root = util_flyout_level_new(model, actions, NULL, NULL, parent);
+	root = util_flyout_level_new(model, actions, NULL, NULL);
 	*slot = root->popover;
 	gtk_widget_set_parent(root->popover, parent);
 	util_menu_present(parent, root->popover, x_root, y_root);
