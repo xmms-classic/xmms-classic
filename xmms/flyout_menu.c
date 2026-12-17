@@ -349,28 +349,42 @@ static GdkMonitor *util_flyout_monitor_for(GtkWidget *anchor)
 	return NULL;
 }
 
+static gboolean util_flyout_widget_screen_rect(GtkWidget *widget,
+					       GdkRectangle *rect)
+{
+	GtkNative *native = gtk_widget_get_native(widget);
+	GtkWidget *native_widget;
+	graphene_rect_t bounds;
+	gint nx = 0, ny = 0;
+
+	if (!native)
+		return FALSE;
+	native_widget = GTK_WIDGET(native);
+	widget_surface_root_origin(native_widget, &nx, &ny);
+	if (!gtk_widget_compute_bounds(widget, native_widget, &bounds))
+		return FALSE;
+	rect->x = nx + (gint) (bounds.origin.x + 0.5);
+	rect->y = ny + (gint) (bounds.origin.y + 0.5);
+	rect->width = MAX(1, (gint) (bounds.size.width + 0.5));
+	rect->height = MAX(1, (gint) (bounds.size.height + 0.5));
+	return TRUE;
+}
+
 static void util_flyout_place_child(UtilFlyoutLevel *child, GtkWidget *button)
 {
 	GdkRectangle trigger = { 0, 0, 1, 1 };
 	GdkRectangle screen = { 0, 0, 1, 1 };
 	GdkRectangle monitor_rect;
 	GdkMonitor *monitor = util_flyout_monitor_for(child->anchor);
-	graphene_rect_t bounds;
 	gint ax, ay, minimum, width, height, offset_y = 0;
 	gboolean place_left = FALSE;
 
-	if (gtk_widget_compute_bounds(button, child->anchor, &bounds))
-	{
-		trigger.x = (gint) (bounds.origin.x + 0.5);
-		trigger.y = (gint) (bounds.origin.y + 0.5);
-		trigger.width = MAX(1, (gint) (bounds.size.width + 0.5));
-		trigger.height = MAX(1, (gint) (bounds.size.height + 0.5));
-	}
+	util_flyout_widget_screen_rect(button, &screen);
 	util_flyout_anchor_origin(child->anchor, &ax, &ay);
-	screen.x = ax + trigger.x;
-	screen.y = ay + trigger.y;
-	screen.width = trigger.width;
-	screen.height = trigger.height;
+	trigger.x = screen.x - ax;
+	trigger.y = screen.y - ay;
+	trigger.width = screen.width;
+	trigger.height = screen.height;
 	gtk_widget_measure(child->box, GTK_ORIENTATION_HORIZONTAL, -1,
 			   &minimum, &width, NULL, NULL);
 	gtk_widget_measure(child->box, GTK_ORIENTATION_VERTICAL, -1,

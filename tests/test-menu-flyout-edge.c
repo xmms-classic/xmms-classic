@@ -247,6 +247,38 @@ static void test_edge_placement(void)
 	g_object_unref(menu);
 }
 
+static void test_child_anchor_placement(void)
+{
+	GtkWidget *anchor = gtk_drawing_area_new();
+	GtkWidget *root = NULL, *trigger, *child, *root_box, *child_box;
+	GdkRectangle anchor_rect, root_rect, child_rect;
+	GMenu *menu = make_edge_menu();
+
+	gtk_window_set_child(GTK_WINDOW(test_window), anchor);
+	pump();
+	widget_rect(anchor, &anchor_rect);
+	util_menu_popup_flyout(&root, G_MENU_MODEL(menu), anchor, NULL,
+			       anchor_rect.x + 80, anchor_rect.y + 40);
+	pump();
+	trigger = find_button(root, "Submenu");
+	hover_button(trigger);
+	child = find_popover_with_label(test_window, "Sub 1");
+	g_assert_nonnull(child);
+	root_box = gtk_popover_get_child(GTK_POPOVER(root));
+	child_box = gtk_popover_get_child(GTK_POPOVER(child));
+	widget_rect(root_box, &root_rect);
+	widget_rect(child_box, &child_rect);
+	g_assert_cmpint(child_rect.x, >, root_rect.x);
+	g_assert_cmpint(ABS(child_rect.x -
+			    (root_rect.x + root_rect.width)), <=, 2);
+	gtk_popover_popdown(GTK_POPOVER(root));
+	pump();
+	gtk_widget_unparent(root);
+	gtk_window_set_child(GTK_WINDOW(test_window), NULL);
+	pump();
+	g_object_unref(menu);
+}
+
 static void test_standard_menu_pointer_leave(void)
 {
 	GtkWidget *popover;
@@ -260,6 +292,10 @@ static void test_standard_menu_pointer_leave(void)
 	g_assert_nonnull(popover);
 	motion = find_controller(popover, GTK_TYPE_EVENT_CONTROLLER_MOTION);
 	g_assert_nonnull(motion);
+	g_signal_emit_by_name(motion, "leave");
+	g_usleep(350 * 1000);
+	pump();
+	g_assert_true(gtk_widget_get_mapped(popover));
 	g_signal_emit_by_name(motion, "enter", 0.0, 0.0);
 	g_signal_emit_by_name(motion, "leave");
 	g_usleep(350 * 1000);
@@ -292,6 +328,8 @@ int main(int argc, char **argv)
 		g_main_context_iteration(NULL, TRUE);
 
 	g_test_add_func("/menu-flyout/edge-placement", test_edge_placement);
+	g_test_add_func("/menu-flyout/child-anchor-placement",
+			test_child_anchor_placement);
 	g_test_add_func("/menu-flyout/standard-menu-pointer-leave",
 			test_standard_menu_pointer_leave);
 	return g_test_run();

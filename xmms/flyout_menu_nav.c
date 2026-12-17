@@ -359,10 +359,12 @@ static void util_flyout_pointer_enter(GtkEventControllerMotion *controller,
 				      gdouble x, gdouble y, gpointer data)
 {
 	UtilFlyoutLevel *level = data;
+	gint width = gtk_widget_get_width(level->popover);
+	gint height = gtk_widget_get_height(level->popover);
 
 	(void) controller;
-	(void) x;
-	(void) y;
+	if (x < 0 || y < 0 || x >= width || y >= height)
+		return;
 	level->pointer_inside = TRUE;
 	util_flyout_cancel_leave(level->root);
 }
@@ -372,9 +374,12 @@ static void util_flyout_pointer_leave(GtkEventControllerMotion *controller,
 {
 	UtilFlyoutLevel *level = data;
 	UtilFlyoutLevel *root = level->root;
+	gboolean was_inside = level->pointer_inside;
 
 	(void) controller;
 	level->pointer_inside = FALSE;
+	if (!was_inside)
+		return;
 	util_flyout_cancel_leave(root);
 	if (!util_flyout_any_inside(root))
 		root->leave_tag = g_timeout_add(UTIL_MENU_LEAVE_DELAY_MS,

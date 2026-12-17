@@ -44,6 +44,7 @@ static GtkWidget *util_menu_popover = NULL;
 static gchar *util_menu_action_prefix = NULL;
 static GActionGroup *util_menu_action_group = NULL;
 static guint util_menu_leave_tag = 0;
+static gboolean util_menu_pointer_inside = FALSE;
 
 static void util_menu_cancel_leave(void)
 {
@@ -65,10 +66,13 @@ static gboolean util_menu_leave_close(gpointer data)
 static void util_menu_pointer_enter(GtkEventControllerMotion *controller,
 				    gdouble x, gdouble y, gpointer data)
 {
+	GtkWidget *popover = data;
+
 	(void) controller;
-	(void) x;
-	(void) y;
-	(void) data;
+	if (x < 0 || y < 0 || x >= gtk_widget_get_width(popover) ||
+	    y >= gtk_widget_get_height(popover))
+		return;
+	util_menu_pointer_inside = TRUE;
 	util_menu_cancel_leave();
 }
 
@@ -78,6 +82,9 @@ static void util_menu_pointer_leave(GtkEventControllerMotion *controller,
 	GtkWidget *popover = data;
 
 	(void) controller;
+	if (!util_menu_pointer_inside)
+		return;
+	util_menu_pointer_inside = FALSE;
 	util_menu_cancel_leave();
 	util_menu_leave_tag = g_timeout_add(UTIL_MENU_LEAVE_DELAY_MS,
 					    util_menu_leave_close, popover);
@@ -219,6 +226,7 @@ void util_menu_popup(GMenu *menu, guint x_root, guint y_root)
 					       util_menu_action_group);
 
 	util_menu_cancel_leave();
+	util_menu_pointer_inside = FALSE;
 	if (util_menu_popover)
 	{
 		g_object_remove_weak_pointer(G_OBJECT(util_menu_popover),

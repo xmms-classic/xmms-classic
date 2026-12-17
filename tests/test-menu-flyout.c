@@ -385,6 +385,10 @@ static void test_pointer_leave_closes(void)
 	pump();
 	root_motion = find_controller(root, GTK_TYPE_EVENT_CONTROLLER_MOTION);
 	g_assert_nonnull(root_motion);
+	g_signal_emit_by_name(root_motion, "leave");
+	g_usleep(350 * 1000);
+	pump();
+	g_assert_true(gtk_widget_get_mapped(root));
 	g_signal_emit_by_name(root_motion, "enter", 0.0, 0.0);
 	g_signal_emit_by_name(root_motion, "leave");
 	g_usleep(350 * 1000);

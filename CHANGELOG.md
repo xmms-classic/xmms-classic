@@ -25,6 +25,9 @@ for XMMS Classic.
   flyouts, and pointer-leave dismissal shared with standard popover menus.
 
 ### Fixed
+- Playlist context menus stay open after releasing the right mouse button, and
+  cascading submenus anchor to their trigger row when the playlist area is not
+  a native window.
 - Build-tree runs now resolve vis host plugin assets automatically from
   `vis/plugins/<name>/assets/` when `XMMS_DATA_DIR` is unset, so Christmas
   Tree works from Preferences without manual asset copies or environment
