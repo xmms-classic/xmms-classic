@@ -210,9 +210,6 @@ static void test_cpu_placeholder_output(void)
 	active.beat_surge = 1.0f;
 	active.star_pulse = 1.0f;
 	active.light_twinkle = 1.0f;
-	active.ornament_bob = 0.8f;
-	active.snow_speed = 0.9f;
-	active.camera_drift = 0.7f;
 	active.idle_mix = 0.0f;
 	christmas_placeholder_fill(idle_pixels, width, height, stride, &idle);
 	christmas_placeholder_fill(active_pixels, width, height, stride,

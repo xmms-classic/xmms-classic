@@ -89,6 +89,27 @@ static SceneColours sample_scene_colours(Display *display, Window window)
 	return colours;
 }
 
+static void assert_snow_covers_plinth(Display *display, Window window)
+{
+	XImage *image = test_grab_window(display, window);
+	guint dark = 0;
+	guint total = 0;
+
+	g_assert_nonnull(image);
+	/* Sample the snow just above the gold trim, between the gifts. */
+	for (gint y = image->height * 92 / 100; y < image->height * 94 / 100; y++)
+		for (gint x = image->width * 43 / 100; x < image->width * 57 / 100; x++)
+		{
+			gulong pixel = XGetPixel(image, x, y);
+
+			if (test_pixel_channel(pixel, image->red_mask) < 110)
+				dark++;
+			total++;
+		}
+	XDestroyImage(image);
+	g_assert_cmpuint(dark * 100, <, total);
+}
+
 static guint count_scene_changes(Display *display, Window window)
 {
 	XImage *first = test_grab_window(display, window);
@@ -295,6 +316,7 @@ static void test_christmas_tree_vis_client(void)
 	g_usleep(300000);
 	active_colours = sample_scene_colours(display, window);
 	g_assert_true(scene_colours_visible(&active_colours));
+	assert_snow_covers_plinth(display, window);
 
 	test_vis_server_set_valid(&server, FALSE);
 	g_usleep(500000);

@@ -153,9 +153,6 @@ static void test_silence_enters_idle(void)
 	g_assert_cmpfloat(analysis.idle_mix, >, 0.4f);
 	g_assert_cmpfloat(analysis.star_pulse, >, 0.05f);
 	g_assert_cmpfloat(analysis.light_twinkle, >, 0.05f);
-	g_assert_cmpfloat(analysis.ornament_bob, >, 0.02f);
-	g_assert_cmpfloat(analysis.snow_speed, >, 0.2f);
-	g_assert_cmpfloat(analysis.camera_drift, >, 0.1f);
 }
 
 static void test_invalid_frame_idle_and_transitions(void)
@@ -204,9 +201,6 @@ static void test_invalid_frame_idle_and_transitions(void)
 		g_assert_true(isfinite(analysis.treble));
 		g_assert_true(isfinite(analysis.star_pulse));
 		g_assert_true(isfinite(analysis.light_twinkle));
-		g_assert_true(isfinite(analysis.ornament_bob));
-		g_assert_true(isfinite(analysis.snow_speed));
-		g_assert_true(isfinite(analysis.camera_drift));
 		g_assert_cmpfloat(analysis.bass, >=, 0.0f);
 		g_assert_cmpfloat(analysis.bass, <=, 1.0f);
 		g_assert_cmpfloat(analysis.star_pulse, >=, 0.0f);

@@ -25,6 +25,8 @@ typedef struct
 	gboolean has_vao;
 	gboolean ornament;
 	gboolean star;
+	gboolean snow_base;
+	gboolean fixed;
 	gfloat phase;
 	gfloat pivot[3];
 } ChristmasGpuMesh;
