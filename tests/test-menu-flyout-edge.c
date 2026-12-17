@@ -1,0 +1,298 @@
+#include <gtk/gtk.h>
+#include <gdk/x11/gdkx.h>
+#include <X11/Xlib.h>
+
+#include "test-frame-timings-filter.h"
+
+#include "../xmms/flyout_menu.h"
+#include "../xmms/util_menu.h"
+
+static GtkWidget *test_window = NULL;
+static gint screen_width, screen_height;
+
+static void pump(void)
+{
+	gint i;
+
+	for (i = 0; i < 50; i++)
+	{
+		g_usleep(2000);
+		while (g_main_context_iteration(NULL, FALSE))
+			;
+	}
+}
+
+static GtkWidget *find_button(GtkWidget * widget, const gchar * text)
+{
+	GtkWidget *child, *parent, *found;
+
+	if (GTK_IS_LABEL(widget) &&
+	    g_strcmp0(gtk_label_get_text(GTK_LABEL(widget)), text) == 0)
+	{
+		parent = gtk_widget_get_parent(widget);
+		while (parent && !GTK_IS_BUTTON(parent))
+			parent = gtk_widget_get_parent(parent);
+		return parent;
+	}
+	for (child = gtk_widget_get_first_child(widget); child;
+	     child = gtk_widget_get_next_sibling(child))
+	{
+		found = find_button(child, text);
+		if (found)
+			return found;
+	}
+	return NULL;
+}
+
+static gboolean widget_has_label(GtkWidget * widget, const gchar * text)
+{
+	GtkWidget *child;
+
+	if (GTK_IS_LABEL(widget) &&
+	    g_strcmp0(gtk_label_get_text(GTK_LABEL(widget)), text) == 0)
+		return TRUE;
+	for (child = gtk_widget_get_first_child(widget); child;
+	     child = gtk_widget_get_next_sibling(child))
+		if (widget_has_label(child, text))
+			return TRUE;
+	return FALSE;
+}
+
+static GtkWidget *find_popover_with_label(GtkWidget * widget,
+					  const gchar * label)
+{
+	GtkWidget *child, *found;
+
+	if (GTK_IS_POPOVER(widget) && gtk_widget_get_mapped(widget) &&
+	    widget_has_label(widget, label))
+		return widget;
+	for (child = gtk_widget_get_first_child(widget); child;
+	     child = gtk_widget_get_next_sibling(child))
+	{
+		found = find_popover_with_label(child, label);
+		if (found)
+			return found;
+	}
+	return NULL;
+}
+
+static GtkEventController *find_controller(GtkWidget * widget, GType type)
+{
+	GListModel *controllers = gtk_widget_observe_controllers(widget);
+	GtkEventController *match = NULL;
+	guint i, n = g_list_model_get_n_items(controllers);
+
+	for (i = 0; i < n; i++)
+	{
+		GObject *controller = g_list_model_get_item(controllers, i);
+
+		if (G_TYPE_CHECK_INSTANCE_TYPE(controller, type))
+			match = GTK_EVENT_CONTROLLER(controller);
+		g_object_unref(controller);
+		if (match)
+			break;
+	}
+	g_object_unref(controllers);
+	return match;
+}
+
+static void hover_button(GtkWidget * button)
+{
+	GtkEventController *motion = find_controller(
+		button, GTK_TYPE_EVENT_CONTROLLER_MOTION);
+
+	g_assert_nonnull(motion);
+	g_signal_emit_by_name(motion, "enter", 0.0, 0.0);
+	g_usleep(350 * 1000);
+	pump();
+}
+
+static void surface_rect(GtkWidget * popover, GdkRectangle * rect)
+{
+	GdkSurface *surface = gtk_native_get_surface(GTK_NATIVE(popover));
+	GdkDisplay *display = gdk_surface_get_display(surface);
+	Window root, child;
+	int ox = 0, oy = 0, x = 0, y = 0;
+	unsigned int width = 0, height = 0, border = 0, depth = 0;
+
+	g_assert_true(XTranslateCoordinates(GDK_DISPLAY_XDISPLAY(display),
+		GDK_SURFACE_XID(surface),
+		gdk_x11_display_get_xrootwindow(display), 0, 0,
+		&ox, &oy, &child));
+	g_assert_true(XGetGeometry(GDK_DISPLAY_XDISPLAY(display),
+		GDK_SURFACE_XID(surface), &root, &x, &y,
+		&width, &height, &border, &depth));
+	rect->x = ox;
+	rect->y = oy;
+	rect->width = (gint) width;
+	rect->height = (gint) height;
+}
+
+static void widget_rect(GtkWidget * widget, GdkRectangle * rect)
+{
+	GtkWidget *native = GTK_WIDGET(gtk_widget_get_native(widget));
+	GdkSurface *surface = gtk_native_get_surface(GTK_NATIVE(native));
+	GdkDisplay *display = gdk_surface_get_display(surface);
+	graphene_rect_t bounds;
+	Window root, child;
+	int ox = 0, oy = 0;
+
+	g_assert_true(XTranslateCoordinates(GDK_DISPLAY_XDISPLAY(display),
+		GDK_SURFACE_XID(surface),
+		gdk_x11_display_get_xrootwindow(display), 0, 0,
+		&ox, &oy, &child));
+	g_assert_true(gtk_widget_compute_bounds(widget, native, &bounds));
+	rect->x = ox + (gint) (bounds.origin.x + 0.5);
+	rect->y = oy + (gint) (bounds.origin.y + 0.5);
+	rect->width = (gint) (bounds.size.width + 0.5);
+	rect->height = (gint) (bounds.size.height + 0.5);
+}
+
+static GMenu *make_edge_menu(void)
+{
+	GMenu *menu = g_menu_new(), *branch = g_menu_new();
+	gint i;
+
+	g_menu_append(menu, "Main", "mw.test");
+	for (i = 0; i < 4; i++)
+	{
+		gchar *label = g_strdup_printf("Sub %d", i + 1);
+
+		g_menu_append(branch, label, "mw.test");
+		g_free(label);
+	}
+	g_menu_append_submenu(menu, "Submenu", G_MENU_MODEL(branch));
+	g_object_unref(branch);
+	return menu;
+}
+
+static void test_edge_placement(void)
+{
+	GtkWidget *root = NULL, *trigger, *child, *root_box, *child_box;
+	GdkRectangle root_rect, child_rect, surface;
+	GMenu *menu = make_edge_menu();
+
+	util_menu_popup_flyout(&root, G_MENU_MODEL(menu), test_window,
+			       NULL, screen_width - 10, 100);
+	pump();
+	trigger = find_button(root, "Submenu");
+	hover_button(trigger);
+	child = find_popover_with_label(test_window, "Sub 1");
+	g_assert_nonnull(child);
+	root_box = gtk_popover_get_child(GTK_POPOVER(root));
+	child_box = gtk_popover_get_child(GTK_POPOVER(child));
+	widget_rect(root_box, &root_rect);
+	widget_rect(child_box, &child_rect);
+	surface_rect(child, &surface);
+	g_test_message("right edge child %d,%d %dx%d root %d,%d",
+		       child_rect.x, child_rect.y, child_rect.width,
+		       child_rect.height, root_rect.x, root_rect.y);
+	g_assert_cmpint(child_rect.x, >=, -8);
+	g_assert_cmpint(child_rect.x + child_rect.width, <=,
+			screen_width + 8);
+	g_assert_cmpint(surface.x, >=, -8);
+	g_assert_cmpint(surface.x + surface.width, <=, screen_width + 8);
+	g_assert_cmpint(child_rect.x, <, root_rect.x);
+	g_assert_cmpint(ABS((child_rect.x + child_rect.width) - root_rect.x),
+			<=, 2);
+
+	util_menu_popup_flyout(&root, G_MENU_MODEL(menu), test_window,
+			       NULL, 100, screen_height - 10);
+	pump();
+	trigger = find_button(root, "Submenu");
+	hover_button(trigger);
+	child = find_popover_with_label(test_window, "Sub 1");
+	g_assert_nonnull(child);
+	root_box = gtk_popover_get_child(GTK_POPOVER(root));
+	child_box = gtk_popover_get_child(GTK_POPOVER(child));
+	widget_rect(root_box, &root_rect);
+	widget_rect(child_box, &child_rect);
+	surface_rect(child, &surface);
+	g_test_message("bottom edge child %d,%d %dx%d root %d,%d",
+		       child_rect.x, child_rect.y, child_rect.width,
+		       child_rect.height, root_rect.x, root_rect.y);
+	g_assert_cmpint(child_rect.y, >, screen_height / 2);
+	g_assert_cmpint(child_rect.y, <, root_rect.y);
+	g_assert_cmpint(child_rect.y, >=, 0);
+	g_assert_cmpint(child_rect.y + child_rect.height, <=,
+			screen_height + 1);
+	g_assert_cmpint(surface.y, >=, -8);
+	g_assert_cmpint(surface.y + surface.height, <=, screen_height + 8);
+
+	util_menu_popup_flyout(&root, G_MENU_MODEL(menu), test_window,
+			       NULL, 10, 10);
+	pump();
+	trigger = find_button(root, "Submenu");
+	hover_button(trigger);
+	child = find_popover_with_label(test_window, "Sub 1");
+	g_assert_nonnull(child);
+	root_box = gtk_popover_get_child(GTK_POPOVER(root));
+	child_box = gtk_popover_get_child(GTK_POPOVER(child));
+	widget_rect(root_box, &root_rect);
+	widget_rect(child_box, &child_rect);
+	g_test_message("top-left child %d,%d %dx%d root %d,%d",
+		       child_rect.x, child_rect.y, child_rect.width,
+		       child_rect.height, root_rect.x, root_rect.y);
+	g_assert_cmpint(child_rect.x, >=, 0);
+	g_assert_cmpint(child_rect.y, >=, 0);
+	g_assert_cmpint(child_rect.x + child_rect.width, <=, screen_width + 8);
+	g_assert_cmpint(child_rect.y + child_rect.height, <=,
+			screen_height + 8);
+	g_assert_cmpint(child_rect.x, >, root_rect.x);
+	g_assert_cmpint(ABS(child_rect.x -
+			    (root_rect.x + root_rect.width)), <=, 2);
+	gtk_popover_popdown(GTK_POPOVER(root));
+	pump();
+	gtk_widget_unparent(root);
+	g_object_unref(menu);
+}
+
+static void test_standard_menu_pointer_leave(void)
+{
+	GtkWidget *popover;
+	GtkEventController *motion;
+	GMenu *menu = g_menu_new();
+
+	g_menu_append(menu, "Test item", "mw.test");
+	util_menu_popup(menu, 100, 100);
+	pump();
+	popover = find_popover_with_label(test_window, "Test item");
+	g_assert_nonnull(popover);
+	motion = find_controller(popover, GTK_TYPE_EVENT_CONTROLLER_MOTION);
+	g_assert_nonnull(motion);
+	g_signal_emit_by_name(motion, "enter", 0.0, 0.0);
+	g_signal_emit_by_name(motion, "leave");
+	g_usleep(350 * 1000);
+	pump();
+	g_assert_false(gtk_widget_get_mapped(popover));
+	g_object_unref(menu);
+}
+
+int main(int argc, char **argv)
+{
+	GdkDisplay *display;
+	GdkMonitor *monitor;
+	GdkRectangle geometry;
+
+	g_setenv("GDK_BACKEND", "x11", TRUE);
+	g_setenv("GSK_RENDERER", "cairo", TRUE);
+	gtk_init();
+	g_test_init(&argc, &argv, NULL);
+	test_ignore_frame_timings_warning();
+	display = gdk_display_get_default();
+	monitor = g_list_model_get_item(gdk_display_get_monitors(display), 0);
+	gdk_monitor_get_geometry(monitor, &geometry);
+	screen_width = geometry.width;
+	screen_height = geometry.height;
+	g_object_unref(monitor);
+	test_window = gtk_window_new();
+	gtk_window_set_default_size(GTK_WINDOW(test_window), 275, 116);
+	gtk_widget_show(test_window);
+	while (!gtk_widget_get_mapped(test_window))
+		g_main_context_iteration(NULL, TRUE);
+
+	g_test_add_func("/menu-flyout/edge-placement", test_edge_placement);
+	g_test_add_func("/menu-flyout/standard-menu-pointer-leave",
+			test_standard_menu_pointer_leave);
+	return g_test_run();
+}

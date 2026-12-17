@@ -24,6 +24,9 @@
 
 #include "i18n.h"
 
+#define UTIL_MENU_HOVER_DELAY_MS 200
+#define UTIL_MENU_LEAVE_DELAY_MS 250
+
 void util_move_popup_window(GtkWidget *window, gint x, gint y);
 void util_show_popup_window_at(GtkWidget *window, gint x, gint y);
 void util_menu_popup(GMenu * menu, guint x_root, guint y_root);

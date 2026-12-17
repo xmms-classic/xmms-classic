@@ -19,6 +19,11 @@ for XMMS Classic.
 
 ## [Unreleased]
 
+### Added
+- Playlist context menus now support full keyboard navigation, focus
+  restoration, accessible menu roles and states, screen-edge-aware cascading
+  flyouts, and pointer-leave dismissal shared with standard popover menus.
+
 ### Fixed
 - Build-tree runs now resolve vis host plugin assets automatically from
   `vis/plugins/<name>/assets/` when `XMMS_DATA_DIR` is unset, so Christmas
