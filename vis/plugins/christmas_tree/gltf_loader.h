@@ -20,6 +20,7 @@ typedef struct
 
 typedef struct
 {
+	gchar *name;
 	gfloat *positions;
 	gfloat *normals;
 	guint vertex_count;

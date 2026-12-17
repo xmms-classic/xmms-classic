@@ -8,9 +8,11 @@
 #ifndef CHRISTMAS_TREE_DIRECT_GL_H
 #define CHRISTMAS_TREE_DIRECT_GL_H
 
+#include "audio_analysis.h"
 #include "gltf_loader.h"
 
-void christmas_direct_gl_render(const ChristmasModel *model);
+void christmas_direct_gl_render(const ChristmasModel *model,
+				const ChristmasAudioAnalysis *animation);
 void christmas_direct_gl_cleanup(void);
 
 #endif

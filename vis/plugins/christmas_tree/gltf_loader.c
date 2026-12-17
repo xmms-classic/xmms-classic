@@ -79,6 +79,7 @@ static gboolean load_primitive(VisitContext *ctx, const cgltf_node *node,
 			    node->mesh && node->mesh->name ?
 				    node->mesh->name : "(unnamed)");
 	out = &ctx->model->primitives[ctx->model->primitive_count++];
+	out->name = g_strdup(node->name ? node->name : "");
 	out->vertex_count = (guint) position->count;
 	out->positions = g_new(gfloat, out->vertex_count * 3u);
 	out->normals = g_new(gfloat, out->vertex_count * 3u);
@@ -328,6 +329,7 @@ void christmas_model_free(ChristmasModel *model)
 		return;
 	for (i = 0; i < model->primitive_count; i++)
 	{
+		g_free(model->primitives[i].name);
 		g_free(model->primitives[i].positions);
 		g_free(model->primitives[i].normals);
 		g_free(model->primitives[i].indices);
