@@ -8,6 +8,7 @@ xmms_prefs_SOURCES = main.c \
 	prefs_font.c prefs_font.h \
 	prefs_options.c prefs_options.h \
 	prefs_plugin.c prefs_plugin.h \
+	prefs_vis.c prefs_vis.h \
 	prefs_window.c prefs_window.h \
 	prefplugin.c prefplugin.h
 

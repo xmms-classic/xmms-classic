@@ -87,17 +87,17 @@ check: test-bare-launch test-xentry test-util-header test-xmms-paths test-output
 	./test-christmas-tree-gltf
 	./test-christmas-tree-effects
 	./test-christmas-tree-audio
-	@if [ -f "$(top_builddir)/vis/plugins/christmas_tree/.libs/libchristmas_tree_vis.so" ]; then \
+	@if [ -f "$(top_builddir)/vis/plugins/christmas_santa_dj/.libs/libchristmas_santa_dj_vis.so" ]; then \
 		./test-christmas-tree-fallback; \
 	else \
-		echo "test-christmas-tree-fallback: SKIP (Christmas Tree visualizer not built)"; \
+		echo "test-christmas-tree-fallback: SKIP (Santa DJ visualizer not built)"; \
 	fi
-	@if [ -f "$(top_builddir)/vis/plugins/christmas_tree/.libs/libchristmas_tree_vis.so" ]; then \
+	@if [ -f "$(top_builddir)/vis/plugins/christmas_santa_dj/.libs/libchristmas_santa_dj_vis.so" ]; then \
 		./test-vis-christmas-tree; \
 		./test-vis-christmas-tree-fallback; \
 	else \
-		echo "test-vis-christmas-tree: SKIP (Christmas Tree visualizer not built)"; \
-		echo "test-vis-christmas-tree-fallback: SKIP (Christmas Tree visualizer not built)"; \
+		echo "test-vis-christmas-tree: SKIP (Santa DJ visualizer not built)"; \
+		echo "test-vis-christmas-tree-fallback: SKIP (Santa DJ visualizer not built)"; \
 	fi
 	@if [ -f "$(top_builddir)/Visualization/opengl_spectrum/.libs/libogl_spectrum.so" ]; then \
 		./test-opengl-resize; \
@@ -151,8 +151,8 @@ test-skinnedwin-chrome: $(srcdir)/test-skinnedwin-chrome.c $(top_srcdir)/xmms/sk
 test-prefplugin: $(srcdir)/test-prefplugin.c $(top_srcdir)/prefs/prefplugin.c $(top_srcdir)/prefs/prefplugin.h
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-prefplugin.c $(top_srcdir)/prefs/prefplugin.c $(LDLIBS)
 
-test-prefplugin-vis-client: $(srcdir)/test-prefplugin-vis-client.c $(top_srcdir)/prefs/prefplugin.c $(top_srcdir)/prefs/prefplugin.h
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-prefplugin-vis-client.c $(top_srcdir)/prefs/prefplugin.c $(LDLIBS)
+test-prefplugin-vis-client: $(srcdir)/test-prefplugin-vis-client.c $(top_srcdir)/prefs/prefplugin.c $(top_srcdir)/prefs/prefplugin.h $(top_srcdir)/prefs/prefs_vis.c $(top_srcdir)/prefs/prefs_vis.h
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-prefplugin-vis-client.c $(top_srcdir)/prefs/prefplugin.c $(top_srcdir)/prefs/prefs_vis.c $(LDLIBS)
 
 test-prefplugin-poll: $(srcdir)/test-prefplugin-poll.c $(top_srcdir)/prefs/prefplugin.c $(top_srcdir)/prefs/prefplugin.h
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-prefplugin-poll.c $(top_srcdir)/prefs/prefplugin.c $(LDLIBS)
@@ -281,34 +281,34 @@ test-vis-opengl: override CFLAGS += -DVIS_BINARY=\"$(top_builddir)/vis/xmms-vis\
 test-vis-opengl: $(srcdir)/test-vis-opengl.c $(srcdir)/test-vis-server.c $(srcdir)/test-vis-server.h $(srcdir)/test-spawn-common.c $(srcdir)/test-spawn-common.h $(srcdir)/test-x11-capture.c $(srcdir)/test-x11-capture.h $(top_builddir)/vis/xmms-vis $(top_srcdir)/libxmms/ctrlproto.c
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-vis-opengl.c $(srcdir)/test-vis-server.c $(srcdir)/test-spawn-common.c $(srcdir)/test-x11-capture.c $(top_srcdir)/libxmms/ctrlproto.c $(LDLIBS) -lX11 -lXtst -pthread -lm
 
-test-christmas-tree-gltf: override CPPFLAGS += -DMODEL_PATH=\"$(top_srcdir)/vis/plugins/christmas_tree/assets/christmas_tree.glb\" -I$(top_srcdir)/vis/plugins/christmas_tree -I$(top_srcdir)/vis/plugins/christmas_tree/third_party/cglm/include -I$(top_srcdir)/vis/plugins/christmas_tree/third_party/cgltf
-test-christmas-tree-gltf: $(srcdir)/test-christmas-tree-gltf.c $(top_srcdir)/vis/plugins/christmas_tree/gltf_loader.c $(top_srcdir)/vis/plugins/christmas_tree/gltf_loader.h
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-christmas-tree-gltf.c $(top_srcdir)/vis/plugins/christmas_tree/gltf_loader.c $(LDLIBS) -lm
+test-christmas-tree-gltf: override CPPFLAGS += -DMODEL_PATH=\"$(top_srcdir)/vis/plugins/christmas_santa_dj/assets/christmas_santa_dj.glb\" -I$(top_srcdir)/vis/plugins/christmas_santa_dj -I$(top_srcdir)/vis/plugins/christmas_santa_dj/third_party/cglm/include -I$(top_srcdir)/vis/plugins/christmas_santa_dj/third_party/cgltf
+test-christmas-tree-gltf: $(srcdir)/test-christmas-tree-gltf.c $(top_srcdir)/vis/plugins/christmas_santa_dj/gltf_loader.c $(top_srcdir)/vis/plugins/christmas_santa_dj/gltf_loader.h
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-christmas-tree-gltf.c $(top_srcdir)/vis/plugins/christmas_santa_dj/gltf_loader.c $(LDLIBS) -lm
 
-test-christmas-tree-audio: override CPPFLAGS += -I$(top_srcdir)/vis/plugins/christmas_tree
-test-christmas-tree-audio: $(srcdir)/test-christmas-tree-audio.c $(top_srcdir)/vis/plugins/christmas_tree/audio_analysis.c $(top_srcdir)/vis/plugins/christmas_tree/audio_analysis.h
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-christmas-tree-audio.c $(top_srcdir)/vis/plugins/christmas_tree/audio_analysis.c $(LDLIBS) -lm
+test-christmas-tree-audio: override CPPFLAGS += -I$(top_srcdir)/vis/plugins/christmas_santa_dj
+test-christmas-tree-audio: $(srcdir)/test-christmas-tree-audio.c $(top_srcdir)/vis/plugins/christmas_santa_dj/audio_analysis.c $(top_srcdir)/vis/plugins/christmas_santa_dj/audio_analysis.h
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-christmas-tree-audio.c $(top_srcdir)/vis/plugins/christmas_santa_dj/audio_analysis.c $(LDLIBS) -lm
 
-test-christmas-tree-effects: override CPPFLAGS += -DMODEL_PATH=\"$(top_srcdir)/vis/plugins/christmas_tree/assets/christmas_tree.glb\" -I$(top_srcdir)/vis/plugins/christmas_tree -I$(top_srcdir)/vis/plugins/christmas_tree/third_party/cglm/include -I$(top_srcdir)/vis/plugins/christmas_tree/third_party/cgltf
-test-christmas-tree-effects: $(srcdir)/test-christmas-tree-effects.c $(top_srcdir)/vis/plugins/christmas_tree/gltf_loader.c $(top_srcdir)/vis/plugins/christmas_tree/gltf_loader.h $(top_srcdir)/vis/plugins/christmas_tree/audio_analysis.c $(top_srcdir)/vis/plugins/christmas_tree/audio_analysis.h $(top_srcdir)/vis/plugins/christmas_tree/scene_effects.c $(top_srcdir)/vis/plugins/christmas_tree/scene_effects.h
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-christmas-tree-effects.c $(top_srcdir)/vis/plugins/christmas_tree/gltf_loader.c $(top_srcdir)/vis/plugins/christmas_tree/audio_analysis.c $(top_srcdir)/vis/plugins/christmas_tree/scene_effects.c $(LDLIBS) -lm
+test-christmas-tree-effects: override CPPFLAGS += -DMODEL_PATH=\"$(top_srcdir)/vis/plugins/christmas_santa_dj/assets/christmas_santa_dj.glb\" -I$(top_srcdir)/vis/plugins/christmas_santa_dj -I$(top_srcdir)/vis/plugins/christmas_santa_dj/third_party/cglm/include -I$(top_srcdir)/vis/plugins/christmas_santa_dj/third_party/cgltf
+test-christmas-tree-effects: $(srcdir)/test-christmas-tree-effects.c $(top_srcdir)/vis/plugins/christmas_santa_dj/gltf_loader.c $(top_srcdir)/vis/plugins/christmas_santa_dj/gltf_loader.h $(top_srcdir)/vis/plugins/christmas_santa_dj/audio_analysis.c $(top_srcdir)/vis/plugins/christmas_santa_dj/audio_analysis.h $(top_srcdir)/vis/plugins/christmas_santa_dj/scene_effects.c $(top_srcdir)/vis/plugins/christmas_santa_dj/scene_effects.h
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-christmas-tree-effects.c $(top_srcdir)/vis/plugins/christmas_santa_dj/gltf_loader.c $(top_srcdir)/vis/plugins/christmas_santa_dj/audio_analysis.c $(top_srcdir)/vis/plugins/christmas_santa_dj/scene_effects.c $(LDLIBS) -lm
 
-test-christmas-tree-fallback: override CPPFLAGS += -DVIS_CHRISTMAS_TREE_MODULE=\"$(top_builddir)/vis/plugins/christmas_tree/.libs/libchristmas_tree_vis.so\" -I$(top_srcdir)/vis/plugins/christmas_tree
-test-christmas-tree-fallback: $(srcdir)/test-christmas-tree-fallback.c $(top_srcdir)/vis/plugins/christmas_tree/placeholder.c $(top_srcdir)/vis/plugins/christmas_tree/placeholder.h $(top_srcdir)/vis/plugins/christmas_tree/audio_analysis.c $(top_srcdir)/vis/plugins/christmas_tree/audio_analysis.h $(top_srcdir)/libxmms/visclient.c $(top_srcdir)/libxmms/visclient.h
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-christmas-tree-fallback.c $(top_srcdir)/vis/plugins/christmas_tree/placeholder.c $(top_srcdir)/vis/plugins/christmas_tree/audio_analysis.c $(top_srcdir)/libxmms/visclient.c $(LDLIBS) -lgmodule-2.0 -lm
+test-christmas-tree-fallback: override CPPFLAGS += -DVIS_CHRISTMAS_TREE_MODULE=\"$(top_builddir)/vis/plugins/christmas_santa_dj/.libs/libchristmas_santa_dj_vis.so\" -I$(top_srcdir)/vis/plugins/christmas_santa_dj
+test-christmas-tree-fallback: $(srcdir)/test-christmas-tree-fallback.c $(top_srcdir)/vis/plugins/christmas_santa_dj/placeholder.c $(top_srcdir)/vis/plugins/christmas_santa_dj/placeholder.h $(top_srcdir)/vis/plugins/christmas_santa_dj/audio_analysis.c $(top_srcdir)/vis/plugins/christmas_santa_dj/audio_analysis.h $(top_srcdir)/libxmms/visclient.c $(top_srcdir)/libxmms/visclient.h
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-christmas-tree-fallback.c $(top_srcdir)/vis/plugins/christmas_santa_dj/placeholder.c $(top_srcdir)/vis/plugins/christmas_santa_dj/audio_analysis.c $(top_srcdir)/libxmms/visclient.c $(LDLIBS) -lgmodule-2.0 -lm
 
-test-vis-christmas-tree: override CPPFLAGS += -DHAVE_CONFIG_H -DBUILD_PLUGIN_DIR=\"$(top_builddir)\" -DPLUGIN_DIR=\"/nonexistent\" -DVIS_BINARY=\"$(top_builddir)/vis/xmms-vis\" -DVIS_CHRISTMAS_TREE_MODULE=\"$(top_builddir)/vis/plugins/christmas_tree/.libs/libchristmas_tree_vis.so\"
+test-vis-christmas-tree: override CPPFLAGS += -DHAVE_CONFIG_H -DBUILD_PLUGIN_DIR=\"$(top_builddir)\" -DPLUGIN_DIR=\"/nonexistent\" -DVIS_BINARY=\"$(top_builddir)/vis/xmms-vis\" -DVIS_CHRISTMAS_TREE_MODULE=\"$(top_builddir)/vis/plugins/christmas_santa_dj/.libs/libchristmas_santa_dj_vis.so\"
 test-vis-christmas-tree: $(srcdir)/test-vis-christmas-tree.c $(srcdir)/test-vis-server.c $(srcdir)/test-vis-server.h $(srcdir)/test-spawn-common.c $(srcdir)/test-spawn-common.h $(srcdir)/test-x11-capture.c $(srcdir)/test-x11-capture.h $(top_builddir)/vis/xmms-vis $(top_srcdir)/libxmms/ctrlproto.c $(top_srcdir)/libxmms/visclient.c $(top_srcdir)/xmms/vis_host_plugins.c $(top_srcdir)/xmms/vis_host_plugins.h
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-vis-christmas-tree.c $(srcdir)/test-vis-server.c $(srcdir)/test-spawn-common.c $(srcdir)/test-x11-capture.c $(top_srcdir)/libxmms/ctrlproto.c $(top_srcdir)/libxmms/visclient.c $(top_srcdir)/xmms/vis_host_plugins.c $(LDLIBS) -lgmodule-2.0 -lX11 -lXtst -pthread -lm
 
-test-vis-christmas-tree-fallback: override CPPFLAGS += -DHAVE_CONFIG_H -DVIS_BINARY=\"$(top_builddir)/vis/xmms-vis\" -DVIS_CHRISTMAS_TREE_MODULE=\"$(top_builddir)/vis/plugins/christmas_tree/.libs/libchristmas_tree_vis.so\"
+test-vis-christmas-tree-fallback: override CPPFLAGS += -DHAVE_CONFIG_H -DVIS_BINARY=\"$(top_builddir)/vis/xmms-vis\" -DVIS_CHRISTMAS_TREE_MODULE=\"$(top_builddir)/vis/plugins/christmas_santa_dj/.libs/libchristmas_santa_dj_vis.so\"
 test-vis-christmas-tree-fallback: $(srcdir)/test-vis-christmas-tree-fallback.c $(srcdir)/test-vis-server.c $(srcdir)/test-vis-server.h $(srcdir)/test-spawn-common.c $(srcdir)/test-spawn-common.h $(srcdir)/test-x11-capture.c $(srcdir)/test-x11-capture.h $(top_builddir)/vis/xmms-vis $(top_srcdir)/libxmms/ctrlproto.c
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-vis-christmas-tree-fallback.c $(srcdir)/test-vis-server.c $(srcdir)/test-spawn-common.c $(srcdir)/test-x11-capture.c $(top_srcdir)/libxmms/ctrlproto.c $(LDLIBS) -lX11 -lXtst -pthread -lm
 
 test-vis-christmas-tree-isolation:
-	@! grep -R -E 'glX|GL/glx\.h|X11/|Xlib\.h|XF86VidMode|MESA_GLX_FX' --exclude-dir=third_party $(top_srcdir)/vis/plugins/christmas_tree --include='*.c' --include='*.h'
-	@if [ -f "$(top_builddir)/vis/plugins/christmas_tree/.libs/libchristmas_tree_vis.so" ]; then \
-		! nm -D --undefined-only "$(top_builddir)/vis/plugins/christmas_tree/.libs/libchristmas_tree_vis.so" | grep -E ' (glX|XOpenDisplay|Xrm|XCreate)'; \
+	@! grep -R -E 'glX|GL/glx\.h|X11/|Xlib\.h|XF86VidMode|MESA_GLX_FX' --exclude-dir=third_party $(top_srcdir)/vis/plugins/christmas_santa_dj --include='*.c' --include='*.h'
+	@if [ -f "$(top_builddir)/vis/plugins/christmas_santa_dj/.libs/libchristmas_santa_dj_vis.so" ]; then \
+		! nm -D --undefined-only "$(top_builddir)/vis/plugins/christmas_santa_dj/.libs/libchristmas_santa_dj_vis.so" | grep -E ' (glX|XOpenDisplay|Xrm|XCreate)'; \
 	fi
 
 test-vis-opengl-isolation:

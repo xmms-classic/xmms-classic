@@ -49,6 +49,38 @@ gboolean xmms_vis_client_descriptor_valid(const XmmsVisClient *info)
 	return info->init && info->cleanup && info->render;
 }
 
+gboolean xmms_vis_client_has_configure(const XmmsVisClient *info)
+{
+	return info &&
+	       info->size >= G_STRUCT_OFFSET(XmmsVisClient, configure) +
+			       sizeof (info->configure) &&
+	       info->configure != NULL;
+}
+
+gboolean xmms_vis_client_has_about(const XmmsVisClient *info)
+{
+	return info &&
+	       info->size >= G_STRUCT_OFFSET(XmmsVisClient, about) +
+			       sizeof (info->about) &&
+	       info->about != NULL;
+}
+
+gboolean xmms_vis_client_show_configure(const XmmsVisClient *info)
+{
+	if (!xmms_vis_client_has_configure(info))
+		return FALSE;
+	info->configure();
+	return TRUE;
+}
+
+gboolean xmms_vis_client_show_about(const XmmsVisClient *info)
+{
+	if (!xmms_vis_client_has_about(info))
+		return FALSE;
+	info->about();
+	return TRUE;
+}
+
 const XmmsVisClient *xmms_vis_client_module_open(const gchar *path,
 						 GModule **module,
 						 GError **error)

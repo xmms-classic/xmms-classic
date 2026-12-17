@@ -15,7 +15,7 @@
 
 #ifndef VIS_CHRISTMAS_TREE_MODULE
 #define VIS_CHRISTMAS_TREE_MODULE \
-	"../vis/plugins/christmas_tree/.libs/libchristmas_tree_vis.so"
+	"../vis/plugins/christmas_santa_dj/.libs/libchristmas_santa_dj_vis.so"
 #endif
 
 typedef struct
@@ -164,8 +164,8 @@ static gchar *make_data_root(void)
 
 static void write_corrupt_asset(const gchar *root)
 {
-	gchar *plugin_dir = g_build_filename(root, "christmas_tree", NULL);
-	gchar *target = g_build_filename(plugin_dir, "christmas_tree.glb",
+	gchar *plugin_dir = g_build_filename(root, "christmas_santa_dj", NULL);
+	gchar *target = g_build_filename(plugin_dir, "christmas_santa_dj.glb",
 					 NULL);
 	gboolean written;
 
@@ -178,8 +178,8 @@ static void write_corrupt_asset(const gchar *root)
 
 static void cleanup_data_root(const gchar *root)
 {
-	gchar *plugin_dir = g_build_filename(root, "christmas_tree", NULL);
-	gchar *target = g_build_filename(plugin_dir, "christmas_tree.glb",
+	gchar *plugin_dir = g_build_filename(root, "christmas_santa_dj", NULL);
+	gchar *target = g_build_filename(plugin_dir, "christmas_santa_dj.glb",
 					 NULL);
 
 	g_unlink(target);
@@ -311,7 +311,7 @@ static void test_egl_failure_fallback(void)
 		freq[i] = 21000;
 	setup_host(&host, &fake, 320, 240);
 	g_test_expect_message(NULL, G_LOG_LEVEL_WARNING,
-			      "Christmas Tree: offscreen EGL unavailable*");
+			      "Santa DJ: offscreen EGL unavailable*");
 	g_assert_true(info->init(&host));
 	g_test_assert_expected_messages();
 	fill_frame(&frame, freq, TRUE);
@@ -353,8 +353,8 @@ static void run_missing_or_corrupt_fallback(gboolean corrupt)
 		freq[i] = 20000;
 	setup_host(&host, &fake, 320, 240);
 	g_test_expect_message(NULL, G_LOG_LEVEL_WARNING,
-			      corrupt ? "Christmas Tree: Invalid glTF*" :
-					"Christmas Tree: Could not read*");
+			      corrupt ? "Santa DJ: Invalid glTF*" :
+					"Santa DJ: Could not read*");
 	g_assert_true(info->init(&host));
 	g_test_assert_expected_messages();
 	fill_frame(&frame, freq, TRUE);
@@ -370,7 +370,7 @@ static void run_missing_or_corrupt_fallback(gboolean corrupt)
 	fake.accept = FALSE;
 	fill_frame(&frame, freq, FALSE);
 	g_test_expect_message(NULL, G_LOG_LEVEL_WARNING,
-			      "xmms-vis rejected a Christmas Tree frame");
+			      "xmms-vis rejected a Santa DJ frame");
 	info->render(&frame);
 	g_test_assert_expected_messages();
 	fake.accept = TRUE;

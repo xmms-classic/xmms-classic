@@ -4,6 +4,7 @@
 
 #include "prefs_options.h"
 #include "prefs_plugin.h"
+#include "prefs_vis.h"
 #include "prefplugin.h"
 #include "libxmms/util.h"
 #include "i18n.h"
@@ -12,11 +13,9 @@ struct PrefsWindow
 {
 	GtkWidget *window;
 	GtkWidget *stack;
-	GtkWidget *vis_box;
 	GtkWidget *ok;
 	PrefPluginPage *output_page;
-	PrefPluginPage *vis_page;
-	PrefPluginPage *vis_client_page;
+	PrefsVisPage *vis_page;
 	PrefsOptions *options;
 };
 
@@ -50,15 +49,13 @@ static void prefs_window_ok_clicked(GtkWidget *widget, gpointer data)
 	gtk_window_destroy(GTK_WINDOW(window->window));
 }
 
-/* Both sections on the Visualizations page poll only while that page is
- * the selected one; a hidden page leaves the core alone. */
 static void sync_polling(PrefsWindow *window)
 {
 	gboolean visible = gtk_stack_get_visible_child(
-		GTK_STACK(window->stack)) == window->vis_box;
+		GTK_STACK(window->stack)) ==
+		prefs_vis_page_widget(window->vis_page);
 
-	prefplugin_page_set_visible(window->vis_page, visible);
-	prefplugin_page_set_visible(window->vis_client_page, visible);
+	prefs_vis_page_set_visible(window->vis_page, visible);
 }
 
 static void stack_switch_page(GObject *stack, GParamSpec *pspec,
@@ -120,7 +117,7 @@ PrefsWindow *prefs_window_new(PrefsClient *client)
 {
 	PrefsWindow *window = g_new0(PrefsWindow, 1);
 	GtkWidget *vbox, *content, *actions, *left, *right, *sidebar;
-	GtkWidget *audio_vbox, *vis_box;
+	GtkWidget *audio_vbox;
 	PrefPluginPage *page;
 	GtkEventController *keys;
 
@@ -172,21 +169,11 @@ PrefsWindow *prefs_window_new(PrefsClient *client)
 	add_page(window, prefplugin_page_widget(page), "general",
 		 _("General Plugins"));
 
-	window->vis_box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
-	vis_box = window->vis_box;
-	gtk_widget_set_vexpand(vis_box, TRUE);
-	window->vis_page =
-		prefplugin_page_new(prefs_plugin_ops(PREF_PLUGIN_VIS));
-	xmms_box_pack_start(GTK_BOX(vis_box),
-			    prefplugin_page_widget(window->vis_page),
-			    TRUE, 0);
-	/* The vis host plugins ride below the classic in-process list:
-	 * always rendered, checkbox-only, no configure or about. */
-	page = prefplugin_page_new(prefs_plugin_ops(PREF_PLUGIN_VIS_CLIENT));
-	window->vis_client_page = page;
-	xmms_box_pack_start(GTK_BOX(vis_box),
-			    prefplugin_page_widget(page), TRUE, 0);
-	add_page(window, vis_box, "vis", _("Visualization Plugins"));
+	window->vis_page = prefs_vis_page_new(
+		prefs_plugin_ops(PREF_PLUGIN_VIS),
+		prefs_plugin_ops(PREF_PLUGIN_VIS_CLIENT));
+	add_page(window, prefs_vis_page_widget(window->vis_page), "vis",
+		 _("Visualization Plugins"));
 
 	window->options = prefs_options_new(client);
 	add_page(window, prefs_options_options_page(window->options),

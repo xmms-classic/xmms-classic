@@ -92,6 +92,36 @@ gboolean vis_host_control_set_enabled(guint16 index, gboolean enabled)
 	return TRUE;
 }
 
+static gboolean show_plugin_dialog(guint16 index, gboolean about)
+{
+	VisHostPluginEntry *entry;
+	GError *error = NULL;
+	gchar *text;
+
+	entry = g_list_nth_data(vis_host_plugins_list(), index);
+	if (!entry || (about ? !entry->aboutable : !entry->configurable))
+		return FALSE;
+	if (vis_host_lifecycle_show_dialog(entry->path, about, &error))
+		return TRUE;
+	text = g_strdup_printf(_("Unable to open %s: %s"),
+			       entry->description, error->message);
+	xmms_show_message(_("Visualization error"), text, _("OK"), FALSE,
+			  NULL, NULL);
+	g_free(text);
+	g_error_free(error);
+	return FALSE;
+}
+
+gboolean vis_host_control_configure(guint16 index)
+{
+	return show_plugin_dialog(index, FALSE);
+}
+
+gboolean vis_host_control_about(guint16 index)
+{
+	return show_plugin_dialog(index, TRUE);
+}
+
 void vis_host_control_init(void)
 {
 	vis_host_lifecycle_set_exit_report_func(report_vis_client_exit);

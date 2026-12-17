@@ -71,6 +71,8 @@ typedef struct
 	void (*cleanup)(void);
 	void (*render)(const XmmsVisClientFrame *frame);
 	void (*render_gl)(const XmmsVisClientFrame *frame);
+	void (*configure)(void);
+	void (*about)(void);
 }
 XmmsVisClient;
 
@@ -79,6 +81,11 @@ const XmmsVisClient *xmms_vis_client_info(void);
 
 /* Shared descriptor rules with the player core registry. */
 gboolean xmms_vis_client_descriptor_valid(const XmmsVisClient *info);
+
+gboolean xmms_vis_client_has_configure(const XmmsVisClient *info);
+gboolean xmms_vis_client_has_about(const XmmsVisClient *info);
+gboolean xmms_vis_client_show_configure(const XmmsVisClient *info);
+gboolean xmms_vis_client_show_about(const XmmsVisClient *info);
 
 /* Open a module, validate its descriptor, and return it; on failure
  * NULL with error set. */

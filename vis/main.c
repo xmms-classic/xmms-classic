@@ -39,6 +39,8 @@ VisApp;
 static gint session_id = 0;
 static gint interval_ms = 0;
 static gchar *plugin_path = NULL;
+static gboolean action_configure = FALSE;
+static gboolean action_about = FALSE;
 
 static void fill_client_frame(XmmsVisClientFrame *frame,
 			      const XmmsCtrlVisFrame *wire)
@@ -202,6 +204,35 @@ static gboolean start_plugin(VisApp *app)
 	return TRUE;
 }
 
+static gboolean run_action_dialog(VisHostPlugin *plugin)
+{
+	const XmmsVisClient *info = vis_host_plugin_info(plugin);
+	gboolean shown;
+
+	if (action_configure)
+		shown = xmms_vis_client_show_configure(info);
+	else
+		shown = xmms_vis_client_show_about(info);
+	if (!shown)
+	{
+		g_printerr(_("The visualizer does not provide an %s dialog.\n"),
+			   action_configure ? _("configure") : _("about"));
+		return FALSE;
+	}
+	for (;;)
+	{
+		GList *windows = gtk_window_list_toplevels();
+
+		if (!windows)
+			break;
+		g_list_free(windows);
+		while (g_main_context_pending(NULL))
+			g_main_context_iteration(NULL, FALSE);
+		g_main_context_iteration(NULL, TRUE);
+	}
+	return TRUE;
+}
+
 static void cleanup(VisApp *app)
 {
 	if (app->tick_id)
@@ -240,6 +271,10 @@ int main(int argc, char **argv)
 		  "Visualizer module to load", "PATH" },
 		{ "interval", 'i', 0, G_OPTION_ARG_INT, &interval_ms,
 		  "Poll interval in milliseconds", "MS" },
+		{ "configure", 0, 0, G_OPTION_ARG_NONE, &action_configure,
+		  "Show the configure dialog", NULL },
+		{ "about", 0, 0, G_OPTION_ARG_NONE, &action_about,
+		  "Show the about dialog", NULL },
 		{ NULL, 0, 0, 0, NULL, NULL, NULL }
 	};
 
@@ -263,6 +298,12 @@ int main(int argc, char **argv)
 		g_printerr(_("No visualizer module given; use --plugin.\n"));
 		return 1;
 	}
+	if (action_configure && action_about)
+	{
+		g_printerr(_("Choose either --configure or --about.\n"));
+		g_free(plugin_path);
+		return 1;
+	}
 
 	if (!g_getenv("GSK_RENDERER"))
 		g_setenv("GSK_RENDERER", "gl", TRUE);
@@ -274,7 +315,8 @@ int main(int argc, char **argv)
 		return 1;
 	}
 
-	if (!xmms_remote_is_running(session_id))
+	if (!action_configure && !action_about &&
+	    !xmms_remote_is_running(session_id))
 	{
 		g_printerr(_("XMMS is not running in session %d.\n"),
 			   session_id);
@@ -289,6 +331,14 @@ int main(int argc, char **argv)
 		g_error_free(error);
 		g_free(plugin_path);
 		return 1;
+	}
+	if (action_configure || action_about)
+	{
+		gboolean ok = run_action_dialog(app.plugin);
+
+		vis_host_plugin_close(app.plugin);
+		g_free(plugin_path);
+		return ok ? 0 : 1;
 	}
 	info = vis_host_plugin_info(app.plugin);
 	app.loop = g_main_loop_new(NULL, FALSE);

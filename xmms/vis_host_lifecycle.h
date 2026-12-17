@@ -40,6 +40,9 @@ gboolean vis_host_lifecycle_disable(const gchar *module_path);
 
 gboolean vis_host_lifecycle_enabled(const gchar *module_path);
 
+gboolean vis_host_lifecycle_show_dialog(const gchar *module_path,
+					gboolean about, GError **error);
+
 void vis_host_lifecycle_restore(const GList *registry);
 
 void vis_host_lifecycle_set_spawn_func(VisHostSpawnFunc func);

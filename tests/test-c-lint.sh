@@ -73,7 +73,7 @@ else
 	ok "excludes generated intl sources"
 fi
 
-if grep -Fx -- "-i$srcdir/vis/plugins/christmas_tree/third_party" "$args_file" \
+if grep -Fx -- "-i$srcdir/vis/plugins/christmas_santa_dj/third_party" "$args_file" \
 	>/dev/null; then
 	ok "excludes vendored third_party headers"
 else

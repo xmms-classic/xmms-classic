@@ -13,6 +13,7 @@
 #include "libxmms/xmms_paths.h"
 #include "xmms/i18n.h"
 #include "audio_analysis.h"
+#include "dialogs.h"
 #include "direct_gl.h"
 #include "gltf_loader.h"
 #include "placeholder.h"
@@ -47,8 +48,8 @@ static gint64 last_render;
 
 static gchar *model_path(void)
 {
-	return xmms_vis_plugin_asset_path("christmas_tree",
-					  "christmas_tree.glb");
+	return xmms_vis_plugin_asset_path("christmas_santa_dj",
+					  "christmas_santa_dj.glb");
 }
 
 static gboolean host_has_gl(const XmmsVisClientHost *client_host)
@@ -113,7 +114,7 @@ static void present_pixels(const guint8 *pixels, guint width, guint height)
 				width * 4) &&
 	    !present_warned)
 	{
-		g_warning("xmms-vis rejected a Christmas Tree frame");
+		g_warning("xmms-vis rejected a Santa DJ frame");
 		present_warned = TRUE;
 	}
 }
@@ -158,7 +159,7 @@ static gboolean christmas_init(XmmsVisClientHost *client_host)
 	model = christmas_model_load(path, &error);
 	if (!model)
 	{
-		g_warning("Christmas Tree: %s; using CPU placeholder",
+		g_warning("Santa DJ: %s; using CPU placeholder",
 			  error ? error->message : "model unavailable");
 		if (error)
 			g_error_free(error);
@@ -181,7 +182,7 @@ static gboolean christmas_init(XmmsVisClientHost *client_host)
 			mode = RENDER_OFFSCREEN_EGL;
 		else
 		{
-			g_warning("Christmas Tree: offscreen EGL unavailable; "
+			g_warning("Santa DJ: offscreen EGL unavailable; "
 				  "using CPU placeholder");
 			mode = RENDER_CPU_PLACEHOLDER;
 		}
@@ -236,13 +237,13 @@ static void christmas_render(const XmmsVisClientFrame *frame)
 	    !vis_plugin_egl_resize(&offscreen, width, height) &&
 	    !resize_warned)
 	{
-		g_warning("Christmas Tree: could not resize offscreen surface");
+		g_warning("Santa DJ: could not resize offscreen surface");
 		resize_warned = TRUE;
 	}
 	christmas_direct_gl_render(model, &analysis);
 	if (!vis_plugin_egl_read(&offscreen, TRUE))
 	{
-		g_warning("Christmas Tree: offscreen readback failed; "
+		g_warning("Santa DJ: offscreen readback failed; "
 			  "using CPU placeholder");
 		render_placeholder_buffer();
 		return;
@@ -278,9 +279,11 @@ const XmmsVisClient *xmms_vis_client_info(void)
 		.cleanup = christmas_cleanup,
 		.render = christmas_render,
 		.render_gl = christmas_render_gl,
+		.configure = santa_dj_show_configure,
+		.about = santa_dj_show_about,
 	};
 
-	christmas.name = _("Christmas Tree");
-	christmas.description = _("3D Christmas tree visualization");
+	christmas.name = _("Santa DJ Visualization");
+	christmas.description = _("3D Santa DJ visualization");
 	return &christmas;
 }

@@ -49,6 +49,10 @@ static void test_opens_the_fixture_module(void)
 	g_assert_cmpstr(info->name, ==, "Vis Fixture");
 	g_assert_cmpstr(info->description, ==, "Protocol fixture visualizer");
 	g_assert_true(info->init && info->cleanup && info->render);
+	g_assert_true(xmms_vis_client_has_configure(info));
+	g_assert_true(xmms_vis_client_has_about(info));
+	g_assert_true(xmms_vis_client_show_configure(info));
+	g_assert_true(xmms_vis_client_show_about(info));
 	vis_host_plugin_close(plugin);
 }
 
@@ -142,6 +146,22 @@ static void test_descriptor_rules(void)
 	g_assert_false(xmms_vis_client_descriptor_valid(&info));
 	info.render = (gpointer) text;
 
+	info.configure = (gpointer) text;
+	info.about = (gpointer) text;
+	g_assert_true(xmms_vis_client_has_configure(&info));
+	g_assert_true(xmms_vis_client_has_about(&info));
+	info.configure = NULL;
+	info.about = NULL;
+	g_assert_false(xmms_vis_client_has_configure(&info));
+	g_assert_false(xmms_vis_client_has_about(&info));
+	g_assert_false(xmms_vis_client_show_configure(&info));
+	g_assert_false(xmms_vis_client_show_about(&info));
+	info.size = G_STRUCT_OFFSET(XmmsVisClient, configure);
+	info.configure = (gpointer) text;
+	info.about = (gpointer) text;
+	g_assert_false(xmms_vis_client_has_configure(&info));
+	g_assert_false(xmms_vis_client_has_about(&info));
+	info.size = sizeof (info);
 	g_assert_true(xmms_vis_client_descriptor_valid(&info));
 }
 

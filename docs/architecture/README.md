@@ -14,7 +14,7 @@ and dependency rules, start with [docs/ARCHITECTURE.md](../ARCHITECTURE.md).
 | [Plugin system](plugin-system.md) | Discovery, loading, vtables, enable/disable lifecycle |
 | [External control](external-control.md) | libxmms, wmxmms, General plugins, control socket clients |
 | [Vis client ABI](vis-client-abi.md) | `xmms-vis` host, frame polling, thin ABI, vis host plugin layout and assets |
-| [Vis host plugin developer guide](../vis-host-plugins.md) | Building, rendering, packaging, and testing a vis host plugin with the OpenGL Spectrum and Christmas Tree examples |
+| [Vis host plugin developer guide](../vis-host-plugins.md) | Building, rendering, packaging, and testing a vis host plugin with the OpenGL Spectrum and Santa DJ examples |
 | [Playlist and streaming](playlist-and-streaming.md) | Get-info thread, lazy metadata, HTTP/Icecast inside Input plugins |
 | [Build and test](build-and-test.md) | Autotools layout, `make check`, packaging, CI |
 | [Skins](skins.md) | Hard requirements for WinAmp 2 / XMMS skin files (artists + developers) |

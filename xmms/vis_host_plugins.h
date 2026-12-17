@@ -22,6 +22,8 @@ typedef struct
 {
 	gchar *path;
 	gchar *description;
+	gboolean configurable;
+	gboolean aboutable;
 }
 VisHostPluginEntry;
 

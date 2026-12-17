@@ -147,7 +147,8 @@ static GPtrArray *core_list_plugins(gpointer data, guint16 category)
 			VisHostPluginEntry *entry = node->data;
 			append_plugin(result, index++, category,
 				      plugin_flags(vis_host_lifecycle_enabled(entry->path),
-						   FALSE, FALSE, FALSE),
+						   FALSE, entry->configurable,
+						   entry->aboutable),
 				      entry->description, entry->path);
 		}
 		break;
@@ -268,6 +269,8 @@ static gboolean core_plugin_configure(gpointer data, guint16 category,
 			effect_configure(index);
 			return TRUE;
 		}
+	case XMMS_CTRL_PLUGIN_VIS_CLIENT:
+		return vis_host_control_configure(index);
 	default:
 		return FALSE;
 	}
@@ -328,6 +331,8 @@ static gboolean core_plugin_about(gpointer data, guint16 category,
 			effect_about(index);
 			return TRUE;
 		}
+	case XMMS_CTRL_PLUGIN_VIS_CLIENT:
+		return vis_host_control_about(index);
 	default:
 		return FALSE;
 	}

@@ -11,7 +11,7 @@ Two working plugins are the reference examples:
 
 - [`vis/plugins/opengl_spectrum/`](../vis/plugins/opengl_spectrum/opengl_spectrum.c)
   is the compact direct-GL/EGL reference without assets.
-- [`vis/plugins/christmas_tree/`](../vis/plugins/christmas_tree/christmas_tree.c)
+- [`vis/plugins/christmas_santa_dj/`](../vis/plugins/christmas_santa_dj/christmas_santa_dj.c)
   is the fuller example with audio analysis, Blender-authored glTF assets,
   animation, shared helpers, and CPU fallback drawing.
 
@@ -39,9 +39,11 @@ Inside `xmms-vis`:
 6. On exit or a lost core it calls `cleanup()` and unloads the module.
 
 `F11` toggles compositor fullscreen and `Escape` leaves fullscreen; the host
-handles both keys. Plugins must not create their own GTK windows or link
-against host symbols. A crash or missing asset in a plugin stays in the vis
-client process and cannot take playback down with it.
+handles both keys. Plugins must not create their own visualization window or
+link against host symbols; optional configure and about callbacks may present
+dialog windows in the host process, and the host stays alive until those
+windows close. A crash or missing asset in a plugin stays in the vis client
+process and cannot take playback down with it.
 
 ## 2. Directory layout, naming, and installation
 
@@ -52,11 +54,11 @@ Every vis host plugin lives in its own `snake_case` directory under
 vis/                              vis client host runtime (xmms-vis)
 vis/vis_plugin_gl.*               shared GL/shader helpers
 vis/vis_plugin_egl.*              shared offscreen EGL helpers
-vis/plugins/opengl_spectrum/      minimal reference plugin
-vis/plugins/christmas_tree/       asset-bearing example plugin
-  assets/christmas_tree.glb       exported runtime asset
-  blender/christmas_tree.blend    editable Blender source
-  blender/export_christmas_tree.py
+vis/plugins/opengl_spectrum/          minimal reference plugin
+vis/plugins/christmas_santa_dj/       asset-bearing example plugin
+  assets/christmas_santa_dj.glb       exported runtime asset
+  blender/christmas_santa_dj.blend    editable Blender source
+  blender/export_christmas_santa_dj.py
   third_party/cglm/...            vendored helpers + license files
   third_party/cgltf/...
 ```
@@ -87,8 +89,8 @@ when an older installed copy exists. A build-tree run needs no
 
 static gchar *model_path(void)
 {
-	return xmms_vis_plugin_asset_path("christmas_tree",
-					  "christmas_tree.glb");
+	return xmms_vis_plugin_asset_path("christmas_santa_dj",
+					  "christmas_santa_dj.glb");
 }
 ```
 
@@ -105,36 +107,38 @@ plugin, and compiles the shared GL/EGL helper sources into its own module:
 
 ```make
 visclientdir = $(plugindir)/VisClient
-christmastreedatadir = $(datadir)/xmms/christmas_tree
+christmassantadjdatadir = $(datadir)/xmms/christmas_santa_dj
 
 if HAVE_OPENGL_EGL
 
-visclientltlibs = libchristmas_tree_vis.la
-visclientsources = christmas_tree.c gltf_loader.c direct_gl.c \
-	shaders.c gl_helpers.c audio_analysis.c scene_effects.c \
+visclientltlibs = libchristmas_santa_dj_vis.la
+visclientsources = christmas_santa_dj.c dialogs.c dialogs.h gltf_loader.c \
+	direct_gl.c shaders.c gl_helpers.c audio_analysis.c scene_effects.c \
 	placeholder.c placeholder_gl.c
-christmastreedata_DATA = assets/christmas_tree.glb
+christmassantadjdata_DATA = assets/christmas_santa_dj.glb
 
 else
 
 visclientltlibs =
 visclientsources =
-christmastreedata_DATA =
+christmassantadjdata_DATA =
 
 endif
 
-EXTRA_DIST = christmas_tree.c direct_gl.c shaders.c gl_helpers.c \
-	audio_analysis.c scene_effects.c placeholder.c placeholder_gl.c \
-	assets/christmas_tree.glb blender/christmas_tree.blend \
-	blender/export_christmas_tree.py
+EXTRA_DIST = christmas_santa_dj.c dialogs.c dialogs.h direct_gl.c \
+	shaders.c gl_helpers.c audio_analysis.c scene_effects.c placeholder.c \
+	placeholder_gl.c assets/christmas_santa_dj.glb \
+	blender/christmas_santa_dj.blend \
+	blender/export_christmas_santa_dj.py
 
 visclient_LTLIBRARIES = $(visclientltlibs)
-libchristmas_tree_vis_la_LDFLAGS = @VIS_CLIENT_LDFLAGS@
-libchristmas_tree_vis_la_LIBADD = @GLIB_LIBS@ @WAYLAND_CLIENT_LIBS@ \
-	@OPENGL_LIBS@ @OPENGL_EGL_LIBS@ @LTLIBINTL@ -lepoxy -lm
-libchristmas_tree_vis_la_SOURCES = $(visclientsources)
+libchristmas_santa_dj_vis_la_LDFLAGS = @VIS_CLIENT_LDFLAGS@
+libchristmas_santa_dj_vis_la_LIBADD = @GLIB_LIBS@ @GTK_LIBS@ \
+	@WAYLAND_CLIENT_LIBS@ @OPENGL_LIBS@ @OPENGL_EGL_LIBS@ @LTLIBINTL@ \
+	-lepoxy -lm
+libchristmas_santa_dj_vis_la_SOURCES = $(visclientsources)
 
-INCLUDES = @GLIB_CFLAGS@ @WAYLAND_CLIENT_CFLAGS@ @XMMS_DEFINES@ \
+INCLUDES = @GLIB_CFLAGS@ @GTK_CFLAGS@ @WAYLAND_CLIENT_CFLAGS@ @XMMS_DEFINES@ \
 	-I$(top_builddir)/intl -I$(top_srcdir) -I$(top_srcdir)/libxmms \
 	-I$(top_srcdir)/xmms -I$(top_srcdir)/vis \
 	-I$(srcdir)/third_party/cglm/include -I$(srcdir)/third_party/cgltf
@@ -236,7 +240,7 @@ constants in `visclient.h` are:
 
 Set `wants = XMMS_VIS_CLIENT_WANT_FREQ` with `freq_channels = 1` for a mono
 frequency frame; the host sends that request to the core on every poll. The
-Christmas Tree plugin keeps only a pure analysis interface behind that frame:
+Santa DJ plugin keeps only a pure analysis interface behind that frame:
 
 ```c
 static void update_analysis(const XmmsVisClientFrame *frame)
@@ -257,7 +261,7 @@ static void update_analysis(const XmmsVisClientFrame *frame)
 ```
 
 `audio_analysis_update()` in
-[`vis/plugins/christmas_tree/audio_analysis.c`](../vis/plugins/christmas_tree/audio_analysis.c)
+[`vis/plugins/christmas_santa_dj/audio_analysis.c`](../vis/plugins/christmas_santa_dj/audio_analysis.c)
 turns the 256-bin frame into bass/mid/treble envelopes, beat/onset strength,
 idle animation targets, and smoothed animation values. Its inputs are plain
 `gint16` bins and time deltas, so unit tests drive it deterministically
@@ -311,9 +315,9 @@ compatibility variants here does not). Delete GL objects in `cleanup()` while
 the context is current, using the host's `make_gl_current` callback.
 
 The reference plugin's
-[`direct_gl.c`](../vis/plugins/opengl_spectrum/direct_gl.c) and the Christmas
-Tree plugin's
-[`direct_gl.c`](../vis/plugins/christmas_tree/direct_gl.c) are complete
+[`direct_gl.c`](../vis/plugins/opengl_spectrum/direct_gl.c) and the Santa DJ
+plugin's
+[`direct_gl.c`](../vis/plugins/christmas_santa_dj/direct_gl.c) are complete
 examples.
 
 ### Offscreen EGL and buffer presentation
@@ -349,8 +353,15 @@ host->present_rgba(host->user_data, egl.pixels, egl.width, egl.height,
 vis_plugin_egl_stop(&egl);
 ```
 
+The optional `configure` and `about` callbacks are appended to
+`XmmsVisClient` and guarded by `info->size`, just like `render_gl`.
+`xmms-vis --plugin PATH --configure` and `--about` run one dialog and exit;
+the Preferences client reaches them through the same plugin commands as the
+in-process plugins. The player core records only whether the callbacks exist,
+and never runs plugin code itself.
+
 Pass `TRUE` to `vis_plugin_egl_read()` when your projection renders in normal
-OpenGL orientation, as the Christmas Tree plugin does. The OpenGL Spectrum
+OpenGL orientation, as the Santa DJ plugin does. The OpenGL Spectrum
 plugin flips its projection in `configure_gl()` instead and passes `FALSE`.
 On resize, the helper allocates the new pbuffer and pixel buffer before
 destroying the old ones, and keeps the old surface if allocation fails.
@@ -362,7 +373,7 @@ and the corresponding check in `tests/Makefile`.
 ### CPU placeholder fallback
 
 Keep the placeholder independent of GL so it works both on buffer-only hosts
-and when a GL host is present but the model is missing. The Christmas Tree
+and when a GL host is present but the model is missing. The Santa DJ
 plugin has one pure function that fills an RGBA buffer from the audio
 analysis:
 
@@ -387,17 +398,17 @@ and in the real host under Xvfb in
 
 ## 6. Blender to glTF asset workflow
 
-The Christmas Tree plugin is the worked example for shipping a static
+The Santa DJ plugin is the worked example for shipping a static
 Blender-authored scene:
 
-1. Edit `vis/plugins/christmas_tree/blender/christmas_tree.blend` in Blender.
+1. Edit `vis/plugins/christmas_santa_dj/blender/christmas_santa_dj.blend` in Blender.
 2. Export the runtime asset manually from the repository root:
 
    ```sh
    blender --background \
-     vis/plugins/christmas_tree/blender/christmas_tree.blend \
-     --python vis/plugins/christmas_tree/blender/export_christmas_tree.py -- \
-     vis/plugins/christmas_tree/assets/christmas_tree.glb
+     vis/plugins/christmas_santa_dj/blender/christmas_santa_dj.blend \
+     --python vis/plugins/christmas_santa_dj/blender/export_christmas_santa_dj.py -- \
+     vis/plugins/christmas_santa_dj/assets/christmas_santa_dj.glb
    ```
 
 3. Commit the updated `.blend`, export script if changed, and exported
@@ -418,13 +429,13 @@ Scene rules keep the runtime simple and reproducible:
   `.glb` small; the cabin scene shares meshes and stays under 512 KiB.
 
 The plugin has a pure loader interface in
-[`gltf_loader.h`](../vis/plugins/christmas_tree/gltf_loader.h):
+[`gltf_loader.h`](../vis/plugins/christmas_santa_dj/gltf_loader.h):
 
 ```c
 ChristmasModel *model = christmas_model_load(path, &error);
 if (!model)
 {
-	g_warning("Christmas Tree: %s; using CPU placeholder",
+	g_warning("Santa DJ: %s; using CPU placeholder",
 		  error ? error->message : "model unavailable");
 	g_clear_error(&error);
 }
@@ -512,7 +523,7 @@ Useful test seams already in the tree:
 - **Source isolation guard**: add a `test-<name>-isolation` check that greps
   plugin sources for X11/GLX/`Xlib.h`/`XF86VidMode` and inspects undefined
   dynamic symbols with `nm -D --undefined-only` for `glX`, `XOpenDisplay`,
-  `Xrm`, and `XCreate` symbols. The Christmas Tree guard lives in
+  `Xrm`, and `XCreate` symbols. The Santa DJ guard lives in
   [`tests/Makefile`](../tests/Makefile) and
   [`tests/test-vis-christmas-tree.c`](../tests/test-vis-christmas-tree.c).
 
@@ -541,10 +552,10 @@ drawing beyond failing `init` if offscreen EGL cannot start, and caps its
 offscreen render at 1280×960. Use it when you want the smallest working
 module.
 
-### Christmas Tree: fuller asset-bearing example
+### Santa DJ: fuller asset-bearing example
 
-The Christmas Tree plugin lives in
-[`vis/plugins/christmas_tree/`](../vis/plugins/christmas_tree/). It adds:
+The Santa DJ plugin lives in
+[`vis/plugins/christmas_santa_dj/`](../vis/plugins/christmas_santa_dj/). It adds:
 
 - `audio_analysis.c/h`: band energies, beat detection, smoothing, and idle
   targets from mono frequency frames.
@@ -557,8 +568,9 @@ The Christmas Tree plugin lives in
 - `placeholder.c/h` and `placeholder_gl.c/h`: CPU-drawn festive placeholder
   for missing/corrupt assets or failed EGL, presented as RGBA in the buffer
   tier and drawn through a texture in the direct-GL tier.
-- `assets/christmas_tree.glb`, `blender/christmas_tree.blend`, and
-  `blender/export_christmas_tree.py`: reproducible static asset workflow.
+- `assets/christmas_santa_dj.glb`, `blender/christmas_santa_dj.blend`, and
+  `blender/export_christmas_santa_dj.py`: reproducible static asset workflow.
+- `dialogs.c/h`: optional configure and about dialogs.
 - Both GL/EGL tiers compile the shared `vis/vis_plugin_gl.c` and
   `vis/vis_plugin_egl.c` sources into the module.
 

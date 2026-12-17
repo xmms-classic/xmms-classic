@@ -79,6 +79,10 @@ static void test_scans_the_build_tree_sorted_and_skips_invalid(void)
 	second = g_list_nth_data(plugins, 1);
 	g_assert_cmpstr(first->description, ==, "Alpha fixture visualizer");
 	g_assert_cmpstr(second->description, ==, "Zulu fixture visualizer");
+	g_assert_true(first->configurable);
+	g_assert_true(first->aboutable);
+	g_assert_true(second->configurable);
+	g_assert_true(second->aboutable);
 
 	/* Invalid descriptor, missing symbol, and a non-module file are
 	 * skipped without stopping the scan. */

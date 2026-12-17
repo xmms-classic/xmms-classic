@@ -226,13 +226,13 @@ ChristmasModel *christmas_model_load(const gchar *path, GError **error)
 	if (!path || !*path)
 	{
 		g_set_error(error, MODEL_ERROR, 1,
-			    "Christmas Tree model path is empty");
+			    "Santa DJ model path is empty");
 		return NULL;
 	}
 	if (!g_file_get_contents(path, &contents, &length, NULL))
 	{
 		g_set_error(error, MODEL_ERROR, 1,
-			    "Could not read Christmas Tree model %s", path);
+			    "Could not read Santa DJ model %s", path);
 		return NULL;
 	}
 	result = cgltf_parse(&options, contents, length, &data);

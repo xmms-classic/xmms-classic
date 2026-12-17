@@ -102,7 +102,7 @@ make -j"$(nproc)"
 The last command starts the player from the build tree. It loads the plugins
 from the build tree as well, so nothing needs installing first. Vis host
 plugins also resolve their runtime assets from the checkout automatically; on
-Wayland you can enable Christmas Tree under Preferences without setting
+Wayland you can enable Santa DJ Visualization under Preferences without setting
 `XMMS_DATA_DIR` or copying files. Set `XMMS_DATA_DIR` only to redirect assets
 or to test missing/corrupt asset fallback. The summary at the end of the
 `configure` output lists the plugins it will build.

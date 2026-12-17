@@ -15,7 +15,7 @@
 
 #ifndef MODEL_PATH
 #define MODEL_PATH \
-	"../vis/plugins/christmas_tree/assets/christmas_tree.glb"
+	"../vis/plugins/christmas_santa_dj/assets/christmas_santa_dj.glb"
 #endif
 
 static void test_loads_committed_model(void)
@@ -216,7 +216,7 @@ static void test_rejects_missing_file(void)
 {
 	GError *error = NULL;
 	ChristmasModel *model = christmas_model_load(
-		"/nonexistent/christmas_tree/missing.glb", &error);
+		"/nonexistent/christmas_santa_dj/missing.glb", &error);
 
 	g_assert_null(model);
 	g_assert_nonnull(error);

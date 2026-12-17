@@ -52,16 +52,18 @@ const XmmsVisClient *xmms_vis_client_info(void);
 ```
 
 `XmmsVisClient` declares the name, default window size, refresh interval,
-channel wants, and three callbacks. `XmmsVisClientHost` also carries an
-optional `get_size` callback at the end of the struct. A visualizer checks
-`host->size` before using it, so modules built against the original struct
-still work.
+channel wants, three required callbacks, and optional dialog callbacks.
+`XmmsVisClientHost` also carries an optional `get_size` callback at the end of
+the struct. A visualizer checks `host->size` before using it, so modules built
+against the original struct still work.
 
 | Callback | Role |
 | --- | --- |
 | `init(host)` | Save the host handle, allocate resources, return success |
 | `cleanup()` | Release everything allocated in `init` |
 | `render(frame)` | Draw one frame, including the empty/idle frame |
+| `configure()` | Optional configure dialog |
+| `about()` | Optional about dialog |
 
 `XmmsVisClientHost` carries the window size, an opaque `user_data` pointer,
 and `present_rgba(user_data, pixels, width, height, stride)`. The visualizer
@@ -71,11 +73,16 @@ buffers passed to `render()` stay valid only for the duration of that call.
 
 Both structs carry optional fields appended at the end, guarded by `size`:
 `XmmsVisClientHost.gl_available` and `make_gl_current`, and
-`XmmsVisClient.render_gl`. When both sides support it, the host calls
-`render_gl()` from its GL render pass with the context current, so the
-visualizer draws straight to the GPU without a pixel readback; otherwise the
-host calls `render()` and presents the buffer. Modules and hosts built against
-the original buffer-only structs keep working.
+`XmmsVisClient.render_gl`, `configure`, and `about`. When both sides support
+it, the host calls `render_gl()` from its GL render pass with the context
+current, so the visualizer draws straight to the GPU without a pixel readback;
+otherwise the host calls `render()` and presents the buffer. Modules and hosts
+built against the original buffer-only structs keep working.
+
+The player core records whether `configure` and `about` are present without
+calling them. Preferences shows Configure and About for the selected Wayland
+visualization, and the core launches `xmms-vis --plugin PATH --configure` or
+`--about` so the dialog stays in the vis client process.
 
 No toolkit type appears in the ABI. The pixel buffer is a plain byte array.
 
@@ -91,7 +98,9 @@ and channels alongside the buffers.
 
 1. Parse `--session N` and `--plugin PATH`, choose Wayland then X11
    (`gdk_set_allowed_backends("wayland,x11")`), and open the display.
-2. Open the module, check the ABI version, size, wants, and callbacks.
+2. Open the module, check the ABI version, size, wants, and callbacks. With
+   `--configure` or `--about`, call that optional callback, keep the main loop
+   running until its windows close, and exit without polling the core.
 3. Create and realize the window, then call `init()` with the host handle.
 4. Poll `CMD_VIS_FRAME` on a worker thread every `refresh_ms` (the
    visualizer's request, overridden by `--interval`, default 50 ms, clamped to
@@ -162,7 +171,8 @@ own directory.
 
 ## 6. Writing a vis host plugin
 
-1. Implement the three callbacks and export `xmms_vis_client_info`.
+1. Implement the required callbacks, optionally add configure/about dialogs,
+   and export `xmms_vis_client_info`.
 2. Declare exactly the channels you render; do not assume PCM is present.
 3. Treat a frame without `XMMS_VIS_CLIENT_FRAME_VALID` as idle, not an error.
 4. Build a shared module named `lib<name>_vis.so` against
@@ -196,6 +206,6 @@ available to the core. It pulls the latest captured frame from its own draw
 thread, so its bars keep moving while the player window is minimized or
 covered.
 
-`vis/plugins/christmas_tree/` builds `libchristmas_tree_vis.so`, a fuller
-asset-bearing example using the same shared GL/EGL helpers for direct GL,
-offscreen EGL, and CPU placeholder fallback tiers.
+`vis/plugins/christmas_santa_dj/` builds `libchristmas_santa_dj_vis.so`, the
+Santa DJ Visualization asset-bearing example using the same shared GL/EGL
+helpers for direct GL, offscreen EGL, and CPU placeholder fallback tiers.

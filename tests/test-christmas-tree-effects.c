@@ -15,7 +15,7 @@
 
 #ifndef MODEL_PATH
 #define MODEL_PATH \
-	"../vis/plugins/christmas_tree/assets/christmas_tree.glb"
+	"../vis/plugins/christmas_santa_dj/assets/christmas_santa_dj.glb"
 #endif
 
 static void test_procedural_lights_and_snow(void)
