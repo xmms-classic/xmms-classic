@@ -488,7 +488,7 @@ fills in, so it does not link against the `xmms-classic` executable.
 | `$TMPDIR/xmms_<user>.<n>` | Control socket for session `n` |
 | `$libdir/xmms/` | Installed plugin directories; vis host plugins sit flat in `VisClient/` as `lib<name>_vis.so` |
 | `$datadir/xmms/Skins` | System skins; `SKINSDIR` adds colon-separated search paths |
-| `$datadir/xmms/<name>/` | Runtime assets for one vis host plugin, read through `XMMS_DATA_DIR/<name>` |
+| `$datadir/xmms/<name>/` | Runtime assets for one vis host plugin; `XMMS_DATA_DIR/<name>` overrides, then checked-out `vis/plugins/<name>/assets/`, then this installed path |
 
 Plugins persist their own settings in `~/.xmms/config` under private section
 names using `libxmms/configfile.c`. Skins may also be loaded from `.wsz`, `.zip`,

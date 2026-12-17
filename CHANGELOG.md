@@ -19,6 +19,13 @@ for XMMS Classic.
 
 ## [Unreleased]
 
+### Fixed
+- Build-tree runs now resolve vis host plugin assets automatically from
+  `vis/plugins/<name>/assets/` when `XMMS_DATA_DIR` is unset, so Christmas
+  Tree works from Preferences without manual asset copies or environment
+  setup. Explicit `XMMS_DATA_DIR` still overrides lookup, and installed
+  assets keep using `$(datadir)/xmms/<name>/`.
+
 ## [0.1.2] - 2026-12-16
 
 ### Changed

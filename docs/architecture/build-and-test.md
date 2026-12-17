@@ -94,11 +94,14 @@ launching the player. Set `XMMS_SKIP_BUILD_HOOK=1` to skip the rebuild.
 Vis host plugin sources live in `vis/plugins/<name>/`, named in `snake_case`
 after the module stem; the vis client host runtime stays in `vis/`, beside
 the shared `vis_plugin_gl.*` and `vis_plugin_egl.*` sources each GL or EGL
-plugin compiles into its own module. Their runtime assets install under
-`$(datadir)/xmms/<name>/` and are read through `XMMS_DATA_DIR/<name>`; source
-assets and Blender sources stay in the plugin's `assets/` and `blender/`
-subdirectories. See [vis-client-abi.md](vis-client-abi.md) for the layout and
-[ADR-0009](../adr/0009-vis-host-plugin-layout.md) for the decision.
+plugin compiles into its own module. Runtime assets install under
+`$(datadir)/xmms/<name>/` and resolve through `xmms_vis_plugin_asset_path()`
+(`libxmms/xmms_paths.h`): explicit `XMMS_DATA_DIR/<name>/...` first, then
+checked-out `vis/plugins/<name>/assets/...` when present (including VPATH
+builds via the configure-time source root), then the installed data directory.
+Source assets and Blender sources stay in the plugin's `assets/` and
+`blender/` subdirectories. See [vis-client-abi.md](vis-client-abi.md) for the
+layout and [ADR-0009](../adr/0009-vis-host-plugin-layout.md) for the decision.
 
 See [plugin-system.md](plugin-system.md) for search order and basename shadowing.
 
@@ -192,7 +195,7 @@ flowchart LR
 | Test | Focus |
 | --- | --- |
 | `test-xentry` | `libxmms` entry word-motion / UTF-8 |
-| `test-xmms-paths` | packaged runtime path override fallback and override logic |
+| `test-xmms-paths` | packaged path overrides and vis host plugin asset resolution (override, source tree, installed fallback) |
 | `test-filebrowser` | file browser helpers in `xmms/util_filebrowser.c` |
 | `test-font-load` | font fallback helpers |
 | `test-popup-position` | menu/popup coordinate helpers (needs X11) |
@@ -224,6 +227,10 @@ make -j"$(nproc)"
 make check                          # needs display for some GTK tests
 xvfb-run --auto-servernum make check
 ```
+
+Tests launch build-tree binaries with `XMMS_DATA_DIR` unset, so in-tree vis
+host plugin asset discovery is tested by default; set `XMMS_DATA_DIR`
+explicitly only for missing/corrupt fallback or alternate-data-root cases.
 
 `make distcheck` rebuilds from a tarball and re-runs checks—the stricter bar
 used in CI.
@@ -359,7 +366,7 @@ flowchart LR
 | `tools/build-deb.sh` | Helper invoked via `make deb` |
 | `tools/build-appimage.sh` | Builds the self-contained Ubuntu 24.04 amd64 AppImage from the source archive, invoked via `make appimage` |
 | `tools/check-appimage.sh` | Gates the AppImage payload, relocatable path overrides, and `AppRun --version`, invoked via `make check-appimage` |
-| `libxmms/xmms_paths.h` | Runtime `XMMS_PLUGIN_DIR`, `XMMS_DATA_DIR`, and `XMMS_LOCALE_DIR` overrides used by packaged builds such as the AppImage |
+| `libxmms/xmms_paths.h` | Runtime `XMMS_PLUGIN_DIR`, `XMMS_DATA_DIR`, and `XMMS_LOCALE_DIR` overrides used by packaged builds such as the AppImage, plus build-tree vis host plugin asset resolution |
 | `packaging/xmms.desktop` | Desktop entry metadata |
 | `packaging/icons/hicolor/` | Themed launcher icons for the desktop entry, generated from `xmms/app-icon.png` by `tools/generate-app-icon.py` |
 | `site/` + `tools/build-site.sh` | The website at <https://xmms-classic.github.io>: the page, plus the icon and the window captures copied in from their canonical files |

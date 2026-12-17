@@ -67,14 +67,28 @@ A plugin named `<name>` builds `lib<name>_vis.so` and installs flat under
 is at `BUILD_PLUGIN_DIR/vis/plugins/<name>/.libs/lib<name>_vis.so`; the
 player core's registry scan mirrors that location.
 
-Runtime assets install under `$(datadir)/xmms/<name>/` and are found at run
-time through `XMMS_DATA_DIR`:
+Runtime assets install under `$(datadir)/xmms/<name>/`. Plugins resolve them
+through `xmms_vis_plugin_asset_path()` from `libxmms/xmms_paths.h`, which
+applies this order:
+
+1. an explicit `XMMS_DATA_DIR` value, as `XMMS_DATA_DIR/<name>/...` (also
+   honored when it points at missing or corrupt files for fallback tests);
+2. checked-out build-tree assets at
+   `<source>/vis/plugins/<name>/assets/...` when that file exists;
+3. the installed data directory, `$(datadir)/xmms/<name>/...`.
+
+The source root is captured at configure time, so in-tree and out-of-tree
+(VPATH) builds find the checked-out assets, and an in-tree run uses them even
+when an older installed copy exists. A build-tree run needs no
+`XMMS_DATA_DIR` setup or asset copying:
 
 ```c
+#include "libxmms/xmms_paths.h"
+
 static gchar *model_path(void)
 {
-	return g_build_filename(XMMS_DATA_DIR, "christmas_tree",
-				"christmas_tree.glb", NULL);
+	return xmms_vis_plugin_asset_path("christmas_tree",
+					  "christmas_tree.glb");
 }
 ```
 
@@ -435,6 +449,13 @@ The player core scans for vis host modules in this order (described in
 | Build tree | `BUILD_PLUGIN_DIR/vis/plugins/<name>/.libs/lib<name>_vis.so` |
 | User plugins | `~/.xmms/Plugins/VisClient/` (unless `--disable-user-plugin-dir`) |
 
+Runtime assets use `xmms_vis_plugin_asset_path()`: explicit
+`XMMS_DATA_DIR/<name>/...` first, then checked-out
+`vis/plugins/<name>/assets/...` when present, then installed
+`$(datadir)/xmms/<name>/...`. Build-tree runs therefore need no
+`XMMS_DATA_DIR`, asset copy, or `make install`; set `XMMS_DATA_DIR` only to
+redirect assets or test missing/corrupt fallback behavior.
+
 Discovery validates every module through the shared
 `xmms_vis_client_descriptor_valid()` code, sorted in Preferences by
 description. Enabled state is stored only through the core's configuration
@@ -461,6 +482,10 @@ make -j"$(nproc)"
 xvfb-run --auto-servernum make check
 make lint
 ```
+
+Tests launch the build-tree binaries with `XMMS_DATA_DIR` unset, so in-tree
+asset discovery is exercised by default. Set `XMMS_DATA_DIR` explicitly only
+when a test deliberately needs a missing, corrupt, or alternate data root.
 
 Useful test seams already in the tree:
 

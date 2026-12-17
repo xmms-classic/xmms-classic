@@ -100,8 +100,12 @@ make -j"$(nproc)"
 ```
 
 The last command starts the player from the build tree. It loads the plugins
-from the build tree as well, so nothing needs installing first. The summary at
-the end of the `configure` output lists the plugins it will build.
+from the build tree as well, so nothing needs installing first. Vis host
+plugins also resolve their runtime assets from the checkout automatically; on
+Wayland you can enable Christmas Tree under Preferences without setting
+`XMMS_DATA_DIR` or copying files. Set `XMMS_DATA_DIR` only to redirect assets
+or to test missing/corrupt asset fallback. The summary at the end of the
+`configure` output lists the plugins it will build.
 
 ### Install
 
@@ -234,6 +238,8 @@ Most tests are small GLib test programs built from a few source files. The
 end-to-end tests start the real binary on a private Xvfb display, and
 `tests/test-golden-parity` compares the player, playlist and equalizer windows
 at 1x, 2x and 3x, shaded and unshaded, against the PNGs in `tests/baselines/`.
+Vis host plugin tests run with `XMMS_DATA_DIR` unset and read checked-out
+assets; only fallback tests set `XMMS_DATA_DIR` explicitly.
 
 On Debian-based systems the suite needs these packages, and `make lint` needs
 `cppcheck`:

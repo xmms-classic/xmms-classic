@@ -25,8 +25,10 @@ Per-plugin assets follow one rule:
   directory;
 - only exported runtime assets are installed, under
   `$(datadir)/xmms/<name>/`; and
-- runtime lookup uses the existing `XMMS_DATA_DIR` override as
-  `XMMS_DATA_DIR/<name>/...`.
+- runtime lookup uses `xmms_vis_plugin_asset_path()`: an explicit
+  `XMMS_DATA_DIR/<name>/...` override first, then checked-out
+  `vis/plugins/<name>/assets/...` when present, then the installed
+  `$(datadir)/xmms/<name>/...` path.
 
 Exporting from Blender is a documented manual step, never part of the normal
 build. There is no placeholder directory or template generator yet.
@@ -76,7 +78,8 @@ plugin's third-party area. They do not adopt a 3D engine or framework.
   clearly separate.
 - The build-tree registry scan looks under
   `BUILD_PLUGIN_DIR/vis/plugins/<name>/.libs`; installed discovery stays
-  unchanged in `VisClient`.
+  unchanged in `VisClient`. Build-tree runs also resolve source assets from
+  `vis/plugins/<name>/assets/` without `XMMS_DATA_DIR` or an asset copy.
 - Asset-bearing plugins own their math, shader, mesh-loading, and animation
   code, so they must carry the maintenance cost of the small helper
   libraries they vendor.

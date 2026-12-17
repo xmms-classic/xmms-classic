@@ -36,6 +36,10 @@ display; in a headless environment, run them through Xvfb:
 xvfb-run --auto-servernum make check
 ```
 
+Build-tree vis host plugin tests run with `XMMS_DATA_DIR` unset and resolve
+assets from `vis/plugins/<name>/assets/`; set `XMMS_DATA_DIR` explicitly only
+for missing/corrupt fallback checks.
+
 Git hooks in `.beads/hooks` rebuild the in-tree build after `git merge`,
 `git pull`, rebases and branch switches, so `./xmms/xmms-classic` uses the current
 sources instead of objects and plugins from before the merge. If the rebuild

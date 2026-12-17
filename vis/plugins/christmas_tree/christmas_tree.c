@@ -47,8 +47,8 @@ static gint64 last_render;
 
 static gchar *model_path(void)
 {
-	return g_build_filename(XMMS_DATA_DIR, "christmas_tree",
-				"christmas_tree.glb", NULL);
+	return xmms_vis_plugin_asset_path("christmas_tree",
+					  "christmas_tree.glb");
 }
 
 static gboolean host_has_gl(const XmmsVisClientHost *client_host)

@@ -17,10 +17,6 @@
 #define VIS_CHRISTMAS_TREE_MODULE \
 	"../vis/plugins/christmas_tree/.libs/libchristmas_tree_vis.so"
 #endif
-#ifndef VIS_CHRISTMAS_TREE_ASSET
-#define VIS_CHRISTMAS_TREE_ASSET \
-	"../vis/plugins/christmas_tree/assets/christmas_tree.glb"
-#endif
 
 typedef struct
 {
@@ -166,26 +162,6 @@ static gchar *make_data_root(void)
 	return root;
 }
 
-static void copy_asset_to_root(const gchar *root)
-{
-	gchar *plugin_dir = g_build_filename(root, "christmas_tree", NULL);
-	gchar *target = g_build_filename(plugin_dir, "christmas_tree.glb",
-					 NULL);
-	gchar *contents = NULL;
-	gsize length = 0;
-	gboolean loaded;
-
-	g_assert_cmpint(g_mkdir_with_parents(plugin_dir, 0700), ==, 0);
-	loaded = g_file_get_contents(VIS_CHRISTMAS_TREE_ASSET, &contents,
-				     &length, NULL);
-	g_assert_true(loaded);
-	loaded = g_file_set_contents(target, contents, length, NULL);
-	g_assert_true(loaded);
-	g_free(contents);
-	g_free(target);
-	g_free(plugin_dir);
-}
-
 static void write_corrupt_asset(const gchar *root)
 {
 	gchar *plugin_dir = g_build_filename(root, "christmas_tree", NULL);
@@ -264,11 +240,9 @@ static void test_offscreen_buffer_path_smoke(void)
 	FakeHost fake;
 	XmmsVisClientFrame frame;
 	gint16 freq[XMMS_VIS_CLIENT_FREQ_BINS];
-	gchar *root = make_data_root();
 	guint i;
 
-	copy_asset_to_root(root);
-	g_setenv("XMMS_DATA_DIR", root, TRUE);
+	g_unsetenv("XMMS_DATA_DIR");
 	info = xmms_vis_client_module_open(VIS_CHRISTMAS_TREE_MODULE,
 					   &module, &error);
 	g_assert_no_error(error);
@@ -301,8 +275,6 @@ static void test_offscreen_buffer_path_smoke(void)
 	info->cleanup();
 	g_module_close(module);
 	g_free(fake.pixels);
-	g_setenv("XMMS_DATA_DIR", "/nonexistent", TRUE);
-	cleanup_data_root(root);
 }
 
 static void test_egl_failure_fallback(void)
@@ -314,7 +286,6 @@ static void test_egl_failure_fallback(void)
 	FakeHost fake;
 	XmmsVisClientFrame frame;
 	gint16 freq[XMMS_VIS_CLIENT_FREQ_BINS];
-	gchar *root;
 	gchar *old_vendor_dirs;
 	guint i;
 
@@ -333,9 +304,7 @@ static void test_egl_failure_fallback(void)
 		g_free(old_vendor_dirs);
 		return;
 	}
-	root = make_data_root();
-	copy_asset_to_root(root);
-	g_setenv("XMMS_DATA_DIR", root, TRUE);
+	g_unsetenv("XMMS_DATA_DIR");
 	info = xmms_vis_client_module_open(VIS_CHRISTMAS_TREE_MODULE,
 					   &module, &error);
 	g_assert_no_error(error);
@@ -361,8 +330,6 @@ static void test_egl_failure_fallback(void)
 	info->cleanup();
 	g_module_close(module);
 	g_free(fake.pixels);
-	g_setenv("XMMS_DATA_DIR", "/nonexistent", TRUE);
-	cleanup_data_root(root);
 }
 
 static void run_missing_or_corrupt_fallback(gboolean corrupt)
@@ -420,7 +387,7 @@ static void run_missing_or_corrupt_fallback(gboolean corrupt)
 	info->cleanup();
 	g_module_close(module);
 	g_free(fake.pixels);
-	g_setenv("XMMS_DATA_DIR", "/nonexistent", TRUE);
+	g_unsetenv("XMMS_DATA_DIR");
 	cleanup_data_root(root);
 }
 

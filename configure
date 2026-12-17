@@ -28003,6 +28003,7 @@ fi
 plugindir=$libdir/xmms
 
 BUILD_PLUGIN_DIR=`pwd`
+SOURCE_DIR=`cd "$srcdir" && pwd`
 
 if test "x$enable_one_plugin_dir" = "xyes"; then
   pluginsubs="\\\"Plugins\\\""
@@ -28027,7 +28028,7 @@ fi
 
 
 
-XMMS_DEFINES="$CFLAGS -DDATA_DIR=\\\"$datadir/xmms\\\" -DPLUGIN_DIR=\\\"$plugindir\\\" -DBUILD_PLUGIN_DIR=\\\"$BUILD_PLUGIN_DIR\\\" -DPLUGINSUBS=$pluginsubs -DLOCALEDIR=\\\"$localedir\\\""
+XMMS_DEFINES="$CFLAGS -DDATA_DIR=\\\"$datadir/xmms\\\" -DPLUGIN_DIR=\\\"$plugindir\\\" -DBUILD_PLUGIN_DIR=\\\"$BUILD_PLUGIN_DIR\\\" -DXMMS_SOURCE_DIR=\\\"$SOURCE_DIR\\\" -DPLUGINSUBS=$pluginsubs -DLOCALEDIR=\\\"$localedir\\\""
 
 if test "x$enable_user_plugin_dir" = "xno"; then
 

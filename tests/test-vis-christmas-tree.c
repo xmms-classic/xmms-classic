@@ -26,10 +26,6 @@
 #define VIS_CHRISTMAS_TREE_MODULE \
 	"../vis/plugins/christmas_tree/.libs/libchristmas_tree_vis.so"
 #endif
-#ifndef VIS_CHRISTMAS_TREE_ASSET
-#define VIS_CHRISTMAS_TREE_ASSET \
-	"../vis/plugins/christmas_tree/assets/christmas_tree.glb"
-#endif
 
 #define VIS_WAIT_ATTEMPTS 250
 #define VIS_WAIT_DELAY_US 20000
@@ -230,28 +226,6 @@ static void test_registry_discovery(void)
 	g_assert_true(found);
 }
 
-static void prepare_data_root(const gchar *runtime_directory,
-			      gchar **data_root_out)
-{
-	gchar *data_root = g_build_filename(runtime_directory, "data", NULL);
-	gchar *plugin_dir = g_build_filename(data_root, "christmas_tree", NULL);
-	gchar *target = g_build_filename(plugin_dir, "christmas_tree.glb", NULL);
-	gchar *contents = NULL;
-	gsize length = 0;
-	gboolean loaded;
-
-	g_assert_cmpint(g_mkdir_with_parents(plugin_dir, 0700), ==, 0);
-	loaded = g_file_get_contents(VIS_CHRISTMAS_TREE_ASSET, &contents,
-				     &length, NULL);
-	g_assert_true(loaded);
-	loaded = g_file_set_contents(target, contents, length, NULL);
-	g_assert_true(loaded);
-	g_free(contents);
-	g_free(target);
-	g_free(plugin_dir);
-	*data_root_out = data_root;
-}
-
 static void test_christmas_tree_vis_client(void)
 {
 	TestVisServer server;
@@ -261,7 +235,6 @@ static void test_christmas_tree_vis_client(void)
 	gchar *log_path;
 	gchar *display_name = NULL;
 	gchar *runtime_directory;
-	gchar *data_root;
 	Display *display;
 	GPid xvfb = 0;
 	GPid host = 0;
@@ -282,7 +255,7 @@ static void test_christmas_tree_vis_client(void)
 	runtime_directory = g_strdup(runtime_directory);
 	g_setenv("HOME", runtime_directory, TRUE);
 	g_setenv("TMPDIR", runtime_directory, TRUE);
-	prepare_data_root(runtime_directory, &data_root);
+	g_unsetenv("XMMS_DATA_DIR");
 
 	g_assert_true(test_start_xvfb("1280x1024x24", &xvfb, &display_name));
 	display = XOpenDisplay(display_name);
@@ -306,8 +279,7 @@ static void test_christmas_tree_vis_client(void)
 
 		test_spawn_on_display(display_name, arguments,
 				      "GDK_BACKEND", "x11",
-				      "XMMS_DATA_DIR", data_root,
-				      log_path, &host);
+				      NULL, NULL, log_path, &host);
 	}
 
 	window = test_wait_for_window_attempts(display,
@@ -385,7 +357,6 @@ static void test_christmas_tree_vis_client(void)
 	g_free(session_text);
 	g_free(log_path);
 	g_free(display_name);
-	g_free(data_root);
 	test_terminate_child(xvfb);
 	test_remove_tree(runtime_directory);
 	g_free(runtime_directory);

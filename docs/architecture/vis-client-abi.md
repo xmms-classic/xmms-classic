@@ -135,9 +135,13 @@ places it at `BUILD_PLUGIN_DIR/vis/plugins/<name>/.libs/lib<name>_vis.so`,
 which the player core's registry scan mirrors.
 
 Runtime assets install under a per-plugin directory in the XMMS data
-directory, `$(datadir)/xmms/<name>/`. A plugin locates them through the
-existing `XMMS_DATA_DIR` override as `XMMS_DATA_DIR/<name>/...`, so packaged
-builds and tests can redirect the data directory. Editable `.blend` files and
+directory, `$(datadir)/xmms/<name>/`. Plugins use
+`xmms_vis_plugin_asset_path()` from `libxmms/xmms_paths.h`, preferring an
+explicit `XMMS_DATA_DIR/<name>/...`, then checked-out assets under
+`vis/plugins/<name>/assets/...` when present, then the installed path. The
+configure-time source root makes this work for both in-tree and out-of-tree
+builds without environment setup, while packaged builds and fallback tests
+can still redirect lookup through `XMMS_DATA_DIR`. Editable `.blend` files and
 the manual export script live in `blender/` and are never invoked by the
 normal build; only exported runtime assets such as `.glb` models are
 installed. A plugin with no assets ships neither directory. There is no
