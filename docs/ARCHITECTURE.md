@@ -129,7 +129,7 @@ plugins can call the same remote API as external clients.
 | `Output/core/` | `liboutputcore.la` (noinst) | Ring, prebuffer, timing, worker thread, effect stage, and the conversion helper used by file sinks |
 | `Effect/` | `Effect/*/.libs/*.so` | In-place PCM transforms (`echo_plugin`, `stereo_plugin`, `voice`) |
 | `Visualization/` | `Visualization/*/.libs/*.so` | Spectrum and scope renderers (`sanalyzer`, `blur_scope`, `opengl_spectrum`) |
-| `vis/` | `xmms-vis` executable, `VisClient/*.so` | Vis client host runtime and installed vis host plugin modules |
+| `vis/` | `xmms-vis` executable, `VisClient/*.so` | Vis client host runtime, shared vis host plugin GL/EGL helpers, and installed vis host plugin modules |
 | `vis/plugins/<name>/` | `lib<name>_vis.so` | One source directory per vis host plugin, named in `snake_case` after its module stem; runtime assets install under `$datadir/xmms/<name>` |
 | `General/` | `General/*/.libs/*.so` | Out-of-band integrations (`ir`, `joystick`, `song_change`) |
 | `wmxmms/` | `wmxmms` executable | Window Maker dock client |

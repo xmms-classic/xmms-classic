@@ -37,7 +37,9 @@ Makefile.am                  SUBDIRS order
   Output Input Effect General Visualization
     Output/core              shared ring, worker, effect stage, conversion helper (noinst)
   wmxmms                     dockapp binary
-  vis                         vis client host runtime (xmms-vis)
+  vis                         vis client host runtime (xmms-vis) and shared
+                              vis host plugin GL/EGL helpers (vis_plugin_gl.*,
+                              vis_plugin_egl.*)
   vis/plugins                 vis host plugin sources, one directory per module stem
   vis/plugins/opengl_spectrum OpenGL Spectrum vis host plugin loaded by xmms-vis
   po                         translations
@@ -90,11 +92,12 @@ launching the player. Set `XMMS_SKIP_BUILD_HOOK=1` to skip the rebuild.
 | Vis host plugins (build tree) | `BUILD_PLUGIN_DIR/vis/plugins/<name>/.libs/lib<name>_vis.so` |
 
 Vis host plugin sources live in `vis/plugins/<name>/`, named in `snake_case`
-after the module stem; the vis client host runtime stays in `vis/`. Their
-runtime assets install under `$(datadir)/xmms/<name>/` and are read through
-`XMMS_DATA_DIR/<name>`; source assets and Blender sources stay in the
-plugin's `assets/` and `blender/` subdirectories. See
-[vis-client-abi.md](vis-client-abi.md) for the layout and
+after the module stem; the vis client host runtime stays in `vis/`, beside
+the shared `vis_plugin_gl.*` and `vis_plugin_egl.*` sources each GL or EGL
+plugin compiles into its own module. Their runtime assets install under
+`$(datadir)/xmms/<name>/` and are read through `XMMS_DATA_DIR/<name>`; source
+assets and Blender sources stay in the plugin's `assets/` and `blender/`
+subdirectories. See [vis-client-abi.md](vis-client-abi.md) for the layout and
 [ADR-0009](../adr/0009-vis-host-plugin-layout.md) for the decision.
 
 See [plugin-system.md](plugin-system.md) for search order and basename shadowing.

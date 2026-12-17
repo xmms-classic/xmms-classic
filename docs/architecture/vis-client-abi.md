@@ -141,7 +141,20 @@ builds and tests can redirect the data directory. Editable `.blend` files and
 the manual export script live in `blender/` and are never invoked by the
 normal build; only exported runtime assets such as `.glb` models are
 installed. A plugin with no assets ships neither directory. There is no
-template generator, placeholder directory, or shared helper library.
+template generator or placeholder directory.
+
+Shared GL/EGL helpers for vis host plugins live directly under `vis/`:
+
+```text
+vis/vis_plugin_gl.c, vis_plugin_gl.h     shader variants and program linking
+vis/vis_plugin_egl.c, vis_plugin_egl.h   offscreen EGL setup and RGBA readback
+```
+
+Each plugin compiles these sources into its own module; they are not a
+separate installed library and add no ABI. Extend them only with concerns
+that two or more real plugins repeat, and keep plugin-specific shaders,
+meshes, animation, asset loading, and CPU fallback drawing in the plugin's
+own directory.
 
 ## 6. Writing a vis host plugin
 
@@ -151,7 +164,10 @@ template generator, placeholder directory, or shared helper library.
 4. Build a shared module named `lib<name>_vis.so` against
    `<xmms/visclient.h>`; no host symbols are linked, only the callbacks in
    `XmmsVisClientHost`.
-5. Test it with `tests/fixture-vis-client.c` as a reference and the host
+5. For GL or offscreen-EGL rendering, compile `vis/vis_plugin_gl.c` and
+   `vis/vis_plugin_egl.c` into the module rather than duplicating shader
+   variant or EGL lifecycle code.
+6. Test it with `tests/fixture-vis-client.c` as a reference and the host
    lifecycle test as a harness.
 
 ## 7. Reference vis host plugin: OpenGL Spectrum analyzer
@@ -160,17 +176,22 @@ template generator, placeholder directory, or shared helper library.
 vis host plugin. It is installed under `$(plugindir)/VisClient` and loads
 through `xmms-vis`. It asks only for frequency data and renders the rotating
 bars from shared vertex geometry.
-Against a GL-capable host it compiles GLES/OpenGL shaders once and draws the
-bars through a dynamic vertex buffer directly into the host's context, with no
-pixel readback or texture upload. Against a buffer-only host it falls back to
-an offscreen EGL pbuffer, reads the pixels back as RGBA (with the projection
-already flipped to match host row order), and hands them to `present_rgba()`.
-The fallback opens the compositor's Wayland display and uses
-`EGL_PLATFORM_WAYLAND_KHR` when `WAYLAND_DISPLAY` is set, falls back to the EGL
-default display on X11, and uses Mesa's surfaceless platform when neither is
-available; it reads the window size through `get_size` and caps the render at
-1280x960. The module uses no GLX and no Xlib calls. The in-process
+Against a GL-capable host it compiles GLES/OpenGL shaders once through the
+shared `vis_plugin_gl` helpers and draws the bars through a dynamic vertex
+buffer directly into the host's context, with no pixel readback or texture
+upload. Against a buffer-only host it falls back through the shared
+`vis_plugin_egl` helpers to an offscreen EGL pbuffer, reads the pixels back as
+RGBA (with the projection already flipped to match host row order), and hands
+them to `present_rgba()`. The fallback opens the compositor's Wayland display
+and uses `EGL_PLATFORM_WAYLAND_KHR` when `WAYLAND_DISPLAY` is set, falls back
+to the EGL default display on X11, and uses Mesa's surfaceless platform when
+neither is available; it reads the window size through `get_size` and caps the
+render at 1280x960. The module uses no GLX and no Xlib calls. The in-process
 `Visualization/opengl_spectrum` plugin keeps its X11/GLX path and stays
 available to the core. It pulls the latest captured frame from its own draw
 thread, so its bars keep moving while the player window is minimized or
 covered.
+
+`vis/plugins/christmas_tree/` builds `libchristmas_tree_vis.so`, a fuller
+asset-bearing example using the same shared GL/EGL helpers for direct GL,
+offscreen EGL, and CPU placeholder fallback tiers.

@@ -9,64 +9,7 @@
 
 #include <math.h>
 #include <stdint.h>
-#include <stdio.h>
 #include <string.h>
-
-static GLuint compile_shader(GLenum type, const gchar *source)
-{
-	GLuint shader = glCreateShader(type);
-	GLint ok = 0;
-
-	glShaderSource(shader, 1, (const GLchar * const *) &source, NULL);
-	glCompileShader(shader);
-	glGetShaderiv(shader, GL_COMPILE_STATUS, &ok);
-	if (!ok)
-	{
-		GLchar log[512] = { 0 };
-
-		glGetShaderInfoLog(shader, sizeof (log), NULL, log);
-		g_warning("christmas tree shader failed: %s", log);
-		glDeleteShader(shader);
-		return 0;
-	}
-	return shader;
-}
-
-GLuint christmas_gl_link_program(const ShaderPair *sources)
-{
-	GLuint vertex_shader = compile_shader(GL_VERTEX_SHADER,
-					      sources->vertex);
-	GLuint fragment_shader = compile_shader(GL_FRAGMENT_SHADER,
-						sources->fragment);
-	GLuint program;
-	GLint ok = 0;
-
-	if (!vertex_shader || !fragment_shader)
-	{
-		if (vertex_shader)
-			glDeleteShader(vertex_shader);
-		if (fragment_shader)
-			glDeleteShader(fragment_shader);
-		return 0;
-	}
-	program = glCreateProgram();
-	glAttachShader(program, vertex_shader);
-	glAttachShader(program, fragment_shader);
-	glLinkProgram(program);
-	glDeleteShader(vertex_shader);
-	glDeleteShader(fragment_shader);
-	glGetProgramiv(program, GL_LINK_STATUS, &ok);
-	if (!ok)
-	{
-		GLchar log[512] = { 0 };
-
-		glGetProgramInfoLog(program, sizeof (log), NULL, log);
-		g_warning("christmas tree link failed: %s", log);
-		glDeleteProgram(program);
-		return 0;
-	}
-	return program;
-}
 
 static void configure_vertex_layout(GLint position_location,
 				    GLint normal_location)

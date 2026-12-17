@@ -44,7 +44,8 @@ static gboolean create_scene_program(void)
 {
 	ShaderPair sources = christmas_scene_shader_sources();
 
-	scene_program = christmas_gl_link_program(&sources);
+	scene_program = vis_plugin_gl_link_program(&sources,
+						   "Christmas Tree");
 	if (!scene_program)
 		return FALSE;
 	mvp_location = glGetUniformLocation(scene_program, "mvp");
@@ -59,7 +60,8 @@ static gboolean create_sky_program(void)
 {
 	ShaderPair sources = christmas_sky_shader_sources();
 
-	sky_program = christmas_gl_link_program(&sources);
+	sky_program = vis_plugin_gl_link_program(&sources,
+						 "Christmas Tree");
 	if (!sky_program)
 		return FALSE;
 	sky_aspect_location = glGetUniformLocation(sky_program, "aspect");
@@ -102,7 +104,7 @@ static gboolean initialize(const ChristmasModel *model)
 	if (initialized)
 		return !failed;
 	initialized = TRUE;
-	use_vao = !christmas_shader_context_is_gles();
+	use_vao = !vis_plugin_gl_context_is_gles();
 	if (!create_scene_program() || !create_sky_program() ||
 	    !initialize_sky(use_vao))
 	{

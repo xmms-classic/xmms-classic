@@ -18,19 +18,15 @@
 
 #include "config.h"
 
-#include <EGL/egl.h>
-#include <EGL/eglext.h>
 #include <GL/gl.h>
 #include <math.h>
 #include <string.h>
-#ifdef HAVE_WAYLAND_CLIENT
-#include <wayland-client.h>
-#endif
 
 #include "libxmms/visclient.h"
 #include "xmms/i18n.h"
 #include "bars.h"
 #include "direct_gl.h"
+#include "vis_plugin_egl.h"
 
 #define NUM_BANDS BARS_NUM_BANDS
 #define DEFAULT_WIDTH 640
@@ -42,16 +38,7 @@
 #define MAX_RENDER_HEIGHT 960
 
 static XmmsVisClientHost *host;
-static EGLDisplay display = EGL_NO_DISPLAY;
-static EGLContext context = EGL_NO_CONTEXT;
-static EGLSurface surface = EGL_NO_SURFACE;
-static EGLConfig config;
-#ifdef HAVE_WAYLAND_CLIENT
-static struct wl_display *wayland_connection;
-#endif
-static guint width;
-static guint height;
-static guint8 *pixels;
+static VisPluginEgl egl;
 static gfloat heights[NUM_BANDS][NUM_BANDS];
 static gfloat x_angle = 20.0f, x_speed = 0.0f;
 static gfloat y_angle = 45.0f, y_speed = 0.5f;
@@ -61,151 +48,9 @@ static gboolean present_warned;
 static gboolean use_gl;
 static gfloat fallback_vertices[BARS_DATA_FLOATS];
 
-static void stop_egl(void);
-
-static gboolean create_context(EGLDisplay candidate)
-{
-	EGLint major, minor;
-	EGLint config_count = 0;
-	EGLint config_attrs[] = {
-		EGL_SURFACE_TYPE, EGL_PBUFFER_BIT,
-		EGL_RENDERABLE_TYPE, EGL_OPENGL_BIT,
-		EGL_RED_SIZE, 8,
-		EGL_GREEN_SIZE, 8,
-		EGL_BLUE_SIZE, 8,
-		EGL_ALPHA_SIZE, 8,
-		EGL_DEPTH_SIZE, 16,
-		EGL_NONE
-	};
-	EGLint surface_attrs[] = {
-		EGL_WIDTH, (EGLint) width,
-		EGL_HEIGHT, (EGLint) height,
-		EGL_NONE
-	};
-	EGLContext new_context;
-	EGLSurface new_surface;
-	EGLConfig new_config;
-
-	if (!eglInitialize(candidate, &major, &minor))
-		return FALSE;
-	if (!eglChooseConfig(candidate, config_attrs, &new_config, 1,
-			     &config_count) || config_count < 1)
-	{
-		eglTerminate(candidate);
-		return FALSE;
-	}
-	if (!eglBindAPI(EGL_OPENGL_API))
-	{
-		eglTerminate(candidate);
-		return FALSE;
-	}
-	new_context = eglCreateContext(candidate, new_config, EGL_NO_CONTEXT,
-				       NULL);
-	if (new_context == EGL_NO_CONTEXT)
-	{
-		eglTerminate(candidate);
-		return FALSE;
-	}
-	new_surface = eglCreatePbufferSurface(candidate, new_config,
-					      surface_attrs);
-	if (new_surface == EGL_NO_SURFACE)
-	{
-		eglDestroyContext(candidate, new_context);
-		eglTerminate(candidate);
-		return FALSE;
-	}
-	if (!eglMakeCurrent(candidate, new_surface, new_surface, new_context))
-	{
-		eglDestroySurface(candidate, new_surface);
-		eglDestroyContext(candidate, new_context);
-		eglTerminate(candidate);
-		return FALSE;
-	}
-	display = candidate;
-	config = new_config;
-	context = new_context;
-	surface = new_surface;
-	return TRUE;
-}
-
-#ifdef HAVE_WAYLAND_CLIENT
-static gboolean start_wayland_egl(
-	PFNEGLGETPLATFORMDISPLAYEXTPROC get_platform_display)
-{
-	struct wl_display *connection;
-	EGLDisplay candidate = EGL_NO_DISPLAY;
-
-	if (!get_platform_display || !g_getenv("WAYLAND_DISPLAY"))
-		return FALSE;
-	connection = wl_display_connect(NULL);
-	if (!connection)
-		return FALSE;
-#ifdef EGL_PLATFORM_WAYLAND_KHR
-	candidate = get_platform_display(EGL_PLATFORM_WAYLAND_KHR, connection,
-					 NULL);
-#endif
-	if (candidate != EGL_NO_DISPLAY && create_context(candidate))
-	{
-		wayland_connection = connection;
-		return TRUE;
-	}
-	wl_display_disconnect(connection);
-	return FALSE;
-}
-#endif
-
-static gboolean start_egl(void)
-{
-	PFNEGLGETPLATFORMDISPLAYEXTPROC get_platform_display;
-	EGLDisplay candidate;
-
-	get_platform_display = (PFNEGLGETPLATFORMDISPLAYEXTPROC)
-		eglGetProcAddress("eglGetPlatformDisplayEXT");
-#ifdef HAVE_WAYLAND_CLIENT
-	if (start_wayland_egl(get_platform_display))
-		return TRUE;
-#endif
-#ifdef EGL_PLATFORM_SURFACELESS_MESA
-	if (get_platform_display)
-	{
-		candidate = get_platform_display(EGL_PLATFORM_SURFACELESS_MESA,
-						 EGL_DEFAULT_DISPLAY, NULL);
-		if (candidate != EGL_NO_DISPLAY && create_context(candidate))
-			return TRUE;
-	}
-#else
-	(void) get_platform_display;
-#endif
-	candidate = eglGetDisplay(EGL_DEFAULT_DISPLAY);
-	return candidate != EGL_NO_DISPLAY && create_context(candidate);
-}
-
-static void stop_egl(void)
-{
-	if (display == EGL_NO_DISPLAY)
-		return;
-	eglMakeCurrent(display, EGL_NO_SURFACE, EGL_NO_SURFACE,
-		       EGL_NO_CONTEXT);
-	if (surface != EGL_NO_SURFACE)
-		eglDestroySurface(display, surface);
-	if (context != EGL_NO_CONTEXT)
-		eglDestroyContext(display, context);
-	eglTerminate(display);
-	display = EGL_NO_DISPLAY;
-	context = EGL_NO_CONTEXT;
-	surface = EGL_NO_SURFACE;
-#ifdef HAVE_WAYLAND_CLIENT
-	if (wayland_connection)
-	{
-		wl_display_disconnect(wayland_connection);
-		wayland_connection = NULL;
-	}
-#endif
-}
-
 static void configure_gl(void)
 {
-	glViewport(0, 0, width, height);
+	glViewport(0, 0, egl.width, egl.height);
 	glMatrixMode(GL_PROJECTION);
 	glLoadIdentity();
 	glFrustum(-1, 1, -1, 1, 1.5, 10);
@@ -217,48 +62,10 @@ static void configure_gl(void)
 	glPixelStorei(GL_PACK_ALIGNMENT, 1);
 }
 
-static gboolean resize_surface(guint new_width, guint new_height)
-{
-	EGLint surface_attrs[] = {
-		EGL_WIDTH, (EGLint) new_width,
-		EGL_HEIGHT, (EGLint) new_height,
-		EGL_NONE
-	};
-	EGLSurface new_surface;
-	guint8 *new_pixels;
-
-	if (new_width == 0 || new_height == 0 || display == EGL_NO_DISPLAY)
-		return FALSE;
-	new_pixels = g_try_malloc((gsize) new_width * new_height * 4);
-	if (!new_pixels)
-		return FALSE;
-	new_surface = eglCreatePbufferSurface(display, config, surface_attrs);
-	if (new_surface == EGL_NO_SURFACE)
-	{
-		g_free(new_pixels);
-		return FALSE;
-	}
-	if (!eglMakeCurrent(display, new_surface, new_surface, context))
-	{
-		eglDestroySurface(display, new_surface);
-		g_free(new_pixels);
-		return FALSE;
-	}
-	if (surface != EGL_NO_SURFACE)
-		eglDestroySurface(display, surface);
-	g_free(pixels);
-	pixels = new_pixels;
-	surface = new_surface;
-	width = new_width;
-	height = new_height;
-	glViewport(0, 0, width, height);
-	return TRUE;
-}
-
 static void resize_to_window(void)
 {
-	guint target_width = width;
-	guint target_height = height;
+	guint target_width = egl.width;
+	guint target_height = egl.height;
 
 	if (host->size < G_STRUCT_OFFSET(XmmsVisClientHost, get_size) +
 			  sizeof (host->get_size) || !host->get_size)
@@ -268,8 +75,8 @@ static void resize_to_window(void)
 		target_width = MAX_RENDER_WIDTH;
 	if (target_height > MAX_RENDER_HEIGHT)
 		target_height = MAX_RENDER_HEIGHT;
-	if (target_width != width || target_height != height)
-		resize_surface(target_width, target_height);
+	if (target_width != egl.width || target_height != egl.height)
+		vis_plugin_egl_resize(&egl, target_width, target_height);
 }
 
 static void draw_bars(void)
@@ -344,16 +151,18 @@ static gboolean spectrum_init(XmmsVisClientHost *client_host)
 	present_warned = FALSE;
 	if (use_gl)
 		return TRUE;
-	width = client_host->width ? client_host->width : DEFAULT_WIDTH;
-	height = client_host->height ? client_host->height : DEFAULT_HEIGHT;
-	pixels = g_malloc((gsize) width * height * 4);
-	if (!start_egl())
 	{
-		g_free(pixels);
-		pixels = NULL;
-		host = NULL;
-		use_gl = FALSE;
-		return FALSE;
+		guint width = client_host->width ? client_host->width :
+						   DEFAULT_WIDTH;
+		guint height = client_host->height ? client_host->height :
+						     DEFAULT_HEIGHT;
+
+		if (!vis_plugin_egl_start(&egl, width, height))
+		{
+			host = NULL;
+			use_gl = FALSE;
+			return FALSE;
+		}
 	}
 	configure_gl();
 	return TRUE;
@@ -373,11 +182,7 @@ static void spectrum_cleanup(void)
 			direct_gl_cleanup();
 	}
 	else
-	{
-		stop_egl();
-		g_free(pixels);
-		pixels = NULL;
-	}
+		vis_plugin_egl_stop(&egl);
 	host = NULL;
 	use_gl = FALSE;
 }
@@ -403,7 +208,7 @@ static void spectrum_render(const XmmsVisClientFrame *frame)
 	gboolean valid;
 	guint stride;
 
-	if (!host || !pixels || display == EGL_NO_DISPLAY)
+	if (!host || !egl.pixels || egl.display == EGL_NO_DISPLAY)
 		return;
 	resize_to_window();
 	valid = update_frame(frame);
@@ -411,9 +216,11 @@ static void spectrum_render(const XmmsVisClientFrame *frame)
 	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 	if (valid)
 		draw_bars();
-	stride = width * 4;
-	glReadPixels(0, 0, width, height, GL_RGBA, GL_UNSIGNED_BYTE, pixels);
-	if (!host->present_rgba(host->user_data, pixels, width, height, stride) &&
+	if (!vis_plugin_egl_read(&egl, FALSE))
+		return;
+	stride = egl.width * 4;
+	if (!host->present_rgba(host->user_data, egl.pixels, egl.width,
+				egl.height, stride) &&
 	    !present_warned)
 	{
 		g_warning("xmms-vis rejected a visualization frame");

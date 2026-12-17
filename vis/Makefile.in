@@ -270,6 +270,12 @@ xmms_vis_SOURCES = main.c \
 	vis_gl.c vis_gl.h \
 	vis_window.c vis_window.h
 
+EXTRA_DIST = \
+	vis_plugin_gl.c \
+	vis_plugin_gl.h \
+	vis_plugin_egl.c \
+	vis_plugin_egl.h
+
 INCLUDES = @GTK_CFLAGS@ @XMMS_DEFINES@ \
 	-I$(top_builddir)/intl -I$(top_builddir)/xmms \
 	-I$(top_srcdir) -I$(top_srcdir)/libxmms -I$(top_srcdir)/xmms

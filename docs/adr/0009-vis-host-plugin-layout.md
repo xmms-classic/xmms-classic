@@ -29,8 +29,21 @@ Per-plugin assets follow one rule:
   `XMMS_DATA_DIR/<name>/...`.
 
 Exporting from Blender is a documented manual step, never part of the normal
-build. There is no placeholder directory, template generator, or shared
-plugin helper library yet.
+build. There is no placeholder directory or template generator yet.
+
+Shared GL/EGL helpers live directly under `vis/` as `vis_plugin_gl.*` and
+`vis_plugin_egl.*`. Each plugin compiles those sources into its own module;
+there is no separate shared runtime library or ABI. They cover only the
+concerns the OpenGL Spectrum and Christmas Tree plugins both proved:
+
+- GL context version detection, shader variant selection (OpenGL ES, legacy
+  desktop GL, and core GLSL), and shader compile/link diagnostics;
+- offscreen EGL pbuffer setup, resize, RGBA readback, and teardown for the
+  buffer-presentation tier.
+
+Add to these helpers only when a second real plugin repeats a concern. Keep
+shader bodies, meshes, animation, asset loading, and CPU fallbacks in the
+plugin directory that owns them.
 
 For rendering, plugins use direct OpenGL through libepoxy with small vendored
 helper libraries (`cglm`, `cgltf`, and optionally `stb_image` if image
@@ -51,9 +64,10 @@ plugin's third-party area. They do not adopt a 3D engine or framework.
   works against the direct-GL, offscreen-EGL, and CPU-fallback tiers the
   host supports. Low-level GL with tiny vendored headers keeps packages
   unchanged and the rendered behavior explicit.
-- **Extract shared GL/EGL helpers immediately** — rejected. One plugin does
-  not prove the reusable seam; shared helpers wait until a second plugin
-  exercises the same patterns.
+- **Extract shared GL/EGL helpers before a second plugin exists** — rejected
+  at first and deferred until the Christmas Tree plugin also exercised shader
+  variants and offscreen EGL rendering. The shared surface is now grounded in
+  those two consumers instead of speculation.
 
 ## Consequences
 
@@ -67,4 +81,6 @@ plugin's third-party area. They do not adopt a 3D engine or framework.
   code, so they must carry the maintenance cost of the small helper
   libraries they vendor.
 - Each plugin can still fall back independently from direct GL to offscreen
-  EGL to CPU drawing without a framework deciding its lifecycle.
+  EGL to CPU drawing without a framework deciding its lifecycle, while the
+  shared helpers keep GL context detection, shader linking, and offscreen EGL
+  lifecycle handling consistent between plugins.
