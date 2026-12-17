@@ -34,47 +34,99 @@
 #define VIS_WAIT_ATTEMPTS 250
 #define VIS_WAIT_DELAY_US 20000
 #define GREEN_SAMPLE_THRESHOLD 200
+#define SKY_SAMPLE_THRESHOLD 1000
+#define SNOW_SAMPLE_THRESHOLD 150
+#define WARM_SAMPLE_THRESHOLD 100
 #define GREEN_THRESHOLD 30
 
-static guint count_green(Display *display, Window window)
+typedef struct
+{
+	guint green;
+	guint sky;
+	guint snow;
+	guint warm;
+} SceneColours;
+
+static SceneColours sample_scene_colours(Display *display, Window window)
 {
 	XImage *image = test_grab_window(display, window);
-	guint green = 0;
+	SceneColours colours = { 0, 0, 0, 0 };
 	gint x;
 	gint y;
 
 	if (!image)
-		return 0;
+		return colours;
 	for (y = 0; y < image->height; y += 4)
 	{
 		for (x = 0; x < image->width; x += 4)
 		{
 			gulong pixel = XGetPixel(image, x, y);
 			guchar red = test_pixel_channel(pixel, image->red_mask);
-			guchar g = test_pixel_channel(pixel, image->green_mask);
+			guchar green =
+				test_pixel_channel(pixel, image->green_mask);
 			guchar blue =
 				test_pixel_channel(pixel, image->blue_mask);
 
-			if (g > GREEN_THRESHOLD && g > red + 10 &&
-			    g > blue + 10)
-				green++;
+			if (green > GREEN_THRESHOLD &&
+			    green > red + 10 && green > blue + 10)
+				colours.green++;
+			if (blue > 20 && blue > red + 8 &&
+			    blue > green + 4)
+				colours.sky++;
+			if (red > 120 && green > 130 && blue > 140 &&
+			    blue >= red)
+				colours.snow++;
+			if (red > 120 && red > blue + 40)
+				colours.warm++;
 		}
 	}
 	XDestroyImage(image);
-	return green;
+	return colours;
 }
 
-static gboolean wait_for_tree(Display *display, Window window)
+static gboolean scene_colours_visible(const SceneColours *colours)
+{
+	return colours->green >= GREEN_SAMPLE_THRESHOLD &&
+	       colours->sky >= SKY_SAMPLE_THRESHOLD &&
+	       colours->snow >= SNOW_SAMPLE_THRESHOLD &&
+	       colours->warm >= WARM_SAMPLE_THRESHOLD;
+}
+
+static gboolean wait_for_scene(Display *display, Window window)
 {
 	guint attempt;
 
 	for (attempt = 0; attempt < VIS_WAIT_ATTEMPTS; attempt++)
 	{
-		if (count_green(display, window) >= GREEN_SAMPLE_THRESHOLD)
+		SceneColours colours = sample_scene_colours(display, window);
+
+		if (scene_colours_visible(&colours))
 			return TRUE;
 		g_usleep(VIS_WAIT_DELAY_US);
 	}
 	return FALSE;
+}
+
+static void assert_scene_at_size(Display *display, Window window,
+				 gboolean resize, guint width, guint height)
+{
+	gboolean visible;
+
+	if (resize)
+	{
+		XResizeWindow(display, window, width, height);
+		XSync(display, False);
+	}
+	visible = wait_for_scene(display, window);
+	if (!visible)
+	{
+		SceneColours colours = sample_scene_colours(display, window);
+
+		g_test_message("colours at %ux%u: green=%u sky=%u snow=%u "
+			       "warm=%u", width, height, colours.green,
+			       colours.sky, colours.snow, colours.warm);
+	}
+	g_assert_true(visible);
 }
 
 static void test_descriptor(void)
@@ -198,16 +250,16 @@ static void test_christmas_tree_vis_client(void)
 					       "Christmas Tree",
 					       VIS_WAIT_ATTEMPTS);
 	g_assert_cmpuint(window, !=, None);
-	g_assert_true(wait_for_tree(display, window));
+	assert_scene_at_size(display, window, FALSE, 960, 720);
 	test_vis_server_last_request(&server, &wants, &pcm_channels,
 				     &freq_channels);
 	g_assert_cmpuint(wants, ==, XMMS_CTRL_VIS_WANT_FREQ);
 	g_assert_cmpuint(pcm_channels, ==, 1);
 	g_assert_cmpuint(freq_channels, ==, 1);
 
-	XResizeWindow(display, window, 1024, 768);
-	XSync(display, False);
-	g_assert_true(wait_for_tree(display, window));
+	assert_scene_at_size(display, window, TRUE, 1280, 1024);
+	assert_scene_at_size(display, window, TRUE, 1024, 768);
+	assert_scene_at_size(display, window, TRUE, 600, 900);
 	g_assert_true(test_child_alive(host));
 
 	XUnmapWindow(display, window);
@@ -215,7 +267,7 @@ static void test_christmas_tree_vis_client(void)
 	g_usleep(300000);
 	XMapWindow(display, window);
 	XSync(display, False);
-	g_assert_true(wait_for_tree(display, window));
+	assert_scene_at_size(display, window, FALSE, 600, 900);
 	g_assert_true(test_child_alive(host));
 
 	test_vis_server_stop(&server);

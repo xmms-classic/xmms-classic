@@ -60,9 +60,10 @@ christmastreedataDATA_INSTALL = $(INSTALL_DATA)
 DATA = $(christmastreedata_DATA)
 libchristmas_tree_vis_la_DEPENDENCIES =
 am__libchristmas_tree_vis_la_SOURCES_DIST = christmas_tree.c \
-	gltf_loader.c gltf_loader.h direct_gl.c direct_gl.h
+	gltf_loader.c gltf_loader.h direct_gl.c direct_gl.h shaders.c \
+	shaders.h
 @HAVE_OPENGL_EGL_TRUE@am__objects_1 = christmas_tree.lo gltf_loader.lo \
-@HAVE_OPENGL_EGL_TRUE@	direct_gl.lo
+@HAVE_OPENGL_EGL_TRUE@	direct_gl.lo shaders.lo
 am_libchristmas_tree_vis_la_OBJECTS = $(am__objects_1)
 libchristmas_tree_vis_la_OBJECTS = \
 	$(am_libchristmas_tree_vis_la_OBJECTS)
@@ -282,7 +283,7 @@ xmmsdir = @xmmsdir@
 @HAVE_OPENGL_EGL_TRUE@visclientltlibs = libchristmas_tree_vis.la
 @HAVE_OPENGL_EGL_FALSE@visclientsources = 
 @HAVE_OPENGL_EGL_TRUE@visclientsources = christmas_tree.c gltf_loader.c \
-@HAVE_OPENGL_EGL_TRUE@	gltf_loader.h direct_gl.c direct_gl.h
+@HAVE_OPENGL_EGL_TRUE@	gltf_loader.h direct_gl.c direct_gl.h shaders.c shaders.h
 @HAVE_OPENGL_EGL_FALSE@christmastreedata_DATA = 
 @HAVE_OPENGL_EGL_TRUE@christmastreedata_DATA = assets/christmas_tree.glb
 EXTRA_DIST = \
@@ -291,6 +292,8 @@ EXTRA_DIST = \
 	gltf_loader.h \
 	direct_gl.c \
 	direct_gl.h \
+	shaders.c \
+	shaders.h \
 	assets/christmas_tree.glb \
 	blender/christmas_tree.blend \
 	blender/export_christmas_tree.py \
@@ -583,6 +586,7 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/christmas_tree.Plo@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/gltf_loader.Plo@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/direct_gl.Plo@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/shaders.Plo@am__quote@
 
 .c.o:
 @am__fastdepCC_TRUE@	if $(COMPILE) -MT $@ -MD -MP -MF "$(DEPDIR)/$*.Tpo" -c -o $@ $<; \

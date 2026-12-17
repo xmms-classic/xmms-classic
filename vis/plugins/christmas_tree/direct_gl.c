@@ -15,6 +15,10 @@
 
 #include <cglm/cglm.h>
 
+#include "shaders.h"
+
+#define REFERENCE_ASPECT (4.0f / 3.0f)
+
 typedef struct
 {
 	GLuint vao;
@@ -25,12 +29,18 @@ typedef struct
 	gboolean has_vao;
 } GpuPrimitive;
 
-static GLuint program;
+static GLuint scene_program;
 static GLint mvp_location;
 static GLint base_color_location;
 static GLint emissive_location;
 static GLint position_location;
 static GLint normal_location;
+static GLuint sky_program;
+static GLint sky_aspect_location;
+static GLint sky_position_location;
+static GLuint sky_vbo;
+static GLuint sky_vao;
+static gboolean sky_use_vao;
 static GpuPrimitive *gpu_primitives;
 static guint gpu_primitive_count;
 static gboolean initialized;
@@ -56,119 +66,22 @@ static GLuint compile_shader(GLenum type, const gchar *source)
 	return shader;
 }
 
-static gboolean context_is_gles(void)
+static GLuint link_program(const ShaderPair *sources)
 {
-	const gchar *version = (const gchar *) glGetString(GL_VERSION);
-
-	return version && g_str_has_prefix(version, "OpenGL ES");
-}
-
-static gboolean context_needs_core_glsl(void)
-{
-	const gchar *version = (const gchar *) glGetString(GL_VERSION);
-	gint major = 0;
-	gint minor = 0;
-
-	if (!version || !g_ascii_isdigit(version[0]))
-		return FALSE;
-	if (sscanf(version, "%d.%d", &major, &minor) != 2)
-		return FALSE;
-	return major > 3 || (major == 3 && minor >= 2);
-}
-
-static gboolean create_program(void)
-{
-	static const gchar *gles_vertex =
-		"#version 100\n"
-		"precision mediump float;\n"
-		"uniform mat4 mvp;\n"
-		"attribute vec3 position;\n"
-		"attribute vec3 normal;\n"
-		"varying vec3 vertex_normal;\n"
-		"void main() {\n"
-		"  gl_Position = mvp * vec4(position, 1.0);\n"
-		"  vertex_normal = normal;\n"
-		"}\n";
-	static const gchar *gles_fragment =
-		"#version 100\n"
-		"precision mediump float;\n"
-		"uniform vec4 base_color;\n"
-		"uniform vec3 emissive;\n"
-		"varying vec3 vertex_normal;\n"
-		"void main() {\n"
-		"  vec3 light = normalize(vec3(0.4, 0.8, 0.6));\n"
-		"  float shade = 0.35 + 0.75 * max(dot(normalize(vertex_normal), light), 0.0);\n"
-		"  gl_FragColor = vec4(base_color.rgb * shade + emissive, 1.0);\n"
-		"}\n";
-	static const gchar *legacy_vertex =
-		"#version 120\n"
-		"uniform mat4 mvp;\n"
-		"attribute vec3 position;\n"
-		"attribute vec3 normal;\n"
-		"varying vec3 vertex_normal;\n"
-		"void main() {\n"
-		"  gl_Position = mvp * vec4(position, 1.0);\n"
-		"  vertex_normal = normal;\n"
-		"}\n";
-	static const gchar *legacy_fragment =
-		"#version 120\n"
-		"uniform vec4 base_color;\n"
-		"uniform vec3 emissive;\n"
-		"varying vec3 vertex_normal;\n"
-		"void main() {\n"
-		"  vec3 light = normalize(vec3(0.4, 0.8, 0.6));\n"
-		"  float shade = 0.35 + 0.75 * max(dot(normalize(vertex_normal), light), 0.0);\n"
-		"  gl_FragColor = vec4(base_color.rgb * shade + emissive, 1.0);\n"
-		"}\n";
-	static const gchar *core_vertex =
-		"#version 150\n"
-		"uniform mat4 mvp;\n"
-		"in vec3 position;\n"
-		"in vec3 normal;\n"
-		"out vec3 vertex_normal;\n"
-		"void main() {\n"
-		"  gl_Position = mvp * vec4(position, 1.0);\n"
-		"  vertex_normal = normal;\n"
-		"}\n";
-	static const gchar *core_fragment =
-		"#version 150\n"
-		"uniform vec4 base_color;\n"
-		"uniform vec3 emissive;\n"
-		"in vec3 vertex_normal;\n"
-		"out vec4 fragment_colour;\n"
-		"void main() {\n"
-		"  vec3 light = normalize(vec3(0.4, 0.8, 0.6));\n"
-		"  float shade = 0.35 + 0.75 * max(dot(normalize(vertex_normal), light), 0.0);\n"
-		"  fragment_colour = vec4(base_color.rgb * shade + emissive, 1.0);\n"
-		"}\n";
-	const gchar *vertex_source = gles_vertex;
-	const gchar *fragment_source = gles_fragment;
-	GLuint vertex_shader;
-	GLuint fragment_shader;
+	GLuint vertex_shader = compile_shader(GL_VERTEX_SHADER,
+					      sources->vertex);
+	GLuint fragment_shader = compile_shader(GL_FRAGMENT_SHADER,
+						sources->fragment);
+	GLuint program;
 	GLint ok = 0;
 
-	if (!context_is_gles())
-	{
-		if (context_needs_core_glsl())
-		{
-			vertex_source = core_vertex;
-			fragment_source = core_fragment;
-		}
-		else
-		{
-			vertex_source = legacy_vertex;
-			fragment_source = legacy_fragment;
-		}
-	}
-	vertex_shader = compile_shader(GL_VERTEX_SHADER, vertex_source);
-	fragment_shader = compile_shader(GL_FRAGMENT_SHADER, fragment_source);
 	if (!vertex_shader || !fragment_shader)
 	{
 		if (vertex_shader)
 			glDeleteShader(vertex_shader);
 		if (fragment_shader)
 			glDeleteShader(fragment_shader);
-		return FALSE;
+		return 0;
 	}
 	program = glCreateProgram();
 	glAttachShader(program, vertex_shader);
@@ -184,14 +97,38 @@ static gboolean create_program(void)
 		glGetProgramInfoLog(program, sizeof (log), NULL, log);
 		g_warning("christmas tree link failed: %s", log);
 		glDeleteProgram(program);
-		program = 0;
-		return FALSE;
+		return 0;
 	}
-	mvp_location = glGetUniformLocation(program, "mvp");
-	base_color_location = glGetUniformLocation(program, "base_color");
-	emissive_location = glGetUniformLocation(program, "emissive");
-	position_location = glGetAttribLocation(program, "position");
-	normal_location = glGetAttribLocation(program, "normal");
+	return program;
+}
+
+static gboolean create_scene_program(void)
+{
+	ShaderPair sources =
+		christmas_scene_shader_sources();
+
+	scene_program = link_program(&sources);
+	if (!scene_program)
+		return FALSE;
+	mvp_location = glGetUniformLocation(scene_program, "mvp");
+	base_color_location = glGetUniformLocation(scene_program, "base_color");
+	emissive_location = glGetUniformLocation(scene_program, "emissive");
+	position_location = glGetAttribLocation(scene_program, "position");
+	normal_location = glGetAttribLocation(scene_program, "normal");
+	return TRUE;
+}
+
+static gboolean create_sky_program(void)
+{
+	ShaderPair sources =
+		christmas_sky_shader_sources();
+
+	sky_program = link_program(&sources);
+	if (!sky_program)
+		return FALSE;
+	sky_aspect_location = glGetUniformLocation(sky_program, "aspect");
+	sky_position_location =
+		glGetAttribLocation(sky_program, "position");
 	return TRUE;
 }
 
@@ -245,6 +182,31 @@ static gboolean upload_primitive(GpuPrimitive *gpu, const ChristmasPrimitive *pr
 	return TRUE;
 }
 
+static gboolean initialize_sky(gboolean use_vao)
+{
+	static const gfloat vertices[] = {
+		-1.0f, -1.0f, 1.0f, -1.0f, -1.0f, 1.0f, 1.0f, 1.0f
+	};
+
+	glGenBuffers(1, &sky_vbo);
+	glBindBuffer(GL_ARRAY_BUFFER, sky_vbo);
+	glBufferData(GL_ARRAY_BUFFER, sizeof (vertices), vertices,
+		     GL_STATIC_DRAW);
+	sky_use_vao = use_vao;
+	if (use_vao)
+	{
+		glGenVertexArrays(1, &sky_vao);
+		glBindVertexArray(sky_vao);
+		glEnableVertexAttribArray((GLuint) sky_position_location);
+		glVertexAttribPointer((GLuint) sky_position_location, 2,
+				      GL_FLOAT, GL_FALSE, 2 * sizeof (gfloat),
+				      (const void *) (uintptr_t) 0);
+		glBindVertexArray(0);
+	}
+	glBindBuffer(GL_ARRAY_BUFFER, 0);
+	return TRUE;
+}
+
 static gboolean initialize(const ChristmasModel *model)
 {
 	gboolean use_vao;
@@ -253,12 +215,13 @@ static gboolean initialize(const ChristmasModel *model)
 	if (initialized)
 		return !failed;
 	initialized = TRUE;
-	if (!create_program())
+	use_vao = !christmas_shader_context_is_gles();
+	if (!create_scene_program() || !create_sky_program() ||
+	    !initialize_sky(use_vao))
 	{
 		failed = TRUE;
 		return FALSE;
 	}
-	use_vao = !context_is_gles();
 	gpu_primitive_count = model->primitive_count;
 	gpu_primitives = g_new0(GpuPrimitive, gpu_primitive_count);
 	for (i = 0; i < gpu_primitive_count; i++)
@@ -271,6 +234,39 @@ static gboolean initialize(const ChristmasModel *model)
 		}
 	}
 	return TRUE;
+}
+
+static void draw_sky(gfloat aspect)
+{
+	glDisable(GL_DEPTH_TEST);
+	glDepthMask(GL_FALSE);
+	glUseProgram(sky_program);
+	glUniform1f(sky_aspect_location, aspect);
+	if (sky_use_vao)
+	{
+		glBindVertexArray(sky_vao);
+	}
+	else
+	{
+		glBindBuffer(GL_ARRAY_BUFFER, sky_vbo);
+		glEnableVertexAttribArray((GLuint) sky_position_location);
+		glVertexAttribPointer((GLuint) sky_position_location, 2,
+				      GL_FLOAT, GL_FALSE, 2 * sizeof (gfloat),
+				      (const void *) (uintptr_t) 0);
+	}
+	glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+	if (sky_use_vao)
+	{
+		glBindVertexArray(0);
+	}
+	else
+	{
+		glDisableVertexAttribArray((GLuint) sky_position_location);
+		glBindBuffer(GL_ARRAY_BUFFER, 0);
+	}
+	glUseProgram(0);
+	glDepthMask(GL_TRUE);
+	glEnable(GL_DEPTH_TEST);
 }
 
 static void draw_primitive(const GpuPrimitive *gpu)
@@ -308,16 +304,28 @@ static void draw_primitive(const GpuPrimitive *gpu)
 	}
 }
 
+static void scene_matrix(gfloat aspect, mat4 mvp)
+{
+	vec3 eye = { 0.0f, 2.0f, 6.2f };
+	vec3 center = { 0.0f, 1.25f, 0.0f };
+	vec3 up = { 0.0f, 1.0f, 0.0f };
+	gfloat vfov = glm_rad(45.0f);
+	mat4 projection;
+	mat4 view;
+
+	if (aspect < REFERENCE_ASPECT)
+		vfov = 2.0f * atanf(tanf(vfov * 0.5f) *
+				    (REFERENCE_ASPECT / aspect));
+	glm_perspective(vfov, aspect, 0.1f, 100.0f, projection);
+	glm_lookat(eye, center, up, view);
+	glm_mat4_mul(projection, view, mvp);
+}
+
 void christmas_direct_gl_render(const ChristmasModel *model)
 {
 	GLint viewport[4];
-	mat4 projection;
-	mat4 view;
-	mat4 mvp;
-	vec3 eye = { 0.0f, 1.85f, 5.4f };
-	vec3 center = { 0.0f, 1.45f, 0.0f };
-	vec3 up = { 0.0f, 1.0f, 0.0f };
 	gfloat aspect;
+	mat4 mvp = GLM_MAT4_IDENTITY_INIT;
 	guint i;
 
 	glDisable(GL_CULL_FACE);
@@ -325,18 +333,18 @@ void christmas_direct_gl_render(const ChristmasModel *model)
 	glEnable(GL_DEPTH_TEST);
 	glDepthFunc(GL_LESS);
 	glDepthMask(GL_TRUE);
-	glClearColor(0.015f, 0.025f, 0.08f, 1.0f);
+	glClearColor(0.01f, 0.02f, 0.06f, 1.0f);
 	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-	if (!model || !initialize(model))
-		return;
 	glGetIntegerv(GL_VIEWPORT, viewport);
 	if (viewport[2] <= 0 || viewport[3] <= 0)
 		return;
 	aspect = (gfloat) viewport[2] / (gfloat) viewport[3];
-	glm_perspective(glm_rad(45.0f), aspect, 0.1f, 100.0f, projection);
-	glm_lookat(eye, center, up, view);
-	glm_mat4_mul(projection, view, mvp);
-	glUseProgram(program);
+	if (!model || !initialize(model))
+		return;
+	draw_sky(aspect);
+	scene_matrix(aspect, mvp);
+	glEnable(GL_DEPTH_TEST);
+	glUseProgram(scene_program);
 	glUniformMatrix4fv(mvp_location, 1, GL_FALSE, &mvp[0][0]);
 	for (i = 0; i < gpu_primitive_count; i++)
 	{
@@ -372,9 +380,19 @@ void christmas_direct_gl_cleanup(void)
 	}
 	gpu_primitives = NULL;
 	gpu_primitive_count = 0;
-	if (program)
-		glDeleteProgram(program);
-	program = 0;
+	if (sky_vao)
+		glDeleteVertexArrays(1, &sky_vao);
+	sky_vao = 0;
+	if (sky_vbo)
+		glDeleteBuffers(1, &sky_vbo);
+	sky_vbo = 0;
+	sky_use_vao = FALSE;
+	if (sky_program)
+		glDeleteProgram(sky_program);
+	sky_program = 0;
+	if (scene_program)
+		glDeleteProgram(scene_program);
+	scene_program = 0;
 	initialized = FALSE;
 	failed = FALSE;
 }
