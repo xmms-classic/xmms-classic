@@ -47,6 +47,11 @@ static void test_santa_dj_window_icon(void)
 	guint icon_count = 0;
 	gboolean saw_transparent = FALSE;
 	gboolean saw_opaque = FALSE;
+	gchar *desktop_path;
+	gchar *launcher_icon;
+	gchar *desktop_contents = NULL;
+	gboolean desktop_ok;
+	gboolean icon_ok;
 
 	runtime_directory = g_mkdtemp(template);
 	g_assert_nonnull(runtime_directory);
@@ -78,6 +83,25 @@ static void test_santa_dj_window_icon(void)
 					       "Santa DJ Visualization",
 					       WINDOW_WAIT_ATTEMPTS);
 	g_assert_cmpuint(window, !=, None);
+
+	desktop_path = g_build_filename(
+		runtime_directory, ".local", "share", "applications",
+		"santa-dj-visualization.desktop", NULL);
+	desktop_ok = g_file_get_contents(desktop_path, &desktop_contents,
+					 NULL, NULL);
+	g_assert_true(desktop_ok);
+	g_assert_nonnull(strstr(desktop_contents,
+				"Icon=santa-dj-visualization\n"));
+	g_assert_nonnull(strstr(desktop_contents,
+				"StartupWMClass=santa-dj-visualization\n"));
+	g_free(desktop_contents);
+	g_free(desktop_path);
+	launcher_icon = g_build_filename(
+		runtime_directory, ".local", "share", "icons", "hicolor",
+		"512x512", "apps", "santa-dj-visualization.png", NULL);
+	icon_ok = g_file_test(launcher_icon, G_FILE_TEST_IS_REGULAR);
+	g_assert_true(icon_ok);
+	g_free(launcher_icon);
 
 	g_assert_true(XGetClassHint(display, window, &class_hint));
 	g_assert_cmpstr(class_hint.res_name, ==, "santa-dj-visualization");

@@ -1,6 +1,8 @@
 #include "vis_window_icon.h"
 
 #include <gdk-pixbuf/gdk-pixbuf.h>
+#include <glib/gstdio.h>
+#include <string.h>
 
 #ifdef GDK_WINDOWING_X11
 #include <gdk/x11/gdkx.h>
@@ -9,6 +11,9 @@
 #endif
 
 static const guint icon_sizes[] = { 16, 32, 48, 64, 128 };
+static const guint launcher_icon_sizes[] = {
+	16, 22, 24, 32, 36, 48, 64, 72, 96, 128, 192, 256, 512
+};
 
 #ifdef GDK_WINDOWING_X11
 static unsigned long visual_channel(unsigned char value, unsigned long mask)
@@ -176,6 +181,171 @@ static void set_legacy_icons(Display *dpy, Window xwin, GdkPixbuf *source)
 	}
 }
 #endif
+
+static gboolean bundled_data_dir(const gchar *dir)
+{
+	const gchar *bundled[] = { g_getenv("APPDIR"), g_getenv("SNAP") };
+	guint i;
+
+	for (i = 0; i < G_N_ELEMENTS(bundled); i++)
+	{
+		gsize length;
+
+		if (!bundled[i] || !*bundled[i])
+			continue;
+		length = strlen(bundled[i]);
+		if (!strncmp(dir, bundled[i], length) &&
+		    (dir[length] == '\0' || dir[length] == '/'))
+			return TRUE;
+	}
+	return FALSE;
+}
+
+static gboolean system_launcher_entry_exists(const gchar *app_id)
+{
+	gchar *filename = g_strdup_printf("%s.desktop", app_id);
+	const gchar *const *dirs = g_get_system_data_dirs();
+	gboolean exists = FALSE;
+	guint i;
+
+	for (i = 0; dirs[i] && !exists; i++)
+	{
+		gchar *path;
+
+		if (bundled_data_dir(dirs[i]))
+			continue;
+		path = g_build_filename(dirs[i], "applications", filename,
+					NULL);
+		if (g_file_test(path, G_FILE_TEST_IS_REGULAR))
+			exists = TRUE;
+		g_free(path);
+	}
+	g_free(filename);
+	return exists;
+}
+
+static void ensure_launcher_icons(const gchar *app_id,
+				  const gchar *icon_path, gint64 source_mtime)
+{
+	GdkPixbuf *source;
+	GError *error = NULL;
+	guint i;
+	gboolean wrote = FALSE;
+
+	source = gdk_pixbuf_new_from_file(icon_path, &error);
+	if (!source)
+	{
+		g_warning("xmms-vis: cannot load launcher icon %s: %s",
+			  icon_path,
+			  error ? error->message : "unknown error");
+		g_clear_error(&error);
+		return;
+	}
+	for (i = 0; i < G_N_ELEMENTS(launcher_icon_sizes); i++)
+	{
+		guint size = launcher_icon_sizes[i];
+		gchar *relative = g_strdup_printf(
+			"icons/hicolor/%ux%u/apps/%s.png", size, size,
+			app_id);
+		gchar *target = g_build_filename(g_get_user_data_dir(),
+						 relative, NULL);
+		GStatBuf stat_buf;
+		gboolean fresh = g_stat(target, &stat_buf) == 0 &&
+				 stat_buf.st_mtime >= source_mtime;
+
+		g_free(relative);
+		if (!fresh)
+		{
+			GdkPixbuf *scaled = gdk_pixbuf_scale_simple(
+				source, size, size, GDK_INTERP_HYPER);
+			gchar *directory = g_path_get_dirname(target);
+
+			g_mkdir_with_parents(directory, 0755);
+			g_free(directory);
+			if (!gdk_pixbuf_save(scaled, target, "png", &error,
+					     NULL))
+			{
+				g_warning("xmms-vis: cannot write icon %s: %s",
+					  target,
+					  error ? error->message :
+						  "unknown error");
+				g_clear_error(&error);
+			}
+			else
+				wrote = TRUE;
+			g_object_unref(scaled);
+		}
+		g_free(target);
+	}
+	g_object_unref(source);
+	if (wrote)
+		g_debug("xmms-vis: updated launcher icons under %s",
+			g_get_user_data_dir());
+}
+
+void vis_window_icon_ensure_launcher(const gchar *app_id, const gchar *name,
+				     const gchar *description,
+				     const gchar *icon_path)
+{
+	GStatBuf source_stat;
+	gint64 source_mtime = 0;
+	gchar *directory;
+	gchar *filename;
+	gchar *desktop_path;
+	gchar *contents;
+	gchar *existing = NULL;
+	const gchar *display_name;
+	const gchar *comment;
+
+	if (!app_id || !*app_id || !icon_path || !*icon_path)
+		return;
+	if (system_launcher_entry_exists(app_id))
+		return;
+	if (g_stat(icon_path, &source_stat) == 0)
+		source_mtime = source_stat.st_mtime;
+	display_name = (name && *name) ? name : app_id;
+	comment = (description && *description) ? description : display_name;
+	contents = g_strdup_printf(
+		"[Desktop Entry]\n"
+		"Name=%s\n"
+		"GenericName=Music Visualizer\n"
+		"Comment=%s\n"
+		"Exec=xmms-vis\n"
+		"Icon=%s\n"
+		"Terminal=false\n"
+		"Type=Application\n"
+		"Categories=AudioVideo;Audio;\n"
+		"NoDisplay=true\n"
+		"StartupNotify=false\n"
+		"StartupWMClass=%s\n",
+		display_name, comment, app_id, app_id);
+	directory = g_build_filename(g_get_user_data_dir(), "applications",
+				     NULL);
+	filename = g_strdup_printf("%s.desktop", app_id);
+	desktop_path = g_build_filename(directory, filename, NULL);
+	g_mkdir_with_parents(directory, 0755);
+	if (!g_file_get_contents(desktop_path, &existing, NULL, NULL) ||
+	    g_strcmp0(existing, contents) != 0)
+	{
+		GError *write_error = NULL;
+
+		if (!g_file_set_contents(desktop_path, contents, -1,
+					 &write_error))
+		{
+			g_warning("xmms-vis: cannot write launcher entry %s: %s",
+				  desktop_path,
+				  write_error ? write_error->message :
+						"unknown error");
+			g_clear_error(&write_error);
+		}
+	}
+	ensure_launcher_icons(app_id, icon_path, source_mtime);
+	g_free(existing);
+	g_free(desktop_path);
+	g_free(filename);
+	g_free(directory);
+	g_free(contents);
+}
 
 void vis_window_icon_apply(GtkWidget *window, const gchar *icon_path)
 {

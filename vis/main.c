@@ -10,6 +10,7 @@
 #include "frame_poll.h"
 #include "vis_host.h"
 #include "vis_window.h"
+#include "vis_window_icon.h"
 
 #define POLL_GRACE_US (3 * G_TIME_SPAN_SECOND)
 
@@ -327,6 +328,8 @@ int main(int argc, char **argv)
 	app_id = xmms_vis_client_app_id(info);
 	if (!app_id || !*app_id)
 		app_id = "xmms-vis";
+	vis_window_icon_ensure_launcher(app_id, info->name, info->description,
+					xmms_vis_client_icon_path(info));
 	g_set_prgname(app_id);
 
 	if (!g_getenv("GSK_RENDERER"))

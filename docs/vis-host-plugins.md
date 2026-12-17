@@ -213,7 +213,10 @@ and X11 `WM_CLASS` match the launcher desktop entry. A packaged launcher entry
 and hicolor icon are required for GNOME/Ubuntu to associate the icon with the
 running window on Wayland; the Santa DJ entry lives at
 `packaging/santa-dj-visualization.desktop` and its themed renditions live
-under `packaging/icons/hicolor/`.
+under `packaging/icons/hicolor/`. When no system entry is installed, as in a
+build-tree or AppImage run, the host writes a user copy under
+`~/.local/share/applications/` and matching hicolor icons before creating the
+window.
 
 `XmmsVisClientHost` carries `width`, `height`, `user_data`, `present_rgba`,
 `get_size`, `gl_available`, and `make_gl_current`. Appended fields may be
