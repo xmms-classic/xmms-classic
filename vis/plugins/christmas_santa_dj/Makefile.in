@@ -296,7 +296,7 @@ xmmsdir = @xmmsdir@
 @HAVE_OPENGL_EGL_TRUE@	scene_effects.h placeholder.c placeholder.h \
 @HAVE_OPENGL_EGL_TRUE@	placeholder_gl.c placeholder_gl.h
 @HAVE_OPENGL_EGL_FALSE@christmassantadjdata_DATA =
-@HAVE_OPENGL_EGL_TRUE@christmassantadjdata_DATA = assets/christmas_santa_dj.glb
+@HAVE_OPENGL_EGL_TRUE@christmassantadjdata_DATA = assets/christmas_santa_dj.glb assets/christmas_santa_dj_icon.png
 EXTRA_DIST = \
 	christmas_santa_dj.c \
 	dialogs.c \
@@ -318,6 +318,7 @@ EXTRA_DIST = \
 	placeholder_gl.c \
 	placeholder_gl.h \
 	assets/christmas_santa_dj.glb \
+	assets/christmas_santa_dj_icon.png \
 	blender/christmas_santa_dj.blend \
 	blender/export_christmas_santa_dj.py \
 	third_party/cglm/LICENSE \

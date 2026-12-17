@@ -307,6 +307,19 @@ static void test_descriptor(void)
 	g_assert_true(info->render_gl != NULL);
 	g_assert_true(xmms_vis_client_has_configure(info));
 	g_assert_true(xmms_vis_client_has_about(info));
+	g_assert_cmpstr(info->app_id, ==, "santa-dj-visualization");
+	g_assert_nonnull(info->icon_path);
+	{
+		gboolean icon_exists = g_file_test(
+			info->icon_path, G_FILE_TEST_IS_REGULAR);
+		gboolean icon_suffix = g_str_has_suffix(
+			info->icon_path,
+			"vis/plugins/christmas_santa_dj/assets/"
+			"christmas_santa_dj_icon.png");
+
+		g_assert_true(icon_exists);
+		g_assert_true(icon_suffix);
+	}
 	g_module_close(module);
 }
 

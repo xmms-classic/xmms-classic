@@ -23,7 +23,9 @@ if [ ! -f "$source_archive" ]; then
 	exit 1
 fi
 if [ ! -f "$project_root/packaging/xmms.desktop" ] ||
-	[ ! -f "$project_root/packaging/icons/hicolor/512x512/apps/xmms.png" ]; then
+	[ ! -f "$project_root/packaging/santa-dj-visualization.desktop" ] ||
+	[ ! -f "$project_root/packaging/icons/hicolor/512x512/apps/xmms.png" ] ||
+	[ ! -f "$project_root/packaging/icons/hicolor/512x512/apps/santa-dj-visualization.png" ]; then
 	echo "error: packaging assets not found under $project_root/packaging" >&2
 	exit 1
 fi
@@ -289,6 +291,15 @@ sed -e 's|^Exec=xmms-classic %U$|Exec=xmms-classic|' \
 	"$project_root/packaging/xmms.desktop" \
 	> "$appdir/xmms-classic.desktop"
 chmod 644 "$appdir/xmms-classic.desktop"
+install -d -m 755 "$appdir/usr/share/applications" \
+	"$appdir/usr/share/icons/hicolor"
+install -m 644 "$project_root/packaging/santa-dj-visualization.desktop" \
+	"$appdir/usr/share/applications/santa-dj-visualization.desktop"
+set -e
+for icon in "$project_root"/packaging/icons/hicolor/*/*/*.png; do
+	rel=${icon#"$project_root"/packaging/icons/hicolor/}
+	install -D -m 644 "$icon" "$appdir/usr/share/icons/hicolor/$rel"
+done
 
 cat > "$appdir/AppRun" <<'EOF'
 #!/bin/sh

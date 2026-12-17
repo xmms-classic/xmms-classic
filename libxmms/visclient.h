@@ -73,6 +73,8 @@ typedef struct
 	void (*render_gl)(const XmmsVisClientFrame *frame);
 	void (*configure)(void);
 	void (*about)(void);
+	const gchar *icon_path;
+	const gchar *app_id;
 }
 XmmsVisClient;
 
@@ -84,6 +86,8 @@ gboolean xmms_vis_client_descriptor_valid(const XmmsVisClient *info);
 
 gboolean xmms_vis_client_has_configure(const XmmsVisClient *info);
 gboolean xmms_vis_client_has_about(const XmmsVisClient *info);
+const gchar *xmms_vis_client_icon_path(const XmmsVisClient *info);
+const gchar *xmms_vis_client_app_id(const XmmsVisClient *info);
 gboolean xmms_vis_client_show_configure(const XmmsVisClient *info);
 gboolean xmms_vis_client_show_about(const XmmsVisClient *info);
 

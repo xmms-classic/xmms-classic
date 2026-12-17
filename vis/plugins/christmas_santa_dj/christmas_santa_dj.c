@@ -52,6 +52,17 @@ static gchar *model_path(void)
 					  "christmas_santa_dj.glb");
 }
 
+static const gchar *icon_path(void)
+{
+	static gchar *path;
+
+	if (!path)
+		path = xmms_vis_plugin_asset_path(
+			"christmas_santa_dj",
+			"christmas_santa_dj_icon.png");
+	return path;
+}
+
 static gboolean host_has_gl(const XmmsVisClientHost *client_host)
 {
 	return client_host &&
@@ -281,9 +292,12 @@ const XmmsVisClient *xmms_vis_client_info(void)
 		.render_gl = christmas_render_gl,
 		.configure = santa_dj_show_configure,
 		.about = santa_dj_show_about,
+		.icon_path = NULL,
+		.app_id = "santa-dj-visualization",
 	};
 
 	christmas.name = _("Santa DJ Visualization");
 	christmas.description = _("3D Santa DJ visualization");
+	christmas.icon_path = icon_path();
 	return &christmas;
 }

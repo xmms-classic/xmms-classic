@@ -65,6 +65,24 @@ gboolean xmms_vis_client_has_about(const XmmsVisClient *info)
 	       info->about != NULL;
 }
 
+const gchar *xmms_vis_client_icon_path(const XmmsVisClient *info)
+{
+	if (!info ||
+	    info->size < G_STRUCT_OFFSET(XmmsVisClient, icon_path) +
+				 sizeof (info->icon_path))
+		return NULL;
+	return info->icon_path;
+}
+
+const gchar *xmms_vis_client_app_id(const XmmsVisClient *info)
+{
+	if (!info ||
+	    info->size < G_STRUCT_OFFSET(XmmsVisClient, app_id) +
+				 sizeof (info->app_id))
+		return NULL;
+	return info->app_id;
+}
+
 gboolean xmms_vis_client_show_configure(const XmmsVisClient *info)
 {
 	if (!xmms_vis_client_has_configure(info))

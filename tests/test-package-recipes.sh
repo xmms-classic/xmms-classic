@@ -91,6 +91,7 @@ for file in \
 	tools/cppcheck-suppressions.txt \
 	tools/run-c-lint.sh \
 	packaging/xmms.desktop \
+	packaging/santa-dj-visualization.desktop \
 	packaging/debian/control \
 	packaging/debian/copyright \
 	packaging/debian/xmms-classic-dev.install \
@@ -440,6 +441,20 @@ require_text Makefile.in 'tests/test-app-icon.c' \
 	'ships the generated distribution rule for the icon regression test'
 require_text tests/Makefile 'test-app-icon:' \
 	'runs the application icon e2e test from make check'
+require_text packaging/santa-dj-visualization.desktop 'Icon=santa-dj-visualization' \
+	'publishes the Santa DJ launcher icon'
+require_text packaging/santa-dj-visualization.desktop 'StartupWMClass=santa-dj-visualization' \
+	'associates the Santa DJ window with its launcher entry'
+require_text packaging/debian/xmms-classic.install 'usr/share/applications/santa-dj-visualization.desktop' \
+	'packages the Santa DJ launcher entry'
+require_file vis/plugins/christmas_santa_dj/assets/christmas_santa_dj_icon.png
+require_text vis/plugins/christmas_santa_dj/Makefile.am 'assets/christmas_santa_dj_icon.png' \
+	'distributes and installs the Santa DJ icon asset'
+for size in 16 22 24 32 36 48 64 72 96 128 192 256 512; do
+	require_file "packaging/icons/hicolor/${size}x${size}/apps/santa-dj-visualization.png"
+done
+require_text tests/Makefile 'test-vis-app-icon:' \
+	'runs the Santa DJ icon e2e test from make check'
 require_text Visualization/sanalyzer/xmms_logo.xpm '"250 100 ' \
 	'sizes the spectrum analyzer background to its window'
 require_text Visualization/blur_scope/xmms_logo.xpm '"256 128 ' \

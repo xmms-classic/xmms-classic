@@ -1,12 +1,13 @@
 bin_PROGRAMS = xmms-vis
 
-xmms_vis_LDADD = @GTK_LIBS@ $(top_builddir)/libxmms/libxmms.la @LTLIBINTL@ -lgmodule-2.0 -lepoxy
+xmms_vis_LDADD = @GTK_LIBS@ $(top_builddir)/libxmms/libxmms.la @LTLIBINTL@ -lgmodule-2.0 -lepoxy -lX11
 
 xmms_vis_SOURCES = main.c \
 	frame_poll.c frame_poll.h \
 	vis_host.c vis_host.h \
 	vis_gl.c vis_gl.h \
-	vis_window.c vis_window.h
+	vis_window.c vis_window.h \
+	vis_window_icon.c vis_window_icon.h
 
 EXTRA_DIST = \
 	vis_plugin_gl.c \

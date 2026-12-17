@@ -71,6 +71,8 @@ for entry in \
 	usr/lib/xmms/Visualization/libbscope.so \
 	usr/lib/xmms/Visualization/libsanalyzer.so \
 	usr/share/alsa/alsa.conf \
+	usr/share/applications/santa-dj-visualization.desktop \
+	usr/share/icons/hicolor/512x512/apps/santa-dj-visualization.png \
 	usr/share/fonts/X11/misc/fonts.dir \
 	usr/share/fonts/X11/misc/fonts.alias \
 	usr/share/fonts/truetype/dejavu/DejaVuSans.ttf \
@@ -129,6 +131,15 @@ if command -v desktop-file-validate >/dev/null 2>&1; then
 		fail "desktop-file-validate rejected the desktop entry"
 else
 	echo "check-appimage: desktop-file-validate not installed; skipped (structure still checked)"
+fi
+vis_desktop="$appdir/usr/share/applications/santa-dj-visualization.desktop"
+grep -q '^Icon=santa-dj-visualization$' "$vis_desktop" ||
+	fail "visualizer desktop entry Icon is not santa-dj-visualization"
+grep -q '^StartupWMClass=santa-dj-visualization$' "$vis_desktop" ||
+	fail "visualizer desktop entry does not match its window class"
+if command -v desktop-file-validate >/dev/null 2>&1; then
+	desktop-file-validate "$vis_desktop" ||
+		fail "desktop-file-validate rejected the visualizer desktop entry"
 fi
 
 apprun="$appdir/AppRun"

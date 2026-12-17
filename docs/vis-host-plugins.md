@@ -28,9 +28,10 @@ reaps the child when the visualizer is disabled or the player exits
 
 Inside `xmms-vis`:
 
-1. The host loads the module and validates `xmms_vis_client_info()`.
-2. It creates and realizes its GTK window, using a `GtkGLArea` when GL is
-   available and a `GtkPicture` otherwise.
+1. The host loads the module and validates `xmms_vis_client_info()`, then
+   sets the process application id from the descriptor before GTK initialises.
+2. It creates and realizes its GTK window with the plugin title and icon, using
+   a `GtkGLArea` when GL is available and a `GtkPicture` otherwise.
 3. It calls `init(host)` with a capability-checked `XmmsVisClientHost`.
 4. A poller thread fetches `CMD_VIS_FRAME` replies from the player core every
    `refresh_ms` (clamped to 10 to 1000 ms; `--interval` overrides it).
@@ -57,6 +58,7 @@ vis/vis_plugin_egl.*              shared offscreen EGL helpers
 vis/plugins/opengl_spectrum/          minimal reference plugin
 vis/plugins/christmas_santa_dj/       asset-bearing example plugin
   assets/christmas_santa_dj.glb       exported runtime asset
+  assets/christmas_santa_dj_icon.png  transparent launcher icon master
   blender/christmas_santa_dj.blend    editable Blender source
   blender/export_christmas_santa_dj.py
   third_party/cglm/...            vendored helpers + license files
@@ -115,7 +117,8 @@ visclientltlibs = libchristmas_santa_dj_vis.la
 visclientsources = christmas_santa_dj.c dialogs.c dialogs.h gltf_loader.c \
 	direct_gl.c shaders.c gl_helpers.c audio_analysis.c scene_effects.c \
 	placeholder.c placeholder_gl.c
-christmassantadjdata_DATA = assets/christmas_santa_dj.glb
+christmassantadjdata_DATA = assets/christmas_santa_dj.glb \
+	assets/christmas_santa_dj_icon.png
 
 else
 
@@ -128,6 +131,7 @@ endif
 EXTRA_DIST = christmas_santa_dj.c dialogs.c dialogs.h direct_gl.c \
 	shaders.c gl_helpers.c audio_analysis.c scene_effects.c placeholder.c \
 	placeholder_gl.c assets/christmas_santa_dj.glb \
+	assets/christmas_santa_dj_icon.png \
 	blender/christmas_santa_dj.blend \
 	blender/export_christmas_santa_dj.py
 
@@ -197,7 +201,19 @@ Descriptor fields:
 | `refresh_ms` | Requested frame poll interval; host clamps 10 to 1000 ms |
 | `wants`, `pcm_channels`, `freq_channels` | Requested audio data; declare only what you render |
 | `init`, `cleanup`, `render` | Required callbacks |
-| `render_gl` | Optional direct-GL callback appended with the rest of the struct |
+| `render_gl`, `configure`, `about` | Optional callbacks appended to the struct |
+| `icon_path` | Optional path to a transparent PNG icon the host publishes as the window icon |
+| `app_id` | Optional launcher application id matching the installed `.desktop` basename; the host sets it as the GTK program name before display init |
+
+`icon_path` and `app_id` are optional appended fields. Plugins should resolve
+`icon_path` through `xmms_vis_plugin_asset_path()` just like model assets. The
+host sets the window icon name and X11 `_NET_WM_ICON` / `WM_HINTS` from the PNG,
+and sets `g_set_prgname(app_id)` before `gtk_init_check()` so Wayland `app_id`
+and X11 `WM_CLASS` match the launcher desktop entry. A packaged launcher entry
+and hicolor icon are required for GNOME/Ubuntu to associate the icon with the
+running window on Wayland; the Santa DJ entry lives at
+`packaging/santa-dj-visualization.desktop` and its themed renditions live
+under `packaging/icons/hicolor/`.
 
 `XmmsVisClientHost` carries `width`, `height`, `user_data`, `present_rgba`,
 `get_size`, `gl_available`, and `make_gl_current`. Appended fields may be
@@ -483,7 +499,10 @@ xmms-vis --session 0 \
 
 Useful host options are `--session N`, `--plugin PATH`, and `--interval MS`.
 The host selects the Wayland or X11 GDK backend and asks the core for only
-the channels declared in the plugin descriptor.
+the channels declared in the plugin descriptor. Santa DJ installs a hidden
+desktop entry (`santa-dj-visualization.desktop`) and hicolor icon set so the
+Ubuntu launcher shows its icon instead of the generic gear while the
+visualizer process is running.
 
 ## 8. Testing a vis host plugin
 

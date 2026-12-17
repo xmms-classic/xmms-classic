@@ -163,6 +163,17 @@ static void test_descriptor_rules(void)
 	g_assert_false(xmms_vis_client_has_about(&info));
 	info.size = sizeof (info);
 	g_assert_true(xmms_vis_client_descriptor_valid(&info));
+
+	info.icon_path = text;
+	info.app_id = text;
+	g_assert_cmpstr(xmms_vis_client_icon_path(&info), ==, text);
+	g_assert_cmpstr(xmms_vis_client_app_id(&info), ==, text);
+	info.size = G_STRUCT_OFFSET(XmmsVisClient, icon_path);
+	g_assert_null(xmms_vis_client_icon_path(&info));
+	g_assert_null(xmms_vis_client_app_id(&info));
+	info.size = sizeof (info);
+	g_assert_cmpstr(xmms_vis_client_icon_path(&info), ==, text);
+	g_assert_cmpstr(xmms_vis_client_app_id(&info), ==, text);
 }
 
 int main(int argc, char **argv)
