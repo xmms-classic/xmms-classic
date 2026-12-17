@@ -195,3 +195,66 @@ ShaderPair christmas_sky_shader_sources(void)
 	}
 	return (ShaderPair) { gles_vertex, gles_fragment };
 }
+
+ShaderPair christmas_placeholder_shader_sources(void)
+{
+	static const gchar *gles_vertex =
+		"#version 100\n"
+		"precision mediump float;\n"
+		"attribute vec2 position;\n"
+		"attribute vec2 texcoord;\n"
+		"varying vec2 uv;\n"
+		"void main() {\n"
+		"  gl_Position = vec4(position, 0.0, 1.0);\n"
+		"  uv = texcoord;\n"
+		"}\n";
+	static const gchar *gles_fragment =
+		"#version 100\n"
+		"precision mediump float;\n"
+		"uniform sampler2D image;\n"
+		"varying vec2 uv;\n"
+		"void main() {\n"
+		"  gl_FragColor = texture2D(image, uv);\n"
+		"}\n";
+	static const gchar *legacy_vertex =
+		"#version 120\n"
+		"attribute vec2 position;\n"
+		"attribute vec2 texcoord;\n"
+		"varying vec2 uv;\n"
+		"void main() {\n"
+		"  gl_Position = vec4(position, 0.0, 1.0);\n"
+		"  uv = texcoord;\n"
+		"}\n";
+	static const gchar *legacy_fragment =
+		"#version 120\n"
+		"uniform sampler2D image;\n"
+		"varying vec2 uv;\n"
+		"void main() {\n"
+		"  gl_FragColor = texture2D(image, uv);\n"
+		"}\n";
+	static const gchar *core_vertex =
+		"#version 150\n"
+		"in vec2 position;\n"
+		"in vec2 texcoord;\n"
+		"out vec2 uv;\n"
+		"void main() {\n"
+		"  gl_Position = vec4(position, 0.0, 1.0);\n"
+		"  uv = texcoord;\n"
+		"}\n";
+	static const gchar *core_fragment =
+		"#version 150\n"
+		"uniform sampler2D image;\n"
+		"in vec2 uv;\n"
+		"out vec4 fragment_colour;\n"
+		"void main() {\n"
+		"  fragment_colour = texture(image, uv);\n"
+		"}\n";
+
+	if (!christmas_shader_context_is_gles())
+	{
+		if (context_needs_core_glsl())
+			return (ShaderPair) { core_vertex, core_fragment };
+		return (ShaderPair) { legacy_vertex, legacy_fragment };
+	}
+	return (ShaderPair) { gles_vertex, gles_fragment };
+}
