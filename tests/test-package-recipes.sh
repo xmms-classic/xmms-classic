@@ -505,18 +505,16 @@ require_text snap/snapcraft.yaml '      - network' \
 	'requests network access for internet radio streaming'
 require_text snap/snapcraft.yaml '      - network-bind' \
 	'requests network-bind so seccomp allows listen on the control socket'
-require_text snap/snapcraft.yaml 'interface: personal-files' \
-	'defines the personal-files plug for the host XMMS state directory'
-require_text snap/snapcraft.yaml '$HOME/.xmms' \
-	'grants the snap access to the host ~/.xmms directory'
-require_text snap/snapcraft.yaml 'XMMS_USER_DIR="$SNAP_REAL_HOME/.xmms"' \
-	'points the snap at the host ~/.xmms directory'
 require_text snap/snapcraft.yaml 'XMMS_USER_DIR="$SNAP_USER_COMMON/.xmms"' \
-	'keeps a persistent snap-local fallback for the host directory'
-require_text tools/check-snap.sh 'personal-files' \
-	'gates the personal-files declaration for ~/.xmms'
+	'keeps snap settings in the persistent snap common directory'
+require_absent_text snap/snapcraft.yaml 'interface: personal-files' \
+	'does not request the privileged personal-files interface'
+require_absent_text snap/snapcraft.yaml '$HOME/.xmms' \
+	'does not request host ~/.xmms access in the snap recipe'
 require_text tools/check-snap.sh 'XMMS_USER_DIR=' \
 	'gates the snap user directory export'
+require_text tools/check-snap.sh 'personal-files' \
+	'gates the absence of the personal-files declaration'
 require_text tools/check-snap.sh 'setuid/setgid' \
 	'gates setuid and setgid payload entries'
 require_text tools/check-snap.sh 'desktop-file-validate' \

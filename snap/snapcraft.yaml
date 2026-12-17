@@ -41,13 +41,6 @@ apps:
       - removable-media
       - wayland
       - x11
-      - xmms-config
-
-plugs:
-  xmms-config:
-    interface: personal-files
-    write:
-      - $HOME/.xmms
 
 parts:
   xmms:
@@ -191,15 +184,8 @@ parts:
       export XCURSOR_THEME="${XCURSOR_THEME:-Adwaita}"
       export XDG_DATA_DIRS="$SNAP/usr/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
       export GSETTINGS_SCHEMA_DIR="$SNAP/usr/share/glib-2.0/schemas"
-      if [ -n "${SNAP_REAL_HOME:-}" ] &&
-         mkdir -p "$SNAP_REAL_HOME/.xmms" 2>/dev/null &&
-         : > "$SNAP_REAL_HOME/.xmms/.snap-write-test.$$" 2>/dev/null; then
-        rm -f "$SNAP_REAL_HOME/.xmms/.snap-write-test.$$" 2>/dev/null || true
-        export XMMS_USER_DIR="$SNAP_REAL_HOME/.xmms"
-      else
-        export XMMS_USER_DIR="$SNAP_USER_COMMON/.xmms"
-        mkdir -p "$XMMS_USER_DIR"
-      fi
+      export XMMS_USER_DIR="$SNAP_USER_COMMON/.xmms"
+      mkdir -p "$XMMS_USER_DIR"
       if [ -f "$SNAP/etc/fonts/fonts.conf" ]; then
         export FONTCONFIG_FILE="$SNAP/etc/fonts/fonts.conf"
       fi
