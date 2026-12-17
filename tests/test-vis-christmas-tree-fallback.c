@@ -1,0 +1,212 @@
+/*  XMMS - Cross-platform multimedia player
+ *
+ *  This program is free software; you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation; either version 2 of the License, or
+ *  (at your option) any later version.
+ */
+#include <X11/Xlib.h>
+#include <glib.h>
+#include <glib/gstdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+
+#include "test-spawn-common.h"
+#include "test-vis-server.h"
+#include "test-x11-capture.h"
+#include "libxmms/ctrlproto.h"
+
+#ifndef VIS_BINARY
+#define VIS_BINARY "../vis/xmms-vis"
+#endif
+#ifndef VIS_CHRISTMAS_TREE_MODULE
+#define VIS_CHRISTMAS_TREE_MODULE \
+	"../vis/plugins/christmas_tree/.libs/libchristmas_tree_vis.so"
+#endif
+
+#define VIS_WAIT_ATTEMPTS 250
+#define VIS_WAIT_DELAY_US 20000
+#define GREEN_THRESHOLD 30
+
+typedef struct
+{
+	guint green;
+	guint sky;
+	guint warm;
+	guint snow;
+	guint bright;
+} PlaceholderColours;
+
+static PlaceholderColours sample_colours(Display *display, Window window)
+{
+	XImage *image = test_grab_window(display, window);
+	PlaceholderColours colours = { 0, 0, 0, 0, 0 };
+	gint x;
+	gint y;
+
+	if (!image)
+		return colours;
+	for (y = 0; y < image->height; y += 4)
+	{
+		for (x = 0; x < image->width; x += 4)
+		{
+			gulong pixel = XGetPixel(image, x, y);
+			guchar red = test_pixel_channel(pixel, image->red_mask);
+			guchar green =
+				test_pixel_channel(pixel, image->green_mask);
+			guchar blue =
+				test_pixel_channel(pixel, image->blue_mask);
+			guchar peak = MAX(red, MAX(green, blue));
+
+			if (peak > 180)
+				colours.bright++;
+			if (green > GREEN_THRESHOLD &&
+			    green > red + 10 && green > blue + 10)
+				colours.green++;
+			if (blue > 20 && blue > red + 8 &&
+			    blue > green + 4)
+				colours.sky++;
+			if (red > 120 && green > 130 && blue > 140 &&
+			    blue >= red)
+				colours.snow++;
+			if (red > 120 && red > blue + 40)
+				colours.warm++;
+		}
+	}
+	XDestroyImage(image);
+	return colours;
+}
+
+static gboolean placeholder_visible(const PlaceholderColours *colours)
+{
+	return colours->green >= 100 && colours->sky >= 500 &&
+	       colours->warm >= 30 && colours->snow >= 30 &&
+	       colours->bright >= 20;
+}
+
+static gboolean wait_for_placeholder(Display *display, Window window)
+{
+	guint attempt;
+
+	for (attempt = 0; attempt < VIS_WAIT_ATTEMPTS; attempt++)
+	{
+		PlaceholderColours colours = sample_colours(display, window);
+
+		if (placeholder_visible(&colours))
+			return TRUE;
+		g_usleep(VIS_WAIT_DELAY_US);
+	}
+	return FALSE;
+}
+
+static void run_host_case(Display *display, const gchar *display_name,
+			  const gchar *runtime_directory,
+			  const gchar *data_root, gint session,
+			  gboolean resize)
+{
+	TestVisServer server;
+	gchar *session_text = g_strdup_printf("%d", session);
+	gchar *log_path = g_build_filename(runtime_directory, "xmms-vis.log",
+					   NULL);
+	const gchar *arguments[] = {
+		VIS_BINARY, "-s", session_text, "-p",
+		VIS_CHRISTMAS_TREE_MODULE, NULL
+	};
+	GPid host = 0;
+	Window window;
+
+	test_vis_server_start(&server, session);
+	test_vis_server_set_valid(&server, TRUE);
+	test_spawn_on_display(display_name, arguments, "GDK_BACKEND", "x11",
+			      "XMMS_DATA_DIR", data_root, log_path, &host);
+	window = test_wait_for_window_attempts(display, "Christmas Tree",
+					       VIS_WAIT_ATTEMPTS);
+	g_assert_cmpuint(window, !=, None);
+	if (!wait_for_placeholder(display, window))
+	{
+		PlaceholderColours colours = sample_colours(display, window);
+
+		g_test_message("placeholder colours: green=%u sky=%u warm=%u "
+			       "snow=%u bright=%u",
+			       colours.green, colours.sky, colours.warm,
+			       colours.snow, colours.bright);
+	}
+	g_assert_true(wait_for_placeholder(display, window));
+	if (resize)
+	{
+		XResizeWindow(display, window, 1024, 768);
+		XSync(display, False);
+		g_assert_true(wait_for_placeholder(display, window));
+	}
+	g_assert_true(test_child_alive(host));
+	test_vis_server_stop(&server);
+	g_assert_true(test_wait_child_exits(host));
+	g_spawn_close_pid(host);
+	g_assert_cmpuint(test_find_mapped_window(display,
+						 DefaultRootWindow(display),
+						 "Christmas Tree"),
+			 ==, None);
+	g_assert_cmpint(test_unexpected_x_error, ==, 0);
+	g_free(log_path);
+	g_free(session_text);
+}
+
+static void test_christmas_tree_placeholder_fallback(void)
+{
+	gchar template[] = "/tmp/xmms-vis-christmas-fallback-XXXXXX";
+	gchar *runtime_directory;
+	gchar *missing_root;
+	gchar *corrupt_root;
+	gchar *corrupt_plugin_dir;
+	gchar *corrupt_target;
+	gchar *display_name = NULL;
+	Display *display;
+	GPid xvfb = 0;
+	gint session = 7100 + (gint) (getpid() % 500);
+
+	runtime_directory = g_mkdtemp(template);
+	g_assert_nonnull(runtime_directory);
+	runtime_directory = g_strdup(runtime_directory);
+	g_setenv("HOME", runtime_directory, TRUE);
+	g_setenv("TMPDIR", runtime_directory, TRUE);
+	missing_root = g_build_filename(runtime_directory, "missing", NULL);
+	corrupt_root = g_build_filename(runtime_directory, "corrupt", NULL);
+	corrupt_plugin_dir = g_build_filename(corrupt_root, "christmas_tree",
+					      NULL);
+	corrupt_target = g_build_filename(corrupt_plugin_dir,
+					  "christmas_tree.glb", NULL);
+	g_assert_cmpint(g_mkdir_with_parents(missing_root, 0700), ==, 0);
+	g_assert_cmpint(g_mkdir_with_parents(corrupt_plugin_dir, 0700), ==, 0);
+	{
+		gboolean written = g_file_set_contents(
+			corrupt_target, "not a glTF file", -1, NULL);
+
+		g_assert_true(written);
+	}
+
+	g_assert_true(test_start_xvfb("1280x1024x24", &xvfb, &display_name));
+	display = XOpenDisplay(display_name);
+	g_assert_nonnull(display);
+	XSetErrorHandler(test_record_x_error);
+	run_host_case(display, display_name, runtime_directory, missing_root,
+		      session, TRUE);
+	run_host_case(display, display_name, runtime_directory, corrupt_root,
+		      session + 1, FALSE);
+	XCloseDisplay(display);
+	g_free(corrupt_target);
+	g_free(corrupt_plugin_dir);
+	g_free(corrupt_root);
+	g_free(missing_root);
+	g_free(display_name);
+	test_terminate_child(xvfb);
+	test_remove_tree(runtime_directory);
+	g_free(runtime_directory);
+}
+
+int main(int argc, char **argv)
+{
+	g_test_init(&argc, &argv, NULL);
+	g_test_add_func("/vischristmastree/placeholder-fallback",
+			test_christmas_tree_placeholder_fallback);
+	return g_test_run();
+}

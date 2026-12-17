@@ -19,5 +19,6 @@ typedef struct
 gboolean christmas_shader_context_is_gles(void);
 ShaderPair christmas_scene_shader_sources(void);
 ShaderPair christmas_sky_shader_sources(void);
+ShaderPair christmas_placeholder_shader_sources(void);
 
 #endif

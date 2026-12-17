@@ -3,7 +3,7 @@ christmastreedatadir = $(datadir)/xmms/christmas_tree
 if HAVE_OPENGL_EGL
 
 visclientltlibs = libchristmas_tree_vis.la
-visclientsources = christmas_tree.c gltf_loader.c gltf_loader.h direct_gl.c direct_gl.h shaders.c shaders.h gl_helpers.c gl_helpers.h audio_analysis.c audio_analysis.h scene_effects.c scene_effects.h
+visclientsources = christmas_tree.c gltf_loader.c gltf_loader.h direct_gl.c direct_gl.h shaders.c shaders.h gl_helpers.c gl_helpers.h audio_analysis.c audio_analysis.h scene_effects.c scene_effects.h offscreen_gl.c offscreen_gl.h placeholder.c placeholder.h placeholder_gl.c placeholder_gl.h
 christmastreedata_DATA = assets/christmas_tree.glb
 
 else
@@ -28,6 +28,12 @@ EXTRA_DIST = \
 	audio_analysis.h \
 	scene_effects.c \
 	scene_effects.h \
+	offscreen_gl.c \
+	offscreen_gl.h \
+	placeholder.c \
+	placeholder.h \
+	placeholder_gl.c \
+	placeholder_gl.h \
 	assets/christmas_tree.glb \
 	blender/christmas_tree.blend \
 	blender/export_christmas_tree.py \

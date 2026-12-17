@@ -432,7 +432,9 @@ EXTRA_DIST = \
 	tests/test-christmas-tree-gltf.c \
 	tests/test-christmas-tree-effects.c \
 	tests/test-christmas-tree-audio.c \
+	tests/test-christmas-tree-fallback.c \
 	tests/test-vis-christmas-tree.c \
+	tests/test-vis-christmas-tree-fallback.c \
 	tests/test-opengl-resize.c \
 	tests/test-blur-scope-render.c \
 	tests/test-opengl-quit.sh \
