@@ -51,10 +51,11 @@ CONFIG_CLEAN_FILES =
 am__installdirs = "$(DESTDIR)$(bindir)"
 binPROGRAMS_INSTALL = $(INSTALL_PROGRAM)
 PROGRAMS = $(bin_PROGRAMS)
-am_xmms_prefs_OBJECTS = main.$(OBJEXT) prefs_client.$(OBJEXT) \
-	prefs_font.$(OBJEXT) prefs_options.$(OBJEXT) \
-	prefs_plugin.$(OBJEXT) prefs_vis.$(OBJEXT) \
-	prefs_window.$(OBJEXT) prefplugin.$(OBJEXT)
+am_xmms_prefs_OBJECTS = main.$(OBJEXT) prefs_about.$(OBJEXT) \
+	prefs_client.$(OBJEXT) prefs_font.$(OBJEXT) \
+	prefs_options.$(OBJEXT) prefs_plugin.$(OBJEXT) \
+	prefs_vis.$(OBJEXT) prefs_window.$(OBJEXT) \
+	prefplugin.$(OBJEXT)
 xmms_prefs_OBJECTS = $(am_xmms_prefs_OBJECTS)
 xmms_prefs_DEPENDENCIES = $(top_builddir)/libxmms/libxmms.la \
 	$(top_builddir)/xmms/libbitmapfont.a
@@ -269,6 +270,7 @@ xmmsdir = @xmmsdir@
 xmms_prefs_LDADD = @GTK_LIBS@ $(top_builddir)/libxmms/libxmms.la \
 	$(top_builddir)/xmms/libbitmapfont.a @LTLIBINTL@ -lm -lz
 xmms_prefs_SOURCES = main.c \
+	prefs_about.c prefs_about.h \
 	prefs_client.c prefs_client.h \
 	prefs_font.c prefs_font.h \
 	prefs_options.c prefs_options.h \
@@ -352,6 +354,7 @@ distclean-compile:
 	-rm -f *.tab.c
 
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/main.Po@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/prefs_about.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/prefs_client.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/prefs_font.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/prefs_options.Po@am__quote@

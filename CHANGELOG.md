@@ -23,6 +23,12 @@ for XMMS Classic.
 - Playlist context menus now support full keyboard navigation, focus
   restoration, accessible menu roles and states, screen-edge-aware cascading
   flyouts, and pointer-leave dismissal shared with standard popover menus.
+- The About window now runs in the Wayland-first `xmms-prefs` client via
+  `--about`, avoiding XWayland lag in the X11-pinned player core.
+
+### Changed
+- `xmms_remote_show_about_box()` now opens the About window instead of being
+  a no-op, and duplicate About windows are suppressed per session.
 
 ### Fixed
 - Playlist context menus stay open after releasing the right mouse button, and

@@ -56,15 +56,12 @@ gboolean prefs_client_registered(void)
 	return ctrlsocket_client_registered(PREFS_CLIENT_IDENTITY);
 }
 
-void prefs_client_show(gboolean vis_page)
+static void spawn_client(const gchar *option)
 {
 	gchar *client;
 	gchar *session;
 	gchar *argv[5];
 	GError *error = NULL;
-
-	if (prefs_client_registered())
-		return;
 
 	client = resolve_client();
 	if (!client)
@@ -76,7 +73,7 @@ void prefs_client_show(gboolean vis_page)
 	argv[0] = client;
 	argv[1] = "--session";
 	argv[2] = session;
-	argv[3] = vis_page ? "--vis" : NULL;
+	argv[3] = (gchar *) option;
 	argv[4] = NULL;
 	if (!g_spawn_async(NULL, argv, NULL, G_SPAWN_SEARCH_PATH,
 			   NULL, NULL, NULL, &error))
@@ -86,4 +83,18 @@ void prefs_client_show(gboolean vis_page)
 	}
 	g_free(session);
 	g_free(client);
+}
+
+void prefs_client_show(gboolean vis_page)
+{
+	if (prefs_client_registered())
+		return;
+	spawn_client(vis_page ? "--vis" : NULL);
+}
+
+void prefs_client_show_about(void)
+{
+	if (ctrlsocket_client_registered(ABOUT_CLIENT_IDENTITY))
+		return;
+	spawn_client("--about");
 }

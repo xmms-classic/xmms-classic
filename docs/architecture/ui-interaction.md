@@ -22,7 +22,7 @@ Primary sources:
 | Playlist model | [`xmms/playlist.c`](../../xmms/playlist.c) and `playlist_playback.c`, `playlist_load.c`, `playlist_sort.c`, `playlist_info.c`, `playlist_api.c` |
 | Model to view updates | [`xmms/playlist_notify.c`](../../xmms/playlist_notify.c) |
 | Equalizer window | [`xmms/equalizer.c`](../../xmms/equalizer.c) and `equalizer_window.c`, `equalizer_keys.c`, `eq_state.c`, `eq_presets*.c`, `eq_configure.c` |
-| Preferences | [`prefs/prefs_window.c`](../../prefs/prefs_window.c), `prefs/prefs_plugin.c`, `prefs/prefs_options.c`, `prefs/prefs_client.c`, [`xmms/prefs_config.c`](../../xmms/prefs_config.c), [`xmms/prefs_launch.c`](../../xmms/prefs_launch.c) |
+| Preferences | [`prefs/prefs_window.c`](../../prefs/prefs_window.c), `prefs/prefs_plugin.c`, `prefs/prefs_options.c`, `prefs/prefs_about.c`, `prefs/prefs_client.c`, [`xmms/prefs_config.c`](../../xmms/prefs_config.c), [`xmms/prefs_launch.c`](../../xmms/prefs_launch.c) |
 | Skins | [`xmms/skin.c`](../../xmms/skin.c) |
 | Window docking | [`xmms/dock.c`](../../xmms/dock.c) |
 | Remote control | [`xmms/controlsocket.c`](../../xmms/controlsocket.c), [`libxmms/xmmsctrl.h`](../../libxmms/xmmsctrl.h) |
@@ -130,17 +130,17 @@ flowchart LR
 
     subgraph Dialogs["Mostly stock GTK dialogs"]
         SKINW[skinwin.c]
-        ABOUT[about.c]
         FILE[file / URL / jump dialogs]
         PCFG[plugin about/configure]
     end
 
     PREF["xmms-prefs\ncontrol client"]
+    ABOUT["xmms-prefs --about\nWayland-first window"]
     MW ---|EQ / PL toggle buttons| EQ
     MW --- PW
     MW -.->|control socket| PREF
+    MW -->|spawn| ABOUT
     MW --> SKINW
-    MW --> ABOUT
     MW --> FILE
     PREF -->|plugin commands| PCFG
 ```
@@ -151,6 +151,7 @@ flowchart LR
 | **Playlist editor** | `playlistwin` | List view, add/remove/sort, queue, its own mini transport |
 | **Equalizer** | `equalizerwin` | On/off, preamp, 10 bands, presets; volume/balance mirrors |
 | **Preferences** | `xmms-prefs` window | Plugin pages, output selection, title format, misc options; talks to the core over the socket |
+| **About** | `xmms-prefs --about` window | Version, logo, XMMS 1.2.11 and XMMS Classic credits |
 | **Skin browser** | (skinwin) | Pick `.wsz` / skin directories |
 
 The playlist window is split by responsibility: `playlistwin.c` keeps the
@@ -395,6 +396,8 @@ out of process as `xmms-prefs`, a control client:
   process
 - the Options, Fonts, and Title pages live in `prefs/prefs_options.c` and use
   `CMD_CONFIG_GET` / `CMD_CONFIG_SET`
+- `xmms-prefs --about` shows the About window (`prefs/prefs_about.c`) in the
+  same Wayland-first client process instead of the X11-pinned core
 
 The core applies known preference keys in `xmms/prefs_config.c` and remains
 the only writer of `~/.xmms/config`. No audio flows through the preferences

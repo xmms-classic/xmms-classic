@@ -6,8 +6,10 @@
 #include "libxmms/prefs_identity.h"
 
 #define PREFS_CLIENT_IDENTITY XMMS_PREFS_IDENTITY
+#define ABOUT_CLIENT_IDENTITY XMMS_ABOUT_IDENTITY
 
 gboolean prefs_client_registered(void);
 void prefs_client_show(gboolean vis_page);
+void prefs_client_show_about(void);
 
 #endif

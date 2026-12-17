@@ -40,6 +40,23 @@ static gboolean child_exits(GPid child)
 	return FALSE;
 }
 
+static Window wait_for_window_gone(Display *display, const gchar *title)
+{
+	Window window = None;
+	guint attempt;
+
+	for (attempt = 0; attempt < PREF_WAIT_ATTEMPTS; attempt++)
+	{
+		window = test_find_mapped_window(display,
+						 DefaultRootWindow(display),
+						 title);
+		if (window == None)
+			break;
+		g_usleep(PREF_WAIT_DELAY_US);
+	}
+	return window;
+}
+
 static void test_preferences_client_lifecycle(void)
 {
 	gchar *log_path;
@@ -48,10 +65,12 @@ static void test_preferences_client_lifecycle(void)
 	GPid xvfb = 0;
 	GPid core = 0;
 	GPid second = 0;
+	GPid about_second = 0;
 	const gchar *core_arguments[] = { XMMS_BINARY, NULL };
 	const gchar *prefs_arguments[] = { PREFS_BINARY, "-s", "0", NULL };
+	const gchar *about_arguments[] = { PREFS_BINARY, "-s", "0", "--about",
+					   NULL };
 	Window window;
-	guint attempt;
 
 	test_write_config(runtime_directory,
 			  "[xmms]\nplaylist_visible=FALSE\n"
@@ -77,16 +96,19 @@ static void test_preferences_client_lifecycle(void)
 	g_assert_true(child_exits(second));
 	g_spawn_close_pid(second);
 
+	xmms_remote_show_about_box(0);
+	window = wait_for_window(display, "About XMMS Classic");
+	g_assert_cmpuint(window, !=, None);
+
+	test_spawn_on_display(display_name, about_arguments, NULL, NULL, NULL,
+			      NULL, log_path, &about_second);
+	g_assert_true(child_exits(about_second));
+	g_spawn_close_pid(about_second);
+
 	test_terminate_child(core);
-	for (attempt = 0; attempt < PREF_WAIT_ATTEMPTS; attempt++)
-	{
-		window = test_find_mapped_window(display,
-						 DefaultRootWindow(display),
-						 "Preferences");
-		if (window == None)
-			break;
-		g_usleep(PREF_WAIT_DELAY_US);
-	}
+	window = wait_for_window_gone(display, "Preferences");
+	g_assert_cmpuint(window, ==, None);
+	window = wait_for_window_gone(display, "About XMMS Classic");
 	g_assert_cmpuint(window, ==, None);
 	g_assert_cmpint(test_unexpected_x_error, ==, 0);
 

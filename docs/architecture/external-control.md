@@ -162,6 +162,9 @@ window in its own process and prefers a native Wayland backend:
 - it registers the `preferences` identity and stays connected while its
   window exists; a second launch is refused and the core does not spawn a
   duplicate
+- `--about` shows the About window in the same Wayland-first process under
+  the separate `about` identity, so it can coexist with Preferences while
+  still refusing duplicate About windows
 - it fetches plugin lists with `CMD_PLUGIN_LIST`, toggles them with
   `CMD_PLUGIN_SET_ENABLED`, and selects output with `CMD_OUTPUT_SELECT`
 - it reads and writes preference keys with `CMD_CONFIG_GET` /
@@ -169,9 +172,10 @@ window in its own process and prefers a native Wayland backend:
 - Configure and About send `CMD_PLUGIN_CONFIGURE` / `CMD_PLUGIN_ABOUT`;
   the dialogs open from the core process because the plugins are loaded
   there
-- the player menu spawns it through
-  [`prefs_launch.c`](../../xmms/prefs_launch.c); direct launch takes the
-  usual session id (`-s` / `--session`)
+- the player menu and `CMD_SHOW_PREFS_BOX` / `CMD_SHOW_ABOUT_BOX` spawn it
+  through [`prefs_launch.c`](../../xmms/prefs_launch.c); direct launch takes
+  the usual session id (`-s` / `--session`) and `--about` for the About
+  window
 
 When the core exits, the registration connection closes and the client
 exits with it, so no orphan preferences window lingers.

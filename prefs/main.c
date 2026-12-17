@@ -9,12 +9,14 @@
 #include "libxmms/prefs_identity.h"
 #include "libxmms/xmms_paths.h"
 #include "libxmms/xmmsctrl.h"
+#include "prefs_about.h"
 #include "prefs_client.h"
 #include "prefs_plugin.h"
 #include "prefs_window.h"
 
 static gint session_id = 0;
 static gboolean show_vis_page = FALSE;
+static gboolean show_about = FALSE;
 static guint core_watch = 0;
 static GMainLoop *main_loop;
 
@@ -50,7 +52,8 @@ static void window_destroyed(GtkWidget *widget, gpointer data)
 int main(int argc, char **argv)
 {
 	PrefsClient *client;
-	PrefsWindow *window;
+	PrefsWindow *window = NULL;
+	GtkWidget *window_widget;
 	GOptionContext *context;
 	GError *error = NULL;
 	GOptionEntry entries[] = {
@@ -58,6 +61,8 @@ int main(int argc, char **argv)
 		  "XMMS session id", "N" },
 		{ "vis", 0, 0, G_OPTION_ARG_NONE, &show_vis_page,
 		  "Open the visualization plugins page", NULL },
+		{ "about", 0, 0, G_OPTION_ARG_NONE, &show_about,
+		  "Show the about window", NULL },
 		{ NULL, 0, 0, 0, NULL, NULL, NULL }
 	};
 
@@ -76,6 +81,12 @@ int main(int argc, char **argv)
 	}
 	g_option_context_free(context);
 
+	if (show_about && show_vis_page)
+	{
+		g_printerr(_("Choose either --about or --vis.\n"));
+		return 1;
+	}
+
 	gdk_set_allowed_backends("wayland,x11");
 	if (!gtk_init_check())
 	{
@@ -91,38 +102,51 @@ int main(int argc, char **argv)
 	}
 
 	client = prefs_client_new(session_id);
-	if (!prefs_client_register(client, XMMS_PREFS_IDENTITY))
+	if (!prefs_client_register(client, show_about ? XMMS_ABOUT_IDENTITY :
+				   XMMS_PREFS_IDENTITY))
 	{
-		g_printerr(_("Preferences are already open for session %d.\n"),
-			   session_id);
+		if (show_about)
+			g_printerr(_("About window is already open for session %d.\n"),
+				   session_id);
+		else
+			g_printerr(_("Preferences are already open for session %d.\n"),
+				   session_id);
 		prefs_client_free(client);
 		return 0;
 	}
 
 	main_loop = g_main_loop_new(NULL, FALSE);
-	if (!prefs_plugin_init(client))
+	if (show_about)
 	{
-		g_printerr(_("Unable to load plugin lists from the player.\n"));
-		g_main_loop_unref(main_loop);
-		prefs_client_free(client);
-		return 1;
+		window_widget = prefs_about_window_new();
 	}
-	window = prefs_window_new(client);
-	if (!window)
+	else
 	{
-		g_printerr(_("Unable to read preferences from the player.\n"));
-		g_main_loop_unref(main_loop);
-		prefs_client_free(client);
-		return 1;
+		if (!prefs_plugin_init(client))
+		{
+			g_printerr(_("Unable to load plugin lists from the player.\n"));
+			g_main_loop_unref(main_loop);
+			prefs_client_free(client);
+			return 1;
+		}
+		window = prefs_window_new(client);
+		if (!window)
+		{
+			g_printerr(_("Unable to read preferences from the player.\n"));
+			g_main_loop_unref(main_loop);
+			prefs_client_free(client);
+			return 1;
+		}
+		if (show_vis_page)
+			prefs_window_show_vis_page(window);
+		window_widget = prefs_window_widget(window);
 	}
-	if (show_vis_page)
-		prefs_window_show_vis_page(window);
-	g_signal_connect(prefs_window_widget(window), "destroy",
+	g_signal_connect(window_widget, "destroy",
 			 G_CALLBACK(window_destroyed), NULL);
 	core_watch = g_unix_fd_add(prefs_client_hold_fd(client),
 				   G_IO_IN | G_IO_HUP | G_IO_ERR,
 				   core_gone, NULL);
-	gtk_window_present(GTK_WINDOW(prefs_window_widget(window)));
+	gtk_window_present(GTK_WINDOW(window_widget));
 	g_main_loop_run(main_loop);
 
 	if (core_watch)

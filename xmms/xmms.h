@@ -79,7 +79,6 @@
 #include "prefs_launch.h"
 #include "playlistwin.h"
 #include "equalizer.h"
-#include "about.h"
 #include "hints.h"
 #include "i18n.h"
 #include "sm.h"

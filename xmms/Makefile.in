@@ -108,7 +108,7 @@ am_xmms_classic_OBJECTS = bmp.$(OBJEXT) skin.$(OBJEXT) \
 	eq_presets_dialog.$(OBJEXT) eq_configure.$(OBJEXT) \
 	equalizer_window.$(OBJEXT) \
 	equalizer_keys.$(OBJEXT) \
-	equalizer.$(OBJEXT) hints.$(OBJEXT) about.$(OBJEXT) \
+	equalizer.$(OBJEXT) hints.$(OBJEXT) \
 	sm.$(OBJEXT) getopt.$(OBJEXT) getopt1.$(OBJEXT) \
 	urldecode.$(OBJEXT) mkdtemp.$(OBJEXT)
 xmms_classic_OBJECTS = $(am_xmms_classic_OBJECTS)
@@ -450,7 +450,6 @@ equalizer_internal.h \
 equalizer_window.c \
 equalizer_keys.c \
 hints.c hints.h \
-about.c about.h \
 sm.c sm.h \
 plugin.h \
 xmms.h \
@@ -557,7 +556,6 @@ mostlyclean-compile:
 distclean-compile:
 	-rm -f *.tab.c
 
-@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/about.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/bitmapfont.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/bmp.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/cmdline.Po@am__quote@
