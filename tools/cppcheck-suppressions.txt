@@ -64,7 +64,7 @@ readdirCalled:xmms/pluginenum.c:343 # legacy portability (Cppcheck 2.13)
 readdirCalled:xmms/pluginenum.c:365 # legacy portability (Cppcheck 2.13)
 memleak:xmms/skin.c:675 # legacy error
 memleak:xmms/skin.c:677 # legacy error
-readdirCalled:xmms/skinwin.c:154 # legacy portability (Cppcheck 2.13)
+readdirCalled:xmms/skinwin.c:182 # legacy portability (Cppcheck 2.13)
 invalidScanfArgType_int:xmms/urldecode.c:45 # legacy warning
 readdirCalled:xmms/util_config.c:68 # legacy portability (Cppcheck 2.13)
 readdirCalled:xmms/util_config.c:100 # legacy portability (Cppcheck 2.13)
