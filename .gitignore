@@ -51,6 +51,8 @@ autom4te.cache/
 /tests/test-bitmap-font
 /tests/test-menu-declaration
 /tests/test-menu-popup
+/tests/test-menu-flyout
+/tests/test-menu-flyout-edge
 /tests/test-playlist-font-scale
 /tests/test-equalizer-presets
 /tests/test-eq-preset-incomplete

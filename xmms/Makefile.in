@@ -61,7 +61,7 @@ am_libbitmapfont_a_OBJECTS = bitmapfont.$(OBJEXT)
 libbitmapfont_a_OBJECTS = $(am_libbitmapfont_a_OBJECTS)
 am_xmms_classic_OBJECTS = bmp.$(OBJEXT) skin.$(OBJEXT) \
 	util_config.$(OBJEXT) util_text.$(OBJEXT) util_font.$(OBJEXT) \
-	util_scale.$(OBJEXT) util_menu.$(OBJEXT) flyout_menu.$(OBJEXT) util_dialog.$(OBJEXT) \
+	util_scale.$(OBJEXT) util_menu.$(OBJEXT) flyout_menu.$(OBJEXT) flyout_menu_nav.$(OBJEXT) util_dialog.$(OBJEXT) \
 	util_addurl.$(OBJEXT) util_filebrowser.$(OBJEXT) \
 	output.$(OBJEXT) fft.$(OBJEXT) input.$(OBJEXT) \
 	effect.$(OBJEXT) general.$(OBJEXT) visualization.$(OBJEXT) \
@@ -357,7 +357,7 @@ util_text.c util_text.h \
 util_font.c util_font.h \
 util_scale.c util_scale.h \
 util_menu.c util_menu.h \
-flyout_menu.c flyout_menu.h \
+flyout_menu.c flyout_menu.h flyout_menu_nav.c \
 util_dialog.c util_dialog.h \
 util_addurl.c util_addurl.h \
 util_filebrowser.c util_filebrowser.h \
@@ -587,6 +587,7 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/equalizer_keys.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/fft.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/flyout_menu.Po@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/flyout_menu_nav.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/fullscreen.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/general.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/getopt.Po@am__quote@

@@ -198,19 +198,21 @@ static GtkWidget *find_button_with_label(GtkWidget * widget,
 	return NULL;
 }
 
-static GtkWidget *find_descendant_popover(GtkWidget * widget)
+static GtkWidget *find_popover_with_label(GtkWidget * widget,
+					  const gchar * label)
 {
 	GtkWidget *child, *found;
 
 	for (child = gtk_widget_get_first_child(widget); child;
 	     child = gtk_widget_get_next_sibling(child))
 	{
-		if (GTK_IS_POPOVER(child))
-			return child;
-		found = find_descendant_popover(child);
+		found = find_popover_with_label(child, label);
 		if (found)
 			return found;
 	}
+	if (GTK_IS_POPOVER(widget) && gtk_widget_get_mapped(widget) &&
+	    find_button_with_label(widget, label))
+		return widget;
 	return NULL;
 }
 
@@ -261,7 +263,7 @@ static void test_hover_opens_flyout_submenu(void)
 	g_assert_nonnull(root);
 	g_assert_true(GTK_IS_POPOVER(root));
 	g_assert_true(gtk_widget_get_mapped(root));
-	g_assert_null(find_descendant_popover(root));
+	g_assert_null(find_popover_with_label(test_window, "Sub item"));
 
 	trigger = find_button_with_label(root, "Submenu 1");
 	g_assert_nonnull(trigger);
@@ -272,7 +274,7 @@ static void test_hover_opens_flyout_submenu(void)
 	g_usleep(350 * 1000);
 	pump();
 
-	child = find_descendant_popover(root);
+	child = find_popover_with_label(test_window, "Sub item");
 	g_assert_nonnull(child);
 	g_assert_true(gtk_widget_get_mapped(child));
 	g_assert_true(gtk_widget_get_mapped(root));
@@ -333,14 +335,14 @@ static void test_switching_submenu_keeps_parent_flyouts(void)
 	trigger = find_button_with_label(root, "Sort");
 	g_assert_nonnull(trigger);
 	hover_button(trigger);
-	middle = find_descendant_popover(root);
+	middle = find_popover_with_label(test_window, "Selection");
 	g_assert_nonnull(middle);
 	g_assert_true(gtk_widget_get_mapped(middle));
 
 	trigger = find_button_with_label(middle, "Selection");
 	g_assert_nonnull(trigger);
 	hover_button(trigger);
-	child = find_descendant_popover(middle);
+	child = find_popover_with_label(test_window, "Select All");
 	g_assert_nonnull(child);
 	g_assert_true(gtk_widget_get_mapped(child));
 
@@ -349,7 +351,7 @@ static void test_switching_submenu_keeps_parent_flyouts(void)
 	hover_button(trigger);
 	g_assert_true(gtk_widget_get_mapped(root));
 	g_assert_true(gtk_widget_get_mapped(middle));
-	child = find_descendant_popover(middle);
+	child = find_popover_with_label(test_window, "By Title");
 	g_assert_nonnull(child);
 	g_assert_true(gtk_widget_get_mapped(child));
 
@@ -407,6 +409,7 @@ int main(int argc, char **argv)
 	GdkRectangle geometry;
 
 	g_setenv("GDK_BACKEND", "x11", TRUE);
+	g_setenv("GSK_RENDERER", "cairo", TRUE);
 	gtk_init();
 	g_test_init(&argc, &argv, NULL);
 	test_ignore_frame_timings_warning();

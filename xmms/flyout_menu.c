@@ -5,37 +5,15 @@
  *  the Free Software Foundation; either version 2 of the License, or
  *  (at your option) any later version.
  */
-#include <string.h>
-
+#include "flyout_menu.h"
 #include "util_menu.h"
 
-#define UTIL_MENU_HOVER_DELAY_MS 200
+/*
+ * GtkPopoverMenu stacks submenus inside one popover; cascading sibling
+ * flyouts need this renderer, kept to the same menu semantics.
+ */
 
-typedef struct UtilFlyoutLevel UtilFlyoutLevel;
-
-typedef struct
-{
-	UtilFlyoutLevel *level;
-	gchar *action_name;
-	GVariant *target;
-	GMenuModel *submenu;
-} UtilFlyoutRow;
-
-struct UtilFlyoutLevel
-{
-	GtkWidget *popover;
-	GtkWidget *box;
-	GActionGroup *actions;
-	UtilFlyoutLevel *root;
-	UtilFlyoutLevel *child;
-	GtkWidget *trigger_button;
-	GtkWidget *hover_button;
-	guint hover_tag;
-	gboolean has_rows;
-	gboolean separator_pending;
-};
-
-static void util_flyout_cancel_hover(UtilFlyoutLevel *level)
+void util_flyout_cancel_hover(UtilFlyoutLevel *level)
 {
 	if (level->hover_tag)
 		g_source_remove(level->hover_tag);
@@ -46,27 +24,53 @@ static void util_flyout_cancel_hover(UtilFlyoutLevel *level)
 static void util_flyout_cancel_timers(UtilFlyoutLevel *level)
 {
 	util_flyout_cancel_hover(level);
+	util_flyout_cancel_leave(level);
 	if (level->child)
 		util_flyout_cancel_timers(level->child);
 }
 
-static void util_flyout_destroy_children(UtilFlyoutLevel *level)
+static gboolean util_flyout_level_has_focus(UtilFlyoutLevel *level,
+					    GtkWidget *focus)
+{
+	if (!focus)
+		return FALSE;
+	if (focus == level->popover ||
+	    gtk_widget_is_ancestor(focus, level->popover))
+		return TRUE;
+	return level->child && util_flyout_level_has_focus(level->child, focus);
+}
+
+void util_flyout_close_child(UtilFlyoutLevel *level)
 {
 	UtilFlyoutLevel *child = level->child;
+	GtkWidget *trigger;
+	GtkWidget *focus = NULL;
+	GtkRoot *root;
+	gboolean restore_focus;
 
 	if (!child)
 		return;
 	level->child = NULL;
+	trigger = child->trigger_button;
+	root = gtk_widget_get_root(child->popover);
+	if (root)
+		focus = gtk_root_get_focus(root);
+	restore_focus = util_flyout_level_has_focus(child, focus);
 	util_flyout_cancel_timers(child);
-	util_flyout_destroy_children(child);
+	util_flyout_close_child(child);
+	if (trigger)
+		util_flyout_item_set_expanded(trigger, FALSE);
 	gtk_popover_popdown(GTK_POPOVER(child->popover));
 	gtk_widget_unparent(child->popover);
+	if (restore_focus && trigger && gtk_widget_get_mapped(trigger))
+		gtk_widget_grab_focus(trigger);
 }
 
-static void util_flyout_dismiss(UtilFlyoutLevel *root)
+void util_flyout_dismiss(UtilFlyoutLevel *root)
 {
+	root->pointer_inside = FALSE;
 	util_flyout_cancel_timers(root);
-	util_flyout_destroy_children(root);
+	util_flyout_close_child(root);
 	gtk_popover_popdown(GTK_POPOVER(root->popover));
 }
 
@@ -74,8 +78,10 @@ static void util_flyout_level_free(gpointer data)
 {
 	UtilFlyoutLevel *level = data;
 
-	if (level->hover_tag)
-		g_source_remove(level->hover_tag);
+	util_flyout_cancel_hover(level);
+	util_flyout_cancel_leave(level);
+	if (level->items)
+		g_ptr_array_unref(level->items);
 	g_free(level);
 }
 
@@ -84,13 +90,9 @@ static void util_flyout_root_hide(GtkWidget *widget, gpointer data)
 	UtilFlyoutLevel *root = data;
 
 	(void) widget;
+	root->pointer_inside = FALSE;
 	util_flyout_cancel_timers(root);
-	util_flyout_destroy_children(root);
-}
-
-static void util_flyout_close_child(UtilFlyoutLevel *level)
-{
-	util_flyout_destroy_children(level);
+	util_flyout_close_child(root);
 }
 
 static void util_flyout_row_free(gpointer data)
@@ -116,7 +118,8 @@ static gboolean util_flyout_hover_open(gpointer data)
 
 	level->hover_tag = 0;
 	level->hover_button = NULL;
-	if (!button || !gtk_widget_get_visible(level->popover))
+	if (!button || !gtk_widget_get_visible(level->popover) ||
+	    !gtk_widget_get_mapped(level->popover))
 		return G_SOURCE_REMOVE;
 	row = g_object_get_data(G_OBJECT(button), "xmms-flyout-row");
 	if (row && row->submenu)
@@ -150,7 +153,7 @@ static void util_flyout_row_enter(GtkEventControllerMotion *controller,
 		level->hover_tag = g_timeout_add(UTIL_MENU_HOVER_DELAY_MS,
 						 util_flyout_hover_open, level);
 	}
-	else
+	else if (level->child)
 		util_flyout_close_child(level);
 }
 
@@ -167,18 +170,16 @@ static void util_flyout_row_leave(GtkEventControllerMotion *controller,
 		util_flyout_cancel_hover(row->level);
 }
 
-static const gchar *util_flyout_action_name(GActionGroup *actions,
-					    const gchar *action);
-
-static void util_flyout_row_clicked(GtkButton *button, gpointer data)
+void util_flyout_activate_row(UtilFlyoutRow *row, GtkWidget *button)
 {
-	UtilFlyoutRow *row = data;
 	UtilFlyoutLevel *level = row->level;
 
+	if (button && !gtk_widget_get_sensitive(button))
+		return;
 	if (row->submenu)
 	{
 		util_flyout_cancel_hover(level);
-		util_flyout_open_child(level, GTK_WIDGET(button), row->submenu);
+		util_flyout_open_child(level, button, row->submenu);
 		return;
 	}
 	if (row->action_name && level->actions)
@@ -193,19 +194,11 @@ static void util_flyout_row_clicked(GtkButton *button, gpointer data)
 	util_flyout_dismiss(level->root);
 }
 
-static const gchar *util_flyout_action_name(GActionGroup *actions,
-					    const gchar *action)
+static void util_flyout_row_clicked(GtkButton *button, gpointer data)
 {
-	const gchar *dot;
+	UtilFlyoutRow *row = data;
 
-	if (!actions || !action)
-		return action;
-	if (g_action_group_has_action(actions, action))
-		return action;
-	dot = strchr(action, '.');
-	if (dot && g_action_group_has_action(actions, dot + 1))
-		return dot + 1;
-	return action;
+	util_flyout_activate_row(row, GTK_WIDGET(button));
 }
 
 static void util_flyout_add_row(UtilFlyoutLevel *level, GtkWidget *row)
@@ -222,6 +215,7 @@ static void util_flyout_add_row(UtilFlyoutLevel *level, GtkWidget *row)
 	level->separator_pending = FALSE;
 	level->has_rows = TRUE;
 	gtk_box_append(GTK_BOX(level->box), row);
+	g_ptr_array_add(level->items, row);
 }
 
 static GtkWidget *util_flyout_button(UtilFlyoutLevel *level,
@@ -229,7 +223,7 @@ static GtkWidget *util_flyout_button(UtilFlyoutLevel *level,
 				     const gchar *action_name,
 				     GVariant *target, GMenuModel *submenu)
 {
-	GtkWidget *button = gtk_button_new();
+	GtkWidget *button = util_flyout_menu_item_new();
 	GtkWidget *content = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
 	GtkWidget *label_widget = gtk_label_new(label);
 	GtkEventController *motion;
@@ -239,16 +233,17 @@ static GtkWidget *util_flyout_button(UtilFlyoutLevel *level,
 	gtk_widget_set_hexpand(label_widget, TRUE);
 	gtk_box_append(GTK_BOX(content), label_widget);
 	if (submenu)
-	{
-		GtkWidget *arrow =
-			gtk_image_new_from_icon_name("go-next-symbolic");
-
-		gtk_box_append(GTK_BOX(content), arrow);
-	}
+		gtk_box_append(GTK_BOX(content),
+			       gtk_image_new_from_icon_name("go-next-symbolic"));
 	gtk_button_set_child(GTK_BUTTON(button), content);
 	gtk_widget_add_css_class(button, "flat");
 	gtk_widget_set_hexpand(button, TRUE);
-
+	util_flyout_item_set_label(button, label);
+	if (submenu)
+	{
+		util_flyout_item_set_submenu(button, TRUE);
+		util_flyout_item_set_expanded(button, FALSE);
+	}
 	row = g_new0(UtilFlyoutRow, 1);
 	row->level = level;
 	row->action_name = action_name ? g_strdup(action_name) : NULL;
@@ -260,11 +255,13 @@ static GtkWidget *util_flyout_button(UtilFlyoutLevel *level,
 	{
 		const gchar *name = util_flyout_action_name(level->actions,
 							    action_name);
+		gboolean enabled = TRUE;
 
 		if (g_action_group_has_action(level->actions, name))
-			gtk_widget_set_sensitive(button,
-				g_action_group_get_action_enabled(
-					level->actions, name));
+			enabled = g_action_group_get_action_enabled(
+				level->actions, name);
+		gtk_widget_set_sensitive(button, enabled);
+		util_flyout_item_set_enabled(button, enabled);
 	}
 	g_signal_connect(button, "clicked",
 			 G_CALLBACK(util_flyout_row_clicked), row);
@@ -326,25 +323,45 @@ static void util_flyout_build_model(UtilFlyoutLevel *level, GMenuModel *model)
 	}
 }
 
+static void util_flyout_place_child(UtilFlyoutLevel *child, GtkWidget *button)
+{
+	gint minimum, height, trigger_height;
+
+	gtk_widget_measure(child->box, GTK_ORIENTATION_VERTICAL, -1,
+			   &minimum, &height, NULL, NULL);
+	trigger_height = gtk_widget_get_height(button);
+	gtk_popover_set_position(GTK_POPOVER(child->popover), GTK_POS_RIGHT);
+	gtk_popover_set_offset(GTK_POPOVER(child->popover),
+			       -UTIL_MENU_FLYOUT_ATTACH_OFFSET,
+			       (height - trigger_height) / 2);
+}
+
 static UtilFlyoutLevel *util_flyout_level_new(GMenuModel *model,
 					      GActionGroup *actions,
 					      UtilFlyoutLevel *root,
 					      UtilFlyoutLevel *parent)
 {
 	UtilFlyoutLevel *level = g_new0(UtilFlyoutLevel, 1);
+	GtkWidget *menu;
 
 	level->popover = gtk_popover_new();
 	gtk_popover_set_has_arrow(GTK_POPOVER(level->popover), FALSE);
-	level->box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
-	gtk_popover_set_child(GTK_POPOVER(level->popover), level->box);
+	if (parent)
+		gtk_popover_set_autohide(GTK_POPOVER(level->popover), FALSE);
+	menu = util_flyout_menu_new(&level->box);
+	gtk_popover_set_child(GTK_POPOVER(level->popover), menu);
 	level->actions = actions;
 	level->root = root ? root : level;
+	level->parent = parent;
+	level->items = g_ptr_array_new();
 	g_object_set_data_full(G_OBJECT(level->popover), "xmms-flyout-level",
 			       level, util_flyout_level_free);
+	util_flyout_watch_actions(level);
 	if (!parent)
 		g_signal_connect(level->popover, "hide",
 				 G_CALLBACK(util_flyout_root_hide), level);
 	util_flyout_build_model(level, model);
+	util_flyout_install_navigation(level);
 	return level;
 }
 
@@ -363,8 +380,9 @@ static void util_flyout_open_child(UtilFlyoutLevel *level, GtkWidget *button,
 				      level);
 	child->trigger_button = button;
 	gtk_widget_set_parent(child->popover, button);
-	gtk_popover_set_position(GTK_POPOVER(child->popover), GTK_POS_RIGHT);
+	util_flyout_place_child(child, button);
 	level->child = child;
+	util_flyout_item_set_expanded(button, TRUE);
 	gtk_popover_popup(GTK_POPOVER(child->popover));
 }
 
@@ -389,4 +407,3 @@ void util_menu_popup_flyout(GtkWidget **slot, GMenuModel *model,
 	gtk_widget_set_parent(root->popover, parent);
 	util_menu_present(parent, root->popover, x_root, y_root);
 }
-
