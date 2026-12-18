@@ -70,6 +70,7 @@ parts:
       - dconf-gsettings-backend
       - fonts-dejavu-core
       - gsettings-desktop-schemas
+      - unzip
       - libasound2t64
       - libpulse0
       - libegl1

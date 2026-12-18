@@ -54,7 +54,9 @@ Runtime shared libraries, the Yaru GTK theme, desktop GSettings schemas, and
 the fixed X bitmap fonts come from `stage-packages` resolved against Ubuntu
 24.04. `mkfontdir` and the package's `fonts.alias` generate the metadata
 `bitmapfont.c` expects, and `fonts-dejavu-core` provides a GTK font even on
-hosts without system fonts. The launcher exports `GSK_RENDERER=cairo` to avoid
+hosts without system fonts. `unzip` is staged beside the player so the strict
+snap can extract `.wsz` and `.zip` skins without relying on host tools. The
+launcher exports `GSK_RENDERER=cairo` to avoid
 the confined Vulkan popup flicker, plus `XMMS_FONT_PATH`, cursor/data/schema
 paths, `GIO_MODULE_DIR`, and `FONTCONFIG_FILE` before execing
 `$SNAP/usr/bin/xmms-classic`; the auxiliary
