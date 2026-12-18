@@ -126,6 +126,70 @@ static void append_ogg_page(GByteArray *out, const guint8 *payload,
 	g_byte_array_append(out, payload, len);
 }
 
+static void append_raw_frame(GByteArray *frames, const gchar *id,
+			     const guint8 *payload, gsize len)
+{
+	append_frame(frames, id, payload, len);
+}
+
+static void append_utf16_frame(GByteArray *frames, const gchar *id,
+			       const gchar *text, gboolean little_endian)
+{
+	GByteArray *payload = g_byte_array_new();
+	gsize i;
+	guint8 bom[2] = { little_endian ? 0xff : 0xfe,
+			  little_endian ? 0xfe : 0xff };
+
+	g_byte_array_append(payload, (const guint8[]){ 1 }, 1);
+	g_byte_array_append(payload, bom, 2);
+	for (i = 0; text[i]; i++)
+	{
+		guint8 bytes[2];
+
+		bytes[0] = little_endian ? (guint8) text[i] : 0;
+		bytes[1] = little_endian ? 0 : (guint8) text[i];
+		g_byte_array_append(payload, bytes, 2);
+	}
+	g_byte_array_append(payload, (const guint8[]){ 0, 0 }, 2);
+	append_raw_frame(frames, id, payload->data, payload->len);
+	g_byte_array_free(payload, TRUE);
+}
+
+static void test_utf16_tags(void)
+{
+	gchar *dir = g_dir_make_tmp("cvr-utf16-XXXXXX", NULL);
+	gchar *path = g_build_filename(dir, "utf16.mp3", NULL);
+	GByteArray *frames = g_byte_array_new();
+	GByteArray *file = g_byte_array_new();
+	guint32 tagsize;
+	CvrTrackInfo *info;
+
+	append_utf16_frame(frames, "TIT2", "Central Park Main Theme", TRUE);
+	append_utf16_frame(frames, "TPE1", "Matt Gray", FALSE);
+	append_utf16_frame(frames, "TALB", "Reformation", TRUE);
+	tagsize = frames->len;
+	g_byte_array_append(file, (const guint8 *) "ID3", 3);
+	g_byte_array_append(file, (const guint8[]){ 3, 0, 0,
+		(tagsize >> 21) & 0x7f, (tagsize >> 14) & 0x7f,
+		(tagsize >> 7) & 0x7f, tagsize & 0x7f }, 7);
+	g_byte_array_append(file, frames->data, frames->len);
+	{
+		gboolean written = g_file_set_contents(
+			path, (const gchar *) file->data, file->len, NULL);
+		g_assert_true(written);
+	}
+	info = cvr_track_info_from_file(path);
+	g_assert_cmpstr(info->title, ==, "Central Park Main Theme");
+	g_assert_cmpstr(info->artist, ==, "Matt Gray");
+	g_assert_cmpstr(info->album, ==, "Reformation");
+	cvr_track_info_free(info);
+	g_byte_array_free(frames, TRUE);
+	g_byte_array_free(file, TRUE);
+	remove_tree(dir);
+	g_free(path);
+	g_free(dir);
+}
+
 static void test_metadata_id3_and_flac(void)
 {
 	gchar *dir = g_dir_make_tmp("cvr-meta-XXXXXX", NULL);
@@ -373,6 +437,7 @@ int main(int argc, char **argv)
 			test_paths_and_packaging_overrides);
 	g_test_add_func("/coverviewerxp/metadata",
 			test_metadata_id3_and_flac);
+	g_test_add_func("/coverviewerxp/utf16-tags", test_utf16_tags);
 	g_test_add_func("/coverviewerxp/config-covers",
 			test_config_and_covers);
 	return g_test_run();

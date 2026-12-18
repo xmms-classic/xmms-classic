@@ -46,22 +46,23 @@ static gchar *decode_text(const guint8 *data, gsize len)
 	encoding = data[0];
 	body = data + 1;
 	body_len = len - 1;
-	while (body_len > 0 && body[body_len - 1] == 0)
-		body_len--;
-	if (body_len == 0)
-		return NULL;
 	if (encoding == 0 || encoding == 3)
 	{
+		while (body_len > 0 && body[body_len - 1] == 0)
+			body_len--;
+		if (body_len == 0)
+			return NULL;
 		if (encoding == 0)
-			result = g_convert((const gchar *) body, (gssize) body_len,
-					   "UTF-8", "ISO-8859-1", NULL, NULL, NULL);
+			result = g_convert((const gchar *) body,
+					   (gssize) body_len, "UTF-8",
+					   "ISO-8859-1", NULL, NULL, NULL);
 		else
 			result = g_utf8_make_valid((const gchar *) body,
 						   (gssize) body_len);
 	}
 	else if (encoding == 1 || encoding == 2)
 	{
-		const gchar *from = encoding == 1 ? "UTF-16" : "UTF-16BE";
+		const gchar *from = encoding == 1 ? "UTF-16LE" : "UTF-16BE";
 		gsize skip = 0;
 
 		if (encoding == 1 && body_len >= 2)
@@ -82,6 +83,8 @@ static gchar *decode_text(const guint8 *data, gsize len)
 		while (body_len >= 2 && body[body_len - 1] == 0 &&
 		       body[body_len - 2] == 0)
 			body_len -= 2;
+		if (body_len == 0)
+			return NULL;
 		result = g_convert((const gchar *) body, (gssize) body_len,
 				   "UTF-8", from, NULL, NULL, NULL);
 		if (!result)
