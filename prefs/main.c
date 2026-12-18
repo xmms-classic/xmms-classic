@@ -10,7 +10,6 @@
 #include "libxmms/prefs_identity.h"
 #include "libxmms/xmms_paths.h"
 #include "libxmms/xmmsctrl.h"
-#include "prefs_about.h"
 #include "prefs_client.h"
 #include "prefs_plugin.h"
 #include "prefs_window.h"
@@ -123,45 +122,35 @@ int main(int argc, char **argv)
 	}
 
 	client = prefs_client_new(session_id);
-	if (!prefs_client_register(client, show_about ? XMMS_ABOUT_IDENTITY :
-				   XMMS_PREFS_IDENTITY))
+	if (!prefs_client_register(client, XMMS_PREFS_IDENTITY))
 	{
-		if (show_about)
-			g_printerr(_("About window is already open for session %d.\n"),
-				   session_id);
-		else
-			g_printerr(_("Preferences are already open for session %d.\n"),
-				   session_id);
+		g_printerr(_("Preferences are already open for session %d.\n"),
+			   session_id);
 		prefs_client_free(client);
 		return 0;
 	}
 
 	main_loop = g_main_loop_new(NULL, FALSE);
+	if (!prefs_plugin_init(client))
+	{
+		g_printerr(_("Unable to load plugin lists from the player.\n"));
+		g_main_loop_unref(main_loop);
+		prefs_client_free(client);
+		return 1;
+	}
+	window = prefs_window_new(client);
+	if (!window)
+	{
+		g_printerr(_("Unable to read preferences from the player.\n"));
+		g_main_loop_unref(main_loop);
+		prefs_client_free(client);
+		return 1;
+	}
 	if (show_about)
-	{
-		window_widget = prefs_about_window_new();
-	}
-	else
-	{
-		if (!prefs_plugin_init(client))
-		{
-			g_printerr(_("Unable to load plugin lists from the player.\n"));
-			g_main_loop_unref(main_loop);
-			prefs_client_free(client);
-			return 1;
-		}
-		window = prefs_window_new(client);
-		if (!window)
-		{
-			g_printerr(_("Unable to read preferences from the player.\n"));
-			g_main_loop_unref(main_loop);
-			prefs_client_free(client);
-			return 1;
-		}
-		if (show_vis_page)
-			prefs_window_show_vis_page(window);
-		window_widget = prefs_window_widget(window);
-	}
+		prefs_window_show_about_page(window);
+	else if (show_vis_page)
+		prefs_window_show_vis_page(window);
+	window_widget = prefs_window_widget(window);
 	present_widget = window_widget;
 	g_unix_signal_add(SIGUSR1, present_requested, NULL);
 	g_signal_connect(window_widget, "destroy",

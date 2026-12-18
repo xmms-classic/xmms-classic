@@ -2,6 +2,7 @@
 
 #include <gdk/gdkkeysyms.h>
 
+#include "prefs_about.h"
 #include "prefs_options.h"
 #include "prefs_plugin.h"
 #include "prefs_vis.h"
@@ -183,6 +184,8 @@ PrefsWindow *prefs_window_new(PrefsClient *client)
 	add_page(window, prefs_options_title_page(window->options),
 		 "title", _("Title"));
 
+	add_page(window, prefs_about_page_new(), "about", _("About"));
+
 	g_signal_connect(window->stack, "notify::visible-child",
 			 G_CALLBACK(stack_switch_page), window);
 	sync_polling(window);
@@ -232,5 +235,11 @@ GtkWidget *prefs_window_widget(PrefsWindow *window)
 void prefs_window_show_vis_page(PrefsWindow *window)
 {
 	gtk_stack_set_visible_child_name(GTK_STACK(window->stack), "vis");
+	sync_polling(window);
+}
+
+void prefs_window_show_about_page(PrefsWindow *window)
+{
+	gtk_stack_set_visible_child_name(GTK_STACK(window->stack), "about");
 	sync_polling(window);
 }

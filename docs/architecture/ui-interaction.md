@@ -396,8 +396,9 @@ out of process as `xmms-prefs`, a control client:
   process
 - the Options, Fonts, and Title pages live in `prefs/prefs_options.c` and use
   `CMD_CONFIG_GET` / `CMD_CONFIG_SET`
-- `xmms-prefs --about` shows the About window (`prefs/prefs_about.c`) in the
-  same Wayland-first client process instead of the X11-pinned core
+- `xmms-prefs --about` opens Preferences on the About page
+  (`prefs/prefs_about.c` builds the page content) in the same Wayland-first
+  client process instead of the X11-pinned core
 
 The core applies known preference keys in `xmms/prefs_config.c` and remains
 the only writer of `~/.xmms/config`. No audio flows through the preferences
