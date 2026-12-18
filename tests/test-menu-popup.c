@@ -33,27 +33,6 @@ static GtkWidget *find_popover(GtkWidget * window)
 	return NULL;
 }
 
-static GtkWidget *find_labeled_item(GtkWidget * widget, const gchar * label)
-{
-	GtkWidget *child, *found;
-
-	if (GTK_IS_LABEL(widget))
-	{
-		const gchar *text = gtk_label_get_text(GTK_LABEL(widget));
-
-		if (text && !strcmp(text, label))
-			return gtk_widget_get_parent(widget);
-	}
-	for (child = gtk_widget_get_first_child(widget); child;
-	     child = gtk_widget_get_next_sibling(child))
-	{
-		found = find_labeled_item(child, label);
-		if (found)
-			return found;
-	}
-	return NULL;
-}
-
 static void assert_on_screen(GtkWidget * popover, const gchar * what)
 {
 	GtkAllocation allocation;
@@ -117,7 +96,8 @@ static void test_popup_stays_on_screen(void)
 
 static void assert_fully_visible(GtkWidget * popover, const gchar * what)
 {
-	GtkWidget *scroller = gtk_popover_get_child(GTK_POPOVER(popover));
+	GtkWidget *scroller = gtk_widget_get_first_child(
+		gtk_popover_get_child(GTK_POPOVER(popover)));
 	GtkAdjustment *adjustment;
 
 	g_assert_nonnull(scroller);
@@ -249,12 +229,12 @@ static void test_submenu_keeps_trigger_visible(void)
 	util_menu_popup(menu, 100, 100);
 	pump();
 	root = find_popover(test_window);
-	trigger = find_labeled_item(root, "Options");
+	trigger = find_button_with_label(root, "Options");
 	g_assert_nonnull(trigger);
 	g_signal_emit_by_name(trigger, "clicked");
 	pump();
 
-	item = find_labeled_item(root, "Preferences");
+	item = find_button_with_label(root, "Preferences");
 	g_assert_nonnull(item);
 	g_assert_true(gtk_widget_get_mapped(item));
 	g_assert_true(gtk_widget_get_mapped(trigger));
@@ -418,7 +398,7 @@ static void test_item_activates_its_action(void)
 
 	popover = find_popover(test_window);
 	g_assert_nonnull(popover);
-	item = find_labeled_item(popover, "Test item");
+	item = find_button_with_label(popover, "Test item");
 	g_assert_nonnull(item);
 	g_assert_true(item != popover);
 

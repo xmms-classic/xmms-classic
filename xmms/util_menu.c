@@ -65,28 +65,11 @@ static gboolean util_menu_cancel_event(GtkEventControllerLegacy *controller,
 	return FALSE;
 }
 
-static void util_menu_watch_children(GtkWidget *widget, GtkWidget *root)
-{
-	GtkWidget *child;
-
-	for (child = gtk_widget_get_first_child(widget); child;
-	     child = gtk_widget_get_next_sibling(child))
-	{
-		if (GTK_IS_POPOVER_MENU(child))
-			util_menu_install_dismissal(child, root);
-		else
-			util_menu_watch_children(child, root);
-	}
-}
-
 GtkEventController *util_menu_install_dismissal(GtkWidget *widget,
 					       GtkWidget *root)
 {
 	GtkEventController *events = gtk_event_controller_legacy_new();
 
-	/* Nested popovers receive input on their own native surfaces. */
-	if (GTK_IS_POPOVER_MENU(widget))
-		util_menu_watch_children(widget, root);
 	gtk_event_controller_set_propagation_phase(events, GTK_PHASE_CAPTURE);
 	g_signal_connect(events, "event", G_CALLBACK(util_menu_cancel_event), root);
 	gtk_widget_add_controller(widget, events);
@@ -153,8 +136,6 @@ void util_menu_present(GtkWidget *parent, GtkWidget *popover,
 	rect.width = 1;
 	rect.height = 1;
 	gtk_popover_set_pointing_to(GTK_POPOVER(popover), &rect);
-	/* GtkPopoverMenu finishes synchronising its separators at default
-	 * priority; wait one idle turn so the popup sizes to the full menu. */
 	g_idle_add_full(G_PRIORITY_DEFAULT_IDLE, util_menu_show_cb,
 			g_object_ref(popover), g_object_unref);
 }
@@ -173,20 +154,12 @@ void util_menu_popup(GMenu *menu, guint x_root, guint y_root)
 					       util_menu_action_group);
 
 	if (util_menu_popover)
-	{
 		g_object_remove_weak_pointer(G_OBJECT(util_menu_popover),
 					     (gpointer *) &util_menu_popover);
-		gtk_widget_unparent(util_menu_popover);
-		util_menu_popover = NULL;
-	}
-	util_menu_popover = gtk_popover_menu_new_from_model_full(
-		G_MENU_MODEL(menu), GTK_POPOVER_MENU_NESTED);
+	util_menu_popup_flyout(&util_menu_popover, G_MENU_MODEL(menu), parent,
+			       util_menu_action_group, x_root, y_root);
 	g_object_add_weak_pointer(G_OBJECT(util_menu_popover),
 				  (gpointer *) &util_menu_popover);
-	gtk_widget_set_parent(util_menu_popover, parent);
-	gtk_popover_set_has_arrow(GTK_POPOVER(util_menu_popover), FALSE);
-	util_menu_install_dismissal(util_menu_popover, util_menu_popover);
-	util_menu_present(parent, util_menu_popover, x_root, y_root);
 }
 
 #ifdef ENABLE_NLS

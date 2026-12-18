@@ -15,6 +15,7 @@ typedef struct
 {
 	GtkWidget parent_instance;
 	GtkWidget *child;
+	GtkWidget *box;
 } UtilFlyoutMenu;
 
 typedef struct
@@ -105,7 +106,13 @@ static void util_flyout_menu_class_init(UtilFlyoutMenuClass *klass)
 
 static void util_flyout_menu_init(UtilFlyoutMenu *self)
 {
-	self->child = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
+	self->box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
+	self->child = gtk_scrolled_window_new();
+	gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(self->child),
+				       GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
+	gtk_scrolled_window_set_propagate_natural_height(
+		GTK_SCROLLED_WINDOW(self->child), TRUE);
+	gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(self->child), self->box);
 	gtk_widget_set_parent(self->child, GTK_WIDGET(self));
 }
 
@@ -125,13 +132,14 @@ GtkWidget *util_flyout_menu_new(GtkWidget **box_out)
 	GtkWidget *menu = g_object_new(util_flyout_menu_get_type(), NULL);
 
 	if (box_out)
-		*box_out = ((UtilFlyoutMenu *) menu)->child;
+		*box_out = ((UtilFlyoutMenu *) menu)->box;
 	return menu;
 }
 
-GtkWidget *util_flyout_menu_item_new(void)
+GtkWidget *util_flyout_menu_item_new(GtkAccessibleRole role)
 {
-	return g_object_new(util_flyout_menu_item_get_type(), NULL);
+	return g_object_new(util_flyout_menu_item_get_type(),
+			    "accessible-role", role, NULL);
 }
 
 void util_flyout_item_set_label(GtkWidget *item, const gchar *label)
@@ -376,10 +384,45 @@ static void util_flyout_action_enabled_changed(GActionGroup *actions,
 	}
 }
 
+void util_flyout_update_state(GtkWidget *button, UtilFlyoutRow *row,
+			      GVariant *state)
+{
+	gboolean checked = row->target ? g_variant_equal(state, row->target) :
+		g_variant_get_boolean(state);
+	const gchar *mark = row->target ? (checked ? "●" : "○") :
+		(checked ? "✓" : "");
+
+	gtk_label_set_text(GTK_LABEL(row->indicator), mark);
+	gtk_accessible_update_state(GTK_ACCESSIBLE(button),
+		GTK_ACCESSIBLE_STATE_CHECKED, checked ?
+		GTK_ACCESSIBLE_TRISTATE_TRUE : GTK_ACCESSIBLE_TRISTATE_FALSE, -1);
+}
+
+static void util_flyout_state_changed(GActionGroup *actions, const gchar *name,
+				       GVariant *state, gpointer data)
+{
+	UtilFlyoutLevel *level = g_object_get_data(G_OBJECT(data),
+						   "xmms-flyout-level");
+
+	for (guint i = 0; i < level->items->len; i++)
+	{
+		GtkWidget *button = g_ptr_array_index(level->items, i);
+		UtilFlyoutRow *row = g_object_get_data(G_OBJECT(button),
+						       "xmms-flyout-row");
+
+		if (row->indicator && !g_strcmp0(name,
+			util_flyout_action_name(actions, row->action_name)))
+			util_flyout_update_state(button, row, state);
+	}
+}
+
 void util_flyout_watch_actions(UtilFlyoutLevel *level)
 {
 	if (!level->actions)
 		return;
+	g_signal_connect_object(level->actions, "action-state-changed",
+				G_CALLBACK(util_flyout_state_changed),
+				level->popover, 0);
 	g_signal_connect_object(G_OBJECT(level->actions),
 				"action-enabled-changed",
 				G_CALLBACK(util_flyout_action_enabled_changed),

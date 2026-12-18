@@ -362,6 +362,52 @@ static void test_multi_level_hover(void)
 	g_object_unref(group);
 }
 
+static void test_main_menu_state(void)
+{
+	GSimpleActionGroup *group = g_simple_action_group_new();
+	GSimpleAction *repeat = g_simple_action_new_stateful(
+		"repeat", NULL, g_variant_new_boolean(TRUE));
+	GSimpleAction *mode = g_simple_action_new_stateful(
+		"mode", G_VARIANT_TYPE_INT32, g_variant_new_int32(1));
+	GMenu *menu = g_menu_new();
+	GMenuItem *item = g_menu_item_new("Repeat", "mw.repeat");
+	GtkWidget *toggle, *radio, *root;
+
+	g_action_map_add_action(G_ACTION_MAP(group), G_ACTION(repeat));
+	g_action_map_add_action(G_ACTION_MAP(group), G_ACTION(mode));
+	g_menu_item_set_attribute(item, "accel", "s", "r");
+	g_menu_append_item(menu, item);
+	g_object_unref(item);
+	item = g_menu_item_new("Scope", NULL);
+	g_menu_item_set_action_and_target(item, "mw.mode", "i", 2);
+	g_menu_append_item(menu, item);
+	g_object_unref(item);
+	util_menu_set_action_group("mw", G_ACTION_GROUP(group));
+	util_menu_popup(menu, 100, 100);
+	pump();
+	root = find_popover_with_label(test_window, "Repeat");
+	g_assert_nonnull(root);
+	toggle = find_button(root, "Repeat");
+	radio = find_button(root, "Scope");
+	gtk_test_accessible_assert_role(toggle, GTK_ACCESSIBLE_ROLE_MENU_ITEM_CHECKBOX);
+	gtk_test_accessible_assert_role(radio, GTK_ACCESSIBLE_ROLE_MENU_ITEM_RADIO);
+	g_assert_true(widget_has_label(toggle, "R"));
+	g_assert_true(widget_has_label(toggle, "✓"));
+	g_assert_true(widget_has_label(radio, "○"));
+	g_simple_action_set_state(repeat, g_variant_new_boolean(FALSE));
+	g_simple_action_set_state(mode, g_variant_new_int32(2));
+	g_assert_false(widget_has_label(toggle, "✓"));
+	g_assert_true(widget_has_label(radio, "●"));
+	gtk_popover_popdown(GTK_POPOVER(root));
+	pump();
+	gtk_widget_unparent(root);
+	util_menu_set_action_group(NULL, NULL);
+	g_object_unref(repeat);
+	g_object_unref(mode);
+	g_object_unref(group);
+	g_object_unref(menu);
+}
+
 int main(int argc, char **argv)
 {
 	g_setenv("GDK_BACKEND", "x11", TRUE);
@@ -379,6 +425,7 @@ int main(int argc, char **argv)
 	g_test_add_func("/menu-flyout/keyboard-navigation",
 			test_keyboard_navigation);
 	g_test_add_func("/menu-flyout/accessibility", test_accessibility);
+	g_test_add_func("/menu-flyout/main-menu-state", test_main_menu_state);
 	g_test_add_func("/menu-flyout/multi-level-hover",
 			test_multi_level_hover);
 	return g_test_run();

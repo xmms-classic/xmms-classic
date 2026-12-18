@@ -65,6 +65,7 @@ static void util_flyout_level_free(gpointer data)
 	UtilFlyoutLevel *level = data;
 
 	util_flyout_cancel_hover(level);
+	g_clear_object(&level->actions);
 	if (level->items)
 		g_ptr_array_unref(level->items);
 	g_free(level);
@@ -202,20 +203,49 @@ static void util_flyout_add_row(UtilFlyoutLevel *level, GtkWidget *row)
 	g_ptr_array_add(level->items, row);
 }
 
+static void util_flyout_add_accel(GtkWidget *content, const gchar *accel)
+{
+	guint key;
+	GdkModifierType mods;
+	gchar *text;
+	GtkWidget *label;
+
+	if (!accel || !gtk_accelerator_parse(accel, &key, &mods))
+		return;
+	text = gtk_accelerator_get_label(key, mods);
+	label = gtk_label_new(text);
+	gtk_widget_add_css_class(label, "dim-label");
+	gtk_box_append(GTK_BOX(content), label);
+	g_free(text);
+}
+
 static GtkWidget *util_flyout_button(UtilFlyoutLevel *level,
 				     const gchar *label,
 				     const gchar *action_name,
-				     GVariant *target, GMenuModel *submenu)
+				     GVariant *target, GMenuModel *submenu,
+				     const gchar *accel)
 {
-	GtkWidget *button = util_flyout_menu_item_new();
+	const gchar *name = util_flyout_action_name(level->actions, action_name);
+	GVariant *state = NULL;
+	GtkAccessibleRole role = GTK_ACCESSIBLE_ROLE_MENU_ITEM;
+	gboolean enabled = TRUE;
+	GtkWidget *button;
 	GtkWidget *content = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 12);
 	GtkWidget *label_widget = gtk_label_new(label);
 	GtkEventController *motion;
 	UtilFlyoutRow *row;
 
+	if (name && level->actions)
+		g_action_group_query_action(level->actions, name, &enabled,
+					    NULL, NULL, NULL, &state);
+	if (state)
+		role = target ? GTK_ACCESSIBLE_ROLE_MENU_ITEM_RADIO :
+				GTK_ACCESSIBLE_ROLE_MENU_ITEM_CHECKBOX;
+	button = util_flyout_menu_item_new(role);
 	gtk_label_set_xalign(GTK_LABEL(label_widget), 0.0);
 	gtk_widget_set_hexpand(label_widget, TRUE);
 	gtk_box_append(GTK_BOX(content), label_widget);
+	util_flyout_add_accel(content, accel);
 	if (submenu)
 		gtk_box_append(GTK_BOX(content),
 			       gtk_image_new_from_icon_name("go-next-symbolic"));
@@ -235,18 +265,17 @@ static GtkWidget *util_flyout_button(UtilFlyoutLevel *level,
 	row->submenu = submenu ? g_object_ref(submenu) : NULL;
 	g_object_set_data_full(G_OBJECT(button), "xmms-flyout-row", row,
 			       util_flyout_row_free);
-	if (action_name && level->actions)
+	if (state)
 	{
-		const gchar *name = util_flyout_action_name(level->actions,
-							    action_name);
-		gboolean enabled = TRUE;
-
-		if (g_action_group_has_action(level->actions, name))
-			enabled = g_action_group_get_action_enabled(
-				level->actions, name);
-		gtk_widget_set_sensitive(button, enabled);
-		util_flyout_item_set_enabled(button, enabled);
+		level->has_indicators = TRUE;
+		row->indicator = gtk_label_new(NULL);
+		gtk_widget_set_size_request(row->indicator, 16, -1);
+		gtk_box_prepend(GTK_BOX(content), row->indicator);
+		util_flyout_update_state(button, row, state);
+		g_variant_unref(state);
 	}
+	gtk_widget_set_sensitive(button, enabled);
+	util_flyout_item_set_enabled(button, enabled);
 	g_signal_connect(button, "clicked",
 			 G_CALLBACK(util_flyout_row_clicked), row);
 	motion = gtk_event_controller_motion_new();
@@ -266,7 +295,7 @@ static void util_flyout_build_model(UtilFlyoutLevel *level, GMenuModel *model)
 	{
 		GMenuModel *section, *submenu;
 		GVariant *label_v, *action_v, *target;
-		gchar *label, *action;
+		gchar *label, *action, *accel = NULL;
 		GtkWidget *button;
 
 		section = g_menu_model_get_item_link(model, i,
@@ -295,8 +324,10 @@ static void util_flyout_build_model(UtilFlyoutLevel *level, GMenuModel *model)
 			g_variant_unref(action_v);
 		target = g_menu_model_get_item_attribute_value(model, i,
 			G_MENU_ATTRIBUTE_TARGET, NULL);
+		g_menu_model_get_item_attribute(model, i, "accel", "s", &accel);
 		button = util_flyout_button(level, label, action, target,
-					    submenu);
+					    submenu, accel);
+		g_free(accel);
 		util_flyout_add_row(level, button);
 		g_free(label);
 		g_free(action);
@@ -332,7 +363,7 @@ static UtilFlyoutLevel *util_flyout_level_new(GMenuModel *model,
 	gtk_popover_set_has_arrow(GTK_POPOVER(level->popover), FALSE);
 	menu = util_flyout_menu_new(&level->box);
 	gtk_popover_set_child(GTK_POPOVER(level->popover), menu);
-	level->actions = actions;
+	level->actions = actions ? g_object_ref(actions) : NULL;
 	level->root = root ? root : level;
 	util_menu_install_dismissal(level->popover, level->root->popover);
 	level->parent = parent;
@@ -344,6 +375,20 @@ static UtilFlyoutLevel *util_flyout_level_new(GMenuModel *model,
 		g_signal_connect(level->popover, "hide",
 				 G_CALLBACK(util_flyout_root_hide), level);
 	util_flyout_build_model(level, model);
+	if (level->has_indicators)
+	{
+		for (guint i = 0; i < level->items->len; i++)
+		{
+			GtkWidget *item = g_ptr_array_index(level->items, i);
+			UtilFlyoutRow *row = g_object_get_data(G_OBJECT(item),
+							       "xmms-flyout-row");
+			GtkWidget *content = gtk_button_get_child(GTK_BUTTON(item));
+
+			if (!row->indicator)
+				gtk_widget_set_margin_start(content, 16 +
+					gtk_box_get_spacing(GTK_BOX(content)));
+		}
+	}
 	util_flyout_install_navigation(level);
 	return level;
 }
@@ -369,6 +414,11 @@ static void util_flyout_open_child(UtilFlyoutLevel *level, GtkWidget *button,
 	gtk_popover_popup(GTK_POPOVER(child->popover));
 }
 
+GtkWidget *util_menu_flyout_new(GMenuModel *model, GActionGroup *actions)
+{
+	return util_flyout_level_new(model, actions, NULL, NULL)->popover;
+}
+
 void util_menu_popup_flyout(GtkWidget **slot, GMenuModel *model,
 			    GtkWidget *parent, GActionGroup *actions,
 			    guint x_root, guint y_root)
@@ -385,8 +435,7 @@ void util_menu_popup_flyout(GtkWidget **slot, GMenuModel *model,
 		gtk_widget_unparent(*slot);
 		*slot = NULL;
 	}
-	root = util_flyout_level_new(model, actions, NULL, NULL);
-	*slot = root->popover;
-	gtk_widget_set_parent(root->popover, parent);
-	util_menu_present(parent, root->popover, x_root, y_root);
+	*slot = util_menu_flyout_new(model, actions);
+	gtk_widget_set_parent(*slot, parent);
+	util_menu_present(parent, *slot, x_root, y_root);
 }

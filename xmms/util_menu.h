@@ -33,6 +33,7 @@ GtkEventController *util_menu_install_dismissal(GtkWidget *widget,
 					       GtkWidget *root);
 void util_menu_present(GtkWidget * parent, GtkWidget * popover,
 		       guint x_root, guint y_root);
+GtkWidget *util_menu_flyout_new(GMenuModel *model, GActionGroup *actions);
 void util_menu_popup_flyout(GtkWidget ** slot, GMenuModel * model,
 			    GtkWidget * parent, GActionGroup * actions,
 			    guint x_root, guint y_root);

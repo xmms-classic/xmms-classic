@@ -20,6 +20,7 @@ typedef struct
 	gchar *action_name;
 	GVariant *target;
 	GMenuModel *submenu;
+	GtkWidget *indicator;
 } UtilFlyoutRow;
 
 struct UtilFlyoutLevel
@@ -36,10 +37,13 @@ struct UtilFlyoutLevel
 	guint hover_tag;
 	gboolean has_rows;
 	gboolean separator_pending;
+	gboolean has_indicators;
 };
 
 GtkWidget *util_flyout_menu_new(GtkWidget **box_out);
-GtkWidget *util_flyout_menu_item_new(void);
+GtkWidget *util_flyout_menu_item_new(GtkAccessibleRole role);
+void util_flyout_update_state(GtkWidget *button, UtilFlyoutRow *row,
+			      GVariant *state);
 void util_flyout_item_set_label(GtkWidget *item, const gchar *label);
 void util_flyout_item_set_submenu(GtkWidget *item, gboolean submenu);
 void util_flyout_item_set_enabled(GtkWidget *item, gboolean enabled);
