@@ -53,7 +53,7 @@ binPROGRAMS_INSTALL = $(INSTALL_PROGRAM)
 PROGRAMS = $(bin_PROGRAMS)
 am_xmms_vis_OBJECTS = main.$(OBJEXT) frame_poll.$(OBJEXT) \
 	vis_host.$(OBJEXT) vis_gl.$(OBJEXT) vis_window.$(OBJEXT) \
-	vis_window_icon.$(OBJEXT)
+	vis_window_icon.$(OBJEXT) vis_keep_awake.$(OBJEXT)
 xmms_vis_OBJECTS = $(am_xmms_vis_OBJECTS)
 xmms_vis_DEPENDENCIES = $(top_builddir)/libxmms/libxmms.la
 DEFAULT_INCLUDES = -I. -I$(srcdir) -I$(top_builddir) -I$(top_builddir)/xmms
@@ -270,7 +270,8 @@ xmms_vis_SOURCES = main.c \
 	vis_host.c vis_host.h \
 	vis_gl.c vis_gl.h \
 	vis_window.c vis_window.h \
-	vis_window_icon.c vis_window_icon.h
+	vis_window_icon.c vis_window_icon.h \
+	vis_keep_awake.c vis_keep_awake.h
 
 EXTRA_DIST = \
 	vis_plugin_gl.c \
@@ -358,6 +359,7 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/vis_gl.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/vis_window.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/vis_window_icon.Po@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/vis_keep_awake.Po@am__quote@
 
 .c.o:
 @am__fastdepCC_TRUE@	if $(COMPILE) -MT $@ -MD -MP -MF "$(DEPDIR)/$*.Tpo" -c -o $@ $<; \

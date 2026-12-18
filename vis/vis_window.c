@@ -3,6 +3,7 @@
 #include <epoxy/gl.h>
 
 #include "vis_gl.h"
+#include "vis_keep_awake.h"
 #include "vis_window_icon.h"
 
 struct VisWindow
@@ -17,9 +18,11 @@ struct VisWindow
 	guint height;
 	gboolean use_gl;
 	gboolean in_render;
+	gboolean keep_awake_requested;
 	gboolean (*render_cb)(gpointer data);
 	gpointer render_data;
 	VisGlBuffer gl;
+	VisKeepAwake *keep_awake;
 };
 
 static void install_background(void)
@@ -50,19 +53,48 @@ static gboolean close_requested(GtkWindow *widget, gpointer data)
 	return TRUE;
 }
 
+static void update_keep_awake(VisWindow *window)
+{
+	gboolean active = window->keep_awake_requested && window->window &&
+			  gtk_window_is_fullscreen(
+				  GTK_WINDOW(window->window));
+
+	vis_keep_awake_set_active(window->keep_awake, active);
+}
+
+static void fullscreen_changed(GObject *object, GParamSpec *pspec,
+			       gpointer data)
+{
+	VisWindow *window = data;
+
+	(void) object;
+	(void) pspec;
+	update_keep_awake(window);
+}
+
 static gboolean key_pressed(GtkEventControllerKey *controller, guint keyval,
 			    guint keycode, GdkModifierType state, gpointer data)
 {
 	VisWindow *window = data;
 	GtkWindow *gtk_window = GTK_WINDOW(window->window);
 	gboolean fullscreen = gtk_window_is_fullscreen(gtk_window);
+	GdkModifierType modifiers =
+		state & gtk_accelerator_get_default_mod_mask();
+	gboolean toggle = keyval == GDK_KEY_F11 ||
+			  ((keyval == GDK_KEY_Return ||
+			    keyval == GDK_KEY_KP_Enter) &&
+			   modifiers == GDK_ALT_MASK);
 
 	(void) controller;
 	(void) keycode;
-	(void) state;
-	if (keyval != GDK_KEY_F11 && keyval != GDK_KEY_Escape)
-		return FALSE;
-	if (keyval == GDK_KEY_Escape && !fullscreen)
+	if (keyval == GDK_KEY_Escape)
+	{
+		if (!fullscreen)
+			return FALSE;
+		gtk_window_unfullscreen(gtk_window);
+		return TRUE;
+	}
+	if (!toggle)
 		return FALSE;
 	if (fullscreen)
 		gtk_window_unfullscreen(gtk_window);
@@ -120,6 +152,7 @@ VisWindow *vis_window_new(GMainLoop *loop, const gchar *title,
 	window->loop = loop;
 	window->width = width ? width : 320;
 	window->height = height ? height : 240;
+	window->keep_awake = vis_keep_awake_new();
 	window->window = gtk_window_new();
 	window->area = gtk_gl_area_new();
 	gtk_gl_area_set_has_depth_buffer(GTK_GL_AREA(window->area), TRUE);
@@ -135,6 +168,8 @@ VisWindow *vis_window_new(GMainLoop *loop, const gchar *title,
 			 window);
 	g_signal_connect(window->window, "close-request",
 			 G_CALLBACK(close_requested), loop);
+	g_signal_connect(window->window, "notify::fullscreened",
+			 G_CALLBACK(fullscreen_changed), window);
 	keys = gtk_event_controller_key_new();
 	g_signal_connect(keys, "key-pressed", G_CALLBACK(key_pressed), window);
 	gtk_widget_add_controller(window->window, keys);
@@ -190,12 +225,21 @@ void vis_window_show(VisWindow *window)
 	gtk_window_present(GTK_WINDOW(window->window));
 }
 
+void vis_window_present(VisWindow *window)
+{
+	if (!window || !window->window)
+		return;
+	gtk_window_unminimize(GTK_WINDOW(window->window));
+	gtk_window_present(GTK_WINDOW(window->window));
+}
+
 void vis_window_free(VisWindow *window)
 {
 	if (!window)
 		return;
 	if (window->window)
 		gtk_window_destroy(GTK_WINDOW(window->window));
+	vis_keep_awake_free(window->keep_awake);
 	vis_gl_clear(&window->gl);
 	g_free(window->icon_path);
 	g_free(window);
@@ -321,4 +365,12 @@ void vis_window_request_render(VisWindow *window)
 	if (!window || !window->use_gl || !window->area)
 		return;
 	gtk_gl_area_queue_render(GTK_GL_AREA(window->area));
+}
+
+void vis_window_request_keep_awake(VisWindow *window, gboolean enabled)
+{
+	if (!window)
+		return;
+	window->keep_awake_requested = enabled;
+	update_keep_awake(window);
 }

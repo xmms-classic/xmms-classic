@@ -3,6 +3,7 @@
 #include "prefs_launch.h"
 
 #include <glib/gstdio.h>
+#include <signal.h>
 
 static gchar *executable_dir(void)
 {
@@ -97,4 +98,10 @@ void prefs_client_show_about(void)
 	if (ctrlsocket_client_registered(ABOUT_CLIENT_IDENTITY))
 		return;
 	spawn_client("--about");
+}
+
+void prefs_client_present_windows(void)
+{
+	ctrlsocket_client_signal(PREFS_CLIENT_IDENTITY, SIGUSR1);
+	ctrlsocket_client_signal(ABOUT_CLIENT_IDENTITY, SIGUSR1);
 }

@@ -27,6 +27,9 @@ typedef struct
 	guint presented_height;
 	guint present_count;
 	gboolean accept;
+	gboolean keep_awake_known;
+	gboolean keep_awake_requested;
+	guint keep_awake_calls;
 } FakeHost;
 
 typedef struct
@@ -72,6 +75,15 @@ static void fake_get_size(gpointer user_data, guint *width, guint *height)
 	*height = fake->height;
 }
 
+static void fake_request_keep_awake(gpointer user_data, gboolean enabled)
+{
+	FakeHost *fake = user_data;
+
+	fake->keep_awake_known = TRUE;
+	fake->keep_awake_requested = enabled;
+	fake->keep_awake_calls++;
+}
+
 static void setup_host(XmmsVisClientHost *host, FakeHost *fake,
 		       guint width, guint height)
 {
@@ -88,6 +100,7 @@ static void setup_host(XmmsVisClientHost *host, FakeHost *fake,
 	host->present_rgba = fake_present;
 	host->get_size = fake_get_size;
 	host->gl_available = FALSE;
+	host->request_keep_awake = fake_request_keep_awake;
 }
 
 static void fill_frame(XmmsVisClientFrame *frame, gint16 *freq,
@@ -398,8 +411,75 @@ static void test_corrupt_asset_fallback(void)
 	run_missing_or_corrupt_fallback(TRUE);
 }
 
+static void test_keep_awake_preference(void)
+{
+	GError *error = NULL;
+	GModule *module = NULL;
+	const XmmsVisClient *info;
+	XmmsVisClientHost host;
+	XmmsVisClientHost old_host;
+	FakeHost fake;
+	XmmsVisClientFrame frame;
+	gint16 freq[XMMS_VIS_CLIENT_FREQ_BINS];
+	gchar *config_dir = g_build_filename(g_get_user_config_dir(),
+					     "xmms-classic", NULL);
+	gchar *path = g_build_filename(config_dir, "santa-dj-keep-awake",
+				       NULL);
+	gchar *contents = NULL;
+	gboolean saved;
+	g_unsetenv("XMMS_DATA_DIR");
+	info = xmms_vis_client_module_open(VIS_CHRISTMAS_TREE_MODULE,
+					   &module, &error);
+	g_assert_no_error(error);
+	g_assert_nonnull(info);
+	memset(freq, 0, sizeof (freq));
+	for (guint i = 0; i < XMMS_VIS_CLIENT_FREQ_BINS; i++)
+		freq[i] = 22000;
+	fill_frame(&frame, freq, TRUE);
+	setup_host(&host, &fake, 320, 240);
+	old_host = host;
+	old_host.size = G_STRUCT_OFFSET(XmmsVisClientHost, request_keep_awake);
+	old_host.request_keep_awake = NULL;
+	g_assert_true(info->init(&old_host));
+	g_assert_false(fake.keep_awake_known);
+	info->render(&frame);
+	info->cleanup();
+	setup_host(&host, &fake, 320, 240);
+	g_assert_true(info->init(&host));
+	g_assert_true(fake.keep_awake_known);
+	g_assert_true(fake.keep_awake_requested);
+	g_assert_cmpuint(fake.keep_awake_calls, ==, 1);
+	g_assert_cmpint(g_mkdir_with_parents(config_dir, 0700), ==, 0);
+	saved = g_file_set_contents(path, "disabled\n", -1, NULL);
+	g_assert_true(saved);
+	g_usleep(300000);
+	info->render(&frame);
+	g_assert_false(fake.keep_awake_requested);
+	saved = g_file_set_contents(path, "enabled\n", -1, NULL);
+	g_assert_true(saved);
+	g_usleep(300000);
+	info->render(&frame);
+	g_assert_true(fake.keep_awake_requested);
+	info->cleanup();
+	g_assert_false(fake.keep_awake_requested);
+	saved = g_file_get_contents(path, &contents, NULL, NULL);
+	g_assert_true(saved);
+	g_free(contents);
+	g_unlink(path);
+	g_rmdir(config_dir);
+	g_free(path);
+	g_free(config_dir);
+	g_module_close(module);
+	g_free(fake.pixels);
+}
+
 int main(int argc, char **argv)
 {
+	gchar *config_root;
+	gint result;
+	config_root = g_dir_make_tmp("xmms-christmas-config-XXXXXX", NULL);
+	g_assert_nonnull(config_root);
+	g_setenv("XDG_CONFIG_HOME", config_root, TRUE);
 	g_test_init(&argc, &argv, NULL);
 	g_test_add_func("/christmas-tree/fallback/cpu-placeholder",
 			test_cpu_placeholder_output);
@@ -411,5 +491,10 @@ int main(int argc, char **argv)
 			test_missing_asset_fallback);
 	g_test_add_func("/christmas-tree/fallback/corrupt-asset",
 			test_corrupt_asset_fallback);
-	return g_test_run();
+	g_test_add_func("/christmas-tree/fallback/keep-awake",
+			test_keep_awake_preference);
+	result = g_test_run();
+	g_rmdir(config_root);
+	g_free(config_root);
+	return result;
 }

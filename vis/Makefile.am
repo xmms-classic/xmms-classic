@@ -7,7 +7,8 @@ xmms_vis_SOURCES = main.c \
 	vis_host.c vis_host.h \
 	vis_gl.c vis_gl.h \
 	vis_window.c vis_window.h \
-	vis_window_icon.c vis_window_icon.h
+	vis_window_icon.c vis_window_icon.h \
+	vis_keep_awake.c vis_keep_awake.h
 
 EXTRA_DIST = \
 	vis_plugin_gl.c \

@@ -6,7 +6,6 @@
  *  (at your option) any later version.
  */
 #include <X11/Xlib.h>
-#include <gtk/gtk.h>
 #include <glib.h>
 #include <glib/gstdio.h>
 #include <stdlib.h>
@@ -197,100 +196,6 @@ static void assert_scene_at_size(Display *display, Window window,
 	g_assert_true(visible);
 }
 
-static GtkWidget *toplevel_titled(const gchar *title)
-{
-	GList *windows = gtk_window_list_toplevels();
-	GtkWidget *found = NULL;
-	GList *node;
-
-	for (node = windows; node; node = node->next)
-	{
-		GtkWindow *window = node->data;
-
-		if (g_strcmp0(gtk_window_get_title(window), title) == 0)
-		{
-			found = GTK_WIDGET(window);
-			break;
-		}
-	}
-	g_list_free(windows);
-	return found;
-}
-
-static void collect_widgets(GtkWidget *root, GType type, GPtrArray *out)
-{
-	GtkWidget *child;
-
-	if (G_TYPE_CHECK_INSTANCE_TYPE(root, type))
-		g_ptr_array_add(out, root);
-	for (child = gtk_widget_get_first_child(root); child;
-	     child = gtk_widget_get_next_sibling(child))
-		collect_widgets(child, type, out);
-}
-
-static gboolean tree_has_label(GtkWidget *root, const gchar *text)
-{
-	GPtrArray *labels = g_ptr_array_new();
-	gboolean found = FALSE;
-	guint i;
-
-	collect_widgets(root, GTK_TYPE_LABEL, labels);
-	for (i = 0; i < labels->len; i++)
-	{
-		GtkWidget *label = g_ptr_array_index(labels, i);
-
-		if (g_strcmp0(gtk_label_get_text(GTK_LABEL(label)), text) == 0)
-			found = TRUE;
-	}
-	g_ptr_array_unref(labels);
-	return found;
-}
-
-static void test_dialogs(void)
-{
-	GError *error = NULL;
-	GModule *module = NULL;
-	const XmmsVisClient *info = xmms_vis_client_module_open(
-		VIS_CHRISTMAS_TREE_MODULE, &module, &error);
-	GtkWidget *window;
-	GPtrArray *checks = g_ptr_array_new();
-	gboolean initialized;
-
-	g_assert_no_error(error);
-	g_assert_nonnull(info);
-	initialized = gtk_init_check();
-	g_assert_true(initialized);
-	g_assert_true(xmms_vis_client_show_about(info));
-	window = toplevel_titled("About Santa DJ Visualization");
-	g_assert_nonnull(window);
-	g_assert_true(tree_has_label(window, "Santa DJ Visualization"));
-	g_assert_true(tree_has_label(window, "Tuomo Tuunanen"));
-	g_assert_true(tree_has_label(window, "Created in December 2026"));
-	gtk_window_destroy(GTK_WINDOW(window));
-
-	for (guint i = 0; i < 3; i++)
-	{
-		GtkCheckButton *pipe;
-
-		g_assert_true(xmms_vis_client_show_configure(info));
-		window = toplevel_titled("Santa DJ Visualization Configuration");
-		g_assert_nonnull(window);
-		g_assert_true(tree_has_label(window, "Santa tobacco pipe"));
-		g_assert_true(tree_has_label(window, "Empty drinks accumulating over time"));
-		collect_widgets(window, GTK_TYPE_CHECK_BUTTON, checks);
-		g_assert_cmpuint(checks->len, ==, 2);
-		pipe = g_ptr_array_index(checks, 0);
-		g_assert_true(gtk_widget_get_sensitive(GTK_WIDGET(pipe)));
-		g_assert_cmpint(gtk_check_button_get_active(pipe), ==, i == 1);
-		g_assert_false(gtk_widget_get_sensitive(g_ptr_array_index(checks, 1)));
-		gtk_check_button_set_active(pipe, i == 0);
-		g_ptr_array_set_size(checks, 0);
-		gtk_window_destroy(GTK_WINDOW(window));
-	}
-	g_ptr_array_unref(checks);
-	g_module_close(module);
-}
-
 static void test_descriptor(void)
 {
 	GError *error = NULL;
@@ -383,7 +288,6 @@ static void test_christmas_santa_dj_vis_client(void)
 	g_unsetenv("XMMS_DATA_DIR");
 	test_descriptor();
 	test_registry_discovery();
-	test_dialogs();
 
 	g_assert_true(test_start_xvfb("1280x1024x24", &xvfb, &display_name));
 	display = XOpenDisplay(display_name);

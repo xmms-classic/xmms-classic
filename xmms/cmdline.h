@@ -29,6 +29,7 @@ struct cmdlineopt {
 	gboolean play, stop, pause, fwd, rew, play_pause;
 	gboolean toggle_shuffle, toggle_repeat, toggle_advance;
 	gboolean enqueue, queue, mainwin, remote, quit;
+	gboolean show_all_windows, show_skinned_windows;
 	char *shuffle, *repeat, *advance;
 	char *previous_session_id;
 };

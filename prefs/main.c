@@ -1,6 +1,7 @@
 #include <gtk/gtk.h>
 #include <glib-unix.h>
 #include <locale.h>
+#include <signal.h>
 #include <string.h>
 #include <sys/socket.h>
 
@@ -19,6 +20,18 @@ static gboolean show_vis_page = FALSE;
 static gboolean show_about = FALSE;
 static guint core_watch = 0;
 static GMainLoop *main_loop;
+static GtkWidget *present_widget;
+
+static gboolean present_requested(gpointer data)
+{
+	(void) data;
+	if (present_widget)
+	{
+		gtk_window_unminimize(GTK_WINDOW(present_widget));
+		gtk_window_present(GTK_WINDOW(present_widget));
+	}
+	return G_SOURCE_CONTINUE;
+}
 
 static gboolean core_gone(gint fd, GIOCondition condition, gpointer data)
 {
@@ -46,6 +59,7 @@ static void window_destroyed(GtkWidget *widget, gpointer data)
 {
 	(void) widget;
 	(void) data;
+	present_widget = NULL;
 	g_main_loop_quit(main_loop);
 }
 
@@ -141,6 +155,8 @@ int main(int argc, char **argv)
 			prefs_window_show_vis_page(window);
 		window_widget = prefs_window_widget(window);
 	}
+	present_widget = window_widget;
+	g_unix_signal_add(SIGUSR1, present_requested, NULL);
 	g_signal_connect(window_widget, "destroy",
 			 G_CALLBACK(window_destroyed), NULL);
 	core_watch = g_unix_fd_add(prefs_client_hold_fd(client),

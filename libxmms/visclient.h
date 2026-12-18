@@ -39,6 +39,7 @@ typedef struct
 	void (*get_size)(gpointer user_data, guint *width, guint *height);
 	gboolean gl_available;
 	gboolean (*make_gl_current)(gpointer user_data);
+	void (*request_keep_awake)(gpointer user_data, gboolean enabled);
 }
 XmmsVisClientHost;
 

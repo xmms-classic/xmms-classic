@@ -14,6 +14,7 @@
 #endif
 
 #include <errno.h>
+#include <signal.h>
 #include <string.h>
 #include <sys/socket.h>
 #include <unistd.h>
@@ -96,6 +97,22 @@ gboolean xmms_ctrl_registry_holds(XmmsCtrlRegistry *registry,
 	return held;
 }
 
+gboolean xmms_ctrl_registry_signal(XmmsCtrlRegistry *registry,
+				   const gchar *identity, gint signo)
+{
+	gpointer value;
+	struct ucred cred;
+	socklen_t len = sizeof (cred);
+	gboolean sent;
+	if (!registry || !identity) return FALSE;
+	g_mutex_lock(&registry->lock);
+	value = g_hash_table_lookup(registry->by_identity, identity);
+	sent = value && getsockopt(registry_fd(value), SOL_SOCKET,
+				   SO_PEERCRED, &cred, &len) == 0 &&
+	       cred.pid > 0 && kill(cred.pid, signo) == 0;
+	g_mutex_unlock(&registry->lock);
+	return sent;
+}
 static gboolean registry_register(XmmsCtrlRegistry *registry, gint fd,
 				  const gchar *identity)
 {

@@ -9,6 +9,7 @@ void ctrlsocket_backend_init(void);
 void ctrlsocket_backend_shutdown(void);
 void ctrlsocket_backend_reap(void);
 gboolean ctrlsocket_client_registered(const gchar *identity);
+gboolean ctrlsocket_client_signal(const gchar *identity, gint signo);
 XmmsCtrlServeResult ctrlsocket_handle_registration(PacketNode *pkt);
 void ctrlsocket_run_extended(PacketNode *pkt);
 

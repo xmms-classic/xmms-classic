@@ -11,5 +11,6 @@
 gboolean prefs_client_registered(void);
 void prefs_client_show(gboolean vis_page);
 void prefs_client_show_about(void);
+void prefs_client_present_windows(void);
 
 #endif

@@ -66,11 +66,17 @@ static void test_preferences_client_lifecycle(void)
 	GPid core = 0;
 	GPid second = 0;
 	GPid about_second = 0;
+	GPid show_second = 0;
 	const gchar *core_arguments[] = { XMMS_BINARY, NULL };
 	const gchar *prefs_arguments[] = { PREFS_BINARY, "-s", "0", NULL };
 	const gchar *about_arguments[] = { PREFS_BINARY, "-s", "0", "--about",
 					   NULL };
+	const gchar *show_skinned_arguments[] = {
+		XMMS_BINARY, "--show-skinned-windows", NULL
+	};
 	Window window;
+	Window prefs_window;
+	Window about_window;
 
 	test_write_config(runtime_directory,
 			  "[xmms]\nplaylist_visible=FALSE\n"
@@ -87,9 +93,15 @@ static void test_preferences_client_lifecycle(void)
 			      NULL, log_path, &core);
 	window = wait_for_window(display, "XMMS");
 	g_assert_cmpuint(window, !=, None);
+	g_assert_cmpuint(test_find_mapped_window(display,
+						 DefaultRootWindow(display),
+						 "XMMS Playlist"), ==, None);
+	g_assert_cmpuint(test_find_mapped_window(display,
+						 DefaultRootWindow(display),
+						 "XMMS Equalizer"), ==, None);
 	xmms_remote_show_prefs_box(0);
-	window = wait_for_window(display, "Preferences");
-	g_assert_cmpuint(window, !=, None);
+	prefs_window = wait_for_window(display, "Preferences");
+	g_assert_cmpuint(prefs_window, !=, None);
 
 	test_spawn_on_display(display_name, prefs_arguments, NULL, NULL, NULL,
 			      NULL, log_path, &second);
@@ -97,13 +109,38 @@ static void test_preferences_client_lifecycle(void)
 	g_spawn_close_pid(second);
 
 	xmms_remote_show_about_box(0);
-	window = wait_for_window(display, "About XMMS Classic");
-	g_assert_cmpuint(window, !=, None);
+	about_window = wait_for_window(display, "About XMMS Classic");
+	g_assert_cmpuint(about_window, !=, None);
 
 	test_spawn_on_display(display_name, about_arguments, NULL, NULL, NULL,
 			      NULL, log_path, &about_second);
 	g_assert_true(child_exits(about_second));
 	g_spawn_close_pid(about_second);
+
+	test_spawn_on_display(display_name, show_skinned_arguments, NULL, NULL,
+			      NULL, NULL, log_path, &show_second);
+	g_assert_true(child_exits(show_second));
+	g_spawn_close_pid(show_second);
+	window = wait_for_window(display, "XMMS Playlist");
+	g_assert_cmpuint(window, !=, None);
+	window = wait_for_window(display, "XMMS Equalizer");
+	g_assert_cmpuint(window, !=, None);
+
+	XUnmapWindow(display, prefs_window);
+	XUnmapWindow(display, about_window);
+	XSync(display, False);
+	g_assert_cmpuint(test_find_mapped_window(display,
+						 DefaultRootWindow(display),
+						 "Preferences"), ==, None);
+	g_assert_cmpuint(test_find_mapped_window(display,
+						 DefaultRootWindow(display),
+						 "About XMMS Classic"), ==,
+			 None);
+	xmms_remote_show_all_windows(0);
+	window = wait_for_window(display, "Preferences");
+	g_assert_cmpuint(window, !=, None);
+	window = wait_for_window(display, "About XMMS Classic");
+	g_assert_cmpuint(window, !=, None);
 
 	test_terminate_child(core);
 	window = wait_for_window_gone(display, "Preferences");

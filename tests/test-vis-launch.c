@@ -1,6 +1,7 @@
 #include <X11/Xlib.h>
 #include <glib.h>
 #include <glib/gstdio.h>
+#include <signal.h>
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
@@ -104,6 +105,22 @@ static void test_vis_host_lifecycle(void)
 			 XMMS_CTRL_VIS_WANT_FREQ);
 	g_assert_cmpuint(pcm_channels, ==, 2);
 	g_assert_cmpuint(freq_channels, ==, 1);
+
+	XUnmapWindow(display, window);
+	XSync(display, False);
+	g_usleep(VIS_WAIT_DELAY_US * 5);
+	g_assert_cmpuint(test_find_mapped_window(display,
+						 DefaultRootWindow(display),
+						 "Vis Fixture"), ==, None);
+	{
+		gint signal_sent = kill(host, SIGUSR1);
+
+		g_assert_cmpint(signal_sent, ==, 0);
+	}
+	window = test_wait_for_window_attempts(display, "Vis Fixture",
+					       VIS_WAIT_ATTEMPTS);
+	g_assert_cmpuint(window, !=, None);
+	g_assert_true(wait_for_colour(display, window, TRUE));
 
 	test_vis_server_set_valid(&server, FALSE);
 	g_assert_true(wait_for_colour(display, window, FALSE));

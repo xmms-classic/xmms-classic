@@ -25,6 +25,8 @@
 
 void mainwin_set_enlarged(gboolean enlarged);
 void mainwin_raise_widget(GtkWidget * widget);
+void mainwin_show_all_windows(void);
+void mainwin_show_skinned_windows(void);
 void player_apply_shade(SkinnedWindow * sw, gboolean shaded);
 void player_paint_bg(SkinnedWindow * sw, cairo_t * cr);
 void mainwin_vis_set_active_vis(gint new_vis);

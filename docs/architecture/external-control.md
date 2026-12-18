@@ -124,7 +124,7 @@ sequenceDiagram
 | --- | --- |
 | Transport | `AF_UNIX` stream socket |
 | Framing | `ClientPktHeader` / `ServerPktHeader` in [`libxmms/ctrlproto.h`](../../libxmms/ctrlproto.h) |
-| Commands | `CMD_PLAY`, `CMD_PAUSE`, playlist ops, volume, EQ, window toggles, quit, playqueue, … |
+| Commands | `CMD_PLAY`, `CMD_PAUSE`, playlist ops, volume, EQ, window toggles, `CMD_SHOW_ALL_WINDOWS`, `CMD_SHOW_SKINNED_WINDOWS`, quit, playqueue, … |
 | Threading | The **reader thread** accepts, parses, answers read-only getters, and may apply playlist edits under the playlist lock; **`check_ctrlsocket()`** applies the remaining mutations on the main/GTK thread from `idle_func` |
 
 Getters and playlist edits may take playlist locks in the reader thread.
@@ -156,6 +156,14 @@ live `Config` value, applies the change to the running player, and writes
 it through `save_config()`, so the core stays the only writer of
 `~/.xmms/config`. Unknown keys (plugin-private sections) still read and
 write the config file directly.
+
+`CMD_SHOW_SKINNED_WINDOWS` shows and presents the player, playlist, and
+equalizer windows. `CMD_SHOW_ALL_WINDOWS` also presents other visible core
+toplevels and sends `SIGUSR1` to running vis hosts and registered Preferences
+and About clients; those clients install a signal source that calls
+`gtk_window_present()` on their main window. Registered client PIDs come from
+`SO_PEERCRED` on the held registration socket, and vis host PIDs come from the
+lifecycle manager.
 
 ### `xmms-prefs`, the preferences control client
 
