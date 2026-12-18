@@ -1,6 +1,6 @@
 # ADR 0010: CoverViewerXP is an in-process General plugin
 
-Status: accepted; amended 2026-12-18 for opt-in LRCLIB retrieval
+Status: accepted; amended 2026-12-18 for opt-in LRCLIB retrieval and Lyricsfile YAML storage
 Date: 2026-12-18
 Decides: the legacy XMMS CoverViewerXP plugin is integrated as an in-process
 GTK 4 General plugin with a classic skinned cover and lyrics window, local
@@ -106,3 +106,39 @@ for optional online lyrics retrieval from LRCLIB (`xmms-classic-a4q`).
 - All other decisions in this ADR stand: in-process GTK 4 C plugin,
   disabled by default, modern private paths and runtime overrides, local
   cover behavior, and no shell-outs or legacy script payloads.
+
+## Amendment 2026-12-18: Lyricsfile YAML storage
+
+This amendment supersedes the storage format and dependency parts of the
+previous amendment (`xmms-classic-a4q`).
+
+- Newly fetched and newly saved lyrics use the Lyricsfile 1.0 YAML format
+  (https://github.com/tranxuanthang/lyricsfile/blob/main/SPECIFICATION.md)
+  stored as `~/.xmms/Lyrics/<artist> - <title>.lyricsfile.yaml`. Existing
+  `.lrc` files stay readable and editable in place; lookup prefers
+  `.lyricsfile.yaml` then `.lrc`, editor saves stay in the opened format,
+  and no silent migration occurs.
+- A valid raw LRCLIB `lyricsfile` is stored verbatim to preserve word
+  timings, metadata, comments, and unknown fields. When it is missing or
+  invalid, a spec-compliant Lyricsfile is generated from
+  `syncedLyrics`/`plainLyrics`. Generated YAML omits invented `end_ms` and
+  `words`, does not synthesize `plain` from `lines`, and writes
+  instrumental results as `metadata.instrumental: true` rather than writing
+  nothing.
+- The viewer renders line-level synced lyrics, untimed `plain` text, or the
+  instrumental state. Word timings and `end_ms` are parsed and preserved
+  but word-by-word highlighting is deferred. The editor edits raw YAML with
+  live validation and refuses to save invalid documents.
+- `libfyaml` becomes a build and runtime dependency alongside `libsoup-3.0`
+  and `json-glib-1.0`, with Debian and Snap packaging updated. Use
+  libfyaml's core document/emitter API with strict validation (UTF-8,
+  single mapping document, exact version `"1.0"`, required metadata,
+  duplicate-key and custom-tag rejection, size and depth limits).
+- The LRCLIB client uses a 10 s timeout, `Accept: application/json`, typed
+  error classification, `Retry-After` reporting, and no automatic retry
+  loop for the single interactive fetch. It keeps the v1 `/api/get` and
+  `/api/search` endpoints.
+- All other decisions in this ADR stand, including the explicit opt-in
+  fetch action, disabled-by-default setting, asynchronous main-context
+  work, overwrite confirmation, editor status reporting, and the rest of
+  the plugin's local behavior.

@@ -58,8 +58,8 @@ _Avoid_: xmms-vis plugin (process name), external visualizer plugin
 
 **CoverViewerXP plugin**:
 The optional in-process General plugin that displays local album art and
-`.lrc` lyrics in a classic skinned window, with opt-in LRCLIB retrieval
-when enabled.
+lyrics in a classic skinned window, with opt-in LRCLIB retrieval when
+enabled.
 _Avoid_: cover plugin, CoverViewer
 
 **Cover directory**:
@@ -67,19 +67,34 @@ The directory where the user keeps album cover images, defaulting to
 `~/.xmms/Covers/`.
 _Avoid_: image directory, album art folder
 
-**Lyrics file**:
-A `.lrc` file under `~/.xmms/Lyrics/` holding timed or untimed lyrics.
+**Lyrics directory**:
+The directory where CoverViewerXP stores local lyrics files, defaulting to
+`~/.xmms/Lyrics/`.
+_Avoid_: lyrics folder, lyric cache
+
+**LRC file**:
+A `.lrc` file in the lyrics directory holding timed or untimed lyrics in
+the legacy line-timestamp format. Existing LRC files remain readable and
+editable.
 _Avoid_: lyrics XML, lyric text, `.lrs` file
+
+**Lyricsfile**:
+A UTF-8 YAML document conforming to the Lyricsfile 1.0 format, stored as a
+`.lyricsfile.yaml` file in the lyrics directory. It holds track metadata,
+synced lines with optional end times and word timings, plain lyrics, and
+an instrumental flag. New stored lyrics use this format.
+_Avoid_: lyrics YAML, LRC YAML, `.lrs` file
 
 **LRCLIB retrieval**:
 The optional, opt-in CoverViewerXP action that fetches lyrics from the
-LRCLIB service over the network and saves them as a normal lyrics file. It
-is disabled by default and runs only on an explicit user request.
+LRCLIB service over the network and saves them as a Lyricsfile. It is
+disabled by default and runs only on an explicit user request.
 _Avoid_: online lyrics sync, automatic lyrics download
 
 **Synced lyrics**:
-Lyrics whose `.lrc` timestamps select and auto-scroll the current line
-during playback. Files without timestamps display as static lyrics.
+Lyrics whose timestamps select and auto-scroll the current line during
+playback, whether from LRC time tags or Lyricsfile `lines`. Files without
+timestamps display as static lyrics.
 _Avoid_: timed lyrics highlighting when referring to the display state
 
 **Skin scale**:
