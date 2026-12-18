@@ -58,6 +58,8 @@ void xmms_remote_get_info(gint session, gint * rate, gint * freq, gint * nch);
 void xmms_remote_main_win_toggle(gint session, gboolean show);
 void xmms_remote_pl_win_toggle(gint session, gboolean show);
 void xmms_remote_eq_win_toggle(gint session, gboolean show);
+void xmms_remote_show_all_windows(gint session);
+void xmms_remote_show_skinned_windows(gint session);
 gboolean xmms_remote_is_main_win(gint session);
 gboolean xmms_remote_is_pl_win(gint session);
 gboolean xmms_remote_is_eq_win(gint session);

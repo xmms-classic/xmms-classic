@@ -209,6 +209,12 @@ require_absent_text packaging/xmms.desktop 'Encoding=' \
 	'does not use the obsolete desktop Encoding key'
 require_text packaging/xmms.desktop 'StartupWMClass=xmms' \
 	'associates XMMS windows with the launcher explicitly'
+require_text packaging/xmms.desktop 'Actions=show-all-windows;show-skinned-windows;' \
+	'exposes launcher window actions'
+require_text packaging/xmms.desktop 'Exec=xmms-classic --show-all-windows' \
+	'wires the Show All Windows launcher action'
+require_text packaging/xmms.desktop 'Exec=xmms-classic --show-skinned-windows' \
+	'wires the Show Skinned Windows launcher action'
 require_text xmms/main.c '"XMMS_Player"' \
 	'keeps the player window name the launcher entry matches'
 require_text xmms/skinnedwin.c '"xmms"' \

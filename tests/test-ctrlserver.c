@@ -1,3 +1,4 @@
+#include <signal.h>
 #include <string.h>
 #include "test-ctrlserver-support.h"
 
@@ -14,6 +15,8 @@ static void test_new_command_numbers_are_frozen(void)
 	g_assert_cmpint(CMD_VIS_FRAME, ==, 68);
 	g_assert_cmpint(CMD_CLIENT_REGISTER, ==, 69);
 	g_assert_cmpint(CMD_CLIENT_UNREGISTER, ==, 70);
+	g_assert_cmpint(CMD_SHOW_ALL_WINDOWS, ==, 71);
+	g_assert_cmpint(CMD_SHOW_SKINNED_WINDOWS, ==, 72);
 }
 
 /* The vis-client category rides the existing plugin commands
@@ -350,6 +353,40 @@ static void test_vis_client_category_round_trip(void)
 	g_ptr_array_unref(fake.plugins);
 }
 
+static volatile sig_atomic_t received_signal;
+
+static void record_signal(int signo)
+{
+	received_signal = signo;
+}
+
+static void test_registry_signal_reaches_client(void)
+{
+	const char identity[] = "preferences";
+	XmmsCtrlBackend backend = { 0 };
+	XmmsCtrlRegistry *registry = xmms_ctrl_registry_new();
+	ServerPktHeader hdr;
+	gpointer reply = NULL;
+	int sv[2];
+
+	received_signal = 0;
+	signal(SIGUSR1, record_signal);
+	open_pair(sv);
+	send_request(sv[0], CMD_CLIENT_REGISTER, identity, sizeof (identity));
+	g_assert_cmpint(xmms_ctrl_serve_one(&backend, registry, sv[1]), ==,
+			XMMS_CTRL_SERVE_KEEP_OPEN);
+	recv_reply(sv[0], &hdr, &reply);
+	g_free(reply);
+	g_assert_true(xmms_ctrl_registry_signal(registry, "preferences",
+						SIGUSR1));
+	g_assert_cmpint(received_signal, ==, SIGUSR1);
+	g_assert_false(xmms_ctrl_registry_signal(registry, "about",
+						 SIGUSR1));
+	close(sv[0]);
+	xmms_ctrl_registry_free(registry);
+	signal(SIGUSR1, SIG_DFL);
+}
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
@@ -375,5 +412,7 @@ int main(int argc, char **argv)
 			test_plugin_configure_and_about);
 	g_test_add_func("/ctrlserver/existing-commands",
 			test_existing_commands_are_not_extended);
+	g_test_add_func("/ctrlserver/registry-signal",
+			test_registry_signal_reaches_client);
 	return g_test_run();
 }

@@ -10,6 +10,7 @@ VisWindow *vis_window_new(GMainLoop *loop, const gchar *title,
 void vis_window_set_icon(VisWindow *window, const gchar *app_id,
 			 const gchar *icon_path);
 void vis_window_show(VisWindow *window);
+void vis_window_present(VisWindow *window);
 void vis_window_free(VisWindow *window);
 
 guint vis_window_width(VisWindow *window);

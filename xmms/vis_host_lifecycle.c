@@ -443,6 +443,19 @@ gboolean vis_host_lifecycle_enabled(const gchar *module_path)
 	return child_with_path(module_path) != NULL;
 }
 
+void vis_host_lifecycle_present_windows(void)
+{
+	GList *node;
+
+	for (node = children; node; node = node->next)
+	{
+		VisHostChild *child = node->data;
+
+		if (child->pid > 0)
+			kill(child->pid, SIGUSR1);
+	}
+}
+
 gboolean vis_host_lifecycle_show_dialog(const gchar *module_path,
 					gboolean about, GError **error)
 {

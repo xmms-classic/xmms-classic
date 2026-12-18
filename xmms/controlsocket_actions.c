@@ -20,6 +20,7 @@
 #include "xmms.h"
 #include "control_backend.h"
 #include "controlsocket_internal.h"
+#include "mainwin_window.h"
 
 extern TButton *mainwin_repeat, *mainwin_shuffle;
 
@@ -189,6 +190,12 @@ gboolean ctrlsocket_run_packet(PacketNode * pkt)
 		case CMD_MAIN_WIN_TOGGLE:
 			tbool = *((gboolean *) data);
 			mainwin_show(!!tbool);
+			break;
+		case CMD_SHOW_ALL_WINDOWS:
+			mainwin_show_all_windows();
+			break;
+		case CMD_SHOW_SKINNED_WINDOWS:
+			mainwin_show_skinned_windows();
 			break;
 		case CMD_SET_EQ:
 			if(pkt->hdr.data_length >= 11 * sizeof(gfloat)) {

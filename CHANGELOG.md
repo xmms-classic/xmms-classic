@@ -20,6 +20,9 @@ for XMMS Classic.
 ## [Unreleased]
 
 ### Added
+- The XMMS Classic launcher entry now offers Show All Windows and Show
+  Skinned Windows context-menu actions, backed by `--show-all-windows` and
+  `--show-skinned-windows`.
 - Santa DJ Visualization now has a "Keep screen awake" option, on by default,
   that prevents the desktop screen saver or blanking while the visualization
   is fullscreen. Turning it off is saved and takes effect immediately.

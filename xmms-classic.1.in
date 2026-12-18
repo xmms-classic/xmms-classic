@@ -8,7 +8,8 @@ xmms-classic \- an audio player for X.
 [\-r] [\-\-rew] [\-p] [\-\-play] [\-u] [\-\-pause] [\-s] [\-\-stop]
 [\-t] [\-\-play\-pause] [\-f] [\-\-fwd] [\-e] [\-\-enqueue] [\-S]
 [\-\-toggle\-shuffle] [\-R] [\-\-toggle\-repeat] [\-A]
-[\-\-toggle\-advance] [\-m] [\-\-show\-main\-window] [\-q] [\-\-quit]
+[\-\-toggle\-advance] [\-m] [\-\-show\-main\-window]
+[\-\-show\-all\-windows] [\-\-show\-skinned\-windows] [\-q] [\-\-quit]
 [\-i \fI<session id>\fP] [\-\-sm-client-id=\fI<session id>\fP] 
 [\-v] [\-\-version] [\fIfilename\fP]...
 .SH DESCRIPTION
@@ -67,6 +68,12 @@ Optional argument SWITCH may be either 'on' or 'off'
 .TP
 .B \-m, \-\-show\-main\-window
 Show the main window.
+.TP
+.B \-\-show\-all\-windows
+Bring all XMMS Classic windows to the front.
+.TP
+.B \-\-show\-skinned\-windows
+Bring the skinned windows to the front.
 .TP
 .B \-i, \-\-sm\-client\-id
 Set session manager identification.

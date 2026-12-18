@@ -36,6 +36,45 @@ void mainwin_raise_widget(GtkWidget * widget)
 			     GDK_SURFACE_XID(surface));
 }
 
+static void present_skinned_windows(void)
+{
+	mainwin_show(TRUE);
+	playlistwin_show(TRUE);
+	equalizerwin_show(TRUE);
+	if (mainwin)
+		gtk_window_present(GTK_WINDOW(mainwin));
+	if (playlistwin)
+		gtk_window_present(GTK_WINDOW(playlistwin));
+	if (equalizerwin)
+		gtk_window_present(GTK_WINDOW(equalizerwin));
+}
+
+void mainwin_show_skinned_windows(void)
+{
+	present_skinned_windows();
+}
+
+void mainwin_show_all_windows(void)
+{
+	GList *windows = gtk_window_list_toplevels();
+	GList *node;
+
+	present_skinned_windows();
+	for (node = windows; node; node = node->next)
+	{
+		GtkWidget *window = node->data;
+
+		if (window == mainwin || window == playlistwin ||
+		    window == equalizerwin)
+			continue;
+		if (gtk_widget_get_visible(window))
+			gtk_window_present(GTK_WINDOW(window));
+	}
+	g_list_free(windows);
+	vis_host_lifecycle_present_windows();
+	prefs_client_present_windows();
+}
+
 void mainwin_set_enlarged(gboolean enlarged)
 {
 	gint scale;

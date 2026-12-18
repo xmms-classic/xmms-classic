@@ -461,6 +461,14 @@ gboolean ctrlsocket_client_registered(const gchar *identity)
 	return xmms_ctrl_registry_holds(ctrl_registry, identity);
 }
 
+gboolean ctrlsocket_client_signal(const gchar *identity, gint signo)
+{
+	if (!ctrl_registry)
+		return FALSE;
+	xmms_ctrl_registry_reap(ctrl_registry);
+	return xmms_ctrl_registry_signal(ctrl_registry, identity, signo);
+}
+
 static XmmsCtrlServeResult dispatch(PacketNode *pkt)
 {
 	return xmms_ctrl_handle_packet(ctrlsocket_backend(), ctrl_registry,

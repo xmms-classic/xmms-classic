@@ -1037,10 +1037,18 @@ Options:
                                 SWITCH may be either 'on' or 'off'
 
   -m, --show-main-window        Show the main window.
+  --show-all-windows            Bring all XMMS Classic windows to the front.
+  --show-skinned-windows        Bring the skinned windows to the front.
   -i, --sm-client-id            Previous session ID
   -v, --version                 Print version number and exit.
   -q, --quit                    Close remote session.
 ```
+
+The launcher context menu also exposes **Show All Windows** and **Show
+Skinned Windows** actions. Show All Windows brings the three skinned windows,
+open visualizations, CoverViewerXP, and open Preferences or About windows to
+the front. Show Skinned Windows only brings the player, playlist, and
+equalizer windows to the front.
 
 > ℹ️ The original `Report bugs to http://bugs.xmms.org` line is no longer valid.
 > For this fork, please report bugs at

@@ -1,5 +1,7 @@
 #include <gtk/gtk.h>
+#include <glib-unix.h>
 #include <locale.h>
+#include <signal.h>
 #include <string.h>
 
 #include "config.h"
@@ -42,6 +44,15 @@ static gint interval_ms = 0;
 static gchar *plugin_path = NULL;
 static gboolean action_configure = FALSE;
 static gboolean action_about = FALSE;
+
+static gboolean present_requested(gpointer data)
+{
+	VisApp *app = data;
+
+	if (app && app->window)
+		vis_window_present(app->window);
+	return G_SOURCE_CONTINUE;
+}
 
 static void fill_client_frame(XmmsVisClientFrame *frame,
 			      const XmmsCtrlVisFrame *wire)
@@ -289,6 +300,7 @@ int main(int argc, char **argv)
 	setlocale(LC_ALL, "");
 	bindtextdomain(PACKAGE, XMMS_LOCALE_DIR);
 	textdomain(PACKAGE);
+	g_unix_signal_add(SIGUSR1, present_requested, &app);
 
 	context = g_option_context_new(NULL);
 	g_option_context_add_main_entries(context, entries, NULL);

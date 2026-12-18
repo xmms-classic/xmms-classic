@@ -146,6 +146,16 @@ void xmms_remote_main_win_toggle(int session, gboolean show)
 	xmms_ctrl_client_send_boolean(session, CMD_MAIN_WIN_TOGGLE, show);
 }
 
+void xmms_remote_show_all_windows(int session)
+{
+	xmms_ctrl_client_cmd(session, CMD_SHOW_ALL_WINDOWS);
+}
+
+void xmms_remote_show_skinned_windows(int session)
+{
+	xmms_ctrl_client_cmd(session, CMD_SHOW_SKINNED_WINDOWS);
+}
+
 gboolean xmms_remote_is_main_win(int session)
 {
 	return xmms_ctrl_client_get_gboolean(session, CMD_IS_MAIN_WIN);

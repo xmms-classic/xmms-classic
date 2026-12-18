@@ -20,6 +20,12 @@
 
 #include "main_internal.h"
 
+enum
+{
+	OPT_SHOW_ALL_WINDOWS = 1000,
+	OPT_SHOW_SKINNED_WINDOWS
+};
+
 static struct option long_options[] =
 {
 	{"help", 0, NULL, 'h'},
@@ -36,6 +42,8 @@ static struct option long_options[] =
 	{"toggle-repeat", 2, NULL, 'R'},
 	{"toggle-advance", 2, NULL, 'A'},
 	{"show-main-window", 0, NULL, 'm'},
+	{"show-all-windows", 0, NULL, OPT_SHOW_ALL_WINDOWS},
+	{"show-skinned-windows", 0, NULL, OPT_SHOW_SKINNED_WINDOWS},
 	{"version", 0, NULL, 'v'},
 	{"quit", 0, NULL, 'q'},
 	{"sm-client-id", 1, NULL, 'i'},
@@ -77,6 +85,10 @@ void display_usage(void)
 	fprintf(stderr, _("SWITCH may be either 'on' or 'off'\n"));
 	fprintf(stderr, "\n  -m, --show-main-window	");
 	fprintf(stderr, _("Show the main window."));
+	fprintf(stderr, "\n  --show-all-windows		");
+	fprintf(stderr, _("Bring all XMMS Classic windows to the front."));
+	fprintf(stderr, "\n  --show-skinned-windows	");
+	fprintf(stderr, _("Bring the skinned windows to the front."));
 	fprintf(stderr, "\n  -i, --sm-client-id		");
 	fprintf(stderr, _("Previous session ID"));
 	fprintf(stderr, "\n  -v, --version			");
@@ -143,6 +155,12 @@ void parse_cmd_line(int argc, char **argv, struct cmdlineopt *opt)
 				break;
 			case 'm':
 				opt->mainwin = TRUE;
+				break;
+			case OPT_SHOW_ALL_WINDOWS:
+				opt->show_all_windows = TRUE;
+				break;
+			case OPT_SHOW_SKINNED_WINDOWS:
+				opt->show_skinned_windows = TRUE;
 				break;
 			case 'e':
 				opt->enqueue = TRUE;
@@ -301,6 +319,10 @@ void handle_cmd_line_options(struct cmdlineopt *opt, gboolean remote)
 	}
 	if (opt->mainwin)
 		xmms_remote_main_win_toggle(opt->session, TRUE);
+	if (opt->show_all_windows)
+		xmms_remote_show_all_windows(opt->session);
+	if (opt->show_skinned_windows)
+		xmms_remote_show_skinned_windows(opt->session);
 	if (opt->quit)
 		xmms_remote_quit(opt->session);
 }

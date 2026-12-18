@@ -225,6 +225,14 @@ void vis_window_show(VisWindow *window)
 	gtk_window_present(GTK_WINDOW(window->window));
 }
 
+void vis_window_present(VisWindow *window)
+{
+	if (!window || !window->window)
+		return;
+	gtk_window_unminimize(GTK_WINDOW(window->window));
+	gtk_window_present(GTK_WINDOW(window->window));
+}
+
 void vis_window_free(VisWindow *window)
 {
 	if (!window)

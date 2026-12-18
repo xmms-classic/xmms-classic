@@ -144,6 +144,12 @@ grep -q '^Name=XMMS Classic$' "$desktop" || fail "desktop entry Name is not XMMS
 grep -q '^Icon=xmms-classic$' "$desktop" || fail "desktop entry Icon is not xmms-classic"
 grep -q '^StartupWMClass=xmms$' "$desktop" ||
 	fail "desktop entry does not associate the launcher with the xmms window class"
+grep -q '^Actions=show-all-windows;show-skinned-windows;$' "$desktop" ||
+	fail "desktop entry has no window actions"
+grep -q '^Exec=xmms-classic --show-all-windows$' "$desktop" ||
+	fail "desktop entry does not wire Show All Windows"
+grep -q '^Exec=xmms-classic --show-skinned-windows$' "$desktop" ||
+	fail "desktop entry does not wire Show Skinned Windows"
 grep -q '^Type=Application$' "$desktop" || fail "desktop entry is not Type=Application"
 grep -q '^Terminal=false$' "$desktop" || fail "desktop entry does not set Terminal=false"
 grep -q '^Categories=AudioVideo;Audio;Player;' "$desktop" ||

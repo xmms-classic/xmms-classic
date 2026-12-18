@@ -10,3 +10,12 @@ Categories=AudioVideo;Audio;Player;
 MimeType=audio/mpeg;audio/x-mpeg;audio/x-mp3;audio/x-wav;audio/x-scpls;audio/x-mpegurl;audio/mpegurl;application/ogg;audio/ogg;
 StartupNotify=false
 StartupWMClass=xmms
+Actions=show-all-windows;show-skinned-windows;
+
+[Desktop Action show-all-windows]
+Name=Show All Windows
+Exec=xmms-classic --show-all-windows
+
+[Desktop Action show-skinned-windows]
+Name=Show Skinned Windows
+Exec=xmms-classic --show-skinned-windows
