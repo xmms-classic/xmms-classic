@@ -19,6 +19,11 @@ for XMMS Classic.
 
 ## [Unreleased]
 
+### Fixed
+- The snap now stages the Breeze cursor theme and mirrors the desktop's GTK
+  and GSettings cursor configuration, so Kubuntu and other KDE Plasma desktops
+  keep their host pointer theme and size inside XMMS Classic windows.
+
 ## [0.1.7] - 2026-12-18
 
 ### Fixed

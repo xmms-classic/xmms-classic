@@ -74,6 +74,10 @@ for entry in \
 	usr/share/glib-2.0/schemas/gschemas.compiled \
 	usr/share/glib-2.0/schemas/org.gnome.desktop.interface.gschema.xml \
 	usr/share/themes/Yaru-purple-dark/gtk-4.0/gtk.css \
+	usr/share/icons/breeze_cursors/cursors/default \
+	usr/share/icons/breeze_cursors/index.theme \
+	usr/share/icons/Breeze_Light/cursors/default \
+	usr/share/icons/Breeze_Light/index.theme \
 	usr/share/fonts/X11/misc/fonts.dir \
 	usr/share/fonts/X11/misc/fonts.alias \
 	meta/gui/xmms-classic.desktop \
@@ -148,9 +152,15 @@ grep -Fq 'export XMMS_VIS_GSK_RENDERER="${XMMS_VIS_GSK_RENDERER:-gl}"' "$launche
 	fail "the launcher does not default visualization windows to GL"
 grep -Fq 'XMMS_USER_DIR="$SNAP_USER_COMMON/.xmms"' "$launcher" ||
 	fail "the launcher does not point XMMS at the snap common state directory"
-if grep -Fq 'SNAP_REAL_HOME' "$launcher"; then
-	fail "the launcher accesses the host home directory"
+if grep -Eq 'SNAP_REAL_HOME.*\.xmms|\$HOME/\.xmms' "$launcher"; then
+	fail "the launcher accesses host ~/.xmms"
 fi
+grep -Fq 'export XDG_CONFIG_HOME="$SNAP_USER_DATA/.config"' "$launcher" ||
+	fail "the launcher does not point XDG_CONFIG_HOME at the snap user config"
+grep -Fq 'ln -s "$SNAP_REAL_HOME/.config/dconf/user" "$XDG_CONFIG_HOME/dconf/user"' "$launcher" ||
+	fail "the launcher does not mirror host GSettings for cursor settings"
+grep -Fq 'ln -s "$SNAP_REAL_HOME/.config/gtk-4.0/settings.ini" "$XDG_CONFIG_HOME/gtk-4.0/settings.ini"' "$launcher" ||
+	fail "the launcher does not mirror host GTK 4 settings for cursor settings"
 grep -q 'GIO_MODULE_DIR=' "$launcher" ||
 	fail "the launcher lost the staged GIO module directory"
 grep -q 'XMMS_SOCKET_ABSTRACT=1' "$launcher" ||
