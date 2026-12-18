@@ -109,9 +109,10 @@ make check-snap
 `make appimage` builds a self-contained amd64 AppImage from the source archive
 on an Ubuntu 24.04 host, or inside an `ubuntu:24.04` container with podman or
 docker elsewhere. `make check-appimage` verifies the exact artifact name,
-type-2 AppImage header, bundled plugins, fonts, and runtime libraries, the
-desktop entry, relocatable path overrides, and `AppRun --version`. It carries no
-self-update metadata.
+type-2 AppImage header, bundled plugins, fonts, runtime libraries, the
+PulseAudio ALSA plugin and its conditional default routing, staged `unzip`,
+the desktop entry, relocatable path overrides, and `AppRun --version`. It
+carries no self-update metadata.
 
 `make snap` runs `snapcraft pack --destructive-mode` on an Ubuntu 24.04 host;
 on a different Ubuntu release it builds inside an `ubuntu:24.04` container
@@ -179,7 +180,8 @@ Before publishing the draft:
 3. download the source archive and verify `SHA256SUMS`;
 4. install and smoke-test the Ubuntu 24.04 package pair on Ubuntu 24.04;
 5. run the AppImage (`./xmms-classic_<version>_amd64.AppImage --version`) and
-   smoke-test it;
+   smoke-test it, including audio playback on a PulseAudio/PipeWire host and
+   loading a zipped `.wsz` skin;
 6. sideload the snap (`sudo snap install --dangerous
    xmms-classic_<version>_amd64.snap`) and smoke-test it, including audio
    playback through the `audio-playback` PulseAudio socket; and

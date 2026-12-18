@@ -75,8 +75,9 @@ its dependency is missing:
 - OpenGL enables the OpenGL spectrum analyzer.
 
 At run time the player needs an X11 display, which on Wayland means XWayland.
-Zipped skins need `unzip`, tar skins need `tar`, and the default bitmap fonts
-come from the `xfonts-base` package on Debian-based systems.
+Zipped skins need `unzip` (bundled by the snap and AppImage), tar skins need
+`tar`, and the default bitmap fonts come from the `xfonts-base` package on
+Debian-based systems.
 
 On Debian, Ubuntu and Linux Mint this installs all of it:
 
@@ -182,8 +183,10 @@ make check-appimage
 ```
 
 The AppImage bundles the player's GTK 4 runtime libraries, plugins, fonts,
-environment data and relocatable path handling; it carries no self-update
-metadata.
+environment data, the PulseAudio ALSA plugin, `unzip`, and relocatable path
+handling; it carries no self-update metadata. When a PulseAudio-compatible
+server is available, it routes the default ALSA PCM and control device through
+it; otherwise it keeps the normal ALSA default.
 
 ## Usage
 
