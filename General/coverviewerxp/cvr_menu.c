@@ -123,13 +123,14 @@ static void run_action(CvrState *st, MenuActionKind kind)
 static void menu_button_cb(GtkButton *button, gpointer data)
 {
 	MenuAction *action = data;
+	CvrState *st = action->st;
+	MenuActionKind kind = action->kind;
 	GtkWidget *widget = GTK_WIDGET(button);
 	GtkWidget *ancestor = gtk_widget_get_ancestor(widget, GTK_TYPE_POPOVER);
 
-	(void) action;
+	run_action(st, kind);
 	if (ancestor)
 		gtk_popover_popdown(GTK_POPOVER(ancestor));
-	run_action(((MenuAction *) data)->st, ((MenuAction *) data)->kind);
 }
 
 static void add_item(GtkWidget *box, CvrState *st, const gchar *label,

@@ -208,6 +208,7 @@ EXTRA_DIST = \
 	tools/build-site.sh \
 	tools/check-appimage.sh \
 	tools/check-release-version.sh \
+	tools/collect-coverviewerxp-crash.sh \
 	tools/check-snap.sh \
 	tools/cppcheck-suppressions.txt \
 	tools/check-comment-ratio.py \
