@@ -19,6 +19,8 @@ for XMMS Classic.
 
 ## [Unreleased]
 
+## [0.1.7] - 2026-12-18
+
 ### Fixed
 - The documented global keyboard shortcuts and main-window menu
   accelerators now work when the playlist or equalizer window has focus,
