@@ -289,7 +289,7 @@ test-vis-host-early-exit: $(srcdir)/test-vis-host-early-exit.c $(top_srcdir)/xmm
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-vis-host-early-exit.c $(top_srcdir)/xmms/vis_host_lifecycle.c $(top_srcdir)/libxmms/configfile.c $(LDLIBS)
 
 test-vis-keep-awake: override CPPFLAGS += -DHAVE_CONFIG_H
-test-vis-keep-awake: $(srcdir)/test-vis-keep-awake.c $(srcdir)/vis-mock-service.c $(srcdir)/vis-mock-service.h $(top_srcdir)/vis/vis_keep_awake.c $(top_srcdir)/vis/vis_keep_awake.h $(top_srcdir)/xmms/i18n.h
+test-vis-keep-awake: $(srcdir)/test-vis-keep-awake.c $(srcdir)/vis-mock-service.c $(srcdir)/vis-mock-service.h $(top_srcdir)/vis/vis_keep_awake.c $(top_srcdir)/vis/vis_keep_awake.h $(top_builddir)/xmms/i18n.h
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-vis-keep-awake.c $(srcdir)/vis-mock-service.c $(top_srcdir)/vis/vis_keep_awake.c $(LDLIBS) -lgio-2.0
 
 test-vis-opengl: override CPPFLAGS += -DHAVE_CONFIG_H
