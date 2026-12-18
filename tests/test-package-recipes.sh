@@ -484,8 +484,8 @@ require_text tools/check-snap.sh 'usr/lib/xmms/General/libcoverviewerxp.so' \
 	'gates the CoverViewerXP plugin in the snap payload'
 require_text tools/check-appimage.sh 'usr/lib/xmms/General/libcoverviewerxp.so' \
 	'gates the CoverViewerXP plugin in the AppImage payload'
-require_text prefs/prefs_about.c 'CoverViewerXP Plugin:' \
-	'credits CoverViewerXP in the About window'
+require_text prefs/prefs_about.c 'CONTRIBUTORS_URL' \
+	'links the About window to CONTRIBUTORS.md'
 require_text CONTRIBUTORS.md 'Eric "Caligari" Villani' \
 	'credits the CoverViewerXP upstream author in CONTRIBUTORS.md'
 require_text Makefile.am 'tools/build-snap.sh' \
