@@ -3,7 +3,7 @@
 <head>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
-	<title>XMMS Classic – a preservation fork of XMMS 1.2.11</title>
+	<title>XMMS Classic | A skinnable music player for Linux</title>
 	<meta name="description" content="XMMS Classic builds XMMS 1.2.11, the last upstream release from 2007, on GTK 4, so the classic skinnable audio player keeps working on current Linux systems. Linux packages are available from the Snap Store and GitHub Releases.">
 	<meta name="color-scheme" content="dark">
 	<meta name="theme-color" content="#0f0f0f">
@@ -32,6 +32,7 @@
 		</a>
 		<nav aria-label="Sections">
 			<ul>
+				<li><a href="#update">Update</a></li>
 				<li><a href="#features">Features</a></li>
 				<li><a href="#build">Build</a></li>
 				<li><a href="#usage">Usage</a></li>
@@ -46,8 +47,9 @@
 <main id="main">
 	<section class="hero wrap" aria-labelledby="title">
 		<p class="lcd status">
-			<span class="lcd__label">Status</span>
-			<span>In early development. Linux packages are available.</span>
+			<span class="lcd__label">0.1.6</span>
+			<a href="#update">Flickering or black menus? Update your Snap</a>
+			<a href="https://github.com/xmms-classic/xmms-classic/discussions/133">Read the announcement</a>
 		</p>
 
 		<h1 id="title">
@@ -55,12 +57,10 @@
 			<span>XMMS Classic</span>
 		</h1>
 
-		<p class="tagline">A preservation fork of XMMS 1.2.11 for modern Linux systems.</p>
+		<p class="tagline">The classic skinnable music player for Linux.</p>
 
-		<p class="intro">XMMS (X Multimedia System) is a lightweight, skinnable audio player with a
-		plugin architecture. XMMS Classic builds the last upstream release, XMMS 1.2.11 from 2007,
-		on GTK 4 and GLib 2 in place of the original GTK1, so the classic player keeps working on
-		current systems.</p>
+		<p class="intro">Use your favorite Winamp skins with the familiar XMMS playlist and
+		equalizer. This update to XMMS 1.2.11 is in early development.</p>
 
 		<div class="downloads">
 			<a class="store-badge" href="https://snapcraft.io/xmms-classic">
@@ -77,10 +77,46 @@
 			</a>
 		</div>
 
-		<div class="actions">
-			<a class="btn btn--primary" href="#build">Build from source</a>
-			<a class="btn" href="https://github.com/xmms-classic/xmms-classic">Source on GitHub</a>
-		</div>
+		<section id="update" aria-labelledby="update-title">
+			<div class="plate section__head">
+				<h2 id="update-title">Recent fixes in 0.1.1 to 0.1.6</h2>
+			</div>
+			<div class="update-grid">
+				<ul class="features">
+					<li>Snap menus no longer flicker or turn black.</li>
+					<li>The Snap now follows your desktop's dark mode setting.</li>
+					<li>Playlist menus stay open when you release the right mouse button.</li>
+					<li>The Snap loads <code>.wsz</code> and <code>.zip</code> skins without extra setup.</li>
+				</ul>
+				<div>
+					<h3>Update your Snap</h3>
+					<p>Close XMMS Classic and run this in a terminal:</p>
+					<pre class="well code"><code>sudo snap refresh xmms-classic</code></pre>
+					<p>This installs the newest release.</p>
+				</div>
+			</div>
+			<div class="faq">
+				<details class="well">
+					<summary>More fixes for menus, audio, skins and visualizations</summary>
+					<ul class="features">
+						<li>Submenus open beside the item you selected, even several levels deep.</li>
+						<li>Menus now show shortcuts and which options are on. You can scroll through long menus.</li>
+						<li>Other windows and remote controls stay responsive while the player processes a command.</li>
+						<li>The AppImage loads zipped <code>.wsz</code> skins without extra setup.</li>
+						<li>AppImage sound now works with PulseAudio and PipeWire. ALSA still works too.</li>
+						<li>In development builds, you can start Christmas Tree from Preferences without copying files first.</li>
+						<li>Santa DJ's drink caps no longer overlap.</li>
+						<li>When you turn on Santa DJ's pipe, you'll see smoke and a glowing ember.</li>
+						<li>Santa DJ runs smoothly again in large windows in the Snap.</li>
+						<li>The About window now credits CoverViewerXP under XMMS 1.2.11.</li>
+					</ul>
+				</details>
+			</div>
+			<div class="actions">
+				<a class="btn btn--primary" href="https://github.com/xmms-classic/xmms-classic/discussions/133">Discuss the fixes</a>
+				<a class="btn" href="https://github.com/xmms-classic/xmms-classic/releases/tag/v0.1.6">0.1.6 downloads and notes</a>
+			</div>
+		</section>
 
 		<dl class="readout">
 			<div class="well">
