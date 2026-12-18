@@ -8,25 +8,12 @@
 #include "flyout_menu.h"
 #include "util_menu.h"
 
-/*
- * GtkPopoverMenu stacks submenus inside one popover; cascading sibling
- * flyouts need this renderer, kept to the same menu semantics.
- */
-
 void util_flyout_cancel_hover(UtilFlyoutLevel *level)
 {
 	if (level->hover_tag)
 		g_source_remove(level->hover_tag);
 	level->hover_tag = 0;
 	level->hover_button = NULL;
-}
-
-static void util_flyout_cancel_timers(UtilFlyoutLevel *level)
-{
-	util_flyout_cancel_hover(level);
-	util_flyout_cancel_leave(level);
-	if (level->child)
-		util_flyout_cancel_timers(level->child);
 }
 
 static gboolean util_flyout_level_has_focus(UtilFlyoutLevel *level,
@@ -56,7 +43,7 @@ void util_flyout_close_child(UtilFlyoutLevel *level)
 	if (root)
 		focus = gtk_root_get_focus(root);
 	restore_focus = util_flyout_level_has_focus(child, focus);
-	util_flyout_cancel_timers(child);
+	util_flyout_cancel_hover(child);
 	util_flyout_close_child(child);
 	if (trigger)
 		util_flyout_item_set_expanded(trigger, FALSE);
@@ -68,8 +55,7 @@ void util_flyout_close_child(UtilFlyoutLevel *level)
 
 void util_flyout_dismiss(UtilFlyoutLevel *root)
 {
-	root->pointer_inside = FALSE;
-	util_flyout_cancel_timers(root);
+	util_flyout_cancel_hover(root);
 	util_flyout_close_child(root);
 	gtk_popover_popdown(GTK_POPOVER(root->popover));
 }
@@ -79,7 +65,6 @@ static void util_flyout_level_free(gpointer data)
 	UtilFlyoutLevel *level = data;
 
 	util_flyout_cancel_hover(level);
-	util_flyout_cancel_leave(level);
 	if (level->items)
 		g_ptr_array_unref(level->items);
 	g_free(level);
@@ -90,8 +75,7 @@ static void util_flyout_root_hide(GtkWidget *widget, gpointer data)
 	UtilFlyoutLevel *root = data;
 
 	(void) widget;
-	root->pointer_inside = FALSE;
-	util_flyout_cancel_timers(root);
+	util_flyout_cancel_hover(root);
 	util_flyout_close_child(root);
 }
 
@@ -346,12 +330,11 @@ static UtilFlyoutLevel *util_flyout_level_new(GMenuModel *model,
 
 	level->popover = gtk_popover_new();
 	gtk_popover_set_has_arrow(GTK_POPOVER(level->popover), FALSE);
-	if (parent)
-		gtk_popover_set_autohide(GTK_POPOVER(level->popover), FALSE);
 	menu = util_flyout_menu_new(&level->box);
 	gtk_popover_set_child(GTK_POPOVER(level->popover), menu);
 	level->actions = actions;
 	level->root = root ? root : level;
+	util_menu_install_dismissal(level->popover, level->root->popover);
 	level->parent = parent;
 	level->items = g_ptr_array_new();
 	g_object_set_data_full(G_OBJECT(level->popover), "xmms-flyout-level",

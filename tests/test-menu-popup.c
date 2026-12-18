@@ -240,7 +240,6 @@ static void test_submenu_keeps_trigger_visible(void)
 {
 	GMenu *menu = g_menu_new(), *branch = g_menu_new();
 	GtkWidget *root, *trigger, *item;
-	GtkEventController *motion;
 	gint i;
 
 	for (i = 0; i < 8; i++)
@@ -252,13 +251,8 @@ static void test_submenu_keeps_trigger_visible(void)
 	root = find_popover(test_window);
 	trigger = find_labeled_item(root, "Options");
 	g_assert_nonnull(trigger);
-	motion = find_motion_controller(root);
-	g_assert_nonnull(motion);
-	g_signal_emit_by_name(motion, "enter", 10.0, 10.0);
 	g_signal_emit_by_name(trigger, "clicked");
-	g_signal_emit_by_name(motion, "leave");
-	for (i = 0; i < 5; i++)
-		pump();
+	pump();
 
 	item = find_labeled_item(root, "Preferences");
 	g_assert_nonnull(item);

@@ -25,11 +25,12 @@
 #include "i18n.h"
 
 #define UTIL_MENU_HOVER_DELAY_MS 200
-#define UTIL_MENU_LEAVE_DELAY_MS 250
 
 void util_move_popup_window(GtkWidget *window, gint x, gint y);
 void util_show_popup_window_at(GtkWidget *window, gint x, gint y);
 void util_menu_popup(GMenu * menu, guint x_root, guint y_root);
+GtkEventController *util_menu_install_dismissal(GtkWidget *widget,
+					       GtkWidget *root);
 void util_menu_present(GtkWidget * parent, GtkWidget * popover,
 		       guint x_root, guint y_root);
 void util_menu_popup_flyout(GtkWidget ** slot, GMenuModel * model,

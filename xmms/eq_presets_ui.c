@@ -19,6 +19,7 @@
 #include "eq_configure.h"
 #include "eq_presets_dialog.h"
 #include "eq_presets_ui.h"
+#include "util_menu.h"
 
 static GMenu *presets_menu = NULL;
 static GSimpleActionGroup *presets_actions = NULL;
@@ -466,8 +467,9 @@ void eqpresets_ui_attach(const EqPresetUi * ui)
 	gtk_widget_insert_action_group(ui->anchor, "eq",
 				       G_ACTION_GROUP(presets_actions));
 
-	presets_popover =
-		gtk_popover_menu_new_from_model(G_MENU_MODEL(presets_menu));
+	presets_popover = gtk_popover_menu_new_from_model_full(
+		G_MENU_MODEL(presets_menu), GTK_POPOVER_MENU_NESTED);
+	util_menu_install_dismissal(presets_popover, presets_popover);
 	gtk_widget_set_parent(presets_popover, ui->anchor);
 	gtk_popover_set_has_arrow(GTK_POPOVER(presets_popover), FALSE);
 }

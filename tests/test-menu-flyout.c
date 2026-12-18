@@ -242,14 +242,6 @@ static void test_keyboard_navigation(void)
 	send_key(root, GDK_KEY_Right, 0);
 	child = find_popover_with_label(test_window, "Leaf");
 	g_assert_nonnull(child);
-	g_assert_true(send_key(child, GDK_KEY_Escape, 0));
-	g_assert_null(find_popover_with_label(test_window, "Leaf"));
-	g_assert_true(gtk_widget_get_mapped(root));
-	assert_focus(sub);
-
-	send_key(root, GDK_KEY_Right, 0);
-	child = find_popover_with_label(test_window, "Leaf");
-	g_assert_nonnull(child);
 	g_assert_true(send_key(child, GDK_KEY_Return, 0));
 	g_assert_cmpint(activated, ==, 1);
 	g_assert_cmpstr(last_param, ==, "leaf");
@@ -311,8 +303,6 @@ static void test_accessibility(void)
 	send_key(child, GDK_KEY_Escape, 0);
 	gtk_test_accessible_assert_state(GTK_ACCESSIBLE(sub),
 		GTK_ACCESSIBLE_STATE_EXPANDED, FALSE);
-	g_assert_true(gtk_widget_get_mapped(root));
-	send_key(root, GDK_KEY_Escape, 0);
 	g_assert_false(gtk_widget_get_mapped(root));
 	gtk_widget_unparent(root);
 	g_object_unref(menu);
@@ -372,59 +362,6 @@ static void test_multi_level_hover(void)
 	g_object_unref(group);
 }
 
-static void test_pointer_leave_closes(void)
-{
-	GtkWidget *root = NULL, *trigger, *child;
-	GtkEventController *root_motion, *child_motion;
-	GSimpleActionGroup *group = make_action_group();
-	GMenu *menu = g_menu_new(), *branch = g_menu_new();
-
-	g_menu_append(menu, "Main", "mw.test");
-	g_menu_append(branch, "Sub item", "mw.test");
-	g_menu_append_submenu(menu, "Submenu", G_MENU_MODEL(branch));
-	util_menu_popup_flyout(&root, G_MENU_MODEL(menu), test_window,
-			       G_ACTION_GROUP(group), 100, 100);
-	pump();
-	root_motion = find_controller(root, GTK_TYPE_EVENT_CONTROLLER_MOTION);
-	g_assert_nonnull(root_motion);
-	g_signal_emit_by_name(root_motion, "leave");
-	g_usleep(350 * 1000);
-	pump();
-	g_assert_true(gtk_widget_get_mapped(root));
-	g_signal_emit_by_name(root_motion, "enter", 0.0, 0.0);
-	g_signal_emit_by_name(root_motion, "leave");
-	g_usleep(350 * 1000);
-	pump();
-	g_assert_false(gtk_widget_get_mapped(root));
-
-	util_menu_popup_flyout(&root, G_MENU_MODEL(menu), test_window,
-			       G_ACTION_GROUP(group), 100, 100);
-	pump();
-	trigger = find_button(root, "Submenu");
-	hover_button(trigger);
-	child = find_popover_with_label(test_window, "Sub item");
-	g_assert_nonnull(child);
-	root_motion = find_controller(root, GTK_TYPE_EVENT_CONTROLLER_MOTION);
-	child_motion = find_controller(child,
-				       GTK_TYPE_EVENT_CONTROLLER_MOTION);
-	g_assert_nonnull(root_motion);
-	g_assert_nonnull(child_motion);
-	g_signal_emit_by_name(root_motion, "leave");
-	g_signal_emit_by_name(child_motion, "enter", 0.0, 0.0);
-	g_usleep(350 * 1000);
-	pump();
-	g_assert_true(gtk_widget_get_mapped(root));
-	g_assert_true(gtk_widget_get_mapped(child));
-	g_signal_emit_by_name(child_motion, "leave");
-	g_usleep(350 * 1000);
-	pump();
-	g_assert_false(gtk_widget_get_mapped(root));
-	gtk_widget_unparent(root);
-	g_object_unref(menu);
-	g_object_unref(branch);
-	g_object_unref(group);
-}
-
 int main(int argc, char **argv)
 {
 	g_setenv("GDK_BACKEND", "x11", TRUE);
@@ -444,7 +381,5 @@ int main(int argc, char **argv)
 	g_test_add_func("/menu-flyout/accessibility", test_accessibility);
 	g_test_add_func("/menu-flyout/multi-level-hover",
 			test_multi_level_hover);
-	g_test_add_func("/menu-flyout/pointer-leave-closes",
-			test_pointer_leave_closes);
 	return g_test_run();
 }

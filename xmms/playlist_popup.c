@@ -21,6 +21,7 @@
 typedef struct
 {
 	GtkWidget *window;
+	GtkEventController *parent_events;
 	GtkWidget *area;
 	cairo_surface_t *surface;
 	gint num_items;
@@ -84,6 +85,7 @@ void playlist_popup_destroy(void)
 			g_source_remove(popup_poll_tag);
 			popup_poll_tag = 0;
 		}
+		gtk_widget_remove_controller(playlistwin, popup->parent_events);
 		gtk_window_destroy(GTK_WINDOW(popup->window));
 		cairo_surface_destroy(popup->surface);
 		g_free(popup->nx);
@@ -127,6 +129,15 @@ static void playlist_popup_update(gdouble wx, gdouble wy)
 static void playlist_popup_motion(GtkWidget * widget, WidgetEvent * event, gpointer callback_data)
 {
 	playlist_popup_update(event->x, event->y);
+}
+
+static gboolean playlist_popup_cancel(GtkWindow *window, gpointer data)
+{
+	(void) window;
+	(void) data;
+	popup->active = -1;
+	playlist_popup_destroy();
+	return TRUE;
 }
 
 static void playlist_popup_release(GtkWidget * widget, WidgetEvent * event, gpointer callback_data)
@@ -215,6 +226,11 @@ void playlist_popup(gint x, gint y, gint num_items, gint * nx, gint * ny, gint *
 				    util_to_logical(25 * scale),
 				    util_to_logical(num_items * 18 * scale));
 	gtk_window_set_child(GTK_WINDOW(popup->window), popup->area);
+	/* The playlist owns the initial press while the popup can take focus. */
+	g_signal_connect(popup->window, "close-request",
+			 G_CALLBACK(playlist_popup_cancel), NULL);
+	popup->parent_events = util_menu_install_dismissal(playlistwin, popup->window);
+	util_menu_install_dismissal(popup->window, popup->window);
 	widget_connect_motion(popup->window, playlist_popup_motion, NULL);
 	widget_connect_click(popup->window, NULL, playlist_popup_release, NULL);
 	util_set_cursor(popup->window);

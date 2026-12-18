@@ -290,9 +290,11 @@ static gboolean util_flyout_key_pressed(GtkEventControllerKey *controller,
 					util_flyout_focus_first(level->child);
 			}
 			return TRUE;
+		case GDK_KEY_Escape:
+			util_flyout_dismiss(level->root);
+			return TRUE;
 		case GDK_KEY_Left:
 		case GDK_KEY_KP_Left:
-		case GDK_KEY_Escape:
 			if (level->parent)
 			{
 				UtilFlyoutLevel *parent = level->parent;
@@ -324,67 +326,6 @@ static gboolean util_flyout_key_pressed(GtkEventControllerKey *controller,
 		default:
 			return FALSE;
 	}
-}
-
-static gboolean util_flyout_any_inside(UtilFlyoutLevel *level)
-{
-	if (level->pointer_inside)
-		return TRUE;
-	for (UtilFlyoutLevel *child = level->child; child;
-	     child = child->child)
-		if (util_flyout_any_inside(child))
-			return TRUE;
-	return FALSE;
-}
-
-void util_flyout_cancel_leave(UtilFlyoutLevel *level)
-{
-	if (!level || !level->leave_tag)
-		return;
-	g_source_remove(level->leave_tag);
-	level->leave_tag = 0;
-}
-
-static gboolean util_flyout_leave_timeout(gpointer data)
-{
-	UtilFlyoutLevel *root = data;
-
-	root->leave_tag = 0;
-	if (!util_flyout_any_inside(root))
-		util_flyout_dismiss(root);
-	return G_SOURCE_REMOVE;
-}
-
-static void util_flyout_pointer_enter(GtkEventControllerMotion *controller,
-				      gdouble x, gdouble y, gpointer data)
-{
-	UtilFlyoutLevel *level = data;
-	gint width = gtk_widget_get_width(level->popover);
-	gint height = gtk_widget_get_height(level->popover);
-
-	(void) controller;
-	if (x < 0 || y < 0 || x >= width || y >= height)
-		return;
-	level->pointer_inside = TRUE;
-	util_flyout_cancel_leave(level->root);
-}
-
-static void util_flyout_pointer_leave(GtkEventControllerMotion *controller,
-				      gpointer data)
-{
-	UtilFlyoutLevel *level = data;
-	UtilFlyoutLevel *root = level->root;
-	gboolean was_inside = level->pointer_inside;
-
-	(void) controller;
-	level->pointer_inside = FALSE;
-	if (!was_inside)
-		return;
-	util_flyout_cancel_leave(root);
-	if (!util_flyout_any_inside(root))
-		root->leave_tag = g_timeout_add(UTIL_MENU_LEAVE_DELAY_MS,
-						util_flyout_leave_timeout,
-						root);
 }
 
 static void util_flyout_level_map(GtkWidget *widget, gpointer data)
@@ -448,16 +389,10 @@ void util_flyout_watch_actions(UtilFlyoutLevel *level)
 void util_flyout_install_navigation(UtilFlyoutLevel *level)
 {
 	GtkEventController *key = gtk_event_controller_key_new();
-	GtkEventController *motion = gtk_event_controller_motion_new();
 
 	g_signal_connect(key, "key-pressed",
 			 G_CALLBACK(util_flyout_key_pressed), level);
 	gtk_widget_add_controller(level->popover, key);
-	g_signal_connect(motion, "enter",
-			 G_CALLBACK(util_flyout_pointer_enter), level);
-	g_signal_connect(motion, "leave",
-			 G_CALLBACK(util_flyout_pointer_leave), level);
-	gtk_widget_add_controller(level->popover, motion);
 	g_signal_connect(level->popover, "map",
 			 G_CALLBACK(util_flyout_level_map), level);
 }

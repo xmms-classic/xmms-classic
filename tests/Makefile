@@ -473,7 +473,7 @@ test-menu-flyout: $(srcdir)/test-menu-flyout.c $(srcdir)/test-frame-timings-filt
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-menu-flyout.c $(top_srcdir)/xmms/util_menu.c $(top_srcdir)/xmms/flyout_menu.c $(top_srcdir)/xmms/flyout_menu_nav.c $(top_srcdir)/xmms/widget.c $(LDLIBS) -lX11
 
 test-menu-flyout-edge: $(srcdir)/test-menu-flyout-edge.c $(srcdir)/test-frame-timings-filter.h $(top_srcdir)/xmms/util_menu.c $(top_srcdir)/xmms/util_menu.h $(top_srcdir)/xmms/flyout_menu.c $(top_srcdir)/xmms/flyout_menu.h $(top_srcdir)/xmms/flyout_menu_nav.c $(top_srcdir)/xmms/util.h $(top_srcdir)/xmms/widget.c $(top_srcdir)/xmms/widget.h
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-menu-flyout-edge.c $(top_srcdir)/xmms/util_menu.c $(top_srcdir)/xmms/flyout_menu.c $(top_srcdir)/xmms/flyout_menu_nav.c $(top_srcdir)/xmms/widget.c $(LDLIBS) -lX11
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-menu-flyout-edge.c $(top_srcdir)/xmms/util_menu.c $(top_srcdir)/xmms/flyout_menu.c $(top_srcdir)/xmms/flyout_menu_nav.c $(top_srcdir)/xmms/widget.c $(LDLIBS) -lX11 -lXtst
 
 test-menu-declaration: $(srcdir)/test-menu-declaration.c $(top_srcdir)/xmms/mainwin_menu_table.c $(top_srcdir)/xmms/mainwin_menu_table.h
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-menu-declaration.c $(top_srcdir)/xmms/mainwin_menu_table.c $(LDLIBS)
