@@ -51,6 +51,7 @@ for entry in \
 	usr/bin/xmms-prefs \
 	usr/bin/xmms-vis \
 	usr/bin/wmxmms \
+	usr/bin/unzip \
 	usr/lib/xmms/Output/libALSA.so \
 	usr/lib/xmms/Input/libmpg123.so \
 	usr/lib/xmms/Input/libvorbis.so \

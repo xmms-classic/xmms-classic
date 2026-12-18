@@ -484,6 +484,10 @@ require_text snap/snapcraft.yaml 'XMMS_FONT_PATH=' \
 	'exports the staged bitmap font directory in the launcher'
 require_text snap/snapcraft.yaml 'xfonts-base' \
 	'stages the X bitmap fonts used by the skinned UI'
+require_text snap/snapcraft.yaml '      - unzip' \
+	'stages unzip so the skin loader can read zipped .wsz skins in strict confinement'
+require_text tools/check-snap.sh 'usr/bin/unzip' \
+	'gates the staged unzip binary in the snap payload'
 require_text snap/snapcraft.yaml 'libgtk-4-1' \
 	'stages the GTK 4 runtime'
 require_text snap/snapcraft.yaml 'libasound2t64' \

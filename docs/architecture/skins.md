@@ -409,7 +409,7 @@ focus region.txt on **main + EQ** first.
 | Balance looks like volume | Only `volume.bmp` provided (expected fallback) |
 | Square window, no shape | Missing/invalid `region.txt` |
 | Black playlist text | `pledit.txt` missing or low contrast |
-| Archive does nothing | No `unzip` in `PATH`; install unzip or use a folder skin |
+| Archive does nothing | No `unzip` in `PATH` (the snap bundles it); install unzip or use a folder skin |
 
 ---
 
