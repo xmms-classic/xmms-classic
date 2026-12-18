@@ -4,9 +4,9 @@
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<title>XMMS Classic | A skinnable music player for Linux</title>
-	<meta name="description" content="XMMS Classic builds XMMS 1.2.11, the last upstream release from 2007, on GTK 4, so the classic skinnable audio player keeps working on current Linux systems. Linux packages are available from the Snap Store and GitHub Releases.">
+	<meta name="description" content="Play your music and internet radio with XMMS Classic, a free music player for Linux. Bring your favorite Winamp skins, watch Santa DJ and meet the community.">
 	<meta name="color-scheme" content="dark">
-	<meta name="theme-color" content="#0f0f0f">
+	<meta name="theme-color" content="#141414">
 	<link rel="canonical" href="https://xmms-classic.github.io/">
 	<link rel="icon" type="image/png" sizes="16x16" href="assets/images/icon-16.png">
 	<link rel="icon" type="image/png" sizes="32x32" href="assets/images/icon-32.png">
@@ -15,431 +15,173 @@
 	<meta property="og:type" content="website">
 	<meta property="og:site_name" content="XMMS Classic">
 	<meta property="og:title" content="XMMS Classic">
-	<meta property="og:description" content="A preservation fork of XMMS 1.2.11 for modern Linux systems. Linux packages are available from the Snap Store and GitHub Releases.">
+	<meta property="og:description" content="The classic music player for Linux, kept alive by the community. Bring your playlists and your favorite Winamp skins.">
 	<meta property="og:url" content="https://xmms-classic.github.io/">
 	<meta property="og:image" content="https://xmms-classic.github.io/assets/images/icon-256.png">
 	<meta name="twitter:card" content="summary">
 	<link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
-<a class="skip-link" href="#main">Skip to content</a>
-
-<header class="topbar">
-	<div class="wrap topbar__inner">
-		<a class="brand" href="./">
-			<img src="assets/images/icon-32.png" width="24" height="24" alt="">
-			<span>XMMS Classic</span>
-		</a>
-		<nav aria-label="Sections">
-			<ul>
-				<li><a href="#update">Update</a></li>
-				<li><a href="#features">Features</a></li>
-				<li><a href="#build">Build</a></li>
-				<li><a href="#usage">Usage</a></li>
-				<li><a href="#plugins">Plugins</a></li>
-				<li><a href="#docs">Docs</a></li>
-				<li><a class="btn btn--small" href="https://github.com/xmms-classic/xmms-classic">GitHub</a></li>
-			</ul>
-		</nav>
-	</div>
+<a class="skip" href="#main">Skip to content</a>
+<header class="wrap">
+	<a class="brand" href="./">
+		<svg width="40" height="36" viewBox="0 0 40 36" aria-hidden="true">
+			<path stroke="currentColor" stroke-width="5" d="M3 12v12m8.5-20v28M20 0v36m8.5-28v20M37 12v12"/>
+		</svg>
+		XMMS Classic
+	</a>
+	<nav aria-label="Main">
+		<a href="#features">Features</a>
+		<a href="#demo">Demo</a>
+		<a href="#download">Download</a>
+		<a href="#community">Community</a>
+	</nav>
+	<a class="github" href="https://github.com/xmms-classic/xmms-classic">
+		<svg width="21" height="21" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+			<path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8z"/>
+		</svg>
+		GitHub <span aria-hidden="true">↗</span>
+	</a>
 </header>
 
 <main id="main">
 	<section class="hero wrap" aria-labelledby="title">
-		<p class="lcd status">
-			<span class="lcd__label">0.1.6</span>
-			<a href="#update">Flickering or black menus? Update your Snap</a>
-			<a href="https://github.com/xmms-classic/xmms-classic/discussions/133">Read the announcement</a>
-		</p>
-
-		<h1 id="title">
-			<img class="hero__icon" src="assets/images/icon-256.png" width="112" height="112" alt="">
-			<span>XMMS Classic</span>
-		</h1>
-
-		<p class="tagline">The classic skinnable music player for Linux.</p>
-
-		<p class="intro">Use your favorite Winamp skins with the familiar XMMS playlist and
-		equalizer. This update to XMMS 1.2.11 is in early development.</p>
-
-		<div class="downloads">
-			<a class="store-badge" href="https://snapcraft.io/xmms-classic">
-				<img src="https://snapcraft.io/en/dark/install.svg" width="182" height="56" alt="Get it from the Snap Store">
-			</a>
-			<a class="store-badge store-badge--github" href="https://github.com/xmms-classic/xmms-classic/releases">
-				<svg viewBox="0 0 16 16" aria-hidden="true">
-					<path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0 0 16 8c0-4.42-3.58-8-8-8z"/>
-				</svg>
-				<span class="store-badge__text">
-					<span class="store-badge__small">Get it from</span>
-					<span class="store-badge__large">GitHub Releases</span>
-				</span>
-			</a>
-		</div>
-
-		<section id="update" aria-labelledby="update-title">
-			<div class="plate section__head">
-				<h2 id="update-title">Recent fixes in 0.1.1 to 0.1.6</h2>
-			</div>
-			<div class="update-grid">
-				<ul class="features">
-					<li>Snap menus no longer flicker or turn black.</li>
-					<li>The Snap now follows your desktop's dark mode setting.</li>
-					<li>Playlist menus stay open when you release the right mouse button.</li>
-					<li>The Snap loads <code>.wsz</code> and <code>.zip</code> skins without extra setup.</li>
-				</ul>
-				<div>
-					<h3>Update your Snap</h3>
-					<p>Close XMMS Classic and run this in a terminal:</p>
-					<pre class="well code"><code>sudo snap refresh xmms-classic</code></pre>
-					<p>This installs the newest release.</p>
-				</div>
-			</div>
-			<div class="faq">
-				<details class="well">
-					<summary>More fixes for menus, audio, skins and visualizations</summary>
-					<ul class="features">
-						<li>Submenus open beside the item you selected, even several levels deep.</li>
-						<li>Menus now show shortcuts and which options are on. You can scroll through long menus.</li>
-						<li>Other windows and remote controls stay responsive while the player processes a command.</li>
-						<li>The AppImage loads zipped <code>.wsz</code> skins without extra setup.</li>
-						<li>AppImage sound now works with PulseAudio and PipeWire. ALSA still works too.</li>
-						<li>In development builds, you can start Christmas Tree from Preferences without copying files first.</li>
-						<li>Santa DJ's drink caps no longer overlap.</li>
-						<li>When you turn on Santa DJ's pipe, you'll see smoke and a glowing ember.</li>
-						<li>Santa DJ runs smoothly again in large windows in the Snap.</li>
-						<li>The About window now credits CoverViewerXP under XMMS 1.2.11.</li>
-					</ul>
-				</details>
-			</div>
+		<div>
+			<p class="label">Free &amp; open source</p>
+			<h1 id="title">XMMS<br><span>Classic</span></h1>
+			<p class="intro">The classic music player for Linux, kept alive by the community. Bring your playlists and your favorite Winamp skins.</p>
 			<div class="actions">
-				<a class="btn btn--primary" href="https://github.com/xmms-classic/xmms-classic/discussions/133">Discuss the fixes</a>
-				<a class="btn" href="https://github.com/xmms-classic/xmms-classic/releases/tag/v0.1.6">0.1.6 downloads and notes</a>
+				<a class="button primary" href="#download">
+					<svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+						<path d="M10 1v12m-5-5 5 5 5-5M2 13v5h16v-5"/>
+					</svg>
+					Download for Linux
+				</a>
+				<a class="button" href="#demo">
+					<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+						<path fill="currentColor" d="M2 1v14l13-7z"/>
+					</svg>
+					Watch demo
+				</a>
+			</div>
+		</div>
+		<div class="player">
+			<svg viewBox="0 0 576 150" aria-hidden="true">
+				<defs>
+					<linearGradient id="levels" x2="0" y2="1">
+						<stop stop-color="#8ed3ff"/>
+						<stop offset=".48" stop-color="#2499ff"/>
+						<stop offset="1" stop-color="#11497d"/>
+					</linearGradient>
+					<pattern id="segments" width="12" height="6" patternUnits="userSpaceOnUse">
+						<rect width="10" height="4" fill="white"/>
+					</pattern>
+					<mask id="spectrum">
+						<rect width="100%" height="100%" fill="url(#segments)"/>
+					</mask>
+				</defs>
+				<g mask="url(#spectrum)">
+					<path fill="url(#levels)" d="M0 150V126h12v-18h12V84h12v12h12V72h12V36h12v24h12v-12h12v24h12v-6h12v24h12v12h12V78h12V54h12v30h12V60h12V24h12V12h12v30h12v18h12V48h12v24h12v12h12v18h12V90h12V72h12v-6h12V42h12v12h12v30h12v12h12V78h12v12h12v18h12V84h12v-24h12V36h12v30h12v12h12v18h12V84h12v18h12v12h12v-12h12v-18h12v24h12v12h12v12h12v18z"/>
+					<path stroke="#8ed3ff" stroke-width="5" d="M0 110h12m0-24h12m0-18h12m0 12h12m0-24h12m0-36h12m0 18h12m0-6h12m0 24h12m0-6h12m0 18h12m0 18h12m0-24h12m0-24h12m0 24h12m0-18h12m0-36h12m0-6h12m0 24h12m0 18h12m0-12h12m0 24h12m0 12h12m0 18h12m0-18h12m0-12h12m0-6h12m0-24h12m0 12h12m0 30h12m0 12h12m0-18h12m0 12h12m0 12h12m0-18h12m0-24h12m0-24h12m0 30h12m0 12h12m0 18h12m0-18h12m0 24h12m0 12h12m0-12h12m0-18h12m0 24h12m0 12h12m0 12h12"/>
+				</g>
+			</svg>
+			<img src="assets/images/classic.png" width="575" height="232"
+				alt="The original XMMS player and equalizer beside a playlist of Wilco songs">
+		</div>
+	</section>
+
+	<section class="features wrap" id="features" aria-label="Player features">
+		<div>
+			<svg viewBox="0 0 40 40" aria-hidden="true">
+				<path d="M14 31V9l20-5v22M14 16l20-5"/>
+				<ellipse class="accent" cx="9" cy="31" rx="5" ry="4"/>
+				<ellipse class="accent" cx="29" cy="26" rx="5" ry="4"/>
+			</svg>
+			<h2>Your music</h2>
+			<p>Queue up albums from your collection, save playlists or tune in to internet radio.</p>
+		</div>
+		<div>
+			<svg viewBox="0 0 40 40" aria-hidden="true">
+				<path d="M4 5h27v23H4zM4 12h27M8 8.5h1m4 0h1"/>
+				<path class="accent" d="M11 32v3h26V12h-2M10 22l4-5 5 6 3-3 3 3"/>
+			</svg>
+			<h2>Classic skins</h2>
+			<p>Pick a Winamp 2 skin and scale it up for a bigger screen.</p>
+		</div>
+		<div>
+			<svg viewBox="0 0 40 40" aria-hidden="true">
+				<path d="M7 4v16m0 8v8M20 4v5m0 8v19M33 4v20m0 8v4"/>
+				<path class="accent" d="M3 20h8v8H3zM16 9h8v8h-8zM29 24h8v8h-8z"/>
+			</svg>
+			<h2>10-band equalizer</h2>
+			<p>Turn up the bass or soften the highs, then save your settings as a preset.</p>
+		</div>
+	</section>
+
+	<section class="split wrap" id="demo" aria-labelledby="demo-title">
+		<div>
+			<p class="label">Player demo</p>
+			<h2 id="demo-title">Meet Santa DJ</h2>
+			<p>Watch Santa DJ move to the beat in XMMS Classic. To try it with your own music, open Preferences and choose Santa DJ under Visualization.</p>
+			<a href="https://www.youtube.com/watch?v=JCOc1eWoRiE">Watch on YouTube <span aria-hidden="true">↗</span></a>
+		</div>
+		<iframe width="640" height="360" loading="lazy" title="Santa DJ, a Christmas visualization for XMMS Classic"
+			src="https://www.youtube-nocookie.com/embed/JCOc1eWoRiE" referrerpolicy="strict-origin-when-cross-origin"
+			allow="encrypted-media; picture-in-picture; web-share" allowfullscreen></iframe>
+	</section>
+
+	<section class="split wrap" id="download" aria-labelledby="download-title">
+		<div>
+			<p class="label">Linux downloads</p>
+			<h2 id="download-title">Get XMMS Classic</h2>
+			<p>Install from the Snap Store for automatic updates, or get the AppImage or Ubuntu package from GitHub.</p>
+			<a href="https://github.com/xmms-classic/xmms-classic/discussions/133">What's new in 0.1.6 <span aria-hidden="true">↗</span></a>
+		</div>
+		<div class="links">
+			<a href="https://snapcraft.io/xmms-classic">Snap Store <span aria-hidden="true">↗</span></a>
+			<a href="https://github.com/xmms-classic/xmms-classic/releases/latest">GitHub Releases <span aria-hidden="true">↗</span></a>
+		</div>
+	</section>
+
+	<div class="dark">
+		<section class="split wrap" id="community" aria-labelledby="community-title">
+			<div>
+				<p class="label">Community</p>
+				<h2 id="community-title">What's playing?</h2>
+				<p>Show us your desktop, share a favorite skin or ask other listeners for help. XMMS Classic is still in early development, and we'd love to hear how it works for you.</p>
+			</div>
+			<div class="links">
+				<a href="https://github.com/xmms-classic/xmms-classic/discussions">Join the discussion <span aria-hidden="true">↗</span></a>
+				<a href="https://github.com/xmms-classic/xmms-classic/blob/main/docs/manual.md">Read the user manual <span aria-hidden="true">↗</span></a>
+				<a href="https://github.com/xmms-classic/xmms-classic/issues">Report a bug <span aria-hidden="true">↗</span></a>
 			</div>
 		</section>
+	</div>
 
-		<dl class="readout">
-			<div class="well">
-				<dt>License</dt>
-				<dd>GPL-2.0-or-later</dd>
-			</div>
-			<div class="well">
-				<dt>Language</dt>
-				<dd>C</dd>
-			</div>
-			<div class="well">
-				<dt>Toolkit</dt>
-				<dd>GTK 4</dd>
-			</div>
-			<div class="well">
-				<dt>Platform</dt>
-				<dd>Linux</dd>
-			</div>
-		</dl>
-
-		<figure class="screencast">
-			<img src="assets/images/screencast.gif" width="960" height="442" alt="XMMS Classic
-			playing music: the OpenGL spectrum analyzer, player, equalizer and playlist editor">
-			<figcaption>XMMS Classic playing music: the OpenGL spectrum analyzer, player,
-			equalizer and playlist editor.</figcaption>
-		</figure>
-	</section>
-
-	<section id="features" class="section wrap" aria-labelledby="features-title">
-		<div class="plate section__head">
-			<h2 id="features-title">Features</h2>
-		</div>
-		<ul class="features">
-			<li>WinAmp 2.x skins, loaded from a directory or from a <code>.wsz</code>,
-			<code>.zip</code>, <code>.tar</code>, <code>.tar.gz</code>, <code>.tgz</code> or
-			<code>.tar.bz2</code> archive</li>
-			<li>MPEG layer 1/2/3, Ogg Vorbis, WAV, tracker modules through libmikmod, CD audio, and
-			HTTP, Icecast and Shoutcast streams</li>
-			<li>A 10-band equalizer with preamp, auto-load presets, and WinAmp preset import and
-			export</li>
-			<li>A playlist editor with a queue manager, jump-to-file and sorting, saved as
-			<code>.m3u</code></li>
-			<li>Windowshade mode, which collapses a window to its title bar, and 1x, 2x and 3x skin
-			scaling for high-DPI displays</li>
-			<li>Windows that snap to each other and to the screen edges</li>
-			<li>Remote control from the command line or over a Unix socket, and <code>wmxmms</code>,
-			a dock app for Window Maker</li>
-			<li>A plugin API for all five plugin types, with headers, <code>xmms-config</code> and
-			an <code>xmms.m4</code> Autoconf macro for building your own</li>
-			<li>Interface translations for 55 locales</li>
-		</ul>
-		<p class="more">The <a
-		href="https://github.com/xmms-classic/xmms-classic/blob/main/docs/manual.md#5-features">user
-		manual</a> has the full list.</p>
-	</section>
-
-	<section id="build" class="section wrap" aria-labelledby="build-title">
-		<div class="plate section__head">
-			<h2 id="build-title">Build from source</h2>
-		</div>
-
-		<p class="lcd status">
-			<span class="lcd__label">Note</span>
-			<span>XMMS Classic is in early development. Prebuilt packages are available from
-			the Snap Store and GitHub Releases; build from source to run the latest checkout.</span>
-		</p>
-
-		<p class="prose">The build uses GNU Autotools. <code>configure</code> and the generated
-		<code>Makefile.in</code> files are checked in, so a fresh clone builds without
-		<code>autoreconf</code>.</p>
-
-		<h3>Requirements</h3>
-		<p class="prose">To build the player you need GCC, <code>make</code>,
-		<code>pkg-config</code>, GTK 4 ≥ 4.10 with GLib ≥ 2.0, zlib and the X11 development
-		libraries. Several plugins are optional, and <code>configure</code> skips each one when its
-		dependency is missing: ALSA output, Ogg Vorbis, tracker modules, the OpenGL spectrum
-		analyzer. Install the ALSA files even if you skip the rest, because ALSA is the
-		preferred output on Linux.</p>
-		<p class="prose">On Debian, Ubuntu and Linux Mint this installs all of it:</p>
-<pre class="well code" tabindex="0"><code>sudo apt install build-essential pkg-config gettext libgtk-4-dev zlib1g-dev \
-  libsm-dev libxxf86vm-dev libasound2-dev libvorbis-dev libmikmod-dev \
-  libgl-dev xfonts-base</code></pre>
-
-		<h3>Build and run</h3>
-		<div class="split">
-<pre class="well code" tabindex="0"><code>git clone https://github.com/xmms-classic/xmms-classic.git
-cd xmms-classic
-./configure
-make -j"$(nproc)"
-./xmms/xmms-classic</code></pre>
-			<p class="prose">The last command starts the player from the build tree. It loads the
-			plugins from the build tree as well, so nothing needs installing first. The summary at
-			the end of the <code>configure</code> output lists the plugins it will build.</p>
-		</div>
-
-		<h3>Install</h3>
-		<div class="split">
-<pre class="well code" tabindex="0"><code>sudo make install</code></pre>
-			<p class="prose">This puts <code>xmms-classic</code>, <code>wmxmms</code> and
-			<code>xmms-config</code> in <code>&lt;prefix&gt;/bin</code>, the plugins in
-			<code>&lt;prefix&gt;/lib/xmms/</code>, and the man pages and translations under
-			<code>&lt;prefix&gt;/share</code>. Only the Debian package installs a desktop entry
-			and icons.</p>
-			<p class="prose">Without <code>--prefix</code>, <code>configure</code> installs
-			under <code>/usr/local</code>, unless it finds an installed <code>xmms-classic</code> on the
-			<code>PATH</code> and takes that installation's prefix instead. The
-			<code>Install path:</code> line at the end of its output says which.</p>
-		</div>
-		<p class="prose"><code>make deb</code> builds the <code>xmms-classic</code> and
-		<code>xmms-classic-dev</code> packages in <code>deb-artifacts/</code>. Install the
-		downloaded pair with <code>sudo apt install ./xmms-classic_*_amd64.deb
-		./xmms-classic-dev_*_amd64.deb</code>. <code>apt</code> resolves the dependencies a
-		plain <code>dpkg -i</code> would miss, and drops the legacy <code>xmms</code> and
-		<code>libxmms-dev</code> packages on the way.</p>
-
-		<h3>Display</h3>
-		<p class="prose">The player runs on GTK's X11 backend because the UI calls Xlib directly to
-		raise, iconify and dock its windows. On Wayland that means XWayland. XMMS selects the
-		backend itself, so no <code>GDK_BACKEND</code> setting is needed.</p>
-	</section>
-
-	<section id="usage" class="section wrap" aria-labelledby="usage-title">
-		<div class="plate section__head">
-			<h2 id="usage-title">Using XMMS</h2>
-		</div>
-
-		<h3>Command line</h3>
-<pre class="well code" tabindex="0"><code>xmms-classic                    <span class="comment"># start the player</span>
-xmms-classic *.mp3              <span class="comment"># replace the playlist with these files and play them</span>
-xmms-classic -e ~/music/*.ogg   <span class="comment"># add these files to the running player's playlist</span>
-xmms-classic -t                 <span class="comment"># toggle play and pause on the running player</span>
-xmms-classic -q                 <span class="comment"># quit the running player</span></code></pre>
-		<p class="prose">When XMMS is already running, a new <code>xmms-classic</code> process passes its
-		files and options to that instance over the control socket and exits. <code>xmms-classic
-		--help</code> lists every option and <code>man xmms-classic</code> describes them.</p>
-
-		<h3>Keyboard</h3>
-		<ul class="keys">
-			<li><kbd>Z</kbd> Previous track</li>
-			<li><kbd>X</kbd> Play</li>
-			<li><kbd>C</kbd> Pause</li>
-			<li><kbd>V</kbd> Stop</li>
-			<li><kbd>B</kbd> Next track</li>
-		</ul>
-		<p class="prose">In a fullscreen visualization, <kbd>F11</kbd> or
-		<kbd>Alt</kbd>+<kbd>Enter</kbd> toggles fullscreen and <kbd>Escape</kbd> leaves it.
-		Santa DJ Visualization can also keep the screen awake while fullscreen from its
-		configuration dialog. The manual has the <a
-		href="https://github.com/xmms-classic/xmms-classic/blob/main/docs/manual.md#311-key-bindings">full
-		key list</a>.</p>
-
-		<h3>Skins</h3>
-		<p class="prose">Put a skin in <code>~/.xmms/Skins/</code> and pick it in the skin browser
-		(<kbd>Alt</kbd>+<kbd>S</kbd>). XMMS also looks in <code>&lt;prefix&gt;/share/xmms/Skins</code>
-		and in each directory named by the <code>SKINSDIR</code> environment variable.</p>
-	</section>
-
-	<section id="plugins" class="section wrap" aria-labelledby="plugins-title">
-		<div class="plate section__head">
-			<h2 id="plugins-title">Write a vis host plugin</h2>
-		</div>
-		<p class="prose">Vis host plugins run inside the separate <code>xmms-vis</code> process, so a
-		visualizer crash cannot take down playback. Each plugin lives in its own
-		<code>vis/plugins/&lt;snake_case&gt;/</code> directory and installs flat as
-		<code>lib&lt;name&gt;_vis.so</code> under <code>VisClient</code>.</p>
-		<ul class="features">
-			<li>A thin descriptor and lifecycle ABI in <code>xmms/visclient.h</code>, with audio frames
-			requested as mono or stereo PCM or frequency data</li>
-			<li>Direct GL rendering in the host context, an offscreen EGL fallback for buffer hosts, and
-			a CPU-drawn placeholder when assets or EGL are unavailable</li>
-			<li>A reproducible Blender-to-glTF workflow for static low-poly scenes with runtime-driven
-			animation, plus shared GL/EGL helpers for plugin authors</li>
-			<li>Discovery through Preferences, headless Xvfb tests with a mock control server, and source
-			isolation guards for native Wayland compatibility</li>
-		</ul>
-		<p class="more">Start with the <a
-		href="https://github.com/xmms-classic/xmms-classic/blob/main/docs/vis-host-plugins.md">vis host
-		plugin developer guide</a>, and use the <a
-		href="https://github.com/xmms-classic/xmms-classic/tree/main/vis/plugins/opengl_spectrum">OpenGL
-		Spectrum</a> and <a
-		href="https://github.com/xmms-classic/xmms-classic/tree/main/vis/plugins/christmas_santa_dj">Santa DJ</a>
-		plugins as worked examples.</p>
-	</section>
-
-	<section id="docs" class="section wrap" aria-labelledby="docs-title">
-		<div class="plate section__head">
-			<h2 id="docs-title">Documentation</h2>
-		</div>
-		<dl class="docs">
-			<div>
-				<dt><a href="https://github.com/xmms-classic/xmms-classic/blob/main/docs/manual.md">User manual</a></dt>
-				<dd>Controls, playlist editor, equalizer, preferences, plugins and command-line
-				options.</dd>
-			</div>
-			<div>
-				<dt><a href="https://github.com/xmms-classic/xmms-classic/blob/main/docs/architecture/README.md">Architecture</a></dt>
-				<dd>UI, audio pipeline, plugin system, remote control, playlist and streaming,
-				build and tests.</dd>
-			</div>
-			<div>
-				<dt><a href="https://github.com/xmms-classic/xmms-classic/blob/main/docs/vis-host-plugins.md">Vis host plugin developer guide</a></dt>
-				<dd>ABI, lifecycle, audio frames, GL and fallback rendering, Blender-to-glTF assets,
-				discovery and testing.</dd>
-			</div>
-			<div>
-				<dt><a href="https://github.com/xmms-classic/xmms-classic/blob/main/docs/architecture/skins.md">Skin format reference</a></dt>
-				<dd>Every file a skin can contain.</dd>
-			</div>
-			<div>
-				<dt><a href="https://github.com/xmms-classic/xmms-classic/blob/main/CHANGELOG.md">Changelog</a></dt>
-				<dd>Changes to this fork.</dd>
-			</div>
-			<div>
-				<dt><a href="https://github.com/xmms-classic/xmms-classic/blob/main/CONTRIBUTING.md">Contributing guide</a></dt>
-				<dd>Build and test commands, repository conventions and the release
-				process.</dd>
-			</div>
-			<div>
-				<dt><a href="https://github.com/xmms-classic/xmms-classic/blob/main/SECURITY.md">Security policy</a></dt>
-				<dd>How to report a vulnerability.</dd>
-			</div>
-		</dl>
-		<p class="prose">Report bugs, request features and vulnerabilities in the <a
-		href="https://github.com/xmms-classic/xmms-classic/issues">issue tracker</a>. Every issue
-		is public.</p>
-	</section>
-
-	<section id="credits" class="section wrap" aria-labelledby="credits-title">
-		<div class="plate section__head">
-			<h2 id="credits-title">Lineage and credits</h2>
-		</div>
-		<p class="prose">XMMS was created in 1997. Upstream development ended with version 1.2.11
-		in 2007, and the original <code>xmms.org</code> website and bug tracker are offline. This
-		repository is not the original XMMS project.</p>
-		<figure class="screenshot">
-			<img src="assets/images/classic.png" width="575" height="232" alt="The classic XMMS
-			interface in 2004: the player and the equalizer on the left, a playlist editor full of
-			Wilco tracks on the right">
-			<figcaption>The classic XMMS interface in 2004. Screenshot by
-			<a href="https://en.wikipedia.org/wiki/User:ShadowDragon">ShadowDragon</a>,
-			licensed under GPL-2.0-or-later, via
-			<a href="https://commons.wikimedia.org/wiki/File:XMMS_(1).png">Wikimedia
-			Commons</a>.</figcaption>
-		</figure>
-		<ul class="credits">
-			<li>Peter Alm <span>main programming</span></li>
-			<li>Håvard Kvålen <span>additional programming</span></li>
-			<li>Thomas Nilsson <span>homepage and graphics</span></li>
-			<li>Olle Hällnäs <span>support and documentation</span></li>
-		</ul>
-		<p class="prose"><a
-		href="https://github.com/xmms-classic/xmms-classic/blob/main/CONTRIBUTORS.md">CONTRIBUTORS.md</a>
-		has the full credits.</p>
-
-		<h3>Related projects</h3>
-		<p class="prose">Two independent projects cover the same ground with different goals.
-		Neither is affiliated with this repository.</p>
-		<ul class="related">
-			<li><a href="https://gitlab.com/cschalle/xmms-resuscitated">XMMS Resuscitated</a>
-			rebuilds XMMS on GTK 4 and GStreamer and ships as a Flatpak.</li>
-			<li><a href="https://github.com/hec-ovi/xubamp">xubamp</a> is a from-scratch Rust
-			reimplementation of Winamp 2.9x for Wayland and PipeWire.</li>
-		</ul>
-	</section>
-
-	<section id="faq" class="section wrap" aria-labelledby="faq-title">
-		<div class="plate section__head">
-			<h2 id="faq-title">Frequently asked questions</h2>
-		</div>
-		<div class="faq">
-			<details class="well">
-				<summary>Is XMMS Classic the original XMMS?</summary>
-				<p>No. XMMS Classic is a preservation fork of XMMS 1.2.11, the last upstream
-				release from 2007, rebuilt on GTK 4 and GLib 2. It is not affiliated with the
-				original XMMS project, whose website and bug tracker are offline.</p>
+	<section class="split wrap" id="faq" aria-labelledby="faq-title">
+		<h2 id="faq-title">Common questions</h2>
+		<div>
+			<details>
+				<summary>Is this the original XMMS?</summary>
+				<p>XMMS started in 1997. XMMS Classic is an independent community project that keeps the last original release, from 2007, running on today's Linux desktops.</p>
+				<a href="https://github.com/xmms-classic/xmms-classic/blob/main/CONTRIBUTORS.md">Meet the contributors</a>
 			</details>
-			<details class="well">
-				<summary>Which packages are available?</summary>
-				<p>Official packages target Ubuntu 24.04 LTS on amd64. The snap is on the
-				<a href="https://snapcraft.io/xmms-classic">Snap Store</a>, and
-				<a href="https://github.com/xmms-classic/xmms-classic/releases">GitHub Releases</a>
-				carry the <code>xmms-classic</code> and <code>xmms-classic-dev</code> DEBs, a self-contained
-				AppImage, the snap, the source archive and a <code>SHA256SUMS</code> file. On other
-				distributions, <a href="#build">build from source</a>.</p>
+			<details>
+				<summary>How do I change skins?</summary>
+				<p>Press <kbd>Alt</kbd> + <kbd>S</kbd> to open the skin browser. To add a Winamp skin, put its <code>.wsz</code> or <code>.zip</code> file in <code>~/.xmms/Skins/</code> first.</p>
 			</details>
-			<details class="well">
-				<summary>Does it work on Wayland?</summary>
-				<p>Yes, through XWayland. The player uses GTK's X11 backend because its UI calls
-				Xlib directly to raise, iconify and dock its windows, and selects that backend
-				itself. The preferences and visualizer clients use GTK 4 and native Wayland when
-				available.</p>
-			</details>
-			<details class="well">
-				<summary>Can I use my WinAmp 2.x skins and XMMS plugins?</summary>
-				<p>Yes. WinAmp 2.x skins load from a directory or from <code>.wsz</code>,
-				<code>.zip</code>, <code>.tar</code>, <code>.tar.gz</code>, <code>.tgz</code> and
-				<code>.tar.bz2</code> archives. The classic plugin API and vtable ABI are preserved
-				for input, output, effect, general and visualization plugins.</p>
-			</details>
-			<details class="well">
-				<summary>Which audio formats and streams does it play?</summary>
-				<p>MPEG layer 1/2/3, Ogg Vorbis, WAV, tracker modules through libmikmod, CD audio,
-				and HTTP, Icecast and Shoutcast streams.</p>
-			</details>
-			<details class="well">
-				<summary>Where should I report bugs or security issues?</summary>
-				<p>Report bugs and feature requests in the public
-				<a href="https://github.com/xmms-classic/xmms-classic/issues">issue tracker</a>.
-				Report vulnerabilities as described in the
-				<a href="https://github.com/xmms-classic/xmms-classic/blob/main/SECURITY.md">security
-				policy</a>.</p>
+			<details id="update">
+				<summary>How do I fix flickering or black menus?</summary>
+				<p>Close XMMS Classic and update it in the Snap Store. If you prefer the terminal, run <code>sudo snap refresh xmms-classic</code>.</p>
 			</details>
 		</div>
 	</section>
 </main>
 
-<footer class="footer">
-	<div class="wrap footer__inner">
-		<p>GPL-2.0-or-later. The full text is in <a
-		href="https://github.com/xmms-classic/xmms-classic/blob/main/COPYING">COPYING</a>, and
-		contributions are made under the same license.</p>
-		<p><a href="https://github.com/xmms-classic/xmms-classic">Source on GitHub</a></p>
-	</div>
+<footer class="wrap">
+	<p>XMMS Classic · <a href="https://github.com/xmms-classic/xmms-classic/blob/main/COPYING">GPL-2.0-or-later</a></p>
+	<p><a href="https://commons.wikimedia.org/wiki/File:XMMS_(1).png">2004 XMMS screenshot</a> by
+		<a href="https://en.wikipedia.org/wiki/User:ShadowDragon">ShadowDragon</a>, GPL-2.0-or-later</p>
 </footer>
 </body>
 </html>
