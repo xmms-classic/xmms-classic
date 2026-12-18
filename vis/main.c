@@ -278,6 +278,7 @@ int main(int argc, char **argv)
 	VisApp app = { 0 };
 	const XmmsVisClient *info;
 	const gchar *app_id;
+	const gchar *renderer;
 
 	g_mutex_init(&app.lock);
 	GOptionContext *context;
@@ -350,7 +351,11 @@ int main(int argc, char **argv)
 					xmms_vis_client_icon_path(info));
 	g_set_prgname(app_id);
 
-	if (!g_getenv("GSK_RENDERER"))
+	/* The snap needs Cairo for menus, but it copies GL frames back to the CPU. */
+	renderer = g_getenv("XMMS_VIS_GSK_RENDERER");
+	if (!action_configure && !action_about && renderer && *renderer)
+		g_setenv("GSK_RENDERER", renderer, TRUE);
+	else if (!g_getenv("GSK_RENDERER"))
 		g_setenv("GSK_RENDERER", "gl", TRUE);
 	gdk_set_allowed_backends("wayland,x11");
 	if (!gtk_init_check())

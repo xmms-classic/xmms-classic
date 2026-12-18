@@ -60,6 +60,8 @@ static void test_vis_host_lifecycle(void)
 	gchar *session_text;
 	gchar template[] = "/tmp/xmms-vis-launch-XXXXXX";
 	gchar *log_path;
+	gchar *log_contents;
+	gboolean log_read;
 	gchar *display_name = NULL;
 	gchar *runtime_directory;
 	Display *display;
@@ -91,8 +93,10 @@ static void test_vis_host_lifecycle(void)
 			VIS_BINARY, "-s", session_text, "-p", VIS_FIXTURE, NULL
 		};
 
+		/* The snap uses Cairo for menus and GL for the visualizer. */
 		test_spawn_on_display(display_name, arguments, "GDK_BACKEND",
-				      "x11", NULL, NULL, log_path, &host);
+				      "x11", "XMMS_VIS_GSK_RENDERER", "gl",
+				      log_path, &host);
 	}
 
 	window = test_wait_for_window_attempts(display, "Vis Fixture",
@@ -134,12 +138,16 @@ static void test_vis_host_lifecycle(void)
 	g_assert_cmpint(test_unexpected_x_error, ==, 0);
 
 	XCloseDisplay(display);
+	log_read = g_file_get_contents(log_path, &log_contents, NULL, NULL);
 	g_free(session_text);
 	g_free(log_path);
 	g_free(display_name);
 	test_terminate_child(xvfb);
 	test_remove_tree(runtime_directory);
 	g_free(runtime_directory);
+	g_assert_true(log_read);
+	g_assert_nonnull(strstr(log_contents, "fixture renderer: gl\n"));
+	g_free(log_contents);
 }
 
 int main(int argc, char **argv)
