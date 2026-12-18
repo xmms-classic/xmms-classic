@@ -14,11 +14,12 @@
 #include <cglm/cglm.h>
 
 #include "gl_helpers.h"
+#include "dialogs.h"
 #include "scene_effects.h"
 #include "shaders.h"
 
-#define REFERENCE_ASPECT (4.0f / 3.0f)
-
+static ChristmasPipe pipe_pose;
+static gfloat next_config_check;
 static GLuint scene_program;
 static GLint mvp_location;
 static GLint angle_location;
@@ -173,23 +174,6 @@ static void draw_sky(gfloat aspect, gfloat time)
 	glEnable(GL_DEPTH_TEST);
 }
 
-static void scene_matrix(gfloat aspect, mat4 mvp)
-{
-	vec3 eye = { 1.78f, 3.02f, 7.9f };
-	vec3 center = { 1.78f, 1.87f, 0.0f };
-	vec3 up = { 0.0f, 1.0f, 0.0f };
-	gfloat vfov = glm_rad(42.0f);
-	mat4 projection;
-	mat4 view;
-
-	if (aspect < REFERENCE_ASPECT)
-		vfov = 2.0f * atanf(tanf(vfov * 0.5f) *
-				    (REFERENCE_ASPECT / aspect));
-	glm_perspective(vfov, aspect, 2.0f, 16.0f, projection);
-	glm_lookat(eye, center, up, view);
-	glm_mat4_mul(projection, view, mvp);
-}
-
 static gfloat ornament_glow(const ChristmasGpuMesh *gpu,
 			     const ChristmasAudioAnalysis *audio)
 {
@@ -213,6 +197,13 @@ static void draw_scene_meshes(const ChristmasModel *model, mat4 view,
 	gfloat nod = 0.075f * audio->beat_surge;
 
 	glm_translate_to(view, (vec3) { 0.045f * sway, -nod, 0 }, santa);
+	if (audio->time >= next_config_check)
+	{
+		christmas_pipe_update(&pipe_pose, santa_dj_pipe_enabled(), audio->time, santa);
+		next_config_check = audio->time + 0.25f;
+	}
+	else if (pipe_pose.enabled)
+		christmas_pipe_update(&pipe_pose, TRUE, audio->time, santa);
 	glm_translate_to(view, (vec3) { 0.036f * sway, 0, 0.062f * audio->beat_surge },
 			 scratch);
 	glm_translate_to(view, (vec3) { 0, nod + 0.023f * sway, 0 }, elf_a);
@@ -238,6 +229,18 @@ static void draw_scene_meshes(const ChristmasModel *model, mat4 view,
 		{
 		case FIR: matrix = &tree[0][0]; break;
 		case SANTA: matrix = &santa[0][0]; break;
+		case HEADPHONE_ARM:
+			if (pipe_pose.enabled)
+				matrix = &pipe_pose.arm[0][0];
+			break;
+		case EMBER:
+		case PIPE_BOWL:
+			if (!pipe_pose.enabled)
+				continue;
+			matrix = &pipe_pose.pipe[0][0];
+			if (gpu->part == EMBER)
+				glow = 0.4f + 5 * pipe_pose.ember;
+			break;
 		case SCRATCH: matrix = &scratch[0][0]; break;
 		case ELF_A: matrix = &elf_a[0][0]; break;
 		case ELF_B: matrix = &elf_b[0][0]; break;
@@ -380,13 +383,23 @@ static void draw_lights(const ChristmasModel *model, mat4 view, mat4 rotation,
 		   0.42f + audio->energy + audio->beat_surge * 0.42f);
 }
 
-static void draw_snow(mat4 base_mvp)
+static void draw_particles(mat4 base_mvp)
 {
 	gfloat base_color[4] = { 0.86f, 0.92f, 1.0f, 1.0f };
 
-
-	glUniform1i(sprite_location, 1);
 	glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+	if (pipe_pose.count)
+	{
+		glUniform1i(sprite_location, 4);
+		for (guint i = 0; i < pipe_pose.count; i++)
+		{
+			ChristmasPuff *p = &pipe_pose.clouds[i];
+			glUniform4f(base_color_location, 0.83f, 0.88f, 0.96f, p->opacity);
+			glUniformMatrix4fv(mvp_location, 1, GL_FALSE, &p->matrix[0][0]);
+			christmas_gl_draw_primitive(&bulb_gpu, position_location, normal_location);
+		}
+	}
+	glUniform1i(sprite_location, 1);
 	glUniform4fv(base_color_location, 1, base_color);
 	glUniformMatrix4fv(mvp_location, 1, GL_FALSE, &base_mvp[0][0]);
 	christmas_gl_draw_primitive(&snow_gpu, position_location,
@@ -424,7 +437,7 @@ void christmas_direct_gl_render(const ChristmasModel *model,
 	christmas_gl_update_snow_mesh(&snow_gpu, effects.snow_vertices,
 				      snow_floats);
 	draw_sky(aspect, animation->time);
-	scene_matrix(aspect, mvp);
+	christmas_scene_matrix(aspect, mvp);
 	angle = animation->time * 0.16f;
 	glm_rotate_make(rotation, angle, (vec3) { 0, 1, 0 });
 	glm_mat4_mul(mvp, rotation, tree);
@@ -434,7 +447,7 @@ void christmas_direct_gl_render(const ChristmasModel *model,
 	glDepthMask(GL_FALSE);
 	glEnable(GL_BLEND);
 	draw_lights(model, mvp, rotation, animation);
-	draw_snow(mvp);
+	draw_particles(mvp);
 	glDisable(GL_BLEND);
 	glDepthMask(GL_TRUE);
 	glBindVertexArray(0);
@@ -456,6 +469,8 @@ void christmas_direct_gl_cleanup(void)
 	christmas_gl_delete_primitive(&bulb_gpu);
 	christmas_gl_delete_primitive(&snow_gpu);
 	christmas_effects_free(&effects);
+	pipe_pose = (ChristmasPipe) { 0 };
+	next_config_check = 0;
 	if (sky_vao)
 		glDeleteVertexArrays(1, &sky_vao);
 	sky_vao = 0;

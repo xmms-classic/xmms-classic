@@ -8,6 +8,8 @@
 #include "config.h"
 
 #include <gtk/gtk.h>
+#include <glib/gstdio.h>
+#include <errno.h>
 
 #include "xmms/i18n.h"
 #include "dialogs.h"
@@ -44,6 +46,41 @@ static void add_close_button(GtkWidget *window, GtkWidget *box)
 	gtk_window_set_default_widget(GTK_WINDOW(window), close);
 }
 
+static gchar *pipe_path(void)
+{
+	return g_build_filename(g_get_user_config_dir(), "xmms-classic",
+				"santa-dj-pipe", NULL);
+}
+
+gboolean santa_dj_pipe_enabled(void)
+{
+	g_autofree gchar *path = pipe_path();
+
+	return g_file_test(path, G_FILE_TEST_IS_REGULAR);
+}
+
+static void toggle_pipe(GtkCheckButton *button, gpointer data)
+{
+	g_autofree gchar *path = pipe_path();
+	g_autofree gchar *dir = g_path_get_dirname(path);
+	gboolean enabled = gtk_check_button_get_active(button);
+	gboolean saved;
+
+	(void) data;
+	if (enabled)
+		saved = g_mkdir_with_parents(dir, 0700) == 0 &&
+			g_file_set_contents(path, "enabled\n", -1, NULL);
+	else
+		saved = g_unlink(path) == 0 || errno == ENOENT;
+	if (!saved)
+	{
+		g_warning("Santa DJ: could not update %s", path);
+		g_signal_handlers_block_by_func(button, toggle_pipe, NULL);
+		gtk_check_button_set_active(button, !enabled);
+		g_signal_handlers_unblock_by_func(button, toggle_pipe, NULL);
+	}
+}
+
 void santa_dj_show_configure(void)
 {
 	GtkWidget *box;
@@ -55,7 +92,8 @@ void santa_dj_show_configure(void)
 	GtkWidget *drinks = gtk_check_button_new_with_label(
 		_("Empty drinks accumulating over time"));
 
-	gtk_widget_set_sensitive(pipe, FALSE);
+	gtk_check_button_set_active(GTK_CHECK_BUTTON(pipe), santa_dj_pipe_enabled());
+	g_signal_connect(pipe, "toggled", G_CALLBACK(toggle_pipe), NULL);
 	gtk_widget_set_sensitive(drinks, FALSE);
 	gtk_box_append(GTK_BOX(box), pipe);
 	gtk_box_append(GTK_BOX(box), drinks);

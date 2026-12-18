@@ -1,6 +1,9 @@
 #ifndef SANTA_DJ_DIALOGS_H
 #define SANTA_DJ_DIALOGS_H
 
+#include <glib.h>
+
+gboolean santa_dj_pipe_enabled(void);
 void santa_dj_show_configure(void);
 void santa_dj_show_about(void);
 

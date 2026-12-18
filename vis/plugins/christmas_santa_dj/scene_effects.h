@@ -10,6 +10,28 @@
 
 #include "audio_analysis.h"
 #include "gltf_loader.h"
+#include <cglm/cglm.h>
+
+typedef struct
+{
+	mat4 matrix;
+	gfloat opacity;
+} ChristmasPuff;
+
+typedef struct
+{
+	gboolean enabled;
+	gfloat start;
+	mat4 arm;
+	mat4 pipe;
+	gfloat ember;
+	ChristmasPuff clouds[3];
+	guint count;
+} ChristmasPipe;
+
+void christmas_pipe_update(ChristmasPipe *pose, gboolean enabled,
+			   gfloat time, mat4 view);
+void christmas_scene_matrix(gfloat aspect, mat4 mvp);
 
 #define CHRISTMAS_SNOWFLAKE_COUNT 220u
 #define CHRISTMAS_SNOW_FLOATS_PER_VERTEX 6u
