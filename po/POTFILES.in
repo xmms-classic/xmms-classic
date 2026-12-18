@@ -116,6 +116,7 @@ xmms/vis_host_control.c
 xmms/visualization.c
 xmms/widget.c
 vis/main.c
+vis/vis_keep_awake.c
 vis/plugins/opengl_spectrum/opengl_spectrum.c
 vis/plugins/christmas_santa_dj/christmas_santa_dj.c
 vis/plugins/christmas_santa_dj/dialogs.c

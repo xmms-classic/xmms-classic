@@ -54,6 +54,7 @@
        - [3.6.5.1 Blur scope](#3651-blur-scope)
        - [3.6.5.2 OpenGL Spectrum analyzer](#3652-opengl-spectrum-analyzer)
        - [3.6.5.3 Simple Spectrum analyzer](#3653-simple-spectrum-analyzer)
+       - [3.6.5.4 Santa DJ Visualization](#3654-santa-dj-visualization)
 4. [Command Line Options](#4-command-line-options)
 5. [Features](#5-features)
    - [5.1 Supported File formats](#51-supported-file-formats)
@@ -985,11 +986,26 @@ tree and runs in its own process through `xmms-vis`, so a graphics driver crash
 cannot take playback down with it. Start it with
 `xmms-vis --plugin <path-to-libopengl_spectrum_vis.so>`. The vis host plugin
 renders through EGL, has no 3DFX fullscreen mode, and toggles compositor
-fullscreen with `F11` (`Escape` leaves fullscreen).
+fullscreen with `F11` or `Alt+Enter` (`Escape` leaves fullscreen).
 
 ##### 3.6.5.3 Simple Spectrum analyzer
 
 Displays the oh-so-standard green-yellow-red spectrum bars. No configuration.
+
+##### 3.6.5.4 Santa DJ Visualization
+
+Displays an animated 3D Santa DJ scene that reacts to the playing music. It
+runs as a vis host plugin through `xmms-vis`.
+
+The configuration dialog has a **Keep screen awake** option, on by default.
+While the visualization is fullscreen it prevents the desktop's screen saver
+or screen blanking on Wayland and X11 desktops that provide idle inhibition.
+Turning the option off saves the preference and releases the inhibition
+immediately. The **Santa tobacco pipe** option adds a smoking pipe to the
+scene.
+
+Use `F11` or `Alt+Enter` to toggle fullscreen and `Escape` to leave fullscreen.
+The plugin's About dialog also lists these shortcuts.
 
 ---
 

@@ -53,9 +53,10 @@ const XmmsVisClient *xmms_vis_client_info(void);
 
 `XmmsVisClient` declares the name, default window size, refresh interval,
 channel wants, three required callbacks, and optional dialog callbacks.
-`XmmsVisClientHost` also carries an optional `get_size` callback at the end of
-the struct. A visualizer checks `host->size` before using it, so modules built
-against the original struct still work.
+`XmmsVisClientHost` also carries optional `get_size`, `gl_available`,
+`make_gl_current`, and `request_keep_awake` fields appended after the original
+members. A visualizer checks `host->size` before using them, so modules built
+against older struct layouts still work.
 
 | Callback | Role |
 | --- | --- |
@@ -72,8 +73,8 @@ owns the window, presenting the buffer at the correct scale. The frame
 buffers passed to `render()` stay valid only for the duration of that call.
 
 Both structs carry optional fields appended at the end, guarded by `size`:
-`XmmsVisClientHost.gl_available` and `make_gl_current`, and
-`XmmsVisClient.render_gl`, `configure`, `about`, `icon_path`, and `app_id`.
+`XmmsVisClientHost.gl_available`, `make_gl_current`, and `request_keep_awake`,
+and `XmmsVisClient.render_gl`, `configure`, `about`, `icon_path`, and `app_id`.
 When both sides support it, the host calls `render_gl()` from its GL render
 pass with the context current, so the visualizer draws straight to the GPU
 without a pixel readback; otherwise the host calls `render()` and presents
@@ -120,10 +121,18 @@ and channels alongside the buffers.
    unreachable, quit the main loop. Otherwise close the window and unload the
    module.
 
-The host owns the window, so fullscreen is a host concern: `F11` toggles
-`gtk_window_fullscreen()`, and `Escape` leaves fullscreen. The compositor
-chooses the mode; the host never touches XRandR or the legacy video-mode
-switching code.
+The host owns the window, so fullscreen is a host concern: `F11` or
+`Alt+Enter` toggles `gtk_window_fullscreen()`, and `Escape` leaves fullscreen.
+The compositor chooses the mode; the host never touches XRandR or the legacy
+video-mode switching code.
+
+A plugin can call the optional `request_keep_awake()` host callback to state
+its preference for keeping the screen awake. The host inhibits desktop idle
+only while the window is fullscreen and the preference is on, trying the
+`org.freedesktop.portal.Inhibit` idle flag, `org.freedesktop.ScreenSaver`, and
+`org.gnome.SessionManager` in that order over D-Bus. It releases the chosen
+inhibition when fullscreen ends, the plugin turns the preference off, or the
+host cleans up, and logs one warning when no service is available.
 
 The host is installed as `xmms-vis` by the normal build. Other processes can
 launch it directly; the module path is the only argument a visualizer port

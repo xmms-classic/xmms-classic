@@ -224,7 +224,7 @@ contain.
 | [Output](docs/manual.md#362-output-plugins) | ALSA (libasound), Disk Writer |
 | [Effect](docs/manual.md#363-effect-plugins) | Echo, Extra Stereo, Voice Removal |
 | [General](docs/manual.md#364-general-plugins) | IRman Control, Joystick Control (needs Linux joystick headers), Song Change |
-| [Visualization](docs/manual.md#365-visualization-plugins) | Blur Scope, Simple Spectrum Analyzer, OpenGL Spectrum Analyzer (OpenGL) |
+| [Visualization](docs/manual.md#365-visualization-plugins) | Blur Scope, Simple Spectrum Analyzer, OpenGL Spectrum Analyzer (OpenGL), Santa DJ Visualization (OpenGL/EGL) |
 
 The manual describes what each plugin does.
 

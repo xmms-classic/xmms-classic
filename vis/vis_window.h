@@ -29,5 +29,6 @@ gboolean vis_window_make_gl_current(VisWindow *window);
 void vis_window_set_renderer(VisWindow *window,
 			     gboolean (*render)(gpointer data), gpointer data);
 void vis_window_request_render(VisWindow *window);
+void vis_window_request_keep_awake(VisWindow *window, gboolean enabled);
 
 #endif

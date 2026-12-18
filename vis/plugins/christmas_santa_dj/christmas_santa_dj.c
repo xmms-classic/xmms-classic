@@ -45,6 +45,9 @@ static guint8 *placeholder_pixels;
 static guint placeholder_width;
 static guint placeholder_height;
 static gint64 last_render;
+static gboolean keep_awake_known;
+static gboolean keep_awake_requested;
+static gint64 last_keep_awake_check;
 
 static gchar *model_path(void)
 {
@@ -80,6 +83,42 @@ static gboolean host_make_current(void)
 	    !host->make_gl_current)
 		return FALSE;
 	return host->make_gl_current(host->user_data);
+}
+
+static gboolean host_can_request_keep_awake(void)
+{
+	return host &&
+	       host->size >=
+		       G_STRUCT_OFFSET(XmmsVisClientHost,
+				       request_keep_awake) +
+			       sizeof (host->request_keep_awake) &&
+	       host->request_keep_awake;
+}
+
+static void send_keep_awake(gboolean enabled)
+{
+	if (!host_can_request_keep_awake())
+		return;
+	keep_awake_known = TRUE;
+	keep_awake_requested = enabled;
+	host->request_keep_awake(host->user_data, enabled);
+}
+
+static void sync_keep_awake(gboolean force)
+{
+	gboolean enabled;
+	gint64 now;
+
+	if (!host_can_request_keep_awake())
+		return;
+	now = g_get_monotonic_time();
+	if (!force && last_keep_awake_check &&
+	    now - last_keep_awake_check < 250 * G_TIME_SPAN_MILLISECOND)
+		return;
+	last_keep_awake_check = now;
+	enabled = santa_dj_keep_awake_enabled();
+	if (!keep_awake_known || enabled != keep_awake_requested)
+		send_keep_awake(enabled);
 }
 
 static void current_size(guint *width, guint *height)
@@ -164,6 +203,9 @@ static gboolean christmas_init(XmmsVisClientHost *client_host)
 	host = client_host;
 	christmas_audio_analysis_init(&analysis);
 	last_render = g_get_monotonic_time();
+	last_keep_awake_check = 0;
+	keep_awake_known = FALSE;
+	keep_awake_requested = FALSE;
 	present_warned = FALSE;
 	resize_warned = FALSE;
 	path = model_path();
@@ -198,11 +240,14 @@ static gboolean christmas_init(XmmsVisClientHost *client_host)
 			mode = RENDER_CPU_PLACEHOLDER;
 		}
 	}
+	sync_keep_awake(TRUE);
 	return TRUE;
 }
 
 static void christmas_cleanup(void)
 {
+	if (keep_awake_known && host_can_request_keep_awake())
+		send_keep_awake(FALSE);
 	if (mode == RENDER_OFFSCREEN_EGL)
 	{
 		christmas_direct_gl_cleanup();
@@ -225,6 +270,9 @@ static void christmas_cleanup(void)
 	mode = RENDER_CPU_PLACEHOLDER;
 	present_warned = FALSE;
 	resize_warned = FALSE;
+	keep_awake_known = FALSE;
+	keep_awake_requested = FALSE;
+	last_keep_awake_check = 0;
 	christmas_audio_analysis_init(&analysis);
 }
 
@@ -235,6 +283,7 @@ static void christmas_render(const XmmsVisClientFrame *frame)
 
 	if (!host)
 		return;
+	sync_keep_awake(FALSE);
 	update_analysis(frame);
 	if (mode != RENDER_OFFSCREEN_EGL)
 	{
@@ -266,6 +315,7 @@ static void christmas_render_gl(const XmmsVisClientFrame *frame)
 {
 	if (!host)
 		return;
+	sync_keep_awake(FALSE);
 	update_analysis(frame);
 	if (model)
 		christmas_direct_gl_render(model, &analysis);

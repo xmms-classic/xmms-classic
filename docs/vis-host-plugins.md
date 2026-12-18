@@ -39,9 +39,10 @@ Inside `xmms-vis`:
    `render(frame)` with the buffer presentation path.
 6. On exit or a lost core it calls `cleanup()` and unloads the module.
 
-`F11` toggles compositor fullscreen and `Escape` leaves fullscreen; the host
-handles both keys. Plugins must not create their own visualization window or
-link against host symbols; optional configure and about callbacks may present
+`F11` or `Alt+Enter` toggles compositor fullscreen and `Escape` leaves
+fullscreen; the host handles those keys. Plugins must not create their own
+visualization window or link against host symbols; optional configure and
+about callbacks may present
 dialog windows in the host process, and the host stays alive until those
 windows close. A crash or missing asset in a plugin stays in the vis client
 process and cannot take playback down with it.
@@ -219,8 +220,9 @@ build-tree or AppImage run, the host writes a user copy under
 window.
 
 `XmmsVisClientHost` carries `width`, `height`, `user_data`, `present_rgba`,
-`get_size`, `gl_available`, and `make_gl_current`. Appended fields may be
-absent on older hosts, so guard optional callbacks with `host->size`:
+`get_size`, `gl_available`, `make_gl_current`, and `request_keep_awake`.
+Appended fields may be absent on older hosts, so guard optional callbacks with
+`host->size`:
 
 ```c
 static gboolean host_make_current(void)
@@ -233,6 +235,15 @@ static gboolean host_make_current(void)
 	return host->make_gl_current(host->user_data);
 }
 ```
+
+`request_keep_awake(user_data, enabled)` lets a plugin state whether it wants
+the host to prevent desktop idle during fullscreen. The host only inhibits
+while the window is actually fullscreen and releases when fullscreen ends,
+when the plugin passes `FALSE`, or when the visualization exits. It tries
+`org.freedesktop.portal.Inhibit`, `org.freedesktop.ScreenSaver`, and
+`org.gnome.SessionManager` in turn, logging one warning if none is available.
+Santa DJ's configure dialog persists this preference and syncs it to the
+running plugin.
 
 `init` saves the host handle, allocates resources, and returns `TRUE` even
 when it has selected a fallback tier. `cleanup` releases everything allocated
@@ -542,6 +553,10 @@ Useful test seams already in the tree:
   [`tests/test-vis-christmas-tree.c`](../tests/test-vis-christmas-tree.c).
   Avoid brittle pixel-exact checks; assert presence of colors and valid
   geometry/state instead.
+- **Host service seam**: `test-vis-keep-awake` compiles the host's
+  `vis_keep_awake.c` against a private D-Bus session and mock portal,
+  ScreenSaver, and SessionManager services to cover the inhibition fallback
+  chain.
 - **Source isolation guard**: add a `test-<name>-isolation` check that greps
   plugin sources for X11/GLX/`Xlib.h`/`XF86VidMode` and inspects undefined
   dynamic symbols with `nm -D --undefined-only` for `glX`, `XOpenDisplay`,
@@ -592,7 +607,8 @@ The Santa DJ plugin lives in
   tier and drawn through a texture in the direct-GL tier.
 - `assets/christmas_santa_dj.glb`, `blender/christmas_santa_dj.blend`, and
   `blender/export_christmas_santa_dj.py`: reproducible static asset workflow.
-- `dialogs.c/h`: optional configure and about dialogs.
+- `dialogs.c/h`: optional configure and about dialogs, including the persisted
+  "Keep screen awake" preference and fullscreen shortcut reference.
 - Both GL/EGL tiers compile the shared `vis/vis_plugin_gl.c` and
   `vis/vis_plugin_egl.c` sources into the module.
 

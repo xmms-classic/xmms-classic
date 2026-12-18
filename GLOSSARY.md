@@ -56,6 +56,12 @@ lives in `vis/plugins/<snake_case_name>/` and installs flat as
 `lib<name>_vis.so` under `VisClient`.
 _Avoid_: xmms-vis plugin (process name), external visualizer plugin
 
+**Keep screen awake**:
+The Santa DJ option, on by default, that prevents the desktop's idle screen
+saver or blanking while the Santa DJ visualization is fullscreen. Turning it
+off is remembered for later runs.
+_Avoid_: disable screensaver, prevent sleep, keep alive
+
 **CoverViewerXP plugin**:
 The optional in-process General plugin that displays local album art and
 lyrics in a classic skinned window, with opt-in LRCLIB retrieval when

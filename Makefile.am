@@ -170,6 +170,7 @@ EXTRA_DIST = \
 	tests/test-christmas-tree-fallback.c \
 	tests/test-vis-christmas-tree.c \
 	tests/test-vis-christmas-tree-fallback.c \
+	tests/test-vis-christmas-dialogs.c \
 	tests/test-opengl-resize.c \
 	tests/test-blur-scope-render.c \
 	tests/test-opengl-quit.sh \
@@ -202,6 +203,9 @@ EXTRA_DIST = \
 	tests/test-vis-host-plugins.c \
 	tests/test-vis-host-restore.c \
 	tests/test-vis-host-toggle.c \
+	tests/test-vis-keep-awake.c \
+	tests/vis-mock-service.c \
+	tests/vis-mock-service.h \
 	tools/build-appimage.sh \
 	tools/build-deb.sh \
 	tools/build-snap.sh \

@@ -180,6 +180,11 @@ static gboolean window_make_gl_current(gpointer user_data)
 	return vis_window_make_gl_current(user_data);
 }
 
+static void window_request_keep_awake(gpointer user_data, gboolean enabled)
+{
+	vis_window_request_keep_awake(user_data, enabled);
+}
+
 static gboolean start_plugin(VisApp *app)
 {
 	XmmsVisClientHost host;
@@ -194,6 +199,7 @@ static gboolean start_plugin(VisApp *app)
 	host.get_size = window_get_size;
 	host.gl_available = vis_window_has_gl(app->window);
 	host.make_gl_current = window_make_gl_current;
+	host.request_keep_awake = window_request_keep_awake;
 	app->initialized = vis_host_plugin_init(app->plugin, &host);
 	if (!app->initialized)
 		return FALSE;
