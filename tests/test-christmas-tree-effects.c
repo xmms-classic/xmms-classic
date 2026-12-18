@@ -124,9 +124,39 @@ static void test_music_changes_lights_without_moving_snow(void)
 	christmas_model_free(model);
 }
 
+static void test_pipe_cycle(void)
+{
+	ChristmasPipe pose = { 0 };
+	mat4 view = GLM_MAT4_IDENTITY_INIT;
+	vec3 tip = { 3.47f, 2.175f, 0.008f };
+	vec3 position;
+
+	christmas_pipe_update(&pose, FALSE, 10, view);
+	g_assert_false(pose.enabled);
+	christmas_pipe_update(&pose, TRUE, 20, view);
+	glm_mat4_mulv3(pose.pipe, tip, 1, position);
+	g_assert_cmpfloat(position[1], >, 2.6f);
+	christmas_pipe_update(&pose, TRUE, 23.5f, view);
+	glm_mat4_mulv3(pose.pipe, tip, 1, position);
+	g_assert_cmpfloat(glm_vec3_distance(position, tip), <, 0.001f);
+	g_assert_cmpfloat(pose.ember, >, 0.9f);
+	g_assert_cmpuint(pose.count, ==, 0);
+	christmas_pipe_update(&pose, TRUE, 25.5f, view);
+	g_assert_cmpuint(pose.count, ==, 3);
+	g_assert_cmpfloat(pose.clouds[0].matrix[3][1], >, tip[1]);
+	christmas_pipe_update(&pose, TRUE, 29, view);
+	g_assert_cmpuint(pose.count, ==, 0);
+	christmas_pipe_update(&pose, TRUE, 37.5f, view);
+	g_assert_cmpuint(pose.count, ==, 3);
+	christmas_pipe_update(&pose, FALSE, 37.5f, view);
+	g_assert_false(pose.enabled);
+	g_assert_cmpuint(pose.count, ==, 0);
+}
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
+	g_test_add_func("/christmas-tree/effects/pipe", test_pipe_cycle);
 	g_test_add_func("/christmas-tree/effects/procedural-elements",
 			test_procedural_lights_and_snow);
 	g_test_add_func("/christmas-tree/effects/steady-snow",

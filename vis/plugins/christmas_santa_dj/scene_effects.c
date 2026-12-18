@@ -10,6 +10,72 @@
 #include <math.h>
 #include <string.h>
 
+void christmas_scene_matrix(gfloat aspect, mat4 mvp)
+{
+	vec3 eye = { 1.78f, 3.02f, 7.9f };
+	vec3 center = { 1.78f, 1.87f, 0.0f };
+	vec3 up = { 0.0f, 1.0f, 0.0f };
+	gfloat vfov = glm_rad(42.0f);
+	mat4 projection, view;
+
+	if (aspect < 4.0f / 3.0f)
+		vfov = 2.0f * atanf(tanf(vfov * 0.5f) * (4.0f / 3.0f / aspect));
+	glm_perspective(vfov, aspect, 2.0f, 16.0f, projection);
+	glm_lookat(eye, center, up, view);
+	glm_mat4_mul(projection, view, mvp);
+}
+
+void christmas_pipe_update(ChristmasPipe *pose, gboolean enabled,
+			   gfloat time, mat4 view)
+{
+	vec3 elbow = { 4.4f, 1.95f, -0.39f };
+	vec3 hand = { 4.15f, 2.58f, -0.32f };
+	vec3 grip = { 3.99f, 2.08f, 0.1385f };
+	vec3 axis, resting, raised;
+	mat4 rotation;
+	gfloat phase, reach;
+
+	pose->count = 0;
+	if (!pose->enabled)
+		pose->start = time;
+	pose->enabled = enabled;
+	if (!enabled)
+		return;
+	phase = fmodf(time - pose->start, 12.0f);
+	reach = glm_smoothstep(1.5f, 2.5f, phase) - glm_smoothstep(3.9f, 5.1f, phase);
+	pose->ember = glm_smoothstep(2.5f, 3.3f, phase) - glm_smoothstep(3.7f, 4.4f, phase);
+
+	glm_vec3_sub(hand, elbow, resting);
+	glm_vec3_sub(grip, elbow, raised);
+	glm_vec3_cross(resting, raised, axis);
+	glm_rotate_atm(rotation, elbow, reach * glm_vec3_angle(resting, raised), axis);
+	glm_mat4_mul(view, rotation, pose->arm);
+	glm_mat4_mulv3(rotation, hand, 1, hand);
+	glm_translate_to(view, hand, pose->pipe);
+	glm_rotate(pose->pipe, -1.45f * (1 - reach), (vec3) { 0, 0, 1 });
+	glm_rotate(pose->pipe, 3.6f * reach * (1 - reach), (vec3) { 0, 1, 0 });
+	glm_translate(pose->pipe, (vec3) { -grip[0], -grip[1], -grip[2] });
+
+	for (guint i = 0; i < G_N_ELEMENTS(pose->clouds); i++)
+	{
+		gfloat age = (phase - 4.35f - 0.42f * i) / 2.8f;
+		ChristmasPuff *cloud;
+		gfloat size;
+
+		if (age < 0 || age >= 1)
+			continue;
+		cloud = &pose->clouds[pose->count++];
+		size = 0.065f + 0.46f * age;
+		glm_translate_to(view, (vec3) {
+			3.47f - 1.65f * age + 0.1f * sinf(9 * age + i) * age,
+			2.175f + 1.25f * age * age + 0.16f * age,
+			0.06f + 0.85f * age }, cloud->matrix);
+		glm_scale_uni(cloud->matrix, size);
+		cloud->opacity = 0.85f * glm_smoothstep(0, 0.07f, age) *
+			(1 - glm_smoothstep(0.42f, 1, age));
+	}
+}
+
 static const gfloat light_palette[][3] = {
 	{ 1.00f, 0.18f, 0.12f },
 	{ 1.00f, 0.72f, 0.22f },

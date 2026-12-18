@@ -255,7 +255,6 @@ static void test_dialogs(void)
 	GtkWidget *window;
 	GPtrArray *checks = g_ptr_array_new();
 	gboolean initialized;
-	guint i;
 
 	g_assert_no_error(error);
 	g_assert_nonnull(info);
@@ -269,18 +268,25 @@ static void test_dialogs(void)
 	g_assert_true(tree_has_label(window, "Created in December 2026"));
 	gtk_window_destroy(GTK_WINDOW(window));
 
-	g_assert_true(xmms_vis_client_show_configure(info));
-	window = toplevel_titled("Santa DJ Visualization Configuration");
-	g_assert_nonnull(window);
-	g_assert_true(tree_has_label(window, "Santa tobacco pipe"));
-	g_assert_true(tree_has_label(window,
-				     "Empty drinks accumulating over time"));
-	collect_widgets(window, GTK_TYPE_CHECK_BUTTON, checks);
-	g_assert_cmpuint(checks->len, ==, 2);
-	for (i = 0; i < checks->len; i++)
-		g_assert_false(gtk_widget_get_sensitive(
-			g_ptr_array_index(checks, i)));
-	gtk_window_destroy(GTK_WINDOW(window));
+	for (guint i = 0; i < 3; i++)
+	{
+		GtkCheckButton *pipe;
+
+		g_assert_true(xmms_vis_client_show_configure(info));
+		window = toplevel_titled("Santa DJ Visualization Configuration");
+		g_assert_nonnull(window);
+		g_assert_true(tree_has_label(window, "Santa tobacco pipe"));
+		g_assert_true(tree_has_label(window, "Empty drinks accumulating over time"));
+		collect_widgets(window, GTK_TYPE_CHECK_BUTTON, checks);
+		g_assert_cmpuint(checks->len, ==, 2);
+		pipe = g_ptr_array_index(checks, 0);
+		g_assert_true(gtk_widget_get_sensitive(GTK_WIDGET(pipe)));
+		g_assert_cmpint(gtk_check_button_get_active(pipe), ==, i == 1);
+		g_assert_false(gtk_widget_get_sensitive(g_ptr_array_index(checks, 1)));
+		gtk_check_button_set_active(pipe, i == 0);
+		g_ptr_array_set_size(checks, 0);
+		gtk_window_destroy(GTK_WINDOW(window));
+	}
 	g_ptr_array_unref(checks);
 	g_module_close(module);
 }
@@ -368,15 +374,16 @@ static void test_christmas_santa_dj_vis_client(void)
 	SceneColours idle_colours;
 	guint i;
 
-	test_descriptor();
-	test_registry_discovery();
-	test_dialogs();
 	runtime_directory = g_mkdtemp(template);
 	g_assert_nonnull(runtime_directory);
 	runtime_directory = g_strdup(runtime_directory);
 	g_setenv("HOME", runtime_directory, TRUE);
 	g_setenv("TMPDIR", runtime_directory, TRUE);
+	g_setenv("XDG_CONFIG_HOME", runtime_directory, TRUE);
 	g_unsetenv("XMMS_DATA_DIR");
+	test_descriptor();
+	test_registry_discovery();
+	test_dialogs();
 
 	g_assert_true(test_start_xvfb("1280x1024x24", &xvfb, &display_name));
 	display = XOpenDisplay(display_name);

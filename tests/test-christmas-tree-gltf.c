@@ -28,6 +28,7 @@ static void test_loads_committed_model(void)
 	GStatBuf asset_stat;
 	guint i;
 	guint light_anchors = 0;
+	guint rims = 0;
 	guint ornament_anchors = 0;
 	gboolean green = FALSE;
 	gboolean brown = FALSE;
@@ -49,6 +50,20 @@ static void test_loads_committed_model(void)
 		g_assert_cmpuint(primitive->vertex_count, >, 0);
 		g_assert_cmpuint(primitive->index_count, >, 0);
 		g_assert_cmpuint(primitive->index_count % 3, ==, 0);
+		if (g_str_equal(primitive->name, "ElfA.057") ||
+		    g_str_equal(primitive->name, "ElfB.057"))
+		{
+			/* A cap across the drink creates long chords on the rim. */
+			rims++;
+			for (j = 0; j < primitive->index_count; j++)
+			{
+				guint next = j % 3 == 2 ? j - 2 : j + 1;
+				const gfloat *a = primitive->positions + 3 * primitive->indices[j];
+				const gfloat *b = primitive->positions + 3 * primitive->indices[next];
+
+				g_assert_cmpfloat(hypotf(a[0] - b[0], a[2] - b[2]), <, 0.05f);
+			}
+		}
 		g_assert_cmpuint(primitive->material_index, <,
 				 model->material_count);
 		for (j = 0; j < primitive->vertex_count; j++)
@@ -87,6 +102,7 @@ static void test_loads_committed_model(void)
 		if (base[2] > base[0] + 0.2f && base[2] > base[1] + 0.1f)
 			blue = TRUE;
 	}
+	g_assert_cmpuint(rims, ==, 2);
 	g_assert_true(green);
 	g_assert_true(brown);
 	g_assert_true(emissive_star);

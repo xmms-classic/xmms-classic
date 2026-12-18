@@ -40,6 +40,13 @@
 	"    if (sprite == 3) return vec4(lasers(normal.xy),1.0);\n" \
 	"    vec2 p = abs(normal.xy);\n" \
 	"    float r = length(p);\n" \
+	"    if (sprite == 4) {\n" \
+	"      float d = min(length(normal.xy+vec2(0.33,0.08)),\n" \
+	"                    length(normal.xy-vec2(0.32,-0.10)));\n" \
+	"      d = min(d, length(normal.xy-vec2(0.02,0.23))-0.10);\n" \
+	"      vec3 smoke = base_color.rgb*(0.88+0.22*normal.y);\n" \
+	"      return vec4(smoke,base_color.a*(1.0-smoothstep(0.22,0.62,d)));\n" \
+	"    }\n" \
 	"    if (sprite == 1)\n" \
 	"      return vec4(base_color.rgb, 0.82 * (1.0 - smoothstep(0.08, 1.0, r)));\n" \
 	"    float glow = max(0.0, exp(-4.8*r) - 0.009);\n" \
