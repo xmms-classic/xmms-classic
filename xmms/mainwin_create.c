@@ -111,7 +111,7 @@ static void player_connect_events(SkinnedWindow * sw, GtkWidget * window,
 	mainwin_area = area;
 
 	mainwin_set_icon(window);
-	mainwin_install_accelerators();
+	mainwin_install_accelerators(window);
 	g_signal_connect(window, "destroy", G_CALLBACK(mainwin_destroy),
 			 NULL);
 	widget_connect_click(window, mainwin_press, mainwin_release, NULL);

@@ -18,6 +18,7 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
 #include "xmms.h"
+#include "mainwin_menu.h"
 
 #include "eq_presets.h"
 #include "eq_presets_ui.h"
@@ -124,6 +125,7 @@ static void eq_connect_events(SkinnedWindow * sw, GtkWidget * window,
 	widget_connect_scroll(window, equalizerwin_scroll_event, NULL);
 	widget_connect_focus(window, equalizerwin_focus_in,
 			     equalizerwin_focus_out, NULL);
+	mainwin_install_accelerators(window);
 	widget_connect_key(window, equalizerwin_keypress, NULL);
 }
 

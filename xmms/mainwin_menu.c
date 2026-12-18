@@ -231,7 +231,7 @@ static gboolean mainwin_accelerator_cb(GtkWidget * widget, GVariant * args,
 	return TRUE;
 }
 
-void mainwin_install_accelerators(void)
+void mainwin_install_accelerators(GtkWidget * window)
 {
 	GtkEventController *controller;
 	GtkShortcutController *shortcuts;
@@ -258,7 +258,7 @@ void mainwin_install_accelerators(void)
 							(gpointer) entry,
 							NULL)));
 	}
-	gtk_widget_add_controller(mainwin, GTK_EVENT_CONTROLLER(controller));
+	gtk_widget_add_controller(window, GTK_EVENT_CONTROLLER(controller));
 }
 
 gboolean mainwin_menu_inside(gint x, gint y)
