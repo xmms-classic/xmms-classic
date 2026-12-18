@@ -1,0 +1,54 @@
+#ifndef CVR_DRAW_H
+#define CVR_DRAW_H
+
+#include "cvr_ui.h"
+
+typedef enum
+{
+	CVR_HIT_NONE,
+	CVR_HIT_PREV,
+	CVR_HIT_PLAY,
+	CVR_HIT_PAUSE,
+	CVR_HIT_STOP,
+	CVR_HIT_NEXT,
+	CVR_HIT_LYRICS,
+	CVR_HIT_INDEX
+} CvrHitKind;
+
+typedef struct
+{
+	CvrHitKind kind;
+	guint index;
+} CvrHit;
+
+typedef struct
+{
+	gint title_h;
+	gint body_y;
+	gint body_h;
+	gint buttons_y;
+	gint buttons_h;
+	gint index_y;
+	gint index_h;
+	gint lyrics_x;
+	gint lyrics_w;
+	gint cover_x;
+	gint cover_y;
+	gint cover_w;
+	gint cover_h;
+	GdkRectangle buttons[5];
+	GdkRectangle lyrics_icon;
+	guint index_start;
+	guint index_count;
+	GdkRectangle index_rects[16];
+} CvrLayout;
+
+void cvr_layout_compute(CvrState *st, gint width, gint height,
+			CvrLayout *layout);
+void cvr_draw_paint(CvrState *st, cairo_t *cr, gint width, gint height);
+CvrHit cvr_draw_hit(CvrState *st, gdouble x, gdouble y, gint width,
+		    gint height);
+void cvr_draw_theme(CvrState *st, gboolean *skinned, GdkRGBA *bg,
+		    GdkRGBA *panel, GdkRGBA *fg, GdkRGBA *hi);
+
+#endif

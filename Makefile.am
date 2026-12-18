@@ -26,6 +26,7 @@ EXTRA_DIST = \
 	SECURITY.md \
 	docs/ARCHITECTURE.md \
 	docs/adr/0009-vis-host-plugin-layout.md \
+	docs/adr/0010-coverviewerxp-as-in-process-general-plugin.md \
 	docs/architecture/README.md \
 	docs/architecture/build-and-test.md \
 	docs/architecture/skins.md \
@@ -87,6 +88,7 @@ EXTRA_DIST = \
 	tests/test-alsa-mixer-probe.c \
 	tests/test-bitmap-font.c \
 	tests/test-charset-repair.c \
+	tests/test-coverviewerxp.c \
 	tests/test-ctrlproto.c \
 	tests/test-ctrlsocket-address.c \
 	tests/test-ctrlserver.c \

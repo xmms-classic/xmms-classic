@@ -66,3 +66,9 @@ modernization efforts.
 | GTK 2 port | Oleg Pudeyev |
 | GTK 4 port | Tuomo Tuunanen |
 | Santa DJ Visualization | Tuomo Tuunanen |
+
+## Legacy plugins
+
+| Contribution | People |
+| --- | --- |
+| CoverViewerXP plugin | Eric "Caligari" Villani (upstream author, 2003-2004); camico; aweil@corest.com |

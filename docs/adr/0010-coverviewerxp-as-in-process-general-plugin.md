@@ -1,0 +1,86 @@
+# ADR 0010: CoverViewerXP is an in-process, local-only General plugin
+
+Status: accepted
+Date: 2026-12-18
+Decides: the legacy XMMS CoverViewerXP plugin is integrated as an in-process
+GTK 4 General plugin with a classic skinned cover and lyrics window, local
+only data paths, no new runtime dependencies, and no Python, Perl, or shell
+script payload
+Relates to: ADR 0006, ADR 0008, `General/coverviewerxp/`,
+`docs/adr/0006-aux-windows-as-control-clients.md`
+
+## Context
+
+CoverViewerXP is a classic XMMS General plugin by Eric "Caligari" Villani
+(2003-2004), released under GPL-2.0-or-later. The original tarball targets
+GTK 1.2, shells out to `system()` for path handling and skin extraction, and
+bundles Python 2 and Perl scripts that scraped obsolete cover and lyrics
+websites.
+
+XMMS Classic is a single-process GTK 4 player with a classic plugin ABI. Its
+three skinned windows stay on an X11 backend for docking and snapping, while
+new auxiliary windows such as Preferences and the visualizer client run as
+out-of-process control clients under ADR 0006. CoverViewerXP's defining
+behaviour is a custom-drawn WinAmp-style window that follows the current XMMS
+skin and snaps to the player, so moving it into a native Wayland control
+client would lose the behaviour the plugin is meant to preserve.
+
+## Decision
+
+### D1. In-process General plugin
+
+CoverViewerXP is implemented under `General/coverviewerxp/` as
+`libcoverviewerxp.so`, installed beside the other General plugins and loaded
+through `get_gplugin_info()`. It is built and installed normally but is not
+listed in a fresh `enabled_gplugins` value, so it stays disabled until the
+user enables it in Preferences → General Plugins.
+
+### D2. Local-only feature set
+
+The port keeps local cover discovery, embedded cover art, slideshow, current
+skin rendering, docking and snapping, fullscreen, the picture index, transport
+controls, local cover management, and local `.lrc` lyrics display and editing.
+The internet cover and lyrics scrapers, upload flow, browser launching, and
+external script helpers are removed. The port is pure C using GTK 4, GLib/GIO,
+GdkPixbuf, libxmms, and existing zlib support; it adds no new dependency and
+invokes no shell commands.
+
+Lyrics use the hybrid LRC policy: timed files synchronize and auto-scroll,
+untimed files display statically, metadata and offset tags are parsed, and the
+raw `.lrc` editor preserves timestamps. The LRC parser uses GLib only.
+
+### D3. Modern private paths with runtime overrides
+
+Cover images default to `~/.xmms/Covers/` and lyrics to `~/.xmms/Lyrics/`,
+resolved through `xmms_user_path()` so `XMMS_USER_DIR` redirects the strict
+snap to `$SNAP_USER_COMMON/.xmms`. Runtime assets install under
+`$(datadir)/xmms/coverviewerxp/` and resolve through the `XMMS_DATA_DIR`
+override used by the AppImage, with a source-tree fallback for uninstalled
+runs. Plugin settings use the `coverviewerxp` config section with
+`snake_case` keys. Legacy `~/.covers`, `~/.lyrics`, and `$(datadir)/coverviewer/`
+paths are not retained.
+
+## Rejected alternatives
+
+1. **Out-of-process control client** — rejected because the skinned docking
+   and snapping window depends on the player core's X11 backend, and the
+   plugin's enable/disable flow belongs in the General plugin list.
+2. **Vendored legacy GTK 1 module** — rejected because the player is GTK 4,
+   the old ABI cannot run in the core's widget tree, and the bundled scripts
+   and shell-outs are unmaintained and unsafe.
+3. **Keeping the Python/Perl scrapers rewritten in C** — rejected because the
+   target sites are obsolete, the scrapers add network and parsing risk, and
+   the user-approved scope is local-first.
+
+## Consequences
+
+- Enabling the plugin shares the player process with cover and LRC parsing;
+  the risky shell-outs and network scripts are gone and file operations go
+  through GLib/GIO.
+- The plugin follows the player's current skin after the core initializes
+  skins, and redraws when the skin changes.
+- Debian, Snap, and AppImage need no new build or runtime packages; their
+  gates check the installed plugin and asset paths and the existing path
+  overrides.
+- `XMMS_USER_DIR` remains the single knob for Snap versus host `~/.xmms`
+  state, and `XMMS_DATA_DIR` remains the AppImage asset knob.

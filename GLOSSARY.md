@@ -56,6 +56,25 @@ lives in `vis/plugins/<snake_case_name>/` and installs flat as
 `lib<name>_vis.so` under `VisClient`.
 _Avoid_: xmms-vis plugin (process name), external visualizer plugin
 
+**CoverViewerXP plugin**:
+The optional in-process General plugin that displays local album art and
+`.lrc` lyrics in a classic skinned window.
+_Avoid_: cover plugin, CoverViewer
+
+**Cover directory**:
+The directory where the user keeps album cover images, defaulting to
+`~/.xmms/Covers/`.
+_Avoid_: image directory, album art folder
+
+**Lyrics file**:
+A `.lrc` file under `~/.xmms/Lyrics/` holding timed or untimed lyrics.
+_Avoid_: lyrics XML, lyric text
+
+**Synced lyrics**:
+Lyrics whose `.lrc` timestamps select and auto-scroll the current line
+during playback. Files without timestamps display as static lyrics.
+_Avoid_: timed lyrics highlighting when referring to the display state
+
 **Skin scale**:
 The integer multiplier (1×–3×) applied to skinned window layout, drawing,
 and hit regions.
