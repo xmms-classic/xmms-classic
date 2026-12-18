@@ -26,8 +26,14 @@
 gboolean equalizerwin_keypress(GtkWidget * w, WidgetEvent * event,
 			       gpointer data)
 {
+	GdkModifierType mods;
+
 	(void) w;
 	(void) data;
+
+	mods = event->state & gtk_accelerator_get_default_mod_mask();
+	if (mods & ~GDK_SHIFT_MASK)
+		return mainwin_keypress(mainwin, event, NULL);
 
 	switch (event->keyval)
 	{
@@ -112,8 +118,7 @@ gboolean equalizerwin_keypress(GtkWidget * w, WidgetEvent * event,
 			EQ_SLIDER_DOWN(equalizerwin_bands[9]);
 			break;
 		default:
-			mainwin_keypress(mainwin, event, NULL);
-			break;
+			return mainwin_keypress(mainwin, event, NULL);
 	}
 
 	return TRUE;

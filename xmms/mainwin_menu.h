@@ -32,7 +32,7 @@ gboolean mainwin_menu_get_checked(const gchar * id);
 void mainwin_menu_sync_checked(const gchar * id, gboolean checked);
 void mainwin_menu_sync_radio(const gchar * id, gint item_value);
 void mainwin_widget_destroyed(GtkWidget * widget, gpointer data);
-void mainwin_install_accelerators(void);
+void mainwin_install_accelerators(GtkWidget * window);
 gboolean mainwin_menu_inside(gint x, gint y);
 
 

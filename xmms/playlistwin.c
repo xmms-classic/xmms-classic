@@ -18,6 +18,7 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
 #include "xmms.h"
+#include "mainwin_menu.h"
 #include "playlistwin_internal.h"
 #include "libxmms/dirbrowser.h"
 #include "libxmms/util.h"
@@ -298,6 +299,7 @@ static void playlist_connect_events(SkinnedWindow * sw, GtkWidget * window,
 	widget_connect_motion(window, playlistwin_motion, NULL);
 	widget_connect_scroll(window, playlistwin_scroll_event, NULL);
 	widget_connect_focus(window, playlistwin_focus_in, playlistwin_focus_out, NULL);
+	mainwin_install_accelerators(window);
 	widget_connect_key(window, playlistwin_keypress, NULL);
 	xmms_drop_dest_set(window, G_CALLBACK(playlistwin_drop));
 }

@@ -373,10 +373,7 @@ gboolean playlistwin_keypress(GtkWidget * w, WidgetEvent * event, gpointer data)
 	gboolean refresh = TRUE;
 
 	if (cfg.playlist_shaded)
-	{
-		mainwin_keypress(mainwin, event, NULL);
-		return TRUE;
-	}
+		return mainwin_keypress(mainwin, event, NULL);
 
 	switch (keyval = event->keyval)
 	{
@@ -456,7 +453,7 @@ gboolean playlistwin_keypress(GtkWidget * w, WidgetEvent * event, gpointer data)
 								NULL);
 			}
 			else
-				mainwin_keypress(mainwin, event, NULL);
+				return mainwin_keypress(mainwin, event, NULL);
 			refresh = FALSE;
 			break;
 	}

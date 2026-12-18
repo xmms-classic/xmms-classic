@@ -19,6 +19,12 @@ for XMMS Classic.
 
 ## [Unreleased]
 
+### Fixed
+- The documented global keyboard shortcuts and main-window menu
+  accelerators now work when the playlist or equalizer window has focus,
+  and modifier chords such as `Ctrl+W` and `Alt+W` are no longer captured as
+  equalizer band keys.
+
 ## [0.1.6] - 2026-12-18
 
 ### Added
