@@ -103,6 +103,7 @@ mainwin_view.c mainwin_view.h \
 mainwin_volume.c mainwin_volume.h \
 mainwin_idle.c mainwin_idle.h \
 cmdline.c cmdline.h \
+gtktheme.c gtktheme.h \
 gtk_mcp.c \
 skinwin.c skinwin.h \
 prefs_config.c prefs_config.h \

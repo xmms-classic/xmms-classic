@@ -53,6 +53,7 @@ autom4te.cache/
 /tests/test-menu-popup
 /tests/test-menu-flyout
 /tests/test-menu-flyout-edge
+/tests/test-gtktheme
 /tests/test-playlist-font-scale
 /tests/test-equalizer-presets
 /tests/test-eq-winamp-defaults

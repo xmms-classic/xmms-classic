@@ -25,6 +25,11 @@ for XMMS Classic.
   Presets saved or imported by the user continue to take precedence.
 
 ### Fixed
+- Context menus and other scrolled windows no longer log repeated
+  "GtkGizmo (slider) reported min" GTK warnings while navigating. The stock
+  theme styles scrollbar sliders with a negative margin that GTK 4.22's size
+  negotiation turns into a negative minimum; the app resets that margin at
+  startup, and a regression test keeps it fixed.
 - The snap now stages the Breeze cursor theme and mirrors the desktop's GTK
   and GSettings cursor configuration, so Kubuntu and other KDE Plasma desktops
   keep their host pointer theme and size inside XMMS Classic windows.

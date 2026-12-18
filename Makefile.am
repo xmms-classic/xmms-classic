@@ -142,6 +142,7 @@ EXTRA_DIST = \
 	tests/test-menu-popup.c \
 	tests/test-menu-flyout.c \
 	tests/test-menu-flyout-edge.c \
+	tests/test-gtktheme.c \
 	tests/test-mpg123-file-duration.c \
 	tests/test-mpg123-fileinfo.c \
 	tests/test-mpg123-stream-position.c \

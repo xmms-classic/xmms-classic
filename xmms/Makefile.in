@@ -98,6 +98,7 @@ am_xmms_classic_OBJECTS = bmp.$(OBJEXT) skin.$(OBJEXT) \
 	mainwin_menu_cb.$(OBJEXT) mainwin_icons.$(OBJEXT) \
 	mainwin_create.$(OBJEXT) mainwin_view.$(OBJEXT) \
 	mainwin_volume.$(OBJEXT) mainwin_idle.$(OBJEXT) cmdline.$(OBJEXT) \
+	gtktheme.$(OBJEXT) \
 	gtk_mcp.$(OBJEXT) skinwin.$(OBJEXT) \
 	prefs_config.$(OBJEXT) prefs_launch.$(OBJEXT) \
 	playlistwin.$(OBJEXT) \
@@ -430,6 +431,7 @@ mainwin_view.c mainwin_view.h \
 mainwin_volume.c mainwin_volume.h \
 mainwin_idle.c mainwin_idle.h \
 cmdline.c cmdline.h \
+gtktheme.c gtktheme.h \
 gtk_mcp.c \
 skinwin.c skinwin.h \
 prefs_config.c prefs_config.h \
@@ -593,6 +595,7 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/getopt.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/getopt1.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/gtk_mcp.Po@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/gtktheme.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/hints.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/hslider.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/input.Po@am__quote@
