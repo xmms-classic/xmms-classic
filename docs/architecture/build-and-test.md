@@ -365,7 +365,7 @@ flowchart LR
 | `packaging/debian/` | `control`, `rules`, `.install` files for `xmms-classic` and `xmms-classic-dev` |
 | `tools/build-deb.sh` | Helper invoked via `make deb` |
 | `tools/build-appimage.sh` | Builds the self-contained Ubuntu 24.04 amd64 AppImage from the source archive, invoked via `make appimage` |
-| `tools/check-appimage.sh` | Gates the AppImage payload, relocatable path overrides, and `AppRun --version`, invoked via `make check-appimage` |
+| `tools/check-appimage.sh` | Gates the AppImage payload, relocatable path overrides, conditional PulseAudio ALSA routing, staged `unzip`, and `AppRun --version`, invoked via `make check-appimage` |
 | `libxmms/xmms_paths.h` | Runtime `XMMS_PLUGIN_DIR`, `XMMS_DATA_DIR`, and `XMMS_LOCALE_DIR` overrides used by packaged builds such as the AppImage, plus build-tree vis host plugin asset resolution |
 | `packaging/xmms.desktop` | Player desktop entry metadata |
 | `packaging/santa-dj-visualization.desktop` | Hidden launcher entry grouping the Santa DJ visualizer window with its icon |

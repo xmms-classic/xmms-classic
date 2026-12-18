@@ -174,7 +174,8 @@ XMMS currently reads the following formats: zip, wsz, tar, tar.gz and tar.bz2.
 Just copy the archive to one of the skin paths and XMMS will take care of the
 rest.
 
-In order to support zipped skins you need `unzip`.
+In order to support zipped skins you need `unzip`. The snap and AppImage
+bundle it.
 
 If you do not wish to have `unzip` in your path, then set the variable
 `UNZIPCMD` to the directory in which you keep the unzip command.

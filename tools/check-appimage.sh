@@ -61,6 +61,9 @@ for entry in \
 	usr/bin/xmms-prefs \
 	usr/bin/xmms-vis \
 	usr/bin/wmxmms \
+	usr/bin/unzip \
+	usr/lib/x86_64-linux-gnu/alsa-lib/libasound_module_pcm_pulse.so \
+	usr/lib/x86_64-linux-gnu/alsa-lib/libasound_module_ctl_pulse.so \
 	usr/lib/xmms/Output/libALSA.so \
 	usr/lib/xmms/Input/libmpg123.so \
 	usr/lib/xmms/Input/libvorbis.so \
@@ -71,6 +74,7 @@ for entry in \
 	usr/lib/xmms/Visualization/libbscope.so \
 	usr/lib/xmms/Visualization/libsanalyzer.so \
 	usr/share/alsa/alsa.conf \
+	usr/share/alsa/xmms-pulse-default.conf \
 	usr/share/applications/santa-dj-visualization.desktop \
 	usr/share/icons/hicolor/512x512/apps/santa-dj-visualization.png \
 	usr/share/fonts/X11/misc/fonts.dir \
@@ -82,6 +86,8 @@ for entry in \
 	[ -e "$appdir/$entry" ] || fail "expected payload entry missing: $entry"
 done
 
+[ -x "$appdir/usr/bin/unzip" ] ||
+	fail "the staged unzip binary is not executable"
 compgen -G "$appdir/usr/lib/libxmms.so.1*" >/dev/null ||
 	fail "libxmms.so.1 is missing from the payload"
 compgen -G "$appdir/usr/share/locale/*/LC_MESSAGES/xmms.mo" >/dev/null ||
@@ -93,6 +99,18 @@ for lib in libgtk-4.so.1 libglib-2.0.so.0 libgdk_pixbuf-2.0.so.0 libasound.so.2;
 	[ -e "$appdir/usr/lib/$lib" ] ||
 		fail "bundled runtime library missing: $lib"
 done
+compgen -G "$appdir/usr/lib/libpulse.so.*" >/dev/null ||
+	fail "bundled PulseAudio client library missing"
+compgen -G "$appdir/usr/lib/libpulsecommon-*.so" >/dev/null ||
+	fail "bundled PulseAudio common library missing"
+
+alsa_pulse="$appdir/usr/share/alsa/xmms-pulse-default.conf"
+grep -q '^pcm\.!default' "$alsa_pulse" ||
+	fail "PulseAudio ALSA override does not set pcm.!default"
+grep -q '^ctl\.!default' "$alsa_pulse" ||
+	fail "PulseAudio ALSA override does not set ctl.!default"
+grep -q 'type pulse' "$alsa_pulse" ||
+	fail "PulseAudio ALSA override does not route through PulseAudio"
 if compgen -G "$appdir/usr/lib/libc.so.*" >/dev/null ||
 	compgen -G "$appdir/usr/lib/ld-linux*" >/dev/null ||
 	compgen -G "$appdir/usr/lib/libm.so.*" >/dev/null; then
@@ -154,9 +172,27 @@ for export_line in \
 	'GSETTINGS_SCHEMA_DIR=' \
 	'GDK_PIXBUF_MODULE_FILE=' \
 	'FONTCONFIG_FILE=' \
-	'ALSA_CONFIG_PATH='; do
+	'ALSA_CONFIG_PATH=' \
+	'ALSA_PLUGIN_DIR=' \
+	'PULSE_SERVER='; do
 	grep -q "$export_line" "$apprun" ||
 		fail "AppRun lost the $export_line export"
+done
+grep -Fq 'xmms-pulse-default.conf' "$apprun" ||
+	fail "AppRun does not select the PulseAudio ALSA override"
+grep -Fq 'pulse_socket=' "$apprun" ||
+	fail "AppRun has no host PulseAudio socket detection"
+grep -Fq '[ -S "$pulse_socket" ]' "$apprun" ||
+	fail "AppRun does not test for the host PulseAudio socket"
+for snap_only in \
+	'XMMS_SOCKET_ABSTRACT=' \
+	'GTK_A11Y=none' \
+	'GSK_RENDERER=cairo' \
+	'XMMS_USER_DIR=' \
+	'GIO_MODULE_DIR='; do
+	if grep -Fq "$snap_only" "$apprun"; then
+		fail "AppRun carries the snap-only setting $snap_only"
+	fi
 done
 grep -Fq 'exec "$APPDIR/usr/bin/xmms-classic" "$@"' "$apprun" ||
 	fail "AppRun no longer execs the bundled xmms-classic binary"
@@ -180,15 +216,40 @@ grep -Fq '@APPDIR@' "$appdir/etc/fonts/fonts.conf.template" ||
 
 smoke_home="$extract_root/home"
 smoke_tmp="$extract_root/tmp"
-mkdir -p "$smoke_home" "$smoke_tmp"
+smoke_no_pulse="$extract_root/no-pulse-runtime"
+smoke_pulse="$extract_root/pulse-runtime"
+mkdir -p -m 700 "$smoke_home" "$smoke_tmp" "$smoke_no_pulse" "$smoke_pulse"
+version_output="$(
+	cd "$extract_root"
+	env -u XMMS_PLUGIN_DIR -u XMMS_DATA_DIR -u XMMS_LOCALE_DIR \
+		-u LD_LIBRARY_PATH -u GDK_PIXBUF_MODULE_FILE -u FONTCONFIG_FILE \
+		-u PULSE_SERVER \
+		HOME="$smoke_home" TMPDIR="$smoke_tmp" \
+		XDG_RUNTIME_DIR="$smoke_no_pulse" \
+		"$appdir/AppRun" --version 2>&1
+)" || fail "extracted AppRun --version failed: $version_output"
+[ "$version_output" = "xmms-classic $declared_version" ] ||
+	fail "AppRun --version printed '$version_output', expected 'xmms-classic $declared_version'"
+[ ! -e "$smoke_no_pulse/xmms-classic-$(id -u)/alsa.conf" ] ||
+	fail "AppRun routed ALSA through PulseAudio without a PulseAudio server"
+
 version_output="$(
 	cd "$extract_root"
 	env -u XMMS_PLUGIN_DIR -u XMMS_DATA_DIR -u XMMS_LOCALE_DIR \
 		-u LD_LIBRARY_PATH -u GDK_PIXBUF_MODULE_FILE -u FONTCONFIG_FILE \
 		HOME="$smoke_home" TMPDIR="$smoke_tmp" \
+		XDG_RUNTIME_DIR="$smoke_pulse" \
+		PULSE_SERVER="unix:/nonexistent-xmms-pulse" \
 		"$appdir/AppRun" --version 2>&1
-)" || fail "extracted AppRun --version failed: $version_output"
+)" || fail "extracted AppRun --version with PulseAudio failed: $version_output"
 [ "$version_output" = "xmms-classic $declared_version" ] ||
-	fail "AppRun --version printed '$version_output', expected 'xmms-classic $declared_version'"
+	fail "AppRun --version with PulseAudio printed '$version_output', expected 'xmms-classic $declared_version'"
+pulse_alsa="$smoke_pulse/xmms-classic-$(id -u)/alsa.conf"
+[ -f "$pulse_alsa" ] ||
+	fail "AppRun did not generate a PulseAudio ALSA configuration"
+grep -q '^pcm\.!default' "$pulse_alsa" ||
+	fail "generated PulseAudio ALSA configuration lacks pcm.!default"
+grep -q 'type pulse' "$pulse_alsa" ||
+	fail "generated PulseAudio ALSA configuration does not route through PulseAudio"
 
-echo "check-appimage: OK (version $declared_version, amd64, type-2, bundled plugins/fonts/runtime, relocatable paths locked)"
+echo "check-appimage: OK (version $declared_version, amd64, type-2, bundled plugins/fonts/audio/unzip, relocatable paths locked)"

@@ -61,10 +61,10 @@ if [ "${XMMS_APPIMAGE_IN_CONTAINER:-}" != 1 ] && ! is_ubuntu_2404; then
 			' && apt-get install -y --no-install-recommends \' \
 			'    adwaita-icon-theme binutils build-essential ca-certificates curl \' \
 			'    desktop-file-utils file fonts-dejavu-core gettext libasound2-dev \' \
-			'    libegl-dev libgl-dev libglib2.0-bin libgtk-4-dev libmikmod-dev \' \
-			'    libsm-dev libvorbis-dev libwayland-dev libx11-dev libxext-dev \' \
-			'    libxxf86vm-dev librsvg2-common pkg-config shared-mime-info \' \
-			'    xfonts-base xfonts-utils zlib1g-dev \' \
+			'    libasound2-plugins libegl-dev libgl-dev libglib2.0-bin libgtk-4-dev \' \
+			'    libmikmod-dev libpulse0 libsm-dev libvorbis-dev libwayland-dev \' \
+			'    libx11-dev libxext-dev libxxf86vm-dev librsvg2-common pkg-config \' \
+			'    shared-mime-info unzip xfonts-base xfonts-utils zlib1g-dev \' \
 			' && rm -rf /var/lib/apt/lists/*' |
 			"$engine" build -q -t "$image" -
 	fi
@@ -97,7 +97,7 @@ if [ "${XMMS_APPIMAGE_IN_CONTAINER:-}" != 1 ] && ! is_ubuntu_2404; then
 	exit $?
 fi
 
-for command in file ldd make pkg-config sha256sum tar; do
+for command in file ldd make pkg-config sha256sum tar unzip; do
 	if ! command -v "$command" >/dev/null 2>&1; then
 		echo "error: AppImage build requires $command" >&2
 		exit 1
@@ -108,6 +108,14 @@ if [ ! -x /usr/lib/x86_64-linux-gnu/gdk-pixbuf-2.0/gdk-pixbuf-query-loaders ] &&
 	echo "error: gdk-pixbuf-query-loaders is required" >&2
 	exit 1
 fi
+alsa_plugin_dir=/usr/lib/x86_64-linux-gnu/alsa-lib
+for module in libasound_module_pcm_pulse.so libasound_module_ctl_pulse.so; do
+	if [ ! -f "$alsa_plugin_dir/$module" ]; then
+		echo "error: $module is required (install libasound2-plugins)" >&2
+		exit 1
+	fi
+done
+unzip_bin=$(command -v unzip)
 
 build_root=$(mktemp -d "${TMPDIR:-/tmp}/xmms-appimage.XXXXXX")
 trap 'rm -rf "$build_root"' EXIT HUP INT TERM
@@ -215,6 +223,20 @@ fi
 if [ -d /usr/share/alsa ]; then
 	mkdir -p "$appdir/usr/share"
 	cp -a /usr/share/alsa "$appdir/usr/share/"
+	cat > "$appdir/usr/share/alsa/xmms-pulse-default.conf" <<'EOF'
+
+# Applied by AppRun only when a PulseAudio-compatible server is available.
+pcm.!default {
+    type pulse
+    hint {
+        show on
+        description "Default ALSA Output (PulseAudio)"
+    }
+}
+ctl.!default {
+    type pulse
+}
+EOF
 fi
 
 if [ -d /usr/share/mime ]; then
@@ -229,6 +251,12 @@ if [ -d /usr/share/icons/Adwaita ]; then
 	mkdir -p "$appdir/usr/share/icons"
 	cp -a /usr/share/icons/Adwaita "$appdir/usr/share/icons/"
 fi
+
+alsa_plugin_dst="$appdir/usr/lib/x86_64-linux-gnu/alsa-lib"
+install -d -m 755 "$alsa_plugin_dst"
+install -m 644 "$alsa_plugin_dir/libasound_module_pcm_pulse.so" \
+	"$alsa_plugin_dir/libasound_module_ctl_pulse.so" "$alsa_plugin_dst/"
+install -m 755 "$unzip_bin" "$appdir/usr/bin/unzip"
 
 find "$appdir/usr" -type f \
 	\( -perm -111 -o -name '*.so' -o -name '*.so.*' \) \
@@ -316,13 +344,32 @@ export PATH="$APPDIR/usr/bin:$PATH"
 export LD_LIBRARY_PATH="$APPDIR/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
 export XDG_DATA_DIRS="$APPDIR/usr/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
 export GSETTINGS_SCHEMA_DIR="$APPDIR/usr/share/glib-2.0/schemas"
-if [ -f "$APPDIR/usr/share/alsa/alsa.conf" ]; then
-	export ALSA_CONFIG_PATH="$APPDIR/usr/share/alsa/alsa.conf"
-	export ALSA_CONFIG_DIR="$APPDIR/usr/share/alsa"
-fi
+export ALSA_PLUGIN_DIR="$APPDIR/usr/lib/x86_64-linux-gnu/alsa-lib"
 runtime_base="${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}"
 runtime_cache="$runtime_base/xmms-classic-$(id -u)"
 mkdir -p -m 700 "$runtime_cache"
+if [ -f "$APPDIR/usr/share/alsa/alsa.conf" ]; then
+	export ALSA_CONFIG_DIR="$APPDIR/usr/share/alsa"
+	pulse_available=0
+	if [ -n "${PULSE_SERVER:-}" ]; then
+		pulse_available=1
+	else
+		pulse_socket="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/pulse/native"
+		if [ -S "$pulse_socket" ]; then
+			export PULSE_SERVER="unix:$pulse_socket"
+			pulse_available=1
+		fi
+	fi
+	if [ "$pulse_available" = 1 ] &&
+		[ -f "$APPDIR/usr/share/alsa/xmms-pulse-default.conf" ]; then
+		cat "$APPDIR/usr/share/alsa/alsa.conf" \
+			"$APPDIR/usr/share/alsa/xmms-pulse-default.conf" \
+			> "$runtime_cache/alsa.conf"
+		export ALSA_CONFIG_PATH="$runtime_cache/alsa.conf"
+	else
+		export ALSA_CONFIG_PATH="$APPDIR/usr/share/alsa/alsa.conf"
+	fi
+fi
 if [ -f "$APPDIR/usr/lib/x86_64-linux-gnu/gdk-pixbuf-2.0/2.10.0/loaders.cache.template" ]; then
 	sed "s|@APPDIR@|$APPDIR|g" \
 		"$APPDIR/usr/lib/x86_64-linux-gnu/gdk-pixbuf-2.0/2.10.0/loaders.cache.template" \

@@ -612,6 +612,50 @@ require_text tools/build-appimage.sh 'GDK_PIXBUF_MODULE_FILE=' \
 	'exports the runtime gdk-pixbuf loader cache'
 require_text tools/build-appimage.sh 'FONTCONFIG_FILE=' \
 	'exports the runtime fontconfig configuration'
+require_text tools/build-appimage.sh 'libasound2-plugins' \
+	'installs the ALSA PulseAudio plugin in the AppImage build container'
+require_text tools/build-appimage.sh 'libpulse0' \
+	'installs the PulseAudio client library in the AppImage build container'
+require_text tools/build-appimage.sh 'sha256sum tar unzip' \
+	'requires unzip when building the AppImage'
+require_text tools/build-appimage.sh 'install -m 755 "$unzip_bin"' \
+	'stages unzip inside the AppImage'
+require_text tools/build-appimage.sh 'libasound_module_pcm_pulse.so' \
+	'stages the ALSA PulseAudio PCM plugin'
+require_text tools/build-appimage.sh 'libasound_module_ctl_pulse.so' \
+	'stages the ALSA PulseAudio control plugin'
+require_text tools/build-appimage.sh 'xmms-pulse-default.conf' \
+	'stages the PulseAudio ALSA default override'
+require_text tools/build-appimage.sh 'pcm.!default' \
+	'routes the default ALSA PCM through PulseAudio when available'
+require_text tools/build-appimage.sh 'ctl.!default' \
+	'routes the default ALSA control device through PulseAudio when available'
+require_text tools/build-appimage.sh 'ALSA_PLUGIN_DIR=' \
+	'exports the staged ALSA plugin directory from AppRun'
+require_text tools/build-appimage.sh 'PULSE_SERVER=' \
+	'exports the host PulseAudio socket from AppRun'
+require_text tools/build-appimage.sh 'pulse_socket=' \
+	'detects the host PulseAudio socket in AppRun'
+require_text tools/check-appimage.sh 'usr/bin/unzip' \
+	'gates the staged unzip binary in the AppImage payload'
+require_text tools/check-appimage.sh 'libasound_module_pcm_pulse.so' \
+	'gates the ALSA PulseAudio PCM plugin in the AppImage payload'
+require_text tools/check-appimage.sh 'libasound_module_ctl_pulse.so' \
+	'gates the ALSA PulseAudio control plugin in the AppImage payload'
+require_text tools/check-appimage.sh 'xmms-pulse-default.conf' \
+	'gates the PulseAudio ALSA default override in the AppImage payload'
+require_text tools/check-appimage.sh 'type pulse' \
+	'gates the PulseAudio ALSA routing'
+require_text tools/check-appimage.sh 'libpulse.so.*' \
+	'gates the bundled PulseAudio client library'
+require_text tools/check-appimage.sh 'XMMS_SOCKET_ABSTRACT=' \
+	'rejects snap-only launcher settings in the AppImage'
+require_text .github/workflows/release-linux-packages.yml '            libasound2-plugins \' \
+	'installs the ALSA PulseAudio plugin for the release AppImage build'
+require_text .github/workflows/release-linux-packages.yml '            libpulse0 \' \
+	'installs the PulseAudio client library for the release AppImage build'
+require_text .github/workflows/release-linux-packages.yml '            unzip \' \
+	'installs unzip for the release AppImage build'
 require_text tools/check-appimage.sh '414902' \
 	'checks the type-2 AppImage magic'
 require_text tools/check-appimage.sh '--appimage-extract' \
@@ -645,8 +689,16 @@ require_text docs/releases.md 'make appimage' \
 	'documents the local AppImage build'
 require_text docs/releases.md 'make check-appimage' \
 	'documents the local AppImage gate'
+require_text docs/releases.md 'PulseAudio/PipeWire' \
+	'documents the AppImage audio release smoke check'
 require_text README.md 'make appimage' \
 	'documents the AppImage build in the README'
+require_text docs/architecture/skins.md 'the snap and AppImage bundle it' \
+	'documents bundled unzip for zipped skins'
+require_text README.md 'bundled by the snap and AppImage' \
+	'documents bundled unzip in the runtime requirements'
+require_text CHANGELOG.md 'The AppImage now routes the default ALSA PCM' \
+	'keeps the AppImage changes in the changelog'
 
 require_text .github/workflows/snap-publish.yml 'workflow_dispatch:' 	'publishes snaps only on manual dispatch'
 require_absent_text .github/workflows/snap-publish.yml 'push:' \
