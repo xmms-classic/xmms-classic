@@ -102,6 +102,13 @@ int main(int argc, char **argv)
 	}
 
 	gdk_set_allowed_backends("wayland,x11");
+	/*
+	 * KDE Wayland picks the title bar icon from the desktop entry
+	 * matching the Wayland app id, and GTK derives the app id from
+	 * the program name. Present as xmms-classic so the prefs windows
+	 * reuse the main app's entry and icon.
+	 */
+	g_set_prgname("xmms-classic");
 	if (!gtk_init_check())
 	{
 		g_printerr(_("Unable to open a display.\n"));
