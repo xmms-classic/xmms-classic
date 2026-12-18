@@ -19,6 +19,22 @@ for XMMS Classic.
 
 ## [Unreleased]
 
+## [0.1.5] - 2026-12-18
+
+### Added
+- CoverViewerXP is available as a disabled-by-default General plugin that shows
+  local album art and `.lrc` lyrics in a classic skinned window with docking,
+  snapping, fullscreen mode, cover management, and lyrics editing. The legacy
+  network scrapers and script helpers are not included.
+
+### Fixed
+- Main, visualization, equalizer preset, and playlist menus now share the
+  playlist flyouts, so submenus stay open beside their parent rows, menus stay
+  open until selection or explicit dismissal, shortcuts and toggle states are
+  shown, and tall menus scroll.
+- The control socket keeps serving getter requests while mutations wait for
+  the main thread.
+
 ## [0.1.4] - 2026-12-18
 
 ### Fixed
