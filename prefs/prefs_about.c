@@ -57,6 +57,7 @@ GtkWidget *prefs_about_window_new(void)
 
 	about_window = gtk_window_new();
 	gtk_window_set_title(GTK_WINDOW(about_window), _("About XMMS Classic"));
+	gtk_window_set_icon_name(GTK_WINDOW(about_window), PACKAGE);
 	gtk_window_set_default_size(GTK_WINDOW(about_window), 440, -1);
 	gtk_widget_set_size_request(about_window, 440, -1);
 
