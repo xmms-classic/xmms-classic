@@ -15,6 +15,7 @@ typedef struct
 {
 	GtkWidget parent_instance;
 	GtkWidget *child;
+	GtkWidget *box;
 } UtilFlyoutMenu;
 
 typedef struct
@@ -105,7 +106,13 @@ static void util_flyout_menu_class_init(UtilFlyoutMenuClass *klass)
 
 static void util_flyout_menu_init(UtilFlyoutMenu *self)
 {
-	self->child = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
+	self->box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 0);
+	self->child = gtk_scrolled_window_new();
+	gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(self->child),
+				       GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
+	gtk_scrolled_window_set_propagate_natural_height(
+		GTK_SCROLLED_WINDOW(self->child), TRUE);
+	gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(self->child), self->box);
 	gtk_widget_set_parent(self->child, GTK_WIDGET(self));
 }
 
@@ -125,13 +132,14 @@ GtkWidget *util_flyout_menu_new(GtkWidget **box_out)
 	GtkWidget *menu = g_object_new(util_flyout_menu_get_type(), NULL);
 
 	if (box_out)
-		*box_out = ((UtilFlyoutMenu *) menu)->child;
+		*box_out = ((UtilFlyoutMenu *) menu)->box;
 	return menu;
 }
 
-GtkWidget *util_flyout_menu_item_new(void)
+GtkWidget *util_flyout_menu_item_new(GtkAccessibleRole role)
 {
-	return g_object_new(util_flyout_menu_item_get_type(), NULL);
+	return g_object_new(util_flyout_menu_item_get_type(),
+			    "accessible-role", role, NULL);
 }
 
 void util_flyout_item_set_label(GtkWidget *item, const gchar *label)
@@ -290,9 +298,11 @@ static gboolean util_flyout_key_pressed(GtkEventControllerKey *controller,
 					util_flyout_focus_first(level->child);
 			}
 			return TRUE;
+		case GDK_KEY_Escape:
+			util_flyout_dismiss(level->root);
+			return TRUE;
 		case GDK_KEY_Left:
 		case GDK_KEY_KP_Left:
-		case GDK_KEY_Escape:
 			if (level->parent)
 			{
 				UtilFlyoutLevel *parent = level->parent;
@@ -324,67 +334,6 @@ static gboolean util_flyout_key_pressed(GtkEventControllerKey *controller,
 		default:
 			return FALSE;
 	}
-}
-
-static gboolean util_flyout_any_inside(UtilFlyoutLevel *level)
-{
-	if (level->pointer_inside)
-		return TRUE;
-	for (UtilFlyoutLevel *child = level->child; child;
-	     child = child->child)
-		if (util_flyout_any_inside(child))
-			return TRUE;
-	return FALSE;
-}
-
-void util_flyout_cancel_leave(UtilFlyoutLevel *level)
-{
-	if (!level || !level->leave_tag)
-		return;
-	g_source_remove(level->leave_tag);
-	level->leave_tag = 0;
-}
-
-static gboolean util_flyout_leave_timeout(gpointer data)
-{
-	UtilFlyoutLevel *root = data;
-
-	root->leave_tag = 0;
-	if (!util_flyout_any_inside(root))
-		util_flyout_dismiss(root);
-	return G_SOURCE_REMOVE;
-}
-
-static void util_flyout_pointer_enter(GtkEventControllerMotion *controller,
-				      gdouble x, gdouble y, gpointer data)
-{
-	UtilFlyoutLevel *level = data;
-	gint width = gtk_widget_get_width(level->popover);
-	gint height = gtk_widget_get_height(level->popover);
-
-	(void) controller;
-	if (x < 0 || y < 0 || x >= width || y >= height)
-		return;
-	level->pointer_inside = TRUE;
-	util_flyout_cancel_leave(level->root);
-}
-
-static void util_flyout_pointer_leave(GtkEventControllerMotion *controller,
-				      gpointer data)
-{
-	UtilFlyoutLevel *level = data;
-	UtilFlyoutLevel *root = level->root;
-	gboolean was_inside = level->pointer_inside;
-
-	(void) controller;
-	level->pointer_inside = FALSE;
-	if (!was_inside)
-		return;
-	util_flyout_cancel_leave(root);
-	if (!util_flyout_any_inside(root))
-		root->leave_tag = g_timeout_add(UTIL_MENU_LEAVE_DELAY_MS,
-						util_flyout_leave_timeout,
-						root);
 }
 
 static void util_flyout_level_map(GtkWidget *widget, gpointer data)
@@ -435,10 +384,45 @@ static void util_flyout_action_enabled_changed(GActionGroup *actions,
 	}
 }
 
+void util_flyout_update_state(GtkWidget *button, UtilFlyoutRow *row,
+			      GVariant *state)
+{
+	gboolean checked = row->target ? g_variant_equal(state, row->target) :
+		g_variant_get_boolean(state);
+	const gchar *mark = row->target ? (checked ? "●" : "○") :
+		(checked ? "✓" : "");
+
+	gtk_label_set_text(GTK_LABEL(row->indicator), mark);
+	gtk_accessible_update_state(GTK_ACCESSIBLE(button),
+		GTK_ACCESSIBLE_STATE_CHECKED, checked ?
+		GTK_ACCESSIBLE_TRISTATE_TRUE : GTK_ACCESSIBLE_TRISTATE_FALSE, -1);
+}
+
+static void util_flyout_state_changed(GActionGroup *actions, const gchar *name,
+				       GVariant *state, gpointer data)
+{
+	UtilFlyoutLevel *level = g_object_get_data(G_OBJECT(data),
+						   "xmms-flyout-level");
+
+	for (guint i = 0; i < level->items->len; i++)
+	{
+		GtkWidget *button = g_ptr_array_index(level->items, i);
+		UtilFlyoutRow *row = g_object_get_data(G_OBJECT(button),
+						       "xmms-flyout-row");
+
+		if (row->indicator && !g_strcmp0(name,
+			util_flyout_action_name(actions, row->action_name)))
+			util_flyout_update_state(button, row, state);
+	}
+}
+
 void util_flyout_watch_actions(UtilFlyoutLevel *level)
 {
 	if (!level->actions)
 		return;
+	g_signal_connect_object(level->actions, "action-state-changed",
+				G_CALLBACK(util_flyout_state_changed),
+				level->popover, 0);
 	g_signal_connect_object(G_OBJECT(level->actions),
 				"action-enabled-changed",
 				G_CALLBACK(util_flyout_action_enabled_changed),
@@ -448,16 +432,10 @@ void util_flyout_watch_actions(UtilFlyoutLevel *level)
 void util_flyout_install_navigation(UtilFlyoutLevel *level)
 {
 	GtkEventController *key = gtk_event_controller_key_new();
-	GtkEventController *motion = gtk_event_controller_motion_new();
 
 	g_signal_connect(key, "key-pressed",
 			 G_CALLBACK(util_flyout_key_pressed), level);
 	gtk_widget_add_controller(level->popover, key);
-	g_signal_connect(motion, "enter",
-			 G_CALLBACK(util_flyout_pointer_enter), level);
-	g_signal_connect(motion, "leave",
-			 G_CALLBACK(util_flyout_pointer_leave), level);
-	gtk_widget_add_controller(level->popover, motion);
 	g_signal_connect(level->popover, "map",
 			 G_CALLBACK(util_flyout_level_map), level);
 }

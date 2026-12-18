@@ -1,6 +1,8 @@
 #include <gtk/gtk.h>
 #include <gdk/x11/gdkx.h>
 #include <X11/Xlib.h>
+#include <X11/extensions/XTest.h>
+#include <X11/keysym.h>
 
 #include "test-frame-timings-filter.h"
 
@@ -293,28 +295,124 @@ static void test_child_anchor_placement(void)
 	g_object_unref(menu);
 }
 
-static void test_standard_menu_pointer_leave(void)
+static void move_pointer(Display *display, GtkWidget *widget)
 {
-	GtkWidget *popover;
-	GtkEventController *motion;
+	GdkRectangle rect;
+
+	if (widget)
+	{
+		widget_rect(widget, &rect);
+		XTestFakeMotionEvent(display, -1, rect.x + rect.width / 2,
+				     rect.y + rect.height / 2, 0);
+	}
+	else
+		XTestFakeMotionEvent(display, -1, screen_width - 5, 5, 0);
+	XSync(display, False);
+	for (gint i = 0; i < 5; i++)
+		pump();
+}
+
+static void count_activation(GSimpleAction *action, GVariant *parameter,
+			     gpointer data)
+{
+	gint *count = data;
+
+	(void) action;
+	(void) parameter;
+	(*count)++;
+}
+
+static void test_menu_dismissal(gconstpointer data)
+{
+	Display *display = GDK_DISPLAY_XDISPLAY(gdk_display_get_default());
+	gboolean flyout = GPOINTER_TO_INT(data);
+	GMenu *menu = g_menu_new(), *options = g_menu_new(), *shade = g_menu_new();
+	GtkWidget *root = NULL, *middle, *child;
+	GSimpleActionGroup *group = g_simple_action_group_new();
+	GSimpleAction *action = g_simple_action_new("test", NULL);
+	gint activations = 0;
+
+	g_signal_connect(action, "activate", G_CALLBACK(count_activation), &activations);
+	g_action_map_add_action(G_ACTION_MAP(group), G_ACTION(action));
+	g_object_unref(action);
+	util_menu_set_action_group("mw", G_ACTION_GROUP(group));
+	g_menu_append(shade, "Player", "mw.test");
+	g_menu_append_submenu(options, "WindowShade", G_MENU_MODEL(shade));
+	g_menu_append_submenu(menu, "Options", G_MENU_MODEL(options));
+	for (gint i = 0; i < 4; i++)
+	{
+		if (flyout)
+			util_menu_popup_flyout(&root, G_MENU_MODEL(menu),
+				test_window, G_ACTION_GROUP(group), 100, 100);
+		else
+			util_menu_popup(menu, 100, 100);
+		pump();
+		root = find_popover_with_label(test_window, "Options");
+		g_assert_nonnull(root);
+		move_pointer(display, root);
+		middle = find_popover_with_label(root, "WindowShade");
+		g_assert_nonnull(middle);
+		g_assert_true(middle != root);
+		move_pointer(display, middle);
+		child = find_popover_with_label(middle, "Player");
+		g_assert_nonnull(child);
+		g_assert_true(child != middle);
+		move_pointer(display, child);
+		move_pointer(display, NULL);
+		g_assert_true(find_popover_with_label(root, "Player") == child);
+		if (i == 0)
+		{
+			KeyCode esc = XKeysymToKeycode(display, XK_Escape);
+
+			g_test_message("Dismissing with Escape");
+			XTestFakeKeyEvent(display, esc, True, 0);
+			XTestFakeKeyEvent(display, esc, False, 0);
+		}
+		else
+		{
+			guint button = i == 1 ? Button3 : Button1;
+
+			if (i != 2)
+				move_pointer(display, child);
+			g_test_message("Clicking %s with button %u",
+				       i == 2 ? "outside" : "Player", button);
+			XTestFakeButtonEvent(display, button, True, 0);
+			XTestFakeButtonEvent(display, button, False, 0);
+		}
+		XSync(display, False);
+		pump();
+		pump();
+		g_assert_false(gtk_widget_get_mapped(root));
+		g_assert_cmpint(activations, ==, i == 3 ? 1 : 0);
+	}
+	gtk_widget_unparent(root);
+	util_menu_set_action_group(NULL, NULL);
+	g_object_unref(group);
+	g_object_unref(shade);
+	g_object_unref(options);
+	g_object_unref(menu);
+}
+
+static void test_pointer_leave_keeps_menu_open(void)
+{
+	Display *display = GDK_DISPLAY_XDISPLAY(gdk_display_get_default());
 	GMenu *menu = g_menu_new();
+	GtkWidget *root;
 
 	g_menu_append(menu, "Test item", "mw.test");
 	util_menu_popup(menu, 100, 100);
 	pump();
-	popover = find_popover_with_label(test_window, "Test item");
-	g_assert_nonnull(popover);
-	motion = find_controller(popover, GTK_TYPE_EVENT_CONTROLLER_MOTION);
-	g_assert_nonnull(motion);
-	g_signal_emit_by_name(motion, "leave");
-	g_usleep(350 * 1000);
+	root = find_popover_with_label(test_window, "Test item");
+	g_assert_nonnull(root);
+	move_pointer(display, root);
+	move_pointer(display, NULL);
+	g_assert_true(gtk_widget_get_mapped(root));
+	XTestFakeButtonEvent(display, Button1, True, 0);
+	XTestFakeButtonEvent(display, Button1, False, 0);
+	XSync(display, False);
 	pump();
-	g_assert_true(gtk_widget_get_mapped(popover));
-	g_signal_emit_by_name(motion, "enter", 0.0, 0.0);
-	g_signal_emit_by_name(motion, "leave");
-	g_usleep(350 * 1000);
 	pump();
-	g_assert_false(gtk_widget_get_mapped(popover));
+	g_assert_false(gtk_widget_get_mapped(root));
 	g_object_unref(menu);
 }
 
@@ -344,7 +442,11 @@ int main(int argc, char **argv)
 	g_test_add_func("/menu-flyout/edge-placement", test_edge_placement);
 	g_test_add_func("/menu-flyout/child-anchor-placement",
 			test_child_anchor_placement);
-	g_test_add_func("/menu-flyout/standard-menu-pointer-leave",
-			test_standard_menu_pointer_leave);
+	g_test_add_func("/menu-flyout/pointer-leave-keeps-menu-open",
+			test_pointer_leave_keeps_menu_open);
+	g_test_add_data_func("/menu-flyout/standard-dismissal",
+			     GINT_TO_POINTER(FALSE), test_menu_dismissal);
+	g_test_add_data_func("/menu-flyout/playlist-dismissal",
+			     GINT_TO_POINTER(TRUE), test_menu_dismissal);
 	return g_test_run();
 }

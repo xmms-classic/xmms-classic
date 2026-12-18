@@ -3,6 +3,7 @@
  * without a window manager imposing placement policy (see mini-wm.c). */
 #include <X11/Xlib.h>
 #include <X11/extensions/XTest.h>
+#include <X11/keysym.h>
 #include <glib.h>
 #include <glib/gstdio.h>
 #include <string.h>
@@ -259,6 +260,54 @@ static void run_popup_interaction(const gchar *test_label,
 	expect_y = wy + (playlist_h - SUB_POPUP_HEIGHT - 11) - 1;
 
 	root_children(display, &before, &before_count);
+
+	/* Cancel over SUB_ALL. The normal release below must still clear tracks. */
+	for (gint i = 0; i < 2; i++)
+	{
+		guint attempt;
+
+		test_fake_pointer(display, button_x, button_y);
+		test_fake_button(display, Button1, TRUE);
+		popup = wait_for_popup(display, before, before_count);
+		g_assert_cmpuint(popup, !=, None);
+		popup_root_origin(display, popup, &popup_x, &popup_y);
+		test_fake_pointer(display, popup_x + 12,
+				  popup_y + SUB_ITEM1_LOGICAL_Y);
+		g_usleep(100000);
+		if (i == 0)
+		{
+			KeyCode esc = XKeysymToKeycode(display, XK_Escape);
+
+			XSetInputFocus(display, playlist_window, RevertToParent,
+				       CurrentTime);
+			XTestFakeKeyEvent(display, esc, True, 0);
+			XTestFakeKeyEvent(display, esc, False, 0);
+			XSync(display, False);
+		}
+		else
+		{
+			test_fake_button(display, Button3, TRUE);
+			test_fake_button(display, Button3, FALSE);
+		}
+		for (attempt = 0; attempt < POPUP_WAIT_ATTEMPTS; attempt++)
+		{
+			if (popup_gone(display, before, before_count))
+				break;
+			g_usleep(WINDOW_WAIT_DELAY_US);
+		}
+		test_fake_button(display, Button1, FALSE);
+		if (attempt == POPUP_WAIT_ATTEMPTS)
+		{
+			g_test_message("Popup stayed open after %s",
+				       i == 0 ? "Escape" : "right click");
+			failed = TRUE;
+		}
+		test_wait_for_stable_frame(display, playlist_window, &playlist_after);
+		clear_diffs = test_count_pixel_diffs(playlist_baseline, playlist_after);
+		g_assert_cmpint(clear_diffs, <=, PLAYLIST_CLEAR_DIFF_THRESHOLD);
+		XDestroyImage(playlist_after);
+		playlist_after = NULL;
+	}
 
 	test_fake_pointer(display, button_x, button_y);
 	test_fake_button(display, Button1, TRUE);

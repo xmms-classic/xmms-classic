@@ -43,62 +43,37 @@ void util_show_popup_window_at(GtkWidget *window, gint x, gint y)
 static GtkWidget *util_menu_popover = NULL;
 static gchar *util_menu_action_prefix = NULL;
 static GActionGroup *util_menu_action_group = NULL;
-static guint util_menu_leave_tag = 0;
-static gboolean util_menu_pointer_inside = FALSE;
 
-static void util_menu_cancel_leave(void)
+static gboolean util_menu_cancel_event(GtkEventControllerLegacy *controller,
+				       GdkEvent *event, gpointer data)
 {
-	if (util_menu_leave_tag)
-		g_source_remove(util_menu_leave_tag);
-	util_menu_leave_tag = 0;
-}
-
-static gboolean util_menu_leave_close(gpointer data)
-{
-	GtkWidget *popover = data;
-
-	util_menu_leave_tag = 0;
-	if (util_menu_popover == popover && gtk_widget_get_mapped(popover))
-		gtk_popover_popdown(GTK_POPOVER(popover));
-	return G_SOURCE_REMOVE;
-}
-
-static void util_menu_pointer_enter(GtkEventControllerMotion *controller,
-				    gdouble x, gdouble y, gpointer data)
-{
-	GtkWidget *popover = data;
+	GtkWidget *root = data;
+	GdkEventType type = gdk_event_get_event_type(event);
 
 	(void) controller;
-	if (x < 0 || y < 0 || x >= gtk_widget_get_width(popover) ||
-	    y >= gtk_widget_get_height(popover))
-		return;
-	util_menu_pointer_inside = TRUE;
-	util_menu_cancel_leave();
+	if ((type == GDK_KEY_PRESS &&
+	     gdk_key_event_get_keyval(event) == GDK_KEY_Escape) ||
+	    (type == GDK_BUTTON_PRESS &&
+	     gdk_button_event_get_button(event) == GDK_BUTTON_SECONDARY))
+	{
+		if (GTK_IS_WINDOW(root))
+			gtk_window_close(GTK_WINDOW(root));
+		else
+			gtk_popover_popdown(GTK_POPOVER(root));
+		return TRUE;
+	}
+	return FALSE;
 }
 
-static void util_menu_pointer_leave(GtkEventControllerMotion *controller,
-				    gpointer data)
+GtkEventController *util_menu_install_dismissal(GtkWidget *widget,
+					       GtkWidget *root)
 {
-	GtkWidget *popover = data;
+	GtkEventController *events = gtk_event_controller_legacy_new();
 
-	(void) controller;
-	if (!util_menu_pointer_inside)
-		return;
-	util_menu_pointer_inside = FALSE;
-	util_menu_cancel_leave();
-	util_menu_leave_tag = g_timeout_add(UTIL_MENU_LEAVE_DELAY_MS,
-					    util_menu_leave_close, popover);
-}
-
-static void util_menu_connect_pointer(GtkWidget *popover)
-{
-	GtkEventController *motion = gtk_event_controller_motion_new();
-
-	g_signal_connect(motion, "enter",
-			 G_CALLBACK(util_menu_pointer_enter), popover);
-	g_signal_connect(motion, "leave",
-			 G_CALLBACK(util_menu_pointer_leave), popover);
-	gtk_widget_add_controller(popover, motion);
+	gtk_event_controller_set_propagation_phase(events, GTK_PHASE_CAPTURE);
+	g_signal_connect(events, "event", G_CALLBACK(util_menu_cancel_event), root);
+	gtk_widget_add_controller(widget, events);
+	return events;
 }
 
 void util_menu_set_action_group(const gchar * prefix, GActionGroup * group)
@@ -139,34 +114,6 @@ static GtkWidget *util_menu_popup_parent(guint x_root, guint y_root)
 	return parent ? parent : fallback;
 }
 
-static GtkWidget *util_menu_stack(GtkWidget *popover)
-{
-	GtkWidget *scroller = gtk_popover_get_child(GTK_POPOVER(popover));
-	GtkWidget *stack;
-
-	if (!scroller || !GTK_IS_SCROLLED_WINDOW(scroller))
-		return NULL;
-	stack = gtk_scrolled_window_get_child(GTK_SCROLLED_WINDOW(scroller));
-	if (stack && GTK_IS_VIEWPORT(stack))
-		stack = gtk_viewport_get_child(GTK_VIEWPORT(stack));
-	return stack && GTK_IS_STACK(stack) ? stack : NULL;
-}
-
-static void util_menu_submenu_changed(GObject *object, GParamSpec *pspec,
-				      gpointer data)
-{
-	GtkWidget *popover = data;
-	GdkRectangle rect;
-
-	(void) object;
-	(void) pspec;
-	if (!gtk_widget_get_visible(popover) ||
-	    !gtk_popover_get_pointing_to(GTK_POPOVER(popover), &rect))
-		return;
-	/* Re-present the popup so a taller submenu gets the full height. */
-	gtk_popover_set_pointing_to(GTK_POPOVER(popover), &rect);
-}
-
 static gboolean util_menu_show_cb(gpointer data)
 {
 	GtkWidget *popover = data;
@@ -175,22 +122,6 @@ static gboolean util_menu_show_cb(gpointer data)
 		return G_SOURCE_REMOVE;
 	gtk_popover_popup(GTK_POPOVER(popover));
 	return G_SOURCE_REMOVE;
-}
-
-static void util_menu_connect_menu(GtkWidget *popover)
-{
-	GtkWidget *stack = util_menu_stack(popover);
-
-	if (!stack)
-		return;
-	gtk_stack_set_visible_child_name(GTK_STACK(stack), "main");
-	if (g_object_get_data(G_OBJECT(stack), "xmms-submenu-connected"))
-		return;
-	g_signal_connect_object(stack, "notify::visible-child-name",
-				G_CALLBACK(util_menu_submenu_changed),
-				popover, 0);
-	g_object_set_data(G_OBJECT(stack), "xmms-submenu-connected",
-			  GINT_TO_POINTER(1));
 }
 
 void util_menu_present(GtkWidget *parent, GtkWidget *popover,
@@ -205,9 +136,6 @@ void util_menu_present(GtkWidget *parent, GtkWidget *popover,
 	rect.width = 1;
 	rect.height = 1;
 	gtk_popover_set_pointing_to(GTK_POPOVER(popover), &rect);
-	/* GtkPopoverMenu finishes synchronising its separators at default
-	 * priority; wait one idle turn so the popup sizes to the full menu. */
-	util_menu_connect_menu(popover);
 	g_idle_add_full(G_PRIORITY_DEFAULT_IDLE, util_menu_show_cb,
 			g_object_ref(popover), g_object_unref);
 }
@@ -225,22 +153,13 @@ void util_menu_popup(GMenu *menu, guint x_root, guint y_root)
 		gtk_widget_insert_action_group(parent, util_menu_action_prefix,
 					       util_menu_action_group);
 
-	util_menu_cancel_leave();
-	util_menu_pointer_inside = FALSE;
 	if (util_menu_popover)
-	{
 		g_object_remove_weak_pointer(G_OBJECT(util_menu_popover),
 					     (gpointer *) &util_menu_popover);
-		gtk_widget_unparent(util_menu_popover);
-		util_menu_popover = NULL;
-	}
-	util_menu_popover = gtk_popover_menu_new_from_model(G_MENU_MODEL(menu));
+	util_menu_popup_flyout(&util_menu_popover, G_MENU_MODEL(menu), parent,
+			       util_menu_action_group, x_root, y_root);
 	g_object_add_weak_pointer(G_OBJECT(util_menu_popover),
 				  (gpointer *) &util_menu_popover);
-	gtk_widget_set_parent(util_menu_popover, parent);
-	gtk_popover_set_has_arrow(GTK_POPOVER(util_menu_popover), FALSE);
-	util_menu_connect_pointer(util_menu_popover);
-	util_menu_present(parent, util_menu_popover, x_root, y_root);
 }
 
 #ifdef ENABLE_NLS

@@ -33,27 +33,6 @@ static GtkWidget *find_popover(GtkWidget * window)
 	return NULL;
 }
 
-static GtkWidget *find_labeled_item(GtkWidget * widget, const gchar * label)
-{
-	GtkWidget *child, *found;
-
-	if (GTK_IS_LABEL(widget))
-	{
-		const gchar *text = gtk_label_get_text(GTK_LABEL(widget));
-
-		if (text && !strcmp(text, label))
-			return gtk_widget_get_parent(widget);
-	}
-	for (child = gtk_widget_get_first_child(widget); child;
-	     child = gtk_widget_get_next_sibling(child))
-	{
-		found = find_labeled_item(child, label);
-		if (found)
-			return found;
-	}
-	return NULL;
-}
-
 static void assert_on_screen(GtkWidget * popover, const gchar * what)
 {
 	GtkAllocation allocation;
@@ -117,7 +96,8 @@ static void test_popup_stays_on_screen(void)
 
 static void assert_fully_visible(GtkWidget * popover, const gchar * what)
 {
-	GtkWidget *scroller = gtk_popover_get_child(GTK_POPOVER(popover));
+	GtkWidget *scroller = gtk_widget_get_first_child(
+		gtk_popover_get_child(GTK_POPOVER(popover)));
 	GtkAdjustment *adjustment;
 
 	g_assert_nonnull(scroller);
@@ -234,6 +214,35 @@ static GtkEventController *find_motion_controller(GtkWidget * widget)
 	}
 	g_object_unref(controllers);
 	return motion;
+}
+
+static void test_submenu_keeps_trigger_visible(void)
+{
+	GMenu *menu = g_menu_new(), *branch = g_menu_new();
+	GtkWidget *root, *trigger, *item;
+	gint i;
+
+	for (i = 0; i < 8; i++)
+		g_menu_append(menu, "Main item", "mw.test");
+	g_menu_append(branch, "Preferences", "mw.test");
+	g_menu_append_submenu(menu, "Options", G_MENU_MODEL(branch));
+	util_menu_popup(menu, 100, 100);
+	pump();
+	root = find_popover(test_window);
+	trigger = find_button_with_label(root, "Options");
+	g_assert_nonnull(trigger);
+	g_signal_emit_by_name(trigger, "clicked");
+	pump();
+
+	item = find_button_with_label(root, "Preferences");
+	g_assert_nonnull(item);
+	g_assert_true(gtk_widget_get_mapped(item));
+	g_assert_true(gtk_widget_get_mapped(trigger));
+	g_assert_true(gtk_widget_get_native(item) != GTK_NATIVE(root));
+	gtk_popover_popdown(GTK_POPOVER(root));
+	pump();
+	g_object_unref(branch);
+	g_object_unref(menu);
 }
 
 static void test_hover_opens_flyout_submenu(void)
@@ -389,7 +398,7 @@ static void test_item_activates_its_action(void)
 
 	popover = find_popover(test_window);
 	g_assert_nonnull(popover);
-	item = find_labeled_item(popover, "Test item");
+	item = find_button_with_label(popover, "Test item");
 	g_assert_nonnull(item);
 	g_assert_true(item != popover);
 
@@ -432,6 +441,8 @@ int main(int argc, char **argv)
 	g_test_add_func("/menu-popup/stays-on-screen", test_popup_stays_on_screen);
 	g_test_add_func("/menu-popup/multi-section-menu-fits",
 			test_multi_section_menu_fits);
+	g_test_add_func("/menu-popup/submenu-keeps-trigger-visible",
+			test_submenu_keeps_trigger_visible);
 	g_test_add_func("/menu-popup/hover-opens-flyout-submenu",
 			test_hover_opens_flyout_submenu);
 	g_test_add_func("/menu-popup/switching-submenu-keeps-parent-flyouts",

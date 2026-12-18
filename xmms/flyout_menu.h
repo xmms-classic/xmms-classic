@@ -20,6 +20,7 @@ typedef struct
 	gchar *action_name;
 	GVariant *target;
 	GMenuModel *submenu;
+	GtkWidget *indicator;
 } UtilFlyoutRow;
 
 struct UtilFlyoutLevel
@@ -34,21 +35,21 @@ struct UtilFlyoutLevel
 	GtkWidget *hover_button;
 	GPtrArray *items;
 	guint hover_tag;
-	guint leave_tag;
 	gboolean has_rows;
 	gboolean separator_pending;
-	gboolean pointer_inside;
+	gboolean has_indicators;
 };
 
 GtkWidget *util_flyout_menu_new(GtkWidget **box_out);
-GtkWidget *util_flyout_menu_item_new(void);
+GtkWidget *util_flyout_menu_item_new(GtkAccessibleRole role);
+void util_flyout_update_state(GtkWidget *button, UtilFlyoutRow *row,
+			      GVariant *state);
 void util_flyout_item_set_label(GtkWidget *item, const gchar *label);
 void util_flyout_item_set_submenu(GtkWidget *item, gboolean submenu);
 void util_flyout_item_set_enabled(GtkWidget *item, gboolean enabled);
 void util_flyout_item_set_expanded(GtkWidget *item, gboolean expanded);
 void util_flyout_install_navigation(UtilFlyoutLevel *level);
 void util_flyout_focus_first(UtilFlyoutLevel *level);
-void util_flyout_cancel_leave(UtilFlyoutLevel *level);
 void util_flyout_cancel_hover(UtilFlyoutLevel *level);
 void util_flyout_close_child(UtilFlyoutLevel *level);
 void util_flyout_dismiss(UtilFlyoutLevel *root);

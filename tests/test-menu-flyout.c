@@ -242,14 +242,6 @@ static void test_keyboard_navigation(void)
 	send_key(root, GDK_KEY_Right, 0);
 	child = find_popover_with_label(test_window, "Leaf");
 	g_assert_nonnull(child);
-	g_assert_true(send_key(child, GDK_KEY_Escape, 0));
-	g_assert_null(find_popover_with_label(test_window, "Leaf"));
-	g_assert_true(gtk_widget_get_mapped(root));
-	assert_focus(sub);
-
-	send_key(root, GDK_KEY_Right, 0);
-	child = find_popover_with_label(test_window, "Leaf");
-	g_assert_nonnull(child);
 	g_assert_true(send_key(child, GDK_KEY_Return, 0));
 	g_assert_cmpint(activated, ==, 1);
 	g_assert_cmpstr(last_param, ==, "leaf");
@@ -311,8 +303,6 @@ static void test_accessibility(void)
 	send_key(child, GDK_KEY_Escape, 0);
 	gtk_test_accessible_assert_state(GTK_ACCESSIBLE(sub),
 		GTK_ACCESSIBLE_STATE_EXPANDED, FALSE);
-	g_assert_true(gtk_widget_get_mapped(root));
-	send_key(root, GDK_KEY_Escape, 0);
 	g_assert_false(gtk_widget_get_mapped(root));
 	gtk_widget_unparent(root);
 	g_object_unref(menu);
@@ -372,57 +362,50 @@ static void test_multi_level_hover(void)
 	g_object_unref(group);
 }
 
-static void test_pointer_leave_closes(void)
+static void test_main_menu_state(void)
 {
-	GtkWidget *root = NULL, *trigger, *child;
-	GtkEventController *root_motion, *child_motion;
-	GSimpleActionGroup *group = make_action_group();
-	GMenu *menu = g_menu_new(), *branch = g_menu_new();
+	GSimpleActionGroup *group = g_simple_action_group_new();
+	GSimpleAction *repeat = g_simple_action_new_stateful(
+		"repeat", NULL, g_variant_new_boolean(TRUE));
+	GSimpleAction *mode = g_simple_action_new_stateful(
+		"mode", G_VARIANT_TYPE_INT32, g_variant_new_int32(1));
+	GMenu *menu = g_menu_new();
+	GMenuItem *item = g_menu_item_new("Repeat", "mw.repeat");
+	GtkWidget *toggle, *radio, *root;
 
-	g_menu_append(menu, "Main", "mw.test");
-	g_menu_append(branch, "Sub item", "mw.test");
-	g_menu_append_submenu(menu, "Submenu", G_MENU_MODEL(branch));
-	util_menu_popup_flyout(&root, G_MENU_MODEL(menu), test_window,
-			       G_ACTION_GROUP(group), 100, 100);
+	g_action_map_add_action(G_ACTION_MAP(group), G_ACTION(repeat));
+	g_action_map_add_action(G_ACTION_MAP(group), G_ACTION(mode));
+	g_menu_item_set_attribute(item, "accel", "s", "r");
+	g_menu_append_item(menu, item);
+	g_object_unref(item);
+	item = g_menu_item_new("Scope", NULL);
+	g_menu_item_set_action_and_target(item, "mw.mode", "i", 2);
+	g_menu_append_item(menu, item);
+	g_object_unref(item);
+	util_menu_set_action_group("mw", G_ACTION_GROUP(group));
+	util_menu_popup(menu, 100, 100);
 	pump();
-	root_motion = find_controller(root, GTK_TYPE_EVENT_CONTROLLER_MOTION);
-	g_assert_nonnull(root_motion);
-	g_signal_emit_by_name(root_motion, "leave");
-	g_usleep(350 * 1000);
+	root = find_popover_with_label(test_window, "Repeat");
+	g_assert_nonnull(root);
+	toggle = find_button(root, "Repeat");
+	radio = find_button(root, "Scope");
+	gtk_test_accessible_assert_role(toggle, GTK_ACCESSIBLE_ROLE_MENU_ITEM_CHECKBOX);
+	gtk_test_accessible_assert_role(radio, GTK_ACCESSIBLE_ROLE_MENU_ITEM_RADIO);
+	g_assert_true(widget_has_label(toggle, "R"));
+	g_assert_true(widget_has_label(toggle, "✓"));
+	g_assert_true(widget_has_label(radio, "○"));
+	g_simple_action_set_state(repeat, g_variant_new_boolean(FALSE));
+	g_simple_action_set_state(mode, g_variant_new_int32(2));
+	g_assert_false(widget_has_label(toggle, "✓"));
+	g_assert_true(widget_has_label(radio, "●"));
+	gtk_popover_popdown(GTK_POPOVER(root));
 	pump();
-	g_assert_true(gtk_widget_get_mapped(root));
-	g_signal_emit_by_name(root_motion, "enter", 0.0, 0.0);
-	g_signal_emit_by_name(root_motion, "leave");
-	g_usleep(350 * 1000);
-	pump();
-	g_assert_false(gtk_widget_get_mapped(root));
-
-	util_menu_popup_flyout(&root, G_MENU_MODEL(menu), test_window,
-			       G_ACTION_GROUP(group), 100, 100);
-	pump();
-	trigger = find_button(root, "Submenu");
-	hover_button(trigger);
-	child = find_popover_with_label(test_window, "Sub item");
-	g_assert_nonnull(child);
-	root_motion = find_controller(root, GTK_TYPE_EVENT_CONTROLLER_MOTION);
-	child_motion = find_controller(child,
-				       GTK_TYPE_EVENT_CONTROLLER_MOTION);
-	g_assert_nonnull(root_motion);
-	g_assert_nonnull(child_motion);
-	g_signal_emit_by_name(root_motion, "leave");
-	g_signal_emit_by_name(child_motion, "enter", 0.0, 0.0);
-	g_usleep(350 * 1000);
-	pump();
-	g_assert_true(gtk_widget_get_mapped(root));
-	g_assert_true(gtk_widget_get_mapped(child));
-	g_signal_emit_by_name(child_motion, "leave");
-	g_usleep(350 * 1000);
-	pump();
-	g_assert_false(gtk_widget_get_mapped(root));
 	gtk_widget_unparent(root);
-	g_object_unref(menu);
-	g_object_unref(branch);
+	util_menu_set_action_group(NULL, NULL);
+	g_object_unref(repeat);
+	g_object_unref(mode);
 	g_object_unref(group);
+	g_object_unref(menu);
 }
 
 int main(int argc, char **argv)
@@ -442,9 +425,8 @@ int main(int argc, char **argv)
 	g_test_add_func("/menu-flyout/keyboard-navigation",
 			test_keyboard_navigation);
 	g_test_add_func("/menu-flyout/accessibility", test_accessibility);
+	g_test_add_func("/menu-flyout/main-menu-state", test_main_menu_state);
 	g_test_add_func("/menu-flyout/multi-level-hover",
 			test_multi_level_hover);
-	g_test_add_func("/menu-flyout/pointer-leave-closes",
-			test_pointer_leave_closes);
 	return g_test_run();
 }
