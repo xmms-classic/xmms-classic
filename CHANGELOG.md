@@ -19,11 +19,15 @@ for XMMS Classic.
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-18
+
 ### Fixed
 - The AppImage now routes the default ALSA PCM and control device through a
   PulseAudio-compatible server when one is available, bundling the PulseAudio
   ALSA plugin modules and preserving the normal ALSA default otherwise. It also
   bundles `unzip` so zipped `.wsz` skins load without a host package.
+- The snap now stages `unzip` so zipped `.wsz` and `.zip` skins load inside
+  strict confinement instead of falling back to the default skin.
 
 ## [0.1.3] - 2026-12-17
 
