@@ -58,7 +58,8 @@ _Avoid_: xmms-vis plugin (process name), external visualizer plugin
 
 **CoverViewerXP plugin**:
 The optional in-process General plugin that displays local album art and
-`.lrc` lyrics in a classic skinned window.
+`.lrc` lyrics in a classic skinned window, with opt-in LRCLIB retrieval
+when enabled.
 _Avoid_: cover plugin, CoverViewer
 
 **Cover directory**:
@@ -68,7 +69,13 @@ _Avoid_: image directory, album art folder
 
 **Lyrics file**:
 A `.lrc` file under `~/.xmms/Lyrics/` holding timed or untimed lyrics.
-_Avoid_: lyrics XML, lyric text
+_Avoid_: lyrics XML, lyric text, `.lrs` file
+
+**LRCLIB retrieval**:
+The optional, opt-in CoverViewerXP action that fetches lyrics from the
+LRCLIB service over the network and saves them as a normal lyrics file. It
+is disabled by default and runs only on an explicit user request.
+_Avoid_: online lyrics sync, automatic lyrics download
 
 **Synced lyrics**:
 Lyrics whose `.lrc` timestamps select and auto-scroll the current line

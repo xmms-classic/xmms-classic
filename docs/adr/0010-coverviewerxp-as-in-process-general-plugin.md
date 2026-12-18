@@ -1,6 +1,6 @@
-# ADR 0010: CoverViewerXP is an in-process, local-only General plugin
+# ADR 0010: CoverViewerXP is an in-process General plugin
 
-Status: accepted
+Status: accepted; amended 2026-12-18 for opt-in LRCLIB retrieval
 Date: 2026-12-18
 Decides: the legacy XMMS CoverViewerXP plugin is integrated as an in-process
 GTK 4 General plugin with a classic skinned cover and lyrics window, local
@@ -84,3 +84,25 @@ paths are not retained.
   overrides.
 - `XMMS_USER_DIR` remains the single knob for Snap versus host `~/.xmms`
   state, and `XMMS_DATA_DIR` remains the AppImage asset knob.
+
+## Amendment 2026-12-18: opt-in LRCLIB retrieval
+
+The local-only and no-new-runtime-dependency decisions above are amended
+for optional online lyrics retrieval from LRCLIB (`xmms-classic-a4q`).
+
+- CoverViewerXP may call LRCLIB over HTTPS only when the user enables the
+  `lyrics_online_fetch` setting (default off) and explicitly triggers
+  "Fetch lyrics from LRCLIB..." from the popup menu or lyrics editor. It
+  never fetches automatically on track change.
+- Retrieved lyrics are saved as normal UTF-8 `.lrc` files under
+  `~/.xmms/Lyrics/` and loaded by the existing view and editor. Synced
+  lyrics are preferred, plain lyrics are the fallback, and instrumental or
+  unmatched tracks write nothing.
+- `libsoup-3.0` and `json-glib-1.0` become build and runtime dependencies,
+  with the Debian and Snap packaging lists updated accordingly. Network
+  work stays asynchronous on the main context, failures appear in the
+  editor status line, and local lyrics or unsaved editor text are replaced
+  only after explicit confirmation.
+- All other decisions in this ADR stand: in-process GTK 4 C plugin,
+  disabled by default, modern private paths and runtime overrides, local
+  cover behavior, and no shell-outs or legacy script payloads.
