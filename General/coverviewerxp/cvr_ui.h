@@ -1,0 +1,74 @@
+#ifndef CVR_UI_H
+#define CVR_UI_H
+
+#include <gtk/gtk.h>
+
+#include "cvr_config.h"
+#include "cvr_covers.h"
+#include "cvr_lrc.h"
+#include "cvr_metadata.h"
+
+typedef struct
+{
+	CvrConfig cfg;
+	gint session;
+	GtkWidget *window;
+	GtkWidget *area;
+	guint tick_tag;
+	gchar *current_file;
+	CvrTrackInfo *info;
+	CvrCoverList *covers;
+	guint cover_index;
+	GdkPixbuf *cover_pixbuf;
+	GdkPixbuf *scaled_cover;
+	gint scaled_w;
+	gint scaled_h;
+	gboolean scaled_ratio;
+	gboolean lyrics_visible;
+	gchar *lyrics_path;
+	CvrLrc *lrc;
+	gint lyrics_scroll;
+	gint active_line;
+	gint64 position_ms;
+	gboolean playing;
+	gint slide_elapsed_ms;
+	gboolean closing;
+	gint last_skin_id;
+	GtkWidget *settings_window;
+	GtkWidget *manager_window;
+	GtkWidget *about_window;
+	GtkWidget *editor_window;
+	GtkTextBuffer *editor_buffer;
+} CvrState;
+
+CvrState *cvr_state_new(void);
+void cvr_state_free(CvrState *st);
+void cvr_window_create(CvrState *st);
+void cvr_window_destroy(CvrState *st);
+void cvr_window_update_track(CvrState *st, const gchar *file,
+			     const gchar *title);
+void cvr_window_reload_cover(CvrState *st);
+void cvr_window_reload_lyrics(CvrState *st);
+void cvr_window_apply_config(CvrState *st);
+void cvr_window_redraw(CvrState *st);
+void cvr_window_toggle_fullscreen(CvrState *st);
+void cvr_window_set_cover(CvrState *st, guint index);
+void cvr_window_next_cover(CvrState *st, gint delta);
+void cvr_window_toggle_lyrics(CvrState *st);
+void cvr_window_scroll_lyrics(CvrState *st, gint delta);
+void cvr_window_save_config(CvrState *st);
+void cvr_transport_prev(CvrState *st);
+void cvr_transport_next(CvrState *st);
+void cvr_transport_play(CvrState *st);
+void cvr_transport_pause(CvrState *st);
+void cvr_transport_stop(CvrState *st);
+void cvr_transport_show_xmms(CvrState *st, gboolean show);
+gchar *cvr_window_title_text(const CvrState *st);
+
+void cvr_menu_popup(CvrState *st, gdouble x, gdouble y);
+void cvr_dialogs_about(CvrState *st);
+void cvr_dialogs_settings(CvrState *st);
+void cvr_manager_show(CvrState *st);
+void cvr_editor_show(CvrState *st);
+
+#endif

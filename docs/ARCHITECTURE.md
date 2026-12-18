@@ -485,6 +485,8 @@ fills in, so it does not link against the `xmms-classic` executable.
 | `~/.xmms/eq.preset`, `~/.xmms/eq.auto_preset` | User and automatic equalizer presets |
 | `~/.xmms/Skins/` | User skins (directory or archive export) |
 | `~/.xmms/Plugins/` | User plugin `.so` files; legacy subdirectories are still scanned |
+| `~/.xmms/Covers/` | CoverViewerXP cover images; `XMMS_USER_DIR` overrides the location |
+| `~/.xmms/Lyrics/` | CoverViewerXP `.lrc` lyrics; `XMMS_USER_DIR` overrides the location |
 | `$TMPDIR/xmms_<user>.<n>` | Control socket for session `n` |
 | `$libdir/xmms/` | Installed plugin directories; vis host plugins sit flat in `VisClient/` as `lib<name>_vis.so` |
 | `$datadir/xmms/Skins` | System skins; `SKINSDIR` adds colon-separated search paths |

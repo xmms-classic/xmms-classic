@@ -57,6 +57,10 @@ for entry in \
 	usr/lib/xmms/Input/libvorbis.so \
 	usr/lib/xmms/Input/libmikmod.so \
 	usr/lib/xmms/Input/libwav.so \
+	usr/lib/xmms/General/libcoverviewerxp.so \
+	usr/share/xmms/coverviewerxp/empty_cover.jpg \
+	usr/share/xmms/coverviewerxp/lyrics_yes.png \
+	usr/share/xmms/coverviewerxp/lyrics_no.png \
 	usr/lib/xmms/VisClient/libopengl_spectrum_vis.so \
 	usr/lib/xmms/Visualization/libogl_spectrum.so \
 	usr/lib/xmms/Visualization/libbscope.so \

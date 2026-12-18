@@ -460,6 +460,28 @@ require_text Visualization/sanalyzer/xmms_logo.xpm '"250 100 ' \
 require_text Visualization/blur_scope/xmms_logo.xpm '"256 128 ' \
 	'sizes the Blur Scope background to its window'
 
+require_text General/coverviewerxp/cvr_plugin.c 'get_gplugin_info' \
+	'defines the General plugin entry point used by CoverViewerXP'
+require_text General/Makefile.am 'ALL_PLUGINS = ir joystick song_change coverviewerxp' \
+	'builds the CoverViewerXP General plugin'
+require_text General/coverviewerxp/Makefile.am 'libcoverviewerxp.la' \
+	'installs the CoverViewerXP General plugin module'
+require_text General/coverviewerxp/Makefile.am 'coverviewerxpdata_DATA' \
+	'installs the CoverViewerXP runtime assets'
+require_text General/coverviewerxp/cvr_paths.c 'xmms_user_path("Covers")' \
+	'places cover images in the overridable user state directory'
+require_text General/coverviewerxp/cvr_paths.c 'xmms_user_path("Lyrics")' \
+	'places lyrics in the overridable user state directory'
+require_text General/coverviewerxp/cvr_paths.c 'XMMS_DATA_DIR' \
+	'honours the AppImage data directory override for CoverViewerXP assets'
+require_text tools/check-snap.sh 'usr/lib/xmms/General/libcoverviewerxp.so' \
+	'gates the CoverViewerXP plugin in the snap payload'
+require_text tools/check-appimage.sh 'usr/lib/xmms/General/libcoverviewerxp.so' \
+	'gates the CoverViewerXP plugin in the AppImage payload'
+require_text prefs/prefs_about.c 'CoverViewerXP Plugin:' \
+	'credits CoverViewerXP in the About window'
+require_text CONTRIBUTORS.md 'Eric "Caligari" Villani' \
+	'credits the CoverViewerXP upstream author in CONTRIBUTORS.md'
 require_text Makefile.am 'tools/build-snap.sh' \
 	'builds snaps through the shared helper'
 require_text Makefile.in 'tools/build-snap.sh' \

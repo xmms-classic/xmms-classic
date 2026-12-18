@@ -100,6 +100,11 @@ static const char *xmms_classic_credit_text[] =
 	NULL,
  N_("Santa DJ Visualization:"),
 	N_("Tuomo Tuunanen"),
+	NULL,
+ N_("CoverViewerXP Plugin:"),
+	N_("Eric \"Caligari\" Villani"),
+	N_("camico"),
+	N_("aweil@corest.com"),
 	NULL, NULL};
 
 static GtkWidget *credit_label(const gchar * text)

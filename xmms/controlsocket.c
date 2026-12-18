@@ -122,9 +122,11 @@ void cleanup_ctrlsocket(void)
 				close(pkt->fd);
 				packet_list = g_list_remove_link(packet_list, node);
 				g_list_free_1(node);
+				if (pkt->data)
+					g_free(pkt->data);
+				g_free(pkt);
 			}
 		}
-		pthread_cond_broadcast(&packet_drained_cond);
 		pthread_mutex_unlock(&packet_list_mutex);
 		pthread_join(ctrlsocket_thread, NULL);
 		ctrlsocket_backend_shutdown();
@@ -255,9 +257,6 @@ void *ctrlsocket_func(void *arg)
 			}
 			pkt->deferred_ack = TRUE;
 			packet_list = g_list_append(packet_list, pkt);
-			while (g_list_find(packet_list, pkt))
-				pthread_cond_wait(&packet_drained_cond,
-						  &packet_list_mutex);
 			pthread_mutex_unlock(&packet_list_mutex);
 			continue;
 		}
@@ -376,23 +375,15 @@ void *ctrlsocket_func(void *arg)
 					break;
 				}
 				pkt->deferred_ack = TRUE;
-				packet_list = g_list_append(packet_list, pkt);
 				if (!main_thread_dispatching)
 				{
-					packet_list = g_list_remove(packet_list,
-								 pkt);
 					run_deferred_command(pkt);
 					ctrl_ack_packet(pkt);
 					pthread_mutex_unlock(&packet_list_mutex);
 					break;
 				}
-				while (g_list_find(packet_list, pkt))
-					pthread_cond_wait(&packet_drained_cond,
-							  &packet_list_mutex);
+				packet_list = g_list_append(packet_list, pkt);
 				pthread_mutex_unlock(&packet_list_mutex);
-				if (pkt->data)
-					g_free(pkt->data);
-				g_free(pkt);
 				break;
 			case CMD_IS_MAIN_WIN:
 				ctrl_write_gboolean(pkt->fd, cfg.player_visible);
@@ -481,12 +472,9 @@ void check_ctrlsocket(void)
 				xmms_ctrl_send_ack(pkt->fd);
 			close(pkt->fd);
 		}
-		else
-		{
-			if (pkt->data)
-				g_free(pkt->data);
-			g_free(pkt);
-		}
+		if (pkt->data)
+			g_free(pkt->data);
+		g_free(pkt);
 		if (quit_requested)
 		{
 			pthread_cond_broadcast(&packet_drained_cond);
