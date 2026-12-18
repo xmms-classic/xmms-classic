@@ -99,6 +99,8 @@ static void test_dialogs(void)
 		g_assert_true(xmms_vis_client_show_configure(info));
 		window = toplevel_titled("Santa DJ Visualization Configuration");
 		g_assert_nonnull(window);
+		g_assert_true(tree_has_label(window, "Scene"));
+		g_assert_true(tree_has_label(window, "Fullscreen"));
 		g_assert_true(tree_has_label(window, "Santa tobacco pipe"));
 		g_assert_true(tree_has_label(window, "Keep screen awake"));
 		g_assert_true(tree_has_label(
@@ -106,13 +108,13 @@ static void test_dialogs(void)
 		collect_widgets(window, GTK_TYPE_CHECK_BUTTON, checks);
 		g_assert_cmpuint(checks->len, ==, 3);
 		pipe = g_ptr_array_index(checks, 0);
-		keep_awake = g_ptr_array_index(checks, 1);
+		keep_awake = g_ptr_array_index(checks, 2);
 		g_assert_true(gtk_widget_get_sensitive(GTK_WIDGET(pipe)));
 		g_assert_cmpint(gtk_check_button_get_active(pipe), ==, i == 1);
 		g_assert_cmpint(gtk_check_button_get_active(keep_awake),
 				==, i != 1);
 		g_assert_false(gtk_widget_get_sensitive(
-			g_ptr_array_index(checks, 2)));
+			g_ptr_array_index(checks, 1)));
 		gtk_check_button_set_active(pipe, i == 0);
 		gtk_check_button_set_active(keep_awake, i != 0);
 		g_ptr_array_set_size(checks, 0);

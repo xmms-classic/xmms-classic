@@ -128,12 +128,26 @@ static void toggle_pipe(GtkCheckButton *button, gpointer data)
 	}
 }
 
+static GtkWidget *add_section(GtkWidget *box, const gchar *title)
+{
+	GtkWidget *section = gtk_box_new(GTK_ORIENTATION_VERTICAL, 6);
+	GtkWidget *heading = gtk_label_new(title);
+
+	gtk_label_set_xalign(GTK_LABEL(heading), 0.0);
+	gtk_widget_add_css_class(heading, "heading");
+	gtk_box_append(GTK_BOX(section), heading);
+	gtk_box_append(GTK_BOX(box), section);
+	return section;
+}
+
 void santa_dj_show_configure(void)
 {
 	GtkWidget *box;
 	GtkWidget *window = new_dialog(
 		_("Santa DJ Visualization Configuration"),
 		_("Santa DJ Visualization"), &box);
+	GtkWidget *scene = add_section(box, _("Scene"));
+	GtkWidget *fullscreen = add_section(box, _("Fullscreen"));
 	GtkWidget *pipe = gtk_check_button_new_with_label(
 		_("Santa tobacco pipe"));
 	GtkWidget *keep_awake = gtk_check_button_new_with_label(
@@ -152,9 +166,9 @@ void santa_dj_show_configure(void)
 	g_signal_connect(keep_awake, "toggled",
 			 G_CALLBACK(toggle_keep_awake), NULL);
 	gtk_widget_set_sensitive(drinks, FALSE);
-	gtk_box_append(GTK_BOX(box), pipe);
-	gtk_box_append(GTK_BOX(box), keep_awake);
-	gtk_box_append(GTK_BOX(box), drinks);
+	gtk_box_append(GTK_BOX(scene), pipe);
+	gtk_box_append(GTK_BOX(scene), drinks);
+	gtk_box_append(GTK_BOX(fullscreen), keep_awake);
 	add_close_button(window, box);
 	gtk_window_present(GTK_WINDOW(window));
 }
