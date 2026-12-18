@@ -128,8 +128,11 @@ sequenceDiagram
 | Threading | The **reader thread** accepts, parses, answers read-only getters, and may apply playlist edits under the playlist lock; **`check_ctrlsocket()`** applies the remaining mutations on the main/GTK thread from `idle_func` |
 
 Getters and playlist edits may take playlist locks in the reader thread.
-Commands that drive GTK, start playback, or touch window state wait for the
-main thread.
+Commands that drive GTK, start playback, or touch window state are queued for
+the main thread, which replies when `check_ctrlsocket()` applies them. The
+reader thread does not wait for that queue to drain, so a General plugin's
+in-process `xmms_remote_*` poll cannot deadlock against a pending preference
+or plugin update.
 
 The control-client commands (`CMD_PLUGIN_LIST`, `CMD_PLUGIN_SET_ENABLED`,
 `CMD_PLUGIN_CONFIGURE`, `CMD_PLUGIN_ABOUT`, `CMD_OUTPUT_SELECT`,
