@@ -78,17 +78,17 @@ static gchar *portal_request_path_for(const gchar *sender,
 static gboolean emit_portal_response(gpointer data)
 {
 	VisMockService *service = data;
-	GVariantBuilder results;
+	GVariantDict results;
 	GError *error = NULL;
 
-	g_variant_builder_init(&results, G_VARIANT_TYPE_VARDICT);
-	g_variant_builder_add(&results, "{sv}", "session_handle",
-			      g_variant_new_string(PORTAL_SESSION_PATH));
+	g_variant_dict_init(&results, NULL);
+	g_variant_dict_insert(&results, "session_handle", "s",
+			      PORTAL_SESSION_PATH);
 	if (!g_dbus_connection_emit_signal(
 		    service->connection, NULL, service->portal_request_path,
 		    "org.freedesktop.portal.Request", "Response",
 		    g_variant_new("(u@a{sv})", 0u,
-				  g_variant_builder_end(&results)),
+				  g_variant_dict_end(&results)),
 		    &error))
 	{
 		g_warning("mock portal response failed: %s", error->message);

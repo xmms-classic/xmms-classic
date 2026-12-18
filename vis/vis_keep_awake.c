@@ -244,7 +244,7 @@ static gboolean try_portal(VisKeepAwake *keep_awake)
 	g_autofree gchar *token = g_strdup_printf(
 		"xmms_vis_%u", ++portal_token_counter);
 	gchar *request_path;
-	GVariantBuilder options;
+	GVariantDict options;
 	GVariant *reply;
 	GError *error = NULL;
 	const gchar *handle = NULL;
@@ -256,18 +256,16 @@ static gboolean try_portal(VisKeepAwake *keep_awake)
 		keep_awake->bus, PORTAL_BUS, PORTAL_REQUEST_IFACE,
 		"Response", request_path, NULL, G_DBUS_SIGNAL_FLAGS_NONE,
 		portal_response, keep_awake, NULL);
-	g_variant_builder_init(&options, G_VARIANT_TYPE_VARDICT);
-	g_variant_builder_add(&options, "{sv}", "handle_token",
-			      g_variant_new_string(token));
-	g_variant_builder_add(&options, "{sv}", "reason",
-			      g_variant_new_string(inhibit_reason()));
-	g_variant_builder_add(&options, "{sv}", "flags",
-			      g_variant_new_uint32(PORTAL_INHIBIT_IDLE));
+	g_variant_dict_init(&options, NULL);
+	g_variant_dict_insert(&options, "handle_token", "s", token);
+	g_variant_dict_insert(&options, "reason", "s", inhibit_reason());
+	g_variant_dict_insert(&options, "flags", "u",
+			      (guint32) PORTAL_INHIBIT_IDLE);
 	reply = g_dbus_connection_call_sync(
 		keep_awake->bus, PORTAL_BUS, PORTAL_PATH,
 		PORTAL_INHIBIT_IFACE, "Inhibit",
 		g_variant_new("(s@a{sv})", "",
-			      g_variant_builder_end(&options)),
+			      g_variant_dict_end(&options)),
 		G_VARIANT_TYPE("(o)"), G_DBUS_CALL_FLAGS_NONE, 1500, NULL,
 		&error);
 	if (!reply)
