@@ -19,16 +19,25 @@ for XMMS Classic.
 
 ## [Unreleased]
 
+## [0.1.6] - 2026-12-18
+
 ### Added
 - The XMMS Classic launcher entry now offers Show All Windows and Show
   Skinned Windows context-menu actions, backed by `--show-all-windows` and
   `--show-skinned-windows`.
 - Santa DJ Visualization now has a "Keep screen awake" option, on by default,
-  that prevents the desktop screen saver or blanking while the visualization
-  is fullscreen. Turning it off is saved and takes effect immediately.
+  in its new Fullscreen settings section; it prevents the desktop screen saver
+  or blanking while the visualization is fullscreen. Turning it off is saved
+  and takes effect immediately.
 - Vis host visualizations now toggle fullscreen with `Alt+Enter` as well as
   `F11`, and Santa DJ's About dialog documents the `F11`, `Alt+Enter`, and
   `Escape` shortcuts.
+
+### Fixed
+- The About dialog now lists CoverViewerXP under the legacy XMMS 1.2.11
+  credits.
+- The snap keeps visualization windows on GL while the player and dialogs stay
+  on Cairo, restoring Santa DJ frame rate at large window sizes.
 
 ## [0.1.5] - 2026-12-18
 
