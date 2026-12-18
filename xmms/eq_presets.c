@@ -60,6 +60,18 @@ static EqPreset *eqp_find_preset(GList * list, const gchar * name)
 	return NULL;
 }
 
+static gboolean eqp_user_file_exists(const gchar * fname)
+{
+	gchar *filename;
+	gboolean exists;
+
+	filename = xmms_user_path(fname);
+	exists = g_file_test(filename, G_FILE_TEST_IS_REGULAR);
+	g_free(filename);
+
+	return exists;
+}
+
 static GList *eqp_read_preset_file(const gchar * fname)
 {
 	gchar *filename, *name;
@@ -204,6 +216,8 @@ void eqp_store_load(EqPresetStore * store)
 	eqp_free_presets(store->presets);
 	eqp_free_presets(store->auto_presets);
 	store->presets = eqp_read_preset_file("eq.preset");
+	if (!store->presets && !eqp_user_file_exists("eq.preset"))
+		store->presets = eqp_winamp_presets();
 	store->auto_presets = eqp_read_preset_file("eq.auto_preset");
 }
 

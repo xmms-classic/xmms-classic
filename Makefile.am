@@ -101,6 +101,7 @@ EXTRA_DIST = \
 	tests/test-playlist-model.c \
 	tests/test-equalizer-presets.c \
 	tests/test-eq-preset-incomplete.c \
+	tests/test-eq-winamp-defaults.c \
 	tests/test-equalizer-window.c \
 	tests/test-eq-state.c \
 	tests/test-filebrowser.c \

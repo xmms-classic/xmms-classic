@@ -385,6 +385,11 @@ EQ presets will be saved in `~/.xmms/config` when you close XMMS. You can also
 have your own presets for different songs using the "Preset" button. XMMS can
 also import/export from WinAmp's preset files.
 
+If you have not saved any presets yet, XMMS loads a built-in set of Winamp
+presets (the classic presets converted by Dave King in 2006). Saving or
+importing presets writes them to `~/.xmms/eq.preset`, which then takes
+precedence over the built-in set.
+
 If **Auto** is enabled, XMMS will try to load equalizer presets like this:
 
 1. Look for a preset file in the directory of the file we are about to play.

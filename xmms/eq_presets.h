@@ -49,6 +49,7 @@ void eqp_store_save(EqPresetStore * store, gboolean automatic,
 void eqp_store_delete(EqPresetStore * store, gboolean automatic,
 		      const gchar * name);
 void eqp_store_import_winamp(EqPresetStore * store, FILE * file);
+GList *eqp_winamp_presets(void);
 gboolean eqp_store_load_auto(const EqPresetStore * store, const gchar * filename,
 			     const gchar * extension, const gchar * default_file,
 			     gfloat * preamp, gfloat bands[EQP_BANDS]);

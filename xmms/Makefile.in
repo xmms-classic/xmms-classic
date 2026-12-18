@@ -106,7 +106,7 @@ am_xmms_classic_OBJECTS = bmp.$(OBJEXT) skin.$(OBJEXT) \
 	playlistwin_delete.$(OBJEXT) \
 	eq_presets.$(OBJEXT) eq_presets_ui.$(OBJEXT) \
 	eq_presets_dialog.$(OBJEXT) eq_configure.$(OBJEXT) \
-	equalizer_window.$(OBJEXT) \
+	eq_presets_winamp.$(OBJEXT) equalizer_window.$(OBJEXT) \
 	equalizer_keys.$(OBJEXT) \
 	equalizer.$(OBJEXT) hints.$(OBJEXT) \
 	sm.$(OBJEXT) getopt.$(OBJEXT) getopt1.$(OBJEXT) \
@@ -442,6 +442,7 @@ playlistwin_dialogs.c \
 playlistwin_menu.c \
 playlistwin_delete.c \
 eq_presets.c eq_presets.h \
+eq_presets_winamp.c \
 eq_presets_ui.c eq_presets_ui.h \
 eq_presets_dialog.c eq_presets_dialog.h \
 eq_configure.c eq_configure.h \
@@ -578,6 +579,7 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/eq_state.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/equalizer.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/eq_presets.Po@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/eq_presets_winamp.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/eq_presets_ui.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/eq_presets_dialog.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/eq_configure.Po@am__quote@

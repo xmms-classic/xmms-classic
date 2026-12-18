@@ -19,6 +19,11 @@ for XMMS Classic.
 
 ## [Unreleased]
 
+### Added
+- The equalizer now loads the classic Winamp presets by default (converted to
+  the XMMS format by Dave King in 2006) when no `eq.preset` file exists.
+  Presets saved or imported by the user continue to take precedence.
+
 ### Fixed
 - The snap now stages the Breeze cursor theme and mirrors the desktop's GTK
   and GSettings cursor configuration, so Kubuntu and other KDE Plasma desktops

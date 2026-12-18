@@ -115,6 +115,7 @@ playlistwin_dialogs.c \
 playlistwin_menu.c \
 playlistwin_delete.c \
 eq_presets.c eq_presets.h \
+eq_presets_winamp.c \
 eq_presets_ui.c eq_presets_ui.h \
 eq_presets_dialog.c eq_presets_dialog.h \
 eq_configure.c eq_configure.h \

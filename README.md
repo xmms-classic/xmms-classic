@@ -40,8 +40,8 @@ selects the backend itself, so no `GDK_BACKEND` setting is needed.
   `.tar.gz`, `.tgz` or `.tar.bz2` archive
 - MPEG layer 1/2/3 audio, Ogg Vorbis, WAV, tracker modules through libmikmod,
   CD audio, and HTTP, Icecast and Shoutcast streams
-- A 10-band equalizer with preamp, auto-load presets, and WinAmp preset import
-  and export
+- A 10-band equalizer with preamp, built-in WinAmp presets, auto-load presets,
+  and WinAmp preset import and export
 - A playlist editor with a queue manager, jump-to-file and sorting, saved as
   `.m3u`
 - Windowshade mode, which collapses a window to its title bar, and 1x, 2x and 3x

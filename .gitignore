@@ -55,6 +55,7 @@ autom4te.cache/
 /tests/test-menu-flyout-edge
 /tests/test-playlist-font-scale
 /tests/test-equalizer-presets
+/tests/test-eq-winamp-defaults
 /tests/test-eq-preset-incomplete
 /tests/test-prefplugin
 /tests/test-prefsclient
