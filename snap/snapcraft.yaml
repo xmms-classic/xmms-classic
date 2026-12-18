@@ -186,6 +186,20 @@ parts:
       export XCURSOR_THEME="${XCURSOR_THEME:-Adwaita}"
       export XDG_DATA_DIRS="$SNAP/usr/share:${XDG_DATA_DIRS:-/usr/local/share:/usr/share}"
       export GSETTINGS_SCHEMA_DIR="$SNAP/usr/share/glib-2.0/schemas"
+      export XDG_CONFIG_HOME="$SNAP_USER_DATA/.config"
+      mkdir -p "$XDG_CONFIG_HOME"
+      if [ -n "${SNAP_REAL_HOME:-}" ]; then
+        if [ ! -e "$XDG_CONFIG_HOME/dconf/user" ] && [ ! -L "$XDG_CONFIG_HOME/dconf/user" ] &&
+           [ -f "$SNAP_REAL_HOME/.config/dconf/user" ]; then
+          mkdir -p "$XDG_CONFIG_HOME/dconf"
+          ln -s "$SNAP_REAL_HOME/.config/dconf/user" "$XDG_CONFIG_HOME/dconf/user"
+        fi
+        if [ ! -e "$XDG_CONFIG_HOME/gtk-4.0/settings.ini" ] && [ ! -L "$XDG_CONFIG_HOME/gtk-4.0/settings.ini" ] &&
+           [ -f "$SNAP_REAL_HOME/.config/gtk-4.0/settings.ini" ]; then
+          mkdir -p "$XDG_CONFIG_HOME/gtk-4.0"
+          ln -s "$SNAP_REAL_HOME/.config/gtk-4.0/settings.ini" "$XDG_CONFIG_HOME/gtk-4.0/settings.ini"
+        fi
+      fi
       export XMMS_USER_DIR="$SNAP_USER_COMMON/.xmms"
       mkdir -p "$XMMS_USER_DIR"
       if [ -f "$SNAP/etc/fonts/fonts.conf" ]; then
@@ -202,3 +216,14 @@ parts:
         -e 's|^Icon=xmms$|Icon=${SNAP}/meta/gui/icon.png|' \
         "$SNAPCRAFT_PROJECT_DIR/packaging/xmms.desktop" \
         > "$CRAFT_PART_INSTALL/meta/gui/xmms-classic.desktop"
+
+  breeze-cursors:
+    plugin: dump
+    source: https://archive.ubuntu.com/ubuntu/pool/universe/b/breeze/breeze-cursor-theme_6.7.5-0ubuntu1_all.deb
+    source-type: deb
+    source-checksum: sha256/68817c8939489bb7f8022875504fad41118b59693e6cfb7c2a58d8daf969845e
+    stage:
+      - usr/share/icons/breeze_cursors/cursors
+      - usr/share/icons/breeze_cursors/index.theme
+      - usr/share/icons/Breeze_Light/cursors
+      - usr/share/icons/Breeze_Light/index.theme

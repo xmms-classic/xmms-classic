@@ -544,6 +544,23 @@ require_text snap/snapcraft.yaml 'dconf-gsettings-backend' \
 	'stages the dconf GSettings backend'
 require_text snap/snapcraft.yaml 'yaru-theme-gtk' \
 	'stages the Yaru GTK 4 theme used by the desktop color scheme'
+require_text snap/snapcraft.yaml \
+	'breeze-cursor-theme_6.7.5-0ubuntu1_all.deb' \
+	'stages the Breeze cursor theme used by Kubuntu'
+require_text snap/snapcraft.yaml \
+	'sha256/68817c8939489bb7f8022875504fad41118b59693e6cfb7c2a58d8daf969845e' \
+	'pins the Breeze cursor theme package checksum'
+require_text snap/snapcraft.yaml 'source-type: deb' \
+	'extracts the Breeze cursor theme package into the snap'
+require_text snap/snapcraft.yaml \
+	'export XDG_CONFIG_HOME="$SNAP_USER_DATA/.config"' \
+	'points XDG_CONFIG_HOME at the snap user config'
+require_text snap/snapcraft.yaml \
+	'ln -s "$SNAP_REAL_HOME/.config/dconf/user" "$XDG_CONFIG_HOME/dconf/user"' \
+	'mirrors host GSettings so snaps follow the desktop cursor theme and size'
+require_text snap/snapcraft.yaml \
+	'ln -s "$SNAP_REAL_HOME/.config/gtk-4.0/settings.ini" "$XDG_CONFIG_HOME/gtk-4.0/settings.ini"' \
+	'mirrors host GTK 4 settings for the desktop cursor theme and size'
 require_text snap/snapcraft.yaml '      - gsettings' \
 	'requests the gsettings plug for host desktop settings'
 require_text snap/snapcraft.yaml 'audio-playback' \
@@ -574,6 +591,15 @@ require_text tools/check-snap.sh 'libdconfsettings.so' \
 	'gates the staged dconf GSettings backend'
 require_text tools/check-snap.sh 'Yaru-purple-dark' \
 	'gates the staged Yaru dark GTK theme'
+require_text tools/check-snap.sh 'usr/share/icons/breeze_cursors/cursors/default' \
+	'gates the staged Breeze cursor theme'
+require_text tools/check-snap.sh 'ln -s "$SNAP_REAL_HOME/.config/dconf/user"' \
+	'gates the host GSettings mirror in the snap launcher'
+require_text tools/check-snap.sh \
+	'ln -s "$SNAP_REAL_HOME/.config/gtk-4.0/settings.ini"' \
+	'gates the host GTK 4 settings mirror in the snap launcher'
+require_text tools/check-snap.sh 'SNAP_REAL_HOME.*\.xmms' \
+	'keeps host ~/.xmms out of the snap launcher'
 require_text .github/workflows/release-linux-packages.yml 'build-snap:' \
 	'builds the snap in the release workflow'
 require_text .github/workflows/release-linux-packages.yml \

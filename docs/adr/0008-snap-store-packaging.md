@@ -52,7 +52,11 @@ payload.
 
 Runtime shared libraries, the Yaru GTK theme, desktop GSettings schemas, and
 the fixed X bitmap fonts come from `stage-packages` resolved against Ubuntu
-24.04. `mkfontdir` and the package's `fonts.alias` generate the metadata
+24.04. A separate pinned package part stages the modern Breeze cursor theme
+for KDE Plasma desktops such as Kubuntu, and the launcher mirrors the host
+read-only GTK 4 settings and dconf database into the snap config directory so
+GTK follows the desktop cursor theme and size. `mkfontdir` and the package's
+`fonts.alias` generate the metadata
 `bitmapfont.c` expects, and `fonts-dejavu-core` provides a GTK font even on
 hosts without system fonts. `unzip` is staged beside the player so the strict
 snap can extract `.wsz` and `.zip` skins without relying on host tools. The
