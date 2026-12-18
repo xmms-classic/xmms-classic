@@ -51,7 +51,7 @@ GtkWidget *prefs_about_window_new(void)
 	GtkWidget *about_vbox;
 	GtkWidget *about_logo;
 	GtkWidget *bbox, *close_btn;
-	GtkWidget *label, *link_btn;
+	GtkWidget *label;
 	GtkEventController *keys;
 	gchar *text;
 
@@ -90,11 +90,15 @@ GtkWidget *prefs_about_window_new(void)
 	label = gtk_label_new(_("Linux multimedia player"));
 	gtk_box_append(GTK_BOX(about_vbox), label);
 
-	link_btn = gtk_link_button_new_with_label(CONTRIBUTORS_URL,
-						  _("Contributors"));
-	gtk_widget_set_halign(link_btn, GTK_ALIGN_CENTER);
-	gtk_widget_set_margin_top(link_btn, 8);
-	gtk_box_append(GTK_BOX(about_vbox), link_btn);
+	text = g_strdup_printf(
+		_("See the <a href=\"%s\">contributors</a> on GitHub."),
+		CONTRIBUTORS_URL);
+	label = gtk_label_new(NULL);
+	gtk_label_set_markup(GTK_LABEL(label), text);
+	g_free(text);
+	gtk_widget_set_halign(label, GTK_ALIGN_CENTER);
+	gtk_widget_set_margin_top(label, 8);
+	gtk_box_append(GTK_BOX(about_vbox), label);
 
 	bbox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
 	gtk_widget_set_halign(bbox, GTK_ALIGN_END);
