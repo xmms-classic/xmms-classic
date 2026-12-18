@@ -236,6 +236,41 @@ static GtkEventController *find_motion_controller(GtkWidget * widget)
 	return motion;
 }
 
+static void test_submenu_keeps_trigger_visible(void)
+{
+	GMenu *menu = g_menu_new(), *branch = g_menu_new();
+	GtkWidget *root, *trigger, *item;
+	GtkEventController *motion;
+	gint i;
+
+	for (i = 0; i < 8; i++)
+		g_menu_append(menu, "Main item", "mw.test");
+	g_menu_append(branch, "Preferences", "mw.test");
+	g_menu_append_submenu(menu, "Options", G_MENU_MODEL(branch));
+	util_menu_popup(menu, 100, 100);
+	pump();
+	root = find_popover(test_window);
+	trigger = find_labeled_item(root, "Options");
+	g_assert_nonnull(trigger);
+	motion = find_motion_controller(root);
+	g_assert_nonnull(motion);
+	g_signal_emit_by_name(motion, "enter", 10.0, 10.0);
+	g_signal_emit_by_name(trigger, "clicked");
+	g_signal_emit_by_name(motion, "leave");
+	for (i = 0; i < 5; i++)
+		pump();
+
+	item = find_labeled_item(root, "Preferences");
+	g_assert_nonnull(item);
+	g_assert_true(gtk_widget_get_mapped(item));
+	g_assert_true(gtk_widget_get_mapped(trigger));
+	g_assert_true(gtk_widget_get_native(item) != GTK_NATIVE(root));
+	gtk_popover_popdown(GTK_POPOVER(root));
+	pump();
+	g_object_unref(branch);
+	g_object_unref(menu);
+}
+
 static void test_hover_opens_flyout_submenu(void)
 {
 	GtkWidget *root = NULL, *trigger, *child, *button;
@@ -432,6 +467,8 @@ int main(int argc, char **argv)
 	g_test_add_func("/menu-popup/stays-on-screen", test_popup_stays_on_screen);
 	g_test_add_func("/menu-popup/multi-section-menu-fits",
 			test_multi_section_menu_fits);
+	g_test_add_func("/menu-popup/submenu-keeps-trigger-visible",
+			test_submenu_keeps_trigger_visible);
 	g_test_add_func("/menu-popup/hover-opens-flyout-submenu",
 			test_hover_opens_flyout_submenu);
 	g_test_add_func("/menu-popup/switching-submenu-keeps-parent-flyouts",
