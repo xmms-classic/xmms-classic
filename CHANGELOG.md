@@ -28,6 +28,9 @@ for XMMS Classic.
   bundles `unzip` so zipped `.wsz` skins load without a host package.
 - The snap now stages `unzip` so zipped `.wsz` and `.zip` skins load inside
   strict confinement instead of falling back to the default skin.
+- The Santa DJ visualization no longer renders overlapping drink caps on its
+  model, and its optional tobacco pipe now animates puffs of smoke and an
+  ember when enabled in the plugin's configuration.
 
 ## [0.1.3] - 2026-12-17
 
