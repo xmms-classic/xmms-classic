@@ -2,6 +2,7 @@
 
 #include <gdk/gdkkeysyms.h>
 
+#include "prefs_about.h"
 #include "prefs_options.h"
 #include "prefs_plugin.h"
 #include "prefs_vis.h"
@@ -13,6 +14,7 @@ struct PrefsWindow
 {
 	GtkWidget *window;
 	GtkWidget *stack;
+	GtkWidget *sidebar;
 	GtkWidget *ok;
 	PrefPluginPage *output_page;
 	PrefsVisPage *vis_page;
@@ -58,12 +60,85 @@ static void sync_polling(PrefsWindow *window)
 	prefs_vis_page_set_visible(window->vis_page, visible);
 }
 
+static GtkWidget *sidebar_header(PrefsWindow *window, const gchar *title)
+{
+	GtkWidget *row = gtk_list_box_row_new();
+	GtkWidget *label = gtk_label_new(title);
+
+	gtk_label_set_xalign(GTK_LABEL(label), 0.0);
+	gtk_widget_add_css_class(label, "heading");
+	gtk_widget_add_css_class(label, "dim-label");
+	gtk_widget_set_margin_start(label, 6);
+	gtk_widget_set_margin_top(label, 8);
+	gtk_list_box_row_set_selectable(GTK_LIST_BOX_ROW(row), FALSE);
+	gtk_list_box_row_set_activatable(GTK_LIST_BOX_ROW(row), FALSE);
+	gtk_list_box_row_set_child(GTK_LIST_BOX_ROW(row), label);
+	gtk_list_box_append(GTK_LIST_BOX(window->sidebar), row);
+	return row;
+}
+
+static void sidebar_page(PrefsWindow *window, GtkWidget *page,
+			 const gchar *title)
+{
+	GtkWidget *row = gtk_list_box_row_new();
+	GtkWidget *label = gtk_label_new(title);
+
+	gtk_label_set_xalign(GTK_LABEL(label), 0.0);
+	gtk_widget_set_margin_start(label, 6);
+	gtk_widget_set_margin_top(label, 4);
+	gtk_widget_set_margin_bottom(label, 4);
+	g_object_set_data(G_OBJECT(row), "page", page);
+	gtk_list_box_row_set_child(GTK_LIST_BOX_ROW(row), label);
+	gtk_list_box_append(GTK_LIST_BOX(window->sidebar), row);
+}
+
+static void sidebar_row_selected(GtkListBox *box, GtkListBoxRow *row,
+				 gpointer data)
+{
+	PrefsWindow *window = data;
+	GtkWidget *page;
+
+	(void) box;
+	if (!row)
+		return;
+	page = g_object_get_data(G_OBJECT(row), "page");
+	if (!page)
+		return;
+	gtk_stack_set_visible_child(GTK_STACK(window->stack), page);
+}
+
+static void sync_sidebar_selection(PrefsWindow *window)
+{
+	GtkWidget *visible = gtk_stack_get_visible_child(
+		GTK_STACK(window->stack));
+	guint i;
+
+	for (i = 0; ; i++)
+	{
+		GtkListBoxRow *row = gtk_list_box_get_row_at_index(
+			GTK_LIST_BOX(window->sidebar), i);
+
+		if (!row)
+			return;
+		if (g_object_get_data(G_OBJECT(row), "page") ==
+		    (gpointer) visible)
+		{
+			gtk_list_box_select_row(GTK_LIST_BOX(window->sidebar),
+						row);
+			return;
+		}
+	}
+}
+
 static void stack_switch_page(GObject *stack, GParamSpec *pspec,
 			      gpointer data)
 {
+	PrefsWindow *window = data;
+
 	(void) stack;
 	(void) pspec;
-	sync_polling(data);
+	sync_sidebar_selection(window);
+	sync_polling(window);
 }
 
 static void prefs_window_cancel_clicked(GtkWidget *widget, gpointer data)
@@ -99,9 +174,13 @@ static gboolean prefs_window_key_pressed(GtkEventControllerKey *controller,
 }
 
 static void add_page(PrefsWindow *window, GtkWidget *child,
-		     const gchar *name, const gchar *title)
+		     const gchar *name, const gchar *title,
+		     const gchar *category)
 {
 	gtk_stack_add_titled(GTK_STACK(window->stack), child, name, title);
+	if (category)
+		sidebar_header(window, category);
+	sidebar_page(window, child, title);
 }
 
 static GtkWidget *action_button(const gchar *label, GCallback callback,
@@ -116,7 +195,7 @@ static GtkWidget *action_button(const gchar *label, GCallback callback,
 PrefsWindow *prefs_window_new(PrefsClient *client)
 {
 	PrefsWindow *window = g_new0(PrefsWindow, 1);
-	GtkWidget *vbox, *content, *actions, *left, *right, *sidebar;
+	GtkWidget *vbox, *content, *actions, *left, *right;
 	GtkWidget *audio_vbox;
 	PrefPluginPage *page;
 	GtkEventController *keys;
@@ -142,11 +221,13 @@ PrefsWindow *prefs_window_new(PrefsClient *client)
 	gtk_widget_set_hexpand(window->stack, TRUE);
 	gtk_widget_set_vexpand(window->stack, TRUE);
 
-	sidebar = gtk_stack_sidebar_new();
-	gtk_stack_sidebar_set_stack(GTK_STACK_SIDEBAR(sidebar),
-				    GTK_STACK(window->stack));
-	gtk_widget_set_size_request(sidebar, 180, -1);
-	gtk_box_append(GTK_BOX(content), sidebar);
+	window->sidebar = gtk_list_box_new();
+	gtk_list_box_set_selection_mode(GTK_LIST_BOX(window->sidebar),
+					GTK_SELECTION_SINGLE);
+	gtk_widget_add_css_class(window->sidebar, "navigation-sidebar");
+	gtk_widget_set_size_request(window->sidebar, 180, -1);
+	gtk_widget_set_valign(window->sidebar, GTK_ALIGN_FILL);
+	gtk_box_append(GTK_BOX(content), window->sidebar);
 	gtk_box_append(GTK_BOX(content), window->stack);
 
 	audio_vbox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
@@ -159,32 +240,37 @@ PrefsWindow *prefs_window_new(PrefsClient *client)
 	xmms_box_pack_start(GTK_BOX(audio_vbox),
 			    prefplugin_page_widget(window->output_page),
 			    FALSE, 0);
-	add_page(window, audio_vbox, "audio", _("Audio I/O"));
+	add_page(window, audio_vbox, "audio", _("Audio I/O"), _("Plugins"));
 
 	page = prefplugin_page_new(prefs_plugin_ops(PREF_PLUGIN_EFFECT));
 	add_page(window, prefplugin_page_widget(page), "effects",
-		 _("Effects Plugins"));
+		 _("Effects Plugins"), NULL);
 
 	page = prefplugin_page_new(prefs_plugin_ops(PREF_PLUGIN_GENERAL));
 	add_page(window, prefplugin_page_widget(page), "general",
-		 _("General Plugins"));
+		 _("General Plugins"), NULL);
 
 	window->vis_page = prefs_vis_page_new(
 		prefs_plugin_ops(PREF_PLUGIN_VIS),
 		prefs_plugin_ops(PREF_PLUGIN_VIS_CLIENT));
 	add_page(window, prefs_vis_page_widget(window->vis_page), "vis",
-		 _("Visualization Plugins"));
+		 _("Visualization Plugins"), NULL);
 
 	window->options = prefs_options_new(client);
 	add_page(window, prefs_options_options_page(window->options),
-		 "options", _("Options"));
+		 "options", _("Options"), _("Interface"));
 	add_page(window, prefs_options_fonts_page(window->options),
-		 "fonts", _("Fonts"));
+		 "fonts", _("Fonts"), NULL);
 	add_page(window, prefs_options_title_page(window->options),
-		 "title", _("Title"));
+		 "title", _("Title"), NULL);
 
+	add_page(window, prefs_about_page_new(), "about", _("About"), NULL);
+
+	g_signal_connect(window->sidebar, "row-selected",
+			 G_CALLBACK(sidebar_row_selected), window);
 	g_signal_connect(window->stack, "notify::visible-child",
 			 G_CALLBACK(stack_switch_page), window);
+	sync_sidebar_selection(window);
 	sync_polling(window);
 
 	actions = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
@@ -232,5 +318,11 @@ GtkWidget *prefs_window_widget(PrefsWindow *window)
 void prefs_window_show_vis_page(PrefsWindow *window)
 {
 	gtk_stack_set_visible_child_name(GTK_STACK(window->stack), "vis");
+	sync_polling(window);
+}
+
+void prefs_window_show_about_page(PrefsWindow *window)
+{
+	gtk_stack_set_visible_child_name(GTK_STACK(window->stack), "about");
 	sync_polling(window);
 }

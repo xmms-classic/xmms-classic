@@ -10,5 +10,6 @@ typedef struct PrefsWindow PrefsWindow;
 PrefsWindow *prefs_window_new(PrefsClient *client);
 GtkWidget *prefs_window_widget(PrefsWindow *window);
 void prefs_window_show_vis_page(PrefsWindow *window);
+void prefs_window_show_about_page(PrefsWindow *window);
 
 #endif

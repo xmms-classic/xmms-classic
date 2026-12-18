@@ -22,6 +22,7 @@
 GtkWidget *skinwin, *skinwin_list, *skinwin_close;
 GList *skinlist = NULL;
 static GtkWidget *skinwin_hint;
+static GtkWidget *skinwin_dir_link;
 
 static gboolean skinwin_hide(GtkWidget * widget, gpointer data)
 {
@@ -69,7 +70,7 @@ static void enable_random_skin_event(GtkWidget * widget, gpointer data)
 void create_skin_window(void)
 {
 	GtkWidget *vbox, *header_box, *main_hbox, *separator, *scrolled_win, *checkbox;
-	GtkWidget *header;
+	GtkWidget *header, *link_label;
 
 	skinwin = gtk_window_new();
 	gtk_window_set_title(GTK_WINDOW(skinwin), _("Skin selector"));
@@ -98,6 +99,18 @@ void create_skin_window(void)
 	gtk_widget_set_hexpand(skinwin_hint, TRUE);
 	gtk_widget_add_css_class(skinwin_hint, "dim-label");
 	gtk_box_append(GTK_BOX(header_box), skinwin_hint);
+
+	skinwin_dir_link = gtk_link_button_new("");
+	gtk_widget_set_halign(skinwin_dir_link, GTK_ALIGN_START);
+	gtk_widget_set_margin_top(skinwin_dir_link, 4);
+	link_label = gtk_button_get_child(GTK_BUTTON(skinwin_dir_link));
+	if (GTK_IS_LABEL(link_label))
+	{
+		gtk_label_set_ellipsize(GTK_LABEL(link_label),
+					PANGO_ELLIPSIZE_END);
+		gtk_label_set_max_width_chars(GTK_LABEL(link_label), 42);
+	}
+	gtk_box_append(GTK_BOX(header_box), skinwin_dir_link);
 	gtk_box_append(GTK_BOX(vbox), header_box);
 
 	skinwin_list = gtk_list_box_new();
@@ -280,11 +293,7 @@ void scan_skins(void)
 
 	count = g_list_length(skinlist);
 	if (count == 0)
-	{
-		str = xmms_user_path("Skins");
-		hint = g_strdup_printf(_("No skins found. Add skin folders or archives to %s."), str);
-		g_free(str);
-	}
+		hint = g_strdup(_("No skins found. Add skin folders or archives to the folder below."));
 	else
 		hint = g_strdup_printf(ngettext("%u skin found. Select one to apply it.",
 					       "%u skins found. Select one to apply it.",
@@ -292,6 +301,23 @@ void scan_skins(void)
 	if (skinwin_hint)
 		gtk_label_set_text(GTK_LABEL(skinwin_hint), hint);
 	g_free(hint);
+
+	str = xmms_user_path("Skins");
+	if (skinwin_dir_link)
+	{
+		char *uri = g_filename_to_uri(str, NULL, NULL);
+		GtkWidget *link_label =
+			gtk_button_get_child(GTK_BUTTON(skinwin_dir_link));
+
+		if (uri)
+			gtk_link_button_set_uri(GTK_LINK_BUTTON(skinwin_dir_link),
+						uri);
+		if (GTK_IS_LABEL(link_label))
+			gtk_label_set_text(GTK_LABEL(link_label), str);
+		gtk_widget_set_tooltip_text(skinwin_dir_link, str);
+		g_free(uri);
+	}
+	g_free(str);
 
 	for (;;)
 	{

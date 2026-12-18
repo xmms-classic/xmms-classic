@@ -3,6 +3,6 @@
 
 #include <gtk/gtk.h>
 
-GtkWidget *prefs_about_window_new(void);
+GtkWidget *prefs_about_page_new(void);
 
 #endif
