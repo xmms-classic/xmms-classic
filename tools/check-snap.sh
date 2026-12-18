@@ -142,8 +142,10 @@ grep -q 'PULSE_SERVER=' "$launcher" ||
 	fail "the launcher lost the PulseAudio socket export"
 grep -q 'GDK_PIXBUF_MODULE_FILE=' "$launcher" ||
 	fail "the launcher lost the staged gdk-pixbuf loader cache"
-grep -q 'GSK_RENDERER=cairo' "$launcher" ||
+grep -Fq 'export GSK_RENDERER=cairo' "$launcher" ||
 	fail "the launcher does not force the Cairo renderer"
+grep -Fq 'export XMMS_VIS_GSK_RENDERER="${XMMS_VIS_GSK_RENDERER:-gl}"' "$launcher" ||
+	fail "the launcher does not default visualization windows to GL"
 grep -Fq 'XMMS_USER_DIR="$SNAP_USER_COMMON/.xmms"' "$launcher" ||
 	fail "the launcher does not point XMMS at the snap common state directory"
 if grep -Fq 'SNAP_REAL_HOME' "$launcher"; then

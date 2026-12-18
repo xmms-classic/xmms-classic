@@ -17,6 +17,8 @@ static gboolean fixture_init(XmmsVisClientHost *host)
 {
 	if (!host || !host->present_rgba)
 		return FALSE;
+	if (g_getenv("XMMS_VIS_GSK_RENDERER") && g_getenv("GSK_RENDERER"))
+		g_printerr("fixture renderer: %s\n", g_getenv("GSK_RENDERER"));
 	fixture_host = host;
 	fixture_width = host->width ? host->width : 160;
 	fixture_height = host->height ? host->height : 120;

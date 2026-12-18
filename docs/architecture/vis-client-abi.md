@@ -113,10 +113,12 @@ and channels alongside the buffers.
    10–1000 ms) and keep the latest reply in a one-slot mailbox. The drawing
    area's frame clock renders the latest reply, so a hidden or
    compositor-occluded window stops rendering but keeps polling. The host uses
-   a `GtkGLArea` when GL is available (preferring GTK's GL renderer unless
-   `GSK_RENDERER` is set) and falls back to a `GtkPicture` otherwise. An empty
-   frame clears the host surface before `render()`, so a visualizer that
-   ignores the flag cannot leave a stale frame on screen.
+   a `GtkGLArea` when GL is available and falls back to a `GtkPicture` otherwise.
+   For visualization windows, `XMMS_VIS_GSK_RENDERER` takes precedence over
+   `GSK_RENDERER`. The default is `gl`. The Snap uses this override to keep
+   the player and plugin dialogs on Cairo while presenting GL frames on the GPU.
+   An empty frame clears the host surface before `render()`, so a visualizer
+   that ignores the flag cannot leave a stale frame on screen.
 4. On poll failure, retry for three seconds; if the core is still
    unreachable, quit the main loop. Otherwise close the window and unload the
    module.
