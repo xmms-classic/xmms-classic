@@ -29,6 +29,7 @@ typedef struct
 } ChristmasCast;
 
 void christmas_pose(ChristmasCast *cast, const ChristmasAudioAnalysis *audio);
+void christmas_cue_arm(mat4 arm, mat4 coat, const ChristmasAudioAnalysis *audio);
 
 typedef struct
 {

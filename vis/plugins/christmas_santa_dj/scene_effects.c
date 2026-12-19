@@ -161,11 +161,31 @@ static void aim_spot(ChristmasEffects *effects, guint index, gfloat dt,
 	glm_scale(spot->footprint, (vec3) { 1.18f, 0.91f, 1 });
 }
 
+static vec3 cue_elbow = { 4.4f, 1.95f, -0.39f };
+static vec3 cue_palm = { 4.15f, 2.58f, -0.32f };
+
+void christmas_cue_arm(mat4 arm, mat4 coat, const ChristmasAudioAnalysis *audio)
+{
+	vec3 pivot, forearm;
+	gfloat radius, pitch, cue;
+
+	/* Follow the jacket at the elbow, but keep the fingers on the vinyl. */
+	glm_mat4_mulv3(coat, cue_elbow, 1, pivot);
+	glm_vec3_sub(cue_palm, cue_elbow, forearm);
+	radius = hypotf(forearm[1], forearm[2]);
+	pitch = acosf(CLAMP((1.61f - pivot[1]) / radius, -1, 1)) -
+		atan2f(forearm[2], forearm[1]);
+	cue = (0.035f + 0.14f * audio->energy) * sinf(3.2f * audio->time);
+	glm_translate_make(arm, pivot);
+	glm_rotate_y(arm, cue, arm);
+	glm_rotate_x(arm, pitch, arm);
+	glm_translate(arm, (vec3) { -cue_elbow[0], -cue_elbow[1], -cue_elbow[2] });
+}
+
 void christmas_pipe_update(ChristmasPipe *pose, gboolean enabled,
 			   gfloat time, mat4 view)
 {
-	vec3 elbow = { 4.4f, 1.95f, -0.39f };
-	vec3 hand = { 4.15f, 2.58f, -0.32f };
+	vec3 hand;
 	vec3 grip = { 3.99f, 2.08f, 0.1385f };
 	vec3 axis, resting, raised;
 	mat4 rotation;
@@ -181,12 +201,12 @@ void christmas_pipe_update(ChristmasPipe *pose, gboolean enabled,
 	reach = glm_smoothstep(1.5f, 2.5f, phase) - glm_smoothstep(3.9f, 5.1f, phase);
 	pose->ember = glm_smoothstep(2.5f, 3.3f, phase) - glm_smoothstep(3.7f, 4.4f, phase);
 
-	glm_vec3_sub(hand, elbow, resting);
-	glm_vec3_sub(grip, elbow, raised);
+	glm_vec3_sub(cue_palm, cue_elbow, resting);
+	glm_vec3_sub(grip, cue_elbow, raised);
 	glm_vec3_cross(resting, raised, axis);
-	glm_rotate_atm(rotation, elbow, reach * glm_vec3_angle(resting, raised), axis);
+	glm_rotate_atm(rotation, cue_elbow, reach * glm_vec3_angle(resting, raised), axis);
 	glm_mat4_mul(view, rotation, pose->arm);
-	glm_mat4_mulv3(rotation, hand, 1, hand);
+	glm_mat4_mulv3(rotation, cue_palm, 1, hand);
 	glm_translate_to(view, hand, pose->pipe);
 	glm_rotate(pose->pipe, -1.45f * (1 - reach), (vec3) { 0, 0, 1 });
 	glm_rotate(pose->pipe, 3.6f * reach * (1 - reach), (vec3) { 0, 1, 0 });

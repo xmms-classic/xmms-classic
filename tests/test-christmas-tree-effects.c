@@ -124,6 +124,34 @@ static void test_music_changes_lights_without_moving_snow(void)
 	christmas_model_free(model);
 }
 
+static void test_cue_arm(void)
+{
+	ChristmasCast cast;
+	ChristmasAudioAnalysis audio = { 0 };
+	vec3 elbow = { 4.4f, 1.95f, -0.39f };
+	vec3 palm = { 4.15f, 2.58f, -0.32f };
+	mat4 arm;
+
+	for (guint i = 0; i < 360; i++)
+	{
+		vec3 sleeve, joint, hand;
+
+		audio.time = i / 10.0;
+		audio.energy = i % 2;
+		audio.beat_surge = (i / 2) % 2;
+		christmas_pose(&cast, &audio);
+		christmas_cue_arm(arm, cast.coat, &audio);
+		glm_mat4_mulv3(cast.coat, elbow, 1, sleeve);
+		glm_mat4_mulv3(arm, elbow, 1, joint);
+		glm_mat4_mulv3(arm, palm, 1, hand);
+		g_assert_cmpfloat(glm_vec3_distance(sleeve, joint), <, 0.001f);
+		g_assert_cmpfloat_with_epsilon(glm_vec3_distance(joint, hand),
+					       glm_vec3_distance(elbow, palm), 0.001f);
+		g_assert_cmpfloat_with_epsilon(hand[1], 1.61f, 0.001f);
+		g_assert_cmpfloat(hypotf(hand[0] - 4.28f, hand[2]), <, 0.39f);
+	}
+}
+
 static void test_pipe_cycle(void)
 {
 	ChristmasPipe pose = { 0 };
@@ -222,6 +250,7 @@ int main(int argc, char **argv)
 	g_test_add_func("/christmas-tree/effects/moonwalk", test_moonwalk);
 	g_test_add_func("/christmas-tree/effects/rig", test_rig);
 	g_test_add_func("/christmas-tree/effects/pipe", test_pipe_cycle);
+	g_test_add_func("/christmas-tree/effects/cue-arm", test_cue_arm);
 	g_test_add_func("/christmas-tree/effects/procedural-elements",
 			test_procedural_lights_and_snow);
 	g_test_add_func("/christmas-tree/effects/steady-snow",

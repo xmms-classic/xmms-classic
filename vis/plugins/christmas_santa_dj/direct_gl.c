@@ -200,6 +200,8 @@ static void draw_scene_meshes(const ChristmasModel *model, mat4 view, mat4 tree,
 	}
 	else if (pipe_pose.enabled)
 		christmas_pipe_update(&pipe_pose, TRUE, audio->time, cast.face);
+	if (!pipe_pose.enabled)
+		christmas_cue_arm(pipe_pose.arm, cast.coat, audio);
 	christmas_gl_ticker_bind(&ticker, audio->time, scroll_location);
 	glUniform2f(dancer_location, cast.dancer[0], cast.dancer[2]);
 	glUniform4f(party_location, audio->time, mirror_angle, audio->treble,
@@ -227,9 +229,7 @@ static void draw_scene_meshes(const ChristmasModel *model, mat4 view, mat4 tree,
 		case SANTA: matrix = cast.face; break;
 		case COAT: matrix = cast.coat; break;
 		case SLEEVE: matrix = cast.sleeve; break;
-		case HEADPHONE_ARM:
-			matrix = pipe_pose.enabled ? pipe_pose.arm : cast.face;
-			break;
+		case HEADPHONE_ARM: matrix = pipe_pose.arm; break;
 		case EMBER:
 		case PIPE_BOWL:
 			if (!pipe_pose.enabled)
