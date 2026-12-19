@@ -70,6 +70,11 @@ jobs:
     needs: [validate-release]
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    # The job runs inside the private ci-noble image, so the job token must be
+    # able to read the package before any step can log in.
+    permissions:
+      contents: read
+      packages: read
     strategy:
       fail-fast: false
       matrix:
@@ -78,7 +83,7 @@ jobs:
             target_name: Ubuntu 24.04 LTS
             target_release: "24.04"
             target_codename: noble
-            image: ubuntu@sha256:261d8cb462e9e7dba34577fd5e443220b1d9cc650157958bbab4523a5c5124e2
+            image: ghcr.io/xmms-classic/xmms-classic/ci-noble@sha256:7dc77834c54234b00e33c7ae78ce3d486748527ca25d9c6e8023c8526a96ad15
             deb_distribution: noble
             deb_revision: 1~ubuntu24.04
             asset_suffix: ubuntu24.04
@@ -86,7 +91,10 @@ jobs:
             carry_source: true
     container:
       image: ${{ matrix.image }}
-      options: --security-opt seccomp=unconfined
+      options: --init --security-opt seccomp=unconfined
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ github.token }}
     env:
       TARGET_ID: ${{ matrix.target_id }}
       TARGET_NAME: ${{ matrix.target_name }}
@@ -123,50 +131,6 @@ jobs:
               ;;
           esac
           test "$(dpkg --print-architecture)" = amd64
-
-      - name: Install package build dependencies
-        shell: bash
-        env:
-          DEBIAN_FRONTEND: noninteractive
-        run: |
-          set -euo pipefail
-          apt-get update
-          apt-get install -y --no-install-recommends \
-            binutils \
-            build-essential \
-            ca-certificates \
-            cppcheck \
-            dbus-x11 \
-            debhelper-compat \
-            dpkg-dev \
-            file \
-            gettext \
-            libasound2-dev \
-            libegl-dev \
-            libgl-dev \
-            libgtk-4-dev \
-            libmikmod-dev \
-            libsm-dev \
-            libvorbis-dev \
-            libwayland-dev \
-            libxtst-dev \
-            libxxf86vm-dev \
-            lintian \
-            x11-utils \
-            pkg-config \
-            xauth \
-            xfonts-base \
-            xvfb \
-            zlib1g-dev
-          libc_version=$(dpkg-query -W -f='${Version}\n' libc6)
-          case "${libc_version}" in
-            "${EXPECTED_LIBC}"-*) ;;
-            *)
-              printf 'Unexpected libc6 version for %s: %s\n' \
-                "${TARGET_NAME}" "${libc_version}" >&2
-              exit 1
-              ;;
-          esac
 
       - name: Validate requested release version
         shell: bash

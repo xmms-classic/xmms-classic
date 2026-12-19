@@ -1,11 +1,29 @@
 # Release process
 
-XMMS Classic uses deliberate, manually tested releases. Merging a pull request to
-`main` runs no CI; the automated gates are local. Official releases start as
-draft GitHub Releases, created by a manually dispatched workflow run on an
-annotated `v*` tag. Publishing the draft is a manual maintainer decision after
-its notes and artifacts have been reviewed. Publishing the snap to the Snap
-Store is a second manual dispatch after the release is public.
+XMMS Classic uses deliberate, manually tested releases. Pull requests run the
+release gates in a pinned Ubuntu 24.04 image; docs/site-only changes take a
+fast tier instead. Official releases start as draft GitHub Releases, created
+by a manually dispatched workflow run on an annotated `v*` tag. Publishing the
+draft is a manual maintainer decision after its notes and artifacts have been
+reviewed. Publishing the snap to the Snap Store is a second manual dispatch
+after the release is public.
+
+## The pinned CI image
+
+`ci/Dockerfile` builds `ghcr.io/xmms-classic/xmms-classic/ci-noble` from an
+Ubuntu 24.04 base pinned by digest, with every gate and deb-build dependency
+preinstalled. The "Release gates" workflow runs the gate suite in that image on
+every code pull request (docs/site-only changes take the fast tier), and the
+deb build job of "Linux packages and release" builds in the same image. Gates
+and release therefore share one environment; apt drift cannot split them.
+
+Both workflows pin the image by digest. Rebuilding is deliberate and changes
+the digest even with no Dockerfile edits, because the apt archive moves. To
+rebuild: edit `ci/Dockerfile`, merge, let the "CI image" workflow push, then
+copy the new digest from its run summary into `release-gates.yml` and
+`release-linux-packages.yml` in a pull request whose own gates prove the new
+image. Any ref can be rehearsed pre-tag with
+`gh workflow run release-gates.yml --ref main`.
 
 ## Versioning and tag policy
 
@@ -28,7 +46,8 @@ published releases remain immutable.
 ## Release lifecycle
 
 ```text
-pull requests -> main
+pull requests -> release gates in the pinned ci-noble image
+              -> merge to main
              -> release/VERSION preparation PR (version bump, changelog)
              -> release gates on a pristine export of the commit
              -> merge, then annotated vVERSION tag on main
