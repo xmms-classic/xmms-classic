@@ -20,6 +20,7 @@
 #define SESSION_MANAGER_PATH "/org/gnome/SessionManager"
 #define SESSION_MANAGER_IFACE "org.gnome.SessionManager"
 #define SESSION_MANAGER_INHIBIT_IDLE 8
+#define PORTAL_RESPONSE_TIMEOUT_SECONDS 3
 
 typedef enum
 {
@@ -39,6 +40,7 @@ struct VisKeepAwake
 	gchar *portal_session;
 	gchar *inhibit_path;
 	guint portal_sub;
+	guint portal_timeout;
 	guint32 cookie;
 	gboolean warned;
 };
@@ -72,12 +74,22 @@ static void release_bus(VisKeepAwake *keep_awake)
 	g_clear_object(&keep_awake->bus);
 }
 
-static void clear_portal_request(VisKeepAwake *keep_awake)
+static void cancel_portal_watch(VisKeepAwake *keep_awake)
 {
+	if (keep_awake->portal_timeout)
+	{
+		g_source_remove(keep_awake->portal_timeout);
+		keep_awake->portal_timeout = 0;
+	}
 	if (keep_awake->portal_sub && keep_awake->bus)
 		g_dbus_connection_signal_unsubscribe(keep_awake->bus,
 						     keep_awake->portal_sub);
 	keep_awake->portal_sub = 0;
+}
+
+static void clear_portal_request(VisKeepAwake *keep_awake)
+{
+	cancel_portal_watch(keep_awake);
 	g_clear_pointer(&keep_awake->portal_request, g_free);
 }
 
@@ -173,6 +185,8 @@ static void acquire_desktop_fallbacks(VisKeepAwake *keep_awake)
 	warn_unavailable(keep_awake);
 }
 
+static void release_inhibit(VisKeepAwake *keep_awake);
+
 static void portal_response(GDBusConnection *connection,
 			    const gchar *sender_name, const gchar *object_path,
 			    const gchar *interface_name,
@@ -195,18 +209,25 @@ static void portal_response(GDBusConnection *connection,
 	if (response == 0)
 		g_variant_lookup(results, "session_handle", "&s",
 				 &session_handle);
-	if (response == 0 && session_handle && *session_handle)
+	if (response == 0)
 	{
-		g_clear_pointer(&keep_awake->portal_session, g_free);
-		keep_awake->portal_session = g_strdup(session_handle);
-		clear_portal_request(keep_awake);
+		if (session_handle && *session_handle)
+		{
+			g_clear_pointer(&keep_awake->portal_session, g_free);
+			keep_awake->portal_session =
+				g_strdup(session_handle);
+			clear_portal_request(keep_awake);
+		}
+		else
+		{
+			/* Some portals answer success without a session
+			   handle; the request object is then the only
+			   handle we can close on release. */
+			cancel_portal_watch(keep_awake);
+		}
 		keep_awake->backend = BACKEND_PORTAL;
 		if (!keep_awake->wanted)
-		{
-			close_portal_session(keep_awake);
-			keep_awake->backend = BACKEND_NONE;
-			release_bus(keep_awake);
-		}
+			release_inhibit(keep_awake);
 	}
 	else
 	{
@@ -218,6 +239,24 @@ static void portal_response(GDBusConnection *connection,
 			release_bus(keep_awake);
 	}
 	g_variant_unref(results);
+}
+
+static gboolean portal_response_timeout(gpointer data)
+{
+	VisKeepAwake *keep_awake = data;
+
+	if (keep_awake->backend != BACKEND_PORTAL_PENDING)
+		return G_SOURCE_REMOVE;
+	keep_awake->portal_timeout = 0;
+	clear_portal_request(keep_awake);
+	keep_awake->backend = BACKEND_NONE;
+	g_warning("xmms-vis: the idle-inhibit portal did not answer; "
+		  "trying desktop services");
+	if (keep_awake->wanted)
+		acquire_desktop_fallbacks(keep_awake);
+	else
+		release_bus(keep_awake);
+	return G_SOURCE_REMOVE;
 }
 
 static gchar *portal_request_path(GDBusConnection *bus, const gchar *token)
@@ -259,12 +298,11 @@ static gboolean try_portal(VisKeepAwake *keep_awake)
 	g_variant_dict_init(&options, NULL);
 	g_variant_dict_insert(&options, "handle_token", "s", token);
 	g_variant_dict_insert(&options, "reason", "s", inhibit_reason());
-	g_variant_dict_insert(&options, "flags", "u",
-			      (guint32) PORTAL_INHIBIT_IDLE);
 	reply = g_dbus_connection_call_sync(
 		keep_awake->bus, PORTAL_BUS, PORTAL_PATH,
 		PORTAL_INHIBIT_IFACE, "Inhibit",
-		g_variant_new("(s@a{sv})", "",
+		g_variant_new("(su@a{sv})", "",
+			      (guint32) PORTAL_INHIBIT_IDLE,
 			      g_variant_dict_end(&options)),
 		G_VARIANT_TYPE("(o)"), G_DBUS_CALL_FLAGS_NONE, 1500, NULL,
 		&error);
@@ -298,6 +336,9 @@ static gboolean try_portal(VisKeepAwake *keep_awake)
 	g_variant_unref(reply);
 	keep_awake->portal_request = request_path;
 	keep_awake->backend = BACKEND_PORTAL_PENDING;
+	keep_awake->portal_timeout = g_timeout_add_seconds(
+		PORTAL_RESPONSE_TIMEOUT_SECONDS, portal_response_timeout,
+		keep_awake);
 	return TRUE;
 }
 
@@ -335,6 +376,13 @@ static void release_inhibit(VisKeepAwake *keep_awake)
 		break;
 	case BACKEND_PORTAL:
 		close_portal_session(keep_awake);
+		if (keep_awake->bus && keep_awake->portal_request)
+			g_dbus_connection_call_sync(
+				keep_awake->bus, PORTAL_BUS,
+				keep_awake->portal_request,
+				PORTAL_REQUEST_IFACE, "Close", NULL, NULL,
+				G_DBUS_CALL_FLAGS_NONE, 1000, NULL, NULL);
+		g_clear_pointer(&keep_awake->portal_request, g_free);
 		keep_awake->backend = BACKEND_NONE;
 		release_bus(keep_awake);
 		break;

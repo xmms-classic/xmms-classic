@@ -8,6 +8,8 @@ typedef enum
 {
 	VIS_MOCK_SCREENSAVER,
 	VIS_MOCK_PORTAL,
+	VIS_MOCK_PORTAL_NO_SESSION,
+	VIS_MOCK_PORTAL_SILENT,
 	VIS_MOCK_GNOME
 } VisMockKind;
 
@@ -30,6 +32,8 @@ typedef struct
 	gint last_cookie;
 	gchar *portal_request_path;
 	guint response_source;
+	GDBusNodeInfo *request_info;
+	guint request_reg_id;
 } VisMockService;
 
 void vis_mock_service_start(VisMockService *service, VisMockKind kind);
