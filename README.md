@@ -7,11 +7,11 @@
 ![Toolkit](https://img.shields.io/badge/toolkit-GTK4-729fcf)
 ![Platform](https://img.shields.io/badge/platform-Linux-4c9e2f)
 
-![XMMS Classic playing music: the OpenGL spectrum analyzer, player, equalizer and playlist editor](docs/images/screencast.gif)
+[![Santa DJ, a Christmas visualization for XMMS Classic](https://img.youtube.com/vi/3EIToUK8PRg/hqdefault.jpg)](https://www.youtube.com/watch?v=3EIToUK8PRg)
 
-*XMMS Classic playing music: the OpenGL spectrum analyzer, player, equalizer
-and playlist editor. Screencast by Tuomo Tuunanen, licensed under
-[GPL-2.0-or-later](docs/images/README.md).*
+*Santa DJ, a Christmas visualization for XMMS Classic: the OpenGL spectrum
+analyzer and playlist editor with a holiday DJ scene. Video by Tuomo
+Tuunanen, [watch on YouTube](https://www.youtube.com/watch?v=3EIToUK8PRg).*
 
 ---
 
