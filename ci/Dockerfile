@@ -6,6 +6,9 @@
 # rebuilding and pushing, update the pinned digest in:
 #   .github/workflows/release-gates.yml
 #   .github/workflows/release-linux-packages.yml (build-package job)
+#
+# Comment-only change that classifies as code, used to verify the heavy
+# gates tier under the merge ruleset. This branch is a throwaway.
 FROM ubuntu@sha256:261d8cb462e9e7dba34577fd5e443220b1d9cc650157958bbab4523a5c5124e2
 
 ENV DEBIAN_FRONTEND=noninteractive
