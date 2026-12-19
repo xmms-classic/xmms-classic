@@ -22,6 +22,7 @@
 #include "vis_host_lifecycle.h"
 #include "vis_host_plugins.h"
 #include "libxmms/xmms_paths.h"
+#include "gtktheme.h"
 
 #define RANDTABLE_SIZE 128
 
@@ -252,6 +253,8 @@ int main(int argc, char **argv)
 		handle_cmd_line_options(&options, TRUE);
 		exit(0);
 	}
+
+	gtktheme_install();
 
 	playlist_notify_init(pthread_self());
 

@@ -7,6 +7,7 @@
 #include "config.h"
 #include "i18n.h"
 #include "libxmms/visclient.h"
+#include "gtktheme.h"
 #include "libxmms/xmms_paths.h"
 #include "libxmms/xmmsctrl.h"
 #include "frame_poll.h"
@@ -383,6 +384,8 @@ int main(int argc, char **argv)
 		g_free(plugin_path);
 		return 1;
 	}
+
+	gtktheme_install();
 
 	if (action_configure || action_about)
 	{

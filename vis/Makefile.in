@@ -55,7 +55,8 @@ am_xmms_vis_OBJECTS = main.$(OBJEXT) frame_poll.$(OBJEXT) \
 	vis_host.$(OBJEXT) vis_gl.$(OBJEXT) vis_window.$(OBJEXT) \
 	vis_window_icon.$(OBJEXT) vis_keep_awake.$(OBJEXT)
 xmms_vis_OBJECTS = $(am_xmms_vis_OBJECTS)
-xmms_vis_DEPENDENCIES = $(top_builddir)/libxmms/libxmms.la
+xmms_vis_DEPENDENCIES = $(top_builddir)/libxmms/libxmms.la \
+	$(top_builddir)/xmms/libgtktheme.a
 DEFAULT_INCLUDES = -I. -I$(srcdir) -I$(top_builddir) -I$(top_builddir)/xmms
 depcomp = $(SHELL) $(top_srcdir)/depcomp
 am__depfiles_maybe = depfiles
@@ -264,7 +265,8 @@ subdirs = @subdirs@
 sysconfdir = @sysconfdir@
 target_alias = @target_alias@
 xmmsdir = @xmmsdir@
-xmms_vis_LDADD = @GTK_LIBS@ $(top_builddir)/libxmms/libxmms.la @LTLIBINTL@ -lgmodule-2.0 -lepoxy -lX11
+xmms_vis_LDADD = @GTK_LIBS@ $(top_builddir)/libxmms/libxmms.la \
+	$(top_builddir)/xmms/libgtktheme.a @LTLIBINTL@ -lgmodule-2.0 -lepoxy -lX11
 xmms_vis_SOURCES = main.c \
 	frame_poll.c frame_poll.h \
 	vis_host.c vis_host.h \

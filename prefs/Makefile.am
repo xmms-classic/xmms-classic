@@ -1,7 +1,8 @@
 bin_PROGRAMS = xmms-prefs
 
 xmms_prefs_LDADD = @GTK_LIBS@ $(top_builddir)/libxmms/libxmms.la \
-	$(top_builddir)/xmms/libbitmapfont.a @LTLIBINTL@ -lm -lz
+	$(top_builddir)/xmms/libbitmapfont.a \
+	$(top_builddir)/xmms/libgtktheme.a @LTLIBINTL@ -lm -lz
 
 xmms_prefs_SOURCES = main.c \
 	prefs_about.c prefs_about.h \

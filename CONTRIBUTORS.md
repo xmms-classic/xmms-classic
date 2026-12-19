@@ -59,6 +59,12 @@ modernization efforts.
 - Dave Yearke
 - Stephan K. Zitz
 
+## Equalizer presets
+
+XMMS Classic ships the classic Winamp equalizer presets as its built-in
+defaults. Thanks to Dave King (Dlk), who converted the original Winamp
+equalizer presets to the XMMS format in 2006.
+
 ## Modernization
 
 | Contribution | People |

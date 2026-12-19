@@ -58,7 +58,8 @@ am_xmms_prefs_OBJECTS = main.$(OBJEXT) prefs_about.$(OBJEXT) \
 	prefplugin.$(OBJEXT)
 xmms_prefs_OBJECTS = $(am_xmms_prefs_OBJECTS)
 xmms_prefs_DEPENDENCIES = $(top_builddir)/libxmms/libxmms.la \
-	$(top_builddir)/xmms/libbitmapfont.a
+	$(top_builddir)/xmms/libbitmapfont.a \
+	$(top_builddir)/xmms/libgtktheme.a
 DEFAULT_INCLUDES = -I. -I$(srcdir) -I$(top_builddir) -I$(top_builddir)/xmms
 depcomp = $(SHELL) $(top_srcdir)/depcomp
 am__depfiles_maybe = depfiles
@@ -268,7 +269,8 @@ sysconfdir = @sysconfdir@
 target_alias = @target_alias@
 xmmsdir = @xmmsdir@
 xmms_prefs_LDADD = @GTK_LIBS@ $(top_builddir)/libxmms/libxmms.la \
-	$(top_builddir)/xmms/libbitmapfont.a @LTLIBINTL@ -lm -lz
+	$(top_builddir)/xmms/libbitmapfont.a \
+	$(top_builddir)/xmms/libgtktheme.a @LTLIBINTL@ -lm -lz
 xmms_prefs_SOURCES = main.c \
 	prefs_about.c prefs_about.h \
 	prefs_client.c prefs_client.h \

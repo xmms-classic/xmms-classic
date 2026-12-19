@@ -1,6 +1,7 @@
 bin_PROGRAMS = xmms-vis
 
-xmms_vis_LDADD = @GTK_LIBS@ $(top_builddir)/libxmms/libxmms.la @LTLIBINTL@ -lgmodule-2.0 -lepoxy -lX11
+xmms_vis_LDADD = @GTK_LIBS@ $(top_builddir)/libxmms/libxmms.la \
+	$(top_builddir)/xmms/libgtktheme.a @LTLIBINTL@ -lgmodule-2.0 -lepoxy -lX11
 
 xmms_vis_SOURCES = main.c \
 	frame_poll.c frame_poll.h \
