@@ -19,6 +19,8 @@ for XMMS Classic.
 
 ## [Unreleased]
 
+## [0.1.8] - 2026-12-19
+
 ### Added
 - The equalizer now loads the classic Winamp presets by default (converted to
   the XMMS format by Dave King in 2006) when no `eq.preset` file exists.
