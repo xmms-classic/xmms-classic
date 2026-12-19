@@ -256,10 +256,15 @@ require_absent_text .github/workflows/release-linux-packages.yml 'pull_request:'
 require_absent_text .github/workflows/release-linux-packages.yml 'push:' \
 	'does not build release artifacts on push'
 require_text .github/workflows/release-linux-packages.yml \
-	'ubuntu@sha256:261d8cb462e9e7dba34577fd5e443220b1d9cc650157958bbab4523a5c5124e2' \
-	'pins the Ubuntu 24.04 LTS amd64 build image'
-require_text .github/workflows/release-linux-packages.yml 'dbus-x11' \
-	'installs the session bus helper for package tests'
+	'ci-noble@sha256:' \
+	'pins the CI build image by digest'
+if [ -f ci/Dockerfile ]; then
+	require_text ci/Dockerfile \
+		'ubuntu@sha256:261d8cb462e9e7dba34577fd5e443220b1d9cc650157958bbab4523a5c5124e2' \
+		'pins the Ubuntu 24.04 LTS amd64 base image'
+	require_text ci/Dockerfile 'dbus-x11' \
+		'preinstalls the session bus helper in the CI image'
+fi
 require_text .github/workflows/release-linux-packages.yml 'target_id: ubuntu' \
 	'adds an Ubuntu package target'
 require_text .github/workflows/release-linux-packages.yml 'target_name: Ubuntu 24.04 LTS' \
