@@ -102,9 +102,10 @@ lists the ruleset.
   (Cppcheck 2.13 in the image). A PR that shifts a suppressed line breaks lint
   with "cannot register existing type" style surprises only at gate time; the
   fix is resyncing the line (PR #152 is the template).
-- `xvfb-run --auto-servernum` can hang forever in containers after the tests
-  finish. Every CI step therefore carries a hard `timeout-minutes`; keep that
-  property when editing the workflows.
+- `xvfb-run --auto-servernum` hangs forever inside a Docker container unless the
+  container runs with an init (`docker run --init`). Without one, Xvfb's
+  readiness signal never reaches `xvfb-run`'s `wait`, and the step sits silent
+  until its timeout. Keep the hard `timeout-minutes` on every step anyway.
 - Git hooks rebuild the tree on branch switches and rebases; export
   `XMMS_SKIP_BUILD_HOOK=1` for mechanical git work in a worktree that has no
   configured build.
@@ -117,3 +118,22 @@ lists the ruleset.
   (`snap-publish.yml`, channel `edge` for 0.1.x).
 - The failed 0.1.8 runs for archaeology: runs 50448204280 (lint suppression),
   50448933313 (keep-awake crash), 50458642860 (green, published).
+
+## Rollout status (2026-12-19)
+
+- Step 1: PR #155 merged as `26a1277`; `gates (noble pinned image)` passed on
+  its final head commit (run 50484452422).
+- Step 2: ruleset `main requires release gates` created (id 29982136),
+  requiring the gates check plus the two CI guards on `main`. Verified with a
+  docs-only PR (fast tier) and a code PR (heavy tier, #156); both were
+  mergeable once their checks passed, and a fresh PR blocked while checks were
+  pending.
+- Step 3: `/tmp/opencode/xmms018-check/` and `/tmp/opencode/drafts/` removed.
+  The Santa DJ capture was left to the maintainer; the repo root is clean.
+
+The gates PR also fixed two things it shipped with: the deb build job got
+`packages: read` plus explicit container credentials for the private image,
+and the package recipe checks now track the pinned image instead of the old
+apt install step. The gate containers run with `--init`, because `xvfb-run`
+without an init never receives Xvfb's readiness signal and blocks until the
+step times out.
