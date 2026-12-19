@@ -1,0 +1,126 @@
+name: Release gates
+
+# Two tiers behind one required check name:
+#   - docs/site-only changes: a fast ack job (seconds)
+#   - everything else: the release gate suite in the pinned ci-noble image,
+#     the same environment the deb build job uses at release time
+#
+# The jobs are mutually exclusive and share the check name
+# "gates (noble pinned image)", so exactly one check run always satisfies
+# the merge ruleset. The image digest is pinned by hand; rebuilding it is
+# documented in ci/Dockerfile. Any ref can be rehearsed before tagging:
+#   gh workflow run release-gates.yml --ref main
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: release-gates-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  triage:
+    name: Classify the pull request
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.classify.outputs.code }}
+    steps:
+      - name: Check out the pull request merge commit
+        # actions/checkout v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+
+      - name: Classify changed paths
+        id: classify
+        run: |
+          set -eu
+          # Rehearsal dispatches always take the heavy tier.
+          if [ "${{ github.event_name }}" != "pull_request" ]; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          files=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")
+          echo "$files"
+          # Docs-only and homepage-only changes take the fast tier.
+          if echo "$files" | grep -qvE '^(docs/|site/)|\.md$'; then
+            echo "code=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "code=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  gates:
+    name: gates (noble pinned image)
+    needs: triage
+    if: needs.triage.outputs.code == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      IMAGE: ghcr.io/xmms-classic/xmms-classic/ci-noble@sha256:7dc77834c54234b00e33c7ae78ce3d486748527ca25d9c6e8023c8526a96ad15
+      LC_ALL: C.UTF-8
+    steps:
+      - name: Check out the tree under test
+        # actions/checkout v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Log in to ghcr.io
+        run: |
+          set -eu
+          printf '%s' "${{ github.token }}" | docker login ghcr.io \
+            -u "${{ github.actor }}" --password-stdin
+
+      - name: Configure
+        timeout-minutes: 12
+        run: |
+          docker run --rm --network=none \
+            -v "$GITHUB_WORKSPACE:/src" -w /src \
+            "$IMAGE" bash -ec '
+              touch aclocal.m4 configure config.h.in Makefile.in \
+                libxmms/aclocal.m4 libxmms/configure libxmms/config.h.in \
+                libxmms/Makefile.in
+              ./configure
+            '
+
+      - name: Build
+        timeout-minutes: 20
+        run: |
+          docker run --rm --network=none \
+            -v "$GITHUB_WORKSPACE:/src" -w /src \
+            "$IMAGE" bash -ec 'make -j"$(nproc)"'
+
+      - name: Test suite
+        timeout-minutes: 30
+        run: |
+          docker run --rm --network=none \
+            -v "$GITHUB_WORKSPACE:/src" -w /src \
+            "$IMAGE" bash -ec 'xvfb-run --auto-servernum make check'
+
+      - name: C lint
+        timeout-minutes: 15
+        run: |
+          docker run --rm --network=none \
+            -v "$GITHUB_WORKSPACE:/src" -w /src \
+            "$IMAGE" bash -ec 'make lint'
+
+      - name: Distribution gate
+        timeout-minutes: 45
+        run: |
+          docker run --rm --network=none \
+            -v "$GITHUB_WORKSPACE:/src" -w /src \
+            "$IMAGE" bash -ec 'xvfb-run --auto-servernum make distcheck'
+
+  fast-tier:
+    name: gates (noble pinned image)
+    needs: triage
+    if: needs.triage.outputs.code != 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Acknowledge docs-only change
+        run: echo "Docs/site-only change; heavy release gates not required."
