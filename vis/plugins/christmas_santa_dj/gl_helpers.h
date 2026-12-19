@@ -20,12 +20,23 @@ typedef enum
 	CABIN,
 	FIR,
 	SANTA,
+	COAT,
+	SLEEVE,
 	HEADPHONE_ARM,
 	PIPE_BOWL,
 	EMBER,
 	SCRATCH,
 	ELF_A,
 	ELF_B,
+	BOOT_A,
+	STEP_LEFT,
+	STEP_RIGHT,
+	SOCK_LEFT,
+	SOCK_RIGHT,
+	YOKE,
+	HEAD,
+	LENS,
+	TICKER,
 	METER,
 	MIRROR,
 	TIMBER,
@@ -44,11 +55,25 @@ typedef struct
 	gboolean has_vao;
 	gboolean ornament;
 	gboolean star;
-	guint meter;
+	guint channel;
 	ChristmasPart part;
 	gfloat phase;
 	gfloat pivot[3];
 } ChristmasGpuMesh;
+
+ChristmasGpuMesh *christmas_gl_upload_scene(const ChristmasModel *model, guint *count,
+					    gboolean vao, GLint position, GLint normal);
+
+typedef struct
+{
+	GLuint texture;
+	gchar *title;
+	gboolean dirty;
+	gint width;
+	gdouble start;
+} ChristmasTicker;
+
+void christmas_gl_ticker_bind(ChristmasTicker *ticker, gdouble time, GLint location);
 
 void christmas_gl_upload_primitive(ChristmasGpuMesh *gpu,
 				   const ChristmasPrimitive *prim,

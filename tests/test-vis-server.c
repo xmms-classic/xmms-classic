@@ -75,7 +75,17 @@ static void handle_request(TestVisServer *server, gint fd)
 		server->freq_channels = request.freq_channels;
 		g_mutex_unlock(&server->lock);
 		fill_frame(server, &frame, &request);
-		xmms_ctrl_send_reply(fd, &frame, sizeof (frame));
+		guint16 revision = frame.flags ? 2 : 3;
+		if (request.title_revision && request.title_revision != revision)
+		{
+			XmmsCtrlVisTitleFrame update = { frame, revision, "" };
+
+			if (frame.flags)
+				g_strlcpy(update.title, "Northern Lights", sizeof (update.title));
+			xmms_ctrl_send_reply(fd, &update, sizeof (update));
+		}
+		else
+			xmms_ctrl_send_reply(fd, &frame, sizeof (frame));
 	}
 	g_free(data);
 	close(fd);

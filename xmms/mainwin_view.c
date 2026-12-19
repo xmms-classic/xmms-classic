@@ -19,6 +19,7 @@
  */
 
 #include "main_internal.h"
+#include "vis_frame.h"
 
 static int bitrate = 0, frequency = 0, numchannels = 0;
 static gboolean mainwin_info_text_locked = FALSE;
@@ -170,6 +171,7 @@ static void mainwin_update_title_text(void)
 	char *tmp = NULL;
 
 	tmp = playlist_get_info_text();
+	vis_frame_set_title(tmp);
 
 	pthread_mutex_lock(&title_mutex);
 	g_free(mainwin_title_text);
@@ -281,6 +283,7 @@ void mainwin_update_song_info(void)
 
 void mainwin_clear_song_info(void)
 {
+	vis_frame_set_title(NULL);
 	pthread_mutex_lock(&title_mutex);
 	g_free(mainwin_title_text);
 	mainwin_title_text = NULL;

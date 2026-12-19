@@ -8,8 +8,63 @@
 #include "gl_helpers.h"
 
 #include <math.h>
+#include <pango/pangocairo.h>
 #include <stdint.h>
 #include <string.h>
+
+/* Four strips keep long UTF-8 titles within the GLES texture size limit. */
+static void upload_ticker(ChristmasTicker *ticker)
+{
+	const gchar *text = ticker->title && *ticker->title ?
+		ticker->title : "XMMS CLASSIC   •   SANTA DJ";
+	g_autofree gchar *upper = g_utf8_strup(text, -1);
+	cairo_surface_t *surface = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 2048, 128);
+	cairo_t *cr = cairo_create(surface);
+	PangoFontDescription *font = pango_font_description_from_string("DejaVu Sans Mono Bold 16px");
+	PangoLayout *layout = pango_cairo_create_layout(cr);
+	gint height;
+
+	pango_layout_set_font_description(layout, font);
+	pango_layout_set_single_paragraph_mode(layout, TRUE);
+	pango_layout_set_text(layout, upper, -1);
+	pango_layout_get_pixel_size(layout, &ticker->width, &height);
+	ticker->width = MIN(ticker->width + 52, 8192);
+	cairo_set_source_rgb(cr, 1, 1, 1);
+	for (gint i = 0; i * 2048 < ticker->width; i++)
+	{
+		cairo_move_to(cr, -2048 * i, i * 32 + (32 - height) / 2);
+		pango_cairo_show_layout(cr, layout);
+	}
+	cairo_surface_flush(surface);
+	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 2048, 128, 0, GL_RGBA,
+		     GL_UNSIGNED_BYTE, cairo_image_surface_get_data(surface));
+	g_object_unref(layout);
+	pango_font_description_free(font);
+	cairo_destroy(cr);
+	cairo_surface_destroy(surface);
+}
+
+void christmas_gl_ticker_bind(ChristmasTicker *ticker, gdouble time, GLint location)
+{
+	glActiveTexture(GL_TEXTURE0);
+	if (!ticker->texture)
+	{
+		glGenTextures(1, &ticker->texture);
+		glBindTexture(GL_TEXTURE_2D, ticker->texture);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+		ticker->dirty = TRUE;
+	}
+	else
+		glBindTexture(GL_TEXTURE_2D, ticker->texture);
+	if (ticker->dirty)
+	{
+		upload_ticker(ticker);
+		ticker->start = time;
+		ticker->dirty = FALSE;
+	}
+	glUniform2f(location, ticker->width, fmod((time - ticker->start) * 32, ticker->width));
+}
 
 static void configure_vertex_layout(GLint position_location,
 				    GLint normal_location)
@@ -22,6 +77,88 @@ static void configure_vertex_layout(GLint position_location,
 	glVertexAttribPointer((GLuint) normal_location, 3, GL_FLOAT,
 			      GL_FALSE, 6 * sizeof (gfloat),
 			      (const void *) (uintptr_t) (3 * sizeof (gfloat)));
+}
+
+static ChristmasPart classify(const gchar *name)
+{
+	static const struct { const gchar *prefix; ChristmasPart part; } parts[] = {
+		{ "Fir", FIR }, { "Chain", FIR }, { "Cap", FIR },
+		{ "Bauble_", FIR }, { "StarTopper", FIR },
+		{ "Santa", SANTA }, { "Coat", COAT }, { "Sleeve", SLEEVE },
+		{ "HeadphoneArm", HEADPHONE_ARM },
+		{ "Pipe", PIPE_BOWL }, { "Ember", EMBER }, { "Scratch", SCRATCH },
+		{ "ElfA", ELF_A }, { "ElfB", ELF_B }, { "BootA", BOOT_A },
+		{ "StepLeft", STEP_LEFT }, { "StepRight", STEP_RIGHT },
+		{ "SockLeft", SOCK_LEFT }, { "SockRight", SOCK_RIGHT },
+		{ "Meter_", METER }, { "Mirror", MIRROR },
+		{ "Timber", TIMBER }, { "Boards", FLOOR_BOARDS }, { "Drape", TIMBER },
+		{ "Fairy", FAIRY }, { "Lantern", LANTERN },
+		{ "Yoke", YOKE }, { "Head", HEAD }, { "Lens", LENS }, { "Ticker", TICKER }
+	};
+
+	for (guint i = 0; name && i < G_N_ELEMENTS(parts); i++)
+		if (g_str_has_prefix(name, parts[i].prefix))
+			return parts[i].part;
+	return CABIN;
+}
+
+/* Merge rigid parts by material once. Keep individual light pivots and meters. */
+ChristmasGpuMesh *christmas_gl_upload_scene(const ChristmasModel *model, guint *count,
+					    gboolean vao, GLint position, GLint normal)
+{
+	ChristmasGpuMesh *meshes = g_new0(ChristmasGpuMesh, model->primitive_count);
+	g_autofree ChristmasPart *parts = g_new(ChristmasPart, model->primitive_count);
+	g_autofree gboolean *used = g_new0(gboolean, model->primitive_count);
+
+	*count = 0;
+	for (guint i = 0; i < model->primitive_count; i++)
+		parts[i] = classify(model->primitives[i].name);
+	for (guint i = 0; i < model->primitive_count; i++)
+	{
+		const ChristmasPrimitive *first = &model->primitives[i];
+		ChristmasPart part = parts[i];
+		ChristmasPrimitive batch = { .name = first->name,
+					     .material_index = first->material_index };
+
+		if (used[i])
+			continue;
+		if (part == METER || part == MIRROR || part == LANTERN || part == FAIRY ||
+		    part == YOKE || part == HEAD || part == LENS ||
+		    g_str_has_prefix(first->name, "Bauble_") ||
+		    g_str_equal(first->name, "StarTopper"))
+		{
+			christmas_gl_upload_primitive(&meshes[(*count)++], first,
+						      vao, position, normal);
+			continue;
+		}
+		g_autoptr(GArray) positions = g_array_new(FALSE, FALSE, sizeof (vec3));
+		g_autoptr(GArray) normals = g_array_new(FALSE, FALSE, sizeof (vec3));
+		g_autoptr(GArray) indices = g_array_new(FALSE, FALSE, sizeof (guint32));
+		for (guint j = i; j < model->primitive_count; j++)
+		{
+			const ChristmasPrimitive *p = &model->primitives[j];
+
+			if (parts[j] != part || p->material_index != batch.material_index ||
+			    (part == FIR && (g_str_has_prefix(p->name, "Bauble_") ||
+					     g_str_equal(p->name, "StarTopper"))))
+				continue;
+			used[j] = TRUE;
+			for (guint k = 0; k < p->index_count; k++)
+			{
+				guint32 index = p->indices[k] + positions->len;
+				g_array_append_val(indices, index);
+			}
+			g_array_append_vals(positions, p->positions, p->vertex_count);
+			g_array_append_vals(normals, p->normals, p->vertex_count);
+		}
+		batch.vertex_count = positions->len;
+		batch.index_count = indices->len;
+		batch.positions = (gfloat *) positions->data;
+		batch.normals = (gfloat *) normals->data;
+		batch.indices = (guint32 *) indices->data;
+		christmas_gl_upload_primitive(&meshes[(*count)++], &batch, vao, position, normal);
+	}
+	return meshes;
 }
 
 void christmas_gl_upload_primitive(ChristmasGpuMesh *gpu,
@@ -73,31 +210,12 @@ void christmas_gl_upload_primitive(ChristmasGpuMesh *gpu,
 		g_str_has_prefix(prim->name, "Bauble_");
 	gpu->star = prim->name &&
 		g_strcmp0(prim->name, "StarTopper") == 0;
-	if (prim->name)
-	{
-		static const struct { const gchar *prefix; ChristmasPart part; } parts[] = {
-			{ "Fir", FIR }, { "Chain", FIR }, { "Cap", FIR },
-			{ "Bauble_", FIR }, { "StarTopper", FIR },
-			{ "Santa", SANTA },
-			{ "HeadphoneArm", HEADPHONE_ARM },
-			{ "Pipe", PIPE_BOWL }, { "Ember", EMBER },
-			{ "Scratch", SCRATCH },
-			{ "ElfA", ELF_A }, { "ElfB", ELF_B },
-			{ "Meter_", METER }, { "Mirror", MIRROR },
-			{ "Timber", TIMBER }, { "Boards", FLOOR_BOARDS },
-			{ "Fairy", FAIRY }, { "Lantern", LANTERN }
-		};
-
-		for (i = 0; i < G_N_ELEMENTS(parts); i++)
-			if (g_str_has_prefix(prim->name, parts[i].prefix))
-			{
-				gpu->part = parts[i].part;
-				break;
-			}
-	}
+	gpu->part = classify(prim->name);
+	if (gpu->part == YOKE || gpu->part == HEAD || gpu->part == LENS)
+		gpu->channel = g_ascii_strtoull(prim->name + 4, NULL, 10);
 	gpu->phase = 0.0f;
 	if (gpu->part == METER)
-		gpu->meter = g_ascii_strtoull(prim->name + strlen("Meter_"), NULL, 10);
+		gpu->channel = g_ascii_strtoull(prim->name + strlen("Meter_"), NULL, 10);
 	if (gpu->ornament)
 		gpu->phase = (gfloat) g_ascii_strtoll(
 			prim->name + strlen("Bauble_"), NULL, 10) * 0.73f;

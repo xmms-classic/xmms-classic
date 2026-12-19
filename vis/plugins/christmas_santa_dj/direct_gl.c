@@ -22,7 +22,10 @@ static ChristmasPipe pipe_pose;
 static gfloat next_config_check;
 static GLuint scene_program;
 static GLint mvp_location;
-static GLint angle_location;
+static GLint normal_matrix_location;
+static GLint scroll_location;
+static GLint dancer_location;
+static ChristmasTicker ticker;
 static GLint metal_location;
 static GLint party_location;
 static GLint surface_location;
@@ -54,7 +57,9 @@ static gboolean create_scene_program(void)
 						   "Santa DJ");
 	if (!scene_program)
 		return FALSE;
-	angle_location = glGetUniformLocation(scene_program, "angle");
+	normal_matrix_location = glGetUniformLocation(scene_program, "rotation");
+	scroll_location = glGetUniformLocation(scene_program, "scroll");
+	dancer_location = glGetUniformLocation(scene_program, "dancer");
 	metal_location = glGetUniformLocation(scene_program, "metal");
 	party_location = glGetUniformLocation(scene_program, "party");
 	surface_location = glGetUniformLocation(scene_program, "surface");
@@ -67,9 +72,12 @@ static gboolean create_scene_program(void)
 	return TRUE;
 }
 
-static gboolean create_sky_program(void)
+static gboolean initialize_sky(gboolean use_vao)
 {
 	ShaderPair sources = christmas_sky_shader_sources();
+	static const gfloat vertices[] = {
+		-1.0f, -1.0f, 1.0f, -1.0f, -1.0f, 1.0f, 1.0f, 1.0f
+	};
 
 	sky_program = vis_plugin_gl_link_program(&sources,
 						 "Santa DJ");
@@ -79,14 +87,6 @@ static gboolean create_sky_program(void)
 	sky_aspect_location = glGetUniformLocation(sky_program, "aspect");
 	sky_position_location =
 		glGetAttribLocation(sky_program, "position");
-	return TRUE;
-}
-
-static gboolean initialize_sky(gboolean use_vao)
-{
-	static const gfloat vertices[] = {
-		-1.0f, -1.0f, 1.0f, -1.0f, -1.0f, 1.0f, 1.0f, 1.0f
-	};
 
 	glGenBuffers(1, &sky_vbo);
 	glBindBuffer(GL_ARRAY_BUFFER, sky_vbo);
@@ -110,25 +110,19 @@ static gboolean initialize_sky(gboolean use_vao)
 static gboolean initialize(const ChristmasModel *model)
 {
 	gboolean use_vao;
-	guint i;
 	guint snow_vertices;
 
 	if (initialized)
 		return !failed;
 	initialized = TRUE;
 	use_vao = !vis_plugin_gl_context_is_gles();
-	if (!create_scene_program() || !create_sky_program() ||
-	    !initialize_sky(use_vao))
+	if (!create_scene_program() || !initialize_sky(use_vao))
 	{
 		failed = TRUE;
 		return FALSE;
 	}
-	gpu_primitive_count = model->primitive_count;
-	gpu_primitives = g_new0(ChristmasGpuMesh, gpu_primitive_count);
-	for (i = 0; i < gpu_primitive_count; i++)
-		christmas_gl_upload_primitive(
-			&gpu_primitives[i], &model->primitives[i], use_vao,
-			position_location, normal_location);
+	gpu_primitives = christmas_gl_upload_scene(model, &gpu_primitive_count,
+						  use_vao, position_location, normal_location);
 	christmas_effects_init(&effects, model);
 	christmas_gl_init_bulb_mesh(&bulb_gpu, use_vao, position_location,
 				    normal_location);
@@ -148,9 +142,7 @@ static void draw_sky(gfloat aspect, gfloat time)
 	glUniform1f(sky_clock_location, time * 0.16f);
 	glUniform1f(sky_aspect_location, aspect);
 	if (sky_use_vao)
-	{
 		glBindVertexArray(sky_vao);
-	}
 	else
 	{
 		glBindBuffer(GL_ARRAY_BUFFER, sky_vbo);
@@ -161,9 +153,7 @@ static void draw_sky(gfloat aspect, gfloat time)
 	}
 	glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
 	if (sky_use_vao)
-	{
 		glBindVertexArray(0);
-	}
 	else
 	{
 		glDisableVertexAttribArray((GLuint) sky_position_location);
@@ -186,28 +176,32 @@ static gfloat ornament_glow(const ChristmasGpuMesh *gpu,
 		0.32f * audio->beat_surge;
 }
 
-static void draw_scene_meshes(const ChristmasModel *model, mat4 view,
-			      mat4 tree, gfloat angle,
+void christmas_direct_gl_title(const gchar *title)
+{
+	g_free(ticker.title);
+	ticker.title = g_strdup(title);
+	ticker.dirty = TRUE;
+}
+
+static void draw_scene_meshes(const ChristmasModel *model, mat4 view, mat4 tree,
 			      const ChristmasAudioAnalysis *audio)
 {
 	guint i;
-	mat4 santa, scratch, elf_a, elf_b;
-	gfloat sway = sinf(audio->time * 2.6f);
+	mat4 identity = GLM_MAT4_IDENTITY_INIT;
+	ChristmasCast cast;
 	gfloat mirror_angle = fmod(audio->time * 0.32, 2 * G_PI);
-	gfloat nod = 0.075f * audio->beat_surge;
 
-	glm_translate_to(view, (vec3) { 0.045f * sway, -nod, 0 }, santa);
+	christmas_pose(&cast, audio);
 	if (audio->time >= next_config_check)
 	{
-		christmas_pipe_update(&pipe_pose, santa_dj_pipe_enabled(), audio->time, santa);
+		christmas_pipe_update(&pipe_pose, santa_dj_pipe_enabled(), audio->time, cast.face);
+		effects.strobe = santa_dj_strobe_enabled();
 		next_config_check = audio->time + 0.25f;
 	}
 	else if (pipe_pose.enabled)
-		christmas_pipe_update(&pipe_pose, TRUE, audio->time, santa);
-	glm_translate_to(view, (vec3) { 0.036f * sway, 0, 0.062f * audio->beat_surge },
-			 scratch);
-	glm_translate_to(view, (vec3) { 0, nod + 0.023f * sway, 0 }, elf_a);
-	glm_translate_to(view, (vec3) { 0, nod - 0.023f * sway, 0 }, elf_b);
+		christmas_pipe_update(&pipe_pose, TRUE, audio->time, cast.face);
+	christmas_gl_ticker_bind(&ticker, audio->time, scroll_location);
+	glUniform2f(dancer_location, cast.dancer[0], cast.dancer[2]);
 	glUniform4f(party_location, audio->time, mirror_angle, audio->treble,
 		    audio->beat_surge);
 	glUniform1i(sprite_location, 0);
@@ -221,36 +215,55 @@ static void draw_scene_meshes(const ChristmasModel *model, mat4 view,
 		gfloat boost = gpu->star ? 1.0f + audio->star_pulse : 1.0f;
 		gfloat emissive[3];
 		guint j;
-		const gfloat *matrix = &view[0][0];
+		vec4 *matrix = identity;
+		mat4 mvp;
+		mat3 rotation;
 		gint surface = 0;
 		gfloat level = 1;
 
 		switch (gpu->part)
 		{
-		case FIR: matrix = &tree[0][0]; break;
-		case SANTA: matrix = &santa[0][0]; break;
+		case FIR: matrix = tree; break;
+		case SANTA: matrix = cast.face; break;
+		case COAT: matrix = cast.coat; break;
+		case SLEEVE: matrix = cast.sleeve; break;
 		case HEADPHONE_ARM:
-			if (pipe_pose.enabled)
-				matrix = &pipe_pose.arm[0][0];
+			matrix = pipe_pose.enabled ? pipe_pose.arm : cast.face;
 			break;
 		case EMBER:
 		case PIPE_BOWL:
 			if (!pipe_pose.enabled)
 				continue;
-			matrix = &pipe_pose.pipe[0][0];
+			matrix = pipe_pose.pipe;
 			if (gpu->part == EMBER)
 				glow = 0.4f + 5 * pipe_pose.ember;
 			break;
-		case SCRATCH: matrix = &scratch[0][0]; break;
-		case ELF_A: matrix = &elf_a[0][0]; break;
-		case ELF_B: matrix = &elf_b[0][0]; break;
+		case SCRATCH: matrix = cast.scratch; break;
+		case ELF_A: matrix = cast.elf_a; break;
+		case BOOT_A: matrix = cast.boot_a; break;
+		case ELF_B: matrix = cast.elf_b; break;
+		case STEP_LEFT: matrix = cast.step[0]; break;
+		case STEP_RIGHT: matrix = cast.step[1]; break;
+		case SOCK_LEFT: matrix = cast.sock[0]; break;
+		case SOCK_RIGHT: matrix = cast.sock[1]; break;
+		case YOKE:
+		case HEAD:
+		case LENS:
+			if (gpu->channel >= CHRISTMAS_HEADS)
+				continue;
+			matrix = gpu->part == YOKE ? effects.spots[gpu->channel].yoke :
+				effects.spots[gpu->channel].head;
+			if (gpu->part == LENS)
+				glow = effects.spots[gpu->channel].power;
+			break;
+		case TICKER: surface = 5; break;
 		case MIRROR: surface = 1; break;
 		case TIMBER: surface = 2; break;
 		case FLOOR_BOARDS: surface = 3; break;
 		case METER:
 			surface = 4;
-			level = gpu->meter < CHRISTMAS_METER_BANDS ?
-				audio->meters[gpu->meter] : 0;
+			level = gpu->channel < CHRISTMAS_METER_BANDS ?
+				audio->meters[gpu->channel] : 0;
 			break;
 		default: break;
 		}
@@ -258,13 +271,15 @@ static void draw_scene_meshes(const ChristmasModel *model, mat4 view,
 		for (j = 0; j < 3; j++)
 			emissive[j] = material->emissive[j] * boost +
 				material->base_color[j] * glow;
-		glUniform1f(angle_location, gpu->part == FIR ? angle : 0);
+		glm_mat4_pick3(matrix, rotation);
+		glm_mat4_mul(view, matrix, mvp);
+		glUniformMatrix3fv(normal_matrix_location, 1, GL_FALSE, &rotation[0][0]);
 		glUniform1f(metal_location, material->metallic);
 		glUniform1i(surface_location, surface);
 		glUniform4f(base_color_location, material->base_color[0],
 			    material->base_color[1], material->base_color[2], level);
 		glUniform3fv(emissive_location, 1, emissive);
-		glUniformMatrix4fv(mvp_location, 1, GL_FALSE, matrix);
+		glUniformMatrix4fv(mvp_location, 1, GL_FALSE, &mvp[0][0]);
 		christmas_gl_draw_primitive(gpu, position_location, normal_location);
 	}
 }
@@ -283,23 +298,16 @@ static void draw_glow(mat4 view, vec3 position, const gfloat *color,
 				      position_location, normal_location);
 }
 
-static void draw_laser(const ChristmasModel *model, mat4 view, const gchar *name,
-		       vec3 color, gfloat strength)
+static void draw_spot(mat4 view, ChristmasSpot *spot)
 {
-	const ChristmasAnchor *anchor = christmas_model_find_anchor(model, name);
-	vec3 origin;
-	mat4 fan;
-
-	if (!anchor)
+	if (spot->pivot[1] <= 0)
 		return;
-	for (guint i = 0; i < 3; i++)
-		origin[i] = anchor->translation[i];
-	draw_glow(view, origin, color, 0.52f, strength);
-	origin[1] += 1.55f;
-	glm_translate_make(fan, origin);
-	glm_scale(fan, (vec3) { 4.8f, 1.55f, 1 });
+	draw_glow(view, spot->lens, spot->color, 0.69f, spot->power * 1.55f);
 	glUniform1i(sprite_location, 3);
-	christmas_gl_draw_transformed(&bulb_gpu, view, fan, mvp_location,
+	christmas_gl_draw_transformed(&bulb_gpu, view, spot->beam, mvp_location,
+				      position_location, normal_location);
+	glUniform1i(sprite_location, 5);
+	christmas_gl_draw_transformed(&bulb_gpu, view, spot->footprint, mvp_location,
 				      position_location, normal_location);
 	glUniform1i(sprite_location, 2);
 }
@@ -362,7 +370,6 @@ static void draw_lights(const ChristmasModel *model, mat4 view, mat4 rotation,
 			gfloat pulse = audio->star_pulse + 0.4f * audio->beat_surge;
 
 			glm_mat4_mulv3(rotation, gpu->pivot, 1, position);
-			/* The star's points cross the glow plane as they turn. */
 			glDisable(GL_DEPTH_TEST);
 			draw_glow(view, position, gold, 0.58f + 0.38f * pulse,
 				  0.52f + pulse);
@@ -377,10 +384,8 @@ static void draw_lights(const ChristmasModel *model, mat4 view, mat4 rotation,
 			draw_glow(view, position, color, 0.29f, ornament_glow(gpu, audio));
 		}
 	}
-	draw_laser(model, view, "LaserLeft", (vec3) { 0.02f, 0.8f, 1 },
-		   0.42f + audio->energy + audio->beat_surge * 0.42f);
-	draw_laser(model, view, "LaserRight", (vec3) { 1, 0.06f, 0.48f },
-		   0.42f + audio->energy + audio->beat_surge * 0.42f);
+	for (i = 0; i < CHRISTMAS_HEADS; i++)
+		draw_spot(view, &effects.spots[i]);
 }
 
 static void draw_particles(mat4 base_mvp)
@@ -395,8 +400,8 @@ static void draw_particles(mat4 base_mvp)
 		{
 			ChristmasPuff *p = &pipe_pose.clouds[i];
 			glUniform4f(base_color_location, 0.83f, 0.88f, 0.96f, p->opacity);
-			glUniformMatrix4fv(mvp_location, 1, GL_FALSE, &p->matrix[0][0]);
-			christmas_gl_draw_primitive(&bulb_gpu, position_location, normal_location);
+			christmas_gl_draw_transformed(&bulb_gpu, base_mvp, p->matrix, mvp_location,
+						      position_location, normal_location);
 		}
 	}
 	glUniform1i(sprite_location, 1);
@@ -414,7 +419,6 @@ void christmas_direct_gl_render(const ChristmasModel *model,
 	mat4 mvp = GLM_MAT4_IDENTITY_INIT;
 	guint snow_floats;
 	mat4 rotation;
-	mat4 tree;
 	gfloat angle;
 
 	glDisable(GL_CULL_FACE);
@@ -440,10 +444,10 @@ void christmas_direct_gl_render(const ChristmasModel *model,
 	christmas_scene_matrix(aspect, mvp);
 	angle = animation->time * 0.16f;
 	glm_rotate_make(rotation, angle, (vec3) { 0, 1, 0 });
-	glm_mat4_mul(mvp, rotation, tree);
 	glEnable(GL_DEPTH_TEST);
 	glUseProgram(scene_program);
-	draw_scene_meshes(model, mvp, tree, angle, animation);
+	draw_scene_meshes(model, mvp, rotation, animation);
+	glBindTexture(GL_TEXTURE_2D, 0);
 	glDepthMask(GL_FALSE);
 	glEnable(GL_BLEND);
 	draw_lights(model, mvp, rotation, animation);
@@ -470,6 +474,9 @@ void christmas_direct_gl_cleanup(void)
 	christmas_gl_delete_primitive(&snow_gpu);
 	christmas_effects_free(&effects);
 	pipe_pose = (ChristmasPipe) { 0 };
+	glDeleteTextures(1, &ticker.texture);
+	g_free(ticker.title);
+	ticker = (ChristmasTicker) { 0 };
 	next_config_check = 0;
 	if (sky_vao)
 		glDeleteVertexArrays(1, &sky_vao);

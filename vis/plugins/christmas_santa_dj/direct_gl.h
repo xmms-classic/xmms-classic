@@ -11,6 +11,7 @@
 #include "audio_analysis.h"
 #include "gltf_loader.h"
 
+void christmas_direct_gl_title(const gchar *title);
 void christmas_direct_gl_render(const ChristmasModel *model,
 				const ChristmasAudioAnalysis *animation);
 void christmas_direct_gl_cleanup(void);

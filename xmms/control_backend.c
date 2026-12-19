@@ -426,6 +426,7 @@ static const XmmsCtrlBackend core_backend = {
 	.config_get = core_config_get,
 	.config_set = core_config_set,
 	.vis_frame = core_vis_frame,
+	.vis_title = vis_frame_read_title,
 };
 
 static XmmsCtrlRegistry *ctrl_registry;

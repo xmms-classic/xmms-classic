@@ -147,7 +147,8 @@ typedef struct
 	guint16 wants;
 	guint16 pcm_channels;
 	guint16 freq_channels;
-	guint16 reserved;
+	/* Zero keeps the audio-only reply. Start at one to receive changes. */
+	guint16 title_revision;
 }
 XmmsCtrlVisRequest;
 
@@ -161,6 +162,14 @@ typedef struct
 	gint16 freq[2][XMMS_CTRL_VIS_FREQ_BINS];
 }
 XmmsCtrlVisFrame;
+
+typedef struct
+{
+	XmmsCtrlVisFrame frame;
+	guint16 title_revision;
+	gchar title[1024];
+}
+XmmsCtrlVisTitleFrame;
 
 int xmms_ctrl_read_all(int fd, void *buf, size_t count);
 int xmms_ctrl_write_all(int fd, const void *buf, size_t count);

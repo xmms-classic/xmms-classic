@@ -69,9 +69,33 @@ static void test_missing_core_fails_the_poll(void)
 				      1, 1, &frame));
 }
 
+static void test_title(void)
+{
+	TestVisServer server;
+	XmmsCtrlVisRequest request = { XMMS_CTRL_VIS_WANT_FREQ, 1, 1, 1 };
+	XmmsCtrlVisFrame frame;
+	gint session = new_session();
+	g_autofree gchar *title = NULL;
+	g_autofree gchar *stopped = NULL;
+	gchar *unchanged = NULL;
+
+	test_vis_server_start(&server, session);
+	test_vis_server_set_valid(&server, TRUE);
+	g_assert_true(vis_frame_poll_title(session, &request, &frame, &title));
+	g_assert_cmpstr(title, ==, "Northern Lights");
+	g_assert_cmpuint(frame.flags, ==, XMMS_CTRL_VIS_FRAME_VALID);
+	g_assert_true(vis_frame_poll_title(session, &request, &frame, &unchanged));
+	g_assert_null(unchanged);
+	test_vis_server_set_valid(&server, FALSE);
+	g_assert_true(vis_frame_poll_title(session, &request, &frame, &stopped));
+	g_assert_cmpstr(stopped, ==, "");
+	test_vis_server_stop(&server);
+}
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
+	g_test_add_func("/visclient/title", test_title);
 	g_test_add_func("/visclient/poll-wants",
 			test_poll_carries_declared_wants);
 	g_test_add_func("/visclient/empty-frame",

@@ -9,7 +9,6 @@
 
 #include <gtk/gtk.h>
 #include <glib/gstdio.h>
-#include <errno.h>
 
 #include "xmms/i18n.h"
 #include "dialogs.h"
@@ -52,26 +51,9 @@ static gchar *config_path(const gchar *name)
 				name, NULL);
 }
 
-static gchar *pipe_path(void)
+static gboolean setting_enabled(const gchar *name)
 {
-	return config_path("santa-dj-pipe");
-}
-
-static gchar *keep_awake_path(void)
-{
-	return config_path("santa-dj-keep-awake");
-}
-
-gboolean santa_dj_pipe_enabled(void)
-{
-	g_autofree gchar *path = pipe_path();
-
-	return g_file_test(path, G_FILE_TEST_IS_REGULAR);
-}
-
-gboolean santa_dj_keep_awake_enabled(void)
-{
-	g_autofree gchar *path = keep_awake_path();
+	g_autofree gchar *path = config_path(name);
 	g_autofree gchar *contents = NULL;
 
 	if (!g_file_get_contents(path, &contents, NULL, NULL))
@@ -80,51 +62,34 @@ gboolean santa_dj_keep_awake_enabled(void)
 	return g_strcmp0(contents, "disabled") != 0;
 }
 
-static gboolean save_keep_awake(gboolean enabled)
+gboolean santa_dj_pipe_enabled(void)
 {
-	g_autofree gchar *path = keep_awake_path();
-	g_autofree gchar *dir = g_path_get_dirname(path);
-
-	return g_mkdir_with_parents(dir, 0700) == 0 &&
-	       g_file_set_contents(path, enabled ? "enabled\n" : "disabled\n",
-				   -1, NULL);
+	return setting_enabled("santa-dj-pipe");
 }
 
-static void toggle_keep_awake(GtkCheckButton *button, gpointer data)
+gboolean santa_dj_keep_awake_enabled(void)
 {
-	gboolean enabled = gtk_check_button_get_active(button);
-
-	(void) data;
-	if (!save_keep_awake(enabled))
-	{
-		g_warning("Santa DJ: could not save the keep-awake setting");
-		g_signal_handlers_block_by_func(button, toggle_keep_awake,
-						NULL);
-		gtk_check_button_set_active(button, !enabled);
-		g_signal_handlers_unblock_by_func(button, toggle_keep_awake,
-						  NULL);
-	}
+	return setting_enabled("santa-dj-keep-awake");
 }
 
-static void toggle_pipe(GtkCheckButton *button, gpointer data)
+gboolean santa_dj_strobe_enabled(void)
 {
-	g_autofree gchar *path = pipe_path();
+	return setting_enabled("santa-dj-strobe");
+}
+
+static void toggle_setting(GtkCheckButton *button, gpointer data)
+{
+	g_autofree gchar *path = config_path(data);
 	g_autofree gchar *dir = g_path_get_dirname(path);
 	gboolean enabled = gtk_check_button_get_active(button);
-	gboolean saved;
 
-	(void) data;
-	if (enabled)
-		saved = g_mkdir_with_parents(dir, 0700) == 0 &&
-			g_file_set_contents(path, "enabled\n", -1, NULL);
-	else
-		saved = g_unlink(path) == 0 || errno == ENOENT;
-	if (!saved)
+	if (g_mkdir_with_parents(dir, 0700) != 0 ||
+	    !g_file_set_contents(path, enabled ? "enabled\n" : "disabled\n", -1, NULL))
 	{
 		g_warning("Santa DJ: could not update %s", path);
-		g_signal_handlers_block_by_func(button, toggle_pipe, NULL);
+		g_signal_handlers_block_by_func(button, toggle_setting, data);
 		gtk_check_button_set_active(button, !enabled);
-		g_signal_handlers_unblock_by_func(button, toggle_pipe, NULL);
+		g_signal_handlers_unblock_by_func(button, toggle_setting, data);
 	}
 }
 
@@ -150,23 +115,27 @@ void santa_dj_show_configure(void)
 	GtkWidget *fullscreen = add_section(box, _("Fullscreen"));
 	GtkWidget *pipe = gtk_check_button_new_with_label(
 		_("Santa tobacco pipe"));
+	GtkWidget *strobe = gtk_check_button_new_with_label(
+		_("Strobe lights on strong beats"));
 	GtkWidget *keep_awake = gtk_check_button_new_with_label(
 		_("Keep screen awake"));
 	GtkWidget *drinks = gtk_check_button_new_with_label(
 		_("Empty drinks accumulating over time"));
 
 	gtk_check_button_set_active(GTK_CHECK_BUTTON(pipe), santa_dj_pipe_enabled());
-	g_signal_connect(pipe, "toggled", G_CALLBACK(toggle_pipe), NULL);
+	g_signal_connect(pipe, "toggled", G_CALLBACK(toggle_setting), "santa-dj-pipe");
+	gtk_check_button_set_active(GTK_CHECK_BUTTON(strobe), santa_dj_strobe_enabled());
+	g_signal_connect(strobe, "toggled", G_CALLBACK(toggle_setting), "santa-dj-strobe");
 	gtk_check_button_set_active(GTK_CHECK_BUTTON(keep_awake),
 				    santa_dj_keep_awake_enabled());
 	gtk_widget_set_tooltip_text(
 		keep_awake,
 		_("Prevents the screen saver while the visualization is "
 		   "fullscreen."));
-	g_signal_connect(keep_awake, "toggled",
-			 G_CALLBACK(toggle_keep_awake), NULL);
+	g_signal_connect(keep_awake, "toggled", G_CALLBACK(toggle_setting), "santa-dj-keep-awake");
 	gtk_widget_set_sensitive(drinks, FALSE);
 	gtk_box_append(GTK_BOX(scene), pipe);
+	gtk_box_append(GTK_BOX(scene), strobe);
 	gtk_box_append(GTK_BOX(scene), drinks);
 	gtk_box_append(GTK_BOX(fullscreen), keep_awake);
 	add_close_button(window, box);

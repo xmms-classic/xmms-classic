@@ -153,9 +153,74 @@ static void test_pipe_cycle(void)
 	g_assert_cmpuint(pose.count, ==, 0);
 }
 
+static void test_moonwalk(void)
+{
+	ChristmasCast cast;
+	ChristmasAudioAnalysis audio = { 0 };
+	vec3 home, front = { -1, 0, 0 }, facing, a, b;
+
+	christmas_pose(&cast, &audio);
+	glm_vec3_copy(cast.dancer, home);
+	audio.time = 10.125;
+	christmas_pose(&cast, &audio);
+	glm_mat4_mulv3(cast.elf_b, front, 0, facing);
+	g_assert_cmpfloat(facing[0], >, 0.75f);
+	glm_mat4_mulv3(cast.step[0], (vec3) { 4.27f, 0.14f, 1.69f }, 1, a);
+	glm_mat4_mulv3(cast.step[1], (vec3) { 4.27f, 0.14f, 1.69f }, 1, b);
+	g_assert_cmpfloat(fabsf(a[1] - b[1]), >, 0.06f);
+	audio.time = 14.2;
+	christmas_pose(&cast, &audio);
+	g_assert_cmpfloat(cast.dancer[0], <, 0);
+	glm_mat4_mulv3(cast.elf_b, front, 0, facing);
+	g_assert_cmpfloat(facing[0], <, -0.75f);
+	audio.time = 20;
+	christmas_pose(&cast, &audio);
+	g_assert_cmpfloat(glm_vec3_distance(home, cast.dancer), <, 0.001f);
+}
+
+static void test_rig(void)
+{
+	ChristmasModel *model = christmas_model_load(MODEL_PATH, NULL);
+	ChristmasEffects effects;
+	ChristmasAudioAnalysis audio = { .beat_count = 16 };
+	gfloat power;
+
+	g_assert_nonnull(model);
+	christmas_effects_init(&effects, model);
+	for (guint i = 0; i < 120; i++)
+	{
+		audio.time += 1.0 / 60;
+		christmas_effects_update(&effects, &audio);
+	}
+	for (guint i = 0; i < CHRISTMAS_HEADS; i++)
+	{
+		ChristmasSpot *spot = &effects.spots[i];
+		vec3 lens, axis, target;
+
+		g_assert_cmpfloat(spot->pivot[1], >, 4);
+		glm_vec3_sub(spot->lens, spot->pivot, lens);
+		glm_vec3_sub(spot->target, spot->pivot, target);
+		glm_mat4_mulv3(spot->head, (vec3) { 0, -0.26f, 0 }, 0, axis);
+		g_assert_cmpfloat(glm_vec3_distance(lens, axis), <, 0.001f);
+		g_assert_cmpfloat(glm_vec3_angle(lens, target), <, 0.002f);
+		g_assert_cmpfloat(glm_vec3_distance(spot->target, effects.spots[0].target), <, 0.01f);
+	}
+	audio.beat_count = 24;
+	audio.beat = 1;
+	christmas_effects_update(&effects, &audio);
+	power = effects.spots[0].power;
+	effects.strobe = TRUE;
+	christmas_effects_update(&effects, &audio);
+	g_assert_cmpfloat(effects.spots[0].power, >, power);
+	christmas_effects_free(&effects);
+	christmas_model_free(model);
+}
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
+	g_test_add_func("/christmas-tree/effects/moonwalk", test_moonwalk);
+	g_test_add_func("/christmas-tree/effects/rig", test_rig);
 	g_test_add_func("/christmas-tree/effects/pipe", test_pipe_cycle);
 	g_test_add_func("/christmas-tree/effects/procedural-elements",
 			test_procedural_lights_and_snow);

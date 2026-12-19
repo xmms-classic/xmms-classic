@@ -119,9 +119,31 @@ static void test_mono_source_feeds_both_stereo_rows(void)
 	g_assert_cmpmem(pcm[1], sizeof (source[0]), source[0], sizeof (source[0]));
 }
 
+static void test_title_revision(void)
+{
+	gchar title[64];
+	guint16 revision;
+
+	vis_frame_set_title("Jólin");
+	revision = vis_frame_read_title(1, title, sizeof (title));
+	g_assert_cmpuint(revision, >, 1);
+	g_assert_cmpstr(title, ==, "Jólin");
+	vis_frame_set_title("Jólin");
+	title[0] = 0;
+	g_assert_cmpuint(vis_frame_read_title(revision, title, sizeof (title)), ==, revision);
+	g_assert_cmpstr(title, ==, "");
+	vis_frame_set_title("New stream metadata");
+	revision = vis_frame_read_title(revision, title, sizeof (title));
+	g_assert_cmpstr(title, ==, "New stream metadata");
+	vis_frame_set_title(NULL);
+	g_assert_cmpuint(vis_frame_read_title(revision, title, sizeof (title)), !=, revision);
+	g_assert_cmpstr(title, ==, "");
+}
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
+	g_test_add_func("/vis-frame/title-revision", test_title_revision);
 	g_test_add_func("/vis-frame/no-frame-zero", test_no_frame_means_zero_buffers);
 	g_test_add_func("/vis-frame/mono-pcm", test_mono_pcm_averages_the_channels);
 	g_test_add_func("/vis-frame/stereo-pcm", test_stereo_pcm_copies_each_channel);

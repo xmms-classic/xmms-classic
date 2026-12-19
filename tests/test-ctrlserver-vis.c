@@ -88,9 +88,51 @@ static void test_vis_empty_frame_is_defined(void)
 	xmms_ctrl_registry_free(registry);
 }
 
+static guint16 read_title(guint16 revision, gchar *dest, gsize size)
+{
+	if (revision != 7)
+		g_strlcpy(dest, "Deck the Halls", size);
+	return 7;
+}
+
+static void test_title_only_on_change(void)
+{
+	FakeBackend fake = { 0 };
+	XmmsCtrlBackend backend = fake_backend(&fake);
+	const guint16 revisions[] = { 0, 1, 7 };
+
+	backend.vis_title = read_title;
+	for (guint i = 0; i < G_N_ELEMENTS(revisions); i++)
+	{
+		XmmsCtrlVisRequest request = { XMMS_CTRL_VIS_WANT_FREQ, 1, 1, revisions[i] };
+		ServerPktHeader hdr;
+		gpointer reply = NULL;
+		int sv[2];
+
+		open_pair(sv);
+		send_request(sv[0], CMD_VIS_FRAME, &request, sizeof (request));
+		g_assert_cmpint(xmms_ctrl_serve_one(&backend, NULL, sv[1]), ==,
+				XMMS_CTRL_SERVE_CLOSE);
+		recv_reply(sv[0], &hdr, &reply);
+		if (request.title_revision == 1)
+		{
+			XmmsCtrlVisTitleFrame *update = reply;
+
+			g_assert_cmpuint(hdr.data_length, ==, sizeof (*update));
+			g_assert_cmpuint(update->title_revision, ==, 7);
+			g_assert_cmpstr(update->title, ==, "Deck the Halls");
+		}
+		else
+			g_assert_cmpuint(hdr.data_length, ==, sizeof (XmmsCtrlVisFrame));
+		g_free(reply);
+		close_pair(sv);
+	}
+}
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
+	g_test_add_func("/ctrlserver/vis-title", test_title_only_on_change);
 	g_test_add_func("/ctrlserver/vis-frame",
 			test_vis_frame_mirrors_wants);
 	g_test_add_func("/ctrlserver/vis-empty-frame",

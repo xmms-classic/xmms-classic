@@ -76,6 +76,8 @@ typedef struct
 	void (*about)(void);
 	const gchar *icon_path;
 	const gchar *app_id;
+	/* Optional. Borrowed UTF-8 on the render thread, empty on stop. */
+	void (*title_changed)(const gchar *title);
 }
 XmmsVisClient;
 
