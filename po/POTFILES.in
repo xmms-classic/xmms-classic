@@ -48,6 +48,7 @@ libxmms/util.c
 libxmms/xmmsctrl.c
 prefs/main.c
 prefs/prefs_about.c
+prefs/prefs_equalizer.c
 prefs/prefs_font.c
 prefs/prefs_options.c
 prefs/prefs_plugin.c
@@ -67,7 +68,8 @@ xmms/eq_slider.c
 xmms/equalizer.c
 xmms/eq_presets_ui.c
 xmms/eq_presets_dialog.c
-xmms/eq_configure.c
+xmms/eq_presets_manage.c
+xmms/eq_presets_files.c
 xmms/fft.c
 xmms/fullscreen.c
 xmms/general.c

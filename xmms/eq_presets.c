@@ -266,6 +266,29 @@ void eqp_store_delete(EqPresetStore * store, gboolean automatic,
 						 "eq.preset");
 }
 
+void eqp_store_rename(EqPresetStore * store, gboolean automatic,
+		      const gchar * old, const gchar * name)
+{
+	GList **listp;
+	const gchar *fname;
+	EqPreset *preset;
+
+	g_return_if_fail(store != NULL);
+	g_return_if_fail(old != NULL);
+	g_return_if_fail(name != NULL && name[0]);
+
+	listp = automatic ? &store->auto_presets : &store->presets;
+	fname = automatic ? "eq.auto_preset" : "eq.preset";
+
+	if (!(preset = eqp_find_preset(*listp, old)) ||
+	    eqp_find_preset(*listp, name))
+		return;
+
+	g_free(preset->name);
+	preset->name = g_strdup(name);
+	eqp_write_preset_file(*listp, fname);
+}
+
 void eqp_store_import_winamp(EqPresetStore * store, FILE * file)
 {
 	g_return_if_fail(store != NULL);
