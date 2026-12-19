@@ -10,6 +10,7 @@
 #include "libxmms/prefs_identity.h"
 #include "libxmms/xmms_paths.h"
 #include "libxmms/xmmsctrl.h"
+#include "gtktheme.h"
 #include "prefs_client.h"
 #include "prefs_plugin.h"
 #include "prefs_window.h"
@@ -113,6 +114,8 @@ int main(int argc, char **argv)
 		g_printerr(_("Unable to open a display.\n"));
 		return 1;
 	}
+
+	gtktheme_install();
 
 	if (!xmms_remote_is_running(session_id))
 	{

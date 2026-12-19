@@ -4,12 +4,13 @@ xmmsincludedir = $(includedir)/xmms
 
 bin_PROGRAMS = xmms-classic
 
-noinst_LIBRARIES = libbitmapfont.a
+noinst_LIBRARIES = libbitmapfont.a libgtktheme.a
 libbitmapfont_a_SOURCES = bitmapfont.c bitmapfont.h
+libgtktheme_a_SOURCES = gtktheme.c gtktheme.h
 
 xmms_classic_LDFLAGS = -export-dynamic
 xmms_classic_LDADD = @GTK_LIBS@ @PTHREAD_LIBS@ @SM_LIBS@ @VM_LIBS@ \
-@POSIX_LIBS@ $(top_builddir)/libxmms/libxmms.la libbitmapfont.a \
+@POSIX_LIBS@ $(top_builddir)/libxmms/libxmms.la libbitmapfont.a libgtktheme.a \
 @LTLIBINTL@ -lX11 -lXext -lm -lz \
 @GTK_MCP_LIBS@
 
@@ -103,7 +104,6 @@ mainwin_view.c mainwin_view.h \
 mainwin_volume.c mainwin_volume.h \
 mainwin_idle.c mainwin_idle.h \
 cmdline.c cmdline.h \
-gtktheme.c gtktheme.h \
 gtk_mcp.c \
 skinwin.c skinwin.h \
 prefs_config.c prefs_config.h \

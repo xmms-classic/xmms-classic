@@ -38,7 +38,7 @@ POST_UNINSTALL = :
 build_triplet = @build@
 host_triplet = @host@
 bin_PROGRAMS = xmms-classic$(EXEEXT)
-noinst_LIBRARIES = libbitmapfont.a
+noinst_LIBRARIES = libbitmapfont.a libgtktheme.a
 subdir = xmms
 DIST_COMMON = $(srcdir)/Makefile.am $(srcdir)/Makefile.in \
 	$(srcdir)/i18n.h.in $(xmmsinclude_HEADERS)
@@ -59,6 +59,10 @@ libbitmapfont_a_AR = $(AR) $(ARFLAGS)
 libbitmapfont_a_LIBADD =
 am_libbitmapfont_a_OBJECTS = bitmapfont.$(OBJEXT)
 libbitmapfont_a_OBJECTS = $(am_libbitmapfont_a_OBJECTS)
+libgtktheme_a_AR = $(AR) $(ARFLAGS)
+libgtktheme_a_LIBADD =
+am_libgtktheme_a_OBJECTS = gtktheme.$(OBJEXT)
+libgtktheme_a_OBJECTS = $(am_libgtktheme_a_OBJECTS)
 am_xmms_classic_OBJECTS = bmp.$(OBJEXT) skin.$(OBJEXT) \
 	util_config.$(OBJEXT) util_text.$(OBJEXT) util_font.$(OBJEXT) \
 	util_scale.$(OBJEXT) util_menu.$(OBJEXT) flyout_menu.$(OBJEXT) flyout_menu_nav.$(OBJEXT) util_dialog.$(OBJEXT) \
@@ -98,7 +102,6 @@ am_xmms_classic_OBJECTS = bmp.$(OBJEXT) skin.$(OBJEXT) \
 	mainwin_menu_cb.$(OBJEXT) mainwin_icons.$(OBJEXT) \
 	mainwin_create.$(OBJEXT) mainwin_view.$(OBJEXT) \
 	mainwin_volume.$(OBJEXT) mainwin_idle.$(OBJEXT) cmdline.$(OBJEXT) \
-	gtktheme.$(OBJEXT) \
 	gtk_mcp.$(OBJEXT) skinwin.$(OBJEXT) \
 	prefs_config.$(OBJEXT) prefs_launch.$(OBJEXT) \
 	playlistwin.$(OBJEXT) \
@@ -114,7 +117,7 @@ am_xmms_classic_OBJECTS = bmp.$(OBJEXT) skin.$(OBJEXT) \
 	urldecode.$(OBJEXT) mkdtemp.$(OBJEXT)
 xmms_classic_OBJECTS = $(am_xmms_classic_OBJECTS)
 xmms_classic_DEPENDENCIES = $(top_builddir)/libxmms/libxmms.la \
-	libbitmapfont.a
+	libbitmapfont.a libgtktheme.a
 DEFAULT_INCLUDES = -I. -I$(srcdir) -I$(top_builddir) -I.
 depcomp = $(SHELL) $(top_srcdir)/depcomp
 am__depfiles_maybe = depfiles
@@ -126,8 +129,10 @@ LTCOMPILE = $(LIBTOOL) --tag=CC --mode=compile $(CC) $(DEFS) \
 CCLD = $(CC)
 LINK = $(LIBTOOL) --tag=CC --mode=link $(CCLD) $(AM_CFLAGS) $(CFLAGS) \
 	$(AM_LDFLAGS) $(LDFLAGS) -o $@
-SOURCES = $(xmms_classic_SOURCES) $(libbitmapfont_a_SOURCES)
-DIST_SOURCES = $(xmms_classic_SOURCES) $(libbitmapfont_a_SOURCES)
+SOURCES = $(xmms_classic_SOURCES) $(libbitmapfont_a_SOURCES) \
+	$(libgtktheme_a_SOURCES)
+DIST_SOURCES = $(xmms_classic_SOURCES) $(libbitmapfont_a_SOURCES) \
+	$(libgtktheme_a_SOURCES)
 RECURSIVE_TARGETS = all-recursive check-recursive dvi-recursive \
 	html-recursive info-recursive install-data-recursive \
 	install-exec-recursive install-info-recursive \
@@ -336,7 +341,7 @@ SUBDIRS = defskin
 xmmsincludedir = $(includedir)/xmms
 xmms_classic_LDFLAGS = -export-dynamic
 xmms_classic_LDADD = @GTK_LIBS@ @PTHREAD_LIBS@ @SM_LIBS@ @VM_LIBS@ \
-@POSIX_LIBS@ $(top_builddir)/libxmms/libxmms.la libbitmapfont.a \
+@POSIX_LIBS@ $(top_builddir)/libxmms/libxmms.la libbitmapfont.a libgtktheme.a \
 @LTLIBINTL@ -lX11 -lXext -lm -lz \
 @GTK_MCP_LIBS@
 
@@ -349,6 +354,7 @@ INCLUDES = @GTK_CFLAGS@ @XMMS_DEFINES@ @GTK_MCP_CFLAGS@ \
 -DXMMS_VIS_BUILD_PATH=\"$(XMMS_VIS_BUILD_PATH)\"
 
 libbitmapfont_a_SOURCES = bitmapfont.c bitmapfont.h
+libgtktheme_a_SOURCES = gtktheme.c gtktheme.h
 
 xmms_classic_SOURCES = bmp.c bmp.h \
 skin.c skin.h \
@@ -549,6 +555,10 @@ libbitmapfont.a: $(libbitmapfont_a_OBJECTS) $(libbitmapfont_a_DEPENDENCIES)
 	-rm -f libbitmapfont.a
 	$(libbitmapfont_a_AR) libbitmapfont.a $(libbitmapfont_a_OBJECTS) $(libbitmapfont_a_LIBADD)
 	$(RANLIB) libbitmapfont.a
+libgtktheme.a: $(libgtktheme_a_OBJECTS) $(libgtktheme_a_DEPENDENCIES)
+	-rm -f libgtktheme.a
+	$(libgtktheme_a_AR) libgtktheme.a $(libgtktheme_a_OBJECTS) $(libgtktheme_a_LIBADD)
+	$(RANLIB) libgtktheme.a
 xmms-classic$(EXEEXT): $(xmms_classic_OBJECTS) $(xmms_classic_DEPENDENCIES)
 	@rm -f xmms-classic$(EXEEXT)
 	$(LINK) $(xmms_classic_LDFLAGS) $(xmms_classic_OBJECTS) $(xmms_classic_LDADD) $(LIBS)
