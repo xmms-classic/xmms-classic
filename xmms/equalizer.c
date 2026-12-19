@@ -22,6 +22,7 @@
 
 #include "eq_presets.h"
 #include "eq_presets_ui.h"
+#include "eq_state.h"
 #include "equalizer_internal.h"
 
 GtkWidget *equalizerwin;
@@ -186,5 +187,10 @@ void equalizerwin_load_auto_preset(gchar * filename)
 	if (eqp_store_load_auto(equalizer_presets, filename,
 				cfg.eqpreset_extension, cfg.eqpreset_default_file,
 				&preamp, bands))
+	{
+		/* Auto preset and preset-file application never
+		 * lights the active preset mark. */
 		equalizerwin_set_values(preamp, bands);
+		eq_state_set_active_preset(NULL);
+	}
 }

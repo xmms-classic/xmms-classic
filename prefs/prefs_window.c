@@ -3,6 +3,7 @@
 #include <gdk/gdkkeysyms.h>
 
 #include "prefs_about.h"
+#include "prefs_equalizer.h"
 #include "prefs_options.h"
 #include "prefs_plugin.h"
 #include "prefs_vis.h"
@@ -19,16 +20,19 @@ struct PrefsWindow
 	PrefPluginPage *output_page;
 	PrefsVisPage *vis_page;
 	PrefsOptions *options;
+	PrefsEqualizer *equalizer;
 };
 
 static gboolean prefs_window_apply(PrefsWindow *window)
 {
 	gboolean options_ok;
 	gboolean output_ok;
+	gboolean equalizer_ok;
 
 	options_ok = prefs_options_write(window->options);
 	output_ok = prefplugin_page_commit(window->output_page);
-	return options_ok && output_ok;
+	equalizer_ok = prefs_equalizer_write(window->equalizer);
+	return options_ok && output_ok && equalizer_ok;
 }
 
 static void apply_failed(void)
@@ -264,6 +268,10 @@ PrefsWindow *prefs_window_new(PrefsClient *client)
 	add_page(window, prefs_options_title_page(window->options),
 		 "title", _("Title"), NULL);
 
+	window->equalizer = prefs_equalizer_new(client);
+	add_page(window, prefs_equalizer_page(window->equalizer),
+		 "equalizer", _("Equalizer"), NULL);
+
 	add_page(window, prefs_about_page_new(), "about", _("About"), NULL);
 
 	g_signal_connect(window->sidebar, "row-selected",
@@ -306,6 +314,7 @@ PrefsWindow *prefs_window_new(PrefsClient *client)
 		g_free(window);
 		return NULL;
 	}
+	prefs_equalizer_read(window->equalizer);
 
 	return window;
 }

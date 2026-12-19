@@ -14,37 +14,38 @@
  *  along with this program; if not, write to the Free Software
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
+#include <strings.h>
+
 #include "xmms.h"
 
-#include "eq_configure.h"
+#include "eq_state.h"
 #include "eq_presets_dialog.h"
 #include "eq_presets_ui.h"
 #include "util_menu.h"
 
+/*
+ * The presets popup is a session menu: everything in it acts on the
+ * equalizer right now. Configuration lives in the preferences client,
+ * preset management (rename, delete, import, export) lives in the
+ * Manage dialog. The Load submenu is rebuilt from the preset store on
+ * every popup, and the active preset is check-marked through the
+ * stateful "eq.load" action, whose state mirrors eq_state.
+ */
+
 static GMenu *presets_menu = NULL;
+static GMenu *presets_load_menu = NULL;
 static GSimpleActionGroup *presets_actions = NULL;
+static GSimpleAction *presets_load_action = NULL;
 static GtkWidget *presets_popover = NULL;
 
 static GtkFileDialog *load_filesel = NULL;
-static GtkFileDialog *load_winamp_filesel = NULL;
-static GtkFileDialog *import_winamp_filesel = NULL;
-static GtkFileDialog *save_filesel = NULL;
-static GtkFileDialog *save_winamp_filesel = NULL;
-
-static GtkWidget *configure_window = NULL;
 
 static EqPresetUi ui_ctx;
 
 enum
 {
-	EQUALIZER_PRESETS_LOAD_PRESET, EQUALIZER_PRESETS_LOAD_AUTOPRESET,
-	EQUALIZER_PRESETS_LOAD_DEFAULT, EQUALIZER_PRESETS_LOAD_ZERO,
-	EQUALIZER_PRESETS_LOAD_FROM_FILE, EQUALIZER_PRESETS_LOAD_FROM_WINAMPFILE,
-	EQUALIZER_PRESETS_IMPORT_WINAMPFILE,
-	EQUALIZER_PRESETS_SAVE_PRESET, EQUALIZER_PRESETS_SAVE_AUTOPRESET,
-	EQUALIZER_PRESETS_SAVE_DEFAULT, EQUALIZER_PRESETS_SAVE_TO_FILE,
-	EQUALIZER_PRESETS_SAVE_TO_WINAMPFILE, EQUALIZER_PRESETS_DELETE_PRESET,
-	EQUALIZER_PRESETS_DELETE_AUTOPRESET, EQUALIZER_PRESETS_CONFIGURE
+	EQUALIZER_PRESETS_SAVE_AS, EQUALIZER_PRESETS_FLAT,
+	EQUALIZER_PRESETS_FROM_FILE, EQUALIZER_PRESETS_MANAGE
 };
 
 static void presets_menu_append(GMenu * menu, const gchar * label,
@@ -56,71 +57,6 @@ static void presets_menu_append(GMenu * menu, const gchar * label,
 	g_menu_item_set_action_and_target(item, "eq.activate", "i", action);
 	g_menu_append_item(menu, item);
 	g_object_unref(item);
-}
-
-static void presets_menu_append_section(GMenu * parent, GMenu * section)
-{
-	g_menu_append_section(parent, NULL, G_MENU_MODEL(section));
-	g_object_unref(section);
-}
-
-static void create_presets_menu(void)
-{
-	GMenu *branch, *section;
-
-	presets_menu = g_menu_new();
-
-	branch = g_menu_new();
-	g_menu_append_submenu(presets_menu, _("Load"), G_MENU_MODEL(branch));
-	section = g_menu_new();
-	presets_menu_append(section, _("Preset"), EQUALIZER_PRESETS_LOAD_PRESET);
-	presets_menu_append(section, _("Auto-load preset"),
-			    EQUALIZER_PRESETS_LOAD_AUTOPRESET);
-	presets_menu_append(section, _("Default"), EQUALIZER_PRESETS_LOAD_DEFAULT);
-	presets_menu_append_section(branch, section);
-	section = g_menu_new();
-	presets_menu_append(section, _("Zero"), EQUALIZER_PRESETS_LOAD_ZERO);
-	presets_menu_append_section(branch, section);
-	section = g_menu_new();
-	presets_menu_append(section, _("From file"),
-			    EQUALIZER_PRESETS_LOAD_FROM_FILE);
-	presets_menu_append(section, _("From WinAMP EQF file"),
-			    EQUALIZER_PRESETS_LOAD_FROM_WINAMPFILE);
-	presets_menu_append_section(branch, section);
-	g_object_unref(branch);
-
-	branch = g_menu_new();
-	g_menu_append_submenu(presets_menu, _("Import"), G_MENU_MODEL(branch));
-	presets_menu_append(branch, _("WinAMP Presets"),
-			    EQUALIZER_PRESETS_IMPORT_WINAMPFILE);
-	g_object_unref(branch);
-
-	branch = g_menu_new();
-	g_menu_append_submenu(presets_menu, _("Save"), G_MENU_MODEL(branch));
-	section = g_menu_new();
-	presets_menu_append(section, _("Preset"), EQUALIZER_PRESETS_SAVE_PRESET);
-	presets_menu_append(section, _("Auto-load preset"),
-			    EQUALIZER_PRESETS_SAVE_AUTOPRESET);
-	presets_menu_append(section, _("Default"), EQUALIZER_PRESETS_SAVE_DEFAULT);
-	presets_menu_append_section(branch, section);
-	section = g_menu_new();
-	presets_menu_append(section, _("To file"),
-			    EQUALIZER_PRESETS_SAVE_TO_FILE);
-	presets_menu_append(section, _("To WinAMP EQF file"),
-			    EQUALIZER_PRESETS_SAVE_TO_WINAMPFILE);
-	presets_menu_append_section(branch, section);
-	g_object_unref(branch);
-
-	branch = g_menu_new();
-	g_menu_append_submenu(presets_menu, _("Delete"), G_MENU_MODEL(branch));
-	presets_menu_append(branch, _("Preset"),
-			    EQUALIZER_PRESETS_DELETE_PRESET);
-	presets_menu_append(branch, _("Auto-load preset"),
-			    EQUALIZER_PRESETS_DELETE_AUTOPRESET);
-	g_object_unref(branch);
-
-	presets_menu_append(presets_menu, _("Configure Equalizer"),
-			    EQUALIZER_PRESETS_CONFIGURE);
 }
 
 static gchar *file_path(GFile * file)
@@ -139,36 +75,20 @@ static gchar *file_path(GFile * file)
 	return path;
 }
 
+static void show_alert(const gchar * message, const gchar * detail)
+{
+	GtkAlertDialog *alert;
+
+	alert = gtk_alert_dialog_new("%s", message);
+	gtk_alert_dialog_set_detail(alert, detail);
+	gtk_alert_dialog_show(alert, ui_ctx.parent);
+	g_object_unref(alert);
+}
+
 static void apply_values(gfloat preamp, const gfloat bands[EQP_BANDS])
 {
 	if (ui_ctx.apply)
 		ui_ctx.apply(preamp, bands);
-}
-
-static void capture_values(gfloat * preamp, gfloat bands[EQP_BANDS])
-{
-	if (ui_ctx.capture)
-		ui_ctx.capture(preamp, bands);
-}
-
-static EqPresetDialog make_dialog(void)
-{
-	EqPresetDialog dialog;
-
-	dialog.store = ui_ctx.store;
-	dialog.parent = ui_ctx.parent;
-	dialog.apply = ui_ctx.apply;
-	dialog.capture = ui_ctx.capture;
-
-	return dialog;
-}
-
-static void clear_configure_window(GtkWidget * widget, gpointer data)
-{
-	(void) widget;
-	(void) data;
-
-	configure_window = NULL;
 }
 
 static void load_filesel_response(GObject * source, GAsyncResult * result,
@@ -176,6 +96,7 @@ static void load_filesel_response(GObject * source, GAsyncResult * result,
 {
 	gchar *filename;
 	gfloat preamp, bands[EQP_BANDS];
+	gboolean loaded = FALSE;
 
 	(void) data;
 
@@ -184,273 +105,174 @@ static void load_filesel_response(GObject * source, GAsyncResult * result,
 	load_filesel = NULL;
 	if (filename)
 	{
-		capture_values(&preamp, bands);
-		if (eqp_read_xmms_preset_file(filename, &preamp, bands))
+		FILE *file;
+
+		if (ui_ctx.capture)
+			ui_ctx.capture(&preamp, &bands[0]);
+
+		/* Content sniffing: the EQF parser validates the
+		 * "Winamp EQ library file" header, so it is safe to
+		 * try it first regardless of the file name. */
+		if ((file = fopen(filename, "rb")) != NULL)
+		{
+			loaded = eqp_read_winamp_eqf(file, &preamp, &bands[0]);
+			fclose(file);
+		}
+		if (!loaded)
+			loaded = eqp_read_xmms_preset_file(filename, &preamp,
+							   &bands[0]);
+
+		if (loaded)
+		{
 			apply_values(preamp, bands);
+			eq_state_set_active_preset(NULL);
+		}
+		else
+			show_alert(_("Unable to load equalizer preset."),
+				   filename);
 		g_free(filename);
 	}
 	g_object_unref(source);
 }
 
-static void import_winamp_filesel_response(GObject * source,
-					   GAsyncResult * result,
-					   gpointer data)
+static void presets_load_refresh(void)
 {
-	gchar *filename;
-	FILE *file;
+	const GList *preset_list, *node;
+	GList *names = NULL;
+	const gchar *active;
+
+	g_menu_remove_all(G_MENU(presets_load_menu));
+
+	preset_list = eqp_store_list(ui_ctx.store, FALSE);
+	if (!preset_list)
+	{
+		g_menu_append(G_MENU(presets_load_menu), _("(no presets)"),
+			      NULL);
+		g_simple_action_set_state(presets_load_action,
+					  g_variant_new_string(""));
+		return;
+	}
+
+	for (node = preset_list; node; node = g_list_next(node))
+		names = g_list_prepend(names,
+				       ((EqPreset *) node->data)->name);
+	names = g_list_sort(names, (GCompareFunc) strcasecmp);
+
+	for (node = names; node; node = g_list_next(node))
+	{
+		GMenuItem *item;
+
+		item = g_menu_item_new(node->data, NULL);
+		g_menu_item_set_action_and_target(item, "eq.load", "s",
+						  (const gchar *) node->data);
+		g_menu_append_item(G_MENU(presets_load_menu), item);
+		g_object_unref(item);
+	}
+	g_list_free(names);
+
+	active = eq_state_get_active_preset();
+	g_simple_action_set_state(presets_load_action,
+				  g_variant_new_string(active ? active : ""));
+}
+
+static void create_presets_menu(void)
+{
+	GMenu *section;
+
+	presets_menu = g_menu_new();
+
+	presets_load_menu = g_menu_new();
+	g_menu_append_submenu(presets_menu, _("Load"),
+			      G_MENU_MODEL(presets_load_menu));
+
+	section = g_menu_new();
+	presets_menu_append(section, _("Save as…"),
+			    EQUALIZER_PRESETS_SAVE_AS);
+	presets_menu_append(section, _("Flat response"),
+			    EQUALIZER_PRESETS_FLAT);
+	presets_menu_append(section, _("From file…"),
+			    EQUALIZER_PRESETS_FROM_FILE);
+	g_menu_append_section(presets_menu, NULL, G_MENU_MODEL(section));
+	g_object_unref(section);
+
+	section = g_menu_new();
+	presets_menu_append(section, _("Manage…"),
+			    EQUALIZER_PRESETS_MANAGE);
+	g_menu_append_section(presets_menu, NULL, G_MENU_MODEL(section));
+	g_object_unref(section);
+}
+
+static void load_preset_activate(GSimpleAction * action,
+				 GVariant * parameter, gpointer data)
+{
+	const gchar *name;
+	EqPreset *preset;
 
 	(void) data;
 
-	filename = file_path(gtk_file_dialog_open_finish(GTK_FILE_DIALOG(source),
-							 result, NULL));
-	import_winamp_filesel = NULL;
-	if (filename)
+	name = g_variant_get_string(parameter, NULL);
+	preset = eqp_store_find(ui_ctx.store, FALSE, name);
+	if (preset)
 	{
-		if ((file = fopen(filename, "rb")) != NULL)
-		{
-			eqp_store_import_winamp(ui_ctx.store, file);
-			fclose(file);
-		}
-		g_free(filename);
+		apply_values(preset->preamp, preset->bands);
+		eq_state_set_active_preset(preset->name);
 	}
-	g_object_unref(source);
-}
-
-static void load_winamp_filesel_response(GObject * source,
-					 GAsyncResult * result,
-					 gpointer data)
-{
-	gchar *filename;
-	FILE *file;
-	gfloat preamp, bands[EQP_BANDS];
-
-	(void) data;
-
-	filename = file_path(gtk_file_dialog_open_finish(GTK_FILE_DIALOG(source),
-							 result, NULL));
-	load_winamp_filesel = NULL;
-	if (filename)
-	{
-		if ((file = fopen(filename, "rb")) != NULL)
-		{
-			if (eqp_read_winamp_eqf(file, &preamp, bands))
-				apply_values(preamp, bands);
-			fclose(file);
-		}
-		g_free(filename);
-	}
-	g_object_unref(source);
-}
-
-static void save_filesel_response(GObject * source, GAsyncResult * result,
-				  gpointer data)
-{
-	gchar *filename;
-	gfloat preamp, bands[EQP_BANDS];
-
-	(void) data;
-
-	filename = file_path(gtk_file_dialog_save_finish(GTK_FILE_DIALOG(source),
-							 result, NULL));
-	save_filesel = NULL;
-	if (filename)
-	{
-		capture_values(&preamp, bands);
-		eqp_write_xmms_preset(filename, preamp, bands);
-		g_free(filename);
-	}
-	g_object_unref(source);
-}
-
-static void save_winamp_filesel_response(GObject * source,
-					 GAsyncResult * result,
-					 gpointer data)
-{
-	gchar *filename;
-	gfloat preamp, bands[EQP_BANDS];
-
-	(void) data;
-
-	filename = file_path(gtk_file_dialog_save_finish(GTK_FILE_DIALOG(source),
-							 result, NULL));
-	save_winamp_filesel = NULL;
-	if (filename)
-	{
-		capture_values(&preamp, bands);
-		eqp_write_winamp_eqf(filename, preamp, bands);
-		g_free(filename);
-	}
-	g_object_unref(source);
-}
-
-static void presets_menu_cb(guint action)
-{
-	switch (action)
-	{
-		case EQUALIZER_PRESETS_LOAD_PRESET:
-		{
-			EqPresetDialog dialog = make_dialog();
-
-			eqpresets_dialog_load(&dialog, FALSE);
-			break;
-		}
-		case EQUALIZER_PRESETS_LOAD_AUTOPRESET:
-		{
-			EqPresetDialog dialog = make_dialog();
-
-			eqpresets_dialog_load(&dialog, TRUE);
-			break;
-		}
-		case EQUALIZER_PRESETS_LOAD_DEFAULT:
-		{
-			EqPreset *preset =
-				eqp_store_find(ui_ctx.store, FALSE, "Default");
-
-			if (preset)
-				apply_values(preset->preamp, preset->bands);
-			break;
-		}
-		case EQUALIZER_PRESETS_LOAD_ZERO:
-		{
-			gfloat bands[EQP_BANDS] = { 0 };
-
-			apply_values(0, bands);
-			break;
-		}
-		case EQUALIZER_PRESETS_LOAD_FROM_FILE:
-			if (load_filesel)
-				break;
-			load_filesel = gtk_file_dialog_new();
-			gtk_file_dialog_set_title(load_filesel,
-						  _("Load equalizer preset"));
-			gtk_file_dialog_open(load_filesel, ui_ctx.parent, NULL,
-					     load_filesel_response, NULL);
-			break;
-		case EQUALIZER_PRESETS_LOAD_FROM_WINAMPFILE:
-			if (load_winamp_filesel)
-				break;
-			load_winamp_filesel = gtk_file_dialog_new();
-			gtk_file_dialog_set_title(load_winamp_filesel,
-						  _("Load equalizer preset"));
-			gtk_file_dialog_open(load_winamp_filesel, ui_ctx.parent,
-					     NULL, load_winamp_filesel_response,
-					     NULL);
-			break;
-		case EQUALIZER_PRESETS_IMPORT_WINAMPFILE:
-			if (import_winamp_filesel)
-				break;
-			import_winamp_filesel = gtk_file_dialog_new();
-			gtk_file_dialog_set_title(import_winamp_filesel,
-						  _("Import equalizer presets"));
-			gtk_file_dialog_open(import_winamp_filesel, ui_ctx.parent,
-					     NULL,
-					     import_winamp_filesel_response,
-					     NULL);
-			break;
-		case EQUALIZER_PRESETS_SAVE_PRESET:
-		{
-			EqPresetDialog dialog = make_dialog();
-
-			eqpresets_dialog_save(&dialog, FALSE);
-			break;
-		}
-		case EQUALIZER_PRESETS_SAVE_AUTOPRESET:
-		{
-			EqPresetDialog dialog = make_dialog();
-
-			eqpresets_dialog_save(&dialog, TRUE);
-			break;
-		}
-		case EQUALIZER_PRESETS_SAVE_DEFAULT:
-		{
-			gfloat preamp, bands[EQP_BANDS];
-
-			capture_values(&preamp, bands);
-			eqp_store_save(ui_ctx.store, FALSE, "Default", preamp,
-				       bands);
-			break;
-		}
-		case EQUALIZER_PRESETS_SAVE_TO_FILE:
-		{
-			GtkFileDialog *dialog;
-			gchar *songname;
-
-			if (save_filesel)
-				break;
-
-			dialog = gtk_file_dialog_new();
-			save_filesel = dialog;
-			gtk_file_dialog_set_title(dialog,
-						  _("Save equalizer preset"));
-
-			if ((songname = playlist_get_filename(get_playlist_position()))
-			    != NULL)
-			{
-				gchar *eqname = g_strdup_printf("%s.%s", songname,
-								cfg.eqpreset_extension);
-				GFile *initial;
-
-				g_free(songname);
-				initial = g_file_new_for_path(eqname);
-				gtk_file_dialog_set_initial_file(dialog, initial);
-				g_object_unref(initial);
-				g_free(eqname);
-			}
-
-			gtk_file_dialog_save(dialog, ui_ctx.parent, NULL,
-					     save_filesel_response, NULL);
-			break;
-		}
-		case EQUALIZER_PRESETS_SAVE_TO_WINAMPFILE:
-			if (save_winamp_filesel)
-				break;
-			save_winamp_filesel = gtk_file_dialog_new();
-			gtk_file_dialog_set_title(save_winamp_filesel,
-						  _("Save equalizer preset"));
-			gtk_file_dialog_save(save_winamp_filesel, ui_ctx.parent,
-					     NULL, save_winamp_filesel_response,
-					     NULL);
-			break;
-		case EQUALIZER_PRESETS_DELETE_PRESET:
-		{
-			EqPresetDialog dialog = make_dialog();
-
-			eqpresets_dialog_delete(&dialog, FALSE);
-			break;
-		}
-		case EQUALIZER_PRESETS_DELETE_AUTOPRESET:
-		{
-			EqPresetDialog dialog = make_dialog();
-
-			eqpresets_dialog_delete(&dialog, TRUE);
-			break;
-		}
-		case EQUALIZER_PRESETS_CONFIGURE:
-			if (!configure_window)
-			{
-				configure_window = eq_configure_create();
-				g_signal_connect(configure_window, "destroy",
-						 G_CALLBACK(clear_configure_window),
-						 NULL);
-			}
-			break;
-	}
+	g_simple_action_set_state(action, g_variant_new_string(name));
 }
 
 static void presets_action(GSimpleAction * action, GVariant * parameter,
 			   gpointer data)
 {
+	guint action_id;
+	EqPresetDialog dialog;
+
 	(void) action;
 	(void) data;
 
-	presets_menu_cb((guint) g_variant_get_int32(parameter));
+	action_id = (guint) g_variant_get_int32(parameter);
+
+	dialog.store = ui_ctx.store;
+	dialog.parent = ui_ctx.parent;
+	dialog.apply = ui_ctx.apply;
+	dialog.capture = ui_ctx.capture;
+
+	switch (action_id)
+	{
+		case EQUALIZER_PRESETS_SAVE_AS:
+			eqpresets_dialog_save_as(&dialog);
+			break;
+		case EQUALIZER_PRESETS_FLAT:
+		{
+			gfloat bands[EQP_BANDS] = { 0 };
+
+			apply_values(0, bands);
+			eq_state_set_active_preset(NULL);
+			break;
+		}
+		case EQUALIZER_PRESETS_FROM_FILE:
+			if (!load_filesel)
+			{
+				load_filesel = gtk_file_dialog_new();
+				gtk_file_dialog_set_title(load_filesel,
+							  _("Load equalizer preset"));
+				gtk_file_dialog_open(load_filesel,
+						     ui_ctx.parent, NULL,
+						     load_filesel_response,
+						     NULL);
+			}
+			break;
+		case EQUALIZER_PRESETS_MANAGE:
+			eqpresets_dialog_manage(&dialog);
+			break;
+	}
 }
 
 void eqpresets_ui_attach(const EqPresetUi * ui)
 {
 	static const GActionEntry entries[] =
 	{
-		{ "activate", presets_action, "i", NULL, NULL }
+		{ "activate", presets_action, "i", NULL, NULL },
+		{ "load", load_preset_activate, "s", "''", NULL }
 	};
 
 	ui_ctx = *ui;
@@ -462,10 +284,16 @@ void eqpresets_ui_attach(const EqPresetUi * ui)
 	{
 		presets_actions = g_simple_action_group_new();
 		g_action_map_add_action_entries(G_ACTION_MAP(presets_actions),
-						entries, 1, NULL);
+						entries, 2, NULL);
+		presets_load_action =
+			G_SIMPLE_ACTION(g_action_map_lookup_action
+					(G_ACTION_MAP(presets_actions),
+					 "load"));
 	}
 	gtk_widget_insert_action_group(ui->anchor, "eq",
 				       G_ACTION_GROUP(presets_actions));
+
+	presets_load_refresh();
 
 	presets_popover = util_menu_flyout_new(G_MENU_MODEL(presets_menu),
 					       G_ACTION_GROUP(presets_actions));
@@ -477,6 +305,7 @@ void eqpresets_ui_popup(const GdkRectangle * pointing)
 	if (!presets_popover)
 		return;
 
+	presets_load_refresh();
 	gtk_popover_set_pointing_to(GTK_POPOVER(presets_popover), pointing);
 	gtk_popover_popup(GTK_POPOVER(presets_popover));
 }

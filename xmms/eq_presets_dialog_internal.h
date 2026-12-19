@@ -14,11 +14,24 @@
  *  along with this program; if not, write to the Free Software
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
-#ifndef EQ_CONFIGURE_H
-#define EQ_CONFIGURE_H
+#ifndef EQ_PRESETS_DIALOG_INTERNAL_H
+#define EQ_PRESETS_DIALOG_INTERNAL_H
 
 #include <gtk/gtk.h>
 
-GtkWidget *eq_configure_create(void);
+#include "eq_presets.h"
+
+/* Shared list helpers and file dialogs for the preset dialogs. */
+gint eqpresets_name_compare(gconstpointer a, gconstpointer b);
+const gchar *eqpresets_list_row_name(GtkListBoxRow * row);
+void eqpresets_list_fill(GtkListBox * listbox, const GList * preset_list);
+void eqpresets_list_clear(GtkListBox * listbox);
+gchar *eqpresets_file_path(GFile * file);
+void eqpresets_show_alert(GtkWindow * parent, const gchar * message,
+			  const gchar * detail);
+
+void eqpresets_files_set_changed(GSourceFunc changed);
+void eqpresets_files_import(GtkWidget * widget, gpointer data);
+void eqpresets_files_export(GtkWidget * widget, gpointer data);
 
 #endif

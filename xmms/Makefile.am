@@ -119,7 +119,9 @@ eq_presets.c eq_presets.h \
 eq_presets_winamp.c \
 eq_presets_ui.c eq_presets_ui.h \
 eq_presets_dialog.c eq_presets_dialog.h \
-eq_configure.c eq_configure.h \
+eq_presets_manage.c \
+eq_presets_files.c \
+eq_presets_dialog_internal.h \
 equalizer.c equalizer.h \
 equalizer_internal.h \
 equalizer_window.c \

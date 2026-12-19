@@ -18,15 +18,18 @@
 
 #include "xmms.h"
 
+#include "eq_state.h"
 #include "eq_presets_dialog.h"
+#include "eq_presets_dialog_internal.h"
 
-static GtkWidget *eqpresets_load_window = NULL;
-static GtkWidget *eqpresets_load_auto_window = NULL;
-static GtkWidget *eqpresets_save_window = NULL, *eqpresets_save_entry;
-static GtkWidget *eqpresets_save_auto_window = NULL;
-static GtkWidget *eqpresets_save_auto_entry;
-static GtkWidget *eqpresets_delete_window = NULL;
-static GtkWidget *eqpresets_delete_auto_window = NULL;
+/*
+ * Save as… writes the current equalizer curve under a name, either
+ * into the preset store or as an auto preset bound to the current
+ * track. The list helpers here are shared with the Manage dialog.
+ */
+
+static GtkWidget *saveas_window = NULL, *saveas_entry;
+static GtkWidget *saveas_library_radio = NULL, *saveas_auto_radio = NULL;
 
 static EqPresetDialog dialog_ctx;
 
@@ -35,12 +38,12 @@ static void clear_widget_ptr(GtkWidget * widget, gpointer data)
 	*(GtkWidget **) data = NULL;
 }
 
-static gint name_compare(gconstpointer a, gconstpointer b)
+gint eqpresets_name_compare(gconstpointer a, gconstpointer b)
 {
 	return strcasecmp((const gchar *) a, (const gchar *) b);
 }
 
-static const gchar *list_row_name(GtkListBoxRow * row)
+const gchar *eqpresets_list_row_name(GtkListBoxRow * row)
 {
 	GtkWidget *child;
 
@@ -52,7 +55,7 @@ static const gchar *list_row_name(GtkListBoxRow * row)
 	return gtk_label_get_text(GTK_LABEL(child));
 }
 
-static void list_fill(GtkListBox * listbox, const GList * preset_list)
+void eqpresets_list_fill(GtkListBox * listbox, const GList * preset_list)
 {
 	GList *names = NULL, *node;
 	const GList *preset_node;
@@ -61,7 +64,7 @@ static void list_fill(GtkListBox * listbox, const GList * preset_list)
 	     preset_node = g_list_next(preset_node))
 		names = g_list_prepend(names,
 				       ((const EqPreset *) preset_node->data)->name);
-	names = g_list_sort(names, name_compare);
+	names = g_list_sort(names, eqpresets_name_compare);
 
 	for (node = names; node; node = g_list_next(node))
 	{
@@ -76,100 +79,8 @@ static void list_fill(GtkListBox * listbox, const GList * preset_list)
 	g_list_free(names);
 }
 
-static void apply_preset(gboolean automatic, const gchar * name)
+void eqpresets_list_clear(GtkListBox * listbox)
 {
-	EqPreset *preset;
-
-	if (!name)
-		return;
-	preset = eqp_store_find(dialog_ctx.store, automatic, name);
-	if (preset && dialog_ctx.apply)
-		dialog_ctx.apply(preset->preamp, preset->bands);
-}
-
-static void capture_values(gfloat * preamp, gfloat bands[EQP_BANDS])
-{
-	if (dialog_ctx.capture)
-		dialog_ctx.capture(preamp, bands);
-}
-
-static void save_ok(GtkWidget * widget, gpointer data)
-{
-	const gchar *text;
-
-	(void) widget;
-	(void) data;
-
-	text = gtk_editable_get_text(GTK_EDITABLE(eqpresets_save_entry));
-	if (strlen(text) != 0)
-	{
-		gfloat preamp, bands[EQP_BANDS];
-
-		capture_values(&preamp, bands);
-		eqp_store_save(dialog_ctx.store, FALSE, text, preamp, bands);
-	}
-	gtk_window_destroy(GTK_WINDOW(eqpresets_save_window));
-}
-
-static void save_select(GtkListBox * listbox, gpointer data)
-{
-	const gchar *text;
-
-	(void) data;
-
-	text = list_row_name(gtk_list_box_get_selected_row(listbox));
-	if (text)
-		gtk_editable_set_text(GTK_EDITABLE(eqpresets_save_entry), text);
-}
-
-static void save_activate(GtkListBox * listbox, GtkListBoxRow * row,
-			  gpointer data)
-{
-	(void) listbox;
-	(void) row;
-	(void) data;
-
-	save_ok(NULL, NULL);
-}
-
-static void load_ok(GtkWidget * widget, gpointer data)
-{
-	GtkListBox *listbox = data ? GTK_LIST_BOX(data) : NULL;
-	const gchar *text;
-
-	(void) widget;
-
-	text = list_row_name(listbox ?
-			     gtk_list_box_get_selected_row(listbox) : NULL);
-	apply_preset(FALSE, text);
-	gtk_window_destroy(GTK_WINDOW(eqpresets_load_window));
-}
-
-static void load_select(GtkListBox * listbox, GtkListBoxRow * row,
-			gpointer data)
-{
-	(void) row;
-	(void) data;
-
-	load_ok(GTK_WIDGET(listbox), listbox);
-}
-
-static void delete_selected(GtkListBox * listbox, gboolean automatic)
-{
-	GList *rows, *node;
-
-	g_return_if_fail(listbox != NULL);
-
-	rows = gtk_list_box_get_selected_rows(listbox);
-	for (node = rows; node; node = g_list_next(node))
-	{
-		const gchar *name = list_row_name(node->data);
-
-		if (name)
-			eqp_store_delete(dialog_ctx.store, automatic, name);
-	}
-	g_list_free(rows);
-
 	for (;;)
 	{
 		GtkListBoxRow *row = gtk_list_box_get_row_at_index(listbox, 0);
@@ -178,265 +89,151 @@ static void delete_selected(GtkListBox * listbox, gboolean automatic)
 			break;
 		gtk_list_box_remove(listbox, GTK_WIDGET(row));
 	}
-	list_fill(listbox, eqp_store_list(dialog_ctx.store, automatic));
 }
 
-static void delete_delete(GtkWidget * widget, gpointer data)
+gchar *eqpresets_file_path(GFile * file)
 {
-	(void) widget;
+	gchar *path;
 
-	delete_selected(GTK_LIST_BOX(data), FALSE);
+	if (!file)
+		return NULL;
+	path = g_file_get_path(file);
+	g_object_unref(file);
+	if (path && g_file_test(path, G_FILE_TEST_IS_DIR))
+	{
+		g_free(path);
+		return NULL;
+	}
+	return path;
 }
 
-static void save_auto_ok(GtkWidget * widget, gpointer data)
+void eqpresets_show_alert(GtkWindow * parent, const gchar * message,
+			  const gchar * detail)
+{
+	GtkAlertDialog *alert;
+
+	alert = gtk_alert_dialog_new("%s", message);
+	gtk_alert_dialog_set_detail(alert, detail);
+	/* Fire-and-forget: GTK owns the dialog until it is dismissed. */
+	gtk_alert_dialog_show(alert, parent);
+}
+
+static void saveas_capture(gfloat * preamp, gfloat bands[EQP_BANDS])
+{
+	if (dialog_ctx.capture)
+		dialog_ctx.capture(preamp, bands);
+}
+
+static void saveas_ok(GtkWidget * widget, gpointer data)
 {
 	const gchar *text;
+	gboolean automatic;
 
 	(void) widget;
 	(void) data;
 
-	text = gtk_editable_get_text(GTK_EDITABLE(eqpresets_save_auto_entry));
-	if (strlen(text) != 0)
+	text = gtk_editable_get_text(GTK_EDITABLE(saveas_entry));
+	automatic = gtk_check_button_get_active(GTK_CHECK_BUTTON
+						(saveas_auto_radio));
+	if (text[0])
 	{
 		gfloat preamp, bands[EQP_BANDS];
 
-		capture_values(&preamp, bands);
-		eqp_store_save(dialog_ctx.store, TRUE, text, preamp, bands);
+		saveas_capture(&preamp, &bands[0]);
+		eqp_store_save(dialog_ctx.store, automatic, text, preamp,
+			       bands);
+		eq_state_set_active_preset(automatic ? NULL : text);
 	}
-	gtk_window_destroy(GTK_WINDOW(eqpresets_save_auto_window));
+	gtk_window_destroy(GTK_WINDOW(saveas_window));
 }
 
-static void save_auto_select(GtkListBox * listbox, gpointer data)
+static void saveas_auto_toggled(GtkCheckButton * radio, gpointer data)
 {
-	const gchar *text;
-
 	(void) data;
 
-	text = list_row_name(gtk_list_box_get_selected_row(listbox));
-	if (text)
-		gtk_editable_set_text(GTK_EDITABLE(eqpresets_save_auto_entry),
-				      text);
+	if (!gtk_check_button_get_active(radio))
+		return;
+	if (saveas_entry && !gtk_editable_get_text(GTK_EDITABLE(saveas_entry))[0])
+	{
+		gchar *filename = playlist_get_filename(get_playlist_position());
+
+		if (filename)
+		{
+			gchar *base = g_path_get_basename(filename);
+
+			gtk_editable_set_text(GTK_EDITABLE(saveas_entry), base);
+			g_free(base);
+			g_free(filename);
+		}
+	}
 }
 
-static void save_auto_activate(GtkListBox * listbox, GtkListBoxRow * row,
-			       gpointer data)
+void eqpresets_dialog_save_as(const EqPresetDialog * dialog)
 {
-	(void) listbox;
-	(void) row;
-	(void) data;
+	GtkWidget *vbox, *label, *bbox, *ok, *cancel;
 
-	save_auto_ok(NULL, NULL);
-}
+	dialog_ctx = *dialog;
 
-static void load_auto_ok(GtkWidget * widget, gpointer data)
-{
-	GtkListBox *listbox = data ? GTK_LIST_BOX(data) : NULL;
-	const gchar *text;
+	if (saveas_window)
+	{
+		gtk_window_present(GTK_WINDOW(saveas_window));
+		return;
+	}
 
-	(void) widget;
-
-	text = list_row_name(listbox ?
-			     gtk_list_box_get_selected_row(listbox) : NULL);
-	apply_preset(TRUE, text);
-	gtk_window_destroy(GTK_WINDOW(eqpresets_load_auto_window));
-}
-
-static void load_auto_select(GtkListBox * listbox, GtkListBoxRow * row,
-			     gpointer data)
-{
-	(void) row;
-	(void) data;
-
-	load_auto_ok(GTK_WIDGET(listbox), listbox);
-}
-
-static void delete_auto_delete(GtkWidget * widget, gpointer data)
-{
-	(void) widget;
-
-	delete_selected(GTK_LIST_BOX(data), TRUE);
-}
-
-static GtkWidget *create_list_window(const GList * preset_list,
-				     const gchar * title,
-				     GtkWidget ** window,
-				     GtkSelectionMode sel_mode,
-				     GtkWidget ** entry,
-				     const gchar * btn1_caption,
-				     const gchar * btn2_caption,
-				     GCallback btn1_func,
-				     GCallback select_func,
-				     GCallback activate_func)
-{
-	GtkWidget *vbox, *scrolled_window, *bbox, *btn1, *btn2, *listbox, *header;
-
-	*window = gtk_window_new();
-	g_signal_connect(*window, "destroy",
-			 G_CALLBACK(clear_widget_ptr), window);
-	gtk_window_set_transient_for(GTK_WINDOW(*window), dialog_ctx.parent);
-	gtk_window_set_title(GTK_WINDOW(*window), title);
-	gtk_window_set_default_size(GTK_WINDOW(*window), 350, 300);
+	saveas_window = gtk_window_new();
+	g_signal_connect(saveas_window, "destroy",
+			 G_CALLBACK(clear_widget_ptr), &saveas_window);
+	gtk_window_set_transient_for(GTK_WINDOW(saveas_window),
+				     dialog_ctx.parent);
+	gtk_window_set_title(GTK_WINDOW(saveas_window),
+			     _("Save equalizer preset as"));
+	gtk_window_set_resizable(GTK_WINDOW(saveas_window), FALSE);
 
 	vbox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10);
 	gtk_widget_set_margin_start(vbox, 10);
 	gtk_widget_set_margin_end(vbox, 10);
 	gtk_widget_set_margin_top(vbox, 10);
 	gtk_widget_set_margin_bottom(vbox, 10);
-	gtk_window_set_child(GTK_WINDOW(*window), vbox);
+	gtk_window_set_child(GTK_WINDOW(saveas_window), vbox);
 
-	header = gtk_label_new(_("Presets"));
-	gtk_widget_set_halign(header, GTK_ALIGN_START);
-	gtk_box_append(GTK_BOX(vbox), header);
+	label = gtk_label_new(_("Name:"));
+	gtk_widget_set_halign(label, GTK_ALIGN_START);
+	gtk_box_append(GTK_BOX(vbox), label);
 
-	scrolled_window = gtk_scrolled_window_new();
-	gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(scrolled_window),
-				       GTK_POLICY_AUTOMATIC, GTK_POLICY_ALWAYS);
-	gtk_box_append(GTK_BOX(vbox), scrolled_window);
-	gtk_widget_set_vexpand(scrolled_window, TRUE);
+	saveas_entry = gtk_entry_new();
+	g_signal_connect(saveas_entry, "activate", G_CALLBACK(saveas_ok),
+			 NULL);
+	gtk_box_append(GTK_BOX(vbox), saveas_entry);
 
-	listbox = gtk_list_box_new();
-	gtk_list_box_set_selection_mode(GTK_LIST_BOX(listbox), sel_mode);
-	gtk_list_box_set_activate_on_single_click(GTK_LIST_BOX(listbox), FALSE);
-	gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(scrolled_window),
-				      listbox);
-	list_fill(GTK_LIST_BOX(listbox), preset_list);
-	if (select_func)
-		g_signal_connect(listbox, "selected-rows-changed", select_func,
-				 NULL);
-	if (activate_func)
-		g_signal_connect(listbox, "row-activated", activate_func, listbox);
+	saveas_library_radio = gtk_check_button_new_with_label(_("Preset"));
+	gtk_check_button_set_active(GTK_CHECK_BUTTON(saveas_library_radio),
+				    TRUE);
+	gtk_box_append(GTK_BOX(vbox), saveas_library_radio);
 
-	if (entry)
-	{
-		*entry = gtk_entry_new();
-		g_signal_connect(*entry, "activate", btn1_func, NULL);
-		gtk_box_append(GTK_BOX(vbox), *entry);
-	}
+	saveas_auto_radio =
+		gtk_check_button_new_with_label(_("Auto preset (this track)"));
+	gtk_check_button_set_group(GTK_CHECK_BUTTON(saveas_auto_radio),
+				   GTK_CHECK_BUTTON(saveas_library_radio));
+	g_signal_connect(saveas_auto_radio, "toggled",
+			 G_CALLBACK(saveas_auto_toggled), NULL);
+	gtk_box_append(GTK_BOX(vbox), saveas_auto_radio);
 
 	bbox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 5);
 	gtk_box_set_homogeneous(GTK_BOX(bbox), TRUE);
 	gtk_widget_set_halign(bbox, GTK_ALIGN_END);
 	gtk_box_append(GTK_BOX(vbox), bbox);
 
-	btn1 = gtk_button_new_with_label(btn1_caption);
-	g_signal_connect(btn1, "clicked", btn1_func, listbox);
-	gtk_box_append(GTK_BOX(bbox), btn1);
+	ok = gtk_button_new_with_label(_("OK"));
+	g_signal_connect(ok, "clicked", G_CALLBACK(saveas_ok), NULL);
+	gtk_box_append(GTK_BOX(bbox), ok);
 
-	btn2 = gtk_button_new_with_label(btn2_caption);
-	g_signal_connect_swapped(btn2, "clicked",
-				 G_CALLBACK(gtk_window_destroy), *window);
-	gtk_box_append(GTK_BOX(bbox), btn2);
+	cancel = gtk_button_new_with_label(_("Cancel"));
+	g_signal_connect_swapped(cancel, "clicked",
+				 G_CALLBACK(gtk_window_destroy),
+				 saveas_window);
+	gtk_box_append(GTK_BOX(bbox), cancel);
 
-	gtk_window_set_default_widget(GTK_WINDOW(*window), btn1);
-	gtk_widget_grab_focus(btn1);
-	gtk_window_present(GTK_WINDOW(*window));
-	return *window;
-}
-
-void eqpresets_dialog_load(const EqPresetDialog * dialog, gboolean automatic)
-{
-	dialog_ctx = *dialog;
-
-	if (automatic)
-	{
-		if (!eqpresets_load_auto_window)
-			create_list_window(eqp_store_list(dialog->store, TRUE),
-					   _("Load auto-preset"),
-					   &eqpresets_load_auto_window,
-					   GTK_SELECTION_SINGLE, NULL,
-					   _("OK"), _("Cancel"),
-					   G_CALLBACK(load_auto_ok), NULL,
-					   G_CALLBACK(load_auto_select));
-		else
-			gtk_window_present(GTK_WINDOW(eqpresets_load_auto_window));
-	}
-	else
-	{
-		if (!eqpresets_load_window)
-			create_list_window(eqp_store_list(dialog->store, FALSE),
-					   _("Load preset"),
-					   &eqpresets_load_window,
-					   GTK_SELECTION_SINGLE, NULL,
-					   _("OK"), _("Cancel"),
-					   G_CALLBACK(load_ok), NULL,
-					   G_CALLBACK(load_select));
-		else
-			gtk_window_present(GTK_WINDOW(eqpresets_load_window));
-	}
-}
-
-void eqpresets_dialog_save(const EqPresetDialog * dialog, gboolean automatic)
-{
-	gchar *name;
-
-	dialog_ctx = *dialog;
-
-	if (automatic)
-	{
-		if (!eqpresets_save_auto_window)
-			create_list_window(eqp_store_list(dialog->store, TRUE),
-					   _("Save auto-preset"),
-					   &eqpresets_save_auto_window,
-					   GTK_SELECTION_SINGLE,
-					   &eqpresets_save_auto_entry,
-					   _("OK"), _("Cancel"),
-					   G_CALLBACK(save_auto_ok),
-					   G_CALLBACK(save_auto_select),
-					   G_CALLBACK(save_auto_activate));
-		else
-			gtk_window_present(GTK_WINDOW(eqpresets_save_auto_window));
-		if ((name = playlist_get_filename(get_playlist_position())) != NULL)
-		{
-			gchar *base = g_path_get_basename(name);
-
-			gtk_editable_set_text(GTK_EDITABLE(eqpresets_save_auto_entry),
-					      base);
-			g_free(base);
-			g_free(name);
-		}
-	}
-	else
-	{
-		if (!eqpresets_save_window)
-			create_list_window(eqp_store_list(dialog->store, FALSE),
-					   _("Save preset"),
-					   &eqpresets_save_window,
-					   GTK_SELECTION_SINGLE,
-					   &eqpresets_save_entry,
-					   _("OK"), _("Cancel"),
-					   G_CALLBACK(save_ok),
-					   G_CALLBACK(save_select),
-					   G_CALLBACK(save_activate));
-		else
-			gtk_window_present(GTK_WINDOW(eqpresets_save_window));
-	}
-}
-
-void eqpresets_dialog_delete(const EqPresetDialog * dialog,
-			     gboolean automatic)
-{
-	dialog_ctx = *dialog;
-
-	if (automatic)
-	{
-		if (!eqpresets_delete_auto_window)
-			create_list_window(eqp_store_list(dialog->store, TRUE),
-					   _("Delete auto-preset"),
-					   &eqpresets_delete_auto_window,
-					   GTK_SELECTION_MULTIPLE, NULL,
-					   _("Delete"), _("Close"),
-					   G_CALLBACK(delete_auto_delete),
-					   NULL, NULL);
-	}
-	else
-	{
-		if (!eqpresets_delete_window)
-			create_list_window(eqp_store_list(dialog->store, FALSE),
-					   _("Delete preset"),
-					   &eqpresets_delete_window,
-					   GTK_SELECTION_MULTIPLE, NULL,
-					   _("Delete"), _("Close"),
-					   G_CALLBACK(delete_delete),
-					   NULL, NULL);
-	}
+	gtk_window_set_default_widget(GTK_WINDOW(saveas_window), ok);
+	gtk_widget_grab_focus(saveas_entry);
+	gtk_window_present(GTK_WINDOW(saveas_window));
 }
