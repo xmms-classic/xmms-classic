@@ -78,7 +78,8 @@ jobs:
       - name: Configure
         timeout-minutes: 12
         run: |
-          docker run --rm --network=none \
+          docker run --init --rm --network=none \
+            -e LC_ALL=C.UTF-8 \
             -v "$GITHUB_WORKSPACE:/src" -w /src \
             "$IMAGE" bash -ec '
               touch aclocal.m4 configure config.h.in Makefile.in \
@@ -90,28 +91,32 @@ jobs:
       - name: Build
         timeout-minutes: 20
         run: |
-          docker run --rm --network=none \
+          docker run --init --rm --network=none \
+            -e LC_ALL=C.UTF-8 \
             -v "$GITHUB_WORKSPACE:/src" -w /src \
             "$IMAGE" bash -ec 'make -j"$(nproc)"'
 
       - name: Test suite
         timeout-minutes: 30
         run: |
-          docker run --rm --network=none \
+          docker run --init --rm --network=none \
+            -e LC_ALL=C.UTF-8 \
             -v "$GITHUB_WORKSPACE:/src" -w /src \
             "$IMAGE" bash -ec 'xvfb-run --auto-servernum make check'
 
       - name: C lint
         timeout-minutes: 15
         run: |
-          docker run --rm --network=none \
+          docker run --init --rm --network=none \
+            -e LC_ALL=C.UTF-8 \
             -v "$GITHUB_WORKSPACE:/src" -w /src \
             "$IMAGE" bash -ec 'make lint'
 
       - name: Distribution gate
         timeout-minutes: 45
         run: |
-          docker run --rm --network=none \
+          docker run --init --rm --network=none \
+            -e LC_ALL=C.UTF-8 \
             -v "$GITHUB_WORKSPACE:/src" -w /src \
             "$IMAGE" bash -ec 'xvfb-run --auto-servernum make distcheck'
 
