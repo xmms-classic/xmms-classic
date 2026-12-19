@@ -94,6 +94,7 @@ static void test_dialogs(void)
 	for (guint i = 0; i < 3; i++)
 	{
 		GtkCheckButton *pipe;
+		GtkCheckButton *strobe;
 		GtkCheckButton *keep_awake;
 
 		g_assert_true(xmms_vis_client_show_configure(info));
@@ -106,16 +107,19 @@ static void test_dialogs(void)
 		g_assert_true(tree_has_label(
 			window, "Empty drinks accumulating over time"));
 		collect_widgets(window, GTK_TYPE_CHECK_BUTTON, checks);
-		g_assert_cmpuint(checks->len, ==, 3);
+		g_assert_cmpuint(checks->len, ==, 4);
 		pipe = g_ptr_array_index(checks, 0);
-		keep_awake = g_ptr_array_index(checks, 2);
+		strobe = g_ptr_array_index(checks, 1);
+		keep_awake = g_ptr_array_index(checks, 3);
 		g_assert_true(gtk_widget_get_sensitive(GTK_WIDGET(pipe)));
-		g_assert_cmpint(gtk_check_button_get_active(pipe), ==, i == 1);
+		g_assert_cmpint(gtk_check_button_get_active(pipe), ==, i != 1);
+		g_assert_cmpint(gtk_check_button_get_active(strobe), ==, i != 2);
 		g_assert_cmpint(gtk_check_button_get_active(keep_awake),
 				==, i != 1);
 		g_assert_false(gtk_widget_get_sensitive(
-			g_ptr_array_index(checks, 1)));
-		gtk_check_button_set_active(pipe, i == 0);
+			g_ptr_array_index(checks, 2)));
+		gtk_check_button_set_active(pipe, i != 0);
+		gtk_check_button_set_active(strobe, i != 1);
 		gtk_check_button_set_active(keep_awake, i != 0);
 		g_ptr_array_set_size(checks, 0);
 		gtk_window_destroy(GTK_WINDOW(window));
@@ -129,6 +133,7 @@ int main(int argc, char **argv)
 	gchar *config_root = g_dir_make_tmp("xmms-vis-dialogs-XXXXXX", NULL);
 	gchar *config_dir;
 	gchar *pipe_path;
+	g_autofree gchar *strobe_path = NULL;
 	gchar *keep_awake_path;
 	gint result;
 
@@ -139,9 +144,11 @@ int main(int argc, char **argv)
 	result = g_test_run();
 	config_dir = g_build_filename(config_root, "xmms-classic", NULL);
 	pipe_path = g_build_filename(config_dir, "santa-dj-pipe", NULL);
+	strobe_path = g_build_filename(config_dir, "santa-dj-strobe", NULL);
 	keep_awake_path = g_build_filename(config_dir,
 					   "santa-dj-keep-awake", NULL);
 	g_unlink(pipe_path);
+	g_unlink(strobe_path);
 	g_unlink(keep_awake_path);
 	g_rmdir(config_dir);
 	g_free(keep_awake_path);

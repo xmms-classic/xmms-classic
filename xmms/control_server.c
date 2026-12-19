@@ -160,11 +160,7 @@ static gboolean registry_fd_alive(gint fd)
 	got = recv(fd, &byte, 1, MSG_PEEK | MSG_DONTWAIT);
 	if (got == 0)
 		return FALSE;
-	/*
-	 * A registration hold stays idle. Data here means the client is
-	 * using the wrong connection, so drop the hold rather than keep
-	 * an identity that may never be reaped.
-	 */
+	/* Registration connections must stay idle. */
 	if (got > 0)
 		return FALSE;
 	return !(errno == EBADF || errno == ECONNRESET || errno == ENOTCONN);
@@ -399,19 +395,21 @@ static gboolean handle_vis_frame(const XmmsCtrlBackend *backend, gint fd,
 				 gconstpointer data, guint32 length)
 {
 	XmmsCtrlVisRequest request;
-	XmmsCtrlVisFrame frame;
+	XmmsCtrlVisTitleFrame reply = { 0 };
 
-	memset(&frame, 0, sizeof (frame));
-	if (read_fixed(data, length, &request, sizeof (request)))
-	{
-		frame.wants = request.wants;
-		frame.pcm_channels = request.pcm_channels;
-		frame.freq_channels = request.freq_channels;
-		if (backend && backend->vis_frame)
-			backend->vis_frame(backend->user_data, &request,
-					   &frame);
-	}
-	return xmms_ctrl_send_reply(fd, &frame, sizeof (frame));
+	if (!read_fixed(data, length, &request, sizeof (request)))
+		return xmms_ctrl_send_reply(fd, &reply.frame, sizeof (reply.frame));
+	reply.frame.wants = request.wants;
+	reply.frame.pcm_channels = request.pcm_channels;
+	reply.frame.freq_channels = request.freq_channels;
+	if (backend && backend->vis_frame)
+		backend->vis_frame(backend->user_data, &request, &reply.frame);
+	if (request.title_revision && backend && backend->vis_title)
+		reply.title_revision = backend->vis_title(request.title_revision,
+							 reply.title, sizeof (reply.title));
+	if (reply.title_revision && reply.title_revision != request.title_revision)
+		return xmms_ctrl_send_reply(fd, &reply, sizeof (reply));
+	return xmms_ctrl_send_reply(fd, &reply.frame, sizeof (reply.frame));
 }
 
 static XmmsCtrlServeResult handle_registration(XmmsCtrlRegistry *registry,

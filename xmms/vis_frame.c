@@ -24,6 +24,33 @@ G_LOCK_DEFINE_STATIC(fft_lock);
 static gint16 frame_pcm[2][VIS_FRAME_PCM_SAMPLES];
 static gint frame_nch;
 static gboolean frame_valid;
+static gchar *frame_title;
+static guint16 title_revision = 1;
+
+void vis_frame_set_title(const gchar *title)
+{
+	G_LOCK(frame_lock);
+	if (g_strcmp0(frame_title, title) != 0)
+	{
+		g_free(frame_title);
+		frame_title = g_strdup(title);
+		if (++title_revision < 2)
+			title_revision = 2;
+	}
+	G_UNLOCK(frame_lock);
+}
+
+guint16 vis_frame_read_title(guint16 revision, gchar *dest, gsize size)
+{
+	G_LOCK(frame_lock);
+	if (revision != title_revision)
+	{
+		g_strlcpy(dest, frame_title ? frame_title : "", size);
+		revision = title_revision;
+	}
+	G_UNLOCK(frame_lock);
+	return revision;
+}
 
 void vis_frame_capture(const void *pcm_data, gint nch)
 {

@@ -9,6 +9,8 @@
 
 void vis_frame_capture(const void *pcm_data, gint nch);
 void vis_frame_clear(void);
+void vis_frame_set_title(const gchar *title);
+guint16 vis_frame_read_title(guint16 revision, gchar *dest, gsize size);
 gboolean vis_frame_available(void);
 void vis_frame_compute(gboolean want_pcm, gint pcm_channels,
 		       gboolean want_freq, gint freq_channels,

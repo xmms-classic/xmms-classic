@@ -19,6 +19,8 @@
 typedef struct
 {
 	VisHostPlugin *plugin;
+	XmmsVisClientHost host;
+	gchar *pending_title;
 	VisWindow *window;
 	GMainLoop *loop;
 	guint tick_id;
@@ -119,18 +121,28 @@ static gpointer poller_thread(gpointer data)
 	VisApp *app = data;
 	const XmmsVisClient *info = vis_host_plugin_info(app->plugin);
 	gint64 last_success = g_get_monotonic_time();
+	XmmsCtrlVisRequest request = { info->wants, info->pcm_channels,
+				       info->freq_channels, 0 };
+
+	if (info->size >= G_STRUCT_OFFSET(XmmsVisClient, title_changed) +
+			  sizeof (info->title_changed) && info->title_changed)
+		request.title_revision = 1;
 
 	while (!g_atomic_int_get(&app->poller_stop))
 	{
 		XmmsCtrlVisFrame wire;
+		gchar *changed = NULL;
 
-		if (vis_frame_poll(session_id, info->wants,
-				   info->pcm_channels, info->freq_channels,
-				   &wire))
+		if (vis_frame_poll_title(session_id, &request, &wire, &changed))
 		{
 			last_success = g_get_monotonic_time();
 			g_mutex_lock(&app->lock);
 			app->pending = wire;
+			if (changed)
+			{
+				g_free(app->pending_title);
+				app->pending_title = changed;
+			}
 			app->has_pending = TRUE;
 			g_mutex_unlock(&app->lock);
 		}
@@ -150,6 +162,7 @@ static gboolean render_frame(GtkWidget *widget, GdkFrameClock *clock,
 	VisApp *app = data;
 	XmmsCtrlVisFrame wire;
 	gboolean has_frame;
+	g_autofree gchar *title = NULL;
 
 	(void) widget;
 	(void) clock;
@@ -164,11 +177,14 @@ static gboolean render_frame(GtkWidget *widget, GdkFrameClock *clock,
 	if (has_frame)
 	{
 		wire = app->pending;
+		title = g_steal_pointer(&app->pending_title);
 		app->has_pending = FALSE;
 	}
 	g_mutex_unlock(&app->lock);
 	if (has_frame)
 	{
+		if (title)
+			vis_host_plugin_info(app->plugin)->title_changed(title);
 		if (app->gl_mode)
 		{
 			app->ready = wire;
@@ -211,7 +227,8 @@ static gboolean start_plugin(VisApp *app)
 	host.gl_available = vis_window_has_gl(app->window);
 	host.make_gl_current = window_make_gl_current;
 	host.request_keep_awake = window_request_keep_awake;
-	app->initialized = vis_host_plugin_init(app->plugin, &host);
+	app->host = host;
+	app->initialized = vis_host_plugin_init(app->plugin, &app->host);
 	if (!app->initialized)
 		return FALSE;
 	app->gl_mode = host.gl_available;
@@ -264,6 +281,7 @@ static void cleanup(VisApp *app)
 		g_thread_join(app->poller);
 		app->poller = NULL;
 	}
+	g_free(app->pending_title);
 	if (app->initialized)
 		vis_host_plugin_cleanup(app->plugin);
 	if (app->window)

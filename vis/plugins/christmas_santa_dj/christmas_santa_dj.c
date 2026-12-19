@@ -323,6 +323,12 @@ static void christmas_render_gl(const XmmsVisClientFrame *frame)
 		christmas_placeholder_gl_render(&analysis);
 }
 
+static void title_changed(const gchar *title)
+{
+	if (model && mode != RENDER_CPU_PLACEHOLDER)
+		christmas_direct_gl_title(title);
+}
+
 const XmmsVisClient *xmms_vis_client_info(void)
 {
 	static XmmsVisClient christmas = {
@@ -344,6 +350,7 @@ const XmmsVisClient *xmms_vis_client_info(void)
 		.about = santa_dj_show_about,
 		.icon_path = NULL,
 		.app_id = "santa-dj-visualization",
+		.title_changed = title_changed,
 	};
 
 	christmas.name = _("Santa DJ Visualization");

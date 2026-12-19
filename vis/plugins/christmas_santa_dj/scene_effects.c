@@ -10,10 +10,11 @@
 #include <math.h>
 #include <string.h>
 
+static vec3 eye = { 1.85f, 3.25f, 8.78f };
+
 void christmas_scene_matrix(gfloat aspect, mat4 mvp)
 {
-	vec3 eye = { 1.78f, 3.02f, 7.9f };
-	vec3 center = { 1.78f, 1.87f, 0.0f };
+	vec3 center = { 1.85f, 2.14f, 0.0f };
 	vec3 up = { 0.0f, 1.0f, 0.0f };
 	gfloat vfov = glm_rad(42.0f);
 	mat4 projection, view;
@@ -23,6 +24,141 @@ void christmas_scene_matrix(gfloat aspect, mat4 mvp)
 	glm_perspective(vfov, aspect, 2.0f, 16.0f, projection);
 	glm_lookat(eye, center, up, view);
 	glm_mat4_mul(projection, view, mvp);
+}
+
+static void moonwalk(ChristmasCast *cast, gfloat time, gfloat bounce)
+{
+	const gfloat run = 4.5f;
+	gfloat t = fmodf(time, 36) - 9;
+	gfloat enter = glm_smoothstep(-0.85f, 0, t);
+	gfloat turn = glm_smoothstep(run, run + 0.7f, t);
+	gfloat leave = glm_smoothstep(2 * run + 0.7f, 2 * run + 1.55f, t);
+	gfloat distance = CLAMP(t / run, 0, 1) -
+		CLAMP((t - run - 0.7f) / run, 0, 1);
+	gfloat yaw = 0.45f + 2.33f * enter - 2.64f * turn + 0.31f * leave;
+	gfloat walk = enter - leave;
+	gfloat phase = 9 * (t < run ? distance : 1 - distance) * G_PI * 2;
+	mat4 root;
+
+	glm_vec3_copy((vec3) { 4.52f - 5.46f * distance, 0,
+				1.64f + 0.69f * walk }, cast->dancer);
+	glm_translate_make(root, cast->dancer);
+	glm_rotate_y(root, yaw, root);
+	glm_translate(root, (vec3) { -4.27f, 0, -1.69f });
+	glm_translate_to(root, (vec3) { 0, bounce + 0.026f * walk * fabsf(sinf(phase)), 0 },
+			 cast->elf_b);
+	glm_rotate_at(cast->elf_b, (vec3) { 4.27f, 0.45f, 1.69f },
+		      0.065f * sinf(time * 4) - 0.12f * walk, (vec3) { 0, 0, 1 });
+
+	for (guint i = 0; i < 2; i++)
+	{
+		gfloat sign = i ? -1 : 1;
+		gfloat lift = walk * glm_smoothstep(0, 0.5f, sign * sinf(phase));
+		gfloat slide = sign * walk * 0.16f * asinf(cosf(phase)) / G_PI_2;
+		vec3 toe = { 4.08f, 0.055f, 1.69f };
+		vec3 ankle = { 4.27f, 0.14f, 1.69f }, moved;
+		mat4 shoe, sock = GLM_MAT4_IDENTITY_INIT;
+
+		glm_translate_make(shoe, (vec3) { slide, 0, 0 });
+		glm_rotate_at(shoe, toe, 0.52f * lift, (vec3) { 0, 0, 1 });
+		glm_mat4_mul(root, shoe, cast->step[i]);
+		glm_mat4_mulv3(shoe, ankle, 1, moved);
+		/* Shear the striped stocking between its fixed hip and moving boot. */
+		sock[1][0] = (ankle[0] - moved[0]) / 0.31f;
+		sock[1][1] = (0.45f + bounce - moved[1]) / 0.31f;
+		sock[3][0] = -0.45f * sock[1][0];
+		sock[3][1] = 0.45f * (1 - sock[1][1]) + bounce;
+		glm_mat4_mul(root, sock, cast->sock[i]);
+	}
+}
+
+void christmas_pose(ChristmasCast *cast, const ChristmasAudioAnalysis *audio)
+{
+	gfloat t = audio->time;
+	gfloat sway = sinf(t * 2.6f);
+	gfloat beat = audio->beat_surge;
+	gfloat scratch = sinf(t * 5.6f + 1.4f * beat);
+	vec3 shoulder = { 2.93f, 1.93f, -0.66f };
+	vec3 elbow = { 2.43f, 1.81f, -0.48f };
+
+	glm_translate_make(cast->coat, (vec3) { 0, -0.039f * beat, 0 });
+	glm_rotate_at(cast->coat, (vec3) { 3.47f, 1.25f, -0.68f },
+		      -0.074f * sway, (vec3) { 0, 0, 1 });
+	glm_rotate_at(cast->coat, (vec3) { 3.47f, 1.78f, -0.68f },
+		      0.095f * sinf(t * 1.7f), (vec3) { 0, 1, 0 });
+	glm_mat4_copy(cast->coat, cast->face);
+	glm_rotate_at(cast->face, (vec3) { 3.47f, 2.5f, -0.6f },
+		      0.13f * beat + 0.035f * sinf(t * 4), (vec3) { 1, 0, 0 });
+	glm_mat4_copy(cast->coat, cast->sleeve);
+	glm_rotate_at(cast->sleeve, shoulder, 0.16f * scratch, (vec3) { 0, 1, 0 });
+	glm_mat4_copy(cast->sleeve, cast->scratch);
+	glm_rotate_at(cast->scratch, elbow, -0.36f * scratch, (vec3) { 0, 1, 0 });
+	/* Keep the palm on the platter as the shoulder rocks. */
+	vec3 palm;
+	glm_mat4_mulv3(cast->scratch, (vec3) { 2.75f, 1.56f, 0.06f }, 1, palm);
+	glm_rotate_at(cast->scratch, elbow, (palm[1] - 1.56f) * 1.65f,
+		      (vec3) { 1, 0, 0 });
+
+	glm_translate_make(cast->boot_a, (vec3) { 0.14f, 0, -0.68f });
+	glm_rotate_at(cast->boot_a, (vec3) { 1.68f, 0, 1.78f },
+		      -0.43f + 0.14f * sway, (vec3) { 0, 1, 0 });
+	glm_translate_to(cast->boot_a, (vec3) { 0, 0.055f * beat, 0 }, cast->elf_a);
+	glm_rotate_at(cast->elf_a, (vec3) { 1.68f, 0.45f, 1.78f },
+		      0.11f * sinf(t * 3.6f), (vec3) { 0, 0, 1 });
+	moonwalk(cast, t, 0.038f * beat);
+}
+
+static void aim_spot(ChristmasEffects *effects, guint index, gfloat dt,
+		     const ChristmasAudioAnalysis *audio)
+{
+	ChristmasSpot *spot = &effects->spots[index];
+	gfloat t = effects->sweep;
+	gfloat side = index < 2 ? -1 : 1;
+	gfloat phase = t * 1.36f + index * 2.1f;
+	gfloat swing = sinf(phase);
+	guint cue = (audio->beat_count / 8) % 4;
+	gfloat x = 1.85f + 3.4f * swing;
+	gfloat z = 1.5f + 1.2f * cosf(phase * 0.72f);
+	gfloat response = 4;
+	vec3 direction, across, toward_eye;
+
+	if (!audio->idle && cue == 1)
+		x = 1.85f - side * (2.05f + 1.65f * swing);
+	else if (!audio->idle && cue == 2)
+	{
+		x = 1.85f + 2.5f * sinf(t);
+		z = 1.85f;
+	}
+	else if (!audio->idle && cue == 3)
+	{
+		x = 1.85f + ((audio->beat_count + index) % 2 ? 3.1f : -3.1f);
+		response = 18;
+	}
+	glm_vec3_lerp(spot->target, (vec3) { x, 0.018f, z },
+		      1 - expf(-dt * response), spot->target);
+	glm_vec3_sub(spot->target, spot->pivot, direction);
+	glm_vec3_normalize(direction);
+	glm_rotate_atm(spot->yoke, spot->pivot, atan2f(direction[0], direction[2]),
+		       (vec3) { 0, 1, 0 });
+	glm_mat4_copy(spot->yoke, spot->head);
+	glm_rotate_at(spot->head, spot->pivot, -acosf(-direction[1]), (vec3) { 1, 0, 0 });
+	glm_vec3_scale(direction, 0.26f, spot->lens);
+	glm_vec3_add(spot->pivot, spot->lens, spot->lens);
+	spot->power = 0.42f + 0.17f * swing + 0.52f * audio->energy +
+		0.47f * audio->beat_surge;
+	if (effects->strobe && cue == 3 && audio->beat_count % 4 == 0 && audio->beat > 0.73f)
+		spot->power += 0.75f;
+
+	glm_vec3_sub(spot->target, spot->lens, direction);
+	glm_vec3_sub(eye, spot->lens, toward_eye);
+	glm_vec3_crossn(direction, toward_eye, across);
+	glm_mat4_identity(spot->beam);
+	glm_vec3_scale(across, 0.79f, spot->beam[0]);
+	glm_vec3_scale(direction, 0.5f, spot->beam[1]);
+	glm_vec3_center(spot->lens, spot->target, spot->beam[3]);
+	glm_translate_make(spot->footprint, spot->target);
+	glm_rotate_x(spot->footprint, G_PI_2, spot->footprint);
+	glm_scale(spot->footprint, (vec3) { 1.18f, 0.91f, 1 });
 }
 
 void christmas_pipe_update(ChristmasPipe *pose, gboolean enabled,
@@ -94,6 +230,21 @@ void christmas_effects_init(ChristmasEffects *effects,
 	if (!effects)
 		return;
 	memset(effects, 0, sizeof (*effects));
+	static const gchar *names[] = { "LaserLeft", "Rig1", "Rig2", "LaserRight" };
+	static const vec3 colors[] = {
+		{ 0.025f, 0.72f, 1 }, { 1, 0.08f, 0.48f },
+		{ 0.25f, 0.32f, 1 }, { 1, 0.12f, 0.34f }
+	};
+	for (i = 0; i < CHRISTMAS_HEADS && model; i++)
+	{
+		const ChristmasAnchor *anchor = christmas_model_find_anchor(model, names[i]);
+		ChristmasSpot *spot = &effects->spots[i];
+
+		if (anchor)
+			memcpy(spot->pivot, anchor->translation, sizeof (vec3));
+		memcpy(spot->color, colors[i], sizeof (vec3));
+		glm_vec3_copy((vec3) { 5.2f - i * 2.22f, 0.018f, 1.7f }, spot->target);
+	}
 	if (model)
 	{
 		for (i = 0; i < model->anchor_count; i++)
@@ -175,11 +326,16 @@ void christmas_effects_update(ChristmasEffects *effects,
 			      const ChristmasAudioAnalysis *animation)
 {
 	guint i;
-	gfloat time;
+	gfloat time, dt;
 
 	if (!effects || !animation)
 		return;
 	time = animation->time;
+	dt = CLAMP(animation->time - effects->last_time, 0, 0.25);
+	effects->sweep += dt * (0.58f + animation->energy + 1.25f * animation->beat_surge);
+	for (i = 0; i < CHRISTMAS_HEADS; i++)
+		aim_spot(effects, i, dt, animation);
+	effects->last_time = animation->time;
 	for (i = 0; i < effects->snowflake_count; i++)
 	{
 		const ChristmasSnowflake *flake = &effects->snowflakes[i];

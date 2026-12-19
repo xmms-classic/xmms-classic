@@ -12,6 +12,24 @@
 #include "gltf_loader.h"
 #include <cglm/cglm.h>
 
+#define CHRISTMAS_HEADS 4
+
+typedef struct
+{
+	vec3 pivot, lens, target, color;
+	mat4 yoke, head, beam, footprint;
+	gfloat power;
+} ChristmasSpot;
+
+typedef struct
+{
+	mat4 coat, face, sleeve, scratch;
+	mat4 elf_a, boot_a, elf_b, step[2], sock[2];
+	vec3 dancer;
+} ChristmasCast;
+
+void christmas_pose(ChristmasCast *cast, const ChristmasAudioAnalysis *audio);
+
 typedef struct
 {
 	mat4 matrix;
@@ -64,6 +82,10 @@ typedef struct
 	gfloat *snow_vertices;
 	ChristmasLight *lights;
 	guint light_count;
+	ChristmasSpot spots[CHRISTMAS_HEADS];
+	gboolean strobe;
+	gdouble sweep;
+	gdouble last_time;
 } ChristmasEffects;
 
 void christmas_effects_init(ChristmasEffects *effects,

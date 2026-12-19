@@ -994,15 +994,18 @@ Displays the oh-so-standard green-yellow-red spectrum bars. No configuration.
 
 ##### 3.6.5.4 Santa DJ Visualization
 
-Displays an animated 3D Santa DJ scene that reacts to the playing music. It
-runs as a vis host plugin through `xmms-vis`.
+Santa DJ runs in `xmms-vis`. The LED sign scrolls the current track from
+right to left. The desk shows the frequency spectrum, and the tree lights
+and ceiling spotlights react to the music.
 
-The configuration dialog groups its options into Scene and Fullscreen
-sections. In Scene, **Santa tobacco pipe** adds a smoking pipe. In Fullscreen,
-**Keep screen awake** is on by default. While the visualization is fullscreen
-it prevents the desktop's screen saver or screen blanking on Wayland and X11
-desktops that provide idle inhibition. Turning the option off saves the
-preference and releases the inhibition immediately.
+Under **Scene**, **Santa tobacco pipe** and **Strobe lights on strong beats**
+are on by default. Turn off the strobe option to keep the moving beams
+without the flashes.
+
+Under **Fullscreen**, **Keep screen awake** is on by default. In fullscreen
+it prevents the screen saver or screen blanking on Wayland and X11 desktops
+that support idle inhibition. Turning the option off saves the preference
+and releases the inhibition immediately.
 
 Use `F11` or `Alt+Enter` to toggle fullscreen and `Escape` to leave fullscreen.
 The plugin's About dialog also lists these shortcuts.

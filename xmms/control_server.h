@@ -44,6 +44,7 @@ typedef struct
 	gboolean (*vis_frame)(gpointer user_data,
 			      const XmmsCtrlVisRequest *request,
 			      XmmsCtrlVisFrame *frame);
+	guint16 (*vis_title)(guint16 revision, gchar *dest, gsize size);
 }
 XmmsCtrlBackend;
 

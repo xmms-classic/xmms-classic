@@ -13,6 +13,13 @@ gboolean vis_frame_poll(gint session, guint16 wants, guint16 pcm_channels,
 			guint16 freq_channels, XmmsCtrlVisFrame *frame)
 {
 	XmmsCtrlVisRequest request = { wants, pcm_channels, freq_channels, 0 };
+
+	return vis_frame_poll_title(session, &request, frame, NULL);
+}
+
+gboolean vis_frame_poll_title(gint session, XmmsCtrlVisRequest *request,
+			      XmmsCtrlVisFrame *frame, gchar **changed)
+{
 	ServerPktHeader header;
 	struct timeval timeout = {
 		FRAME_POLL_TIMEOUT_MS / 1000,
@@ -22,7 +29,9 @@ gboolean vis_frame_poll(gint session, guint16 wants, guint16 pcm_channels,
 	gint fd;
 	gboolean ok = FALSE;
 
-	if (!frame)
+	if (changed)
+		*changed = NULL;
+	if (!frame || !request)
 		return FALSE;
 	fd = xmms_connect_to_session_timeout(session, FRAME_POLL_TIMEOUT_MS);
 	if (fd == -1)
@@ -35,11 +44,21 @@ gboolean vis_frame_poll(gint session, guint16 wants, guint16 pcm_channels,
 		close(fd);
 		return FALSE;
 	}
-	if (xmms_ctrl_send_request(fd, CMD_VIS_FRAME, &request,
-				   sizeof (request)) &&
+	if (xmms_ctrl_send_request(fd, CMD_VIS_FRAME, request,
+				   sizeof (*request)) &&
 	    xmms_ctrl_recv_reply(fd, &header, &reply) &&
-	    header.data_length == sizeof (*frame))
+	    (header.data_length == sizeof (*frame) ||
+	     (request->title_revision && changed &&
+	      header.data_length == sizeof (XmmsCtrlVisTitleFrame))))
 	{
+		if (header.data_length == sizeof (XmmsCtrlVisTitleFrame))
+		{
+			XmmsCtrlVisTitleFrame *update = reply;
+
+			update->title[sizeof (update->title) - 1] = '\0';
+			*changed = g_utf8_make_valid(update->title, -1);
+			request->title_revision = update->title_revision;
+		}
 		memcpy(frame, reply, sizeof (*frame));
 		ok = TRUE;
 	}
