@@ -70,6 +70,11 @@ jobs:
     needs: [validate-release]
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    # The job runs inside the private ci-noble image, so the job token must be
+    # able to read the package before any step can log in.
+    permissions:
+      contents: read
+      packages: read
     strategy:
       fail-fast: false
       matrix:
@@ -87,6 +92,9 @@ jobs:
     container:
       image: ${{ matrix.image }}
       options: --security-opt seccomp=unconfined
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ github.token }}
     env:
       TARGET_ID: ${{ matrix.target_id }}
       TARGET_NAME: ${{ matrix.target_name }}
