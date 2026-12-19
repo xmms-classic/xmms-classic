@@ -1,0 +1,56 @@
+name: CI image
+
+# Builds and pushes the pinned gates image to ghcr. The image digest is then
+# pinned by hand in release-gates.yml and release-linux-packages.yml; the
+# Dockerfile documents the rebuild procedure.
+
+on:
+  push:
+    branches: [main]
+    paths: [ci/Dockerfile]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    name: Build and push ci-noble image
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out the image definition
+        # actions/checkout v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Log in to ghcr.io
+        run: |
+          set -eu
+          printf '%s' "${{ github.token }}" | docker login ghcr.io \
+            -u "${{ github.actor }}" --password-stdin
+
+      - name: Build the image
+        run: |
+          set -eu
+          docker build -f ci/Dockerfile \
+            -t ghcr.io/xmms-classic/xmms-classic/ci-noble:latest .
+
+      - name: Push the image
+        run: |
+          set -eu
+          docker push ghcr.io/xmms-classic/xmms-classic/ci-noble:latest
+
+      - name: Record the pinned digest
+        run: |
+          set -eu
+          digest=$(docker image inspect \
+            ghcr.io/xmms-classic/xmms-classic/ci-noble:latest \
+            --format '{{index .RepoDigests 0}}' | sed 's|.*@|@|')
+          {
+            echo "### Pinned image digest"
+            echo '```'
+            echo "ghcr.io/xmms-classic/xmms-classic/ci-noble@${digest}"
+            echo '```'
+            echo "digest=${digest}"
+          } >> "$GITHUB_STEP_SUMMARY"

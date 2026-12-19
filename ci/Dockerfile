@@ -1,0 +1,41 @@
+# CI image for XMMS Classic release gates: Ubuntu 24.04 pinned by digest with
+# every dependency the gates and the deb build need preinstalled.
+#
+# Rebuilds are deliberate. The apt archive moves under a frozen base digest,
+# so rebuilding the same Dockerfile yields a new image digest by design. After
+# rebuilding and pushing, update the pinned digest in:
+#   .github/workflows/release-gates.yml
+#   .github/workflows/release-linux-packages.yml (build-package job)
+FROM ubuntu@sha256:261d8cb462e9e7dba34577fd5e443220b1d9cc650157958bbab4523a5c5124e2
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends \
+      binutils \
+      build-essential \
+      ca-certificates \
+      cppcheck \
+      dbus-x11 \
+      debhelper-compat \
+      dpkg-dev \
+      file \
+      gettext \
+      libasound2-dev \
+      libegl-dev \
+      libgl-dev \
+      libgtk-4-dev \
+      libmikmod-dev \
+      libsm-dev \
+      libvorbis-dev \
+      libwayland-dev \
+      libxtst-dev \
+      libxxf86vm-dev \
+      lintian \
+      pkg-config \
+      x11-utils \
+      xauth \
+      xfonts-base \
+      xvfb \
+      zlib1g-dev \
+ && rm -rf /var/lib/apt/lists/*
