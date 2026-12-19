@@ -17,6 +17,25 @@ player, equalizer and playlist editor open.
 - **SHA-256:**
   `c75fad2fcaf917eecf68d722b0c12140b3901ef7cfe92f6056586a72ab384e04`
 
+## `santa-dj.gif`
+
+Recording of the Santa DJ Visualization plugin playing in XMMS Classic: the
+plugin's holiday DJ scene with spectrum analyzer, beside the equalizer and
+playlist editor windows.
+
+- **Author:** Tuomo Tuunanen
+- **Source:** Original recording created for this fork
+- **License:** [GNU General Public License version 2 or later](../../COPYING)
+  (`GPL-2.0-or-later`)
+- **Recorded:** 19 December 2026
+- **Original capture:** `2026-12-19 11-29-36.mp4`, 3840×2160, 30 fps,
+  42 seconds; held outside the repository
+- **Modifications:** Converted to GIF with ffmpeg: seconds 5 to 13, cropped to
+  3444×1930 at offset 232,10, scaled to 720×404 with Lanczos resampling, 20 fps,
+  144-colour palette, Bayer dither
+- **SHA-256:**
+  `e000ca636585d87bdccd70641eed24e4a36e129819285a969face29c03e01318`
+
 ## `xmms.png`
 
 Screenshot of the classic XMMS interface.
