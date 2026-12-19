@@ -22,6 +22,8 @@ static void record_inhibit(VisMockService *service, guint32 cookie)
 	g_atomic_int_inc(&service->inhibit_calls);
 }
 
+static const GDBusInterfaceVTable mock_vtable;
+
 static void record_uninhibit(VisMockService *service, guint32 cookie)
 {
 	g_atomic_int_set(&service->last_cookie, (gint) cookie);
@@ -82,8 +84,9 @@ static gboolean emit_portal_response(gpointer data)
 	GError *error = NULL;
 
 	g_variant_dict_init(&results, NULL);
-	g_variant_dict_insert(&results, "session_handle", "s",
-			      PORTAL_SESSION_PATH);
+	if (service->kind != VIS_MOCK_PORTAL_NO_SESSION)
+		g_variant_dict_insert(&results, "session_handle", "s",
+				      PORTAL_SESSION_PATH);
 	if (!g_dbus_connection_emit_signal(
 		    service->connection, NULL, service->portal_request_path,
 		    "org.freedesktop.portal.Request", "Response",
@@ -110,22 +113,36 @@ static void handle_portal_inhibit(VisMockService *service,
 	gchar *request_path;
 	GSource *source;
 
-	g_variant_get(parameters, "(&s@a{sv})", &parent, &options);
+	g_variant_get(parameters, "(&su@a{sv})", &parent, &flags, &options);
 	(void) parent;
+	g_assert_cmpuint(flags, ==, PORTAL_INHIBIT_IDLE);
 	if (!g_variant_lookup(options, "handle_token", "&s", &token))
 		token = NULL;
-	g_assert_true(g_variant_lookup(options, "flags", "u", &flags));
-	g_assert_cmpuint(flags, ==, PORTAL_INHIBIT_IDLE);
 	request_path = portal_request_path_for(
 		g_dbus_method_invocation_get_sender(invocation), token);
+	if (g_strcmp0(service->portal_request_path, request_path) != 0)
+	{
+		if (service->request_reg_id)
+			g_dbus_connection_unregister_object(
+				service->connection, service->request_reg_id);
+		service->request_reg_id = g_dbus_connection_register_object(
+			service->connection, request_path,
+			service->request_info->interfaces[0], &mock_vtable,
+			service, NULL, NULL);
+		g_assert_cmpuint(service->request_reg_id, !=, 0);
+	}
 	g_variant_unref(options);
 	g_free(service->portal_request_path);
 	service->portal_request_path = request_path;
 	record_inhibit(service, 1);
-	source = g_timeout_source_new(10);
-	g_source_set_callback(source, emit_portal_response, service, NULL);
-	g_source_attach(source, service->context);
-	g_source_unref(source);
+	if (service->kind != VIS_MOCK_PORTAL_SILENT)
+	{
+		source = g_timeout_source_new(10);
+		g_source_set_callback(source, emit_portal_response, service,
+				      NULL);
+		g_source_attach(source, service->context);
+		g_source_unref(source);
+	}
 	g_dbus_method_invocation_return_value(
 		invocation, g_variant_new("(o)", request_path));
 }
@@ -148,7 +165,8 @@ static void mock_method_call(GDBusConnection *connection, const gchar *sender,
 	(void) sender;
 	(void) object_path;
 	(void) interface_name;
-	if (service->kind == VIS_MOCK_PORTAL)
+	if (service->kind != VIS_MOCK_SCREENSAVER &&
+	    service->kind != VIS_MOCK_GNOME)
 	{
 		if (g_strcmp0(method_name, "Inhibit") == 0)
 		{
@@ -240,6 +258,7 @@ static gboolean register_mock_object(VisMockService *service,
 			"<node><interface name='%s'>"
 			"<method name='Inhibit'>"
 			"<arg type='s' direction='in'/>"
+			"<arg type='u' direction='in'/>"
 			"<arg type='a{sv}' direction='in'/>"
 			"<arg type='o' direction='out'/>"
 			"</method></interface></node>",
@@ -347,6 +366,12 @@ static gpointer mock_service_thread(gpointer data)
 					  "org.freedesktop.portal.Session",
 					  &session_info))
 			goto done;
+		service->request_info = g_dbus_node_info_new_for_xml(
+			"<node><interface name='org.freedesktop.portal.Request'>"
+			"<method name='Close'/>"
+			"</interface></node>",
+			NULL);
+		g_assert_nonnull(service->request_info);
 	}
 	service->loop = g_main_loop_new(service->context, FALSE);
 	g_mutex_lock(&service->ready_lock);
@@ -361,6 +386,7 @@ done:
 		g_dbus_node_info_unref(info);
 	if (session_info)
 		g_dbus_node_info_unref(session_info);
+	g_clear_pointer(&service->request_info, g_dbus_node_info_unref);
 	if (service->connection)
 	{
 		g_dbus_connection_close_sync(service->connection, NULL, NULL);
