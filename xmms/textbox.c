@@ -321,23 +321,23 @@ static void textbox_handle_special_char(char c, int *x, int *y)
 			*x = 150;
 			*y = 6;
 			break;
-		case 'å':
-		case 'Å':
+		case '\xe5':
+		case '\xc5':
 			*x = 0;
 			*y = 12;
 			break;
-		case 'ö':
-		case 'Ö':
+		case '\xf6':
+		case '\xd6':
 			*x = 5;
 			*y = 12;
 			break;
-		case 'ä':
-		case 'Ä':
+		case '\xe4':
+		case '\xc4':
 			*x = 10;
 			*y = 12;
 			break;
-		case 'ü':
-		case 'Ü':
+		case '\xfc':
+		case '\xdc':
 			*x = 100;
 			*y = 0;
 			break;

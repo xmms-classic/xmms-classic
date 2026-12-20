@@ -1,9 +1,9 @@
-Tue Dec 26 17:30:16 EET 2006  Matti Hämäläinen <ccr@tnsp.org>
+Tue Dec 26 17:30:16 EET 2006  Matti HÃ¤mÃ¤lÃ¤inen <ccr@tnsp.org>
 
 	* pt_BR.po, bg.po, sl.po: Removed traces of titlestring
 	conditionals.
 
-Tue Dec 26 17:04:20 EET 2006  Matti Hämäläinen <ccr@tnsp.org>
+Tue Dec 26 17:04:20 EET 2006  Matti HÃ¤mÃ¤lÃ¤inen <ccr@tnsp.org>
 
 	* fi.po: Updated translation.
 
@@ -30,12 +30,12 @@ Wed Mar 16 01:13:26 BRT 2005  Juan Carlos C. y Castro <jcastro@vialink.com.br>
 
 	* pt_BR.po: Updated translation.
 
-Sun Jan 30 23:33:00 CET 2005  Håvard Kvålen  <havardk@xmms.org>
+Sun Jan 30 23:33:00 CET 2005  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* pl.po: Updated translation by 
 	Bartosz Kosiorek <gang65@poczta.onet.pl>
 
-Mon Oct 25 22:12:58 CEST 2004  Håvard Kvålen  <havardk@xmms.org>
+Mon Oct 25 22:12:58 CEST 2004  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* en_GB.po: New translation by 
 	Matthew Williams <xmms@madskills.org.uk>.
@@ -44,15 +44,15 @@ Fri Jul 30 14:44:35 BRT 2004  Juan Carlos C. y Castro <jcastro@vialink.com.br>
 
 	* pt_BR.po: Updated translation.
 
-Mon Apr 19 21:22:17 CEST 2004  Håvard Kvålen  <havardk@xmms.org>
+Mon Apr 19 21:22:17 CEST 2004  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* sl.po: Updated translation by Matjaz Horvat <matjaz@owca.info>
 
-Mon Apr 12 23:43:09 CEST 2004  Håvard Kvålen  <havardk@xmms.org>
+Mon Apr 12 23:43:09 CEST 2004  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* sk.po: Fixed an error.
 
-Tue Mar 23 22:14:22 CET 2004  Håvard Kvålen  <havardk@xmms.org>
+Tue Mar 23 22:14:22 CET 2004  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* sk.po: Updated translation by Peter Cernak <pcernak@naex.sk>
 
@@ -68,7 +68,7 @@ Sat Mar 13 16:13:13 BRT 2004  Juan Carlos C. y Castro <jcastro@vialink.com.br>
 
 	* pt_BR.po: Updated translation.
 
-Sat Mar  6 03:59:33 CET 2004  Håvard Kvålen  <havardk@xmms.org>
+Sat Mar  6 03:59:33 CET 2004  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* sk.po: Updated translation by Peter Cernak <pcernak@naex.sk>
 
@@ -76,7 +76,7 @@ Fri Feb 27 23:40:32 BRT 2004  Juan Carlos C. y Castro <jcastro@vialink.com.br>
 
 	* pt_BR.po: Updated translation.
 
-Thu Feb 19 23:37:21 CET 2004  Håvard Kvålen  <havardk@xmms.org>
+Thu Feb 19 23:37:21 CET 2004  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* mk.po: Updated translation by 
 	Aleksandar Savic <savica@mt.net.mk>
@@ -88,11 +88,11 @@ Thu Feb 12 23:00:15 BRST 2004 Juan Carlos C. y Castro <jcastro@vialink.com.br>
 
 	* pt_BR.po: Updated translation.
 
-Wed Jan 28 20:15:57 CET 2004  Håvard Kvålen  <havardk@xmms.org>
+Wed Jan 28 20:15:57 CET 2004  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* nl.po: Updated translation by Bart Coppens <bart@bartcoppens.be>
 
-Tue Jan 27 20:07:54 CET 2004  Håvard Kvålen  <havardk@xmms.org>
+Tue Jan 27 20:07:54 CET 2004  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* LINGUAS, uz@Cyrl.po: uz@Cyrl removed.
 
@@ -120,7 +120,7 @@ Tue Jan 27 20:07:54 CET 2004  Håvard Kvålen  <havardk@xmms.org>
 
 	* fr.po: Small update by Eric Piel <eric.piel@tremplin-utc.net>
 
-Tue Jan 20 17:10:50 CET 2004  Håvard Kvålen  <havardk@xmms.org>
+Tue Jan 20 17:10:50 CET 2004  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* zh_TW.po: Updated translation by 
 	Chun-Chung Chen <cjj@u.washington.edu>
@@ -135,11 +135,11 @@ Tue Jan 20 17:10:50 CET 2004  Håvard Kvålen  <havardk@xmms.org>
 	* be.po: Updated translation by
 	Smaliakou Zmicier <damaviku@pisem.net>
 
-Mon Jan 19 17:40:23 CET 2004  Håvard Kvålen  <havardk@xmms.org>
+Mon Jan 19 17:40:23 CET 2004  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* cy.po: Fix a couple of errors in c-format strings.
 
-Mon Jan 19 00:34:09 CET 2004  Håvard Kvålen  <havardk@xmms.org>
+Mon Jan 19 00:34:09 CET 2004  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* ko.po: Updated translation by Nam SungHyun <namsh@kldp.org>
 
@@ -164,7 +164,7 @@ Sat Jan 17 01:22:23 CET 2004  Thomas Nilsson <thomas@xmms.org>
 
 	* *.po: Updated year and fixed 4Front's name.
 
-Sat Jan 17 00:16:18 CET 2004  Håvard Kvålen  <havardk@xmms.org>
+Sat Jan 17 00:16:18 CET 2004  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* en.po: Updated.
 
@@ -178,7 +178,7 @@ Fri Nov  7 20:37:00 BRDT 2003 Juan Carlos C. y Castro <jcastro@vialink.com.br>
 
 	* pt_BR.po: Updated translation.
 
-Fri Nov  7 00:42:13 CET 2003  Håvard Kvålen  <havardk@xmms.org>
+Fri Nov  7 00:42:13 CET 2003  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* en.po: Updated.
 
@@ -186,28 +186,28 @@ Thu Sep 11 17:23:56 CEST 2003  Matthieu Sozeau  <mattam@altern.org>
 
 	* fr.po: Fix translation for ALSA about dialog.
 
-Tue Sep  9 22:20:41 CEST 2003  Håvard Kvålen  <havardk@xmms.org>
+Tue Sep  9 22:20:41 CEST 2003  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* ko.po: Updated translation by Nam SungHyun <namsh@kldp.org>
 
-Sun Sep  7 21:10:12 CEST 2003  Håvard Kvålen  <havardk@xmms.org>
+Sun Sep  7 21:10:12 CEST 2003  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* LINGUAS: Add ms (Malay).
 
 	* ms.po: New translation by
 	Muhammad Najmi Ahmad Zabidi <mnajem@linuxmail.org>
 
-Thu Sep  4 22:09:36 CEST 2003  Håvard Kvålen  <havardk@xmms.org>
+Thu Sep  4 22:09:36 CEST 2003  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* *.po: Remove all old translation with 8-bit msgid to stop
 	gettext from complaining.
 
-Tue Sep  2 18:28:15 CEST 2003  Håvard Kvålen  <havardk@xmms.org>
+Tue Sep  2 18:28:15 CEST 2003  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* vi.po: Updated translation by 
 	Trinh Minh Thanh <tmthanh@yahoo.com>
 
-Tue Sep  2 01:00:56 CEST 2003  Håvard Kvålen  <havardk@xmms.org>
+Tue Sep  2 01:00:56 CEST 2003  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* LINGUAS: Added sr@Latn, rename zh_CN.GB2312 to zh_CN.
 
@@ -218,7 +218,7 @@ Tue Sep  2 01:00:56 CEST 2003  Håvard Kvålen  <havardk@xmms.org>
 	Trinh Minh Thanh <tmthanh@yahoo.com>
 
 	* tr.po: Updated translation by 
-	Ömer Fadýl USTA <omer_fad@hotmail.com>
+	Ã–mer FadÃ½l USTA <omer_fad@hotmail.com>
 
 	* th.po: Updated translation by 
 	Pramote Khuwijitjaru <kmote@hotmail.com>
@@ -237,7 +237,7 @@ Tue Sep  2 01:00:56 CEST 2003  Håvard Kvålen  <havardk@xmms.org>
 	Budi Rachmanto <rac@linux-mandrake.com>
 
 	* eu.po: Updated translation by 
-	Iñigo Salvador Azurmendi <xalba@euskalnet.net>
+	IÃ±igo Salvador Azurmendi <xalba@euskalnet.net>
 
 	* es.po: Updated translation by 
 	Fabian Mandelbaum <fabman@mandrakesoft.com>
@@ -253,7 +253,7 @@ Tue Sep  2 01:00:56 CEST 2003  Håvard Kvålen  <havardk@xmms.org>
 	* az.po: Updated translation by Metin Amiroff <metin@karegen.com>
 
 	* af.po: Updated translation by 
-	Schalk W. Cronjé <schalkc@ntaba.co.za>
+	Schalk W. CronjÃ© <schalkc@ntaba.co.za>
 
 	* sr.po: New variant of the Serbian tranlation by 
 	Tomislav Jankovic <tomaja@net.yu> and 
@@ -269,7 +269,7 @@ Tue Sep  2 01:00:56 CEST 2003  Håvard Kvålen  <havardk@xmms.org>
 
 	* no.po: Updated.
 
-Mon Sep  1 23:01:01 CEST 2003  Håvard Kvålen  <havardk@xmms.org>
+Mon Sep  1 23:01:01 CEST 2003  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* LINGUAS: Added bs (Bosnian), et (Estonian), fi (Finnish),
 	ka (Georgian), sq (Albanian), and uz (Uzbek).
@@ -302,7 +302,7 @@ Mon Sep  1 23:01:01 CEST 2003  Håvard Kvålen  <havardk@xmms.org>
 	* be.po: Updated translation by 
 	Smaliakou Zmicer <damaviku@pisem.net>
 
-Tue Aug 19 12:44:59 CEST 2003  Håvard Kvålen  <havardk@xmms.org>
+Tue Aug 19 12:44:59 CEST 2003  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* sv.po: Updated translation by 
 	Christian Rose <menthos@menthos.com>
@@ -312,7 +312,7 @@ Tue Aug 19 12:44:59 CEST 2003  Håvard Kvålen  <havardk@xmms.org>
 	* pt_BR.po: Updated translation by 
 	Juan Carlos Castro y Castro <jcastro@vialink.com.br>
 
-Fri Aug 15 13:16:10 CEST 2003  Håvard Kvålen  <havardk@xmms.org>
+Fri Aug 15 13:16:10 CEST 2003  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* el.po: Updated translation by Thanos Kyritsis <djart@hellug.gr>
 
@@ -324,7 +324,7 @@ Fri Aug 15 13:16:10 CEST 2003  Håvard Kvålen  <havardk@xmms.org>
 	* ru.po: Updated translation by 
 	Alexandr Kovalenko <never@nevermind.kiev.ua>
 
-Tue Aug 12 22:14:42 CEST 2003  Håvard Kvålen  <havardk@xmms.org>
+Tue Aug 12 22:14:42 CEST 2003  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* zh_TW.po: Updated translation by 
 	Chun-Chung Chen <cjj@u.washington.edu>
@@ -342,28 +342,28 @@ Tue Aug 12 22:14:42 CEST 2003  Håvard Kvålen  <havardk@xmms.org>
 	* ca.po: Updated translation by 
 	Jordi Mallach <jordi@sindominio.net>
 
-Sat Aug  9 20:16:14 CEST 2003  Håvard Kvålen  <havardk@xmms.org>
+Sat Aug  9 20:16:14 CEST 2003  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* *.po: Ran "make update-po".
 
-Fri Aug  8 17:12:10 CEST 2003  Håvard Kvålen  <havardk@xmms.org>
+Fri Aug  8 17:12:10 CEST 2003  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* sl.po: New translation by Tadej Panjtar <panjtar@email.si>
 
 	* LINGUAS: Add "sl" (Slovenian).
 
-Wed Jul 16 01:41:20 CEST 2003  Håvard Kvålen  <havardk@xmms.org>
+Wed Jul 16 01:41:20 CEST 2003  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* no.po: Updated.
 
-Mon Jul 14 00:34:06 CEST 2003  Håvard Kvålen  <havardk@xmms.org>
+Mon Jul 14 00:34:06 CEST 2003  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* en.po: New "translation".  The only things that are translated
 	are non-ascii characters.
 
 	* LINGUAS: Add "en".
 
-Sat Jul  5 02:18:03 CEST 2003  Håvard Kvålen  <havardk@xmms.org>
+Sat Jul  5 02:18:03 CEST 2003  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* LINGUAS: Add Belarusian (be) and Welsh (cy).
 
@@ -377,11 +377,11 @@ Sat Jul  5 02:18:03 CEST 2003  Håvard Kvålen  <havardk@xmms.org>
 	* uk.po: Updated translation by 
 	Dmytro Koval'ov <kov@tokyo.email.ne.jp>
 
-Tue Jan  7 23:43:10 CET 2003  Håvard Kvålen  <havardk@xmms.org>
+Tue Jan  7 23:43:10 CET 2003  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* ja.po: Updated translation by Hiroshi Takekawa <sian@big.or.jp>.
 
-Wed Dec 11 23:17:10 CET 2002  Håvard Kvålen  <havardk@xmms.org>
+Wed Dec 11 23:17:10 CET 2002  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* zh_TW.po: Updated translation by 
 	Chun-Chung Chen <cjj@u.washington.edu>
@@ -390,16 +390,16 @@ Fri Nov 22 22:10:48 BRST 2002 Juan Carlos C. y Castro <jcastro@vialink.com.br>
 
 	* pt_BR.po: Updated translation.
 
-Sun Oct 27 20:17:45 CET 2002  Håvard Kvålen  <havardk@xmms.org>
+Sun Oct 27 20:17:45 CET 2002  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* ca.po: Updated translation by 
 	Albert Astals Cid <astals11@terra.es>
 
-	* ro.po: Updated translation by Miºu Moldovan <dumol@go.ro>
+	* ro.po: Updated translation by MiÂºu Moldovan <dumol@go.ro>
 
 	* no.po: Updated translation.
 
-Wed Sep 11 11:25:37 CEST 2002  Håvard Kvålen  <havardk@xmms.org>
+Wed Sep 11 11:25:37 CEST 2002  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* nl.po: Fixed two errors that new gettext's would abort on.
 
@@ -411,7 +411,7 @@ Tue Jul 30 23:04:05 BRT 2002 Juan Carlos C. y Castro <jcastro@vialink.com.br>
 
 	* pt_BR.po: Updated translation.
 
-Mon Jul 29 12:56:24 CEST 2002  Håvard Kvålen  <havardk@xmms.org>
+Mon Jul 29 12:56:24 CEST 2002  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* ru.po: Updated translation by 
 	Alexandr P. Kovalenko <never@nevermind.kiev.ua>
@@ -422,21 +422,21 @@ Tue May 21 02:09:36 BRT 2002 Juan Carlos C. y Castro <jcastro@vialink.com.br>
 
 	* pt_BR.po: Updated translation.
 
-Sun May 12 17:41:35 CEST 2002  Håvard Kvålen  <havardk@xmms.org>
+Sun May 12 17:41:35 CEST 2002  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* mk.po: New translation by Stojcev Darko <atom1c@linux.net.mk>
 
-Mon May  6 16:50:28 CEST 2002  Håvard Kvålen  <havardk@xmms.org>
+Mon May  6 16:50:28 CEST 2002  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* no.po: Updated translation by 
 	Terje Bjerkelia <terje@bjerkelia.com>
 
-Wed Apr 10 15:19:22 CEST 2002  Håvard Kvålen  <havardk@xmms.org>
+Wed Apr 10 15:19:22 CEST 2002  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* ru.po: Updated translation by 
 	Alexandr P. Kovalenko <never@nevermind.kiev.ua>
 
-Tue Mar 26 15:20:20 CET 2002  Håvard Kvålen  <havardk@xmms.org>
+Tue Mar 26 15:20:20 CET 2002  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* cs.po: One string updated.
 	Patch by Martin Macok <martin.macok@underground.cz>
@@ -445,7 +445,7 @@ Tue Mar 26 15:20:20 CET 2002  Håvard Kvålen  <havardk@xmms.org>
 
 	* sv.po: Changed Swedish translation.
 
-Tue Mar  5 15:47:41 CET 2002  Håvard Kvålen  <havardk@xmms.org>
+Tue Mar  5 15:47:41 CET 2002  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* es.po: Updated translation by 
 	Jordi Mallach <jordi@sindominio.net>
@@ -462,7 +462,7 @@ Mon Feb 11 13:08:44 CET 2002  Thomas Nilsson <thomas@xmms.org>
 
 	* *.po: Updated copyright year.
 
-Fri Jan 25 18:48:08 CET 2002  Håvard Kvålen  <havardk@xmms.org>
+Fri Jan 25 18:48:08 CET 2002  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* ru.po: Updated translation by 
 	Alexandr P. Kovalenko <never@nevermind.kiev.ua>
@@ -471,16 +471,16 @@ Thu Jan 24 19:48:47 BRST 2002 Juan Carlos C. y Castro <jcastro@vialink.com.br>
 
 	* pt_BR.po: Updated translation.
 
-Sun Jan 20 21:35:24 CET 2002  Håvard Kvålen  <havardk@xmms.org>
+Sun Jan 20 21:35:24 CET 2002  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* ru.po: Updated translation by 
 	Alexandr P. Kovalenko <never@nevermind.kiev.ua>
 
-2002-01-04  Håvard Kvålen  <havardk@xmms.org>
+2002-01-04  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* no.po: Updated.
 
-Sat Dec 29 19:36:18 CET 2001  Håvard Kvålen  <havardk@xmms.org>
+Sat Dec 29 19:36:18 CET 2001  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* fr.po: Updated translation by 
 	Arnaud Boissinot <arnaud.boissinot@wanadoo.fr>
@@ -490,15 +490,15 @@ Sat Dec 29 19:36:18 CET 2001  Håvard Kvålen  <havardk@xmms.org>
 	* POTFILES.in: Sorted.
 	* sv.po: Updated Swedish translation.
 
-Fri Dec 14 22:36:08 CET 2001  Håvard Kvålen  <havardk@xmms.org>
+Fri Dec 14 22:36:08 CET 2001  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* ro.po: Updated translation by 
-	Miºu Moldovan <dumol@go.ro>
+	MiÂºu Moldovan <dumol@go.ro>
 
 	* az.po: Updated translation by 
 	Vasif Cabbarli <azerb_linux@hotmail.com>
 
-Tue Dec 11 23:44:35 CET 2001  Håvard Kvålen  <havardk@xmms.org>
+Tue Dec 11 23:44:35 CET 2001  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* uk.po: Updated translation by Dmytro Koval'ov
 
@@ -506,10 +506,10 @@ Tue Dec 11 23:44:35 CET 2001  Håvard Kvålen  <havardk@xmms.org>
 	Colin Marquardt <colin@marquardt-home.de>
 
 	* ro.po: Updated translation by 
-	Miºu Moldovan <dumol@go.ro>
+	MiÂºu Moldovan <dumol@go.ro>
 
 	* tr.po: Updated translation by 
-	Ömer Fadýl USTA <omer_fad@hotmail.com>
+	Ã–mer FadÃ½l USTA <omer_fad@hotmail.com>
 
 	* cs.po: Updated translation by 
 	Radek Vybiral <Radek.Vybiral@vsb.cz>
@@ -523,7 +523,7 @@ Sat Dec  8 12:08:22 BRST 2001 Juan Carlos C. y Castro <jcastro@vialink.com.br>
 
 	* pt_BR.po: Fixed inconsistencies in menu translation.
 
-Sat Dec  8 12:11:58 CET 2001  Håvard Kvålen  <havardk@xmms.org>
+Sat Dec  8 12:11:58 CET 2001  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* ja.po: Updated translation by 
 	Hiroshi Takekawa <takekawa@sr3.t.u-tokyo.ac.jp>
@@ -550,7 +550,7 @@ Sat Dec  8 12:11:58 CET 2001  Håvard Kvålen  <havardk@xmms.org>
 	Arnaud Boissinot <arnaud.boissinot@wanadoo.fr>
 
 	* gl.po: Updated translation by 
-	Alberto García <berto@gpul.org>
+	Alberto GarcÃ­a <berto@gpul.org>
 
 	* nn.po: Updated translation by 
 	Roy-Magne Mo <rmo@sunnmore.net>
@@ -575,12 +575,12 @@ Thu Nov 15 22:06:11 BRST 2001 Juan Carlos C. y Castro <jcastro@vialink.com.br>
 
 	* pt_BR.po: Updated translation.
 
-Wed Nov 14 00:02:51 CET 2001  Håvard Kvålen  <havardk@xmms.org>
+Wed Nov 14 00:02:51 CET 2001  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* ja.po: Updated translation by 
 	Hiroshi Takekawa <takekawa@sr3.t.u-tokyo.ac.jp>
 
-Mon Nov 12 22:44:20 CET 2001  Håvard Kvålen  <havardk@xmms.org>
+Mon Nov 12 22:44:20 CET 2001  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* sv.po: Updated translation by 
 	Christian Rose <menthos@menthos.com>
@@ -589,7 +589,7 @@ Sat Nov 10 22:11:37 BRST 2001 Juan Carlos C. y Castro <jcastro@vialink.com.br>
 
 	* pt_BR.po: Updated translation.
 
-Sat Nov 10 18:46:14 CET 2001  Håvard Kvålen  <havardk@xmms.org>
+Sat Nov 10 18:46:14 CET 2001  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* sv.po: Updated translation by 
 	Christian Rose <menthos@menthos.com>
@@ -597,7 +597,7 @@ Sat Nov 10 18:46:14 CET 2001  Håvard Kvålen  <havardk@xmms.org>
 	* pl.po: Updated translation by 
 	GNOME PL Team <translators@gnome.pl>
 
-Wed Nov  7 01:26:26 CET 2001  Håvard Kvålen  <havardk@xmms.org>
+Wed Nov  7 01:26:26 CET 2001  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* th.po: New translation by 
 	Supphachoke Suntiwichaya <webmaster@mrchoke.f2s.com>
@@ -606,17 +606,17 @@ Fri Sep 21 10:57:54 BRT 2001 Juan Carlos C. y Castro <jcastro@vialink.com.br>
 
 	* pt_BR.po: Updated translation.
 
-Tue Sep 18 21:03:21 CEST 2001  Håvard Kvålen  <havardk@xmms.org>
+Tue Sep 18 21:03:21 CEST 2001  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* es.po: Updated translation by 
 	Jordi Mallach <jordi@sindominio.net>
 
 	* tr.po: Updated translation by 
-	Ömer Fadýl USTA	<omer_fad@hotmail.com>
+	Ã–mer FadÃ½l USTA	<omer_fad@hotmail.com>
 
 	* sk.po: Updated translation by Jan Matis <damned@hq.sk>
 
-	* lv.po: Updated translation by Juris Kudiòð <cooker@inbox.lv>
+	* lv.po: Updated translation by Juris KudiÃ²Ã° <cooker@inbox.lv>
 
 	* ko.po: Updated translation by Jaegeum <baedaron@hananet.net>
 
@@ -624,12 +624,12 @@ Tue Sep 18 21:03:21 CEST 2001  Håvard Kvålen  <havardk@xmms.org>
 	Alastair McKinstry <mckinstry@computer.org>
 
 	* es.po: Updated translation by 
-	Juan Manuel García Molina <juanmagm@mail.com>
+	Juan Manuel GarcÃ­a Molina <juanmagm@mail.com>
 
 	* da.po: Updated translation by Keld Simonsen <keld@dkuug.dk>
 
 	* eu.po: New translation by 
-	Iñigo Salvador Azurmendi <xalba@euskalnet.net>
+	IÃ±igo Salvador Azurmendi <xalba@euskalnet.net>
 
 	* tg.po: New translation by 
 	Dilshod Marupov	<abdula@khujandcomptech.dyn.tj> and
@@ -643,14 +643,14 @@ Tue Sep 18 00:28:00 BRT 2001 Juan Carlos C. y Castro <jcastro@vialink.com.br>
 
 	* pt_BR.po: Updated translation.
 
-Sun Aug 26 19:20:02 CEST 2001  Håvard Kvålen  <havardk@xmms.org>
+Sun Aug 26 19:20:02 CEST 2001  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* ja.po: Updated translation by 
 	Hiroshi Takekawa <takekawa@sr3.t.u-tokyo.ac.jp>
 
 	* nn.po: New translation by Roy-Magne Mo <rmo@sunnmore.net>.
 
-Sun Aug 19 19:07:04 CEST 2001  Håvard Kvålen  <havardk@xmms.org>
+Sun Aug 19 19:07:04 CEST 2001  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* pt_BR.po: Updated translation by 
 	Juan Carlos Castro y Castro <jcastro@appi.com.br>
@@ -662,30 +662,30 @@ Sun Aug 19 19:07:04 CEST 2001  Håvard Kvålen  <havardk@xmms.org>
 	Arpad Biro <biro_arpad@yahoo.com>
 
 	* es.po: Updated translation by 
-	Juan Manuel García Molina <juanmagm@mail.com>
+	Juan Manuel GarcÃ­a Molina <juanmagm@mail.com>
 
 	* eo.po: Updated translation by 
 	D. Dale Gulledge <dsplat@rochester.rr.com>
 
 	* no.po: Updated translation by 
-	Andreas Bergstrøm <abergstr@halden.net>
+	Andreas BergstrÃ¸m <abergstr@halden.net>
 
-Thu Jun 21 01:23:37 CEST 2001  Håvard Kvålen  <havardk@xmms.org>
+Thu Jun 21 01:23:37 CEST 2001  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* *.po: Update the bugreport url for all translations.
 	Patch by Thomas Nilsson <thomas@xmms.org>.
 
-Mon Jun 18 18:50:37 CEST 2001  Håvard Kvålen  <havardk@xmms.org>
+Mon Jun 18 18:50:37 CEST 2001  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* sv.po: Updated translation by 
 	Christian Rose <menthos@menthos.com>
 
-Wed Jun 13 16:59:34 CEST 2001  Håvard Kvålen  <havardk@xmms.org>
+Wed Jun 13 16:59:34 CEST 2001  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* az.po, es.po, fr.po, ko.po, no.po, sk.po: Fixed some typos in
 	menus.
 
-Sun Jun 10 23:20:21 CEST 2001  Håvard Kvålen  <havardk@xmms.org>
+Sun Jun 10 23:20:21 CEST 2001  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* pl.po: Updated translation by 
 	Grzegorz Kowal <g_kowal@poczta.onet.pl>
@@ -695,17 +695,17 @@ Sun Jun 10 23:20:21 CEST 2001  Håvard Kvålen  <havardk@xmms.org>
 
 	* no.po: Updated.
 
-Thu Jun  7 18:31:40 CEST 2001  Håvard Kvålen  <havardk@xmms.org>
+Thu Jun  7 18:31:40 CEST 2001  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* de.po: Updated translation by 
 	Colin Marquardt <colin@marquardt-home.de>
 
-Wed Jun  6 14:15:09 CEST 2001  Håvard Kvålen  <havardk@xmms.org>
+Wed Jun  6 14:15:09 CEST 2001  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* hu.po: Commit the right version this time.  Update by 
 	Arpad Biro <biro_arpad@yahoo.com>
 
-Tue Jun  5 15:44:08 CEST 2001  Håvard Kvålen  <havardk@xmms.org>
+Tue Jun  5 15:44:08 CEST 2001  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* no.po: Updated.
 
@@ -716,7 +716,7 @@ Tue Jun  5 15:44:08 CEST 2001  Håvard Kvålen  <havardk@xmms.org>
 	Chun-Chung Chen <cjj@u.washington.edu> and 
 	Jouston Huang <jouston@housediy.com>
 
-Sun Jun  3 22:35:40 CEST 2001  Håvard Kvålen  <havardk@xmms.org>
+Sun Jun  3 22:35:40 CEST 2001  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* es.po: Updated translation by 
 	Jordi Mallach <jordi@sindominio.net>
@@ -742,13 +742,13 @@ Sun Jun  3 22:35:40 CEST 2001  Håvard Kvålen  <havardk@xmms.org>
 	Vlatko Kosturjak <kost@iname.com>
 
 	* tr.po: Updated translation by
-	Ömer Fadýl USTA <omer_fad@hotmail.com>
+	Ã–mer FadÃ½l USTA <omer_fad@hotmail.com>
 
 	* ru.po: Updated translation by 
 	Maxim Koshelev <chuchelo@krasu.ru>
 
 	* gl.po: Updated translation by 
-	Alberto García <berto@gpul.org>
+	Alberto GarcÃ­a <berto@gpul.org>
 
 	* ro.po: Updated translation by Misu Moldovan <dumol@go.ro>
 
@@ -770,7 +770,7 @@ Sun Jun  3 22:35:40 CEST 2001  Håvard Kvålen  <havardk@xmms.org>
 	* el.po: Updated translation by 
 	Kyritsis Athanasios <djart@linux.gr>
 
-Wed May  9 00:52:48 CEST 2001  Håvard Kvålen  <havardk@xmms.org>
+Wed May  9 00:52:48 CEST 2001  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* *.po: Ran 'make update-po'.
 
@@ -780,7 +780,7 @@ Wed May  9 00:52:48 CEST 2001  Håvard Kvålen  <havardk@xmms.org>
 	* sv.po: Updated translation by 
 	Christian Rose <menthos@menthos.com>
 
-Tue Apr 10 17:29:14 CEST 2001  Håvard Kvålen  <havardk@xmms.org>
+Tue Apr 10 17:29:14 CEST 2001  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* bg.po: Updated translation by 
 	Yovko D. Lambrev <yovko@sdf.lonestar.org>
@@ -794,7 +794,7 @@ Tue Apr 10 17:29:14 CEST 2001  Håvard Kvålen  <havardk@xmms.org>
 	* sv.po: Updated translation by 
 	Christian Rose <menthos@menthos.com>
 
-Mon Mar 26 03:36:41 CEST 2001  Håvard Kvålen  <havardk@xmms.org>
+Mon Mar 26 03:36:41 CEST 2001  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* sr.po: New translation by Tomislav Jankovic_<tomaja@net.yu>
 
@@ -802,7 +802,7 @@ Mon Mar 26 03:36:41 CEST 2001  Håvard Kvålen  <havardk@xmms.org>
 	Pablo Saratxaga <pablo@mandrakesoft.com>
 
 	* tr.po: Updated translation by 
-	Ömer Fadýl USTA <omer_fad@hotmail.com>
+	Ã–mer FadÃ½l USTA <omer_fad@hotmail.com>
 
 	* ko.po: Updated translation by 
 	Jaegeum Choe <baedaron@hananet.net>
@@ -817,20 +817,20 @@ Mon Mar 26 03:36:41 CEST 2001  Håvard Kvålen  <havardk@xmms.org>
 	* az.po: Updated translation by 
 	Vasif Ismailoglu <azerb_linux@hotmail.com>
 
-Tue Mar 20 17:08:41 EST 2001  Håvard Kvålen  <havardk@xmms.org>
+Tue Mar 20 17:08:41 EST 2001  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* no.po: Updated translation.
 
-Tue Mar 20 01:22:44 CET 2001  Håvard Kvålen  <havardk@xmms.org>
+Tue Mar 20 01:22:44 CET 2001  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* pt_BR.po: Updated translation by 
 	Juan Carlos Castro y Castro <jcastro@appi.com.br>
 
-Tue Mar 13 22:00:03 CET 2001  Håvard Kvålen  <havardk@xmms.org>
+Tue Mar 13 22:00:03 CET 2001  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* pt.po: New translation by Jorge Costa <Jorgercosta@netc.pt>
 
-Fri Mar  9 01:47:22 CET 2001  Håvard Kvålen  <havardk@xmms.org>
+Fri Mar  9 01:47:22 CET 2001  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* sv.po: Updated translation by
 	Fuad Sabanovic <manijak@telia.com>
@@ -850,10 +850,10 @@ Fri Mar  9 01:47:22 CET 2001  Håvard Kvålen  <havardk@xmms.org>
 	* bg.po: Updated translation by
 	Yovko D. Lambrev <yovko@sdf.lonestar.org>
 
-Fri Mar  2 18:32:16 CET 2001  Håvard Kvålen  <havardk@xmms.org>
+Fri Mar  2 18:32:16 CET 2001  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* tr.po: Updated translation by
-	Ömer Fadýl USTA <omer_fad@hotmail.com>
+	Ã–mer FadÃ½l USTA <omer_fad@hotmail.com>
 
 	* ru.po: Updated translation by Valek Filippov <frob@df.ru>
 
@@ -862,9 +862,9 @@ Fri Mar  2 18:32:16 CET 2001  Håvard Kvålen  <havardk@xmms.org>
 
 	* id.po: New translation by Budi Rachmanto <rac@techie.com>
 
-Fri Feb 16 23:21:53 CET 2001  Håvard Kvålen  <havardk@xmms.org>
+Fri Feb 16 23:21:53 CET 2001  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
-	* gl.po: Updated translation by Alberto García <berto@gpul.org>
+	* gl.po: Updated translation by Alberto GarcÃ­a <berto@gpul.org>
 
 	* wa.po: Updated translation by 
 	Pablo Saratxaga <pablo@mandrakesoft.com>
@@ -879,7 +879,7 @@ Fri Feb 16 23:21:53 CET 2001  Håvard Kvålen  <havardk@xmms.org>
 	* az.po: Updated traslation by 
 	Vasif Ismailoglu <azerb_linux@hotmail.com> 
 
-Wed Feb  7 20:34:54 CET 2001  Håvard Kvålen  <havardk@xmms.org>
+Wed Feb  7 20:34:54 CET 2001  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* hr.po: Updated translation by Vlatko Kosturjak <kost@iname.com>
 
@@ -894,12 +894,12 @@ Wed Feb  7 20:34:54 CET 2001  Håvard Kvålen  <havardk@xmms.org>
 	* pt_BR.po: Updated translation by
 	Juan Carlos Castro y Castro <jcastro@appi.com.br>
 
-Thu Jan  4 21:54:46 CET 2001  Håvard Kvålen  <havardk@xmms.org>
+Thu Jan  4 21:54:46 CET 2001  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* ja.po: Updated translation by
 	Hiroshi Takekawa <takekawa@sr3.t.u-tokyo.ac.jp>
 
-Tue Jan  2 00:19:16 CET 2001  Håvard Kvålen  <havardk@xmms.org>
+Tue Jan  2 00:19:16 CET 2001  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* pt_BR.po: Updated translation by
 	Juan Carlos Castro y Castro <jcastro@appi.com.br>
@@ -907,12 +907,12 @@ Tue Jan  2 00:19:16 CET 2001  Håvard Kvålen  <havardk@xmms.org>
 	* ru.po: Updated translation by
 	Alexandr P. Kovalenko <never@nevermind.kiev.ua>
 
-Tue Dec 19 18:36:10 CET 2000  Håvard Kvålen  <havardk@xmms.org>
+Tue Dec 19 18:36:10 CET 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* ru.po: Updated translation by 
 	Alexandr P. Kovalenko <never@nevermind.kiev.ua>
 
-Sun Dec 10 23:44:00 CET 2000  Håvard Kvålen  <havardk@xmms.org>
+Sun Dec 10 23:44:00 CET 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* wa.po: Updated translation by 
 	Pablo Saratxaga <pablo@mandrakesoft.com>
@@ -930,23 +930,23 @@ Sun Dec 10 23:44:00 CET 2000  Håvard Kvålen  <havardk@xmms.org>
 	Pablo Saratxaga <pablo@mandrakesoft.com> 
 
 	* no.po: Updated translation by 
-	Andreas Bergstrøm <abergstr(at)halden.net> 
+	Andreas BergstrÃ¸m <abergstr(at)halden.net>
 
 	* it.po: Fixed a couple of errors.  One of them caused segfaults
 	with XMMS 1.2.4.
 
-Wed Nov 29 12:46:20 CET 2000  Håvard Kvålen  <havardk@xmms.org>
+Wed Nov 29 12:46:20 CET 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
-	* gl.po: New translation by Alberto García <berto@gpul.org>
+	* gl.po: New translation by Alberto GarcÃ­a <berto@gpul.org>
 
-Mon Nov 27 15:17:08 CET 2000  Håvard Kvålen  <havardk@xmms.org>
+Mon Nov 27 15:17:08 CET 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* es.po: Fixed a typo.
 
-Mon Nov 27 14:52:43 CET 2000  Håvard Kvålen  <havardk@xmms.org>
+Mon Nov 27 14:52:43 CET 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* ro.po: Updated translation by 
-	Miºu Moldovan <dumol@go.ro>
+	MiÂºu Moldovan <dumol@go.ro>
 
 	* sk.po: Updated translation by
 	Pavol Cvengros <orpheus@hq.alert.sk>
@@ -960,7 +960,7 @@ Mon Nov 27 14:52:43 CET 2000  Håvard Kvålen  <havardk@xmms.org>
 	* lv.po: Updated translation by	Vitauts Stochka <vit@dpu.lv>
 
 	* cs.po: Updated translation by
-	Vladimír Marek <vlmarek@volny.cz>
+	VladimÃ­r Marek <vlmarek@volny.cz>
 
 	* ca.po: Updated translation by
 	Quico Llach <tradgnome@softcatala.org>
@@ -980,7 +980,7 @@ Mon Nov 27 14:52:43 CET 2000  Håvard Kvålen  <havardk@xmms.org>
 
 	* it.po: Updated translation by Paolo Lorenzin <pasusu@tin.it>
 
-Tue Nov 21 23:22:02 CET 2000  Håvard Kvålen  <havardk@xmms.org>
+Tue Nov 21 23:22:02 CET 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* uk.po: Updated translation by 
 	Dmytro Koval'ov <kov@tokyo.email.ne.jp>
@@ -989,7 +989,7 @@ Tue Nov 21 23:22:02 CET 2000  Håvard Kvålen  <havardk@xmms.org>
 
 	* zh_TW.Big5.po: One correction.
 
-Tue Nov 21 01:34:15 CET 2000  Håvard Kvålen  <havardk@xmms.org>
+Tue Nov 21 01:34:15 CET 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* zh_TW.Big5.po: Updated translation by 
 	Chun-Chung Chen <cjj@u.washington.edu>
@@ -1003,7 +1003,7 @@ Tue Nov 21 01:34:15 CET 2000  Håvard Kvålen  <havardk@xmms.org>
 	* da.po: Updated translation by 
 	Nikolaj Berg Amondsen <mr_nba@get2net.dk>
 
-Sun Nov 19 17:08:16 CET 2000  Håvard Kvålen  <havardk@xmms.org>
+Sun Nov 19 17:08:16 CET 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* ja.po: Updated translation by
 	Hiroshi Takekawa <takekawa@sr3.t.u-tokyo.ac.jp>
@@ -1011,7 +1011,7 @@ Sun Nov 19 17:08:16 CET 2000  Håvard Kvålen  <havardk@xmms.org>
 	* lt.po: Updated translation by
 	Gediminas Paulauskas <menesis@delfi.lt>
 
-Fri Nov 17 14:39:39 CET 2000  Håvard Kvålen  <havardk@xmms.org>
+Fri Nov 17 14:39:39 CET 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* ko.po: Updated translation by
 	Man-Yong Lee <yong@linuxkorea.co.kr>
@@ -1022,12 +1022,12 @@ Fri Nov 17 14:39:39 CET 2000  Håvard Kvålen  <havardk@xmms.org>
 	* sv.po: Updated translation by 
 	Christian Rose <menthos@menthos.com> 
 
-Fri Nov 17 00:20:08 CET 2000  Håvard Kvålen  <havardk@xmms.org>
+Fri Nov 17 00:20:08 CET 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* el.po: Updated translation by 
 	Kyritsis Athanasios <djart@linux.gr> 
 
-Wed Nov  8 22:07:11 CET 2000  Håvard Kvålen  <havardk@xmms.org>
+Wed Nov  8 22:07:11 CET 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* tr.po: Updated translation by
 	Nazmi Savga <savga@catlover.com>
@@ -1046,7 +1046,7 @@ Wed Nov  8 22:07:11 CET 2000  Håvard Kvålen  <havardk@xmms.org>
 
 	* zh_CN.GB2312.po: A missing slash was causing crashes on start.
 
-Wed Oct 25 18:41:51 CEST 2000  Håvard Kvålen  <havardk@xmms.org>
+Wed Oct 25 18:41:51 CEST 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* uk.po: Updated translation by
 	Dmytro Koval'ov <kov@tokyo.email.ne.jp>
@@ -1057,7 +1057,7 @@ Wed Oct 25 18:41:51 CEST 2000  Håvard Kvålen  <havardk@xmms.org>
 	* pt_BR.po: Updated translation by
 	Juan Carlos Castro y Castro <jcastro@appi.com.br>
 
-Wed Oct 18 13:35:48 CEST 2000  Håvard Kvålen  <havardk@xmms.org>
+Wed Oct 18 13:35:48 CEST 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* pt_BR.po: Updated translation by
 	Juan Carlos Castro y Castro <jcastro@appi.com.br>
@@ -1069,7 +1069,7 @@ Mon Oct  2 11:37:24 2000  Espen Skoglund  <esk@ira.uka.de>
 	* ja.po: Update strings for 3DNow! patch:
 	Osamu Kayasono <kayasono@mb.infoweb.ne.jp>
 
-Sun Oct  1 19:45:07 CEST 2000  Håvard Kvålen  <havardk@xmms.org>
+Sun Oct  1 19:45:07 CEST 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* da.po: Updated translation by:
 	Nikolaj Berg Amondsen <mr_nba@get2net.dk>
@@ -1077,7 +1077,7 @@ Sun Oct  1 19:45:07 CEST 2000  Håvard Kvålen  <havardk@xmms.org>
 	* ga.po: Updated translation by: 
 	Alastair McKinstry <mckinstry@computer.org>
 
-Tue Sep 26 23:03:21 CEST 2000  Håvard Kvålen  <havardk@xmms.org>
+Tue Sep 26 23:03:21 CEST 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* it.po: New translation by: Paolo Lorenzin <pasusu@tin.it>
 
@@ -1090,21 +1090,21 @@ Tue Sep 26 23:03:21 CEST 2000  Håvard Kvålen  <havardk@xmms.org>
 	* sk.po: Updated translation by:
 	Pavol Cvengros <orpheus@hq.alert.sk>
 
-Tue Sep 26 00:40:31 CEST 2000  Håvard Kvålen  <havardk@xmms.org>
+Tue Sep 26 00:40:31 CEST 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* ko.po: Updated translation by: 
 	Byeong-Chan Kim <redhands@linux.sarang.net> 
 
-Tue Sep 19 17:11:41 CEST 2000  Håvard Kvålen  <havardk@xmms.org>
+Tue Sep 19 17:11:41 CEST 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
-	* cs.po: Update by Vladimír Marek <vlmarek@volny.cz>.
+	* cs.po: Update by VladimÃ­r Marek <vlmarek@volny.cz>.
 
-Mon Sep 18 02:03:32 CEST 2000  Håvard Kvålen  <havardk@xmms.org>
+Mon Sep 18 02:03:32 CEST 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* lv.po: New translation by: Vitauts Stochka <vit@dpu.lv>
 
 	* af.po: Updated translation by:
-	Schalk W. Cronjé <schalkc@ntaba.co.za>
+	Schalk W. CronjÃ© <schalkc@ntaba.co.za>
 
 	* nl.po: Updated translation by:
 	Tom Laermans <sidewinder@linuxfreak.com>
@@ -1120,7 +1120,7 @@ Mon Sep 18 02:03:32 CEST 2000  Håvard Kvålen  <havardk@xmms.org>
 
 	* zh_TW.Big5.po: Fixed two duplicate strings.
 
-Mon Sep 11 23:18:20 CEST 2000  Håvard Kvålen  <havardk@xmms.org>
+Mon Sep 11 23:18:20 CEST 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* ga.po: New translation by: 
 	Alastair McKinstry <mckinstry@computer.org>
@@ -1176,14 +1176,14 @@ Mon Sep 11 23:18:20 CEST 2000  Håvard Kvålen  <havardk@xmms.org>
 	* bg.po: Updated translation by:
 	Yovko D. Lambrev <yovko@sdf.lonestar.org>
 
-Sun Sep  3 22:24:28 CEST 2000  Håvard Kvålen  <havardk@xmms.org>
+Sun Sep  3 22:24:28 CEST 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* sv.po: Updated translation by:
 	Christian Rose <menthos@menthos.com>
 
 	* *.po: Ran 'make update-po'.
 
-Fri Aug 11 20:20:27 CEST 2000  Håvard Kvålen  <havardk@xmms.org>
+Fri Aug 11 20:20:27 CEST 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* sv.po: Updated translation by: 
 	Christian Rose <menthos@menthos.com> 
@@ -1191,31 +1191,31 @@ Fri Aug 11 20:20:27 CEST 2000  Håvard Kvålen  <havardk@xmms.org>
 	* pt_BR.po: Updated translation by: 
 	Juan Carlos Castro y Castro <jcastro@appi.com.br>
 
-Wed Aug  9 23:54:22 CEST 2000  Håvard Kvålen  <havardk@xmms.org>
+Wed Aug  9 23:54:22 CEST 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* pt_BR.po: Updated translation by: 
 	Juan Carlos Castro y Castro <jcastro@appi.com.br>
 
-Wed Aug  9 16:47:33 CEST 2000  Håvard Kvålen  <havardk@xmms.org>
+Wed Aug  9 16:47:33 CEST 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* sv.po: Updated translation by: Thomas Nilsson <thomas@xmms.org>
 
-Mon Aug  7 17:38:26 CEST 2000  Håvard Kvålen  <havardk@xmms.org>
+Mon Aug  7 17:38:26 CEST 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* ja.po: Updated translation by: 
 	Hiroshi Takekawa <takekawa@sr3.t.u-tokyo.ac.jp>
 
-Fri Jul 28 18:39:18 CEST 2000  Håvard Kvålen  <havardk@xmms.org>
+Fri Jul 28 18:39:18 CEST 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* pt_BR.po: Updated translation by:
 	Juan Carlos Castro y Castro <jcastro@appi.com.br>
 
-Fri Jul 14 01:24:03 CEST 2000  Håvard Kvålen  <havardk@xmms.org>
+Fri Jul 14 01:24:03 CEST 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* sv.po: Updated translation by: 
 	Christian Rose <menthos@menthos.com> 
 
-Tue Jul  4 19:21:59 CEST 2000  Håvard Kvålen  <havardk@xmms.org>
+Tue Jul  4 19:21:59 CEST 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* bg.po: Updated translation by: 
 	Yovko D. Lambrev <yovko@sdf.lonestar.org> 
@@ -1223,7 +1223,7 @@ Tue Jul  4 19:21:59 CEST 2000  Håvard Kvålen  <havardk@xmms.org>
 	* cs.po: Updated translation by: 
 	Radek Vybiral <Radek.Vybiral@vsb.cz> 
 
-Tue Jun 27 16:07:18 CEST 2000  Håvard Kvålen  <havardk@xmms.org>
+Tue Jun 27 16:07:18 CEST 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* el_GR.po: New translation by: 
 	Kyritsis Athanasios <djart@linux.gr> 
@@ -1231,11 +1231,11 @@ Tue Jun 27 16:07:18 CEST 2000  Håvard Kvålen  <havardk@xmms.org>
 	* pl.po: New translation by: 
 	Grzegorz Kowal <g_kowal@poczta.onet.pl>
 
-Sat Jun 17 19:54:49 CEST 2000  Håvard Kvålen  <havardk@xmms.org>
+Sat Jun 17 19:54:49 CEST 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* sv.po: Updated translation by: Thomas Nilsson <thomas@xmms.org>
 
-Sat Jun 17 18:38:14 CEST 2000  Håvard Kvålen  <havardk@xmms.org>
+Sat Jun 17 18:38:14 CEST 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* eo.po: New translation by: 
 	D. Dale Gulledge <dsplat@rochester.rr.com>
@@ -1248,22 +1248,22 @@ Sat Jun 17 18:38:14 CEST 2000  Håvard Kvålen  <havardk@xmms.org>
 	Terje Bjerkelia <terje@bjerkelia.com>. A couple of strings altered
 	by me.
 
-Tue Jun 13 23:40:15 CEST 2000  Håvard Kvålen  <havardk@xmms.org>
+Tue Jun 13 23:40:15 CEST 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* ja.po: Updated translation by: 
 	Hiroshi Takekawa <takekawa@sr3.t.u-tokyo.ac.jp>
 
-Mon Jun 12 16:56:55 CEST 2000  Håvard Kvålen  <havardk@xmms.org>
+Mon Jun 12 16:56:55 CEST 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* pt_BR.po: One string added by: 
 	Juan Carlos Castro y Castro <jcastro@appi.com.br>
 
-Mon Jun 12 15:39:23 CEST 2000  Håvard Kvålen  <havardk@xmms.org>
+Mon Jun 12 15:39:23 CEST 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* *.po: Ran 'make update-po' and updated the copyright string from
 	about.c for all translations.
 
-Fri Jun  9 10:40:42 CEST 2000  Håvard Kvålen  <havardk@xmms.org>
+Fri Jun  9 10:40:42 CEST 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* zh_CN.GB2312.po: Updated translation by:
 	Danny Zeng <danny@zeng.com.cn>
@@ -1273,7 +1273,7 @@ Fri Jun  9 10:40:42 CEST 2000  Håvard Kvålen  <havardk@xmms.org>
 	* pt_BR.po: Updated translation by: 
 	Juan Carlos Castro y Castro <jcastro@appi.com.br>
 
-Wed May 31 00:58:34 CEST 2000  Håvard Kvålen  <havardk@xmms.org>
+Wed May 31 00:58:34 CEST 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* cs.po: New translation by: Radek Vybiral <Radek.Vybiral@vsb.cz>
 
@@ -1302,14 +1302,14 @@ Wed May 31 00:58:34 CEST 2000  Håvard Kvålen  <havardk@xmms.org>
 	Quico Llach <quico@softcatala.org>
 
 	* af.po: Update translation by: 
-	Schalk W. Cronjé <schalkc@ntaba.co.za>
+	Schalk W. CronjÃ© <schalkc@ntaba.co.za>
 
-Tue May 30 01:50:32 CEST 2000  Håvard Kvålen  <havardk@xmms.org>
+Tue May 30 01:50:32 CEST 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* de.po: Updated translation by:
 	Colin Marquardt <colin@marquardt-home.de>
 
-Mon May 22 22:10:54 CEST 2000  Håvard Kvålen  <havardk@xmms.org>
+Mon May 22 22:10:54 CEST 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* fr.po: Updated translation by: 
 	Eric Fernandez-Bellot <fernandez@cgm.cnrs-gif.fr>
@@ -1330,12 +1330,12 @@ Mon May 22 22:10:54 CEST 2000  Håvard Kvålen  <havardk@xmms.org>
 	* hu.po: New translation by: Arpad BIRO <biro_arpad@hotmail.com>
 
 	* af.po: New translation by: 
-	Schalk W. Cronjé <schalkc@ntaba.co.za> 
+	Schalk W. CronjÃ© <schalkc@ntaba.co.za>
 
 	* es.po: Updated translation by: 
 	Fabian Mandelbaum <fabman@einstein.com.ar> 
 
-Fri May 19 13:36:02 CEST 2000  Håvard Kvålen  <havardk@xmms.org>
+Fri May 19 13:36:02 CEST 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* sk.po: Updated translation by: Jan Matis <damned@hq.alert.sk>
 
@@ -1344,12 +1344,12 @@ Fri May 19 13:36:02 CEST 2000  Håvard Kvålen  <havardk@xmms.org>
 
 	* hr.po: Updated translation by: Vladimir Vuksan <vuksan@veus.hr>
 
-Tue May  9 00:05:04 CEST 2000  Håvard Kvålen  <havardk@xmms.org>
+Tue May  9 00:05:04 CEST 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* uk.po: Updated translation by: 
 	Dmytro Kovalov <kov@tokyo.email.ne.jp> 
 
-Wed May  3 14:21:47 CEST 2000  Håvard Kvålen  <havardk@xmms.org>
+Wed May  3 14:21:47 CEST 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* ro.po: New translation by: Florin Grad <florin@mandrakesoft.com>
 
@@ -1360,49 +1360,49 @@ Wed May  3 14:21:47 CEST 2000  Håvard Kvålen  <havardk@xmms.org>
 
 	* no.po: Fixed a typo that affected the Visualization menu.
 
-Wed Apr 12 13:55:01 CEST 2000  Håvard Kvålen  <havardk@xmms.org>
+Wed Apr 12 13:55:01 CEST 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* da.po: Updated translation by:
 	Nikolaj Berg Amondsen <mr_nba@get2net.dk>,
 	Kenneth Christiansen,
 	Troels Liebe Bentsen <tlb@iname.com>
 
-Mon Apr  3 00:54:10 CEST 2000  Håvard Kvålen  <havardk@xmms.org>
+Mon Apr  3 00:54:10 CEST 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* lt.po: New translation by: 
 	Gediminas Paulauskas <menesis@delfi.lt>
 
 	* sk.po: Updated translation by: Jan Matis <damned@hq.alert.sk>
 
-Thu Mar 30 00:42:05 CEST 2000  Håvard Kvålen  <havardk@xmms.org>
+Thu Mar 30 00:42:05 CEST 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* zh_TW.Big5.po: Updated translation by: 
 	Jouston Huang <jouston@housediy.com>
 
-Tue Mar 28 11:26:57 CEST 2000  Håvard Kvålen  <havardk@xmms.org>
+Tue Mar 28 11:26:57 CEST 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* sk.po: New translation by:
 	TOMAS HORNICEK <dumber@hq.alert.sk>, 
 	Jan Matis <damned@hq.alert.sk>
 
-Mon Mar 27 02:26:29 CEST 2000  Håvard Kvålen  <havardk@xmms.org>
+Mon Mar 27 02:26:29 CEST 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* no.po: Updated translation by: 
 	Terje Bjerkelia <terje@bjerkelia.com> 
 
-Fri Mar 24 17:37:10 CET 2000  Håvard Kvålen  <havardk@xmms.org>
+Fri Mar 24 17:37:10 CET 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* bg.po: Updated translation by: 
 	Yovko D. Lambrev <yovko@sdf.lonestar.org>
 
 	* ru.po: Updated translation by: Maxim Koshelev <mdem@chat.ru>
 
-Thu Mar 23 13:21:17 CET 2000  Håvard Kvålen  <havardk@xmms.org>
+Thu Mar 23 13:21:17 CET 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* fr.po: One string corrected. Thanks to:
 	Guillaume Cottenceau <gc@mandrakesoft.com>
 
-Tue Mar 21 23:05:19 CET 2000  Håvard Kvålen  <havardk@xmms.org>
+Tue Mar 21 23:05:19 CET 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* de.po: Updated translation by:
 	Colin Marquardt <colin@marquardt-home.de>
@@ -1410,12 +1410,12 @@ Tue Mar 21 23:05:19 CET 2000  Håvard Kvålen  <havardk@xmms.org>
 	* ja.po: Updated translation by: 
 	Hiroshi Takekawa <takekawa@sr3.t.u-tokyo.ac.jp>
 
-Mon Mar 20 23:27:51 CET 2000  Håvard Kvålen  <havardk@xmms.org>
+Mon Mar 20 23:27:51 CET 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* bg.po: Updated translation by:
 	Yovko D. Lambrev <yovko@sdf.lonestar.org>
 
-Mon Mar 20 18:50:23 CET 2000  Håvard Kvålen  <havardk@xmms.org>
+Mon Mar 20 18:50:23 CET 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* ca.po: Updated translation by:
 	Quico Llach <quico@softcatala.org>
@@ -1426,7 +1426,7 @@ Mon Mar 20 18:50:23 CET 2000  Håvard Kvålen  <havardk@xmms.org>
 	* zh_CN.GB2312.po: Updated translation by:
 	Danny Zeng <danny@zeng.com.cn>
 
-Sun Mar 19 01:36:19 CET 2000  Håvard Kvålen  <havardk@xmms.org>
+Sun Mar 19 01:36:19 CET 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* wa.po: Updated translation by:
 	Pablo Saratxaga <pablo@mandrakesoft.com>
@@ -1437,17 +1437,17 @@ Sun Mar 19 01:36:19 CET 2000  Håvard Kvålen  <havardk@xmms.org>
 	* da.po: New translation by: 
 	Nikolaj Berg Amondsen <mr_nba@get2net.dk> 
 
-Thu Mar  9 15:41:20 CET 2000  Håvard Kvålen  <havardk@xmms.org>
+Thu Mar  9 15:41:20 CET 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* ko.po: Updated translation by:
 	Byeong-Chan Kim <redhands@linux.sarang.net>
 
-Tue Mar  7 23:17:24 CET 2000  Håvard Kvålen  <havardk@xmms.org>
+Tue Mar  7 23:17:24 CET 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* ja.po: Updated translation by: 
 	Hiroshi Takekawa <takekawa@sr3.t.u-tokyo.ac.jp>
 
-Mon Mar  6 15:57:58 CET 2000  Håvard Kvålen  <havardk@xmms.org>
+Mon Mar  6 15:57:58 CET 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* no.po: Updated translation.
 
@@ -1457,7 +1457,7 @@ Mon Mar  6 15:57:58 CET 2000  Håvard Kvålen  <havardk@xmms.org>
 	* ca.po: Updated translation by: 
 	Quico Llach <quico@softcatala.org> 
 
-Sun Mar  5 00:20:11 CET 2000  Håvard Kvålen  <havardk@xmms.org>
+Sun Mar  5 00:20:11 CET 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* uk.po: Updated translation by:
 	Dmytro Koval'ov <kov@tokyo.email.ne.jp>
@@ -1468,63 +1468,63 @@ Sun Mar  5 00:20:11 CET 2000  Håvard Kvålen  <havardk@xmms.org>
 	* pt_BR.po: Updated translation by:
 	Juan Carlos Castro y Castro <jcastro@appi.com.br>
 
-Sat Feb 26 00:35:44 CET 2000  Håvard Kvålen  <havardk@xmms.org>
+Sat Feb 26 00:35:44 CET 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* ca.po: New translation by: Quico Llach <quico@softcatala.org>
 
 	* bg.po: New translation by: 
 	Yovko D. Lambrev <yovko@plov.omega.bg> 
 
-	* sv.po: New translation by: Olle Hällnäs <olle@xmms.org>
+	* sv.po: New translation by: Olle HÃ¤llnÃ¤s <olle@xmms.org>
 
 	* pt_BR.po: Updated translation by:
 	Juan Carlos Castro y Castro <jcastro@appi.com.br>
 
-Thu Feb 17 10:50:41 CET 2000  Håvard Kvålen  <havardk@xmms.org>
+Thu Feb 17 10:50:41 CET 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* ko.po: Updated translation by:
 	Byeong-Chan Kim <redhands@linux.sarang.net>
 
-Wed Feb 16 22:19:51 CET 2000  Håvard Kvålen  <havardk@xmms.org>
+Wed Feb 16 22:19:51 CET 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* pt_BR.po: Updated translation by:
 	Juan Carlos Castro y Castro <jcastro@appi.com.br>
 
-Wed Feb 16 02:09:22 CET 2000  Håvard Kvålen  <havardk@xmms.org>
+Wed Feb 16 02:09:22 CET 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* no.po: Updated translation.
 
-Wed Feb 16 00:00:20 CET 2000  Håvard Kvålen  <havardk@xmms.org>
+Wed Feb 16 00:00:20 CET 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* pt_BR.po: New translation by:
 	Juan Carlos Castro y Castro <jcastro@appi.com.br>
 
-Tue Feb 15 21:13:03 CET 2000  Håvard Kvålen  <havardk@xmms.org>
+Tue Feb 15 21:13:03 CET 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* ko.po: Updated translation by:
 	Byeong-Chan Kim <redhands@linux.sarang.net>
 
-Thu Feb 10 22:15:00 CET 2000  Håvard Kvålen  <havardk@xmms.org>
+Thu Feb 10 22:15:00 CET 2000  HÃ¥vard KvÃ¥len  <havardk@xmms.org>
 
 	* ko.po: New translation by:
 	Sang-Jin Hwang <accel@accellinux.org>, 
 	Updated by: Byeong-Chan Kim <redhands@linux.sarang.net>
 
-Thu Feb 10 14:14:48 CET 2000  Håvard Kvålen  <havardk@sol.no>
+Thu Feb 10 14:14:48 CET 2000  HÃ¥vard KvÃ¥len  <havardk@sol.no>
 
 	* ru.po: New translation by: Koshelev Maxim <mdem@chat.ru>
 
-Mon Feb  7 22:48:26 CET 2000  Håvard Kvålen  <havardk@sol.no>
+Mon Feb  7 22:48:26 CET 2000  HÃ¥vard KvÃ¥len  <havardk@sol.no>
 
 	* de.po: Updated translation by:
 	Colin Marquardt	<colin@marquardt-home.de>
 
-Mon Feb  7 14:15:42 CET 2000  Håvard Kvålen  <havardk@sol.no>
+Mon Feb  7 14:15:42 CET 2000  HÃ¥vard KvÃ¥len  <havardk@sol.no>
 
 	* ja.po: New translation by:
 	Hiroshi Takekawa <takekawa@sr3.t.u-tokyo.ac.jp>
 
-Sun Feb  6 13:33:35 CET 2000  Håvard Kvålen  <havardk@sol.no>
+Sun Feb  6 13:33:35 CET 2000  HÃ¥vard KvÃ¥len  <havardk@sol.no>
 
 	* zh_CN.GB2312.po: Added translation by:
 	Jouston Huang <jouston@linuxfab.cx>,

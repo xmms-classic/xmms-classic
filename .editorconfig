@@ -22,21 +22,6 @@ indent_size = 2
 charset = unset
 trim_trailing_whitespace = false
 
-# Legacy ISO-8859-1 files. Keep their bytes as committed.
-[Input/cdaudio/{cddb.h,cdinfo.c,cdinfo.h,http.c,http.h}]
-charset = latin1
-
-[Output/alsa/alsa.h]
-charset = latin1
-
+# Keep the bundled gettext locale names in ISO-8859-1.
 [intl/locale.alias]
-charset = latin1
-
-[libxmms/titlestring.c]
-charset = latin1
-
-[po/ChangeLog]
-charset = latin1
-
-[xmms/textbox.c]
 charset = latin1

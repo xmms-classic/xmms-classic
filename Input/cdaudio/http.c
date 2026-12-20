@@ -1,7 +1,7 @@
 /*
  *  http.c
  *  Some simple routines for connecting to a remote tcp socket
- *  Copyright 1999 Håvard Kvålen <havardk@sol.no>
+ *  Copyright 1999 HÃ¥vard KvÃ¥len <havardk@sol.no>
  *
  *  This program is free software; you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by

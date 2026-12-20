@@ -1,6 +1,6 @@
 /*
  *  cdinfo.c   Copyright 1999 Espen Skoglund <esk@ira.uka.de>
- *             Copyright 1999-2006 Håvard Kvålen <havardk@xmms.org>
+ *             Copyright 1999-2006 HÃ¥vard KvÃ¥len <havardk@xmms.org>
  *
  *
  *  This program is free software; you can redistribute it and/or modify
