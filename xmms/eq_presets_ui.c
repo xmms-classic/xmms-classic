@@ -18,6 +18,7 @@
 
 #include "xmms.h"
 
+#include "eq_state.h"
 #include "eq_presets_dialog.h"
 #include "eq_presets_dialog_internal.h"
 #include "eq_presets_ui.h"
@@ -131,6 +132,78 @@ static void load_filesel_response(GObject * source, GAsyncResult * result,
 		g_free(filename);
 	}
 	g_object_unref(source);
+}
+
+static gint presets_name_cmp(gconstpointer a, gconstpointer b)
+{
+	return strcasecmp(((const EqPreset *) a)->name,
+			  ((const EqPreset *) b)->name);
+}
+
+GList *eqpresets_menu_order(const EqPresetStore * store)
+{
+	GList *presets, *node, *order = NULL, *groups, *gnode;
+
+	g_return_val_if_fail(store != NULL, NULL);
+
+	presets = g_list_copy((GList *) eqp_store_list(store, FALSE));
+	presets = g_list_sort(presets, presets_name_cmp);
+
+	for (node = presets; node; node = g_list_next(node))
+		if (!((EqPreset *) node->data)->group)
+			order = g_list_append(order, node->data);
+
+	groups = eqp_store_groups(store);
+	for (gnode = groups; gnode; gnode = g_list_next(gnode))
+		for (node = presets; node; node = g_list_next(node))
+		{
+			EqPreset *preset = node->data;
+
+			if (preset->group &&
+			    !strcasecmp(preset->group, gnode->data))
+				order = g_list_append(order, preset);
+		}
+	g_list_free_full(groups, g_free);
+	g_list_free(presets);
+	return order;
+}
+
+gchar *eqpresets_matching_preset(const EqPresetStore * store,
+				 void (*capture) (gfloat * preamp,
+						  gfloat bands[EQP_BANDS]))
+{
+	gfloat preamp, bands[EQP_BANDS];
+	gint preamp_pos, band_pos[EQP_BANDS];
+	GList *order, *node;
+	gchar *name = NULL;
+	gint i;
+
+	if (!capture)
+		return g_strdup("");
+	capture(&preamp, &bands[0]);
+	preamp_pos = eq_value_to_position(preamp);
+	for (i = 0; i < EQP_BANDS; i++)
+		band_pos[i] = eq_value_to_position(bands[i]);
+
+	order = eqpresets_menu_order(store);
+	for (node = order; node; node = g_list_next(node))
+	{
+		EqPreset *preset = node->data;
+
+		if (eq_value_to_position(preset->preamp) != preamp_pos)
+			continue;
+		for (i = 0; i < EQP_BANDS; i++)
+			if (eq_value_to_position(preset->bands[i]) !=
+			    band_pos[i])
+				break;
+		if (i == EQP_BANDS)
+		{
+			name = g_strdup(preset->name);
+			break;
+		}
+	}
+	g_list_free(order);
+	return name ? name : g_strdup("");
 }
 
 static void presets_menu_item(GMenu * menu, const gchar * name)
