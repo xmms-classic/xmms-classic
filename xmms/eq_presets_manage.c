@@ -259,6 +259,15 @@ static void manage_move_new_action(GSimpleAction * action,
 				    G_CALLBACK(manage_newgroup_ok));
 }
 
+static void manage_move_popover_destroy(GtkWidget * widget, gpointer data)
+{
+	(void) widget;
+
+	if (move_popover)
+		gtk_widget_unparent(move_popover);
+	*(GtkWidget **) data = NULL;
+}
+
 static void manage_move_clicked(GtkWidget * widget, gpointer data)
 {
 	const gchar *kind;
@@ -431,7 +440,8 @@ void eqpresets_dialog_manage(const EqPresetDialog * dialog)
 		g_signal_connect(move_btn, "clicked",
 				 G_CALLBACK(manage_move_clicked), NULL);
 		g_signal_connect(move_btn, "destroy",
-				 G_CALLBACK(clear_widget_ptr), &move_popover);
+				 G_CALLBACK(manage_move_popover_destroy),
+				 &move_popover);
 		gtk_box_append(GTK_BOX(left), move_btn);
 
 		rename_btn = gtk_button_new_with_label(_("Rename…"));
