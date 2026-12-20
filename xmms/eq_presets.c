@@ -409,6 +409,7 @@ gboolean eqp_write_xmms_preset(const gchar * path, gfloat preamp,
 			       const gfloat bands[EQP_BANDS])
 {
 	ConfigFile *cfgfile;
+	gboolean ok;
 	gint i;
 
 	cfgfile = xmms_cfg_new();
@@ -420,10 +421,10 @@ gboolean eqp_write_xmms_preset(const gchar * path, gfloat preamp,
 		g_snprintf(tmp, sizeof (tmp), "Band%d", i);
 		xmms_cfg_write_float(cfgfile, "Equalizer preset", tmp, bands[i]);
 	}
-	xmms_cfg_write_file(cfgfile, (gchar *) path);
+	ok = xmms_cfg_write_file(cfgfile, (gchar *) path);
 	xmms_cfg_free(cfgfile);
 
-	return TRUE;
+	return ok;
 }
 
 gboolean eqp_store_load_auto(const EqPresetStore * store, const gchar * filename,

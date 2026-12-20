@@ -18,18 +18,20 @@
 
 #include "xmms.h"
 
-#include "eq_state.h"
 #include "eq_presets_dialog.h"
 #include "eq_presets_dialog_internal.h"
 
 /*
- * Save as… writes the current equalizer curve under a name, either
- * into the preset store or as an auto preset bound to the current
- * track. The list helpers here are shared with the Manage dialog.
+ * Save as… writes the current equalizer curve under a name, into the
+ * preset store, as an auto preset bound to the current track, or as a
+ * track or directory preset file auto-load reads. The list helpers
+ * here are shared with the Manage dialog and the presets popup.
  */
 
-static GtkWidget *saveas_window = NULL, *saveas_entry;
+static GtkWidget *saveas_window = NULL, *saveas_name_label, *saveas_entry;
+static GtkWidget *saveas_group_label, *saveas_group_entry;
 static GtkWidget *saveas_library_radio = NULL, *saveas_auto_radio = NULL;
+static GtkWidget *saveas_track_radio = NULL, *saveas_dir_radio = NULL;
 
 static EqPresetDialog dialog_ctx;
 
@@ -170,36 +172,122 @@ static void saveas_capture(gfloat * preamp, gfloat bands[EQP_BANDS])
 		dialog_ctx.capture(preamp, bands);
 }
 
+static void saveas_write_file(const gchar * path)
+{
+	gfloat preamp, bands[EQP_BANDS];
+
+	saveas_capture(&preamp, &bands[0]);
+	if (!eqp_write_xmms_preset(path, preamp, bands))
+		eqpresets_show_alert(dialog_ctx.parent,
+				     _("Unable to write equalizer preset."),
+				     path);
+	if (saveas_window)
+		gtk_window_destroy(GTK_WINDOW(saveas_window));
+}
+
+static void saveas_overwrite_response(GObject * source, GAsyncResult * result,
+				      gpointer data)
+{
+	GtkAlertDialog *dialog = GTK_ALERT_DIALOG(source);
+	gchar *path = data;
+	GError *error = NULL;
+	gint response;
+
+	response = gtk_alert_dialog_choose_finish(dialog, result, &error);
+	g_clear_error(&error);
+	if (response == 1 && saveas_window)
+		saveas_write_file(path);
+	g_free(path);
+}
+
 static void saveas_ok(GtkWidget * widget, gpointer data)
 {
-	const gchar *text;
-	gboolean automatic;
+	gfloat preamp, bands[EQP_BANDS];
+	const gchar *text, *group;
+	gchar *track, *path;
 
 	(void) widget;
 	(void) data;
 
-	text = gtk_editable_get_text(GTK_EDITABLE(saveas_entry));
-	automatic = gtk_check_button_get_active(GTK_CHECK_BUTTON
-						(saveas_auto_radio));
-	if (text[0])
-	{
-		gfloat preamp, bands[EQP_BANDS];
+	saveas_capture(&preamp, &bands[0]);
 
-		saveas_capture(&preamp, &bands[0]);
-		eqp_store_save(dialog_ctx.store, automatic, text, preamp,
-			       bands);
-		eq_state_set_active_preset(automatic ? NULL : text);
+	if (gtk_check_button_get_active(GTK_CHECK_BUTTON
+					(saveas_library_radio)))
+	{
+		text = gtk_editable_get_text(GTK_EDITABLE(saveas_entry));
+		group =
+			gtk_editable_get_text(GTK_EDITABLE(saveas_group_entry));
+		if (text[0])
+		{
+			eqp_store_save(dialog_ctx.store, FALSE, text, preamp,
+				       bands);
+			eqp_store_set_group(dialog_ctx.store, text, group);
+		}
+		gtk_window_destroy(GTK_WINDOW(saveas_window));
+		return;
 	}
-	gtk_window_destroy(GTK_WINDOW(saveas_window));
+
+	if (gtk_check_button_get_active(GTK_CHECK_BUTTON(saveas_auto_radio)))
+	{
+		text = gtk_editable_get_text(GTK_EDITABLE(saveas_entry));
+		if (text[0])
+			eqp_store_save(dialog_ctx.store, TRUE, text, preamp,
+				       bands);
+		gtk_window_destroy(GTK_WINDOW(saveas_window));
+		return;
+	}
+
+	track = playlist_get_filename(get_playlist_position());
+	if (!track)
+		return;
+
+	if (gtk_check_button_get_active(GTK_CHECK_BUTTON(saveas_track_radio)))
+		path = eqp_track_preset_path(track, cfg.eqpreset_extension);
+	else
+		path = eqp_directory_preset_path(track,
+						 cfg.eqpreset_default_file);
+	g_free(track);
+
+	if (g_file_test(path, G_FILE_TEST_EXISTS))
+	{
+		GtkAlertDialog *alert;
+		gchar *detail;
+		const gchar *buttons[] = { _("Cancel"), _("Overwrite"), NULL };
+
+		detail = g_strdup_printf(_("%s already exists."), path);
+		alert = gtk_alert_dialog_new("%s", _("File exists!"));
+		gtk_alert_dialog_set_detail(alert, detail);
+		gtk_alert_dialog_set_buttons(alert, buttons);
+		gtk_alert_dialog_set_cancel_button(alert, 0);
+		gtk_alert_dialog_set_default_button(alert, 1);
+		gtk_alert_dialog_choose(alert, dialog_ctx.parent, NULL,
+					saveas_overwrite_response, path);
+		g_object_unref(alert);
+		g_free(detail);
+		return;
+	}
+	saveas_write_file(path);
+	g_free(path);
 }
 
-static void saveas_auto_toggled(GtkCheckButton * radio, gpointer data)
+static void saveas_target_toggled(GtkCheckButton * radio, gpointer data)
 {
+	gboolean library, automatic;
+
+	(void) radio;
 	(void) data;
 
-	if (!gtk_check_button_get_active(radio))
-		return;
-	if (saveas_entry && !gtk_editable_get_text(GTK_EDITABLE(saveas_entry))[0])
+	library = gtk_check_button_get_active(GTK_CHECK_BUTTON
+					      (saveas_library_radio));
+	automatic = gtk_check_button_get_active(GTK_CHECK_BUTTON
+						(saveas_auto_radio));
+
+	gtk_widget_set_visible(saveas_name_label, library || automatic);
+	gtk_widget_set_visible(saveas_entry, library || automatic);
+	gtk_widget_set_visible(saveas_group_label, library);
+	gtk_widget_set_visible(saveas_group_entry, library);
+
+	if (automatic && !gtk_editable_get_text(GTK_EDITABLE(saveas_entry))[0])
 	{
 		gchar *filename = playlist_get_filename(get_playlist_position());
 
@@ -214,9 +302,50 @@ static void saveas_auto_toggled(GtkCheckButton * radio, gpointer data)
 	}
 }
 
+static void saveas_group_default(void)
+{
+	EqPreset *preset;
+	gchar *name;
+
+	name = eqpresets_matching_preset(dialog_ctx.store, dialog_ctx.capture);
+	if (name[0] && (preset = eqp_store_find(dialog_ctx.store, FALSE, name))
+	    && preset->group)
+		gtk_editable_set_text(GTK_EDITABLE(saveas_group_entry),
+				      preset->group);
+	g_free(name);
+}
+
+static void saveas_group_completion(void)
+{
+	GtkEntryCompletion *completion;
+	GtkListStore *model;
+	GtkTreeIter iter;
+	const GList *groups, *node;
+
+	G_GNUC_BEGIN_IGNORE_DEPRECATIONS
+	completion = gtk_entry_completion_new();
+	model = gtk_list_store_new(1, G_TYPE_STRING);
+	groups = eqp_store_groups(dialog_ctx.store);
+	for (node = groups; node; node = g_list_next(node))
+	{
+		gtk_list_store_append(model, &iter);
+		gtk_list_store_set(model, &iter, 0,
+				   (const gchar *) node->data, -1);
+	}
+	g_list_free_full((GList *) groups, g_free);
+
+	gtk_entry_completion_set_model(completion, GTK_TREE_MODEL(model));
+	gtk_entry_completion_set_text_column(completion, 0);
+	gtk_entry_set_completion(GTK_ENTRY(saveas_group_entry), completion);
+	G_GNUC_END_IGNORE_DEPRECATIONS
+	g_object_unref(completion);
+	g_object_unref(model);
+}
+
 void eqpresets_dialog_save_as(const EqPresetDialog * dialog)
 {
-	GtkWidget *vbox, *label, *bbox, *ok, *cancel;
+	GtkWidget *vbox, *bbox, *ok, *cancel;
+	gchar *track;
 
 	dialog_ctx = *dialog;
 
@@ -242,18 +371,31 @@ void eqpresets_dialog_save_as(const EqPresetDialog * dialog)
 	gtk_widget_set_margin_bottom(vbox, 10);
 	gtk_window_set_child(GTK_WINDOW(saveas_window), vbox);
 
-	label = gtk_label_new(_("Name:"));
-	gtk_widget_set_halign(label, GTK_ALIGN_START);
-	gtk_box_append(GTK_BOX(vbox), label);
+	saveas_name_label = gtk_label_new(_("Name:"));
+	gtk_widget_set_halign(saveas_name_label, GTK_ALIGN_START);
+	gtk_box_append(GTK_BOX(vbox), saveas_name_label);
 
 	saveas_entry = gtk_entry_new();
 	g_signal_connect(saveas_entry, "activate", G_CALLBACK(saveas_ok),
 			 NULL);
 	gtk_box_append(GTK_BOX(vbox), saveas_entry);
 
+	saveas_group_label = gtk_label_new(_("Group:"));
+	gtk_widget_set_halign(saveas_group_label, GTK_ALIGN_START);
+	gtk_box_append(GTK_BOX(vbox), saveas_group_label);
+
+	saveas_group_entry = gtk_entry_new();
+	g_signal_connect(saveas_group_entry, "activate", G_CALLBACK(saveas_ok),
+			 NULL);
+	gtk_box_append(GTK_BOX(vbox), saveas_group_entry);
+	saveas_group_default();
+	saveas_group_completion();
+
 	saveas_library_radio = gtk_check_button_new_with_label(_("Preset"));
 	gtk_check_button_set_active(GTK_CHECK_BUTTON(saveas_library_radio),
 				    TRUE);
+	g_signal_connect(saveas_library_radio, "toggled",
+			 G_CALLBACK(saveas_target_toggled), NULL);
 	gtk_box_append(GTK_BOX(vbox), saveas_library_radio);
 
 	saveas_auto_radio =
@@ -261,8 +403,32 @@ void eqpresets_dialog_save_as(const EqPresetDialog * dialog)
 	gtk_check_button_set_group(GTK_CHECK_BUTTON(saveas_auto_radio),
 				   GTK_CHECK_BUTTON(saveas_library_radio));
 	g_signal_connect(saveas_auto_radio, "toggled",
-			 G_CALLBACK(saveas_auto_toggled), NULL);
+			 G_CALLBACK(saveas_target_toggled), NULL);
 	gtk_box_append(GTK_BOX(vbox), saveas_auto_radio);
+
+	saveas_track_radio =
+		gtk_check_button_new_with_label(_("Track preset file"));
+	gtk_check_button_set_group(GTK_CHECK_BUTTON(saveas_track_radio),
+				   GTK_CHECK_BUTTON(saveas_library_radio));
+	g_signal_connect(saveas_track_radio, "toggled",
+			 G_CALLBACK(saveas_target_toggled), NULL);
+	gtk_box_append(GTK_BOX(vbox), saveas_track_radio);
+
+	saveas_dir_radio =
+		gtk_check_button_new_with_label(_("Directory preset file"));
+	gtk_check_button_set_group(GTK_CHECK_BUTTON(saveas_dir_radio),
+				   GTK_CHECK_BUTTON(saveas_library_radio));
+	g_signal_connect(saveas_dir_radio, "toggled",
+			 G_CALLBACK(saveas_target_toggled), NULL);
+	gtk_box_append(GTK_BOX(vbox), saveas_dir_radio);
+
+	track = playlist_get_filename(get_playlist_position());
+	if (!eqp_track_is_local(track))
+	{
+		gtk_widget_set_sensitive(saveas_track_radio, FALSE);
+		gtk_widget_set_sensitive(saveas_dir_radio, FALSE);
+	}
+	g_free(track);
 
 	bbox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 5);
 	gtk_box_set_homogeneous(GTK_BOX(bbox), TRUE);
@@ -281,5 +447,6 @@ void eqpresets_dialog_save_as(const EqPresetDialog * dialog)
 
 	gtk_window_set_default_widget(GTK_WINDOW(saveas_window), ok);
 	gtk_widget_grab_focus(saveas_entry);
+	saveas_target_toggled(NULL, NULL);
 	gtk_window_present(GTK_WINDOW(saveas_window));
 }

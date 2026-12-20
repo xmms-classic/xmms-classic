@@ -30,7 +30,4 @@ gfloat eq_position_to_value(gint position);
 
 void eq_state_set_changed_func(EqStateChangedFunc func, gpointer data);
 
-const gchar *eq_state_get_active_preset(void);
-void eq_state_set_active_preset(const gchar * name);
-
 #endif
