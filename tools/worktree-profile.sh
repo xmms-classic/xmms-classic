@@ -45,25 +45,18 @@ register()
 	id=$1
 	dir=$data_root/$id
 	mkdir -p "$dir/user" "$dir/tmp" "$dir/logs" "$dir/runs" "$cache_root/$id"
+	# Keep the original registration date; everything else reflects the
+	# last seen state of this registration. Atomic replace, so concurrent
+	# ensure calls (make run and test-local together) cannot corrupt it.
+	registered=$(sed -n 's/^registered=//p' "$dir/meta.conf" 2>/dev/null)
+	[ -n "$registered" ] || registered=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 	{
 		echo "path=$(pwd -P)"
-		echo "registered=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+		echo "registered=$registered"
 		echo "branch=$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo unknown)"
-	} > "$dir/meta.conf.new"
-	mv "$dir/meta.conf.new" "$dir/meta.conf"
-}
-
-mark_used()
-{
-	id=$1
-	[ -f "$data_root/$id/meta.conf" ] || return 0
-	sed "s|^last_used=.*|last_used=$(date -u +%Y-%m-%dT%H:%M:%SZ)|; \
-		s|^path=.*|path=$(pwd -P)|" "$data_root/$id/meta.conf" \
-		> "$data_root/$id/meta.conf.new" 2>/dev/null || return 0
-	grep -q '^last_used=' "$data_root/$id/meta.conf.new" || \
-		echo "last_used=$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-		>> "$data_root/$id/meta.conf.new"
-	mv "$data_root/$id/meta.conf.new" "$data_root/$id/meta.conf"
+		echo "last_used=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+	} > "$dir/meta.conf.$$"
+	mv "$dir/meta.conf.$$" "$dir/meta.conf"
 }
 
 cmd_ensure()
@@ -83,7 +76,6 @@ cmd_ensure()
 		echo "$id" > "$id_file"
 	fi
 	register "$id"
-	mark_used "$id"
 	tmpdir=$data_root/$id/tmp
 	# sun_path holds $TMPDIR/xmms_<user>.<session> in 108 bytes; warn while
 	# there is still room for the socket name.
