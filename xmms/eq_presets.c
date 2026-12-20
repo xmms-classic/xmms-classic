@@ -259,6 +259,13 @@ EqPreset *eqp_store_find(const EqPresetStore * store, gboolean automatic,
 			       name);
 }
 
+void eqp_store_commit(EqPresetStore * store)
+{
+	g_return_if_fail(store != NULL);
+
+	eqp_write_preset_file(store->presets, "eq.preset");
+}
+
 void eqp_store_save(EqPresetStore * store, gboolean automatic,
 		    const gchar * name, gfloat preamp,
 		    const gfloat bands[EQP_BANDS])
@@ -291,7 +298,6 @@ void eqp_store_rename(EqPresetStore * store, gboolean automatic,
 		      const gchar * old, const gchar * name)
 {
 	GList **listp;
-	const gchar *fname;
 	EqPreset *preset;
 
 	g_return_if_fail(store != NULL);
@@ -299,7 +305,6 @@ void eqp_store_rename(EqPresetStore * store, gboolean automatic,
 	g_return_if_fail(name != NULL && name[0]);
 
 	listp = automatic ? &store->auto_presets : &store->presets;
-	fname = automatic ? "eq.auto_preset" : "eq.preset";
 
 	if (!(preset = eqp_find_preset(*listp, old)) ||
 	    eqp_find_preset(*listp, name))
@@ -307,7 +312,10 @@ void eqp_store_rename(EqPresetStore * store, gboolean automatic,
 
 	g_free(preset->name);
 	preset->name = g_strdup(name);
-	eqp_write_preset_file(*listp, fname);
+	if (automatic)
+		eqp_write_preset_file(*listp, "eq.auto_preset");
+	else
+		eqp_store_commit(store);
 }
 
 void eqp_store_import_winamp(EqPresetStore * store, FILE * file)
@@ -316,7 +324,7 @@ void eqp_store_import_winamp(EqPresetStore * store, FILE * file)
 
 	store->presets = g_list_concat(store->presets,
 				       eqp_import_winamp_eqf(file));
-	eqp_write_preset_file(store->presets, "eq.preset");
+	eqp_store_commit(store);
 }
 
 gboolean eqp_write_winamp_eqf(const gchar * path, gfloat preamp,

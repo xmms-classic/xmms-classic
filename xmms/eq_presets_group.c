@@ -157,7 +157,7 @@ void eqp_store_set_group(EqPresetStore * store, const gchar * name,
 
 	g_free(preset->group);
 	preset->group = (group && group[0]) ? g_strdup(group) : NULL;
-	eqp_write_preset_file(store->presets, "eq.preset");
+	eqp_store_commit(store);
 }
 
 gboolean eqp_store_rename_group(EqPresetStore * store, const gchar * old,
@@ -198,7 +198,7 @@ gboolean eqp_store_rename_group(EqPresetStore * store, const gchar * old,
 			preset->group = g_strdup(new);
 		}
 	}
-	eqp_write_preset_file(store->presets, "eq.preset");
+	eqp_store_commit(store);
 
 	return TRUE;
 }
@@ -220,5 +220,5 @@ void eqp_store_dissolve_group(EqPresetStore * store, const gchar * name)
 			preset->group = NULL;
 		}
 	}
-	eqp_write_preset_file(store->presets, "eq.preset");
+	eqp_store_commit(store);
 }

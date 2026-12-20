@@ -60,7 +60,7 @@ static void import_group_new(const gchar * filename, guint before)
 		preset->group = (group && group[0]) ? g_strdup(group) : NULL;
 	}
 	g_free(group);
-	eqp_write_preset_file(files_ctx.store->presets, "eq.preset");
+	eqp_store_commit(files_ctx.store);
 }
 
 void eqpresets_files_set_changed(GSourceFunc changed)
