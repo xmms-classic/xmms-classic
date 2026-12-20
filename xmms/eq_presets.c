@@ -64,6 +64,27 @@ static gboolean eqp_user_file_exists(const gchar * fname)
 	return exists;
 }
 
+/* Grouped=1 in [Presets] marks a file written by group-aware code:
+ * the one-time seed migration already ran for it. */
+static gboolean eqp_file_is_grouped(const gchar * fname)
+{
+	gchar *filename, *grouped = NULL;
+	ConfigFile *cfgfile;
+	gboolean marked;
+
+	filename = xmms_user_path(fname);
+	cfgfile = xmms_cfg_open_file(filename);
+	g_free(filename);
+	if (!cfgfile)
+		return FALSE;
+	marked = xmms_cfg_read_string(cfgfile, "Presets", "Grouped",
+				       &grouped);
+	g_free(grouped);
+	xmms_cfg_free(cfgfile);
+
+	return marked;
+}
+
 static GList *eqp_read_preset_file(const gchar * fname)
 {
 	gchar *filename, *name;
@@ -142,6 +163,7 @@ void eqp_write_preset_file(GList * list, const gchar * fname)
 		}
 		node = g_list_next(node);
 	}
+	xmms_cfg_write_string(cfgfile, "Presets", "Grouped", "1");
 	filename = xmms_user_path(fname);
 	xmms_cfg_write_file(cfgfile, filename);
 	xmms_cfg_free(cfgfile);
@@ -191,48 +213,11 @@ static GList *eqp_save_group(GList * list, const gchar * name,
 	return list;
 }
 
-static gboolean eqp_seed_match(const EqPreset * preset, const EqPreset * seed)
+struct EqPresetStore
 {
-	gint i;
-
-	if (strcasecmp(preset->name, seed->name))
-		return FALSE;
-	if (preset->preamp - seed->preamp > 0.01f ||
-	    seed->preamp - preset->preamp > 0.01f)
-		return FALSE;
-	for (i = 0; i < EQP_BANDS; i++)
-	{
-		if (preset->bands[i] - seed->bands[i] > 0.01f ||
-		    seed->bands[i] - preset->bands[i] > 0.01f)
-			return FALSE;
-	}
-	return TRUE;
-}
-
-static void eqp_apply_seed_groups(GList * list)
-{
-	GList *seeds = NULL;
-	GList *node;
-
-	for (node = list; node; node = g_list_next(node))
-	{
-		EqPreset *preset = node->data;
-		GList *seed;
-
-		if (preset->group)
-			continue;
-		if (!seeds)
-			seeds = eqp_winamp_presets();
-		for (seed = seeds; seed; seed = g_list_next(seed))
-		{
-			if (!eqp_seed_match(preset, seed->data))
-				continue;
-			preset->group = g_strdup(EQP_WINAMP_GROUP);
-			break;
-		}
-	}
-	g_list_free_full(seeds, (GDestroyNotify) eqp_free_preset);
-}
+	GList *presets;
+	GList *auto_presets;
+};
 
 EqPresetStore *eqp_store_new(void)
 {
@@ -258,7 +243,7 @@ void eqp_store_load(EqPresetStore * store)
 	store->presets = eqp_read_preset_file("eq.preset");
 	if (!store->presets && !eqp_user_file_exists("eq.preset"))
 		store->presets = eqp_winamp_presets();
-	else
+	else if (!eqp_file_is_grouped("eq.preset"))
 		eqp_apply_seed_groups(store->presets);
 	store->auto_presets = eqp_read_preset_file("eq.auto_preset");
 }
@@ -270,6 +255,13 @@ const GList *eqp_store_list(const EqPresetStore * store, gboolean automatic)
 	return automatic ? store->auto_presets : store->presets;
 }
 
+GList *eqp_store_presets(const EqPresetStore * store)
+{
+	g_return_val_if_fail(store != NULL, NULL);
+
+	return store->presets;
+}
+
 EqPreset *eqp_store_find(const EqPresetStore * store, gboolean automatic,
 			 const gchar * name)
 {
@@ -278,6 +270,13 @@ EqPreset *eqp_store_find(const EqPresetStore * store, gboolean automatic,
 
 	return eqp_find_preset(automatic ? store->auto_presets : store->presets,
 			       name);
+}
+
+void eqp_store_commit(EqPresetStore * store)
+{
+	g_return_if_fail(store != NULL);
+
+	eqp_write_preset_file(store->presets, "eq.preset");
 }
 
 void eqp_store_save(EqPresetStore * store, gboolean automatic,
@@ -312,7 +311,6 @@ void eqp_store_rename(EqPresetStore * store, gboolean automatic,
 		      const gchar * old, const gchar * name)
 {
 	GList **listp;
-	const gchar *fname;
 	EqPreset *preset;
 
 	g_return_if_fail(store != NULL);
@@ -320,7 +318,6 @@ void eqp_store_rename(EqPresetStore * store, gboolean automatic,
 	g_return_if_fail(name != NULL && name[0]);
 
 	listp = automatic ? &store->auto_presets : &store->presets;
-	fname = automatic ? "eq.auto_preset" : "eq.preset";
 
 	if (!(preset = eqp_find_preset(*listp, old)) ||
 	    eqp_find_preset(*listp, name))
@@ -328,7 +325,10 @@ void eqp_store_rename(EqPresetStore * store, gboolean automatic,
 
 	g_free(preset->name);
 	preset->name = g_strdup(name);
-	eqp_write_preset_file(*listp, fname);
+	if (automatic)
+		eqp_write_preset_file(*listp, "eq.auto_preset");
+	else
+		eqp_store_commit(store);
 }
 
 void eqp_store_import_winamp(EqPresetStore * store, FILE * file)
@@ -337,7 +337,7 @@ void eqp_store_import_winamp(EqPresetStore * store, FILE * file)
 
 	store->presets = g_list_concat(store->presets,
 				       eqp_import_winamp_eqf(file));
-	eqp_write_preset_file(store->presets, "eq.preset");
+	eqp_store_commit(store);
 }
 
 gboolean eqp_write_winamp_eqf(const gchar * path, gfloat preamp,

@@ -39,16 +39,11 @@ EqPreset;
 
 typedef struct EqPresetStore EqPresetStore;
 
-struct EqPresetStore
-{
-	GList *presets;
-	GList *auto_presets;
-};
-
 EqPresetStore *eqp_store_new(void);
 void eqp_store_free(EqPresetStore * store);
 void eqp_store_load(EqPresetStore * store);
 const GList *eqp_store_list(const EqPresetStore * store, gboolean automatic);
+GList *eqp_store_presets(const EqPresetStore * store);
 EqPreset *eqp_store_find(const EqPresetStore * store, gboolean automatic,
 			 const gchar * name);
 void eqp_store_save(EqPresetStore * store, gboolean automatic,
@@ -56,6 +51,7 @@ void eqp_store_save(EqPresetStore * store, gboolean automatic,
 		    const gfloat bands[EQP_BANDS]);
 void eqp_store_delete(EqPresetStore * store, gboolean automatic,
 		      const gchar * name);
+void eqp_store_commit(EqPresetStore * store);
 void eqp_store_rename(EqPresetStore * store, gboolean automatic,
 		      const gchar * old, const gchar * name);
 void eqp_store_set_group(EqPresetStore * store, const gchar * name,
@@ -64,6 +60,7 @@ gboolean eqp_store_rename_group(EqPresetStore * store, const gchar * old,
 				const gchar * new);
 void eqp_store_dissolve_group(EqPresetStore * store, const gchar * name);
 GList *eqp_store_groups(const EqPresetStore * store);
+gboolean eqp_group_matches(const EqPreset * preset, const gchar * group);
 gchar *eqp_group_name_for_file(const gchar * path);
 gchar *eqp_track_preset_path(const gchar * track, const gchar * extension);
 gchar *eqp_directory_preset_path(const gchar * track,
@@ -71,6 +68,7 @@ gchar *eqp_directory_preset_path(const gchar * track,
 gboolean eqp_track_is_local(const gchar * track);
 void eqp_store_import_winamp(EqPresetStore * store, FILE * file);
 GList *eqp_winamp_presets(void);
+void eqp_apply_seed_groups(GList * presets);
 void eqp_write_preset_file(GList * list, const gchar * fname);
 gboolean eqp_store_load_auto(const EqPresetStore * store, const gchar * filename,
 			     const gchar * extension, const gchar * default_file,

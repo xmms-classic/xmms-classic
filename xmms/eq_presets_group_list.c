@@ -137,39 +137,40 @@ static void group_list_header_row(GtkListBox * listbox, const gchar * text,
 	gtk_widget_add_controller(row, GTK_EVENT_CONTROLLER(motion));
 }
 
+static gint group_list_name_cmp(gconstpointer a, gconstpointer b)
+{
+	return strcasecmp(((const EqPreset *) a)->name,
+			  ((const EqPreset *) b)->name);
+}
+
 void eqpresets_group_list_fill(GtkListBox * listbox, EqPresetStore * store)
 {
-	const GList *preset_list = eqp_store_list(store, FALSE);
-	GList *names = NULL, *groups, *gnode, *node;
+	GList *presets = g_list_copy((GList *) eqp_store_list(store, FALSE));
+	GList *groups, *gnode, *node;
 	gboolean ungrouped = FALSE;
 
-	for (node = (GList *) preset_list; node; node = g_list_next(node))
-		names = g_list_prepend(names,
-				       ((const EqPreset *) node->data)->name);
-	names = g_list_sort(names, eqpresets_name_compare);
+	presets = g_list_sort(presets, group_list_name_cmp);
 
 	groups = eqp_store_groups(store);
 	for (gnode = groups; gnode; gnode = g_list_next(gnode))
 	{
 		group_list_header_row(listbox, gnode->data, gnode->data,
 				      store);
-		for (node = names; node; node = g_list_next(node))
+		for (node = presets; node; node = g_list_next(node))
 		{
-			EqPreset *preset = eqp_store_find(store, FALSE,
-							  node->data);
+			EqPreset *preset = node->data;
 
-			if (preset && preset->group &&
-			    !strcasecmp(preset->group, gnode->data))
-				group_list_preset_row(listbox, node->data);
+			if (eqp_group_matches(preset, gnode->data))
+				group_list_preset_row(listbox, preset->name);
 		}
 	}
 	g_list_free_full(groups, g_free);
 
-	for (node = names; node; node = g_list_next(node))
+	for (node = presets; node; node = g_list_next(node))
 	{
-		EqPreset *preset = eqp_store_find(store, FALSE, node->data);
+		EqPreset *preset = node->data;
 
-		if (!preset || preset->group)
+		if (preset->group)
 			continue;
 		if (!ungrouped)
 		{
@@ -177,9 +178,9 @@ void eqpresets_group_list_fill(GtkListBox * listbox, EqPresetStore * store)
 			group_list_header_row(listbox, _("Ungrouped"), NULL,
 					      store);
 		}
-		group_list_preset_row(listbox, node->data);
+		group_list_preset_row(listbox, preset->name);
 	}
-	g_list_free(names);
+	g_list_free(presets);
 }
 
 GMenu *eqpresets_group_list_move_menu(const EqPresetStore * store)

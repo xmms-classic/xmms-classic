@@ -45,7 +45,10 @@ static void files_notify(void)
 		files_changed(NULL);
 }
 
-static void import_group_new(const gchar * filename, guint before)
+/* Tag the presets the import just appended with the group derived
+ * from the EQF file name (decision 12: the file base name names the
+ * group). */
+static void eqpresets_import_tag_group(const gchar * filename, guint before)
 {
 	const GList *list = eqp_store_list(files_ctx.store, FALSE);
 	GList *node;
@@ -60,7 +63,7 @@ static void import_group_new(const gchar * filename, guint before)
 		preset->group = (group && group[0]) ? g_strdup(group) : NULL;
 	}
 	g_free(group);
-	eqp_write_preset_file(files_ctx.store->presets, "eq.preset");
+	eqp_store_commit(files_ctx.store);
 }
 
 void eqpresets_files_set_changed(GSourceFunc changed)
@@ -96,7 +99,7 @@ static void import_filesel_response(GObject * source, GAsyncResult * result,
 
 			if (after > before)
 			{
-				import_group_new(filename, before);
+				eqpresets_import_tag_group(filename, before);
 				files_notify();
 			}
 			else

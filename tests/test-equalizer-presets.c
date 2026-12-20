@@ -56,19 +56,15 @@ static void test_preset_save_load_roundtrip(void)
 	g_assert_cmpstr(content, ==,
 			"[Presets]\n"
 			"Preset0=Rock\n"
+			"Grouped=1\n"
 			"\n"
 			"[Rock]\n"
 			"Preamp=0\n"
-			"Band0=20\n"
-			"Band1=16\n"
-			"Band2=12\n"
-			"Band3=8\n"
-			"Band4=4\n"
-			"Band5=0\n"
-			"Band6=-4\n"
-			"Band7=-8\n"
-			"Band8=-12\n"
-			"Band9=-16\n"
+			"Band0=20\n" "Band1=16\n"
+			"Band2=12\n" "Band3=8\n"
+			"Band4=4\n" "Band5=0\n"
+			"Band6=-4\n" "Band7=-8\n"
+			"Band8=-12\n" "Band9=-16\n"
 			"\n");
 	g_free(content);
 
@@ -102,7 +98,8 @@ static void test_preset_delete(void)
 	path = preset_path("eq.preset");
 	ok = g_file_get_contents(path, &content, &length, NULL);
 	g_assert_true(ok);
-	g_assert_cmpint(length, ==, 0);
+	/* Only the marker-carrying [Presets] section is left. */
+	g_assert_cmpstr(content, ==, "[Presets]\n" "Grouped=1\n" "\n");
 	g_free(content);
 
 	eqp_store_load(store);
