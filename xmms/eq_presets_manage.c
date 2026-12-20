@@ -18,15 +18,13 @@
 
 #include "xmms.h"
 
-#include "eq_state.h"
 #include "eq_presets_dialog.h"
 #include "eq_presets_dialog_internal.h"
 
 /*
  * Manage… lists presets and auto presets side by side and offers
  * load, rename, delete, Winamp EQF import and export. Preset file
- * dialogs live in eq_presets_files.c; deleting a preset that carries
- * the active preset mark clears the mark, as does renaming it.
+ * dialogs live in eq_presets_files.c.
  */
 
 static GtkWidget *manage_window = NULL;
@@ -138,26 +136,19 @@ static void manage_load(GtkWidget * widget, gpointer data)
 		return;
 
 	manage_ctx.apply(preset->preamp, preset->bands);
-	eq_state_set_active_preset(automatic ? NULL : preset->name);
 }
 
 static void rename_ok(GtkWidget * widget, gpointer data)
 {
 	const gchar *text;
-	const gchar *active;
 
 	(void) widget;
 	(void) data;
 
 	text = gtk_editable_get_text(GTK_EDITABLE(rename_entry));
 	if (text[0])
-	{
 		eqp_store_rename(manage_ctx.store, rename_automatic,
 				 rename_old, text);
-		active = eq_state_get_active_preset();
-		if (!rename_automatic && active && !strcasecmp(active, rename_old))
-			eq_state_set_active_preset(text);
-	}
 	gtk_window_destroy(GTK_WINDOW(rename_window));
 }
 
@@ -242,11 +233,8 @@ static void manage_delete_response(GObject * source, GAsyncResult * result,
 		gboolean automatic =
 			GPOINTER_TO_INT(g_object_get_data(G_OBJECT(dialog),
 							  "automatic"));
-		const gchar *active = eq_state_get_active_preset();
 
 		eqp_store_delete(manage_ctx.store, automatic, name);
-		if (!automatic && active && !strcasecmp(active, name))
-			eq_state_set_active_preset(NULL);
 		manage_refill();
 	}
 	g_free(name);

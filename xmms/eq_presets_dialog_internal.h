@@ -23,6 +23,10 @@
 
 /* Shared list helpers and file dialogs for the preset dialogs. */
 gint eqpresets_name_compare(gconstpointer a, gconstpointer b);
+GList *eqpresets_menu_order(const EqPresetStore * store);
+gchar *eqpresets_matching_preset(const EqPresetStore * store,
+				 void (*capture) (gfloat * preamp,
+						  gfloat bands[EQP_BANDS]));
 const gchar *eqpresets_list_row_name(GtkListBoxRow * row);
 void eqpresets_list_fill(GtkListBox * listbox, const GList * preset_list);
 void eqpresets_list_clear(GtkListBox * listbox);
