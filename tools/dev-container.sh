@@ -107,10 +107,17 @@ source_list()
 	return 0
 }
 
+# Sorted with LC_ALL=C so the manifest diff (comm) compares the same
+# collation on every run.
+sorted_source_list()
+{
+	source_list | LC_ALL=C sort
+}
+
 snapshot_sources()
 {
 	before=$(git status --porcelain | sort | md5sum)
-	source_list > "$run_dir/sources.new" || return 1
+	sorted_source_list > "$run_dir/sources.new" || return 1
 	# Newline-separated paths: refuse anything a newline would split.
 	if grep -q '^$' "$run_dir/sources.new"; then
 		echo "dev-container: source paths contain newlines; refusing to snapshot" >&2
@@ -186,7 +193,7 @@ cmd_test_local()
 		echo "dev-container: cannot read the test inventory" >&2
 		exit 1
 	}
-	if [ -n "$requested" ]; then
+	if [ $# -gt 0 ]; then
 		names=$(printf '%s\n' "$requested" | tr ',\n\t' '   ' | tr -s ' ' '\n' |
 			sed 's/^ //;s/ $//' | grep -v '^$' || true)
 		if [ -z "$names" ]; then
@@ -229,8 +236,10 @@ cmd_test_local()
 	# Sync the snapshot into the persistent build copy: updated files are
 	# copied over, deleted files are removed by manifest diff, build
 	# products are untouched, and runtime state never enters the cache.
+	# The old manifest may predate the sorting rule; sort it before comm.
 	if [ -f "$cache/.xmms-src-manifest" ]; then
-		comm -23 "$cache/.xmms-src-manifest" "$run_dir/sources.new" |
+		LC_ALL=C sort "$cache/.xmms-src-manifest" > "$run_dir/manifest.old"
+		comm -23 "$run_dir/manifest.old" "$run_dir/sources.new" |
 			while IFS= read -r f; do
 				rm -rf -- "$cache/$f"
 			done
