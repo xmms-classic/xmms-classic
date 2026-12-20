@@ -47,6 +47,19 @@ GList *eqp_store_groups(const EqPresetStore * store)
 	return g_list_sort(groups, eqp_group_cmp);
 }
 
+gchar *eqp_group_name_for_file(const gchar * path)
+{
+	gchar *base, *cut;
+
+	if (!path || !path[0])
+		return g_strdup("");
+	base = g_path_get_basename(path);
+	cut = strrchr(base, '.');
+	if (cut && cut != base)
+		*cut = '\0';
+	return base;
+}
+
 void eqp_store_set_group(EqPresetStore * store, const gchar * name,
 			 const gchar * group)
 {

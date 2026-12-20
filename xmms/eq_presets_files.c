@@ -45,6 +45,24 @@ static void files_notify(void)
 		files_changed(NULL);
 }
 
+static void import_group_new(const gchar * filename, guint before)
+{
+	const GList *list = eqp_store_list(files_ctx.store, FALSE);
+	GList *node;
+	gchar *group = eqp_group_name_for_file(filename);
+
+	for (node = g_list_nth((GList *) list, before); node;
+	     node = g_list_next(node))
+	{
+		EqPreset *preset = node->data;
+
+		g_free(preset->group);
+		preset->group = (group && group[0]) ? g_strdup(group) : NULL;
+	}
+	g_free(group);
+	eqp_write_preset_file(files_ctx.store->presets, "eq.preset");
+}
+
 void eqpresets_files_set_changed(GSourceFunc changed)
 {
 	files_changed = changed;
@@ -77,7 +95,10 @@ static void import_filesel_response(GObject * source, GAsyncResult * result,
 			fclose(file);
 
 			if (after > before)
+			{
+				import_group_new(filename, before);
 				files_notify();
+			}
 			else
 				eqpresets_show_alert(files_ctx.parent,
 						     _("No presets found in "

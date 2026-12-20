@@ -118,6 +118,52 @@ void eqpresets_show_alert(GtkWindow * parent, const gchar * message,
 	gtk_alert_dialog_show(alert, parent);
 }
 
+void eqpresets_entry_dialog_show(GtkWidget ** window, GtkWidget ** entry,
+				 GtkWindow * parent, const gchar * title,
+				 const gchar * text, GCallback ok)
+{
+	GtkWidget *vbox, *bbox, *ok_btn, *cancel;
+
+	if (*window)
+		gtk_window_destroy(GTK_WINDOW(*window));
+
+	*window = gtk_window_new();
+	g_signal_connect(*window, "destroy", G_CALLBACK(clear_widget_ptr),
+			 window);
+	gtk_window_set_transient_for(GTK_WINDOW(*window), parent);
+	gtk_window_set_title(GTK_WINDOW(*window), title);
+	gtk_window_set_resizable(GTK_WINDOW(*window), FALSE);
+
+	vbox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10);
+	gtk_widget_set_margin_start(vbox, 10);
+	gtk_widget_set_margin_end(vbox, 10);
+	gtk_widget_set_margin_top(vbox, 10);
+	gtk_widget_set_margin_bottom(vbox, 10);
+	gtk_window_set_child(GTK_WINDOW(*window), vbox);
+
+	*entry = gtk_entry_new();
+	gtk_editable_set_text(GTK_EDITABLE(*entry), text);
+	g_signal_connect(*entry, "activate", ok, NULL);
+	gtk_box_append(GTK_BOX(vbox), *entry);
+
+	bbox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 5);
+	gtk_box_set_homogeneous(GTK_BOX(bbox), TRUE);
+	gtk_widget_set_halign(bbox, GTK_ALIGN_END);
+	gtk_box_append(GTK_BOX(vbox), bbox);
+
+	ok_btn = gtk_button_new_with_label(_("OK"));
+	g_signal_connect(ok_btn, "clicked", ok, NULL);
+	gtk_box_append(GTK_BOX(bbox), ok_btn);
+
+	cancel = gtk_button_new_with_label(_("Cancel"));
+	g_signal_connect_swapped(cancel, "clicked",
+				 G_CALLBACK(gtk_window_destroy), *window);
+	gtk_box_append(GTK_BOX(bbox), cancel);
+
+	gtk_window_set_default_widget(GTK_WINDOW(*window), ok_btn);
+	gtk_window_present(GTK_WINDOW(*window));
+}
+
 static void saveas_capture(gfloat * preamp, gfloat bands[EQP_BANDS])
 {
 	if (dialog_ctx.capture)

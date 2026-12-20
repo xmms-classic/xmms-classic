@@ -380,6 +380,23 @@ static void test_dissolve_group_ungroups_members(void)
 	eqp_store_free(store);
 }
 
+static void test_group_name_for_file(void)
+{
+	gchar *name;
+
+	name = eqp_group_name_for_file("presets.eqf");
+	g_assert_cmpstr(name, ==, "presets");
+	g_free(name);
+
+	name = eqp_group_name_for_file("/x/y/My.EQF");
+	g_assert_cmpstr(name, ==, "My");
+	g_free(name);
+
+	name = eqp_group_name_for_file("noext");
+	g_assert_cmpstr(name, ==, "noext");
+	g_free(name);
+}
+
 static void cleanup_home(void)
 {
 	gchar *path;
@@ -443,6 +460,8 @@ int main(int argc, char **argv)
 			test_rename_group_relabels_and_persists);
 	g_test_add_func("/eq-preset-groups/dissolve-group",
 			test_dissolve_group_ungroups_members);
+	g_test_add_func("/eq-preset-groups/group-name-for-file",
+			test_group_name_for_file);
 
 	ret = g_test_run();
 
