@@ -23,12 +23,25 @@
 
 /* Shared list helpers and file dialogs for the preset dialogs. */
 gint eqpresets_name_compare(gconstpointer a, gconstpointer b);
+GList *eqpresets_menu_order(const EqPresetStore * store);
+gchar *eqpresets_matching_preset(const EqPresetStore * store,
+				 void (*capture) (gfloat * preamp,
+						  gfloat bands[EQP_BANDS]));
 const gchar *eqpresets_list_row_name(GtkListBoxRow * row);
+GtkWidget *eqpresets_row_label(const gchar * text);
 void eqpresets_list_fill(GtkListBox * listbox, const GList * preset_list);
 void eqpresets_list_clear(GtkListBox * listbox);
 gchar *eqpresets_file_path(GFile * file);
 void eqpresets_show_alert(GtkWindow * parent, const gchar * message,
 			  const gchar * detail);
+void eqpresets_entry_dialog_show(GtkWidget ** window, GtkWidget ** entry,
+				 GtkWindow * parent, const gchar * title,
+				 const gchar * action, const gchar * text, GCallback ok);
+
+void eqpresets_group_list_set_changed(GSourceFunc changed);
+void eqpresets_group_list_fill(GtkListBox * listbox, EqPresetStore * store);
+const gchar *eqpresets_group_list_row_kind(GtkListBoxRow * row);
+GMenu *eqpresets_group_list_move_menu(const EqPresetStore * store);
 
 void eqpresets_files_set_changed(GSourceFunc changed);
 void eqpresets_files_import(GtkWidget * widget, gpointer data);

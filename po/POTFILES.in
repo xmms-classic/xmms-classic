@@ -70,6 +70,7 @@ xmms/eq_presets_ui.c
 xmms/eq_presets_dialog.c
 xmms/eq_presets_manage.c
 xmms/eq_presets_files.c
+xmms/eq_presets_group_list.c
 xmms/fft.c
 xmms/fullscreen.c
 xmms/general.c

@@ -58,6 +58,8 @@ autom4te.cache/
 /tests/test-equalizer-presets
 /tests/test-eq-winamp-defaults
 /tests/test-eq-preset-incomplete
+/tests/test-eq-preset-groups
+/tests/test-eq-preset-helpers
 /tests/test-prefplugin
 /tests/test-prefsclient
 /tests/test-prefs-config

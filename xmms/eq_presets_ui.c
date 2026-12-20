@@ -20,6 +20,7 @@
 
 #include "eq_state.h"
 #include "eq_presets_dialog.h"
+#include "eq_presets_dialog_internal.h"
 #include "eq_presets_ui.h"
 #include "util_menu.h"
 
@@ -28,8 +29,9 @@
  * equalizer right now. Configuration lives in the preferences client,
  * preset management (rename, delete, import, export) lives in the
  * Manage dialog. The Load submenu is rebuilt from the preset store on
- * every popup, and the active preset is check-marked through the
- * stateful "eq.load" action, whose state mirrors eq_state.
+ * every popup: ungrouped presets first, then one submenu per preset
+ * group. The check mark on "eq.load" is derived from the current
+ * curve at each rebuild.
  */
 
 static GMenu *presets_menu = NULL;
@@ -123,10 +125,7 @@ static void load_filesel_response(GObject * source, GAsyncResult * result,
 							   &bands[0]);
 
 		if (loaded)
-		{
 			apply_values(preamp, bands);
-			eq_state_set_active_preset(NULL);
-		}
 		else
 			show_alert(_("Unable to load equalizer preset."),
 				   filename);
@@ -135,11 +134,93 @@ static void load_filesel_response(GObject * source, GAsyncResult * result,
 	g_object_unref(source);
 }
 
+static gint presets_name_cmp(gconstpointer a, gconstpointer b)
+{
+	return strcasecmp(((const EqPreset *) a)->name,
+			  ((const EqPreset *) b)->name);
+}
+
+GList *eqpresets_menu_order(const EqPresetStore * store)
+{
+	GList *presets, *node, *order = NULL, *groups, *gnode;
+
+	g_return_val_if_fail(store != NULL, NULL);
+
+	presets = g_list_copy((GList *) eqp_store_list(store, FALSE));
+	presets = g_list_sort(presets, presets_name_cmp);
+
+	for (node = presets; node; node = g_list_next(node))
+		if (!((EqPreset *) node->data)->group)
+			order = g_list_append(order, node->data);
+
+	groups = eqp_store_groups(store);
+	for (gnode = groups; gnode; gnode = g_list_next(gnode))
+		for (node = presets; node; node = g_list_next(node))
+		{
+			EqPreset *preset = node->data;
+
+			if (eqp_group_matches(preset, gnode->data))
+				order = g_list_append(order, preset);
+		}
+	g_list_free_full(groups, g_free);
+	g_list_free(presets);
+	return order;
+}
+
+gchar *eqpresets_matching_preset(const EqPresetStore * store,
+				 void (*capture) (gfloat * preamp,
+						  gfloat bands[EQP_BANDS]))
+{
+	gfloat preamp, bands[EQP_BANDS];
+	gint preamp_pos, band_pos[EQP_BANDS];
+	GList *order, *node;
+	gchar *name = NULL;
+	gint i;
+
+	if (!capture)
+		return g_strdup("");
+	capture(&preamp, &bands[0]);
+	preamp_pos = eq_value_to_position(preamp);
+	for (i = 0; i < EQP_BANDS; i++)
+		band_pos[i] = eq_value_to_position(bands[i]);
+
+	order = eqpresets_menu_order(store);
+	for (node = order; node; node = g_list_next(node))
+	{
+		EqPreset *preset = node->data;
+
+		if (eq_value_to_position(preset->preamp) != preamp_pos)
+			continue;
+		for (i = 0; i < EQP_BANDS; i++)
+			if (eq_value_to_position(preset->bands[i]) !=
+			    band_pos[i])
+				break;
+		if (i == EQP_BANDS)
+		{
+			name = g_strdup(preset->name);
+			break;
+		}
+	}
+	g_list_free(order);
+	return name ? name : g_strdup("");
+}
+
+static void presets_menu_item(GMenu * menu, const gchar * name)
+{
+	GMenuItem *item;
+
+	item = g_menu_item_new(name, NULL);
+	g_menu_item_set_action_and_target(item, "eq.load", "s", name);
+	g_menu_append_item(menu, item);
+	g_object_unref(item);
+}
+
 static void presets_load_refresh(void)
 {
-	const GList *preset_list, *node;
-	GList *names = NULL;
-	const gchar *active;
+	const GList *preset_list;
+	GList *order, *groups, *node, *gnode;
+	GMenu *section;
+	gchar *active;
 
 	g_menu_remove_all(G_MENU(presets_load_menu));
 
@@ -153,26 +234,46 @@ static void presets_load_refresh(void)
 		return;
 	}
 
-	for (node = preset_list; node; node = g_list_next(node))
-		names = g_list_prepend(names,
-				       ((EqPreset *) node->data)->name);
-	names = g_list_sort(names, (GCompareFunc) strcasecmp);
+	order = eqpresets_menu_order(ui_ctx.store);
 
-	for (node = names; node; node = g_list_next(node))
+	section = g_menu_new();
+	for (node = order; node; node = g_list_next(node))
+		if (!((EqPreset *) node->data)->group)
+			presets_menu_item(section,
+					  ((EqPreset *) node->data)->name);
+	if (g_menu_model_get_n_items(G_MENU_MODEL(section)))
+		g_menu_append_section(G_MENU(presets_load_menu), NULL,
+				      G_MENU_MODEL(section));
+	g_object_unref(section);
+
+	section = g_menu_new();
+	groups = eqp_store_groups(ui_ctx.store);
+	for (gnode = groups; gnode; gnode = g_list_next(gnode))
 	{
-		GMenuItem *item;
+		GMenu *submenu = g_menu_new();
 
-		item = g_menu_item_new(node->data, NULL);
-		g_menu_item_set_action_and_target(item, "eq.load", "s",
-						  (const gchar *) node->data);
-		g_menu_append_item(G_MENU(presets_load_menu), item);
-		g_object_unref(item);
+		for (node = order; node; node = g_list_next(node))
+		{
+			EqPreset *preset = node->data;
+
+			if (eqp_group_matches(preset, gnode->data))
+				presets_menu_item(submenu, preset->name);
+		}
+		g_menu_append_submenu(section, (const gchar *) gnode->data,
+				      G_MENU_MODEL(submenu));
+		g_object_unref(submenu);
 	}
-	g_list_free(names);
+	g_list_free_full(groups, g_free);
+	if (g_menu_model_get_n_items(G_MENU_MODEL(section)))
+		g_menu_append_section(G_MENU(presets_load_menu), NULL,
+				      G_MENU_MODEL(section));
+	g_object_unref(section);
 
-	active = eq_state_get_active_preset();
+	active = eqpresets_matching_preset(ui_ctx.store, ui_ctx.capture);
 	g_simple_action_set_state(presets_load_action,
-				  g_variant_new_string(active ? active : ""));
+				  g_variant_new_string(active));
+	g_free(active);
+	g_list_free(order);
 }
 
 static void create_presets_menu(void)
@@ -208,16 +309,13 @@ static void load_preset_activate(GSimpleAction * action,
 	const gchar *name;
 	EqPreset *preset;
 
+	(void) action;
 	(void) data;
 
 	name = g_variant_get_string(parameter, NULL);
 	preset = eqp_store_find(ui_ctx.store, FALSE, name);
 	if (preset)
-	{
 		apply_values(preset->preamp, preset->bands);
-		eq_state_set_active_preset(preset->name);
-	}
-	g_simple_action_set_state(action, g_variant_new_string(name));
 }
 
 static void presets_action(GSimpleAction * action, GVariant * parameter,
@@ -246,7 +344,6 @@ static void presets_action(GSimpleAction * action, GVariant * parameter,
 			gfloat bands[EQP_BANDS] = { 0 };
 
 			apply_values(0, bands);
-			eq_state_set_active_preset(NULL);
 			break;
 		}
 		case EQUALIZER_PRESETS_FROM_FILE:

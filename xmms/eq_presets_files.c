@@ -45,6 +45,27 @@ static void files_notify(void)
 		files_changed(NULL);
 }
 
+/* Tag the presets the import just appended with the group derived
+ * from the EQF file name (decision 12: the file base name names the
+ * group). */
+static void eqpresets_import_tag_group(const gchar * filename, guint before)
+{
+	const GList *list = eqp_store_list(files_ctx.store, FALSE);
+	GList *node;
+	gchar *group = eqp_group_name_for_file(filename);
+
+	for (node = g_list_nth((GList *) list, before); node;
+	     node = g_list_next(node))
+	{
+		EqPreset *preset = node->data;
+
+		g_free(preset->group);
+		preset->group = (group && group[0]) ? g_strdup(group) : NULL;
+	}
+	g_free(group);
+	eqp_store_commit(files_ctx.store);
+}
+
 void eqpresets_files_set_changed(GSourceFunc changed)
 {
 	files_changed = changed;
@@ -77,7 +98,10 @@ static void import_filesel_response(GObject * source, GAsyncResult * result,
 			fclose(file);
 
 			if (after > before)
+			{
+				eqpresets_import_tag_group(filename, before);
 				files_notify();
+			}
 			else
 				eqpresets_show_alert(files_ctx.parent,
 						     _("No presets found in "
@@ -90,7 +114,7 @@ static void import_filesel_response(GObject * source, GAsyncResult * result,
 
 void eqpresets_files_import(GtkWidget * widget, gpointer data)
 {
-	(void) widget;
+	GtkWindow *parent = GTK_WINDOW(gtk_widget_get_root(widget));
 
 	files_ctx = *(const EqPresetDialog *) data;
 
@@ -99,7 +123,7 @@ void eqpresets_files_import(GtkWidget * widget, gpointer data)
 	import_filesel = gtk_file_dialog_new();
 	gtk_file_dialog_set_title(import_filesel,
 				  _("Import Winamp EQF presets"));
-	gtk_file_dialog_open(import_filesel, files_ctx.parent, NULL,
+	gtk_file_dialog_open(import_filesel, parent, NULL,
 			     import_filesel_response, NULL);
 }
 
@@ -136,32 +160,29 @@ static void export_filesel_response(GObject * source, GAsyncResult * result,
 
 static void manage_export_start(GtkWidget * widget, gpointer data)
 {
+	GtkWindow *parent = gtk_window_get_transient_for(GTK_WINDOW(export_window));
 	GtkFileDialog *dialog;
 	gchar *initial;
 
 	(void) widget;
 	(void) data;
 
-	gtk_window_destroy(GTK_WINDOW(export_window));
-
 	dialog = gtk_file_dialog_new();
 	gtk_file_dialog_set_title(dialog, _("Export equalizer preset"));
 	initial = g_strdup_printf("preset.%s",
 				  gtk_check_button_get_active(GTK_CHECK_BUTTON(export_eqf_radio))
 				  ? "eqf" : cfg.eqpreset_extension);
+	gtk_window_destroy(GTK_WINDOW(export_window));
 	gtk_file_dialog_set_initial_name(dialog, initial);
 	g_free(initial);
 
-	gtk_file_dialog_save(dialog, files_ctx.parent, NULL,
+	gtk_file_dialog_save(dialog, parent, NULL,
 			     export_filesel_response, NULL);
-	g_object_unref(dialog);
 }
 
 void eqpresets_files_export(GtkWidget * widget, gpointer data)
 {
 	GtkWidget *vbox, *plain, *bbox, *start, *cancel;
-
-	(void) widget;
 
 	files_ctx = *(const EqPresetDialog *) data;
 
@@ -172,10 +193,12 @@ void eqpresets_files_export(GtkWidget * widget, gpointer data)
 	g_signal_connect(export_window, "destroy",
 			 G_CALLBACK(clear_widget_ptr), &export_window);
 	gtk_window_set_transient_for(GTK_WINDOW(export_window),
-				     files_ctx.parent);
-	gtk_window_set_title(GTK_WINDOW(export_window),
-			     _("Export equalizer preset"));
-	gtk_window_set_resizable(GTK_WINDOW(export_window), FALSE);
+				     GTK_WINDOW(gtk_widget_get_root(widget)));
+	gtk_window_set_destroy_with_parent(GTK_WINDOW(export_window), TRUE);
+	gtk_window_set_titlebar(GTK_WINDOW(export_window), gtk_header_bar_new());
+	gtk_window_set_title(GTK_WINDOW(export_window), _("Export current settings"));
+	gtk_window_set_modal(GTK_WINDOW(export_window), TRUE);
+	gtk_window_set_default_size(GTK_WINDOW(export_window), 380, -1);
 
 	vbox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10);
 	gtk_widget_set_margin_start(vbox, 10);
@@ -199,16 +222,17 @@ void eqpresets_files_export(GtkWidget * widget, gpointer data)
 	gtk_widget_set_halign(bbox, GTK_ALIGN_END);
 	gtk_box_append(GTK_BOX(vbox), bbox);
 
-	start = gtk_button_new_with_label(_("Export…"));
-	g_signal_connect(start, "clicked", G_CALLBACK(manage_export_start),
-			 NULL);
-	gtk_box_append(GTK_BOX(bbox), start);
-
 	cancel = gtk_button_new_with_label(_("Cancel"));
 	g_signal_connect_swapped(cancel, "clicked",
 				 G_CALLBACK(gtk_window_destroy),
 				 export_window);
 	gtk_box_append(GTK_BOX(bbox), cancel);
+
+	start = gtk_button_new_with_label(_("Choose file"));
+	gtk_widget_add_css_class(start, "suggested-action");
+	g_signal_connect(start, "clicked", G_CALLBACK(manage_export_start),
+			 NULL);
+	gtk_box_append(GTK_BOX(bbox), start);
 
 	gtk_window_set_default_widget(GTK_WINDOW(export_window), start);
 	gtk_window_present(GTK_WINDOW(export_window));
