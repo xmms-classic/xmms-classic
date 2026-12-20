@@ -45,7 +45,7 @@ then
 	:
 else
 	rc=$?
-	if [ "$rc" -ge 124 ]; then
+	if [ "$rc" -eq 124 ]; then
 		echo "dev-run: native incremental build exceeded ${XMMS_NATIVE_BUILD_SECS}s; killed; see $log_dir/$stamp-build.log" >&2
 	else
 		echo "dev-run: rebuild failed; see $log_dir/$stamp-build.log" >&2

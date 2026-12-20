@@ -62,18 +62,16 @@ state_dir=$run_dir/state
 mkdir -p "$log_dir" "$state_dir"
 
 current_leader=
-current_watchdog=
 
 cleanup()
 {
 	rc=$?
 	set +e
-	if [ -n "$current_leader" ] && kill -0 "-$current_leader" 2>/dev/null; then
-		kill -TERM "-$current_leader" 2>/dev/null
-		sleep "$XMMS_KILL_GRACE_SECS"
-		kill -KILL "-$current_leader" 2>/dev/null
+	if [ -n "$current_leader" ] && kill -0 "$current_leader" 2>/dev/null; then
+		kill -TERM "$current_leader" 2>/dev/null
+		sleep 2
+		kill -KILL "$current_leader" 2>/dev/null
 	fi
-	[ -n "$current_watchdog" ] && kill "$current_watchdog" 2>/dev/null
 	# Kill every container this run started, even leaked ones.
 	containers=$(podman ps -aq --filter label=xmms-dev-run="$run_id" 2>/dev/null)
 	if [ -n "$containers" ]; then
@@ -104,6 +102,9 @@ source_list()
 	git ls-files --cached --others --exclude-standard | while IFS= read -r f; do
 		[ -f "$f" ] && echo "$f"
 	done
+	# The loop's status reflects the last match, not the listing; a
+	# deleted tracked file at the end must not read as an error.
+	return 0
 }
 
 snapshot_sources()
@@ -172,7 +173,13 @@ podman_run()
 
 cmd_test_local()
 {
-	requested=$*
+	# Any argument, including an empty one, is an explicit selection;
+	# no argument at all selects the documented smoke suite.
+	if [ $# -gt 0 ]; then
+		requested=$*
+	else
+		requested=
+	fi
 	# Resolve the selection against the inventory in tests/Makefile.
 	inventory=$(make -s -C tests -f "$root/tests/Makefile" \
 		srcdir="$root/tests" top_srcdir="$root" top_builddir="$root" inventory) || {
@@ -186,7 +193,9 @@ cmd_test_local()
 			echo "dev-container: empty TESTS selection; name tests or omit TESTS for the smoke suite" >&2
 			exit 2
 		fi
-		known=$(printf '%s\n' "$inventory")
+		# The inventory echoes a single line of space-separated names;
+		# split it into lines for exact matching.
+		known=$(printf '%s\n' $inventory)
 		for name in $names; do
 			printf '%s\n' "$known" | grep -qx "$name" || {
 				echo "dev-container: unknown test '$name'; it is not in the tests/Makefile inventory" >&2
@@ -257,6 +266,12 @@ if [ ! -e config.status ] || [ -n "$(find configure Makefile.in config.h.in -new
 	./configure || exit 1
 fi
 make -j"$FOCUSED_BUILD_JOBS" || exit 1
+# Binary test targets are not part of the recursive build; script-backed
+# ones run through their make target later. Build only the binaries here
+# so the make target never runs a script outside its own bound.
+for t in $TARGETS; do
+	[ -f "tests/$t.sh" ] || make -C tests "$t" || exit 1
+done
 rm -f .build-interrupted || exit 1
 mkdir -p /state/home /state/run /state/tmp /state/logs
 dbus-run-session -- bash -ec '
@@ -264,22 +279,25 @@ fail=0
 : > /state/logs/summary.txt
 for t in $TARGETS; do
 	if [ -f "tests/$t.sh" ]; then
-		( timeout "$TEST_EXEC_SECS" make -C tests "$t" ) \
-			> "/state/logs/$t.log" 2>&1
+		if timeout "$TEST_EXEC_SECS" make -C tests "$t" \
+			> "/state/logs/$t.log" 2>&1; then
+			echo "ok   $t" | tee -a /state/logs/summary.txt
+			continue
+		fi
 	else
-		( cd tests && timeout "$TEST_EXEC_SECS" xvfb-run -a "./$t" ) \
-			> "/state/logs/$t.log" 2>&1
+		if ( cd tests && timeout "$TEST_EXEC_SECS" xvfb-run -a "./$t" ) \
+			> "/state/logs/$t.log" 2>&1; then
+			echo "ok   $t" | tee -a /state/logs/summary.txt
+			continue
+		fi
 	fi
 	rc=$?
-	if [ "$rc" -eq 0 ]; then
-		echo "ok   $t" | tee -a /state/logs/summary.txt
-	elif [ "$rc" -ge 124 ]; then
+	if [ "$rc" -ge 124 ]; then
 		echo "TIMEOUT $t (${TEST_EXEC_SECS}s bound)" | tee -a /state/logs/summary.txt
-		fail=1
 	else
 		echo "FAIL $t (exit $rc)" | tee -a /state/logs/summary.txt
-		fail=1
 	fi
+	fail=1
 done
 exit $fail
 '
@@ -290,10 +308,12 @@ EOF
 		rm -f "$cache/.build-interrupted"
 	else
 		rc=$?
-		if [ "$rc" -ge 124 ]; then
+		if [ "$rc" -eq 124 ]; then
 			# Keep the interrupted stamp: the next focused run wipes
 			# the cache instead of trusting truncated outputs.
 			echo "dev-container: focused run exceeded ${XMMS_FOCUSED_RUN_SECS}s; killed; build cache invalidated; see $log_dir/focused-container-run.log" >&2
+		else
+			echo "dev-container: focused container run failed (exit $rc); see $log_dir/focused-container-run.log" >&2
 		fi
 		exit "$rc"
 	fi
@@ -338,10 +358,10 @@ cmd_gate()
 		echo "gate-local: all steps green"
 	else
 		rc=$?
-		if [ "$rc" -ge 124 ]; then
+		if [ "$rc" -eq 124 ]; then
 			echo "dev-container: gate-local hit a wall-clock bound; killed; see $log_dir" >&2
 		else
-			echo "dev-container: gate-local failed; see $log_dir" >&2
+			echo "dev-container: gate-local failed (exit $rc); see $log_dir" >&2
 		fi
 		exit "$rc"
 	fi

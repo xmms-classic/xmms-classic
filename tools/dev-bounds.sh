@@ -15,9 +15,11 @@ XMMS_IMAGE_PULL_SECS=${XMMS_IMAGE_PULL_SECS:-600}
 XMMS_KILL_GRACE_SECS=${XMMS_KILL_GRACE_SECS:-30}
 
 # bounded_log <seconds> <operation> <logfile> <command...>
-# Run <command> in its own session, kill the whole tree on timeout
-# (TERM, then KILL after a short grace), append output to <logfile>, and
-# return 124 on timeout. Never retries.
+# Run <command> under timeout(1), which places it in its own process group
+# and kills the whole tree at the bound: TERM first, KILL after the grace.
+# Output is appended to <logfile>; the return code is 124 on timeout.
+# An EXIT/INT trap in the sourcing script can kill $current_leader (the
+# timeout process) for early cancellation. Never retries.
 bounded_log()
 {
 	secs=$1
@@ -30,32 +32,21 @@ bounded_log()
 		echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] start: $op (bound ${secs}s)"
 	} >> "$log"
 
-	setsid "$@" >> "$log" 2>&1 &
+	# The bound itself (already shrunk to the remaining overall budget by
+	# gate-local) enforces the deadline; zero means fully elapsed.
+	timeout -k "$XMMS_KILL_GRACE_SECS" "$secs" "$@" >> "$log" 2>&1 &
 	leader=$!
-	(
-		sleep "$secs"
-		kill -TERM "-$leader" 2>/dev/null
-		sleep "$XMMS_KILL_GRACE_SECS"
-		kill -KILL "-$leader" 2>/dev/null
-	) &
-	watchdog=$!
+	current_leader=$leader
 
 	rc=0
 	wait "$leader" || rc=$?
-	if kill -0 "$watchdog" 2>/dev/null; then
-		kill "$watchdog" 2>/dev/null
-		wait "$watchdog" 2>/dev/null
+	case $rc in
+		124 | 137) rc=124 ;;
+	esac
+	if [ "$rc" -eq 124 ]; then
+		echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] TIMEOUT after ${secs}s: $op" >> "$log"
 	else
-		# The watchdog exited early, so the bound elapsed first.
-		rc=124
-		wait "$watchdog" 2>/dev/null
+		echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] exit $rc: $op" >> "$log"
 	fi
-	{
-		if [ "$rc" -eq 124 ]; then
-			echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] TIMEOUT after ${secs}s: $op"
-		else
-			echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] exit $rc: $op"
-		fi
-	} >> "$log"
 	return "$rc"
 }
