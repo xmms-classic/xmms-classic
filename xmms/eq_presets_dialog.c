@@ -342,6 +342,8 @@ static void saveas_group_completion(void)
 	GtkTreeIter iter;
 	const GList *groups, *node;
 
+	/* GtkEntryCompletion is deprecated without a GTK4 replacement;
+	 * it is still the only inline-completion widget for the entry. */
 	G_GNUC_BEGIN_IGNORE_DEPRECATIONS
 	completion = gtk_entry_completion_new();
 	model = gtk_list_store_new(1, G_TYPE_STRING);
