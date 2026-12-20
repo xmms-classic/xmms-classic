@@ -1,0 +1,186 @@
+/*  XMMS - Cross-platform multimedia player
+ *
+ *  This program is free software; you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation; either version 2 of the License, or
+ *  (at your option) any later version.
+ *
+ *  This program is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with this program; if not, write to the Free Software
+ *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
+ */
+
+#include <string.h>
+
+#include <glib/gstdio.h>
+
+#include "../xmms/eq_presets.h"
+
+/*
+ * Second home for eq preset store tests: test-eq-preset-groups.c sits
+ * at the 500-line cap, so new cases and the pure helper unit tests
+ * split off here.
+ */
+
+static gchar *test_home;
+
+static gchar *preset_path(const gchar * name)
+{
+	return g_build_filename(test_home, ".xmms", name, NULL);
+}
+
+static void remove_preset_file(void)
+{
+	gchar *path = preset_path("eq.preset");
+
+	g_remove(path);
+	g_free(path);
+}
+
+static void assert_group(const EqPreset * preset, const gchar * group)
+{
+	if (group)
+		g_assert_cmpstr(preset->group, ==, group);
+	else
+		g_assert_null(preset->group);
+}
+
+static void free_groups(GList * groups)
+{
+	g_list_free_full(groups, g_free);
+}
+
+static gchar *read_preset_file(void)
+{
+	gchar *path, *content = NULL;
+	gboolean ok;
+
+	path = preset_path("eq.preset");
+	ok = g_file_get_contents(path, &content, NULL, NULL);
+	g_free(path);
+	if (!ok)
+	{
+		g_free(content);
+		content = NULL;
+	}
+
+	return content;
+}
+
+static void values(gfloat bands[EQP_BANDS])
+{
+	gint i;
+
+	for (i = 0; i < EQP_BANDS; i++)
+		bands[i] = 20.0f - i * 4.0f;
+}
+
+static void test_group_name_for_file(void)
+{
+	gchar *name;
+
+	name = eqp_group_name_for_file("presets.eqf");
+	g_assert_cmpstr(name, ==, "presets");
+	g_free(name);
+
+	name = eqp_group_name_for_file("/x/y/My.EQF");
+	g_assert_cmpstr(name, ==, "My");
+	g_free(name);
+
+	name = eqp_group_name_for_file("noext");
+	g_assert_cmpstr(name, ==, "noext");
+	g_free(name);
+}
+
+static void test_track_preset_path_appends_extension(void)
+{
+	gchar *path = eqp_track_preset_path("song.mp3", "preset");
+
+	g_assert_cmpstr(path, ==, "song.mp3.preset");
+	g_free(path);
+}
+
+static void test_directory_preset_path_joins_default_file(void)
+{
+	gchar *path = eqp_directory_preset_path("/a/b/song.mp3",
+						"dir_default.preset");
+
+	g_assert_cmpstr(path, ==, "/a/b/dir_default.preset");
+	g_free(path);
+}
+
+static void test_track_is_local_rejects_urls(void)
+{
+	g_assert_true(eqp_track_is_local("/a/b.mp3"));
+	g_assert_false(eqp_track_is_local("http://x/y"));
+	g_assert_false(eqp_track_is_local(NULL));
+}
+
+static void cleanup_home(void)
+{
+	gchar *path;
+
+	remove_preset_file();
+	path = preset_path("eq.auto_preset");
+	g_remove(path);
+	g_free(path);
+	path = g_build_filename(test_home, ".xmms", NULL);
+	g_rmdir(path);
+	g_free(path);
+	g_rmdir(test_home);
+	g_free(test_home);
+	test_home = NULL;
+}
+
+int main(int argc, char **argv)
+{
+	GError *error = NULL;
+	gchar *dir;
+	int ret;
+
+	dir = g_dir_make_tmp("xmms-eq-helpers-XXXXXX", &error);
+	if (error)
+	{
+		g_printerr("cannot create temporary home: %s\n", error->message);
+		g_error_free(error);
+		g_free(dir);
+		return 1;
+	}
+	g_setenv("HOME", dir, TRUE);
+	if (g_strcmp0(g_get_home_dir(), dir))
+	{
+		g_printerr("SKIP: HOME=%s is not the temporary directory\n",
+			   g_get_home_dir());
+		g_rmdir(dir);
+		g_free(dir);
+		return 0;
+	}
+	{
+		gchar *xmms_dir = g_build_filename(dir, ".xmms", NULL);
+
+		g_mkdir_with_parents(xmms_dir, 0700);
+		g_free(xmms_dir);
+	}
+	test_home = dir;
+
+	g_test_init(&argc, &argv, NULL);
+
+	g_test_add_func("/eq-preset-helpers/group-name-for-file",
+			test_group_name_for_file);
+	g_test_add_func("/eq-preset-helpers/track-preset-path",
+			test_track_preset_path_appends_extension);
+	g_test_add_func("/eq-preset-helpers/directory-preset-path",
+			test_directory_preset_path_joins_default_file);
+	g_test_add_func("/eq-preset-helpers/track-is-local",
+			test_track_is_local_rejects_urls);
+
+	ret = g_test_run();
+
+	cleanup_home();
+	return ret;
+}
