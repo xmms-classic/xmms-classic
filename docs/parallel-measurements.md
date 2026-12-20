@@ -21,6 +21,15 @@ counts were 1,055 MiB and 167 alone. The three concurrent runs peaked
 at 957 MiB and 156 tasks, 1,019 MiB and 125 tasks, and 903 MiB and 132
 tasks respectively.
 
+A second pass timed each phase inside the containers, in seconds:
+
+| Worktree | Configure and build | Warm build | Compile test | Run test | Peak MiB | Peak tasks |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Alone | 41.99 | 24.68 | 0.609 | 0.011 | 1056 | 167 |
+| Concurrent A | 64.93 | 37.44 | 0.598 | 0.011 | 936 | 134 |
+| Concurrent B | 63.56 | 37.74 | 0.636 | 0.011 | 987 | 167 |
+| Concurrent C | 64.36 | 37.49 | 0.628 | 0.011 | 991 | 156 |
+
 For [run 50614441750](https://github.com/xmms-classic/xmms-classic/actions/runs/50614441750),
 GitHub reported 2 seconds queued and 7 seconds running for classification.
 The sequential gate queued for 3 seconds and ran for 14 minutes 39 seconds.
