@@ -17,5 +17,26 @@ indent_style = tab
 indent_style = space
 indent_size = 2
 
+# PO files carry their own Content-Type charset; some are legacy encodings.
 [*.po]
+charset = unset
 trim_trailing_whitespace = false
+
+# Legacy ISO-8859-1 files. Keep their bytes as committed.
+[Input/cdaudio/{cddb.h,cdinfo.c,cdinfo.h,http.c,http.h}]
+charset = latin1
+
+[Output/alsa/alsa.h]
+charset = latin1
+
+[intl/locale.alias]
+charset = latin1
+
+[libxmms/titlestring.c]
+charset = latin1
+
+[po/ChangeLog]
+charset = latin1
+
+[xmms/textbox.c]
+charset = latin1
