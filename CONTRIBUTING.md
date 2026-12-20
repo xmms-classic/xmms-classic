@@ -84,16 +84,22 @@ Releasing and publishing are covered in
 
 ## Text encodings
 
-Save new text as UTF-8 without a byte order mark. Keep `intl/locale.alias`
+Save new text as UTF-8 with LF line endings and no byte order mark. Keep `intl/locale.alias`
 in Latin-1 and preserve each existing `.po` catalog's `Content-Type` charset
 when translating. Use a gettext editor or select that encoding explicitly.
 After editing a catalog, regenerate its `.gmo` with `msgfmt --check`, for
 example `msgfmt --check -o po/lv.gmo po/lv.po`.
 
-Run `python3 tools/check-encodings.py` from the repository root. It checks
-tracked text for invalid bytes, unexpected control characters and common
-signs of misdecoded UTF-8. The script lists the 19 legacy catalogs and
-allows them to migrate to UTF-8 when their headers and contents agree.
+Install GNU gettext (`sudo apt install gettext`) and run
+`python3 tools/check-encodings.py` from the repository root. CI rejects
+invalid bytes, unexpected control characters and catalog text that fails
+to round-trip through its declared charset. The script lists the 19 legacy
+catalogs and permits UTF-8 migration. It also runs `xgettext` on the source
+list and compares each compiled catalog with the committed `.gmo` after
+converting both to sorted UTF-8 text.
+
+Warnings about possible misdecoded UTF-8 call for human review. They do
+not block a merge because the same character sequences can be intentional.
 
 ## C static analysis
 
