@@ -27,6 +27,10 @@
 # container are killed, logs naming the stalled operation are kept, and the
 # command fails explicitly. Nothing retries.
 set -u
+# One collation for every sort/comm pair in this script (CI's containers
+# keep their own LC_ALL=C.UTF-8, passed explicitly per container).
+LC_ALL=C
+export LC_ALL=C
 
 root=$(git rev-parse --show-toplevel 2>/dev/null) || {
 	echo "dev-container: not inside a Git worktree" >&2
@@ -315,6 +319,7 @@ EOF
 
 	if podman_run "focused container run" "$cache" "$XMMS_FOCUSED_RUN_SECS" "$focus_script"; then
 		rm -f "$cache/.build-interrupted"
+		[ -f "$state_dir/logs/summary.txt" ] && cat "$state_dir/logs/summary.txt"
 	else
 		rc=$?
 		if [ "$rc" -eq 124 ]; then
