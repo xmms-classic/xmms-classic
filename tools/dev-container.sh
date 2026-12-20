@@ -275,6 +275,12 @@ EOF
 	: > "$cache/.build-interrupted"
 	focus_script=$(cat <<'EOF'
 cd /src
+# CI refreshes the tracked generated files so autotools never tries to
+# regenerate them in the offline container (release-gates.yml does the
+# same before ./configure).
+touch aclocal.m4 configure config.h.in Makefile.in \
+	libxmms/aclocal.m4 libxmms/configure libxmms/config.h.in \
+	libxmms/Makefile.in
 if [ ! -e config.status ] || [ -n "$(find configure Makefile.in config.h.in -newer config.status -print -quit 2>/dev/null)" ]; then
 	./configure || exit 1
 fi

@@ -989,7 +989,7 @@ run:
 	@$(SHELL) '$(top_srcdir)/tools/dev-run.sh'
 
 test-local:
-	@$(SHELL) '$(top_srcdir)/tools/dev-container.sh' test-local $(if $(filter undefined,$(origin TESTS)),,$(TESTS))
+	@$(SHELL) '$(top_srcdir)/tools/dev-container.sh' test-local $(if $(filter undefined,$(origin TESTS)),,'$(TESTS)')
 
 gate-local:
 	@$(SHELL) '$(top_srcdir)/tools/dev-container.sh' gate
