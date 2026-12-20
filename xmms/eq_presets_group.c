@@ -183,7 +183,9 @@ gboolean eqp_store_rename_group(EqPresetStore * store, const gchar * old,
 		if (!strcasecmp(preset->group, new))
 			exists = TRUE;
 	}
-	if (!found || exists)
+	/* A case-only rename (Mine -> MINE) always reports exists via the
+	 * same members that set found: relabel them to the new casing. */
+	if (!found || (exists && strcasecmp(old, new)))
 		return FALSE;
 
 	for (node = store->presets; node; node = g_list_next(node))

@@ -170,6 +170,49 @@ static void test_track_is_local_rejects_urls(void)
 	g_assert_false(eqp_track_is_local(NULL));
 }
 
+static void test_rename_group_case_only_relabels(void)
+{
+	EqPresetStore *store;
+	GList *groups;
+	EqPreset *preset;
+	gfloat bands[EQP_BANDS];
+
+	values(bands);
+	remove_preset_file();
+	store = eqp_store_new();
+	eqp_store_save(store, FALSE, "Rock", 1.0f, bands);
+	eqp_store_save(store, FALSE, "Jazz", 2.0f, bands);
+	eqp_store_save(store, FALSE, "Blues", 3.0f, bands);
+	eqp_store_set_group(store, "Rock", "Mine");
+	eqp_store_set_group(store, "Jazz", "Mine");
+	eqp_store_set_group(store, "Blues", "Other");
+
+	g_assert_false(eqp_store_rename_group(store, "Mine", "Other"));
+
+	g_assert_true(eqp_store_rename_group(store, "Mine", "MINE"));
+	preset = eqp_store_find(store, FALSE, "Rock");
+	assert_group(preset, "MINE");
+	preset = eqp_store_find(store, FALSE, "Jazz");
+	assert_group(preset, "MINE");
+	preset = eqp_store_find(store, FALSE, "Blues");
+	assert_group(preset, "Other");
+
+	eqp_store_free(store);
+	store = eqp_store_new();
+	eqp_store_load(store);
+	preset = eqp_store_find(store, FALSE, "Rock");
+	assert_group(preset, "MINE");
+	preset = eqp_store_find(store, FALSE, "Jazz");
+	assert_group(preset, "MINE");
+	groups = eqp_store_groups(store);
+	g_assert_cmpint(g_list_length(groups), ==, 2);
+	g_assert_cmpstr(groups->data, ==, "MINE");
+	g_assert_cmpstr(g_list_next(groups)->data, ==, "Other");
+	free_groups(groups);
+
+	eqp_store_free(store);
+}
+
 static void cleanup_home(void)
 {
 	gchar *path;
@@ -231,6 +274,8 @@ int main(int argc, char **argv)
 			test_group_aware_save_writes_marker);
 	g_test_add_func("/eq-preset-helpers/dissolved-winamp-stays-dissolved",
 			test_dissolved_winamp_stays_dissolved);
+	g_test_add_func("/eq-preset-helpers/rename-group-case-only",
+			test_rename_group_case_only_relabels);
 
 	ret = g_test_run();
 
