@@ -30,9 +30,7 @@ typedef struct
 }
 EqPresetDialog;
 
-void eqpresets_dialog_load(const EqPresetDialog * dialog, gboolean automatic);
-void eqpresets_dialog_save(const EqPresetDialog * dialog, gboolean automatic);
-void eqpresets_dialog_delete(const EqPresetDialog * dialog,
-			     gboolean automatic);
+void eqpresets_dialog_save_as(const EqPresetDialog * dialog);
+void eqpresets_dialog_manage(const EqPresetDialog * dialog);
 
 #endif

@@ -150,3 +150,59 @@ A release tag whose GitHub Release has not been published, including one with
 no Release yet; the documented exception that may be deleted or force-updated
 to reuse its version.
 _Avoid_: draft tag
+
+**Preset store**:
+The player's collection of equalizer presets and auto presets, kept in the
+user's `eq.preset` and `eq.auto_preset` files and seeded from Winamp presets
+on first run.
+_Avoid_: preset library, equalizer database
+
+**Preset**:
+A named equalizer curve in the preset store, applied from the equalizer
+panel on demand.
+_Avoid_: equalizer preset, EQ preset
+
+**Auto preset**:
+A preset bound to a track by its file name and applied by auto-load when
+that track plays.
+_Avoid_: auto-load preset (that names the menu action, not the data),
+track preset
+
+**Default preset**:
+The preset carrying the reserved name "Default"; auto-load's final
+fallback when nothing more specific matches.
+_Avoid_: factory preset (it is user-editable), initial preset
+
+**Preset file**:
+An on-disk file holding a single equalizer curve that auto-load reads
+before consulting the preset store: a file named after the playing track
+plus the configured preset extension, or a directory preset file with a
+fixed name configured in preferences.
+_Avoid_: preset store file (the store's own files), config preset
+
+**Auto-load**:
+The mechanism that applies an equalizer curve automatically when a track
+starts. Resolution order: preset file for the track, directory preset
+file, auto preset, Default preset. Enabled by the equalizer's AUTO button.
+_Avoid_: autoload, auto preset (the data, not the mechanism)
+
+**Winamp EQF file**:
+The binary equalizer-format file written by Winamp, recognizable by its
+"Winamp EQ library file" header, loadable as a single curve or importable
+in bulk into the preset store.
+_Avoid_: winamp preset (ambiguous with the store's Winamp seeding), EQF
+
+**Preset group**:
+A named, flat label a preset carries. Every preset belongs to exactly one
+group or to none; groups do not nest. New presets start ungrouped.
+_Avoid_: category, folder, subdirectory
+
+**Ungrouped**:
+Carrying no preset group; the state of every preset until the user moves
+it into a group.
+_Avoid_: default group, root group
+
+**Winamp group**:
+The preset group the Winamp seed lands in. An ordinary group with no
+special status: it can be renamed, emptied or deleted like any other.
+_Avoid_: system group, classic group, built-in presets

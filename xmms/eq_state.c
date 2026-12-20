@@ -21,6 +21,7 @@
 
 static EqStateChangedFunc eq_state_changed;
 static gpointer eq_state_changed_data;
+static gchar *eq_state_active_preset = NULL;
 
 void eq_state_set_changed_func(EqStateChangedFunc func, gpointer data)
 {
@@ -79,6 +80,9 @@ static void eq_state_emit(void)
 
 void equalizerwin_set_preamp(gfloat preamp)
 {
+	g_free(eq_state_active_preset);
+	eq_state_active_preset = NULL;
+
 	cfg.equalizer_preamp = eq_state_normalize(preamp);
 	eq_state_emit();
 }
@@ -87,8 +91,22 @@ void equalizerwin_set_band(gint band, gfloat value)
 {
 	g_return_if_fail(band >= 0 && band < EQ_STATE_BANDS);
 
+	g_free(eq_state_active_preset);
+	eq_state_active_preset = NULL;
+
 	cfg.equalizer_bands[band] = eq_state_normalize(value);
 	eq_state_emit();
+}
+
+const gchar *eq_state_get_active_preset(void)
+{
+	return eq_state_active_preset;
+}
+
+void eq_state_set_active_preset(const gchar * name)
+{
+	g_free(eq_state_active_preset);
+	eq_state_active_preset = g_strdup(name);
 }
 
 void equalizerwin_set_values(gfloat preamp,
