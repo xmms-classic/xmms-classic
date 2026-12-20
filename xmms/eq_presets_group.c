@@ -30,6 +30,11 @@ static void eqp_free_preset(EqPreset * preset)
 	g_free(preset);
 }
 
+gboolean eqp_group_matches(const EqPreset * preset, const gchar * group)
+{
+	return preset->group && !strcasecmp(preset->group, group);
+}
+
 static gint eqp_group_cmp(gconstpointer a, gconstpointer b)
 {
 	return strcasecmp((const gchar *) a, (const gchar *) b);
@@ -176,11 +181,9 @@ gboolean eqp_store_rename_group(EqPresetStore * store, const gchar * old,
 	{
 		EqPreset *preset = node->data;
 
-		if (!preset->group)
-			continue;
-		if (!strcasecmp(preset->group, old))
+		if (eqp_group_matches(preset, old))
 			found = TRUE;
-		if (!strcasecmp(preset->group, new))
+		if (eqp_group_matches(preset, new))
 			exists = TRUE;
 	}
 	/* A case-only rename (Mine -> MINE) always reports exists via the
@@ -192,7 +195,7 @@ gboolean eqp_store_rename_group(EqPresetStore * store, const gchar * old,
 	{
 		EqPreset *preset = node->data;
 
-		if (preset->group && !strcasecmp(preset->group, old))
+		if (eqp_group_matches(preset, old))
 		{
 			g_free(preset->group);
 			preset->group = g_strdup(new);
@@ -214,7 +217,7 @@ void eqp_store_dissolve_group(EqPresetStore * store, const gchar * name)
 	{
 		EqPreset *preset = node->data;
 
-		if (preset->group && !strcasecmp(preset->group, name))
+		if (eqp_group_matches(preset, name))
 		{
 			g_free(preset->group);
 			preset->group = NULL;

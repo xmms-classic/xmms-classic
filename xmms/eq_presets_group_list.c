@@ -158,8 +158,7 @@ void eqpresets_group_list_fill(GtkListBox * listbox, EqPresetStore * store)
 			EqPreset *preset = eqp_store_find(store, FALSE,
 							  node->data);
 
-			if (preset && preset->group &&
-			    !strcasecmp(preset->group, gnode->data))
+			if (preset && eqp_group_matches(preset, gnode->data))
 				group_list_preset_row(listbox, node->data);
 		}
 	}

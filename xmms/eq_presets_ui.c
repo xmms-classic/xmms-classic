@@ -159,8 +159,7 @@ GList *eqpresets_menu_order(const EqPresetStore * store)
 		{
 			EqPreset *preset = node->data;
 
-			if (preset->group &&
-			    !strcasecmp(preset->group, gnode->data))
+			if (eqp_group_matches(preset, gnode->data))
 				order = g_list_append(order, preset);
 		}
 	g_list_free_full(groups, g_free);
@@ -257,8 +256,7 @@ static void presets_load_refresh(void)
 		{
 			EqPreset *preset = node->data;
 
-			if (preset->group &&
-			    !strcasecmp(preset->group, gnode->data))
+			if (eqp_group_matches(preset, gnode->data))
 				presets_menu_item(submenu, preset->name);
 		}
 		g_menu_append_submenu(section, (const gchar *) gnode->data,

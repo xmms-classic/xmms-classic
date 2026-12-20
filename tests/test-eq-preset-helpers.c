@@ -170,6 +170,21 @@ static void test_track_is_local_rejects_urls(void)
 	g_assert_false(eqp_track_is_local(NULL));
 }
 
+static void test_group_matches(void)
+{
+	EqPreset preset;
+
+	memset(&preset, 0, sizeof (preset));
+	preset.name = (gchar *) "Rock";
+	preset.group = (gchar *) "Mine";
+
+	g_assert_true(eqp_group_matches(&preset, "Mine"));
+	g_assert_true(eqp_group_matches(&preset, "MINE"));
+	g_assert_false(eqp_group_matches(&preset, "Other"));
+	preset.group = NULL;
+	g_assert_false(eqp_group_matches(&preset, "Mine"));
+}
+
 static void test_rename_group_case_only_relabels(void)
 {
 	EqPresetStore *store;
@@ -270,6 +285,8 @@ int main(int argc, char **argv)
 			test_directory_preset_path_joins_default_file);
 	g_test_add_func("/eq-preset-helpers/track-is-local",
 			test_track_is_local_rejects_urls);
+	g_test_add_func("/eq-preset-helpers/group-matches",
+			test_group_matches);
 	g_test_add_func("/eq-preset-helpers/group-aware-save-writes-marker",
 			test_group_aware_save_writes_marker);
 	g_test_add_func("/eq-preset-helpers/dissolved-winamp-stays-dissolved",
