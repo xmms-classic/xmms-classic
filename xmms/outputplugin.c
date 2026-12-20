@@ -42,3 +42,4 @@ gchar *output_plugin_resolve_default(const gchar *configured,
 	alsa = output_plugin_find_alsa(output_plugin_dir);
 	return alsa ? alsa : g_strdup("");
 }
+
