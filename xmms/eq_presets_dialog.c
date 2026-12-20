@@ -14,6 +14,7 @@
  *  along with this program; if not, write to the Free Software
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
+#include <string.h>
 #include <strings.h>
 
 #include "xmms.h"
@@ -27,6 +28,15 @@
  * track or directory preset file auto-load reads. The list helpers
  * here are shared with the Manage dialog and the presets popup.
  */
+
+/* Curve captured once at OK, kept alive for the overwrite prompt. */
+typedef struct
+{
+	gchar *path;
+	gfloat preamp;
+	gfloat bands[EQP_BANDS];
+}
+SaveasPending;
 
 static GtkWidget *saveas_window = NULL, *saveas_name_label, *saveas_entry;
 static GtkWidget *saveas_group_label, *saveas_group_entry;
@@ -172,11 +182,15 @@ static void saveas_capture(gfloat * preamp, gfloat bands[EQP_BANDS])
 		dialog_ctx.capture(preamp, bands);
 }
 
-static void saveas_write_file(const gchar * path)
+static void saveas_pending_free(SaveasPending * pending)
 {
-	gfloat preamp, bands[EQP_BANDS];
+	g_free(pending->path);
+	g_free(pending);
+}
 
-	saveas_capture(&preamp, &bands[0]);
+static void saveas_write_file(const gchar * path, gfloat preamp,
+			      const gfloat bands[EQP_BANDS])
+{
 	if (!eqp_write_xmms_preset(path, preamp, bands))
 		eqpresets_show_alert(dialog_ctx.parent,
 				     _("Unable to write equalizer preset."),
@@ -189,15 +203,16 @@ static void saveas_overwrite_response(GObject * source, GAsyncResult * result,
 				      gpointer data)
 {
 	GtkAlertDialog *dialog = GTK_ALERT_DIALOG(source);
-	gchar *path = data;
+	SaveasPending *pending = data;
 	GError *error = NULL;
 	gint response;
 
 	response = gtk_alert_dialog_choose_finish(dialog, result, &error);
 	g_clear_error(&error);
 	if (response == 1 && saveas_window)
-		saveas_write_file(path);
-	g_free(path);
+		saveas_write_file(pending->path, pending->preamp,
+				  pending->bands);
+	saveas_pending_free(pending);
 }
 
 static void saveas_ok(GtkWidget * widget, gpointer data)
@@ -251,9 +266,14 @@ static void saveas_ok(GtkWidget * widget, gpointer data)
 	if (g_file_test(path, G_FILE_TEST_EXISTS))
 	{
 		GtkAlertDialog *alert;
+		SaveasPending *pending;
 		gchar *detail;
 		const gchar *buttons[] = { _("Cancel"), _("Overwrite"), NULL };
 
+		pending = g_new(SaveasPending, 1);
+		pending->path = path;
+		pending->preamp = preamp;
+		memcpy(pending->bands, bands, sizeof (pending->bands));
 		detail = g_strdup_printf(_("%s already exists."), path);
 		alert = gtk_alert_dialog_new("%s", _("File exists!"));
 		gtk_alert_dialog_set_detail(alert, detail);
@@ -261,12 +281,12 @@ static void saveas_ok(GtkWidget * widget, gpointer data)
 		gtk_alert_dialog_set_cancel_button(alert, 0);
 		gtk_alert_dialog_set_default_button(alert, 1);
 		gtk_alert_dialog_choose(alert, dialog_ctx.parent, NULL,
-					saveas_overwrite_response, path);
+					saveas_overwrite_response, pending);
 		g_object_unref(alert);
 		g_free(detail);
 		return;
 	}
-	saveas_write_file(path);
+	saveas_write_file(path, preamp, bands);
 	g_free(path);
 }
 
