@@ -80,11 +80,14 @@ else
 	not_ok "excludes vendored third_party headers"
 fi
 
-if "$srcdir/tools/run-c-lint.sh" >"$output_file" 2>&1; then
-	ok "accepts the reviewed legacy baseline"
-else
-	cat "$output_file" >&2
-	not_ok "accepts the reviewed legacy baseline"
+# make lint scans the checkout. distcheck also needs to scan the unpacked sources.
+if [ -z "${2:-}" ] || [ "$srcdir" != "$(CDPATH= cd -- "$2" && pwd)" ]; then
+	if "$srcdir/tools/run-c-lint.sh" >"$output_file" 2>&1; then
+		ok "accepts the reviewed legacy baseline"
+	else
+		cat "$output_file" >&2
+		not_ok "accepts the reviewed legacy baseline"
+	fi
 fi
 
 fixture_root="$tmpdir/fixture-project"
@@ -95,6 +98,14 @@ do
 done
 cp "$srcdir/tools/run-c-lint.sh" "$fixture_root/tools/run-c-lint.sh"
 : >"$fixture_root/tools/cppcheck-suppressions.txt"
+echo 'int main(void) { return 0; }' >"$fixture_root/xmms/clean.c"
+if "$fixture_root/tools/run-c-lint.sh" >"$output_file" 2>&1; then
+	ok "accepts clean code"
+else
+	cat "$output_file" >&2
+	not_ok "accepts clean code"
+fi
+rm "$fixture_root/xmms/clean.c"
 cat >"$fixture_root/xmms/new-diagnostic.c" <<'EOF'
 int main(void)
 {

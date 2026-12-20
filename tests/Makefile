@@ -5,8 +5,10 @@ top_builddir ?= $(top_srcdir)
 export GTK_A11Y ?= none
 
 CPPFLAGS += -I$(top_builddir) -I$(top_builddir)/xmms -I$(top_srcdir) -I$(top_srcdir)/libxmms -I$(top_srcdir)/xmms -I$(top_srcdir)/prefs
-override CFLAGS += $(shell pkg-config --cflags gtk4)
-LDLIBS += $(shell pkg-config --libs gtk4)
+gtk_cflags := $(shell pkg-config --cflags gtk4)
+gtk_libs := $(shell pkg-config --libs gtk4)
+override CFLAGS += $(gtk_cflags)
+LDLIBS += $(gtk_libs)
 
 .PHONY: check clean test-coverviewerxp test-bare-launch test-c-lint test-comment-guard test-ensure-build test-file-length-guard test-intl-generated-sources test-package-recipes test-plugin-linkage test-release-tools test-xmms-paths test-prefplugin test-prefplugin-buttons test-prefplugin-poll test-prefsclient test-prefs-config test-prefs-launch test-prefs-isolation test-visclient test-vis-launch test-vis-opengl test-vis-opengl-isolation test-opengl-resize test-opengl-quit test-christmas-tree-gltf test-christmas-tree-effects test-christmas-tree-audio test-christmas-tree-fallback test-vis-christmas-tree test-vis-christmas-tree-fallback test-vis-christmas-tree-isolation test-vis-christmas-dialogs test-vis-app-icon test-eq-presets-isolation test-eq-preset-incomplete test-vis-redraw test-blur-scope-render test-menu-declaration test-vis-host-plugin test-vis-host-plugins test-vis-host-plugins-empty test-prefplugin-vis-client test-vis-host-lifecycle test-vis-host-restore test-vis-host-toggle test-vis-host-early-exit test-vis-keep-awake
 
@@ -130,10 +132,6 @@ test-coverviewerxp: $(srcdir)/test-coverviewerxp.c $(top_srcdir)/General/covervi
 test-xentry: $(srcdir)/test-xentry.c $(top_srcdir)/libxmms/xentry.c $(top_srcdir)/libxmms/xentry.h
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-xentry.c $(top_srcdir)/libxmms/xentry.c $(LDLIBS)
 
-# Header self-containment: xmms/util.h compiles as the first include
-# of an otherwise empty translation unit (xmms-classic-mnl, edj's
-# follow-up). A broken util.h fails this build, not just the tests
-# that include it after other headers.
 test-util-header: $(srcdir)/test-util-header.c $(top_srcdir)/xmms/util.h
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-util-header.c $(LDLIBS)
 
@@ -146,20 +144,23 @@ test-filebrowser: $(srcdir)/test-filebrowser.c $(top_srcdir)/xmms/util_filebrows
 test-font-load: $(srcdir)/test-font-load.c $(top_srcdir)/xmms/util_font.c $(top_srcdir)/xmms/util_font.h $(top_srcdir)/xmms/util.h $(top_srcdir)/xmms/bitmapfont.c
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-font-load.c $(top_srcdir)/xmms/util_font.c $(top_srcdir)/xmms/bitmapfont.c $(LDLIBS) -lX11 -lz -lm
 
-test-equalizer-presets: $(srcdir)/test-equalizer-presets.c $(top_srcdir)/xmms/eq_presets.c $(top_srcdir)/xmms/eq_presets_group.c $(top_srcdir)/xmms/eq_presets_winamp.c $(top_srcdir)/xmms/eq_presets.h $(top_srcdir)/libxmms/configfile.c
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-equalizer-presets.c $(top_srcdir)/xmms/eq_presets.c $(top_srcdir)/xmms/eq_presets_group.c $(top_srcdir)/xmms/eq_presets_winamp.c $(top_srcdir)/libxmms/configfile.c $(LDLIBS)
+eq_tests := test-equalizer-presets test-eq-winamp-defaults test-eq-preset-groups \
+	test-eq-preset-helpers test-eq-preset-incomplete
+eq_objects := eq_presets.o eq_presets_group.o eq_presets_winamp.o configfile.o
+menu_tests := test-popup-position test-menu-popup test-menu-flyout test-menu-flyout-edge
+menu_objects := util_menu.o flyout_menu.o flyout_menu_nav.o widget.o
+shared_objects := $(eq_objects) $(menu_objects) prefplugin.o
 
-test-eq-winamp-defaults: $(srcdir)/test-eq-winamp-defaults.c $(top_srcdir)/xmms/eq_presets.c $(top_srcdir)/xmms/eq_presets_group.c $(top_srcdir)/xmms/eq_presets_winamp.c $(top_srcdir)/xmms/eq_presets.h $(top_srcdir)/libxmms/configfile.c
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-eq-winamp-defaults.c $(top_srcdir)/xmms/eq_presets.c $(top_srcdir)/xmms/eq_presets_group.c $(top_srcdir)/xmms/eq_presets_winamp.c $(top_srcdir)/libxmms/configfile.c $(LDLIBS)
+$(filter-out configfile.o prefplugin.o,$(shared_objects)): %.o: $(top_srcdir)/xmms/%.c
+configfile.o: $(top_srcdir)/libxmms/configfile.c
+prefplugin.o: $(top_srcdir)/prefs/prefplugin.c
+$(shared_objects): $(srcdir)/Makefile
+	$(CC) $(CPPFLAGS) $(CFLAGS) -MMD -MP -c -o $@ $(filter %.c,$^)
 
-test-eq-preset-groups: $(srcdir)/test-eq-preset-groups.c $(top_srcdir)/xmms/eq_presets.c $(top_srcdir)/xmms/eq_presets_group.c $(top_srcdir)/xmms/eq_presets_winamp.c $(top_srcdir)/xmms/eq_presets.h $(top_srcdir)/libxmms/configfile.c
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-eq-preset-groups.c $(top_srcdir)/xmms/eq_presets.c $(top_srcdir)/xmms/eq_presets_group.c $(top_srcdir)/xmms/eq_presets_winamp.c $(top_srcdir)/libxmms/configfile.c $(LDLIBS)
+-include $(shared_objects:.o=.d)
 
-test-eq-preset-helpers: $(srcdir)/test-eq-preset-helpers.c $(top_srcdir)/xmms/eq_presets.c $(top_srcdir)/xmms/eq_presets_group.c $(top_srcdir)/xmms/eq_presets_winamp.c $(top_srcdir)/xmms/eq_presets.h $(top_srcdir)/libxmms/configfile.c
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-eq-preset-helpers.c $(top_srcdir)/xmms/eq_presets.c $(top_srcdir)/xmms/eq_presets_group.c $(top_srcdir)/xmms/eq_presets_winamp.c $(top_srcdir)/libxmms/configfile.c $(LDLIBS)
-
-test-eq-preset-incomplete: $(srcdir)/test-eq-preset-incomplete.c $(top_srcdir)/xmms/eq_presets.c $(top_srcdir)/xmms/eq_presets_group.c $(top_srcdir)/xmms/eq_presets_winamp.c $(top_srcdir)/xmms/eq_presets.h $(top_srcdir)/libxmms/configfile.c
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-eq-preset-incomplete.c $(top_srcdir)/xmms/eq_presets.c $(top_srcdir)/xmms/eq_presets_group.c $(top_srcdir)/xmms/eq_presets_winamp.c $(top_srcdir)/libxmms/configfile.c $(LDLIBS)
+$(eq_tests): %: $(srcdir)/%.c $(top_srcdir)/xmms/eq_presets.h $(eq_objects)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $< $(eq_objects) $(LDLIBS)
 
 test-equalizer-window: override CFLAGS += -ffunction-sections -fdata-sections
 test-equalizer-window: LDFLAGS += -Wl,--gc-sections
@@ -172,17 +173,10 @@ test-eq-state: $(srcdir)/test-eq-state.c $(top_srcdir)/xmms/eq_state.c $(top_src
 test-skinnedwin-chrome: $(srcdir)/test-skinnedwin-chrome.c $(top_srcdir)/xmms/skinnedwin_chrome.c $(top_srcdir)/xmms/skinnedwin_chrome.h
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-skinnedwin-chrome.c $(top_srcdir)/xmms/skinnedwin_chrome.c $(LDLIBS)
 
-test-prefplugin: $(srcdir)/test-prefplugin.c $(top_srcdir)/prefs/prefplugin.c $(top_srcdir)/prefs/prefplugin.h
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-prefplugin.c $(top_srcdir)/prefs/prefplugin.c $(LDLIBS)
-
-test-prefplugin-vis-client: $(srcdir)/test-prefplugin-vis-client.c $(top_srcdir)/prefs/prefplugin.c $(top_srcdir)/prefs/prefplugin.h $(top_srcdir)/prefs/prefs_vis.c $(top_srcdir)/prefs/prefs_vis.h
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-prefplugin-vis-client.c $(top_srcdir)/prefs/prefplugin.c $(top_srcdir)/prefs/prefs_vis.c $(LDLIBS)
-
-test-prefplugin-poll: $(srcdir)/test-prefplugin-poll.c $(top_srcdir)/prefs/prefplugin.c $(top_srcdir)/prefs/prefplugin.h
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-prefplugin-poll.c $(top_srcdir)/prefs/prefplugin.c $(LDLIBS)
-
-test-prefplugin-buttons: $(srcdir)/test-prefplugin-buttons.c $(top_srcdir)/prefs/prefplugin.c $(top_srcdir)/prefs/prefplugin.h
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-prefplugin-buttons.c $(top_srcdir)/prefs/prefplugin.c $(LDLIBS)
+pref_tests := test-prefplugin test-prefplugin-vis-client test-prefplugin-poll test-prefplugin-buttons
+test-prefplugin-vis-client: $(top_srcdir)/prefs/prefs_vis.c $(top_srcdir)/prefs/prefs_vis.h
+$(pref_tests): %: $(srcdir)/%.c $(top_srcdir)/prefs/prefplugin.h prefplugin.o
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(filter %.c,$^) prefplugin.o $(LDLIBS)
 
 test-prefsclient: override CPPFLAGS += -DHAVE_CONFIG_H
 test-prefsclient: $(srcdir)/test-prefsclient.c $(top_srcdir)/prefs/prefs_client.c $(top_srcdir)/prefs/prefs_client.h $(top_srcdir)/libxmms/ctrlproto.c $(top_srcdir)/libxmms/ctrlproto.h $(top_srcdir)/libxmms/xmmsctrl.c $(top_srcdir)/libxmms/xmmsctrl_commands.c $(top_srcdir)/libxmms/xmmsctrl_internal.c
@@ -210,9 +204,6 @@ $(top_builddir)/tests/fixture-vis-client-invalid.so: $(srcdir)/fixture-vis-clien
 $(top_builddir)/tests/fixture-vis-client-nosym.so: $(srcdir)/fixture-vis-client-nosym.c
 	$(CC) $(CPPFLAGS) $(CFLAGS) -fPIC -shared -o $@ $(srcdir)/fixture-vis-client-nosym.c $(LDLIBS)
 
-# Descriptor validation is shared between the vis client host and the
-# player core scan (xmms-classic-ji4.1); the same fixture modules feed
-# both seams.
 test-vis-host-plugin: override CPPFLAGS += -DHAVE_CONFIG_H
 test-vis-host-plugin: override CFLAGS += -DVIS_FIXTURE=\"$(top_builddir)/tests/fixture-vis-client.so\" -DVIS_INVALID_FIXTURE=\"$(top_builddir)/tests/fixture-vis-client-invalid.so\" -DVIS_NOSYM_FIXTURE=\"$(top_builddir)/tests/fixture-vis-client-nosym.so\"
 test-vis-host-plugin: $(srcdir)/test-vis-host-plugin.c $(top_srcdir)/vis/vis_host.c $(top_srcdir)/vis/vis_host.h $(top_srcdir)/libxmms/visclient.c $(top_srcdir)/libxmms/visclient.h $(top_builddir)/tests/fixture-vis-client.so $(top_builddir)/tests/fixture-vis-client-invalid.so $(top_builddir)/tests/fixture-vis-client-nosym.so
@@ -251,8 +242,6 @@ vis-scan-plugins/vis/plugins/nosym/.libs/garbage.so:
 	mkdir -p $(dir $@)
 	echo "this is not a module" > $@
 
-# With no modules anywhere (empty scratch build dir, empty home) the
-# registry stays empty.
 test-vis-host-plugins-empty: override CPPFLAGS += -DHAVE_CONFIG_H -DBUILD_PLUGIN_DIR=\"$(CURDIR)/vis-scan-plugins-empty\" -DPLUGIN_DIR=\"/nonexistent\"
 test-vis-host-plugins-empty: $(srcdir)/test-vis-host-plugins-empty.c $(top_srcdir)/xmms/vis_host_plugins.c $(top_srcdir)/xmms/vis_host_plugins.h $(top_srcdir)/libxmms/visclient.c $(top_srcdir)/libxmms/visclient.h vis-scan-plugins-empty/.built
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-vis-host-plugins-empty.c $(top_srcdir)/xmms/vis_host_plugins.c $(top_srcdir)/libxmms/visclient.c $(LDLIBS) -lgmodule-2.0
@@ -265,17 +254,10 @@ test-visclient: override CPPFLAGS += -DHAVE_CONFIG_H
 test-visclient: $(srcdir)/test-visclient.c $(srcdir)/test-vis-server.c $(srcdir)/test-vis-server.h $(top_srcdir)/vis/frame_poll.c $(top_srcdir)/vis/frame_poll.h $(top_srcdir)/libxmms/ctrlproto.c $(top_srcdir)/libxmms/ctrlproto.h $(top_srcdir)/libxmms/xmmsctrl.c $(top_srcdir)/libxmms/xmmsctrl_commands.c $(top_srcdir)/libxmms/xmmsctrl_internal.c
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-visclient.c $(srcdir)/test-vis-server.c $(top_srcdir)/vis/frame_poll.c $(top_srcdir)/libxmms/ctrlproto.c $(top_srcdir)/libxmms/xmmsctrl.c $(top_srcdir)/libxmms/xmmsctrl_commands.c $(top_srcdir)/libxmms/xmmsctrl_internal.c $(LDLIBS) -pthread -lm
 
-# The player core's vis client host lifecycle (xmms-classic-ji4.2):
-# injectable spawn and kill hooks, real children, and the persisted
-# enabled set asserted in a scratch home's configuration file.
 test-vis-host-lifecycle: override CPPFLAGS += -DHAVE_CONFIG_H -DXMMS_VIS_BUILD_PATH=\"$(top_builddir)/vis/xmms-vis\"
 test-vis-host-lifecycle: $(srcdir)/test-vis-host-lifecycle.c $(top_srcdir)/xmms/vis_host_lifecycle.c $(top_srcdir)/xmms/vis_host_lifecycle.h $(top_srcdir)/libxmms/configfile.c $(top_srcdir)/libxmms/configfile.h
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-vis-host-lifecycle.c $(top_srcdir)/xmms/vis_host_lifecycle.c $(top_srcdir)/libxmms/configfile.c $(LDLIBS)
 
-# Startup restore of the persisted enabled set (xmms-classic-ji4.3):
-# the lifecycle maps remembered basenames to registry entries and
-# launches them, with the config key round-tripped through a scratch
-# home's real configuration file.
 test-vis-host-restore: override CPPFLAGS += -DHAVE_CONFIG_H -DXMMS_VIS_BUILD_PATH=\"$(top_builddir)/vis/xmms-vis\"
 test-vis-host-restore: $(srcdir)/test-vis-host-restore.c $(top_srcdir)/xmms/vis_host_lifecycle.c $(top_srcdir)/xmms/vis_host_lifecycle.h $(top_srcdir)/xmms/vis_host_plugins.h $(top_srcdir)/libxmms/configfile.c $(top_srcdir)/libxmms/configfile.h
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-vis-host-restore.c $(top_srcdir)/xmms/vis_host_lifecycle.c $(top_srcdir)/libxmms/configfile.c $(LDLIBS)
@@ -285,9 +267,6 @@ test-vis-launch: override CFLAGS += -DVIS_BINARY=\"$(top_builddir)/vis/xmms-vis\
 test-vis-launch: $(srcdir)/test-vis-launch.c $(srcdir)/test-vis-server.c $(srcdir)/test-vis-server.h $(srcdir)/test-spawn-common.c $(srcdir)/test-spawn-common.h $(srcdir)/test-x11-capture.c $(srcdir)/test-x11-capture.h $(top_builddir)/vis/xmms-vis $(top_builddir)/tests/fixture-vis-client.so $(top_srcdir)/libxmms/ctrlproto.c
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-vis-launch.c $(srcdir)/test-vis-server.c $(srcdir)/test-spawn-common.c $(srcdir)/test-x11-capture.c $(top_srcdir)/libxmms/ctrlproto.c $(LDLIBS) -lX11 -lXtst -pthread -lm
 
-# Toggling vis host plugins end to end (xmms-classic-ji4.2): the real
-# host binary driven through the core's lifecycle manager against the
-# scan-fixture modules, with windows asserted on the throwaway Xvfb.
 test-vis-host-toggle: override CPPFLAGS += -DHAVE_CONFIG_H -DXMMS_VIS_BUILD_PATH=\"$(top_builddir)/vis/xmms-vis\"
 test-vis-host-toggle: $(srcdir)/test-vis-host-toggle.c $(srcdir)/test-vis-server.c $(srcdir)/test-vis-server.h $(srcdir)/test-spawn-common.c $(srcdir)/test-spawn-common.h $(srcdir)/test-x11-capture.c $(srcdir)/test-x11-capture.h $(top_srcdir)/xmms/vis_host_lifecycle.c $(top_srcdir)/xmms/vis_host_lifecycle.h $(top_srcdir)/libxmms/configfile.c $(top_srcdir)/libxmms/configfile.h $(top_srcdir)/libxmms/ctrlproto.c $(top_srcdir)/libxmms/ctrlproto.h $(top_builddir)/vis/xmms-vis vis-scan-plugins/vis/plugins/alpha/.libs/libalpha.so vis-scan-plugins/vis/plugins/zulu/.libs/libzulu.so
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-vis-host-toggle.c $(srcdir)/test-vis-server.c $(srcdir)/test-spawn-common.c $(srcdir)/test-x11-capture.c $(top_srcdir)/xmms/vis_host_lifecycle.c $(top_srcdir)/libxmms/configfile.c $(top_srcdir)/libxmms/ctrlproto.c $(LDLIBS) -lX11 -lXtst -pthread -lm
@@ -374,11 +353,6 @@ test-eq-presets-isolation:
 test-bitmap-font: $(srcdir)/test-bitmap-font.c $(top_srcdir)/xmms/bitmapfont.c $(top_srcdir)/xmms/bitmapfont.h
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-bitmap-font.c $(top_srcdir)/xmms/bitmapfont.c $(LDLIBS) -lz -lm -lX11
 
-# Pins the playlist_list.c:553 scale ladder (xmms-classic-trq). Blocked on
-# the same shared headers as test-font-load until xmms-classic-nt4
-# lands: util.h's GtkItemFactory prototypes and main.h's GtkItemFactory.
-# util.h's GtkSignalFunc/GtkFileSelection and util.c's dialog code went
-# away with xmms-classic-s9m.
 test-playlist-font-scale: override CFLAGS += -ffunction-sections -fdata-sections
 test-playlist-font-scale: LDFLAGS += -Wl,--gc-sections
 test-playlist-font-scale: $(srcdir)/test-playlist-font-scale.c $(top_srcdir)/xmms/playlist_list.c $(top_srcdir)/xmms/playlist.c $(top_srcdir)/xmms/playlist_load.c $(top_srcdir)/xmms/playlist_sort.c $(top_srcdir)/xmms/playlist_playback.c $(top_srcdir)/xmms/playlist_api.c $(top_srcdir)/xmms/util_font.c $(top_srcdir)/xmms/util_text.c $(top_srcdir)/xmms/bitmapfont.c $(top_srcdir)/libxmms/charset.c $(top_srcdir)/xmms/util_config.c
@@ -450,8 +424,6 @@ test-vis-redraw: LDFLAGS += -Wl,--gc-sections
 test-vis-redraw: $(srcdir)/test-vis-redraw.c $(top_srcdir)/xmms/vis.c $(top_srcdir)/xmms/svis.c $(top_srcdir)/xmms/widget.c $(top_srcdir)/xmms/vis.h $(top_srcdir)/xmms/svis.h $(top_srcdir)/xmms/widget.h
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-vis-redraw.c $(top_srcdir)/xmms/vis.c $(top_srcdir)/xmms/svis.c $(top_srcdir)/xmms/widget.c $(LDLIBS) -lX11 -lm -lpthread
 
-# The playlist model is linkable without the GTK window code; this pins
-# M3U/PLS save and load, sorting, selection, and queue helpers.
 test-playlist-model: override CFLAGS += -ffunction-sections -fdata-sections
 test-playlist-model: LDFLAGS += -Wl,--gc-sections
 test-playlist-model: $(srcdir)/test-playlist-model.c $(top_srcdir)/xmms/playlist.c $(top_srcdir)/xmms/playlist_load.c $(top_srcdir)/xmms/playlist_sort.c $(top_srcdir)/xmms/playlist_playback.c $(top_srcdir)/xmms/playlist_api.c $(top_srcdir)/libxmms/charset.c $(top_srcdir)/xmms/util_config.c
@@ -466,12 +438,13 @@ test-jtf-search: $(srcdir)/test-jtf-search.c $(top_srcdir)/xmms/jtf_search.c $(t
 # widget.c joins because util_menu_popup() calls
 # widget_surface_root_origin(); the placement probe itself goes
 # through Xlib directly.
-test-popup-position: $(srcdir)/test-popup-position.c $(srcdir)/test-frame-timings-filter.h $(srcdir)/mini-wm.c $(srcdir)/mini-wm.h $(top_srcdir)/xmms/util_menu.c $(top_srcdir)/xmms/util_menu.h $(top_srcdir)/xmms/flyout_menu.c $(top_srcdir)/xmms/flyout_menu.h $(top_srcdir)/xmms/flyout_menu_nav.c $(top_srcdir)/xmms/util.h $(top_srcdir)/xmms/widget.c $(top_srcdir)/xmms/widget.h
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-popup-position.c $(srcdir)/mini-wm.c $(top_srcdir)/xmms/util_menu.c $(top_srcdir)/xmms/flyout_menu.c $(top_srcdir)/xmms/flyout_menu_nav.c $(top_srcdir)/xmms/widget.c $(LDLIBS) -lX11
+test-popup-position: $(srcdir)/mini-wm.c $(srcdir)/mini-wm.h
+test-menu-flyout-edge: LDLIBS += -lXtst
+$(menu_tests): %: $(srcdir)/%.c $(srcdir)/test-frame-timings-filter.h \
+	$(top_srcdir)/xmms/util_menu.h $(top_srcdir)/xmms/flyout_menu.h \
+	$(top_srcdir)/xmms/util.h $(top_srcdir)/xmms/widget.h $(menu_objects)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(filter %.c,$^) $(menu_objects) $(LDLIBS) -lX11
 
-# Popup interaction (xmms-classic-q3i): drives the real xmms binary under a
-# mini window manager with XTest, so pointer tracking and selection are
-# exercised the way a desktop session runs them.
 mini-wm: override CPPFLAGS += -DMINI_WM_STANDALONE
 mini-wm: $(srcdir)/mini-wm.c $(srcdir)/mini-wm.h
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/mini-wm.c -lX11
@@ -481,24 +454,10 @@ test-popup-interaction: LDFLAGS += -Wl,--gc-sections
 test-popup-interaction: $(srcdir)/test-popup-interaction.c $(srcdir)/test-spawn-common.c $(srcdir)/test-spawn-common.h $(srcdir)/test-x11-capture.c $(srcdir)/test-x11-capture.h mini-wm $(top_builddir)/xmms/xmms-classic
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-popup-interaction.c $(srcdir)/test-spawn-common.c $(srcdir)/test-x11-capture.c $(LDLIBS) -lX11 -lXtst
 
-# Save dialog (playlistwin.c save flow): SAVE popup item opens one file
-# dialog; cancelling it must not abort the player.
 test-save-dialog: override CFLAGS += -ffunction-sections -fdata-sections
 test-save-dialog: LDFLAGS += -Wl,--gc-sections
 test-save-dialog: $(srcdir)/test-save-dialog.c $(srcdir)/test-spawn-common.c $(srcdir)/test-spawn-common.h mini-wm $(top_builddir)/xmms/xmms-classic
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-save-dialog.c $(srcdir)/test-spawn-common.c $(LDLIBS) -lX11 -lXtst
-
-# Menu popups (xmms-classic-nt4): util_menu_popup() against a real X
-# server. Blocked on the same shared headers as test-filebrowser until
-# xmms-classic-s9m lands (util.h's GtkSignalFunc/GtkFileSelection).
-test-menu-popup: $(srcdir)/test-menu-popup.c $(srcdir)/test-frame-timings-filter.h $(top_srcdir)/xmms/util_menu.c $(top_srcdir)/xmms/util_menu.h $(top_srcdir)/xmms/flyout_menu.c $(top_srcdir)/xmms/flyout_menu.h $(top_srcdir)/xmms/flyout_menu_nav.c $(top_srcdir)/xmms/util.h $(top_srcdir)/xmms/widget.c $(top_srcdir)/xmms/widget.h
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-menu-popup.c $(top_srcdir)/xmms/util_menu.c $(top_srcdir)/xmms/flyout_menu.c $(top_srcdir)/xmms/flyout_menu_nav.c $(top_srcdir)/xmms/widget.c $(LDLIBS) -lX11
-
-test-menu-flyout: $(srcdir)/test-menu-flyout.c $(srcdir)/test-frame-timings-filter.h $(top_srcdir)/xmms/util_menu.c $(top_srcdir)/xmms/util_menu.h $(top_srcdir)/xmms/flyout_menu.c $(top_srcdir)/xmms/flyout_menu.h $(top_srcdir)/xmms/flyout_menu_nav.c $(top_srcdir)/xmms/util.h $(top_srcdir)/xmms/widget.c $(top_srcdir)/xmms/widget.h
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-menu-flyout.c $(top_srcdir)/xmms/util_menu.c $(top_srcdir)/xmms/flyout_menu.c $(top_srcdir)/xmms/flyout_menu_nav.c $(top_srcdir)/xmms/widget.c $(LDLIBS) -lX11
-
-test-menu-flyout-edge: $(srcdir)/test-menu-flyout-edge.c $(srcdir)/test-frame-timings-filter.h $(top_srcdir)/xmms/util_menu.c $(top_srcdir)/xmms/util_menu.h $(top_srcdir)/xmms/flyout_menu.c $(top_srcdir)/xmms/flyout_menu.h $(top_srcdir)/xmms/flyout_menu_nav.c $(top_srcdir)/xmms/util.h $(top_srcdir)/xmms/widget.c $(top_srcdir)/xmms/widget.h
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-menu-flyout-edge.c $(top_srcdir)/xmms/util_menu.c $(top_srcdir)/xmms/flyout_menu.c $(top_srcdir)/xmms/flyout_menu_nav.c $(top_srcdir)/xmms/widget.c $(LDLIBS) -lX11 -lXtst
 
 test-menu-declaration: $(srcdir)/test-menu-declaration.c $(top_srcdir)/xmms/mainwin_menu_table.c $(top_srcdir)/xmms/mainwin_menu_table.h
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-menu-declaration.c $(top_srcdir)/xmms/mainwin_menu_table.c $(LDLIBS)
@@ -573,7 +532,7 @@ test-bare-launch:
 	$(srcdir)/test-bare-launch.sh $(top_builddir)
 
 test-c-lint:
-	$(srcdir)/test-c-lint.sh $(top_srcdir)
+	$(srcdir)/test-c-lint.sh "$(top_srcdir)" "$(top_builddir)"
 
 test-comment-guard:
 	$(srcdir)/test-comment-guard.sh $(top_srcdir)
@@ -597,4 +556,5 @@ test-release-tools:
 	$(srcdir)/test-release-tools.sh $(top_srcdir)
 
 clean:
+	rm -f $(shared_objects) $(shared_objects:.o=.d)
 	rm -rf test-xentry test-coverviewerxp test-util-header test-xmms-paths test-output-core test-output-drain test-output-convert test-filebrowser test-font-load test-equalizer-presets test-eq-preset-incomplete test-eq-winamp-defaults test-eq-preset-groups test-eq-preset-helpers test-equalizer-window test-eq-state test-skinnedwin-chrome test-prefplugin test-prefplugin-poll test-prefplugin-buttons test-prefsclient test-prefs-config test-prefs-launch test-visclient test-vis-launch test-vis-opengl test-opengl-resize test-christmas-tree-gltf test-christmas-tree-effects test-christmas-tree-audio test-christmas-tree-fallback test-vis-christmas-tree test-vis-christmas-tree-fallback test-vis-christmas-dialogs test-vis-app-icon test-blur-scope-render test-bitmap-font test-playlist-font-scale test-popup-position test-popup-interaction test-save-dialog mini-wm test-menu-popup test-menu-flyout test-menu-flyout-edge test-menu-declaration test-keyboard-shortcuts test-pluginenum test-outputplugin test-output-pacing test-alsa-volume test-alsa-mixer-probe test-mpg123-file-duration test-mpg123-fileinfo test-mpg123-stream-position test-hidpi-scale test-hidpi-startup test-dock-resnap test-playlist-wheel test-skinnedwin-layout test-app-icon test-golden-parity test-charset-repair test-playlist-model test-text-filter test-jtf-search test-ctrlproto test-ctrlsocket-address test-ctrlserver test-ctrlserver-vis test-ctrlserver-registry test-vis-frame test-disk-writer-naming test-vis-redraw test-plugins test-outputplugin-plugins fixture-vis-client.so fixture-vis-client-invalid.so fixture-vis-client-nosym.so test-vis-host-plugin test-vis-host-plugins test-vis-host-plugins-empty vis-scan-plugins vis-scan-plugins-empty test-prefplugin-vis-client test-vis-host-lifecycle test-vis-host-restore test-vis-host-toggle test-vis-host-early-exit test-vis-keep-awake
