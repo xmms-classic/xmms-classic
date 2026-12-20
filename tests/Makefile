@@ -147,11 +147,11 @@ test-filebrowser: $(srcdir)/test-filebrowser.c $(top_srcdir)/xmms/util_filebrows
 test-font-load: $(srcdir)/test-font-load.c $(top_srcdir)/xmms/util_font.c $(top_srcdir)/xmms/util_font.h $(top_srcdir)/xmms/util.h $(top_srcdir)/xmms/bitmapfont.c
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-font-load.c $(top_srcdir)/xmms/util_font.c $(top_srcdir)/xmms/bitmapfont.c $(LDLIBS) -lX11 -lz -lm
 
-test-equalizer-presets: $(srcdir)/test-equalizer-presets.c $(top_srcdir)/xmms/eq_presets.c $(top_srcdir)/xmms/eq_presets_winamp.c $(top_srcdir)/xmms/eq_presets.h $(top_srcdir)/libxmms/configfile.c
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-equalizer-presets.c $(top_srcdir)/xmms/eq_presets.c $(top_srcdir)/xmms/eq_presets_winamp.c $(top_srcdir)/libxmms/configfile.c $(LDLIBS)
+test-equalizer-presets: $(srcdir)/test-equalizer-presets.c $(top_srcdir)/xmms/eq_presets.c $(top_srcdir)/xmms/eq_presets_group.c $(top_srcdir)/xmms/eq_presets_winamp.c $(top_srcdir)/xmms/eq_presets.h $(top_srcdir)/libxmms/configfile.c
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-equalizer-presets.c $(top_srcdir)/xmms/eq_presets.c $(top_srcdir)/xmms/eq_presets_group.c $(top_srcdir)/xmms/eq_presets_winamp.c $(top_srcdir)/libxmms/configfile.c $(LDLIBS)
 
-test-eq-winamp-defaults: $(srcdir)/test-eq-winamp-defaults.c $(top_srcdir)/xmms/eq_presets.c $(top_srcdir)/xmms/eq_presets_winamp.c $(top_srcdir)/xmms/eq_presets.h $(top_srcdir)/libxmms/configfile.c
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-eq-winamp-defaults.c $(top_srcdir)/xmms/eq_presets.c $(top_srcdir)/xmms/eq_presets_winamp.c $(top_srcdir)/libxmms/configfile.c $(LDLIBS)
+test-eq-winamp-defaults: $(srcdir)/test-eq-winamp-defaults.c $(top_srcdir)/xmms/eq_presets.c $(top_srcdir)/xmms/eq_presets_group.c $(top_srcdir)/xmms/eq_presets_winamp.c $(top_srcdir)/xmms/eq_presets.h $(top_srcdir)/libxmms/configfile.c
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-eq-winamp-defaults.c $(top_srcdir)/xmms/eq_presets.c $(top_srcdir)/xmms/eq_presets_group.c $(top_srcdir)/xmms/eq_presets_winamp.c $(top_srcdir)/libxmms/configfile.c $(LDLIBS)
 
 test-eq-preset-groups: $(srcdir)/test-eq-preset-groups.c $(top_srcdir)/xmms/eq_presets.c $(top_srcdir)/xmms/eq_presets_group.c $(top_srcdir)/xmms/eq_presets_winamp.c $(top_srcdir)/xmms/eq_presets.h $(top_srcdir)/libxmms/configfile.c
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-eq-preset-groups.c $(top_srcdir)/xmms/eq_presets.c $(top_srcdir)/xmms/eq_presets_group.c $(top_srcdir)/xmms/eq_presets_winamp.c $(top_srcdir)/libxmms/configfile.c $(LDLIBS)
@@ -159,8 +159,8 @@ test-eq-preset-groups: $(srcdir)/test-eq-preset-groups.c $(top_srcdir)/xmms/eq_p
 test-eq-preset-helpers: $(srcdir)/test-eq-preset-helpers.c $(top_srcdir)/xmms/eq_presets.c $(top_srcdir)/xmms/eq_presets_group.c $(top_srcdir)/xmms/eq_presets_winamp.c $(top_srcdir)/xmms/eq_presets.h $(top_srcdir)/libxmms/configfile.c
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-eq-preset-helpers.c $(top_srcdir)/xmms/eq_presets.c $(top_srcdir)/xmms/eq_presets_group.c $(top_srcdir)/xmms/eq_presets_winamp.c $(top_srcdir)/libxmms/configfile.c $(LDLIBS)
 
-test-eq-preset-incomplete: $(srcdir)/test-eq-preset-incomplete.c $(top_srcdir)/xmms/eq_presets.c $(top_srcdir)/xmms/eq_presets_winamp.c $(top_srcdir)/xmms/eq_presets.h $(top_srcdir)/libxmms/configfile.c
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-eq-preset-incomplete.c $(top_srcdir)/xmms/eq_presets.c $(top_srcdir)/xmms/eq_presets_winamp.c $(top_srcdir)/libxmms/configfile.c $(LDLIBS)
+test-eq-preset-incomplete: $(srcdir)/test-eq-preset-incomplete.c $(top_srcdir)/xmms/eq_presets.c $(top_srcdir)/xmms/eq_presets_group.c $(top_srcdir)/xmms/eq_presets_winamp.c $(top_srcdir)/xmms/eq_presets.h $(top_srcdir)/libxmms/configfile.c
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-eq-preset-incomplete.c $(top_srcdir)/xmms/eq_presets.c $(top_srcdir)/xmms/eq_presets_group.c $(top_srcdir)/xmms/eq_presets_winamp.c $(top_srcdir)/libxmms/configfile.c $(LDLIBS)
 
 test-equalizer-window: override CFLAGS += -ffunction-sections -fdata-sections
 test-equalizer-window: LDFLAGS += -Wl,--gc-sections
