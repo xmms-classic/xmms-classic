@@ -19,8 +19,16 @@
  */
 #include <glib.h>
 #include <string.h>
+#include <strings.h>
 
 #include "eq_presets.h"
+
+static void eqp_free_preset(EqPreset * preset)
+{
+	g_free(preset->name);
+	g_free(preset->group);
+	g_free(preset);
+}
 
 static gint eqp_group_cmp(gconstpointer a, gconstpointer b)
 {
@@ -45,6 +53,53 @@ GList *eqp_store_groups(const EqPresetStore * store)
 	}
 
 	return g_list_sort(groups, eqp_group_cmp);
+}
+
+static gboolean eqp_seed_match(const EqPreset * preset, const EqPreset * seed)
+{
+	gint i;
+
+	if (strcasecmp(preset->name, seed->name))
+		return FALSE;
+	if (preset->preamp - seed->preamp > 0.01f ||
+	    seed->preamp - preset->preamp > 0.01f)
+		return FALSE;
+	for (i = 0; i < EQP_BANDS; i++)
+	{
+		if (preset->bands[i] - seed->bands[i] > 0.01f ||
+		    seed->bands[i] - preset->bands[i] > 0.01f)
+			return FALSE;
+	}
+	return TRUE;
+}
+
+/* One-time migration for profiles written before groups existed: a
+ * preset with no stored group whose name and values match the Winamp
+ * seed table joins the Winamp group. Only runs on files without the
+ * Grouped marker, so dissolving the group sticks across restarts. */
+void eqp_apply_seed_groups(GList * list)
+{
+	GList *seeds = NULL;
+	GList *node;
+
+	for (node = list; node; node = g_list_next(node))
+	{
+		EqPreset *preset = node->data;
+		GList *seed;
+
+		if (preset->group)
+			continue;
+		if (!seeds)
+			seeds = eqp_winamp_presets();
+		for (seed = seeds; seed; seed = g_list_next(seed))
+		{
+			if (!eqp_seed_match(preset, seed->data))
+				continue;
+			preset->group = g_strdup(EQP_WINAMP_GROUP);
+			break;
+		}
+	}
+	g_list_free_full(seeds, (GDestroyNotify) eqp_free_preset);
 }
 
 gchar *eqp_group_name_for_file(const gchar * path)

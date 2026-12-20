@@ -80,6 +80,55 @@ static void values(gfloat bands[EQP_BANDS])
 		bands[i] = 20.0f - i * 4.0f;
 }
 
+static void test_group_aware_save_writes_marker(void)
+{
+	EqPresetStore *store;
+	gchar *content, *marker, *sections;
+	gfloat bands[EQP_BANDS];
+
+	values(bands);
+	remove_preset_file();
+	store = eqp_store_new();
+	eqp_store_save(store, FALSE, "Rock", 1.0f, bands);
+	eqp_store_free(store);
+
+	content = read_preset_file();
+	g_assert_nonnull(content);
+	marker = strstr(content, "Grouped=1");
+	sections = strstr(content, "[Rock]");
+	g_assert_nonnull(marker);
+	g_assert_nonnull(sections);
+	g_assert_true(marker < sections);
+	g_free(content);
+}
+
+static void test_dissolved_winamp_stays_dissolved(void)
+{
+	EqPresetStore *store;
+	EqPreset *preset;
+	gfloat bands[EQP_BANDS];
+
+	values(bands);
+	remove_preset_file();
+	store = eqp_store_new();
+	eqp_store_load(store);
+	assert_group(eqp_store_find(store, FALSE, "Rock"), "Winamp");
+	eqp_store_save(store, FALSE, "Extra", 5.0f, bands);
+	eqp_store_dissolve_group(store, "Winamp");
+	assert_group(eqp_store_find(store, FALSE, "Rock"), NULL);
+	eqp_store_free(store);
+
+	store = eqp_store_new();
+	eqp_store_load(store);
+	preset = eqp_store_find(store, FALSE, "Rock");
+	g_assert_nonnull(preset);
+	assert_group(preset, NULL);
+	preset = eqp_store_find(store, FALSE, "Pop");
+	g_assert_nonnull(preset);
+	assert_group(preset, NULL);
+	eqp_store_free(store);
+}
+
 static void test_group_name_for_file(void)
 {
 	gchar *name;
@@ -178,6 +227,10 @@ int main(int argc, char **argv)
 			test_directory_preset_path_joins_default_file);
 	g_test_add_func("/eq-preset-helpers/track-is-local",
 			test_track_is_local_rejects_urls);
+	g_test_add_func("/eq-preset-helpers/group-aware-save-writes-marker",
+			test_group_aware_save_writes_marker);
+	g_test_add_func("/eq-preset-helpers/dissolved-winamp-stays-dissolved",
+			test_dissolved_winamp_stays_dissolved);
 
 	ret = g_test_run();
 

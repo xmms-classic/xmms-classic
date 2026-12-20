@@ -64,6 +64,27 @@ static gboolean eqp_user_file_exists(const gchar * fname)
 	return exists;
 }
 
+/* Grouped=1 in [Presets] marks a file written by group-aware code:
+ * the one-time seed migration already ran for it. */
+static gboolean eqp_file_is_grouped(const gchar * fname)
+{
+	gchar *filename, *grouped = NULL;
+	ConfigFile *cfgfile;
+	gboolean marked;
+
+	filename = xmms_user_path(fname);
+	cfgfile = xmms_cfg_open_file(filename);
+	g_free(filename);
+	if (!cfgfile)
+		return FALSE;
+	marked = xmms_cfg_read_string(cfgfile, "Presets", "Grouped",
+				       &grouped);
+	g_free(grouped);
+	xmms_cfg_free(cfgfile);
+
+	return marked;
+}
+
 static GList *eqp_read_preset_file(const gchar * fname)
 {
 	gchar *filename, *name;
@@ -142,6 +163,7 @@ void eqp_write_preset_file(GList * list, const gchar * fname)
 		}
 		node = g_list_next(node);
 	}
+	xmms_cfg_write_string(cfgfile, "Presets", "Grouped", "1");
 	filename = xmms_user_path(fname);
 	xmms_cfg_write_file(cfgfile, filename);
 	xmms_cfg_free(cfgfile);
@@ -191,49 +213,6 @@ static GList *eqp_save_group(GList * list, const gchar * name,
 	return list;
 }
 
-static gboolean eqp_seed_match(const EqPreset * preset, const EqPreset * seed)
-{
-	gint i;
-
-	if (strcasecmp(preset->name, seed->name))
-		return FALSE;
-	if (preset->preamp - seed->preamp > 0.01f ||
-	    seed->preamp - preset->preamp > 0.01f)
-		return FALSE;
-	for (i = 0; i < EQP_BANDS; i++)
-	{
-		if (preset->bands[i] - seed->bands[i] > 0.01f ||
-		    seed->bands[i] - preset->bands[i] > 0.01f)
-			return FALSE;
-	}
-	return TRUE;
-}
-
-static void eqp_apply_seed_groups(GList * list)
-{
-	GList *seeds = NULL;
-	GList *node;
-
-	for (node = list; node; node = g_list_next(node))
-	{
-		EqPreset *preset = node->data;
-		GList *seed;
-
-		if (preset->group)
-			continue;
-		if (!seeds)
-			seeds = eqp_winamp_presets();
-		for (seed = seeds; seed; seed = g_list_next(seed))
-		{
-			if (!eqp_seed_match(preset, seed->data))
-				continue;
-			preset->group = g_strdup(EQP_WINAMP_GROUP);
-			break;
-		}
-	}
-	g_list_free_full(seeds, (GDestroyNotify) eqp_free_preset);
-}
-
 EqPresetStore *eqp_store_new(void)
 {
 	return g_new0(EqPresetStore, 1);
@@ -258,7 +237,7 @@ void eqp_store_load(EqPresetStore * store)
 	store->presets = eqp_read_preset_file("eq.preset");
 	if (!store->presets && !eqp_user_file_exists("eq.preset"))
 		store->presets = eqp_winamp_presets();
-	else
+	else if (!eqp_file_is_grouped("eq.preset"))
 		eqp_apply_seed_groups(store->presets);
 	store->auto_presets = eqp_read_preset_file("eq.auto_preset");
 }

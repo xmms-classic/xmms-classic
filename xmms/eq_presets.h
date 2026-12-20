@@ -71,6 +71,7 @@ gchar *eqp_directory_preset_path(const gchar * track,
 gboolean eqp_track_is_local(const gchar * track);
 void eqp_store_import_winamp(EqPresetStore * store, FILE * file);
 GList *eqp_winamp_presets(void);
+void eqp_apply_seed_groups(GList * presets);
 void eqp_write_preset_file(GList * list, const gchar * fname);
 gboolean eqp_store_load_auto(const EqPresetStore * store, const gchar * filename,
 			     const gchar * extension, const gchar * default_file,
