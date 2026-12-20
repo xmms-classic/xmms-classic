@@ -82,6 +82,19 @@ make check-appimage
 Releasing and publishing are covered in
 [docs/releases.md](docs/releases.md).
 
+## Text encodings
+
+Save new text as UTF-8 without a byte order mark. Keep `intl/locale.alias`
+in Latin-1 and preserve each existing `.po` catalog's `Content-Type` charset
+when translating. Use a gettext editor or select that encoding explicitly.
+After editing a catalog, regenerate its `.gmo` with `msgfmt --check`, for
+example `msgfmt --check -o po/lv.gmo po/lv.po`.
+
+Run `python3 tools/check-encodings.py` from the repository root. It checks
+tracked text for invalid bytes, unexpected control characters and common
+signs of misdecoded UTF-8. The script lists the 19 legacy catalogs and
+allows them to migrate to UTF-8 when their headers and contents agree.
+
 ## C static analysis
 
 Install Cppcheck, then run the regression gate:
