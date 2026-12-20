@@ -2874,11 +2874,11 @@ msgstr "Azerbaijani:"
 
 #: xmms/about.c:95
 msgid "Metin Amiroff"
-msgstr "MÉtin Æmirov"
+msgstr "Mətin Əmirov"
 
 #: xmms/about.c:96
 msgid "Vasif Ismailoglu"
-msgstr "Vasif Ä°smayÄ±loÄlu"
+msgstr "Vasif İsmayıloğlu"
 
 #: xmms/about.c:97
 msgid "Basque:"
@@ -2902,7 +2902,7 @@ msgstr "Bosnian:"
 
 #: xmms/about.c:102
 msgid "Amila Akagic"
-msgstr "Amila AkagiÄ"
+msgstr "Amila Akagić"
 
 #: xmms/about.c:103
 msgid "Grabovica Eldin"
