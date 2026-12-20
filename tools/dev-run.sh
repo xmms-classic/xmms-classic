@@ -1,0 +1,72 @@
+#!/bin/sh
+# make run: bring the native build up to date within a bounded window, then
+# launch ./xmms/xmms-classic with this worktree's development profile. The
+# profile keeps settings, playlists and control sockets private to the
+# worktree, so manual playback here never disturbs another worktree's
+# player. Direct ./xmms/xmms-classic invocation stays untouched.
+#
+# Bounds (docs/parallel-development.md, approved wall-clock numbers):
+#   - 10 minutes to acquire the per-worktree build slot,
+#   - 10 minutes for the native incremental build itself.
+# On a timeout the owned process tree is killed, the failure is logged with
+# the stalled operation's name, and the command fails explicitly. Playback
+# afterwards is manual time and holds no build slot.
+set -u
+
+root=$(git rev-parse --show-toplevel 2>/dev/null) || {
+	echo "dev-run: not inside a Git worktree" >&2
+	exit 1
+}
+cd "$root" || exit 1
+here=$(dirname "$0")
+# shellcheck disable=SC1090
+. "$here/dev-bounds.sh"
+
+profile=$("$here/worktree-profile.sh" ensure) || exit 1
+eval "$profile"
+log_dir=$logs_dir
+mkdir -p "$log_dir"
+stamp=$(date -u +%Y%m%dT%H%M%SZ)
+
+# Serialize writes to this worktree's native build directory. Waiting for
+# the slot and building are separately bounded; neither is retried.
+lock=$cache_dir/native-build.lock
+exec 9>> "$lock"
+if ! flock -w "$XMMS_SLOT_WAIT_SECS" 9; then
+	echo "dev-run: timed out after ${XMMS_SLOT_WAIT_SECS}s waiting for the native build lock" >&2
+	exit 1
+fi
+
+jobs=${XMMS_BUILD_JOBS:-$(nproc)}
+if bounded_log "$XMMS_NATIVE_BUILD_SECS" "native incremental build" \
+	"$log_dir/$stamp-build.log" \
+	make -j"$jobs"
+then
+	:
+else
+	rc=$?
+	if [ "$rc" -ge 124 ]; then
+		echo "dev-run: native incremental build exceeded ${XMMS_NATIVE_BUILD_SECS}s; killed; see $log_dir/$stamp-build.log" >&2
+	else
+		echo "dev-run: rebuild failed; see $log_dir/$stamp-build.log" >&2
+	fi
+	exit 1
+fi
+
+[ -x "$root/xmms/xmms-classic" ] || {
+	echo "dev-run: $root/xmms/xmms-classic is missing after the build" >&2
+	exit 1
+}
+
+# Close the build lock before the player replaces this process: playback
+# must never hold a build slot.
+exec 9>&-
+
+# The player core and every control client it spawns inherit this private
+# profile; XMMS_SOCKET_ABSTRACT is cleared so the control socket is a
+# filesystem socket inside the private TMPDIR rather than a shared
+# abstract name. Display and audio stay whatever the caller set.
+exec env -u XMMS_SOCKET_ABSTRACT \
+	XMMS_USER_DIR="$user_dir" \
+	TMPDIR="$tmp_dir" \
+	"$root/xmms/xmms-classic" "$@"
