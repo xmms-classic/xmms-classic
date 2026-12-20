@@ -26,16 +26,24 @@
 #include "libxmms/configfile.h"
 
 #define EQP_BANDS 10
+#define EQP_WINAMP_GROUP "Winamp"
 
 typedef struct
 {
 	gchar *name;
+	gchar *group;
 	gfloat preamp;
 	gfloat bands[EQP_BANDS];
 }
 EqPreset;
 
 typedef struct EqPresetStore EqPresetStore;
+
+struct EqPresetStore
+{
+	GList *presets;
+	GList *auto_presets;
+};
 
 EqPresetStore *eqp_store_new(void);
 void eqp_store_free(EqPresetStore * store);
@@ -50,8 +58,15 @@ void eqp_store_delete(EqPresetStore * store, gboolean automatic,
 		      const gchar * name);
 void eqp_store_rename(EqPresetStore * store, gboolean automatic,
 		      const gchar * old, const gchar * name);
+void eqp_store_set_group(EqPresetStore * store, const gchar * name,
+			 const gchar * group);
+gboolean eqp_store_rename_group(EqPresetStore * store, const gchar * old,
+				const gchar * new);
+void eqp_store_dissolve_group(EqPresetStore * store, const gchar * name);
+GList *eqp_store_groups(const EqPresetStore * store);
 void eqp_store_import_winamp(EqPresetStore * store, FILE * file);
 GList *eqp_winamp_presets(void);
+void eqp_write_preset_file(GList * list, const gchar * fname);
 gboolean eqp_store_load_auto(const EqPresetStore * store, const gchar * filename,
 			     const gchar * extension, const gchar * default_file,
 			     gfloat * preamp, gfloat bands[EQP_BANDS]);
