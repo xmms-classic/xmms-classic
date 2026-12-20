@@ -1,7 +1,7 @@
 /*
  * Copyright (C) 2001,  Espen Skoglund <esk@ira.uka.de>
  * Copyright (C) 2001, 2004, 2006  Haavard Kvaalen <havardk@xmms.org>
- * Copyright (C) 2004,  Matti H‰m‰l‰inen <ccr@tnsp.org>
+ * Copyright (C) 2004,  Matti H√§m√§l√§inen <ccr@tnsp.org>
  *
  * This program is free software; you can redistribute it and/or
  * modify it under the terms of the GNU General Public License

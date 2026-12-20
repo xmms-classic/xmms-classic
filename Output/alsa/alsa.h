@@ -2,7 +2,7 @@
  *  Copyright (C) 2001-2003 Matthieu Sozeau
  *  Copyright (C) 1998-2003  Peter Alm, Mikael Alm, Olle Hallnas,
  *                           Thomas Nilsson and 4Front Technologies
- *  Copyright (C) 1999-2004  Håvard Kvålen
+ *  Copyright (C) 1999-2004  HÃ¥vard KvÃ¥len
  *
  *  This program is free software; you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by

@@ -15,6 +15,19 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  encoding:
+    name: Text encoding guard
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Install GNU gettext
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends gettext
+      - run: python3 tools/check-encodings.py
+      - run: python3 tests/test-encodings.py
+
   comment-ratio:
     name: Comment ratio guard
     runs-on: ubuntu-24.04

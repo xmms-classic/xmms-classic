@@ -676,7 +676,7 @@ static gchar* cddb_position_string(gchar * input)
 	deg[3] = '\0';
 	strncpy(min, input + 5, 2);
 	min[2] = '\0';
-	return g_strdup_printf("%2d�%s'%c", atoi(deg), min, input[0]);
+	return g_strdup_printf("%2d°%s'%c", atoi(deg), min, input[0]);
 }
 
 static void cddb_window_destroyed(GtkWidget * widget, gpointer data)

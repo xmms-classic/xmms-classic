@@ -2560,7 +2560,7 @@ msgstr ""
 #: wmxmms/wmxmms.c:798
 #, c-format
 msgid "ERROR: Couldn't find %s\n"
-msgstr "KÄ»ÅªDA: Nevar atrast %s\n"
+msgstr "KÏÛDA: Nevar atrast %s\n"
 
 #: wmxmms/wmxmms.c:855
 #, c-format
@@ -2813,7 +2813,7 @@ msgstr "Olle Haellnaes"
 
 #: xmms/about.c:90
 msgid "Afrikaans:"
-msgstr "Ä€frikandu:"
+msgstr "Âfrikandu:"
 
 #: xmms/about.c:91
 #, fuzzy
@@ -3034,7 +3034,7 @@ msgstr ""
 
 #: xmms/about.c:130
 msgid "French:"
-msgstr "FraòÄu:"
+msgstr "Franèu:"
 
 #: xmms/about.c:131
 msgid "Arnaud Boissinot"
@@ -3101,7 +3101,7 @@ msgstr "Budi Rachmanto"
 
 #: xmms/about.c:145
 msgid "Irish:"
-msgstr "Äªru:"
+msgstr "Îru:"
 
 #: xmms/about.c:146
 msgid "Alastair McKinstry"
@@ -3819,7 +3819,7 @@ msgstr ""
 
 #: xmms/mainwin_menu_cb.c:294
 msgid "VISUALIZATION MENU"
-msgstr "VIZUALIZÄ€CIJAS IZVÇLNE"
+msgstr "VIZUALIZÂCIJAS IZVÇLNE"
 
 #: xmms/mainwin_queue.c:175
 msgid "Queued files: "
@@ -3842,7 +3842,7 @@ msgstr "Noòemt"
 #: xmms/mainwin_volume.c:36 xmms/mainwin_volume.c:218
 #, c-format
 msgid "VOLUME: %d%%"
-msgstr "SKAÄ»UMS: %d%%"
+msgstr "SKAÏUMS: %d%%"
 
 #: xmms/mainwin_volume.c:65 xmms/mainwin_volume.c:222
 #, c-format
@@ -4123,7 +4123,7 @@ msgstr ""
 
 #: xmms/skinwin.c:66
 msgid "Skins"
-msgstr "Ä€das"
+msgstr "Âdas"
 
 #: xmms/skinwin.c:90
 msgid "Select random skin on play"

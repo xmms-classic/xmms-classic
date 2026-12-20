@@ -1,5 +1,5 @@
 /*
- *  cddb.h  Copyright 1999 Håvard Kvålen <havardk@sol.no>
+ *  cddb.h  Copyright 1999 HÃ¥vard KvÃ¥len <havardk@sol.no>
  *
  *
  *  This program is free software; you can redistribute it and/or modify
