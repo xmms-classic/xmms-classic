@@ -213,6 +213,12 @@ static GList *eqp_save_group(GList * list, const gchar * name,
 	return list;
 }
 
+struct EqPresetStore
+{
+	GList *presets;
+	GList *auto_presets;
+};
+
 EqPresetStore *eqp_store_new(void)
 {
 	return g_new0(EqPresetStore, 1);
@@ -247,6 +253,13 @@ const GList *eqp_store_list(const EqPresetStore * store, gboolean automatic)
 	g_return_val_if_fail(store != NULL, NULL);
 
 	return automatic ? store->auto_presets : store->presets;
+}
+
+GList *eqp_store_presets(const EqPresetStore * store)
+{
+	g_return_val_if_fail(store != NULL, NULL);
+
+	return store->presets;
 }
 
 EqPreset *eqp_store_find(const EqPresetStore * store, gboolean automatic,

@@ -47,7 +47,7 @@ GList *eqp_store_groups(const EqPresetStore * store)
 
 	g_return_val_if_fail(store != NULL, NULL);
 
-	for (node = store->presets; node; node = g_list_next(node))
+	for (node = eqp_store_presets(store); node; node = g_list_next(node))
 	{
 		EqPreset *preset = node->data;
 
@@ -177,7 +177,7 @@ gboolean eqp_store_rename_group(EqPresetStore * store, const gchar * old,
 	if (!new || !new[0])
 		return FALSE;
 
-	for (node = store->presets; node; node = g_list_next(node))
+	for (node = eqp_store_presets(store); node; node = g_list_next(node))
 	{
 		EqPreset *preset = node->data;
 
@@ -191,7 +191,7 @@ gboolean eqp_store_rename_group(EqPresetStore * store, const gchar * old,
 	if (!found || (exists && strcasecmp(old, new)))
 		return FALSE;
 
-	for (node = store->presets; node; node = g_list_next(node))
+	for (node = eqp_store_presets(store); node; node = g_list_next(node))
 	{
 		EqPreset *preset = node->data;
 
@@ -213,7 +213,7 @@ void eqp_store_dissolve_group(EqPresetStore * store, const gchar * name)
 	g_return_if_fail(store != NULL);
 	g_return_if_fail(name != NULL);
 
-	for (node = store->presets; node; node = g_list_next(node))
+	for (node = eqp_store_presets(store); node; node = g_list_next(node))
 	{
 		EqPreset *preset = node->data;
 

@@ -39,16 +39,11 @@ EqPreset;
 
 typedef struct EqPresetStore EqPresetStore;
 
-struct EqPresetStore
-{
-	GList *presets;
-	GList *auto_presets;
-};
-
 EqPresetStore *eqp_store_new(void);
 void eqp_store_free(EqPresetStore * store);
 void eqp_store_load(EqPresetStore * store);
 const GList *eqp_store_list(const EqPresetStore * store, gboolean automatic);
+GList *eqp_store_presets(const EqPresetStore * store);
 EqPreset *eqp_store_find(const EqPresetStore * store, gboolean automatic,
 			 const gchar * name);
 void eqp_store_save(EqPresetStore * store, gboolean automatic,
