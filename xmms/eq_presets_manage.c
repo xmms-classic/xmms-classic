@@ -26,7 +26,7 @@
  * Manage… lists presets and auto presets side by side and offers
  * load, rename, delete, Winamp EQF import and export. Presets are
  * shown grouped under selectable header rows (eq_presets_group_list.c):
- * they move between groups by drag or the Move to… flyout, and a
+ * they move between groups by drag or the Move to group… flyout, and a
  * selected header renames or dissolves the whole group. Preset file
  * dialogs live in eq_presets_files.c.
  */
@@ -427,7 +427,7 @@ void eqpresets_dialog_manage(const EqPresetDialog * dialog)
 				 NULL);
 		gtk_box_append(GTK_BOX(left), load);
 
-		move_btn = gtk_button_new_with_label(_("Move to…"));
+		move_btn = gtk_button_new_with_label(_("Move to group…"));
 		g_signal_connect(move_btn, "clicked",
 				 G_CALLBACK(manage_move_clicked), NULL);
 		g_signal_connect(move_btn, "destroy",
