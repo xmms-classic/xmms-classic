@@ -64,6 +64,10 @@ gboolean eqp_store_rename_group(EqPresetStore * store, const gchar * old,
 				const gchar * new);
 void eqp_store_dissolve_group(EqPresetStore * store, const gchar * name);
 GList *eqp_store_groups(const EqPresetStore * store);
+gchar *eqp_track_preset_path(const gchar * track, const gchar * extension);
+gchar *eqp_directory_preset_path(const gchar * track,
+				 const gchar * default_file);
+gboolean eqp_track_is_local(const gchar * track);
 void eqp_store_import_winamp(EqPresetStore * store, FILE * file);
 GList *eqp_winamp_presets(void);
 void eqp_write_preset_file(GList * list, const gchar * fname);

@@ -47,6 +47,35 @@ GList *eqp_store_groups(const EqPresetStore * store)
 	return g_list_sort(groups, eqp_group_cmp);
 }
 
+gchar *eqp_track_preset_path(const gchar * track, const gchar * extension)
+{
+	return g_strdup_printf("%s.%s", track ? track : "",
+			       extension ? extension : "");
+}
+
+gchar *eqp_directory_preset_path(const gchar * track,
+				 const gchar * default_file)
+{
+	gchar *directory, *path;
+
+	directory = g_path_get_dirname(track ? track : "");
+	path = g_strdup_printf("%s/%s", directory,
+			       default_file ? default_file : "");
+	g_free(directory);
+	return path;
+}
+
+gboolean eqp_track_is_local(const gchar * track)
+{
+	const gchar *scheme, *slash;
+
+	if (!track)
+		return FALSE;
+	scheme = strstr(track, "://");
+	slash = strchr(track, '/');
+	return !(scheme && (!slash || scheme < slash));
+}
+
 void eqp_store_set_group(EqPresetStore * store, const gchar * name,
 			 const gchar * group)
 {
