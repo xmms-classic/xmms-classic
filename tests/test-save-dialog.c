@@ -29,6 +29,9 @@
 
 #define POPUP_WAIT_ATTEMPTS 100
 #define CANCEL_WATCH_ATTEMPTS 400
+/* Cancel only after the chooser finished populating; tearing down a
+ * mid-population chooser trips gtk_box_remove assertions inside GTK. */
+#define SAVE_DIALOG_SETTLE_US 500000
 
 static void root_children(Display *display, Window **children_out,
 			  guint *count_out)
@@ -257,6 +260,7 @@ static void test_save_popup_cancel_dialog(void)
 			gint status = 0;
 			gboolean closed = FALSE;
 
+			g_usleep(SAVE_DIALOG_SETTLE_US);
 			fake_escape(display, save_dialog);
 			for (attempt = 0; attempt < CANCEL_WATCH_ATTEMPTS;
 			     attempt++)
