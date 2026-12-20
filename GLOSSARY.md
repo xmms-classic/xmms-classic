@@ -191,3 +191,18 @@ The binary equalizer-format file written by Winamp, recognizable by its
 "Winamp EQ library file" header, loadable as a single curve or importable
 in bulk into the preset store.
 _Avoid_: winamp preset (ambiguous with the store's Winamp seeding), EQF
+
+**Preset group**:
+A named, flat label a preset carries. Every preset belongs to exactly one
+group or to none; groups do not nest. New presets start ungrouped.
+_Avoid_: category, folder, subdirectory
+
+**Ungrouped**:
+Carrying no preset group; the state of every preset until the user moves
+it into a group.
+_Avoid_: default group, root group
+
+**Winamp group**:
+The preset group the Winamp seed lands in. An ordinary group with no
+special status: it can be renamed, emptied or deleted like any other.
+_Avoid_: system group, classic group, built-in presets
