@@ -26,24 +26,16 @@
 #include "libxmms/xmms_paths.h"
 #include "eq_presets.h"
 
-struct EqPresetStore
+static void eqp_free_preset(EqPreset * preset)
 {
-	GList *presets;
-	GList *auto_presets;
-};
+	g_free(preset->name);
+	g_free(preset->group);
+	g_free(preset);
+}
 
 static void eqp_free_presets(GList * list)
 {
-	GList *node;
-
-	for (node = list; node; node = g_list_next(node))
-	{
-		EqPreset *preset = node->data;
-
-		g_free(preset->name);
-		g_free(preset);
-	}
-	g_list_free(list);
+	g_list_free_full(list, (GDestroyNotify) eqp_free_preset);
 }
 
 static EqPreset *eqp_find_preset(GList * list, const gchar * name)
@@ -107,6 +99,8 @@ static GList *eqp_read_preset_file(const gchar * fname)
 				xmms_cfg_read_float(cfgfile, name, band,
 						    &preset->bands[i]);
 			}
+			xmms_cfg_read_string(cfgfile, name, "Group",
+					     &preset->group);
 			list = g_list_prepend(list, preset);
 		}
 		else
@@ -117,7 +111,7 @@ static GList *eqp_read_preset_file(const gchar * fname)
 	return list;
 }
 
-static void eqp_write_preset_file(GList * list, const gchar * fname)
+void eqp_write_preset_file(GList * list, const gchar * fname)
 {
 	gchar *filename, *tmp;
 	gint i, p;
@@ -136,6 +130,9 @@ static void eqp_write_preset_file(GList * list, const gchar * fname)
 		g_free(tmp);
 		xmms_cfg_write_float(cfgfile, preset->name, "Preamp",
 				     preset->preamp);
+		if (preset->group)
+			xmms_cfg_write_string(cfgfile, preset->name, "Group",
+					      preset->group);
 		for (i = 0; i < EQP_BANDS; i++)
 		{
 			tmp = g_strdup_printf("Band%d\n", i);
@@ -180,7 +177,7 @@ static GList *eqp_save_group(GList * list, const gchar * name,
 
 	if (!(preset = eqp_find_preset(list, name)))
 	{
-		preset = g_malloc(sizeof (EqPreset));
+		preset = g_malloc0(sizeof (EqPreset));
 		preset->name = g_strdup(name);
 		list = g_list_append(list, preset);
 	}
@@ -192,6 +189,49 @@ static GList *eqp_save_group(GList * list, const gchar * name,
 	eqp_write_preset_file(list, fname);
 
 	return list;
+}
+
+static gboolean eqp_seed_match(const EqPreset * preset, const EqPreset * seed)
+{
+	gint i;
+
+	if (strcasecmp(preset->name, seed->name))
+		return FALSE;
+	if (preset->preamp - seed->preamp > 0.01f ||
+	    seed->preamp - preset->preamp > 0.01f)
+		return FALSE;
+	for (i = 0; i < EQP_BANDS; i++)
+	{
+		if (preset->bands[i] - seed->bands[i] > 0.01f ||
+		    seed->bands[i] - preset->bands[i] > 0.01f)
+			return FALSE;
+	}
+	return TRUE;
+}
+
+static void eqp_apply_seed_groups(GList * list)
+{
+	GList *seeds = NULL;
+	GList *node;
+
+	for (node = list; node; node = g_list_next(node))
+	{
+		EqPreset *preset = node->data;
+		GList *seed;
+
+		if (preset->group)
+			continue;
+		if (!seeds)
+			seeds = eqp_winamp_presets();
+		for (seed = seeds; seed; seed = g_list_next(seed))
+		{
+			if (!eqp_seed_match(preset, seed->data))
+				continue;
+			preset->group = g_strdup(EQP_WINAMP_GROUP);
+			break;
+		}
+	}
+	g_list_free_full(seeds, (GDestroyNotify) eqp_free_preset);
 }
 
 EqPresetStore *eqp_store_new(void)
@@ -218,6 +258,8 @@ void eqp_store_load(EqPresetStore * store)
 	store->presets = eqp_read_preset_file("eq.preset");
 	if (!store->presets && !eqp_user_file_exists("eq.preset"))
 		store->presets = eqp_winamp_presets();
+	else
+		eqp_apply_seed_groups(store->presets);
 	store->auto_presets = eqp_read_preset_file("eq.auto_preset");
 }
 
@@ -296,66 +338,6 @@ void eqp_store_import_winamp(EqPresetStore * store, FILE * file)
 	store->presets = g_list_concat(store->presets,
 				       eqp_import_winamp_eqf(file));
 	eqp_write_preset_file(store->presets, "eq.preset");
-}
-
-static gfloat eqf_decode(gint value, gfloat divisor)
-{
-	return 20.0 - ((value * 40.0) / divisor);
-}
-
-GList *eqp_import_winamp_eqf(FILE * file)
-{
-	gchar header[31] = { 0 };
-	gchar tmp[257] = { 0 };
-	gchar bands[11] = { 0 };
-	gint i = 0;
-	GList *list = NULL;
-	EqPreset *preset;
-
-	(void) fread(header, 1, 31, file);
-	if (!strncmp(header, "Winamp EQ library file v1.1", 27))
-	{
-		while (fread(tmp, 1, 257, file))
-		{
-			preset = g_malloc(sizeof (EqPreset));
-
-			(void) fread(bands, 1, 11, file);
-
-			preset->name = g_strdup(tmp);
-			preset->preamp = eqf_decode(bands[10], 64.0);
-
-			for (i = 0; i < EQP_BANDS; i++)
-				preset->bands[i] =
-					eqf_decode(bands[i], 64.0);
-
-			list = g_list_prepend(list, preset);
-		}
-	}
-
-	list = g_list_reverse(list);
-	return list;
-}
-
-gboolean eqp_read_winamp_eqf(FILE * file, gfloat * preamp,
-			     gfloat bands[EQP_BANDS])
-{
-	gchar header[31] = { 0 };
-	guchar values[11] = { 0 };
-	gint i;
-
-	(void) fread(header, 1, 31, file);
-	if (strncmp(header, "Winamp EQ library file v1.1", 27))
-		return FALSE;
-	if (fseek(file, 257, SEEK_CUR) == -1)
-		return FALSE;
-	if (fread(values, 1, 11, file) != 11)
-		return FALSE;
-
-	*preamp = eqf_decode(values[10], 63.0);
-	for (i = 0; i < EQP_BANDS; i++)
-		bands[i] = eqf_decode(values[i], 64.0);
-
-	return TRUE;
 }
 
 gboolean eqp_write_winamp_eqf(const gchar * path, gfloat preamp,

@@ -18,6 +18,8 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
 #include <glib.h>
+#include <stdio.h>
+#include <string.h>
 
 #include "eq_presets.h"
 
@@ -62,6 +64,7 @@ GList *eqp_winamp_presets(void)
 		EqPreset *preset = g_malloc0(sizeof (EqPreset));
 
 		preset->name = g_strdup(eqp_winamp_defaults[i].name);
+		preset->group = g_strdup(EQP_WINAMP_GROUP);
 		preset->preamp = 0.0f;
 		for (band = 0; band < EQP_BANDS; band++)
 			preset->bands[band] =
@@ -70,4 +73,64 @@ GList *eqp_winamp_presets(void)
 	}
 
 	return g_list_reverse(list);
+}
+
+static gfloat eqf_decode(gint value, gfloat divisor)
+{
+	return 20.0 - ((value * 40.0) / divisor);
+}
+
+GList *eqp_import_winamp_eqf(FILE * file)
+{
+	gchar header[31] = { 0 };
+	gchar tmp[257] = { 0 };
+	gchar bands[11] = { 0 };
+	gint i = 0;
+	GList *list = NULL;
+	EqPreset *preset;
+
+	(void) fread(header, 1, 31, file);
+	if (!strncmp(header, "Winamp EQ library file v1.1", 27))
+	{
+		while (fread(tmp, 1, 257, file))
+		{
+			preset = g_malloc0(sizeof (EqPreset));
+
+			(void) fread(bands, 1, 11, file);
+
+			preset->name = g_strdup(tmp);
+			preset->preamp = eqf_decode(bands[10], 64.0);
+
+			for (i = 0; i < EQP_BANDS; i++)
+				preset->bands[i] =
+					eqf_decode(bands[i], 64.0);
+
+			list = g_list_prepend(list, preset);
+		}
+	}
+
+	list = g_list_reverse(list);
+	return list;
+}
+
+gboolean eqp_read_winamp_eqf(FILE * file, gfloat * preamp,
+			     gfloat bands[EQP_BANDS])
+{
+	gchar header[31] = { 0 };
+	guchar values[11] = { 0 };
+	gint i;
+
+	(void) fread(header, 1, 31, file);
+	if (strncmp(header, "Winamp EQ library file v1.1", 27))
+		return FALSE;
+	if (fseek(file, 257, SEEK_CUR) == -1)
+		return FALSE;
+	if (fread(values, 1, 11, file) != 11)
+		return FALSE;
+
+	*preamp = eqf_decode(values[10], 63.0);
+	for (i = 0; i < EQP_BANDS; i++)
+		bands[i] = eqf_decode(values[i], 64.0);
+
+	return TRUE;
 }
