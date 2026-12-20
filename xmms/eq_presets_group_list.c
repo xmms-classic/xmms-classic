@@ -82,19 +82,33 @@ static gboolean group_list_drop(GtkDropTarget * target, const GValue * value,
 	return TRUE;
 }
 
-static GtkWidget *group_list_row(GtkListBox * listbox, const gchar * text,
-				 const gchar * kind, const gchar * group,
-				 gint indent)
+GtkWidget *eqpresets_row_label(const gchar * text)
 {
-	GtkWidget *row, *label;
+	GtkWidget *label = gtk_label_new(text);
 
-	label = gtk_label_new(text);
 	gtk_label_set_xalign(GTK_LABEL(label), 0.0);
-	gtk_widget_set_margin_start(label, indent);
+	gtk_label_set_wrap(GTK_LABEL(label), TRUE);
+	gtk_label_set_wrap_mode(GTK_LABEL(label), PANGO_WRAP_WORD_CHAR);
+	gtk_widget_set_margin_start(label, 8);
+	gtk_widget_set_margin_end(label, 8);
+	gtk_widget_set_margin_top(label, 3);
+	gtk_widget_set_margin_bottom(label, 3);
+	return label;
+}
+
+static GtkWidget *group_list_row(GtkListBox * listbox, const gchar * text,
+				 const gchar * kind, const gchar * group)
+{
+	GtkWidget *row, *label = eqpresets_row_label(text);
+	gboolean header = g_str_equal(kind, "group");
+
+	if (header)
+		gtk_widget_add_css_class(label, "heading");
+	else
+		gtk_widget_set_margin_start(label, 28);
 	row = gtk_list_box_row_new();
 	gtk_list_box_row_set_child(GTK_LIST_BOX_ROW(row), label);
-	gtk_list_box_row_set_activatable(GTK_LIST_BOX_ROW(row),
-					 !g_str_equal(kind, "group"));
+	gtk_list_box_row_set_activatable(GTK_LIST_BOX_ROW(row), !header);
 	g_object_set_data_full(G_OBJECT(row), "row-kind", g_strdup(kind),
 			       g_free);
 	if (group)
@@ -107,7 +121,7 @@ static GtkWidget *group_list_row(GtkListBox * listbox, const gchar * text,
 
 static void group_list_preset_row(GtkListBox * listbox, const gchar * name)
 {
-	GtkWidget *row = group_list_row(listbox, name, "preset", NULL, 18);
+	GtkWidget *row = group_list_row(listbox, name, "preset", NULL);
 	GtkDragSource *source = gtk_drag_source_new();
 	GdkContentProvider *content =
 		gdk_content_provider_new_typed(G_TYPE_STRING, name);
@@ -121,7 +135,7 @@ static void group_list_preset_row(GtkListBox * listbox, const gchar * name)
 static void group_list_header_row(GtkListBox * listbox, const gchar * text,
 				  const gchar * group, EqPresetStore * store)
 {
-	GtkWidget *row = group_list_row(listbox, text, "group", group, 0);
+	GtkWidget *row = group_list_row(listbox, text, "group", group);
 	GtkDropTarget *target = gtk_drop_target_new(G_TYPE_STRING,
 						    GDK_ACTION_MOVE);
 	GtkEventController *motion = gtk_drop_controller_motion_new();
@@ -213,7 +227,7 @@ GMenu *eqpresets_group_list_move_menu(const EqPresetStore * store)
 
 	section = g_menu_new();
 	{
-		GMenuItem *item = g_menu_item_new(_("New group…"),
+		GMenuItem *item = g_menu_item_new(_("New group"),
 						  "mg.move-new");
 
 		g_menu_append_item(section, item);

@@ -82,8 +82,7 @@ void eqpresets_list_fill(GtkListBox * listbox, const GList * preset_list)
 	{
 		GtkWidget *row, *label;
 
-		label = gtk_label_new(node->data);
-		gtk_label_set_xalign(GTK_LABEL(label), 0.0);
+		label = eqpresets_row_label(node->data);
 		row = gtk_list_box_row_new();
 		gtk_list_box_row_set_child(GTK_LIST_BOX_ROW(row), label);
 		gtk_list_box_append(listbox, row);
@@ -130,11 +129,18 @@ void eqpresets_show_alert(GtkWindow * parent, const gchar * message,
 	gtk_alert_dialog_show(alert, parent);
 }
 
+static void name_changed(GtkEditable * entry, gpointer button)
+{
+	const gchar *text = gtk_editable_get_text(entry);
+
+	gtk_widget_set_sensitive(button, text[strspn(text, " \t")] != '\0');
+}
+
 void eqpresets_entry_dialog_show(GtkWidget ** window, GtkWidget ** entry,
 				 GtkWindow * parent, const gchar * title,
-				 const gchar * text, GCallback ok)
+				 const gchar * action, const gchar * text, GCallback ok)
 {
-	GtkWidget *vbox, *bbox, *ok_btn, *cancel;
+	GtkWidget *vbox, *bbox, *ok_btn, *cancel, *label;
 
 	if (*window)
 		gtk_window_destroy(GTK_WINDOW(*window));
@@ -143,36 +149,49 @@ void eqpresets_entry_dialog_show(GtkWidget ** window, GtkWidget ** entry,
 	g_signal_connect(*window, "destroy", G_CALLBACK(clear_widget_ptr),
 			 window);
 	gtk_window_set_transient_for(GTK_WINDOW(*window), parent);
+	gtk_window_set_modal(GTK_WINDOW(*window), TRUE);
+	gtk_window_set_destroy_with_parent(GTK_WINDOW(*window), TRUE);
 	gtk_window_set_title(GTK_WINDOW(*window), title);
-	gtk_window_set_resizable(GTK_WINDOW(*window), FALSE);
+	gtk_window_set_titlebar(GTK_WINDOW(*window), gtk_header_bar_new());
+	gtk_window_set_default_size(GTK_WINDOW(*window), 380, -1);
 
-	vbox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10);
-	gtk_widget_set_margin_start(vbox, 10);
-	gtk_widget_set_margin_end(vbox, 10);
-	gtk_widget_set_margin_top(vbox, 10);
-	gtk_widget_set_margin_bottom(vbox, 10);
+	vbox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
+	gtk_widget_set_margin_start(vbox, 16);
+	gtk_widget_set_margin_end(vbox, 16);
+	gtk_widget_set_margin_top(vbox, 16);
+	gtk_widget_set_margin_bottom(vbox, 16);
 	gtk_window_set_child(GTK_WINDOW(*window), vbox);
 
+	label = gtk_label_new_with_mnemonic(_("_Name"));
+	gtk_widget_set_halign(label, GTK_ALIGN_START);
+	gtk_box_append(GTK_BOX(vbox), label);
 	*entry = gtk_entry_new();
+	gtk_label_set_mnemonic_widget(GTK_LABEL(label), *entry);
+	gtk_editable_set_width_chars(GTK_EDITABLE(*entry), 30);
 	gtk_editable_set_text(GTK_EDITABLE(*entry), text);
-	g_signal_connect(*entry, "activate", ok, NULL);
+	gtk_entry_set_activates_default(GTK_ENTRY(*entry), TRUE);
 	gtk_box_append(GTK_BOX(vbox), *entry);
 
-	bbox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 5);
+	bbox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
+	gtk_widget_set_margin_top(bbox, 8);
 	gtk_box_set_homogeneous(GTK_BOX(bbox), TRUE);
 	gtk_widget_set_halign(bbox, GTK_ALIGN_END);
 	gtk_box_append(GTK_BOX(vbox), bbox);
-
-	ok_btn = gtk_button_new_with_label(_("OK"));
-	g_signal_connect(ok_btn, "clicked", ok, NULL);
-	gtk_box_append(GTK_BOX(bbox), ok_btn);
 
 	cancel = gtk_button_new_with_label(_("Cancel"));
 	g_signal_connect_swapped(cancel, "clicked",
 				 G_CALLBACK(gtk_window_destroy), *window);
 	gtk_box_append(GTK_BOX(bbox), cancel);
 
+	ok_btn = gtk_button_new_with_label(action);
+	gtk_widget_add_css_class(ok_btn, "suggested-action");
+	g_signal_connect(ok_btn, "clicked", ok, NULL);
+	gtk_box_append(GTK_BOX(bbox), ok_btn);
+	g_signal_connect(*entry, "changed", G_CALLBACK(name_changed), ok_btn);
+	name_changed(GTK_EDITABLE(*entry), ok_btn);
 	gtk_window_set_default_widget(GTK_WINDOW(*window), ok_btn);
+	gtk_window_set_focus(GTK_WINDOW(*window), *entry);
+	gtk_editable_select_region(GTK_EDITABLE(*entry), 0, -1);
 	gtk_window_present(GTK_WINDOW(*window));
 }
 
