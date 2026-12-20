@@ -1,0 +1,123 @@
+# Parallel XMMS development
+
+**Design approved for future implementation.** The commands below are proposed.
+Keep following the current [project instructions](../AGENTS.md) until rollout.
+
+The goal is to work on three features on one Ubuntu desktop without waiting
+for three full builds or letting automated tests disturb manual playback.
+Use one branch and Git worktree per feature.
+
+## A developer's day
+
+| When | Proposed command | What happens |
+| --- | --- | --- |
+| Trying a change | `make run` | Bring the native build up to date and launch `./xmms/xmms-classic` with this worktree's development profile. |
+| Checking a specific change | `make test-local TESTS=test-xentry` | Build and run the named test in a fresh headless container. |
+| No focused test fits | `make test-local` | Run a short, documented smoke suite in the same environment. |
+| Reproducing a CI failure | `make gate-local` | Run the full gate in clean containers on demand. |
+
+Run `./configure` once in a fresh worktree to generate the Makefiles.
+A configured tree should need only an incremental build. Before
+pushing code, run the focused tests or smoke suite and fix failures. Open a
+draft PR as soon as full feedback would help. Keep the docs-only shortcut.
+
+Remove automatic builds from Git hooks, preserving tracker hooks. After a
+checkout, amend, merge or rebase, a direct launch may run stale code and
+uses the usual XMMS profile. `make run` must stop if the rebuild fails.
+Allow headed debugging on the host with the same profile as the launcher.
+
+## What each worktree owns
+
+Give each worktree a persistent ID at setup. Branch names and directory
+paths can be reused. A new checkout at an old path must get a fresh ID.
+
+* **Manual playback.** Keep settings and playlists in a private
+  `XMMS_USER_DIR`. Give the player core and its control clients the same
+  short private `TMPDIR` for filesystem control sockets. Avoid shared
+  abstract socket names. Keep the real desktop and audio devices available.
+* **Builds.** Keep native objects in the worktree. Give container builds
+  separate storage per worktree, image digest and build configuration.
+  Serialize writes to each build directory. Invalidate stale outputs after
+  build system changes or interrupted builds.
+* **Retirement.** Once the worktree has no active jobs or players, remove
+  its build cache. Support pruning after direct `git worktree remove`.
+  List retained development profiles by ID and last known path. Delete
+  profiles only on explicit request.
+
+On the initial 12-CPU host, allow one foreground build with up to six jobs
+and one background container build with up to four jobs and a four-CPU
+quota. Coordinate across worktrees. Queue excess builds, give interactive
+requests priority and release slots on cancellation. Never hold a build
+slot for the duration of playback.
+
+## Automated tests
+
+Use rootless Podman locally and the same digest-pinned Ubuntu Noble image
+as CI. Pull it before starting an offline run. If the runtime, image or
+isolation setup fails, report the cause and stop. Never retry on the desktop.
+
+1. Snapshot current sources, including uncommitted edits and new source
+   files. Exclude host build products, Git metadata and secrets. Sync
+   deletions too. If sources change during capture, retry or fail clearly.
+2. Start a disposable container without networking, host session sockets,
+   audio devices or access to the developer's home. Use a private writable
+   build copy. Reuse compatible compilation outputs for focused runs only.
+3. Give each run its own Xvfb display, session bus, home, runtime and
+   temporary directories. Use silent audio output. Apply the same isolation
+   to tests that `distcheck` launches. Keep runtime state out of the cache.
+4. Resolve requested names against the test inventory. Reject unknown names
+   and empty selections. Report the tests run and their exit status. Keep
+   failure logs by worktree and run, then remove disposable state on exit.
+
+## Required GitHub checks
+
+Five recent successful PR runs had a median release gate time of 13m08s.
+In [one run](https://github.com/xmms-classic/xmms-classic/actions/runs/50614441750),
+tests took 5m47s and `distcheck` took 6m57s. Independent jobs can overlap
+that work at the cost of another checkout, setup and runner slot.
+
+For each draft or ready code PR, start two clean jobs on standard
+GitHub-hosted Linux runners:
+
+```text
+configure → build → headless tests → lint ─┐
+configure → distcheck under Xvfb ──────────┴→ gates (noble pinned image)
+```
+
+Run the summary even if a dependency fails. Require both jobs to succeed
+for code changes. Only positively identified docs-only changes may take
+the existing fast path. Run both jobs for manual dispatch. Keep
+`Comment ratio guard` and `File length guard` required.
+
+Cancel obsolete runs for the same workflow and PR only. Three concurrent
+PRs can request six heavy jobs. Let them queue when free capacity runs out.
+Use no paid overflow. Recheck billing eligibility before changing repository
+visibility or runner type.
+
+## Rollout and acceptance
+
+1. **Measure first.** Record cold and warm build time, focused test time,
+   queue time and peak resource use with one and three worktrees. Compare
+   the same edits after rollout. Report CI queue time separately from job
+   duration. Keep the existing gate until its replacement passes.
+2. **Introduce the launcher and container commands.** Run two players with
+   different playlists while the third worktree tests. Pause one player
+   and verify the other keeps playing. Verify no test window, audible
+   output or host profile change. Change and delete source files, interrupt
+   a build and reuse a worktree path. Check cache invalidation and cleanup.
+3. **Validate scheduling.** Request builds from all three worktrees. Verify
+   the shared limits, foreground priority and recovery after cancellation.
+   Disable hook builds once the launcher handles stale binaries.
+4. **Split CI.** Exercise a draft PR, a docs PR and a manual run. Fail each
+   job independently and verify the required summary blocks merging.
+   Push twice to one of two active PRs and check the other run survives.
+   Compare elapsed times with the sequential baseline.
+5. **Switch policy last.** Update contributor and agent instructions to
+   replace repeated local full gates with focused checks. After the new
+   workflow passes, enable strict up-to-date checks in the `main` ruleset.
+   Merge one of two green PRs. Verify the other must update against `main`
+   and pass again. The author updates the branch manually.
+
+If the split workflow misreports results, restore the sequential gate under
+the same required name. If local isolation fails, keep automated tests in CI
+until the container runner is fixed.

@@ -28,6 +28,11 @@ The process that runs playback, loads the plugins, and owns the three
 skinned windows.
 _Avoid_: server, daemon, backend
 
+**Development profile**:
+The persistent XMMS settings and playlists for manual playback in one
+worktree. Each profile has its own player controls.
+_Avoid_: player session
+
 **Control socket**:
 The per-session AF_UNIX socket on which the player core serves commands
 to control clients.
