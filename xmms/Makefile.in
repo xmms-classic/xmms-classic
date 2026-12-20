@@ -112,6 +112,7 @@ am_xmms_classic_OBJECTS = bmp.$(OBJEXT) skin.$(OBJEXT) \
 	eq_presets_dialog.$(OBJEXT) \
 	eq_presets_manage.$(OBJEXT) eq_presets_files.$(OBJEXT) \
 	eq_presets_winamp.$(OBJEXT) eq_presets_group.$(OBJEXT) \
+	eq_presets_group_list.$(OBJEXT) \
 	equalizer_window.$(OBJEXT) \
 	equalizer_keys.$(OBJEXT) \
 	equalizer.$(OBJEXT) hints.$(OBJEXT) \
@@ -458,6 +459,7 @@ eq_presets_ui.c eq_presets_ui.h \
 eq_presets_dialog.c eq_presets_dialog.h \
 eq_presets_manage.c \
 eq_presets_files.c \
+eq_presets_group_list.c \
 eq_presets_dialog_internal.h \
 equalizer.c equalizer.h \
 equalizer_internal.h \
@@ -598,6 +600,7 @@ distclean-compile:
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/eq_presets.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/eq_presets_winamp.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/eq_presets_group.Po@am__quote@
+@AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/eq_presets_group_list.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/eq_presets_ui.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/eq_presets_dialog.Po@am__quote@
 @AMDEP_TRUE@@am__include@ @am__quote@./$(DEPDIR)/eq_presets_manage.Po@am__quote@

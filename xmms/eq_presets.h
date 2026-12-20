@@ -64,6 +64,7 @@ gboolean eqp_store_rename_group(EqPresetStore * store, const gchar * old,
 				const gchar * new);
 void eqp_store_dissolve_group(EqPresetStore * store, const gchar * name);
 GList *eqp_store_groups(const EqPresetStore * store);
+gchar *eqp_group_name_for_file(const gchar * path);
 void eqp_store_import_winamp(EqPresetStore * store, FILE * file);
 GList *eqp_winamp_presets(void);
 void eqp_write_preset_file(GList * list, const gchar * fname);

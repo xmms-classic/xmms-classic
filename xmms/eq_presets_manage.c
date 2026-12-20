@@ -21,10 +21,14 @@
 #include "eq_state.h"
 #include "eq_presets_dialog.h"
 #include "eq_presets_dialog_internal.h"
+#include "util_menu.h"
 
 /*
  * Manage… lists presets and auto presets side by side and offers
- * load, rename, delete, Winamp EQF import and export. Preset file
+ * load, rename, delete, Winamp EQF import and export. Presets are
+ * shown grouped under selectable header rows (eq_presets_group_list.c):
+ * they move between groups by drag or the Move to… flyout, and a
+ * selected header renames or dissolves the whole group. Preset file
  * dialogs live in eq_presets_files.c; deleting a preset that carries
  * the active preset mark clears the mark, as does renaming it.
  */
@@ -36,6 +40,12 @@ static GtkWidget *manage_auto_list = NULL;
 static GtkWidget *rename_window = NULL, *rename_entry;
 static gchar *rename_old = NULL;
 static gboolean rename_automatic = FALSE;
+static gboolean rename_group = FALSE;
+
+static GtkWidget *newgroup_window = NULL, *newgroup_entry;
+static GtkWidget *move_popover = NULL;
+static GSimpleActionGroup *manage_actions = NULL;
+static gchar *move_preset = NULL;
 
 static EqPresetDialog manage_ctx;
 
@@ -93,18 +103,28 @@ static GtkWidget *manage_selected_list(void)
 	return NULL;
 }
 
-static gboolean manage_selection(gchar ** name, gboolean * automatic)
+static gboolean row_is_group(const gchar * kind)
+{
+	return kind && g_str_equal(kind, "group");
+}
+
+static gboolean manage_selection(gchar ** name, gboolean * automatic,
+				 const gchar ** kind)
 {
 	GtkWidget *list;
+	GtkListBoxRow *row;
 	const gchar *text;
+
+	*name = NULL;
 
 	list = manage_selected_list();
 	if (!list)
 		return FALSE;
 
 	*automatic = (list == manage_auto_list);
-	text = eqpresets_list_row_name(gtk_list_box_get_selected_row
-				       (GTK_LIST_BOX(list)));
+	row = gtk_list_box_get_selected_row(GTK_LIST_BOX(list));
+	*kind = eqpresets_group_list_row_kind(row);
+	text = eqpresets_list_row_name(row);
 	if (!text || !text[0])
 		return FALSE;
 	*name = g_strdup(text);
@@ -114,8 +134,8 @@ static gboolean manage_selection(gchar ** name, gboolean * automatic)
 static void manage_refill(void)
 {
 	eqpresets_list_clear(GTK_LIST_BOX(manage_presets_list));
-	eqpresets_list_fill(GTK_LIST_BOX(manage_presets_list),
-			    eqp_store_list(manage_ctx.store, FALSE));
+	eqpresets_group_list_fill(GTK_LIST_BOX(manage_presets_list),
+				  manage_ctx.store);
 	eqpresets_list_clear(GTK_LIST_BOX(manage_auto_list));
 	eqpresets_list_fill(GTK_LIST_BOX(manage_auto_list),
 			    eqp_store_list(manage_ctx.store, TRUE));
@@ -123,15 +143,19 @@ static void manage_refill(void)
 
 static void manage_load(GtkWidget * widget, gpointer data)
 {
-	gchar *name;
+	gchar *name = NULL;
 	gboolean automatic;
+	const gchar *kind;
 	EqPreset *preset;
 
 	(void) widget;
 	(void) data;
 
-	if (!manage_selection(&name, &automatic))
+	if (!manage_selection(&name, &automatic, &kind) || row_is_group(kind))
+	{
+		g_free(name);
 		return;
+	}
 	preset = eqp_store_find(manage_ctx.store, automatic, name);
 	g_free(name);
 	if (!preset || !manage_ctx.apply)
@@ -152,6 +176,22 @@ static void rename_ok(GtkWidget * widget, gpointer data)
 	text = gtk_editable_get_text(GTK_EDITABLE(rename_entry));
 	if (text[0])
 	{
+		if (rename_group)
+		{
+			if (eqp_store_rename_group(manage_ctx.store,
+						   rename_old, text))
+			{
+				gtk_window_destroy(GTK_WINDOW
+						   (rename_window));
+				manage_refill();
+			}
+			else
+				eqpresets_show_alert(manage_ctx.parent,
+						     _("A group with that "
+						       "name already "
+						       "exists."), text);
+			return;
+		}
 		eqp_store_rename(manage_ctx.store, rename_automatic,
 				 rename_old, text);
 		active = eq_state_get_active_preset();
@@ -161,70 +201,97 @@ static void rename_ok(GtkWidget * widget, gpointer data)
 	gtk_window_destroy(GTK_WINDOW(rename_window));
 }
 
-static void manage_rename_show(const gchar * old)
-{
-	GtkWidget *vbox, *bbox, *ok, *cancel;
-
-	if (rename_window)
-		gtk_window_destroy(GTK_WINDOW(rename_window));
-
-	g_free(rename_old);
-	rename_old = g_strdup(old);
-
-	rename_window = gtk_window_new();
-	g_signal_connect(rename_window, "destroy",
-			 G_CALLBACK(clear_widget_ptr), &rename_window);
-	gtk_window_set_transient_for(GTK_WINDOW(rename_window),
-				     manage_ctx.parent);
-	gtk_window_set_title(GTK_WINDOW(rename_window), _("Rename preset"));
-	gtk_window_set_resizable(GTK_WINDOW(rename_window), FALSE);
-
-	vbox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10);
-	gtk_widget_set_margin_start(vbox, 10);
-	gtk_widget_set_margin_end(vbox, 10);
-	gtk_widget_set_margin_top(vbox, 10);
-	gtk_widget_set_margin_bottom(vbox, 10);
-	gtk_window_set_child(GTK_WINDOW(rename_window), vbox);
-
-	rename_entry = gtk_entry_new();
-	gtk_editable_set_text(GTK_EDITABLE(rename_entry), old);
-	g_signal_connect(rename_entry, "activate", G_CALLBACK(rename_ok),
-			 NULL);
-	gtk_box_append(GTK_BOX(vbox), rename_entry);
-
-	bbox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 5);
-	gtk_box_set_homogeneous(GTK_BOX(bbox), TRUE);
-	gtk_widget_set_halign(bbox, GTK_ALIGN_END);
-	gtk_box_append(GTK_BOX(vbox), bbox);
-
-	ok = gtk_button_new_with_label(_("OK"));
-	g_signal_connect(ok, "clicked", G_CALLBACK(rename_ok), NULL);
-	gtk_box_append(GTK_BOX(bbox), ok);
-
-	cancel = gtk_button_new_with_label(_("Cancel"));
-	g_signal_connect_swapped(cancel, "clicked",
-				 G_CALLBACK(gtk_window_destroy),
-				 rename_window);
-	gtk_box_append(GTK_BOX(bbox), cancel);
-
-	gtk_window_set_default_widget(GTK_WINDOW(rename_window), ok);
-	gtk_window_present(GTK_WINDOW(rename_window));
-}
-
 static void manage_rename(GtkWidget * widget, gpointer data)
 {
 	gchar *name;
 	gboolean automatic;
+	const gchar *kind;
 
 	(void) widget;
 	(void) data;
 
-	if (manage_selection(&name, &automatic))
+	if (manage_selection(&name, &automatic, &kind))
 	{
 		rename_automatic = automatic;
-		manage_rename_show(name);
-		g_free(name);
+		rename_group = row_is_group(kind);
+		g_free(rename_old);
+		rename_old = name;
+		eqpresets_entry_dialog_show(&rename_window, &rename_entry,
+					    manage_ctx.parent,
+					    rename_group ? _("Rename group") :
+					    _("Rename preset"), rename_old,
+					    G_CALLBACK(rename_ok));
 	}
+}
+
+static void manage_move_action(GSimpleAction * action, GVariant * parameter,
+			       gpointer data)
+{
+	(void) action;
+	(void) data;
+
+	if (move_preset)
+	{
+		eqp_store_set_group(manage_ctx.store, move_preset,
+				    g_variant_get_string(parameter, NULL));
+		manage_refill();
+	}
+}
+
+static void manage_newgroup_ok(GtkWidget * widget, gpointer data)
+{
+	const gchar *text;
+
+	(void) widget;
+	(void) data;
+
+	text = gtk_editable_get_text(GTK_EDITABLE(newgroup_entry));
+	if (text[0] && move_preset)
+	{
+		eqp_store_set_group(manage_ctx.store, move_preset, text);
+		manage_refill();
+	}
+	gtk_window_destroy(GTK_WINDOW(newgroup_window));
+}
+
+static void manage_move_new_action(GSimpleAction * action,
+				   GVariant * parameter, gpointer data)
+{
+	(void) action;
+	(void) parameter;
+	(void) data;
+
+	eqpresets_entry_dialog_show(&newgroup_window, &newgroup_entry,
+				    manage_ctx.parent, _("New group"), "",
+				    G_CALLBACK(manage_newgroup_ok));
+}
+
+static void manage_move_clicked(GtkWidget * widget, gpointer data)
+{
+	const gchar *kind;
+	gchar *name;
+	gboolean automatic;
+	GMenu *menu;
+
+	(void) data;
+
+	if (!manage_selection(&name, &automatic, &kind) || automatic ||
+	    row_is_group(kind))
+	{
+		g_free(name);
+		return;
+	}
+	g_free(move_preset);
+	move_preset = name;
+
+	if (move_popover)
+		gtk_widget_unparent(move_popover);
+	menu = eqpresets_group_list_move_menu(manage_ctx.store);
+	move_popover = util_menu_flyout_new(G_MENU_MODEL(menu),
+					    G_ACTION_GROUP(manage_actions));
+	g_object_unref(menu);
+	gtk_widget_set_parent(move_popover, widget);
+	gtk_popover_popup(GTK_POPOVER(move_popover));
 }
 
 static void manage_delete_response(GObject * source, GAsyncResult * result,
@@ -239,15 +306,25 @@ static void manage_delete_response(GObject * source, GAsyncResult * result,
 	g_clear_error(&error);
 	if (response == 1 && name)
 	{
-		gboolean automatic =
-			GPOINTER_TO_INT(g_object_get_data(G_OBJECT(dialog),
-							  "automatic"));
-		const gchar *active = eq_state_get_active_preset();
+		if (GPOINTER_TO_INT(g_object_get_data(G_OBJECT(dialog),
+						      "group")))
+		{
+			eqp_store_dissolve_group(manage_ctx.store, name);
+			manage_refill();
+		}
+		else
+		{
+			gboolean automatic =
+				GPOINTER_TO_INT(g_object_get_data
+						(G_OBJECT(dialog),
+						 "automatic"));
+			const gchar *active = eq_state_get_active_preset();
 
-		eqp_store_delete(manage_ctx.store, automatic, name);
-		if (!automatic && active && !strcasecmp(active, name))
-			eq_state_set_active_preset(NULL);
-		manage_refill();
+			eqp_store_delete(manage_ctx.store, automatic, name);
+			if (!automatic && active && !strcasecmp(active, name))
+				eq_state_set_active_preset(NULL);
+			manage_refill();
+		}
 	}
 	g_free(name);
 }
@@ -257,21 +334,30 @@ static void manage_delete(GtkWidget * widget, gpointer data)
 	GtkAlertDialog *alert;
 	gchar *name;
 	gboolean automatic;
+	const gchar *kind;
+	gboolean group;
 	const gchar *buttons[] = { _("Cancel"), _("Delete"), NULL };
 
 	(void) widget;
 	(void) data;
 
-	if (!manage_selection(&name, &automatic))
+	if (!manage_selection(&name, &automatic, &kind))
 		return;
+	group = row_is_group(kind);
 
-	alert = gtk_alert_dialog_new("%s", _("Delete preset?"));
+	alert = gtk_alert_dialog_new("%s",
+				     group ?
+				     _("Delete group? Its presets become "
+				       "ungrouped.") :
+				     _("Delete preset?"));
 	gtk_alert_dialog_set_detail(alert, name);
 	gtk_alert_dialog_set_buttons(alert, buttons);
 	gtk_alert_dialog_set_cancel_button(alert, 0);
 	gtk_alert_dialog_set_default_button(alert, 0);
 	g_object_set_data(G_OBJECT(alert), "automatic",
 			  GINT_TO_POINTER(automatic));
+	g_object_set_data(G_OBJECT(alert), "group",
+			  GINT_TO_POINTER(group));
 	gtk_alert_dialog_choose(alert, manage_ctx.parent, NULL,
 				manage_delete_response, name);
 	g_object_unref(alert);
@@ -284,6 +370,7 @@ void eqpresets_dialog_manage(const EqPresetDialog * dialog)
 	manage_ctx = *dialog;
 
 	eqpresets_files_set_changed(manage_changed);
+	eqpresets_group_list_set_changed(manage_changed);
 
 	if (manage_window)
 	{
@@ -292,9 +379,25 @@ void eqpresets_dialog_manage(const EqPresetDialog * dialog)
 		return;
 	}
 
+	if (!manage_actions)
+	{
+		static const GActionEntry entries[] =
+		{
+			{ "move", manage_move_action, "s", NULL, NULL },
+			{ "move-new", manage_move_new_action, NULL, NULL,
+			  NULL }
+		};
+
+		manage_actions = g_simple_action_group_new();
+		g_action_map_add_action_entries(G_ACTION_MAP(manage_actions),
+						entries, 2, NULL);
+	}
+
 	manage_window = gtk_window_new();
 	g_signal_connect(manage_window, "destroy",
 			 G_CALLBACK(clear_widget_ptr), &manage_window);
+	gtk_widget_insert_action_group(manage_window, "mg",
+				       G_ACTION_GROUP(manage_actions));
 	gtk_window_set_transient_for(GTK_WINDOW(manage_window),
 				     manage_ctx.parent);
 	gtk_window_set_title(GTK_WINDOW(manage_window),
@@ -326,13 +429,20 @@ void eqpresets_dialog_manage(const EqPresetDialog * dialog)
 	gtk_box_append(GTK_BOX(bbox), right);
 
 	{
-		GtkWidget *load, *rename_btn, *delete_btn, *import_btn,
-			*export_btn, *close_btn;
+		GtkWidget *load, *move_btn, *rename_btn, *delete_btn,
+			*import_btn, *export_btn, *close_btn;
 
 		load = gtk_button_new_with_label(_("Load"));
 		g_signal_connect(load, "clicked", G_CALLBACK(manage_load),
 				 NULL);
 		gtk_box_append(GTK_BOX(left), load);
+
+		move_btn = gtk_button_new_with_label(_("Move to…"));
+		g_signal_connect(move_btn, "clicked",
+				 G_CALLBACK(manage_move_clicked), NULL);
+		g_signal_connect(move_btn, "destroy",
+				 G_CALLBACK(clear_widget_ptr), &move_popover);
+		gtk_box_append(GTK_BOX(left), move_btn);
 
 		rename_btn = gtk_button_new_with_label(_("Rename…"));
 		g_signal_connect(rename_btn, "clicked",

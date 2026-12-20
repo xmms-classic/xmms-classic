@@ -27,7 +27,9 @@ void gtktheme_install(void)
 	GtkCssProvider *provider = gtk_css_provider_new();
 
 	gtk_css_provider_load_from_data(provider,
-		"scrollbar > range > trough > slider { margin: 0; }", -1);
+		"scrollbar > range > trough > slider { margin: 0; }\n"
+		"list > row.drop-hover label { text-decoration: underline; }",
+		-1);
 	gtk_style_context_add_provider_for_display(gdk_display_get_default(),
 		GTK_STYLE_PROVIDER(provider),
 		GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
