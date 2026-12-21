@@ -1,9 +1,7 @@
 #!/usr/bin/env sh
 
-# --- BEGIN XMMS BUILD FRESHNESS ---
-# Rebuild after a rebase or amend so ./xmms/xmms-classic is not run stale.
-if root=$(git rev-parse --show-toplevel 2>/dev/null) &&
-	[ -x "$root/tools/ensure-build.sh" ]; then
-	"$root/tools/ensure-build.sh" || exit $?
-fi
-# --- END XMMS BUILD FRESHNESS ---
+# XMMS build freshness moved to make run / make build (tools/dev-run.sh,
+# tools/dev-build.sh) in xmms-classic-bli.3: the hooks no longer rebuild,
+# so a direct launch after a rebase may run stale code. Tracker hooks are
+# unaffected.
+

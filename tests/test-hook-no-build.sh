@@ -1,0 +1,82 @@
+#!/bin/sh
+# Contract test for the hook-build retirement (xmms-classic-bli.3): the
+# Git hooks must no longer rebuild the tree. Builds are owned by make run
+# and make build (tools/dev-run.sh, tools/dev-build.sh), which are the
+# freshness gates; the hooks keep only the beads tracker sections. This
+# guards against the rebuild behavior quietly coming back.
+#
+# Run from make check or directly: tests/test-hook-no-build.sh <top_srcdir>
+set -eu
+
+srcdir=$(cd "${1:?usage: tests/test-hook-no-build.sh <top_srcdir>}" && pwd -P)
+
+failures=0
+
+ok()
+{
+	echo "ok - $1"
+}
+
+not_ok()
+{
+	echo "not ok - $1" >&2
+	failures=$((failures + 1))
+}
+
+# The hooks that used to rebuild must exist, stay executable, and keep
+# their tracker sections.
+for hook in post-merge post-checkout post-rewrite; do
+	path=$srcdir/.beads/hooks/$hook
+	if [ -f "$path" ]; then
+		ok "$hook exists"
+	else
+		not_ok "$hook exists"
+		continue
+	fi
+	if [ -x "$path" ]; then
+		ok "$hook is executable"
+	else
+		not_ok "$hook is executable"
+	fi
+	if grep -q 'BEGIN BEADS INTEGRATION' "$path" &&
+		grep -q 'END BEADS INTEGRATION' "$path"; then
+		ok "$hook preserves the tracker section"
+	else
+		not_ok "$hook preserves the tracker section"
+	fi
+	if grep -q 'XMMS BUILD FRESHNESS' "$path" ||
+		grep -q 'ensure-build' "$path"; then
+		not_ok "$hook no longer rebuilds the tree"
+	else
+		ok "$hook no longer rebuilds the tree"
+	fi
+done
+
+# The retired helper is gone from the tree and from the distribution list.
+if [ -e "$srcdir/tools/ensure-build.sh" ]; then
+	not_ok "tools/ensure-build.sh is retired"
+else
+	ok "tools/ensure-build.sh is retired"
+fi
+if grep -q 'ensure-build' "$srcdir/Makefile.am"; then
+	not_ok "Makefile.am no longer ships ensure-build.sh"
+else
+	ok "Makefile.am no longer ships ensure-build.sh"
+fi
+
+# The runner, not a hook, is the freshness gate: the bounded build before
+# launch must still exist.
+for tool in dev-run.sh dev-build.sh dev-scheduler.sh dev-bounds.sh; do
+	if [ -x "$srcdir/tools/$tool" ]; then
+		ok "tools/$tool is in place"
+	else
+		not_ok "tools/$tool is in place"
+	fi
+done
+
+if [ "$failures" -eq 0 ]; then
+	echo "PASS test-hook-no-build"
+	exit 0
+fi
+echo "FAIL test-hook-no-build ($failures)" >&2
+exit 1

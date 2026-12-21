@@ -58,11 +58,8 @@ if command -v bd >/dev/null 2>&1; then
 fi
 # --- END BEADS INTEGRATION v1.3.2 ---
 
-# --- BEGIN XMMS BUILD FRESHNESS ---
-# Rebuild after a branch switch so ./xmms/xmms-classic is not run stale.
-if [ "${3:-0}" = "1" ] &&
-	root=$(git rev-parse --show-toplevel 2>/dev/null) &&
-	[ -x "$root/tools/ensure-build.sh" ]; then
-	"$root/tools/ensure-build.sh" || exit $?
-fi
-# --- END XMMS BUILD FRESHNESS ---
+# XMMS build freshness moved to make run / make build (tools/dev-run.sh,
+# tools/dev-build.sh) in xmms-classic-bli.3: the hooks no longer rebuild,
+# so a direct launch after a branch switch may run stale code. Tracker
+# hooks are unaffected.
+
