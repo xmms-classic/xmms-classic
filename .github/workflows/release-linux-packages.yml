@@ -146,7 +146,7 @@ jobs:
           VERSION: ${{ inputs.version }}
         run: |
           set -euo pipefail
-          touch aclocal.m4 configure config.h.in Makefile.in
+          touch aclocal.m4 configure config.h.in Makefile.in xmms/i18n.h.in
           touch libxmms/aclocal.m4 libxmms/configure \
             libxmms/config.h.in libxmms/Makefile.in
           ./configure
@@ -386,7 +386,7 @@ jobs:
           VERSION: ${{ inputs.version }}
         run: |
           set -euo pipefail
-          touch aclocal.m4 configure config.h.in Makefile.in
+          touch aclocal.m4 configure config.h.in Makefile.in xmms/i18n.h.in
           touch libxmms/aclocal.m4 libxmms/configure \
             libxmms/config.h.in libxmms/Makefile.in
           ./configure

@@ -210,6 +210,7 @@ EXTRA_DIST = \
 	tests/test-vis-keep-awake.c \
 	tests/vis-mock-service.c \
 	tests/vis-mock-service.h \
+	tools/bench-build.py \
 	tools/build-appimage.sh \
 	tools/build-deb.sh \
 	tools/build-snap.sh \

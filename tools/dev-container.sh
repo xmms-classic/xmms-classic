@@ -304,7 +304,7 @@ cd /src
 # CI refreshes the tracked generated files so autotools never tries to
 # regenerate them in the offline container (release-gates.yml does the
 # same before ./configure).
-touch aclocal.m4 configure config.h.in Makefile.in \
+touch aclocal.m4 configure config.h.in Makefile.in xmms/i18n.h.in \
 	libxmms/aclocal.m4 libxmms/configure libxmms/config.h.in \
 	libxmms/Makefile.in
 if [ ! -e config.status ] || [ -n "$(find configure Makefile.in config.h.in -newer config.status -print -quit 2>/dev/null)" ]; then
@@ -388,7 +388,7 @@ cmd_gate()
 	# CI's step sequence, one clean container per step (release-gates.yml).
 	# The touch list refreshes tracked generated files so autotools never
 	# tries to regenerate them in the offline container.
-	touch_step='touch aclocal.m4 configure config.h.in Makefile.in \
+	touch_step='touch aclocal.m4 configure config.h.in Makefile.in xmms/i18n.h.in \
 		libxmms/aclocal.m4 libxmms/configure libxmms/config.h.in \
 		libxmms/Makefile.in'
 	configure_step="$touch_step"' && ./configure'

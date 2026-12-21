@@ -107,7 +107,7 @@ jobs:
             -e LC_ALL=C.UTF-8 \
             -v "$GITHUB_WORKSPACE:/src" -w /src \
             "$IMAGE" bash -ec '
-              touch aclocal.m4 configure config.h.in Makefile.in \
+              touch aclocal.m4 configure config.h.in Makefile.in xmms/i18n.h.in \
                 libxmms/aclocal.m4 libxmms/configure libxmms/config.h.in \
                 libxmms/Makefile.in
               ./configure
@@ -171,7 +171,7 @@ jobs:
             -e LC_ALL=C.UTF-8 \
             -v "$GITHUB_WORKSPACE:/src" -w /src \
             "$IMAGE" bash -ec '
-              touch aclocal.m4 configure config.h.in Makefile.in \
+              touch aclocal.m4 configure config.h.in Makefile.in xmms/i18n.h.in \
                 libxmms/aclocal.m4 libxmms/configure libxmms/config.h.in \
                 libxmms/Makefile.in
               ./configure
