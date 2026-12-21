@@ -213,7 +213,7 @@ def save_results(path, data):
     os.replace(tmp, path)
 
 
-def collect_metadata():
+def collect_metadata(revision):
     uname = os.uname()
     os_release = {}
     if Path("/etc/os-release").exists():
@@ -241,8 +241,8 @@ def collect_metadata():
         "podman": first_line(["podman", "--version"]), "cppcheck": first_line(["cppcheck", "--version"]),
     }
     return {
-        "generated_at": utcnow(), "revision": git("rev-parse", "HEAD"),
-        "commit_subject": git("log", "-1", "--format=%s"), "repo_root": str(ROOT),
+        "generated_at": utcnow(), "revision": revision,
+        "commit_subject": git("log", "-1", "--format=%s", revision), "repo_root": str(ROOT),
         "checkout_status": git("status", "--porcelain"),
         "host": {
             "hostname": uname.nodename, "kernel": uname.release, "machine": uname.machine,
@@ -669,6 +669,9 @@ def main():
     for c in configs:
         if c not in CONFIGS:
             parser.error(f"unknown config {c}")
+    revision = git("rev-parse", "--verify", args.revision + "^{commit}")
+    if not revision:
+        parser.error(f"unknown revision {args.revision}")
     sections = [s.strip() for s in args.sections.split(",") if s.strip()]
     if args.work_dir:
         workdir = Path(args.work_dir)
@@ -678,25 +681,25 @@ def main():
     results = load_results(args.out)
     results["_out"] = args.out
     if "metadata" in sections or "metadata" not in results:
-        results["metadata"] = collect_metadata()
+        results["metadata"] = collect_metadata(revision)
     results["metadata"]["loadavg_at_end"] = None
     plan = results.setdefault("measurement_plan", {})
     old_sections = plan.get("sections", [])
-    plan.update({"configs": CONFIGS, "revision": args.revision, "native_reps": args.native_reps,
+    plan.update({"configs": CONFIGS, "revision": revision, "native_reps": args.native_reps,
                  "test_reps": parse_reps_map(args.test_reps), "jobs": args.jobs,
                  "sections": list(dict.fromkeys(old_sections + sections))})
     save_results(args.out, results)
     try:
         if "native" in sections:
-            run_native(args.revision, results, workdir, configs, args.native_reps, args.jobs, args.keep)
+            run_native(revision, results, workdir, configs, args.native_reps, args.jobs, args.keep)
         if "ccache" in sections:
-            run_ccache(args.revision, results, workdir, args.jobs, args.keep)
+            run_ccache(revision, results, workdir, args.jobs, args.keep)
         if "tests" in sections:
-            run_tests(args.revision, results, workdir, configs, parse_reps_map(args.test_reps), args.jobs, args.keep)
+            run_tests(revision, results, workdir, configs, parse_reps_map(args.test_reps), args.jobs, args.keep)
         if "worktrees" in sections:
-            run_worktrees(args.revision, results, workdir, args.jobs, args.keep)
+            run_worktrees(revision, results, workdir, args.jobs, args.keep)
         if "acceptance" in sections:
-            run_acceptance(args.revision, results, workdir, args.keep)
+            run_acceptance(revision, results, workdir, args.keep)
     finally:
         results["metadata"]["loadavg_at_end"] = [round(x, 2) for x in os.getloadavg()]
         results.pop("_out", None)

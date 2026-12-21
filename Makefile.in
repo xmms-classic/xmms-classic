@@ -308,7 +308,9 @@ EXTRA_DIST = \
 	docs/architecture/build-and-test.md \
 	docs/architecture/skins.md \
 	docs/architecture/vis-client-abi.md \
+	docs/build-baseline.md \
 	docs/history/unpublished-fork-drafts.md \
+	docs/measurements/build-baseline.json \
 	docs/images/README.md \
 	docs/images/xmms.png \
 	docs/manual.md \
