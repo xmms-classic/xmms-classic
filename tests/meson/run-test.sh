@@ -1,0 +1,199 @@
+#!/bin/sh
+set -u
+
+xvfb=0
+geometry=1280x1024x24
+keep_wayland=0
+skip_reason=
+skip_message=
+requires=
+
+while [ "$#" -gt 0 ]; do
+	case "$1" in
+	--xvfb)
+		xvfb=1
+		shift
+		;;
+	--geometry)
+		geometry=$2
+		shift 2
+		;;
+	--keep-wayland)
+		keep_wayland=1
+		shift
+		;;
+	--require)
+		requires="${requires}
+$2"
+		shift 2
+		;;
+	--skip-message)
+		skip_message=$2
+		shift 2
+		;;
+	--skip)
+		skip_reason=$2
+		shift 2
+		;;
+	--)
+		shift
+		break
+		;;
+	*)
+		echo "run-test.sh: unknown option: $1" >&2
+		exit 2
+		;;
+	esac
+done
+
+if [ -n "$skip_reason" ]; then
+	echo "$skip_reason" >&2
+	exit 77
+fi
+
+old_ifs=$IFS
+IFS='
+'
+for required in $requires; do
+	if [ ! -e "$required" ]; then
+		if [ -n "$skip_message" ]; then
+			echo "$skip_message" >&2
+		else
+			echo "SKIP: required path was not built: $required" >&2
+		fi
+		IFS=$old_ifs
+		exit 77
+	fi
+done
+IFS=$old_ifs
+
+if [ "$#" -eq 0 ]; then
+	echo "run-test.sh: missing command" >&2
+	exit 2
+fi
+
+xvfb_pid=
+tmpdir=
+lock_held=0
+lock_file="/tmp/xmms-classic-xvfb-$(id -u).lock"
+
+release_lock()
+{
+	if [ "$lock_held" -eq 1 ]; then
+		flock -u 9 2>/dev/null || :
+		exec 9>&- 2>/dev/null || :
+		lock_held=0
+	fi
+}
+
+cleanup()
+{
+	if [ -n "$xvfb_pid" ]; then
+		kill "$xvfb_pid" 2>/dev/null || :
+		wait "$xvfb_pid" 2>/dev/null || :
+	fi
+	if [ -n "$tmpdir" ]; then
+		rm -rf "$tmpdir"
+	fi
+	release_lock
+}
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+
+if [ "$xvfb" -eq 1 ]; then
+	if ! command -v Xvfb >/dev/null 2>&1; then
+		echo "SKIP: Xvfb is not available" >&2
+		exit 77
+	fi
+	started=0
+	attempt=1
+	while [ "$attempt" -le 3 ] && [ "$started" -eq 0 ]; do
+		tmpdir=$(mktemp -d "${TMPDIR:-/tmp}/xmms-meson-xvfb.XXXXXX") || exit 1
+		if command -v flock >/dev/null 2>&1; then
+			exec 9>>"$lock_file" || exit 1
+			if ! flock 9; then
+				exec 9>&- || :
+				echo "run-test.sh: cannot lock Xvfb lock file" >&2
+				exit 1
+			fi
+			lock_held=1
+		fi
+		Xvfb -displayfd 3 -screen 0 "$geometry" -nolisten tcp \
+			3>"$tmpdir/display" >"$tmpdir/xvfb.log" 2>&1 &
+		xvfb_pid=$!
+		attempts=0
+		while [ ! -s "$tmpdir/display" ]; do
+			if ! kill -0 "$xvfb_pid" 2>/dev/null; then
+				break
+			fi
+			attempts=$((attempts + 1))
+			if [ "$attempts" -gt 200 ]; then
+				break
+			fi
+			sleep 0.05
+		done
+		display_num=
+		if kill -0 "$xvfb_pid" 2>/dev/null &&
+			[ -s "$tmpdir/display" ]; then
+			display_num=$(tr -d '\r\n ' <"$tmpdir/display")
+			case "$display_num" in
+			''|*[!0-9]*)
+				display_num=
+				;;
+			esac
+		fi
+		ready=0
+		if [ -n "$display_num" ]; then
+			if command -v xwininfo >/dev/null 2>&1; then
+				attempts=0
+				while [ "$attempts" -lt 200 ]; do
+					if ! kill -0 "$xvfb_pid" 2>/dev/null; then
+						break
+					fi
+					if xwininfo -root \
+						-display ":$display_num" \
+						>/dev/null 2>&1; then
+						ready=1
+						break
+					fi
+					attempts=$((attempts + 1))
+					sleep 0.05
+				done
+			else
+				ready=1
+			fi
+		fi
+		release_lock
+		if [ "$ready" -eq 1 ]; then
+			started=1
+			DISPLAY=":$display_num"
+			export DISPLAY
+			if [ "$keep_wayland" -eq 0 ]; then
+				unset WAYLAND_DISPLAY
+				GDK_BACKEND=x11
+				export GDK_BACKEND
+			fi
+		else
+			if [ -n "$xvfb_pid" ]; then
+				kill "$xvfb_pid" 2>/dev/null || :
+				wait "$xvfb_pid" 2>/dev/null || :
+				xvfb_pid=
+			fi
+			if [ -s "$tmpdir/xvfb.log" ]; then
+				cat "$tmpdir/xvfb.log" >&2 || :
+			fi
+			rm -rf "$tmpdir"
+			tmpdir=
+			attempt=$((attempt + 1))
+		fi
+	done
+	if [ "$started" -ne 1 ]; then
+		echo "run-test.sh: failed to start Xvfb" >&2
+		exit 1
+	fi
+fi
+
+"$@"
+status=$?
+exit "$status"

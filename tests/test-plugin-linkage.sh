@@ -3,6 +3,11 @@ set -eu
 
 top_builddir=${1:-..}
 plugin=$top_builddir/Input/mpg123/.libs/libmpg123.so
+if test ! -f "$plugin" && test -f "$top_builddir/Input/libmpg123.so"; then
+	plugin=$top_builddir/Input/libmpg123.so
+elif test ! -f "$plugin" && test -f "$top_builddir/plugins/Input/libmpg123.so"; then
+	plugin=$top_builddir/plugins/Input/libmpg123.so
+fi
 failures=0
 
 ok()

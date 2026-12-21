@@ -19,7 +19,7 @@ alsa_plugin = shared_module(
   install: true,
   install_dir: output_plugin_install_dir,
 )
-custom_target(
+alsa_stage = custom_target(
   'stage-libALSA',
   input: alsa_plugin,
   output: 'stage-libALSA.stamp',

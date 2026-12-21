@@ -58,7 +58,7 @@ if have_opengl_egl
     install: true,
     install_dir: vis_client_install_dir,
   )
-  custom_target(
+  opengl_spectrum_vis_stage = custom_target(
     'stage-libopengl_spectrum_vis',
     input: opengl_spectrum_vis,
     output: 'stage-libopengl_spectrum_vis.stamp',
@@ -111,7 +111,7 @@ if have_opengl_egl
     install: true,
     install_dir: vis_client_install_dir,
   )
-  custom_target(
+  christmas_santa_dj_vis_stage = custom_target(
     'stage-libchristmas_santa_dj_vis',
     input: christmas_santa_dj_vis,
     output: 'stage-libchristmas_santa_dj_vis.stamp',

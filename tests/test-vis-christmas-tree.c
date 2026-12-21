@@ -248,9 +248,11 @@ static void test_registry_discovery(void)
 
 		if (g_strcmp0(entry->description,
 			      "3D Santa DJ visualization") == 0 &&
-		    g_str_has_suffix(entry->path,
-				     "vis/plugins/christmas_santa_dj/.libs/"
-				     "libchristmas_santa_dj_vis.so") &&
+		    (g_strcmp0(entry->path,
+			       VIS_CHRISTMAS_TREE_MODULE) == 0 ||
+		     g_str_has_suffix(entry->path,
+				      "vis/plugins/christmas_santa_dj/.libs/"
+				      "libchristmas_santa_dj_vis.so")) &&
 		    entry->configurable && entry->aboutable)
 			found = TRUE;
 	}

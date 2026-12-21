@@ -90,6 +90,8 @@ else
 	if kill -0 "$child" 2>/dev/null; then
 		ok "bare launch process stays alive"
 		if grep -F "$top_builddir/libxmms/.libs/libxmms.so" \
+			"/proc/$child/maps" >/dev/null 2>&1 ||
+			grep -F "$top_builddir/libxmms/libxmms.so" \
 			"/proc/$child/maps" >/dev/null 2>&1; then
 			ok "running process resolved the in-tree libxmms"
 		else

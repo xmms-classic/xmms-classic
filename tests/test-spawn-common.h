@@ -2,10 +2,59 @@
 #include <X11/Xlib.h>
 #include <X11/Xatom.h>
 #include <X11/Xutil.h>
+#include <errno.h>
+#include <fcntl.h>
 #include <glib.h>
+#include <sys/file.h>
+#include <unistd.h>
 
 #ifndef XMMS_TEST_SPAWN_COMMON_H
 #define XMMS_TEST_SPAWN_COMMON_H
+
+static inline gint test_xvfb_lock(void)
+{
+	gchar *path = g_strdup_printf("/tmp/xmms-classic-xvfb-%lu.lock",
+				      (gulong) getuid());
+	gint fd = open(path, O_RDWR | O_CREAT | O_CLOEXEC, 0600);
+
+	g_free(path);
+	if (fd < 0)
+		return -1;
+	while (flock(fd, LOCK_EX) != 0)
+	{
+		if (errno == EINTR)
+			continue;
+		close(fd);
+		return -1;
+	}
+	return fd;
+}
+
+static inline void test_xvfb_unlock(gint fd)
+{
+	if (fd < 0)
+		return;
+	flock(fd, LOCK_UN);
+	close(fd);
+}
+
+static inline gboolean test_xvfb_wait_ready(const gchar *display_name)
+{
+	guint attempt;
+
+	for (attempt = 0; attempt < 300; attempt++)
+	{
+		Display *display = XOpenDisplay(display_name);
+
+		if (display)
+		{
+			XCloseDisplay(display);
+			return TRUE;
+		}
+		g_usleep(10000);
+	}
+	return FALSE;
+}
 
 #define WINDOW_WAIT_ATTEMPTS 250
 #define WINDOW_WAIT_DELAY_US 20000
