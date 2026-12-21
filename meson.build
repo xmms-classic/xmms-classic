@@ -334,17 +334,8 @@ config_h = configure_file(
   configuration: conf_data,
 )
 
-# xmms/i18n.h mirrors the AM_CONFIG_HEADER second header (build root only;
-# the <xmms/i18n.h> layout arrives with the player targets).
-conf_nls = configuration_data()
-if enable_nls
-  conf_nls.set('ENABLE_NLS', 1)
-endif
-i18n_h = configure_file(
-  input: 'meson' / 'i18n.h.meson',
-  output: 'i18n.h',
-  configuration: conf_nls,
-)
+# xmms/i18n.h mirrors the AM_CONFIG_HEADER second header.
+subdir('xmms')
 
 # Configuration summary.
 summary(
@@ -498,3 +489,5 @@ endif
 if notes.keys().length() > 0
   summary(notes, section: 'Notes')
 endif
+
+subdir('libxmms')
