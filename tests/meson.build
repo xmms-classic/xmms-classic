@@ -1,0 +1,2082 @@
+# Test registration mirroring tests/Makefile (xmms-classic-9bj.5.1).
+# Autotools remains authoritative until cutover; keep both definitions in sync.
+
+test_runner = find_program('meson/run-test.sh')
+sh = find_program('sh')
+
+source_root = meson.project_source_root()
+build_root = meson.project_build_root()
+tests_source_dir = meson.current_source_dir()
+tests_build_dir = meson.current_build_dir()
+
+test_include_dirs = [
+  include_directories('..'),
+  include_directories('../libxmms'),
+  include_directories('../xmms'),
+  include_directories('../prefs'),
+]
+test_common_c_args = [
+  '-I' + build_root,
+  '-I' + (build_root / 'xmms'),
+]
+# tests/Makefile exports GTK_A11Y only; Meson's MALLOC_PERTURB_ breaks the
+# existing Santa DJ GL tests in both build systems, so keep the legacy env.
+test_env = ['GTK_A11Y=none', 'MALLOC_PERTURB_=0']
+test_timeout = 180
+
+have_config = ['-DHAVE_CONFIG_H']
+ffs_args = ['-ffunction-sections', '-fdata-sections']
+gc_args = ['-Wl,--gc-sections']
+common_deps = [gtk_dep]
+gtk_compile_only = gtk_dep.partial_dependency(
+  compile_args: true,
+  includes: true,
+  link_args: false,
+  links: false,
+)
+
+xtst_dep = dependency('xtst', required: false)
+if not xtst_dep.found()
+  xtst_dep = cc.find_library('Xtst', required: false)
+endif
+xtst_deps = xtst_dep.found() ? [xtst_dep] : []
+gio_dep = dependency('gio-2.0')
+dl_dep = cc.find_library('dl', required: false)
+dl_deps = dl_dep.found() ? [dl_dep] : []
+gl_test_deps = gl_dep.found() ? [gl_dep] : []
+m_deps = m_dep.found() ? [m_dep] : []
+
+xmms_binary = build_root / 'xmms' / 'xmms-classic'
+prefs_binary = build_root / 'prefs' / 'xmms-prefs'
+vis_binary = build_root / 'vis' / 'xmms-vis'
+baseline_dir = source_root / 'tests' / 'baselines'
+
+vis_client_plugin_dir = dev_plugin_dirs['VisClient']
+visualization_plugin_dir = dev_plugin_dirs['Visualization']
+output_plugin_dir = dev_plugin_dirs['Output']
+santa_module = vis_client_plugin_dir / 'libchristmas_santa_dj_vis.so'
+opengl_vis_module = vis_client_plugin_dir / 'libopengl_spectrum_vis.so'
+opengl_module = visualization_plugin_dir / 'libogl_spectrum.so'
+blur_scope_module = visualization_plugin_dir / 'libbscope.so'
+alsa_module = output_plugin_dir / 'libALSA.so'
+
+vis_scan_dir = tests_build_dir / 'vis-scan-plugins'
+vis_scan_empty_dir = tests_build_dir / 'vis-scan-plugins-empty'
+test_plugins_dir = tests_build_dir / 'test-plugins'
+outputplugin_plugins_dir = tests_build_dir / 'test-outputplugin-plugins'
+
+test_depends_alsa = []
+test_depends_opengl = []
+test_depends_opengl_vis = []
+test_depends_santa = []
+if have_alsa
+  test_depends_alsa = [alsa_stage]
+endif
+if have_opengl
+  test_depends_opengl = [opengl_spectrum_stage]
+endif
+if have_opengl_egl
+  test_depends_opengl_vis = [opengl_spectrum_vis_stage]
+  test_depends_santa = [christmas_santa_dj_vis_stage]
+endif
+
+# Fixture modules and layouts mirroring tests/Makefile.
+fixture_vis_client = shared_module(
+  'fixture-vis-client',
+  files('fixture-vis-client.c'),
+  name_prefix: '',
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args,
+  install: false,
+)
+fixture_vis_client_invalid = shared_module(
+  'fixture-vis-client-invalid',
+  files('fixture-vis-client-invalid.c'),
+  name_prefix: '',
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args,
+  install: false,
+)
+fixture_vis_client_nosym = shared_module(
+  'fixture-vis-client-nosym',
+  files('fixture-vis-client-nosym.c'),
+  name_prefix: '',
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args,
+  install: false,
+)
+
+fixture_vis_alpha = shared_module(
+  'vis-scan-alpha',
+  files('fixture-vis-client.c'),
+  name_prefix: '',
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args + [
+    '-DFIXTURE_NAME="Alpha fixture"',
+    '-DFIXTURE_DESCRIPTION="Alpha fixture visualizer"',
+  ],
+  install: false,
+)
+fixture_vis_zulu = shared_module(
+  'vis-scan-zulu',
+  files('fixture-vis-client.c'),
+  name_prefix: '',
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args + [
+    '-DFIXTURE_NAME="Zulu fixture"',
+    '-DFIXTURE_DESCRIPTION="Zulu fixture visualizer"',
+  ],
+  install: false,
+)
+fixture_vis_broken = shared_module(
+  'vis-scan-broken',
+  files('fixture-vis-client-invalid.c'),
+  name_prefix: '',
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args,
+  install: false,
+)
+fixture_vis_nosym = shared_module(
+  'vis-scan-nosym',
+  files('fixture-vis-client-nosym.c'),
+  name_prefix: '',
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args,
+  install: false,
+)
+fixture_vis_legacy = shared_module(
+  'vis-scan-legacy',
+  files('fixture-vis-client.c'),
+  name_prefix: '',
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args + [
+    '-DFIXTURE_NAME="Legacy fixture"',
+    '-DFIXTURE_DESCRIPTION="Legacy fixture visualizer"',
+  ],
+  install: false,
+)
+fixture_vis_sys_alpha = shared_module(
+  'vis-scan-system-alpha',
+  files('fixture-vis-client.c'),
+  name_prefix: '',
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args + [
+    '-DFIXTURE_NAME="System alpha fixture"',
+    '-DFIXTURE_DESCRIPTION="System alpha fixture visualizer"',
+  ],
+  install: false,
+)
+fixture_vis_system = shared_module(
+  'vis-scan-system',
+  files('fixture-vis-client.c'),
+  name_prefix: '',
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args + [
+    '-DFIXTURE_NAME="System fixture"',
+    '-DFIXTURE_DESCRIPTION="System fixture visualizer"',
+  ],
+  install: false,
+)
+fixture_vis_home = shared_module(
+  'vis-scan-home',
+  files('fixture-vis-client.c'),
+  name_prefix: '',
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args + [
+    '-DFIXTURE_NAME="Home fixture"',
+    '-DFIXTURE_DESCRIPTION="Home fixture visualizer"',
+  ],
+  install: false,
+)
+
+vis_scan_layout = custom_target(
+  'vis-scan-plugins-layout',
+  input: [
+    fixture_vis_alpha,
+    fixture_vis_zulu,
+    fixture_vis_broken,
+    fixture_vis_nosym,
+    fixture_vis_legacy,
+    fixture_vis_sys_alpha,
+    fixture_vis_system,
+    fixture_vis_home,
+  ],
+  output: 'vis-scan-plugins.stamp',
+  command: [
+    sh, '-c',
+    '''set -eu
+dest=$1
+stamp=$2
+shift 2
+install -D -m 0755 "$1" "$dest/plugins/VisClient/libalpha.so"
+install -D -m 0755 "$2" "$dest/plugins/VisClient/libzulu.so"
+install -D -m 0755 "$3" "$dest/plugins/VisClient/libbroken.so"
+install -D -m 0755 "$4" "$dest/plugins/VisClient/libnosym.so"
+install -D -m 0755 "$5" "$dest/vis/plugins/legacy/.libs/liblegacy.so"
+install -D -m 0755 "$6" "$dest/system/VisClient/libalpha.so"
+install -D -m 0755 "$7" "$dest/system/VisClient/libsystem.so"
+install -D -m 0755 "$8" "$dest/home/.libs/libhome.so"
+mkdir -p "$dest/plugins/VisClient"
+echo 'this is not a module' > "$dest/plugins/VisClient/garbage.so"
+: > "$stamp"
+''',
+    'vis-scan-plugins-layout',
+    vis_scan_dir,
+    tests_build_dir / 'vis-scan-plugins.stamp',
+    fixture_vis_alpha,
+    fixture_vis_zulu,
+    fixture_vis_broken,
+    fixture_vis_nosym,
+    fixture_vis_legacy,
+    fixture_vis_sys_alpha,
+    fixture_vis_system,
+    fixture_vis_home,
+  ],
+  build_by_default: true,
+)
+
+vis_scan_empty = custom_target(
+  'vis-scan-plugins-empty-layout',
+  output: 'vis-scan-plugins-empty.stamp',
+  command: [
+    sh, '-c',
+    '''set -eu
+dest=$1
+stamp=$2
+mkdir -p "$dest/plugins" "$dest/vis/plugins"
+: > "$dest/.built"
+: > "$stamp"
+''',
+    'vis-scan-plugins-empty-layout',
+    vis_scan_empty_dir,
+    tests_build_dir / 'vis-scan-plugins-empty.stamp',
+  ],
+  build_by_default: true,
+)
+
+fixture_input_plugin = shared_module(
+  'fixture-input',
+  files('fixture-input-plugin.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args,
+  install: false,
+)
+fixture_output_plugin = shared_module(
+  'fixture-output',
+  files('fixture-output-plugin.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args,
+  install: false,
+)
+fixture_lifecycle_plugin = shared_module(
+  'fixture-lifecycle',
+  files('fixture-lifecycle-plugin.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args,
+  install: false,
+)
+fixture_no_entry_plugin = shared_module(
+  'fixture-no-entry',
+  files('fixture-no-entry-plugin.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args,
+  install: false,
+)
+
+test_plugins_layout = custom_target(
+  'test-plugins-layout',
+  input: [
+    fixture_input_plugin,
+    fixture_output_plugin,
+    fixture_lifecycle_plugin,
+    fixture_no_entry_plugin,
+  ],
+  output: 'test-plugins.stamp',
+  command: [
+    sh, '-c',
+    '''set -eu
+dest=$1
+stamp=$2
+shift 2
+mkdir -p "$dest/plugins/Input"
+mkdir -p "$dest/plugins/Output"
+mkdir -p "$dest/Input/legacy/.libs"
+mkdir -p "$dest/Output/legacy/.libs"
+mkdir -p "$dest/lifecycle/Input"
+mkdir -p "$dest/errors/Input"
+mkdir -p "$dest/empty-dev"
+install -m 0755 "$1" "$dest/plugins/Input/libfixture-input.so"
+install -m 0755 "$1" "$dest/Input/legacy/.libs/liblegacy-input.so"
+install -m 0755 "$2" "$dest/plugins/Output/libfixture-output.so"
+install -m 0755 "$2" "$dest/Output/legacy/.libs/liblegacy-output.so"
+install -m 0755 "$3" "$dest/lifecycle/Input/liblifecycle.so"
+install -m 0755 "$4" "$dest/errors/Input/libnoentry.so"
+echo 'this is not a module' > "$dest/errors/Input/garbage.so"
+: > "$stamp"
+''',
+    'test-plugins-layout',
+    test_plugins_dir,
+    tests_build_dir / 'test-plugins.stamp',
+    fixture_input_plugin,
+    fixture_output_plugin,
+    fixture_lifecycle_plugin,
+    fixture_no_entry_plugin,
+  ],
+  build_by_default: true,
+)
+
+outputplugin_plugins_layout = custom_target(
+  'test-outputplugin-plugins-layout',
+  output: 'test-outputplugin-plugins.stamp',
+  command: [
+    sh, '-c',
+    '''set -eu
+dest=$1
+stamp=$2
+mkdir -p "$dest/plugins/Output" "$dest/Output/alsa/.libs"
+: > "$dest/plugins/Output/libALSA.so"
+: > "$dest/Output/alsa/.libs/libALSA.so"
+: > "$stamp"
+''',
+    'test-outputplugin-plugins-layout',
+    outputplugin_plugins_dir,
+    tests_build_dir / 'test-outputplugin-plugins.stamp',
+  ],
+  build_by_default: true,
+)
+
+mini_wm = executable(
+  'mini-wm',
+  files('mini-wm.c'),
+  include_directories: test_include_dirs,
+  dependencies: [gtk_compile_only, x11_dep],
+  c_args: test_common_c_args + ['-DMINI_WM_STANDALONE'],
+  install: false,
+)
+
+# Shared objects for equalizer preset and menu tests.
+eq_objects = static_library(
+  'test-eq-preset-objects',
+  files(
+    '../xmms/eq_presets.c',
+    '../xmms/eq_presets_group.c',
+    '../xmms/eq_presets_winamp.c',
+    '../libxmms/configfile.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args,
+  install: false,
+)
+menu_objects = static_library(
+  'test-menu-objects',
+  files(
+    '../xmms/util_menu.c',
+    '../xmms/flyout_menu.c',
+    '../xmms/flyout_menu_nav.c',
+    '../xmms/widget.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args,
+  install: false,
+)
+prefplugin_object = static_library(
+  'test-prefplugin-object',
+  files('../prefs/prefplugin.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args,
+  install: false,
+)
+
+# Script-backed checks.
+test(
+  'test-bare-launch',
+  test_runner,
+  args: ['--xvfb', '--keep-wayland', '--', tests_source_dir / 'test-bare-launch.sh', build_root],
+  env: test_env, workdir: tests_build_dir,
+  suite: ['integration', 'ui'],
+  depends: [xmms_classic],
+  timeout: test_timeout,
+)
+test(
+  'test-c-lint',
+  test_runner,
+  args: ['--', tests_source_dir / 'test-c-lint.sh', source_root, build_root],
+  env: test_env, workdir: tests_build_dir,
+  suite: ['unit', 'portability'],
+  timeout: 300,
+)
+test(
+  'test-comment-guard',
+  test_runner,
+  args: ['--', tests_source_dir / 'test-comment-guard.sh', source_root],
+  env: test_env, workdir: tests_build_dir,
+  suite: ['unit', 'portability'],
+  timeout: test_timeout,
+)
+test(
+  'test-hook-no-build',
+  test_runner,
+  args: ['--', tests_source_dir / 'test-hook-no-build.sh', source_root],
+  env: test_env, workdir: tests_build_dir,
+  suite: ['integration', 'portability'],
+  timeout: test_timeout,
+)
+test(
+  'test-dev-scheduler',
+  test_runner,
+  args: ['--', tests_source_dir / 'test-dev-scheduler.sh', source_root],
+  env: test_env, workdir: tests_build_dir,
+  suite: ['integration'],
+  timeout: 300,
+)
+test(
+  'test-file-length-guard',
+  test_runner,
+  args: ['--', tests_source_dir / 'test-file-length-guard.sh', source_root],
+  env: test_env, workdir: tests_build_dir,
+  suite: ['unit', 'portability'],
+  timeout: test_timeout,
+)
+test(
+  'test-intl-generated-sources',
+  test_runner,
+  args: ['--', tests_source_dir / 'test-intl-generated-sources.sh', source_root],
+  env: test_env, workdir: tests_build_dir,
+  suite: ['packaging', 'portability'],
+  timeout: test_timeout,
+)
+test(
+  'test-package-recipes',
+  test_runner,
+  args: ['--', tests_source_dir / 'test-package-recipes.sh', source_root],
+  env: test_env, workdir: tests_build_dir,
+  suite: ['packaging'],
+  timeout: test_timeout,
+)
+test(
+  'test-plugin-linkage',
+  test_runner,
+  args: ['--', tests_source_dir / 'test-plugin-linkage.sh', build_root],
+  env: test_env, workdir: tests_build_dir,
+  suite: ['plugins', 'audio'],
+  depends: [mpg123_plugin],
+  timeout: test_timeout,
+)
+test(
+  'test-release-tools',
+  test_runner,
+  args: ['--', tests_source_dir / 'test-release-tools.sh', source_root],
+  env: test_env, workdir: tests_build_dir,
+  suite: ['packaging'],
+  timeout: test_timeout,
+)
+
+# Unit and component tests.
+exe = executable(
+  'test-xentry',
+  files('test-xentry.c', '../libxmms/xentry.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args,
+  install: false,
+)
+test(
+  'test-xentry', test_runner,
+  args: ['--', tests_build_dir / 'test-xentry'],
+  env: test_env, workdir: tests_build_dir, suite: ['unit', 'smoke'], depends: [exe], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-coverviewerxp',
+  files(
+    'test-coverviewerxp.c',
+    '../General/coverviewerxp/cvr_lrc.c',
+    '../General/coverviewerxp/cvr_paths.c',
+    '../General/coverviewerxp/cvr_config.c',
+    '../General/coverviewerxp/cvr_metadata.c',
+    '../General/coverviewerxp/cvr_id3.c',
+    '../General/coverviewerxp/cvr_ogg.c',
+    '../General/coverviewerxp/cvr_covers.c',
+    '../General/coverviewerxp/cvr_cover_ops.c',
+    '../libxmms/configfile.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + m_deps,
+  c_args: test_common_c_args + have_config + [
+    '-DDATA_DIR="/fallback/data"',
+    '-DXMMS_SOURCE_DIR="/fallback/source"',
+  ],
+  install: false,
+)
+test(
+  'test-coverviewerxp', test_runner,
+  args: ['--', tests_build_dir / 'test-coverviewerxp'],
+  env: test_env, workdir: tests_build_dir, suite: ['unit'], depends: [exe], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-util-header',
+  files('test-util-header.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args,
+  install: false,
+)
+test(
+  'test-util-header', test_runner,
+  args: ['--', tests_build_dir / 'test-util-header'],
+  env: test_env, workdir: tests_build_dir, suite: ['unit', 'smoke'], depends: [exe], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-xmms-paths',
+  files('test-xmms-paths.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args,
+  install: false,
+)
+test(
+  'test-xmms-paths', test_runner,
+  args: ['--', tests_build_dir / 'test-xmms-paths'],
+  env: test_env, workdir: tests_build_dir, suite: ['unit', 'smoke'], depends: [exe], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-output-core',
+  files(
+    'test-output-core.c',
+    '../Output/core/output_core.c',
+    '../Output/core/output_convert.c',
+    '../Output/core/output_pump.c',
+  ),
+  include_directories: test_include_dirs + [include_directories('../Output/core')],
+  dependencies: common_deps + [threads_dep],
+  c_args: test_common_c_args + ffs_args,
+  link_args: gc_args,
+  install: false,
+)
+test(
+  'test-output-core', test_runner,
+  args: ['--', tests_build_dir / 'test-output-core'],
+  env: test_env, workdir: tests_build_dir, suite: ['unit', 'audio'], depends: [exe], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-output-drain',
+  files(
+    'test-output-drain.c',
+    '../Output/core/output_core.c',
+    '../Output/core/output_convert.c',
+    '../Output/core/output_pump.c',
+  ),
+  include_directories: test_include_dirs + [include_directories('../Output/core')],
+  dependencies: common_deps + [threads_dep],
+  c_args: test_common_c_args + ffs_args,
+  link_args: gc_args,
+  install: false,
+)
+test(
+  'test-output-drain', test_runner,
+  args: ['--', tests_build_dir / 'test-output-drain'],
+  env: test_env, workdir: tests_build_dir, suite: ['unit', 'audio'], depends: [exe], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-output-convert',
+  files(
+    'test-output-convert.c',
+    '../Output/core/output_core.c',
+    '../Output/core/output_convert.c',
+    '../Output/core/output_pump.c',
+  ),
+  include_directories: test_include_dirs + [include_directories('../Output/core')],
+  dependencies: common_deps + [threads_dep],
+  c_args: test_common_c_args + ffs_args,
+  link_args: gc_args,
+  install: false,
+)
+test(
+  'test-output-convert', test_runner,
+  args: ['--', tests_build_dir / 'test-output-convert'],
+  env: test_env, workdir: tests_build_dir, suite: ['unit', 'audio'], depends: [exe], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-filebrowser',
+  files(
+    'test-filebrowser.c',
+    '../xmms/util_filebrowser.c',
+    '../xmms/util_addurl.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args,
+  install: false,
+)
+test(
+  'test-filebrowser', test_runner,
+  args: ['--xvfb', '--', tests_build_dir / 'test-filebrowser'],
+  env: test_env, workdir: tests_build_dir, suite: ['ui'], depends: [exe], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-font-load',
+  files('test-font-load.c', '../xmms/util_font.c', '../xmms/bitmapfont.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [x11_dep, zlib_dep] + m_deps,
+  c_args: test_common_c_args,
+  install: false,
+)
+test(
+  'test-font-load', test_runner,
+  args: ['--', tests_build_dir / 'test-font-load'],
+  env: test_env, workdir: tests_build_dir, suite: ['unit'], depends: [exe], timeout: test_timeout,
+)
+
+eq_tests = [
+  'test-equalizer-presets',
+  'test-eq-preset-incomplete',
+  'test-eq-winamp-defaults',
+  'test-eq-preset-groups',
+  'test-eq-preset-helpers',
+]
+foreach name : eq_tests
+  exe = executable(
+    name,
+    files(name + '.c'),
+    include_directories: test_include_dirs,
+    dependencies: common_deps,
+    c_args: test_common_c_args,
+    link_with: [eq_objects],
+    install: false,
+  )
+  test(
+    name, test_runner,
+    args: ['--', tests_build_dir / name],
+    env: test_env, workdir: tests_build_dir, suite: ['unit'], depends: [exe], timeout: test_timeout,
+  )
+endforeach
+
+exe = executable(
+  'test-equalizer-window',
+  files('test-equalizer-window.c', '../xmms/eq_slider.c', '../xmms/eq_state.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [x11_dep] + m_deps,
+  c_args: test_common_c_args + ffs_args,
+  link_args: gc_args,
+  install: false,
+)
+test(
+  'test-equalizer-window', test_runner,
+  args: ['--', tests_build_dir / 'test-equalizer-window'],
+  env: test_env, workdir: tests_build_dir, suite: ['unit', 'ui'], depends: [exe], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-eq-state',
+  files('test-eq-state.c', '../xmms/eq_state.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + m_deps,
+  c_args: test_common_c_args,
+  install: false,
+)
+test(
+  'test-eq-state', test_runner,
+  args: ['--', tests_build_dir / 'test-eq-state'],
+  env: test_env, workdir: tests_build_dir, suite: ['unit', 'smoke'], depends: [exe], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-skinnedwin-chrome',
+  files('test-skinnedwin-chrome.c', '../xmms/skinnedwin_chrome.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args,
+  install: false,
+)
+test(
+  'test-skinnedwin-chrome', test_runner,
+  args: ['--', tests_build_dir / 'test-skinnedwin-chrome'],
+  env: test_env, workdir: tests_build_dir, suite: ['unit', 'ui'], depends: [exe], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-prefplugin',
+  files('test-prefplugin.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args,
+  link_with: [prefplugin_object],
+  install: false,
+)
+test(
+  'test-prefplugin', test_runner,
+  args: ['--xvfb', '--', tests_build_dir / 'test-prefplugin'],
+  env: test_env, workdir: tests_build_dir, suite: ['ui'], depends: [exe], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-prefplugin-vis-client',
+  files('test-prefplugin-vis-client.c', '../prefs/prefs_vis.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args,
+  link_with: [prefplugin_object],
+  install: false,
+)
+test(
+  'test-prefplugin-vis-client', test_runner,
+  args: ['--xvfb', '--', tests_build_dir / 'test-prefplugin-vis-client'],
+  env: test_env, workdir: tests_build_dir, suite: ['ui', 'plugins'], depends: [exe], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-prefplugin-poll',
+  files('test-prefplugin-poll.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args,
+  link_with: [prefplugin_object],
+  install: false,
+)
+test(
+  'test-prefplugin-poll', test_runner,
+  args: ['--xvfb', '--', tests_build_dir / 'test-prefplugin-poll'],
+  env: test_env, workdir: tests_build_dir, suite: ['ui'], depends: [exe], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-prefplugin-buttons',
+  files('test-prefplugin-buttons.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args,
+  link_with: [prefplugin_object],
+  install: false,
+)
+test(
+  'test-prefplugin-buttons', test_runner,
+  args: ['--xvfb', '--', tests_build_dir / 'test-prefplugin-buttons'],
+  env: test_env, workdir: tests_build_dir, suite: ['ui'], depends: [exe], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-prefsclient',
+  files(
+    'test-prefsclient.c',
+    '../prefs/prefs_client.c',
+    '../libxmms/ctrlproto.c',
+    '../libxmms/xmmsctrl.c',
+    '../libxmms/xmmsctrl_commands.c',
+    '../libxmms/xmmsctrl_internal.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [threads_dep] + m_deps,
+  c_args: test_common_c_args + have_config,
+  install: false,
+)
+test(
+  'test-prefsclient', test_runner,
+  args: ['--', tests_build_dir / 'test-prefsclient'],
+  env: test_env, workdir: tests_build_dir, suite: ['unit', 'integration'], depends: [exe], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-prefs-config',
+  files('test-prefs-config.c', '../xmms/prefs_config.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + m_deps,
+  c_args: test_common_c_args + have_config,
+  install: false,
+)
+test(
+  'test-prefs-config', test_runner,
+  args: ['--', tests_build_dir / 'test-prefs-config'],
+  env: test_env, workdir: tests_build_dir, suite: ['unit'], depends: [exe], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-prefs-launch',
+  files(
+    'test-prefs-launch.c',
+    'test-spawn-common.c',
+    'test-x11-capture.c',
+    '../libxmms/ctrlproto.c',
+    '../libxmms/xmmsctrl.c',
+    '../libxmms/xmmsctrl_commands.c',
+    '../libxmms/xmmsctrl_internal.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [x11_dep] + xtst_deps + [threads_dep] + m_deps,
+  c_args: test_common_c_args + have_config + [
+    '-DXMMS_BINARY="' + xmms_binary + '"',
+    '-DPREFS_BINARY="' + prefs_binary + '"',
+  ],
+  install: false,
+)
+test(
+  'test-prefs-launch', test_runner,
+  args: ['--', tests_build_dir / 'test-prefs-launch'],
+  env: test_env, workdir: tests_build_dir, suite: ['integration', 'ui'],
+  depends: [exe, xmms_classic, xmms_prefs], timeout: test_timeout,
+)
+
+test(
+  'test-prefs-isolation', test_runner,
+  args: [
+    '--', 'sh', '-c',
+    '''srcdir=$1
+! grep -R -E 'xmms_cfg_|configfile\\.h|fopen\\(|g_file_set_contents' "$srcdir/prefs" --include='*.c' --include='*.h' || exit 1
+! grep -R -E '#include.*"(xmms\\.h|main\\.h|prefs_config\\.h)"' "$srcdir/prefs" --include='*.c' --include='*.h' || exit 1''',
+    'test-prefs-isolation', source_root,
+  ],
+  env: test_env, workdir: tests_build_dir, suite: ['unit', 'portability'], timeout: test_timeout,
+)
+
+test(
+  'test-eq-presets-isolation', test_runner,
+  args: [
+    '--', 'sh', '-c',
+    '''srcdir=$1
+! grep -Eq '#include.*(<gtk|<gdk|<cairo|X11/|"xmms\\.h"|"widget\\.h"|"eq_slider\\.h")' "$srcdir/xmms/eq_presets.c" "$srcdir/xmms/eq_presets.h" || exit 1
+"${CC:-cc}" -I"$srcdir" -I"$srcdir/libxmms" $(pkg-config --cflags glib-2.0) -fsyntax-only "$srcdir/xmms/eq_presets.c"''',
+    'test-eq-presets-isolation', source_root,
+  ],
+  env: test_env, workdir: tests_build_dir, suite: ['unit', 'portability'], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-ctrlserver',
+  files('test-ctrlserver.c', '../libxmms/ctrlproto.c', '../xmms/control_server.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args + have_config,
+  install: false,
+)
+test(
+  'test-ctrlserver', test_runner,
+  args: ['--', tests_build_dir / 'test-ctrlserver'],
+  env: test_env, workdir: tests_build_dir, suite: ['integration'], depends: [exe], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-ctrlserver-vis',
+  files('test-ctrlserver-vis.c', '../libxmms/ctrlproto.c', '../xmms/control_server.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args + have_config,
+  install: false,
+)
+test(
+  'test-ctrlserver-vis', test_runner,
+  args: ['--', tests_build_dir / 'test-ctrlserver-vis'],
+  env: test_env, workdir: tests_build_dir, suite: ['integration'], depends: [exe], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-ctrlserver-registry',
+  files('test-ctrlserver-registry.c', '../libxmms/ctrlproto.c', '../xmms/control_server.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args + have_config,
+  install: false,
+)
+test(
+  'test-ctrlserver-registry', test_runner,
+  args: ['--', tests_build_dir / 'test-ctrlserver-registry'],
+  env: test_env, workdir: tests_build_dir, suite: ['integration'], depends: [exe], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-vis-frame',
+  files('test-vis-frame.c', '../xmms/vis_frame.c', '../xmms/fft.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + m_deps,
+  c_args: test_common_c_args + have_config,
+  install: false,
+)
+test(
+  'test-vis-frame', test_runner,
+  args: ['--', tests_build_dir / 'test-vis-frame'],
+  env: test_env, workdir: tests_build_dir, suite: ['unit', 'smoke'], depends: [exe], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-ctrlsocket-address',
+  files(
+    'test-ctrlsocket-address.c',
+    '../libxmms/ctrlproto.c',
+    '../libxmms/xmmsctrl.c',
+    '../libxmms/xmmsctrl_commands.c',
+    '../libxmms/xmmsctrl_internal.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [threads_dep] + m_deps,
+  c_args: test_common_c_args + have_config,
+  install: false,
+)
+test(
+  'test-ctrlsocket-address', test_runner,
+  args: ['--', tests_build_dir / 'test-ctrlsocket-address'],
+  env: test_env, workdir: tests_build_dir, suite: ['integration', 'smoke'], depends: [exe], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-visclient',
+  files(
+    'test-visclient.c',
+    'test-vis-server.c',
+    '../vis/frame_poll.c',
+    '../libxmms/ctrlproto.c',
+    '../libxmms/xmmsctrl.c',
+    '../libxmms/xmmsctrl_commands.c',
+    '../libxmms/xmmsctrl_internal.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [threads_dep] + m_deps,
+  c_args: test_common_c_args + have_config,
+  install: false,
+)
+test(
+  'test-visclient', test_runner,
+  args: ['--', tests_build_dir / 'test-visclient'],
+  env: test_env, workdir: tests_build_dir, suite: ['integration'], depends: [exe], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-vis-host-plugin',
+  files(
+    'test-vis-host-plugin.c',
+    '../vis/vis_host.c',
+    '../libxmms/visclient.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [gmodule_dep],
+  c_args: test_common_c_args + have_config + [
+    '-DVIS_FIXTURE="' + (tests_build_dir / 'fixture-vis-client.so') + '"',
+    '-DVIS_INVALID_FIXTURE="' + (tests_build_dir / 'fixture-vis-client-invalid.so') + '"',
+    '-DVIS_NOSYM_FIXTURE="' + (tests_build_dir / 'fixture-vis-client-nosym.so') + '"',
+  ],
+  install: false,
+)
+test(
+  'test-vis-host-plugin', test_runner,
+  args: ['--', tests_build_dir / 'test-vis-host-plugin'],
+  env: test_env, workdir: tests_build_dir, suite: ['plugins', 'unit'],
+  depends: [exe, fixture_vis_client, fixture_vis_client_invalid, fixture_vis_client_nosym],
+  timeout: test_timeout,
+)
+
+exe = executable(
+  'test-vis-host-plugins',
+  files(
+    'test-vis-host-plugins.c',
+    '../xmms/vis_host_plugins.c',
+    '../libxmms/visclient.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [gmodule_dep],
+  c_args: test_common_c_args + have_config + [
+    '-DBUILD_PLUGIN_DIR="' + vis_scan_dir + '"',
+    '-DDEV_PLUGIN_DIR="' + (vis_scan_dir / 'plugins') + '"',
+    '-DPLUGIN_DIR="/nonexistent"',
+    '-DSCAN_FIXTURE="' + (vis_scan_dir / 'home' / '.libs' / 'libhome.so') + '"',
+    '-DSCAN_SYSTEM_DIR="' + (vis_scan_dir / 'system') + '"',
+  ],
+  install: false,
+)
+test(
+  'test-vis-host-plugins', test_runner,
+  args: ['--', tests_build_dir / 'test-vis-host-plugins'],
+  env: test_env, workdir: tests_build_dir, suite: ['plugins', 'unit'],
+  depends: [exe, vis_scan_layout], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-vis-host-plugins-empty',
+  files(
+    'test-vis-host-plugins-empty.c',
+    '../xmms/vis_host_plugins.c',
+    '../libxmms/visclient.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [gmodule_dep],
+  c_args: test_common_c_args + have_config + [
+    '-DBUILD_PLUGIN_DIR="' + vis_scan_empty_dir + '"',
+    '-DDEV_PLUGIN_DIR="' + (vis_scan_empty_dir / 'plugins') + '"',
+    '-DPLUGIN_DIR="/nonexistent"',
+  ],
+  install: false,
+)
+test(
+  'test-vis-host-plugins-empty', test_runner,
+  args: ['--', tests_build_dir / 'test-vis-host-plugins-empty'],
+  env: test_env, workdir: tests_build_dir, suite: ['plugins', 'unit'],
+  depends: [exe, vis_scan_empty], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-vis-host-lifecycle',
+  files(
+    'test-vis-host-lifecycle.c',
+    '../xmms/vis_host_lifecycle.c',
+    '../libxmms/configfile.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args + have_config + [
+    '-DXMMS_VIS_BUILD_PATH="' + vis_binary + '"',
+  ],
+  install: false,
+)
+test(
+  'test-vis-host-lifecycle', test_runner,
+  args: ['--', tests_build_dir / 'test-vis-host-lifecycle'],
+  env: test_env, workdir: tests_build_dir, suite: ['plugins', 'integration'], depends: [exe], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-vis-host-restore',
+  files(
+    'test-vis-host-restore.c',
+    '../xmms/vis_host_lifecycle.c',
+    '../libxmms/configfile.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args + have_config + [
+    '-DXMMS_VIS_BUILD_PATH="' + vis_binary + '"',
+  ],
+  install: false,
+)
+test(
+  'test-vis-host-restore', test_runner,
+  args: ['--', tests_build_dir / 'test-vis-host-restore'],
+  env: test_env, workdir: tests_build_dir, suite: ['plugins', 'integration'], depends: [exe], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-vis-launch',
+  files(
+    'test-vis-launch.c',
+    'test-vis-server.c',
+    'test-spawn-common.c',
+    'test-x11-capture.c',
+    '../libxmms/ctrlproto.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [x11_dep] + xtst_deps + [threads_dep] + m_deps,
+  c_args: test_common_c_args + have_config + [
+    '-DVIS_BINARY="' + vis_binary + '"',
+    '-DVIS_FIXTURE="' + (tests_build_dir / 'fixture-vis-client.so') + '"',
+  ],
+  install: false,
+)
+test(
+  'test-vis-launch', test_runner,
+  args: ['--', tests_build_dir / 'test-vis-launch'],
+  env: test_env, workdir: tests_build_dir, suite: ['plugins', 'ui', 'integration', 'pixel'],
+  depends: [exe, xmms_vis, fixture_vis_client], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-vis-host-toggle',
+  files(
+    'test-vis-host-toggle.c',
+    'test-vis-server.c',
+    'test-spawn-common.c',
+    'test-x11-capture.c',
+    '../xmms/vis_host_lifecycle.c',
+    '../libxmms/configfile.c',
+    '../libxmms/ctrlproto.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [x11_dep] + xtst_deps + [threads_dep] + m_deps,
+  c_args: test_common_c_args + have_config + [
+    '-DXMMS_VIS_BUILD_PATH="' + vis_binary + '"',
+  ],
+  install: false,
+)
+test(
+  'test-vis-host-toggle', test_runner,
+  args: ['--', tests_build_dir / 'test-vis-host-toggle'],
+  env: test_env, workdir: tests_build_dir, suite: ['plugins', 'ui', 'integration'],
+  depends: [exe, xmms_vis, vis_scan_layout], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-vis-host-early-exit',
+  files(
+    'test-vis-host-early-exit.c',
+    '../xmms/vis_host_lifecycle.c',
+    '../libxmms/configfile.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args + have_config + [
+    '-DXMMS_VIS_BUILD_PATH="' + vis_binary + '"',
+  ],
+  install: false,
+)
+test(
+  'test-vis-host-early-exit', test_runner,
+  args: ['--', tests_build_dir / 'test-vis-host-early-exit'],
+  env: test_env, workdir: tests_build_dir, suite: ['plugins', 'integration'], depends: [exe], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-vis-keep-awake',
+  files(
+    'test-vis-keep-awake.c',
+    'vis-mock-service.c',
+    '../vis/vis_keep_awake.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [gio_dep],
+  c_args: test_common_c_args + have_config,
+  install: false,
+)
+test(
+  'test-vis-keep-awake', test_runner,
+  args: ['--', tests_build_dir / 'test-vis-keep-awake'],
+  env: test_env, workdir: tests_build_dir, suite: ['integration'], depends: [exe], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-vis-opengl',
+  files(
+    'test-vis-opengl.c',
+    'test-vis-server.c',
+    'test-spawn-common.c',
+    'test-x11-capture.c',
+    '../libxmms/ctrlproto.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [x11_dep] + xtst_deps + [threads_dep] + m_deps,
+  c_args: test_common_c_args + have_config + [
+    '-DVIS_BINARY="' + vis_binary + '"',
+    '-DVIS_OPENGL_MODULE="' + opengl_vis_module + '"',
+  ],
+  install: false,
+)
+test(
+  'test-vis-opengl', test_runner,
+  args: [
+    '--require', opengl_vis_module,
+    '--skip-message', 'test-vis-opengl: SKIP (EGL visualizer not built)',
+    '--', tests_build_dir / 'test-vis-opengl',
+  ],
+  env: test_env, workdir: tests_build_dir, suite: ['plugins', 'ui', 'pixel'],
+  depends: [exe, xmms_vis] + test_depends_opengl_vis, timeout: test_timeout,
+)
+
+test(
+  'test-vis-opengl-isolation', test_runner,
+  args: [
+    '--', 'sh', '-c',
+    '''srcdir=$1
+plugin=$2
+! grep -R -E 'glX|GL/glx\\.h|X11/|Xlib\\.h|XF86VidMode|MESA_GLX_FX' "$srcdir/vis/plugins/opengl_spectrum" --include='*.c' --include='*.h' || exit 1
+if [ -f "$plugin" ]; then
+  nm -D --defined-only "$plugin" | grep -q ' get_vplugin_info$' || {
+    echo "in-process OpenGL plugin is missing get_vplugin_info" >&2
+    exit 1
+  }
+fi''',
+    'test-vis-opengl-isolation', source_root, opengl_module,
+  ],
+  env: test_env, workdir: tests_build_dir, suite: ['plugins', 'portability'],
+  depends: test_depends_opengl, timeout: test_timeout,
+)
+
+if gl_dep.found()
+  exe = executable(
+    'test-opengl-resize',
+    files(
+      'test-opengl-resize.c',
+      'test-spawn-common.c',
+      'test-x11-capture.c',
+    ),
+    include_directories: test_include_dirs,
+    dependencies: common_deps + [x11_dep] + xtst_deps + gl_test_deps + [gmodule_dep] + m_deps + [threads_dep],
+    c_args: test_common_c_args + [
+      '-DOPENGL_PLUGIN_PATH="' + opengl_module + '"',
+    ],
+    link_args: [
+      '-Wl,--export-dynamic',
+      '-Wl,--no-as-needed',
+      '-L' + (build_root / 'libxmms'),
+      '-lxmms',
+    ],
+    link_with: [libxmms],
+    install: false,
+  )
+  test(
+    'test-opengl-resize', test_runner,
+    args: [
+      '--require', opengl_module,
+      '--skip-message', 'test-opengl-resize: SKIP (in-process OpenGL plugin not built)',
+      '--', tests_build_dir / 'test-opengl-resize',
+    ],
+    env: test_env, workdir: tests_build_dir, suite: ['plugins', 'ui', 'pixel'],
+    depends: [exe] + test_depends_opengl, timeout: test_timeout,
+  )
+else
+  test(
+    'test-opengl-resize', test_runner,
+    args: ['--skip', 'test-opengl-resize: SKIP (GL library not available)'],
+    env: test_env, workdir: tests_build_dir, suite: ['plugins', 'ui', 'pixel'], timeout: test_timeout,
+  )
+endif
+
+test(
+  'test-opengl-quit', test_runner,
+  args: [
+    '--xvfb',
+    '--require', opengl_module,
+    '--skip-message', 'test-opengl-quit: SKIP (in-process OpenGL plugin not built)',
+    '--', tests_source_dir / 'test-opengl-quit.sh', build_root,
+  ],
+  env: test_env, workdir: tests_build_dir, suite: ['plugins', 'ui', 'integration'],
+  depends: [xmms_classic] + test_depends_opengl, timeout: test_timeout,
+)
+
+exe = executable(
+  'test-christmas-tree-gltf',
+  files(
+    'test-christmas-tree-gltf.c',
+    '../vis/plugins/christmas_santa_dj/gltf_loader.c',
+  ),
+  include_directories: test_include_dirs + [
+    include_directories('../vis/plugins/christmas_santa_dj'),
+    include_directories('../vis/plugins/christmas_santa_dj/third_party/cglm/include'),
+    include_directories('../vis/plugins/christmas_santa_dj/third_party/cgltf'),
+  ],
+  dependencies: common_deps + m_deps,
+  c_args: test_common_c_args + [
+    '-DMODEL_PATH="' + (source_root / 'vis' / 'plugins' / 'christmas_santa_dj' / 'assets' / 'christmas_santa_dj.glb') + '"',
+  ],
+  install: false,
+)
+test(
+  'test-christmas-tree-gltf', test_runner,
+  args: ['--', tests_build_dir / 'test-christmas-tree-gltf'],
+  env: test_env, workdir: tests_build_dir, suite: ['unit'], depends: [exe], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-christmas-tree-effects',
+  files(
+    'test-christmas-tree-effects.c',
+    '../vis/plugins/christmas_santa_dj/gltf_loader.c',
+    '../vis/plugins/christmas_santa_dj/audio_analysis.c',
+    '../vis/plugins/christmas_santa_dj/scene_effects.c',
+  ),
+  include_directories: test_include_dirs + [
+    include_directories('../vis/plugins/christmas_santa_dj'),
+    include_directories('../vis/plugins/christmas_santa_dj/third_party/cglm/include'),
+    include_directories('../vis/plugins/christmas_santa_dj/third_party/cgltf'),
+  ],
+  dependencies: common_deps + m_deps,
+  c_args: test_common_c_args + [
+    '-DMODEL_PATH="' + (source_root / 'vis' / 'plugins' / 'christmas_santa_dj' / 'assets' / 'christmas_santa_dj.glb') + '"',
+  ],
+  install: false,
+)
+test(
+  'test-christmas-tree-effects', test_runner,
+  args: ['--', tests_build_dir / 'test-christmas-tree-effects'],
+  env: test_env, workdir: tests_build_dir, suite: ['unit'], depends: [exe], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-christmas-tree-audio',
+  files(
+    'test-christmas-tree-audio.c',
+    '../vis/plugins/christmas_santa_dj/audio_analysis.c',
+  ),
+  include_directories: test_include_dirs + [
+    include_directories('../vis/plugins/christmas_santa_dj'),
+  ],
+  dependencies: common_deps + m_deps,
+  c_args: test_common_c_args,
+  install: false,
+)
+test(
+  'test-christmas-tree-audio', test_runner,
+  args: ['--', tests_build_dir / 'test-christmas-tree-audio'],
+  env: test_env, workdir: tests_build_dir, suite: ['unit'], depends: [exe], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-christmas-tree-fallback',
+  files(
+    'test-christmas-tree-fallback.c',
+    '../vis/plugins/christmas_santa_dj/placeholder.c',
+    '../vis/plugins/christmas_santa_dj/audio_analysis.c',
+    '../libxmms/visclient.c',
+  ),
+  include_directories: test_include_dirs + [
+    include_directories('../vis/plugins/christmas_santa_dj'),
+  ],
+  dependencies: common_deps + [gmodule_dep] + m_deps,
+  c_args: test_common_c_args + [
+    '-DVIS_CHRISTMAS_TREE_MODULE="' + santa_module + '"',
+  ],
+  link_args: [
+    '-Wl,--push-state,--no-as-needed',
+    '-lpangocairo-1.0',
+    '-Wl,--pop-state',
+  ],
+  install: false,
+)
+test(
+  'test-christmas-tree-fallback', test_runner,
+  args: [
+    '--require', santa_module,
+    '--skip-message', 'test-christmas-tree-fallback: SKIP (Santa DJ visualizer not built)',
+    '--', tests_build_dir / 'test-christmas-tree-fallback',
+  ],
+  env: test_env, workdir: tests_build_dir, suite: ['plugins', 'pixel'],
+  depends: [exe] + test_depends_santa, timeout: test_timeout,
+)
+
+exe = executable(
+  'test-vis-christmas-tree',
+  files(
+    'test-vis-christmas-tree.c',
+    'test-vis-server.c',
+    'test-spawn-common.c',
+    'test-x11-capture.c',
+    '../libxmms/ctrlproto.c',
+    '../libxmms/visclient.c',
+    '../xmms/vis_host_plugins.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [gmodule_dep, x11_dep] + xtst_deps + [threads_dep] + m_deps,
+  c_args: test_common_c_args + have_config + [
+    '-DBUILD_PLUGIN_DIR="' + build_root + '"',
+    '-DPLUGIN_DIR="/nonexistent"',
+    '-DVIS_BINARY="' + vis_binary + '"',
+    '-DVIS_CHRISTMAS_TREE_MODULE="' + santa_module + '"',
+  ],
+  install: false,
+)
+test(
+  'test-vis-christmas-tree', test_runner,
+  args: [
+    '--require', santa_module,
+    '--skip-message', 'test-vis-christmas-tree: SKIP (Santa DJ visualizer not built)',
+    '--', tests_build_dir / 'test-vis-christmas-tree',
+  ],
+  env: test_env, workdir: tests_build_dir, suite: ['plugins', 'ui', 'pixel', 'integration'],
+  depends: [exe, xmms_vis] + test_depends_santa, timeout: 300,
+)
+
+exe = executable(
+  'test-vis-christmas-tree-fallback',
+  files(
+    'test-vis-christmas-tree-fallback.c',
+    'test-vis-server.c',
+    'test-spawn-common.c',
+    'test-x11-capture.c',
+    '../libxmms/ctrlproto.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [x11_dep] + xtst_deps + [threads_dep] + m_deps,
+  c_args: test_common_c_args + have_config + [
+    '-DVIS_BINARY="' + vis_binary + '"',
+    '-DVIS_CHRISTMAS_TREE_MODULE="' + santa_module + '"',
+  ],
+  install: false,
+)
+test(
+  'test-vis-christmas-tree-fallback', test_runner,
+  args: [
+    '--require', santa_module,
+    '--skip-message', 'test-vis-christmas-tree-fallback: SKIP (Santa DJ visualizer not built)',
+    '--', tests_build_dir / 'test-vis-christmas-tree-fallback',
+  ],
+  env: test_env, workdir: tests_build_dir, suite: ['plugins', 'ui', 'pixel'],
+  depends: [exe, xmms_vis] + test_depends_santa, timeout: test_timeout,
+)
+
+test(
+  'test-vis-christmas-tree-isolation', test_runner,
+  args: [
+    '--', 'sh', '-c',
+    '''srcdir=$1
+plugin=$2
+! grep -R -E 'glX|GL/glx\\.h|X11/|Xlib\\.h|XF86VidMode|MESA_GLX_FX' --exclude-dir=third_party "$srcdir/vis/plugins/christmas_santa_dj" --include='*.c' --include='*.h' || exit 1
+if [ -f "$plugin" ]; then
+  if nm -D --undefined-only "$plugin" | grep -E ' (glX|XOpenDisplay|Xrm|XCreate)' >/dev/null; then
+    echo "Santa DJ module references X11/GLX symbols" >&2
+    exit 1
+  fi
+fi''',
+    'test-vis-christmas-tree-isolation', source_root, santa_module,
+  ],
+  env: test_env, workdir: tests_build_dir, suite: ['plugins', 'portability'],
+  depends: test_depends_santa, timeout: test_timeout,
+)
+
+exe = executable(
+  'test-vis-christmas-dialogs',
+  files('test-vis-christmas-dialogs.c', '../libxmms/visclient.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [gmodule_dep],
+  c_args: test_common_c_args + have_config + [
+    '-DVIS_CHRISTMAS_TREE_MODULE="' + santa_module + '"',
+  ],
+  install: false,
+)
+test(
+  'test-vis-christmas-dialogs', test_runner,
+  args: [
+    '--xvfb',
+    '--require', santa_module,
+    '--skip-message', 'test-vis-christmas-dialogs: SKIP (Santa DJ visualizer not built)',
+    '--', tests_build_dir / 'test-vis-christmas-dialogs',
+  ],
+  env: test_env, workdir: tests_build_dir, suite: ['plugins', 'ui'],
+  depends: [exe] + test_depends_santa, timeout: test_timeout,
+)
+
+exe = executable(
+  'test-vis-app-icon',
+  files(
+    'test-vis-app-icon.c',
+    'test-vis-server.c',
+    'test-spawn-common.c',
+    '../libxmms/ctrlproto.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [x11_dep] + xtst_deps + [threads_dep] + m_deps,
+  c_args: test_common_c_args + have_config + [
+    '-DVIS_BINARY="' + vis_binary + '"',
+    '-DVIS_CHRISTMAS_TREE_MODULE="' + santa_module + '"',
+  ],
+  install: false,
+)
+test(
+  'test-vis-app-icon', test_runner,
+  args: [
+    '--require', santa_module,
+    '--skip-message', 'test-vis-app-icon: SKIP (Santa DJ visualizer not built)',
+    '--', tests_build_dir / 'test-vis-app-icon',
+  ],
+  env: test_env, workdir: tests_build_dir, suite: ['plugins', 'ui', 'pixel'],
+  depends: [exe, xmms_vis] + test_depends_santa, timeout: test_timeout,
+)
+
+exe = executable(
+  'test-app-icon',
+  files('test-app-icon.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [x11_dep],
+  c_args: test_common_c_args + ['-DXMMS_BINARY="' + xmms_binary + '"'],
+  install: false,
+)
+test(
+  'test-app-icon', test_runner,
+  args: ['--', tests_build_dir / 'test-app-icon'],
+  env: test_env, workdir: tests_build_dir, suite: ['ui', 'pixel', 'integration'],
+  depends: [exe, xmms_classic], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-golden-parity',
+  files(
+    'test-golden-parity.c',
+    'test-golden-capture.c',
+    'test-spawn-common.c',
+    'test-x11-capture.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [x11_dep] + xtst_deps,
+  c_args: test_common_c_args + [
+    '-DXMMS_BINARY="' + xmms_binary + '"',
+    '-DGOLDEN_BASELINE_DIR="' + baseline_dir + '"',
+  ],
+  install: false,
+)
+test(
+  'test-golden-parity', test_runner,
+  args: ['--', tests_build_dir / 'test-golden-parity'],
+  env: test_env, workdir: tests_build_dir, suite: ['pixel', 'ui', 'integration'],
+  depends: [exe, xmms_classic], timeout: 300,
+)
+
+exe = executable(
+  'test-hidpi-startup',
+  files('test-hidpi-startup.c', 'test-spawn-common.c', 'test-x11-capture.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [x11_dep] + xtst_deps,
+  c_args: test_common_c_args + ['-DXMMS_BINARY="' + xmms_binary + '"'],
+  install: false,
+)
+test(
+  'test-hidpi-startup', test_runner,
+  args: ['--', tests_build_dir / 'test-hidpi-startup'],
+  env: test_env, workdir: tests_build_dir, suite: ['ui', 'integration'],
+  depends: [exe, xmms_classic], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-skinnedwin-layout',
+  files('test-skinnedwin-layout.c', 'test-spawn-common.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [x11_dep, xext_dep] + xtst_deps,
+  c_args: test_common_c_args + ['-DXMMS_BINARY="' + xmms_binary + '"'],
+  install: false,
+)
+test(
+  'test-skinnedwin-layout', test_runner,
+  args: ['--', tests_build_dir / 'test-skinnedwin-layout'],
+  env: test_env, workdir: tests_build_dir, suite: ['ui', 'integration'],
+  depends: [exe, xmms_classic], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-dock-resnap',
+  files('test-dock-resnap.c', 'test-spawn-common.c', 'test-x11-capture.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [x11_dep] + xtst_deps,
+  c_args: test_common_c_args + ['-DXMMS_BINARY="' + xmms_binary + '"'],
+  install: false,
+)
+test(
+  'test-dock-resnap', test_runner,
+  args: ['--', tests_build_dir / 'test-dock-resnap'],
+  env: test_env, workdir: tests_build_dir, suite: ['ui', 'integration'],
+  depends: [exe, xmms_classic], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-playlist-wheel',
+  files('test-playlist-wheel.c', 'test-spawn-common.c', 'test-x11-capture.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [x11_dep] + xtst_deps,
+  c_args: test_common_c_args + ['-DXMMS_BINARY="' + xmms_binary + '"'],
+  install: false,
+)
+test(
+  'test-playlist-wheel', test_runner,
+  args: ['--', tests_build_dir / 'test-playlist-wheel'],
+  env: test_env, workdir: tests_build_dir, suite: ['ui', 'pixel', 'integration'],
+  depends: [exe, xmms_classic], timeout: test_timeout, is_parallel: false,
+)
+
+exe = executable(
+  'test-bitmap-font',
+  files('test-bitmap-font.c', '../xmms/bitmapfont.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [zlib_dep, x11_dep] + m_deps,
+  c_args: test_common_c_args,
+  install: false,
+)
+test(
+  'test-bitmap-font', test_runner,
+  args: ['--xvfb', '--', tests_build_dir / 'test-bitmap-font'],
+  env: test_env, workdir: tests_build_dir, suite: ['unit', 'ui'], depends: [exe], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-playlist-font-scale',
+  files(
+    'test-playlist-font-scale.c',
+    '../xmms/playlist_list.c',
+    '../xmms/playlist.c',
+    '../xmms/playlist_load.c',
+    '../xmms/playlist_sort.c',
+    '../xmms/playlist_playback.c',
+    '../xmms/playlist_api.c',
+    '../xmms/util_font.c',
+    '../xmms/util_text.c',
+    '../xmms/bitmapfont.c',
+    '../libxmms/charset.c',
+    '../xmms/util_config.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [zlib_dep, x11_dep] + m_deps,
+  c_args: test_common_c_args + ffs_args,
+  link_args: gc_args,
+  install: false,
+)
+test(
+  'test-playlist-font-scale', test_runner,
+  args: ['--', tests_build_dir / 'test-playlist-font-scale'],
+  env: test_env, workdir: tests_build_dir, suite: ['unit', 'ui'], depends: [exe], timeout: test_timeout,
+)
+
+# Popup, menu, and dialog tests.
+exe = executable(
+  'test-popup-position',
+  files('test-popup-position.c', 'mini-wm.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [x11_dep],
+  c_args: test_common_c_args,
+  link_with: [menu_objects],
+  install: false,
+)
+test(
+  'test-popup-position', test_runner,
+  args: ['--xvfb', '--', tests_build_dir / 'test-popup-position'],
+  env: test_env, workdir: tests_build_dir, suite: ['ui'], depends: [exe], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-menu-popup',
+  files('test-menu-popup.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [x11_dep],
+  c_args: test_common_c_args,
+  link_with: [menu_objects],
+  install: false,
+)
+test(
+  'test-menu-popup', test_runner,
+  args: ['--xvfb', '--', tests_build_dir / 'test-menu-popup'],
+  env: test_env, workdir: tests_build_dir, suite: ['ui'], depends: [exe], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-menu-flyout',
+  files('test-menu-flyout.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [x11_dep],
+  c_args: test_common_c_args,
+  link_with: [menu_objects],
+  install: false,
+)
+test(
+  'test-menu-flyout', test_runner,
+  args: ['--xvfb', '--', tests_build_dir / 'test-menu-flyout'],
+  env: test_env, workdir: tests_build_dir, suite: ['ui'], depends: [exe], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-menu-flyout-edge',
+  files('test-menu-flyout-edge.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [x11_dep] + xtst_deps,
+  c_args: test_common_c_args,
+  link_with: [menu_objects],
+  install: false,
+)
+test(
+  'test-menu-flyout-edge', test_runner,
+  args: ['--xvfb', '--', tests_build_dir / 'test-menu-flyout-edge'],
+  env: test_env, workdir: tests_build_dir, suite: ['ui'], depends: [exe], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-popup-interaction',
+  files('test-popup-interaction.c', 'test-spawn-common.c', 'test-x11-capture.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [x11_dep] + xtst_deps,
+  c_args: test_common_c_args + ffs_args,
+  link_args: gc_args,
+  install: false,
+)
+test(
+  'test-popup-interaction', test_runner,
+  args: ['--', tests_build_dir / 'test-popup-interaction'],
+  env: test_env, workdir: tests_build_dir, suite: ['ui', 'pixel', 'integration'],
+  depends: [exe, mini_wm, xmms_classic], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-save-dialog',
+  files('test-save-dialog.c', 'test-spawn-common.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [x11_dep] + xtst_deps,
+  c_args: test_common_c_args + ffs_args,
+  link_args: gc_args,
+  install: false,
+)
+test(
+  'test-save-dialog', test_runner,
+  args: ['--', tests_build_dir / 'test-save-dialog'],
+  env: test_env, workdir: tests_build_dir, suite: ['ui', 'integration'],
+  depends: [exe, mini_wm, xmms_classic], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-menu-declaration',
+  files('test-menu-declaration.c', '../xmms/mainwin_menu_table.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args,
+  install: false,
+)
+test(
+  'test-menu-declaration', test_runner,
+  args: ['--', tests_build_dir / 'test-menu-declaration'],
+  env: test_env, workdir: tests_build_dir, suite: ['unit', 'ui'], depends: [exe], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-keyboard-shortcuts',
+  files('test-keyboard-shortcuts.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [x11_dep] + xtst_deps,
+  c_args: test_common_c_args + ['-DXMMS_BINARY="' + xmms_binary + '"'],
+  install: false,
+)
+test(
+  'test-keyboard-shortcuts', test_runner,
+  args: ['--xvfb', '--', tests_build_dir / 'test-keyboard-shortcuts'],
+  env: test_env, workdir: tests_build_dir, suite: ['ui', 'integration'],
+  depends: [exe, xmms_classic], timeout: test_timeout,
+)
+
+# Plugin discovery and audio tests.
+exe = executable(
+  'test-pluginenum',
+  files('test-pluginenum.c', '../xmms/pluginenum.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [gmodule_dep],
+  c_args: test_common_c_args + ffs_args + [
+    '-DBUILD_PLUGIN_DIR="' + test_plugins_dir + '"',
+    '-DDEV_PLUGIN_DIR="' + (test_plugins_dir / 'plugins') + '"',
+    '-DPLUGIN_DIR="/nonexistent"',
+    '-DPLUGINSUBS="Output","Input"',
+  ],
+  link_args: gc_args,
+  install: false,
+)
+test(
+  'test-pluginenum', test_runner,
+  args: ['--', tests_build_dir / 'test-pluginenum'],
+  env: test_env, workdir: tests_build_dir, suite: ['plugins', 'unit', 'integration'],
+  depends: [exe, test_plugins_layout], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-outputplugin',
+  files('test-outputplugin.c', '../xmms/outputplugin.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args + [
+    '-DBUILD_PLUGIN_DIR="' + outputplugin_plugins_dir + '"',
+    '-DDEV_PLUGIN_DIR="' + (outputplugin_plugins_dir / 'plugins') + '"',
+    '-DPLUGIN_DIR="/nonexistent"',
+  ],
+  install: false,
+)
+test(
+  'test-outputplugin', test_runner,
+  args: ['--', tests_build_dir / 'test-outputplugin'],
+  env: test_env, workdir: tests_build_dir, suite: ['plugins', 'unit'],
+  depends: [exe, outputplugin_plugins_layout], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-output-pacing',
+  files('test-output-pacing.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + dl_deps,
+  c_args: test_common_c_args,
+  link_args: [
+    '-Wl,--export-dynamic',
+    '-Wl,--no-as-needed',
+    '-L' + (build_root / 'libxmms'),
+    '-lxmms',
+  ],
+  link_with: [libxmms],
+  install: false,
+)
+test(
+  'test-output-pacing', test_runner,
+  args: [
+    '--require', alsa_module,
+    '--skip-message', 'test-output-pacing: SKIP (ALSA output plugin not built)',
+    '--', tests_build_dir / 'test-output-pacing', alsa_module,
+  ],
+  env: test_env, workdir: tests_build_dir, suite: ['audio', 'plugins'],
+  depends: [exe] + test_depends_alsa, timeout: test_timeout,
+)
+
+if alsa_dep.found()
+  alsa_include = alsa_dep.partial_dependency(compile_args: true, includes: true)
+  exe = executable(
+    'test-alsa-volume',
+    files('test-alsa-volume.c', '../Output/alsa/mixer.c'),
+    include_directories: test_include_dirs + [include_directories('../Output/core')],
+    dependencies: common_deps + [alsa_dep, threads_dep] + m_deps,
+    c_args: test_common_c_args + ffs_args,
+    link_args: gc_args,
+    install: false,
+  )
+  test(
+    'test-alsa-volume', test_runner,
+    args: ['--', tests_build_dir / 'test-alsa-volume'],
+    env: test_env, workdir: tests_build_dir, suite: ['audio', 'unit'], depends: [exe], timeout: test_timeout,
+  )
+
+  exe = executable(
+    'test-alsa-mixer-probe',
+    files('test-alsa-mixer-probe.c', '../Output/alsa/mixer.c'),
+    include_directories: test_include_dirs,
+    dependencies: common_deps + [alsa_include, threads_dep] + m_deps,
+    c_args: test_common_c_args,
+    install: false,
+  )
+  test(
+    'test-alsa-mixer-probe', test_runner,
+    args: [
+      '--', 'sh', '-c',
+      '''set -e
+for path in /alsa-mixer-probe/missing-element /alsa-mixer-probe/reprobes-after-config-change /alsa-mixer-probe/keeps-hardware-volume /alsa-mixer-probe/falls-back-to-master
+do
+  "$1" -p "$path"
+done''',
+      'test-alsa-mixer-probe', tests_build_dir / 'test-alsa-mixer-probe',
+    ],
+    env: test_env, workdir: tests_build_dir, suite: ['audio', 'unit'], depends: [exe], timeout: test_timeout,
+  )
+else
+  test(
+    'test-alsa-volume', test_runner,
+    args: ['--skip', 'test-alsa-volume: SKIP (ALSA development files not available)'],
+    env: test_env, workdir: tests_build_dir, suite: ['audio', 'unit'], timeout: test_timeout,
+  )
+  test(
+    'test-alsa-mixer-probe', test_runner,
+    args: ['--skip', 'test-alsa-mixer-probe: SKIP (ALSA development files not available)'],
+    env: test_env, workdir: tests_build_dir, suite: ['audio', 'unit'], timeout: test_timeout,
+  )
+endif
+
+exe = executable(
+  'test-mpg123-file-duration',
+  files(
+    'test-mpg123-file-duration.c',
+    '../Input/mpg123/mpg123.c',
+    '../Input/mpg123/common.c',
+    '../Input/mpg123/dxhead.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [threads_dep] + m_deps,
+  c_args: test_common_c_args + ffs_args,
+  link_args: gc_args,
+  install: false,
+)
+test(
+  'test-mpg123-file-duration', test_runner,
+  args: ['--', tests_build_dir / 'test-mpg123-file-duration'],
+  env: test_env, workdir: tests_build_dir, suite: ['audio', 'unit'], depends: [exe], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-mpg123-fileinfo',
+  files(
+    'test-mpg123-fileinfo.c',
+    '../Input/mpg123/id3v2-write.c',
+    '../Input/mpg123/mpg123.c',
+    '../Input/mpg123/id3.c',
+    '../Input/mpg123/id3_frame.c',
+    '../Input/mpg123/id3_frame_content.c',
+    '../Input/mpg123/id3_frame_text.c',
+    '../Input/mpg123/id3_frame_url.c',
+    '../Input/mpg123/id3_tag.c',
+    '../Input/mpg123/unicode.c',
+    '../libxmms/charset.c',
+    '../xmms/util_dialog.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [zlib_dep, x11_dep, threads_dep] + m_deps,
+  c_args: test_common_c_args + ffs_args,
+  link_args: gc_args,
+  install: false,
+)
+test(
+  'test-mpg123-fileinfo', test_runner,
+  args: ['--xvfb', '--', tests_build_dir / 'test-mpg123-fileinfo'],
+  env: test_env, workdir: tests_build_dir, suite: ['audio', 'unit', 'ui'], depends: [exe], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-mpg123-stream-position',
+  files('test-mpg123-stream-position.c', '../Input/mpg123/stream-position.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args,
+  install: false,
+)
+test(
+  'test-mpg123-stream-position', test_runner,
+  args: ['--', tests_build_dir / 'test-mpg123-stream-position'],
+  env: test_env, workdir: tests_build_dir, suite: ['audio', 'unit'], depends: [exe], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-hidpi-scale',
+  files('test-hidpi-scale.c', '../xmms/util_scale.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [x11_dep],
+  c_args: test_common_c_args,
+  install: false,
+)
+test(
+  'test-hidpi-scale', test_runner,
+  args: ['--', tests_build_dir / 'test-hidpi-scale'],
+  env: test_env, workdir: tests_build_dir, suite: ['unit', 'ui'], depends: [exe], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-charset-repair',
+  files('test-charset-repair.c', '../libxmms/charset.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args,
+  install: false,
+)
+test(
+  'test-charset-repair', test_runner,
+  args: ['--', tests_build_dir / 'test-charset-repair'],
+  env: test_env, workdir: tests_build_dir, suite: ['unit', 'smoke'], depends: [exe], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-playlist-model',
+  files(
+    'test-playlist-model.c',
+    '../xmms/playlist.c',
+    '../xmms/playlist_load.c',
+    '../xmms/playlist_sort.c',
+    '../xmms/playlist_playback.c',
+    '../xmms/playlist_api.c',
+    '../libxmms/charset.c',
+    '../xmms/util_config.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args + ffs_args,
+  link_args: gc_args,
+  install: false,
+)
+test(
+  'test-playlist-model', test_runner,
+  args: ['--', tests_build_dir / 'test-playlist-model'],
+  env: test_env, workdir: tests_build_dir, suite: ['unit'], depends: [exe], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-text-filter',
+  files('test-text-filter.c', '../xmms/util_text.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args,
+  install: false,
+)
+test(
+  'test-text-filter', test_runner,
+  args: ['--', tests_build_dir / 'test-text-filter'],
+  env: test_env, workdir: tests_build_dir, suite: ['unit', 'smoke'], depends: [exe], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-jtf-search',
+  files('test-jtf-search.c', '../xmms/jtf_search.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args,
+  install: false,
+)
+test(
+  'test-jtf-search', test_runner,
+  args: ['--', tests_build_dir / 'test-jtf-search'],
+  env: test_env, workdir: tests_build_dir, suite: ['unit', 'smoke'], depends: [exe], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-ctrlproto',
+  files('test-ctrlproto.c', '../libxmms/ctrlproto.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args + have_config,
+  install: false,
+)
+test(
+  'test-ctrlproto', test_runner,
+  args: ['--', tests_build_dir / 'test-ctrlproto'],
+  env: test_env, workdir: tests_build_dir, suite: ['unit', 'smoke'], depends: [exe], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-disk-writer-naming',
+  files('test-disk-writer-naming.c', '../Output/disk_writer/disk_writer_naming.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args,
+  install: false,
+)
+test(
+  'test-disk-writer-naming', test_runner,
+  args: ['--', tests_build_dir / 'test-disk-writer-naming'],
+  env: test_env, workdir: tests_build_dir, suite: ['unit', 'audio'], depends: [exe], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-vis-redraw',
+  files('test-vis-redraw.c', '../xmms/vis.c', '../xmms/svis.c', '../xmms/widget.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [x11_dep, threads_dep] + m_deps,
+  c_args: test_common_c_args + ffs_args,
+  link_args: gc_args,
+  install: false,
+)
+test(
+  'test-vis-redraw', test_runner,
+  args: ['--', tests_build_dir / 'test-vis-redraw'],
+  env: test_env, workdir: tests_build_dir, suite: ['unit', 'ui'], depends: [exe], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-blur-scope-render',
+  files('test-blur-scope-render.c', 'test-spawn-common.c', 'test-x11-capture.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [x11_dep] + xtst_deps + [gmodule_dep] + m_deps + [threads_dep],
+  c_args: test_common_c_args + [
+    '-DBLUR_SCOPE_PLUGIN_PATH="' + blur_scope_module + '"',
+  ],
+  link_args: [
+    '-Wl,--export-dynamic',
+    '-Wl,--no-as-needed',
+    '-L' + (build_root / 'libxmms'),
+    '-lxmms',
+  ],
+  link_with: [libxmms],
+  install: false,
+)
+test(
+  'test-blur-scope-render', test_runner,
+  args: [
+    '--require', blur_scope_module,
+    '--skip-message', 'test-blur-scope-render: SKIP (blur scope plugin not built)',
+    '--', tests_build_dir / 'test-blur-scope-render',
+  ],
+  env: test_env, workdir: tests_build_dir, suite: ['plugins', 'ui', 'pixel'],
+  depends: [exe, blur_scope_stage], timeout: test_timeout,
+)

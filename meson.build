@@ -401,6 +401,7 @@ subdir('prefs')
 subdir('vis')
 subdir('wmxmms')
 subdir('po')
+subdir('tests')
 
 # Desktop resources from packaging/: launcher entries and themed icons.
 install_data(

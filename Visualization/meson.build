@@ -35,7 +35,7 @@ blur_scope_plugin = shared_module(
   install: true,
   install_dir: visualization_plugin_install_dir,
 )
-custom_target(
+blur_scope_stage = custom_target(
   'stage-libbscope',
   input: blur_scope_plugin,
   output: 'stage-libbscope.stamp',
@@ -90,7 +90,7 @@ if have_opengl
     install: true,
     install_dir: visualization_plugin_install_dir,
   )
-  custom_target(
+  opengl_spectrum_stage = custom_target(
     'stage-libogl_spectrum',
     input: opengl_spectrum_plugin,
     output: 'stage-libogl_spectrum.stamp',
