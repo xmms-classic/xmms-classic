@@ -3912,7 +3912,7 @@ fi
 
 # Define the identity of the package.
  PACKAGE=xmms
- VERSION=0.1.8
+ VERSION=0.1.9
 
 
 printf '%s\n' "#define PACKAGE \"$PACKAGE\"" >>confdefs.h

@@ -19,6 +19,31 @@ for XMMS Classic.
 
 ## [Unreleased]
 
+## [0.1.9] - 2026-12-21
+
+### Added
+- Equalizer presets can be organized into named groups. The Load menu shows
+  ungrouped presets and one submenu per group, and the Manage dialog supports
+  creating, renaming, dissolving, and moving presets between groups, including
+  drag and drop. Group support is stored in the preset file without changing
+  how older XMMS versions read it; existing Winamp presets are placed in a
+  Winamp group once.
+- Equalizer Manage now supports renaming, deleting with confirmation, and
+  importing and exporting presets. Save as can target the preset library with
+  a group, an auto preset, or the track and directory preset files used by
+  automatic loading.
+
+### Changed
+- The equalizer preset menu is flat and lists library presets directly, with
+  the active preset checked based on the current curve. Auto-load settings
+  moved to a new Equalizer page in the preferences window, replacing the
+  separate Configure Equalizer window.
+
+### Fixed
+- CDDB titles now preserve degree signs, and the English and Latvian
+  translation catalogs plus source text encoding handling no longer garble
+  non-ASCII characters.
+
 ## [0.1.8] - 2026-12-19
 
 ### Added
