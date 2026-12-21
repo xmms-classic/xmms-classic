@@ -1,7 +1,6 @@
 # Parallel XMMS development
 
-**Design approved for future implementation.** The commands below are proposed.
-Keep following the current [project instructions](../AGENTS.md) until rollout.
+**Adopted.** These commands are current practice; AGENTS.md points to them.
 
 The goal is to work on three features on one Ubuntu desktop without waiting
 for three full builds or letting automated tests disturb manual playback.
