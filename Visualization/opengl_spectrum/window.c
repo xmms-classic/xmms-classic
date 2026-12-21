@@ -8,7 +8,7 @@
 #include <GL/gl.h>
 #include <GL/glx.h>
 #include <pthread.h>
-#ifdef HAVE_SCHED_SETSCHEDULER
+#ifdef HAVE_SCHED_H
 #include <sched.h>
 #endif
 #include <stdlib.h>
@@ -235,11 +235,10 @@ static void *draw_thread_func(void *arg)
 	glEnable(GL_DEPTH_TEST);
 	glDepthFunc(GL_LESS);
 
-#ifdef HAVE_SCHED_SETSCHEDULER
+#if defined(HAVE_SCHED_H) && defined(HAVE_SCHED_SETSCHEDULER)
 	if(xmms_check_realtime_priority())
 	{
-		struct sched_param sparam;
-		sparam.sched_priority = sched_get_priority_max(SCHED_OTHER);
+		struct sched_param sparam = { 0 };
 		pthread_setschedparam(pthread_self(), SCHED_OTHER, &sparam);
 	}
 #endif

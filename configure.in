@@ -420,6 +420,8 @@ AC_CHECK_HEADERS([sched.h])
 AC_CHECK_HEADERS([wchar.h])
 AC_CHECK_HEADERS([fts.h])
 
+AH_TEMPLATE([HAVE_SCHED_SETSCHEDULER],
+            [Define to 1 if you have the 'sched_setscheduler' function.])
 XMMS_FUNC_POSIX([sched_setscheduler])
 
 AC_CHECK_FUNCS([mkdtemp])

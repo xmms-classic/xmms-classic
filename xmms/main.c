@@ -23,6 +23,7 @@
 #include "vis_host_plugins.h"
 #include "libxmms/xmms_paths.h"
 #include "gtktheme.h"
+#include <errno.h>
 
 #define RANDTABLE_SIZE 128
 
@@ -203,9 +204,12 @@ int main(int argc, char **argv)
 	char *filename;
 	const char *sm_client_id;
 	struct cmdlineopt options;
-#if defined(HAVE_SCHED_SETSCHEDULER) && defined(HAVE_SCHED_GET_PRIORITY_MAX)
-	struct sched_param sparam;
-#endif
+
+	if (geteuid() == 0 && setuid(getuid()) != 0)
+	{
+		g_printerr("Cannot drop privileges: %s\n", g_strerror(errno));
+		return 1;
+	}
 
 #ifdef ENABLE_NLS
 	bindtextdomain(PACKAGE, XMMS_LOCALE_DIR);
@@ -234,15 +238,19 @@ int main(int argc, char **argv)
 	read_config();
 	saved_window_scale = cfg.window_scale;
 
-#if defined(HAVE_SCHED_SETSCHEDULER) && defined(HAVE_SCHED_GET_PRIORITY_MAX)
+#if defined(HAVE_SCHED_H) && defined(HAVE_SCHED_SETSCHEDULER) && \
+    defined(HAVE_SCHED_GET_PRIORITY_MAX)
 	if (cfg.use_realtime)
 	{
+		struct sched_param sparam = { 0 };
+
 		sparam.sched_priority = sched_get_priority_max(SCHED_RR);
-		sched_setscheduler(0, SCHED_RR, &sparam);
+		if (sparam.sched_priority == -1 ||
+		    sched_setscheduler(0, SCHED_RR, &sparam) == -1)
+			g_printerr("Cannot enable realtime scheduling: %s\n",
+				   g_strerror(errno));
 	}
 #endif
-	if (geteuid() == 0)
-		setuid(getuid());
 
 	gdk_set_allowed_backends("x11");
 
