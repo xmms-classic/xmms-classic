@@ -12,7 +12,7 @@
 project(
   'xmms-classic',
   'c',
-  version: '0.1.8',
+  version: '0.1.9',
   license: 'GPL-2.0-or-later',
   meson_version: '>= 1.3.2',
   default_options: [
@@ -236,6 +236,7 @@ endif
 prefix = get_option('prefix')
 libdir = prefix / get_option('libdir')
 datadir = prefix / get_option('datadir')
+includedir = prefix / get_option('includedir')
 mandir = prefix / get_option('mandir')
 plugindir = libdir / 'xmms'
 xmms_datadir = datadir / 'xmms'
@@ -444,6 +445,63 @@ install_data(
   wmxmms_man,
   install_dir: get_option('mandir') / 'man1',
 )
+
+# Plugin development kit: xmms-config, pkg-config metadata and the Autoconf
+# macro (xmms-config.in, xmms-classic.pc.in, xmms.m4).
+pkg_config = find_program('pkg-config')
+gtk_cflags = run_command(
+  pkg_config, '--cflags', 'gtk4 >= 4.10', check: true,
+).stdout().strip()
+gtk_libs = run_command(
+  pkg_config, '--libs', 'gtk4 >= 4.10', check: true,
+).stdout().strip()
+
+conf_xmms_config = configuration_data()
+conf_xmms_config.set('prefix', prefix)
+conf_xmms_config.set('exec_prefix', '${prefix}')
+conf_xmms_config.set('datarootdir', '${prefix}/' + get_option('datadir'))
+conf_xmms_config.set('datadir', '${datarootdir}')
+conf_xmms_config.set('PACKAGE', 'xmms')
+conf_xmms_config.set('VERSION', meson.project_version())
+conf_xmms_config.set('includedir', '${prefix}/' + get_option('includedir'))
+conf_xmms_config.set('libdir', libdir)
+conf_xmms_config.set('GTK_LIBS', gtk_libs)
+conf_xmms_config.set('GTK_CFLAGS', gtk_cflags)
+conf_xmms_config.set('plugindir', plugindir)
+foreach category : [
+    ['VISUALIZATION_PLUGIN_DIR', 'Visualization'],
+    ['INPUT_PLUGIN_DIR', 'Input'],
+    ['OUTPUT_PLUGIN_DIR', 'Output'],
+    ['EFFECT_PLUGIN_DIR', 'Effect'],
+    ['GENERAL_PLUGIN_DIR', 'General'],
+  ]
+  category_dir = get_option('one-plugin-dir') ? 'Plugins' : category.get(1)
+  conf_xmms_config.set(category.get(0), category_dir)
+endforeach
+configure_file(
+  input: 'xmms-config.in',
+  output: 'xmms-config',
+  configuration: conf_xmms_config,
+  install: true,
+  install_dir: get_option('bindir'),
+  install_mode: 'rwxr-xr-x',
+)
+
+conf_pc = configuration_data()
+conf_pc.set('prefix', prefix)
+conf_pc.set('exec_prefix', '${prefix}')
+conf_pc.set('libdir', libdir)
+conf_pc.set('includedir', includedir)
+conf_pc.set('VERSION', meson.project_version())
+configure_file(
+  input: 'xmms-classic.pc.in',
+  output: 'xmms-classic.pc',
+  configuration: conf_pc,
+  install: true,
+  install_dir: get_option('libdir') / 'pkgconfig',
+)
+
+install_data('xmms.m4', install_dir: get_option('datadir') / 'aclocal')
 
 # Configuration summary.
 summary(

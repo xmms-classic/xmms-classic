@@ -1,0 +1,13 @@
+prefix=@prefix@
+exec_prefix=@exec_prefix@
+libdir=@libdir@
+includedir=@includedir@
+
+Name: XMMS Classic
+Description: XMMS Classic plugin development library
+URL: https://github.com/xmms-classic/xmms-classic
+Version: @VERSION@
+Requires: gtk4 >= 4.10 glib-2.0 >= 2.66
+Requires.private: gmodule-2.0
+Libs: -L${libdir} -lxmms
+Cflags: -I${includedir} -I${includedir}/xmms

@@ -130,7 +130,8 @@ if compgen -G "$appdir/usr/lib/libwayland-client.so.*" >/dev/null; then
 	fail "host Wayland client library is bundled"
 fi
 
-if [ -e "$appdir/usr/include" ] || [ -e "$appdir/usr/share/gettext" ] ||
+if [ -e "$appdir/usr/include" ] || [ -e "$appdir/usr/lib/pkgconfig" ] ||
+	[ -e "$appdir/usr/share/gettext" ] ||
 	[ -e "$appdir/usr/share/aclocal" ] || [ -e "$appdir/usr/bin/xmms-config" ]; then
 	fail "development files are present in the runtime AppImage"
 fi

@@ -507,6 +507,7 @@ Makefile
 xmms-classic.1
 wmxmms.1
 xmms-config
+xmms-classic.pc
 xmms/Makefile
 xmms/defskin/Makefile
 Output/Makefile
