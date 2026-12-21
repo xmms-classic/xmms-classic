@@ -221,7 +221,11 @@ EXTRA_DIST = \
 	tools/check-comment-ratio.py \
 	tools/check-file-length.py \
 	tools/file-length-baseline.txt \
+	tools/dev-bounds.sh \
+	tools/dev-container.sh \
+	tools/dev-run.sh \
 	tools/run-c-lint.sh \
+	tools/worktree-profile.sh \
 	tools/ensure-build.sh \
 	tools/extract-release-notes.sh \
 	tools/generate-app-icon.py \
@@ -276,6 +280,20 @@ check-local:
 	$(MAKE) -C tests -f "$$top_srcdir/tests/Makefile" \
 		srcdir="$$top_srcdir/tests" top_srcdir="$$top_srcdir" \
 		top_builddir="$$top_builddir" check
+
+# Worktree developer workflow (docs/parallel-development.md): a bounded
+# incremental build and a player launch on this worktree's development
+# profile, focused container tests, and the full gate in clean containers.
+.PHONY: run test-local gate-local
+
+run:
+	@$(SHELL) '$(top_srcdir)/tools/dev-run.sh'
+
+test-local:
+	@$(SHELL) '$(top_srcdir)/tools/dev-container.sh' test-local $(if $(filter undefined,$(origin TESTS)),,'$(TESTS)')
+
+gate-local:
+	@$(SHELL) '$(top_srcdir)/tools/dev-container.sh' gate
 
 clean-local:
 	@if test -d tests; then \
