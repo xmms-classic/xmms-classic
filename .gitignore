@@ -17,6 +17,9 @@
 autom4te.cache/
 /config.cache
 
+# Meson build directories (out of tree, one per profile)
+/build/
+
 # Generated localization and configuration headers
 /po/Makefile.in
 /po/POTFILES
