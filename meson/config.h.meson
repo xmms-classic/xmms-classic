@@ -1,8 +1,119 @@
 /* config.h for the Meson build. Generated from meson/config.h.meson by
  * configure_file(); do not edit. The generated header lives in the build
  * directory, isolated from the Autotools config.h in the source tree.
- * Feature probes add their results in the next migration task. */
+ * Macro set mirrors the top-level configure.in probes; libxmms-only
+ * extras (sys/sched.h, TIME_WITH_SYS_TIME) are included so a single
+ * header serves every component once they port. */
 #pragma once
+
+/* Path to default cdaudio device. */
+#mesondefine CDDA_DEVICE
+
+/* Path to default cdaudio directory. */
+#mesondefine CDDA_DIRECTORY
+
+/* Define to disable per user plugin directory */
+#mesondefine DISABLE_USER_PLUGIN_DIR
+
+/* Define to 1 if translation of program messages to the user's native
+ * language is requested. */
+#mesondefine ENABLE_NLS
+
+/* Define if nl_langinfo(CODESET) is available. */
+#mesondefine HAVE_CODESET
+
+/* Define if the GNU dcgettext() function is present. */
+#mesondefine HAVE_DCGETTEXT
+
+/* Define to 1 if you have the <fcntl.h> header file. */
+#mesondefine HAVE_FCNTL_H
+
+/* Define to 1 if you have the <fnmatch.h> header file. */
+#mesondefine HAVE_FNMATCH_H
+
+/* Define to 1 if you have the <fts.h> header file. */
+#mesondefine HAVE_FTS_H
+
+/* Define to 1 if you have the <GL/gl.h> header file. */
+#mesondefine HAVE_GL_GL_H
+
+/* Define to 1 if you have the <GL/glx.h> header file. */
+#mesondefine HAVE_GL_GLX_H
+
+/* Define to build the gtk-mcp debug agent */
+#mesondefine HAVE_GTK_MCP
+
+/* Define if you have the iconv() function. */
+#mesondefine HAVE_ICONV
+
+/* Define to 1 if you have the <langinfo.h> header file. */
+#mesondefine HAVE_LANGINFO_H
+
+/* Define to 1 if you have the 'asound' library (-lasound). */
+#mesondefine HAVE_LIBASOUND
+
+/* Define if zlib is available */
+#mesondefine HAVE_LIBZ
+
+/* Define to 1 if you have the <limits.h> header file. */
+#mesondefine HAVE_LIMITS_H
+
+/* Define to 1 if you have the <linux/cdrom.h> header file. */
+#mesondefine HAVE_LINUX_CDROM_H
+
+/* Define to 1 if you have the <linux/joystick.h> header file. */
+#mesondefine HAVE_LINUX_JOYSTICK_H
+
+/* Define to 1 if you have the <locale.h> header file. */
+#mesondefine HAVE_LOCALE_H
+
+/* Define to 1 if you have a working 'mmap' system call. */
+#mesondefine HAVE_MMAP
+
+/* Define to 1 if you have the 'mkdtemp' function. */
+#mesondefine HAVE_MKDTEMP
+
+/* Define to 1 if you have the 'nanosleep' function. */
+#mesondefine HAVE_NANOSLEEP
+
+/* Define to 1 if you have the 'sched_get_priority_max' function. */
+#mesondefine HAVE_SCHED_GET_PRIORITY_MAX
+
+/* Define to 1 if you have the <sched.h> header file. */
+#mesondefine HAVE_SCHED_H
+
+/* Define to 1 if you have the 'sched_setscheduler' function. */
+#mesondefine HAVE_SCHED_SETSCHEDULER
+
+/* Define to 1 if you have the <stdio.h> header file. */
+#mesondefine HAVE_STDIO_H
+
+/* Define to 1 if you have the <stdlib.h> header file. */
+#mesondefine HAVE_STDLIB_H
+
+/* Define to 1 if you have the <string.h> header file. */
+#mesondefine HAVE_STRING_H
+
+/* Define to 1 if you have the <sys/ioctl.h> header file. */
+#mesondefine HAVE_SYS_IOCTL_H
+
+/* Define to 1 if you have the <sys/sched.h> header file. */
+#mesondefine HAVE_SYS_SCHED_H
+
+/* Define to 1 if you have the <sys/time.h> header file. */
+#mesondefine HAVE_SYS_TIME_H
+
+/* Define to 1 if you have the <unistd.h> header file. */
+#mesondefine HAVE_UNISTD_H
+
+/* Define to 1 to use the Wayland EGL platform */
+#mesondefine HAVE_WAYLAND_CLIENT
+
+/* Define to 1 if you have the <wchar.h> header file. */
+#mesondefine HAVE_WCHAR_H
+
+/* Define as const if the declaration of iconv() needs const. */
+#mesondefine ICONV_CONST
 
 /* Name of package */
 #mesondefine PACKAGE
@@ -21,3 +132,25 @@
 
 /* Version number of package */
 #mesondefine VERSION
+
+/* The size of 'long', as computed by sizeof. */
+#mesondefine SIZEOF_LONG
+
+/* Define to 1 if all of the C89 standard headers exist. */
+#mesondefine STDC_HEADERS
+
+/* Define if building with IPv6 support */
+#mesondefine USE_IPV6
+
+/* Define WORDS_BIGENDIAN to 1 if your processor stores words with the most
+ * significant byte first. */
+#mesondefine WORDS_BIGENDIAN
+
+/* Define if building with support for X11R6 session management */
+#mesondefine WITH_SM
+
+/* XF86VidMode extension is present */
+#mesondefine XF86VIDMODE
+
+/* Define to int if the socklen_t type is missing */
+#mesondefine socklen_t
