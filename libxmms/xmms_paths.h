@@ -11,7 +11,16 @@ static inline const gchar *xmms_path_override(const gchar *env_name,
 	return (value && *value) ? value : fallback;
 }
 
+#ifndef DEV_PLUGIN_DIR
+#ifdef BUILD_PLUGIN_DIR
+#define DEV_PLUGIN_DIR BUILD_PLUGIN_DIR "/plugins"
+#endif
+#endif
+
 #define XMMS_PLUGIN_DIR xmms_path_override("XMMS_PLUGIN_DIR", PLUGIN_DIR)
+#ifdef DEV_PLUGIN_DIR
+#define XMMS_DEV_PLUGIN_DIR xmms_path_override("XMMS_DEV_PLUGIN_DIR", DEV_PLUGIN_DIR)
+#endif
 #define XMMS_DATA_DIR xmms_path_override("XMMS_DATA_DIR", DATA_DIR)
 #define XMMS_LOCALE_DIR xmms_path_override("XMMS_LOCALE_DIR", LOCALEDIR)
 

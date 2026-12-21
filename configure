@@ -27589,6 +27589,7 @@ then :
 fi
 
 
+
     xmms_posix4=no
     xmms_rt=no
     for xmms_func in sched_setscheduler
@@ -27843,7 +27844,11 @@ fi
 plugindir=$libdir/xmms
 
 BUILD_PLUGIN_DIR=`pwd`
+DEV_PLUGIN_DIR="$BUILD_PLUGIN_DIR/build/debug/plugins"
 SOURCE_DIR=`cd "$srcdir" && pwd`
+for plugincategory in Input Output Effect General Visualization VisClient; do
+  mkdir -p "$DEV_PLUGIN_DIR/$plugincategory"
+done
 
 if test "x$enable_one_plugin_dir" = "xyes"; then
   pluginsubs="\\\"Plugins\\\""
@@ -27868,7 +27873,7 @@ fi
 
 
 
-XMMS_DEFINES="$CFLAGS -DDATA_DIR=\\\"$datadir/xmms\\\" -DPLUGIN_DIR=\\\"$plugindir\\\" -DBUILD_PLUGIN_DIR=\\\"$BUILD_PLUGIN_DIR\\\" -DXMMS_SOURCE_DIR=\\\"$SOURCE_DIR\\\" -DPLUGINSUBS=$pluginsubs -DLOCALEDIR=\\\"$localedir\\\""
+XMMS_DEFINES="$CFLAGS -DDATA_DIR=\\\"$datadir/xmms\\\" -DPLUGIN_DIR=\\\"$plugindir\\\" -DBUILD_PLUGIN_DIR=\\\"$BUILD_PLUGIN_DIR\\\" -DDEV_PLUGIN_DIR=\\\"$DEV_PLUGIN_DIR\\\" -DXMMS_SOURCE_DIR=\\\"$SOURCE_DIR\\\" -DPLUGINSUBS=$pluginsubs -DLOCALEDIR=\\\"$localedir\\\""
 
 if test "x$enable_user_plugin_dir" = "xno"; then
 

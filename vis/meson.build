@@ -19,3 +19,6 @@ xmms_vis = executable(
   c_args: ['-DHAVE_CONFIG_H'] + xmms_defines,
   install: true,
 )
+
+# Vis host plugin category entry point.
+subdir('plugins')
