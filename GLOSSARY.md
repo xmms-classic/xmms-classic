@@ -33,6 +33,10 @@ The persistent XMMS settings and playlists for manual playback in one
 worktree. Each profile has its own player controls.
 _Avoid_: player session
 
+**Build profile**:
+A named set of choices for compiling and checking XMMS. Several build
+profiles can share one worktree's development profile.
+
 **Control socket**:
 The per-session AF_UNIX socket on which the player core serves commands
 to control clients.
