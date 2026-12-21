@@ -415,8 +415,8 @@ EOF
 		label=$1
 		inner=$2
 		run_secs=$3
-		slot_budget=$4
-		if ! sched_acquire container "$prio" "gate-local:$id:$label" "$slot_budget"; then
+		slot_secs=$4
+		if ! sched_acquire container "$prio" "gate-local:$id:$label" "$slot_secs"; then
 			return $?
 		fi
 		rc=0
