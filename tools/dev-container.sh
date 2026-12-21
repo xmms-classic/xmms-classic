@@ -40,11 +40,16 @@ cd "$root" || exit 1
 here=$(dirname "$0")
 # shellcheck disable=SC1090
 . "$here/dev-bounds.sh"
+# shellcheck disable=SC1090
+. "$here/dev-scheduler.sh"
 
 # The digest release-gates.yml pins; override with XMMS_CI_IMAGE only for
 # deliberate local image rebuilds.
 XMMS_CI_IMAGE=${XMMS_CI_IMAGE:-ghcr.io/xmms-classic/xmms-classic/ci-noble@sha256:7dc77834c54234b00e33c7ae78ce3d486748527ca25d9c6e8023c8526a96ad15}
-XMMS_FOCUSED_BUILD_JOBS=${XMMS_FOCUSED_BUILD_JOBS:-4}
+# The host-wide background container slot (tools/dev-scheduler.sh) allows
+# one container build at a time; four jobs under a four-CPU quota are the
+# approved host limits. The job cap is hard: an override may lower it.
+XMMS_FOCUSED_BUILD_JOBS=$(cap_jobs "${XMMS_FOCUSED_BUILD_JOBS:-$XMMS_CONTAINER_MAX_JOBS}" "$XMMS_CONTAINER_MAX_JOBS")
 
 mode=${1:-}
 shift || true
@@ -71,6 +76,8 @@ cleanup()
 {
 	rc=$?
 	set +e
+	# Drop any shared build slot this run still holds.
+	sched_release_all
 	if [ -n "$current_leader" ] && kill -0 "$current_leader" 2>/dev/null; then
 		kill -TERM "$current_leader" 2>/dev/null
 		sleep 2
@@ -171,6 +178,7 @@ podman_run()
 	bounded_log "$secs" "$name" "$log_dir/$name.log" \
 		podman run --init --rm --network=none \
 		--label xmms-dev-run="$run_id" \
+		--cpus="$XMMS_CONTAINER_CPUS" \
 		-e LC_ALL=C.UTF-8 \
 		-e HOME=/state/home \
 		-e XDG_RUNTIME_DIR=/state/run \
@@ -225,6 +233,14 @@ cmd_test_local()
 
 	ensure_image || exit 1
 
+	# Serialize every write to this worktree's focused build copy — the
+	# snapshot sync below included, not just the container run.
+	exec 9>> "$cache_dir/focused.lock"
+	flock -w "$XMMS_SLOT_WAIT_SECS" 9 || {
+		echo "dev-container: timed out after ${XMMS_SLOT_WAIT_SECS}s waiting for the focused cache lock" >&2
+		exit 1
+	}
+
 	cache=$cache_dir/focused
 	# An interrupted earlier build leaves outputs make cannot distrust on
 	# its own; wipe once, then rebuild from the current sources.
@@ -251,13 +267,6 @@ cmd_test_local()
 	rsync -a "$snapshot_dir/" "$cache/"
 	cp "$run_dir/sources.new" "$cache/.xmms-src-manifest"
 
-	# Serialize writes to this worktree's focused cache.
-	exec 9>> "$cache_dir/focused.lock"
-	flock -w "$XMMS_SLOT_WAIT_SECS" 9 || {
-		echo "dev-container: timed out after ${XMMS_SLOT_WAIT_SECS}s waiting for the focused cache lock" >&2
-		exit 1
-	}
-
 	targets=$names
 
 	# The build runs in the same bounded container run as the tests, with
@@ -273,6 +282,23 @@ EOF
 	# finishes, so a timeout or kill invalidates the cache for next time.
 	# The stamp lives in the cache (mounted at /src for this run).
 	: > "$cache/.build-interrupted"
+
+	# The whole focused run — build and tests in one container — holds
+	# the host-wide background container slot. The slot wait is bounded;
+	# the run keeps its own 10-minute wall-clock bound.
+	prio=${XMMS_BUILD_PRIORITY:-interactive}
+	if sched_acquire container "$prio" "test-local:$id"; then
+		:
+	else
+		rc=$?
+		if [ "$rc" -eq 124 ]; then
+			echo "dev-container: timed out after ${XMMS_SLOT_WAIT_SECS}s waiting for the container build slot; see $XMMS_SCHED_DIR/events.log" >&2
+		else
+			echo "dev-container: cannot request the container build slot (priority '$prio' is interactive or background)" >&2
+		fi
+		exit "$rc"
+	fi
+
 	focus_script=$(cat <<'EOF'
 cd /src
 # CI refreshes the tracked generated files so autotools never tries to
@@ -324,10 +350,12 @@ EOF
 )
 
 	if podman_run "focused container run" "$cache" "$XMMS_FOCUSED_RUN_SECS" "$focus_script"; then
+		sched_release container
 		rm -f "$cache/.build-interrupted"
 		[ -f "$state_dir/logs/summary.txt" ] && cat "$state_dir/logs/summary.txt"
 	else
 		rc=$?
+		sched_release container
 		if [ "$rc" -eq 124 ]; then
 			# Keep the interrupted stamp: the next focused run wipes
 			# the cache instead of trusting truncated outputs.
@@ -364,16 +392,56 @@ cmd_gate()
 		libxmms/aclocal.m4 libxmms/configure libxmms/config.h.in \
 		libxmms/Makefile.in'
 	configure_step="$touch_step"' && ./configure'
-	build_step='make -j"$(nproc)"'
+	build_step='make -j"$CONTAINER_BUILD_JOBS"'
 	check_step='dbus-run-session -- xvfb-run --auto-servernum make check'
 	lint_step='make lint'
 	distcheck_step='dbus-run-session -- xvfb-run --auto-servernum make distcheck'
 
-	if podman_run gate-configure "$snapshot_dir" "$(remaining)" "$configure_step" &&
-		podman_run gate-build "$snapshot_dir" "$(remaining)" "$build_step" &&
-		podman_run gate-check "$snapshot_dir" "$(remaining)" "$check_step" &&
-		podman_run gate-lint "$snapshot_dir" "$(remaining)" "$lint_step" &&
-		podman_run gate-distcheck "$snapshot_dir" "$(remaining)" "$distcheck_step"
+	# The gate's container build jobs are capped by the approved host
+	# limit, same as a focused run (the quota comes from podman_run).
+	cat > "$run_dir/container.env" <<EOF
+CONTAINER_BUILD_JOBS=$XMMS_CONTAINER_MAX_JOBS
+EOF
+
+	# One gated step: hold the shared background container slot only for
+	# the step itself, so a focused test-local from another worktree can
+	# interleave between steps instead of waiting out the whole gate.
+	# The slot wait is bounded by the smaller of the approved slot wait
+	# and the remaining overall budget; the step itself runs against the
+	# remaining overall budget, and neither is retried.
+	prio=${XMMS_BUILD_PRIORITY:-interactive}
+	gated_step()
+	{
+		label=$1
+		inner=$2
+		run_secs=$3
+		slot_secs=$4
+		if sched_acquire container "$prio" "gate-local:$id:$label" "$slot_secs"; then
+			:
+		else
+			return $?
+		fi
+		rc=0
+		podman_run "$label" "$snapshot_dir" "$run_secs" "$inner" || rc=$?
+		sched_release container
+		return "$rc"
+	}
+
+	slot_budget()
+	{
+		left=$(remaining)
+		if [ "$left" -gt "$XMMS_SLOT_WAIT_SECS" ]; then
+			echo "$XMMS_SLOT_WAIT_SECS"
+		else
+			echo "$left"
+		fi
+	}
+
+	if gated_step gate-configure "$configure_step" "$(remaining)" "$(slot_budget)" &&
+		gated_step gate-build "$build_step" "$(remaining)" "$(slot_budget)" &&
+		gated_step gate-check "$check_step" "$(remaining)" "$(slot_budget)" &&
+		gated_step gate-lint "$lint_step" "$(remaining)" "$(slot_budget)" &&
+		gated_step gate-distcheck "$distcheck_step" "$(remaining)" "$(slot_budget)"
 	then
 		echo "gate-local: all steps green"
 	else

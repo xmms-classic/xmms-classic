@@ -10,7 +10,8 @@ where state lives.
 
 | Command | What happens |
 | --- | --- |
-| `make run` | Bring the native build up to date (10-minute bound behind the per-worktree build lock), then launch `./xmms/xmms-classic` with this worktree's development profile. A failed or timed-out rebuild stops the launch. |
+| `make run` | Bring the native build up to date (10-minute bound behind the per-worktree build lock and the shared native slot), then launch `./xmms/xmms-classic` with this worktree's development profile. A failed or timed-out rebuild stops the launch. |
+| `make build` | The same bounded native build without launching the player — for preparing a debugger session or validating the scheduler. |
 | `make test-local TESTS=test-xentry` | Build and run the named tests in a fresh disposable container (10-minute bound, 2 minutes per test executable). Names resolve against the tests/Makefile inventory; unknown or empty selections are rejected. |
 | `make test-local` | Run the documented smoke suite in the same environment: `test-xentry`, `test-util-header`, `test-xmms-paths`, `test-charset-repair`, `test-ctrlproto`, `test-ctrlsocket-address`, `test-text-filter`, `test-jtf-search`, `test-eq-state`, `test-vis-frame`. |
 | `make gate-local` | The full CI gate — configure, build, check, lint, distcheck — in clean containers, one per step, within a 45-minute overall bound. Nothing is reused across gate runs. |
@@ -18,6 +19,38 @@ where state lives.
 Every bound kills the owned process tree and any container on timeout,
 keeps a log naming the stalled operation, and fails without retrying.
 Manual playback and debugger sessions are exempt.
+
+## Shared build slots
+
+All worktrees on one host coordinate through
+`tools/dev-scheduler.sh`: a state directory outside every worktree
+(`~/.cache/xmms-classic/build-scheduler/`) holds one native lock and one
+container lock, queue markers per waiting request, and an events log.
+The approved host limits are enforced as code: one foreground native
+build with up to six jobs, one background container build with up to
+four jobs under a four-CPU quota (`--cpus` on every runner-started
+container; the job caps are hard caps — an override may lower them,
+never raise them). Waiting for a slot is bounded by the approved
+10-minute slot wait; interactive requests (the default) outrank queued
+background requests (`XMMS_BUILD_PRIORITY=background` for polite
+automation), and a deferring background waiter still times out under
+its own budget. Slots ride kernel `flock`, so cancellation, timeout and
+a crash release them without cleanup; stale queue markers are pruned by
+owner-pid liveness and age. `make run` releases the slot and closes the
+per-worktree lock before it execs the player, so playback never holds a
+build slot. `make gate-local` holds the container slot per step, so a
+focused `test-local` from another worktree can interleave between gate
+steps. `make build` (`tools/dev-build.sh`) is the
+launch-free form of the native build.
+
+## Hook-build retirement
+
+Since xmms-classic-bli.3 the Git hooks do not rebuild the tree:
+`post-merge` and `post-checkout` keep only their beads tracker sections,
+and `post-rewrite` (which never had one) is gone. After a checkout,
+merge or rebase a direct launch may run stale code — `make run` and
+`make build` are the freshness gates. The design and acceptance criteria
+live in [docs/parallel-development.md](parallel-development.md).
 
 ## Development profiles
 

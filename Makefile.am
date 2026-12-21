@@ -135,7 +135,7 @@ EXTRA_DIST = \
 	tests/test-skinnedwin-layout.c \
 	tests/test-c-lint.sh \
 	tests/test-comment-guard.sh \
-	tests/test-ensure-build.sh \
+	tests/test-dev-scheduler.sh \
 	tests/test-file-length-guard.sh \
 	tests/test-frame-timings-filter.h \
 	tests/test-intl-generated-sources.sh \
@@ -155,6 +155,7 @@ EXTRA_DIST = \
 	tests/test-bare-launch.sh \
 	tests/test-package-recipes.sh \
 	tests/test-plugin-linkage.sh \
+	tests/test-hook-no-build.sh \
 	tests/test-pluginenum.c \
 	tests/test-playlist-font-scale.c \
 	tests/test-popup-position.c \
@@ -222,11 +223,12 @@ EXTRA_DIST = \
 	tools/check-file-length.py \
 	tools/file-length-baseline.txt \
 	tools/dev-bounds.sh \
+	tools/dev-build.sh \
 	tools/dev-container.sh \
 	tools/dev-run.sh \
+	tools/dev-scheduler.sh \
 	tools/run-c-lint.sh \
 	tools/worktree-profile.sh \
-	tools/ensure-build.sh \
 	tools/extract-release-notes.sh \
 	tools/generate-app-icon.py \
 	xmms.m4
@@ -283,11 +285,15 @@ check-local:
 
 # Worktree developer workflow (docs/parallel-development.md): a bounded
 # incremental build and a player launch on this worktree's development
-# profile, focused container tests, and the full gate in clean containers.
-.PHONY: run test-local gate-local
+# profile, a build without launch, focused container tests, and the full
+# gate in clean containers.
+.PHONY: run build test-local gate-local
 
 run:
 	@$(SHELL) '$(top_srcdir)/tools/dev-run.sh'
+
+build:
+	@$(SHELL) '$(top_srcdir)/tools/dev-build.sh'
 
 test-local:
 	@$(SHELL) '$(top_srcdir)/tools/dev-container.sh' test-local $(if $(filter undefined,$(origin TESTS)),,'$(TESTS)')

@@ -132,3 +132,8 @@ autom4te.cache/
 
 # Python bytecode from the guard tooling
 __pycache__/
+
+# Compiled test executables and build stamps (test sources stay tracked)
+/tests/test-*
+!/tests/test-*.*
+/tests/**/.built
