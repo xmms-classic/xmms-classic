@@ -6,12 +6,12 @@ Stack: C, GTK4, GLib2, GNU Autotools, libtool, and GitHub Actions.
 
 ## Preparing for a task
 
-Work happens in a fresh git worktree branched from `origin/main` under `.worktrees/`;
-`configure` and the generated `Makefile.in` files are tracked, so run
-`./configure && make` at the worktree root before running tests. Git hooks
-rebuild the tree after merges, rebases and branch switches through
-`tools/ensure-build.sh`; set `XMMS_SKIP_BUILD_HOOK=1` to skip that build. Git
-hooks are managed by beads: `core.hooksPath` points at `.beads/hooks`.
+Work happens in a fresh git worktree branched from `origin/main` under
+`.worktrees/`; run `./configure` once at the worktree root to generate the
+Makefiles. Git hooks no longer rebuild the tree; builds are explicit and
+bounded through the shared scheduler (`make build`, `make run`, backed by
+`tools/dev-build.sh` and `tools/dev-run.sh`). Git hooks are managed by
+beads: `core.hooksPath` points at `.beads/hooks`.
 
 Work is tracked in bd (Beads), see `docs/agents/issue-tracker.md` for the workflow.
 Triage uses the five canonical roles as bd labels (`docs/agents/triage-labels.md`).
@@ -28,11 +28,12 @@ Triage uses the five canonical roles as bd labels (`docs/agents/triage-labels.md
 1. Keep changes limited to the assigned task.
 2. If changed file is over 500 lines long, remove most of the comments from the
    involved code files before planning refactoring and code architecture improvements.
-3. Run the full gate once: skip it for docs-only changes, meaning the diff
-   touches only `*.md` files or other non-code scopes; proofread the diff
-   instead.
+3. Before pushing, run focused checks: `make test-local TESTS=<name>` for the
+   tests your change touches, or the smoke suite when none fit. Skip for
+   docs-only changes, meaning the diff touches only `*.md` files or other
+   non-code scopes; proofread the diff instead.
 4. Commit with a clear message (conventional commits), rebase onto the latest
-   `origin/main`, and rerun the gate (the docs-only skip in step 2 applies).
+   `origin/main`, and rerun your focused checks (the docs-only skip applies).
 5. Push (`git push -u origin <branch>`; after rebasing a pushed branch,
    `--force-with-lease`). Open the PR with the `pr` skill's body template
    (summary, evidence, merge danger) and run the title and body through
@@ -69,12 +70,12 @@ Refer to the `graft` skill for the full guide. Trust the answer and act; do not 
 | Action | Command |
 | --- | --- |
 | Configure | `./configure` |
-| Run | `./xmms/xmms-classic` |
-| Build | `make -j"$(nproc)"` |
-| Test | `xvfb-run --auto-servernum make check` |
+| Run | `make run` (this worktree's development profile) |
+| Build | `make build` |
+| Test (focused) | `make test-local TESTS=test-xentry` |
+| Full local gate | `make gate-local` |
 | Lint | `make lint` |
-| Preflight | `make -j"$(nproc)" && xvfb-run --auto-servernum make check && make lint` |
-| Distribution gate | `xvfb-run --auto-servernum make distcheck` |
+| CI gate | automatic on the PR: parallel build+test+lint and distcheck jobs |
 | Package build | `make deb` |
 | Issue tracker | `bd ready`, `bd list --status open`, `bd create "..."` |
 
