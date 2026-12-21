@@ -64,12 +64,14 @@ sched_lib()
 }
 
 # --- 1. acquire notes the holder; release clears it ----------------------
-if sched_lib sh -c '
-	sched_acquire native interactive t1 || exit 1
-	[ -f "$XMMS_SCHED_DIR/native.holder" ] || exit 2
-	sched_release native || exit 3
-	[ ! -e "$XMMS_SCHED_DIR/native.holder" ] || exit 4
-'; then
+scenario_roundtrip()
+{
+	sched_acquire native interactive t1 || return 1
+	[ -f "$XMMS_SCHED_DIR/native.holder" ] || return 2
+	sched_release native || return 3
+	[ ! -e "$XMMS_SCHED_DIR/native.holder" ] || return 4
+}
+if sched_lib scenario_roundtrip; then
 	ok "acquire and release round-trip"
 else
 	not_ok "acquire and release round-trip"
@@ -110,10 +112,12 @@ fi
 	. "$tools/dev-bounds.sh"
 	. "$tools/dev-scheduler.sh"
 	sched_acquire native interactive crasher || exit 90
-	# Leave a marker behind as a killed waiter would.
+	# Leave a marker behind as a killed waiter would. The pid must be
+	# one that is already dead, so the liveness check sees it as stale.
 	m=$XMMS_SCHED_DIR/queue/native/interactive.999.$$
 	mkdir "$m"
-	echo "pid=$$" > "$m/pid"
+	dead=$(sh -c 'echo $$')
+	echo "pid=$dead" > "$m/pid"
 	echo "owner=crasher" > "$m/owner"
 	sleep 30
 ) &
@@ -304,7 +308,8 @@ wait "$b" 2>/dev/null || true
 
 acquires=0
 [ -f "$XMMS_SCHED_DIR/events.log" ] &&
-	acquires=$(grep -c 'acquire native' "$XMMS_SCHED_DIR/events.log") || acquires=0
+	acquires=$(grep 'acquire native' "$XMMS_SCHED_DIR/events.log" |
+		grep -c 'owner=make-run:') || acquires=0
 if [ "${acquires:-0}" -ge 2 ]; then
 	ok "queued second build proceeded after the hang (acquires: $acquires)"
 else
@@ -313,6 +318,7 @@ fi
 queued=0
 [ -f "$XMMS_SCHED_DIR/events.log" ] &&
 	queued=$(grep 'acquire native' "$XMMS_SCHED_DIR/events.log" |
+		grep 'owner=make-run:' |
 		grep -c 'waited=[1-9]') || queued=0
 if [ "${queued:-0}" -ge 1 ]; then
 	ok "the second worktree queued on the shared slot"

@@ -23,9 +23,10 @@ not_ok()
 	failures=$((failures + 1))
 }
 
-# The hooks that used to rebuild must exist, stay executable, and keep
-# their tracker sections.
-for hook in post-merge post-checkout post-rewrite; do
+# The hooks that used to rebuild must not rebuild anymore. post-merge and
+# post-checkout keep their tracker sections; post-rewrite existed only for
+# the rebuild and is retired outright.
+for hook in post-merge post-checkout; do
 	path=$srcdir/.beads/hooks/$hook
 	if [ -f "$path" ]; then
 		ok "$hook exists"
@@ -51,6 +52,11 @@ for hook in post-merge post-checkout post-rewrite; do
 		ok "$hook no longer rebuilds the tree"
 	fi
 done
+if [ -e "$srcdir/.beads/hooks/post-rewrite" ]; then
+	not_ok "post-rewrite is retired with the hook builds"
+else
+	ok "post-rewrite is retired with the hook builds"
+fi
 
 # The retired helper is gone from the tree and from the distribution list.
 if [ -e "$srcdir/tools/ensure-build.sh" ]; then
@@ -66,11 +72,18 @@ fi
 
 # The runner, not a hook, is the freshness gate: the bounded build before
 # launch must still exist.
-for tool in dev-run.sh dev-build.sh dev-scheduler.sh dev-bounds.sh; do
+for tool in dev-run.sh dev-build.sh; do
 	if [ -x "$srcdir/tools/$tool" ]; then
 		ok "tools/$tool is in place"
 	else
 		not_ok "tools/$tool is in place"
+	fi
+done
+for lib in dev-bounds.sh dev-scheduler.sh; do
+	if [ -f "$srcdir/tools/$lib" ]; then
+		ok "tools/$lib is in place"
+	else
+		not_ok "tools/$lib is in place"
 	fi
 done
 

@@ -15,8 +15,9 @@
 # native build with up to six jobs and one background container build with
 # up to four jobs under a four-CPU quota. Interactive requests take
 # priority: a background waiter never grabs the slot while an interactive
-# request for the same slot class is queued. Jobs caps are hard caps; an
-# override may lower them, never raise them.
+# request for the same slot class is queued, and a deferring waiter still
+# times out under its own budget. Jobs caps are hard caps; an override may
+# lower them, never raise them.
 #
 # Bounds come from dev-bounds.sh, which must be sourced first; the slot
 # wait is the approved 10-minute bound, enforced here as a real deadline.
@@ -24,6 +25,10 @@
 # and crash because the fd closes with the process. Pending markers are
 # pruned by owner-pid liveness and age, so a killed waiter leaves nothing
 # behind that could misroute priority. Nothing here ever retries.
+#
+# Every scheduler-internal variable is prefixed _s_: POSIX sh has no
+# local variables, and a helper that clobbers a caller's variable breaks
+# the caller's bookkeeping.
 set -u
 
 : "${XMMS_SLOT_WAIT_SECS:?dev-bounds.sh must be sourced before dev-scheduler.sh}"
@@ -34,6 +39,9 @@ XMMS_CONTAINER_MAX_JOBS=${XMMS_CONTAINER_MAX_JOBS:-4}
 XMMS_CONTAINER_CPUS=${XMMS_CONTAINER_CPUS:-4}
 XMMS_SCHED_POLL_SECS=${XMMS_SCHED_POLL_SECS:-0.2}
 XMMS_SCHED_MARKER_TTL=${XMMS_SCHED_MARKER_TTL:-3600}
+
+_s_owner_native=
+_s_owner_container=
 
 # cap_jobs <requested> <cap>: the approved host limits are upper bounds.
 cap_jobs()
@@ -69,45 +77,46 @@ sched_note_holder()
 	mv "$XMMS_SCHED_DIR/$1.holder.$$" "$XMMS_SCHED_DIR/$1.holder"
 }
 
-# _marker_pid <path>: the owner pid recorded in a queue marker, or empty.
-_marker_pid()
+# _s_marker_pid <path>: the owner pid recorded in a queue marker.
+_s_marker_pid()
 {
 	sed -n 's/^pid=//p' "$1/pid" 2>/dev/null
 }
 
-# _marker_live <path>: a marker is live while its owner process is; a
+# _s_marker_live <path>: a marker is live while its owner process is; a
 # marker older than the TTL is stale whatever its pid says.
-_marker_live()
+_s_marker_live()
 {
-	age=$(( $(date +%s) - $(date -r "$1" +%s 2>/dev/null || echo 0) ))
-	if [ "$age" -gt "$XMMS_SCHED_MARKER_TTL" ]; then
+	_s_age=$(( $(date +%s) - $(date -r "$1" +%s 2>/dev/null || echo 0) ))
+	if [ "$_s_age" -gt "$XMMS_SCHED_MARKER_TTL" ]; then
 		return 1
 	fi
-	pid=$(_marker_pid "$1")
-	[ -n "$pid" ] && kill -0 "$pid" 2>/dev/null
+	_s_pid=$(_s_marker_pid "$1")
+	[ -n "$_s_pid" ] && kill -0 "$_s_pid" 2>/dev/null
 }
 
 # Drop markers left by dead or expired owners so a killed waiter cannot
-# misroute priority or haunt the queue. Safe to run concurrently: removal
-# of another process's live marker is impossible under the liveness check,
-# and worst case a live waiter still times out under its own bound.
-_sched_prune()
+# misroute priority or haunt the queue. Removal of another process's live
+# marker is impossible under the liveness check; a live waiter that loses
+# its marker by bad luck still holds its own deadline and fails cleanly.
+_s_prune()
 {
-	for marker in "$XMMS_SCHED_DIR/queue/$1"/*/; do
-		[ -d "$marker" ] || continue
-		if ! _marker_live "${marker%/}"; then
-			rm -rf "$marker"
-			sched_log "prune $1 marker=${marker%/}"
+	for _s_m in "$XMMS_SCHED_DIR/queue/$1"/*/; do
+		[ -d "$_s_m" ] || continue
+		if ! _s_marker_live "${_s_m%/}"; then
+			rm -rf "$_s_m"
+			sched_log "prune $1 marker=${_s_m%/}"
 		fi
 	done
 }
 
-# True when another, live interactive marker is queued in this class.
-_sched_interactive_ahead()
+# _s_interactive_ahead <class> <my marker>: true when another, live
+# interactive marker is queued in this class.
+_s_interactive_ahead()
 {
-	for marker in "$XMMS_SCHED_DIR/queue/$1"/interactive.*/; do
-		[ -d "$marker" ] || continue
-		if [ "${marker%/}" != "$2" ] && _marker_live "${marker%/}"; then
+	for _s_m in "$XMMS_SCHED_DIR/queue/$1"/interactive.*/; do
+		[ -d "$_s_m" ] || continue
+		if [ "${_s_m%/}" != "$2" ] && _s_marker_live "${_s_m%/}"; then
 			return 0
 		fi
 	done
@@ -123,64 +132,71 @@ _sched_interactive_ahead()
 # both, and the release is idempotent.
 sched_acquire()
 {
-	class=$1
-	prio=$2
-	owner=$3
-	budget=${4:-$XMMS_SLOT_WAIT_SECS}
+	_s_class=$1
+	_s_prio=$2
+	_s_owner=$3
+	_s_budget=${4:-$XMMS_SLOT_WAIT_SECS}
 
-	case $prio in
+	case $_s_prio in
 		interactive | background) ;;
 		*)
-		echo "dev-scheduler: unknown priority '$prio'" >&2
-		return 2
-		;;
+			echo "dev-scheduler: unknown priority '$_s_prio'" >&2
+			return 2
+			;;
 	esac
-	case $class in
-		native) sched_fd=8 ;;
-		container) sched_fd=7 ;;
+	case $_s_class in
+		native) _s_fd=8 ;;
+		container) _s_fd=7 ;;
 		*)
-		echo "dev-scheduler: unknown slot class '$class'" >&2
-		return 2
-		;;
+			echo "dev-scheduler: unknown slot class '$_s_class'" >&2
+			return 2
+			;;
 	esac
 
-	mkdir -p "$XMMS_SCHED_DIR/queue/$class"
-	_sched_prune "$class"
+	mkdir -p "$XMMS_SCHED_DIR/queue/$_s_class"
+	_s_prune "$_s_class"
 
 	# mkdir is atomic: concurrent registrations cannot collide or tear.
-	marker=$XMMS_SCHED_DIR/queue/$class/$prio.$(date +%s%N).$$
-	mkdir "$marker" || return 2
-	echo "pid=$$" > "$marker/pid"
-	echo "owner=$owner" > "$marker/owner"
-	echo "since=$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$marker/since"
+	_s_marker=$XMMS_SCHED_DIR/queue/$_s_class/$_s_prio.$(date +%s%N).$$
+	mkdir "$_s_marker" || return 2
+	echo "pid=$$" > "$_s_marker/pid"
+	echo "owner=$_s_owner" > "$_s_marker/owner"
+	echo "since=$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$_s_marker/since"
 
-	start=$(date +%s)
-	deadline=$(( start + budget ))
-	exec "$sched_fd" >> "$XMMS_SCHED_DIR/$class.lock"
+	_s_start=$(date +%s)
+	_s_deadline=$(( _s_start + _s_budget ))
+	# dash parses a variable redirection target as a command, so the
+	# fd number must reach exec through eval; the path stays quoted
+	# inside the eval string.
+	eval "exec $_s_fd>>\"\$XMMS_SCHED_DIR/$_s_class.lock\""
 	while :; do
-		if flock -n "$sched_fd"; then
-			rm -rf "$marker"
-			waited=$(( $(date +%s) - start ))
-			sched_note_holder "$class" "$owner"
-			sched_log "acquire $class prio=$prio owner=$owner waited=${waited}s"
-			if [ "$class" = native ]; then
-				sched_owner_native=$owner
+		if flock -n "$_s_fd"; then
+			rm -rf "$_s_marker"
+			_s_waited=$(( $(date +%s) - _s_start ))
+			sched_note_holder "$_s_class" "$_s_owner"
+			sched_log "acquire $_s_class prio=$_s_prio owner=$_s_owner waited=${_s_waited}s"
+			if [ "$_s_class" = native ]; then
+				_s_owner_native=$_s_owner
 			else
-				sched_owner_container=$owner
+				_s_owner_container=$_s_owner
 			fi
+			_s_held_fd=$_s_fd
 			return 0
 		fi
 		# Interactive priority is enforced here, as code: a background
 		# waiter steps aside while an interactive request is queued.
-		if [ "$prio" = background ] &&
-			_sched_interactive_ahead "$class" "$marker"; then
-			:
-		elif [ "$(date +%s)" -ge "$deadline" ]; then
-			rm -rf "$marker"
-			eval "exec $sched_fd>&-"
-			sched_log "timeout $class prio=$prio owner=$owner budget=${budget}s"
-			echo "dev-scheduler: timed out after ${budget}s waiting for the $class build slot" >&2
-			sched_fd=
+		# The deadline is checked either way, so a deferring waiter
+		# still fails under its own budget.
+		_s_defer=
+		if [ "$_s_prio" = background ] &&
+			_s_interactive_ahead "$_s_class" "$_s_marker"; then
+			_s_defer=1
+		fi
+		if [ "$(date +%s)" -ge "$_s_deadline" ]; then
+			rm -rf "$_s_marker"
+			eval "exec $_s_fd>&-"
+			sched_log "timeout $_s_class prio=$_s_prio owner=$_s_owner budget=${_s_budget}s"
+			echo "dev-scheduler: timed out after ${_s_budget}s waiting for the $_s_class build slot" >&2
 			return 124
 		fi
 		sleep "$XMMS_SCHED_POLL_SECS"
@@ -191,24 +207,26 @@ sched_acquire()
 # drops the flock even if this never runs (cancellation, timeout, crash).
 sched_release()
 {
-	class=$1
-	case $class in
-		native) sched_fd=8 ;;
-		container) sched_fd=7 ;;
-		*) return 2 ;;
+	_s_class=$1
+	case $_s_class in
+		native) _s_fd=8 ;;
+		container) _s_fd=7 ;;
+		*)
+			return 2
+			;;
 	esac
-	if [ -n "${sched_fd:-}" ]; then
-		eval "exec $sched_fd>&-"
-		if [ "$class" = native ]; then
-			owner=${sched_owner_native:-unknown}
-			sched_owner_native=
+	if [ -n "${_s_held_fd:-}" ] && [ "$_s_held_fd" = "$_s_fd" ]; then
+		eval "exec $_s_fd>&-"
+		if [ "$_s_class" = native ]; then
+			_s_was=${_s_owner_native:-unknown}
+			_s_owner_native=
 		else
-			owner=${sched_owner_container:-unknown}
-			sched_owner_container=
+			_s_was=${_s_owner_container:-unknown}
+			_s_owner_container=
 		fi
-		sched_log "release $class owner=$owner"
-		rm -f "$XMMS_SCHED_DIR/$class.holder"
-		sched_fd=
+		sched_log "release $_s_class owner=$_s_was"
+		rm -f "$XMMS_SCHED_DIR/$_s_class.holder"
+		_s_held_fd=
 	fi
 }
 
@@ -223,23 +241,23 @@ sched_release_all()
 # humans and for the validation runs.
 sched_status()
 {
-	for class in native container; do
-		if [ -f "$XMMS_SCHED_DIR/$class.holder" ]; then
-			owner=$(sed -n 's/^owner=//p' "$XMMS_SCHED_DIR/$class.holder")
-			since=$(sed -n 's/^since=//p' "$XMMS_SCHED_DIR/$class.holder")
-			echo "$class: held by ${owner:-?} since ${since:-?}"
+	for _s_class in native container; do
+		if [ -f "$XMMS_SCHED_DIR/$_s_class.holder" ]; then
+			_s_h=$(sed -n 's/^owner=//p' "$XMMS_SCHED_DIR/$_s_class.holder")
+			_s_since=$(sed -n 's/^since=//p' "$XMMS_SCHED_DIR/$_s_class.holder")
+			echo "$_s_class: held by ${_s_h:-?} since ${_s_since:-?}"
 		else
-			echo "$class: free"
+			echo "$_s_class: free"
 		fi
-		count=0
-		for marker in "$XMMS_SCHED_DIR/queue/$class"/*/; do
-			[ -d "$marker" ] || continue
-			if _marker_live "${marker%/}"; then
-				mowner=$(sed -n 's/^owner=//p' "$marker/owner" 2>/dev/null)
-				echo "$class: queued $(basename "${marker%/}") ${mowner:-?}"
-				count=$(( count + 1 ))
+		_s_count=0
+		for _s_m in "$XMMS_SCHED_DIR/queue/$_s_class"/*/; do
+			[ -d "$_s_m" ] || continue
+			if _s_marker_live "${_s_m%/}"; then
+				_s_mo=$(sed -n 's/^owner=//p' "$_s_m/owner" 2>/dev/null)
+				echo "$_s_class: queued $(basename "${_s_m%/}") ${_s_mo:-?}"
+				_s_count=$(( _s_count + 1 ))
 			fi
 		done
-		[ "$count" -eq 0 ] && echo "$class: queue empty"
+		[ "$_s_count" -eq 0 ] && echo "$_s_class: queue empty"
 	done
 }
