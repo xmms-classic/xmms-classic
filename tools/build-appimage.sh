@@ -223,9 +223,24 @@ fi
 if [ -d /usr/share/alsa ]; then
 	mkdir -p "$appdir/usr/share"
 	cp -a /usr/share/alsa "$appdir/usr/share/"
-	cat > "$appdir/usr/share/alsa/xmms-pulse-default.conf" <<'EOF'
+	cat > "$appdir/usr/share/alsa/xmms-pulse.conf" <<'EOF'
+<confdir:alsa.conf>
 
-# Applied by AppRun only when a PulseAudio-compatible server is available.
+# Run after alsa.conf's host config hook, which can select an unbundled
+# plugin such as PipeWire even when the PulseAudio socket is available.
+@hooks [
+    {
+        func load
+        files [
+            {
+                @func concat
+                strings [ { @func datadir } "/xmms-pulse-default.conf" ]
+            }
+        ]
+    }
+]
+EOF
+	cat > "$appdir/usr/share/alsa/xmms-pulse-default.conf" <<'EOF'
 pcm.!default {
     type pulse
     hint {
@@ -360,14 +375,10 @@ if [ -f "$APPDIR/usr/share/alsa/alsa.conf" ]; then
 			pulse_available=1
 		fi
 	fi
-	if [ "$pulse_available" = 1 ] &&
-		[ -f "$APPDIR/usr/share/alsa/xmms-pulse-default.conf" ]; then
-		cat "$APPDIR/usr/share/alsa/alsa.conf" \
-			"$APPDIR/usr/share/alsa/xmms-pulse-default.conf" \
-			> "$runtime_cache/alsa.conf"
-		export ALSA_CONFIG_PATH="$runtime_cache/alsa.conf"
+	if [ "$pulse_available" = 1 ]; then
+		export ALSA_CONFIG_PATH="$ALSA_CONFIG_DIR/xmms-pulse.conf"
 	else
-		export ALSA_CONFIG_PATH="$APPDIR/usr/share/alsa/alsa.conf"
+		export ALSA_CONFIG_PATH="$ALSA_CONFIG_DIR/alsa.conf"
 	fi
 fi
 if [ -f "$APPDIR/usr/lib/x86_64-linux-gnu/gdk-pixbuf-2.0/2.10.0/loaders.cache.template" ]; then

@@ -188,8 +188,6 @@ for export_line in \
 	grep -q "$export_line" "$apprun" ||
 		fail "AppRun lost the $export_line export"
 done
-grep -Fq 'xmms-pulse-default.conf' "$apprun" ||
-	fail "AppRun does not select the PulseAudio ALSA override"
 grep -Fq 'pulse_socket=' "$apprun" ||
 	fail "AppRun has no host PulseAudio socket detection"
 grep -Fq '[ -S "$pulse_socket" ]' "$apprun" ||
@@ -240,8 +238,6 @@ version_output="$(
 )" || fail "extracted AppRun --version failed: $version_output"
 [ "$version_output" = "xmms-classic $declared_version" ] ||
 	fail "AppRun --version printed '$version_output', expected 'xmms-classic $declared_version'"
-[ ! -e "$smoke_no_pulse/xmms-classic-$(id -u)/alsa.conf" ] ||
-	fail "AppRun routed ALSA through PulseAudio without a PulseAudio server"
 
 version_output="$(
 	cd "$extract_root"
@@ -254,12 +250,49 @@ version_output="$(
 )" || fail "extracted AppRun --version with PulseAudio failed: $version_output"
 [ "$version_output" = "xmms-classic $declared_version" ] ||
 	fail "AppRun --version with PulseAudio printed '$version_output', expected 'xmms-classic $declared_version'"
-pulse_alsa="$smoke_pulse/xmms-classic-$(id -u)/alsa.conf"
-[ -f "$pulse_alsa" ] ||
-	fail "AppRun did not generate a PulseAudio ALSA configuration"
-grep -q '^pcm\.!default' "$pulse_alsa" ||
-	fail "generated PulseAudio ALSA configuration lacks pcm.!default"
-grep -q 'type pulse' "$pulse_alsa" ||
-	fail "generated PulseAudio ALSA configuration does not route through PulseAudio"
+
+# Reproduce the host's 99-pipewire-default.conf through the same ALSA load hook.
+cat > "$smoke_home/.asoundrc" <<'EOF'
+pcm.!default { type pipewire }
+ctl.!default { type pipewire }
+EOF
+
+# Run the probe in place of the extracted player to use AppRun's library and
+# config paths. Resolving the defaults needs neither a sound card nor a server.
+cc -x c -o "$appdir/usr/bin/xmms-classic" - -lasound <<'EOF'
+#include <alsa/asoundlib.h>
+#include <stdio.h>
+#include <string.h>
+
+int main(int argc, char **argv)
+{
+	const char *keys[] = { "pcm.default.type", "ctl.default.type" };
+
+	if (argc != 2 || snd_config_update() < 0)
+		return 1;
+	for (size_t i = 0; i < sizeof(keys) / sizeof(keys[0]); i++)
+	{
+		snd_config_t *node;
+		const char *type;
+
+		if (snd_config_search(snd_config, keys[i], &node) < 0 ||
+		    snd_config_get_string(node, &type) < 0)
+			return 1;
+		if (strcmp(type, argv[1]) != 0)
+		{
+			fprintf(stderr, "%s: expected %s, got %s\n", keys[i], argv[1], type);
+			return 1;
+		}
+	}
+	return 0;
+}
+EOF
+env -u PULSE_SERVER HOME="$smoke_home" XDG_CONFIG_HOME="$smoke_home/.config" \
+	XDG_RUNTIME_DIR="$smoke_no_pulse" "$apprun" pipewire ||
+	fail "AppRun changed the ALSA defaults without a PulseAudio server"
+env PULSE_SERVER="unix:/nonexistent-xmms-pulse" HOME="$smoke_home" \
+	XDG_CONFIG_HOME="$smoke_home/.config" XDG_RUNTIME_DIR="$smoke_pulse" \
+	"$apprun" pulse ||
+	fail "AppRun lost the PulseAudio defaults after loading host ALSA settings"
 
 echo "check-appimage: OK (version $declared_version, amd64, type-2, bundled plugins/fonts/audio/unzip, relocatable paths locked)"
