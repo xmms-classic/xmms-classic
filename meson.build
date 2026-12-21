@@ -47,6 +47,7 @@ glib_dep = dependency('glib-2.0', version: '>= 2.66')
 gmodule_dep = dependency('gmodule-2.0')
 epoxy_dep = dependency('epoxy')
 x11_dep = dependency('x11')
+xext_dep = dependency('xext')
 threads_dep = dependency('threads')
 # The math library is part of libc on some systems; link it when present.
 m_dep = cc.find_library('m', required: false)
@@ -119,6 +120,7 @@ have_zlib = zlib_dep.found()
 
 # X11 session management (AC_CHECK_LIB SM SmcOpenConnection).
 sm_dep = dependency('sm', required: false)
+ice_dep = dependency('ice', required: false)
 have_sm = sm_dep.found()
 
 # XF86VidMode (AC_CHECK_LIB Xxf86vm, a link probe; keep that fallback).
@@ -159,7 +161,7 @@ endif
 
 # gettext (AM_GNU_GETTEXT + shipped intl/). glibc provides a complete
 # gettext; the Meson build links libc's instead of compiling intl/.
-# Translations install with the po/ port.
+# The po subdir compiles and installs the catalogs.
 have_gettext = cc.has_function('gettext') \
   and cc.has_function('dgettext') \
   and cc.has_function('ngettext') \
@@ -223,9 +225,10 @@ endif
 prefix = get_option('prefix')
 libdir = prefix / get_option('libdir')
 datadir = prefix / get_option('datadir')
+mandir = prefix / get_option('mandir')
 plugindir = libdir / 'xmms'
 xmms_datadir = datadir / 'xmms'
-localedir = datadir / 'locale'
+localedir = prefix / get_option('localedir')
 
 # Category directories (PLUGINSUBS and the per-class plugin dirs).
 if get_option('one-plugin-dir')
@@ -334,16 +337,77 @@ config_h = configure_file(
   configuration: conf_data,
 )
 
-# xmms/i18n.h mirrors the AM_CONFIG_HEADER second header (build root only;
-# the <xmms/i18n.h> layout arrives with the player targets).
-conf_nls = configuration_data()
-if enable_nls
-  conf_nls.set('ENABLE_NLS', 1)
-endif
-i18n_h = configure_file(
-  input: 'meson' / 'i18n.h.meson',
-  output: 'i18n.h',
-  configuration: conf_nls,
+# XMMS_DEFINES from configure.in, shared by the player and the helper
+# programs.
+plugin_subdirs_arg = ''
+foreach dir : plugin_subdirs
+  if plugin_subdirs_arg != ''
+    plugin_subdirs_arg += ','
+  endif
+  plugin_subdirs_arg += '"' + dir + '"'
+endforeach
+
+xmms_defines = [
+  '-DDATA_DIR="' + xmms_datadir + '"',
+  '-DPLUGIN_DIR="' + plugindir + '"',
+  '-DBUILD_PLUGIN_DIR="' + meson.project_build_root() + '"',
+  '-DXMMS_SOURCE_DIR="' + meson.project_source_root() + '"',
+  '-DPLUGINSUBS=' + plugin_subdirs_arg,
+  '-DLOCALEDIR="' + localedir + '"',
+]
+
+# xmms/i18n.h mirrors the AM_CONFIG_HEADER second header; the player and
+# private libraries build after libxmms, and Output holds the plugin core.
+subdir('libxmms')
+subdir('Output')
+subdir('xmms')
+subdir('prefs')
+subdir('vis')
+subdir('wmxmms')
+subdir('po')
+
+# Desktop resources from packaging/: launcher entries and themed icons.
+install_data(
+  'packaging' / 'xmms.desktop',
+  'packaging' / 'santa-dj-visualization.desktop',
+  install_dir: get_option('datadir') / 'applications',
+)
+
+icon_sizes = [
+  '16x16', '22x22', '24x24', '32x32', '36x36', '48x48',
+  '64x64', '72x72', '96x96', '128x128', '192x192', '256x256', '512x512',
+]
+foreach size : icon_sizes
+  icon_dir = get_option('datadir') / 'icons' / 'hicolor' / size / 'apps'
+  install_data(
+    'packaging' / 'icons' / 'hicolor' / size / 'apps' / 'xmms.png',
+    install_dir: icon_dir,
+  )
+  install_data(
+    'packaging' / 'icons' / 'hicolor' / size / 'apps' / 'santa-dj-visualization.png',
+    install_dir: icon_dir,
+  )
+endforeach
+
+# Manual pages (Makefile.am man_MANS), generated with the configured data root.
+conf_man = configuration_data()
+conf_man.set('VERSION', meson.project_version())
+conf_man.set('datadir', datadir)
+conf_man.set('datarootdir', datadir)
+xmms_classic_man = configure_file(
+  input: 'xmms-classic.1.in',
+  output: 'xmms-classic.1',
+  configuration: conf_man,
+)
+wmxmms_man = configure_file(
+  input: 'wmxmms.1.in',
+  output: 'wmxmms.1',
+  configuration: conf_man,
+)
+install_data(
+  xmms_classic_man,
+  wmxmms_man,
+  install_dir: get_option('mandir') / 'man1',
 )
 
 # Configuration summary.
@@ -364,6 +428,7 @@ summary(
     'Plugin directory': plugindir,
     'Data directory': xmms_datadir,
     'Locale directory': localedir,
+    'Manual directory': mandir / 'man1',
     'Category directories': ', '.join(plugin_subdirs),
     'User plugin directory': get_option('user-plugin-dir'),
     'VisClient directory': 'VisClient',
@@ -378,6 +443,7 @@ summary(
     'GModule': gmodule_dep,
     'epoxy': epoxy_dep,
     'X11': x11_dep,
+    'Xext': xext_dep,
     'Threads': threads_dep,
     'libm': m_dep,
   },

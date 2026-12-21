@@ -1,0 +1,21 @@
+# Visualization client host (vis/Makefile.am). Vis host plugins live in
+# vis/plugins and port with the plugin task.
+xmms_vis = executable(
+  'xmms-vis',
+  files(
+    'main.c',
+    'frame_poll.c',
+    'vis_host.c',
+    'vis_gl.c',
+    'vis_window.c',
+    'vis_window_icon.c',
+    'vis_keep_awake.c',
+  ),
+  include_directories: [
+    include_directories('..', '../xmms', '../libxmms', '.'),
+  ],
+  dependencies: [gtk_dep, glib_dep, gmodule_dep, epoxy_dep, x11_dep, m_dep],
+  link_with: [libxmms, gtktheme],
+  c_args: ['-DHAVE_CONFIG_H'] + xmms_defines,
+  install: true,
+)
