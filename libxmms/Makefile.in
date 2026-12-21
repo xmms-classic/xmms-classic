@@ -231,7 +231,7 @@ xconvert.c xconvert.h \
 charset.c charset.h \
 xmms_paths.h
 
-xmmsinclude_HEADERS = configfile.h xmmsctrl.h dirbrowser.h util.h formatter.h titlestring.h visclient.h
+xmmsinclude_HEADERS = configfile.h xmmsctrl.h dirbrowser.h util.h formatter.h titlestring.h xentry.h visclient.h
 all: config.h
 	$(MAKE) $(AM_MAKEFLAGS) all-am
 

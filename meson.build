@@ -12,7 +12,7 @@
 project(
   'xmms-classic',
   'c',
-  version: '0.1.8',
+  version: '0.1.9',
   license: 'GPL-2.0-or-later',
   meson_version: '>= 1.3.2',
   default_options: [
@@ -84,8 +84,7 @@ have_wayland_client = have_opengl_egl and wayland_dep.found()
 mikmod_opt = get_option('mikmod')
 mikmod_dep = dependency('libmikmod', version: '>= 3.1.5', required: false)
 mikmod_version = ''
-have_mikmod = mikmod_dep.found()
-if have_mikmod
+if mikmod_dep.found()
   mikmod_version = mikmod_dep.version()
 else
   mikmod_config = find_program('libmikmod-config', required: false)
@@ -93,12 +92,24 @@ else
     mikmod_result = run_command(mikmod_config, '--version', check: false)
     if mikmod_result.returncode() == 0
       mikmod_version = mikmod_result.stdout().strip()
-      have_mikmod = mikmod_version != ''
+    endif
+    mikmod_cflags = run_command(mikmod_config, '--cflags', check: false)
+    mikmod_libs = run_command(mikmod_config, '--libs', check: false)
+    if mikmod_version != '' and mikmod_cflags.returncode() == 0 and mikmod_libs.returncode() == 0
+      mikmod_link_args = mikmod_libs.stdout().strip().split()
+      mikmod_ldadd = run_command(mikmod_config, '--ldadd', check: false)
+      if mikmod_ldadd.returncode() == 0
+        mikmod_link_args += mikmod_ldadd.stdout().strip().split()
+      endif
+      mikmod_dep = declare_dependency(
+        compile_args: mikmod_cflags.stdout().strip().split(),
+        link_args: mikmod_link_args,
+      )
     endif
   endif
 endif
-have_mikmod = have_mikmod and not mikmod_opt.disabled()
-if mikmod_opt.enabled() and not mikmod_dep.found() and mikmod_version == ''
+have_mikmod = mikmod_dep.found() and not mikmod_opt.disabled()
+if mikmod_opt.enabled() and not have_mikmod
   error('MikMod input plugin requested (-Dmikmod=enabled) but libmikmod >= 3.1.5 was not found')
 endif
 
@@ -225,6 +236,7 @@ endif
 prefix = get_option('prefix')
 libdir = prefix / get_option('libdir')
 datadir = prefix / get_option('datadir')
+includedir = prefix / get_option('includedir')
 mandir = prefix / get_option('mandir')
 plugindir = libdir / 'xmms'
 xmms_datadir = datadir / 'xmms'
@@ -236,6 +248,25 @@ if get_option('one-plugin-dir')
 else
   plugin_subdirs = ['Output', 'Input', 'Effect', 'General', 'Visualization']
 endif
+
+# Development plugin root under the selected profile. Each category's
+# build definition stages modules into dev_plugin_dirs[category]; the
+# directories exist even before the category plugins port.
+dev_plugin_dir = meson.project_build_root() / 'plugins'
+dev_plugin_categories = [
+  'Input',
+  'Output',
+  'Effect',
+  'General',
+  'Visualization',
+  'VisClient',
+]
+dev_plugin_dirs = {}
+foreach category : dev_plugin_categories
+  category_dir = dev_plugin_dir / category
+  dev_plugin_dirs += {category: category_dir}
+  run_command('mkdir', '-p', category_dir, check: true)
+endforeach
 
 # Generated headers, isolated in the build directory.
 conf_data = configuration_data()
@@ -351,6 +382,7 @@ xmms_defines = [
   '-DDATA_DIR="' + xmms_datadir + '"',
   '-DPLUGIN_DIR="' + plugindir + '"',
   '-DBUILD_PLUGIN_DIR="' + meson.project_build_root() + '"',
+  '-DDEV_PLUGIN_DIR="' + dev_plugin_dir + '"',
   '-DXMMS_SOURCE_DIR="' + meson.project_source_root() + '"',
   '-DPLUGINSUBS=' + plugin_subdirs_arg,
   '-DLOCALEDIR="' + localedir + '"',
@@ -360,6 +392,10 @@ xmms_defines = [
 # private libraries build after libxmms, and Output holds the plugin core.
 subdir('libxmms')
 subdir('Output')
+subdir('Input')
+subdir('Effect')
+subdir('General')
+subdir('Visualization')
 subdir('xmms')
 subdir('prefs')
 subdir('vis')
@@ -410,6 +446,63 @@ install_data(
   install_dir: get_option('mandir') / 'man1',
 )
 
+# Plugin development kit: xmms-config, pkg-config metadata and the Autoconf
+# macro (xmms-config.in, xmms-classic.pc.in, xmms.m4).
+pkg_config = find_program('pkg-config')
+gtk_cflags = run_command(
+  pkg_config, '--cflags', 'gtk4 >= 4.10', check: true,
+).stdout().strip()
+gtk_libs = run_command(
+  pkg_config, '--libs', 'gtk4 >= 4.10', check: true,
+).stdout().strip()
+
+conf_xmms_config = configuration_data()
+conf_xmms_config.set('prefix', prefix)
+conf_xmms_config.set('exec_prefix', '${prefix}')
+conf_xmms_config.set('datarootdir', '${prefix}/' + get_option('datadir'))
+conf_xmms_config.set('datadir', '${datarootdir}')
+conf_xmms_config.set('PACKAGE', 'xmms')
+conf_xmms_config.set('VERSION', meson.project_version())
+conf_xmms_config.set('includedir', '${prefix}/' + get_option('includedir'))
+conf_xmms_config.set('libdir', libdir)
+conf_xmms_config.set('GTK_LIBS', gtk_libs)
+conf_xmms_config.set('GTK_CFLAGS', gtk_cflags)
+conf_xmms_config.set('plugindir', plugindir)
+foreach category : [
+    ['VISUALIZATION_PLUGIN_DIR', 'Visualization'],
+    ['INPUT_PLUGIN_DIR', 'Input'],
+    ['OUTPUT_PLUGIN_DIR', 'Output'],
+    ['EFFECT_PLUGIN_DIR', 'Effect'],
+    ['GENERAL_PLUGIN_DIR', 'General'],
+  ]
+  category_dir = get_option('one-plugin-dir') ? 'Plugins' : category.get(1)
+  conf_xmms_config.set(category.get(0), category_dir)
+endforeach
+configure_file(
+  input: 'xmms-config.in',
+  output: 'xmms-config',
+  configuration: conf_xmms_config,
+  install: true,
+  install_dir: get_option('bindir'),
+  install_mode: 'rwxr-xr-x',
+)
+
+conf_pc = configuration_data()
+conf_pc.set('prefix', prefix)
+conf_pc.set('exec_prefix', '${prefix}')
+conf_pc.set('libdir', libdir)
+conf_pc.set('includedir', includedir)
+conf_pc.set('VERSION', meson.project_version())
+configure_file(
+  input: 'xmms-classic.pc.in',
+  output: 'xmms-classic.pc',
+  configuration: conf_pc,
+  install: true,
+  install_dir: get_option('libdir') / 'pkgconfig',
+)
+
+install_data('xmms.m4', install_dir: get_option('datadir') / 'aclocal')
+
 # Configuration summary.
 summary(
   {
@@ -426,6 +519,7 @@ summary(
     'Build type': get_option('buildtype'),
     'Prefix': prefix,
     'Plugin directory': plugindir,
+    'Development plugin directory': dev_plugin_dir,
     'Data directory': xmms_datadir,
     'Locale directory': localedir,
     'Manual directory': mandir / 'man1',
@@ -535,6 +629,10 @@ feature_labels = {
   'alsa': 'ALSA output plugin',
   'mikmod': 'MikMod input plugin',
   'vorbis': 'Ogg Vorbis input plugin',
+  'ir': 'IRman General plugin',
+  'joystick': 'Joystick General plugin',
+  'song_change': 'Song Change General plugin',
+  'coverviewerxp': 'CoverViewerXP General plugin',
   'opengl': 'OpenGL plugins',
   'gtk-mcp': 'gtk-mcp debug agent',
 }

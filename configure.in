@@ -455,7 +455,11 @@ fi
 plugindir=$libdir/xmms
 AC_SUBST([plugindir])
 BUILD_PLUGIN_DIR=`pwd`
+DEV_PLUGIN_DIR="$BUILD_PLUGIN_DIR/build/debug/plugins"
 SOURCE_DIR=`cd "$srcdir" && pwd`
+for plugincategory in Input Output Effect General Visualization VisClient; do
+  mkdir -p "$DEV_PLUGIN_DIR/$plugincategory"
+done
 
 if test "x$enable_one_plugin_dir" = "xyes"; then
   pluginsubs="\\\"Plugins\\\""
@@ -480,7 +484,7 @@ AC_SUBST([GENERAL_PLUGIN_DIR])
 AC_SUBST([VISUALIZATION_PLUGIN_DIR])
 AC_SUBST([pluginsubs])
 
-XMMS_DEFINES="$CFLAGS -DDATA_DIR=\\\"$datadir/xmms\\\" -DPLUGIN_DIR=\\\"$plugindir\\\" -DBUILD_PLUGIN_DIR=\\\"$BUILD_PLUGIN_DIR\\\" -DXMMS_SOURCE_DIR=\\\"$SOURCE_DIR\\\" -DPLUGINSUBS=$pluginsubs -DLOCALEDIR=\\\"$localedir\\\""
+XMMS_DEFINES="$CFLAGS -DDATA_DIR=\\\"$datadir/xmms\\\" -DPLUGIN_DIR=\\\"$plugindir\\\" -DBUILD_PLUGIN_DIR=\\\"$BUILD_PLUGIN_DIR\\\" -DDEV_PLUGIN_DIR=\\\"$DEV_PLUGIN_DIR\\\" -DXMMS_SOURCE_DIR=\\\"$SOURCE_DIR\\\" -DPLUGINSUBS=$pluginsubs -DLOCALEDIR=\\\"$localedir\\\""
 
 if test "x$enable_user_plugin_dir" = "xno"; then
 	AC_DEFINE(DISABLE_USER_PLUGIN_DIR,, [Define to disable per user plugin directory])
@@ -503,6 +507,7 @@ Makefile
 xmms-classic.1
 wmxmms.1
 xmms-config
+xmms-classic.pc
 xmms/Makefile
 xmms/defskin/Makefile
 Output/Makefile

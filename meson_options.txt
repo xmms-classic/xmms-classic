@@ -15,6 +15,20 @@ option('mikmod', type: 'feature', value: 'auto',
 option('vorbis', type: 'feature', value: 'auto',
   description: 'Ogg Vorbis input plugin')
 
+# General plugin selection: disable an individual plugin to opt out of the
+# Autotools GENERAL_PLUGINS list (ir, joystick, song_change, coverviewerxp).
+option('ir', type: 'feature', value: 'auto',
+  description: 'IRman General plugin')
+
+option('joystick', type: 'feature', value: 'auto',
+  description: 'Joystick General plugin (requires linux/joystick.h)')
+
+option('song_change', type: 'feature', value: 'auto',
+  description: 'Song Change General plugin')
+
+option('coverviewerxp', type: 'feature', value: 'auto',
+  description: 'CoverViewerXP General plugin and runtime assets')
+
 option('gtk-mcp', type: 'feature', value: 'disabled',
   description: 'Build the gtk-mcp debug agent')
 

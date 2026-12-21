@@ -2,4 +2,5 @@ usr/bin/xmms-config
 usr/include/xmms/
 usr/lib/*/libxmms.a
 usr/lib/*/libxmms.so
+usr/lib/*/pkgconfig/xmms-classic.pc
 usr/share/aclocal/xmms.m4

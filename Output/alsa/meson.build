@@ -1,0 +1,31 @@
+# ALSA output plugin (Output/alsa/Makefile.am); HAVE_ALSA guards it.
+alsa_plugin = shared_module(
+  'ALSA',
+  files(
+    'alsa.c',
+    'about.c',
+    'audio.c',
+    'mixer.c',
+    'pcm.c',
+    'configure.c',
+    'init.c',
+  ),
+  include_directories: include_directories('../..', '../core'),
+  dependencies: [gtk_dep, threads_dep, alsa_dep, m_dep],
+  link_with: outputcore,
+  c_args: output_c_args,
+  link_args: output_plugin_link_args + (
+    output_plugin_elf ? ['-Wl,-soname,libALSA.so'] : []),
+  install: true,
+  install_dir: output_plugin_install_dir,
+)
+custom_target(
+  'stage-libALSA',
+  input: alsa_plugin,
+  output: 'stage-libALSA.stamp',
+  command: [
+    'sh', '-c', stage_output_plugin, 'stage',
+    '@INPUT@', dev_plugin_dirs['Output'] / 'libALSA.so', '@OUTPUT@',
+  ],
+  build_by_default: true,
+)

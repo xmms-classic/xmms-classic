@@ -39,6 +39,24 @@ static void entry_free(gpointer data)
 	g_free(entry);
 }
 
+static gboolean path_basename_seen(const gchar *path)
+{
+	const gchar *base = strrchr(path, '/');
+	GList *node;
+
+	base = base ? base + 1 : path;
+	for (node = entries; node; node = node->next)
+	{
+		VisHostPluginEntry *entry = node->data;
+		const gchar *entry_base = strrchr(entry->path, '/');
+
+		entry_base = entry_base ? entry_base + 1 : entry->path;
+		if (!strcmp(base, entry_base))
+			return TRUE;
+	}
+	return FALSE;
+}
+
 static void add_module(const gchar *path)
 {
 	GModule *module = NULL;
@@ -46,6 +64,8 @@ static void add_module(const gchar *path)
 	const XmmsVisClient *info;
 	VisHostPluginEntry *entry;
 
+	if (path_basename_seen(path))
+		return;
 	info = xmms_vis_client_module_open(path, &module, &error);
 	if (!info)
 	{
@@ -117,6 +137,15 @@ void vis_host_plugins_scan(void)
 #ifndef DISABLE_USER_PLUGIN_DIR
 	{
 		gchar *dir = xmms_user_path("Plugins/VisClient");
+
+		scan_dir(dir);
+		g_free(dir);
+	}
+#endif
+#ifdef DEV_PLUGIN_DIR
+	{
+		gchar *dir = g_build_filename(XMMS_DEV_PLUGIN_DIR, "VisClient",
+					      NULL);
 
 		scan_dir(dir);
 		g_free(dir);

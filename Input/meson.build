@@ -1,0 +1,218 @@
+# Input plugins stage modules into dev_plugin_dirs['Input'] and install them
+# under plugindir/Input (or plugindir/Plugins with -Done-plugin-dir=true).
+input_plugin_subdir = get_option('one-plugin-dir') ? 'Plugins' : 'Input'
+input_plugin_install_dir = plugindir / input_plugin_subdir
+input_include_dirs = include_directories('..')
+input_c_args = ['-DHAVE_CONFIG_H']
+
+# Input plugins export only get_iplugin_info (-export-symbols-regex) and
+# carry the unversioned SONAME matching the installed module filename.
+input_plugin_elf = host_machine.system() == 'linux'
+input_plugin_link_args = []
+if input_plugin_elf
+  input_plugin_link_args += [
+    '-Wl,--version-script=' + meson.current_source_dir() / 'input_plugin.map',
+  ]
+endif
+
+gtk_compile_only = gtk_dep.partial_dependency(
+  compile_args: true,
+  includes: true,
+  link_args: false,
+  links: false,
+)
+
+stage_input_plugin = '''
+install -D -m 0755 "$1" "$2"
+: > "$3"
+'''
+
+# WAV input plugin (Input/wav/Makefile.am).
+wav_plugin = shared_module(
+  'wav',
+  files('wav/wav.c'),
+  include_directories: input_include_dirs,
+  dependencies: [gtk_compile_only],
+  c_args: input_c_args,
+  link_args: input_plugin_link_args + (
+    input_plugin_elf ? ['-Wl,-soname,libwav.so'] : []),
+  install: true,
+  install_dir: input_plugin_install_dir,
+)
+custom_target(
+  'stage-libwav',
+  input: wav_plugin,
+  output: 'stage-libwav.stamp',
+  command: [
+    'sh', '-c', stage_input_plugin, 'stage',
+    '@INPUT@', dev_plugin_dirs['Input'] / 'libwav.so', '@OUTPUT@',
+  ],
+  build_by_default: true,
+)
+
+# Tone generator input plugin (Input/tonegen/Makefile.am).
+tonegen_plugin = shared_module(
+  'tonegen',
+  files('tonegen/tonegen.c'),
+  include_directories: input_include_dirs,
+  dependencies: [gtk_compile_only],
+  c_args: input_c_args,
+  link_args: input_plugin_link_args + (
+    input_plugin_elf ? ['-Wl,-soname,libtonegen.so'] : []),
+  install: true,
+  install_dir: input_plugin_install_dir,
+)
+custom_target(
+  'stage-libtonegen',
+  input: tonegen_plugin,
+  output: 'stage-libtonegen.stamp',
+  command: [
+    'sh', '-c', stage_input_plugin, 'stage',
+    '@INPUT@', dev_plugin_dirs['Input'] / 'libtonegen.so', '@OUTPUT@',
+  ],
+  build_by_default: true,
+)
+
+# MPEG layer 1/2/3 input plugin (Input/mpg123/Makefile.am).
+mpg123_deps = [gtk_dep, threads_dep, m_dep]
+if have_zlib
+  mpg123_deps += zlib_dep
+endif
+mpg123_plugin = shared_module(
+  'mpg123',
+  files(
+    'mpg123/mpg123.c',
+    'mpg123/common.c',
+    'mpg123/stream-position.c',
+    'mpg123/tabinit.c',
+    'mpg123/configure.c',
+    'mpg123/fileinfo.c',
+    'mpg123/id3v2-write.c',
+    'mpg123/decode_2to1.c',
+    'mpg123/decode_4to1.c',
+    'mpg123/layer1.c',
+    'mpg123/layer2.c',
+    'mpg123/layer3.c',
+    'mpg123/equalizer.c',
+    'mpg123/http.c',
+    'mpg123/dxhead.c',
+    'mpg123/id3.c',
+    'mpg123/id3_frame.c',
+    'mpg123/id3_frame_content.c',
+    'mpg123/id3_frame_text.c',
+    'mpg123/id3_frame_url.c',
+    'mpg123/id3_tag.c',
+    'mpg123/unicode.c',
+    'mpg123/decode.c',
+    'mpg123/dct64.c',
+  ),
+  include_directories: input_include_dirs,
+  dependencies: mpg123_deps,
+  link_with: libxmms,
+  c_args: input_c_args,
+  link_args: input_plugin_link_args + (
+    input_plugin_elf ? ['-Wl,-soname,libmpg123.so'] : []),
+  install: true,
+  install_dir: input_plugin_install_dir,
+)
+custom_target(
+  'stage-libmpg123',
+  input: mpg123_plugin,
+  output: 'stage-libmpg123.stamp',
+  command: [
+    'sh', '-c', stage_input_plugin, 'stage',
+    '@INPUT@', dev_plugin_dirs['Input'] / 'libmpg123.so', '@OUTPUT@',
+  ],
+  build_by_default: true,
+)
+
+# CD audio input plugin (Input/cdaudio/Makefile.am); HAVE_CDROM guards it.
+if have_headers.get('linux/cdrom.h', false)
+  cdaudio_plugin = shared_module(
+    'cdaudio',
+    files(
+      'cdaudio/cdaudio.c',
+      'cdaudio/cddb.c',
+      'cdaudio/cdinfo.c',
+      'cdaudio/configure.c',
+      'cdaudio/http.c',
+    ),
+    include_directories: input_include_dirs,
+    dependencies: [gtk_dep],
+    c_args: input_c_args,
+    link_args: input_plugin_link_args + (
+      input_plugin_elf ? ['-Wl,-soname,libcdaudio.so'] : []),
+    install: true,
+    install_dir: input_plugin_install_dir,
+  )
+  custom_target(
+    'stage-libcdaudio',
+    input: cdaudio_plugin,
+    output: 'stage-libcdaudio.stamp',
+    command: [
+      'sh', '-c', stage_input_plugin, 'stage',
+      '@INPUT@', dev_plugin_dirs['Input'] / 'libcdaudio.so', '@OUTPUT@',
+    ],
+    build_by_default: true,
+  )
+endif
+
+# Ogg Vorbis input plugin (Input/vorbis/Makefile.am).
+if have_oggvorbis
+  vorbis_plugin = shared_module(
+    'vorbis',
+    files(
+      'vorbis/vorbis.c',
+      'vorbis/configure.c',
+      'vorbis/http.c',
+      'vorbis/fileinfo.c',
+      'vorbis/vcedit.c',
+    ),
+    include_directories: input_include_dirs,
+    dependencies: [gtk_dep, threads_dep, ogg_dep, vorbis_dep, vorbisfile_dep],
+    c_args: input_c_args,
+    link_args: input_plugin_link_args + (
+      input_plugin_elf ? ['-Wl,-soname,libvorbis.so'] : []),
+    install: true,
+    install_dir: input_plugin_install_dir,
+  )
+  custom_target(
+    'stage-libvorbis',
+    input: vorbis_plugin,
+    output: 'stage-libvorbis.stamp',
+    command: [
+      'sh', '-c', stage_input_plugin, 'stage',
+      '@INPUT@', dev_plugin_dirs['Input'] / 'libvorbis.so', '@OUTPUT@',
+    ],
+    build_by_default: true,
+  )
+endif
+
+# MikMod input plugin (Input/mikmod/Makefile.am).
+if have_mikmod
+  mikmod_c_args = input_c_args
+  if cc.get_id() == 'gcc'
+    mikmod_c_args += ['-Wno-error=incompatible-pointer-types']
+  endif
+  mikmod_plugin = shared_module(
+    'mikmod',
+    files('mikmod/drv_xmms.c', 'mikmod/plugin.c'),
+    include_directories: input_include_dirs,
+    dependencies: [gtk_dep, threads_dep, mikmod_dep],
+    c_args: mikmod_c_args,
+    link_args: input_plugin_link_args + (
+      input_plugin_elf ? ['-Wl,-soname,libmikmod.so'] : []),
+    install: true,
+    install_dir: input_plugin_install_dir,
+  )
+  custom_target(
+    'stage-libmikmod',
+    input: mikmod_plugin,
+    output: 'stage-libmikmod.stamp',
+    command: [
+      'sh', '-c', stage_input_plugin, 'stage',
+      '@INPUT@', dev_plugin_dirs['Input'] / 'libmikmod.so', '@OUTPUT@',
+    ],
+    build_by_default: true,
+  )
+endif

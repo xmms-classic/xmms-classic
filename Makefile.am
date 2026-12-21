@@ -199,6 +199,8 @@ EXTRA_DIST = \
 	tests/test-xentry.c \
 	tests/fixture-vis-client-invalid.c \
 	tests/fixture-vis-client-nosym.c \
+	tests/fixture-lifecycle-plugin.c \
+	tests/fixture-no-entry-plugin.c \
 	tests/test-prefplugin-buttons.c \
 	tests/test-prefplugin-poll.c \
 	tests/test-prefplugin-vis-client.c \
@@ -238,6 +240,9 @@ EXTRA_DIST = \
 
 m4datadir = $(datadir)/aclocal
 m4data_DATA = xmms.m4
+
+pkgconfigdir = $(libdir)/pkgconfig
+pkgconfig_DATA = xmms-classic.pc
 
 man_MANS = xmms-classic.1 wmxmms.1
 

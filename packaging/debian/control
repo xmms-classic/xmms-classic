@@ -52,5 +52,6 @@ Depends:
  xmms-classic (= ${binary:Version}),
  ${misc:Depends}
 Description: development files for XMMS Classic plugins
- Headers, static and shared-library linker files, xmms-config, and the Autoconf
- macro required to build compatible XMMS plugins.
+ Headers, static and shared-library linker files, pkg-config metadata,
+ xmms-config, and the Autoconf macro required to build compatible XMMS
+ plugins.

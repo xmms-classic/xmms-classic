@@ -4,9 +4,9 @@
  *  in the plugin directories and accepted through the shared
  *  descriptor rules. The core never runs the module; the vis client
  *  host does. The registry scans the plugin directories in the
- *  established order (user home, build tree, install prefix) and
- *  lists them sorted by description, skipping invalid modules
- *  without stopping the scan.
+ *  established order (user home, development root, legacy build tree,
+ *  install prefix) and lists them sorted by description, skipping
+ *  invalid modules without stopping the scan.
  *
  *  This program is free software; you can redistribute it and/or modify
  *  it under the terms of the GNU General Public License as published by

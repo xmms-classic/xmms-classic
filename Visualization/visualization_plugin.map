@@ -1,0 +1,6 @@
+{
+  global:
+    get_vplugin_info;
+  local:
+    *;
+};

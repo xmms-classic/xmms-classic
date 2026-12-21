@@ -43,8 +43,8 @@ libxmms = shared_library(
 
 # Public SDK headers: the eight libxmms headers declared in Makefile.am plus
 # the two xmms headers installed under the same include/xmms directory.
-# xentry.h is listed in Makefile.am even though the stale shipped Makefile.in
-# omitted it; staging it keeps the declared public set complete.
+# xentry.h is declared in Makefile.am and installed by both build definitions;
+# the shipped Makefile.in was synchronized to match.
 libxmms_headers = files(
   'configfile.h',
   'xmmsctrl.h',

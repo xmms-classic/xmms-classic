@@ -179,6 +179,17 @@ if have_gtk_mcp
   xmms_classic_deps += gtk_mcp_dep
 endif
 
+# Legacy plugins built with the old optimized flags can reference glibc
+# vector math symbols that the debug profile does not otherwise use.
+mvec_link_args = []
+if cc.find_library('mvec', required: false).found()
+  mvec_link_args += [
+    '-Wl,--push-state,--no-as-needed',
+    '-lmvec',
+    '-Wl,--pop-state',
+  ]
+endif
+
 xmms_classic = executable(
   'xmms-classic',
   xmms_classic_sources,
@@ -187,5 +198,6 @@ xmms_classic = executable(
   link_with: [libxmms, bitmapfont, gtktheme],
   c_args: xmms_c_args,
   export_dynamic: true,
+  link_args: mvec_link_args,
   install: true,
 )
