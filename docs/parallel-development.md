@@ -9,6 +9,9 @@ Use one branch and Git worktree per feature.
 
 ## A developer's day
 
+The implemented commands, bounds and state layout are documented in
+[docs/dev-profiles.md](dev-profiles.md).
+
 | When | Proposed command | What happens |
 | --- | --- | --- |
 | Trying a change | `make run` | Bring the native build up to date and launch `./xmms/xmms-classic` with this worktree's development profile. |
