@@ -36,27 +36,12 @@ gtktheme = static_library(
   install: false,
 )
 
-# XMMS_DEFINES from configure.in, plus the build-tree helper paths that
-# xmms/Makefile.am adds to INCLUDES.
-plugin_subdirs_arg = ''
-foreach dir : plugin_subdirs
-  if plugin_subdirs_arg != ''
-    plugin_subdirs_arg += ','
-  endif
-  plugin_subdirs_arg += '"' + dir + '"'
-endforeach
-
+# XMMS_DEFINES from configure.in (shared in the root meson.build), plus the
+# build-tree helper paths that xmms/Makefile.am adds to INCLUDES.
 xmms_prefs_build_path = meson.project_build_root() / 'prefs' / 'xmms-prefs'
 xmms_vis_build_path = meson.project_build_root() / 'vis' / 'xmms-vis'
 
-xmms_c_args = [
-  '-DHAVE_CONFIG_H',
-  '-DDATA_DIR="' + xmms_datadir + '"',
-  '-DPLUGIN_DIR="' + plugindir + '"',
-  '-DBUILD_PLUGIN_DIR="' + meson.project_build_root() + '"',
-  '-DXMMS_SOURCE_DIR="' + meson.project_source_root() + '"',
-  '-DPLUGINSUBS=' + plugin_subdirs_arg,
-  '-DLOCALEDIR="' + localedir + '"',
+xmms_c_args = ['-DHAVE_CONFIG_H'] + xmms_defines + [
   '-DXMMS_PREFS_BUILD_PATH="' + xmms_prefs_build_path + '"',
   '-DXMMS_VIS_BUILD_PATH="' + xmms_vis_build_path + '"',
 ]

@@ -336,11 +336,33 @@ config_h = configure_file(
   configuration: conf_data,
 )
 
+# XMMS_DEFINES from configure.in, shared by the player and the helper
+# programs.
+plugin_subdirs_arg = ''
+foreach dir : plugin_subdirs
+  if plugin_subdirs_arg != ''
+    plugin_subdirs_arg += ','
+  endif
+  plugin_subdirs_arg += '"' + dir + '"'
+endforeach
+
+xmms_defines = [
+  '-DDATA_DIR="' + xmms_datadir + '"',
+  '-DPLUGIN_DIR="' + plugindir + '"',
+  '-DBUILD_PLUGIN_DIR="' + meson.project_build_root() + '"',
+  '-DXMMS_SOURCE_DIR="' + meson.project_source_root() + '"',
+  '-DPLUGINSUBS=' + plugin_subdirs_arg,
+  '-DLOCALEDIR="' + localedir + '"',
+]
+
 # xmms/i18n.h mirrors the AM_CONFIG_HEADER second header; the player and
 # private libraries build after libxmms, and Output holds the plugin core.
 subdir('libxmms')
 subdir('Output')
 subdir('xmms')
+subdir('prefs')
+subdir('vis')
+subdir('wmxmms')
 
 # Configuration summary.
 summary(

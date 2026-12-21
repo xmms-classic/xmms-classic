@@ -1,0 +1,18 @@
+# Window Maker dock client (wmxmms/Makefile.am).
+wmxmms = executable(
+  'wmxmms',
+  files(
+    'getopt.c',
+    'getopt1.c',
+    'wmxmms.c',
+  ),
+  include_directories: [
+    include_directories('..', '.'),
+  ],
+  dependencies: [gtk_dep, glib_dep, x11_dep, xext_dep, m_dep],
+  link_with: libxmms,
+  c_args: ['-DHAVE_CONFIG_H'] + xmms_defines,
+  install: true,
+)
+
+install_data('wmxmms.xpm', install_dir: xmms_datadir)
