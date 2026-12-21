@@ -16,6 +16,14 @@ gchar *output_plugin_find_alsa(const gchar *output_plugin_dir)
 	const gchar *plugin_dir = XMMS_PLUGIN_DIR;
 	gchar *path;
 
+#ifdef DEV_PLUGIN_DIR
+	path = g_build_filename(XMMS_DEV_PLUGIN_DIR, "Output",
+				"libALSA.so", NULL);
+	path = existing_plugin_path(path);
+	if (path)
+		return path;
+#endif
+
 #ifdef BUILD_PLUGIN_DIR
 	if (!g_file_test(plugin_dir, G_FILE_TEST_IS_DIR))
 	{

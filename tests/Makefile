@@ -230,39 +230,50 @@ test-vis-host-plugin: $(srcdir)/test-vis-host-plugin.c $(top_srcdir)/vis/vis_hos
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-vis-host-plugin.c $(top_srcdir)/vis/vis_host.c $(top_srcdir)/libxmms/visclient.c $(LDLIBS) -lgmodule-2.0
 
 # The player core's vis host plugin registry scan (xmms-classic-ji4.1):
-# fixture modules laid out the way the build tree lays them out, under
-# vis/plugins/<plugin>/.libs, plus a garbage file that must be skipped quietly.
-# A dedicated module for the user-directory scan: it is symlinked into
-# the scratch home's VisClient directory.
+# fixture modules laid out in the profile development root under
+# plugins/VisClient, in the legacy build tree under vis/plugins/<plugin>/.libs,
+# in a second installation, and in the scratch home's VisClient directory.
 vis-scan-plugins/home/.libs/libhome.so:
 	mkdir -p $(dir $@)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -fPIC -shared -o $@ -DFIXTURE_NAME='"Home fixture"' -DFIXTURE_DESCRIPTION='"Home fixture visualizer"' $(srcdir)/fixture-vis-client.c $(LDLIBS)
 
-test-vis-host-plugins: override CPPFLAGS += -DHAVE_CONFIG_H -DBUILD_PLUGIN_DIR=\"$(CURDIR)/vis-scan-plugins\" -DPLUGIN_DIR=\"/nonexistent\" -DSCAN_FIXTURE=\"$(CURDIR)/vis-scan-plugins/home/.libs/libhome.so\"
-test-vis-host-plugins: $(srcdir)/test-vis-host-plugins.c $(top_srcdir)/xmms/vis_host_plugins.c $(top_srcdir)/xmms/vis_host_plugins.h $(top_srcdir)/libxmms/visclient.c $(top_srcdir)/libxmms/visclient.h vis-scan-plugins/vis/plugins/alpha/.libs/libalpha.so vis-scan-plugins/vis/plugins/zulu/.libs/libzulu.so vis-scan-plugins/vis/plugins/broken/.libs/libbroken.so vis-scan-plugins/vis/plugins/nosym/.libs/libnosym.so vis-scan-plugins/vis/plugins/nosym/.libs/garbage.so vis-scan-plugins/home/.libs/libhome.so
+test-vis-host-plugins: override CPPFLAGS += -DHAVE_CONFIG_H -DBUILD_PLUGIN_DIR=\"$(CURDIR)/vis-scan-plugins\" -DDEV_PLUGIN_DIR=\"$(CURDIR)/vis-scan-plugins/plugins\" -DPLUGIN_DIR=\"/nonexistent\" -DSCAN_FIXTURE=\"$(CURDIR)/vis-scan-plugins/home/.libs/libhome.so\" -DSCAN_SYSTEM_DIR=\"$(CURDIR)/vis-scan-plugins/system\"
+test-vis-host-plugins: $(srcdir)/test-vis-host-plugins.c $(top_srcdir)/xmms/vis_host_plugins.c $(top_srcdir)/xmms/vis_host_plugins.h $(top_srcdir)/libxmms/visclient.c $(top_srcdir)/libxmms/visclient.h vis-scan-plugins/plugins/VisClient/libalpha.so vis-scan-plugins/plugins/VisClient/libzulu.so vis-scan-plugins/plugins/VisClient/libbroken.so vis-scan-plugins/plugins/VisClient/libnosym.so vis-scan-plugins/plugins/VisClient/garbage.so vis-scan-plugins/vis/plugins/legacy/.libs/liblegacy.so vis-scan-plugins/system/VisClient/libalpha.so vis-scan-plugins/system/VisClient/libsystem.so vis-scan-plugins/home/.libs/libhome.so
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-vis-host-plugins.c $(top_srcdir)/xmms/vis_host_plugins.c $(top_srcdir)/libxmms/visclient.c $(LDLIBS) -lgmodule-2.0
 
-vis-scan-plugins/vis/plugins/alpha/.libs/libalpha.so:
+vis-scan-plugins/plugins/VisClient/libalpha.so:
 	mkdir -p $(dir $@)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -fPIC -shared -o $@ -DFIXTURE_NAME='"Alpha fixture"' -DFIXTURE_DESCRIPTION='"Alpha fixture visualizer"' $(srcdir)/fixture-vis-client.c $(LDLIBS)
 
-vis-scan-plugins/vis/plugins/zulu/.libs/libzulu.so:
+vis-scan-plugins/plugins/VisClient/libzulu.so:
 	mkdir -p $(dir $@)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -fPIC -shared -o $@ -DFIXTURE_NAME='"Zulu fixture"' -DFIXTURE_DESCRIPTION='"Zulu fixture visualizer"' $(srcdir)/fixture-vis-client.c $(LDLIBS)
 
-vis-scan-plugins/vis/plugins/broken/.libs/libbroken.so:
+vis-scan-plugins/plugins/VisClient/libbroken.so:
 	mkdir -p $(dir $@)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -fPIC -shared -o $@ $(srcdir)/fixture-vis-client-invalid.c $(LDLIBS)
 
-vis-scan-plugins/vis/plugins/nosym/.libs/libnosym.so:
+vis-scan-plugins/plugins/VisClient/libnosym.so:
 	mkdir -p $(dir $@)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -fPIC -shared -o $@ $(srcdir)/fixture-vis-client-nosym.c $(LDLIBS)
 
-vis-scan-plugins/vis/plugins/nosym/.libs/garbage.so:
+vis-scan-plugins/plugins/VisClient/garbage.so:
 	mkdir -p $(dir $@)
 	echo "this is not a module" > $@
 
-test-vis-host-plugins-empty: override CPPFLAGS += -DHAVE_CONFIG_H -DBUILD_PLUGIN_DIR=\"$(CURDIR)/vis-scan-plugins-empty\" -DPLUGIN_DIR=\"/nonexistent\"
+vis-scan-plugins/vis/plugins/legacy/.libs/liblegacy.so:
+	mkdir -p $(dir $@)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -fPIC -shared -o $@ -DFIXTURE_NAME='"Legacy fixture"' -DFIXTURE_DESCRIPTION='"Legacy fixture visualizer"' $(srcdir)/fixture-vis-client.c $(LDLIBS)
+
+vis-scan-plugins/system/VisClient/libalpha.so:
+	mkdir -p $(dir $@)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -fPIC -shared -o $@ -DFIXTURE_NAME='"System alpha fixture"' -DFIXTURE_DESCRIPTION='"System alpha fixture visualizer"' $(srcdir)/fixture-vis-client.c $(LDLIBS)
+
+vis-scan-plugins/system/VisClient/libsystem.so:
+	mkdir -p $(dir $@)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -fPIC -shared -o $@ -DFIXTURE_NAME='"System fixture"' -DFIXTURE_DESCRIPTION='"System fixture visualizer"' $(srcdir)/fixture-vis-client.c $(LDLIBS)
+
+test-vis-host-plugins-empty: override CPPFLAGS += -DHAVE_CONFIG_H -DBUILD_PLUGIN_DIR=\"$(CURDIR)/vis-scan-plugins-empty\" -DDEV_PLUGIN_DIR=\"$(CURDIR)/vis-scan-plugins-empty/plugins\" -DPLUGIN_DIR=\"/nonexistent\"
 test-vis-host-plugins-empty: $(srcdir)/test-vis-host-plugins-empty.c $(top_srcdir)/xmms/vis_host_plugins.c $(top_srcdir)/xmms/vis_host_plugins.h $(top_srcdir)/libxmms/visclient.c $(top_srcdir)/libxmms/visclient.h vis-scan-plugins-empty/.built
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-vis-host-plugins-empty.c $(top_srcdir)/xmms/vis_host_plugins.c $(top_srcdir)/libxmms/visclient.c $(LDLIBS) -lgmodule-2.0
 
@@ -288,7 +299,7 @@ test-vis-launch: $(srcdir)/test-vis-launch.c $(srcdir)/test-vis-server.c $(srcdi
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-vis-launch.c $(srcdir)/test-vis-server.c $(srcdir)/test-spawn-common.c $(srcdir)/test-x11-capture.c $(top_srcdir)/libxmms/ctrlproto.c $(LDLIBS) -lX11 -lXtst -pthread -lm
 
 test-vis-host-toggle: override CPPFLAGS += -DHAVE_CONFIG_H -DXMMS_VIS_BUILD_PATH=\"$(top_builddir)/vis/xmms-vis\"
-test-vis-host-toggle: $(srcdir)/test-vis-host-toggle.c $(srcdir)/test-vis-server.c $(srcdir)/test-vis-server.h $(srcdir)/test-spawn-common.c $(srcdir)/test-spawn-common.h $(srcdir)/test-x11-capture.c $(srcdir)/test-x11-capture.h $(top_srcdir)/xmms/vis_host_lifecycle.c $(top_srcdir)/xmms/vis_host_lifecycle.h $(top_srcdir)/libxmms/configfile.c $(top_srcdir)/libxmms/configfile.h $(top_srcdir)/libxmms/ctrlproto.c $(top_srcdir)/libxmms/ctrlproto.h $(top_builddir)/vis/xmms-vis vis-scan-plugins/vis/plugins/alpha/.libs/libalpha.so vis-scan-plugins/vis/plugins/zulu/.libs/libzulu.so
+test-vis-host-toggle: $(srcdir)/test-vis-host-toggle.c $(srcdir)/test-vis-server.c $(srcdir)/test-vis-server.h $(srcdir)/test-spawn-common.c $(srcdir)/test-spawn-common.h $(srcdir)/test-x11-capture.c $(srcdir)/test-x11-capture.h $(top_srcdir)/xmms/vis_host_lifecycle.c $(top_srcdir)/xmms/vis_host_lifecycle.h $(top_srcdir)/libxmms/configfile.c $(top_srcdir)/libxmms/configfile.h $(top_srcdir)/libxmms/ctrlproto.c $(top_srcdir)/libxmms/ctrlproto.h $(top_builddir)/vis/xmms-vis vis-scan-plugins/plugins/VisClient/libalpha.so vis-scan-plugins/plugins/VisClient/libzulu.so
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-vis-host-toggle.c $(srcdir)/test-vis-server.c $(srcdir)/test-spawn-common.c $(srcdir)/test-x11-capture.c $(top_srcdir)/xmms/vis_host_lifecycle.c $(top_srcdir)/libxmms/configfile.c $(top_srcdir)/libxmms/ctrlproto.c $(LDLIBS) -lX11 -lXtst -pthread -lm
 
 # Failure handling and bounded teardown (xmms-classic-ji4.2): an
@@ -486,21 +497,29 @@ test-keyboard-shortcuts: override CFLAGS += -DXMMS_BINARY=\"$(top_builddir)/xmms
 test-keyboard-shortcuts: $(srcdir)/test-keyboard-shortcuts.c $(top_builddir)/xmms/xmms-classic
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-keyboard-shortcuts.c $(LDLIBS) -lX11 -lXtst
 
-test-pluginenum: override CFLAGS += -ffunction-sections -fdata-sections -DBUILD_PLUGIN_DIR=\"$(CURDIR)/test-plugins\" -DPLUGIN_DIR=\"/nonexistent\" -DPLUGINSUBS='"Output","Input"'
+test-pluginenum: override CFLAGS += -ffunction-sections -fdata-sections -DBUILD_PLUGIN_DIR=\"$(CURDIR)/test-plugins\" -DDEV_PLUGIN_DIR=\"$(CURDIR)/test-plugins/plugins\" -DPLUGIN_DIR=\"/nonexistent\" -DPLUGINSUBS='"Output","Input"'
 test-pluginenum: LDFLAGS += -Wl,--gc-sections
-test-pluginenum: $(srcdir)/test-pluginenum.c $(top_srcdir)/xmms/pluginenum.c $(top_srcdir)/xmms/pluginenum.h test-plugins/Input/fixture/.libs/libfixture-input.so test-plugins/Output/fixture/.libs/libfixture-output.so
+test-pluginenum: $(srcdir)/test-pluginenum.c $(top_srcdir)/xmms/pluginenum.c $(top_srcdir)/xmms/pluginenum.h test-plugins/plugins/Input/libfixture-input.so test-plugins/plugins/Output/libfixture-output.so test-plugins/Input/legacy/.libs/liblegacy-input.so test-plugins/Output/legacy/.libs/liblegacy-output.so
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-pluginenum.c $(top_srcdir)/xmms/pluginenum.c $(LDLIBS) -ldl
 
-test-plugins/Input/fixture/.libs/libfixture-input.so: $(srcdir)/fixture-input-plugin.c
-	mkdir -p test-plugins/Input/fixture/.libs
+test-plugins/plugins/Input/libfixture-input.so: $(srcdir)/fixture-input-plugin.c
+	mkdir -p $(dir $@)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -fPIC -shared -o $@ $<
 
-test-plugins/Output/fixture/.libs/libfixture-output.so: $(srcdir)/fixture-output-plugin.c
-	mkdir -p test-plugins/Output/fixture/.libs
+test-plugins/plugins/Output/libfixture-output.so: $(srcdir)/fixture-output-plugin.c
+	mkdir -p $(dir $@)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -fPIC -shared -o $@ $<
 
-test-outputplugin: override CFLAGS += -DBUILD_PLUGIN_DIR=\"$(CURDIR)/test-outputplugin-plugins\" -DPLUGIN_DIR=\"/nonexistent\"
-test-outputplugin: $(srcdir)/test-outputplugin.c $(top_srcdir)/xmms/outputplugin.c $(top_srcdir)/xmms/outputplugin.h test-outputplugin-plugins/Output/alsa/.libs/libALSA.so
+test-plugins/Input/legacy/.libs/liblegacy-input.so: $(srcdir)/fixture-input-plugin.c
+	mkdir -p $(dir $@)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -fPIC -shared -o $@ $<
+
+test-plugins/Output/legacy/.libs/liblegacy-output.so: $(srcdir)/fixture-output-plugin.c
+	mkdir -p $(dir $@)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -fPIC -shared -o $@ $<
+
+test-outputplugin: override CFLAGS += -DBUILD_PLUGIN_DIR=\"$(CURDIR)/test-outputplugin-plugins\" -DDEV_PLUGIN_DIR=\"$(CURDIR)/test-outputplugin-plugins/plugins\" -DPLUGIN_DIR=\"/nonexistent\"
+test-outputplugin: $(srcdir)/test-outputplugin.c $(top_srcdir)/xmms/outputplugin.c $(top_srcdir)/xmms/outputplugin.h test-outputplugin-plugins/plugins/Output/libALSA.so test-outputplugin-plugins/Output/alsa/.libs/libALSA.so
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-outputplugin.c $(top_srcdir)/xmms/outputplugin.c $(LDLIBS)
 
 test-output-core: override CFLAGS += -ffunction-sections -fdata-sections -I$(top_srcdir)/Output/core
@@ -522,8 +541,12 @@ test-output-pacing: LDFLAGS += -Wl,--export-dynamic -Wl,--no-as-needed -Wl,-rpat
 test-output-pacing: $(srcdir)/test-output-pacing.c $(top_srcdir)/xmms/plugin.h
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-output-pacing.c $(LDLIBS) -L$(top_builddir)/libxmms/.libs -lxmms $(wildcard $(top_builddir)/intl/libintl.a) -ldl
 
+test-outputplugin-plugins/plugins/Output/libALSA.so:
+	mkdir -p $(dir $@)
+	touch $@
+
 test-outputplugin-plugins/Output/alsa/.libs/libALSA.so:
-	mkdir -p test-outputplugin-plugins/Output/alsa/.libs
+	mkdir -p $(dir $@)
 	touch $@
 
 test-alsa-volume: override CFLAGS += -ffunction-sections -fdata-sections -I$(top_srcdir)/Output/core $(shell pkg-config --cflags alsa)

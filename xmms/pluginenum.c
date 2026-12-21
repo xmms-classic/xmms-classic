@@ -39,6 +39,12 @@ static const char *build_plugin_dir_list[] =
 	NULL
 };
 
+static const char *dev_plugin_dir_list[] =
+{
+	"Output", "Input", "Effect", "General", "Visualization",
+	NULL
+};
+
 extern struct InputPluginData *ip_data;
 extern struct OutputPluginData *op_data;
 extern struct EffectPluginData *ep_data;
@@ -48,6 +54,7 @@ extern struct VisPluginData *vp_data;
 void scan_plugins(char *dirname);
 void add_plugin(char * filename);
 static void scan_build_tree_plugins(const char *dirname);
+static void scan_dev_plugins(const char *dirname);
 
 static int d_iplist_compare(const void *a, const void *b)
 {
@@ -129,6 +136,10 @@ void init_plugins(void)
 		g_free(dir);
 	}
 	dirsel = 0;
+#endif
+
+#ifdef DEV_PLUGIN_DIR
+	scan_dev_plugins(XMMS_DEV_PLUGIN_DIR);
 #endif
 
 #ifdef BUILD_PLUGIN_DIR
@@ -329,6 +340,19 @@ void add_plugin(char * filename)
 	}
 	else
 		close_dynamic_lib(h);
+}
+
+static void scan_dev_plugins(const char *dirname)
+{
+	const char **category = dev_plugin_dir_list;
+
+	while (*category)
+	{
+		char *plugin_dir = g_build_filename(dirname, *category++, NULL);
+
+		scan_plugins(plugin_dir);
+		g_free(plugin_dir);
+	}
 }
 
 static void scan_build_tree_plugins(const char *dirname)

@@ -237,6 +237,25 @@ else
   plugin_subdirs = ['Output', 'Input', 'Effect', 'General', 'Visualization']
 endif
 
+# Development plugin root under the selected profile. Each category's
+# build definition stages modules into dev_plugin_dirs[category]; the
+# directories exist even before the category plugins port.
+dev_plugin_dir = meson.project_build_root() / 'plugins'
+dev_plugin_categories = [
+  'Input',
+  'Output',
+  'Effect',
+  'General',
+  'Visualization',
+  'VisClient',
+]
+dev_plugin_dirs = {}
+foreach category : dev_plugin_categories
+  category_dir = dev_plugin_dir / category
+  dev_plugin_dirs += {category: category_dir}
+  run_command('mkdir', '-p', category_dir, check: true)
+endforeach
+
 # Generated headers, isolated in the build directory.
 conf_data = configuration_data()
 
@@ -351,6 +370,7 @@ xmms_defines = [
   '-DDATA_DIR="' + xmms_datadir + '"',
   '-DPLUGIN_DIR="' + plugindir + '"',
   '-DBUILD_PLUGIN_DIR="' + meson.project_build_root() + '"',
+  '-DDEV_PLUGIN_DIR="' + dev_plugin_dir + '"',
   '-DXMMS_SOURCE_DIR="' + meson.project_source_root() + '"',
   '-DPLUGINSUBS=' + plugin_subdirs_arg,
   '-DLOCALEDIR="' + localedir + '"',
@@ -360,6 +380,10 @@ xmms_defines = [
 # private libraries build after libxmms, and Output holds the plugin core.
 subdir('libxmms')
 subdir('Output')
+subdir('Input')
+subdir('Effect')
+subdir('General')
+subdir('Visualization')
 subdir('xmms')
 subdir('prefs')
 subdir('vis')
@@ -426,6 +450,7 @@ summary(
     'Build type': get_option('buildtype'),
     'Prefix': prefix,
     'Plugin directory': plugindir,
+    'Development plugin directory': dev_plugin_dir,
     'Data directory': xmms_datadir,
     'Locale directory': localedir,
     'Manual directory': mandir / 'man1',
