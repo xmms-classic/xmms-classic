@@ -161,7 +161,7 @@ endif
 
 # gettext (AM_GNU_GETTEXT + shipped intl/). glibc provides a complete
 # gettext; the Meson build links libc's instead of compiling intl/.
-# Translations install with the po/ port.
+# The po subdir compiles and installs the catalogs.
 have_gettext = cc.has_function('gettext') \
   and cc.has_function('dgettext') \
   and cc.has_function('ngettext') \
@@ -225,9 +225,10 @@ endif
 prefix = get_option('prefix')
 libdir = prefix / get_option('libdir')
 datadir = prefix / get_option('datadir')
+mandir = prefix / get_option('mandir')
 plugindir = libdir / 'xmms'
 xmms_datadir = datadir / 'xmms'
-localedir = datadir / 'locale'
+localedir = prefix / get_option('localedir')
 
 # Category directories (PLUGINSUBS and the per-class plugin dirs).
 if get_option('one-plugin-dir')
@@ -363,6 +364,51 @@ subdir('xmms')
 subdir('prefs')
 subdir('vis')
 subdir('wmxmms')
+subdir('po')
+
+# Desktop resources from packaging/: launcher entries and themed icons.
+install_data(
+  'packaging' / 'xmms.desktop',
+  'packaging' / 'santa-dj-visualization.desktop',
+  install_dir: get_option('datadir') / 'applications',
+)
+
+icon_sizes = [
+  '16x16', '22x22', '24x24', '32x32', '36x36', '48x48',
+  '64x64', '72x72', '96x96', '128x128', '192x192', '256x256', '512x512',
+]
+foreach size : icon_sizes
+  icon_dir = get_option('datadir') / 'icons' / 'hicolor' / size / 'apps'
+  install_data(
+    'packaging' / 'icons' / 'hicolor' / size / 'apps' / 'xmms.png',
+    install_dir: icon_dir,
+  )
+  install_data(
+    'packaging' / 'icons' / 'hicolor' / size / 'apps' / 'santa-dj-visualization.png',
+    install_dir: icon_dir,
+  )
+endforeach
+
+# Manual pages (Makefile.am man_MANS), generated with the configured data root.
+conf_man = configuration_data()
+conf_man.set('VERSION', meson.project_version())
+conf_man.set('datadir', datadir)
+conf_man.set('datarootdir', datadir)
+xmms_classic_man = configure_file(
+  input: 'xmms-classic.1.in',
+  output: 'xmms-classic.1',
+  configuration: conf_man,
+)
+wmxmms_man = configure_file(
+  input: 'wmxmms.1.in',
+  output: 'wmxmms.1',
+  configuration: conf_man,
+)
+install_data(
+  xmms_classic_man,
+  wmxmms_man,
+  install_dir: get_option('mandir') / 'man1',
+)
 
 # Configuration summary.
 summary(
@@ -382,6 +428,7 @@ summary(
     'Plugin directory': plugindir,
     'Data directory': xmms_datadir,
     'Locale directory': localedir,
+    'Manual directory': mandir / 'man1',
     'Category directories': ', '.join(plugin_subdirs),
     'User plugin directory': get_option('user-plugin-dir'),
     'VisClient directory': 'VisClient',
