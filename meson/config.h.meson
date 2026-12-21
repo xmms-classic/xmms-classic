@@ -1,0 +1,23 @@
+/* config.h for the Meson build. Generated from meson/config.h.meson by
+ * configure_file(); do not edit. The generated header lives in the build
+ * directory, isolated from the Autotools config.h in the source tree.
+ * Feature probes add their results in the next migration task. */
+#pragma once
+
+/* Name of package */
+#mesondefine PACKAGE
+
+/* Define to the full name of this package. */
+#mesondefine PACKAGE_NAME
+
+/* Define to the full name and version of this package. */
+#mesondefine PACKAGE_STRING
+
+/* Define to the one symbol short name of this package. */
+#mesondefine PACKAGE_TARNAME
+
+/* Define to the version of this package. */
+#mesondefine PACKAGE_VERSION
+
+/* Version number of package */
+#mesondefine VERSION
