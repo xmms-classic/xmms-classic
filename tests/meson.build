@@ -838,6 +838,7 @@ test(
   args: ['--', tests_build_dir / 'test-prefs-launch'],
   env: test_env, workdir: tests_build_dir, suite: ['integration', 'ui'],
   depends: [exe, xmms_classic, xmms_prefs], timeout: test_timeout,
+  is_parallel: false,
 )
 
 test(
@@ -1096,6 +1097,7 @@ test(
   args: ['--', tests_build_dir / 'test-vis-launch'],
   env: test_env, workdir: tests_build_dir, suite: ['plugins', 'ui', 'integration', 'pixel'],
   depends: [exe, xmms_vis, fixture_vis_client], timeout: test_timeout,
+  is_parallel: false,
 )
 
 exe = executable(
@@ -1121,6 +1123,7 @@ test(
   args: ['--', tests_build_dir / 'test-vis-host-toggle'],
   env: test_env, workdir: tests_build_dir, suite: ['plugins', 'ui', 'integration'],
   depends: [exe, xmms_vis, vis_scan_layout], timeout: test_timeout,
+  is_parallel: false,
 )
 
 exe = executable(
@@ -1187,6 +1190,7 @@ test(
   ],
   env: test_env, workdir: tests_build_dir, suite: ['plugins', 'ui', 'pixel'],
   depends: [exe, xmms_vis] + test_depends_opengl_vis, timeout: test_timeout,
+  is_parallel: false,
 )
 
 test(
@@ -1239,6 +1243,7 @@ if gl_dep.found()
     ],
     env: test_env, workdir: tests_build_dir, suite: ['plugins', 'ui', 'pixel'],
     depends: [exe] + test_depends_opengl, timeout: test_timeout,
+    is_parallel: false,
   )
 else
   test(
@@ -1390,6 +1395,7 @@ test(
   ],
   env: test_env, workdir: tests_build_dir, suite: ['plugins', 'ui', 'pixel', 'integration'],
   depends: [exe, xmms_vis] + test_depends_santa, timeout: 300,
+  is_parallel: false,
 )
 
 exe = executable(
@@ -1418,6 +1424,7 @@ test(
   ],
   env: test_env, workdir: tests_build_dir, suite: ['plugins', 'ui', 'pixel'],
   depends: [exe, xmms_vis] + test_depends_santa, timeout: test_timeout,
+  is_parallel: false,
 )
 
 test(
@@ -1486,6 +1493,7 @@ test(
   ],
   env: test_env, workdir: tests_build_dir, suite: ['plugins', 'ui', 'pixel'],
   depends: [exe, xmms_vis] + test_depends_santa, timeout: test_timeout,
+  is_parallel: false,
 )
 
 exe = executable(
@@ -1501,6 +1509,7 @@ test(
   args: ['--', tests_build_dir / 'test-app-icon'],
   env: test_env, workdir: tests_build_dir, suite: ['ui', 'pixel', 'integration'],
   depends: [exe, xmms_classic], timeout: test_timeout,
+  is_parallel: false,
 )
 
 exe = executable(
@@ -1524,6 +1533,7 @@ test(
   args: ['--', tests_build_dir / 'test-golden-parity'],
   env: test_env, workdir: tests_build_dir, suite: ['pixel', 'ui', 'integration'],
   depends: [exe, xmms_classic], timeout: 300,
+  is_parallel: false,
 )
 
 exe = executable(
@@ -1539,6 +1549,7 @@ test(
   args: ['--', tests_build_dir / 'test-hidpi-startup'],
   env: test_env, workdir: tests_build_dir, suite: ['ui', 'integration'],
   depends: [exe, xmms_classic], timeout: test_timeout,
+  is_parallel: false,
 )
 
 exe = executable(
@@ -1554,6 +1565,7 @@ test(
   args: ['--', tests_build_dir / 'test-skinnedwin-layout'],
   env: test_env, workdir: tests_build_dir, suite: ['ui', 'integration'],
   depends: [exe, xmms_classic], timeout: test_timeout,
+  is_parallel: false,
 )
 
 exe = executable(
@@ -1569,6 +1581,7 @@ test(
   args: ['--', tests_build_dir / 'test-dock-resnap'],
   env: test_env, workdir: tests_build_dir, suite: ['ui', 'integration'],
   depends: [exe, xmms_classic], timeout: test_timeout,
+  is_parallel: false,
 )
 
 exe = executable(
@@ -1703,6 +1716,7 @@ test(
   args: ['--', tests_build_dir / 'test-popup-interaction'],
   env: test_env, workdir: tests_build_dir, suite: ['ui', 'pixel', 'integration'],
   depends: [exe, mini_wm, xmms_classic], timeout: test_timeout,
+  is_parallel: false,
 )
 
 exe = executable(
@@ -1719,6 +1733,7 @@ test(
   args: ['--', tests_build_dir / 'test-save-dialog'],
   env: test_env, workdir: tests_build_dir, suite: ['ui', 'integration'],
   depends: [exe, mini_wm, xmms_classic], timeout: test_timeout,
+  is_parallel: false,
 )
 
 exe = executable(
@@ -2079,4 +2094,5 @@ test(
   ],
   env: test_env, workdir: tests_build_dir, suite: ['plugins', 'ui', 'pixel'],
   depends: [exe, blur_scope_stage], timeout: test_timeout,
+  is_parallel: false,
 )

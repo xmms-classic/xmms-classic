@@ -8,12 +8,14 @@
 #include <sys/wait.h>
 #include <unistd.h>
 
+#include "test-spawn-common.h"
+
 #ifndef XMMS_BINARY
 #define XMMS_BINARY "../xmms/xmms-classic"
 #endif
 
-#define WINDOW_WAIT_ATTEMPTS 100
-#define WINDOW_WAIT_DELAY_US 20000
+#define APP_ICON_WAIT_ATTEMPTS 100
+#define APP_ICON_WAIT_DELAY_US 20000
 
 static const guint icon_sizes[] = { 16, 32, 48, 64, 128 };
 
@@ -74,13 +76,13 @@ static Window wait_for_window(Display *display, const gchar *title)
 	Window window = None;
 	guint attempt;
 
-	for (attempt = 0; attempt < WINDOW_WAIT_ATTEMPTS; attempt++)
+	for (attempt = 0; attempt < APP_ICON_WAIT_ATTEMPTS; attempt++)
 	{
 		window = find_mapped_window(display,
 					    DefaultRootWindow(display), title);
 		if (window != None)
 			break;
-		g_usleep(WINDOW_WAIT_DELAY_US);
+		g_usleep(APP_ICON_WAIT_DELAY_US);
 	}
 
 	return window;
@@ -118,11 +120,11 @@ static void terminate_child(GPid child)
 	guint attempt;
 
 	kill(child, SIGTERM);
-	for (attempt = 0; attempt < WINDOW_WAIT_ATTEMPTS; attempt++)
+	for (attempt = 0; attempt < APP_ICON_WAIT_ATTEMPTS; attempt++)
 	{
 		if (waitpid(child, &status, WNOHANG) == child)
 			break;
-		g_usleep(WINDOW_WAIT_DELAY_US);
+		g_usleep(APP_ICON_WAIT_DELAY_US);
 	}
 	if (waitpid(child, &status, WNOHANG) != child)
 	{
@@ -146,41 +148,63 @@ static gboolean start_xvfb(const gchar *geometry, GPid *xvfb_pid,
 			       (gchar *) "0", (gchar *) geometry,
 			       (gchar *) "-nolisten", (gchar *) "tcp", NULL };
 	gchar buffer[16];
-	gssize length = 0;
+	gssize length;
 	GError *error = NULL;
+	gint lock_fd;
+	guint attempt;
 
-	if (pipe(fds) != 0)
-		return FALSE;
-	if (!g_spawn_async(NULL, arguments, NULL,
-			   G_SPAWN_DO_NOT_REAP_CHILD | G_SPAWN_SEARCH_PATH,
-			   x11_displayfd_child_setup,
-			   GINT_TO_POINTER(fds[1]), xvfb_pid, &error))
+	for (attempt = 0; attempt < 3; attempt++)
 	{
-		g_error_free(error);
-		close(fds[0]);
+		lock_fd = test_xvfb_lock();
+		length = 0;
+		if (pipe(fds) != 0)
+		{
+			test_xvfb_unlock(lock_fd);
+			return FALSE;
+		}
+		if (!g_spawn_async(NULL, arguments, NULL,
+				   G_SPAWN_DO_NOT_REAP_CHILD |
+					   G_SPAWN_SEARCH_PATH,
+				   x11_displayfd_child_setup,
+				   GINT_TO_POINTER(fds[1]), xvfb_pid, &error))
+		{
+			g_error_free(error);
+			close(fds[0]);
+			close(fds[1]);
+			test_xvfb_unlock(lock_fd);
+			return FALSE;
+		}
 		close(fds[1]);
-		return FALSE;
-	}
-	close(fds[1]);
 
-	while (length < (gssize) sizeof(buffer) - 1)
-	{
-		gssize got = read(fds[0], buffer + length, 1);
+		while (length < (gssize) sizeof(buffer) - 1)
+		{
+			gssize got = read(fds[0], buffer + length, 1);
 
-		if (got <= 0 || buffer[length] == '\n')
-			break;
-		length++;
-	}
-	close(fds[0]);
+			if (got <= 0 || buffer[length] == '\n')
+				break;
+			length++;
+		}
+		close(fds[0]);
 
-	if (length <= 0 || !g_ascii_isdigit(buffer[0]))
-	{
+		if (length <= 0 || !g_ascii_isdigit(buffer[0]))
+		{
+			terminate_child(*xvfb_pid);
+			test_xvfb_unlock(lock_fd);
+			continue;
+		}
+		buffer[length] = '\0';
+		*display_name = g_strdup_printf(":%s", buffer);
+		if (test_xvfb_wait_ready(*display_name))
+		{
+			test_xvfb_unlock(lock_fd);
+			return TRUE;
+		}
+		g_free(*display_name);
+		*display_name = NULL;
 		terminate_child(*xvfb_pid);
-		return FALSE;
+		test_xvfb_unlock(lock_fd);
 	}
-	buffer[length] = '\0';
-	*display_name = g_strdup_printf(":%s", buffer);
-	return TRUE;
+	return FALSE;
 }
 
 static void free_icon(gpointer data)
@@ -304,7 +328,7 @@ static void test_main_window_publishes_multi_size_icon(void)
 	 * two separate X requests, so a mapped window can briefly show
 	 * the EWMH icon without the pixmap hints. */
 	hints = NULL;
-	for (attempt = 0; attempt < WINDOW_WAIT_ATTEMPTS; attempt++)
+	for (attempt = 0; attempt < APP_ICON_WAIT_ATTEMPTS; attempt++)
 	{
 		hints = XGetWMHints(display, main_window);
 		if (hints && (hints->flags & IconPixmapHint) &&
@@ -315,7 +339,7 @@ static void test_main_window_publishes_multi_size_icon(void)
 			XFree(hints);
 			hints = NULL;
 		}
-		g_usleep(WINDOW_WAIT_DELAY_US);
+		g_usleep(APP_ICON_WAIT_DELAY_US);
 	}
 	g_assert_nonnull(hints);
 	g_assert_true((hints->flags & IconPixmapHint) != 0);
