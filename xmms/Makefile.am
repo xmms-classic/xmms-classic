@@ -11,7 +11,7 @@ libgtktheme_a_SOURCES = gtktheme.c gtktheme.h
 xmms_classic_LDFLAGS = -export-dynamic
 xmms_classic_LDADD = @GTK_LIBS@ @PTHREAD_LIBS@ @SM_LIBS@ @VM_LIBS@ \
 @POSIX_LIBS@ $(top_builddir)/libxmms/libxmms.la libbitmapfont.a libgtktheme.a \
-@LTLIBINTL@ -lX11 -lXext -lm -lz \
+@LTLIBINTL@ -lX11 -lXext -lm -lz -lgmodule-2.0 \
 @GTK_MCP_LIBS@
 
 XMMS_PREFS_BUILD_PATH = $(CURDIR)/../prefs/xmms-prefs

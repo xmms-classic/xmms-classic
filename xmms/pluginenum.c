@@ -20,11 +20,7 @@
 #include "xmms.h"
 #include "libxmms/xmms_paths.h"
 
-#include <dlfcn.h>
-
-#ifndef RTLD_NOW
-# define RTLD_NOW 0
-#endif
+#include <gmodule.h>
 
 
 char *plugin_dir_list[] =
@@ -227,24 +223,30 @@ void init_plugins(void)
 
 }
 
-static void* open_dynamic_lib(char *filename)
+static void *open_dynamic_lib(char *filename)
 {
-	return dlopen(filename, RTLD_NOW);
+	if (!g_module_supported())
+		return NULL;
+	return g_module_open(filename, G_MODULE_BIND_LOCAL);
 }
 
-static void close_dynamic_lib(void* handle)
+static void close_dynamic_lib(void *handle)
 {
-	dlclose(handle);
+	if (handle) g_module_close(handle);
 }
 
-static void* find_dynamic_symbol(void *handle, char *symbol)
+static void *find_dynamic_symbol(void *handle, char *symbol)
 {
-	return dlsym(handle, symbol);
+	gpointer symbol_address = NULL;
+	if (!g_module_symbol(handle, symbol, &symbol_address))
+		return NULL;
+	return symbol_address;
 }
 
 static void dynamic_lib_error(void)
 {
-	fprintf(stderr, "%s\n", dlerror());
+	const gchar *error = g_module_error();
+	fprintf(stderr, "%s\n", error ? error : "Dynamic module loading is not supported");
 }
 
 static int plugin_check_duplicate(char *filename)

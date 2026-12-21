@@ -1,5 +1,8 @@
+#include <gmodule.h>
 #include <glib.h>
 #include <glib/gstdio.h>
+#include <string.h>
+#include <unistd.h>
 
 #include "../xmms/xmms.h"
 
@@ -46,6 +49,33 @@ void input_set_info_text(gchar *text)
 }
 
 void vis_disable_plugin(VisPlugin *plugin)
+{
+}
+
+gboolean get_input_playing(void)
+{
+	return FALSE;
+}
+
+void input_stop(void)
+{
+}
+
+GList *get_general_enabled_list(void)
+{
+	return NULL;
+}
+
+void enable_general_plugin(int i, gboolean enable)
+{
+}
+
+GList *get_vis_enabled_list(void)
+{
+	return NULL;
+}
+
+void enable_vis_plugin(int i, gboolean enable)
 {
 }
 
@@ -167,6 +197,132 @@ static void test_loads_legacy_build_tree_plugins(void)
 	g_free(output_path);
 }
 
+static void test_load_errors_and_missing_entry_point(void)
+{
+	gchar *marker_dir = g_dir_make_tmp("xmms-pluginenum-marker-XXXXXX",
+					   NULL);
+	gchar *marker;
+	gchar *errors_dir = g_build_filename(BUILD_PLUGIN_DIR, "errors", NULL);
+	gchar *empty_dev = g_build_filename(BUILD_PLUGIN_DIR, "empty-dev",
+					    NULL);
+	gchar *stderr_path = NULL;
+	gchar *contents = NULL;
+	gint stderr_fd;
+	gint saved_stderr;
+	gint dup_result;
+	gboolean read_ok;
+
+	g_assert_nonnull(marker_dir);
+	marker = g_build_filename(marker_dir, "marker", NULL);
+	g_setenv("XMMS_PLUGIN_LIFECYCLE_MARKER", marker, TRUE);
+	g_setenv("XMMS_DEV_PLUGIN_DIR", empty_dev, TRUE);
+	g_setenv("XMMS_PLUGIN_DIR", errors_dir, TRUE);
+	cfg.outputplugin = NULL;
+
+	stderr_fd = g_file_open_tmp("xmms-pluginenum-stderr-XXXXXX",
+				    &stderr_path, NULL);
+	g_assert_cmpint(stderr_fd, >=, 0);
+	saved_stderr = dup(STDERR_FILENO);
+	g_assert_cmpint(saved_stderr, >=, 0);
+	fflush(stderr);
+	dup_result = dup2(stderr_fd, STDERR_FILENO);
+	g_assert_cmpint(dup_result, >=, 0);
+	close(stderr_fd);
+
+	init_plugins();
+
+	fflush(stderr);
+	dup_result = dup2(saved_stderr, STDERR_FILENO);
+	g_assert_cmpint(dup_result, >=, 0);
+	close(saved_stderr);
+
+	g_assert_cmpuint(g_list_length(ip_data->input_list), ==, 0);
+	g_assert_cmpuint(g_list_length(op_data->output_list), ==, 0);
+	read_ok = g_file_get_contents(stderr_path, &contents, NULL, NULL);
+	g_assert_true(read_ok);
+	g_assert_nonnull(strstr(contents, "garbage.so"));
+	g_free(contents);
+	contents = NULL;
+
+	read_ok = g_file_get_contents(marker, &contents, NULL, NULL);
+	g_assert_true(read_ok);
+	g_assert_cmpstr(contents, ==, "no-entry\n");
+	g_free(contents);
+	contents = NULL;
+
+	cleanup_plugins();
+
+	read_ok = g_file_get_contents(marker, &contents, NULL, NULL);
+	g_assert_true(read_ok);
+	g_assert_cmpstr(contents, ==, "no-entry\n");
+
+	g_unsetenv("XMMS_PLUGIN_LIFECYCLE_MARKER");
+	g_unsetenv("XMMS_DEV_PLUGIN_DIR");
+	g_unsetenv("XMMS_PLUGIN_DIR");
+	g_remove(stderr_path);
+	g_remove(marker);
+	g_rmdir(marker_dir);
+	g_free(contents);
+	g_free(stderr_path);
+	g_free(errors_dir);
+	g_free(empty_dev);
+	g_free(marker);
+	g_free(marker_dir);
+}
+
+static void test_module_lifetime_cleanup(void)
+{
+	gchar *marker_dir = g_dir_make_tmp("xmms-pluginenum-marker-XXXXXX",
+					   NULL);
+	gchar *marker;
+	gchar *lifecycle_dir = g_build_filename(BUILD_PLUGIN_DIR,
+						"lifecycle", NULL);
+	gchar *empty_dev = g_build_filename(BUILD_PLUGIN_DIR, "empty-dev",
+					    NULL);
+	gchar *contents = NULL;
+	InputPlugin *input;
+	gpointer symbol = NULL;
+	gboolean marker_exists;
+	gboolean read_ok;
+
+	g_assert_nonnull(marker_dir);
+	marker = g_build_filename(marker_dir, "marker", NULL);
+	g_setenv("XMMS_PLUGIN_LIFECYCLE_MARKER", marker, TRUE);
+	g_setenv("XMMS_DEV_PLUGIN_DIR", empty_dev, TRUE);
+	g_setenv("XMMS_PLUGIN_DIR", lifecycle_dir, TRUE);
+	cfg.outputplugin = NULL;
+
+	init_plugins();
+
+	g_assert_cmpuint(g_list_length(ip_data->input_list), ==, 1);
+	g_assert_cmpuint(g_list_length(op_data->output_list), ==, 0);
+	input = ip_data->input_list->data;
+	g_assert_nonnull(input->handle);
+	g_assert_true(g_module_symbol((GModule *) input->handle,
+				      "get_iplugin_info", &symbol));
+	g_assert_nonnull(symbol);
+	g_assert_cmpstr(input->description, ==, "lifecycle fixture input");
+	marker_exists = g_file_test(marker, G_FILE_TEST_EXISTS);
+	g_assert_false(marker_exists);
+
+	cleanup_plugins();
+
+	read_ok = g_file_get_contents(marker, &contents, NULL, NULL);
+	g_assert_true(read_ok);
+	g_assert_cmpstr(contents, ==, "lifecycle\n");
+
+	g_unsetenv("XMMS_PLUGIN_LIFECYCLE_MARKER");
+	g_unsetenv("XMMS_DEV_PLUGIN_DIR");
+	g_unsetenv("XMMS_PLUGIN_DIR");
+	g_remove(marker);
+	g_rmdir(marker_dir);
+	g_free(contents);
+	g_free(lifecycle_dir);
+	g_free(empty_dev);
+	g_free(marker);
+	g_free(marker_dir);
+}
+
 int main(int argc, char **argv)
 {
 	gint status;
@@ -180,6 +336,10 @@ int main(int argc, char **argv)
 			test_development_plugins_win_over_system_install);
 	g_test_add_func("/pluginenum/legacy-build-tree",
 			test_loads_legacy_build_tree_plugins);
+	g_test_add_func("/pluginenum/load-errors-and-missing-entry",
+			test_load_errors_and_missing_entry_point);
+	g_test_add_func("/pluginenum/module-lifetime-cleanup",
+			test_module_lifetime_cleanup);
 
 	status = g_test_run();
 	g_rmdir(scratch_user_dir);

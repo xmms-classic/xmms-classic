@@ -499,8 +499,8 @@ test-keyboard-shortcuts: $(srcdir)/test-keyboard-shortcuts.c $(top_builddir)/xmm
 
 test-pluginenum: override CFLAGS += -ffunction-sections -fdata-sections -DBUILD_PLUGIN_DIR=\"$(CURDIR)/test-plugins\" -DDEV_PLUGIN_DIR=\"$(CURDIR)/test-plugins/plugins\" -DPLUGIN_DIR=\"/nonexistent\" -DPLUGINSUBS='"Output","Input"'
 test-pluginenum: LDFLAGS += -Wl,--gc-sections
-test-pluginenum: $(srcdir)/test-pluginenum.c $(top_srcdir)/xmms/pluginenum.c $(top_srcdir)/xmms/pluginenum.h test-plugins/plugins/Input/libfixture-input.so test-plugins/plugins/Output/libfixture-output.so test-plugins/Input/legacy/.libs/liblegacy-input.so test-plugins/Output/legacy/.libs/liblegacy-output.so
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-pluginenum.c $(top_srcdir)/xmms/pluginenum.c $(LDLIBS) -ldl
+test-pluginenum: $(srcdir)/test-pluginenum.c $(top_srcdir)/xmms/pluginenum.c $(top_srcdir)/xmms/pluginenum.h test-plugins/plugins/Input/libfixture-input.so test-plugins/plugins/Output/libfixture-output.so test-plugins/Input/legacy/.libs/liblegacy-input.so test-plugins/Output/legacy/.libs/liblegacy-output.so test-plugins/lifecycle/Input/liblifecycle.so test-plugins/errors/Input/libnoentry.so test-plugins/errors/Input/garbage.so
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-pluginenum.c $(top_srcdir)/xmms/pluginenum.c $(LDLIBS) -lgmodule-2.0
 
 test-plugins/plugins/Input/libfixture-input.so: $(srcdir)/fixture-input-plugin.c
 	mkdir -p $(dir $@)
@@ -517,6 +517,18 @@ test-plugins/Input/legacy/.libs/liblegacy-input.so: $(srcdir)/fixture-input-plug
 test-plugins/Output/legacy/.libs/liblegacy-output.so: $(srcdir)/fixture-output-plugin.c
 	mkdir -p $(dir $@)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -fPIC -shared -o $@ $<
+
+test-plugins/lifecycle/Input/liblifecycle.so: $(srcdir)/fixture-lifecycle-plugin.c
+	mkdir -p $(dir $@)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -fPIC -shared -o $@ $<
+
+test-plugins/errors/Input/libnoentry.so: $(srcdir)/fixture-no-entry-plugin.c
+	mkdir -p $(dir $@)
+	$(CC) $(CPPFLAGS) $(CFLAGS) -fPIC -shared -o $@ $<
+
+test-plugins/errors/Input/garbage.so:
+	mkdir -p $(dir $@)
+	echo "this is not a module" > $@
 
 test-outputplugin: override CFLAGS += -DBUILD_PLUGIN_DIR=\"$(CURDIR)/test-outputplugin-plugins\" -DDEV_PLUGIN_DIR=\"$(CURDIR)/test-outputplugin-plugins/plugins\" -DPLUGIN_DIR=\"/nonexistent\"
 test-outputplugin: $(srcdir)/test-outputplugin.c $(top_srcdir)/xmms/outputplugin.c $(top_srcdir)/xmms/outputplugin.h test-outputplugin-plugins/plugins/Output/libALSA.so test-outputplugin-plugins/Output/alsa/.libs/libALSA.so
