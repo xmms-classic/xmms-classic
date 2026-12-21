@@ -47,6 +47,7 @@ glib_dep = dependency('glib-2.0', version: '>= 2.66')
 gmodule_dep = dependency('gmodule-2.0')
 epoxy_dep = dependency('epoxy')
 x11_dep = dependency('x11')
+xext_dep = dependency('xext')
 threads_dep = dependency('threads')
 # The math library is part of libc on some systems; link it when present.
 m_dep = cc.find_library('m', required: false)
@@ -119,6 +120,7 @@ have_zlib = zlib_dep.found()
 
 # X11 session management (AC_CHECK_LIB SM SmcOpenConnection).
 sm_dep = dependency('sm', required: false)
+ice_dep = dependency('ice', required: false)
 have_sm = sm_dep.found()
 
 # XF86VidMode (AC_CHECK_LIB Xxf86vm, a link probe; keep that fallback).
@@ -334,7 +336,10 @@ config_h = configure_file(
   configuration: conf_data,
 )
 
-# xmms/i18n.h mirrors the AM_CONFIG_HEADER second header.
+# xmms/i18n.h mirrors the AM_CONFIG_HEADER second header; the player and
+# private libraries build after libxmms, and Output holds the plugin core.
+subdir('libxmms')
+subdir('Output')
 subdir('xmms')
 
 # Configuration summary.
@@ -369,6 +374,7 @@ summary(
     'GModule': gmodule_dep,
     'epoxy': epoxy_dep,
     'X11': x11_dep,
+    'Xext': xext_dep,
     'Threads': threads_dep,
     'libm': m_dep,
   },
@@ -489,5 +495,3 @@ endif
 if notes.keys().length() > 0
   summary(notes, section: 'Notes')
 endif
-
-subdir('libxmms')
