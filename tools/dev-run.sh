@@ -60,7 +60,9 @@ fi
 wt_locked=1
 
 prio=${XMMS_BUILD_PRIORITY:-interactive}
-if ! sched_acquire native "$prio" "$owner"; then
+if sched_acquire native "$prio" "$owner"; then
+	:
+else
 	rc=$?
 	if [ "$rc" -eq 124 ]; then
 		echo "dev-run: timed out after ${XMMS_SLOT_WAIT_SECS}s waiting for the native build slot; see $XMMS_SCHED_DIR/events.log" >&2
