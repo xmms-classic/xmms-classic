@@ -107,6 +107,7 @@ for file in \
 	tools/check-snap.sh \
 	snap/snapcraft.yaml \
 	libxmms/xmms_paths.h \
+	xmms-classic.pc.in \
 	.github/workflows/release-linux-packages.yml \
 	.github/workflows/snap-publish.yml
 do
@@ -380,6 +381,15 @@ require_line packaging/debian/control 'Package: xmms-classic-dev' \
 	'defines the Debian development package'
 require_text packaging/debian/control 'xmms-classic (= ${binary:Version})' \
 	'ties the development package to the runtime package version'
+require_text packaging/debian/xmms-classic-dev.install \
+	'usr/lib/*/pkgconfig/xmms-classic.pc' \
+	'packages the pkg-config metadata in the development package'
+require_text Makefile.am 'pkgconfig_DATA = xmms-classic.pc' \
+	'installs the pkg-config metadata from Autotools'
+require_text Makefile.in 'install-pkgconfigDATA' \
+	'ships the generated pkg-config install rule'
+require_text configure.in 'xmms-classic.pc' \
+	'generates the pkg-config metadata from configure'
 require_line packaging/debian/control 'Conflicts: xmms' \
 	'conflicts with the legacy xmms runtime package'
 require_line packaging/debian/control 'Replaces: xmms' \
@@ -580,6 +590,10 @@ require_absent_text snap/snapcraft.yaml 'interface: personal-files' \
 	'does not request the privileged personal-files interface'
 require_absent_text snap/snapcraft.yaml '$HOME/.xmms' \
 	'does not request host ~/.xmms access in the snap recipe'
+require_text snap/snapcraft.yaml 'usr/lib/pkgconfig' \
+	'prunes pkg-config metadata from the runtime snap'
+require_text tools/check-snap.sh 'lib/pkgconfig' \
+	'gates the absence of pkg-config metadata in the snap'
 require_text tools/check-snap.sh 'XMMS_USER_DIR=' \
 	'gates the snap user directory export'
 require_text tools/check-snap.sh 'personal-files' \
@@ -644,6 +658,10 @@ require_text libxmms/Makefile.am 'xmms_paths.h' \
 	'distributes the runtime path override header'
 require_text libxmms/Makefile.in 'xmms_paths.h' \
 	'ships the generated rule for the runtime path override header'
+require_text libxmms/Makefile.am 'xentry.h visclient.h' \
+	'declares xentry.h in the public header set'
+require_text libxmms/Makefile.in 'xentry.h visclient.h' \
+	'installs the same declared public header set from Autotools'
 require_text tests/Makefile 'test-xmms-paths:' \
 	'runs the runtime path override unit test from make check'
 require_text Makefile.am 'tests/test-xmms-paths.c' \
@@ -715,6 +733,10 @@ require_text .github/workflows/release-linux-packages.yml '            libpulse0
 	'installs the PulseAudio client library for the release AppImage build'
 require_text .github/workflows/release-linux-packages.yml '            unzip \' \
 	'installs unzip for the release AppImage build'
+require_text tools/build-appimage.sh 'usr/lib/pkgconfig' \
+	'prunes pkg-config metadata from the runtime AppImage'
+require_text tools/check-appimage.sh 'usr/lib/pkgconfig' \
+	'gates the absence of pkg-config metadata in the AppImage'
 require_text tools/check-appimage.sh '414902' \
 	'checks the type-2 AppImage magic'
 require_text tools/check-appimage.sh '--appimage-extract' \

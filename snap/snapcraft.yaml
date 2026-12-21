@@ -105,6 +105,7 @@ parts:
       rm -rf "$CRAFT_PART_INSTALL/snap"
 
       rm -rf "$CRAFT_PART_INSTALL/usr/include" \
+        "$CRAFT_PART_INSTALL/usr/lib/pkgconfig" \
         "$CRAFT_PART_INSTALL/usr/share/gettext" \
         "$CRAFT_PART_INSTALL/usr/share/aclocal" \
         "$CRAFT_PART_INSTALL/usr/share/info" \

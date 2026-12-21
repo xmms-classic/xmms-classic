@@ -157,6 +157,7 @@ mkdir -p "$appdir"
 )
 
 rm -rf "$appdir/usr/include" \
+	"$appdir/usr/lib/pkgconfig" \
 	"$appdir/usr/share/gettext" \
 	"$appdir/usr/share/aclocal" \
 	"$appdir/usr/share/info" \

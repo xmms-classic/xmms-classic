@@ -90,7 +90,7 @@ grep -Eq ' squashfs-root/usr/lib/libxmms\.so\.1(\.|$)' <<<"$listing" ||
 grep -Eq ' squashfs-root/usr/share/locale/[^/]+/LC_MESSAGES/xmms\.mo$' <<<"$listing" ||
 	fail "installed translations are missing from the payload"
 
-if grep -Eq ' squashfs-root/usr/(include|share/gettext|share/aclocal)(/|$)| squashfs-root/usr/bin/xmms-config$' <<<"$listing"; then
+if grep -Eq ' squashfs-root/usr/(include|lib/pkgconfig|share/gettext|share/aclocal)(/|$)| squashfs-root/usr/bin/xmms-config$' <<<"$listing"; then
 	fail "development files are present in the runtime snap"
 fi
 if grep -Eq '\.(a|la)$' <<<"$listing"; then

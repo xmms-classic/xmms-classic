@@ -27897,7 +27897,7 @@ subdirs="$subdirs libxmms"
 ac_config_commands="$ac_config_commands po-directories"
 
 
-ac_config_files="$ac_config_files Makefile xmms-classic.1 wmxmms.1 xmms-config xmms/Makefile xmms/defskin/Makefile Output/Makefile Output/core/Makefile Output/disk_writer/Makefile Output/alsa/Makefile Input/Makefile Input/wav/Makefile Input/mpg123/Makefile Input/mikmod/Makefile Input/cdaudio/Makefile Input/tonegen/Makefile Input/vorbis/Makefile Effect/Makefile Effect/voice/Makefile Effect/echo_plugin/Makefile Effect/stereo_plugin/Makefile General/Makefile General/ir/Makefile General/joystick/Makefile General/song_change/Makefile General/coverviewerxp/Makefile Visualization/Makefile Visualization/blur_scope/Makefile Visualization/sanalyzer/Makefile Visualization/opengl_spectrum/Makefile wmxmms/Makefile prefs/Makefile vis/Makefile vis/plugins/Makefile vis/plugins/opengl_spectrum/Makefile vis/plugins/christmas_santa_dj/Makefile po/Makefile.in intl/Makefile"
+ac_config_files="$ac_config_files Makefile xmms-classic.1 wmxmms.1 xmms-config xmms-classic.pc xmms/Makefile xmms/defskin/Makefile Output/Makefile Output/core/Makefile Output/disk_writer/Makefile Output/alsa/Makefile Input/Makefile Input/wav/Makefile Input/mpg123/Makefile Input/mikmod/Makefile Input/cdaudio/Makefile Input/tonegen/Makefile Input/vorbis/Makefile Effect/Makefile Effect/voice/Makefile Effect/echo_plugin/Makefile Effect/stereo_plugin/Makefile General/Makefile General/ir/Makefile General/joystick/Makefile General/song_change/Makefile General/coverviewerxp/Makefile Visualization/Makefile Visualization/blur_scope/Makefile Visualization/sanalyzer/Makefile Visualization/opengl_spectrum/Makefile wmxmms/Makefile prefs/Makefile vis/Makefile vis/plugins/Makefile vis/plugins/opengl_spectrum/Makefile vis/plugins/christmas_santa_dj/Makefile po/Makefile.in intl/Makefile"
 
 ac_config_commands="$ac_config_commands default"
 
@@ -28612,6 +28612,7 @@ do
     "xmms-classic.1") CONFIG_FILES="$CONFIG_FILES xmms-classic.1" ;;
     "wmxmms.1") CONFIG_FILES="$CONFIG_FILES wmxmms.1" ;;
     "xmms-config") CONFIG_FILES="$CONFIG_FILES xmms-config" ;;
+    "xmms-classic.pc") CONFIG_FILES="$CONFIG_FILES xmms-classic.pc" ;;
     "xmms/Makefile") CONFIG_FILES="$CONFIG_FILES xmms/Makefile" ;;
     "xmms/defskin/Makefile") CONFIG_FILES="$CONFIG_FILES xmms/defskin/Makefile" ;;
     "Output/Makefile") CONFIG_FILES="$CONFIG_FILES Output/Makefile" ;;

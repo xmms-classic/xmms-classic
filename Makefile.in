@@ -40,7 +40,7 @@ host_triplet = @host@
 DIST_COMMON = $(am__configure_deps) $(srcdir)/Makefile.am \
 	$(srcdir)/Makefile.in $(srcdir)/config.h.in \
 	$(srcdir)/wmxmms.1.in $(srcdir)/xmms-config.in \
-	$(srcdir)/xmms-classic.1.in \
+	$(srcdir)/xmms-classic.1.in $(srcdir)/xmms-classic.pc.in \
 	$(top_srcdir)/configure $(top_srcdir)/intl/Makefile.in \
 	ABOUT-NLS COPYING config.guess config.rpath config.sub depcomp \
 	install-sh ltmain.sh missing
@@ -54,10 +54,10 @@ am__CONFIG_DISTCLEAN_FILES = config.status config.cache config.log \
  configure.lineno configure.status.lineno
 mkinstalldirs = $(install_sh) -d
 CONFIG_HEADER = config.h $(top_builddir)/xmms/i18n.h
-CONFIG_CLEAN_FILES = xmms-classic.1 wmxmms.1 xmms-config \
+CONFIG_CLEAN_FILES = xmms-classic.1 wmxmms.1 xmms-config xmms-classic.pc \
 	intl/Makefile
 am__installdirs = "$(DESTDIR)$(bindir)" "$(DESTDIR)$(man1dir)" \
-	"$(DESTDIR)$(m4datadir)"
+	"$(DESTDIR)$(m4datadir)" "$(DESTDIR)$(pkgconfigdir)"
 binSCRIPT_INSTALL = $(INSTALL_SCRIPT)
 SCRIPTS = $(bin_SCRIPTS)
 SOURCES =
@@ -78,7 +78,8 @@ am__vpath_adj = case $$p in \
   esac;
 am__strip_dir = `echo $$p | sed -e 's|^.*/||'`;
 m4dataDATA_INSTALL = $(INSTALL_DATA)
-DATA = $(m4data_DATA)
+pkgconfigDATA_INSTALL = $(INSTALL_DATA)
+DATA = $(m4data_DATA) $(pkgconfig_DATA)
 ETAGS = etags
 CTAGS = ctags
 DIST_SUBDIRS = $(SUBDIRS)
@@ -514,6 +515,8 @@ EXTRA_DIST = \
 	xmms.m4
 m4datadir = $(datadir)/aclocal
 m4data_DATA = xmms.m4
+pkgconfigdir = $(libdir)/pkgconfig
+pkgconfig_DATA = xmms-classic.pc
 man_MANS = xmms-classic.1 wmxmms.1
 all: config.h
 	$(MAKE) $(AM_MAKEFLAGS) all-recursive
@@ -574,6 +577,8 @@ xmms-classic.1: $(top_builddir)/config.status $(srcdir)/xmms-classic.1.in
 wmxmms.1: $(top_builddir)/config.status $(srcdir)/wmxmms.1.in
 	cd $(top_builddir) && $(SHELL) ./config.status $@
 xmms-config: $(top_builddir)/config.status $(srcdir)/xmms-config.in
+	cd $(top_builddir) && $(SHELL) ./config.status $@
+xmms-classic.pc: $(top_builddir)/config.status $(srcdir)/xmms-classic.pc.in
 	cd $(top_builddir) && $(SHELL) ./config.status $@
 intl/Makefile: $(top_builddir)/config.status $(top_srcdir)/intl/Makefile.in
 	cd $(top_builddir) && $(SHELL) ./config.status $@
@@ -667,6 +672,23 @@ uninstall-m4dataDATA:
 	  f=$(am__strip_dir) \
 	  echo " rm -f '$(DESTDIR)$(m4datadir)/$$f'"; \
 	  rm -f "$(DESTDIR)$(m4datadir)/$$f"; \
+	done
+install-pkgconfigDATA: $(pkgconfig_DATA)
+	@$(NORMAL_INSTALL)
+	test -z "$(pkgconfigdir)" || $(mkdir_p) "$(DESTDIR)$(pkgconfigdir)"
+	@list='$(pkgconfig_DATA)'; for p in $$list; do \
+	  if test -f "$$p"; then d=; else d="$(srcdir)/"; fi; \
+	  f=$(am__strip_dir) \
+	  echo " $(pkgconfigDATA_INSTALL) '$$d$$p' '$(DESTDIR)$(pkgconfigdir)/$$f'"; \
+	  $(pkgconfigDATA_INSTALL) "$$d$$p" "$(DESTDIR)$(pkgconfigdir)/$$f"; \
+	done
+
+uninstall-pkgconfigDATA:
+	@$(NORMAL_UNINSTALL)
+	@list='$(pkgconfig_DATA)'; for p in $$list; do \
+	  f=$(am__strip_dir) \
+	  echo " rm -f '$(DESTDIR)$(pkgconfigdir)/$$f'"; \
+	  rm -f "$(DESTDIR)$(pkgconfigdir)/$$f"; \
 	done
 
 # This directory's subdirectories are mostly independent; you can cd
@@ -1015,7 +1037,7 @@ check: check-recursive
 all-am: Makefile $(SCRIPTS) $(MANS) $(DATA) config.h
 installdirs: installdirs-recursive
 installdirs-am:
-	for dir in "$(DESTDIR)$(bindir)" "$(DESTDIR)$(man1dir)" "$(DESTDIR)$(m4datadir)"; do \
+	for dir in "$(DESTDIR)$(bindir)" "$(DESTDIR)$(man1dir)" "$(DESTDIR)$(m4datadir)" "$(DESTDIR)$(pkgconfigdir)"; do \
 	  test -z "$$dir" || $(mkdir_p) "$$dir"; \
 	done
 install: install-recursive
@@ -1062,7 +1084,7 @@ info: info-recursive
 
 info-am:
 
-install-data-am: install-m4dataDATA install-man
+install-data-am: install-m4dataDATA install-man install-pkgconfigDATA
 
 install-exec-am: install-binSCRIPTS
 
@@ -1091,7 +1113,7 @@ ps: ps-recursive
 ps-am:
 
 uninstall-am: uninstall-binSCRIPTS uninstall-info-am \
-	uninstall-m4dataDATA uninstall-man
+	uninstall-m4dataDATA uninstall-man uninstall-pkgconfigDATA
 
 uninstall-info: uninstall-info-recursive
 
@@ -1107,13 +1129,13 @@ uninstall-man: uninstall-man1
 	install install-am install-binSCRIPTS install-data \
 	install-data-am install-exec install-exec-am install-info \
 	install-info-am install-m4dataDATA install-man install-man1 \
-	install-strip installcheck installcheck-am installdirs \
-	installdirs-am maintainer-clean maintainer-clean-generic \
-	maintainer-clean-recursive mostlyclean mostlyclean-generic snap \
-	mostlyclean-libtool mostlyclean-recursive pdf pdf-am ps ps-am \
-	tags tags-recursive uninstall uninstall-am \
+	install-pkgconfigDATA install-strip installcheck installcheck-am \
+	installdirs installdirs-am maintainer-clean \
+	maintainer-clean-generic maintainer-clean-recursive mostlyclean \
+	mostlyclean-generic snap mostlyclean-libtool mostlyclean-recursive \
+	pdf pdf-am ps ps-am tags tags-recursive uninstall uninstall-am \
 	uninstall-binSCRIPTS uninstall-info-am uninstall-m4dataDATA \
-	uninstall-man uninstall-man1
+	uninstall-man uninstall-man1 uninstall-pkgconfigDATA
 
 # Tell versions [3.59,3.63) of GNU make to not export all variables.
 # Otherwise a system limit (for SysV at least) may be exceeded.

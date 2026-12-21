@@ -69,9 +69,12 @@ the disk writer link. The Debian `optimize=-lto` setting avoided that failure.
 - Libtool `4:1:3` produces `libxmms.so.1.3.1` with SONAME `libxmms.so.1`,
   links `libxmms.so.1` and `libxmms.so`, a static archive and a `.la` file.
   The bitmap font, GTK theme and output core libraries stay private.
-- `include/xmms/` contains nine headers. `libxmms/Makefile.am` lists a tenth,
-  `xentry.h`, but the shipped `libxmms/Makefile.in` omits it from
-  `xmmsinclude_HEADERS`. Use the nine staged paths for comparison.
+- `include/xmms/` contains nine headers in these phase 0 manifests.
+  `libxmms/Makefile.am` lists a tenth, `xentry.h`, but the shipped
+  `libxmms/Makefile.in` omitted it from `xmmsinclude_HEADERS`. The generated
+  rule is now synchronized so Autotools and Meson both install all ten
+  declared public headers; use the nine historical paths only when comparing
+  against the captured phase 0 manifests.
 - `xmms-config --version` reports `0.1.8`. Its flags include GTK, the XMMS
   include path and `-lxmms`. `--plugin-dir` reports `$libdir/xmms`.
   `share/aclocal/xmms.m4` accompanies the script.
