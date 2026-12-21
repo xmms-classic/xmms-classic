@@ -1,0 +1,37 @@
+# Feature and configuration options, mapped from configure.in.
+# Feature options follow the migration rule in docs/BUILD-MIGRATION.md:
+# auto probes and degrades gracefully, enabled fails setup when the
+# dependency is missing, disabled skips the probe entirely.
+
+option('alsa', type: 'feature', value: 'auto',
+  description: 'ALSA output plugin')
+
+option('opengl', type: 'feature', value: 'auto',
+  description: 'OpenGL visualizations and the GLX/EGL vis clients')
+
+option('mikmod', type: 'feature', value: 'auto',
+  description: 'MikMod input plugin')
+
+option('vorbis', type: 'feature', value: 'auto',
+  description: 'Ogg Vorbis input plugin')
+
+option('gtk-mcp', type: 'feature', value: 'disabled',
+  description: 'Build the gtk-mcp debug agent')
+
+option('gtk-mcp-prefix', type: 'string', value: '',
+  description: 'Prefix holding the gtk-mcp agent library')
+
+option('ipv6', type: 'boolean', value: false,
+  description: 'Enable IPv6 support in the control socket')
+
+option('one-plugin-dir', type: 'boolean', value: false,
+  description: 'Use a single Plugins directory instead of category directories')
+
+option('user-plugin-dir', type: 'boolean', value: true,
+  description: 'Allow a per-user plugin directory')
+
+option('cdda-device', type: 'string', value: '',
+  description: 'Default CD audio device path')
+
+option('cdda-dir', type: 'string', value: '',
+  description: 'Default CD audio directory')
