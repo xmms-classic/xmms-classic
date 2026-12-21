@@ -19,6 +19,13 @@ for XMMS Classic.
 
 ## [Unreleased]
 
+## [0.1.10] - 2026-12-21
+
+### Fixed
+- The AppImage now applies its PulseAudio ALSA defaults after loading host
+  ALSA settings, so playback opens on PipeWire desktops instead of showing
+  "Couldn't open audio".
+
 ## [0.1.9] - 2026-12-21
 
 ### Added
