@@ -140,6 +140,66 @@ static void test_user_dir(void)
 	g_free(path);
 }
 
+static void test_spaces_and_unicode_paths(void)
+{
+	gchar *root = g_dir_make_tmp("xmms paths üñïçødé-XXXXXX", NULL);
+	gchar *vis_dir = g_build_filename(root, "vis", NULL);
+	gchar *plugins_dir = g_build_filename(vis_dir, "plugins", NULL);
+	gchar *plugin_dir = g_build_filename(plugins_dir, "any plugin", NULL);
+	gchar *assets_dir = g_build_filename(plugin_dir, "assets", NULL);
+	gchar *models_dir = g_build_filename(assets_dir, "models", NULL);
+	gchar *asset = g_build_filename(models_dir, "spaced scene ü.glb", NULL);
+	gchar *user_dir = g_build_filename(root, "user dir ü", NULL);
+	gchar *path;
+	gchar *expected;
+	gboolean written;
+
+	g_assert_nonnull(root);
+	g_assert_cmpint(g_mkdir_with_parents(models_dir, 0700), ==, 0);
+	written = g_file_set_contents(asset, "asset", 5, NULL);
+	g_assert_true(written);
+
+	g_unsetenv("XMMS_DATA_DIR");
+	path = xmms_vis_plugin_asset_path_from(
+		root, "any plugin", "models/spaced scene ü.glb");
+	g_assert_cmpstr(path, ==, asset);
+	g_free(path);
+
+	g_setenv("XMMS_DATA_DIR", "/override data/ü", TRUE);
+	path = xmms_vis_plugin_asset_path_from(
+		root, "any plugin", "models/spaced scene ü.glb");
+	expected = g_build_filename("/override data/ü", "any plugin",
+				    "models/spaced scene ü.glb", NULL);
+	g_assert_cmpstr(path, ==, expected);
+	g_free(expected);
+	g_free(path);
+	g_unsetenv("XMMS_DATA_DIR");
+
+	g_setenv("XMMS_USER_DIR", user_dir, TRUE);
+	path = xmms_user_path("config file ü");
+	expected = g_build_filename(user_dir, "config file ü", NULL);
+	g_assert_cmpstr(path, ==, expected);
+	g_free(expected);
+	g_free(path);
+	g_unsetenv("XMMS_USER_DIR");
+
+	g_remove(asset);
+	g_rmdir(models_dir);
+	g_rmdir(assets_dir);
+	g_rmdir(plugin_dir);
+	g_rmdir(plugins_dir);
+	g_rmdir(vis_dir);
+	g_rmdir(root);
+	g_free(user_dir);
+	g_free(asset);
+	g_free(models_dir);
+	g_free(assets_dir);
+	g_free(plugin_dir);
+	g_free(plugins_dir);
+	g_free(vis_dir);
+	g_free(root);
+}
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
@@ -147,5 +207,7 @@ int main(int argc, char **argv)
 	g_test_add_func("/paths/overrides", test_overrides);
 	g_test_add_func("/paths/vis-plugin-assets", test_vis_plugin_asset_paths);
 	g_test_add_func("/paths/user-dir", test_user_dir);
+	g_test_add_func("/paths/spaces-and-unicode",
+			test_spaces_and_unicode_paths);
 	return g_test_run();
 }

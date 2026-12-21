@@ -488,6 +488,31 @@ test(
   suite: ['packaging'],
   timeout: test_timeout,
 )
+test(
+  'test-inventory',
+  test_runner,
+  args: ['--', tests_source_dir / 'test-inventory.sh', source_root, build_root],
+  env: test_env, workdir: tests_build_dir,
+  suite: ['unit', 'portability'],
+  timeout: test_timeout,
+)
+test(
+  'test-abi-compat',
+  test_runner,
+  args: ['--', tests_source_dir / 'test-abi-compat.sh', build_root],
+  env: test_env, workdir: tests_build_dir,
+  suite: ['audio', 'plugins', 'portability'],
+  depends: [libxmms],
+  timeout: test_timeout,
+)
+test(
+  'test-pixel-baselines',
+  test_runner,
+  args: ['--', tests_source_dir / 'test-pixel-baselines.sh', baseline_dir],
+  env: test_env, workdir: tests_build_dir,
+  suite: ['pixel', 'portability'],
+  timeout: test_timeout,
+)
 
 # Unit and component tests.
 exe = executable(
