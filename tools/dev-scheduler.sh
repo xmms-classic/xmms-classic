@@ -170,28 +170,31 @@ sched_acquire()
 	# inside the eval string.
 	eval "exec $_s_fd>>\"\$XMMS_SCHED_DIR/$_s_class.lock\""
 	while :; do
-		if flock -n "$_s_fd"; then
-			rm -rf "$_s_marker"
-			_s_waited=$(( $(date +%s) - _s_start ))
-			sched_note_holder "$_s_class" "$_s_owner"
-			sched_log "acquire $_s_class prio=$_s_prio owner=$_s_owner waited=${_s_waited}s"
-			if [ "$_s_class" = native ]; then
-				_s_owner_native=$_s_owner
-			else
-				_s_owner_container=$_s_owner
-			fi
-			_s_held_fd=$_s_fd
-			return 0
-		fi
 		# Interactive priority is enforced here, as code: a background
-		# waiter steps aside while an interactive request is queued.
-		# The deadline is checked either way, so a deferring waiter
-		# still fails under its own budget.
+		# waiter steps aside and does not even try the lock while an
+		# interactive request for this class is queued.
 		_s_defer=
 		if [ "$_s_prio" = background ] &&
 			_s_interactive_ahead "$_s_class" "$_s_marker"; then
 			_s_defer=1
 		fi
+		if [ -z "$_s_defer" ]; then
+			if flock -n "$_s_fd"; then
+				rm -rf "$_s_marker"
+				_s_waited=$(( $(date +%s) - _s_start ))
+				sched_note_holder "$_s_class" "$_s_owner"
+				sched_log "acquire $_s_class prio=$_s_prio owner=$_s_owner waited=${_s_waited}s"
+				if [ "$_s_class" = native ]; then
+					_s_owner_native=$_s_owner
+				else
+					_s_owner_container=$_s_owner
+				fi
+				_s_held_fd=$_s_fd
+				return 0
+			fi
+		fi
+		# The deadline is checked either way, so a deferring waiter
+		# still fails under its own budget.
 		if [ "$(date +%s)" -ge "$_s_deadline" ]; then
 			rm -rf "$_s_marker"
 			eval "exec $_s_fd>&-"
