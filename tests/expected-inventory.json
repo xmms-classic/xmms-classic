@@ -1,0 +1,1478 @@
+{
+  "version": 1,
+  "smoke": [
+    "test-charset-repair",
+    "test-ctrlproto",
+    "test-ctrlsocket-address",
+    "test-eq-state",
+    "test-jtf-search",
+    "test-text-filter",
+    "test-util-header",
+    "test-vis-frame",
+    "test-xentry",
+    "test-xmms-paths"
+  ],
+  "tests": {
+    "test-abi-compat": {
+      "suites": [
+        "audio",
+        "plugins",
+        "portability"
+      ],
+      "policy": "required"
+    },
+    "test-alsa-mixer-probe": {
+      "suites": [
+        "audio",
+        "unit"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "test-alsa-mixer-probe: SKIP (ALSA development files not available)",
+          "absent_artifacts": [
+            "plugins/Output/libALSA.so",
+            "Output/alsa/libALSA.so",
+            "Output/alsa/.libs/libALSA.so"
+          ]
+        }
+      ],
+      "required_cases": [
+        "/alsa-mixer-probe/falls-back-to-master",
+        "/alsa-mixer-probe/keeps-hardware-volume",
+        "/alsa-mixer-probe/missing-element",
+        "/alsa-mixer-probe/reprobes-after-config-change"
+      ]
+    },
+    "test-alsa-volume": {
+      "suites": [
+        "audio",
+        "unit"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "test-alsa-volume: SKIP (ALSA development files not available)",
+          "absent_artifacts": [
+            "plugins/Output/libALSA.so",
+            "Output/alsa/libALSA.so",
+            "Output/alsa/.libs/libALSA.so"
+          ]
+        }
+      ],
+      "required_cases": [
+        "/alsa-volume/falls-back-without-mixer",
+        "/alsa-volume/soft-volume-at-device-write"
+      ]
+    },
+    "test-app-icon": {
+      "suites": [
+        "integration",
+        "pixel",
+        "ui"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/app-icon/main-window-publishes-multi-size-icon"
+      ]
+    },
+    "test-bare-launch": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        }
+      ]
+    },
+    "test-bitmap-font": {
+      "suites": [
+        "ui",
+        "unit"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        }
+      ],
+      "required_cases": [
+        "/bitmapfont/bdf-draw-pixels",
+        "/bitmapfont/bdf-metrics",
+        "/bitmapfont/bdf-widths",
+        "/bitmapfont/default-fontset-chain",
+        "/bitmapfont/hidpi-snap-font",
+        "/bitmapfont/ladder-25-percent",
+        "/bitmapfont/ladder-90-percent",
+        "/bitmapfont/ladder-refuses-24px",
+        "/bitmapfont/list-contains-default",
+        "/bitmapfont/pcf-default-metrics",
+        "/bitmapfont/pcf-fixed-alias",
+        "/bitmapfont/utf8-and-bytes-width-agree",
+        "/bitmapfont/x-server-parity"
+      ]
+    },
+    "test-blur-scope-render": {
+      "suites": [
+        "pixel",
+        "plugins",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "test-blur-scope-render: SKIP (blur scope plugin not built)",
+          "absent_artifacts": [
+            "plugins/Visualization/libbscope.so",
+            "Visualization/libbscope.so",
+            "Visualization/blur_scope/.libs/libbscope.so"
+          ]
+        }
+      ],
+      "required_cases": [
+        "/blur-scope/frames"
+      ]
+    },
+    "test-c-lint": {
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required"
+    },
+    "test-charset-repair": {
+      "suites": [
+        "smoke",
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/charset/handles-null",
+        "/charset/leaves-clean-unicode-untouched",
+        "/charset/leaves-invalid-utf8-untouched",
+        "/charset/repair-is-idempotent",
+        "/charset/repairs-double-encoded-title"
+      ]
+    },
+    "test-christmas-tree-audio": {
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/christmas-tree/audio/band-assignment",
+        "/christmas-tree/audio/beat-onset",
+        "/christmas-tree/audio/desk-spectrum",
+        "/christmas-tree/audio/invalid-idle-transitions",
+        "/christmas-tree/audio/silence-idle",
+        "/christmas-tree/audio/smooth-decay"
+      ]
+    },
+    "test-christmas-tree-effects": {
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/christmas-tree/effects/cue-arm",
+        "/christmas-tree/effects/moonwalk",
+        "/christmas-tree/effects/pipe",
+        "/christmas-tree/effects/procedural-elements",
+        "/christmas-tree/effects/rig",
+        "/christmas-tree/effects/steady-snow"
+      ]
+    },
+    "test-christmas-tree-fallback": {
+      "suites": [
+        "pixel",
+        "plugins"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "test-christmas-tree-fallback: SKIP (Santa DJ visualizer not built)",
+          "absent_artifacts": [
+            "plugins/VisClient/libchristmas_santa_dj_vis.so",
+            "vis/plugins/libchristmas_santa_dj_vis.so",
+            "vis/plugins/christmas_santa_dj/.libs/libchristmas_santa_dj_vis.so"
+          ]
+        }
+      ],
+      "required_cases": [
+        "/christmas-tree/fallback/corrupt-asset",
+        "/christmas-tree/fallback/cpu-placeholder",
+        "/christmas-tree/fallback/egl-failure",
+        "/christmas-tree/fallback/keep-awake",
+        "/christmas-tree/fallback/missing-asset",
+        "/christmas-tree/fallback/offscreen-buffer"
+      ]
+    },
+    "test-christmas-tree-gltf": {
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "allowed_case_skips": [
+        {
+          "case": "/christmas-tree/gltf/decimal-comma",
+          "reason": "No decimal-comma locale installed"
+        }
+      ],
+      "required_cases": [
+        "/christmas-tree/gltf/gift-clearance",
+        "/christmas-tree/gltf/loads-committed-model",
+        "/christmas-tree/gltf/no-textures-or-animation",
+        "/christmas-tree/gltf/rejects-corrupt-file",
+        "/christmas-tree/gltf/rejects-missing-file"
+      ]
+    },
+    "test-comment-guard": {
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required"
+    },
+    "test-coverviewerxp": {
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/coverviewerxp/config-covers",
+        "/coverviewerxp/lrc-hybrid",
+        "/coverviewerxp/metadata",
+        "/coverviewerxp/paths",
+        "/coverviewerxp/utf16-tags"
+      ]
+    },
+    "test-ctrlproto": {
+      "suites": [
+        "smoke",
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/ctrlproto/ack-is-empty-reply",
+        "/ctrlproto/large-payload",
+        "/ctrlproto/layout-is-frozen",
+        "/ctrlproto/reply-padding-stays-zero",
+        "/ctrlproto/request-bytes",
+        "/ctrlproto/request-payload-round-trip",
+        "/ctrlproto/string-keeps-nul",
+        "/ctrlproto/truncated-header-is-rejected",
+        "/ctrlproto/truncated-payload-is-rejected"
+      ]
+    },
+    "test-ctrlserver": {
+      "suites": [
+        "integration"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/ctrlserver/command-numbers",
+        "/ctrlserver/config-get",
+        "/ctrlserver/config-get-missing",
+        "/ctrlserver/config-set",
+        "/ctrlserver/existing-commands",
+        "/ctrlserver/payload-layout",
+        "/ctrlserver/plugin-categories",
+        "/ctrlserver/plugin-configure-about",
+        "/ctrlserver/plugin-enable-select",
+        "/ctrlserver/plugin-list",
+        "/ctrlserver/registry-signal",
+        "/ctrlserver/vis-client-category"
+      ]
+    },
+    "test-ctrlserver-registry": {
+      "suites": [
+        "integration"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/ctrlserver/empty-identity",
+        "/ctrlserver/registration",
+        "/ctrlserver/registration-unexpected-data",
+        "/ctrlserver/unregister"
+      ]
+    },
+    "test-ctrlserver-vis": {
+      "suites": [
+        "integration"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/ctrlserver/vis-empty-frame",
+        "/ctrlserver/vis-frame",
+        "/ctrlserver/vis-title"
+      ]
+    },
+    "test-ctrlsocket-address": {
+      "suites": [
+        "integration",
+        "smoke"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/ctrlsocket-address/abstract",
+        "/ctrlsocket-address/abstract-default-instance",
+        "/ctrlsocket-address/abstract-round-trip",
+        "/ctrlsocket-address/filesystem",
+        "/ctrlsocket-address/filesystem-round-trip",
+        "/ctrlsocket-address/filesystem-zero-flag"
+      ]
+    },
+    "test-dev-scheduler": {
+      "suites": [
+        "integration"
+      ],
+      "policy": "required"
+    },
+    "test-disk-writer-naming": {
+      "suites": [
+        "audio",
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/disk-writer/naming-absent-title",
+        "/disk-writer/naming-basename",
+        "/disk-writer/naming-empty-title",
+        "/disk-writer/naming-extension-only",
+        "/disk-writer/naming-no-suffix",
+        "/disk-writer/naming-suffix",
+        "/disk-writer/naming-title",
+        "/disk-writer/naming-title-slash",
+        "/disk-writer/needs-title-empty",
+        "/disk-writer/needs-title-normal"
+      ]
+    },
+    "test-dock-resnap": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/dock-resnap/autoscaled-start-is-flush",
+        "/dock-resnap/enlarge-toggle-from-double-baseline",
+        "/dock-resnap/enlarge-toggle-from-single-baseline",
+        "/dock-resnap/playlist-drag-resize-at-triple-scale",
+        "/dock-resnap/triple-start-and-toggle-stay-flush"
+      ]
+    },
+    "test-eq-preset-groups": {
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/eq-preset-groups/classic-seed-curves-join-winamp",
+        "/eq-preset-groups/dissolve-group",
+        "/eq-preset-groups/group-survives-round-trip",
+        "/eq-preset-groups/rename-group",
+        "/eq-preset-groups/seed-winamp-group",
+        "/eq-preset-groups/stored-group-wins",
+        "/eq-preset-groups/tweaked-classic-stays-ungrouped"
+      ]
+    },
+    "test-eq-preset-helpers": {
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/eq-preset-helpers/directory-preset-path",
+        "/eq-preset-helpers/dissolved-winamp-stays-dissolved",
+        "/eq-preset-helpers/group-aware-save-writes-marker",
+        "/eq-preset-helpers/group-matches",
+        "/eq-preset-helpers/group-name-for-file",
+        "/eq-preset-helpers/rename-group-case-only",
+        "/eq-preset-helpers/track-is-local",
+        "/eq-preset-helpers/track-preset-path"
+      ]
+    },
+    "test-eq-preset-incomplete": {
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "allowed_case_skips": [
+        {
+          "case": "/eq-presets/incomplete-file-neutralizes-missing-fields",
+          "reason": "malloc does not honour M_PERTURB"
+        }
+      ]
+    },
+    "test-eq-presets-isolation": {
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required"
+    },
+    "test-eq-state": {
+      "suites": [
+        "smoke",
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/eq-state/position-mapping-roundtrips",
+        "/eq-state/set-active-commits",
+        "/eq-state/set-band-clamps-and-snaps",
+        "/eq-state/set-band-commits",
+        "/eq-state/set-preamp-commits",
+        "/eq-state/set-values-commits-once"
+      ]
+    },
+    "test-eq-winamp-defaults": {
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/eq-winamp-defaults/missing-file"
+      ]
+    },
+    "test-equalizer-presets": {
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/eq-presets/auto-load-selection",
+        "/eq-presets/delete",
+        "/eq-presets/delete-unknown-keeps-file",
+        "/eq-presets/read-xmms-preset-missing-keys",
+        "/eq-presets/save-load-roundtrip",
+        "/eq-presets/update-and-append",
+        "/eq-presets/winamp-eqf-export",
+        "/eq-presets/winamp-eqf-import",
+        "/eq-presets/winamp-eqf-read",
+        "/eq-presets/write-xmms-preset-file"
+      ]
+    },
+    "test-equalizer-window": {
+      "suites": [
+        "ui",
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/equalizer-window/slider-mapping"
+      ]
+    },
+    "test-file-length-guard": {
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required"
+    },
+    "test-filebrowser": {
+      "suites": [
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        }
+      ],
+      "required_cases": [
+        "/add-url/enqueue",
+        "/add-url/ok",
+        "/filebrowser/add-selected-file",
+        "/filebrowser/directory-helper",
+        "/filebrowser/play-selection"
+      ]
+    },
+    "test-font-load": {
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/font/default-mainwin-font-is-unicode-fontset",
+        "/font/default-playlist-font-is-unicode-fontset",
+        "/font/hidpi-snap-playlist-font",
+        "/font/interim-classic-default",
+        "/font/interim-fixed-main-window-default",
+        "/font/interim-fixed-playlist-default",
+        "/font/interim-main-window-default",
+        "/font/interim-playlist-default",
+        "/font/interim-proportional-main-window-default",
+        "/font/interim-proportional-playlist-default",
+        "/font/interim-semicondensed-playlist-migrates",
+        "/font/latin1-playlist-default-migrates",
+        "/font/legacy-main-window-default",
+        "/font/legacy-playlist-default",
+        "/font/preferred-main-window-default",
+        "/font/preferred-playlist-default",
+        "/font/scale-alias-is-null",
+        "/font/scale-default-playlist-font",
+        "/font/scale-fontset-scales-every-entry",
+        "/font/scale-identity-is-null",
+        "/font/scale-is-clamped",
+        "/font/scale-keeps-dashed-encoding",
+        "/font/scale-wildcard-is-null",
+        "/font/scaled-playlist-font-loads-smaller"
+      ]
+    },
+    "test-golden-parity": {
+      "suites": [
+        "integration",
+        "pixel",
+        "ui"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/golden-parity/current-build",
+        "/golden-parity/settle-policy"
+      ]
+    },
+    "test-hidpi-scale": {
+      "suites": [
+        "ui",
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/hidpi-scale/coefficient-resolution-baseline",
+        "/hidpi-scale/parse-accepts-integer",
+        "/hidpi-scale/parse-rejects-unusable-values",
+        "/hidpi-scale/parse-rounds-fractional",
+        "/hidpi-scale/parse-strips-whitespace",
+        "/hidpi-scale/rdb-falls-back-to-default",
+        "/hidpi-scale/rdb-looks-up-xft-dpi",
+        "/hidpi-scale/skin-scale-coefficient-mapping",
+        "/hidpi-scale/skin-scale-display-combination",
+        "/hidpi-scale/skin-scale-threshold"
+      ]
+    },
+    "test-hidpi-startup": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/hidpi-startup/autoscale-clears-persisted-doublesize",
+        "/hidpi-startup/dpi-192-starts-doublesize",
+        "/hidpi-startup/dpi-96-matches-scale-rule",
+        "/hidpi-startup/dpi-unset-matches-scale-rule",
+        "/hidpi-startup/first-run-starts-double-size",
+        "/hidpi-startup/gdk-scale-click-reaches-skin-widgets",
+        "/hidpi-startup/gdk-scale-keeps-device-size",
+        "/hidpi-startup/legacy-opt-out-doublesize-is-baseline",
+        "/hidpi-startup/opt-out-starts-single-size",
+        "/hidpi-startup/resolution-4k-starts-doublesize",
+        "/hidpi-startup/resolution-8k-starts-triple-size",
+        "/hidpi-startup/resolution-qhd-starts-single-size",
+        "/hidpi-startup/skin-enlarge-adds-one-step",
+        "/hidpi-startup/skin-enlarge-caps-at-triple-size",
+        "/hidpi-startup/skin-scale-override-forces-doublesize",
+        "/hidpi-startup/skin-scale-override-pins-single-size",
+        "/hidpi-startup/skin-scale-override-triple-size",
+        "/hidpi-startup/skin-scale-override-wins-over-persisted-doublesize"
+      ]
+    },
+    "test-hook-no-build": {
+      "suites": [
+        "integration",
+        "portability"
+      ],
+      "policy": "required"
+    },
+    "test-intl-generated-sources": {
+      "suites": [
+        "packaging",
+        "portability"
+      ],
+      "policy": "required"
+    },
+    "test-inventory": {
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required"
+    },
+    "test-jtf-search": {
+      "suites": [
+        "smoke",
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/jtf/search-all-words",
+        "/jtf/search-blank-query",
+        "/jtf/search-case-insensitive",
+        "/jtf/search-empty-query",
+        "/jtf/search-missing-title",
+        "/jtf/search-single-letter"
+      ]
+    },
+    "test-keyboard-shortcuts": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        }
+      ],
+      "required_cases": [
+        "/keyboard-shortcuts/global-shortcuts-work-from-equalizer",
+        "/keyboard-shortcuts/global-shortcuts-work-from-playlist",
+        "/keyboard-shortcuts/main-window-activates-menu-shortcuts"
+      ]
+    },
+    "test-menu-declaration": {
+      "suites": [
+        "ui",
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/menu-declaration/accelerators-are-unique",
+        "/menu-declaration/config-seeds-initial-state",
+        "/menu-declaration/radio-groups-are-consistent",
+        "/menu-declaration/rows-are-well-formed",
+        "/menu-declaration/size-toggle-tracks-baseline"
+      ]
+    },
+    "test-menu-flyout": {
+      "suites": [
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        }
+      ],
+      "required_cases": [
+        "/menu-flyout/accessibility",
+        "/menu-flyout/keyboard-navigation",
+        "/menu-flyout/main-menu-state",
+        "/menu-flyout/multi-level-hover"
+      ]
+    },
+    "test-menu-flyout-edge": {
+      "suites": [
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        }
+      ],
+      "required_cases": [
+        "/menu-flyout/child-anchor-placement",
+        "/menu-flyout/edge-placement",
+        "/menu-flyout/playlist-dismissal",
+        "/menu-flyout/pointer-leave-keeps-menu-open",
+        "/menu-flyout/standard-dismissal"
+      ]
+    },
+    "test-menu-popup": {
+      "suites": [
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        }
+      ],
+      "required_cases": [
+        "/menu-popup/at-requested-point",
+        "/menu-popup/hover-opens-flyout-submenu",
+        "/menu-popup/item-activates-action",
+        "/menu-popup/multi-section-menu-fits",
+        "/menu-popup/stays-on-screen",
+        "/menu-popup/submenu-keeps-trigger-visible",
+        "/menu-popup/switching-submenu-keeps-parent-flyouts"
+      ]
+    },
+    "test-mpg123-file-duration": {
+      "suites": [
+        "audio",
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/mpg123-file-duration/headerless-vbr"
+      ]
+    },
+    "test-mpg123-fileinfo": {
+      "suites": [
+        "audio",
+        "ui",
+        "unit"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        }
+      ],
+      "required_cases": [
+        "/mpg123-fileinfo/id3v1-byte-limits",
+        "/mpg123-fileinfo/id3v23-all-fields-write",
+        "/mpg123-fileinfo/id3v23-flagged-title",
+        "/mpg123-fileinfo/id3v23-title-write",
+        "/mpg123-fileinfo/id3v24-all-fields-write",
+        "/mpg123-fileinfo/id3v24-syncsafe-frame-sizes",
+        "/mpg123-fileinfo/id3v24-title-write",
+        "/mpg123-fileinfo/keypress-handling",
+        "/mpg123-fileinfo/long-id3v2-title"
+      ]
+    },
+    "test-mpg123-stream-position": {
+      "suites": [
+        "audio",
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/mpg123-stream-position/fractional-xing-percentage",
+        "/mpg123-stream-position/known-length-eof",
+        "/mpg123-stream-position/preserves-first-frame",
+        "/mpg123-stream-position/tagged-stream",
+        "/mpg123-stream-position/unknown-length-eof",
+        "/mpg123-stream-position/untagged-stream"
+      ]
+    },
+    "test-opengl-quit": {
+      "suites": [
+        "integration",
+        "plugins",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "test-opengl-quit: SKIP (in-process OpenGL plugin not built)",
+          "absent_artifacts": [
+            "plugins/Visualization/libogl_spectrum.so",
+            "Visualization/libogl_spectrum.so",
+            "Visualization/opengl_spectrum/.libs/libogl_spectrum.so"
+          ]
+        },
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        }
+      ]
+    },
+    "test-opengl-resize": {
+      "suites": [
+        "pixel",
+        "plugins",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "test-opengl-resize: SKIP (in-process OpenGL plugin not built)",
+          "absent_artifacts": [
+            "plugins/Visualization/libogl_spectrum.so",
+            "Visualization/libogl_spectrum.so",
+            "Visualization/opengl_spectrum/.libs/libogl_spectrum.so"
+          ]
+        },
+        {
+          "reason": "test-opengl-resize: SKIP (GL library not available)",
+          "absent_artifacts": [
+            "plugins/Visualization/libogl_spectrum.so",
+            "Visualization/libogl_spectrum.so",
+            "Visualization/opengl_spectrum/.libs/libogl_spectrum.so"
+          ]
+        }
+      ],
+      "required_cases": [
+        "/opengl/resize"
+      ]
+    },
+    "test-output-convert": {
+      "suites": [
+        "audio",
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/output-convert/byte-conversion",
+        "/output-convert/bytes-per-second",
+        "/output-convert/core-convert"
+      ]
+    },
+    "test-output-core": {
+      "suites": [
+        "audio",
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/output-core/flush",
+        "/output-core/format-change-accounting",
+        "/output-core/output-time",
+        "/output-core/pause-and-unpause",
+        "/output-core/prebuffer-gates-writes",
+        "/output-core/realtime-write",
+        "/output-core/remove-pre-buffer",
+        "/output-core/reopen-before-process",
+        "/output-core/reopen-failure-stops-writing",
+        "/output-core/ring-reserve",
+        "/output-core/ring-used-free-and-wrap",
+        "/output-core/start-stop-contract",
+        "/output-core/write-and-drain",
+        "/output-core/written-time"
+      ]
+    },
+    "test-output-drain": {
+      "suites": [
+        "audio",
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/output-drain/reports-success",
+        "/output-drain/returns-on-failed-write"
+      ]
+    },
+    "test-output-pacing": {
+      "suites": [
+        "audio",
+        "plugins"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "test-output-pacing: SKIP (ALSA output plugin not built)",
+          "absent_artifacts": [
+            "plugins/Output/libALSA.so",
+            "Output/alsa/libALSA.so",
+            "Output/alsa/.libs/libALSA.so"
+          ]
+        }
+      ],
+      "required_cases": [
+        "/output-pacing/plugin-paces-playback"
+      ]
+    },
+    "test-outputplugin": {
+      "suites": [
+        "plugins",
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/outputplugin/finds-alsa-from-development-root",
+        "/outputplugin/finds-alsa-from-legacy-build-tree",
+        "/outputplugin/resolve-default-falls-back-to-alsa",
+        "/outputplugin/resolve-default-keeps-existing"
+      ]
+    },
+    "test-package-recipes": {
+      "suites": [
+        "packaging"
+      ],
+      "policy": "required"
+    },
+    "test-pixel-baselines": {
+      "suites": [
+        "pixel",
+        "portability"
+      ],
+      "policy": "required"
+    },
+    "test-playlist-font-scale": {
+      "suites": [
+        "ui",
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/playlist-font-scale/1x",
+        "/playlist-font-scale/2x",
+        "/playlist-font-scale/3x",
+        "/playlist-font-scale/default-1x",
+        "/playlist-font-scale/default-2x",
+        "/playlist-font-scale/default-3x",
+        "/playlist-model/snapshot-rows",
+        "/playlist-painter/draw-rows-from-snapshot"
+      ]
+    },
+    "test-playlist-model": {
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/playlist-model/load-m3u-round-trip",
+        "/playlist-model/load-pls-metadata",
+        "/playlist-model/queue-helpers",
+        "/playlist-model/randomize-shape",
+        "/playlist-model/save-concurrent-mutation",
+        "/playlist-model/save-m3u",
+        "/playlist-model/save-pls",
+        "/playlist-model/selection-range-and-invert",
+        "/playlist-model/sort-by-date",
+        "/playlist-model/sort-by-filename-and-reverse",
+        "/playlist-model/sort-by-path",
+        "/playlist-model/sort-by-title",
+        "/playlist-model/sort-selected"
+      ]
+    },
+    "test-playlist-wheel": {
+      "suites": [
+        "integration",
+        "pixel",
+        "ui"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/playlist-wheel/explicit-font-survives-runtime-scale",
+        "/playlist-wheel/honours-explicit-font-scale",
+        "/playlist-wheel/saved-default-font-stays-auto",
+        "/playlist-wheel/scrolls-list-and-restores",
+        "/playlist-wheel/text-follows-runtime-scale",
+        "/playlist-wheel/text-follows-skin-scale"
+      ]
+    },
+    "test-plugin-linkage": {
+      "suites": [
+        "audio",
+        "plugins"
+      ],
+      "policy": "required"
+    },
+    "test-pluginenum": {
+      "suites": [
+        "integration",
+        "plugins",
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/pluginenum/development-root-over-system",
+        "/pluginenum/legacy-build-tree",
+        "/pluginenum/load-errors-and-missing-entry",
+        "/pluginenum/module-lifetime-cleanup",
+        "/pluginenum/spaces-and-unicode-paths"
+      ]
+    },
+    "test-popup-interaction": {
+      "suites": [
+        "integration",
+        "pixel",
+        "ui"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/popup-interaction/highlight-and-select-with-wm",
+        "/popup-interaction/highlight-and-select-wm-less"
+      ]
+    },
+    "test-popup-position": {
+      "suites": [
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        }
+      ],
+      "required_cases": [
+        "/popup-position/popup-window-paints-after-show",
+        "/popup-position/popup-window-uses-requested-coordinates",
+        "/popup-position/transient-popup-window-survives-wm-placement",
+        "/popup-position/uses-requested-coordinates"
+      ]
+    },
+    "test-prefplugin": {
+      "suites": [
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        }
+      ]
+    },
+    "test-prefplugin-buttons": {
+      "suites": [
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        }
+      ]
+    },
+    "test-prefplugin-poll": {
+      "suites": [
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        }
+      ]
+    },
+    "test-prefplugin-vis-client": {
+      "suites": [
+        "plugins",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        }
+      ]
+    },
+    "test-prefs-config": {
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/prefsconfig/boolean-round-trip",
+        "/prefsconfig/integer-and-string",
+        "/prefsconfig/known-keys"
+      ]
+    },
+    "test-prefs-isolation": {
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required"
+    },
+    "test-prefs-launch": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/prefslaunch/lifecycle"
+      ]
+    },
+    "test-prefsclient": {
+      "suites": [
+        "integration",
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/prefsclient/config-round-trip",
+        "/prefsclient/plugin-commands",
+        "/prefsclient/plugin-list",
+        "/prefsclient/registration",
+        "/prefsclient/repeated-enumeration",
+        "/prefsclient/vis-client-category"
+      ]
+    },
+    "test-release-tools": {
+      "suites": [
+        "packaging"
+      ],
+      "policy": "required"
+    },
+    "test-save-dialog": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/save-dialog/popup-save-cancel-keeps-player"
+      ]
+    },
+    "test-skinnedwin-chrome": {
+      "suites": [
+        "ui",
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/skinnedwin-chrome/none-role-is-neutral",
+        "/skinnedwin-chrome/panel-show-plan",
+        "/skinnedwin-chrome/player-show-plan",
+        "/skinnedwin-chrome/raise-style",
+        "/skinnedwin-chrome/shade-and-recreate",
+        "/skinnedwin-chrome/shape-on-configure",
+        "/skinnedwin-chrome/shell-placement",
+        "/skinnedwin-chrome/visibility-gates"
+      ]
+    },
+    "test-skinnedwin-layout": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/skinnedwin-layout/enlarge-updates-shape-masks",
+        "/skinnedwin-layout/saved-1x-positions-stay-flush",
+        "/skinnedwin-layout/shade-toggle-keeps-device-size"
+      ]
+    },
+    "test-text-filter": {
+      "suites": [
+        "smoke",
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/text/filter-is-idempotent",
+        "/text/filter-typographic-punctuation",
+        "/text/handles-null",
+        "/text/leaves-other-text-untouched"
+      ]
+    },
+    "test-util-header": {
+      "suites": [
+        "smoke",
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/util-header/self-contained"
+      ]
+    },
+    "test-vis-app-icon": {
+      "suites": [
+        "pixel",
+        "plugins",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "test-vis-app-icon: SKIP (Santa DJ visualizer not built)",
+          "absent_artifacts": [
+            "plugins/VisClient/libchristmas_santa_dj_vis.so",
+            "vis/plugins/libchristmas_santa_dj_vis.so",
+            "vis/plugins/christmas_santa_dj/.libs/libchristmas_santa_dj_vis.so"
+          ]
+        }
+      ],
+      "required_cases": [
+        "/vis-app-icon/santa-dj-window-icon"
+      ]
+    },
+    "test-vis-christmas-dialogs": {
+      "suites": [
+        "plugins",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "test-vis-christmas-dialogs: SKIP (Santa DJ visualizer not built)",
+          "absent_artifacts": [
+            "plugins/VisClient/libchristmas_santa_dj_vis.so",
+            "vis/plugins/libchristmas_santa_dj_vis.so",
+            "vis/plugins/christmas_santa_dj/.libs/libchristmas_santa_dj_vis.so"
+          ]
+        },
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        }
+      ],
+      "required_cases": [
+        "/vischristmastree/dialogs"
+      ]
+    },
+    "test-vis-christmas-tree": {
+      "suites": [
+        "integration",
+        "pixel",
+        "plugins",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "test-vis-christmas-tree: SKIP (Santa DJ visualizer not built)",
+          "absent_artifacts": [
+            "plugins/VisClient/libchristmas_santa_dj_vis.so",
+            "vis/plugins/libchristmas_santa_dj_vis.so",
+            "vis/plugins/christmas_santa_dj/.libs/libchristmas_santa_dj_vis.so"
+          ]
+        }
+      ],
+      "required_cases": [
+        "/vischristmastree/lifecycle"
+      ]
+    },
+    "test-vis-christmas-tree-fallback": {
+      "suites": [
+        "pixel",
+        "plugins",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "test-vis-christmas-tree-fallback: SKIP (Santa DJ visualizer not built)",
+          "absent_artifacts": [
+            "plugins/VisClient/libchristmas_santa_dj_vis.so",
+            "vis/plugins/libchristmas_santa_dj_vis.so",
+            "vis/plugins/christmas_santa_dj/.libs/libchristmas_santa_dj_vis.so"
+          ]
+        }
+      ],
+      "required_cases": [
+        "/vischristmastree/placeholder-fallback"
+      ]
+    },
+    "test-vis-christmas-tree-isolation": {
+      "suites": [
+        "plugins",
+        "portability"
+      ],
+      "policy": "required"
+    },
+    "test-vis-frame": {
+      "suites": [
+        "smoke",
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/vis-frame/freq-identical",
+        "/vis-frame/mono-pcm",
+        "/vis-frame/mono-source",
+        "/vis-frame/no-frame-zero",
+        "/vis-frame/stereo-pcm",
+        "/vis-frame/title-revision"
+      ]
+    },
+    "test-vis-host-early-exit": {
+      "suites": [
+        "integration",
+        "plugins"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/vis-host-early-exit/disable-bounded",
+        "/vis-host-early-exit/interactive-reports-once",
+        "/vis-host-early-exit/restore-silent",
+        "/vis-host-early-exit/shutdown-bounded",
+        "/vis-host-early-exit/shutdown-silent",
+        "/vis-host-early-exit/user-disable-silent"
+      ]
+    },
+    "test-vis-host-lifecycle": {
+      "suites": [
+        "integration",
+        "plugins"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/vis-host-lifecycle/child-exit-disables-and-persists",
+        "/vis-host-lifecycle/disable-escalates",
+        "/vis-host-lifecycle/disable-terminates-one-child",
+        "/vis-host-lifecycle/enable-failure-reports",
+        "/vis-host-lifecycle/enable-is-idempotent",
+        "/vis-host-lifecycle/enable-spawns-and-persists",
+        "/vis-host-lifecycle/shutdown-reaps-and-keeps-set"
+      ]
+    },
+    "test-vis-host-plugin": {
+      "suites": [
+        "plugins",
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/vis-host-plugin/descriptor-rules",
+        "/vis-host-plugin/opens-fixture",
+        "/vis-host-plugin/rejects-invalid-descriptor",
+        "/vis-host-plugin/rejects-missing-symbol",
+        "/vis-host-plugin/rejects-unopenable"
+      ]
+    },
+    "test-vis-host-plugins": {
+      "suites": [
+        "plugins",
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/vis-host-plugins/development-root-over-system",
+        "/vis-host-plugins/legacy-build-tree",
+        "/vis-host-plugins/user-directory"
+      ]
+    },
+    "test-vis-host-plugins-empty": {
+      "suites": [
+        "plugins",
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/vis-host-plugins-empty/nothing-installed"
+      ]
+    },
+    "test-vis-host-restore": {
+      "suites": [
+        "integration",
+        "plugins"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/vis-host-restore/closed-window-stays-closed",
+        "/vis-host-restore/failed-launch-is-skipped",
+        "/vis-host-restore/launches-persisted-set",
+        "/vis-host-restore/no-persisted-set",
+        "/vis-host-restore/only-enabled-set",
+        "/vis-host-restore/uninstalled-module-is-skipped"
+      ]
+    },
+    "test-vis-host-toggle": {
+      "suites": [
+        "integration",
+        "plugins",
+        "ui"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/vis-host-toggle/toggle-lifecycle"
+      ]
+    },
+    "test-vis-keep-awake": {
+      "suites": [
+        "integration"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/vis-keep-awake/gnome-session",
+        "/vis-keep-awake/portal",
+        "/vis-keep-awake/portal-timeout-falls-back",
+        "/vis-keep-awake/portal-without-session",
+        "/vis-keep-awake/screensaver"
+      ]
+    },
+    "test-vis-launch": {
+      "suites": [
+        "integration",
+        "pixel",
+        "plugins",
+        "ui"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/vislaunch/lifecycle"
+      ]
+    },
+    "test-vis-opengl": {
+      "suites": [
+        "pixel",
+        "plugins",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "test-vis-opengl: SKIP (EGL visualizer not built)",
+          "absent_artifacts": [
+            "plugins/VisClient/libopengl_spectrum_vis.so",
+            "vis/plugins/libopengl_spectrum_vis.so",
+            "vis/plugins/opengl_spectrum/.libs/libopengl_spectrum_vis.so"
+          ]
+        }
+      ],
+      "required_cases": [
+        "/visopengl/lifecycle"
+      ]
+    },
+    "test-vis-opengl-isolation": {
+      "suites": [
+        "plugins",
+        "portability"
+      ],
+      "policy": "required"
+    },
+    "test-vis-redraw": {
+      "suites": [
+        "ui",
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/vis/main-analyzer-marks-redraw",
+        "/vis/shaded-analyzer-marks-redraw"
+      ]
+    },
+    "test-visclient": {
+      "suites": [
+        "integration"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/visclient/core-gone",
+        "/visclient/empty-frame",
+        "/visclient/poll-wants",
+        "/visclient/title"
+      ]
+    },
+    "test-xentry": {
+      "suites": [
+        "smoke",
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/xentry/backward-word-position",
+        "/xentry/forward-word-position",
+        "/xentry/utf8-word-position"
+      ]
+    },
+    "test-xmms-paths": {
+      "suites": [
+        "smoke",
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/paths/fallbacks",
+        "/paths/overrides",
+        "/paths/spaces-and-unicode",
+        "/paths/user-dir",
+        "/paths/vis-plugin-assets"
+      ]
+    }
+  }
+}

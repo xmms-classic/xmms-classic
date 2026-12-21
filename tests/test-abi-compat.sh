@@ -1,0 +1,180 @@
+#!/bin/sh
+set -u
+
+top_builddir=${1:-..}
+failures=0
+
+ok()
+{
+	echo "ok - $1"
+}
+
+not_ok()
+{
+	echo "not ok - $1" >&2
+	failures=$((failures + 1))
+}
+
+find_libxmms()
+{
+	for candidate in \
+		"$top_builddir/libxmms/.libs/libxmms.so.1" \
+		"$top_builddir/libxmms/libxmms.so.1" \
+		"$top_builddir/libxmms/libxmms.so"
+	do
+		if [ -e "$candidate" ]; then
+			printf '%s\n' "$candidate"
+			return 0
+		fi
+	done
+	return 1
+}
+
+plugin_path()
+{
+	category=$1
+	filename=$2
+	if [ -d "$top_builddir/plugins" ]; then
+		candidate="$top_builddir/plugins/$category/$filename"
+		if [ -f "$candidate" ]; then
+			printf '%s\n' "$candidate"
+			return 0
+		fi
+		candidate="$top_builddir/plugins/Plugins/$filename"
+		[ -f "$candidate" ] || return 1
+		printf '%s\n' "$candidate"
+		return 0
+	fi
+	for candidate in \
+		"$top_builddir/$category"/*/.libs/"$filename" \
+		"$top_builddir/$category/$filename" \
+		"$top_builddir/Plugins/$filename"
+	do
+		if [ -f "$candidate" ]; then
+			printf '%s\n' "$candidate"
+			return 0
+		fi
+	done
+	return 1
+}
+
+check_plugin_path()
+{
+	path=$1
+	expected_symbol=$2
+	label=$3
+	filename=$(basename "$path")
+	soname=$(readelf -d "$path" 2>/dev/null |
+		sed -n 's/.*(SONAME).*\[\(.*\)\].*/\1/p' | head -n 1)
+	if [ "$soname" = "$filename" ]; then
+		ok "$label uses the unversioned SONAME $filename"
+	else
+		not_ok "$label SONAME is '$soname', expected '$filename'"
+	fi
+	symbols=$(nm -D --defined-only "$path" 2>/dev/null |
+		awk 'NF >= 3 { print $3 }' | LC_ALL=C sort -u)
+	if [ "$symbols" = "$expected_symbol" ]; then
+		ok "$label exports only $expected_symbol"
+	else
+		not_ok "$label exports '$(printf '%s' "$symbols" | tr '\n' ' ')', expected '$expected_symbol'"
+	fi
+}
+
+check_required_plugin()
+{
+	category=$1
+	filename=$2
+	expected_symbol=$3
+	if path=$(plugin_path "$category" "$filename"); then
+		ok "required $category plugin $filename exists"
+		check_plugin_path "$path" "$expected_symbol" "$category/$filename"
+	else
+		not_ok "required $category plugin $filename is missing"
+	fi
+}
+
+check_libxmms()
+{
+	if lib=$(find_libxmms); then
+		ok "libxmms shared library exists"
+		soname=$(readelf -d "$lib" 2>/dev/null |
+			sed -n 's/.*(SONAME).*\[\(.*\)\].*/\1/p' | head -n 1)
+		if [ "$soname" = "libxmms.so.1" ]; then
+			ok "libxmms SONAME is libxmms.so.1"
+		else
+			not_ok "libxmms SONAME is '$soname', expected 'libxmms.so.1'"
+		fi
+	else
+		not_ok "libxmms shared library is missing"
+	fi
+}
+
+check_visclient_paths()
+{
+	for path do
+		[ -f "$path" ] || continue
+		found=$((found + 1))
+		check_plugin_path "$path" "xmms_vis_client_info" \
+			"VisClient/$(basename "$path")"
+	done
+}
+
+check_visclient_modules()
+{
+	found=0
+	if [ -d "$top_builddir/plugins/VisClient" ]; then
+		check_visclient_paths "$top_builddir"/plugins/VisClient/*.so
+	else
+		check_visclient_paths "$top_builddir"/vis/plugins/*_vis.so \
+			"$top_builddir"/vis/plugins/*/.libs/lib*_vis.so
+	fi
+	if [ "$found" -eq 0 ]; then
+		ok "no optional VisClient modules built; descriptor ABI is covered by test-vis-host-plugin"
+	fi
+}
+
+check_libxmms
+
+check_required_plugin Input libmpg123.so get_iplugin_info
+check_required_plugin Input libtonegen.so get_iplugin_info
+check_required_plugin Input libwav.so get_iplugin_info
+check_required_plugin Output libdisk_writer.so get_oplugin_info
+check_required_plugin Effect libecho.so get_eplugin_info
+check_required_plugin Effect libstereo.so get_eplugin_info
+check_required_plugin Effect libvoice.so get_eplugin_info
+check_required_plugin Visualization libsanalyzer.so get_vplugin_info
+check_required_plugin Visualization libbscope.so get_vplugin_info
+
+if path=$(plugin_path Output libALSA.so); then
+	ok "optional Output plugin libALSA.so exists"
+	check_plugin_path "$path" get_oplugin_info "Output/libALSA.so"
+fi
+if path=$(plugin_path Visualization libogl_spectrum.so); then
+	ok "optional Visualization plugin libogl_spectrum.so exists"
+	check_plugin_path "$path" get_vplugin_info \
+		"Visualization/libogl_spectrum.so"
+fi
+
+for path in \
+	"$top_builddir"/plugins/General/*.so \
+	"$top_builddir"/General/*/.libs/lib*.so
+do
+	[ -f "$path" ] || continue
+	check_plugin_path "$path" get_gplugin_info \
+		"General/$(basename "$path")"
+done
+if path=$(plugin_path Input libmikmod.so); then
+	ok "optional Input plugin libmikmod.so exists"
+	check_plugin_path "$path" get_iplugin_info "Input/libmikmod.so"
+fi
+if path=$(plugin_path Input libvorbis.so); then
+	ok "optional Input plugin libvorbis.so exists"
+	check_plugin_path "$path" get_iplugin_info "Input/libvorbis.so"
+fi
+
+check_visclient_modules
+
+if [ "$failures" -ne 0 ]; then
+	echo "$failures ABI compatibility checks failed" >&2
+	exit 1
+fi
