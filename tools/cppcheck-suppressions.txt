@@ -60,8 +60,8 @@ invalidPrintfArgType_sint:xmms/fft.c:125 # legacy warning
 invalidPrintfArgType_sint:xmms/fft.c:151 # legacy warning
 invalidPrintfArgType_sint:xmms/fft.c:152 # legacy warning
 readdirCalled:xmms/playlist_load.c:105 # legacy portability (Cppcheck 2.13)
-readdirCalled:xmms/pluginenum.c:367 # legacy portability (Cppcheck 2.13)
-readdirCalled:xmms/pluginenum.c:389 # legacy portability (Cppcheck 2.13)
+readdirCalled:xmms/pluginenum.c:369 # legacy portability (Cppcheck 2.13)
+readdirCalled:xmms/pluginenum.c:391 # legacy portability (Cppcheck 2.13)
 memleak:xmms/skin.c:675 # legacy error
 memleak:xmms/skin.c:677 # legacy error
 readdirCalled:xmms/skinwin.c:195 # legacy portability (Cppcheck 2.13)

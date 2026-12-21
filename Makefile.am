@@ -199,6 +199,8 @@ EXTRA_DIST = \
 	tests/test-xentry.c \
 	tests/fixture-vis-client-invalid.c \
 	tests/fixture-vis-client-nosym.c \
+	tests/fixture-lifecycle-plugin.c \
+	tests/fixture-no-entry-plugin.c \
 	tests/test-prefplugin-buttons.c \
 	tests/test-prefplugin-poll.c \
 	tests/test-prefplugin-vis-client.c \
