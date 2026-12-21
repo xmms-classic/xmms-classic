@@ -4,6 +4,10 @@
 # commands with shortened wall-clock bounds and an isolated scheduler
 # state directory, so it cannot touch a real build slot.
 #
+# The scenarios stage throwaway Git repositories as worktrees, so the
+# test needs git; exit 77 marks a skip where git is unavailable (the
+# pinned CI container ships none).
+#
 # It must demonstrate that:
 #   - the owned process tree of a hanging build dies at the bound,
 #   - a hanging container is removed and nothing leaks,
@@ -19,6 +23,11 @@ set -eu
 
 srcdir=$(cd "${1:?usage: tests/test-dev-scheduler.sh <top_srcdir>}" && pwd -P)
 tools=$srcdir/tools
+
+if ! command -v git >/dev/null 2>&1; then
+	echo "SKIP test-dev-scheduler: git is unavailable in this environment"
+	exit 77
+fi
 
 failures=0
 

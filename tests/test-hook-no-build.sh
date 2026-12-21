@@ -26,36 +26,43 @@ not_ok()
 # The hooks that used to rebuild must not rebuild anymore. post-merge and
 # post-checkout keep their tracker sections; post-rewrite existed only for
 # the rebuild and is retired outright.
-for hook in post-merge post-checkout; do
-	path=$srcdir/.beads/hooks/$hook
-	if [ -f "$path" ]; then
-		ok "$hook exists"
+# The distribution tarball does not ship .beads, so the hook contracts
+# apply only in git checkouts; everything below the guard still asserts
+# what a tarball must contain.
+if [ -d "$srcdir/.beads/hooks" ]; then
+	for hook in post-merge post-checkout; do
+		path=$srcdir/.beads/hooks/$hook
+		if [ -f "$path" ]; then
+			ok "$hook exists"
+		else
+			not_ok "$hook exists"
+			continue
+		fi
+		if [ -x "$path" ]; then
+			ok "$hook is executable"
+		else
+			not_ok "$hook is executable"
+		fi
+		if grep -q 'BEGIN BEADS INTEGRATION' "$path" &&
+			grep -q 'END BEADS INTEGRATION' "$path"; then
+			ok "$hook preserves the tracker section"
+		else
+			not_ok "$hook preserves the tracker section"
+		fi
+		if grep -q 'XMMS BUILD FRESHNESS' "$path" ||
+			grep -q 'ensure-build' "$path"; then
+			not_ok "$hook no longer rebuilds the tree"
+		else
+			ok "$hook no longer rebuilds the tree"
+		fi
+	done
+	if [ -e "$srcdir/.beads/hooks/post-rewrite" ]; then
+		not_ok "post-rewrite is retired with the hook builds"
 	else
-		not_ok "$hook exists"
-		continue
+		ok "post-rewrite is retired with the hook builds"
 	fi
-	if [ -x "$path" ]; then
-		ok "$hook is executable"
-	else
-		not_ok "$hook is executable"
-	fi
-	if grep -q 'BEGIN BEADS INTEGRATION' "$path" &&
-		grep -q 'END BEADS INTEGRATION' "$path"; then
-		ok "$hook preserves the tracker section"
-	else
-		not_ok "$hook preserves the tracker section"
-	fi
-	if grep -q 'XMMS BUILD FRESHNESS' "$path" ||
-		grep -q 'ensure-build' "$path"; then
-		not_ok "$hook no longer rebuilds the tree"
-	else
-		ok "$hook no longer rebuilds the tree"
-	fi
-done
-if [ -e "$srcdir/.beads/hooks/post-rewrite" ]; then
-	not_ok "post-rewrite is retired with the hook builds"
 else
-	ok "post-rewrite is retired with the hook builds"
+	ok "hooks are not shipped in this tree (tarball); hook contracts skipped"
 fi
 
 # The retired helper is gone from the tree and from the distribution list.
