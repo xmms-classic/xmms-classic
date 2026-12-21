@@ -129,6 +129,7 @@ EXTRA_DIST = \
 	tests/baselines/playlist-2x-windowshaded.png \
 	tests/baselines/playlist-3x-normal.png \
 	tests/baselines/playlist-3x-windowshaded.png \
+	tests/baselines/SHA256SUMS \
 	tests/test-hidpi-scale.c \
 	tests/test-hidpi-startup.c \
 	tests/test-dock-resnap.c \
@@ -192,6 +193,10 @@ EXTRA_DIST = \
 	tests/test-x11-capture.c \
 	tests/test-x11-capture.h \
 	tests/test-release-tools.sh \
+	tests/test-abi-compat.sh \
+	tests/test-inventory.sh \
+	tests/test-pixel-baselines.sh \
+	tests/expected-inventory.json \
 	tests/test-text-filter.c \
 	tests/test-jtf-search.c \
 	tests/test-util-header.c \
@@ -226,6 +231,7 @@ EXTRA_DIST = \
 	tools/cppcheck-suppressions.txt \
 	tools/check-comment-ratio.py \
 	tools/check-file-length.py \
+	tools/check-test-inventory.py \
 	tools/file-length-baseline.txt \
 	tools/dev-bounds.sh \
 	tools/dev-build.sh \
