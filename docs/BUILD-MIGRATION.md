@@ -27,7 +27,7 @@ For each PR, record verification and how to revert it. Before removal, record th
 
 ## Migration inventory
 
-This source inventory describes `7987b67`. Phase 0 must capture observed outputs under default, minimal, and release configurations before implementation.
+This source inventory describes `7987b67`. Phase 0 must capture observed outputs under default, minimal, and release configurations before implementation. The captured outputs live in [inventory/autotools-phase0.md](inventory/autotools-phase0.md).
 
 | Area | Existing inputs and behavior to check |
 | --- | --- |
