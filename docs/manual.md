@@ -1215,3 +1215,5 @@ There are no known bugs at this time, but if you do find one, please report it.
 | Håvard Kvålen | developer | `havardk at xmms.org` |
 | Thomas Nilsson | docs, support | `thomas at xmms.org` |
 | Olle Hällnäs | docs, support | `olle at xmms.org` |
+
+Developing several features in parallel? See [docs/parallel-development.md](parallel-development.md) for the per-worktree workflow.
