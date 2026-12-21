@@ -339,7 +339,7 @@ test-vis-app-icon: $(srcdir)/test-vis-app-icon.c $(srcdir)/test-vis-server.c $(s
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-vis-app-icon.c $(srcdir)/test-vis-server.c $(srcdir)/test-spawn-common.c $(top_srcdir)/libxmms/ctrlproto.c $(LDLIBS) -lX11 -lXtst -pthread -lm
 
 test-vis-christmas-dialogs: override CPPFLAGS += -DHAVE_CONFIG_H -DVIS_CHRISTMAS_TREE_MODULE=\"$(top_builddir)/vis/plugins/christmas_santa_dj/.libs/libchristmas_santa_dj_vis.so\"
-test-vis-christmas-dialogs: $(srcdir)/test-vis-christmas-dialogs.c $(top_srcdir)/libxmms/visclient.c $(top_srcdir)/libxmms/visclient.h $(top_builddir)/vis/plugins/christmas_santa_dj/.libs/libchristmas_santa_dj_vis.so
+test-vis-christmas-dialogs: $(srcdir)/test-vis-christmas-dialogs.c $(top_srcdir)/libxmms/visclient.c $(top_srcdir)/libxmms/visclient.h
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-vis-christmas-dialogs.c $(top_srcdir)/libxmms/visclient.c $(LDLIBS) -lgmodule-2.0
 
 test-vis-christmas-tree-isolation:

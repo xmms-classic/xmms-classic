@@ -1,0 +1,2451 @@
+{
+  "schema": 1,
+  "skips": [],
+  "metadata": {
+    "generated_at": "2026-12-21T03:52:57Z",
+    "revision": "41bfdeff160e49a9f6ea690b9f716425148a95cb",
+    "commit_subject": "build: add baseline build benchmark and refresh i18n header timestamp",
+    "repo_root": "/home/tuunanet/.local/share/opencode/worktree/12abd4/jolly-canyon",
+    "checkout_status": "",
+    "host": {
+      "hostname": "Ryzen-3600",
+      "kernel": "7.3.0-15-generic",
+      "machine": "x86_64",
+      "os_pretty_name": "Ubuntu 26.10",
+      "os_version_id": "26.10",
+      "cpu_model": "AMD Ryzen 5 3600 6-Core Processor",
+      "logical_cpus": 12,
+      "mem_total_kb": 31734312,
+      "loadavg_at_start": [
+        4.23,
+        4.9,
+        3.83
+      ]
+    },
+    "tools": {
+      "gcc": "gcc (Ubuntu 15.3.0-4ubuntu1) 15.3.0",
+      "cc": "cc (Ubuntu 15.3.0-4ubuntu1) 15.3.0",
+      "gcc_target": "x86_64-linux-gnu",
+      "ld": "GNU ld (GNU Binutils for Ubuntu) 2.47",
+      "make": "GNU Make 4.4.1",
+      "autoconf": "autoconf (GNU Autoconf) 2.73",
+      "automake": "automake (GNU automake) 1.18.1",
+      "libtool": null,
+      "pkg_config": "2.5.1",
+      "glib": "2.90.0",
+      "gtk4": "4.24.1",
+      "ccache": "ccache version 4.13.6",
+      "ccache_path": "/tmp/opencode/bin/ccache",
+      "clang": null,
+      "hyperfine": null,
+      "podman": "podman version 5.8.6",
+      "cppcheck": "Cppcheck 2.21.0"
+    },
+    "job_limits": {
+      "native_max_jobs": 6,
+      "container_max_jobs": 4,
+      "container_cpus": 4,
+      "slot_wait_seconds": 600,
+      "native_build_seconds": 600,
+      "focused_run_seconds": 600,
+      "gate_seconds": 2700,
+      "logical_cpus": 12
+    },
+    "cache_state": {
+      "compiler_cache_default": "none (ccache not used for default/minimal/release scenarios)",
+      "focused_container_cache": "empty for fresh worktree, reused for warm worktree",
+      "ci_image": "ghcr.io/xmms-classic/xmms-classic/ci-noble@sha256:7dc77834c54234b00e33c7ae78ce3d486748527ca25d9c6e8023c8526a96ad15"
+    },
+    "loadavg_at_end": [
+      2.23,
+      2.27,
+      2.35
+    ]
+  },
+  "measurement_plan": {
+    "configs": {
+      "default": {
+        "args": [],
+        "env": {}
+      },
+      "minimal": {
+        "args": [
+          "--disable-opengl",
+          "--disable-mikmod",
+          "--disable-vorbis"
+        ],
+        "env": {}
+      },
+      "release": {
+        "args": [],
+        "env": {
+          "CFLAGS": "-O3 -DNDEBUG"
+        }
+      }
+    },
+    "revision": "4d89e4f2c5599ceffa331e446a95cf081b22dec7",
+    "native_reps": 3,
+    "test_reps": {
+      "default": 2,
+      "minimal": 1,
+      "release": 1
+    },
+    "jobs": 6,
+    "sections": [
+      "metadata",
+      "native",
+      "ccache",
+      "tests",
+      "worktrees",
+      "acceptance"
+    ],
+    "build_revision": "41bfdeff160e49a9f6ea690b9f716425148a95cb"
+  },
+  "native": {
+    "default": {
+      "configure_args": [],
+      "env": {},
+      "configure": [
+        {
+          "elapsed_seconds": 20.5,
+          "gnu_time_elapsed_seconds": 20.48,
+          "user_seconds": 6.3,
+          "system_seconds": 13.01,
+          "cpu_seconds": 19.31,
+          "cpu_percent": 94,
+          "max_rss_kb": 41300,
+          "time_exit_code": 0,
+          "command": "./configure",
+          "exit_code": 0,
+          "started_at": "2026-12-21T03:52:57Z",
+          "finished_at": "2026-12-21T03:53:18Z",
+          "repetition": 1
+        },
+        {
+          "elapsed_seconds": 20.2,
+          "gnu_time_elapsed_seconds": 20.15,
+          "user_seconds": 6.1,
+          "system_seconds": 12.89,
+          "cpu_seconds": 18.99,
+          "cpu_percent": 94,
+          "max_rss_kb": 40944,
+          "time_exit_code": 0,
+          "command": "./configure",
+          "exit_code": 0,
+          "started_at": "2026-12-21T03:54:12Z",
+          "finished_at": "2026-12-21T03:54:33Z",
+          "repetition": 2
+        },
+        {
+          "elapsed_seconds": 20.5,
+          "gnu_time_elapsed_seconds": 20.49,
+          "user_seconds": 6.35,
+          "system_seconds": 12.95,
+          "cpu_seconds": 19.3,
+          "cpu_percent": 94,
+          "max_rss_kb": 40892,
+          "time_exit_code": 0,
+          "command": "./configure",
+          "exit_code": 0,
+          "started_at": "2026-12-21T03:55:27Z",
+          "finished_at": "2026-12-21T03:55:48Z",
+          "repetition": 3
+        }
+      ],
+      "scenarios": {
+        "clean_build": [
+          {
+            "elapsed_seconds": 36.96,
+            "gnu_time_elapsed_seconds": 36.92,
+            "user_seconds": 85.5,
+            "system_seconds": 48.71,
+            "cpu_seconds": 134.21,
+            "cpu_percent": 363,
+            "max_rss_kb": 160792,
+            "time_exit_code": 0,
+            "command": "make -j6",
+            "exit_code": 0,
+            "started_at": "2026-12-21T03:53:18Z",
+            "finished_at": "2026-12-21T03:53:55Z",
+            "repetition": 1,
+            "changed_file": null
+          },
+          {
+            "elapsed_seconds": 36.254,
+            "gnu_time_elapsed_seconds": 36.23,
+            "user_seconds": 81.9,
+            "system_seconds": 47.32,
+            "cpu_seconds": 129.22,
+            "cpu_percent": 356,
+            "max_rss_kb": 160260,
+            "time_exit_code": 0,
+            "command": "make -j6",
+            "exit_code": 0,
+            "started_at": "2026-12-21T03:54:33Z",
+            "finished_at": "2026-12-21T03:55:09Z",
+            "repetition": 2,
+            "changed_file": null
+          },
+          {
+            "elapsed_seconds": 34.486,
+            "gnu_time_elapsed_seconds": 34.46,
+            "user_seconds": 78.34,
+            "system_seconds": 45.72,
+            "cpu_seconds": 124.06,
+            "cpu_percent": 359,
+            "max_rss_kb": 160976,
+            "time_exit_code": 0,
+            "command": "make -j6",
+            "exit_code": 0,
+            "started_at": "2026-12-21T03:55:48Z",
+            "finished_at": "2026-12-21T03:56:22Z",
+            "repetition": 3,
+            "changed_file": null
+          }
+        ],
+        "no_change_build": [
+          {
+            "elapsed_seconds": 1.366,
+            "gnu_time_elapsed_seconds": 1.35,
+            "user_seconds": 1.02,
+            "system_seconds": 0.34,
+            "cpu_seconds": 1.36,
+            "cpu_percent": 101,
+            "max_rss_kb": 11192,
+            "time_exit_code": 0,
+            "command": "make -j6",
+            "exit_code": 0,
+            "started_at": "2026-12-21T03:53:55Z",
+            "finished_at": "2026-12-21T03:53:56Z",
+            "repetition": 1,
+            "changed_file": null
+          },
+          {
+            "elapsed_seconds": 1.366,
+            "gnu_time_elapsed_seconds": 1.36,
+            "user_seconds": 1.02,
+            "system_seconds": 0.35,
+            "cpu_seconds": 1.37,
+            "cpu_percent": 101,
+            "max_rss_kb": 11016,
+            "time_exit_code": 0,
+            "command": "make -j6",
+            "exit_code": 0,
+            "started_at": "2026-12-21T03:55:09Z",
+            "finished_at": "2026-12-21T03:55:10Z",
+            "repetition": 2,
+            "changed_file": null
+          },
+          {
+            "elapsed_seconds": 1.316,
+            "gnu_time_elapsed_seconds": 1.3,
+            "user_seconds": 0.98,
+            "system_seconds": 0.33,
+            "cpu_seconds": 1.31,
+            "cpu_percent": 101,
+            "max_rss_kb": 11456,
+            "time_exit_code": 0,
+            "command": "make -j6",
+            "exit_code": 0,
+            "started_at": "2026-12-21T03:56:22Z",
+            "finished_at": "2026-12-21T03:56:24Z",
+            "repetition": 3,
+            "changed_file": null
+          }
+        ],
+        "single_source_rebuild": [
+          {
+            "elapsed_seconds": 4.923,
+            "gnu_time_elapsed_seconds": 4.89,
+            "user_seconds": 2.87,
+            "system_seconds": 2.5,
+            "cpu_seconds": 5.37,
+            "cpu_percent": 109,
+            "max_rss_kb": 110416,
+            "time_exit_code": 0,
+            "command": "make -j6",
+            "exit_code": 0,
+            "started_at": "2026-12-21T03:53:56Z",
+            "finished_at": "2026-12-21T03:54:01Z",
+            "repetition": 1,
+            "changed_file": "libxmms/xentry.c"
+          },
+          {
+            "elapsed_seconds": 5.123,
+            "gnu_time_elapsed_seconds": 5.08,
+            "user_seconds": 2.93,
+            "system_seconds": 2.63,
+            "cpu_seconds": 5.56,
+            "cpu_percent": 109,
+            "max_rss_kb": 110768,
+            "time_exit_code": 0,
+            "command": "make -j6",
+            "exit_code": 0,
+            "started_at": "2026-12-21T03:55:10Z",
+            "finished_at": "2026-12-21T03:55:15Z",
+            "repetition": 2,
+            "changed_file": "libxmms/xentry.c"
+          },
+          {
+            "elapsed_seconds": 4.674,
+            "gnu_time_elapsed_seconds": 4.63,
+            "user_seconds": 2.72,
+            "system_seconds": 2.35,
+            "cpu_seconds": 5.07,
+            "cpu_percent": 109,
+            "max_rss_kb": 110324,
+            "time_exit_code": 0,
+            "command": "make -j6",
+            "exit_code": 0,
+            "started_at": "2026-12-21T03:56:24Z",
+            "finished_at": "2026-12-21T03:56:28Z",
+            "repetition": 3,
+            "changed_file": "libxmms/xentry.c"
+          }
+        ],
+        "single_plugin_rebuild": [
+          {
+            "elapsed_seconds": 2.218,
+            "gnu_time_elapsed_seconds": 2.18,
+            "user_seconds": 1.52,
+            "system_seconds": 0.72,
+            "cpu_seconds": 2.24,
+            "cpu_percent": 103,
+            "max_rss_kb": 116976,
+            "time_exit_code": 0,
+            "command": "make -j6",
+            "exit_code": 0,
+            "started_at": "2026-12-21T03:54:01Z",
+            "finished_at": "2026-12-21T03:54:03Z",
+            "repetition": 1,
+            "changed_file": "Input/wav/wav.c"
+          },
+          {
+            "elapsed_seconds": 2.218,
+            "gnu_time_elapsed_seconds": 2.19,
+            "user_seconds": 1.53,
+            "system_seconds": 0.72,
+            "cpu_seconds": 2.25,
+            "cpu_percent": 102,
+            "max_rss_kb": 117080,
+            "time_exit_code": 0,
+            "command": "make -j6",
+            "exit_code": 0,
+            "started_at": "2026-12-21T03:55:15Z",
+            "finished_at": "2026-12-21T03:55:18Z",
+            "repetition": 2,
+            "changed_file": "Input/wav/wav.c"
+          },
+          {
+            "elapsed_seconds": 2.495,
+            "gnu_time_elapsed_seconds": 2.46,
+            "user_seconds": 1.66,
+            "system_seconds": 0.7,
+            "cpu_seconds": 2.36,
+            "cpu_percent": 95,
+            "max_rss_kb": 116872,
+            "time_exit_code": 0,
+            "command": "make -j6",
+            "exit_code": 0,
+            "started_at": "2026-12-21T03:56:28Z",
+            "finished_at": "2026-12-21T03:56:31Z",
+            "repetition": 3,
+            "changed_file": "Input/wav/wav.c"
+          }
+        ],
+        "shared_header_rebuild": [
+          {
+            "elapsed_seconds": 8.384,
+            "gnu_time_elapsed_seconds": 8.37,
+            "user_seconds": 29.34,
+            "system_seconds": 10.05,
+            "cpu_seconds": 39.39,
+            "cpu_percent": 470,
+            "max_rss_kb": 130376,
+            "time_exit_code": 0,
+            "command": "make -j6",
+            "exit_code": 0,
+            "started_at": "2026-12-21T03:54:03Z",
+            "finished_at": "2026-12-21T03:54:11Z",
+            "repetition": 1,
+            "changed_file": "xmms/xmms.h"
+          },
+          {
+            "elapsed_seconds": 8.942,
+            "gnu_time_elapsed_seconds": 8.91,
+            "user_seconds": 32.16,
+            "system_seconds": 10.53,
+            "cpu_seconds": 42.69,
+            "cpu_percent": 479,
+            "max_rss_kb": 130876,
+            "time_exit_code": 0,
+            "command": "make -j6",
+            "exit_code": 0,
+            "started_at": "2026-12-21T03:55:18Z",
+            "finished_at": "2026-12-21T03:55:26Z",
+            "repetition": 2,
+            "changed_file": "xmms/xmms.h"
+          },
+          {
+            "elapsed_seconds": 7.93,
+            "gnu_time_elapsed_seconds": 7.88,
+            "user_seconds": 27.61,
+            "system_seconds": 9.42,
+            "cpu_seconds": 37.03,
+            "cpu_percent": 469,
+            "max_rss_kb": 130612,
+            "time_exit_code": 0,
+            "command": "make -j6",
+            "exit_code": 0,
+            "started_at": "2026-12-21T03:56:31Z",
+            "finished_at": "2026-12-21T03:56:39Z",
+            "repetition": 3,
+            "changed_file": "xmms/xmms.h"
+          }
+        ],
+        "focused_test_build": [
+          {
+            "elapsed_seconds": 0.715,
+            "gnu_time_elapsed_seconds": 0.7,
+            "user_seconds": 0.51,
+            "system_seconds": 0.18,
+            "cpu_seconds": 0.69,
+            "cpu_percent": 99,
+            "max_rss_kb": 94444,
+            "time_exit_code": 0,
+            "command": "make -C tests test-xentry",
+            "exit_code": 0,
+            "started_at": "2026-12-21T03:54:11Z",
+            "finished_at": "2026-12-21T03:54:12Z",
+            "repetition": 1
+          },
+          {
+            "elapsed_seconds": 0.765,
+            "gnu_time_elapsed_seconds": 0.72,
+            "user_seconds": 0.51,
+            "system_seconds": 0.21,
+            "cpu_seconds": 0.72,
+            "cpu_percent": 99,
+            "max_rss_kb": 94132,
+            "time_exit_code": 0,
+            "command": "make -C tests test-xentry",
+            "exit_code": 0,
+            "started_at": "2026-12-21T03:55:26Z",
+            "finished_at": "2026-12-21T03:55:27Z",
+            "repetition": 2
+          },
+          {
+            "elapsed_seconds": 0.665,
+            "gnu_time_elapsed_seconds": 0.65,
+            "user_seconds": 0.46,
+            "system_seconds": 0.19,
+            "cpu_seconds": 0.65,
+            "cpu_percent": 99,
+            "max_rss_kb": 94364,
+            "time_exit_code": 0,
+            "command": "make -C tests test-xentry",
+            "exit_code": 0,
+            "started_at": "2026-12-21T03:56:39Z",
+            "finished_at": "2026-12-21T03:56:40Z",
+            "repetition": 3
+          }
+        ],
+        "focused_test_run": [
+          {
+            "elapsed_seconds": 0.032,
+            "gnu_time_elapsed_seconds": 0.01,
+            "user_seconds": 0.0,
+            "system_seconds": 0.01,
+            "cpu_seconds": 0.01,
+            "cpu_percent": 94,
+            "max_rss_kb": 24324,
+            "time_exit_code": 0,
+            "command": "/tmp/opencode/baseline/native-default-1/tests/test-xentry",
+            "exit_code": 0,
+            "started_at": "2026-12-21T03:54:12Z",
+            "finished_at": "2026-12-21T03:54:12Z",
+            "repetition": 1
+          },
+          {
+            "elapsed_seconds": 0.032,
+            "gnu_time_elapsed_seconds": 0.01,
+            "user_seconds": 0.0,
+            "system_seconds": 0.0,
+            "cpu_seconds": 0.0,
+            "cpu_percent": 100,
+            "max_rss_kb": 24736,
+            "time_exit_code": 0,
+            "command": "/tmp/opencode/baseline/native-default-2/tests/test-xentry",
+            "exit_code": 0,
+            "started_at": "2026-12-21T03:55:27Z",
+            "finished_at": "2026-12-21T03:55:27Z",
+            "repetition": 2
+          },
+          {
+            "elapsed_seconds": 0.032,
+            "gnu_time_elapsed_seconds": 0.01,
+            "user_seconds": 0.0,
+            "system_seconds": 0.01,
+            "cpu_seconds": 0.01,
+            "cpu_percent": 100,
+            "max_rss_kb": 24884,
+            "time_exit_code": 0,
+            "command": "/tmp/opencode/baseline/native-default-3/tests/test-xentry",
+            "exit_code": 0,
+            "started_at": "2026-12-21T03:56:40Z",
+            "finished_at": "2026-12-21T03:56:40Z",
+            "repetition": 3
+          }
+        ]
+      },
+      "features": {
+        "Install path": "/usr/local",
+        "Build ALSA plugin": "yes",
+        "Build mikmod plugin": "no",
+        "Build Ogg Vorbis plugin": "no",
+        "Build OpenGL plugins": "yes",
+        "Build OpenGL vis client": "yes",
+        "Wayland EGL in vis client": "yes",
+        "Pthread flag": "-lpthread",
+        "Use one plugin dir": "no",
+        "Allow user plugin dir": "yes"
+      },
+      "cflags": "-g -O2 -Wall -Wpointer-arith -finline-functions -Wno-error=incompatible-pointer-types -ffast-math -funroll-all-loops",
+      "cc": "gcc",
+      "ldflags": ""
+    },
+    "minimal": {
+      "configure_args": [
+        "--disable-opengl",
+        "--disable-mikmod",
+        "--disable-vorbis"
+      ],
+      "env": {},
+      "configure": [
+        {
+          "elapsed_seconds": 18.797,
+          "gnu_time_elapsed_seconds": 18.77,
+          "user_seconds": 5.74,
+          "system_seconds": 11.8,
+          "cpu_seconds": 17.54,
+          "cpu_percent": 93,
+          "max_rss_kb": 41136,
+          "time_exit_code": 0,
+          "command": "./configure --disable-opengl --disable-mikmod --disable-vorbis",
+          "exit_code": 0,
+          "started_at": "2026-12-21T03:56:40Z",
+          "finished_at": "2026-12-21T03:56:59Z",
+          "repetition": 1
+        },
+        {
+          "elapsed_seconds": 18.896,
+          "gnu_time_elapsed_seconds": 18.86,
+          "user_seconds": 5.81,
+          "system_seconds": 11.82,
+          "cpu_seconds": 17.63,
+          "cpu_percent": 93,
+          "max_rss_kb": 41152,
+          "time_exit_code": 0,
+          "command": "./configure --disable-opengl --disable-mikmod --disable-vorbis",
+          "exit_code": 0,
+          "started_at": "2026-12-21T03:57:46Z",
+          "finished_at": "2026-12-21T03:58:05Z",
+          "repetition": 2
+        },
+        {
+          "elapsed_seconds": 18.896,
+          "gnu_time_elapsed_seconds": 18.86,
+          "user_seconds": 5.9,
+          "system_seconds": 11.74,
+          "cpu_seconds": 17.64,
+          "cpu_percent": 93,
+          "max_rss_kb": 41488,
+          "time_exit_code": 0,
+          "command": "./configure --disable-opengl --disable-mikmod --disable-vorbis",
+          "exit_code": 0,
+          "started_at": "2026-12-21T03:58:52Z",
+          "finished_at": "2026-12-21T03:59:11Z",
+          "repetition": 3
+        }
+      ],
+      "scenarios": {
+        "clean_build": [
+          {
+            "elapsed_seconds": 29.978,
+            "gnu_time_elapsed_seconds": 29.97,
+            "user_seconds": 72.26,
+            "system_seconds": 39.87,
+            "cpu_seconds": 112.13,
+            "cpu_percent": 374,
+            "max_rss_kb": 160732,
+            "time_exit_code": 0,
+            "command": "make -j6",
+            "exit_code": 0,
+            "started_at": "2026-12-21T03:56:59Z",
+            "finished_at": "2026-12-21T03:57:29Z",
+            "repetition": 1,
+            "changed_file": null
+          },
+          {
+            "elapsed_seconds": 30.074,
+            "gnu_time_elapsed_seconds": 30.06,
+            "user_seconds": 72.31,
+            "system_seconds": 40.0,
+            "cpu_seconds": 112.31,
+            "cpu_percent": 373,
+            "max_rss_kb": 160372,
+            "time_exit_code": 0,
+            "command": "make -j6",
+            "exit_code": 0,
+            "started_at": "2026-12-21T03:58:05Z",
+            "finished_at": "2026-12-21T03:58:35Z",
+            "repetition": 2,
+            "changed_file": null
+          },
+          {
+            "elapsed_seconds": 29.872,
+            "gnu_time_elapsed_seconds": 29.82,
+            "user_seconds": 72.01,
+            "system_seconds": 39.36,
+            "cpu_seconds": 111.37,
+            "cpu_percent": 373,
+            "max_rss_kb": 161080,
+            "time_exit_code": 0,
+            "command": "make -j6",
+            "exit_code": 0,
+            "started_at": "2026-12-21T03:59:11Z",
+            "finished_at": "2026-12-21T03:59:41Z",
+            "repetition": 3,
+            "changed_file": null
+          }
+        ],
+        "no_change_build": [
+          {
+            "elapsed_seconds": 1.266,
+            "gnu_time_elapsed_seconds": 1.24,
+            "user_seconds": 0.93,
+            "system_seconds": 0.32,
+            "cpu_seconds": 1.25,
+            "cpu_percent": 101,
+            "max_rss_kb": 11160,
+            "time_exit_code": 0,
+            "command": "make -j6",
+            "exit_code": 0,
+            "started_at": "2026-12-21T03:57:29Z",
+            "finished_at": "2026-12-21T03:57:30Z",
+            "repetition": 1,
+            "changed_file": null
+          },
+          {
+            "elapsed_seconds": 1.266,
+            "gnu_time_elapsed_seconds": 1.22,
+            "user_seconds": 0.94,
+            "system_seconds": 0.3,
+            "cpu_seconds": 1.24,
+            "cpu_percent": 101,
+            "max_rss_kb": 11284,
+            "time_exit_code": 0,
+            "command": "make -j6",
+            "exit_code": 0,
+            "started_at": "2026-12-21T03:58:35Z",
+            "finished_at": "2026-12-21T03:58:36Z",
+            "repetition": 2,
+            "changed_file": null
+          },
+          {
+            "elapsed_seconds": 1.266,
+            "gnu_time_elapsed_seconds": 1.22,
+            "user_seconds": 0.94,
+            "system_seconds": 0.3,
+            "cpu_seconds": 1.24,
+            "cpu_percent": 101,
+            "max_rss_kb": 11140,
+            "time_exit_code": 0,
+            "command": "make -j6",
+            "exit_code": 0,
+            "started_at": "2026-12-21T03:59:41Z",
+            "finished_at": "2026-12-21T03:59:42Z",
+            "repetition": 3,
+            "changed_file": null
+          }
+        ],
+        "single_source_rebuild": [
+          {
+            "elapsed_seconds": 4.733,
+            "gnu_time_elapsed_seconds": 4.7,
+            "user_seconds": 2.67,
+            "system_seconds": 2.4,
+            "cpu_seconds": 5.07,
+            "cpu_percent": 107,
+            "max_rss_kb": 110484,
+            "time_exit_code": 0,
+            "command": "make -j6",
+            "exit_code": 0,
+            "started_at": "2026-12-21T03:57:30Z",
+            "finished_at": "2026-12-21T03:57:35Z",
+            "repetition": 1,
+            "changed_file": "libxmms/xentry.c"
+          },
+          {
+            "elapsed_seconds": 4.621,
+            "gnu_time_elapsed_seconds": 4.6,
+            "user_seconds": 2.66,
+            "system_seconds": 2.39,
+            "cpu_seconds": 5.05,
+            "cpu_percent": 109,
+            "max_rss_kb": 110348,
+            "time_exit_code": 0,
+            "command": "make -j6",
+            "exit_code": 0,
+            "started_at": "2026-12-21T03:58:36Z",
+            "finished_at": "2026-12-21T03:58:41Z",
+            "repetition": 2,
+            "changed_file": "libxmms/xentry.c"
+          },
+          {
+            "elapsed_seconds": 4.572,
+            "gnu_time_elapsed_seconds": 4.54,
+            "user_seconds": 2.64,
+            "system_seconds": 2.35,
+            "cpu_seconds": 4.99,
+            "cpu_percent": 110,
+            "max_rss_kb": 110580,
+            "time_exit_code": 0,
+            "command": "make -j6",
+            "exit_code": 0,
+            "started_at": "2026-12-21T03:59:42Z",
+            "finished_at": "2026-12-21T03:59:46Z",
+            "repetition": 3,
+            "changed_file": "libxmms/xentry.c"
+          }
+        ],
+        "single_plugin_rebuild": [
+          {
+            "elapsed_seconds": 2.017,
+            "gnu_time_elapsed_seconds": 1.98,
+            "user_seconds": 1.41,
+            "system_seconds": 0.64,
+            "cpu_seconds": 2.05,
+            "cpu_percent": 103,
+            "max_rss_kb": 117208,
+            "time_exit_code": 0,
+            "command": "make -j6",
+            "exit_code": 0,
+            "started_at": "2026-12-21T03:57:35Z",
+            "finished_at": "2026-12-21T03:57:37Z",
+            "repetition": 1,
+            "changed_file": "Input/wav/wav.c"
+          },
+          {
+            "elapsed_seconds": 2.017,
+            "gnu_time_elapsed_seconds": 2.0,
+            "user_seconds": 1.42,
+            "system_seconds": 0.64,
+            "cpu_seconds": 2.06,
+            "cpu_percent": 102,
+            "max_rss_kb": 116920,
+            "time_exit_code": 0,
+            "command": "make -j6",
+            "exit_code": 0,
+            "started_at": "2026-12-21T03:58:41Z",
+            "finished_at": "2026-12-21T03:58:43Z",
+            "repetition": 2,
+            "changed_file": "Input/wav/wav.c"
+          },
+          {
+            "elapsed_seconds": 1.967,
+            "gnu_time_elapsed_seconds": 1.96,
+            "user_seconds": 1.37,
+            "system_seconds": 0.65,
+            "cpu_seconds": 2.02,
+            "cpu_percent": 103,
+            "max_rss_kb": 117372,
+            "time_exit_code": 0,
+            "command": "make -j6",
+            "exit_code": 0,
+            "started_at": "2026-12-21T03:59:46Z",
+            "finished_at": "2026-12-21T03:59:48Z",
+            "repetition": 3,
+            "changed_file": "Input/wav/wav.c"
+          }
+        ],
+        "shared_header_rebuild": [
+          {
+            "elapsed_seconds": 8.232,
+            "gnu_time_elapsed_seconds": 8.19,
+            "user_seconds": 29.53,
+            "system_seconds": 9.75,
+            "cpu_seconds": 39.28,
+            "cpu_percent": 479,
+            "max_rss_kb": 130120,
+            "time_exit_code": 0,
+            "command": "make -j6",
+            "exit_code": 0,
+            "started_at": "2026-12-21T03:57:37Z",
+            "finished_at": "2026-12-21T03:57:45Z",
+            "repetition": 1,
+            "changed_file": "xmms/xmms.h"
+          },
+          {
+            "elapsed_seconds": 8.232,
+            "gnu_time_elapsed_seconds": 8.21,
+            "user_seconds": 29.49,
+            "system_seconds": 9.7,
+            "cpu_seconds": 39.19,
+            "cpu_percent": 477,
+            "max_rss_kb": 130744,
+            "time_exit_code": 0,
+            "command": "make -j6",
+            "exit_code": 0,
+            "started_at": "2026-12-21T03:58:43Z",
+            "finished_at": "2026-12-21T03:58:51Z",
+            "repetition": 2,
+            "changed_file": "xmms/xmms.h"
+          },
+          {
+            "elapsed_seconds": 8.232,
+            "gnu_time_elapsed_seconds": 8.22,
+            "user_seconds": 29.57,
+            "system_seconds": 9.82,
+            "cpu_seconds": 39.39,
+            "cpu_percent": 479,
+            "max_rss_kb": 130872,
+            "time_exit_code": 0,
+            "command": "make -j6",
+            "exit_code": 0,
+            "started_at": "2026-12-21T03:59:48Z",
+            "finished_at": "2026-12-21T03:59:57Z",
+            "repetition": 3,
+            "changed_file": "xmms/xmms.h"
+          }
+        ],
+        "focused_test_build": [
+          {
+            "elapsed_seconds": 0.715,
+            "gnu_time_elapsed_seconds": 0.66,
+            "user_seconds": 0.47,
+            "system_seconds": 0.19,
+            "cpu_seconds": 0.66,
+            "cpu_percent": 99,
+            "max_rss_kb": 94076,
+            "time_exit_code": 0,
+            "command": "make -C tests test-xentry",
+            "exit_code": 0,
+            "started_at": "2026-12-21T03:57:45Z",
+            "finished_at": "2026-12-21T03:57:46Z",
+            "repetition": 1
+          },
+          {
+            "elapsed_seconds": 0.715,
+            "gnu_time_elapsed_seconds": 0.68,
+            "user_seconds": 0.48,
+            "system_seconds": 0.2,
+            "cpu_seconds": 0.68,
+            "cpu_percent": 99,
+            "max_rss_kb": 94512,
+            "time_exit_code": 0,
+            "command": "make -C tests test-xentry",
+            "exit_code": 0,
+            "started_at": "2026-12-21T03:58:51Z",
+            "finished_at": "2026-12-21T03:58:52Z",
+            "repetition": 2
+          },
+          {
+            "elapsed_seconds": 0.715,
+            "gnu_time_elapsed_seconds": 0.68,
+            "user_seconds": 0.48,
+            "system_seconds": 0.19,
+            "cpu_seconds": 0.67,
+            "cpu_percent": 99,
+            "max_rss_kb": 94232,
+            "time_exit_code": 0,
+            "command": "make -C tests test-xentry",
+            "exit_code": 0,
+            "started_at": "2026-12-21T03:59:57Z",
+            "finished_at": "2026-12-21T03:59:57Z",
+            "repetition": 3
+          }
+        ],
+        "focused_test_run": [
+          {
+            "elapsed_seconds": 0.032,
+            "gnu_time_elapsed_seconds": 0.01,
+            "user_seconds": 0.01,
+            "system_seconds": 0.0,
+            "cpu_seconds": 0.01,
+            "cpu_percent": 100,
+            "max_rss_kb": 24136,
+            "time_exit_code": 0,
+            "command": "/tmp/opencode/baseline/native-minimal-1/tests/test-xentry",
+            "exit_code": 0,
+            "started_at": "2026-12-21T03:57:46Z",
+            "finished_at": "2026-12-21T03:57:46Z",
+            "repetition": 1
+          },
+          {
+            "elapsed_seconds": 0.032,
+            "gnu_time_elapsed_seconds": 0.01,
+            "user_seconds": 0.01,
+            "system_seconds": 0.0,
+            "cpu_seconds": 0.01,
+            "cpu_percent": 100,
+            "max_rss_kb": 24904,
+            "time_exit_code": 0,
+            "command": "/tmp/opencode/baseline/native-minimal-2/tests/test-xentry",
+            "exit_code": 0,
+            "started_at": "2026-12-21T03:58:52Z",
+            "finished_at": "2026-12-21T03:58:52Z",
+            "repetition": 2
+          },
+          {
+            "elapsed_seconds": 0.032,
+            "gnu_time_elapsed_seconds": 0.01,
+            "user_seconds": 0.0,
+            "system_seconds": 0.01,
+            "cpu_seconds": 0.01,
+            "cpu_percent": 94,
+            "max_rss_kb": 24620,
+            "time_exit_code": 0,
+            "command": "/tmp/opencode/baseline/native-minimal-3/tests/test-xentry",
+            "exit_code": 0,
+            "started_at": "2026-12-21T03:59:57Z",
+            "finished_at": "2026-12-21T03:59:57Z",
+            "repetition": 3
+          }
+        ]
+      },
+      "features": {
+        "Install path": "/usr/local",
+        "Build ALSA plugin": "yes",
+        "Build mikmod plugin": "no",
+        "Build Ogg Vorbis plugin": "no",
+        "Build OpenGL plugins": "no",
+        "Build OpenGL vis client": "no",
+        "Wayland EGL in vis client": "no",
+        "Pthread flag": "-lpthread",
+        "Use one plugin dir": "no",
+        "Allow user plugin dir": "yes"
+      },
+      "cflags": "-g -O2 -Wall -Wpointer-arith -finline-functions -Wno-error=incompatible-pointer-types -ffast-math -funroll-all-loops",
+      "cc": "gcc",
+      "ldflags": ""
+    },
+    "release": {
+      "configure_args": [],
+      "env": {
+        "CFLAGS": "-O3 -DNDEBUG"
+      },
+      "configure": [
+        {
+          "elapsed_seconds": 19.097,
+          "gnu_time_elapsed_seconds": 19.06,
+          "user_seconds": 5.84,
+          "system_seconds": 12.01,
+          "cpu_seconds": 17.85,
+          "cpu_percent": 93,
+          "max_rss_kb": 39584,
+          "time_exit_code": 0,
+          "command": "./configure",
+          "exit_code": 0,
+          "started_at": "2026-12-21T03:59:58Z",
+          "finished_at": "2026-12-21T04:00:17Z",
+          "repetition": 1
+        },
+        {
+          "elapsed_seconds": 19.096,
+          "gnu_time_elapsed_seconds": 19.08,
+          "user_seconds": 5.84,
+          "system_seconds": 12.06,
+          "cpu_seconds": 17.9,
+          "cpu_percent": 93,
+          "max_rss_kb": 39108,
+          "time_exit_code": 0,
+          "command": "./configure",
+          "exit_code": 0,
+          "started_at": "2026-12-21T04:01:06Z",
+          "finished_at": "2026-12-21T04:01:25Z",
+          "repetition": 2
+        },
+        {
+          "elapsed_seconds": 19.147,
+          "gnu_time_elapsed_seconds": 19.11,
+          "user_seconds": 5.92,
+          "system_seconds": 11.97,
+          "cpu_seconds": 17.89,
+          "cpu_percent": 93,
+          "max_rss_kb": 39616,
+          "time_exit_code": 0,
+          "command": "./configure",
+          "exit_code": 0,
+          "started_at": "2026-12-21T04:02:13Z",
+          "finished_at": "2026-12-21T04:02:32Z",
+          "repetition": 3
+        }
+      ],
+      "scenarios": {
+        "clean_build": [
+          {
+            "elapsed_seconds": 32.977,
+            "gnu_time_elapsed_seconds": 32.94,
+            "user_seconds": 73.95,
+            "system_seconds": 43.68,
+            "cpu_seconds": 117.63,
+            "cpu_percent": 357,
+            "max_rss_kb": 150008,
+            "time_exit_code": 0,
+            "command": "make -j6",
+            "exit_code": 0,
+            "started_at": "2026-12-21T04:00:17Z",
+            "finished_at": "2026-12-21T04:00:50Z",
+            "repetition": 1,
+            "changed_file": null
+          },
+          {
+            "elapsed_seconds": 31.77,
+            "gnu_time_elapsed_seconds": 31.73,
+            "user_seconds": 69.72,
+            "system_seconds": 42.21,
+            "cpu_seconds": 111.93,
+            "cpu_percent": 352,
+            "max_rss_kb": 151008,
+            "time_exit_code": 0,
+            "command": "make -j6",
+            "exit_code": 0,
+            "started_at": "2026-12-21T04:01:25Z",
+            "finished_at": "2026-12-21T04:01:57Z",
+            "repetition": 2,
+            "changed_file": null
+          },
+          {
+            "elapsed_seconds": 32.879,
+            "gnu_time_elapsed_seconds": 32.83,
+            "user_seconds": 73.0,
+            "system_seconds": 43.27,
+            "cpu_seconds": 116.27,
+            "cpu_percent": 354,
+            "max_rss_kb": 150880,
+            "time_exit_code": 0,
+            "command": "make -j6",
+            "exit_code": 0,
+            "started_at": "2026-12-21T04:02:32Z",
+            "finished_at": "2026-12-21T04:03:05Z",
+            "repetition": 3,
+            "changed_file": null
+          }
+        ],
+        "no_change_build": [
+          {
+            "elapsed_seconds": 1.316,
+            "gnu_time_elapsed_seconds": 1.27,
+            "user_seconds": 0.97,
+            "system_seconds": 0.31,
+            "cpu_seconds": 1.28,
+            "cpu_percent": 101,
+            "max_rss_kb": 11348,
+            "time_exit_code": 0,
+            "command": "make -j6",
+            "exit_code": 0,
+            "started_at": "2026-12-21T04:00:50Z",
+            "finished_at": "2026-12-21T04:00:51Z",
+            "repetition": 1,
+            "changed_file": null
+          },
+          {
+            "elapsed_seconds": 1.316,
+            "gnu_time_elapsed_seconds": 1.29,
+            "user_seconds": 0.98,
+            "system_seconds": 0.32,
+            "cpu_seconds": 1.3,
+            "cpu_percent": 101,
+            "max_rss_kb": 11412,
+            "time_exit_code": 0,
+            "command": "make -j6",
+            "exit_code": 0,
+            "started_at": "2026-12-21T04:01:57Z",
+            "finished_at": "2026-12-21T04:01:58Z",
+            "repetition": 2,
+            "changed_file": null
+          },
+          {
+            "elapsed_seconds": 1.316,
+            "gnu_time_elapsed_seconds": 1.29,
+            "user_seconds": 1.01,
+            "system_seconds": 0.29,
+            "cpu_seconds": 1.3,
+            "cpu_percent": 101,
+            "max_rss_kb": 11156,
+            "time_exit_code": 0,
+            "command": "make -j6",
+            "exit_code": 0,
+            "started_at": "2026-12-21T04:03:05Z",
+            "finished_at": "2026-12-21T04:03:07Z",
+            "repetition": 3,
+            "changed_file": null
+          }
+        ],
+        "single_source_rebuild": [
+          {
+            "elapsed_seconds": 4.471,
+            "gnu_time_elapsed_seconds": 4.46,
+            "user_seconds": 2.56,
+            "system_seconds": 2.34,
+            "cpu_seconds": 4.9,
+            "cpu_percent": 109,
+            "max_rss_kb": 100608,
+            "time_exit_code": 0,
+            "command": "make -j6",
+            "exit_code": 0,
+            "started_at": "2026-12-21T04:00:51Z",
+            "finished_at": "2026-12-21T04:00:55Z",
+            "repetition": 1,
+            "changed_file": "libxmms/xentry.c"
+          },
+          {
+            "elapsed_seconds": 4.52,
+            "gnu_time_elapsed_seconds": 4.49,
+            "user_seconds": 2.58,
+            "system_seconds": 2.4,
+            "cpu_seconds": 4.98,
+            "cpu_percent": 110,
+            "max_rss_kb": 100836,
+            "time_exit_code": 0,
+            "command": "make -j6",
+            "exit_code": 0,
+            "started_at": "2026-12-21T04:01:58Z",
+            "finished_at": "2026-12-21T04:02:03Z",
+            "repetition": 2,
+            "changed_file": "libxmms/xentry.c"
+          },
+          {
+            "elapsed_seconds": 4.472,
+            "gnu_time_elapsed_seconds": 4.44,
+            "user_seconds": 2.51,
+            "system_seconds": 2.4,
+            "cpu_seconds": 4.91,
+            "cpu_percent": 110,
+            "max_rss_kb": 100748,
+            "time_exit_code": 0,
+            "command": "make -j6",
+            "exit_code": 0,
+            "started_at": "2026-12-21T04:03:07Z",
+            "finished_at": "2026-12-21T04:03:11Z",
+            "repetition": 3,
+            "changed_file": "libxmms/xentry.c"
+          }
+        ],
+        "single_plugin_rebuild": [
+          {
+            "elapsed_seconds": 2.067,
+            "gnu_time_elapsed_seconds": 2.02,
+            "user_seconds": 1.43,
+            "system_seconds": 0.65,
+            "cpu_seconds": 2.08,
+            "cpu_percent": 103,
+            "max_rss_kb": 106880,
+            "time_exit_code": 0,
+            "command": "make -j6",
+            "exit_code": 0,
+            "started_at": "2026-12-21T04:00:55Z",
+            "finished_at": "2026-12-21T04:00:58Z",
+            "repetition": 1,
+            "changed_file": "Input/wav/wav.c"
+          },
+          {
+            "elapsed_seconds": 2.017,
+            "gnu_time_elapsed_seconds": 2.0,
+            "user_seconds": 1.39,
+            "system_seconds": 0.68,
+            "cpu_seconds": 2.07,
+            "cpu_percent": 103,
+            "max_rss_kb": 106784,
+            "time_exit_code": 0,
+            "command": "make -j6",
+            "exit_code": 0,
+            "started_at": "2026-12-21T04:02:03Z",
+            "finished_at": "2026-12-21T04:02:05Z",
+            "repetition": 2,
+            "changed_file": "Input/wav/wav.c"
+          },
+          {
+            "elapsed_seconds": 2.017,
+            "gnu_time_elapsed_seconds": 2.01,
+            "user_seconds": 1.43,
+            "system_seconds": 0.64,
+            "cpu_seconds": 2.07,
+            "cpu_percent": 103,
+            "max_rss_kb": 107308,
+            "time_exit_code": 0,
+            "command": "make -j6",
+            "exit_code": 0,
+            "started_at": "2026-12-21T04:03:11Z",
+            "finished_at": "2026-12-21T04:03:13Z",
+            "repetition": 3,
+            "changed_file": "Input/wav/wav.c"
+          }
+        ],
+        "shared_header_rebuild": [
+          {
+            "elapsed_seconds": 7.732,
+            "gnu_time_elapsed_seconds": 7.7,
+            "user_seconds": 27.26,
+            "system_seconds": 9.01,
+            "cpu_seconds": 36.27,
+            "cpu_percent": 470,
+            "max_rss_kb": 116636,
+            "time_exit_code": 0,
+            "command": "make -j6",
+            "exit_code": 0,
+            "started_at": "2026-12-21T04:00:58Z",
+            "finished_at": "2026-12-21T04:01:05Z",
+            "repetition": 1,
+            "changed_file": "xmms/xmms.h"
+          },
+          {
+            "elapsed_seconds": 7.227,
+            "gnu_time_elapsed_seconds": 7.2,
+            "user_seconds": 24.83,
+            "system_seconds": 8.56,
+            "cpu_seconds": 33.39,
+            "cpu_percent": 463,
+            "max_rss_kb": 117440,
+            "time_exit_code": 0,
+            "command": "make -j6",
+            "exit_code": 0,
+            "started_at": "2026-12-21T04:02:05Z",
+            "finished_at": "2026-12-21T04:02:12Z",
+            "repetition": 2,
+            "changed_file": "xmms/xmms.h"
+          },
+          {
+            "elapsed_seconds": 7.278,
+            "gnu_time_elapsed_seconds": 7.27,
+            "user_seconds": 25.42,
+            "system_seconds": 8.48,
+            "cpu_seconds": 33.9,
+            "cpu_percent": 466,
+            "max_rss_kb": 117084,
+            "time_exit_code": 0,
+            "command": "make -j6",
+            "exit_code": 0,
+            "started_at": "2026-12-21T04:03:13Z",
+            "finished_at": "2026-12-21T04:03:20Z",
+            "repetition": 3,
+            "changed_file": "xmms/xmms.h"
+          }
+        ],
+        "focused_test_build": [
+          {
+            "elapsed_seconds": 0.765,
+            "gnu_time_elapsed_seconds": 0.72,
+            "user_seconds": 0.53,
+            "system_seconds": 0.19,
+            "cpu_seconds": 0.72,
+            "cpu_percent": 99,
+            "max_rss_kb": 100024,
+            "time_exit_code": 0,
+            "command": "make -C tests test-xentry",
+            "exit_code": 0,
+            "started_at": "2026-12-21T04:01:05Z",
+            "finished_at": "2026-12-21T04:01:06Z",
+            "repetition": 1
+          },
+          {
+            "elapsed_seconds": 0.765,
+            "gnu_time_elapsed_seconds": 0.72,
+            "user_seconds": 0.51,
+            "system_seconds": 0.2,
+            "cpu_seconds": 0.71,
+            "cpu_percent": 99,
+            "max_rss_kb": 100284,
+            "time_exit_code": 0,
+            "command": "make -C tests test-xentry",
+            "exit_code": 0,
+            "started_at": "2026-12-21T04:02:12Z",
+            "finished_at": "2026-12-21T04:02:13Z",
+            "repetition": 2
+          },
+          {
+            "elapsed_seconds": 0.765,
+            "gnu_time_elapsed_seconds": 0.74,
+            "user_seconds": 0.53,
+            "system_seconds": 0.2,
+            "cpu_seconds": 0.73,
+            "cpu_percent": 99,
+            "max_rss_kb": 100124,
+            "time_exit_code": 0,
+            "command": "make -C tests test-xentry",
+            "exit_code": 0,
+            "started_at": "2026-12-21T04:03:20Z",
+            "finished_at": "2026-12-21T04:03:21Z",
+            "repetition": 3
+          }
+        ],
+        "focused_test_run": [
+          {
+            "elapsed_seconds": 0.032,
+            "gnu_time_elapsed_seconds": 0.01,
+            "user_seconds": 0.0,
+            "system_seconds": 0.01,
+            "cpu_seconds": 0.01,
+            "cpu_percent": 100,
+            "max_rss_kb": 24760,
+            "time_exit_code": 0,
+            "command": "/tmp/opencode/baseline/native-release-1/tests/test-xentry",
+            "exit_code": 0,
+            "started_at": "2026-12-21T04:01:06Z",
+            "finished_at": "2026-12-21T04:01:06Z",
+            "repetition": 1
+          },
+          {
+            "elapsed_seconds": 0.032,
+            "gnu_time_elapsed_seconds": 0.01,
+            "user_seconds": 0.0,
+            "system_seconds": 0.0,
+            "cpu_seconds": 0.0,
+            "cpu_percent": 88,
+            "max_rss_kb": 24688,
+            "time_exit_code": 0,
+            "command": "/tmp/opencode/baseline/native-release-2/tests/test-xentry",
+            "exit_code": 0,
+            "started_at": "2026-12-21T04:02:13Z",
+            "finished_at": "2026-12-21T04:02:13Z",
+            "repetition": 2
+          },
+          {
+            "elapsed_seconds": 0.032,
+            "gnu_time_elapsed_seconds": 0.01,
+            "user_seconds": 0.0,
+            "system_seconds": 0.0,
+            "cpu_seconds": 0.0,
+            "cpu_percent": 94,
+            "max_rss_kb": 24692,
+            "time_exit_code": 0,
+            "command": "/tmp/opencode/baseline/native-release-3/tests/test-xentry",
+            "exit_code": 0,
+            "started_at": "2026-12-21T04:03:21Z",
+            "finished_at": "2026-12-21T04:03:21Z",
+            "repetition": 3
+          }
+        ]
+      },
+      "features": {
+        "Install path": "/usr/local",
+        "Build ALSA plugin": "yes",
+        "Build mikmod plugin": "no",
+        "Build Ogg Vorbis plugin": "no",
+        "Build OpenGL plugins": "yes",
+        "Build OpenGL vis client": "yes",
+        "Wayland EGL in vis client": "yes",
+        "Pthread flag": "-lpthread",
+        "Use one plugin dir": "no",
+        "Allow user plugin dir": "yes"
+      },
+      "cflags": "-O3 -DNDEBUG -Wall -Wpointer-arith -finline-functions -Wno-error=incompatible-pointer-types -fomit-frame-pointer -ffast-math -funroll-all-loops",
+      "cc": "gcc",
+      "ldflags": ""
+    }
+  },
+  "summary": {
+    "native": {
+      "default": {
+        "clean_build": {
+          "repetitions": 3,
+          "elapsed_seconds": {
+            "median": 36.254,
+            "min": 34.486,
+            "max": 36.96,
+            "mean": 35.9,
+            "stdev": 1.274
+          },
+          "median_cpu_seconds": 129.22,
+          "median_max_rss_kb": 160792
+        },
+        "no_change_build": {
+          "repetitions": 3,
+          "elapsed_seconds": {
+            "median": 1.366,
+            "min": 1.316,
+            "max": 1.366,
+            "mean": 1.349,
+            "stdev": 0.029
+          },
+          "median_cpu_seconds": 1.36,
+          "median_max_rss_kb": 11192
+        },
+        "single_source_rebuild": {
+          "repetitions": 3,
+          "elapsed_seconds": {
+            "median": 4.923,
+            "min": 4.674,
+            "max": 5.123,
+            "mean": 4.907,
+            "stdev": 0.225
+          },
+          "median_cpu_seconds": 5.37,
+          "median_max_rss_kb": 110416
+        },
+        "single_plugin_rebuild": {
+          "repetitions": 3,
+          "elapsed_seconds": {
+            "median": 2.218,
+            "min": 2.218,
+            "max": 2.495,
+            "mean": 2.31,
+            "stdev": 0.16
+          },
+          "median_cpu_seconds": 2.25,
+          "median_max_rss_kb": 116976
+        },
+        "shared_header_rebuild": {
+          "repetitions": 3,
+          "elapsed_seconds": {
+            "median": 8.384,
+            "min": 7.93,
+            "max": 8.942,
+            "mean": 8.419,
+            "stdev": 0.507
+          },
+          "median_cpu_seconds": 39.39,
+          "median_max_rss_kb": 130612
+        },
+        "focused_test_build": {
+          "repetitions": 3,
+          "elapsed_seconds": {
+            "median": 0.715,
+            "min": 0.665,
+            "max": 0.765,
+            "mean": 0.715,
+            "stdev": 0.05
+          },
+          "median_cpu_seconds": 0.69,
+          "median_max_rss_kb": 94364
+        },
+        "focused_test_run": {
+          "repetitions": 3,
+          "elapsed_seconds": {
+            "median": 0.032,
+            "min": 0.032,
+            "max": 0.032,
+            "mean": 0.032,
+            "stdev": 0.0
+          },
+          "median_cpu_seconds": 0.01,
+          "median_max_rss_kb": 24736
+        }
+      },
+      "minimal": {
+        "clean_build": {
+          "repetitions": 3,
+          "elapsed_seconds": {
+            "median": 29.978,
+            "min": 29.872,
+            "max": 30.074,
+            "mean": 29.975,
+            "stdev": 0.101
+          },
+          "median_cpu_seconds": 112.13,
+          "median_max_rss_kb": 160732
+        },
+        "no_change_build": {
+          "repetitions": 3,
+          "elapsed_seconds": {
+            "median": 1.266,
+            "min": 1.266,
+            "max": 1.266,
+            "mean": 1.266,
+            "stdev": 0.0
+          },
+          "median_cpu_seconds": 1.24,
+          "median_max_rss_kb": 11160
+        },
+        "single_source_rebuild": {
+          "repetitions": 3,
+          "elapsed_seconds": {
+            "median": 4.621,
+            "min": 4.572,
+            "max": 4.733,
+            "mean": 4.642,
+            "stdev": 0.083
+          },
+          "median_cpu_seconds": 5.05,
+          "median_max_rss_kb": 110484
+        },
+        "single_plugin_rebuild": {
+          "repetitions": 3,
+          "elapsed_seconds": {
+            "median": 2.017,
+            "min": 1.967,
+            "max": 2.017,
+            "mean": 2.0,
+            "stdev": 0.029
+          },
+          "median_cpu_seconds": 2.05,
+          "median_max_rss_kb": 117208
+        },
+        "shared_header_rebuild": {
+          "repetitions": 3,
+          "elapsed_seconds": {
+            "median": 8.232,
+            "min": 8.232,
+            "max": 8.232,
+            "mean": 8.232,
+            "stdev": 0.0
+          },
+          "median_cpu_seconds": 39.28,
+          "median_max_rss_kb": 130744
+        },
+        "focused_test_build": {
+          "repetitions": 3,
+          "elapsed_seconds": {
+            "median": 0.715,
+            "min": 0.715,
+            "max": 0.715,
+            "mean": 0.715,
+            "stdev": 0.0
+          },
+          "median_cpu_seconds": 0.67,
+          "median_max_rss_kb": 94232
+        },
+        "focused_test_run": {
+          "repetitions": 3,
+          "elapsed_seconds": {
+            "median": 0.032,
+            "min": 0.032,
+            "max": 0.032,
+            "mean": 0.032,
+            "stdev": 0.0
+          },
+          "median_cpu_seconds": 0.01,
+          "median_max_rss_kb": 24620
+        }
+      },
+      "release": {
+        "clean_build": {
+          "repetitions": 3,
+          "elapsed_seconds": {
+            "median": 32.879,
+            "min": 31.77,
+            "max": 32.977,
+            "mean": 32.542,
+            "stdev": 0.67
+          },
+          "median_cpu_seconds": 116.27,
+          "median_max_rss_kb": 150880
+        },
+        "no_change_build": {
+          "repetitions": 3,
+          "elapsed_seconds": {
+            "median": 1.316,
+            "min": 1.316,
+            "max": 1.316,
+            "mean": 1.316,
+            "stdev": 0.0
+          },
+          "median_cpu_seconds": 1.3,
+          "median_max_rss_kb": 11348
+        },
+        "single_source_rebuild": {
+          "repetitions": 3,
+          "elapsed_seconds": {
+            "median": 4.472,
+            "min": 4.471,
+            "max": 4.52,
+            "mean": 4.488,
+            "stdev": 0.028
+          },
+          "median_cpu_seconds": 4.91,
+          "median_max_rss_kb": 100748
+        },
+        "single_plugin_rebuild": {
+          "repetitions": 3,
+          "elapsed_seconds": {
+            "median": 2.017,
+            "min": 2.017,
+            "max": 2.067,
+            "mean": 2.034,
+            "stdev": 0.029
+          },
+          "median_cpu_seconds": 2.07,
+          "median_max_rss_kb": 106880
+        },
+        "shared_header_rebuild": {
+          "repetitions": 3,
+          "elapsed_seconds": {
+            "median": 7.278,
+            "min": 7.227,
+            "max": 7.732,
+            "mean": 7.412,
+            "stdev": 0.278
+          },
+          "median_cpu_seconds": 33.9,
+          "median_max_rss_kb": 117084
+        },
+        "focused_test_build": {
+          "repetitions": 3,
+          "elapsed_seconds": {
+            "median": 0.765,
+            "min": 0.765,
+            "max": 0.765,
+            "mean": 0.765,
+            "stdev": 0.0
+          },
+          "median_cpu_seconds": 0.72,
+          "median_max_rss_kb": 100124
+        },
+        "focused_test_run": {
+          "repetitions": 3,
+          "elapsed_seconds": {
+            "median": 0.032,
+            "min": 0.032,
+            "max": 0.032,
+            "mean": 0.032,
+            "stdev": 0.0
+          },
+          "median_cpu_seconds": 0.0,
+          "median_max_rss_kb": 24692
+        }
+      }
+    },
+    "configure": {
+      "default": {
+        "repetitions": 3,
+        "elapsed_seconds": {
+          "median": 20.5,
+          "min": 20.2,
+          "max": 20.5,
+          "mean": 20.4,
+          "stdev": 0.173
+        },
+        "median_cpu_seconds": 19.3,
+        "median_max_rss_kb": 40944
+      },
+      "minimal": {
+        "repetitions": 3,
+        "elapsed_seconds": {
+          "median": 18.896,
+          "min": 18.797,
+          "max": 18.896,
+          "mean": 18.863,
+          "stdev": 0.057
+        },
+        "median_cpu_seconds": 17.63,
+        "median_max_rss_kb": 41152
+      },
+      "release": {
+        "repetitions": 3,
+        "elapsed_seconds": {
+          "median": 19.097,
+          "min": 19.096,
+          "max": 19.147,
+          "mean": 19.113,
+          "stdev": 0.029
+        },
+        "median_cpu_seconds": 17.89,
+        "median_max_rss_kb": 39584
+      }
+    }
+  },
+  "ccache": {
+    "status": "measured",
+    "ccache_bin": "/tmp/opencode/bin/ccache",
+    "ccache_version": "ccache version 4.13.6",
+    "configure": {
+      "elapsed_seconds": 21.15,
+      "gnu_time_elapsed_seconds": 21.12,
+      "user_seconds": 6.83,
+      "system_seconds": 13.1,
+      "cpu_seconds": 19.93,
+      "cpu_percent": 94,
+      "max_rss_kb": 41136,
+      "time_exit_code": 0,
+      "command": "./configure",
+      "exit_code": 0,
+      "started_at": "2026-12-21T04:03:21Z",
+      "finished_at": "2026-12-21T04:03:42Z"
+    },
+    "clean": {
+      "elapsed_seconds": 1.416,
+      "gnu_time_elapsed_seconds": 1.39,
+      "user_seconds": 0.6,
+      "system_seconds": 0.8,
+      "cpu_seconds": 1.4,
+      "cpu_percent": 101,
+      "max_rss_kb": 10964,
+      "time_exit_code": 0,
+      "command": "make clean",
+      "exit_code": 0,
+      "started_at": "2026-12-21T04:04:28Z",
+      "finished_at": "2026-12-21T04:04:29Z"
+    },
+    "cold": {
+      "elapsed_seconds": 45.404,
+      "gnu_time_elapsed_seconds": 45.37,
+      "user_seconds": 112.12,
+      "system_seconds": 59.17,
+      "cpu_seconds": 171.29,
+      "cpu_percent": 377,
+      "max_rss_kb": 161276,
+      "time_exit_code": 0,
+      "command": "make -j6",
+      "exit_code": 0,
+      "started_at": "2026-12-21T04:03:42Z",
+      "finished_at": "2026-12-21T04:04:28Z"
+    },
+    "warm": {
+      "elapsed_seconds": 13.889,
+      "gnu_time_elapsed_seconds": 13.88,
+      "user_seconds": 11.1,
+      "system_seconds": 26.22,
+      "cpu_seconds": 37.32,
+      "cpu_percent": 268,
+      "max_rss_kb": 50144,
+      "time_exit_code": 0,
+      "command": "make -j6",
+      "exit_code": 0,
+      "started_at": "2026-12-21T04:04:29Z",
+      "finished_at": "2026-12-21T04:04:43Z"
+    },
+    "cold_stats_delta": {
+      "cache_miss": 253,
+      "cache_size_kibibyte": 14584,
+      "called_for_link": 23,
+      "direct_cache_miss": 253,
+      "files_in_cache": 506,
+      "local_storage_miss": 253,
+      "local_storage_read_miss": 506,
+      "local_storage_write": 506,
+      "preprocessed_cache_miss": 253,
+      "stats_updated_timestamp": 46
+    },
+    "warm_stats_delta": {
+      "called_for_link": 23,
+      "direct_cache_hit": 253,
+      "local_storage_hit": 253,
+      "local_storage_read_hit": 506,
+      "stats_updated_timestamp": 15
+    },
+    "ccache_dir_size_kib": 15736
+  },
+  "tests": {
+    "default": {
+      "configure_args": [],
+      "env": {},
+      "repetitions": [
+        {
+          "repetition": 1,
+          "setup_configure": {
+            "elapsed_seconds": 19.597,
+            "gnu_time_elapsed_seconds": 19.56,
+            "user_seconds": 5.9,
+            "system_seconds": 12.49,
+            "cpu_seconds": 18.39,
+            "cpu_percent": 94,
+            "max_rss_kb": 41060,
+            "time_exit_code": 0,
+            "command": "./configure",
+            "exit_code": 0
+          },
+          "setup_build": {
+            "elapsed_seconds": 34.635,
+            "gnu_time_elapsed_seconds": 34.59,
+            "user_seconds": 81.27,
+            "system_seconds": 45.15,
+            "cpu_seconds": 126.42,
+            "cpu_percent": 365,
+            "max_rss_kb": 161016,
+            "time_exit_code": 0,
+            "command": "make -j6",
+            "exit_code": 0
+          },
+          "focused_test_build": {
+            "elapsed_seconds": 0.715,
+            "gnu_time_elapsed_seconds": 0.68,
+            "user_seconds": 0.51,
+            "system_seconds": 0.17,
+            "cpu_seconds": 0.68,
+            "cpu_percent": 99,
+            "max_rss_kb": 93920,
+            "time_exit_code": 0,
+            "command": "make -C tests test-xentry",
+            "exit_code": 0,
+            "started_at": "2026-12-21T04:05:38Z",
+            "finished_at": "2026-12-21T04:05:39Z"
+          },
+          "focused_test_run": {
+            "elapsed_seconds": 0.032,
+            "gnu_time_elapsed_seconds": 0.01,
+            "user_seconds": 0.01,
+            "system_seconds": 0.0,
+            "cpu_seconds": 0.01,
+            "cpu_percent": 94,
+            "max_rss_kb": 24700,
+            "time_exit_code": 0,
+            "command": "/tmp/opencode/baseline/tests-default-1/tests/test-xentry",
+            "exit_code": 0,
+            "started_at": "2026-12-21T04:05:39Z",
+            "finished_at": "2026-12-21T04:05:39Z"
+          },
+          "full_suite": {
+            "elapsed_seconds": 241.5,
+            "gnu_time_elapsed_seconds": 241.47,
+            "user_seconds": 67.89,
+            "system_seconds": 59.3,
+            "cpu_seconds": 127.19,
+            "cpu_percent": 52,
+            "max_rss_kb": 379124,
+            "time_exit_code": 0,
+            "command": "dbus-run-session -- xvfb-run --auto-servernum make check",
+            "exit_code": 0,
+            "started_at": "2026-12-21T04:05:39Z",
+            "finished_at": "2026-12-21T04:09:40Z",
+            "skip_lines": [
+              "ok - hanging container killed at its bound (skipped: no podman or pinned image)",
+              "ok - no container leaks after the kill (skipped: no podman or pinned image)",
+              "ok 1 /eq-presets/incomplete-file-neutralizes-missing-fields # SKIP malloc does not honour M_PERTURB",
+              "ok 1 /output-pacing/plugin-paces-playback # SKIP output device could not be opened on this machine",
+              "ok 2 /christmas-tree/gltf/decimal-comma # SKIP No decimal-comma locale installed"
+            ],
+            "log_tail": "       Could not resolve keysym XF86ActionOnSelection\n> Warning:          Could not resolve keysym XF86ContextualInsert\n> Warning:          Could not resolve keysym XF86ContextualQuery\nErrors from xkbcomp are not fatal to the X server\nok 1 /opengl/resize\n# slow test /opengl/resize executed in 1.91 secs\n# End of opengl tests\n./test-disk-writer-naming\nTAP version 14\n# random seed: R02S4d93daf20f4291cd9b46416ba7c400d5\n1..10\n# Start of disk-writer tests\nok 1 /disk-writer/naming-suffix\nok 2 /disk-writer/naming-no-suffix\nok 3 /disk-writer/naming-basename\nok 4 /disk-writer/naming-title-slash\nok 5 /disk-writer/naming-title\nok 6 /disk-writer/naming-empty-title\nok 7 /disk-writer/naming-absent-title\nok 8 /disk-writer/naming-extension-only\nok 9 /disk-writer/needs-title-normal\nok 10 /disk-writer/needs-title-empty\n# End of disk-writer tests\n./test-vis-redraw\nTAP version 14\n# random seed: R02S93cf93ffd43d2a31854796f744acd3e6\n1..2\n# Start of vis tests\nok 1 /vis/main-analyzer-marks-redraw\nok 2 /vis/shaded-analyzer-marks-redraw\n# End of vis tests\nTAP version 14\n# random seed: R02S58963db3d0c8dc98bb29915c6b94d732\n1..1\n# Start of blur-scope tests\n_XSERVTransSocketUNIXCreateListener: ...SocketCreateListener() failed\n_XSERVTransMakeAllCOTSServerListeners: server already running\n_XSERVTransSocketUNIXCreateListener: ...SocketCreateListener() failed\n_XSERVTransMakeAllCOTSServerListeners: server already running\n_XSERVTransSocketUNIXCreateListener: ...SocketCreateListener() failed\n_XSERVTransMakeAllCOTSServerListeners: server already running\nThe XKEYBOARD keymap compiler (xkbcomp) reports:\n> Warning:          Multiple symbols for level 1/group 1 on key <FK23>\n>                   Using F23, ignoring XF86TouchpadOff\n> Warning:          Symbol map for key <FK23> redefined\n>                   Using last definition for conflicting fields\n> Warning:          Symbol map for key <FK24> redefined\n>                   Using last definition for conflicting fields\n> Warning:          Could not resolve keysym XF86ElectronicPrivacyScreenOn\n> Warning:          Could not resolve keysym XF86ElectronicPrivacyScreenOff\n> Warning:          Could not resolve keysym XF86ActionOnSelection\n> Warning:          Could not resolve keysym XF86ContextualInsert\n> Warning:          Could not resolve keysym XF86ContextualQuery\nErrors from xkbcomp are not fatal to the X server\nMESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\n# GLib-GIO-DEBUG: _g_io_module_get_default: Found default implementation gvfs (GDaemonVfs) for \u2018gio-vfs\u2019\nok 1 /blur-scope/frames\n# slow test /blur-scope/frames executed in 1.46 secs\n# End of blur-scope tests\nmake[2]: Leaving directory '/tmp/opencode/baseline/tests-default-1/tests'\nmake[1]: Leaving directory '/tmp/opencode/baseline/tests-default-1'\nA connection to the bus can't be made\nA connection to the bus can't be made\nA connection to the bus can't be made\nA connection to the bus can't be made\n"
+          }
+        },
+        {
+          "repetition": 2,
+          "setup_configure": {
+            "elapsed_seconds": 20.199,
+            "gnu_time_elapsed_seconds": 20.18,
+            "user_seconds": 6.11,
+            "system_seconds": 12.9,
+            "cpu_seconds": 19.01,
+            "cpu_percent": 94,
+            "max_rss_kb": 41336,
+            "time_exit_code": 0,
+            "command": "./configure",
+            "exit_code": 0
+          },
+          "setup_build": {
+            "elapsed_seconds": 35.038,
+            "gnu_time_elapsed_seconds": 35.02,
+            "user_seconds": 82.3,
+            "system_seconds": 45.84,
+            "cpu_seconds": 128.14,
+            "cpu_percent": 365,
+            "max_rss_kb": 161288,
+            "time_exit_code": 0,
+            "command": "make -j6",
+            "exit_code": 0
+          },
+          "focused_test_build": {
+            "elapsed_seconds": 0.715,
+            "gnu_time_elapsed_seconds": 0.71,
+            "user_seconds": 0.5,
+            "system_seconds": 0.2,
+            "cpu_seconds": 0.7,
+            "cpu_percent": 99,
+            "max_rss_kb": 94276,
+            "time_exit_code": 0,
+            "command": "make -C tests test-xentry",
+            "exit_code": 0,
+            "started_at": "2026-12-21T04:10:36Z",
+            "finished_at": "2026-12-21T04:10:36Z"
+          },
+          "focused_test_run": {
+            "elapsed_seconds": 0.032,
+            "gnu_time_elapsed_seconds": 0.01,
+            "user_seconds": 0.01,
+            "system_seconds": 0.0,
+            "cpu_seconds": 0.01,
+            "cpu_percent": 94,
+            "max_rss_kb": 24616,
+            "time_exit_code": 0,
+            "command": "/tmp/opencode/baseline/tests-default-2/tests/test-xentry",
+            "exit_code": 0,
+            "started_at": "2026-12-21T04:10:36Z",
+            "finished_at": "2026-12-21T04:10:36Z"
+          },
+          "full_suite": {
+            "elapsed_seconds": 243.697,
+            "gnu_time_elapsed_seconds": 243.67,
+            "user_seconds": 70.1,
+            "system_seconds": 59.84,
+            "cpu_seconds": 129.94,
+            "cpu_percent": 53,
+            "max_rss_kb": 378796,
+            "time_exit_code": 0,
+            "command": "dbus-run-session -- xvfb-run --auto-servernum make check",
+            "exit_code": 0,
+            "started_at": "2026-12-21T04:10:36Z",
+            "finished_at": "2026-12-21T04:14:40Z",
+            "skip_lines": [
+              "ok - hanging container killed at its bound (skipped: no podman or pinned image)",
+              "ok - no container leaks after the kill (skipped: no podman or pinned image)",
+              "ok 1 /eq-presets/incomplete-file-neutralizes-missing-fields # SKIP malloc does not honour M_PERTURB",
+              "ok 1 /output-pacing/plugin-paces-playback # SKIP output device could not be opened on this machine",
+              "ok 2 /christmas-tree/gltf/decimal-comma # SKIP No decimal-comma locale installed"
+            ],
+            "log_tail": "       Could not resolve keysym XF86ActionOnSelection\n> Warning:          Could not resolve keysym XF86ContextualInsert\n> Warning:          Could not resolve keysym XF86ContextualQuery\nErrors from xkbcomp are not fatal to the X server\nok 1 /opengl/resize\n# slow test /opengl/resize executed in 1.92 secs\n# End of opengl tests\n./test-disk-writer-naming\nTAP version 14\n# random seed: R02Sf46a5b39da918277165e814995cbb789\n1..10\n# Start of disk-writer tests\nok 1 /disk-writer/naming-suffix\nok 2 /disk-writer/naming-no-suffix\nok 3 /disk-writer/naming-basename\nok 4 /disk-writer/naming-title-slash\nok 5 /disk-writer/naming-title\nok 6 /disk-writer/naming-empty-title\nok 7 /disk-writer/naming-absent-title\nok 8 /disk-writer/naming-extension-only\nok 9 /disk-writer/needs-title-normal\nok 10 /disk-writer/needs-title-empty\n# End of disk-writer tests\n./test-vis-redraw\nTAP version 14\n# random seed: R02Sb94c58e36816a46f4685e65c7ec399e3\n1..2\n# Start of vis tests\nok 1 /vis/main-analyzer-marks-redraw\nok 2 /vis/shaded-analyzer-marks-redraw\n# End of vis tests\nTAP version 14\n# random seed: R02S644afdbea8fdada1c16a4aea01af5916\n1..1\n# Start of blur-scope tests\n_XSERVTransSocketUNIXCreateListener: ...SocketCreateListener() failed\n_XSERVTransMakeAllCOTSServerListeners: server already running\n_XSERVTransSocketUNIXCreateListener: ...SocketCreateListener() failed\n_XSERVTransMakeAllCOTSServerListeners: server already running\n_XSERVTransSocketUNIXCreateListener: ...SocketCreateListener() failed\n_XSERVTransMakeAllCOTSServerListeners: server already running\nThe XKEYBOARD keymap compiler (xkbcomp) reports:\n> Warning:          Multiple symbols for level 1/group 1 on key <FK23>\n>                   Using F23, ignoring XF86TouchpadOff\n> Warning:          Symbol map for key <FK23> redefined\n>                   Using last definition for conflicting fields\n> Warning:          Symbol map for key <FK24> redefined\n>                   Using last definition for conflicting fields\n> Warning:          Could not resolve keysym XF86ElectronicPrivacyScreenOn\n> Warning:          Could not resolve keysym XF86ElectronicPrivacyScreenOff\n> Warning:          Could not resolve keysym XF86ActionOnSelection\n> Warning:          Could not resolve keysym XF86ContextualInsert\n> Warning:          Could not resolve keysym XF86ContextualQuery\nErrors from xkbcomp are not fatal to the X server\nMESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\n# GLib-GIO-DEBUG: _g_io_module_get_default: Found default implementation gvfs (GDaemonVfs) for \u2018gio-vfs\u2019\nok 1 /blur-scope/frames\n# slow test /blur-scope/frames executed in 1.51 secs\n# End of blur-scope tests\nmake[2]: Leaving directory '/tmp/opencode/baseline/tests-default-2/tests'\nmake[1]: Leaving directory '/tmp/opencode/baseline/tests-default-2'\nA connection to the bus can't be made\nA connection to the bus can't be made\nA connection to the bus can't be made\nA connection to the bus can't be made\n"
+          }
+        }
+      ],
+      "features": {
+        "Install path": "/usr/local",
+        "Build ALSA plugin": "yes",
+        "Build mikmod plugin": "no",
+        "Build Ogg Vorbis plugin": "no",
+        "Build OpenGL plugins": "yes",
+        "Build OpenGL vis client": "yes",
+        "Wayland EGL in vis client": "yes",
+        "Pthread flag": "-lpthread",
+        "Use one plugin dir": "no",
+        "Allow user plugin dir": "yes"
+      }
+    },
+    "minimal": {
+      "configure_args": [
+        "--disable-opengl",
+        "--disable-mikmod",
+        "--disable-vorbis"
+      ],
+      "env": {},
+      "repetitions": [
+        {
+          "repetition": 1,
+          "setup_configure": {
+            "elapsed_seconds": 18.745,
+            "gnu_time_elapsed_seconds": 18.7,
+            "user_seconds": 5.61,
+            "system_seconds": 11.92,
+            "cpu_seconds": 17.53,
+            "cpu_percent": 93,
+            "max_rss_kb": 41336,
+            "time_exit_code": 0,
+            "command": "./configure --disable-opengl --disable-mikmod --disable-vorbis",
+            "exit_code": 0
+          },
+          "setup_build": {
+            "elapsed_seconds": 28.97,
+            "gnu_time_elapsed_seconds": 28.92,
+            "user_seconds": 70.62,
+            "system_seconds": 38.05,
+            "cpu_seconds": 108.67,
+            "cpu_percent": 375,
+            "max_rss_kb": 161104,
+            "time_exit_code": 0,
+            "command": "make -j6",
+            "exit_code": 0
+          },
+          "focused_test_build": {
+            "elapsed_seconds": 0.715,
+            "gnu_time_elapsed_seconds": 0.67,
+            "user_seconds": 0.48,
+            "system_seconds": 0.18,
+            "cpu_seconds": 0.66,
+            "cpu_percent": 99,
+            "max_rss_kb": 94168,
+            "time_exit_code": 0,
+            "command": "make -C tests test-xentry",
+            "exit_code": 0,
+            "started_at": "2026-12-21T04:17:08Z",
+            "finished_at": "2026-12-21T04:17:09Z"
+          },
+          "focused_test_run": {
+            "elapsed_seconds": 0.032,
+            "gnu_time_elapsed_seconds": 0.01,
+            "user_seconds": 0.0,
+            "system_seconds": 0.0,
+            "cpu_seconds": 0.0,
+            "cpu_percent": 100,
+            "max_rss_kb": 24836,
+            "time_exit_code": 0,
+            "command": "/tmp/opencode/baseline/tests-minimal-1/tests/test-xentry",
+            "exit_code": 0,
+            "started_at": "2026-12-21T04:17:09Z",
+            "finished_at": "2026-12-21T04:17:09Z"
+          },
+          "full_suite": {
+            "elapsed_seconds": 211.491,
+            "gnu_time_elapsed_seconds": 211.47,
+            "user_seconds": 47.91,
+            "system_seconds": 52.13,
+            "cpu_seconds": 100.04,
+            "cpu_percent": 47,
+            "max_rss_kb": 292092,
+            "time_exit_code": 0,
+            "command": "dbus-run-session -- xvfb-run --auto-servernum make check",
+            "exit_code": 0,
+            "started_at": "2026-12-21T04:17:09Z",
+            "finished_at": "2026-12-21T04:20:41Z",
+            "skip_lines": [
+              "ok - hanging container killed at its bound (skipped: no podman or pinned image)",
+              "ok - no container leaks after the kill (skipped: no podman or pinned image)",
+              "ok 1 /eq-presets/incomplete-file-neutralizes-missing-fields # SKIP malloc does not honour M_PERTURB",
+              "ok 1 /output-pacing/plugin-paces-playback # SKIP output device could not be opened on this machine",
+              "test-vis-opengl: SKIP (EGL visualizer not built)",
+              "ok 2 /christmas-tree/gltf/decimal-comma # SKIP No decimal-comma locale installed",
+              "test-christmas-tree-fallback: SKIP (Santa DJ visualizer not built)",
+              "test-vis-christmas-tree: SKIP (Santa DJ visualizer not built)",
+              "test-vis-christmas-tree-fallback: SKIP (Santa DJ visualizer not built)",
+              "test-vis-christmas-dialogs: SKIP (Santa DJ visualizer not built)",
+              "test-vis-app-icon: SKIP (Santa DJ visualizer not built)",
+              "test-opengl-resize: SKIP (in-process OpenGL plugin not built)"
+            ],
+            "log_tail": "ot built)\ntest-vis-christmas-tree: SKIP (Santa DJ visualizer not built)\ntest-vis-christmas-tree-fallback: SKIP (Santa DJ visualizer not built)\ntest-vis-christmas-dialogs: SKIP (Santa DJ visualizer not built)\ntest-vis-app-icon: SKIP (Santa DJ visualizer not built)\ntest-opengl-resize: SKIP (in-process OpenGL plugin not built)\n./test-disk-writer-naming\nTAP version 14\n# random seed: R02S439e620f3a0a505e304eaefe995df22c\n1..10\n# Start of disk-writer tests\nok 1 /disk-writer/naming-suffix\nok 2 /disk-writer/naming-no-suffix\nok 3 /disk-writer/naming-basename\nok 4 /disk-writer/naming-title-slash\nok 5 /disk-writer/naming-title\nok 6 /disk-writer/naming-empty-title\nok 7 /disk-writer/naming-absent-title\nok 8 /disk-writer/naming-extension-only\nok 9 /disk-writer/needs-title-normal\nok 10 /disk-writer/needs-title-empty\n# End of disk-writer tests\n./test-vis-redraw\nTAP version 14\n# random seed: R02S9d1e082e2aab93d89663e303670bb246\n1..2\n# Start of vis tests\nok 1 /vis/main-analyzer-marks-redraw\nok 2 /vis/shaded-analyzer-marks-redraw\n# End of vis tests\nTAP version 14\n# random seed: R02Sf76a952afa54110e0babfcfc841ddcb6\n1..1\n# Start of blur-scope tests\n_XSERVTransSocketUNIXCreateListener: ...SocketCreateListener() failed\n_XSERVTransMakeAllCOTSServerListeners: server already running\n_XSERVTransSocketUNIXCreateListener: ...SocketCreateListener() failed\n_XSERVTransMakeAllCOTSServerListeners: server already running\n_XSERVTransSocketUNIXCreateListener: ...SocketCreateListener() failed\n_XSERVTransMakeAllCOTSServerListeners: server already running\nThe XKEYBOARD keymap compiler (xkbcomp) reports:\n> Warning:          Multiple symbols for level 1/group 1 on key <FK23>\n>                   Using F23, ignoring XF86TouchpadOff\n> Warning:          Symbol map for key <FK23> redefined\n>                   Using last definition for conflicting fields\n> Warning:          Symbol map for key <FK24> redefined\n>                   Using last definition for conflicting fields\n> Warning:          Could not resolve keysym XF86ElectronicPrivacyScreenOn\n> Warning:          Could not resolve keysym XF86ElectronicPrivacyScreenOff\n> Warning:          Could not resolve keysym XF86ActionOnSelection\n> Warning:          Could not resolve keysym XF86ContextualInsert\n> Warning:          Could not resolve keysym XF86ContextualQuery\nErrors from xkbcomp are not fatal to the X server\nMESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\n# GLib-GIO-DEBUG: _g_io_module_get_default: Found default implementation gvfs (GDaemonVfs) for \u2018gio-vfs\u2019\nok 1 /blur-scope/frames\n# slow test /blur-scope/frames executed in 1.45 secs\n# End of blur-scope tests\nmake[2]: Leaving directory '/tmp/opencode/baseline/tests-minimal-1/tests'\nmake[1]: Leaving directory '/tmp/opencode/baseline/tests-minimal-1'\nA connection to the bus can't be made\nA connection to the bus can't be made\nA connection to the bus can't be made\nA connection to the bus can't be made\n"
+          }
+        }
+      ],
+      "features": {
+        "Install path": "/usr/local",
+        "Build ALSA plugin": "yes",
+        "Build mikmod plugin": "no",
+        "Build Ogg Vorbis plugin": "no",
+        "Build OpenGL plugins": "no",
+        "Build OpenGL vis client": "no",
+        "Wayland EGL in vis client": "no",
+        "Pthread flag": "-lpthread",
+        "Use one plugin dir": "no",
+        "Allow user plugin dir": "yes"
+      }
+    },
+    "release": {
+      "configure_args": [],
+      "env": {
+        "CFLAGS": "-O3 -DNDEBUG"
+      },
+      "repetitions": [
+        {
+          "repetition": 1,
+          "setup_configure": {
+            "elapsed_seconds": 18.945,
+            "gnu_time_elapsed_seconds": 18.89,
+            "user_seconds": 5.7,
+            "system_seconds": 12.02,
+            "cpu_seconds": 17.72,
+            "cpu_percent": 93,
+            "max_rss_kb": 39584,
+            "time_exit_code": 0,
+            "command": "./configure",
+            "exit_code": 0
+          },
+          "setup_build": {
+            "elapsed_seconds": 32.079,
+            "gnu_time_elapsed_seconds": 32.05,
+            "user_seconds": 72.94,
+            "system_seconds": 42.26,
+            "cpu_seconds": 115.2,
+            "cpu_percent": 359,
+            "max_rss_kb": 151296,
+            "time_exit_code": 0,
+            "command": "make -j6",
+            "exit_code": 0
+          },
+          "focused_test_build": {
+            "elapsed_seconds": 0.765,
+            "gnu_time_elapsed_seconds": 0.73,
+            "user_seconds": 0.55,
+            "system_seconds": 0.18,
+            "cpu_seconds": 0.73,
+            "cpu_percent": 99,
+            "max_rss_kb": 100212,
+            "time_exit_code": 0,
+            "command": "make -C tests test-xentry",
+            "exit_code": 0,
+            "started_at": "2026-12-21T04:21:32Z",
+            "finished_at": "2026-12-21T04:21:33Z"
+          },
+          "focused_test_run": {
+            "elapsed_seconds": 0.032,
+            "gnu_time_elapsed_seconds": 0.01,
+            "user_seconds": 0.01,
+            "system_seconds": 0.0,
+            "cpu_seconds": 0.01,
+            "cpu_percent": 100,
+            "max_rss_kb": 24316,
+            "time_exit_code": 0,
+            "command": "/tmp/opencode/baseline/tests-release-1/tests/test-xentry",
+            "exit_code": 0,
+            "started_at": "2026-12-21T04:21:33Z",
+            "finished_at": "2026-12-21T04:21:33Z"
+          },
+          "full_suite": {
+            "elapsed_seconds": 265.432,
+            "gnu_time_elapsed_seconds": 265.39,
+            "user_seconds": 90.7,
+            "system_seconds": 60.94,
+            "cpu_seconds": 151.64,
+            "cpu_percent": 57,
+            "max_rss_kb": 377984,
+            "time_exit_code": 0,
+            "command": "dbus-run-session -- xvfb-run --auto-servernum make check",
+            "exit_code": 0,
+            "started_at": "2026-12-21T04:21:33Z",
+            "finished_at": "2026-12-21T04:25:58Z",
+            "skip_lines": [
+              "ok - hanging container killed at its bound (skipped: no podman or pinned image)",
+              "ok - no container leaks after the kill (skipped: no podman or pinned image)",
+              "ok 1 /eq-presets/incomplete-file-neutralizes-missing-fields # SKIP malloc does not honour M_PERTURB",
+              "ok 1 /output-pacing/plugin-paces-playback # SKIP output device could not be opened on this machine",
+              "ok 2 /christmas-tree/gltf/decimal-comma # SKIP No decimal-comma locale installed"
+            ],
+            "log_tail": "       Could not resolve keysym XF86ActionOnSelection\n> Warning:          Could not resolve keysym XF86ContextualInsert\n> Warning:          Could not resolve keysym XF86ContextualQuery\nErrors from xkbcomp are not fatal to the X server\nok 1 /opengl/resize\n# slow test /opengl/resize executed in 1.91 secs\n# End of opengl tests\n./test-disk-writer-naming\nTAP version 14\n# random seed: R02Sef1d61e873c1ebd3546592c9a7d4886b\n1..10\n# Start of disk-writer tests\nok 1 /disk-writer/naming-suffix\nok 2 /disk-writer/naming-no-suffix\nok 3 /disk-writer/naming-basename\nok 4 /disk-writer/naming-title-slash\nok 5 /disk-writer/naming-title\nok 6 /disk-writer/naming-empty-title\nok 7 /disk-writer/naming-absent-title\nok 8 /disk-writer/naming-extension-only\nok 9 /disk-writer/needs-title-normal\nok 10 /disk-writer/needs-title-empty\n# End of disk-writer tests\n./test-vis-redraw\nTAP version 14\n# random seed: R02S0199af28c9f887a2e48338c422176915\n1..2\n# Start of vis tests\nok 1 /vis/main-analyzer-marks-redraw\nok 2 /vis/shaded-analyzer-marks-redraw\n# End of vis tests\nTAP version 14\n# random seed: R02S47fbafd20d96d90b927481171ced1b2c\n1..1\n# Start of blur-scope tests\n_XSERVTransSocketUNIXCreateListener: ...SocketCreateListener() failed\n_XSERVTransMakeAllCOTSServerListeners: server already running\n_XSERVTransSocketUNIXCreateListener: ...SocketCreateListener() failed\n_XSERVTransMakeAllCOTSServerListeners: server already running\n_XSERVTransSocketUNIXCreateListener: ...SocketCreateListener() failed\n_XSERVTransMakeAllCOTSServerListeners: server already running\nThe XKEYBOARD keymap compiler (xkbcomp) reports:\n> Warning:          Multiple symbols for level 1/group 1 on key <FK23>\n>                   Using F23, ignoring XF86TouchpadOff\n> Warning:          Symbol map for key <FK23> redefined\n>                   Using last definition for conflicting fields\n> Warning:          Symbol map for key <FK24> redefined\n>                   Using last definition for conflicting fields\n> Warning:          Could not resolve keysym XF86ElectronicPrivacyScreenOn\n> Warning:          Could not resolve keysym XF86ElectronicPrivacyScreenOff\n> Warning:          Could not resolve keysym XF86ActionOnSelection\n> Warning:          Could not resolve keysym XF86ContextualInsert\n> Warning:          Could not resolve keysym XF86ContextualQuery\nErrors from xkbcomp are not fatal to the X server\nMESA-EGL: warning: DRI3 error: Could not get DRI3 device\nMESA-EGL: warning: Ensure your X server supports DRI3 to get accelerated rendering\n# GLib-GIO-DEBUG: _g_io_module_get_default: Found default implementation gvfs (GDaemonVfs) for \u2018gio-vfs\u2019\nok 1 /blur-scope/frames\n# slow test /blur-scope/frames executed in 1.51 secs\n# End of blur-scope tests\nmake[2]: Leaving directory '/tmp/opencode/baseline/tests-release-1/tests'\nmake[1]: Leaving directory '/tmp/opencode/baseline/tests-release-1'\nA connection to the bus can't be made\nA connection to the bus can't be made\nA connection to the bus can't be made\nA connection to the bus can't be made\n"
+          }
+        }
+      ],
+      "features": {
+        "Install path": "/usr/local",
+        "Build ALSA plugin": "yes",
+        "Build mikmod plugin": "no",
+        "Build Ogg Vorbis plugin": "no",
+        "Build OpenGL plugins": "yes",
+        "Build OpenGL vis client": "yes",
+        "Wayland EGL in vis client": "yes",
+        "Pthread flag": "-lpthread",
+        "Use one plugin dir": "no",
+        "Allow user plugin dir": "yes"
+      }
+    }
+  },
+  "worktrees": {
+    "job_limits": {
+      "native_max_jobs": 6,
+      "container_max_jobs": 4,
+      "container_cpus": 4,
+      "slot_wait_seconds": 600,
+      "native_build_seconds": 600,
+      "focused_run_seconds": 600,
+      "gate_seconds": 2700,
+      "logical_cpus": 12
+    },
+    "single": {
+      "configure": {
+        "elapsed_seconds": 19.999,
+        "gnu_time_elapsed_seconds": 19.96,
+        "user_seconds": 6.05,
+        "system_seconds": 12.74,
+        "cpu_seconds": 18.79,
+        "cpu_percent": 94,
+        "max_rss_kb": 41164,
+        "time_exit_code": 0,
+        "command": "./configure",
+        "exit_code": 0,
+        "started_at": "2026-12-21T04:26:00Z",
+        "finished_at": "2026-12-21T04:26:20Z"
+      },
+      "cold": {
+        "elapsed_seconds": 35.04,
+        "gnu_time_elapsed_seconds": 35.0,
+        "user_seconds": 82.13,
+        "system_seconds": 45.75,
+        "cpu_seconds": 127.88,
+        "cpu_percent": 365,
+        "max_rss_kb": 160728,
+        "time_exit_code": 0,
+        "command": "make build",
+        "exit_code": 0,
+        "started_at": "2026-12-21T04:26:20Z",
+        "finished_at": "2026-12-21T04:26:55Z",
+        "output": "dev-build: build is up to date (log: /tmp/opencode/baseline/ds/xmms-classic/worktree-profiles/c636eb7e87cd4bde/logs/20261221T042620Z-build.log)\n",
+        "queue_wait_seconds": 0,
+        "scheduler_events": [
+          "2026-12-21T04:26:20Z acquire native prio=interactive owner=make-build:c636eb7e87cd4bde waited=0s",
+          "2026-12-21T04:26:55Z release native owner=make-build:c636eb7e87cd4bde"
+        ]
+      },
+      "warm": {
+        "elapsed_seconds": 4.923,
+        "gnu_time_elapsed_seconds": 4.87,
+        "user_seconds": 2.73,
+        "system_seconds": 2.62,
+        "cpu_seconds": 5.35,
+        "cpu_percent": 109,
+        "max_rss_kb": 110980,
+        "time_exit_code": 0,
+        "command": "make build",
+        "exit_code": 0,
+        "started_at": "2026-12-21T04:26:55Z",
+        "finished_at": "2026-12-21T04:27:00Z",
+        "output": "dev-build: build is up to date (log: /tmp/opencode/baseline/ds/xmms-classic/worktree-profiles/c636eb7e87cd4bde/logs/20261221T042655Z-build.log)\n",
+        "queue_wait_seconds": 0,
+        "scheduler_events": [
+          "2026-12-21T04:26:55Z acquire native prio=interactive owner=make-build:c636eb7e87cd4bde waited=0s",
+          "2026-12-21T04:27:00Z release native owner=make-build:c636eb7e87cd4bde"
+        ]
+      },
+      "profile_id": "c636eb7e87cd4bde"
+    },
+    "three": {
+      "configure": [
+        {
+          "name": "wt1",
+          "profile_id": "e22e07967a59428c",
+          "elapsed_seconds": 19.498,
+          "gnu_time_elapsed_seconds": 19.46,
+          "user_seconds": 5.98,
+          "system_seconds": 12.34,
+          "cpu_seconds": 18.32,
+          "cpu_percent": 94,
+          "max_rss_kb": 41056,
+          "time_exit_code": 0,
+          "command": "./configure",
+          "exit_code": 0
+        },
+        {
+          "name": "wt2",
+          "profile_id": "af1430313b441fb2",
+          "elapsed_seconds": 19.146,
+          "gnu_time_elapsed_seconds": 19.11,
+          "user_seconds": 5.96,
+          "system_seconds": 11.97,
+          "cpu_seconds": 17.93,
+          "cpu_percent": 93,
+          "max_rss_kb": 41096,
+          "time_exit_code": 0,
+          "command": "./configure",
+          "exit_code": 0
+        },
+        {
+          "name": "wt3",
+          "profile_id": "b02a05ac7d844232",
+          "elapsed_seconds": 19.246,
+          "gnu_time_elapsed_seconds": 19.23,
+          "user_seconds": 5.94,
+          "system_seconds": 12.19,
+          "cpu_seconds": 18.13,
+          "cpu_percent": 94,
+          "max_rss_kb": 41220,
+          "time_exit_code": 0,
+          "command": "./configure",
+          "exit_code": 0
+        }
+      ],
+      "cold": [
+        {
+          "elapsed_seconds": 34.198,
+          "gnu_time_elapsed_seconds": 34.18,
+          "user_seconds": 80.32,
+          "system_seconds": 44.91,
+          "cpu_seconds": 125.23,
+          "cpu_percent": 366,
+          "max_rss_kb": 160760,
+          "time_exit_code": 0,
+          "command": "make build",
+          "exit_code": 0,
+          "started_at": "2026-12-21T04:27:58Z",
+          "finished_at": "2026-12-21T04:29:40Z",
+          "output": "dev-build: build is up to date (log: /tmp/opencode/baseline/dw1/xmms-classic/worktree-profiles/e22e07967a59428c/logs/20261221T042759Z-build.log)\n",
+          "worktree": "wt1",
+          "profile_id": "e22e07967a59428c",
+          "scheduler_owner": "make-build:e22e07967a59428c",
+          "queue_wait_seconds": 0
+        },
+        {
+          "elapsed_seconds": 68.157,
+          "gnu_time_elapsed_seconds": 68.13,
+          "user_seconds": 79.92,
+          "system_seconds": 45.82,
+          "cpu_seconds": 125.74,
+          "cpu_percent": 184,
+          "max_rss_kb": 160192,
+          "time_exit_code": 0,
+          "command": "make build",
+          "exit_code": 0,
+          "started_at": "2026-12-21T04:27:58Z",
+          "finished_at": "2026-12-21T04:29:40Z",
+          "output": "dev-build: build is up to date (log: /tmp/opencode/baseline/dw2/xmms-classic/worktree-profiles/af1430313b441fb2/logs/20261221T042759Z-build.log)\n",
+          "worktree": "wt2",
+          "profile_id": "af1430313b441fb2",
+          "scheduler_owner": "make-build:af1430313b441fb2",
+          "queue_wait_seconds": 34
+        },
+        {
+          "elapsed_seconds": 101.98,
+          "gnu_time_elapsed_seconds": 101.97,
+          "user_seconds": 80.23,
+          "system_seconds": 47.17,
+          "cpu_seconds": 127.4,
+          "cpu_percent": 124,
+          "max_rss_kb": 160612,
+          "time_exit_code": 0,
+          "command": "make build",
+          "exit_code": 0,
+          "started_at": "2026-12-21T04:27:58Z",
+          "finished_at": "2026-12-21T04:29:40Z",
+          "output": "dev-build: build is up to date (log: /tmp/opencode/baseline/dw3/xmms-classic/worktree-profiles/b02a05ac7d844232/logs/20261221T042759Z-build.log)\n",
+          "worktree": "wt3",
+          "profile_id": "b02a05ac7d844232",
+          "scheduler_owner": "make-build:b02a05ac7d844232",
+          "queue_wait_seconds": 68
+        }
+      ],
+      "warm": [
+        {
+          "elapsed_seconds": 4.738,
+          "gnu_time_elapsed_seconds": 4.71,
+          "user_seconds": 2.67,
+          "system_seconds": 2.53,
+          "cpu_seconds": 5.2,
+          "cpu_percent": 110,
+          "max_rss_kb": 110352,
+          "time_exit_code": 0,
+          "command": "make build",
+          "exit_code": 0,
+          "started_at": "2026-12-21T04:29:40Z",
+          "finished_at": "2026-12-21T04:29:55Z",
+          "output": "dev-build: build is up to date (log: /tmp/opencode/baseline/dw1/xmms-classic/worktree-profiles/e22e07967a59428c/logs/20261221T042940Z-build.log)\n",
+          "worktree": "wt1",
+          "profile_id": "e22e07967a59428c",
+          "scheduler_owner": "make-build:e22e07967a59428c",
+          "queue_wait_seconds": 0
+        },
+        {
+          "elapsed_seconds": 9.556,
+          "gnu_time_elapsed_seconds": 9.54,
+          "user_seconds": 2.72,
+          "system_seconds": 2.7,
+          "cpu_seconds": 5.42,
+          "cpu_percent": 56,
+          "max_rss_kb": 110696,
+          "time_exit_code": 0,
+          "command": "make build",
+          "exit_code": 0,
+          "started_at": "2026-12-21T04:29:40Z",
+          "finished_at": "2026-12-21T04:29:55Z",
+          "output": "dev-build: build is up to date (log: /tmp/opencode/baseline/dw2/xmms-classic/worktree-profiles/af1430313b441fb2/logs/20261221T042940Z-build.log)\n",
+          "worktree": "wt2",
+          "profile_id": "af1430313b441fb2",
+          "scheduler_owner": "make-build:af1430313b441fb2",
+          "queue_wait_seconds": 4
+        },
+        {
+          "elapsed_seconds": 14.156,
+          "gnu_time_elapsed_seconds": 14.15,
+          "user_seconds": 2.75,
+          "system_seconds": 2.88,
+          "cpu_seconds": 5.63,
+          "cpu_percent": 39,
+          "max_rss_kb": 110684,
+          "time_exit_code": 0,
+          "command": "make build",
+          "exit_code": 0,
+          "started_at": "2026-12-21T04:29:40Z",
+          "finished_at": "2026-12-21T04:29:55Z",
+          "output": "dev-build: build is up to date (log: /tmp/opencode/baseline/dw3/xmms-classic/worktree-profiles/b02a05ac7d844232/logs/20261221T042940Z-build.log)\n",
+          "worktree": "wt3",
+          "profile_id": "b02a05ac7d844232",
+          "scheduler_owner": "make-build:b02a05ac7d844232",
+          "queue_wait_seconds": 9
+        }
+      ],
+      "scheduler_events_cold": [
+        "2026-12-21T04:27:59Z acquire native prio=interactive owner=make-build:e22e07967a59428c waited=0s",
+        "2026-12-21T04:28:33Z release native owner=make-build:e22e07967a59428c",
+        "2026-12-21T04:28:33Z acquire native prio=interactive owner=make-build:af1430313b441fb2 waited=34s",
+        "2026-12-21T04:29:07Z release native owner=make-build:af1430313b441fb2",
+        "2026-12-21T04:29:07Z acquire native prio=interactive owner=make-build:b02a05ac7d844232 waited=68s",
+        "2026-12-21T04:29:40Z release native owner=make-build:b02a05ac7d844232"
+      ],
+      "scheduler_events_warm": [
+        "2026-12-21T04:29:41Z acquire native prio=interactive owner=make-build:e22e07967a59428c waited=0s",
+        "2026-12-21T04:29:45Z release native owner=make-build:e22e07967a59428c",
+        "2026-12-21T04:29:45Z acquire native prio=interactive owner=make-build:af1430313b441fb2 waited=4s",
+        "2026-12-21T04:29:50Z release native owner=make-build:af1430313b441fb2",
+        "2026-12-21T04:29:50Z acquire native prio=interactive owner=make-build:b02a05ac7d844232 waited=9s",
+        "2026-12-21T04:29:55Z release native owner=make-build:b02a05ac7d844232"
+      ]
+    }
+  },
+  "acceptance": {
+    "worktree": {
+      "revision": "HEAD",
+      "profile_id": "e969186c54284e6a",
+      "configure": {
+        "elapsed_seconds": 19.697,
+        "gnu_time_elapsed_seconds": 19.69,
+        "user_seconds": 5.79,
+        "system_seconds": 12.77,
+        "cpu_seconds": 18.56,
+        "cpu_percent": 94,
+        "max_rss_kb": 41232,
+        "time_exit_code": 0,
+        "command": "./configure",
+        "exit_code": 0,
+        "started_at": "2026-12-21T04:29:55Z",
+        "finished_at": "2026-12-21T04:30:15Z",
+        "output": "_t... yes\nchecking for size_t... yes\nchecking for long long... yes\nchecking for long double... yes\nchecking for wchar_t... yes\nchecking for wint_t... yes\nchecking for inttypes.h... yes\nchecking for stdint.h... yes\nchecking for intmax_t... yes\nchecking whether printf() supports POSIX/XSI format strings... yes\nchecking for working alloca.h... yes\nchecking for alloca... yes\nchecking for getpagesize... yes\nchecking for working mmap... yes\nchecking whether we are using the GNU C Library 2.1 or newer... yes\nchecking whether integer division by zero raises SIGFPE... yes\nchecking for unsigned long long... yes\nchecking for inttypes.h... yes\nchecking whether the inttypes.h PRIxNN macros are broken... no\nchecking for stdint.h... (cached) yes\nchecking for SIZE_MAX... yes\nchecking for stdint.h... (cached) yes\nchecking for CFPreferencesCopyAppValue... no\nchecking for CFLocaleCopyCurrent... no\nchecking for ptrdiff_t... yes\nchecking for argz.h... yes\nchecking for limits.h... yes\nchecking for locale.h... yes\nchecking for nl_types.h... yes\nchecking for malloc.h... yes\nchecking for stddef.h... yes\nchecking for stdlib.h... (cached) yes\nchecking for string.h... (cached) yes\nchecking for unistd.h... (cached) yes\nchecking for sys/param.h... (cached) yes\nchecking for asprintf... yes\nchecking for fwprintf... yes\nchecking for getcwd... yes\nchecking for getegid... yes\nchecking for geteuid... yes\nchecking for getgid... yes\nchecking for getuid... yes\nchecking for mempcpy... yes\nchecking for munmap... yes\nchecking for putenv... yes\nchecking for setenv... yes\nchecking for setlocale... yes\nchecking for snprintf... yes\nchecking for stpcpy... yes\nchecking for strcasecmp... yes\nchecking for strdup... yes\nchecking for strtoul... yes\nchecking for tsearch... yes\nchecking for wcslen... yes\nchecking for __argz_count... yes\nchecking for __argz_stringify... yes\nchecking for __argz_next... yes\nchecking for __fsetlocking... yes\nchecking whether _snprintf is declared... no\nchecking whether _snwprintf is declared... no\nchecking whether feof_unlocked is declared... yes\nchecking whether fgets_unlocked is declared... yes\nchecking whether getc_unlocked is declared... yes\nchecking for iconv... (cached) yes\nchecking for iconv declaration... (cached) \n         extern size_t iconv (iconv_t cd, char * *inbuf, size_t *inbytesleft, char * *outbuf, size_t *outbytesleft);\nchecking for nl_langinfo and CODESET... yes\nchecking for LC_MESSAGES... yes\nchecking for bison... bison\nchecking version of bison... 3.8.2, ok\nchecking for CFPreferencesCopyAppValue... (cached) no\nchecking for CFLocaleCopyCurrent... (cached) no\nchecking whether NLS is requested... yes\nchecking whether included gettext is requested... no\nchecking for GNU gettext in libc... yes\nchecking whether to use NLS... yes\nchecking where the gettext function comes from... libc\nchecking for socklen_t... yes\nchecking for ALSA CFLAGS... \nchecking for ALSA LDFLAGS...  -lasound -lm -ldl -lpthread\nchecking for libasound headers version >= 0.9.0... found.\nchecking for snd_ctl_open in -lasound... yes\nchecking for linux/cdrom.h... yes\nchecking for linux/joystick.h... yes\nchecking for unistd.h... (cached) yes\nchecking for fcntl.h... yes\nchecking for sys/ioctl.h... yes\nchecking for fnmatch.h... yes\nchecking for limits.h... (cached) yes\nchecking for sched.h... yes\nchecking for wchar.h... (cached) yes\nchecking for fts.h... yes\nchecking for sched_setscheduler... yes\nchecking for mkdtemp... yes\nchecking for sched_get_priority_max... yes\nchecking for nl_langinfo(CODESET)... yes\nchecking size of long... 8\nconfigure: creating ./config.status\nconfig.status: creating Makefile\nconfig.status: creating xmms-classic.1\nconfig.status: creating wmxmms.1\nconfig.status: creating xmms-config\nconfig.status: creating xmms/Makefile\nconfig.status: creating xmms/defskin/Makefile\nconfig.status: creating Output/Makefile\nconfig.status: creating Output/core/Makefile\nconfig.status: creating Output/disk_writer/Makefile\nconfig.status: creating Output/alsa/Makefile\nconfig.status: creating Input/Makefile\nconfig.status: creating Input/wav/Makefile\nconfig.status: creating Input/mpg123/Makefile\nconfig.status: creating Input/mikmod/Makefile\nconfig.status: creating Input/cdaudio/Makefile\nconfig.status: creating Input/tonegen/Makefile\nconfig.status: creating Input/vorbis/Makefile\nconfig.status: creating Effect/Makefile\nconfig.status: creating Effect/voice/Makefile\nconfig.status: creating Effect/echo_plugin/Makefile\nconfig.status: creating Effect/stereo_plugin/Makefile\nconfig.status: creating General/Makefile\nconfig.status: creating General/ir/Makefile\nconfig.status: creating General/joystick/Makefile\nconfig.status: creating General/song_change/Makefile\nconfig.status: creating General/coverviewerxp/Makefile\nconfig.status: creating Visualization/Makefile\nconfig.status: creating Visualization/blur_scope/Makefile\nconfig.status: creating Visualization/sanalyzer/Makefile\nconfig.status: creating Visualization/opengl_spectrum/Makefile\nconfig.status: creating wmxmms/Makefile\nconfig.status: creating prefs/Makefile\nconfig.status: creating vis/Makefile\nconfig.status: creating vis/plugins/Makefile\nconfig.status: creating vis/plugins/opengl_spectrum/Makefile\nconfig.status: creating vis/plugins/christmas_santa_dj/Makefile\nconfig.status: creating po/Makefile.in\nconfig.status: creating intl/Makefile\nconfig.status: creating config.h\nconfig.status: creating xmms/i18n.h\nconfig.status: executing depfiles commands\nconfig.status: executing default-1 commands\nconfig.status: creating po/POTFILES\nconfig.status: creating po/Makefile\nconfig.status: executing po-directories commands\nconfig.status: executing default commands\n=== configuring in libxmms (/tmp/opencode/baseline/accept-wt/libxmms)\nconfigure: running /bin/bash ./configure --disable-option-checking '--prefix=/usr/local'  --cache-file=/dev/null --srcdir=.\nchecking for a BSD-compatible install... /usr/bin/install -c\nchecking whether build environment is sane... yes\nchecking for gawk... no\nchecking for mawk... mawk\nchecking whether make sets $(MAKE)... yes\nchecking for gcc... gcc\nchecking whether the C compiler works... yes\nchecking for C compiler default output file name... a.out\nchecking for suffix of executables... \nchecking whether we are cross compiling... no\nchecking for suffix of object files... o\nchecking whether the compiler supports GNU C... yes\nchecking whether gcc accepts -g... yes\nchecking for gcc option to enable C11 features... none needed\nchecking for style of include used by make... GNU\nchecking dependency style of gcc... gcc3\nchecking whether ln -s works... yes\nchecking whether make sets $(MAKE)... (cached) yes\nchecking build system type... x86_64-unknown-linux-gnu\nchecking host system type... x86_64-unknown-linux-gnu\nchecking for a sed that does not truncate output... /usr/bin/sed\nchecking for grep that handles long lines and -e... /usr/bin/grep\nchecking for egrep... /usr/bin/grep -E\nchecking for ld used by gcc... /usr/bin/x86_64-linux-gnu-ld\nchecking if the linker (/usr/bin/x86_64-linux-gnu-ld) is GNU ld... yes\nchecking for /usr/bin/x86_64-linux-gnu-ld option to reload object files... -r\nchecking for BSD-compatible nm... /usr/bin/nm -B\nchecking how to recognise dependent libraries... pass_all\nchecking for stdio.h... yes\nchecking for stdlib.h... yes\nchecking for string.h... yes\nchecking for inttypes.h... yes\nchecking for stdint.h... yes\nchecking for strings.h... yes\nchecking for sys/stat.h... yes\nchecking for sys/types.h... yes\nchecking for unistd.h... yes\nchecking for sys/time.h... yes\nchecking for dlfcn.h... yes\nchecking for g++... g++\nchecking whether the compiler supports GNU C++... yes\nchecking whether g++ accepts -g... yes\nchecking for g++ option to enable C++11 features... none needed\nchecking dependency style of g++... gcc3\nchecking how to run the C++ preprocessor... g++ -E\nchecking for g77... no\nchecking for xlf... no\nchecking for f77... no\nchecking for frt... no\nchecking for pgf77... no\nchecking for cf77... no\nchecking for fort77... no\nchecking for fl32... no\nchecking for af77... no\nchecking for xlf90... no\nchecking for f90... no\nchecking for pgf90... no\nchecking for pghpf... no\nchecking for epcf90... no\nchecking for gfortran... no\nchecking for g95... no\nchecking for xlf95... no\nchecking for f95... no\nchecking for fort... no\nchecking for ifort... no\nchecking for ifc... no\nchecking for efc... no\nchecking for pgfortran... no\nchecking for pgf95... no\nchecking for lf95... no\nchecking for ftn... no\nchecking for nagfor... no\nchecking whether the compiler supports GNU Fortran 77... no\nchecking whether  accepts -g... no\nchecking the maximum length of command line arguments... 32768\nchecking command to parse /usr/bin/nm -B output from gcc object... ok\nchecking for objdir... .libs\nchecking for ar... ar\nchecking for ranlib... ranlib\nchecking for strip... strip\nchecking if gcc supports -fno-rtti -fno-exceptions... no\nchecking for gcc option to produce PIC... -fPIC\nchecking if gcc PIC flag -fPIC works... yes\nchecking if gcc static flag -static works... yes\nchecking if gcc supports -c -o file.o... yes\nchecking whether the gcc linker (/usr/bin/x86_64-linux-gnu-ld -m elf_x86_64) supports shared libraries... yes\nchecking whether -lc should be explicitly linked in... no\nchecking dynamic linker characteristics... GNU/Linux ld.so\nchecking how to hardcode library paths into programs... immediate\nchecking whether stripping libraries is possible... yes\nchecking if libtool supports shared libraries... yes\nchecking whether to build shared libraries... yes\nchecking whether to build static libraries... yes\nconfigure: creating libtool\nappending configuration tag \"CXX\" to libtool\nchecking for ld used by g++... /usr/bin/x86_64-linux-gnu-ld -m elf_x86_64\nchecking if the linker (/usr/bin/x86_64-linux-gnu-ld -m elf_x86_64) is GNU ld... yes\nchecking whether the g++ linker (/usr/bin/x86_64-linux-gnu-ld -m elf_x86_64) supports shared libraries... yes\nchecking for g++ option to produce PIC... -fPIC\nchecking if g++ PIC flag -fPIC works... yes\nchecking if g++ static flag -static works... yes\nchecking if g++ supports -c -o file.o... yes\nchecking whether the g++ linker (/usr/bin/x86_64-linux-gnu-ld -m elf_x86_64) supports shared libraries... yes\nchecking dynamic linker characteristics... GNU/Linux ld.so\nchecking how to hardcode library paths into programs... immediate\nappending configuration tag \"F77\" to libtool\nchecking whether byte ordering is bigendian... no\nchecking for sched_setscheduler... yes\nchecking for nanosleep... yes\nchecking for pkg-config... /usr/bin/pkg-config\nchecking for GLIB - version >= 2.0.0... yes (version 2.90.0)\nchecking pkg-config is at least version 0.9.0... yes\nchecking for gtk4 >= 4.10... yes\nchecking for sched.h... yes\nchecking for sys/sched.h... no\nchecking for unistd.h... (cached) yes\nchecking for sys/time.h... (cached) yes\nchecking for ld used by GCC... /usr/bin/x86_64-linux-gnu-ld -m elf_x86_64\nchecking if the linker (/usr/bin/x86_64-linux-gnu-ld -m elf_x86_64) is GNU ld... yes\nchecking for shared library run path origin... done\nchecking for iconv... yes\nchecking for iconv declaration... \n         extern size_t iconv (iconv_t cd, char * *inbuf, size_t *inbytesleft, char * *outbuf, size_t *outbytesleft);\nchecking for nl_langinfo(CODESET)... yes\nconfigure: creating ./config.status\nconfig.status: creating Makefile\nconfig.status: creating config.h\nconfig.status: executing depfiles commands\n\nConfiguration:\n  Install path:               /usr/local\n  Build ALSA plugin:          yes\n  Build mikmod plugin:        no\n  Build Ogg Vorbis plugin:    no\n  Build OpenGL plugins:       yes\n  Build OpenGL vis client:    yes\n  Wayland EGL in vis client:  yes\n  Pthread flag:               -lpthread\n  Use one plugin dir:         no\n  Allow user plugin dir:      yes\n\n\nNote: You need to have thread-safe xlibs to use xmms.\nIf you are using libc5 thread aware Xlibs just skip this.\n\nIf you don't have those libs and you are on a libc5 system get them at:\nftp://ftp.dent.med.uni-muenchen.de/pub/wmglo/\n"
+      }
+    },
+    "fresh_make_build": {
+      "elapsed_seconds": 33.636,
+      "gnu_time_elapsed_seconds": 33.6,
+      "user_seconds": 78.98,
+      "system_seconds": 44.13,
+      "cpu_seconds": 123.11,
+      "cpu_percent": 366,
+      "max_rss_kb": 161028,
+      "time_exit_code": 0,
+      "command": "make build",
+      "exit_code": 0,
+      "started_at": "2026-12-21T04:30:15Z",
+      "finished_at": "2026-12-21T04:30:48Z",
+      "output": "dev-build: build is up to date (log: /tmp/opencode/baseline/da/xmms-classic/worktree-profiles/e969186c54284e6a/logs/20261221T043015Z-build.log)\n"
+    },
+    "fresh_test_local_xentry": {
+      "elapsed_seconds": 52.46,
+      "gnu_time_elapsed_seconds": 52.41,
+      "user_seconds": 0.47,
+      "system_seconds": 0.58,
+      "cpu_seconds": 1.05,
+      "cpu_percent": 2,
+      "max_rss_kb": 49280,
+      "time_exit_code": 0,
+      "command": "make test-local TESTS=test-xentry",
+      "exit_code": 0,
+      "started_at": "2026-12-21T04:30:48Z",
+      "finished_at": "2026-12-21T04:31:41Z",
+      "output": "image present: ghcr.io/xmms-classic/xmms-classic/ci-noble@sha256:7dc77834c54234b00e33c7ae78ce3d486748527ca25d9c6e8023c8526a96ad15\nok   test-xentry\n"
+    },
+    "warm_make_build_after_source_change": {
+      "elapsed_seconds": 4.872,
+      "gnu_time_elapsed_seconds": 4.84,
+      "user_seconds": 2.73,
+      "system_seconds": 2.61,
+      "cpu_seconds": 5.34,
+      "cpu_percent": 110,
+      "max_rss_kb": 110508,
+      "time_exit_code": 0,
+      "command": "make build",
+      "exit_code": 0,
+      "started_at": "2026-12-21T04:31:41Z",
+      "finished_at": "2026-12-21T04:31:46Z",
+      "output": "dev-build: build is up to date (log: /tmp/opencode/baseline/da/xmms-classic/worktree-profiles/e969186c54284e6a/logs/20261221T043141Z-build.log)\n"
+    },
+    "warm_make_build_no_change": {
+      "elapsed_seconds": 1.466,
+      "gnu_time_elapsed_seconds": 1.43,
+      "user_seconds": 1.03,
+      "system_seconds": 0.42,
+      "cpu_seconds": 1.45,
+      "cpu_percent": 101,
+      "max_rss_kb": 11196,
+      "time_exit_code": 0,
+      "command": "make build",
+      "exit_code": 0,
+      "started_at": "2026-12-21T04:31:46Z",
+      "finished_at": "2026-12-21T04:31:47Z",
+      "output": "dev-build: build is up to date (log: /tmp/opencode/baseline/da/xmms-classic/worktree-profiles/e969186c54284e6a/logs/20261221T043146Z-build.log)\n"
+    },
+    "warm_test_local_xentry": {
+      "elapsed_seconds": 17.594,
+      "gnu_time_elapsed_seconds": 17.57,
+      "user_seconds": 0.25,
+      "system_seconds": 0.44,
+      "cpu_seconds": 0.69,
+      "cpu_percent": 3,
+      "max_rss_kb": 48740,
+      "time_exit_code": 0,
+      "command": "make test-local TESTS=test-xentry",
+      "exit_code": 0,
+      "started_at": "2026-12-21T04:31:47Z",
+      "finished_at": "2026-12-21T04:32:05Z",
+      "output": "image present: ghcr.io/xmms-classic/xmms-classic/ci-noble@sha256:7dc77834c54234b00e33c7ae78ce3d486748527ca25d9c6e8023c8526a96ad15\nok   test-xentry\n"
+    }
+  }
+}
