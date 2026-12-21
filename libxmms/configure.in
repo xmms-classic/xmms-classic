@@ -29,6 +29,10 @@ AM_ENABLE_SHARED
 
 AC_C_BIGENDIAN
 
+AH_TEMPLATE([HAVE_SCHED_SETSCHEDULER],
+            [Define to 1 if you have the 'sched_setscheduler' function.])
+AH_TEMPLATE([HAVE_NANOSLEEP],
+            [Define to 1 if you have the 'nanosleep' function.])
 XMMS_FUNC_POSIX([sched_setscheduler nanosleep])
 
 AM_PATH_GLIB_2_0([2.0.0],,[AC_MSG_ERROR([*** GLIB >= 2.0.0 not installed - please install first ***])])

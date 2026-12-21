@@ -8,7 +8,9 @@
 #include <sched.h>
 #endif
 
-#if TIME_WITH_SYS_TIME
+#ifdef HAVE_NANOSLEEP
+# include <time.h>
+#elif TIME_WITH_SYS_TIME
 # include <sys/time.h>
 # include <time.h>
 #else
@@ -67,7 +69,7 @@ GtkWidget *xmms_show_message(gchar * title, gchar * text, gchar * button_text, g
 
 gboolean xmms_check_realtime_priority(void)
 {
-#ifdef HAVE_SCHED_SETSCHEDULER
+#if defined(HAVE_SCHED_H) && defined(HAVE_SCHED_SETSCHEDULER)
 	return sched_getscheduler(0) == SCHED_RR;
 #else
 	return FALSE;
