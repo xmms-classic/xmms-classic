@@ -16,7 +16,7 @@ Primary sources:
 | Tests | [`tests/`](../../tests), [`tests/Makefile`](../../tests/Makefile) |
 | C lint | [`tools/run-c-lint.sh`](../../tools/run-c-lint.sh), [`tools/cppcheck-suppressions.txt`](../../tools/cppcheck-suppressions.txt) |
 | Comment ratio guard | [`tools/check-comment-ratio.py`](../../tools/check-comment-ratio.py), [`.beads/hooks/pre-push`](../../.beads/hooks/pre-push) |
-| Build freshness | [`tools/ensure-build.sh`](../../tools/ensure-build.sh), [`.beads/hooks/post-merge`](../../.beads/hooks/post-merge), [`.beads/hooks/post-checkout`](../../.beads/hooks/post-checkout), [`.beads/hooks/post-rewrite`](../../.beads/hooks/post-rewrite) |
+| Build freshness | [`tools/dev-run.sh`](../../tools/dev-run.sh), [`tools/dev-build.sh`](../../tools/dev-build.sh), [`tools/dev-scheduler.sh`](../../tools/dev-scheduler.sh), [`tools/dev-bounds.sh`](../../tools/dev-bounds.sh) |
 | File length guard | [`tools/check-file-length.py`](../../tools/check-file-length.py), [`tools/file-length-baseline.txt`](../../tools/file-length-baseline.txt) |
 | Packaging | [`packaging/debian/`](../../packaging/debian), [`snap/snapcraft.yaml`](../../snap/snapcraft.yaml), [`tools/build-deb.sh`](../../tools/build-deb.sh), [`tools/build-snap.sh`](../../tools/build-snap.sh), [`tools/check-snap.sh`](../../tools/check-snap.sh), [`tools/build-appimage.sh`](../../tools/build-appimage.sh), [`tools/check-appimage.sh`](../../tools/check-appimage.sh) |
 | CI | [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) |
@@ -71,15 +71,23 @@ flowchart TB
 
 ### Build freshness after merges
 
-Git changes source files without rebuilding them. `.beads/hooks/post-merge`,
-`post-checkout` and `post-rewrite` call
-[`tools/ensure-build.sh`](../../tools/ensure-build.sh), which runs `make -q`
-and rebuilds only when the tree is out of date. When `Makefile` is missing it
-recreates the Makefiles from `config.status`, so saved `./configure` options
-still apply; a tree that was never configured is left for you to configure.
-This keeps the in-tree binary and the `.libs` plugins that `./xmms/xmms-classic` loads
-in step with the checkout. A failed build prints the error, so fix it before
-launching the player. Set `XMMS_SKIP_BUILD_HOOK=1` to skip the rebuild.
+Git changes source files without rebuilding them, and since
+xmms-classic-bli.3 the Git hooks no longer rebuild either. The bounded
+runners are the freshness gate: `make run` and `make build`
+([`tools/dev-run.sh`](../../tools/dev-run.sh),
+[`tools/dev-build.sh`](../../tools/dev-build.sh)) rebuild before they do
+anything else, within the approved wall-clock bounds, and a failed or
+timed-out build stops the launch. After a merge, rebase or branch switch,
+a direct `./xmms/xmms-classic` launch may therefore run stale code; run
+`make run` or `make build` first.
+
+Both runners serialize writes through the per-worktree build lock and then
+hold the host-wide foreground native slot from
+[`tools/dev-scheduler.sh`](../../tools/dev-scheduler.sh), so parallel
+worktrees share one native build (up to six jobs) and one background
+container build (up to four jobs, four-CPU quota) instead of
+oversubscribing the host. A direct `make` invocation bypasses the slots;
+the runners are the coordinated path.
 
 ### Runtime plugin locations
 
