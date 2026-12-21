@@ -84,8 +84,7 @@ have_wayland_client = have_opengl_egl and wayland_dep.found()
 mikmod_opt = get_option('mikmod')
 mikmod_dep = dependency('libmikmod', version: '>= 3.1.5', required: false)
 mikmod_version = ''
-have_mikmod = mikmod_dep.found()
-if have_mikmod
+if mikmod_dep.found()
   mikmod_version = mikmod_dep.version()
 else
   mikmod_config = find_program('libmikmod-config', required: false)
@@ -93,12 +92,24 @@ else
     mikmod_result = run_command(mikmod_config, '--version', check: false)
     if mikmod_result.returncode() == 0
       mikmod_version = mikmod_result.stdout().strip()
-      have_mikmod = mikmod_version != ''
+    endif
+    mikmod_cflags = run_command(mikmod_config, '--cflags', check: false)
+    mikmod_libs = run_command(mikmod_config, '--libs', check: false)
+    if mikmod_version != '' and mikmod_cflags.returncode() == 0 and mikmod_libs.returncode() == 0
+      mikmod_link_args = mikmod_libs.stdout().strip().split()
+      mikmod_ldadd = run_command(mikmod_config, '--ldadd', check: false)
+      if mikmod_ldadd.returncode() == 0
+        mikmod_link_args += mikmod_ldadd.stdout().strip().split()
+      endif
+      mikmod_dep = declare_dependency(
+        compile_args: mikmod_cflags.stdout().strip().split(),
+        link_args: mikmod_link_args,
+      )
     endif
   endif
 endif
-have_mikmod = have_mikmod and not mikmod_opt.disabled()
-if mikmod_opt.enabled() and not mikmod_dep.found() and mikmod_version == ''
+have_mikmod = mikmod_dep.found() and not mikmod_opt.disabled()
+if mikmod_opt.enabled() and not have_mikmod
   error('MikMod input plugin requested (-Dmikmod=enabled) but libmikmod >= 3.1.5 was not found')
 endif
 
