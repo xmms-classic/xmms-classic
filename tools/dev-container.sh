@@ -267,7 +267,8 @@ cmd_test_local()
 	rsync -a "$snapshot_dir/" "$cache/"
 	cp "$run_dir/sources.new" "$cache/.xmms-src-manifest"
 
-	targets=$names
+	# Podman reads one assignment per line. Explicit selections use one name per line.
+	targets=$(printf '%s' "$names" | tr '\n' ' ')
 
 	# The build runs in the same bounded container run as the tests, with
 	# one session bus per run and one Xvfb display per test. Parameters
