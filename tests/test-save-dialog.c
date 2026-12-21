@@ -29,6 +29,9 @@
 
 #define POPUP_WAIT_ATTEMPTS 100
 #define CANCEL_WATCH_ATTEMPTS 400
+/* Cancel only after the chooser finished populating; tearing down a
+ * mid-population chooser trips gtk_box_remove assertions inside GTK. */
+#define SAVE_DIALOG_SETTLE_US 500000
 
 static void root_children(Display *display, Window **children_out,
 			  guint *count_out)
@@ -102,30 +105,14 @@ static Window find_new_popup(Display *display, Window *before,
 	return match;
 }
 
-static Window wait_named_window(Display *display, const gchar *title,
-				guint attempts)
-{
-	Window window = None;
-	guint attempt;
-
-	for (attempt = 0; attempt < attempts; attempt++)
-	{
-		window = test_find_mapped_window(display,
-						 DefaultRootWindow(display),
-						 title);
-		if (window != None)
-			break;
-		g_usleep(WINDOW_WAIT_DELAY_US);
-	}
-	return window;
-}
-
-static void fake_escape(Display *display)
+static void fake_escape(Display *display, Window dialog)
 {
 	KeyCode escape;
 
 	escape = XKeysymToKeycode(display, XStringToKeysym("Escape"));
 	g_assert_cmpuint(escape, !=, 0);
+	XSelectInput(display, dialog, StructureNotifyMask);
+	XSetInputFocus(display, dialog, RevertToParent, CurrentTime);
 	XTestFakeKeyEvent(display, escape, True, CurrentTime);
 	XTestFakeKeyEvent(display, escape, False, CurrentTime);
 	XFlush(display);
@@ -142,9 +129,6 @@ static void popup_root_origin(Display *display, Window popup, gint *x,
 		*x = *y = -1;
 }
 
-/* Hold the LOAD LIST button, pick the SAVE item, cancel the save
- * dialog with Escape, require the player alive. The dance repeats to
- * give flaky teardown paths several chances to go bang. */
 static void test_save_popup_cancel_dialog(void)
 {
 	GPid xvfb_pid = 0, wm_pid = 0, child = 0;
@@ -253,12 +237,9 @@ static void test_save_popup_cancel_dialog(void)
 		g_usleep(200000);
 		test_fake_button(display, Button1, FALSE);
 
-		/* One dialog, named after the action: the old design
-		 * showed a separate "Save options" type picker first,
-		 * whose dropdown held a destroyed model and aborted the
-		 * player when the dialog was cancelled. */
-		save_dialog = wait_named_window(display, "Save playlist",
-						150);
+		/* The old "Save options" picker crashed on cancel. */
+		save_dialog = test_wait_for_window_attempts(display,
+							    "Save playlist", 150);
 		g_test_message("save dialog: 0x%lx",
 			       (unsigned long) save_dialog);
 		if (save_dialog == None)
@@ -267,7 +248,7 @@ static void test_save_popup_cancel_dialog(void)
 			failed = TRUE;
 		}
 		if (cycle == 0 &&
-		    wait_named_window(display, "Save options", 25) != None)
+		    test_wait_for_window_attempts(display, "Save options", 25) != None)
 		{
 			g_test_message("FAIL extra type-picker dialog appeared");
 			failed = TRUE;
@@ -275,29 +256,37 @@ static void test_save_popup_cancel_dialog(void)
 
 		if (save_dialog != None)
 		{
+			XEvent event;
 			gint status = 0;
+			gboolean closed = FALSE;
 
-			g_usleep(3000000);
-			fake_escape(display);
+			g_usleep(SAVE_DIALOG_SETTLE_US);
+			fake_escape(display, save_dialog);
 			for (attempt = 0; attempt < CANCEL_WATCH_ATTEMPTS;
 			     attempt++)
 			{
 				if (waitpid(child, &status, WNOHANG) == child)
+				{
+					g_test_message("FAIL player exited after Escape "
+						       "(status=%d)", status);
+					child = 0;
+					failed = TRUE;
+					break;
+				}
+				if (!closed)
+					closed = XCheckTypedWindowEvent(display, save_dialog,
+									UnmapNotify, &event);
+				/* Reopening exercises the live player. Keep the full
+				 * watch for delayed crashes after the last cancel. */
+				if (closed && cycle + 1 < CYCLES)
 					break;
 				g_usleep(WINDOW_WAIT_DELAY_US);
 			}
-			if (attempt < CANCEL_WATCH_ATTEMPTS)
+			if (!failed && !closed)
 			{
-				g_test_message("FAIL xmms-classic died on save cancel "
-					       "(sig=%d code=%d)",
-					       WIFSIGNALED(status)
-					       ? WTERMSIG(status) : 0,
-					       WIFEXITED(status)
-					       ? WEXITSTATUS(status) : -1);
+				g_test_message("FAIL Save playlist stayed open after Escape");
 				failed = TRUE;
 			}
-			else
-				g_test_message("alive after cancel: yes");
 		}
 
 		/* The popup must be gone before the next cycle. */

@@ -25,6 +25,7 @@ autom4te.cache/
 
 # Compiler and libtool artifacts
 *.o
+/tests/*.d
 *.lo
 *.loT
 *.la
