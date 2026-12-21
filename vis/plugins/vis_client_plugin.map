@@ -1,0 +1,6 @@
+{
+  global:
+    xmms_vis_client_info;
+  local:
+    *;
+};
