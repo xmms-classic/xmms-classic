@@ -1,0 +1,6 @@
+{
+  global:
+    get_gplugin_info;
+  local:
+    *;
+};

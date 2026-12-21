@@ -571,6 +571,10 @@ feature_labels = {
   'alsa': 'ALSA output plugin',
   'mikmod': 'MikMod input plugin',
   'vorbis': 'Ogg Vorbis input plugin',
+  'ir': 'IRman General plugin',
+  'joystick': 'Joystick General plugin',
+  'song_change': 'Song Change General plugin',
+  'coverviewerxp': 'CoverViewerXP General plugin',
   'opengl': 'OpenGL plugins',
   'gtk-mcp': 'gtk-mcp debug agent',
 }
