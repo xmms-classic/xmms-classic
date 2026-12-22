@@ -3,7 +3,8 @@ name: Snap Store publish
 # The release workflow packs, gates and attaches the snap to the draft
 # GitHub Release but never uploads it to the Snap Store. A maintainer
 # dispatches this workflow after the release is public, with the tag and the
-# target channel; edge is the default and promotion stays deliberate.
+# target channel; edge is the default and promotion stays deliberate. Draft
+# releases are refused: only a published, checksum-verified snap is promoted.
 
 on:
   workflow_dispatch:
@@ -75,8 +76,13 @@ jobs:
           snap_file="${SNAP_NAME}_${version}_amd64.snap"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "snap-file=$snap_file" >> "$GITHUB_OUTPUT"
-          if ! gh release view "$TAG" >/dev/null 2>&1; then
+          if ! is_draft=$(gh release view "$TAG" \
+            --json isDraft --jq '.isDraft' 2>/dev/null); then
             echo "::error::no release for tag $TAG; cut the release first"
+            exit 1
+          fi
+          if [ "$is_draft" = "true" ]; then
+            echo "::error::release $TAG is still a draft; publish it before promoting the snap"
             exit 1
           fi
           gh release download "$TAG" --pattern "$snap_file" --pattern "SHA256SUMS" --clobber

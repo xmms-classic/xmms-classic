@@ -4,9 +4,9 @@ XMMS Classic uses deliberate, manually tested releases. Pull requests run the
 release gates in a pinned Ubuntu 24.04 image; docs/site-only changes take a
 fast tier instead. Official releases start as draft GitHub Releases, created
 by a manually dispatched workflow run on an annotated `v*` tag. Publishing the
-draft is a manual maintainer decision after its notes and artifacts have been
-reviewed. Publishing the snap to the Snap Store is a second manual dispatch
-after the release is public.
+draft is a manual maintainer decision after its notes, artifacts, checksums,
+SPDX SBOM, and provenance attestations have been reviewed. Publishing the snap
+to the Snap Store is a second manual dispatch after the release is public.
 
 ## The pinned CI image
 
@@ -247,10 +247,15 @@ locally. It runs on `ubuntu-24.04`, verifies
 `xmms-classic_<version>_amd64.snap`, and uploads it as an artifact.
 
 Once release validation and all build jobs succeed, the final job re-verifies
-the checksums and creates a draft GitHub Release named `XMMS Classic $VERSION`,
-containing the two Ubuntu 24.04 DEBs, the source archive, the `.AppImage`, the
-`.snap`, release notes, per-target metadata and checksums, and a release-level
-`SHA256SUMS`.
+the checksums of every downloaded artifact, assembles the release assets,
+generates an SPDX SBOM (`SPDX-SBOM.json`) over them, seals the whole set into
+a release-level `SHA256SUMS`, records a GitHub build provenance attestation
+for each asset, and creates a draft GitHub Release named
+`XMMS Classic $VERSION`, containing the two Ubuntu 24.04 DEBs, the source
+archive, the `.AppImage`, the `.snap`, release notes, per-target metadata and
+checksums, the SBOM, and the release-level `SHA256SUMS`. The attestation
+records live on the repository, not in the release: nothing becomes public
+until a maintainer publishes the draft.
 
 Rerunning the workflow on the same tag repairs an existing draft and replaces
 its assets. It refuses to touch a published Release.
@@ -261,15 +266,19 @@ Before publishing the draft:
 
 1. confirm the tag and displayed version;
 2. read the extracted release notes;
-3. download the source archive and verify `SHA256SUMS`;
-4. install and smoke-test the Ubuntu 24.04 package pair on Ubuntu 24.04;
-5. run the AppImage (`./xmms-classic_<version>_amd64.AppImage --version`) and
+3. download the assets and run `sha256sum --check SHA256SUMS`;
+4. inspect `SPDX-SBOM.json` for the components the assets ship;
+5. verify the provenance of the assets you rely on, for example
+   `gh attestation verify xmms-classic_<version>_amd64.AppImage --repo
+   xmms-classic/xmms-classic`;
+6. install and smoke-test the Ubuntu 24.04 package pair on Ubuntu 24.04;
+7. run the AppImage (`./xmms-classic_<version>_amd64.AppImage --version`) and
    smoke-test it, including audio playback on a PulseAudio/PipeWire host and
    loading a zipped `.wsz` skin;
-6. sideload the snap (`sudo snap install --dangerous
+8. sideload the snap (`sudo snap install --dangerous
    xmms-classic_<version>_amd64.snap`) and smoke-test it, including audio
    playback through the `audio-playback` PulseAudio socket; and
-7. confirm release validation, the Ubuntu package job, the AppImage job, and the
+9. confirm release validation, the Ubuntu package job, the AppImage job, and the
    snap job succeeded for the tagged commit on `main`.
 
 Then publish the draft. Publication is permanent: the tag, notes, and all
@@ -288,11 +297,13 @@ gh workflow run snap-publish.yml --ref main \
 ```
 
 The channel defaults to `edge`. The workflow checks the channel and credential,
-downloads the release's `xmms-classic_<version>_amd64.snap` and `SHA256SUMS`,
-verifies the checksum, uploads it with `canonical/action-publish`, and waits
+refuses a draft release, downloads the release's
+`xmms-classic_<version>_amd64.snap` and `SHA256SUMS`, verifies the checksum
+against that manifest, uploads it with `canonical/action-publish`, and waits
 for the public store info API to serve the release version on
-`latest/<channel>`. A publish to `beta`, `candidate`, or `stable` is accepted
-deliberately and announced; promotion remains manual.
+`latest/<channel>`. The store therefore only ever receives the snap bytes that
+were verified against the published release. A publish to `beta`, `candidate`,
+or `stable` is accepted deliberately and announced; promotion remains manual.
 
 Publishing authenticates with the repository secret
 `SNAPCRAFT_STORE_CREDENTIALS`, a `snapcraft export-login` export scoped to the
@@ -341,8 +352,11 @@ The package workflow
 ([`.github/workflows/release-linux-packages.yml`](../.github/workflows/release-linux-packages.yml))
 pins the Ubuntu 24.04 LTS [Ubuntu](https://hub.docker.com/_/ubuntu) container
 image by manifest digest, dispatches only on tags, and keeps build jobs
-read-only; the final job alone receives `contents: write`. Draft assembly uses
-the pinned GitHub artifact actions and `gh release create --verify-tag --draft`.
+read-only; the final job alone receives `contents: write`, and additionally
+`id-token: write` and `attestations: write` for provenance attestations.
+Draft assembly uses the pinned GitHub artifact actions, the pinned
+`anchore/sbom-action` and `actions/attest-build-provenance` steps for the SPDX
+SBOM and provenance, and `gh release create --verify-tag --draft`.
 The snap publish workflow is
 [`.github/workflows/snap-publish.yml`](../.github/workflows/snap-publish.yml);
 the recipe is [`snap/snapcraft.yaml`](../snap/snapcraft.yaml), with
