@@ -379,6 +379,13 @@
         "/dock-resnap/triple-start-and-toggle-stay-flush"
       ]
     },
+    "test-dual-ci": {
+      "suites": [
+        "integration",
+        "portability"
+      ],
+      "policy": "required"
+    },
     "test-eq-preset-groups": {
       "suites": [
         "unit"

@@ -440,6 +440,9 @@ jobs:
     permissions:
       actions: read
       contents: write
+      # Provenance attestations are minted from this job's OIDC token only.
+      id-token: write
+      attestations: write
     env:
       VERSION: ${{ inputs.version }}
       RELEASE_TAG: v${{ inputs.version }}
@@ -517,6 +520,20 @@ jobs:
               "${VERSION}"
           } > release-assets/RELEASE-METADATA.txt
 
+      - name: Generate SPDX SBOM
+        # anchore/sbom-action v0.24.4
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56
+        with:
+          path: release-assets
+          format: spdx-json
+          output-file: release-assets/SPDX-SBOM.json
+          upload-artifact: false
+          upload-release-assets: false
+
+      - name: Generate release checksum manifest
+        shell: bash
+        run: |
+          set -euo pipefail
           (
             cd release-assets
             LC_ALL=C sha256sum \
@@ -524,12 +541,19 @@ jobs:
               ./*.tar.gz \
               ./xmms-classic_*.AppImage \
               ./xmms-classic_*.snap \
+              ./SPDX-SBOM.json \
               PACKAGE-METADATA-ubuntu24.04.txt \
               PACKAGES-SHA256SUMS-ubuntu24.04 \
               RELEASE-METADATA.txt \
               release-notes.md > SHA256SUMS
             sha256sum --check SHA256SUMS
           )
+
+      - name: Attest release provenance
+        # actions/attest-build-provenance v4.2.2
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8
+        with:
+          subject-path: release-assets/*
 
       - name: Create or resume draft GitHub Release
         shell: bash

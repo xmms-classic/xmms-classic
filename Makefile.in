@@ -448,6 +448,7 @@ EXTRA_DIST = \
 	tests/test-dev-scheduler.sh \
 	tests/test-diagnostics.sh \
 	tests/test-verification-gates.sh \
+	tests/test-dual-ci.sh \
 	tests/fixture-audio-flags.c \
 	tests/test-file-length-guard.sh \
 	tests/test-frame-timings-filter.h \
@@ -541,12 +542,14 @@ EXTRA_DIST = \
 	tools/check-file-length.py \
 	tools/check-test-inventory.py \
 	tools/check-warning-policy.py \
+	tools/ci-steps.sh \
 	tools/compare-audio-flags.py \
 	tools/coverage-report.py \
 	tools/file-length-baseline.txt \
 	tools/lsan-suppressions.txt \
 	tools/dev-bounds.sh \
 	tools/dev-build.sh \
+	tools/dev-ci.sh \
 	tools/dev-container.sh \
 	tools/dev-doctor.sh \
 	tools/dev-just.sh \
@@ -1179,7 +1182,7 @@ uninstall-man: uninstall-man1
 
 .PHONY: $(RECURSIVE_TARGETS) CTAGS GTAGS all all-am am--refresh check \
 	check-am check-local clean clean-generic clean-libtool clean-local clean-recursive \
-	ctags ctags-recursive check-snap deb gate-local lint run test-local dist dist-all dist-bzip2 dist-gzip \
+	ctags ctags-recursive build check-snap deb gate-local lint run test-local dist dist-all dist-bzip2 dist-gzip \
 	dist-shar dist-tarZ dist-zip dist-verify distcheck distclean \
 	distclean-generic distclean-hdr distclean-libtool \
 	distclean-recursive distclean-tags distcleancheck distdir \

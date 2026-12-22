@@ -109,7 +109,11 @@ static BOOL xmms_Reset(void)
 	return VC_Init();
 }
 
+#if (LIBMIKMOD_VERSION >= 0x030200)
+static void xmms_CommandLine(const CHAR * commandLine)
+#else
 static void xmms_CommandLine(CHAR * commandLine)
+#endif
 {
 }
 

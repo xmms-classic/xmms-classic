@@ -1,5 +1,6 @@
 # CI image for XMMS Classic release gates: Ubuntu 24.04 pinned by digest with
-# every dependency the gates and the deb build need preinstalled.
+# every dependency the gates, the deb build and both build systems
+# (Autotools and the experimental Meson path) need preinstalled.
 #
 # Rebuilds are deliberate. The apt archive moves under a frozen base digest,
 # so rebuilding the same Dockerfile yields a new image digest by design. After
@@ -30,9 +31,13 @@ RUN apt-get update \
       libsm-dev \
       libvorbis-dev \
       libwayland-dev \
+      libx11-dev \
+      libxext-dev \
       libxtst-dev \
       libxxf86vm-dev \
       lintian \
+      meson \
+      ninja-build \
       pkg-config \
       x11-utils \
       xauth \

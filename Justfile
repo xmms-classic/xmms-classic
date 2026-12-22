@@ -48,6 +48,10 @@ smoke:
 check:
     @sh tools/dev-just.sh check
 
+# Run the full required verification with the same commands as GitHub Actions.
+ci:
+    @sh tools/dev-ci.sh
+
 # Run extended diagnostics: sanitizers, coverage, warning policy, TSan, Valgrind.
 deep-check:
     @sh tools/dev-just.sh deep-check
