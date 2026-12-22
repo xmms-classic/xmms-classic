@@ -43,6 +43,11 @@ for XMMS Classic.
   and changelog by `just release-check`. `just release-prepare <version>`
   updates the release metadata and writes release notes without committing,
   tagging, or publishing; `libxmms` ABI versions stay independent.
+- `just dist` builds the source archive with optional `SOURCE_DATE_EPOCH` and
+  verifies it offline without Git metadata: extract, configure, compile, run
+  required tests, stage and uninstall an install, then check `distclean`
+  cleanup and source integrity. Release gates replace `make distcheck` with
+  this archive verification.
 
 ## [0.1.10] - 2026-12-21
 

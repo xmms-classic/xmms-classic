@@ -540,6 +540,15 @@ test(
   timeout: test_timeout,
 )
 test(
+  'test-source-archive',
+  test_runner,
+  args: ['--', tests_source_dir / 'test-source-archive.sh', source_root],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['packaging'],
+  timeout: test_timeout,
+)
+test(
   'test-inventory',
   test_runner,
   args: ['--', tests_source_dir / 'test-inventory.sh', source_root, build_root],

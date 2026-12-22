@@ -1166,6 +1166,12 @@
         "/skinnedwin-layout/shade-toggle-keeps-device-size"
       ]
     },
+    "test-source-archive": {
+      "suites": [
+        "packaging"
+      ],
+      "policy": "required"
+    },
     "test-text-filter": {
       "suites": [
         "smoke",

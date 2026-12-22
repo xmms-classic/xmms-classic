@@ -124,10 +124,11 @@ baseline merely to silence the gate. Baseline changes must receive the same revi
 as source changes.
 
 Changes that only touch documentation and other non-build metadata skip the
-full configure, build, test, distcheck, and Debian package steps; proofread
-the diff instead. The skip set covers `docs/**`, top-level prose
-(`README.md`, `CHANGELOG.md`, `CONTRIBUTING.md`, `CONTRIBUTORS.md`,
-`CODE_OF_CONDUCT.md`, `SECURITY.md`, `COPYING`, `ABOUT-NLS`), editor/VCS
+full configure, build, test, offline archive verification, and Debian
+package steps; proofread the diff instead. The skip set covers `docs/**`,
+top-level prose (`README.md`, `CHANGELOG.md`, `CONTRIBUTING.md`,
+`CONTRIBUTORS.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `COPYING`,
+`ABOUT-NLS`), editor/VCS
 metadata (`.gitignore`, `.gitattributes`, `.editorconfig`), and GitHub
 issue/PR templates under `.github/`; workflow YAML is not part of this set.
 Any other path keeps the full suite.
@@ -179,7 +180,7 @@ When modifying build metadata:
 
 - update the authoritative `.am` or `.in` source;
 - update its shipped generated counterpart in the same pull request; and
-- verify both a clean `./configure && make` build and `make distcheck`.
+- verify both a clean `./configure && make` build and `just dist`.
 
 Do not run `autoreconf --force --install` and commit its broad generated diff
 unless the pull request is specifically migrating the Autotools stack.

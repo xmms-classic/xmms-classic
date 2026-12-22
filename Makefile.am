@@ -17,6 +17,7 @@ EXTRA_DIST = \
 	.github/ISSUE_TEMPLATE/security_report.yml \
 	.github/pull_request_template.md \
 	.github/workflows/pages.yml \
+	.github/workflows/release-gates.yml \
 	.github/workflows/release-linux-packages.yml \
 	.github/workflows/snap-publish.yml \
 	CHANGELOG.md \
@@ -211,6 +212,7 @@ EXTRA_DIST = \
 	tests/test-x11-capture.c \
 	tests/test-x11-capture.h \
 	tests/test-release-tools.sh \
+	tests/test-source-archive.sh \
 	tests/test-abi-compat.sh \
 	tests/test-inventory.sh \
 	tests/test-pixel-baselines.sh \
@@ -275,6 +277,7 @@ EXTRA_DIST = \
 	tools/extract-release-notes.sh \
 	tools/generate-app-icon.py \
 	tools/prepare-release.sh \
+	tools/source-archive.sh \
 	xmms.m4
 
 m4datadir = $(datadir)/aclocal
@@ -285,7 +288,12 @@ pkgconfig_DATA = xmms-classic.pc
 
 man_MANS = xmms-classic.1 wmxmms.1
 
-.PHONY: deb lint snap check-snap appimage check-appimage
+# Reproducible source archives when SOURCE_DATE_EPOCH is set.
+TAR_OPTIONS = $(if $(SOURCE_DATE_EPOCH),--sort=name --mtime=@$(SOURCE_DATE_EPOCH) --owner=0 --group=0 --numeric-owner)
+export TAR_OPTIONS
+GZIP_ENV = $(if $(SOURCE_DATE_EPOCH),-n,--best)
+
+.PHONY: deb lint snap check-snap appimage check-appimage dist-verify
 
 lint:
 	$(SHELL) '$(top_srcdir)/tools/run-c-lint.sh'
@@ -322,6 +330,10 @@ check-appimage:
 	$(SHELL) '$(top_srcdir)/tools/check-appimage.sh' '$(top_srcdir)' '$(APPIMAGE_OUTPUT_DIR)'
 
 APPIMAGE_OUTPUT_DIR = $(top_builddir)/appimage-artifacts
+
+dist-verify: dist-gzip
+	$(SHELL) '$(top_srcdir)/tools/source-archive.sh' verify \
+		'$(top_builddir)/$(PACKAGE)-$(VERSION).tar.gz'
 
 check-local:
 	$(mkdir_p) tests
