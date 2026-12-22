@@ -54,7 +54,7 @@ format_tools()
 	case $1 in
 		deb)
 			printf '%s\n' \
-				'dpkg-architecture dpkg-buildpackage dpkg-deb ldd lintian readelf tar'
+				'cc dpkg dpkg-architecture dpkg-buildpackage dpkg-deb dpkg-query ldd lintian pkg-config readelf tar timeout xvfb-run'
 			;;
 		appimage)
 			printf '%s\n' 'file ldd make pkg-config sha256sum tar unzip'
@@ -68,11 +68,14 @@ format_tools()
 apt_package_for()
 {
 	case $1 in
+		cc) printf '%s\n' gcc ;;
+		dpkg) printf '%s\n' dpkg ;;
 		dpkg-architecture|dpkg-buildpackage) printf '%s\n' dpkg-dev ;;
-		dpkg-deb) printf '%s\n' dpkg ;;
+		dpkg-deb|dpkg-query) printf '%s\n' dpkg ;;
 		ldd) printf '%s\n' libc-bin ;;
 		readelf) printf '%s\n' binutils ;;
-		sha256sum) printf '%s\n' coreutils ;;
+		sha256sum|timeout) printf '%s\n' coreutils ;;
+		xvfb-run) printf '%s\n' xvfb ;;
 		*) printf '%s\n' "$1" ;;
 	esac
 }
@@ -115,6 +118,15 @@ check_format_tools()
 				;;
 		esac
 	done
+	if [ "$_cft_fmt" = deb ]; then
+		if [ "${XMMS_DEB_IN_CONTAINER:-}" != 1 ] &&
+			! is_ubuntu_2404 &&
+			! command -v podman >/dev/null 2>&1 &&
+			! command -v docker >/dev/null 2>&1; then
+			_cft_missing="${_cft_missing:+$_cft_missing }'podman or docker'"
+			_cft_apt=$(append_unique "$_cft_apt" podman)
+		fi
+	fi
 	if [ "$_cft_fmt" = appimage ]; then
 		if [ -z "${APPIMAGETOOL:-}" ] &&
 			! command -v curl >/dev/null 2>&1 &&
@@ -228,11 +240,26 @@ package_snap()
 	cat "$_ps_report"
 }
 
+package_deb()
+{
+	_pd_version=$(tr -d '\r\n' < "$root/VERSION")
+	[ -n "$_pd_version" ] || die "VERSION is empty"
+	(
+		_pd_tmp=$(mktemp -d "${TMPDIR:-/tmp}/xmms-package-deb.XXXXXX") || exit 1
+		trap 'rm -rf "$_pd_tmp"' EXIT HUP INT TERM
+		_pd_archive=$_pd_tmp/xmms-$_pd_version.tar.gz
+		/bin/sh "$root/tools/source-archive.sh" create "$_pd_archive"
+		/bin/sh "$root/tools/build-deb.sh" "$_pd_version" "$_pd_archive" \
+			"$dist_dir/deb" "$root/packaging"
+	)
+}
+
 package_recipe()
 {
 	case $1 in
 		deb)
-			echo "package: deb recipe is reserved for a follow-up change; use 'make deb' until it lands" >&2
+			package_deb
+			return $?
 			;;
 		appimage)
 			package_appimage

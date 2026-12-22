@@ -116,13 +116,25 @@ resolve_command()
 
 run_with_display()
 {
-	if [ -n "${DISPLAY:-}" ]; then
-		"$@"
-	elif command -v xvfb-run >/dev/null 2>&1; then
-		xvfb-run --auto-servernum "$@"
+	if command -v xvfb-run >/dev/null 2>&1; then
+		( unset WAYLAND_DISPLAY; exec xvfb-run -a "$@" )
+	elif [ -n "${DISPLAY:-}" ]; then
+		( unset WAYLAND_DISPLAY; exec "$@" )
 	else
 		return 125
 	fi
+}
+
+write_alsa_null_config()
+{
+	cat > "$1" <<'EOF'
+pcm.!default {
+	type null
+}
+ctl.!default {
+	type null
+}
+EOF
 }
 
 check_requested()
@@ -146,15 +158,26 @@ check_playback()
 			;;
 	esac
 	[ "$_secs" -gt 0 ] || _secs=1
+	_alsa_config=$tmp/alsa-null.conf
+	write_alsa_null_config "$_alsa_config"
 	_rc=0
-	if [ -n "${DISPLAY:-}" ]; then
-		timeout -k 2 "$_secs" "$launcher" "$_wav" >"$_log" 2>&1 || _rc=$?
-	elif command -v xvfb-run >/dev/null 2>&1; then
-		timeout -k 2 "$((_secs + 10))" xvfb-run --auto-servernum \
-			timeout -k 2 "$_secs" "$launcher" "$_wav" \
-			>"$_log" 2>&1 || _rc=$?
+	if command -v xvfb-run >/dev/null 2>&1; then
+		(
+			unset WAYLAND_DISPLAY
+			ALSA_CONFIG_PATH=$_alsa_config \
+				timeout -k 2 "$((_secs + 10))" xvfb-run -a \
+				timeout -k 2 "$_secs" \
+				"$launcher" "$_wav" >"$_log" 2>&1
+		) || _rc=$?
+	elif [ -n "${DISPLAY:-}" ]; then
+		(
+			unset WAYLAND_DISPLAY
+			ALSA_CONFIG_PATH=$_alsa_config \
+				timeout -k 2 "$_secs" \
+				"$launcher" "$_wav" >"$_log" 2>&1
+		) || _rc=$?
 	else
-		not_ok "playback: no DISPLAY and xvfb-run is unavailable"
+		not_ok "playback: xvfb-run is unavailable and DISPLAY is unset"
 		return
 	fi
 	if [ "$_rc" -eq 124 ]; then
@@ -386,7 +409,8 @@ run_smoke()
 	SNAP_USER_COMMON=$tmp/home/common
 	SNAP_USER_DATA=$tmp/home/data
 	SNAP_REAL_HOME=$tmp/home/real
-	export HOME TMPDIR XDG_RUNTIME_DIR XMMS_USER_DIR
+	GTK_A11Y=${GTK_A11Y:-none}
+	export HOME TMPDIR XDG_RUNTIME_DIR XMMS_USER_DIR GTK_A11Y
 	export SNAP SNAP_USER_COMMON SNAP_USER_DATA SNAP_REAL_HOME
 	unset XMMS_SOCKET_ABSTRACT XMMS_PLUGIN_DIR XMMS_DATA_DIR \
 		XMMS_LOCALE_DIR 2>/dev/null || :

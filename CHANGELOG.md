@@ -66,6 +66,13 @@ for XMMS Classic.
   staged-removal checks with the report saved under `dist/reports/`.
   Existing `make snap` and `make check-snap` targets keep using
   `snap-artifacts/`.
+- `just package deb` builds the runtime and development DEBs through
+  `tools/build-deb.sh`, preserving Ubuntu 24.04 amd64 multiarch paths. The
+  helper runs in the pinned Ubuntu 24.04 CI image outside that environment,
+  installs both packages into an isolated `dpkg` root, smoke tests playback,
+  discovery, and helpers headless under Xvfb with a null ALSA default output,
+  builds an SDK fixture against the installed development files, and verifies
+  removal.
 
 ## [0.1.10] - 2026-12-21
 

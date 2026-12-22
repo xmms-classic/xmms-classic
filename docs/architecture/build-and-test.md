@@ -397,7 +397,7 @@ flowchart LR
 | `tools/package-smoke.sh` | Shared staged-package smoke checks for playback, discovery, helpers, and removal; used by package verification and fixture tests |
 | `docs/PACKAGING.md` | Packaging commands, artifact layout, prerequisites, and smoke check interface |
 | `tools/source-archive.sh` | Builds and verifies the source archive offline, invoked via `just dist` and `make dist-verify` |
-| `tools/build-deb.sh` | Helper invoked via `make deb` |
+| `tools/build-deb.sh` | Builds and verifies the runtime and development DEBs from a source archive, invoked via `make deb` and `just package deb` |
 | `tools/build-appimage.sh` | Builds the self-contained Ubuntu 24.04 amd64 AppImage from the source archive, invoked via `make appimage` |
 | `tools/check-appimage.sh` | Gates the AppImage payload, relocatable path overrides, conditional PulseAudio ALSA routing, staged `unzip`, and `AppRun --version`, invoked via `make check-appimage` |
 | `libxmms/xmms_paths.h` | Runtime `XMMS_PLUGIN_DIR`, `XMMS_DATA_DIR`, and `XMMS_LOCALE_DIR` overrides used by packaged builds such as the AppImage, plus build-tree vis host plugin asset resolution |
@@ -411,12 +411,14 @@ flowchart LR
 The shared packaging commands provide `just package deb|appimage|snap|all`,
 check tools per format without installing anything, collect outputs under
 ignored `dist/` subdirectories with separate `checksums/` and `reports/`
-directories, and restrict `just package-clean` to generated outputs. The
-AppImage and Snap recipes are wired into `dist/appimage` and `dist/snap`; the
-Debian recipe remains reserved until its change lands. Existing `make deb`,
-`make appimage`, `make check-appimage`, `make snap`, and `make check-snap`
-targets remain available. See [PACKAGING.md](../PACKAGING.md) for the layout
-and the shared `tools/package-smoke.sh` checks.
+directories, and restrict `just package-clean` to generated outputs. All three
+format recipes are wired into `dist/deb`, `dist/appimage`, and `dist/snap`;
+existing `make deb`, `make appimage`, `make check-appimage`, `make snap`, and
+`make check-snap` targets remain available. The Debian recipe keeps the Ubuntu
+24.04 amd64 multiarch paths, installs both packages in an isolated root, runs
+the shared staged smoke checks and an SDK fixture build, and verifies removal.
+See [PACKAGING.md](../PACKAGING.md) for the layout and the shared
+`tools/package-smoke.sh` checks.
 
 Debian packages are a **distribution** concern; runtime architecture does not
 change when installed from deb vs `make install`. The AppImage build configures
