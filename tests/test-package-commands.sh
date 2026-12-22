@@ -111,6 +111,18 @@ require_text tools/package-smoke.sh 'check_helpers' \
 	'shares the helper smoke check'
 require_text tools/package-smoke.sh 'run_removal' \
 	'shares the removal smoke check'
+require_text tools/package-smoke.sh 'write_wsz_fixture' \
+	'generates the shared zipped skin fixture'
+require_text tools/package-smoke.sh 'check_skin' \
+	'shares the skin smoke check'
+require_text tools/package.sh 'package_appimage' \
+	'wires the AppImage recipe into the shared command'
+require_text tools/package.sh 'tools/check-appimage.sh' \
+	'runs the AppImage checker from the recipe'
+require_text tools/package.sh 'appimage-SHA256SUMS' \
+	'writes the AppImage checksum'
+require_text tools/package.sh 'appimage-report.txt' \
+	'saves the AppImage checker report'
 require_text tests/Makefile 'test-package-commands:' \
 	'registers the packaging command contract test with Autotools'
 require_text tests/Makefile 'test-package-commands' \
@@ -197,11 +209,11 @@ fi
 appimage_missing=$dir/appimage-missing
 make_restricted_bin "$appimage_missing"
 add_install_stubs "$appimage_missing"
-for tool in file ldd make pkg-config sha256sum tar curl; do
+for tool in file ldd make pkg-config sha256sum tar curl xvfb-run; do
 	stub_tool "$appimage_missing" "$tool"
 done
 rc=0
-out=$(PATH="$appimage_missing" XMMS_APPIMAGE_IN_CONTAINER=1 \
+out=$(env -u DISPLAY PATH="$appimage_missing" XMMS_APPIMAGE_IN_CONTAINER=1 \
 	XMMS_PACKAGE_ROOT="$fixture_repo" \
 	/bin/sh "$tools/package.sh" check appimage 2>&1) || rc=$?
 if [ "$rc" -ne 0 ] &&
@@ -212,6 +224,27 @@ if [ "$rc" -ne 0 ] &&
 	ok "missing appimage tool reports actionable diagnostics without installing"
 else
 	not_ok "missing appimage tool reports actionable diagnostics without installing (rc $rc)"
+	printf '%s\n' "$out" >&2
+fi
+
+appimage_no_display=$dir/appimage-no-display
+make_restricted_bin "$appimage_no_display"
+add_install_stubs "$appimage_no_display"
+for tool in file ldd make pkg-config sha256sum tar curl unzip; do
+	stub_tool "$appimage_no_display" "$tool"
+done
+rc=0
+out=$(env -u DISPLAY PATH="$appimage_no_display" XMMS_APPIMAGE_IN_CONTAINER=1 \
+	XMMS_PACKAGE_ROOT="$fixture_repo" \
+	/bin/sh "$tools/package.sh" check appimage 2>&1) || rc=$?
+if [ "$rc" -ne 0 ] &&
+	printf '%s\n' "$out" | grep -q 'missing required tools for appimage: xvfb-run' &&
+	printf '%s\n' "$out" | grep -q 'sudo apt install xvfb' &&
+	printf '%s\n' "$out" | grep -q 'nothing was installed' &&
+	[ ! -s "$install_log" ]; then
+	ok "missing xvfb-run without DISPLAY reports actionable diagnostics"
+else
+	not_ok "missing xvfb-run without DISPLAY reports actionable diagnostics (rc $rc)"
 	printf '%s\n' "$out" >&2
 fi
 
@@ -259,6 +292,73 @@ if [ "$rc" -ne 0 ] &&
 	ok "reserved format recipe fails clearly after tool checks"
 else
 	not_ok "reserved format recipe fails clearly after tool checks (rc $rc)"
+	printf '%s\n' "$out" >&2
+fi
+
+appimage_ready=$dir/appimage-ready
+make_restricted_bin "$appimage_ready"
+add_install_stubs "$appimage_ready"
+for tool in file ldd make pkg-config tar unzip curl xvfb-run; do
+	stub_tool "$appimage_ready" "$tool"
+done
+for tool in cat dirname mktemp sed sha256sum tr; do
+	ln -s "$(command -v "$tool")" "$appimage_ready/$tool"
+done
+for tool in mkdir rm; do
+	ln -sf "$(command -v "$tool")" "$appimage_ready/$tool"
+done
+
+appimage_repo=$dir/appimage-repo
+version=$(sed -n '1p' "$srcdir/VERSION")
+mkdir -p "$appimage_repo/tools"
+cp "$srcdir/VERSION" "$appimage_repo/VERSION"
+ln -s "$tools/package.sh" "$appimage_repo/tools/package.sh"
+cat > "$appimage_repo/tools/source-archive.sh" <<'EOF'
+#!/bin/sh
+set -eu
+[ "$1" = create ]
+mkdir -p "$(dirname "$2")"
+printf 'archive\n' > "$2"
+EOF
+cat > "$appimage_repo/tools/build-appimage.sh" <<'EOF'
+#!/bin/sh
+set -eu
+version=$1
+archive=$2
+output=$3
+[ -f "$archive" ]
+mkdir -p "$output"
+printf 'appimage\n' > "$output/xmms-classic_${version}_amd64.AppImage"
+EOF
+cat > "$appimage_repo/tools/check-appimage.sh" <<'EOF'
+#!/bin/sh
+set -eu
+root=$1
+dir=$2
+version=$(sed -n '1p' "$root/VERSION")
+[ -f "$dir/xmms-classic_${version}_amd64.AppImage" ]
+printf 'ok - appimage fixture check\n'
+EOF
+chmod +x "$appimage_repo/tools/source-archive.sh" \
+	"$appimage_repo/tools/build-appimage.sh" \
+	"$appimage_repo/tools/check-appimage.sh"
+
+rc=0
+out=$(env -u DISPLAY PATH="$appimage_ready" XMMS_APPIMAGE_IN_CONTAINER=1 \
+	XMMS_PACKAGE_ROOT="$appimage_repo" \
+	/bin/sh "$tools/package.sh" package appimage 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] &&
+	[ -f "$appimage_repo/dist/appimage/xmms-classic_${version}_amd64.AppImage" ] &&
+	[ -f "$appimage_repo/dist/checksums/appimage-SHA256SUMS" ] &&
+	(cd "$appimage_repo/dist/appimage" &&
+		sha256sum --check ../checksums/appimage-SHA256SUMS >/dev/null) &&
+	[ -f "$appimage_repo/dist/reports/appimage-report.txt" ] &&
+	grep -q 'ok - appimage fixture check' \
+		"$appimage_repo/dist/reports/appimage-report.txt" &&
+	printf '%s\n' "$out" | grep -q 'ok - appimage fixture check'; then
+	ok "AppImage recipe creates the artifact, checksum, and report"
+else
+	not_ok "AppImage recipe creates the artifact, checksum, and report (rc $rc)"
 	printf '%s\n' "$out" >&2
 fi
 
@@ -353,12 +453,18 @@ done
 : > "$stage/usr/lib/x86_64-linux-gnu/libxmms.so.1.0.0"
 : > "$stage/usr/share/xmms/coverviewerxp/empty_cover.jpg"
 : > "$stage/usr/share/locale/fi/LC_MESSAGES/xmms.mo"
+if command -v unzip >/dev/null 2>&1; then
+	ln -s "$(command -v unzip)" "$stage/usr/bin/unzip"
+fi
 cat > "$stage/usr/bin/xmms-classic" <<'EOF'
 #!/bin/sh
 case ${1:-} in
 	--version) printf 'xmms-classic 0.1.0\n' ;;
 	-h|--help) printf 'usage\n' ;;
-	*) sleep 30 ;;
+	*)
+		printf 'read_bmp(): Error in BMP file: wrong type\n' >&2
+		sleep 30
+		;;
 esac
 EOF
 cat > "$stage/usr/bin/wmxmms" <<'EOF'
@@ -393,14 +499,15 @@ chmod +x "$stage/usr/bin/xmms-classic" "$stage/usr/bin/wmxmms" \
 rc=0
 out=$(DISPLAY=:fixture XMMS_SMOKE_PLAYBACK_SECS=1 \
 	/bin/sh "$tools/package-smoke.sh" --version 0.1.0 \
-	--checks playback,discovery,helpers "$stage" 2>&1) || rc=$?
+	--checks playback,discovery,helpers,skin "$stage" 2>&1) || rc=$?
 if [ "$rc" -eq 0 ] &&
 	printf '%s\n' "$out" | grep -q 'ok - playback: staged launcher accepted the WAV fixture' &&
+	printf '%s\n' "$out" | grep -q 'ok - skin: zipped .wsz skin extracted and loaded' &&
 	printf '%s\n' "$out" | grep -q 'ok - discovery: staged plugins, library, data, and locale layout resolved' &&
 	printf '%s\n' "$out" | grep -q 'ok - helpers: staged binaries launch and report version 0.1.0'; then
-	ok "staged fixture runs the shared playback, discovery, and helper smoke checks"
+	ok "staged fixture runs the shared playback, skin, discovery, and helper smoke checks"
 else
-	not_ok "staged fixture runs the shared playback, discovery, and helper smoke checks (rc $rc)"
+	not_ok "staged fixture runs the shared playback, skin, discovery, and helper smoke checks (rc $rc)"
 	printf '%s\n' "$out" >&2
 fi
 
