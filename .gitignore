@@ -20,6 +20,9 @@ autom4te.cache/
 # Meson build directories (out of tree, one per profile)
 /build/
 
+# Local clangd configuration written by `just clangd`
+/.clangd
+
 # Generated localization and configuration headers
 /po/Makefile.in
 /po/POTFILES

@@ -1,11 +1,13 @@
 #!/bin/sh
 # Contract tests for the optional Just developer commands
-# (xmms-classic-9bj.6.1): static Justfile/helper wiring, doctor
-# required/optional reporting, profile setup/build/run, shared scheduler
-# serialization, per-worktree locking, ccache configuration and cleanup
-# isolation. Doctor scenarios use only shell-builtin utilities plus stubs,
-# so they run in the pinned CI image. Dynamic just scenarios are reported
-# as skipped there because the image has no just, meson, ninja or git.
+# (xmms-classic-9bj.6.1 and 9bj.6.2): static Justfile/helper wiring, doctor
+# required/optional reporting, profile setup/build/run, tests, bench-build,
+# debugger targets, clangd exposure, isolated gtk-mcp builds, shared
+# scheduler serialization, per-worktree locking, ccache configuration and
+# cleanup isolation. Doctor scenarios use only shell-builtin utilities plus
+# stubs, so they run in the pinned CI image. Dynamic just scenarios are
+# reported as skipped there because the image has no just, meson, ninja or
+# git; debugger and clangd assertions use stubs, not host installations.
 #
 # Run from make check or directly: tests/test-dev-just.sh <top_srcdir>
 set -eu
@@ -62,6 +64,17 @@ require_text Justfile 'build profile="debug":' 'exposes build in the Justfile'
 require_text Justfile 'run *args:' 'exposes run in the Justfile'
 require_text Justfile 'clean profile="debug":' 'exposes clean in the Justfile'
 require_text Justfile 'distclean:' 'exposes distclean in the Justfile'
+require_text Justfile 'test *tests:' 'exposes test in the Justfile'
+require_text Justfile 'test-suite suite:' 'exposes test-suite in the Justfile'
+require_text Justfile 'smoke:' 'exposes smoke in the Justfile'
+require_text Justfile 'bench-build *args:' 'exposes bench-build in the Justfile'
+require_text Justfile 'debug *args:' 'exposes debug in the Justfile'
+require_text Justfile 'debug-prefs *args:' 'exposes debug-prefs in the Justfile'
+require_text Justfile 'debug-vis *args:' 'exposes debug-vis in the Justfile'
+require_text Justfile 'debug-test name *args:' 'exposes debug-test in the Justfile'
+require_text Justfile 'clangd profile="debug":' 'exposes clangd in the Justfile'
+require_text Justfile 'setup-mcp:' 'exposes setup-mcp in the Justfile'
+require_text Justfile 'run-mcp *args:' 'exposes run-mcp in the Justfile'
 require_text Justfile '@just --list' 'lists commands when just runs without arguments'
 
 require_text tools/dev-just.sh 'dev-scheduler.sh' \
@@ -80,10 +93,44 @@ require_text tools/dev-just.sh 'XMMS_USER_DIR=' \
 	'launches the player with the worktree user directory'
 require_text tools/dev-just.sh 'XMMS_SOCKET_ABSTRACT' \
 	'clears the abstract control socket flag for launches'
+require_text tools/dev-just.sh 'meson test -C' \
+	'runs tests through the Meson test runner'
+require_text tools/dev-just.sh '--no-rebuild' \
+	'keeps Meson test runs from rebuilding outside the bounded build'
+require_text tools/dev-just.sh 'unit|integration|plugins|audio|ui|pixel|smoke|packaging|portability' \
+	'validates canonical test suites'
+require_text tools/dev-just.sh 'bench-build.py' \
+	'reuses the existing bench-build.py tool'
+require_text tools/dev-just.sh 'XMMS_DEBUGGER' \
+	'selects the debugger and reports a missing one'
+require_text tools/dev-just.sh '--args' \
+	'launches GDB with target arguments'
+require_text tools/dev-just.sh 'shell-backed' \
+	'rejects shell-only tests for debug-test'
+require_text tools/dev-just.sh 'CompilationDatabase' \
+	'exposes a relative clangd compilation database'
+require_text tools/dev-just.sh 'gtk-mcp-agent' \
+	'detects gtk-mcp via pkg-config or prefix paths'
+require_text tools/dev-just.sh 'libgtk_mcp_agent_capi' \
+	'verifies the gtk-mcp agent library'
+require_text tools/dev-just.sh 'LD_LIBRARY_PATH' \
+	'sets the gtk-mcp runtime library path for run-mcp'
+require_text tools/dev-just.sh 'nothing was installed' \
+	'reports missing gtk-mcp without installing anything'
 require_text tools/dev-meson.sh 'debug release debugoptimized asan ubsan coverage ci' \
 	'supports the documented Meson build profiles'
 require_text tools/dev-meson.sh 'CCACHE_BASEDIR' \
 	'sets the shared ccache basedir'
+require_text tools/dev-meson.sh 'HAVE_GTK_MCP' \
+	'rejects an MCP-enabled normal profile build directory'
+require_text tools/dev-meson.sh '-Dgtk-mcp=disabled' \
+	'explicitly disables gtk-mcp in normal profiles'
+require_text tools/dev-meson.sh 'setup-mcp' \
+	'configures the isolated gtk-mcp build'
+require_text tools/dev-meson.sh 'build-mcp' \
+	'builds the isolated gtk-mcp build'
+require_text .gitignore '/.clangd' \
+	'ignores the local clangd configuration'
 require_text tools/dev-doctor.sh '1.3.2' \
 	'requires Meson 1.3.2 or newer'
 require_text tools/dev-doctor.sh 'sudo apt install' \
@@ -226,6 +273,22 @@ if [ "$have_just" -eq 0 ]; then
 	ok "just build uses shared ccache when installed and uncached otherwise (skipped: just or required host tools not available)"
 	ok "concurrent just builds serialize on the shared native slot (skipped: just or required host tools not available)"
 	ok "concurrent just builds on one worktree wait for the build lock (skipped: just or required host tools not available)"
+	ok "just test builds and runs focused tests (skipped: just or required host tools not available)"
+	ok "just test supports multiple test names and smoke default (skipped: just or required host tools not available)"
+	ok "just test-suite runs canonical suites and rejects unknown ones (skipped: just or required host tools not available)"
+	ok "just smoke runs the canonical smoke suite (skipped: just or required host tools not available)"
+	ok "XMMS_PROFILE selects the test profile (skipped: just or required host tools not available)"
+	ok "just bench-build runs bench-build.py with defaults and extra arguments (skipped: just or required host tools not available)"
+	ok "just debug launches the player under gdb with profile env after building (skipped: just or required host tools not available)"
+	ok "just debug-prefs and debug-vis launch their targets (skipped: just or required host tools not available)"
+	ok "just debug-test runs compiled tests from build/<profile>/tests (skipped: just or required host tools not available)"
+	ok "just debug-test rejects shell-only tests (skipped: just or required host tools not available)"
+	ok "just debug supports lldb and rejects a missing debugger (skipped: just or required host tools not available)"
+	ok "just clangd writes a gitignored relative .clangd config (skipped: just or required host tools not available)"
+	ok "just setup-mcp detects a prefix and configures isolated build/mcp (skipped: just or required host tools not available)"
+	ok "just run-mcp builds build/mcp and sets the gtk-mcp runtime path (skipped: just or required host tools not available)"
+	ok "just setup-mcp fails actionably when gtk-mcp is unavailable (skipped: just or required host tools not available)"
+	ok "normal profiles disable gtk-mcp and reject MCP-enabled directories (skipped: just or required host tools not available)"
 else
 	fakebin=$dir/fakebin
 	ccache_bin=$dir/ccache-bin
@@ -252,13 +315,27 @@ case ${1:-} in
 			--reconfigure) shift ;;
 		esac
 		bdir=$1
-		mkdir -p "$bdir/xmms"
+		mcp=0
+		for a in "$@"; do
+			case $a in
+				-Dgtk-mcp=enabled) mcp=1 ;;
+			esac
+		done
+		mkdir -p "$bdir/xmms" "$bdir/prefs" "$bdir/vis" "$bdir/tests"
 		: > "$bdir/build.ninja"
+		printf '[]\n' > "$bdir/compile_commands.json"
+		if [ "$mcp" -eq 1 ]; then
+			printf '#define HAVE_GTK_MCP 1\n' > "$bdir/config.h"
+		else
+			printf '/* #undef HAVE_GTK_MCP */\n' > "$bdir/config.h"
+		fi
 		cat > "$bdir/xmms/xmms-classic" <<'PLAYER'
 #!/bin/sh
 printf 'args=%s\n' "$*"
 printf 'XMMS_USER_DIR=%s\n' "${XMMS_USER_DIR:-}"
 printf 'TMPDIR=%s\n' "${TMPDIR:-}"
+printf 'LD_LIBRARY_PATH=%s\n' "${LD_LIBRARY_PATH:-}"
+printf 'cwd=%s\n' "$PWD"
 if [ "${XMMS_SOCKET_ABSTRACT+x}" = x ]; then
 	printf 'XMMS_SOCKET_ABSTRACT=%s\n' "$XMMS_SOCKET_ABSTRACT"
 else
@@ -271,7 +348,11 @@ else
 fi
 exit 0
 PLAYER
-		chmod +x "$bdir/xmms/xmms-classic"
+		cp "$bdir/xmms/xmms-classic" "$bdir/prefs/xmms-prefs"
+		cp "$bdir/xmms/xmms-classic" "$bdir/vis/xmms-vis"
+		cp "$bdir/xmms/xmms-classic" "$bdir/tests/test-xentry"
+		chmod +x "$bdir/xmms/xmms-classic" "$bdir/prefs/xmms-prefs" \
+			"$bdir/vis/xmms-vis" "$bdir/tests/test-xentry"
 		;;
 	compile)
 		clean=0
@@ -292,7 +373,50 @@ PLAYER
 			fi
 		fi
 		;;
+	test)
+		printf 'Meson test summary (stub)\n'
+		;;
 esac
+exit 0
+EOF
+	cat > "$fakebin/gdb" <<'EOF'
+#!/bin/sh
+printf 'debugger=gdb\n'
+for a in "$@"; do printf 'debugger-arg=%s\n' "$a"; done
+printf 'cwd=%s\n' "$PWD"
+printf 'XMMS_USER_DIR=%s\n' "${XMMS_USER_DIR:-}"
+printf 'TMPDIR=%s\n' "${TMPDIR:-}"
+printf 'LD_LIBRARY_PATH=%s\n' "${LD_LIBRARY_PATH:-}"
+if [ "${XMMS_SOCKET_ABSTRACT+x}" = x ]; then
+	printf 'XMMS_SOCKET_ABSTRACT=%s\n' "$XMMS_SOCKET_ABSTRACT"
+else
+	printf 'XMMS_SOCKET_ABSTRACT=unset\n'
+fi
+if [ -e "${XMMS_SCHED_DIR:-/nonexistent}/native.holder" ]; then
+	printf 'slot=held\n'
+else
+	printf 'slot=released\n'
+fi
+exit 0
+EOF
+	sed 's/debugger=gdb/debugger=lldb/' "$fakebin/gdb" > "$fakebin/lldb"
+	cat > "$fakebin/python3" <<'EOF'
+#!/bin/sh
+{
+	printf 'python3'
+	for a in "$@"; do printf ' %s' "$a"; done
+	printf '\n'
+} >> "$STUB_LOG"
+out=
+prev=
+for a in "$@"; do
+	if [ "$prev" = --out ]; then out=$a; fi
+	prev=$a
+done
+if [ -n "$out" ]; then
+	mkdir -p "${out%/*}"
+	printf '{}\n' > "$out"
+fi
 exit 0
 EOF
 	cp "$fakebin/meson" "$fakebin/ninja" "$ccache_bin/"
@@ -300,7 +424,8 @@ EOF
 #!/bin/sh
 exec "$@"
 EOF
-	chmod +x "$fakebin/meson" "$fakebin/ninja" \
+	chmod +x "$fakebin/meson" "$fakebin/ninja" "$fakebin/gdb" \
+		"$fakebin/lldb" "$fakebin/python3" \
 		"$ccache_bin/meson" "$ccache_bin/ninja" "$ccache_bin/ccache"
 
 	# Helpers copy the Justfile and symlink the source tools into throwaway
@@ -311,7 +436,9 @@ EOF
 		mkdir -p "$_repo"
 		git init -q -b main "$_repo"
 		cp "$srcdir/Justfile" "$_repo/Justfile"
+		cp "$srcdir/.gitignore" "$_repo/.gitignore"
 		ln -s "$tools" "$_repo/tools"
+		ln -s "$srcdir/tests" "$_repo/tests"
 	}
 
 	STUB_LOG=$dir/stub.log
@@ -503,10 +630,12 @@ EOF
 	fi
 
 	# just distclean removes only known profile directories.
-	mkdir -p "$repo_a/build/ci" "$repo_a/build/ubsan" "$repo_a/build/asan"
+	mkdir -p "$repo_a/build/ci" "$repo_a/build/ubsan" "$repo_a/build/asan" \
+		"$repo_a/build/mcp"
 	printf 'x\n' > "$repo_a/build/ci/marker"
 	printf 'x\n' > "$repo_a/build/ubsan/marker"
 	printf 'x\n' > "$repo_a/build/asan/marker"
+	printf 'x\n' > "$repo_a/build/mcp/marker"
 	printf 'cache\n' > "$cache_a/marker"
 	rc=0
 	run_just_in "$repo_a" "$fakebin" "$data_a" "$cache_a" "$sched_a" \
@@ -517,6 +646,7 @@ EOF
 		[ ! -e "$repo_a/build/ci" ] &&
 		[ ! -e "$repo_a/build/ubsan" ] &&
 		[ ! -e "$repo_a/build/asan" ] &&
+		[ ! -e "$repo_a/build/mcp" ] &&
 		[ -f "$repo_a/build/custom/keep.txt" ] &&
 		[ -f "$repo_a/build/unrelated.txt" ] &&
 		[ -f "$data_a/xmms-classic/worktree-profiles/$profile_id/user/settings.ini" ] &&
@@ -649,6 +779,283 @@ EOF
 		fi
 	else
 		not_ok "concurrent just builds on one worktree wait for the build lock (missing lock file)"
+	fi
+
+	# --- tests, suites, smoke and profile selection ---------------------
+	repo_t=$dir/repo-t
+	make_repo "$repo_t"
+	data_t=$dir/data-t
+	cache_t=$dir/cache-t
+	sched_t=$dir/sched-t
+	: > "$STUB_LOG"
+	rc=0
+	out=$(run_just_in "$repo_t" "$fakebin" "$data_t" "$cache_t" "$sched_t" \
+		test test-xentry 2>&1) || rc=$?
+	if [ "$rc" -eq 0 ] &&
+		grep -q '^meson setup .*build/debug .* -Dgtk-mcp=disabled --buildtype=debug$' "$STUB_LOG" &&
+		grep -q '^meson compile -C .*build/debug -j 6$' "$STUB_LOG" &&
+		grep -q '^meson test -C .*build/debug --no-rebuild --print-errorlogs test-xentry$' "$STUB_LOG" &&
+		printf '%s\n' "$out" | grep -q 'Meson test summary (stub)'; then
+		ok "just test builds and runs focused tests"
+	else
+		not_ok "just test builds and runs focused tests (rc $rc)"
+	fi
+
+	: > "$STUB_LOG"
+	rc=0
+	out=$(run_just_in "$repo_t" "$fakebin" "$data_t" "$cache_t" "$sched_t" \
+		test test-xentry test-eq-state 2>&1) || rc=$?
+	rc_noargs=0
+	out_noargs=$(run_just_in "$repo_t" "$fakebin" "$data_t" "$cache_t" \
+		"$sched_t" test 2>&1) || rc_noargs=$?
+	if [ "$rc" -eq 0 ] && [ "$rc_noargs" -eq 0 ] &&
+		grep -q -- '^meson test -C .*build/debug --no-rebuild --print-errorlogs test-xentry test-eq-state$' "$STUB_LOG" &&
+		grep -q -- '^meson test -C .*build/debug --no-rebuild --print-errorlogs --suite smoke$' "$STUB_LOG" &&
+		printf '%s\n' "$out_noargs" | grep -q 'no test names given'; then
+		ok "just test supports multiple test names and smoke default"
+	else
+		not_ok "just test supports multiple test names and smoke default (rc $rc/$rc_noargs)"
+	fi
+
+	: > "$STUB_LOG"
+	rc=0
+	out=$(run_just_in "$repo_t" "$fakebin" "$data_t" "$cache_t" "$sched_t" \
+		test-suite unit 2>&1) || rc=$?
+	rc_bad=0
+	out_bad=$(run_just_in "$repo_t" "$fakebin" "$data_t" "$cache_t" \
+		"$sched_t" test-suite bogus-suite 2>&1) || rc_bad=$?
+	if [ "$rc" -eq 0 ] && [ "$rc_bad" -ne 0 ] &&
+		grep -q -- '^meson test -C .*build/debug --no-rebuild --print-errorlogs --suite unit$' "$STUB_LOG" &&
+		printf '%s\n' "$out_bad" | grep -q "unknown test suite 'bogus-suite'" &&
+		! printf '%s\n' "$out_bad" | grep -q 'meson test'; then
+		ok "just test-suite runs canonical suites and rejects unknown ones"
+	else
+		not_ok "just test-suite runs canonical suites and rejects unknown ones (rc $rc/$rc_bad)"
+	fi
+
+	: > "$STUB_LOG"
+	rc=0
+	out=$(run_just_in "$repo_t" "$fakebin" "$data_t" "$cache_t" "$sched_t" \
+		smoke 2>&1) || rc=$?
+	if [ "$rc" -eq 0 ] &&
+		grep -q -- '^meson test -C .*build/debug --no-rebuild --print-errorlogs --suite smoke$' "$STUB_LOG"; then
+		ok "just smoke runs the canonical smoke suite"
+	else
+		not_ok "just smoke runs the canonical smoke suite (rc $rc)"
+	fi
+
+	: > "$STUB_LOG"
+	export XMMS_PROFILE=release
+	rc=0
+	out=$(run_just_in "$repo_t" "$fakebin" "$data_t" "$cache_t" "$sched_t" \
+		test test-xentry 2>&1) || rc=$?
+	unset XMMS_PROFILE
+	if [ "$rc" -eq 0 ] &&
+		grep -q '^meson setup .*build/release .* -Dgtk-mcp=disabled --buildtype=release$' "$STUB_LOG" &&
+		grep -q '^meson test -C .*build/release --no-rebuild --print-errorlogs test-xentry$' "$STUB_LOG"; then
+		ok "XMMS_PROFILE selects the test profile"
+	else
+		not_ok "XMMS_PROFILE selects the test profile (rc $rc)"
+	fi
+
+	# --- bench-build wrapper --------------------------------------------
+	: > "$STUB_LOG"
+	rc=0
+	out=$(run_just_in "$repo_t" "$fakebin" "$data_t" "$cache_t" "$sched_t" \
+		bench-build 2>&1) || rc=$?
+	rc_extra=0
+	out_extra=$(run_just_in "$repo_t" "$fakebin" "$data_t" "$cache_t" \
+		"$sched_t" bench-build --native-reps 2 --keep 2>&1) || rc_extra=$?
+	if [ "$rc" -eq 0 ] && [ "$rc_extra" -eq 0 ] &&
+		[ -f "$repo_t/build/bench-build/results.json" ] &&
+		grep -q 'python3 .*bench-build.py --out .*build/bench-build/results.json --sections metadata,native --configs default --native-reps 1 --jobs 6$' "$STUB_LOG" &&
+		grep -q 'python3 .*bench-build.py --out .*build/bench-build/results.json --sections metadata,native --configs default --native-reps 1 --jobs 6 --native-reps 2 --keep$' "$STUB_LOG" &&
+		printf '%s\n' "$out" | grep -q 'bench-build finished'; then
+		ok "just bench-build runs bench-build.py with defaults and extra arguments"
+	else
+		not_ok "just bench-build runs bench-build.py with defaults and extra arguments (rc $rc/$rc_extra)"
+	fi
+
+	# --- debugger recipes -----------------------------------------------
+	profile_t=
+	for d in "$data_t"/xmms-classic/worktree-profiles/*; do
+		if [ -d "$d" ]; then
+			profile_t=${d##*/}
+		fi
+	done
+	: > "$STUB_LOG"
+	export XMMS_SOCKET_ABSTRACT=1
+	rc=0
+	out=$(run_just_in "$repo_t" "$fakebin" "$data_t" "$cache_t" "$sched_t" \
+		debug debug --version 'two words' 2>&1) || rc=$?
+	unset XMMS_SOCKET_ABSTRACT
+	if [ "$rc" -eq 0 ] &&
+		grep -q '^meson compile -C .*build/debug -j 6$' "$STUB_LOG" &&
+		printf '%s\n' "$out" | grep -q '^debugger=gdb$' &&
+		printf '%s\n' "$out" | grep -q '^debugger-arg=--args$' &&
+		printf '%s\n' "$out" | grep -q "^debugger-arg=$repo_t/build/debug/xmms/xmms-classic$" &&
+		printf '%s\n' "$out" | grep -q '^debugger-arg=--version$' &&
+		printf '%s\n' "$out" | grep -q '^debugger-arg=two words$' &&
+		printf '%s\n' "$out" | grep -q "^XMMS_USER_DIR=$data_t/xmms-classic/worktree-profiles/$profile_t/user$" &&
+		printf '%s\n' "$out" | grep -q "^TMPDIR=$data_t/xmms-classic/worktree-profiles/$profile_t/tmp$" &&
+		printf '%s\n' "$out" | grep -q '^XMMS_SOCKET_ABSTRACT=unset$' &&
+		printf '%s\n' "$out" | grep -q '^slot=released$'; then
+		ok "just debug launches the player under gdb with profile env after building"
+	else
+		not_ok "just debug launches the player under gdb with profile env after building (rc $rc)"
+	fi
+
+	rc_prefs=0
+	out_prefs=$(run_just_in "$repo_t" "$fakebin" "$data_t" "$cache_t" \
+		"$sched_t" debug-prefs release 2>&1) || rc_prefs=$?
+	rc_vis=0
+	out_vis=$(run_just_in "$repo_t" "$fakebin" "$data_t" "$cache_t" \
+		"$sched_t" debug-vis debug 2>&1) || rc_vis=$?
+	if [ "$rc_prefs" -eq 0 ] && [ "$rc_vis" -eq 0 ] &&
+		printf '%s\n' "$out_prefs" | grep -q "^debugger-arg=$repo_t/build/release/prefs/xmms-prefs$" &&
+		printf '%s\n' "$out_vis" | grep -q "^debugger-arg=$repo_t/build/debug/vis/xmms-vis$"; then
+		ok "just debug-prefs and debug-vis launch their targets"
+	else
+		not_ok "just debug-prefs and debug-vis launch their targets (rc $rc_prefs/$rc_vis)"
+	fi
+
+	: > "$STUB_LOG"
+	rc=0
+	out=$(run_just_in "$repo_t" "$fakebin" "$data_t" "$cache_t" "$sched_t" \
+		debug-test test-xentry one 'two words' 2>&1) || rc=$?
+	if [ "$rc" -eq 0 ] &&
+		grep -q '^meson compile -C .*build/debug -j 6$' "$STUB_LOG" &&
+		printf '%s\n' "$out" | grep -q "^debugger-arg=$repo_t/build/debug/tests/test-xentry$" &&
+		printf '%s\n' "$out" | grep -q '^debugger-arg=one$' &&
+		printf '%s\n' "$out" | grep -q '^debugger-arg=two words$' &&
+		printf '%s\n' "$out" | grep -q "^cwd=$repo_t/build/debug/tests$" &&
+		printf '%s\n' "$out" | grep -q '^slot=released$'; then
+		ok "just debug-test runs compiled tests from build/<profile>/tests"
+	else
+		not_ok "just debug-test runs compiled tests from build/<profile>/tests (rc $rc)"
+	fi
+
+	rc_shell=0
+	out_shell=$(run_just_in "$repo_t" "$fakebin" "$data_t" "$cache_t" \
+		"$sched_t" debug-test test-bare-launch 2>&1) || rc_shell=$?
+	if [ "$rc_shell" -ne 0 ] &&
+		printf '%s\n' "$out_shell" | grep -q 'shell-backed' &&
+		! printf '%s\n' "$out_shell" | grep -q '^debugger='; then
+		ok "just debug-test rejects shell-only tests"
+	else
+		not_ok "just debug-test rejects shell-only tests (rc $rc_shell)"
+	fi
+
+	export XMMS_DEBUGGER=lldb
+	rc=0
+	out=$(run_just_in "$repo_t" "$fakebin" "$data_t" "$cache_t" "$sched_t" \
+		debug debug --version 2>&1) || rc=$?
+	unset XMMS_DEBUGGER
+	export XMMS_DEBUGGER=definitely-not-a-debugger
+	rc_missing=0
+	out_missing=$(run_just_in "$repo_t" "$fakebin" "$data_t" "$cache_t" \
+		"$sched_t" debug debug 2>&1) || rc_missing=$?
+	unset XMMS_DEBUGGER
+	if [ "$rc" -eq 0 ] && [ "$rc_missing" -ne 0 ] &&
+		printf '%s\n' "$out" | grep -q '^debugger=lldb$' &&
+		printf '%s\n' "$out" | grep -q '^debugger-arg=--$' &&
+		! printf '%s\n' "$out" | grep -q '^debugger-arg=--args$' &&
+		printf '%s\n' "$out_missing" | grep -q 'was not found'; then
+		ok "just debug supports lldb and rejects a missing debugger"
+	else
+		not_ok "just debug supports lldb and rejects a missing debugger (rc $rc/$rc_missing)"
+	fi
+
+	# --- clangd database exposure ---------------------------------------
+	: > "$STUB_LOG"
+	rm -f "$repo_t/.clangd"
+	rc=0
+	out=$(run_just_in "$repo_t" "$fakebin" "$data_t" "$cache_t" "$sched_t" \
+		clangd debugoptimized 2>&1) || rc=$?
+	if [ "$rc" -eq 0 ] && [ -f "$repo_t/.clangd" ] &&
+		grep -q '^  CompilationDatabase: build/debugoptimized$' "$repo_t/.clangd" &&
+		! grep -q "$repo_t" "$repo_t/.clangd" &&
+		grep -q '^meson setup .*build/debugoptimized .* -Dgtk-mcp=disabled --buildtype=debugoptimized$' "$STUB_LOG" &&
+		git -C "$repo_t" check-ignore -q .clangd; then
+		ok "just clangd writes a gitignored relative .clangd config"
+	else
+		not_ok "just clangd writes a gitignored relative .clangd config (rc $rc)"
+	fi
+
+	# --- isolated gtk-mcp recipes and normal profile exclusion ----------
+	mcp_prefix=$dir/mcp-prefix
+	mkdir -p "$mcp_prefix/include" "$mcp_prefix/lib"
+	: > "$mcp_prefix/include/gtk-mcp-agent.h"
+	: > "$mcp_prefix/lib/libgtk_mcp_agent_capi.so"
+
+	export XMMS_GTK_MCP_PREFIX="$dir/missing-mcp"
+	rc=0
+	out=$(run_just_in "$repo_t" "$fakebin" "$data_t" "$cache_t" "$sched_t" \
+		setup-mcp 2>&1) || rc=$?
+	unset XMMS_GTK_MCP_PREFIX
+	if [ "$rc" -ne 0 ] &&
+		printf '%s\n' "$out" | grep -q 'missing include/gtk-mcp-agent.h' &&
+		printf '%s\n' "$out" | grep -q 'nothing was installed'; then
+		ok "just setup-mcp fails actionably when gtk-mcp is unavailable"
+	else
+		not_ok "just setup-mcp fails actionably when gtk-mcp is unavailable (rc $rc)"
+	fi
+
+	: > "$STUB_LOG"
+	export XMMS_GTK_MCP_PREFIX="$mcp_prefix"
+	rc=0
+	out=$(run_just_in "$repo_t" "$fakebin" "$data_t" "$cache_t" "$sched_t" \
+		setup-mcp 2>&1) || rc=$?
+	unset XMMS_GTK_MCP_PREFIX
+	if [ "$rc" -eq 0 ] &&
+		grep -q "^meson setup .*build/mcp .* --buildtype=debug -Dgtk-mcp=enabled -Dgtk-mcp-prefix=$mcp_prefix$" "$STUB_LOG" &&
+		[ -f "$repo_t/build/mcp/config.h" ] &&
+		grep -q '^#define HAVE_GTK_MCP 1' "$repo_t/build/mcp/config.h"; then
+		ok "just setup-mcp detects a prefix and configures isolated build/mcp"
+	else
+		not_ok "just setup-mcp detects a prefix and configures isolated build/mcp (rc $rc)"
+	fi
+
+	: > "$STUB_LOG"
+	export XMMS_GTK_MCP_PREFIX="$mcp_prefix"
+	export XMMS_SOCKET_ABSTRACT=1
+	rc=0
+	out=$(run_just_in "$repo_t" "$fakebin" "$data_t" "$cache_t" "$sched_t" \
+		run-mcp --version 'two words' 2>&1) || rc=$?
+	unset XMMS_GTK_MCP_PREFIX XMMS_SOCKET_ABSTRACT
+	if [ "$rc" -eq 0 ] &&
+		grep -q '^meson compile -C .*build/mcp -j 6$' "$STUB_LOG" &&
+		printf '%s\n' "$out" | grep -q '^args=--version two words$' &&
+		printf '%s\n' "$out" | grep -q "^LD_LIBRARY_PATH=$mcp_prefix/lib" &&
+		printf '%s\n' "$out" | grep -q "gtk-mcp runtime path: $mcp_prefix/lib)" &&
+		printf '%s\n' "$out" | grep -q '^slot=released$' &&
+		printf '%s\n' "$out" | grep -q "^XMMS_USER_DIR=$data_t/xmms-classic/worktree-profiles/$profile_t/user$"; then
+		ok "just run-mcp builds build/mcp and sets the gtk-mcp runtime path"
+	else
+		not_ok "just run-mcp builds build/mcp and sets the gtk-mcp runtime path (rc $rc)"
+	fi
+
+	: > "$STUB_LOG"
+	rc=0
+	out=$(run_just_in "$repo_t" "$fakebin" "$data_t" "$cache_t" "$sched_t" \
+		setup debug 2>&1) || rc=$?
+	if [ "$rc" -eq 0 ] &&
+		grep -q '^meson setup --reconfigure .*build/debug .* -Dgtk-mcp=disabled --buildtype=debug$' "$STUB_LOG" &&
+		! grep -q '^#define HAVE_GTK_MCP' "$repo_t/build/debug/config.h"; then
+		rc_mcp=0
+		printf '#define HAVE_GTK_MCP 1\n' > "$repo_t/build/debug/config.h"
+		: > "$STUB_LOG"
+		out_mcp=$(run_just_in "$repo_t" "$fakebin" "$data_t" "$cache_t" \
+			"$sched_t" build debug 2>&1) || rc_mcp=$?
+		if [ "$rc_mcp" -ne 0 ] &&
+			printf '%s\n' "$out_mcp" | grep -q 'configured with gtk-mcp enabled' &&
+			! grep -q '^meson compile' "$STUB_LOG"; then
+			ok "normal profiles disable gtk-mcp and reject MCP-enabled directories"
+		else
+			not_ok "normal profiles disable gtk-mcp and reject MCP-enabled directories (mcp rc $rc_mcp)"
+		fi
+	else
+		not_ok "normal profiles disable gtk-mcp and reject MCP-enabled directories (rc $rc)"
 	fi
 fi
 

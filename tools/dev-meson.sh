@@ -97,19 +97,31 @@ dev_meson_configure_ccache()
 	return 0
 }
 
+dev_meson_check_normal_profile()
+{
+	_dm_check_profile=$1
+	_dm_check_dir=$root/build/$_dm_check_profile
+	if [ -f "$_dm_check_dir/config.h" ] &&
+		grep -q '^#define HAVE_GTK_MCP' "$_dm_check_dir/config.h"; then
+		echo "dev-meson: build/$_dm_check_profile was configured with gtk-mcp enabled; normal profiles exclude gtk-mcp. Run 'just setup $_dm_check_profile' to reconfigure without it, or use 'just setup-mcp'/'just run-mcp' for the isolated build/mcp." >&2
+		return 2
+	fi
+	return 0
+}
+
 dev_meson_cmd_setup()
 {
 	_dm_profile=$1
 	dev_meson_require_profile "$_dm_profile" || return $?
 	_dm_dir=$root/build/$_dm_profile
 	case $_dm_profile in
-		debug) set -- --buildtype=debug ;;
-		release) set -- --buildtype=release ;;
-		debugoptimized) set -- --buildtype=debugoptimized ;;
-		asan) set -- --buildtype=debug -Db_sanitize=address ;;
-		ubsan) set -- --buildtype=debug -Db_sanitize=undefined ;;
-		coverage) set -- --buildtype=debugoptimized -Db_coverage=true ;;
-		ci) set -- --buildtype=debugoptimized ;;
+		debug) set -- -Dgtk-mcp=disabled --buildtype=debug ;;
+		release) set -- -Dgtk-mcp=disabled --buildtype=release ;;
+		debugoptimized) set -- -Dgtk-mcp=disabled --buildtype=debugoptimized ;;
+		asan) set -- -Dgtk-mcp=disabled --buildtype=debug -Db_sanitize=address ;;
+		ubsan) set -- -Dgtk-mcp=disabled --buildtype=debug -Db_sanitize=undefined ;;
+		coverage) set -- -Dgtk-mcp=disabled --buildtype=debugoptimized -Db_coverage=true ;;
+		ci) set -- -Dgtk-mcp=disabled --buildtype=debugoptimized ;;
 	esac
 	if [ -f "$_dm_dir/build.ninja" ] ||
 		[ -f "$_dm_dir/meson-private/build.dat" ]; then
@@ -125,6 +137,39 @@ dev_meson_cmd_setup()
 	return "$_dm_rc"
 }
 
+dev_meson_cmd_setup_mcp()
+{
+	_dm_mcp_prefix=${1:-}
+	_dm_dir=$root/build/mcp
+	if [ -f "$_dm_dir/build.ninja" ] ||
+		[ -f "$_dm_dir/meson-private/build.dat" ]; then
+		meson setup --reconfigure "$_dm_dir" "$root" \
+			--buildtype=debug -Dgtk-mcp=enabled \
+			"-Dgtk-mcp-prefix=$_dm_mcp_prefix"
+	else
+		meson setup "$_dm_dir" "$root" \
+			--buildtype=debug -Dgtk-mcp=enabled \
+			"-Dgtk-mcp-prefix=$_dm_mcp_prefix"
+	fi
+	_dm_rc=$?
+	if [ "$_dm_rc" -eq 0 ]; then
+		printf 'dev-meson: configured build/mcp (isolated gtk-mcp build)\n'
+	fi
+	return "$_dm_rc"
+}
+
+dev_meson_cmd_build_mcp()
+{
+	_dm_mcp_prefix=${1:-}
+	_dm_jobs=${2:-6}
+	_dm_dir=$root/build/mcp
+	if [ ! -f "$_dm_dir/build.ninja" ]; then
+		printf 'dev-meson: build/mcp is not configured; configuring isolated gtk-mcp build\n'
+		dev_meson_cmd_setup_mcp "$_dm_mcp_prefix" || return $?
+	fi
+	meson compile -C "$_dm_dir" -j "$_dm_jobs"
+}
+
 dev_meson_cmd_build()
 {
 	_dm_profile=$1
@@ -136,6 +181,7 @@ dev_meson_cmd_build()
 			"$_dm_profile" "$_dm_profile"
 		dev_meson_cmd_setup "$_dm_profile" || return $?
 	fi
+	dev_meson_check_normal_profile "$_dm_profile" || return $?
 	meson compile -C "$_dm_dir" -j "$_dm_jobs"
 }
 
@@ -167,10 +213,16 @@ dev_meson_cmd_distclean()
 			_dm_removed=$((_dm_removed + 1))
 		fi
 	done
+	_dm_mcp_dir=$root/build/mcp
+	if [ -d "$_dm_mcp_dir" ] || [ -L "$_dm_mcp_dir" ]; then
+		rm -rf -- "$_dm_mcp_dir" || return $?
+		printf 'dev-meson: removed build/mcp\n'
+		_dm_removed=$((_dm_removed + 1))
+	fi
 	if [ -d "$root/build" ]; then
 		rmdir "$root/build" 2>/dev/null || :
 	fi
-	printf 'dev-meson: distclean removed %s profile build director%s\n' \
+	printf 'dev-meson: distclean removed %s build director%s\n' \
 		"$_dm_removed" "$(if [ "$_dm_removed" -eq 1 ]; then printf y; else printf ies; fi)"
 }
 
@@ -190,10 +242,12 @@ case ${0##*/} in
 		case $action in
 			setup) dev_meson_cmd_setup "$@" ;;
 			build) dev_meson_cmd_build "$@" ;;
+			setup-mcp) dev_meson_cmd_setup_mcp "$@" ;;
+			build-mcp) dev_meson_cmd_build_mcp "$@" ;;
 			clean) dev_meson_cmd_clean "$@" ;;
 			distclean) dev_meson_cmd_distclean "$@" ;;
 			*)
-				echo "usage: dev-meson.sh setup|build|clean|distclean ..." >&2
+				echo "usage: dev-meson.sh setup|build|setup-mcp|build-mcp|clean|distclean ..." >&2
 				exit 2
 				;;
 		esac

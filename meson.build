@@ -150,11 +150,25 @@ gtk_mcp_dep = dependency('gtk-mcp-agent', version: '>= 0.3.1', required: false)
 if not gtk_mcp_opt.disabled()
   if not gtk_mcp_dep.found() and gtk_mcp_prefix != ''
     gtk_mcp_include = gtk_mcp_prefix / 'include'
-    gtk_mcp_dep = cc.find_library(
+    gtk_mcp_lib = cc.find_library(
       'gtk_mcp_agent_capi',
       dirs: [gtk_mcp_prefix / 'lib'],
       has_headers: ['gtk-mcp-agent.h'],
       header_include_directories: include_directories(gtk_mcp_include),
+      required: false,
+    )
+    if gtk_mcp_lib.found()
+      gtk_mcp_dep = declare_dependency(
+        dependencies: [gtk_mcp_lib],
+        include_directories: include_directories(gtk_mcp_include),
+      )
+    endif
+  endif
+  # Normal search paths, matching configure.in's prefix-less fallback.
+  if not gtk_mcp_dep.found() and gtk_mcp_prefix == ''
+    gtk_mcp_dep = cc.find_library(
+      'gtk_mcp_agent_capi',
+      has_headers: ['gtk-mcp-agent.h'],
       required: false,
     )
   endif
