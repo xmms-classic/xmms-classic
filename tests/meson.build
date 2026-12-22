@@ -489,6 +489,15 @@ test(
   timeout: test_timeout,
 )
 test(
+  'test-quality-tools',
+  test_runner,
+  args: ['--', tests_source_dir / 'test-quality-tools.sh', source_root],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['unit', 'portability'],
+  timeout: 300,
+)
+test(
   'test-release-tools',
   test_runner,
   args: ['--', tests_source_dir / 'test-release-tools.sh', source_root],

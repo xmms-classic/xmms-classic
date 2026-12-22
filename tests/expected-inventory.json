@@ -1107,6 +1107,13 @@
         "/prefsclient/vis-client-category"
       ]
     },
+    "test-quality-tools": {
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required"
+    },
     "test-release-tools": {
       "suites": [
         "packaging"

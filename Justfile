@@ -1,7 +1,8 @@
 # Optional developer commands for Meson profiles (docs/dev-profiles.md).
 # Run `just` or `just --list` to list commands.
+
 set shell := ["sh", "-eu", "-c"]
-set positional-arguments
+set positional-arguments := true
 
 # List available commands.
 default:
@@ -42,6 +43,22 @@ test-suite suite:
 # Run the canonical smoke suite through the Meson build.
 smoke:
     @sh tools/dev-just.sh smoke
+
+# Run mandatory Cppcheck plus available changed-code formatting and analysis checks.
+lint *args:
+    @python3 tools/run-quality.py lint "$@"
+
+# Format changed C lines in place with clang-format.
+format *args:
+    @python3 tools/run-quality.py format "$@"
+
+# Check changed-code clang-format without writing files.
+format-check *args:
+    @python3 tools/run-quality.py format-check "$@"
+
+# Run clang-tidy on changed C translation units using the Meson compilation database.
+clang-tidy *args:
+    @python3 tools/run-quality.py clang-tidy "$@"
 
 # Benchmark native builds with tools/bench-build.py (default: one bounded default scenario under build/bench-build).
 bench-build *args:

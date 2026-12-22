@@ -1,0 +1,751 @@
+#!/bin/sh
+# Contract tests for the changed-code formatting and analysis tooling:
+# clang-format, clang-tidy, ShellCheck, shfmt, actionlint, Meson format, Just
+# format, version pins, honest skips and the mandatory Cppcheck baseline.
+# Static wiring checks always run. Dynamic scenarios use stubbed tools in a
+# temporary Git repository and report themselves skipped when git or python3
+# is unavailable (for example in the pinned CI image).
+set -eu
+
+srcdir=$(CDPATH='' cd -- "${1:-.}" && pwd -P)
+tools=$srcdir/tools
+failures=0
+
+ok()
+{
+	echo "ok - $1"
+}
+
+not_ok()
+{
+	echo "not ok - $1" >&2
+	failures=$((failures + 1))
+}
+
+require_file()
+{
+	if test -f "$srcdir/$1"; then
+		ok "includes $1"
+	else
+		not_ok "includes $1"
+	fi
+}
+
+require_text()
+{
+	_file=$1
+	_text=$2
+	_description=$3
+	if test -f "$srcdir/$_file" &&
+		grep -F -- "$_text" "$srcdir/$_file" >/dev/null; then
+		ok "$_description"
+	else
+		not_ok "$_description"
+	fi
+}
+
+require_absent_text()
+{
+	_file=$1
+	_text=$2
+	_description=$3
+	if test -f "$srcdir/$_file" &&
+		! grep -F -- "$_text" "$srcdir/$_file" >/dev/null; then
+		ok "$_description"
+	else
+		not_ok "$_description"
+	fi
+}
+
+require_log()
+{
+	if grep -F -- "$1" "$STUB_LOG" >/dev/null; then
+		ok "$2"
+	else
+		not_ok "$2 (missing in stub log: $1)"
+	fi
+}
+
+require_no_log()
+{
+	if grep -F -- "$1" "$STUB_LOG" >/dev/null; then
+		not_ok "$2 (unexpected in stub log: $1)"
+	else
+		ok "$2"
+	fi
+}
+
+require_out()
+{
+	if printf '%s\n' "$1" | grep -F -- "$2" >/dev/null; then
+		ok "$3"
+	else
+		not_ok "$3 (missing output: $2)"
+	fi
+}
+
+for file in \
+	.clang-format \
+	.clang-tidy \
+	meson.format \
+	tools/run-quality.py \
+	tools/run-c-lint.sh \
+	tools/cppcheck-suppressions.txt \
+	tests/test-quality-tools.sh; do
+	require_file "$file"
+done
+
+require_text .editorconfig 'indent_style = tab' \
+	'keeps tab indentation in .editorconfig'
+require_text .editorconfig 'indent_size = 8' \
+	'keeps eight-column indentation in .editorconfig'
+require_text .clang-format 'UseTab: Always' \
+	'configures clang-format to use tabs'
+require_text .clang-format 'IndentWidth: 8' \
+	'configures clang-format with eight-column indentation'
+require_text .clang-format 'TabWidth: 8' \
+	'configures clang-format with eight-column tab width'
+require_text .clang-tidy 'bugprone-*' \
+	'phases in clang-tidy bug-prone checks'
+require_text .clang-tidy 'WarningsAsErrors' \
+	'promotes clang-tidy warnings to errors'
+require_text meson.format 'indent_by = "  "' \
+	'matches the two-space Meson style'
+require_text tools/run-c-lint.sh '--error-exitcode=1' \
+	'keeps the mandatory Cppcheck failure exit'
+require_text tools/run-c-lint.sh 'tools/cppcheck-suppressions.txt' \
+	'keeps the reviewed Cppcheck suppression baseline'
+require_text Justfile 'lint *args:' 'exposes just lint'
+require_text Justfile 'format *args:' 'exposes just format'
+require_text Justfile 'format-check *args:' 'exposes just format-check'
+require_text Justfile 'clang-tidy *args:' 'exposes just clang-tidy'
+require_text Justfile 'tools/run-quality.py' \
+	'routes Just quality recipes through the shared helper'
+require_text Makefile.am '.clang-format' 'distributes .clang-format'
+require_text Makefile.am '.clang-tidy' 'distributes .clang-tidy'
+require_text Makefile.am 'meson.format' 'distributes meson.format'
+require_text Makefile.am 'docs/dev-profiles.md' 'distributes the quality guide'
+require_text Makefile.am 'tests/meson.build' 'distributes the Meson test list'
+require_text Makefile.am 'tools/run-quality.py' 'distributes the quality helper'
+require_text Makefile.am 'tests/test-quality-tools.sh' \
+	'distributes the quality contract test'
+require_text Makefile.in '.clang-format' \
+	'ships .clang-format in the generated distribution list'
+require_text Makefile.in '.clang-tidy' \
+	'ships .clang-tidy in the generated distribution list'
+require_text Makefile.in 'meson.format' \
+	'ships meson.format in the generated distribution list'
+require_text Makefile.in 'docs/dev-profiles.md' \
+	'ships the quality guide in the generated distribution list'
+require_text Makefile.in 'tests/meson.build' \
+	'ships the Meson test list in the generated distribution list'
+require_text Makefile.in 'tools/run-quality.py' \
+	'ships the quality helper in the generated distribution list'
+require_text Makefile.in 'tests/test-quality-tools.sh' \
+	'ships the quality contract test in the generated distribution list'
+require_text tests/Makefile 'test-quality-tools:' \
+	'registers the quality contract test with Autotools'
+require_text tests/Makefile 'test-quality-tools' \
+	'lists the quality contract test in the Autotools inventory'
+require_text tests/meson.build "'test-quality-tools'" \
+	'registers the quality contract test with Meson'
+require_text tests/meson.build 'test-quality-tools.sh' \
+	'runs the quality contract test from Meson'
+require_text tests/expected-inventory.json '"test-quality-tools"' \
+	'records the quality contract test in the expected inventory'
+require_text docs/dev-profiles.md 'just lint' 'documents just lint'
+require_text docs/dev-profiles.md 'just format-check' \
+	'documents just format-check'
+require_text docs/dev-profiles.md 'just clang-tidy' \
+	'documents just clang-tidy'
+require_text docs/dev-profiles.md 'XMMS_QUALITY_BASE' \
+	'documents the configurable quality base'
+require_text docs/dev-profiles.md 'origin/main' \
+	'documents the default merge-base ref'
+require_text docs/dev-profiles.md 'shellcheck' 'documents ShellCheck'
+require_text docs/dev-profiles.md 'actionlint' 'documents actionlint'
+require_text docs/dev-profiles.md 'meson format' \
+	'documents the Meson formatter check'
+require_text docs/dev-profiles.md 'just --fmt' \
+	'documents the Just formatter check'
+require_text tools/run-quality.py '22.1.8' \
+	'pins the tested clang-format and clang-tidy versions'
+require_text tools/run-quality.py '0.11.0' \
+	'pins the tested ShellCheck version'
+require_text tools/run-quality.py '3.14.1' \
+	'pins the tested shfmt version'
+require_text tools/run-quality.py '1.7.7' \
+	'pins the tested actionlint version'
+require_text tools/run-quality.py '1.10.1' \
+	'pins the tested Meson version'
+require_text tools/run-quality.py '1.45.0' \
+	'pins the tested Just version'
+require_absent_text .github/workflows/pages.yml 'paths: *site-paths' \
+	'keeps workflow path lists valid for actionlint'
+require_absent_text .github/workflows/pages.yml 'mkdir -p -m 700' \
+	'keeps the SSH key directory mode check clean for ShellCheck'
+
+if ! command -v git >/dev/null 2>&1 ||
+	! command -v python3 >/dev/null 2>&1; then
+	ok "quality helper reports missing tools and version failures (skipped: git or python3 not available)"
+	ok "clang-format checks only changed lines and untracked files (skipped: git or python3 not available)"
+	ok "clang-format rejects misformatted changed code and formats only changed lines (skipped: git or python3 not available)"
+	ok "renamed files use only their new changed lines (skipped: git or python3 not available)"
+	ok "clang-tidy uses the compilation database and changed-line filter (skipped: git or python3 not available)"
+	ok "just lint exercises Cppcheck and all available quality checks (skipped: git or python3 not available)"
+	ok "just lint skips absent optional tools cleanly (skipped: git or python3 not available)"
+	ok "just lint fails old tools and present diagnostics (skipped: git or python3 not available)"
+	exit "$failures"
+fi
+
+python_bin=$(command -v python3)
+dir=$(mktemp -d "${TMPDIR:-/tmp}/xmms-quality-test.XXXXXX")
+trap 'rm -rf "$dir"' EXIT HUP INT TERM
+
+realbin=$dir/realbin
+mkdir -p "$realbin"
+for _tool in sh dirname basename git python3 cat sed awk grep head tail mkdir cp mv rm; do
+	_where=$(command -v "$_tool" 2>/dev/null || true)
+	if [ -n "$_where" ]; then
+		ln -s "$_where" "$realbin/$_tool"
+	fi
+done
+
+stubbin=$dir/stubbin
+mkdir -p "$stubbin"
+
+write_stub()
+{
+	_name=$1
+	cat >"$stubbin/$_name"
+	chmod +x "$stubbin/$_name"
+}
+
+write_stub cppcheck <<'EOF'
+#!/bin/sh
+if [ "${1:-}" = --version ]; then
+	printf 'Cppcheck 2.13.0\n'
+	exit 0
+fi
+printf 'cppcheck %s\n' "$*" >> "${STUB_LOG:-/dev/null}"
+if [ "${STUB_CPPCHECK_FAIL:-0}" -ne 0 ]; then
+	printf 'stub cppcheck diagnostic\n' >&2
+	exit "$STUB_CPPCHECK_FAIL"
+fi
+exit 0
+EOF
+
+write_stub clang-format <<'EOF'
+#!/bin/sh
+if [ "${1:-}" = --version ]; then
+	printf 'Ubuntu clang-format version %s\n' "${STUB_CLANG_FORMAT_VERSION:-22.1.8}"
+	exit 0
+fi
+printf 'clang-format %s\n' "$*" >> "${STUB_LOG:-/dev/null}"
+if [ "${STUB_CLANG_FORMAT_RC:-0}" -ne 0 ]; then
+	printf 'error: stub clang-format difference\n' >&2
+fi
+exit "${STUB_CLANG_FORMAT_RC:-0}"
+EOF
+
+write_stub clang-tidy <<'EOF'
+#!/bin/sh
+if [ "${1:-}" = --version ]; then
+	printf 'Ubuntu LLVM version %s\n' "${STUB_CLANG_TIDY_VERSION:-22.1.8}"
+	exit 0
+fi
+printf 'clang-tidy %s\n' "$*" >> "${STUB_LOG:-/dev/null}"
+if [ "${STUB_CLANG_TIDY_RC:-0}" -ne 0 ]; then
+	printf 'error: stub clang-tidy diagnostic\n' >&2
+fi
+exit "${STUB_CLANG_TIDY_RC:-0}"
+EOF
+
+write_stub shellcheck <<'EOF'
+#!/bin/sh
+if [ "${1:-}" = --version ]; then
+	printf 'ShellCheck - shell script analysis tool\nversion: %s\n' "${STUB_SHELLCHECK_VERSION:-0.11.0}"
+	exit 0
+fi
+printf 'shellcheck %s\n' "$*" >> "${STUB_LOG:-/dev/null}"
+_file=
+for _arg in "$@"; do
+	_file=$_arg
+done
+if [ -n "${STUB_SHELLCHECK_LINE:-}" ]; then
+	printf '%s:%s:1: warning: stub shellcheck diagnostic [SC9999]\n' \
+		"$_file" "$STUB_SHELLCHECK_LINE"
+	exit 1
+fi
+exit 0
+EOF
+
+write_stub shfmt <<'EOF'
+#!/bin/sh
+if [ "${1:-}" = --version ]; then
+	printf '%s\n' "${STUB_SHFMT_VERSION:-3.14.1}"
+	exit 0
+fi
+printf 'shfmt %s\n' "$*" >> "${STUB_LOG:-/dev/null}"
+_file=
+for _arg in "$@"; do
+	_file=$_arg
+done
+_n=0
+while IFS= read -r _line; do
+	_n=$((_n + 1))
+	if [ -n "${STUB_SHFMT_DIFF_LINE:-}" ] &&
+		[ "$_n" -eq "$STUB_SHFMT_DIFF_LINE" ]; then
+		printf '%s \n' "$_line"
+	else
+		printf '%s\n' "$_line"
+	fi
+done <"$_file"
+EOF
+
+write_stub actionlint <<'EOF'
+#!/bin/sh
+if [ "${1:-}" = --version ]; then
+	printf '%s\n' "${STUB_ACTIONLINT_VERSION:-1.7.7}"
+	exit 0
+fi
+printf 'actionlint %s\n' "$*" >> "${STUB_LOG:-/dev/null}"
+if [ "${STUB_ACTIONLINT_RC:-0}" -ne 0 ]; then
+	printf 'stub actionlint diagnostic\n' >&2
+fi
+exit "${STUB_ACTIONLINT_RC:-0}"
+EOF
+
+write_stub meson <<'EOF'
+#!/bin/sh
+if [ "${1:-}" = --version ]; then
+	printf '%s\n' "${STUB_MESON_VERSION:-1.10.1}"
+	exit 0
+fi
+printf 'meson %s\n' "$*" >> "${STUB_LOG:-/dev/null}"
+_target=
+for _arg in "$@"; do
+	case $_arg in
+		*.build | *.options | meson_options.txt)
+			_target=$_arg
+			;;
+	esac
+done
+_n=0
+while IFS= read -r _line; do
+	_n=$((_n + 1))
+	if [ -n "${STUB_MESON_DIFF_LINE:-}" ] &&
+		[ "$_n" -eq "$STUB_MESON_DIFF_LINE" ]; then
+		printf '%s # changed\n' "$_line"
+	else
+		printf '%s\n' "$_line"
+	fi
+done <"$_target"
+EOF
+
+write_stub just <<'EOF'
+#!/bin/sh
+if [ "${1:-}" = --version ]; then
+	printf 'just %s\n' "${STUB_JUST_VERSION:-1.45.0}"
+	exit 0
+fi
+printf 'just %s\n' "$*" >> "${STUB_LOG:-/dev/null}"
+if [ "${STUB_JUST_FMT_RC:-0}" -ne 0 ]; then
+	printf 'Formatted justfile differs from original.\n'
+fi
+exit "${STUB_JUST_FMT_RC:-0}"
+EOF
+
+export STUB_LOG="$dir/stub.log"
+: >"$STUB_LOG"
+
+repo=$dir/repo
+mkdir -p "$repo/tools" "$repo/tests" "$repo/xmms" "$repo/.github/workflows"
+cp "$tools/run-quality.py" "$repo/tools/run-quality.py"
+cp "$tools/run-c-lint.sh" "$repo/tools/run-c-lint.sh"
+cp "$srcdir/meson.format" "$repo/meson.format"
+cp "$srcdir/.clang-format" "$repo/.clang-format"
+chmod +x "$repo/tools/run-quality.py" "$repo/tools/run-c-lint.sh"
+printf 'build/\n' >"$repo/.gitignore"
+printf 'int main(void)\n{\n\treturn 0;\n}\n' >"$repo/xmms/base.c"
+printf 'int untouched(void)\n{\n\treturn 1;\n}\n' >"$repo/xmms/untouched.c"
+printf '#!/bin/sh\necho base\n' >"$repo/tools/base.sh"
+printf 'x = 1\n' >"$repo/tests/meson.build"
+printf 'name: Base\non: push\njobs:\n  base:\n    runs-on: ubuntu-24.04\n    steps:\n      - run: echo base\n' \
+	>"$repo/.github/workflows/base.yml"
+printf 'base:\n    @echo base\n' >"$repo/Justfile"
+git init -q -b main "$repo"
+git -C "$repo" add .
+git -C "$repo" -c user.name=Test -c user.email=test@example.com \
+	commit -q -m base
+git -C "$repo" update-ref refs/remotes/origin/main HEAD
+
+run_q()
+{
+	_rq_path=$1
+	shift
+	(
+		cd "$repo" || exit 1
+		PATH="$_rq_path" "$python_bin" "$repo/tools/run-quality.py" "$@"
+	)
+}
+
+controlled_path=$stubbin:$realbin
+
+# Changed C line 4 only; untouched.c must not be checked.
+printf 'int main(void)\n{\n\treturn 0;\n\tint extra = 1;\n}\n' \
+	>"$repo/xmms/base.c"
+: >"$STUB_LOG"
+rc=0
+out=$(run_q "$controlled_path" format-check 2>&1) || rc=$?
+if [ "$rc" -eq 0 ]; then
+	ok "clang-format checks changed code"
+else
+	not_ok "clang-format checks changed code (rc $rc: $out)"
+fi
+require_log 'clang-format --style=file --lines=4:4 --dry-run --Werror xmms/base.c' \
+	'passes only the changed line range to clang-format'
+require_no_log 'xmms/untouched.c' \
+	'skips unchanged C files'
+
+: >"$STUB_LOG"
+export STUB_CLANG_FORMAT_RC=1
+rc=0
+out=$(run_q "$controlled_path" format-check 2>&1) || rc=$?
+unset STUB_CLANG_FORMAT_RC
+if [ "$rc" -ne 0 ] && printf '%s\n' "$out" |
+	grep -F 'clang-format found differences in xmms/base.c' >/dev/null; then
+	ok "clang-format rejects misformatted changed code"
+else
+	not_ok "clang-format rejects misformatted changed code (rc $rc)"
+fi
+
+: >"$STUB_LOG"
+rc=0
+out=$(run_q "$controlled_path" format 2>&1) || rc=$?
+if [ "$rc" -eq 0 ]; then
+	ok "just format style invocation succeeds"
+else
+	not_ok "just format style invocation succeeds (rc $rc: $out)"
+fi
+require_log 'clang-format --style=file --lines=4:4 -i xmms/base.c' \
+	'formats only changed lines in place'
+require_no_log 'xmms/untouched.c' \
+	'does not rewrite unchanged files'
+
+# Untracked new C file is checked in full.
+printf 'int new_file(void)\n{\n\treturn 2;\n}\n' >"$repo/xmms/new.c"
+: >"$STUB_LOG"
+rc=0
+out=$(run_q "$controlled_path" format-check 2>&1) || rc=$?
+if [ "$rc" -eq 0 ]; then
+	ok "clang-format includes untracked new files"
+else
+	not_ok "clang-format includes untracked new files (rc $rc: $out)"
+fi
+require_log '--lines=1:4 --dry-run --Werror xmms/new.c' \
+	'checks all lines of an untracked new file'
+rm "$repo/xmms/new.c"
+
+# --all also checks untouched files.
+: >"$STUB_LOG"
+rc=0
+out=$(run_q "$controlled_path" format-check --all 2>&1) || rc=$?
+if [ "$rc" -eq 0 ]; then
+	ok "format-check --all checks every C file"
+else
+	not_ok "format-check --all checks every C file (rc $rc: $out)"
+fi
+require_log '--lines=1:4 --dry-run --Werror xmms/untouched.c' \
+	'--all includes unchanged files'
+
+# Explicit format commands require clang-format and fail actionably.
+rc=0
+out=$(run_q "$realbin" format-check 2>&1) || rc=$?
+if [ "$rc" -ne 0 ] &&
+	printf '%s\n' "$out" | grep -F 'clang-format is required' >/dev/null; then
+	ok "explicit format-check requires clang-format with an install hint"
+else
+	not_ok "explicit format-check requires clang-format with an install hint (rc $rc)"
+fi
+
+# Renames use the new path only for lines that actually changed.
+rename_repo=$dir/rename-repo
+mkdir -p "$rename_repo/tools" "$rename_repo/xmms"
+cp "$tools/run-quality.py" "$rename_repo/tools/run-quality.py"
+cp "$srcdir/.clang-format" "$rename_repo/.clang-format"
+chmod +x "$rename_repo/tools/run-quality.py"
+printf 'int old_name(void)\n{\n\treturn 0;\n}\n' >"$rename_repo/xmms/old.c"
+git init -q -b main "$rename_repo"
+git -C "$rename_repo" add .
+git -C "$rename_repo" -c user.name=Test -c user.email=test@example.com \
+	commit -q -m base
+git -C "$rename_repo" update-ref refs/remotes/origin/main HEAD
+git -C "$rename_repo" mv xmms/old.c xmms/renamed.c
+: >"$STUB_LOG"
+rc=0
+out=$(
+	cd "$rename_repo" || exit 1
+	PATH="$controlled_path" "$python_bin" "$rename_repo/tools/run-quality.py" \
+		format-check 2>&1
+) || rc=$?
+if [ "$rc" -eq 0 ] &&
+	printf '%s\n' "$out" | grep -F 'no changed C sources' >/dev/null; then
+	ok "pure renames do not check untouched content"
+else
+	not_ok "pure renames do not check untouched content (rc $rc)"
+fi
+printf 'int old_name(void)\n{\n\treturn 0;\n\treturn 1;\n}\n' \
+	>"$rename_repo/xmms/renamed.c"
+: >"$STUB_LOG"
+rc=0
+out=$(
+	cd "$rename_repo" || exit 1
+	PATH="$controlled_path" "$python_bin" "$rename_repo/tools/run-quality.py" \
+		format-check 2>&1
+) || rc=$?
+if [ "$rc" -eq 0 ]; then
+	ok "renamed files check their changed lines under the new path"
+else
+	not_ok "renamed files check their changed lines under the new path (rc $rc: $out)"
+fi
+require_log '--lines=4:4 --dry-run --Werror xmms/renamed.c' \
+	'reports the renamed path and changed line'
+require_no_log 'xmms/old.c' 'does not report the old renamed path'
+
+# clang-tidy uses the Meson compilation database and changed-line filter.
+mkdir -p "$repo/build/debug"
+printf '[]\n' >"$repo/build/debug/compile_commands.json"
+: >"$STUB_LOG"
+rc=0
+out=$(run_q "$controlled_path" clang-tidy 2>&1) || rc=$?
+if [ "$rc" -eq 0 ]; then
+	ok "clang-tidy checks changed C translation units"
+else
+	not_ok "clang-tidy checks changed C translation units (rc $rc: $out)"
+fi
+require_log 'clang-tidy -p build/debug --quiet --warnings-as-errors=*' \
+	'uses the Meson profile directory and warnings-as-errors'
+require_log '--line-filter=[{"name":"xmms/base.c","lines":[[4,4]]}' \
+	'filters clang-tidy diagnostics to changed lines'
+require_log 'xmms/base.c' 'passes the changed translation unit to clang-tidy'
+
+: >"$STUB_LOG"
+export STUB_CLANG_TIDY_RC=1
+rc=0
+out=$(run_q "$controlled_path" clang-tidy 2>&1) || rc=$?
+unset STUB_CLANG_TIDY_RC
+if [ "$rc" -ne 0 ] &&
+	printf '%s\n' "$out" |
+	grep -F 'clang-tidy reported diagnostics in changed code' >/dev/null; then
+	ok "clang-tidy rejects a deliberate changed-code diagnostic"
+else
+	not_ok "clang-tidy rejects a deliberate changed-code diagnostic (rc $rc)"
+fi
+
+rm "$repo/build/debug/compile_commands.json"
+rc=0
+out=$(run_q "$controlled_path" clang-tidy 2>&1) || rc=$?
+if [ "$rc" -ne 0 ] &&
+	printf '%s\n' "$out" | grep -F 'just setup debug' >/dev/null &&
+	printf '%s\n' "$out" | grep -F 'compile_commands.json' >/dev/null; then
+	ok "clang-tidy gives an actionable message when the compilation database is missing"
+else
+	not_ok "clang-tidy gives an actionable message when the compilation database is missing (rc $rc)"
+fi
+printf '[]\n' >"$repo/build/debug/compile_commands.json"
+
+rc=0
+out=$(run_q "$realbin" clang-tidy 2>&1) || rc=$?
+if [ "$rc" -ne 0 ] &&
+	printf '%s\n' "$out" | grep -F 'clang-tidy is required' >/dev/null; then
+	ok "explicit clang-tidy requires the tool with an install hint"
+else
+	not_ok "explicit clang-tidy requires the tool with an install hint (rc $rc)"
+fi
+
+# Full lint run: Cppcheck plus all pinned checks on changed files.
+printf '#!/bin/sh\necho base\necho changed\n' >"$repo/tools/base.sh"
+printf '#!/bin/sh\necho new\n' >"$repo/tools/new.sh"
+printf '#!/bin/sh\necho new test\n' >"$repo/tests/test-new.sh"
+printf 'x = 1\ny = 2\n' >"$repo/tests/meson.build"
+
+: >"$STUB_LOG"
+rc=0
+out=$(run_q "$controlled_path" lint 2>&1) || rc=$?
+if [ "$rc" -eq 0 ]; then
+	ok "lint runs Cppcheck and all available quality checks"
+else
+	not_ok "lint runs Cppcheck and all available quality checks (rc $rc: $out)"
+fi
+require_log 'cppcheck --quiet' 'runs the mandatory Cppcheck baseline'
+require_log 'clang-format --style=file --lines=4:4 --dry-run --Werror xmms/base.c' \
+	'runs changed-code clang-format during lint'
+require_log 'clang-tidy -p build/debug' 'runs changed-code clang-tidy during lint'
+require_log 'shellcheck --norc --format=gcc tools/base.sh' \
+	'runs ShellCheck on changed tools scripts'
+require_log 'shellcheck --norc --format=gcc tools/new.sh' \
+	'runs ShellCheck on untracked tools scripts'
+require_log 'shellcheck --norc --format=gcc tests/test-new.sh' \
+	'runs ShellCheck on changed tests scripts'
+require_log 'shfmt -i 0 -fn -ci tools/base.sh' \
+	'runs shfmt on changed shell scripts'
+require_log 'actionlint -no-color .github/workflows/base.yml' \
+	'runs actionlint on all workflow files'
+require_log 'meson format -c meson.format tests/meson.build' \
+	'runs meson format on changed Meson files'
+require_log 'just --unstable --fmt --check' \
+	'runs just --fmt --check during lint'
+require_out "$out" 'meson format ok: tests/meson.build (lines 2)' \
+	'checks Meson formatting on changed lines'
+rm "$repo/tools/new.sh" "$repo/tests/test-new.sh"
+
+# Missing optional tools are skipped with hints; Cppcheck still runs.
+missingbin=$dir/missingbin
+mkdir -p "$missingbin"
+cp "$stubbin/cppcheck" "$missingbin/cppcheck"
+chmod +x "$missingbin/cppcheck"
+: >"$STUB_LOG"
+rc=0
+out=$(run_q "$missingbin:$realbin" lint 2>&1) || rc=$?
+if [ "$rc" -eq 0 ]; then
+	ok "lint skips absent optional tools cleanly"
+else
+	not_ok "lint skips absent optional tools cleanly (rc $rc: $out)"
+fi
+for _skip in \
+	"skip clang-format" \
+	"skip clang-tidy" \
+	"skip shellcheck" \
+	"skip shfmt" \
+	"skip actionlint" \
+	"skip meson format" \
+	"skip just"; do
+	if printf '%s\n' "$out" | grep -F "$_skip" >/dev/null; then
+		ok "reports $_skip"
+	else
+		not_ok "reports $_skip"
+	fi
+done
+require_log 'cppcheck --quiet' 'keeps mandatory Cppcheck running while skipping optional tools'
+
+# Present tools with an old version fail instead of skipping.
+export STUB_SHELLCHECK_VERSION=0.8.0
+rc=0
+out=$(run_q "$controlled_path" lint 2>&1) || rc=$?
+unset STUB_SHELLCHECK_VERSION
+if [ "$rc" -ne 0 ] &&
+	printf '%s\n' "$out" | grep -F 'shellcheck 0.8.0 is older than required 0.9.0' >/dev/null; then
+	ok "lint fails a present tool below its pinned minimum"
+else
+	not_ok "lint fails a present tool below its pinned minimum (rc $rc)"
+fi
+
+# Meson 1.3.2/1.4 lacks the formatter; explain the skip rather than failing.
+export STUB_MESON_VERSION=1.4.0
+rc=0
+out=$(run_q "$controlled_path" lint 2>&1) || rc=$?
+unset STUB_MESON_VERSION
+if [ "$rc" -eq 0 ] &&
+	printf '%s\n' "$out" | grep -F "skip meson format: meson 1.4.0 lacks 'meson format'" >/dev/null; then
+	ok "lint explains the Meson formatter skip for older Meson"
+else
+	not_ok "lint explains the Meson formatter skip for older Meson (rc $rc)"
+fi
+
+# Present diagnostics fail, including changed-line filters for shell and Meson.
+export STUB_SHELLCHECK_LINE=1
+rc=0
+out=$(run_q "$controlled_path" lint 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] &&
+	printf '%s\n' "$out" | grep -F 'pre-existing finding(s) outside changed lines ignored' >/dev/null; then
+	ok "ShellCheck ignores diagnostics on unchanged lines"
+else
+	not_ok "ShellCheck ignores diagnostics on unchanged lines (rc $rc)"
+fi
+export STUB_SHELLCHECK_LINE=3
+rc=0
+out=$(run_q "$controlled_path" lint 2>&1) || rc=$?
+unset STUB_SHELLCHECK_LINE
+if [ "$rc" -ne 0 ] &&
+	printf '%s\n' "$out" | grep -F '[SC9999]' >/dev/null; then
+	ok "ShellCheck fails diagnostics on changed lines"
+else
+	not_ok "ShellCheck fails diagnostics on changed lines (rc $rc)"
+fi
+
+export STUB_SHFMT_DIFF_LINE=1
+rc=0
+out=$(run_q "$controlled_path" lint 2>&1) || rc=$?
+if [ "$rc" -eq 0 ]; then
+	ok "shfmt ignores formatting differences on unchanged lines"
+else
+	not_ok "shfmt ignores formatting differences on unchanged lines (rc $rc: $out)"
+fi
+export STUB_SHFMT_DIFF_LINE=3
+rc=0
+out=$(run_q "$controlled_path" lint 2>&1) || rc=$?
+unset STUB_SHFMT_DIFF_LINE
+if [ "$rc" -ne 0 ] &&
+	printf '%s\n' "$out" | grep -F 'shfmt found formatting differences in changed lines' >/dev/null; then
+	ok "shfmt rejects formatting differences on changed lines"
+else
+	not_ok "shfmt rejects formatting differences on changed lines (rc $rc)"
+fi
+
+export STUB_MESON_DIFF_LINE=1
+rc=0
+out=$(run_q "$controlled_path" lint 2>&1) || rc=$?
+if [ "$rc" -eq 0 ]; then
+	ok "meson format ignores formatting differences on unchanged lines"
+else
+	not_ok "meson format ignores formatting differences on unchanged lines (rc $rc: $out)"
+fi
+export STUB_MESON_DIFF_LINE=2
+rc=0
+out=$(run_q "$controlled_path" lint 2>&1) || rc=$?
+unset STUB_MESON_DIFF_LINE
+if [ "$rc" -ne 0 ] &&
+	printf '%s\n' "$out" | grep -F 'meson format found formatting differences in changed lines' >/dev/null; then
+	ok "meson format rejects formatting differences on changed lines"
+else
+	not_ok "meson format rejects formatting differences on changed lines (rc $rc)"
+fi
+
+export STUB_ACTIONLINT_RC=1
+rc=0
+out=$(run_q "$controlled_path" lint 2>&1) || rc=$?
+unset STUB_ACTIONLINT_RC
+if [ "$rc" -ne 0 ] &&
+	printf '%s\n' "$out" | grep -F 'actionlint reported workflow diagnostics' >/dev/null; then
+	ok "actionlint fails on reported workflow diagnostics"
+else
+	not_ok "actionlint fails on reported workflow diagnostics (rc $rc)"
+fi
+
+export STUB_JUST_FMT_RC=1
+rc=0
+out=$(run_q "$controlled_path" lint 2>&1) || rc=$?
+unset STUB_JUST_FMT_RC
+if [ "$rc" -ne 0 ] &&
+	printf '%s\n' "$out" | grep -F 'just --fmt --check reported Justfile formatting differences' >/dev/null; then
+	ok "just --fmt --check fails on formatting differences"
+else
+	not_ok "just --fmt --check fails on formatting differences (rc $rc)"
+fi
+
+export STUB_CPPCHECK_FAIL=1
+rc=0
+out=$(run_q "$controlled_path" lint 2>&1) || rc=$?
+unset STUB_CPPCHECK_FAIL
+if [ "$rc" -ne 0 ] &&
+	printf '%s\n' "$out" | grep -F 'Cppcheck is the mandatory baseline gate' >/dev/null; then
+	ok "lint fails when the mandatory Cppcheck baseline fails"
+else
+	not_ok "lint fails when the mandatory Cppcheck baseline fails (rc $rc)"
+fi
+
+if test "$failures" -ne 0; then
+	echo "$failures quality tool checks failed" >&2
+	exit 1
+fi

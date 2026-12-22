@@ -1,0 +1,6 @@
+# Matches the existing two-space Meson files and .editorconfig. The lint gate
+# checks only changed lines so legacy files are not mass-reformatted.
+indent_by = "  "
+max_line_length = 80
+sort_files = false
+simplify_string_literals = false
