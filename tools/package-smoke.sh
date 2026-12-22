@@ -1,0 +1,506 @@
+#!/bin/sh
+# Shared staged-package smoke checks (xmms-classic-9bj.8.6).
+# Usage:
+#   package-smoke.sh [--launcher PATH] [--version VERSION] [--checks LIST] STAGE
+#   package-smoke.sh removal [--keep PATH] STAGE -- COMMAND [ARG...]
+set -u
+
+script_dir=$(CDPATH='' cd -- "$(dirname "$0")" && pwd -P) || exit 1
+repo_root=$(CDPATH='' cd -- "$script_dir/.." && pwd -P) || exit 1
+failures=0
+
+ok()
+{
+	echo "ok - $1"
+}
+
+not_ok()
+{
+	echo "not ok - $1" >&2
+	failures=$((failures + 1))
+}
+
+die()
+{
+	echo "package-smoke: error: $*" >&2
+	exit 2
+}
+
+usage()
+{
+	cat >&2 <<'EOF'
+usage:
+  tools/package-smoke.sh [--launcher PATH] [--version VERSION]
+                          [--checks playback,discovery,helpers] STAGE
+  tools/package-smoke.sh removal [--keep PATH] STAGE -- COMMAND [ARG...]
+
+STAGE is a staged package root (for example an extracted DEB, AppImage or
+Snap). The smoke checks use isolated HOME/TMPDIR directories and never touch
+the caller's XMMS settings. removal snapshots STAGE before COMMAND runs, then
+verifies staged files were removed while PATH was preserved.
+EOF
+	exit 2
+}
+
+write_byte()
+{
+	# shellcheck disable=SC2059
+	printf "\\$(printf '%03o' "$1")" >> "$2"
+}
+
+write_le16()
+{
+	_v=$1
+	_f=$2
+	write_byte "$((_v & 255))" "$_f"
+	write_byte "$(((_v >> 8) & 255))" "$_f"
+}
+
+write_le32()
+{
+	_v=$1
+	_f=$2
+	write_byte "$((_v & 255))" "$_f"
+	write_byte "$(((_v >> 8) & 255))" "$_f"
+	write_byte "$(((_v >> 16) & 255))" "$_f"
+	write_byte "$(((_v >> 24) & 255))" "$_f"
+}
+
+write_wav_fixture()
+{
+	_wav=$1
+	_data_bytes=80000
+	: > "$_wav"
+	printf 'RIFF' >> "$_wav"
+	write_le32 "$((36 + _data_bytes))" "$_wav"
+	printf 'WAVEfmt ' >> "$_wav"
+	write_le32 16 "$_wav"
+	write_le16 1 "$_wav"
+	write_le16 1 "$_wav"
+	write_le32 8000 "$_wav"
+	write_le32 8000 "$_wav"
+	write_le16 1 "$_wav"
+	write_le16 8 "$_wav"
+	printf 'data' >> "$_wav"
+	write_le32 "$_data_bytes" "$_wav"
+	dd if=/dev/zero bs="$_data_bytes" count=1 >> "$_wav" 2>/dev/null
+}
+
+resolve_command()
+{
+	case $1 in
+		*/*)
+			_dir=$(CDPATH='' cd -- "$(dirname "$1")" && pwd -P) || return 1
+			printf '%s/%s\n' "$_dir" "$(basename "$1")"
+			;;
+		*)
+			printf '%s\n' "$1"
+			;;
+	esac
+}
+
+run_with_display()
+{
+	if [ -n "${DISPLAY:-}" ]; then
+		"$@"
+	elif command -v xvfb-run >/dev/null 2>&1; then
+		xvfb-run --auto-servernum "$@"
+	else
+		return 125
+	fi
+}
+
+check_requested()
+{
+	case ",$checks," in
+		*",$1,"*) return 0 ;;
+		*) return 1 ;;
+	esac
+}
+
+check_playback()
+{
+	_log=$tmp/playback.log
+	_wav=$tmp/playback-fixture.wav
+	write_wav_fixture "$_wav"
+	_secs=${XMMS_SMOKE_PLAYBACK_SECS:-2}
+	case $_secs in
+		''|*[!0-9]*)
+			not_ok "playback: XMMS_SMOKE_PLAYBACK_SECS must be a positive integer"
+			return
+			;;
+	esac
+	[ "$_secs" -gt 0 ] || _secs=1
+	_rc=0
+	if [ -n "${DISPLAY:-}" ]; then
+		timeout -k 2 "$_secs" "$launcher" "$_wav" >"$_log" 2>&1 || _rc=$?
+	elif command -v xvfb-run >/dev/null 2>&1; then
+		timeout -k 2 "$((_secs + 10))" xvfb-run --auto-servernum \
+			"$launcher" "$_wav" >"$_log" 2>&1 || _rc=$?
+	else
+		not_ok "playback: no DISPLAY and xvfb-run is unavailable"
+		return
+	fi
+	if [ "$_rc" -eq 124 ]; then
+		ok "playback: staged launcher accepted the WAV fixture and stayed alive"
+	else
+		not_ok "playback: staged launcher exited $_rc before the smoke window"
+		if [ -s "$_log" ]; then
+			sed -n '1,20p' "$_log" >&2
+		fi
+	fi
+}
+
+check_discovery()
+{
+	_missing=
+	if [ -n "$plugin_dir" ] && [ -d "$plugin_dir" ]; then
+		for _rel in Input/libwav.so Input/libmpg123.so Output/libALSA.so \
+			Effect/libecho.so General/libcoverviewerxp.so \
+			Visualization/libsanalyzer.so \
+			VisClient/libopengl_spectrum_vis.so; do
+			if [ ! -f "$plugin_dir/$_rel" ]; then
+				_missing="${_missing:+$_missing }plugin:$_rel"
+			fi
+		done
+	else
+		_missing="plugin-directory"
+	fi
+	if [ ! -f "$data_dir/coverviewerxp/empty_cover.jpg" ]; then
+		_missing="${_missing:+$_missing }data:coverviewerxp/empty_cover.jpg"
+	fi
+	_lib_found=0
+	for _lib in "$stage/usr/lib"/libxmms.so.1* \
+		"$stage/usr/lib"/*/libxmms.so.1*; do
+		if [ -e "$_lib" ]; then
+			_lib_found=1
+			break
+		fi
+	done
+	if [ "$_lib_found" -ne 1 ]; then
+		_missing="${_missing:+$_missing }library:libxmms.so.1"
+	fi
+	_locale_found=0
+	for _mo in "$stage/usr/share/locale"/*/LC_MESSAGES/xmms.mo; do
+		if [ -e "$_mo" ]; then
+			_locale_found=1
+			break
+		fi
+	done
+	if [ "$_locale_found" -ne 1 ]; then
+		_missing="${_missing:+$_missing }locale:xmms.mo"
+	fi
+	if [ -n "$_missing" ]; then
+		not_ok "discovery: missing staged paths:$_missing"
+	else
+		ok "discovery: staged plugins, library, data, and locale layout resolved"
+	fi
+}
+
+check_helpers()
+{
+	_helpers_fail=0
+	_out=$tmp/helper-version.out
+	_err=$tmp/helper-version.err
+	if "$launcher" --version >"$_out" 2>"$_err"; then
+		_version_out=$(tr -d '\r' < "$_out")
+		if [ "$_version_out" != "xmms-classic $version" ]; then
+			not_ok "helpers: launcher --version printed '$_version_out', expected 'xmms-classic $version'"
+			_helpers_fail=1
+		fi
+	else
+		not_ok "helpers: launcher --version failed"
+		_helpers_fail=1
+	fi
+
+	if [ -x "$stage/usr/bin/wmxmms" ]; then
+		_rc=0
+		_wmx_out=$(run_with_display "$stage/usr/bin/wmxmms" --version 2>/dev/null) || _rc=$?
+		if [ "$_rc" -ne 0 ] || [ "$_wmx_out" != "wmxmms $version" ]; then
+			not_ok "helpers: wmxmms --version failed or reported '$_wmx_out'"
+			_helpers_fail=1
+		fi
+	else
+		not_ok "helpers: staged usr/bin/wmxmms is missing or not executable"
+		_helpers_fail=1
+	fi
+
+	for _helper in xmms-prefs xmms-vis; do
+		if [ -x "$stage/usr/bin/$_helper" ]; then
+			_rc=0
+			run_with_display "$stage/usr/bin/$_helper" --help >/dev/null 2>&1 ||
+				_rc=$?
+			if [ "$_rc" -ne 0 ]; then
+				not_ok "helpers: $_helper --help exited $_rc"
+				_helpers_fail=1
+			fi
+		else
+			not_ok "helpers: staged usr/bin/$_helper is missing or not executable"
+			_helpers_fail=1
+		fi
+	done
+
+	if [ -x "$stage/usr/bin/xmms-config" ]; then
+		_rc=0
+		_config_out=$("$stage/usr/bin/xmms-config" --version 2>/dev/null) || _rc=$?
+		if [ "$_rc" -ne 0 ] || [ "$_config_out" != "$version" ]; then
+			not_ok "helpers: xmms-config --version failed or reported '$_config_out'"
+			_helpers_fail=1
+		fi
+	fi
+
+	if [ "$_helpers_fail" -eq 0 ]; then
+		ok "helpers: staged binaries launch and report version $version"
+	fi
+}
+
+run_smoke()
+{
+	stage=$1
+	[ -d "$stage" ] || die "stage directory not found: $stage"
+	stage=$(CDPATH='' cd -- "$stage" && pwd -P) || die "cannot resolve stage directory: $stage"
+
+	if [ -z "$version" ] && [ -f "$repo_root/VERSION" ]; then
+		version=$(tr -d '\r\n' < "$repo_root/VERSION")
+	fi
+	[ -n "$version" ] ||
+		die "--version is required (no VERSION file at $repo_root/VERSION)"
+
+	_old_ifs=$IFS
+	IFS=,
+	for _check in $checks; do
+		case $_check in
+			playback|discovery|helpers) ;;
+			*) IFS=$_old_ifs; die "unknown check '$_check'" ;;
+		esac
+	done
+	IFS=$_old_ifs
+
+	if [ -z "$launcher" ]; then
+		if [ -x "$stage/AppRun" ]; then
+			launcher=$stage/AppRun
+		elif [ -x "$stage/bin/xmms-launcher" ]; then
+			launcher=$stage/bin/xmms-launcher
+		elif [ -x "$stage/usr/bin/xmms-classic" ]; then
+			launcher=$stage/usr/bin/xmms-classic
+		else
+			die "no executable launcher found under $stage (use --launcher)"
+		fi
+	elif [ -x "$launcher" ]; then
+		launcher=$(resolve_command "$launcher") ||
+			die "cannot resolve launcher: $launcher"
+	fi
+	[ -x "$launcher" ] || die "launcher not executable: $launcher"
+
+	tmp=$(mktemp -d "${TMPDIR:-/tmp}/xmms-package-smoke.XXXXXX")
+	trap 'rm -rf "$tmp"' EXIT HUP INT TERM
+	mkdir -p "$tmp/home/.xmms" "$tmp/tmp" "$tmp/runtime" \
+		"$tmp/home/common" "$tmp/home/data" "$tmp/home/real"
+	HOME=$tmp/home
+	TMPDIR=$tmp/tmp
+	XDG_RUNTIME_DIR=$tmp/runtime
+	XMMS_USER_DIR=$tmp/home/.xmms
+	SNAP=$stage
+	SNAP_USER_COMMON=$tmp/home/common
+	SNAP_USER_DATA=$tmp/home/data
+	SNAP_REAL_HOME=$tmp/home/real
+	export HOME TMPDIR XDG_RUNTIME_DIR XMMS_USER_DIR
+	export SNAP SNAP_USER_COMMON SNAP_USER_DATA SNAP_REAL_HOME
+	unset XMMS_SOCKET_ABSTRACT XMMS_PLUGIN_DIR XMMS_DATA_DIR \
+		XMMS_LOCALE_DIR 2>/dev/null || :
+
+	plugin_dir=
+	for _candidate in "$stage/usr/lib"/*/xmms "$stage/usr/lib/xmms"; do
+		if [ -d "$_candidate" ]; then
+			plugin_dir=$_candidate
+			break
+		fi
+	done
+	data_dir=$stage/usr/share/xmms
+	locale_dir=$stage/usr/share/locale
+	if [ -n "$plugin_dir" ]; then
+		XMMS_PLUGIN_DIR=$plugin_dir
+		export XMMS_PLUGIN_DIR
+	fi
+	if [ -d "$data_dir" ]; then
+		XMMS_DATA_DIR=$data_dir
+		export XMMS_DATA_DIR
+	fi
+	if [ -d "$locale_dir" ]; then
+		XMMS_LOCALE_DIR=$locale_dir
+		export XMMS_LOCALE_DIR
+	fi
+	for _libdir in "$stage/usr/lib/x86_64-linux-gnu" \
+		"$stage/usr/lib/aarch64-linux-gnu" "$stage/usr/lib"; do
+		if [ -d "$_libdir" ]; then
+			LD_LIBRARY_PATH="${_libdir}${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+		fi
+	done
+	if [ -n "${LD_LIBRARY_PATH:-}" ]; then
+		export LD_LIBRARY_PATH
+	fi
+
+	if check_requested playback; then
+		check_playback
+	fi
+	if check_requested discovery; then
+		check_discovery
+	fi
+	if check_requested helpers; then
+		check_helpers
+	fi
+}
+
+run_removal()
+{
+	stage=$1
+	keep=$2
+	shift 2
+	[ -d "$stage" ] || die "stage directory not found: $stage"
+	stage=$(CDPATH='' cd -- "$stage" && pwd -P) || die "cannot resolve stage directory: $stage"
+	if [ -n "$keep" ]; then
+		if [ -e "$keep" ] || [ -L "$keep" ]; then
+			keep=$(resolve_command "$keep") ||
+				die "cannot resolve preserved path: $keep"
+		fi
+	fi
+	tmp=$(mktemp -d "${TMPDIR:-/tmp}/xmms-package-smoke.XXXXXX")
+	trap 'rm -rf "$tmp"' EXIT HUP INT TERM
+	snapshot=$tmp/removal-before
+	find "$stage" \( -type f -o -type l \) -print | LC_ALL=C sort > "$snapshot" ||
+		die "cannot snapshot stage directory: $stage"
+	if [ -n "$keep" ] && [ ! -e "$keep" ] && [ ! -L "$keep" ]; then
+		die "unrelated path to preserve does not exist: $keep"
+	fi
+	_rc=0
+	XMMS_SMOKE_STAGE=$stage "$@" || _rc=$?
+	if [ "$_rc" -ne 0 ]; then
+		not_ok "removal: command failed with exit $_rc"
+	fi
+	_leftover=
+	while IFS= read -r _path; do
+		[ -n "$_path" ] || continue
+		if [ -n "$keep" ] && [ "$_path" = "$keep" ]; then
+			continue
+		fi
+		if [ -e "$_path" ] || [ -L "$_path" ]; then
+			_leftover="${_leftover:+$_leftover }$_path"
+		fi
+	done < "$snapshot"
+	if [ -n "$_leftover" ]; then
+		not_ok "removal: staged files remain:$_leftover"
+	else
+		ok "removal: staged package files were removed"
+	fi
+	if [ -n "$keep" ]; then
+		if [ -e "$keep" ] || [ -L "$keep" ]; then
+			ok "removal: preserved unrelated path $keep"
+		else
+			not_ok "removal: unrelated path was removed: $keep"
+		fi
+	fi
+}
+
+mode=smoke
+if [ "${1:-}" = removal ]; then
+	mode=removal
+	shift
+fi
+
+launcher=
+version=
+checks=playback,discovery,helpers
+keep=
+stage=
+
+if [ "$mode" = removal ]; then
+	while [ "$#" -gt 0 ]; do
+		case $1 in
+			--keep)
+				[ "$#" -ge 2 ] || usage
+				keep=$2
+				shift 2
+				;;
+			--keep=*)
+				keep=${1#--keep=}
+				shift
+				;;
+			-h|--help) usage ;;
+			--)
+				shift
+				break
+				;;
+			-*) usage ;;
+			*)
+				if [ -n "$stage" ]; then
+					usage
+				fi
+				stage=$1
+				shift
+				break
+				;;
+		esac
+	done
+	[ -n "$stage" ] && [ "$#" -ge 1 ] || usage
+	if [ "${1:-}" = -- ]; then
+		shift
+	fi
+	[ "$#" -ge 1 ] || usage
+	run_removal "$stage" "$keep" "$@"
+else
+	while [ "$#" -gt 0 ]; do
+		case $1 in
+			--launcher)
+				[ "$#" -ge 2 ] || usage
+				launcher=$2
+				shift 2
+				;;
+			--launcher=*)
+				launcher=${1#--launcher=}
+				shift
+				;;
+			--version)
+				[ "$#" -ge 2 ] || usage
+				version=$2
+				shift 2
+				;;
+			--version=*)
+				version=${1#--version=}
+				shift
+				;;
+			--checks)
+				[ "$#" -ge 2 ] || usage
+				checks=$2
+				shift 2
+				;;
+			--checks=*)
+				checks=${1#--checks=}
+				shift
+				;;
+			-h|--help) usage ;;
+			--)
+				shift
+				if [ "$#" -ne 1 ]; then
+					usage
+				fi
+				stage=$1
+				shift
+				;;
+			-*) usage ;;
+			*)
+				if [ -n "$stage" ]; then
+					usage
+				fi
+				stage=$1
+				shift
+				;;
+		esac
+	done
+	[ -n "$stage" ] || usage
+	run_smoke "$stage"
+fi
+
+if [ "$failures" -ne 0 ]; then
+	echo "$failures package smoke check(s) failed" >&2
+	exit 1
+fi

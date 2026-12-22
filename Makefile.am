@@ -30,6 +30,7 @@ EXTRA_DIST = \
 	SECURITY.md \
 	VERSION \
 	docs/ARCHITECTURE.md \
+	docs/PACKAGING.md \
 	docs/adr/0009-vis-host-plugin-layout.md \
 	docs/adr/0010-coverviewerxp-as-in-process-general-plugin.md \
 	docs/architecture/README.md \
@@ -174,6 +175,7 @@ EXTRA_DIST = \
 	tests/test-output-drain.c \
 	tests/test-output-convert.c \
 	tests/test-bare-launch.sh \
+	tests/test-package-commands.sh \
 	tests/test-package-recipes.sh \
 	tests/test-plugin-linkage.sh \
 	tests/test-quality-tools.sh \
@@ -276,6 +278,8 @@ EXTRA_DIST = \
 	tools/worktree-profile.sh \
 	tools/extract-release-notes.sh \
 	tools/generate-app-icon.py \
+	tools/package.sh \
+	tools/package-smoke.sh \
 	tools/prepare-release.sh \
 	tools/source-archive.sh \
 	xmms.m4

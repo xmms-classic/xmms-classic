@@ -903,6 +903,12 @@
         "/outputplugin/resolve-default-keeps-existing"
       ]
     },
+    "test-package-commands": {
+      "suites": [
+        "packaging"
+      ],
+      "policy": "required"
+    },
     "test-package-recipes": {
       "suites": [
         "packaging"
