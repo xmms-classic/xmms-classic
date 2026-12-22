@@ -37,6 +37,8 @@ commands above stay available during the migration.
 | `just smoke` | Run the canonical ten-test smoke suite through the Meson test runner; GUI tests start their own Xvfb as needed. |
 | `just check` | Run the local verification gate in order: build `debug`, focused sanity tests, `just lint`, and the `smoke` suite. Compose existing recipes, fail fast, and print each step. |
 | `just deep-check` | Run the extended gate in order: ASan, UBSan, coverage, the controlled warning policy for available GCC/Clang compilers, TSan, and Valgrind; optional TSan/Valgrind skips exit zero honestly. |
+| `just release-check` | Verify that `VERSION` agrees with `configure.in`, generated `configure`, Meson's `VERSION` reader, Snap metadata, and a non-empty `CHANGELOG.md` release entry. |
+| `just release-prepare <version>` | Update `VERSION`, `configure.in`, generated `configure`, and `CHANGELOG.md`, write ignored `release-notes.md`, and run the release check. No commit, tag, workflow dispatch, or publication is performed. |
 | `just warning-policy [args...]` | Build clean temporary profiles with `-Dwerror=true` for each available compiler and report the recorded warning flags; missing compilers are skipped without installing anything. |
 | `just asan [tests...]` | Build and run the compiled smoke tests (or named compiled tests) under AddressSanitizer/LeakSanitizer with bounded runtime options and narrow suppressions; fails on findings. |
 | `just ubsan [tests...]` | Build and run the same bounded set under UndefinedBehaviorSanitizer with `halt_on_error=1`; fails on findings. |

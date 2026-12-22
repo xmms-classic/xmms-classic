@@ -106,6 +106,8 @@ for file in \
 	tools/check-appimage.sh \
 	tools/check-snap.sh \
 	snap/snapcraft.yaml \
+	VERSION \
+	tools/prepare-release.sh \
 	libxmms/xmms_paths.h \
 	xmms-classic.pc.in \
 	.github/workflows/release-linux-packages.yml \
@@ -521,6 +523,12 @@ require_text snap/snapcraft.yaml 'grade: stable' \
 	'declares a stable-grade snap recipe'
 require_text snap/snapcraft.yaml 'adopt-info: xmms' \
 	'adopts the version from the Autotools part'
+require_text snap/snapcraft.yaml 'SNAPCRAFT_PROJECT_DIR/VERSION' \
+	'reads the Snap version from VERSION'
+require_text tools/check-appimage.sh '$root/VERSION' \
+	'checks the AppImage version against VERSION'
+require_text tools/check-snap.sh '$root/VERSION' \
+	'checks the Snap version against VERSION'
 require_text snap/snapcraft.yaml '--prefix=/snap/xmms-classic/current/usr' \
 	'compiles snap-relative plugin and data paths'
 require_text snap/snapcraft.yaml 'XMMS_FONT_PATH=' \

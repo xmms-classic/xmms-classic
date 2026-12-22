@@ -118,6 +118,7 @@ autom4te.cache/
 /parts/
 /prime/
 /stage/
+/release-notes.md
 
 # Agent / Repomix generated contents (do not commit)
 /.pi/npm/

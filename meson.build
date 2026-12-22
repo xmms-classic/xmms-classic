@@ -12,7 +12,7 @@
 project(
   'xmms-classic',
   'c',
-  version: '0.1.9',
+  version: run_command('cat', 'VERSION', check: true).stdout().strip(),
   license: 'GPL-2.0-or-later',
   meson_version: '>= 1.3.2',
   default_options: [
