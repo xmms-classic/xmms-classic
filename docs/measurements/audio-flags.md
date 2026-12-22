@@ -51,18 +51,18 @@ allowed tolerance is `1e-4`.
 
 | Compiler | Configuration | Bit-exact | Max diff | ns/update | Binary bytes |
 | --- | --- | --- | ---: | ---: | ---: |
-| GCC 15.3.0 | standard-debugoptimized | yes | 0 | 12,008 | 62,120 |
-| GCC 15.3.0 | standard-release | yes | 0 | 12,044 | 30,288 |
-| GCC 15.3.0 | fast-math | no | 6.0e-08 | 11,665 | 61,616 |
-| GCC 15.3.0 | inline-unroll | yes | 0 | 11,940 | 73,448 |
-| GCC 15.3.0 | historical-debug | no | 6.0e-08 | 11,477 | 71,440 |
-| GCC 15.3.0 | historical-release | no | 6.0e-08 | 11,390 | 40,104 |
-| Clang 22.1.8 | standard-debugoptimized | yes | 0 | 10,027 | 52,696 |
-| Clang 22.1.8 | standard-release | yes | 0 | 10,075 | 26,296 |
-| Clang 22.1.8 | fast-math | no | 1.2e-07 | 9,096 | 51,600 |
-| Clang 22.1.8 | inline-unroll | yes | 0 | 10,019 | 52,696 |
-| Clang 22.1.8 | historical-debug | no | 1.2e-07 | 9,117 | 51,600 |
-| Clang 22.1.8 | historical-release | no | 1.2e-07 | 9,563 | 27,808 |
+| GCC 15.3.0 | standard-debugoptimized | yes | 0 | 12,004 | 62,120 |
+| GCC 15.3.0 | standard-release | yes | 0 | 12,200 | 30,288 |
+| GCC 15.3.0 | fast-math | no | 6.0e-08 | 11,617 | 61,616 |
+| GCC 15.3.0 | inline-unroll | yes | 0 | 12,010 | 73,448 |
+| GCC 15.3.0 | historical-debug | no | 6.0e-08 | 11,454 | 71,440 |
+| GCC 15.3.0 | historical-release | no | 6.0e-08 | 11,467 | 40,104 |
+| Clang 22.1.8 | standard-debugoptimized | yes | 0 | 10,010 | 52,712 |
+| Clang 22.1.8 | standard-release | yes | 0 | 10,094 | 26,296 |
+| Clang 22.1.8 | fast-math | no | 1.2e-07 | 9,150 | 51,616 |
+| Clang 22.1.8 | inline-unroll | yes | 0 | 10,006 | 52,712 |
+| Clang 22.1.8 | historical-debug | no | 1.2e-07 | 9,096 | 51,616 |
+| Clang 22.1.8 | historical-release | no | 1.2e-07 | 9,471 | 27,808 |
 
 The two standard optimization levels produce the same fixture hash and
 are bit-exact across GCC and Clang (`hash=576e63faf4e7e617`, max diff 0).

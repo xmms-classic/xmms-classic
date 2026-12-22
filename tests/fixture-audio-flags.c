@@ -169,7 +169,7 @@ static gboolean run_reference(guint64 *hash_out, gint *beat_count_out)
 		}
 	}
 	printf("frames %u\n", FRAME_COUNT);
-	printf("hash %016" G_GINT64_MODIFIER "x\n", hash);
+	printf("hash %016llx\n", (unsigned long long)hash);
 	printf("beat_count %u\n", analysis.beat_count);
 	printf("idle %d\n", analysis.idle ? 1 : 0);
 	*hash_out = hash;
@@ -202,7 +202,7 @@ static guint64 run_benchmark(guint iterations)
 				best_us = elapsed;
 		}
 	}
-	printf("benchmark_min_us %" G_GUINT64_FORMAT "\n", best_us);
+	printf("benchmark_min_us %llu\n", (unsigned long long)best_us);
 	printf("benchmark_frames %u\n", FRAME_COUNT);
 	printf("benchmark_iterations %u\n", iterations);
 	printf("sink %.9g\n", sink);
