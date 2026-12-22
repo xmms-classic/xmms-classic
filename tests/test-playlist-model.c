@@ -1,4 +1,6 @@
+#ifndef _GNU_SOURCE
 #define _GNU_SOURCE
+#endif
 #include <glib.h>
 #include <glib/gstdio.h>
 #include <pthread.h>
@@ -6,11 +8,9 @@
 #include <time.h>
 #include <unistd.h>
 #include <utime.h>
-
 #include "xmms.h"
 #include "playlist_internal.h"
 #include "playlist_notify.h"
-
 Config cfg;
 
 void playlist_notify_init(pthread_t main_thread) { (void) main_thread; }

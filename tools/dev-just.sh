@@ -486,6 +486,111 @@ PROBE
 	return 1
 }
 
+run_just_recipe()
+{
+	_rjr_profile=$1
+	shift
+	if ! command -v just >/dev/null 2>&1; then
+		echo "dev-just: the Just command runner is required to compose gate recipes" >&2
+		return 127
+	fi
+	if [ -n "$_rjr_profile" ]; then
+		XMMS_PROFILE=$_rjr_profile just --justfile "$root/Justfile" \
+			--working-directory "$root" "$@"
+	else
+		just --justfile "$root/Justfile" --working-directory "$root" "$@"
+	fi
+}
+
+gate_step()
+{
+	_gate_num=$1
+	_gate_label=$2
+	shift 2
+	echo "dev-just: $gate_name: step $_gate_num/$gate_total: $_gate_label"
+	_gate_status=0
+	"$@" || _gate_status=$?
+	if [ "$_gate_status" -ne 0 ]; then
+		echo "dev-just: $gate_name failed at step $_gate_num/$gate_total: $_gate_label (exit $_gate_status)" >&2
+		return "$_gate_status"
+	fi
+	echo "dev-just: $gate_name: step $_gate_num/$gate_total passed: $_gate_label"
+	return 0
+}
+
+cmd_check()
+{
+	if [ "$#" -ne 0 ]; then
+		echo "dev-just: check takes no arguments" >&2
+		exit 2
+	fi
+	gate_name=check
+	gate_total=4
+	gate_step 1 'build (debug profile)' \
+		run_just_recipe debug build debug || exit $?
+	gate_step 2 'focused tests (debug profile)' \
+		run_just_recipe debug test test-xentry test-util-header test-xmms-paths || exit $?
+	gate_step 3 'lint (Cppcheck and changed-code checks)' \
+		run_just_recipe '' lint || exit $?
+	gate_step 4 'smoke suite (debug profile)' \
+		run_just_recipe debug smoke || exit $?
+	echo "dev-just: check passed"
+}
+
+cmd_deep_check()
+{
+	if [ "$#" -ne 0 ]; then
+		echo "dev-just: deep-check takes no arguments" >&2
+		exit 2
+	fi
+	gate_name=deep-check
+	gate_total=6
+	gate_step 1 'AddressSanitizer smoke suite' \
+		run_just_recipe '' asan || exit $?
+	gate_step 2 'UndefinedBehaviorSanitizer smoke suite' \
+		run_just_recipe '' ubsan || exit $?
+	gate_step 3 'coverage unit suite and reports' \
+		run_just_recipe '' coverage || exit $?
+	gate_step 4 'controlled warning policy (GCC and Clang)' \
+		run_just_recipe '' warning-policy || exit $?
+	gate_step 5 'ThreadSanitizer smoke suite (skips if unsupported)' \
+		run_just_recipe '' tsan || exit $?
+	gate_step 6 'Valgrind memcheck smoke suite (skips if unavailable)' \
+		run_just_recipe '' valgrind || exit $?
+	echo "dev-just: deep-check passed"
+}
+
+cmd_warning_policy()
+{
+	if ! command -v python3 >/dev/null 2>&1; then
+		echo "dev-just: warning-policy needs python3; nothing was installed" >&2
+		exit 127
+	fi
+	prepare_worktree_profile
+	trap release_build_state EXIT
+	trap 'exit 130' INT
+	trap 'exit 143' TERM
+	_log=$(make_unique_log_path warning-policy '') || exit 1
+	acquire_worktree_state "just-warning-policy:$id" 1 || exit $?
+	_jobs=$(build_jobs)
+	_op='controlled warning policy builds'
+	if bounded_log "$XMMS_NATIVE_BUILD_SECS" "$_op" "$_log" \
+		python3 "$here/check-warning-policy.py" --jobs "$_jobs" "$@"; then
+		sched_release native
+		release_worktree_lock
+		cat "$_log"
+		echo "dev-just: $_op passed (log: $_log)"
+	else
+		_rc=$?
+		sched_release native
+		release_worktree_lock
+		cat "$_log" >&2
+		report_operation_failure "$_op" "$_log" "$_rc" \
+			"$XMMS_NATIVE_BUILD_SECS"
+		exit 1
+	fi
+}
+
 cmd_sanitizer()
 {
 	_san_profile=$1
@@ -997,6 +1102,14 @@ case $command in
 	test) shift; cmd_test "$@" ;;
 	test-suite) shift; cmd_test_suite "$@" ;;
 	smoke) shift; cmd_smoke "$@" ;;
+	check)
+		shift
+		cmd_check "$@"
+		;;
+	deep-check)
+		shift
+		cmd_deep_check "$@"
+		;;
 	asan)
 		shift
 		cmd_asan "$@"
@@ -1017,6 +1130,10 @@ case $command in
 		shift
 		cmd_coverage "$@"
 		;;
+	warning-policy)
+		shift
+		cmd_warning_policy "$@"
+		;;
 	bench-build) shift; cmd_bench_build "$@" ;;
 	debug) shift; cmd_debug "$@" ;;
 	debug-prefs) shift; cmd_debug_prefs "$@" ;;
@@ -1026,7 +1143,7 @@ case $command in
 	setup-mcp) shift; cmd_setup_mcp "$@" ;;
 	run-mcp) shift; cmd_run_mcp "$@" ;;
 	*)
-		echo "usage: dev-just.sh doctor|setup|build|run|clean|distclean|test|test-suite|smoke|asan|ubsan|tsan|valgrind|coverage|bench-build|debug|debug-prefs|debug-vis|debug-test|clangd|setup-mcp|run-mcp ..." >&2
+		echo "usage: dev-just.sh doctor|setup|build|run|clean|distclean|test|test-suite|smoke|check|deep-check|asan|ubsan|tsan|valgrind|coverage|warning-policy|bench-build|debug|debug-prefs|debug-vis|debug-test|clangd|setup-mcp|run-mcp ..." >&2
 		exit 2
 		;;
 esac

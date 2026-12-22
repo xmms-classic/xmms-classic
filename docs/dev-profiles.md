@@ -35,6 +35,9 @@ commands above stay available during the migration.
 | `just test [test names...]` | Build the selected profile (`XMMS_PROFILE`, default `debug`) through the scheduler, then run focused Meson tests with `--no-rebuild` under bounds. With no names it runs the canonical `smoke` suite. |
 | `just test-suite <suite>` | Run one canonical Meson suite: `unit`, `integration`, `plugins`, `audio`, `ui`, `pixel`, `smoke`, `packaging`, or `portability`. Unknown suites are rejected. |
 | `just smoke` | Run the canonical ten-test smoke suite through the Meson test runner; GUI tests start their own Xvfb as needed. |
+| `just check` | Run the local verification gate in order: build `debug`, focused sanity tests, `just lint`, and the `smoke` suite. Compose existing recipes, fail fast, and print each step. |
+| `just deep-check` | Run the extended gate in order: ASan, UBSan, coverage, the controlled warning policy for available GCC/Clang compilers, TSan, and Valgrind; optional TSan/Valgrind skips exit zero honestly. |
+| `just warning-policy [args...]` | Build clean temporary profiles with `-Dwerror=true` for each available compiler and report the recorded warning flags; missing compilers are skipped without installing anything. |
 | `just asan [tests...]` | Build and run the compiled smoke tests (or named compiled tests) under AddressSanitizer/LeakSanitizer with bounded runtime options and narrow suppressions; fails on findings. |
 | `just ubsan [tests...]` | Build and run the same bounded set under UndefinedBehaviorSanitizer with `halt_on_error=1`; fails on findings. |
 | `just tsan [tests...]` | Probe and build ThreadSanitizer support, then run the bounded set; skips cleanly with an install-free message when the compiler or runtime is unsupported. |
@@ -61,7 +64,9 @@ profile directory whose `config.h` has `HAVE_GTK_MCP` enabled; rerun
 Normal profiles keep sanitizer and coverage flags off. The diagnostic recipes
 use separate `asan`, `ubsan`, `tsan`, and `coverage` directories, document
 their runtime options, suppression files, report paths, skips, and current
-smoke-suite scope in [diagnostics.md](diagnostics.md).
+smoke-suite scope in [diagnostics.md](diagnostics.md). That guide also
+covers the `just check` and `just deep-check` gates, the controlled warning
+policy, and the recorded audio optimization flag comparison.
 `just test`, `just test-suite`, `just smoke`, and `just debug-test` select the
 profile with `XMMS_PROFILE` (default `debug`); the debug recipes otherwise
 take an optional profile argument like `just run`. Test builds use the

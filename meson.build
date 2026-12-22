@@ -37,9 +37,34 @@ if host_machine.system() == 'linux' or host_machine.system() == 'gnu'
   add_project_arguments('-D_GNU_SOURCE', language: 'c')
 endif
 
-# Warning set from the legacy build (-Wall -Wpointer-arith). Tighter levels
-# are introduced across the migration once CI runs them clean.
-add_project_arguments('-Wpointer-arith', language: 'c')
+# Controlled warning policy (xmms-classic-9bj.7.3): warning_level=1 keeps
+# -Wall from the legacy build, -Dwerror=true enforces it in controlled jobs
+# (ci profile and tools/check-warning-policy.py), and every legacy category
+# below is an explicit, reviewed suppression. Remove an entry once its
+# category is fixed so new diagnostics stay visible.
+legacy_warning_args = [
+  '-Wpointer-arith',
+  '-DGLIB_DISABLE_DEPRECATION_WARNINGS',
+  '-Wno-deprecated-declarations',
+  '-Wno-pointer-sign',
+  '-Wno-unused-result',
+  '-Wno-unused-but-set-variable',
+  '-Wno-unused-variable',
+  '-Wno-unused-function',
+  '-Wno-unused-value',
+  '-Wno-format-overflow',
+]
+if cc.get_id() == 'gcc'
+  legacy_warning_args += [
+    '-Wno-discarded-qualifiers',
+    '-Wno-restrict',
+  ]
+elif cc.get_id() == 'clang'
+  legacy_warning_args += [
+    '-Wno-incompatible-pointer-types-discards-qualifiers',
+  ]
+endif
+add_project_arguments(legacy_warning_args, language: 'c')
 
 # System dependency discovery, pkg-config first (versions mirror configure.in).
 gtk_dep = dependency('gtk4', version: '>= 4.10')
@@ -551,6 +576,7 @@ summary(
       'b_sanitize',
     ),
     'Coverage': get_option('b_coverage') ? 'enabled' : 'disabled',
+    'Warnings as errors': get_option('werror') ? 'enabled' : 'disabled',
   },
   section: 'Diagnostics',
 )
