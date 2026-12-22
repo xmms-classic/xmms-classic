@@ -101,7 +101,7 @@ require_text tools/dev-meson.sh 'coverage) set -- -Dgtk-mcp=disabled --buildtype
 	'keeps coverage in its own profile'
 require_text tools/dev-meson.sh 'debug) set -- -Dgtk-mcp=disabled --buildtype=debug ;;' \
 	'keeps normal debug builds free of diagnostic flags'
-require_text tools/dev-meson.sh 'ci) set -- -Dgtk-mcp=disabled --buildtype=debugoptimized ;;' \
+require_text tools/dev-meson.sh 'ci) set -- -Dgtk-mcp=disabled --buildtype=debugoptimized -Dwerror=true ;;' \
 	'keeps normal ci builds free of diagnostic flags'
 require_text tools/dev-meson.sh 'dev_meson_cmd_build_targets()' \
 	'builds selected diagnostic test targets through the profile helper'
@@ -471,7 +471,7 @@ run_just_in "$repo" "$fakebin" "$data" "$cache" "$sched" setup ci >/dev/null 2>&
 if [ "$rc" -eq 0 ] && [ "$rc_rel" -eq 0 ] && [ "$rc_ci" -eq 0 ] &&
 	grep -q '^meson setup .*build/debug .* -Dgtk-mcp=disabled --buildtype=debug$' "$STUB_LOG" &&
 	grep -q '^meson setup .*build/release .* -Dgtk-mcp=disabled --buildtype=release$' "$STUB_LOG" &&
-	grep -q '^meson setup .*build/ci .* -Dgtk-mcp=disabled --buildtype=debugoptimized$' "$STUB_LOG" &&
+	grep -q '^meson setup .*build/ci .* -Dgtk-mcp=disabled --buildtype=debugoptimized -Dwerror=true$' "$STUB_LOG" &&
 	! grep -q 'b_sanitize\|b_coverage' "$STUB_LOG"; then
 	ok "normal profiles stay free of sanitizer and coverage flags"
 else

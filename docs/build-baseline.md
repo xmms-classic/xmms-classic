@@ -215,6 +215,11 @@ ok   test-xentry
 
 ## Baseline findings for later phases
 
+The historical `-ffast-math -funroll-all-loops` and inlining flags from this
+baseline were compared against standard optimization levels with GCC and
+Clang audio fixtures in [measurements/audio-flags.md](measurements/audio-flags.md);
+normal Meson builds keep standard levels.
+
 - Default no-change builds are cheap at 1.37 s; clean build dominates at 36 s
   and shared-header rebuilds at 8.4 s.
 - Peak memory is about 161 MiB for a cold parallel build and about 111 MiB for

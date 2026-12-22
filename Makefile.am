@@ -39,6 +39,9 @@ EXTRA_DIST = \
 	docs/diagnostics.md \
 	docs/history/unpublished-fork-drafts.md \
 	docs/measurements/build-baseline.json \
+	docs/measurements/audio-flags.json \
+	docs/measurements/audio-flags.md \
+	docs/measurements/warning-policy.json \
 	docs/images/README.md \
 	docs/images/xmms.png \
 	docs/manual.md \
@@ -149,6 +152,8 @@ EXTRA_DIST = \
 	tests/test-dev-just.sh \
 	tests/test-dev-scheduler.sh \
 	tests/test-diagnostics.sh \
+	tests/test-verification-gates.sh \
+	tests/fixture-audio-flags.c \
 	tests/test-file-length-guard.sh \
 	tests/test-frame-timings-filter.h \
 	tests/test-intl-generated-sources.sh \
@@ -244,6 +249,8 @@ EXTRA_DIST = \
 	tools/check-comment-ratio.py \
 	tools/check-file-length.py \
 	tools/check-test-inventory.py \
+	tools/check-warning-policy.py \
+	tools/compare-audio-flags.py \
 	tools/coverage-report.py \
 	tools/file-length-baseline.txt \
 	tools/lsan-suppressions.txt \

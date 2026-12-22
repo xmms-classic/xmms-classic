@@ -44,6 +44,14 @@ test-suite suite:
 smoke:
     @sh tools/dev-just.sh smoke
 
+# Run the local verification gate: build, focused tests, lint, and smoke tests.
+check:
+    @sh tools/dev-just.sh check
+
+# Run extended diagnostics: sanitizers, coverage, warning policy, TSan, Valgrind.
+deep-check:
+    @sh tools/dev-just.sh deep-check
+
 # Build and run compiled smoke tests under AddressSanitizer with narrow suppressions.
 asan *tests:
     @sh tools/dev-just.sh asan "$@"
@@ -63,6 +71,10 @@ valgrind *tests:
 # Build, run the unit suite, and write per-component HTML/XML/JSON coverage reports.
 coverage *tests:
     @sh tools/dev-just.sh coverage "$@"
+
+# Verify the controlled Meson warning policy with each available GCC/Clang compiler.
+warning-policy *args:
+    @sh tools/dev-just.sh warning-policy "$@"
 
 # Run mandatory Cppcheck plus available changed-code formatting and analysis checks.
 lint *args:

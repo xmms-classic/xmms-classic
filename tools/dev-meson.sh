@@ -122,7 +122,7 @@ dev_meson_cmd_setup()
 		ubsan) set -- -Dgtk-mcp=disabled --buildtype=debug -Db_sanitize=undefined ;;
 		tsan) set -- -Dgtk-mcp=disabled --buildtype=debug -Db_sanitize=thread ;;
 		coverage) set -- -Dgtk-mcp=disabled --buildtype=debugoptimized -Db_coverage=true ;;
-		ci) set -- -Dgtk-mcp=disabled --buildtype=debugoptimized ;;
+		ci) set -- -Dgtk-mcp=disabled --buildtype=debugoptimized -Dwerror=true ;;
 	esac
 	if [ -f "$_dm_dir/build.ninja" ] ||
 		[ -f "$_dm_dir/meson-private/build.dat" ]; then

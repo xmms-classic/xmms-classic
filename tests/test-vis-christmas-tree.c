@@ -49,7 +49,7 @@ typedef struct
 static SceneColours sample_scene_colours(Display *display, Window window)
 {
 	XImage *image = test_grab_window(display, window);
-	SceneColours colours = { 0, 0, 0, 0, 0, 0 };
+	SceneColours colours = {0, 0, 0, 0, 0};
 	gint x;
 	gint y;
 

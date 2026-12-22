@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "generated_at": "2026-12-22T05:58:56Z",
+  "command": "tools/check-warning-policy.py",
+  "compilers": {
+    "gcc": {
+      "command": "gcc",
+      "version": "gcc (Ubuntu 15.3.0-4ubuntu1) 15.3.0",
+      "buildtype": "debug",
+      "werror": true,
+      "warning_level": "1",
+      "flags": [
+        "-DGLIB_DISABLE_DEPRECATION_WARNINGS",
+        "-Wall",
+        "-Werror",
+        "-Winvalid-pch",
+        "-Wno-deprecated-declarations",
+        "-Wno-discarded-qualifiers",
+        "-Wno-format-overflow",
+        "-Wno-pointer-sign",
+        "-Wno-restrict",
+        "-Wno-unused-but-set-variable",
+        "-Wno-unused-function",
+        "-Wno-unused-result",
+        "-Wno-unused-value",
+        "-Wno-unused-variable",
+        "-Wpointer-arith"
+      ],
+      "passed": true,
+      "warning_count": 0,
+      "duration_seconds": 24.303
+    },
+    "clang": {
+      "command": "clang",
+      "version": "Ubuntu clang version 22.1.8 (1ubuntu1)",
+      "buildtype": "debug",
+      "werror": true,
+      "warning_level": "1",
+      "flags": [
+        "-DGLIB_DISABLE_DEPRECATION_WARNINGS",
+        "-Wall",
+        "-Werror",
+        "-Winvalid-pch",
+        "-Wno-deprecated-declarations",
+        "-Wno-format-overflow",
+        "-Wno-incompatible-pointer-types-discards-qualifiers",
+        "-Wno-pointer-sign",
+        "-Wno-unused-but-set-variable",
+        "-Wno-unused-function",
+        "-Wno-unused-result",
+        "-Wno-unused-value",
+        "-Wno-unused-variable",
+        "-Wpointer-arith"
+      ],
+      "passed": true,
+      "warning_count": 0,
+      "duration_seconds": 38.258
+    }
+  },
+  "skipped": [],
+  "passed": true
+}

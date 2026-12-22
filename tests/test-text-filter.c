@@ -52,7 +52,8 @@ static void test_leaves_other_text_untouched(void)
 
 static void test_filter_is_idempotent(void)
 {
-	const gchar garbled[] = "The world\xe2\x80\x99s (a\xe2\x80\x93b\xe2\x80\xa6)";
+	const gchar garbled[] = "The world\xe2\x80\x99s (a\xe2\x80\x93"
+				"b\xe2\x80\xa6)";
 	gchar *once, *twice;
 
 	once = util_filter_text(garbled);
