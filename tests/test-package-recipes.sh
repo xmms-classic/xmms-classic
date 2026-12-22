@@ -430,6 +430,40 @@ require_text packaging/debian/rules '-Wno-error=incompatible-pointer-types' \
 	'permits legacy GTK callbacks with newer Ubuntu GCC'
 require_text packaging/debian/rules 'DEB_BUILD_OPTIONS' \
 	'honors Debian package test controls'
+require_text packaging/debian/rules \
+	'--libdir=/usr/lib/$$(dpkg-architecture -qDEB_HOST_MULTIARCH)' \
+	'keeps the Ubuntu 24.04 amd64 multiarch library path in Debian builds'
+require_text packaging/debian/xmms-classic.install 'usr/lib/*/libxmms.so.1*' \
+	'packages the runtime library in the multiarch library directory'
+require_text packaging/debian/xmms-classic.install 'usr/lib/*/xmms/' \
+	'packages plugins with multiarch paths'
+require_text packaging/debian/xmms-classic-dev.install 'usr/lib/*/libxmms.so' \
+	'packages the development linker file with multiarch paths'
+require_text tools/package.sh 'tools/build-deb.sh' \
+	'wires the shared deb recipe through build-deb.sh'
+require_text tools/package.sh 'tools/source-archive.sh" create' \
+	'creates a source archive for the shared deb recipe'
+require_absent_text tools/package.sh 'deb recipe is reserved' \
+	'no longer reserves the deb recipe'
+require_text tools/build-deb.sh \
+	'ghcr.io/xmms-classic/xmms-classic/ci-noble@sha256:7dc77834c54234b00e33c7ae78ce3d486748527ca25d9c6e8023c8526a96ad15' \
+	'pins the Ubuntu 24.04 CI image for containerized Debian builds'
+require_text tools/build-deb.sh 'DEB_HOST_MULTIARCH' \
+	'checks the multiarch library paths in built packages'
+require_text tools/build-deb.sh 'package-smoke.sh' \
+	'runs shared staged smoke checks on the isolated Debian install'
+require_text tools/build-deb.sh '--checks playback,discovery,helpers' \
+	'smoke tests playback, discovery, and helpers in the installed packages'
+require_text tools/build-deb.sh 'dpkg --root=' \
+	'installs both Debian packages in an isolated root'
+require_text tools/build-deb.sh 'xmms_remote_is_running' \
+	'builds an SDK fixture against the installed development package'
+require_text tools/build-deb.sh 'removal --keep' \
+	'verifies package removal preserves unrelated files'
+require_text tools/build-deb.sh 'unset DISPLAY WAYLAND_DISPLAY XAUTHORITY' \
+	'keeps Debian package smoke checks off the caller display'
+require_text tools/build-deb.sh 'timeout xvfb-run' \
+	'requires the headless Xvfb playback helper'
 require_absent_text Makefile.am 'xmms.spec' \
 	'does not ship legacy RPM package metadata'
 require_absent_text Makefile.am 'packaging/rpm' \

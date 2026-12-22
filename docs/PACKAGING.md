@@ -3,21 +3,37 @@
 The maintained Linux package formats are Debian packages, the portable amd64
 AppImage, and the strict core24 Snap. This page describes the shared packaging
 commands, tool checks, artifact layout, and staged-package smoke checks. The
-AppImage and Snap recipes are wired into the shared commands; the DEB recipe
-remains in its own change. The existing `make deb`, `make appimage`,
-`make check-appimage`, `make snap`, `make check-snap`, and `just dist` targets
-stay available during the migration.
+Debian, AppImage, and Snap recipes are wired into the shared commands. The
+existing `make deb`, `make appimage`,
 
 ## Commands
 
 | Command | Purpose |
 | --- | --- |
-| `just package <format>` | Shared entry point for `deb`, `appimage`, `snap`, or `all`. It creates the ignored `dist/` layout, checks the format's required tools, then runs the format recipe. A format whose recipe has not landed reports that it is reserved and exits nonzero. |
+| `just package <format>` | Shared entry point for `deb`, `appimage`, `snap`, or `all`. It creates the ignored `dist/` layout, checks the format's required tools, then runs the format recipe. The `deb` recipe creates a source archive, builds the runtime and development packages, verifies their installed contents and SDK, and writes `dist/deb/*.deb`. All format recipes write their artifacts, checksums, and reports under this layout. |
 | `just package-check <format>` | Report missing tools for one format or `all`, with Ubuntu install suggestions. It never installs or modifies anything. |
 | `just package-clean [format]` | Remove generated artifacts for one format or `all` (the default). It deletes only known artifact, checksum, and report names and preserves unrelated files. |
 
 `tools/package.sh` implements these commands; `XMMS_PACKAGE_ROOT` overrides the
 project root for isolated tests.
+
+## Debian packages
+
+`tools/build-deb.sh` builds the `xmms-classic` runtime package and the
+`xmms-classic-dev` development package from a source archive. On Ubuntu 24.04
+amd64 it builds directly. On other hosts it runs in the digest-pinned
+`ci-noble` Ubuntu 24.04 amd64 image through `podman` or `docker`; override the
+image with `XMMS_DEB_IMAGE`, and set `XMMS_DEB_IN_CONTAINER=1` when the caller
+is already inside that environment.
+
+The package build keeps the Debian multiarch library paths
+(`/usr/lib/x86_64-linux-gnu` on amd64), runs `lintian`, and checks the package
+payload with `dpkg-deb -c`. It installs both packages into an isolated `dpkg`
+root, runs `tools/package-smoke.sh` checks for playback, discovery, and
+helpers headless under `xvfb-run` with a null ALSA default output, builds a
+small external plugin against the installed headers, `xmms-config`,
+`xmms-classic.pc`, and `libxmms`, then verifies removal while preserving an
+unrelated file.
 
 ## Artifact layout
 
@@ -69,7 +85,7 @@ directories used by the existing `make` targets remain ignored and unchanged.
 
 | Format | Required commands |
 | --- | --- |
-| `deb` | `dpkg-architecture`, `dpkg-buildpackage`, `dpkg-deb`, `ldd`, `lintian`, `readelf`, `tar` |
+| `deb` | `cc`, `dpkg`, `dpkg-architecture`, `dpkg-buildpackage`, `dpkg-deb`, `dpkg-query`, `ldd`, `lintian`, `pkg-config`, `readelf`, `tar`, `timeout`, `xvfb-run`; `podman` or `docker` outside Ubuntu 24.04 amd64 unless `XMMS_DEB_IN_CONTAINER=1` |
 | `appimage` | `file`, `ldd`, `make`, `pkg-config`, `sha256sum`, `tar`, `unzip`; `curl` or `wget` unless `APPIMAGETOOL` is set; `podman` or `docker` outside Ubuntu 24.04 unless `XMMS_APPIMAGE_IN_CONTAINER=1`; `xvfb-run` unless `DISPLAY` is set |
 | `snap` | `snapcraft`, `sha256sum`, `unsquashfs`, `xvfb-run` |
 
@@ -91,12 +107,13 @@ The script auto-detects `STAGE/AppRun`, `STAGE/bin/xmms-launcher`, or
 `STAGE/usr/bin/xmms-classic` unless `--launcher` names another launcher. It runs
 with isolated `HOME`, `TMPDIR`, `XDG_RUNTIME_DIR`, and `XMMS_USER_DIR`, and
 points `XMMS_PLUGIN_DIR`, `XMMS_DATA_DIR`, and `XMMS_LOCALE_DIR` at the staged
-paths when present.
+paths when present. GUI checks prefer `xvfb-run -a` over an ambient display.
 
 - `playback` generates a small WAV fixture and starts the staged launcher with
-  it, under `DISPLAY` or `xvfb-run`, for a bounded window. The launcher must
-  stay alive for that window. Set `XMMS_SMOKE_PLAYBACK_SECS` to change the
-  default two-second window.
+  it on a fresh `xvfb-run -a` display and a null ALSA default output, for a
+  bounded window. It never uses the caller's display or sound card. The
+  launcher must stay alive for that window. Set `XMMS_SMOKE_PLAYBACK_SECS` to
+  change the default two-second window.
 - `discovery` checks the staged `libxmms.so.1`, plugin categories, CoverViewerXP
   data, and translation catalog layout.
 - `helpers` checks `xmms-classic --version`, `wmxmms --version`, the
@@ -110,11 +127,12 @@ paths when present.
   `XMMS_SMOKE_STAGE` set to the stage root, and verifies the snapshot files are
   gone while the path passed to `--keep` survives.
 
-The AppImage checker extracts the artifact into a relocated path with spaces,
-runs these smoke checks, and verifies through `/proc` maps that the relocated
-`AppRun` and the portable binary load bundled libraries and plugins from the
-AppImage rather than the host. The Snap checker extracts the packed squashfs,
-rewrites its staged caches and drops staged glibc only in the throwaway
-extraction, runs the smoke checks under `xvfb-run` with the host display
-unset, and verifies staged removal. The smoke helper prints `ok -`/`not ok -`
-lines and exits nonzero on failures.
+The Debian package build uses the playback, discovery, helper, and removal
+checks against its isolated installation. The AppImage checker extracts the
+artifact into a relocated path with spaces, runs these smoke checks, and
+verifies through `/proc` maps that the relocated `AppRun` and the portable
+binary load bundled libraries and plugins from the AppImage rather than the
+host. The Snap checker extracts the packed squashfs, rewrites its staged caches
+and drops staged glibc only in the throwaway extraction, runs the smoke checks
+under `xvfb-run` with the host display unset, and verifies staged removal. The
+smoke helper prints `ok -`/`not ok -` lines and exits nonzero on failures.

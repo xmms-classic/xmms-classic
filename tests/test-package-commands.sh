@@ -133,6 +133,12 @@ require_text tools/package.sh 'appimage-SHA256SUMS' \
 	'writes the AppImage checksum'
 require_text tools/package.sh 'appimage-report.txt' \
 	'saves the AppImage checker report'
+require_text tools/package-smoke.sh 'xvfb-run -a' \
+	'runs staged smoke checks on a headless Xvfb display'
+require_text tools/package-smoke.sh 'ALSA_CONFIG_PATH' \
+	'uses a silent ALSA null output for playback smoke checks'
+require_text tools/package-smoke.sh 'type null' \
+	'configures the null ALSA PCM without a sound card'
 require_text tests/Makefile 'test-package-commands:' \
 	'registers the packaging command contract test with Autotools'
 require_text tests/Makefile 'test-package-commands' \
@@ -158,7 +164,9 @@ make_restricted_bin()
 	bin=$1
 	mkdir -p "$bin"
 	ln -s "$(command -v mkdir)" "$bin/mkdir"
+	ln -s "$(command -v mktemp)" "$bin/mktemp"
 	ln -s "$(command -v rm)" "$bin/rm"
+	ln -s "$(command -v tr)" "$bin/tr"
 }
 
 stub_tool()
@@ -192,12 +200,14 @@ export INSTALL_LOG=$install_log
 deb_missing=$dir/deb-missing
 make_restricted_bin "$deb_missing"
 add_install_stubs "$deb_missing"
-for tool in dpkg-architecture dpkg-buildpackage dpkg-deb ldd readelf tar; do
+for tool in cc dpkg dpkg-architecture dpkg-buildpackage dpkg-deb \
+	dpkg-query ldd pkg-config readelf tar timeout xvfb-run; do
 	stub_tool "$deb_missing" "$tool"
 done
 
 rc=0
-out=$(PATH="$deb_missing" XMMS_PACKAGE_ROOT="$fixture_repo" \
+out=$(PATH="$deb_missing" XMMS_DEB_IN_CONTAINER=1 \
+	XMMS_PACKAGE_ROOT="$fixture_repo" \
 	/bin/sh "$tools/package.sh" package deb 2>&1) || rc=$?
 if [ "$rc" -ne 0 ] &&
 	printf '%s\n' "$out" | grep -q 'missing required tools for deb: lintian' &&
@@ -299,11 +309,13 @@ fi
 deb_ready=$dir/deb-ready
 make_restricted_bin "$deb_ready"
 add_install_stubs "$deb_ready"
-for tool in dpkg-architecture dpkg-buildpackage dpkg-deb ldd lintian readelf tar; do
+for tool in cc dpkg dpkg-architecture dpkg-buildpackage dpkg-deb \
+	dpkg-query ldd lintian pkg-config readelf tar timeout xvfb-run; do
 	stub_tool "$deb_ready" "$tool"
 done
 rc=0
-out=$(PATH="$deb_ready" XMMS_PACKAGE_ROOT="$fixture_repo" \
+out=$(PATH="$deb_ready" XMMS_DEB_IN_CONTAINER=1 \
+	XMMS_PACKAGE_ROOT="$fixture_repo" \
 	/bin/sh "$tools/package.sh" check deb 2>&1) || rc=$?
 if [ "$rc" -eq 0 ] &&
 	printf '%s\n' "$out" | grep -q 'required tools for deb are present' &&
@@ -316,12 +328,12 @@ fi
 
 rc=0
 out=$(PATH="$deb_ready" XMMS_PACKAGE_ROOT="$fixture_repo" \
-	/bin/sh "$tools/package.sh" package deb 2>&1) || rc=$?
+	/bin/sh "$tools/package.sh" package bogus 2>&1) || rc=$?
 if [ "$rc" -ne 0 ] &&
-	printf '%s\n' "$out" | grep -q 'deb recipe is reserved for a follow-up change'; then
-	ok "reserved format recipe fails clearly after tool checks"
+	printf '%s\n' "$out" | grep -q "unknown format 'bogus'"; then
+	ok "unknown package format fails clearly after validation"
 else
-	not_ok "reserved format recipe fails clearly after tool checks (rc $rc)"
+	not_ok "unknown package format fails clearly after validation (rc $rc)"
 	printf '%s\n' "$out" >&2
 fi
 
@@ -447,6 +459,54 @@ else
 	printf '%s\n' "$out" >&2
 fi
 
+deb_repo=$dir/deb-repo
+mkdir -p "$deb_repo/packaging/debian"
+cp "$srcdir/VERSION" "$deb_repo/VERSION"
+cp "$srcdir/.gitignore" "$deb_repo/.gitignore"
+cp -R "$tools" "$deb_repo/tools"
+deb_call_log=$dir/deb-calls.log
+: > "$deb_call_log"
+fixture_version=$(tr -d '\r\n' < "$deb_repo/VERSION")
+export DEB_CALL_LOG=$deb_call_log
+export FIXTURE_VERSION=$fixture_version
+cat > "$deb_repo/tools/source-archive.sh" <<'EOF'
+#!/bin/sh
+set -eu
+printf 'source-archive %s\n' "$*" >> "$DEB_CALL_LOG"
+test "${1:-}" = create
+archive=$2
+mkdir -p "${archive%/*}"
+printf 'fixture archive\n' > "$archive"
+EOF
+cat > "$deb_repo/tools/build-deb.sh" <<'EOF'
+#!/bin/sh
+set -eu
+printf 'build-deb %s\n' "$*" >> "$DEB_CALL_LOG"
+test "$#" -eq 4
+output_dir=$3
+mkdir -p "$output_dir"
+: > "$output_dir/xmms-classic_${FIXTURE_VERSION}-1~ubuntu24.04_amd64.deb"
+: > "$output_dir/xmms-classic-dev_${FIXTURE_VERSION}-1~ubuntu24.04_amd64.deb"
+EOF
+chmod +x "$deb_repo/tools/source-archive.sh" \
+	"$deb_repo/tools/build-deb.sh"
+rc=0
+out=$(PATH="$deb_ready" XMMS_DEB_IN_CONTAINER=1 \
+	XMMS_PACKAGE_ROOT="$deb_repo" \
+	/bin/sh "$deb_repo/tools/package.sh" package deb 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] &&
+	grep -q '^source-archive create ' "$deb_call_log" &&
+	grep -q "^build-deb $fixture_version .*/xmms-$fixture_version.tar.gz $deb_repo/dist/deb $deb_repo/packaging$" \
+		"$deb_call_log" &&
+	[ -f "$deb_repo/dist/deb/xmms-classic_${fixture_version}-1~ubuntu24.04_amd64.deb" ] &&
+	[ -f "$deb_repo/dist/deb/xmms-classic-dev_${fixture_version}-1~ubuntu24.04_amd64.deb" ]; then
+	ok "deb recipe creates a source archive and routes packages into dist/deb"
+else
+	not_ok "deb recipe creates a source archive and routes packages into dist/deb (rc $rc)"
+	printf '%s\n' "$out" >&2
+	cat "$deb_call_log" >&2
+fi
+
 if command -v git >/dev/null 2>&1; then
 	git -C "$fixture_repo" init -q -b main
 	if git -C "$fixture_repo" check-ignore -q dist/deb/artifact.deb; then
@@ -555,6 +615,7 @@ EOF
 cat > "$stage/usr/bin/wmxmms" <<'EOF'
 #!/bin/sh
 if [ "${1:-}" = --version ]; then
+	printf 'libEGL warning: fixture\n'
 	printf 'wmxmms 0.1.0\n'
 	exit 0
 fi
