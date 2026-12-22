@@ -9,11 +9,9 @@ fi
 script_dir="$(cd "$(dirname "$0")" && pwd)"
 root="${1:-$(cd "$script_dir/.." && pwd)}"
 appimage_dir="${2:-$root/appimage-artifacts}"
-conf="$root/configure.in"
-
-declared_version="$(sed -n 's/^AM_INIT_AUTOMAKE(\[xmms\], \[\([^]]*\)\])$/\1/p' "$conf")"
+declared_version="$(sed -n '1p' "$root/VERSION")"
 if [ -z "$declared_version" ]; then
-	echo "check-appimage: FAIL: could not read the version from configure.in" >&2
+	echo "check-appimage: FAIL: could not read the version from VERSION" >&2
 	exit 1
 fi
 

@@ -27,6 +27,7 @@ EXTRA_DIST = \
 	Justfile \
 	README.md \
 	SECURITY.md \
+	VERSION \
 	docs/ARCHITECTURE.md \
 	docs/adr/0009-vis-host-plugin-layout.md \
 	docs/adr/0010-coverviewerxp-as-in-process-general-plugin.md \
@@ -271,6 +272,7 @@ EXTRA_DIST = \
 	tools/worktree-profile.sh \
 	tools/extract-release-notes.sh \
 	tools/generate-app-icon.py \
+	tools/prepare-release.sh \
 	xmms.m4
 
 m4datadir = $(datadir)/aclocal

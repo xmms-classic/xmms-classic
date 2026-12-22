@@ -89,7 +89,7 @@ parts:
       - yaru-theme-icon
     override-pull: |
       craftctl default
-      version="$(sed -n 's/^AM_INIT_AUTOMAKE(\[xmms\], \[\([^]]*\)\])$/\1/p' "$SNAPCRAFT_PROJECT_DIR/configure.in")"
+      version="$(cat "$SNAPCRAFT_PROJECT_DIR/VERSION")"
       test -n "$version"
       craftctl set version="$version"
     override-build: |

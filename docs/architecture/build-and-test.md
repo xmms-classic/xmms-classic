@@ -20,7 +20,7 @@ Primary sources:
 | File length guard | [`tools/check-file-length.py`](../../tools/check-file-length.py), [`tools/file-length-baseline.txt`](../../tools/file-length-baseline.txt) |
 | Packaging | [`packaging/debian/`](../../packaging/debian), [`snap/snapcraft.yaml`](../../snap/snapcraft.yaml), [`tools/build-deb.sh`](../../tools/build-deb.sh), [`tools/build-snap.sh`](../../tools/build-snap.sh), [`tools/check-snap.sh`](../../tools/check-snap.sh), [`tools/build-appimage.sh`](../../tools/build-appimage.sh), [`tools/check-appimage.sh`](../../tools/check-appimage.sh) |
 | CI | [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) |
-| Release tools | [`tools/check-release-version.sh`](../../tools/check-release-version.sh), `extract-release-notes.sh` |
+| Release tools | [`VERSION`](../../VERSION), [`tools/check-release-version.sh`](../../tools/check-release-version.sh), [`tools/prepare-release.sh`](../../tools/prepare-release.sh), `extract-release-notes.sh` |
 
 ---
 
@@ -233,7 +233,7 @@ tested without the full codec stack.
 | `test-package-recipes.sh` | Debian packaging expectations |
 | `test-project-agent-wiring.sh` | Pinned local reviewer package, role parity, tool restrictions, and dual-review gate contract |
 | `test-plugin-linkage.sh` | Built plugins link sanely |
-| `test-release-tools.sh` | `check-release-version` / changelog extraction |
+| `test-release-tools.sh` | `VERSION` consistency, `check-release-version`, `prepare-release`, and changelog extraction |
 
 ### Running tests
 

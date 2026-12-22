@@ -38,6 +38,11 @@ for XMMS Classic.
   bounded smoke suite and narrow suppressions; coverage writes aggregate and
   per-component HTML, XML, and JSON line and branch reports under
   `build/coverage/reports/`. Normal profiles keep diagnostic flags off.
+- A canonical `VERSION` file for the application SemVer, read by Meson and
+  the Snap/AppImage metadata and checked against the legacy Autotools files
+  and changelog by `just release-check`. `just release-prepare <version>`
+  updates the release metadata and writes release notes without committing,
+  tagging, or publishing; `libxmms` ABI versions stay independent.
 
 ## [0.1.10] - 2026-12-21
 

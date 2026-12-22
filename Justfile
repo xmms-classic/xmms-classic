@@ -52,6 +52,14 @@ check:
 deep-check:
     @sh tools/dev-just.sh deep-check
 
+# Verify VERSION matches both builds, package metadata and the changelog.
+release-check:
+    @version="$(cat VERSION)" && sh tools/check-release-version.sh "$version" . >/dev/null && echo "release-check: OK ($version)"
+
+# Prepare release metadata and notes without committing, tagging or publishing.
+release-prepare version:
+    @sh tools/prepare-release.sh "$1"
+
 # Build and run compiled smoke tests under AddressSanitizer with narrow suppressions.
 asan *tests:
     @sh tools/dev-just.sh asan "$@"
