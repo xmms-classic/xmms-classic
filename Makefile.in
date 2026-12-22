@@ -467,6 +467,9 @@ EXTRA_DIST = \
 	Input/ffmpeg/decoder.c \
 	Input/aac/policy.h \
 	Input/aac/policy.c \
+	Input/aac/plugin.c \
+	Input/input_plugin.map \
+	tests/test-aac.c \
 	tests/test-ffmpeg-probe.c \
 	tests/test-ffmpeg-decoder.c \
 	Input/input-tags.h \

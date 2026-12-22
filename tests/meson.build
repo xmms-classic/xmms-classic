@@ -1991,6 +1991,21 @@ else
   )
 endif
 
+if have_aac
+  exe = executable('test-aac', files('test-aac.c', 'input-harness.c'),
+    include_directories: test_include_dirs, dependencies: common_deps + dl_deps,
+    link_with: libxmms, export_dynamic: true,
+    c_args: test_common_c_args + ['-DAAC_MODULE="' + aac_plugin.full_path() + '"'],
+    install: false)
+  test('test-aac', test_runner, args: ['--', tests_build_dir / 'test-aac'],
+    env: test_env, workdir: tests_build_dir, suite: ['audio', 'integration'],
+    depends: [exe, aac_stage], timeout: test_timeout)
+else
+  test('test-aac', test_runner, args: ['--skip', 'test-aac: SKIP (AAC plugin omitted)'],
+    env: test_env, workdir: tests_build_dir, suite: ['audio', 'integration'],
+    timeout: test_timeout)
+endif
+
 foreach name : ['test-ffmpeg-probe', 'test-ffmpeg-decoder']
   probe_test = name == 'test-ffmpeg-probe'
   if probe_test ? have_aac : have_ffmpeg
