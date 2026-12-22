@@ -25,6 +25,44 @@ copy the new digest from its run summary into `release-gates.yml` and
 image. Any ref can be rehearsed pre-tag with
 `gh workflow run release-gates.yml --ref main`.
 
+## Nightly development builds
+
+The "Nightly development build" workflow
+([`.github/workflows/nightly.yml`](../.github/workflows/nightly.yml)) runs
+daily at 03:23 UTC and on manual dispatch. It is development automation,
+not release automation. Both build definitions run the shared
+`tools/ci-steps.sh` commands: Autotools in the digest-pinned ci-noble
+image, Meson with GCC on the runner. Each job configures, builds, and
+runs its full test suite; only then does it stage the installed tree and
+upload it. A failed build or test suite uploads nothing.
+
+Each upload is one short-lived GitHub Actions artifact named
+`xmms-classic-nightly-<version>-<YYYYMMDD>-g<shortsha>-<definition>`,
+for example `xmms-classic-nightly-0.1.10-20261223-g5d88255-meson`, and
+contains a `BUILD-INFO.txt` recording the version, commit, UTC date, and
+run URL. Artifacts expire after 7 days and are the workflow's only
+output. The workflow token is read-only (`contents: read`, plus
+`packages: read` for the ci-noble image pull, the same grants
+release-gates.yml uses), no step creates a release or pushes a package,
+and the workflow has no pull-request trigger, so nightly builds stay
+outside official channels and cannot become release or promotion
+artifacts (see [BUILD-MIGRATION.md](BUILD-MIGRATION.md)).
+
+Cron triggers are evaluated only on the default branch, so the schedule
+takes effect once this file lands there. Once it has, dispatch the
+workflow against any ref to rehearse it:
+
+```sh
+gh workflow run nightly.yml --ref <branch>
+```
+
+Inspect a run's artifacts, names, and expiry with:
+
+```sh
+gh api /repos/xmms-classic/xmms-classic/actions/runs/<run-id>/artifacts \
+  --jq '.artifacts[] | {name, created_at, expires_at}'
+```
+
 ## Versioning and tag policy
 
 XMMS Classic uses its own [Semantic Versioning](https://semver.org/) line
