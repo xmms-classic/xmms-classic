@@ -74,7 +74,7 @@ jobs:
       - name: Log in to ghcr.io
         run: |
           set -eu
-          printf '%s' "${{ github.token }}" | docker login ghcr \
+          printf '%s' "${{ github.token }}" | docker login ghcr.io \
             -u "${{ github.actor }}" --password-stdin
 
       - name: Configure
