@@ -1,5 +1,7 @@
 bin_PROGRAMS = wmxmms
 
+wmxmms_LDFLAGS = @XMMS_PORTABLE_RPATH@
+
 wmxmms_LDADD = @GTK_LIBS@ $(top_builddir)/libxmms/libxmms.la @LTLIBINTL@ -lX11 -lXext -lm
 
 wmxmms_SOURCES = 	\

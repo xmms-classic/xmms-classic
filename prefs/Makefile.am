@@ -1,5 +1,7 @@
 bin_PROGRAMS = xmms-prefs
 
+xmms_prefs_LDFLAGS = @XMMS_PORTABLE_RPATH@
+
 xmms_prefs_LDADD = @GTK_LIBS@ $(top_builddir)/libxmms/libxmms.la \
 	$(top_builddir)/xmms/libbitmapfont.a \
 	$(top_builddir)/xmms/libgtktheme.a @LTLIBINTL@ -lm -lz

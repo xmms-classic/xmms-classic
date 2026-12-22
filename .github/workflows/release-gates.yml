@@ -5,8 +5,8 @@ name: Release gates
 #   - everything else: two parallel workers in the pinned ci-noble image,
 #     the same environment the deb build job uses at release time
 #
-#     configure → build → headless tests → lint ─┐
-#     configure → distcheck under Xvfb ──────────┴→ gates (noble pinned image)
+#     configure → build → headless tests → lint ──────┐
+#     source archive → offline verify (no Git) ───────┴→ gates (noble pinned image)
 #
 # The summary job owns the check name "gates (noble pinned image)". It runs
 # even when a worker fails and reports success only when both workers pass,
@@ -15,7 +15,7 @@ name: Release gates
 # Any ref can be rehearsed before tagging:
 #   gh workflow run release-gates.yml --ref main
 # The force-fail input is a test switch for those rehearsals. Dispatching
-# with -f force-fail=build or -f force-fail=distcheck makes the chosen
+# with -f force-fail=build or -f force-fail=archive makes the chosen
 # worker fail so the blocking summary can be observed; it defaults to none
 # and never triggers on pull_request events.
 
@@ -31,7 +31,7 @@ on:
         options:
           - none
           - build
-          - distcheck
+          - archive
 
 permissions:
   contents: read
@@ -137,8 +137,8 @@ jobs:
             -v "$GITHUB_WORKSPACE:/src" -w /src \
             "$IMAGE" bash -ec 'make lint'
 
-  distcheck:
-    name: Distcheck (noble pinned image)
+  archive:
+    name: Offline archive (noble pinned image)
     needs: triage
     if: needs.triage.outputs.code == 'true'
     runs-on: ubuntu-24.04
@@ -158,36 +158,23 @@ jobs:
             -u "${{ github.actor }}" --password-stdin
 
       - name: Test switch (forced failure)
-        if: inputs.force-fail == 'distcheck'
+        if: inputs.force-fail == 'archive'
         run: |
           set -eu
-          echo "force-fail=distcheck: failing this worker on purpose (test switch)."
+          echo "force-fail=archive: failing this worker on purpose (test switch)."
           exit 1
 
-      - name: Configure
-        timeout-minutes: 10
-        run: |
-          docker run --init --rm --network=none \
-            -e LC_ALL=C.UTF-8 \
-            -v "$GITHUB_WORKSPACE:/src" -w /src \
-            "$IMAGE" bash -ec '
-              touch aclocal.m4 configure config.h.in Makefile.in xmms/i18n.h.in \
-                libxmms/aclocal.m4 libxmms/configure libxmms/config.h.in \
-                libxmms/Makefile.in
-              ./configure
-            '
-
-      - name: Distribution gate
+      - name: Offline archive verification
         timeout-minutes: 25
         run: |
           docker run --init --rm --network=none \
             -e LC_ALL=C.UTF-8 \
             -v "$GITHUB_WORKSPACE:/src" -w /src \
-            "$IMAGE" bash -ec 'xvfb-run --auto-servernum make distcheck'
+            "$IMAGE" bash -ec 'sh tools/source-archive.sh'
 
   gates:
     name: gates (noble pinned image)
-    needs: [triage, build-test, distcheck]
+    needs: [triage, build-test, archive]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -201,9 +188,9 @@ jobs:
             exit 0
           fi
           echo "build-test: ${{ needs.build-test.result }}"
-          echo "distcheck: ${{ needs.distcheck.result }}"
+          echo "archive: ${{ needs.archive.result }}"
           if [ "${{ needs.build-test.result }}" = success ] \
-            && [ "${{ needs.distcheck.result }}" = success ]; then
+            && [ "${{ needs.archive.result }}" = success ]; then
             echo "All release gates passed."
             exit 0
           fi

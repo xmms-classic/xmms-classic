@@ -66,7 +66,8 @@ isolation setup fails, report the cause and stop. Never retry on the desktop.
    build copy. Reuse compatible compilation outputs for focused runs only.
 3. Give each run its own Xvfb display, session bus, home, runtime and
    temporary directories. Use silent audio output. Apply the same isolation
-   to tests that `distcheck` launches. Keep runtime state out of the cache.
+   to tests that offline archive verification launches. Keep runtime state
+   out of the cache.
 4. Resolve requested names against the test inventory. Reject unknown names
    and empty selections. Report the tests run and their exit status. Keep
    failure logs by worktree and run, then remove disposable state on exit.
@@ -82,8 +83,8 @@ For each draft or ready code PR, start two clean jobs on standard
 GitHub-hosted Linux runners:
 
 ```text
-configure → build → headless tests → lint ─┐
-configure → distcheck under Xvfb ──────────┴→ gates (noble pinned image)
+configure → build → headless tests → lint ──────┐
+source archive → offline verify (no Git) ───────┴→ gates (noble pinned image)
 ```
 
 Run the summary even if a dependency fails. Require both jobs to succeed

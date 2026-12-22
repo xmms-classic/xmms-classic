@@ -506,6 +506,15 @@ test(
   timeout: test_timeout,
 )
 test(
+  'test-package-commands',
+  test_runner,
+  args: ['--', tests_source_dir / 'test-package-commands.sh', source_root],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['packaging'],
+  timeout: 300,
+)
+test(
   'test-package-recipes',
   test_runner,
   args: ['--', tests_source_dir / 'test-package-recipes.sh', source_root],
@@ -536,6 +545,15 @@ test(
   test_runner,
   args: ['--', tests_source_dir / 'test-release-tools.sh', source_root],
   env: test_env, workdir: tests_build_dir,
+  suite: ['packaging'],
+  timeout: test_timeout,
+)
+test(
+  'test-source-archive',
+  test_runner,
+  args: ['--', tests_source_dir / 'test-source-archive.sh', source_root],
+  env: test_env,
+  workdir: tests_build_dir,
   suite: ['packaging'],
   timeout: test_timeout,
 )
@@ -634,6 +652,20 @@ test(
   'test-xmms-paths', test_runner,
   args: ['--', tests_build_dir / 'test-xmms-paths'],
   env: test_env, workdir: tests_build_dir, suite: ['unit', 'smoke'], depends: [exe], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-xmms-paths-portable',
+  files('test-xmms-paths-portable.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args,
+  install: false,
+)
+test(
+  'test-xmms-paths-portable', test_runner,
+  args: ['--', tests_build_dir / 'test-xmms-paths-portable'],
+  env: test_env, workdir: tests_build_dir, suite: ['unit'], depends: [exe], timeout: test_timeout,
 )
 
 exe = executable(

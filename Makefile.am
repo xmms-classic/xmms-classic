@@ -17,6 +17,7 @@ EXTRA_DIST = \
 	.github/ISSUE_TEMPLATE/security_report.yml \
 	.github/pull_request_template.md \
 	.github/workflows/pages.yml \
+	.github/workflows/release-gates.yml \
 	.github/workflows/release-linux-packages.yml \
 	.github/workflows/snap-publish.yml \
 	CHANGELOG.md \
@@ -29,6 +30,7 @@ EXTRA_DIST = \
 	SECURITY.md \
 	VERSION \
 	docs/ARCHITECTURE.md \
+	docs/PACKAGING.md \
 	docs/adr/0009-vis-host-plugin-layout.md \
 	docs/adr/0010-coverviewerxp-as-in-process-general-plugin.md \
 	docs/architecture/README.md \
@@ -51,6 +53,7 @@ EXTRA_DIST = \
 	docs/vis-host-plugins.md \
 	meson.build \
 	meson.format \
+	meson_options.txt \
 	mkinstalldirs \
 	packaging/debian/control \
 	packaging/debian/xmms-classic.lintian-overrides \
@@ -172,6 +175,7 @@ EXTRA_DIST = \
 	tests/test-output-drain.c \
 	tests/test-output-convert.c \
 	tests/test-bare-launch.sh \
+	tests/test-package-commands.sh \
 	tests/test-package-recipes.sh \
 	tests/test-plugin-linkage.sh \
 	tests/test-quality-tools.sh \
@@ -210,6 +214,7 @@ EXTRA_DIST = \
 	tests/test-x11-capture.c \
 	tests/test-x11-capture.h \
 	tests/test-release-tools.sh \
+	tests/test-source-archive.sh \
 	tests/test-abi-compat.sh \
 	tests/test-inventory.sh \
 	tests/test-pixel-baselines.sh \
@@ -218,6 +223,7 @@ EXTRA_DIST = \
 	tests/test-jtf-search.c \
 	tests/test-util-header.c \
 	tests/test-xmms-paths.c \
+	tests/test-xmms-paths-portable.c \
 	tests/test-xentry.c \
 	tests/fixture-vis-client-invalid.c \
 	tests/fixture-vis-client-nosym.c \
@@ -272,7 +278,10 @@ EXTRA_DIST = \
 	tools/worktree-profile.sh \
 	tools/extract-release-notes.sh \
 	tools/generate-app-icon.py \
+	tools/package.sh \
+	tools/package-smoke.sh \
 	tools/prepare-release.sh \
+	tools/source-archive.sh \
 	xmms.m4
 
 m4datadir = $(datadir)/aclocal
@@ -283,7 +292,12 @@ pkgconfig_DATA = xmms-classic.pc
 
 man_MANS = xmms-classic.1 wmxmms.1
 
-.PHONY: deb lint snap check-snap appimage check-appimage
+# Reproducible source archives when SOURCE_DATE_EPOCH is set.
+TAR_OPTIONS = $(if $(SOURCE_DATE_EPOCH),--sort=name --mtime=@$(SOURCE_DATE_EPOCH) --owner=0 --group=0 --numeric-owner)
+export TAR_OPTIONS
+GZIP_ENV = $(if $(SOURCE_DATE_EPOCH),-n,--best)
+
+.PHONY: deb lint snap check-snap appimage check-appimage dist-verify
 
 lint:
 	$(SHELL) '$(top_srcdir)/tools/run-c-lint.sh'
@@ -320,6 +334,10 @@ check-appimage:
 	$(SHELL) '$(top_srcdir)/tools/check-appimage.sh' '$(top_srcdir)' '$(APPIMAGE_OUTPUT_DIR)'
 
 APPIMAGE_OUTPUT_DIR = $(top_builddir)/appimage-artifacts
+
+dist-verify: dist-gzip
+	$(SHELL) '$(top_srcdir)/tools/source-archive.sh' verify \
+		'$(top_builddir)/$(PACKAGE)-$(VERSION).tar.gz'
 
 check-local:
 	$(mkdir_p) tests

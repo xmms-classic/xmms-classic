@@ -64,7 +64,8 @@ if [ "${XMMS_APPIMAGE_IN_CONTAINER:-}" != 1 ] && ! is_ubuntu_2404; then
 			'    libasound2-plugins libegl-dev libgl-dev libglib2.0-bin libgtk-4-dev \' \
 			'    libmikmod-dev libpulse0 libsm-dev libvorbis-dev libwayland-dev \' \
 			'    libx11-dev libxext-dev libxxf86vm-dev librsvg2-common pkg-config \' \
-			'    shared-mime-info unzip xfonts-base xfonts-utils zlib1g-dev \' \
+			'    shared-mime-info unzip xauth xfonts-base xfonts-utils xvfb \' \
+			'    zlib1g-dev \' \
 			' && rm -rf /var/lib/apt/lists/*' |
 			"$engine" build -q -t "$image" -
 	fi
@@ -151,7 +152,7 @@ appdir=$build_root/XMMS_Classic.AppDir
 mkdir -p "$appdir"
 (
 	cd "$source_dir"
-	./configure --prefix=/usr --libdir=/usr/lib
+	./configure --prefix=/usr --libdir=/usr/lib --enable-portable
 	make -j"$(nproc)"
 	make install DESTDIR="$appdir"
 )
@@ -352,9 +353,9 @@ if [ -z "${APPDIR:-}" ]; then
 	APPDIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 fi
 export APPDIR
-export XMMS_PLUGIN_DIR="$APPDIR/usr/lib/xmms"
-export XMMS_DATA_DIR="$APPDIR/usr/share/xmms"
-export XMMS_LOCALE_DIR="$APPDIR/usr/share/locale"
+export XMMS_PLUGIN_DIR="${XMMS_PLUGIN_DIR:-$APPDIR/usr/lib/xmms}"
+export XMMS_DATA_DIR="${XMMS_DATA_DIR:-$APPDIR/usr/share/xmms}"
+export XMMS_LOCALE_DIR="${XMMS_LOCALE_DIR:-$APPDIR/usr/share/locale}"
 export XMMS_FONT_PATH="$APPDIR/usr/share/fonts/X11/misc${XMMS_FONT_PATH:+:$XMMS_FONT_PATH}"
 export PATH="$APPDIR/usr/bin:$PATH"
 export LD_LIBRARY_PATH="$APPDIR/usr/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
@@ -365,7 +366,14 @@ runtime_base="${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}"
 runtime_cache="$runtime_base/xmms-classic-$(id -u)"
 mkdir -p -m 700 "$runtime_cache"
 if [ -f "$APPDIR/usr/share/alsa/alsa.conf" ]; then
-	export ALSA_CONFIG_DIR="$APPDIR/usr/share/alsa"
+	alsa_dir="$APPDIR/usr/share/alsa"
+	case "$APPDIR" in
+		*[[:space:]:]*)
+			ln -sfn "$alsa_dir" "$runtime_cache/alsa"
+			alsa_dir="$runtime_cache/alsa"
+			;;
+	esac
+	export ALSA_CONFIG_DIR="$alsa_dir"
 	pulse_available=0
 	if [ -n "${PULSE_SERVER:-}" ]; then
 		pulse_available=1
@@ -377,9 +385,9 @@ if [ -f "$APPDIR/usr/share/alsa/alsa.conf" ]; then
 		fi
 	fi
 	if [ "$pulse_available" = 1 ]; then
-		export ALSA_CONFIG_PATH="$ALSA_CONFIG_DIR/xmms-pulse.conf"
+		export ALSA_CONFIG_PATH="$alsa_dir/xmms-pulse.conf"
 	else
-		export ALSA_CONFIG_PATH="$ALSA_CONFIG_DIR/alsa.conf"
+		export ALSA_CONFIG_PATH="$alsa_dir/alsa.conf"
 	fi
 fi
 if [ -f "$APPDIR/usr/lib/x86_64-linux-gnu/gdk-pixbuf-2.0/2.10.0/loaders.cache.template" ]; then

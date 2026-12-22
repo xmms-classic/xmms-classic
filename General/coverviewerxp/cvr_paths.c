@@ -45,11 +45,13 @@ gchar *cvr_asset_path(const gchar *name)
 		return g_build_filename(data_override, CVR_ASSET_SUBDIR, name,
 					NULL);
 #ifdef DATA_DIR
-	path = g_build_filename(DATA_DIR, CVR_ASSET_SUBDIR, name, NULL);
+	path = g_build_filename(XMMS_DATA_DIR, CVR_ASSET_SUBDIR, name,
+				NULL);
 	if (g_file_test(path, G_FILE_TEST_IS_REGULAR))
 		return path;
 	g_free(path);
 #endif
+#ifndef XMMS_PORTABLE
 #ifdef XMMS_SOURCE_DIR
 	path = g_build_filename(XMMS_SOURCE_DIR, "General", "coverviewerxp",
 				"assets", name, NULL);
@@ -57,8 +59,9 @@ gchar *cvr_asset_path(const gchar *name)
 		return path;
 	g_free(path);
 #endif
+#endif
 #ifdef DATA_DIR
-	return g_build_filename(DATA_DIR, CVR_ASSET_SUBDIR, name, NULL);
+	return g_build_filename(XMMS_DATA_DIR, CVR_ASSET_SUBDIR, name, NULL);
 #else
 	return g_build_filename("coverviewerxp", name, NULL);
 #endif

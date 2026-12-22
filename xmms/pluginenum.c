@@ -29,17 +29,15 @@ char *plugin_dir_list[] =
 	NULL
 };
 
-static const char *build_plugin_dir_list[] =
-{
-	"Output", "Input", "Effect", "General", "Visualization",
-	NULL
+#ifndef XMMS_PORTABLE
+static const char *build_plugin_dir_list[] = {
+	"Output", "Input", "Effect", "General", "Visualization", NULL
 };
 
-static const char *dev_plugin_dir_list[] =
-{
-	"Output", "Input", "Effect", "General", "Visualization",
-	NULL
+static const char *dev_plugin_dir_list[] = {
+	"Output", "Input", "Effect", "General", "Visualization", NULL
 };
+#endif
 
 extern struct InputPluginData *ip_data;
 extern struct OutputPluginData *op_data;
@@ -134,11 +132,11 @@ void init_plugins(void)
 	dirsel = 0;
 #endif
 
-#ifdef DEV_PLUGIN_DIR
+#if !defined(XMMS_PORTABLE) && defined(DEV_PLUGIN_DIR)
 	scan_dev_plugins(XMMS_DEV_PLUGIN_DIR);
 #endif
 
-#ifdef BUILD_PLUGIN_DIR
+#if !defined(XMMS_PORTABLE) && defined(BUILD_PLUGIN_DIR)
 	if (!g_file_test(plugin_dir, G_FILE_TEST_IS_DIR))
 	{
 		while (build_plugin_dir_list[dirsel])
@@ -344,6 +342,7 @@ void add_plugin(char * filename)
 		close_dynamic_lib(h);
 }
 
+#ifndef XMMS_PORTABLE
 static void scan_dev_plugins(const char *dirname)
 {
 	const char **category = dev_plugin_dir_list;
@@ -376,6 +375,7 @@ static void scan_build_tree_plugins(const char *dirname)
 	}
 	closedir(dir);
 }
+#endif
 
 void scan_plugins(char *dirname)
 {

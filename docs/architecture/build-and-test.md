@@ -63,7 +63,7 @@ flowchart TB
     BIN -.->|dlopen at runtime| PLUG
     MAKE --> CHK[make check]
     CHK --> T["tests/*"]
-    MAKE --> DIST[make dist / distcheck]
+    MAKE --> DIST[make dist / just dist]
     MAKE --> DEB[make deb]
     MAKE --> SNAP[make snap / check-snap]
     MAKE --> APPIMAGE[make appimage / check-appimage]
@@ -230,6 +230,7 @@ tested without the full codec stack.
 | Script | Focus |
 | --- | --- |
 | `test-intl-generated-sources.sh` | i18n/generated source consistency |
+| `test-package-commands.sh` | Shared package commands, tool diagnostics, artifact cleanup, and staged smoke fixture |
 | `test-package-recipes.sh` | Debian packaging expectations |
 | `test-project-agent-wiring.sh` | Pinned local reviewer package, role parity, tool restrictions, and dual-review gate contract |
 | `test-plugin-linkage.sh` | Built plugins link sanely |
@@ -248,8 +249,10 @@ Tests launch build-tree binaries with `XMMS_DATA_DIR` unset, so in-tree vis
 host plugin asset discovery is tested by default; set `XMMS_DATA_DIR`
 explicitly only for missing/corrupt fallback or alternate-data-root cases.
 
-`make distcheck` rebuilds from a tarball and re-runs checks—the stricter bar
-used in CI.
+`just dist` (or `make dist-verify`) builds `xmms-$VERSION.tar.gz`, extracts it
+without Git metadata, configures offline, compiles, runs the required tests,
+verifies a staged install and uninstall, and checks `distclean` cleanup and
+source integrity. Set `SOURCE_DATE_EPOCH` for reproducible archive timestamps.
 
 ### Golden-image parity baselines
 
@@ -390,7 +393,11 @@ flowchart LR
 | Path | Role |
 | --- | --- |
 | `packaging/debian/` | `control`, `rules`, `.install` files for `xmms-classic` and `xmms-classic-dev` |
-| `tools/build-deb.sh` | Helper invoked via `make deb` |
+| `tools/package.sh` | Shared `package`, `package-check`, and `package-clean` backend for `just package`, `just package-check`, and `just package-clean`; creates ignored `dist/{deb,appimage,snap,checksums,reports}/` and checks tools per format |
+| `tools/package-smoke.sh` | Shared staged-package smoke checks for playback, discovery, helpers, and removal; used by package verification and fixture tests |
+| `docs/PACKAGING.md` | Packaging commands, artifact layout, prerequisites, and smoke check interface |
+| `tools/source-archive.sh` | Builds and verifies the source archive offline, invoked via `just dist` and `make dist-verify` |
+| `tools/build-deb.sh` | Builds and verifies the runtime and development DEBs from a source archive, invoked via `make deb` and `just package deb` |
 | `tools/build-appimage.sh` | Builds the self-contained Ubuntu 24.04 amd64 AppImage from the source archive, invoked via `make appimage` |
 | `tools/check-appimage.sh` | Gates the AppImage payload, relocatable path overrides, conditional PulseAudio ALSA routing, staged `unzip`, and `AppRun --version`, invoked via `make check-appimage` |
 | `libxmms/xmms_paths.h` | Runtime `XMMS_PLUGIN_DIR`, `XMMS_DATA_DIR`, and `XMMS_LOCALE_DIR` overrides used by packaged builds such as the AppImage, plus build-tree vis host plugin asset resolution |
@@ -400,6 +407,18 @@ flowchart LR
 | `site/` + `tools/build-site.sh` | The website at <https://xmms-classic.github.io>: the page, plus the icon and the window captures copied in from their canonical files |
 | `.github/workflows/release-linux-packages.yml` | Manual Ubuntu 24.04 LTS package, AppImage, and snap builds with draft Release assembly |
 | `.github/workflows/pages.yml` | Assembles the website and publishes it to `xmms-classic/xmms-classic.github.io` |
+
+The shared packaging commands provide `just package deb|appimage|snap|all`,
+check tools per format without installing anything, collect outputs under
+ignored `dist/` subdirectories with separate `checksums/` and `reports/`
+directories, and restrict `just package-clean` to generated outputs. All three
+format recipes are wired into `dist/deb`, `dist/appimage`, and `dist/snap`;
+existing `make deb`, `make appimage`, `make check-appimage`, `make snap`, and
+`make check-snap` targets remain available. The Debian recipe keeps the Ubuntu
+24.04 amd64 multiarch paths, installs both packages in an isolated root, runs
+the shared staged smoke checks and an SDK fixture build, and verifies removal.
+See [PACKAGING.md](../PACKAGING.md) for the layout and the shared
+`tools/package-smoke.sh` checks.
 
 Debian packages are a **distribution** concern; runtime architecture does not
 change when installed from deb vs `make install`. The AppImage build configures

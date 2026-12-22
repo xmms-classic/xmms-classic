@@ -903,6 +903,12 @@
         "/outputplugin/resolve-default-keeps-existing"
       ]
     },
+    "test-package-commands": {
+      "suites": [
+        "packaging"
+      ],
+      "policy": "required"
+    },
     "test-package-recipes": {
       "suites": [
         "packaging"
@@ -1165,6 +1171,12 @@
         "/skinnedwin-layout/saved-1x-positions-stay-flush",
         "/skinnedwin-layout/shade-toggle-keeps-device-size"
       ]
+    },
+    "test-source-archive": {
+      "suites": [
+        "packaging"
+      ],
+      "policy": "required"
     },
     "test-text-filter": {
       "suites": [
@@ -1495,10 +1507,24 @@
       "policy": "required",
       "required_cases": [
         "/paths/fallbacks",
+        "/paths/helper-build-path",
         "/paths/overrides",
+        "/paths/portable-relative",
         "/paths/spaces-and-unicode",
         "/paths/user-dir",
         "/paths/vis-plugin-assets"
+      ]
+    },
+    "test-xmms-paths-portable": {
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/paths/portable-defaults",
+        "/paths/portable-helpers",
+        "/paths/portable-overrides",
+        "/paths/portable-vis-assets"
       ]
     }
   }

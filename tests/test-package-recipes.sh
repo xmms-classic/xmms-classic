@@ -430,6 +430,40 @@ require_text packaging/debian/rules '-Wno-error=incompatible-pointer-types' \
 	'permits legacy GTK callbacks with newer Ubuntu GCC'
 require_text packaging/debian/rules 'DEB_BUILD_OPTIONS' \
 	'honors Debian package test controls'
+require_text packaging/debian/rules \
+	'--libdir=/usr/lib/$$(dpkg-architecture -qDEB_HOST_MULTIARCH)' \
+	'keeps the Ubuntu 24.04 amd64 multiarch library path in Debian builds'
+require_text packaging/debian/xmms-classic.install 'usr/lib/*/libxmms.so.1*' \
+	'packages the runtime library in the multiarch library directory'
+require_text packaging/debian/xmms-classic.install 'usr/lib/*/xmms/' \
+	'packages plugins with multiarch paths'
+require_text packaging/debian/xmms-classic-dev.install 'usr/lib/*/libxmms.so' \
+	'packages the development linker file with multiarch paths'
+require_text tools/package.sh 'tools/build-deb.sh' \
+	'wires the shared deb recipe through build-deb.sh'
+require_text tools/package.sh 'tools/source-archive.sh" create' \
+	'creates a source archive for the shared deb recipe'
+require_absent_text tools/package.sh 'deb recipe is reserved' \
+	'no longer reserves the deb recipe'
+require_text tools/build-deb.sh \
+	'ghcr.io/xmms-classic/xmms-classic/ci-noble@sha256:7dc77834c54234b00e33c7ae78ce3d486748527ca25d9c6e8023c8526a96ad15' \
+	'pins the Ubuntu 24.04 CI image for containerized Debian builds'
+require_text tools/build-deb.sh 'DEB_HOST_MULTIARCH' \
+	'checks the multiarch library paths in built packages'
+require_text tools/build-deb.sh 'package-smoke.sh' \
+	'runs shared staged smoke checks on the isolated Debian install'
+require_text tools/build-deb.sh '--checks playback,discovery,helpers' \
+	'smoke tests playback, discovery, and helpers in the installed packages'
+require_text tools/build-deb.sh 'dpkg --root=' \
+	'installs both Debian packages in an isolated root'
+require_text tools/build-deb.sh 'xmms_remote_is_running' \
+	'builds an SDK fixture against the installed development package'
+require_text tools/build-deb.sh 'removal --keep' \
+	'verifies package removal preserves unrelated files'
+require_text tools/build-deb.sh 'unset DISPLAY WAYLAND_DISPLAY XAUTHORITY' \
+	'keeps Debian package smoke checks off the caller display'
+require_text tools/build-deb.sh 'timeout xvfb-run' \
+	'requires the headless Xvfb playback helper'
 require_absent_text Makefile.am 'xmms.spec' \
 	'does not ship legacy RPM package metadata'
 require_absent_text Makefile.am 'packaging/rpm' \
@@ -529,8 +563,13 @@ require_text tools/check-appimage.sh '$root/VERSION' \
 	'checks the AppImage version against VERSION'
 require_text tools/check-snap.sh '$root/VERSION' \
 	'checks the Snap version against VERSION'
-require_text snap/snapcraft.yaml '--prefix=/snap/xmms-classic/current/usr' \
-	'compiles snap-relative plugin and data paths'
+require_text snap/snapcraft.yaml \
+	'./configure --prefix=/usr --libdir=/usr/lib --enable-portable' \
+	'compiles portable executable-relative paths from a staged /usr prefix'
+require_text snap/snapcraft.yaml 'make install DESTDIR="$CRAFT_PART_INSTALL"' \
+	'stages the portable install directly into the snap part'
+require_absent_text snap/snapcraft.yaml '--prefix=/snap/xmms-classic/current/usr' \
+	'does not compile the snap mount prefix into the payload'
 require_text snap/snapcraft.yaml 'XMMS_FONT_PATH=' \
 	'exports the staged bitmap font directory in the launcher'
 require_text snap/snapcraft.yaml 'xfonts-base' \
@@ -600,6 +639,28 @@ require_absent_text snap/snapcraft.yaml '$HOME/.xmms' \
 	'does not request host ~/.xmms access in the snap recipe'
 require_text snap/snapcraft.yaml 'usr/lib/pkgconfig' \
 	'prunes pkg-config metadata from the runtime snap'
+require_text tools/package.sh 'build-snap.sh" "$root" "$dist_dir/snap"' \
+	'routes just package snap through the shared snap helper'
+require_text tools/package.sh 'package_snap' \
+	'wires the Snap recipe into the shared package command'
+require_text tools/package.sh 'snap-SHA256SUMS' \
+	'writes the Snap checksum under dist/checksums'
+require_text tools/package.sh 'snap-report.txt' \
+	'writes the Snap checker report under dist/reports'
+require_text tools/build-snap.sh '$root/dist/snap' \
+	'defaults the snap build output to the shared dist layout'
+require_text tools/check-snap.sh '$root/dist/snap' \
+	'defaults the snap checker to the shared dist layout'
+require_text tools/check-snap.sh 'package-smoke.sh' \
+	'runs the shared staged-package smoke checks on the snap'
+require_text tools/check-snap.sh '$ORIGIN/../lib' \
+	'gates the portable snap library path'
+require_text tools/check-snap.sh 'removal' \
+	'runs the staged removal smoke check on the snap'
+require_text docs/PACKAGING.md 'just package snap' \
+	'documents the shared Snap recipe'
+require_text docs/PACKAGING.md 'snap-report.txt' \
+	'documents the Snap report artifact'
 require_text tools/check-snap.sh 'lib/pkgconfig' \
 	'gates the absence of pkg-config metadata in the snap'
 require_text tools/check-snap.sh 'XMMS_USER_DIR=' \
@@ -662,6 +723,14 @@ require_text Makefile.in 'check-appimage:' \
 	'ships the generated check-appimage target'
 require_text Makefile.in 'APPIMAGE_OUTPUT_DIR' \
 	'ships the generated AppImage output directory variable'
+require_text meson_options.txt "option('portable'" \
+	'exposes the portable resource option in Meson'
+require_text meson.build '-DXMMS_PORTABLE' \
+	'defines portable resource lookup in Meson'
+require_text configure.in '--enable-portable' \
+	'exposes the portable resource option in Autotools'
+require_text configure.in 'XMMS_PORTABLE' \
+	'defines portable resource lookup in Autotools'
 require_text libxmms/Makefile.am 'xmms_paths.h' \
 	'distributes the runtime path override header'
 require_text libxmms/Makefile.in 'xmms_paths.h' \
@@ -743,8 +812,38 @@ require_text .github/workflows/release-linux-packages.yml '            unzip \' 
 	'installs unzip for the release AppImage build'
 require_text tools/build-appimage.sh 'usr/lib/pkgconfig' \
 	'prunes pkg-config metadata from the runtime AppImage'
+require_text tools/build-appimage.sh '--enable-portable' \
+	'builds the AppImage with portable resource discovery'
+require_text tools/build-appimage.sh 'XMMS_PLUGIN_DIR:-' \
+	'preserves user plugin directory overrides in AppRun'
+require_text tools/build-appimage.sh 'XMMS_DATA_DIR:-' \
+	'preserves user data directory overrides in AppRun'
+require_text tools/build-appimage.sh 'XMMS_LOCALE_DIR:-' \
+	'preserves user locale directory overrides in AppRun'
 require_text tools/check-appimage.sh 'usr/lib/pkgconfig' \
 	'gates the absence of pkg-config metadata in the AppImage'
+require_text tools/check-appimage.sh 'package-smoke.sh' \
+	'runs the shared staged-package smoke checks from the AppImage checker'
+require_text tools/check-appimage.sh 'XMMS Classic relocated' \
+	'relocates the extracted AppImage before verification'
+require_text tools/package.sh 'package_appimage' \
+	'wires the AppImage recipe into the shared package command'
+require_text tools/package.sh 'appimage-SHA256SUMS' \
+	'writes the AppImage checksum under dist/checksums'
+require_text tools/package.sh 'appimage-report.txt' \
+	'writes the AppImage checker report under dist/reports'
+require_text tools/package-smoke.sh 'check_skin' \
+	'shares the zipped .wsz skin smoke check'
+require_text tools/package-smoke.sh 'write_wsz_fixture' \
+	'generates the zipped .wsz skin fixture'
+require_text docs/PACKAGING.md 'just package appimage' \
+	'documents the shared AppImage recipe'
+require_text docs/PACKAGING.md 'appimage-report.txt' \
+	'documents the AppImage report artifact'
+require_text docs/PACKAGING.md 'skin' \
+	'documents the shared skin smoke check'
+require_text .github/workflows/release-linux-packages.yml 'xvfb' \
+	'installs Xvfb for AppImage smoke verification'
 require_text tools/check-appimage.sh '414902' \
 	'checks the type-2 AppImage magic'
 require_text tools/check-appimage.sh '--appimage-extract' \

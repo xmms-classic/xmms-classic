@@ -15,6 +15,10 @@ AC_ARG_ENABLE([user-plugin-dir],
 [  --disable-user-plugin-dir disable per-user plugin dir],,
 		enable_user_plugin_dir="yes")
 
+AC_ARG_ENABLE([portable],
+[  --enable-portable        resolve helpers, plugins and assets relative to the executable [default=no]],,
+		enable_portable="no")
+
 AC_ARG_ENABLE([gtk-mcp],
   [  --enable-gtk-mcp        build the gtk-mcp debug agent [default=no]],,
 		enable_gtk_mcp="no")
@@ -484,13 +488,75 @@ AC_SUBST([GENERAL_PLUGIN_DIR])
 AC_SUBST([VISUALIZATION_PLUGIN_DIR])
 AC_SUBST([pluginsubs])
 
-XMMS_DEFINES="$CFLAGS -DDATA_DIR=\\\"$datadir/xmms\\\" -DPLUGIN_DIR=\\\"$plugindir\\\" -DBUILD_PLUGIN_DIR=\\\"$BUILD_PLUGIN_DIR\\\" -DDEV_PLUGIN_DIR=\\\"$DEV_PLUGIN_DIR\\\" -DXMMS_SOURCE_DIR=\\\"$SOURCE_DIR\\\" -DPLUGINSUBS=$pluginsubs -DLOCALEDIR=\\\"$localedir\\\""
+XMMS_DEFINES="$CFLAGS -DBINDIR=\\\"$bindir\\\" -DDATA_DIR=\\\"$datadir/xmms\\\" -DPLUGIN_DIR=\\\"$plugindir\\\" -DBUILD_PLUGIN_DIR=\\\"$BUILD_PLUGIN_DIR\\\" -DDEV_PLUGIN_DIR=\\\"$DEV_PLUGIN_DIR\\\" -DXMMS_SOURCE_DIR=\\\"$SOURCE_DIR\\\" -DPLUGINSUBS=$pluginsubs -DLOCALEDIR=\\\"$localedir\\\""
+XMMS_PORTABLE_RPATH=""
+if test "x$enable_portable" = "xyes"; then
+	XMMS_DEFINES="$XMMS_DEFINES -DXMMS_PORTABLE"
+	xmms_expand_dir() {
+		xmms_expanded=$1
+		xmms_previous=
+		xmms_saved_prefix=$prefix
+		xmms_saved_exec_prefix=$exec_prefix
+		if test "x$prefix" = "xNONE"; then
+			prefix=$ac_default_prefix
+		fi
+		if test "x$exec_prefix" = "xNONE"; then
+			exec_prefix=$prefix
+		fi
+		while test "x$xmms_expanded" != "x$xmms_previous"; do
+			xmms_previous=$xmms_expanded
+			eval "xmms_expanded=\"$xmms_expanded\""
+		done
+		prefix=$xmms_saved_prefix
+		exec_prefix=$xmms_saved_exec_prefix
+		printf '%s\n' "$xmms_expanded"
+	}
+	xmms_relative_path() {
+		xmms_from=${1#/}
+		xmms_to=${2#/}
+		xmms_relative=
+		while test -n "$xmms_from" && test -n "$xmms_to"; do
+			xmms_from_part=${xmms_from%%/*}
+			xmms_to_part=${xmms_to%%/*}
+			if test "x$xmms_from_part" != "x$xmms_to_part"; then
+				break
+			fi
+			if test "x$xmms_from_part" = "x$xmms_from"; then
+				xmms_from=
+			else
+				xmms_from=${xmms_from#*/}
+			fi
+			if test "x$xmms_to_part" = "x$xmms_to"; then
+				xmms_to=
+			else
+				xmms_to=${xmms_to#*/}
+			fi
+		done
+		while test -n "$xmms_from"; do
+			xmms_relative="${xmms_relative}../"
+			if test "x${xmms_from%%/*}" = "x$xmms_from"; then
+				xmms_from=
+			else
+				xmms_from=${xmms_from#*/}
+			fi
+		done
+		xmms_relative="${xmms_relative}${xmms_to}"
+		xmms_relative=${xmms_relative%/}
+		test -n "$xmms_relative" || xmms_relative=.
+		printf '%s\n' "$xmms_relative"
+	}
+	xmms_bindir_abs=`xmms_expand_dir "$bindir"`
+	xmms_libdir_abs=`xmms_expand_dir "$libdir"`
+	xmms_libdir_relative=`xmms_relative_path "$xmms_bindir_abs" "$xmms_libdir_abs"`
+	XMMS_PORTABLE_RPATH="-Wl,-rpath,'\$\$ORIGIN/$xmms_libdir_relative'"
+fi
 
 if test "x$enable_user_plugin_dir" = "xno"; then
 	AC_DEFINE(DISABLE_USER_PLUGIN_DIR,, [Define to disable per user plugin directory])
 fi
 
 AC_SUBST([XMMS_DEFINES])
+AC_SUBST([XMMS_PORTABLE_RPATH])
 
 PLUGIN_LDFLAGS='-module -avoid-version -export-symbols-regex "get_.plugin_info"'
 AC_SUBST([PLUGIN_LDFLAGS])
@@ -560,6 +626,7 @@ echo "  Wayland EGL in vis client:  $have_wayland_client"
 echo "  Pthread flag:               $PTHREAD_LIBS"
 echo "  Use one plugin dir:         $enable_one_plugin_dir"
 echo "  Allow user plugin dir:      $enable_user_plugin_dir"
+echo "  Portable resources:         $enable_portable"
 echo ""
 
 echo ""

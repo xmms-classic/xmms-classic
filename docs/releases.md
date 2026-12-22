@@ -119,12 +119,15 @@ tools/check-release-version.sh "$VERSION" .
 HOME="$PWD" ./xmms/xmms-classic --version        # prints: xmms-classic $VERSION
 xvfb-run --auto-servernum make check     # e2e suites self-host their Xvfb
 make lint
-xvfb-run --auto-servernum make distcheck # produces xmms-$VERSION.tar.gz
+just dist                                # produces and verifies xmms-$VERSION.tar.gz
 ```
 
 Every command must exit 0. `make check` runs the e2e suites, which need `xvfb`
-and `xauth`; `make distcheck` is the distribution gate that catches files
-missing from the tarball.
+and `xauth`. `just dist` (or `make dist-verify`) builds the source archive,
+extracts it without Git metadata, configures offline, compiles, runs the
+required tests, verifies a staged install and its removal, and checks
+`distclean` cleanup and source integrity. Set `SOURCE_DATE_EPOCH` to pin the
+archive timestamps and compare independent builds.
 
 Optional, but recommended before tagging: rehearse the package builds.
 `tools/build-deb.sh` requires `lintian` (`sudo apt install lintian`), which the
@@ -144,16 +147,23 @@ make check-snap
 
 `make appimage` builds a self-contained amd64 AppImage from the source archive
 on an Ubuntu 24.04 host, or inside an `ubuntu:24.04` container with podman or
-docker elsewhere. `make check-appimage` verifies the exact artifact name,
+docker elsewhere. `just package appimage` wraps the source archive, build,
+checksum, and checker output under `dist/appimage/`, `dist/checksums/`, and
+`dist/reports/`. `make check-appimage` verifies the exact artifact name,
 type-2 AppImage header, bundled plugins, fonts, runtime libraries, the
 PulseAudio ALSA plugin and its conditional default routing, staged `unzip`,
-the desktop entry, relocatable path overrides, and `AppRun --version`. It
-carries no self-update metadata.
+the desktop entry, relocatable path overrides, `AppRun --version`, relocated
+startup, bundled library and plugin mappings, helpers, a zipped `.wsz` skin,
+and bounded playback. It carries no self-update metadata.
 
-`make snap` runs `snapcraft pack --destructive-mode` on an Ubuntu 24.04 host;
-on a different Ubuntu release it builds inside an `ubuntu:24.04` container
-with podman or docker. `make check-snap` verifies the packed squashfs,
-metadata, snap-relative paths, plugins, fonts, and desktop entry.
+`just package snap` builds the strict core24 snap in `dist/snap/`, writes
+`dist/checksums/snap-SHA256SUMS`, and saves the checker output in
+`dist/reports/snap-report.txt`; `make snap` keeps the legacy `snap-artifacts/`
+output. The helper runs `snapcraft pack --destructive-mode` on an Ubuntu 24.04
+host and builds inside an `ubuntu:24.04` container with podman or docker
+elsewhere. `tools/check-snap.sh` (also run by `make check-snap`) verifies the
+packed squashfs, metadata, portable paths, plugins, fonts, desktop entry, and
+staged smoke checks.
 
 ## 3. Merge, tag, and dispatch
 

@@ -43,6 +43,36 @@ for XMMS Classic.
   and changelog by `just release-check`. `just release-prepare <version>`
   updates the release metadata and writes release notes without committing,
   tagging, or publishing; `libxmms` ABI versions stay independent.
+- `just dist` builds the source archive with optional `SOURCE_DATE_EPOCH` and
+  verifies it offline without Git metadata: extract, configure, compile, run
+  required tests, stage and uninstall an install, then check `distclean`
+  cleanup and source integrity. Release gates replace `make distcheck` with
+  this archive verification.
+- Shared package entry points `just package <format>` and
+  `just package-check <format>` for `deb`, `appimage`, `snap`, and `all`,
+  ignored `dist/` artifact directories with separate checksum and report
+  directories, constrained `just package-clean`, and the shared staged-package
+  smoke helper `tools/package-smoke.sh`. Existing `make` package targets and
+  `just dist` stay unchanged.
+- `just package appimage` builds the portable AppImage with executable-relative
+  resource discovery, checksums it under `dist/checksums/`, and runs relocated
+  library-path, startup, skin, plugin, helper, and bounded playback checks with
+  the report saved under `dist/reports/`. AppRun preserves user resource
+  overrides and relocates ALSA configuration when the image path contains
+  spaces.
+- `just package snap` builds the strict core24 Snap with staged `/usr`
+  portable paths into `dist/snap/`, checksums it under `dist/checksums/`, and
+  runs confinement, payload, portable-path, playback, discovery, helper, and
+  staged-removal checks with the report saved under `dist/reports/`.
+  Existing `make snap` and `make check-snap` targets keep using
+  `snap-artifacts/`.
+- `just package deb` builds the runtime and development DEBs through
+  `tools/build-deb.sh`, preserving Ubuntu 24.04 amd64 multiarch paths. The
+  helper runs in the pinned Ubuntu 24.04 CI image outside that environment,
+  installs both packages into an isolated `dpkg` root, smoke tests playback,
+  discovery, and helpers headless under Xvfb with a null ALSA default output,
+  builds an SDK fixture against the installed development files, and verifies
+  removal.
 
 ## [0.1.10] - 2026-12-21
 

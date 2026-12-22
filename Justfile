@@ -60,6 +60,22 @@ release-check:
 release-prepare version:
     @sh tools/prepare-release.sh "$1"
 
+# Build the source archive and verify it offline without Git metadata.
+dist *args:
+    @sh tools/source-archive.sh dist "$@"
+
+# Build and verify one maintained package format (deb, appimage, snap) or all.
+package format:
+    @sh tools/package.sh package "$1"
+
+# Report missing packaging tools for one format (deb, appimage, snap, all).
+package-check format:
+    @sh tools/package.sh check "$1"
+
+# Remove generated package artifacts for one format (default: all).
+package-clean format="all":
+    @sh tools/package.sh clean "$1"
+
 # Build and run compiled smoke tests under AddressSanitizer with narrow suppressions.
 asan *tests:
     @sh tools/dev-just.sh asan "$@"

@@ -14,7 +14,7 @@ where state lives.
 | `make build` | The same bounded native build without launching the player — for preparing a debugger session or validating the scheduler. |
 | `make test-local TESTS=test-xentry` | Build and run the named tests in a fresh disposable container (10-minute bound, 2 minutes per test executable). Names resolve against the tests/Makefile inventory; unknown or empty selections are rejected. |
 | `make test-local` | Run the documented smoke suite in the same environment: `test-xentry`, `test-util-header`, `test-xmms-paths`, `test-charset-repair`, `test-ctrlproto`, `test-ctrlsocket-address`, `test-text-filter`, `test-jtf-search`, `test-eq-state`, `test-vis-frame`. |
-| `make gate-local` | The full CI gate — configure, build, check, lint, distcheck — in clean containers, one per step, within a 45-minute overall bound. Nothing is reused across gate runs. |
+| `make gate-local` | The full CI gate — configure, build, check, lint, offline archive verification — in clean containers, one per step, within a 45-minute overall bound. Nothing is reused across gate runs. |
 
 Every bound kills the owned process tree and any container on timeout,
 keeps a log naming the stalled operation, and fails without retrying.
@@ -39,6 +39,10 @@ commands above stay available during the migration.
 | `just deep-check` | Run the extended gate in order: ASan, UBSan, coverage, the controlled warning policy for available GCC/Clang compilers, TSan, and Valgrind; optional TSan/Valgrind skips exit zero honestly. |
 | `just release-check` | Verify that `VERSION` agrees with `configure.in`, generated `configure`, Meson's `VERSION` reader, Snap metadata, and a non-empty `CHANGELOG.md` release entry. |
 | `just release-prepare <version>` | Update `VERSION`, `configure.in`, generated `configure`, and `CHANGELOG.md`, write ignored `release-notes.md`, and run the release check. No commit, tag, workflow dispatch, or publication is performed. |
+| `just dist` | Build `xmms-$VERSION.tar.gz` and verify it offline without Git metadata: configure, compile, run required tests, stage and uninstall an install, check `distclean` cleanup and source integrity, and report archive and core binary SHA-256 checksums. Supports `SOURCE_DATE_EPOCH`. |
+| `just package <format>` | Shared entry point for `deb`, `appimage`, `snap`, or `all`: create the ignored `dist/` layout, check the format's tools, then run the format recipe. The recipes build and verify `dist/deb/`, `dist/appimage/`, and `dist/snap/`. Existing `make` package targets stay available. |
+| `just package-check <format>` | Report missing tools for `deb`, `appimage`, `snap`, or `all` with Ubuntu install suggestions, without installing anything. |
+| `just package-clean [format]` | Remove generated `dist/` artifacts for one format or `all` (default), preserving unrelated files and the existing `make` artifact directories. See [PACKAGING.md](PACKAGING.md) for the layout and `tools/package-smoke.sh`. |
 | `just warning-policy [args...]` | Build clean temporary profiles with `-Dwerror=true` for each available compiler and report the recorded warning flags; missing compilers are skipped without installing anything. |
 | `just asan [tests...]` | Build and run the compiled smoke tests (or named compiled tests) under AddressSanitizer/LeakSanitizer with bounded runtime options and narrow suppressions; fails on findings. |
 | `just ubsan [tests...]` | Build and run the same bounded set under UndefinedBehaviorSanitizer with `halt_on_error=1`; fails on findings. |

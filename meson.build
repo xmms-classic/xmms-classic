@@ -23,6 +23,7 @@ project(
 )
 
 cc = meson.get_compiler('c')
+fs = import('fs')
 
 if host_machine.system() != 'linux'
   warning(
@@ -273,6 +274,7 @@ endif
 
 # Paths.
 prefix = get_option('prefix')
+bindir = prefix / get_option('bindir')
 libdir = prefix / get_option('libdir')
 datadir = prefix / get_option('datadir')
 includedir = prefix / get_option('includedir')
@@ -280,6 +282,12 @@ mandir = prefix / get_option('mandir')
 plugindir = libdir / 'xmms'
 xmms_datadir = datadir / 'xmms'
 localedir = prefix / get_option('localedir')
+
+portable = get_option('portable')
+portable_install_rpath = ''
+if portable
+  portable_install_rpath = '$ORIGIN/' + fs.relative_to(libdir, bindir)
+endif
 
 # Category directories (PLUGINSUBS and the per-class plugin dirs).
 if get_option('one-plugin-dir')
@@ -418,6 +426,7 @@ foreach dir : plugin_subdirs
 endforeach
 
 xmms_defines = [
+  '-DBINDIR="' + bindir + '"',
   '-DDATA_DIR="' + xmms_datadir + '"',
   '-DPLUGIN_DIR="' + plugindir + '"',
   '-DBUILD_PLUGIN_DIR="' + meson.project_build_root() + '"',
@@ -426,6 +435,9 @@ xmms_defines = [
   '-DPLUGINSUBS=' + plugin_subdirs_arg,
   '-DLOCALEDIR="' + localedir + '"',
 ]
+if portable
+  xmms_defines += ['-DXMMS_PORTABLE']
+endif
 
 # xmms/i18n.h mirrors the AM_CONFIG_HEADER second header; the player and
 # private libraries build after libxmms, and Output holds the plugin core.
@@ -565,6 +577,7 @@ summary(
     'Manual directory': mandir / 'man1',
     'Category directories': ', '.join(plugin_subdirs),
     'User plugin directory': get_option('user-plugin-dir'),
+    'Portable resources': portable,
     'VisClient directory': 'VisClient',
   },
   section: 'Paths',
