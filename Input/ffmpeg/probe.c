@@ -302,6 +302,14 @@ int ff_input_open(const char *path, const FfPolicy *policy, FfCancel *cancel,
 		ret = AVERROR_INVALIDDATA;
 		goto fail;
 	}
+	/* The reopened sample entry can describe the AAC core instead of its output. */
+	AVCodecParameters *par = input->format->streams[input->stream_index]->codecpar;
+
+	par->sample_rate = input->sample_rate;
+	if (par->ch_layout.nb_channels != input->channels) {
+		av_channel_layout_uninit(&par->ch_layout);
+		av_channel_layout_default(&par->ch_layout, input->channels);
+	}
 	file->remaining = -1;
 	read_metadata(input, bounded);
 	*out = input;
