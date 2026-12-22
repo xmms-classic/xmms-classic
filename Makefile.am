@@ -41,6 +41,8 @@ EXTRA_DIST = \
 	docs/releases.md \
 	docs/smoke-checklist.md \
 	docs/vis-host-plugins.md \
+	meson.build \
+	meson_options.txt \
 	mkinstalldirs \
 	packaging/debian/control \
 	packaging/debian/xmms-classic.lintian-overrides \
