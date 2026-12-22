@@ -194,15 +194,24 @@ require_text docs/dev-profiles.md 'diagnostics.md' \
 	'links the focused diagnostics guide'
 
 for dist_file in \
+	Justfile \
+	docs/dev-profiles.md \
 	docs/diagnostics.md \
+	meson.build \
+	tests/Makefile \
+	tests/meson.build \
+	tests/expected-inventory.json \
+	tests/test-diagnostics.sh \
+	tools/dev-just.sh \
+	tools/dev-meson.sh \
+	tools/run-quality.py \
 	tools/coverage-report.py \
 	tools/run-valgrind.sh \
 	tools/asan-suppressions.txt \
 	tools/lsan-suppressions.txt \
 	tools/ubsan-suppressions.txt \
 	tools/tsan-suppressions.txt \
-	tools/valgrind-suppressions.supp \
-	tests/test-diagnostics.sh; do
+	tools/valgrind-suppressions.supp; do
 	require_text Makefile.am "$dist_file" "Makefile.am distributes $dist_file"
 	require_text Makefile.in "$dist_file" "Makefile.in ships $dist_file"
 done

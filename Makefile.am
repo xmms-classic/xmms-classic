@@ -45,6 +45,7 @@ EXTRA_DIST = \
 	docs/releases.md \
 	docs/smoke-checklist.md \
 	docs/vis-host-plugins.md \
+	meson.build \
 	meson.format \
 	mkinstalldirs \
 	packaging/debian/control \
