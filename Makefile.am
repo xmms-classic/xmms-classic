@@ -5,6 +5,8 @@ SUBDIRS = intl libxmms xmms Output Input Effect General Visualization wmxmms pre
 bin_SCRIPTS = xmms-config
 
 EXTRA_DIST = \
+	.clang-format \
+	.clang-tidy \
 	.editorconfig \
 	.gitattributes \
 	.gitignore \
@@ -41,6 +43,7 @@ EXTRA_DIST = \
 	docs/releases.md \
 	docs/smoke-checklist.md \
 	docs/vis-host-plugins.md \
+	meson.format \
 	mkinstalldirs \
 	packaging/debian/control \
 	packaging/debian/xmms-classic.lintian-overrides \
@@ -160,6 +163,7 @@ EXTRA_DIST = \
 	tests/test-bare-launch.sh \
 	tests/test-package-recipes.sh \
 	tests/test-plugin-linkage.sh \
+	tests/test-quality-tools.sh \
 	tests/test-hook-no-build.sh \
 	tests/test-pluginenum.c \
 	tests/test-playlist-font-scale.c \
@@ -244,6 +248,7 @@ EXTRA_DIST = \
 	tools/dev-run.sh \
 	tools/dev-scheduler.sh \
 	tools/run-c-lint.sh \
+	tools/run-quality.py \
 	tools/worktree-profile.sh \
 	tools/extract-release-notes.sh \
 	tools/generate-app-icon.py \

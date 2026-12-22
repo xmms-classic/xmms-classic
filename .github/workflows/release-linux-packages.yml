@@ -494,7 +494,7 @@ jobs:
           cp "staging/ubuntu24.04/xmms-${VERSION}.tar.gz" release-assets/
           cp "staging/appimage/xmms-classic_${VERSION}_amd64.AppImage" \
             release-assets/
-          cp staging/snap/xmms-classic_${VERSION}_amd64.snap release-assets/
+          cp "staging/snap/xmms-classic_${VERSION}_amd64.snap" release-assets/
           cp staging/release-inputs/release-notes.md release-assets/
           cp staging/ubuntu24.04/PACKAGE-METADATA.txt \
             release-assets/PACKAGE-METADATA-ubuntu24.04.txt

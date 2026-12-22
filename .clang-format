@@ -1,0 +1,13 @@
+# Matches .editorconfig: tabs with an eight-column tab width, Linux-style
+# braces, and no forced line wrapping so unrelated legacy lines stay stable.
+BasedOnStyle: LLVM
+UseTab: Always
+IndentWidth: 8
+TabWidth: 8
+ContinuationIndentWidth: 8
+ColumnLimit: 0
+BreakBeforeBraces: Linux
+IndentCaseLabels: true
+AllowShortFunctionsOnASingleLine: None
+SortIncludes: false
+ReflowComments: false
