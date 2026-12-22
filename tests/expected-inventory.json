@@ -339,6 +339,13 @@
       ],
       "policy": "required"
     },
+    "test-diagnostics": {
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required"
+    },
     "test-disk-writer-naming": {
       "suites": [
         "audio",
@@ -1107,6 +1114,13 @@
         "/prefsclient/vis-client-category"
       ]
     },
+    "test-quality-tools": {
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required"
+    },
     "test-release-tools": {
       "suites": [
         "packaging"
@@ -1174,6 +1188,13 @@
       "required_cases": [
         "/util-header/self-contained"
       ]
+    },
+    "test-verification-gates": {
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required"
     },
     "test-vis-app-icon": {
       "suites": [

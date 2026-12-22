@@ -63,13 +63,41 @@ pull requests -> release gates in the pinned ci-noble image
 ## 1. Prepare the release branch
 
 Pick the next SemVer `MAJOR.MINOR.PATCH` version, branch from an up-to-date
-`main` (`release/VERSION`), and prepare the release metadata:
+`main` (`release/VERSION`), and prepare the release metadata. `VERSION` holds
+the canonical application version and is read directly by Meson, the Snap
+recipe, and the AppImage and Snap checkers. The remaining metadata must agree
+with it:
 
-1. the version in `configure.in` (`AM_INIT_AUTOMAKE`);
-2. the same version in the shipped generated `configure` (its single
-   `VERSION=` line);
+1. `VERSION` at the repository root; leave independent `libxmms` ABI versions
+   in `libxmms/configure.in`, `libxmms/Makefile.am`, and `libxmms/meson.build`
+   alone;
+2. `configure.in` (`AM_INIT_AUTOMAKE`) and the shipped generated `configure`
+   (its single `VERSION=` line), because the legacy Autotools stack keeps an
+   explicit version until cutover;
 3. `CHANGELOG.md`'s `[Unreleased]` content folded into a dated `[VERSION]`
    entry, with a fresh empty `[Unreleased]` above it.
+
+Prepare the metadata, write `release-notes.md`, and validate the tree:
+
+```sh
+just release-prepare "$VERSION"
+just release-check
+```
+
+`just release-prepare` updates `VERSION`, `configure.in`, `configure`, and
+`CHANGELOG.md`, writes the notes that the release workflow will use, and runs
+the version check. It does not commit, tag, dispatch, or publish anything;
+review the working tree diff and `release-notes.md` before opening the pull
+request. `just release-check` rejects non-SemVer versions and disagreement
+between `VERSION`, both build definitions, Snap metadata, and the changelog,
+including missing or duplicate release entries. The underlying tools remain
+available:
+
+```sh
+tools/prepare-release.sh "$VERSION" .
+tools/check-release-version.sh "$VERSION" .
+tools/extract-release-notes.sh "$VERSION" release-notes.md
+```
 
 Release-specific tooling, packaging, and documentation changes may travel in
 the same release branch pull request. The legacy Autotools stack cannot be
@@ -77,17 +105,6 @@ regenerated unchanged with modern `autoreconf`; update the narrowly scoped
 generated version fields rather than committing a broad regeneration. The
 edited `configure` line is verifiable against a real regeneration:
 `autoconf -o /tmp/configure.check`, then compare.
-
-Validate the metadata and open the pull request:
-
-```sh
-tools/check-release-version.sh "$VERSION" .
-tools/extract-release-notes.sh "$VERSION" release-notes.md
-```
-
-The first rejects non-SemVer versions, disagreement between source and
-generated metadata, missing changelog entries, and duplicate headings. The
-second writes what the release workflow will use as the release notes.
 
 ## 2. Run the release gates on a pristine export
 
@@ -149,11 +166,11 @@ git push origin "v$VERSION"
 ```
 
 A release tag must be annotated, use the exact `vMAJOR.MINOR.PATCH` form,
-point at a `main` commit, match `configure.in` and `configure`, and have
-exactly one non-empty `CHANGELOG.md` entry. Until the GitHub Release is
-published, a tag and version may be deleted or force-updated to repair a
-candidate; after publication they are immutable, so prepare a new version
-rather than moving a published tag.
+point at a `main` commit, match `VERSION`, `configure.in`, `configure`, and
+the package metadata, and have exactly one non-empty `CHANGELOG.md` entry.
+Until the GitHub Release is published, a tag and version may be deleted or
+force-updated to repair a candidate; after publication they are immutable, so
+prepare a new version rather than moving a published tag.
 
 Then dispatch **Linux packages and release** on that tag:
 

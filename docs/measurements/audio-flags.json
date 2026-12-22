@@ -1,0 +1,477 @@
+{
+  "schema": 1,
+  "generated_at": "2026-12-22T06:13:08Z",
+  "command": "tools/compare-audio-flags.py",
+  "tolerance": 0.0001,
+  "benchmark_iterations": 10,
+  "configs": {
+    "standard-debugoptimized": [
+      "-O2",
+      "-g"
+    ],
+    "standard-release": [
+      "-O3"
+    ],
+    "fast-math": [
+      "-O2",
+      "-g",
+      "-ffast-math"
+    ],
+    "inline-unroll": [
+      "-O2",
+      "-g",
+      "-finline-functions",
+      "-funroll-all-loops"
+    ],
+    "historical-debug": [
+      "-O2",
+      "-g",
+      "-finline-functions",
+      "-ffast-math",
+      "-funroll-all-loops"
+    ],
+    "historical-release": [
+      "-O3",
+      "-DNDEBUG",
+      "-finline-functions",
+      "-fomit-frame-pointer",
+      "-ffast-math",
+      "-funroll-all-loops"
+    ]
+  },
+  "compilers": {
+    "gcc": {
+      "command": "gcc",
+      "version": "gcc (Ubuntu 15.3.0-4ubuntu1) 15.3.0",
+      "reference_config": "standard-debugoptimized",
+      "runs": {
+        "standard-debugoptimized": {
+          "flags": [
+            "-O2",
+            "-g"
+          ],
+          "compile_ok": true,
+          "run_ok": true,
+          "correctness": {
+            "christmas-tree-audio": {
+              "passed": true,
+              "exit": 0
+            },
+            "vis-frame": {
+              "passed": true,
+              "exit": 0
+            }
+          },
+          "compile_seconds": 0.57,
+          "binary_bytes": 62120,
+          "hash": "576e63faf4e7e617",
+          "beat_count": 57,
+          "idle": 0,
+          "benchmark_min_us": 5762,
+          "benchmark_frames": 480,
+          "benchmark_iterations": 10,
+          "ns_per_update": 12004.17,
+          "hash_match_reference": true,
+          "bit_exact": true,
+          "max_abs_diff": 0.0,
+          "beat_count_match": true,
+          "idle_match": true
+        },
+        "standard-release": {
+          "flags": [
+            "-O3"
+          ],
+          "compile_ok": true,
+          "run_ok": true,
+          "correctness": {
+            "christmas-tree-audio": {
+              "passed": true,
+              "exit": 0
+            },
+            "vis-frame": {
+              "passed": true,
+              "exit": 0
+            }
+          },
+          "compile_seconds": 0.583,
+          "binary_bytes": 30288,
+          "hash": "576e63faf4e7e617",
+          "beat_count": 57,
+          "idle": 0,
+          "benchmark_min_us": 5856,
+          "benchmark_frames": 480,
+          "benchmark_iterations": 10,
+          "ns_per_update": 12200.0,
+          "hash_match_reference": true,
+          "bit_exact": true,
+          "max_abs_diff": 0.0,
+          "beat_count_match": true,
+          "idle_match": true
+        },
+        "fast-math": {
+          "flags": [
+            "-O2",
+            "-g",
+            "-ffast-math"
+          ],
+          "compile_ok": true,
+          "run_ok": true,
+          "correctness": {
+            "christmas-tree-audio": {
+              "passed": true,
+              "exit": 0
+            },
+            "vis-frame": {
+              "passed": true,
+              "exit": 0
+            }
+          },
+          "compile_seconds": 0.569,
+          "binary_bytes": 61616,
+          "hash": "65ae334654ebbe2e",
+          "beat_count": 57,
+          "idle": 0,
+          "benchmark_min_us": 5576,
+          "benchmark_frames": 480,
+          "benchmark_iterations": 10,
+          "ns_per_update": 11616.67,
+          "hash_match_reference": false,
+          "bit_exact": false,
+          "max_abs_diff": 6.000000007944095e-08,
+          "beat_count_match": true,
+          "idle_match": true
+        },
+        "inline-unroll": {
+          "flags": [
+            "-O2",
+            "-g",
+            "-finline-functions",
+            "-funroll-all-loops"
+          ],
+          "compile_ok": true,
+          "run_ok": true,
+          "correctness": {
+            "christmas-tree-audio": {
+              "passed": true,
+              "exit": 0
+            },
+            "vis-frame": {
+              "passed": true,
+              "exit": 0
+            }
+          },
+          "compile_seconds": 0.62,
+          "binary_bytes": 73448,
+          "hash": "576e63faf4e7e617",
+          "beat_count": 57,
+          "idle": 0,
+          "benchmark_min_us": 5765,
+          "benchmark_frames": 480,
+          "benchmark_iterations": 10,
+          "ns_per_update": 12010.42,
+          "hash_match_reference": true,
+          "bit_exact": true,
+          "max_abs_diff": 0.0,
+          "beat_count_match": true,
+          "idle_match": true
+        },
+        "historical-debug": {
+          "flags": [
+            "-O2",
+            "-g",
+            "-finline-functions",
+            "-ffast-math",
+            "-funroll-all-loops"
+          ],
+          "compile_ok": true,
+          "run_ok": true,
+          "correctness": {
+            "christmas-tree-audio": {
+              "passed": true,
+              "exit": 0
+            },
+            "vis-frame": {
+              "passed": true,
+              "exit": 0
+            }
+          },
+          "compile_seconds": 0.624,
+          "binary_bytes": 71440,
+          "hash": "65ae334654ebbe2e",
+          "beat_count": 57,
+          "idle": 0,
+          "benchmark_min_us": 5498,
+          "benchmark_frames": 480,
+          "benchmark_iterations": 10,
+          "ns_per_update": 11454.17,
+          "hash_match_reference": false,
+          "bit_exact": false,
+          "max_abs_diff": 6.000000007944095e-08,
+          "beat_count_match": true,
+          "idle_match": true
+        },
+        "historical-release": {
+          "flags": [
+            "-O3",
+            "-DNDEBUG",
+            "-finline-functions",
+            "-fomit-frame-pointer",
+            "-ffast-math",
+            "-funroll-all-loops"
+          ],
+          "compile_ok": true,
+          "run_ok": true,
+          "correctness": {
+            "christmas-tree-audio": {
+              "passed": true,
+              "exit": 0
+            },
+            "vis-frame": {
+              "passed": true,
+              "exit": 0
+            }
+          },
+          "compile_seconds": 0.677,
+          "binary_bytes": 40104,
+          "hash": "65ae334654ebbe2e",
+          "beat_count": 57,
+          "idle": 0,
+          "benchmark_min_us": 5504,
+          "benchmark_frames": 480,
+          "benchmark_iterations": 10,
+          "ns_per_update": 11466.67,
+          "hash_match_reference": false,
+          "bit_exact": false,
+          "max_abs_diff": 6.000000007944095e-08,
+          "beat_count_match": true,
+          "idle_match": true
+        }
+      },
+      "errors": [],
+      "passed": true
+    },
+    "clang": {
+      "command": "clang",
+      "version": "Ubuntu clang version 22.1.8 (1ubuntu1)",
+      "reference_config": "standard-debugoptimized",
+      "runs": {
+        "standard-debugoptimized": {
+          "flags": [
+            "-O2",
+            "-g"
+          ],
+          "compile_ok": true,
+          "run_ok": true,
+          "correctness": {
+            "christmas-tree-audio": {
+              "passed": true,
+              "exit": 0
+            },
+            "vis-frame": {
+              "passed": true,
+              "exit": 0
+            }
+          },
+          "compile_seconds": 0.668,
+          "binary_bytes": 52712,
+          "hash": "576e63faf4e7e617",
+          "beat_count": 57,
+          "idle": 0,
+          "benchmark_min_us": 4805,
+          "benchmark_frames": 480,
+          "benchmark_iterations": 10,
+          "ns_per_update": 10010.42,
+          "hash_match_reference": true,
+          "bit_exact": true,
+          "max_abs_diff": 0.0,
+          "beat_count_match": true,
+          "idle_match": true
+        },
+        "standard-release": {
+          "flags": [
+            "-O3"
+          ],
+          "compile_ok": true,
+          "run_ok": true,
+          "correctness": {
+            "christmas-tree-audio": {
+              "passed": true,
+              "exit": 0
+            },
+            "vis-frame": {
+              "passed": true,
+              "exit": 0
+            }
+          },
+          "compile_seconds": 0.68,
+          "binary_bytes": 26296,
+          "hash": "576e63faf4e7e617",
+          "beat_count": 57,
+          "idle": 0,
+          "benchmark_min_us": 4845,
+          "benchmark_frames": 480,
+          "benchmark_iterations": 10,
+          "ns_per_update": 10093.75,
+          "hash_match_reference": true,
+          "bit_exact": true,
+          "max_abs_diff": 0.0,
+          "beat_count_match": true,
+          "idle_match": true
+        },
+        "fast-math": {
+          "flags": [
+            "-O2",
+            "-g",
+            "-ffast-math"
+          ],
+          "compile_ok": true,
+          "run_ok": true,
+          "correctness": {
+            "christmas-tree-audio": {
+              "passed": true,
+              "exit": 0
+            },
+            "vis-frame": {
+              "passed": true,
+              "exit": 0
+            }
+          },
+          "compile_seconds": 0.697,
+          "binary_bytes": 51616,
+          "hash": "f7b945976ea33a4c",
+          "beat_count": 57,
+          "idle": 0,
+          "benchmark_min_us": 4392,
+          "benchmark_frames": 480,
+          "benchmark_iterations": 10,
+          "ns_per_update": 9150.0,
+          "hash_match_reference": false,
+          "bit_exact": false,
+          "max_abs_diff": 1.200000000478596e-07,
+          "beat_count_match": true,
+          "idle_match": true
+        },
+        "inline-unroll": {
+          "flags": [
+            "-O2",
+            "-g",
+            "-finline-functions",
+            "-funroll-all-loops"
+          ],
+          "compile_ok": true,
+          "run_ok": true,
+          "correctness": {
+            "christmas-tree-audio": {
+              "passed": true,
+              "exit": 0
+            },
+            "vis-frame": {
+              "passed": true,
+              "exit": 0
+            }
+          },
+          "compile_seconds": 0.672,
+          "binary_bytes": 52712,
+          "hash": "576e63faf4e7e617",
+          "beat_count": 57,
+          "idle": 0,
+          "benchmark_min_us": 4803,
+          "benchmark_frames": 480,
+          "benchmark_iterations": 10,
+          "ns_per_update": 10006.25,
+          "hash_match_reference": true,
+          "bit_exact": true,
+          "max_abs_diff": 0.0,
+          "beat_count_match": true,
+          "idle_match": true
+        },
+        "historical-debug": {
+          "flags": [
+            "-O2",
+            "-g",
+            "-finline-functions",
+            "-ffast-math",
+            "-funroll-all-loops"
+          ],
+          "compile_ok": true,
+          "run_ok": true,
+          "correctness": {
+            "christmas-tree-audio": {
+              "passed": true,
+              "exit": 0
+            },
+            "vis-frame": {
+              "passed": true,
+              "exit": 0
+            }
+          },
+          "compile_seconds": 0.69,
+          "binary_bytes": 51616,
+          "hash": "f7b945976ea33a4c",
+          "beat_count": 57,
+          "idle": 0,
+          "benchmark_min_us": 4366,
+          "benchmark_frames": 480,
+          "benchmark_iterations": 10,
+          "ns_per_update": 9095.83,
+          "hash_match_reference": false,
+          "bit_exact": false,
+          "max_abs_diff": 1.200000000478596e-07,
+          "beat_count_match": true,
+          "idle_match": true
+        },
+        "historical-release": {
+          "flags": [
+            "-O3",
+            "-DNDEBUG",
+            "-finline-functions",
+            "-fomit-frame-pointer",
+            "-ffast-math",
+            "-funroll-all-loops"
+          ],
+          "compile_ok": true,
+          "run_ok": true,
+          "correctness": {
+            "christmas-tree-audio": {
+              "passed": true,
+              "exit": 0
+            },
+            "vis-frame": {
+              "passed": true,
+              "exit": 0
+            }
+          },
+          "compile_seconds": 0.665,
+          "binary_bytes": 27808,
+          "hash": "f7b945976ea33a4c",
+          "beat_count": 57,
+          "idle": 0,
+          "benchmark_min_us": 4546,
+          "benchmark_frames": 480,
+          "benchmark_iterations": 10,
+          "ns_per_update": 9470.83,
+          "hash_match_reference": false,
+          "bit_exact": false,
+          "max_abs_diff": 1.200000000478596e-07,
+          "beat_count_match": true,
+          "idle_match": true
+        }
+      },
+      "errors": [],
+      "passed": true
+    }
+  },
+  "cross_compiler": {
+    "reference_compiler": "gcc",
+    "other_compiler": "clang",
+    "config": "standard-debugoptimized",
+    "hash_match_reference": true,
+    "bit_exact": true,
+    "max_abs_diff": 0.0,
+    "beat_count_match": true,
+    "idle_match": true,
+    "within_tolerance": true
+  },
+  "skipped": [],
+  "passed": true
+}

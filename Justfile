@@ -1,7 +1,8 @@
 # Optional developer commands for Meson profiles (docs/dev-profiles.md).
 # Run `just` or `just --list` to list commands.
+
 set shell := ["sh", "-eu", "-c"]
-set positional-arguments
+set positional-arguments := true
 
 # List available commands.
 default:
@@ -42,6 +43,62 @@ test-suite suite:
 # Run the canonical smoke suite through the Meson build.
 smoke:
     @sh tools/dev-just.sh smoke
+
+# Run the local verification gate: build, focused tests, lint, and smoke tests.
+check:
+    @sh tools/dev-just.sh check
+
+# Run extended diagnostics: sanitizers, coverage, warning policy, TSan, Valgrind.
+deep-check:
+    @sh tools/dev-just.sh deep-check
+
+# Verify VERSION matches both builds, package metadata and the changelog.
+release-check:
+    @version="$(cat VERSION)" && sh tools/check-release-version.sh "$version" . >/dev/null && echo "release-check: OK ($version)"
+
+# Prepare release metadata and notes without committing, tagging or publishing.
+release-prepare version:
+    @sh tools/prepare-release.sh "$1"
+
+# Build and run compiled smoke tests under AddressSanitizer with narrow suppressions.
+asan *tests:
+    @sh tools/dev-just.sh asan "$@"
+
+# Build and run compiled smoke tests under UndefinedBehaviorSanitizer.
+ubsan *tests:
+    @sh tools/dev-just.sh ubsan "$@"
+
+# Build and run compiled smoke tests under ThreadSanitizer (skips if unsupported).
+tsan *tests:
+    @sh tools/dev-just.sh tsan "$@"
+
+# Run compiled smoke tests under Valgrind memcheck (skips if valgrind is absent).
+valgrind *tests:
+    @sh tools/dev-just.sh valgrind "$@"
+
+# Build, run the unit suite, and write per-component HTML/XML/JSON coverage reports.
+coverage *tests:
+    @sh tools/dev-just.sh coverage "$@"
+
+# Verify the controlled Meson warning policy with each available GCC/Clang compiler.
+warning-policy *args:
+    @sh tools/dev-just.sh warning-policy "$@"
+
+# Run mandatory Cppcheck plus available changed-code formatting and analysis checks.
+lint *args:
+    @python3 tools/run-quality.py lint "$@"
+
+# Format changed C lines in place with clang-format.
+format *args:
+    @python3 tools/run-quality.py format "$@"
+
+# Check changed-code clang-format without writing files.
+format-check *args:
+    @python3 tools/run-quality.py format-check "$@"
+
+# Run clang-tidy on changed C translation units using the Meson compilation database.
+clang-tidy *args:
+    @python3 tools/run-quality.py clang-tidy "$@"
 
 # Benchmark native builds with tools/bench-build.py (default: one bounded default scenario under build/bench-build).
 bench-build *args:

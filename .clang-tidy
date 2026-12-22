@@ -1,0 +1,5 @@
+# Phase-in configuration: the lint gate filters diagnostics to changed lines and
+# runs clang-tidy through the Meson compilation database (docs/dev-profiles.md).
+Checks: '-*,bugprone-*,clang-analyzer-*'
+WarningsAsErrors: '*'
+HeaderFilterRegex: ''

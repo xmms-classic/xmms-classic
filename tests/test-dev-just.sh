@@ -75,6 +75,8 @@ require_text Justfile 'debug-test name *args:' 'exposes debug-test in the Justfi
 require_text Justfile 'clangd profile="debug":' 'exposes clangd in the Justfile'
 require_text Justfile 'setup-mcp:' 'exposes setup-mcp in the Justfile'
 require_text Justfile 'run-mcp *args:' 'exposes run-mcp in the Justfile'
+require_text Justfile 'release-check:' 'exposes release-check in the Justfile'
+require_text Justfile 'release-prepare version:' 'exposes release-prepare in the Justfile'
 require_text Justfile '@just --list' 'lists commands when just runs without arguments'
 
 require_text tools/dev-just.sh 'dev-scheduler.sh' \
@@ -117,7 +119,7 @@ require_text tools/dev-just.sh 'LD_LIBRARY_PATH' \
 	'sets the gtk-mcp runtime library path for run-mcp'
 require_text tools/dev-just.sh 'nothing was installed' \
 	'reports missing gtk-mcp without installing anything'
-require_text tools/dev-meson.sh 'debug release debugoptimized asan ubsan coverage ci' \
+require_text tools/dev-meson.sh 'debug release debugoptimized asan ubsan tsan coverage ci' \
 	'supports the documented Meson build profiles'
 require_text tools/dev-meson.sh 'CCACHE_BASEDIR' \
 	'sets the shared ccache basedir'
@@ -140,10 +142,12 @@ require_text Makefile.am 'tools/dev-just.sh' 'distributes the Just helper'
 require_text Makefile.am 'tools/dev-doctor.sh' 'distributes the doctor helper'
 require_text Makefile.am 'tools/dev-meson.sh' 'distributes the Meson profile helper'
 require_text Makefile.am 'tests/test-dev-just.sh' 'distributes the Just contract test'
+require_text Makefile.am 'tools/prepare-release.sh' 'distributes the release preparation helper'
 require_text Makefile.in 'Justfile' 'ships the Justfile in the generated distribution list'
 require_text Makefile.in 'tools/dev-just.sh' 'ships the Just helper in the generated distribution list'
 require_text Makefile.in 'tools/dev-doctor.sh' 'ships the doctor helper in the generated distribution list'
 require_text Makefile.in 'tools/dev-meson.sh' 'ships the Meson profile helper in the generated distribution list'
+require_text Makefile.in 'tools/prepare-release.sh' 'ships the release preparation helper in the generated distribution list'
 require_text Makefile.in 'tests/test-dev-just.sh' 'ships the Just contract test in the generated distribution list'
 
 dir=$(mktemp -d "${TMPDIR:-/tmp}/xmms-just-test.XXXXXX")

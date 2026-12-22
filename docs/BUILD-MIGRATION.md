@@ -50,7 +50,7 @@ Provisional elapsed-time reduction targets are 30% for configuration, 70% for a 
 
 ## Build architecture
 
-Use one Meson project with component-owned definitions and a single Ninja graph. Put generated files and artifacts in `build/<profile>/`. Provide `debug` (the default), `release`, `debugoptimized`, `asan`, `ubsan`, `coverage`, and `ci`. Switching build profiles must preserve the worktree's development profile.
+Use one Meson project with component-owned definitions and a single Ninja graph. Put generated files and artifacts in `build/<profile>/`. Provide `debug` (the default), `release`, `debugoptimized`, `asan`, `ubsan`, `tsan`, `coverage`, and `ci`. Switching build profiles must preserve the worktree's development profile.
 
 Prefer system packages and pkg-config. Disable automatic downloads. Require explicit approval for dependency fallbacks. Give optional plugins and dependencies `auto`, `enabled`, and `disabled` settings. Fail when an explicitly requested feature is unavailable. Summarize the platform, compiler, profile, enabled features, and reasons for omissions at setup. Release builds must request their required features explicitly.
 

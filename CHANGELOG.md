@@ -28,6 +28,21 @@ for XMMS Classic.
   bounded `bench-build`, GDB/LLDB debugger launches, relative `.clangd`
   database exposure, and isolated `build/mcp` gtk-mcp setup and launch
   recipes. Normal profiles keep gtk-mcp disabled.
+- Changed-code quality checks with `just lint`, `just format`,
+  `just format-check`, and `just clang-tidy`. The mandatory Cppcheck baseline
+  stays whole-tree; clang-format, clang-tidy, ShellCheck, shfmt and Meson
+  formatting check changed lines with pinned tool versions, actionlint checks
+  workflows, and `just --fmt --check` checks the Justfile.
+- Isolated diagnostic profiles with `just asan`, `just ubsan`, `just tsan`,
+  `just valgrind`, and `just coverage`. Sanitizer and Valgrind runs use the
+  bounded smoke suite and narrow suppressions; coverage writes aggregate and
+  per-component HTML, XML, and JSON line and branch reports under
+  `build/coverage/reports/`. Normal profiles keep diagnostic flags off.
+- A canonical `VERSION` file for the application SemVer, read by Meson and
+  the Snap/AppImage metadata and checked against the legacy Autotools files
+  and changelog by `just release-check`. `just release-prepare <version>`
+  updates the release metadata and writes release notes without committing,
+  tagging, or publishing; `libxmms` ABI versions stay independent.
 
 ## [0.1.10] - 2026-12-21
 

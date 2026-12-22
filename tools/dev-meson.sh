@@ -5,12 +5,12 @@
 # build/<profile>/; Autotools is untouched.
 set -u
 
-XMMS_MESON_PROFILES='debug release debugoptimized asan ubsan coverage ci'
+XMMS_MESON_PROFILES='debug release debugoptimized asan ubsan tsan coverage ci'
 
 dev_meson_profile_valid()
 {
 	case ${1:-} in
-		debug|release|debugoptimized|asan|ubsan|coverage|ci) return 0 ;;
+		debug | release | debugoptimized | asan | ubsan | tsan | coverage | ci) return 0 ;;
 		*) return 1 ;;
 	esac
 }
@@ -120,8 +120,9 @@ dev_meson_cmd_setup()
 		debugoptimized) set -- -Dgtk-mcp=disabled --buildtype=debugoptimized ;;
 		asan) set -- -Dgtk-mcp=disabled --buildtype=debug -Db_sanitize=address ;;
 		ubsan) set -- -Dgtk-mcp=disabled --buildtype=debug -Db_sanitize=undefined ;;
+		tsan) set -- -Dgtk-mcp=disabled --buildtype=debug -Db_sanitize=thread ;;
 		coverage) set -- -Dgtk-mcp=disabled --buildtype=debugoptimized -Db_coverage=true ;;
-		ci) set -- -Dgtk-mcp=disabled --buildtype=debugoptimized ;;
+		ci) set -- -Dgtk-mcp=disabled --buildtype=debugoptimized -Dwerror=true ;;
 	esac
 	if [ -f "$_dm_dir/build.ninja" ] ||
 		[ -f "$_dm_dir/meson-private/build.dat" ]; then
@@ -185,6 +186,26 @@ dev_meson_cmd_build()
 	meson compile -C "$_dm_dir" -j "$_dm_jobs"
 }
 
+dev_meson_cmd_build_targets()
+{
+	_dm_profile=$1
+	_dm_jobs=${2:-6}
+	shift 2
+	dev_meson_require_profile "$_dm_profile" || return $?
+	_dm_dir=$root/build/$_dm_profile
+	if [ ! -f "$_dm_dir/build.ninja" ]; then
+		printf 'dev-meson: build/%s is not configured; configuring profile %s\n' \
+			"$_dm_profile" "$_dm_profile"
+		dev_meson_cmd_setup "$_dm_profile" || return $?
+	fi
+	dev_meson_check_normal_profile "$_dm_profile" || return $?
+	if [ "$#" -gt 0 ]; then
+		meson compile -C "$_dm_dir" -j "$_dm_jobs" "$@"
+	else
+		meson compile -C "$_dm_dir" -j "$_dm_jobs"
+	fi
+}
+
 dev_meson_cmd_clean()
 {
 	_dm_profile=$1
@@ -242,12 +263,13 @@ case ${0##*/} in
 		case $action in
 			setup) dev_meson_cmd_setup "$@" ;;
 			build) dev_meson_cmd_build "$@" ;;
+			build-targets) dev_meson_cmd_build_targets "$@" ;;
 			setup-mcp) dev_meson_cmd_setup_mcp "$@" ;;
 			build-mcp) dev_meson_cmd_build_mcp "$@" ;;
 			clean) dev_meson_cmd_clean "$@" ;;
 			distclean) dev_meson_cmd_distclean "$@" ;;
 			*)
-				echo "usage: dev-meson.sh setup|build|setup-mcp|build-mcp|clean|distclean ..." >&2
+				echo "usage: dev-meson.sh setup|build|build-targets|setup-mcp|build-mcp|clean|distclean ..." >&2
 				exit 2
 				;;
 		esac

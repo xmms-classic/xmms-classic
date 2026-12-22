@@ -4,14 +4,19 @@ on:
   push:
     branches:
       - main
-    paths: &site-paths
+    paths:
       - ".github/workflows/pages.yml"
       - "site/**"
       - "tools/build-site.sh"
       - "docs/images/**"
       - "packaging/icons/**"
   pull_request:
-    paths: *site-paths
+    paths:
+      - ".github/workflows/pages.yml"
+      - "site/**"
+      - "tools/build-site.sh"
+      - "docs/images/**"
+      - "packaging/icons/**"
   workflow_dispatch:
 
 permissions:
@@ -50,7 +55,8 @@ jobs:
           fi
 
           key_dir="${RUNNER_TEMP}/ssh"
-          mkdir -p -m 700 "${key_dir}"
+          mkdir -p "${key_dir}"
+          chmod 700 "${key_dir}"
           printf '%s\n' "${DEPLOY_KEY}" > "${key_dir}/id_ed25519"
           chmod 600 "${key_dir}/id_ed25519"
           # Both the clone and the push authenticate with this key alone.

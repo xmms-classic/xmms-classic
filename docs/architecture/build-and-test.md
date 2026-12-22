@@ -20,7 +20,7 @@ Primary sources:
 | File length guard | [`tools/check-file-length.py`](../../tools/check-file-length.py), [`tools/file-length-baseline.txt`](../../tools/file-length-baseline.txt) |
 | Packaging | [`packaging/debian/`](../../packaging/debian), [`snap/snapcraft.yaml`](../../snap/snapcraft.yaml), [`tools/build-deb.sh`](../../tools/build-deb.sh), [`tools/build-snap.sh`](../../tools/build-snap.sh), [`tools/check-snap.sh`](../../tools/check-snap.sh), [`tools/build-appimage.sh`](../../tools/build-appimage.sh), [`tools/check-appimage.sh`](../../tools/check-appimage.sh) |
 | CI | [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml) |
-| Release tools | [`tools/check-release-version.sh`](../../tools/check-release-version.sh), `extract-release-notes.sh` |
+| Release tools | [`VERSION`](../../VERSION), [`tools/check-release-version.sh`](../../tools/check-release-version.sh), [`tools/prepare-release.sh`](../../tools/prepare-release.sh), `extract-release-notes.sh` |
 
 ---
 
@@ -233,7 +233,7 @@ tested without the full codec stack.
 | `test-package-recipes.sh` | Debian packaging expectations |
 | `test-project-agent-wiring.sh` | Pinned local reviewer package, role parity, tool restrictions, and dual-review gate contract |
 | `test-plugin-linkage.sh` | Built plugins link sanely |
-| `test-release-tools.sh` | `check-release-version` / changelog extraction |
+| `test-release-tools.sh` | `VERSION` consistency, `check-release-version`, `prepare-release`, and changelog extraction |
 
 ### Running tests
 
@@ -322,6 +322,17 @@ review contract can be inspected before trust approval.
 scope, the accepted baseline, and rejection of a representative uninitialized
 variable. The test runs through `make check`; `tests/test-package-recipes.sh`
 also guards the distributed target and CI wiring.
+
+The optional Just workflow adds `just lint`, `just format`, `just format-check`
+and `just clang-tidy`, implemented by `tools/run-quality.py`. Cppcheck stays
+mandatory; clang-format, clang-tidy, ShellCheck, shfmt and `meson format` check
+changed lines against `origin/main` (or `--base`/`XMMS_QUALITY_BASE`) while
+`.clang-format` matches the repository tabs and eight-column tab width.
+actionlint checks all workflow files and `just --fmt --check` checks the
+Justfile. Tool minimum and tested versions, skips and the clang-tidy compilation
+database requirement are documented in [dev-profiles.md](../dev-profiles.md).
+`tests/test-quality-tools.sh` covers the changed-line filters, version pins,
+skips and diagnostics with stub tools.
 
 ### Comment ratio guard
 
