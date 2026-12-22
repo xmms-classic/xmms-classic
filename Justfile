@@ -44,6 +44,26 @@ test-suite suite:
 smoke:
     @sh tools/dev-just.sh smoke
 
+# Build and run compiled smoke tests under AddressSanitizer with narrow suppressions.
+asan *tests:
+    @sh tools/dev-just.sh asan "$@"
+
+# Build and run compiled smoke tests under UndefinedBehaviorSanitizer.
+ubsan *tests:
+    @sh tools/dev-just.sh ubsan "$@"
+
+# Build and run compiled smoke tests under ThreadSanitizer (skips if unsupported).
+tsan *tests:
+    @sh tools/dev-just.sh tsan "$@"
+
+# Run compiled smoke tests under Valgrind memcheck (skips if valgrind is absent).
+valgrind *tests:
+    @sh tools/dev-just.sh valgrind "$@"
+
+# Build, run the unit suite, and write per-component HTML/XML/JSON coverage reports.
+coverage *tests:
+    @sh tools/dev-just.sh coverage "$@"
+
 # Run mandatory Cppcheck plus available changed-code formatting and analysis checks.
 lint *args:
     @python3 tools/run-quality.py lint "$@"

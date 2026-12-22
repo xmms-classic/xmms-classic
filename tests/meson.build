@@ -456,6 +456,15 @@ test(
   timeout: 300,
 )
 test(
+  'test-diagnostics',
+  test_runner,
+  args: ['--', tests_source_dir / 'test-diagnostics.sh', source_root],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['unit', 'portability'],
+  timeout: 300,
+)
+test(
   'test-file-length-guard',
   test_runner,
   args: ['--', tests_source_dir / 'test-file-length-guard.sh', source_root],

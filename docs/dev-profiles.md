@@ -29,12 +29,17 @@ commands above stay available during the migration.
 | --- | --- |
 | `just` / `just --list` | List commands. |
 | `just doctor` | Check Meson >= 1.3.2, Ninja, a C compiler, pkg-config and the required GTK4/GLib/GModule/epoxy/X11/Xext/zlib dependencies, and report optional ccache, debugger and clangd recommendations with Ubuntu install suggestions. Never installs anything; exits nonzero only when required items are missing. |
-| `just setup [profile]` | Configure `build/<profile>/` (`debug` default; also `release`, `debugoptimized`, `asan`, `ubsan`, `coverage`, `ci`). |
+| `just setup [profile]` | Configure `build/<profile>/` (`debug` default; also `release`, `debugoptimized`, `asan`, `ubsan`, `tsan`, `coverage`, `ci`). |
 | `just build [profile]` | Configure a missing profile, then build through the shared native slot, per-worktree lock, 10-minute bounds and profile logs. `XMMS_BUILD_JOBS` may lower the approved six-job cap. |
 | `just run [profile] [args...]` | Build, release the slot and lock, then launch `build/<profile>/xmms/xmms-classic` with the worktree's `XMMS_USER_DIR`/`TMPDIR` and `XMMS_SOCKET_ABSTRACT` cleared. |
 | `just test [test names...]` | Build the selected profile (`XMMS_PROFILE`, default `debug`) through the scheduler, then run focused Meson tests with `--no-rebuild` under bounds. With no names it runs the canonical `smoke` suite. |
 | `just test-suite <suite>` | Run one canonical Meson suite: `unit`, `integration`, `plugins`, `audio`, `ui`, `pixel`, `smoke`, `packaging`, or `portability`. Unknown suites are rejected. |
 | `just smoke` | Run the canonical ten-test smoke suite through the Meson test runner; GUI tests start their own Xvfb as needed. |
+| `just asan [tests...]` | Build and run the compiled smoke tests (or named compiled tests) under AddressSanitizer/LeakSanitizer with bounded runtime options and narrow suppressions; fails on findings. |
+| `just ubsan [tests...]` | Build and run the same bounded set under UndefinedBehaviorSanitizer with `halt_on_error=1`; fails on findings. |
+| `just tsan [tests...]` | Probe and build ThreadSanitizer support, then run the bounded set; skips cleanly with an install-free message when the compiler or runtime is unsupported. |
+| `just valgrind [tests...]` | Build the debug profile's compiled smoke tests (or named tests) and run each under Valgrind memcheck with per-test logs under `build/valgrind/`; skips when Valgrind is unavailable. |
+| `just coverage [tests...]` | Build the `coverage` profile, run the canonical `unit` suite (or named compiled tests), and write HTML, Cobertura XML, gcovr JSON, and summary line/branch reports per component and aggregate under `build/coverage/reports/`. |
 | `just lint [--base REF\|--all]` | Run the mandatory Cppcheck baseline, changed-code clang-format and clang-tidy, and the available ShellCheck, shfmt, actionlint, `meson format`, and `just --fmt --check` checks. |
 | `just format [--base REF\|--all]` | Format only changed C lines with clang-format; untracked files are formatted in full and renames use the new path. |
 | `just format-check [--base REF\|--all]` | Check changed C lines with `clang-format --dry-run --Werror` without writing files. |
@@ -53,6 +58,10 @@ commands above stay available during the migration.
 Normal profiles explicitly pass `-Dgtk-mcp=disabled` and refuse to build a
 profile directory whose `config.h` has `HAVE_GTK_MCP` enabled; rerun
 `just setup <profile>` to reconfigure it, or use `build/mcp` for MCP work.
+Normal profiles keep sanitizer and coverage flags off. The diagnostic recipes
+use separate `asan`, `ubsan`, `tsan`, and `coverage` directories, document
+their runtime options, suppression files, report paths, skips, and current
+smoke-suite scope in [diagnostics.md](diagnostics.md).
 `just test`, `just test-suite`, `just smoke`, and `just debug-test` select the
 profile with `XMMS_PROFILE` (default `debug`); the debug recipes otherwise
 take an optional profile argument like `just run`. Test builds use the

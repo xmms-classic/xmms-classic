@@ -1,0 +1,5 @@
+# Reviewed Valgrind memcheck suppressions for `just valgrind`.
+# Passed through --suppressions=...; use the standard Valgrind suppression
+# format with a specific tool/function/object pattern and justify each
+# reviewed entry. Keep definite/indirect leak errors enabled.
+# No baseline suppressions are active for the bounded smoke suite.

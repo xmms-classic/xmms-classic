@@ -1,0 +1,5 @@
+# Reviewed UndefinedBehaviorSanitizer suppressions for `just ubsan`.
+# Passed through UBSAN_OPTIONS=suppressions=...; keep entries narrow and
+# record the reason for each reviewed finding. The recipes run with
+# halt_on_error=1 so any unsuppressed finding fails the check.
+# No baseline suppressions are active for the bounded smoke suite.
