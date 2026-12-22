@@ -242,9 +242,9 @@ done
 if ! make -C "$repo_root" -f tests/Makefile -n \
 	srcdir=tests top_srcdir=. top_builddir=. CFLAGS='-g -O2' test-xentry | \
 	grep -F -- "$(pkg-config --cflags gtk4)" >/dev/null; then
-	fail "preserves GTK test flags when CFLAGS is supplied by distcheck"
+	fail "preserves GTK test flags when CFLAGS is supplied"
 fi
-echo "ok - preserves GTK test flags when CFLAGS is supplied by distcheck"
+echo "ok - preserves GTK test flags when CFLAGS is supplied"
 
 if ! grep -Fq -- '-Wno-error=incompatible-pointer-types' \
 	"$repo_root/configure.in" || \

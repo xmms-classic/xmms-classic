@@ -63,7 +63,7 @@ flowchart TB
     BIN -.->|dlopen at runtime| PLUG
     MAKE --> CHK[make check]
     CHK --> T["tests/*"]
-    MAKE --> DIST[make dist / distcheck]
+    MAKE --> DIST[make dist / just dist]
     MAKE --> DEB[make deb]
     MAKE --> SNAP[make snap / check-snap]
     MAKE --> APPIMAGE[make appimage / check-appimage]
@@ -248,8 +248,10 @@ Tests launch build-tree binaries with `XMMS_DATA_DIR` unset, so in-tree vis
 host plugin asset discovery is tested by default; set `XMMS_DATA_DIR`
 explicitly only for missing/corrupt fallback or alternate-data-root cases.
 
-`make distcheck` rebuilds from a tarball and re-runs checks—the stricter bar
-used in CI.
+`just dist` (or `make dist-verify`) builds `xmms-$VERSION.tar.gz`, extracts it
+without Git metadata, configures offline, compiles, runs the required tests,
+verifies a staged install and uninstall, and checks `distclean` cleanup and
+source integrity. Set `SOURCE_DATE_EPOCH` for reproducible archive timestamps.
 
 ### Golden-image parity baselines
 
@@ -390,6 +392,7 @@ flowchart LR
 | Path | Role |
 | --- | --- |
 | `packaging/debian/` | `control`, `rules`, `.install` files for `xmms-classic` and `xmms-classic-dev` |
+| `tools/source-archive.sh` | Builds and verifies the source archive offline, invoked via `just dist` and `make dist-verify` |
 | `tools/build-deb.sh` | Helper invoked via `make deb` |
 | `tools/build-appimage.sh` | Builds the self-contained Ubuntu 24.04 amd64 AppImage from the source archive, invoked via `make appimage` |
 | `tools/check-appimage.sh` | Gates the AppImage payload, relocatable path overrides, conditional PulseAudio ALSA routing, staged `unzip`, and `AppRun --version`, invoked via `make check-appimage` |

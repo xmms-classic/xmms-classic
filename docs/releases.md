@@ -119,12 +119,15 @@ tools/check-release-version.sh "$VERSION" .
 HOME="$PWD" ./xmms/xmms-classic --version        # prints: xmms-classic $VERSION
 xvfb-run --auto-servernum make check     # e2e suites self-host their Xvfb
 make lint
-xvfb-run --auto-servernum make distcheck # produces xmms-$VERSION.tar.gz
+just dist                                # produces and verifies xmms-$VERSION.tar.gz
 ```
 
 Every command must exit 0. `make check` runs the e2e suites, which need `xvfb`
-and `xauth`; `make distcheck` is the distribution gate that catches files
-missing from the tarball.
+and `xauth`. `just dist` (or `make dist-verify`) builds the source archive,
+extracts it without Git metadata, configures offline, compiles, runs the
+required tests, verifies a staged install and its removal, and checks
+`distclean` cleanup and source integrity. Set `SOURCE_DATE_EPOCH` to pin the
+archive timestamps and compare independent builds.
 
 Optional, but recommended before tagging: rehearse the package builds.
 `tools/build-deb.sh` requires `lintian` (`sudo apt install lintian`), which the

@@ -60,6 +60,10 @@ release-check:
 release-prepare version:
     @sh tools/prepare-release.sh "$1"
 
+# Build the source archive and verify it offline without Git metadata.
+dist *args:
+    @sh tools/source-archive.sh dist "$@"
+
 # Build and run compiled smoke tests under AddressSanitizer with narrow suppressions.
 asan *tests:
     @sh tools/dev-just.sh asan "$@"

@@ -10,8 +10,9 @@
 #       Compilation reuses the per-worktree cache for focused runs only.
 #
 #   dev-container.sh gate                    make gate-local
-#       The full CI gate (configure, build, check, lint, distcheck) in
-#       clean containers, one per step, nothing carried across invocations.
+#       The full CI gate (configure, build, check, lint, offline archive
+#       verification) in clean containers, one per step, nothing carried
+#       across invocations.
 #
 # Container discipline: --init --rm --network=none as CI does; sources are
 # snapshotted per run, including uncommitted edits and deletions, excluding
@@ -396,7 +397,7 @@ cmd_gate()
 	build_step='make -j"$CONTAINER_BUILD_JOBS"'
 	check_step='dbus-run-session -- xvfb-run --auto-servernum make check'
 	lint_step='make lint'
-	distcheck_step='dbus-run-session -- xvfb-run --auto-servernum make distcheck'
+	archive_step='sh tools/source-archive.sh'
 
 	# The gate's container build jobs are capped by the approved host
 	# limit, same as a focused run (the quota comes from podman_run).
@@ -442,7 +443,7 @@ EOF
 		gated_step gate-build "$build_step" "$(remaining)" "$(slot_budget)" &&
 		gated_step gate-check "$check_step" "$(remaining)" "$(slot_budget)" &&
 		gated_step gate-lint "$lint_step" "$(remaining)" "$(slot_budget)" &&
-		gated_step gate-distcheck "$distcheck_step" "$(remaining)" "$(slot_budget)"
+		gated_step gate-archive "$archive_step" "$(remaining)" "$(slot_budget)"
 	then
 		echo "gate-local: all steps green"
 	else
