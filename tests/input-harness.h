@@ -1,0 +1,23 @@
+#ifndef XMMS_INPUT_HARNESS_H
+#define XMMS_INPUT_HARNESS_H
+
+#include "xmms/plugin.h"
+
+/* Run one module at a time. Read the capture after stop joins the decoder. */
+typedef struct
+{
+	AFormat format;
+	int rate, channels, opens, closes;
+	gchar *title;
+	int length, bitrate, frequency, info_channels;
+	GByteArray *pcm, *vis;
+	int vis_time, flush_time;
+	gboolean paused;
+} InputCapture;
+
+InputPlugin *input_harness_open(const char *path, InputCapture *capture);
+int input_harness_wait_end(void);
+void input_harness_close(void);
+void input_harness_set_format(gchar *format);
+
+#endif

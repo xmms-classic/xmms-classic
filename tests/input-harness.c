@@ -1,0 +1,163 @@
+#include <dlfcn.h>
+#include <unistd.h>
+#include "input-harness.h"
+
+static void *module;
+static InputPlugin *plugin;
+static InputCapture *audio;
+static gchar *title_format;
+static gint position;
+static guint offset;
+
+gchar *xmms_get_gentitle_format(void)
+{
+	return title_format ? title_format : "%p - %t";
+}
+
+void input_harness_set_format(gchar *format)
+{
+	title_format = format;
+}
+
+static int open_audio(AFormat format, int rate, int channels)
+{
+	audio->opens++;
+	audio->format = format;
+	audio->rate = rate;
+	audio->channels = channels;
+	g_assert_cmpint(rate, >, 0);
+	g_assert_cmpint(channels, >, 0);
+	g_assert_true(format == FMT_S16_NE || format == FMT_S16_LE);
+	return 1;
+}
+
+static void write_audio(void *data, int size)
+{
+	g_assert_cmpint(size, >, 0);
+	g_byte_array_append(audio->pcm, data, size);
+	gint64 bytes = audio->pcm->len - offset;
+	g_atomic_int_set(&position, audio->flush_time +
+			 bytes * 1000 / (2 * audio->channels * audio->rate));
+}
+
+static void flush(int time)
+{
+	audio->flush_time = time;
+	offset = audio->pcm->len;
+	g_atomic_int_set(&position, time);
+}
+
+static int output_time(void)
+{
+	return g_atomic_int_get(&position);
+}
+
+static void close_audio(void)
+{
+	audio->closes++;
+}
+
+static void output_pause(short paused)
+{
+	audio->paused = paused;
+}
+
+static int buffer_free(void)
+{
+	return 65536;
+}
+
+static int buffer_playing(void)
+{
+	return 0;
+}
+
+static OutputPlugin output = {
+	.open_audio = open_audio,
+	.write_audio = write_audio,
+	.close_audio = close_audio,
+	.flush = flush,
+	.pause = output_pause,
+	.buffer_free = buffer_free,
+	.buffer_playing = buffer_playing,
+	.written_time = output_time,
+	.output_time = output_time,
+};
+
+static void capture_info(char *title, int length, int bitrate, int rate, int channels)
+{
+	g_free(audio->title);
+	audio->title = g_strdup(title);
+	audio->length = length;
+	audio->bitrate = bitrate;
+	audio->frequency = rate;
+	audio->info_channels = channels;
+}
+
+static void capture_vis(int time, AFormat format, int channels, int size, void *data)
+{
+	g_assert_cmpint(format, ==, audio->format);
+	g_assert_cmpint(channels, ==, audio->channels);
+	g_assert_cmpint(size, >, 0);
+	audio->vis_time = time;
+	g_byte_array_append(audio->vis, data, size);
+}
+
+InputPlugin *input_harness_open(const char *path, InputCapture *capture)
+{
+	InputPlugin *(*get_info)(void);
+
+	g_assert_null(module);
+	if (!g_path_is_absolute(path))
+		g_error("Expected an absolute module path: %s", path);
+	alarm(15);
+	module = dlopen(path, RTLD_NOW | RTLD_LOCAL);
+	if (!module)
+		g_error("Cannot load %s: %s", path, dlerror());
+	get_info = dlsym(module, "get_iplugin_info");
+	if (!get_info)
+		g_error("%s: %s", path, dlerror());
+	plugin = get_info();
+	g_assert_nonnull(plugin);
+	audio = capture;
+	*audio = (InputCapture) {
+		.pcm = g_byte_array_new(),
+		.vis = g_byte_array_new(),
+	};
+	flush(0);
+	plugin->output = &output;
+	plugin->set_info = capture_info;
+	plugin->add_vis_pcm = capture_vis;
+	if (plugin->init)
+		plugin->init();
+	return plugin;
+}
+
+int input_harness_wait_end(void)
+{
+	gint64 deadline = g_get_monotonic_time() + 5 * G_TIME_SPAN_SECOND;
+	int time;
+
+	while ((time = plugin->get_time()) >= 0)
+	{
+		if (g_get_monotonic_time() >= deadline)
+			g_error("Playback timed out at %d ms", time);
+		g_usleep(1000);
+	}
+	return time;
+}
+
+void input_harness_close(void)
+{
+	if (plugin->cleanup)
+		plugin->cleanup();
+	if (dlclose(module) != 0)
+		g_error("Cannot unload input plugin: %s", dlerror());
+	module = NULL;
+	plugin = NULL;
+	g_free(audio->title);
+	g_byte_array_unref(audio->pcm);
+	g_byte_array_unref(audio->vis);
+	audio = NULL;
+	alarm(0);
+}
