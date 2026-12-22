@@ -145,10 +145,12 @@ fi
 require_text docs/architecture/build-and-test.md 'check-comment-ratio.py' \
 	'documents the comment ratio guard'
 if [ -f .github/workflows/ci.yml ]; then
-	require_text .github/workflows/ci.yml 'check-comment-ratio.py' \
+	require_text .github/workflows/ci.yml 'comment-ratio-guard' \
 		'enforces the comment ratio in CI'
-	require_text .github/workflows/ci.yml 'test-comment-guard.sh' \
-		'runs the comment guard contract tests in CI'
+	require_text tools/ci-steps.sh 'check-comment-ratio.py' \
+		'shares the comment ratio checker with just ci'
+	require_text tools/ci-steps.sh 'test-comment-guard.sh' \
+		'shares the comment guard contract tests with just ci'
 fi
 require_text tests/Makefile 'test-file-length-guard:' \
 	'runs file length guard contract tests from make check'
@@ -157,10 +159,12 @@ if [ -f .beads/hooks/pre-push ]; then
 		'wires the file length guard into pre-push'
 fi
 if [ -f .github/workflows/ci.yml ]; then
-	require_text .github/workflows/ci.yml 'check-file-length.py' \
+	require_text .github/workflows/ci.yml 'file-length-guard' \
 		'enforces the file length limit in CI'
-	require_text .github/workflows/ci.yml 'test-file-length-guard.sh' \
-		'runs the file length guard contract tests in CI'
+	require_text tools/ci-steps.sh 'check-file-length.py' \
+		'shares the file length checker with just ci'
+	require_text tools/ci-steps.sh 'test-file-length-guard.sh' \
+		'shares the file length guard contract tests with just ci'
 fi
 require_text docs/architecture/build-and-test.md 'check-file-length.py' \
 	'documents the file length guard'

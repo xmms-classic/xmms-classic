@@ -25,8 +25,8 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends gettext
-      - run: python3 tools/check-encodings.py
-      - run: python3 tests/test-encodings.py
+      - name: Text encoding guard
+        run: sh tools/ci-steps.sh encoding-guard
 
   comment-ratio:
     name: Comment ratio guard
@@ -37,17 +37,8 @@ jobs:
         # actions/checkout v7.0.1
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
-      - name: Check per-file comment ratio on the tree under test
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 tools/check-comment-ratio.py --quiet --tree "${GITHUB_SHA}"
-
-      - name: Run the comment ratio guard contract tests
-        shell: bash
-        run: |
-          set -euo pipefail
-          tests/test-comment-guard.sh "${GITHUB_WORKSPACE}"
+      - name: Check per-file comment ratio and its contract tests
+        run: sh tools/ci-steps.sh comment-ratio-guard
 
   file-length:
     name: File length guard
@@ -58,28 +49,20 @@ jobs:
         # actions/checkout v7.0.1
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
-      - name: Check per-file line counts on the tree under test
-        shell: bash
-        run: |
-          set -euo pipefail
-          python3 tools/check-file-length.py --quiet --tree "${GITHUB_SHA}" \
-            --baseline tools/file-length-baseline.txt
-
-      - name: Run the file length guard contract tests
-        shell: bash
-        run: |
-          set -euo pipefail
-          tests/test-file-length-guard.sh "${GITHUB_WORKSPACE}"
+      - name: Check per-file line counts and their contract tests
+        run: sh tools/ci-steps.sh file-length-guard
 
   meson:
-    # Experimental dual-build check (xmms-classic-9bj.9.2): the Meson path
-    # runs alongside the Autotools gates in release-gates.yml, which stay
-    # authoritative until xmms-classic-9bj.9.3 requires the dual build.
-    # Setup is offline (wrap_mode=nodownload, no subprojects) and uses its
-    # own build tree under build/, never the in-tree Autotools build.
-    # -Dwerror stays with the controlled warning-policy check
-    # (docs/diagnostics.md) until the ci profile passes cleanly at -O2.
-    name: Experimental Meson setup, build and smoke
+    # Fast Meson signal on every pull request (xmms-classic-9bj.9.3): the
+    # blocking dual-build enforcement lives in release-gates.yml, whose
+    # required gates summary now gates on the Meson worker beside the two
+    # pinned-image workers. This job runs the shared tools/ci-steps.sh
+    # commands that `just ci` runs locally, offline (wrap_mode=nodownload,
+    # no subprojects) in its own build tree under build/, never the
+    # in-tree Autotools build. -Dwerror stays with the controlled
+    # warning-policy check (docs/diagnostics.md) until the ci profile
+    # passes cleanly at -O2.
+    name: Meson setup, build and smoke (dual build)
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -132,16 +115,13 @@ jobs:
           set -euo pipefail
           # nodownload plus the empty subproject set keeps setup offline;
           # this job never downloads after the package install above.
-          meson setup build/ci \
-            -Dgtk-mcp=disabled \
-            --buildtype=debugoptimized \
-            --wrap-mode=nodownload
+          sh tools/ci-steps.sh meson-setup build/ci
 
       - name: Build
         shell: bash
         run: |
           set -euo pipefail
-          meson compile -C build/ci -j"$(nproc)"
+          sh tools/ci-steps.sh meson-build build/ci
 
       - name: Incremental rebuild
         shell: bash
@@ -149,13 +129,10 @@ jobs:
           set -euo pipefail
           # A no-op build must see an up-to-date tree, then one changed
           # translation unit must rebuild and relink, not the whole tree.
-          meson compile -C build/ci
-          touch xmms/main.c
-          meson compile -C build/ci
+          sh tools/ci-steps.sh meson-rebuild build/ci
 
       - name: Smoke suite
         shell: bash
         run: |
           set -euo pipefail
-          xvfb-run --auto-servernum meson test -C build/ci \
-            --suite smoke --print-errorlogs
+          sh tools/ci-steps.sh meson-test build/ci smoke
