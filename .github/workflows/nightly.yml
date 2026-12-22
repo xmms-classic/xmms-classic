@@ -15,8 +15,8 @@ name: Nightly development build
 # exactly as release-gates.yml grants it.
 #
 # Cron triggers are evaluated only on the default branch, so the
-# schedule takes effect once this file lands there. Until then, and for
-# any rehearsal, dispatch it manually against any ref:
+# schedule takes effect once this file lands there. Once it has, a
+# manual dispatch rehearses any ref:
 #   gh workflow run nightly.yml --ref <branch>
 # Keep both build definitions wired until cutover
 # (docs/BUILD-MIGRATION.md, ADR 0011).
@@ -25,11 +25,6 @@ on:
   schedule:
     - cron: '23 3 * * *'
   workflow_dispatch:
-  # TEMPORARY (xmms-classic-9bj.9.5 test run): workflow_dispatch and
-  # schedule resolve workflows only from the default branch, so a pull
-  # request trigger is the only way to exercise this file before merge.
-  # Removed before the PR is ready for review.
-  pull_request:
 
 permissions:
   contents: read

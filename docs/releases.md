@@ -49,8 +49,8 @@ outside official channels and cannot become release or promotion
 artifacts (see [BUILD-MIGRATION.md](BUILD-MIGRATION.md)).
 
 Cron triggers are evaluated only on the default branch, so the schedule
-takes effect once this file lands there. Before that, and for any
-rehearsal, dispatch it against a ref:
+takes effect once this file lands there. Once it has, dispatch the
+workflow against any ref to rehearse it:
 
 ```sh
 gh workflow run nightly.yml --ref <branch>
