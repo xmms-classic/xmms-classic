@@ -129,6 +129,11 @@ check_format_tools()
 			_cft_missing="${_cft_missing:+$_cft_missing }'podman or docker'"
 			_cft_apt=$(append_unique "$_cft_apt" podman)
 		fi
+		if [ -z "${DISPLAY:-}" ] &&
+			! command -v xvfb-run >/dev/null 2>&1; then
+			_cft_missing="${_cft_missing:+$_cft_missing }xvfb-run"
+			_cft_apt=$(append_unique "$_cft_apt" xvfb)
+		fi
 	fi
 	if [ -z "$_cft_missing" ]; then
 		printf 'package: required tools for %s are present\n' "$_cft_fmt"
@@ -160,6 +165,39 @@ ensure_layout()
 	done
 }
 
+package_appimage()
+{
+	_pa_version=$(tr -d '\r\n' < "$root/VERSION")
+	[ -n "$_pa_version" ] || die "VERSION is empty"
+	_pa_tmp=$(mktemp -d "${TMPDIR:-/tmp}/xmms-package-appimage.XXXXXX") ||
+		die "cannot create temporary directory for appimage"
+	trap 'if [ -n "${_pa_tmp:-}" ]; then rm -rf "$_pa_tmp"; fi' EXIT HUP INT TERM
+	_pa_archive=$_pa_tmp/xmms-$_pa_version.tar.gz
+	"$root/tools/source-archive.sh" create "$_pa_archive" ||
+		die "could not create source archive for appimage"
+	"$root/tools/build-appimage.sh" "$_pa_version" "$_pa_archive" \
+		"$dist_dir/appimage" "$root" || die "appimage build failed"
+	rm -rf "$_pa_tmp"
+	_pa_tmp=
+	_pa_name=xmms-classic_${_pa_version}_amd64.AppImage
+	[ -f "$dist_dir/appimage/$_pa_name" ] ||
+		die "appimage build did not produce $_pa_name"
+	(
+		cd "$dist_dir/appimage" &&
+			sha256sum "$_pa_name" > "$dist_dir/checksums/appimage-SHA256SUMS" &&
+			sha256sum --check "$dist_dir/checksums/appimage-SHA256SUMS"
+	) || die "could not checksum the appimage"
+	_pa_report=$dist_dir/reports/appimage-report.txt
+	_pa_rc=0
+	"$root/tools/check-appimage.sh" "$root" "$dist_dir/appimage" \
+		> "$_pa_report" 2>&1 || _pa_rc=$?
+	if [ "$_pa_rc" -ne 0 ]; then
+		cat "$_pa_report" >&2
+		die "appimage check failed"
+	fi
+	cat "$_pa_report"
+}
+
 package_recipe()
 {
 	case $1 in
@@ -167,7 +205,8 @@ package_recipe()
 			echo "package: deb recipe is reserved for a follow-up change; use 'make deb' until it lands" >&2
 			;;
 		appimage)
-			echo "package: appimage recipe is reserved for a follow-up change; use 'make appimage' until it lands" >&2
+			package_appimage
+			return $?
 			;;
 		snap)
 			echo "package: snap recipe is reserved for a follow-up change; use 'make snap' until it lands" >&2

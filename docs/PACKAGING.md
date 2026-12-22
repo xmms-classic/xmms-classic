@@ -2,8 +2,9 @@
 
 The maintained Linux package formats are Debian packages, the portable amd64
 AppImage, and the strict core24 Snap. This page describes the shared packaging
-commands, tool checks, artifact layout, and staged-package smoke checks. Format
-recipes remain in their own changes; the existing `make deb`, `make appimage`,
+commands, tool checks, artifact layout, and staged-package smoke checks. The
+AppImage recipe is wired into the shared commands; the DEB and Snap recipes
+remain in their own changes. The existing `make deb`, `make appimage`,
 `make check-appimage`, `make snap`, `make check-snap`, and `just dist` targets
 stay available during the migration.
 
@@ -39,6 +40,15 @@ Format directories hold the built packages: `xmms-classic_*.deb` and
 patterns only, so a local note or another unrelated file in `dist/` survives
 `just package-clean`.
 
+`just package appimage` creates a clean source archive, builds the portable
+AppImage with `--enable-portable` into `dist/appimage/`, writes
+`dist/checksums/appimage-SHA256SUMS`, runs `tools/check-appimage.sh` against the
+artifact, and saves the checker output in `dist/reports/appimage-report.txt`.
+AppRun keeps explicit `XMMS_PLUGIN_DIR`, `XMMS_DATA_DIR`, and `XMMS_LOCALE_DIR`
+overrides and relocates the ALSA configuration when the image path contains
+spaces. The build runs on Ubuntu 24.04 or inside an Ubuntu 24.04 podman or
+docker container elsewhere.
+
 The legacy `deb-artifacts/`, `appimage-artifacts/`, and `snap-artifacts/`
 directories used by the existing `make` targets remain ignored and unchanged.
 
@@ -47,7 +57,7 @@ directories used by the existing `make` targets remain ignored and unchanged.
 | Format | Required commands |
 | --- | --- |
 | `deb` | `dpkg-architecture`, `dpkg-buildpackage`, `dpkg-deb`, `ldd`, `lintian`, `readelf`, `tar` |
-| `appimage` | `file`, `ldd`, `make`, `pkg-config`, `sha256sum`, `tar`, `unzip`; `curl` or `wget` unless `APPIMAGETOOL` is set; `podman` or `docker` outside Ubuntu 24.04 unless `XMMS_APPIMAGE_IN_CONTAINER=1` |
+| `appimage` | `file`, `ldd`, `make`, `pkg-config`, `sha256sum`, `tar`, `unzip`; `curl` or `wget` unless `APPIMAGETOOL` is set; `podman` or `docker` outside Ubuntu 24.04 unless `XMMS_APPIMAGE_IN_CONTAINER=1`; `xvfb-run` unless `DISPLAY` is set |
 | `snap` | `snapcraft`, `unsquashfs` |
 
 Missing tools are reported together with apt or Snap install commands, and the
@@ -60,7 +70,7 @@ a staged or extracted package root:
 
 ```sh
 tools/package-smoke.sh --version "$VERSION" STAGE
-tools/package-smoke.sh --checks playback,discovery,helpers STAGE
+tools/package-smoke.sh --checks playback,discovery,helpers,skin STAGE
 tools/package-smoke.sh removal --keep PATH STAGE -- COMMAND [ARG...]
 ```
 
@@ -79,8 +89,16 @@ paths when present.
 - `helpers` checks `xmms-classic --version`, `wmxmms --version`, the
   `xmms-prefs` and `xmms-vis` help exits, and `xmms-config --version` when that
   development helper is present.
+- `skin` writes a minimal `.wsz` archive, configures the staged launcher to
+  load it, and checks that the staged unzip extracted the archive and the skin
+  loader read its bitmap. The staged `unzip` is checked directly when present.
+  Set `XMMS_SMOKE_SKIN_SECS` to change the default two-second skin window.
 - `removal` snapshots the staged files, runs `COMMAND` with
   `XMMS_SMOKE_STAGE` set to the stage root, and verifies the snapshot files are
   gone while the path passed to `--keep` survives.
 
-The smoke helper prints `ok -`/`not ok -` lines and exits nonzero on failures.
+The AppImage checker extracts the artifact into a relocated path with spaces,
+runs these smoke checks, and verifies through `/proc` maps that the relocated
+`AppRun` and the portable binary load bundled libraries and plugins from the
+AppImage rather than the host. The smoke helper prints `ok -`/`not ok -` lines
+and exits nonzero on failures.

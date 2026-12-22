@@ -147,11 +147,14 @@ make check-snap
 
 `make appimage` builds a self-contained amd64 AppImage from the source archive
 on an Ubuntu 24.04 host, or inside an `ubuntu:24.04` container with podman or
-docker elsewhere. `make check-appimage` verifies the exact artifact name,
+docker elsewhere. `just package appimage` wraps the source archive, build,
+checksum, and checker output under `dist/appimage/`, `dist/checksums/`, and
+`dist/reports/`. `make check-appimage` verifies the exact artifact name,
 type-2 AppImage header, bundled plugins, fonts, runtime libraries, the
 PulseAudio ALSA plugin and its conditional default routing, staged `unzip`,
-the desktop entry, relocatable path overrides, and `AppRun --version`. It
-carries no self-update metadata.
+the desktop entry, relocatable path overrides, `AppRun --version`, relocated
+startup, bundled library and plugin mappings, helpers, a zipped `.wsz` skin,
+and bounded playback. It carries no self-update metadata.
 
 `make snap` runs `snapcraft pack --destructive-mode` on an Ubuntu 24.04 host;
 on a different Ubuntu release it builds inside an `ubuntu:24.04` container

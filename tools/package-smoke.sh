@@ -31,7 +31,7 @@ usage()
 	cat >&2 <<'EOF'
 usage:
   tools/package-smoke.sh [--launcher PATH] [--version VERSION]
-                          [--checks playback,discovery,helpers] STAGE
+                          [--checks playback,discovery,helpers,skin] STAGE
   tools/package-smoke.sh removal [--keep PATH] STAGE -- COMMAND [ARG...]
 
 STAGE is a staged package root (for example an extracted DEB, AppImage or
@@ -86,6 +86,21 @@ write_wav_fixture()
 	dd if=/dev/zero bs="$_data_bytes" count=1 >> "$_wav" 2>/dev/null
 }
 
+write_wsz_fixture()
+{
+	_wsz=$1
+	{
+		printf '\120\113\003\004\024\000\000\000\000\000\000\000\041\000\125\344'
+		printf '\337\255\007\000\000\000\007\000\000\000\010\000\000\000\155\141'
+		printf '\151\156\056\142\155\160\156\157\164\142\155\160\012\120\113\001'
+		printf '\002\024\000\024\000\000\000\000\000\000\000\041\000\125\344\337'
+		printf '\255\007\000\000\000\007\000\000\000\010\000\000\000\000\000\000'
+		printf '\000\000\000\000\000\000\000\000\000\000\000\155\141\151\156\056'
+		printf '\142\155\160\120\113\005\006\000\000\000\000\001\000\001\000\066'
+		printf '\000\000\000\055\000\000\000\000\000'
+	} > "$_wsz"
+}
+
 resolve_command()
 {
 	case $1 in
@@ -136,7 +151,8 @@ check_playback()
 		timeout -k 2 "$_secs" "$launcher" "$_wav" >"$_log" 2>&1 || _rc=$?
 	elif command -v xvfb-run >/dev/null 2>&1; then
 		timeout -k 2 "$((_secs + 10))" xvfb-run --auto-servernum \
-			"$launcher" "$_wav" >"$_log" 2>&1 || _rc=$?
+			timeout -k 2 "$_secs" "$launcher" "$_wav" \
+			>"$_log" 2>&1 || _rc=$?
 	else
 		not_ok "playback: no DISPLAY and xvfb-run is unavailable"
 		return
@@ -147,6 +163,70 @@ check_playback()
 		not_ok "playback: staged launcher exited $_rc before the smoke window"
 		if [ -s "$_log" ]; then
 			sed -n '1,20p' "$_log" >&2
+		fi
+	fi
+}
+
+check_skin()
+{
+	_skin=$tmp/XMMS-skin-fixture.wsz
+	_skin_home=$tmp/skin-home
+	_skin_tmp=$tmp/skin-tmp
+	_skin_runtime=$tmp/skin-runtime
+	_skin_log=$tmp/skin.log
+	_secs=${XMMS_SMOKE_SKIN_SECS:-2}
+	case $_secs in
+		''|*[!0-9]*)
+			not_ok "skin: XMMS_SMOKE_SKIN_SECS must be a positive integer"
+			return
+			;;
+	esac
+	[ "$_secs" -gt 0 ] || _secs=1
+	write_wsz_fixture "$_skin"
+	mkdir -p -m 700 "$_skin_home/.xmms" "$_skin_tmp" "$_skin_runtime"
+	if [ -x "$stage/usr/bin/unzip" ] &&
+		! "$stage/usr/bin/unzip" -tqq "$_skin" >/dev/null 2>&1; then
+		not_ok "skin: staged unzip cannot extract the .wsz fixture"
+		return
+	fi
+	cat > "$_skin_home/.xmms/config" <<EOF
+[xmms]
+skin=$_skin
+player_visible=TRUE
+playlist_visible=FALSE
+equalizer_visible=FALSE
+skin_autoscale=FALSE
+EOF
+	case $PATH in
+		"$stage/usr/bin:"*) _skin_path=$PATH ;;
+		*) _skin_path="$stage/usr/bin:$PATH" ;;
+	esac
+	_rc=0
+	if [ -n "${DISPLAY:-}" ]; then
+		timeout -k 2 "$_secs" env HOME="$_skin_home" TMPDIR="$_skin_tmp" \
+			XDG_RUNTIME_DIR="$_skin_runtime" XMMS_USER_DIR="$_skin_home/.xmms" \
+			PATH="$_skin_path" "$launcher" >"$_skin_log" 2>&1 || _rc=$?
+	elif command -v xvfb-run >/dev/null 2>&1; then
+		timeout -k 2 "$((_secs + 10))" xvfb-run --auto-servernum \
+			timeout -k 2 "$_secs" env HOME="$_skin_home" \
+			TMPDIR="$_skin_tmp" XDG_RUNTIME_DIR="$_skin_runtime" \
+			XMMS_USER_DIR="$_skin_home/.xmms" PATH="$_skin_path" \
+			"$launcher" >"$_skin_log" 2>&1 || _rc=$?
+	else
+		not_ok "skin: no DISPLAY and xvfb-run is unavailable"
+		return
+	fi
+	if [ "$_rc" -eq 124 ]; then
+		if grep -q 'read_bmp' "$_skin_log"; then
+			ok "skin: zipped .wsz skin extracted and loaded"
+		else
+			not_ok "skin: launcher did not load the zipped .wsz skin"
+			sed -n '1,20p' "$_skin_log" >&2
+		fi
+	else
+		not_ok "skin: staged launcher exited $_rc before the smoke window"
+		if [ -s "$_skin_log" ]; then
+			sed -n '1,20p' "$_skin_log" >&2
 		fi
 	fi
 }
@@ -216,7 +296,9 @@ check_helpers()
 	if [ -x "$stage/usr/bin/wmxmms" ]; then
 		_rc=0
 		_wmx_out=$(run_with_display "$stage/usr/bin/wmxmms" --version 2>/dev/null) || _rc=$?
-		if [ "$_rc" -ne 0 ] || [ "$_wmx_out" != "wmxmms $version" ]; then
+		if [ "$_rc" -ne 0 ] ||
+			! printf '%s\n' "$_wmx_out" | tr -d '\r' |
+			grep -Fxq "wmxmms $version"; then
 			not_ok "helpers: wmxmms --version failed or reported '$_wmx_out'"
 			_helpers_fail=1
 		fi
@@ -270,7 +352,7 @@ run_smoke()
 	IFS=,
 	for _check in $checks; do
 		case $_check in
-			playback|discovery|helpers) ;;
+			playback|discovery|helpers|skin) ;;
 			*) IFS=$_old_ifs; die "unknown check '$_check'" ;;
 		esac
 	done
@@ -343,6 +425,9 @@ run_smoke()
 	if check_requested playback; then
 		check_playback
 	fi
+	if check_requested skin; then
+		check_skin
+	fi
 	if check_requested discovery; then
 		check_discovery
 	fi
@@ -409,7 +494,7 @@ fi
 
 launcher=
 version=
-checks=playback,discovery,helpers
+checks=playback,discovery,helpers,skin
 keep=
 stage=
 

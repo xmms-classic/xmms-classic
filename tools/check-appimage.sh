@@ -8,11 +8,26 @@ fi
 
 script_dir="$(cd "$(dirname "$0")" && pwd)"
 root="${1:-$(cd "$script_dir/.." && pwd)}"
-appimage_dir="${2:-$root/appimage-artifacts}"
 declared_version="$(sed -n '1p' "$root/VERSION")"
 if [ -z "$declared_version" ]; then
 	echo "check-appimage: FAIL: could not read the version from VERSION" >&2
 	exit 1
+fi
+
+if [ "$#" -ge 2 ]; then
+	appimage_dir="$2"
+else
+	appimage_dir=
+	for candidate in "$root/dist/appimage" "$root/appimage-artifacts"; do
+		shopt -s nullglob
+		candidate_images=("$candidate"/xmms-classic_"$declared_version"_*.AppImage)
+		shopt -u nullglob
+		if [ "${#candidate_images[@]}" -gt 0 ]; then
+			appimage_dir="$candidate"
+			break
+		fi
+	done
+	[ -n "$appimage_dir" ] || appimage_dir="$root/dist/appimage"
 fi
 
 shopt -s nullglob
@@ -20,7 +35,7 @@ appimages=("$appimage_dir"/xmms-classic_"$declared_version"_*.AppImage)
 shopt -u nullglob
 if [ "${#appimages[@]}" -ne 1 ]; then
 	echo "check-appimage: expected exactly one xmms-classic_${declared_version}_*.AppImage in $appimage_dir, found ${#appimages[@]}" >&2
-	echo "check-appimage: run \`make appimage\` first" >&2
+	echo "check-appimage: run \`just package appimage\` or \`make appimage\` first" >&2
 	exit 1
 fi
 appimage="${appimages[0]}"
@@ -29,6 +44,150 @@ appimage="$(cd "$(dirname "$appimage")" && pwd)/$(basename "$appimage")"
 fail() {
 	echo "check-appimage: FAIL: $*" >&2
 	exit 1
+}
+
+extract_root=
+player_pid=
+player_wait_pid=
+
+cleanup_extract()
+{
+	if [ -n "${player_pid:-}" ]; then
+		kill "$player_pid" 2>/dev/null || :
+	fi
+	if [ -n "${player_wait_pid:-}" ]; then
+		kill "$player_wait_pid" 2>/dev/null || :
+	fi
+	if [ -n "${extract_root:-}" ]; then
+		rm -rf "$extract_root"
+	fi
+}
+
+stop_player()
+{
+	local i
+	if [ -n "${player_pid:-}" ]; then
+		kill "$player_pid" 2>/dev/null || :
+		for ((i = 0; i < 50; i++)); do
+			kill -0 "$player_pid" 2>/dev/null || break
+			sleep 0.1
+		done
+		kill -9 "$player_pid" 2>/dev/null || :
+		wait "$player_pid" 2>/dev/null || :
+	fi
+	player_pid=
+	if [ -n "${player_wait_pid:-}" ]; then
+		for ((i = 0; i < 50; i++)); do
+			kill -0 "$player_wait_pid" 2>/dev/null || break
+			sleep 0.1
+		done
+		kill -9 "$player_wait_pid" 2>/dev/null || :
+		wait "$player_wait_pid" 2>/dev/null || :
+	fi
+	player_wait_pid=
+}
+
+launch_and_verify_maps()
+{
+	local label=$1
+	local mode=$2
+	shift 2
+	local work_home=$extract_root/home-${mode}
+	local work_tmp=$extract_root/tmp-${mode}
+	local work_runtime=$extract_root/runtime-${mode}
+	local pidfile=$extract_root/player-${mode}.pid
+	local log=$extract_root/player-${mode}.log
+	local maps=$extract_root/player-${mode}.maps
+	local i item foreign
+	mkdir -p -m 700 "$work_home/.xmms" "$work_tmp" "$work_runtime"
+	rm -f "$pidfile" "$log" "$maps"
+	local -a launch_env=(
+		HOME="$work_home"
+		TMPDIR="$work_tmp"
+		XDG_RUNTIME_DIR="$work_runtime"
+		XMMS_USER_DIR="$work_home/.xmms"
+		PATH="$appdir/usr/bin:/usr/bin:/bin"
+	)
+	if [ "$mode" = direct ]; then
+		launch_env+=(
+			LD_LIBRARY_PATH="$appdir/usr/lib"
+			XDG_DATA_DIRS="$appdir/usr/share:/usr/share"
+			GSETTINGS_SCHEMA_DIR="$appdir/usr/share/glib-2.0/schemas"
+		)
+	fi
+	local -a clean_env=(
+		env -u XMMS_PLUGIN_DIR -u XMMS_DATA_DIR -u XMMS_LOCALE_DIR
+		-u XMMS_FONT_PATH -u LD_LIBRARY_PATH -u GDK_PIXBUF_MODULE_FILE
+		-u FONTCONFIG_FILE -u PULSE_SERVER -u XDG_DATA_DIRS
+		-u GSETTINGS_SCHEMA_DIR
+	)
+	local -a wrapper=(
+		sh -c 'echo $$ > "$1"; shift; exec "$@"' sh "$pidfile"
+	)
+	if [ -n "${DISPLAY:-}" ]; then
+		"${clean_env[@]}" "${launch_env[@]}" "${wrapper[@]}" "$@" \
+			>"$log" 2>&1 &
+	else
+		xvfb-run --auto-servernum "${clean_env[@]}" "${launch_env[@]}" \
+			"${wrapper[@]}" "$@" >"$log" 2>&1 &
+	fi
+	player_wait_pid=$!
+	for ((i = 0; i < 100; i++)); do
+		[ -s "$pidfile" ] && break
+		kill -0 "$player_wait_pid" 2>/dev/null || break
+		sleep 0.1
+	done
+	if [ ! -s "$pidfile" ]; then
+		sed -n '1,40p' "$log" >&2 || :
+		fail "$label did not start a player process"
+	fi
+	player_pid=$(cat "$pidfile")
+	local -a expected=(
+		usr/lib/libxmms.so.1
+		usr/lib/libgtk-4.so.1
+		usr/lib/libglib-2.0.so.0
+		usr/lib/xmms/Output/libALSA.so
+		usr/lib/xmms/Input/libwav.so
+		usr/lib/xmms/Input/libmpg123.so
+		usr/lib/xmms/Input/libvorbis.so
+		usr/lib/xmms/General/libcoverviewerxp.so
+		usr/lib/xmms/Visualization/libsanalyzer.so
+	)
+	local ready=0
+	for ((i = 0; i < 100; i++)); do
+		kill -0 "$player_pid" 2>/dev/null || break
+		if [ -r "/proc/$player_pid/maps" ]; then
+			sed 's/\\040/ /g' "/proc/$player_pid/maps" > "$maps"
+			ready=1
+			for item in "${expected[@]}"; do
+				if ! grep -Fq -- "$appdir/$item" "$maps"; then
+					ready=0
+					break
+				fi
+			done
+			[ "$ready" -eq 1 ] && break
+		fi
+		sleep 0.1
+	done
+	if [ "$ready" -ne 1 ]; then
+		sed -n '1,40p' "$log" >&2 || :
+		if [ -r "/proc/$player_pid/maps" ]; then
+			sed 's/\\040/ /g' "/proc/$player_pid/maps" > "$maps"
+			for item in "${expected[@]}"; do
+				grep -Fq -- "$appdir/$item" "$maps" ||
+					echo "check-appimage: missing bundled mapping: $appdir/$item" >&2
+			done
+		fi
+		stop_player
+		fail "$label did not load bundled libraries and plugins from the relocated path"
+	fi
+	foreign=$(grep -F 'libxmms.so' "$maps" | grep -Fv -- "$appdir/" || :)
+	if [ -n "$foreign" ]; then
+		stop_player
+		fail "$label loaded libxmms outside the relocated AppDir: $foreign"
+	fi
+	stop_player
+	echo "check-appimage: $label loaded bundled libraries and plugins from the relocated path"
 }
 
 echo "check-appimage: inspecting $(basename "$appimage")"
@@ -42,13 +201,20 @@ magic="$(dd if="$appimage" bs=1 skip=8 count=3 2>/dev/null | od -An -tx1 | tr -d
 	fail "not a type-2 AppImage (magic at offset 8 is '$magic', expected 414902)"
 
 extract_root="$(mktemp -d)"
-trap 'rm -rf "$extract_root"' EXIT HUP INT TERM
+trap cleanup_extract EXIT HUP INT TERM
+relocated_root="$extract_root/XMMS Classic relocated"
+extract_subdir="$relocated_root/unpack path"
+mkdir -p "$extract_subdir"
 (
-	cd "$extract_root"
+	cd "$extract_subdir"
 	"$appimage" --appimage-extract >/dev/null
 ) || fail "could not extract the AppImage without FUSE"
-appdir="$extract_root/squashfs-root"
-[ -d "$appdir" ] || fail "extraction did not create squashfs-root"
+[ -d "$extract_subdir/squashfs-root" ] ||
+	fail "extraction did not create squashfs-root"
+mkdir -p "$relocated_root"
+mv "$extract_subdir/squashfs-root" "$relocated_root/XMMS Classic.AppDir"
+appdir="$relocated_root/XMMS Classic.AppDir"
+[ -d "$appdir" ] || fail "could not relocate the extracted AppImage"
 
 for entry in \
 	AppRun \
@@ -250,6 +416,19 @@ version_output="$(
 [ "$version_output" = "xmms-classic $declared_version" ] ||
 	fail "AppRun --version with PulseAudio printed '$version_output', expected 'xmms-classic $declared_version'"
 
+smoke_output="$(
+	"$root/tools/package-smoke.sh" --version "$declared_version" \
+		--checks playback,discovery,helpers,skin "$appdir" 2>&1
+)" || {
+	printf '%s\n' "$smoke_output" >&2
+	fail "package smoke checks failed"
+}
+printf '%s\n' "$smoke_output"
+
+launch_and_verify_maps "AppRun smoke" apprun "$appdir/AppRun"
+launch_and_verify_maps "portable binary smoke" direct \
+	"$appdir/usr/bin/xmms-classic"
+
 # Reproduce the host's 99-pipewire-default.conf through the same ALSA load hook.
 cat > "$smoke_home/.asoundrc" <<'EOF'
 pcm.!default { type pipewire }
@@ -294,4 +473,4 @@ env PULSE_SERVER="unix:/nonexistent-xmms-pulse" HOME="$smoke_home" \
 	"$apprun" pulse ||
 	fail "AppRun lost the PulseAudio defaults after loading host ALSA settings"
 
-echo "check-appimage: OK (version $declared_version, amd64, type-2, bundled plugins/fonts/audio/unzip, relocatable paths locked)"
+echo "check-appimage: OK (version $declared_version, amd64, type-2, bundled plugins/fonts/audio/unzip, relocated paths, skin, helpers and playback verified)"

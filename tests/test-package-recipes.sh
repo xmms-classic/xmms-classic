@@ -751,8 +751,38 @@ require_text .github/workflows/release-linux-packages.yml '            unzip \' 
 	'installs unzip for the release AppImage build'
 require_text tools/build-appimage.sh 'usr/lib/pkgconfig' \
 	'prunes pkg-config metadata from the runtime AppImage'
+require_text tools/build-appimage.sh '--enable-portable' \
+	'builds the AppImage with portable resource discovery'
+require_text tools/build-appimage.sh 'XMMS_PLUGIN_DIR:-' \
+	'preserves user plugin directory overrides in AppRun'
+require_text tools/build-appimage.sh 'XMMS_DATA_DIR:-' \
+	'preserves user data directory overrides in AppRun'
+require_text tools/build-appimage.sh 'XMMS_LOCALE_DIR:-' \
+	'preserves user locale directory overrides in AppRun'
 require_text tools/check-appimage.sh 'usr/lib/pkgconfig' \
 	'gates the absence of pkg-config metadata in the AppImage'
+require_text tools/check-appimage.sh 'package-smoke.sh' \
+	'runs the shared staged-package smoke checks from the AppImage checker'
+require_text tools/check-appimage.sh 'XMMS Classic relocated' \
+	'relocates the extracted AppImage before verification'
+require_text tools/package.sh 'package_appimage' \
+	'wires the AppImage recipe into the shared package command'
+require_text tools/package.sh 'appimage-SHA256SUMS' \
+	'writes the AppImage checksum under dist/checksums'
+require_text tools/package.sh 'appimage-report.txt' \
+	'writes the AppImage checker report under dist/reports'
+require_text tools/package-smoke.sh 'check_skin' \
+	'shares the zipped .wsz skin smoke check'
+require_text tools/package-smoke.sh 'write_wsz_fixture' \
+	'generates the zipped .wsz skin fixture'
+require_text docs/PACKAGING.md 'just package appimage' \
+	'documents the shared AppImage recipe'
+require_text docs/PACKAGING.md 'appimage-report.txt' \
+	'documents the AppImage report artifact'
+require_text docs/PACKAGING.md 'skin' \
+	'documents the shared skin smoke check'
+require_text .github/workflows/release-linux-packages.yml 'xvfb' \
+	'installs Xvfb for AppImage smoke verification'
 require_text tools/check-appimage.sh '414902' \
 	'checks the type-2 AppImage magic'
 require_text tools/check-appimage.sh '--appimage-extract' \

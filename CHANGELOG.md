@@ -54,6 +54,12 @@ for XMMS Classic.
   directories, constrained `just package-clean`, and the shared staged-package
   smoke helper `tools/package-smoke.sh`. Existing `make` package targets and
   `just dist` stay unchanged.
+- `just package appimage` builds the portable AppImage with executable-relative
+  resource discovery, checksums it under `dist/checksums/`, and runs relocated
+  library-path, startup, skin, plugin, helper, and bounded playback checks with
+  the report saved under `dist/reports/`. AppRun preserves user resource
+  overrides and relocates ALSA configuration when the image path contains
+  spaces.
 
 ## [0.1.10] - 2026-12-21
 

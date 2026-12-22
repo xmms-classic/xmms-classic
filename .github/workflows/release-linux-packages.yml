@@ -368,8 +368,10 @@ jobs:
             pkg-config \
             shared-mime-info \
             unzip \
+            xauth \
             xfonts-base \
             xfonts-utils \
+            xvfb \
             zlib1g-dev
 
       - name: Validate requested release version
