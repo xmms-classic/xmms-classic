@@ -13,7 +13,7 @@ LDLIBS += $(gtk_libs)
 # The inventory is the single source of truth for `make test-local`
 # (tools/dev-container.sh): requested names are resolved against
 # $(check_prereqs), and the smoke suite is the short documented default.
-check_prereqs := test-bare-launch test-xentry test-coverviewerxp test-util-header test-xmms-paths test-xmms-paths-portable test-output-core test-output-drain test-output-convert test-filebrowser test-font-load test-equalizer-presets test-eq-preset-incomplete test-eq-winamp-defaults test-eq-preset-groups test-eq-preset-helpers test-equalizer-window test-eq-state test-skinnedwin-chrome test-prefplugin test-prefplugin-vis-client test-prefplugin-poll test-prefplugin-buttons test-prefsclient test-prefs-config test-prefs-launch test-prefs-isolation test-eq-presets-isolation test-ctrlserver test-ctrlserver-vis test-ctrlserver-registry test-vis-frame test-ctrlsocket-address test-visclient test-vis-host-plugin test-vis-host-plugins test-vis-host-plugins-empty test-vis-host-lifecycle test-vis-host-restore test-vis-launch test-vis-host-toggle test-vis-host-early-exit test-vis-keep-awake test-vis-opengl test-vis-opengl-isolation test-opengl-resize test-opengl-quit test-christmas-tree-gltf test-christmas-tree-effects test-christmas-tree-audio test-christmas-tree-fallback test-vis-christmas-tree test-vis-christmas-tree-fallback test-vis-christmas-tree-isolation test-vis-christmas-dialogs test-vis-app-icon test-bitmap-font test-playlist-font-scale test-popup-position test-popup-interaction test-save-dialog test-menu-popup test-menu-flyout test-menu-flyout-edge test-menu-declaration test-keyboard-shortcuts test-pluginenum test-outputplugin test-output-pacing test-alsa-volume test-alsa-mixer-probe test-input-plugin test-mpg123-file-duration test-mpg123-fileinfo test-mpg123-stream-position test-hidpi-scale test-hidpi-startup test-dock-resnap test-playlist-wheel test-skinnedwin-layout test-app-icon test-golden-parity test-charset-repair test-playlist-model test-text-filter test-jtf-search test-ctrlproto test-disk-writer-naming test-vis-redraw test-blur-scope-render test-c-lint test-comment-guard test-hook-no-build test-dev-just test-dev-scheduler test-file-length-guard test-intl-generated-sources test-package-commands test-package-recipes test-plugin-linkage test-release-tools test-source-archive test-inventory test-abi-compat test-pixel-baselines test-diagnostics test-verification-gates test-quality-tools
+check_prereqs := test-bare-launch test-xentry test-coverviewerxp test-util-header test-xmms-paths test-xmms-paths-portable test-output-core test-output-drain test-output-convert test-filebrowser test-font-load test-equalizer-presets test-eq-preset-incomplete test-eq-winamp-defaults test-eq-preset-groups test-eq-preset-helpers test-equalizer-window test-eq-state test-skinnedwin-chrome test-prefplugin test-prefplugin-vis-client test-prefplugin-poll test-prefplugin-buttons test-prefsclient test-prefs-config test-prefs-launch test-prefs-isolation test-eq-presets-isolation test-ctrlserver test-ctrlserver-vis test-ctrlserver-registry test-vis-frame test-ctrlsocket-address test-visclient test-vis-host-plugin test-vis-host-plugins test-vis-host-plugins-empty test-vis-host-lifecycle test-vis-host-restore test-vis-launch test-vis-host-toggle test-vis-host-early-exit test-vis-keep-awake test-vis-opengl test-vis-opengl-isolation test-opengl-resize test-opengl-quit test-christmas-tree-gltf test-christmas-tree-effects test-christmas-tree-audio test-christmas-tree-fallback test-vis-christmas-tree test-vis-christmas-tree-fallback test-vis-christmas-tree-isolation test-vis-christmas-dialogs test-vis-app-icon test-bitmap-font test-playlist-font-scale test-popup-position test-popup-interaction test-save-dialog test-menu-popup test-menu-flyout test-menu-flyout-edge test-menu-declaration test-keyboard-shortcuts test-pluginenum test-outputplugin test-output-pacing test-alsa-volume test-alsa-mixer-probe test-ffmpeg-probe test-ffmpeg-decoder test-input-plugin test-mpg123-file-duration test-mpg123-fileinfo test-mpg123-stream-position test-hidpi-scale test-hidpi-startup test-dock-resnap test-playlist-wheel test-skinnedwin-layout test-app-icon test-golden-parity test-charset-repair test-playlist-model test-text-filter test-jtf-search test-ctrlproto test-disk-writer-naming test-vis-redraw test-blur-scope-render test-c-lint test-comment-guard test-hook-no-build test-dev-just test-dev-scheduler test-file-length-guard test-intl-generated-sources test-package-commands test-package-recipes test-plugin-linkage test-release-tools test-source-archive test-inventory test-abi-compat test-pixel-baselines test-diagnostics test-verification-gates test-quality-tools
 
 # Smoke suite for `make test-local` with no TESTS: fast, headless, no
 # fixture plugins, no golden baselines — a change-sanity check, not the
@@ -73,6 +73,8 @@ check: $(check_prereqs)
 	./test-alsa-mixer-probe -p /alsa-mixer-probe/keeps-hardware-volume
 	./test-alsa-mixer-probe -p /alsa-mixer-probe/falls-back-to-master
 	./test-input-plugin
+	./test-ffmpeg-probe
+	./test-ffmpeg-decoder
 	./test-mpg123-file-duration
 	./test-mpg123-fileinfo
 	./test-mpg123-stream-position
@@ -575,6 +577,31 @@ test-alsa-mixer-probe: override CFLAGS += $(shell pkg-config --cflags alsa)
 test-alsa-mixer-probe: $(srcdir)/test-alsa-mixer-probe.c $(srcdir)/test-alsa-fixture.h $(top_srcdir)/Output/alsa/mixer.c $(top_srcdir)/Output/alsa/mixer.h $(top_srcdir)/Output/alsa/alsa.h
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $(srcdir)/test-alsa-mixer-probe.c $(top_srcdir)/Output/alsa/mixer.c $(LDLIBS) -lm -lpthread
 
+-include $(top_builddir)/Input/ffmpeg.mk
+
+ffmpeg_archive = $(top_builddir)/Input/libinput-ffmpeg.a
+ifneq ($(have_ffmpeg),yes)
+test-ffmpeg-decoder: skip_reason = FFmpeg unavailable
+ffmpeg_skips += test-ffmpeg-decoder
+else
+test-ffmpeg-decoder: $(srcdir)/test-ffmpeg-decoder.c $(ffmpeg_archive)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(FFMPEG_CFLAGS) $(LDFLAGS) -o $@ $^ $(FFMPEG_LIBS) $(LDLIBS)
+endif
+ifneq ($(have_aac),yes)
+test-ffmpeg-probe: skip_reason = AAC policy unavailable
+ffmpeg_skips += test-ffmpeg-probe
+else
+test-ffmpeg-probe: $(srcdir)/test-ffmpeg-probe.c $(top_builddir)/Input/libaac-policy.a $(ffmpeg_archive) $(top_builddir)/libxmms/.libs/libxmms.so
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(FFMPEG_CFLAGS) $(LDFLAGS) -o $@ $^ \
+		-Wl,-rpath,'$$ORIGIN/../libxmms/.libs' $(FFMPEG_LIBS) $(LDLIBS)
+endif
+ifneq ($(ffmpeg_skips),)
+.PHONY: $(ffmpeg_skips)
+$(ffmpeg_skips):
+	printf '%s\n' '#!/bin/sh' 'echo "$@: SKIP ($(skip_reason))"' > $@
+	chmod +x $@
+endif
+
 test-input-plugin: $(srcdir)/test-input-plugin.c $(srcdir)/input-harness.c $(srcdir)/input-harness.h $(top_srcdir)/Input/input-tags.h $(top_builddir)/libxmms/.libs/libxmms.so
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ \
 		-DWAV_MODULE=\"$(abspath $(top_builddir))/Input/wav/.libs/libwav.so\" \
@@ -654,4 +681,4 @@ test-pixel-baselines:
 
 clean:
 	rm -f $(shared_objects) $(shared_objects:.o=.d)
-	rm -rf test-xentry test-coverviewerxp test-util-header test-xmms-paths test-xmms-paths-portable test-output-core test-output-drain test-output-convert test-filebrowser test-font-load test-equalizer-presets test-eq-preset-incomplete test-eq-winamp-defaults test-eq-preset-groups test-eq-preset-helpers test-equalizer-window test-eq-state test-skinnedwin-chrome test-prefplugin test-prefplugin-poll test-prefplugin-buttons test-prefsclient test-prefs-config test-prefs-launch test-visclient test-vis-launch test-vis-opengl test-opengl-resize test-christmas-tree-gltf test-christmas-tree-effects test-christmas-tree-audio test-christmas-tree-fallback test-vis-christmas-tree test-vis-christmas-tree-fallback test-vis-christmas-dialogs test-vis-app-icon test-blur-scope-render test-bitmap-font test-playlist-font-scale test-popup-position test-popup-interaction test-save-dialog mini-wm test-menu-popup test-menu-flyout test-menu-flyout-edge test-menu-declaration test-keyboard-shortcuts test-pluginenum test-outputplugin test-output-pacing test-alsa-volume test-alsa-mixer-probe test-input-plugin test-mpg123-file-duration test-mpg123-fileinfo test-mpg123-stream-position test-hidpi-scale test-hidpi-startup test-dock-resnap test-playlist-wheel test-skinnedwin-layout test-app-icon test-golden-parity test-charset-repair test-playlist-model test-text-filter test-jtf-search test-ctrlproto test-ctrlsocket-address test-ctrlserver test-ctrlserver-vis test-ctrlserver-registry test-vis-frame test-disk-writer-naming test-vis-redraw test-plugins test-outputplugin-plugins fixture-vis-client.so fixture-vis-client-invalid.so fixture-vis-client-nosym.so test-vis-host-plugin test-vis-host-plugins test-vis-host-plugins-empty vis-scan-plugins vis-scan-plugins-empty test-prefplugin-vis-client test-vis-host-lifecycle test-vis-host-restore test-vis-host-toggle test-vis-host-early-exit test-vis-keep-awake
+	rm -rf test-xentry test-coverviewerxp test-util-header test-xmms-paths test-xmms-paths-portable test-output-core test-output-drain test-output-convert test-filebrowser test-font-load test-equalizer-presets test-eq-preset-incomplete test-eq-winamp-defaults test-eq-preset-groups test-eq-preset-helpers test-equalizer-window test-eq-state test-skinnedwin-chrome test-prefplugin test-prefplugin-poll test-prefplugin-buttons test-prefsclient test-prefs-config test-prefs-launch test-visclient test-vis-launch test-vis-opengl test-opengl-resize test-christmas-tree-gltf test-christmas-tree-effects test-christmas-tree-audio test-christmas-tree-fallback test-vis-christmas-tree test-vis-christmas-tree-fallback test-vis-christmas-dialogs test-vis-app-icon test-blur-scope-render test-bitmap-font test-playlist-font-scale test-popup-position test-popup-interaction test-save-dialog mini-wm test-menu-popup test-menu-flyout test-menu-flyout-edge test-menu-declaration test-keyboard-shortcuts test-pluginenum test-outputplugin test-output-pacing test-alsa-volume test-alsa-mixer-probe test-ffmpeg-probe test-ffmpeg-decoder test-input-plugin test-mpg123-file-duration test-mpg123-fileinfo test-mpg123-stream-position test-hidpi-scale test-hidpi-startup test-dock-resnap test-playlist-wheel test-skinnedwin-layout test-app-icon test-golden-parity test-charset-repair test-playlist-model test-text-filter test-jtf-search test-ctrlproto test-ctrlsocket-address test-ctrlserver test-ctrlserver-vis test-ctrlserver-registry test-vis-frame test-disk-writer-naming test-vis-redraw test-plugins test-outputplugin-plugins fixture-vis-client.so fixture-vis-client-invalid.so fixture-vis-client-nosym.so test-vis-host-plugin test-vis-host-plugins test-vis-host-plugins-empty vis-scan-plugins vis-scan-plugins-empty test-prefplugin-vis-client test-vis-host-lifecycle test-vis-host-restore test-vis-host-toggle test-vis-host-early-exit test-vis-keep-awake

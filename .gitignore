@@ -53,6 +53,7 @@ autom4te.cache/
 /xmms.1
 /xmms-classic.1
 /wmxmms.1
+/Input/ffmpeg.mk
 /tests/test-xentry
 /tests/test-filebrowser
 /tests/test-font-load

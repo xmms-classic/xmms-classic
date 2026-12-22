@@ -845,6 +845,10 @@ VORBIS_LIBS
 VORBIS_CFLAGS
 OGG_LIBS
 OGG_CFLAGS
+have_aac
+have_ffmpeg
+FFMPEG_LIBS
+FFMPEG_CFLAGS
 HAVE_MIKMOD_FALSE
 HAVE_MIKMOD_TRUE
 LIBMIKMOD_LDADD
@@ -1012,6 +1016,7 @@ enable_mikmod
 with_libmikmod_prefix
 with_libmikmod_exec_prefix
 enable_libmikmodtest
+enable_aac
 enable_vorbis
 with_ogg
 with_ogg_libraries
@@ -1057,7 +1062,9 @@ GTK_MCP_LIBS
 XMKMF
 CPP
 WAYLAND_CLIENT_CFLAGS
-WAYLAND_CLIENT_LIBS'
+WAYLAND_CLIENT_LIBS
+FFMPEG_CFLAGS
+FFMPEG_LIBS'
 ac_subdirs_all='libxmms'
 
 # Initialize some variables set by options.
@@ -1703,6 +1710,8 @@ Optional Features:
   --disable-opengl        Disable OpenGL plugin(s) default=enabled
   --disable-mikmod        Disable mikmod input plugin default=enabled
   --disable-libmikmodtest       Do not try to compile and run a test libmikmod program
+  --enable-aac[=auto/yes/no]
+                          build AAC input support (default auto)
   --disable-vorbis        Disable Ogg Vorbis input plugin default=enabled
   --disable-oggtest       Do not try to compile and run a test Ogg program
   --disable-vorbistest       Do not try to compile and run a test Vorbis program
@@ -1772,6 +1781,9 @@ Some influential environment variables:
               C compiler flags for WAYLAND_CLIENT, overriding pkg-config
   WAYLAND_CLIENT_LIBS
               linker flags for WAYLAND_CLIENT, overriding pkg-config
+  FFMPEG_CFLAGS
+              C compiler flags for FFMPEG, overriding pkg-config
+  FFMPEG_LIBS linker flags for FFMPEG, overriding pkg-config
 
 Use these variables to override the choices made by 'configure' or to help
 it to find libraries and programs with nonstandard names/locations.
@@ -6908,7 +6920,7 @@ ia64-*-hpux*)
   ;;
 *-*-irix6*)
   # Find out which ABI we are using.
-  echo '#line 6911 "configure"' > conftest.$ac_ext
+  echo '#line 6923 "configure"' > conftest.$ac_ext
   if { { eval echo "\"\$as_me\":${as_lineno-$LINENO}: \"$ac_compile\""; } >&5
   (eval $ac_compile) 2>&5
   ac_status=$?
@@ -8850,11 +8862,11 @@ else case e in #(
    -e 's:.*FLAGS}\{0,1\} :&$lt_compiler_flag :; t' \
    -e 's: [^ ]*conftest\.: $lt_compiler_flag&:; t' \
    -e 's:$: $lt_compiler_flag:'`
-   (eval echo "\"\$as_me:8853: $lt_compile\"" >&5)
+   (eval echo "\"\$as_me:8865: $lt_compile\"" >&5)
    (eval "$lt_compile" 2>conftest.err)
    ac_status=$?
    cat conftest.err >&5
-   echo "$as_me:8857: \$? = $ac_status" >&5
+   echo "$as_me:8869: \$? = $ac_status" >&5
    if (exit $ac_status) && test -s "$ac_outfile"; then
      # The compiler can only warn and ignore the option if not recognized
      # So say no if there are warnings other than the usual output.
@@ -9120,11 +9132,11 @@ else case e in #(
    -e 's:.*FLAGS}\{0,1\} :&$lt_compiler_flag :; t' \
    -e 's: [^ ]*conftest\.: $lt_compiler_flag&:; t' \
    -e 's:$: $lt_compiler_flag:'`
-   (eval echo "\"\$as_me:9123: $lt_compile\"" >&5)
+   (eval echo "\"\$as_me:9135: $lt_compile\"" >&5)
    (eval "$lt_compile" 2>conftest.err)
    ac_status=$?
    cat conftest.err >&5
-   echo "$as_me:9127: \$? = $ac_status" >&5
+   echo "$as_me:9139: \$? = $ac_status" >&5
    if (exit $ac_status) && test -s "$ac_outfile"; then
      # The compiler can only warn and ignore the option if not recognized
      # So say no if there are warnings other than the usual output.
@@ -9228,11 +9240,11 @@ else case e in #(
    -e 's:.*FLAGS}\{0,1\} :&$lt_compiler_flag :; t' \
    -e 's: [^ ]*conftest\.: $lt_compiler_flag&:; t' \
    -e 's:$: $lt_compiler_flag:'`
-   (eval echo "\"\$as_me:9231: $lt_compile\"" >&5)
+   (eval echo "\"\$as_me:9243: $lt_compile\"" >&5)
    (eval "$lt_compile" 2>out/conftest.err)
    ac_status=$?
    cat out/conftest.err >&5
-   echo "$as_me:9235: \$? = $ac_status" >&5
+   echo "$as_me:9247: \$? = $ac_status" >&5
    if (exit $ac_status) && test -s out/conftest2.$ac_objext
    then
      # The compiler can only warn and ignore the option if not recognized
@@ -11238,7 +11250,7 @@ else
   lt_dlunknown=0; lt_dlno_uscore=1; lt_dlneed_uscore=2
   lt_status=$lt_dlunknown
   cat > conftest.$ac_ext <<EOF
-#line 11241 "configure"
+#line 11253 "configure"
 #include "confdefs.h"
 
 #if HAVE_DLFCN_H
@@ -11340,7 +11352,7 @@ else
   lt_dlunknown=0; lt_dlno_uscore=1; lt_dlneed_uscore=2
   lt_status=$lt_dlunknown
   cat > conftest.$ac_ext <<EOF
-#line 11343 "configure"
+#line 11355 "configure"
 #include "confdefs.h"
 
 #if HAVE_DLFCN_H
@@ -13631,11 +13643,11 @@ else case e in #(
    -e 's:.*FLAGS}\{0,1\} :&$lt_compiler_flag :; t' \
    -e 's: [^ ]*conftest\.: $lt_compiler_flag&:; t' \
    -e 's:$: $lt_compiler_flag:'`
-   (eval echo "\"\$as_me:13634: $lt_compile\"" >&5)
+   (eval echo "\"\$as_me:13646: $lt_compile\"" >&5)
    (eval "$lt_compile" 2>conftest.err)
    ac_status=$?
    cat conftest.err >&5
-   echo "$as_me:13638: \$? = $ac_status" >&5
+   echo "$as_me:13650: \$? = $ac_status" >&5
    if (exit $ac_status) && test -s "$ac_outfile"; then
      # The compiler can only warn and ignore the option if not recognized
      # So say no if there are warnings other than the usual output.
@@ -13739,11 +13751,11 @@ else case e in #(
    -e 's:.*FLAGS}\{0,1\} :&$lt_compiler_flag :; t' \
    -e 's: [^ ]*conftest\.: $lt_compiler_flag&:; t' \
    -e 's:$: $lt_compiler_flag:'`
-   (eval echo "\"\$as_me:13742: $lt_compile\"" >&5)
+   (eval echo "\"\$as_me:13754: $lt_compile\"" >&5)
    (eval "$lt_compile" 2>out/conftest.err)
    ac_status=$?
    cat out/conftest.err >&5
-   echo "$as_me:13746: \$? = $ac_status" >&5
+   echo "$as_me:13758: \$? = $ac_status" >&5
    if (exit $ac_status) && test -s out/conftest2.$ac_objext
    then
      # The compiler can only warn and ignore the option if not recognized
@@ -15302,11 +15314,11 @@ else case e in #(
    -e 's:.*FLAGS}\{0,1\} :&$lt_compiler_flag :; t' \
    -e 's: [^ ]*conftest\.: $lt_compiler_flag&:; t' \
    -e 's:$: $lt_compiler_flag:'`
-   (eval echo "\"\$as_me:15305: $lt_compile\"" >&5)
+   (eval echo "\"\$as_me:15317: $lt_compile\"" >&5)
    (eval "$lt_compile" 2>conftest.err)
    ac_status=$?
    cat conftest.err >&5
-   echo "$as_me:15309: \$? = $ac_status" >&5
+   echo "$as_me:15321: \$? = $ac_status" >&5
    if (exit $ac_status) && test -s "$ac_outfile"; then
      # The compiler can only warn and ignore the option if not recognized
      # So say no if there are warnings other than the usual output.
@@ -15410,11 +15422,11 @@ else case e in #(
    -e 's:.*FLAGS}\{0,1\} :&$lt_compiler_flag :; t' \
    -e 's: [^ ]*conftest\.: $lt_compiler_flag&:; t' \
    -e 's:$: $lt_compiler_flag:'`
-   (eval echo "\"\$as_me:15413: $lt_compile\"" >&5)
+   (eval echo "\"\$as_me:15425: $lt_compile\"" >&5)
    (eval "$lt_compile" 2>out/conftest.err)
    ac_status=$?
    cat out/conftest.err >&5
-   echo "$as_me:15417: \$? = $ac_status" >&5
+   echo "$as_me:15429: \$? = $ac_status" >&5
    if (exit $ac_status) && test -s out/conftest2.$ac_objext
    then
      # The compiler can only warn and ignore the option if not recognized
@@ -17559,11 +17571,11 @@ else case e in #(
    -e 's:.*FLAGS}\{0,1\} :&$lt_compiler_flag :; t' \
    -e 's: [^ ]*conftest\.: $lt_compiler_flag&:; t' \
    -e 's:$: $lt_compiler_flag:'`
-   (eval echo "\"\$as_me:17562: $lt_compile\"" >&5)
+   (eval echo "\"\$as_me:17574: $lt_compile\"" >&5)
    (eval "$lt_compile" 2>conftest.err)
    ac_status=$?
    cat conftest.err >&5
-   echo "$as_me:17566: \$? = $ac_status" >&5
+   echo "$as_me:17578: \$? = $ac_status" >&5
    if (exit $ac_status) && test -s "$ac_outfile"; then
      # The compiler can only warn and ignore the option if not recognized
      # So say no if there are warnings other than the usual output.
@@ -17829,11 +17841,11 @@ else case e in #(
    -e 's:.*FLAGS}\{0,1\} :&$lt_compiler_flag :; t' \
    -e 's: [^ ]*conftest\.: $lt_compiler_flag&:; t' \
    -e 's:$: $lt_compiler_flag:'`
-   (eval echo "\"\$as_me:17832: $lt_compile\"" >&5)
+   (eval echo "\"\$as_me:17844: $lt_compile\"" >&5)
    (eval "$lt_compile" 2>conftest.err)
    ac_status=$?
    cat conftest.err >&5
-   echo "$as_me:17836: \$? = $ac_status" >&5
+   echo "$as_me:17848: \$? = $ac_status" >&5
    if (exit $ac_status) && test -s "$ac_outfile"; then
      # The compiler can only warn and ignore the option if not recognized
      # So say no if there are warnings other than the usual output.
@@ -17937,11 +17949,11 @@ else case e in #(
    -e 's:.*FLAGS}\{0,1\} :&$lt_compiler_flag :; t' \
    -e 's: [^ ]*conftest\.: $lt_compiler_flag&:; t' \
    -e 's:$: $lt_compiler_flag:'`
-   (eval echo "\"\$as_me:17940: $lt_compile\"" >&5)
+   (eval echo "\"\$as_me:17952: $lt_compile\"" >&5)
    (eval "$lt_compile" 2>out/conftest.err)
    ac_status=$?
    cat out/conftest.err >&5
-   echo "$as_me:17944: \$? = $ac_status" >&5
+   echo "$as_me:17956: \$? = $ac_status" >&5
    if (exit $ac_status) && test -s out/conftest2.$ac_objext
    then
      # The compiler can only warn and ignore the option if not recognized
@@ -23294,6 +23306,104 @@ fi
 
 
 
+# Check whether --enable-aac was given.
+if test ${enable_aac+y}
+then :
+  enableval=$enable_aac;
+else case e in #(
+  e) enable_aac=auto ;;
+esac
+fi
+
+case $enable_aac in #(
+  yes|no|auto) :
+     ;; #(
+  *) :
+    as_fn_error $? "invalid --enable-aac value" "$LINENO" 5 ;;
+esac
+
+pkg_failed=no
+{ printf '%s\n' "$as_me:${as_lineno-$LINENO}: checking for libavformat >= 60 libavcodec >= 60 libavutil >= 58 libswresample >= 4.10" >&5
+printf %s "checking for libavformat >= 60 libavcodec >= 60 libavutil >= 58 libswresample >= 4.10... " >&6; }
+
+if test -n "$FFMPEG_CFLAGS"; then
+    pkg_cv_FFMPEG_CFLAGS="$FFMPEG_CFLAGS"
+ elif test -n "$PKG_CONFIG"; then
+    if test -n "$PKG_CONFIG" && \
+    { { printf '%s\n' "$as_me:${as_lineno-$LINENO}: \$PKG_CONFIG --exists --print-errors \"libavformat >= 60 libavcodec >= 60 libavutil >= 58 libswresample >= 4.10\""; } >&5
+  ($PKG_CONFIG --exists --print-errors "libavformat >= 60 libavcodec >= 60 libavutil >= 58 libswresample >= 4.10") 2>&5
+  ac_status=$?
+  printf '%s\n' "$as_me:${as_lineno-$LINENO}: \$? = $ac_status" >&5
+  test $ac_status = 0; }; then
+  pkg_cv_FFMPEG_CFLAGS=`$PKG_CONFIG --cflags "libavformat >= 60 libavcodec >= 60 libavutil >= 58 libswresample >= 4.10" 2>/dev/null`
+		      test "x$?" != "x0" && pkg_failed=yes
+else
+  pkg_failed=yes
+fi
+ else
+    pkg_failed=untried
+fi
+if test -n "$FFMPEG_LIBS"; then
+    pkg_cv_FFMPEG_LIBS="$FFMPEG_LIBS"
+ elif test -n "$PKG_CONFIG"; then
+    if test -n "$PKG_CONFIG" && \
+    { { printf '%s\n' "$as_me:${as_lineno-$LINENO}: \$PKG_CONFIG --exists --print-errors \"libavformat >= 60 libavcodec >= 60 libavutil >= 58 libswresample >= 4.10\""; } >&5
+  ($PKG_CONFIG --exists --print-errors "libavformat >= 60 libavcodec >= 60 libavutil >= 58 libswresample >= 4.10") 2>&5
+  ac_status=$?
+  printf '%s\n' "$as_me:${as_lineno-$LINENO}: \$? = $ac_status" >&5
+  test $ac_status = 0; }; then
+  pkg_cv_FFMPEG_LIBS=`$PKG_CONFIG --libs "libavformat >= 60 libavcodec >= 60 libavutil >= 58 libswresample >= 4.10" 2>/dev/null`
+		      test "x$?" != "x0" && pkg_failed=yes
+else
+  pkg_failed=yes
+fi
+ else
+    pkg_failed=untried
+fi
+
+
+
+if test $pkg_failed = yes; then
+        { printf '%s\n' "$as_me:${as_lineno-$LINENO}: result: no" >&5
+printf '%s\n' "no" >&6; }
+
+if $PKG_CONFIG --atleast-pkgconfig-version 0.20; then
+        _pkg_short_errors_supported=yes
+else
+        _pkg_short_errors_supported=no
+fi
+        if test $_pkg_short_errors_supported = yes; then
+                FFMPEG_PKG_ERRORS=`$PKG_CONFIG --short-errors --print-errors --cflags --libs "libavformat >= 60 libavcodec >= 60 libavutil >= 58 libswresample >= 4.10" 2>&1`
+        else
+                FFMPEG_PKG_ERRORS=`$PKG_CONFIG --print-errors --cflags --libs "libavformat >= 60 libavcodec >= 60 libavutil >= 58 libswresample >= 4.10" 2>&1`
+        fi
+        # Put the nasty error message in config.log where it belongs
+        echo "$FFMPEG_PKG_ERRORS" >&5
+
+        have_ffmpeg=no
+elif test $pkg_failed = untried; then
+        { printf '%s\n' "$as_me:${as_lineno-$LINENO}: result: no" >&5
+printf '%s\n' "no" >&6; }
+        have_ffmpeg=no
+else
+        FFMPEG_CFLAGS=$pkg_cv_FFMPEG_CFLAGS
+        FFMPEG_LIBS=$pkg_cv_FFMPEG_LIBS
+        { printf '%s\n' "$as_me:${as_lineno-$LINENO}: result: yes" >&5
+printf '%s\n' "yes" >&6; }
+        have_ffmpeg=yes
+fi
+if test "$enable_aac" = yes && test "$have_ffmpeg" = no
+then :
+  as_fn_error $? "AAC requires FFmpeg 6 or newer: $FFMPEG_PKG_ERRORS" "$LINENO" 5
+fi
+have_aac=no
+if test "$enable_aac" != no
+then :
+  have_aac=$have_ffmpeg
+fi
+
+
+
 # Check whether --enable-vorbis was given.
 if test ${enable_vorbis+y}
 then :
@@ -27972,7 +28082,7 @@ subdirs="$subdirs libxmms"
 ac_config_commands="$ac_config_commands po-directories"
 
 
-ac_config_files="$ac_config_files Makefile xmms-classic.1 wmxmms.1 xmms-config xmms-classic.pc xmms/Makefile xmms/defskin/Makefile Output/Makefile Output/core/Makefile Output/disk_writer/Makefile Output/alsa/Makefile Input/Makefile Input/wav/Makefile Input/mpg123/Makefile Input/mikmod/Makefile Input/cdaudio/Makefile Input/tonegen/Makefile Input/vorbis/Makefile Effect/Makefile Effect/voice/Makefile Effect/echo_plugin/Makefile Effect/stereo_plugin/Makefile General/Makefile General/ir/Makefile General/joystick/Makefile General/song_change/Makefile General/coverviewerxp/Makefile Visualization/Makefile Visualization/blur_scope/Makefile Visualization/sanalyzer/Makefile Visualization/opengl_spectrum/Makefile wmxmms/Makefile prefs/Makefile vis/Makefile vis/plugins/Makefile vis/plugins/opengl_spectrum/Makefile vis/plugins/christmas_santa_dj/Makefile po/Makefile.in intl/Makefile"
+ac_config_files="$ac_config_files Makefile xmms-classic.1 wmxmms.1 xmms-config xmms-classic.pc xmms/Makefile xmms/defskin/Makefile Output/Makefile Output/core/Makefile Output/disk_writer/Makefile Output/alsa/Makefile Input/Makefile Input/ffmpeg.mk Input/wav/Makefile Input/mpg123/Makefile Input/mikmod/Makefile Input/cdaudio/Makefile Input/tonegen/Makefile Input/vorbis/Makefile Effect/Makefile Effect/voice/Makefile Effect/echo_plugin/Makefile Effect/stereo_plugin/Makefile General/Makefile General/ir/Makefile General/joystick/Makefile General/song_change/Makefile General/coverviewerxp/Makefile Visualization/Makefile Visualization/blur_scope/Makefile Visualization/sanalyzer/Makefile Visualization/opengl_spectrum/Makefile wmxmms/Makefile prefs/Makefile vis/Makefile vis/plugins/Makefile vis/plugins/opengl_spectrum/Makefile vis/plugins/christmas_santa_dj/Makefile po/Makefile.in intl/Makefile"
 
 ac_config_commands="$ac_config_commands default"
 
@@ -28695,6 +28805,7 @@ do
     "Output/disk_writer/Makefile") CONFIG_FILES="$CONFIG_FILES Output/disk_writer/Makefile" ;;
     "Output/alsa/Makefile") CONFIG_FILES="$CONFIG_FILES Output/alsa/Makefile" ;;
     "Input/Makefile") CONFIG_FILES="$CONFIG_FILES Input/Makefile" ;;
+    "Input/ffmpeg.mk") CONFIG_FILES="$CONFIG_FILES Input/ffmpeg.mk" ;;
     "Input/wav/Makefile") CONFIG_FILES="$CONFIG_FILES Input/wav/Makefile" ;;
     "Input/mpg123/Makefile") CONFIG_FILES="$CONFIG_FILES Input/mpg123/Makefile" ;;
     "Input/mikmod/Makefile") CONFIG_FILES="$CONFIG_FILES Input/mikmod/Makefile" ;;
@@ -29711,6 +29822,8 @@ fi
 echo "  Build ALSA plugin:          $have_alsa"
 echo "  Build mikmod plugin:        $have_mikmod"
 echo "  Build Ogg Vorbis plugin:    $have_oggvorbis"
+echo "  FFmpeg helper:              $have_ffmpeg"
+echo "  AAC input policy:           $have_aac"
 echo "  Build OpenGL plugins:       $have_opengl"
 echo "  Build OpenGL vis client:    $have_opengl_egl"
 echo "  Wayland EGL in vis client:  $have_wayland_client"
