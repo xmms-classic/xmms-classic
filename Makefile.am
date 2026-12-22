@@ -22,6 +22,7 @@ EXTRA_DIST = \
 	CONTRIBUTING.md \
 	CONTRIBUTORS.md \
 	GLOSSARY.md \
+	Justfile \
 	README.md \
 	SECURITY.md \
 	docs/ARCHITECTURE.md \
@@ -138,6 +139,7 @@ EXTRA_DIST = \
 	tests/test-skinnedwin-layout.c \
 	tests/test-c-lint.sh \
 	tests/test-comment-guard.sh \
+	tests/test-dev-just.sh \
 	tests/test-dev-scheduler.sh \
 	tests/test-file-length-guard.sh \
 	tests/test-frame-timings-filter.h \
@@ -236,6 +238,9 @@ EXTRA_DIST = \
 	tools/dev-bounds.sh \
 	tools/dev-build.sh \
 	tools/dev-container.sh \
+	tools/dev-doctor.sh \
+	tools/dev-just.sh \
+	tools/dev-meson.sh \
 	tools/dev-run.sh \
 	tools/dev-scheduler.sh \
 	tools/run-c-lint.sh \

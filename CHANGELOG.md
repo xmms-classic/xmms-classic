@@ -19,6 +19,12 @@ for XMMS Classic.
 
 ## [Unreleased]
 
+### Added
+- Optional `just` developer commands for Meson build profiles: `doctor`,
+  `setup`, `build`, `run`, `clean`, and `distclean`. Builds use the shared
+  scheduler bounds, cleanup stays within known profile directories, and
+  ccache is used from a shared cache when available.
+
 ## [0.1.10] - 2026-12-21
 
 ### Fixed
