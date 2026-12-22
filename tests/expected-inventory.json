@@ -13,6 +13,27 @@
     "test-xmms-paths"
   ],
   "tests": {
+    "test-aac": {
+      "suites": [
+        "audio",
+        "integration"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "test-aac: SKIP (AAC plugin omitted)",
+          "absent_artifacts": [
+            "Input/aac/.libs/libaac.so",
+            "Input/libaac.so",
+            "plugins/Input/libaac.so"
+          ]
+        }
+      ],
+      "required_cases": [
+        "/aac/playback",
+        "/aac/output-error"
+      ]
+    },
     "test-abi-compat": {
       "suites": [
         "audio",

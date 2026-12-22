@@ -50,6 +50,22 @@ if have_ffmpeg
       dependencies: [ffmpeg_input_dep, gtk_compile_only],
       include_directories: input_include_dirs, pic: true, install: false,
     )
+    aac_plugin = shared_module(
+      'aac', files('aac/plugin.c'),
+      include_directories: input_include_dirs,
+      dependencies: [gtk_dep, ffmpeg_input_dep],
+      link_with: [aac_policy, libxmms],
+      c_args: input_c_args,
+      link_args: input_plugin_link_args + (
+        input_plugin_elf ? ['-Wl,-soname,libaac.so'] : []),
+      install: true, install_dir: input_plugin_install_dir,
+    )
+    aac_stage = custom_target(
+      'stage-libaac', input: aac_plugin, output: 'stage-libaac.stamp',
+      command: ['sh', '-c', stage_input_plugin, 'stage',
+                '@INPUT@', dev_plugin_dirs['Input'] / 'libaac.so', '@OUTPUT@'],
+      build_by_default: true,
+    )
   endif
 endif
 
