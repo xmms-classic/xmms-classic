@@ -27,6 +27,32 @@ install -D -m 0755 "$1" "$2"
 : > "$3"
 '''
 
+ffmpeg_deps = []
+have_ffmpeg = true
+foreach name, minimum : {'libavformat': '60', 'libavcodec': '60', 'libavutil': '58', 'libswresample': '4.10'}
+  dep = dependency(name, version: '>=' + minimum, method: 'pkg-config',
+                   required: get_option('aac').enabled())
+  have_ffmpeg = have_ffmpeg and dep.found()
+  ffmpeg_deps += [dep]
+endforeach
+have_aac = have_ffmpeg and not get_option('aac').disabled()
+if have_ffmpeg
+  ffmpeg_helper = static_library(
+    'input-ffmpeg', files('ffmpeg/probe.c', 'ffmpeg/decoder.c'),
+    dependencies: ffmpeg_deps + [gtk_compile_only],
+    include_directories: input_include_dirs, pic: true, install: false,
+  )
+  ffmpeg_input_dep = declare_dependency(link_with: ffmpeg_helper,
+                                        dependencies: ffmpeg_deps)
+  if have_aac
+    aac_policy = static_library(
+      'aac-policy', files('aac/policy.c'),
+      dependencies: [ffmpeg_input_dep, gtk_compile_only],
+      include_directories: input_include_dirs, pic: true, install: false,
+    )
+  endif
+endif
+
 # WAV input plugin (Input/wav/Makefile.am).
 wav_plugin = shared_module(
   'wav',

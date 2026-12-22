@@ -166,6 +166,18 @@ EXTRA_DIST = \
 	tests/test-menu-popup.c \
 	tests/test-menu-flyout.c \
 	tests/test-menu-flyout-edge.c \
+	Input/ffmpeg-rules.mk \
+	Input/ffmpeg.mk.in \
+	Input/ffmpeg/README.md \
+	Input/ffmpeg/input.h \
+	Input/ffmpeg/probe.h \
+	Input/ffmpeg/probe.c \
+	Input/ffmpeg/decoder.h \
+	Input/ffmpeg/decoder.c \
+	Input/aac/policy.h \
+	Input/aac/policy.c \
+	tests/test-ffmpeg-probe.c \
+	tests/test-ffmpeg-decoder.c \
 	Input/input-tags.h \
 	tests/input-harness.c \
 	tests/input-harness.h \

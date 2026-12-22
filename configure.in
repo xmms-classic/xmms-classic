@@ -282,6 +282,19 @@ AM_CONDITIONAL([HAVE_MIKMOD], [test "x$have_mikmod" = "xyes"])
 dnl ***
 dnl *** Ogg Vorbis
 dnl ***
+AC_ARG_ENABLE([aac],
+	AS_HELP_STRING([--enable-aac@<:@=auto/yes/no@:>@], [build AAC input support (default auto)]),
+	[], [enable_aac=auto])
+AS_CASE([$enable_aac], [yes|no|auto], [], [AC_MSG_ERROR([invalid --enable-aac value])])
+PKG_CHECK_MODULES([FFMPEG], [libavformat >= 60 libavcodec >= 60 libavutil >= 58 libswresample >= 4.10],
+	[have_ffmpeg=yes], [have_ffmpeg=no])
+AS_IF([test "$enable_aac" = yes && test "$have_ffmpeg" = no],
+	[AC_MSG_ERROR([AAC requires FFmpeg 6 or newer: $FFMPEG_PKG_ERRORS])])
+have_aac=no
+AS_IF([test "$enable_aac" != no], [have_aac=$have_ffmpeg])
+AC_SUBST([have_ffmpeg])
+AC_SUBST([have_aac])
+
 AC_ARG_ENABLE([vorbis],
 [  --disable-vorbis        Disable Ogg Vorbis input plugin [default=enabled]],,
 	[enable_vorbis="yes"])
@@ -581,6 +594,7 @@ Output/core/Makefile
 Output/disk_writer/Makefile
 Output/alsa/Makefile
 Input/Makefile
+Input/ffmpeg.mk
 Input/wav/Makefile
 Input/mpg123/Makefile
 Input/mikmod/Makefile
@@ -620,6 +634,8 @@ fi
 echo "  Build ALSA plugin:          $have_alsa"
 echo "  Build mikmod plugin:        $have_mikmod"
 echo "  Build Ogg Vorbis plugin:    $have_oggvorbis"
+echo "  FFmpeg helper:              $have_ffmpeg"
+echo "  AAC input policy:           $have_aac"
 echo "  Build OpenGL plugins:       $have_opengl"
 echo "  Build OpenGL vis client:    $have_opengl_egl"
 echo "  Wayland EGL in vis client:  $have_wayland_client"

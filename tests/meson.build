@@ -1991,6 +1991,25 @@ else
   )
 endif
 
+foreach name : ['test-ffmpeg-probe', 'test-ffmpeg-decoder']
+  probe_test = name == 'test-ffmpeg-probe'
+  if probe_test ? have_aac : have_ffmpeg
+    exe = executable(name, name + '.c',
+      include_directories: test_include_dirs,
+      dependencies: common_deps + [ffmpeg_input_dep],
+      link_with: probe_test ? [aac_policy, libxmms] : [],
+      c_args: test_common_c_args, install: false)
+    test(name, test_runner, args: ['--', tests_build_dir / name],
+      env: test_env, workdir: tests_build_dir, suite: ['audio', 'unit'],
+      depends: [exe], timeout: test_timeout)
+  else
+    reason = probe_test ? 'AAC policy unavailable' : 'FFmpeg unavailable'
+    test(name, test_runner, args: ['--skip', name + ': SKIP (' + reason + ')'],
+      env: test_env, workdir: tests_build_dir, suite: ['audio', 'unit'],
+      timeout: test_timeout)
+  endif
+endforeach
+
 exe = executable(
   'test-input-plugin',
   files('test-input-plugin.c', 'input-harness.c'),
