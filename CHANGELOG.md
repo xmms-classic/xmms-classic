@@ -73,6 +73,12 @@ for XMMS Classic.
   discovery, and helpers headless under Xvfb with a null ALSA default output,
   builds an SDK fixture against the installed development files, and verifies
   removal.
+- Draft releases from "Linux packages and release" now carry an SPDX SBOM
+  (`SPDX-SBOM.json`) over the assembled assets, a release-level `SHA256SUMS`
+  that covers it, and a GitHub build provenance attestation for every asset.
+  "Snap Store publish" refuses a draft release and promotes only a snap
+  verified against the published `SHA256SUMS`. Both workflows stay on manual
+  dispatch.
 
 ## [0.1.10] - 2026-12-21
 
