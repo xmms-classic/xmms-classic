@@ -327,6 +327,12 @@
         "/ctrlsocket-address/filesystem-zero-flag"
       ]
     },
+    "test-dev-just": {
+      "suites": [
+        "integration"
+      ],
+      "policy": "required"
+    },
     "test-dev-scheduler": {
       "suites": [
         "integration"

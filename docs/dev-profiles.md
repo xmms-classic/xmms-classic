@@ -20,6 +20,27 @@ Every bound kills the owned process tree and any container on timeout,
 keeps a log naming the stalled operation, and fails without retrying.
 Manual playback and debugger sessions are exempt.
 
+## Meson profiles with Just
+
+`just` is an optional command runner for the Meson build; the `make`
+commands above stay available during the migration.
+
+| Command | What happens |
+| --- | --- |
+| `just` / `just --list` | List commands. |
+| `just doctor` | Check Meson >= 1.3.2, Ninja, a C compiler, pkg-config and the required GTK4/GLib/GModule/epoxy/X11/Xext/zlib dependencies, and report optional ccache, debugger and clangd recommendations with Ubuntu install suggestions. Never installs anything; exits nonzero only when required items are missing. |
+| `just setup [profile]` | Configure `build/<profile>/` (`debug` default; also `release`, `debugoptimized`, `asan`, `ubsan`, `coverage`, `ci`). |
+| `just build [profile]` | Configure a missing profile, then build through the shared native slot, per-worktree lock, 10-minute bounds and profile logs. `XMMS_BUILD_JOBS` may lower the approved six-job cap. |
+| `just run [profile] [args...]` | Build, release the slot and lock, then launch `build/<profile>/xmms/xmms-classic` with the worktree's `XMMS_USER_DIR`/`TMPDIR` and `XMMS_SOCKET_ABSTRACT` cleared. |
+| `just clean [profile]` | Bounded `meson compile --clean` for the selected profile only. |
+| `just distclean` | Remove only the known profile directories under `build/`; leave worktree profiles and unrelated files alone. |
+
+Profiles are independent of the worktree development profile: selecting
+`release` keeps the same profile ID, settings, temporary directory and logs.
+When `ccache` is installed it uses the shared XDG cache (override with
+`XMMS_CCACHE_DIR`) with `CCACHE_BASEDIR` set to the worktree root; the `ci`
+profile and `XMMS_CCACHE=0` use an uncached path. `ccache` is optional.
+
 ## Shared build slots
 
 All worktrees on one host coordinate through

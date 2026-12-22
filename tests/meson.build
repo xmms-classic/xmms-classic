@@ -440,6 +440,14 @@ test(
   timeout: test_timeout,
 )
 test(
+  'test-dev-just',
+  test_runner,
+  args: ['--', tests_source_dir / 'test-dev-just.sh', source_root],
+  env: test_env, workdir: tests_build_dir,
+  suite: ['integration'],
+  timeout: 300,
+)
+test(
   'test-dev-scheduler',
   test_runner,
   args: ['--', tests_source_dir / 'test-dev-scheduler.sh', source_root],
