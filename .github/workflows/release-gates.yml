@@ -8,6 +8,13 @@ name: Release gates
 #     configure → build → headless tests → lint ──────┐
 #     source archive → offline verify (no Git) ───────┴→ gates (noble pinned image)
 #
+# An experimental Meson worker (setup, build, full test suite) runs beside
+# the two pinned-image workers on the runner host. The summary reports it
+# but does not gate on it: Autotools stays authoritative until
+# xmms-classic-9bj.9.3 requires the dual build. It installs Meson from the
+# Ubuntu 24.04 archive because the pinned image only gains Meson on its
+# next deliberate rebuild (ci/Dockerfile).
+#
 # The summary job owns the check name "gates (noble pinned image)". It runs
 # even when a worker fails and reports success only when both workers pass,
 # so exactly one check run always satisfies the merge ruleset. The image
@@ -16,8 +23,10 @@ name: Release gates
 #   gh workflow run release-gates.yml --ref main
 # The force-fail input is a test switch for those rehearsals. Dispatching
 # with -f force-fail=build or -f force-fail=archive makes the chosen
-# worker fail so the blocking summary can be observed; it defaults to none
-# and never triggers on pull_request events.
+# worker fail so the blocking summary can be observed; -f force-fail=meson
+# fails only the experimental worker and leaves the summary green, which is
+# its intended behaviour until the dual build becomes required. It defaults
+# to none and never triggers on pull_request events.
 
 on:
   pull_request:
@@ -32,6 +41,7 @@ on:
           - none
           - build
           - archive
+          - meson
 
 permissions:
   contents: read
@@ -172,9 +182,95 @@ jobs:
             -v "$GITHUB_WORKSPACE:/src" -w /src \
             "$IMAGE" bash -ec 'sh tools/source-archive.sh'
 
+  meson:
+    # Experimental Meson worker (xmms-classic-9bj.9.2): the dual build runs
+    # beside the authoritative pinned-image workers, in its own build tree,
+    # and is reported by the summary below without gating it. The pinned
+    # image does not ship Meson until its next deliberate rebuild
+    # (ci/Dockerfile), so this worker installs Meson and the same package
+    # set as ci/Dockerfile from the Ubuntu 24.04 archive on the runner.
+    name: Experimental Meson build and test (ubuntu-24.04)
+    needs: triage
+    if: needs.triage.outputs.code == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      LC_ALL: C.UTF-8
+    steps:
+      - name: Check out the tree under test
+        # actions/checkout v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Test switch (forced failure)
+        if: inputs.force-fail == 'meson'
+        run: |
+          set -eu
+          echo "force-fail=meson: failing this worker on purpose (test switch)."
+          exit 1
+
+      - name: Install Meson and build dependencies
+        timeout-minutes: 10
+        run: |
+          set -eu
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            binutils \
+            build-essential \
+            ca-certificates \
+            cppcheck \
+            dbus-x11 \
+            debhelper-compat \
+            dpkg-dev \
+            file \
+            gettext \
+            libasound2-dev \
+            libegl-dev \
+            libgl-dev \
+            libgtk-4-dev \
+            libmikmod-dev \
+            libsm-dev \
+            libvorbis-dev \
+            libwayland-dev \
+            libx11-dev \
+            libxext-dev \
+            libxtst-dev \
+            libxxf86vm-dev \
+            lintian \
+            meson \
+            ninja-build \
+            pkg-config \
+            x11-utils \
+            xauth \
+            xfonts-base \
+            xvfb \
+            zlib1g-dev
+
+      - name: Offline setup (separate build tree)
+        timeout-minutes: 5
+        run: |
+          set -eu
+          # nodownload plus the empty subproject set keeps setup offline;
+          # this worker never downloads after the package install above.
+          meson setup build/ci \
+            -Dgtk-mcp=disabled \
+            --buildtype=debugoptimized \
+            --wrap-mode=nodownload
+
+      - name: Build
+        timeout-minutes: 15
+        run: |
+          set -eu
+          meson compile -C build/ci -j"$(nproc)"
+
+      - name: Test suite
+        timeout-minutes: 20
+        run: |
+          set -eu
+          xvfb-run --auto-servernum meson test -C build/ci --print-errorlogs
+
   gates:
     name: gates (noble pinned image)
-    needs: [triage, build-test, archive]
+    needs: [triage, build-test, archive, meson]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -189,6 +285,9 @@ jobs:
           fi
           echo "build-test: ${{ needs.build-test.result }}"
           echo "archive: ${{ needs.archive.result }}"
+          # The experimental Meson worker is reported, not required;
+          # xmms-classic-9bj.9.3 makes the dual build blocking.
+          echo "meson (experimental): ${{ needs.meson.result }}"
           if [ "${{ needs.build-test.result }}" = success ] \
             && [ "${{ needs.archive.result }}" = success ]; then
             echo "All release gates passed."

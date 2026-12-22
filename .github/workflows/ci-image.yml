@@ -2,7 +2,8 @@ name: CI image
 
 # Builds and pushes the pinned gates image to ghcr. The image digest is then
 # pinned by hand in release-gates.yml and release-linux-packages.yml; the
-# Dockerfile documents the rebuild procedure.
+# Dockerfile documents the rebuild procedure. Before pushing, the build
+# verifies that both build systems configure offline in the image.
 
 on:
   push:
@@ -35,6 +36,18 @@ jobs:
           set -eu
           docker build -f ci/Dockerfile \
             -t ghcr.io/xmms-classic/xmms-classic/ci-noble:latest .
+
+      - name: Verify Autotools and Meson setup in the image
+        run: |
+          set -eu
+          docker run --init --rm --network=none \
+            -v "$GITHUB_WORKSPACE:/src" -w /src \
+            ghcr.io/xmms-classic/xmms-classic/ci-noble:latest bash -ec '
+              ./configure
+              meson setup build/image-check \
+                -Dgtk-mcp=disabled --buildtype=debugoptimized \
+                --wrap-mode=nodownload
+            '
 
       - name: Push the image
         run: |
