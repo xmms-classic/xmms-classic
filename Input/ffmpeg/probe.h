@@ -7,12 +7,15 @@
 typedef struct
 {
 	const char *demuxers;
+	const AVInputFormat *(*identify)(AVIOContext *io, gboolean *bounded);
+	gboolean (*validate)(AVIOContext *io, const AVInputFormat *format);
 	gboolean (*accepts)(const AVInputFormat *format, enum AVCodecID codec);
 } FfPolicy;
 
 typedef struct
 {
 	AVFormatContext *format;
+	AVIOContext *io;
 	int stream_index;
 	InputTags tags;
 	gint64 duration_ms, bitrate_bps; /* -1 when unknown */
