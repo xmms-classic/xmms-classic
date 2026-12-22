@@ -3,8 +3,8 @@
 The maintained Linux package formats are Debian packages, the portable amd64
 AppImage, and the strict core24 Snap. This page describes the shared packaging
 commands, tool checks, artifact layout, and staged-package smoke checks. The
-AppImage recipe is wired into the shared commands; the DEB and Snap recipes
-remain in their own changes. The existing `make deb`, `make appimage`,
+AppImage and Snap recipes are wired into the shared commands; the DEB recipe
+remains in its own change. The existing `make deb`, `make appimage`,
 `make check-appimage`, `make snap`, `make check-snap`, and `just dist` targets
 stay available during the migration.
 
@@ -49,6 +49,19 @@ overrides and relocates the ALSA configuration when the image path contains
 spaces. The build runs on Ubuntu 24.04 or inside an Ubuntu 24.04 podman or
 docker container elsewhere.
 
+`just package snap` builds the strict core24 Snap into `dist/snap/` with
+`tools/build-snap.sh`, writes `dist/checksums/snap-SHA256SUMS`, runs
+`tools/check-snap.sh` against the artifact, and saves the checker output in
+`dist/reports/snap-report.txt`. `tools/check-snap.sh` defaults to
+`dist/snap/`; `make snap` and `make check-snap` keep passing the legacy
+`snap-artifacts/` directory explicitly. The Snap recipe configures a staged
+`/usr` portable build and installs it directly into `$CRAFT_PART_INSTALL`,
+with no compiled snap mount prefix. The checker verifies the squashfs
+metadata, strict confinement, plugins, assets, helpers, portable paths,
+playback, and staged removal, and it cleans its temporary extraction.
+Installing and removing the snap itself requires root and remains a user-run
+sideload check.
+
 The legacy `deb-artifacts/`, `appimage-artifacts/`, and `snap-artifacts/`
 directories used by the existing `make` targets remain ignored and unchanged.
 
@@ -58,7 +71,7 @@ directories used by the existing `make` targets remain ignored and unchanged.
 | --- | --- |
 | `deb` | `dpkg-architecture`, `dpkg-buildpackage`, `dpkg-deb`, `ldd`, `lintian`, `readelf`, `tar` |
 | `appimage` | `file`, `ldd`, `make`, `pkg-config`, `sha256sum`, `tar`, `unzip`; `curl` or `wget` unless `APPIMAGETOOL` is set; `podman` or `docker` outside Ubuntu 24.04 unless `XMMS_APPIMAGE_IN_CONTAINER=1`; `xvfb-run` unless `DISPLAY` is set |
-| `snap` | `snapcraft`, `unsquashfs` |
+| `snap` | `snapcraft`, `sha256sum`, `unsquashfs`, `xvfb-run` |
 
 Missing tools are reported together with apt or Snap install commands, and the
 command exits nonzero without installing anything.
@@ -100,5 +113,8 @@ paths when present.
 The AppImage checker extracts the artifact into a relocated path with spaces,
 runs these smoke checks, and verifies through `/proc` maps that the relocated
 `AppRun` and the portable binary load bundled libraries and plugins from the
-AppImage rather than the host. The smoke helper prints `ok -`/`not ok -` lines
-and exits nonzero on failures.
+AppImage rather than the host. The Snap checker extracts the packed squashfs,
+rewrites its staged caches and drops staged glibc only in the throwaway
+extraction, runs the smoke checks under `xvfb-run` with the host display
+unset, and verifies staged removal. The smoke helper prints `ok -`/`not ok -`
+lines and exits nonzero on failures.

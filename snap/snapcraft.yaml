@@ -97,12 +97,9 @@ parts:
       if [ -f Makefile ]; then
         make distclean >/dev/null 2>&1 || true
       fi
-      ./configure --prefix=/snap/xmms-classic/current/usr
+      ./configure --prefix=/usr --libdir=/usr/lib --enable-portable
       make -j"$(nproc)"
       make install DESTDIR="$CRAFT_PART_INSTALL"
-      cp -a "$CRAFT_PART_INSTALL/snap/xmms-classic/current/usr/." \
-        "$CRAFT_PART_INSTALL/usr/"
-      rm -rf "$CRAFT_PART_INSTALL/snap"
 
       rm -rf "$CRAFT_PART_INSTALL/usr/include" \
         "$CRAFT_PART_INSTALL/usr/lib/pkgconfig" \

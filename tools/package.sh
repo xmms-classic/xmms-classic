@@ -60,7 +60,7 @@ format_tools()
 			printf '%s\n' 'file ldd make pkg-config sha256sum tar unzip'
 			;;
 		snap)
-			printf '%s\n' 'snapcraft unsquashfs'
+			printf '%s\n' 'snapcraft sha256sum unsquashfs'
 			;;
 	esac
 }
@@ -135,6 +135,11 @@ check_format_tools()
 			_cft_apt=$(append_unique "$_cft_apt" xvfb)
 		fi
 	fi
+	if [ "$_cft_fmt" = snap ] &&
+		! command -v xvfb-run >/dev/null 2>&1; then
+		_cft_missing="${_cft_missing:+$_cft_missing }xvfb-run"
+		_cft_apt=$(append_unique "$_cft_apt" xvfb)
+	fi
 	if [ -z "$_cft_missing" ]; then
 		printf 'package: required tools for %s are present\n' "$_cft_fmt"
 		return 0
@@ -198,6 +203,31 @@ package_appimage()
 	cat "$_pa_report"
 }
 
+package_snap()
+{
+	_ps_version=$(tr -d '\r\n' < "$root/VERSION")
+	[ -n "$_ps_version" ] || die "VERSION is empty"
+	"$root/tools/build-snap.sh" "$root" "$dist_dir/snap" ||
+		die "snap build failed"
+	_ps_name=xmms-classic_${_ps_version}_amd64.snap
+	[ -f "$dist_dir/snap/$_ps_name" ] ||
+		die "snap build did not produce $_ps_name"
+	(
+		cd "$dist_dir/snap" &&
+			sha256sum "$_ps_name" > "$dist_dir/checksums/snap-SHA256SUMS" &&
+			sha256sum --check "$dist_dir/checksums/snap-SHA256SUMS"
+	) || die "could not checksum the snap"
+	_ps_report=$dist_dir/reports/snap-report.txt
+	_ps_rc=0
+	"$root/tools/check-snap.sh" "$root" "$dist_dir/snap" \
+		> "$_ps_report" 2>&1 || _ps_rc=$?
+	if [ "$_ps_rc" -ne 0 ]; then
+		cat "$_ps_report" >&2
+		die "snap check failed"
+	fi
+	cat "$_ps_report"
+}
+
 package_recipe()
 {
 	case $1 in
@@ -209,7 +239,8 @@ package_recipe()
 			return $?
 			;;
 		snap)
-			echo "package: snap recipe is reserved for a follow-up change; use 'make snap' until it lands" >&2
+			package_snap
+			return $?
 			;;
 	esac
 	return 1

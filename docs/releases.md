@@ -156,10 +156,14 @@ the desktop entry, relocatable path overrides, `AppRun --version`, relocated
 startup, bundled library and plugin mappings, helpers, a zipped `.wsz` skin,
 and bounded playback. It carries no self-update metadata.
 
-`make snap` runs `snapcraft pack --destructive-mode` on an Ubuntu 24.04 host;
-on a different Ubuntu release it builds inside an `ubuntu:24.04` container
-with podman or docker. `make check-snap` verifies the packed squashfs,
-metadata, snap-relative paths, plugins, fonts, and desktop entry.
+`just package snap` builds the strict core24 snap in `dist/snap/`, writes
+`dist/checksums/snap-SHA256SUMS`, and saves the checker output in
+`dist/reports/snap-report.txt`; `make snap` keeps the legacy `snap-artifacts/`
+output. The helper runs `snapcraft pack --destructive-mode` on an Ubuntu 24.04
+host and builds inside an `ubuntu:24.04` container with podman or docker
+elsewhere. `tools/check-snap.sh` (also run by `make check-snap`) verifies the
+packed squashfs, metadata, portable paths, plugins, fonts, desktop entry, and
+staged smoke checks.
 
 ## 3. Merge, tag, and dispatch
 

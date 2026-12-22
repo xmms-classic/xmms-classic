@@ -529,8 +529,13 @@ require_text tools/check-appimage.sh '$root/VERSION' \
 	'checks the AppImage version against VERSION'
 require_text tools/check-snap.sh '$root/VERSION' \
 	'checks the Snap version against VERSION'
-require_text snap/snapcraft.yaml '--prefix=/snap/xmms-classic/current/usr' \
-	'compiles snap-relative plugin and data paths'
+require_text snap/snapcraft.yaml \
+	'./configure --prefix=/usr --libdir=/usr/lib --enable-portable' \
+	'compiles portable executable-relative paths from a staged /usr prefix'
+require_text snap/snapcraft.yaml 'make install DESTDIR="$CRAFT_PART_INSTALL"' \
+	'stages the portable install directly into the snap part'
+require_absent_text snap/snapcraft.yaml '--prefix=/snap/xmms-classic/current/usr' \
+	'does not compile the snap mount prefix into the payload'
 require_text snap/snapcraft.yaml 'XMMS_FONT_PATH=' \
 	'exports the staged bitmap font directory in the launcher'
 require_text snap/snapcraft.yaml 'xfonts-base' \
@@ -600,6 +605,28 @@ require_absent_text snap/snapcraft.yaml '$HOME/.xmms' \
 	'does not request host ~/.xmms access in the snap recipe'
 require_text snap/snapcraft.yaml 'usr/lib/pkgconfig' \
 	'prunes pkg-config metadata from the runtime snap'
+require_text tools/package.sh 'build-snap.sh" "$root" "$dist_dir/snap"' \
+	'routes just package snap through the shared snap helper'
+require_text tools/package.sh 'package_snap' \
+	'wires the Snap recipe into the shared package command'
+require_text tools/package.sh 'snap-SHA256SUMS' \
+	'writes the Snap checksum under dist/checksums'
+require_text tools/package.sh 'snap-report.txt' \
+	'writes the Snap checker report under dist/reports'
+require_text tools/build-snap.sh '$root/dist/snap' \
+	'defaults the snap build output to the shared dist layout'
+require_text tools/check-snap.sh '$root/dist/snap' \
+	'defaults the snap checker to the shared dist layout'
+require_text tools/check-snap.sh 'package-smoke.sh' \
+	'runs the shared staged-package smoke checks on the snap'
+require_text tools/check-snap.sh '$ORIGIN/../lib' \
+	'gates the portable snap library path'
+require_text tools/check-snap.sh 'removal' \
+	'runs the staged removal smoke check on the snap'
+require_text docs/PACKAGING.md 'just package snap' \
+	'documents the shared Snap recipe'
+require_text docs/PACKAGING.md 'snap-report.txt' \
+	'documents the Snap report artifact'
 require_text tools/check-snap.sh 'lib/pkgconfig' \
 	'gates the absence of pkg-config metadata in the snap'
 require_text tools/check-snap.sh 'XMMS_USER_DIR=' \

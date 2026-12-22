@@ -408,14 +408,15 @@ flowchart LR
 | `.github/workflows/release-linux-packages.yml` | Manual Ubuntu 24.04 LTS package, AppImage, and snap builds with draft Release assembly |
 | `.github/workflows/pages.yml` | Assembles the website and publishes it to `xmms-classic/xmms-classic.github.io` |
 
-The shared packaging commands reserve `just package deb|appimage|snap|all`,
+The shared packaging commands provide `just package deb|appimage|snap|all`,
 check tools per format without installing anything, collect outputs under
 ignored `dist/` subdirectories with separate `checksums/` and `reports/`
-directories, and restrict `just package-clean` to generated outputs. Existing
-`make deb`, `make appimage`, `make check-appimage`, `make snap`, and
-`make check-snap` targets remain available while the per-format recipes land
-in their own changes. See [PACKAGING.md](../PACKAGING.md) for the layout and
-the shared `tools/package-smoke.sh` checks.
+directories, and restrict `just package-clean` to generated outputs. The
+AppImage and Snap recipes are wired into `dist/appimage` and `dist/snap`; the
+Debian recipe remains reserved until its change lands. Existing `make deb`,
+`make appimage`, `make check-appimage`, `make snap`, and `make check-snap`
+targets remain available. See [PACKAGING.md](../PACKAGING.md) for the layout
+and the shared `tools/package-smoke.sh` checks.
 
 Debian packages are a **distribution** concern; runtime architecture does not
 change when installed from deb vs `make install`. The AppImage build configures

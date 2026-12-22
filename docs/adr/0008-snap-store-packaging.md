@@ -3,9 +3,9 @@
 Status: accepted
 Date: 2026-12-15
 Decides: `xmms-classic` publishes to the Snap Store as a strict-confined,
-amd64-only core24 snap built from source inside snapcraft, with snap-relative
-compile-time paths, a launcher exporting runtime data paths, and an
-edge-first manual publishing workflow
+amd64-only core24 snap built from source inside snapcraft, with staged
+portable paths, a launcher exporting runtime data paths, and an edge-first
+manual publishing workflow
 Relates to: `docs/releases.md`, `.github/workflows/release-linux-packages.yml`,
 `.github/workflows/snap-publish.yml`, bd xmms-classic-kp0
 
@@ -21,11 +21,10 @@ channel serves the release version. The default channel is `latest/edge`.
 XMMS Classic differs from the Electron app in two ways that shape the recipe.
 The player is a native Autotools C project, so snapcraft can build it from
 source against core24's GTK 4 toolchain instead of wrapping a prebuilt
-archive. The binary also bakes three install paths into C macros at configure
-time: `PLUGIN_DIR`, `DATA_DIR`, and `LOCALEDIR`. Under strict confinement
-`/usr` is the base snap's read-only tree, not `$SNAP/usr`, so a normal
-`--prefix=/usr` build would look for plugins and translations in the wrong
-filesystem.
+archive. Under strict confinement `/usr` is the base snap's read-only tree,
+not `$SNAP/usr`, so the recipe opts into the portable resource mode that
+resolves plugins, assets, translations, and helpers relative to the running
+executable instead of a hard-coded snap mount path.
 
 ## Decisions
 
@@ -40,15 +39,18 @@ is `audio-playback`, `desktop`, `gsettings`, `home`, `network`,
 `x11`. The snap does not request `personal-files`, so it stays on the store's
 automatic review path.
 
-### D2. Build from source with snap-relative compile-time paths
+### D2. Build from source with staged portable paths
 
-Snapcraft's Autotools part builds the checked-in `configure` with
-`--prefix=/snap/xmms-classic/current/usr`, then installs with `prefix=/usr`
-into `$CRAFT_PART_INSTALL`. The installed files land at `$SNAP/usr/...`, and
-the compiled macros point at the matching `/snap/xmms-classic/current/usr/...`
-paths. The recipe strips headers, static archives, libtool files,
-`xmms-config`, and the unversioned development library from the runtime
-payload.
+Snapcraft's Autotools part configures the checked-in `configure` with
+`--prefix=/usr --libdir=/usr/lib --enable-portable`, then stages the install
+directly into `$CRAFT_PART_INSTALL` with `make install DESTDIR=...`. The
+installed files land at `$SNAP/usr/...` without a nested prefix copy. The
+portable build resolves the compiled plugin, data, locale, and helper paths
+relative to the running executable and adds the relative `$ORIGIN/../lib`
+rpath, so the payload works under the snap revision mount and in an
+extracted check stage. The recipe strips headers, static archives, libtool
+files, `xmms-config`, and the unversioned development library from the
+runtime payload.
 
 Runtime shared libraries, the Yaru GTK theme, desktop GSettings schemas, and
 the fixed X bitmap fonts come from `stage-packages` resolved against Ubuntu
@@ -82,12 +84,16 @@ default ALSA output reaches the desktop's PulseAudio-compatible server.
 
 ### D3. The release workflow builds and gates; publishing is manual and edge-first
 
-`make snap` runs `tools/build-snap.sh` (host destructive mode on Ubuntu 24.04,
-a matching container fallback elsewhere), and `make check-snap` runs
-`tools/check-snap.sh`. The release workflow's `build-snap` job packs the snap
-on ubuntu-24.04, runs the same gate, and attaches
-`xmms-classic_<version>_amd64.snap` to the draft GitHub Release with its own
-`SNAP-SHA256SUMS`.
+`just package snap` runs `tools/build-snap.sh` into `dist/snap`, and
+`tools/check-snap.sh` defaults to that directory. The existing `make snap` and
+`make check-snap` targets keep using `snap-artifacts`. `tools/build-snap.sh`
+packs in host destructive mode on Ubuntu 24.04 and uses a matching container
+fallback elsewhere. `tools/check-snap.sh` verifies the packed squashfs,
+metadata, portable path settings, and payload entries, then runs the shared
+staged-package smoke checks against the extracted snap. The release workflow's
+`build-snap` job packs the snap on ubuntu-24.04, runs the same gate, and
+attaches `xmms-classic_<version>_amd64.snap` to the draft GitHub Release with
+its own `SNAP-SHA256SUMS`.
 
 The Snap Store publish workflow stays separate, matching exoshelf: a
 maintainer dispatches it after the release is public, with `tag` and
@@ -136,5 +142,14 @@ there, not in git.
 - The snap stores its state in `$SNAP_USER_COMMON/.xmms` and does not use
   `personal-files`, because privileged interfaces require manual Snap Store
   review. Host `~/.xmms` remains shared only by the Debian and AppImage builds.
-- Sideload validation remains user-run because installing a snap needs sudo:
-  `sudo snap install --dangerous snap-artifacts/xmms-classic_<version>_amd64.snap`.
+- Sideload validation and removal remain user-run because installing a snap
+  needs sudo:
+
+  ```sh
+  sudo snap install --dangerous dist/snap/xmms-classic_<version>_amd64.snap
+  sudo snap remove xmms-classic
+  ```
+
+  The matching `snap-artifacts/` output from `make snap` works the same way.
+  The local gate verifies the extracted payload and cleans up its temporary
+  stage.

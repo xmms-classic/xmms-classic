@@ -60,6 +60,12 @@ for XMMS Classic.
   the report saved under `dist/reports/`. AppRun preserves user resource
   overrides and relocates ALSA configuration when the image path contains
   spaces.
+- `just package snap` builds the strict core24 Snap with staged `/usr`
+  portable paths into `dist/snap/`, checksums it under `dist/checksums/`, and
+  runs confinement, payload, portable-path, playback, discovery, helper, and
+  staged-removal checks with the report saved under `dist/reports/`.
+  Existing `make snap` and `make check-snap` targets keep using
+  `snap-artifacts/`.
 
 ## [0.1.10] - 2026-12-21
 
