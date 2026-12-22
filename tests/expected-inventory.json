@@ -611,6 +611,18 @@
       ],
       "policy": "required"
     },
+    "test-input-plugin": {
+      "suites": [
+        "audio",
+        "integration"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/input/titles",
+        "/input/fallback",
+        "/input/wav"
+      ]
+    },
     "test-intl-generated-sources": {
       "suites": [
         "packaging",
