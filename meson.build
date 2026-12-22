@@ -67,6 +67,17 @@ elif cc.get_id() == 'clang'
 endif
 add_project_arguments(legacy_warning_args, language: 'c')
 
+# xmms/i18n.h is generated into the build tree (subdir('xmms')), but
+# headers under source xmms/ include it by bare name (util_menu.h ->
+# "i18n.h"). The directory of the including file only resolves that in a
+# worktree where Autotools configure has run, so every target needs the
+# build tree's xmms/ directory on the include path to build from a clean
+# checkout.
+add_project_arguments(
+  '-I' + (meson.project_build_root() / 'xmms'),
+  language: 'c',
+)
+
 # System dependency discovery, pkg-config first (versions mirror configure.in).
 gtk_dep = dependency('gtk4', version: '>= 4.10')
 glib_dep = dependency('glib-2.0', version: '>= 2.66')

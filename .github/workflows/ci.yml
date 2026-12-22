@@ -70,3 +70,92 @@ jobs:
         run: |
           set -euo pipefail
           tests/test-file-length-guard.sh "${GITHUB_WORKSPACE}"
+
+  meson:
+    # Experimental dual-build check (xmms-classic-9bj.9.2): the Meson path
+    # runs alongside the Autotools gates in release-gates.yml, which stay
+    # authoritative until xmms-classic-9bj.9.3 requires the dual build.
+    # Setup is offline (wrap_mode=nodownload, no subprojects) and uses its
+    # own build tree under build/, never the in-tree Autotools build.
+    # -Dwerror stays with the controlled warning-policy check
+    # (docs/diagnostics.md) until the ci profile passes cleanly at -O2.
+    name: Experimental Meson setup, build and smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - name: Check out the repository
+        # actions/checkout v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Install Meson and build dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The same package set as ci/Dockerfile (plus Meson and Ninja), so
+          # the feature probes match the Autotools gates environment.
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            binutils \
+            build-essential \
+            ca-certificates \
+            cppcheck \
+            dbus-x11 \
+            debhelper-compat \
+            dpkg-dev \
+            file \
+            gettext \
+            libasound2-dev \
+            libegl-dev \
+            libgl-dev \
+            libgtk-4-dev \
+            libmikmod-dev \
+            libsm-dev \
+            libvorbis-dev \
+            libwayland-dev \
+            libx11-dev \
+            libxext-dev \
+            libxtst-dev \
+            libxxf86vm-dev \
+            lintian \
+            meson \
+            ninja-build \
+            pkg-config \
+            x11-utils \
+            xauth \
+            xfonts-base \
+            xvfb \
+            zlib1g-dev
+
+      - name: Offline setup (separate build tree)
+        shell: bash
+        run: |
+          set -euo pipefail
+          # nodownload plus the empty subproject set keeps setup offline;
+          # this job never downloads after the package install above.
+          meson setup build/ci \
+            -Dgtk-mcp=disabled \
+            --buildtype=debugoptimized \
+            --wrap-mode=nodownload
+
+      - name: Build
+        shell: bash
+        run: |
+          set -euo pipefail
+          meson compile -C build/ci -j"$(nproc)"
+
+      - name: Incremental rebuild
+        shell: bash
+        run: |
+          set -euo pipefail
+          # A no-op build must see an up-to-date tree, then one changed
+          # translation unit must rebuild and relink, not the whole tree.
+          meson compile -C build/ci
+          touch xmms/main.c
+          meson compile -C build/ci
+
+      - name: Smoke suite
+        shell: bash
+        run: |
+          set -euo pipefail
+          xvfb-run --auto-servernum meson test -C build/ci \
+            --suite smoke --print-errorlogs

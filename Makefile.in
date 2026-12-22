@@ -1175,7 +1175,7 @@ uninstall-man: uninstall-man1
 
 .PHONY: $(RECURSIVE_TARGETS) CTAGS GTAGS all all-am am--refresh check \
 	check-am check-local clean clean-generic clean-libtool clean-local clean-recursive \
-	ctags ctags-recursive check-snap deb gate-local lint run test-local dist dist-all dist-bzip2 dist-gzip \
+	ctags ctags-recursive build check-snap deb gate-local lint run test-local dist dist-all dist-bzip2 dist-gzip \
 	dist-shar dist-tarZ dist-zip dist-verify distcheck distclean \
 	distclean-generic distclean-hdr distclean-libtool \
 	distclean-recursive distclean-tags distcleancheck distdir \
