@@ -448,6 +448,7 @@ EXTRA_DIST = \
 	tests/test-dev-scheduler.sh \
 	tests/test-diagnostics.sh \
 	tests/test-verification-gates.sh \
+	tests/test-dual-ci.sh \
 	tests/fixture-audio-flags.c \
 	tests/test-file-length-guard.sh \
 	tests/test-frame-timings-filter.h \
@@ -537,12 +538,14 @@ EXTRA_DIST = \
 	tools/check-file-length.py \
 	tools/check-test-inventory.py \
 	tools/check-warning-policy.py \
+	tools/ci-steps.sh \
 	tools/compare-audio-flags.py \
 	tools/coverage-report.py \
 	tools/file-length-baseline.txt \
 	tools/lsan-suppressions.txt \
 	tools/dev-bounds.sh \
 	tools/dev-build.sh \
+	tools/dev-ci.sh \
 	tools/dev-container.sh \
 	tools/dev-doctor.sh \
 	tools/dev-just.sh \

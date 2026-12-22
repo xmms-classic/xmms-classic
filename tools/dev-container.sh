@@ -10,14 +10,19 @@
 #       Compilation reuses the per-worktree cache for focused runs only.
 #
 #   dev-container.sh gate                    make gate-local
-#       The full CI gate (configure, build, check, lint, offline archive
-#       verification) in clean containers, one per step, nothing carried
-#       across invocations.
+#       The pinned-distro half of the required verification (configure,
+#       build, check, lint, offline archive verification) in clean
+#       containers, one per step, nothing carried across invocations.
+#       The steps are the shared tools/ci-steps.sh commands that
+#       release-gates.yml and `just ci` run; the Meson half of the dual
+#       build runs natively through `just ci` because the pinned image
+#       only gains Meson on its next deliberate rebuild (ci/Dockerfile).
 #
 # Container discipline: --init --rm --network=none as CI does; sources are
 # snapshotted per run, including uncommitted edits and deletions, excluding
 # build products, Git metadata and secrets; every run gets its own Xvfb
-# display, session bus, HOME, runtime dir and TMPDIR; no audio devices and
+# display, HOME, runtime dir and TMPDIR and focused runs their own session
+# bus; no audio devices and
 # no ALSA null override, matching CI device isolation; runtime state stays
 # out of the build cache; failure logs are kept per worktree and run;
 # disposable state is removed on exit.
@@ -277,7 +282,7 @@ cmd_test_local()
 	cat > "$run_dir/container.env" <<EOF
 TARGETS=$targets
 TEST_EXEC_SECS=$XMMS_TEST_EXEC_SECS
-FOCUSED_BUILD_JOBS=$XMMS_FOCUSED_BUILD_JOBS
+XMMS_CI_JOBS=$XMMS_FOCUSED_BUILD_JOBS
 EOF
 
 	# Host-side interrupted stamp: removed only when the build inside
@@ -303,16 +308,11 @@ EOF
 
 	focus_script=$(cat <<'EOF'
 cd /src
-# CI refreshes the tracked generated files so autotools never tries to
-# regenerate them in the offline container (release-gates.yml does the
-# same before ./configure).
-touch aclocal.m4 configure config.h.in Makefile.in xmms/i18n.h.in \
-	libxmms/aclocal.m4 libxmms/configure libxmms/config.h.in \
-	libxmms/Makefile.in
-if [ ! -e config.status ] || [ -n "$(find configure Makefile.in config.h.in -newer config.status -print -quit 2>/dev/null)" ]; then
-	./configure || exit 1
-fi
-make -j"$FOCUSED_BUILD_JOBS" || exit 1
+# Shared steps (tools/ci-steps.sh): refresh the tracked generated files
+# and configure so autotools never regenerates them offline, then build
+# with the focused job cap passed in container.env.
+sh tools/ci-steps.sh autotools-configure || exit 1
+sh tools/ci-steps.sh autotools-build || exit 1
 # Binary test targets are not part of the recursive build; script-backed
 # ones run through their make target later. Build only the binaries here
 # so the make target never runs a script outside its own bound.
@@ -387,22 +387,19 @@ cmd_gate()
 		echo "$left"
 	}
 
-	# CI's step sequence, one clean container per step (release-gates.yml).
-	# The touch list refreshes tracked generated files so autotools never
-	# tries to regenerate them in the offline container.
-	touch_step='touch aclocal.m4 configure config.h.in Makefile.in xmms/i18n.h.in \
-		libxmms/aclocal.m4 libxmms/configure libxmms/config.h.in \
-		libxmms/Makefile.in'
-	configure_step="$touch_step"' && ./configure'
-	build_step='make -j"$CONTAINER_BUILD_JOBS"'
-	check_step='dbus-run-session -- xvfb-run --auto-servernum make check'
-	lint_step='make lint'
+	# CI's step sequence, one clean container per step: the shared
+	# commands release-gates.yml and `just ci` run (tools/ci-steps.sh),
+	# so the pinned-distro gate and CI cannot drift apart.
+	configure_step='sh tools/ci-steps.sh autotools-configure'
+	build_step='sh tools/ci-steps.sh autotools-build'
+	check_step='sh tools/ci-steps.sh autotools-check'
+	lint_step='sh tools/ci-steps.sh autotools-lint'
 	archive_step='sh tools/source-archive.sh'
 
 	# The gate's container build jobs are capped by the approved host
 	# limit, same as a focused run (the quota comes from podman_run).
 	cat > "$run_dir/container.env" <<EOF
-CONTAINER_BUILD_JOBS=$XMMS_CONTAINER_MAX_JOBS
+XMMS_CI_JOBS=$XMMS_CONTAINER_MAX_JOBS
 EOF
 
 	# One gated step: hold the shared background container slot only for
