@@ -35,6 +35,7 @@ EXTRA_DIST = \
 	docs/architecture/skins.md \
 	docs/architecture/vis-client-abi.md \
 	docs/build-baseline.md \
+	docs/dev-profiles.md \
 	docs/history/unpublished-fork-drafts.md \
 	docs/measurements/build-baseline.json \
 	docs/images/README.md \
@@ -85,6 +86,7 @@ EXTRA_DIST = \
 	site/index.html \
 	snap/snapcraft.yaml \
 	tests/Makefile \
+	tests/meson.build \
 	tests/fixture-input-plugin.c \
 	tests/fixture-output-plugin.c \
 	tests/test-app-icon.c \

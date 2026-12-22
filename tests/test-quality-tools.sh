@@ -124,6 +124,8 @@ require_text Justfile 'tools/run-quality.py' \
 require_text Makefile.am '.clang-format' 'distributes .clang-format'
 require_text Makefile.am '.clang-tidy' 'distributes .clang-tidy'
 require_text Makefile.am 'meson.format' 'distributes meson.format'
+require_text Makefile.am 'docs/dev-profiles.md' 'distributes the quality guide'
+require_text Makefile.am 'tests/meson.build' 'distributes the Meson test list'
 require_text Makefile.am 'tools/run-quality.py' 'distributes the quality helper'
 require_text Makefile.am 'tests/test-quality-tools.sh' \
 	'distributes the quality contract test'
@@ -133,6 +135,10 @@ require_text Makefile.in '.clang-tidy' \
 	'ships .clang-tidy in the generated distribution list'
 require_text Makefile.in 'meson.format' \
 	'ships meson.format in the generated distribution list'
+require_text Makefile.in 'docs/dev-profiles.md' \
+	'ships the quality guide in the generated distribution list'
+require_text Makefile.in 'tests/meson.build' \
+	'ships the Meson test list in the generated distribution list'
 require_text Makefile.in 'tools/run-quality.py' \
 	'ships the quality helper in the generated distribution list'
 require_text Makefile.in 'tests/test-quality-tools.sh' \
