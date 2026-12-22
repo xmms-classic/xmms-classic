@@ -203,6 +203,7 @@ EXTRA_DIST = \
 	tests/test-jtf-search.c \
 	tests/test-util-header.c \
 	tests/test-xmms-paths.c \
+	tests/test-xmms-paths-portable.c \
 	tests/test-xentry.c \
 	tests/fixture-vis-client-invalid.c \
 	tests/fixture-vis-client-nosym.c \

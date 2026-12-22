@@ -594,6 +594,20 @@ test(
 )
 
 exe = executable(
+  'test-xmms-paths-portable',
+  files('test-xmms-paths-portable.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args,
+  install: false,
+)
+test(
+  'test-xmms-paths-portable', test_runner,
+  args: ['--', tests_build_dir / 'test-xmms-paths-portable'],
+  env: test_env, workdir: tests_build_dir, suite: ['unit'], depends: [exe], timeout: test_timeout,
+)
+
+exe = executable(
   'test-output-core',
   files(
     'test-output-core.c',

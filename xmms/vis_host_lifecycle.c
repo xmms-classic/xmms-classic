@@ -20,6 +20,7 @@
 #include <unistd.h>
 
 #include "libxmms/configfile.h"
+#include "libxmms/xmms_paths.h"
 #include "vis_host_plugins.h"
 
 #ifndef XMMS_VIS_BUILD_PATH
@@ -88,35 +89,9 @@ static void child_free(VisHostChild *child)
 	g_free(child);
 }
 
-/* Resolve the host binary the way the core resolves the auxiliary
- * binaries it launches: next to the core executable, then the build
- * tree, then PATH. */
 static gchar *resolve_host_binary(void)
 {
-	gchar *executable;
-	gchar *candidate;
-
-	executable = g_file_read_link("/proc/self/exe", NULL);
-	if (executable)
-	{
-		gchar *directory = g_path_get_dirname(executable);
-
-		candidate = g_build_filename(directory, "xmms-vis", NULL);
-		g_free(executable);
-		g_free(directory);
-		if (g_file_test(candidate, G_FILE_TEST_IS_EXECUTABLE))
-			return candidate;
-		g_free(candidate);
-	}
-
-#ifdef XMMS_VIS_BUILD_PATH
-	candidate = g_strdup(XMMS_VIS_BUILD_PATH);
-	if (g_file_test(candidate, G_FILE_TEST_IS_EXECUTABLE))
-		return candidate;
-	g_free(candidate);
-#endif
-
-	return g_find_program_in_path("xmms-vis");
+	return xmms_resolve_helper("xmms-vis", XMMS_VIS_BUILD_PATH);
 }
 
 static gchar *stringify_enabled(void)

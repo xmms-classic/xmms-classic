@@ -44,6 +44,9 @@ option('one-plugin-dir', type: 'boolean', value: false,
 option('user-plugin-dir', type: 'boolean', value: true,
   description: 'Allow a per-user plugin directory')
 
+option('portable', type: 'boolean', value: false,
+  description: 'Resolve helpers, plugins and assets relative to the executable')
+
 option('cdda-device', type: 'string', value: '',
   description: 'Default CD audio device path')
 

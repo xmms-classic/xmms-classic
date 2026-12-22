@@ -784,6 +784,7 @@ LIBOBJS
 xmmsdir
 subdirs
 PLUGIN_LDFLAGS
+XMMS_PORTABLE_RPATH
 XMMS_DEFINES
 pluginsubs
 VISUALIZATION_PLUGIN_DIR
@@ -989,6 +990,7 @@ ac_user_opts='
 enable_option_checking
 enable_one_plugin_dir
 enable_user_plugin_dir
+enable_portable
 enable_gtk_mcp
 with_gtk_mcp_prefix
 with_cdda_device
@@ -1687,6 +1689,7 @@ Optional Features:
   --enable-FEATURE[=ARG]  include FEATURE [ARG=yes]
   --enable-one-plugin-dir  use a single plugin dir default=no
   --disable-user-plugin-dir disable per-user plugin dir
+  --enable-portable        resolve helpers, plugins and assets relative to the executable default=no
   --enable-gtk-mcp        build the gtk-mcp debug agent default=no
   --disable-dependency-tracking  speeds up one-time build
   --enable-dependency-tracking   do not reject slow dependency extractors
@@ -4079,6 +4082,16 @@ then :
   enableval=$enable_user_plugin_dir;
 else case e in #(
   e) enable_user_plugin_dir="yes" ;;
+esac
+fi
+
+
+# Check whether --enable-portable was given.
+if test ${enable_portable+y}
+then :
+  enableval=$enable_portable;
+else case e in #(
+  e) enable_portable="no" ;;
 esac
 fi
 
@@ -6895,7 +6908,7 @@ ia64-*-hpux*)
   ;;
 *-*-irix6*)
   # Find out which ABI we are using.
-  echo '#line 6898 "configure"' > conftest.$ac_ext
+  echo '#line 6911 "configure"' > conftest.$ac_ext
   if { { eval echo "\"\$as_me\":${as_lineno-$LINENO}: \"$ac_compile\""; } >&5
   (eval $ac_compile) 2>&5
   ac_status=$?
@@ -8837,11 +8850,11 @@ else case e in #(
    -e 's:.*FLAGS}\{0,1\} :&$lt_compiler_flag :; t' \
    -e 's: [^ ]*conftest\.: $lt_compiler_flag&:; t' \
    -e 's:$: $lt_compiler_flag:'`
-   (eval echo "\"\$as_me:8840: $lt_compile\"" >&5)
+   (eval echo "\"\$as_me:8853: $lt_compile\"" >&5)
    (eval "$lt_compile" 2>conftest.err)
    ac_status=$?
    cat conftest.err >&5
-   echo "$as_me:8844: \$? = $ac_status" >&5
+   echo "$as_me:8857: \$? = $ac_status" >&5
    if (exit $ac_status) && test -s "$ac_outfile"; then
      # The compiler can only warn and ignore the option if not recognized
      # So say no if there are warnings other than the usual output.
@@ -9107,11 +9120,11 @@ else case e in #(
    -e 's:.*FLAGS}\{0,1\} :&$lt_compiler_flag :; t' \
    -e 's: [^ ]*conftest\.: $lt_compiler_flag&:; t' \
    -e 's:$: $lt_compiler_flag:'`
-   (eval echo "\"\$as_me:9110: $lt_compile\"" >&5)
+   (eval echo "\"\$as_me:9123: $lt_compile\"" >&5)
    (eval "$lt_compile" 2>conftest.err)
    ac_status=$?
    cat conftest.err >&5
-   echo "$as_me:9114: \$? = $ac_status" >&5
+   echo "$as_me:9127: \$? = $ac_status" >&5
    if (exit $ac_status) && test -s "$ac_outfile"; then
      # The compiler can only warn and ignore the option if not recognized
      # So say no if there are warnings other than the usual output.
@@ -9215,11 +9228,11 @@ else case e in #(
    -e 's:.*FLAGS}\{0,1\} :&$lt_compiler_flag :; t' \
    -e 's: [^ ]*conftest\.: $lt_compiler_flag&:; t' \
    -e 's:$: $lt_compiler_flag:'`
-   (eval echo "\"\$as_me:9218: $lt_compile\"" >&5)
+   (eval echo "\"\$as_me:9231: $lt_compile\"" >&5)
    (eval "$lt_compile" 2>out/conftest.err)
    ac_status=$?
    cat out/conftest.err >&5
-   echo "$as_me:9222: \$? = $ac_status" >&5
+   echo "$as_me:9235: \$? = $ac_status" >&5
    if (exit $ac_status) && test -s out/conftest2.$ac_objext
    then
      # The compiler can only warn and ignore the option if not recognized
@@ -11225,7 +11238,7 @@ else
   lt_dlunknown=0; lt_dlno_uscore=1; lt_dlneed_uscore=2
   lt_status=$lt_dlunknown
   cat > conftest.$ac_ext <<EOF
-#line 11228 "configure"
+#line 11241 "configure"
 #include "confdefs.h"
 
 #if HAVE_DLFCN_H
@@ -11327,7 +11340,7 @@ else
   lt_dlunknown=0; lt_dlno_uscore=1; lt_dlneed_uscore=2
   lt_status=$lt_dlunknown
   cat > conftest.$ac_ext <<EOF
-#line 11330 "configure"
+#line 11343 "configure"
 #include "confdefs.h"
 
 #if HAVE_DLFCN_H
@@ -13618,11 +13631,11 @@ else case e in #(
    -e 's:.*FLAGS}\{0,1\} :&$lt_compiler_flag :; t' \
    -e 's: [^ ]*conftest\.: $lt_compiler_flag&:; t' \
    -e 's:$: $lt_compiler_flag:'`
-   (eval echo "\"\$as_me:13621: $lt_compile\"" >&5)
+   (eval echo "\"\$as_me:13634: $lt_compile\"" >&5)
    (eval "$lt_compile" 2>conftest.err)
    ac_status=$?
    cat conftest.err >&5
-   echo "$as_me:13625: \$? = $ac_status" >&5
+   echo "$as_me:13638: \$? = $ac_status" >&5
    if (exit $ac_status) && test -s "$ac_outfile"; then
      # The compiler can only warn and ignore the option if not recognized
      # So say no if there are warnings other than the usual output.
@@ -13726,11 +13739,11 @@ else case e in #(
    -e 's:.*FLAGS}\{0,1\} :&$lt_compiler_flag :; t' \
    -e 's: [^ ]*conftest\.: $lt_compiler_flag&:; t' \
    -e 's:$: $lt_compiler_flag:'`
-   (eval echo "\"\$as_me:13729: $lt_compile\"" >&5)
+   (eval echo "\"\$as_me:13742: $lt_compile\"" >&5)
    (eval "$lt_compile" 2>out/conftest.err)
    ac_status=$?
    cat out/conftest.err >&5
-   echo "$as_me:13733: \$? = $ac_status" >&5
+   echo "$as_me:13746: \$? = $ac_status" >&5
    if (exit $ac_status) && test -s out/conftest2.$ac_objext
    then
      # The compiler can only warn and ignore the option if not recognized
@@ -15289,11 +15302,11 @@ else case e in #(
    -e 's:.*FLAGS}\{0,1\} :&$lt_compiler_flag :; t' \
    -e 's: [^ ]*conftest\.: $lt_compiler_flag&:; t' \
    -e 's:$: $lt_compiler_flag:'`
-   (eval echo "\"\$as_me:15292: $lt_compile\"" >&5)
+   (eval echo "\"\$as_me:15305: $lt_compile\"" >&5)
    (eval "$lt_compile" 2>conftest.err)
    ac_status=$?
    cat conftest.err >&5
-   echo "$as_me:15296: \$? = $ac_status" >&5
+   echo "$as_me:15309: \$? = $ac_status" >&5
    if (exit $ac_status) && test -s "$ac_outfile"; then
      # The compiler can only warn and ignore the option if not recognized
      # So say no if there are warnings other than the usual output.
@@ -15397,11 +15410,11 @@ else case e in #(
    -e 's:.*FLAGS}\{0,1\} :&$lt_compiler_flag :; t' \
    -e 's: [^ ]*conftest\.: $lt_compiler_flag&:; t' \
    -e 's:$: $lt_compiler_flag:'`
-   (eval echo "\"\$as_me:15400: $lt_compile\"" >&5)
+   (eval echo "\"\$as_me:15413: $lt_compile\"" >&5)
    (eval "$lt_compile" 2>out/conftest.err)
    ac_status=$?
    cat out/conftest.err >&5
-   echo "$as_me:15404: \$? = $ac_status" >&5
+   echo "$as_me:15417: \$? = $ac_status" >&5
    if (exit $ac_status) && test -s out/conftest2.$ac_objext
    then
      # The compiler can only warn and ignore the option if not recognized
@@ -17546,11 +17559,11 @@ else case e in #(
    -e 's:.*FLAGS}\{0,1\} :&$lt_compiler_flag :; t' \
    -e 's: [^ ]*conftest\.: $lt_compiler_flag&:; t' \
    -e 's:$: $lt_compiler_flag:'`
-   (eval echo "\"\$as_me:17549: $lt_compile\"" >&5)
+   (eval echo "\"\$as_me:17562: $lt_compile\"" >&5)
    (eval "$lt_compile" 2>conftest.err)
    ac_status=$?
    cat conftest.err >&5
-   echo "$as_me:17553: \$? = $ac_status" >&5
+   echo "$as_me:17566: \$? = $ac_status" >&5
    if (exit $ac_status) && test -s "$ac_outfile"; then
      # The compiler can only warn and ignore the option if not recognized
      # So say no if there are warnings other than the usual output.
@@ -17816,11 +17829,11 @@ else case e in #(
    -e 's:.*FLAGS}\{0,1\} :&$lt_compiler_flag :; t' \
    -e 's: [^ ]*conftest\.: $lt_compiler_flag&:; t' \
    -e 's:$: $lt_compiler_flag:'`
-   (eval echo "\"\$as_me:17819: $lt_compile\"" >&5)
+   (eval echo "\"\$as_me:17832: $lt_compile\"" >&5)
    (eval "$lt_compile" 2>conftest.err)
    ac_status=$?
    cat conftest.err >&5
-   echo "$as_me:17823: \$? = $ac_status" >&5
+   echo "$as_me:17836: \$? = $ac_status" >&5
    if (exit $ac_status) && test -s "$ac_outfile"; then
      # The compiler can only warn and ignore the option if not recognized
      # So say no if there are warnings other than the usual output.
@@ -17924,11 +17937,11 @@ else case e in #(
    -e 's:.*FLAGS}\{0,1\} :&$lt_compiler_flag :; t' \
    -e 's: [^ ]*conftest\.: $lt_compiler_flag&:; t' \
    -e 's:$: $lt_compiler_flag:'`
-   (eval echo "\"\$as_me:17927: $lt_compile\"" >&5)
+   (eval echo "\"\$as_me:17940: $lt_compile\"" >&5)
    (eval "$lt_compile" 2>out/conftest.err)
    ac_status=$?
    cat out/conftest.err >&5
-   echo "$as_me:17931: \$? = $ac_status" >&5
+   echo "$as_me:17944: \$? = $ac_status" >&5
    if (exit $ac_status) && test -s out/conftest2.$ac_objext
    then
      # The compiler can only warn and ignore the option if not recognized
@@ -27873,13 +27886,75 @@ fi
 
 
 
-XMMS_DEFINES="$CFLAGS -DDATA_DIR=\\\"$datadir/xmms\\\" -DPLUGIN_DIR=\\\"$plugindir\\\" -DBUILD_PLUGIN_DIR=\\\"$BUILD_PLUGIN_DIR\\\" -DDEV_PLUGIN_DIR=\\\"$DEV_PLUGIN_DIR\\\" -DXMMS_SOURCE_DIR=\\\"$SOURCE_DIR\\\" -DPLUGINSUBS=$pluginsubs -DLOCALEDIR=\\\"$localedir\\\""
+XMMS_DEFINES="$CFLAGS -DBINDIR=\\\"$bindir\\\" -DDATA_DIR=\\\"$datadir/xmms\\\" -DPLUGIN_DIR=\\\"$plugindir\\\" -DBUILD_PLUGIN_DIR=\\\"$BUILD_PLUGIN_DIR\\\" -DDEV_PLUGIN_DIR=\\\"$DEV_PLUGIN_DIR\\\" -DXMMS_SOURCE_DIR=\\\"$SOURCE_DIR\\\" -DPLUGINSUBS=$pluginsubs -DLOCALEDIR=\\\"$localedir\\\""
+XMMS_PORTABLE_RPATH=""
+if test "x$enable_portable" = "xyes"; then
+	XMMS_DEFINES="$XMMS_DEFINES -DXMMS_PORTABLE"
+	xmms_expand_dir() {
+		xmms_expanded=$1
+		xmms_previous=
+		xmms_saved_prefix=$prefix
+		xmms_saved_exec_prefix=$exec_prefix
+		if test "x$prefix" = "xNONE"; then
+			prefix=$ac_default_prefix
+		fi
+		if test "x$exec_prefix" = "xNONE"; then
+			exec_prefix=$prefix
+		fi
+		while test "x$xmms_expanded" != "x$xmms_previous"; do
+			xmms_previous=$xmms_expanded
+			eval "xmms_expanded=\"$xmms_expanded\""
+		done
+		prefix=$xmms_saved_prefix
+		exec_prefix=$xmms_saved_exec_prefix
+		printf '%s\n' "$xmms_expanded"
+	}
+	xmms_relative_path() {
+		xmms_from=${1#/}
+		xmms_to=${2#/}
+		xmms_relative=
+		while test -n "$xmms_from" && test -n "$xmms_to"; do
+			xmms_from_part=${xmms_from%%/*}
+			xmms_to_part=${xmms_to%%/*}
+			if test "x$xmms_from_part" != "x$xmms_to_part"; then
+				break
+			fi
+			if test "x$xmms_from_part" = "x$xmms_from"; then
+				xmms_from=
+			else
+				xmms_from=${xmms_from#*/}
+			fi
+			if test "x$xmms_to_part" = "x$xmms_to"; then
+				xmms_to=
+			else
+				xmms_to=${xmms_to#*/}
+			fi
+		done
+		while test -n "$xmms_from"; do
+			xmms_relative="${xmms_relative}../"
+			if test "x${xmms_from%%/*}" = "x$xmms_from"; then
+				xmms_from=
+			else
+				xmms_from=${xmms_from#*/}
+			fi
+		done
+		xmms_relative="${xmms_relative}${xmms_to}"
+		xmms_relative=${xmms_relative%/}
+		test -n "$xmms_relative" || xmms_relative=.
+		printf '%s\n' "$xmms_relative"
+	}
+	xmms_bindir_abs=`xmms_expand_dir "$bindir"`
+	xmms_libdir_abs=`xmms_expand_dir "$libdir"`
+	xmms_libdir_relative=`xmms_relative_path "$xmms_bindir_abs" "$xmms_libdir_abs"`
+	XMMS_PORTABLE_RPATH="-Wl,-rpath,'\$\$ORIGIN/$xmms_libdir_relative'"
+fi
 
 if test "x$enable_user_plugin_dir" = "xno"; then
 
 printf '%s\n' "#define DISABLE_USER_PLUGIN_DIR /**/" >>confdefs.h
 
 fi
+
 
 
 
@@ -29642,6 +29717,7 @@ echo "  Wayland EGL in vis client:  $have_wayland_client"
 echo "  Pthread flag:               $PTHREAD_LIBS"
 echo "  Use one plugin dir:         $enable_one_plugin_dir"
 echo "  Allow user plugin dir:      $enable_user_plugin_dir"
+echo "  Portable resources:         $enable_portable"
 echo ""
 
 echo ""

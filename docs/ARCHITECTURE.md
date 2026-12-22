@@ -470,6 +470,12 @@ startup; effects, Vis, and General plugins activate through persisted enable
 lists. Discovery, enable/disable, and the full vtable contracts are in
 [plugin-system.md](architecture/plugin-system.md).
 
+Portable builds (`--enable-portable` in Autotools, `-Dportable=true` in Meson)
+resolve plugins, data and translations relative to the running executable
+using the configured `bindir` layout, skip build-tree and source-tree
+fallbacks, and keep the explicit `XMMS_*_DIR`, user-directory and skin/font
+overrides ahead of the relocatable defaults.
+
 A plugin is built against the installed headers with `xmms-config` (and the
 `xmms.m4` Autoconf macro). It receives core callbacks through fields the loader
 fills in, so it does not link against the `xmms-classic` executable.

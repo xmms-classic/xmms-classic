@@ -1,5 +1,7 @@
 bin_PROGRAMS = xmms-vis
 
+xmms_vis_LDFLAGS = @XMMS_PORTABLE_RPATH@
+
 xmms_vis_LDADD = @GTK_LIBS@ $(top_builddir)/libxmms/libxmms.la \
 	$(top_builddir)/xmms/libgtktheme.a @LTLIBINTL@ -lgmodule-2.0 -lepoxy -lX11
 

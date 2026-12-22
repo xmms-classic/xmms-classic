@@ -198,6 +198,7 @@ xmms_classic = executable(
   link_with: [libxmms, bitmapfont, gtktheme],
   c_args: xmms_c_args,
   export_dynamic: true,
+  install_rpath: portable_install_rpath,
   link_args: mvec_link_args,
   install: true,
 )
