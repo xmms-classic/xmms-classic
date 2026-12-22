@@ -16,6 +16,7 @@ gchar *output_plugin_find_alsa(const gchar *output_plugin_dir)
 	const gchar *plugin_dir = XMMS_PLUGIN_DIR;
 	gchar *path;
 
+#ifndef XMMS_PORTABLE
 #ifdef DEV_PLUGIN_DIR
 	path = g_build_filename(XMMS_DEV_PLUGIN_DIR, "Output",
 				"libALSA.so", NULL);
@@ -33,6 +34,7 @@ gchar *output_plugin_find_alsa(const gchar *output_plugin_dir)
 		if (path)
 			return path;
 	}
+#endif
 #endif
 
 	path = g_build_filename(plugin_dir, output_plugin_dir, "libALSA.so", NULL);

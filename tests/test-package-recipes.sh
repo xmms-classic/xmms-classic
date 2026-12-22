@@ -654,6 +654,14 @@ require_text Makefile.in 'check-appimage:' \
 	'ships the generated check-appimage target'
 require_text Makefile.in 'APPIMAGE_OUTPUT_DIR' \
 	'ships the generated AppImage output directory variable'
+require_text meson_options.txt "option('portable'" \
+	'exposes the portable resource option in Meson'
+require_text meson.build '-DXMMS_PORTABLE' \
+	'defines portable resource lookup in Meson'
+require_text configure.in '--enable-portable' \
+	'exposes the portable resource option in Autotools'
+require_text configure.in 'XMMS_PORTABLE' \
+	'defines portable resource lookup in Autotools'
 require_text libxmms/Makefile.am 'xmms_paths.h' \
 	'distributes the runtime path override header'
 require_text libxmms/Makefile.in 'xmms_paths.h' \

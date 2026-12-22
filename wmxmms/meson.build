@@ -12,6 +12,7 @@ wmxmms = executable(
   dependencies: [gtk_dep, glib_dep, x11_dep, xext_dep, m_dep],
   link_with: libxmms,
   c_args: ['-DHAVE_CONFIG_H'] + xmms_defines,
+  install_rpath: portable_install_rpath,
   install: true,
 )
 

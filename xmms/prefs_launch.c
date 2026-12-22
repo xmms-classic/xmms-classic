@@ -1,55 +1,17 @@
 #include "xmms.h"
 #include "control_backend.h"
 #include "prefs_launch.h"
+#include "libxmms/xmms_paths.h"
 
-#include <glib/gstdio.h>
 #include <signal.h>
 
-static gchar *executable_dir(void)
-{
-	gchar *executable;
-	gchar *directory;
-
-	executable = g_file_read_link("/proc/self/exe", NULL);
-	if (!executable)
-		return NULL;
-	directory = g_path_get_dirname(executable);
-	g_free(executable);
-	return directory;
-}
-
-static gboolean usable_program(const gchar *path)
-{
-	return path && g_file_test(path, G_FILE_TEST_IS_EXECUTABLE);
-}
+#ifndef XMMS_PREFS_BUILD_PATH
+#define XMMS_PREFS_BUILD_PATH NULL
+#endif
 
 static gchar *resolve_client(void)
 {
-	gchar *directory;
-	gchar *candidate;
-
-	directory = executable_dir();
-	if (directory)
-	{
-		candidate = g_build_filename(directory, "xmms-prefs", NULL);
-		if (usable_program(candidate))
-		{
-			g_free(directory);
-			return candidate;
-		}
-		g_free(candidate);
-		g_free(directory);
-	}
-
-#ifdef XMMS_PREFS_BUILD_PATH
-	candidate = g_strdup(XMMS_PREFS_BUILD_PATH);
-	if (usable_program(candidate))
-		return candidate;
-	g_free(candidate);
-#endif
-
-	candidate = g_find_program_in_path("xmms-prefs");
-	return usable_program(candidate) ? candidate : NULL;
+	return xmms_resolve_helper("xmms-prefs", XMMS_PREFS_BUILD_PATH);
 }
 
 gboolean prefs_client_registered(void)

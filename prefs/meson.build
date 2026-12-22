@@ -20,5 +20,6 @@ xmms_prefs = executable(
   dependencies: [gtk_dep, glib_dep, m_dep, zlib_dep],
   link_with: [libxmms, bitmapfont, gtktheme],
   c_args: ['-DHAVE_CONFIG_H'] + xmms_defines,
+  install_rpath: portable_install_rpath,
   install: true,
 )

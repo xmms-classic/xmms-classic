@@ -1474,10 +1474,24 @@
       "policy": "required",
       "required_cases": [
         "/paths/fallbacks",
+        "/paths/helper-build-path",
         "/paths/overrides",
+        "/paths/portable-relative",
         "/paths/spaces-and-unicode",
         "/paths/user-dir",
         "/paths/vis-plugin-assets"
+      ]
+    },
+    "test-xmms-paths-portable": {
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/paths/portable-defaults",
+        "/paths/portable-helpers",
+        "/paths/portable-overrides",
+        "/paths/portable-vis-assets"
       ]
     }
   }
