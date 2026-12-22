@@ -117,7 +117,7 @@ require_text tools/dev-just.sh 'LD_LIBRARY_PATH' \
 	'sets the gtk-mcp runtime library path for run-mcp'
 require_text tools/dev-just.sh 'nothing was installed' \
 	'reports missing gtk-mcp without installing anything'
-require_text tools/dev-meson.sh 'debug release debugoptimized asan ubsan coverage ci' \
+require_text tools/dev-meson.sh 'debug release debugoptimized asan ubsan tsan coverage ci' \
 	'supports the documented Meson build profiles'
 require_text tools/dev-meson.sh 'CCACHE_BASEDIR' \
 	'sets the shared ccache basedir'

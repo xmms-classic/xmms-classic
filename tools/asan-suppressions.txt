@@ -1,0 +1,6 @@
+# Reviewed AddressSanitizer suppressions for `just asan`.
+# Passed through ASAN_OPTIONS=suppressions=...; leak suppressions live in
+# tools/lsan-suppressions.txt because libasan and liblsan parse separate
+# suppression types. Keep entries narrow (a reviewed interceptor, function,
+# library, ODR or alloc/dealloc mismatch) and explain each active entry.
+# No baseline suppressions are active for the bounded smoke suite.

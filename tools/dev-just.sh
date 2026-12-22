@@ -33,6 +33,11 @@ export XMMS_REPO_ROOT="$root"
 # shellcheck disable=SC1090
 . "$here/dev-meson.sh"
 
+# Compiled smoke tests used by the bounded sanitizer and Valgrind diagnostics.
+diagnostic_smoke_tests='test-xentry test-util-header test-xmms-paths
+	test-charset-repair test-ctrlproto test-ctrlsocket-address test-text-filter
+	test-jtf-search test-eq-state test-vis-frame'
+
 wt_locked=
 
 release_worktree_lock()
@@ -307,6 +312,27 @@ cmd_distclean()
 	fi
 }
 
+run_built_profile_tests()
+{
+	_rbt_profile=$1
+	_rbt_label=$2
+	shift 2
+	_rbt_log=$(make_unique_log_path test "$_rbt_profile") || exit 1
+	_rbt_op="meson test ($_rbt_label, profile: $_rbt_profile)"
+	if bounded_log "$XMMS_FOCUSED_RUN_SECS" "$_rbt_op" "$_rbt_log" \
+		meson test -C "$root/build/$_rbt_profile" --no-rebuild \
+		--print-errorlogs "$@"; then
+		cat "$_rbt_log"
+		echo "dev-just: $_rbt_op passed (log: $_rbt_log)"
+	else
+		_rbt_rc=$?
+		cat "$_rbt_log" >&2
+		report_operation_failure "$_rbt_op" "$_rbt_log" "$_rbt_rc" \
+			"$XMMS_FOCUSED_RUN_SECS"
+		exit 1
+	fi
+}
+
 run_profile_tests()
 {
 	_rpt_profile=$1
@@ -317,20 +343,7 @@ run_profile_tests()
 		shift
 	fi
 	build_profile_for_launch "$_rpt_profile" "$_rpt_owner"
-	_rpt_log=$(make_unique_log_path test "$_rpt_profile") || exit 1
-	_rpt_op="meson test ($_rpt_label, profile: $_rpt_profile)"
-	if bounded_log "$XMMS_FOCUSED_RUN_SECS" "$_rpt_op" "$_rpt_log" \
-		meson test -C "$root/build/$_rpt_profile" --no-rebuild \
-		--print-errorlogs "$@"; then
-		cat "$_rpt_log"
-		echo "dev-just: $_rpt_op passed (log: $_rpt_log)"
-	else
-		_rpt_rc=$?
-		cat "$_rpt_log" >&2
-		report_operation_failure "$_rpt_op" "$_rpt_log" "$_rpt_rc" \
-			"$XMMS_FOCUSED_RUN_SECS"
-		exit 1
-	fi
+	run_built_profile_tests "$_rpt_profile" "$_rpt_label" "$@"
 }
 
 cmd_test()
@@ -381,6 +394,230 @@ cmd_smoke()
 	dev_meson_require_profile "$_profile" || exit 2
 	run_profile_tests "$_profile" 'just-smoke' \
 		'smoke suite' --suite smoke
+}
+
+build_profile_targets()
+{
+	_bpt_profile=$1
+	_bpt_owner_prefix=$2
+	shift 2
+	prepare_worktree_profile
+	dev_meson_check_normal_profile "$_bpt_profile" || exit $?
+	_bpt_owner="$_bpt_owner_prefix:$id:$_bpt_profile"
+	trap release_build_state EXIT
+	trap 'exit 130' INT
+	trap 'exit 143' TERM
+	built_log=$(make_log_path build "$_bpt_profile") || exit 1
+	acquire_worktree_state "$_bpt_owner" 1 || exit $?
+	dev_meson_configure_ccache "$root" "$_bpt_profile" || exit $?
+	_bpt_jobs=$(build_jobs)
+	_bpt_op="meson build ($_bpt_profile)"
+	if bounded_log "$XMMS_NATIVE_BUILD_SECS" "$_bpt_op" "$built_log" \
+		"$here/dev-meson.sh" build-targets "$_bpt_profile" "$_bpt_jobs" "$@"; then
+		sched_release native
+		release_worktree_lock
+	else
+		_bpt_rc=$?
+		sched_release native
+		release_worktree_lock
+		report_operation_failure "$_bpt_op" "$built_log" "$_bpt_rc" \
+			"$XMMS_NATIVE_BUILD_SECS"
+		exit 1
+	fi
+}
+
+diagnostic_validate_test_name()
+{
+	_dvtn_name=$1
+	case $_dvtn_name in
+		'' | */* | . | ..)
+			echo "dev-just: invalid test name '$_dvtn_name'" >&2
+			return 2
+			;;
+		*[!A-Za-z0-9._-]*)
+			echo "dev-just: invalid test name '$_dvtn_name'" >&2
+			return 2
+			;;
+	esac
+	if [ -f "$root/tests/$_dvtn_name.sh" ]; then
+		echo "dev-just: diagnostic recipes run compiled test executables; '$_dvtn_name' is shell-backed (tests/$_dvtn_name.sh)" >&2
+		return 2
+	fi
+	return 0
+}
+
+diagnostic_compiler()
+{
+	_dc_cc=${CC:-}
+	if [ -n "$_dc_cc" ]; then
+		# shellcheck disable=SC2086
+		set -- $_dc_cc
+		while [ "$#" -gt 0 ]; do
+			case $1 in
+				ccache) shift ;;
+				*)
+					printf '%s\n' "$1"
+					return 0
+					;;
+			esac
+		done
+	fi
+	dev_meson_detect_compiler
+}
+
+diagnostic_tsan_available()
+{
+	_dta_cc=$(diagnostic_compiler 2>/dev/null) || return 1
+	command -v "$_dta_cc" >/dev/null 2>&1 || return 1
+	_dta_dir=$(mktemp -d "${TMPDIR:-/tmp}/xmms-tsan-probe.XXXXXX") || return 1
+	cat >"$_dta_dir/probe.c" <<'PROBE'
+int main(void)
+{
+	return 0;
+}
+PROBE
+	if "$_dta_cc" -fsanitize=thread -o "$_dta_dir/probe" \
+		"$_dta_dir/probe.c" >/dev/null 2>&1 &&
+		"$_dta_dir/probe" >/dev/null 2>&1; then
+		rm -rf "$_dta_dir"
+		return 0
+	fi
+	rm -rf "$_dta_dir"
+	return 1
+}
+
+cmd_sanitizer()
+{
+	_san_profile=$1
+	shift
+	for _san_name in "$@"; do
+		diagnostic_validate_test_name "$_san_name" || exit $?
+	done
+	prepare_worktree_profile
+	if [ "$#" -gt 0 ]; then
+		build_profile_targets "$_san_profile" "just-$_san_profile" "$@"
+	else
+		# shellcheck disable=SC2086
+		build_profile_targets "$_san_profile" "just-$_san_profile" \
+			$diagnostic_smoke_tests
+	fi
+	case $_san_profile in
+		asan)
+			ASAN_OPTIONS="abort_on_error=1:detect_leaks=1:suppressions=$root/tools/asan-suppressions.txt"
+			LSAN_OPTIONS="suppressions=$root/tools/lsan-suppressions.txt:report_objects=0"
+			export ASAN_OPTIONS LSAN_OPTIONS
+			;;
+		ubsan)
+			UBSAN_OPTIONS="halt_on_error=1:print_stacktrace=1:suppressions=$root/tools/ubsan-suppressions.txt"
+			export UBSAN_OPTIONS
+			;;
+		tsan)
+			TSAN_OPTIONS="halt_on_error=1:second_deadlock_stack=1:suppressions=$root/tools/tsan-suppressions.txt"
+			export TSAN_OPTIONS
+			;;
+	esac
+	if [ "$#" -gt 0 ]; then
+		run_built_profile_tests "$_san_profile" "focused $_san_profile tests" "$@"
+	else
+		run_built_profile_tests "$_san_profile" "$_san_profile smoke suite" \
+			--suite smoke
+	fi
+}
+
+cmd_asan()
+{
+	cmd_sanitizer asan "$@"
+}
+
+cmd_ubsan()
+{
+	cmd_sanitizer ubsan "$@"
+}
+
+cmd_tsan()
+{
+	if ! diagnostic_tsan_available; then
+		echo "dev-just: skip tsan: the ThreadSanitizer runtime is unavailable or unsupported with the current C compiler; nothing was installed" >&2
+		exit 0
+	fi
+	cmd_sanitizer tsan "$@"
+}
+
+cmd_valgrind()
+{
+	for _vg_name in "$@"; do
+		diagnostic_validate_test_name "$_vg_name" || exit $?
+	done
+	_vg_bin=${XMMS_VALGRIND:-valgrind}
+	if ! command -v "$_vg_bin" >/dev/null 2>&1 ||
+		! "$_vg_bin" --version >/dev/null 2>&1; then
+		echo "dev-just: skip valgrind: valgrind is unavailable or unsupported (Ubuntu: sudo apt install valgrind); nothing was installed" >&2
+		exit 0
+	fi
+	prepare_worktree_profile
+	if [ "$#" -gt 0 ]; then
+		build_profile_targets debug just-valgrind "$@"
+	else
+		# shellcheck disable=SC2086
+		build_profile_targets debug just-valgrind $diagnostic_smoke_tests
+		# shellcheck disable=SC2086
+		set -- $diagnostic_smoke_tests
+	fi
+	_vg_log=$(make_unique_log_path valgrind '') || exit 1
+	_vg_op='valgrind memcheck (debug profile)'
+	if bounded_log "$XMMS_FOCUSED_RUN_SECS" "$_vg_op" "$_vg_log" \
+		"$here/run-valgrind.sh" "$root" debug "$XMMS_TEST_EXEC_SECS" "$@"; then
+		cat "$_vg_log"
+		echo "dev-just: $_vg_op passed (log: $_vg_log; per-test logs: build/valgrind)"
+	else
+		_vg_rc=$?
+		cat "$_vg_log" >&2
+		report_operation_failure "$_vg_op" "$_vg_log" "$_vg_rc" \
+			"$XMMS_FOCUSED_RUN_SECS"
+		exit 1
+	fi
+}
+
+cmd_coverage()
+{
+	for _cov_name in "$@"; do
+		diagnostic_validate_test_name "$_cov_name" || exit $?
+	done
+	if ! command -v gcovr >/dev/null 2>&1; then
+		echo "dev-just: coverage needs gcovr for HTML and machine-readable reports (Ubuntu: sudo apt install gcovr); nothing was installed" >&2
+		exit 127
+	fi
+	if ! command -v python3 >/dev/null 2>&1; then
+		echo "dev-just: coverage needs python3 for report generation; nothing was installed" >&2
+		exit 127
+	fi
+	prepare_worktree_profile
+	if [ "$#" -gt 0 ]; then
+		build_profile_targets coverage just-coverage "$@"
+	else
+		build_profile_targets coverage just-coverage
+	fi
+	find "$root/build/coverage" -name '*.gcda' -type f -delete 2>/dev/null || :
+	if [ "$#" -gt 0 ]; then
+		run_built_profile_tests coverage 'coverage focused tests' "$@"
+	else
+		run_built_profile_tests coverage 'coverage unit suite' --suite unit
+	fi
+	_cov_log=$(make_unique_log_path coverage '') || exit 1
+	_cov_op='coverage reports'
+	if bounded_log "$XMMS_FOCUSED_RUN_SECS" "$_cov_op" "$_cov_log" \
+		python3 "$here/coverage-report.py" --root "$root" \
+		--build-dir "$root/build/coverage" \
+		--output-dir "$root/build/coverage/reports" --gcovr gcovr; then
+		cat "$_cov_log"
+		echo "dev-just: coverage reports written under build/coverage/reports (log: $_cov_log)"
+	else
+		_cov_rc=$?
+		cat "$_cov_log" >&2
+		report_operation_failure "$_cov_op" "$_cov_log" "$_cov_rc" \
+			"$XMMS_FOCUSED_RUN_SECS"
+		exit 1
+	fi
 }
 
 cmd_bench_build()
@@ -760,6 +997,26 @@ case $command in
 	test) shift; cmd_test "$@" ;;
 	test-suite) shift; cmd_test_suite "$@" ;;
 	smoke) shift; cmd_smoke "$@" ;;
+	asan)
+		shift
+		cmd_asan "$@"
+		;;
+	ubsan)
+		shift
+		cmd_ubsan "$@"
+		;;
+	tsan)
+		shift
+		cmd_tsan "$@"
+		;;
+	valgrind)
+		shift
+		cmd_valgrind "$@"
+		;;
+	coverage)
+		shift
+		cmd_coverage "$@"
+		;;
 	bench-build) shift; cmd_bench_build "$@" ;;
 	debug) shift; cmd_debug "$@" ;;
 	debug-prefs) shift; cmd_debug_prefs "$@" ;;
@@ -769,7 +1026,7 @@ case $command in
 	setup-mcp) shift; cmd_setup_mcp "$@" ;;
 	run-mcp) shift; cmd_run_mcp "$@" ;;
 	*)
-		echo "usage: dev-just.sh doctor|setup|build|run|clean|distclean|test|test-suite|smoke|bench-build|debug|debug-prefs|debug-vis|debug-test|clangd|setup-mcp|run-mcp ..." >&2
+		echo "usage: dev-just.sh doctor|setup|build|run|clean|distclean|test|test-suite|smoke|asan|ubsan|tsan|valgrind|coverage|bench-build|debug|debug-prefs|debug-vis|debug-test|clangd|setup-mcp|run-mcp ..." >&2
 		exit 2
 		;;
 esac

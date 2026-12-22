@@ -547,6 +547,16 @@ summary(
 
 summary(
   {
+    'Sanitizers': get_option('b_sanitize') == '' ? 'none' : get_option(
+      'b_sanitize',
+    ),
+    'Coverage': get_option('b_coverage') ? 'enabled' : 'disabled',
+  },
+  section: 'Diagnostics',
+)
+
+summary(
+  {
     'GTK4': gtk_dep,
     'GLib': glib_dep,
     'GModule': gmodule_dep,

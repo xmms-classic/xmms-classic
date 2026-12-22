@@ -33,6 +33,11 @@ for XMMS Classic.
   stays whole-tree; clang-format, clang-tidy, ShellCheck, shfmt and Meson
   formatting check changed lines with pinned tool versions, actionlint checks
   workflows, and `just --fmt --check` checks the Justfile.
+- Isolated diagnostic profiles with `just asan`, `just ubsan`, `just tsan`,
+  `just valgrind`, and `just coverage`. Sanitizer and Valgrind runs use the
+  bounded smoke suite and narrow suppressions; coverage writes aggregate and
+  per-component HTML, XML, and JSON line and branch reports under
+  `build/coverage/reports/`. Normal profiles keep diagnostic flags off.
 
 ## [0.1.10] - 2026-12-21
 

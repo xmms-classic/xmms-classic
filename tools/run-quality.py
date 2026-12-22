@@ -23,7 +23,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_BASE = "origin/main"
-PROFILES = ("debug", "release", "debugoptimized", "asan", "ubsan", "coverage", "ci")
+PROFILES = ("debug", "release", "debugoptimized", "asan", "ubsan", "tsan", "coverage", "ci")
 EXCLUDED_PREFIXES = ("intl/", "build/", ".worktrees/", "graft/")
 
 

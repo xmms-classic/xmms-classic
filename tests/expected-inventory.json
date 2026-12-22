@@ -339,6 +339,13 @@
       ],
       "policy": "required"
     },
+    "test-diagnostics": {
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required"
+    },
     "test-disk-writer-naming": {
       "suites": [
         "audio",
