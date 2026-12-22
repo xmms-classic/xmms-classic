@@ -5,6 +5,8 @@ SUBDIRS = intl libxmms xmms Output Input Effect General Visualization wmxmms pre
 bin_SCRIPTS = xmms-config
 
 EXTRA_DIST = \
+	.clang-format \
+	.clang-tidy \
 	.editorconfig \
 	.gitattributes \
 	.gitignore \
@@ -33,14 +35,21 @@ EXTRA_DIST = \
 	docs/architecture/skins.md \
 	docs/architecture/vis-client-abi.md \
 	docs/build-baseline.md \
+	docs/dev-profiles.md \
+	docs/diagnostics.md \
 	docs/history/unpublished-fork-drafts.md \
 	docs/measurements/build-baseline.json \
+	docs/measurements/audio-flags.json \
+	docs/measurements/audio-flags.md \
+	docs/measurements/warning-policy.json \
 	docs/images/README.md \
 	docs/images/xmms.png \
 	docs/manual.md \
 	docs/releases.md \
 	docs/smoke-checklist.md \
 	docs/vis-host-plugins.md \
+	meson.build \
+	meson.format \
 	mkinstalldirs \
 	packaging/debian/control \
 	packaging/debian/xmms-classic.lintian-overrides \
@@ -82,6 +91,7 @@ EXTRA_DIST = \
 	site/index.html \
 	snap/snapcraft.yaml \
 	tests/Makefile \
+	tests/meson.build \
 	tests/fixture-input-plugin.c \
 	tests/fixture-output-plugin.c \
 	tests/test-app-icon.c \
@@ -141,6 +151,9 @@ EXTRA_DIST = \
 	tests/test-comment-guard.sh \
 	tests/test-dev-just.sh \
 	tests/test-dev-scheduler.sh \
+	tests/test-diagnostics.sh \
+	tests/test-verification-gates.sh \
+	tests/fixture-audio-flags.c \
 	tests/test-file-length-guard.sh \
 	tests/test-frame-timings-filter.h \
 	tests/test-intl-generated-sources.sh \
@@ -160,6 +173,7 @@ EXTRA_DIST = \
 	tests/test-bare-launch.sh \
 	tests/test-package-recipes.sh \
 	tests/test-plugin-linkage.sh \
+	tests/test-quality-tools.sh \
 	tests/test-hook-no-build.sh \
 	tests/test-pluginenum.c \
 	tests/test-playlist-font-scale.c \
@@ -221,6 +235,7 @@ EXTRA_DIST = \
 	tests/test-vis-keep-awake.c \
 	tests/vis-mock-service.c \
 	tests/vis-mock-service.h \
+	tools/asan-suppressions.txt \
 	tools/bench-build.py \
 	tools/build-appimage.sh \
 	tools/build-deb.sh \
@@ -234,7 +249,11 @@ EXTRA_DIST = \
 	tools/check-comment-ratio.py \
 	tools/check-file-length.py \
 	tools/check-test-inventory.py \
+	tools/check-warning-policy.py \
+	tools/compare-audio-flags.py \
+	tools/coverage-report.py \
 	tools/file-length-baseline.txt \
+	tools/lsan-suppressions.txt \
 	tools/dev-bounds.sh \
 	tools/dev-build.sh \
 	tools/dev-container.sh \
@@ -244,6 +263,11 @@ EXTRA_DIST = \
 	tools/dev-run.sh \
 	tools/dev-scheduler.sh \
 	tools/run-c-lint.sh \
+	tools/run-quality.py \
+	tools/run-valgrind.sh \
+	tools/tsan-suppressions.txt \
+	tools/ubsan-suppressions.txt \
+	tools/valgrind-suppressions.supp \
 	tools/worktree-profile.sh \
 	tools/extract-release-notes.sh \
 	tools/generate-app-icon.py \

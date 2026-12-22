@@ -29,12 +29,24 @@ commands above stay available during the migration.
 | --- | --- |
 | `just` / `just --list` | List commands. |
 | `just doctor` | Check Meson >= 1.3.2, Ninja, a C compiler, pkg-config and the required GTK4/GLib/GModule/epoxy/X11/Xext/zlib dependencies, and report optional ccache, debugger and clangd recommendations with Ubuntu install suggestions. Never installs anything; exits nonzero only when required items are missing. |
-| `just setup [profile]` | Configure `build/<profile>/` (`debug` default; also `release`, `debugoptimized`, `asan`, `ubsan`, `coverage`, `ci`). |
+| `just setup [profile]` | Configure `build/<profile>/` (`debug` default; also `release`, `debugoptimized`, `asan`, `ubsan`, `tsan`, `coverage`, `ci`). |
 | `just build [profile]` | Configure a missing profile, then build through the shared native slot, per-worktree lock, 10-minute bounds and profile logs. `XMMS_BUILD_JOBS` may lower the approved six-job cap. |
 | `just run [profile] [args...]` | Build, release the slot and lock, then launch `build/<profile>/xmms/xmms-classic` with the worktree's `XMMS_USER_DIR`/`TMPDIR` and `XMMS_SOCKET_ABSTRACT` cleared. |
 | `just test [test names...]` | Build the selected profile (`XMMS_PROFILE`, default `debug`) through the scheduler, then run focused Meson tests with `--no-rebuild` under bounds. With no names it runs the canonical `smoke` suite. |
 | `just test-suite <suite>` | Run one canonical Meson suite: `unit`, `integration`, `plugins`, `audio`, `ui`, `pixel`, `smoke`, `packaging`, or `portability`. Unknown suites are rejected. |
 | `just smoke` | Run the canonical ten-test smoke suite through the Meson test runner; GUI tests start their own Xvfb as needed. |
+| `just check` | Run the local verification gate in order: build `debug`, focused sanity tests, `just lint`, and the `smoke` suite. Compose existing recipes, fail fast, and print each step. |
+| `just deep-check` | Run the extended gate in order: ASan, UBSan, coverage, the controlled warning policy for available GCC/Clang compilers, TSan, and Valgrind; optional TSan/Valgrind skips exit zero honestly. |
+| `just warning-policy [args...]` | Build clean temporary profiles with `-Dwerror=true` for each available compiler and report the recorded warning flags; missing compilers are skipped without installing anything. |
+| `just asan [tests...]` | Build and run the compiled smoke tests (or named compiled tests) under AddressSanitizer/LeakSanitizer with bounded runtime options and narrow suppressions; fails on findings. |
+| `just ubsan [tests...]` | Build and run the same bounded set under UndefinedBehaviorSanitizer with `halt_on_error=1`; fails on findings. |
+| `just tsan [tests...]` | Probe and build ThreadSanitizer support, then run the bounded set; skips cleanly with an install-free message when the compiler or runtime is unsupported. |
+| `just valgrind [tests...]` | Build the debug profile's compiled smoke tests (or named tests) and run each under Valgrind memcheck with per-test logs under `build/valgrind/`; skips when Valgrind is unavailable. |
+| `just coverage [tests...]` | Build the `coverage` profile, run the canonical `unit` suite (or named compiled tests), and write HTML, Cobertura XML, gcovr JSON, and summary line/branch reports per component and aggregate under `build/coverage/reports/`. |
+| `just lint [--base REF\|--all]` | Run the mandatory Cppcheck baseline, changed-code clang-format and clang-tidy, and the available ShellCheck, shfmt, actionlint, `meson format`, and `just --fmt --check` checks. |
+| `just format [--base REF\|--all]` | Format only changed C lines with clang-format; untracked files are formatted in full and renames use the new path. |
+| `just format-check [--base REF\|--all]` | Check changed C lines with `clang-format --dry-run --Werror` without writing files. |
+| `just clang-tidy [--base REF\|--all]` | Run changed-code clang-tidy against `build/<profile>/compile_commands.json` (`XMMS_PROFILE`, default `debug`). |
 | `just bench-build [args...]` | Run `tools/bench-build.py` for one default native scenario (`--sections metadata,native --configs default --native-reps 1`), bounded by the focused-run limit, writing `build/bench-build/results.json`; extra arguments are appended to the script arguments. |
 | `just debug [profile] [args...]` | Build through the scheduler, release the slot and lock, then launch the player under `gdb` (or `lldb`, or `XMMS_DEBUGGER`) with the worktree profile environment. Debugger sessions are not bounded. |
 | `just debug-prefs [profile] [args...]` | Same as `debug` for `build/<profile>/prefs/xmms-prefs`. |
@@ -49,6 +61,12 @@ commands above stay available during the migration.
 Normal profiles explicitly pass `-Dgtk-mcp=disabled` and refuse to build a
 profile directory whose `config.h` has `HAVE_GTK_MCP` enabled; rerun
 `just setup <profile>` to reconfigure it, or use `build/mcp` for MCP work.
+Normal profiles keep sanitizer and coverage flags off. The diagnostic recipes
+use separate `asan`, `ubsan`, `tsan`, and `coverage` directories, document
+their runtime options, suppression files, report paths, skips, and current
+smoke-suite scope in [diagnostics.md](diagnostics.md). That guide also
+covers the `just check` and `just deep-check` gates, the controlled warning
+policy, and the recorded audio optimization flag comparison.
 `just test`, `just test-suite`, `just smoke`, and `just debug-test` select the
 profile with `XMMS_PROFILE` (default `debug`); the debug recipes otherwise
 take an optional profile argument like `just run`. Test builds use the
@@ -61,6 +79,45 @@ Profiles are independent of the worktree development profile: selecting
 When `ccache` is installed it uses the shared XDG cache (override with
 `XMMS_CCACHE_DIR`) with `CCACHE_BASEDIR` set to the worktree root; the `ci`
 profile and `XMMS_CCACHE=0` use an uncached path. `ccache` is optional.
+
+## Formatting and quality checks
+
+`just lint` keeps Cppcheck mandatory through `tools/run-c-lint.sh` and its
+reviewed `tools/cppcheck-suppressions.txt` baseline, then runs the incremental
+quality checks in `tools/run-quality.py`. `.clang-format` matches
+`.editorconfig`: tabs, eight-column tab width, Linux-style braces, and no
+forced line wrapping. `.clang-tidy` enables the bug-prone and clang-analyzer
+checks, and `meson.format` matches the existing two-space Meson style.
+
+Changed-code commands compare the working tree with the merge-base of
+`--base REF` or `XMMS_QUALITY_BASE`, defaulting to `origin/main`. Untracked and
+newly added files are checked in full; renames inspect the new path and only
+lines that changed. `--all` checks every tracked and untracked file instead.
+clang-format and clang-tidy receive only changed line ranges; ShellCheck, shfmt
+and `meson format` ignore findings outside changed lines so legacy files are
+not mass-formatted. actionlint checks all `.github/workflows/*.yml` files and
+`just --fmt --check` checks the Justfile. clang-tidy uses the selected Meson
+profile's `build/<profile>/compile_commands.json`; when it is missing, run
+`just setup <profile>` or select a configured profile with `XMMS_PROFILE`.
+
+Optional tools that are absent are skipped with an install hint, and nothing is
+installed automatically. A present tool with an older version fails with the
+required minimum and tested version; a present tool with findings fails the
+gate. Explicit `just format`, `just format-check`, and `just clang-tidy`
+commands require their tool rather than skipping it.
+
+| Tool | Minimum | Tested | Notes |
+| --- | --- | --- | --- |
+| clang-format | 18.0.0 | 22.1.8 | Changed-line C formatting. |
+| clang-tidy | 18.0.0 | 22.1.8 | Changed-line C analysis with the Meson compile database. |
+| shellcheck | 0.9.0 | 0.11.0 | Changed lines in `tools/*.sh` and `tests/**/*.sh`. |
+| shfmt | 3.7.0 | 3.14.1 | Changed lines in shell scripts, repository flags `-i 0 -fn -ci`. |
+| actionlint | 1.7.0 | 1.7.7 | All GitHub Actions workflow files. |
+| meson | 1.5.0 | 1.10.1 | `meson format` on changed Meson files; older Meson (including 1.3.2) skips with an explanation. |
+| just | 1.22.0 | 1.45.0 | `just --unstable --fmt --check`. |
+
+The Ubuntu 24.04 Cppcheck baseline is unchanged; `make lint` remains available
+and authoritative during the migration.
 
 ## Shared build slots
 

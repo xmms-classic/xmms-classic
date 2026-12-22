@@ -1,0 +1,5 @@
+# Reviewed ThreadSanitizer suppressions for `just tsan`.
+# Passed through TSAN_OPTIONS=suppressions=...; keep entries narrow and
+# justify each reviewed race or thread-check finding. The recipe runs with
+# halt_on_error=1 so any unsuppressed finding fails the check.
+# No baseline suppressions are active for the bounded smoke suite.

@@ -405,6 +405,22 @@ prefplugin_object = static_library(
   install: false,
 )
 
+audio_flags_fixture = executable(
+  'fixture-audio-flags',
+  files(
+    'fixture-audio-flags.c',
+    '../xmms/fft.c',
+    '../xmms/vis_frame.c',
+    '../vis/plugins/christmas_santa_dj/audio_analysis.c',
+  ),
+  include_directories: test_include_dirs + [
+    include_directories('../vis/plugins/christmas_santa_dj'),
+  ],
+  dependencies: common_deps + m_deps,
+  c_args: test_common_c_args,
+  install: false,
+)
+
 # Script-backed checks.
 test(
   'test-bare-launch',
@@ -456,6 +472,24 @@ test(
   timeout: 300,
 )
 test(
+  'test-diagnostics',
+  test_runner,
+  args: ['--', tests_source_dir / 'test-diagnostics.sh', source_root],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['unit', 'portability'],
+  timeout: 300,
+)
+test(
+  'test-verification-gates',
+  test_runner,
+  args: ['--', tests_source_dir / 'test-verification-gates.sh', source_root],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['unit', 'portability'],
+  timeout: 300,
+)
+test(
   'test-file-length-guard',
   test_runner,
   args: ['--', tests_source_dir / 'test-file-length-guard.sh', source_root],
@@ -487,6 +521,15 @@ test(
   suite: ['plugins', 'audio'],
   depends: [mpg123_plugin],
   timeout: test_timeout,
+)
+test(
+  'test-quality-tools',
+  test_runner,
+  args: ['--', tests_source_dir / 'test-quality-tools.sh', source_root],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['unit', 'portability'],
+  timeout: 300,
 )
 test(
   'test-release-tools',

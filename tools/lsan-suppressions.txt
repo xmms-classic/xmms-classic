@@ -1,0 +1,5 @@
+# Reviewed LeakSanitizer suppressions for `just asan`.
+# Passed through LSAN_OPTIONS=suppressions=...; format is leak:<symbol>.
+# Suppress only a specific reviewed allocation site or test/library pattern,
+# never disable leak detection. No baseline suppressions are active for the
+# bounded smoke suite.
