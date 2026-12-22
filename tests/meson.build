@@ -1992,6 +1992,22 @@ else
 endif
 
 exe = executable(
+  'test-input-plugin',
+  files('test-input-plugin.c', 'input-harness.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + dl_deps,
+  link_with: libxmms,
+  export_dynamic: true,
+  c_args: test_common_c_args + ['-DWAV_MODULE="' + wav_plugin.full_path() + '"'],
+  install: false,
+)
+test(
+  'test-input-plugin', test_runner,
+  args: ['--', tests_build_dir / 'test-input-plugin'],
+  env: test_env, workdir: tests_build_dir, suite: ['audio', 'integration'], depends: [exe, wav_plugin], timeout: test_timeout,
+)
+
+exe = executable(
   'test-mpg123-file-duration',
   files(
     'test-mpg123-file-duration.c',

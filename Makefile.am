@@ -166,6 +166,10 @@ EXTRA_DIST = \
 	tests/test-menu-popup.c \
 	tests/test-menu-flyout.c \
 	tests/test-menu-flyout-edge.c \
+	Input/input-tags.h \
+	tests/input-harness.c \
+	tests/input-harness.h \
+	tests/test-input-plugin.c \
 	tests/test-mpg123-file-duration.c \
 	tests/test-mpg123-fileinfo.c \
 	tests/test-mpg123-stream-position.c \
