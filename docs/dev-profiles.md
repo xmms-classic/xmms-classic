@@ -20,6 +20,48 @@ Every bound kills the owned process tree and any container on timeout,
 keeps a log naming the stalled operation, and fails without retrying.
 Manual playback and debugger sessions are exempt.
 
+## Meson profiles with Just
+
+`just` is an optional command runner for the Meson build; the `make`
+commands above stay available during the migration.
+
+| Command | What happens |
+| --- | --- |
+| `just` / `just --list` | List commands. |
+| `just doctor` | Check Meson >= 1.3.2, Ninja, a C compiler, pkg-config and the required GTK4/GLib/GModule/epoxy/X11/Xext/zlib dependencies, and report optional ccache, debugger and clangd recommendations with Ubuntu install suggestions. Never installs anything; exits nonzero only when required items are missing. |
+| `just setup [profile]` | Configure `build/<profile>/` (`debug` default; also `release`, `debugoptimized`, `asan`, `ubsan`, `coverage`, `ci`). |
+| `just build [profile]` | Configure a missing profile, then build through the shared native slot, per-worktree lock, 10-minute bounds and profile logs. `XMMS_BUILD_JOBS` may lower the approved six-job cap. |
+| `just run [profile] [args...]` | Build, release the slot and lock, then launch `build/<profile>/xmms/xmms-classic` with the worktree's `XMMS_USER_DIR`/`TMPDIR` and `XMMS_SOCKET_ABSTRACT` cleared. |
+| `just test [test names...]` | Build the selected profile (`XMMS_PROFILE`, default `debug`) through the scheduler, then run focused Meson tests with `--no-rebuild` under bounds. With no names it runs the canonical `smoke` suite. |
+| `just test-suite <suite>` | Run one canonical Meson suite: `unit`, `integration`, `plugins`, `audio`, `ui`, `pixel`, `smoke`, `packaging`, or `portability`. Unknown suites are rejected. |
+| `just smoke` | Run the canonical ten-test smoke suite through the Meson test runner; GUI tests start their own Xvfb as needed. |
+| `just bench-build [args...]` | Run `tools/bench-build.py` for one default native scenario (`--sections metadata,native --configs default --native-reps 1`), bounded by the focused-run limit, writing `build/bench-build/results.json`; extra arguments are appended to the script arguments. |
+| `just debug [profile] [args...]` | Build through the scheduler, release the slot and lock, then launch the player under `gdb` (or `lldb`, or `XMMS_DEBUGGER`) with the worktree profile environment. Debugger sessions are not bounded. |
+| `just debug-prefs [profile] [args...]` | Same as `debug` for `build/<profile>/prefs/xmms-prefs`. |
+| `just debug-vis [profile] [args...]` | Same as `debug` for `build/<profile>/vis/xmms-vis`. |
+| `just debug-test <name> [args...]` | Build `XMMS_PROFILE` (default `debug`), then debug the compiled executable in `build/<profile>/tests/` from that directory; shell-only tests are rejected with the matching `just test` hint. |
+| `just clangd [profile]` | Ensure the profile setup exists, then write a gitignored `.clangd` with a relative `CompilationDatabase: build/<profile>`. No absolute paths are committed. |
+| `just setup-mcp` | Configure the isolated `build/mcp` with `-Dgtk-mcp=enabled`, detecting gtk-mcp from pkg-config, `XMMS_GTK_MCP_PREFIX`, `$HOME/.local`, or normal search paths. Missing files fail with an actionable message and install nothing. |
+| `just run-mcp [args...]` | Build `build/mcp` through the scheduler, release the slot and lock, add the detected gtk-mcp library directory to `LD_LIBRARY_PATH`, and launch the MCP-enabled player with the worktree profile environment. |
+| `just clean [profile]` | Bounded `meson compile --clean` for the selected profile only. |
+| `just distclean` | Remove the known profile directories and isolated `build/mcp` under `build/`; leave worktree profiles and unrelated files alone. |
+
+Normal profiles explicitly pass `-Dgtk-mcp=disabled` and refuse to build a
+profile directory whose `config.h` has `HAVE_GTK_MCP` enabled; rerun
+`just setup <profile>` to reconfigure it, or use `build/mcp` for MCP work.
+`just test`, `just test-suite`, `just smoke`, and `just debug-test` select the
+profile with `XMMS_PROFILE` (default `debug`); the debug recipes otherwise
+take an optional profile argument like `just run`. Test builds use the
+per-worktree lock and scheduler, while test runs and benchmarks use the
+approved focused-run bounds; debugger sessions are exempt, like manual
+playback.
+
+Profiles are independent of the worktree development profile: selecting
+`release` keeps the same profile ID, settings, temporary directory and logs.
+When `ccache` is installed it uses the shared XDG cache (override with
+`XMMS_CCACHE_DIR`) with `CCACHE_BASEDIR` set to the worktree root; the `ci`
+profile and `XMMS_CCACHE=0` use an uncached path. `ccache` is optional.
+
 ## Shared build slots
 
 All worktrees on one host coordinate through

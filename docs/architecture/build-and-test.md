@@ -156,6 +156,14 @@ The link step does not add an rpath, so the loader must find
 `libgtk_mcp_agent_capi.so`: use `LD_LIBRARY_PATH` for a `$HOME/.local`
 install, or install the library where the loader looks.
 
+With the optional Just developer commands, `just setup-mcp` configures the
+isolated `build/mcp` directory and detects gtk-mcp from pkg-config,
+`XMMS_GTK_MCP_PREFIX`, `$HOME/.local`, or normal search paths;
+`just run-mcp` builds it through the scheduler and adds the detected library
+directory to `LD_LIBRARY_PATH`. Normal Meson profiles pass
+`-Dgtk-mcp=disabled` and reject a profile build directory with `HAVE_GTK_MCP`
+enabled, so MCP stays out of ordinary development and release builds.
+
 ---
 
 ## 2. What each major directory produces

@@ -1,0 +1,76 @@
+# Optional developer commands for Meson profiles (docs/dev-profiles.md).
+# Run `just` or `just --list` to list commands.
+set shell := ["sh", "-eu", "-c"]
+set positional-arguments
+
+# List available commands.
+default:
+    @just --list
+
+# Report missing required tools/dependencies and optional recommendations.
+doctor:
+    @sh tools/dev-just.sh doctor
+
+# Configure a Meson development profile under build/<profile> (debug default).
+setup profile="debug":
+    @sh tools/dev-just.sh setup "$1"
+
+# Build a Meson profile through the bounded shared scheduler (debug default).
+build profile="debug":
+    @sh tools/dev-just.sh build "$1"
+
+# Build and launch the Meson player with this worktree's development profile.
+run *args:
+    @sh tools/dev-just.sh run "$@"
+
+# Clean generated artifacts in one Meson profile build directory.
+clean profile="debug":
+    @sh tools/dev-just.sh clean "$1"
+
+# Remove known profile build directories and the isolated build/mcp.
+distclean:
+    @sh tools/dev-just.sh distclean
+
+# Run focused Meson tests (XMMS_PROFILE, default debug); no names run smoke.
+test *tests:
+    @sh tools/dev-just.sh test "$@"
+
+# Run a canonical Meson test suite: unit integration plugins audio ui pixel smoke packaging portability.
+test-suite suite:
+    @sh tools/dev-just.sh test-suite "$1"
+
+# Run the canonical smoke suite through the Meson build.
+smoke:
+    @sh tools/dev-just.sh smoke
+
+# Benchmark native builds with tools/bench-build.py (default: one bounded default scenario under build/bench-build).
+bench-build *args:
+    @sh tools/dev-just.sh bench-build "$@"
+
+# Build and launch the player under the debugger (gdb, or lldb via XMMS_DEBUGGER).
+debug *args:
+    @sh tools/dev-just.sh debug "$@"
+
+# Build and launch xmms-prefs under the debugger.
+debug-prefs *args:
+    @sh tools/dev-just.sh debug-prefs "$@"
+
+# Build and launch xmms-vis under the debugger.
+debug-vis *args:
+    @sh tools/dev-just.sh debug-vis "$@"
+
+# Build and debug one compiled test executable in build/<profile>/tests.
+debug-test name *args:
+    @sh tools/dev-just.sh debug-test "$@"
+
+# Ensure a profile setup and write a local gitignored .clangd pointing at its compile_commands.json.
+clangd profile="debug":
+    @sh tools/dev-just.sh clangd "$1"
+
+# Configure the isolated build/mcp player with the detected gtk-mcp installation.
+setup-mcp:
+    @sh tools/dev-just.sh setup-mcp
+
+# Build and launch the isolated build/mcp player with auto-detected gtk-mcp runtime path.
+run-mcp *args:
+    @sh tools/dev-just.sh run-mcp "$@"
