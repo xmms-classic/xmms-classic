@@ -62,11 +62,19 @@ for file in \
 	tools/ci-steps.sh \
 	tools/dev-ci.sh \
 	tools/dev-container.sh \
-	.github/workflows/ci.yml \
 	.github/workflows/release-gates.yml
 do
 	require_file "$file"
 done
+
+# ci.yml is not shipped in the source archive; the other workflows are,
+# so its wiring is checked only from the checkout (test-package-recipes
+# guards ci.yml the same way).
+if [ -f .github/workflows/ci.yml ]; then
+	require_file ".github/workflows/ci.yml"
+else
+	ok "includes .github/workflows/ci.yml (skipped: not shipped in this tree)"
+fi
 
 require_text Justfile 'ci:' 'exposes ci in the Justfile'
 require_text Justfile 'tools/dev-ci.sh' 'routes just ci through dev-ci.sh'
@@ -77,6 +85,9 @@ require_text tools/dev-ci.sh 'make gate-local' \
 
 require_text .github/workflows/release-gates.yml 'tools/ci-steps.sh' \
 	'shares the step commands with the release gates'
+# The ${{ }} below is a GitHub Actions template literal, not a shell
+# expression; it is matched verbatim.
+# shellcheck disable=SC2016
 require_text .github/workflows/release-gates.yml \
 	'[ "${{ needs.meson.result }}" = success ]' \
 	'gates the required summary on the Meson worker'
@@ -84,8 +95,12 @@ require_text .github/workflows/release-gates.yml 'meson dual build:' \
 	'reports the dual build in the gates summary'
 require_text .github/workflows/release-gates.yml 'meson-setup build/ci-clang clang' \
 	'setups the Clang tree in the gates'
-require_text .github/workflows/ci.yml 'tools/ci-steps.sh' \
-	'shares the step commands with ci.yml'
+if [ -f .github/workflows/ci.yml ]; then
+	require_text .github/workflows/ci.yml 'tools/ci-steps.sh' \
+		'shares the step commands with ci.yml'
+else
+	ok "shares the step commands with ci.yml (skipped: not shipped in this tree)"
+fi
 require_text tools/dev-container.sh 'tools/ci-steps.sh' \
 	'shares the step commands with the container gate'
 
