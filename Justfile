@@ -27,6 +27,50 @@ run *args:
 clean profile="debug":
     @sh tools/dev-just.sh clean "$1"
 
-# Remove known profile build directories under build/.
+# Remove known profile build directories and the isolated build/mcp.
 distclean:
     @sh tools/dev-just.sh distclean
+
+# Run focused Meson tests (XMMS_PROFILE, default debug); no names run smoke.
+test *tests:
+    @sh tools/dev-just.sh test "$@"
+
+# Run a canonical Meson test suite: unit integration plugins audio ui pixel smoke packaging portability.
+test-suite suite:
+    @sh tools/dev-just.sh test-suite "$1"
+
+# Run the canonical smoke suite through the Meson build.
+smoke:
+    @sh tools/dev-just.sh smoke
+
+# Benchmark native builds with tools/bench-build.py (default: one bounded default scenario under build/bench-build).
+bench-build *args:
+    @sh tools/dev-just.sh bench-build "$@"
+
+# Build and launch the player under the debugger (gdb, or lldb via XMMS_DEBUGGER).
+debug *args:
+    @sh tools/dev-just.sh debug "$@"
+
+# Build and launch xmms-prefs under the debugger.
+debug-prefs *args:
+    @sh tools/dev-just.sh debug-prefs "$@"
+
+# Build and launch xmms-vis under the debugger.
+debug-vis *args:
+    @sh tools/dev-just.sh debug-vis "$@"
+
+# Build and debug one compiled test executable in build/<profile>/tests.
+debug-test name *args:
+    @sh tools/dev-just.sh debug-test "$@"
+
+# Ensure a profile setup and write a local gitignored .clangd pointing at its compile_commands.json.
+clangd profile="debug":
+    @sh tools/dev-just.sh clangd "$1"
+
+# Configure the isolated build/mcp player with the detected gtk-mcp installation.
+setup-mcp:
+    @sh tools/dev-just.sh setup-mcp
+
+# Build and launch the isolated build/mcp player with auto-detected gtk-mcp runtime path.
+run-mcp *args:
+    @sh tools/dev-just.sh run-mcp "$@"
