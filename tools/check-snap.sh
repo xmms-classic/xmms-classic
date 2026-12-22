@@ -8,7 +8,7 @@ fi
 
 script_dir="$(cd "$(dirname "$0")" && pwd)"
 root="${1:-$(cd "$script_dir/.." && pwd)}"
-snap_dir="${2:-$root/snap-artifacts}"
+snap_dir="${2:-$root/dist/snap}"
 declared_version="$(sed -n '1p' "$root/VERSION")"
 if [ -z "$declared_version" ]; then
 	echo "check-snap: FAIL: could not read the version from VERSION" >&2
@@ -20,7 +20,7 @@ snaps=("$snap_dir"/xmms-classic_"$declared_version"_*.snap)
 shopt -u nullglob
 if [ "${#snaps[@]}" -ne 1 ]; then
 	echo "check-snap: expected exactly one xmms-classic_${declared_version}_*.snap in $snap_dir, found ${#snaps[@]}" >&2
-	echo "check-snap: run \`make snap\` first" >&2
+	echo "check-snap: run \`just package snap\` or \`make snap\` first" >&2
 	exit 1
 fi
 snap="${snaps[0]}"
@@ -95,13 +95,11 @@ if grep -Eq '\.(a|la)$' <<<"$listing"; then
 	fail "static archives or libtool files are present in the runtime snap"
 fi
 
-extract="$(mktemp -d)"
-trap 'rm -rf "$extract"' EXIT
-unsquashfs -no-progress -d "$extract" "$snap" \
-	meta/snap.yaml meta/gui/xmms-classic.desktop bin/xmms-launcher \
-	usr/bin/xmms-classic usr/share/alsa/alsa.conf \
-	usr/share/glib-2.0/schemas/gschemas.compiled >/dev/null ||
-	fail "unsquashfs could not extract the snap metadata"
+extract_root="$(mktemp -d)"
+extract="$extract_root/snap"
+trap 'rm -rf "$extract_root"' EXIT HUP INT TERM
+unsquashfs -no-progress -d "$extract" "$snap" >/dev/null ||
+	fail "unsquashfs could not extract the snap"
 
 snap_name="$(sed -n 's/^name: *//p' "$extract/meta/snap.yaml" | head -n1)"
 [ "$snap_name" = "xmms-classic" ] || fail "meta/snap.yaml name is '$snap_name', expected xmms-classic"
@@ -113,7 +111,7 @@ base="$(sed -n 's/^base: *//p' "$extract/meta/snap.yaml" | head -n1)"
 [ "$base" = "core24" ] || fail "meta/snap.yaml base is '$base', expected core24"
 snap_version="$(sed -n 's/^version: *//p' "$extract/meta/snap.yaml" | head -n1)"
 [ "$snap_version" = "$declared_version" ] ||
-	fail "meta/snap.yaml version $snap_version does not match configure.in $declared_version"
+	fail "meta/snap.yaml version $snap_version does not match VERSION $declared_version"
 
 for plug in audio-playback gsettings network network-bind; do
 	grep -Eq "^    - ${plug}$" "$extract/meta/snap.yaml" ||
@@ -177,10 +175,15 @@ grep -q 'ctl\.!default' "$extract/usr/share/alsa/alsa.conf" ||
 grep -q 'type pulse' "$extract/usr/share/alsa/alsa.conf" ||
 	fail "the staged ALSA config does not route through PulseAudio"
 
-grep -aFq '/snap/xmms-classic/current/usr/lib/xmms' "$extract/usr/bin/xmms-classic" ||
-	fail "usr/bin/xmms-classic does not use the snap-relative plugin directory"
-grep -aFq '/snap/xmms-classic/current/usr/share/locale' "$extract/usr/bin/xmms-classic" ||
-	fail "usr/bin/xmms-classic does not use the snap-relative locale directory"
+grep -aFq '/usr/lib/xmms' "$extract/usr/bin/xmms-classic" ||
+	fail "usr/bin/xmms-classic does not embed the staged plugin directory"
+grep -aFq '/usr/share/locale' "$extract/usr/bin/xmms-classic" ||
+	fail "usr/bin/xmms-classic does not embed the staged locale directory"
+grep -aFq '$ORIGIN/../lib' "$extract/usr/bin/xmms-classic" ||
+	fail "usr/bin/xmms-classic does not use the portable ORIGIN library path"
+if grep -aFq '/snap/xmms-classic/current/usr' "$extract/usr/bin/xmms-classic"; then
+	fail "usr/bin/xmms-classic still depends on the snap mount path"
+fi
 
 desktop="$extract/meta/gui/xmms-classic.desktop"
 [ -f "$desktop" ] || fail "desktop entry missing (meta/gui/xmms-classic.desktop)"
@@ -210,4 +213,58 @@ else
 	echo "check-snap: desktop-file-validate not installed; skipped (structure still checked)"
 fi
 
-echo "check-snap: OK (version $snap_version, amd64, strict/stable, core24, bundled plugins/fonts, snap-relative paths locked)"
+# Rewrite staged cache paths and drop staged glibc from the throwaway
+# extraction so the host loader can run the confined launcher without
+# installing the snap.
+for cache in \
+	usr/lib/x86_64-linux-gnu/gdk-pixbuf-2.0/2.10.0/loaders.cache \
+	etc/fonts/fonts.conf \
+	usr/lib/x86_64-linux-gnu/gio/modules/giomodule.cache; do
+	if [ -f "$extract/$cache" ]; then
+		sed -i "s|/snap/xmms-classic/current|$extract|g" "$extract/$cache"
+	fi
+done
+for lib in \
+	libc.so.6 libm.so.6 libpthread.so.0 libdl.so.2 librt.so.1 \
+	libresolv.so.2 libutil.so.1 libanl.so.1 libBrokenLocale.so.1 \
+	libmvec.so.1 libnsl.so.1 libthread_db.so.1 ld-linux-x86-64.so.2 \
+	libnss_compat.so.2 libnss_dns.so.2 libnss_files.so.2 libnss_hesiod.so.2; do
+	rm -f "$extract/usr/lib/x86_64-linux-gnu/$lib"
+done
+rm -f "$extract/usr/lib64/ld-linux-x86-64.so.2"
+
+portable_home="$extract/.check-snap/home"
+mkdir -p "$portable_home/common" "$portable_home/data" \
+	"$portable_home/real" "$portable_home/tmp" "$portable_home/runtime"
+portable_out="$(
+	env -u DISPLAY -u XMMS_PLUGIN_DIR -u XMMS_DATA_DIR -u XMMS_LOCALE_DIR \
+		-u XMMS_USER_DIR -u XMMS_FONT_PATH -u LD_LIBRARY_PATH \
+		HOME="$portable_home" TMPDIR="$portable_home/tmp" \
+		XDG_RUNTIME_DIR="$portable_home/runtime" \
+		SNAP="$extract" \
+		SNAP_USER_COMMON="$portable_home/common" \
+		SNAP_USER_DATA="$portable_home/data" \
+		SNAP_REAL_HOME="$portable_home/real" \
+		LD_LIBRARY_PATH="$extract/usr/lib/x86_64-linux-gnu" \
+		"$extract/bin/xmms-launcher" --version 2>&1
+)" || fail "extracted snap launcher --version failed: $portable_out"
+[ "$portable_out" = "xmms-classic $declared_version" ] ||
+	fail "extracted snap launcher printed '$portable_out', expected 'xmms-classic $declared_version'"
+
+smoke_checks=discovery,helpers
+if command -v xvfb-run >/dev/null 2>&1; then
+	smoke_checks=playback,$smoke_checks
+else
+	echo "check-snap: xvfb-run not installed; skipped playback smoke check"
+fi
+env -u DISPLAY "$root/tools/package-smoke.sh" --version "$declared_version" \
+	--checks "$smoke_checks" "$extract" ||
+	fail "staged-package smoke checks failed"
+
+removal_keep="$extract_root/removal-keep.txt"
+printf 'keep\n' > "$removal_keep"
+"$root/tools/package-smoke.sh" removal --keep "$removal_keep" "$extract" \
+	-- rm -rf "$extract" ||
+	fail "removal smoke check failed"
+
+echo "check-snap: OK (version $snap_version, amd64, strict/stable, core24, bundled plugins/fonts, portable paths and staged smoke checks passed)"

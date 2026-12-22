@@ -101,6 +101,16 @@ require_text docs/dev-profiles.md 'just package' \
 	'documents packaging commands in the Just command reference'
 require_text tools/package.sh 'nothing was installed' \
 	'reports missing tools without installing them'
+require_text tools/package.sh 'package_snap' \
+	'wires the Snap recipe into the shared command'
+require_text tools/package.sh 'tools/check-snap.sh' \
+	'runs the Snap checker from the recipe'
+require_text tools/package.sh 'snap-SHA256SUMS' \
+	'writes the Snap checksum'
+require_text tools/package.sh 'snap-report.txt' \
+	'saves the Snap checker report'
+require_text docs/PACKAGING.md 'just package snap' \
+	'documents the shared Snap package command'
 require_text tools/package-smoke.sh 'write_wav_fixture' \
 	'generates the shared playback fixture'
 require_text tools/package-smoke.sh 'check_playback' \
@@ -253,7 +263,7 @@ make_restricted_bin "$snap_missing"
 add_install_stubs "$snap_missing"
 stub_tool "$snap_missing" unsquashfs
 rc=0
-out=$(PATH="$snap_missing" XMMS_PACKAGE_ROOT="$fixture_repo" \
+out=$(env -u DISPLAY PATH="$snap_missing" XMMS_PACKAGE_ROOT="$fixture_repo" \
 	/bin/sh "$tools/package.sh" check snap 2>&1) || rc=$?
 if [ "$rc" -ne 0 ] &&
 	printf '%s\n' "$out" | grep -q 'missing required tools for snap: snapcraft' &&
@@ -263,6 +273,26 @@ if [ "$rc" -ne 0 ] &&
 	ok "missing snap tool reports actionable diagnostics without installing"
 else
 	not_ok "missing snap tool reports actionable diagnostics without installing (rc $rc)"
+	printf '%s\n' "$out" >&2
+fi
+
+snap_no_display=$dir/snap-no-display
+make_restricted_bin "$snap_no_display"
+add_install_stubs "$snap_no_display"
+for tool in snapcraft sha256sum unsquashfs; do
+	stub_tool "$snap_no_display" "$tool"
+done
+rc=0
+out=$(DISPLAY=:fixture PATH="$snap_no_display" XMMS_PACKAGE_ROOT="$fixture_repo" \
+	/bin/sh "$tools/package.sh" check snap 2>&1) || rc=$?
+if [ "$rc" -ne 0 ] &&
+	printf '%s\n' "$out" | grep -q 'missing required tools for snap: xvfb-run' &&
+	printf '%s\n' "$out" | grep -q 'sudo apt install xvfb' &&
+	printf '%s\n' "$out" | grep -q 'nothing was installed' &&
+	[ ! -s "$install_log" ]; then
+	ok "missing snap xvfb-run reports actionable diagnostics even with DISPLAY set"
+else
+	not_ok "missing snap xvfb-run reports actionable diagnostics even with DISPLAY set (rc $rc)"
 	printf '%s\n' "$out" >&2
 fi
 
@@ -359,6 +389,61 @@ if [ "$rc" -eq 0 ] &&
 	ok "AppImage recipe creates the artifact, checksum, and report"
 else
 	not_ok "AppImage recipe creates the artifact, checksum, and report (rc $rc)"
+	printf '%s\n' "$out" >&2
+fi
+
+snap_ready=$dir/snap-ready
+make_restricted_bin "$snap_ready"
+add_install_stubs "$snap_ready"
+for tool in snapcraft unsquashfs xvfb-run; do
+	stub_tool "$snap_ready" "$tool"
+done
+for tool in cat sed sha256sum tr; do
+	ln -s "$(command -v "$tool")" "$snap_ready/$tool"
+done
+for tool in mkdir rm; do
+	ln -sf "$(command -v "$tool")" "$snap_ready/$tool"
+done
+
+snap_repo=$dir/snap-repo
+mkdir -p "$snap_repo/tools"
+cp "$srcdir/VERSION" "$snap_repo/VERSION"
+ln -s "$tools/package.sh" "$snap_repo/tools/package.sh"
+cat > "$snap_repo/tools/build-snap.sh" <<'EOF'
+#!/bin/sh
+set -eu
+root=$1
+output=$2
+version=$(sed -n '1p' "$root/VERSION")
+mkdir -p "$output"
+printf 'snap\n' > "$output/xmms-classic_${version}_amd64.snap"
+EOF
+cat > "$snap_repo/tools/check-snap.sh" <<'EOF'
+#!/bin/sh
+set -eu
+root=$1
+dir=$2
+version=$(sed -n '1p' "$root/VERSION")
+[ -f "$dir/xmms-classic_${version}_amd64.snap" ]
+printf 'ok - snap fixture check\n'
+EOF
+chmod +x "$snap_repo/tools/build-snap.sh" "$snap_repo/tools/check-snap.sh"
+
+rc=0
+out=$(DISPLAY=:fixture PATH="$snap_ready" XMMS_PACKAGE_ROOT="$snap_repo" \
+	/bin/sh "$tools/package.sh" package snap 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] &&
+	[ -f "$snap_repo/dist/snap/xmms-classic_${version}_amd64.snap" ] &&
+	[ -f "$snap_repo/dist/checksums/snap-SHA256SUMS" ] &&
+	(cd "$snap_repo/dist/snap" &&
+		sha256sum --check ../checksums/snap-SHA256SUMS >/dev/null) &&
+	[ -f "$snap_repo/dist/reports/snap-report.txt" ] &&
+	grep -q 'ok - snap fixture check' \
+		"$snap_repo/dist/reports/snap-report.txt" &&
+	printf '%s\n' "$out" | grep -q 'ok - snap fixture check'; then
+	ok "Snap recipe creates the artifact, checksum, and report"
+else
+	not_ok "Snap recipe creates the artifact, checksum, and report (rc $rc)"
 	printf '%s\n' "$out" >&2
 fi
 

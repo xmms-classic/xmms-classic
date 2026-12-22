@@ -9,7 +9,7 @@ fi
 script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 root=${1:-$(CDPATH= cd -- "$script_dir/.." && pwd)}
 root=$(CDPATH= cd -- "$root" && pwd)
-output=${2:-$root/snap-artifacts}
+output=${2:-$root/dist/snap}
 mkdir -p "$output"
 output=$(CDPATH= cd -- "$output" && pwd)
 case "$output" in
