@@ -112,6 +112,7 @@ autom4te.cache/
 # Source distribution and package artifacts
 /xmms-[0-9]*/
 /xmms-[0-9]*.tar.*
+/dist/
 /deb-artifacts/
 /snap-artifacts/
 /appimage-artifacts/

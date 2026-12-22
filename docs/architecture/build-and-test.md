@@ -230,6 +230,7 @@ tested without the full codec stack.
 | Script | Focus |
 | --- | --- |
 | `test-intl-generated-sources.sh` | i18n/generated source consistency |
+| `test-package-commands.sh` | Shared package commands, tool diagnostics, artifact cleanup, and staged smoke fixture |
 | `test-package-recipes.sh` | Debian packaging expectations |
 | `test-project-agent-wiring.sh` | Pinned local reviewer package, role parity, tool restrictions, and dual-review gate contract |
 | `test-plugin-linkage.sh` | Built plugins link sanely |
@@ -392,6 +393,9 @@ flowchart LR
 | Path | Role |
 | --- | --- |
 | `packaging/debian/` | `control`, `rules`, `.install` files for `xmms-classic` and `xmms-classic-dev` |
+| `tools/package.sh` | Shared `package`, `package-check`, and `package-clean` backend for `just package`, `just package-check`, and `just package-clean`; creates ignored `dist/{deb,appimage,snap,checksums,reports}/` and checks tools per format |
+| `tools/package-smoke.sh` | Shared staged-package smoke checks for playback, discovery, helpers, and removal; used by package verification and fixture tests |
+| `docs/PACKAGING.md` | Packaging commands, artifact layout, prerequisites, and smoke check interface |
 | `tools/source-archive.sh` | Builds and verifies the source archive offline, invoked via `just dist` and `make dist-verify` |
 | `tools/build-deb.sh` | Helper invoked via `make deb` |
 | `tools/build-appimage.sh` | Builds the self-contained Ubuntu 24.04 amd64 AppImage from the source archive, invoked via `make appimage` |
@@ -403,6 +407,15 @@ flowchart LR
 | `site/` + `tools/build-site.sh` | The website at <https://xmms-classic.github.io>: the page, plus the icon and the window captures copied in from their canonical files |
 | `.github/workflows/release-linux-packages.yml` | Manual Ubuntu 24.04 LTS package, AppImage, and snap builds with draft Release assembly |
 | `.github/workflows/pages.yml` | Assembles the website and publishes it to `xmms-classic/xmms-classic.github.io` |
+
+The shared packaging commands reserve `just package deb|appimage|snap|all`,
+check tools per format without installing anything, collect outputs under
+ignored `dist/` subdirectories with separate `checksums/` and `reports/`
+directories, and restrict `just package-clean` to generated outputs. Existing
+`make deb`, `make appimage`, `make check-appimage`, `make snap`, and
+`make check-snap` targets remain available while the per-format recipes land
+in their own changes. See [PACKAGING.md](../PACKAGING.md) for the layout and
+the shared `tools/package-smoke.sh` checks.
 
 Debian packages are a **distribution** concern; runtime architecture does not
 change when installed from deb vs `make install`. The AppImage build configures

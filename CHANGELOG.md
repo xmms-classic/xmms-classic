@@ -48,6 +48,12 @@ for XMMS Classic.
   required tests, stage and uninstall an install, then check `distclean`
   cleanup and source integrity. Release gates replace `make distcheck` with
   this archive verification.
+- Shared package entry points `just package <format>` and
+  `just package-check <format>` for `deb`, `appimage`, `snap`, and `all`,
+  ignored `dist/` artifact directories with separate checksum and report
+  directories, constrained `just package-clean`, and the shared staged-package
+  smoke helper `tools/package-smoke.sh`. Existing `make` package targets and
+  `just dist` stay unchanged.
 
 ## [0.1.10] - 2026-12-21
 
