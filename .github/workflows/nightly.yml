@@ -11,6 +11,8 @@ name: Nightly development build
 # a release. The workflow token is read-only, and no step creates a
 # release, pushes a package, or touches a store. The BUILD-INFO.txt in
 # every artifact records the version, commit, UTC date and run URL.
+# packages: read is read-only too, only for the ci-noble image pull,
+# exactly as release-gates.yml grants it.
 #
 # Cron triggers are evaluated only on the default branch, so the
 # schedule takes effect once this file lands there. Until then, and for
@@ -31,6 +33,7 @@ on:
 
 permissions:
   contents: read
+  packages: read
 
 concurrency:
   group: nightly-${{ github.ref }}

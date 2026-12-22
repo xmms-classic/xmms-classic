@@ -41,11 +41,12 @@ Each upload is one short-lived GitHub Actions artifact named
 for example `xmms-classic-nightly-0.1.10-20261223-g5d88255-meson`, and
 contains a `BUILD-INFO.txt` recording the version, commit, UTC date, and
 run URL. Artifacts expire after 7 days and are the workflow's only
-output. The workflow token is read-only (`permissions: contents: read`),
-no step creates a release or pushes a package, and the workflow has no
-pull-request trigger, so nightly builds stay outside official channels
-and cannot become release or promotion artifacts (see
-[BUILD-MIGRATION.md](BUILD-MIGRATION.md)).
+output. The workflow token is read-only (`contents: read`, plus
+`packages: read` for the ci-noble image pull, the same grants
+release-gates.yml uses), no step creates a release or pushes a package,
+and the workflow has no pull-request trigger, so nightly builds stay
+outside official channels and cannot become release or promotion
+artifacts (see [BUILD-MIGRATION.md](BUILD-MIGRATION.md)).
 
 Cron triggers are evaluated only on the default branch, so the schedule
 takes effect once this file lands there. Before that, and for any
