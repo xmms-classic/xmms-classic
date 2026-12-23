@@ -4,7 +4,9 @@ The maintained Linux package formats are Debian packages, the portable amd64
 AppImage, and the strict core24 Snap. This page describes the shared packaging
 commands, tool checks, artifact layout, and staged-package smoke checks. The
 Debian, AppImage, and Snap recipes all build from the Meson source tree and are
-wired into the shared Just commands.
+wired into the shared Just commands. Build prerequisites and options are in
+[BUILDING.md](BUILDING.md), tests in [TESTING.md](TESTING.md), and the release
+and publishing process in [releases.md](releases.md).
 
 ## Commands
 

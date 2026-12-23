@@ -62,7 +62,12 @@ The [user manual](docs/manual.md#5-features) has the full list.
 
 XMMS Classic uses Meson and Ninja. Build directories live out of tree under
 `build/<profile>/`; `just` provides optional commands around the same Meson
-build, the shared scheduler, and the test and packaging recipes.
+build, the shared scheduler, and the test and packaging recipes. See
+[docs/BUILDING.md](docs/BUILDING.md) for prerequisites, build options,
+installation, and source archives; [docs/TESTING.md](docs/TESTING.md) for
+tests; [docs/PACKAGING.md](docs/PACKAGING.md) for packages; and
+[docs/BUILD-MIGRATION.md](docs/BUILD-MIGRATION.md) for the completed
+Autotools-to-Meson migration history.
 
 ### Requirements
 
@@ -126,12 +131,13 @@ enabled and omitted features.
 sudo meson install -C build/debug
 ```
 
-This puts `xmms-classic`, `wmxmms` and `xmms-config` in `<prefix>/bin`, the plugins in
-`<prefix>/lib/xmms/`, the `libxmms` library in `<prefix>/lib` with its headers
-in `<prefix>/include/xmms`, and the man pages and translations under
-`<prefix>/share`. Only the Debian package and AppImage bundle desktop
-entries and icons. The default prefix is `/usr/local`; configure another with
-`meson setup --prefix=PATH`.
+This puts `xmms-classic`, `wmxmms`, `xmms-config`, `xmms-prefs` and `xmms-vis` in
+`<prefix>/bin`, the plugins under `<libdir>/xmms/` and the `libxmms` library
+under `<libdir>` with its headers in `<prefix>/include/xmms`, and the man
+pages, desktop entries, icons, data and translations under `<prefix>/share`.
+`<libdir>` is Meson's library directory: `<prefix>/lib` or the platform
+multiarch directory such as `<prefix>/lib/x86_64-linux-gnu`. The default
+prefix is `/usr/local`; configure another with `meson setup --prefix=PATH`.
 
 ### Build options
 
@@ -177,7 +183,8 @@ refuses a legacy install outright because the new package declares
 
 The build runs the test suite under Xvfb and checks both packages with
 lintian. Besides the build requirements it needs `debhelper`, `dpkg-dev` and
-`lintian`. It never uses `sudo`.
+`lintian`. It never uses `sudo`. See [docs/PACKAGING.md](docs/PACKAGING.md)
+for all package formats, artifact layout, and staged smoke checks.
 
 A GitHub Release carries the same two packages built for Ubuntu 24.04 LTS on
 amd64, a self-contained amd64 AppImage built on Ubuntu 24.04, a strict core24
@@ -248,8 +255,10 @@ meson test -C build/debug               # full suite (GUI tests start Xvfb)
 just lint                               # Cppcheck and optional changed-code checks
 ```
 
-Most tests are small GLib test programs built from a few source files. The
-end-to-end tests start the real binary on a private Xvfb display, and
+[docs/TESTING.md](docs/TESTING.md) documents the suites, inventory checks,
+and skip policy. Most tests are small GLib test programs built from a few
+source files. The end-to-end tests start the real binary on a private Xvfb
+display, and
 `tests/test-golden-parity` compares the player, playlist and equalizer windows
 at 1x, 2x and 3x, shaded and unshaded, against the PNGs in `tests/baselines/`.
 Vis host plugin tests run with `XMMS_DATA_DIR` unset and read checked-out

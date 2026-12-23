@@ -1,6 +1,13 @@
 # XMMS Classic build migration
 
-[ADR 0011](adr/0011-meson-and-ninja.md) records the decision to replace Autotools with Meson and Ninja. This document describes the migration and the cutover recorded at the end. Beads epic `xmms-classic-9bj` tracks implementation, blockers, and evidence.
+[ADR 0011](adr/0011-meson-and-ninja.md) records the decision to replace Autotools with Meson and Ninja. This document preserves the migration plan, the cutover record, and the rollback procedure. Beads epic `xmms-classic-9bj` tracks implementation, blockers, and evidence.
+
+> **Historical record.** Autotools has been retired. The imperative wording in
+> the migration sections below describes the plan as it was carried out, not
+> current build instructions. For active procedures see the quick start in
+> [README.md](../README.md#building-from-source),
+> [docs/BUILDING.md](BUILDING.md), [docs/TESTING.md](TESTING.md),
+> [docs/PACKAGING.md](PACKAGING.md), and [docs/releases.md](releases.md).
 
 ## Delivery and rollback
 
@@ -200,6 +207,8 @@ regresses after the cutover, revert the cutover commit(s) (or `git revert` the
 merge commit with `-m 1`) to restore the last green dual-build revision
 `8157e46494f91720b2d9e457e3d6a697b9807864`, or the newer green dual-build
 commit recorded in the cutover task evidence if one exists, then rerun both
-the restored `just ci` / `make gate-local` gates and the release rehearsal in
+the restored gates (the historical Autotools `make gate-local` and the Meson
+`just ci`) and the release rehearsal in
 [release-rehearsal.md](release-rehearsal.md) before retrying cutover. Keep no
-permanent legacy branch.
+permanent legacy branch. Fresh-clone verification of both current workflows is
+recorded in bead `xmms-classic-9bj.11.2`.
