@@ -469,7 +469,8 @@ test(
   'test-cleanup-merged',
   test_runner,
   args: ['--', tests_source_dir / 'test-cleanup-merged.sh', source_root],
-  env: test_env, workdir: tests_build_dir,
+  env: test_env,
+  workdir: tests_build_dir,
   suite: ['integration'],
   timeout: 300,
 )
