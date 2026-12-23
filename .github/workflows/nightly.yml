@@ -1,11 +1,11 @@
 name: Nightly development build
 
-# Scheduled development builds (xmms-classic-9bj.9.5). Each night both
-# build definitions run the shared tools/ci-steps.sh commands, Autotools
-# in the digest-pinned ci-noble image and Meson with GCC on the runner.
+# Scheduled development builds (xmms-classic-9bj.9.5, Meson-only after the
+# xmms-classic-9bj.11.1 cutover). Each night the Meson build runs the shared
+# tools/ci-steps.sh commands with GCC on the runner.
 # Only a green build with a passing test suite uploads its staged install
 # tree as one short-lived Actions artifact named
-# `xmms-classic-nightly-<version>-<YYYYMMDD>-g<shortsha>-<definition>`,
+# `xmms-classic-nightly-<version>-<YYYYMMDD>-g<shortsha>-meson`,
 # which expires after 7 days. Nightly output therefore stays outside
 # official channels (docs/BUILD-MIGRATION.md) and cannot be mistaken for
 # a release. The workflow token is read-only, and no step creates a
@@ -18,8 +18,8 @@ name: Nightly development build
 # schedule takes effect once this file lands there. Once it has, a
 # manual dispatch rehearses any ref:
 #   gh workflow run nightly.yml --ref <branch>
-# Keep both build definitions wired until cutover
-# (docs/BUILD-MIGRATION.md, ADR 0011).
+# Meson is the only build definition after the xmms-classic-9bj.11.1
+# cutover (docs/BUILD-MIGRATION.md, ADR 0011).
 
 on:
   schedule:
@@ -35,92 +35,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  autotools:
-    name: Nightly Autotools build (noble pinned image)
-    runs-on: ubuntu-24.04
-    timeout-minutes: 60
-    env:
-      IMAGE: ghcr.io/xmms-classic/xmms-classic/ci-noble@sha256:7dc77834c54234b00e33c7ae78ce3d486748527ca25d9c6e8023c8526a96ad15
-      LC_ALL: C.UTF-8
-    steps:
-      - name: Check out the tree to build
-        # actions/checkout v7.0.1
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-
-      - name: Record the build identity
-        id: identity
-        shell: bash
-        run: |
-          set -euo pipefail
-          version=$(tr -d '[:space:]' < VERSION)
-          stamp=$(date -u +%Y%m%d)
-          short=$(git rev-parse --short=7 HEAD)
-          echo "artifact=xmms-classic-nightly-${version}-${stamp}-g${short}-autotools" >> "$GITHUB_OUTPUT"
-          mkdir -p nightly
-          {
-            echo "XMMS Classic nightly development build (Autotools)"
-            echo "version: ${version}"
-            echo "commit: ${GITHUB_SHA}"
-            echo "date-utc: ${stamp}"
-            echo "run: ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
-            echo "retention: 7 days as a GitHub Actions artifact; not a release"
-          } > nightly/BUILD-INFO.txt
-
-      - name: Log in to ghcr.io
-        run: |
-          set -eu
-          printf '%s' "${{ github.token }}" | docker login ghcr.io \
-            -u "${{ github.actor }}" --password-stdin
-
-      - name: Configure
-        timeout-minutes: 10
-        run: |
-          set -eu
-          docker run --init --rm --network=none \
-            -e LC_ALL=C.UTF-8 \
-            -v "$GITHUB_WORKSPACE:/src" -w /src \
-            "$IMAGE" bash -ec 'sh tools/ci-steps.sh autotools-configure'
-
-      - name: Build
-        timeout-minutes: 20
-        run: |
-          set -eu
-          docker run --init --rm --network=none \
-            -e LC_ALL=C.UTF-8 \
-            -v "$GITHUB_WORKSPACE:/src" -w /src \
-            "$IMAGE" bash -ec 'sh tools/ci-steps.sh autotools-build'
-
-      - name: Test suite
-        timeout-minutes: 30
-        run: |
-          set -eu
-          docker run --init --rm --network=none \
-            -e LC_ALL=C.UTF-8 \
-            -v "$GITHUB_WORKSPACE:/src" -w /src \
-            "$IMAGE" bash -ec 'sh tools/ci-steps.sh autotools-check'
-
-      - name: Stage the installed tree
-        timeout-minutes: 10
-        run: |
-          set -eu
-          docker run --init --rm --network=none \
-            -e LC_ALL=C.UTF-8 \
-            -v "$GITHUB_WORKSPACE:/src" -w /src \
-            "$IMAGE" bash -ec '
-              make install DESTDIR=/src/nightly/stage-autotools
-              cp /src/nightly/BUILD-INFO.txt \
-                /src/nightly/stage-autotools/BUILD-INFO.txt
-            '
-
-      - name: Upload the nightly artifact
-        # actions/upload-artifact v7.0.1
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
-        with:
-          name: ${{ steps.identity.outputs.artifact }}
-          path: nightly/stage-autotools
-          if-no-files-found: error
-          retention-days: 7
-
   meson:
     name: Nightly Meson build (ubuntu-24.04)
     runs-on: ubuntu-24.04
@@ -157,7 +71,7 @@ jobs:
         run: |
           set -euo pipefail
           # The same package set as ci/Dockerfile (plus Meson and Ninja), so
-          # the feature probes match the Autotools gates environment.
+          # the feature probes match the release-gates environment.
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             binutils \

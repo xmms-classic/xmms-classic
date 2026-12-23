@@ -90,13 +90,13 @@ These libraries were needed to compile the original XMMS:
 
 For libc5 users, you also needed:
 
-- gnu gettext 0.10 (use `configure --with-gnu-gettext`)
+- GNU gettext (libc provides gettext; catalogs are built with Meson's i18n module)
   `ftp://prep.ai.mit.edu/pub/gnu/gettext/gettext-0.10.tar.gz`
 - linuxthreads 0.71 — originally `http://www.xmms.org/files/libc5/linuxthreads.tar.gz` *(no longer available)*
 - Thread safe Xlibs (at least aware) — originally `http://www.xmms.org/files/libc5/XFree86-3.3-libs.tar.gz` *(no longer available)*
 
 If you want XMMS to play mod/s3m/med and formats supported by mikmod, install
-libmikmod before running `./configure`:
+libmikmod before configuring with Meson:
 
 - <http://www.ibiblio.org/pub/linux/apps/sound/libs/>
 
@@ -111,10 +111,10 @@ To compile the Ogg Vorbis plugin you'll need libvorbis from:
 ### 2.1 Basic Installation
 
 ```sh
-cd xmms-1.2.8
-./configure
-make
-make install
+cd xmms-classic
+meson setup build --prefix=/usr/local
+meson compile -C build
+sudo meson install -C build
 ```
 
 This will put the binary in `/usr/local/bin` and plugins in

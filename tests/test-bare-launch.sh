@@ -59,7 +59,7 @@ fi
 # segfaults here and no window ever appears; without the wrapper's
 # RUNPATH the process loads the system's stale, GTK2-era libxmms.
 if test -z "${DISPLAY:-}"; then
-	not_ok "DISPLAY is set (run make check under xvfb-run)"
+	not_ok "DISPLAY is set (run just test under Xvfb)"
 elif ! command -v xwininfo >/dev/null 2>&1; then
 	not_ok "xwininfo is installed (package x11-utils)"
 else
@@ -89,9 +89,7 @@ else
 	fi
 	if kill -0 "$child" 2>/dev/null; then
 		ok "bare launch process stays alive"
-		if grep -F "$top_builddir/libxmms/.libs/libxmms.so" \
-			"/proc/$child/maps" >/dev/null 2>&1 ||
-			grep -F "$top_builddir/libxmms/libxmms.so" \
+		if grep -F "$top_builddir/libxmms/libxmms.so" \
 			"/proc/$child/maps" >/dev/null 2>&1; then
 			ok "running process resolved the in-tree libxmms"
 		else

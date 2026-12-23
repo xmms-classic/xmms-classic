@@ -1,4 +1,4 @@
-# Visualization client host (vis/Makefile.am). Vis host plugins live in
+# Visualization client host. Vis host plugins live in
 # vis/plugins and port with the plugin task.
 xmms_vis = executable(
   'xmms-vis',

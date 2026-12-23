@@ -54,7 +54,7 @@ and several callbacks) after load.
 flowchart TD
     A[init_plugins] --> B["~/.xmms/Plugins<br/>(and legacy subdirs)"]
     B --> C{installed PLUGIN_DIR exists?}
-    C -->|no| D["BUILD_PLUGIN_DIR/{Input,Output,...}/.libs<br/>(uninstalled / in-tree run)"]
+    C -->|no| D["build/&lt;profile&gt;/plugins/{Input,Output,...}<br/>(uninstalled / build tree)"]
     C -->|yes| E["PLUGIN_DIR/{Output,Input,Effect,General,Visualization}"]
     D --> E
     E --> F["scan_plugins: open each *.so"]
@@ -274,7 +274,7 @@ Install location (user override):
 ~/.xmms/Plugins/<anything>.so
 ```
 
-Or the matching system directory under `PLUGIN_DIR` after `make install`.
+Or the matching system directory under `PLUGIN_DIR` after `meson install`.
 
 ---
 

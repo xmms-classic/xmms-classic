@@ -1,8 +1,6 @@
 # libxmms: installed client library and public headers.
-# ABI version comes from libxmms/configure.in (LIBXMMS_*_VERSION, Libtool
-# -version-info 4:1:3), not from the project VERSION. Libtool maps current,
-# revision, age to file version (current-age).age.revision = 1.3.1 and SONAME
-# major current-age = 1 (libxmms.so.1).
+# The library ABI version is independent of the project VERSION: 4:1:3
+# maps to file version 1.3.1 and SONAME major 1 (libxmms.so.1).
 libxmms_current = 4
 libxmms_revision = 1
 libxmms_age = 3
@@ -30,7 +28,7 @@ libxmms_sources = files(
   'charset.c',
 )
 
-libxmms = shared_library(
+libxmms = both_libraries(
   'xmms',
   libxmms_sources,
   include_directories: [include_directories('..'), include_directories('.')],
@@ -41,10 +39,8 @@ libxmms = shared_library(
   install: true,
 )
 
-# Public SDK headers: the eight libxmms headers declared in Makefile.am plus
-# the two xmms headers installed under the same include/xmms directory.
-# xentry.h is declared in Makefile.am and installed by both build definitions;
-# the shipped Makefile.in was synchronized to match.
+# Public SDK headers: the eight libxmms headers plus the two xmms headers
+# installed under the same include/xmms directory.
 libxmms_headers = files(
   'configfile.h',
   'xmmsctrl.h',

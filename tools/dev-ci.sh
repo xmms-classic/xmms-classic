@@ -1,14 +1,13 @@
 #!/bin/sh
 # `just ci`: run the required verification locally with the same commands
-# GitHub Actions runs (xmms-classic-9bj.9.3). Both required CI paths are
-# covered: the ci.yml guards and the release-gates workers (Autotools
-# configure/build/check/lint, offline source archive verification, and
-# the Meson dual build with GCC and Clang). Every step delegates to
-# tools/ci-steps.sh, so a local run and the workflows cannot drift apart.
+# GitHub Actions runs (xmms-classic-9bj.9.3, Meson-only after the
+# xmms-classic-9bj.11.1 cutover). Both required CI paths are covered: the
+# ci.yml guards and the release-gates workers (C lint, offline source
+# archive verification, and the Meson dual build with GCC and Clang).
+# Every step delegates to tools/ci-steps.sh, so a local run and the
+# workflows cannot drift apart.
 #
-# Runs natively on the host; the pinned-distro subset of the same
-# commands stays available as `make gate-local` (tools/dev-container.sh
-# gate). Each heavy step holds the shared native build slot and runs
+# Runs natively on the host. Each heavy step holds the shared native build slot and runs
 # under the approved wall-clock bound (docs/parallel-development.md);
 # a missing Clang or a missing optional tool is an honest skip, never an
 # install. Credentials, artifact uploads and publishing stay in the
@@ -79,7 +78,7 @@ remaining()
 	echo "$left"
 }
 
-total=15
+total=12
 
 # run_step <num> <label> <slot|noslot> <command...>
 # One gated step: hold the shared native slot only for the step itself,
@@ -134,45 +133,38 @@ steps()
 	run_step 3 'file length guard' noslot \
 		sh tools/ci-steps.sh file-length-guard || return $?
 
-	run_step 4 'Autotools configure' slot \
-		sh tools/ci-steps.sh autotools-configure || return $?
-	run_step 5 'Autotools build' slot \
-		sh tools/ci-steps.sh autotools-build || return $?
-	run_step 6 'Autotools test suite' slot \
-		sh tools/ci-steps.sh autotools-check || return $?
-	run_step 7 'Autotools C lint' slot \
-		sh tools/ci-steps.sh autotools-lint || return $?
-	run_step 8 'offline source archive verification' slot \
-		sh tools/source-archive.sh || return $?
-
-	run_step 9 'Meson GCC offline setup' slot \
+	run_step 4 'C lint' slot \
+		sh tools/ci-steps.sh lint || return $?
+	run_step 5 'Meson GCC offline setup' slot \
 		sh tools/ci-steps.sh meson-setup build/ci || return $?
-	run_step 10 'Meson GCC build' slot \
+	run_step 6 'Meson GCC build' slot \
 		sh tools/ci-steps.sh meson-build build/ci || return $?
-	run_step 11 'Meson GCC incremental rebuild' slot \
+	run_step 7 'Meson GCC incremental rebuild' slot \
 		sh tools/ci-steps.sh meson-rebuild build/ci || return $?
-	run_step 12 'Meson GCC test suite' slot \
+	run_step 8 'Meson GCC test suite' slot \
 		sh tools/ci-steps.sh meson-test build/ci || return $?
+	run_step 9 'offline source archive verification' slot \
+		sh tools/source-archive.sh || return $?
 
 	# The Clang half of the dual build: an absent compiler is an
 	# honest skip, never an install (the same policy as warning-policy).
 	if command -v clang >/dev/null 2>&1; then
-		run_step 13 'Meson Clang offline setup' slot \
+		run_step 10 'Meson Clang offline setup' slot \
 			sh tools/ci-steps.sh meson-setup build/ci-clang clang ||
 			return $?
-		run_step 14 'Meson Clang build' slot \
+		run_step 11 'Meson Clang build' slot \
 			sh tools/ci-steps.sh meson-build build/ci-clang ||
 			return $?
-		run_step 15 'Meson Clang test suite' slot \
+		run_step 12 'Meson Clang test suite' slot \
 			sh tools/ci-steps.sh meson-test build/ci-clang ||
 			return $?
 	else
-		echo "dev-ci: steps 13-15 skipped: clang is not in PATH; nothing was installed"
+		echo "dev-ci: steps 10-12 skipped: clang is not in PATH; nothing was installed"
 	fi
 }
 
 if steps; then
-	echo "dev-ci: passed (guards, Autotools and Meson dual build, offline archive)"
+	echo "dev-ci: passed (guards, lint, Meson GCC/Clang build and test, offline archive)"
 else
 	rc=$?
 	echo "dev-ci: failed (exit $rc); see $log_dir" >&2

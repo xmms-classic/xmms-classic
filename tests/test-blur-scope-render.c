@@ -14,7 +14,7 @@
 
 #ifndef BLUR_SCOPE_PLUGIN_PATH
 #define BLUR_SCOPE_PLUGIN_PATH \
-	"../Visualization/blur_scope/.libs/libbscope.so"
+	"../plugins/Visualization/libbscope.so"
 #endif
 
 #define BLUR_SCOPE_FRAMES 16

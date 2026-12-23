@@ -30,10 +30,6 @@ char *plugin_dir_list[] =
 };
 
 #ifndef XMMS_PORTABLE
-static const char *build_plugin_dir_list[] = {
-	"Output", "Input", "Effect", "General", "Visualization", NULL
-};
-
 static const char *dev_plugin_dir_list[] = {
 	"Output", "Input", "Effect", "General", "Visualization", NULL
 };
@@ -47,7 +43,6 @@ extern struct VisPluginData *vp_data;
 
 void scan_plugins(char *dirname);
 void add_plugin(char * filename);
-static void scan_build_tree_plugins(const char *dirname);
 static void scan_dev_plugins(const char *dirname);
 
 static int d_iplist_compare(const void *a, const void *b)
@@ -134,20 +129,6 @@ void init_plugins(void)
 
 #if !defined(XMMS_PORTABLE) && defined(DEV_PLUGIN_DIR)
 	scan_dev_plugins(XMMS_DEV_PLUGIN_DIR);
-#endif
-
-#if !defined(XMMS_PORTABLE) && defined(BUILD_PLUGIN_DIR)
-	if (!g_file_test(plugin_dir, G_FILE_TEST_IS_DIR))
-	{
-		while (build_plugin_dir_list[dirsel])
-		{
-			dir = g_strconcat(BUILD_PLUGIN_DIR, "/",
-					  build_plugin_dir_list[dirsel++], NULL);
-			scan_build_tree_plugins(dir);
-			g_free(dir);
-		}
-		dirsel = 0;
-	}
 #endif
 
 	while (plugin_dir_list[dirsel])
@@ -356,25 +337,6 @@ static void scan_dev_plugins(const char *dirname)
 	}
 }
 
-static void scan_build_tree_plugins(const char *dirname)
-{
-	DIR *dir;
-	struct dirent *ent;
-	char *plugin_dir;
-
-	if (!(dir = opendir(dirname)))
-		return;
-
-	while ((ent = readdir(dir)) != NULL)
-	{
-		if (!strcmp(ent->d_name, ".") || !strcmp(ent->d_name, ".."))
-			continue;
-		plugin_dir = g_build_filename(dirname, ent->d_name, ".libs", NULL);
-		scan_plugins(plugin_dir);
-		g_free(plugin_dir);
-	}
-	closedir(dir);
-}
 #endif
 
 void scan_plugins(char *dirname)

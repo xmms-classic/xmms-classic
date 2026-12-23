@@ -136,6 +136,8 @@ def run_git(args: list[str], *, check: bool = True) -> subprocess.CompletedProce
         cwd=ROOT,
         capture_output=True,
         text=True,
+        encoding="utf-8",
+        errors="replace",
     )
     if check and completed.returncode != 0:
         message = completed.stderr.strip() or completed.stdout.strip()

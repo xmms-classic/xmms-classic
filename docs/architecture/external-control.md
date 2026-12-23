@@ -211,7 +211,7 @@ built against the thin client ABI in
 ## 4. wmxmms: Window Maker dock client
 
 [`wmxmms`](../../wmxmms) is a **separate executable** built from the top-level
-Automake tree (`SUBDIRS` includes `wmxmms`). It is a small dockapp that:
+Meson project (the `wmxmms` subdirectory). It is a small dockapp that:
 
 - connects with `xmms_session` (CLI `-s` / `--session`, default `0`)
 - polls running/playing state, title, time, volume

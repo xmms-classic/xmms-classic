@@ -102,32 +102,6 @@ static void scan_dir(const gchar *dirname)
 	g_dir_close(dir);
 }
 
-#if defined(BUILD_PLUGIN_DIR) && !defined(XMMS_PORTABLE)
-/* The build tree lays vis host plugins out as
- * vis/plugins/<plugin>/.libs, mirroring how pluginenum.c scans the rest
- * of the tree. */
-static void scan_build_tree(void)
-{
-	GDir *dir = g_dir_open(BUILD_PLUGIN_DIR "/vis/plugins", 0, NULL);
-	const gchar *name;
-
-	if (!dir)
-		return;
-	while ((name = g_dir_read_name(dir)))
-	{
-		gchar *libs;
-
-		if (!strcmp(name, ".") || !strcmp(name, ".."))
-			continue;
-		libs = g_build_filename(BUILD_PLUGIN_DIR, "vis", "plugins",
-					name, ".libs", NULL);
-		scan_dir(libs);
-		g_free(libs);
-	}
-	g_dir_close(dir);
-}
-#endif
-
 void vis_host_plugins_scan(void)
 {
 	const gchar *plugin_dir = XMMS_PLUGIN_DIR;
@@ -153,12 +127,6 @@ void vis_host_plugins_scan(void)
 		scan_dir(dir);
 		g_free(dir);
 	}
-#endif
-#ifdef BUILD_PLUGIN_DIR
-	/* Same gate as pluginenum.c: the build tree only counts when the
-	 * install prefix does not. */
-	if (!g_file_test(plugin_dir, G_FILE_TEST_IS_DIR))
-		scan_build_tree();
 #endif
 #endif
 	vis_dir = g_build_filename(plugin_dir, "VisClient", NULL);

@@ -124,16 +124,16 @@ plugins can call the same remote API as external clients.
 | --- | --- | --- |
 | `xmms/` | `xmms-classic` executable | UI shell, skinned widget kit, skin loader, playlist, playback glue, control socket, config |
 | `libxmms/` | `libxmms.so` + installed headers | `xmms_remote_*` client, control wire codec, config files, title formatting, charset/string helpers |
-| `Input/` | `Input/*/.libs/*.so` | Decoders and streamers; produce PCM and drive the playback loop |
-| `Output/` | `Output/*/.libs/*.so` | Sinks: `alsa` (device) and `disk_writer` (file) |
+| `Input/` | `build/<profile>/plugins/Input/*.so` | Decoders and streamers; produce PCM and drive the playback loop |
+| `Output/` | `build/<profile>/plugins/Output/*.so` | Sinks: `alsa` (device) and `disk_writer` (file) |
 | `Output/core/` | `liboutputcore.la` (noinst) | Ring, prebuffer, timing, worker thread, effect stage, and the conversion helper used by file sinks |
-| `Effect/` | `Effect/*/.libs/*.so` | In-place PCM transforms (`echo_plugin`, `stereo_plugin`, `voice`) |
-| `Visualization/` | `Visualization/*/.libs/*.so` | Spectrum and scope renderers (`sanalyzer`, `blur_scope`, `opengl_spectrum`) |
+| `Effect/` | `build/<profile>/plugins/Effect/*.so` | In-place PCM transforms (`echo_plugin`, `stereo_plugin`, `voice`) |
+| `Visualization/` | `build/<profile>/plugins/Visualization/*.so` | Spectrum and scope renderers (`sanalyzer`, `blur_scope`, `opengl_spectrum`) |
 | `vis/` | `xmms-vis` executable, `VisClient/*.so` | Vis client host runtime, shared vis host plugin GL/EGL helpers, and installed vis host plugin modules |
 | `vis/plugins/<name>/` | `lib<name>_vis.so` | One source directory per vis host plugin, named in `snake_case` after its module stem; runtime assets install under `$datadir/xmms/<name>` |
-| `General/` | `General/*/.libs/*.so` | Out-of-band integrations (`ir`, `joystick`, `song_change`) |
+| `General/` | `build/<profile>/plugins/General/*.so` | Out-of-band integrations (`ir`, `joystick`, `song_change`, `coverviewerxp`) |
 | `wmxmms/` | `wmxmms` executable | Window Maker dock client |
-| `tests/` | test programs + scripts | `make check`, golden-image parity, guard tests |
+| `tests/` | test programs + scripts | `just test` / `meson test`, golden-image parity, guard tests |
 | `packaging/`, `tools/` | Debian recipes, build/release helpers | Packaging, lint, release and site automation |
 | `docs/` | documentation | This map, subsystem deep dives, ADRs, manual |
 
@@ -470,7 +470,7 @@ startup; effects, Vis, and General plugins activate through persisted enable
 lists. Discovery, enable/disable, and the full vtable contracts are in
 [plugin-system.md](architecture/plugin-system.md).
 
-Portable builds (`--enable-portable` in Autotools, `-Dportable=true` in Meson)
+Portable builds (`-Dportable=true` in Meson)
 resolve plugins, data and translations relative to the running executable
 using the configured `bindir` layout, skip build-tree and source-tree
 fallbacks, and keep the explicit `XMMS_*_DIR`, user-directory and skin/font
@@ -538,12 +538,12 @@ flowchart LR
     PL -.->|"output plugins"| OC
 ```
 
-`Output/core` is a `noinst` libtool library: it is linked into each built-in
+`Output/core` is a private static helper: it is linked into each built-in
 output adapter and never installed. `xmms-classic` and `libxmms` are built with
 `-export-dynamic`, so plugins that link neither GTK nor `libxmms` can resolve
-those symbols from the host process. Automake conditionals leave optional
+those symbols from the host process. Meson feature gates leave optional
 plugins out of the build when their dependency is missing; ALSA is the only
-device backend. The full Autotools layout, test suite, packaging, and CI map
+device backend. The full Meson layout, test suite, packaging, and CI map
 live in [build-and-test.md](architecture/build-and-test.md).
 
 ---

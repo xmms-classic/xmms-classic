@@ -1,4 +1,4 @@
-# Window Maker dock client (wmxmms/Makefile.am).
+# Window Maker dock client.
 wmxmms = executable(
   'wmxmms',
   files(

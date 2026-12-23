@@ -102,9 +102,8 @@ on every launch (the tests already run with `GTK_A11Y=none`).
   helper or keep testing the filesystem mode explicitly.
 - Update `tools/check-snap.sh` to require the launcher to export
   `XMMS_SOCKET_ABSTRACT=1`.
-- Run the full gate: `./configure && make && xvfb-run --auto-servernum make
-  check && make lint`, plus `xvfb-run --auto-servernum make distcheck`.
-- Build and gate the snap: `make snap && make check-snap`.
+- Run the full gate: `just ci` and `just dist`.
+- Build and gate the snap: `just package snap`.
 - After rebuilding, sideload with
   `sudo snap install --dangerous xmms-classic_<version>_amd64.snap` and verify
   in the running player: Options → Preferences opens the preferences window

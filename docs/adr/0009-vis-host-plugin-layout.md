@@ -76,9 +76,9 @@ plugin's third-party area. They do not adopt a 3D engine or framework.
 - Plugin directories, module filenames, and runtime asset paths are
   predictable for contributors and packagers, and the host runtime remains
   clearly separate.
-- The build-tree registry scan looks under
-  `BUILD_PLUGIN_DIR/vis/plugins/<name>/.libs`; installed discovery stays
-  unchanged in `VisClient`. Build-tree runs also resolve source assets from
+- The build-tree registry scan reads the Meson development root
+  `build/<profile>/plugins/VisClient`; installed discovery stays unchanged in
+  `VisClient`. Build-tree runs also resolve source assets from
   `vis/plugins/<name>/assets/` without `XMMS_DATA_DIR` or an asset copy.
 - Asset-bearing plugins own their math, shader, mesh-loading, and animation
   code, so they must carry the maintenance cost of the small helper

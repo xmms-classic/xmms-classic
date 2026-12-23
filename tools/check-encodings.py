@@ -28,14 +28,11 @@ LEGACY = {
     for lang in languages.split()
 }
 HEADER = re.compile(br'^"Content-Type:[^"\n]*charset=([\w-]+)\\n"$', re.I | re.M)
-# Page breaks, Autoconf bells and gettext's terminal styling.
+# Page breaks and gettext's terminal styling.
 CONTROLS = {
-    **dict.fromkeys(("COPYING", "Input/mikmod/COPYING", "intl/l10nflist.c",
-                     "intl/plural.c", "wmxmms/getopt.c", "wmxmms/getopt1.c",
+    **dict.fromkeys(("COPYING", "Input/mikmod/COPYING",
+                     "wmxmms/getopt.c", "wmxmms/getopt1.c",
                      "xmms/getopt.c", "xmms/getopt1.c"), "\f"),
-    "configure": "\a",
-    "libxmms/configure": "\a",
-    "po/boldquot.sed": "\x1b",
 }
 FORBIDDEN = re.compile(r"[\x00-\x08\x0b-\x1f\x7f-\x9f\ufffd\ufeff\u202a-\u202e\u2066-\u2069]")
 # UTF-8 bytes interpreted as Western single-byte text, including smart quotes.
@@ -43,7 +40,7 @@ GARBLED = re.compile(r"[\xc2-\xc5][\xa0-\xbf]|\xe2\u20ac|\xef\xbb\xbf")
 
 
 def check(path, data, warn=None):
-    charset = "iso-8859-1" if path == "intl/locale.alias" else "utf-8"
+    charset = "utf-8"
     if data.startswith((b"\xef\xbb\xbf", b"\xff\xfe", b"\xfe\xff")):
         return "unexpected byte order mark"
     if b"\r" in data:

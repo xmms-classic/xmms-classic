@@ -32,15 +32,6 @@ write_fixture()
 	cat > "$root/VERSION" <<EOF
 $version
 EOF
-	cat > "$root/configure.in" <<EOF
-AC_INIT([xmms/main.c])
-AM_INIT_AUTOMAKE([xmms], [$version])
-EOF
-	cat > "$root/configure" <<EOF
-#!/bin/sh
- VERSION=$version
-EOF
-	chmod +x "$root/configure"
 	cat > "$root/meson.build" <<'EOF'
 project(
   'xmms-classic',
@@ -57,13 +48,8 @@ parts:
       test -n "$version"
       craftctl set version="$version"
 EOF
-	cat > "$root/libxmms/configure.in" <<'EOF'
-AC_INIT([configfile.c])
-LIBXMMS_MAJOR_VERSION=4
-LIBXMMS_MINOR_VERSION=1
-LIBXMMS_MICRO_VERSION=3
-LIBXMMS_VERSION=$LIBXMMS_MAJOR_VERSION.$LIBXMMS_MINOR_VERSION.$LIBXMMS_MICRO_VERSION
-AM_INIT_AUTOMAKE([libxmms], [$LIBXMMS_VERSION])
+	cat > "$root/libxmms/meson.build" <<'EOF'
+libxmms_current = 4
 EOF
 	cat > "$root/CHANGELOG.md" <<EOF
 # Changelog
@@ -119,13 +105,6 @@ EOF
 expect_failure "rejects Snap metadata that does not read VERSION" \
 	"$checker" 0.1.0 "$snap_literal"
 
-stale="$tmpdir/stale-configure"
-write_fixture "$stale" 0.1.0
-sed 's/VERSION=0.1.0/VERSION=1.2.11/' "$stale/configure" > "$stale/configure.new"
-mv "$stale/configure.new" "$stale/configure"
-expect_failure "rejects a stale generated configure script" \
-	"$checker" 0.1.0 "$stale"
-
 missing="$tmpdir/missing-changelog"
 write_fixture "$missing" 0.1.0
 sed '/^## \[0.1.0\]/,/^## \[1.2.11\]/d' "$missing/CHANGELOG.md" > "$missing/CHANGELOG.new"
@@ -180,16 +159,10 @@ cat > "$prepare_root/CHANGELOG.md" <<'EOF'
 ### Added
 - Initial fixture.
 EOF
-libxmms_before=$(cat "$prepare_root/libxmms/configure.in")
+libxmms_before=$(cat "$prepare_root/libxmms/meson.build")
 prepare_output=$($preparer 0.2.0 "$prepare_root")
 [ "$(cat "$prepare_root/VERSION")" = 0.2.0 ] ||
 	fail "prepare updates VERSION"
-grep -Fq 'AM_INIT_AUTOMAKE([xmms], [0.2.0])' "$prepare_root/configure.in" ||
-	fail "prepare updates configure.in"
-grep -Fq 'VERSION=0.2.0' "$prepare_root/configure" ||
-	fail "prepare updates generated configure"
-[ -x "$prepare_root/configure" ] ||
-	fail "prepare preserves configure permissions"
 grep -Eq '^## \[0\.2\.0\] - [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]$' \
 	"$prepare_root/CHANGELOG.md" || fail "prepare dates the release entry"
 [ "$(awk '
@@ -206,7 +179,7 @@ grep -Fq 'New release flow.' "$prepare_root/release-notes.md" ||
 if grep -Fq 'Initial fixture.' "$prepare_root/release-notes.md"; then
 	fail "prepare excludes older release notes"
 fi
-[ "$(cat "$prepare_root/libxmms/configure.in")" = "$libxmms_before" ] ||
+[ "$(cat "$prepare_root/libxmms/meson.build")" = "$libxmms_before" ] ||
 	fail "prepare preserves independent libxmms ABI version"
 "$checker" 0.2.0 "$prepare_root" >/dev/null ||
 	fail "prepared metadata passes release check"
@@ -226,32 +199,19 @@ write_fixture "$empty_unreleased" 0.1.0
 expect_failure "prepare rejects an empty Unreleased section" \
 	"$preparer" 0.2.0 "$empty_unreleased"
 
-for file in Makefile.am Makefile.in; do
-	if grep -Eq '^[[:space:]]*VERSION \\$' "$repo_root/$file"; then
-		echo "ok - $file distributes VERSION"
+for file in Justfile meson.build tools/prepare-release.sh tools/check-release-version.sh; do
+	if [ -f "$repo_root/$file" ]; then
+		echo "ok - includes $file"
 	else
-		fail "$file distributes VERSION"
-	fi
-	if grep -Fq 'tools/prepare-release.sh' "$repo_root/$file"; then
-		echo "ok - $file distributes tools/prepare-release.sh"
-	else
-		fail "$file distributes tools/prepare-release.sh"
+		fail "includes $file"
 	fi
 done
-
-if ! make -C "$repo_root" -f tests/Makefile -n \
-	srcdir=tests top_srcdir=. top_builddir=. CFLAGS='-g -O2' test-xentry | \
-	grep -F -- "$(pkg-config --cflags gtk4)" >/dev/null; then
-	fail "preserves GTK test flags when CFLAGS is supplied"
+if grep -Fq 'release-prepare' "$repo_root/Justfile" &&
+	grep -Fq 'release-check' "$repo_root/Justfile"; then
+	echo "ok - Justfile exposes release commands"
+else
+	fail "Justfile exposes release commands"
 fi
-echo "ok - preserves GTK test flags when CFLAGS is supplied"
-
-if ! grep -Fq -- '-Wno-error=incompatible-pointer-types' \
-	"$repo_root/configure.in" || \
-	! grep -Fq -- '-Wno-error=incompatible-pointer-types' "$repo_root/configure"; then
-	fail "preserves legacy GTK callback compatibility with current GCC"
-fi
-echo "ok - preserves legacy GTK callback compatibility with current GCC"
 
 empty="$tmpdir/empty-changelog.md"
 cat > "$empty" <<EOF

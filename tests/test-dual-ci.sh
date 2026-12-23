@@ -7,7 +7,7 @@
 # and publishing out of local runs. Static checks only, so the test runs
 # in the pinned CI image without git, just, meson or clang.
 #
-# Run from make check or directly: tests/test-dual-ci.sh <top_srcdir>
+# Run from just test or directly: tests/test-dual-ci.sh <top_srcdir>
 set -eu
 
 srcdir=$(cd "${1:?usage: tests/test-dual-ci.sh <top_srcdir>}" && pwd -P)
@@ -61,7 +61,6 @@ for file in \
 	Justfile \
 	tools/ci-steps.sh \
 	tools/dev-ci.sh \
-	tools/dev-container.sh \
 	.github/workflows/release-gates.yml
 do
 	require_file "$file"
@@ -80,8 +79,8 @@ require_text Justfile 'ci:' 'exposes ci in the Justfile'
 require_text Justfile 'tools/dev-ci.sh' 'routes just ci through dev-ci.sh'
 require_text tools/dev-ci.sh 'tools/ci-steps.sh' \
 	'runs the shared step commands locally'
-require_text tools/dev-ci.sh 'make gate-local' \
-	'points at the pinned-distro reproduction'
+require_text tools/dev-ci.sh 'offline source archive verification' \
+	'runs the offline archive step'
 
 require_text .github/workflows/release-gates.yml 'tools/ci-steps.sh' \
 	'shares the step commands with the release gates'
@@ -101,14 +100,9 @@ if [ -f .github/workflows/ci.yml ]; then
 else
 	ok "shares the step commands with ci.yml (skipped: not shipped in this tree)"
 fi
-require_text tools/dev-container.sh 'tools/ci-steps.sh' \
-	'shares the step commands with the container gate'
 
 for step in \
-	autotools-configure \
-	autotools-build \
-	autotools-check \
-	autotools-lint \
+	lint \
 	meson-setup \
 	meson-build \
 	meson-rebuild \
@@ -126,6 +120,12 @@ require_absent_text tools/dev-ci.sh 'secrets.' \
 	'keeps publishing secrets out of local runs'
 require_absent_text tools/ci-steps.sh 'secrets.' \
 	'keeps publishing secrets out of the shared steps'
+require_absent_text tools/ci-steps.sh 'autotools-' \
+	'retires the legacy Autotools CI steps'
+require_absent_text .github/workflows/release-gates.yml 'autotools-' \
+	'retires the legacy Autotools release-gate steps'
+require_absent_text Justfile 'bench-build.py' \
+	'retires the Autotools benchmark helper'
 
 if [ "$failures" -eq 0 ]; then
 	echo "test-dual-ci: all checks passed"

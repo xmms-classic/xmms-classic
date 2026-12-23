@@ -2,7 +2,7 @@
 # Backend for the optional Just commands (Justfile). Meson profiles live
 # under build/<profile>/ and keep the worktree development profile separate.
 # Builds, tests, benchmarks and runs use the same scheduler, bounds,
-# per-worktree lock and bounded logs as make build/run; cleanup is limited
+# per-worktree lock and bounded logs as just build/run; cleanup is limited
 # to generated profile artifacts or known profile directories. The isolated
 # build/mcp directory holds the optional gtk-mcp player.
 set -u
@@ -733,7 +733,7 @@ cmd_bench_build()
 	_jobs=$(build_jobs)
 	_op='bench-build'
 	if bounded_log "$XMMS_FOCUSED_RUN_SECS" "$_op" "$_log" \
-		python3 "$here/bench-build.py" \
+		python3 "$here/bench-meson.py" \
 		--out "$root/build/bench-build/results.json" \
 		--sections metadata,native \
 		--configs default \

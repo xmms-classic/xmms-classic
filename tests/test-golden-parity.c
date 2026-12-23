@@ -74,26 +74,7 @@ static void run_settle_policy_test(void)
 
 static gchar *linked_binary_path(const gchar *path)
 {
-	gchar *contents = NULL;
-	gsize length = 0;
-	gchar *directory, *base, *elf;
-
-	if (!g_file_get_contents(path, &contents, &length, NULL))
-		return NULL;
-	if (length < 2 || contents[0] != '#' || contents[1] != '!')
-	{
-		g_free(contents);
-		return g_strdup(path);
-	}
-	g_free(contents);
-
-	directory = g_path_get_dirname(path);
-	base = g_path_get_basename(path);
-	elf = g_build_filename(directory, ".libs", base, NULL);
-	g_free(base);
-	g_free(directory);
-
-	return elf;
+	return g_strdup(path);
 }
 
 static void run_parity_test(void)

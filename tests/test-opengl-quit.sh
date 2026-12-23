@@ -7,12 +7,7 @@ set -eu
 
 top_builddir=$(cd "${1:?usage: test-opengl-quit.sh <top_builddir>}" && pwd -P)
 xmms=$top_builddir/xmms/xmms-classic
-plugin=$top_builddir/Visualization/opengl_spectrum/.libs/libogl_spectrum.so
-if test ! -f "$plugin" && test -f "$top_builddir/Visualization/libogl_spectrum.so"; then
-	plugin=$top_builddir/Visualization/libogl_spectrum.so
-elif test ! -f "$plugin" && test -f "$top_builddir/plugins/Visualization/libogl_spectrum.so"; then
-	plugin=$top_builddir/plugins/Visualization/libogl_spectrum.so
-fi
+plugin=$top_builddir/plugins/Visualization/libogl_spectrum.so
 failures=0
 
 ok()

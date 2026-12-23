@@ -69,8 +69,8 @@ vis/plugins/christmas_santa_dj/       asset-bearing example plugin
 A plugin named `<name>` builds `lib<name>_vis.so` and installs flat under
 `$(plugindir)/VisClient/`, beside the other vis host modules, keeping the
 `xmms_vis_client_info` descriptor ABI unchanged. In the build tree the module
-is at `BUILD_PLUGIN_DIR/vis/plugins/<name>/.libs/lib<name>_vis.so`; the
-player core's registry scan mirrors that location.
+is staged at `build/<profile>/plugins/VisClient/lib<name>_vis.so`; the player
+core's registry scan reads that development root.
 
 Runtime assets install under `$(datadir)/xmms/<name>/`. Plugins resolve them
 through `xmms_vis_plugin_asset_path()` from `libxmms/xmms_paths.h`, which
@@ -82,9 +82,9 @@ applies this order:
    `<source>/vis/plugins/<name>/assets/...` when that file exists;
 3. the installed data directory, `$(datadir)/xmms/<name>/...`.
 
-The source root is captured at configure time, so in-tree and out-of-tree
-(VPATH) builds find the checked-out assets, and an in-tree run uses them even
-when an older installed copy exists. A build-tree run needs no
+The source root is captured by Meson at configure time, so out-of-tree
+profiles find the checked-out assets, and a build-tree run uses them even when
+an older installed copy exists. A build-tree run needs no
 `XMMS_DATA_DIR` setup or asset copying:
 
 ```c
@@ -100,65 +100,59 @@ static gchar *model_path(void)
 Editable Blender sources and export scripts stay in `blender/` and are never
 invoked by the normal build. Only exported runtime assets such as `.glb`
 models are installed. Keep vendored headers and their license files inside the
-plugin's `third_party/` directory, and build under the existing
-`HAVE_OPENGL_EGL` configure gate without adding new configure probes.
+plugin's `third_party/` directory, and build under the existing EGL/OpenGL
+Meson feature gate without adding new probes.
 
 ### Build wiring
 
-The plugin Makefile uses the same condition and link flags as the reference
-plugin, and compiles the shared GL/EGL helper sources into its own module:
+The plugin definition lives in `vis/plugins/meson.build`, guarded by
+`have_opengl_egl`, and compiles the shared GL/EGL helper sources into its own
+module. For example, the Santa DJ module:
 
-```make
-visclientdir = $(plugindir)/VisClient
-christmassantadjdatadir = $(datadir)/xmms/christmas_santa_dj
-
-if HAVE_OPENGL_EGL
-
-visclientltlibs = libchristmas_santa_dj_vis.la
-visclientsources = christmas_santa_dj.c dialogs.c dialogs.h gltf_loader.c \
-	direct_gl.c shaders.c gl_helpers.c audio_analysis.c scene_effects.c \
-	placeholder.c placeholder_gl.c
-christmassantadjdata_DATA = assets/christmas_santa_dj.glb \
-	assets/christmas_santa_dj_icon.png
-
-else
-
-visclientltlibs =
-visclientsources =
-christmassantadjdata_DATA =
-
+```meson
+if have_opengl_egl
+  christmas_santa_dj_vis = shared_module(
+    'christmas_santa_dj_vis',
+    files(
+      'christmas_santa_dj/christmas_santa_dj.c',
+      'christmas_santa_dj/dialogs.c',
+      'christmas_santa_dj/dialogs.h',
+      'christmas_santa_dj/direct_gl.c',
+      'christmas_santa_dj/direct_gl.h',
+      'christmas_santa_dj/shaders.c',
+      'christmas_santa_dj/shaders.h',
+      'christmas_santa_dj/gl_helpers.c',
+      'christmas_santa_dj/gl_helpers.h',
+      'christmas_santa_dj/audio_analysis.c',
+      'christmas_santa_dj/audio_analysis.h',
+      'christmas_santa_dj/scene_effects.c',
+      'christmas_santa_dj/scene_effects.h',
+      'christmas_santa_dj/placeholder.c',
+      'christmas_santa_dj/placeholder.h',
+      'christmas_santa_dj/placeholder_gl.c',
+      'christmas_santa_dj/placeholder_gl.h',
+    ) + vis_plugin_sources,
+    include_directories: include_directories(
+      '../..', '../../libxmms', '../../xmms', '..',
+      'christmas_santa_dj',
+      'christmas_santa_dj/third_party/cglm/include',
+      'christmas_santa_dj/third_party/cgltf',
+    ),
+    dependencies: vis_client_common_deps + [gtk_dep],
+    c_args: vis_client_c_args,
+    link_args: vis_client_plugin_link_args + (
+      vis_client_plugin_elf ? ['-Wl,-soname,libchristmas_santa_dj_vis.so'] : []),
+    install: true,
+    install_dir: vis_client_install_dir,
+  )
 endif
-
-EXTRA_DIST = christmas_santa_dj.c dialogs.c dialogs.h direct_gl.c \
-	shaders.c gl_helpers.c audio_analysis.c scene_effects.c placeholder.c \
-	placeholder_gl.c assets/christmas_santa_dj.glb \
-	assets/christmas_santa_dj_icon.png \
-	blender/christmas_santa_dj.blend \
-	blender/export_christmas_santa_dj.py
-
-visclient_LTLIBRARIES = $(visclientltlibs)
-libchristmas_santa_dj_vis_la_LDFLAGS = @VIS_CLIENT_LDFLAGS@
-libchristmas_santa_dj_vis_la_LIBADD = @GLIB_LIBS@ @GTK_LIBS@ \
-	@WAYLAND_CLIENT_LIBS@ @OPENGL_LIBS@ @OPENGL_EGL_LIBS@ @LTLIBINTL@ \
-	-lepoxy -lm
-libchristmas_santa_dj_vis_la_SOURCES = $(visclientsources)
-
-INCLUDES = @GLIB_CFLAGS@ @GTK_CFLAGS@ @WAYLAND_CLIENT_CFLAGS@ @XMMS_DEFINES@ \
-	-I$(top_builddir)/intl -I$(top_srcdir) -I$(top_srcdir)/libxmms \
-	-I$(top_srcdir)/xmms -I$(top_srcdir)/vis \
-	-I$(srcdir)/third_party/cglm/include -I$(srcdir)/third_party/cgltf
-
-vis_plugin_gl.lo: $(top_srcdir)/vis/vis_plugin_gl.c $(top_srcdir)/vis/vis_plugin_gl.h
-	$(LTCOMPILE) -c -o $@ $(top_srcdir)/vis/vis_plugin_gl.c
-
-vis_plugin_egl.lo: $(top_srcdir)/vis/vis_plugin_egl.c $(top_srcdir)/vis/vis_plugin_egl.h
-	$(LTCOMPILE) -c -o $@ $(top_srcdir)/vis/vis_plugin_egl.c
 ```
 
-Add the plugin `.c`/`.h` files, assets, and any Blender sources to
-`EXTRA_DIST` so `make dist` carries them. If a source file contains `_()`
-strings, add it to [`po/POTFILES.in`](../po/POTFILES.in) as well. Shared
-helper sources are source-distributed by `vis/Makefile.am`.
+The build stages the module into `dev_plugin_dirs['VisClient']` and installs
+it flat under `plugindir/VisClient`. Source distribution follows the tracked
+tree; add source files to Meson so they are built, and add any `_()` sources
+to [`po/POTFILES.in`](../po/POTFILES.in). Shared helper sources live under
+`vis/` and are compiled into each plugin.
 
 ## 3. Descriptor ABI and lifecycle
 
@@ -398,7 +392,7 @@ destroying the old ones, and keeps the old surface if allocation fails.
 
 The plugin must use no X11, GLX, or Xlib symbols; this is enforced by
 [`tests/test-vis-christmas-tree-isolation`](../tests/test-vis-christmas-tree.c)
-and the corresponding check in `tests/Makefile`.
+and the corresponding Meson-run isolation test in `tests/test-vis-christmas-tree*.c`.
 
 ### CPU placeholder fallback
 
@@ -442,7 +436,7 @@ Blender-authored scene:
    ```
 
 3. Commit the updated `.blend`, export script if changed, and exported
-   `.glb`. Normal `make` and `make install` copy only the `.glb`; Blender is
+   `.glb`. Normal Meson builds and installs copy only the `.glb`; Blender is
    never required for builds, tests, or CI.
 
 Scene rules keep the runtime simple and reproducible:
@@ -489,14 +483,14 @@ The player core scans for vis host modules in this order (described in
 | Context | Where modules load from |
 | --- | --- |
 | Installed | `PLUGIN_DIR/VisClient/lib<name>_vis.so` |
-| Build tree | `BUILD_PLUGIN_DIR/vis/plugins/<name>/.libs/lib<name>_vis.so` |
-| User plugins | `~/.xmms/Plugins/VisClient/` (unless `--disable-user-plugin-dir`) |
+| Build tree | `build/<profile>/plugins/VisClient/lib<name>_vis.so` |
+| User plugins | `~/.xmms/Plugins/VisClient/` (unless `-Duser-plugin-dir=false`) |
 
 Runtime assets use `xmms_vis_plugin_asset_path()`: explicit
 `XMMS_DATA_DIR/<name>/...` first, then checked-out
 `vis/plugins/<name>/assets/...` when present, then installed
 `$(datadir)/xmms/<name>/...`. Build-tree runs therefore need no
-`XMMS_DATA_DIR`, asset copy, or `make install`; set `XMMS_DATA_DIR` only to
+`XMMS_DATA_DIR`, asset copy, or installation; set `XMMS_DATA_DIR` only to
 redirect assets or test missing/corrupt fallback behavior.
 
 Discovery validates every module through the shared
@@ -508,7 +502,7 @@ manually while a player session is running:
 
 ```sh
 xmms-vis --session 0 \
-  --plugin ./vis/plugins/opengl_spectrum/.libs/libopengl_spectrum_vis.so
+  --plugin ./build/debug/plugins/VisClient/libopengl_spectrum_vis.so
 ```
 
 Useful host options are `--session N`, `--plugin PATH`, and `--interval MS`.
@@ -523,11 +517,13 @@ visualizer process is running.
 Run the repository checks from a configured checkout:
 
 ```sh
-./configure
-make -j"$(nproc)"
-xvfb-run --auto-servernum make check
-make lint
+meson setup build/debug -Dgtk-mcp=disabled
+meson compile -C build/debug
+meson test -C build/debug --print-errorlogs
+sh tools/run-c-lint.sh
 ```
+
+`just build`, `just test`, and `just lint` wrap the same steps.
 
 Tests launch the build-tree binaries with `XMMS_DATA_DIR` unset, so in-tree
 asset discovery is exercised by default. Set `XMMS_DATA_DIR` explicitly only
@@ -561,14 +557,14 @@ Useful test seams already in the tree:
   plugin sources for X11/GLX/`Xlib.h`/`XF86VidMode` and inspects undefined
   dynamic symbols with `nm -D --undefined-only` for `glX`, `XOpenDisplay`,
   `Xrm`, and `XCreate` symbols. The Santa DJ guard lives in
-  [`tests/Makefile`](../tests/Makefile) and
+  [`tests/meson.build`](../tests/meson.build) and
   [`tests/test-vis-christmas-tree.c`](../tests/test-vis-christmas-tree.c).
 
-Add each new test target to the `check` and `clean` targets in
-`tests/Makefile`, guard module-dependent tests with the built `.so` path, and
-add the test source to the top-level `EXTRA_DIST` so `make dist` includes it.
-Automated tests run under X11/Xvfb; verify native Wayland behavior manually in
-a Wayland session and record that manual check with the change.
+Add each new test target to `tests/meson.build`, register its suites and
+expected cases in `tests/expected-inventory.json`, and guard module-dependent
+tests with the built `.so` path. Automated tests run under X11/Xvfb; verify
+native Wayland behavior manually in a Wayland session and record that manual
+check with the change.
 
 ## 9. Worked examples
 

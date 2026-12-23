@@ -260,44 +260,6 @@ static void test_development_plugins_win_over_system_install(void)
 	g_free(output_path);
 }
 
-static void test_loads_legacy_build_tree_plugins(void)
-{
-	gchar *empty_dev = g_dir_make_tmp("xmms-pluginenum-dev-XXXXXX", NULL);
-	gchar *input_path;
-	gchar *output_path;
-	InputPlugin *input;
-	OutputPlugin *output;
-
-	g_assert_nonnull(empty_dev);
-	g_setenv("XMMS_DEV_PLUGIN_DIR", empty_dev, TRUE);
-	g_setenv("XMMS_PLUGIN_DIR", "/nonexistent", TRUE);
-
-	input_path = g_build_filename(BUILD_PLUGIN_DIR, "Input", "legacy",
-				      ".libs", "liblegacy-input.so", NULL);
-	output_path = g_build_filename(BUILD_PLUGIN_DIR, "Output", "legacy",
-				       ".libs", "liblegacy-output.so", NULL);
-	cfg.outputplugin = g_strdup(output_path);
-
-	init_plugins();
-
-	g_assert_cmpuint(g_list_length(ip_data->input_list), ==, 1);
-	g_assert_cmpuint(g_list_length(op_data->output_list), ==, 1);
-	input = ip_data->input_list->data;
-	output = op_data->output_list->data;
-	g_assert_cmpstr(input->filename, ==, input_path);
-	g_assert_cmpstr(output->filename, ==, output_path);
-	g_assert_true(op_data->current_output_plugin == output);
-
-	g_unsetenv("XMMS_DEV_PLUGIN_DIR");
-	g_unsetenv("XMMS_PLUGIN_DIR");
-	g_rmdir(empty_dev);
-	g_free(empty_dev);
-	g_free(cfg.outputplugin);
-	cfg.outputplugin = NULL;
-	g_free(input_path);
-	g_free(output_path);
-}
-
 static void test_load_errors_and_missing_entry_point(void)
 {
 	gchar *marker_dir = g_dir_make_tmp("xmms-pluginenum-marker-XXXXXX",
@@ -435,8 +397,6 @@ int main(int argc, char **argv)
 	g_test_init(&argc, &argv, NULL);
 	g_test_add_func("/pluginenum/development-root-over-system",
 			test_development_plugins_win_over_system_install);
-	g_test_add_func("/pluginenum/legacy-build-tree",
-			test_loads_legacy_build_tree_plugins);
 	g_test_add_func("/pluginenum/load-errors-and-missing-entry",
 			test_load_errors_and_missing_entry_point);
 	g_test_add_func("/pluginenum/module-lifetime-cleanup",

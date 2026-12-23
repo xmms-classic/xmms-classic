@@ -9,7 +9,7 @@
 # reported as skipped there because the image has no just, meson, ninja or
 # git; debugger and clangd assertions use stubs, not host installations.
 #
-# Run from make check or directly: tests/test-dev-just.sh <top_srcdir>
+# Run from just test or directly: tests/test-dev-just.sh <top_srcdir>
 set -eu
 
 srcdir=$(cd "${1:?usage: tests/test-dev-just.sh <top_srcdir>}" && pwd -P)
@@ -101,8 +101,8 @@ require_text tools/dev-just.sh '--no-rebuild' \
 	'keeps Meson test runs from rebuilding outside the bounded build'
 require_text tools/dev-just.sh 'unit|integration|plugins|audio|ui|pixel|smoke|packaging|portability' \
 	'validates canonical test suites'
-require_text tools/dev-just.sh 'bench-build.py' \
-	'reuses the existing bench-build.py tool'
+require_text tools/dev-just.sh 'bench-meson.py' \
+	'uses the Meson benchmark tool'
 require_text tools/dev-just.sh 'XMMS_DEBUGGER' \
 	'selects the debugger and reports a missing one'
 require_text tools/dev-just.sh '--args' \
@@ -137,18 +137,9 @@ require_text tools/dev-doctor.sh '1.3.2' \
 	'requires Meson 1.3.2 or newer'
 require_text tools/dev-doctor.sh 'sudo apt install' \
 	'prints Ubuntu install suggestions without installing'
-require_text Makefile.am 'Justfile' 'distributes the Justfile'
-require_text Makefile.am 'tools/dev-just.sh' 'distributes the Just helper'
-require_text Makefile.am 'tools/dev-doctor.sh' 'distributes the doctor helper'
-require_text Makefile.am 'tools/dev-meson.sh' 'distributes the Meson profile helper'
-require_text Makefile.am 'tests/test-dev-just.sh' 'distributes the Just contract test'
-require_text Makefile.am 'tools/prepare-release.sh' 'distributes the release preparation helper'
-require_text Makefile.in 'Justfile' 'ships the Justfile in the generated distribution list'
-require_text Makefile.in 'tools/dev-just.sh' 'ships the Just helper in the generated distribution list'
-require_text Makefile.in 'tools/dev-doctor.sh' 'ships the doctor helper in the generated distribution list'
-require_text Makefile.in 'tools/dev-meson.sh' 'ships the Meson profile helper in the generated distribution list'
-require_text Makefile.in 'tools/prepare-release.sh' 'ships the release preparation helper in the generated distribution list'
-require_text Makefile.in 'tests/test-dev-just.sh' 'ships the Just contract test in the generated distribution list'
+for file in Justfile tools/dev-just.sh tools/dev-doctor.sh tools/dev-meson.sh tests/test-dev-just.sh tools/prepare-release.sh; do
+	require_file "$file"
+done
 
 dir=$(mktemp -d "${TMPDIR:-/tmp}/xmms-just-test.XXXXXX")
 trap 'rm -rf "$dir"' EXIT INT TERM
@@ -282,7 +273,7 @@ if [ "$have_just" -eq 0 ]; then
 	ok "just test-suite runs canonical suites and rejects unknown ones (skipped: just or required host tools not available)"
 	ok "just smoke runs the canonical smoke suite (skipped: just or required host tools not available)"
 	ok "XMMS_PROFILE selects the test profile (skipped: just or required host tools not available)"
-	ok "just bench-build runs bench-build.py with defaults and extra arguments (skipped: just or required host tools not available)"
+	ok "just bench-build runs bench-meson.py with defaults and extra arguments (skipped: just or required host tools not available)"
 	ok "just debug launches the player under gdb with profile env after building (skipped: just or required host tools not available)"
 	ok "just debug-prefs and debug-vis launch their targets (skipped: just or required host tools not available)"
 	ok "just debug-test runs compiled tests from build/<profile>/tests (skipped: just or required host tools not available)"
@@ -872,12 +863,12 @@ EOF
 		"$sched_t" bench-build --native-reps 2 --keep 2>&1) || rc_extra=$?
 	if [ "$rc" -eq 0 ] && [ "$rc_extra" -eq 0 ] &&
 		[ -f "$repo_t/build/bench-build/results.json" ] &&
-		grep -q 'python3 .*bench-build.py --out .*build/bench-build/results.json --sections metadata,native --configs default --native-reps 1 --jobs 6$' "$STUB_LOG" &&
-		grep -q 'python3 .*bench-build.py --out .*build/bench-build/results.json --sections metadata,native --configs default --native-reps 1 --jobs 6 --native-reps 2 --keep$' "$STUB_LOG" &&
+		grep -q 'python3 .*bench-meson.py --out .*build/bench-build/results.json --sections metadata,native --configs default --native-reps 1 --jobs 6$' "$STUB_LOG" &&
+		grep -q 'python3 .*bench-meson.py --out .*build/bench-build/results.json --sections metadata,native --configs default --native-reps 1 --jobs 6 --native-reps 2 --keep$' "$STUB_LOG" &&
 		printf '%s\n' "$out" | grep -q 'bench-build finished'; then
-		ok "just bench-build runs bench-build.py with defaults and extra arguments"
+		ok "just bench-build runs bench-meson.py with defaults and extra arguments"
 	else
-		not_ok "just bench-build runs bench-build.py with defaults and extra arguments (rc $rc/$rc_extra)"
+		not_ok "just bench-build runs bench-meson.py with defaults and extra arguments (rc $rc/$rc_extra)"
 	fi
 
 	# --- debugger recipes -----------------------------------------------

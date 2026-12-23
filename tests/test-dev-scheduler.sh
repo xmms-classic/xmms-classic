@@ -19,7 +19,7 @@
 #   - an interactive request outranks a queued background request.
 #
 # Container scenarios skip cleanly where podman or the pinned image is
-# unavailable (CI containers). Run from make check or directly:
+# unavailable (CI containers). Run from just test or directly:
 # tests/test-dev-scheduler.sh <top_srcdir>
 set -eu
 
@@ -277,12 +277,15 @@ fi
 # --- 7. runner path: hanging build, queued second worktree proceeds -----
 bin=$dir/bin
 mkdir -p "$bin"
-cat > "$bin/make" <<'EOF'
+cat > "$bin/meson" <<'EOF'
 #!/bin/sh
-echo "stub-make $*" >> "$STUB_LOG"
-exec sleep 31416
+echo "stub-meson $*" >> "$STUB_LOG"
+case " $* " in
+	*" compile "*) exec sleep 31416 ;;
+esac
+exit 0
 EOF
-chmod +x "$bin/make"
+chmod +x "$bin/meson"
 
 if [ "$have_git" -eq 0 ]; then
 	ok "queued second build proceeded after the hang (skipped: git not available)"
@@ -331,7 +334,7 @@ wait "$b" 2>/dev/null || true
 acquires=0
 [ -f "$XMMS_SCHED_DIR/events.log" ] &&
 	acquires=$(grep 'acquire native' "$XMMS_SCHED_DIR/events.log" |
-		grep -c 'owner=make-run:') || acquires=0
+		grep -c 'owner=dev-run:') || acquires=0
 if [ "${acquires:-0}" -ge 2 ]; then
 	ok "queued second build proceeded after the hang (acquires: $acquires)"
 else
@@ -340,7 +343,7 @@ fi
 queued=0
 [ -f "$XMMS_SCHED_DIR/events.log" ] &&
 	queued=$(grep 'acquire native' "$XMMS_SCHED_DIR/events.log" |
-		grep 'owner=make-run:' |
+		grep 'owner=dev-run:' |
 		grep -c 'waited=[1-9]') || queued=0
 if [ "${queued:-0}" -ge 1 ]; then
 	ok "the second worktree queued on the shared slot"

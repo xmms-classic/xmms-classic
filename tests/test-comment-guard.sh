@@ -11,7 +11,7 @@
 # The hook cases write loose blob/tree objects (never refs) via git
 # plumbing; git gc reclaims them.
 #
-# Run from make check or directly: tests/test-comment-guard.sh <top_srcdir>
+# Run from just test or directly: tests/test-comment-guard.sh <top_srcdir>
 set -eu
 
 srcdir=$(cd "${1:?usage: test-comment-guard.sh <top_srcdir>}" && pwd -P)

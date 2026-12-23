@@ -19,7 +19,7 @@ snap-scoped `SNAPCRAFT_STORE_CREDENTIALS` secret and confirms the chosen
 channel serves the release version. The default channel is `latest/edge`.
 
 XMMS Classic differs from the Electron app in two ways that shape the recipe.
-The player is a native Autotools C project, so snapcraft can build it from
+The player is a native C project built with Meson, so snapcraft can build it from
 source against core24's GTK 4 toolchain instead of wrapping a prebuilt
 archive. Under strict confinement `/usr` is the base snap's read-only tree,
 not `$SNAP/usr`, so the recipe opts into the portable resource mode that
@@ -41,16 +41,17 @@ automatic review path.
 
 ### D2. Build from source with staged portable paths
 
-Snapcraft's Autotools part configures the checked-in `configure` with
-`--prefix=/usr --libdir=/usr/lib --enable-portable`, then stages the install
-directly into `$CRAFT_PART_INSTALL` with `make install DESTDIR=...`. The
-installed files land at `$SNAP/usr/...` without a nested prefix copy. The
-portable build resolves the compiled plugin, data, locale, and helper paths
-relative to the running executable and adds the relative `$ORIGIN/../lib`
-rpath, so the payload works under the snap revision mount and in an
-extracted check stage. The recipe strips headers, static archives, libtool
-files, `xmms-config`, and the unversioned development library from the
-runtime payload.
+Snapcraft's Meson part configures with
+`meson setup build --prefix=/usr --libdir=lib --buildtype=debugoptimized
+--wrap-mode=nodownload -Dgtk-mcp=disabled -Dportable=true`, then stages the
+install directly into `$CRAFT_PART_INSTALL` with
+`meson install -C build --no-rebuild`. The installed files land at
+`$SNAP/usr/...` without a nested prefix copy. The portable build resolves the
+compiled plugin, data, locale, and helper paths relative to the running
+executable and adds the relative `$ORIGIN/../lib` rpath, so the payload works
+under the snap revision mount and in an extracted check stage. The recipe
+strips headers, static archives, `.la` files, `xmms-config`, and the
+unversioned development library from the runtime payload.
 
 Runtime shared libraries, the Yaru GTK theme, desktop GSettings schemas, and
 the fixed X bitmap fonts come from `stage-packages` resolved against Ubuntu
@@ -85,8 +86,7 @@ default ALSA output reaches the desktop's PulseAudio-compatible server.
 ### D3. The release workflow builds and gates; publishing is manual and edge-first
 
 `just package snap` runs `tools/build-snap.sh` into `dist/snap`, and
-`tools/check-snap.sh` defaults to that directory. The existing `make snap` and
-`make check-snap` targets keep using `snap-artifacts`. `tools/build-snap.sh`
+`tools/check-snap.sh` defaults to that directory. `tools/build-snap.sh`
 packs in host destructive mode on Ubuntu 24.04 and uses a matching container
 fallback elsewhere. `tools/check-snap.sh` verifies the packed squashfs,
 metadata, portable path settings, and payload entries, then runs the shared
@@ -136,9 +136,9 @@ there, not in git.
 - Users install from edge with `sudo snap install --channel=edge xmms-classic`;
   stable arrives after deliberate promotion.
 - The first publish needs the store credential secret for `xmms-classic`
-  (the exoshelf credential is scoped to `exoshelf` only) and `make snap`
-  needs snapcraft plus, on hosts newer than 24.04, podman or docker for the
-  core24 container fallback.
+  (the exoshelf credential is scoped to `exoshelf` only) and `just package
+  snap` needs snapcraft plus, on hosts newer than 24.04, podman or docker for
+  the core24 container fallback.
 - The snap stores its state in `$SNAP_USER_COMMON/.xmms` and does not use
   `personal-files`, because privileged interfaces require manual Snap Store
   review. Host `~/.xmms` remains shared only by the Debian and AppImage builds.
@@ -150,6 +150,5 @@ there, not in git.
   sudo snap remove xmms-classic
   ```
 
-  The matching `snap-artifacts/` output from `make snap` works the same way.
-  The local gate verifies the extracted payload and cleans up its temporary
-  stage.
+  `tools/check-snap.sh` verifies the extracted payload and cleans up its
+  temporary stage.

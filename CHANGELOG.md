@@ -30,9 +30,9 @@ for XMMS Classic.
   attached pictures such as Ogg Opus `METADATA_BLOCK_PICTURE` and MP4/M4A
   `covr`, while native ID3 APIC, FLAC PICTURE, Ogg
   `METADATA_BLOCK_PICTURE` and external cover discovery keep precedence.
-- Opt-in unified `ffaudio` input plugin skeleton (`--enable-ffaudio` in
-  Autotools, `-Dffaudio=enabled` in Meson), starting with local WAV playback
-  through the shared FFmpeg helper. Legacy input plugins remain unchanged.
+- Opt-in unified `ffaudio` input plugin skeleton (`-Dffaudio=enabled`),
+  starting with local WAV playback through the shared FFmpeg helper. Legacy
+  input plugins remain unchanged.
 - A repeatable decoder benchmark driver (`tools/bench-input.py`) built on
   the input test harness and kept outside correctness CI. It generates
   deterministic FFmpeg fixtures with hashes and licenses, records raw trials
@@ -60,21 +60,19 @@ for XMMS Classic.
   per-component HTML, XML, and JSON line and branch reports under
   `build/coverage/reports/`. Normal profiles keep diagnostic flags off.
 - A canonical `VERSION` file for the application SemVer, read by Meson and
-  the Snap/AppImage metadata and checked against the legacy Autotools files
-  and changelog by `just release-check`. `just release-prepare <version>`
-  updates the release metadata and writes release notes without committing,
-  tagging, or publishing; `libxmms` ABI versions stay independent.
+  the Snap/AppImage metadata and checked against the changelog by
+  `just release-check`. `just release-prepare <version>` updates the release
+  metadata and writes release notes without committing, tagging, or
+  publishing; `libxmms` ABI versions stay independent.
 - `just dist` builds the source archive with optional `SOURCE_DATE_EPOCH` and
-  verifies it offline without Git metadata: extract, configure, compile, run
-  required tests, stage and uninstall an install, then check `distclean`
-  cleanup and source integrity. Release gates replace `make distcheck` with
-  this archive verification.
+  verifies it offline without Git metadata: extract, configure with Meson,
+  compile, run required tests, verify a staged install, then check build
+  cleanup and source integrity. Release gates use this archive verification.
 - Shared package entry points `just package <format>` and
   `just package-check <format>` for `deb`, `appimage`, `snap`, and `all`,
   ignored `dist/` artifact directories with separate checksum and report
   directories, constrained `just package-clean`, and the shared staged-package
-  smoke helper `tools/package-smoke.sh`. Existing `make` package targets and
-  `just dist` stay unchanged.
+  smoke helper `tools/package-smoke.sh`.
 - `just package appimage` builds the portable AppImage with executable-relative
   resource discovery, checksums it under `dist/checksums/`, and runs relocated
   library-path, startup, skin, plugin, helper, and bounded playback checks with
@@ -85,8 +83,6 @@ for XMMS Classic.
   portable paths into `dist/snap/`, checksums it under `dist/checksums/`, and
   runs confinement, payload, portable-path, playback, discovery, helper, and
   staged-removal checks with the report saved under `dist/reports/`.
-  Existing `make snap` and `make check-snap` targets keep using
-  `snap-artifacts/`.
 - `just package deb` builds the runtime and development DEBs through
   `tools/build-deb.sh`, preserving Ubuntu 24.04 amd64 multiarch paths. The
   helper runs in the pinned Ubuntu 24.04 CI image outside that environment,
@@ -100,6 +96,15 @@ for XMMS Classic.
   "Snap Store publish" refuses a draft release and promotes only a snap
   verified against the published `SHA256SUMS`. Both workflows stay on manual
   dispatch.
+
+### Changed
+- XMMS Classic now builds with Meson and Ninja only. The Autotools inputs,
+  generated Makefiles, Libtool machinery and `.libs` build-tree lookups,
+  vendored `intl/` tree, obsolete helper scripts, and Autotools CI and
+  release-workflow steps are retired. `xmms.m4`, `xmms-config`,
+  `xmms-classic.pc`, the installed SDK headers and `libxmms` ABI are
+  preserved. The cutover record and revert path are in
+  [`docs/BUILD-MIGRATION.md`](docs/BUILD-MIGRATION.md).
 
 ## [0.1.10] - 2026-12-21
 

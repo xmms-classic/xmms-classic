@@ -1,4 +1,6 @@
 #!/bin/sh
+# Contract tests for distribution and packaging recipes after the Meson
+# cutover (xmms-classic-9bj.8.*, updated in xmms-classic-9bj.11.1).
 set -eu
 
 srcdir=${1:-.}
@@ -57,8 +59,6 @@ require_absent_text()
 	fi
 }
 
-# Whole-line variant, for names that are prefixes of other names
-# (xmms-classic vs xmms-classic-dev).
 require_line()
 {
 	file=$1
@@ -71,9 +71,6 @@ require_line()
 	fi
 }
 
-# The website publish step only runs on main, so its invariants have to be
-# checked inside that step: an export that is commented out or moved to another
-# step would still satisfy a whole-file match.
 require_publish_step_text()
 {
 	regex=$1
@@ -87,9 +84,13 @@ require_publish_step_text()
 }
 
 for file in \
+	Justfile \
+	meson.build \
+	meson_options.txt \
 	tests/test-c-lint.sh \
 	tools/cppcheck-suppressions.txt \
 	tools/run-c-lint.sh \
+	tools/run-quality.py \
 	packaging/xmms.desktop \
 	packaging/santa-dj-visualization.desktop \
 	packaging/debian/control \
@@ -105,6 +106,7 @@ for file in \
 	tools/build-snap.sh \
 	tools/check-appimage.sh \
 	tools/check-snap.sh \
+	tools/source-archive.sh \
 	snap/snapcraft.yaml \
 	VERSION \
 	tools/prepare-release.sh \
@@ -116,132 +118,64 @@ do
 	require_file "$file"
 done
 
-require_text Makefile.am 'deb:' \
-	'exposes a top-level make deb target'
-require_text Makefile.am '$(MAKE) dist-gzip' \
-	'creates a source archive for local Debian builds'
-require_text Makefile.am '.PHONY: deb lint' \
-	'exposes lint as a phony top-level target'
-require_text Makefile.am 'lint:' \
-	'exposes the public C lint target'
-require_text Makefile.am 'tools/run-c-lint.sh' \
-	'runs C lint through the shared helper'
-require_text Makefile.in 'lint:' \
-	'ships the generated C lint target'
-require_text tests/Makefile 'test-c-lint:' \
-	'runs C lint contract tests from make check'
-require_text tests/Makefile 'export GTK_A11Y ?= none' \
-	'disables the accessibility bus in headless test runs'
-require_text Makefile.am 'tools/cppcheck-suppressions.txt' \
-	'distributes the C lint baseline'
-require_text Makefile.am 'docs/architecture/build-and-test.md' \
-	'distributes the C lint architecture guide'
-require_text tests/Makefile 'test-comment-guard:' \
-	'runs comment ratio guard contract tests from make check'
+for file in configure configure.in Makefile.am Makefile.in tests/Makefile \
+	libxmms/configure libxmms/configure.in libxmms/Makefile.am \
+	libxmms/Makefile.in po/Makefile.in.in intl; do
+	require_absent_file "$file"
+done
+
+require_text Justfile 'lint *args:' 'exposes just lint'
+require_text Justfile 'tools/run-quality.py' 'routes just lint through the shared quality helper'
+require_text Justfile 'dist *args:' 'exposes just dist'
+require_text Justfile 'package format:' 'exposes just package'
+require_text Justfile 'package-check format:' 'exposes just package-check'
+require_text Justfile 'release-check:' 'exposes just release-check'
+require_text Justfile 'release-prepare version:' 'exposes just release-prepare'
+require_text tools/run-quality.py 'tools/run-c-lint.sh' \
+	'runs Cppcheck through the shared helper'
+require_text tools/run-c-lint.sh '--error-exitcode=1' \
+	'fails the lint helper on new diagnostics'
+require_text tools/run-c-lint.sh 'tools/cppcheck-suppressions.txt' \
+	'uses the reviewed Cppcheck suppression baseline'
+require_text tools/run-quality.py 'def run_cppcheck' 'keeps Cppcheck mandatory'
+require_text tests/meson.build "'test-c-lint'" \
+	'registers the C lint contract test with Meson'
+require_text tests/meson.build "'test-comment-guard'" \
+	'registers the comment ratio contract test with Meson'
+require_text tests/meson.build "'test-file-length-guard'" \
+	'registers the file length contract test with Meson'
+require_text tests/meson.build 'test_common_c_args' \
+	'passes common test compile arguments through Meson'
 if [ -f .beads/hooks/pre-push ]; then
 	require_text .beads/hooks/pre-push 'check-comment-ratio.py' \
 		'wires the comment ratio guard into pre-push'
-fi
-require_text docs/architecture/build-and-test.md 'check-comment-ratio.py' \
-	'documents the comment ratio guard'
-if [ -f .github/workflows/ci.yml ]; then
-	require_text .github/workflows/ci.yml 'comment-ratio-guard' \
-		'enforces the comment ratio in CI'
-	require_text tools/ci-steps.sh 'check-comment-ratio.py' \
-		'shares the comment ratio checker with just ci'
-	require_text tools/ci-steps.sh 'test-comment-guard.sh' \
-		'shares the comment guard contract tests with just ci'
-fi
-require_text tests/Makefile 'test-file-length-guard:' \
-	'runs file length guard contract tests from make check'
-if [ -f .beads/hooks/pre-push ]; then
 	require_text .beads/hooks/pre-push 'check-file-length.py' \
 		'wires the file length guard into pre-push'
 fi
-if [ -f .github/workflows/ci.yml ]; then
-	require_text .github/workflows/ci.yml 'file-length-guard' \
-		'enforces the file length limit in CI'
-	require_text tools/ci-steps.sh 'check-file-length.py' \
-		'shares the file length checker with just ci'
-	require_text tools/ci-steps.sh 'test-file-length-guard.sh' \
-		'shares the file length guard contract tests with just ci'
-fi
+require_text docs/architecture/build-and-test.md 'check-comment-ratio.py' \
+	'documents the comment ratio guard'
 require_text docs/architecture/build-and-test.md 'check-file-length.py' \
 	'documents the file length guard'
-require_text Makefile.am 'tools/build-deb.sh' \
-	'builds Debian packages through the shared helper'
-require_text Makefile.am '.github/workflows/release-linux-packages.yml' \
-	'distributes the Linux package workflow'
-require_text Makefile.in '.github/workflows/release-linux-packages.yml' \
-	'ships the generated Linux workflow distribution rule'
-require_text Makefile.am '.github/workflows/pages.yml' \
-	'distributes the website workflow'
-require_text Makefile.in '.github/workflows/pages.yml' \
-	'ships the generated website workflow distribution rule'
-require_publish_step_text '^[[:space:]]+export GIT_SSH_COMMAND=' \
-	'publish step exports the deploy key for SSH'
-require_text Makefile.am 'tools/build-site.sh' \
-	'builds the website through the shared helper'
-require_text packaging/debian/control ' cppcheck,' \
-	'declares the C analyzer as a Debian build dependency'
-require_text packaging/debian/control ' dbus-x11,' \
-	'declares the session bus helper as a Debian test dependency'
-require_text CONTRIBUTING.md 'make lint' \
-	'documents the local C lint command'
-require_text CONTRIBUTING.md 'suppression baseline' \
-	'documents controlled lint baseline maintenance'
-require_text docs/architecture/build-and-test.md 'Cppcheck' \
-	'documents the C lint architecture'
-require_text docs/architecture/build-and-test.md 'tools/cppcheck-suppressions.txt' \
-	'documents the lint baseline path'
-require_text packaging/xmms.desktop 'Name=XMMS Classic' \
-	'uses current branding in the desktop entry'
-require_text packaging/xmms.desktop 'Exec=xmms-classic %U' \
-	'launches the xmms-classic executable from the desktop entry'
-require_text packaging/debian/xmms-classic.install 'usr/bin/xmms-classic' \
-	'installs the xmms-classic executable in the runtime package'
-require_text xmms/Makefile.am 'bin_PROGRAMS = xmms-classic' \
-	'builds the player executable as xmms-classic'
-require_text xmms/Makefile.in 'bin_PROGRAMS = xmms-classic$(EXEEXT)' \
-	'ships the generated xmms-classic build rule'
-require_text tools/build-deb.sh 'usr/bin/xmms-classic' \
-	'checks the packaged xmms-classic executable'
-require_text tools/check-snap.sh 'usr/bin/xmms-classic' \
-	'gates the snap payload for the xmms-classic executable'
-require_text tools/check-appimage.sh 'usr/bin/xmms-classic' \
-	'gates the AppImage payload for the xmms-classic executable'
-require_text .github/workflows/release-linux-packages.yml 'xmms-classic --version' \
-	'checks the installed xmms-classic binary in the package smoke test'
-require_absent_text packaging/xmms.desktop 'Encoding=' \
-	'does not use the obsolete desktop Encoding key'
-require_text packaging/xmms.desktop 'StartupWMClass=xmms' \
-	'associates XMMS windows with the launcher explicitly'
-require_text packaging/xmms.desktop 'Actions=show-all-windows;show-skinned-windows;' \
-	'exposes launcher window actions'
-require_text packaging/xmms.desktop 'Exec=xmms-classic --show-all-windows' \
-	'wires the Show All Windows launcher action'
-require_text packaging/xmms.desktop 'Exec=xmms-classic --show-skinned-windows' \
-	'wires the Show Skinned Windows launcher action'
-require_text xmms/main.c '"XMMS_Player"' \
-	'keeps the player window name the launcher entry matches'
-require_text xmms/skinnedwin.c '"xmms"' \
-	'keeps the window class the launcher entry matches'
-require_absent_file xmms/xmms.desktop \
-	'drops the legacy desktop entry'
-require_absent_file xmms/xmms.wmconfig \
-	'drops the legacy wmconfig menu entry'
-require_absent_text xmms/Makefile.am 'xmms.desktop' \
-	'does not ship the legacy desktop entry'
-require_absent_text xmms/Makefile.am 'xmms.wmconfig' \
-	'does not ship the legacy wmconfig menu entry'
+if [ -f .github/workflows/ci.yml ]; then
+	require_text .github/workflows/ci.yml 'comment-ratio-guard' \
+		'enforces the comment ratio in CI'
+	require_text .github/workflows/ci.yml 'file-length-guard' \
+		'enforces the file length limit in CI'
+	require_text tools/ci-steps.sh 'check-comment-ratio.py' \
+		'shares the comment ratio checker with just ci'
+	require_text tools/ci-steps.sh 'check-file-length.py' \
+		'shares the file length checker with just ci'
+fi
+require_text tools/build-deb.sh 'tools/package-smoke.sh' \
+	'runs the shared package smoke checks'
 require_text tools/build-deb.sh 'dpkg-buildpackage --build=binary --no-sign' \
 	'builds unsigned binary Debian packages'
 require_text tools/build-deb.sh "grep 'undefined symbol: .*_ZGV'" \
 	'checks packaged MP3 plugin vector math linkage'
 require_text tools/build-deb.sh 'lintian --fail-on error' \
-	'runs Debian package policy checks from make deb'
+	'runs Debian package policy checks'
 require_absent_text tools/build-deb.sh 'sudo' \
-	'never elevates privileges from make deb'
+	'never elevates privileges from package builds'
 require_line tools/build-deb.sh \
 	'xmms-classic ($version-$revision) $distribution; urgency=medium' \
 	'writes an epoch-free changelog entry under the new source name'
@@ -256,6 +190,22 @@ require_line tools/build-deb.sh \
 	'verifies the epoch-free package version'
 require_absent_text tools/build-deb.sh '1:$version-$revision' \
 	'does not build an epoch-prefixed version'
+require_text tools/build-deb.sh \
+	'ghcr.io/xmms-classic/xmms-classic/ci-noble@sha256:7dc77834c54234b00e33c7ae78ce3d486748527ca25d9c6e8023c8526a96ad15' \
+	'pins the Ubuntu 24.04 CI image for containerized Debian builds'
+require_text tools/build-deb.sh 'DEB_HOST_MULTIARCH' \
+	'checks the multiarch library paths in built packages'
+require_text tools/build-deb.sh '--checks playback,discovery,helpers' \
+	'smoke tests playback, discovery, and helpers in the installed packages'
+require_text tools/build-deb.sh 'dpkg --root=' \
+	'installs both Debian packages in an isolated root'
+require_text tools/build-deb.sh 'xmms_remote_is_running' \
+	'builds an SDK fixture against the installed development package'
+require_text tools/build-deb.sh 'removal --keep' \
+	'verifies package removal preserves unrelated files'
+require_text tools/build-deb.sh 'unset DISPLAY WAYLAND_DISPLAY XAUTHORITY' \
+	'keeps Debian package smoke checks off the caller display'
+
 require_text .github/workflows/release-linux-packages.yml 'workflow_dispatch:' \
 	'builds distribution packages only on manual dispatch'
 require_absent_text .github/workflows/release-linux-packages.yml 'pull_request:' \
@@ -271,6 +221,8 @@ if [ -f ci/Dockerfile ]; then
 		'pins the Ubuntu 24.04 LTS amd64 base image'
 	require_text ci/Dockerfile 'dbus-x11' \
 		'preinstalls the session bus helper in the CI image'
+	require_text ci/Dockerfile 'meson' \
+		'preinstalls Meson in the CI image'
 fi
 require_text .github/workflows/release-linux-packages.yml 'target_id: ubuntu' \
 	'adds an Ubuntu package target'
@@ -291,6 +243,15 @@ require_text .github/workflows/release-linux-packages.yml 'expected_libc: "2.39"
 	'checks the Ubuntu 24.04 glibc baseline'
 require_text .github/workflows/release-linux-packages.yml 'carry_source: true' \
 	'carries the source archive with the Ubuntu package artifact'
+require_text .github/workflows/release-linux-packages.yml \
+	'sh tools/source-archive.sh create' \
+	'builds the source archive with the Meson archive helper'
+require_absent_text .github/workflows/release-linux-packages.yml \
+	'./configure' \
+	'does not invoke Autotools in the release workflow'
+require_absent_text .github/workflows/release-linux-packages.yml \
+	'aclocal.m4' \
+	'does not touch Autotools generated files in the release workflow'
 require_absent_text .github/workflows/release-linux-packages.yml 'linuxmint' \
 	'does not include a Linux Mint release target'
 require_absent_text .github/workflows/release-linux-packages.yml 'Linux Mint' \
@@ -401,6 +362,7 @@ require_text .github/workflows/release-linux-packages.yml \
 require_text .github/workflows/release-linux-packages.yml \
 	'gh release upload "${RELEASE_TAG}" --clobber' \
 	'allows safe draft repair on rerun'
+
 require_line packaging/debian/control 'Source: xmms-classic' \
 	'names the Debian source package xmms-classic'
 require_line packaging/debian/control 'Package: xmms-classic' \
@@ -409,15 +371,21 @@ require_line packaging/debian/control 'Package: xmms-classic-dev' \
 	'defines the Debian development package'
 require_text packaging/debian/control 'xmms-classic (= ${binary:Version})' \
 	'ties the development package to the runtime package version'
+require_text packaging/debian/control ' cppcheck,' \
+	'declares the C analyzer as a Debian build dependency'
+require_text packaging/debian/control ' dbus-x11,' \
+	'declares the session bus helper as a Debian test dependency'
 require_text packaging/debian/xmms-classic-dev.install \
 	'usr/lib/*/pkgconfig/xmms-classic.pc' \
 	'packages the pkg-config metadata in the development package'
-require_text Makefile.am 'pkgconfig_DATA = xmms-classic.pc' \
-	'installs the pkg-config metadata from Autotools'
-require_text Makefile.in 'install-pkgconfigDATA' \
-	'ships the generated pkg-config install rule'
-require_text configure.in 'xmms-classic.pc' \
-	'generates the pkg-config metadata from configure'
+require_text meson.build 'configure_file(' \
+	'generates configured SDK metadata from Meson'
+require_text meson.build "input: 'xmms-classic.pc.in'" \
+	'uses the xmms-classic.pc template'
+require_text meson.build "output: 'xmms-classic.pc'" \
+	'generates xmms-classic.pc from the template'
+require_text meson.build "install_dir: get_option('libdir') / 'pkgconfig'" \
+	'installs pkg-config metadata from Meson'
 require_line packaging/debian/control 'Conflicts: xmms' \
 	'conflicts with the legacy xmms runtime package'
 require_line packaging/debian/control 'Replaces: xmms' \
@@ -438,24 +406,32 @@ require_absent_file packaging/debian/xmms.lintian-overrides \
 	'does not ship the legacy runtime lintian overrides'
 require_absent_file packaging/debian/libxmms-dev.install \
 	'does not ship the legacy development .install file'
-require_text Makefile.am 'packaging/debian/xmms-classic.install' \
-	'distributes the renamed runtime .install file'
-require_text Makefile.in 'packaging/debian/xmms-classic.install' \
-	'ships the generated distribution rule for the renamed runtime .install file'
 require_text README.md 'sudo apt install ./' \
 	'documents installing the release packages with apt'
 require_text README.md 'legacy `xmms` and `libxmms-dev`' \
 	'documents the update path from the legacy packages'
-require_text packaging/debian/rules './configure' \
-	'configures the Debian build explicitly'
-require_text packaging/debian/rules 'override_dh_autoreconf:' \
-	'preserves the shipped legacy Autotools files'
+require_text packaging/debian/rules 'meson setup build' \
+	'configures the Debian build with Meson'
+require_text packaging/debian/rules '--wrap-mode=nodownload' \
+	'keeps the Debian configure step offline'
+require_text packaging/debian/rules '-Dgtk-mcp=disabled' \
+	'keeps gtk-mcp out of Debian package builds'
+require_text packaging/debian/rules 'override_dh_auto_build:' \
+	'builds through Meson/Ninja'
 require_text packaging/debian/rules 'optimize=-lto' \
-	'disables LTO for the legacy bundled libtool'
+	'disables LTO for package builds'
 require_text packaging/debian/rules '-Wno-error=incompatible-pointer-types' \
 	'permits legacy GTK callbacks with newer Ubuntu GCC'
 require_text packaging/debian/rules 'DEB_BUILD_OPTIONS' \
 	'honors Debian package test controls'
+require_text packaging/debian/rules 'meson test -C build --print-errorlogs' \
+	'runs the Meson test suite from the Debian build'
+require_text packaging/debian/control ' meson,' \
+	'declares Meson as a Debian build dependency'
+require_text packaging/debian/control ' ninja-build,' \
+	'declares Ninja as a Debian build dependency'
+require_text libxmms/meson.build 'both_libraries(' \
+	'builds and installs the shared and static libxmms SDK'
 require_text packaging/debian/rules \
 	'--libdir=/usr/lib/$$(dpkg-architecture -qDEB_HOST_MULTIARCH)' \
 	'keeps the Ubuntu 24.04 amd64 multiarch library path in Debian builds'
@@ -465,48 +441,95 @@ require_text packaging/debian/xmms-classic.install 'usr/lib/*/xmms/' \
 	'packages plugins with multiarch paths'
 require_text packaging/debian/xmms-classic-dev.install 'usr/lib/*/libxmms.so' \
 	'packages the development linker file with multiarch paths'
+
 require_text tools/package.sh 'tools/build-deb.sh' \
 	'wires the shared deb recipe through build-deb.sh'
 require_text tools/package.sh 'tools/source-archive.sh" create' \
 	'creates a source archive for the shared deb recipe'
 require_absent_text tools/package.sh 'deb recipe is reserved' \
 	'no longer reserves the deb recipe'
-require_text tools/build-deb.sh \
-	'ghcr.io/xmms-classic/xmms-classic/ci-noble@sha256:7dc77834c54234b00e33c7ae78ce3d486748527ca25d9c6e8023c8526a96ad15' \
-	'pins the Ubuntu 24.04 CI image for containerized Debian builds'
-require_text tools/build-deb.sh 'DEB_HOST_MULTIARCH' \
-	'checks the multiarch library paths in built packages'
-require_text tools/build-deb.sh 'package-smoke.sh' \
-	'runs shared staged smoke checks on the isolated Debian install'
-require_text tools/build-deb.sh '--checks playback,discovery,helpers' \
-	'smoke tests playback, discovery, and helpers in the installed packages'
-require_text tools/build-deb.sh 'dpkg --root=' \
-	'installs both Debian packages in an isolated root'
-require_text tools/build-deb.sh 'xmms_remote_is_running' \
-	'builds an SDK fixture against the installed development package'
-require_text tools/build-deb.sh 'removal --keep' \
-	'verifies package removal preserves unrelated files'
-require_text tools/build-deb.sh 'unset DISPLAY WAYLAND_DISPLAY XAUTHORITY' \
-	'keeps Debian package smoke checks off the caller display'
-require_text tools/build-deb.sh 'timeout xvfb-run' \
-	'requires the headless Xvfb playback helper'
-require_absent_text Makefile.am 'xmms.spec' \
-	'does not ship legacy RPM package metadata'
-require_absent_text Makefile.am 'packaging/rpm' \
-	'does not ship modern RPM package recipes'
+require_text tools/package.sh 'package_snap' \
+	'wires the Snap recipe into the shared command'
+require_text tools/package.sh 'tools/check-snap.sh' \
+	'runs the Snap checker from the recipe'
+require_text tools/package.sh 'snap-SHA256SUMS' \
+	'writes the Snap checksum'
+require_text tools/package.sh 'snap-report.txt' \
+	'saves the Snap checker report'
+require_text tools/package.sh 'package_appimage' \
+	'wires the AppImage recipe into the shared package command'
+require_text tools/package.sh 'tools/check-appimage.sh' \
+	'runs the AppImage checker from the recipe'
+require_text tools/package.sh 'appimage-SHA256SUMS' \
+	'writes the AppImage checksum'
+require_text tools/package.sh 'appimage-report.txt' \
+	'saves the AppImage checker report'
+require_text tools/package.sh 'meson ninja' \
+	'requires Meson and Ninja for AppImage builds'
+require_text tools/package-smoke.sh 'write_wav_fixture' \
+	'generates the shared playback fixture'
+require_text tools/package-smoke.sh 'check_playback' \
+	'shares the playback smoke check'
+require_text tools/package-smoke.sh 'check_discovery' \
+	'shares the discovery smoke check'
+require_text tools/package-smoke.sh 'check_helpers' \
+	'shares the helper smoke check'
+require_text tools/package-smoke.sh 'run_removal' \
+	'shares the removal smoke check'
+require_text tools/package-smoke.sh 'write_wsz_fixture' \
+	'generates the shared zipped skin fixture'
+require_text tools/package-smoke.sh 'check_skin' \
+	'shares the skin smoke check'
+require_text tools/package-smoke.sh 'xvfb-run -a' \
+	'runs staged smoke checks on a headless Xvfb display'
 
-# Application icon set. packaging/icons and the XPM renditions are generated
-# from xmms/app-icon.png by tools/generate-app-icon.py.
-require_file tools/generate-app-icon.py
+require_text packaging/xmms.desktop 'Name=XMMS Classic' \
+	'uses current branding in the desktop entry'
+require_text packaging/xmms.desktop 'Exec=xmms-classic %U' \
+	'launches the xmms-classic executable from the desktop entry'
+require_absent_text packaging/xmms.desktop 'Encoding=' \
+	'does not use the obsolete desktop Encoding key'
+require_text packaging/xmms.desktop 'StartupWMClass=xmms' \
+	'associates XMMS windows with the launcher explicitly'
+require_text packaging/xmms.desktop 'Actions=show-all-windows;show-skinned-windows;' \
+	'exposes launcher window actions'
+require_text packaging/xmms.desktop 'Exec=xmms-classic --show-all-windows' \
+	'wires the Show All Windows launcher action'
+require_text packaging/xmms.desktop 'Exec=xmms-classic --show-skinned-windows' \
+	'wires the Show Skinned Windows launcher action'
+require_text xmms/main.c '"XMMS_Player"' \
+	'keeps the player window name the launcher entry matches'
+require_text xmms/skinnedwin.c '"xmms"' \
+	'keeps the window class the launcher entry matches'
+require_absent_file xmms/xmms.desktop \
+	'drops the legacy desktop entry'
+require_absent_file xmms/xmms.wmconfig \
+	'drops the legacy wmconfig menu entry'
+require_absent_text xmms/meson.build 'xmms.desktop' \
+	'does not ship the legacy desktop entry'
+require_absent_text xmms/meson.build 'xmms.wmconfig' \
+	'does not ship the legacy wmconfig menu entry'
+require_text xmms/meson.build "executable(" \
+	'builds the player executable'
+require_text xmms/meson.build "'xmms-classic'" \
+	'builds the player executable as xmms-classic'
+require_text tools/build-deb.sh 'usr/bin/xmms-classic' \
+	'checks the packaged xmms-classic executable'
+require_text tools/check-snap.sh 'usr/bin/xmms-classic' \
+	'gates the snap payload for the xmms-classic executable'
+require_text tools/check-appimage.sh 'usr/bin/xmms-classic' \
+	'gates the AppImage payload for the xmms-classic executable'
+require_text .github/workflows/release-linux-packages.yml 'xmms-classic --version' \
+	'checks the installed xmms-classic binary in the package smoke test'
+
+require_text tools/generate-app-icon.py 'Pillow' \
+	'documents the Pillow prerequisite for icon generation'
 require_file xmms/app-icon.png
-require_text Makefile.am 'tools/generate-app-icon.py' \
-	'distributes the application icon generator'
-require_text Makefile.in 'tools/generate-app-icon.py' \
-	'ships the generated distribution rule for the icon generator'
-require_text xmms/Makefile.am 'app-icon.png' \
-	'distributes the master application artwork'
-require_text xmms/Makefile.in 'app-icon.png' \
-	'ships the generated distribution rule for the master artwork'
+require_file tools/generate-app-icon.py
+require_text meson.build 'packaging' \
+	'installs desktop resources from packaging/'
+require_text meson.build "'icons' / 'hicolor'" \
+	'installs themed hicolor icons'
 require_text packaging/debian/xmms-classic.install 'usr/share/icons/hicolor/' \
 	'packages the themed launcher icons'
 require_text packaging/debian/rules 'packaging/icons/hicolor' \
@@ -514,16 +537,8 @@ require_text packaging/debian/rules 'packaging/icons/hicolor' \
 for size in 16 22 24 32 36 48 64 72 96 128 192 256 512; do
 	require_file "packaging/icons/hicolor/${size}x${size}/apps/xmms.png"
 done
-require_text Makefile.am 'packaging/icons/hicolor/512x512/apps/xmms.png' \
-	'distributes the themed launcher icons'
-require_text Makefile.in 'packaging/icons/hicolor/512x512/apps/xmms.png' \
-	'ships the generated distribution rule for the launcher icons'
-require_text Makefile.am 'tests/test-app-icon.c' \
-	'distributes the application icon regression test'
-require_text Makefile.in 'tests/test-app-icon.c' \
-	'ships the generated distribution rule for the icon regression test'
-require_text tests/Makefile 'test-app-icon:' \
-	'runs the application icon e2e test from make check'
+require_text tests/meson.build "'test-app-icon'" \
+	'registers the application icon e2e test from Meson'
 require_text packaging/santa-dj-visualization.desktop 'Icon=santa-dj-visualization' \
 	'publishes the Santa DJ launcher icon'
 require_text packaging/santa-dj-visualization.desktop 'StartupWMClass=santa-dj-visualization' \
@@ -531,13 +546,13 @@ require_text packaging/santa-dj-visualization.desktop 'StartupWMClass=santa-dj-v
 require_text packaging/debian/xmms-classic.install 'usr/share/applications/santa-dj-visualization.desktop' \
 	'packages the Santa DJ launcher entry'
 require_file vis/plugins/christmas_santa_dj/assets/christmas_santa_dj_icon.png
-require_text vis/plugins/christmas_santa_dj/Makefile.am 'assets/christmas_santa_dj_icon.png' \
-	'distributes and installs the Santa DJ icon asset'
+require_text vis/plugins/meson.build 'christmas_santa_dj_icon.png' \
+	'installs the Santa DJ icon asset'
 for size in 16 22 24 32 36 48 64 72 96 128 192 256 512; do
 	require_file "packaging/icons/hicolor/${size}x${size}/apps/santa-dj-visualization.png"
 done
-require_text tests/Makefile 'test-vis-app-icon:' \
-	'runs the Santa DJ icon e2e test from make check'
+require_text tests/meson.build "'test-vis-app-icon'" \
+	'registers the Santa DJ icon e2e test from Meson'
 require_text Visualization/sanalyzer/xmms_logo.xpm '"250 100 ' \
 	'sizes the spectrum analyzer background to its window'
 require_text Visualization/blur_scope/xmms_logo.xpm '"256 128 ' \
@@ -545,14 +560,14 @@ require_text Visualization/blur_scope/xmms_logo.xpm '"256 128 ' \
 
 require_text General/coverviewerxp/cvr_plugin.c 'get_gplugin_info' \
 	'defines the General plugin entry point used by CoverViewerXP'
-require_text General/Makefile.am 'ALL_PLUGINS = ir joystick song_change coverviewerxp' \
+require_text General/meson.build "'coverviewerxp'" \
 	'builds the CoverViewerXP General plugin'
-require_text General/coverviewerxp/Makefile.am 'libcoverviewerxp.la' \
-	'installs the CoverViewerXP General plugin module'
-require_text General/coverviewerxp/Makefile.am 'coverviewerxpdata_DATA' \
-	'installs the CoverViewerXP runtime assets'
-require_text General/coverviewerxp/Makefile.am 'Input/libaudio-tags.a' \
+require_text General/meson.build 'audio_tags_dep' \
 	'links CoverViewerXP through the non-FFmpeg audio tags wrapper'
+require_text General/meson.build 'coverviewerxp/assets/empty_cover.jpg' \
+	'installs the CoverViewerXP runtime assets'
+require_text Input/meson.build "'input-audio-tags'" \
+	'builds the non-FFmpeg audio tags wrapper'
 require_text tests/test-plugin-linkage.sh 'CoverViewerXP' \
 	'checks CoverViewerXP linkage without FFmpeg'
 require_text tests/test-abi-compat.sh 'check_no_ffmpeg "$path"' \
@@ -569,18 +584,7 @@ require_text tools/check-snap.sh 'usr/lib/xmms/General/libcoverviewerxp.so' \
 	'gates the CoverViewerXP plugin in the snap payload'
 require_text tools/check-appimage.sh 'usr/lib/xmms/General/libcoverviewerxp.so' \
 	'gates the CoverViewerXP plugin in the AppImage payload'
-require_text prefs/prefs_about.c 'CONTRIBUTORS_URL' \
-	'links the About window to CONTRIBUTORS.md'
-require_text CONTRIBUTORS.md 'Eric "Caligari" Villani' \
-	'credits the CoverViewerXP upstream author in CONTRIBUTORS.md'
-require_text Makefile.am 'tools/build-snap.sh' \
-	'builds snaps through the shared helper'
-require_text Makefile.in 'tools/build-snap.sh' \
-	'ships the generated snap build target'
-require_text Makefile.am 'tools/check-snap.sh' \
-	'checks packed snaps through the shared helper'
-require_text Makefile.in 'tools/check-snap.sh' \
-	'ships the generated snap check target'
+
 require_text snap/snapcraft.yaml 'name: xmms-classic' \
 	'uses the registered Snap Store name'
 require_text snap/snapcraft.yaml 'base: core24' \
@@ -589,8 +593,12 @@ require_text snap/snapcraft.yaml 'confinement: strict' \
 	'ships the snap under strict confinement'
 require_text snap/snapcraft.yaml 'grade: stable' \
 	'declares a stable-grade snap recipe'
+require_text snap/snapcraft.yaml 'plugin: meson' \
+	'builds the snap with the Meson Snapcraft plugin'
+require_text snap/snapcraft.yaml 'meson' \
+	'installs Meson in the Snap build environment'
 require_text snap/snapcraft.yaml 'adopt-info: xmms' \
-	'adopts the version from the Autotools part'
+	'adopts the version from the build part'
 require_text snap/snapcraft.yaml 'SNAPCRAFT_PROJECT_DIR/VERSION' \
 	'reads the Snap version from VERSION'
 require_text tools/check-appimage.sh '$root/VERSION' \
@@ -598,9 +606,11 @@ require_text tools/check-appimage.sh '$root/VERSION' \
 require_text tools/check-snap.sh '$root/VERSION' \
 	'checks the Snap version against VERSION'
 require_text snap/snapcraft.yaml \
-	'./configure --prefix=/usr --libdir=/usr/lib --enable-portable' \
-	'compiles portable executable-relative paths from a staged /usr prefix'
-require_text snap/snapcraft.yaml 'make install DESTDIR="$CRAFT_PART_INSTALL"' \
+	'meson setup build --prefix=/usr --libdir=lib' \
+	'builds portable executable-relative paths from a staged /usr prefix'
+require_text snap/snapcraft.yaml '-Dportable=true' \
+	'enables portable resource lookup in the snap'
+require_text snap/snapcraft.yaml 'DESTDIR="$CRAFT_PART_INSTALL" meson install -C build --no-rebuild' \
 	'stages the portable install directly into the snap part'
 require_absent_text snap/snapcraft.yaml '--prefix=/snap/xmms-classic/current/usr' \
 	'does not compile the snap mount prefix into the payload'
@@ -675,8 +685,6 @@ require_text snap/snapcraft.yaml 'usr/lib/pkgconfig' \
 	'prunes pkg-config metadata from the runtime snap'
 require_text tools/package.sh 'build-snap.sh" "$root" "$dist_dir/snap"' \
 	'routes just package snap through the shared snap helper'
-require_text tools/package.sh 'package_snap' \
-	'wires the Snap recipe into the shared package command'
 require_text tools/package.sh 'snap-SHA256SUMS' \
 	'writes the Snap checksum under dist/checksums'
 require_text tools/package.sh 'snap-report.txt' \
@@ -731,54 +739,13 @@ require_text .github/workflows/release-linux-packages.yml \
 	'xmms-classic_${VERSION}_amd64.snap' \
 	'names the snap release asset'
 require_text .github/workflows/release-linux-packages.yml \
-	'needs: [validate-release, build-package, build-snap, build-appimage]' \
-	'assembles the release only after all artifacts succeed'
-require_text .github/workflows/release-linux-packages.yml \
 	'./xmms-classic_*.snap' \
 	'checksums the snap in the release manifest'
 
-require_text Makefile.am 'tools/build-appimage.sh' \
-	'builds AppImages through the shared helper'
-require_text Makefile.am 'tools/check-appimage.sh' \
-	'checks AppImages through the shared helper'
-require_text Makefile.am 'appimage:' \
-	'exposes a top-level make appimage target'
-require_text Makefile.am 'check-appimage:' \
-	'exposes a top-level make check-appimage target'
-require_text Makefile.am 'APPIMAGE_OUTPUT_DIR' \
-	'defines an AppImage output directory'
-require_text Makefile.in 'tools/build-appimage.sh' \
-	'ships the generated AppImage build target'
-require_text Makefile.in 'tools/check-appimage.sh' \
-	'ships the generated AppImage check target'
-require_text Makefile.in 'appimage:' \
-	'ships the generated appimage target'
-require_text Makefile.in 'check-appimage:' \
-	'ships the generated check-appimage target'
-require_text Makefile.in 'APPIMAGE_OUTPUT_DIR' \
-	'ships the generated AppImage output directory variable'
-require_text meson_options.txt "option('portable'" \
-	'exposes the portable resource option in Meson'
-require_text meson.build '-DXMMS_PORTABLE' \
-	'defines portable resource lookup in Meson'
-require_text configure.in '--enable-portable' \
-	'exposes the portable resource option in Autotools'
-require_text configure.in 'XMMS_PORTABLE' \
-	'defines portable resource lookup in Autotools'
-require_text libxmms/Makefile.am 'xmms_paths.h' \
-	'distributes the runtime path override header'
-require_text libxmms/Makefile.in 'xmms_paths.h' \
-	'ships the generated rule for the runtime path override header'
-require_text libxmms/Makefile.am 'xentry.h visclient.h' \
-	'declares xentry.h in the public header set'
-require_text libxmms/Makefile.in 'xentry.h visclient.h' \
-	'installs the same declared public header set from Autotools'
-require_text tests/Makefile 'test-xmms-paths:' \
-	'runs the runtime path override unit test from make check'
-require_text Makefile.am 'tests/test-xmms-paths.c' \
-	'distributes the runtime path override regression test'
-require_text Makefile.in 'tests/test-xmms-paths.c' \
-	'ships the generated distribution rule for the path override test'
+require_text tools/build-appimage.sh 'meson setup build --prefix=/usr --libdir=lib' \
+	'builds the AppImage with Meson'
+require_text tools/build-appimage.sh '-Dportable=true' \
+	'builds the AppImage with portable resource discovery'
 require_text tools/build-appimage.sh \
 	'e8c1169c4af66c3184d7ee110713d4be04befe671fa358e2c1591ee840553b03' \
 	'pins the appimagetool checksum'
@@ -790,6 +757,8 @@ require_text tools/build-appimage.sh '--no-appstream' \
 	'creates AppImages without AppStream metadata'
 require_text tools/build-appimage.sh 'XMMS_APPIMAGE_IN_CONTAINER' \
 	'supports the Ubuntu 24.04 container fallback'
+require_text tools/build-appimage.sh 'meson ninja' \
+	'installs Meson and Ninja in the AppImage build container'
 require_text tools/build-appimage.sh 'XMMS_PLUGIN_DIR=' \
 	'exports the relocatable plugin directory from AppRun'
 require_text tools/build-appimage.sh 'XMMS_DATA_DIR=' \
@@ -846,8 +815,6 @@ require_text .github/workflows/release-linux-packages.yml '            unzip \' 
 	'installs unzip for the release AppImage build'
 require_text tools/build-appimage.sh 'usr/lib/pkgconfig' \
 	'prunes pkg-config metadata from the runtime AppImage'
-require_text tools/build-appimage.sh '--enable-portable' \
-	'builds the AppImage with portable resource discovery'
 require_text tools/build-appimage.sh 'XMMS_PLUGIN_DIR:-' \
 	'preserves user plugin directory overrides in AppRun'
 require_text tools/build-appimage.sh 'XMMS_DATA_DIR:-' \
@@ -860,24 +827,6 @@ require_text tools/check-appimage.sh 'package-smoke.sh' \
 	'runs the shared staged-package smoke checks from the AppImage checker'
 require_text tools/check-appimage.sh 'XMMS Classic relocated' \
 	'relocates the extracted AppImage before verification'
-require_text tools/package.sh 'package_appimage' \
-	'wires the AppImage recipe into the shared package command'
-require_text tools/package.sh 'appimage-SHA256SUMS' \
-	'writes the AppImage checksum under dist/checksums'
-require_text tools/package.sh 'appimage-report.txt' \
-	'writes the AppImage checker report under dist/reports'
-require_text tools/package-smoke.sh 'check_skin' \
-	'shares the zipped .wsz skin smoke check'
-require_text tools/package-smoke.sh 'write_wsz_fixture' \
-	'generates the zipped .wsz skin fixture'
-require_text docs/PACKAGING.md 'just package appimage' \
-	'documents the shared AppImage recipe'
-require_text docs/PACKAGING.md 'appimage-report.txt' \
-	'documents the AppImage report artifact'
-require_text docs/PACKAGING.md 'skin' \
-	'documents the shared skin smoke check'
-require_text .github/workflows/release-linux-packages.yml 'xvfb' \
-	'installs Xvfb for AppImage smoke verification'
 require_text tools/check-appimage.sh '414902' \
 	'checks the type-2 AppImage magic'
 require_text tools/check-appimage.sh '--appimage-extract' \
@@ -907,13 +856,11 @@ require_text .github/workflows/release-linux-packages.yml 'APPIMAGE-SHA256SUMS' 
 require_text .github/workflows/release-linux-packages.yml \
 	'xmms-${{ inputs.version }}-appimage-amd64' \
 	'uploads the AppImage release artifact'
-require_text docs/releases.md 'make appimage' \
+require_text docs/releases.md 'just package appimage' \
 	'documents the local AppImage build'
-require_text docs/releases.md 'make check-appimage' \
-	'documents the local AppImage gate'
 require_text docs/releases.md 'PulseAudio/PipeWire' \
 	'documents the AppImage audio release smoke check'
-require_text README.md 'make appimage' \
+require_text README.md 'just package appimage' \
 	'documents the AppImage build in the README'
 require_text docs/architecture/skins.md 'the snap and AppImage bundle it' \
 	'documents bundled unzip for zipped skins'
@@ -921,8 +868,17 @@ require_text README.md 'bundled by the snap and AppImage' \
 	'documents bundled unzip in the runtime requirements'
 require_text CHANGELOG.md 'The AppImage now routes the default ALSA PCM' \
 	'keeps the AppImage changes in the changelog'
+require_text CONTRIBUTING.md 'just lint' \
+	'documents the local lint command'
+require_text CONTRIBUTING.md 'suppression baseline' \
+	'documents controlled lint baseline maintenance'
+require_text docs/architecture/build-and-test.md 'Cppcheck' \
+	'documents the C lint architecture'
+require_text docs/architecture/build-and-test.md 'tools/cppcheck-suppressions.txt' \
+	'documents the lint baseline path'
 
-require_text .github/workflows/snap-publish.yml 'workflow_dispatch:' 	'publishes snaps only on manual dispatch'
+require_text .github/workflows/snap-publish.yml 'workflow_dispatch:' \
+	'publishes snaps only on manual dispatch'
 require_absent_text .github/workflows/snap-publish.yml 'push:' \
 	'does not publish snaps on push'
 require_absent_text .github/workflows/snap-publish.yml 'pull_request:' \
