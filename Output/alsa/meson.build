@@ -10,7 +10,7 @@ alsa_plugin = shared_module(
     'configure.c',
     'init.c',
   ),
-  include_directories: include_directories('../..', '../core'),
+  include_directories: include_directories('../..', '../core', '../../xmms'),
   dependencies: [gtk_dep, threads_dep, alsa_dep, m_dep],
   link_with: outputcore,
   c_args: output_c_args,

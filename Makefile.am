@@ -54,6 +54,28 @@ EXTRA_DIST = \
 	meson.build \
 	meson.format \
 	meson_options.txt \
+	meson/config.h.meson \
+	meson/i18n.h.meson \
+	Effect/meson.build \
+	Effect/effect_plugin.map \
+	General/meson.build \
+	General/general_plugin.map \
+	Input/meson.build \
+	Output/meson.build \
+	Output/output_plugin.map \
+	Output/alsa/meson.build \
+	Output/core/meson.build \
+	Output/disk_writer/meson.build \
+	Visualization/meson.build \
+	Visualization/visualization_plugin.map \
+	po/meson.build \
+	prefs/meson.build \
+	tests/meson/run-test.sh \
+	vis/meson.build \
+	vis/plugins/meson.build \
+	vis/plugins/vis_client_plugin.map \
+	wmxmms/meson.build \
+	xmms/meson.build \
 	mkinstalldirs \
 	packaging/debian/control \
 	packaging/debian/xmms-classic.lintian-overrides \

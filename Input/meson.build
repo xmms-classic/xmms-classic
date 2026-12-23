@@ -36,6 +36,16 @@ foreach name, minimum : {'libavformat': '60', 'libavcodec': '60', 'libavutil': '
   ffmpeg_deps += [dep]
 endforeach
 have_aac = have_ffmpeg and not get_option('aac').disabled()
+# Ninja leaves outputs behind when reconfiguration drops a target.
+if not have_aac
+  run_command('rm', '-f', dev_plugin_dirs['Input'] / 'libaac.so',
+              meson.current_build_dir() / 'stage-libaac.stamp',
+              meson.current_build_dir() / 'libaac.so',
+              meson.current_build_dir() / 'libaac-policy.a', check: true)
+endif
+if not have_ffmpeg
+  run_command('rm', '-f', meson.current_build_dir() / 'libinput-ffmpeg.a', check: true)
+endif
 if have_ffmpeg
   ffmpeg_helper = static_library(
     'input-ffmpeg', files('ffmpeg/probe.c', 'ffmpeg/decoder.c'),
