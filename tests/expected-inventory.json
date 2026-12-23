@@ -263,6 +263,33 @@
         "/christmas-tree/gltf/rejects-missing-file"
       ]
     },
+    "test-codec-file-info": {
+      "suites": [
+        "audio",
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "test-codec-file-info: SKIP (AAC plugin omitted)",
+          "absent_artifacts": [
+            "Input/aac/.libs/libaac.so",
+            "Input/libaac.so",
+            "plugins/Input/libaac.so"
+          ]
+        },
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        }
+      ],
+      "required_cases": [
+        "/codec-file-info/m4a",
+        "/codec-file-info/alac",
+        "/codec-file-info/adts"
+      ]
+    },
     "test-comment-guard": {
       "suites": [
         "portability",

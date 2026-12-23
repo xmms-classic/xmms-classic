@@ -4,7 +4,7 @@ ffmpeg.mk: $(srcdir)/ffmpeg.mk.in $(top_builddir)/config.status
 	cd $(top_builddir) && $(SHELL) ./config.status Input/ffmpeg.mk
 
 aac_module = aac/.libs/libaac.so
-aac_outputs = $(aac_module) policy.o libaac-policy.a
+aac_outputs = $(aac_module) policy.o libaac-policy.a file-info.o
 ffmpeg_outputs = probe.o decoder.o libinput-ffmpeg.a
 
 ifeq ($(have_ffmpeg),yes)
@@ -20,13 +20,19 @@ all-local: $(aac_module)
 libaac-policy.a: policy.o
 	$(AR) rcs $@ $^
 
-$(aac_module): $(srcdir)/aac/plugin.c libaac-policy.a libinput-ffmpeg.a \
+file-info.o: $(srcdir)/file-info.c $(srcdir)/file-info.h \
+		$(srcdir)/input-tags.h
+	$(CC) $(CPPFLAGS) $(CFLAGS) -fPIC -I$(top_srcdir) -I$(top_builddir) \
+		$(GTK_CFLAGS) -c $< -o $@
+
+$(aac_module): $(srcdir)/aac/plugin.c $(srcdir)/file-info.c file-info.o \
+		libaac-policy.a libinput-ffmpeg.a \
 		$(srcdir)/input_plugin.map $(top_builddir)/libxmms/.libs/libxmms.so
 	$(mkinstalldirs) $(@D)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -fPIC -I$(top_srcdir) -I$(top_builddir) \
 		$(GTK_CFLAGS) $(FFMPEG_CFLAGS) -shared $(LDFLAGS) \
 		-Wl,-soname,libaac.so -Wl,--version-script=$(srcdir)/input_plugin.map \
-		-o $@ $< libaac-policy.a libinput-ffmpeg.a \
+		-o $@ $< file-info.o libaac-policy.a libinput-ffmpeg.a \
 		-L$(top_builddir)/libxmms/.libs -lxmms $(FFMPEG_LIBS) $(GTK_LIBS)
 
 install-exec-am: install-aac

@@ -1,6 +1,7 @@
 #include <gtk/gtk.h>
 #include "policy.h"
 #include "../ffmpeg/decoder.h"
+#include "../file-info.h"
 
 #define AAC_DESCRIPTION "AAC/MP4 Audio Player"
 
@@ -41,6 +42,24 @@ static void aac_song_info(char *path, char **title, int *length)
 		return;
 	*title = input_tags_title(&input->tags, path);
 	*length = MIN(input->duration_ms, G_MAXINT);
+	ff_input_close(input);
+}
+
+static void aac_file_info_box(char *path)
+{
+	FfInput *input;
+	CodecFileInfo info;
+
+	if (ff_input_open(path, &aac_policy, NULL, &input) < 0)
+		return;
+	info = (CodecFileInfo) {
+		.tags = &input->tags,
+		.duration_ms = input->duration_ms,
+		.bitrate_bps = input->bitrate_bps,
+		.sample_rate = input->sample_rate,
+		.channels = input->channels,
+	};
+	codec_file_info_box(path, &info);
 	ff_input_close(input);
 }
 
@@ -236,6 +255,7 @@ static InputPlugin plugin = {
 	.about = aac_about,
 	.is_our_file = aac_claim,
 	.get_song_info = aac_song_info,
+	.file_info_box = aac_file_info_box,
 	.play_file = aac_play,
 	.stop = aac_stop,
 	.cleanup = aac_stop,
