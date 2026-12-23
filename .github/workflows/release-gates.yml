@@ -69,19 +69,15 @@ jobs:
         id: classify
         run: |
           set -eu
-          # Rehearsal dispatches always take the heavy tier.
-          if [ "${{ github.event_name }}" != "pull_request" ]; then
-            echo "code=true" >> "$GITHUB_OUTPUT"
-            exit 0
+          # Non-pull_request events take the heavy tier in the shared
+          # classifier; only pull requests diff against the base branch.
+          files=
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            files=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")
+            printf '%s\n' "$files"
           fi
-          files=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")
-          echo "$files"
-          # Docs-only and homepage-only changes take the fast tier.
-          if echo "$files" | grep -qvE '^(docs/|site/)|\.md$'; then
-            echo "code=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "code=false" >> "$GITHUB_OUTPUT"
-          fi
+          code=$(printf '%s\n' "$files" | sh tools/classify-changes.sh "${{ github.event_name }}")
+          echo "code=$code" >> "$GITHUB_OUTPUT"
 
   build-test:
     name: C lint (noble pinned image)

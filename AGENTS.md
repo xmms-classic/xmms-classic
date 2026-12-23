@@ -7,12 +7,16 @@ Stack: C, GTK4, GLib2, Meson, Ninja, and GitHub Actions.
 ## Preparing for a task
 
 Work happens in a fresh git worktree branched from the task's integration branch under
-`.worktrees/`. Worktree builds live out of tree under `build/<profile>/`; run
-`just build` or `meson setup build/debug` to configure a profile. Git hooks do not
-rebuild the tree; builds and runs are explicit and bounded through the shared
-scheduler (`just build`, `just run`, backed by `tools/dev-meson.sh` and
-`tools/dev-just.sh`). Git hooks are managed by beads: `core.hooksPath` points at
-`.beads/hooks`.
+`.worktrees/`. Batch related tasks on one `integration/xmms-classic-<batch>` branch
+created from `origin/main`: child worktrees branch from it, its children merge back
+into it, and the batch opens one final PR and CI gate. The parent session owns Beads
+mutations (`bd dolt pull` before tracker work, comments and closures once per
+integrated batch, `bd dolt push` after); child sessions never mutate Beads. Worktree
+builds live out of tree under `build/<profile>/`; run `just build` or
+`meson setup build/debug` to configure a profile. Git hooks do not rebuild the tree;
+builds and runs are explicit and bounded through the shared scheduler (`just build`,
+`just run`, backed by `tools/dev-meson.sh` and `tools/dev-just.sh`). Git hooks are
+managed by beads: `core.hooksPath` points at `.beads/hooks`.
 
 Work is tracked in bd (Beads), see `docs/agents/issue-tracker.md` for the workflow.
 Triage uses the five canonical roles as bd labels (`docs/agents/triage-labels.md`).
@@ -45,7 +49,12 @@ Triage uses the five canonical roles as bd labels (`docs/agents/triage-labels.md
    session, `bd dolt push` after it. Beads never adds files to a task PR
    (`.beads/*.jsonl` are local-only). Full rules live in
    `docs/agents/issue-tracker.md`.
-7. Remove the worktree after the PR merges.
+7. After the merge, run
+   `python3 tools/cleanup-merged-worktree.py --bead <id> <branch>` to remove the
+   merged worktree, delete its local and origin branches, and close the linked
+   beads. Preview with `--dry-run`; it refuses unmerged branches, the main
+   worktree, and remote branches that are not merged unless `--force` is given.
+   Push the Beads state with `bd dolt push`.
 
 ## Repository exploration and context guidelines
 

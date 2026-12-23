@@ -98,7 +98,11 @@ relationships. There is always a frontier of tickets whose blockers are closed.
 
 8. After merge, close every ticket in Beads with a comment linking the
    integration PR and merge commit, push Beads state, and remove all remaining
-   implementer worktrees and batch branches.
+   implementer worktrees and batch branches. Use
+   `python3 tools/cleanup-merged-worktree.py --bead <id> <branch>` (preview
+   with `--dry-run`) per merged branch to remove its worktree, delete local and
+   origin branches, and close the linked bead; pass `--pr <ref>` to include the
+   PR in the close reason.
 
 ## If PRs were already opened to main
 

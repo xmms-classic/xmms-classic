@@ -466,6 +466,15 @@ test(
   timeout: test_timeout,
 )
 test(
+  'test-cleanup-merged',
+  test_runner,
+  args: ['--', tests_source_dir / 'test-cleanup-merged.sh', source_root],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['integration'],
+  timeout: 300,
+)
+test(
   'test-dev-just',
   test_runner,
   args: ['--', tests_source_dir / 'test-dev-just.sh', source_root],
@@ -2088,7 +2097,6 @@ if have_aac
       'test-aac-edits.c',
       'test-aac-fixture.c',
       'input-harness.c',
-      'playback-capture.c',
     ) + audio_fixture_sources,
     include_directories: test_include_dirs,
     dependencies: common_deps + dl_deps + m_deps,
@@ -2129,7 +2137,6 @@ if have_ffaudio
       'test-ffaudio-edits.c',
       'test-ffaudio-fixture.c',
       'input-harness.c',
-      'playback-capture.c',
     ) + audio_fixture_sources,
     include_directories: test_include_dirs,
     dependencies: common_deps + dl_deps + m_deps,
