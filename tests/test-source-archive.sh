@@ -61,6 +61,7 @@ for file in \
 	docs/releases.md \
 	docs/dev-profiles.md \
 	docs/architecture/build-and-test.md \
+	po/Makefile.in.in \
 	tools/source-archive.sh \
 	tests/test-source-archive.sh \
 	.github/workflows/release-gates.yml; do
@@ -86,6 +87,10 @@ require_text Makefile.in 'dist-verify:' \
 	'ships the offline archive verification target'
 require_text tools/source-archive.sh 'SOURCE_DATE_EPOCH' \
 	'supports SOURCE_DATE_EPOCH in the helper'
+require_text po/Makefile.in.in 'SOURCE_DATE_EPOCH' \
+	'pins gettext template dates to SOURCE_DATE_EPOCH'
+require_text po/Makefile.in.in 'POT-Creation-Date' \
+	'normalizes the gettext template creation date'
 require_text tools/source-archive.sh 'make check' \
 	'runs required tests from the extracted archive'
 require_text tools/source-archive.sh 'make install DESTDIR=' \
