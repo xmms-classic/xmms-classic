@@ -363,6 +363,33 @@ cmd_test()
 	fi
 }
 
+cmd_test_audio_library()
+{
+	if [ "$#" -lt 1 ] || [ -z "${1:-}" ]; then
+		echo "dev-just: test-audio-library requires an explicit root directory" >&2
+		exit 2
+	fi
+	_tal_root=$1
+	shift
+	if [ ! -d "$_tal_root" ]; then
+		echo "dev-just: test-audio-library root is not a directory" >&2
+		exit 2
+	fi
+	_tal_profile=${XMMS_PROFILE:-debug}
+	dev_meson_require_profile "$_tal_profile" || exit 2
+	build_profile_for_launch "$_tal_profile" 'just-test-audio-library'
+	_tal_tool=$root/build/$_tal_profile/tools/xmms-audio-library
+	if [ ! -x "$_tal_tool" ]; then
+		echo "dev-just: $_tal_tool is missing after the build; see $built_log" >&2
+		exit 1
+	fi
+	exec env -u XMMS_SOCKET_ABSTRACT \
+		XMMS_USER_DIR="$tmp_dir" \
+		TMPDIR="$tmp_dir" \
+		"$_tal_tool" --plugin-dir "$root/build/$_tal_profile/plugins/Input" \
+		"$_tal_root" "$@"
+}
+
 cmd_test_suite()
 {
 	if [ "$#" -ne 1 ]; then
@@ -1101,6 +1128,7 @@ case $command in
 	distclean) shift; cmd_distclean "$@" ;;
 	test) shift; cmd_test "$@" ;;
 	test-suite) shift; cmd_test_suite "$@" ;;
+	test-audio-library) shift; cmd_test_audio_library "$@" ;;
 	smoke) shift; cmd_smoke "$@" ;;
 	check)
 		shift
@@ -1143,7 +1171,7 @@ case $command in
 	setup-mcp) shift; cmd_setup_mcp "$@" ;;
 	run-mcp) shift; cmd_run_mcp "$@" ;;
 	*)
-		echo "usage: dev-just.sh doctor|setup|build|run|clean|distclean|test|test-suite|smoke|check|deep-check|asan|ubsan|tsan|valgrind|coverage|warning-policy|bench-build|debug|debug-prefs|debug-vis|debug-test|clangd|setup-mcp|run-mcp ..." >&2
+		echo "usage: dev-just.sh doctor|setup|build|run|clean|distclean|test|test-suite|test-audio-library|smoke|check|deep-check|asan|ubsan|tsan|valgrind|coverage|warning-policy|bench-build|debug|debug-prefs|debug-vis|debug-test|clangd|setup-mcp|run-mcp ..." >&2
 		exit 2
 		;;
 esac

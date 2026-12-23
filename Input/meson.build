@@ -148,7 +148,7 @@ wav_plugin = shared_module(
   install: true,
   install_dir: input_plugin_install_dir,
 )
-custom_target(
+wav_stage = custom_target(
   'stage-libwav',
   input: wav_plugin,
   output: 'stage-libwav.stamp',

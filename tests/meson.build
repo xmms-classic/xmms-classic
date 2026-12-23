@@ -250,6 +250,36 @@ mkdir -p "$dest/plugins" "$dest/vis/plugins"
   build_by_default: true,
 )
 
+fixture_audio_library_plugin = shared_module(
+  'fixture-audio-library',
+  files('fixture-audio-library-plugin.c'),
+  name_prefix: '',
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args,
+  install: false,
+)
+audio_library_fixture_dir = tests_build_dir / 'audio-library-plugins'
+audio_library_fixture_stage = custom_target(
+  'audio-library-fixture-stage',
+  input: fixture_audio_library_plugin,
+  output: 'audio-library-fixture.stamp',
+  command: [
+    sh,
+    '-c',
+    '''set -eu
+mkdir -p "$1"
+install -m 0755 "$2" "$1/libfixture-audio-library.so"
+: > "$3"
+''',
+    'audio-library-fixture-stage',
+    audio_library_fixture_dir,
+    '@INPUT@',
+    '@OUTPUT@',
+  ],
+  build_by_default: true,
+)
+
 fixture_input_plugin = shared_module(
   'fixture-input',
   files('fixture-input-plugin.c'),
@@ -2014,6 +2044,31 @@ audio_fixture_sources = files(
   'audio-fixture-decode.c',
   'audio-fixture-edit.c',
   'audio-fixture-apply.c',
+)
+
+exe = executable(
+  'test-audio-library',
+  files('test-audio-library.c', '../tools/bench-input-stubs.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [gmodule_dep],
+  link_with: [audio_library_lib, libxmms],
+  export_dynamic: true,
+  c_args: test_common_c_args + [
+    '-DAUDIO_LIBRARY_FIXTURE_DIR="' + audio_library_fixture_dir + '"',
+    '-DAUDIO_LIBRARY_REAL_PLUGIN_DIR="' + (build_root / 'plugins' / 'Input') + '"',
+    '-DAUDIO_LIBRARY_BINARY="' + xmms_audio_library.full_path() + '"',
+  ],
+  install: false,
+)
+test(
+  'test-audio-library',
+  test_runner,
+  args: ['--', tests_build_dir / 'test-audio-library'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['audio', 'unit'],
+  depends: [exe, audio_library_fixture_stage, wav_stage],
+  timeout: test_timeout,
 )
 
 if have_aac
