@@ -90,8 +90,11 @@ Meson GCC/Clang build → headless tests ──────────┘
 
 Run the summary even if a dependency fails. Require both jobs to succeed
 for code changes. Only positively identified docs-only changes may take
-the existing fast path. Run both jobs for manual dispatch. Keep
-`Comment ratio guard` and `File length guard` required.
+the existing fast path. The CI workflow uses the same shared classifier
+(`tools/classify-changes.sh`) to skip the FFmpeg and Meson jobs for
+docs/site-only pull requests while keeping the encoding, comment ratio and
+file length guards unconditional. Run all heavy jobs for manual dispatch.
+Keep `Comment ratio guard` and `File length guard` required.
 
 Cancel obsolete runs for the same workflow and PR only. Three concurrent
 PRs can request six heavy jobs. Let them queue when free capacity runs out.

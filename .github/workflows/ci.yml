@@ -15,6 +15,33 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  triage:
+    name: Classify the pull request
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      code: ${{ steps.classify.outputs.code }}
+    steps:
+      - name: Check out the pull request merge commit
+        # actions/checkout v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+
+      - name: Classify changed paths
+        id: classify
+        run: |
+          set -eu
+          # Non-pull_request events take the heavy tier in the shared
+          # classifier; only pull requests diff against the base branch.
+          files=
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            files=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")
+            printf '%s\n' "$files"
+          fi
+          code=$(printf '%s\n' "$files" | sh tools/classify-changes.sh "${{ github.event_name }}")
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
   encoding:
     name: Text encoding guard
     runs-on: ubuntu-24.04
@@ -54,6 +81,8 @@ jobs:
 
   ffmpeg-enabled:
     name: FFmpeg ${{ matrix.series }} enabled build (${{ matrix.os }})
+    needs: triage
+    if: needs.triage.outputs.code == 'true'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 35
     strategy:
@@ -115,6 +144,8 @@ jobs:
 
   ffmpeg-minimal:
     name: FFmpeg minimal build (ubuntu-24.04)
+    needs: triage
+    if: needs.triage.outputs.code == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -168,6 +199,8 @@ jobs:
     # the controlled warning-policy check (docs/diagnostics.md) until the
     # ci profile passes cleanly at -O2.
     name: Meson setup, build and smoke
+    needs: triage
+    if: needs.triage.outputs.code == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:

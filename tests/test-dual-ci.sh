@@ -57,9 +57,51 @@ require_absent_text()
 	fi
 }
 
+job_gate()
+{
+	file=$1
+	job=$2
+	awk -v job="$job" '
+		/^jobs:/ { in_jobs = 1; next }
+		in_jobs && /^  [A-Za-z0-9_-]+:/ {
+			name = $1
+			sub(/:$/, "", name)
+			cur = name
+			next
+		}
+		in_jobs && cur == job && /^    needs:/ { needs = $0 }
+		in_jobs && cur == job && /^    if:/ { cond = $0 }
+		END {
+			if (needs ~ /needs: triage/ &&
+				cond ~ /needs\.triage\.outputs\.code == .true./)
+				print "gated"
+			else if (needs == "" && cond == "")
+				print "ungated"
+			else
+				print "partial"
+		}
+	' "$srcdir/$file"
+}
+
+expect_classify()
+{
+	description=$1
+	expected=$2
+	event=$3
+	input=$4
+	actual=$(printf '%s' "$input" |
+		sh "$srcdir/tools/classify-changes.sh" "$event") || actual="error"
+	if [ "$actual" = "$expected" ]; then
+		ok "$description"
+	else
+		not_ok "$description (got $actual, expected $expected)"
+	fi
+}
+
 for file in \
 	Justfile \
 	tools/ci-steps.sh \
+	tools/classify-changes.sh \
 	tools/dev-ci.sh \
 	.github/workflows/release-gates.yml
 do
@@ -84,6 +126,40 @@ require_text tools/dev-ci.sh 'offline source archive verification' \
 
 require_text .github/workflows/release-gates.yml 'tools/ci-steps.sh' \
 	'shares the step commands with the release gates'
+require_text .github/workflows/release-gates.yml 'tools/classify-changes.sh' \
+	'shares the changed-path classifier with the release gates'
+
+# The shared classifier keeps docs/site-only pull requests off the heavy
+# path: docs/*, site/* and *.md are docs; anything else, empty input and
+# non-pull_request events take the heavy tier.
+expect_classify 'classifies docs-only paths as the fast tier' false \
+	pull_request 'docs/releases.md
+'
+expect_classify 'classifies site-only paths as the fast tier' false \
+	pull_request 'site/index.html
+'
+expect_classify 'classifies markdown paths as the fast tier' false \
+	pull_request 'README.md
+'
+expect_classify 'classifies mixed docs and code paths as the heavy tier' true \
+	pull_request 'docs/releases.md
+src/main.c
+'
+expect_classify 'classifies code paths as the heavy tier' true \
+	pull_request 'src/main.c
+'
+expect_classify 'does not treat a docs-like prefix as docs' true \
+	pull_request 'docs-extra/file
+'
+expect_classify 'keeps empty input on the heavy tier' true pull_request ''
+expect_classify 'keeps manual dispatches on the heavy tier' true \
+	workflow_dispatch 'docs/releases.md
+'
+if [ "$(sh "$srcdir/tools/classify-changes.sh" pull_request docs/a.md site/b.md)" = false ]; then
+	ok 'accepts changed paths as arguments'
+else
+	not_ok 'accepts changed paths as arguments'
+fi
 # The ${{ }} below is a GitHub Actions template literal, not a shell
 # expression; it is matched verbatim.
 # shellcheck disable=SC2016
@@ -97,8 +173,31 @@ require_text .github/workflows/release-gates.yml 'meson-setup build/ci-clang cla
 if [ -f .github/workflows/ci.yml ]; then
 	require_text .github/workflows/ci.yml 'tools/ci-steps.sh' \
 		'shares the step commands with ci.yml'
+	require_text .github/workflows/ci.yml 'tools/classify-changes.sh' \
+		'shares the changed-path classifier with ci.yml'
+	for job in ffmpeg-enabled ffmpeg-minimal meson; do
+		if [ "$(job_gate .github/workflows/ci.yml "$job")" = gated ]; then
+			ok "gates the heavy CI job $job on the classifier"
+		else
+			not_ok "gates the heavy CI job $job on the classifier"
+		fi
+	done
+	for job in encoding comment-ratio file-length; do
+		if [ "$(job_gate .github/workflows/ci.yml "$job")" = ungated ]; then
+			ok "keeps the required CI job $job unconditional"
+		else
+			not_ok "keeps the required CI job $job unconditional"
+		fi
+	done
 else
 	ok "shares the step commands with ci.yml (skipped: not shipped in this tree)"
+	ok "shares the changed-path classifier with ci.yml (skipped: not shipped in this tree)"
+	for job in ffmpeg-enabled ffmpeg-minimal meson; do
+		ok "gates the heavy CI job $job on the classifier (skipped: not shipped in this tree)"
+	done
+	for job in encoding comment-ratio file-length; do
+		ok "keeps the required CI job $job unconditional (skipped: not shipped in this tree)"
+	done
 fi
 
 for step in \

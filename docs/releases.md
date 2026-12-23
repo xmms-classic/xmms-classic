@@ -1,8 +1,9 @@
 # Release process
 
 XMMS Classic uses deliberate, manually tested releases. Pull requests run the
-release gates in a pinned Ubuntu 24.04 image; docs/site-only changes take a
-fast tier instead. Official releases start as draft GitHub Releases, created
+release gates in a pinned Ubuntu 24.04 image, and CI runs the FFmpeg and Meson
+builds; docs/site-only changes take a fast tier in both workflows instead.
+Official releases start as draft GitHub Releases, created
 by a manually dispatched workflow run on an annotated `v*` tag. Publishing the
 draft is a manual maintainer decision after its notes, artifacts, checksums,
 SPDX SBOM, and provenance attestations have been reviewed. Publishing the snap
