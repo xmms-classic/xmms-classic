@@ -479,6 +479,14 @@ test(
   timeout: 300,
 )
 test(
+  'test-ffmpeg-builds',
+  test_runner,
+  args: ['--', tests_source_dir / 'test-ffmpeg-builds.sh', source_root],
+  env: test_env, workdir: tests_build_dir,
+  suite: ['audio', 'portability', 'unit'],
+  timeout: test_timeout,
+)
+test(
   'test-build-parity',
   test_runner,
   args: ['--', tests_source_dir / 'test-build-parity.sh', source_root],
@@ -2241,9 +2249,9 @@ endif
 foreach name : ['test-ffmpeg-probe', 'test-ffmpeg-decoder']
   probe_test = name == 'test-ffmpeg-probe'
   if probe_test ? have_aac : have_ffmpeg
-    exe = executable(name, name + '.c',
+    exe = executable(name, files(name + '.c') + audio_fixture_sources,
       include_directories: test_include_dirs,
-      dependencies: common_deps + [ffmpeg_input_dep],
+      dependencies: common_deps + [ffmpeg_input_dep] + m_deps,
       link_with: probe_test ? [aac_policy, libxmms] : [],
       c_args: test_common_c_args, install: false)
     test(name, test_runner, args: ['--', tests_build_dir / name],

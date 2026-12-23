@@ -52,6 +52,112 @@ jobs:
       - name: Check per-file line counts and their contract tests
         run: sh tools/ci-steps.sh file-length-guard
 
+  ffmpeg-enabled:
+    name: FFmpeg ${{ matrix.series }} enabled build (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 35
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - series: "6.1"
+            os: ubuntu-24.04
+          - series: "8"
+            os: ubuntu-26.04
+    steps:
+      - name: Check out the repository
+        # actions/checkout v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Install Meson and FFmpeg build dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            binutils \
+            build-essential \
+            ca-certificates \
+            dbus-x11 \
+            file \
+            ffmpeg \
+            gettext \
+            libasound2-dev \
+            libavcodec-dev \
+            libavformat-dev \
+            libavutil-dev \
+            libegl-dev \
+            libgl-dev \
+            libgtk-4-dev \
+            libmikmod-dev \
+            libsm-dev \
+            libswresample-dev \
+            libvorbis-dev \
+            libwayland-dev \
+            libx11-dev \
+            libxext-dev \
+            libxtst-dev \
+            libxxf86vm-dev \
+            meson \
+            ninja-build \
+            pkg-config \
+            x11-utils \
+            xauth \
+            xfonts-base \
+            xvfb \
+            zlib1g-dev
+
+      - name: FFmpeg enabled offline build and tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          sh tools/ffmpeg-build-check.sh enabled build/ffmpeg-enabled "${{ matrix.series }}"
+
+  ffmpeg-minimal:
+    name: FFmpeg minimal build (ubuntu-24.04)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out the repository
+        # actions/checkout v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Install Meson and minimal build dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            binutils \
+            build-essential \
+            ca-certificates \
+            dbus-x11 \
+            file \
+            gettext \
+            libegl-dev \
+            libgl-dev \
+            libgtk-4-dev \
+            libsm-dev \
+            libwayland-dev \
+            libx11-dev \
+            libxext-dev \
+            libxtst-dev \
+            libxxf86vm-dev \
+            meson \
+            ninja-build \
+            pkg-config \
+            x11-utils \
+            xauth \
+            xfonts-base \
+            xvfb \
+            zlib1g-dev
+
+      - name: FFmpeg minimal offline build and tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          sh tools/ffmpeg-build-check.sh minimal build/ffmpeg-minimal
+
   meson:
     # Fast Meson signal on every pull request (xmms-classic-9bj.9.3): the
     # blocking enforcement lives in release-gates.yml, whose required

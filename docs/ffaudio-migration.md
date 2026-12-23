@@ -142,16 +142,23 @@ and context according to FFmpeg ownership rules.
 
 ## Build and validation
 
-Support FFmpeg 6.1 first and test 8.x too. Existing pkg-config checks
-are libavformat ≥60, libavcodec ≥60, libavutil ≥58 and libswresample
-≥4.10. Verify 6.1-specific floors before claiming enforcement. The
-development host has 8.1.2 and reports GPL version 2 or later for all
-four shared libraries. Local configure enabled AAC but omitted Vorbis and
-MikMod. A complete legacy comparison needs those development packages.
+Support FFmpeg 6.1 first and test 8.x too. The Meson pkg-config checks
+enforce the exact FFmpeg 6.1 API floors: libavformat >= 60.16.100,
+libavcodec >= 60.31.102, libavutil >= 58.29.100 and libswresample >=
+4.12.100. `tests/test-ffmpeg-decoder.c` asserts the same runtime versions,
+and `tools/ffmpeg-build-check.sh` verifies the 6.1 or 8.x series and floors
+before each enabled CI build. The development host has 8.1.2 and reports
+GPL version 2 or later for all four shared libraries. Local configure
+enabled AAC but omitted Vorbis and MikMod. A complete legacy comparison
+needs those development packages.
 
-The Meson CI package sets and `ci/Dockerfile` include the FFmpeg CLI and
-the four `-dev` packages for fixture generation. The active build is Meson
-only; keep staged installs, ABI checks and offline archives covered there.
+The Meson CI package sets and `ci/Dockerfile` include the FFmpeg CLI,
+`ffprobe` and the four `-dev` packages for fixture generation. CI runs the
+fast offline FFmpeg-enabled checks with 6.1 on Ubuntu 24.04 and 8.x on
+Ubuntu 26.04, plus an FFmpeg-minimal build without FFmpeg development
+packages, fails unexpected skips, and keeps the public ABI free of FFmpeg.
+The active build is Meson only; keep staged installs, ABI checks and offline
+archives covered there.
 Update Debian Build-Depends, AppImage staging and `snap/snapcraft.yaml` for
 core24 when packaging enables FFmpeg. Verify Noble's `libavformat60`,
 `libavcodec60`, `libavutil58` and `libswresample4` against the actual staged

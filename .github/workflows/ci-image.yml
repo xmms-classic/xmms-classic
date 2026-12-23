@@ -43,9 +43,15 @@ jobs:
           docker run --init --rm --network=none \
             -v "$GITHUB_WORKSPACE:/src" -w /src \
             ghcr.io/xmms-classic/xmms-classic/ci-noble:latest bash -ec '
+              sh tools/ffmpeg-build-check.sh versions 6.1
               meson setup build/image-check \
                 -Dgtk-mcp=disabled --buildtype=debugoptimized \
-                --wrap-mode=nodownload
+                --wrap-mode=nodownload -Daac=enabled -Dffaudio=enabled
+              meson setup build/image-minimal \
+                -Dgtk-mcp=disabled --buildtype=debugoptimized \
+                --wrap-mode=nodownload -Daac=disabled -Dffaudio=disabled \
+                -Dopengl=disabled -Dmikmod=disabled -Dvorbis=disabled \
+                -Dalsa=disabled
             '
 
       - name: Push the image

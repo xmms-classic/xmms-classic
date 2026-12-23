@@ -3,7 +3,8 @@
 # GitHub Actions runs (xmms-classic-9bj.9.3, Meson-only after the
 # xmms-classic-9bj.11.1 cutover). Both required CI paths are covered: the
 # ci.yml guards and the release-gates workers (C lint, offline source
-# archive verification, and the Meson dual build with GCC and Clang).
+# archive verification, the Meson dual build with GCC and Clang, and the
+# FFmpeg enabled/minimal build checks).
 # Every step delegates to tools/ci-steps.sh, so a local run and the
 # workflows cannot drift apart.
 #
@@ -78,7 +79,7 @@ remaining()
 	echo "$left"
 }
 
-total=12
+total=14
 
 # run_step <num> <label> <slot|noslot> <command...>
 # One gated step: hold the shared native slot only for the step itself,
@@ -161,10 +162,14 @@ steps()
 	else
 		echo "dev-ci: steps 10-12 skipped: clang is not in PATH; nothing was installed"
 	fi
+	run_step 13 'FFmpeg enabled build and tests' slot \
+		sh tools/ci-steps.sh ffmpeg-enabled build/ci-ffmpeg || return $?
+	run_step 14 'FFmpeg minimal build and tests' slot \
+		sh tools/ci-steps.sh ffmpeg-minimal build/ci-ffmpeg-minimal || return $?
 }
 
 if steps; then
-	echo "dev-ci: passed (guards, lint, Meson GCC/Clang build and test, offline archive)"
+	echo "dev-ci: passed (guards, lint, Meson GCC/Clang build and test, offline archive, FFmpeg enabled/minimal)"
 else
 	rc=$?
 	echo "dev-ci: failed (exit $rc); see $log_dir" >&2

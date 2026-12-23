@@ -22,9 +22,12 @@ sudo apt install build-essential meson ninja-build pkg-config gettext \
   libvorbis-dev libmikmod-dev libgl-dev xfonts-base
 ```
 
-FFmpeg, AAC and ffaudio tests also need the `ffmpeg` CLI; CI installs it with
-`libavformat-dev`, `libavcodec-dev`, `libavutil-dev` and
-`libswresample-dev`. Tests generate their own short PCM fixtures at runtime;
+FFmpeg, AAC and ffaudio tests also need the `ffmpeg` CLI and `ffprobe`; CI
+installs them with `libavformat-dev`, `libavcodec-dev`, `libavutil-dev` and
+`libswresample-dev`. The build enforces the FFmpeg 6.1 API floors:
+libavformat >= 60.16.100, libavcodec >= 60.31.102, libavutil >= 58.29.100
+and libswresample >= 4.12.100. CI exercises FFmpeg 6.1 on Ubuntu 24.04 and
+8.x on Ubuntu 26.04. Tests generate their own short PCM fixtures at runtime;
 no binary fixtures are checked in.
 
 ## Just workflows
@@ -39,7 +42,7 @@ just run                   # build and launch with this worktree's profile
 just test test-xentry      # focused test; no names runs the smoke suite
 just smoke
 just check                 # build, focused tests, lint, smoke
-just ci                    # guards, lint, Meson GCC/Clang, offline source archive
+just ci                    # guards, lint, Meson GCC/Clang, offline archive, FFmpeg checks
 just deep-check            # sanitizers, coverage, warning policy, Valgrind
 just lint                  # mandatory Cppcheck + available changed-code checks
 just clangd                # write a gitignored .clangd for the selected profile
