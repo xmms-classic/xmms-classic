@@ -35,7 +35,8 @@ Triage uses the five canonical roles as bd labels (`docs/agents/triage-labels.md
    touches, or `just smoke` when none fit. Skip for docs-only changes, meaning the diff
    touches only `*.md` files or other non-code scopes; proofread the diff instead.
 4. Commit with a clear message (conventional commits), rebase onto the latest
-   `origin/main`, and rerun your focused checks (the docs-only skip applies).
+   target branch (the task's integration branch, or `origin/main` when that is
+   the target), and rerun your focused checks (the docs-only skip applies).
 5. Push (`git push -u origin <branch>`; after rebasing a pushed branch,
    `--force-with-lease`). Open the PR with the `pr` skill's body template
    (summary, evidence, merge danger) and run the title and body through
@@ -108,5 +109,11 @@ Full policy: `docs/RESEARCH.md`.
 
 Do not read docs at session start. Load only the one that matches the task, and skip it when `graft` already answers the question.
 
+- Quick start: `README.md`
+- Build options, installation, and source archives: `docs/BUILDING.md`
+- Tests, suites, and skip policy: `docs/TESTING.md`
+- Packages and staged smoke checks: `docs/PACKAGING.md`
+- Releases and publishing: `docs/releases.md`
+- Completed Autotools-to-Meson migration history and rollback: `docs/BUILD-MIGRATION.md`, `docs/adr/0011-meson-and-ninja.md`
 - Coding standards: `docs/STANDARDS.md`
 - Module boundaries and process model: `docs/ARCHITECTURE.md`

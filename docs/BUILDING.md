@@ -1,7 +1,10 @@
 # Building XMMS Classic
 
 XMMS Classic builds with Meson and Ninja. Build directories stay out of tree
-under `build/<profile>/`; no generated build files are checked in.
+under `build/<profile>/`; no generated build files are checked in. The quick
+start is in [README.md](../README.md#building-from-source), tests in
+[TESTING.md](TESTING.md), packages in [PACKAGING.md](PACKAGING.md), and
+publishing in [releases.md](releases.md).
 
 ## Prerequisites
 
@@ -78,12 +81,15 @@ warning policy is documented in [diagnostics.md](diagnostics.md).
 
 `meson install` installs `xmms-classic`, `wmxmms`, `xmms-config`,
 `xmms-prefs` and `xmms-vis` under `<prefix>/bin`; plugins under
-`<prefix>/lib/xmms/{Input,Output,Effect,General,Visualization,VisClient}`;
-`libxmms` under `<prefix>/lib` with headers under `<prefix>/include/xmms`;
-pkg-config metadata, `xmms.m4`, manuals, data and translations under
-`<prefix>/share`. Use `DESTDIR=... meson install -C build --no-rebuild` for
-staged installs. The SDK metadata (`xmms-config`, `xmms-classic.pc`,
-`xmms.m4`) is preserved for external plugins.
+`<libdir>/xmms/{Input,Output,Effect,General,Visualization,VisClient}`;
+`libxmms` under `<libdir>` with headers under `<prefix>/include/xmms`;
+pkg-config metadata, `xmms.m4`, manuals, desktop entries, icons, data and
+translations under `<prefix>/share`. `<libdir>` is Meson's default library
+directory, usually `<prefix>/lib`, or the platform multiarch directory such
+as `<prefix>/lib/x86_64-linux-gnu` on Debian and Ubuntu. Use
+`DESTDIR=... meson install -C build --no-rebuild` for staged installs. The
+SDK metadata (`xmms-config`, `xmms-classic.pc`, `xmms.m4`) is preserved for
+external plugins.
 
 ## Source archives and packages
 
@@ -99,6 +105,7 @@ policy is in [releases.md](releases.md).
 
 ## Build history
 
-The migration from Autotools to Meson and its rollback record are in
+The completed migration from Autotools to Meson, its cutover record, and its
+rollback procedure are kept as historical records in
 [BUILD-MIGRATION.md](BUILD-MIGRATION.md) and
 [ADR 0011](adr/0011-meson-and-ninja.md).

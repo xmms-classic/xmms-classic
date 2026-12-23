@@ -3,7 +3,9 @@
 Tests are registered in [`tests/meson.build`](../tests/meson.build) with the
 expected inventory in [`tests/expected-inventory.json`](../tests/expected-inventory.json).
 Suites are `unit`, `integration`, `plugins`, `audio`, `ui`, `pixel`, `smoke`,
-`packaging`, and `portability`; a test can belong to several suites.
+`packaging`, and `portability`; a test can belong to several suites. Build
+prerequisites and options are in [BUILDING.md](BUILDING.md); package builds and
+smoke checks are in [PACKAGING.md](PACKAGING.md).
 
 ## Commands
 

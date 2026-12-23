@@ -137,8 +137,11 @@ file at configure time, so there are no generated build files to edit.
 
 ## 2. Run the release gates on a pristine export
 
-The developer tree usually carries unrelated changes and build churn, so
-validate exactly what will be tagged:
+Build prerequisites and options are in [BUILDING.md](BUILDING.md), test
+suites and skip policy in [TESTING.md](TESTING.md), and package recipes and
+smoke checks in [PACKAGING.md](PACKAGING.md). The developer tree usually
+carries unrelated changes and build churn, so validate exactly what will be
+tagged:
 
 ```sh
 git archive HEAD | tar -x -C /tmp/release-check/src
