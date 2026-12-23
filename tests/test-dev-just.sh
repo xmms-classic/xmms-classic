@@ -66,6 +66,7 @@ require_text Justfile 'clean profile="debug":' 'exposes clean in the Justfile'
 require_text Justfile 'distclean:' 'exposes distclean in the Justfile'
 require_text Justfile 'test *tests:' 'exposes test in the Justfile'
 require_text Justfile 'test-suite suite:' 'exposes test-suite in the Justfile'
+require_text Justfile 'test-audio-library root *args:' 'exposes test-audio-library in the Justfile'
 require_text Justfile 'smoke:' 'exposes smoke in the Justfile'
 require_text Justfile 'test-audio-output:' 'exposes test-audio-output in the Justfile'
 require_text Justfile 'bench-build *args:' 'exposes bench-build in the Justfile'
@@ -102,6 +103,8 @@ require_text tools/dev-just.sh '--no-rebuild' \
 	'keeps Meson test runs from rebuilding outside the bounded build'
 require_text tools/dev-just.sh 'unit|integration|plugins|audio|ui|pixel|smoke|packaging|portability' \
 	'validates canonical test suites'
+require_text tools/dev-just.sh 'test-audio-library requires an explicit root directory' \
+	'requires an explicit root for test-audio-library'
 require_text tools/dev-just.sh 'bench-meson.py' \
 	'uses the Meson benchmark tool'
 require_text tools/dev-just.sh 'XMMS_DEBUGGER' \

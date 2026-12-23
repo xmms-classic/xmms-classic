@@ -187,6 +187,18 @@
         "/audio-tags/unavailable-coverviewerxp"
       ]
     },
+    "test-audio-library": {
+      "suites": [
+        "audio",
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/audio-library/requires-root",
+        "/audio-library/scan",
+        "/audio-library/cancellation"
+      ]
+    },
     "test-bare-launch": {
       "suites": [
         "integration",

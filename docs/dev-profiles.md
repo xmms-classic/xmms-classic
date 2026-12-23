@@ -21,6 +21,7 @@ remain the direct interface: each profile configures `build/<profile>/` and
 | `just run [profile] [args...]` | Build, release the slot and lock, then launch `build/<profile>/xmms/xmms-classic` with the worktree's `XMMS_USER_DIR`/`TMPDIR` and `XMMS_SOCKET_ABSTRACT` cleared. |
 | `just test [test names...]` | Build the selected profile (`XMMS_PROFILE`, default `debug`) through the scheduler, then run focused Meson tests with `--no-rebuild` under bounds. With no names it runs the canonical `smoke` suite. |
 | `just test-suite <suite>` | Run one canonical Meson suite: `unit`, `integration`, `plugins`, `audio`, `ui`, `pixel`, `smoke`, `packaging`, or `portability`. Unknown suites are rejected. |
+| `just test-audio-library PATH [args...]` | Build the selected profile, then scan an explicit local music directory read-only through the built XMMS input plugins with a discard sink. It never follows symlinks, contacts network services or writes settings/playlists/reports; counts print only aggregate outcomes and local paths stay local. |
 | `just smoke` | Run the canonical ten-test smoke suite through the Meson test runner; GUI tests start their own Xvfb as needed. |
 | `just check` | Run the local verification gate in order: build `debug`, focused sanity tests, `just lint`, and the `smoke` suite. Compose existing recipes, fail fast, and print each step. |
 | `just ci` | Run the full required verification with the same commands GitHub Actions runs (shared `tools/ci-steps.sh` steps): the ci.yml encoding, comment-ratio and file-length guards; C lint; the offline source archive verification; the Meson dual build with GCC and Clang (an absent Clang is an honest skip, never an install); and the FFmpeg-enabled (8.x locally, 6.1 or 8.x in CI) and FFmpeg-minimal build checks that fail unexpected skips. Runs natively under the shared native slot and the approved gate bound, keeps credentials and publishing in the workflows. |
@@ -51,6 +52,18 @@ remain the direct interface: each profile configures `build/<profile>/` and
 | `just run-mcp [args...]` | Build `build/mcp` through the scheduler, release the slot and lock, add the detected gtk-mcp library directory to `LD_LIBRARY_PATH`, and launch the MCP-enabled player with the worktree profile environment. |
 | `just clean [profile]` | Bounded `meson compile --clean` for the selected profile only. |
 | `just distclean` | Remove the known profile directories and isolated `build/mcp` under `build/`; leave worktree profiles and unrelated files alone. |
+
+`just test-audio-library PATH` requires the explicit root, uses a temporary
+empty settings directory, skips symbolic links and special files, and never
+sends data over the network or writes a report file. The denominator is
+`probed`: every regular file under the root that the scanner reached, excluding
+symlinks, special files and files left unvisited after cancellation. Each
+probed file contributes to exactly one of `fully_decoded`, `unsupported`,
+`metadata_failures`, `decode_errors`, `stalls` (per-file timeout or killed
+decoder) or `cancelled`; `skipped` counts excluded symlinks and non-regular
+entries. Only aggregate counts are printed, so individual paths stay local.
+Pass `--timeout-ms MS` after `PATH` to change the 30-second per-file timeout;
+stalled files are killed and scanning continues with the next file.
 
 Normal profiles explicitly pass `-Dgtk-mcp=disabled` and refuse to build a
 profile directory whose `config.h` has `HAVE_GTK_MCP` enabled; rerun
