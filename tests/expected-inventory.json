@@ -41,7 +41,8 @@
         "/aac/reject/codec",
         "/aac/reject/container",
         "/aac/reject/multichannel",
-        "/aac/reject/multichannel-adts"
+        "/aac/reject/multichannel-adts",
+        "/aac/eof-with-stuck-output"
       ]
     },
     "test-abi-compat": {
@@ -123,6 +124,20 @@
         "/audio-artwork/provider",
         "/audio-artwork/limits",
         "/audio-artwork/unavailable"
+      ]
+    },
+    "test-audio-output": {
+      "suites": [
+        "audio",
+        "integration"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/audio-output/wav/short-clip",
+        "/audio-output/wav/permanently-busy",
+        "/audio-output/wav/backpressure-seek",
+        "/audio-output/wav/output-failure",
+        "/audio-output/wav/prompt-cancellation"
       ]
     },
     "test-audio-tags": {
@@ -614,7 +629,9 @@
         "/ffaudio/bounded",
         "/ffaudio/output-error",
         "/ffaudio/cancel",
-        "/ffaudio/reject"
+        "/ffaudio/reject",
+        "/ffaudio/stuck-output-eof",
+        "/ffaudio/drain-controls"
       ]
     },
     "test-file-length-guard": {

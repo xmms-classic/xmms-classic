@@ -13,6 +13,7 @@ smoke checks are in [PACKAGING.md](PACKAGING.md).
 just test                           # build debug and run the canonical smoke suite
 just test test-xentry test-eq-state # focused tests
 just test-suite unit                # one canonical suite
+just test-audio-output             # output timing/failure simulation without a sound server
 just smoke
 just check                          # build, focused tests, lint, smoke
 just ci                             # full required gates as GitHub Actions
