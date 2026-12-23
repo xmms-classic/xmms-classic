@@ -244,6 +244,29 @@ static void test_mp4(void)
 	g_assert_cmpint(g_remove(renamed), ==, 0);
 }
 
+static void test_mp4_trailing_data(void)
+{
+	g_autofree char *path = make_fixture("trailing.m4a", "-c:a aac");
+	InputCapture audio;
+	InputPlugin *plugin = input_harness_open(AAC_MODULE, &audio);
+	guint8 junk[4096];
+
+	memset(junk, 0xaa, sizeof junk);
+	FILE *file = g_fopen(path, "ab");
+	g_assert_nonnull(file);
+	g_assert_cmpuint(fwrite(junk, 1, sizeof junk, file), ==, sizeof junk);
+	if (fclose(file) != 0)
+		g_error("Cannot finish writing %s", path);
+
+	g_assert_true(plugin->is_our_file(path));
+	plugin->play_file(path);
+	g_assert_cmpint(input_harness_wait_end(), ==, -1);
+	plugin->stop();
+	g_assert_cmpuint(audio.pcm->len, >=, 3 * 48000 * 2);
+	input_harness_close();
+	g_assert_cmpint(g_remove(path), ==, 0);
+}
+
 /* Linux rchar counts reads even when the fixture is in the page cache. */
 static guint64 bytes_read(void)
 {
@@ -360,6 +383,7 @@ int main(int argc, char **argv)
 	g_test_add_func("/aac/output-error", test_output_error);
 	g_test_add_func("/aac/cancel", test_cancel);
 	g_test_add_func("/aac/mp4", test_mp4);
+	g_test_add_func("/aac/mp4-trailing-data", test_mp4_trailing_data);
 	g_test_add_func("/aac/adts", test_adts);
 	g_test_add_func("/aac/reject/malformed", test_malformed);
 	g_test_add_data_func("/aac/reject/video",
