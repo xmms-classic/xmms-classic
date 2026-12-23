@@ -39,6 +39,8 @@ EXTRA_DIST = \
 	docs/architecture/skins.md \
 	docs/architecture/vis-client-abi.md \
 	docs/build-baseline.md \
+	docs/ffaudio-benchmarks.md \
+	docs/measurements/ffaudio-bench-legacy.json \
 	docs/dev-profiles.md \
 	docs/diagnostics.md \
 	docs/history/unpublished-fork-drafts.md \

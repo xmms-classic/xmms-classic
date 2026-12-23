@@ -28,6 +28,14 @@ for XMMS Classic.
 - Opt-in unified `ffaudio` input plugin skeleton (`--enable-ffaudio` in
   Autotools, `-Dffaudio=enabled` in Meson), starting with local WAV playback
   through the shared FFmpeg helper. Legacy input plugins remain unchanged.
+- A repeatable decoder benchmark driver (`tools/bench-input.py`) built on
+  the input test harness and kept outside correctness CI. It generates
+  deterministic FFmpeg fixtures with hashes and licenses, records raw trials
+  and environment data, measures unpaced throughput, paced CPU and RSS,
+  seeks, loopback HTTP radio startup and stalled-connection stop latency,
+  validates PCM against references, and measures dependency/package
+  footprints. Initial legacy measurements are in
+  [`docs/ffaudio-benchmarks.md`](docs/ffaudio-benchmarks.md).
 - Optional `just` developer commands for Meson build profiles: `doctor`,
   `setup`, `build`, `run`, `clean`, and `distclean`. Builds use the shared
   scheduler bounds, cleanup stays within known profile directories, and
