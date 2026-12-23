@@ -118,6 +118,16 @@ just warning-policy
 These use isolated profiles under `build/<profile>/`; details, suppression
 files and report locations are in [diagnostics.md](diagnostics.md).
 
+## Real audio hardware and live radio
+
+`just test-audio-hardware` is a separate opt-in release-validation command for
+real ALSA and PipeWire-backed ALSA audio using packaged builds. It plays
+audible clips and is never part of `just test`, `just ci` or GitHub Actions.
+`just test-radio-live URL` adds explicit live station metadata and cancellation
+checks. See [audio-hardware-validation.md](audio-hardware-validation.md) for
+commands, backend availability recording, sanitized release evidence and the
+CI safety rules.
+
 ## Offline source archive
 
 `just dist` verifies the distributed source archive from a clean extraction:

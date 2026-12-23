@@ -64,6 +64,14 @@ ci:
 deep-check:
     @sh tools/dev-just.sh deep-check
 
+# Validate real ALSA and PipeWire-backed ALSA audio with packaged builds (opt-in, audible).
+test-audio-hardware *args:
+    @python3 tools/audio-hardware.py "$@"
+
+# Validate live station metadata and cancellation with an explicit URL (opt-in, network).
+test-radio-live url *args:
+    @url="$1"; shift; python3 tools/audio-hardware.py --live-station "$url" "$@"
+
 # Verify VERSION matches both builds, package metadata and the changelog.
 release-check:
     @version="$(cat VERSION)" && sh tools/check-release-version.sh "$version" . >/dev/null && echo "release-check: OK ($version)"

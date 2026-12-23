@@ -20,6 +20,15 @@ for XMMS Classic.
 ## [Unreleased]
 
 ### Added
+- Opt-in real audio hardware and radio release validation through
+  `just test-audio-hardware` and `just test-radio-live URL`. The procedure
+  exercises packaged DEB, AppImage and Snap builds against direct ALSA and
+  PipeWire-backed ALSA devices, checks short and ordinary clips, playlist
+  advance after drain, pause, seek and stop, records device/backend versions
+  and unavailable checks, and writes a sanitized JSON report. Live station
+  metadata and cancellation checks require an explicit URL, and automated CI
+  never plays sound or opens public streams. See
+  [`docs/audio-hardware-validation.md`](docs/audio-hardware-validation.md).
 - Shared read-only local audio tags for playback, File Info and
   CoverViewerXP through the optional `libxmms-audio-tags.so` provider. The
   host and CoverViewerXP do not link FFmpeg; CoverViewerXP reads Ogg Opus,
