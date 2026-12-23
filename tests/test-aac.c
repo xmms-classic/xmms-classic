@@ -2,7 +2,6 @@
 #include <unistd.h>
 #include "audio-fixture.h"
 #include "input-harness.h"
-#include "playback-capture.h"
 #include "test-aac-fixture.h"
 
 static void check_playback(AudioFixtureFormat format, int channels)
@@ -202,19 +201,16 @@ static void test_drain_311ms_with_500ms_buffer(void)
 					     "drain.m4a", NULL, &error);
 	InputCapture audio;
 	InputPlugin *plugin = input_harness_open(AAC_MODULE, &audio);
-	PlaybackCapture playback;
 
-	playback_capture_install(&playback, plugin, &audio);
-	playback_capture_start_drain_clock(&playback, buffer_bytes, 5);
+	input_harness_start_drain_clock(&audio, buffer_bytes, 5);
 	plugin->play_file(path);
 	g_assert_cmpint(input_harness_wait_end(), ==, -1);
 	g_assert_cmpint(plugin->get_time(), ==, -1);
-	g_assert_cmpint(playback.drain_time_ms, >=, 311);
+	g_assert_cmpint(audio.drain_time_ms, >=, 311);
 	g_assert_cmpuint(audio.pcm->len, >, 0);
 	g_assert_cmpuint(audio.pcm->len, <=, buffer_bytes);
 	g_assert_cmpuint(audio.pcm->len / 2, >=, frames);
 	plugin->stop();
-	playback_capture_restore(&playback, plugin);
 	input_harness_close();
 }
 
