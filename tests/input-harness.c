@@ -26,31 +26,68 @@ static int open_audio(AFormat format, int rate, int channels)
 	audio->format = format;
 	audio->rate = rate;
 	audio->channels = channels;
+	g_atomic_int_set(&audio->polls, 0);
+	g_atomic_int_set(&audio->writes, 0);
+	g_atomic_int_set(&audio->playing_calls, 0);
+	g_atomic_int_set((gint *)&audio->flushes, 0);
+	g_atomic_int_set(&audio->draining, FALSE);
+	g_atomic_int_set((gint *)&audio->paused, FALSE);
 	g_assert_cmpint(rate, >, 0);
 	g_assert_cmpint(channels, >, 0);
 	g_assert_true(format == FMT_S16_NE || format == FMT_S16_LE);
 	return !audio->fail_open;
 }
 
-static void write_audio(void *data, int size)
+static int written_time(void)
 {
-	g_assert_cmpint(size, >, 0);
-	g_byte_array_append(audio->pcm, data, size);
-	gint64 bytes = audio->pcm->len - offset;
-	g_atomic_int_set(&position, audio->flush_time +
-			 bytes * 1000 / (2 * audio->channels * audio->rate));
-}
+	int fixed = g_atomic_int_get(&audio->fixed_written_ms);
 
-static void flush(int time)
-{
-	audio->flush_time = time;
-	offset = audio->pcm->len;
-	g_atomic_int_set(&position, time);
+	return fixed >= 0 ? fixed : g_atomic_int_get(&position);
 }
 
 static int output_time(void)
 {
-	return g_atomic_int_get(&position);
+	int fixed = g_atomic_int_get(&audio->fixed_output_ms);
+
+	if (fixed >= 0)
+		return fixed;
+	int time = g_atomic_int_get(&position);
+	int lag = g_atomic_int_get(&audio->clock_lag_ms);
+
+	if (lag > 0 && g_atomic_int_get(&audio->draining))
+		time = MAX(time - lag, 0);
+	return time;
+}
+
+static void write_audio(void *data, int size)
+{
+	gint capacity = g_atomic_int_get(&audio->capacity);
+	gint paused = g_atomic_int_get((gint *)&audio->paused);
+	gint check_vis = g_atomic_int_get(&audio->check_vis);
+
+	g_assert_cmpint(size, >, 0);
+	g_assert_cmpint(size, <=, capacity);
+	g_assert_false(paused);
+	g_assert_cmpint(size % (2 * audio->channels), ==, 0);
+	if (check_vis)
+	{
+		g_assert_cmpuint(audio->vis->len, ==, audio->pcm->len + size);
+		g_assert_cmpint(audio->vis_time, ==, written_time());
+	}
+	g_byte_array_append(audio->pcm, data, size);
+	gint64 bytes = audio->pcm->len - offset;
+	g_atomic_int_set(&position, g_atomic_int_get(&audio->flush_time) +
+			 bytes * 1000 / (2 * audio->channels * audio->rate));
+	g_atomic_int_inc(&audio->writes);
+}
+
+static void flush(int time)
+{
+	g_atomic_int_set(&audio->flush_time, time);
+	offset = audio->pcm->len;
+	g_atomic_int_set(&position, time);
+	g_atomic_int_set(&audio->draining, FALSE);
+	g_atomic_int_inc(&audio->flushes);
 }
 
 static void close_audio(void)
@@ -60,17 +97,20 @@ static void close_audio(void)
 
 static void output_pause(short paused)
 {
-	audio->paused = paused;
+	g_atomic_int_set((gint *)&audio->paused, paused);
 }
 
 static int buffer_free(void)
 {
-	return 65536;
+	g_atomic_int_inc(&audio->polls);
+	return g_atomic_int_get(&audio->capacity);
 }
 
 static int buffer_playing(void)
 {
-	return 0;
+	g_atomic_int_inc(&audio->playing_calls);
+	g_atomic_int_set(&audio->draining, TRUE);
+	return g_atomic_int_get(&audio->busy);
 }
 
 static OutputPlugin output = {
@@ -81,7 +121,7 @@ static OutputPlugin output = {
 	.pause = output_pause,
 	.buffer_free = buffer_free,
 	.buffer_playing = buffer_playing,
-	.written_time = output_time,
+	.written_time = written_time,
 	.output_time = output_time,
 };
 
@@ -127,6 +167,10 @@ InputPlugin *input_harness_open(const char *path, InputCapture *capture)
 		.caller = g_thread_self(),
 		.pcm = g_byte_array_new(),
 		.vis = g_byte_array_new(),
+		.capacity = 65536,
+		.fixed_output_ms = -1,
+		.fixed_written_ms = -1,
+		.check_vis = TRUE,
 	};
 	flush(0);
 	plugin->output = &output;
@@ -149,6 +193,64 @@ int input_harness_wait_end(void)
 		g_usleep(1000);
 	}
 	return time;
+}
+
+void input_harness_set_capacity(InputCapture *capture, int bytes)
+{
+	g_assert_cmpint(bytes, >=, 0);
+	g_atomic_int_set(&capture->capacity, bytes);
+}
+
+void input_harness_set_busy(InputCapture *capture, gboolean busy)
+{
+	g_atomic_int_set(&capture->busy, busy);
+}
+
+void input_harness_set_lag(InputCapture *capture, int ms)
+{
+	g_assert_cmpint(ms, >=, 0);
+	g_atomic_int_set(&capture->clock_lag_ms, ms);
+}
+
+void input_harness_set_output_clock(InputCapture *capture, int ms)
+{
+	g_atomic_int_set(&capture->fixed_output_ms, ms);
+}
+
+void input_harness_set_written_clock(InputCapture *capture, int ms)
+{
+	g_atomic_int_set(&capture->fixed_written_ms, ms);
+}
+
+void input_harness_set_check_vis(InputCapture *capture, gboolean check)
+{
+	g_atomic_int_set(&capture->check_vis, check);
+}
+
+void input_harness_wait_for(gint *value, int target, const char *event)
+{
+	gint64 deadline = g_get_monotonic_time() + 5 * G_TIME_SPAN_SECOND;
+
+	while (g_atomic_int_get(value) < target)
+	{
+		if (g_get_monotonic_time() >= deadline)
+			g_error("Timed out waiting for %s", event);
+		g_usleep(1000);
+	}
+}
+
+void input_harness_wait_flush(InputCapture *capture, int time,
+			      const char *event)
+{
+	gint64 deadline = g_get_monotonic_time() + 5 * G_TIME_SPAN_SECOND;
+
+	while (g_atomic_int_get(&capture->flushes) < 1 ||
+	       g_atomic_int_get(&capture->flush_time) != time)
+	{
+		if (g_get_monotonic_time() >= deadline)
+			g_error("Timed out waiting for %s", event);
+		g_usleep(1000);
+	}
 }
 
 void input_harness_close(void)

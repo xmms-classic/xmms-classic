@@ -2,11 +2,6 @@
 #include <unistd.h>
 #include "input-harness.h"
 
-static gint capacity, polls, flushed;
-static gboolean draining;
-static OutputPlugin original;
-static InputCapture *capture;
-
 static char *make_wav(const char *name, int seconds, const char *options,
 		      gboolean tags)
 {
@@ -31,48 +26,6 @@ static char *make_wav(const char *name, int seconds, const char *options,
 	return path;
 }
 
-static void wait_for(gint *value, int target, const char *event)
-{
-	gint64 deadline = g_get_monotonic_time() + 5 * G_TIME_SPAN_SECOND;
-
-	while (g_atomic_int_get(value) < target)
-	{
-		if (g_get_monotonic_time() >= deadline)
-			g_error("Timed out waiting for %s", event);
-		g_usleep(1000);
-	}
-}
-
-static int buffer_playing(void)
-{
-	draining = TRUE;
-	return TRUE;
-}
-
-static int buffer_free(void)
-{
-	g_atomic_int_inc(&polls);
-	return g_atomic_int_get(&capacity);
-}
-
-static void check_write(void *data, int size)
-{
-	int available = g_atomic_int_get(&capacity);
-
-	g_assert_cmpint(size, <=, available);
-	g_assert_false(capture->paused);
-	g_assert_cmpint(size % (2 * capture->channels), ==, 0);
-	g_assert_cmpuint(capture->vis->len, ==, capture->pcm->len + size);
-	g_assert_cmpint(capture->vis_time, ==, original.written_time());
-	original.write_audio(data, size);
-}
-
-static void capture_flush(int time)
-{
-	original.flush(time);
-	g_atomic_int_set(&flushed, time == 1000);
-}
-
 static void check_playback(const char *options, int channels)
 {
 	g_autofree char *path = make_wav("tone.wav", 3, options, TRUE);
@@ -88,28 +41,22 @@ static void check_playback(const char *options, int channels)
 	g_assert_cmpstr(title, ==, "Trio - Rain");
 	g_assert_cmpint(length, ==, 3000);
 
-	capture = &audio;
-	capacity = polls = flushed = 0;
-	draining = FALSE;
-	original = *plugin->output;
-	plugin->output->buffer_playing = buffer_playing;
-	plugin->output->buffer_free = buffer_free;
-	plugin->output->write_audio = check_write;
-	plugin->output->flush = capture_flush;
+	input_harness_set_capacity(&audio, 0);
+	input_harness_set_busy(&audio, TRUE);
 	plugin->play_file(path);
-	wait_for(&polls, 2, "backpressure");
+	input_harness_wait_for(&audio.polls, 2, "backpressure");
 	g_assert_cmpint(plugin->get_time(), ==, 0);
 	plugin->pause(TRUE);
 	g_assert_true(audio.paused);
 	plugin->seek(2);
 	plugin->seek(1);
-	wait_for(&flushed, TRUE, "seek to one second");
+	input_harness_wait_flush(&audio, 1000, "seek to one second");
 	g_assert_cmpint(plugin->get_time(), ==, 1000);
-	g_atomic_int_set(&capacity, 513);
+	input_harness_set_capacity(&audio, 513);
 	plugin->pause(FALSE);
 	g_assert_false(audio.paused);
 	gint64 deadline = g_get_monotonic_time() + 5 * G_TIME_SPAN_SECOND;
-	while (!draining)
+	while (!g_atomic_int_get(&audio.draining))
 	{
 		int time = plugin->get_time();
 
@@ -120,17 +67,17 @@ static void check_playback(const char *options, int channels)
 			g_error("Output never reached the end of the track");
 		g_usleep(1000);
 	}
+	gboolean draining = g_atomic_int_get(&audio.draining);
+
 	g_assert_true(draining);
 	g_assert_cmpint(input_harness_wait_end(), ==, -1);
-	g_atomic_int_set(&capacity, 0);
-	g_atomic_int_set(&polls, 0);
+	input_harness_set_capacity(&audio, 0);
+	g_atomic_int_set(&audio.polls, 0);
 	plugin->seek(0);
-	wait_for(&polls, 1, "restart after EOF");
+	input_harness_wait_for(&audio.polls, 1, "restart after EOF");
 	g_assert_cmpint(plugin->get_time(), ==, 0);
 	plugin->stop();
 	plugin->stop();
-	*plugin->output = original;
-	capture = NULL;
 
 	g_assert_cmpint(audio.opens, ==, 1);
 	g_assert_true(audio.opened_on_caller);
@@ -260,35 +207,11 @@ static void test_bounded(void)
 	g_assert_cmpint(g_remove(path), ==, 0);
 }
 
-static int stuck_buffer_playing(void)
-{
-	return TRUE;
-}
-
-static gint eof_calls;
-static int clock_ms;
-
-static int drain_buffer_playing(void)
-{
-	g_atomic_int_inc(&eof_calls);
-	return TRUE;
-}
-
-static int fixed_output_time(void)
-{
-	return clock_ms;
-}
-
-static int zero_written_time(void)
-{
-	return 0;
-}
-
-static void wait_for_eof(InputPlugin *plugin)
+static void wait_for_eof(InputPlugin *plugin, InputCapture *audio)
 {
 	gint64 deadline = g_get_monotonic_time() + 5 * G_TIME_SPAN_SECOND;
 
-	while (!g_atomic_int_get(&eof_calls))
+	while (!g_atomic_int_get(&audio->playing_calls))
 	{
 		g_assert_cmpint(plugin->get_time(), >=, 0);
 		if (g_get_monotonic_time() >= deadline)
@@ -306,8 +229,7 @@ static void test_stuck_output_eof(void)
 	InputCapture audio;
 	InputPlugin *plugin = input_harness_open(FFAUDIO_MODULE, &audio);
 
-	original = *plugin->output;
-	plugin->output->buffer_playing = stuck_buffer_playing;
+	input_harness_set_busy(&audio, TRUE);
 	plugin->play_file(first);
 	g_assert_cmpint(input_harness_wait_end(), ==, -1);
 	g_assert_cmpint(audio.opens, ==, 1);
@@ -318,7 +240,6 @@ static void test_stuck_output_eof(void)
 	g_assert_cmpint(audio.closes, ==, 1);
 	g_assert_cmpuint(audio.pcm->len, >=, 3 * 48000 * 2);
 	plugin->stop();
-	*plugin->output = original;
 	input_harness_close();
 	g_assert_cmpint(g_remove(first), ==, 0);
 	g_assert_cmpint(g_remove(second), ==, 0);
@@ -331,28 +252,23 @@ static void test_drain_controls(void)
 	InputCapture audio;
 	InputPlugin *plugin = input_harness_open(FFAUDIO_MODULE, &audio);
 
-	original = *plugin->output;
-	eof_calls = polls = flushed = 0;
-	clock_ms = 250;
-	capacity = 1024 * 1024;
-	plugin->output->buffer_playing = drain_buffer_playing;
-	plugin->output->output_time = fixed_output_time;
-	plugin->output->buffer_free = buffer_free;
-	plugin->output->flush = capture_flush;
+	input_harness_set_busy(&audio, TRUE);
+	input_harness_set_capacity(&audio, 1024 * 1024);
+	input_harness_set_output_clock(&audio, 250);
 	plugin->play_file(path);
-	wait_for_eof(plugin);
+	wait_for_eof(plugin, &audio);
 	g_assert_cmpuint(audio.pcm->len, >=, 3 * 48000 * 2);
-	g_assert_cmpint(original.written_time(), >, clock_ms);
+	g_assert_cmpint(plugin->output->written_time(), >, 250);
 	g_assert_cmpint(plugin->get_time(), ==, 250);
-	clock_ms = 0;
+	input_harness_set_output_clock(&audio, 0);
 	g_assert_cmpint(plugin->get_time(), ==, 0);
-	clock_ms = 500;
-	plugin->output->written_time = zero_written_time;
+	input_harness_set_output_clock(&audio, 500);
+	input_harness_set_written_clock(&audio, 0);
 	g_assert_cmpint(plugin->get_time(), ==, 500);
-	plugin->output->written_time = original.written_time;
-	clock_ms = original.written_time();
+	input_harness_set_written_clock(&audio, -1);
+	input_harness_set_output_clock(&audio, plugin->output->written_time());
 	g_assert_cmpint(plugin->get_time(), ==, -1);
-	clock_ms = 250;
+	input_harness_set_output_clock(&audio, 250);
 	g_assert_cmpint(plugin->get_time(), ==, 250);
 	plugin->pause(TRUE);
 	g_assert_true(audio.paused);
@@ -361,21 +277,20 @@ static void test_drain_controls(void)
 	g_assert_false(audio.paused);
 	g_assert_cmpint(plugin->get_time(), ==, 250);
 
-	capacity = 0;
-	g_atomic_int_set(&eof_calls, 0);
-	g_atomic_int_set(&flushed, 0);
+	input_harness_set_capacity(&audio, 0);
+	g_atomic_int_set(&audio.playing_calls, 0);
+	g_atomic_int_set(&audio.flushes, 0);
 	plugin->seek(1);
-	wait_for(&flushed, TRUE, "seek during drain");
+	input_harness_wait_flush(&audio, 1000, "seek during drain");
 	g_assert_cmpint(audio.flush_time, ==, 1000);
 	g_assert_cmpint(plugin->get_time(), ==, 250);
-	capacity = 1024 * 1024;
-	wait_for_eof(plugin);
+	input_harness_set_capacity(&audio, 1024 * 1024);
+	wait_for_eof(plugin, &audio);
 	g_assert_cmpint(audio.flush_time, ==, 1000);
 	g_assert_cmpint(plugin->get_time(), ==, 250);
 	plugin->stop();
 	g_assert_cmpint(plugin->get_time(), ==, -1);
 	g_assert_cmpint(audio.closes, ==, 1);
-	*plugin->output = original;
 	input_harness_close();
 	g_assert_cmpint(g_remove(path), ==, 0);
 }
@@ -409,26 +324,23 @@ static void test_cancel(void)
 	InputCapture audio;
 	InputPlugin *plugin = input_harness_open(FFAUDIO_MODULE, &audio);
 
-	original = *plugin->output;
-	plugin->output->buffer_free = buffer_free;
-	capacity = polls = 0;
+	input_harness_set_capacity(&audio, 0);
 	plugin->play_file(path);
-	wait_for(&polls, 2, "full output buffer");
+	input_harness_wait_for(&audio.polls, 2, "full output buffer");
 	plugin->stop();
 	plugin->stop();
 	g_assert_cmpint(audio.closes, ==, 1);
 	g_assert_cmpint(plugin->get_time(), ==, -1);
 
-	polls = 0;
+	g_atomic_int_set(&audio.polls, 0);
 	plugin->play_file(path);
-	wait_for(&polls, 1, "reopened output");
+	input_harness_wait_for(&audio.polls, 1, "reopened output");
 	plugin->pause(TRUE);
 	plugin->cleanup();
 	g_assert_cmpint(audio.opens, ==, 2);
 	g_assert_cmpint(audio.closes, ==, 2);
 	g_assert_cmpuint(audio.pcm->len, ==, 0);
 	g_assert_cmpuint(audio.vis->len, ==, 0);
-	*plugin->output = original;
 	input_harness_close();
 	g_assert_cmpint(audio.closes, ==, 2);
 	g_assert_cmpint(g_remove(path), ==, 0);

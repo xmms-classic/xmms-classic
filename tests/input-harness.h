@@ -16,14 +16,32 @@ typedef struct
 	gchar *title;
 	int length, bitrate, frequency, info_channels;
 	GByteArray *pcm, *vis;
-	int vis_time, flush_time;
+	int vis_time, flush_time, flushes;
 	gboolean paused;
+	gint capacity;
+	gint polls, writes, playing_calls;
+	gint busy;
+	gint clock_lag_ms;
+	gint fixed_output_ms;
+	gint fixed_written_ms;
+	gint draining;
+	gint check_vis;
 } InputCapture;
 
 InputPlugin *input_harness_open(const char *path, InputCapture *capture);
 int input_harness_wait_end(void);
 void input_harness_close(void);
 void input_harness_set_format(gchar *format);
+
+void input_harness_set_capacity(InputCapture *capture, int bytes);
+void input_harness_set_busy(InputCapture *capture, gboolean busy);
+void input_harness_set_lag(InputCapture *capture, int ms);
+void input_harness_set_output_clock(InputCapture *capture, int ms);
+void input_harness_set_written_clock(InputCapture *capture, int ms);
+void input_harness_set_check_vis(InputCapture *capture, gboolean check);
+void input_harness_wait_for(gint *value, int target, const char *event);
+void input_harness_wait_flush(InputCapture *capture, int time,
+			      const char *event);
 
 GtkWidget *input_harness_file_info(const char *path);
 const gchar *input_harness_info_field(GtkWidget *dialog, const char *field);

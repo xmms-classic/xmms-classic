@@ -44,6 +44,10 @@ test-suite suite:
 smoke:
     @sh tools/dev-just.sh smoke
 
+# Run the local audio output timing and failure simulation tests.
+test-audio-output:
+    @sh tools/dev-just.sh test test-audio-output
+
 # Run the local verification gate: build, focused tests, lint, and smoke tests.
 check:
     @sh tools/dev-just.sh check

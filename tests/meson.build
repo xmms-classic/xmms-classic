@@ -2019,6 +2019,45 @@ else
     timeout: test_timeout)
 endif
 
+audio_output_c_args = test_common_c_args + [
+  '-DWAV_MODULE="' + wav_plugin.full_path() + '"',
+]
+if have_aac
+  audio_output_c_args += ['-DAAC_MODULE="' + aac_plugin.full_path() + '"']
+else
+  audio_output_c_args += ['-DAAC_MODULE=""']
+endif
+if have_ffaudio
+  audio_output_c_args += [
+    '-DFFAUDIO_MODULE="' + ffaudio_plugin.full_path() + '"',
+  ]
+else
+  audio_output_c_args += ['-DFFAUDIO_MODULE=""']
+endif
+exe = executable(
+  'test-audio-output',
+  files('test-audio-output.c', 'input-harness.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + dl_deps,
+  link_with: libxmms,
+  export_dynamic: true,
+  link_args: ['-Wl,--no-as-needed'],
+  c_args: audio_output_c_args,
+  install: false,
+)
+test(
+  'test-audio-output',
+  test_runner,
+  args: ['--', tests_build_dir / 'test-audio-output'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['audio', 'integration'],
+  depends: [exe, wav_plugin] + (have_aac ? [aac_stage] : []) + (
+    have_ffaudio ? [ffaudio_stage] : []
+  ),
+  timeout: test_timeout,
+)
+
 if have_aac
   exe = executable('test-codec-file-info', files('test-codec-file-info.c', 'input-harness.c'),
     include_directories: test_include_dirs, dependencies: common_deps + dl_deps,
