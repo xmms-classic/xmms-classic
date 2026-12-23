@@ -11,7 +11,7 @@ gboolean ff_policy_accepts(const FfPolicy *policy, const AVInputFormat *format,
 	return policy && policy->accepts && format && policy->accepts(format, codec);
 }
 
-#define PROBE_LIMIT (128 * 1024)
+#define PROBE_LIMIT (256 * 1024)
 #define IO_BUFFER 8192
 
 typedef struct
@@ -44,13 +44,29 @@ static int local_read(void *opaque, uint8_t *buffer, int size)
 static int64_t local_seek(void *opaque, int64_t offset, int whence)
 {
 	LocalFile *file = opaque;
+	int64_t target;
 
 	if (whence == AVSEEK_SIZE)
 		return file->size;
-	if (whence != SEEK_SET || offset < 0 || offset > file->size)
+	whence &= ~AVSEEK_FORCE;
+	switch (whence)
+	{
+	case SEEK_SET:
+		target = offset;
+		break;
+	case SEEK_CUR:
+		target = file->position + offset;
+		break;
+	case SEEK_END:
+		target = file->size + offset;
+		break;
+	default:
 		return AVERROR(EINVAL);
-	file->position = offset;
-	return offset;
+	}
+	if (target < 0 || target > file->size)
+		return AVERROR(EINVAL);
+	file->position = target;
+	return target;
 }
 
 static int deny_open(AVFormatContext *format, AVIOContext **io, const char *url,
@@ -286,6 +302,8 @@ int ff_input_open(const char *path, const FfPolicy *policy, FfCancel *cancel,
 	if (!format || (policy->validate && !policy->validate(input->io, format)))
 		goto fail;
 	ret = open_demuxer(input, format, policy);
+	if (ret == 0 && !policy->metadata_only)
+		input->format->probesize = 16384;
 	if (ret < 0 || (!policy->metadata_only &&
 			(ret = check_audio(input)) < 0))
 		goto fail;
@@ -297,7 +315,7 @@ int ff_input_open(const char *path, const FfPolicy *policy, FfCancel *cancel,
 			ret = AVERROR_INVALIDDATA;
 			goto fail;
 		}
-		read_metadata(input, bounded);
+		read_metadata(input, bounded && !policy->duration_from_header);
 		*out = input;
 		return 0;
 	}
@@ -325,7 +343,7 @@ int ff_input_open(const char *path, const FfPolicy *policy, FfCancel *cancel,
 		av_channel_layout_default(&par->ch_layout, input->channels);
 	}
 	file->remaining = -1;
-	read_metadata(input, bounded);
+	read_metadata(input, bounded && !policy->duration_from_header);
 	*out = input;
 	return 0;
 fail:

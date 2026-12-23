@@ -1,0 +1,287 @@
+#include <gtk/gtk.h>
+#include <libavutil/avutil.h>
+#include "policy.h"
+#include "../ffmpeg/decoder.h"
+#include "../file-info.h"
+
+#define FFAUDIO_DESCRIPTION "FFmpeg Audio Player"
+
+static InputPlugin plugin;
+static GMutex lock;
+static GCond changed;
+static GThread *worker;
+static FfCancel cancel;
+static FfInput *source;
+static gboolean opening, ready, playing, paused, eof, output_error;
+static gboolean output_opened;
+static int seek_ms;
+
+static void ffaudio_about(void)
+{
+	g_autofree char *version = g_strdup_printf("FFmpeg %s", av_version_info());
+
+	gtk_show_about_dialog(NULL, "program-name", FFAUDIO_DESCRIPTION,
+			      "version", version, NULL);
+}
+
+static int ffaudio_claim(char *path)
+{
+	FfInput *input;
+
+	if (ff_input_open(path, &ffaudio_policy, NULL, &input) < 0)
+		return FALSE;
+	ff_input_close(input);
+	return TRUE;
+}
+
+static void ffaudio_song_info(char *path, char **title, int *length)
+{
+	FfInput *input;
+
+	*title = NULL;
+	*length = -1;
+	if (ff_input_open(path, &ffaudio_policy, NULL, &input) < 0)
+		return;
+	*title = input_tags_title(&input->tags, path);
+	*length = MIN(input->duration_ms, G_MAXINT);
+	ff_input_close(input);
+}
+
+static void ffaudio_file_info_box(char *path)
+{
+	FfInput *input;
+	CodecFileInfo info;
+
+	if (ff_input_open(path, &ffaudio_policy, NULL, &input) < 0)
+		return;
+	info = (CodecFileInfo) {
+		.tags = &input->tags,
+		.duration_ms = input->duration_ms,
+		.bitrate_bps = input->bitrate_bps,
+		.sample_rate = input->sample_rate,
+		.channels = input->channels,
+	};
+	codec_file_info_box(path, &info);
+	ff_input_close(input);
+}
+
+static void ffaudio_write(const FfPcm *pcm)
+{
+	OutputPlugin *out = plugin.output;
+	int stride = pcm->channels * sizeof(gint16);
+	int bytes = ff_pcm_bytes(pcm);
+	int offset = 0;
+
+	while (playing && seek_ms < 0 && offset < bytes)
+	{
+		if (paused)
+		{
+			g_cond_wait(&changed, &lock);
+			continue;
+		}
+		int space = out->buffer_free();
+		if (space < stride)
+		{
+			g_cond_wait_until(&changed, &lock,
+					  g_get_monotonic_time() + 10000);
+			continue;
+		}
+		int size = MIN(bytes - offset, MIN(space, 512 * stride));
+		void *data = (guint8 *)pcm->samples + offset;
+
+		size -= size % stride;
+		plugin.add_vis_pcm(out->written_time(), FMT_S16_NE,
+				   pcm->channels, size, data);
+		out->write_audio(data, size);
+		offset += size;
+	}
+}
+
+static void ffaudio_decode(FfDecoder *decoder)
+{
+	while (playing)
+	{
+		FfPcm pcm;
+		int ret;
+
+		if (seek_ms >= 0)
+		{
+			int target = seek_ms;
+
+			g_mutex_unlock(&lock);
+			ret = ff_decoder_seek(decoder, target);
+			g_mutex_lock(&lock);
+			if (!playing || seek_ms != target)
+				continue;
+			seek_ms = -1;
+			if (ret == 0)
+			{
+				plugin.output->flush(target);
+				eof = FALSE;
+			}
+			continue;
+		}
+		if (paused || eof)
+		{
+			g_cond_wait(&changed, &lock);
+			continue;
+		}
+		g_mutex_unlock(&lock);
+		ret = ff_decoder_read(decoder, &pcm);
+		g_mutex_lock(&lock);
+		if (!playing || seek_ms >= 0)
+			continue;
+		if (ret < 0 || pcm.channels != source->channels ||
+		    pcm.sample_rate != source->sample_rate)
+			eof = TRUE;
+		else
+			ffaudio_write(&pcm);
+	}
+}
+
+static gpointer ffaudio_worker(gpointer data)
+{
+	gchar *path = data;
+	FfInput *input;
+	FfDecoder *decoder = NULL;
+
+	if (ff_input_open(path, &ffaudio_policy, &cancel, &input) == 0)
+		ff_decoder_open(input->format, input->stream_index, &cancel,
+				&decoder);
+	g_free(path);
+
+	g_mutex_lock(&lock);
+	source = decoder ? input : NULL;
+	ready = TRUE;
+	g_cond_signal(&changed);
+	while (!playing && !ff_interrupted(&cancel))
+		g_cond_wait(&changed, &lock);
+	ffaudio_decode(decoder);
+	g_mutex_unlock(&lock);
+	ff_decoder_close(decoder);
+	ff_input_close(input);
+	return NULL;
+}
+
+static void ffaudio_stop(void)
+{
+	g_mutex_lock(&lock);
+	gboolean close_output = output_opened;
+
+	opening = playing = FALSE;
+	output_error = FALSE;
+	output_opened = FALSE;
+	ff_cancel_request(&cancel);
+	g_cond_signal(&changed);
+	g_mutex_unlock(&lock);
+	if (worker)
+	{
+		g_thread_join(worker);
+		worker = NULL;
+		source = NULL;
+	}
+	if (close_output)
+		plugin.output->close_audio();
+}
+
+static void ffaudio_play(char *path)
+{
+	ffaudio_stop();
+	g_mutex_lock(&lock);
+	cancel = (FfCancel){ 0 };
+	ready = paused = eof = FALSE;
+	opening = TRUE;
+	seek_ms = -1;
+	g_mutex_unlock(&lock);
+	worker = g_thread_new("ffaudio", ffaudio_worker, g_strdup(path));
+	g_mutex_lock(&lock);
+	while (!ready)
+		g_cond_wait(&changed, &lock);
+	FfInput *input = source;
+	g_mutex_unlock(&lock);
+
+	if (!input)
+	{
+		ffaudio_stop();
+		return;
+	}
+	if (!plugin.output->open_audio(FMT_S16_NE, input->sample_rate,
+				       input->channels))
+	{
+		ffaudio_stop();
+		output_error = TRUE;
+		return;
+	}
+	g_mutex_lock(&lock);
+	output_opened = TRUE;
+	g_mutex_unlock(&lock);
+	g_autofree char *title = input_tags_title(&input->tags, path);
+	plugin.set_info(title, MIN(input->duration_ms, G_MAXINT),
+			MIN(input->bitrate_bps, G_MAXINT), input->sample_rate,
+			input->channels);
+	g_mutex_lock(&lock);
+	playing = TRUE;
+	opening = FALSE;
+	g_cond_signal(&changed);
+	g_mutex_unlock(&lock);
+}
+
+static void ffaudio_pause(short value)
+{
+	g_mutex_lock(&lock);
+	if (playing)
+	{
+		paused = value;
+		plugin.output->pause(value);
+		g_cond_signal(&changed);
+	}
+	g_mutex_unlock(&lock);
+}
+
+static void ffaudio_seek(int seconds)
+{
+	g_mutex_lock(&lock);
+	if (playing || opening)
+	{
+		seek_ms = CLAMP((gint64)seconds * 1000, 0, G_MAXINT);
+		g_cond_signal(&changed);
+	}
+	g_mutex_unlock(&lock);
+}
+
+static int ffaudio_time(void)
+{
+	g_mutex_lock(&lock);
+	int time = output_error ? -2 : -1;
+
+	if (opening)
+		time = seek_ms >= 0 ? seek_ms : 0;
+	else if (playing)
+	{
+		if (seek_ms >= 0)
+			time = seek_ms;
+		else if (!eof || plugin.output->buffer_playing())
+			time = plugin.output->output_time();
+	}
+	g_mutex_unlock(&lock);
+	return time;
+}
+
+static InputPlugin plugin = {
+	.description = FFAUDIO_DESCRIPTION,
+	.about = ffaudio_about,
+	.is_our_file = ffaudio_claim,
+	.get_song_info = ffaudio_song_info,
+	.file_info_box = ffaudio_file_info_box,
+	.play_file = ffaudio_play,
+	.stop = ffaudio_stop,
+	.cleanup = ffaudio_stop,
+	.pause = ffaudio_pause,
+	.seek = ffaudio_seek,
+	.get_time = ffaudio_time,
+};
+
+InputPlugin *get_iplugin_info(void)
+{
+	return &plugin;
+}

@@ -203,6 +203,9 @@ EXTRA_DIST = \
 	Input/aac/plugin.c \
 	Input/ffaudio/third_party/audacious/ffaudio-core.c \
 	Input/ffaudio/third_party/audacious/ffaudio-stdinc.h \
+	Input/ffaudio/policy.h \
+	Input/ffaudio/policy.c \
+	Input/ffaudio/plugin.c \
 	Input/file-info.h \
 	Input/file-info.c \
 	Input/audio-tags.h \
@@ -213,6 +216,7 @@ EXTRA_DIST = \
 	tests/test-aac.c \
 	tests/test-codec-file-info.c \
 	tests/test-audio-tags.c \
+	tests/test-ffaudio.c \
 	tests/test-ffmpeg-probe.c \
 	tests/test-ffmpeg-decoder.c \
 	Input/input-tags.h \

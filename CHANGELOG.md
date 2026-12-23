@@ -25,6 +25,9 @@ for XMMS Classic.
   host and CoverViewerXP do not link FFmpeg; CoverViewerXP reads Ogg Opus,
   M4A AAC/ALAC, ADTS AAC, WMA in ASF and Monkey's Audio tags lazily while
   preserving native ID3, FLAC and Ogg Vorbis parsing and filename fallback.
+- Opt-in unified `ffaudio` input plugin skeleton (`--enable-ffaudio` in
+  Autotools, `-Dffaudio=enabled` in Meson), starting with local WAV playback
+  through the shared FFmpeg helper. Legacy input plugins remain unchanged.
 - Optional `just` developer commands for Meson build profiles: `doctor`,
   `setup`, `build`, `run`, `clean`, and `distclean`. Builds use the shared
   scheduler bounds, cleanup stays within known profile directories, and

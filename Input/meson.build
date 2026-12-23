@@ -42,17 +42,26 @@ ffmpeg_deps = []
 have_ffmpeg = true
 foreach name, minimum : {'libavformat': '60', 'libavcodec': '60', 'libavutil': '58', 'libswresample': '4.10'}
   dep = dependency(name, version: '>=' + minimum, method: 'pkg-config',
-                   required: get_option('aac').enabled())
+                   required: get_option('aac').enabled() or get_option('ffaudio').enabled())
   have_ffmpeg = have_ffmpeg and dep.found()
   ffmpeg_deps += [dep]
 endforeach
 have_aac = have_ffmpeg and not get_option('aac').disabled()
+if get_option('ffaudio').enabled() and not have_ffmpeg
+  error('ffaudio requires FFmpeg 6 or newer')
+endif
+have_ffaudio = have_ffmpeg and not get_option('ffaudio').disabled()
 # Ninja leaves outputs behind when reconfiguration drops a target.
 if not have_aac
   run_command('rm', '-f', dev_plugin_dirs['Input'] / 'libaac.so',
               meson.current_build_dir() / 'stage-libaac.stamp',
               meson.current_build_dir() / 'libaac.so',
               meson.current_build_dir() / 'libaac-policy.a', check: true)
+endif
+if not have_ffaudio
+  run_command('rm', '-f', dev_plugin_dirs['Input'] / 'libffaudio.so',
+              meson.current_build_dir() / 'stage-libffaudio.stamp',
+              meson.current_build_dir() / 'libffaudio.so', check: true)
 endif
 if not have_ffmpeg
   run_command('rm', '-f', meson.current_build_dir() / 'libinput-ffmpeg.a', check: true)
@@ -96,6 +105,24 @@ if have_ffmpeg
       'stage-libaac', input: aac_plugin, output: 'stage-libaac.stamp',
       command: ['sh', '-c', stage_input_plugin, 'stage',
                 '@INPUT@', dev_plugin_dirs['Input'] / 'libaac.so', '@OUTPUT@'],
+      build_by_default: true,
+    )
+  endif
+  if have_ffaudio
+    ffaudio_plugin = shared_module(
+      'ffaudio', files('ffaudio/plugin.c', 'ffaudio/policy.c', 'file-info.c'),
+      include_directories: input_include_dirs,
+      dependencies: [gtk_dep, ffmpeg_input_dep],
+      link_with: libxmms,
+      c_args: input_c_args,
+      link_args: input_plugin_link_args + (
+        input_plugin_elf ? ['-Wl,-soname,libffaudio.so'] : []),
+      install: true, install_dir: input_plugin_install_dir,
+    )
+    ffaudio_stage = custom_target(
+      'stage-libffaudio', input: ffaudio_plugin, output: 'stage-libffaudio.stamp',
+      command: ['sh', '-c', stage_input_plugin, 'stage',
+                '@INPUT@', dev_plugin_dirs['Input'] / 'libffaudio.so', '@OUTPUT@'],
       build_by_default: true,
     )
   endif

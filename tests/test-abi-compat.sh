@@ -161,6 +161,15 @@ elif [ "${2:-auto}" = yes ]; then
 	not_ok "AAC enabled but libaac.so is missing"
 fi
 
+if path=$(plugin_path Input libffaudio.so); then
+	if [ "${3:-auto}" = no ]; then
+		not_ok "libffaudio.so is discoverable with ffaudio disabled"
+	fi
+	check_plugin_path "$path" get_iplugin_info "Input/libffaudio.so"
+elif [ "${3:-auto}" = yes ]; then
+	not_ok "ffaudio enabled but libffaudio.so is missing"
+fi
+
 check_required_plugin Input libmpg123.so get_iplugin_info
 check_required_plugin Input libtonegen.so get_iplugin_info
 check_required_plugin Input libwav.so get_iplugin_info

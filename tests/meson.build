@@ -577,10 +577,10 @@ test(
 test(
   'test-abi-compat',
   test_runner,
-  args: ['--', tests_source_dir / 'test-abi-compat.sh', build_root, have_aac ? 'yes' : 'no'],
+  args: ['--', tests_source_dir / 'test-abi-compat.sh', build_root, have_aac ? 'yes' : 'no', have_ffaudio ? 'yes' : 'no'],
   env: test_env, workdir: tests_build_dir,
   suite: ['audio', 'plugins', 'portability'],
-  depends: [libxmms, xmms_classic] + (have_aac ? [aac_stage] : []),
+  depends: [libxmms, xmms_classic] + (have_aac ? [aac_stage] : []) + (have_ffaudio ? [ffaudio_stage] : []),
   timeout: test_timeout,
 )
 test(
@@ -2012,6 +2012,21 @@ if have_aac
     depends: [exe, aac_stage], timeout: test_timeout)
 else
   test('test-aac', test_runner, args: ['--skip', 'test-aac: SKIP (AAC plugin omitted)'],
+    env: test_env, workdir: tests_build_dir, suite: ['audio', 'integration'],
+    timeout: test_timeout)
+endif
+
+if have_ffaudio
+  exe = executable('test-ffaudio', files('test-ffaudio.c', 'input-harness.c'),
+    include_directories: test_include_dirs, dependencies: common_deps + dl_deps,
+    link_with: libxmms, export_dynamic: true,
+    c_args: test_common_c_args + ['-DFFAUDIO_MODULE="' + ffaudio_plugin.full_path() + '"'],
+    install: false)
+  test('test-ffaudio', test_runner, args: ['--', tests_build_dir / 'test-ffaudio'],
+    env: test_env, workdir: tests_build_dir, suite: ['audio', 'integration'],
+    depends: [exe, ffaudio_stage], timeout: test_timeout)
+else
+  test('test-ffaudio', test_runner, args: ['--skip', 'test-ffaudio: SKIP (ffaudio plugin omitted)'],
     env: test_env, workdir: tests_build_dir, suite: ['audio', 'integration'],
     timeout: test_timeout)
 endif

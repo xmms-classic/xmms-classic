@@ -1,4 +1,5 @@
 have_ffmpeg = @have_ffmpeg@
 have_aac = @have_aac@
+have_ffaudio = @have_ffaudio@
 FFMPEG_CFLAGS = @FFMPEG_CFLAGS@
 FFMPEG_LIBS = @FFMPEG_LIBS@

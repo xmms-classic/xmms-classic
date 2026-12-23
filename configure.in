@@ -295,6 +295,16 @@ AS_IF([test "$enable_aac" != no], [have_aac=$have_ffmpeg])
 AC_SUBST([have_ffmpeg])
 AC_SUBST([have_aac])
 
+AC_ARG_ENABLE([ffaudio],
+	AS_HELP_STRING([--enable-ffaudio@<:@=auto/yes/no@:>@], [build unified ffaudio input plugin (default no)]),
+	[], [enable_ffaudio=no])
+AS_CASE([$enable_ffaudio], [yes|no|auto], [], [AC_MSG_ERROR([invalid --enable-ffaudio value])])
+AS_IF([test "$enable_ffaudio" = yes && test "$have_ffmpeg" = no],
+	[AC_MSG_ERROR([ffaudio requires FFmpeg 6 or newer: $FFMPEG_PKG_ERRORS])])
+have_ffaudio=no
+AS_IF([test "$enable_ffaudio" != no], [have_ffaudio=$have_ffmpeg])
+AC_SUBST([have_ffaudio])
+
 AC_ARG_ENABLE([vorbis],
 [  --disable-vorbis        Disable Ogg Vorbis input plugin [default=enabled]],,
 	[enable_vorbis="yes"])
@@ -636,6 +646,7 @@ echo "  Build mikmod plugin:        $have_mikmod"
 echo "  Build Ogg Vorbis plugin:    $have_oggvorbis"
 echo "  FFmpeg helper:              $have_ffmpeg"
 echo "  AAC input plugin:           $have_aac"
+echo "  FFmpeg Audio plugin:        $have_ffaudio"
 echo "  Build OpenGL plugins:       $have_opengl"
 echo "  Build OpenGL vis client:    $have_opengl_egl"
 echo "  Wayland EGL in vis client:  $have_wayland_client"
