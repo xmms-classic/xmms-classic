@@ -169,6 +169,23 @@ local and interactive; model credentials never leave the machine.
   icons together with it.
 - Use focused commit messages such as `fix: restore playback after ALSA seek`.
 
+## Third-party plugin sources
+
+`Input/ffaudio/third_party/audacious/ffaudio-core.c` and
+`Input/ffaudio/third_party/audacious/ffaudio-stdinc.h` are unmodified copies
+from the Audacious Plugins 3.2.4 release
+([`src/ffaudio/` at revision 89f8f50](https://github.com/audacious-media-player/audacious-plugins/tree/89f8f505de72c0797879720e9c810459a923c0c4/src/ffaudio),
+[release archive](https://distfiles.audacious-media-player.org/audacious-plugins-3.2.4.tar.bz2)).
+
+- `ffaudio-core.c`: Copyright © 2009 William Pitcock and Matti Hämäläinen;
+  Copyright © 2011 John Lindgren. GPL-2.0-or-later.
+- `ffaudio-stdinc.h`: Copyright © 2009 William Pitcock. GPL-2.0-or-later.
+
+The Audacious VFS adapter (`ffaudio-io.c`, GPL-2.0-only OR GPL-3.0-only), the
+upstream `Makefile` and `TODO`, and Debian `ffaudio.diff` are not imported.
+Archive and file checksums, exclusions and later changes are recorded in
+[`docs/ffaudio-migration.md`](docs/ffaudio-migration.md).
+
 ## Autotools files
 
 This repository ships generated Autotools files so users can build directly

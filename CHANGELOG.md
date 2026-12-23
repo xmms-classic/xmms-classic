@@ -20,6 +20,27 @@ for XMMS Classic.
 ## [Unreleased]
 
 ### Added
+- Shared read-only local audio tags for playback, File Info and
+  CoverViewerXP through the optional `libxmms-audio-tags.so` provider. The
+  host and CoverViewerXP do not link FFmpeg; CoverViewerXP reads Ogg Opus,
+  M4A AAC/ALAC, ADTS AAC, WMA in ASF and Monkey's Audio tags lazily while
+  preserving native ID3, FLAC and Ogg Vorbis parsing and filename fallback.
+- Bounded embedded artwork for CoverViewerXP through the same optional
+  provider, with a 4 MiB byte limit and a 16 megapixel limit. It reads
+  attached pictures such as Ogg Opus `METADATA_BLOCK_PICTURE` and MP4/M4A
+  `covr`, while native ID3 APIC, FLAC PICTURE, Ogg
+  `METADATA_BLOCK_PICTURE` and external cover discovery keep precedence.
+- Opt-in unified `ffaudio` input plugin skeleton (`--enable-ffaudio` in
+  Autotools, `-Dffaudio=enabled` in Meson), starting with local WAV playback
+  through the shared FFmpeg helper. Legacy input plugins remain unchanged.
+- A repeatable decoder benchmark driver (`tools/bench-input.py`) built on
+  the input test harness and kept outside correctness CI. It generates
+  deterministic FFmpeg fixtures with hashes and licenses, records raw trials
+  and environment data, measures unpaced throughput, paced CPU and RSS,
+  seeks, loopback HTTP radio startup and stalled-connection stop latency,
+  validates PCM against references, and measures dependency/package
+  footprints. Initial legacy measurements are in
+  [`docs/ffaudio-benchmarks.md`](docs/ffaudio-benchmarks.md).
 - Optional `just` developer commands for Meson build profiles: `doctor`,
   `setup`, `build`, `run`, `clean`, and `distclean`. Builds use the shared
   scheduler bounds, cleanup stays within known profile directories, and

@@ -3,7 +3,7 @@ lib_LTLIBRARIES = libcoverviewerxp.la
 libdir = $(plugindir)/$(GENERAL_PLUGIN_DIR)
 
 libcoverviewerxp_la_LDFLAGS = @PLUGIN_LDFLAGS@
-libcoverviewerxp_la_LIBADD = @GTK_LIBS@ @PTHREAD_LIBS@
+libcoverviewerxp_la_LIBADD = @GTK_LIBS@ @PTHREAD_LIBS@ ../../Input/libaudio-tags.a -lgmodule-2.0
 
 libcoverviewerxp_la_SOURCES = \
 	cvr_plugin.c \

@@ -1,0 +1,7 @@
+{
+  global:
+    xmms_audio_tags_provider_read;
+    xmms_audio_artwork_provider_read;
+  local:
+    *;
+};

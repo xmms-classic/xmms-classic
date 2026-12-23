@@ -551,6 +551,14 @@ require_text General/coverviewerxp/Makefile.am 'libcoverviewerxp.la' \
 	'installs the CoverViewerXP General plugin module'
 require_text General/coverviewerxp/Makefile.am 'coverviewerxpdata_DATA' \
 	'installs the CoverViewerXP runtime assets'
+require_text General/coverviewerxp/Makefile.am 'Input/libaudio-tags.a' \
+	'links CoverViewerXP through the non-FFmpeg audio tags wrapper'
+require_text tests/test-plugin-linkage.sh 'CoverViewerXP' \
+	'checks CoverViewerXP linkage without FFmpeg'
+require_text tests/test-abi-compat.sh 'check_no_ffmpeg "$path"' \
+	'checks all General plugins for direct FFmpeg linkage'
+require_text tools/build-deb.sh 'packaged host or CoverViewerXP links directly to FFmpeg' \
+	'checks packaged host and CoverViewerXP for direct FFmpeg linkage'
 require_text General/coverviewerxp/cvr_paths.c 'xmms_user_path("Covers")' \
 	'places cover images in the overridable user state directory'
 require_text General/coverviewerxp/cvr_paths.c 'xmms_user_path("Lyrics")' \

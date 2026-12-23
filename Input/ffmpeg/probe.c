@@ -11,7 +11,7 @@ gboolean ff_policy_accepts(const FfPolicy *policy, const AVInputFormat *format,
 	return policy && policy->accepts && format && policy->accepts(format, codec);
 }
 
-#define PROBE_LIMIT (128 * 1024)
+#define PROBE_LIMIT (256 * 1024)
 #define IO_BUFFER 8192
 
 typedef struct
@@ -44,13 +44,29 @@ static int local_read(void *opaque, uint8_t *buffer, int size)
 static int64_t local_seek(void *opaque, int64_t offset, int whence)
 {
 	LocalFile *file = opaque;
+	int64_t target;
 
 	if (whence == AVSEEK_SIZE)
 		return file->size;
-	if (whence != SEEK_SET || offset < 0 || offset > file->size)
+	whence &= ~AVSEEK_FORCE;
+	switch (whence)
+	{
+	case SEEK_SET:
+		target = offset;
+		break;
+	case SEEK_CUR:
+		target = file->position + offset;
+		break;
+	case SEEK_END:
+		target = file->size + offset;
+		break;
+	default:
 		return AVERROR(EINVAL);
-	file->position = offset;
-	return offset;
+	}
+	if (target < 0 || target > file->size)
+		return AVERROR(EINVAL);
+	file->position = target;
+	return target;
 }
 
 static int deny_open(AVFormatContext *format, AVIOContext **io, const char *url,
@@ -149,7 +165,8 @@ static int open_demuxer(FfInput *input, const AVInputFormat *format, const FfPol
 		if (par->codec_type != AVMEDIA_TYPE_AUDIO)
 			continue;
 		if (!ff_policy_accepts(policy, ctx->iformat, par->codec_id) ||
-		    par->ch_layout.nb_channels > 2)
+		    (!policy->metadata_only &&
+		     par->ch_layout.nb_channels > 2))
 			return AVERROR_INVALIDDATA;
 		if (input->stream_index < 0)
 			input->stream_index = i;
@@ -285,8 +302,23 @@ int ff_input_open(const char *path, const FfPolicy *policy, FfCancel *cancel,
 	if (!format || (policy->validate && !policy->validate(input->io, format)))
 		goto fail;
 	ret = open_demuxer(input, format, policy);
-	if (ret < 0 || (ret = check_audio(input)) < 0)
+	if (ret == 0 && !policy->metadata_only)
+		input->format->probesize = 16384;
+	if (ret < 0 || (!policy->metadata_only &&
+			(ret = check_audio(input)) < 0))
 		goto fail;
+	if (policy->metadata_only) {
+		if (bounded)
+			input->format->probesize = 16384;
+		ret = avformat_find_stream_info(input->format, NULL);
+		if (ret < 0 || !file->remaining || ff_interrupted(cancel)) {
+			ret = AVERROR_INVALIDDATA;
+			goto fail;
+		}
+		read_metadata(input, bounded && !policy->duration_from_header);
+		*out = input;
+		return 0;
+	}
 	/* Reopen on the same descriptor to preserve priming packets and edit lists. */
 	avformat_close_input(&input->format);
 	ret = open_demuxer(input, format, policy);
@@ -311,7 +343,7 @@ int ff_input_open(const char *path, const FfPolicy *policy, FfCancel *cancel,
 		av_channel_layout_default(&par->ch_layout, input->channels);
 	}
 	file->remaining = -1;
-	read_metadata(input, bounded);
+	read_metadata(input, bounded && !policy->duration_from_header);
 	*out = input;
 	return 0;
 fail:

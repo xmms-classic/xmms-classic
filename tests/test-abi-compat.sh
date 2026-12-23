@@ -138,7 +138,7 @@ check_no_ffmpeg()
 {
 	if ! dynamic=$(readelf -d "$1"); then
 		not_ok "cannot inspect $1"
-	elif printf '%s\n' "$dynamic" | grep -Eq 'NEEDED.*lib(avformat|avcodec|avutil|swresample)\.so'; then
+	elif printf '%s\n' "$dynamic" | grep -Eq 'NEEDED.*lib(avformat|avcodec|avutil|swresample|avfilter|swscale)\.so'; then
 		not_ok "$1 links directly to FFmpeg"
 	else
 		ok "$1 has no direct FFmpeg dependencies"
@@ -159,6 +159,15 @@ if path=$(plugin_path Input libaac.so); then
 	check_plugin_path "$path" get_iplugin_info "Input/libaac.so"
 elif [ "${2:-auto}" = yes ]; then
 	not_ok "AAC enabled but libaac.so is missing"
+fi
+
+if path=$(plugin_path Input libffaudio.so); then
+	if [ "${3:-auto}" = no ]; then
+		not_ok "libffaudio.so is discoverable with ffaudio disabled"
+	fi
+	check_plugin_path "$path" get_iplugin_info "Input/libffaudio.so"
+elif [ "${3:-auto}" = yes ]; then
+	not_ok "ffaudio enabled but libffaudio.so is missing"
 fi
 
 check_required_plugin Input libmpg123.so get_iplugin_info
@@ -188,6 +197,7 @@ do
 	[ -f "$path" ] || continue
 	check_plugin_path "$path" get_gplugin_info \
 		"General/$(basename "$path")"
+	check_no_ffmpeg "$path"
 done
 if path=$(plugin_path Input libmikmod.so); then
 	ok "optional Input plugin libmikmod.so exists"

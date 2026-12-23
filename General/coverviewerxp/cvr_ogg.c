@@ -47,6 +47,32 @@ static void set_string(gchar **field, const gchar *value, gsize len)
 		g_free(text);
 }
 
+static void parse_picture(const guint8 *data, gsize len,
+			  CvrTrackInfo *info)
+{
+	guint32 mime_len, desc_len, image_len;
+	gsize pos = 4;
+
+	if (info->cover || len < 32)
+		return;
+	mime_len = be32(data + pos);
+	pos += 4;
+	if (pos + mime_len + 4 > len)
+		return;
+	pos += mime_len;
+	desc_len = be32(data + pos);
+	pos += 4;
+	if (pos + desc_len + 20 > len)
+		return;
+	pos += desc_len + 16;
+	image_len = be32(data + pos);
+	pos += 4;
+	if (pos + image_len > len)
+		return;
+	if (image_len > 0)
+		info->cover = g_bytes_new(data + pos, image_len);
+}
+
 static void apply_comment(CvrTrackInfo *info, const gchar *entry, gsize len)
 {
 	const gchar *eq = memchr(entry, '=', len);
@@ -68,6 +94,18 @@ static void apply_comment(CvrTrackInfo *info, const gchar *entry, gsize len)
 		set_string(&info->track, eq + 1, value_len);
 	else if (!strcmp(key, "date") || !strcmp(key, "year"))
 		set_string(&info->year, eq + 1, value_len);
+	else if (!strcmp(key, "metadata_block_picture") && info &&
+		 !info->cover)
+	{
+		gchar *encoded = g_strndup(eq + 1, value_len);
+		gsize decoded_len = 0;
+		guchar *decoded = g_base64_decode(encoded, &decoded_len);
+
+		if (decoded)
+			parse_picture(decoded, decoded_len, info);
+		g_free(decoded);
+		g_free(encoded);
+	}
 	g_free(key);
 }
 
@@ -161,32 +199,6 @@ static gboolean parse_ogg_vorbis(const guint8 *data, gsize len,
 	return FALSE;
 }
 
-static void parse_flac_picture(const guint8 *data, gsize len,
-			       CvrTrackInfo *info)
-{
-	guint32 mime_len, desc_len, image_len;
-	gsize pos = 4;
-
-	if (info->cover || len < 32)
-		return;
-	mime_len = be32(data + pos);
-	pos += 4;
-	if (pos + mime_len + 4 > len)
-		return;
-	pos += mime_len;
-	desc_len = be32(data + pos);
-	pos += 4;
-	if (pos + desc_len + 20 > len)
-		return;
-	pos += desc_len + 16;
-	image_len = be32(data + pos);
-	pos += 4;
-	if (pos + image_len > len)
-		return;
-	if (image_len > 0)
-		info->cover = g_bytes_new(data + pos, image_len);
-}
-
 static gboolean parse_flac(const guint8 *data, gsize len, CvrTrackInfo *info)
 {
 	gsize pos = 4;
@@ -207,7 +219,7 @@ static gboolean parse_flac(const guint8 *data, gsize len, CvrTrackInfo *info)
 			found = parse_vorbis_comments(data + pos, block_len,
 						      info) || found;
 		else if (type == 6)
-			parse_flac_picture(data + pos, block_len, info);
+			parse_picture(data + pos, block_len, info);
 		pos += block_len;
 		if (header & 0x80)
 			break;

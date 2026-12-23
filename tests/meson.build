@@ -586,10 +586,10 @@ test(
 test(
   'test-abi-compat',
   test_runner,
-  args: ['--', tests_source_dir / 'test-abi-compat.sh', build_root, have_aac ? 'yes' : 'no'],
+  args: ['--', tests_source_dir / 'test-abi-compat.sh', build_root, have_aac ? 'yes' : 'no', have_ffaudio ? 'yes' : 'no'],
   env: test_env, workdir: tests_build_dir,
   suite: ['audio', 'plugins', 'portability'],
-  depends: [libxmms, xmms_classic] + (have_aac ? [aac_stage] : []),
+  depends: [libxmms, xmms_classic] + (have_aac ? [aac_stage] : []) + (have_ffaudio ? [ffaudio_stage] : []),
   timeout: test_timeout,
 )
 test(
@@ -631,10 +631,11 @@ exe = executable(
     '../libxmms/configfile.c',
   ),
   include_directories: test_include_dirs,
-  dependencies: common_deps + m_deps,
+  dependencies: common_deps + audio_tags_dep + m_deps,
   c_args: test_common_c_args + have_config + [
     '-DDATA_DIR="/fallback/data"',
     '-DXMMS_SOURCE_DIR="/fallback/source"',
+    '-DBUILD_PLUGIN_DIR="' + build_root + '"',
   ],
   install: false,
 )
@@ -2024,6 +2025,21 @@ else
     timeout: test_timeout)
 endif
 
+if have_ffaudio
+  exe = executable('test-ffaudio', files('test-ffaudio.c', 'input-harness.c'),
+    include_directories: test_include_dirs, dependencies: common_deps + dl_deps,
+    link_with: libxmms, export_dynamic: true,
+    c_args: test_common_c_args + ['-DFFAUDIO_MODULE="' + ffaudio_plugin.full_path() + '"'],
+    install: false)
+  test('test-ffaudio', test_runner, args: ['--', tests_build_dir / 'test-ffaudio'],
+    env: test_env, workdir: tests_build_dir, suite: ['audio', 'integration'],
+    depends: [exe, ffaudio_stage], timeout: test_timeout)
+else
+  test('test-ffaudio', test_runner, args: ['--skip', 'test-ffaudio: SKIP (ffaudio plugin omitted)'],
+    env: test_env, workdir: tests_build_dir, suite: ['audio', 'integration'],
+    timeout: test_timeout)
+endif
+
 if have_aac
   exe = executable('test-codec-file-info', files('test-codec-file-info.c', 'input-harness.c'),
     include_directories: test_include_dirs, dependencies: common_deps + dl_deps,
@@ -2037,6 +2053,69 @@ else
   test('test-codec-file-info', test_runner, args: ['--skip', 'test-codec-file-info: SKIP (AAC plugin omitted)'],
     env: test_env, workdir: tests_build_dir, suite: ['audio', 'integration', 'ui'],
     timeout: test_timeout)
+endif
+
+if have_ffmpeg
+  exe = executable(
+    'test-audio-tags',
+    files(
+      'test-audio-tags.c',
+      '../General/coverviewerxp/cvr_metadata.c',
+      '../General/coverviewerxp/cvr_id3.c',
+      '../General/coverviewerxp/cvr_ogg.c',
+    ),
+    include_directories: test_include_dirs,
+    dependencies: common_deps + audio_tags_dep + m_deps,
+    c_args: test_common_c_args + [
+      '-DBUILD_PLUGIN_DIR="' + build_root + '"',
+    ],
+    install: false,
+  )
+  test(
+    'test-audio-tags', test_runner,
+    args: ['--', tests_build_dir / 'test-audio-tags'],
+    env: test_env, workdir: tests_build_dir, suite: ['audio', 'unit'],
+    depends: [exe, audio_tags_provider], timeout: test_timeout,
+  )
+else
+  test(
+    'test-audio-tags', test_runner,
+    args: ['--skip', 'test-audio-tags: SKIP (local tags provider unavailable)'],
+    env: test_env, workdir: tests_build_dir, suite: ['audio', 'unit'],
+    timeout: test_timeout,
+  )
+endif
+
+if have_ffmpeg
+  exe = executable(
+    'test-audio-artwork',
+    files(
+      'test-audio-artwork.c',
+      '../General/coverviewerxp/cvr_metadata.c',
+      '../General/coverviewerxp/cvr_id3.c',
+      '../General/coverviewerxp/cvr_ogg.c',
+      '../General/coverviewerxp/cvr_covers.c',
+    ),
+    include_directories: test_include_dirs,
+    dependencies: common_deps + audio_tags_dep + m_deps,
+    c_args: test_common_c_args + have_config + [
+      '-DBUILD_PLUGIN_DIR="' + build_root + '"',
+    ],
+    install: false,
+  )
+  test(
+    'test-audio-artwork', test_runner,
+    args: ['--', tests_build_dir / 'test-audio-artwork'],
+    env: test_env, workdir: tests_build_dir, suite: ['audio', 'unit'],
+    depends: [exe, audio_tags_provider], timeout: test_timeout,
+  )
+else
+  test(
+    'test-audio-artwork', test_runner,
+    args: ['--skip', 'test-audio-artwork: SKIP (local audio artwork provider unavailable)'],
+    env: test_env, workdir: tests_build_dir, suite: ['audio', 'unit'],
+    timeout: test_timeout,
+  )
 endif
 
 foreach name : ['test-ffmpeg-probe', 'test-ffmpeg-decoder']
