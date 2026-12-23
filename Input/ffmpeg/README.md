@@ -9,7 +9,9 @@ not link FFmpeg.
 `ff_input_open` accepts a local regular file and a plugin's demuxer and codec
 policy. It must prevent secondary opens. The caller owns the returned `FfInput`,
 including its format context and tag strings. Copy any tags you need after
-`ff_input_close`. Unknown duration and bitrate use `-1`.
+`ff_input_close`. Unknown duration and bitrate use `-1`. Bounded probes read at
+most 256 KiB; `FfPolicy.duration_from_header` lets them report duration and
+bitrate from container headers instead of leaving them unknown.
 
 `ff_decoder_open` borrows exclusive use of an open `AVFormatContext` and
 the selected audio stream. Tests can supply their own demuxer. Its owner

@@ -13,6 +13,8 @@ option('mikmod', type: 'feature', value: 'auto',
   description: 'MikMod input plugin')
 
 option('aac', type: 'feature', value: 'auto', description: 'AAC input support (FFmpeg 6+)')
+option('ffaudio', type: 'feature', value: 'disabled',
+  description: 'Unified ffaudio input plugin (opt-in)')
 option('vorbis', type: 'feature', value: 'auto',
   description: 'Ogg Vorbis input plugin')
 

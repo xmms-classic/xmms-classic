@@ -569,6 +569,33 @@
         "/equalizer-window/slider-mapping"
       ]
     },
+    "test-ffaudio": {
+      "suites": [
+        "audio",
+        "integration"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "test-ffaudio: SKIP (ffaudio plugin omitted)",
+          "absent_artifacts": [
+            "Input/ffaudio/.libs/libffaudio.so",
+            "Input/libffaudio.so",
+            "plugins/Input/libffaudio.so"
+          ]
+        }
+      ],
+      "required_cases": [
+        "/ffaudio/mono",
+        "/ffaudio/stereo",
+        "/ffaudio/formats",
+        "/ffaudio/wrong-extension",
+        "/ffaudio/bounded",
+        "/ffaudio/output-error",
+        "/ffaudio/cancel",
+        "/ffaudio/reject"
+      ]
+    },
     "test-file-length-guard": {
       "suites": [
         "portability",
