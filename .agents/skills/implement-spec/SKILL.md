@@ -30,9 +30,11 @@ relationships. There is always a frontier of tickets whose blockers are closed.
   tickets with `bd update <id> --claim`, add comments with `bd comment`, close
   with `bd close`, and run `bd dolt push` after tracker changes. Child
   subagents must not mutate Beads or commit `.beads` files.
-- Default parallelism is two active implementer subagents at a time unless the
-  user specifies another limit. Launch the next implementer whenever a slot
-  frees. Subagents run in the background where the harness supports it.
+- Default to three active implementer subagents at a time, matching the
+  repository's three-worktree parallel target. Lower to two when tickets share
+  files, tests, or other integration hotspots, and allow the user to override
+  the limit. Launch the next implementer whenever a slot frees. Subagents run
+  in the background where the harness supports it.
 - Keep commits conventional and run written text through `unslop` before
   committing or posting.
 - Every ticket gets focused local checks (`just test <name>`, or `just smoke`
