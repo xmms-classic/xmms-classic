@@ -367,6 +367,12 @@
         "/christmas-tree/gltf/rejects-missing-file"
       ]
     },
+    "test-cleanup-merged": {
+      "suites": [
+        "integration"
+      ],
+      "policy": "required"
+    },
     "test-codec-file-info": {
       "suites": [
         "audio",

@@ -28,6 +28,33 @@ checkout, amend, merge or rebase, a direct launch may run stale code and
 uses the usual XMMS profile. `just run` must stop if the rebuild fails.
 Allow headed debugging on the host with the same profile as the launcher.
 
+## Integration batches and post-merge cleanup
+
+Related tasks share one `integration/xmms-classic-<batch>` branch created from
+`origin/main`. Each task gets a child worktree and branch based on the current
+integration tip; merge children back into the integration branch instead of
+stacking PRs, and open one final PR and CI gate for the batch. The parent
+session owns Beads mutations: run `bd dolt pull` before tracker work, comment
+or close tickets once per integrated batch, and run `bd dolt push` after.
+Child sessions never mutate Beads or commit `.beads` files.
+
+After a branch merges, clean it up in one command:
+
+```sh
+python3 tools/cleanup-merged-worktree.py [--dry-run] [--target REF] \
+  [--force] [--no-remote] [--pr REF] [--bead ID ...] <branch>
+```
+
+The helper verifies `git` ancestry against `origin/main` by default (or
+`--target`), refuses unmerged branches and the main worktree, removes any
+linked worktree with `git worktree remove` (including `--force` only when
+requested), prunes stale worktree records for missing directories, deletes the
+local branch with `-d` (`-D` with `--force`), and deletes the branch from
+`origin` unless `--no-remote` is given or the branch is absent. After a
+successful cleanup it runs `bd close <id> --reason ...` for each `--bead`.
+`--dry-run` prints the plan without changing Git state or calling `bd`, and
+already-cleaned branches are a successful no-op.
+
 ## What each worktree owns
 
 Give each worktree a persistent ID at setup. Branch names and directory
