@@ -285,7 +285,8 @@ static void test_mp4_trailing_data(void)
 	memset(junk, 0xaa, sizeof junk);
 	FILE *file = g_fopen(path, "ab");
 	g_assert_nonnull(file);
-	g_assert_cmpuint(fwrite(junk, 1, sizeof junk, file), ==, sizeof junk);
+	size_t written = fwrite(junk, 1, sizeof junk, file);
+	g_assert_cmpuint(written, ==, sizeof junk);
 	if (fclose(file) != 0)
 		g_error("Cannot finish writing %s", path);
 

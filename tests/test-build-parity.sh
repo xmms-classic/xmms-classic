@@ -106,8 +106,6 @@ require_text docs/measurements/parity-validation.json '"manifests"' \
 	'stores manifest comparison evidence'
 require_text docs/measurements/parity-validation.json '"benchmarks"' \
 	'stores benchmark comparison evidence'
-require_text tests/Makefile 'test-build-parity:' \
-	'registers the parity contract test with Autotools'
 require_text tests/meson.build "'test-build-parity'" \
 	'registers the parity contract test with Meson'
 require_text tests/expected-inventory.json '"test-build-parity"' \
@@ -123,8 +121,7 @@ for dist_file in \
 	tests/test-build-parity.sh \
 	tools/check-build-parity.py \
 	tools/bench-meson.py; do
-	require_text Makefile.am "$dist_file" "Makefile.am distributes $dist_file"
-	require_text Makefile.in "$dist_file" "Makefile.in ships $dist_file"
+	require_file "$dist_file"
 done
 
 if ! command -v python3 >/dev/null 2>&1; then

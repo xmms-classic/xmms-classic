@@ -79,7 +79,7 @@ modest timing gains with larger binaries. Normal Meson builds therefore
 stay on standard optimization levels; the full method, numbers, and
 decision are in [`measurements/audio-flags.md`](measurements/audio-flags.md)
 and [`measurements/audio-flags.json`](measurements/audio-flags.json).
-Autotools flags are unchanged.
+The historical Autotools flags remain only in the comparison measurements.
 
 ## Sanitizer profiles
 

@@ -1,4 +1,4 @@
-# ALSA output plugin (Output/alsa/Makefile.am); HAVE_ALSA guards it.
+# ALSA output plugin; HAVE_ALSA guards it.
 alsa_plugin = shared_module(
   'ALSA',
   files(

@@ -1,4 +1,4 @@
-# Preferences client (prefs/Makefile.am): talks to the player over the
+# Preferences client: talks to the player over the
 # control socket; installed next to the player so helper discovery finds it.
 xmms_prefs = executable(
   'xmms-prefs',

@@ -21,7 +21,7 @@ install -D -m 0755 "$1" "$2"
 : > "$3"
 '''
 
-# IRman General plugin (General/ir/Makefile.am).
+# IRman General plugin.
 if not get_option('ir').disabled()
   ir_plugin = shared_module(
     'ir',
@@ -54,7 +54,7 @@ if not get_option('ir').disabled()
   )
 endif
 
-# Joystick General plugin (General/joystick/Makefile.am); HAVE_LINUX_JOYSTICK
+# Joystick General plugin; HAVE_LINUX_JOYSTICK
 # guards it.
 joystick_opt = get_option('joystick')
 have_linux_joystick = have_headers.get('linux/joystick.h', false)
@@ -90,7 +90,7 @@ if not joystick_opt.disabled() and have_linux_joystick
   )
 endif
 
-# Song Change General plugin (General/song_change/Makefile.am).
+# Song Change General plugin.
 if not get_option('song_change').disabled()
   song_change_plugin = shared_module(
     'song_change',
@@ -116,12 +116,11 @@ if not get_option('song_change').disabled()
 endif
 
 # CoverViewerXP General plugin and runtime assets
-# (General/coverviewerxp/Makefile.am).
+#.
 if not get_option('coverviewerxp').disabled()
   coverviewerxp_include_dirs = include_directories(
     'coverviewerxp',
     '..',
-    '../intl',
     '../libxmms',
     '../xmms',
   )

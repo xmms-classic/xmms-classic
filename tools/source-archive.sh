@@ -1,5 +1,6 @@
 #!/bin/sh
-# Build and verify the source archive offline (xmms-classic-9bj.8.2).
+# Build and verify the source archive offline (xmms-classic-9bj.8.2,
+# migrated to Meson in xmms-classic-9bj.11.1).
 # Usage:
 #   source-archive.sh dist [ARCHIVE]
 #   source-archive.sh create [ARCHIVE]
@@ -40,21 +41,48 @@ resolve_epoch()
 	fi
 }
 
-prepare_source()
+list_source_files()
 {
-	prepare_dir=$1
-	prepare_log=$2
-	(
-		cd "$prepare_dir" || exit 1
-		for file in aclocal.m4 configure config.h.in Makefile.in \
-			xmms/i18n.h.in libxmms/aclocal.m4 libxmms/configure \
-			libxmms/config.h.in libxmms/Makefile.in; do
-			[ -e "$file" ] && touch "$file"
-		done
-		find . -name Makefile.in -exec touch {} +
-		find . -name config.h.in -exec touch {} +
-		./configure
-	) > "$prepare_log" 2>&1
+	list_root=$1
+	list_out=$2
+	if command -v git >/dev/null 2>&1 &&
+		[ "$(git -C "$list_root" rev-parse --show-toplevel 2>/dev/null || :)" = "$list_root" ]; then
+		git -C "$list_root" ls-files --cached --others --exclude-standard |
+			grep -Ev '^(\.beads|\.agents|\.opencode|\.worktrees|\.pi|graft|\.graft)/' |
+			while IFS= read -r file; do
+				if [ -e "$list_root/$file" ] || [ -L "$list_root/$file" ]; then
+					printf '%s\n' "$file"
+				fi
+			done > "$list_out"
+	else
+		(
+			cd "$list_root" || exit 1
+			find . -mindepth 1 \
+				\( -path './.git' -o -path './.beads' -o -path './.agents' \
+				-o -path './.opencode' -o -path './.worktrees' \
+				-o -path './build' -o -path './dist' \
+				-o -path './deb-artifacts' -o -path './snap-artifacts' \
+				-o -path './appimage-artifacts' -o -path './parts' \
+				-o -path './prime' -o -path './stage' \
+				-o -path './graft' -o -path './.graft' \
+				-o -path './.pi' -o -name '__pycache__' \) -prune \
+				-o \( -type f -o -type l \) -print |
+				sed 's|^\./||' | LC_ALL=C sort
+		) > "$list_out"
+	fi
+	[ -s "$list_out" ] || die "no source files found in $list_root"
+}
+
+write_archive()
+{
+	archive_tree=$1
+	archive_files=$2
+	archive_output=$3
+
+	tar -C "$archive_tree" --sort=name --mtime="@$epoch" \
+		--owner=0 --group=0 --numeric-owner --format=gnu \
+		-T "$archive_files" -cf - |
+		gzip -n > "$archive_output"
 }
 
 create_archive()
@@ -73,52 +101,21 @@ create_archive()
 	mkdir -p "$(dirname "$create_output")"
 	create_output=$(CDPATH='' cd -- "$(dirname "$create_output")" && pwd -P)/$(basename "$create_output")
 	resolve_epoch
-	export SOURCE_DATE_EPOCH=$epoch
 
 	create_tmp=$(mktemp -d "${TMPDIR:-/tmp}/xmms-source-archive.XXXXXX")
 	trap 'rm -rf "$create_tmp"' EXIT HUP INT TERM
 
-	create_src=$source_root
-	if command -v git >/dev/null 2>&1 &&
-		[ "$(git -C "$source_root" rev-parse --show-toplevel 2>/dev/null || :)" = "$source_root" ]; then
-		mkdir -p "$create_tmp/src"
-		git -C "$source_root" ls-files --cached --others --exclude-standard |
-			while IFS= read -r file; do
-				if [ -e "$source_root/$file" ] || [ -L "$source_root/$file" ]; then
-					printf '%s\n' "$file"
-				fi
-			done > "$create_tmp/files"
-		if [ -s "$create_tmp/files" ]; then
-			tar -C "$source_root" -T "$create_tmp/files" -cf - |
-				tar -C "$create_tmp/src" -xf -
-		fi
-		create_src=$create_tmp/src
-		prepare_source "$create_src" "$create_tmp/configure.log" || {
-			show_log "$create_tmp/configure.log"
-			die "configure failed while preparing the source archive"
-		}
-	elif [ ! -f "$source_root/Makefile" ]; then
-		prepare_source "$source_root" "$create_tmp/configure.log" || {
-			show_log "$create_tmp/configure.log"
-			die "configure failed while preparing the source archive"
-		}
+	create_top=xmms-$version
+	create_tree=$create_tmp/$create_top
+	mkdir -p "$create_tree"
+	list_source_files "$source_root" "$create_tmp/files"
+	tar -C "$source_root" -T "$create_tmp/files" -cf - |
+		tar -C "$create_tree" -xf -
+	if [ -e "$create_tree/.git" ]; then
+		die "source tree preparation included Git metadata"
 	fi
-
-	(
-		cd "$create_src" || exit 1
-		make dist-gzip
-	) > "$create_tmp/dist.log" 2>&1 || {
-		show_log "$create_tmp/dist.log"
-		die "make dist-gzip failed"
-	}
-	created=$create_src/xmms-$version.tar.gz
-	[ -f "$created" ] || die "make dist-gzip did not create xmms-$version.tar.gz"
-	if [ "$created" != "$create_output" ]; then
-		cp "$created" "$create_output"
-		if [ "$create_src" = "$source_root" ]; then
-			rm -f "$created"
-		fi
-	fi
+	sed "s|^|$create_top/|" "$create_tmp/files" > "$create_tmp/archive-files"
+	write_archive "$create_tmp" "$create_tmp/archive-files" "$create_output"
 	printf 'source-archive: wrote %s (SOURCE_DATE_EPOCH=%s)\n' \
 		"$create_output" "$epoch"
 	rm -rf "$create_tmp"
@@ -186,12 +183,11 @@ verify_archive()
 	[ -d "$verify_src" ] || die "archive top-level directory is missing"
 	[ ! -e "$verify_src/.git" ] || die "archive contains .git metadata"
 
-	for verify_file in configure Makefile.am Makefile.in VERSION meson.build \
-		Justfile tests/Makefile tools/run-c-lint.sh; do
+	for verify_file in meson.build VERSION Justfile tools/source-archive.sh \
+		tools/run-c-lint.sh; do
 		[ -f "$verify_src/$verify_file" ] || \
 			die "archive is missing $verify_file"
 	done
-	[ -x "$verify_src/configure" ] || die "archive configure is not executable"
 	verify_version=$(tr -d '\r\n' < "$verify_src/VERSION")
 	case $verify_top in
 		xmms-*) ;;
@@ -206,15 +202,6 @@ verify_archive()
 	unset GIT_DIR GIT_WORK_TREE GIT_WORK_DIR 2>/dev/null || :
 	GIT_CEILING_DIRECTORIES=$verify_tmp
 	export GIT_CEILING_DIRECTORIES
-
-	(
-		cd "$verify_src" || exit 1
-		./configure --prefix=/usr
-	) > "$verify_tmp/configure.log" 2>&1 || {
-		show_log "$verify_tmp/configure.log"
-		die "offline configure failed"
-	}
-	printf 'source-archive: configured %s offline\n' "$verify_top"
 
 	verify_jobs=${XMMS_DIST_JOBS:-}
 	if [ -z "$verify_jobs" ]; then
@@ -233,46 +220,42 @@ verify_archive()
 	esac
 	(
 		cd "$verify_src" || exit 1
-		make -j"$verify_jobs"
+		meson setup build --prefix=/usr --libdir=lib --buildtype=debugoptimized \
+			-Dgtk-mcp=disabled --wrap-mode=nodownload
+	) > "$verify_tmp/configure.log" 2>&1 || {
+		show_log "$verify_tmp/configure.log"
+		die "offline Meson setup failed"
+	}
+	printf 'source-archive: configured %s offline\n' "$verify_top"
+
+	(
+		cd "$verify_src" || exit 1
+		meson compile -C build -j"$verify_jobs"
 	) > "$verify_tmp/build.log" 2>&1 || {
 		show_log "$verify_tmp/build.log"
 		die "build failed"
 	}
 	printf 'source-archive: built with %s jobs\n' "$verify_jobs"
 
-	if command -v xvfb-run >/dev/null 2>&1; then
-		if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] &&
-			command -v dbus-run-session >/dev/null 2>&1; then
-			(cd "$verify_src" && dbus-run-session -- \
-				xvfb-run --auto-servernum make check)
-		else
-			(cd "$verify_src" && xvfb-run --auto-servernum make check)
-		fi
-	elif [ -n "${DISPLAY:-}" ]; then
-		if [ -z "${DBUS_SESSION_BUS_ADDRESS:-}" ] &&
-			command -v dbus-run-session >/dev/null 2>&1; then
-			(cd "$verify_src" && dbus-run-session -- make check)
-		else
-			(cd "$verify_src" && make check)
-		fi
-	else
-		die "make check needs Xvfb (xvfb-run not found)"
-	fi > "$verify_tmp/check.log" 2>&1 || {
+	(
+		cd "$verify_src" || exit 1
+		meson test -C build --print-errorlogs
+	) > "$verify_tmp/check.log" 2>&1 || {
 		show_log "$verify_tmp/check.log"
 		die "required tests failed"
 	}
 	printf 'source-archive: required tests passed\n'
 
-	print_binary_hash xmms-classic "$verify_src/xmms/.libs/xmms-classic"
-	print_binary_hash wmxmms "$verify_src/wmxmms/.libs/wmxmms"
-	print_binary_hash xmms-prefs "$verify_src/prefs/.libs/xmms-prefs"
-	print_binary_hash xmms-vis "$verify_src/vis/.libs/xmms-vis"
-	print_binary_hash libxmms "$verify_src/libxmms/.libs/libxmms.so.1.3.1"
+	print_binary_hash xmms-classic "$verify_src/build/xmms/xmms-classic"
+	print_binary_hash wmxmms "$verify_src/build/wmxmms/wmxmms"
+	print_binary_hash xmms-prefs "$verify_src/build/prefs/xmms-prefs"
+	print_binary_hash xmms-vis "$verify_src/build/vis/xmms-vis"
+	print_binary_hash libxmms "$verify_src/build/libxmms/libxmms.so.1.3.1"
 
 	verify_stage=$verify_tmp/stage
 	(
 		cd "$verify_src" || exit 1
-		make install DESTDIR="$verify_stage"
+		DESTDIR="$verify_stage" meson install -C build --no-rebuild
 	) > "$verify_tmp/install.log" 2>&1 || {
 		show_log "$verify_tmp/install.log"
 		die "staged install failed"
@@ -301,9 +284,16 @@ verify_archive()
 			die "staged install is missing $verify_path"
 	done
 	verify_aac=$verify_stage/usr/lib/xmms/Input/libaac.so
-	if [ -f "$verify_src/Input/aac/.libs/libaac.so" ]; then
-		cmp "$verify_src/Input/aac/.libs/libaac.so" "$verify_aac" ||
-			die "installed libaac.so differs from the ABI-tested module"
+	if [ -f "$verify_src/build/plugins/Input/libaac.so" ]; then
+		[ -f "$verify_aac" ] || die "staged install is missing libaac.so"
+		# Meson rewrites the build-tree RUNPATH on install, so compare the
+		# exported dynamic symbols instead of raw file bytes.
+		nm -D --defined-only "$verify_src/build/plugins/Input/libaac.so" |
+			awk 'NF >= 3 { print $3 }' | LC_ALL=C sort > "$verify_tmp/aac-built.syms"
+		nm -D --defined-only "$verify_aac" |
+			awk 'NF >= 3 { print $3 }' | LC_ALL=C sort > "$verify_tmp/aac-installed.syms"
+		cmp -s "$verify_tmp/aac-built.syms" "$verify_tmp/aac-installed.syms" ||
+			die "installed libaac.so exports differ from the ABI-tested module"
 	elif [ -e "$verify_aac" ]; then
 		die "unexpected libaac.so in staged install"
 	fi
@@ -324,37 +314,22 @@ verify_archive()
 
 	(
 		cd "$verify_src" || exit 1
-		make uninstall DESTDIR="$verify_stage"
-	) > "$verify_tmp/uninstall.log" 2>&1 || {
-		show_log "$verify_tmp/uninstall.log"
-		die "uninstall failed"
-	}
-	verify_left=$(find "$verify_stage" \( -type f -o -type l \) -print |
-		head -n 20)
-	if [ -n "$verify_left" ]; then
-		printf '%s\n' "$verify_left" >&2
-		die "staged install left files after uninstall"
-	fi
-	printf 'source-archive: uninstall cleaned the stage\n'
-
-	(
-		cd "$verify_src" || exit 1
-		make distclean
-	) > "$verify_tmp/distclean.log" 2>&1 || {
-		show_log "$verify_tmp/distclean.log"
-		die "distclean failed"
+		rm -rf build
+	) > "$verify_tmp/cleanup.log" 2>&1 || {
+		show_log "$verify_tmp/cleanup.log"
+		die "build directory cleanup failed"
 	}
 	record_manifest "$verify_src" > "$verify_tmp/manifest.after"
 	if ! cmp -s "$verify_tmp/manifest.before" "$verify_tmp/manifest.after"; then
 		diff -u "$verify_tmp/manifest.before" "$verify_tmp/manifest.after" >&2 || :
-		die "distclean changed the extracted source file set"
+		die "build cleanup changed the extracted source file set"
 	fi
 	hash_manifest "$verify_src" > "$verify_tmp/hashes.after"
 	if ! cmp -s "$verify_tmp/hashes.before" "$verify_tmp/hashes.after"; then
 		diff -u "$verify_tmp/hashes.before" "$verify_tmp/hashes.after" >&2 || :
 		die "source files changed during archive verification"
 	fi
-	printf 'source-archive: distclean restored source integrity\n'
+	printf 'source-archive: build cleanup restored source integrity\n'
 
 	verify_sha=$(sha256sum "$verify_archive_path" | awk '{print $1}')
 	printf 'source-archive: archive %s sha256 %s\n' \

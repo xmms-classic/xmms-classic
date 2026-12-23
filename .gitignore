@@ -1,125 +1,16 @@
 # Editor backup files
 *~
 
-# Autotools configuration output
-/Makefile
-**/Makefile
-/config.h
-/libxmms/config.h
-/config.log
-**/config.log
-/config.status
-**/config.status
-/libtool
-**/libtool
-/stamp-h[0-9]*
-**/stamp-h[0-9]*
-autom4te.cache/
-/config.cache
-
 # Meson build directories (out of tree, one per profile)
 /build/
 
 # Local clangd configuration written by `just clangd`
 /.clangd
 
-# Generated localization and configuration headers
-/po/Makefile.in
-/po/POTFILES
-/po/remove-potcdate.sed
-/xmms/i18n.h
-
-# Compiler and libtool artifacts
-*.o
-/tests/*.d
-*.lo
-*.loT
-*.la
-*.a
-*.so
-*.lai
-*.exp
-*.ver
-.deps/
-.libs/
-
-# Built programs and generated scripts/manual pages
-/xmms/xmms-classic
-/prefs/xmms-prefs
-/vis/xmms-vis
-/wmxmms/wmxmms
-/xmms-config
-/xmms-classic.pc
-/xmms.1
-/xmms-classic.1
-/wmxmms.1
-/Input/ffmpeg.mk
-/tests/test-xentry
-/tests/test-filebrowser
-/tests/test-font-load
-/tests/test-bitmap-font
-/tests/test-menu-declaration
-/tests/test-menu-popup
-/tests/test-menu-flyout
-/tests/test-menu-flyout-edge
-/tests/test-playlist-font-scale
-/tests/test-equalizer-presets
-/tests/test-eq-winamp-defaults
-/tests/test-eq-preset-incomplete
-/tests/test-eq-preset-groups
-/tests/test-eq-preset-helpers
-/tests/test-prefplugin
-/tests/test-prefsclient
-/tests/test-prefs-config
-/tests/test-prefs-launch
-/tests/test-visclient
-/tests/test-vis-launch
-/tests/test-vis-opengl
-/tests/test-christmas-tree-gltf
-/tests/test-christmas-tree-audio
-/tests/test-christmas-tree-effects
-/tests/test-vis-christmas-tree
-/tests/test-opengl-resize
-/tests/fixture-vis-client.so
-/tests/test-golden-parity
-/tests/test-mpg123-fileinfo
-/tests/test-hidpi-scale
-/tests/test-hidpi-startup
-/tests/test-dock-resnap
-/tests/test-util-header
-/tests/test-xmms-paths
-/tests/test-playlist-wheel
-/tests/test-skinnedwin-layout
-/tests/test-skinnedwin-chrome
-/tests/test-keyboard-shortcuts
-/tests/test-mpg123-file-duration
-/tests/test-mpg123-stream-position
-/tests/test-popup-position
-/tests/test-popup-interaction
-/tests/test-save-dialog
-/tests/mini-wm
-/tests/test-pluginenum
-/tests/test-outputplugin
-/tests/test-alsa-pcm-state
-/tests/test-alsa-volume
-/tests/test-alsa-mixer-probe
-/tests/test-output-pacing
-/tests/test-app-icon
-/tests/test-charset-repair
-/tests/test-playlist-model
-/tests/test-text-filter
-/tests/test-app-icon
-
 # Source distribution and package artifacts
 /xmms-[0-9]*/
 /xmms-[0-9]*.tar.*
 /dist/
-/deb-artifacts/
-/snap-artifacts/
-/appimage-artifacts/
-/parts/
-/prime/
-/stage/
 /release-notes.md
 
 # Agent / Repomix generated contents (do not commit)
@@ -137,13 +28,8 @@ autom4te.cache/
 # graft's local graph cache — regenerable, not committed (run `graft build`).
 /graft/
 
-# Agent worktrees (implement-spec): one per implementer subagent, cleaned up after merge
+# Agent worktrees: one per implementer subagent, cleaned up after merge
 /.worktrees/
 
 # Python bytecode from the guard tooling
 __pycache__/
-
-# Compiled test executables and build stamps (test sources stay tracked)
-/tests/test-*
-!/tests/test-*.*
-/tests/**/.built

@@ -44,8 +44,7 @@ require_text()
 for file in \
 	Justfile \
 	.gitignore \
-	Makefile.am \
-	Makefile.in \
+	meson.build \
 	docs/PACKAGING.md \
 	docs/dev-profiles.md \
 	tools/package.sh \
@@ -67,24 +66,11 @@ require_text Justfile 'dist *args:' \
 	'keeps the existing just dist entry point'
 require_text .gitignore '/dist/' \
 	'ignores generated dist artifacts'
-require_text Makefile.am 'tools/package.sh' \
-	'distributes the shared packaging helper'
-require_text Makefile.am 'tools/package-smoke.sh' \
-	'distributes the shared smoke helper'
-require_text Makefile.am 'tests/test-package-commands.sh' \
-	'distributes the package command contract test'
-require_text Makefile.am 'docs/PACKAGING.md' \
-	'distributes the packaging guide'
-require_text Makefile.in 'tools/package.sh' \
-	'ships the shared packaging helper in the distribution list'
-require_text Makefile.in 'tools/package-smoke.sh' \
-	'ships the shared smoke helper in the distribution list'
-require_text Makefile.in 'tests/test-package-commands.sh' \
-	'ships the package command contract test in the distribution list'
-require_text Makefile.in 'docs/PACKAGING.md' \
-	'ships the packaging guide in the distribution list'
-require_text Makefile.am '.PHONY: deb lint snap check-snap appimage check-appimage dist-verify' \
-	'preserves the existing package make targets'
+for file in tools/package.sh tools/package-smoke.sh tests/test-package-commands.sh docs/PACKAGING.md; do
+	require_file "$file"
+done
+require_text Justfile 'package format:' 'exposes the shared package recipe'
+require_text Justfile 'tools/package.sh package "$1"' 'routes just package through the shared helper'
 require_text docs/PACKAGING.md 'just package <format>' \
 	'documents the shared package command'
 require_text docs/PACKAGING.md 'package-check' \
@@ -139,10 +125,6 @@ require_text tools/package-smoke.sh 'ALSA_CONFIG_PATH' \
 	'uses a silent ALSA null output for playback smoke checks'
 require_text tools/package-smoke.sh 'type null' \
 	'configures the null ALSA PCM without a sound card'
-require_text tests/Makefile 'test-package-commands:' \
-	'registers the packaging command contract test with Autotools'
-require_text tests/Makefile 'test-package-commands' \
-	'lists the packaging command test in the Autotools inventory'
 require_text tests/meson.build "'test-package-commands'" \
 	'registers the packaging command contract test with Meson'
 require_text tests/meson.build 'test-package-commands.sh' \
@@ -201,7 +183,7 @@ deb_missing=$dir/deb-missing
 make_restricted_bin "$deb_missing"
 add_install_stubs "$deb_missing"
 for tool in cc dpkg dpkg-architecture dpkg-buildpackage dpkg-deb \
-	dpkg-query ldd pkg-config readelf tar timeout xvfb-run; do
+	dpkg-query ldd meson ninja pkg-config readelf tar timeout xvfb-run; do
 	stub_tool "$deb_missing" "$tool"
 done
 
@@ -229,7 +211,7 @@ fi
 appimage_missing=$dir/appimage-missing
 make_restricted_bin "$appimage_missing"
 add_install_stubs "$appimage_missing"
-for tool in file ldd make pkg-config sha256sum tar curl xvfb-run; do
+for tool in file ldd meson ninja pkg-config sha256sum tar curl xvfb-run; do
 	stub_tool "$appimage_missing" "$tool"
 done
 rc=0
@@ -250,7 +232,7 @@ fi
 appimage_no_display=$dir/appimage-no-display
 make_restricted_bin "$appimage_no_display"
 add_install_stubs "$appimage_no_display"
-for tool in file ldd make pkg-config sha256sum tar curl unzip; do
+for tool in file ldd meson ninja pkg-config sha256sum tar curl unzip; do
 	stub_tool "$appimage_no_display" "$tool"
 done
 rc=0
@@ -310,7 +292,7 @@ deb_ready=$dir/deb-ready
 make_restricted_bin "$deb_ready"
 add_install_stubs "$deb_ready"
 for tool in cc dpkg dpkg-architecture dpkg-buildpackage dpkg-deb \
-	dpkg-query ldd lintian pkg-config readelf tar timeout xvfb-run; do
+	dpkg-query ldd lintian meson ninja pkg-config readelf tar timeout xvfb-run; do
 	stub_tool "$deb_ready" "$tool"
 done
 rc=0
@@ -340,7 +322,7 @@ fi
 appimage_ready=$dir/appimage-ready
 make_restricted_bin "$appimage_ready"
 add_install_stubs "$appimage_ready"
-for tool in file ldd make pkg-config tar unzip curl xvfb-run; do
+for tool in file ldd meson ninja pkg-config tar unzip curl xvfb-run; do
 	stub_tool "$appimage_ready" "$tool"
 done
 for tool in cat dirname mktemp sed sha256sum tr; do

@@ -1,5 +1,5 @@
-# Generated localization header in the <xmms/i18n.h> build-tree layout used by
-# the Autotools build and by libxmms's "../xmms/i18n.h" includes.
+# Generated localization header in the <xmms/i18n.h> build-tree layout used
+# by libxmms's "../xmms/i18n.h" includes.
 conf_nls = configuration_data()
 if enable_nls
   conf_nls.set('ENABLE_NLS', 1)
@@ -10,10 +10,9 @@ i18n_h = configure_file(
   configuration: conf_nls,
 )
 
-# Private static libraries (noinst_LIBRARIES in xmms/Makefile.am). The
-# player links them directly; prefs and vis reuse them in later ports.
-# noinst_LIBRARIES compile without PIC; pic: false preserves the executable's
-# copy relocations and the exported host symbol list.
+# Private static libraries linked directly into the player; prefs and vis
+# reuse them. They compile without PIC, preserving the executable's copy
+# relocations and exported host symbol list.
 if not have_zlib
   error('The xmms-classic player requires zlib')
 endif
@@ -36,8 +35,8 @@ gtktheme = static_library(
   install: false,
 )
 
-# XMMS_DEFINES from configure.in (shared in the root meson.build), plus the
-# build-tree helper paths that xmms/Makefile.am adds to INCLUDES.
+# Shared compile-time path definitions from the root meson.build, plus the
+# build-tree helper paths.
 xmms_prefs_build_path = meson.project_build_root() / 'prefs' / 'xmms-prefs'
 xmms_vis_build_path = meson.project_build_root() / 'vis' / 'xmms-vis'
 

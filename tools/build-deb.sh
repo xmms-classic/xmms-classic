@@ -50,6 +50,21 @@ if [ "${XMMS_DEB_IN_CONTAINER:-}" != 1 ] &&
 		exit 1
 	fi
 	image=${XMMS_DEB_IMAGE:-ghcr.io/xmms-classic/xmms-classic/ci-noble@sha256:7dc77834c54234b00e33c7ae78ce3d486748527ca25d9c6e8023c8526a96ad15}
+	if ! "$engine" run --rm --network=none "$image" \
+		sh -c 'command -v meson >/dev/null 2>&1 && command -v ninja >/dev/null 2>&1' \
+		>/dev/null 2>&1; then
+		base_image=$image
+		image=xmms-classic-deb:24.04-meson
+		if ! "$engine" image inspect "$image" >/dev/null 2>&1; then
+			printf '%s\n' \
+				"FROM $base_image" \
+				'ENV DEBIAN_FRONTEND=noninteractive' \
+				'RUN apt-get update \' \
+				' && apt-get install -y --no-install-recommends meson ninja-build \' \
+				' && rm -rf /var/lib/apt/lists/*' |
+				"$engine" build -q -t "$image" -
+		fi
+	fi
 	set -- run --rm --init --network=none \
 		-e XMMS_DEB_IN_CONTAINER=1 \
 		-e DEBIAN_FRONTEND=noninteractive \
@@ -105,9 +120,9 @@ if [ "${XMMS_DEB_IN_CONTAINER:-}" != 1 ] &&
 fi
 
 for command in cc dpkg dpkg-architecture dpkg-buildpackage dpkg-deb \
-	dpkg-query ldd lintian pkg-config readelf tar timeout xvfb-run; do
+	dpkg-query ldd lintian meson ninja pkg-config readelf tar timeout xvfb-run; do
 	if ! command -v "$command" >/dev/null 2>&1; then
-		echo "error: make deb requires $command" >&2
+		echo "error: just package deb requires $command" >&2
 		exit 1
 	fi
 done

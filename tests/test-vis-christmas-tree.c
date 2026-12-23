@@ -24,7 +24,7 @@
 #endif
 #ifndef VIS_CHRISTMAS_TREE_MODULE
 #define VIS_CHRISTMAS_TREE_MODULE \
-	"../vis/plugins/christmas_santa_dj/.libs/libchristmas_santa_dj_vis.so"
+	"../plugins/VisClient/libchristmas_santa_dj_vis.so"
 #endif
 
 #define VIS_WAIT_ATTEMPTS 250
@@ -251,7 +251,7 @@ static void test_registry_discovery(void)
 		    (g_strcmp0(entry->path,
 			       VIS_CHRISTMAS_TREE_MODULE) == 0 ||
 		     g_str_has_suffix(entry->path,
-				      "vis/plugins/christmas_santa_dj/.libs/"
+				      "plugins/VisClient/"
 				      "libchristmas_santa_dj_vis.so")) &&
 		    entry->configurable && entry->aboutable)
 			found = TRUE;

@@ -1,6 +1,13 @@
 # XMMS Classic build migration
 
-[ADR 0011](adr/0011-meson-and-ninja.md) records the decision to replace Autotools with Meson and Ninja. This document describes the target workflow. Until cutover, follow the current README for build commands. Beads epic `xmms-classic-9bj` tracks implementation, blockers, and evidence.
+[ADR 0011](adr/0011-meson-and-ninja.md) records the decision to replace Autotools with Meson and Ninja. This document preserves the migration plan, the cutover record, and the rollback procedure. Beads epic `xmms-classic-9bj` tracks implementation, blockers, and evidence.
+
+> **Historical record.** Autotools has been retired. The imperative wording in
+> the migration sections below describes the plan as it was carried out, not
+> current build instructions. For active procedures see the quick start in
+> [README.md](../README.md#building-from-source),
+> [docs/BUILDING.md](BUILDING.md), [docs/TESTING.md](TESTING.md),
+> [docs/PACKAGING.md](PACKAGING.md), and [docs/releases.md](releases.md).
 
 ## Delivery and rollback
 
@@ -170,3 +177,38 @@ DESTDIR="$PWD/stage" meson install -C build
 ```
 
 Keep the quick start in `README.md`, build options in `docs/BUILDING.md`, test procedures in `docs/TESTING.md`, packages in `docs/PACKAGING.md`, and publishing in `docs/releases.md`. Point `AGENTS.md` to those procedures. Retain this migration history, ADRs, and glossary definitions.
+
+## Cutover record
+
+Task `xmms-classic-9bj.11.1` performed the cutover on 2026-12-23 from the
+integration base `8157e46494f91720b2d9e457e3d6a697b9807864` (merge commit of
+PR #238 into `integration/xmms-classic-9bj.11`, which was green for the
+required checks including the Meson GCC/Clang dual build). That is the last
+green dual-build revision: PR #238's checks passed both the Autotools and
+Meson paths before this cutover PR removed Autotools. The earlier release
+rehearsal base `85efd6ceb2537e8e7460c739a3fa5d2e61a77ed4` remains the recorded
+rehearsal revision in [release-rehearsal.md](release-rehearsal.md).
+
+The cutover removed `configure`, `configure.in`, all Automake inputs and
+generated Makefiles, Libtool machinery and `.libs` build-tree lookups, private
+M4 macros, the vendored `intl/` tree, obsolete gettext Autotools scaffolding,
+obsolete benchmark/container helper scripts, and the Autotools CI and
+instruction paths. It preserved `xmms.m4`, `xmms-config`, `xmms-classic.pc`,
+the installed headers and library ABI, and the Linux runtime and packaging
+behaviour. Meson and Ninja are now the sole build definition; active
+instructions live in `README.md`, `CONTRIBUTING.md`, `AGENTS.md`,
+[docs/BUILDING.md](BUILDING.md), [docs/TESTING.md](TESTING.md),
+[docs/PACKAGING.md](PACKAGING.md), and [docs/releases.md](releases.md).
+
+### Reverting the cutover
+
+No public tag or release was created by the cutover. If a required gate
+regresses after the cutover, revert the cutover commit(s) (or `git revert` the
+merge commit with `-m 1`) to restore the last green dual-build revision
+`8157e46494f91720b2d9e457e3d6a697b9807864`, or the newer green dual-build
+commit recorded in the cutover task evidence if one exists, then rerun both
+the restored gates (the historical Autotools `make gate-local` and the Meson
+`just ci`) and the release rehearsal in
+[release-rehearsal.md](release-rehearsal.md) before retrying cutover. Keep no
+permanent legacy branch. Fresh-clone verification of both current workflows is
+recorded in bead `xmms-classic-9bj.11.2`.

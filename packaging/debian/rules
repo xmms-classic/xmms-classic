@@ -6,27 +6,24 @@ export DEB_CFLAGS_MAINT_APPEND = -Wno-error -Wno-error=incompatible-pointer-type
 %:
 	dh $@
 
-override_dh_autoreconf:
-	@echo "Using the shipped Autotools files"
-
-override_dh_autoreconf_clean:
-	@echo "Keeping the shipped Autotools files"
-
 override_dh_auto_configure:
-	./configure \
-		--build=$$(dpkg-architecture -qDEB_BUILD_GNU_TYPE) \
-		--host=$$(dpkg-architecture -qDEB_HOST_GNU_TYPE) \
+	meson setup build \
 		--prefix=/usr \
-		--libdir=/usr/lib/$$(dpkg-architecture -qDEB_HOST_MULTIARCH)
+		--libdir=/usr/lib/$$(dpkg-architecture -qDEB_HOST_MULTIARCH) \
+		--buildtype=plain \
+		--wrap-mode=nodownload \
+		-Dgtk-mcp=disabled
+
+override_dh_auto_build:
+	ninja -C build
 
 override_dh_auto_test:
 ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
-	LC_ALL=C.UTF-8 xvfb-run --auto-servernum $(MAKE) check
+	LC_ALL=C.UTF-8 meson test -C build --print-errorlogs
 endif
 
 override_dh_auto_install:
-	$(MAKE) install DESTDIR=$(CURDIR)/debian/tmp
-	find $(CURDIR)/debian/tmp -name '*.la' -delete
+	DESTDIR=$(CURDIR)/debian/tmp meson install -C build --no-rebuild
 	install -D -m 0644 packaging/xmms.desktop \
 		$(CURDIR)/debian/tmp/usr/share/applications/xmms.desktop
 	install -D -m 0644 packaging/santa-dj-visualization.desktop \
@@ -35,6 +32,9 @@ override_dh_auto_install:
 		install -D -m 0644 "$$icon" \
 			"$(CURDIR)/debian/tmp/usr/share/icons/hicolor/$${icon#packaging/icons/hicolor/}"; \
 	done
+
+override_dh_auto_clean:
+	rm -rf build
 
 override_dh_missing:
 	dh_missing --fail-missing

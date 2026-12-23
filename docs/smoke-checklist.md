@@ -1,7 +1,7 @@
 # Manual smoke checklist — behavioural parity (epic D4)
 
 Parity has two gates (decision D4): pixel parity on the three skinned
-windows, automated by `test-golden-parity` inside `make check`, and
+windows, automated by `test-golden-parity` inside `just test`/`meson test`, and
 behavioural parity — this checklist. Run it against the GTK4 build and
 record the run under [Execution record](#execution-record). Scope
 follows D5: default config, default fonts, skin scales 1×/2×/3× where an
@@ -12,7 +12,7 @@ item says so; stock GTK dialogs are out of scope.
 - **X11 is the default backend.** The build restricts GDK to X11 at
   startup, so a bare launch works from a Wayland session too; no
   `GDK_BACKEND` or `WAYLAND_DISPLAY` prefix is needed.
-- **Build:** `xmms/xmms-classic` from a full `make`.
+- **Build:** `build/debug/xmms/xmms-classic` from `just build` (or a direct `meson compile -C build/debug`).
 - Headless: `xvfb-run --auto-servernum ./xmms/xmms-classic`, but a human at a
   display is still needed to interact; see Execution record.
 - Successive runs read the same `~/.xmms` config, so settings made in

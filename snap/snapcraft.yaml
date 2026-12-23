@@ -44,7 +44,7 @@ apps:
 
 parts:
   xmms:
-    plugin: autotools
+    plugin: meson
     source: .
     build-packages:
       - gettext
@@ -61,7 +61,8 @@ parts:
       - libx11-dev
       - libxext-dev
       - libxxf86vm-dev
-      - make
+      - meson
+      - ninja-build
       - pkg-config
       - shared-mime-info
       - xfonts-utils
@@ -94,12 +95,12 @@ parts:
       craftctl set version="$version"
     override-build: |
       cd "$CRAFT_PART_BUILD"
-      if [ -f Makefile ]; then
-        make distclean >/dev/null 2>&1 || true
-      fi
-      ./configure --prefix=/usr --libdir=/usr/lib --enable-portable
-      make -j"$(nproc)"
-      make install DESTDIR="$CRAFT_PART_INSTALL"
+      rm -rf build
+      meson setup build --prefix=/usr --libdir=lib \
+        --buildtype=debugoptimized --wrap-mode=nodownload \
+        -Dgtk-mcp=disabled -Dportable=true
+      meson compile -C build -j"$(nproc)"
+      DESTDIR="$CRAFT_PART_INSTALL" meson install -C build --no-rebuild
 
       rm -rf "$CRAFT_PART_INSTALL/usr/include" \
         "$CRAFT_PART_INSTALL/usr/lib/pkgconfig" \

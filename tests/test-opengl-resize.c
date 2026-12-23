@@ -12,7 +12,7 @@
 
 #ifndef OPENGL_PLUGIN_PATH
 #define OPENGL_PLUGIN_PATH \
-	"../Visualization/opengl_spectrum/.libs/libogl_spectrum.so"
+	"../plugins/Visualization/libogl_spectrum.so"
 #endif
 
 #define OPENGL_WAIT_ATTEMPTS 250

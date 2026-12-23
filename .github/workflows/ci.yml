@@ -54,15 +54,14 @@ jobs:
 
   meson:
     # Fast Meson signal on every pull request (xmms-classic-9bj.9.3): the
-    # blocking dual-build enforcement lives in release-gates.yml, whose
-    # required gates summary now gates on the Meson worker beside the two
-    # pinned-image workers. This job runs the shared tools/ci-steps.sh
-    # commands that `just ci` runs locally, offline (wrap_mode=nodownload,
-    # no subprojects) in its own build tree under build/, never the
-    # in-tree Autotools build. -Dwerror stays with the controlled
-    # warning-policy check (docs/diagnostics.md) until the ci profile
-    # passes cleanly at -O2.
-    name: Meson setup, build and smoke (dual build)
+    # blocking enforcement lives in release-gates.yml, whose required
+    # gates summary gates on the Meson GCC/Clang workers and the offline
+    # archive worker. This job runs the shared tools/ci-steps.sh commands
+    # that `just ci` runs locally, offline (wrap_mode=nodownload, no
+    # subprojects) in its own build tree under build/. -Dwerror stays with
+    # the controlled warning-policy check (docs/diagnostics.md) until the
+    # ci profile passes cleanly at -O2.
+    name: Meson setup, build and smoke
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -75,7 +74,7 @@ jobs:
         run: |
           set -euo pipefail
           # The same package set as ci/Dockerfile (plus Meson and Ninja), so
-          # the feature probes match the Autotools gates environment.
+          # the feature probes match the release-gates environment.
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
             binutils \

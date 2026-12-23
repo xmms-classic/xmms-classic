@@ -6,11 +6,8 @@
 #   ci-steps.sh encoding-guard             # ci.yml text encoding guard
 #   ci-steps.sh comment-ratio-guard [TREE] # ci.yml comment ratio guard
 #   ci-steps.sh file-length-guard [TREE]   # ci.yml file length guard
-#   ci-steps.sh autotools-configure        # release-gates build-test
-#   ci-steps.sh autotools-build [JOBS]
-#   ci-steps.sh autotools-check
-#   ci-steps.sh autotools-lint
-#   ci-steps.sh meson-setup <dir> [CC]     # release-gates/ci.yml Meson
+#   ci-steps.sh lint                       # pinned-image C lint
+#   ci-steps.sh meson-setup <dir> [CC]     # release-gates/ci.yml Meson test
 #   ci-steps.sh meson-build <dir> [JOBS]
 #   ci-steps.sh meson-rebuild <dir>        # no-op, then one TU rebuild
 #   ci-steps.sh meson-test <dir> [suite]
@@ -40,10 +37,7 @@ steps:
   encoding-guard
   comment-ratio-guard [TREE]
   file-length-guard [TREE]
-  autotools-configure
-  autotools-build [JOBS]
-  autotools-check
-  autotools-lint
+  lint
   meson-setup <dir> [CC]
   meson-build <dir> [JOBS]
   meson-rebuild <dir>
@@ -76,15 +70,6 @@ guard_tree()
 	fi
 }
 
-# headless <cmd...>: one Xvfb display, the same wrapper the workflows
-# used inline before xmms-classic-9bj.9.3. Deliberately no
-# dbus-run-session: with a session bus rootless crun attempts a systemd
-# sd-bus call and fails the podman scenarios in test-dev-scheduler.
-headless()
-{
-	exec xvfb-run --auto-servernum "$@"
-}
-
 cmd_encoding_guard()
 {
 	python3 tools/check-encodings.py
@@ -115,30 +100,9 @@ cmd_file_length_guard()
 	tests/test-file-length-guard.sh "$root"
 }
 
-cmd_autotools_configure()
+cmd_lint()
 {
-	# Refresh the tracked generated files so autotools never tries to
-	# regenerate them offline (the same touch list release-gates.yml
-	# and the container gate used inline before xmms-classic-9bj.9.3).
-	touch aclocal.m4 configure config.h.in Makefile.in xmms/i18n.h.in \
-		libxmms/aclocal.m4 libxmms/configure libxmms/config.h.in \
-		libxmms/Makefile.in
-	./configure
-}
-
-cmd_autotools_build()
-{
-	make -j"$(jobs_for "${1:-}")"
-}
-
-cmd_autotools_check()
-{
-	headless make check
-}
-
-cmd_autotools_lint()
-{
-	make lint
+	sh tools/run-c-lint.sh
 }
 
 cmd_meson_setup()
@@ -184,9 +148,9 @@ cmd_meson_test()
 {
 	[ "$#" -ge 1 ] && [ "$#" -le 2 ] || usage
 	if [ "$#" -eq 2 ]; then
-		headless meson test -C "$1" --suite "$2" --print-errorlogs
+		meson test -C "$1" --suite "$2" --print-errorlogs
 	else
-		headless meson test -C "$1" --print-errorlogs
+		meson test -C "$1" --print-errorlogs
 	fi
 }
 
@@ -202,17 +166,8 @@ case $step in
 	file-length-guard)
 		cmd_file_length_guard "$@"
 		;;
-	autotools-configure)
-		cmd_autotools_configure "$@"
-		;;
-	autotools-build)
-		cmd_autotools_build "$@"
-		;;
-	autotools-check)
-		cmd_autotools_check "$@"
-		;;
-	autotools-lint)
-		cmd_autotools_lint "$@"
+	lint)
+		cmd_lint "$@"
 		;;
 	meson-setup)
 		cmd_meson_setup "$@"

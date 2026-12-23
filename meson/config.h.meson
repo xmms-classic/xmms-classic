@@ -1,9 +1,6 @@
 /* config.h for the Meson build. Generated from meson/config.h.meson by
  * configure_file(); do not edit. The generated header lives in the build
- * directory, isolated from the Autotools config.h in the source tree.
- * Macro set mirrors the top-level configure.in probes; libxmms-only
- * extras (sys/sched.h, TIME_WITH_SYS_TIME) are included so a single
- * header serves every component once they port. */
+ * directory, isolated from source files. */
 #pragma once
 
 /* Path to default cdaudio device. */

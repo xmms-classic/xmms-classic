@@ -30,14 +30,13 @@ image. Any ref can be rehearsed pre-tag with
 The "Nightly development build" workflow
 ([`.github/workflows/nightly.yml`](../.github/workflows/nightly.yml)) runs
 daily at 03:23 UTC and on manual dispatch. It is development automation,
-not release automation. Both build definitions run the shared
-`tools/ci-steps.sh` commands: Autotools in the digest-pinned ci-noble
-image, Meson with GCC on the runner. Each job configures, builds, and
-runs its full test suite; only then does it stage the installed tree and
-upload it. A failed build or test suite uploads nothing.
+not release automation. The Meson build runs the shared
+`tools/ci-steps.sh` commands with GCC on the runner. The job configures,
+builds, and runs the full test suite; only then does it stage the installed
+tree and upload it. A failed build or test suite uploads nothing.
 
 Each upload is one short-lived GitHub Actions artifact named
-`xmms-classic-nightly-<version>-<YYYYMMDD>-g<shortsha>-<definition>`,
+`xmms-classic-nightly-<version>-<YYYYMMDD>-g<shortsha>-meson`,
 for example `xmms-classic-nightly-0.1.10-20261223-g5d88255-meson`, and
 contains a `BUILD-INFO.txt` recording the version, commit, UTC date, and
 run URL. Artifacts expire after 7 days and are the workflow's only
@@ -106,13 +105,9 @@ the canonical application version and is read directly by Meson, the Snap
 recipe, and the AppImage and Snap checkers. The remaining metadata must agree
 with it:
 
-1. `VERSION` at the repository root; leave independent `libxmms` ABI versions
-   in `libxmms/configure.in`, `libxmms/Makefile.am`, and `libxmms/meson.build`
-   alone;
-2. `configure.in` (`AM_INIT_AUTOMAKE`) and the shipped generated `configure`
-   (its single `VERSION=` line), because the legacy Autotools stack keeps an
-   explicit version until cutover;
-3. `CHANGELOG.md`'s `[Unreleased]` content folded into a dated `[VERSION]`
+1. `VERSION` at the repository root; leave the independent `libxmms` ABI
+   version in `libxmms/meson.build` alone;
+2. `CHANGELOG.md`'s `[Unreleased]` content folded into a dated `[VERSION]`
    entry, with a fresh empty `[Unreleased]` above it.
 
 Prepare the metadata, write `release-notes.md`, and validate the tree:
@@ -122,14 +117,13 @@ just release-prepare "$VERSION"
 just release-check
 ```
 
-`just release-prepare` updates `VERSION`, `configure.in`, `configure`, and
-`CHANGELOG.md`, writes the notes that the release workflow will use, and runs
-the version check. It does not commit, tag, dispatch, or publish anything;
-review the working tree diff and `release-notes.md` before opening the pull
-request. `just release-check` rejects non-SemVer versions and disagreement
-between `VERSION`, both build definitions, Snap metadata, and the changelog,
-including missing or duplicate release entries. The underlying tools remain
-available:
+`just release-prepare` updates `VERSION` and `CHANGELOG.md`, writes the notes
+that the release workflow will use, and runs the version check. It does not
+commit, tag, dispatch, or publish anything; review the working tree diff and
+`release-notes.md` before opening the pull request. `just release-check`
+rejects non-SemVer versions and disagreement between `VERSION`, Meson's
+version reader, Snap metadata, and the changelog, including missing or
+duplicate release entries. The underlying tools remain available:
 
 ```sh
 tools/prepare-release.sh "$VERSION" .
@@ -138,35 +132,36 @@ tools/extract-release-notes.sh "$VERSION" release-notes.md
 ```
 
 Release-specific tooling, packaging, and documentation changes may travel in
-the same release branch pull request. The legacy Autotools stack cannot be
-regenerated unchanged with modern `autoreconf`; update the narrowly scoped
-generated version fields rather than committing a broad regeneration. The
-edited `configure` line is verifiable against a real regeneration:
-`autoconf -o /tmp/configure.check`, then compare.
+the same release branch pull request. Meson reads the canonical `VERSION`
+file at configure time, so there are no generated build files to edit.
 
 ## 2. Run the release gates on a pristine export
 
-The developer tree usually carries unrelated changes and build churn, so
-validate exactly what will be tagged:
+Build prerequisites and options are in [BUILDING.md](BUILDING.md), test
+suites and skip policy in [TESTING.md](TESTING.md), and package recipes and
+smoke checks in [PACKAGING.md](PACKAGING.md). The developer tree usually
+carries unrelated changes and build churn, so validate exactly what will be
+tagged:
 
 ```sh
 git archive HEAD | tar -x -C /tmp/release-check/src
 cd /tmp/release-check/src
 tools/check-release-version.sh "$VERSION" .
-./configure && make -j"$(nproc)"
-HOME="$PWD" ./xmms/xmms-classic --version        # prints: xmms-classic $VERSION
-xvfb-run --auto-servernum make check     # e2e suites self-host their Xvfb
-make lint
-just dist                                # produces and verifies xmms-$VERSION.tar.gz
+meson setup build --prefix=/usr --wrap-mode=nodownload -Dgtk-mcp=disabled
+meson compile -C build
+HOME="$PWD" ./build/xmms/xmms-classic --version  # prints: xmms-classic $VERSION
+meson test -C build --print-errorlogs            # GUI tests start their own Xvfb
+sh tools/run-c-lint.sh
+just dist                                        # produces and verifies xmms-$VERSION.tar.gz
 ```
 
-Every command must exit 0. `make check` runs the e2e suites, which need `xvfb`
-and `xauth`. `just dist` (or `make dist-verify`) builds the source archive,
-extracts it without Git metadata, configures offline, compiles, runs the
-required tests, verifies a staged install and its removal, and checks
-`distclean` cleanup and source integrity. Set `SOURCE_DATE_EPOCH` to pin the
-archive timestamps and compare independent builds; it also pins the gettext
-template creation date so repeated archives are byte-identical.
+Every command must exit 0. `meson test` runs the e2e suites, which need `xvfb`
+and `xauth`. `just dist` builds the source archive, extracts it without Git
+metadata, configures offline with Meson, compiles, runs the required tests,
+verifies a staged install, and checks build cleanup and source integrity. Set
+`SOURCE_DATE_EPOCH` to pin the archive timestamps and compare independent
+builds; the archive helper writes deterministic tar and gzip output so repeated
+archives are byte-identical.
 
 Optional, but recommended before tagging: rehearse the package builds.
 `tools/build-deb.sh` requires `lintian` (`sudo apt install lintian`), which the
@@ -174,33 +169,27 @@ release workflow otherwise runs only after the tag exists, and the snap recipe
 needs `snapcraft`:
 
 ```sh
-make \
-  DEB_SOURCE_ARCHIVE="$PWD/xmms-$VERSION.tar.gz" \
-  DEB_OUTPUT_DIR="$PWD/deb-artifacts" \
-  deb
-make appimage
-make check-appimage
-make snap
-make check-snap
+just package deb
+just package appimage
+just package snap
 ```
 
-`make appimage` builds a self-contained amd64 AppImage from the source archive
-on an Ubuntu 24.04 host, or inside an `ubuntu:24.04` container with podman or
-docker elsewhere. `just package appimage` wraps the source archive, build,
-checksum, and checker output under `dist/appimage/`, `dist/checksums/`, and
-`dist/reports/`. `make check-appimage` verifies the exact artifact name,
-type-2 AppImage header, bundled plugins, fonts, runtime libraries, the
-PulseAudio ALSA plugin and its conditional default routing, staged `unzip`,
-the desktop entry, relocatable path overrides, `AppRun --version`, relocated
-startup, bundled library and plugin mappings, helpers, a zipped `.wsz` skin,
-and bounded playback. It carries no self-update metadata.
+`just package appimage` builds a self-contained amd64 AppImage from the source
+archive on an Ubuntu 24.04 host, or inside an `ubuntu:24.04` container with
+podman or docker elsewhere, and wraps the source archive, build, checksum, and
+checker output under `dist/appimage/`, `dist/checksums/`, and `dist/reports/`.
+`tools/check-appimage.sh` verifies the exact artifact name, type-2 AppImage
+header, bundled plugins, fonts, runtime libraries, the PulseAudio ALSA plugin
+and its conditional default routing, staged `unzip`, the desktop entry,
+relocatable path overrides, `AppRun --version`, relocated startup, bundled
+library and plugin mappings, helpers, a zipped `.wsz` skin, and bounded
+playback. It carries no self-update metadata.
 
 `just package snap` builds the strict core24 snap in `dist/snap/`, writes
 `dist/checksums/snap-SHA256SUMS`, and saves the checker output in
-`dist/reports/snap-report.txt`; `make snap` keeps the legacy `snap-artifacts/`
-output. The helper runs `snapcraft pack --destructive-mode` on an Ubuntu 24.04
-host and builds inside an `ubuntu:24.04` container with podman or docker
-elsewhere. `tools/check-snap.sh` (also run by `make check-snap`) verifies the
+`dist/reports/snap-report.txt`. The helper runs `snapcraft pack
+--destructive-mode` on an Ubuntu 24.04 host and builds inside an `ubuntu:24.04`
+container with podman or docker elsewhere. `tools/check-snap.sh` verifies the
 packed squashfs, metadata, portable paths, plugins, fonts, desktop entry, and
 staged smoke checks.
 
@@ -215,8 +204,8 @@ git push origin "v$VERSION"
 ```
 
 A release tag must be annotated, use the exact `vMAJOR.MINOR.PATCH` form,
-point at a `main` commit, match `VERSION`, `configure.in`, `configure`, and
-the package metadata, and have exactly one non-empty `CHANGELOG.md` entry.
+point at a `main` commit, match `VERSION` and the package metadata, and have
+exactly one non-empty `CHANGELOG.md` entry.
 Until the GitHub Release is published, a tag and version may be deleted or
 force-updated to repair a candidate; after publication they are immutable, so
 prepare a new version rather than moving a published tag.
@@ -233,7 +222,7 @@ Its first job repeats the tag checks above and fails closed on any mismatch.
 
 The workflow builds in a digest-pinned Ubuntu 24.04 LTS Noble amd64 container.
 The package job builds the source archive, builds both DEBs, runs lintian and
-the Xvfb-backed package tests through `make deb`, installs both packages, and
+the Xvfb-backed package tests through `tools/build-deb.sh`, installs both packages, and
 checks `xmms-classic --version` plus the development headers. Its artifact carries the
 canonical source archive for the release.
 
@@ -335,14 +324,11 @@ force-updated and its version reused before publication, as described above.
 
 ## Environment caveats
 
-- Building re-merges the translation catalogs: after almost any source change,
-  and always on `make dist`, `po/*.po` and `po/*.gmo` show as modified. Those
-  files are tracked; never include the churn in a commit.
-  `git checkout HEAD -- po/` restores them, and running
-  `touch po/*.po po/*.gmo` afterwards keeps the next build from re-merging
-  them again.
-- The bundled Autotools files are the build system (`CONTRIBUTING.md` records
-  the details); never commit a broad `autoreconf` diff.
+- Meson builds catalogs out of tree. If a local gettext tool updates `po/*.po`
+  or `po/*.gmo`, those files are tracked; never include unintended churn in a
+  commit. Restore them with `git checkout HEAD -- po/`.
+- The build is defined only by Meson (`meson.build` and `meson_options.txt`);
+  there are no shipped generated Autotools files.
 - On `gh` 2.46, `gh pr edit` can fail with a retired GraphQL field; update a
   pull request body through the REST API instead
   (`gh api -X PATCH repos/xmms-classic/xmms-classic/pulls/<n> -F body=@file.md`).

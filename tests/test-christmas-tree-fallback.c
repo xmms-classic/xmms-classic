@@ -15,7 +15,7 @@
 
 #ifndef VIS_CHRISTMAS_TREE_MODULE
 #define VIS_CHRISTMAS_TREE_MODULE \
-	"../vis/plugins/christmas_santa_dj/.libs/libchristmas_santa_dj_vis.so"
+	"../plugins/VisClient/libchristmas_santa_dj_vis.so"
 #endif
 
 typedef struct

@@ -27,9 +27,9 @@
 #include "../libxmms/configfile.h"
 #include "../xmms/vis_host_lifecycle.h"
 
-#define MODULE_ALPHA "/build/vis/plugins/alpha/.libs/libalpha.so"
-#define MODULE_ZULU "/build/vis/plugins/zulu/.libs/libzulu.so"
-#define MODULE_BETA "/build/vis/plugins/beta/.libs/libbeta.so"
+#define MODULE_ALPHA "/build/plugins/VisClient/libalpha.so"
+#define MODULE_ZULU "/build/plugins/VisClient/libzulu.so"
+#define MODULE_BETA "/build/plugins/VisClient/libbeta.so"
 
 /* The manager's own wait is 250 ms; anything near two seconds means the
  * old 100 x 20 ms loop survived. */

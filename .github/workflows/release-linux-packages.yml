@@ -140,22 +140,27 @@ jobs:
           set -euo pipefail
           tools/check-release-version.sh "${VERSION}"
 
+      - name: Ensure Meson is available in the pinned image
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v meson >/dev/null 2>&1 || ! command -v ninja >/dev/null 2>&1; then
+            apt-get update
+            apt-get install -y --no-install-recommends meson ninja-build
+          fi
+
       - name: Build target packages
         shell: bash
         env:
           VERSION: ${{ inputs.version }}
         run: |
           set -euo pipefail
-          touch aclocal.m4 configure config.h.in Makefile.in xmms/i18n.h.in
-          touch libxmms/aclocal.m4 libxmms/configure \
-            libxmms/config.h.in libxmms/Makefile.in
-          ./configure
-          make dist-gzip
+          sh tools/source-archive.sh create "${GITHUB_WORKSPACE}/xmms-${VERSION}.tar.gz"
           mkdir -p release-artifacts/raw
-          make \
-            DEB_SOURCE_ARCHIVE="${GITHUB_WORKSPACE}/xmms-${VERSION}.tar.gz" \
-            DEB_OUTPUT_DIR="${GITHUB_WORKSPACE}/release-artifacts/raw" \
-            deb
+          sh tools/build-deb.sh "${VERSION}" \
+            "${GITHUB_WORKSPACE}/xmms-${VERSION}.tar.gz" \
+            "${GITHUB_WORKSPACE}/release-artifacts/raw" \
+            "${GITHUB_WORKSPACE}/packaging"
           if test "${CARRY_SOURCE}" = true; then
             cp "xmms-${VERSION}.tar.gz" release-artifacts/
           fi
@@ -365,6 +370,8 @@ jobs:
             libxext-dev \
             libxxf86vm-dev \
             librsvg2-common \
+            meson \
+            ninja-build \
             pkg-config \
             shared-mime-info \
             unzip \
@@ -388,11 +395,7 @@ jobs:
           VERSION: ${{ inputs.version }}
         run: |
           set -euo pipefail
-          touch aclocal.m4 configure config.h.in Makefile.in xmms/i18n.h.in
-          touch libxmms/aclocal.m4 libxmms/configure \
-            libxmms/config.h.in libxmms/Makefile.in
-          ./configure
-          make dist-gzip
+          sh tools/source-archive.sh create "${GITHUB_WORKSPACE}/xmms-${VERSION}.tar.gz"
           tools/build-appimage.sh "${VERSION}" \
             "${GITHUB_WORKSPACE}/xmms-${VERSION}.tar.gz" \
             "${GITHUB_WORKSPACE}/appimage-artifacts" \

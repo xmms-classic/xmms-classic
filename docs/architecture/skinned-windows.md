@@ -176,7 +176,7 @@ size described by the skin scale even when `GDK_SCALE` is active. The playlist
 also updates `gtk_widget_set_size_request()` through `playlistwin_set_hints()`
 when decorations or window-manager move/resize are available.
 
-Run `make check` cases `skinnedwin-layout/enlarge-updates-shape-masks` and
+Run `just test` cases `skinnedwin-layout/enlarge-updates-shape-masks` and
 `dock-resnap/*` when touching this path. The layout test checks both the X11
 shape bounds and `WM_NORMAL_HINTS` min/max before and after toggling, including
 the return to the baseline size.

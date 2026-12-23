@@ -47,7 +47,7 @@ register()
 	mkdir -p "$dir/user" "$dir/tmp" "$dir/logs" "$dir/runs" "$cache_root/$id"
 	# Keep the original registration date; everything else reflects the
 	# last seen state of this registration. Atomic replace, so concurrent
-	# ensure calls (make run and test-local together) cannot corrupt it.
+	# ensure calls (just run and test together) cannot corrupt it.
 	registered=$(sed -n 's/^registered=//p' "$dir/meta.conf" 2>/dev/null)
 	[ -n "$registered" ] || registered=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 	{

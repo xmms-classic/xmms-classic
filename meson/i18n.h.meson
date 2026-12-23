@@ -1,6 +1,5 @@
 /* i18n.h for the Meson build. Generated from meson/i18n.h.meson by
- * configure_file(); do not edit. Mirrors xmms/i18n.h.in, which stays the
- * Autotools template until cutover. */
+ * configure_file(); do not edit. */
 #mesondefine ENABLE_NLS
 
 #include <locale.h>

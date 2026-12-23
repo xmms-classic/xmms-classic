@@ -2,7 +2,7 @@
 # Meson profile helper for the Just developer commands. Sourced by
 # tools/dev-just.sh for profile validation and ccache setup, and executed as
 # a bounded child for setup/build/clean/distclean. Profiles live under
-# build/<profile>/; Autotools is untouched.
+# build/<profile>/; the retired Autotools tree is not involved.
 set -u
 
 XMMS_MESON_PROFILES='debug release debugoptimized asan ubsan tsan coverage ci'

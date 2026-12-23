@@ -60,16 +60,22 @@ The [user manual](docs/manual.md#5-features) has the full list.
 
 ## Building from source
 
-The build uses GNU Autotools. `configure` and the generated `Makefile.in` files
-are checked in, so a fresh clone builds without `autoreconf`.
+XMMS Classic uses Meson and Ninja. Build directories live out of tree under
+`build/<profile>/`; `just` provides optional commands around the same Meson
+build, the shared scheduler, and the test and packaging recipes. See
+[docs/BUILDING.md](docs/BUILDING.md) for prerequisites, build options,
+installation, and source archives; [docs/TESTING.md](docs/TESTING.md) for
+tests; [docs/PACKAGING.md](docs/PACKAGING.md) for packages; and
+[docs/BUILD-MIGRATION.md](docs/BUILD-MIGRATION.md) for the completed
+Autotools-to-Meson migration history.
 
 ### Requirements
 
-To build the player you need GCC, `make`, `pkg-config`, GTK 4 ≥ 4.10 with
-GLib ≥ 2.0, zlib and the X11 development libraries.
+To build the player you need a C compiler, Meson ≥ 1.3.2, Ninja, `pkg-config`,
+GTK 4 ≥ 4.10 with GLib ≥ 2.0, zlib and the X11 development libraries.
 
-Several plugins are optional at build time, and `configure` skips each one when
-its dependency is missing:
+Several plugins are optional at build time, and Meson skips each one when its
+dependency is missing unless it was explicitly requested:
 
 - ALSA development files enable the ALSA output plugin. Install them even if
   you skip the rest, because ALSA is the preferred output on Linux.
@@ -85,9 +91,9 @@ Debian-based systems.
 On Debian, Ubuntu and Linux Mint this installs all of it:
 
 ```sh
-sudo apt install build-essential pkg-config gettext libgtk-4-dev zlib1g-dev \
-  libsm-dev libxxf86vm-dev libasound2-dev libvorbis-dev libmikmod-dev \
-  libgl-dev xfonts-base
+sudo apt install build-essential meson ninja-build pkg-config gettext \
+  libgtk-4-dev zlib1g-dev libsm-dev libxxf86vm-dev libasound2-dev \
+  libvorbis-dev libmikmod-dev libgl-dev xfonts-base
 ```
 
 `libsm-dev` turns on X11 session management and `libxxf86vm-dev` the
@@ -98,53 +104,61 @@ XF86VidMode path for fullscreen visualization. The build works without either.
 ```sh
 git clone https://github.com/xmms-classic/xmms-classic.git
 cd xmms-classic
-./configure
-make -j"$(nproc)"
-./xmms/xmms-classic
+just doctor
+just build
+just run
 ```
 
-The last command starts the player from the build tree. It loads the plugins
-from the build tree as well, so nothing needs installing first. Vis host
+Without Just, use Meson directly:
+
+```sh
+meson setup build/debug --buildtype=debug -Dgtk-mcp=disabled
+meson compile -C build/debug
+./build/debug/xmms/xmms-classic
+```
+
+The player starts from the build tree and loads plugins from
+`build/<profile>/plugins` as well, so nothing needs installing first. Vis host
 plugins also resolve their runtime assets from the checkout automatically; on
 Wayland you can enable Santa DJ Visualization under Preferences without setting
 `XMMS_DATA_DIR` or copying files. Set `XMMS_DATA_DIR` only to redirect assets
-or to test missing/corrupt asset fallback. The summary at the end of the
-`configure` output lists the plugins it will build.
+or to test missing/corrupt asset fallback. The Meson setup summary lists the
+enabled and omitted features.
 
 ### Install
 
 ```sh
-sudo make install
+sudo meson install -C build/debug
 ```
 
-This puts `xmms-classic`, `wmxmms` and `xmms-config` in `<prefix>/bin`, the plugins in
-`<prefix>/lib/xmms/`, the `libxmms` library in `<prefix>/lib` with its headers
-in `<prefix>/include/xmms`, and the man pages and translations under
-`<prefix>/share`. Only the Debian package and AppImage bundle desktop
-entries and icons.
+This puts `xmms-classic`, `wmxmms`, `xmms-config`, `xmms-prefs` and `xmms-vis` in
+`<prefix>/bin`, the plugins under `<libdir>/xmms/` and the `libxmms` library
+under `<libdir>` with its headers in `<prefix>/include/xmms`, and the man
+pages, desktop entries, icons, data and translations under `<prefix>/share`.
+`<libdir>` is Meson's library directory: `<prefix>/lib` or the platform
+multiarch directory such as `<prefix>/lib/x86_64-linux-gnu`. The default
+prefix is `/usr/local`; configure another with `meson setup --prefix=PATH`.
 
-Without `--prefix`, `configure` installs under `/usr/local`, unless it finds an
-installed `xmms-classic` on the `PATH` and takes that installation's prefix instead.
-The `Install path:` line at the end of its output says which.
-
-### Configure options
+### Build options
 
 | Option | Effect |
 | --- | --- |
 | `--prefix=PATH` | Install under `PATH` |
-| `--disable-vorbis` | Skip the Ogg Vorbis input plugin |
-| `--disable-mikmod` | Skip the tracker-module input plugin |
-| `--disable-opengl` | Skip the OpenGL spectrum analyzer |
-| `--enable-one-plugin-dir` | Put all plugins in one directory instead of one per type |
-| `--disable-user-plugin-dir` | Ignore plugins in `~/.xmms/Plugins` |
-| `--with-cdda-device=PATH` | Default CD-ROM device for the CD audio plugin |
-| `--enable-ipv6` | Enable IPv6 support |
+| `-Dvorbis=disabled` | Skip the Ogg Vorbis input plugin |
+| `-Dmikmod=disabled` | Skip the tracker-module input plugin |
+| `-Dopengl=disabled` | Skip the OpenGL spectrum analyzer |
+| `-Done-plugin-dir=true` | Put all plugins in one directory instead of one per type |
+| `-Duser-plugin-dir=false` | Ignore plugins in `~/.xmms/Plugins` |
+| `-Dcdda-device=PATH` | Default CD-ROM device for the CD audio plugin |
+| `-Dipv6=true` | Enable IPv6 support |
+| `-Dportable=true` | Resolve resources relative to the installed executable |
 
-`./configure --help` lists the rest.
+See `meson_options.txt`, `just` or `meson configure build/debug` for the full
+option set and current values.
 
 ## Debian packages
 
-`make deb` builds two unsigned packages in `deb-artifacts/`:
+`just package deb` builds two unsigned packages in `dist/deb/`:
 
 - `xmms-classic` contains the `xmms-classic` player, its plugins, the `wmxmms` dock app, the desktop
   entry and icons, the man pages and the translations.
@@ -169,7 +183,8 @@ refuses a legacy install outright because the new package declares
 
 The build runs the test suite under Xvfb and checks both packages with
 lintian. Besides the build requirements it needs `debhelper`, `dpkg-dev` and
-`lintian`. It never uses `sudo`.
+`lintian`. It never uses `sudo`. See [docs/PACKAGING.md](docs/PACKAGING.md)
+for all package formats, artifact layout, and staged smoke checks.
 
 A GitHub Release carries the same two packages built for Ubuntu 24.04 LTS on
 amd64, a self-contained amd64 AppImage built on Ubuntu 24.04, a strict core24
@@ -181,8 +196,7 @@ On Ubuntu 24.04, or through the `ubuntu:24.04` container fallback with podman or
 docker, build and gate the self-contained AppImage with:
 
 ```sh
-make appimage
-make check-appimage
+just package appimage
 ```
 
 The AppImage bundles the player's GTK 4 runtime libraries, plugins, fonts,
@@ -236,19 +250,21 @@ The manual describes what each plugin does.
 ### Tests and static analysis
 
 ```sh
-make check                              # needs an X display
-xvfb-run --auto-servernum make check    # on a headless machine
-make lint                               # Cppcheck
+just smoke                              # canonical smoke suite
+meson test -C build/debug               # full suite (GUI tests start Xvfb)
+just lint                               # Cppcheck and optional changed-code checks
 ```
 
-Most tests are small GLib test programs built from a few source files. The
-end-to-end tests start the real binary on a private Xvfb display, and
+[docs/TESTING.md](docs/TESTING.md) documents the suites, inventory checks,
+and skip policy. Most tests are small GLib test programs built from a few
+source files. The end-to-end tests start the real binary on a private Xvfb
+display, and
 `tests/test-golden-parity` compares the player, playlist and equalizer windows
 at 1x, 2x and 3x, shaded and unshaded, against the PNGs in `tests/baselines/`.
 Vis host plugin tests run with `XMMS_DATA_DIR` unset and read checked-out
 assets; only fallback tests set `XMMS_DATA_DIR` explicitly.
 
-On Debian-based systems the suite needs these packages, and `make lint` needs
+On Debian-based systems the suite needs these packages, and `just lint` needs
 `cppcheck`:
 
 ```sh
@@ -267,7 +283,7 @@ General/         general plugins
 Visualization/   visualization plugins
 vis/             vis client host and vis host plugins (vis/plugins/<name>)
 wmxmms/          the Window Maker dock app
-tests/           the regression suite behind make check
+tests/           the regression suite run by just test / meson test
 packaging/       Debian packaging and the desktop entry
 tools/           deb build, release, website and lint helpers
 docs/            user manual, architecture notes, release process
@@ -302,16 +318,11 @@ Report bugs, request features, and vulnerabilities in the
 is public; [SECURITY.md](SECURITY.md) lists what a vulnerability report should
 contain.
 
-Before you open a pull request, build with `./configure` and
-`make -j"$(nproc)"` and run `make check`. User-visible changes belong under
-`Unreleased` in [CHANGELOG.md](CHANGELOG.md), and a change to the UI or to
-audio playback needs a manual test described in the request.
-
-Building rewrites the tracked translation catalogs in `po/`. Unless you edited
-a translation on purpose, restore them with `git checkout HEAD -- po/` before
-committing. [CONTRIBUTING.md](CONTRIBUTING.md) covers the remaining
-conventions, including how to edit the checked-in Autotools files without
-running `autoreconf`.
+Before you open a pull request, run `just build` and `just test` (or
+`meson compile -C build/debug && meson test -C build/debug`). User-visible
+changes belong under `Unreleased` in [CHANGELOG.md](CHANGELOG.md), and a
+change to the UI or to audio playback needs a manual test described in the
+request. [CONTRIBUTING.md](CONTRIBUTING.md) covers the remaining conventions.
 
 ## Related projects
 

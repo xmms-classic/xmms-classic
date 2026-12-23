@@ -4,9 +4,9 @@
 
 ## Verification
 
-- [ ] `./configure`
+- [ ] `meson setup build` / `just build`
 - [ ] `make -j"$(nproc)"`
-- [ ] `make check`
+- [ ] `meson test -C build` / `just test`
 - [ ] Relevant manual runtime testing (describe below), or not applicable
 
 ## Project checks

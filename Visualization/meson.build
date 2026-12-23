@@ -23,7 +23,7 @@ install -D -m 0755 "$1" "$2"
 : > "$3"
 '''
 
-# Blur Scope visualization plugin (Visualization/blur_scope/Makefile.am).
+# Blur Scope visualization plugin.
 blur_scope_plugin = shared_module(
   'bscope',
   files('blur_scope/blur_scope.c', 'blur_scope/blur_scope.h', 'blur_scope/config.c'),
@@ -47,7 +47,7 @@ blur_scope_stage = custom_target(
 )
 
 # Simple spectrum analyzer visualization plugin
-# (Visualization/sanalyzer/Makefile.am).
+#.
 sanalyzer_plugin = shared_module(
   'sanalyzer',
   files('sanalyzer/spectrum.c'),
@@ -71,7 +71,7 @@ custom_target(
 )
 
 # OpenGL spectrum analyzer visualization plugin
-# (Visualization/opengl_spectrum/Makefile.am); HAVE_OPENGL guards it.
+#; HAVE_OPENGL guards it.
 if have_opengl
   opengl_spectrum_plugin = shared_module(
     'ogl_spectrum',

@@ -13,19 +13,19 @@ The implemented commands, bounds and state layout are documented in
 
 | When | Proposed command | What happens |
 | --- | --- | --- |
-| Trying a change | `make run` | Bring the native build up to date and launch `./xmms/xmms-classic` with this worktree's development profile. |
-| Checking a specific change | `make test-local TESTS=test-xentry` | Build and run the named test in a fresh headless container. |
-| No focused test fits | `make test-local` | Run a short, documented smoke suite in the same environment. |
-| Reproducing a CI failure | `make gate-local` | Run the full gate in clean containers on demand. |
+| Trying a change | `just run` | Bring the Meson native build up to date and launch `build/debug/xmms/xmms-classic` with this worktree's development profile. |
+| Checking a specific change | `just test test-xentry` | Build and run the named test in the selected profile. |
+| No focused test fits | `just test` | Run a short, documented smoke suite in the same environment. |
+| Reproducing a CI failure | `just ci` | Run the full gate locally on demand. |
 
-Run `./configure` once in a fresh worktree to generate the Makefiles.
+Configure a profile with `just build` or `meson setup build/debug`.
 A configured tree should need only an incremental build. Before
 pushing code, run the focused tests or smoke suite and fix failures. Open a
 draft PR as soon as full feedback would help. Keep the docs-only shortcut.
 
 Remove automatic builds from Git hooks, preserving tracker hooks. After a
 checkout, amend, merge or rebase, a direct launch may run stale code and
-uses the usual XMMS profile. `make run` must stop if the rebuild fails.
+uses the usual XMMS profile. `just run` must stop if the rebuild fails.
 Allow headed debugging on the host with the same profile as the launcher.
 
 ## What each worktree owns
@@ -83,8 +83,9 @@ For each draft or ready code PR, start two clean jobs on standard
 GitHub-hosted Linux runners:
 
 ```text
-configure → build → headless tests → lint ──────┐
-source archive → offline verify (no Git) ───────┴→ gates (noble pinned image)
+C lint (pinned image) ───────────────────────────┐
+source archive → offline verify (no Git) ───────┼→ gates (noble pinned image)
+Meson GCC/Clang build → headless tests ──────────┘
 ```
 
 Run the summary even if a dependency fails. Require both jobs to succeed

@@ -14,7 +14,7 @@
 # tree carries a file over its limit. The hook cases write loose
 # blob/tree objects (never refs) via git plumbing; git gc reclaims them.
 #
-# Run from make check or directly: tests/test-file-length-guard.sh <top_srcdir>
+# Run from just test or directly: tests/test-file-length-guard.sh <top_srcdir>
 set -eu
 
 srcdir=$(cd "${1:?usage: test-file-length-guard.sh <top_srcdir>}" && pwd -P)

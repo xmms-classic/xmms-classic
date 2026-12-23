@@ -1,5 +1,4 @@
-# Test registration mirroring tests/Makefile (xmms-classic-9bj.5.1).
-# Autotools remains authoritative until cutover; keep both definitions in sync.
+# Test registration. Suites and expected inventory live in tests/.
 
 test_runner = find_program('meson/run-test.sh')
 sh = find_program('sh')
@@ -19,8 +18,8 @@ test_common_c_args = [
   '-I' + build_root,
   '-I' + (build_root / 'xmms'),
 ]
-# tests/Makefile exports GTK_A11Y only; Meson's MALLOC_PERTURB_ breaks the
-# existing Santa DJ GL tests in both build systems, so keep the legacy env.
+# The headless test environment keeps GTK_A11Y=none and disables
+# MALLOC_PERTURB_ for the Santa DJ GL tests.
 test_env = ['GTK_A11Y=none', 'MALLOC_PERTURB_=0']
 test_timeout = 180
 
@@ -80,7 +79,7 @@ if have_opengl_egl
   test_depends_santa = [christmas_santa_dj_vis_stage]
 endif
 
-# Fixture modules and layouts mirroring tests/Makefile.
+# Fixture modules and layouts for the test inventory.
 fixture_vis_client = shared_module(
   'fixture-vis-client',
   files('fixture-vis-client.c'),
@@ -151,18 +150,6 @@ fixture_vis_nosym = shared_module(
   c_args: test_common_c_args,
   install: false,
 )
-fixture_vis_legacy = shared_module(
-  'vis-scan-legacy',
-  files('fixture-vis-client.c'),
-  name_prefix: '',
-  include_directories: test_include_dirs,
-  dependencies: common_deps,
-  c_args: test_common_c_args + [
-    '-DFIXTURE_NAME="Legacy fixture"',
-    '-DFIXTURE_DESCRIPTION="Legacy fixture visualizer"',
-  ],
-  install: false,
-)
 fixture_vis_sys_alpha = shared_module(
   'vis-scan-system-alpha',
   files('fixture-vis-client.c'),
@@ -207,7 +194,6 @@ vis_scan_layout = custom_target(
     fixture_vis_zulu,
     fixture_vis_broken,
     fixture_vis_nosym,
-    fixture_vis_legacy,
     fixture_vis_sys_alpha,
     fixture_vis_system,
     fixture_vis_home,
@@ -223,10 +209,9 @@ install -D -m 0755 "$1" "$dest/plugins/VisClient/libalpha.so"
 install -D -m 0755 "$2" "$dest/plugins/VisClient/libzulu.so"
 install -D -m 0755 "$3" "$dest/plugins/VisClient/libbroken.so"
 install -D -m 0755 "$4" "$dest/plugins/VisClient/libnosym.so"
-install -D -m 0755 "$5" "$dest/vis/plugins/legacy/.libs/liblegacy.so"
-install -D -m 0755 "$6" "$dest/system/VisClient/libalpha.so"
-install -D -m 0755 "$7" "$dest/system/VisClient/libsystem.so"
-install -D -m 0755 "$8" "$dest/home/.libs/libhome.so"
+install -D -m 0755 "$5" "$dest/system/VisClient/libalpha.so"
+install -D -m 0755 "$6" "$dest/system/VisClient/libsystem.so"
+install -D -m 0755 "$7" "$dest/home/libhome.so"
 mkdir -p "$dest/plugins/VisClient"
 echo 'this is not a module' > "$dest/plugins/VisClient/garbage.so"
 : > "$stamp"
@@ -238,7 +223,6 @@ echo 'this is not a module' > "$dest/plugins/VisClient/garbage.so"
     fixture_vis_zulu,
     fixture_vis_broken,
     fixture_vis_nosym,
-    fixture_vis_legacy,
     fixture_vis_sys_alpha,
     fixture_vis_system,
     fixture_vis_home,
@@ -315,15 +299,11 @@ stamp=$2
 shift 2
 mkdir -p "$dest/plugins/Input"
 mkdir -p "$dest/plugins/Output"
-mkdir -p "$dest/Input/legacy/.libs"
-mkdir -p "$dest/Output/legacy/.libs"
 mkdir -p "$dest/lifecycle/Input"
 mkdir -p "$dest/errors/Input"
 mkdir -p "$dest/empty-dev"
 install -m 0755 "$1" "$dest/plugins/Input/libfixture-input.so"
-install -m 0755 "$1" "$dest/Input/legacy/.libs/liblegacy-input.so"
 install -m 0755 "$2" "$dest/plugins/Output/libfixture-output.so"
-install -m 0755 "$2" "$dest/Output/legacy/.libs/liblegacy-output.so"
 install -m 0755 "$3" "$dest/lifecycle/Input/liblifecycle.so"
 install -m 0755 "$4" "$dest/errors/Input/libnoentry.so"
 echo 'this is not a module' > "$dest/errors/Input/garbage.so"
@@ -348,9 +328,8 @@ outputplugin_plugins_layout = custom_target(
     '''set -eu
 dest=$1
 stamp=$2
-mkdir -p "$dest/plugins/Output" "$dest/Output/alsa/.libs"
+mkdir -p "$dest/plugins/Output"
 : > "$dest/plugins/Output/libALSA.so"
-: > "$dest/Output/alsa/.libs/libALSA.so"
 : > "$stamp"
 ''',
     'test-outputplugin-plugins-layout',
@@ -1127,7 +1106,7 @@ exe = executable(
     '-DBUILD_PLUGIN_DIR="' + vis_scan_dir + '"',
     '-DDEV_PLUGIN_DIR="' + (vis_scan_dir / 'plugins') + '"',
     '-DPLUGIN_DIR="/nonexistent"',
-    '-DSCAN_FIXTURE="' + (vis_scan_dir / 'home' / '.libs' / 'libhome.so') + '"',
+    '-DSCAN_FIXTURE="' + (vis_scan_dir / 'home' / 'libhome.so') + '"',
     '-DSCAN_SYSTEM_DIR="' + (vis_scan_dir / 'system') + '"',
   ],
   install: false,
