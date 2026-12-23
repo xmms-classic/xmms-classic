@@ -1,0 +1,2578 @@
+{
+  "schema": 1,
+  "description": "Phase 9 parity validation evidence comparing Meson and current Autotools builds with the stored phase 0 baseline and staged manifests.",
+  "phase_zero_revision": "bc17519",
+  "validated_revision": "af3d9281bb3365faf0a74db651ce0a2a25aa19bb",
+  "generated_at": "2026-12-23T08:24:20Z",
+  "baseline": "docs/measurements/build-baseline.json",
+  "exceptions": "docs/inventory/manifests/parity-exceptions.json",
+  "manifests": {
+    "manifests": [
+      {
+        "config": "default",
+        "expected_manifest": "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/task-9bj-10-1/docs/inventory/manifests/install-default.txt",
+        "expected_count": 119,
+        "staged_count": 130,
+        "added": [
+          "usr/local/include/xmms/xentry.h",
+          "usr/local/lib/pkgconfig/xmms-classic.pc",
+          "usr/local/lib/xmms/Input/libaac.so",
+          "usr/local/share/applications/santa-dj-visualization.desktop",
+          "usr/local/share/applications/xmms.desktop",
+          "usr/local/share/icons/hicolor/128x128/apps/santa-dj-visualization.png",
+          "usr/local/share/icons/hicolor/128x128/apps/xmms.png",
+          "usr/local/share/icons/hicolor/16x16/apps/santa-dj-visualization.png",
+          "usr/local/share/icons/hicolor/16x16/apps/xmms.png",
+          "usr/local/share/icons/hicolor/192x192/apps/santa-dj-visualization.png",
+          "usr/local/share/icons/hicolor/192x192/apps/xmms.png",
+          "usr/local/share/icons/hicolor/22x22/apps/santa-dj-visualization.png",
+          "usr/local/share/icons/hicolor/22x22/apps/xmms.png",
+          "usr/local/share/icons/hicolor/24x24/apps/santa-dj-visualization.png",
+          "usr/local/share/icons/hicolor/24x24/apps/xmms.png",
+          "usr/local/share/icons/hicolor/256x256/apps/santa-dj-visualization.png",
+          "usr/local/share/icons/hicolor/256x256/apps/xmms.png",
+          "usr/local/share/icons/hicolor/32x32/apps/santa-dj-visualization.png",
+          "usr/local/share/icons/hicolor/32x32/apps/xmms.png",
+          "usr/local/share/icons/hicolor/36x36/apps/santa-dj-visualization.png",
+          "usr/local/share/icons/hicolor/36x36/apps/xmms.png",
+          "usr/local/share/icons/hicolor/48x48/apps/santa-dj-visualization.png",
+          "usr/local/share/icons/hicolor/48x48/apps/xmms.png",
+          "usr/local/share/icons/hicolor/512x512/apps/santa-dj-visualization.png",
+          "usr/local/share/icons/hicolor/512x512/apps/xmms.png",
+          "usr/local/share/icons/hicolor/64x64/apps/santa-dj-visualization.png",
+          "usr/local/share/icons/hicolor/64x64/apps/xmms.png",
+          "usr/local/share/icons/hicolor/72x72/apps/santa-dj-visualization.png",
+          "usr/local/share/icons/hicolor/72x72/apps/xmms.png",
+          "usr/local/share/icons/hicolor/96x96/apps/santa-dj-visualization.png",
+          "usr/local/share/icons/hicolor/96x96/apps/xmms.png"
+        ],
+        "removed": [
+          "usr/local/lib/libxmms.a",
+          "usr/local/lib/libxmms.la",
+          "usr/local/lib/xmms/Effect/libecho.la",
+          "usr/local/lib/xmms/Effect/libstereo.la",
+          "usr/local/lib/xmms/Effect/libvoice.la",
+          "usr/local/lib/xmms/General/libcoverviewerxp.la",
+          "usr/local/lib/xmms/General/libir.la",
+          "usr/local/lib/xmms/General/libjoy.la",
+          "usr/local/lib/xmms/General/libsong_change.la",
+          "usr/local/lib/xmms/Input/libcdaudio.la",
+          "usr/local/lib/xmms/Input/libmpg123.la",
+          "usr/local/lib/xmms/Input/libtonegen.la",
+          "usr/local/lib/xmms/Input/libwav.la",
+          "usr/local/lib/xmms/Output/libALSA.la",
+          "usr/local/lib/xmms/Output/libdisk_writer.la",
+          "usr/local/lib/xmms/VisClient/libchristmas_santa_dj_vis.la",
+          "usr/local/lib/xmms/VisClient/libopengl_spectrum_vis.la",
+          "usr/local/lib/xmms/Visualization/libbscope.la",
+          "usr/local/lib/xmms/Visualization/libogl_spectrum.la",
+          "usr/local/lib/xmms/Visualization/libsanalyzer.la"
+        ],
+        "approved": [
+          {
+            "operation": "added",
+            "path": "usr/local/include/xmms/xentry.h",
+            "exception": "xentry-header-synchronized"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/lib/pkgconfig/xmms-classic.pc",
+            "exception": "pkg-config-metadata-added"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/lib/xmms/Input/libaac.so",
+            "exception": "aac-plugin-added-after-phase-zero"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/share/applications/santa-dj-visualization.desktop",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/share/applications/xmms.desktop",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/share/icons/hicolor/128x128/apps/santa-dj-visualization.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/share/icons/hicolor/128x128/apps/xmms.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/share/icons/hicolor/16x16/apps/santa-dj-visualization.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/share/icons/hicolor/16x16/apps/xmms.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/share/icons/hicolor/192x192/apps/santa-dj-visualization.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/share/icons/hicolor/192x192/apps/xmms.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/share/icons/hicolor/22x22/apps/santa-dj-visualization.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/share/icons/hicolor/22x22/apps/xmms.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/share/icons/hicolor/24x24/apps/santa-dj-visualization.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/share/icons/hicolor/24x24/apps/xmms.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/share/icons/hicolor/256x256/apps/santa-dj-visualization.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/share/icons/hicolor/256x256/apps/xmms.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/share/icons/hicolor/32x32/apps/santa-dj-visualization.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/share/icons/hicolor/32x32/apps/xmms.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/share/icons/hicolor/36x36/apps/santa-dj-visualization.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/share/icons/hicolor/36x36/apps/xmms.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/share/icons/hicolor/48x48/apps/santa-dj-visualization.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/share/icons/hicolor/48x48/apps/xmms.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/share/icons/hicolor/512x512/apps/santa-dj-visualization.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/share/icons/hicolor/512x512/apps/xmms.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/share/icons/hicolor/64x64/apps/santa-dj-visualization.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/share/icons/hicolor/64x64/apps/xmms.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/share/icons/hicolor/72x72/apps/santa-dj-visualization.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/share/icons/hicolor/72x72/apps/xmms.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/share/icons/hicolor/96x96/apps/santa-dj-visualization.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/share/icons/hicolor/96x96/apps/xmms.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "removed",
+            "path": "usr/local/lib/libxmms.a",
+            "exception": "static-archive-removed"
+          },
+          {
+            "operation": "removed",
+            "path": "usr/local/lib/libxmms.la",
+            "exception": "libtool-metadata-removed"
+          },
+          {
+            "operation": "removed",
+            "path": "usr/local/lib/xmms/Effect/libecho.la",
+            "exception": "libtool-metadata-removed"
+          },
+          {
+            "operation": "removed",
+            "path": "usr/local/lib/xmms/Effect/libstereo.la",
+            "exception": "libtool-metadata-removed"
+          },
+          {
+            "operation": "removed",
+            "path": "usr/local/lib/xmms/Effect/libvoice.la",
+            "exception": "libtool-metadata-removed"
+          },
+          {
+            "operation": "removed",
+            "path": "usr/local/lib/xmms/General/libcoverviewerxp.la",
+            "exception": "libtool-metadata-removed"
+          },
+          {
+            "operation": "removed",
+            "path": "usr/local/lib/xmms/General/libir.la",
+            "exception": "libtool-metadata-removed"
+          },
+          {
+            "operation": "removed",
+            "path": "usr/local/lib/xmms/General/libjoy.la",
+            "exception": "libtool-metadata-removed"
+          },
+          {
+            "operation": "removed",
+            "path": "usr/local/lib/xmms/General/libsong_change.la",
+            "exception": "libtool-metadata-removed"
+          },
+          {
+            "operation": "removed",
+            "path": "usr/local/lib/xmms/Input/libcdaudio.la",
+            "exception": "libtool-metadata-removed"
+          },
+          {
+            "operation": "removed",
+            "path": "usr/local/lib/xmms/Input/libmpg123.la",
+            "exception": "libtool-metadata-removed"
+          },
+          {
+            "operation": "removed",
+            "path": "usr/local/lib/xmms/Input/libtonegen.la",
+            "exception": "libtool-metadata-removed"
+          },
+          {
+            "operation": "removed",
+            "path": "usr/local/lib/xmms/Input/libwav.la",
+            "exception": "libtool-metadata-removed"
+          },
+          {
+            "operation": "removed",
+            "path": "usr/local/lib/xmms/Output/libALSA.la",
+            "exception": "libtool-metadata-removed"
+          },
+          {
+            "operation": "removed",
+            "path": "usr/local/lib/xmms/Output/libdisk_writer.la",
+            "exception": "libtool-metadata-removed"
+          },
+          {
+            "operation": "removed",
+            "path": "usr/local/lib/xmms/VisClient/libchristmas_santa_dj_vis.la",
+            "exception": "libtool-metadata-removed"
+          },
+          {
+            "operation": "removed",
+            "path": "usr/local/lib/xmms/VisClient/libopengl_spectrum_vis.la",
+            "exception": "libtool-metadata-removed"
+          },
+          {
+            "operation": "removed",
+            "path": "usr/local/lib/xmms/Visualization/libbscope.la",
+            "exception": "libtool-metadata-removed"
+          },
+          {
+            "operation": "removed",
+            "path": "usr/local/lib/xmms/Visualization/libogl_spectrum.la",
+            "exception": "libtool-metadata-removed"
+          },
+          {
+            "operation": "removed",
+            "path": "usr/local/lib/xmms/Visualization/libsanalyzer.la",
+            "exception": "libtool-metadata-removed"
+          }
+        ],
+        "unapproved": []
+      },
+      {
+        "config": "minimal",
+        "expected_manifest": "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/task-9bj-10-1/docs/inventory/manifests/install-minimal.txt",
+        "expected_count": 111,
+        "staged_count": 125,
+        "added": [
+          "usr/local/include/xmms/xentry.h",
+          "usr/local/lib/pkgconfig/xmms-classic.pc",
+          "usr/local/lib/xmms/Input/libaac.so",
+          "usr/local/share/applications/santa-dj-visualization.desktop",
+          "usr/local/share/applications/xmms.desktop",
+          "usr/local/share/icons/hicolor/128x128/apps/santa-dj-visualization.png",
+          "usr/local/share/icons/hicolor/128x128/apps/xmms.png",
+          "usr/local/share/icons/hicolor/16x16/apps/santa-dj-visualization.png",
+          "usr/local/share/icons/hicolor/16x16/apps/xmms.png",
+          "usr/local/share/icons/hicolor/192x192/apps/santa-dj-visualization.png",
+          "usr/local/share/icons/hicolor/192x192/apps/xmms.png",
+          "usr/local/share/icons/hicolor/22x22/apps/santa-dj-visualization.png",
+          "usr/local/share/icons/hicolor/22x22/apps/xmms.png",
+          "usr/local/share/icons/hicolor/24x24/apps/santa-dj-visualization.png",
+          "usr/local/share/icons/hicolor/24x24/apps/xmms.png",
+          "usr/local/share/icons/hicolor/256x256/apps/santa-dj-visualization.png",
+          "usr/local/share/icons/hicolor/256x256/apps/xmms.png",
+          "usr/local/share/icons/hicolor/32x32/apps/santa-dj-visualization.png",
+          "usr/local/share/icons/hicolor/32x32/apps/xmms.png",
+          "usr/local/share/icons/hicolor/36x36/apps/santa-dj-visualization.png",
+          "usr/local/share/icons/hicolor/36x36/apps/xmms.png",
+          "usr/local/share/icons/hicolor/48x48/apps/santa-dj-visualization.png",
+          "usr/local/share/icons/hicolor/48x48/apps/xmms.png",
+          "usr/local/share/icons/hicolor/512x512/apps/santa-dj-visualization.png",
+          "usr/local/share/icons/hicolor/512x512/apps/xmms.png",
+          "usr/local/share/icons/hicolor/64x64/apps/santa-dj-visualization.png",
+          "usr/local/share/icons/hicolor/64x64/apps/xmms.png",
+          "usr/local/share/icons/hicolor/72x72/apps/santa-dj-visualization.png",
+          "usr/local/share/icons/hicolor/72x72/apps/xmms.png",
+          "usr/local/share/icons/hicolor/96x96/apps/santa-dj-visualization.png",
+          "usr/local/share/icons/hicolor/96x96/apps/xmms.png"
+        ],
+        "removed": [
+          "usr/local/lib/libxmms.a",
+          "usr/local/lib/libxmms.la",
+          "usr/local/lib/xmms/Effect/libecho.la",
+          "usr/local/lib/xmms/Effect/libstereo.la",
+          "usr/local/lib/xmms/Effect/libvoice.la",
+          "usr/local/lib/xmms/General/libcoverviewerxp.la",
+          "usr/local/lib/xmms/General/libir.la",
+          "usr/local/lib/xmms/General/libjoy.la",
+          "usr/local/lib/xmms/General/libsong_change.la",
+          "usr/local/lib/xmms/Input/libcdaudio.la",
+          "usr/local/lib/xmms/Input/libmpg123.la",
+          "usr/local/lib/xmms/Input/libtonegen.la",
+          "usr/local/lib/xmms/Input/libwav.la",
+          "usr/local/lib/xmms/Output/libALSA.la",
+          "usr/local/lib/xmms/Output/libdisk_writer.la",
+          "usr/local/lib/xmms/Visualization/libbscope.la",
+          "usr/local/lib/xmms/Visualization/libsanalyzer.la"
+        ],
+        "approved": [
+          {
+            "operation": "added",
+            "path": "usr/local/include/xmms/xentry.h",
+            "exception": "xentry-header-synchronized"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/lib/pkgconfig/xmms-classic.pc",
+            "exception": "pkg-config-metadata-added"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/lib/xmms/Input/libaac.so",
+            "exception": "aac-plugin-added-after-phase-zero"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/share/applications/santa-dj-visualization.desktop",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/share/applications/xmms.desktop",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/share/icons/hicolor/128x128/apps/santa-dj-visualization.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/share/icons/hicolor/128x128/apps/xmms.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/share/icons/hicolor/16x16/apps/santa-dj-visualization.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/share/icons/hicolor/16x16/apps/xmms.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/share/icons/hicolor/192x192/apps/santa-dj-visualization.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/share/icons/hicolor/192x192/apps/xmms.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/share/icons/hicolor/22x22/apps/santa-dj-visualization.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/share/icons/hicolor/22x22/apps/xmms.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/share/icons/hicolor/24x24/apps/santa-dj-visualization.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/share/icons/hicolor/24x24/apps/xmms.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/share/icons/hicolor/256x256/apps/santa-dj-visualization.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/share/icons/hicolor/256x256/apps/xmms.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/share/icons/hicolor/32x32/apps/santa-dj-visualization.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/share/icons/hicolor/32x32/apps/xmms.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/share/icons/hicolor/36x36/apps/santa-dj-visualization.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/share/icons/hicolor/36x36/apps/xmms.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/share/icons/hicolor/48x48/apps/santa-dj-visualization.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/share/icons/hicolor/48x48/apps/xmms.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/share/icons/hicolor/512x512/apps/santa-dj-visualization.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/share/icons/hicolor/512x512/apps/xmms.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/share/icons/hicolor/64x64/apps/santa-dj-visualization.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/share/icons/hicolor/64x64/apps/xmms.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/share/icons/hicolor/72x72/apps/santa-dj-visualization.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/share/icons/hicolor/72x72/apps/xmms.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/share/icons/hicolor/96x96/apps/santa-dj-visualization.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/local/share/icons/hicolor/96x96/apps/xmms.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "removed",
+            "path": "usr/local/lib/libxmms.a",
+            "exception": "static-archive-removed"
+          },
+          {
+            "operation": "removed",
+            "path": "usr/local/lib/libxmms.la",
+            "exception": "libtool-metadata-removed"
+          },
+          {
+            "operation": "removed",
+            "path": "usr/local/lib/xmms/Effect/libecho.la",
+            "exception": "libtool-metadata-removed"
+          },
+          {
+            "operation": "removed",
+            "path": "usr/local/lib/xmms/Effect/libstereo.la",
+            "exception": "libtool-metadata-removed"
+          },
+          {
+            "operation": "removed",
+            "path": "usr/local/lib/xmms/Effect/libvoice.la",
+            "exception": "libtool-metadata-removed"
+          },
+          {
+            "operation": "removed",
+            "path": "usr/local/lib/xmms/General/libcoverviewerxp.la",
+            "exception": "libtool-metadata-removed"
+          },
+          {
+            "operation": "removed",
+            "path": "usr/local/lib/xmms/General/libir.la",
+            "exception": "libtool-metadata-removed"
+          },
+          {
+            "operation": "removed",
+            "path": "usr/local/lib/xmms/General/libjoy.la",
+            "exception": "libtool-metadata-removed"
+          },
+          {
+            "operation": "removed",
+            "path": "usr/local/lib/xmms/General/libsong_change.la",
+            "exception": "libtool-metadata-removed"
+          },
+          {
+            "operation": "removed",
+            "path": "usr/local/lib/xmms/Input/libcdaudio.la",
+            "exception": "libtool-metadata-removed"
+          },
+          {
+            "operation": "removed",
+            "path": "usr/local/lib/xmms/Input/libmpg123.la",
+            "exception": "libtool-metadata-removed"
+          },
+          {
+            "operation": "removed",
+            "path": "usr/local/lib/xmms/Input/libtonegen.la",
+            "exception": "libtool-metadata-removed"
+          },
+          {
+            "operation": "removed",
+            "path": "usr/local/lib/xmms/Input/libwav.la",
+            "exception": "libtool-metadata-removed"
+          },
+          {
+            "operation": "removed",
+            "path": "usr/local/lib/xmms/Output/libALSA.la",
+            "exception": "libtool-metadata-removed"
+          },
+          {
+            "operation": "removed",
+            "path": "usr/local/lib/xmms/Output/libdisk_writer.la",
+            "exception": "libtool-metadata-removed"
+          },
+          {
+            "operation": "removed",
+            "path": "usr/local/lib/xmms/Visualization/libbscope.la",
+            "exception": "libtool-metadata-removed"
+          },
+          {
+            "operation": "removed",
+            "path": "usr/local/lib/xmms/Visualization/libsanalyzer.la",
+            "exception": "libtool-metadata-removed"
+          }
+        ],
+        "unapproved": []
+      },
+      {
+        "config": "release",
+        "expected_manifest": "/home/tuunanet/git/tuunanet/xmms-classic/.worktrees/task-9bj-10-1/docs/inventory/manifests/install-release.txt",
+        "expected_count": 119,
+        "staged_count": 130,
+        "added": [
+          "usr/include/xmms/xentry.h",
+          "usr/lib/x86_64-linux-gnu/pkgconfig/xmms-classic.pc",
+          "usr/lib/x86_64-linux-gnu/xmms/Input/libaac.so",
+          "usr/share/applications/santa-dj-visualization.desktop",
+          "usr/share/applications/xmms.desktop",
+          "usr/share/icons/hicolor/128x128/apps/santa-dj-visualization.png",
+          "usr/share/icons/hicolor/128x128/apps/xmms.png",
+          "usr/share/icons/hicolor/16x16/apps/santa-dj-visualization.png",
+          "usr/share/icons/hicolor/16x16/apps/xmms.png",
+          "usr/share/icons/hicolor/192x192/apps/santa-dj-visualization.png",
+          "usr/share/icons/hicolor/192x192/apps/xmms.png",
+          "usr/share/icons/hicolor/22x22/apps/santa-dj-visualization.png",
+          "usr/share/icons/hicolor/22x22/apps/xmms.png",
+          "usr/share/icons/hicolor/24x24/apps/santa-dj-visualization.png",
+          "usr/share/icons/hicolor/24x24/apps/xmms.png",
+          "usr/share/icons/hicolor/256x256/apps/santa-dj-visualization.png",
+          "usr/share/icons/hicolor/256x256/apps/xmms.png",
+          "usr/share/icons/hicolor/32x32/apps/santa-dj-visualization.png",
+          "usr/share/icons/hicolor/32x32/apps/xmms.png",
+          "usr/share/icons/hicolor/36x36/apps/santa-dj-visualization.png",
+          "usr/share/icons/hicolor/36x36/apps/xmms.png",
+          "usr/share/icons/hicolor/48x48/apps/santa-dj-visualization.png",
+          "usr/share/icons/hicolor/48x48/apps/xmms.png",
+          "usr/share/icons/hicolor/512x512/apps/santa-dj-visualization.png",
+          "usr/share/icons/hicolor/512x512/apps/xmms.png",
+          "usr/share/icons/hicolor/64x64/apps/santa-dj-visualization.png",
+          "usr/share/icons/hicolor/64x64/apps/xmms.png",
+          "usr/share/icons/hicolor/72x72/apps/santa-dj-visualization.png",
+          "usr/share/icons/hicolor/72x72/apps/xmms.png",
+          "usr/share/icons/hicolor/96x96/apps/santa-dj-visualization.png",
+          "usr/share/icons/hicolor/96x96/apps/xmms.png"
+        ],
+        "removed": [
+          "usr/lib/x86_64-linux-gnu/libxmms.a",
+          "usr/lib/x86_64-linux-gnu/libxmms.la",
+          "usr/lib/x86_64-linux-gnu/xmms/Effect/libecho.la",
+          "usr/lib/x86_64-linux-gnu/xmms/Effect/libstereo.la",
+          "usr/lib/x86_64-linux-gnu/xmms/Effect/libvoice.la",
+          "usr/lib/x86_64-linux-gnu/xmms/General/libcoverviewerxp.la",
+          "usr/lib/x86_64-linux-gnu/xmms/General/libir.la",
+          "usr/lib/x86_64-linux-gnu/xmms/General/libjoy.la",
+          "usr/lib/x86_64-linux-gnu/xmms/General/libsong_change.la",
+          "usr/lib/x86_64-linux-gnu/xmms/Input/libcdaudio.la",
+          "usr/lib/x86_64-linux-gnu/xmms/Input/libmpg123.la",
+          "usr/lib/x86_64-linux-gnu/xmms/Input/libtonegen.la",
+          "usr/lib/x86_64-linux-gnu/xmms/Input/libwav.la",
+          "usr/lib/x86_64-linux-gnu/xmms/Output/libALSA.la",
+          "usr/lib/x86_64-linux-gnu/xmms/Output/libdisk_writer.la",
+          "usr/lib/x86_64-linux-gnu/xmms/VisClient/libchristmas_santa_dj_vis.la",
+          "usr/lib/x86_64-linux-gnu/xmms/VisClient/libopengl_spectrum_vis.la",
+          "usr/lib/x86_64-linux-gnu/xmms/Visualization/libbscope.la",
+          "usr/lib/x86_64-linux-gnu/xmms/Visualization/libogl_spectrum.la",
+          "usr/lib/x86_64-linux-gnu/xmms/Visualization/libsanalyzer.la"
+        ],
+        "approved": [
+          {
+            "operation": "added",
+            "path": "usr/include/xmms/xentry.h",
+            "exception": "xentry-header-synchronized"
+          },
+          {
+            "operation": "added",
+            "path": "usr/lib/x86_64-linux-gnu/pkgconfig/xmms-classic.pc",
+            "exception": "pkg-config-metadata-added"
+          },
+          {
+            "operation": "added",
+            "path": "usr/lib/x86_64-linux-gnu/xmms/Input/libaac.so",
+            "exception": "aac-plugin-added-after-phase-zero"
+          },
+          {
+            "operation": "added",
+            "path": "usr/share/applications/santa-dj-visualization.desktop",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/share/applications/xmms.desktop",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/share/icons/hicolor/128x128/apps/santa-dj-visualization.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/share/icons/hicolor/128x128/apps/xmms.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/share/icons/hicolor/16x16/apps/santa-dj-visualization.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/share/icons/hicolor/16x16/apps/xmms.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/share/icons/hicolor/192x192/apps/santa-dj-visualization.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/share/icons/hicolor/192x192/apps/xmms.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/share/icons/hicolor/22x22/apps/santa-dj-visualization.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/share/icons/hicolor/22x22/apps/xmms.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/share/icons/hicolor/24x24/apps/santa-dj-visualization.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/share/icons/hicolor/24x24/apps/xmms.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/share/icons/hicolor/256x256/apps/santa-dj-visualization.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/share/icons/hicolor/256x256/apps/xmms.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/share/icons/hicolor/32x32/apps/santa-dj-visualization.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/share/icons/hicolor/32x32/apps/xmms.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/share/icons/hicolor/36x36/apps/santa-dj-visualization.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/share/icons/hicolor/36x36/apps/xmms.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/share/icons/hicolor/48x48/apps/santa-dj-visualization.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/share/icons/hicolor/48x48/apps/xmms.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/share/icons/hicolor/512x512/apps/santa-dj-visualization.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/share/icons/hicolor/512x512/apps/xmms.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/share/icons/hicolor/64x64/apps/santa-dj-visualization.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/share/icons/hicolor/64x64/apps/xmms.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/share/icons/hicolor/72x72/apps/santa-dj-visualization.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/share/icons/hicolor/72x72/apps/xmms.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/share/icons/hicolor/96x96/apps/santa-dj-visualization.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "added",
+            "path": "usr/share/icons/hicolor/96x96/apps/xmms.png",
+            "exception": "desktop-icon-assets-installed"
+          },
+          {
+            "operation": "removed",
+            "path": "usr/lib/x86_64-linux-gnu/libxmms.a",
+            "exception": "static-archive-removed"
+          },
+          {
+            "operation": "removed",
+            "path": "usr/lib/x86_64-linux-gnu/libxmms.la",
+            "exception": "libtool-metadata-removed"
+          },
+          {
+            "operation": "removed",
+            "path": "usr/lib/x86_64-linux-gnu/xmms/Effect/libecho.la",
+            "exception": "libtool-metadata-removed"
+          },
+          {
+            "operation": "removed",
+            "path": "usr/lib/x86_64-linux-gnu/xmms/Effect/libstereo.la",
+            "exception": "libtool-metadata-removed"
+          },
+          {
+            "operation": "removed",
+            "path": "usr/lib/x86_64-linux-gnu/xmms/Effect/libvoice.la",
+            "exception": "libtool-metadata-removed"
+          },
+          {
+            "operation": "removed",
+            "path": "usr/lib/x86_64-linux-gnu/xmms/General/libcoverviewerxp.la",
+            "exception": "libtool-metadata-removed"
+          },
+          {
+            "operation": "removed",
+            "path": "usr/lib/x86_64-linux-gnu/xmms/General/libir.la",
+            "exception": "libtool-metadata-removed"
+          },
+          {
+            "operation": "removed",
+            "path": "usr/lib/x86_64-linux-gnu/xmms/General/libjoy.la",
+            "exception": "libtool-metadata-removed"
+          },
+          {
+            "operation": "removed",
+            "path": "usr/lib/x86_64-linux-gnu/xmms/General/libsong_change.la",
+            "exception": "libtool-metadata-removed"
+          },
+          {
+            "operation": "removed",
+            "path": "usr/lib/x86_64-linux-gnu/xmms/Input/libcdaudio.la",
+            "exception": "libtool-metadata-removed"
+          },
+          {
+            "operation": "removed",
+            "path": "usr/lib/x86_64-linux-gnu/xmms/Input/libmpg123.la",
+            "exception": "libtool-metadata-removed"
+          },
+          {
+            "operation": "removed",
+            "path": "usr/lib/x86_64-linux-gnu/xmms/Input/libtonegen.la",
+            "exception": "libtool-metadata-removed"
+          },
+          {
+            "operation": "removed",
+            "path": "usr/lib/x86_64-linux-gnu/xmms/Input/libwav.la",
+            "exception": "libtool-metadata-removed"
+          },
+          {
+            "operation": "removed",
+            "path": "usr/lib/x86_64-linux-gnu/xmms/Output/libALSA.la",
+            "exception": "libtool-metadata-removed"
+          },
+          {
+            "operation": "removed",
+            "path": "usr/lib/x86_64-linux-gnu/xmms/Output/libdisk_writer.la",
+            "exception": "libtool-metadata-removed"
+          },
+          {
+            "operation": "removed",
+            "path": "usr/lib/x86_64-linux-gnu/xmms/VisClient/libchristmas_santa_dj_vis.la",
+            "exception": "libtool-metadata-removed"
+          },
+          {
+            "operation": "removed",
+            "path": "usr/lib/x86_64-linux-gnu/xmms/VisClient/libopengl_spectrum_vis.la",
+            "exception": "libtool-metadata-removed"
+          },
+          {
+            "operation": "removed",
+            "path": "usr/lib/x86_64-linux-gnu/xmms/Visualization/libbscope.la",
+            "exception": "libtool-metadata-removed"
+          },
+          {
+            "operation": "removed",
+            "path": "usr/lib/x86_64-linux-gnu/xmms/Visualization/libogl_spectrum.la",
+            "exception": "libtool-metadata-removed"
+          },
+          {
+            "operation": "removed",
+            "path": "usr/lib/x86_64-linux-gnu/xmms/Visualization/libsanalyzer.la",
+            "exception": "libtool-metadata-removed"
+          }
+        ],
+        "unapproved": []
+      }
+    ]
+  },
+  "benchmarks": {
+    "comparison": {
+      "rows": [
+        {
+          "config": "default",
+          "metric": "configure",
+          "baseline_seconds": 20.5,
+          "current_seconds": 3.219,
+          "ratio": 0.157,
+          "target_ratio": 0.7,
+          "baseline_rss_kib": 40944,
+          "current_rss_kib": 59996,
+          "status": "ok",
+          "exception": null
+        },
+        {
+          "config": "default",
+          "metric": "clean_build",
+          "baseline_seconds": 36.254,
+          "current_seconds": 30.233,
+          "ratio": 0.834,
+          "target_ratio": null,
+          "baseline_rss_kib": 160792,
+          "current_rss_kib": 146464,
+          "status": "ok",
+          "exception": null
+        },
+        {
+          "config": "default",
+          "metric": "no_change_build",
+          "baseline_seconds": 1.366,
+          "current_seconds": 0.314,
+          "ratio": 0.23,
+          "target_ratio": 0.3,
+          "baseline_rss_kib": 11192,
+          "current_rss_kib": 47212,
+          "status": "ok",
+          "exception": null
+        },
+        {
+          "config": "default",
+          "metric": "single_source_rebuild",
+          "baseline_seconds": 4.923,
+          "current_seconds": 0.816,
+          "ratio": 0.166,
+          "target_ratio": 0.7,
+          "baseline_rss_kib": 110416,
+          "current_rss_kib": 116732,
+          "status": "ok",
+          "exception": null
+        },
+        {
+          "config": "default",
+          "metric": "single_plugin_rebuild",
+          "baseline_seconds": 2.218,
+          "current_seconds": 0.815,
+          "ratio": 0.367,
+          "target_ratio": 0.7,
+          "baseline_rss_kib": 116976,
+          "current_rss_kib": 121044,
+          "status": "ok",
+          "exception": null
+        },
+        {
+          "config": "default",
+          "metric": "shared_header_rebuild",
+          "baseline_seconds": 8.384,
+          "current_seconds": 9.185,
+          "ratio": 1.096,
+          "target_ratio": null,
+          "baseline_rss_kib": 130612,
+          "current_rss_kib": 133664,
+          "status": "ok",
+          "exception": null
+        },
+        {
+          "config": "default",
+          "metric": "focused_test_build",
+          "baseline_seconds": 0.715,
+          "current_seconds": 0.415,
+          "ratio": 0.58,
+          "target_ratio": null,
+          "baseline_rss_kib": 94364,
+          "current_rss_kib": 48740,
+          "status": "ok",
+          "exception": null
+        },
+        {
+          "config": "default",
+          "metric": "focused_test_run",
+          "baseline_seconds": 0.032,
+          "current_seconds": 0.032,
+          "ratio": 1.0,
+          "target_ratio": null,
+          "baseline_rss_kib": 24736,
+          "current_rss_kib": 24760,
+          "status": "ok",
+          "exception": null
+        },
+        {
+          "config": "minimal",
+          "metric": "configure",
+          "baseline_seconds": 18.896,
+          "current_seconds": 3.069,
+          "ratio": 0.162,
+          "target_ratio": 0.7,
+          "baseline_rss_kib": 41152,
+          "current_rss_kib": 59716,
+          "status": "ok",
+          "exception": null
+        },
+        {
+          "config": "minimal",
+          "metric": "clean_build",
+          "baseline_seconds": 29.978,
+          "current_seconds": 28.07,
+          "ratio": 0.936,
+          "target_ratio": null,
+          "baseline_rss_kib": 160732,
+          "current_rss_kib": 146420,
+          "status": "ok",
+          "exception": null
+        },
+        {
+          "config": "minimal",
+          "metric": "no_change_build",
+          "baseline_seconds": 1.266,
+          "current_seconds": 0.264,
+          "ratio": 0.209,
+          "target_ratio": 0.3,
+          "baseline_rss_kib": 11160,
+          "current_rss_kib": 46948,
+          "status": "ok",
+          "exception": null
+        },
+        {
+          "config": "minimal",
+          "metric": "single_source_rebuild",
+          "baseline_seconds": 4.621,
+          "current_seconds": 0.815,
+          "ratio": 0.176,
+          "target_ratio": 0.7,
+          "baseline_rss_kib": 110484,
+          "current_rss_kib": 116392,
+          "status": "ok",
+          "exception": null
+        },
+        {
+          "config": "minimal",
+          "metric": "single_plugin_rebuild",
+          "baseline_seconds": 2.017,
+          "current_seconds": 0.815,
+          "ratio": 0.404,
+          "target_ratio": 0.7,
+          "baseline_rss_kib": 117208,
+          "current_rss_kib": 121056,
+          "status": "ok",
+          "exception": null
+        },
+        {
+          "config": "minimal",
+          "metric": "shared_header_rebuild",
+          "baseline_seconds": 8.232,
+          "current_seconds": 9.033,
+          "ratio": 1.097,
+          "target_ratio": null,
+          "baseline_rss_kib": 130744,
+          "current_rss_kib": 133244,
+          "status": "ok",
+          "exception": null
+        },
+        {
+          "config": "minimal",
+          "metric": "focused_test_build",
+          "baseline_seconds": 0.715,
+          "current_seconds": 0.414,
+          "ratio": 0.579,
+          "target_ratio": null,
+          "baseline_rss_kib": 94232,
+          "current_rss_kib": 48636,
+          "status": "ok",
+          "exception": null
+        },
+        {
+          "config": "minimal",
+          "metric": "focused_test_run",
+          "baseline_seconds": 0.032,
+          "current_seconds": 0.032,
+          "ratio": 1.0,
+          "target_ratio": null,
+          "baseline_rss_kib": 24620,
+          "current_rss_kib": 24644,
+          "status": "ok",
+          "exception": null
+        },
+        {
+          "config": "release",
+          "metric": "configure",
+          "baseline_seconds": 19.097,
+          "current_seconds": 3.119,
+          "ratio": 0.163,
+          "target_ratio": 0.7,
+          "baseline_rss_kib": 39584,
+          "current_rss_kib": 60056,
+          "status": "ok",
+          "exception": null
+        },
+        {
+          "config": "release",
+          "metric": "clean_build",
+          "baseline_seconds": 32.879,
+          "current_seconds": 27.573,
+          "ratio": 0.839,
+          "target_ratio": null,
+          "baseline_rss_kib": 150880,
+          "current_rss_kib": 147708,
+          "status": "ok",
+          "exception": null
+        },
+        {
+          "config": "release",
+          "metric": "no_change_build",
+          "baseline_seconds": 1.316,
+          "current_seconds": 0.264,
+          "ratio": 0.201,
+          "target_ratio": 0.3,
+          "baseline_rss_kib": 11348,
+          "current_rss_kib": 47092,
+          "status": "ok",
+          "exception": null
+        },
+        {
+          "config": "release",
+          "metric": "single_source_rebuild",
+          "baseline_seconds": 4.472,
+          "current_seconds": 0.765,
+          "ratio": 0.171,
+          "target_ratio": 0.7,
+          "baseline_rss_kib": 100748,
+          "current_rss_kib": 107024,
+          "status": "ok",
+          "exception": null
+        },
+        {
+          "config": "release",
+          "metric": "single_plugin_rebuild",
+          "baseline_seconds": 2.017,
+          "current_seconds": 0.765,
+          "ratio": 0.379,
+          "target_ratio": 0.7,
+          "baseline_rss_kib": 106880,
+          "current_rss_kib": 110932,
+          "status": "ok",
+          "exception": null
+        },
+        {
+          "config": "release",
+          "metric": "shared_header_rebuild",
+          "baseline_seconds": 7.278,
+          "current_seconds": 8.38,
+          "ratio": 1.151,
+          "target_ratio": null,
+          "baseline_rss_kib": 117084,
+          "current_rss_kib": 122556,
+          "status": "approved exception (shared-header-graph)",
+          "exception": "shared-header-graph"
+        },
+        {
+          "config": "release",
+          "metric": "focused_test_build",
+          "baseline_seconds": 0.765,
+          "current_seconds": 0.414,
+          "ratio": 0.541,
+          "target_ratio": null,
+          "baseline_rss_kib": 100124,
+          "current_rss_kib": 49148,
+          "status": "ok",
+          "exception": null
+        },
+        {
+          "config": "release",
+          "metric": "focused_test_run",
+          "baseline_seconds": 0.032,
+          "current_seconds": 0.032,
+          "ratio": 1.0,
+          "target_ratio": null,
+          "baseline_rss_kib": 24692,
+          "current_rss_kib": 24544,
+          "status": "ok",
+          "exception": null
+        }
+      ],
+      "errors": []
+    },
+    "thresholds": {
+      "target_ratios": {
+        "configure": 0.7,
+        "no_change_build": 0.3,
+        "single_source_rebuild": 0.7,
+        "single_plugin_rebuild": 0.7
+      },
+      "regression_ratio": 1.15,
+      "memory_budget_kib": {
+        "configure": 131072,
+        "clean_build": 262144,
+        "no_change_build": 196608,
+        "single_source_rebuild": 196608,
+        "single_plugin_rebuild": 196608,
+        "shared_header_rebuild": 196608,
+        "focused_test_build": 131072,
+        "focused_test_run": 131072
+      },
+      "approved_benchmark_exceptions": [
+        "shared-header-graph"
+      ]
+    },
+    "meson_measurements": {
+      "schema": 1,
+      "metadata": {
+        "generated_at": "2026-12-23T08:01:12Z",
+        "revision": "af3d9281bb3365faf0a74db651ce0a2a25aa19bb",
+        "commit_subject": "build(parity): add phase zero comparison tools",
+        "checkout_status": "",
+        "host": {
+          "hostname": "Ryzen-3600",
+          "kernel": "7.3.0-15-generic",
+          "machine": "x86_64",
+          "os_pretty_name": "Ubuntu 26.10",
+          "cpu_model": "AMD Ryzen 5 3600 6-Core Processor",
+          "logical_cpus": 12,
+          "mem_total_kb": 31734312
+        },
+        "tools": {
+          "gcc": "gcc (Ubuntu 15.3.0-4ubuntu1) 15.3.0",
+          "clang": null,
+          "meson": "1.10.1",
+          "ninja": "1.13.2",
+          "just": "just 1.45.0",
+          "ccache": "ccache version 4.13.6",
+          "ccache_path": "/tmp/opencode/bin/ccache"
+        },
+        "job_limits": {
+          "native_max_jobs": 6,
+          "slot_wait_seconds": 600,
+          "native_build_seconds": 600,
+          "focused_run_seconds": 600,
+          "logical_cpus": 12
+        },
+        "cache_state": {
+          "native": "uncached (CC=gcc, CCACHE_DISABLE=1)",
+          "ccache": "cold and warm cache with isolated CCACHE_DIR",
+          "worktrees": "uncached (XMMS_CCACHE=0)",
+          "temporary_workdir": "isolated per repetition; removed unless --keep"
+        }
+      },
+      "measurement_plan": {
+        "revision": "af3d9281bb3365faf0a74db651ce0a2a25aa19bb",
+        "configs": {
+          "default": [
+            "--buildtype=debugoptimized",
+            "--prefix=/usr/local",
+            "--libdir=lib"
+          ],
+          "minimal": [
+            "--buildtype=debugoptimized",
+            "--prefix=/usr/local",
+            "--libdir=lib",
+            "-Dopengl=disabled",
+            "-Dmikmod=disabled",
+            "-Dvorbis=disabled"
+          ],
+          "release": [
+            "--buildtype=release",
+            "--prefix=/usr/local",
+            "--libdir=lib"
+          ]
+        },
+        "native_reps": 3,
+        "jobs": 6,
+        "sections": [
+          "native",
+          "ccache",
+          "worktrees"
+        ]
+      },
+      "meson": {
+        "default": {
+          "setup_args": [
+            "--buildtype=debugoptimized",
+            "--prefix=/usr/local",
+            "--libdir=lib"
+          ],
+          "configure": [
+            {
+              "elapsed_seconds": 3.27,
+              "gnu_time_elapsed_seconds": 3.23,
+              "cpu_seconds": 3.23,
+              "max_rss_kb": 59996,
+              "time_exit_code": 0,
+              "command": "meson setup build --wrap-mode=nodownload -Dgtk-mcp=disabled --buildtype=debugoptimized --prefix=/usr/local --libdir=lib",
+              "exit_code": 0,
+              "started_at": "2026-12-23T08:01:12Z",
+              "finished_at": "2026-12-23T08:01:16Z",
+              "repetition": 1
+            },
+            {
+              "elapsed_seconds": 3.219,
+              "gnu_time_elapsed_seconds": 3.21,
+              "cpu_seconds": 3.21,
+              "max_rss_kb": 59928,
+              "time_exit_code": 0,
+              "command": "meson setup build --wrap-mode=nodownload -Dgtk-mcp=disabled --buildtype=debugoptimized --prefix=/usr/local --libdir=lib",
+              "exit_code": 0,
+              "started_at": "2026-12-23T08:01:57Z",
+              "finished_at": "2026-12-23T08:02:00Z",
+              "repetition": 2
+            },
+            {
+              "elapsed_seconds": 3.219,
+              "gnu_time_elapsed_seconds": 3.17,
+              "cpu_seconds": 3.16,
+              "max_rss_kb": 60308,
+              "time_exit_code": 0,
+              "command": "meson setup build --wrap-mode=nodownload -Dgtk-mcp=disabled --buildtype=debugoptimized --prefix=/usr/local --libdir=lib",
+              "exit_code": 0,
+              "started_at": "2026-12-23T08:02:43Z",
+              "finished_at": "2026-12-23T08:02:46Z",
+              "repetition": 3
+            }
+          ],
+          "scenarios": {
+            "clean_build": [
+              {
+                "elapsed_seconds": 29.678,
+                "gnu_time_elapsed_seconds": 29.67,
+                "cpu_seconds": 175.94,
+                "max_rss_kb": 146416,
+                "time_exit_code": 0,
+                "command": "meson compile -C build -j6",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:01:16Z",
+                "finished_at": "2026-12-23T08:01:45Z",
+                "repetition": 1,
+                "changed_file": null
+              },
+              {
+                "elapsed_seconds": 30.233,
+                "gnu_time_elapsed_seconds": 30.19,
+                "cpu_seconds": 178.73,
+                "max_rss_kb": 146756,
+                "time_exit_code": 0,
+                "command": "meson compile -C build -j6",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:02:00Z",
+                "finished_at": "2026-12-23T08:02:31Z",
+                "repetition": 2,
+                "changed_file": null
+              },
+              {
+                "elapsed_seconds": 30.945,
+                "gnu_time_elapsed_seconds": 30.89,
+                "cpu_seconds": 182.73,
+                "max_rss_kb": 146464,
+                "time_exit_code": 0,
+                "command": "meson compile -C build -j6",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:02:46Z",
+                "finished_at": "2026-12-23T08:03:17Z",
+                "repetition": 3,
+                "changed_file": null
+              }
+            ],
+            "no_change_build": [
+              {
+                "elapsed_seconds": 0.264,
+                "gnu_time_elapsed_seconds": 0.26,
+                "cpu_seconds": 0.25,
+                "max_rss_kb": 47212,
+                "time_exit_code": 0,
+                "command": "meson compile -C build -j6",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:01:45Z",
+                "finished_at": "2026-12-23T08:01:46Z",
+                "repetition": 1,
+                "changed_file": null
+              },
+              {
+                "elapsed_seconds": 0.315,
+                "gnu_time_elapsed_seconds": 0.27,
+                "cpu_seconds": 0.27,
+                "max_rss_kb": 46860,
+                "time_exit_code": 0,
+                "command": "meson compile -C build -j6",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:02:31Z",
+                "finished_at": "2026-12-23T08:02:31Z",
+                "repetition": 2,
+                "changed_file": null
+              },
+              {
+                "elapsed_seconds": 0.314,
+                "gnu_time_elapsed_seconds": 0.26,
+                "cpu_seconds": 0.26,
+                "max_rss_kb": 47424,
+                "time_exit_code": 0,
+                "command": "meson compile -C build -j6",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:03:17Z",
+                "finished_at": "2026-12-23T08:03:17Z",
+                "repetition": 3,
+                "changed_file": null
+              }
+            ],
+            "single_source_rebuild": [
+              {
+                "elapsed_seconds": 0.816,
+                "gnu_time_elapsed_seconds": 0.78,
+                "cpu_seconds": 1.26,
+                "max_rss_kb": 116796,
+                "time_exit_code": 0,
+                "command": "meson compile -C build -j6",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:01:46Z",
+                "finished_at": "2026-12-23T08:01:46Z",
+                "repetition": 1,
+                "changed_file": "libxmms/xentry.c"
+              },
+              {
+                "elapsed_seconds": 0.865,
+                "gnu_time_elapsed_seconds": 0.82,
+                "cpu_seconds": 1.31,
+                "max_rss_kb": 116732,
+                "time_exit_code": 0,
+                "command": "meson compile -C build -j6",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:02:31Z",
+                "finished_at": "2026-12-23T08:02:32Z",
+                "repetition": 2,
+                "changed_file": "libxmms/xentry.c"
+              },
+              {
+                "elapsed_seconds": 0.815,
+                "gnu_time_elapsed_seconds": 0.8,
+                "cpu_seconds": 1.32,
+                "max_rss_kb": 116716,
+                "time_exit_code": 0,
+                "command": "meson compile -C build -j6",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:03:17Z",
+                "finished_at": "2026-12-23T08:03:18Z",
+                "repetition": 3,
+                "changed_file": "libxmms/xentry.c"
+              }
+            ],
+            "single_plugin_rebuild": [
+              {
+                "elapsed_seconds": 0.765,
+                "gnu_time_elapsed_seconds": 0.76,
+                "cpu_seconds": 0.75,
+                "max_rss_kb": 121044,
+                "time_exit_code": 0,
+                "command": "meson compile -C build -j6",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:01:46Z",
+                "finished_at": "2026-12-23T08:01:47Z",
+                "repetition": 1,
+                "changed_file": "Input/wav/wav.c"
+              },
+              {
+                "elapsed_seconds": 0.815,
+                "gnu_time_elapsed_seconds": 0.77,
+                "cpu_seconds": 0.76,
+                "max_rss_kb": 120880,
+                "time_exit_code": 0,
+                "command": "meson compile -C build -j6",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:02:32Z",
+                "finished_at": "2026-12-23T08:02:33Z",
+                "repetition": 2,
+                "changed_file": "Input/wav/wav.c"
+              },
+              {
+                "elapsed_seconds": 0.815,
+                "gnu_time_elapsed_seconds": 0.77,
+                "cpu_seconds": 0.77,
+                "max_rss_kb": 121160,
+                "time_exit_code": 0,
+                "command": "meson compile -C build -j6",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:03:18Z",
+                "finished_at": "2026-12-23T08:03:19Z",
+                "repetition": 3,
+                "changed_file": "Input/wav/wav.c"
+              }
+            ],
+            "shared_header_rebuild": [
+              {
+                "elapsed_seconds": 9.183,
+                "gnu_time_elapsed_seconds": 9.14,
+                "cpu_seconds": 52.88,
+                "max_rss_kb": 133756,
+                "time_exit_code": 0,
+                "command": "meson compile -C build -j6",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:01:47Z",
+                "finished_at": "2026-12-23T08:01:56Z",
+                "repetition": 1,
+                "changed_file": "xmms/xmms.h"
+              },
+              {
+                "elapsed_seconds": 9.185,
+                "gnu_time_elapsed_seconds": 9.15,
+                "cpu_seconds": 52.81,
+                "max_rss_kb": 132856,
+                "time_exit_code": 0,
+                "command": "meson compile -C build -j6",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:02:33Z",
+                "finished_at": "2026-12-23T08:02:42Z",
+                "repetition": 2,
+                "changed_file": "xmms/xmms.h"
+              },
+              {
+                "elapsed_seconds": 9.385,
+                "gnu_time_elapsed_seconds": 9.34,
+                "cpu_seconds": 54.08,
+                "max_rss_kb": 133664,
+                "time_exit_code": 0,
+                "command": "meson compile -C build -j6",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:03:19Z",
+                "finished_at": "2026-12-23T08:03:28Z",
+                "repetition": 3,
+                "changed_file": "xmms/xmms.h"
+              }
+            ],
+            "focused_test_build": [
+              {
+                "elapsed_seconds": 0.465,
+                "gnu_time_elapsed_seconds": 0.42,
+                "cpu_seconds": 0.42,
+                "max_rss_kb": 48740,
+                "time_exit_code": 0,
+                "command": "meson compile -C build -j6 tests/test-xentry",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:01:56Z",
+                "finished_at": "2026-12-23T08:01:57Z",
+                "repetition": 1
+              },
+              {
+                "elapsed_seconds": 0.415,
+                "gnu_time_elapsed_seconds": 0.39,
+                "cpu_seconds": 0.39,
+                "max_rss_kb": 49028,
+                "time_exit_code": 0,
+                "command": "meson compile -C build -j6 tests/test-xentry",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:02:42Z",
+                "finished_at": "2026-12-23T08:02:42Z",
+                "repetition": 2
+              },
+              {
+                "elapsed_seconds": 0.415,
+                "gnu_time_elapsed_seconds": 0.4,
+                "cpu_seconds": 0.4,
+                "max_rss_kb": 48736,
+                "time_exit_code": 0,
+                "command": "meson compile -C build -j6 tests/test-xentry",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:03:28Z",
+                "finished_at": "2026-12-23T08:03:29Z",
+                "repetition": 3
+              }
+            ],
+            "focused_test_run": [
+              {
+                "elapsed_seconds": 0.032,
+                "gnu_time_elapsed_seconds": 0.01,
+                "cpu_seconds": 0.01,
+                "max_rss_kb": 24768,
+                "time_exit_code": 0,
+                "command": "./test-xentry",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:01:57Z",
+                "finished_at": "2026-12-23T08:01:57Z",
+                "repetition": 1
+              },
+              {
+                "elapsed_seconds": 0.032,
+                "gnu_time_elapsed_seconds": 0.01,
+                "cpu_seconds": 0.0,
+                "max_rss_kb": 24364,
+                "time_exit_code": 0,
+                "command": "./test-xentry",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:02:42Z",
+                "finished_at": "2026-12-23T08:02:42Z",
+                "repetition": 2
+              },
+              {
+                "elapsed_seconds": 0.032,
+                "gnu_time_elapsed_seconds": 0.01,
+                "cpu_seconds": 0.01,
+                "max_rss_kb": 24760,
+                "time_exit_code": 0,
+                "command": "./test-xentry",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:03:29Z",
+                "finished_at": "2026-12-23T08:03:29Z",
+                "repetition": 3
+              }
+            ]
+          }
+        },
+        "minimal": {
+          "setup_args": [
+            "--buildtype=debugoptimized",
+            "--prefix=/usr/local",
+            "--libdir=lib",
+            "-Dopengl=disabled",
+            "-Dmikmod=disabled",
+            "-Dvorbis=disabled"
+          ],
+          "configure": [
+            {
+              "elapsed_seconds": 3.119,
+              "gnu_time_elapsed_seconds": 3.06,
+              "cpu_seconds": 3.07,
+              "max_rss_kb": 59868,
+              "time_exit_code": 0,
+              "command": "meson setup build --wrap-mode=nodownload -Dgtk-mcp=disabled --buildtype=debugoptimized --prefix=/usr/local --libdir=lib -Dopengl=disabled -Dmikmod=disabled -Dvorbis=disabled",
+              "exit_code": 0,
+              "started_at": "2026-12-23T08:03:29Z",
+              "finished_at": "2026-12-23T08:03:32Z",
+              "repetition": 1
+            },
+            {
+              "elapsed_seconds": 3.069,
+              "gnu_time_elapsed_seconds": 3.05,
+              "cpu_seconds": 3.05,
+              "max_rss_kb": 59716,
+              "time_exit_code": 0,
+              "command": "meson setup build --wrap-mode=nodownload -Dgtk-mcp=disabled --buildtype=debugoptimized --prefix=/usr/local --libdir=lib -Dopengl=disabled -Dmikmod=disabled -Dvorbis=disabled",
+              "exit_code": 0,
+              "started_at": "2026-12-23T08:04:12Z",
+              "finished_at": "2026-12-23T08:04:15Z",
+              "repetition": 2
+            },
+            {
+              "elapsed_seconds": 3.069,
+              "gnu_time_elapsed_seconds": 3.03,
+              "cpu_seconds": 3.04,
+              "max_rss_kb": 59708,
+              "time_exit_code": 0,
+              "command": "meson setup build --wrap-mode=nodownload -Dgtk-mcp=disabled --buildtype=debugoptimized --prefix=/usr/local --libdir=lib -Dopengl=disabled -Dmikmod=disabled -Dvorbis=disabled",
+              "exit_code": 0,
+              "started_at": "2026-12-23T08:04:55Z",
+              "finished_at": "2026-12-23T08:04:58Z",
+              "repetition": 3
+            }
+          ],
+          "scenarios": {
+            "clean_build": [
+              {
+                "elapsed_seconds": 28.174,
+                "gnu_time_elapsed_seconds": 28.16,
+                "cpu_seconds": 167.09,
+                "max_rss_kb": 146464,
+                "time_exit_code": 0,
+                "command": "meson compile -C build -j6",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:03:32Z",
+                "finished_at": "2026-12-23T08:04:00Z",
+                "repetition": 1,
+                "changed_file": null
+              },
+              {
+                "elapsed_seconds": 28.07,
+                "gnu_time_elapsed_seconds": 28.02,
+                "cpu_seconds": 166.27,
+                "max_rss_kb": 146420,
+                "time_exit_code": 0,
+                "command": "meson compile -C build -j6",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:04:15Z",
+                "finished_at": "2026-12-23T08:04:43Z",
+                "repetition": 2,
+                "changed_file": null
+              },
+              {
+                "elapsed_seconds": 28.023,
+                "gnu_time_elapsed_seconds": 28.01,
+                "cpu_seconds": 166.06,
+                "max_rss_kb": 146392,
+                "time_exit_code": 0,
+                "command": "meson compile -C build -j6",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:04:58Z",
+                "finished_at": "2026-12-23T08:05:26Z",
+                "repetition": 3,
+                "changed_file": null
+              }
+            ],
+            "no_change_build": [
+              {
+                "elapsed_seconds": 0.264,
+                "gnu_time_elapsed_seconds": 0.25,
+                "cpu_seconds": 0.24,
+                "max_rss_kb": 47012,
+                "time_exit_code": 0,
+                "command": "meson compile -C build -j6",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:04:00Z",
+                "finished_at": "2026-12-23T08:04:01Z",
+                "repetition": 1,
+                "changed_file": null
+              },
+              {
+                "elapsed_seconds": 0.314,
+                "gnu_time_elapsed_seconds": 0.26,
+                "cpu_seconds": 0.26,
+                "max_rss_kb": 46948,
+                "time_exit_code": 0,
+                "command": "meson compile -C build -j6",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:04:43Z",
+                "finished_at": "2026-12-23T08:04:44Z",
+                "repetition": 2,
+                "changed_file": null
+              },
+              {
+                "elapsed_seconds": 0.264,
+                "gnu_time_elapsed_seconds": 0.25,
+                "cpu_seconds": 0.24,
+                "max_rss_kb": 46848,
+                "time_exit_code": 0,
+                "command": "meson compile -C build -j6",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:05:26Z",
+                "finished_at": "2026-12-23T08:05:26Z",
+                "repetition": 3,
+                "changed_file": null
+              }
+            ],
+            "single_source_rebuild": [
+              {
+                "elapsed_seconds": 0.815,
+                "gnu_time_elapsed_seconds": 0.79,
+                "cpu_seconds": 1.28,
+                "max_rss_kb": 116088,
+                "time_exit_code": 0,
+                "command": "meson compile -C build -j6",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:04:01Z",
+                "finished_at": "2026-12-23T08:04:01Z",
+                "repetition": 1,
+                "changed_file": "libxmms/xentry.c"
+              },
+              {
+                "elapsed_seconds": 0.815,
+                "gnu_time_elapsed_seconds": 0.76,
+                "cpu_seconds": 1.24,
+                "max_rss_kb": 116948,
+                "time_exit_code": 0,
+                "command": "meson compile -C build -j6",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:04:44Z",
+                "finished_at": "2026-12-23T08:04:44Z",
+                "repetition": 2,
+                "changed_file": "libxmms/xentry.c"
+              },
+              {
+                "elapsed_seconds": 0.815,
+                "gnu_time_elapsed_seconds": 0.78,
+                "cpu_seconds": 1.28,
+                "max_rss_kb": 116392,
+                "time_exit_code": 0,
+                "command": "meson compile -C build -j6",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:05:26Z",
+                "finished_at": "2026-12-23T08:05:27Z",
+                "repetition": 3,
+                "changed_file": "libxmms/xentry.c"
+              }
+            ],
+            "single_plugin_rebuild": [
+              {
+                "elapsed_seconds": 0.815,
+                "gnu_time_elapsed_seconds": 0.78,
+                "cpu_seconds": 0.78,
+                "max_rss_kb": 120344,
+                "time_exit_code": 0,
+                "command": "meson compile -C build -j6",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:04:01Z",
+                "finished_at": "2026-12-23T08:04:02Z",
+                "repetition": 1,
+                "changed_file": "Input/wav/wav.c"
+              },
+              {
+                "elapsed_seconds": 0.815,
+                "gnu_time_elapsed_seconds": 0.76,
+                "cpu_seconds": 0.76,
+                "max_rss_kb": 121244,
+                "time_exit_code": 0,
+                "command": "meson compile -C build -j6",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:04:44Z",
+                "finished_at": "2026-12-23T08:04:45Z",
+                "repetition": 2,
+                "changed_file": "Input/wav/wav.c"
+              },
+              {
+                "elapsed_seconds": 0.815,
+                "gnu_time_elapsed_seconds": 0.77,
+                "cpu_seconds": 0.76,
+                "max_rss_kb": 121056,
+                "time_exit_code": 0,
+                "command": "meson compile -C build -j6",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:05:27Z",
+                "finished_at": "2026-12-23T08:05:28Z",
+                "repetition": 3,
+                "changed_file": "Input/wav/wav.c"
+              }
+            ],
+            "shared_header_rebuild": [
+              {
+                "elapsed_seconds": 9.134,
+                "gnu_time_elapsed_seconds": 9.08,
+                "cpu_seconds": 52.56,
+                "max_rss_kb": 133244,
+                "time_exit_code": 0,
+                "command": "meson compile -C build -j6",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:04:02Z",
+                "finished_at": "2026-12-23T08:04:11Z",
+                "repetition": 1,
+                "changed_file": "xmms/xmms.h"
+              },
+              {
+                "elapsed_seconds": 9.033,
+                "gnu_time_elapsed_seconds": 9.02,
+                "cpu_seconds": 52.12,
+                "max_rss_kb": 133312,
+                "time_exit_code": 0,
+                "command": "meson compile -C build -j6",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:04:45Z",
+                "finished_at": "2026-12-23T08:04:54Z",
+                "repetition": 2,
+                "changed_file": "xmms/xmms.h"
+              },
+              {
+                "elapsed_seconds": 9.032,
+                "gnu_time_elapsed_seconds": 9.0,
+                "cpu_seconds": 52.08,
+                "max_rss_kb": 133072,
+                "time_exit_code": 0,
+                "command": "meson compile -C build -j6",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:05:28Z",
+                "finished_at": "2026-12-23T08:05:37Z",
+                "repetition": 3,
+                "changed_file": "xmms/xmms.h"
+              }
+            ],
+            "focused_test_build": [
+              {
+                "elapsed_seconds": 0.465,
+                "gnu_time_elapsed_seconds": 0.41,
+                "cpu_seconds": 0.41,
+                "max_rss_kb": 48636,
+                "time_exit_code": 0,
+                "command": "meson compile -C build -j6 tests/test-xentry",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:04:11Z",
+                "finished_at": "2026-12-23T08:04:12Z",
+                "repetition": 1
+              },
+              {
+                "elapsed_seconds": 0.414,
+                "gnu_time_elapsed_seconds": 0.39,
+                "cpu_seconds": 0.39,
+                "max_rss_kb": 49028,
+                "time_exit_code": 0,
+                "command": "meson compile -C build -j6 tests/test-xentry",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:04:54Z",
+                "finished_at": "2026-12-23T08:04:55Z",
+                "repetition": 2
+              },
+              {
+                "elapsed_seconds": 0.414,
+                "gnu_time_elapsed_seconds": 0.37,
+                "cpu_seconds": 0.37,
+                "max_rss_kb": 48632,
+                "time_exit_code": 0,
+                "command": "meson compile -C build -j6 tests/test-xentry",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:05:37Z",
+                "finished_at": "2026-12-23T08:05:38Z",
+                "repetition": 3
+              }
+            ],
+            "focused_test_run": [
+              {
+                "elapsed_seconds": 0.032,
+                "gnu_time_elapsed_seconds": 0.01,
+                "cpu_seconds": 0.01,
+                "max_rss_kb": 24436,
+                "time_exit_code": 0,
+                "command": "./test-xentry",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:04:12Z",
+                "finished_at": "2026-12-23T08:04:12Z",
+                "repetition": 1
+              },
+              {
+                "elapsed_seconds": 0.032,
+                "gnu_time_elapsed_seconds": 0.01,
+                "cpu_seconds": 0.01,
+                "max_rss_kb": 24644,
+                "time_exit_code": 0,
+                "command": "./test-xentry",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:04:55Z",
+                "finished_at": "2026-12-23T08:04:55Z",
+                "repetition": 2
+              },
+              {
+                "elapsed_seconds": 0.032,
+                "gnu_time_elapsed_seconds": 0.01,
+                "cpu_seconds": 0.01,
+                "max_rss_kb": 24992,
+                "time_exit_code": 0,
+                "command": "./test-xentry",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:05:38Z",
+                "finished_at": "2026-12-23T08:05:38Z",
+                "repetition": 3
+              }
+            ]
+          }
+        },
+        "release": {
+          "setup_args": [
+            "--buildtype=release",
+            "--prefix=/usr/local",
+            "--libdir=lib"
+          ],
+          "configure": [
+            {
+              "elapsed_seconds": 3.119,
+              "gnu_time_elapsed_seconds": 3.09,
+              "cpu_seconds": 3.1,
+              "max_rss_kb": 60156,
+              "time_exit_code": 0,
+              "command": "meson setup build --wrap-mode=nodownload -Dgtk-mcp=disabled --buildtype=release --prefix=/usr/local --libdir=lib",
+              "exit_code": 0,
+              "started_at": "2026-12-23T08:05:38Z",
+              "finished_at": "2026-12-23T08:05:41Z",
+              "repetition": 1
+            },
+            {
+              "elapsed_seconds": 3.119,
+              "gnu_time_elapsed_seconds": 3.08,
+              "cpu_seconds": 3.1,
+              "max_rss_kb": 59840,
+              "time_exit_code": 0,
+              "command": "meson setup build --wrap-mode=nodownload -Dgtk-mcp=disabled --buildtype=release --prefix=/usr/local --libdir=lib",
+              "exit_code": 0,
+              "started_at": "2026-12-23T08:06:20Z",
+              "finished_at": "2026-12-23T08:06:23Z",
+              "repetition": 2
+            },
+            {
+              "elapsed_seconds": 3.119,
+              "gnu_time_elapsed_seconds": 3.08,
+              "cpu_seconds": 3.08,
+              "max_rss_kb": 60056,
+              "time_exit_code": 0,
+              "command": "meson setup build --wrap-mode=nodownload -Dgtk-mcp=disabled --buildtype=release --prefix=/usr/local --libdir=lib",
+              "exit_code": 0,
+              "started_at": "2026-12-23T08:07:01Z",
+              "finished_at": "2026-12-23T08:07:04Z",
+              "repetition": 3
+            }
+          ],
+          "scenarios": {
+            "clean_build": [
+              {
+                "elapsed_seconds": 27.625,
+                "gnu_time_elapsed_seconds": 27.57,
+                "cpu_seconds": 163.51,
+                "max_rss_kb": 148008,
+                "time_exit_code": 0,
+                "command": "meson compile -C build -j6",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:05:41Z",
+                "finished_at": "2026-12-23T08:06:09Z",
+                "repetition": 1,
+                "changed_file": null
+              },
+              {
+                "elapsed_seconds": 27.521,
+                "gnu_time_elapsed_seconds": 27.49,
+                "cpu_seconds": 163.03,
+                "max_rss_kb": 147252,
+                "time_exit_code": 0,
+                "command": "meson compile -C build -j6",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:06:23Z",
+                "finished_at": "2026-12-23T08:06:50Z",
+                "repetition": 2,
+                "changed_file": null
+              },
+              {
+                "elapsed_seconds": 27.573,
+                "gnu_time_elapsed_seconds": 27.52,
+                "cpu_seconds": 163.17,
+                "max_rss_kb": 147708,
+                "time_exit_code": 0,
+                "command": "meson compile -C build -j6",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:07:04Z",
+                "finished_at": "2026-12-23T08:07:32Z",
+                "repetition": 3,
+                "changed_file": null
+              }
+            ],
+            "no_change_build": [
+              {
+                "elapsed_seconds": 0.314,
+                "gnu_time_elapsed_seconds": 0.27,
+                "cpu_seconds": 0.26,
+                "max_rss_kb": 47012,
+                "time_exit_code": 0,
+                "command": "meson compile -C build -j6",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:06:09Z",
+                "finished_at": "2026-12-23T08:06:09Z",
+                "repetition": 1,
+                "changed_file": null
+              },
+              {
+                "elapsed_seconds": 0.264,
+                "gnu_time_elapsed_seconds": 0.25,
+                "cpu_seconds": 0.25,
+                "max_rss_kb": 47092,
+                "time_exit_code": 0,
+                "command": "meson compile -C build -j6",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:06:50Z",
+                "finished_at": "2026-12-23T08:06:50Z",
+                "repetition": 2,
+                "changed_file": null
+              },
+              {
+                "elapsed_seconds": 0.264,
+                "gnu_time_elapsed_seconds": 0.25,
+                "cpu_seconds": 0.24,
+                "max_rss_kb": 47116,
+                "time_exit_code": 0,
+                "command": "meson compile -C build -j6",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:07:32Z",
+                "finished_at": "2026-12-23T08:07:32Z",
+                "repetition": 3,
+                "changed_file": null
+              }
+            ],
+            "single_source_rebuild": [
+              {
+                "elapsed_seconds": 0.765,
+                "gnu_time_elapsed_seconds": 0.75,
+                "cpu_seconds": 1.2,
+                "max_rss_kb": 107024,
+                "time_exit_code": 0,
+                "command": "meson compile -C build -j6",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:06:09Z",
+                "finished_at": "2026-12-23T08:06:10Z",
+                "repetition": 1,
+                "changed_file": "libxmms/xentry.c"
+              },
+              {
+                "elapsed_seconds": 0.765,
+                "gnu_time_elapsed_seconds": 0.75,
+                "cpu_seconds": 1.2,
+                "max_rss_kb": 107196,
+                "time_exit_code": 0,
+                "command": "meson compile -C build -j6",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:06:51Z",
+                "finished_at": "2026-12-23T08:06:51Z",
+                "repetition": 2,
+                "changed_file": "libxmms/xentry.c"
+              },
+              {
+                "elapsed_seconds": 0.815,
+                "gnu_time_elapsed_seconds": 0.77,
+                "cpu_seconds": 1.24,
+                "max_rss_kb": 106536,
+                "time_exit_code": 0,
+                "command": "meson compile -C build -j6",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:07:32Z",
+                "finished_at": "2026-12-23T08:07:33Z",
+                "repetition": 3,
+                "changed_file": "libxmms/xentry.c"
+              }
+            ],
+            "single_plugin_rebuild": [
+              {
+                "elapsed_seconds": 0.765,
+                "gnu_time_elapsed_seconds": 0.71,
+                "cpu_seconds": 0.7,
+                "max_rss_kb": 110932,
+                "time_exit_code": 0,
+                "command": "meson compile -C build -j6",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:06:10Z",
+                "finished_at": "2026-12-23T08:06:10Z",
+                "repetition": 1,
+                "changed_file": "Input/wav/wav.c"
+              },
+              {
+                "elapsed_seconds": 0.765,
+                "gnu_time_elapsed_seconds": 0.74,
+                "cpu_seconds": 0.73,
+                "max_rss_kb": 110916,
+                "time_exit_code": 0,
+                "command": "meson compile -C build -j6",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:06:51Z",
+                "finished_at": "2026-12-23T08:06:52Z",
+                "repetition": 2,
+                "changed_file": "Input/wav/wav.c"
+              },
+              {
+                "elapsed_seconds": 0.765,
+                "gnu_time_elapsed_seconds": 0.72,
+                "cpu_seconds": 0.72,
+                "max_rss_kb": 111228,
+                "time_exit_code": 0,
+                "command": "meson compile -C build -j6",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:07:33Z",
+                "finished_at": "2026-12-23T08:07:34Z",
+                "repetition": 3,
+                "changed_file": "Input/wav/wav.c"
+              }
+            ],
+            "shared_header_rebuild": [
+              {
+                "elapsed_seconds": 8.432,
+                "gnu_time_elapsed_seconds": 8.41,
+                "cpu_seconds": 48.37,
+                "max_rss_kb": 122632,
+                "time_exit_code": 0,
+                "command": "meson compile -C build -j6",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:06:10Z",
+                "finished_at": "2026-12-23T08:06:19Z",
+                "repetition": 1,
+                "changed_file": "xmms/xmms.h"
+              },
+              {
+                "elapsed_seconds": 8.332,
+                "gnu_time_elapsed_seconds": 8.32,
+                "cpu_seconds": 47.94,
+                "max_rss_kb": 122184,
+                "time_exit_code": 0,
+                "command": "meson compile -C build -j6",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:06:52Z",
+                "finished_at": "2026-12-23T08:07:00Z",
+                "repetition": 2,
+                "changed_file": "xmms/xmms.h"
+              },
+              {
+                "elapsed_seconds": 8.38,
+                "gnu_time_elapsed_seconds": 8.33,
+                "cpu_seconds": 48.1,
+                "max_rss_kb": 122556,
+                "time_exit_code": 0,
+                "command": "meson compile -C build -j6",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:07:34Z",
+                "finished_at": "2026-12-23T08:07:42Z",
+                "repetition": 3,
+                "changed_file": "xmms/xmms.h"
+              }
+            ],
+            "focused_test_build": [
+              {
+                "elapsed_seconds": 0.414,
+                "gnu_time_elapsed_seconds": 0.37,
+                "cpu_seconds": 0.36,
+                "max_rss_kb": 49156,
+                "time_exit_code": 0,
+                "command": "meson compile -C build -j6 tests/test-xentry",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:06:19Z",
+                "finished_at": "2026-12-23T08:06:19Z",
+                "repetition": 1
+              },
+              {
+                "elapsed_seconds": 0.414,
+                "gnu_time_elapsed_seconds": 0.41,
+                "cpu_seconds": 0.4,
+                "max_rss_kb": 48928,
+                "time_exit_code": 0,
+                "command": "meson compile -C build -j6 tests/test-xentry",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:07:00Z",
+                "finished_at": "2026-12-23T08:07:01Z",
+                "repetition": 2
+              },
+              {
+                "elapsed_seconds": 0.415,
+                "gnu_time_elapsed_seconds": 0.37,
+                "cpu_seconds": 0.37,
+                "max_rss_kb": 49148,
+                "time_exit_code": 0,
+                "command": "meson compile -C build -j6 tests/test-xentry",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:07:42Z",
+                "finished_at": "2026-12-23T08:07:42Z",
+                "repetition": 3
+              }
+            ],
+            "focused_test_run": [
+              {
+                "elapsed_seconds": 0.032,
+                "gnu_time_elapsed_seconds": 0.01,
+                "cpu_seconds": 0.0,
+                "max_rss_kb": 24168,
+                "time_exit_code": 0,
+                "command": "./test-xentry",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:06:19Z",
+                "finished_at": "2026-12-23T08:06:19Z",
+                "repetition": 1
+              },
+              {
+                "elapsed_seconds": 0.032,
+                "gnu_time_elapsed_seconds": 0.01,
+                "cpu_seconds": 0.01,
+                "max_rss_kb": 24544,
+                "time_exit_code": 0,
+                "command": "./test-xentry",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:07:01Z",
+                "finished_at": "2026-12-23T08:07:01Z",
+                "repetition": 2
+              },
+              {
+                "elapsed_seconds": 0.032,
+                "gnu_time_elapsed_seconds": 0.01,
+                "cpu_seconds": 0.0,
+                "max_rss_kb": 25104,
+                "time_exit_code": 0,
+                "command": "./test-xentry",
+                "exit_code": 0,
+                "started_at": "2026-12-23T08:07:42Z",
+                "finished_at": "2026-12-23T08:07:43Z",
+                "repetition": 3
+              }
+            ]
+          }
+        }
+      },
+      "ccache": {
+        "status": "measured",
+        "ccache_bin": "/tmp/opencode/bin/ccache",
+        "ccache_version": "ccache version 4.13.6",
+        "configure": {
+          "elapsed_seconds": 3.319,
+          "gnu_time_elapsed_seconds": 3.3,
+          "cpu_seconds": 3.31,
+          "max_rss_kb": 59964,
+          "time_exit_code": 0,
+          "command": "meson setup build --wrap-mode=nodownload -Dgtk-mcp=disabled --buildtype=debugoptimized --prefix=/usr/local --libdir=lib",
+          "exit_code": 0,
+          "started_at": "2026-12-23T08:07:43Z",
+          "finished_at": "2026-12-23T08:07:46Z"
+        },
+        "clean": {
+          "elapsed_seconds": 0.464,
+          "gnu_time_elapsed_seconds": 0.41,
+          "cpu_seconds": 0.4,
+          "max_rss_kb": 46952,
+          "time_exit_code": 0,
+          "command": "meson compile -C build --clean",
+          "exit_code": 0,
+          "started_at": "2026-12-23T08:08:29Z",
+          "finished_at": "2026-12-23T08:08:29Z"
+        },
+        "cold": {
+          "elapsed_seconds": 42.605,
+          "gnu_time_elapsed_seconds": 42.56,
+          "cpu_seconds": 252.94,
+          "max_rss_kb": 146288,
+          "time_exit_code": 0,
+          "command": "meson compile -C build -j6",
+          "exit_code": 0,
+          "started_at": "2026-12-23T08:07:46Z",
+          "finished_at": "2026-12-23T08:08:29Z"
+        },
+        "warm": {
+          "elapsed_seconds": 3.52,
+          "gnu_time_elapsed_seconds": 3.47,
+          "cpu_seconds": 18.69,
+          "max_rss_kb": 50072,
+          "time_exit_code": 0,
+          "command": "meson compile -C build -j6",
+          "exit_code": 0,
+          "started_at": "2026-12-23T08:08:29Z",
+          "finished_at": "2026-12-23T08:08:33Z"
+        },
+        "cold_stats_delta": {
+          "cache_miss": 457,
+          "cache_size_kibibyte": 24304,
+          "called_for_link": 129,
+          "direct_cache_miss": 538,
+          "files_in_cache": 987,
+          "local_storage_hit": 81,
+          "local_storage_miss": 457,
+          "local_storage_read_hit": 81,
+          "local_storage_read_miss": 995,
+          "local_storage_write": 995,
+          "no_input_file": 1,
+          "preprocessed_cache_hit": 81,
+          "preprocessed_cache_miss": 457,
+          "stats_updated_timestamp": 43
+        },
+        "warm_stats_delta": {
+          "called_for_link": 129,
+          "direct_cache_hit": 538,
+          "local_storage_hit": 538,
+          "local_storage_read_hit": 1076,
+          "no_input_file": 1,
+          "stats_updated_timestamp": 4
+        },
+        "ccache_dir_size_kib": 26552
+      },
+      "worktrees": {
+        "status": "measured",
+        "configure": [
+          {
+            "name": "wt1",
+            "profile_id": "205970181f82e1a8",
+            "elapsed_seconds": 3.219,
+            "cpu_seconds": 3.2,
+            "max_rss_kb": 59944,
+            "exit_code": 0
+          },
+          {
+            "name": "wt2",
+            "profile_id": "7e2c737ed13b98b9",
+            "elapsed_seconds": 3.269,
+            "cpu_seconds": 3.23,
+            "max_rss_kb": 59852,
+            "exit_code": 0
+          },
+          {
+            "name": "wt3",
+            "profile_id": "d646d86f555e0245",
+            "elapsed_seconds": 3.269,
+            "cpu_seconds": 3.26,
+            "max_rss_kb": 59756,
+            "exit_code": 0
+          }
+        ],
+        "cold": [
+          {
+            "elapsed_seconds": 70.22,
+            "gnu_time_elapsed_seconds": 70.21,
+            "cpu_seconds": 140.62,
+            "max_rss_kb": 131732,
+            "time_exit_code": 0,
+            "command": "just build debug",
+            "exit_code": 0,
+            "started_at": "2026-12-23T08:08:44Z",
+            "finished_at": "2026-12-23T08:09:54Z",
+            "worktree": "wt1",
+            "profile_id": "205970181f82e1a8",
+            "scheduler_owner": "just-build:205970181f82e1a8:debug",
+            "queue_wait_seconds": 47
+          },
+          {
+            "elapsed_seconds": 46.733,
+            "gnu_time_elapsed_seconds": 46.72,
+            "cpu_seconds": 139.54,
+            "max_rss_kb": 131772,
+            "time_exit_code": 0,
+            "command": "just build debug",
+            "exit_code": 0,
+            "started_at": "2026-12-23T08:08:44Z",
+            "finished_at": "2026-12-23T08:09:54Z",
+            "worktree": "wt2",
+            "profile_id": "7e2c737ed13b98b9",
+            "scheduler_owner": "just-build:7e2c737ed13b98b9:debug",
+            "queue_wait_seconds": 23
+          },
+          {
+            "elapsed_seconds": 23.315,
+            "gnu_time_elapsed_seconds": 23.3,
+            "cpu_seconds": 137.23,
+            "max_rss_kb": 131760,
+            "time_exit_code": 0,
+            "command": "just build debug",
+            "exit_code": 0,
+            "started_at": "2026-12-23T08:08:44Z",
+            "finished_at": "2026-12-23T08:09:54Z",
+            "worktree": "wt3",
+            "profile_id": "d646d86f555e0245",
+            "scheduler_owner": "just-build:d646d86f555e0245:debug",
+            "queue_wait_seconds": 0
+          }
+        ],
+        "warm": [
+          {
+            "elapsed_seconds": 0.904,
+            "gnu_time_elapsed_seconds": 0.89,
+            "cpu_seconds": 1.34,
+            "max_rss_kb": 111736,
+            "time_exit_code": 0,
+            "command": "just build debug",
+            "exit_code": 0,
+            "started_at": "2026-12-23T08:09:54Z",
+            "finished_at": "2026-12-23T08:09:56Z",
+            "worktree": "wt1",
+            "profile_id": "205970181f82e1a8",
+            "scheduler_owner": "just-build:205970181f82e1a8:debug",
+            "queue_wait_seconds": 0
+          },
+          {
+            "elapsed_seconds": 1.707,
+            "gnu_time_elapsed_seconds": 1.7,
+            "cpu_seconds": 1.33,
+            "max_rss_kb": 111532,
+            "time_exit_code": 0,
+            "command": "just build debug",
+            "exit_code": 0,
+            "started_at": "2026-12-23T08:09:54Z",
+            "finished_at": "2026-12-23T08:09:56Z",
+            "worktree": "wt2",
+            "profile_id": "7e2c737ed13b98b9",
+            "scheduler_owner": "just-build:7e2c737ed13b98b9:debug",
+            "queue_wait_seconds": 1
+          },
+          {
+            "elapsed_seconds": 2.549,
+            "gnu_time_elapsed_seconds": 2.53,
+            "cpu_seconds": 1.35,
+            "max_rss_kb": 111120,
+            "time_exit_code": 0,
+            "command": "just build debug",
+            "exit_code": 0,
+            "started_at": "2026-12-23T08:09:54Z",
+            "finished_at": "2026-12-23T08:09:56Z",
+            "worktree": "wt3",
+            "profile_id": "d646d86f555e0245",
+            "scheduler_owner": "just-build:d646d86f555e0245:debug",
+            "queue_wait_seconds": 2
+          }
+        ]
+      }
+    },
+    "autotools_recheck": {
+      "source": "build/bench-build/results.json from just bench-build on af3d928",
+      "rows": [
+        {
+          "metric": "configure",
+          "baseline_seconds": 20.5,
+          "current_seconds": 19.147,
+          "ratio": 0.934
+        },
+        {
+          "metric": "clean_build",
+          "baseline_seconds": 36.254,
+          "current_seconds": 33.725,
+          "ratio": 0.93
+        },
+        {
+          "metric": "no_change_build",
+          "baseline_seconds": 1.366,
+          "current_seconds": 1.316,
+          "ratio": 0.963
+        },
+        {
+          "metric": "single_source_rebuild",
+          "baseline_seconds": 4.923,
+          "current_seconds": 5.021,
+          "ratio": 1.02
+        },
+        {
+          "metric": "single_plugin_rebuild",
+          "baseline_seconds": 2.218,
+          "current_seconds": 2.016,
+          "ratio": 0.909
+        },
+        {
+          "metric": "shared_header_rebuild",
+          "baseline_seconds": 8.384,
+          "current_seconds": 7.778,
+          "ratio": 0.928
+        },
+        {
+          "metric": "focused_test_build",
+          "baseline_seconds": 0.715,
+          "current_seconds": 0.715,
+          "ratio": 1.0
+        },
+        {
+          "metric": "focused_test_run",
+          "baseline_seconds": 0.032,
+          "current_seconds": 0.032,
+          "ratio": 1.0
+        }
+      ]
+    }
+  }
+}
