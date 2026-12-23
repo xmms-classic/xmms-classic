@@ -33,7 +33,12 @@
         "/aac/alac",
         "/aac/output-error",
         "/aac/cancel",
+        "/aac/eof-with-stuck-output",
+        "/aac/drain-311ms-500ms-buffer",
         "/aac/mp4",
+        "/aac/mp4-trailing-data",
+        "/aac/mp4-broken-optional-tag",
+        "/aac/mp4-damaged-required",
         "/aac/adts",
         "/aac/reject/malformed",
         "/aac/reject/video",
@@ -41,8 +46,7 @@
         "/aac/reject/codec",
         "/aac/reject/container",
         "/aac/reject/multichannel",
-        "/aac/reject/multichannel-adts",
-        "/aac/eof-with-stuck-output"
+        "/aac/reject/multichannel-adts"
       ]
     },
     "test-abi-compat": {
@@ -124,6 +128,28 @@
         "/audio-artwork/provider",
         "/audio-artwork/limits",
         "/audio-artwork/unavailable"
+      ]
+    },
+    "test-audio-fixtures": {
+      "suites": [
+        "audio",
+        "unit"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "test-audio-fixtures: SKIP (FFmpeg unavailable)",
+          "absent_artifacts": [
+            "Input/libinput-ffmpeg.a"
+          ]
+        }
+      ],
+      "required_cases": [
+        "/audio-fixtures/pcm-shape",
+        "/audio-fixtures/clean-formats",
+        "/audio-fixtures/edits",
+        "/audio-fixtures/unsupported",
+        "/audio-fixtures/temp-cleanup"
       ]
     },
     "test-audio-output": {
@@ -222,18 +248,18 @@
         "/blur-scope/frames"
       ]
     },
-    "test-c-lint": {
-      "suites": [
-        "portability",
-        "unit"
-      ],
-      "policy": "required"
-    },
     "test-build-parity": {
       "suites": [
         "integration",
         "packaging",
         "portability"
+      ],
+      "policy": "required"
+    },
+    "test-c-lint": {
+      "suites": [
+        "portability",
+        "unit"
       ],
       "policy": "required"
     },
@@ -629,9 +655,50 @@
         "/ffaudio/bounded",
         "/ffaudio/output-error",
         "/ffaudio/cancel",
-        "/ffaudio/reject",
+        "/ffaudio/drain-311ms-500ms-buffer",
+        "/ffaudio/trailing-data",
+        "/ffaudio/broken-optional-tag",
+        "/ffaudio/damaged-required",
         "/ffaudio/stuck-output-eof",
-        "/ffaudio/drain-controls"
+        "/ffaudio/drain-controls",
+        "/ffaudio/reject"
+      ]
+    },
+    "test-ffmpeg-decoder": {
+      "suites": [
+        "audio",
+        "unit"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "test-ffmpeg-decoder: SKIP (FFmpeg unavailable)",
+          "absent_artifacts": [
+            "Input/libinput-ffmpeg.a"
+          ]
+        }
+      ],
+      "required_cases": [
+        "/ffmpeg/decoder/pcm",
+        "/ffmpeg/decoder/cancel"
+      ]
+    },
+    "test-ffmpeg-probe": {
+      "suites": [
+        "audio",
+        "unit"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "test-ffmpeg-probe: SKIP (AAC policy unavailable)",
+          "absent_artifacts": [
+            "Input/libaac-policy.a"
+          ]
+        }
+      ],
+      "required_cases": [
+        "/ffmpeg/probe/policy"
       ]
     },
     "test-file-length-guard": {
@@ -756,43 +823,6 @@
         "portability"
       ],
       "policy": "required"
-    },
-    "test-ffmpeg-decoder": {
-      "suites": [
-        "audio",
-        "unit"
-      ],
-      "policy": "optional",
-      "skip_policies": [
-        {
-          "reason": "test-ffmpeg-decoder: SKIP (FFmpeg unavailable)",
-          "absent_artifacts": [
-            "Input/libinput-ffmpeg.a"
-          ]
-        }
-      ],
-      "required_cases": [
-        "/ffmpeg/decoder/pcm",
-        "/ffmpeg/decoder/cancel"
-      ]
-    },
-    "test-ffmpeg-probe": {
-      "suites": [
-        "audio",
-        "unit"
-      ],
-      "policy": "optional",
-      "skip_policies": [
-        {
-          "reason": "test-ffmpeg-probe: SKIP (AAC policy unavailable)",
-          "absent_artifacts": [
-            "Input/libaac-policy.a"
-          ]
-        }
-      ],
-      "required_cases": [
-        "/ffmpeg/probe/policy"
-      ]
     },
     "test-input-plugin": {
       "suites": [
@@ -1326,6 +1356,13 @@
     "test-release-tools": {
       "suites": [
         "packaging"
+      ],
+      "policy": "required"
+    },
+    "test-runner-temp": {
+      "suites": [
+        "portability",
+        "unit"
       ],
       "policy": "required"
     },

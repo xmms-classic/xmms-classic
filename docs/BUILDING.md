@@ -22,6 +22,11 @@ sudo apt install build-essential meson ninja-build pkg-config gettext \
   libvorbis-dev libmikmod-dev libgl-dev xfonts-base
 ```
 
+FFmpeg, AAC and ffaudio tests also need the `ffmpeg` CLI; CI installs it with
+`libavformat-dev`, `libavcodec-dev`, `libavutil-dev` and
+`libswresample-dev`. Tests generate their own short PCM fixtures at runtime;
+no binary fixtures are checked in.
+
 ## Just workflows
 
 `just` is optional but is the shared developer entry point:

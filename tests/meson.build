@@ -2,6 +2,7 @@
 
 test_runner = find_program('meson/run-test.sh')
 sh = find_program('sh')
+ffmpeg_cli = find_program('ffmpeg', required: have_ffmpeg)
 
 source_root = meson.project_source_root()
 build_root = meson.project_build_root()
@@ -1887,6 +1888,16 @@ exe = executable(
   install: false,
 )
 test(
+  'test-runner-temp',
+  test_runner,
+  args: ['--', 'sh', tests_source_dir / 'test-runner-temp.sh'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['unit', 'portability'],
+  timeout: test_timeout,
+)
+
+test(
   'test-pluginenum', test_runner,
   args: ['--', tests_build_dir / 'test-pluginenum'],
   env: test_env, workdir: tests_build_dir, suite: ['plugins', 'unit', 'integration'],
@@ -1989,34 +2000,94 @@ else
   )
 endif
 
+audio_fixture_sources = files(
+  'audio-fixture.c',
+  'audio-fixture-encode.c',
+  'audio-fixture-decode.c',
+  'audio-fixture-edit.c',
+  'audio-fixture-apply.c',
+)
+
 if have_aac
-  exe = executable('test-aac', files('test-aac.c', 'input-harness.c'),
-    include_directories: test_include_dirs, dependencies: common_deps + dl_deps,
-    link_with: libxmms, export_dynamic: true,
-    c_args: test_common_c_args + ['-DAAC_MODULE="' + aac_plugin.full_path() + '"'],
-    install: false)
-  test('test-aac', test_runner, args: ['--', tests_build_dir / 'test-aac'],
-    env: test_env, workdir: tests_build_dir, suite: ['audio', 'integration'],
-    depends: [exe, aac_stage], timeout: test_timeout)
+  exe = executable(
+    'test-aac',
+    files(
+      'test-aac.c',
+      'test-aac-edits.c',
+      'test-aac-fixture.c',
+      'input-harness.c',
+      'playback-capture.c',
+    ) + audio_fixture_sources,
+    include_directories: test_include_dirs,
+    dependencies: common_deps + dl_deps + m_deps,
+    link_with: libxmms,
+    export_dynamic: true,
+    c_args: test_common_c_args + [
+      '-DAAC_MODULE="' + aac_plugin.full_path() + '"',
+    ],
+    install: false,
+  )
+  test(
+    'test-aac',
+    test_runner,
+    args: ['--', tests_build_dir / 'test-aac'],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: ['audio', 'integration'],
+    depends: [exe, aac_stage],
+    timeout: test_timeout,
+  )
 else
-  test('test-aac', test_runner, args: ['--skip', 'test-aac: SKIP (AAC plugin omitted)'],
-    env: test_env, workdir: tests_build_dir, suite: ['audio', 'integration'],
-    timeout: test_timeout)
+  test(
+    'test-aac',
+    test_runner,
+    args: ['--skip', 'test-aac: SKIP (AAC plugin omitted)'],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: ['audio', 'integration'],
+    timeout: test_timeout,
+  )
 endif
 
 if have_ffaudio
-  exe = executable('test-ffaudio', files('test-ffaudio.c', 'input-harness.c'),
-    include_directories: test_include_dirs, dependencies: common_deps + dl_deps,
-    link_with: libxmms, export_dynamic: true,
-    c_args: test_common_c_args + ['-DFFAUDIO_MODULE="' + ffaudio_plugin.full_path() + '"'],
-    install: false)
-  test('test-ffaudio', test_runner, args: ['--', tests_build_dir / 'test-ffaudio'],
-    env: test_env, workdir: tests_build_dir, suite: ['audio', 'integration'],
-    depends: [exe, ffaudio_stage], timeout: test_timeout)
+  exe = executable(
+    'test-ffaudio',
+    files(
+      'test-ffaudio.c',
+      'test-ffaudio-edits.c',
+      'test-ffaudio-fixture.c',
+      'input-harness.c',
+      'playback-capture.c',
+    ) + audio_fixture_sources,
+    include_directories: test_include_dirs,
+    dependencies: common_deps + dl_deps + m_deps,
+    link_with: libxmms,
+    export_dynamic: true,
+    c_args: test_common_c_args + [
+      '-DFFAUDIO_MODULE="' + ffaudio_plugin.full_path() + '"',
+    ],
+    install: false,
+  )
+  test(
+    'test-ffaudio',
+    test_runner,
+    args: ['--', tests_build_dir / 'test-ffaudio'],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: ['audio', 'integration'],
+    depends: [exe, ffaudio_stage],
+    timeout: test_timeout,
+  )
 else
-  test('test-ffaudio', test_runner, args: ['--skip', 'test-ffaudio: SKIP (ffaudio plugin omitted)'],
-    env: test_env, workdir: tests_build_dir, suite: ['audio', 'integration'],
-    timeout: test_timeout)
+  test(
+    'test-ffaudio',
+    test_runner,
+    args: ['--skip', 'test-ffaudio: SKIP (ffaudio plugin omitted)'],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: ['audio', 'integration'],
+    timeout: test_timeout,
+  )
 endif
 
 audio_output_c_args = test_common_c_args + [
@@ -2057,6 +2128,37 @@ test(
   ),
   timeout: test_timeout,
 )
+if have_ffmpeg
+  exe = executable(
+    'test-audio-fixtures',
+    files('test-audio-fixtures.c') + audio_fixture_sources,
+    include_directories: test_include_dirs,
+    dependencies: common_deps + m_deps,
+    c_args: test_common_c_args,
+    install: false,
+  )
+  test(
+    'test-audio-fixtures',
+    test_runner,
+    args: ['--', tests_build_dir / 'test-audio-fixtures'],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: ['audio', 'unit'],
+    depends: [exe],
+    timeout: test_timeout,
+  )
+else
+  test(
+    'test-audio-fixtures',
+    test_runner,
+    args: ['--skip', 'test-audio-fixtures: SKIP (FFmpeg unavailable)'],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: ['audio', 'unit'],
+    timeout: test_timeout,
+  )
+endif
+
 
 if have_aac
   exe = executable('test-codec-file-info', files('test-codec-file-info.c', 'input-harness.c'),

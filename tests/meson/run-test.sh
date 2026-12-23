@@ -74,6 +74,7 @@ fi
 
 xvfb_pid=
 tmpdir=
+runner_tmp=
 lock_held=0
 lock_file="/tmp/xmms-classic-xvfb-$(id -u).lock"
 
@@ -94,6 +95,9 @@ cleanup()
 	fi
 	if [ -n "$tmpdir" ]; then
 		rm -rf "$tmpdir"
+	fi
+	if [ -n "$runner_tmp" ]; then
+		rm -rf "$runner_tmp"
 	fi
 	release_lock
 }
@@ -194,6 +198,9 @@ if [ "$xvfb" -eq 1 ]; then
 	fi
 fi
 
+runner_tmp=$(mktemp -d "${TMPDIR:-/tmp}/xmms-test.XXXXXX") || exit 1
+TMPDIR=$runner_tmp
+export TMPDIR
 "$@"
 status=$?
 exit "$status"
