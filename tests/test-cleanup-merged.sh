@@ -69,9 +69,13 @@ require_text docs/parallel-development.md 'integration/xmms-classic-' \
 	'documents integration-branch batches in parallel-development.md'
 require_text docs/parallel-development.md 'bd dolt pull' \
 	'documents parent-owned Beads mutations in parallel-development.md'
-require_text .agents/skills/implement-spec/SKILL.md \
-	'tools/cleanup-merged-worktree.py' \
-	'documents the cleanup helper in the implement-spec skill'
+if [ -f "$srcdir/.agents/skills/implement-spec/SKILL.md" ]; then
+	require_text .agents/skills/implement-spec/SKILL.md \
+		'tools/cleanup-merged-worktree.py' \
+		'documents the cleanup helper in the implement-spec skill'
+else
+	ok "documents the cleanup helper in the implement-spec skill (skipped: .agents not shipped)"
+fi
 
 if ! command -v git >/dev/null 2>&1 ||
 	! command -v python3 >/dev/null 2>&1; then
