@@ -165,3 +165,99 @@ void input_harness_close(void)
 	audio = NULL;
 	alarm(0);
 }
+
+static GtkWidget *find_widget(GtkWidget *root, const char *name)
+{
+	GtkWidget *child, *found;
+
+	if (g_strcmp0(gtk_widget_get_name(root), name) == 0)
+		return root;
+	for (child = gtk_widget_get_first_child(root); child;
+	     child = gtk_widget_get_next_sibling(child))
+	{
+		found = find_widget(child, name);
+		if (found)
+			return found;
+	}
+	return NULL;
+}
+
+static GtkWidget *find_file_info(void)
+{
+	GList *windows = gtk_window_list_toplevels();
+	GList *node;
+	GtkWidget *dialog = NULL;
+
+	for (node = windows; node; node = node->next)
+	{
+		if (g_strcmp0(gtk_widget_get_name(GTK_WIDGET(node->data)),
+			      "file-info") == 0)
+		{
+			dialog = GTK_WIDGET(node->data);
+			break;
+		}
+	}
+	g_list_free(windows);
+	return dialog;
+}
+
+/* File Info runs on the thread that invokes the plugin callback, so tests
+ * call these on the thread that ran gtk_init(). The dialog stays alive until
+ * input_harness_close_file_info(). */
+GtkWidget *input_harness_file_info(const char *path)
+{
+	g_assert_nonnull(plugin);
+	g_assert_nonnull(plugin->file_info_box);
+	plugin->file_info_box((char *)path);
+	GtkWidget *dialog = find_file_info();
+
+	g_assert_nonnull(dialog);
+	return dialog;
+}
+
+const gchar *input_harness_info_field(GtkWidget *dialog, const char *field)
+{
+	g_autofree gchar *name = g_strdup_printf("file-info-%s", field);
+	GtkWidget *value = find_widget(dialog, name);
+
+	g_assert_nonnull(value);
+	g_assert_true(GTK_IS_LABEL(value));
+	return gtk_label_get_text(GTK_LABEL(value));
+}
+
+static gboolean inspect_dialog(GtkWidget *widget, int *buttons)
+{
+	GtkWidget *child;
+
+	if (GTK_IS_EDITABLE(widget) || GTK_IS_TEXT(widget) ||
+	    GTK_IS_CHECK_BUTTON(widget) || GTK_IS_SWITCH(widget) ||
+	    GTK_IS_DROP_DOWN(widget) || GTK_IS_SCALE(widget))
+		return FALSE;
+	if (GTK_IS_BUTTON(widget))
+	{
+		(*buttons)++;
+		if (g_strcmp0(gtk_widget_get_name(widget),
+			      "file-info-close") != 0)
+			return FALSE;
+	}
+	for (child = gtk_widget_get_first_child(widget); child;
+	     child = gtk_widget_get_next_sibling(child))
+	{
+		if (!inspect_dialog(child, buttons))
+			return FALSE;
+	}
+	return TRUE;
+}
+
+gboolean input_harness_info_readonly(GtkWidget *dialog)
+{
+	int buttons = 0;
+
+	return inspect_dialog(dialog, &buttons) && buttons == 1;
+}
+
+void input_harness_close_file_info(GtkWidget *dialog)
+{
+	gtk_window_destroy(GTK_WINDOW(dialog));
+	g_assert_null(find_file_info());
+}

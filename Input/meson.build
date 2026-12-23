@@ -61,7 +61,7 @@ if have_ffmpeg
       include_directories: input_include_dirs, pic: true, install: false,
     )
     aac_plugin = shared_module(
-      'aac', files('aac/plugin.c'),
+      'aac', files('aac/plugin.c', 'file-info.c'),
       include_directories: input_include_dirs,
       dependencies: [gtk_dep, ffmpeg_input_dep],
       link_with: [aac_policy, libxmms],
