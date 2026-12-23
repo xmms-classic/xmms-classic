@@ -16,7 +16,7 @@ and dependency rules, start with [docs/ARCHITECTURE.md](../ARCHITECTURE.md).
 | [Vis client ABI](vis-client-abi.md) | `xmms-vis` host, frame polling, thin ABI, vis host plugin layout and assets |
 | [Vis host plugin developer guide](../vis-host-plugins.md) | Building, rendering, packaging, and testing a vis host plugin with the OpenGL Spectrum and Santa DJ examples |
 | [Playlist and streaming](playlist-and-streaming.md) | Get-info thread, lazy metadata, HTTP/Icecast inside Input plugins |
-| [Build and test](build-and-test.md) | Autotools layout, `make check`, packaging, CI |
+| [Build and test](build-and-test.md) | Meson layout, `meson test`/`just test`, packaging, CI |
 | [Skins](skins.md) | Hard requirements for WinAmp 2 / XMMS skin files (artists + developers) |
 
 Diagrams use [Mermaid](https://mermaid.js.org/) and render on GitHub and most
@@ -35,7 +35,7 @@ Visualization/        Vis plugins    (PCM / spectrum renderers)
 vis/                  Vis client host runtime and vis host plugin sources (vis/plugins/<name>)
 General/              General plugins (IR, joystick, song change; not on PCM path)
 wmxmms/               Dockapp client (libxmms remote API)
-tests/                Regression suite (make check)
+tests/                Regression suite (meson test / just test)
 packaging/ tools/     Debian packaging and release helpers
 ```
 

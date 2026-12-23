@@ -15,12 +15,6 @@ trap 'rm -rf "$tmpdir"' EXIT HUP INT TERM
 spaced_baseline="$tmpdir/expected inventory üñïçødé.json"
 cp "$baseline" "$spaced_baseline"
 
-if [ -f "$top_builddir/meson-info/intro-tests.json" ]; then
-	python3 "$top_srcdir/tools/check-test-inventory.py" \
-		--baseline "$spaced_baseline" \
-		--meson-build-dir "$top_builddir"
-else
-	python3 "$top_srcdir/tools/check-test-inventory.py" \
-		--baseline "$spaced_baseline" \
-		--autotools-makefile "$top_srcdir/tests/Makefile"
-fi
+python3 "$top_srcdir/tools/check-test-inventory.py" \
+	--baseline "$spaced_baseline" \
+	--meson-build-dir "$top_builddir"

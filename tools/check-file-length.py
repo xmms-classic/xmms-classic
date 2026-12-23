@@ -90,8 +90,8 @@ def working_tree_code_paths():
         return [p for p in out.decode('latin-1').split('\x00') if p]
     paths = []
     for root, dirs, files in os.walk('.'):
-        # distcheck builds in _build/; its generated config.h is not source.
-        dirs[:] = [d for d in dirs if d not in ('.git', '_build')]
+        # generated Meson/archive build directories are not source.
+        dirs[:] = [d for d in dirs if d not in ('.git', '_build', 'build', 'dist')]
         for name in files:
             rel = os.path.relpath(os.path.join(root, name), '.')
             if rel in GENERATED_CODE_PATHS:

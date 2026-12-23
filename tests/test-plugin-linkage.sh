@@ -2,12 +2,7 @@
 set -eu
 
 top_builddir=${1:-..}
-plugin=$top_builddir/Input/mpg123/.libs/libmpg123.so
-if test ! -f "$plugin" && test -f "$top_builddir/Input/libmpg123.so"; then
-	plugin=$top_builddir/Input/libmpg123.so
-elif test ! -f "$plugin" && test -f "$top_builddir/plugins/Input/libmpg123.so"; then
-	plugin=$top_builddir/plugins/Input/libmpg123.so
-fi
+plugin=$top_builddir/plugins/Input/libmpg123.so
 failures=0
 
 ok()
@@ -57,15 +52,9 @@ check_no_ffmpeg()
 }
 
 host=
-for candidate in \
-	"$top_builddir/xmms/.libs/xmms-classic" \
-	"$top_builddir/xmms/xmms-classic"
-do
-	if test -f "$candidate"; then
-		host=$candidate
-		break
-	fi
-done
+if test -f "$top_builddir/xmms/xmms-classic"; then
+	host=$top_builddir/xmms/xmms-classic
+fi
 if test -n "$host"; then
 	check_no_ffmpeg "$host" "player host"
 else
@@ -74,9 +63,6 @@ fi
 
 coverviewerxp=
 for candidate in \
-	"$top_builddir/General/coverviewerxp/.libs/libcoverviewerxp.so" \
-	"$top_builddir/General/coverviewerxp/libcoverviewerxp.so" \
-	"$top_builddir/General/libcoverviewerxp.so" \
 	"$top_builddir/plugins/General/libcoverviewerxp.so" \
 	"$top_builddir/plugins/Plugins/libcoverviewerxp.so"
 do

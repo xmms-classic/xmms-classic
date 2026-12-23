@@ -47,7 +47,7 @@ body:
     id: configuration
     attributes:
       label: Configure command and plugin setup
-      description: Include configure flags and relevant input/output plugins.
+      description: Include Meson build options and relevant input/output plugins.
   - type: textarea
     id: logs
     attributes:

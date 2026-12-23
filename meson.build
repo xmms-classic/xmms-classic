@@ -1,10 +1,7 @@
-# Meson definition for XMMS Classic (build migration: docs/BUILD-MIGRATION.md,
-# ADR 0011). Autotools stays authoritative until cutover; every component that
-# lands here keeps its Automake definition. Out-of-tree: generated headers and
-# artifacts live under build/<profile>/, never in the source tree.
+# Meson definition for XMMS Classic (ADR 0011). Out-of-tree: generated
+# headers and artifacts live under build/<profile>/, never in the source tree.
 #   meson setup build/debug
 #   meson setup build/release --buildtype=release
-# No compile targets yet; components port in phase 2 (xmms-classic-9bj.3.*).
 # Feature probes report three distinct negative states: absent (auto probe
 # found nothing), disabled (explicit option), unsupported (prerequisite off,
 # e.g. EGL without OpenGL). Enabled + missing fails setup.
@@ -33,7 +30,7 @@ if host_machine.system() != 'linux'
 endif
 
 # AC_GNU_SOURCE: expose GNU and POSIX extensions in system headers before
-# any system include, matching the Autotools-generated config.h.
+# any system include, before generated headers.
 if host_machine.system() == 'linux' or host_machine.system() == 'gnu'
   add_project_arguments('-D_GNU_SOURCE', language: 'c')
 endif
@@ -70,15 +67,14 @@ add_project_arguments(legacy_warning_args, language: 'c')
 # xmms/i18n.h is generated into the build tree (subdir('xmms')), but
 # headers under source xmms/ include it by bare name (util_menu.h ->
 # "i18n.h"). The directory of the including file only resolves that in a
-# worktree where Autotools configure has run, so every target needs the
-# build tree's xmms/ directory on the include path to build from a clean
-# checkout.
+# source tree, so every target needs the build tree's xmms/ directory on the
+# include path to build from a clean checkout.
 add_project_arguments(
   '-I' + (meson.project_build_root() / 'xmms'),
   language: 'c',
 )
 
-# System dependency discovery, pkg-config first (versions mirror configure.in).
+# System dependency discovery, pkg-config first.
 gtk_dep = dependency('gtk4', version: '>= 4.10')
 glib_dep = dependency('glib-2.0', version: '>= 2.66')
 gmodule_dep = dependency('gmodule-2.0')
@@ -89,7 +85,7 @@ threads_dep = dependency('threads')
 # The math library is part of libc on some systems; link it when present.
 m_dep = cc.find_library('m', required: false)
 
-# Feature probes (configure.in mappings).
+# Feature probes.
 
 # ALSA (AM_PATH_ALSA [0.9.0], graceful fallback).
 alsa_opt = get_option('alsa')
@@ -111,7 +107,7 @@ if opengl_opt.enabled() and not have_opengl
   error('OpenGL plugins requested (-Dopengl=enabled) but the GL library or GL/gl.h + GL/glx.h were not found')
 endif
 
-# EGL and Wayland follow OpenGL, as in configure.in.
+# EGL and Wayland follow OpenGL.
 egl_dep = dependency('egl', required: false)
 wayland_dep = dependency('wayland-client', required: false)
 have_opengl_egl = have_opengl and egl_dep.found() and cc.has_header('EGL/egl.h')
@@ -179,7 +175,7 @@ endif
 have_xf86vidmode = xxf86vm_dep.found()
 
 # gtk-mcp debug agent, off by default (GTK_MCP_CFLAGS/GTK_MCP_LIBS from
-# the environment still win, as in configure.in).
+# the environment still win).
 gtk_mcp_opt = get_option('gtk-mcp')
 gtk_mcp_prefix = get_option('gtk-mcp-prefix')
 have_gtk_mcp = false
@@ -201,7 +197,7 @@ if not gtk_mcp_opt.disabled()
       )
     endif
   endif
-  # Normal search paths, matching configure.in's prefix-less fallback.
+  # Normal search paths and a prefix-less fallback.
   if not gtk_mcp_dep.found() and gtk_mcp_prefix == ''
     gtk_mcp_dep = cc.find_library(
       'gtk_mcp_agent_capi',
@@ -221,9 +217,8 @@ if gtk_mcp_opt.enabled() and not have_gtk_mcp
   error('gtk-mcp agent requested (-Dgtk-mcp=enabled) but gtk-mcp-agent >= 0.3.1 was not found; install it or pass -Dgtk-mcp-prefix=DIR')
 endif
 
-# gettext (AM_GNU_GETTEXT + shipped intl/). glibc provides a complete
-# gettext; the Meson build links libc's instead of compiling intl/.
-# The po subdir compiles and installs the catalogs.
+# gettext: glibc provides a complete gettext; the po subdir compiles and
+# installs the catalogs.
 have_gettext = cc.has_function('gettext') \
   and cc.has_function('dgettext') \
   and cc.has_function('ngettext') \
@@ -265,7 +260,7 @@ have_langinfo_h = cc.has_header('langinfo.h')
 have_codeset = have_langinfo_h and cc.has_function('nl_langinfo')
 
 # Installed player discovery (AC_PATH_PROG XMMS_PATH). A snap-shipped
-# player is not an installation (configure.in guard).
+# player is not an installation.
 installed_xmms_path = ''
 installed_xmms_prog = find_program('xmms-classic', required: false)
 if installed_xmms_prog.found() and not installed_xmms_prog.full_path().startswith('/snap/bin/')
@@ -349,7 +344,7 @@ if not have_socklen_t
   conf_data.set('socklen_t', 'int')
 endif
 
-# Header probes (AC_CHECK_HEADERS across both configure scripts).
+# Header probes.
 headers = [
   'unistd.h', 'fcntl.h', 'sys/ioctl.h', 'fnmatch.h', 'limits.h',
   'sched.h', 'wchar.h', 'fts.h', 'sys/time.h', 'sys/sched.h',
@@ -426,8 +421,7 @@ config_h = configure_file(
   configuration: conf_data,
 )
 
-# XMMS_DEFINES from configure.in, shared by the player and the helper
-# programs.
+# Shared compile-time path definitions for the player and helper programs.
 plugin_subdirs_arg = ''
 foreach dir : plugin_subdirs
   if plugin_subdirs_arg != ''
@@ -450,8 +444,8 @@ if portable
   xmms_defines += ['-DXMMS_PORTABLE']
 endif
 
-# xmms/i18n.h mirrors the AM_CONFIG_HEADER second header; the player and
-# private libraries build after libxmms, and Output holds the plugin core.
+# xmms/i18n.h is generated alongside config.h; the player and private
+# libraries build after libxmms, and Output holds the plugin core.
 subdir('libxmms')
 subdir('Output')
 subdir('Input')
@@ -488,7 +482,7 @@ foreach size : icon_sizes
   )
 endforeach
 
-# Manual pages (Makefile.am man_MANS), generated with the configured data root.
+# Manual pages generated with the configured data root.
 conf_man = configuration_data()
 conf_man.set('VERSION', meson.project_version())
 conf_man.set('datadir', datadir)
@@ -509,8 +503,8 @@ install_data(
   install_dir: get_option('mandir') / 'man1',
 )
 
-# Plugin development kit: xmms-config, pkg-config metadata and the Autoconf
-# macro (xmms-config.in, xmms-classic.pc.in, xmms.m4).
+# Plugin development kit: xmms-config, pkg-config metadata and the
+# externally supported Autoconf macro (xmms.m4).
 pkg_config = find_program('pkg-config')
 gtk_cflags = run_command(
   pkg_config, '--cflags', 'gtk4 >= 4.10', check: true,

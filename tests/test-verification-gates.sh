@@ -148,7 +148,6 @@ for dist_file in \
 	docs/measurements/audio-flags.md \
 	docs/measurements/warning-policy.json \
 	meson.build \
-	tests/Makefile \
 	tests/meson.build \
 	tests/expected-inventory.json \
 	tests/fixture-audio-flags.c \
@@ -157,13 +156,8 @@ for dist_file in \
 	tools/compare-audio-flags.py \
 	tools/dev-just.sh \
 	tools/dev-meson.sh; do
-	require_text Makefile.am "$dist_file" "Makefile.am distributes $dist_file"
-	require_text Makefile.in "$dist_file" "Makefile.in ships $dist_file"
+	require_file "$dist_file"
 done
-require_text tests/Makefile 'test-verification-gates:' \
-	'registers the verification contract test with Autotools'
-require_text tests/Makefile 'test-verification-gates' \
-	'lists the verification contract test in the Autotools inventory'
 require_text tests/meson.build "'test-verification-gates'" \
 	'registers the verification contract test with Meson'
 require_text tests/meson.build 'test-verification-gates.sh' \

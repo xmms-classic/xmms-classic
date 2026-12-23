@@ -128,7 +128,7 @@ if have_ffmpeg
   endif
 endif
 
-# WAV input plugin (Input/wav/Makefile.am).
+# WAV input plugin.
 wav_plugin = shared_module(
   'wav',
   files('wav/wav.c'),
@@ -151,7 +151,7 @@ custom_target(
   build_by_default: true,
 )
 
-# Tone generator input plugin (Input/tonegen/Makefile.am).
+# Tone generator input plugin.
 tonegen_plugin = shared_module(
   'tonegen',
   files('tonegen/tonegen.c'),
@@ -174,7 +174,7 @@ custom_target(
   build_by_default: true,
 )
 
-# MPEG layer 1/2/3 input plugin (Input/mpg123/Makefile.am).
+# MPEG layer 1/2/3 input plugin.
 mpg123_deps = [gtk_dep, threads_dep, m_dep]
 if have_zlib
   mpg123_deps += zlib_dep
@@ -227,7 +227,7 @@ custom_target(
   build_by_default: true,
 )
 
-# CD audio input plugin (Input/cdaudio/Makefile.am); HAVE_CDROM guards it.
+# CD audio input plugin; HAVE_CDROM guards it.
 if have_headers.get('linux/cdrom.h', false)
   cdaudio_plugin = shared_module(
     'cdaudio',
@@ -258,7 +258,7 @@ if have_headers.get('linux/cdrom.h', false)
   )
 endif
 
-# Ogg Vorbis input plugin (Input/vorbis/Makefile.am).
+# Ogg Vorbis input plugin.
 if have_oggvorbis
   vorbis_plugin = shared_module(
     'vorbis',
@@ -289,7 +289,7 @@ if have_oggvorbis
   )
 endif
 
-# MikMod input plugin (Input/mikmod/Makefile.am).
+# MikMod input plugin.
 if have_mikmod
   mikmod_c_args = input_c_args
   if cc.get_id() == 'gcc'

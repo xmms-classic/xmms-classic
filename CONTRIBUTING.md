@@ -19,43 +19,46 @@ compatibility, reliability, security, or maintainability on current systems.
 
 ## Build and test
 
-Install a C toolchain, `pkg-config`, GTK4/GLib2 development packages, and zlib.
-ALSA, OpenGL, Vorbis, and MikMod development packages enable their respective
-plugins. See the [README](README.md#requirements) for details.
+Install a C toolchain, Meson ≥ 1.3.2, Ninja, `pkg-config`, GTK4/GLib2
+development packages, and zlib. ALSA, OpenGL, Vorbis, and MikMod development
+packages enable their respective plugins. See the
+[README](README.md#requirements) for details.
 
 ```sh
-./configure
-make -j"$(nproc)"
-make check
+just build
+just test
 ```
 
-`make check` runs the regression tests. The file-browser tests require an X11
-display; in a headless environment, run them through Xvfb:
+Without Just, configure and build a Meson profile directly:
 
 ```sh
-xvfb-run --auto-servernum make check
+meson setup build/debug --buildtype=debug -Dgtk-mcp=disabled
+meson compile -C build/debug
+meson test -C build/debug --print-errorlogs
 ```
+
+`just test` / `meson test` runs the regression tests. GUI tests start their
+own Xvfb display; the file-browser tests need an X11 display and are skipped
+with an explanation when Xvfb is unavailable.
 
 Build-tree vis host plugin tests run with `XMMS_DATA_DIR` unset and resolve
 assets from `vis/plugins/<name>/assets/`; set `XMMS_DATA_DIR` explicitly only
 for missing/corrupt fallback checks.
 
-Git hooks in `.beads/hooks` rebuild the in-tree build after `git merge`,
-`git pull`, rebases and branch switches, so `./xmms/xmms-classic` uses the current
-sources instead of objects and plugins from before the merge. If the rebuild
-fails, fix the errors before launching the player. Set
-`XMMS_SKIP_BUILD_HOOK=1` when you do not want that rebuild. If the hooks stop
-running after moving or renaming the checkout, run
+Git hooks in `.beads/hooks` do not rebuild the tree. After a checkout, merge
+or rebase, `just run` and `just build` are the bounded freshness gates; a
+direct `build/debug/xmms/xmms-classic` launch may use stale objects. If the
+hooks stop running after moving or renaming the checkout, run
 `git config core.hooksPath .beads/hooks`.
 
 On Ubuntu 24.04 or a compatible Debian build environment, build the runtime
 and development packages with:
 
 ```sh
-make deb
+just package deb
 ```
 
-This creates `deb-artifacts/*.deb`, runs the package test suite, and checks the
+This creates `dist/deb/*.deb`, runs the package test suite, and checks the
 packaged MP3 plugin linkage. It never installs dependencies or elevates
 privileges; required build dependencies must already be installed.
 
@@ -66,17 +69,15 @@ On a host with `snapcraft` (and podman or docker when the host Ubuntu release
 differs from the core24 build base), pack and gate the strict snap with:
 
 ```sh
-make snap
-make check-snap
+just package snap
 ```
 
-The recipe lives in `snap/snapcraft.yaml`. On Ubuntu 24.04 (or inside an
-`ubuntu:24.04` container via podman or docker elsewhere), build and gate the
-self-contained amd64 AppImage with:
+The recipe lives in `snap/snapcraft.yaml` and builds with Meson. On Ubuntu
+24.04 (or inside an `ubuntu:24.04` container via podman or docker elsewhere),
+build and gate the self-contained amd64 AppImage with:
 
 ```sh
-make appimage
-make check-appimage
+just package appimage
 ```
 
 Releasing and publishing are covered in
@@ -84,9 +85,9 @@ Releasing and publishing are covered in
 
 ## Text encodings
 
-Save new text as UTF-8 with LF line endings and no byte order mark. Keep `intl/locale.alias`
-in Latin-1 and preserve each existing `.po` catalog's `Content-Type` charset
-when translating. Use a gettext editor or select that encoding explicitly.
+Save new text as UTF-8 with LF line endings and no byte order mark. Preserve
+each existing `.po` catalog's `Content-Type` charset when translating. Use a
+gettext editor or select that encoding explicitly.
 After editing a catalog, regenerate its `.gmo` with `msgfmt --check`, for
 example `msgfmt --check -o po/lv.gmo po/lv.po`.
 
@@ -107,19 +108,18 @@ Install Cppcheck, then run the regression gate:
 
 ```sh
 sudo apt-get install cppcheck
-make lint
+just lint
 ```
 
 The gate targets the Cppcheck packaged with Ubuntu 24.04. It analyzes
-maintained C sources and headers while excluding generated `intl/`
-sources. It enables defect-oriented warning, performance, and portability
-checks rather than style-only diagnostics.
+maintained C sources and headers. It enables defect-oriented warning,
+performance, and portability checks rather than style-only diagnostics.
 
 Fix new findings whenever practical. If a finding is confirmed as existing,
 intentional, or a false positive, add only a narrow
 `diagnostic-id:path:line` entry to the suppression baseline at
 `tools/cppcheck-suppressions.txt`, explain it in the pull request, and rerun
-`make lint`. Do not add project-wide diagnostic suppressions or refresh the
+`just lint`. Do not add project-wide diagnostic suppressions or refresh the
 baseline merely to silence the gate. Baseline changes must receive the same review
 as source changes.
 
@@ -127,8 +127,8 @@ Changes that only touch documentation and other non-build metadata skip the
 full configure, build, test, offline archive verification, and Debian
 package steps; proofread the diff instead. The skip set covers `docs/**`,
 top-level prose (`README.md`, `CHANGELOG.md`, `CONTRIBUTING.md`,
-`CONTRIBUTORS.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `COPYING`,
-`ABOUT-NLS`), editor/VCS
+`CONTRIBUTORS.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `COPYING`),
+editor/VCS
 metadata (`.gitignore`, `.gitattributes`, `.editorconfig`), and GitHub
 issue/PR templates under `.github/`; workflow YAML is not part of this set.
 Any other path keeps the full suite.
@@ -152,7 +152,7 @@ reviewers in parallel with identical briefs and passes only when both report
 zero must-fix findings and scores of at least 94. Do not enable unconfirmed
 project agents or commit package caches, credentials, sessions, or reports.
 
-The static wiring contract runs through `make check`. Model-backed review stays
+The static wiring contract runs through the Meson test suite (`just test`). Model-backed review stays
 local and interactive; model credentials never leave the machine.
 
 ## Project conventions
@@ -186,21 +186,21 @@ upstream `Makefile` and `TODO`, and Debian `ffaudio.diff` are not imported.
 Archive and file checksums, exclusions and later changes are recorded in
 [`docs/ffaudio-migration.md`](docs/ffaudio-migration.md).
 
-## Autotools files
+## Build files
 
-This repository ships generated Autotools files so users can build directly
-from a checkout without bootstrapping old macro dependencies. The build system
-predates current Autoconf and Automake releases and cannot yet be regenerated
-unchanged by a modern `autoreconf`.
+The build is defined by Meson: the top-level `meson.build` and
+`meson_options.txt`, with component-owned `meson.build` files beside the
+sources they build. There are no checked-in generated Makefiles or Autotools
+inputs.
 
 When modifying build metadata:
 
-- update the authoritative `.am` or `.in` source;
-- update its shipped generated counterpart in the same pull request; and
-- verify both a clean `./configure && make` build and `just dist`.
-
-Do not run `autoreconf --force --install` and commit its broad generated diff
-unless the pull request is specifically migrating the Autotools stack.
+- update the owning `meson.build` or `meson_options.txt` file;
+- keep the test registration and `tests/expected-inventory.json` in sync;
+- update `docs/BUILDING.md`, `docs/TESTING.md`, and other active docs for any
+  workflow or option change; and
+- verify a clean direct `meson setup`/`meson compile`/`meson test`/`meson
+  install` cycle and the Just workflows (`just check`, `just ci`).
 
 ## Releases
 

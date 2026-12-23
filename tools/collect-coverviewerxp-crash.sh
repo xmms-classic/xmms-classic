@@ -14,12 +14,17 @@ esac
 root=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
 out=${XMMS_DIAG_DIR:-$(mktemp -d "${TMPDIR:-/tmp}/xmms-cvr-diag.XXXXXX")}
 mkdir -p "$out"
-if [ -x "$root/xmms/.libs/lt-xmms-classic" ]; then
-	bin="$root/xmms/.libs/lt-xmms-classic"
-elif [ -x "$root/xmms/xmms-classic" ]; then
-	bin="$root/xmms/xmms-classic"
-else
-	echo "xmms-classic binary not found under $root; run make first" >&2
+bin=
+for candidate in "$root/build/debug/xmms/xmms-classic" \
+	"$root/build/ci/xmms/xmms-classic" \
+	"$root/xmms/xmms-classic"; do
+	if [ -x "$candidate" ]; then
+		bin=$candidate
+		break
+	fi
+done
+if [ -z "$bin" ]; then
+	echo "xmms-classic binary not found under $root; run just build first" >&2
 	exit 1
 fi
 

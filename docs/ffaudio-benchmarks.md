@@ -12,14 +12,11 @@ summary with median, p95, minimum, maximum and standard deviation.
 ## Usage
 
 ```sh
-./configure
-make build
+just build
 
 python3 tools/bench-input.py fixtures --dir build/input-bench/fixtures
 python3 tools/bench-input.py run \
-  --plugin-dir Input/wav/.libs \
-  --plugin-dir Input/mpg123/.libs \
-  --plugin-dir Input/aac/.libs \
+  --plugin-dir build/debug/plugins/Input \
   --fixtures build/input-bench/fixtures \
   --out build/input-bench/legacy \
   --modes unpaced,paced,seek,network-startup,network-stall \
@@ -27,14 +24,14 @@ python3 tools/bench-input.py run \
   --save-pcm --combined docs/measurements/ffaudio-bench-legacy.json
 
 python3 tools/bench-input.py footprint \
-  --plugin-dir Input/wav/.libs \
-  --module mpg123=Input/mpg123/.libs/libmpg123.so \
-  --module aac=Input/aac/.libs/libaac.so \
+  --plugin-dir build/debug/plugins/Input \
+  --module mpg123=build/debug/plugins/Input/libmpg123.so \
+  --module aac=build/debug/plugins/Input/libaac.so \
   --tree /path/to/staged/tree --snap /path/to/xmms-classic.snap
 ```
 
-`--plugin-dir` scans a plugin directory (for example a Meson
-`plugins/Input` directory or one Autotools `.libs` directory); repeat it or
+`--plugin-dir` scans a plugin directory (for example
+`build/debug/plugins/Input`); repeat it or
 pass `--module NAME=PATH`. `--processing eq` repeats with the plugin's
 `set_eq` callback when it exists (`--processing both` runs both). Legacy
 WAV, AAC and Vorbis input plugins do not expose input processing; mpg123
@@ -83,7 +80,7 @@ trials.
 Measured at revision `4d2bfddd` (clean tree) on an AMD Ryzen 5 3600,
 Ubuntu 26.10, GCC 15.3.0, GTK 4.24.1, GLib 2.90.0, FFmpeg 8.1.2
 (libavformat 62.12.102, libavcodec 62.28.102, libavutil 60.26.102,
-libswresample 6.3.102). The build used default Autotools flags:
+libswresample 6.3.102). The benchmark build used the historical default optimization flags:
 `-g -O2 -Wall -Wpointer-arith -finline-functions
 -Wno-error=incompatible-pointer-types -ffast-math -funroll-all-loops`.
 The output sink was the input-harness virtual S16 sink: unpaced has a 64 KiB

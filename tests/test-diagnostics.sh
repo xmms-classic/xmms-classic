@@ -198,7 +198,6 @@ for dist_file in \
 	docs/dev-profiles.md \
 	docs/diagnostics.md \
 	meson.build \
-	tests/Makefile \
 	tests/meson.build \
 	tests/expected-inventory.json \
 	tests/test-diagnostics.sh \
@@ -212,13 +211,8 @@ for dist_file in \
 	tools/ubsan-suppressions.txt \
 	tools/tsan-suppressions.txt \
 	tools/valgrind-suppressions.supp; do
-	require_text Makefile.am "$dist_file" "Makefile.am distributes $dist_file"
-	require_text Makefile.in "$dist_file" "Makefile.in ships $dist_file"
+	require_file "$dist_file"
 done
-require_text tests/Makefile 'test-diagnostics:' \
-	'registers the diagnostics contract test with Autotools'
-require_text tests/Makefile 'test-diagnostics' \
-	'lists the diagnostics contract test in the Autotools inventory'
 require_text tests/meson.build "'test-diagnostics'" \
 	'registers the diagnostics contract test with Meson'
 require_text tests/meson.build 'test-diagnostics.sh' \

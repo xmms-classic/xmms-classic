@@ -24,7 +24,7 @@ if have_wayland_client
 endif
 
 # Both vis host plugins compile the shared GL and offscreen EGL helpers into
-# their own module (vis/Makefile.am, ADR 0009).
+# their own module (ADR 0009).
 vis_plugin_sources = files(
   '../vis_plugin_gl.c',
   '../vis_plugin_gl.h',
@@ -34,7 +34,7 @@ vis_plugin_sources = files(
 
 if have_opengl_egl
   # OpenGL Spectrum vis host plugin
-  # (vis/plugins/opengl_spectrum/Makefile.am).
+  #.
   opengl_spectrum_vis = shared_module(
     'opengl_spectrum_vis',
     files(
@@ -71,7 +71,7 @@ if have_opengl_egl
   )
 
   # Santa DJ Visualization vis host plugin
-  # (vis/plugins/christmas_santa_dj/Makefile.am).
+  #.
   christmas_santa_dj_vis = shared_module(
     'christmas_santa_dj_vis',
     files(

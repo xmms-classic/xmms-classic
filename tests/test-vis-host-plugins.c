@@ -27,7 +27,7 @@
 #endif
 
 #ifndef SCAN_FIXTURE
-#define SCAN_FIXTURE SCAN_BUILD_DIR "/home/.libs/libhome.so"
+#define SCAN_FIXTURE SCAN_BUILD_DIR "/home/libhome.so"
 #endif
 
 #ifndef SCAN_SYSTEM_DIR
@@ -114,27 +114,8 @@ static void test_scans_development_root_over_system_install(void)
 				"system/VisClient/libsystem.so"));
 }
 
-/* Runs second: with no system installation present the legacy build-tree
- * layout is still scanned after the development root. */
-static void test_scans_the_legacy_build_tree(void)
-{
-	GList *plugins;
-	VisHostPluginEntry *entry;
-
-	g_setenv("XMMS_PLUGIN_DIR", "/nonexistent", TRUE);
-	g_unsetenv("XMMS_DEV_PLUGIN_DIR");
-	vis_host_plugins_scan();
-	plugins = vis_host_plugins_list();
-
-	g_assert_cmpuint(g_list_length(plugins), ==, 3);
-	entry = entry_with_description(plugins, "Legacy fixture visualizer");
-	g_assert_nonnull(entry);
-	g_assert_nonnull(strstr(entry->path,
-				"vis/plugins/legacy/.libs/liblegacy.so"));
-}
-
-/* Runs third: installs a module into ~/.xmms/Plugins/VisClient and
- * expects it listed alongside the build-tree modules. */
+/* Runs second: installs a module into ~/.xmms/Plugins/VisClient and
+ * expects it listed alongside the development-root modules. */
 static void test_scans_the_user_plugin_directory(void)
 {
 	gchar *dir = g_build_filename(scratch_home, ".xmms", "Plugins",
@@ -144,6 +125,7 @@ static void test_scans_the_user_plugin_directory(void)
 	GList *plugins;
 	VisHostPluginEntry *entry;
 
+	g_setenv("XMMS_PLUGIN_DIR", "/nonexistent", TRUE);
 	g_mkdir_with_parents(dir, 0700);
 	path = g_build_filename(dir, "libhome.so", NULL);
 	/* dlopen follows symlinks; the module itself rides in the
@@ -154,7 +136,7 @@ static void test_scans_the_user_plugin_directory(void)
 
 	vis_host_plugins_scan();
 	plugins = vis_host_plugins_list();
-	g_assert_cmpuint(g_list_length(plugins), ==, 4);
+	g_assert_cmpuint(g_list_length(plugins), ==, 3);
 	entry = entry_with_description(plugins, "Home fixture visualizer");
 	g_assert_nonnull(entry);
 	g_assert_nonnull(strstr(entry->path,
@@ -172,8 +154,6 @@ int main(int argc, char **argv)
 	g_test_init(&argc, &argv, NULL);
 	g_test_add_func("/vis-host-plugins/development-root-over-system",
 			test_scans_development_root_over_system_install);
-	g_test_add_func("/vis-host-plugins/legacy-build-tree",
-			test_scans_the_legacy_build_tree);
 	g_test_add_func("/vis-host-plugins/user-directory",
 			test_scans_the_user_plugin_directory);
 	if (g_test_run() == 0)

@@ -17,6 +17,8 @@ Build-Depends:
  libwayland-dev,
  libxtst-dev,
  libxxf86vm-dev,
+ meson,
+ ninja-build,
  pkg-config,
  xvfb,
  zlib1g-dev

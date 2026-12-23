@@ -1,29 +1,16 @@
-# Worktree development profiles and local container checks
+# Worktree development profiles and local checks
 
 How one developer works on several XMMS features in parallel worktrees on
-one desktop: `make run`, `make test-local TESTS=...` and `make gate-local`,
-as approved in [docs/parallel-development.md](parallel-development.md).
-The design there stays normative; this page records what is implemented and
-where state lives.
+one desktop with Meson profiles, the optional Just command runner, and the
+shared build scheduler. The design in
+[docs/parallel-development.md](parallel-development.md) is normative; this
+page records what is implemented and where state lives.
 
 ## Commands
 
-| Command | What happens |
-| --- | --- |
-| `make run` | Bring the native build up to date (10-minute bound behind the per-worktree build lock and the shared native slot), then launch `./xmms/xmms-classic` with this worktree's development profile. A failed or timed-out rebuild stops the launch. |
-| `make build` | The same bounded native build without launching the player — for preparing a debugger session or validating the scheduler. |
-| `make test-local TESTS=test-xentry` | Build and run the named tests in a fresh disposable container (10-minute bound, 2 minutes per test executable). Names resolve against the tests/Makefile inventory; unknown or empty selections are rejected. |
-| `make test-local` | Run the documented smoke suite in the same environment: `test-xentry`, `test-util-header`, `test-xmms-paths`, `test-charset-repair`, `test-ctrlproto`, `test-ctrlsocket-address`, `test-text-filter`, `test-jtf-search`, `test-eq-state`, `test-vis-frame`. |
-| `make gate-local` | The full CI gate — configure, build, check, lint, offline archive verification — in clean containers, one per step, within a 45-minute overall bound. Nothing is reused across gate runs. |
-
-Every bound kills the owned process tree and any container on timeout,
-keeps a log naming the stalled operation, and fails without retrying.
-Manual playback and debugger sessions are exempt.
-
-## Meson profiles with Just
-
-`just` is an optional command runner for the Meson build; the `make`
-commands above stay available during the migration.
+`just` is the developer command runner for the Meson build. Meson and Ninja
+remain the direct interface: each profile configures `build/<profile>/` and
+`meson compile`, `meson test`, and `meson install` work without Just.
 
 | Command | What happens |
 | --- | --- |
@@ -36,14 +23,14 @@ commands above stay available during the migration.
 | `just test-suite <suite>` | Run one canonical Meson suite: `unit`, `integration`, `plugins`, `audio`, `ui`, `pixel`, `smoke`, `packaging`, or `portability`. Unknown suites are rejected. |
 | `just smoke` | Run the canonical ten-test smoke suite through the Meson test runner; GUI tests start their own Xvfb as needed. |
 | `just check` | Run the local verification gate in order: build `debug`, focused sanity tests, `just lint`, and the `smoke` suite. Compose existing recipes, fail fast, and print each step. |
-| `just ci` | Run the full required verification with the same commands GitHub Actions runs (shared `tools/ci-steps.sh` steps): the ci.yml encoding, comment-ratio and file-length guards; the Autotools configure, build, test and lint path; the offline source archive verification; and the Meson dual build with GCC and Clang (an absent Clang is an honest skip, never an install). Runs natively under the shared native slot and the approved gate bound, keeps credentials and publishing in the workflows, and leaves the pinned-distro half to `make gate-local`. |
+| `just ci` | Run the full required verification with the same commands GitHub Actions runs (shared `tools/ci-steps.sh` steps): the ci.yml encoding, comment-ratio and file-length guards; C lint; the offline source archive verification; and the Meson dual build with GCC and Clang (an absent Clang is an honest skip, never an install). Runs natively under the shared native slot and the approved gate bound, keeps credentials and publishing in the workflows. |
 | `just deep-check` | Run the extended gate in order: ASan, UBSan, coverage, the controlled warning policy for available GCC/Clang compilers, TSan, and Valgrind; optional TSan/Valgrind skips exit zero honestly. |
-| `just release-check` | Verify that `VERSION` agrees with `configure.in`, generated `configure`, Meson's `VERSION` reader, Snap metadata, and a non-empty `CHANGELOG.md` release entry. |
-| `just release-prepare <version>` | Update `VERSION`, `configure.in`, generated `configure`, and `CHANGELOG.md`, write ignored `release-notes.md`, and run the release check. No commit, tag, workflow dispatch, or publication is performed. |
-| `just dist` | Build `xmms-$VERSION.tar.gz` and verify it offline without Git metadata: configure, compile, run required tests, stage and uninstall an install, check `distclean` cleanup and source integrity, and report archive and core binary SHA-256 checksums. Supports `SOURCE_DATE_EPOCH`. |
-| `just package <format>` | Shared entry point for `deb`, `appimage`, `snap`, or `all`: create the ignored `dist/` layout, check the format's tools, then run the format recipe. The recipes build and verify `dist/deb/`, `dist/appimage/`, and `dist/snap/`. Existing `make` package targets stay available. |
+| `just release-check` | Verify that `VERSION` agrees with Meson's `VERSION` reader, Snap metadata, and a non-empty `CHANGELOG.md` release entry. |
+| `just release-prepare <version>` | Update `VERSION` and `CHANGELOG.md`, write ignored `release-notes.md`, and run the release check. No commit, tag, workflow dispatch, or publication is performed. |
+| `just dist` | Build `xmms-$VERSION.tar.gz` and verify it offline without Git metadata: configure with Meson, compile, run the required tests, verify a staged install, check build cleanup and source integrity, and report archive and core binary SHA-256 checksums. Supports `SOURCE_DATE_EPOCH`. |
+| `just package <format>` | Shared entry point for `deb`, `appimage`, `snap`, or `all`: create the ignored `dist/` layout, check the format's tools, then run the format recipe. The recipes build and verify `dist/deb/`, `dist/appimage/`, and `dist/snap/`. |
 | `just package-check <format>` | Report missing tools for `deb`, `appimage`, `snap`, or `all` with Ubuntu install suggestions, without installing anything. |
-| `just package-clean [format]` | Remove generated `dist/` artifacts for one format or `all` (default), preserving unrelated files and the existing `make` artifact directories. See [PACKAGING.md](PACKAGING.md) for the layout and `tools/package-smoke.sh`. |
+| `just package-clean [format]` | Remove generated `dist/` artifacts for one format or `all` (default), preserving unrelated files. See [PACKAGING.md](PACKAGING.md) for the layout and `tools/package-smoke.sh`. |
 | `just warning-policy [args...]` | Build clean temporary profiles with `-Dwerror=true` for each available compiler and report the recorded warning flags; missing compilers are skipped without installing anything. |
 | `just asan [tests...]` | Build and run the compiled smoke tests (or named compiled tests) under AddressSanitizer/LeakSanitizer with bounded runtime options and narrow suppressions; fails on findings. |
 | `just ubsan [tests...]` | Build and run the same bounded set under UndefinedBehaviorSanitizer with `halt_on_error=1`; fails on findings. |
@@ -54,7 +41,7 @@ commands above stay available during the migration.
 | `just format [--base REF\|--all]` | Format only changed C lines with clang-format; untracked files are formatted in full and renames use the new path. |
 | `just format-check [--base REF\|--all]` | Check changed C lines with `clang-format --dry-run --Werror` without writing files. |
 | `just clang-tidy [--base REF\|--all]` | Run changed-code clang-tidy against `build/<profile>/compile_commands.json` (`XMMS_PROFILE`, default `debug`). |
-| `just bench-build [args...]` | Run `tools/bench-build.py` for one default native scenario (`--sections metadata,native --configs default --native-reps 1`), bounded by the focused-run limit, writing `build/bench-build/results.json`; extra arguments are appended to the script arguments. |
+| `just bench-build [args...]` | Run `tools/bench-meson.py` for one default native scenario (`--sections metadata,native --configs default --native-reps 1`), bounded by the focused-run limit, writing `build/bench-build/results.json`; extra arguments are appended to the script arguments. |
 | `just debug [profile] [args...]` | Build through the scheduler, release the slot and lock, then launch the player under `gdb` (or `lldb`, or `XMMS_DEBUGGER`) with the worktree profile environment. Debugger sessions are not bounded. |
 | `just debug-prefs [profile] [args...]` | Same as `debug` for `build/<profile>/prefs/xmms-prefs`. |
 | `just debug-vis [profile] [args...]` | Same as `debug` for `build/<profile>/vis/xmms-vis`. |
@@ -123,8 +110,7 @@ commands require their tool rather than skipping it.
 | meson | 1.5.0 | 1.10.1 | `meson format` on changed Meson files; older Meson (including 1.3.2) skips with an explanation. |
 | just | 1.22.0 | 1.45.0 | `just --unstable --fmt --check`. |
 
-The Ubuntu 24.04 Cppcheck baseline is unchanged; `make lint` remains available
-and authoritative during the migration.
+The Ubuntu 24.04 Cppcheck baseline is authoritative.
 
 ## Shared build slots
 
@@ -142,21 +128,17 @@ background requests (`XMMS_BUILD_PRIORITY=background` for polite
 automation), and a deferring background waiter still times out under
 its own budget. Slots ride kernel `flock`, so cancellation, timeout and
 a crash release them without cleanup; stale queue markers are pruned by
-owner-pid liveness and age. `make run` releases the slot and closes the
+owner-pid liveness and age. `just run` releases the slot and closes the
 per-worktree lock before it execs the player, so playback never holds a
-build slot. `make gate-local` holds the container slot per step, so a
-focused `test-local` from another worktree can interleave between gate
-steps. `make build` (`tools/dev-build.sh`) is the
-launch-free form of the native build.
+build slot. `just build` is the launch-free bounded native build.
 
 ## Hook-build retirement
 
-Since xmms-classic-bli.3 the Git hooks do not rebuild the tree:
-`post-merge` and `post-checkout` keep only their beads tracker sections,
-and `post-rewrite` (which never had one) is gone. After a checkout,
-merge or rebase a direct launch may run stale code — `make run` and
-`make build` are the freshness gates. The design and acceptance criteria
-live in [docs/parallel-development.md](parallel-development.md).
+Git hooks do not rebuild the tree: `post-merge` and `post-checkout` keep only
+their beads tracker sections, and `post-rewrite` is gone. After a checkout,
+merge or rebase a direct launch may run stale code — `just run` and
+`just build` are the freshness gates. The design and acceptance criteria live
+in [docs/parallel-development.md](parallel-development.md).
 
 ## Development profiles
 
@@ -171,16 +153,15 @@ and survives worktree removal until explicitly deleted:
   user/     XMMS_USER_DIR: settings, playlists
   tmp/      private TMPDIR: filesystem control sockets, no shared
             abstract socket names
-  logs/     build logs from make run
-  runs/     per-run container state; failure runs are kept, success is
-            cleaned up
+  logs/     build logs from just run/build
+  runs/     per-run state; failure runs are kept, success is cleaned up
 ~/.cache/xmms-classic/worktree-profiles/<id>/
   focused/  private writable build copy reused by focused runs only;
             wiped automatically after an interrupted build
 ```
 
 `tools/worktree-profile.sh` manages the registry: `ensure` (idempotent,
-run by the make targets), `list` (retained profiles by ID and last known
+run by the Just recipes), `list` (retained profiles by ID and last known
 path), `delete <id>` (profile plus cache, explicit only), and
 `prune-cache <id|path>` (drop only the container build cache, for example
 after a direct `git worktree remove`).
@@ -189,24 +170,14 @@ The player core and the control clients it spawns inherit `XMMS_USER_DIR`
 and `TMPDIR`, so a worktree's player, its preferences client and its vis
 clients share one private profile and one private control socket. Manual
 `wmxmms` or debugger launches must export the same variables, printed by
-`tools/worktree-profile.sh ensure`. Direct `./xmms/xmms-classic`
+`tools/worktree-profile.sh ensure`. Direct `build/debug/xmms/xmms-classic`
 invocation is unchanged and still uses the usual `~/.xmms` profile.
 
-## Container checks
+## Source archive and package checks
 
-Rootless Podman runs the same digest-pinned Ubuntu Noble image CI pins
-(see `ci/Dockerfile` and the `IMAGE` line in
-`.github/workflows/release-gates.yml`); override with `XMMS_CI_IMAGE` only
-for deliberate local rebuilds. The image is pulled before an offline run
-starts; a failed pull stops the run. Containers run with `--init --rm
---network=none`, no host session sockets, no audio devices and no ALSA
-null override, matching CI device isolation.
-
-Before each run the sources are snapshotted: tracked and untracked-but-not-
-ignored files, including uncommitted edits and deletions, excluding build
-products, Git metadata and local tracker state. If the tree changes during
-capture the run fails and can simply be rerun. Focused runs sync that
-snapshot into the per-worktree build copy and reuse its compilation
-outputs; gate runs build from scratch in clean containers. Runtime state
-stays out of the cache, each run gets its own Xvfb display, session bus,
-HOME, runtime dir and TMPDIR, and per-test logs are kept for failures.
+`just ci` runs the encoding, comment-ratio and file-length guards, C lint, the
+Meson GCC/Clang build and test trees, and the offline source archive
+verification (`tools/source-archive.sh`), using the same `tools/ci-steps.sh`
+steps as GitHub Actions. `just dist` builds and verifies the archive locally;
+`just package <format>` builds and gates each maintained package format in
+containers where the host differs from Ubuntu 24.04. Both require the same tools and no credentials; publishing stays in the workflows.

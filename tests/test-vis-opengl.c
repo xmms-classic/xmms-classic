@@ -14,7 +14,7 @@
 #endif
 #ifndef VIS_OPENGL_MODULE
 #define VIS_OPENGL_MODULE \
-	"../vis/plugins/opengl_spectrum/.libs/libopengl_spectrum_vis.so"
+	"../plugins/VisClient/libopengl_spectrum_vis.so"
 #endif
 
 #define VIS_WAIT_ATTEMPTS 250

@@ -18,7 +18,6 @@ not_ok()
 find_libxmms()
 {
 	for candidate in \
-		"$top_builddir/libxmms/.libs/libxmms.so.1" \
 		"$top_builddir/libxmms/libxmms.so.1" \
 		"$top_builddir/libxmms/libxmms.so"
 	do
@@ -46,7 +45,6 @@ plugin_path()
 		return 0
 	fi
 	for candidate in \
-		"$top_builddir/$category"/*/.libs/"$filename" \
 		"$top_builddir/$category/$filename" \
 		"$top_builddir/Plugins/$filename"
 	do
@@ -125,9 +123,6 @@ check_visclient_modules()
 	found=0
 	if [ -d "$top_builddir/plugins/VisClient" ]; then
 		check_visclient_paths "$top_builddir"/plugins/VisClient/*.so
-	else
-		check_visclient_paths "$top_builddir"/vis/plugins/*_vis.so \
-			"$top_builddir"/vis/plugins/*/.libs/lib*_vis.so
 	fi
 	if [ "$found" -eq 0 ]; then
 		ok "no optional VisClient modules built; descriptor ABI is covered by test-vis-host-plugin"
@@ -146,11 +141,7 @@ check_no_ffmpeg()
 }
 
 check_libxmms
-if [ -f "$top_builddir/xmms/.libs/xmms-classic" ]; then
-	check_no_ffmpeg "$top_builddir/xmms/.libs/xmms-classic"
-else
-	check_no_ffmpeg "$top_builddir/xmms/xmms-classic"
-fi
+check_no_ffmpeg "$top_builddir/xmms/xmms-classic"
 
 if path=$(plugin_path Input libaac.so); then
 	if [ "${2:-auto}" = no ]; then
@@ -191,8 +182,7 @@ if path=$(plugin_path Visualization libogl_spectrum.so); then
 fi
 
 for path in \
-	"$top_builddir"/plugins/General/*.so \
-	"$top_builddir"/General/*/.libs/lib*.so
+	"$top_builddir"/plugins/General/*.so
 do
 	[ -f "$path" ] || continue
 	check_plugin_path "$path" get_gplugin_info \

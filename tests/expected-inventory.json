@@ -23,7 +23,6 @@
         {
           "reason": "test-aac: SKIP (AAC plugin omitted)",
           "absent_artifacts": [
-            "Input/aac/.libs/libaac.so",
             "Input/libaac.so",
             "plugins/Input/libaac.so"
           ]
@@ -64,8 +63,7 @@
           "reason": "test-alsa-mixer-probe: SKIP (ALSA development files not available)",
           "absent_artifacts": [
             "plugins/Output/libALSA.so",
-            "Output/alsa/libALSA.so",
-            "Output/alsa/.libs/libALSA.so"
+            "Output/alsa/libALSA.so"
           ]
         }
       ],
@@ -87,8 +85,7 @@
           "reason": "test-alsa-volume: SKIP (ALSA development files not available)",
           "absent_artifacts": [
             "plugins/Output/libALSA.so",
-            "Output/alsa/libALSA.so",
-            "Output/alsa/.libs/libALSA.so"
+            "Output/alsa/libALSA.so"
           ]
         }
       ],
@@ -202,8 +199,7 @@
           "reason": "test-blur-scope-render: SKIP (blur scope plugin not built)",
           "absent_artifacts": [
             "plugins/Visualization/libbscope.so",
-            "Visualization/libbscope.so",
-            "Visualization/blur_scope/.libs/libbscope.so"
+            "Visualization/libbscope.so"
           ]
         }
       ],
@@ -279,8 +275,7 @@
           "reason": "test-christmas-tree-fallback: SKIP (Santa DJ visualizer not built)",
           "absent_artifacts": [
             "plugins/VisClient/libchristmas_santa_dj_vis.so",
-            "vis/plugins/libchristmas_santa_dj_vis.so",
-            "vis/plugins/christmas_santa_dj/.libs/libchristmas_santa_dj_vis.so"
+            "vis/plugins/libchristmas_santa_dj_vis.so"
           ]
         }
       ],
@@ -323,7 +318,6 @@
         {
           "reason": "test-codec-file-info: SKIP (AAC plugin omitted)",
           "absent_artifacts": [
-            "Input/aac/.libs/libaac.so",
             "Input/libaac.so",
             "plugins/Input/libaac.so"
           ]
@@ -607,7 +601,6 @@
         {
           "reason": "test-ffaudio: SKIP (ffaudio plugin omitted)",
           "absent_artifacts": [
-            "Input/ffaudio/.libs/libffaudio.so",
             "Input/libffaudio.so",
             "plugins/Input/libffaudio.so"
           ]
@@ -977,8 +970,7 @@
           "reason": "test-opengl-quit: SKIP (in-process OpenGL plugin not built)",
           "absent_artifacts": [
             "plugins/Visualization/libogl_spectrum.so",
-            "Visualization/libogl_spectrum.so",
-            "Visualization/opengl_spectrum/.libs/libogl_spectrum.so"
+            "Visualization/libogl_spectrum.so"
           ]
         },
         {
@@ -999,16 +991,14 @@
           "reason": "test-opengl-resize: SKIP (in-process OpenGL plugin not built)",
           "absent_artifacts": [
             "plugins/Visualization/libogl_spectrum.so",
-            "Visualization/libogl_spectrum.so",
-            "Visualization/opengl_spectrum/.libs/libogl_spectrum.so"
+            "Visualization/libogl_spectrum.so"
           ]
         },
         {
           "reason": "test-opengl-resize: SKIP (GL library not available)",
           "absent_artifacts": [
             "plugins/Visualization/libogl_spectrum.so",
-            "Visualization/libogl_spectrum.so",
-            "Visualization/opengl_spectrum/.libs/libogl_spectrum.so"
+            "Visualization/libogl_spectrum.so"
           ]
         }
       ],
@@ -1073,8 +1063,7 @@
           "reason": "test-output-pacing: SKIP (ALSA output plugin not built)",
           "absent_artifacts": [
             "plugins/Output/libALSA.so",
-            "Output/alsa/libALSA.so",
-            "Output/alsa/.libs/libALSA.so"
+            "Output/alsa/libALSA.so"
           ]
         }
       ],
@@ -1090,7 +1079,6 @@
       "policy": "required",
       "required_cases": [
         "/outputplugin/finds-alsa-from-development-root",
-        "/outputplugin/finds-alsa-from-legacy-build-tree",
         "/outputplugin/resolve-default-falls-back-to-alsa",
         "/outputplugin/resolve-default-keeps-existing"
       ]
@@ -1184,7 +1172,6 @@
       "policy": "required",
       "required_cases": [
         "/pluginenum/development-root-over-system",
-        "/pluginenum/legacy-build-tree",
         "/pluginenum/load-errors-and-missing-entry",
         "/pluginenum/module-lifetime-cleanup",
         "/pluginenum/spaces-and-unicode-paths"
@@ -1412,8 +1399,7 @@
           "reason": "test-vis-app-icon: SKIP (Santa DJ visualizer not built)",
           "absent_artifacts": [
             "plugins/VisClient/libchristmas_santa_dj_vis.so",
-            "vis/plugins/libchristmas_santa_dj_vis.so",
-            "vis/plugins/christmas_santa_dj/.libs/libchristmas_santa_dj_vis.so"
+            "vis/plugins/libchristmas_santa_dj_vis.so"
           ]
         }
       ],
@@ -1432,8 +1418,7 @@
           "reason": "test-vis-christmas-dialogs: SKIP (Santa DJ visualizer not built)",
           "absent_artifacts": [
             "plugins/VisClient/libchristmas_santa_dj_vis.so",
-            "vis/plugins/libchristmas_santa_dj_vis.so",
-            "vis/plugins/christmas_santa_dj/.libs/libchristmas_santa_dj_vis.so"
+            "vis/plugins/libchristmas_santa_dj_vis.so"
           ]
         },
         {
@@ -1458,8 +1443,7 @@
           "reason": "test-vis-christmas-tree: SKIP (Santa DJ visualizer not built)",
           "absent_artifacts": [
             "plugins/VisClient/libchristmas_santa_dj_vis.so",
-            "vis/plugins/libchristmas_santa_dj_vis.so",
-            "vis/plugins/christmas_santa_dj/.libs/libchristmas_santa_dj_vis.so"
+            "vis/plugins/libchristmas_santa_dj_vis.so"
           ]
         }
       ],
@@ -1479,8 +1463,7 @@
           "reason": "test-vis-christmas-tree-fallback: SKIP (Santa DJ visualizer not built)",
           "absent_artifacts": [
             "plugins/VisClient/libchristmas_santa_dj_vis.so",
-            "vis/plugins/libchristmas_santa_dj_vis.so",
-            "vis/plugins/christmas_santa_dj/.libs/libchristmas_santa_dj_vis.so"
+            "vis/plugins/libchristmas_santa_dj_vis.so"
           ]
         }
       ],
@@ -1563,7 +1546,6 @@
       "policy": "required",
       "required_cases": [
         "/vis-host-plugins/development-root-over-system",
-        "/vis-host-plugins/legacy-build-tree",
         "/vis-host-plugins/user-directory"
       ]
     },
@@ -1640,8 +1622,7 @@
           "reason": "test-vis-opengl: SKIP (EGL visualizer not built)",
           "absent_artifacts": [
             "plugins/VisClient/libopengl_spectrum_vis.so",
-            "vis/plugins/libopengl_spectrum_vis.so",
-            "vis/plugins/opengl_spectrum/.libs/libopengl_spectrum_vis.so"
+            "vis/plugins/libopengl_spectrum_vis.so"
           ]
         }
       ],

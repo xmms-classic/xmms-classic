@@ -1,10 +1,10 @@
 #!/bin/sh
-# make build: bring the native build up to date, without launching the
-# player. The launch-time companion of make run (tools/dev-run.sh), used
-# when only a fresh build is wanted — for example when validating the
-# shared scheduler or preparing a debugger session.
+# Bounded native Meson debug build without launching the player.
+# The launch-time companion of tools/dev-run.sh, used when only a fresh
+# build is wanted — for example when validating the shared scheduler or
+# preparing a debugger session.
 #
-# Coordination and bounds are identical to make run: the per-worktree
+# Coordination and bounds are identical to just run: the per-worktree
 # build lock serializes writes, the host-wide foreground native slot caps
 # concurrency at one build with up to six jobs, the slot wait and the
 # build are each bounded by 10 minutes, the owned process tree is killed
@@ -28,7 +28,7 @@ eval "$profile"
 log_dir=$logs_dir
 mkdir -p "$log_dir"
 stamp=$(date -u +%Y%m%dT%H%M%SZ)
-owner="make-build:$id"
+owner="dev-build:$id"
 
 wt_locked=
 release_build_state()
@@ -64,9 +64,10 @@ else
 fi
 
 jobs=$(cap_jobs "${XMMS_BUILD_JOBS:-$XMMS_NATIVE_MAX_JOBS}" "$XMMS_NATIVE_MAX_JOBS")
+export XMMS_REPO_ROOT="$root"
 if bounded_log "$XMMS_NATIVE_BUILD_SECS" "native incremental build" \
 	"$log_dir/$stamp-build.log" \
-	make -j"$jobs"
+	sh "$here/dev-meson.sh" build debug "$jobs"
 then
 	sched_release native
 	echo "dev-build: build is up to date (log: $log_dir/$stamp-build.log)"
@@ -81,7 +82,7 @@ else
 	exit 1
 fi
 
-[ -x "$root/xmms/xmms-classic" ] || {
-	echo "dev-build: $root/xmms/xmms-classic is missing after the build" >&2
+[ -x "$root/build/debug/xmms/xmms-classic" ] || {
+	echo "dev-build: $root/build/debug/xmms/xmms-classic is missing after the build" >&2
 	exit 1
 }

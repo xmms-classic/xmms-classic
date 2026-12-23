@@ -1,5 +1,5 @@
 # Shared output pipeline, linked into the output plugins. Private static
-# library matching the noinst libtool convenience library in Makefile.am.
+# static helper library shared by the output adapters.
 outputcore = static_library(
   'outputcore',
   files(

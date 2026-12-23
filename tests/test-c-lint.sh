@@ -87,7 +87,7 @@ else
 	not_ok "excludes vendored Input third_party headers"
 fi
 
-# make lint scans the checkout. distcheck also needs to scan the unpacked sources.
+# just lint scans the checkout; source archive verification scans the unpacked sources too.
 if [ -z "${2:-}" ] || [ "$srcdir" != "$(CDPATH= cd -- "$2" && pwd)" ]; then
 	if "$srcdir/tools/run-c-lint.sh" >"$output_file" 2>&1; then
 		ok "accepts the reviewed legacy baseline"

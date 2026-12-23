@@ -1,11 +1,12 @@
 #!/bin/sh
 # Contract test for the hook-build retirement (xmms-classic-bli.3): the
-# Git hooks must no longer rebuild the tree. Builds are owned by make run
-# and make build (tools/dev-run.sh, tools/dev-build.sh), which are the
-# freshness gates; the hooks keep only the beads tracker sections. This
-# guards against the rebuild behavior quietly coming back.
+# Git hooks must no longer rebuild the tree. Builds are owned by the Just
+# commands and the bounded Meson helpers (tools/dev-run.sh and
+# tools/dev-build.sh), which are the freshness gates; the hooks keep only
+# the beads tracker sections. This guards against the rebuild behavior
+# quietly coming back.
 #
-# Run from make check or directly: tests/test-hook-no-build.sh <top_srcdir>
+# Run from just test or directly: tests/test-hook-no-build.sh <top_srcdir>
 set -eu
 
 srcdir=$(cd "${1:?usage: tests/test-hook-no-build.sh <top_srcdir>}" && pwd -P)
@@ -71,10 +72,11 @@ if [ -e "$srcdir/tools/ensure-build.sh" ]; then
 else
 	ok "tools/ensure-build.sh is retired"
 fi
-if grep -q 'ensure-build' "$srcdir/Makefile.am"; then
-	not_ok "Makefile.am no longer ships ensure-build.sh"
+if test -e "$srcdir/Makefile.am" ||
+	grep -q 'ensure-build' "$srcdir/meson.build"; then
+	not_ok "Meson definitions do not ship ensure-build.sh"
 else
-	ok "Makefile.am no longer ships ensure-build.sh"
+	ok "Meson definitions do not ship ensure-build.sh"
 fi
 
 # The runner, not a hook, is the freshness gate: the bounded build before

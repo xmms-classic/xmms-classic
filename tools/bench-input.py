@@ -240,6 +240,14 @@ def ensure_fixtures(directory, force=False, allow_mismatch=False):
     return manifest
 
 
+def libxmms_dir():
+    for name in ("debug", "default", "ci"):
+        candidate = ROOT / "build" / name / "libxmms"
+        if (candidate / "libxmms.so").exists():
+            return candidate
+    return ROOT / "build" / "debug" / "libxmms"
+
+
 def build_helper(out_dir):
     build_dir = Path(out_dir) / "helper"
     build_dir.mkdir(parents=True, exist_ok=True)
@@ -257,7 +265,7 @@ def build_helper(out_dir):
         return exe
     cflags = run_capture(["pkg-config", "--cflags", "gtk4"]).split()
     libs = run_capture(["pkg-config", "--libs", "gtk4"]).split()
-    libxmms = ROOT / "libxmms" / ".libs"
+    libxmms = libxmms_dir()
     cmd = [
         os.environ.get("CC", "cc"), "-O2", "-g", "-Wall", "-Wextra",
         f"-I{ROOT}", f"-I{ROOT / 'xmms'}", f"-I{ROOT / 'libxmms'}",
@@ -762,7 +770,7 @@ def cmd_fixtures(args):
 
 def cmd_footprint(args):
     env = dict(os.environ)
-    libxmms = ROOT / "libxmms" / ".libs"
+    libxmms = libxmms_dir()
     env["LD_LIBRARY_PATH"] = str(libxmms) + (
         ":" + env["LD_LIBRARY_PATH"] if env.get("LD_LIBRARY_PATH") else "")
     modules = discover_modules(args.plugin_dir, args.module)
@@ -773,7 +781,7 @@ def cmd_footprint(args):
         "environment": collect_environment(),
         "modules": {},
     }
-    base = [str(ROOT / "libxmms" / ".libs" / "libxmms.so")]
+    base = [str(libxmms_dir() / "libxmms.so")]
     base = [b for b in base if Path(b).resolve().exists()]
     for name, path in sorted(modules.items()):
         result["modules"][name] = footprint_for_files(
@@ -805,7 +813,7 @@ def cmd_run(args):
     for key in ("MAKEFLAGS", "MFLAGS", "CFLAGS", "CPPFLAGS", "LDFLAGS",
                 "CC", "CXX", "XMMS_BUILD_JOBS", "XMMS_BUILD_PRIORITY"):
         env.pop(key, None)
-    libxmms = ROOT / "libxmms" / ".libs"
+    libxmms = libxmms_dir()
     env["LD_LIBRARY_PATH"] = str(libxmms) + (
         ":" + env["LD_LIBRARY_PATH"] if env.get("LD_LIBRARY_PATH") else "")
 
@@ -928,7 +936,7 @@ def cmd_run(args):
     # Package footprint for the measured modules.
     cache = {}
     footprint = {}
-    base = [str(ROOT / "libxmms" / ".libs" / "libxmms.so")]
+    base = [str(libxmms_dir() / "libxmms.so")]
     base = [b for b in base if Path(b).resolve().exists()]
     for module_name, module_path in sorted(modules.items()):
         if module_name in allowed if allowed else True:

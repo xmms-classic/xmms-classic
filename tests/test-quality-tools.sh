@@ -121,32 +121,9 @@ require_text Justfile 'format-check *args:' 'exposes just format-check'
 require_text Justfile 'clang-tidy *args:' 'exposes just clang-tidy'
 require_text Justfile 'tools/run-quality.py' \
 	'routes Just quality recipes through the shared helper'
-require_text Makefile.am '.clang-format' 'distributes .clang-format'
-require_text Makefile.am '.clang-tidy' 'distributes .clang-tidy'
-require_text Makefile.am 'meson.format' 'distributes meson.format'
-require_text Makefile.am 'docs/dev-profiles.md' 'distributes the quality guide'
-require_text Makefile.am 'tests/meson.build' 'distributes the Meson test list'
-require_text Makefile.am 'tools/run-quality.py' 'distributes the quality helper'
-require_text Makefile.am 'tests/test-quality-tools.sh' \
-	'distributes the quality contract test'
-require_text Makefile.in '.clang-format' \
-	'ships .clang-format in the generated distribution list'
-require_text Makefile.in '.clang-tidy' \
-	'ships .clang-tidy in the generated distribution list'
-require_text Makefile.in 'meson.format' \
-	'ships meson.format in the generated distribution list'
-require_text Makefile.in 'docs/dev-profiles.md' \
-	'ships the quality guide in the generated distribution list'
-require_text Makefile.in 'tests/meson.build' \
-	'ships the Meson test list in the generated distribution list'
-require_text Makefile.in 'tools/run-quality.py' \
-	'ships the quality helper in the generated distribution list'
-require_text Makefile.in 'tests/test-quality-tools.sh' \
-	'ships the quality contract test in the generated distribution list'
-require_text tests/Makefile 'test-quality-tools:' \
-	'registers the quality contract test with Autotools'
-require_text tests/Makefile 'test-quality-tools' \
-	'lists the quality contract test in the Autotools inventory'
+for dist_file in .clang-format .clang-tidy meson.format docs/dev-profiles.md tests/meson.build tools/run-quality.py tests/test-quality-tools.sh; do
+	require_file "$dist_file"
+done
 require_text tests/meson.build "'test-quality-tools'" \
 	'registers the quality contract test with Meson'
 require_text tests/meson.build 'test-quality-tools.sh' \

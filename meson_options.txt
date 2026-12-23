@@ -1,4 +1,4 @@
-# Feature and configuration options, mapped from configure.in.
+# Feature and configuration options.
 # Feature options follow the migration rule in docs/BUILD-MIGRATION.md:
 # auto probes and degrades gracefully, enabled fails setup when the
 # dependency is missing, disabled skips the probe entirely.
@@ -19,7 +19,7 @@ option('vorbis', type: 'feature', value: 'auto',
   description: 'Ogg Vorbis input plugin')
 
 # General plugin selection: disable an individual plugin to opt out of the
-# Autotools GENERAL_PLUGINS list (ir, joystick, song_change, coverviewerxp).
+# General plugin list (ir, joystick, song_change, coverviewerxp).
 option('ir', type: 'feature', value: 'auto',
   description: 'IRman General plugin')
 

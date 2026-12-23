@@ -1,4 +1,4 @@
-# Disk writer output plugin (Output/disk_writer/Makefile.am).
+# Disk writer output plugin.
 disk_writer_plugin = shared_module(
   'disk_writer',
   files('disk_writer.c', 'disk_writer_naming.c'),

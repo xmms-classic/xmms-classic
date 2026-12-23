@@ -1,7 +1,8 @@
 #!/bin/sh
-# Contract tests for source archive creation and offline verification
-# (xmms-classic-9bj.8.2). Static wiring checks always run. Dynamic checks
-# use small fixture archives and report a skip only when git is unavailable.
+# Contract tests for source archive creation and offline Meson verification
+# (xmms-classic-9bj.8.2, migrated in xmms-classic-9bj.11.1). Static wiring
+# checks always run. Dynamic checks use small fixture archives and report a
+# skip only when the required host tools are unavailable.
 set -eu
 
 srcdir=$(CDPATH='' cd -- "${1:-.}" && pwd -P)
@@ -25,6 +26,15 @@ require_file()
 		ok "includes $1"
 	else
 		not_ok "includes $1"
+	fi
+}
+
+require_absent_file()
+{
+	if test -e "$srcdir/$1"; then
+		not_ok "does not include $1"
+	else
+		ok "does not include $1"
 	fi
 }
 
@@ -56,49 +66,38 @@ require_absent_text()
 
 for file in \
 	Justfile \
-	Makefile.am \
-	Makefile.in \
+	meson.build \
+	tools/source-archive.sh \
+	tests/test-source-archive.sh \
 	docs/releases.md \
 	docs/dev-profiles.md \
 	docs/architecture/build-and-test.md \
-	po/Makefile.in.in \
-	tools/source-archive.sh \
-	tests/test-source-archive.sh \
 	.github/workflows/release-gates.yml; do
 	require_file "$file"
+done
+for file in configure configure.in Makefile.am Makefile.in tests/Makefile po/Makefile.in.in; do
+	require_absent_file "$file"
 done
 
 require_text Justfile 'dist *args:' 'exposes just dist'
 require_text Justfile 'tools/source-archive.sh' 'routes just dist through the archive helper'
-require_text Makefile.am 'tools/source-archive.sh' 'distributes the archive helper'
-require_text Makefile.am 'tests/test-source-archive.sh' \
-	'distributes the archive contract test'
-require_text Makefile.am 'SOURCE_DATE_EPOCH' 'supports SOURCE_DATE_EPOCH in archive rules'
-require_text Makefile.am 'TAR_OPTIONS' 'passes deterministic tar options'
-require_text Makefile.am 'GZIP_ENV' 'uses deterministic gzip settings'
-require_text Makefile.am 'dist-verify:' 'exposes the offline archive verification target'
-require_text Makefile.in 'tools/source-archive.sh' \
-	'ships the archive helper in the distribution list'
-require_text Makefile.in 'tests/test-source-archive.sh' \
-	'ships the archive contract test in the distribution list'
-require_text Makefile.in 'SOURCE_DATE_EPOCH' \
-	'ships SOURCE_DATE_EPOCH support in the generated Makefile'
-require_text Makefile.in 'dist-verify:' \
-	'ships the offline archive verification target'
+require_text meson.build 'project(' 'defines the Meson project'
 require_text tools/source-archive.sh 'SOURCE_DATE_EPOCH' \
 	'supports SOURCE_DATE_EPOCH in the helper'
-require_text po/Makefile.in.in 'SOURCE_DATE_EPOCH' \
-	'pins gettext template dates to SOURCE_DATE_EPOCH'
-require_text po/Makefile.in.in 'POT-Creation-Date' \
-	'normalizes the gettext template creation date'
-require_text tools/source-archive.sh 'make check' \
+require_text tools/source-archive.sh '--mtime="@$epoch"' \
+	'pins archive timestamps to SOURCE_DATE_EPOCH'
+require_text tools/source-archive.sh 'gzip -n' \
+	'uses deterministic gzip output'
+require_text tools/source-archive.sh 'meson setup' \
+	'configures the extracted archive offline'
+require_text tools/source-archive.sh 'meson compile' \
+	'builds the extracted archive'
+require_text tools/source-archive.sh 'meson test' \
 	'runs required tests from the extracted archive'
-require_text tools/source-archive.sh 'make install DESTDIR=' \
+require_text tools/source-archive.sh 'meson install' \
 	'verifies a staged install'
-require_text tools/source-archive.sh 'make uninstall DESTDIR=' \
-	'checks staged install cleanup'
-require_text tools/source-archive.sh 'make distclean' \
-	'checks extraction cleanup'
+require_text tools/source-archive.sh 'rm -rf build' \
+	'checks build directory cleanup'
 require_text tools/source-archive.sh 'hash_manifest' \
 	'checks source content integrity'
 require_text tools/source-archive.sh '.git' \
@@ -115,10 +114,6 @@ require_text docs/releases.md 'just dist' 'documents just dist in the release pr
 require_text docs/dev-profiles.md 'just dist' 'documents just dist'
 require_text docs/architecture/build-and-test.md 'just dist' \
 	'documents just dist in the build guide'
-require_text tests/Makefile 'test-source-archive:' \
-	'registers the archive contract test with Autotools'
-require_text tests/Makefile 'test-source-archive' \
-	'lists the archive contract test in the Autotools inventory'
 require_text tests/meson.build "'test-source-archive'" \
 	'registers the archive contract test with Meson'
 require_text tests/meson.build 'test-source-archive.sh' \
@@ -128,7 +123,8 @@ require_text tests/expected-inventory.json '"test-source-archive"' \
 
 if ! command -v tar >/dev/null 2>&1 ||
 	! command -v gzip >/dev/null 2>&1 ||
-	! command -v make >/dev/null 2>&1; then
+	! command -v meson >/dev/null 2>&1 ||
+	! command -v ninja >/dev/null 2>&1; then
 	ok "source archive verification passes a clean fixture (skipped: host tools not available)"
 	ok "source archive verification rejects Git metadata (skipped: host tools not available)"
 	ok "source archive verification rejects an incomplete archive (skipped: host tools not available)"
@@ -142,72 +138,84 @@ trap 'rm -rf "$dir"' EXIT HUP INT TERM
 write_fixture()
 {
 	root=$1
-	mkdir -p "$root/tests" "$root/tools"
+	mkdir -p "$root/tests" "$root/tools" "$root/xmms" "$root/wmxmms" \
+		"$root/prefs" "$root/vis" "$root/libxmms"
+	mkdir -p "$root/fixture-install/usr/bin" \
+		"$root/fixture-install/usr/include/xmms" \
+		"$root/fixture-install/usr/lib/pkgconfig" \
+		"$root/fixture-install/usr/lib/xmms/Output" \
+		"$root/fixture-install/usr/lib/xmms/Input" \
+		"$root/fixture-install/usr/lib/xmms/Effect" \
+		"$root/fixture-install/usr/lib/xmms/General" \
+		"$root/fixture-install/usr/lib/xmms/Visualization" \
+		"$root/fixture-install/usr/share/aclocal" \
+		"$root/fixture-install/usr/share/man/man1" \
+		"$root/fixture-install/usr/share/xmms/coverviewerxp" \
+		"$root/fixture-install/usr/share/locale/fi/LC_MESSAGES"
 	printf '0.1.0\n' > "$root/VERSION"
-	printf 'Project fixture.\n' > "$root/Makefile.am"
-	printf 'prefix = @prefix@\n' > "$root/Makefile.in"
-	printf "%s\n" "project('xmms-classic', 'c')" > "$root/meson.build"
-	printf 'fixture:\n    @true\n' > "$root/Justfile"
-	printf 'check:\n\t@true\n' > "$root/tests/Makefile"
-	printf '#!/bin/sh\nexit 0\n' > "$root/tools/run-c-lint.sh"
-	chmod +x "$root/tools/run-c-lint.sh"
-	cat > "$root/configure" <<'EOF'
-#!/bin/sh
-set -eu
-prefix=/usr/local
-for arg in "$@"; do
-	case $arg in
-		--prefix=*) prefix=${arg#--prefix=} ;;
-	esac
-done
-cat > Makefile <<MAKE
-prefix = $prefix
-all:
-	mkdir -p xmms/.libs wmxmms/.libs prefs/.libs vis/.libs libxmms/.libs
-	printf 'player\n' > xmms/.libs/xmms-classic
-	printf 'dock\n' > wmxmms/.libs/wmxmms
-	printf 'prefs\n' > prefs/.libs/xmms-prefs
-	printf 'vis\n' > vis/.libs/xmms-vis
-	printf 'lib\n' > libxmms/.libs/libxmms.so.1.3.1
-	touch generated-build-file
-check:
-	test -f generated-build-file
-install: all
-	install -d "\$(DESTDIR)\$(prefix)/bin" "\$(DESTDIR)\$(prefix)/include/xmms" \\
-		"\$(DESTDIR)\$(prefix)/lib/pkgconfig" "\$(DESTDIR)\$(prefix)/share/aclocal" \\
-		"\$(DESTDIR)\$(prefix)/share/man/man1" "\$(DESTDIR)\$(prefix)/share/locale/fi/LC_MESSAGES" \\
-		"\$(DESTDIR)\$(prefix)/share/xmms/coverviewerxp" \\
-		"\$(DESTDIR)\$(prefix)/lib/xmms/Output" "\$(DESTDIR)\$(prefix)/lib/xmms/Input" \\
-		"\$(DESTDIR)\$(prefix)/lib/xmms/Effect" "\$(DESTDIR)\$(prefix)/lib/xmms/General" \\
-		"\$(DESTDIR)\$(prefix)/lib/xmms/Visualization"
-	printf '#!/bin/sh\necho "xmms-classic 0.1.0"\n' > "\$(DESTDIR)\$(prefix)/bin/xmms-classic"
-	chmod +x "\$(DESTDIR)\$(prefix)/bin/xmms-classic"
-	for name in xmms-config wmxmms xmms-prefs xmms-vis; do \\
-		printf '#!/bin/sh\nexit 0\n' > "\$(DESTDIR)\$(prefix)/bin/\$\$name"; \\
-		chmod +x "\$(DESTDIR)\$(prefix)/bin/\$\$name"; \\
-	done
-	printf 'header\n' > "\$(DESTDIR)\$(prefix)/include/xmms/plugin.h"
-	printf 'header\n' > "\$(DESTDIR)\$(prefix)/include/xmms/xmmsctrl.h"
-	printf 'lib\n' > "\$(DESTDIR)\$(prefix)/lib/libxmms.so.1.3.1"
-	ln -s libxmms.so.1.3.1 "\$(DESTDIR)\$(prefix)/lib/libxmms.so.1"
-	printf 'Name: xmms-classic\n' > "\$(DESTDIR)\$(prefix)/lib/pkgconfig/xmms-classic.pc"
-	printf 'm4\n' > "\$(DESTDIR)\$(prefix)/share/aclocal/xmms.m4"
-	printf 'man\n' > "\$(DESTDIR)\$(prefix)/share/man/man1/xmms-classic.1"
-	printf 'man\n' > "\$(DESTDIR)\$(prefix)/share/man/man1/wmxmms.1"
-	for plugin in Output/libdisk_writer.so Input/libtonegen.so \\
-		Effect/libecho.so General/libcoverviewerxp.so Visualization/libsanalyzer.so; do \\
-		printf 'plugin\n' > "\$(DESTDIR)\$(prefix)/lib/xmms/\$\$plugin"; \\
-	done
-	printf 'cover\n' > "\$(DESTDIR)\$(prefix)/share/xmms/coverviewerxp/empty_cover.jpg"
-	printf 'catalog\n' > "\$(DESTDIR)\$(prefix)/share/locale/fi/LC_MESSAGES/xmms.mo"
-uninstall:
-	rm -rf "\$(DESTDIR)\$(prefix)"
-distclean:
-	rm -f Makefile generated-build-file
-	rm -rf xmms wmxmms prefs vis libxmms
-MAKE
+	printf "option('gtk-mcp', type: 'feature', value: 'auto')\n" > "$root/meson_options.txt"
+	cat > "$root/meson.build" <<'EOF'
+project(
+  'xmms-classic',
+  'c',
+  version: run_command('cat', 'VERSION', check: true).stdout().strip(),
+)
+subdir('xmms')
+subdir('wmxmms')
+subdir('prefs')
+subdir('vis')
+subdir('libxmms')
+test('fixture-test', find_program('true'))
+install_subdir('fixture-install', install_dir: '/', strip_directory: true)
 EOF
-	chmod +x "$root/configure"
+	cat > "$root/Justfile" <<'EOF'
+fixture:
+    @true
+EOF
+	cat > "$root/tools/run-c-lint.sh" <<'EOF'
+#!/bin/sh
+exit 0
+EOF
+	cat > "$root/tools/source-archive.sh" <<'EOF'
+#!/bin/sh
+exit 0
+EOF
+	chmod +x "$root/tools/run-c-lint.sh" "$root/tools/source-archive.sh"
+	printf 'int main(void) { return 0; }\n' > "$root/xmms/player.c"
+	printf 'int main(void) { return 0; }\n' > "$root/wmxmms/wmxmms.c"
+	printf 'int main(void) { return 0; }\n' > "$root/prefs/prefs.c"
+	printf 'int main(void) { return 0; }\n' > "$root/vis/vis.c"
+	printf 'int fixture_lib(void) { return 0; }\n' > "$root/libxmms/lib.c"
+	printf "executable('xmms-classic', 'player.c')\n" > "$root/xmms/meson.build"
+	printf "executable('wmxmms', 'wmxmms.c')\n" > "$root/wmxmms/meson.build"
+	printf "executable('xmms-prefs', 'prefs.c')\n" > "$root/prefs/meson.build"
+	printf "executable('xmms-vis', 'vis.c')\n" > "$root/vis/meson.build"
+	cat > "$root/libxmms/meson.build" <<'EOF'
+shared_library('xmms', 'lib.c', version: '1.3.1', soversion: '1')
+EOF
+	cat > "$root/fixture-install/usr/bin/xmms-classic" <<'EOF'
+#!/bin/sh
+echo "xmms-classic 0.1.0"
+EOF
+	chmod +x "$root/fixture-install/usr/bin/xmms-classic"
+	for name in xmms-config wmxmms xmms-prefs xmms-vis; do
+		printf '#!/bin/sh\nexit 0\n' > "$root/fixture-install/usr/bin/$name"
+		chmod +x "$root/fixture-install/usr/bin/$name"
+	done
+	printf 'header\n' > "$root/fixture-install/usr/include/xmms/plugin.h"
+	printf 'header\n' > "$root/fixture-install/usr/include/xmms/xmmsctrl.h"
+	printf 'lib\n' > "$root/fixture-install/usr/lib/libxmms.so.1.3.1"
+	ln -s libxmms.so.1.3.1 "$root/fixture-install/usr/lib/libxmms.so.1"
+	printf 'Name: xmms-classic\n' > "$root/fixture-install/usr/lib/pkgconfig/xmms-classic.pc"
+	printf 'm4\n' > "$root/fixture-install/usr/share/aclocal/xmms.m4"
+	printf 'man\n' > "$root/fixture-install/usr/share/man/man1/xmms-classic.1"
+	printf 'man\n' > "$root/fixture-install/usr/share/man/man1/wmxmms.1"
+	for plugin in Output/libdisk_writer.so Input/libtonegen.so \
+		Effect/libecho.so General/libcoverviewerxp.so Visualization/libsanalyzer.so; do
+		printf 'plugin\n' > "$root/fixture-install/usr/lib/xmms/$plugin"
+	done
+	printf 'cover\n' > "$root/fixture-install/usr/share/xmms/coverviewerxp/empty_cover.jpg"
+	printf 'catalog\n' > "$root/fixture-install/usr/share/locale/fi/LC_MESSAGES/xmms.mo"
 }
 
 archive_fixture()
@@ -229,8 +237,7 @@ if [ "$rc" -eq 0 ] &&
 	printf '%s\n' "$out" | grep -q 'required tests passed' &&
 	printf '%s\n' "$out" | grep -q 'xmms-classic sha256' &&
 	printf '%s\n' "$out" | grep -q 'staged install verified' &&
-	printf '%s\n' "$out" | grep -q 'uninstall cleaned the stage' &&
-	printf '%s\n' "$out" | grep -q 'distclean restored source integrity' &&
+	printf '%s\n' "$out" | grep -q 'build cleanup restored source integrity' &&
 	printf '%s\n' "$out" | grep -q 'archive good.tar.gz sha256' &&
 	printf '%s\n' "$out" | grep -q 'verify OK (xmms-0.1.0)'; then
 	ok "source archive verification passes a clean fixture"
@@ -256,12 +263,12 @@ fi
 
 incomplete=$dir/incomplete
 write_fixture "$incomplete/xmms-0.1.0"
-rm "$incomplete/xmms-0.1.0/configure"
+rm "$incomplete/xmms-0.1.0/meson.build"
 incomplete_archive=$dir/incomplete.tar.gz
 archive_fixture "$incomplete/xmms-0.1.0" "$incomplete_archive"
 rc=0
 out=$(sh "$tools/source-archive.sh" verify "$incomplete_archive" 2>&1) || rc=$?
-if [ "$rc" -ne 0 ] && printf '%s\n' "$out" | grep -q 'missing configure'; then
+if [ "$rc" -ne 0 ] && printf '%s\n' "$out" | grep -q 'missing meson.build'; then
 	ok "source archive verification rejects an incomplete archive"
 else
 	not_ok "source archive verification rejects an incomplete archive (rc $rc)"
@@ -270,16 +277,14 @@ fi
 
 leftover=$dir/leftover
 write_fixture "$leftover/xmms-0.1.0"
-sed 's/rm -f Makefile generated-build-file/rm -f Makefile/' \
-	"$leftover/xmms-0.1.0/configure" > "$leftover/xmms-0.1.0/configure.new"
-mv "$leftover/xmms-0.1.0/configure.new" "$leftover/xmms-0.1.0/configure"
-chmod +x "$leftover/xmms-0.1.0/configure"
+printf "run_command('touch', 'generated-build-file', check: true)\n" \
+	>> "$leftover/xmms-0.1.0/meson.build"
 leftover_archive=$dir/leftover.tar.gz
 archive_fixture "$leftover/xmms-0.1.0" "$leftover_archive"
 rc=0
 out=$(sh "$tools/source-archive.sh" verify "$leftover_archive" 2>&1) || rc=$?
 if [ "$rc" -ne 0 ] &&
-	printf '%s\n' "$out" | grep -q 'distclean changed the extracted source file set'; then
+	printf '%s\n' "$out" | grep -q 'build cleanup changed the extracted source file set'; then
 	ok "source archive verification rejects leftover build files"
 else
 	not_ok "source archive verification rejects leftover build files (rc $rc)"

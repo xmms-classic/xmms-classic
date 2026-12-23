@@ -2,16 +2,17 @@
 
 XMMS is a Linux multimedia audio player built with C and GTK4.
 It supports classic WinAmp skins, playlists, equalization, and dynamically loaded plugins.
-Stack: C, GTK4, GLib2, GNU Autotools, libtool, and GitHub Actions.
+Stack: C, GTK4, GLib2, Meson, Ninja, and GitHub Actions.
 
 ## Preparing for a task
 
-Work happens in a fresh git worktree branched from `origin/main` under
-`.worktrees/`; run `./configure` once at the worktree root to generate the
-Makefiles. Git hooks no longer rebuild the tree; builds are explicit and
-bounded through the shared scheduler (`make build`, `make run`, backed by
-`tools/dev-build.sh` and `tools/dev-run.sh`). Git hooks are managed by
-beads: `core.hooksPath` points at `.beads/hooks`.
+Work happens in a fresh git worktree branched from the task's integration branch under
+`.worktrees/`. Worktree builds live out of tree under `build/<profile>/`; run
+`just build` or `meson setup build/debug` to configure a profile. Git hooks do not
+rebuild the tree; builds and runs are explicit and bounded through the shared
+scheduler (`just build`, `just run`, backed by `tools/dev-meson.sh` and
+`tools/dev-just.sh`). Git hooks are managed by beads: `core.hooksPath` points at
+`.beads/hooks`.
 
 Work is tracked in bd (Beads), see `docs/agents/issue-tracker.md` for the workflow.
 Triage uses the five canonical roles as bd labels (`docs/agents/triage-labels.md`).
@@ -19,19 +20,20 @@ Triage uses the five canonical roles as bd labels (`docs/agents/triage-labels.md
 # Debugging the project
 
 - Use `gtk-mcp` skill when inspecting, testing or debugging a running GTK4 application.
-- The gtk-mcp agent is off by default: build with
-  `./configure --enable-gtk-mcp --with-gtk-mcp-prefix="$HOME/.local"` and run with
-  `LD_LIBRARY_PATH="$HOME/.local/lib" ./xmms/xmms-classic`; a plain `./configure` turns it off.
+- The gtk-mcp agent is off by default; configure an isolated build with
+  `just setup-mcp` and launch it with `just run-mcp`, or directly with
+  `meson setup build/mcp -Dgtk-mcp=enabled -Dgtk-mcp-prefix="$HOME/.local"`
+  and run with `LD_LIBRARY_PATH="$HOME/.local/lib" ./build/mcp/xmms/xmms-classic`.
+  Normal profiles pass `-Dgtk-mcp=disabled`.
 
 ## Completing a task
 
 1. Keep changes limited to the assigned task.
 2. If changed file is over 500 lines long, remove most of the comments from the
    involved code files before planning refactoring and code architecture improvements.
-3. Before pushing, run focused checks: `make test-local TESTS=<name>` for the
-   tests your change touches, or the smoke suite when none fit. Skip for
-   docs-only changes, meaning the diff touches only `*.md` files or other
-   non-code scopes; proofread the diff instead.
+3. Before pushing, run focused checks: `just test <name>` for the tests your change
+   touches, or `just smoke` when none fit. Skip for docs-only changes, meaning the diff
+   touches only `*.md` files or other non-code scopes; proofread the diff instead.
 4. Commit with a clear message (conventional commits), rebase onto the latest
    `origin/main`, and rerun your focused checks (the docs-only skip applies).
 5. Push (`git push -u origin <branch>`; after rebasing a pushed branch,
@@ -69,14 +71,14 @@ Refer to the `graft` skill for the full guide. Trust the answer and act; do not 
 
 | Action | Command |
 | --- | --- |
-| Configure | `./configure` |
-| Run | `make run` (this worktree's development profile) |
-| Build | `make build` |
-| Test (focused) | `make test-local TESTS=test-xentry` |
-| Full local gate | `make gate-local` |
-| Lint | `make lint` |
-| CI gate | automatic on the PR: parallel build+test+lint and distcheck jobs |
-| Package build | `make deb` |
+| Configure | `just setup [profile]` or `meson setup build/debug` |
+| Run | `just run` (this worktree's development profile) |
+| Build | `just build` |
+| Test (focused) | `just test test-xentry` |
+| Full local gate | `just ci` |
+| Lint | `just lint` |
+| Coverage / sanitizers | `just coverage`, `just asan`, `just ubsan` |
+| Package build | `just package deb` |
 | Issue tracker | `bd ready`, `bd list --status open`, `bd create "..."` |
 
 ```sh
@@ -107,4 +109,4 @@ Full policy: `docs/RESEARCH.md`.
 Do not read docs at session start. Load only the one that matches the task, and skip it when `graft` already answers the question.
 
 - Coding standards: `docs/STANDARDS.md`
-- Module boundaries and process model: `docs/ARCHITECTURE.md`.
+- Module boundaries and process model: `docs/ARCHITECTURE.md`

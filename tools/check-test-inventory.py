@@ -3,13 +3,12 @@
 
 The baseline records every expected test ID, its canonical suites, and any
 documented feature-dependent skip policy. Registered tests are read from a
-Meson build directory, a `meson test --list` output file, or tests/Makefile.
-Executed results are read from Meson's testlog.json.
+Meson build directory or a `meson test --list` output file. Executed results
+are read from Meson's testlog.json.
 """
 import argparse
 import json
 import re
-import shlex
 import shutil
 import sys
 from pathlib import Path
@@ -20,7 +19,6 @@ DEFAULT_BASELINE = (
 TAP_CASE_RE = re.compile(
     r"^(ok|not ok)\s+\d+\s+(/\S+)(?:\s+#\s*(SKIP|TODO)\b\s*(.*))?$"
 )
-MAKE_ASSIGN_RE = r"^\s*{name}\s*(?::=|\?=|=)\s*(.*)$"
 
 
 class InventoryError(Exception):
@@ -145,46 +143,6 @@ def load_list_file(path):
             s for s in suite_text.split("+") if s
         )
     return tests, suites
-
-
-def logical_makefile_lines(text):
-    logical = []
-    buffer = ""
-    for raw in text.splitlines():
-        if buffer:
-            buffer += " " + raw.strip()
-        else:
-            buffer = raw
-        if buffer.rstrip().endswith("\\"):
-            buffer = buffer.rstrip()[:-1]
-            continue
-        logical.append(buffer)
-        buffer = ""
-    if buffer:
-        logical.append(buffer)
-    return logical
-
-
-def makefile_variable(text, name):
-    pattern = re.compile(MAKE_ASSIGN_RE.format(name=re.escape(name)))
-    for line in logical_makefile_lines(text):
-        match = pattern.match(line)
-        if match:
-            try:
-                return shlex.split(match.group(1))
-            except ValueError:
-                return match.group(1).split()
-    raise InventoryError(f"tests/Makefile has no {name} variable")
-
-
-def load_autotools_makefile(path):
-    try:
-        text = Path(path).read_text(encoding="utf-8")
-    except OSError as exc:
-        raise InventoryError(f"cannot read {path}: {exc}") from exc
-    tests = set(makefile_variable(text, "check_prereqs"))
-    smoke = makefile_variable(text, "smoke_tests")
-    return tests, smoke
 
 
 def compare_registered(baseline, actual_tests, suites, smoke_actual, errors):
@@ -414,11 +372,6 @@ def main():
         help="file containing `meson test --list` output",
     )
     parser.add_argument(
-        "--autotools-makefile",
-        type=Path,
-        help="tests/Makefile whose inventory variables are checked",
-    )
-    parser.add_argument(
         "--results",
         type=Path,
         help="Meson testlog.json file with executed results",
@@ -455,15 +408,6 @@ def main():
             print(f"inventory: error: {exc}", file=sys.stderr)
             return 2
         source = str(args.list_file)
-    elif args.autotools_makefile is not None:
-        try:
-            registered, smoke_actual = load_autotools_makefile(
-                args.autotools_makefile
-            )
-        except InventoryError as exc:
-            print(f"inventory: error: {exc}", file=sys.stderr)
-            return 2
-        source = str(args.autotools_makefile)
 
     results_path = args.results
 
@@ -488,8 +432,7 @@ def main():
 
     if registered is None and results_path is None:
         print(
-            "inventory: error: give --meson-build-dir, --list-file, "
-            "--autotools-makefile, or --results",
+            "inventory: error: give --meson-build-dir, --list-file, or --results",
             file=sys.stderr,
         )
         return 2

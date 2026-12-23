@@ -19,10 +19,9 @@ class EncodingTests(unittest.TestCase):
                 self.assertTrue(check("file.c", bad))
 
     def test_narrow_exceptions(self):
-        self.assertIsNone(check("configure", b"\a"))
-        self.assertTrue(check("configure", b"\x1b"))
-        self.assertIsNone(check("intl/locale.alias", b"fran\xe7ais"))
-        self.assertTrue(check("other/locale.alias", b"fran\xe7ais"))
+        self.assertIsNone(check("COPYING", b"\f"))
+        self.assertTrue(check("COPYING", b"\x1b"))
+        self.assertTrue(check("locale.alias", b"fran\xe7ais"))
 
     def test_suspicious_text_warns(self):
         warnings = []

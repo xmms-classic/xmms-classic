@@ -24,17 +24,6 @@ gchar *output_plugin_find_alsa(const gchar *output_plugin_dir)
 	if (path)
 		return path;
 #endif
-
-#ifdef BUILD_PLUGIN_DIR
-	if (!g_file_test(plugin_dir, G_FILE_TEST_IS_DIR))
-	{
-		path = g_build_filename(BUILD_PLUGIN_DIR, "Output", "alsa",
-						".libs", "libALSA.so", NULL);
-		path = existing_plugin_path(path);
-		if (path)
-			return path;
-	}
-#endif
 #endif
 
 	path = g_build_filename(plugin_dir, output_plugin_dir, "libALSA.so", NULL);

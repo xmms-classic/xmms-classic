@@ -63,9 +63,9 @@ if [ "${XMMS_APPIMAGE_IN_CONTAINER:-}" != 1 ] && ! is_ubuntu_2404; then
 			'    desktop-file-utils file fonts-dejavu-core gettext libasound2-dev \' \
 			'    libasound2-plugins libegl-dev libgl-dev libglib2.0-bin libgtk-4-dev \' \
 			'    libmikmod-dev libpulse0 libsm-dev libvorbis-dev libwayland-dev \' \
-			'    libx11-dev libxext-dev libxxf86vm-dev librsvg2-common pkg-config \' \
-			'    shared-mime-info unzip xauth xfonts-base xfonts-utils xvfb \' \
-			'    zlib1g-dev \' \
+			'    libx11-dev libxext-dev libxxf86vm-dev librsvg2-common meson \' \
+			'    ninja-build pkg-config shared-mime-info unzip xauth xfonts-base \' \
+			'    xfonts-utils xvfb zlib1g-dev \' \
 			' && rm -rf /var/lib/apt/lists/*' |
 			"$engine" build -q -t "$image" -
 	fi
@@ -98,7 +98,7 @@ if [ "${XMMS_APPIMAGE_IN_CONTAINER:-}" != 1 ] && ! is_ubuntu_2404; then
 	exit $?
 fi
 
-for command in file ldd make pkg-config sha256sum tar unzip; do
+for command in file ldd meson ninja pkg-config sha256sum tar unzip; do
 	if ! command -v "$command" >/dev/null 2>&1; then
 		echo "error: AppImage build requires $command" >&2
 		exit 1
@@ -152,9 +152,11 @@ appdir=$build_root/XMMS_Classic.AppDir
 mkdir -p "$appdir"
 (
 	cd "$source_dir"
-	./configure --prefix=/usr --libdir=/usr/lib --enable-portable
-	make -j"$(nproc)"
-	make install DESTDIR="$appdir"
+	meson setup build --prefix=/usr --libdir=lib \
+		--buildtype=debugoptimized --wrap-mode=nodownload \
+		-Dgtk-mcp=disabled -Dportable=true
+	meson compile -C build -j"$(nproc)"
+	DESTDIR="$appdir" meson install -C build --no-rebuild
 )
 
 rm -rf "$appdir/usr/include" \

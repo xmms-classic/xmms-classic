@@ -3,8 +3,8 @@
 The maintained Linux package formats are Debian packages, the portable amd64
 AppImage, and the strict core24 Snap. This page describes the shared packaging
 commands, tool checks, artifact layout, and staged-package smoke checks. The
-Debian, AppImage, and Snap recipes are wired into the shared commands. The
-existing `make deb`, `make appimage`,
+Debian, AppImage, and Snap recipes all build from the Meson source tree and are
+wired into the shared Just commands.
 
 ## Commands
 
@@ -24,16 +24,20 @@ project root for isolated tests.
 amd64 it builds directly. On other hosts it runs in the digest-pinned
 `ci-noble` Ubuntu 24.04 amd64 image through `podman` or `docker`; override the
 image with `XMMS_DEB_IMAGE`, and set `XMMS_DEB_IN_CONTAINER=1` when the caller
-is already inside that environment.
+is already inside that environment. If a pinned image predates the Meson
+build dependency, the local recipe derives and caches a local image with
+Meson and Ninja before the offline container run.
 
-The package build keeps the Debian multiarch library paths
-(`/usr/lib/x86_64-linux-gnu` on amd64), runs `lintian`, and checks the package
-payload with `dpkg-deb -c`. It installs both packages into an isolated `dpkg`
-root, runs `tools/package-smoke.sh` checks for playback, discovery, and
-helpers headless under `xvfb-run` with a null ALSA default output, builds a
-small external plugin against the installed headers, `xmms-config`,
-`xmms-classic.pc`, and `libxmms`, then verifies removal while preserving an
-unrelated file.
+`packaging/debian/rules` configures with Meson (`--buildtype=plain`,
+`--wrap-mode=nodownload`, `-Dgtk-mcp=disabled`) so Debian's compiler flags and
+multiarch library paths apply. The package build keeps the Debian multiarch
+library paths (`/usr/lib/x86_64-linux-gnu` on amd64), runs `lintian`, and checks
+the package payload with `dpkg-deb -c`. It installs both packages into an
+isolated `dpkg` root, runs `tools/package-smoke.sh` checks for playback,
+discovery, and helpers headless under `xvfb-run` with a null ALSA default
+output, builds a small external plugin against the installed headers,
+`xmms-config`, `xmms-classic.pc`, and `libxmms`, then verifies removal while
+preserving an unrelated file.
 
 ## Artifact layout
 
@@ -57,7 +61,7 @@ patterns only, so a local note or another unrelated file in `dist/` survives
 `just package-clean`.
 
 `just package appimage` creates a clean source archive, builds the portable
-AppImage with `--enable-portable` into `dist/appimage/`, writes
+AppImage with `-Dportable=true` into `dist/appimage/`, writes
 `dist/checksums/appimage-SHA256SUMS`, runs `tools/check-appimage.sh` against the
 artifact, and saves the checker output in `dist/reports/appimage-report.txt`.
 AppRun keeps explicit `XMMS_PLUGIN_DIR`, `XMMS_DATA_DIR`, and `XMMS_LOCALE_DIR`
@@ -69,24 +73,20 @@ docker container elsewhere.
 `tools/build-snap.sh`, writes `dist/checksums/snap-SHA256SUMS`, runs
 `tools/check-snap.sh` against the artifact, and saves the checker output in
 `dist/reports/snap-report.txt`. `tools/check-snap.sh` defaults to
-`dist/snap/`; `make snap` and `make check-snap` keep passing the legacy
-`snap-artifacts/` directory explicitly. The Snap recipe configures a staged
-`/usr` portable build and installs it directly into `$CRAFT_PART_INSTALL`,
-with no compiled snap mount prefix. The checker verifies the squashfs
-metadata, strict confinement, plugins, assets, helpers, portable paths,
-playback, and staged removal, and it cleans its temporary extraction.
+`dist/snap/`. The Snap recipe configures a staged `/usr` portable Meson build
+(`--libdir=lib -Dportable=true`) and installs it directly into
+`$CRAFT_PART_INSTALL`, with no compiled snap mount prefix. The checker verifies
+the squashfs metadata, strict confinement, plugins, assets, helpers, portable
+paths, playback, and staged removal, and it cleans its temporary extraction.
 Installing and removing the snap itself requires root and remains a user-run
 sideload check.
-
-The legacy `deb-artifacts/`, `appimage-artifacts/`, and `snap-artifacts/`
-directories used by the existing `make` targets remain ignored and unchanged.
 
 ## Tool checks
 
 | Format | Required commands |
 | --- | --- |
-| `deb` | `cc`, `dpkg`, `dpkg-architecture`, `dpkg-buildpackage`, `dpkg-deb`, `dpkg-query`, `ldd`, `lintian`, `pkg-config`, `readelf`, `tar`, `timeout`, `xvfb-run`; `podman` or `docker` outside Ubuntu 24.04 amd64 unless `XMMS_DEB_IN_CONTAINER=1` |
-| `appimage` | `file`, `ldd`, `make`, `pkg-config`, `sha256sum`, `tar`, `unzip`; `curl` or `wget` unless `APPIMAGETOOL` is set; `podman` or `docker` outside Ubuntu 24.04 unless `XMMS_APPIMAGE_IN_CONTAINER=1`; `xvfb-run` unless `DISPLAY` is set |
+| `deb` | `cc`, `dpkg`, `dpkg-architecture`, `dpkg-buildpackage`, `dpkg-deb`, `dpkg-query`, `ldd`, `lintian`, `meson`, `ninja`, `pkg-config`, `readelf`, `tar`, `timeout`, `xvfb-run`; `podman` or `docker` outside Ubuntu 24.04 amd64 unless `XMMS_DEB_IN_CONTAINER=1` |
+| `appimage` | `file`, `ldd`, `meson`, `ninja`, `pkg-config`, `sha256sum`, `tar`, `unzip`; `curl` or `wget` unless `APPIMAGETOOL` is set; `podman` or `docker` outside Ubuntu 24.04 unless `XMMS_APPIMAGE_IN_CONTAINER=1`; `xvfb-run` unless `DISPLAY` is set |
 | `snap` | `snapcraft`, `sha256sum`, `unsquashfs`, `xvfb-run` |
 
 Missing tools are reported together with apt or Snap install commands, and the

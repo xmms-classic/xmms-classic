@@ -21,7 +21,7 @@ install -D -m 0755 "$1" "$2"
 : > "$3"
 '''
 
-# Echo effect plugin (Effect/echo_plugin/Makefile.am).
+# Echo effect plugin.
 echo_plugin = shared_module(
   'echo',
   files('echo_plugin/echo.c', 'echo_plugin/gui.c'),
@@ -44,7 +44,7 @@ custom_target(
   build_by_default: true,
 )
 
-# Extra stereo effect plugin (Effect/stereo_plugin/Makefile.am).
+# Extra stereo effect plugin.
 stereo_plugin = shared_module(
   'stereo',
   files('stereo_plugin/stereo.c'),
@@ -67,7 +67,7 @@ custom_target(
   build_by_default: true,
 )
 
-# Voice removal effect plugin (Effect/voice/Makefile.am).
+# Voice removal effect plugin.
 voice_plugin = shared_module(
   'voice',
   files('voice/voice.c', 'voice/about.c'),

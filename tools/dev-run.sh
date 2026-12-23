@@ -1,6 +1,6 @@
 #!/bin/sh
-# make run: bring the native build up to date within a bounded window, then
-# launch ./xmms/xmms-classic with this worktree's development profile. The
+# Bring the native Meson debug build up to date within a bounded window,
+# then launch build/debug/xmms/xmms-classic with this worktree's development profile. The
 # profile keeps settings, playlists and control sockets private to the
 # worktree, so manual playback here never disturbs another worktree's
 # player. Direct ./xmms/xmms-classic invocation stays untouched.
@@ -34,7 +34,7 @@ eval "$profile"
 log_dir=$logs_dir
 mkdir -p "$log_dir"
 stamp=$(date -u +%Y%m%dT%H%M%SZ)
-owner="make-run:$id"
+owner="dev-run:$id"
 
 wt_locked=
 release_build_state()
@@ -73,9 +73,10 @@ else
 fi
 
 jobs=$(cap_jobs "${XMMS_BUILD_JOBS:-$XMMS_NATIVE_MAX_JOBS}" "$XMMS_NATIVE_MAX_JOBS")
+export XMMS_REPO_ROOT="$root"
 if bounded_log "$XMMS_NATIVE_BUILD_SECS" "native incremental build" \
 	"$log_dir/$stamp-build.log" \
-	make -j"$jobs"
+	sh "$here/dev-meson.sh" build debug "$jobs"
 then
 	sched_release native
 else
@@ -89,8 +90,8 @@ else
 	exit 1
 fi
 
-[ -x "$root/xmms/xmms-classic" ] || {
-	echo "dev-run: $root/xmms/xmms-classic is missing after the build" >&2
+[ -x "$root/build/debug/xmms/xmms-classic" ] || {
+	echo "dev-run: $root/build/debug/xmms/xmms-classic is missing after the build" >&2
 	exit 1
 }
 
@@ -106,4 +107,4 @@ wt_locked=
 exec env -u XMMS_SOCKET_ABSTRACT \
 	XMMS_USER_DIR="$user_dir" \
 	TMPDIR="$tmp_dir" \
-	"$root/xmms/xmms-classic" "$@"
+	"$root/build/debug/xmms/xmms-classic" "$@"

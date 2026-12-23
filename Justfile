@@ -120,7 +120,7 @@ format-check *args:
 clang-tidy *args:
     @python3 tools/run-quality.py clang-tidy "$@"
 
-# Benchmark native builds with tools/bench-build.py (default: one bounded default scenario under build/bench-build).
+# Benchmark Meson builds with tools/bench-meson.py (default: one bounded default scenario under build/bench-build).
 bench-build *args:
     @sh tools/dev-just.sh bench-build "$@"
 

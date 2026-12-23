@@ -54,10 +54,10 @@ format_tools()
 	case $1 in
 		deb)
 			printf '%s\n' \
-				'cc dpkg dpkg-architecture dpkg-buildpackage dpkg-deb dpkg-query ldd lintian pkg-config readelf tar timeout xvfb-run'
+				'cc dpkg dpkg-architecture dpkg-buildpackage dpkg-deb dpkg-query ldd lintian meson ninja pkg-config readelf tar timeout xvfb-run'
 			;;
 		appimage)
-			printf '%s\n' 'file ldd make pkg-config sha256sum tar unzip'
+			printf '%s\n' 'file ldd meson ninja pkg-config sha256sum tar unzip'
 			;;
 		snap)
 			printf '%s\n' 'snapcraft sha256sum unsquashfs'
@@ -72,6 +72,8 @@ apt_package_for()
 		dpkg) printf '%s\n' dpkg ;;
 		dpkg-architecture|dpkg-buildpackage) printf '%s\n' dpkg-dev ;;
 		dpkg-deb|dpkg-query) printf '%s\n' dpkg ;;
+		meson) printf '%s\n' meson ;;
+		ninja) printf '%s\n' ninja-build ;;
 		ldd) printf '%s\n' libc-bin ;;
 		readelf) printf '%s\n' binutils ;;
 		sha256sum|timeout) printf '%s\n' coreutils ;;

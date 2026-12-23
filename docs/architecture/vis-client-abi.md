@@ -155,18 +155,18 @@ vis/plugins/<name>/blender/     editable Blender sources and export script
 
 The module builds as `lib<name>_vis.so` and installs flat in
 `$(plugindir)/VisClient` beside the other vis host plugins, with the existing
-`xmms_vis_client_info` descriptor ABI unchanged. In the build tree libtool
-places it at `BUILD_PLUGIN_DIR/vis/plugins/<name>/.libs/lib<name>_vis.so`,
-which the player core's registry scan mirrors.
+`xmms_vis_client_info` descriptor ABI unchanged. In the build tree Meson
+stages it at `build/<profile>/plugins/VisClient/lib<name>_vis.so`, which the
+player core's registry scan reads.
 
 Runtime assets install under a per-plugin directory in the XMMS data
 directory, `$(datadir)/xmms/<name>/`. Plugins use
 `xmms_vis_plugin_asset_path()` from `libxmms/xmms_paths.h`, preferring an
 explicit `XMMS_DATA_DIR/<name>/...`, then checked-out assets under
 `vis/plugins/<name>/assets/...` when present, then the installed path. The
-configure-time source root makes this work for both in-tree and out-of-tree
-builds without environment setup, while packaged builds and fallback tests
-can still redirect lookup through `XMMS_DATA_DIR`. Editable `.blend` files and
+Meson-configured source root makes this work for out-of-tree profiles without
+environment setup, while packaged builds and fallback tests can still redirect
+lookup through `XMMS_DATA_DIR`. Editable `.blend` files and
 the manual export script live in `blender/` and are never invoked by the
 normal build; only exported runtime assets such as `.glb` models and icon
 PNGs are installed. A plugin with no assets ships neither directory. There is
