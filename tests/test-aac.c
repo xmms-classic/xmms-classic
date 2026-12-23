@@ -44,6 +44,13 @@ static int buffer_playing(void)
 	return TRUE;
 }
 
+static int delayed_output_time(void)
+{
+	int time = original.output_time();
+
+	return draining ? MAX(time - 2, 0) : time;
+}
+
 static int buffer_free(void)
 {
 	g_atomic_int_inc(&polls);
@@ -90,6 +97,7 @@ static void check_playback(const char *options, int channels)
 	plugin->output->buffer_playing = buffer_playing;
 	plugin->output->buffer_free = buffer_free;
 	plugin->output->write_audio = check_write;
+	plugin->output->output_time = delayed_output_time;
 	plugin->output->flush = capture_flush;
 	plugin->play_file(path);
 	wait_for(&polls, 2, "backpressure");
@@ -111,9 +119,10 @@ static void check_playback(const char *options, int channels)
 			g_error("Output never reached the end of the track");
 		g_usleep(1000);
 	}
-	g_assert_cmpint(plugin->get_time(), >=, 3000);
+	g_assert_cmpint(plugin->get_time(), >=, length - 10);
 	plugin->output->buffer_playing = original.buffer_playing;
 	g_assert_cmpint(input_harness_wait_end(), ==, -1);
+	draining = FALSE;
 	g_atomic_int_set(&capacity, 0);
 	g_atomic_int_set(&polls, 0);
 	plugin->seek(0);
@@ -244,6 +253,52 @@ static void test_mp4(void)
 	g_assert_cmpint(g_remove(renamed), ==, 0);
 }
 
+static int stuck_buffer_playing(void)
+{
+	return TRUE;
+}
+
+static void test_eof_with_stuck_output(void)
+{
+	g_autofree char *path = make_fixture("stuck.m4a", "-c:a aac");
+	InputCapture audio;
+	InputPlugin *plugin = input_harness_open(AAC_MODULE, &audio);
+	int (*buffer_playing)(void) = plugin->output->buffer_playing;
+
+	plugin->output->buffer_playing = stuck_buffer_playing;
+	plugin->play_file(path);
+	g_assert_cmpint(input_harness_wait_end(), ==, -1);
+	plugin->stop();
+	plugin->output->buffer_playing = buffer_playing;
+	g_assert_cmpuint(audio.pcm->len, >=, 3 * 48000 * 2);
+	input_harness_close();
+	g_assert_cmpint(g_remove(path), ==, 0);
+}
+
+static void test_mp4_trailing_data(void)
+{
+	g_autofree char *path = make_fixture("trailing.m4a", "-c:a aac");
+	InputCapture audio;
+	InputPlugin *plugin = input_harness_open(AAC_MODULE, &audio);
+	guint8 junk[4096];
+
+	memset(junk, 0xaa, sizeof junk);
+	FILE *file = g_fopen(path, "ab");
+	g_assert_nonnull(file);
+	size_t written = fwrite(junk, 1, sizeof junk, file);
+	g_assert_cmpuint(written, ==, sizeof junk);
+	if (fclose(file) != 0)
+		g_error("Cannot finish writing %s", path);
+
+	g_assert_true(plugin->is_our_file(path));
+	plugin->play_file(path);
+	g_assert_cmpint(input_harness_wait_end(), ==, -1);
+	plugin->stop();
+	g_assert_cmpuint(audio.pcm->len, >=, 3 * 48000 * 2);
+	input_harness_close();
+	g_assert_cmpint(g_remove(path), ==, 0);
+}
+
 /* Linux rchar counts reads even when the fixture is in the page cache. */
 static guint64 bytes_read(void)
 {
@@ -359,7 +414,9 @@ int main(int argc, char **argv)
 	g_test_add_func("/aac/alac", test_alac);
 	g_test_add_func("/aac/output-error", test_output_error);
 	g_test_add_func("/aac/cancel", test_cancel);
+	g_test_add_func("/aac/eof-with-stuck-output", test_eof_with_stuck_output);
 	g_test_add_func("/aac/mp4", test_mp4);
+	g_test_add_func("/aac/mp4-trailing-data", test_mp4_trailing_data);
 	g_test_add_func("/aac/adts", test_adts);
 	g_test_add_func("/aac/reject/malformed", test_malformed);
 	g_test_add_data_func("/aac/reject/video",
