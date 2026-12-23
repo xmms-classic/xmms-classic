@@ -163,7 +163,8 @@ verifies a staged install, and checks build cleanup and source integrity. Set
 builds; the archive helper writes deterministic tar and gzip output so repeated
 archives are byte-identical.
 
-Optional, but recommended before tagging: rehearse the package builds.
+Optional, but recommended before tagging: rehearse the package builds and
+validate the built packages on real audio hardware.
 `tools/build-deb.sh` requires `lintian` (`sudo apt install lintian`), which the
 release workflow otherwise runs only after the tag exists, and the snap recipe
 needs `snapcraft`:
@@ -173,6 +174,21 @@ just package deb
 just package appimage
 just package snap
 ```
+
+Run the explicit, audible release-validation procedure against real ALSA and
+PipeWire-backed ALSA devices with the packaged builds:
+
+```sh
+just test-audio-hardware --backend both --format all \
+  --alsa-device hw:CARD=...,DEV=... --pipewire-device default
+```
+
+It records device and backend versions, unavailable checks and a sanitized
+report under `dist/reports/`; `just test-radio-live URL` adds explicit opt-in
+live station metadata and cancellation checks. Automated CI never runs either
+command, plays sound or opens public streams. See
+[audio-hardware-validation.md](audio-hardware-validation.md) for the procedure
+and how to record results without personal paths or station credentials.
 
 `just package appimage` builds a self-contained amd64 AppImage from the source
 archive on an Ubuntu 24.04 host, or inside an `ubuntu:24.04` container with

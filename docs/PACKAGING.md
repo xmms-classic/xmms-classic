@@ -83,6 +83,17 @@ paths, playback, and staged removal, and it cleans its temporary extraction.
 Installing and removing the snap itself requires root and remains a user-run
 sideload check.
 
+## Real audio hardware validation
+
+The opt-in `just test-audio-hardware` command validates packaged release
+artifacts on real audio hardware. It exercises the packaged DEB, AppImage and
+Snap launchers against direct ALSA and PipeWire-backed ALSA devices, records
+device/backend versions and unavailable checks, and writes a sanitized report
+under `dist/reports/`. Live station metadata and cancellation checks stay
+separately opt-in with an explicit URL via `just test-radio-live`. The command
+is never part of CI and never plays sound automatically. See
+[audio-hardware-validation.md](audio-hardware-validation.md).
+
 ## Tool checks
 
 | Format | Required commands |

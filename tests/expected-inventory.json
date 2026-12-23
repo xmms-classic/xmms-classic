@@ -110,6 +110,13 @@
         "/app-icon/main-window-publishes-multi-size-icon"
       ]
     },
+    "test-audio-hardware": {
+      "suites": [
+        "packaging",
+        "unit"
+      ],
+      "policy": "required"
+    },
     "test-audio-artwork": {
       "suites": [
         "audio",

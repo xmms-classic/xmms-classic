@@ -542,6 +542,15 @@ test(
   timeout: test_timeout,
 )
 test(
+  'test-audio-hardware',
+  test_runner,
+  args: ['--', tests_source_dir / 'test-audio-hardware.sh', source_root],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['packaging', 'unit'],
+  timeout: 300,
+)
+test(
   'test-package-commands',
   test_runner,
   args: ['--', tests_source_dir / 'test-package-commands.sh', source_root],
