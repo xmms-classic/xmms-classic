@@ -8,11 +8,14 @@
 #endif
 
 typedef gboolean (*AudioTagsReadFunc)(const char *, AudioTags *);
+typedef gboolean (*AudioArtworkReadFunc)(const char *, guint, guint,
+					 AudioArtwork *);
 
 static GMutex lock;
 static GModule *loaded_module;
 static gchar *loaded_path;
 static AudioTagsReadFunc read_func;
+static AudioArtworkReadFunc artwork_read_func;
 
 static gchar *default_module_path(void)
 {
@@ -48,6 +51,7 @@ static gboolean resolve_provider(void)
 		g_free(loaded_path);
 		loaded_path = g_strdup(path);
 		read_func = NULL;
+		artwork_read_func = NULL;
 		if (*path)
 		{
 			loaded_module = g_module_open(path,
@@ -60,10 +64,16 @@ static gboolean resolve_provider(void)
 						    "xmms_audio_tags_provider_read",
 						    &symbol))
 					read_func = (AudioTagsReadFunc)symbol;
+				symbol = NULL;
+				if (g_module_symbol(loaded_module,
+						    "xmms_audio_artwork_provider_read",
+						    &symbol))
+					artwork_read_func =
+						(AudioArtworkReadFunc)symbol;
 			}
 		}
 	}
-	return read_func != NULL;
+	return loaded_module != NULL;
 }
 
 void audio_tags_clear(AudioTags *tags)
@@ -84,7 +94,7 @@ gboolean audio_tags_provider_available(void)
 	gboolean available;
 
 	g_mutex_lock(&lock);
-	available = resolve_provider();
+	available = resolve_provider() && read_func != NULL;
 	g_mutex_unlock(&lock);
 	return available;
 }
@@ -99,10 +109,54 @@ gboolean audio_tags_read_local(const gchar *path, AudioTags *tags)
 	if (!path || !*path)
 		return FALSE;
 	g_mutex_lock(&lock);
-	if (resolve_provider())
+	if (resolve_provider() && read_func)
 		result = read_func(path, tags);
 	if (!result)
 		memset(tags, 0, sizeof *tags);
+	g_mutex_unlock(&lock);
+	return result;
+}
+
+void audio_artwork_clear(AudioArtwork *artwork)
+{
+	if (!artwork)
+		return;
+	g_clear_pointer(&artwork->bytes, g_bytes_unref);
+	memset(artwork, 0, sizeof *artwork);
+}
+
+gboolean audio_artwork_provider_available(void)
+{
+	gboolean available;
+
+	g_mutex_lock(&lock);
+	available = resolve_provider() && artwork_read_func != NULL;
+	g_mutex_unlock(&lock);
+	return available;
+}
+
+gboolean audio_artwork_read_local(const gchar *path, guint max_bytes,
+				  guint max_pixels, AudioArtwork *artwork)
+{
+	gboolean result = FALSE;
+
+	if (!artwork)
+		return FALSE;
+	memset(artwork, 0, sizeof *artwork);
+	if (!path || !*path)
+		return FALSE;
+	if (!max_bytes || max_bytes > AUDIO_ARTWORK_MAX_BYTES)
+		max_bytes = AUDIO_ARTWORK_MAX_BYTES;
+	if (!max_pixels || max_pixels > AUDIO_ARTWORK_MAX_PIXELS)
+		max_pixels = AUDIO_ARTWORK_MAX_PIXELS;
+	g_mutex_lock(&lock);
+	if (resolve_provider() && artwork_read_func)
+		result = artwork_read_func(path, max_bytes, max_pixels,
+					   artwork);
+	if (!result || !artwork->bytes || !artwork->width || !artwork->height)
+		result = FALSE;
+	if (!result)
+		audio_artwork_clear(artwork);
 	g_mutex_unlock(&lock);
 	return result;
 }

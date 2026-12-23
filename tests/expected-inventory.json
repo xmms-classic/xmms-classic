@@ -108,6 +108,26 @@
         "/app-icon/main-window-publishes-multi-size-icon"
       ]
     },
+    "test-audio-artwork": {
+      "suites": [
+        "audio",
+        "unit"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "test-audio-artwork: SKIP (local audio artwork provider unavailable)",
+          "absent_artifacts": [
+            "Input/libxmms-audio-tags.so"
+          ]
+        }
+      ],
+      "required_cases": [
+        "/audio-artwork/provider",
+        "/audio-artwork/limits",
+        "/audio-artwork/unavailable"
+      ]
+    },
     "test-audio-tags": {
       "suites": [
         "audio",

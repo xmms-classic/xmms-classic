@@ -218,6 +218,7 @@ EXTRA_DIST = \
 	tests/test-aac.c \
 	tests/test-codec-file-info.c \
 	tests/test-audio-tags.c \
+	tests/test-audio-artwork.c \
 	tests/test-ffaudio.c \
 	tests/test-ffmpeg-probe.c \
 	tests/test-ffmpeg-decoder.c \

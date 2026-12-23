@@ -2077,6 +2077,38 @@ else
   )
 endif
 
+if have_ffmpeg
+  exe = executable(
+    'test-audio-artwork',
+    files(
+      'test-audio-artwork.c',
+      '../General/coverviewerxp/cvr_metadata.c',
+      '../General/coverviewerxp/cvr_id3.c',
+      '../General/coverviewerxp/cvr_ogg.c',
+      '../General/coverviewerxp/cvr_covers.c',
+    ),
+    include_directories: test_include_dirs,
+    dependencies: common_deps + audio_tags_dep + m_deps,
+    c_args: test_common_c_args + have_config + [
+      '-DBUILD_PLUGIN_DIR="' + build_root + '"',
+    ],
+    install: false,
+  )
+  test(
+    'test-audio-artwork', test_runner,
+    args: ['--', tests_build_dir / 'test-audio-artwork'],
+    env: test_env, workdir: tests_build_dir, suite: ['audio', 'unit'],
+    depends: [exe, audio_tags_provider], timeout: test_timeout,
+  )
+else
+  test(
+    'test-audio-artwork', test_runner,
+    args: ['--skip', 'test-audio-artwork: SKIP (local audio artwork provider unavailable)'],
+    env: test_env, workdir: tests_build_dir, suite: ['audio', 'unit'],
+    timeout: test_timeout,
+  )
+endif
+
 foreach name : ['test-ffmpeg-probe', 'test-ffmpeg-decoder']
   probe_test = name == 'test-ffmpeg-probe'
   if probe_test ? have_aac : have_ffmpeg

@@ -299,11 +299,26 @@ static void test_metadata_id3_and_flac(void)
 	g_byte_array_append(ogg_packet, (const guint8 *) "vorbis", 6);
 	g_byte_array_append(ogg_packet, (const guint8[]){ 4, 0, 0, 0 }, 4);
 	g_byte_array_append(ogg_packet, (const guint8 *) "test", 4);
-	g_byte_array_append(ogg_packet, (const guint8[]){ 1, 0, 0, 0 }, 4);
-	g_byte_array_append(ogg_packet,
-			    (const guint8[]){ 16, 0, 0, 0 }, 4);
-	g_byte_array_append(ogg_packet,
-			    (const guint8 *) "TITLE=Ogg Title!", 16);
+	g_byte_array_append(ogg_packet, (const guint8[]){ 2, 0, 0, 0 }, 4);
+	g_byte_array_append(ogg_packet, (const guint8[]){ 16, 0, 0, 0 }, 4);
+	g_byte_array_append(ogg_packet, (const guint8 *) "TITLE=Ogg Title!", 16);
+	{
+		gchar *encoded = g_base64_encode(flac_data->data + blen + 12,
+						 pic_len);
+		gchar *entry = g_strdup_printf("METADATA_BLOCK_PICTURE=%s",
+					       encoded);
+		guint32 entry_len = (guint32) strlen(entry);
+
+		g_byte_array_append(ogg_packet,
+				    (const guint8[]){ entry_len & 0xff,
+				    (entry_len >> 8) & 0xff,
+				    (entry_len >> 16) & 0xff,
+				    entry_len >> 24 }, 4);
+		g_byte_array_append(ogg_packet,
+				    (const guint8 *) entry, entry_len);
+		g_free(entry);
+		g_free(encoded);
+	}
 	append_ogg_page(ogg_data, ogg_packet->data, ogg_packet->len);
 	{
 		gboolean written = g_file_set_contents(
@@ -313,6 +328,11 @@ static void test_metadata_id3_and_flac(void)
 	}
 	info = cvr_track_info_from_file(ogg);
 	g_assert_cmpstr(info->title, ==, "Ogg Title!");
+	g_assert_nonnull(info->cover);
+	{
+		gsize cover_size = g_bytes_get_size(info->cover);
+		g_assert_cmpuint(cover_size, ==, sizeof(picture));
+	}
 	cvr_track_info_free(info);
 	g_byte_array_free(ogg_packet, TRUE);
 	g_byte_array_free(ogg_data, TRUE);

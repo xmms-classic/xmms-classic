@@ -95,19 +95,22 @@ provider=$top_builddir/Input/libxmms-audio-tags.so
 if test -f "$provider"; then
 	symbols=$(nm -D --defined-only "$provider" 2>/dev/null |
 		awk 'NF >= 3 { print $3 }' | LC_ALL=C sort -u)
-	if test "$symbols" = "xmms_audio_tags_provider_read"; then
-		ok "local tags provider exports only xmms_audio_tags_provider_read"
+	expected_symbols=$(printf '%s\n' \
+		xmms_audio_artwork_provider_read \
+		xmms_audio_tags_provider_read | LC_ALL=C sort -u)
+	if test "$symbols" = "$expected_symbols"; then
+		ok "local audio provider exports only its tags and artwork readers"
 	else
-		not_ok "local tags provider exports '$symbols'"
+		not_ok "local audio provider exports '$symbols'"
 	fi
 	if readelf -d "$provider" | grep 'NEEDED' |
 		grep -Eq 'libavformat\.so'; then
-		ok "local tags provider keeps FFmpeg linkage private"
+		ok "local audio provider keeps FFmpeg linkage private"
 	else
-		not_ok "local tags provider does not link libavformat"
+		not_ok "local audio provider does not link libavformat"
 	fi
 else
-	ok "local tags provider not built; host fallback remains linkable"
+	ok "local audio provider not built; host fallback remains linkable"
 fi
 
 if test "$failures" -ne 0; then
