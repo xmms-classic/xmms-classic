@@ -8,6 +8,7 @@
 #include "General/coverviewerxp/cvr_lrc.h"
 #include "General/coverviewerxp/cvr_metadata.h"
 #include "General/coverviewerxp/cvr_paths.h"
+#include "Input/audio-tags.h"
 
 static void remove_tree(const gchar *path)
 {
@@ -429,9 +430,40 @@ static void test_config_and_covers(void)
 	g_free(dir);
 }
 
+static void test_provider_unavailable_fallback(void)
+{
+	gchar *dir = g_dir_make_tmp("cvr-no-provider-XXXXXX", NULL);
+	gchar *path = g_build_filename(dir, "fallback.m4a", NULL);
+	const guint8 fake_m4a[] = { 0, 0, 0, 24, 'f', 't', 'y', 'p',
+		'M', '4', 'A', ' ' };
+	AudioTags tags = { .artist = "stale", .track = 9 };
+	CvrTrackInfo *info;
+	gboolean written;
+
+	written = g_file_set_contents(path, (const gchar *)fake_m4a,
+				      sizeof fake_m4a, NULL);
+	g_assert_true(written);
+	g_setenv("XMMS_AUDIO_TAGS_MODULE", "/nonexistent/libxmms-audio-tags.so",
+		 TRUE);
+	g_assert_false(audio_tags_provider_available());
+	g_assert_false(audio_tags_read_local(path, &tags));
+	g_assert_null(tags.artist);
+	g_assert_cmpint(tags.track, ==, 0);
+	info = cvr_track_info_from_file(path);
+	g_assert_cmpstr(info->title, ==, "fallback");
+	g_assert_null(info->artist);
+	cvr_track_info_free(info);
+	g_unsetenv("XMMS_AUDIO_TAGS_MODULE");
+	remove_tree(dir);
+	g_free(path);
+	g_free(dir);
+}
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
+	g_test_add_func("/coverviewerxp/provider-unavailable",
+			test_provider_unavailable_fallback);
 	g_test_add_func("/coverviewerxp/lrc-hybrid", test_lrc_parse_and_hybrid);
 	g_test_add_func("/coverviewerxp/paths",
 			test_paths_and_packaging_overrides);

@@ -30,6 +30,7 @@ EXTRA_DIST = \
 	SECURITY.md \
 	VERSION \
 	docs/ARCHITECTURE.md \
+	docs/audio-tags.md \
 	docs/PACKAGING.md \
 	docs/adr/0009-vis-host-plugin-layout.md \
 	docs/adr/0010-coverviewerxp-as-in-process-general-plugin.md \
@@ -202,9 +203,14 @@ EXTRA_DIST = \
 	Input/aac/plugin.c \
 	Input/file-info.h \
 	Input/file-info.c \
+	Input/audio-tags.h \
+	Input/audio-tags.c \
+	Input/ffmpeg/audio-tags.c \
+	Input/audio_tags_provider.map \
 	Input/input_plugin.map \
 	tests/test-aac.c \
 	tests/test-codec-file-info.c \
+	tests/test-audio-tags.c \
 	tests/test-ffmpeg-probe.c \
 	tests/test-ffmpeg-decoder.c \
 	Input/input-tags.h \

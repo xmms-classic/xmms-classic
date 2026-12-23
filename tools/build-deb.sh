@@ -209,6 +209,16 @@ if test ! -x "$build_root/check/usr/bin/xmms-classic"; then
 	echo "error: runtime package does not contain usr/bin/xmms-classic" >&2
 	exit 1
 fi
+for checked in \
+	"$build_root/check/usr/bin/xmms-classic" \
+	"$build_root/check/usr/lib/$multiarch/libxmms.so.1" \
+	"$build_root/check/usr/lib/$multiarch/xmms/General/libcoverviewerxp.so"; do
+	if readelf -d "$checked" 2>/dev/null |
+		grep -Eq 'NEEDED.*lib(avformat|avcodec|avutil|swresample)\.so'; then
+		echo "error: packaged host or CoverViewerXP links directly to FFmpeg" >&2
+		exit 1
+	fi
+done
 if test ! -f "$plugin"; then
 	echo "error: runtime package does not contain libmpg123.so" >&2
 	exit 1

@@ -20,6 +20,11 @@ for XMMS Classic.
 ## [Unreleased]
 
 ### Added
+- Shared read-only local audio tags for playback, File Info and
+  CoverViewerXP through the optional `libxmms-audio-tags.so` provider. The
+  host and CoverViewerXP do not link FFmpeg; CoverViewerXP reads Ogg Opus,
+  M4A AAC/ALAC, ADTS AAC, WMA in ASF and Monkey's Audio tags lazily while
+  preserving native ID3, FLAC and Ogg Vorbis parsing and filename fallback.
 - Optional `just` developer commands for Meson build profiles: `doctor`,
   `setup`, `build`, `run`, `clean`, and `distclean`. Builds use the shared
   scheduler bounds, cleanup stays within known profile directories, and

@@ -3,15 +3,54 @@ include ffmpeg.mk
 ffmpeg.mk: $(srcdir)/ffmpeg.mk.in $(top_builddir)/config.status
 	cd $(top_builddir) && $(SHELL) ./config.status Input/ffmpeg.mk
 
+audio_tags_module = libxmms-audio-tags.so
+audio_tags_outputs = audio-tags.o libaudio-tags.a
 aac_module = aac/.libs/libaac.so
 aac_outputs = $(aac_module) policy.o libaac-policy.a file-info.o
-ffmpeg_outputs = probe.o decoder.o libinput-ffmpeg.a
+ffmpeg_outputs = probe.o decoder.o libinput-ffmpeg.a audio-tags-provider.o $(audio_tags_module)
+
+all-local: libaudio-tags.a
+
+libaudio-tags.a: audio-tags.o
+	$(AR) rcs $@ $^
+
+audio-tags.o: $(srcdir)/audio-tags.c $(srcdir)/audio-tags.h
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(XMMS_DEFINES) -fPIC -I$(top_srcdir) -I$(top_builddir) \
+		$(GLIB_CFLAGS) -c $< -o $@
 
 ifeq ($(have_ffmpeg),yes)
 all-local: libinput-ffmpeg.a
 
 libinput-ffmpeg.a: probe.o decoder.o
 	$(AR) rcs $@ $^
+
+audio_tags_install_dir = $(DESTDIR)$(plugindir)
+all-local: $(audio_tags_module)
+
+$(audio_tags_module): $(srcdir)/ffmpeg/audio-tags.c $(srcdir)/audio-tags.h \
+		audio-tags-provider.o libinput-ffmpeg.a \
+		$(srcdir)/audio_tags_provider.map
+	$(CC) $(CPPFLAGS) $(CFLAGS) -fPIC $(LDFLAGS) -shared \
+		-Wl,-soname,libxmms-audio-tags.so \
+		-Wl,--version-script=$(srcdir)/audio_tags_provider.map \
+		-o $@ audio-tags-provider.o libinput-ffmpeg.a \
+		$(FFMPEG_LIBS) $(GLIB_LIBS)
+
+install-exec-am: install-audio-tags
+.PHONY: install-audio-tags uninstall-audio-tags
+install-audio-tags: $(audio_tags_module)
+	$(mkinstalldirs) "$(audio_tags_install_dir)"
+	$(INSTALL_PROGRAM) $(audio_tags_module) \
+		"$(audio_tags_install_dir)/libxmms-audio-tags.so"
+
+uninstall-am: uninstall-audio-tags
+uninstall-audio-tags:
+	rm -f "$(audio_tags_install_dir)/libxmms-audio-tags.so"
+
+audio-tags-provider.o: $(srcdir)/ffmpeg/audio-tags.c $(srcdir)/audio-tags.h \
+		$(srcdir)/ffmpeg/probe.h $(srcdir)/input-tags.h ffmpeg.mk
+	$(CC) $(CPPFLAGS) $(CFLAGS) -fPIC -I$(top_srcdir) -I$(top_builddir) \
+		$(GTK_CFLAGS) $(FFMPEG_CFLAGS) -c $< -o $@
 
 ifeq ($(have_aac),yes)
 aac_dir = $(DESTDIR)$(plugindir)/$(INPUT_PLUGIN_DIR)
@@ -63,6 +102,6 @@ ifneq ($(have_ffmpeg),yes)
 	rm -f $(ffmpeg_outputs)
 endif
 clean-local:
-	rm -f $(aac_outputs) $(ffmpeg_outputs)
+	rm -f $(audio_tags_outputs) $(aac_outputs) $(ffmpeg_outputs)
 distclean-local:
 	rm -f ffmpeg.mk

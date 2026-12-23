@@ -122,7 +122,8 @@ composer, duration, bitrate, rate and channels, including missing and
 invalid text. Preserve filename fallback. Keep writers separate and verify
 tag round trips before retiring MP3 or Vorbis. The CoverViewerXP plugin
 owns artwork display, caching and local discovery. Share bounded read-only
-data without requiring playback or linking it against FFmpeg.
+data without requiring playback or linking it against FFmpeg; see
+[audio-tags.md](audio-tags.md) for the provider boundary.
 `xmms-classic-9bg.7` covers tags and offline lyrics matching only.
 
 The two `Input/{mpg123,vorbis}/http.c` readers duplicate HTTP sockets,

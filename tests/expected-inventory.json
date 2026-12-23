@@ -108,6 +108,27 @@
         "/app-icon/main-window-publishes-multi-size-icon"
       ]
     },
+    "test-audio-tags": {
+      "suites": [
+        "audio",
+        "unit"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "test-audio-tags: SKIP (local tags provider unavailable)",
+          "absent_artifacts": [
+            "Input/libxmms-audio-tags.so"
+          ]
+        }
+      ],
+      "required_cases": [
+        "/audio-tags/fixture-formats",
+        "/audio-tags/missing-tags",
+        "/audio-tags/malformed",
+        "/audio-tags/unavailable-coverviewerxp"
+      ]
+    },
     "test-bare-launch": {
       "suites": [
         "integration",
@@ -307,6 +328,7 @@
         "/coverviewerxp/lrc-hybrid",
         "/coverviewerxp/metadata",
         "/coverviewerxp/paths",
+        "/coverviewerxp/provider-unavailable",
         "/coverviewerxp/utf16-tags"
       ]
     },

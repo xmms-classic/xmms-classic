@@ -1,7 +1,10 @@
 # Private FFmpeg input contract
 
 The probe and decoder declare open, read, seek and close for follow-up work.
-The build installs neither the helper nor its headers.
+The build installs neither the helper nor its headers. `ffmpeg/audio-tags.c`
+uses the probe with a metadata-only policy to build the private
+`libxmms-audio-tags.so` provider; consumers use `Input/audio-tags.h` and do
+not link FFmpeg.
 
 `ff_input_open` accepts a local regular file and a plugin's demuxer and codec
 policy. It must prevent secondary opens. The caller owns the returned `FfInput`,
