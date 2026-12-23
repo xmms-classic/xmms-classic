@@ -1,0 +1,287 @@
+#!/bin/sh
+# Contract tests for the offline FFmpeg enabled/minimal build checks
+# (xmms-classic-tqz.16): pinned FFmpeg 6.1 floors, FFmpeg 6.1/8.x CI matrix,
+# minimal builds without FFmpeg, fixture-backed decoder tests without skips,
+# and the result checker that rejects unexpected test or TAP skips.
+set -eu
+
+srcdir=$(CDPATH='' cd -- "${1:-.}" && pwd -P)
+tools=$srcdir/tools
+failures=0
+
+ok()
+{
+	echo "ok - $1"
+}
+
+not_ok()
+{
+	echo "not ok - $1" >&2
+	failures=$((failures + 1))
+}
+
+require_file()
+{
+	if test -f "$srcdir/$1"; then
+		ok "includes $1"
+	else
+		not_ok "includes $1"
+	fi
+}
+
+require_text()
+{
+	file=$1
+	text=$2
+	description=$3
+	if test -f "$srcdir/$file" &&
+		grep -F -- "$text" "$srcdir/$file" >/dev/null; then
+		ok "$description"
+	else
+		not_ok "$description"
+	fi
+}
+
+require_absent_text()
+{
+	file=$1
+	text=$2
+	description=$3
+	if test -f "$srcdir/$file" &&
+		! grep -F -- "$text" "$srcdir/$file" >/dev/null; then
+		ok "$description"
+	else
+		not_ok "$description"
+	fi
+}
+
+for file in \
+	Input/meson.build \
+	tests/meson.build \
+	tests/expected-inventory.json \
+	tests/test-ffmpeg-probe.c \
+	tests/test-ffmpeg-decoder.c \
+	tests/test-ffmpeg-builds.sh \
+	tools/ffmpeg-build-check.sh \
+	tools/check-ffmpeg-results.py \
+	ci/Dockerfile \
+	.github/workflows/ci.yml \
+	.github/workflows/ci-image.yml \
+	docs/BUILDING.md \
+	docs/TESTING.md \
+	docs/ffaudio-migration.md; do
+	require_file "$file"
+done
+
+require_text Input/meson.build "'libavformat': '60.16.100'" \
+	'enforces the FFmpeg 6.1 libavformat floor'
+require_text Input/meson.build "'libavcodec': '60.31.102'" \
+	'enforces the FFmpeg 6.1 libavcodec floor'
+require_text Input/meson.build "'libavutil': '58.29.100'" \
+	'enforces the FFmpeg 6.1 libavutil floor'
+require_text Input/meson.build "'libswresample': '4.12.100'" \
+	'enforces the FFmpeg 6.1 libswresample floor'
+require_text Input/meson.build 'FFmpeg 6.1 or newer' \
+	'reports the FFmpeg 6.1 requirement'
+require_text Input/meson.build 'if not get_option('"'"'aac'"'"').disabled() or not get_option('"'"'ffaudio'"'"').disabled()' \
+	'skips the FFmpeg probe when both features are disabled'
+require_text Input/meson.build 'have_ffmpeg = false' \
+	'starts with FFmpeg disabled in minimal configurations'
+
+require_text tests/test-ffmpeg-probe.c 'audio-fixture' \
+	'uses the shared fixture helper in the probe test'
+require_text tests/test-ffmpeg-decoder.c 'audio-fixture' \
+	'uses the shared fixture helper in the decoder test'
+require_absent_text tests/test-ffmpeg-probe.c 'g_test_skip' \
+	'probe test fails instead of skipping'
+require_absent_text tests/test-ffmpeg-probe.c 'ffmpeg CLI unavailable' \
+	'probe test always generates its fixtures'
+require_absent_text tests/test-ffmpeg-decoder.c 'g_test_skip' \
+	'decoder test fails instead of skipping'
+require_absent_text tests/test-ffmpeg-decoder.c 'have_ffmpeg' \
+	'decoder test always generates its fixtures'
+require_text tests/test-ffmpeg-decoder.c 'AV_VERSION_INT(60, 16, 100)' \
+	'decoder test asserts the libavformat 6.1 floor'
+require_text tests/test-ffmpeg-decoder.c 'AV_VERSION_INT(60, 31, 102)' \
+	'decoder test asserts the libavcodec 6.1 floor'
+require_text tests/test-ffmpeg-decoder.c 'AV_VERSION_INT(58, 29, 100)' \
+	'decoder test asserts the libavutil 6.1 floor'
+require_text tests/test-ffmpeg-decoder.c 'AV_VERSION_INT(4, 12, 100)' \
+	'decoder test asserts the libswresample 6.1 floor'
+require_text tests/meson.build "audio_fixture_sources" \
+	'links the shared fixture helper into FFmpeg tests'
+
+require_text tools/ffmpeg-build-check.sh 'ffmpeg-build-check.sh enabled' \
+	'documents the enabled build check'
+require_text tools/ffmpeg-build-check.sh 'Daac=enabled -Dffaudio=enabled' \
+	'enables AAC and ffaudio explicitly'
+require_text tools/ffmpeg-build-check.sh 'Daac=disabled -Dffaudio=disabled' \
+	'disables FFmpeg features for the minimal build'
+require_text tools/ffmpeg-build-check.sh 'check-ffmpeg-results.py enabled' \
+	'checks enabled test results for skips'
+require_text tools/ffmpeg-build-check.sh 'check-ffmpeg-results.py minimal' \
+	'checks documented minimal skips'
+require_text tools/ffmpeg-build-check.sh 'ffmpeg-build-check: enabled FFmpeg checks passed' \
+	'reports enabled success'
+require_text tools/ffmpeg-build-check.sh 'ffmpeg-build-check: minimal FFmpeg checks passed' \
+	'reports minimal success'
+
+require_text tools/ci-steps.sh 'ffmpeg-enabled)' \
+	'exposes the enabled FFmpeg step in shared CI'
+require_text tools/ci-steps.sh 'ffmpeg-minimal)' \
+	'exposes the minimal FFmpeg step in shared CI'
+require_text tools/dev-ci.sh 'ffmpeg-enabled build/ci-ffmpeg' \
+	'runs enabled FFmpeg checks in just ci'
+require_text tools/dev-ci.sh 'ffmpeg-minimal build/ci-ffmpeg-minimal' \
+	'runs minimal FFmpeg checks in just ci'
+
+require_text .github/workflows/ci.yml 'ffmpeg-build-check.sh enabled' \
+	'runs enabled FFmpeg checks on pull requests'
+require_text .github/workflows/ci.yml 'ffmpeg-build-check.sh minimal' \
+	'runs minimal FFmpeg checks on pull requests'
+require_text .github/workflows/ci.yml 'series: "6.1"' \
+	'exercises FFmpeg 6.1 in CI'
+require_text .github/workflows/ci.yml 'series: "8"' \
+	'exercises FFmpeg 8.x in CI'
+require_text .github/workflows/ci.yml 'os: ubuntu-26.04' \
+	'runs the FFmpeg 8.x check on Ubuntu 26.04'
+require_text .github/workflows/ci.yml 'pull_request:' \
+	'keeps the fast FFmpeg checks on pull requests'
+
+require_text ci/Dockerfile 'libavcodec-dev' \
+	'installs FFmpeg development packages in the pinned image'
+require_text ci/Dockerfile 'libavformat-dev' \
+	'installs libavformat development files in the pinned image'
+require_text ci/Dockerfile 'pkg-config --atleast-version=60.16.100 libavformat' \
+	'verifies the FFmpeg 6.1 floors while building the image'
+require_text .github/workflows/ci-image.yml 'ffmpeg-build-check.sh versions 6.1' \
+	'verifies FFmpeg 6.1 when building the image'
+require_text .github/workflows/ci-image.yml 'Daac=enabled -Dffaudio=enabled' \
+	'verifies FFmpeg-enabled setup in the image'
+require_text .github/workflows/ci-image.yml 'Daac=disabled -Dffaudio=disabled' \
+	'verifies FFmpeg-minimal setup in the image'
+
+require_text docs/TESTING.md 'ffmpeg-build-check.sh' \
+	'documents the FFmpeg build checks'
+require_text docs/TESTING.md 'FFmpeg 6.1' \
+	'documents FFmpeg 6.1 and 8.x coverage'
+require_text docs/BUILDING.md 'libswresample-dev' \
+	'documents the FFmpeg development packages'
+require_text docs/ffaudio-migration.md '60.16.100' \
+	'records the verified FFmpeg 6.1 floors'
+require_text tests/expected-inventory.json '"test-ffmpeg-builds"' \
+	'records the FFmpeg build contract test in the inventory'
+
+if ! command -v python3 >/dev/null 2>&1; then
+	ok "result checker accepts complete enabled results (skipped: python3 not available)"
+	ok "result checker rejects an unexpected SKIP (skipped: python3 not available)"
+	ok "result checker rejects a skipped TAP case (skipped: python3 not available)"
+	ok "result checker rejects a missing required case (skipped: python3 not available)"
+	ok "result checker accepts documented minimal skips (skipped: python3 not available)"
+	ok "result checker rejects an undocumented minimal skip (skipped: python3 not available)"
+	exit "$failures"
+fi
+
+dir=$(mktemp -d "${TMPDIR:-/tmp}/xmms-ffmpeg-build-test.XXXXXX")
+trap 'rm -rf "$dir"' EXIT HUP INT TERM
+checker=$tools/check-ffmpeg-results.py
+
+cat > "$dir/enabled-pass.json" <<'JSON'
+{"name":"test-ffmpeg-decoder","result":"OK","stdout":"1..2\nok 1 /ffmpeg/decoder/pcm\nok 2 /ffmpeg/decoder/cancel\n","stderr":""}
+JSON
+rc=0
+out=$(python3 "$checker" enabled --results "$dir/enabled-pass.json" \
+	--require test-ffmpeg-decoder 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] && printf '%s\n' "$out" | grep -q 'enabled results verified'; then
+	ok "result checker accepts complete enabled results"
+else
+	not_ok "result checker accepts complete enabled results (rc $rc)"
+	printf '%s\n' "$out" >&2
+fi
+
+cat > "$dir/enabled-pass-old-meson.json" <<'JSON'
+{"name":"xmms-classic:audio+unit / test-ffmpeg-decoder","result":"OK","stdout":"1..2\nok 1 /ffmpeg/decoder/pcm\nok 2 /ffmpeg/decoder/cancel\n","stderr":""}
+JSON
+rc=0
+out=$(python3 "$checker" enabled --results "$dir/enabled-pass-old-meson.json" \
+	--require test-ffmpeg-decoder 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] && printf '%s\n' "$out" | grep -q 'enabled results verified'; then
+	ok "result checker accepts older Meson suite-prefixed names"
+else
+	not_ok "result checker accepts older Meson suite-prefixed names (rc $rc)"
+	printf '%s\n' "$out" >&2
+fi
+
+cat > "$dir/enabled-skip.json" <<'JSON'
+{"name":"test-ffmpeg-decoder","result":"SKIP","stdout":"","stderr":"test-ffmpeg-decoder: SKIP (FFmpeg unavailable)\n"}
+JSON
+rc=0
+out=$(python3 "$checker" enabled --results "$dir/enabled-skip.json" \
+	--require test-ffmpeg-decoder 2>&1) || rc=$?
+if [ "$rc" -ne 0 ] && printf '%s\n' "$out" | grep -q "expected OK"; then
+	ok "result checker rejects an unexpected SKIP"
+else
+	not_ok "result checker rejects an unexpected SKIP (rc $rc)"
+	printf '%s\n' "$out" >&2
+fi
+
+cat > "$dir/enabled-case-skip.json" <<'JSON'
+{"name":"test-ffmpeg-decoder","result":"OK","stdout":"1..2\nok 1 /ffmpeg/decoder/pcm\nok 2 /ffmpeg/decoder/cancel # SKIP missing fixture\n","stderr":""}
+JSON
+rc=0
+out=$(python3 "$checker" enabled --results "$dir/enabled-case-skip.json" \
+	--require test-ffmpeg-decoder 2>&1) || rc=$?
+if [ "$rc" -ne 0 ] && printf '%s\n' "$out" | grep -q "unexpected skipped TAP case"; then
+	ok "result checker rejects a skipped TAP case"
+else
+	not_ok "result checker rejects a skipped TAP case (rc $rc)"
+	printf '%s\n' "$out" >&2
+fi
+
+cat > "$dir/enabled-missing-case.json" <<'JSON'
+{"name":"test-ffmpeg-decoder","result":"OK","stdout":"1..1\nok 1 /ffmpeg/decoder/pcm\n","stderr":""}
+JSON
+rc=0
+out=$(python3 "$checker" enabled --results "$dir/enabled-missing-case.json" \
+	--require test-ffmpeg-decoder 2>&1) || rc=$?
+if [ "$rc" -ne 0 ] && printf '%s\n' "$out" | grep -q "missing required TAP case /ffmpeg/decoder/cancel"; then
+	ok "result checker rejects a missing required case"
+else
+	not_ok "result checker rejects a missing required case (rc $rc)"
+	printf '%s\n' "$out" >&2
+fi
+
+mkdir -p "$dir/minimal-build"
+cat > "$dir/minimal-pass.json" <<'JSON'
+{"name":"test-aac","result":"SKIP","stdout":"","stderr":"test-aac: SKIP (AAC plugin omitted)\n"}
+{"name":"test-abi-compat","result":"OK","stdout":"","stderr":""}
+JSON
+rc=0
+out=$(python3 "$checker" minimal --results "$dir/minimal-pass.json" \
+	--feature-root "$dir/minimal-build" \
+	--skip-test test-aac --require test-abi-compat 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] && printf '%s\n' "$out" | grep -q 'minimal results verified'; then
+	ok "result checker accepts documented minimal skips"
+else
+	not_ok "result checker accepts documented minimal skips (rc $rc)"
+	printf '%s\n' "$out" >&2
+fi
+
+cat > "$dir/minimal-bad-skip.json" <<'JSON'
+{"name":"test-aac","result":"SKIP","stdout":"","stderr":"test-aac: SKIP (not the documented reason)\n"}
+JSON
+rc=0
+out=$(python3 "$checker" minimal --results "$dir/minimal-bad-skip.json" \
+	--feature-root "$dir/minimal-build" \
+	--skip-test test-aac 2>&1) || rc=$?
+if [ "$rc" -ne 0 ] && printf '%s\n' "$out" | grep -q "undocumented skip reason"; then
+	ok "result checker rejects an undocumented minimal skip"
+else
+	not_ok "result checker rejects an undocumented minimal skip (rc $rc)"
+	printf '%s\n' "$out" >&2
+fi
+
+if [ "$failures" -ne 0 ]; then
+	echo "$failures FFmpeg build checks failed" >&2
+	exit 1
+fi

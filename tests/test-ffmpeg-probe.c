@@ -3,6 +3,7 @@
 
 #include <glib/gstdio.h>
 #include <unistd.h>
+#include "audio-fixture-internal.h"
 
 static void reject(const char *path)
 {
@@ -12,19 +13,39 @@ static void reject(const char *path)
 	g_assert_null(input);
 }
 
-static void generate(const char *path, const char *options)
+static gchar *generate(AudioFixtureContext *ctx, const char *name,
+		       const char *options, const char *encoder)
 {
-	g_autofree char *quoted = g_shell_quote(path);
-	g_autofree char *command = g_strdup_printf(
-		"ffmpeg -nostdin -loglevel error -y -f lavfi -i sine=r=44100:d=1 %s "
-		"-metadata title=Example -metadata artist=Artist -metadata album=Album "
-		"-metadata date=2025-04-12 -metadata track=3/9 -metadata genre=Jazz "
-		"-metadata comment=Notes %s", options, quoted);
-	int status;
+	AudioFixturePcm spec = audio_fixture_tone_clip(44100, 44100, 1, 440.0);
+	GError *error = NULL;
 
-	g_test_message("%s", options);
-	g_assert_true(g_spawn_command_line_sync(command, NULL, NULL, &status, NULL));
-	g_assert_cmpint(status, ==, 0);
+	audio_fixture_begin_case(ctx, name);
+	gchar *path = audio_fixture_encode_custom(
+		ctx, &spec, name, encoder, options,
+		"-metadata title=Example -metadata artist=Artist "
+		"-metadata album=Album -metadata date=2025-04-12 "
+		"-metadata track=3/9 -metadata genre=Jazz "
+		"-metadata comment=Notes", &error);
+	g_assert_no_error(error);
+	g_assert_nonnull(path);
+	return path;
+}
+
+static gchar *generate_video(AudioFixtureContext *ctx, const char *name)
+{
+	const char *dir = audio_fixture_case_dir(ctx);
+	gchar *path = g_build_filename(dir, name, NULL);
+	gchar *argv[] = {
+		"ffmpeg", "-nostdin", "-loglevel", "error", "-y",
+		"-f", "lavfi", "-i", "sine=r=44100:d=1",
+		"-f", "lavfi", "-i", "color=s=16x16:d=1",
+		"-c:v", "mpeg4", "-c:a", "aac", "-f", "mp4", path, NULL
+	};
+	GError *error = NULL;
+
+	g_assert_true(audio_fixture_run_command(argv, NULL, NULL, &error));
+	g_assert_no_error(error);
+	return path;
 }
 
 static void check_playback(const char *path)
@@ -110,67 +131,96 @@ static void corrupt_audio(const char *path)
 
 static void test_files(void)
 {
-	g_autofree char *dir = g_dir_make_tmp("xmms-probe-XXXXXX", NULL);
-	g_autofree char *path = g_build_filename(dir, "song.aac", NULL);
-	g_autofree char *cli = g_find_program_in_path("ffmpeg");
+	g_autoptr(AudioFixtureContext) ctx =
+		audio_fixture_context_new("ffmpeg-probe");
 	FfCancel cancel = { 0 };
 	FfInput *input = NULL;
+
+	audio_fixture_begin_case(ctx, "local-only");
+	g_autofree char *dir = g_strdup(audio_fixture_case_dir(ctx));
+	g_autofree char *fifo = g_build_filename(dir, "pipe.aac", NULL);
 
 	reject("https://example.invalid/audio.mp4");
 	reject("pipe:0");
 	reject("/dev/null");
 	reject(dir);
-	g_assert_cmpint(mkfifo(path, 0600), ==, 0);
-	reject(path);
-	g_assert_cmpint(g_remove(path), ==, 0);
-	gboolean ok = g_file_set_contents(path, "\xff\xf1\x50\x80\x01\x7f\xfcxxx", 10, NULL);
-
+	g_assert_cmpint(mkfifo(fifo, 0600), ==, 0);
+	reject(fifo);
+	g_assert_cmpint(g_remove(fifo), ==, 0);
+	g_autofree char *malformed = g_build_filename(dir, "song.aac", NULL);
+	gboolean ok = g_file_set_contents(malformed, "\xff\xf1\x50\x80\x01\x7f\xfcxxx", 10, NULL);
 	g_assert_true(ok);
-	reject(path);
+	reject(malformed);
 	ff_cancel_request(&cancel);
-	g_assert_cmpint(ff_input_open(path, &aac_policy, &cancel, &input), ==, AVERROR_EXIT);
+	g_assert_cmpint(ff_input_open(malformed, &aac_policy, &cancel, &input), ==, AVERROR_EXIT);
 	g_assert_null(input);
 	ff_input_close(NULL);
-	if (cli) {
-		generate(path, "-c:a aac -f ipod");
-		check_input(path, AV_CODEC_ID_AAC, FALSE);
-		corrupt_audio(path);
-		/* With a program config element, the demuxer may report zero channels. */
-		generate(path, "-c:a aac -aac_pce 1 -f ipod");
-		check_playback(path);
-		generate(path, "-c:a alac -f mp4");
-		check_input(path, AV_CODEC_ID_ALAC, FALSE);
-		corrupt_audio(path);
-		generate(path, "-c:a aac -write_id3v2 1 -f adts");
-		int result = truncate(path, 64 * 1024 * 1024);
 
-		g_assert_cmpint(result, ==, 0);
-		check_input(path, AV_CODEC_ID_AAC, TRUE);
-		generate(path, "-c:a aac -f adts");
-		g_assert_cmpint(ff_input_open(path, &aac_policy, NULL, &input), ==, 0);
-		g_assert_null(input->tags.title);
-		ff_input_close(input);
-		generate(path, "-c:a aac -f mov");
-		reject(path);
-		generate(path, "-c:a aac -f matroska");
-		reject(path);
-		generate(path, "-c:a ac3 -f mp4");
-		reject(path);
-		generate(path, "-ac 6 -c:a aac -f mp4");
-		reject(path);
-		generate(path, "-ac 6 -c:a aac -f adts");
-		reject(path);
-		generate(path, "-f lavfi -i color=s=16x16:d=1 -c:v mpeg4 -c:a aac -f mp4");
-		reject(path);
-		generate(path, "-c:a aac -encryption_scheme cenc-aes-ctr "
-			 "-encryption_key 00112233445566778899aabbccddeeff "
-			 "-encryption_kid 00112233445566778899aabbccddeeff -f mp4");
-		reject(path);
-	} else {
-		g_test_message("ffmpeg CLI unavailable, skipping generated files");
+	g_autofree char *path = generate(ctx, "song.aac", "-c:a aac -f ipod", "aac");
+	check_input(path, AV_CODEC_ID_AAC, FALSE);
+	corrupt_audio(path);
+
+	/* With a program config element, the demuxer may report zero channels. */
+	path = generate(ctx, "pce.m4a", "-c:a aac -aac_pce 1 -f ipod", "aac");
+	check_playback(path);
+
+	path = generate(ctx, "song.m4a", "-c:a alac -f mp4", "alac");
+	check_input(path, AV_CODEC_ID_ALAC, FALSE);
+	corrupt_audio(path);
+
+	path = generate(ctx, "tagged.aac", "-c:a aac -write_id3v2 1 -f adts", "aac");
+	int truncated = truncate(path, 64 * 1024 * 1024);
+	g_assert_cmpint(truncated, ==, 0);
+	check_input(path, AV_CODEC_ID_AAC, TRUE);
+
+	path = generate(ctx, "plain.aac", "-c:a aac -f adts", "aac");
+	g_assert_cmpint(ff_input_open(path, &aac_policy, NULL, &input), ==, 0);
+	g_assert_null(input->tags.title);
+	ff_input_close(input);
+
+	path = generate(ctx, "song.mov", "-c:a aac -f mov", "aac");
+	reject(path);
+
+	path = generate(ctx, "song.mkv", "-c:a aac -f matroska", "aac");
+	reject(path);
+
+	path = generate(ctx, "ac3.m4a", "-c:a ac3 -f mp4", "ac3");
+	reject(path);
+
+	audio_fixture_begin_case(ctx, "multichannel-mp4");
+	{
+		AudioFixturePcm stereo = audio_fixture_tone_clip(44100, 44100, 2, 440.0);
+		GError *error = NULL;
+
+		gchar *multi = audio_fixture_encode_custom(
+			ctx, &stereo, "multi.m4a", "aac",
+			"-ac 6 -c:a aac -f mp4", NULL, &error);
+		g_assert_no_error(error);
+		g_assert_nonnull(multi);
+		reject(multi);
 	}
-	g_assert_cmpint(g_remove(path), ==, 0);
-	g_assert_cmpint(g_rmdir(dir), ==, 0);
+
+	audio_fixture_begin_case(ctx, "multichannel-adts");
+	{
+		AudioFixturePcm stereo = audio_fixture_tone_clip(44100, 44100, 2, 440.0);
+		GError *error = NULL;
+
+		gchar *multi = audio_fixture_encode_custom(
+			ctx, &stereo, "multi.aac", "aac",
+			"-ac 6 -c:a aac -f adts", NULL, &error);
+		g_assert_no_error(error);
+		g_assert_nonnull(multi);
+		reject(multi);
+	}
+
+	audio_fixture_begin_case(ctx, "video");
+	path = generate_video(ctx, "video.mp4");
+	reject(path);
+
+	path = generate(ctx, "drm.m4a", "-c:a aac -encryption_scheme cenc-aes-ctr "
+		"-encryption_key 00112233445566778899aabbccddeeff "
+		"-encryption_kid 00112233445566778899aabbccddeeff -f mp4", "aac");
+	reject(path);
 }
 
 static void test_policy(void)

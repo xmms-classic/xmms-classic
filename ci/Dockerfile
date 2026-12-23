@@ -1,5 +1,6 @@
 # CI image for XMMS Classic release gates: Ubuntu 24.04 pinned by digest with
-# every dependency the Meson build, gates and deb build need preinstalled.
+# every dependency the Meson build, gates and deb build need preinstalled,
+# including FFmpeg 6.1 CLI and development libraries for audio fixture tests.
 #
 # Rebuilds are deliberate. The apt archive moves under a frozen base digest,
 # so rebuilding the same Dockerfile yields a new image digest by design. After
@@ -48,4 +49,9 @@ RUN apt-get update \
       xfonts-base \
       xvfb \
       zlib1g-dev \
+ && pkg-config --atleast-version=60.16.100 libavformat \
+ && pkg-config --atleast-version=60.31.102 libavcodec \
+ && pkg-config --atleast-version=58.29.100 libavutil \
+ && pkg-config --atleast-version=4.12.100 libswresample \
+ && ffmpeg -version >/dev/null \
  && rm -rf /var/lib/apt/lists/*

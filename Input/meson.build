@@ -38,17 +38,25 @@ install -D -m 0755 "$1" "$2"
 : > "$3"
 '''
 
+# FFmpeg 6.1 API floors. Keep these exact: 6.1 ships libavformat 60.16.100,
+# libavcodec 60.31.102, libavutil 58.29.100 and libswresample 4.12.100.
 ffmpeg_deps = []
-have_ffmpeg = true
-foreach name, minimum : {'libavformat': '60', 'libavcodec': '60', 'libavutil': '58', 'libswresample': '4.10'}
-  dep = dependency(name, version: '>=' + minimum, method: 'pkg-config',
-                   required: get_option('aac').enabled() or get_option('ffaudio').enabled())
-  have_ffmpeg = have_ffmpeg and dep.found()
-  ffmpeg_deps += [dep]
-endforeach
+have_ffmpeg = false
+if not get_option('aac').disabled() or not get_option('ffaudio').disabled()
+  have_ffmpeg = true
+  foreach name, minimum : {'libavformat': '60.16.100', 'libavcodec': '60.31.102', 'libavutil': '58.29.100', 'libswresample': '4.12.100'}
+    dep = dependency(name, version: '>=' + minimum, method: 'pkg-config',
+                     required: get_option('aac').enabled() or get_option('ffaudio').enabled())
+    have_ffmpeg = have_ffmpeg and dep.found()
+    ffmpeg_deps += [dep]
+  endforeach
+endif
 have_aac = have_ffmpeg and not get_option('aac').disabled()
+if get_option('aac').enabled() and not have_ffmpeg
+  error('aac requires FFmpeg 6.1 or newer')
+endif
 if get_option('ffaudio').enabled() and not have_ffmpeg
-  error('ffaudio requires FFmpeg 6 or newer')
+  error('ffaudio requires FFmpeg 6.1 or newer')
 endif
 have_ffaudio = have_ffmpeg and not get_option('ffaudio').disabled()
 # Ninja leaves outputs behind when reconfiguration drops a target.

@@ -57,6 +57,26 @@ test instead of skipping. Decode-only formats report unsupported generation
 explicitly. Locally, install `ffmpeg` when running FFmpeg, AAC or ffaudio
 tests.
 
+## FFmpeg build checks
+
+`tools/ffmpeg-build-check.sh` runs the offline FFmpeg checks shared by CI and
+`just ci`. The `enabled` mode configures with `-Daac=enabled
+-Dffaudio=enabled`, builds, and runs the local-only probe, cancellation,
+decoder, generated-fixture, AAC, ffaudio, tags, artwork, ABI and plugin
+linkage tests. `tools/check-ffmpeg-results.py` requires every named test and
+its required TAP cases to pass with no skips. The `minimal` mode disables AAC,
+ffaudio and the other optional plugins, verifies the build and staged install
+contain no FFmpeg plugin, provider or helper artifacts, and accepts only the
+documented optional skips while the ABI and linkage checks still pass.
+
+CI runs the enabled check with FFmpeg 6.1 on Ubuntu 24.04 and with FFmpeg
+8.x on Ubuntu 26.04, plus the minimal check on Ubuntu 24.04. The configured
+pkg-config floors are the exact FFmpeg 6.1 library versions: libavformat
+60.16.100, libavcodec 60.31.102, libavutil 58.29.100 and libswresample
+4.12.100. The pinned CI image verifies the same floors and offline enabled
+and minimal Meson setups. `tools/ffmpeg-build-check.sh versions 6.1` (or
+`8`) checks the installed series and floors directly.
+
 ## Test inventory and skips
 
 `tests/test-inventory.sh` compares Meson's registered tests and suites and the

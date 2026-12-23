@@ -1,40 +1,42 @@
 #include <libavcodec/avcodec.h>
+#include <libavformat/avformat.h>
+#include <libavutil/avutil.h>
 #include <libswresample/swresample.h>
 #include <glib/gstdio.h>
 #include "Input/ffmpeg/decoder.h"
+#include "audio-fixture-internal.h"
 
-static char *fixture(const char *name, gboolean lossless)
+static char *fixture_alac(AudioFixtureContext *ctx)
 {
-	GError *error = NULL;
-	g_autofree char *dir = g_dir_make_tmp("xmms-decoder-XXXXXX", &error);
-	char *path;
-	int status;
-
-	g_assert_no_error(error);
-	path = g_build_filename(dir, name, NULL);
-	char *args[] = {
+	audio_fixture_begin_case(ctx, "alac");
+	const char *dir = audio_fixture_case_dir(ctx);
+	gchar *path = g_build_filename(dir, "stereo.m4a", NULL);
+	gchar *argv[] = {
 		"ffmpeg", "-nostdin", "-v", "error", "-f", "lavfi", "-i",
-		lossless ? "aevalsrc=(1000.75+mod(n\\,1000))/32768|-2000.25/32768:s=48000:d=2"
-			 : "sine=frequency=375:sample_rate=48000:duration=2.048",
-		"-c:a", lossless ? "alac" : "aac",
-		"-sample_fmt", lossless ? "s32p" : "fltp", path, NULL
+		"aevalsrc=(1000.75+mod(n\\,1000))/32768|-2000.25/32768:s=48000:d=2",
+		"-c:a", "alac", "-sample_fmt", "s32p", path, NULL
 	};
+	GError *error = NULL;
 
-	g_spawn_sync(NULL, args, NULL, G_SPAWN_SEARCH_PATH, NULL, NULL,
-		     NULL, NULL, &status, &error);
-	g_assert_no_error(error);
-	g_spawn_check_wait_status(status, &error);
+	g_assert_true(audio_fixture_run_command(argv, NULL, NULL, &error));
 	g_assert_no_error(error);
 	return path;
 }
 
-static void remove_fixture(char *path)
+static char *fixture_aac(AudioFixtureContext *ctx, gboolean raw)
 {
-	g_autofree char *dir = g_path_get_dirname(path);
+	AudioFixturePcm spec = audio_fixture_tone_clip(48000, 98304, 1, 375.0);
+	GError *error = NULL;
 
-	g_assert_cmpint(g_remove(path), ==, 0);
-	g_assert_cmpint(g_rmdir(dir), ==, 0);
-	g_free(path);
+	audio_fixture_begin_case(ctx, raw ? "aac-adts" : "aac-m4a");
+	gchar *path = audio_fixture_encode_verified(
+		ctx, &spec,
+		raw ? AUDIO_FIXTURE_FORMAT_ADTS_AAC :
+		      AUDIO_FIXTURE_FORMAT_M4A_AAC,
+		raw ? "mono.aac" : "mono.m4a", NULL, &error);
+	g_assert_no_error(error);
+	g_assert_nonnull(path);
+	return path;
 }
 
 static AVFormatContext *open_format(const char *path, FfCancel *cancel)
@@ -58,7 +60,9 @@ static void check_seek(FfDecoder *decoder, int ms, FfPcm *pcm)
 
 static void check_alac(void)
 {
-	char *path = fixture("stereo.m4a", TRUE);
+	g_autoptr(AudioFixtureContext) ctx =
+		audio_fixture_context_new("ffmpeg-decoder-alac");
+	char *path = fixture_alac(ctx);
 	AVFormatContext *format = open_format(path, NULL);
 	FfDecoder *decoder;
 	FfPcm pcm;
@@ -90,12 +94,13 @@ static void check_alac(void)
 	g_assert_cmpint(ret, ==, AVERROR(EIO));
 	ff_decoder_close(decoder);
 	avformat_close_input(&format);
-	remove_fixture(path);
 }
 
 static void check_aac(gboolean raw)
 {
-	char *path = fixture(raw ? "mono.aac" : "mono.m4a", FALSE);
+	g_autoptr(AudioFixtureContext) ctx =
+		audio_fixture_context_new("ffmpeg-decoder-aac");
+	char *path = fixture_aac(ctx, raw);
 	AVFormatContext *format = open_format(path, NULL);
 	FfDecoder *decoder;
 	FfPcm pcm;
@@ -124,31 +129,21 @@ static void check_aac(gboolean raw)
 	g_assert_cmpint(pcm.samples[0], >, 1500);
 	ff_decoder_close(decoder);
 	avformat_close_input(&format);
-	remove_fixture(path);
-}
-
-static gboolean have_ffmpeg(void)
-{
-	g_autofree char *exe = g_find_program_in_path("ffmpeg");
-
-	if (!exe)
-		g_test_skip("Generating audio fixtures requires ffmpeg");
-	return exe != NULL;
 }
 
 static void test_pcm(void)
 {
 	FfPcm pcm = { .frames = 1023, .channels = 2 };
 
-	g_assert_cmpuint(avcodec_version(), >=, AV_VERSION_INT(60, 0, 0));
-	g_assert_cmpuint(swresample_version(), >=, AV_VERSION_INT(4, 10, 0));
+	g_assert_cmpuint(avformat_version(), >=, AV_VERSION_INT(60, 16, 100));
+	g_assert_cmpuint(avcodec_version(), >=, AV_VERSION_INT(60, 31, 102));
+	g_assert_cmpuint(avutil_version(), >=, AV_VERSION_INT(58, 29, 100));
+	g_assert_cmpuint(swresample_version(), >=, AV_VERSION_INT(4, 12, 100));
 	g_assert_cmpint(ff_pcm_bytes(&pcm), ==, 4092);
 	pcm.channels = 1;
 	g_assert_cmpint(ff_pcm_bytes(&pcm), ==, 2046);
 	pcm.channels = 3;
 	g_assert_cmpint(ff_pcm_bytes(&pcm), ==, AVERROR(EINVAL));
-	if (!have_ffmpeg())
-		return;
 	check_alac();
 	check_aac(FALSE);
 	check_aac(TRUE);
@@ -156,6 +151,8 @@ static void test_pcm(void)
 
 static void test_cancel(void)
 {
+	g_autoptr(AudioFixtureContext) ctx =
+		audio_fixture_context_new("ffmpeg-decoder-cancel");
 	FfCancel cancel = { 0 };
 	AVIOInterruptCB callback = { ff_interrupted, &cancel };
 
@@ -163,10 +160,15 @@ static void test_cancel(void)
 	ff_cancel_request(&cancel);
 	g_assert_true(callback.callback(callback.opaque));
 	g_assert_false(ff_interrupted(NULL));
-	if (!have_ffmpeg())
-		return;
 
-	char *path = fixture("cancel.m4a", FALSE);
+	AudioFixturePcm spec = audio_fixture_tone_clip(48000, 98304, 1, 375.0);
+	audio_fixture_begin_case(ctx, "cancel");
+	GError *error = NULL;
+	gchar *path = audio_fixture_encode_verified(
+		ctx, &spec, AUDIO_FIXTURE_FORMAT_M4A_AAC, "cancel.m4a",
+		NULL, &error);
+	g_assert_no_error(error);
+	g_assert_nonnull(path);
 	for (int i = 0; i < 4; i++)
 	{
 		FfCancel token = { 0 };
@@ -187,7 +189,6 @@ static void test_cancel(void)
 		ff_decoder_close(decoder);
 		avformat_close_input(&format);
 	}
-	remove_fixture(path);
 }
 
 int main(int argc, char **argv)

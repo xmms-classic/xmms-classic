@@ -11,6 +11,8 @@
 #   ci-steps.sh meson-build <dir> [JOBS]
 #   ci-steps.sh meson-rebuild <dir>        # no-op, then one TU rebuild
 #   ci-steps.sh meson-test <dir> [suite]
+#   ci-steps.sh ffmpeg-enabled <dir> [6.1|8]
+#   ci-steps.sh ffmpeg-minimal <dir>
 #
 # TREE defaults to GITHUB_SHA (the commit Actions tests) and to the
 # working tree locally, matching the pre-push hook. JOBS defaults to
@@ -42,6 +44,8 @@ steps:
   meson-build <dir> [JOBS]
   meson-rebuild <dir>
   meson-test <dir> [suite]
+  ffmpeg-enabled <dir> [6.1|8]
+  ffmpeg-minimal <dir>
 EOF
 	exit 2
 }
@@ -154,6 +158,18 @@ cmd_meson_test()
 	fi
 }
 
+cmd_ffmpeg_enabled()
+{
+	[ "$#" -ge 1 ] && [ "$#" -le 2 ] || usage
+	sh tools/ffmpeg-build-check.sh enabled "$@"
+}
+
+cmd_ffmpeg_minimal()
+{
+	[ "$#" -eq 1 ] || usage
+	sh tools/ffmpeg-build-check.sh minimal "$1"
+}
+
 step=${1:-}
 [ "$#" -gt 0 ] && shift
 case $step in
@@ -180,6 +196,12 @@ case $step in
 		;;
 	meson-test)
 		cmd_meson_test "$@"
+		;;
+	ffmpeg-enabled)
+		cmd_ffmpeg_enabled "$@"
+		;;
+	ffmpeg-minimal)
+		cmd_ffmpeg_minimal "$@"
 		;;
 	'' | -h | --help | help)
 		usage
