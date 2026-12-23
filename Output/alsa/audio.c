@@ -40,8 +40,10 @@ int alsa_playing(void)
 {
 	if (!core || !output_core_is_going(core) || paused || alsa_pcm == NULL)
 		return FALSE;
+	if (snd_pcm_state(alsa_pcm) != SND_PCM_STATE_RUNNING)
+		return FALSE;
 
-	return snd_pcm_state(alsa_pcm) == SND_PCM_STATE_RUNNING;
+	return output_core_playing(core);
 }
 
 static OutputSampleKind alsa_sample_kind(snd_pcm_format_t format)
