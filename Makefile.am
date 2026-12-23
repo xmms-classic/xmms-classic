@@ -41,13 +41,19 @@ EXTRA_DIST = \
 	docs/dev-profiles.md \
 	docs/diagnostics.md \
 	docs/history/unpublished-fork-drafts.md \
+	docs/inventory/manifests/install-default.txt \
+	docs/inventory/manifests/install-minimal.txt \
+	docs/inventory/manifests/install-release.txt \
+	docs/inventory/manifests/parity-exceptions.json \
 	docs/measurements/build-baseline.json \
 	docs/measurements/audio-flags.json \
 	docs/measurements/audio-flags.md \
+	docs/measurements/parity-validation.json \
 	docs/measurements/warning-policy.json \
 	docs/images/README.md \
 	docs/images/xmms.png \
 	docs/manual.md \
+	docs/parity-validation.md \
 	docs/releases.md \
 	docs/smoke-checklist.md \
 	docs/vis-host-plugins.md \
@@ -180,6 +186,7 @@ EXTRA_DIST = \
 	tests/test-diagnostics.sh \
 	tests/test-verification-gates.sh \
 	tests/test-dual-ci.sh \
+	tests/test-build-parity.sh \
 	tests/fixture-audio-flags.c \
 	tests/test-file-length-guard.sh \
 	tests/test-frame-timings-filter.h \
@@ -289,11 +296,13 @@ EXTRA_DIST = \
 	tests/vis-mock-service.h \
 	tools/asan-suppressions.txt \
 	tools/bench-build.py \
+	tools/bench-meson.py \
 	tools/build-appimage.sh \
 	tools/build-deb.sh \
 	tools/build-snap.sh \
 	tools/build-site.sh \
 	tools/check-appimage.sh \
+	tools/check-build-parity.py \
 	tools/check-release-version.sh \
 	tools/collect-coverviewerxp-crash.sh \
 	tools/check-snap.sh \

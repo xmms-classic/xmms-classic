@@ -1,0 +1,63 @@
+{
+  "version": 1,
+  "phase_zero_revision": "bc17519",
+  "description": "Reviewed differences between Meson staged installs and the stored phase 0 Autotools manifests. Unlisted differences fail tools/check-build-parity.py.",
+  "exceptions": [
+    {
+      "id": "libtool-metadata-removed",
+      "operation": "removed",
+      "patterns": [
+        "*.la"
+      ],
+      "reason": "Libtool .la files are build-tool metadata. Debian, AppImage and Snap packaging already strips them, and Meson does not generate them.",
+      "approved": true
+    },
+    {
+      "id": "static-archive-removed",
+      "operation": "removed",
+      "patterns": [
+        "*/libxmms.a"
+      ],
+      "reason": "Meson builds the supported shared libxmms SDK only. Autotools still produces the static archive during the dual-build period; packaging and plugin linking use the shared library and xmms-classic.pc.",
+      "approved": true
+    },
+    {
+      "id": "xentry-header-synchronized",
+      "operation": "added",
+      "patterns": [
+        "*/include/xmms/xentry.h"
+      ],
+      "reason": "libxmms/Makefile.am declared xentry.h and both builds now install all ten public headers; the captured phase 0 manifests predate synchronizing libxmms/Makefile.in.",
+      "approved": true
+    },
+    {
+      "id": "pkg-config-metadata-added",
+      "operation": "added",
+      "patterns": [
+        "*/pkgconfig/xmms-classic.pc"
+      ],
+      "reason": "The SDK task added xmms-classic.pc to both builds; the Meson install path is correct while release uses the multiarch libdir.",
+      "approved": true
+    },
+    {
+      "id": "aac-plugin-added-after-phase-zero",
+      "operation": "added",
+      "patterns": [
+        "*/xmms/Input/libaac.so"
+      ],
+      "reason": "The optional AAC/ALAC input plugin landed after the phase 0 inventory and is enabled when FFmpeg is available on this host.",
+      "approved": true
+    },
+    {
+      "id": "desktop-icon-assets-installed",
+      "operation": "added",
+      "patterns": [
+        "*/share/applications/xmms.desktop",
+        "*/share/applications/santa-dj-visualization.desktop",
+        "*/share/icons/hicolor/*/apps/*.png"
+      ],
+      "reason": "Meson installs the desktop entries and hicolor icons from packaging/ directly. Autotools leaves those files to the Debian recipe, so the captured phase 0 release manifest stopped before packaging added them.",
+      "approved": true
+    }
+  ]
+}

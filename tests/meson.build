@@ -499,6 +499,15 @@ test(
   timeout: 300,
 )
 test(
+  'test-build-parity',
+  test_runner,
+  args: ['--', tests_source_dir / 'test-build-parity.sh', source_root],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['integration', 'packaging', 'portability'],
+  timeout: 300,
+)
+test(
   'test-file-length-guard',
   test_runner,
   args: ['--', tests_source_dir / 'test-file-length-guard.sh', source_root],
