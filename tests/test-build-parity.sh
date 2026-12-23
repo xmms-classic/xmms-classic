@@ -67,6 +67,8 @@ require_text tools/check-build-parity.py 'REGRESSION_RATIO' \
 	'detects material clean-build regressions'
 require_text tools/check-build-parity.py 'MEMORY_BUDGET_KIB' \
 	'enforces a peak-memory budget'
+require_text tools/check-build-parity.py 'benchmark_exceptions' \
+	'requires explicit benchmark exceptions'
 require_text tools/check-build-parity.py 'no_change_build' \
 	'compares no-change rebuild timings'
 require_text tools/bench-meson.py 'CCACHE_DISABLE' \
@@ -88,6 +90,8 @@ require_text docs/inventory/manifests/parity-exceptions.json \
 	'libtool-metadata-removed' 'documents the removed .la metadata'
 require_text docs/inventory/manifests/parity-exceptions.json \
 	'pkg-config-metadata-added' 'documents the added pkg-config metadata'
+require_text docs/inventory/manifests/parity-exceptions.json \
+	'shared-header-graph' 'documents the approved shared-header benchmark exception'
 require_text docs/parity-validation.md 'just bench-build' \
 	'documents the required bench-build verification'
 require_text docs/parity-validation.md 'just ci' \
@@ -263,6 +267,35 @@ if [ "$rc" -ne 0 ] && printf '%s\n' "$out" | grep -q 'material elapsed regressio
 	ok "benchmark comparison rejects material regressions"
 else
 	not_ok "benchmark comparison rejects material regressions (rc $rc)"
+	printf '%s\n' "$out" >&2
+fi
+
+write_current 30.0 0.2
+sed 's/"shared_header_rebuild": \[{"elapsed_seconds": 8.0/"shared_header_rebuild": [{"elapsed_seconds": 10.0/' \
+	"$dir/current.json" > "$dir/current-exception.json"
+rc=0
+out=$(python3 "$tools/check-build-parity.py" benchmarks \
+	--baseline "$dir/baseline.json" --current "$dir/current-exception.json" \
+	--configs default \
+	--exceptions "$srcdir/docs/inventory/manifests/parity-exceptions.json" 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] && printf '%s\n' "$out" | grep -q 'approved exception (shared-header-graph)'; then
+	ok "benchmark comparison applies an approved exception within its ratio"
+else
+	not_ok "benchmark comparison applies an approved exception within its ratio (rc $rc)"
+	printf '%s\n' "$out" >&2
+fi
+
+sed 's/"shared_header_rebuild": \[{"elapsed_seconds": 8.0/"shared_header_rebuild": [{"elapsed_seconds": 11.0/' \
+	"$dir/current.json" > "$dir/current-exception-over.json"
+rc=0
+out=$(python3 "$tools/check-build-parity.py" benchmarks \
+	--baseline "$dir/baseline.json" --current "$dir/current-exception-over.json" \
+	--configs default \
+	--exceptions "$srcdir/docs/inventory/manifests/parity-exceptions.json" 2>&1) || rc=$?
+if [ "$rc" -ne 0 ] && printf '%s\n' "$out" | grep -q 'material elapsed regression'; then
+	ok "benchmark comparison rejects a ratio above the approved exception"
+else
+	not_ok "benchmark comparison rejects a ratio above the approved exception (rc $rc)"
 	printf '%s\n' "$out" >&2
 fi
 

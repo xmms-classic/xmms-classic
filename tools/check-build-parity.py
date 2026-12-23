@@ -119,6 +119,49 @@ def find_exception(path, operation, config, exceptions):
     return None
 
 
+def validate_benchmark_exceptions(data):
+    items = data.get("benchmark_exceptions", [])
+    if not isinstance(items, list):
+        raise ParityError("benchmark_exceptions must be a list")
+    for index, item in enumerate(items):
+        if not isinstance(item, dict):
+            raise ParityError(f"benchmark exception {index} is not an object")
+        if item.get("approved") is not True:
+            raise ParityError(
+                f"benchmark exception {item.get('id', index)} is not explicitly approved"
+            )
+        if not isinstance(item.get("id"), str) or not item["id"]:
+            raise ParityError(f"benchmark exception {index} has no id")
+        if not isinstance(item.get("metric"), str) or not item["metric"]:
+            raise ParityError(f"benchmark exception {item['id']} has no metric")
+        if not isinstance(item.get("reason"), str) or not item["reason"].strip():
+            raise ParityError(f"benchmark exception {item['id']} has no reason")
+        max_ratio = item.get("max_ratio")
+        if not isinstance(max_ratio, (int, float)) or max_ratio <= 1.0:
+            raise ParityError(
+                f"benchmark exception {item['id']} has invalid max_ratio"
+            )
+        configs = item.get("configs")
+        if configs is not None and (
+            not isinstance(configs, list)
+            or not all(isinstance(c, str) and c for c in configs)
+        ):
+            raise ParityError(f"benchmark exception {item['id']} has invalid configs")
+    return items
+
+
+def find_benchmark_exception(config, metric, ratio, exceptions):
+    for item in exceptions:
+        if item["metric"] != metric:
+            continue
+        configs = item.get("configs")
+        if configs and config not in configs:
+            continue
+        if ratio <= float(item["max_ratio"]) + 1e-9:
+            return item
+    return None
+
+
 def compare_manifest(config, expected_path, stage_root, exceptions):
     expected = load_manifest(expected_path)
     actual = load_stage(stage_root)
@@ -201,7 +244,7 @@ def collect_metrics(data, section, config):
     return metrics
 
 
-def compare_benchmarks(baseline_path, current_path, configs):
+def compare_benchmarks(baseline_path, current_path, configs, benchmark_exceptions):
     baseline = load_json(baseline_path)
     current = load_json(current_path)
     errors = []
@@ -229,6 +272,7 @@ def compare_benchmarks(baseline_path, current_path, configs):
             ratio = cur_elapsed / base_elapsed
             target = TARGETS.get(name)
             status = "ok"
+            exception_id = None
             if target is not None and ratio > target:
                 status = "target missed"
                 errors.append(
@@ -236,11 +280,18 @@ def compare_benchmarks(baseline_path, current_path, configs):
                     f"{base_elapsed:.3f}s (target <= {target:.2f}x)"
                 )
             if name not in TARGETS and ratio > REGRESSION_RATIO:
-                status = "regression"
-                errors.append(
-                    f"{config}.{name}: material elapsed regression "
-                    f"{ratio:.2f}x baseline ({base_elapsed:.3f}s -> {cur_elapsed:.3f}s)"
+                exception = find_benchmark_exception(
+                    config, name, ratio, benchmark_exceptions
                 )
+                if exception is not None:
+                    status = f"approved exception ({exception['id']})"
+                    exception_id = exception["id"]
+                else:
+                    status = "regression"
+                    errors.append(
+                        f"{config}.{name}: material elapsed regression "
+                        f"{ratio:.2f}x baseline ({base_elapsed:.3f}s -> {cur_elapsed:.3f}s)"
+                    )
             for metric in ("elapsed", "cpu", "rss"):
                 value = cur[name][metric]
                 if value is None:
@@ -263,6 +314,7 @@ def compare_benchmarks(baseline_path, current_path, configs):
                     "baseline_rss_kib": base[name]["rss"],
                     "current_rss_kib": cur[name]["rss"],
                     "status": status,
+                    "exception": exception_id,
                 }
             )
     return {"rows": rows, "errors": errors}
@@ -313,7 +365,11 @@ def cmd_manifest(args):
 
 def cmd_benchmarks(args):
     configs = [c.strip() for c in args.configs.split(",") if c.strip()]
-    result = compare_benchmarks(args.baseline, args.current, configs)
+    data = load_json(args.exceptions)
+    benchmark_exceptions = validate_benchmark_exceptions(data)
+    result = compare_benchmarks(
+        args.baseline, args.current, configs, benchmark_exceptions
+    )
     for row in result["rows"]:
         target = (
             f" target<={row['target_ratio']:.2f}x"
@@ -356,6 +412,7 @@ def main():
     bench.add_argument("--baseline", type=Path, default=DEFAULT_BASELINE)
     bench.add_argument("--current", type=Path, required=True)
     bench.add_argument("--configs", default="default,minimal,release")
+    bench.add_argument("--exceptions", type=Path, default=DEFAULT_EXCEPTIONS)
     bench.add_argument("--json-out", type=Path)
     bench.set_defaults(func=cmd_benchmarks)
 

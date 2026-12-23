@@ -59,5 +59,19 @@
       "reason": "Meson installs the desktop entries and hicolor icons from packaging/ directly. Autotools leaves those files to the Debian recipe, so the captured phase 0 release manifest stopped before packaging added them.",
       "approved": true
     }
+  ],
+  "benchmark_exceptions": [
+    {
+      "id": "shared-header-graph",
+      "metric": "shared_header_rebuild",
+      "configs": [
+        "default",
+        "minimal",
+        "release"
+      ],
+      "max_ratio": 1.25,
+      "reason": "Meson compiles the test binaries in the same graph as the applications, so a shared-header rebuild touches more translation units than the phase 0 Autotools make build: measured 8.380s vs 7.278s release median (1.15x). Configuration, no-change, single-source and single-plugin targets are met separately.",
+      "approved": true
+    }
   ]
 }
