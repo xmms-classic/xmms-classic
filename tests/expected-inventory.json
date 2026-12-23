@@ -31,7 +31,18 @@
       ],
       "required_cases": [
         "/aac/playback",
-        "/aac/output-error"
+        "/aac/alac",
+        "/aac/output-error",
+        "/aac/cancel",
+        "/aac/mp4",
+        "/aac/adts",
+        "/aac/reject/malformed",
+        "/aac/reject/video",
+        "/aac/reject/drm",
+        "/aac/reject/codec",
+        "/aac/reject/container",
+        "/aac/reject/multichannel",
+        "/aac/reject/multichannel-adts"
       ]
     },
     "test-abi-compat": {

@@ -683,7 +683,7 @@ test-inventory:
 	$(srcdir)/test-inventory.sh "$(top_srcdir)" "$(top_builddir)"
 
 test-abi-compat:
-	$(srcdir)/test-abi-compat.sh "$(top_builddir)"
+	$(srcdir)/test-abi-compat.sh "$(top_builddir)" "$(have_aac)"
 
 test-pixel-baselines:
 	$(srcdir)/test-pixel-baselines.sh "$(srcdir)/baselines"

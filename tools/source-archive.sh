@@ -300,6 +300,13 @@ verify_archive()
 		[ -e "$verify_stage/$verify_path" ] || \
 			die "staged install is missing $verify_path"
 	done
+	verify_aac=$verify_stage/usr/lib/xmms/Input/libaac.so
+	if [ -f "$verify_src/Input/aac/.libs/libaac.so" ]; then
+		cmp "$verify_src/Input/aac/.libs/libaac.so" "$verify_aac" ||
+			die "installed libaac.so differs from the ABI-tested module"
+	elif [ -e "$verify_aac" ]; then
+		die "unexpected libaac.so in staged install"
+	fi
 	for verify_exec in xmms-classic xmms-config wmxmms xmms-prefs xmms-vis; do
 		[ -x "$verify_stage/usr/bin/$verify_exec" ] || \
 			die "staged install is not executable: usr/bin/$verify_exec"

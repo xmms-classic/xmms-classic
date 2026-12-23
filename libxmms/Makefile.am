@@ -1,4 +1,5 @@
 AUTOMAKE_OPTIONS = foreign
+EXTRA_DIST = meson.build
 xmmsincludedir = $(includedir)/xmms
 
 lib_LTLIBRARIES = libxmms.la

@@ -568,10 +568,10 @@ test(
 test(
   'test-abi-compat',
   test_runner,
-  args: ['--', tests_source_dir / 'test-abi-compat.sh', build_root],
+  args: ['--', tests_source_dir / 'test-abi-compat.sh', build_root, have_aac ? 'yes' : 'no'],
   env: test_env, workdir: tests_build_dir,
   suite: ['audio', 'plugins', 'portability'],
-  depends: [libxmms],
+  depends: [libxmms, xmms_classic] + (have_aac ? [aac_stage] : []),
   timeout: test_timeout,
 )
 test(

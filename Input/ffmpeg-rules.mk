@@ -3,6 +3,10 @@ include ffmpeg.mk
 ffmpeg.mk: $(srcdir)/ffmpeg.mk.in $(top_builddir)/config.status
 	cd $(top_builddir) && $(SHELL) ./config.status Input/ffmpeg.mk
 
+aac_module = aac/.libs/libaac.so
+aac_outputs = $(aac_module) policy.o libaac-policy.a
+ffmpeg_outputs = probe.o decoder.o libinput-ffmpeg.a
+
 ifeq ($(have_ffmpeg),yes)
 all-local: libinput-ffmpeg.a
 
@@ -10,7 +14,6 @@ libinput-ffmpeg.a: probe.o decoder.o
 	$(AR) rcs $@ $^
 
 ifeq ($(have_aac),yes)
-aac_module = aac/.libs/libaac.so
 aac_dir = $(DESTDIR)$(plugindir)/$(INPUT_PLUGIN_DIR)
 all-local: $(aac_module)
 
@@ -47,8 +50,13 @@ endif
 
 .PHONY: all-local clean-local distclean-local
 all-local:
+ifneq ($(have_aac),yes)
+	rm -f $(aac_outputs)
+endif
+ifneq ($(have_ffmpeg),yes)
+	rm -f $(ffmpeg_outputs)
+endif
 clean-local:
-	rm -f aac/.libs/libaac.so
-	rm -f probe.o decoder.o policy.o libinput-ffmpeg.a libaac-policy.a
+	rm -f $(aac_outputs) $(ffmpeg_outputs)
 distclean-local:
 	rm -f ffmpeg.mk
