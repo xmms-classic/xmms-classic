@@ -28,6 +28,25 @@ The process that runs playback, loads the plugins, and owns the three
 skinned windows.
 _Avoid_: server, daemon, backend
 
+**Probing**:
+The check that determines whether an input plugin can handle a file or
+stream before XMMS chooses it for playback.
+
+**Audio decoding**:
+The conversion of an audio track into samples the player can process.
+
+**Playback**:
+The session in which XMMS opens a track, processes its audio and sends it
+to the selected output. The session includes pauses and seeks.
+
+**Feature parity**:
+Users can still perform the same tasks with their existing media and
+settings, even when a different component provides a feature.
+
+**Input plugin retirement**:
+Removal of an input plugin once XMMS can provide all its user-facing
+capabilities without it, including any tag editing and radio playback.
+
 **Development profile**:
 The persistent XMMS settings and playlists for manual playback in one
 worktree. Each profile has its own player controls.
