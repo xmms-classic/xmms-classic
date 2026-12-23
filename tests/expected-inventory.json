@@ -218,6 +218,14 @@
       ],
       "policy": "required"
     },
+    "test-build-parity": {
+      "suites": [
+        "integration",
+        "packaging",
+        "portability"
+      ],
+      "policy": "required"
+    },
     "test-charset-repair": {
       "suites": [
         "smoke",
