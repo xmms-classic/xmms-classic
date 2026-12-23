@@ -30,6 +30,8 @@ static gboolean mp4_brand(guint32 brand)
 /* MOV may replace an encrypted sample entry with its original codec tag. */
 static gboolean clear_boxes(AVIOContext *io, gint64 end, unsigned depth)
 {
+	gboolean seen_mdat = FALSE;
+
 	while (avio_tell(io) < end) {
 		gint64 start = avio_tell(io);
 		guint64 size = avio_rb32(io);
@@ -40,8 +42,14 @@ static gboolean clear_boxes(AVIOContext *io, gint64 end, unsigned depth)
 		else if (!size)
 			size = end - start;
 		if (avio_feof(io) || size < (guint64)(avio_tell(io) - start) ||
-		    size > (guint64)(end - start))
+		    size > (guint64)(end - start)) {
+			/* Some encoders leave unreferenced bytes after mdat. */
+			if (depth == 0 && seen_mdat)
+				return TRUE;
 			return FALSE;
+		}
+		if (depth == 0 && type == MKBETAG('m', 'd', 'a', 't'))
+			seen_mdat = TRUE;
 		gint64 next = start + size;
 
 		switch (type) {
