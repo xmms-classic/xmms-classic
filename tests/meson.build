@@ -577,10 +577,10 @@ test(
 test(
   'test-abi-compat',
   test_runner,
-  args: ['--', tests_source_dir / 'test-abi-compat.sh', build_root],
+  args: ['--', tests_source_dir / 'test-abi-compat.sh', build_root, have_aac ? 'yes' : 'no'],
   env: test_env, workdir: tests_build_dir,
   suite: ['audio', 'plugins', 'portability'],
-  depends: [libxmms],
+  depends: [libxmms, xmms_classic] + (have_aac ? [aac_stage] : []),
   timeout: test_timeout,
 )
 test(
@@ -1999,6 +1999,40 @@ else
     env: test_env, workdir: tests_build_dir, suite: ['audio', 'unit'], timeout: test_timeout,
   )
 endif
+
+if have_aac
+  exe = executable('test-aac', files('test-aac.c', 'input-harness.c'),
+    include_directories: test_include_dirs, dependencies: common_deps + dl_deps,
+    link_with: libxmms, export_dynamic: true,
+    c_args: test_common_c_args + ['-DAAC_MODULE="' + aac_plugin.full_path() + '"'],
+    install: false)
+  test('test-aac', test_runner, args: ['--', tests_build_dir / 'test-aac'],
+    env: test_env, workdir: tests_build_dir, suite: ['audio', 'integration'],
+    depends: [exe, aac_stage], timeout: test_timeout)
+else
+  test('test-aac', test_runner, args: ['--skip', 'test-aac: SKIP (AAC plugin omitted)'],
+    env: test_env, workdir: tests_build_dir, suite: ['audio', 'integration'],
+    timeout: test_timeout)
+endif
+
+foreach name : ['test-ffmpeg-probe', 'test-ffmpeg-decoder']
+  probe_test = name == 'test-ffmpeg-probe'
+  if probe_test ? have_aac : have_ffmpeg
+    exe = executable(name, name + '.c',
+      include_directories: test_include_dirs,
+      dependencies: common_deps + [ffmpeg_input_dep],
+      link_with: probe_test ? [aac_policy, libxmms] : [],
+      c_args: test_common_c_args, install: false)
+    test(name, test_runner, args: ['--', tests_build_dir / name],
+      env: test_env, workdir: tests_build_dir, suite: ['audio', 'unit'],
+      depends: [exe], timeout: test_timeout)
+  else
+    reason = probe_test ? 'AAC policy unavailable' : 'FFmpeg unavailable'
+    test(name, test_runner, args: ['--skip', name + ': SKIP (' + reason + ')'],
+      env: test_env, workdir: tests_build_dir, suite: ['audio', 'unit'],
+      timeout: test_timeout)
+  endif
+endforeach
 
 exe = executable(
   'test-input-plugin',

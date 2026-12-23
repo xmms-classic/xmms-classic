@@ -1,0 +1,29 @@
+# Private FFmpeg input contract
+
+The probe and decoder declare open, read, seek and close for follow-up work.
+The build installs neither the helper nor its headers.
+
+`ff_input_open` accepts a local regular file and a plugin's demuxer and codec
+policy. It must prevent secondary opens. The caller owns the returned `FfInput`,
+including its format context and tag strings. Copy any tags you need after
+`ff_input_close`. Unknown duration and bitrate use `-1`.
+
+`ff_decoder_open` borrows exclusive use of an open `AVFormatContext` and
+the selected audio stream. Tests can supply their own demuxer. Its owner
+sets the interrupt callback before opening the file. Close the decoder
+before closing the input.
+
+One worker runs all operations on a given input and decoder. Another thread
+may call `ff_cancel_request` on a zero-initialized `FfCancel`. Keep the token
+alive through close. Pass `NULL` to disable cancellation. Keep GTK work off
+the worker.
+
+`ff_decoder_read` returns interleaved native-endian signed 16-bit samples
+at the source rate with one or two channels. The decoder owns the samples
+until the next read, seek or close. Positions and seek targets are in
+milliseconds from the start of playback.
+
+Open, read and seek return zero on success or a negative FFmpeg error.
+`AVERROR_EXIT` signals cancellation. Read returns `AVERROR_EOF` after
+draining. Failed opens release partial state and set `*out` to `NULL`.
+Both close functions accept `NULL`.

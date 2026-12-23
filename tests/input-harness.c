@@ -22,13 +22,14 @@ void input_harness_set_format(gchar *format)
 static int open_audio(AFormat format, int rate, int channels)
 {
 	audio->opens++;
+	audio->opened_on_caller = g_thread_self() == audio->caller;
 	audio->format = format;
 	audio->rate = rate;
 	audio->channels = channels;
 	g_assert_cmpint(rate, >, 0);
 	g_assert_cmpint(channels, >, 0);
 	g_assert_true(format == FMT_S16_NE || format == FMT_S16_LE);
-	return 1;
+	return !audio->fail_open;
 }
 
 static void write_audio(void *data, int size)
@@ -86,6 +87,8 @@ static OutputPlugin output = {
 
 static void capture_info(char *title, int length, int bitrate, int rate, int channels)
 {
+	audio->info_calls++;
+	audio->informed_on_caller = g_thread_self() == audio->caller;
 	g_free(audio->title);
 	audio->title = g_strdup(title);
 	audio->length = length;
@@ -121,6 +124,7 @@ InputPlugin *input_harness_open(const char *path, InputCapture *capture)
 	g_assert_nonnull(plugin);
 	audio = capture;
 	*audio = (InputCapture) {
+		.caller = g_thread_self(),
 		.pcm = g_byte_array_new(),
 		.vis = g_byte_array_new(),
 	};

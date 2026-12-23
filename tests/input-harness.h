@@ -8,6 +8,10 @@ typedef struct
 {
 	AFormat format;
 	int rate, channels, opens, closes;
+	GThread *caller;
+	gboolean opened_on_caller, informed_on_caller;
+	int info_calls;
+	gboolean fail_open;
 	gchar *title;
 	int length, bitrate, frequency, info_channels;
 	GByteArray *pcm, *vis;

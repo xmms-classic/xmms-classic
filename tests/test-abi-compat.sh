@@ -97,6 +97,7 @@ check_libxmms()
 {
 	if lib=$(find_libxmms); then
 		ok "libxmms shared library exists"
+		check_no_ffmpeg "$lib"
 		soname=$(readelf -d "$lib" 2>/dev/null |
 			sed -n 's/.*(SONAME).*\[\(.*\)\].*/\1/p' | head -n 1)
 		if [ "$soname" = "libxmms.so.1" ]; then
@@ -133,7 +134,32 @@ check_visclient_modules()
 	fi
 }
 
+check_no_ffmpeg()
+{
+	if ! dynamic=$(readelf -d "$1"); then
+		not_ok "cannot inspect $1"
+	elif printf '%s\n' "$dynamic" | grep -Eq 'NEEDED.*lib(avformat|avcodec|avutil|swresample)\.so'; then
+		not_ok "$1 links directly to FFmpeg"
+	else
+		ok "$1 has no direct FFmpeg dependencies"
+	fi
+}
+
 check_libxmms
+if [ -f "$top_builddir/xmms/.libs/xmms-classic" ]; then
+	check_no_ffmpeg "$top_builddir/xmms/.libs/xmms-classic"
+else
+	check_no_ffmpeg "$top_builddir/xmms/xmms-classic"
+fi
+
+if path=$(plugin_path Input libaac.so); then
+	if [ "${2:-auto}" = no ]; then
+		not_ok "libaac.so is discoverable with AAC disabled"
+	fi
+	check_plugin_path "$path" get_iplugin_info "Input/libaac.so"
+elif [ "${2:-auto}" = yes ]; then
+	not_ok "AAC enabled but libaac.so is missing"
+fi
 
 check_required_plugin Input libmpg123.so get_iplugin_info
 check_required_plugin Input libtonegen.so get_iplugin_info

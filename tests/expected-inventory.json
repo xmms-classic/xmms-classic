@@ -13,6 +13,38 @@
     "test-xmms-paths"
   ],
   "tests": {
+    "test-aac": {
+      "suites": [
+        "audio",
+        "integration"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "test-aac: SKIP (AAC plugin omitted)",
+          "absent_artifacts": [
+            "Input/aac/.libs/libaac.so",
+            "Input/libaac.so",
+            "plugins/Input/libaac.so"
+          ]
+        }
+      ],
+      "required_cases": [
+        "/aac/playback",
+        "/aac/alac",
+        "/aac/output-error",
+        "/aac/cancel",
+        "/aac/mp4",
+        "/aac/adts",
+        "/aac/reject/malformed",
+        "/aac/reject/video",
+        "/aac/reject/drm",
+        "/aac/reject/codec",
+        "/aac/reject/container",
+        "/aac/reject/multichannel",
+        "/aac/reject/multichannel-adts"
+      ]
+    },
     "test-abi-compat": {
       "suites": [
         "audio",
@@ -610,6 +642,43 @@
         "portability"
       ],
       "policy": "required"
+    },
+    "test-ffmpeg-decoder": {
+      "suites": [
+        "audio",
+        "unit"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "test-ffmpeg-decoder: SKIP (FFmpeg unavailable)",
+          "absent_artifacts": [
+            "Input/libinput-ffmpeg.a"
+          ]
+        }
+      ],
+      "required_cases": [
+        "/ffmpeg/decoder/pcm",
+        "/ffmpeg/decoder/cancel"
+      ]
+    },
+    "test-ffmpeg-probe": {
+      "suites": [
+        "audio",
+        "unit"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "test-ffmpeg-probe: SKIP (AAC policy unavailable)",
+          "absent_artifacts": [
+            "Input/libaac-policy.a"
+          ]
+        }
+      ],
+      "required_cases": [
+        "/ffmpeg/probe/policy"
+      ]
     },
     "test-input-plugin": {
       "suites": [
