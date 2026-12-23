@@ -28,6 +28,35 @@ start their own Xvfb display through `tests/meson/run-test.sh` and do not need
 an outer `xvfb-run`. Tests that need X11 or Xvfb report an explicit skip when
 the display helper is unavailable.
 
+## Generated audio fixtures
+
+Audio tests build short PCM fixtures in memory with `AudioFixturePcm` from
+[`tests/audio-fixture.h`](../tests/audio-fixture.h), then encode one clean file
+per case through the local `ffmpeg` CLI. The helper supports exact frame
+counts, sample rates, mono or stereo channel tones, silence and impulses. It
+derives named deterministic edits one at a time from a clean file and declares
+an expectation for each edit: equivalent decoded audio for harmless trailing
+bytes, metadata fallback for broken optional tags, and graceful rejection or
+bounded recovery for damaged required data. Every edit verifies the intended
+container structure and logs the recipe, tool version, mutation, seed and
+rerun command.
+
+`tests/test-audio-fixtures` exercises the helper directly. `test-aac`,
+`test-ffaudio` and the M4A trailing-data regression use the same generated
+files, including a 311 ms clip drained through a 500 ms output buffer. Longer
+clips remain only where a real seek target is needed, and the 30-second
+bounded-read probe stays a separate workload. No binary fixtures are stored
+in the repository.
+
+`tests/meson/run-test.sh` gives each test process a private `TMPDIR` and
+removes it on success, failure or termination. The fixture helper also removes
+its case directory and root when a test finishes, so files stay limited to one
+case or a small playlist batch. FFmpeg-enabled CI jobs install the `ffmpeg`
+CLI and the libav development packages; a missing required encoder fails the
+test instead of skipping. Decode-only formats report unsupported generation
+explicitly. Locally, install `ffmpeg` when running FFmpeg, AAC or ffaudio
+tests.
+
 ## Test inventory and skips
 
 `tests/test-inventory.sh` compares Meson's registered tests and suites and the

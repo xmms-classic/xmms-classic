@@ -149,15 +149,15 @@ development host has 8.1.2 and reports GPL version 2 or later for all
 four shared libraries. Local configure enabled AAC but omitted Vorbis and
 MikMod. A complete legacy comparison needs those development packages.
 
-The pinned Noble CI image lacks FFmpeg. Add the four corresponding
-`-dev` packages and the CLI for fixture generation to enabled builds.
-Cover Autotools and Meson, staged installs, ABI checks and offline archives.
-Keep minimal builds during transition. Update Debian Build-Depends,
-AppImage staging and `snap/snapcraft.yaml` for core24. Verify Noble's
-`libavformat60`, `libavcodec60`, `libavutil58` and `libswresample4`
-against the actual staged binaries. Inspect transitive licenses, notices,
-source obligations and security rebuilds for each package. No bundled
-fork or direct filter, device or scaling dependency.
+The Meson CI package sets and `ci/Dockerfile` include the FFmpeg CLI and
+the four `-dev` packages for fixture generation. The active build is Meson
+only; keep staged installs, ABI checks and offline archives covered there.
+Update Debian Build-Depends, AppImage staging and `snap/snapcraft.yaml` for
+core24 when packaging enables FFmpeg. Verify Noble's `libavformat60`,
+`libavcodec60`, `libavutil58` and `libswresample4` against the actual staged
+binaries. Inspect transitive licenses, notices, source obligations and
+security rebuilds for each package. No bundled fork or direct filter, device
+or scaling dependency.
 
 1. Record legacy measurements before import. Preserve source provenance.
 2. Exercise WAV, FLAC, MP3 with EQ and Vorbis with ReplayGain in that

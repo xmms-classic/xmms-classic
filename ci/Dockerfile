@@ -21,13 +21,18 @@ RUN apt-get update \
       debhelper-compat \
       dpkg-dev \
       file \
+      ffmpeg \
       gettext \
       libasound2-dev \
+      libavcodec-dev \
+      libavformat-dev \
+      libavutil-dev \
       libegl-dev \
       libgl-dev \
       libgtk-4-dev \
       libmikmod-dev \
       libsm-dev \
+      libswresample-dev \
       libvorbis-dev \
       libwayland-dev \
       libx11-dev \

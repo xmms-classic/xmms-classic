@@ -1,35 +1,19 @@
 #include <glib/gstdio.h>
 #include <unistd.h>
-#include "input-harness.h"
+#include "audio-fixture.h"
+#include "playback-capture.h"
+#include "test-ffaudio-fixture.h"
 
-static char *make_wav(const char *name, int seconds, const char *options,
-		      gboolean tags)
+static void check_playback(guint channels)
 {
-	gchar *path = g_build_filename(g_get_home_dir(), name, NULL);
-	g_autofree char *quoted = g_shell_quote(path);
-	g_autofree char *meta = tags ? g_strdup_printf(
-		"-metadata artist=Trio -metadata title=Rain "
-		"-metadata album=Weather -metadata track=3 "
-		"-metadata date=2025") : g_strdup("");
-	g_autofree char *command = g_strdup_printf(
-		"ffmpeg -nostdin -loglevel error -y -f lavfi -i "
-		"sine=r=48000:d=%d %s %s %s", seconds, options, meta, quoted);
+	g_autoptr(AudioFixtureContext) ctx =
+		audio_fixture_context_new("ffaudio-playback");
 	GError *error = NULL;
-	int status;
 
-	if (g_mkdir_with_parents(g_get_home_dir(), 0700) != 0)
-		g_error("Cannot create fixture directory: %s", g_get_home_dir());
-	g_spawn_command_line_sync(command, NULL, NULL, &status, &error);
-	g_assert_no_error(error);
-	g_spawn_check_wait_status(status, &error);
-	g_assert_no_error(error);
-	return path;
-}
-
-static void check_playback(const char *options, int channels)
-{
-	g_autofree char *path = make_wav("tone.wav", 3, options, TRUE);
-	g_autofree char *title = NULL;
+	audio_fixture_begin_case(ctx, "seek-target");
+	g_autofree gchar *path = ffaudio_fixture_encode_clip(
+		ctx, 3 * 48000, channels, "tone.wav", NULL, &error);
+	g_autofree gchar *title = NULL;
 	int length;
 	InputCapture audio;
 	InputPlugin *plugin = input_harness_open(FFAUDIO_MODULE, &audio);
@@ -109,25 +93,39 @@ static void check_playback(const char *options, int channels)
 			audio.pcm->data, audio.pcm->len);
 	g_assert_cmpint(audio.vis_time, >, 2900);
 	input_harness_close();
-	g_assert_cmpint(g_remove(path), ==, 0);
 }
 
 static void test_mono(void)
 {
-	check_playback("-ac 1 -c:a pcm_s16le -f wav", 1);
+	check_playback(1);
 }
 
 static void test_stereo(void)
 {
-	check_playback("-af 'pan=stereo|c0=c0|c1=0*c0' -ac 2 "
-		       "-c:a pcm_s16le -f wav", 2);
+	check_playback(2);
 }
 
 static void check_format(const char *codec)
 {
-	g_autofree char *options = g_strdup_printf("-ac 2 -c:a %s -f wav",
-						   codec);
-	g_autofree char *path = make_wav("format.wav", 1, options, TRUE);
+	g_autoptr(AudioFixtureContext) ctx =
+		audio_fixture_context_new("ffaudio-format");
+	GError *error = NULL;
+
+	audio_fixture_begin_case(ctx, codec);
+	const guint frames = 12000;
+	AudioFixturePcm spec = audio_fixture_tone_clip(48000, frames, 2, 440.0);
+	g_autofree gchar *options = g_strdup_printf("-ac 2 -c:a %s -f wav", codec);
+	g_autofree gchar *path = audio_fixture_encode_custom(
+		ctx, &spec, "format.wav", codec, options, ffaudio_fixture_tags,
+		&error);
+	g_assert_no_error(error);
+	AudioFixtureDecoded decoded = { 0 };
+	g_assert_true(audio_fixture_decode(ctx, path, &decoded, &error));
+	g_assert_no_error(error);
+	g_assert_cmpint(decoded.sample_rate, ==, 48000);
+	g_assert_cmpint(decoded.channels, ==, 2);
+	g_assert_cmpuint(decoded.frames, ==, frames);
+	audio_fixture_decoded_clear(&decoded);
 	InputCapture audio;
 	InputPlugin *plugin = input_harness_open(FFAUDIO_MODULE, &audio);
 
@@ -138,14 +136,13 @@ static void check_format(const char *codec)
 	g_assert_cmpint(audio.format, ==, FMT_S16_NE);
 	g_assert_cmpint(audio.rate, ==, 48000);
 	g_assert_cmpint(audio.channels, ==, 2);
-	g_assert_cmpuint(audio.pcm->len / 4, >=, 48000);
+	g_assert_cmpuint(audio.pcm->len / 4, >=, frames);
 	const gint16 *samples = (const gint16 *)audio.pcm->data;
 	int peak = 0;
 	for (guint i = 0; i < audio.pcm->len / 2; i++)
 		peak = MAX(peak, ABS(samples[i]));
 	g_assert_cmpint(peak, >, 1000);
 	input_harness_close();
-	g_assert_cmpint(g_remove(path), ==, 0);
 }
 
 static void test_formats(void)
@@ -160,19 +157,23 @@ static void test_formats(void)
 
 static void test_wrong_extension(void)
 {
-	g_autofree char *path = make_wav("misleading.mp3", 1,
-					 "-ac 1 -c:a pcm_s16le -f wav", FALSE);
-	g_autofree char *title = NULL;
+	g_autoptr(AudioFixtureContext) ctx =
+		audio_fixture_context_new("ffaudio-wrong-extension");
+	GError *error = NULL;
+
+	audio_fixture_begin_case(ctx, "wrong-extension");
+	g_autofree gchar *path = ffaudio_fixture_encode_clip(
+		ctx, 14928, 1, "misleading.mp3", NULL, &error);
+	g_autofree gchar *title = NULL;
 	int length;
 	InputCapture audio;
 	InputPlugin *plugin = input_harness_open(FFAUDIO_MODULE, &audio);
 
 	g_assert_true(plugin->is_our_file(path));
 	plugin->get_song_info(path, &title, &length);
-	g_assert_cmpstr(title, ==, "misleading.mp3");
-	g_assert_cmpint(length, ==, 1000);
+	g_assert_cmpstr(title, ==, "Trio - Rain");
+	g_assert_cmpint(length, ==, 311);
 	input_harness_close();
-	g_assert_cmpint(g_remove(path), ==, 0);
 }
 
 static guint64 bytes_read(void)
@@ -188,9 +189,18 @@ static guint64 bytes_read(void)
 
 static void test_bounded(void)
 {
-	g_autofree char *path = make_wav("large.wav", 30,
-					 "-ac 2 -c:a pcm_s16le -f wav", TRUE);
-	g_autofree char *title = NULL;
+	g_autoptr(AudioFixtureContext) ctx =
+		audio_fixture_context_new("ffaudio-bounded");
+	GError *error = NULL;
+
+	audio_fixture_begin_case(ctx, "bounded");
+	const guint frames = 30 * 48000;
+	AudioFixturePcm spec = audio_fixture_tone_clip(48000, frames, 2, 440.0);
+	g_autofree gchar *path = audio_fixture_encode(
+		ctx, &spec, AUDIO_FIXTURE_FORMAT_WAV_PCM_S16LE, "large.wav",
+		ffaudio_fixture_tags, &error);
+	g_assert_no_error(error);
+	g_autofree gchar *title = NULL;
 	int length;
 	InputCapture audio;
 	InputPlugin *plugin = input_harness_open(FFAUDIO_MODULE, &audio);
@@ -204,7 +214,93 @@ static void test_bounded(void)
 	g_assert_cmpstr(title, ==, "Trio - Rain");
 	g_assert_cmpint(length, ==, 30000);
 	input_harness_close();
-	g_assert_cmpint(g_remove(path), ==, 0);
+}
+
+static void test_output_error(void)
+{
+	g_autoptr(AudioFixtureContext) ctx =
+		audio_fixture_context_new("ffaudio-output-error");
+	GError *error = NULL;
+
+	audio_fixture_begin_case(ctx, "output-error");
+	g_autofree gchar *path = ffaudio_fixture_encode_clip(
+		ctx, 14928, 1, "tone.wav", NULL, &error);
+	InputCapture audio;
+	InputPlugin *plugin = input_harness_open(FFAUDIO_MODULE, &audio);
+
+	audio.fail_open = TRUE;
+	plugin->play_file(path);
+	g_assert_cmpint(input_harness_wait_end(), ==, -2);
+	plugin->stop();
+	plugin->stop();
+	g_assert_cmpint(plugin->get_time(), ==, -1);
+	g_assert_cmpint(audio.opens, ==, 1);
+	g_assert_cmpint(audio.info_calls, ==, 0);
+	g_assert_cmpuint(audio.vis->len, ==, 0);
+	g_assert_cmpint(audio.closes, ==, 0);
+	g_assert_cmpuint(audio.pcm->len, ==, 0);
+	input_harness_close();
+}
+
+static void test_cancel(void)
+{
+	g_autoptr(AudioFixtureContext) ctx =
+		audio_fixture_context_new("ffaudio-cancel");
+	GError *error = NULL;
+
+	audio_fixture_begin_case(ctx, "cancel");
+	g_autofree gchar *path = ffaudio_fixture_encode_clip(
+		ctx, 14928, 1, "tone.wav", NULL, &error);
+	InputCapture audio;
+	InputPlugin *plugin = input_harness_open(FFAUDIO_MODULE, &audio);
+
+	input_harness_set_capacity(&audio, 0);
+	plugin->play_file(path);
+	input_harness_wait_for(&audio.polls, 2, "full output buffer");
+	plugin->stop();
+	plugin->stop();
+	g_assert_cmpint(audio.closes, ==, 1);
+	g_assert_cmpint(plugin->get_time(), ==, -1);
+
+	g_atomic_int_set(&audio.polls, 0);
+	plugin->play_file(path);
+	input_harness_wait_for(&audio.polls, 1, "reopened output");
+	plugin->pause(TRUE);
+	plugin->cleanup();
+	g_assert_cmpint(audio.opens, ==, 2);
+	g_assert_cmpint(audio.closes, ==, 2);
+	g_assert_cmpuint(audio.pcm->len, ==, 0);
+	g_assert_cmpuint(audio.vis->len, ==, 0);
+	input_harness_close();
+	g_assert_cmpint(audio.closes, ==, 2);
+}
+
+static void test_drain_311ms_with_500ms_buffer(void)
+{
+	g_autoptr(AudioFixtureContext) ctx =
+		audio_fixture_context_new("ffaudio-drain");
+	GError *error = NULL;
+	const guint frames = 14928;
+	const gint buffer_bytes = 48000 * 2 * 500 / 1000;
+
+	audio_fixture_begin_case(ctx, "drain-311ms");
+	g_autofree gchar *path = ffaudio_fixture_encode_clip(
+		ctx, frames, 1, "drain.wav", NULL, &error);
+	InputCapture audio;
+	InputPlugin *plugin = input_harness_open(FFAUDIO_MODULE, &audio);
+	PlaybackCapture playback;
+
+	playback_capture_install(&playback, plugin, &audio);
+	playback_capture_start_drain_clock(&playback, buffer_bytes, 5);
+	plugin->play_file(path);
+	g_assert_cmpint(input_harness_wait_end(), ==, -1);
+	g_assert_cmpint(plugin->get_time(), ==, -1);
+	g_assert_cmpint(playback.drain_time_ms, >=, 311);
+	g_assert_cmpuint(audio.pcm->len, ==, frames * 2);
+	g_assert_cmpuint(audio.pcm->len, <=, buffer_bytes);
+	plugin->stop();
+	playback_capture_restore(&playback, plugin);
+	input_harness_close();
 }
 
 static void wait_for_eof(InputPlugin *plugin, InputCapture *audio)
@@ -222,10 +318,17 @@ static void wait_for_eof(InputPlugin *plugin, InputCapture *audio)
 
 static void test_stuck_output_eof(void)
 {
-	g_autofree char *first = make_wav("first.wav", 1,
-					  "-ac 1 -c:a pcm_s16le -f wav", FALSE);
-	g_autofree char *second = make_wav("second.wav", 2,
-					   "-ac 1 -c:a pcm_s16le -f wav", FALSE);
+	g_autoptr(AudioFixtureContext) ctx =
+		audio_fixture_context_new("ffaudio-stuck-output");
+	GError *error = NULL;
+
+	audio_fixture_begin_case(ctx, "stuck-output");
+	g_autofree gchar *first = ffaudio_fixture_encode_clip(
+		ctx, 48000, 1, "first.wav", NULL, &error);
+	g_assert_no_error(error);
+	g_autofree gchar *second = ffaudio_fixture_encode_clip(
+		ctx, 2 * 48000, 1, "second.wav", NULL, &error);
+	g_assert_no_error(error);
 	InputCapture audio;
 	InputPlugin *plugin = input_harness_open(FFAUDIO_MODULE, &audio);
 
@@ -241,14 +344,18 @@ static void test_stuck_output_eof(void)
 	g_assert_cmpuint(audio.pcm->len, >=, 3 * 48000 * 2);
 	plugin->stop();
 	input_harness_close();
-	g_assert_cmpint(g_remove(first), ==, 0);
-	g_assert_cmpint(g_remove(second), ==, 0);
 }
 
 static void test_drain_controls(void)
 {
-	g_autofree char *path = make_wav("controls.wav", 3,
-					 "-ac 1 -c:a pcm_s16le -f wav", FALSE);
+	g_autoptr(AudioFixtureContext) ctx =
+		audio_fixture_context_new("ffaudio-drain-controls");
+	GError *error = NULL;
+
+	audio_fixture_begin_case(ctx, "controls");
+	g_autofree gchar *path = ffaudio_fixture_encode_clip(
+		ctx, 3 * 48000, 1, "controls.wav", NULL, &error);
+	g_assert_no_error(error);
 	InputCapture audio;
 	InputPlugin *plugin = input_harness_open(FFAUDIO_MODULE, &audio);
 
@@ -292,76 +399,16 @@ static void test_drain_controls(void)
 	g_assert_cmpint(plugin->get_time(), ==, -1);
 	g_assert_cmpint(audio.closes, ==, 1);
 	input_harness_close();
-	g_assert_cmpint(g_remove(path), ==, 0);
-}
-
-static void test_output_error(void)
-{
-	g_autofree char *path = make_wav("tone.wav", 3,
-					 "-ac 1 -c:a pcm_s16le -f wav", TRUE);
-	InputCapture audio;
-	InputPlugin *plugin = input_harness_open(FFAUDIO_MODULE, &audio);
-
-	audio.fail_open = TRUE;
-	plugin->play_file(path);
-	g_assert_cmpint(input_harness_wait_end(), ==, -2);
-	plugin->stop();
-	plugin->stop();
-	g_assert_cmpint(plugin->get_time(), ==, -1);
-	g_assert_cmpint(audio.opens, ==, 1);
-	g_assert_cmpint(audio.info_calls, ==, 0);
-	g_assert_cmpuint(audio.vis->len, ==, 0);
-	g_assert_cmpint(audio.closes, ==, 0);
-	g_assert_cmpuint(audio.pcm->len, ==, 0);
-	input_harness_close();
-	g_assert_cmpint(g_remove(path), ==, 0);
-}
-
-static void test_cancel(void)
-{
-	g_autofree char *path = make_wav("tone.wav", 3,
-					 "-ac 1 -c:a pcm_s16le -f wav", TRUE);
-	InputCapture audio;
-	InputPlugin *plugin = input_harness_open(FFAUDIO_MODULE, &audio);
-
-	input_harness_set_capacity(&audio, 0);
-	plugin->play_file(path);
-	input_harness_wait_for(&audio.polls, 2, "full output buffer");
-	plugin->stop();
-	plugin->stop();
-	g_assert_cmpint(audio.closes, ==, 1);
-	g_assert_cmpint(plugin->get_time(), ==, -1);
-
-	g_atomic_int_set(&audio.polls, 0);
-	plugin->play_file(path);
-	input_harness_wait_for(&audio.polls, 1, "reopened output");
-	plugin->pause(TRUE);
-	plugin->cleanup();
-	g_assert_cmpint(audio.opens, ==, 2);
-	g_assert_cmpint(audio.closes, ==, 2);
-	g_assert_cmpuint(audio.pcm->len, ==, 0);
-	g_assert_cmpuint(audio.vis->len, ==, 0);
-	input_harness_close();
-	g_assert_cmpint(audio.closes, ==, 2);
-	g_assert_cmpint(g_remove(path), ==, 0);
-}
-
-static void reject(InputPlugin *plugin, char *path)
-{
-	char *title = path;
-	int length = 0;
-
-	g_assert_false(plugin->is_our_file(path));
-	plugin->get_song_info(path, &title, &length);
-	g_assert_null(title);
-	g_assert_cmpint(length, ==, -1);
-	plugin->play_file(path);
-	g_assert_cmpint(plugin->get_time(), ==, -1);
-	plugin->stop();
 }
 
 static void test_reject(void)
 {
+	g_autoptr(AudioFixtureContext) ctx =
+		audio_fixture_context_new("ffaudio-reject");
+	GError *error = NULL;
+
+	audio_fixture_begin_case(ctx, "reject");
+	AudioFixturePcm spec = audio_fixture_tone_clip(48000, 14928, 1, 440.0);
 	const char *options[] = {
 		"-c:a aac -f mp4",
 		"-c:a adpcm_ms -f wav",
@@ -372,18 +419,18 @@ static void test_reject(void)
 
 	for (gsize i = 0; i < G_N_ELEMENTS(options); i++)
 	{
-		g_autofree char *path = make_wav("misleading.wav", 1,
-						 options[i], FALSE);
-		reject(plugin, path);
-		g_assert_cmpint(g_remove(path), ==, 0);
+		g_autofree gchar *path = audio_fixture_encode_custom(
+			ctx, &spec, "misleading.wav", NULL, options[i], NULL,
+			&error);
+		g_assert_no_error(error);
+		ffaudio_fixture_reject(plugin, path);
 	}
-	g_autofree char *path = g_build_filename(g_get_home_dir(),
-						 "broken.wav", NULL);
+	g_autofree gchar *path = g_build_filename(
+		audio_fixture_case_dir(ctx), "broken.wav", NULL);
 	gboolean written = g_file_set_contents(path,
 		"RIFF\x24\x00\x00\x00WAVEfmt ", 16, NULL);
 	g_assert_true(written);
-	reject(plugin, path);
-	g_assert_cmpint(g_remove(path), ==, 0);
+	ffaudio_fixture_reject(plugin, path);
 	const char *uri = "https://example.invalid/audio.wav";
 	g_assert_false(plugin->is_our_file((char *)uri));
 	g_assert_cmpint(audio.opens, ==, 0);
@@ -404,6 +451,9 @@ int main(int argc, char **argv)
 	g_test_add_func("/ffaudio/drain-controls", test_drain_controls);
 	g_test_add_func("/ffaudio/output-error", test_output_error);
 	g_test_add_func("/ffaudio/cancel", test_cancel);
+	g_test_add_func("/ffaudio/drain-311ms-500ms-buffer",
+			test_drain_311ms_with_500ms_buffer);
 	g_test_add_func("/ffaudio/reject", test_reject);
+	ffaudio_register_edit_tests();
 	return g_test_run();
 }

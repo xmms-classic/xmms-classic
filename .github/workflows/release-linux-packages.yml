@@ -353,10 +353,14 @@ jobs:
             curl \
             desktop-file-utils \
             file \
+            ffmpeg \
             fonts-dejavu-core \
             gettext \
             libasound2-dev \
             libasound2-plugins \
+            libavcodec-dev \
+            libavformat-dev \
+            libavutil-dev \
             libegl-dev \
             libgl-dev \
             libglib2.0-bin \
@@ -364,6 +368,7 @@ jobs:
             libmikmod-dev \
             libpulse0 \
             libsm-dev \
+            libswresample-dev \
             libvorbis-dev \
             libwayland-dev \
             libx11-dev \
