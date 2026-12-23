@@ -165,7 +165,8 @@ and `xauth`. `just dist` (or `make dist-verify`) builds the source archive,
 extracts it without Git metadata, configures offline, compiles, runs the
 required tests, verifies a staged install and its removal, and checks
 `distclean` cleanup and source integrity. Set `SOURCE_DATE_EPOCH` to pin the
-archive timestamps and compare independent builds.
+archive timestamps and compare independent builds; it also pins the gettext
+template creation date so repeated archives are byte-identical.
 
 Optional, but recommended before tagging: rehearse the package builds.
 `tools/build-deb.sh` requires `lintian` (`sudo apt install lintian`), which the
