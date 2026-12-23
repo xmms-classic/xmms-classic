@@ -32,7 +32,7 @@ set -- \
 	"$srcdir/vis" \
 	"$srcdir/wmxmms" \
 	"$srcdir/xmms"
-for dir in "$srcdir"/vis/plugins/*/third_party; do
+for dir in "$srcdir"/vis/plugins/*/third_party "$srcdir"/Input/*/third_party; do
 	if [ -d "$dir" ]; then
 		set -- "$@" "-i$dir"
 	fi

@@ -492,6 +492,8 @@ EXTRA_DIST = \
 	Input/aac/policy.h \
 	Input/aac/policy.c \
 	Input/aac/plugin.c \
+	Input/ffaudio/third_party/audacious/ffaudio-core.c \
+	Input/ffaudio/third_party/audacious/ffaudio-stdinc.h \
 	Input/file-info.h \
 	Input/file-info.c \
 	Input/audio-tags.h \

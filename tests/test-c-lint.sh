@@ -80,6 +80,13 @@ else
 	not_ok "excludes vendored third_party headers"
 fi
 
+if grep -Fx -- "-i$srcdir/Input/ffaudio/third_party" "$args_file" \
+	>/dev/null; then
+	ok "excludes vendored Input third_party headers"
+else
+	not_ok "excludes vendored Input third_party headers"
+fi
+
 # make lint scans the checkout. distcheck also needs to scan the unpacked sources.
 if [ -z "${2:-}" ] || [ "$srcdir" != "$(CDPATH= cd -- "$2" && pwd)" ]; then
 	if "$srcdir/tools/run-c-lint.sh" >"$output_file" 2>&1; then
