@@ -301,6 +301,11 @@ EXTRA_DIST = \
 	tests/vis-mock-service.h \
 	tools/asan-suppressions.txt \
 	tools/bench-build.py \
+	tools/bench-input.py \
+	tools/bench-input.c \
+	tools/bench-input-report.c \
+	tools/bench-input-report.h \
+	tools/bench-input-stubs.c \
 	tools/build-appimage.sh \
 	tools/build-deb.sh \
 	tools/build-snap.sh \
