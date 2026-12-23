@@ -77,6 +77,51 @@ Build profiles: `debug` (default for development), `debugoptimized`, `release`,
 `ci` (warnings as errors), `asan`, `ubsan`, `tsan`, and `coverage`. Controlled
 warning policy is documented in [diagnostics.md](diagnostics.md).
 
+## Upgrading an existing checkout
+
+The Autotools cutover removed the old ignore rules. A checkout that was built
+in-tree with Autotools can therefore show generated Makefiles, `config.status`,
+`autom4te.cache`, `.deps`, `.libs`, `.lo`, `.la`, and built helpers as
+untracked files. Meson builds never clean these away automatically.
+
+Capture the tracked and untracked state first, preview the candidates, then
+apply the cleanup:
+
+```sh
+git diff --name-status > /tmp/xmms-tracked-before.txt
+git ls-files --others --exclude-standard > /tmp/xmms-untracked-before.txt
+python3 tools/cleanup-legacy-autotools.py
+python3 tools/cleanup-legacy-autotools.py --apply
+python3 tools/cleanup-legacy-autotools.py
+```
+
+The preview lists each verified legacy output with its provenance reason and
+separately lists preserved or ambiguous paths. Verification checks file
+contents and types against the retired build rules, rather than deleting by
+name alone. `--apply` removes only verified files and removes directories only
+when the cleanup has emptied them; it does not touch tracked files, ignored
+files, Meson `build/` profiles, other worktrees, Beads data, package artifacts,
+or ambiguous files. Review anything left under "preserved or requires review"
+manually, and leave user work alone. Gitignored backups such as `po/*.po~` are
+outside the scan and should be reviewed separately if desired.
+
+After applying, the repeated preview should report zero verified legacy
+outputs, and `git status --short` should show only the tracked changes and
+unrelated entries captured before cleanup. Confirm the cleaned checkout builds
+from a fresh out-of-tree profile and that the smoke suite passes:
+
+```sh
+meson setup build/cleanup-check --prefix=/usr/local \
+  -Dgtk-mcp=disabled --wrap-mode=nodownload
+meson compile -C build/cleanup-check
+meson test -C build/cleanup-check --print-errorlogs
+just smoke
+git status --short
+```
+
+Meson outputs stay under the gitignored `build/` directory, so the final
+`git status` should not gain new source-tree files.
+
 ## Installation
 
 `meson install` installs `xmms-classic`, `wmxmms`, `xmms-config`,

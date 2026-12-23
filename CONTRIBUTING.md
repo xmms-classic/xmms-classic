@@ -191,7 +191,9 @@ Archive and file checksums, exclusions and later changes are recorded in
 The build is defined by Meson: the top-level `meson.build` and
 `meson_options.txt`, with component-owned `meson.build` files beside the
 sources they build. There are no checked-in generated Makefiles or Autotools
-inputs.
+inputs. Existing checkouts with leftover in-tree Autotools outputs can use the
+one-time preview and cleanup procedure in
+[docs/BUILDING.md](docs/BUILDING.md#upgrading-an-existing-checkout).
 
 When modifying build metadata:
 
