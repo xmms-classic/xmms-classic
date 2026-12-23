@@ -250,8 +250,9 @@ static guint64 bytes_read(void)
 	g_autofree char *stats = NULL;
 	guint64 bytes;
 
-	g_assert_true(g_file_get_contents("/proc/self/io", &stats, NULL, NULL));
-	g_assert_cmpint(sscanf(stats, "rchar: %" G_GUINT64_FORMAT, &bytes), ==, 1);
+	if (!g_file_get_contents("/proc/self/io", &stats, NULL, NULL) ||
+	    sscanf(stats, "rchar: %" G_GUINT64_FORMAT, &bytes) != 1)
+		g_error("Cannot read rchar from /proc/self/io");
 	return bytes;
 }
 
@@ -270,13 +271,18 @@ static void test_adts(void)
 	g_assert_cmpstr(title, ==, "plain.aac");
 	g_assert_cmpint(length, ==, -1);
 	g_clear_pointer(&title, g_free);
-	g_assert_true(g_file_get_contents(plain, &frames, &size, NULL));
+	if (!g_file_get_contents(plain, &frames, &size, NULL))
+		g_error("Cannot read ADTS frames from %s", plain);
 	FILE *file = g_fopen(path, "ab");
 	g_assert_nonnull(file);
 	g_assert_cmpuint(size, >, 0);
 	for (gsize i = 0; i < 8 * 1024 * 1024; i += size)
-		g_assert_cmpuint(fwrite(frames, 1, size, file), ==, size);
-	g_assert_cmpint(fclose(file), ==, 0);
+	{
+		gsize written = fwrite(frames, 1, size, file);
+		g_assert_cmpuint(written, ==, size);
+	}
+	if (fclose(file) != 0)
+		g_error("Cannot finish writing %s", path);
 
 	/* Allow for the counter read and file header beyond the 128 KiB probe. */
 	guint64 before = bytes_read();
@@ -334,9 +340,11 @@ static void test_malformed(void)
 	InputCapture audio;
 	InputPlugin *plugin = input_harness_open(AAC_MODULE, &audio);
 
-	g_assert_cmpint(truncate(path, 128), ==, 0);
+	if (truncate(path, 128) != 0)
+		g_error("Cannot truncate %s", path);
 	reject(plugin, path);
-	g_assert_true(g_file_set_contents(path, "\xff\xf1\x50\x80\x01\x7f\xfcxxx", 10, NULL));
+	if (!g_file_set_contents(path, "\xff\xf1\x50\x80\x01\x7f\xfcxxx", 10, NULL))
+		g_error("Cannot write malformed ADTS fixture to %s", path);
 	reject(plugin, path);
 	g_assert_cmpint(audio.opens, ==, 0);
 	g_assert_cmpint(audio.info_calls, ==, 0);
