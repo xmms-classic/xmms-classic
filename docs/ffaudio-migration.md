@@ -231,7 +231,9 @@ representable and document tolerances for lossy or processed audio.
 
 These are unpaced observations. They cannot set release budgets.
 `xmms-classic-tqz.15` adds a permanent driver outside correctness CI,
-raw trials, paced playback, seeks, network timing and package sizes.
+raw trials, paced playback, seeks, network timing and package sizes; see
+[ffaudio-benchmarks.md](ffaudio-benchmarks.md) for its usage and initial
+legacy results.
 Measure stop against provisional targets of 250 ms locally and one second
 for network sources including stalled connections. Never wait for network
 I/O on the GTK thread.

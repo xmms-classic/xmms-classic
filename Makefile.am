@@ -39,6 +39,8 @@ EXTRA_DIST = \
 	docs/architecture/skins.md \
 	docs/architecture/vis-client-abi.md \
 	docs/build-baseline.md \
+	docs/ffaudio-benchmarks.md \
+	docs/measurements/ffaudio-bench-legacy.json \
 	docs/dev-profiles.md \
 	docs/diagnostics.md \
 	docs/history/unpublished-fork-drafts.md \
@@ -301,6 +303,11 @@ EXTRA_DIST = \
 	tests/vis-mock-service.h \
 	tools/asan-suppressions.txt \
 	tools/bench-build.py \
+	tools/bench-input.py \
+	tools/bench-input.c \
+	tools/bench-input-report.c \
+	tools/bench-input-report.h \
+	tools/bench-input-stubs.c \
 	tools/build-appimage.sh \
 	tools/build-deb.sh \
 	tools/build-snap.sh \
