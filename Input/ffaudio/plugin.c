@@ -260,8 +260,17 @@ static int ffaudio_time(void)
 	{
 		if (seek_ms >= 0)
 			time = seek_ms;
-		else if (!eof || plugin.output->buffer_playing())
+		else if (!eof)
 			time = plugin.output->output_time();
+		else if (plugin.output->buffer_playing())
+		{
+			int output_time = plugin.output->output_time();
+			int written_time = plugin.output->written_time();
+
+			if (output_time <= 0 || written_time <= 0 ||
+			    output_time + 1 < written_time)
+				time = MAX(output_time, 0);
+		}
 	}
 	g_mutex_unlock(&lock);
 	return time;
