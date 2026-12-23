@@ -8,16 +8,27 @@ name: Release gates
 #     configure → build → headless tests → lint ──────┐
 #     source archive → offline verify (no Git) ───────┴→ gates (noble pinned image)
 #
+# The dual build is required (xmms-classic-9bj.9.3): a third worker runs
+# the Meson build and test suite with GCC and Clang in separate build
+# trees on the runner host, and the summary gates on it alongside the two
+# pinned-image workers. Every worker runs the shared step commands from
+# tools/ci-steps.sh, which `just ci` runs locally, so CI and local runs
+# cannot drift apart. The pinned image only gains Meson on its next
+# deliberate rebuild (ci/Dockerfile), so the Meson worker installs Meson
+# and Clang from the Ubuntu 24.04 archive on the runner. Keep both build
+# definitions updated until cutover (docs/BUILD-MIGRATION.md).
+#
 # The summary job owns the check name "gates (noble pinned image)". It runs
-# even when a worker fails and reports success only when both workers pass,
-# so exactly one check run always satisfies the merge ruleset. The image
+# even when a worker fails and reports success only when all three workers
+# pass, so exactly one check run always satisfies the merge ruleset. The image
 # digest is pinned by hand; rebuilding it is documented in ci/Dockerfile.
 # Any ref can be rehearsed before tagging:
 #   gh workflow run release-gates.yml --ref main
 # The force-fail input is a test switch for those rehearsals. Dispatching
-# with -f force-fail=build or -f force-fail=archive makes the chosen
-# worker fail so the blocking summary can be observed; it defaults to none
-# and never triggers on pull_request events.
+# with -f force-fail=build, -f force-fail=archive or -f force-fail=meson
+# makes the chosen worker fail so the blocking summary can be observed; all
+# three now gate the summary. It defaults to none and never triggers on
+# pull_request events.
 
 on:
   pull_request:
@@ -32,6 +43,7 @@ on:
           - none
           - build
           - archive
+          - meson
 
 permissions:
   contents: read
@@ -106,12 +118,7 @@ jobs:
           docker run --init --rm --network=none \
             -e LC_ALL=C.UTF-8 \
             -v "$GITHUB_WORKSPACE:/src" -w /src \
-            "$IMAGE" bash -ec '
-              touch aclocal.m4 configure config.h.in Makefile.in xmms/i18n.h.in \
-                libxmms/aclocal.m4 libxmms/configure libxmms/config.h.in \
-                libxmms/Makefile.in
-              ./configure
-            '
+            "$IMAGE" bash -ec 'sh tools/ci-steps.sh autotools-configure'
 
       - name: Build
         timeout-minutes: 10
@@ -119,7 +126,7 @@ jobs:
           docker run --init --rm --network=none \
             -e LC_ALL=C.UTF-8 \
             -v "$GITHUB_WORKSPACE:/src" -w /src \
-            "$IMAGE" bash -ec 'make -j"$(nproc)"'
+            "$IMAGE" bash -ec 'sh tools/ci-steps.sh autotools-build'
 
       - name: Test suite
         timeout-minutes: 15
@@ -127,7 +134,7 @@ jobs:
           docker run --init --rm --network=none \
             -e LC_ALL=C.UTF-8 \
             -v "$GITHUB_WORKSPACE:/src" -w /src \
-            "$IMAGE" bash -ec 'xvfb-run --auto-servernum make check'
+            "$IMAGE" bash -ec 'sh tools/ci-steps.sh autotools-check'
 
       - name: C lint
         timeout-minutes: 10
@@ -135,7 +142,7 @@ jobs:
           docker run --init --rm --network=none \
             -e LC_ALL=C.UTF-8 \
             -v "$GITHUB_WORKSPACE:/src" -w /src \
-            "$IMAGE" bash -ec 'make lint'
+            "$IMAGE" bash -ec 'sh tools/ci-steps.sh autotools-lint'
 
   archive:
     name: Offline archive (noble pinned image)
@@ -172,9 +179,114 @@ jobs:
             -v "$GITHUB_WORKSPACE:/src" -w /src \
             "$IMAGE" bash -ec 'sh tools/source-archive.sh'
 
+  meson:
+    # Required dual-build worker (xmms-classic-9bj.9.3): the Meson side of
+    # the Autotools + Meson dual build runs beside the pinned-image workers
+    # in its own build trees, with GCC and Clang, and the summary below
+    # gates on it. The pinned image does not ship Meson until its next
+    # deliberate rebuild (ci/Dockerfile), so this worker installs Meson,
+    # Clang and the same package set as ci/Dockerfile from the Ubuntu 24.04
+    # archive on the runner. Steps are the shared tools/ci-steps.sh
+    # commands that `just ci` runs locally; both build definitions stay
+    # updated until cutover (docs/BUILD-MIGRATION.md).
+    name: "Dual build: Meson with GCC and Clang (ubuntu-24.04)"
+    needs: triage
+    if: needs.triage.outputs.code == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      LC_ALL: C.UTF-8
+    steps:
+      - name: Check out the tree under test
+        # actions/checkout v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Test switch (forced failure)
+        if: inputs.force-fail == 'meson'
+        run: |
+          set -eu
+          echo "force-fail=meson: failing this worker on purpose (test switch)."
+          exit 1
+
+      - name: Install Meson, Clang and build dependencies
+        timeout-minutes: 10
+        run: |
+          set -eu
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            binutils \
+            build-essential \
+            ca-certificates \
+            clang \
+            cppcheck \
+            dbus-x11 \
+            debhelper-compat \
+            dpkg-dev \
+            file \
+            gettext \
+            libasound2-dev \
+            libegl-dev \
+            libgl-dev \
+            libgtk-4-dev \
+            libmikmod-dev \
+            libsm-dev \
+            libvorbis-dev \
+            libwayland-dev \
+            libx11-dev \
+            libxext-dev \
+            libxtst-dev \
+            libxxf86vm-dev \
+            lintian \
+            meson \
+            ninja-build \
+            pkg-config \
+            x11-utils \
+            xauth \
+            xfonts-base \
+            xvfb \
+            zlib1g-dev
+
+      - name: GCC offline setup (separate build tree)
+        timeout-minutes: 5
+        run: |
+          set -eu
+          # nodownload plus the empty subproject set keeps setup offline;
+          # this worker never downloads after the package install above.
+          sh tools/ci-steps.sh meson-setup build/ci
+
+      - name: GCC build
+        timeout-minutes: 15
+        run: |
+          set -eu
+          sh tools/ci-steps.sh meson-build build/ci
+
+      - name: GCC test suite
+        timeout-minutes: 20
+        run: |
+          set -eu
+          sh tools/ci-steps.sh meson-test build/ci
+
+      - name: Clang offline setup (separate build tree)
+        timeout-minutes: 5
+        run: |
+          set -eu
+          sh tools/ci-steps.sh meson-setup build/ci-clang clang
+
+      - name: Clang build
+        timeout-minutes: 15
+        run: |
+          set -eu
+          sh tools/ci-steps.sh meson-build build/ci-clang
+
+      - name: Clang test suite
+        timeout-minutes: 20
+        run: |
+          set -eu
+          sh tools/ci-steps.sh meson-test build/ci-clang
+
   gates:
     name: gates (noble pinned image)
-    needs: [triage, build-test, archive]
+    needs: [triage, build-test, archive, meson]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -189,9 +301,12 @@ jobs:
           fi
           echo "build-test: ${{ needs.build-test.result }}"
           echo "archive: ${{ needs.archive.result }}"
+          # The Autotools + Meson dual build is required (xmms-classic-9bj.9.3).
+          echo "meson dual build: ${{ needs.meson.result }}"
           if [ "${{ needs.build-test.result }}" = success ] \
-            && [ "${{ needs.archive.result }}" = success ]; then
-            echo "All release gates passed."
+            && [ "${{ needs.archive.result }}" = success ] \
+            && [ "${{ needs.meson.result }}" = success ]; then
+            echo "All release gates passed (Autotools and Meson dual build)."
             exit 0
           fi
           echo "::error::Release gates failed; see the worker jobs above."

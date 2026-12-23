@@ -145,10 +145,12 @@ fi
 require_text docs/architecture/build-and-test.md 'check-comment-ratio.py' \
 	'documents the comment ratio guard'
 if [ -f .github/workflows/ci.yml ]; then
-	require_text .github/workflows/ci.yml 'check-comment-ratio.py' \
+	require_text .github/workflows/ci.yml 'comment-ratio-guard' \
 		'enforces the comment ratio in CI'
-	require_text .github/workflows/ci.yml 'test-comment-guard.sh' \
-		'runs the comment guard contract tests in CI'
+	require_text tools/ci-steps.sh 'check-comment-ratio.py' \
+		'shares the comment ratio checker with just ci'
+	require_text tools/ci-steps.sh 'test-comment-guard.sh' \
+		'shares the comment guard contract tests with just ci'
 fi
 require_text tests/Makefile 'test-file-length-guard:' \
 	'runs file length guard contract tests from make check'
@@ -157,10 +159,12 @@ if [ -f .beads/hooks/pre-push ]; then
 		'wires the file length guard into pre-push'
 fi
 if [ -f .github/workflows/ci.yml ]; then
-	require_text .github/workflows/ci.yml 'check-file-length.py' \
+	require_text .github/workflows/ci.yml 'file-length-guard' \
 		'enforces the file length limit in CI'
-	require_text .github/workflows/ci.yml 'test-file-length-guard.sh' \
-		'runs the file length guard contract tests in CI'
+	require_text tools/ci-steps.sh 'check-file-length.py' \
+		'shares the file length checker with just ci'
+	require_text tools/ci-steps.sh 'test-file-length-guard.sh' \
+		'shares the file length guard contract tests with just ci'
 fi
 require_text docs/architecture/build-and-test.md 'check-file-length.py' \
 	'documents the file length guard'
@@ -360,6 +364,28 @@ require_text .github/workflows/release-linux-packages.yml \
 	're-verifies downloaded package artifacts'
 require_text .github/workflows/release-linux-packages.yml 'RELEASE-METADATA.txt' \
 	'publishes combined release provenance'
+require_text .github/workflows/release-linux-packages.yml \
+	'anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56' \
+	'generates the release SPDX SBOM with a pinned action'
+require_text .github/workflows/release-linux-packages.yml \
+	'actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8' \
+	'attests release provenance with a pinned action'
+require_text .github/workflows/release-linux-packages.yml \
+	'output-file: release-assets/SPDX-SBOM.json' \
+	'writes the SPDX SBOM into the release assets'
+require_text .github/workflows/release-linux-packages.yml './SPDX-SBOM.json' \
+	'covers the SPDX SBOM in the release checksum manifest'
+require_text .github/workflows/release-linux-packages.yml \
+	'subject-path: release-assets/*' \
+	'attests every assembled release asset'
+require_text .github/workflows/release-linux-packages.yml 'id-token: write' \
+	'grants the OIDC token for provenance attestations'
+require_text .github/workflows/release-linux-packages.yml 'attestations: write' \
+	'grants attestation write permission explicitly'
+require_text docs/releases.md 'SPDX SBOM' \
+	'documents the release SPDX SBOM'
+require_text docs/releases.md 'gh attestation verify' \
+	'documents verifying release provenance'
 require_text .github/workflows/release-linux-packages.yml 'gh release create' \
 	'creates a GitHub Release'
 require_text .github/workflows/release-linux-packages.yml '--verify-tag' \
@@ -904,6 +930,10 @@ require_text .github/workflows/snap-publish.yml \
 require_text .github/workflows/snap-publish.yml \
 	'api.snapcraft.io/v2/snaps/info/$SNAP_NAME' \
 	'verifies the channel serves the published version'
+require_text .github/workflows/snap-publish.yml 'is still a draft' \
+	'refuses to promote a snap from a draft release'
+require_text docs/releases.md 'refuses a draft release' \
+	'documents the draft refusal before snap promotion'
 
 if test "$failures" -ne 0; then
 	echo "$failures package recipe checks failed" >&2
