@@ -26,6 +26,9 @@ typedef struct
 	gint fixed_written_ms;
 	gint draining;
 	gint check_vis;
+	gint drain_clock;
+	gint drain_step_ms;
+	gint drain_time_ms;
 } InputCapture;
 
 InputPlugin *input_harness_open(const char *path, InputCapture *capture);
@@ -39,6 +42,8 @@ void input_harness_set_lag(InputCapture *capture, int ms);
 void input_harness_set_output_clock(InputCapture *capture, int ms);
 void input_harness_set_written_clock(InputCapture *capture, int ms);
 void input_harness_set_check_vis(InputCapture *capture, gboolean check);
+void input_harness_start_drain_clock(InputCapture *capture,
+				     int capacity_bytes, int step_ms);
 void input_harness_wait_for(gint *value, int target, const char *event);
 void input_harness_wait_flush(InputCapture *capture, int time,
 			      const char *event);

@@ -49,6 +49,8 @@ static int output_time(void)
 {
 	int fixed = g_atomic_int_get(&audio->fixed_output_ms);
 
+	if (g_atomic_int_get(&audio->drain_clock))
+		return g_atomic_int_get(&audio->drain_time_ms);
 	if (fixed >= 0)
 		return fixed;
 	int time = g_atomic_int_get(&position);
@@ -109,6 +111,20 @@ static int buffer_free(void)
 static int buffer_playing(void)
 {
 	g_atomic_int_inc(&audio->playing_calls);
+	if (g_atomic_int_get(&audio->drain_clock))
+	{
+		gint written = written_time();
+		gint time = g_atomic_int_get(&audio->drain_time_ms);
+
+		if (time < written)
+		{
+			time = MIN(time +
+				   g_atomic_int_get(&audio->drain_step_ms),
+				   written);
+			g_atomic_int_set(&audio->drain_time_ms, time);
+		}
+		return time < written;
+	}
 	g_atomic_int_set(&audio->draining, TRUE);
 	return g_atomic_int_get(&audio->busy);
 }
@@ -171,6 +187,7 @@ InputPlugin *input_harness_open(const char *path, InputCapture *capture)
 		.fixed_output_ms = -1,
 		.fixed_written_ms = -1,
 		.check_vis = TRUE,
+		.drain_time_ms = 0,
 	};
 	flush(0);
 	plugin->output = &output;
@@ -225,6 +242,18 @@ void input_harness_set_written_clock(InputCapture *capture, int ms)
 void input_harness_set_check_vis(InputCapture *capture, gboolean check)
 {
 	g_atomic_int_set(&capture->check_vis, check);
+}
+
+void input_harness_start_drain_clock(InputCapture *capture,
+				     int capacity_bytes, int step_ms)
+{
+	g_atomic_int_set(&capture->capacity, capacity_bytes);
+	g_atomic_int_set(&capture->polls, 0);
+	g_atomic_int_set(&capture->flushes, 0);
+	g_atomic_int_set(&capture->draining, FALSE);
+	g_atomic_int_set(&capture->drain_clock, TRUE);
+	g_atomic_int_set(&capture->drain_step_ms, step_ms > 0 ? step_ms : 1);
+	g_atomic_int_set(&capture->drain_time_ms, 0);
 }
 
 void input_harness_wait_for(gint *value, int target, const char *event)

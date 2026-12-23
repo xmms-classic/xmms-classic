@@ -1,7 +1,7 @@
 #include <glib/gstdio.h>
 #include <unistd.h>
 #include "audio-fixture.h"
-#include "playback-capture.h"
+#include "input-harness.h"
 #include "test-ffaudio-fixture.h"
 
 static void check_playback(guint channels)
@@ -288,18 +288,15 @@ static void test_drain_311ms_with_500ms_buffer(void)
 		ctx, frames, 1, "drain.wav", NULL, &error);
 	InputCapture audio;
 	InputPlugin *plugin = input_harness_open(FFAUDIO_MODULE, &audio);
-	PlaybackCapture playback;
 
-	playback_capture_install(&playback, plugin, &audio);
-	playback_capture_start_drain_clock(&playback, buffer_bytes, 5);
+	input_harness_start_drain_clock(&audio, buffer_bytes, 5);
 	plugin->play_file(path);
 	g_assert_cmpint(input_harness_wait_end(), ==, -1);
 	g_assert_cmpint(plugin->get_time(), ==, -1);
-	g_assert_cmpint(playback.drain_time_ms, >=, 311);
+	g_assert_cmpint(audio.drain_time_ms, >=, 311);
 	g_assert_cmpuint(audio.pcm->len, ==, frames * 2);
 	g_assert_cmpuint(audio.pcm->len, <=, buffer_bytes);
 	plugin->stop();
-	playback_capture_restore(&playback, plugin);
 	input_harness_close();
 }
 
