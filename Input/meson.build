@@ -22,6 +22,17 @@ gtk_compile_only = gtk_dep.partial_dependency(
   links: false,
 )
 
+audio_tags_helper = static_library(
+  'input-audio-tags', files('audio-tags.c'),
+  dependencies: [glib_dep],
+  c_args: input_c_args + xmms_defines,
+  include_directories: input_include_dirs, pic: true, install: false,
+)
+audio_tags_dep = declare_dependency(
+  link_with: audio_tags_helper,
+  dependencies: [glib_dep, gmodule_dep],
+)
+
 stage_input_plugin = '''
 install -D -m 0755 "$1" "$2"
 : > "$3"
@@ -54,6 +65,17 @@ if have_ffmpeg
   )
   ffmpeg_input_dep = declare_dependency(link_with: ffmpeg_helper,
                                         dependencies: ffmpeg_deps)
+  audio_tags_provider = shared_module(
+    'xmms-audio-tags', files('ffmpeg/audio-tags.c'),
+    include_directories: input_include_dirs,
+    dependencies: [ffmpeg_input_dep, glib_dep, gtk_compile_only],
+    c_args: input_c_args,
+    link_args: input_plugin_elf ? [
+      '-Wl,-soname,libxmms-audio-tags.so',
+      '-Wl,--version-script=' + meson.current_source_dir() / 'audio_tags_provider.map',
+    ] : [],
+    install: true, install_dir: plugindir,
+  )
   if have_aac
     aac_policy = static_library(
       'aac-policy', files('aac/policy.c'),

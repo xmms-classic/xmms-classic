@@ -10,6 +10,7 @@ typedef struct
 	const AVInputFormat *(*identify)(AVIOContext *io, gboolean *bounded);
 	gboolean (*validate)(AVIOContext *io, const AVInputFormat *format);
 	gboolean (*accepts)(const AVInputFormat *format, enum AVCodecID codec);
+	gboolean metadata_only;
 } FfPolicy;
 
 typedef struct

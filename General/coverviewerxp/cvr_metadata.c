@@ -18,6 +18,7 @@
  * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
 #include "cvr_metadata.h"
+#include "Input/audio-tags.h"
 
 #include <string.h>
 
@@ -91,12 +92,32 @@ static void fill_from_filename(CvrTrackInfo *info, const gchar *filename)
 	g_free(base);
 }
 
+static void fill_from_provider(const gchar *filename, CvrTrackInfo *info)
+{
+	AudioTags tags;
+
+	if (!audio_tags_read_local(filename, &tags))
+		return;
+	if (!info->title && tags.title)
+		info->title = g_strdup(tags.title);
+	if (!info->artist && tags.artist)
+		info->artist = g_strdup(tags.artist);
+	if (!info->album && tags.album)
+		info->album = g_strdup(tags.album);
+	if (!info->track && tags.track > 0)
+		info->track = g_strdup_printf("%d", tags.track);
+	if (!info->year && tags.year > 0)
+		info->year = g_strdup_printf("%d", tags.year);
+	audio_tags_clear(&tags);
+}
+
 CvrTrackInfo *cvr_track_info_from_file(const gchar *filename)
 {
 	CvrTrackInfo *info = cvr_track_info_new();
 	GMappedFile *mapped;
 	const guint8 *data;
 	gsize len;
+	gboolean parsed = FALSE;
 
 	if (!filename || !*filename)
 		return info;
@@ -112,14 +133,16 @@ CvrTrackInfo *cvr_track_info_from_file(const gchar *filename)
 		len = g_mapped_file_get_length(mapped);
 		if (len >= 4 && data[0] == 'O' && data[1] == 'g' &&
 		    data[2] == 'g' && data[3] == 'S')
-			cvr_ogg_parse(data, len, info);
+			parsed = cvr_ogg_parse(data, len, info);
 		else if (len >= 4 && data[0] == 'f' && data[1] == 'L' &&
 			 data[2] == 'a' && data[3] == 'C')
-			cvr_flac_parse(data, len, info);
+			parsed = cvr_flac_parse(data, len, info);
 		else
-			cvr_id3_parse(data, len, info);
+			parsed = cvr_id3_parse(data, len, info);
 		g_mapped_file_unref(mapped);
 	}
+	if (!parsed)
+		fill_from_provider(filename, info);
 	fill_from_filename(info, filename);
 	return info;
 }

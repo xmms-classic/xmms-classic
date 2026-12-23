@@ -622,10 +622,11 @@ exe = executable(
     '../libxmms/configfile.c',
   ),
   include_directories: test_include_dirs,
-  dependencies: common_deps + m_deps,
+  dependencies: common_deps + audio_tags_dep + m_deps,
   c_args: test_common_c_args + have_config + [
     '-DDATA_DIR="/fallback/data"',
     '-DXMMS_SOURCE_DIR="/fallback/source"',
+    '-DBUILD_PLUGIN_DIR="' + build_root + '"',
   ],
   install: false,
 )
@@ -2028,6 +2029,37 @@ else
   test('test-codec-file-info', test_runner, args: ['--skip', 'test-codec-file-info: SKIP (AAC plugin omitted)'],
     env: test_env, workdir: tests_build_dir, suite: ['audio', 'integration', 'ui'],
     timeout: test_timeout)
+endif
+
+if have_ffmpeg
+  exe = executable(
+    'test-audio-tags',
+    files(
+      'test-audio-tags.c',
+      '../General/coverviewerxp/cvr_metadata.c',
+      '../General/coverviewerxp/cvr_id3.c',
+      '../General/coverviewerxp/cvr_ogg.c',
+    ),
+    include_directories: test_include_dirs,
+    dependencies: common_deps + audio_tags_dep + m_deps,
+    c_args: test_common_c_args + [
+      '-DBUILD_PLUGIN_DIR="' + build_root + '"',
+    ],
+    install: false,
+  )
+  test(
+    'test-audio-tags', test_runner,
+    args: ['--', tests_build_dir / 'test-audio-tags'],
+    env: test_env, workdir: tests_build_dir, suite: ['audio', 'unit'],
+    depends: [exe, audio_tags_provider], timeout: test_timeout,
+  )
+else
+  test(
+    'test-audio-tags', test_runner,
+    args: ['--skip', 'test-audio-tags: SKIP (local tags provider unavailable)'],
+    env: test_env, workdir: tests_build_dir, suite: ['audio', 'unit'],
+    timeout: test_timeout,
+  )
 endif
 
 foreach name : ['test-ffmpeg-probe', 'test-ffmpeg-decoder']

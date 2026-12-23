@@ -153,7 +153,7 @@ if not get_option('coverviewerxp').disabled()
       'coverviewerxp/cvr_editor.c',
     ),
     include_directories: coverviewerxp_include_dirs,
-    dependencies: [gtk_dep, threads_dep],
+    dependencies: [gtk_dep, threads_dep, audio_tags_dep],
     c_args: general_c_args + xmms_defines,
     link_args: general_plugin_link_args + (
       general_plugin_elf ? ['-Wl,-soname,libcoverviewerxp.so'] : []),

@@ -149,7 +149,8 @@ static int open_demuxer(FfInput *input, const AVInputFormat *format, const FfPol
 		if (par->codec_type != AVMEDIA_TYPE_AUDIO)
 			continue;
 		if (!ff_policy_accepts(policy, ctx->iformat, par->codec_id) ||
-		    par->ch_layout.nb_channels > 2)
+		    (!policy->metadata_only &&
+		     par->ch_layout.nb_channels > 2))
 			return AVERROR_INVALIDDATA;
 		if (input->stream_index < 0)
 			input->stream_index = i;
@@ -285,8 +286,21 @@ int ff_input_open(const char *path, const FfPolicy *policy, FfCancel *cancel,
 	if (!format || (policy->validate && !policy->validate(input->io, format)))
 		goto fail;
 	ret = open_demuxer(input, format, policy);
-	if (ret < 0 || (ret = check_audio(input)) < 0)
+	if (ret < 0 || (!policy->metadata_only &&
+			(ret = check_audio(input)) < 0))
 		goto fail;
+	if (policy->metadata_only) {
+		if (bounded)
+			input->format->probesize = 16384;
+		ret = avformat_find_stream_info(input->format, NULL);
+		if (ret < 0 || !file->remaining || ff_interrupted(cancel)) {
+			ret = AVERROR_INVALIDDATA;
+			goto fail;
+		}
+		read_metadata(input, bounded);
+		*out = input;
+		return 0;
+	}
 	/* Reopen on the same descriptor to preserve priming packets and edit lists. */
 	avformat_close_input(&input->format);
 	ret = open_demuxer(input, format, policy);

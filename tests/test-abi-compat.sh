@@ -138,7 +138,7 @@ check_no_ffmpeg()
 {
 	if ! dynamic=$(readelf -d "$1"); then
 		not_ok "cannot inspect $1"
-	elif printf '%s\n' "$dynamic" | grep -Eq 'NEEDED.*lib(avformat|avcodec|avutil|swresample)\.so'; then
+	elif printf '%s\n' "$dynamic" | grep -Eq 'NEEDED.*lib(avformat|avcodec|avutil|swresample|avfilter|swscale)\.so'; then
 		not_ok "$1 links directly to FFmpeg"
 	else
 		ok "$1 has no direct FFmpeg dependencies"
@@ -188,6 +188,7 @@ do
 	[ -f "$path" ] || continue
 	check_plugin_path "$path" get_gplugin_info \
 		"General/$(basename "$path")"
+	check_no_ffmpeg "$path"
 done
 if path=$(plugin_path Input libmikmod.so); then
 	ok "optional Input plugin libmikmod.so exists"
