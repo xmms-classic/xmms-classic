@@ -25,6 +25,11 @@ for XMMS Classic.
   host and CoverViewerXP do not link FFmpeg; CoverViewerXP reads Ogg Opus,
   M4A AAC/ALAC, ADTS AAC, WMA in ASF and Monkey's Audio tags lazily while
   preserving native ID3, FLAC and Ogg Vorbis parsing and filename fallback.
+- Bounded embedded artwork for CoverViewerXP through the same optional
+  provider, with a 4 MiB byte limit and a 16 megapixel limit. It reads
+  attached pictures such as Ogg Opus `METADATA_BLOCK_PICTURE` and MP4/M4A
+  `covr`, while native ID3 APIC, FLAC PICTURE, Ogg
+  `METADATA_BLOCK_PICTURE` and external cover discovery keep precedence.
 - Opt-in unified `ffaudio` input plugin skeleton (`--enable-ffaudio` in
   Autotools, `-Dffaudio=enabled` in Meson), starting with local WAV playback
   through the shared FFmpeg helper. Legacy input plugins remain unchanged.

@@ -111,6 +111,20 @@ static void fill_from_provider(const gchar *filename, CvrTrackInfo *info)
 	audio_tags_clear(&tags);
 }
 
+static void fill_artwork_from_provider(const gchar *filename,
+				       CvrTrackInfo *info)
+{
+	AudioArtwork artwork;
+
+	if (info->cover)
+		return;
+	if (!audio_artwork_read_local(filename, AUDIO_ARTWORK_MAX_BYTES,
+				      AUDIO_ARTWORK_MAX_PIXELS, &artwork))
+		return;
+	info->cover = g_bytes_ref(artwork.bytes);
+	audio_artwork_clear(&artwork);
+}
+
 CvrTrackInfo *cvr_track_info_from_file(const gchar *filename)
 {
 	CvrTrackInfo *info = cvr_track_info_new();
@@ -143,6 +157,8 @@ CvrTrackInfo *cvr_track_info_from_file(const gchar *filename)
 	}
 	if (!parsed)
 		fill_from_provider(filename, info);
+	if (!info->cover)
+		fill_artwork_from_provider(filename, info);
 	fill_from_filename(info, filename);
 	return info;
 }
