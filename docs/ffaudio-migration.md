@@ -1,0 +1,267 @@
+# Migrating XMMS Classic audio playback to ffaudio
+
+Phase 0 design for `xmms-classic-tqz`, audited at `7dbbe5c`.
+See [ADR 0012](adr/0012-unified-ffaudio-input.md). The tables describe
+current behavior and what a replacement must demonstrate. No decoder has
+passed the retirement checks yet.
+
+## Source record
+
+The [Audacious Plugins 3.2.4 release](https://distfiles.audacious-media-player.org/audacious-plugins-3.2.4.tar.bz2)
+matches the [Debian original](https://archive.debian.org/debian/pool/main/a/audacious-plugins/audacious-plugins_3.2.4.orig.tar.bz2)
+byte for byte. All five files in `src/ffaudio/` match
+[revision 89f8f50](https://github.com/audacious-media-player/audacious-plugins/tree/89f8f505de72c0797879720e9c810459a923c0c4/src/ffaudio).
+The [Debian descriptor](https://archive.debian.org/debian/pool/main/a/audacious-plugins/audacious-plugins_3.2.4-1.dsc)
+checksums match. Its historical SHA-1 signature verified against an
+archived keyring whose own signature was not independently verified.
+
+SHA-256, relative to the release's `src/ffaudio/` for individual files:
+
+```text
+0f03556de593d85d4aba0895c4586643026d15f5c1243e7353a4636e84b31882  audacious-plugins-3.2.4.tar.bz2
+f8deac2181d7636ba9f83a3a11b4b820ed2dc232331712fdbbff2614cafb4dd8  ffaudio-core.c
+b345a578285978ab2fc3a85c0218b33e68d362d2db605d79a07e9437e91efa7a  ffaudio-stdinc.h
+0461e6779d57b64059a72e2019eeaca6344d74189a9a2ccab2acf254dda9b4bc  ffaudio-io.c
+dda9bc2fa8b6a29b411c6759dc5996e1dd1854018dab4f4e62e30e78f8e53860  Makefile
+775dd3d4e69fa629d7c955a7946ea278bb27d636bf8b646a8ffbd445149d4e94  TODO
+```
+
+Import only the core and header, unchanged and outside the build in the
+first commit. Preserve the core credits for William Pitcock and Matti
+Hämäläinen (2009) and John Lindgren (2011), and the header credit for
+William Pitcock (2009). Both files are GPL-2.0-or-later, matching XMMS.
+Add those credits and the source link to the third-party plugin section
+in `CONTRIBUTING.md` when importing. Keep the original commit at merge.
+
+John Lindgren's 2011 I/O adapter offers GPL-2.0-only OR GPL-3.0-only
+and includes a modular linking statement. Its Audacious VFS dependency
+does not apply here. Omit it and the Makefile and TODO, which carry no
+individual notices. The [Debian packaging](https://archive.debian.org/debian/pool/main/a/audacious-plugins/audacious-plugins_3.2.4-1.debian.tar.gz)
+adds Cyril Lavier's `ffaudio.diff` for older Libav, including a move from
+`avcodec_decode_audio4` back to `avcodec_decode_audio3`, and an unrelated
+LIRC patch. Apply neither.
+
+## What changes in the port
+
+Use the [modern Audacious code](https://github.com/audacious-media-player/audacious-plugins/tree/b732da7cdb474c85e9e32d7dcf6446709e22c168/src/ffaudio)
+as a reference for stream tags, attached pictures, ReplayGain and planar
+samples. Its C++ classes, Audacious services and BSD-style notices belong
+to that revision. Neither upstream version uses libswresample.
+
+| Historical C | Modern reference and XMMS adaptation |
+| --- | --- |
+| `av_register_all`, `av_lockmgr_register`, `av_iformat_next` | Drop global registration. Modern upstream uses `av_demuxer_iterate`. Restrict XMMS to tested demuxers and decoders. |
+| `AVStream.codec`, `avcodec_close` | Select a playable stream with `av_find_best_stream`, check decoder availability, allocate a context, copy `codecpar` with `avcodec_parameters_to_context`, open and free it. |
+| Stack packet, `av_free_packet`, `avcodec_alloc_frame` | Allocate packets and frames with `av_packet_alloc` and `av_frame_alloc`. Unref each item and free both on every exit. |
+| `avcodec_decode_audio4` and manual packet advancement | Use send/receive. On send `EAGAIN`, receive and retry the same packet. Drain with a null packet at EOF, then drain conversion and output. Distinguish errors from EOF. |
+| Packed samples and channel counts | Use `AVChannelLayout` and libswresample for planar data, sample conversion and documented downmixing. Preserve source rate. |
+| `av_seek_frame` without decoder reset | Rescale targets into the stream time base. After success flush decoder, reset conversion and processing history, discard preroll and flush output at the new time. |
+
+## Inventory and parity checks
+
+`Input/Makefile.am`, `Input/ffmpeg-rules.mk`, `Input/meson.build` and
+`configure.in` define seven possible inputs. Actual installations vary.
+
+| Input | Decoder dependencies beyond the base stack | Behaviors to verify or retain |
+| --- | --- | --- |
+| mpg123 | In-tree decoder, libm, optional zlib | MPEG I/II/III, MPEG in WAV, configurable detection, VBR/Xing seek, Layer III EQ, HTTP/ICY and proxy settings. Preserve ID3v2.3/2.4 writes, ID3v1 fallback and ID3v1 removal. |
+| wav | None | RIFF and extensible WAV, 8/12/16/24/32-bit PCM, float32/64, A-law, μ-law, duration, filename title and seeking. |
+| vorbis | libogg, libvorbis, libvorbisfile | Local and HTTP Ogg Vorbis, seeking, comment editing/removal, track/album gain, anticlip and optional booster. |
+| aac | libavformat, libavcodec, libavutil, libswresample | Local ADTS AAC and MP4-family AAC/ALAC, mono/stereo, seek, cancellation, read-only File Info. Current policy rejects video, DRM and multichannel. Test any broader policy separately. |
+| mikmod | libmikmod ≥3.1.5 | Retain tracker recognition, mixing settings and titles. Unknown duration and no effective seek. |
+| cdaudio | Linux CD-ROM interface and drive | Retain physical tracks, virtual `.cda` entries, analog and digital playback, CDDB and cache. |
+| tonegen | None | Retain `tone://` synthesis, simultaneous tones and indefinite playback. |
+
+FLAC artwork reading does not provide FLAC playback. Native FLAC, Ogg
+Opus, WMA/ASF and Monkey's Audio are additions. Evaluate AIFF, WavPack,
+Musepack, AC-3 and E-AC-3 against the actual shipped demuxers and decoders.
+Only advertise combinations with fixtures and passing controls, metadata,
+seeking where supported and safe rejection tests.
+
+## Playback contract
+
+`xmms/pluginenum.c` loads `get_iplugin_info` and sorts by description.
+`xmms/input.c` takes the first enabled claimant. A failed open does not
+retry the next plugin. Selection repeats for playlist and File Info.
+Use explicit ownership and isolated profiles during opt-in testing.
+Do not rely on translated names. Test misleading suffixes, playlists,
+specialized inputs, DRM, video-only files and multiple audio streams.
+Ignore ordinary video in approved containers. Distinguish attached art.
+
+Adapt the C plugin in `Input/ffaudio/` around `Input/ffmpeg/`. Keep
+`xmms/plugin.h` unchanged. Follow the worker and condition variable design
+in `Input/aac/plugin.c`, but return during opening. Coordinate output open
+on the required thread and prevent stale completions after track changes.
+Report a nonnegative clock while opening, playing, paused or draining.
+Use output time in milliseconds, `-1` on completion and `-2` for output
+failure. Queue integer-second seeks, taking the newest pending request.
+Allow seeks during drain. Stop cancels waiting, including while paused,
+joins workers before unload and closes the output exactly once.
+
+The existing helper returns S16 early. Extend it so gain, ten-band EQ and
+downmix can use floating point before a single final quantization. Preserve
+an unprocessed path for compatible PCM. Compare EQ with the Layer III
+spectral implementation in `Input/mpg123/`. Preserve ReplayGain off by
+default, track and album modes, peak protection and Vorbis preferences.
+Account for codec gain exactly once. Verify channel order and document
+downmix coefficients before enabling surround sources.
+
+Wait for output capacity. Submit at most 512 complete frames per tap
+with `written_time()` to `add_vis_pcm`, then send the same native S16
+PCM to `write_audio`. `Output/core/output_core.c` handles effects.
+ALSA then converts format, channels and rate and applies configured
+software volume during delivery. Leave volume and balance with output.
+Test priming, padding and delayed frames per track. Investigate seamless
+transitions separately if the output must stay open between tracks.
+
+## Metadata and radio
+
+Merge stream and container tags into existing title and File Info paths.
+Test title, artist, album artist, album, track, disc, genre, date, comment,
+composer, duration, bitrate, rate and channels, including missing and
+invalid text. Preserve filename fallback. Keep writers separate and verify
+tag round trips before retiring MP3 or Vorbis. The CoverViewerXP plugin
+owns artwork display, caching and local discovery. Share bounded read-only
+data without requiring playback or linking it against FFmpeg.
+`xmms-classic-9bg.7` covers tags and offline lyrics matching only.
+
+The two `Input/{mpg123,vorbis}/http.c` readers duplicate HTTP sockets,
+prebuffering and blocking DNS. Neither provides HTTPS. Keep local custom
+AVIO restricted to regular files with no secondary opens. Never contact
+a server during selection or metadata lookup.
+
+Trial native FFmpeg HTTP/HTTPS in the worker for TLS, redirects and ICY.
+Require certificate and hostname checks, restricted protocols, controlled
+redirects, proxy tests, total deadlines, bounded buffering and interruptible
+reads. `AVIOInterruptCB` alone does not establish cancellable DNS. If the
+trial fails, feed custom AVIO from a cancellable HTTP client. This gives
+XMMS direct control of deadlines and buffering but adds responsibility for
+ICY framing, reconnects and cleanup. Free the current custom AVIO buffer
+and context according to FFmpeg ownership rules.
+
+## Build and validation
+
+Support FFmpeg 6.1 first and test 8.x too. Existing pkg-config checks
+are libavformat ≥60, libavcodec ≥60, libavutil ≥58 and libswresample
+≥4.10. Verify 6.1-specific floors before claiming enforcement. The
+development host has 8.1.2 and reports GPL version 2 or later for all
+four shared libraries. Local configure enabled AAC but omitted Vorbis and
+MikMod. A complete legacy comparison needs those development packages.
+
+The pinned Noble CI image lacks FFmpeg. Add the four corresponding
+`-dev` packages and the CLI for fixture generation to enabled builds.
+Cover Autotools and Meson, staged installs, ABI checks and offline archives.
+Keep minimal builds during transition. Update Debian Build-Depends,
+AppImage staging and `snap/snapcraft.yaml` for core24. Verify Noble's
+`libavformat60`, `libavcodec60`, `libavutil58` and `libswresample4`
+against the actual staged binaries. Inspect transitive licenses, notices,
+source obligations and security rebuilds for each package. No bundled
+fork or direct filter, device or scaling dependency.
+
+1. Record legacy measurements before import. Preserve source provenance.
+2. Exercise WAV, FLAC, MP3 with EQ and Vorbis with ReplayGain in that
+   order. Use `tests/input-harness.c`, `test-aac`, `test-ffmpeg-probe`,
+   `test-ffmpeg-decoder` and the output clock, pacing and drain tests.
+3. Extend metadata, writing, artwork, channel and format coverage. Generate
+   deterministic fixtures or record redistribution rights and checksums.
+   Compare sample counts, channel impulses, rate, seek targets and PCM
+   against CLI and independent legacy references. Include VBR, Unicode,
+   damaged inputs and missing tags.
+4. Run local HTTP/HTTPS, Icecast and Shoutcast fixtures, including ICY
+   updates, disconnects, unknown duration, stalled opens and rapid switches.
+5. Retire one plugin per review. Verify settings migration and rollback,
+   remove only unused packages and rerun ABI and specialized input tests.
+6. Gate release on radio, native and packaged playback, documentation,
+   reproducible performance comparisons and sanitizer runs. Use ASan,
+   UBSan and leak checks for partial opens, malformed metadata, allocation
+   bounds, cancellation, repeated seek, unload and shutdown.
+
+### Measurement protocol
+
+Pin revision, build flags, CPU, output sink, fixture hashes, cache state
+and package versions. Compare the same workload with effects disabled,
+then repeat with processing enabled. Separate decode-to-sink throughput
+from paced playback CPU. Record process CPU and peak RSS with GNU time.
+Measure monotonic open-to-first-PCM, seek-to-first-correct-frame and
+loopback radio startup under fixed delay. Preserve raw trials and report
+median and tail latency. Compare installed dependency closures, installed
+bytes and compressed Snap bytes on matching bases. Establish budgets from
+legacy variation and require explicit review for regressions.
+
+### First local measurements
+
+At `7dbbe5c` on Ubuntu 26.10, Ryzen 5 3600, default Autotools `-O2`
+build, FFmpeg 8.1.2, one warm-up and seven fresh processes per module
+gave these medians. Each process used an empty home. Vorbis used a
+separately linked module built from the same sources with extracted
+libogg 1.3.6 and libvorbis 1.3.7 development headers.
+
+| Input | First PCM ms | Total ms | CPU ms | Peak KiB | Stereo frames |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| WAV | 0.145 | 17.626 | 7.667 | 33656 | 1323000 |
+| mpg123 | 0.383 | 49.939 | 40.116 | 34516 | 1323648 |
+| AAC in M4A | 3.126 | 21.895 | 21.796 | 54344 | 1323008 |
+| Vorbis | 1.176 | 63.459 | 43.629 | 34636 | 1323000 |
+
+Generate each file with the default encoder for its extension:
+
+```sh
+for ext in wav mp3 m4a ogg; do
+  ffmpeg -f lavfi -i sine=frequency=997:sample_rate=44100:duration=30 -ac 2 "bench.$ext"
+done
+```
+
+```text
+71383cb18fdc318cfb8f285e280462416fe829a55bebc4a17fcb8abd0c4aba1a  bench.wav
+952267983328c59f26ba413fae0034045e834df374f8b5b68465b4abc29aa983  bench.mp3
+638f849722dcf286674119fb7984175674195ff7479cad3655bed98b15c3c9ea  bench.m4a
+d82e6b15c7f6d72ba760e67cc2d9b5d52b22aeb932d5454df3a459e3abc9b5c8  bench.ogg
+```
+
+A temporary driver loaded each module through `tests/input-harness.c`.
+After initialization it timed `is_our_file`, `play_file`, the harness EOF
+wait and `stop` with a monotonic clock. First PCM ends at the first
+`write_audio` call. CPU uses the process clock. Peak RSS includes
+module loading and retained PCM and visualization buffers. Every trial
+reported EOF and a stable frame count. Check the 648 extra MP3 frames
+and eight extra AAC frames against encoder delay and padding before
+choosing expected counts. Require exact lossless comparisons when
+representable and document tolerances for lossy or processed audio.
+
+These are unpaced observations. They cannot set release budgets.
+`xmms-classic-tqz.15` adds a permanent driver outside correctness CI,
+raw trials, paced playback, seeks, network timing and package sizes.
+Measure stop against provisional targets of 250 ms locally and one second
+for network sources including stalled connections. Never wait for network
+I/O on the GTK thread.
+
+## Coordination and review
+
+Follow [the build migration](BUILD-MIGRATION.md). While
+`xmms-classic-9bj.10.1` compares staged files, ABI, test counts, audio
+and timings, keep its checkout and reference revision fixed. Use separate
+worktrees for fixtures, metadata contracts and decoder experiments.
+Schedule CPU measurements outside build benchmark runs. Keep the same
+image and package inputs for the `xmms-classic-9bj.10.2` release rehearsal.
+Even a documentation merge changes the revision used for an archive.
+Coordinate landing changes to shared CI, plugin lists and packaging with
+the build owner. Maintain both definitions until cutover, then use Meson.
+
+The following groups refer to children of `xmms-classic-tqz` in Beads:
+
+| Issues | Review scope |
+| --- | --- |
+| `.2`, `.15`, `.3` | Design review, measurements and separate pristine import |
+| `.4`, `.16`, `.5`, `.10`, `.11` | WAV, enabled CI, FLAC, MP3 and Vorbis |
+| `.1`, `.12`, `xmms-classic-9bg.7` | Shared tags, artwork and CoverViewerXP lyrics inputs |
+| `.6` to `.8`, `.18`, `.21` | Opus, WMA, APE, AAC/ALAC and remaining formats |
+| `.17`, `.19`, `.20` | GTK4 preferences, MP3 writing and Vorbis editing |
+| `.13`, `.14`, `.22` | Transport trial, radio and sanitizer coverage |
+| `.9`, `.23` | CI format matrix, documentation and staged packages |
+| `.24` to `.27`, `.28` | Independent retirement reviews and release verification |
+
+Start retirement reviews with AAC, WAV, Vorbis and then mpg123, subject
+to evidence. Each needs a last known good revision, reversible change,
+settings rollback and measured performance. Keep relevant tag writers.
+The GTK4 plugin dialog covers gain, buffering, proxy and playback
+preferences. Leave equalizer and volume controls in their existing windows.
