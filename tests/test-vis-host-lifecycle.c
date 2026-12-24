@@ -377,6 +377,9 @@ static void test_disable_terminates_one_child_and_keeps_the_rest(void)
 
 	/* Disabling something not running is a clean no-op. */
 	g_assert_false(vis_host_lifecycle_disable(MODULE_ALPHA));
+
+	vis_host_lifecycle_shutdown();
+	g_assert_true(pid_is_reaped(zulu_pid));
 }
 
 static void test_enable_spawns_one_host_and_persists(void)
