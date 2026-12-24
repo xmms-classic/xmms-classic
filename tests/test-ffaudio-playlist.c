@@ -131,6 +131,37 @@ static gchar *encode_track(AudioFixtureContext *ctx, const char *name,
 	return path;
 }
 
+static GByteArray *capture_track(const char *path)
+{
+	InputCapture audio;
+	InputPlugin *plugin = input_harness_open(FFAUDIO_MODULE, &audio);
+
+	plugin->play_file((char *)path);
+	g_assert_cmpint(input_harness_wait_end(), ==, -1);
+	plugin->stop();
+	GByteArray *copy = g_byte_array_new();
+
+	g_byte_array_append(copy, audio.pcm->data, audio.pcm->len);
+	input_harness_close();
+	return copy;
+}
+
+static gchar *encode_aac_track(AudioFixtureContext *ctx, const char *name,
+			       const char *options, guint frames,
+			       const char *title, GByteArray **expected,
+			       GError **error)
+{
+	AudioFixturePcm spec = audio_fixture_tone_clip(48000, frames, 1, 550.0);
+	g_autofree gchar *tags = g_strdup_printf(
+		"-metadata artist=Host -metadata title=%s", title);
+	gchar *path = audio_fixture_encode_custom(
+		ctx, &spec, name, "aac", options, tags, error);
+
+	g_assert_no_error(error ? *error : NULL);
+	*expected = capture_track(path);
+	return path;
+}
+
 static gchar *reject_track(AudioFixtureContext *ctx, const char *name)
 {
 	g_autofree gchar *path = g_build_filename(
@@ -338,6 +369,56 @@ static void test_stuck_output_advances_once(void)
 	teardown_host(plugin);
 }
 
+static void test_aac_trailing(void)
+{
+	g_autoptr(AudioFixtureContext) ctx =
+		audio_fixture_context_new("ffaudio-playlist-aac");
+	GError *error = NULL;
+	GByteArray *first_pcm, *aac_pcm, *last_pcm;
+	InputPlugin *plugin;
+
+	audio_fixture_begin_case(ctx, "sequence");
+	g_autofree gchar *first = encode_track(ctx, "first.wav", 4800, 440,
+					       "First", &first_pcm);
+	g_autofree gchar *clean = encode_aac_track(
+		ctx, "middle.m4a",
+		"-ac 1 -c:a aac -movflags +faststart -f ipod",
+		48000, "Middle", &aac_pcm, &error);
+	g_assert_no_error(error);
+	g_autofree gchar *middle = audio_fixture_derive(
+		ctx, clean, "trailing.m4a", AUDIO_FIXTURE_EDIT_TRAILING_DATA,
+		4096, 0x30u, &error);
+	g_assert_no_error(error);
+	g_autofree gchar *last = encode_track(ctx, "last.wav", 4800, 660,
+					      "Last", &last_pcm);
+	setup_host(&plugin);
+	add_entry(first);
+	add_entry(middle);
+	add_entry(last);
+	playlist_play();
+	g_assert_true(pump_until(1, 2, FALSE));
+	g_assert_cmpint(advances, ==, 1);
+	g_assert_cmpstr(current_title(), ==, "Host - Middle");
+	g_assert_true(pump_until(2, 3, FALSE));
+	g_assert_cmpint(advances, ==, 2);
+	g_assert_cmpstr(current_title(), ==, "Host - Last");
+	g_assert_true(pump_until(-1, -1, TRUE));
+	g_assert_cmpint(clears, ==, 1);
+	g_assert_cmpint(capture.opens, ==, 3);
+	GByteArray *expected = g_byte_array_new();
+
+	g_byte_array_append(expected, first_pcm->data, first_pcm->len);
+	g_byte_array_append(expected, aac_pcm->data, aac_pcm->len);
+	g_byte_array_append(expected, last_pcm->data, last_pcm->len);
+	assert_pcm(capture.pcm, expected);
+	g_assert_cmpuint(aac_pcm->len, ==, 48000 * sizeof(gint16));
+	g_byte_array_unref(expected);
+	g_byte_array_unref(first_pcm);
+	g_byte_array_unref(aac_pcm);
+	g_byte_array_unref(last_pcm);
+	teardown_host(plugin);
+}
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, G_TEST_OPTION_ISOLATE_DIRS, NULL);
@@ -346,5 +427,6 @@ int main(int argc, char **argv)
 	g_test_add_func("/ffaudio-playlist/all-invalid-terminates", test_all_invalid_terminates);
 	g_test_add_func("/ffaudio-playlist/stuck-output-advances-once",
 			test_stuck_output_advances_once);
+	g_test_add_func("/ffaudio-playlist/aac-trailing", test_aac_trailing);
 	return g_test_run();
 }

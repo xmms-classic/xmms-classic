@@ -474,7 +474,9 @@ int main(int argc, char **argv)
 		 * mutations; Ogg Vorbis needs page-aware ones. Both live
 		 * in their format tests instead. */
 		if (!g_strcmp0(ffaudio_fixture_formats[i].demuxer, "mp3") ||
-		    !g_strcmp0(ffaudio_fixture_formats[i].demuxer, "ogg"))
+		    !g_strcmp0(ffaudio_fixture_formats[i].demuxer, "ogg") ||
+		    !g_strcmp0(ffaudio_fixture_formats[i].demuxer, "mov") ||
+		    !g_strcmp0(ffaudio_fixture_formats[i].demuxer, "aac"))
 			continue;
 		g_autofree gchar *path = g_strdup_printf(
 			"/ffaudio-variations/%s/%s",

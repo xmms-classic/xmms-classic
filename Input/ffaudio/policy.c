@@ -1,11 +1,14 @@
 #include "policy.h"
 
+#include <libavutil/intreadwrite.h>
 #include <string.h>
 
 #define FFAUDIO_DEMUXER_WAV "wav"
 #define FFAUDIO_DEMUXER_FLAC "flac"
 #define FFAUDIO_DEMUXER_MP3 "mp3"
 #define FFAUDIO_DEMUXER_OGG "ogg"
+#define FFAUDIO_DEMUXER_AAC "aac"
+#define FFAUDIO_DEMUXER_MOV "mov"
 
 static const guint8 wav_header[12] = {
 	'R', 'I', 'F', 'F', 0, 0, 0, 0, 'W', 'A', 'V', 'E'
@@ -19,19 +22,46 @@ static const guint8 flac_header[12] = {
 static const guint8 flac_header_mask[12] = {
 	0xff, 0xff, 0xff, 0xff, 0x7f, 0xff, 0xff, 0xff, 0, 0, 0, 0
 };
-/* MPEG audio frame sync: eleven set bits, then a nonzero layer field in
- * the second byte. Three entries cover layers I-III; ADTS AAC shares the
- * sync bits but always carries layer zero, so it cannot match. */
 static const guint8 mp3_frame_mask[2] = { 0xff, 0xee };
 static const guint8 mp3_frame_header1[2] = { 0xff, 0xe2 };
 static const guint8 mp3_frame_header2[2] = { 0xff, 0xe4 };
 static const guint8 mp3_frame_header3[2] = { 0xff, 0xe6 };
-/* MP3 files written by most taggers start with an ID3v2 tag. */
-static const guint8 mp3_id3_header[3] = { 'I', 'D', '3' };
-static const guint8 mp3_id3_mask[3] = { 0xff, 0xff, 0xff };
-/* Ogg page capture pattern plus the fixed page version byte. */
+static const guint8 id3_header[3] = { 'I', 'D', '3' };
+static const guint8 id3_mask[3] = { 0xff, 0xff, 0xff };
+static const guint8 adts_header[2] = { 0xff, 0xf0 };
+static const guint8 adts_mask[2] = { 0xff, 0xf6 };
 static const guint8 ogg_header[5] = { 'O', 'g', 'g', 'S', 0 };
 static const guint8 ogg_header_mask[5] = { 0xff, 0xff, 0xff, 0xff, 0xff };
+static const guint8 mp4_mask[12] = {
+	0, 0, 0, 0, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff
+};
+static const guint8 mp4_iso_mask[12] = {
+	0, 0, 0, 0, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xf0
+};
+static const guint8 mp4_m4a[12] = {
+	0, 0, 0, 0, 'f', 't', 'y', 'p', 'M', '4', 'A', ' '
+};
+static const guint8 mp4_m4b[12] = {
+	0, 0, 0, 0, 'f', 't', 'y', 'p', 'M', '4', 'B', ' '
+};
+static const guint8 mp4_m4v[12] = {
+	0, 0, 0, 0, 'f', 't', 'y', 'p', 'M', '4', 'V', ' '
+};
+static const guint8 mp4_mp41[12] = {
+	0, 0, 0, 0, 'f', 't', 'y', 'p', 'm', 'p', '4', '1'
+};
+static const guint8 mp4_mp42[12] = {
+	0, 0, 0, 0, 'f', 't', 'y', 'p', 'm', 'p', '4', '2'
+};
+static const guint8 mp4_isom[12] = {
+	0, 0, 0, 0, 'f', 't', 'y', 'p', 'i', 's', 'o', 'm'
+};
+static const guint8 mp4_dash[12] = {
+	0, 0, 0, 0, 'f', 't', 'y', 'p', 'd', 'a', 's', 'h'
+};
+static const guint8 mp4_iso[12] = {
+	0, 0, 0, 0, 'f', 't', 'y', 'p', 'i', 's', 'o', '0'
+};
 
 const FfAudioContainerPolicy ffaudio_containers[] = {
 	{
@@ -41,6 +71,7 @@ const FfAudioContainerPolicy ffaudio_containers[] = {
 		.header_size = sizeof wav_header,
 		.probe_limit = FFAUDIO_WAV_PROBE_LIMIT,
 		.bounded = TRUE,
+		.header_duration = TRUE,
 	},
 	{
 		.demuxer = FFAUDIO_DEMUXER_FLAC,
@@ -49,6 +80,7 @@ const FfAudioContainerPolicy ffaudio_containers[] = {
 		.header_size = sizeof flac_header,
 		.probe_limit = FFAUDIO_FLAC_PROBE_LIMIT,
 		.bounded = TRUE,
+		.header_duration = TRUE,
 	},
 	{
 		.demuxer = FFAUDIO_DEMUXER_MP3,
@@ -57,6 +89,7 @@ const FfAudioContainerPolicy ffaudio_containers[] = {
 		.header_size = sizeof mp3_frame_header1,
 		.probe_limit = FFAUDIO_MP3_PROBE_LIMIT,
 		.bounded = TRUE,
+		.header_duration = TRUE,
 	},
 	{
 		.demuxer = FFAUDIO_DEMUXER_MP3,
@@ -65,6 +98,7 @@ const FfAudioContainerPolicy ffaudio_containers[] = {
 		.header_size = sizeof mp3_frame_header2,
 		.probe_limit = FFAUDIO_MP3_PROBE_LIMIT,
 		.bounded = TRUE,
+		.header_duration = TRUE,
 	},
 	{
 		.demuxer = FFAUDIO_DEMUXER_MP3,
@@ -73,14 +107,35 @@ const FfAudioContainerPolicy ffaudio_containers[] = {
 		.header_size = sizeof mp3_frame_header3,
 		.probe_limit = FFAUDIO_MP3_PROBE_LIMIT,
 		.bounded = TRUE,
+		.header_duration = TRUE,
+	},
+	{
+		.demuxer = FFAUDIO_DEMUXER_AAC,
+		.header = adts_header,
+		.header_mask = adts_mask,
+		.header_size = sizeof adts_header,
+		.probe_limit = FFAUDIO_ADTS_PROBE_LIMIT,
+		.bounded = TRUE,
+		.header_duration = FALSE,
+	},
+	{
+		.demuxer = FFAUDIO_DEMUXER_AAC,
+		.header = id3_header,
+		.header_mask = id3_mask,
+		.header_size = sizeof id3_header,
+		.probe_limit = FFAUDIO_ADTS_PROBE_LIMIT,
+		.bounded = TRUE,
+		.header_duration = FALSE,
+		.check = FFAUDIO_CHECK_ID3_ADTS,
 	},
 	{
 		.demuxer = FFAUDIO_DEMUXER_MP3,
-		.header = mp3_id3_header,
-		.header_mask = mp3_id3_mask,
-		.header_size = sizeof mp3_id3_header,
+		.header = id3_header,
+		.header_mask = id3_mask,
+		.header_size = sizeof id3_header,
 		.probe_limit = FFAUDIO_MP3_PROBE_LIMIT,
 		.bounded = TRUE,
+		.header_duration = TRUE,
 	},
 	{
 		.demuxer = FFAUDIO_DEMUXER_OGG,
@@ -89,8 +144,81 @@ const FfAudioContainerPolicy ffaudio_containers[] = {
 		.header_size = sizeof ogg_header,
 		.probe_limit = FFAUDIO_OGG_PROBE_LIMIT,
 		.bounded = TRUE,
+		.header_duration = TRUE,
 	},
-	{ NULL, NULL, NULL, 0, 0, FALSE },
+	{
+		.demuxer = FFAUDIO_DEMUXER_MOV,
+		.header = mp4_m4a,
+		.header_mask = mp4_mask,
+		.header_size = sizeof mp4_m4a,
+		.bounded = FALSE,
+		.header_duration = TRUE,
+		.check = FFAUDIO_CHECK_MP4,
+	},
+	{
+		.demuxer = FFAUDIO_DEMUXER_MOV,
+		.header = mp4_m4b,
+		.header_mask = mp4_mask,
+		.header_size = sizeof mp4_m4b,
+		.bounded = FALSE,
+		.header_duration = TRUE,
+		.check = FFAUDIO_CHECK_MP4,
+	},
+	{
+		.demuxer = FFAUDIO_DEMUXER_MOV,
+		.header = mp4_m4v,
+		.header_mask = mp4_mask,
+		.header_size = sizeof mp4_m4v,
+		.bounded = FALSE,
+		.header_duration = TRUE,
+		.check = FFAUDIO_CHECK_MP4,
+	},
+	{
+		.demuxer = FFAUDIO_DEMUXER_MOV,
+		.header = mp4_mp41,
+		.header_mask = mp4_mask,
+		.header_size = sizeof mp4_mp41,
+		.bounded = FALSE,
+		.header_duration = TRUE,
+		.check = FFAUDIO_CHECK_MP4,
+	},
+	{
+		.demuxer = FFAUDIO_DEMUXER_MOV,
+		.header = mp4_mp42,
+		.header_mask = mp4_mask,
+		.header_size = sizeof mp4_mp42,
+		.bounded = FALSE,
+		.header_duration = TRUE,
+		.check = FFAUDIO_CHECK_MP4,
+	},
+	{
+		.demuxer = FFAUDIO_DEMUXER_MOV,
+		.header = mp4_isom,
+		.header_mask = mp4_mask,
+		.header_size = sizeof mp4_isom,
+		.bounded = FALSE,
+		.header_duration = TRUE,
+		.check = FFAUDIO_CHECK_MP4,
+	},
+	{
+		.demuxer = FFAUDIO_DEMUXER_MOV,
+		.header = mp4_dash,
+		.header_mask = mp4_mask,
+		.header_size = sizeof mp4_dash,
+		.bounded = FALSE,
+		.header_duration = TRUE,
+		.check = FFAUDIO_CHECK_MP4,
+	},
+	{
+		.demuxer = FFAUDIO_DEMUXER_MOV,
+		.header = mp4_iso,
+		.header_mask = mp4_iso_mask,
+		.header_size = sizeof mp4_iso,
+		.bounded = FALSE,
+		.header_duration = TRUE,
+		.check = FFAUDIO_CHECK_MP4,
+	},
+	{ NULL, NULL, NULL, 0, 0, FALSE, FALSE, FFAUDIO_CHECK_NONE },
 };
 
 const guint ffaudio_container_count = G_N_ELEMENTS(ffaudio_containers) - 1;
@@ -106,12 +234,47 @@ const FfFormatPolicy ffaudio_formats[] = {
 	{ FFAUDIO_DEMUXER_WAV, AV_CODEC_ID_PCM_MULAW, 2 },
 	{ FFAUDIO_DEMUXER_FLAC, AV_CODEC_ID_FLAC, 2 },
 	{ FFAUDIO_DEMUXER_MP3, AV_CODEC_ID_MP3, 2 },
-	/* Ogg Opus shares the container and stays off the allowlist. */
 	{ FFAUDIO_DEMUXER_OGG, AV_CODEC_ID_VORBIS, 2 },
+	{ FFAUDIO_DEMUXER_MOV, AV_CODEC_ID_AAC, 2 },
+	{ FFAUDIO_DEMUXER_MOV, AV_CODEC_ID_ALAC, 2 },
+	{ FFAUDIO_DEMUXER_AAC, AV_CODEC_ID_AAC, 2 },
 	{ NULL, AV_CODEC_ID_NONE, 0 },
 };
 
 const guint ffaudio_format_count = G_N_ELEMENTS(ffaudio_formats) - 1;
+
+static gboolean adts_match(const guint8 *header, gsize length)
+{
+	if (length < 7 || header[0] != 0xff || (header[1] & 0xf6) != 0xf0 ||
+	    ((header[2] >> 2) & 15) >= 13)
+		return FALSE;
+	gsize frame_size = (AV_RB24(header + 3) >> 5) & 0x1fff;
+
+	return frame_size > ((header[1] & 1) ? 7 : 9);
+}
+
+static gboolean id3_adts_match(AVIOContext *io, const guint8 *header)
+{
+	gint64 length = 0;
+	guint8 frame[7];
+
+	if (memcmp(header, "ID3", 3) != 0)
+		return FALSE;
+	for (int i = 6; i < 10; i++)
+	{
+		if (header[i] & 0x80)
+			return FALSE;
+		length = length * 128 + header[i];
+	}
+	if (length > 32 * 1024)
+		return FALSE;
+	gint64 skip = 10 + length + ((header[5] & 0x10) ? 10 : 0);
+
+	if (avio_seek(io, skip, SEEK_SET) < 0 ||
+	    avio_read(io, frame, sizeof frame) != sizeof frame)
+		return FALSE;
+	return adts_match(frame, sizeof frame);
+}
 
 static const AVInputFormat *ffaudio_identify(AVIOContext *io, gboolean *bounded,
 					     gint64 *probe_limit)
@@ -136,6 +299,12 @@ static const AVInputFormat *ffaudio_identify(AVIOContext *io, gboolean *bounded,
 			}
 		if (!matches)
 			continue;
+		if (container->check == FFAUDIO_CHECK_MP4 &&
+		    AV_RB32(header) < 16)
+			continue;
+		if (container->check == FFAUDIO_CHECK_ID3_ADTS &&
+		    !id3_adts_match(io, header))
+			continue;
 		const AVInputFormat *format =
 			av_find_input_format(container->demuxer);
 
@@ -149,8 +318,28 @@ static const AVInputFormat *ffaudio_identify(AVIOContext *io, gboolean *bounded,
 	return NULL;
 }
 
+static gboolean ffaudio_validate(AVIOContext *io, const AVInputFormat *format)
+{
+	if (format == av_find_input_format("mov"))
+		return ff_validate_mp4_boxes(io);
+	return TRUE;
+}
+
+static gboolean ffaudio_header_duration(const AVInputFormat *format)
+{
+	for (guint i = 0; i < ffaudio_container_count; i++)
+	{
+		const FfAudioContainerPolicy *container = &ffaudio_containers[i];
+
+		if (av_find_input_format(container->demuxer) == format)
+			return container->header_duration;
+	}
+	return FALSE;
+}
+
 const FfPolicy ffaudio_policy = {
 	.formats = ffaudio_formats,
 	.identify = ffaudio_identify,
-	.duration_from_header = TRUE,
+	.validate = ffaudio_validate,
+	.duration_from_header = ffaudio_header_duration,
 };

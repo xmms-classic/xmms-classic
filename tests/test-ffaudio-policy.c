@@ -136,9 +136,10 @@ static GByteArray *decode_policy(FfInput *input,
 }
 
 static void assert_samples_close(const guint8 *actual, gsize actual_length,
-				 const guint8 *expected, gsize expected_length)
+				 const guint8 *expected, gsize expected_length,
+				 int tolerance)
 {
-	g_assert_cmpuint(actual_length, ==, expected_length);
+	g_assert_cmpuint(actual_length, <=, expected_length);
 	g_assert_cmpuint(actual_length % sizeof(gint16), ==, 0);
 	const gint16 *a = (const gint16 *)actual;
 	const gint16 *b = (const gint16 *)expected;
@@ -147,16 +148,17 @@ static void assert_samples_close(const guint8 *actual, gsize actual_length,
 	{
 		int difference = ABS((int)a[i] - (int)b[i]);
 
-		if (difference > 2)
+		if (difference > tolerance)
 		{
 			g_test_message("ffaudio-policy: sample %zu differs by %d", i,
 				       difference);
-			g_assert_cmpint(difference, <=, 2);
+			g_assert_cmpint(difference, <=, tolerance);
 		}
 	}
 }
 
 static void assert_clean_reference(AudioFixtureContext *ctx, const char *path,
+				   const ExpectedFormat *expected,
 				   const GByteArray *actual)
 {
 	GError *error = NULL;
@@ -164,8 +166,12 @@ static void assert_clean_reference(AudioFixtureContext *ctx, const char *path,
 
 	g_assert_true(audio_fixture_decode(ctx, path, &reference, &error));
 	g_assert_no_error(error);
+	gsize slack = expected->frame_slack * sizeof(gint16);
+
+	g_assert_cmpuint(reference.pcm->len, >=, actual->len);
+	g_assert_cmpuint(reference.pcm->len - actual->len, <=, slack);
 	assert_samples_close(actual->data, actual->len,
-			     reference.pcm->data, reference.pcm->len);
+			     reference.pcm->data, reference.pcm->len, 2);
 	audio_fixture_decoded_clear(&reference);
 }
 
@@ -187,7 +193,7 @@ static void test_clean(gconstpointer data)
 	g_assert_cmpuint(pcm->len, >=,
 			 (POLICY_FRAMES - expected->frame_slack) *
 			 sizeof(gint16));
-	assert_clean_reference(ctx, path, pcm);
+	assert_clean_reference(ctx, path, expected, pcm);
 	g_byte_array_unref(pcm);
 	ff_input_close(input);
 }
@@ -219,13 +225,20 @@ static void test_seek(gconstpointer data)
 	 * decoded after a flush can differ slightly from a continuous
 	 * decode; compare from the next frame on, where both paths share
 	 * the same reservoir history. */
-	gsize frame_skip = expected->codec_id == AV_CODEC_ID_MP3 ?
-		2 * 1152 * sizeof(gint16) : 0;
+	gsize frame_skip = 0;
+	int tolerance = 2;
 
+	if (expected->codec_id == AV_CODEC_ID_MP3)
+		frame_skip = 2 * 1152 * sizeof(gint16);
+	else if (expected->codec_id == AV_CODEC_ID_AAC)
+	{
+		frame_skip = 1024 * sizeof(gint16);
+		tolerance = 128;
+	}
 	g_assert_cmpuint(sought->len, >, frame_skip);
 	assert_samples_close(sought->data + frame_skip, sought->len - frame_skip,
 			     reference->data + offset + frame_skip,
-			     sought->len - frame_skip);
+			     sought->len - frame_skip, tolerance);
 	g_byte_array_unref(reference);
 	g_byte_array_unref(sought);
 	ff_input_close(reference_input);
@@ -251,8 +264,16 @@ static void test_metadata(gconstpointer data)
 	g_assert_cmpstr(input->tags.album, ==, "Weather");
 	g_assert_cmpint(input->tags.track, ==, 3);
 	g_assert_cmpint(input->tags.year, ==, 2025);
-	g_assert_cmpint(input->duration_ms, ==, 1000);
-	g_assert_cmpint(input->bitrate_bps, >, 0);
+	if (expected->header_duration)
+	{
+		g_assert_cmpint(input->duration_ms, ==, 1000);
+		g_assert_cmpint(input->bitrate_bps, >, 0);
+	}
+	else
+	{
+		g_assert_cmpint(input->duration_ms, ==, -1);
+		g_assert_cmpint(input->bitrate_bps, ==, -1);
+	}
 	ff_input_close(input);
 }
 

@@ -2171,6 +2171,8 @@ if have_ffaudio
       'test-ffaudio-fixture.c',
       'test-ffaudio-mp3.c',
       'test-ffaudio-vorbis.c',
+      'test-ffaudio-aac.c',
+      'test-ffaudio-aac-cases.c',
       'test-ffaudio-replaygain.c',
       'test-ffaudio-replaygain-legacy.c',
       'test-ffaudio-eq.c',
@@ -2186,6 +2188,7 @@ if have_ffaudio
     export_dynamic: true,
     c_args: test_common_c_args + [
       '-DFFAUDIO_MODULE="' + ffaudio_plugin.full_path() + '"',
+      '-DAAC_MODULE="' + (have_aac ? aac_plugin.full_path() : '') + '"',
     ] + (have_oggvorbis ? [
       '-DHAVE_VORBIS_PLUGIN=1',
       '-DVORBIS_MODULE="' + vorbis_plugin.full_path() + '"',
@@ -2199,7 +2202,7 @@ if have_ffaudio
     env: test_env,
     workdir: tests_build_dir,
     suite: audio_fast_suites + ['audio-corrupt', 'audio-output', 'integration'],
-    depends: [exe, ffaudio_stage],
+    depends: [exe, ffaudio_stage] + (have_aac ? [aac_stage] : []),
     timeout: test_timeout,
   )
 else
@@ -2473,6 +2476,7 @@ if have_ffaudio
       'test-ffaudio-file-info.c',
       'test-ffaudio-fixture.c',
       'input-harness.c',
+      '../Input/file-info.c',
     ) + audio_fixture_sources,
     include_directories: test_include_dirs,
     dependencies: common_deps + dl_deps + m_deps,

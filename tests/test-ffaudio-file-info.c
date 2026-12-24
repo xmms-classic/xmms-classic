@@ -1,8 +1,21 @@
 #include <locale.h>
 #include <stdio.h>
+#include <string.h>
 #include "audio-fixture.h"
 #include "input-harness.h"
 #include "test-ffaudio-fixture.h"
+#include "Input/file-info.h"
+
+static gchar *make_aac(AudioFixtureContext *ctx, const char *name,
+		       const char *options, gboolean tagged, GError **error)
+{
+	AudioFixturePcm spec = audio_fixture_tone_clip(48000, 3 * 48000, 1,
+						       440.0);
+
+	return audio_fixture_encode_custom(
+		ctx, &spec, name, "aac", options,
+		tagged ? ffaudio_fixture_flac_tags : NULL, error);
+}
 
 static gchar *make_flac(AudioFixtureContext *ctx, const char *name,
 			guint channels, gboolean tagged, GError **error)
@@ -24,6 +37,18 @@ static void assert_untagged(GtkWidget *dialog)
 	g_assert_cmpstr(input_harness_info_field(dialog, "year"), ==, "");
 	g_assert_cmpstr(input_harness_info_field(dialog, "genre"), ==, "");
 	g_assert_cmpstr(input_harness_info_field(dialog, "comment"), ==, "");
+}
+
+static void assert_tagged(GtkWidget *dialog)
+{
+	g_assert_cmpstr(input_harness_info_field(dialog, "artist"), ==, "Trio");
+	g_assert_cmpstr(input_harness_info_field(dialog, "title"), ==, "Rain");
+	g_assert_cmpstr(input_harness_info_field(dialog, "album"), ==, "Weather");
+	g_assert_cmpstr(input_harness_info_field(dialog, "track"), ==, "3");
+	g_assert_cmpstr(input_harness_info_field(dialog, "year"), ==,
+			"2025-04-12");
+	g_assert_cmpstr(input_harness_info_field(dialog, "genre"), ==, "Jazz");
+	g_assert_cmpstr(input_harness_info_field(dialog, "comment"), ==, "Live");
 }
 
 static void assert_bitrate_known(GtkWidget *dialog)
@@ -62,14 +87,7 @@ static void test_flac(void)
 
 	g_assert_true(input_harness_info_readonly(dialog));
 	g_assert_cmpstr(input_harness_info_field(dialog, "filename"), ==, path);
-	g_assert_cmpstr(input_harness_info_field(dialog, "artist"), ==, "Trio");
-	g_assert_cmpstr(input_harness_info_field(dialog, "title"), ==, "Rain");
-	g_assert_cmpstr(input_harness_info_field(dialog, "album"), ==, "Weather");
-	g_assert_cmpstr(input_harness_info_field(dialog, "track"), ==, "3");
-	g_assert_cmpstr(input_harness_info_field(dialog, "year"), ==,
-			"2025-04-12");
-	g_assert_cmpstr(input_harness_info_field(dialog, "genre"), ==, "Jazz");
-	g_assert_cmpstr(input_harness_info_field(dialog, "comment"), ==, "Live");
+	assert_tagged(dialog);
 	g_assert_cmpstr(input_harness_info_field(dialog, "duration"), ==, "0:03");
 	assert_bitrate_known(dialog);
 	g_assert_cmpstr(input_harness_info_field(dialog, "rate"), ==, "48000 Hz");
@@ -95,6 +113,161 @@ static void test_flac(void)
 	input_harness_close();
 }
 
+static void test_aac(void)
+{
+	g_autoptr(AudioFixtureContext) ctx =
+		audio_fixture_context_new("ffaudio-file-info-aac");
+	GError *error = NULL;
+
+	audio_fixture_begin_case(ctx, "aac");
+	g_autofree gchar *tagged = make_aac(
+		ctx, "tagged.m4a", "-c:a aac -f ipod", TRUE, &error);
+	g_assert_no_error(error);
+	g_autofree gchar *plain = make_aac(
+		ctx, "plain.m4a", "-c:a aac -f ipod", FALSE, &error);
+	g_assert_no_error(error);
+	AudioFixturePcm stereo = audio_fixture_tone_clip(48000, 3 * 48000, 2,
+							 440.0);
+	g_autofree gchar *alac = audio_fixture_encode_custom(
+		ctx, &stereo, "lossless.m4a", "alac", "-c:a alac -f ipod",
+		ffaudio_fixture_flac_tags, &error);
+	g_assert_no_error(error);
+	g_autofree gchar *adts = audio_fixture_encode_custom(
+		ctx, &stereo, "plain.aac", "aac", "-ac 1 -c:a aac -f adts",
+		NULL, &error);
+	g_assert_no_error(error);
+	InputCapture audio;
+
+	input_harness_open(FFAUDIO_MODULE, &audio);
+	GtkWidget *dialog = input_harness_file_info(tagged);
+
+	g_assert_true(input_harness_info_readonly(dialog));
+	assert_tagged(dialog);
+	g_assert_cmpstr(input_harness_info_field(dialog, "duration"), ==, "0:03");
+	assert_bitrate_known(dialog);
+	g_assert_cmpstr(input_harness_info_field(dialog, "rate"), ==, "48000 Hz");
+	g_assert_cmpstr(input_harness_info_field(dialog, "channels"), ==, "Mono");
+	input_harness_close_file_info(dialog);
+
+	dialog = input_harness_file_info(plain);
+	g_assert_true(input_harness_info_readonly(dialog));
+	assert_untagged(dialog);
+	g_assert_cmpstr(input_harness_info_field(dialog, "duration"), ==, "0:03");
+	g_assert_cmpstr(input_harness_info_field(dialog, "channels"), ==, "Mono");
+	input_harness_close_file_info(dialog);
+
+	dialog = input_harness_file_info(alac);
+	g_assert_true(input_harness_info_readonly(dialog));
+	assert_tagged(dialog);
+	g_assert_cmpstr(input_harness_info_field(dialog, "duration"), ==, "0:03");
+	assert_bitrate_known(dialog);
+	g_assert_cmpstr(input_harness_info_field(dialog, "channels"), ==, "Stereo");
+	input_harness_close_file_info(dialog);
+
+	dialog = input_harness_file_info(adts);
+	g_assert_true(input_harness_info_readonly(dialog));
+	assert_untagged(dialog);
+	g_assert_cmpstr(input_harness_info_field(dialog, "duration"), ==, "N/A");
+	g_assert_cmpstr(input_harness_info_field(dialog, "bitrate"), ==, "N/A");
+	g_assert_cmpstr(input_harness_info_field(dialog, "rate"), ==, "48000 Hz");
+	g_assert_cmpstr(input_harness_info_field(dialog, "channels"), ==, "Mono");
+	input_harness_close_file_info(dialog);
+	input_harness_close();
+}
+
+static GtkWidget *find_info_dialog(void)
+{
+	GList *windows = gtk_window_list_toplevels();
+	GtkWidget *dialog = NULL;
+
+	for (GList *node = windows; node; node = node->next)
+		if (g_strcmp0(gtk_widget_get_name(GTK_WIDGET(node->data)),
+			      "file-info") == 0)
+		{
+			dialog = GTK_WIDGET(node->data);
+			break;
+		}
+	g_list_free(windows);
+	return dialog;
+}
+
+static gsize find_box(const char *data, gsize length, const char *type)
+{
+	for (gsize i = 4; i + 4 <= length; i++)
+		if (!memcmp(data + i, type, 4))
+			return i;
+	g_assert_not_reached();
+	return 0;
+}
+
+static void put_be32(guint8 *p, guint32 value)
+{
+	p[0] = value >> 24;
+	p[1] = (value >> 16) & 0xff;
+	p[2] = (value >> 8) & 0xff;
+	p[3] = value & 0xff;
+}
+
+static void test_malformed(void)
+{
+	g_autoptr(AudioFixtureContext) ctx =
+		audio_fixture_context_new("ffaudio-file-info-malformed");
+	GError *error = NULL;
+	CodecFileInfo bogus = {
+		.duration_ms = G_MAXINT64,
+		.bitrate_bps = G_MAXINT64,
+		.sample_rate = 48000,
+		.channels = 1,
+	};
+
+	audio_fixture_begin_case(ctx, "malformed");
+	codec_file_info_box("bad.m4a", &bogus);
+	GtkWidget *dialog = find_info_dialog();
+
+	g_assert_nonnull(dialog);
+	g_assert_cmpstr(input_harness_info_field(dialog, "duration"), ==, "N/A");
+	g_assert_cmpstr(input_harness_info_field(dialog, "bitrate"), ==, "N/A");
+	g_assert_cmpstr(input_harness_info_field(dialog, "rate"), ==, "48000 Hz");
+	input_harness_close_file_info(dialog);
+	bogus.duration_ms = G_MAXINT + 1LL;
+	bogus.bitrate_bps = G_MAXINT + 1LL;
+	codec_file_info_box("bad.m4a", &bogus);
+	dialog = find_info_dialog();
+	g_assert_cmpstr(input_harness_info_field(dialog, "duration"), ==, "N/A");
+	g_assert_cmpstr(input_harness_info_field(dialog, "bitrate"), ==, "N/A");
+	input_harness_close_file_info(dialog);
+
+	g_autofree gchar *clean = make_aac(
+		ctx, "clean.m4a", "-c:a aac -f ipod", TRUE, &error);
+	g_assert_no_error(error);
+	g_autofree gchar *data = NULL;
+	gsize length = 0;
+
+	gboolean read = g_file_get_contents(clean, &data, &length, &error);
+
+	g_assert_true(read);
+	g_assert_no_error(error);
+	gsize mdhd = find_box(data, length, "mdhd");
+
+	put_be32((guint8 *)data + mdhd + 16, 0x7fffffff);
+	put_be32((guint8 *)data + mdhd + 20, 1);
+	g_autofree gchar *path = g_build_filename(
+		audio_fixture_case_dir(ctx), "huge-bitrate.m4a", NULL);
+
+	gboolean written = g_file_set_contents(path, data, length, &error);
+
+	g_assert_true(written);
+	g_assert_no_error(error);
+	InputCapture audio;
+
+	input_harness_open(FFAUDIO_MODULE, &audio);
+	dialog = input_harness_file_info(path);
+	g_assert_cmpstr(input_harness_info_field(dialog, "duration"), ==, "N/A");
+	g_assert_cmpstr(input_harness_info_field(dialog, "bitrate"), ==, "N/A");
+	input_harness_close_file_info(dialog);
+	input_harness_close();
+}
+
 int main(int argc, char **argv)
 {
 	setlocale(LC_ALL, "C");
@@ -103,5 +276,7 @@ int main(int argc, char **argv)
 	gtk_init();
 	g_test_init(&argc, &argv, G_TEST_OPTION_ISOLATE_DIRS, NULL);
 	g_test_add_func("/ffaudio-file-info/flac", test_flac);
+	g_test_add_func("/ffaudio-file-info/aac", test_aac);
+	g_test_add_func("/ffaudio-file-info/malformed", test_malformed);
 	return g_test_run();
 }
