@@ -18,9 +18,12 @@
  * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
 #include "cvr_draw.h"
+#include "cvr_cache.h"
 #include "cvr_controls.h"
+#include "cvr_dirty.h"
 #include "cvr_frame.h"
-#include "cvr_paths.h"
+#include "cvr_resize.h"
+#include "cvr_scale.h"
 #include "cvr_thumb.h"
 #include "cvr_title.h"
 
@@ -162,13 +165,34 @@ static void paint_pixbuf_rect(cairo_t *cr, GdkPixbuf *pix, gdouble x, gdouble y,
 	cairo_fill(cr);
 }
 
+void cvr_cover_physical_size(CvrState *st, gint width, gint height,
+			     gdouble phys_scale, gint *pw, gint *ph)
+{
+	CvrLayout l;
+	gint sw, sh, dw, dh, dx, dy;
+
+	*pw = 0;
+	*ph = 0;
+	if (!st || !st->cover_pixbuf)
+		return;
+	cvr_layout_compute(st, width, height, &l);
+	sw = gdk_pixbuf_get_width(st->cover_pixbuf);
+	sh = gdk_pixbuf_get_height(st->cover_pixbuf);
+	cvr_cover_dest_rect(&l, sw, sh, st->cfg.preserve_ratio, &dx, &dy, &dw, &dh);
+	*pw = MAX(1, (gint) (dw * phys_scale + 0.5));
+	*ph = MAX(1, (gint) (dh * phys_scale + 0.5));
+}
+
 static void paint_cover(CvrState *st, cairo_t *cr, const CvrLayout *l,
 			const GdkRGBA *panel, const GdkRGBA *fg,
 			gdouble phys_scale)
 {
 	gint x = l->cover_x, y = l->cover_y, w = l->cover_w, h = l->cover_h;
 	gint sw, sh, dw, dh, dx, dy;
+	GdkPixbuf *src = st->scaled_cover;
 
+	if (!cvr_clip_intersects(cr, x, y, w, h))
+		return;
 	gdk_cairo_set_source_rgba(cr, panel);
 	cairo_rectangle(cr, x, y, w, h);
 	cairo_fill(cr);
@@ -180,28 +204,15 @@ static void paint_cover(CvrState *st, cairo_t *cr, const CvrLayout *l,
 	}
 	sw = gdk_pixbuf_get_width(st->cover_pixbuf);
 	sh = gdk_pixbuf_get_height(st->cover_pixbuf);
-	if (st->cfg.preserve_ratio)
-	{
-		gdouble sx = (gdouble) (w - 8) / sw;
-		gdouble sy = (gdouble) (h - 8) / sh;
-		gdouble scale = sx < sy ? sx : sy;
-
-		dw = MAX(1, (gint) (sw * scale));
-		dh = MAX(1, (gint) (sh * scale));
-		dx = x + (w - dw) / 2;
-		dy = y + (h - dh) / 2;
-	}
-	else
-	{
-		dw = w;
-		dh = h;
-		dx = x;
-		dy = y;
-	}
+	cvr_cover_dest_rect(l, sw, sh, st->cfg.preserve_ratio, &dx, &dy, &dw, &dh);
 	gint pw = MAX(1, (gint) (dw * phys_scale + 0.5));
 	gint ph = MAX(1, (gint) (dh * phys_scale + 0.5));
 
-	if (!st->scaled_cover || st->scaled_w != pw || st->scaled_h != ph ||
+	if (cvr_resize_is_active(st) &&
+	    (!src || st->scaled_w != pw || st->scaled_h != ph ||
+	     st->scaled_ratio != st->cfg.preserve_ratio))
+		src = cvr_resize_intermediate_pixbuf(st, pw, ph);
+	else if (!src || st->scaled_w != pw || st->scaled_h != ph ||
 	    st->scaled_ratio != st->cfg.preserve_ratio)
 	{
 		g_clear_object(&st->scaled_cover);
@@ -210,13 +221,14 @@ static void paint_cover(CvrState *st, cairo_t *cr, const CvrLayout *l,
 		st->scaled_w = pw;
 		st->scaled_h = ph;
 		st->scaled_ratio = st->cfg.preserve_ratio;
+		src = st->scaled_cover;
 	}
-	if (st->scaled_cover)
+	if (src)
 	{
 		cairo_save(cr);
 		cairo_rectangle(cr, x, y, w, h);
 		cairo_clip(cr);
-		paint_pixbuf_rect(cr, st->scaled_cover, dx, dy, dw, dh);
+		paint_pixbuf_rect(cr, src, dx, dy, dw, dh);
 		cairo_restore(cr);
 	}
 }
@@ -225,58 +237,50 @@ static gint paint_lyrics(CvrState *st, cairo_t *cr, const CvrLayout *l,
 			 const GdkRGBA *panel, const GdkRGBA *fg,
 			 const GdkRGBA *hi)
 {
-	gint visible, i, line_h = 18;
+	gint visible, i, line_h;
 	guint n = st->lrc && st->lrc->lines ? st->lrc->lines->len : 0;
-	PangoLayout *probe;
-	PangoFontDescription *desc;
 
+	if (!l->lyrics_w)
+		return 0;
+	line_h = cvr_lyric_line_height(st->cfg.font);
+	visible = cvr_lyric_visible_rows(l, line_h);
+	if (st->lyrics_scroll < 0)
+		st->lyrics_scroll = 0;
+	if (st->lyrics_scroll > (gint) n - 1)
+		st->lyrics_scroll = n > 0 ? (gint) n - 1 : 0;
+	if (!cvr_clip_intersects(cr, l->lyrics_x, l->body_y, l->lyrics_w, l->body_h))
+		return visible;
 	gdk_cairo_set_source_rgba(cr, panel);
 	cairo_rectangle(cr, l->lyrics_x, l->body_y, l->lyrics_w, l->body_h);
 	cairo_fill(cr);
-	if (!l->lyrics_w)
-		return 0;
-	probe = pango_cairo_create_layout(cr);
-	desc = pango_font_description_from_string(st->cfg.font && *st->cfg.font ?
-						  st->cfg.font : "Sans 10");
-	pango_layout_set_font_description(probe, desc);
-	pango_font_description_free(desc);
-	pango_layout_set_text(probe, "Ag", -1);
-	pango_layout_get_pixel_size(probe, NULL, &line_h);
-	g_object_unref(probe);
-	line_h += 3;
-	visible = (l->body_h - 8) / (line_h > 0 ? line_h : 18);
-	if (visible < 1)
-		visible = 1;
 	if (!n)
 	{
 		cvr_title_draw_text(cr, st->cfg.font, "No lyrics", l->lyrics_x + 6,
 			  l->body_y + 6, l->lyrics_w - 12, fg);
 		return visible;
 	}
-	if (st->lyrics_scroll < 0)
-		st->lyrics_scroll = 0;
-	if (st->lyrics_scroll > (gint) n - 1)
-		st->lyrics_scroll = n > 0 ? (gint) n - 1 : 0;
 	for (i = 0; i < visible; i++)
 	{
 		gint index = st->lyrics_scroll + i;
 		CvrLrcLine *line;
-		gint y = l->body_y + 4 + i * line_h;
+		GdkRectangle row;
 		const GdkRGBA *color;
 
 		if (index >= (gint) n)
 			break;
+		cvr_lyric_row_rect(l, (gint) n, st->lyrics_scroll, index, line_h, &row);
+		if (!cvr_clip_intersects(cr, row.x, row.y, row.width, row.height))
+			continue;
 		line = g_ptr_array_index(st->lrc->lines, index);
 		color = index == st->active_line ? hi : fg;
 		if (index == st->active_line)
 		{
 			gdk_cairo_set_source_rgba(cr, panel);
-			cairo_rectangle(cr, l->lyrics_x + 2, y - 1,
-					l->lyrics_w - 4, line_h);
+			cairo_rectangle(cr, row.x, row.y, row.width, row.height);
 			cairo_fill(cr);
 		}
-		cvr_title_draw_text(cr, st->cfg.font, line->text, l->lyrics_x + 6, y,
-			  l->lyrics_w - 12, (GdkRGBA *) color);
+		cvr_title_draw_text(cr, st->cfg.font, line->text, row.x + 4,
+			  row.y + 1, row.width - 8, (GdkRGBA *) color);
 	}
 	return visible;
 }
@@ -308,7 +312,8 @@ static void paint_index(CvrState *st, cairo_t *cr, const CvrLayout *l,
 {
 	guint i;
 
-	if (!l->index_h)
+	if (!l->index_h || !cvr_clip_intersects(cr, l->cover_x, l->index_y,
+					    l->cover_w + l->lyrics_w, l->index_h))
 		return;
 	gdk_cairo_set_source_rgba(cr, panel);
 	cairo_rectangle(cr, l->cover_x, l->index_y,
@@ -319,26 +324,19 @@ static void paint_index(CvrState *st, cairo_t *cr, const CvrLayout *l,
 		const GdkRectangle *r = &l->index_rects[i];
 		guint index = l->index_start + i;
 		gchar *path = g_ptr_array_index(st->covers->paths, index);
-		GdkPixbuf *pix = cvr_pixbuf_from_file(path);
+		gint tw = MAX(1, (gint) ((r->width - 4) * phys_scale));
+		gint th = MAX(1, (gint) ((r->height - 4) * phys_scale));
+		GdkPixbuf *small;
 
+		if (!cvr_clip_intersects(cr, r->x, r->y, r->width, r->height))
+			continue;
+		small = cvr_cache_thumb(st, path, tw, th);
 		gdk_cairo_set_source_rgba(cr, fg);
 		cairo_rectangle(cr, r->x, r->y, r->width, r->height);
 		cairo_set_line_width(cr, index == st->cover_index ? 2.0 : 0.8);
 		cairo_stroke(cr);
-		if (pix)
-		{
-			GdkPixbuf *small = gdk_pixbuf_scale_simple(
-				pix, MAX(1, (gint) ((r->width - 4) * phys_scale)),
-				MAX(1, (gint) ((r->height - 4) * phys_scale)),
-				GDK_INTERP_BILINEAR);
-			if (small)
-			{
-				paint_pixbuf_rect(cr, small, r->x + 2, r->y + 2,
-						  r->width - 4, r->height - 4);
-				g_object_unref(small);
-			}
-			g_object_unref(pix);
-		}
+		if (small)
+			paint_pixbuf_rect(cr, small, r->x + 2, r->y + 2, r->width - 4, r->height - 4);
 	}
 }
 
@@ -350,12 +348,14 @@ void cvr_draw_paint_chrome(CvrState *st, cairo_t *cr, gint width, gint height)
 
 	cvr_layout_compute(st, width, height, &l);
 	cvr_draw_theme(st, &skinned, &bg, &panel, &fg, &hi);
-	paint_background(cr, &bg);
-	if (skinned)
+	if (!cvr_chrome_clip_intersects(cr, &l, width, height, skinned))
+		return;
+	if (!skinned)
 	{
-		cvr_frame_paint(cr, width, height);
-		cvr_controls_paint(st, cr, width, height, &l);
+		paint_background(cr, &bg);
+		return;
 	}
+	cvr_cache_chrome_paint(st, cr, width, height, &l, &bg);
 }
 
 void cvr_draw_paint_interior(CvrState *st, cairo_t *cr, gint width,
@@ -370,7 +370,8 @@ void cvr_draw_paint_interior(CvrState *st, cairo_t *cr, gint width,
 	cvr_layout_compute(st, width, height, &l);
 	cvr_draw_theme(st, &skinned, &bg, &panel, &fg, &hi);
 	title = cvr_window_title_text(st);
-	if (l.title_h)
+	if (l.title_h && cvr_clip_intersects(cr, l.frame_left, l.frame_top,
+					     width - l.frame_left - l.frame_right, l.title_h))
 	{
 		if (skinned)
 			cvr_title_paint(st, cr, &l, width, title, &fg);
@@ -386,33 +387,18 @@ void cvr_draw_paint_interior(CvrState *st, cairo_t *cr, gint width,
 				  width - l.frame_left - l.frame_right - 30,
 				  &fg);
 		}
-		if (st->cfg.lyrics_enabled)
+		if (st->cfg.lyrics_enabled && cvr_clip_intersects(cr, l.lyrics_icon.x,
+								  l.lyrics_icon.y, 16, 16))
 		{
-			GdkPixbuf *icon = NULL;
-			gchar *path = cvr_asset_path(st->lyrics_visible ?
-						    "lyrics_yes.png" :
-						    "lyrics_no.png");
-			icon = cvr_pixbuf_from_file(path);
-			g_free(path);
+			GdkPixbuf *icon = cvr_cache_lyrics_icon(st, st->lyrics_visible, phys_scale);
+
 			if (icon)
-			{
-				gint isz = MAX(1, (gint) (16 * phys_scale + 0.5));
-				GdkPixbuf *small = gdk_pixbuf_scale_simple(
-					icon, isz, isz, GDK_INTERP_BILINEAR);
-				if (small)
-				{
-					paint_pixbuf_rect(cr, small, l.lyrics_icon.x,
-							  l.lyrics_icon.y, 16, 16);
-					g_object_unref(small);
-				}
-				g_object_unref(icon);
-			}
+				paint_pixbuf_rect(cr, icon, l.lyrics_icon.x, l.lyrics_icon.y, 16, 16);
 		}
 	}
 	g_free(title);
 	paint_cover(st, cr, &l, &panel, &fg, phys_scale);
-	if (l.lyrics_w)
-		lyrics_lines = paint_lyrics(st, cr, &l, &panel, &fg, &hi);
+	lyrics_lines = paint_lyrics(st, cr, &l, &panel, &fg, &hi);
 	cvr_thumb_paint(st, cr, &l, width, lyrics_lines, skinned);
 	paint_index(st, cr, &l, &panel, &fg, phys_scale);
 	paint_buttons(st, cr, &l, skinned, &panel, &fg);
@@ -420,8 +406,7 @@ void cvr_draw_paint_interior(CvrState *st, cairo_t *cr, gint width,
 
 void cvr_draw_paint(CvrState *st, cairo_t *cr, gint width, gint height)
 {
-	cvr_draw_paint_chrome(st, cr, width, height);
-	cvr_draw_paint_interior(st, cr, width, height, 1.0);
+	cvr_paint_backing(st, cr, width, height, 1.0, 1.0);
 }
 
 CvrHit cvr_draw_hit(CvrState *st, gdouble x, gdouble y, gint width,

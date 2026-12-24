@@ -103,20 +103,6 @@ static void manager_rebuild(ManagerUi *ui)
 	}
 }
 
-static void refresh_state_covers(CvrState *st)
-{
-	cvr_cover_list_free(st->covers);
-	st->covers = cvr_covers_find(st->info, st->current_file,
-				     st->cfg.cover_directory,
-				     st->cfg.cover_keywords);
-	if (st->covers->paths->len == 0)
-		st->cover_index = 0;
-	else if (st->cover_index >= st->covers->paths->len)
-		st->cover_index = 0;
-	st->slide_elapsed_ms = 0;
-	cvr_window_reload_cover(st);
-}
-
 static void selection_changed(GtkListBox *list, GtkListBoxRow *row,
 			      gpointer data)
 {
@@ -167,7 +153,7 @@ static void add_finish(GObject *source, GAsyncResult *result, gpointer data)
 			{
 				manager_status(ui, "Cover added");
 				g_free(dest);
-				refresh_state_covers(ui->st);
+				cvr_window_refresh_covers(ui->st);
 				manager_rebuild(ui);
 			}
 			else
@@ -218,7 +204,7 @@ static void delete_cb(GtkButton *button, gpointer data)
 	if (cvr_cover_remove(ui->selected_path, &error))
 	{
 		manager_status(ui, "Cover deleted");
-		refresh_state_covers(ui->st);
+		cvr_window_refresh_covers(ui->st);
 		manager_rebuild(ui);
 	}
 	else

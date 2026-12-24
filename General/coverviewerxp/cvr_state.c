@@ -18,11 +18,13 @@
  * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
 #include "cvr_ui.h"
+#include "cvr_cache.h"
 #include "cvr_draw.h"
 #include "cvr_frame.h"
 #include "cvr_scale.h"
 #include "cvr_title.h"
 #include "cvr_paths.h"
+#include "cvr_resize.h"
 
 #include <string.h>
 
@@ -40,6 +42,7 @@ CvrState *cvr_state_new(void)
 
 	st->session = -1;
 	st->active_line = -1;
+	st->redraw_full_pending = TRUE;
 	cvr_config_load(&st->cfg);
 	return st;
 }
@@ -48,11 +51,18 @@ void cvr_state_free(CvrState *st)
 {
 	if (!st)
 		return;
+	g_clear_pointer(&st->paint_backing, cairo_surface_destroy);
+	cvr_resize_cancel(st);
+	cvr_resize_clear_cache(st);
 	g_free(st->current_file);
 	cvr_track_info_free(st->info);
 	cvr_cover_list_free(st->covers);
 	g_clear_object(&st->cover_pixbuf);
 	g_clear_object(&st->scaled_cover);
+	cvr_thumb_cache_invalidate(st);
+	cvr_lyrics_icon_cache_clear(st);
+	cvr_chrome_cache_clear(st);
+	cvr_frame_tiles_clear(st);
 	g_free(st->lyrics_path);
 	cvr_lrc_free(st->lrc);
 	cvr_config_clear(&st->cfg);
@@ -111,8 +121,26 @@ gchar *cvr_window_title_text(const CvrState *st)
 
 void cvr_window_redraw(CvrState *st)
 {
-	if (st && st->area)
+	if (!st)
+		return;
+	st->redraw_full_pending = TRUE;
+	st->redraw_area_pending = FALSE;
+	if (st->area)
 		gtk_widget_queue_draw(st->area);
+}
+
+void cvr_window_redraw_area(CvrState *st, gint x, gint y, gint w, gint h)
+{
+	GdkRectangle r = { x, y, w, h };
+
+	if (!st || !st->area || w <= 0 || h <= 0)
+		return;
+	if (st->redraw_full_pending || !st->redraw_area_pending)
+		st->redraw_area = r;
+	else
+		gdk_rectangle_union(&st->redraw_area, &r, &st->redraw_area);
+	st->redraw_area_pending = TRUE;
+	gtk_widget_queue_draw(st->area);
 }
 
 gint cvr_window_skin_scale(CvrState *st)
@@ -140,26 +168,36 @@ void cvr_window_apply_skin_size(CvrState *st, gint skin_w, gint skin_h)
 	if (!st->window)
 		return;
 	if (skinned)
-	{
+		util_set_default_window_size(GTK_WINDOW(st->window),
+					     skin_w * s, skin_h * s);
+	else
+		gtk_window_set_default_size(GTK_WINDOW(st->window), skin_w,
+					    skin_h);
+	cvr_window_redraw(st);
+}
+
+void cvr_window_apply_min_size(CvrState *st)
+{
+	gint s;
+	gboolean skinned;
+
+	if (!st || !st->area)
+		return;
+	s = cvr_window_skin_scale(st);
+	skinned = st->cfg.skinned && skin != NULL;
+	if (skinned)
 		gtk_widget_set_size_request(st->area,
 					    util_to_logical(CVR_MIN_WIDTH * s),
 					    util_to_logical(CVR_MIN_HEIGHT * s));
-		util_set_default_window_size(GTK_WINDOW(st->window),
-					     skin_w * s, skin_h * s);
-	}
 	else
-	{
 		gtk_widget_set_size_request(st->area, CVR_MIN_WIDTH,
 					    CVR_MIN_HEIGHT);
-		gtk_window_set_default_size(GTK_WINDOW(st->window), skin_w,
-					    skin_h);
-	}
-	cvr_window_redraw(st);
 }
 
 void cvr_window_apply_default_size(CvrState *st)
 {
 	st->last_skin_scale = cvr_window_skin_scale(st);
+	cvr_window_apply_min_size(st);
 	cvr_window_apply_skin_size(st, st->cfg.window_width,
 				   st->cfg.window_height);
 }
@@ -199,6 +237,7 @@ void cvr_window_reload_cover(CvrState *st)
 
 	g_clear_object(&st->scaled_cover);
 	g_clear_object(&st->cover_pixbuf);
+	cvr_resize_clear_cache(st);
 	st->scaled_w = 0;
 	st->scaled_h = 0;
 	if (count > 0)
@@ -256,6 +295,7 @@ void cvr_window_update_track(CvrState *st, const gchar *file,
 	cvr_cover_list_free(st->covers);
 	st->covers = cvr_covers_find(st->info, file, st->cfg.cover_directory,
 				     st->cfg.cover_keywords);
+	cvr_thumb_cache_invalidate(st);
 	st->cover_index = 0;
 	st->slide_elapsed_ms = 0;
 	cvr_title_reset(st);
@@ -263,10 +303,19 @@ void cvr_window_update_track(CvrState *st, const gchar *file,
 	cvr_window_reload_lyrics(st);
 }
 
+void cvr_window_refresh_covers(CvrState *st)
+{
+	cvr_cover_list_free(st->covers);
+	st->covers = cvr_covers_find(st->info, st->current_file, st->cfg.cover_directory, st->cfg.cover_keywords);
+	if (st->covers->paths->len == 0 || st->cover_index >= st->covers->paths->len)
+		st->cover_index = 0;
+	st->slide_elapsed_ms = 0;
+	cvr_thumb_cache_invalidate(st);
+	cvr_window_reload_cover(st);
+}
+
 void cvr_window_apply_config(CvrState *st)
 {
-	guint count;
-
 	cvr_ensure_dir(st->cfg.cover_directory);
 	{
 		gchar *lyrics_dir = cvr_lyrics_directory();
@@ -281,15 +330,7 @@ void cvr_window_apply_config(CvrState *st)
 		else
 			gtk_window_unfullscreen(GTK_WINDOW(st->window));
 	}
-	cvr_cover_list_free(st->covers);
-	st->covers = cvr_covers_find(st->info, st->current_file,
-				     st->cfg.cover_directory,
-				     st->cfg.cover_keywords);
-	count = st->covers->paths->len;
-	if (count > 0 && st->cover_index >= count)
-		st->cover_index = 0;
-	st->slide_elapsed_ms = 0;
-	cvr_window_reload_cover(st);
+	cvr_window_refresh_covers(st);
 	cvr_window_reload_lyrics(st);
 	cvr_window_save_config(st);
 }

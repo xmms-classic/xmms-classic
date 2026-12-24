@@ -17,6 +17,7 @@
  * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
 #include "cvr_thumb.h"
+#include "cvr_dirty.h"
 
 #include "xmms/skin.h"
 
@@ -52,6 +53,8 @@ void cvr_thumb_paint(CvrState *st, cairo_t *cr, const CvrLayout *l,
 	if (!cvr_thumb_visible(l, skinned))
 		return;
 	y = cvr_thumb_y(st, l, visible);
+	if (!cvr_clip_intersects(cr, width - 15, y, CVR_THUMB_W, CVR_THUMB_H))
+		return;
 	skin_draw_pixmap(cr, SKIN_PLEDIT, 52, 53, width - 15, y,
 			 CVR_THUMB_W, CVR_THUMB_H);
 }

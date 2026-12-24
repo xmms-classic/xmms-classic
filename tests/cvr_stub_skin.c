@@ -23,12 +23,17 @@ void cvr_stub_skin_set(gboolean present)
 	skin = present ? &stub_skin : NULL;
 }
 
-void cvr_stub_skin_reset(void)
+void cvr_stub_skin_clear_draws(void)
 {
 	if (!stub_draws)
 		stub_draws = g_array_new(FALSE, TRUE, sizeof(CvrStubDraw));
 	g_array_set_size(stub_draws, 0);
 	memset(stub_color_counts, 0, sizeof stub_color_counts);
+}
+
+void cvr_stub_skin_reset(void)
+{
+	cvr_stub_skin_clear_draws();
 	stub_skin_id++;
 }
 
@@ -92,7 +97,7 @@ void cvr_stub_set_title(const gchar *title)
 	stub_title = g_strdup(title);
 }
 
-gchar *cvr_window_title_text(const CvrState *st)
+gchar *__wrap_cvr_window_title_text(const CvrState *st)
 {
 	(void) st;
 	return g_strdup(stub_title ? stub_title : "Stub Title");

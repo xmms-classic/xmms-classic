@@ -3,6 +3,8 @@
 
 #include <gtk/gtk.h>
 
+#include "xmms/skin.h"
+
 #include "cvr_config.h"
 #include "cvr_covers.h"
 #include "cvr_lrc.h"
@@ -31,6 +33,28 @@ typedef struct
 	gint scaled_w;
 	gint scaled_h;
 	gboolean scaled_ratio;
+	GHashTable *thumb_cache;
+	GdkPixbuf *lyrics_icon_yes;
+	GdkPixbuf *lyrics_icon_no;
+	gint lyrics_icon_px;
+	cairo_surface_t *frame_tiles[8];
+	Skin *frame_tiles_skin;
+	gint frame_tiles_skin_id;
+	gint frame_tiles_skin_scale;
+	cairo_surface_t *chrome_cache;
+	gint chrome_cache_w;
+	gint chrome_cache_h;
+	Skin *chrome_cache_skin;
+	gint chrome_cache_skin_id;
+	gint chrome_cache_skin_scale;
+	gint chrome_cache_title_h;
+	gint chrome_cache_index_h;
+	gboolean chrome_cache_controls;
+	gboolean chrome_cache_show_title;
+	gboolean chrome_cache_show_index;
+	gboolean chrome_cache_show_buttons;
+	gboolean chrome_cache_shuffle;
+	gboolean chrome_cache_repeat;
 	gboolean lyrics_visible;
 	gchar *lyrics_path;
 	CvrLrc *lrc;
@@ -48,6 +72,22 @@ typedef struct
 	gint resize_start_h;
 	gdouble resize_start_x;
 	gdouble resize_start_y;
+	guint resize_source_id;
+	guint settle_source_id;
+	gdouble resize_pending_x;
+	gdouble resize_pending_y;
+	gboolean resize_pending_valid;
+	GdkPixbuf *prereduced_cover;
+	GdkPixbuf *prereduced_origin;
+	gint last_alloc_w;
+	gint last_alloc_h;
+	gboolean redraw_full_pending;
+	gboolean redraw_area_pending;
+	GdkRectangle redraw_area;
+	cairo_surface_t *paint_backing;
+	gint paint_backing_w;
+	gint paint_backing_h;
+	gboolean paint_backing_valid;
 	gboolean closing;
 	gint last_skin_id;
 	gint last_skin_scale;
@@ -66,9 +106,12 @@ void cvr_window_destroy(CvrState *st);
 void cvr_window_update_track(CvrState *st, const gchar *file,
 			     const gchar *title);
 void cvr_window_reload_cover(CvrState *st);
+void cvr_window_refresh_covers(CvrState *st);
 void cvr_window_reload_lyrics(CvrState *st);
 void cvr_window_apply_config(CvrState *st);
 void cvr_window_redraw(CvrState *st);
+void cvr_window_redraw_area(CvrState *st, gint x, gint y, gint w, gint h);
+gboolean cvr_window_tick(gpointer data);
 void cvr_window_toggle_fullscreen(CvrState *st);
 void cvr_window_set_cover(CvrState *st, guint index);
 void cvr_window_next_cover(CvrState *st, gint delta);
@@ -78,6 +121,7 @@ void cvr_window_save_config(CvrState *st);
 gint cvr_window_skin_scale(CvrState *st);
 gdouble cvr_window_lscale(CvrState *st);
 void cvr_window_apply_skin_size(CvrState *st, gint skin_w, gint skin_h);
+void cvr_window_apply_min_size(CvrState *st);
 void cvr_window_apply_default_size(CvrState *st);
 void cvr_window_capture_default_size(CvrState *st);
 void cvr_transport_prev(CvrState *st);
