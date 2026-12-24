@@ -266,7 +266,6 @@ static void test_controls_draw_sequence(void)
 
 	st->cfg.show_buttons = TRUE;
 	cvr_draw_paint(st, cr, W, H);
-	/* The five control-bar draws come last in this configuration. */
 	i = cvr_stub_draw_count() - 5;
 	expect_draw(&i, SKIN_CBUTTONS, 0, 0, 11, H - 31, 114, 18);
 	expect_draw(&i, SKIN_MAIN, 164, 88, W - 93, H - 30, 74, 19);
@@ -334,11 +333,10 @@ static void test_controls_hits(void)
 	hit = cvr_draw_hit(st, W - 19, H - 10, W, H);
 	g_assert_cmpint(hit.kind, ==, CVR_HIT_NONE);
 
-	/* Skinned-gated: the same points hit nothing without buttons. */
+	/* Skinned-gated: no hits without buttons, or without a skin. */
 	st->cfg.show_buttons = FALSE;
 	hit = cvr_draw_hit(st, l.eject.x + 5, l.eject.y + 5, W, H);
 	g_assert_cmpint(hit.kind, ==, CVR_HIT_NONE);
-	/* ...or without a skin. */
 	st->cfg.show_buttons = TRUE;
 	st->cfg.skinned = FALSE;
 	cvr_stub_skin_set(FALSE);
