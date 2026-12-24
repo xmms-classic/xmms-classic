@@ -143,6 +143,7 @@ if not get_option('coverviewerxp').disabled()
       'coverviewerxp/cvr_covers.h',
       'coverviewerxp/cvr_cover_ops.c',
       'coverviewerxp/cvr_draw.c',
+      'coverviewerxp/cvr_title.c',
       'coverviewerxp/cvr_draw.h',
       'coverviewerxp/cvr_state.c',
       'coverviewerxp/cvr_window.c',

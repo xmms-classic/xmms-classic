@@ -25,6 +25,7 @@ typedef struct
 } CvrStubDraw;
 
 void cvr_stub_skin_set(gboolean present);
+void cvr_stub_set_title(const gchar *title);
 void cvr_stub_skin_reset(void);
 guint cvr_stub_draw_count(void);
 const CvrStubDraw *cvr_stub_draw(guint i);

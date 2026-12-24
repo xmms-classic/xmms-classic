@@ -19,6 +19,7 @@
  */
 #include "cvr_ui.h"
 #include "cvr_draw.h"
+#include "cvr_title.h"
 
 #include "libxmms/xmmsctrl.h"
 #include "xmms/widget.h"
@@ -231,6 +232,14 @@ static gboolean tick_cb(gpointer data)
 			st->last_skin_id = skin_id;
 			redraw = TRUE;
 		}
+	}
+	{
+		GtkAllocation allocation;
+
+		gtk_widget_get_allocation(st->area, &allocation);
+		if (st->area && allocation.width > 0 && cvr_title_advance(st,
+							      allocation.width))
+			redraw = TRUE;
 	}
 	if (st->session >= 0)
 	{

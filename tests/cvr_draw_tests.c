@@ -10,11 +10,11 @@
 #include <cairo.h>
 
 #include "General/coverviewerxp/cvr_draw.h"
+#include "General/coverviewerxp/cvr_title.h"
 #include "General/coverviewerxp/cvr_ui.h"
 #include "cvr_draw_tests.h"
 #include "cvr_stub_skin.h"
 
-/* Frame band geometry from the epic spec: pledit.bmp tile chrome. */
 #define W 300
 #define H 200
 
@@ -26,6 +26,7 @@ static CvrState *draw_state_new(void)
 	st->cfg.show_buttons = FALSE;
 	st->cfg.show_index = FALSE;
 	st->cfg.skinned = TRUE;
+	cvr_stub_set_title(NULL);
 	return st;
 }
 
@@ -68,8 +69,7 @@ static void test_frame_bands_layout(void)
 	g_assert_cmpint(l.body_h, ==, H - 18 - 37);
 	g_free(st);
 
-	/* Non-skinned layout stays as before: no bands, origin at 0,0. */
-	st = draw_state_new();
+		st = draw_state_new();
 	st->cfg.skinned = FALSE;
 	cvr_layout_compute(st, W, H, &l);
 	g_assert_cmpint(l.frame_top, ==, 0);
@@ -85,8 +85,7 @@ static void test_frame_bands_layout(void)
 	g_assert_cmpint(l.buttons[0].y, ==, l.body_y + l.body_h + 3);
 	g_free(st);
 
-	/* Skin absent means non-skinned layout even when configured. */
-	st = draw_state_new();
+		st = draw_state_new();
 	cvr_stub_skin_set(FALSE);
 	cvr_layout_compute(st, W, H, &l);
 	g_assert_cmpint(l.frame_left, ==, 0);
@@ -110,14 +109,12 @@ static void test_frame_tile_sequence(void)
 	cvr_draw_paint(st, cr, W, H);
 
 	expect_draw(&i, SKIN_PLEDIT, 0, 0, 0, 0, 25, 18);
-	/* Top fill (127,0) tiled across between the corner tiles. */
-	for (x = 25; x + 25 <= inner_r; x += 25)
+		for (x = 25; x + 25 <= inner_r; x += 25)
 		expect_draw(&i, SKIN_PLEDIT, 127, 0, x, 0, 25, 18);
 	if (x < inner_r)
 		expect_draw(&i, SKIN_PLEDIT, 127, 0, x, 0, inner_r - x, 18);
 	expect_draw(&i, SKIN_PLEDIT, 153, 0, W - 25, 0, 25, 18);
-	/* Left and right edge tiles tiled down over the full band. */
-	for (y = 18; y + 29 <= inner_b; y += 29)
+		for (y = 18; y + 29 <= inner_b; y += 29)
 	{
 		expect_draw(&i, SKIN_PLEDIT, 0, 42, 0, y, 11, 29);
 		expect_draw(&i, SKIN_PLEDIT, 32, 42, inner_r, y, 19, 29);
@@ -129,14 +126,12 @@ static void test_frame_tile_sequence(void)
 			    inner_b - y);
 	}
 	expect_draw(&i, SKIN_PLEDIT, 0, 73, 0, inner_b, 11, 37);
-	/* Bottom fill (179,1) tiled across between the corner tiles. */
-	for (x = 11; x + 25 <= inner_r; x += 25)
+		for (x = 11; x + 25 <= inner_r; x += 25)
 		expect_draw(&i, SKIN_PLEDIT, 179, 1, x, inner_b, 25, 37);
 	if (x < inner_r)
 		expect_draw(&i, SKIN_PLEDIT, 179, 1, x, inner_b,
 			    inner_r - x, 37);
-	/* Bottom-right grip corner tile, painted last. */
-	expect_draw(&i, SKIN_PLEDIT, 257, 72, W - 19, H - 38, 19, 38);
+		expect_draw(&i, SKIN_PLEDIT, 257, 72, W - 19, H - 38, 19, 38);
 
 	g_assert_cmpuint(cvr_stub_draw_count(), ==, i);
 
@@ -153,16 +148,14 @@ static void test_frame_theme_skinned(void)
 	cvr_stub_skin_set(TRUE);
 	cvr_draw_theme(st, &skinned, &bg, &panel, &fg, &hi);
 	g_assert_true(skinned);
-	/* Skinned interior is opaque black: no overlay, no alpha hack. */
-	g_assert_cmpfloat(bg.red, ==, 0.0);
+		g_assert_cmpfloat(bg.red, ==, 0.0);
 	g_assert_cmpfloat(bg.green, ==, 0.0);
 	g_assert_cmpfloat(bg.blue, ==, 0.0);
 	g_assert_cmpfloat(bg.alpha, ==, 1.0);
 	g_assert_cmpfloat(panel.alpha, ==, 1.0);
 	g_assert_cmpfloat(fg.alpha, ==, 1.0);
 	g_assert_cmpfloat(hi.alpha, ==, 1.0);
-	/* Text colors come from the pledit skin colors. */
-	g_assert_true(cvr_stub_color_queries(SKIN_PLEDIT_NORMAL) > 0);
+		g_assert_true(cvr_stub_color_queries(SKIN_PLEDIT_NORMAL) > 0);
 	g_assert_true(cvr_stub_color_queries(SKIN_PLEDIT_CURRENT) > 0);
 	g_free(st);
 }
@@ -205,14 +198,142 @@ static void test_frame_hits_skinned_inset(void)
 	g_assert_cmpint(l.buttons[0].x, ==, 11 + 6);
 	hit = cvr_draw_hit(st, l.buttons[0].x + 5, l.buttons[0].y + 5, W, H);
 	g_assert_cmpint(hit.kind, ==, CVR_HIT_PREV);
-	/* Frame bands are not content hit zones. */
-	hit = cvr_draw_hit(st, 5, 5, W, H);
+		hit = cvr_draw_hit(st, 5, 5, W, H);
 	g_assert_cmpint(hit.kind, ==, CVR_HIT_NONE);
 	hit = cvr_draw_hit(st, W - 5, H - 5, W, H);
 	g_assert_cmpint(hit.kind, ==, CVR_HIT_NONE);
 	g_free(st);
 }
 
+
+static void test_title_band_geometry(void)
+{
+	CvrState *st = draw_state_new();
+	CvrLayout l;
+	gint band_h;
+
+	st->cfg.show_title = TRUE;
+	band_h = cvr_title_band_height(st->cfg.font);
+	g_assert_cmpint(band_h, >=, 22);
+	cvr_layout_compute(st, W, H, &l);
+	g_assert_cmpint(l.title_h, ==, band_h);
+	g_assert_cmpint(l.body_y, ==, 18 + band_h);
+	g_assert_cmpint(l.cover_y, ==, l.body_y);
+	g_assert_cmpint(l.cover_h, ==, H - 18 - 37 - band_h);
+	g_free(st);
+
+		st = draw_state_new();
+	cvr_layout_compute(st, W, H, &l);
+	g_assert_cmpint(l.title_h, ==, 0);
+	g_free(st);
+
+		st = draw_state_new();
+	st->cfg.skinned = FALSE;
+	st->cfg.show_title = TRUE;
+	cvr_layout_compute(st, W, H, &l);
+	g_assert_cmpint(l.title_h, ==, 22);
+	g_free(st);
+}
+
+static void test_title_lyrics_icon_in_band(void)
+{
+	CvrState *st = draw_state_new();
+	CvrLayout l;
+
+	st->cfg.show_title = TRUE;
+	st->cfg.lyrics_enabled = TRUE;
+	cvr_layout_compute(st, W, H, &l);
+	g_assert_cmpint(l.lyrics_icon.x, ==, W - 19 - 20);
+	g_assert_cmpint(l.lyrics_icon.y, >=, l.frame_top);
+	g_assert_cmpint(l.lyrics_icon.y + l.lyrics_icon.height, <=,
+			l.frame_top + l.title_h);
+	st->cfg.skinned = FALSE;
+	cvr_layout_compute(st, W, H, &l);
+	g_assert_cmpint(l.lyrics_icon.y, ==, 3);
+	g_free(st);
+}
+
+static void test_title_paint_no_tiles(void)
+{
+	CvrState *st = draw_state_new();
+	cairo_t *cr = draw_surface_new();
+	cairo_surface_t *surface;
+	guint frame_count;
+	guint *pixels;
+	gint band_h;
+
+	st->cfg.show_title = TRUE;
+	cvr_stub_skin_reset();
+	cvr_draw_paint(st, cr, W, H);
+	frame_count = cvr_stub_draw_count();
+
+		cairo_destroy(cr);
+	cvr_stub_skin_reset();
+	cr = draw_surface_new();
+	st->cfg.show_title = FALSE;
+	cvr_draw_paint(st, cr, W, H);
+	g_assert_cmpuint(cvr_stub_draw_count(), ==, frame_count);
+
+		band_h = cvr_title_band_height(st->cfg.font);
+	cairo_destroy(cr);
+	cvr_stub_skin_reset();
+	cr = draw_surface_new();
+	st->cfg.show_title = TRUE;
+	cvr_draw_paint(st, cr, W, H);
+	surface = cairo_get_target(cr);
+	cairo_surface_flush(surface);
+	pixels = (guint *) cairo_image_surface_get_data(surface);
+		g_assert_cmpuint((guint) pixels[(18 + band_h / 2) * W + 40], ==,
+			 0xFF000000u);
+	g_assert_cmpuint((guint) pixels[(18 + band_h - 1) * W + 40], !=,
+			 0xFF000000u);
+
+	cairo_destroy(cr);
+	g_free(st);
+}
+
+static void test_title_scroll_overflow(void)
+{
+	CvrState *st = draw_state_new();
+	gboolean changed;
+	gint i;
+
+	st->cfg.show_title = TRUE;
+	cvr_stub_set_title("A Very Long Song Title That Overflows The Band");
+	changed = cvr_title_advance(st, W);
+	g_assert_true(changed);
+	g_assert_cmpint(st->title_scroll, >, 0);
+	for (i = 0; i < 500; i++)
+		cvr_title_advance(st, W);
+		g_assert_cmpint(st->title_scroll, >=, 0);
+	g_assert_cmpint(st->title_scroll, <, cvr_title_cycle_width(st->cfg.font,
+								 "A Very Long Song Title That Overflows The Band"));
+
+		cvr_title_reset(st);
+	cvr_stub_set_title("Short");
+	g_assert_false(cvr_title_advance(st, W));
+	g_assert_cmpint(st->title_scroll, ==, 0);
+	g_free(st);
+}
+
+static void test_title_scroll_reset(void)
+{
+	CvrState *st = draw_state_new();
+
+	st->cfg.show_title = TRUE;
+	cvr_stub_set_title("A Very Long Song Title That Overflows The Band");
+	cvr_title_advance(st, W);
+	g_assert_cmpint(st->title_scroll, >, 0);
+	cvr_title_reset(st);
+	g_assert_cmpint(st->title_scroll, ==, 0);
+
+	st->title_scroll = 17;
+	st->cfg.skinned = FALSE;
+		g_assert_true(cvr_title_advance(st, W));
+	g_assert_cmpint(st->title_scroll, ==, 0);
+	g_assert_false(cvr_title_advance(st, W));
+	g_free(st);
+}
 
 void cvr_add_draw_tests(void)
 {
@@ -226,4 +347,14 @@ void cvr_add_draw_tests(void)
 			test_frame_theme_and_hits_nonskinned);
 	g_test_add_func("/coverviewerxp/frame-hits-skinned-inset",
 			test_frame_hits_skinned_inset);
+	g_test_add_func("/coverviewerxp/title-band-geometry",
+			test_title_band_geometry);
+	g_test_add_func("/coverviewerxp/title-lyrics-icon-in-band",
+			test_title_lyrics_icon_in_band);
+	g_test_add_func("/coverviewerxp/title-paint-no-tiles",
+			test_title_paint_no_tiles);
+	g_test_add_func("/coverviewerxp/title-scroll-overflow",
+			test_title_scroll_overflow);
+	g_test_add_func("/coverviewerxp/title-scroll-reset",
+			test_title_scroll_reset);
 }

@@ -19,6 +19,7 @@
  */
 #include "cvr_draw.h"
 #include "cvr_paths.h"
+#include "cvr_title.h"
 
 #include <string.h>
 
@@ -28,36 +29,11 @@
 #define CVR_BUTTON_H 18
 #define CVR_INDEX_CELL 40
 #define CVR_INDEX_H 40
-#define CVR_TITLE_H 22
 
-#define CVR_FRAME_TOP 18
-#define CVR_FRAME_LEFT 11
-#define CVR_FRAME_RIGHT 19
-#define CVR_FRAME_BOTTOM 37
 
-static void draw_text(cairo_t *cr, const gchar *font, const gchar *text,
-		      gint x, gint y, gint width, const GdkRGBA *color)
-{
-	PangoLayout *layout;
-	PangoFontDescription *desc;
-
-	if (!text || !*text)
-		return;
-	layout = pango_cairo_create_layout(cr);
-	desc = pango_font_description_from_string(font && *font ? font : "Sans 10");
-	pango_layout_set_font_description(layout, desc);
-	pango_font_description_free(desc);
-	pango_layout_set_text(layout, text, -1);
-	if (width > 0)
-	{
-		pango_layout_set_width(layout, width * PANGO_SCALE);
-		pango_layout_set_ellipsize(layout, PANGO_ELLIPSIZE_END);
-	}
-	gdk_cairo_set_source_rgba(cr, color);
-	cairo_move_to(cr, x, y);
-	pango_cairo_show_layout(cr, layout);
-	g_object_unref(layout);
-}
+/* Skinned title band scroll, per the original coview_draw_title. */
+#define CVR_TITLE_SCROLL_STEP 3
+#define CVR_TITLE_SEP " *** "
 
 void cvr_draw_theme(CvrState *st, gboolean *skinned, GdkRGBA *bg,
 		    GdkRGBA *panel, GdkRGBA *fg, GdkRGBA *hi)
@@ -96,7 +72,9 @@ void cvr_layout_compute(CvrState *st, gint width, gint height,
 	l->frame_left = skinned ? CVR_FRAME_LEFT : 0;
 	l->frame_right = skinned ? CVR_FRAME_RIGHT : 0;
 	l->frame_bottom = skinned ? CVR_FRAME_BOTTOM : 0;
-	l->title_h = st->cfg.show_title ? CVR_TITLE_H : 0;
+	l->title_h = st->cfg.show_title ?
+		     (skinned ? cvr_title_band_height(st->cfg.font) :
+				CVR_TITLE_H) : 0;
 	l->buttons_h = st->cfg.show_buttons ? CVR_BUTTON_H + 6 : 0;
 	l->index_h = st->cfg.show_index && count > 1 ? CVR_INDEX_H : 0;
 	l->body_y = l->frame_top + l->title_h;
@@ -125,7 +103,9 @@ void cvr_layout_compute(CvrState *st, gint width, gint height,
 	if (st->cfg.show_title && st->cfg.lyrics_enabled)
 	{
 		l->lyrics_icon.x = width - l->frame_right - 20;
-		l->lyrics_icon.y = l->frame_top + 3;
+		l->lyrics_icon.y = skinned ?
+			l->frame_top + (l->title_h - 16) / 2 :
+			l->frame_top + 3;
 		l->lyrics_icon.width = 16;
 		l->lyrics_icon.height = 16;
 	}
@@ -221,7 +201,7 @@ static void paint_cover(CvrState *st, cairo_t *cr, const CvrLayout *l,
 	cairo_fill(cr);
 	if (!st->cover_pixbuf)
 	{
-		draw_text(cr, st->cfg.font, "No cover", x + 12, y + h / 2,
+		cvr_title_draw_text(cr, st->cfg.font, "No cover", x + 12, y + h / 2,
 			  w - 24, fg);
 		return;
 	}
@@ -296,7 +276,7 @@ static void paint_lyrics(CvrState *st, cairo_t *cr, const CvrLayout *l,
 		visible = 1;
 	if (!n)
 	{
-		draw_text(cr, st->cfg.font, "No lyrics", l->lyrics_x + 6,
+		cvr_title_draw_text(cr, st->cfg.font, "No lyrics", l->lyrics_x + 6,
 			  l->body_y + 6, l->lyrics_w - 12, fg);
 		return;
 	}
@@ -322,7 +302,7 @@ static void paint_lyrics(CvrState *st, cairo_t *cr, const CvrLayout *l,
 					l->lyrics_w - 4, line_h);
 			cairo_fill(cr);
 		}
-		draw_text(cr, st->cfg.font, line->text, l->lyrics_x + 6, y,
+		cvr_title_draw_text(cr, st->cfg.font, line->text, l->lyrics_x + 6, y,
 			  l->lyrics_w - 12, (GdkRGBA *) color);
 	}
 }
@@ -351,7 +331,7 @@ static void paint_buttons(CvrState *st, cairo_t *cr, const CvrLayout *l,
 			cairo_rectangle(cr, l->buttons[i].x, l->buttons[i].y,
 					l->buttons[i].width, l->buttons[i].height);
 			cairo_fill(cr);
-			draw_text(cr, st->cfg.font, glyphs[i],
+			cvr_title_draw_text(cr, st->cfg.font, glyphs[i],
 				  l->buttons[i].x + 4,
 				  l->buttons[i].y + 1, 0, fg);
 		}
@@ -415,14 +395,20 @@ void cvr_draw_paint(CvrState *st, cairo_t *cr, gint width, gint height)
 	title = cvr_window_title_text(st);
 	if (l.title_h)
 	{
-		gdk_cairo_set_source_rgba(cr, &panel);
-		cairo_rectangle(cr, l.frame_left, l.frame_top,
-				width - l.frame_left - l.frame_right,
-				l.title_h);
-		cairo_fill(cr);
-		draw_text(cr, st->cfg.font, title, l.frame_left + 6,
-			  l.frame_top + 2,
-			  width - l.frame_left - l.frame_right - 30, &fg);
+		if (skinned)
+			cvr_title_paint(st, cr, &l, width, title, &fg);
+		else
+		{
+			gdk_cairo_set_source_rgba(cr, &panel);
+			cairo_rectangle(cr, l.frame_left, l.frame_top,
+					width - l.frame_left - l.frame_right,
+					l.title_h);
+			cairo_fill(cr);
+			cvr_title_draw_text(cr, st->cfg.font, title, l.frame_left + 6,
+				  l.frame_top + 2,
+				  width - l.frame_left - l.frame_right - 30,
+				  &fg);
+		}
 		if (st->cfg.lyrics_enabled)
 		{
 			GdkPixbuf *icon = NULL;
