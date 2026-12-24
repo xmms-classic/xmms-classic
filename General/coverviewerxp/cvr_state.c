@@ -123,6 +123,16 @@ void cvr_window_redraw(CvrState *st)
 		gtk_widget_queue_draw(st->area);
 }
 
+void cvr_window_redraw_area(CvrState *st, gint x, gint y, gint w, gint h)
+{
+	if (!st || !st->area || w <= 0 || h <= 0)
+		return;
+	/* GTK4 invalidates whole widgets; callers keep the dirty area seam. */
+	(void) x;
+	(void) y;
+	gtk_widget_queue_draw(st->area);
+}
+
 gint cvr_window_skin_scale(CvrState *st)
 {
 	if (!st || !st->cfg.skinned || !skin)
