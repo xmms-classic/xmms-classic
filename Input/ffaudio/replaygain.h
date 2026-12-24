@@ -4,14 +4,12 @@
 #include <glib.h>
 #include <libavformat/avformat.h>
 
-/* Preferences follow the legacy Ogg Vorbis plugin's "vorbis" config
- * section so existing settings keep working. Everything defaults to off. */
+/* Preferences reuse the legacy Ogg Vorbis "vorbis" config section. */
 typedef struct
 {
 	gboolean use_replaygain;
 	gboolean use_anticlip;
 	gboolean use_booster;
-	/* Legacy integer mode: 0 is track, anything else is album. */
 	int replaygain_mode;
 } FfReplayGainConfig;
 

@@ -29,8 +29,7 @@ static const guint8 mp3_frame_header3[2] = { 0xff, 0xe6 };
 /* MP3 files written by most taggers start with an ID3v2 tag. */
 static const guint8 mp3_id3_header[3] = { 'I', 'D', '3' };
 static const guint8 mp3_id3_mask[3] = { 0xff, 0xff, 0xff };
-/* Ogg page capture pattern plus the fixed page version byte. Ogg Opus
- * shares this signature and is rejected later by the codec allowlist. */
+/* Ogg page capture pattern plus the fixed page version byte. */
 static const guint8 ogg_header[5] = { 'O', 'g', 'g', 'S', 0 };
 static const guint8 ogg_header_mask[5] = { 0xff, 0xff, 0xff, 0xff, 0xff };
 
@@ -107,8 +106,7 @@ const FfFormatPolicy ffaudio_formats[] = {
 	{ FFAUDIO_DEMUXER_WAV, AV_CODEC_ID_PCM_MULAW, 2 },
 	{ FFAUDIO_DEMUXER_FLAC, AV_CODEC_ID_FLAC, 2 },
 	{ FFAUDIO_DEMUXER_MP3, AV_CODEC_ID_MP3, 2 },
-	/* Ogg Opus shares the container but is not on the allowlist, so it
-	 * stays rejected even though the demuxer can parse it. */
+	/* Ogg Opus shares the container and stays off the allowlist. */
 	{ FFAUDIO_DEMUXER_OGG, AV_CODEC_ID_VORBIS, 2 },
 	{ NULL, AV_CODEC_ID_NONE, 0 },
 };
