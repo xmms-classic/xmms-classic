@@ -79,7 +79,7 @@ remaining()
 	echo "$left"
 }
 
-total=14
+total=15
 
 # run_step <num> <label> <slot|noslot> <command...>
 # One gated step: hold the shared native slot only for the step itself,
@@ -142,29 +142,31 @@ steps()
 		sh tools/ci-steps.sh meson-build build/ci || return $?
 	run_step 7 'Meson GCC incremental rebuild' slot \
 		sh tools/ci-steps.sh meson-rebuild build/ci || return $?
-	run_step 8 'Meson GCC test suite' slot \
+	run_step 8 'Meson GCC fast audio suite' slot \
+		sh tools/ci-steps.sh meson-test build/ci audio-fast || return $?
+	run_step 9 'Meson GCC test suite' slot \
 		sh tools/ci-steps.sh meson-test build/ci || return $?
-	run_step 9 'offline source archive verification' slot \
+	run_step 10 'offline source archive verification' slot \
 		sh tools/source-archive.sh || return $?
 
 	# The Clang half of the dual build: an absent compiler is an
 	# honest skip, never an install (the same policy as warning-policy).
 	if command -v clang >/dev/null 2>&1; then
-		run_step 10 'Meson Clang offline setup' slot \
+		run_step 11 'Meson Clang offline setup' slot \
 			sh tools/ci-steps.sh meson-setup build/ci-clang clang ||
 			return $?
-		run_step 11 'Meson Clang build' slot \
+		run_step 12 'Meson Clang build' slot \
 			sh tools/ci-steps.sh meson-build build/ci-clang ||
 			return $?
-		run_step 12 'Meson Clang test suite' slot \
+		run_step 13 'Meson Clang test suite' slot \
 			sh tools/ci-steps.sh meson-test build/ci-clang ||
 			return $?
 	else
-		echo "dev-ci: steps 10-12 skipped: clang is not in PATH; nothing was installed"
+		echo "dev-ci: steps 11-13 skipped: clang is not in PATH; nothing was installed"
 	fi
-	run_step 13 'FFmpeg enabled build and tests' slot \
+	run_step 14 'FFmpeg enabled build and tests' slot \
 		sh tools/ci-steps.sh ffmpeg-enabled build/ci-ffmpeg || return $?
-	run_step 14 'FFmpeg minimal build and tests' slot \
+	run_step 15 'FFmpeg minimal build and tests' slot \
 		sh tools/ci-steps.sh ffmpeg-minimal build/ci-ffmpeg-minimal || return $?
 }
 

@@ -68,7 +68,18 @@ require_text Justfile 'test *tests:' 'exposes test in the Justfile'
 require_text Justfile 'test-suite suite:' 'exposes test-suite in the Justfile'
 require_text Justfile 'test-audio-library root *args:' 'exposes test-audio-library in the Justfile'
 require_text Justfile 'smoke:' 'exposes smoke in the Justfile'
+require_text Justfile 'test-audio:' 'exposes test-audio in the Justfile'
+require_text Justfile '@sh tools/dev-just.sh test-suite audio-standard' \
+	'runs the standard local audio suite'
+require_text Justfile 'test-audio-full:' 'exposes test-audio-full in the Justfile'
+require_text Justfile '@sh tools/dev-just.sh test-suite audio-full' \
+	'runs the full offline audio suite'
+require_text Justfile 'test-audio-corrupt:' 'exposes test-audio-corrupt in the Justfile'
+require_text Justfile '@sh tools/dev-just.sh test-suite audio-corrupt' \
+	'runs the damaged-media audio suite'
 require_text Justfile 'test-audio-output:' 'exposes test-audio-output in the Justfile'
+require_text Justfile '@sh tools/dev-just.sh test-suite audio-output' \
+	'runs the simulated output audio suite'
 require_text Justfile 'bench-build *args:' 'exposes bench-build in the Justfile'
 require_text Justfile 'debug *args:' 'exposes debug in the Justfile'
 require_text Justfile 'debug-prefs *args:' 'exposes debug-prefs in the Justfile'
@@ -101,8 +112,8 @@ require_text tools/dev-just.sh 'meson test -C' \
 	'runs tests through the Meson test runner'
 require_text tools/dev-just.sh '--no-rebuild' \
 	'keeps Meson test runs from rebuilding outside the bounded build'
-require_text tools/dev-just.sh 'unit|integration|plugins|audio|ui|pixel|smoke|packaging|portability' \
-	'validates canonical test suites'
+require_text tools/dev-just.sh 'unit|integration|plugins|audio|audio-fast|audio-standard|audio-full|audio-corrupt|audio-output|ui|pixel|smoke|packaging|portability' \
+	'validates canonical and audio-selection test suites'
 require_text tools/dev-just.sh 'test-audio-library requires an explicit root directory' \
 	'requires an explicit root for test-audio-library'
 require_text tools/dev-just.sh 'bench-meson.py' \
@@ -275,6 +286,7 @@ if [ "$have_just" -eq 0 ]; then
 	ok "just test builds and runs focused tests (skipped: just or required host tools not available)"
 	ok "just test supports multiple test names and smoke default (skipped: just or required host tools not available)"
 	ok "just test-suite runs canonical suites and rejects unknown ones (skipped: just or required host tools not available)"
+	ok "just audio recipes run their Meson suites (skipped: just or required host tools not available)"
 	ok "just smoke runs the canonical smoke suite (skipped: just or required host tools not available)"
 	ok "XMMS_PROFILE selects the test profile (skipped: just or required host tools not available)"
 	ok "just bench-build runs bench-meson.py with defaults and extra arguments (skipped: just or required host tools not available)"
@@ -831,6 +843,26 @@ EOF
 	else
 		not_ok "just test-suite runs canonical suites and rejects unknown ones (rc $rc/$rc_bad)"
 	fi
+
+	for recipe_suite in \
+		'test-audio audio-standard' \
+		'test-audio-full audio-full' \
+		'test-audio-corrupt audio-corrupt' \
+		'test-audio-output audio-output'
+	do
+		recipe=${recipe_suite%% *}
+		suite=${recipe_suite#* }
+		: > "$STUB_LOG"
+		rc=0
+		out=$(run_just_in "$repo_t" "$fakebin" "$data_t" "$cache_t" "$sched_t" \
+			"$recipe" 2>&1) || rc=$?
+		if [ "$rc" -eq 0 ] &&
+			grep -q -- "^meson test -C .*build/debug --no-rebuild --print-errorlogs --suite $suite$" "$STUB_LOG"; then
+			ok "just $recipe runs the $suite Meson suite"
+		else
+			not_ok "just $recipe runs the $suite Meson suite (rc $rc)"
+		fi
+	done
 
 	: > "$STUB_LOG"
 	rc=0

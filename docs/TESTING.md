@@ -3,9 +3,11 @@
 Tests are registered in [`tests/meson.build`](../tests/meson.build) with the
 expected inventory in [`tests/expected-inventory.json`](../tests/expected-inventory.json).
 Suites are `unit`, `integration`, `plugins`, `audio`, `ui`, `pixel`, `smoke`,
-`packaging`, and `portability`; a test can belong to several suites. Build
-prerequisites and options are in [BUILDING.md](BUILDING.md); package builds and
-smoke checks are in [PACKAGING.md](PACKAGING.md).
+`packaging`, and `portability`; a test can belong to several suites. The named
+`audio-fast`, `audio-standard`, `audio-full`, `audio-corrupt`, and
+`audio-output` selections are described below. Build prerequisites and options
+are in [BUILDING.md](BUILDING.md); package builds and smoke checks are in
+[PACKAGING.md](PACKAGING.md).
 
 ## Commands
 
@@ -13,7 +15,11 @@ smoke checks are in [PACKAGING.md](PACKAGING.md).
 just test                           # build debug and run the canonical smoke suite
 just test test-xentry test-eq-state # focused tests
 just test-suite unit                # one canonical suite
-just test-audio-output             # output timing/failure simulation without a sound server
+just test-suite audio-fast          # the same fast selection as PR CI
+just test-audio                     # standard deterministic local audio tests
+just test-audio-full                # all offline audio tests, including bounded read
+just test-audio-corrupt             # generated damage and malformed metadata
+just test-audio-output              # output timing/failure simulation without a sound server
 just smoke
 just check                          # build, focused tests, lint, smoke
 just ci                             # full required gates as GitHub Actions
@@ -27,6 +33,85 @@ Focused Just tests build the selected profile (`XMMS_PROFILE`, default
 start their own Xvfb display through `tests/meson/run-test.sh` and do not need
 an outer `xvfb-run`. Tests that need X11 or Xvfb report an explicit skip when
 the display helper is unavailable.
+
+## Audio selections
+
+The audio recipes build the selected profile and then use
+`meson test --no-rebuild --suite`. Every `audio-fast` test also has
+`audio-standard` and `audio-full`, and every standard test also has
+`audio-full`. This keeps local and PR commands on the same Meson test paths.
+
+* PR fast (`audio-fast`, 13 tests). Playback and probing:
+  `test-input-plugin`, `test-ffmpeg-probe`, `test-ffmpeg-decoder`, and
+  `test-codec-file-info`. Generated fixtures and representative damage:
+  `test-audio-fixtures`, `test-aac`, `test-ffaudio`, and `test-audio-tags`.
+  Simulated output: `test-audio-output`. Metadata and linkage:
+  `test-audio-artwork`, `test-abi-compat`, and `test-plugin-linkage`.
+  Playlist-model baseline: `test-playlist-model`. The AAC cases include the
+  #240 M4A trailing-data regression and the #241 stuck-output EOF and drain
+  regressions; ffaudio has the corresponding trailing-data and stuck-output
+  cases. PR CI runs this suite in the Meson job and in the enabled FFmpeg job,
+  where `check-ffmpeg-results.py --require-suite audio-fast` rejects skips.
+* Local standard (`audio-standard`, 23 tests). The fast tests plus
+  `test-output-core`, `test-output-drain`, `test-output-convert`,
+  `test-alsa-volume`, `test-alsa-mixer-probe`, `test-audio-library`,
+  `test-mpg123-file-duration`, `test-mpg123-fileinfo`,
+  `test-mpg123-stream-position`, and `test-disk-writer-naming`.
+* Local full (`audio-full`, 25 tests). The standard tests plus
+  `test-ffaudio-bounded` and `test-ffmpeg-builds`. The bounded 30-second
+  generated clip and its read-byte limits are outside PR fast.
+* Damage (`audio-corrupt`, 4 tests). `test-audio-fixtures`, `test-aac`,
+  `test-ffaudio`, and `test-audio-tags`.
+* Simulated output (`audio-output`, 5 tests). `test-audio-output`,
+  `test-aac`, `test-ffaudio`, `test-output-core`, and `test-output-drain`.
+
+Meson suites select whole test executables, not individual GLib cases. New
+media-variation executables from xmms-classic-tqz.29 can reuse
+`audio_fast_suites`, `audio_standard_suites`, or `audio_full_suites` in
+`tests/meson.build` and add `audio-corrupt` for damaged inputs. Keep larger
+permutations in separate full-only executables rather than adding them to a
+fast executable.
+
+The fast selection uses only generated local inputs and simulated output. It
+excludes live radio, personal music directories, real audio hardware, and
+performance thresholds. `test-output-pacing` opens a real ALSA device and has
+wall-clock thresholds, so it belongs to none of these new selections.
+`test-audio-library` uses its generated temporary fixtures; the explicit-root
+`just test-audio-library` command remains separate. Full is the offline local
+suite, not the extended stress suite planned in xmms-classic-tqz.34.
+
+### Warm-build measurements
+
+One warm, no-rebuild sample on 2026-12-24 used GCC 15.3.0, Meson 1.10.1,
+FFmpeg 8.1.2, a debugoptimized build with AAC and ffaudio enabled, and Meson's
+default parallel test execution. These are wall-clock observations rather than
+enforced limits.
+
+| Selection | Tests | Measured | Target |
+| --- | ---: | ---: | ---: |
+| PR fast | 13 | 5.80 s | 30 s |
+| Local standard | 23 | 5.87 s | 1 min |
+| Local full | 25 | 5.77 s | 10 min |
+| Damage | 4 | 5.42 s | none |
+| Simulated output | 5 | 5.36 s | none |
+
+The default `build/debug` profile disables opt-in ffaudio, so its fast,
+standard, corrupt, and output runs skip `test-ffaudio`, and full also skips
+`test-ffaudio-bounded`. Use
+`sh tools/ffmpeg-build-check.sh enabled build/audio-enabled` for the strict
+enabled fast run, then `meson test -C build/audio-enabled --no-rebuild --suite
+audio-full` for the full offline selection.
+
+### Playlist recovery gap
+
+`test-playlist-model` covers playlist loading, saving, sorting, and queue
+helpers. It does not exercise host playback auto-advance. Existing coverage
+therefore does not include good → unusual → good, good → rejected → good, or
+all-invalid playlist termination. PR fast includes only the playlist-model
+baseline, not playlist-recovery coverage. xmms-classic-tqz.29
+must add the real host transition tests and label them for fast, standard, and
+full selection, plus corrupt selection where applicable. This remains an
+integration follow-up.
 
 ## Generated audio fixtures
 
@@ -44,9 +129,9 @@ rerun command.
 `tests/test-audio-fixtures` exercises the helper directly. `test-aac`,
 `test-ffaudio` and the M4A trailing-data regression use the same generated
 files, including a 311 ms clip drained through a 500 ms output buffer. Longer
-clips remain only where a real seek target is needed, and the 30-second
-bounded-read probe stays a separate workload. No binary fixtures are stored
-in the repository.
+clips remain only where a real seek target is needed. The 30-second
+bounded-read probe is the separate `test-ffaudio-bounded` executable in
+`audio-full`, outside PR fast. No binary fixtures are stored in the repository.
 
 `tests/meson/run-test.sh` gives each test process a private `TMPDIR` and
 removes it on success, failure or termination. The fixture helper also removes
@@ -61,11 +146,13 @@ tests.
 
 `tools/ffmpeg-build-check.sh` runs the offline FFmpeg checks shared by CI and
 `just ci`. The `enabled` mode configures with `-Daac=enabled
--Dffaudio=enabled`, builds, and runs the local-only probe, cancellation,
-decoder, generated-fixture, AAC, ffaudio, tags, artwork, ABI and plugin
-linkage tests. `tools/check-ffmpeg-results.py` requires every named test and
-its required TAP cases to pass with no skips. The `minimal` mode disables AAC,
-ffaudio and the other optional plugins, verifies the build and staged install
+-Dffaudio=enabled`, builds, and runs `audio-fast`, including the local-only
+probe, cancellation, decoder, generated fixtures, AAC, ffaudio, tags, artwork,
+ABI, plugin linkage, simulated output, and playlist-model baseline.
+`tools/check-ffmpeg-results.py --require-suite audio-fast` derives the required
+tests from the inventory and requires their TAP cases to pass with no skips.
+The `minimal` mode disables AAC, ffaudio and the other optional plugins,
+verifies the build and staged install
 contain no FFmpeg plugin, provider or helper artifacts, and accepts only the
 documented optional skips while the ABI and linkage checks still pass.
 

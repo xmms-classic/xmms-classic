@@ -123,6 +123,8 @@ require_text tools/dev-ci.sh 'tools/ci-steps.sh' \
 	'runs the shared step commands locally'
 require_text tools/dev-ci.sh 'offline source archive verification' \
 	'runs the offline archive step'
+require_text tools/dev-ci.sh 'meson-test build/ci audio-fast' \
+	'runs the same fast audio selection as pull request CI'
 
 require_text .github/workflows/release-gates.yml 'tools/ci-steps.sh' \
 	'shares the step commands with the release gates'
@@ -175,6 +177,8 @@ if [ -f .github/workflows/ci.yml ]; then
 		'shares the step commands with ci.yml'
 	require_text .github/workflows/ci.yml 'tools/classify-changes.sh' \
 		'shares the changed-path classifier with ci.yml'
+	require_text .github/workflows/ci.yml 'meson-test build/ci audio-fast' \
+		'runs the shared fast audio selection on pull requests'
 	for job in ffmpeg-enabled ffmpeg-minimal meson; do
 		if [ "$(job_gate .github/workflows/ci.yml "$job")" = gated ]; then
 			ok "gates the heavy CI job $job on the classifier"
@@ -192,6 +196,7 @@ if [ -f .github/workflows/ci.yml ]; then
 else
 	ok "shares the step commands with ci.yml (skipped: not shipped in this tree)"
 	ok "shares the changed-path classifier with ci.yml (skipped: not shipped in this tree)"
+	ok "runs the shared fast audio selection on pull requests (skipped: not shipped in this tree)"
 	for job in ffmpeg-enabled ffmpeg-minimal meson; do
 		ok "gates the heavy CI job $job on the classifier (skipped: not shipped in this tree)"
 	done

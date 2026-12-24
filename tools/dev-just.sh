@@ -398,10 +398,10 @@ cmd_test_suite()
 	fi
 	_suite=$1
 	case $_suite in
-		unit|integration|plugins|audio|ui|pixel|smoke|packaging|portability)
+		unit|integration|plugins|audio|audio-fast|audio-standard|audio-full|audio-corrupt|audio-output|ui|pixel|smoke|packaging|portability)
 			;;
 		*)
-			echo "dev-just: unknown test suite '$_suite'; expected one of: unit, integration, plugins, audio, ui, pixel, smoke, packaging, portability" >&2
+			echo "dev-just: unknown test suite '$_suite'; expected one of: unit, integration, plugins, audio, audio-fast, audio-standard, audio-full, audio-corrupt, audio-output, ui, pixel, smoke, packaging, portability" >&2
 			exit 2
 			;;
 	esac
