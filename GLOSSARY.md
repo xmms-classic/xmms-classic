@@ -107,6 +107,16 @@ the maximize/restore toggle, the close button, the resize grip, and the lyrics
 scroll thumb on the right border.
 _Avoid_: cover window skin, cover frame decoration
 
+**Cover index strip**:
+The row of cover thumbnails along the bottom of CoverViewerXP that selects a
+cover image from the current cover set when more than one image is available.
+_Avoid_: thumbnail bar, index strip (unqualified)
+
+**Cover resize step**:
+The fixed increment in unscaled skin units by which a skinned CoverViewerXP
+window changes size when dragged by its resize grip.
+_Avoid_: smooth resize, snap size
+
 **Cover directory**:
 The directory where the user keeps album cover images, defaulting to
 `~/.xmms/Covers/`.
