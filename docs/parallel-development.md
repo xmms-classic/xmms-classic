@@ -106,16 +106,18 @@ In [one run](https://github.com/xmms-classic/xmms-classic/actions/runs/506144417
 tests took 5m47s and `distcheck` took 6m57s. Independent jobs can overlap
 that work at the cost of another checkout, setup and runner slot.
 
-For each draft or ready code PR, start two clean jobs on standard
+For each draft or ready code PR, start four release jobs on standard
 GitHub-hosted Linux runners:
 
 ```text
 C lint (pinned image) ───────────────────────────┐
 source archive → offline verify (no Git) ───────┼→ gates (noble pinned image)
-Meson GCC/Clang build → headless tests ──────────┘
+Meson GCC build → headless tests ───────────────┤
+Meson Clang build → headless tests ─────────────┘
 ```
 
-Run the summary even if a dependency fails. Require both jobs to succeed
+GCC and Clang run as a matrix with `fail-fast: false` so both report
+results even if one fails. The summary requires all four jobs to pass
 for player and release changes. Only positively identified docs, site, or
 agent-tooling changes may take the fast path. The CI workflow uses the same
 shared classifier (`tools/classify-changes.sh`) to skip the FFmpeg, Meson, and
@@ -125,7 +127,7 @@ heavy jobs for manual dispatch. Keep `Comment ratio guard` and `File length
 guard` required.
 
 Cancel obsolete runs for the same workflow and PR only. Three concurrent
-PRs can request six heavy jobs. Let them queue when free capacity runs out.
+PRs can request twelve release workers. Let them queue when free capacity runs out.
 Use no paid overflow. Recheck billing eligibility before changing repository
 visibility or runner type.
 

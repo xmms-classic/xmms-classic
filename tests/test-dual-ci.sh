@@ -1,11 +1,5 @@
 #!/bin/sh
-# Contract tests for the required dual-build CI wiring
-# (xmms-classic-9bj.9.3): `just ci` and the workflows share the step
-# commands in tools/ci-steps.sh, the required gates summary gates on the
-# Meson worker beside the pinned-image workers, both build definitions
-# stay wired until cutover, and the local entry points keep credentials
-# and publishing out of local runs. Static checks only, so the test runs
-# in the pinned CI image without git, just, meson or clang.
+# Contract tests for the dual build and shared local and CI commands.
 #
 # Run from just test or directly: tests/test-dual-ci.sh <top_srcdir>
 set -eu
@@ -158,12 +152,21 @@ require_text .github/workflows/release-gates.yml \
 require_text .github/workflows/release-gates.yml \
 	'XMMS_ARCHIVE_TEST_SELECTION="$TEST_SELECTION"' \
 	'applies the same event selection to offline archive tests'
-require_text .github/workflows/release-gates.yml \
-	'meson-test build/ci "$TEST_SELECTION"' \
-	'uses the event selection for GCC tests'
-require_text .github/workflows/release-gates.yml \
-	'meson-test build/ci-clang "$TEST_SELECTION"' \
-	'uses the event selection for Clang tests'
+gates=.github/workflows/release-gates.yml
+require_text "$gates" 'cc: [gcc, clang]' 'runs GCC and Clang as matrix jobs'
+require_text "$gates" 'fail-fast: false' 'lets both compilers report failures'
+require_text "$gates" 'COMPILER: ${{ matrix.cc }}' 'selects the matrix compiler'
+require_text "$gates" 'BUILD_DIR: build/ci-${{ matrix.cc }}' \
+	'uses a compiler-specific build directory'
+require_text "$gates" 'meson-setup "$BUILD_DIR" "$COMPILER"' \
+	'configures Meson with the selected compiler'
+require_text "$gates" 'meson-build "$BUILD_DIR"' 'builds the selected tree'
+require_text "$gates" 'meson-test "$BUILD_DIR" "$TEST_SELECTION"' \
+	'uses the event selection for both compilers'
+require_text "$gates" "inputs.force-fail == 'meson'" \
+	'keeps the manual Meson failure switch'
+require_text "$gates" 'needs: [triage, build-test, archive, meson]' \
+	'waits for the compiler matrix, lint and archive'
 if [ "$(grep -c '^      TEST_SELECTION:' "$srcdir/.github/workflows/release-gates.yml")" -eq 2 ]; then
 	ok 'sets the event selection for archive and dual-build jobs'
 else
@@ -262,8 +265,6 @@ require_text .github/workflows/release-gates.yml \
 	'gates the required summary on the Meson worker'
 require_text .github/workflows/release-gates.yml 'meson dual build:' \
 	'reports the dual build in the gates summary'
-require_text .github/workflows/release-gates.yml 'meson-setup build/ci-clang clang' \
-	'setups the Clang tree in the gates'
 if [ -f .github/workflows/ci.yml ]; then
 	require_text .github/workflows/ci.yml 'tools/ci-steps.sh' \
 		'shares the step commands with ci.yml'
