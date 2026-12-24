@@ -477,6 +477,7 @@
         "/coverviewerxp/metadata",
         "/coverviewerxp/paths",
         "/coverviewerxp/provider-unavailable",
+        "/coverviewerxp/resize-area-lag-during-drag",
         "/coverviewerxp/resize-benchmark",
         "/coverviewerxp/resize-cancel-and-free-sources",
         "/coverviewerxp/resize-intermediate-cover-change",

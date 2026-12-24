@@ -112,7 +112,6 @@ void cvr_window_apply_config(CvrState *st);
 void cvr_window_redraw(CvrState *st);
 void cvr_window_redraw_area(CvrState *st, gint x, gint y, gint w, gint h);
 gboolean cvr_window_tick(gpointer data);
-void cvr_window_check_size(CvrState *st);
 void cvr_window_toggle_fullscreen(CvrState *st);
 void cvr_window_set_cover(CvrState *st, guint index);
 void cvr_window_next_cover(CvrState *st, gint delta);

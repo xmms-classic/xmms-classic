@@ -57,7 +57,7 @@ static void window_maximize(CvrState *st)
 	cvr_frame_maximize(&st->frame_size, sw, sh);
 	cvr_window_save_config(st);
 	gtk_window_maximize(GTK_WINDOW(st->window));
-	cvr_window_check_size(st);
+	cvr_window_redraw(st);
 }
 
 static void window_restore(CvrState *st)
@@ -71,7 +71,6 @@ static void window_restore(CvrState *st)
 	cvr_window_apply_skin_size(st, width, height);
 	cvr_config_save(&st->cfg);
 	cvr_window_redraw(st);
-	cvr_window_check_size(st);
 }
 
 static void handle_hit(CvrState *st, CvrHit hit)
@@ -122,11 +121,11 @@ static void handle_hit(CvrState *st, CvrHit hit)
 	}
 }
 
-static void default_size_notify_cb(GtkWindow *window, GParamSpec *pspec, gpointer data)
+static void area_resize_cb(GtkDrawingArea *area, gint width, gint height,
+			   gpointer data)
 {
-	(void) window;
-	(void) pspec;
-	cvr_window_check_size(data);
+	(void) area;
+	cvr_resize_area_resized(data, width, height);
 }
 
 static void press_cb(GtkWidget *widget, WidgetEvent *event, gpointer data)
@@ -330,10 +329,8 @@ void cvr_window_create(CvrState *st)
 	if (st->cfg.window_x >= 0 && st->cfg.window_y >= 0)
 		dock_set_uposition(st->window, st->cfg.window_x, st->cfg.window_y);
 	g_signal_connect(st->window, "close-request", G_CALLBACK(close_cb), st);
-	g_signal_connect(st->window, "notify::default-width",
-			 G_CALLBACK(default_size_notify_cb), st);
-	g_signal_connect(st->window, "notify::default-height",
-			 G_CALLBACK(default_size_notify_cb), st);
+	g_signal_connect(st->area, "resize",
+			 G_CALLBACK(area_resize_cb), st);
 	widget_connect_click(st->area, press_cb, release_cb, st);
 	widget_connect_motion(st->area, motion_cb, st);
 	widget_connect_scroll(st->area, scroll_cb, st);
@@ -365,10 +362,11 @@ void cvr_window_destroy(CvrState *st)
 		gtk_window_destroy(GTK_WINDOW(st->about_window));
 	if (st->editor_window)
 		gtk_window_destroy(GTK_WINDOW(st->editor_window));
+	if (st->area)
+		g_signal_handlers_disconnect_by_func(st->area,
+						     G_CALLBACK(area_resize_cb), st);
 	if (st->window)
 	{
-		g_signal_handlers_disconnect_by_func(st->window,
-						     G_CALLBACK(default_size_notify_cb), st);
 		dock_window_list = g_list_remove(dock_window_list, st->window);
 		gtk_window_destroy(GTK_WINDOW(st->window));
 		st->window = NULL;

@@ -302,12 +302,14 @@ static void test_structural_changes_queue_full_redraw(void)
 	DirtyFixture *f = dirty_fixture_new();
 	CvrState *st = dirty_state_new(f);
 
-	cvr_draw_work_set_widget_size(600, 460);
-
-	cvr_window_check_size(st);
-	cvr_draw_work_reset();
-	cvr_draw_work_set_widget_size(640, 480);
-	cvr_window_check_size(st);
+	{
+		gdouble lscale = cvr_window_lscale(st);
+		cvr_draw_work_set_widget_size(600, 460);
+		cvr_resize_area_resized(st, (gint) (600 * lscale + 0.5), (gint) (460 * lscale + 0.5));
+		cvr_draw_work_reset();
+		cvr_draw_work_set_widget_size(640, 480);
+		cvr_resize_area_resized(st, (gint) (640 * lscale + 0.5), (gint) (480 * lscale + 0.5));
+	}
 	expect_full_only();
 	g_assert_true(st->redraw_full_pending);
 	cvr_resize_cancel(st);

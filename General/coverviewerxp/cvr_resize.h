@@ -33,6 +33,7 @@ gboolean cvr_resize_idle_cb(gpointer data);
 void cvr_resize_flush_pending(CvrState *st);
 void cvr_resize_release(CvrState *st, gdouble x, gdouble y);
 void cvr_resize_size_changed(CvrState *st);
+void cvr_resize_area_resized(CvrState *st, gint width, gint height);
 gboolean cvr_resize_settle_timeout(gpointer data);
 void cvr_resize_settle_now(CvrState *st);
 gboolean cvr_resize_is_active(const CvrState *st);

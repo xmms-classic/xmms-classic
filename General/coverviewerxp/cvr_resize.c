@@ -95,11 +95,11 @@ void cvr_resize_release(CvrState *st, gdouble x, gdouble y)
 	if (!st || !st->resizing)
 		return;
 	g_clear_handle_id(&st->resize_source_id, g_source_remove);
-	st->resizing = FALSE;
 	st->resize_pending_valid = FALSE;
 	st->resize_pending_x = x;
 	st->resize_pending_y = y;
 	apply_motion_target(st, x, y);
+	st->resizing = FALSE;
 	cvr_window_save_config(st);
 	cvr_resize_settle_now(st);
 }
@@ -218,21 +218,20 @@ GdkPixbuf *cvr_resize_intermediate_pixbuf(CvrState *st, gint pw, gint ph)
 	return st->prereduced_cover;
 }
 
-void cvr_window_check_size(CvrState *st)
+void cvr_resize_area_resized(CvrState *st, gint width, gint height)
 {
-	gint w, h, sw, sh;
+	gint sw, sh;
 
-	if (!st || !st->area || st->closing)
+	if (!st || st->closing || width <= 0 || height <= 0)
 		return;
-	w = gtk_widget_get_width(st->area);
-	h = gtk_widget_get_height(st->area);
-	if (w <= 0 || h <= 0)
-		return;
-	cvr_skin_size_from_widget(w, h, cvr_window_lscale(st), &sw, &sh);
+	cvr_skin_size_from_widget(width, height, cvr_window_lscale(st),
+				  &sw, &sh);
 	if (sw == st->last_alloc_w && sh == st->last_alloc_h)
 		return;
 	st->last_alloc_w = sw;
 	st->last_alloc_h = sh;
+	if (st->resizing)
+		return;
 	st->cfg.window_width = sw;
 	st->cfg.window_height = sh;
 	cvr_resize_size_changed(st);

@@ -17,7 +17,6 @@
  * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
 #include "cvr_dirty.h"
-#include "cvr_resize.h"
 #include "cvr_scale.h"
 #include "cvr_thumb.h"
 #include "cvr_title.h"
@@ -254,15 +253,6 @@ gboolean cvr_window_tick(gpointer data)
 		gtk_widget_get_allocation(st->area, &allocation);
 		cvr_skin_size_from_widget(allocation.width, allocation.height,
 					  cvr_window_lscale(st), &sw, &sh);
-		if (sw != st->last_alloc_w || sh != st->last_alloc_h)
-		{
-			st->last_alloc_w = sw;
-			st->last_alloc_h = sh;
-			st->cfg.window_width = sw;
-			st->cfg.window_height = sh;
-			cvr_resize_size_changed(st);
-			redraw = TRUE;
-		}
 		if (sw > 0 && cvr_title_advance(st, sw))
 			title_dirty = TRUE;
 	}

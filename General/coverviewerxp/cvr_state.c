@@ -347,7 +347,6 @@ void cvr_window_toggle_fullscreen(CvrState *st)
 	}
 	cvr_window_save_config(st);
 	cvr_window_redraw(st);
-	cvr_window_check_size(st);
 }
 
 void cvr_window_set_cover(CvrState *st, guint index)

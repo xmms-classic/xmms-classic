@@ -110,13 +110,13 @@ static void test_release_target_ignores_stale_alloc(void)
 	cvr_resize_size_changed(st);
 	g_assert_cmpuint(st->settle_source_id, ==, 0);
 	g_assert_false(cvr_resize_is_active(st));
-	cvr_window_check_size(st);
+	cvr_resize_area_resized(st, end_w, end_h);
 	g_assert_cmpuint(st->settle_source_id, ==, 0);
 	paint_direct(st, end_w, end_h);
 	g_assert_cmpuint(cvr_draw_work_get().scale_ops, ==, 0);
 
 	cvr_draw_work_set_widget_size(620, 490);
-	cvr_window_check_size(st);
+	cvr_resize_area_resized(st, 620, 490);
 	g_assert_cmpint(st->cfg.window_width, ==, 620);
 	g_assert_cmpint(st->cfg.window_height, ==, 490);
 	g_assert_cmpuint(st->settle_source_id, !=, 0);
@@ -181,8 +181,53 @@ static void test_prereduced_shrink_scales_from_cache(void)
 	settle_state_free(st);
 }
 
+static void test_area_resize_lag_during_drag(void)
+{
+	const gint start_w = 400, start_h = 320, end_w = 575, end_h = 460;
+	CvrState *st = settle_state_new(start_w, start_h);
+	guint first_timer;
+
+	cvr_draw_work_set_widget_size(start_w, start_h);
+	cvr_resize_begin(st, start_w, start_h, 100.0, 100.0);
+	cvr_resize_motion(st, 100.0 + (end_w - start_w), 100.0 + (end_h - start_h));
+	cvr_resize_flush_pending(st);
+	g_assert_cmpint(st->cfg.window_width, ==, end_w);
+	g_assert_cmpint(st->cfg.window_height, ==, end_h);
+
+	cvr_resize_area_resized(st, start_w + 25, start_h + 29);
+	g_assert_cmpint(st->cfg.window_width, ==, end_w);
+	g_assert_cmpint(st->cfg.window_height, ==, end_h);
+	g_assert_cmpuint(st->settle_source_id, ==, 0);
+
+	cvr_resize_release(st, 100.0 + (end_w - start_w), 100.0 + (end_h - start_h));
+	g_assert_cmpint(st->cfg.window_width, ==, end_w);
+	g_assert_cmpint(st->cfg.window_height, ==, end_h);
+	g_assert_false(cvr_resize_is_active(st));
+	cvr_resize_area_resized(st, end_w, end_h);
+	g_assert_cmpuint(st->settle_source_id, ==, 0);
+
+	cvr_resize_area_resized(st, 640, 500);
+	g_assert_cmpint(st->cfg.window_width, ==, 640);
+	g_assert_cmpint(st->cfg.window_height, ==, 500);
+	g_assert_cmpuint(st->settle_source_id, !=, 0);
+	first_timer = st->settle_source_id;
+	g_assert_true(g_main_context_find_source_by_id(NULL, first_timer) != NULL);
+	cvr_resize_area_resized(st, 640, 500);
+	g_assert_cmpuint(st->settle_source_id, ==, first_timer);
+	cvr_resize_area_resized(st, 680, 520);
+	g_assert_cmpint(st->cfg.window_width, ==, 680);
+	g_assert_cmpint(st->cfg.window_height, ==, 520);
+	g_assert_cmpuint(st->settle_source_id, !=, 0);
+	g_assert_cmpuint(st->settle_source_id, !=, first_timer);
+	g_assert_null(g_main_context_find_source_by_id(NULL, first_timer));
+	g_assert_nonnull(g_main_context_find_source_by_id(NULL, st->settle_source_id));
+
+	settle_state_free(st);
+}
+
 void cvr_add_resize_settle_tests(void)
 {
 	g_test_add_func("/coverviewerxp/resize-release-stale-alloc-target", test_release_target_ignores_stale_alloc);
 	g_test_add_func("/coverviewerxp/resize-prereduced-shrink-source", test_prereduced_shrink_scales_from_cache);
+	g_test_add_func("/coverviewerxp/resize-area-lag-during-drag", test_area_resize_lag_during_drag);
 }
