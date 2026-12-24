@@ -168,10 +168,23 @@ static void paint_frame(cairo_t *cr, gint width, gint height)
 				 CVR_FRAME_RIGHT, 29);
 	}
 	skin_draw_pixmap(cr, SKIN_PLEDIT, 0, 72, 0, bottom_y,
-			 CVR_FRAME_LEFT, 38);
-	for (x = CVR_FRAME_LEFT; x < inner_r; x += 25)
-		skin_draw_pixmap(cr, SKIN_PLEDIT, 179, 0, x, bottom_y,
-				 MIN(25, inner_r - x), 38);
+			 MIN(125, width), 38);
+	{
+		gint mid_x = 125, mid_r = width - 150;
+
+		if (mid_r - mid_x >= 75)
+		{
+			skin_draw_pixmap(cr, SKIN_PLEDIT, 205, 0,
+					 mid_r - 75, bottom_y, 75, 38);
+			mid_r -= 75;
+		}
+		for (x = mid_x; x < mid_r; x += 25)
+			skin_draw_pixmap(cr, SKIN_PLEDIT, 179, 0, x,
+					 bottom_y, MIN(25, mid_r - x), 38);
+	}
+	if (width >= 150)
+		skin_draw_pixmap(cr, SKIN_PLEDIT, 126, 72, width - 150,
+				 bottom_y, 150, 38);
 	skin_draw_pixmap(cr, SKIN_PLEDIT, 257, 72, inner_r, bottom_y,
 			 CVR_FRAME_RIGHT, 38);
 }
