@@ -5,6 +5,8 @@
 
 #define FFAUDIO_WAV_PROBE_LIMIT (256 * 1024)
 #define FFAUDIO_FLAC_PROBE_LIMIT (4 * 1024 * 1024)
+/* Room for a large ID3v2 tag with album art before the first frame. */
+#define FFAUDIO_MP3_PROBE_LIMIT (4 * 1024 * 1024)
 
 typedef struct
 {

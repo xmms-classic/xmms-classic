@@ -8,11 +8,13 @@ typedef struct FfDecoder FfDecoder;
 typedef struct
 {
 	const gint16 *samples;
+	const float *fsamples;
 	int frames, channels, sample_rate;
 	gint64 position_ms;
 } FfPcm;
 
 int ff_pcm_bytes(const FfPcm *pcm);
+
 
 /* The decoder borrows exclusive access to the demuxer until close. */
 int ff_decoder_open(AVFormatContext *format, int stream_index, FfCancel *cancel,

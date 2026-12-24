@@ -118,9 +118,15 @@ if have_ffmpeg
   endif
   if have_ffaudio
     ffaudio_plugin = shared_module(
-      'ffaudio', files('ffaudio/plugin.c', 'ffaudio/policy.c', 'file-info.c'),
+      'ffaudio',
+      files(
+        'ffaudio/plugin.c',
+        'ffaudio/policy.c',
+        'ffaudio/equalizer.c',
+        'file-info.c',
+      ),
       include_directories: input_include_dirs,
-      dependencies: [gtk_dep, ffmpeg_input_dep],
+      dependencies: [gtk_dep, ffmpeg_input_dep, m_dep],
       link_with: libxmms,
       c_args: input_c_args,
       link_args: input_plugin_link_args + (

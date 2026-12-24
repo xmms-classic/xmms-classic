@@ -21,10 +21,34 @@ const FfAudioFixtureFormat ffaudio_fixture_formats[] = {
 	  .options = "-c:a pcm_mulaw -f wav" },
 	{ .codec = "flac", .demuxer = "flac", .extension = "flac",
 	  .options = flac_options },
+	{ .codec = "mp3", .demuxer = "mp3", .extension = "mp3",
+	  .options = "-c:a libmp3lame -f mp3", .encoder = "libmp3lame" },
 };
 
 const guint ffaudio_fixture_format_count =
 	G_N_ELEMENTS(ffaudio_fixture_formats);
+
+const FfAudioFixtureFormat *ffaudio_fixture_format(const char *codec,
+						   const char *demuxer)
+{
+	for (guint i = 0; i < ffaudio_fixture_format_count; i++)
+		if (!g_strcmp0(ffaudio_fixture_formats[i].codec, codec) &&
+		    !g_strcmp0(ffaudio_fixture_formats[i].demuxer, demuxer))
+			return &ffaudio_fixture_formats[i];
+	return NULL;
+}
+
+static const char mp3_options[] = "-c:a libmp3lame -f mp3";
+
+gchar *ffaudio_fixture_encode_mp3(AudioFixtureContext *ctx,
+				  const AudioFixturePcm *spec, const char *name,
+				  const char *tags, GError **error)
+{
+	return audio_fixture_encode_custom(ctx, spec, name, "libmp3lame",
+					   mp3_options,
+					   tags ? tags : ffaudio_fixture_tags,
+					   error);
+}
 const char *const ffaudio_fixture_tags =
 	"-metadata artist=Trio -metadata title=Rain "
 	"-metadata album=Weather -metadata track=3 -metadata date=2025";
