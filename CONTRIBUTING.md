@@ -123,15 +123,14 @@ intentional, or a false positive, add only a narrow
 baseline merely to silence the gate. Baseline changes must receive the same review
 as source changes.
 
-Changes that only touch documentation and other non-build metadata skip the
-full configure, build, test, offline archive verification, and Debian
-package steps; proofread the diff instead. The skip set covers `docs/**`,
-top-level prose (`README.md`, `CHANGELOG.md`, `CONTRIBUTING.md`,
-`CONTRIBUTORS.md`, `CODE_OF_CONDUCT.md`, `SECURITY.md`, `COPYING`),
-editor/VCS
-metadata (`.gitignore`, `.gitattributes`, `.editorconfig`), and GitHub
-issue/PR templates under `.github/`; workflow YAML is not part of this set.
-Any other path keeps the full suite.
+Changes that only touch documentation, agent instructions, or OpenCode
+tooling skip the player configure, build, test, offline archive verification,
+and release-gate steps. The fast-path set is `docs/**`, `site/**`, `*.md`,
+`.agents/**`, `.opencode/**`, and `tools/opencode/**`; workflow YAML,
+`.beads/hooks`, and release or build tooling keep the full suite. Docs changes
+need proofreading and the encoding guard; agent-tooling changes also run their
+standalone tests. `just checks-for-diff` reports the scope and matching local
+checks.
 
 ## Local dual-agent review
 

@@ -37,9 +37,10 @@ relationships. There is always a frontier of tickets whose blockers are closed.
   in the background where the harness supports it.
 - Keep commits conventional and run written text through `unslop` before
   committing or posting.
-- Every ticket gets focused local checks (`just test <name>`, or `just smoke`
-  when no focused test fits; skip for docs-only changes). Full CI belongs to
-  the integration PR unless the user asks for an earlier run. Verification
+- Every ticket gets focused local checks chosen by `just checks-for-diff`:
+  `just test <name>` or `just smoke` for player code, standalone tests for
+  agent tooling, and proofreading plus the encoding guard for docs. Full CI
+  belongs to the integration PR unless the user asks for an earlier run. Verification
   reports separate tested revision, local commands and results, skipped tools
   with reasons, and pinned CI image, run, and job evidence; see
   `docs/agents/verification-reports.md`.

@@ -21,7 +21,7 @@ The implemented commands, bounds and state layout are documented in
 Configure a profile with `just build` or `meson setup build/debug`.
 A configured tree should need only an incremental build. Before
 pushing code, run the focused tests or smoke suite and fix failures. Open a
-draft PR as soon as full feedback would help. Keep the docs-only shortcut.
+draft PR as soon as full feedback would help. Keep the non-player shortcut.
 
 Remove automatic builds from Git hooks, preserving tracker hooks. After a
 checkout, amend, merge or rebase, a direct launch may run stale code and
@@ -116,12 +116,13 @@ Meson GCC/Clang build → headless tests ──────────┘
 ```
 
 Run the summary even if a dependency fails. Require both jobs to succeed
-for code changes. Only positively identified docs-only changes may take
-the existing fast path. The CI workflow uses the same shared classifier
-(`tools/classify-changes.sh`) to skip the FFmpeg and Meson jobs for
-docs/site-only pull requests while keeping the encoding, comment ratio and
-file length guards unconditional. Run all heavy jobs for manual dispatch.
-Keep `Comment ratio guard` and `File length guard` required.
+for player and release changes. Only positively identified docs, site, or
+agent-tooling changes may take the fast path. The CI workflow uses the same
+shared classifier (`tools/classify-changes.sh`) to skip the FFmpeg, Meson, and
+release-gate workers for docs/site/agent-tooling pull requests while keeping
+the encoding, comment ratio, and file length guards unconditional. Run all
+heavy jobs for manual dispatch. Keep `Comment ratio guard` and `File length
+guard` required.
 
 Cancel obsolete runs for the same workflow and PR only. Three concurrent
 PRs can request six heavy jobs. Let them queue when free capacity runs out.

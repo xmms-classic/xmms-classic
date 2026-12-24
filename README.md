@@ -252,7 +252,7 @@ The manual describes what each plugin does.
 ```sh
 just smoke                              # canonical smoke suite
 meson test -C build/debug               # full suite (GUI tests start Xvfb)
-just lint                               # Cppcheck and optional changed-code checks
+just lint                               # Cppcheck when C changed and optional checks
 ```
 
 [docs/TESTING.md](docs/TESTING.md) documents the suites, inventory checks,

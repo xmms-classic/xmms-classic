@@ -72,6 +72,10 @@ check:
 ci:
     @sh tools/dev-ci.sh
 
+# Report changed-path scope and recommended local checks against a base ref.
+checks-for-diff base="origin/main":
+    @sh tools/check-scope.sh "$1"
+
 # Run extended diagnostics: sanitizers, coverage, warning policy, TSan, Valgrind.
 deep-check:
     @sh tools/dev-just.sh deep-check

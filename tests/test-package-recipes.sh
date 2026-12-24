@@ -151,6 +151,8 @@ if [ -f .beads/hooks/pre-push ]; then
 		'wires the comment ratio guard into pre-push'
 	require_text .beads/hooks/pre-push 'check-file-length.py' \
 		'wires the file length guard into pre-push'
+	require_text .beads/hooks/pre-push 'has_c_changes' \
+		'skips the C guards for pushes with no C source changes'
 fi
 require_text docs/architecture/build-and-test.md 'check-comment-ratio.py' \
 	'documents the comment ratio guard'

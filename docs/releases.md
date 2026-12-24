@@ -2,7 +2,8 @@
 
 XMMS Classic uses deliberate, manually tested releases. Pull requests run the
 release gates in a pinned Ubuntu 24.04 image, and CI runs the FFmpeg and Meson
-builds; docs/site-only changes take a fast tier in both workflows instead.
+builds; docs/site-only and agent-tooling changes take a fast tier in both
+workflows instead.
 Official releases start as draft GitHub Releases, created
 by a manually dispatched workflow run on an annotated `v*` tag. Publishing the
 draft is a manual maintainer decision after its notes, artifacts, checksums,
@@ -14,7 +15,8 @@ to the Snap Store is a second manual dispatch after the release is public.
 `ci/Dockerfile` builds `ghcr.io/xmms-classic/xmms-classic/ci-noble` from an
 Ubuntu 24.04 base pinned by digest, with every gate and deb-build dependency
 preinstalled. The "Release gates" workflow runs the gate suite in that image on
-every code pull request (docs/site-only changes take the fast tier), and the
+every player or release pull request (docs/site-only and agent-tooling
+changes take the fast tier), and the
 deb build job of "Linux packages and release" builds in the same image. Gates
 and release therefore share one environment; apt drift cannot split them.
 

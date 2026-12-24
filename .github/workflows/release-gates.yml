@@ -1,7 +1,8 @@
 name: Release gates
 
 # One required check name, satisfied three ways:
-#   - docs/site-only changes: the summary job acks without running workers
+#   - docs/site-only and agent-tooling changes: the summary job acks without
+#     running worker jobs
 #   - everything else: a C lint worker in the pinned ci-noble image and
 #     the Meson dual build (GCC and Clang) plus offline source-archive
 #     verification on the runner host
@@ -299,7 +300,7 @@ jobs:
       - name: Evaluate gates
         run: |
           set -eu
-          # Docs-only changes pass without worker jobs (classifier fast path).
+          # Docs and agent-tooling changes pass without worker jobs (classifier fast path).
           if [ "${{ needs.triage.outputs.code }}" != "true" ]; then
             echo "Docs/site-only change; heavy release gates not required."
             exit 0

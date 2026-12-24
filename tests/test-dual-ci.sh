@@ -98,8 +98,24 @@ expect_classify()
 	fi
 }
 
+expect_scope()
+{
+	description=$1
+	expected=$2
+	event=$3
+	input=$4
+	actual=$(printf '%s' "$input" |
+		sh "$srcdir/tools/classify-changes.sh" --scope "$event") || actual="error"
+	if [ "$actual" = "$expected" ]; then
+		ok "$description"
+	else
+		not_ok "$description (got $actual, expected $expected)"
+	fi
+}
+
 for file in \
 	Justfile \
+	tools/check-scope.sh \
 	tools/ci-steps.sh \
 	tools/classify-changes.sh \
 	tools/dev-ci.sh \
@@ -159,9 +175,10 @@ require_text .github/workflows/release-gates.yml 'tools/ci-steps.sh' \
 require_text .github/workflows/release-gates.yml 'tools/classify-changes.sh' \
 	'shares the changed-path classifier with the release gates'
 
-# The shared classifier keeps docs/site-only pull requests off the heavy
-# path: docs/*, site/* and *.md are docs; anything else, empty input and
-# non-pull_request events take the heavy tier.
+# The shared classifier keeps docs, site, markdown, and agent-tooling pull
+# requests off the player heavy path: docs/*, site/*, *.md, .agents/*, .opencode/*
+# and tools/opencode/* are non-player; other paths, empty input and
+# non-pull_request events take the player tier.
 expect_classify 'classifies docs-only paths as the fast tier' false \
 	pull_request 'docs/releases.md
 '
@@ -171,12 +188,38 @@ expect_classify 'classifies site-only paths as the fast tier' false \
 expect_classify 'classifies markdown paths as the fast tier' false \
 	pull_request 'README.md
 '
+expect_classify 'classifies agent skill paths as the fast tier' false \
+	pull_request '.agents/skills/implement/SKILL.md
+'
+expect_classify 'classifies project OpenCode plugin paths as the fast tier' false \
+	pull_request '.opencode/plugins/repeated-read-guard.js
+'
+expect_classify 'classifies OpenCode report tooling as the fast tier' false \
+	pull_request 'tools/opencode/session_report.py
+tools/opencode/fixtures/session-report-events.json
+'
+expect_classify 'classifies mixed docs and agent tooling as the fast tier' false \
+	pull_request 'docs/releases.md
+tools/opencode/replay.py
+'
 expect_classify 'classifies mixed docs and code paths as the heavy tier' true \
 	pull_request 'docs/releases.md
 src/main.c
 '
 expect_classify 'classifies code paths as the heavy tier' true \
 	pull_request 'src/main.c
+'
+expect_classify 'keeps release tooling scripts on the heavy tier' true \
+	pull_request 'tools/ci-steps.sh
+'
+expect_classify 'keeps workflow changes on the heavy tier' true \
+	pull_request '.github/workflows/ci.yml
+'
+expect_classify 'keeps quality tooling changes on the heavy tier' true \
+	pull_request 'tools/run-quality.py
+'
+expect_classify 'keeps pre-push hook changes on the heavy tier' true \
+	pull_request '.beads/hooks/pre-push
 '
 expect_classify 'does not treat a docs-like prefix as docs' true \
 	pull_request 'docs-extra/file
@@ -189,6 +232,27 @@ if [ "$(sh "$srcdir/tools/classify-changes.sh" pull_request docs/a.md site/b.md)
 	ok 'accepts changed paths as arguments'
 else
 	not_ok 'accepts changed paths as arguments'
+fi
+expect_scope 'reports docs scope for docs-only paths' docs \
+	pull_request 'docs/releases.md
+'
+expect_scope 'reports agent-tooling scope for OpenCode tooling' agent-tooling \
+	pull_request 'tools/opencode/session_report.py
+'
+expect_scope 'reports agent-tooling scope for project plugins' agent-tooling \
+	pull_request '.opencode/plugins/repeated-read-guard.js
+'
+expect_scope 'reports player scope for mixed tooling and player paths' player \
+	pull_request 'tools/opencode/replay.py
+src/main.c
+'
+expect_scope 'reports player scope for manual dispatches' player \
+	workflow_dispatch 'docs/releases.md
+'
+if [ "$(sh "$srcdir/tools/classify-changes.sh" --scope pull_request docs/a.md tools/opencode/b.py)" = agent-tooling ]; then
+	ok 'accepts --scope with changed paths as arguments'
+else
+	not_ok 'accepts --scope with changed paths as arguments'
 fi
 # The ${{ }} below is a GitHub Actions template literal, not a shell
 # expression; it is matched verbatim.

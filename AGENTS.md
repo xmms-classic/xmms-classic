@@ -35,12 +35,14 @@ Triage uses the five canonical roles as bd labels (`docs/agents/triage-labels.md
 1. Keep changes limited to the assigned task.
 2. If changed file is over 500 lines long, remove most of the comments from the
    involved code files before planning refactoring and code architecture improvements.
-3. Before pushing, run focused checks: `just test <name>` for the tests your change
-   touches, or `just smoke` when none fit. Skip for docs-only changes, meaning the diff
-   touches only `*.md` files or other non-code scopes; proofread the diff instead.
+3. Before pushing, run `just checks-for-diff` for the changed-path scope and
+   recommended checks. For player code run focused `just test <name>` or
+   `just smoke`, and `just lint` when C changed. For docs proofread and run the
+   encoding guard. Agent-tooling changes run their own standalone tests, not
+   whole-tree player gates. See `docs/dev-profiles.md`.
 4. Commit with a clear message (conventional commits), rebase onto the latest
    target branch (the task's integration branch, or `origin/main` when that is
-   the target), and rerun your focused checks (the docs-only skip applies).
+   the target), and rerun the selected checks.
 5. Push (`git push -u origin <branch>`; after rebasing a pushed branch,
    `--force-with-lease`). Open the PR with the `pr` skill's body template
    (summary, evidence, merge danger) and run the title and body through
