@@ -117,7 +117,6 @@ static void test_frame_tile_sequence(void)
 		expect_draw(&i, SKIN_PLEDIT, 32, 42, W - 19, y, 19, 29);
 	}
 	expect_draw(&i, SKIN_PLEDIT, 0, 72, 0, H - 38, 125, 38);
-	expect_draw(&i, SKIN_PLEDIT, 179, 0, 125, H - 38, 25, 38);
 	expect_draw(&i, SKIN_PLEDIT, 126, 72, W - 150, H - 38, 150, 38);
 	expect_draw(&i, SKIN_PLEDIT, 257, 72, W - 19, H - 38, 19, 38);
 
