@@ -24,18 +24,18 @@ if ! git -C "$root" rev-parse --verify --quiet "$base^{commit}" >/dev/null; then
 	fi
 fi
 
-changed=$(
-	{
-		git -C "$root" diff --name-only "$base" --
-		git -C "$root" ls-files --others --exclude-standard
-	} | sed '/^[[:space:]]*$/d'
-)
-if [ -z "$changed" ]; then
+merge_base=$(git -C "$root" merge-base "$base" HEAD) || {
+	echo "check-scope: cannot find a merge base against '$base'" >&2
+	exit 2
+}
+tracked=$(git -C "$root" diff --name-only --no-renames "$merge_base" --)
+untracked=$(git -C "$root" ls-files --others --exclude-standard)
+if [ -z "$tracked$untracked" ]; then
 	printf 'check-scope: no changed files against %s\n' "$base"
 	exit 0
 fi
 
-scope=$(printf '%s\n' "$changed" |
+scope=$(printf '%s\n' "$tracked" "$untracked" | sed '/^$/d' |
 	sh "$script_dir/classify-changes.sh" --scope pull_request)
 printf 'Scope: %s\n' "$scope"
 case $scope in
@@ -64,7 +64,7 @@ CHECKS
 Player or release files changed.
 Recommended local checks:
   just test <name> (or just smoke when no focused test fits)
-  just lint (Cppcheck plus changed-code checks) when code changed
+  just lint (includes Cppcheck when C sources or headers change)
   sh tools/ci-steps.sh encoding-guard
 CHECKS
 		;;

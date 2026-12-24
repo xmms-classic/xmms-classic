@@ -243,11 +243,9 @@ def tracked_files() -> list[str]:
 
 
 def changed_paths(args: argparse.Namespace) -> set[str]:
-    if args.all:
-        return set(tracked_files()) | set(untracked_files())
     merge_base = merge_base_for(args)
     completed = run_git(
-        ["-c", "core.quotepath=false", "diff", "--name-only", "-z", merge_base]
+        ["diff", "--name-only", "--no-renames", "-z", merge_base, "--"]
     )
     paths = {path for path in completed.stdout.split("\0") if path}
     paths.update(untracked_files())
@@ -719,9 +717,7 @@ def cmd_clang_tidy(args: argparse.Namespace) -> int:
 def cmd_lint(args: argparse.Namespace) -> int:
     quality = Quality()
     selection = changed_selection(args)
-    if any(is_c_file(path) for path in selection) or any(
-        is_c_file(path) for path in changed_paths(args)
-    ):
+    if args.all or any(is_c_file(path) for path in changed_paths(args)):
         run_cppcheck(quality)
     else:
         quality.info("cppcheck skipped: no changed C sources")

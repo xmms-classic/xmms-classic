@@ -227,6 +227,17 @@ expect_classify 'keeps pre-push hook changes on the heavy tier' true \
 expect_classify 'does not treat a docs-like prefix as docs' true \
 	pull_request 'docs-extra/file
 '
+expect_classify 'keeps similarly named tooling on the heavy tier' true \
+	pull_request 'tools/opencode-extra/test.py
+'
+expect_classify 'keeps mixed player and OpenCode changes on the heavy tier' true \
+	pull_request 'xmms/main.c
+.opencode/plugins/repeated-read-guard.js
+'
+for workflow in ci release-gates; do
+	require_text ".github/workflows/$workflow.yml" 'git diff --name-only --no-renames' \
+		"$workflow classifies both sides of a rename"
+done
 expect_classify 'keeps empty input on the heavy tier' true pull_request ''
 expect_classify 'keeps manual dispatches on the heavy tier' true \
 	workflow_dispatch 'docs/releases.md

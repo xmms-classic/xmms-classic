@@ -83,9 +83,12 @@ has_c_changes()
 	else
 		_c_from=$_c_rsha
 	fi
-	git diff --name-only "$_c_from" "$_c_lsha" |
-		grep -E '\.(c|h)$' |
-		grep -Ev '^(intl/|third_party/|.*/third_party/)' >/dev/null
+	# Only a successful, empty comparison can skip the guards.
+	if git diff --quiet --no-renames "$_c_from" "$_c_lsha" -- \
+		'*.c' '*.h' ':(exclude)intl/**' ':(exclude,glob)**/third_party/**'; then
+		return 1
+	fi
+	return 0
 }
 
 if command -v python3 >/dev/null 2>&1; then
@@ -105,10 +108,10 @@ if command -v python3 >/dev/null 2>&1; then
 		case "$_guard_seen" in
 			*" $_guard_lsha "*) continue ;;
 		esac
-		_guard_seen="$_guard_seen$_guard_lsha "
 		if ! has_c_changes "$_guard_lsha" "$_guard_rsha"; then
 			continue
 		fi
+		_guard_seen="$_guard_seen$_guard_lsha "
 		_guard_rc=0
 		python3 "$_guard_root/tools/check-comment-ratio.py" \
 			--tree "$_guard_lsha" --quiet || _guard_rc=$?

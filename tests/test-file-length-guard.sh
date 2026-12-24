@@ -157,8 +157,9 @@ bad_blob=$(awk 'BEGIN { for (i = 1; i <= 501; i++) printf "int v%d = %d;\n", i, 
 	| git -C "$srcdir" hash-object -w --stdin)
 bad_tree=$(printf '100644 blob %s\tviolate.c\n' "$bad_blob" \
 	| git -C "$srcdir" mktree)
+empty_tree=$(git -C "$srcdir" mktree </dev/null)
 if (cd "$srcdir" && printf 'refs/heads/x %s refs/heads/x %s\n' \
-		"$bad_tree" "$bad_tree" | sh .beads/hooks/pre-push) >/dev/null 2>&1; then
+		"$bad_tree" "$empty_tree" | sh .beads/hooks/pre-push) >/dev/null 2>&1; then
 	not_ok "hook blocks a tip tree carrying a 501-line file"
 else
 	ok "hook blocks a tip tree carrying a 501-line file"

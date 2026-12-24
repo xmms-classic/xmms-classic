@@ -756,8 +756,17 @@ else
 fi
 
 # Shared local scope selector reports docs, agent tooling, and player checks.
+git -C "$repo" mv xmms/base.c docs/base.md
+: >"$STUB_LOG"
+if run_q "$controlled_path" lint >/dev/null 2>&1 &&
+	grep -F 'cppcheck --quiet' "$STUB_LOG" >/dev/null; then
+	ok "lint runs Cppcheck when a rename removes a C source"
+else
+	not_ok "lint runs Cppcheck when a rename removes a C source"
+fi
+
 scope_repo=$dir/scope-repo
-mkdir -p "$scope_repo/tools" "$scope_repo/docs" "$scope_repo/.opencode" 	"$scope_repo/tools/opencode" "$scope_repo/src"
+mkdir -p "$scope_repo/tools" "$scope_repo/docs" "$scope_repo/.opencode" "$scope_repo/src"
 cp "$tools/classify-changes.sh" "$scope_repo/tools/classify-changes.sh"
 cp "$tools/check-scope.sh" "$scope_repo/tools/check-scope.sh"
 printf 'base\n' >"$scope_repo/README.md"
@@ -812,6 +821,26 @@ if [ "$rc" -eq 0 ] &&
 	ok "check-scope reports no changed files cleanly"
 else
 	not_ok "check-scope reports no changed files cleanly (rc $rc: $out)"
+fi
+
+git -C "$scope_repo" checkout -qb upstream
+printf 'int upstream;\n' >>"$scope_repo/src/main.c"
+git -C "$scope_repo" -c user.name=Test -c user.email=test@example.com \
+	commit -qam upstream
+git -C "$scope_repo" checkout -q main
+printf 'docs\n' >>"$scope_repo/README.md"
+git -C "$scope_repo" -c user.name=Test -c user.email=test@example.com \
+	commit -qam docs
+if (cd "$scope_repo" && sh tools/check-scope.sh upstream) | grep -qx 'Scope: docs'; then
+	ok "ignores C changes unique to the upstream branch"
+else
+	not_ok "ignores C changes unique to the upstream branch"
+fi
+git -C "$scope_repo" mv src/main.c docs/main.md
+if (cd "$scope_repo" && sh tools/check-scope.sh upstream) | grep -qx 'Scope: player'; then
+	ok "classifies a staged move from C to docs as a player change"
+else
+	not_ok "classifies a staged move from C to docs as a player change"
 fi
 
 if test "$failures" -ne 0; then

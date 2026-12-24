@@ -66,7 +66,7 @@ jobs:
           # classifier; only pull requests diff against the base branch.
           files=
           if [ "${{ github.event_name }}" = "pull_request" ]; then
-            files=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")
+            files=$(git diff --name-only --no-renames "origin/${{ github.base_ref }}...HEAD")
             printf '%s\n' "$files"
           fi
           code=$(printf '%s\n' "$files" | sh tools/classify-changes.sh "${{ github.event_name }}")
@@ -269,8 +269,12 @@ jobs:
         run: |
           set -eu
           # Docs and agent-tooling changes pass without worker jobs (classifier fast path).
-          if [ "${{ needs.triage.outputs.code }}" != "true" ]; then
-            echo "Docs/site-only change; heavy release gates not required."
+          if [ "${{ needs.triage.result }}" != success ]; then
+            echo "::error::Pull request classification failed."
+            exit 1
+          fi
+          if [ "${{ needs.triage.outputs.code }}" = "false" ]; then
+            echo "Docs, site or agent tooling only; heavy release gates not required."
             exit 0
           fi
           echo "build-test: ${{ needs.build-test.result }}"

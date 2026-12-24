@@ -37,7 +37,7 @@ jobs:
           # Docs and agent-tooling pull requests skip the gated heavy jobs.
           files=
           if [ "${{ github.event_name }}" = "pull_request" ]; then
-            files=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")
+            files=$(git diff --name-only --no-renames "origin/${{ github.base_ref }}...HEAD")
             printf '%s\n' "$files"
           fi
           code=$(printf '%s\n' "$files" | sh tools/classify-changes.sh "${{ github.event_name }}")
