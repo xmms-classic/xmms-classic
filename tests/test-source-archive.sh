@@ -5,6 +5,7 @@
 # skip only when the required host tools are unavailable.
 set -eu
 
+unset XMMS_ARCHIVE_TEST_SELECTION
 srcdir=$(CDPATH='' cd -- "${1:-.}" && pwd -P)
 tools=$srcdir/tools
 failures=0
