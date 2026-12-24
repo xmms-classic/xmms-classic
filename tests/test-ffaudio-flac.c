@@ -4,11 +4,6 @@
 #include "input-harness.h"
 #include "test-ffaudio-fixture.h"
 
-static const char flac_tags[] =
-	"-metadata artist=Trio -metadata title=Rain "
-	"-metadata album=Weather -metadata track=3 "
-	"-metadata date=2025-04-12 -metadata genre=Jazz -metadata comment=Live";
-
 static const gint32 flac24_source[] = {
 	G_MININT32, -2147483392, -98560, -65536, -33024, -32512,
 	0, 32512, 33024, 65536, 98560, 2147483392,
@@ -17,21 +12,6 @@ static const gint32 flac24_source[] = {
 static const gint16 flac24_expected[] = {
 	-32768, -32768, -2, -1, -1, 0, 0, 0, 1, 1, 2, 32767,
 };
-
-static gchar *encode_flac(AudioFixtureContext *ctx,
-			  const AudioFixturePcm *spec, const char *name,
-			  const char *tags, GError **error)
-{
-	gchar *path = audio_fixture_encode_custom(
-		ctx, spec, name, "flac", "-c:a flac -f flac", tags, error);
-
-	if (path && !audio_fixture_verify_clean(ctx, spec, path, TRUE, error))
-	{
-		g_free(path);
-		return NULL;
-	}
-	return path;
-}
 
 static void check_exact(guint channels)
 {
@@ -42,9 +22,9 @@ static void check_exact(guint channels)
 
 	audio_fixture_begin_case(ctx, channels == 1 ? "mono" : "stereo");
 	AudioFixturePcm spec = audio_fixture_tone_clip(48000, frames, channels, 440.0);
-	g_autofree gchar *path = encode_flac(
+	g_autofree gchar *path = ffaudio_fixture_encode_flac(
 		ctx, &spec, channels == 1 ? "mono.flac" : "stereo.flac",
-		flac_tags, &error);
+		ffaudio_fixture_flac_tags, &error);
 	g_assert_no_error(error);
 	g_assert_nonnull(path);
 	gsize expected_bytes = 0;
@@ -106,8 +86,8 @@ static void check_transport(guint channels)
 
 	audio_fixture_begin_case(ctx, channels == 1 ? "mono" : "stereo");
 	AudioFixturePcm spec = audio_fixture_tone_clip(48000, frames, channels, 440.0);
-	g_autofree gchar *path = encode_flac(
-		ctx, &spec, "transport.flac", flac_tags, &error);
+	g_autofree gchar *path = ffaudio_fixture_encode_flac(
+		ctx, &spec, "transport.flac", ffaudio_fixture_flac_tags, &error);
 	g_assert_no_error(error);
 	g_assert_nonnull(path);
 	gsize expected_bytes = 0;
@@ -265,6 +245,45 @@ static void test_rounding_24(void)
 	input_harness_close();
 }
 
+static void test_large_metadata(void)
+{
+	g_autoptr(AudioFixtureContext) ctx =
+		audio_fixture_context_new("ffaudio-flac-large-metadata");
+	GError *error = NULL;
+	const guint frames = 14928;
+	g_autofree gchar *large = g_malloc(100001);
+
+	memset(large, 'x', 100000);
+	large[100000] = '\0';
+	g_autofree gchar *tags = g_strdup_printf(
+		"-metadata artist=Trio -metadata title=Rain "
+		"-metadata comment=%s -metadata album=%s -metadata genre=%s",
+		large, large, large);
+	AudioFixturePcm spec = audio_fixture_tone_clip(48000, frames, 1, 440.0);
+
+	audio_fixture_begin_case(ctx, "large-metadata");
+	g_autofree gchar *path = ffaudio_fixture_encode_flac(ctx, &spec, "large.flac", tags, &error);
+	g_assert_no_error(error);
+	g_assert_nonnull(path);
+	GStatBuf st;
+	g_assert_cmpint(g_stat(path, &st), ==, 0);
+	g_assert_cmpint(st.st_size, >, 256 * 1024);
+	g_autofree gchar *title = NULL;
+	int length = -1;
+	InputCapture audio;
+	InputPlugin *plugin = input_harness_open(FFAUDIO_MODULE, &audio);
+
+	g_assert_true(plugin->is_our_file(path));
+	plugin->get_song_info(path, &title, &length);
+	g_assert_cmpstr(title, ==, "Trio - Rain");
+	g_assert_cmpint(length, ==, 311);
+	plugin->play_file(path);
+	g_assert_cmpint(input_harness_wait_end(), ==, -1);
+	plugin->stop();
+	g_assert_cmpuint(audio.pcm->len, ==, frames * sizeof(gint16));
+	input_harness_close();
+}
+
 static void test_wrong_extension(void)
 {
 	g_autoptr(AudioFixtureContext) ctx =
@@ -273,8 +292,8 @@ static void test_wrong_extension(void)
 	AudioFixturePcm spec = audio_fixture_tone_clip(48000, 14928, 1, 440.0);
 
 	audio_fixture_begin_case(ctx, "wrong-extension");
-	g_autofree gchar *path = encode_flac(
-		ctx, &spec, "misleading.wav", flac_tags, &error);
+	g_autofree gchar *path = ffaudio_fixture_encode_flac(
+		ctx, &spec, "misleading.wav", ffaudio_fixture_flac_tags, &error);
 	g_assert_no_error(error);
 	g_assert_nonnull(path);
 	g_autofree gchar *title = NULL;
@@ -297,7 +316,7 @@ static void test_title_fallback(void)
 	AudioFixturePcm spec = audio_fixture_tone_clip(48000, 14928, 1, 440.0);
 
 	audio_fixture_begin_case(ctx, "fallback");
-	g_autofree gchar *path = encode_flac(ctx, &spec, "plain.flac", NULL, &error);
+	g_autofree gchar *path = ffaudio_fixture_encode_flac(ctx, &spec, "plain.flac", NULL, &error);
 	g_assert_no_error(error);
 	g_assert_nonnull(path);
 	g_autofree gchar *title = NULL;
@@ -326,7 +345,7 @@ static void test_drain(void)
 	AudioFixturePcm spec = audio_fixture_tone_clip(48000, frames, 1, 440.0);
 
 	audio_fixture_begin_case(ctx, "drain");
-	g_autofree gchar *path = encode_flac(ctx, &spec, "drain.flac", NULL, &error);
+	g_autofree gchar *path = ffaudio_fixture_encode_flac(ctx, &spec, "drain.flac", NULL, &error);
 	g_assert_no_error(error);
 	g_assert_nonnull(path);
 	InputCapture audio;
@@ -351,7 +370,7 @@ static void test_output_error(void)
 	AudioFixturePcm spec = audio_fixture_tone_clip(48000, 14928, 1, 440.0);
 
 	audio_fixture_begin_case(ctx, "output-error");
-	g_autofree gchar *path = encode_flac(ctx, &spec, "error.flac", NULL, &error);
+	g_autofree gchar *path = ffaudio_fixture_encode_flac(ctx, &spec, "error.flac", NULL, &error);
 	g_assert_no_error(error);
 	g_assert_nonnull(path);
 	InputCapture audio;
@@ -401,7 +420,7 @@ static void test_reject(void)
 		       "-c:a flac -f ogg -strict -2");
 	reject_encoded(ctx, plugin, &spec, "multichannel.flac", "flac",
 		       "-ac 3 -c:a flac -f flac");
-	g_autofree gchar *valid = encode_flac(ctx, &spec, "valid.flac", NULL, &error);
+	g_autofree gchar *valid = ffaudio_fixture_encode_flac(ctx, &spec, "valid.flac", NULL, &error);
 	g_assert_no_error(error);
 	g_assert_nonnull(valid);
 	g_autofree gchar *data = NULL;
@@ -433,6 +452,7 @@ void ffaudio_register_flac_tests(void)
 	g_test_add_func("/ffaudio/flac/transport-mono", test_transport_mono);
 	g_test_add_func("/ffaudio/flac/transport-stereo", test_transport_stereo);
 	g_test_add_func("/ffaudio/flac/rounding-24", test_rounding_24);
+	g_test_add_func("/ffaudio/flac/large-metadata", test_large_metadata);
 	g_test_add_func("/ffaudio/flac/wrong-extension", test_wrong_extension);
 	g_test_add_func("/ffaudio/flac/title-fallback", test_title_fallback);
 	g_test_add_func("/ffaudio/flac/drain", test_drain);

@@ -78,8 +78,10 @@ static gboolean clear_boxes(AVIOContext *io, gint64 end, unsigned depth)
 	return TRUE;
 }
 
-static const AVInputFormat *aac_identify(AVIOContext *io, gboolean *bounded)
+static const AVInputFormat *aac_identify(AVIOContext *io, gboolean *bounded,
+					 gint64 *probe_limit)
 {
+	(void) probe_limit;
 	guint8 header[10];
 
 	if (avio_read(io, header, sizeof header) != sizeof header)

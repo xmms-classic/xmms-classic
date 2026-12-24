@@ -8,18 +8,12 @@ static gboolean ffaudio_accepts(const AVInputFormat *format, enum AVCodecID code
 		return FALSE;
 	switch (codec)
 	{
-	case AV_CODEC_ID_PCM_S8:
 	case AV_CODEC_ID_PCM_U8:
 	case AV_CODEC_ID_PCM_S16LE:
-	case AV_CODEC_ID_PCM_S16BE:
 	case AV_CODEC_ID_PCM_S24LE:
-	case AV_CODEC_ID_PCM_S24BE:
 	case AV_CODEC_ID_PCM_S32LE:
-	case AV_CODEC_ID_PCM_S32BE:
 	case AV_CODEC_ID_PCM_F32LE:
-	case AV_CODEC_ID_PCM_F32BE:
 	case AV_CODEC_ID_PCM_F64LE:
-	case AV_CODEC_ID_PCM_F64BE:
 	case AV_CODEC_ID_PCM_ALAW:
 	case AV_CODEC_ID_PCM_MULAW:
 		return TRUE;
@@ -28,7 +22,8 @@ static gboolean ffaudio_accepts(const AVInputFormat *format, enum AVCodecID code
 	}
 }
 
-static const AVInputFormat *ffaudio_identify(AVIOContext *io, gboolean *bounded)
+static const AVInputFormat *ffaudio_identify(AVIOContext *io, gboolean *bounded,
+					     gint64 *probe_limit)
 {
 	guint8 header[12];
 
@@ -43,6 +38,7 @@ static const AVInputFormat *ffaudio_identify(AVIOContext *io, gboolean *bounded)
 	    header[5] == 0 && header[6] == 0 && header[7] == 34)
 	{
 		*bounded = TRUE;
+		*probe_limit = FFAUDIO_FLAC_PROBE_LIMIT;
 		return av_find_input_format("flac");
 	}
 	return NULL;

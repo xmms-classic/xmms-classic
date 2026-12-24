@@ -4,13 +4,7 @@
 #include "audio-fixture.h"
 #include "input-harness.h"
 #include "test-ffaudio-fixture.h"
-
-typedef struct
-{
-	const char *codec;
-	const char *extension;
-	const char *options;
-} Format;
+#include "Input/ffaudio/policy.h"
 
 typedef struct
 {
@@ -31,24 +25,6 @@ typedef enum
 	DAMAGED_TAG,
 	TRUNCATED
 } Variation;
-
-static const Format formats[] = {
-	{ "pcm_s8", "wav", "-ac 1 -c:a pcm_s8 -f wav" },
-	{ "pcm_u8", "wav", "-ac 1 -c:a pcm_u8 -f wav" },
-	{ "pcm_s16le", "wav", "-ac 1 -c:a pcm_s16le -f wav" },
-	{ "pcm_s16be", "wav", "-ac 1 -c:a pcm_s16be -f wav" },
-	{ "pcm_s24le", "wav", "-ac 1 -c:a pcm_s24le -f wav" },
-	{ "pcm_s24be", "wav", "-ac 1 -c:a pcm_s24be -f wav" },
-	{ "pcm_s32le", "wav", "-ac 1 -c:a pcm_s32le -f wav" },
-	{ "pcm_s32be", "wav", "-ac 1 -c:a pcm_s32be -f wav" },
-	{ "pcm_f32le", "wav", "-ac 1 -c:a pcm_f32le -f wav" },
-	{ "pcm_f32be", "wav", "-ac 1 -c:a pcm_f32be -f wav" },
-	{ "pcm_f64le", "wav", "-ac 1 -c:a pcm_f64le -f wav" },
-	{ "pcm_f64be", "wav", "-ac 1 -c:a pcm_f64be -f wav" },
-	{ "pcm_alaw", "wav", "-ac 1 -c:a pcm_alaw -f wav" },
-	{ "pcm_mulaw", "wav", "-ac 1 -c:a pcm_mulaw -f wav" },
-	{ "flac", "flac", "-ac 1 -c:a flac -f flac" },
-};
 
 static const char *const info_fields[] = {
 	"artist", "title", "album", "duration", "rate", "channels", "bitrate"
@@ -98,7 +74,7 @@ static gsize wav_chunk(const GByteArray *data, const char id[4])
 }
 
 static gchar *write_variation(AudioFixtureContext *ctx, const char *clean_path,
-			      const Format *format, Variation variation)
+			      const FfAudioFixtureFormat *format, Variation variation)
 {
 	GError *error = NULL;
 	g_autofree gchar *data = NULL;
@@ -365,7 +341,50 @@ static void observe_truncated(const char *path, const Observation *reference)
 	input_harness_close();
 }
 
-static void check_format(const Format *format)
+static void check_probe_limit(AudioFixtureContext *ctx, const char *clean)
+{
+	GError *error = NULL;
+	g_autofree gchar *data = NULL;
+	gsize length = 0;
+	gboolean read = g_file_get_contents(clean, &data, &length, &error);
+
+	g_assert_true(read);
+	g_assert_no_error(error);
+	GByteArray *bytes = g_byte_array_new();
+	g_byte_array_append(bytes, (guint8 *) data, length);
+	const gsize block_length = 12 + FFAUDIO_FLAC_PROBE_LIMIT;
+	g_autofree guint8 *comment = g_malloc(16 + FFAUDIO_FLAC_PROBE_LIMIT);
+
+	memset(comment, 'x', 16 + FFAUDIO_FLAC_PROBE_LIMIT);
+	comment[0] = 4;
+	comment[1] = (block_length >> 16) & 0xff;
+	comment[2] = (block_length >> 8) & 0xff;
+	comment[3] = block_length & 0xff;
+	set_le32(comment + 4, 0);
+	set_le32(comment + 8, 1);
+	set_le32(comment + 12, FFAUDIO_FLAC_PROBE_LIMIT);
+	memcpy(comment + 16, "comment=", 8);
+	insert_bytes(bytes, 42, comment, 16 + FFAUDIO_FLAC_PROBE_LIMIT);
+	g_assert_cmpuint(bytes->len, ==, length + 16 + FFAUDIO_FLAC_PROBE_LIMIT);
+	g_assert_cmpint(bytes->data[42] & 0x7f, ==, 4);
+	g_assert_cmpint(bytes->data[43] << 16 | bytes->data[44] << 8 |
+			bytes->data[45], ==, block_length);
+	g_autofree gchar *path = g_build_filename(
+		audio_fixture_case_dir(ctx), "probe-limit.flac", NULL);
+	gboolean written = g_file_set_contents(path, (gchar *) bytes->data,
+					       bytes->len, &error);
+
+	g_assert_true(written);
+	g_assert_no_error(error);
+	InputCapture audio;
+	InputPlugin *plugin = input_harness_open(FFAUDIO_MODULE, &audio);
+
+	ffaudio_fixture_reject(plugin, path);
+	input_harness_close();
+	g_byte_array_unref(bytes);
+}
+
+static void check_format(const FfAudioFixtureFormat *format)
 {
 	g_autoptr(AudioFixtureContext) ctx =
 		audio_fixture_context_new("ffaudio-variations");
@@ -375,31 +394,10 @@ static void check_format(const Format *format)
 
 	audio_fixture_begin_case(ctx, format->codec);
 	g_autofree gchar *name = g_strdup_printf("clean.%s", format->extension);
+	g_autofree gchar *options = g_strdup_printf("-ac 1 %s", format->options);
 	g_autofree gchar *clean = audio_fixture_encode_custom(
-		ctx, &spec, name, format->codec, format->options,
+		ctx, &spec, name, format->codec, options,
 		ffaudio_fixture_tags, &error);
-	if (ffaudio_fixture_generation_gap(format->codec))
-	{
-		g_assert_null(clean);
-		g_assert_nonnull(error);
-		g_assert_nonnull(strstr(error->message, "not supported in WAVE format"));
-		g_test_message("ffaudio-variations: explicit generation gap for %s: %s",
-			       format->codec, error->message);
-		g_clear_error(&error);
-		g_autofree gchar *broken = g_build_filename(
-			audio_fixture_case_dir(ctx), "unsupported.wav", NULL);
-		gboolean written = g_file_set_contents(
-			broken, "RIFF\x24\x00\x00\x00WAVEfmt ", 16, NULL);
-		InputCapture audio;
-		InputPlugin *plugin = input_harness_open(FFAUDIO_MODULE, &audio);
-
-		g_assert_true(written);
-		ffaudio_fixture_reject(plugin, broken);
-		g_assert_cmpint(audio.opens, ==, 0);
-		g_assert_cmpuint(audio.pcm->len, ==, 0);
-		input_harness_close();
-		return;
-	}
 	g_assert_no_error(error);
 	g_assert_nonnull(clean);
 	AudioFixtureDecoded decoded = { 0 };
@@ -428,6 +426,8 @@ static void check_format(const Format *format)
 	g_autofree gchar *truncated = write_variation(
 		ctx, clean, format, TRUNCATED);
 	observe_truncated(truncated, &reference);
+	if (!g_strcmp0(format->codec, "flac"))
+		check_probe_limit(ctx, clean);
 	observation_clear(&reference);
 	observation_clear(&reference_seek);
 }
@@ -444,11 +444,12 @@ int main(int argc, char **argv)
 	g_setenv("GSK_RENDERER", "cairo", TRUE);
 	gtk_init();
 	g_test_init(&argc, &argv, G_TEST_OPTION_ISOLATE_DIRS, NULL);
-	for (guint i = 0; i < G_N_ELEMENTS(formats); i++)
+	for (guint i = 0; i < ffaudio_fixture_format_count; i++)
 	{
 		g_autofree gchar *path = g_strdup_printf(
-			"/ffaudio-variations/%s", formats[i].codec);
-		g_test_add_data_func(path, (gpointer) &formats[i], test_format);
+			"/ffaudio-variations/%s", ffaudio_fixture_formats[i].codec);
+		g_test_add_data_func(path, (gpointer) &ffaudio_fixture_formats[i],
+				     test_format);
 	}
 	return g_test_run();
 }

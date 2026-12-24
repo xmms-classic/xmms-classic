@@ -2417,7 +2417,11 @@ endif
 if have_ffaudio
   exe = executable(
     'test-ffaudio-file-info',
-    files('test-ffaudio-file-info.c', 'input-harness.c') + audio_fixture_sources,
+    files(
+      'test-ffaudio-file-info.c',
+      'test-ffaudio-fixture.c',
+      'input-harness.c',
+    ) + audio_fixture_sources,
     include_directories: test_include_dirs,
     dependencies: common_deps + dl_deps + m_deps,
     link_with: libxmms,

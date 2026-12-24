@@ -731,6 +731,7 @@
         "/ffaudio/flac/transport-mono",
         "/ffaudio/flac/transport-stereo",
         "/ffaudio/flac/rounding-24",
+        "/ffaudio/flac/large-metadata",
         "/ffaudio/flac/wrong-extension",
         "/ffaudio/flac/title-fallback",
         "/ffaudio/flac/drain",
@@ -788,18 +789,12 @@
         }
       ],
       "required_cases": [
-        "/ffaudio-variations/pcm_s8",
         "/ffaudio-variations/pcm_u8",
         "/ffaudio-variations/pcm_s16le",
-        "/ffaudio-variations/pcm_s16be",
         "/ffaudio-variations/pcm_s24le",
-        "/ffaudio-variations/pcm_s24be",
         "/ffaudio-variations/pcm_s32le",
-        "/ffaudio-variations/pcm_s32be",
         "/ffaudio-variations/pcm_f32le",
-        "/ffaudio-variations/pcm_f32be",
         "/ffaudio-variations/pcm_f64le",
-        "/ffaudio-variations/pcm_f64be",
         "/ffaudio-variations/pcm_alaw",
         "/ffaudio-variations/pcm_mulaw",
         "/ffaudio-variations/flac"

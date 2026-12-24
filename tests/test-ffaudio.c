@@ -105,42 +105,21 @@ static void test_stereo(void)
 	check_playback(2);
 }
 
-static void check_format(const char *codec)
+static void check_format(const FfAudioFixtureFormat *format)
 {
 	g_autoptr(AudioFixtureContext) ctx =
 		audio_fixture_context_new("ffaudio-format");
 	GError *error = NULL;
 
-	audio_fixture_begin_case(ctx, codec);
+	audio_fixture_begin_case(ctx, format->codec);
 	const guint frames = 12000;
 	AudioFixturePcm spec = audio_fixture_tone_clip(48000, frames, 2, 440.0);
-	g_autofree gchar *options = g_strdup_printf("-ac 2 -c:a %s -f wav", codec);
+	g_autofree gchar *options = g_strdup_printf("-ac 2 %s", format->options);
 	g_autofree gchar *path = audio_fixture_encode_custom(
-		ctx, &spec, "format.wav", codec, options, ffaudio_fixture_tags,
-		&error);
-	if (ffaudio_fixture_generation_gap(codec))
-	{
-		g_assert_null(path);
-		g_assert_nonnull(error);
-		g_assert_nonnull(strstr(error->message, "not supported in WAVE format"));
-		g_test_message("ffaudio: explicit generation gap for %s: %s",
-			       codec, error->message);
-		g_clear_error(&error);
-		g_autofree gchar *broken = g_build_filename(
-			audio_fixture_case_dir(ctx), "unsupported.wav", NULL);
-		gboolean written = g_file_set_contents(
-			broken, "RIFF\x24\x00\x00\x00WAVEfmt ", 16, NULL);
-		InputCapture audio;
-		InputPlugin *plugin = input_harness_open(FFAUDIO_MODULE, &audio);
-
-		g_assert_true(written);
-		ffaudio_fixture_reject(plugin, broken);
-		g_assert_cmpint(audio.opens, ==, 0);
-		g_assert_cmpuint(audio.pcm->len, ==, 0);
-		input_harness_close();
-		return;
-	}
+		ctx, &spec, "format.wav", format->codec, options,
+		ffaudio_fixture_tags, &error);
 	g_assert_no_error(error);
+	g_assert_nonnull(path);
 	AudioFixtureDecoded decoded = { 0 };
 	g_assert_true(audio_fixture_decode(ctx, path, &decoded, &error));
 	g_assert_no_error(error);
@@ -169,14 +148,13 @@ static void check_format(const char *codec)
 
 static void test_formats(void)
 {
-	const char *codecs[] = {
-		"pcm_s8", "pcm_u8", "pcm_s16le", "pcm_s16be",
-		"pcm_s24le", "pcm_s24be", "pcm_s32le", "pcm_s32be",
-		"pcm_f32le", "pcm_f32be", "pcm_f64le", "pcm_f64be",
-		"pcm_alaw", "pcm_mulaw",
-	};
-	for (gsize i = 0; i < G_N_ELEMENTS(codecs); i++)
-		check_format(codecs[i]);
+	for (guint i = 0; i < ffaudio_fixture_format_count; i++)
+	{
+		const FfAudioFixtureFormat *format = &ffaudio_fixture_formats[i];
+
+		if (!g_strcmp0(format->extension, "wav"))
+			check_format(format);
+	}
 }
 
 static void test_wrong_extension(void)
@@ -410,6 +388,10 @@ static void test_reject(void)
 		audio_fixture_case_dir(ctx), "broken.wav", NULL);
 	gboolean written = g_file_set_contents(path,
 		"RIFF\x24\x00\x00\x00WAVEfmt ", 16, NULL);
+	g_assert_true(written);
+	ffaudio_fixture_reject(plugin, path);
+	written = g_file_set_contents(path,
+		"RIFX\x24\x00\x00\x00WAVEfmt ", 16, NULL);
 	g_assert_true(written);
 	ffaudio_fixture_reject(plugin, path);
 	const char *uri = "https://example.invalid/audio.wav";

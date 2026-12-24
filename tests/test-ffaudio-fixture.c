@@ -1,8 +1,28 @@
 #include "test-ffaudio-fixture.h"
 
+static const char flac_options[] = "-c:a flac -f flac";
+
+const FfAudioFixtureFormat ffaudio_fixture_formats[] = {
+	{ "pcm_u8", "wav", "-c:a pcm_u8 -f wav" },
+	{ "pcm_s16le", "wav", "-c:a pcm_s16le -f wav" },
+	{ "pcm_s24le", "wav", "-c:a pcm_s24le -f wav" },
+	{ "pcm_s32le", "wav", "-c:a pcm_s32le -f wav" },
+	{ "pcm_f32le", "wav", "-c:a pcm_f32le -f wav" },
+	{ "pcm_f64le", "wav", "-c:a pcm_f64le -f wav" },
+	{ "pcm_alaw", "wav", "-c:a pcm_alaw -f wav" },
+	{ "pcm_mulaw", "wav", "-c:a pcm_mulaw -f wav" },
+	{ "flac", "flac", flac_options },
+};
+
+const guint ffaudio_fixture_format_count =
+	G_N_ELEMENTS(ffaudio_fixture_formats);
 const char *const ffaudio_fixture_tags =
 	"-metadata artist=Trio -metadata title=Rain "
 	"-metadata album=Weather -metadata track=3 -metadata date=2025";
+const char *const ffaudio_fixture_flac_tags =
+	"-metadata artist=Trio -metadata title=Rain "
+	"-metadata album=Weather -metadata track=3 "
+	"-metadata date=2025-04-12 -metadata genre=Jazz -metadata comment=Live";
 
 gchar *ffaudio_fixture_encode_clip(AudioFixtureContext *ctx, guint frames,
 				   guint channels, const char *name,
@@ -18,17 +38,19 @@ gchar *ffaudio_fixture_encode_clip(AudioFixtureContext *ctx, guint frames,
 	return path;
 }
 
-gboolean ffaudio_fixture_generation_gap(const char *codec)
+gchar *ffaudio_fixture_encode_flac(AudioFixtureContext *ctx,
+				   const AudioFixturePcm *spec, const char *name,
+				   const char *tags, GError **error)
 {
-	static const char *const gaps[] = {
-		"pcm_s8", "pcm_s16be", "pcm_s24be", "pcm_s32be",
-		"pcm_f32be", "pcm_f64be",
-	};
+	gchar *path = audio_fixture_encode_custom(
+		ctx, spec, name, "flac", flac_options, tags, error);
 
-	for (guint i = 0; i < G_N_ELEMENTS(gaps); i++)
-		if (!g_strcmp0(codec, gaps[i]))
-			return TRUE;
-	return FALSE;
+	if (path && !audio_fixture_verify_clean(ctx, spec, path, TRUE, error))
+	{
+		g_free(path);
+		return NULL;
+	}
+	return path;
 }
 
 void ffaudio_fixture_reject(InputPlugin *plugin, char *path)

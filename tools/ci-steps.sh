@@ -117,8 +117,8 @@ cmd_meson_setup()
 	# Offline setup with the options both workflows used inline; a
 	# rerun reconfigures the same tree with the same compiler instead
 	# of failing on an already-configured directory.
-	set -- -Dgtk-mcp=disabled --buildtype=debugoptimized \
-		--wrap-mode=nodownload
+	set -- -Dgtk-mcp=disabled -Daac=enabled -Dffaudio=enabled \
+		--buildtype=debugoptimized --wrap-mode=nodownload
 	if [ -f "$_mdir/build.ninja" ]; then
 		if [ -n "$_mcc" ]; then
 			CC=$_mcc meson setup "$_mdir" --reconfigure "$@"
@@ -153,8 +153,21 @@ cmd_meson_test()
 	[ "$#" -ge 1 ] && [ "$#" -le 2 ] || usage
 	_selection=${2:-full}
 	case $_selection in
-		pr | full)
-			sh tools/meson-test-selection.sh "$1" "$_selection"
+		pr)
+			sh tools/meson-test-selection.sh "$1" pr
+			python3 tools/check-ffmpeg-results.py enabled \
+				--results "$1/meson-logs/pr-audio-fast.json" \
+				--require-suite audio-fast
+			;;
+		full)
+			sh tools/meson-test-selection.sh "$1" full
+			;;
+		audio-fast)
+			meson test -C "$1" --suite audio-fast --print-errorlogs \
+				--logbase ci-audio-fast
+			python3 tools/check-ffmpeg-results.py enabled \
+				--results "$1/meson-logs/ci-audio-fast.json" \
+				--require-suite audio-fast
 			;;
 		*)
 			meson test -C "$1" --suite "$_selection" --print-errorlogs

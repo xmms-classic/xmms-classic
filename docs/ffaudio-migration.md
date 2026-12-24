@@ -80,14 +80,15 @@ seeking where supported and safe rejection tests.
 
 ## Current ffaudio format limits
 
-The opt-in plugin claims local regular files by content, not by suffix. It
-accepts the explicit WAV PCM codecs above and native FLAC through FFmpeg's
-`flac` demuxer and decoder. A native FLAC file must start with `fLaC` and a
-STREAMINFO block.
+The opt-in plugin claims local regular files by content, not by suffix. Its
+WAV matrix is little-endian RIFF/WAVE with unsigned 8-bit PCM, signed 16/24/32-
+bit PCM, 32/64-bit float PCM, A-law, or mu-law. Native FLAC uses FFmpeg's `flac`
+demuxer and decoder and must start with `fLaC` and a STREAMINFO block.
 
-The plugin rejects Ogg FLAC, other codecs, more than two channels, malformed or
-unrelated data, and URI or network paths. Mono and stereo keep the source
-sample rate and produce native signed 16-bit PCM.
+The plugin rejects signed 8-bit and big-endian/RIFX variants, Ogg FLAC, other
+codecs, more than two channels, malformed or unrelated data, and URI or network
+paths. Mono and stereo keep the source sample rate and produce native signed
+16-bit PCM.
 
 Generated offline fixtures cover exact 16-bit mono and stereo FLAC and 24-bit
 mono FLAC at 48 kHz. The 24-bit case checks rounding at signed extremes without
@@ -97,7 +98,9 @@ bit depths are not in the tested matrix.
 
 Vorbis comments feed title formatting and the shared read-only File Info
 dialog. Missing tags fall back to the filename. FLAC uses the same FFmpeg
-helper as WAV and adds no libFLAC dependency.
+helper as WAV and adds no libFLAC dependency. WAV probing retains its 256 KiB
+budget; native FLAC has a separate 4 MiB post-identification budget for large
+metadata. Larger FLAC metadata is rejected rather than read without bound.
 
 ## Playback contract
 

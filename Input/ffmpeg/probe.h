@@ -4,10 +4,12 @@
 #include "input.h"
 #include "../input-tags.h"
 
+/* identify() can override the default post-identification read budget. */
 typedef struct
 {
 	const char *demuxers;
-	const AVInputFormat *(*identify)(AVIOContext *io, gboolean *bounded);
+	const AVInputFormat *(*identify)(AVIOContext *io, gboolean *bounded,
+					 gint64 *probe_limit);
 	gboolean (*validate)(AVIOContext *io, const AVInputFormat *format);
 	gboolean (*accepts)(const AVInputFormat *format, enum AVCodecID codec);
 	gboolean metadata_only;

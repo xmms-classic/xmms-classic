@@ -2,27 +2,17 @@
 #include <stdio.h>
 #include "audio-fixture.h"
 #include "input-harness.h"
+#include "test-ffaudio-fixture.h"
 
 static gchar *make_flac(AudioFixtureContext *ctx, const char *name,
 			guint channels, gboolean tagged, GError **error)
 {
-	static const char tags[] =
-		"-metadata artist=Trio -metadata title=Rain "
-		"-metadata album=Weather -metadata track=3 "
-		"-metadata date=2025-04-12 -metadata genre=Jazz "
-		"-metadata comment=Live";
 	AudioFixturePcm spec = audio_fixture_tone_clip(48000, 3 * 48000,
 						       channels, 440.0);
-	gchar *path = audio_fixture_encode_custom(
-		ctx, &spec, name, "flac", "-c:a flac -f flac",
-		tagged ? tags : NULL, error);
 
-	if (path && !audio_fixture_verify_clean(ctx, &spec, path, TRUE, error))
-	{
-		g_free(path);
-		return NULL;
-	}
-	return path;
+	return ffaudio_fixture_encode_flac(ctx, &spec, name,
+					   tagged ? ffaudio_fixture_flac_tags : NULL,
+					   error);
 }
 
 static void assert_untagged(GtkWidget *dialog)
