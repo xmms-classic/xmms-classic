@@ -481,6 +481,8 @@ class Case:
     def finish(self):
         self.mock.stop()
         self.trace_rows = read_trace(self.env.trace_path)
+
+    def result(self) -> dict:
         return {
             "name": self.name,
             "checks": self.checks,
@@ -505,7 +507,7 @@ def scenario_background_yield(root: Path, opencode: str) -> dict:
     try:
         result = case.run_standalone("replay background yield")
     finally:
-        result_data = case.finish()
+        case.finish()
     events = case.cli_events
     texts = [e["part"]["text"] for e in events if e.get("type") == "text"]
     tool_uses = [e for e in events if e.get("type") == "tool_use"]
@@ -524,7 +526,7 @@ def scenario_background_yield(root: Path, opencode: str) -> dict:
     )
     case.check(texts.count("Background completed.") == 1, "completion resumes work once")
     case.check(texts == ["Launched background task; waiting.", "Background completed."], "no extra status messages")
-    return result_data
+    return case.result()
 
 
 def scenario_background_handoff(root: Path, opencode: str) -> dict:
@@ -538,7 +540,7 @@ def scenario_background_handoff(root: Path, opencode: str) -> dict:
     try:
         result = case.run_standalone("replay completion during handoff")
     finally:
-        result_data = case.finish()
+        case.finish()
     events = case.cli_events
     texts = [e["part"]["text"] for e in events if e.get("type") == "text"]
     tool_uses = [e for e in events if e.get("type") == "tool_use"]
@@ -560,7 +562,7 @@ def scenario_background_handoff(root: Path, opencode: str) -> dict:
             handoff["start"] * 1000 <= completed[0]["at"] <= handoff["end"] * 1000,
             "completion arrived while the handoff response was in flight",
         )
-    return result_data
+    return case.result()
 
 
 def scenario_background_failure(root: Path, opencode: str) -> dict:
@@ -574,7 +576,7 @@ def scenario_background_failure(root: Path, opencode: str) -> dict:
     try:
         result = case.run_standalone("replay background failure")
     finally:
-        result_data = case.finish()
+        case.finish()
     events = case.cli_events
     texts = [e["part"]["text"] for e in events if e.get("type") == "text"]
     tool_uses = [e for e in events if e.get("type") == "tool_use"]
@@ -594,7 +596,7 @@ def scenario_background_failure(root: Path, opencode: str) -> dict:
         ),
         "failure completion event observed",
     )
-    return result_data
+    return case.result()
 
 
 def scenario_independent_work(root: Path, opencode: str) -> dict:
@@ -609,7 +611,7 @@ def scenario_independent_work(root: Path, opencode: str) -> dict:
     try:
         result = case.run_standalone("replay independent work")
     finally:
-        result_data = case.finish()
+        case.finish()
     events = case.cli_events
     texts = [e["part"]["text"] for e in events if e.get("type") == "text"]
     tool_uses = [e for e in events if e.get("type") == "tool_use"]
@@ -644,7 +646,7 @@ def scenario_independent_work(root: Path, opencode: str) -> dict:
         and read_success < completed_index,
         "read completed before background job completion",
     )
-    return result_data
+    return case.result()
 
 
 def scenario_guard(root: Path, opencode: str) -> dict:
@@ -678,7 +680,7 @@ def scenario_guard(root: Path, opencode: str) -> dict:
     try:
         result = case.run_server(["replay guard checks", "fresh input"])
     finally:
-        result_data = case.finish()
+        case.finish()
     rows = case.trace_rows
     blocked = [row for row in rows if row.get("event") == "blocked"]
     texts = [e["part"]["text"] for e in case.cli_events if e.get("type") == "text"]
@@ -737,7 +739,7 @@ def scenario_guard(root: Path, opencode: str) -> dict:
         ),
         "fresh input permits a new HEAD read in the same session",
     )
-    return result_data
+    return case.result()
 
 
 def scenario_upstream_polling(root: Path, opencode: str) -> dict:
@@ -757,7 +759,7 @@ def scenario_upstream_polling(root: Path, opencode: str) -> dict:
     try:
         result = case.run_standalone("replay polling after background launch")
     finally:
-        result_data = case.finish()
+        case.finish()
     events = case.cli_events
     tool_uses = [e for e in events if e.get("type") == "tool_use"]
     texts = [e["part"]["text"] for e in events if e.get("type") == "text"]
@@ -765,6 +767,7 @@ def scenario_upstream_polling(root: Path, opencode: str) -> dict:
     case.check(len(case.mock.agent_requests) == 9, "no-guard replay makes nine model requests")
     case.check(len(tool_uses) == 7, "no-guard replay executes all six polls plus background launch")
     case.check(texts == ["Polling finished.", "Background completed."], "completion still resumes once")
+    result_data = case.result()
     result_data["observed"] = {
         "agent_requests": len(case.mock.agent_requests),
         "tool_calls": len(tool_uses),
