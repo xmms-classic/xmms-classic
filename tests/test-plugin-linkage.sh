@@ -99,6 +99,32 @@ else
 	ok "local audio provider not built; host fallback remains linkable"
 fi
 
+ffaudio=
+for candidate in \
+	"$top_builddir/plugins/Input/libffaudio.so" \
+	"$top_builddir/Input/libffaudio.so"
+do
+	if test -f "$candidate"; then
+		ffaudio=$candidate
+		break
+	fi
+done
+if test -n "$ffaudio"; then
+	if ! dynamic=$(readelf -d "$ffaudio"); then
+		not_ok "cannot inspect $ffaudio"
+	elif printf '%s\n' "$dynamic" |
+		grep -Eq 'NEEDED.*libFLAC\.so'; then
+		not_ok "ffaudio input plugin links directly to libFLAC"
+	elif ! printf '%s\n' "$dynamic" |
+		grep -Eq 'NEEDED.*libavcodec\.so'; then
+		not_ok "ffaudio input plugin does not link libavcodec"
+	else
+		ok "ffaudio input plugin uses FFmpeg without libFLAC"
+	fi
+else
+	ok "ffaudio input plugin not built; no standalone FLAC decoder added"
+fi
+
 if test "$failures" -ne 0; then
 	echo "$failures plugin linkage checks failed" >&2
 	exit 1

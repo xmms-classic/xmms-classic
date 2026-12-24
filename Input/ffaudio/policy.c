@@ -1,7 +1,9 @@
 #include "policy.h"
 
-static gboolean wav_accepts(const AVInputFormat *format, enum AVCodecID codec)
+static gboolean ffaudio_accepts(const AVInputFormat *format, enum AVCodecID codec)
 {
+	if (format == av_find_input_format("flac"))
+		return codec == AV_CODEC_ID_FLAC;
 	if (format != av_find_input_format("wav"))
 		return FALSE;
 	switch (codec)
@@ -26,21 +28,29 @@ static gboolean wav_accepts(const AVInputFormat *format, enum AVCodecID codec)
 	}
 }
 
-static const AVInputFormat *wav_identify(AVIOContext *io, gboolean *bounded)
+static const AVInputFormat *ffaudio_identify(AVIOContext *io, gboolean *bounded)
 {
 	guint8 header[12];
 
 	if (avio_read(io, header, sizeof header) != sizeof header)
 		return NULL;
-	if (memcmp(header, "RIFF", 4) || memcmp(header + 8, "WAVE", 4))
-		return NULL;
-	*bounded = TRUE;
-	return av_find_input_format("wav");
+	if (!memcmp(header, "RIFF", 4) && !memcmp(header + 8, "WAVE", 4))
+	{
+		*bounded = TRUE;
+		return av_find_input_format("wav");
+	}
+	if (!memcmp(header, "fLaC", 4) && (header[4] & 0x7f) == 0 &&
+	    header[5] == 0 && header[6] == 0 && header[7] == 34)
+	{
+		*bounded = TRUE;
+		return av_find_input_format("flac");
+	}
+	return NULL;
 }
 
 const FfPolicy ffaudio_policy = {
-	.demuxers = "wav",
-	.identify = wav_identify,
-	.accepts = wav_accepts,
+	.demuxers = "wav,flac",
+	.identify = ffaudio_identify,
+	.accepts = ffaudio_accepts,
 	.duration_from_header = TRUE,
 };
