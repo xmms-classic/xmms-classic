@@ -1,11 +1,18 @@
 ---
 name: unslop
-description: Cut AI tells from text you write or edit for a human reader (commit messages, PR titles and bodies, docs, code comments, replies). Apply before committing, posting, or sending; leave prose you didn't touch alone.
+description: Cut AI tells from durable human-facing writing (issues, code comments, documentation, commits, PR text) and final replies. Apply before committing, posting, or sending durable text; skip interim progress messages and tool chatter. Leave prose you didn't touch alone.
 ---
 
 # Unslop
 
 Edit text to remove AI patterns and add human voice.
+
+## When to apply
+
+Use unslop for durable human-facing writing: Beads issues and comments, code
+comments, documentation and README edits, commit messages, PR titles and bodies,
+and final replies. Skip interim progress messages, status updates between tool
+calls, and tool chatter. Apply it only to text you wrote or changed.
 
 ## Process
 

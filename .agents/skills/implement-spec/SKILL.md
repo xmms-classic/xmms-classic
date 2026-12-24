@@ -39,7 +39,10 @@ relationships. There is always a frontier of tickets whose blockers are closed.
   committing or posting.
 - Every ticket gets focused local checks (`just test <name>`, or `just smoke`
   when no focused test fits; skip for docs-only changes). Full CI belongs to
-  the integration PR unless the user asks for an earlier run.
+  the integration PR unless the user asks for an earlier run. Verification
+  reports separate tested revision, local commands and results, skipped tools
+  with reasons, and pinned CI image, run, and job evidence; see
+  `docs/agents/verification-reports.md`.
 
 ## Steps
 
@@ -86,8 +89,15 @@ relationships. There is always a frontier of tickets whose blockers are closed.
    PR to main.`
 
 6. Once all tickets are complete on the integration branch, run the project's
-   `code-review` skill over the integrated diff and address findings. Rebase or
-   merge the latest `origin/main` if needed and run combined focused checks.
+   `code-review` skill over the integrated diff and address findings. Start a
+   fresh Standards reviewer and a fresh Beads Spec reviewer in parallel for the
+   initial diff, and save both session IDs with their axes and reviewed revision.
+   Send each fix and its changed hunks to the same reviewer sessions with enough
+   context to check interactions; obtain one final clearance per axis on the last
+   revision. Any edit after clearance invalidates stale clearance. Follow the
+   review skill's recovery steps for a lost session instead of silently
+   starting another full round. Rebase or merge the latest `origin/main` if
+   needed and run combined focused checks.
 
 7. Open one PR from the integration branch to `main` using the `pr` skill
    template (summary, evidence, merge danger), listing every bead and its

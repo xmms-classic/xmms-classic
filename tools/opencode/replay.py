@@ -1,0 +1,838 @@
+#!/usr/bin/env python3
+"""Deterministic OpenCode replay for background handoff and repeated reads.
+
+Runs isolated OpenCode sessions against a local mock OpenAI-compatible provider.
+No network, user configuration, credentials, or player build is touched.
+
+Usage:
+  python3 tools/opencode/replay.py [--scenario NAME ...] [--json]
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import shutil
+import signal
+import socket
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[2]
+GUARD_PLUGIN = REPO / ".opencode" / "plugins" / "repeated-read-guard.js"
+SCENARIOS = (
+    "background-yield",
+    "background-handoff",
+    "background-failure",
+    "independent-work",
+    "guard-repeated-reads",
+    "upstream-polling",
+)
+
+
+def free_port() -> int:
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        return sock.getsockname()[1]
+
+
+def tool_step(tool: str, args: dict, delay: float = 0.0) -> dict:
+    return {"type": "tool", "tool": tool, "args": args, "delay": delay}
+
+
+def text_step(text: str, delay: float = 0.0) -> dict:
+    return {"type": "text", "text": text, "delay": delay}
+
+
+class MockProvider:
+    def __init__(self, port: int, project: Path, steps: list[dict]):
+        self.port = port
+        self.project = project
+        self.steps = steps
+        self.lock = threading.Lock()
+        self.agent_requests: list[dict] = []
+        self.title_requests = 0
+        self.errors: list[str] = []
+        provider = self
+
+        class Handler(BaseHTTPRequestHandler):
+            def log_message(self, fmt, *args):
+                return
+
+            def do_POST(self):
+                length = int(self.headers.get("content-length", "0"))
+                body = json.loads(self.rfile.read(length) or b"{}")
+                messages = body.get("messages", [])
+                is_title = "You name conversations" in json.dumps(messages[:2])
+                if is_title:
+                    with provider.lock:
+                        provider.title_requests += 1
+                    provider.stream_text(self, "Replay session")
+                    return
+                with provider.lock:
+                    index = len(provider.agent_requests)
+                    request = {
+                        "index": index,
+                        "start": time.time(),
+                        "last": messages[-1] if messages else None,
+                    }
+                    provider.agent_requests.append(request)
+                    step = (
+                        provider.steps[index]
+                        if index < len(provider.steps)
+                        else text_step("unexpected replay request")
+                    )
+                    if index >= len(provider.steps):
+                        provider.errors.append(f"unscripted agent request {index + 1}")
+                if step.get("delay"):
+                    time.sleep(step["delay"])
+                if step["type"] == "tool":
+                    args = json.loads(
+                        json.dumps(step["args"]).replace("__PROJECT__", str(provider.project))
+                    )
+                    provider.stream_tool(self, index + 1, step["tool"], args)
+                else:
+                    provider.stream_text(self, step["text"])
+                with provider.lock:
+                    request["end"] = time.time()
+                    request["kind"] = step["type"]
+
+        self.server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
+        self.server.daemon_threads = True
+        self.thread = threading.Thread(target=self.server.serve_forever, daemon=True)
+
+    def start(self):
+        self.thread.start()
+        return self
+
+    def stop(self):
+        self.server.shutdown()
+        self.server.server_close()
+        self.thread.join(timeout=2)
+
+    def _begin(self, handler):
+        handler.send_response(200)
+        handler.send_header("Content-Type", "text/event-stream")
+        handler.send_header("Cache-Control", "no-cache")
+        handler.end_headers()
+
+    def _chunk(self, handler, delta: dict, finish: str | None = None, usage: dict | None = None):
+        payload = {
+            "id": "chatcmpl-replay",
+            "object": "chat.completion.chunk",
+            "created": 1,
+            "model": "mock-model",
+            "choices": [{"index": 0, "delta": delta, "finish_reason": finish}],
+        }
+        if usage:
+            payload["usage"] = usage
+        handler.wfile.write(f"data: {json.dumps(payload)}\n\n".encode())
+        handler.wfile.flush()
+
+    def _done(self, handler):
+        handler.wfile.write(b"data: [DONE]\n\n")
+        handler.wfile.flush()
+
+    def stream_text(self, handler, text: str):
+        self._begin(handler)
+        self._chunk(handler, {"role": "assistant", "content": text})
+        self._chunk(
+            handler,
+            {},
+            "stop",
+            {"prompt_tokens": 1, "completion_tokens": 1, "total_tokens": 2},
+        )
+        self._done(handler)
+
+    def stream_tool(self, handler, number: int, tool: str, args: dict):
+        self._begin(handler)
+        call_id = f"call_{number}"
+        self._chunk(
+            handler,
+            {
+                "role": "assistant",
+                "tool_calls": [
+                    {
+                        "index": 0,
+                        "id": call_id,
+                        "type": "function",
+                        "function": {"name": tool, "arguments": json.dumps(args)},
+                    }
+                ],
+            },
+        )
+        self._chunk(handler, {}, "tool_calls")
+        self._done(handler)
+
+
+def git_project(project: Path) -> None:
+    env = os.environ.copy()
+    env.update(
+        GIT_AUTHOR_DATE="2026-01-01T00:00:00Z",
+        GIT_COMMITTER_DATE="2026-01-01T00:00:00Z",
+        GIT_CONFIG_GLOBAL="/dev/null",
+        GIT_CONFIG_SYSTEM="/dev/null",
+    )
+    subprocess.run(["git", "init", "-q", "-b", "main"], cwd=project, env=env, check=True)
+    (project / "independent.txt").write_text("independent work\n", encoding="utf-8")
+    (project / "sample-pr.md").write_text("PR body revision A\n", encoding="utf-8")
+    (project / "sample-pr-title.txt").write_text("PR title\n", encoding="utf-8")
+    (project / "other-a.txt").write_text("same content\n", encoding="utf-8")
+    (project / "other-b.txt").write_text("same content\n", encoding="utf-8")
+    subprocess.run(["git", "add", "-A"], cwd=project, env=env, check=True)
+    subprocess.run(
+        [
+            "git",
+            "-c",
+            "user.name=Replay",
+            "-c",
+            "user.email=replay@example.invalid",
+            "commit",
+            "-qm",
+            "replay fixture",
+        ],
+        cwd=project,
+        env=env,
+        check=True,
+    )
+
+
+class IsolatedEnvironment:
+    def __init__(self, root: Path, project: Path, mock_port: int, with_plugin: bool):
+        self.root = root
+        self.project = project
+        self.home = root / "home"
+        self.config = root / "config" / "opencode"
+        self.data = root / "data"
+        self.cache = root / "cache"
+        self.state = root / "state"
+        for directory in (self.home, self.config, self.data, self.cache, self.state):
+            directory.mkdir(parents=True, exist_ok=True)
+        config = {
+            "$schema": "https://opencode.ai/config.json",
+            "model": "mock/mock-model",
+            "update": "disable",
+            "share": "disabled",
+            "providers": {
+                "mock": {
+                    "name": "Replay Mock",
+                    "env": ["MOCK_API_KEY"],
+                    "package": "@opencode/ai/providers/openai-compatible",
+                    "settings": {"baseURL": f"http://127.0.0.1:{mock_port}/v1"},
+                    "models": {"mock-model": {"name": "Mock Model"}},
+                }
+            },
+        }
+        (self.config / "opencode.json").write_text(
+            json.dumps(config, indent=2) + "\n", encoding="utf-8"
+        )
+        if with_plugin:
+            plugins = project / ".opencode" / "plugins"
+            plugins.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(GUARD_PLUGIN, plugins / "repeated-read-guard.js")
+        self.trace_path = root / "guard-trace.jsonl"
+        self.env = os.environ.copy()
+        self.env.update(
+            HOME=str(self.home),
+            XDG_CONFIG_HOME=str(root / "config"),
+            XDG_DATA_HOME=str(root),
+            XDG_CACHE_HOME=str(self.cache),
+            XDG_STATE_HOME=str(self.state),
+            MOCK_API_KEY="replay",
+            XMMS_READ_GUARD_TRACE=str(self.trace_path),
+            OPENCODE_DISABLE_AUTOUPDATE="1",
+        )
+        # XDG_DATA_HOME expects its own directory; keep the database local.
+        self.env["XDG_DATA_HOME"] = str(self.data)
+        self.env["XDG_CACHE_HOME"] = str(self.cache)
+        self.env["XDG_STATE_HOME"] = str(self.state)
+
+
+def run_process(
+    command: list[str], cwd: Path, env: dict, timeout: float = 40.0
+) -> subprocess.CompletedProcess:
+    process = subprocess.Popen(
+        command,
+        cwd=cwd,
+        env=env,
+        text=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        start_new_session=True,
+    )
+    try:
+        stdout, stderr = process.communicate(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        os.killpg(process.pid, signal.SIGTERM)
+        stdout, stderr = process.communicate(timeout=5)
+        raise RuntimeError(
+            f"command timed out: {' '.join(command)}\nstdout:\n{stdout}\nstderr:\n{stderr}"
+        )
+    return subprocess.CompletedProcess(command, process.returncode, stdout, stderr)
+
+
+def parse_events(stdout: str) -> tuple[list[dict], str | None]:
+    events = []
+    session_id = None
+    for line in stdout.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            event = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        events.append(event)
+        if not session_id and event.get("sessionID"):
+            session_id = event["sessionID"]
+    return events, session_id
+
+
+def read_trace(path: Path) -> list[dict]:
+    if not path.exists():
+        return []
+    rows = []
+    for line in path.read_text(encoding="utf-8").splitlines():
+        if line.strip():
+            rows.append(json.loads(line))
+    return rows
+
+
+class ServerSession:
+    def __init__(self, opencode: str, env: IsolatedEnvironment):
+        self.opencode = opencode
+        self.env = env
+        self.port = free_port()
+        self.process = None
+        self.password = ""
+
+    def __enter__(self):
+        self.process = subprocess.Popen(
+            [
+                self.opencode,
+                "serve",
+                "--hostname",
+                "127.0.0.1",
+                "--port",
+                str(self.port),
+            ],
+            cwd=self.env.project,
+            env=self.env.env,
+            text=True,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            start_new_session=True,
+        )
+        deadline = time.monotonic() + 10
+        line = ""
+        while time.monotonic() < deadline:
+            line = self.process.stdout.readline()
+            if not line:
+                if self.process.poll() is not None:
+                    raise RuntimeError("opencode serve exited before listening")
+                continue
+            if line.startswith("server password "):
+                self.password = line.strip().split(" ", 2)[2]
+                break
+            if line.startswith("server listening"):
+                continue
+        if not self.password:
+            raise RuntimeError(f"could not read server password: {line!r}")
+        self.env.env["OPENCODE_PASSWORD"] = self.password
+        return self
+
+    def __exit__(self, exc_type, exc, tb):
+        if self.process:
+            os.killpg(self.process.pid, signal.SIGTERM)
+            try:
+                self.process.communicate(timeout=5)
+            except subprocess.TimeoutExpired:
+                os.killpg(self.process.pid, signal.SIGKILL)
+                self.process.communicate(timeout=5)
+
+    def run(self, prompt: str, session_id: str | None = None) -> subprocess.CompletedProcess:
+        args = [
+            self.opencode,
+            "run",
+            "--server",
+            f"http://127.0.0.1:{self.port}",
+            "--format",
+            "json",
+        ]
+        if session_id:
+            args += ["--session", session_id]
+        args.append(prompt)
+        return run_process(args, self.env.project, self.env.env)
+
+
+def sanitize(value: str, env: IsolatedEnvironment) -> str:
+    value = value.replace(str(env.project), "<project>")
+    value = value.replace(str(env.root), "<tmp>")
+    value = value.replace(str(env.home), "<home>")
+    return value
+
+
+def summarize_trace(rows: list[dict], env: IsolatedEnvironment) -> list[str]:
+    sessions: dict[str, str] = {}
+    lines = []
+    for row in rows:
+        session_id = row.get("sessionID", "")
+        if session_id and session_id not in sessions:
+            sessions[session_id] = f"session-{len(sessions) + 1}"
+        label = sessions.get(session_id, "no-session")
+        event = row.get("event")
+        if event == "event":
+            lines.append(f"{label} observe {row.get('kind')} status={row.get('status', '-')}")
+            continue
+        if event == "clear":
+            lines.append(f"{label} clear reason={row.get('reason')}")
+            continue
+        if event in {"allow", "blocked", "success", "failed", "changed"}:
+            target = sanitize(str(row.get("target", "")), env)
+            extra = ""
+            if event == "success":
+                extra = f" count={row.get('count')}"
+            elif event == "blocked":
+                extra = f" previous={row.get('previous')}"
+            lines.append(f"{label} {event} {row.get('tool')} {target}{extra}")
+            continue
+        lines.append(f"{label} {event} {sanitize(json.dumps(row, sort_keys=True), env)}")
+    return lines
+
+
+def summarize_cli(events: list[dict], env: IsolatedEnvironment) -> list[str]:
+    lines = []
+    for event in events:
+        kind = event.get("type")
+        part = event.get("part") or {}
+        if kind == "tool_use":
+            state = part.get("state") or {}
+            tool = part.get("tool")
+            input_value = state.get("input") or {}
+            if tool == "shell":
+                target = input_value.get("command", "")
+                if input_value.get("background"):
+                    target += " [background]"
+            elif isinstance(input_value.get("path"), str):
+                target = input_value["path"]
+            else:
+                target = json.dumps(input_value, sort_keys=True)
+            lines.append(
+                f"cli tool {tool} {sanitize(target, env)} status={state.get('status')}"
+            )
+        elif kind == "text":
+            lines.append(f"cli text {sanitize(str(part.get('text', '')), env)}")
+        elif kind in {"background_wait", "step_finish"}:
+            reason = part.get("reason")
+            lines.append(
+                f"cli {kind}" + (f" reason={reason}" if reason is not None else "")
+            )
+    return lines
+
+
+class Case:
+    def __init__(self, name: str, root: Path, opencode: str, steps: list[dict], plugin: bool):
+        self.name = name
+        self.root = root
+        self.opencode = opencode
+        self.steps = steps
+        self.plugin = plugin
+        self.project = root / "project"
+        self.project.mkdir(parents=True)
+        git_project(self.project)
+        self.mock_port = free_port()
+        self.env = IsolatedEnvironment(root, self.project, self.mock_port, plugin)
+        self.mock = MockProvider(self.mock_port, self.project, steps)
+        self.checks: list[tuple[bool, str]] = []
+        self.trace_rows: list[dict] = []
+        self.cli_events: list[dict] = []
+        self.run_outputs: list[subprocess.CompletedProcess] = []
+
+    def check(self, condition: bool, description: str):
+        self.checks.append((bool(condition), description))
+
+    def run_standalone(self, prompt: str):
+        result = run_process(
+            [self.opencode, "run", "--standalone", "--format", "json", prompt],
+            self.project,
+            self.env.env,
+        )
+        self.run_outputs.append(result)
+        events, session_id = parse_events(result.stdout)
+        self.cli_events.extend(events)
+        self.session_id = session_id
+        return result
+
+    def run_server(self, prompts: list[str]):
+        with ServerSession(self.opencode, self.env) as server:
+            session_id = None
+            for prompt in prompts:
+                result = server.run(prompt, session_id)
+                self.run_outputs.append(result)
+                events, found = parse_events(result.stdout)
+                self.cli_events.extend(events)
+                session_id = session_id or found
+
+    def finish(self):
+        self.mock.stop()
+        self.trace_rows = read_trace(self.env.trace_path)
+        return {
+            "name": self.name,
+            "checks": self.checks,
+            "passed": all(ok for ok, _ in self.checks) and not self.mock.errors,
+            "errors": self.mock.errors,
+            "agent_requests": len(self.mock.agent_requests),
+            "title_requests": self.mock.title_requests,
+            "returns": [r.returncode for r in self.run_outputs],
+            "guard_trace": summarize_trace(self.trace_rows, self.env),
+            "cli_trace": summarize_cli(self.cli_events, self.env),
+        }
+
+
+def scenario_background_yield(root: Path, opencode: str) -> dict:
+    steps = [
+        tool_step("shell", {"command": "sleep 0.4; echo finished", "background": True}),
+        text_step("Launched background task; waiting."),
+        text_step("Background completed."),
+    ]
+    case = Case("background-yield", root, opencode, steps, plugin=True)
+    case.mock.start()
+    try:
+        result = case.run_standalone("replay background yield")
+    finally:
+        result_data = case.finish()
+    events = case.cli_events
+    texts = [e["part"]["text"] for e in events if e.get("type") == "text"]
+    tool_uses = [e for e in events if e.get("type") == "tool_use"]
+    case.check(result.returncode == 0, "opencode run exits zero")
+    case.check(len(case.mock.agent_requests) == 3, "exactly three model requests: launch, handoff, completion")
+    case.check(len(tool_uses) == 1, "no polling tool calls after background launch")
+    case.check(any(e.get("type") == "background_wait" for e in events), "background_wait observed")
+    case.check(
+        any(
+            row.get("event") == "event"
+            and row.get("kind") == "experimental.job.updated"
+            and row.get("status") == "completed"
+            for row in case.trace_rows
+        ),
+        "completion event observed",
+    )
+    case.check(texts.count("Background completed.") == 1, "completion resumes work once")
+    case.check(texts == ["Launched background task; waiting.", "Background completed."], "no extra status messages")
+    return result_data
+
+
+def scenario_background_handoff(root: Path, opencode: str) -> dict:
+    steps = [
+        tool_step("shell", {"command": "sleep 0.15; echo finished", "background": True}),
+        text_step("Launched background task; waiting.", delay=0.5),
+        text_step("Resumed once."),
+    ]
+    case = Case("background-handoff", root, opencode, steps, plugin=True)
+    case.mock.start()
+    try:
+        result = case.run_standalone("replay completion during handoff")
+    finally:
+        result_data = case.finish()
+    events = case.cli_events
+    texts = [e["part"]["text"] for e in events if e.get("type") == "text"]
+    tool_uses = [e for e in events if e.get("type") == "tool_use"]
+    case.check(result.returncode == 0, "opencode run exits zero")
+    case.check(len(case.mock.agent_requests) == 3, "exactly three model requests")
+    case.check(len(tool_uses) == 1, "no polling tool calls")
+    case.check(texts == ["Launched background task; waiting.", "Resumed once."], "one resume during handoff")
+    completed = [
+        row
+        for row in case.trace_rows
+        if row.get("event") == "event"
+        and row.get("kind") == "experimental.job.updated"
+        and row.get("status") == "completed"
+    ]
+    case.check(len(completed) == 1, "one completion event observed")
+    if len(case.mock.agent_requests) >= 2 and completed:
+        handoff = case.mock.agent_requests[1]
+        case.check(
+            handoff["start"] * 1000 <= completed[0]["at"] <= handoff["end"] * 1000,
+            "completion arrived while the handoff response was in flight",
+        )
+    return result_data
+
+
+def scenario_background_failure(root: Path, opencode: str) -> dict:
+    steps = [
+        tool_step("shell", {"command": "sleep 0.2; exit 2", "background": True}),
+        text_step("Launched failing background task; waiting."),
+        text_step("Background failure observed."),
+    ]
+    case = Case("background-failure", root, opencode, steps, plugin=True)
+    case.mock.start()
+    try:
+        result = case.run_standalone("replay background failure")
+    finally:
+        result_data = case.finish()
+    events = case.cli_events
+    texts = [e["part"]["text"] for e in events if e.get("type") == "text"]
+    tool_uses = [e for e in events if e.get("type") == "tool_use"]
+    case.check(result.returncode == 0, "opencode run exits zero")
+    case.check(len(case.mock.agent_requests) == 3, "exactly three model requests: launch, handoff, failure")
+    case.check(len(tool_uses) == 1, "no polling tool calls after background launch")
+    case.check(
+        texts == ["Launched failing background task; waiting.", "Background failure observed."],
+        "failure resumes work once",
+    )
+    case.check(
+        any(
+            row.get("event") == "event"
+            and row.get("kind") == "experimental.job.updated"
+            and row.get("status") in {"error", "completed", "cancelled"}
+            for row in case.trace_rows
+        ),
+        "failure completion event observed",
+    )
+    return result_data
+
+
+def scenario_independent_work(root: Path, opencode: str) -> dict:
+    steps = [
+        tool_step("shell", {"command": "sleep 0.8; echo finished", "background": True}),
+        tool_step("read", {"path": "__PROJECT__/independent.txt"}),
+        text_step("Independent work finished; waiting."),
+        text_step("Background completed."),
+    ]
+    case = Case("independent-work", root, opencode, steps, plugin=True)
+    case.mock.start()
+    try:
+        result = case.run_standalone("replay independent work")
+    finally:
+        result_data = case.finish()
+    events = case.cli_events
+    texts = [e["part"]["text"] for e in events if e.get("type") == "text"]
+    tool_uses = [e for e in events if e.get("type") == "tool_use"]
+    case.check(result.returncode == 0, "opencode run exits zero")
+    case.check(len(case.mock.agent_requests) == 4, "exactly four model requests")
+    case.check(
+        [e["part"]["tool"] for e in tool_uses] == ["shell", "read"],
+        "independent read ran while the background task was active",
+    )
+    case.check(texts == ["Independent work finished; waiting.", "Background completed."], "completion resumes work once")
+    read_success = next(
+        (
+            index
+            for index, row in enumerate(case.trace_rows)
+            if row.get("event") == "success" and row.get("tool") == "read"
+        ),
+        None,
+    )
+    completed_index = next(
+        (
+            index
+            for index, row in enumerate(case.trace_rows)
+            if row.get("event") == "event"
+            and row.get("kind") == "experimental.job.updated"
+            and row.get("status") == "completed"
+        ),
+        None,
+    )
+    case.check(
+        read_success is not None
+        and completed_index is not None
+        and read_success < completed_index,
+        "read completed before background job completion",
+    )
+    return result_data
+
+
+def scenario_guard(root: Path, opencode: str) -> dict:
+    steps = [
+        tool_step("shell", {"command": "git rev-parse --short HEAD"}),
+        tool_step("shell", {"command": "git status --porcelain"}),
+        tool_step("read", {"path": "__PROJECT__/sample-pr.md"}),
+        tool_step("shell", {"command": "git rev-parse --short HEAD"}),
+        tool_step("shell", {"command": "git status --porcelain"}),
+        tool_step("read", {"path": "__PROJECT__/sample-pr.md"}),
+        tool_step("shell", {"command": "sh -c 'exit 3'"}),
+        tool_step("shell", {"command": "sh -c 'exit 3'"}),
+        tool_step("read", {"path": "__PROJECT__/other-a.txt"}),
+        tool_step("read", {"path": "__PROJECT__/other-b.txt"}),
+        tool_step(
+            "write",
+            {
+                "path": "__PROJECT__/sample-pr.md",
+                "content": "PR body revision B\n",
+            },
+        ),
+        tool_step("shell", {"command": "git rev-parse --short HEAD"}),
+        tool_step("read", {"path": "__PROJECT__/sample-pr.md"}),
+        tool_step("shell", {"command": "git status --porcelain"}),
+        text_step("Guard checks complete."),
+        tool_step("shell", {"command": "git rev-parse --short HEAD"}),
+        text_step("Fresh input read allowed."),
+    ]
+    case = Case("guard-repeated-reads", root, opencode, steps, plugin=True)
+    case.mock.start()
+    try:
+        result = case.run_server(["replay guard checks", "fresh input"])
+    finally:
+        result_data = case.finish()
+    rows = case.trace_rows
+    blocked = [row for row in rows if row.get("event") == "blocked"]
+    texts = [e["part"]["text"] for e in case.cli_events if e.get("type") == "text"]
+    case.check(all(r.returncode == 0 for r in case.run_outputs), "both prompts exit zero")
+    case.check(
+        texts == ["Guard checks complete.", "Fresh input read allowed."],
+        "fresh user input resumes the session once",
+    )
+    case.check(len(case.mock.agent_requests) == len(steps), "one model request per scripted step")
+    case.check(
+        [row.get("tool") for row in blocked]
+        == ["shell", "shell", "read"],
+        "second unchanged HEAD, status and PR reads are blocked",
+    )
+    successes = [row for row in rows if row.get("event") == "success"]
+    case.check(
+        any(row.get("tool") == "read" and str(row.get("target", "")).endswith("other-a.txt") for row in successes)
+        and any(row.get("tool") == "read" and str(row.get("target", "")).endswith("other-b.txt") for row in successes),
+        "different targets permit reads with identical content",
+    )
+    failed = [row for row in rows if row.get("event") == "failed"]
+    case.check(len(failed) == 2, "failed command retry is allowed twice and stays failed")
+    case.check(
+        any(row.get("event") == "clear" and row.get("reason") == "write-success" for row in rows),
+        "successful write clears the guard state",
+    )
+    clears = [
+        index
+        for index, row in enumerate(rows)
+        if row.get("event") == "clear" and row.get("reason") == "write-success"
+    ]
+    later = rows[clears[-1] + 1 :] if clears else []
+    case.check(
+        any(row.get("event") == "success" and row.get("tool") == "shell" for row in later)
+        and any(
+            row.get("event") == "success"
+            and row.get("tool") == "read"
+            and str(row.get("target", "")).endswith("sample-pr.md")
+            for row in later
+        ),
+        "HEAD, status and changed PR reads are allowed after the relevant change",
+    )
+    fresh = [
+        index
+        for index, row in enumerate(rows)
+        if row.get("event") == "clear" and row.get("reason") == "fresh-input"
+    ]
+    case.check(len(fresh) >= 1, "prompt hook records fresh input")
+    after_fresh = rows[fresh[-1] + 1 :] if fresh else []
+    case.check(
+        any(
+            row.get("event") == "success"
+            and row.get("tool") == "shell"
+            and "rev-parse" in str(row.get("target", ""))
+            for row in after_fresh
+        ),
+        "fresh input permits a new HEAD read in the same session",
+    )
+    return result_data
+
+
+def scenario_upstream_polling(root: Path, opencode: str) -> dict:
+    steps = [
+        tool_step("shell", {"command": "sleep 2.5; echo finished", "background": True}),
+        tool_step("shell", {"command": "git rev-parse --short HEAD"}),
+        tool_step("shell", {"command": "git status --porcelain"}),
+        tool_step("read", {"path": "__PROJECT__/sample-pr.md"}),
+        tool_step("shell", {"command": "git rev-parse --short HEAD"}),
+        tool_step("shell", {"command": "git status --porcelain"}),
+        tool_step("read", {"path": "__PROJECT__/sample-pr.md"}),
+        text_step("Polling finished."),
+        text_step("Background completed."),
+    ]
+    case = Case("upstream-polling", root, opencode, steps, plugin=False)
+    case.mock.start()
+    try:
+        result = case.run_standalone("replay polling after background launch")
+    finally:
+        result_data = case.finish()
+    events = case.cli_events
+    tool_uses = [e for e in events if e.get("type") == "tool_use"]
+    texts = [e["part"]["text"] for e in events if e.get("type") == "text"]
+    case.check(result.returncode == 0, "opencode run exits zero")
+    case.check(len(case.mock.agent_requests) == 9, "no-guard replay makes nine model requests")
+    case.check(len(tool_uses) == 7, "no-guard replay executes all six polls plus background launch")
+    case.check(texts == ["Polling finished.", "Background completed."], "completion still resumes once")
+    result_data["observed"] = {
+        "agent_requests": len(case.mock.agent_requests),
+        "tool_calls": len(tool_uses),
+        "poll_calls": len(tool_uses) - 1,
+        "model_requests_without_completion": 8,
+    }
+    return result_data
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("--scenario", action="append", choices=SCENARIOS)
+    parser.add_argument("--opencode", default=shutil.which("opencode") or "opencode")
+    parser.add_argument("--json", action="store_true", help="print JSON results")
+    parser.add_argument("--keep", action="store_true", help="keep temporary directories")
+    args = parser.parse_args()
+    selected = args.scenario or list(SCENARIOS)
+    opencode = args.opencode
+    if not Path(opencode).exists() and shutil.which(opencode) is None:
+        print(f"opencode executable not found: {opencode}", file=sys.stderr)
+        return 2
+    version = subprocess.run(
+        [opencode, "--version"], text=True, capture_output=True, check=True
+    ).stdout.strip()
+    runners = {
+        "background-yield": scenario_background_yield,
+        "background-handoff": scenario_background_handoff,
+        "background-failure": scenario_background_failure,
+        "independent-work": scenario_independent_work,
+        "guard-repeated-reads": scenario_guard,
+        "upstream-polling": scenario_upstream_polling,
+    }
+    results = []
+    temp_dirs = []
+    try:
+        for name in selected:
+            root = Path(tempfile.mkdtemp(prefix=f"oc-replay-{name}-", dir="/tmp/opencode"))
+            temp_dirs.append(root)
+            results.append(runners[name](root, opencode))
+    finally:
+        if not args.keep:
+            for root in temp_dirs:
+                shutil.rmtree(root, ignore_errors=True)
+    if args.json:
+        print(json.dumps({"opencode": version, "scenarios": results}, indent=2, sort_keys=True))
+    else:
+        print(version if version.lower().startswith("opencode") else f"opencode {version}")
+        for result in results:
+            status = "PASS" if result["passed"] else "FAIL"
+            print(f"\n## {result['name']}: {status}")
+            print(
+                f"model_requests={result['agent_requests']} "
+                f"title_requests={result['title_requests']} "
+                f"runs={result['returns']}"
+            )
+            for ok, description in result["checks"]:
+                print(f"  [{'ok' if ok else 'FAIL'}] {description}")
+            if result["errors"]:
+                print(f"  errors: {result['errors']}")
+            if result["guard_trace"]:
+                print("  guard trace:")
+                for line in result["guard_trace"]:
+                    print(f"    {line}")
+            print("  call trace:")
+            for line in result["cli_trace"]:
+                print(f"    {line}")
+    return 0 if all(r["passed"] for r in results) else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

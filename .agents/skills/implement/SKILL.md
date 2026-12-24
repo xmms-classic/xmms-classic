@@ -28,6 +28,9 @@ description and acceptance criteria. If the reference is ambiguous, ask.
   `tests/expected-inventory.json` when needed.
 - Run `just lint` when code changed and handle relevant sanitizer/audio checks
   from the ticket. Do not ignore reproducible failures.
+- Report verification as separate local checks, skips with reasons, and pinned
+  CI evidence; see `docs/agents/verification-reports.md`. A local pass with
+  unavailable tools is not complete CI coverage.
 - Commit with a conventional commit message (`type(scope): description`), run
   prose through `unslop`, and use the `pr` skill for the PR body when opening
   a standalone PR. Call the `code-review` skill for the completed diff when

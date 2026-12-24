@@ -1,0 +1,111 @@
+{
+  "name": "opencode-background-polling",
+  "opencode_version": "2.6.6",
+  "replay_command": "python3 tools/opencode/replay.py --scenario upstream-polling",
+  "setup": "Isolated project, local OpenAI-compatible mock provider, no repeated-read guard plugin.",
+  "scripted_agent_steps": [
+    {
+      "step": 1,
+      "tool": "shell",
+      "input": {
+        "command": "sleep 2.5; echo finished",
+        "background": true
+      }
+    },
+    {
+      "step": 2,
+      "tool": "shell",
+      "input": {
+        "command": "git rev-parse --short HEAD"
+      }
+    },
+    {
+      "step": 3,
+      "tool": "shell",
+      "input": {
+        "command": "git status --porcelain"
+      }
+    },
+    {
+      "step": 4,
+      "tool": "read",
+      "input": {
+        "path": "<project>/sample-pr.md"
+      }
+    },
+    {
+      "step": 5,
+      "tool": "shell",
+      "input": {
+        "command": "git rev-parse --short HEAD"
+      }
+    },
+    {
+      "step": 6,
+      "tool": "shell",
+      "input": {
+        "command": "git status --porcelain"
+      }
+    },
+    {
+      "step": 7,
+      "tool": "read",
+      "input": {
+        "path": "<project>/sample-pr.md"
+      }
+    },
+    {
+      "step": 8,
+      "text": "Polling finished."
+    },
+    {
+      "step": 9,
+      "text": "Background completed."
+    }
+  ],
+  "expected": {
+    "behavior": "After launching background work with no independent work, the turn yields without polling, sleeping, extra messages, or repeated model calls. Completion resumes work once.",
+    "model_requests": 3,
+    "tool_calls": 1,
+    "poll_calls": 0,
+    "trace": [
+      "cli tool shell sleep 2.5; echo finished [background] status=completed",
+      "cli step_finish reason=tool-calls",
+      "cli text Launched background task; waiting.",
+      "cli step_finish reason=stop",
+      "cli background_wait",
+      "cli text Background completed.",
+      "cli step_finish reason=stop"
+    ]
+  },
+  "actual": {
+    "behavior": "OpenCode v2.6.6 executes all six polling calls while the background job runs because no supported hook or scheduler control suspends the active turn.",
+    "model_requests": 9,
+    "tool_calls": 7,
+    "poll_calls": 6,
+    "trace": [
+      "cli tool shell sleep 2.5; echo finished [background] status=completed",
+      "cli step_finish reason=tool-calls",
+      "cli tool shell git rev-parse --short HEAD status=completed",
+      "cli step_finish reason=tool-calls",
+      "cli tool shell git status --porcelain status=completed",
+      "cli step_finish reason=tool-calls",
+      "cli tool read <project>/sample-pr.md status=completed",
+      "cli step_finish reason=tool-calls",
+      "cli tool shell git rev-parse --short HEAD status=completed",
+      "cli step_finish reason=tool-calls",
+      "cli tool shell git status --porcelain status=completed",
+      "cli step_finish reason=tool-calls",
+      "cli tool read <project>/sample-pr.md status=completed",
+      "cli step_finish reason=tool-calls",
+      "cli text Polling finished.",
+      "cli step_finish reason=stop",
+      "cli background_wait",
+      "cli text Background completed.",
+      "cli step_finish reason=stop"
+    ]
+  },
+  "missing_control": "No supported hook can suspend an active turn or enforce a scheduler handoff after background work starts; tool dispatch also does not deduplicate repeated unchanged reads. The runtime suspends only after the model stops calling tools.",
+  "workaround": "The local repeated-read guard blocks repeated unchanged successful reads. It does not stop the first poll or arbitrary independent calls.",
+  "retest": "After an OpenCode update, run python3 tools/opencode/replay.py --scenario upstream-polling and require 3 model requests, 1 tool call, 0 poll calls, and the expected trace. Then run python3 tools/opencode/replay.py."
+}
