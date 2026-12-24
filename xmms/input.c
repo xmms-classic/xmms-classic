@@ -289,17 +289,16 @@ void input_stop(void)
 			input_pause();
 		if (get_current_input_plugin()->stop)
 			get_current_input_plugin()->stop();
-
-		free_vis_data();
-		ip_data->paused = FALSE;
-		if (input_info_text)
-		{
-			g_free(input_info_text);
-			input_info_text = NULL;
-			mainwin_set_info_text();
-		}
 	}
 	ip_data->playing = FALSE;
+	free_vis_data();
+	ip_data->paused = FALSE;
+	if (input_info_text)
+	{
+		g_free(input_info_text);
+		input_info_text = NULL;
+		mainwin_set_info_text();
+	}
 }
 
 void input_pause(void)
