@@ -104,48 +104,39 @@ void cvr_frame_restore(CvrFrameSize *size, gint *width, gint *height)
 	size->maximized = FALSE;
 }
 
-/* The pledit sprites carry baked-in artwork at the filler tile offsets, so
- * the middle gap of the bottom band is filled by stretching the two edge
- * columns the skin author drew to meet at width 275, cross-faded across
- * the gap. */
-void cvr_frame_paint_gap(cairo_t *cr, gint width, gint bottom_y)
+/* Extract at 1:1 so fractional scaling cannot sample pledit separators. */
+static void paint_tile(cairo_t *cr, gint sx, gint sy, gint tw, gint th,
+		       gint x, gint y, gint width, gint height)
 {
-	const gint gap_x = 125, gap_w = width - 275;
-	cairo_surface_t *edge;
-	cairo_t *ec;
-	cairo_pattern_t *src, *fade;
-	gint col;
+	cairo_surface_t *tile = cairo_image_surface_create(
+		CAIRO_FORMAT_ARGB32, tw, th);
+	cairo_t *tc = cairo_create(tile);
 
-	for (col = 0; col < 2; col++)
-	{
-		edge = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 1, 38);
-		ec = cairo_create(edge);
-		skin_draw_pixmap(ec, SKIN_PLEDIT, col == 0 ? 124 : 126, 72,
-				 0, 0, 1, 38);
-		cairo_destroy(ec);
+	skin_draw_pixmap(tc, SKIN_PLEDIT, sx, sy, 0, 0, tw, th);
+	cairo_destroy(tc);
+	cairo_set_source_surface(cr, tile, x, y);
+	cairo_surface_destroy(tile);
+	cairo_pattern_set_extend(cairo_get_source(cr), CAIRO_EXTEND_REPEAT);
+	cairo_pattern_set_filter(cairo_get_source(cr), CAIRO_FILTER_NEAREST);
+	cairo_rectangle(cr, x, y, width, height);
+	cairo_fill(cr);
+}
 
-		cairo_save(cr);
-		cairo_translate(cr, gap_x, bottom_y);
-		cairo_scale(cr, gap_w, 1);
-		src = cairo_pattern_create_for_surface(edge);
-		cairo_pattern_set_filter(src, CAIRO_FILTER_NEAREST);
-		cairo_set_source(cr, src);
-		cairo_pattern_destroy(src);
-		cairo_surface_destroy(edge);
-		if (col == 0)
-		{
-			cairo_paint(cr);
-		}
-		else
-		{
-			fade = cairo_pattern_create_linear(0, 0, 1, 0);
-			cairo_pattern_add_color_stop_rgba(fade, 0,
-							  0, 0, 0, 0);
-			cairo_pattern_add_color_stop_rgba(fade, 1,
-							  0, 0, 0, 1);
-			cairo_mask(cr, fade);
-			cairo_pattern_destroy(fade);
-		}
-		cairo_restore(cr);
-	}
+void cvr_frame_paint(cairo_t *cr, gint width, gint height)
+{
+	const gint left = CVR_FRAME_LEFT, right = CVR_FRAME_RIGHT;
+	const gint end = width - right, bottom = height - 38;
+
+	cairo_save(cr);
+	cairo_set_antialias(cr, CAIRO_ANTIALIAS_NONE);
+	paint_tile(cr, 0, 0, 25, 20, 0, 0, 25, 20);
+	paint_tile(cr, 127, 0, 25, 20, 25, 0, width - 50, 20);
+	paint_tile(cr, 153, 0, 25, 20, width - 25, 0, 25, 20);
+	paint_tile(cr, 0, 42, left, 29, 0, 20, left, bottom - 20);
+	paint_tile(cr, 32, 42, right, 29, end, 20, right, bottom - 20);
+	/* Keep the bevel at the tile edge, clear of decorative artwork. */
+	paint_tile(cr, 0, 72, left, 38, 0, bottom, left, 38);
+	paint_tile(cr, 179, 0, 2, 38, left, bottom, end - left, 38);
+	paint_tile(cr, 257, 72, right, 38, end, bottom, right, 38);
+	cairo_restore(cr);
 }

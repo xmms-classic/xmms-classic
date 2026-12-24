@@ -161,8 +161,59 @@ static void test_grip_minimum_size(void)
 	g_assert_cmpint(height, ==, 230);
 }
 
+static void test_frame_pixels(void)
+{
+	const gint widths[] = { 250, 275, 451 };
+	CvrState *st = frame_state_new(TRUE);
+	cairo_surface_t *atlas = cairo_image_surface_create(
+		CAIRO_FORMAT_RGB24, 280, 190);
+	cairo_t *cr = cairo_create(atlas);
+	guint i;
+
+	/* Mark separators and playlist controls red, usable frame pixels green. */
+	cairo_set_source_rgb(cr, 1, 0, 0);
+	cairo_paint(cr);
+	cairo_set_source_rgb(cr, 0, 1, 0);
+	cairo_rectangle(cr, 0, 42, 11, 29);
+	cairo_rectangle(cr, 32, 42, 19, 29);
+	cairo_rectangle(cr, 0, 72, 11, 38);
+	cairo_rectangle(cr, 179, 0, 2, 38);
+	cairo_rectangle(cr, 257, 72, 19, 38);
+	cairo_fill(cr);
+	cairo_destroy(cr);
+	skin->pledit.def_pixmap = atlas;
+	for (i = 0; i < G_N_ELEMENTS(widths); i++)
+	{
+		gint w = widths[i], stride, x, y;
+		cairo_surface_t *out = cairo_image_surface_create(
+			CAIRO_FORMAT_ARGB32, (w * 5 + 3) / 4, 300);
+		guint32 *pixels;
+
+		cr = cairo_create(out);
+		cairo_scale(cr, 1.25, 1.25);
+		cvr_draw_paint(st, cr, w, 240);
+		g_assert_cmpint(cairo_status(cr), ==, CAIRO_STATUS_SUCCESS);
+		cairo_destroy(cr);
+		cairo_surface_flush(out);
+		pixels = (guint32 *) cairo_image_surface_get_data(out);
+		stride = cairo_image_surface_get_stride(out) / 4;
+		for (y = 30; y < 250; y++)
+		{
+			g_assert_cmphex(pixels[y * stride + 5], ==, 0xff00ff00);
+			g_assert_cmphex(pixels[y * stride + stride - 6], ==, 0xff00ff00);
+		}
+		for (x = 1; x < stride - 1; x++)
+			g_assert_cmphex(pixels[280 * stride + x], ==, 0xff00ff00);
+		cairo_surface_destroy(out);
+	}
+	skin->pledit.def_pixmap = NULL;
+	cairo_surface_destroy(atlas);
+	g_free(st);
+}
+
 void cvr_add_frame_tests(void)
 {
+	g_test_add_func("/coverviewerxp/frame-pixels", test_frame_pixels);
 	g_test_add_func("/coverviewerxp/frame-corner-hits",
 			test_corner_hit_zones);
 	g_test_add_func("/coverviewerxp/frame-grip-hit",

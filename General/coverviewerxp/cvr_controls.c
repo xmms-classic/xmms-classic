@@ -41,8 +41,6 @@ void cvr_controls_paint(CvrState *st, cairo_t *cr, gint width, gint height,
 	skin_draw_pixmap(cr, SKIN_CBUTTONS, 0, 0, 11, height - 31, 114, 18);
 	if (l->index_h)
 		return;
-	skin_draw_pixmap(cr, SKIN_MAIN, 164, 88, width - 93, height - 30,
-			 74, 19);
 	skin_draw_pixmap(cr, SKIN_CBUTTONS, 114, 0, 130, height - 31, 22, 16);
 	skin_draw_pixmap(cr, SKIN_SHUFREP, 28, st->shuffle ? 30 : 0,
 			 width - 93, height - 31, 46, 15);

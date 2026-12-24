@@ -68,7 +68,16 @@ void skin_draw_pixmap(cairo_t *cr, SkinIndex si, gint xsrc, gint ysrc,
 {
 	CvrStubDraw rec = { si, xsrc, ysrc, xdest, ydest, width, height };
 
-	(void) cr;
+	if (si == SKIN_PLEDIT && skin && skin->pledit.def_pixmap)
+	{
+		cairo_save(cr);
+		cairo_rectangle(cr, xdest, ydest, width, height);
+		cairo_clip(cr);
+		cairo_set_source_surface(cr, skin->pledit.def_pixmap,
+					 xdest - xsrc, ydest - ysrc);
+		cairo_paint(cr);
+		cairo_restore(cr);
+	}
 	if (!stub_draws)
 		stub_draws = g_array_new(FALSE, TRUE, sizeof(CvrStubDraw));
 	g_array_append_val(stub_draws, rec);
