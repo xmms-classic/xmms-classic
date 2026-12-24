@@ -21,31 +21,31 @@
 #include "xmms/skin.h"
 
 void cvr_frame_corner_rects(gint width, GdkRectangle *maximize,
-			    GdkRectangle *restore)
+			    GdkRectangle *close)
 {
 	maximize->x = width - 19;
 	maximize->y = 0;
 	maximize->width = 9;
 	maximize->height = 13;
-	restore->x = width - 10;
-	restore->y = 0;
-	restore->width = 9;
-	restore->height = 13;
+	close->x = width - 10;
+	close->y = 0;
+	close->width = 9;
+	close->height = 13;
 }
 
 CvrHit cvr_frame_hit(gint x, gint y, gint width, gint height,
 		     gboolean skinned)
 {
 	CvrHit hit = { CVR_HIT_NONE, 0 };
-	GdkRectangle maximize, restore, grip;
+	GdkRectangle maximize, close, grip;
 
 	if (!skinned)
 		return hit;
-	cvr_frame_corner_rects(width, &maximize, &restore);
+	cvr_frame_corner_rects(width, &maximize, &close);
 	if (gdk_rectangle_contains_point(&maximize, x, y))
 		hit.kind = CVR_HIT_MAXIMIZE;
-	else if (gdk_rectangle_contains_point(&restore, x, y))
-		hit.kind = CVR_HIT_RESTORE;
+	else if (gdk_rectangle_contains_point(&close, x, y))
+		hit.kind = CVR_HIT_CLOSE;
 	else
 	{
 		grip = (GdkRectangle){ width - CVR_GRIP_SIZE,

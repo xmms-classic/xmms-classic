@@ -104,6 +104,9 @@ static void handle_hit(CvrState *st, CvrHit hit)
 	case CVR_HIT_RESTORE:
 		window_restore(st);
 		break;
+	case CVR_HIT_CLOSE:
+		gtk_window_close(GTK_WINDOW(st->window));
+		break;
 	default:
 		break;
 	}
@@ -302,7 +305,7 @@ static gboolean close_cb(GtkWindow *window, gpointer data)
 	(void) window;
 	if (st->closing)
 		return FALSE;
-	gtk_widget_set_visible(GTK_WIDGET(window), FALSE);
+	cvr_request_disable();
 	return TRUE;
 }
 

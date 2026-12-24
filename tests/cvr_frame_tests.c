@@ -31,18 +31,18 @@ static CvrState *frame_state_new(gboolean skinned)
 
 static void test_corner_hit_zones(void)
 {
-	GdkRectangle maximize, restore;
+	GdkRectangle maximize, close;
 	CvrHit hit;
 
-	cvr_frame_corner_rects(W, &maximize, &restore);
+	cvr_frame_corner_rects(W, &maximize, &close);
 	g_assert_cmpint(maximize.x, ==, W - 19);
 	g_assert_cmpint(maximize.y, ==, 0);
 	g_assert_cmpint(maximize.width, ==, 9);
 	g_assert_cmpint(maximize.height, ==, 13);
-	g_assert_cmpint(restore.x, ==, W - 10);
-	g_assert_cmpint(restore.y, ==, 0);
-	g_assert_cmpint(restore.width, ==, 9);
-	g_assert_cmpint(restore.height, ==, 13);
+	g_assert_cmpint(close.x, ==, W - 10);
+	g_assert_cmpint(close.y, ==, 0);
+	g_assert_cmpint(close.width, ==, 9);
+	g_assert_cmpint(close.height, ==, 13);
 
 	hit = cvr_frame_hit(W - 15, 5, W, H, TRUE);
 	g_assert_cmpint(hit.kind, ==, CVR_HIT_MAXIMIZE);
@@ -55,9 +55,9 @@ static void test_corner_hit_zones(void)
 	hit = cvr_frame_hit(W - 15, 13, W, H, TRUE);
 	g_assert_cmpint(hit.kind, ==, CVR_HIT_NONE);
 	hit = cvr_frame_hit(W - 5, 5, W, H, TRUE);
-	g_assert_cmpint(hit.kind, ==, CVR_HIT_RESTORE);
+	g_assert_cmpint(hit.kind, ==, CVR_HIT_CLOSE);
 	hit = cvr_frame_hit(W - 2, 12, W, H, TRUE);
-	g_assert_cmpint(hit.kind, ==, CVR_HIT_RESTORE);
+	g_assert_cmpint(hit.kind, ==, CVR_HIT_CLOSE);
 	hit = cvr_frame_hit(W - 1, 5, W, H, TRUE);
 	g_assert_cmpint(hit.kind, ==, CVR_HIT_NONE);
 }
@@ -114,7 +114,12 @@ static void test_corner_precedence_and_drag_zone(void)
 	hit = cvr_draw_hit(st, W - 15, 5, W, H);
 	g_assert_cmpint(hit.kind, ==, CVR_HIT_MAXIMIZE);
 	hit = cvr_draw_hit(st, W - 5, 5, W, H);
+	g_assert_cmpint(hit.kind, ==, CVR_HIT_CLOSE);
+	st->frame_size.maximized = TRUE;
+	hit = cvr_draw_hit(st, W - 15, 5, W, H);
 	g_assert_cmpint(hit.kind, ==, CVR_HIT_RESTORE);
+	hit = cvr_draw_hit(st, W - 5, 5, W, H);
+	g_assert_cmpint(hit.kind, ==, CVR_HIT_CLOSE);
 	hit = cvr_draw_hit(st, W - 5, H - 5, W, H);
 	g_assert_cmpint(hit.kind, ==, CVR_HIT_RESIZE);
 	g_free(st);

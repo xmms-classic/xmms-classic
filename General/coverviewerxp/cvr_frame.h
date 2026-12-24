@@ -28,7 +28,7 @@
 #define CVR_RESTORE_HEIGHT 290
 
 void cvr_frame_corner_rects(gint width, GdkRectangle *maximize,
-			    GdkRectangle *restore);
+			    GdkRectangle *close);
 CvrHit cvr_frame_hit(gint x, gint y, gint width, gint height,
 		     gboolean skinned);
 gboolean cvr_frame_drag_zone(gint y, const CvrLayout *layout);

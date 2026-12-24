@@ -60,6 +60,7 @@ typedef struct
 CvrState *cvr_state_new(void);
 void cvr_state_free(CvrState *st);
 void cvr_window_create(CvrState *st);
+void cvr_request_disable(void);
 void cvr_window_destroy(CvrState *st);
 void cvr_window_update_track(CvrState *st, const gchar *file,
 			     const gchar *title);

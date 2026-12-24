@@ -103,7 +103,7 @@ _Avoid_: cover plugin, CoverViewer
 **Cover viewer chrome**:
 The skinned furniture drawn around CoverViewerXP's content area from the
 active skin: pledit frame bands, the title band, the bottom control bar,
-the corner maximize/restore buttons, the resize grip, and the lyrics
+the maximize/restore toggle, the close button, the resize grip, and the lyrics
 scroll thumb on the right border.
 _Avoid_: cover window skin, cover frame decoration
 
