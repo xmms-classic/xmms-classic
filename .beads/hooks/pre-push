@@ -74,6 +74,9 @@ has_c_changes()
 {
 	_c_lsha=$1
 	_c_rsha=$2
+	if [ "$_c_rsha" = "$_c_lsha" ]; then
+		return 0
+	fi
 	if [ "$_c_rsha" = "0000000000000000000000000000000000000000" ]; then
 		_c_from=$(git merge-base "$_c_lsha" refs/remotes/origin/main 2>/dev/null || true)
 		[ -n "$_c_from" ] || return 0
