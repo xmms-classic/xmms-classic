@@ -24,6 +24,7 @@
 
 extern void __real_cvr_config_save(const CvrConfig *cfg);
 extern void __real_cvr_window_apply_skin_size(CvrState *st, gint skin_w, gint skin_h);
+void cvr_add_resize_settle_tests(void);
 
 static guint config_save_calls;
 static guint apply_skin_size_calls;
@@ -472,9 +473,12 @@ static void test_cover_crisp_cache_key(void)
 static void test_resize_benchmark(void)
 {
 	gdouble ms = 0.0;
+	Skin *saved_skin;
 
-	cvr_stub_skin_set(FALSE);
+	cvr_stub_skin_set(TRUE);
+	saved_skin = skin;
 	cvr_bench_run_resize_sequence(96, 3000, &ms);
+	g_assert_true(skin == saved_skin);
 	g_test_message("cvr-resize-bench: steps=96 cover=3000x3000 elapsed_ms=%.3f",
 		       ms);
 }
@@ -490,4 +494,5 @@ void cvr_add_resize_tests(void)
 	g_test_add_func("/coverviewerxp/resize-cancel-and-free-sources", test_resize_cancel_and_free_sources);
 	g_test_add_func("/coverviewerxp/cover-crisp-cache-key", test_cover_crisp_cache_key);
 	g_test_add_func("/coverviewerxp/resize-benchmark", test_resize_benchmark);
+	cvr_add_resize_settle_tests();
 }

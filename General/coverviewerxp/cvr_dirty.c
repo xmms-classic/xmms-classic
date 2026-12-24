@@ -17,11 +17,14 @@
  * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
 #include "cvr_dirty.h"
+#include "cvr_resize.h"
 #include "cvr_scale.h"
 #include "cvr_thumb.h"
+#include "cvr_title.h"
 
 #include <math.h>
 
+#include "libxmms/xmmsctrl.h"
 #include "xmms/skin.h"
 
 gboolean cvr_clip_intersects(cairo_t *cr, gint x, gint y, gint w, gint h)
@@ -49,16 +52,12 @@ gboolean cvr_title_dirty_rect(const CvrLayout *l, gint width, GdkRectangle *out)
 
 gint cvr_lyric_line_height(const gchar *font)
 {
-	static gint cached_h;
-	static gchar cached_font[128];
 	cairo_surface_t *surface;
 	cairo_t *cr;
 	PangoLayout *layout;
 	PangoFontDescription *desc;
 	gint h = 18;
 
-	if (cached_h && g_strcmp0(cached_font, font ? font : "") == 0)
-		return cached_h;
 	surface = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 1, 1);
 	cr = cairo_create(surface);
 	layout = pango_cairo_create_layout(cr);
@@ -70,9 +69,7 @@ gint cvr_lyric_line_height(const gchar *font)
 	g_object_unref(layout);
 	cairo_destroy(cr);
 	cairo_surface_destroy(surface);
-	cached_h = h > 0 ? h + 3 : 18;
-	g_strlcpy(cached_font, font ? font : "", sizeof cached_font);
-	return cached_h;
+	return h > 0 ? h + 3 : 18;
 }
 
 gint cvr_lyric_visible_rows(const CvrLayout *l, gint line_h)
@@ -99,8 +96,8 @@ gboolean cvr_lyric_row_rect(const CvrLayout *l, gint line_count,
 	slot = line_index - lyrics_scroll;
 	if (slot < 0 || slot >= visible)
 		return FALSE;
-	*out = (GdkRectangle){ l->lyrics_x, l->body_y + 3 + slot * line_h,
-			      l->lyrics_w, line_h };
+	*out = (GdkRectangle){ l->lyrics_x + 2, l->body_y + 3 + slot * line_h,
+			      l->lyrics_w - 4, line_h };
 	return TRUE;
 }
 
@@ -222,4 +219,134 @@ void cvr_queue_lyric_redraw(CvrState *st, gint old_active, gint old_scroll)
 	if (cvr_lyric_change_dirty_rect(st, &l, sw, skinned, old_active, old_scroll,
 					cvr_lyric_line_height(st->cfg.font), &r))
 		queue_skin_rect(st, &r);
+}
+
+gboolean cvr_window_tick(gpointer data)
+{
+	CvrState *st = data;
+	gboolean redraw = FALSE, title_dirty = FALSE, lyric_dirty = FALSE;
+	gint active = -1, old_active = -1, old_scroll = 0;
+	gboolean playing = FALSE;
+	gint64 position = 0;
+
+	if (st->closing)
+	{
+		st->tick_tag = 0;
+		return G_SOURCE_REMOVE;
+	}
+	if (st->window)
+	{
+		gint skin_id = skin ? skin_get_id() : 0;
+		gint sscale = cvr_window_skin_scale(st);
+
+		if (skin_id != st->last_skin_id || sscale != st->last_skin_scale)
+		{
+			st->last_skin_id = skin_id;
+			cvr_window_apply_default_size(st);
+			redraw = TRUE;
+		}
+	}
+	if (st->area)
+	{
+		GtkAllocation allocation;
+		gint sw, sh;
+
+		gtk_widget_get_allocation(st->area, &allocation);
+		cvr_skin_size_from_widget(allocation.width, allocation.height,
+					  cvr_window_lscale(st), &sw, &sh);
+		if (sw != st->last_alloc_w || sh != st->last_alloc_h)
+		{
+			st->last_alloc_w = sw;
+			st->last_alloc_h = sh;
+			st->cfg.window_width = sw;
+			st->cfg.window_height = sh;
+			cvr_resize_size_changed(st);
+			redraw = TRUE;
+		}
+		if (sw > 0 && cvr_title_advance(st, sw))
+			title_dirty = TRUE;
+	}
+	if (st->session >= 0)
+	{
+		gint length = xmms_remote_get_playlist_length(st->session);
+
+		if (length > 0)
+		{
+			gint pos = xmms_remote_get_playlist_pos(st->session);
+			gchar *file = xmms_remote_get_playlist_file(st->session, pos);
+			gchar *title = xmms_remote_get_playlist_title(st->session, pos);
+
+			if (g_strcmp0(file, st->current_file) != 0)
+			{
+				cvr_window_update_track(st, file, title);
+				redraw = TRUE;
+			}
+			g_free(file);
+			g_free(title);
+		}
+		else if (st->current_file)
+		{
+			cvr_window_update_track(st, NULL, NULL);
+			redraw = TRUE;
+		}
+		playing = xmms_remote_is_playing(st->session);
+		position = xmms_remote_get_output_time(st->session);
+		if (playing != st->playing)
+		{
+			st->playing = playing;
+			redraw = TRUE;
+		}
+		if (st->cfg.skinned && skin && st->cfg.show_buttons)
+		{
+			gboolean shuffled = xmms_remote_is_shuffle(st->session);
+			gboolean repeated = xmms_remote_is_repeat(st->session);
+
+			if (shuffled != st->shuffle)
+			{
+				st->shuffle = shuffled;
+				redraw = TRUE;
+			}
+			if (repeated != st->repeat)
+			{
+				st->repeat = repeated;
+				redraw = TRUE;
+			}
+		}
+		st->position_ms = position;
+		active = cvr_lrc_active_line(st->lrc, position);
+		if (active != st->active_line)
+		{
+			lyric_dirty = TRUE;
+			old_active = st->active_line;
+			old_scroll = st->lyrics_scroll;
+			st->active_line = active;
+			if (st->lyrics_visible && active >= 0 &&
+			    active < st->lyrics_scroll)
+				st->lyrics_scroll = active;
+		}
+	}
+	{
+		guint count = st->covers ? st->covers->paths->len : 0;
+
+		if (st->cfg.slideshow && count > 1)
+		{
+			st->slide_elapsed_ms += 250;
+			if (st->slide_elapsed_ms >= st->cfg.slideshow_interval_ms)
+			{
+				st->slide_elapsed_ms = 0;
+				cvr_window_next_cover(st, 1);
+				redraw = TRUE;
+			}
+		}
+	}
+	if (redraw)
+		cvr_window_redraw(st);
+	else
+	{
+		if (title_dirty)
+			cvr_queue_title_redraw(st);
+		if (lyric_dirty)
+			cvr_queue_lyric_redraw(st, old_active, old_scroll);
+	}
+	return G_SOURCE_CONTINUE;
 }

@@ -42,6 +42,7 @@ CvrState *cvr_state_new(void)
 
 	st->session = -1;
 	st->active_line = -1;
+	st->redraw_full_pending = TRUE;
 	cvr_config_load(&st->cfg);
 	return st;
 }
@@ -50,6 +51,7 @@ void cvr_state_free(CvrState *st)
 {
 	if (!st)
 		return;
+	g_clear_pointer(&st->paint_backing, cairo_surface_destroy);
 	cvr_resize_cancel(st);
 	cvr_resize_clear_cache(st);
 	g_free(st->current_file);
@@ -119,17 +121,25 @@ gchar *cvr_window_title_text(const CvrState *st)
 
 void cvr_window_redraw(CvrState *st)
 {
-	if (st && st->area)
+	if (!st)
+		return;
+	st->redraw_full_pending = TRUE;
+	st->redraw_area_pending = FALSE;
+	if (st->area)
 		gtk_widget_queue_draw(st->area);
 }
 
 void cvr_window_redraw_area(CvrState *st, gint x, gint y, gint w, gint h)
 {
+	GdkRectangle r = { x, y, w, h };
+
 	if (!st || !st->area || w <= 0 || h <= 0)
 		return;
-	/* GTK4 invalidates whole widgets; callers keep the dirty area seam. */
-	(void) x;
-	(void) y;
+	if (st->redraw_full_pending || !st->redraw_area_pending)
+		st->redraw_area = r;
+	else
+		gdk_rectangle_union(&st->redraw_area, &r, &st->redraw_area);
+	st->redraw_area_pending = TRUE;
 	gtk_widget_queue_draw(st->area);
 }
 
@@ -337,6 +347,7 @@ void cvr_window_toggle_fullscreen(CvrState *st)
 	}
 	cvr_window_save_config(st);
 	cvr_window_redraw(st);
+	cvr_window_check_size(st);
 }
 
 void cvr_window_set_cover(CvrState *st, guint index)

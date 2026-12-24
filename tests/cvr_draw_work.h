@@ -24,17 +24,19 @@ typedef struct
 	guint chrome_paints;
 	guint surface_creates;
 	guint full_draws;
-	guint area_draws;
 	guint index_thumb_paints;
 	guint text_draws;
+	guint orig_scale_ops;
+	gint max_scale_src_w;
+	gint last_blit_w;
 } CvrDrawWork;
 
 void cvr_draw_work_reset(void);
 CvrDrawWork cvr_draw_work_get(void);
 guint cvr_draw_live_surfaces(void);
-const GdkRectangle *cvr_draw_work_area(guint i);
 const CvrDrawText *cvr_draw_work_text(guint i);
 void cvr_draw_work_set_widget_size(gint w, gint h);
+void cvr_draw_work_set_orig_source(GdkPixbuf *pixbuf);
 
 void cvr_test_remote_set_track(const gchar *file, gint length, gint pos);
 void cvr_test_remote_set_time(gint position_ms, gboolean playing);

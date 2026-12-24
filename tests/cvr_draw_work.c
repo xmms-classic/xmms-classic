@@ -11,9 +11,9 @@
 
 static CvrDrawWork work;
 static GHashTable *live_surfaces;
-static GArray *area_rects;
 static GPtrArray *text_calls;
 static gint override_w, override_h;
+static GdkPixbuf *orig_source;
 
 extern GdkPixbuf *__real_gdk_pixbuf_new_from_file(const gchar *filename, GError **error);
 extern GdkPixbuf *__real_gdk_pixbuf_scale_simple(GdkPixbuf *pixbuf, gint width, gint height, GdkInterpType interp_type);
@@ -35,9 +35,6 @@ static void text_rec_free(gpointer data)
 void cvr_draw_work_reset(void)
 {
 	memset(&work, 0, sizeof(work));
-	if (!area_rects)
-		area_rects = g_array_new(FALSE, TRUE, sizeof(GdkRectangle));
-	g_array_set_size(area_rects, 0);
 	if (!text_calls)
 		text_calls = g_ptr_array_new_with_free_func(text_rec_free);
 	g_ptr_array_set_size(text_calls, 0);
@@ -49,6 +46,11 @@ void cvr_draw_work_set_widget_size(gint w, gint h)
 	override_h = h > 0 ? h : 0;
 }
 
+void cvr_draw_work_set_orig_source(GdkPixbuf *pixbuf)
+{
+	orig_source = pixbuf;
+}
+
 CvrDrawWork cvr_draw_work_get(void)
 {
 	return work;
@@ -57,13 +59,6 @@ CvrDrawWork cvr_draw_work_get(void)
 guint cvr_draw_live_surfaces(void)
 {
 	return live_surfaces ? g_hash_table_size(live_surfaces) : 0;
-}
-
-const GdkRectangle *cvr_draw_work_area(guint i)
-{
-	g_assert_nonnull(area_rects);
-	g_assert_cmpuint(i, <, area_rects->len);
-	return &g_array_index(area_rects, GdkRectangle, i);
 }
 
 const CvrDrawText *cvr_draw_work_text(guint i)
@@ -86,6 +81,9 @@ GdkPixbuf *__wrap_gdk_pixbuf_scale_simple(GdkPixbuf *pixbuf, gint width, gint he
 	{
 		work.last_scale_src_w = gdk_pixbuf_get_width(pixbuf);
 		work.last_scale_src_h = gdk_pixbuf_get_height(pixbuf);
+		work.max_scale_src_w = MAX(work.max_scale_src_w, work.last_scale_src_w);
+		if (pixbuf == orig_source)
+			work.orig_scale_ops++;
 	}
 	work.last_scale_dst_w = width;
 	work.last_scale_dst_h = height;
@@ -96,6 +94,8 @@ GdkPixbuf *__wrap_gdk_pixbuf_scale_simple(GdkPixbuf *pixbuf, gint width, gint he
 void __wrap_gdk_cairo_set_source_pixbuf(cairo_t *cr, const GdkPixbuf *pixbuf, gdouble pixbuf_x, gdouble pixbuf_y)
 {
 	work.blit_ops++;
+	if (pixbuf)
+		work.last_blit_w = gdk_pixbuf_get_width(pixbuf);
 	__real_gdk_cairo_set_source_pixbuf(cr, pixbuf, pixbuf_x, pixbuf_y);
 }
 
@@ -127,17 +127,6 @@ void __wrap_gtk_widget_queue_draw(GtkWidget *widget)
 {
 	(void) widget;
 	work.full_draws++;
-}
-
-void __wrap_cvr_window_redraw_area(CvrState *st, gint x, gint y, gint w, gint h)
-{
-	GdkRectangle r = { x, y, w, h };
-
-	(void) st;
-	work.area_draws++;
-	if (!area_rects)
-		area_rects = g_array_new(FALSE, TRUE, sizeof(GdkRectangle));
-	g_array_append_val(area_rects, r);
 }
 
 void __wrap_gtk_widget_get_allocation(GtkWidget *widget, GtkAllocation *allocation)

@@ -671,37 +671,48 @@ test(
   env: test_env, workdir: tests_build_dir, suite: ['unit', 'smoke'], depends: [exe], timeout: test_timeout,
 )
 
+cvr_plugin_sources = files(
+  '../General/coverviewerxp/cvr_lrc.c',
+  '../General/coverviewerxp/cvr_paths.c',
+  '../General/coverviewerxp/cvr_config.c',
+  '../General/coverviewerxp/cvr_metadata.c',
+  '../General/coverviewerxp/cvr_id3.c',
+  '../General/coverviewerxp/cvr_ogg.c',
+  '../General/coverviewerxp/cvr_covers.c',
+  '../General/coverviewerxp/cvr_cover_ops.c',
+  '../General/coverviewerxp/cvr_draw.c',
+  '../General/coverviewerxp/cvr_dirty.c',
+  '../General/coverviewerxp/cvr_cache.c',
+  '../General/coverviewerxp/cvr_scale.c',
+  '../General/coverviewerxp/cvr_frame.c',
+  '../General/coverviewerxp/cvr_controls.c',
+  '../General/coverviewerxp/cvr_title.c',
+  '../General/coverviewerxp/cvr_thumb.c',
+  '../General/coverviewerxp/cvr_state.c',
+  '../General/coverviewerxp/cvr_resize.c',
+)
+cvr_test_deps = common_deps + audio_tags_dep + m_deps
+cvr_test_c_args = test_common_c_args + have_config + [
+  '-DDATA_DIR="/fallback/data"',
+  '-DXMMS_SOURCE_DIR="/fallback/source"',
+  '-DBUILD_PLUGIN_DIR="' + build_root + '"',
+]
+
 exe = executable(
   'test-coverviewerxp',
   files(
     'test-coverviewerxp.c',
-    '../General/coverviewerxp/cvr_lrc.c',
-    '../General/coverviewerxp/cvr_paths.c',
-    '../General/coverviewerxp/cvr_config.c',
-    '../General/coverviewerxp/cvr_metadata.c',
-    '../General/coverviewerxp/cvr_id3.c',
-    '../General/coverviewerxp/cvr_ogg.c',
-    '../General/coverviewerxp/cvr_covers.c',
-    '../General/coverviewerxp/cvr_cover_ops.c',
-    '../General/coverviewerxp/cvr_draw.c',
-    '../General/coverviewerxp/cvr_dirty.c',
-    '../General/coverviewerxp/cvr_cache.c',
-    '../General/coverviewerxp/cvr_scale.c',
-    '../General/coverviewerxp/cvr_frame.c',
-    '../General/coverviewerxp/cvr_controls.c',
-    '../General/coverviewerxp/cvr_title.c',
-    '../General/coverviewerxp/cvr_thumb.c',
-    '../General/coverviewerxp/cvr_state.c',
-    '../General/coverviewerxp/cvr_window.c',
-    '../General/coverviewerxp/cvr_resize.c',
     'cvr_dirty_tests.c',
+    'cvr_dirty_fixture.c',
     'cvr_clip_tests.c',
+    'cvr_redraw_area_tests.c',
     'cvr_window_stubs.c',
     'cvr_draw_tests.c',
     'cvr_frame_tests.c',
     'cvr_extra_tests.c',
     'cvr_cache_tests.c',
     'cvr_resize_tests.c',
+    'cvr_resize_settle_tests.c',
     'cvr_resize_bench.c',
     'cvr_chrome_cache_tests.c',
     'cvr_chrome_tile_tests.c',
@@ -709,14 +720,11 @@ exe = executable(
     'cvr_state_stubs.c',
     'cvr_stub_skin.c',
     '../libxmms/configfile.c',
-  ),
+    '../General/coverviewerxp/cvr_window.c',
+  ) + cvr_plugin_sources,
   include_directories: test_include_dirs,
-  dependencies: common_deps + audio_tags_dep + m_deps,
-  c_args: test_common_c_args + have_config + [
-    '-DDATA_DIR="/fallback/data"',
-    '-DXMMS_SOURCE_DIR="/fallback/source"',
-    '-DBUILD_PLUGIN_DIR="' + build_root + '"',
-  ],
+  dependencies: cvr_test_deps,
+  c_args: cvr_test_c_args,
   link_args: [
     '-Wl,--wrap=gdk_pixbuf_new_from_file',
     '-Wl,--wrap=gdk_pixbuf_scale_simple',
@@ -728,7 +736,6 @@ exe = executable(
     '-Wl,--wrap=cairo_image_surface_create',
     '-Wl,--wrap=cairo_surface_destroy',
     '-Wl,--wrap=gtk_widget_queue_draw',
-    '-Wl,--wrap=cvr_window_redraw_area',
     '-Wl,--wrap=gtk_widget_get_allocation',
     '-Wl,--wrap=gtk_widget_get_width',
     '-Wl,--wrap=gtk_widget_get_height',
@@ -742,9 +749,35 @@ exe = executable(
   install: false,
 )
 test(
-  'test-coverviewerxp', test_runner,
+  'test-coverviewerxp',
+  test_runner,
   args: ['--', tests_build_dir / 'test-coverviewerxp'],
-  env: test_env, workdir: tests_build_dir, suite: ['unit'], depends: [exe], timeout: test_timeout,
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['unit'],
+  depends: [exe],
+  timeout: test_timeout,
+)
+
+bench_cvr_exe = executable(
+  'bench-cvr-resize',
+  files(
+    'cvr_bench_main.c',
+    'cvr_bench_stubs.c',
+    'cvr_resize_bench.c',
+    '../libxmms/configfile.c',
+  ) + cvr_plugin_sources,
+  include_directories: test_include_dirs,
+  dependencies: cvr_test_deps,
+  c_args: cvr_test_c_args,
+  install: false,
+)
+benchmark(
+  'cvr-resize',
+  bench_cvr_exe,
+  env: test_env,
+  workdir: tests_build_dir,
+  timeout: 120,
 )
 
 exe = executable(

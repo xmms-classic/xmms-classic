@@ -5,9 +5,6 @@
  * it under the terms of the GNU General Public License as published by
  * the Free Software Foundation; either version 2 of the License, or
  * (at your option) any later version.
- *
- * Weak references let the same driver link against baseline trees that do
- * not have cvr_resize.c. Compile with -DCVR_BENCH_STANDALONE for a main().
  */
 #include "cvr_resize_bench.h"
 
@@ -17,16 +14,9 @@
 
 #include "General/coverviewerxp/cvr_draw.h"
 #include "General/coverviewerxp/cvr_frame.h"
+#include "General/coverviewerxp/cvr_resize.h"
 #include "General/coverviewerxp/cvr_ui.h"
 #include "xmms/skin.h"
-
-extern void cvr_resize_begin(CvrState *st, gint start_w, gint start_h,
-			     gdouble x, gdouble y) __attribute__((weak));
-extern void cvr_resize_motion(CvrState *st, gdouble x, gdouble y)
-	__attribute__((weak));
-extern void cvr_resize_flush_pending(CvrState *st) __attribute__((weak));
-extern void cvr_resize_release(CvrState *st, gdouble x, gdouble y)
-	__attribute__((weak));
 
 #define BENCH_START_X 100.0
 #define BENCH_START_Y 100.0
@@ -35,6 +25,7 @@ extern void cvr_resize_release(CvrState *st, gdouble x, gdouble y)
 
 void cvr_bench_run_resize_sequence(gint steps, gint cover_px, gdouble *elapsed_ms)
 {
+	Skin *saved_skin = skin;
 	CvrState *st;
 	cairo_surface_t *surface;
 	cairo_t *cr;
@@ -63,43 +54,23 @@ void cvr_bench_run_resize_sequence(gint steps, gint cover_px, gdouble *elapsed_m
 	cairo_surface_destroy(surface);
 
 	start_us = g_get_monotonic_time();
-	if (cvr_resize_begin != NULL)
+	cvr_resize_begin(st, CVR_MIN_WIDTH, CVR_MIN_HEIGHT,
+			 BENCH_START_X, BENCH_START_Y);
+	for (i = 0; i < steps; i++)
 	{
-		cvr_resize_begin(st, CVR_MIN_WIDTH, CVR_MIN_HEIGHT,
-				 BENCH_START_X, BENCH_START_Y);
-		for (i = 0; i < steps; i++)
-		{
-			gdouble dx = BENCH_DELTA_X * i / (steps - 1);
-			gdouble dy = BENCH_DELTA_Y * i / (steps - 1);
+		gdouble dx = BENCH_DELTA_X * i / (steps - 1);
+		gdouble dy = BENCH_DELTA_Y * i / (steps - 1);
 
-			cvr_resize_motion(st, BENCH_START_X + dx,
-					  BENCH_START_Y + dy);
-			cvr_resize_flush_pending(st);
-			last_w = st->cfg.window_width;
-			last_h = st->cfg.window_height;
-			cvr_draw_paint_interior(st, cr, last_w, last_h, 1.0);
-		}
-		cvr_resize_release(st, BENCH_START_X + BENCH_DELTA_X,
-				   BENCH_START_Y + BENCH_DELTA_Y);
+		cvr_resize_motion(st, BENCH_START_X + dx, BENCH_START_Y + dy);
+		cvr_resize_flush_pending(st);
 		last_w = st->cfg.window_width;
 		last_h = st->cfg.window_height;
+		cvr_draw_paint_interior(st, cr, last_w, last_h, 1.0);
 	}
-	else
-	{
-		for (i = 0; i < steps; i++)
-		{
-			gdouble dx = BENCH_DELTA_X * i / (steps - 1);
-			gdouble dy = BENCH_DELTA_Y * i / (steps - 1);
-			gint w, h;
-
-			cvr_frame_resize_from(CVR_MIN_WIDTH, CVR_MIN_HEIGHT,
-					      dx, dy, FALSE, &w, &h);
-			cvr_window_apply_skin_size(st, w, h);
-			cvr_draw_paint_interior(st, cr, w, h, 1.0);
-			last_w = w;
-			last_h = h;
-		}
-	}
+	cvr_resize_release(st, BENCH_START_X + BENCH_DELTA_X,
+			   BENCH_START_Y + BENCH_DELTA_Y);
+	last_w = st->cfg.window_width;
+	last_h = st->cfg.window_height;
 	cvr_draw_paint_interior(st, cr, last_w, last_h, 1.0);
 	end_us = g_get_monotonic_time();
 
@@ -113,47 +84,7 @@ void cvr_bench_run_resize_sequence(gint steps, gint cover_px, gdouble *elapsed_m
 		*elapsed_ms = (end_us - start_us) / 1000.0;
 
 	cairo_destroy(cr);
+	skin = saved_skin;
 	cvr_state_free(st);
+	g_assert_true(skin == saved_skin);
 }
-
-#ifdef CVR_BENCH_STANDALONE
-#include <glib/gstdio.h>
-
-static void remove_tree(const gchar *path)
-{
-	GDir *dir = g_dir_open(path, 0, NULL);
-	const gchar *name;
-
-	if (dir)
-	{
-		while ((name = g_dir_read_name(dir)))
-		{
-			gchar *child = g_build_filename(path, name, NULL);
-
-			if (g_file_test(child, G_FILE_TEST_IS_DIR))
-				remove_tree(child);
-			else
-				g_remove(child);
-			g_free(child);
-		}
-		g_dir_close(dir);
-	}
-	g_rmdir(path);
-}
-
-int main(int argc, char **argv)
-{
-	gchar *dir = g_dir_make_tmp("cvr-bench-XXXXXX", NULL);
-	gdouble ms = 0.0;
-
-	(void) argc;
-	(void) argv;
-	g_assert_nonnull(dir);
-	g_setenv("XMMS_USER_DIR", dir, TRUE);
-	cvr_bench_run_resize_sequence(96, 3000, &ms);
-	g_print("cvr-resize-bench: steps=96 cover=3000x3000 elapsed_ms=%.3f\n", ms);
-	remove_tree(dir);
-	g_free(dir);
-	return 0;
-}
-#endif

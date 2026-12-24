@@ -57,6 +57,7 @@ static void window_maximize(CvrState *st)
 	cvr_frame_maximize(&st->frame_size, sw, sh);
 	cvr_window_save_config(st);
 	gtk_window_maximize(GTK_WINDOW(st->window));
+	cvr_window_check_size(st);
 }
 
 static void window_restore(CvrState *st)
@@ -70,47 +71,62 @@ static void window_restore(CvrState *st)
 	cvr_window_apply_skin_size(st, width, height);
 	cvr_config_save(&st->cfg);
 	cvr_window_redraw(st);
+	cvr_window_check_size(st);
 }
 
 static void handle_hit(CvrState *st, CvrHit hit)
 {
 	switch (hit.kind)
 	{
-	case CVR_HIT_PREV: cvr_transport_prev(st); break;
-	case CVR_HIT_PLAY: cvr_transport_play(st); break;
-	case CVR_HIT_PAUSE: cvr_transport_pause(st); break;
-	case CVR_HIT_STOP: cvr_transport_stop(st); break;
-	case CVR_HIT_NEXT: cvr_transport_next(st); break;
-	case CVR_HIT_LYRICS: cvr_window_toggle_lyrics(st); break;
-	case CVR_HIT_INDEX: cvr_window_set_cover(st, hit.index); break;
-	case CVR_HIT_EJECT: cvr_transport_eject(st); break;
-	case CVR_HIT_SHUFFLE: cvr_transport_toggle_shuffle(st); break;
-	case CVR_HIT_REPEAT: cvr_transport_toggle_repeat(st); break;
-	case CVR_HIT_MAXIMIZE: window_maximize(st); break;
-	case CVR_HIT_RESTORE: window_restore(st); break;
-	case CVR_HIT_CLOSE: gtk_window_close(GTK_WINDOW(st->window)); break;
+	case CVR_HIT_PREV:
+		cvr_transport_prev(st);
+		break;
+	case CVR_HIT_PLAY:
+		cvr_transport_play(st);
+		break;
+	case CVR_HIT_PAUSE:
+		cvr_transport_pause(st);
+		break;
+	case CVR_HIT_STOP:
+		cvr_transport_stop(st);
+		break;
+	case CVR_HIT_NEXT:
+		cvr_transport_next(st);
+		break;
+	case CVR_HIT_LYRICS:
+		cvr_window_toggle_lyrics(st);
+		break;
+	case CVR_HIT_INDEX:
+		cvr_window_set_cover(st, hit.index);
+		break;
+	case CVR_HIT_EJECT:
+		cvr_transport_eject(st);
+		break;
+	case CVR_HIT_SHUFFLE:
+		cvr_transport_toggle_shuffle(st);
+		break;
+	case CVR_HIT_REPEAT:
+		cvr_transport_toggle_repeat(st);
+		break;
+	case CVR_HIT_MAXIMIZE:
+		window_maximize(st);
+		break;
+	case CVR_HIT_RESTORE:
+		window_restore(st);
+		break;
+	case CVR_HIT_CLOSE:
+		gtk_window_close(GTK_WINDOW(st->window));
+		break;
 	default:
 		break;
 	}
 }
 
-gboolean cvr_window_size_tick(GtkWidget *widget, GdkFrameClock *clock, gpointer data)
+static void default_size_notify_cb(GtkWindow *window, GParamSpec *pspec, gpointer data)
 {
-	CvrState *st = data;
-	gint w = gtk_widget_get_width(widget);
-	gint h = gtk_widget_get_height(widget);
-
-	(void) clock;
-	if (st->closing)
-		return G_SOURCE_REMOVE;
-	if (w != st->last_alloc_w || h != st->last_alloc_h)
-	{
-		st->last_alloc_w = w;
-		st->last_alloc_h = h;
-		cvr_resize_size_changed(st);
-		cvr_window_redraw(st);
-	}
-	return G_SOURCE_CONTINUE;
+	(void) window;
+	(void) pspec;
+	cvr_window_check_size(data);
 }
 
 static void press_cb(GtkWidget *widget, WidgetEvent *event, gpointer data)
@@ -292,127 +308,6 @@ static gboolean close_cb(GtkWindow *window, gpointer data)
 	return TRUE;
 }
 
-gboolean cvr_window_tick(gpointer data)
-{
-	CvrState *st = data;
-	gboolean redraw = FALSE, title_dirty = FALSE, lyric_dirty = FALSE;
-	gint active = -1, old_active = -1, old_scroll = 0;
-	gboolean playing = FALSE;
-	gint64 position = 0;
-
-	if (st->closing)
-	{
-		st->tick_tag = 0;
-		return G_SOURCE_REMOVE;
-	}
-	{
-		gint skin_id = skin ? skin_get_id() : 0;
-		gint sscale = cvr_window_skin_scale(st);
-
-		if (st->window && (skin_id != st->last_skin_id ||
-				   sscale != st->last_skin_scale))
-		{
-			st->last_skin_id = skin_id;
-			cvr_window_apply_default_size(st);
-			redraw = TRUE;
-		}
-	}
-	if (st->area)
-	{
-		GtkAllocation allocation;
-		gint sw, sh;
-
-		gtk_widget_get_allocation(st->area, &allocation);
-		cvr_skin_size_from_widget(allocation.width, allocation.height,
-					  cvr_window_lscale(st), &sw, &sh);
-		if (sw > 0 && cvr_title_advance(st, sw))
-			title_dirty = TRUE;
-	}
-	if (st->session >= 0)
-	{
-		gint length = xmms_remote_get_playlist_length(st->session);
-
-		if (length > 0)
-		{
-			gint pos = xmms_remote_get_playlist_pos(st->session);
-			gchar *file = xmms_remote_get_playlist_file(st->session, pos);
-			gchar *title = xmms_remote_get_playlist_title(st->session, pos);
-
-			if (g_strcmp0(file, st->current_file) != 0)
-			{
-				cvr_window_update_track(st, file, title);
-				redraw = TRUE;
-			}
-			g_free(file);
-			g_free(title);
-		}
-		else if (st->current_file)
-		{
-			cvr_window_update_track(st, NULL, NULL);
-			redraw = TRUE;
-		}
-		playing = xmms_remote_is_playing(st->session);
-		position = xmms_remote_get_output_time(st->session);
-		if (playing != st->playing)
-		{
-			st->playing = playing;
-			redraw = TRUE;
-		}
-		if (st->cfg.skinned && skin && st->cfg.show_buttons)
-		{
-			gboolean shuffled = xmms_remote_is_shuffle(st->session);
-			gboolean repeated = xmms_remote_is_repeat(st->session);
-
-			if (shuffled != st->shuffle)
-			{
-				st->shuffle = shuffled;
-				redraw = TRUE;
-			}
-			if (repeated != st->repeat)
-			{
-				st->repeat = repeated;
-				redraw = TRUE;
-			}
-		}
-		st->position_ms = position;
-		active = cvr_lrc_active_line(st->lrc, position);
-		if (active != st->active_line)
-		{
-			lyric_dirty = TRUE;
-			old_active = st->active_line;
-			old_scroll = st->lyrics_scroll;
-			st->active_line = active;
-			if (st->lyrics_visible && active >= 0 &&
-			    active < st->lyrics_scroll)
-				st->lyrics_scroll = active;
-		}
-	}
-	{
-		guint count = st->covers ? st->covers->paths->len : 0;
-
-		if (st->cfg.slideshow && count > 1)
-		{
-			st->slide_elapsed_ms += 250;
-			if (st->slide_elapsed_ms >= st->cfg.slideshow_interval_ms)
-			{
-				st->slide_elapsed_ms = 0;
-				cvr_window_next_cover(st, 1);
-				redraw = TRUE;
-			}
-		}
-	}
-	if (redraw)
-		cvr_window_redraw(st);
-	else
-	{
-		if (title_dirty)
-			cvr_queue_title_redraw(st);
-		if (lyric_dirty)
-			cvr_queue_lyric_redraw(st, old_active, old_scroll);
-	}
-	return G_SOURCE_CONTINUE;
-}
-
 void cvr_window_create(CvrState *st)
 {
 	if (st->window)
@@ -435,6 +330,10 @@ void cvr_window_create(CvrState *st)
 	if (st->cfg.window_x >= 0 && st->cfg.window_y >= 0)
 		dock_set_uposition(st->window, st->cfg.window_x, st->cfg.window_y);
 	g_signal_connect(st->window, "close-request", G_CALLBACK(close_cb), st);
+	g_signal_connect(st->window, "notify::default-width",
+			 G_CALLBACK(default_size_notify_cb), st);
+	g_signal_connect(st->window, "notify::default-height",
+			 G_CALLBACK(default_size_notify_cb), st);
 	widget_connect_click(st->area, press_cb, release_cb, st);
 	widget_connect_motion(st->area, motion_cb, st);
 	widget_connect_scroll(st->area, scroll_cb, st);
@@ -443,7 +342,6 @@ void cvr_window_create(CvrState *st)
 		gtk_window_fullscreen(GTK_WINDOW(st->window));
 	gtk_window_present(GTK_WINDOW(st->window));
 	st->last_skin_id = skin ? skin_get_id() : 0;
-	st->size_tick_id = gtk_widget_add_tick_callback(st->area, cvr_window_size_tick, st, NULL);
 	st->tick_tag = g_timeout_add(250, cvr_window_tick, st);
 }
 
@@ -453,11 +351,6 @@ void cvr_window_destroy(CvrState *st)
 		return;
 	st->closing = TRUE;
 	cvr_resize_cancel(st);
-	if (st->size_tick_id && st->area)
-	{
-		gtk_widget_remove_tick_callback(st->area, st->size_tick_id);
-		st->size_tick_id = 0;
-	}
 	if (st->tick_tag)
 	{
 		g_source_remove(st->tick_tag);
@@ -474,6 +367,8 @@ void cvr_window_destroy(CvrState *st)
 		gtk_window_destroy(GTK_WINDOW(st->editor_window));
 	if (st->window)
 	{
+		g_signal_handlers_disconnect_by_func(st->window,
+						     G_CALLBACK(default_size_notify_cb), st);
 		dock_window_list = g_list_remove(dock_window_list, st->window);
 		gtk_window_destroy(GTK_WINDOW(st->window));
 		st->window = NULL;

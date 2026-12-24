@@ -111,24 +111,11 @@ gboolean cvr_resize_is_active(const CvrState *st)
 
 static void current_phys_size(CvrState *st, gint *pw, gint *ph)
 {
-	gint sw, sh, ww = 0, wh = 0;
-	gdouble lscale = cvr_window_lscale(st);
 	gdouble phys_scale = (st->cfg.skinned && skin) ?
 		cvr_window_skin_scale(st) : 1.0;
 
-	if (st->area)
-	{
-		ww = gtk_widget_get_width(st->area);
-		wh = gtk_widget_get_height(st->area);
-	}
-	if (ww > 0 && wh > 0)
-		cvr_skin_size_from_widget(ww, wh, lscale, &sw, &sh);
-	else
-	{
-		sw = st->cfg.window_width;
-		sh = st->cfg.window_height;
-	}
-	cvr_cover_physical_size(st, sw, sh, phys_scale, pw, ph);
+	cvr_cover_physical_size(st, st->cfg.window_width,
+				st->cfg.window_height, phys_scale, pw, ph);
 }
 
 void cvr_resize_settle_now(CvrState *st)
@@ -199,11 +186,12 @@ GdkPixbuf *cvr_resize_intermediate_pixbuf(CvrState *st, gint pw, gint ph)
 		rw = gdk_pixbuf_get_width(st->prereduced_cover);
 		rh = gdk_pixbuf_get_height(st->prereduced_cover);
 		reuse = pw <= rw && ph <= rh &&
-			rw <= CVR_PREREDUCE_FACTOR * 2 * pw &&
-			rh <= CVR_PREREDUCE_FACTOR * 2 * ph;
+			rw <= CVR_PREREDUCE_FACTOR * pw &&
+			rh <= CVR_PREREDUCE_FACTOR * ph;
 	}
 	if (!reuse)
 	{
+		GdkPixbuf *src = st->cover_pixbuf;
 		GdkPixbuf *small;
 
 		scale = (gdouble) (CVR_PREREDUCE_FACTOR * pw) / orig_w;
@@ -215,7 +203,11 @@ GdkPixbuf *cvr_resize_intermediate_pixbuf(CvrState *st, gint pw, gint ph)
 			scale = 1.0;
 		tw = MAX(1, (gint) (orig_w * scale));
 		th = MAX(1, (gint) (orig_h * scale));
-		small = gdk_pixbuf_scale_simple(st->cover_pixbuf, tw, th,
+		if (st->prereduced_cover &&
+		    st->prereduced_origin == st->cover_pixbuf &&
+		    rw >= tw && rh >= th)
+			src = st->prereduced_cover;
+		small = gdk_pixbuf_scale_simple(src, tw, th,
 						GDK_INTERP_TILES);
 		if (!small)
 			return NULL;
@@ -224,6 +216,27 @@ GdkPixbuf *cvr_resize_intermediate_pixbuf(CvrState *st, gint pw, gint ph)
 		st->prereduced_origin = st->cover_pixbuf;
 	}
 	return st->prereduced_cover;
+}
+
+void cvr_window_check_size(CvrState *st)
+{
+	gint w, h, sw, sh;
+
+	if (!st || !st->area || st->closing)
+		return;
+	w = gtk_widget_get_width(st->area);
+	h = gtk_widget_get_height(st->area);
+	if (w <= 0 || h <= 0)
+		return;
+	cvr_skin_size_from_widget(w, h, cvr_window_lscale(st), &sw, &sh);
+	if (sw == st->last_alloc_w && sh == st->last_alloc_h)
+		return;
+	st->last_alloc_w = sw;
+	st->last_alloc_h = sh;
+	st->cfg.window_width = sw;
+	st->cfg.window_height = sh;
+	cvr_resize_size_changed(st);
+	cvr_window_redraw(st);
 }
 
 void cvr_resize_clear_cache(CvrState *st)

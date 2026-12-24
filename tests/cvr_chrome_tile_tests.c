@@ -104,7 +104,7 @@ static void test_chrome_cache_tiles_and_teardown(void)
 	live_before = cvr_draw_live_surfaces();
 	paint_plain(out, st, 400, 300);
 	live_warm = cvr_draw_live_surfaces();
-	g_assert_cmpuint(live_warm, ==, live_before + 9);
+	g_assert_cmpuint(live_warm, ==, live_before + 10);
 	g_assert_cmpuint(tile_source_draws(), ==, 8);
 
 	cvr_stub_skin_clear_draws();
@@ -119,7 +119,7 @@ static void test_chrome_cache_tiles_and_teardown(void)
 
 	cvr_draw_work_reset();
 	paint_plain(out, st, 420, 330);
-	g_assert_cmpuint(cvr_draw_work_get().surface_creates, <=, 1);
+	g_assert_cmpuint(cvr_draw_work_get().surface_creates, <=, 2);
 	g_assert_cmpuint(cvr_draw_live_surfaces(), ==, live_warm);
 	g_assert_cmpuint(tile_source_draws(), ==, 0);
 	paint_plain(out, st, 420, 330);

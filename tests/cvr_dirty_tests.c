@@ -7,7 +7,6 @@
  * (at your option) any later version.
  */
 #include <glib.h>
-#include <glib/gstdio.h>
 #include <cairo.h>
 #include <gdk-pixbuf/gdk-pixbuf.h>
 
@@ -31,136 +30,7 @@
 #include "cvr_dirty_fixture.h"
 
 void cvr_add_clip_tests(void);
-
-static void remove_tree(const gchar *path)
-{
-	GDir *dir = g_dir_open(path, 0, NULL);
-	const gchar *name;
-
-	if (dir)
-	{
-		while ((name = g_dir_read_name(dir)))
-		{
-			gchar *child = g_build_filename(path, name, NULL);
-
-			if (g_file_test(child, G_FILE_TEST_IS_DIR))
-				remove_tree(child);
-			else
-				g_remove(child);
-			g_free(child);
-		}
-		g_dir_close(dir);
-	}
-	g_rmdir(path);
-}
-
-static void save_solid(const gchar *path, guint32 rgba)
-{
-	GdkPixbuf *pix = gdk_pixbuf_new(GDK_COLORSPACE_RGB, TRUE, 8, 64, 64);
-	GError *error = NULL;
-
-	g_assert_nonnull(pix);
-	gdk_pixbuf_fill(pix, rgba);
-	g_assert_true(gdk_pixbuf_save(pix, path, "png", &error, NULL));
-	g_assert_no_error(error);
-	g_object_unref(pix);
-}
-
-DirtyFixture *dirty_fixture_new(void)
-{
-	DirtyFixture *f = g_new0(DirtyFixture, 1);
-	gchar *path, *name;
-	guint i;
-
-	f->old_user = g_strdup(g_getenv("XMMS_USER_DIR"));
-	f->old_data = g_strdup(g_getenv("XMMS_DATA_DIR"));
-	f->root = g_dir_make_tmp("cvr-dirty-XXXXXX", NULL);
-	g_assert_nonnull(f->root);
-	f->user = g_build_filename(f->root, "user", NULL);
-	f->data = g_build_filename(f->root, "data", NULL);
-	f->assets = g_build_filename(f->data, "coverviewerxp", NULL);
-	f->album = g_build_filename(f->root, "album", NULL);
-	g_mkdir_with_parents(f->user, 0700);
-	g_mkdir_with_parents(f->assets, 0700);
-	g_mkdir_with_parents(f->album, 0700);
-	g_setenv("XMMS_USER_DIR", f->user, TRUE);
-	g_setenv("XMMS_DATA_DIR", f->data, TRUE);
-	path = g_build_filename(f->assets, "lyrics_yes.png", NULL);
-	save_solid(path, 0xff00ffffu);
-	g_free(path);
-	path = g_build_filename(f->assets, "lyrics_no.png", NULL);
-	save_solid(path, 0xffff00ffu);
-	g_free(path);
-	for (i = 0; i < 3; i++)
-	{
-		name = g_strdup_printf("c%u.png", i);
-		path = g_build_filename(f->album, name, NULL);
-		g_free(name);
-		save_solid(path, 0xff8040ffu + (i << 8));
-		g_free(path);
-	}
-	f->track = g_build_filename(f->album, "track.mp3", NULL);
-	{
-		gboolean ok = g_file_set_contents(f->track, "audio", -1, NULL);
-
-		g_assert_true(ok);
-	}
-	cvr_stub_skin_set(TRUE);
-	return f;
-}
-
-void dirty_fixture_free(DirtyFixture *f)
-{
-	if (!f)
-		return;
-	skin->pledit.def_pixmap = NULL;
-	if (f->old_user)
-		g_setenv("XMMS_USER_DIR", f->old_user, TRUE);
-	else
-		g_unsetenv("XMMS_USER_DIR");
-	if (f->old_data)
-		g_setenv("XMMS_DATA_DIR", f->old_data, TRUE);
-	else
-		g_unsetenv("XMMS_DATA_DIR");
-	remove_tree(f->root);
-	g_free(f->root); g_free(f->user); g_free(f->data); g_free(f->assets);
-	g_free(f->album); g_free(f->track);
-	g_free(f->old_user); g_free(f->old_data);
-	g_free(f);
-}
-
-CvrState *dirty_state_new(DirtyFixture *f)
-{
-	CvrState *st = cvr_state_new();
-
-	st->cfg.skinned = TRUE; st->cfg.slideshow = FALSE;
-	st->cfg.show_buttons = FALSE; st->cfg.show_title = TRUE;
-	st->cfg.show_index = TRUE; st->cfg.lyrics_enabled = TRUE;
-	cfg.doublesize = 0; st->lyrics_visible = TRUE;
-	st->cfg.window_width = 300; st->cfg.window_height = 230;
-	g_free(st->cfg.cover_directory);
-	st->cfg.cover_directory = g_strdup(f->album);
-	cvr_window_update_track(st, f->track, "Dirty Song");
-	g_free(st->current_file);
-	st->current_file = g_strdup(f->track);
-	g_assert_nonnull(st->covers);
-	g_assert_cmpuint(st->covers->paths->len, ==, 3);
-	st->area = (GtkWidget *) st;
-	cvr_stub_set_title("A Very Long Track Title That Must Scroll Past The Band");
-	return st;
-}
-
-void dirty_state_free(CvrState *st)
-{
-	cvr_resize_cancel(st);
-	cfg.doublesize = 0;
-	cvr_draw_work_set_widget_size(0, 0);
-	cvr_test_remote_set_track(NULL, 0, 0);
-	cvr_test_remote_set_time(0, FALSE); cvr_test_remote_set_shuffle_repeat(FALSE, FALSE);
-	st->window = NULL;
-	st->area = NULL;
-	cvr_state_free(st);
-}
+void cvr_add_redraw_area_tests(void);
 
 static CvrLrc *timed_lrc_new(gint count)
 {
@@ -255,9 +125,9 @@ static void test_lyric_dirty_geometry(void)
 		g_assert_cmpint(visible, >, 4);
 		g_assert_true(cvr_lyric_row_rect(&l, 40, 3, 3, line_h, &r0));
 		g_assert_true(cvr_lyric_row_rect(&l, 40, 3, 4, line_h, &r1));
-		g_assert_cmpint(r0.x, ==, l.lyrics_x);
+		g_assert_cmpint(r0.x, ==, l.lyrics_x + 2);
 		g_assert_cmpint(r0.y, ==, l.body_y + 3);
-		g_assert_cmpint(r0.width, ==, l.lyrics_w);
+		g_assert_cmpint(r0.width, ==, l.lyrics_w - 4);
 		g_assert_cmpint(r0.height, ==, line_h);
 		g_assert_cmpint(r1.y, ==, r0.y + line_h);
 		assert_no_overlap(&r0, &r1);
@@ -276,8 +146,8 @@ static void test_lyric_dirty_geometry(void)
 		g_assert_true(cvr_lyric_change_dirty_rect(st, &l, 400, TRUE, 4, 3, line_h, &change));
 		g_assert_true(cvr_lyric_row_rect(&l, 40, 3, 4, line_h, &r0));
 		g_assert_true(cvr_lyric_row_rect(&l, 40, 3, 5, line_h, &r1));
-		g_assert_cmpint(change.x, ==, l.lyrics_x);
-		g_assert_cmpint(change.width, ==, l.lyrics_w);
+		g_assert_cmpint(change.x, ==, l.lyrics_x + 2);
+		g_assert_cmpint(change.width, ==, l.lyrics_w - 4);
 		g_assert_cmpint(change.y, <=, r0.y);
 		g_assert_cmpint(change.y + change.height, >=, r1.y + r1.height);
 		st->lyrics_scroll = 2;
@@ -319,14 +189,19 @@ static void test_title_tick_queues_title_band(void)
 	lscale = cvr_window_lscale(st);
 	cvr_draw_work_set_widget_size(600, 460);
 	cvr_layout_compute(st, 300, 230, &l);
+	st->last_alloc_w = 300;
+	st->last_alloc_h = 230;
+	st->redraw_full_pending = FALSE;
+	st->redraw_area_pending = FALSE;
 	cvr_draw_work_reset();
 	cvr_window_tick(st);
 	g_assert_true(st->title_scroll > 0);
-	g_assert_cmpuint(cvr_draw_work_get().full_draws, ==, 0);
-	g_assert_cmpuint(cvr_draw_work_get().area_draws, ==, 1);
+	g_assert_false(st->redraw_full_pending);
+	g_assert_true(st->redraw_area_pending);
+	g_assert_cmpuint(cvr_draw_work_get().full_draws, ==, 1);
 	g_assert_true(cvr_title_dirty_rect(&l, 300, &sr));
 	cvr_dirty_rect_to_widget(&sr, lscale, &wr);
-	assert_rect_eq(cvr_draw_work_area(0), &wr);
+	assert_rect_eq(&st->redraw_area, &wr);
 
 	dirty_state_free(st);
 	dirty_fixture_free(f);
@@ -337,7 +212,7 @@ static void test_lyric_tick_queues_changed_rows(void)
 	DirtyFixture *f = dirty_fixture_new();
 	CvrState *st = dirty_state_new(f);
 	CvrLayout l;
-	GdkRectangle sr, cover, index_r;
+	GdkRectangle sr, wr, cover, index_r;
 	gint line_h;
 
 	st->session = 7;
@@ -355,43 +230,47 @@ static void test_lyric_tick_queues_changed_rows(void)
 	cvr_draw_work_set_widget_size(W, H);
 	cvr_layout_compute(st, W, H, &l);
 	line_h = cvr_lyric_line_height(st->cfg.font);
+	st->last_alloc_w = W;
+	st->last_alloc_h = H;
+	cover = (GdkRectangle){ l.cover_x, l.cover_y, l.cover_w, l.cover_h };
+	index_r = (GdkRectangle){ l.cover_x, l.index_y, l.cover_w + l.lyrics_w, l.index_h };
 
+	st->redraw_full_pending = FALSE;
+	st->redraw_area_pending = FALSE;
 	cvr_draw_work_reset();
 	cvr_window_tick(st);
 	g_assert_cmpint(st->active_line, ==, 1);
 	g_assert_cmpint(st->lyrics_scroll, ==, 0);
-	g_assert_cmpuint(cvr_draw_work_get().full_draws, ==, 0);
-	g_assert_cmpuint(cvr_draw_work_get().area_draws, ==, 1);
+	g_assert_false(st->redraw_full_pending);
+	g_assert_true(st->redraw_area_pending);
 	g_assert_true(cvr_lyric_change_dirty_rect(st, &l, W, TRUE, 0, 0, line_h, &sr));
-	assert_rect_eq(cvr_draw_work_area(0), &sr);
-	cover = (GdkRectangle){ l.cover_x, l.cover_y, l.cover_w, l.cover_h };
-	index_r = (GdkRectangle){ l.cover_x, l.index_y, l.cover_w + l.lyrics_w, l.index_h };
-	assert_no_overlap(cvr_draw_work_area(0), &cover);
-	assert_no_overlap(cvr_draw_work_area(0), &index_r);
+	cvr_dirty_rect_to_widget(&sr, cvr_window_lscale(st), &wr);
+	assert_rect_eq(&st->redraw_area, &wr);
+	assert_no_overlap(&st->redraw_area, &cover);
+	assert_no_overlap(&st->redraw_area, &index_r);
 
 	st->lyrics_scroll = 6;
 	st->active_line = 6;
+	st->redraw_area_pending = FALSE;
 	cvr_test_remote_set_time(2000, FALSE);
 	cvr_draw_work_reset();
 	cvr_window_tick(st);
 	g_assert_cmpint(st->active_line, ==, 2);
 	g_assert_cmpint(st->lyrics_scroll, ==, 2);
-	g_assert_cmpuint(cvr_draw_work_get().full_draws, ==, 0);
-	g_assert_cmpuint(cvr_draw_work_get().area_draws, ==, 1);
-	assert_no_overlap(cvr_draw_work_area(0), &cover);
-	assert_no_overlap(cvr_draw_work_area(0), &index_r);
+	g_assert_false(st->redraw_full_pending);
+	g_assert_true(st->redraw_area_pending);
+	assert_no_overlap(&st->redraw_area, &cover);
+	assert_no_overlap(&st->redraw_area, &index_r);
 
 	cvr_stub_set_title("A Very Long Track Title That Must Scroll Past The Band");
 	st->active_line = 1;
+	st->redraw_area_pending = FALSE;
 	cvr_test_remote_set_time(3000, FALSE);
 	cvr_draw_work_reset();
 	cvr_window_tick(st);
-	g_assert_cmpuint(cvr_draw_work_get().full_draws, ==, 0);
-	g_assert_cmpuint(cvr_draw_work_get().area_draws, ==, 2);
-	assert_no_overlap(cvr_draw_work_area(0), &cover);
-	assert_no_overlap(cvr_draw_work_area(1), &cover);
-	assert_no_overlap(cvr_draw_work_area(0), &index_r);
-	assert_no_overlap(cvr_draw_work_area(1), &index_r);
+	g_assert_false(st->redraw_full_pending);
+	g_assert_true(st->redraw_area_pending);
+	g_assert_cmpuint(cvr_draw_work_get().full_draws, ==, 2);
 
 	{
 		cairo_surface_t *surf = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, W, H);
@@ -416,7 +295,6 @@ static void test_lyric_tick_queues_changed_rows(void)
 static void expect_full_only(void)
 {
 	g_assert_cmpuint(cvr_draw_work_get().full_draws, >, 0);
-	g_assert_cmpuint(cvr_draw_work_get().area_draws, ==, 0);
 }
 
 static void test_structural_changes_queue_full_redraw(void)
@@ -426,12 +304,12 @@ static void test_structural_changes_queue_full_redraw(void)
 
 	cvr_draw_work_set_widget_size(600, 460);
 
-	cvr_draw_work_reset();
-	cvr_window_size_tick(st->area, NULL, st);
+	cvr_window_check_size(st);
 	cvr_draw_work_reset();
 	cvr_draw_work_set_widget_size(640, 480);
-	cvr_window_size_tick(st->area, NULL, st);
-	g_assert_cmpuint(cvr_draw_work_get().full_draws, >, 0);
+	cvr_window_check_size(st);
+	expect_full_only();
+	g_assert_true(st->redraw_full_pending);
 	cvr_resize_cancel(st);
 	cfg.doublesize = 0;
 	cvr_draw_work_set_widget_size(0, 0);
@@ -493,4 +371,5 @@ void cvr_add_dirty_tests(void)
 	g_test_add_func("/coverviewerxp/dirty-lyric-tick-area", test_lyric_tick_queues_changed_rows);
 	g_test_add_func("/coverviewerxp/dirty-structural-full-redraw", test_structural_changes_queue_full_redraw);
 	cvr_add_clip_tests();
+	cvr_add_redraw_area_tests();
 }
