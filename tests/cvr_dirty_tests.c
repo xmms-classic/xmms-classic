@@ -287,7 +287,8 @@ static void test_lyric_dirty_geometry(void)
 		g_assert_cmpint(change.y, <=, pane.y);
 		g_assert_cmpint(change.x + change.width, >=, pane.x + pane.width);
 		g_assert_cmpint(change.y + change.height, >=, pane.y + pane.height);
-		assert_no_overlap(&change, &(GdkRectangle){ l.cover_x, l.cover_y, l.cover_w, l.cover_h });
+		pane = (GdkRectangle){ l.cover_x, l.cover_y, l.cover_w, l.cover_h };
+		assert_no_overlap(&change, &pane);
 	}
 	st->lyrics_visible = FALSE;
 	cvr_layout_compute(st, 400, 260, &l);
