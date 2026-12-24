@@ -104,7 +104,10 @@ exclusions are `test-alsa-mixer-probe`, `test-alsa-volume`,
 `test-audio-library`, `test-disk-writer-naming`, `test-ffaudio-bounded`,
 `test-ffmpeg-builds`, `test-mpg123-file-duration`, `test-mpg123-fileinfo`,
 `test-mpg123-stream-position`, `test-output-convert`, `test-output-core`,
-`test-output-drain`, and `test-output-pacing`.
+`test-output-drain`, and `test-output-pacing`. The `test-audio-hardware` Meson
+entry remains in the non-audio invocation because it checks the validation
+scripts without opening a device. Audible `just test-audio-hardware` validation
+stays opt-in and outside PR.
 
 For `release-gates.yml`, `pull_request` sets `TEST_SELECTION=pr` for GCC,
 Clang, and the offline archive. `workflow_dispatch` sets `full`, which makes
