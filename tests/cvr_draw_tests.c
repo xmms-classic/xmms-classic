@@ -206,7 +206,7 @@ static void test_frame_hits_skinned_inset(void)
 		hit = cvr_draw_hit(st, 5, 5, W, H);
 	g_assert_cmpint(hit.kind, ==, CVR_HIT_NONE);
 	hit = cvr_draw_hit(st, W - 5, H - 5, W, H);
-	g_assert_cmpint(hit.kind, ==, CVR_HIT_NONE);
+	g_assert_cmpint(hit.kind, ==, CVR_HIT_RESIZE);
 	g_free(st);
 }
 
@@ -494,4 +494,5 @@ void cvr_add_draw_tests(void)
 			test_title_scroll_overflow);
 	g_test_add_func("/coverviewerxp/title-scroll-reset",
 			test_title_scroll_reset);
+	cvr_add_frame_tests();
 }

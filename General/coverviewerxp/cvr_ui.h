@@ -10,6 +10,13 @@
 
 typedef struct
 {
+	gint saved_width;
+	gint saved_height;
+	gboolean maximized;
+} CvrFrameSize;
+
+typedef struct
+{
 	CvrConfig cfg;
 	gint session;
 	GtkWidget *window;
@@ -35,6 +42,12 @@ typedef struct
 	gboolean shuffle;
 	gboolean repeat;
 	gint slide_elapsed_ms;
+	CvrFrameSize frame_size;
+	gboolean resizing;
+	gint resize_start_w;
+	gint resize_start_h;
+	gdouble resize_start_x;
+	gdouble resize_start_y;
 	gboolean closing;
 	gint last_skin_id;
 	GtkWidget *settings_window;

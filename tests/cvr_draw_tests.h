@@ -10,5 +10,6 @@
 #define CVR_DRAW_TESTS_H
 
 void cvr_add_draw_tests(void);
+void cvr_add_frame_tests(void);
 
 #endif

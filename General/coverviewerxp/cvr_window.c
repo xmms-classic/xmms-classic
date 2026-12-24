@@ -19,6 +19,7 @@
  */
 #include "cvr_ui.h"
 #include "cvr_draw.h"
+#include "cvr_frame.h"
 #include "cvr_title.h"
 
 #include "libxmms/xmmsctrl.h"
@@ -33,6 +34,34 @@ static void draw_cb(GtkDrawingArea *area, cairo_t *cr, gint width,
 {
 	(void) area;
 	cvr_draw_paint(data, cr, width, height);
+}
+
+static void window_maximize(CvrState *st)
+{
+	gint width, height;
+
+	if (!st->window)
+		return;
+	width = gtk_widget_get_width(st->window);
+	height = gtk_widget_get_height(st->window);
+	cvr_frame_maximize(&st->frame_size, width, height);
+	cvr_window_save_config(st);
+	gtk_window_maximize(GTK_WINDOW(st->window));
+}
+
+static void window_restore(CvrState *st)
+{
+	gint width, height;
+
+	if (!st->window)
+		return;
+	cvr_frame_restore(&st->frame_size, &width, &height);
+	gtk_window_unmaximize(GTK_WINDOW(st->window));
+	gtk_window_set_default_size(GTK_WINDOW(st->window), width, height);
+	st->cfg.window_width = width;
+	st->cfg.window_height = height;
+	cvr_config_save(&st->cfg);
+	cvr_window_redraw(st);
 }
 
 static void handle_hit(CvrState *st, CvrHit hit)
@@ -69,9 +98,30 @@ static void handle_hit(CvrState *st, CvrHit hit)
 	case CVR_HIT_REPEAT:
 		cvr_transport_toggle_repeat(st);
 		break;
+	case CVR_HIT_MAXIMIZE:
+		window_maximize(st);
+		break;
+	case CVR_HIT_RESTORE:
+		window_restore(st);
+		break;
 	default:
 		break;
 	}
+}
+
+static void resize_update(CvrState *st, gdouble x_root, gdouble y_root,
+			  gboolean save)
+{
+	gint w, h;
+
+	cvr_frame_resize_from(st->resize_start_w, st->resize_start_h,
+			      x_root - st->resize_start_x,
+			      y_root - st->resize_start_y, &w, &h);
+	gtk_window_set_default_size(GTK_WINDOW(st->window), w, h);
+	st->cfg.window_width = w;
+	st->cfg.window_height = h;
+	if (save)
+		cvr_window_save_config(st);
 }
 
 static void press_cb(GtkWidget *widget, WidgetEvent *event, gpointer data)
@@ -94,6 +144,15 @@ static void press_cb(GtkWidget *widget, WidgetEvent *event, gpointer data)
 		CvrHit hit = cvr_draw_hit(st, event->x, event->y, width,
 					  height);
 
+		if (hit.kind == CVR_HIT_RESIZE && st->window)
+		{
+			st->resizing = TRUE;
+			st->resize_start_w = width;
+			st->resize_start_h = height;
+			st->resize_start_x = event->x_root;
+			st->resize_start_y = event->y_root;
+			return;
+		}
 		if (hit.kind != CVR_HIT_NONE)
 		{
 			/* Eject/shuffle/repeat act on release, not press. */
@@ -104,9 +163,11 @@ static void press_cb(GtkWidget *widget, WidgetEvent *event, gpointer data)
 			return;
 		}
 	}
-	if (event->n_press == 2 && event->y < layout.title_h)
+	if (event->n_press == 2 &&
+	    cvr_frame_drag_zone((gint) event->y, &layout))
 		cvr_window_toggle_fullscreen(st);
-	else if (event->y < layout.title_h && st->window)
+	else if (cvr_frame_drag_zone((gint) event->y, &layout) &&
+		 st->window)
 		dock_move_press(dock_window_list, st->window, event, FALSE);
 }
 
@@ -117,7 +178,12 @@ static void release_cb(GtkWidget *widget, WidgetEvent *event, gpointer data)
 	gint height = gtk_widget_get_height(widget);
 	CvrLayout layout;
 
-	(void) event;
+	if (st->resizing && st->window)
+	{
+		st->resizing = FALSE;
+		resize_update(st, event->x_root, event->y_root, TRUE);
+		return;
+	}
 	if (st->window && dock_is_moving(st->window))
 	{
 		dock_move_release(st->window);
@@ -150,7 +216,9 @@ static void motion_cb(GtkWidget *widget, WidgetEvent *event, gpointer data)
 	CvrState *st = data;
 
 	(void) widget;
-	if (st->window && dock_is_moving(st->window))
+	if (st->resizing && st->window)
+		resize_update(st, event->x_root, event->y_root, FALSE);
+	else if (st->window && dock_is_moving(st->window))
 		dock_move_motion(st->window, event);
 }
 

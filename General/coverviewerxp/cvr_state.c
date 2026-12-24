@@ -115,10 +115,11 @@ void cvr_window_save_config(CvrState *st)
 		return;
 	if (st->window && gtk_widget_get_mapped(st->window))
 	{
-		gint width = gtk_widget_get_width(st->window);
-		gint height = gtk_widget_get_height(st->window);
+		gint width = -1, height = -1;
 		gint x, y;
 
+		gtk_window_get_default_size(GTK_WINDOW(st->window), &width,
+					    &height);
 		if (width > 0)
 			st->cfg.window_width = width;
 		if (height > 0)

@@ -19,6 +19,7 @@
  */
 #include "cvr_draw.h"
 #include "cvr_controls.h"
+#include "cvr_frame.h"
 #include "cvr_paths.h"
 #include "cvr_title.h"
 
@@ -445,6 +446,13 @@ CvrHit cvr_draw_hit(CvrState *st, gdouble x, gdouble y, gint width,
 	gint i;
 
 	cvr_layout_compute(st, width, height, &l);
+	{
+		CvrHit frame = cvr_frame_hit((gint) x, (gint) y, width, height,
+					     st->cfg.skinned && skin != NULL);
+
+		if (frame.kind != CVR_HIT_NONE)
+			return frame;
+	}
 	if (cvr_controls_hit(&l, x, y, &hit))
 		return hit;
 	if (l.title_h && l.lyrics_icon.width > 0 &&
