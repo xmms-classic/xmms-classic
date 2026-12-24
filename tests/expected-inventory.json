@@ -16,6 +16,11 @@
     "test-aac": {
       "suites": [
         "audio",
+        "audio-corrupt",
+        "audio-fast",
+        "audio-full",
+        "audio-output",
+        "audio-standard",
         "integration"
       ],
       "policy": "optional",
@@ -52,6 +57,9 @@
     "test-abi-compat": {
       "suites": [
         "audio",
+        "audio-fast",
+        "audio-full",
+        "audio-standard",
         "plugins",
         "portability"
       ],
@@ -60,6 +68,8 @@
     "test-alsa-mixer-probe": {
       "suites": [
         "audio",
+        "audio-full",
+        "audio-standard",
         "unit"
       ],
       "policy": "optional",
@@ -82,6 +92,8 @@
     "test-alsa-volume": {
       "suites": [
         "audio",
+        "audio-full",
+        "audio-standard",
         "unit"
       ],
       "policy": "optional",
@@ -120,6 +132,9 @@
     "test-audio-artwork": {
       "suites": [
         "audio",
+        "audio-fast",
+        "audio-full",
+        "audio-standard",
         "unit"
       ],
       "policy": "optional",
@@ -140,6 +155,10 @@
     "test-audio-fixtures": {
       "suites": [
         "audio",
+        "audio-corrupt",
+        "audio-fast",
+        "audio-full",
+        "audio-standard",
         "unit"
       ],
       "policy": "optional",
@@ -162,6 +181,10 @@
     "test-audio-output": {
       "suites": [
         "audio",
+        "audio-fast",
+        "audio-full",
+        "audio-output",
+        "audio-standard",
         "integration"
       ],
       "policy": "required",
@@ -176,6 +199,10 @@
     "test-audio-tags": {
       "suites": [
         "audio",
+        "audio-corrupt",
+        "audio-fast",
+        "audio-full",
+        "audio-standard",
         "unit"
       ],
       "policy": "optional",
@@ -197,6 +224,8 @@
     "test-audio-library": {
       "suites": [
         "audio",
+        "audio-full",
+        "audio-standard",
         "unit"
       ],
       "policy": "required",
@@ -376,6 +405,9 @@
     "test-codec-file-info": {
       "suites": [
         "audio",
+        "audio-fast",
+        "audio-full",
+        "audio-standard",
         "integration",
         "ui"
       ],
@@ -518,6 +550,8 @@
     "test-disk-writer-naming": {
       "suites": [
         "audio",
+        "audio-full",
+        "audio-standard",
         "unit"
       ],
       "policy": "required",
@@ -660,6 +694,11 @@
     "test-ffaudio": {
       "suites": [
         "audio",
+        "audio-corrupt",
+        "audio-fast",
+        "audio-full",
+        "audio-output",
+        "audio-standard",
         "integration"
       ],
       "policy": "optional",
@@ -677,7 +716,6 @@
         "/ffaudio/stereo",
         "/ffaudio/formats",
         "/ffaudio/wrong-extension",
-        "/ffaudio/bounded",
         "/ffaudio/output-error",
         "/ffaudio/cancel",
         "/ffaudio/drain-311ms-500ms-buffer",
@@ -702,6 +740,9 @@
     "test-ffaudio-file-info": {
       "suites": [
         "audio",
+        "audio-fast",
+        "audio-full",
+        "audio-standard",
         "integration",
         "ui"
       ],
@@ -723,9 +764,32 @@
         "/ffaudio-file-info/flac"
       ]
     },
+    "test-ffaudio-bounded": {
+      "suites": [
+        "audio",
+        "audio-full",
+        "integration"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "test-ffaudio-bounded: SKIP (ffaudio plugin omitted)",
+          "absent_artifacts": [
+            "Input/libffaudio.so",
+            "plugins/Input/libffaudio.so"
+          ]
+        }
+      ],
+      "required_cases": [
+        "/ffaudio/bounded"
+      ]
+    },
     "test-ffmpeg-decoder": {
       "suites": [
         "audio",
+        "audio-fast",
+        "audio-full",
+        "audio-standard",
         "unit"
       ],
       "policy": "optional",
@@ -745,6 +809,9 @@
     "test-ffmpeg-probe": {
       "suites": [
         "audio",
+        "audio-fast",
+        "audio-full",
+        "audio-standard",
         "unit"
       ],
       "policy": "optional",
@@ -886,6 +953,9 @@
     "test-input-plugin": {
       "suites": [
         "audio",
+        "audio-fast",
+        "audio-full",
+        "audio-standard",
         "integration"
       ],
       "policy": "required",
@@ -1017,6 +1087,8 @@
     "test-mpg123-file-duration": {
       "suites": [
         "audio",
+        "audio-full",
+        "audio-standard",
         "unit"
       ],
       "policy": "required",
@@ -1027,6 +1099,8 @@
     "test-mpg123-fileinfo": {
       "suites": [
         "audio",
+        "audio-full",
+        "audio-standard",
         "ui",
         "unit"
       ],
@@ -1052,6 +1126,8 @@
     "test-mpg123-stream-position": {
       "suites": [
         "audio",
+        "audio-full",
+        "audio-standard",
         "unit"
       ],
       "policy": "required",
@@ -1115,6 +1191,8 @@
     "test-output-convert": {
       "suites": [
         "audio",
+        "audio-full",
+        "audio-standard",
         "unit"
       ],
       "policy": "required",
@@ -1127,6 +1205,9 @@
     "test-output-core": {
       "suites": [
         "audio",
+        "audio-full",
+        "audio-output",
+        "audio-standard",
         "unit"
       ],
       "policy": "required",
@@ -1150,6 +1231,9 @@
     "test-output-drain": {
       "suites": [
         "audio",
+        "audio-full",
+        "audio-output",
+        "audio-standard",
         "unit"
       ],
       "policy": "required",
@@ -1227,6 +1311,10 @@
     },
     "test-playlist-model": {
       "suites": [
+        "audio",
+        "audio-fast",
+        "audio-full",
+        "audio-standard",
         "unit"
       ],
       "policy": "required",
@@ -1265,6 +1353,9 @@
     "test-plugin-linkage": {
       "suites": [
         "audio",
+        "audio-fast",
+        "audio-full",
+        "audio-standard",
         "plugins"
       ],
       "policy": "required"
@@ -1816,6 +1907,7 @@
     "test-ffmpeg-builds": {
       "suites": [
         "audio",
+        "audio-full",
         "portability",
         "unit"
       ],

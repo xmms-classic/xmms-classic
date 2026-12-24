@@ -36,7 +36,7 @@ distclean:
 test *tests:
     @sh tools/dev-just.sh test "$@"
 
-# Run a canonical Meson test suite: unit integration plugins audio ui pixel smoke packaging portability.
+# Run a canonical suite, named audio selection, or shared pr/full selection.
 test-suite suite:
     @sh tools/dev-just.sh test-suite "$1"
 
@@ -48,9 +48,21 @@ test-audio-library root *args:
 smoke:
     @sh tools/dev-just.sh smoke
 
-# Run the local audio output timing and failure simulation tests.
+# Run the standard deterministic local audio tests.
+test-audio:
+    @sh tools/dev-just.sh test-suite audio-standard
+
+# Run all offline audio tests, including the bounded-read workload.
+test-audio-full:
+    @sh tools/dev-just.sh test-suite audio-full
+
+# Run generated damaged-media and malformed-metadata tests.
+test-audio-corrupt:
+    @sh tools/dev-just.sh test-suite audio-corrupt
+
+# Run local audio output timing and failure simulation tests.
 test-audio-output:
-    @sh tools/dev-just.sh test test-audio-output
+    @sh tools/dev-just.sh test-suite audio-output
 
 # Run the local verification gate: build, focused tests, lint, and smoke tests.
 check:

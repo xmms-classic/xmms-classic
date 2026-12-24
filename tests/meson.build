@@ -24,6 +24,12 @@ test_common_c_args = [
 test_env = ['GTK_A11Y=none', 'MALLOC_PERTURB_=0']
 test_timeout = 180
 
+# Audio selections nest: PR fast tests also run in the standard and full local
+# suites. Real-device pacing and the bounded-read workload stay out of PR fast.
+audio_fast_suites = ['audio', 'audio-fast', 'audio-standard', 'audio-full']
+audio_standard_suites = ['audio', 'audio-standard', 'audio-full']
+audio_full_suites = ['audio', 'audio-full']
+
 have_config = ['-DHAVE_CONFIG_H']
 ffs_args = ['-ffunction-sections', '-fdata-sections']
 gc_args = ['-Wl,--gc-sections']
@@ -522,7 +528,7 @@ test(
   test_runner,
   args: ['--', tests_source_dir / 'test-ffmpeg-builds.sh', source_root],
   env: test_env, workdir: tests_build_dir,
-  suite: ['audio', 'portability', 'unit'],
+  suite: audio_full_suites + ['portability', 'unit'],
   timeout: test_timeout,
 )
 test(
@@ -581,7 +587,7 @@ test(
   test_runner,
   args: ['--', tests_source_dir / 'test-plugin-linkage.sh', build_root],
   env: test_env, workdir: tests_build_dir,
-  suite: ['plugins', 'audio'],
+  suite: audio_fast_suites + ['plugins'],
   depends: [mpg123_plugin],
   timeout: test_timeout,
 )
@@ -624,7 +630,7 @@ test(
   test_runner,
   args: ['--', tests_source_dir / 'test-abi-compat.sh', build_root, have_aac ? 'yes' : 'no', have_ffaudio ? 'yes' : 'no'],
   env: test_env, workdir: tests_build_dir,
-  suite: ['audio', 'plugins', 'portability'],
+  suite: audio_fast_suites + ['plugins', 'portability'],
   depends: [libxmms, xmms_classic] + (have_aac ? [aac_stage] : []) + (have_ffaudio ? [ffaudio_stage] : []),
   timeout: test_timeout,
 )
@@ -740,7 +746,11 @@ exe = executable(
 test(
   'test-output-core', test_runner,
   args: ['--', tests_build_dir / 'test-output-core'],
-  env: test_env, workdir: tests_build_dir, suite: ['unit', 'audio'], depends: [exe], timeout: test_timeout,
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: audio_standard_suites + ['audio-output', 'unit'],
+  depends: [exe],
+  timeout: test_timeout,
 )
 
 exe = executable(
@@ -760,7 +770,11 @@ exe = executable(
 test(
   'test-output-drain', test_runner,
   args: ['--', tests_build_dir / 'test-output-drain'],
-  env: test_env, workdir: tests_build_dir, suite: ['unit', 'audio'], depends: [exe], timeout: test_timeout,
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: audio_standard_suites + ['audio-output', 'unit'],
+  depends: [exe],
+  timeout: test_timeout,
 )
 
 exe = executable(
@@ -780,7 +794,11 @@ exe = executable(
 test(
   'test-output-convert', test_runner,
   args: ['--', tests_build_dir / 'test-output-convert'],
-  env: test_env, workdir: tests_build_dir, suite: ['unit', 'audio'], depends: [exe], timeout: test_timeout,
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: audio_standard_suites + ['unit'],
+  depends: [exe],
+  timeout: test_timeout,
 )
 
 exe = executable(
@@ -2019,7 +2037,11 @@ if alsa_dep.found()
   test(
     'test-alsa-volume', test_runner,
     args: ['--', tests_build_dir / 'test-alsa-volume'],
-    env: test_env, workdir: tests_build_dir, suite: ['audio', 'unit'], depends: [exe], timeout: test_timeout,
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: audio_standard_suites + ['unit'],
+    depends: [exe],
+    timeout: test_timeout,
   )
 
   exe = executable(
@@ -2041,18 +2063,28 @@ do
 done''',
       'test-alsa-mixer-probe', tests_build_dir / 'test-alsa-mixer-probe',
     ],
-    env: test_env, workdir: tests_build_dir, suite: ['audio', 'unit'], depends: [exe], timeout: test_timeout,
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: audio_standard_suites + ['unit'],
+    depends: [exe],
+    timeout: test_timeout,
   )
 else
   test(
     'test-alsa-volume', test_runner,
     args: ['--skip', 'test-alsa-volume: SKIP (ALSA development files not available)'],
-    env: test_env, workdir: tests_build_dir, suite: ['audio', 'unit'], timeout: test_timeout,
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: audio_standard_suites + ['unit'],
+    timeout: test_timeout,
   )
   test(
     'test-alsa-mixer-probe', test_runner,
     args: ['--skip', 'test-alsa-mixer-probe: SKIP (ALSA development files not available)'],
-    env: test_env, workdir: tests_build_dir, suite: ['audio', 'unit'], timeout: test_timeout,
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: audio_standard_suites + ['unit'],
+    timeout: test_timeout,
   )
 endif
 
@@ -2084,7 +2116,7 @@ test(
   args: ['--', tests_build_dir / 'test-audio-library'],
   env: test_env,
   workdir: tests_build_dir,
-  suite: ['audio', 'unit'],
+  suite: audio_standard_suites + ['unit'],
   depends: [exe, audio_library_fixture_stage, wav_stage],
   timeout: test_timeout,
 )
@@ -2113,7 +2145,7 @@ if have_aac
     args: ['--', tests_build_dir / 'test-aac'],
     env: test_env,
     workdir: tests_build_dir,
-    suite: ['audio', 'integration'],
+    suite: audio_fast_suites + ['audio-corrupt', 'audio-output', 'integration'],
     depends: [exe, aac_stage],
     timeout: test_timeout,
   )
@@ -2124,7 +2156,7 @@ else
     args: ['--skip', 'test-aac: SKIP (AAC plugin omitted)'],
     env: test_env,
     workdir: tests_build_dir,
-    suite: ['audio', 'integration'],
+    suite: audio_fast_suites + ['audio-corrupt', 'audio-output', 'integration'],
     timeout: test_timeout,
   )
 endif
@@ -2154,7 +2186,7 @@ if have_ffaudio
     args: ['--', tests_build_dir / 'test-ffaudio'],
     env: test_env,
     workdir: tests_build_dir,
-    suite: ['audio', 'integration'],
+    suite: audio_fast_suites + ['audio-corrupt', 'audio-output', 'integration'],
     depends: [exe, ffaudio_stage],
     timeout: test_timeout,
   )
@@ -2165,7 +2197,46 @@ else
     args: ['--skip', 'test-ffaudio: SKIP (ffaudio plugin omitted)'],
     env: test_env,
     workdir: tests_build_dir,
-    suite: ['audio', 'integration'],
+    suite: audio_fast_suites + ['audio-corrupt', 'audio-output', 'integration'],
+    timeout: test_timeout,
+  )
+endif
+
+if have_ffaudio
+  exe = executable(
+    'test-ffaudio-bounded',
+    files(
+      'test-ffaudio-bounded.c',
+      'test-ffaudio-fixture.c',
+      'input-harness.c',
+    ) + audio_fixture_sources,
+    include_directories: test_include_dirs,
+    dependencies: common_deps + dl_deps + m_deps,
+    link_with: libxmms,
+    export_dynamic: true,
+    c_args: test_common_c_args + [
+      '-DFFAUDIO_MODULE="' + ffaudio_plugin.full_path() + '"',
+    ],
+    install: false,
+  )
+  test(
+    'test-ffaudio-bounded',
+    test_runner,
+    args: ['--', tests_build_dir / 'test-ffaudio-bounded'],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: audio_full_suites + ['integration'],
+    depends: [exe, ffaudio_stage],
+    timeout: test_timeout,
+  )
+else
+  test(
+    'test-ffaudio-bounded',
+    test_runner,
+    args: ['--skip', 'test-ffaudio-bounded: SKIP (ffaudio plugin omitted)'],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: audio_full_suites + ['integration'],
     timeout: test_timeout,
   )
 endif
@@ -2202,7 +2273,7 @@ test(
   args: ['--', tests_build_dir / 'test-audio-output'],
   env: test_env,
   workdir: tests_build_dir,
-  suite: ['audio', 'integration'],
+  suite: audio_fast_suites + ['audio-output', 'integration'],
   depends: [exe, wav_plugin] + (have_aac ? [aac_stage] : []) + (
     have_ffaudio ? [ffaudio_stage] : []
   ),
@@ -2223,7 +2294,7 @@ if have_ffmpeg
     args: ['--', tests_build_dir / 'test-audio-fixtures'],
     env: test_env,
     workdir: tests_build_dir,
-    suite: ['audio', 'unit'],
+    suite: audio_fast_suites + ['audio-corrupt', 'unit'],
     depends: [exe],
     timeout: test_timeout,
   )
@@ -2234,7 +2305,7 @@ else
     args: ['--skip', 'test-audio-fixtures: SKIP (FFmpeg unavailable)'],
     env: test_env,
     workdir: tests_build_dir,
-    suite: ['audio', 'unit'],
+    suite: audio_fast_suites + ['audio-corrupt', 'unit'],
     timeout: test_timeout,
   )
 endif
@@ -2247,11 +2318,15 @@ if have_aac
     c_args: test_common_c_args + ['-DAAC_MODULE="' + aac_plugin.full_path() + '"'],
     install: false)
   test('test-codec-file-info', test_runner, args: ['--xvfb', '--', tests_build_dir / 'test-codec-file-info'],
-    env: test_env, workdir: tests_build_dir, suite: ['audio', 'integration', 'ui'],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: audio_fast_suites + ['integration', 'ui'],
     depends: [exe, aac_stage], timeout: test_timeout)
 else
   test('test-codec-file-info', test_runner, args: ['--skip', 'test-codec-file-info: SKIP (AAC plugin omitted)'],
-    env: test_env, workdir: tests_build_dir, suite: ['audio', 'integration', 'ui'],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: audio_fast_suites + ['integration', 'ui'],
     timeout: test_timeout)
 endif
 
@@ -2274,7 +2349,7 @@ if have_ffaudio
     args: ['--xvfb', '--', tests_build_dir / 'test-ffaudio-file-info'],
     env: test_env,
     workdir: tests_build_dir,
-    suite: ['audio', 'integration', 'ui'],
+    suite: audio_fast_suites + ['integration', 'ui'],
     depends: [exe, ffaudio_stage],
     timeout: test_timeout,
   )
@@ -2285,7 +2360,7 @@ else
     args: ['--skip', 'test-ffaudio-file-info: SKIP (ffaudio plugin omitted)'],
     env: test_env,
     workdir: tests_build_dir,
-    suite: ['audio', 'integration', 'ui'],
+    suite: audio_fast_suites + ['integration', 'ui'],
     timeout: test_timeout,
   )
 endif
@@ -2309,14 +2384,18 @@ if have_ffmpeg
   test(
     'test-audio-tags', test_runner,
     args: ['--', tests_build_dir / 'test-audio-tags'],
-    env: test_env, workdir: tests_build_dir, suite: ['audio', 'unit'],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: audio_fast_suites + ['audio-corrupt', 'unit'],
     depends: [exe, audio_tags_provider], timeout: test_timeout,
   )
 else
   test(
     'test-audio-tags', test_runner,
     args: ['--skip', 'test-audio-tags: SKIP (local tags provider unavailable)'],
-    env: test_env, workdir: tests_build_dir, suite: ['audio', 'unit'],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: audio_fast_suites + ['audio-corrupt', 'unit'],
     timeout: test_timeout,
   )
 endif
@@ -2341,14 +2420,18 @@ if have_ffmpeg
   test(
     'test-audio-artwork', test_runner,
     args: ['--', tests_build_dir / 'test-audio-artwork'],
-    env: test_env, workdir: tests_build_dir, suite: ['audio', 'unit'],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: audio_fast_suites + ['unit'],
     depends: [exe, audio_tags_provider], timeout: test_timeout,
   )
 else
   test(
     'test-audio-artwork', test_runner,
     args: ['--skip', 'test-audio-artwork: SKIP (local audio artwork provider unavailable)'],
-    env: test_env, workdir: tests_build_dir, suite: ['audio', 'unit'],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: audio_fast_suites + ['unit'],
     timeout: test_timeout,
   )
 endif
@@ -2362,12 +2445,16 @@ foreach name : ['test-ffmpeg-probe', 'test-ffmpeg-decoder']
       link_with: probe_test ? [aac_policy, libxmms] : [],
       c_args: test_common_c_args, install: false)
     test(name, test_runner, args: ['--', tests_build_dir / name],
-      env: test_env, workdir: tests_build_dir, suite: ['audio', 'unit'],
+      env: test_env,
+      workdir: tests_build_dir,
+      suite: audio_fast_suites + ['unit'],
       depends: [exe], timeout: test_timeout)
   else
     reason = probe_test ? 'AAC policy unavailable' : 'FFmpeg unavailable'
     test(name, test_runner, args: ['--skip', name + ': SKIP (' + reason + ')'],
-      env: test_env, workdir: tests_build_dir, suite: ['audio', 'unit'],
+      env: test_env,
+      workdir: tests_build_dir,
+      suite: audio_fast_suites + ['unit'],
       timeout: test_timeout)
   endif
 endforeach
@@ -2385,7 +2472,11 @@ exe = executable(
 test(
   'test-input-plugin', test_runner,
   args: ['--', tests_build_dir / 'test-input-plugin'],
-  env: test_env, workdir: tests_build_dir, suite: ['audio', 'integration'], depends: [exe, wav_plugin], timeout: test_timeout,
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: audio_fast_suites + ['integration'],
+  depends: [exe, wav_plugin],
+  timeout: test_timeout,
 )
 
 exe = executable(
@@ -2405,7 +2496,11 @@ exe = executable(
 test(
   'test-mpg123-file-duration', test_runner,
   args: ['--', tests_build_dir / 'test-mpg123-file-duration'],
-  env: test_env, workdir: tests_build_dir, suite: ['audio', 'unit'], depends: [exe], timeout: test_timeout,
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: audio_standard_suites + ['unit'],
+  depends: [exe],
+  timeout: test_timeout,
 )
 
 exe = executable(
@@ -2433,7 +2528,11 @@ exe = executable(
 test(
   'test-mpg123-fileinfo', test_runner,
   args: ['--xvfb', '--', tests_build_dir / 'test-mpg123-fileinfo'],
-  env: test_env, workdir: tests_build_dir, suite: ['audio', 'unit', 'ui'], depends: [exe], timeout: test_timeout,
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: audio_standard_suites + ['unit', 'ui'],
+  depends: [exe],
+  timeout: test_timeout,
 )
 
 exe = executable(
@@ -2447,7 +2546,11 @@ exe = executable(
 test(
   'test-mpg123-stream-position', test_runner,
   args: ['--', tests_build_dir / 'test-mpg123-stream-position'],
-  env: test_env, workdir: tests_build_dir, suite: ['audio', 'unit'], depends: [exe], timeout: test_timeout,
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: audio_standard_suites + ['unit'],
+  depends: [exe],
+  timeout: test_timeout,
 )
 
 exe = executable(
@@ -2499,7 +2602,11 @@ exe = executable(
 test(
   'test-playlist-model', test_runner,
   args: ['--', tests_build_dir / 'test-playlist-model'],
-  env: test_env, workdir: tests_build_dir, suite: ['unit'], depends: [exe], timeout: test_timeout,
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: audio_fast_suites + ['unit'],
+  depends: [exe],
+  timeout: test_timeout,
 )
 
 exe = executable(
@@ -2555,7 +2662,11 @@ exe = executable(
 test(
   'test-disk-writer-naming', test_runner,
   args: ['--', tests_build_dir / 'test-disk-writer-naming'],
-  env: test_env, workdir: tests_build_dir, suite: ['unit', 'audio'], depends: [exe], timeout: test_timeout,
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: audio_standard_suites + ['unit'],
+  depends: [exe],
+  timeout: test_timeout,
 )
 
 exe = executable(
