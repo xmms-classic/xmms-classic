@@ -240,12 +240,12 @@ static void test_reject(void)
 	InputCapture audio;
 	InputPlugin *plugin = input_harness_open(FFAUDIO_MODULE, &audio);
 
-	g_autofree gchar *aac = audio_fixture_encode_custom(
-		ctx, &spec, "adts.mp3", "aac", "-c:a aac -f adts",
+	g_autofree gchar *other = audio_fixture_encode_custom(
+		ctx, &spec, "matroska.mp3", "aac", "-c:a aac -f matroska",
 		ffaudio_fixture_tags, &error);
 	g_assert_no_error(error);
-	g_assert_nonnull(aac);
-	ffaudio_fixture_reject(plugin, aac);
+	g_assert_nonnull(other);
+	ffaudio_fixture_reject(plugin, other);
 
 	g_autofree gchar *valid = ffaudio_fixture_encode_mp3(
 		ctx, &spec, "valid.mp3", NULL, &error);

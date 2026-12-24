@@ -372,7 +372,7 @@ static void test_reject(void)
 	audio_fixture_begin_case(ctx, "reject");
 	AudioFixturePcm spec = audio_fixture_tone_clip(48000, 14928, 1, 440.0);
 	const char *options[] = {
-		"-c:a aac -f mp4",
+		"-c:a ac3 -f mp4",
 		"-c:a adpcm_ms -f wav",
 		"-ac 6 -c:a pcm_s16le -f wav",
 	};
@@ -428,6 +428,7 @@ int main(int argc, char **argv)
 			test_drain_311ms_with_500ms_buffer);
 	g_test_add_func("/ffaudio/reject", test_reject);
 	ffaudio_register_edit_tests();
+	ffaudio_register_aac_tests();
 	ffaudio_register_flac_tests();
 	ffaudio_register_mp3_tests();
 	ffaudio_register_vorbis_tests();

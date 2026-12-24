@@ -21,7 +21,7 @@ typedef struct
 	gboolean (*validate)(AVIOContext *io, const AVInputFormat *format);
 	gboolean (*accepts)(const AVInputFormat *format, enum AVCodecID codec);
 	gboolean metadata_only;
-	gboolean duration_from_header;
+	gboolean (*duration_from_header)(const AVInputFormat *format);
 } FfPolicy;
 
 typedef struct
@@ -39,6 +39,8 @@ const FfFormatPolicy *ff_policy_find_format(const FfPolicy *policy,
 					    enum AVCodecID codec);
 gboolean ff_policy_accepts(const FfPolicy *policy, const AVInputFormat *format,
 			   enum AVCodecID codec);
+
+gboolean ff_validate_mp4_boxes(AVIOContext *io);
 
 int ff_input_open(const char *path, const FfPolicy *policy, FfCancel *cancel,
 		  FfInput **out);

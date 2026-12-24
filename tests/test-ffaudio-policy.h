@@ -24,9 +24,8 @@ typedef struct
 	guint cases;
 	const char *limits;
 	int max_channels;
-	/* Allowed decoded-sample shortfall against the source PCM, used
-	 * by lossy encoders that cannot preserve the exact frame count. */
 	guint frame_slack;
+	gboolean header_duration;
 } ExpectedFormat;
 
 typedef struct
@@ -37,6 +36,8 @@ typedef struct
 	gsize header_size;
 	gint64 probe_limit;
 	gboolean bounded;
+	gboolean header_duration;
+	FfAudioContainerCheck check;
 } ExpectedContainer;
 
 extern const ExpectedFormat ffaudio_policy_expected_formats[];

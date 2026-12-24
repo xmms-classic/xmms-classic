@@ -27,6 +27,12 @@ const FfAudioFixtureFormat ffaudio_fixture_formats[] = {
 	  .options = "-c:a libmp3lame -f mp3", .encoder = "libmp3lame" },
 	{ .codec = "vorbis", .demuxer = "ogg", .extension = "ogg",
 	  .options = "-c:a libvorbis -f ogg", .encoder = "libvorbis" },
+	{ .codec = "aac", .demuxer = "mov", .extension = "m4a",
+	  .options = "-c:a aac -f ipod", .encoder = "aac" },
+	{ .codec = "alac", .demuxer = "mov", .extension = "m4a",
+	  .options = "-c:a alac -f ipod", .encoder = "alac" },
+	{ .codec = "aac", .demuxer = "aac", .extension = "aac",
+	  .options = "-c:a aac -write_id3v2 1 -f adts", .encoder = "aac" },
 };
 
 const guint ffaudio_fixture_format_count =

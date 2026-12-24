@@ -48,7 +48,11 @@ The audio recipes build the selected profile and then use
   `test-input-plugin`, `test-ffmpeg-probe`, `test-ffmpeg-decoder`,
   `test-codec-file-info`, and `test-ffaudio-file-info`. Generated fixtures and
   representative damage are `test-audio-fixtures`, `test-aac`, `test-ffaudio`,
-  `test-ffaudio-variations`, and `test-audio-tags`.
+  `test-ffaudio-variations`, and `test-audio-tags`. AAC/ALAC/ADTS coverage
+  includes the shared legacy/ffaudio harness, trailing data with `moov`
+  before and after `mdat`, truncated and invalid box trees, encryption
+  markers, DRM/video-only rejection, stream selection, `.m4v` and attached
+  pictures; File Info covers malformed duration and bitrate as unknown.
   Simulated output: `test-audio-output`. Metadata and linkage:
   `test-audio-artwork`, `test-abi-compat`, and
   `test-plugin-linkage`. Playlist baselines and host recovery:
@@ -203,9 +207,9 @@ bounded EOF without exceeding the reference PCM. Existing AAC/M4A #240 and
 output #241 regressions, bounded reads, encryption rejection, and local-only
 protocol checks remain in their original selections.
 
-The shared fixture table covers eight little-endian RIFF/WAVE encodings plus
-native FLAC; signed 8-bit and big-endian/RIFX variants are outside the claimed
-matrix. Fixture identity and TAP paths use demuxer and codec, so equal codec
+The shared fixture table covers eight little-endian RIFF/WAVE encodings,
+native FLAC, MP3, Ogg Vorbis, MP4-family AAC/ALAC and ADTS AAC; signed 8-bit
+and big-endian/RIFX variants are outside the claimed matrix. Fixture identity and TAP paths use demuxer and codec, so equal codec
 names in different containers cannot share a fixture or overwrite a result.
 The fast policy test separately records expected production pairs, header
 masks, probe limits, per-pair channel limits and case coverage rather than

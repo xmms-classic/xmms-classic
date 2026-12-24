@@ -414,8 +414,8 @@ static void test_reject(void)
 	InputCapture audio;
 	InputPlugin *plugin = input_harness_open(FFAUDIO_MODULE, &audio);
 
-	reject_encoded(ctx, plugin, &spec, "unrelated.flac", "aac",
-		       "-c:a aac -f mp4");
+	reject_encoded(ctx, plugin, &spec, "unrelated.flac", "ac3",
+		       "-c:a ac3 -f mp4");
 	reject_encoded(ctx, plugin, &spec, "ogg.flac", "flac",
 		       "-c:a flac -f ogg -strict -2");
 	reject_encoded(ctx, plugin, &spec, "multichannel.flac", "flac",

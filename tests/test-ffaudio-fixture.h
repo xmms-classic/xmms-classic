@@ -45,6 +45,7 @@ void ffaudio_register_edit_tests(void);
 void ffaudio_register_flac_tests(void);
 void ffaudio_register_mp3_tests(void);
 void ffaudio_register_vorbis_tests(void);
+void ffaudio_register_aac_tests(void);
 void ffaudio_register_replaygain_tests(void);
 /* Call before any plugin loads; the config path is resolved once. */
 const char *ffaudio_vorbis_config_dir(void);
