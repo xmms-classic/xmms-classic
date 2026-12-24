@@ -360,6 +360,86 @@ static void test_replaygain_booster(void)
 	assert_ratio((int)(untagged * 8192), 8192, 1.0);
 }
 
+static void test_replaygain_field_validation(void)
+{
+	g_autoptr(AudioFixtureContext) ctx =
+		audio_fixture_context_new("ffaudio-vorbis-rg-validation");
+	GError *error = NULL;
+	const guint frames = 48000;
+	AudioFixturePcm spec = quiet_tone(frames, 1);
+
+	audio_fixture_begin_case(ctx, "rg-validation");
+	g_autofree gchar *fallback = ffaudio_fixture_encode_vorbis(
+		ctx, &spec, "fallback.ogg",
+		"-metadata artist=Trio -metadata title=Rain "
+		"-metadata 'replaygain_track_gain=not-a-number' "
+		"-metadata replaygain_track_peak=0 "
+		"-metadata 'rg_radio=+6.0 dB' -metadata rg_peak=0.6 "
+		"-metadata 'replaygain_unknown_gain=+12.0 dB'",
+		&error);
+
+	g_assert_no_error(error);
+	g_assert_nonnull(fallback);
+	double ratio = gain_peak_ratio(ctx, fallback, TRUE, 0, TRUE, FALSE);
+
+	assert_ratio((int)(ratio * 8192), 8192, 1.0 / 0.6);
+
+	g_autofree gchar *invalid = ffaudio_fixture_encode_vorbis(
+		ctx, &spec, "invalid.ogg",
+		"-metadata artist=Trio -metadata title=Rain "
+		"-metadata 'replaygain_track_gain=bogus' "
+		"-metadata replaygain_track_peak=-1 "
+		"-metadata 'replaygain_album_gain=+6.0 dB' "
+		"-metadata 'replaygain_other=+9.0 dB'",
+		&error);
+
+	g_assert_no_error(error);
+	g_assert_nonnull(invalid);
+	ratio = gain_peak_ratio(ctx, invalid, TRUE, 0, TRUE, TRUE);
+	assert_ratio((int)(ratio * 8192), 8192, 1.0);
+
+	g_autofree gchar *album_fallback = ffaudio_fixture_encode_vorbis(
+		ctx, &spec, "album-fallback.ogg",
+		"-metadata artist=Trio -metadata title=Rain "
+		"-metadata 'replaygain_album_gain=bogus' "
+		"-metadata replaygain_album_peak=0 "
+		"-metadata 'rg_audiophile=+6.0 dB' "
+		"-metadata replaygain_track_peak=0.6",
+		&error);
+
+	g_assert_no_error(error);
+	g_assert_nonnull(album_fallback);
+	ratio = gain_peak_ratio(ctx, album_fallback, TRUE, 1, TRUE, FALSE);
+	assert_ratio((int)(ratio * 8192), 8192, 1.0 / 0.6);
+}
+
+static void test_replaygain_booster_anticlip(void)
+{
+	g_autoptr(AudioFixtureContext) ctx =
+		audio_fixture_context_new("ffaudio-vorbis-rg-booster-clip");
+	GError *error = NULL;
+	const guint frames = 48000;
+	AudioFixturePcm spec = quiet_tone(frames, 1);
+
+	audio_fixture_begin_case(ctx, "rg-booster-anticlip");
+	g_autofree gchar *path = ffaudio_fixture_encode_vorbis(
+		ctx, &spec, "both.ogg",
+		"-metadata artist=Trio -metadata title=Rain "
+		"-metadata 'replaygain_track_gain=+6.0 dB' "
+		"-metadata replaygain_track_peak=0.6",
+		&error);
+
+	g_assert_no_error(error);
+	g_assert_nonnull(path);
+	double ratio = gain_peak_ratio(ctx, path, TRUE, 0, TRUE, TRUE);
+	double boosted = 0.25 * (1.0 / 0.6) * 2.0;
+	double shaped = tanh((boosted - 0.5) / 0.5) * 0.5 + 0.5;
+	double expected = shaped / 0.25;
+
+	assert_ratio((int)(ratio * 8192), 8192, expected);
+	assert_ratio((int)(ratio * 8192), 8192, 3.16);
+}
+
 void ffaudio_register_replaygain_tests(void)
 {
 	g_test_add_func("/ffaudio/vorbis/stereo-parity", test_stereo_parity);
@@ -378,4 +458,8 @@ void ffaudio_register_replaygain_tests(void)
 			test_replaygain_anticlip);
 	g_test_add_func("/ffaudio/vorbis/replaygain-booster",
 			test_replaygain_booster);
+	g_test_add_func("/ffaudio/vorbis/replaygain-fields-validation",
+			test_replaygain_field_validation);
+	g_test_add_func("/ffaudio/vorbis/replaygain-booster-anticlip",
+			test_replaygain_booster_anticlip);
 }

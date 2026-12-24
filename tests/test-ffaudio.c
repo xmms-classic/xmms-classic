@@ -433,6 +433,7 @@ int main(int argc, char **argv)
 	ffaudio_register_mp3_tests();
 	ffaudio_register_vorbis_tests();
 	ffaudio_register_replaygain_tests();
+	ffaudio_register_replaygain_legacy_tests();
 	ffaudio_register_eq_tests();
 	ffaudio_register_policy_tests();
 	return g_test_run();

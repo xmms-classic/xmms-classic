@@ -824,6 +824,9 @@
         "/ffaudio/mp3/eq-preset-rock",
         "/ffaudio/mp3/eq-response",
         "/ffaudio/vorbis/variations",
+        "/ffaudio/vorbis/replaygain-fields-validation",
+        "/ffaudio/vorbis/replaygain-booster-anticlip",
+        "/ffaudio/vorbis/replaygain-legacy-parity",
         "/ffaudio/aac/adts",
         "/ffaudio/aac/broken-optional-tag",
         "/ffaudio/aac/damaged-required",
@@ -1132,6 +1135,22 @@
         "portability"
       ],
       "policy": "required"
+    },
+    "test-id3-edit": {
+      "suites": [
+        "audio",
+        "audio-full",
+        "audio-standard",
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/id3-edit/failed-writes-safe",
+        "/id3-edit/id3v1-fallback-update-remove",
+        "/id3-edit/id3v1-when-v2-disabled",
+        "/id3-edit/id3v23-round-trip",
+        "/id3-edit/id3v24-round-trip"
+      ]
     },
     "test-input-plugin": {
       "suites": [
@@ -2095,6 +2114,39 @@
         "unit"
       ],
       "policy": "required"
+    },
+    "test-vorbis-comments": {
+      "suites": [
+        "audio",
+        "audio-corrupt",
+        "audio-fast",
+        "audio-full",
+        "audio-standard",
+        "unit"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "test-vorbis-comments: SKIP (FFmpeg unavailable)",
+          "absent_artifacts": [
+            "Input/libinput-ffmpeg.a"
+          ]
+        },
+        {
+          "reason": "test-vorbis-comments: SKIP (Vorbis comments unavailable)",
+          "absent_artifacts": [
+            "Input/libvorbis.so",
+            "plugins/Input/libvorbis.so"
+          ]
+        }
+      ],
+      "required_cases": [
+        "/vorbis-comments/roundtrip-unicode",
+        "/vorbis-comments/remove-fields",
+        "/vorbis-comments/remove-all",
+        "/vorbis-comments/preserve-audio",
+        "/vorbis-comments/replaygain-validation"
+      ]
     }
   }
 }

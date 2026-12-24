@@ -315,11 +315,6 @@ char *id3_get_url_desc(struct id3_frame *);
 void id3_init_tag(struct id3_tag *id3);
 int id3_read_tag(struct id3_tag *id3);
 
-char *id3v1_write_tag(const char *filename, const char *title,
-		      const char *artist, const char *album, const char *year,
-		      const char *comment, int track, int genre);
-char *id3v1_remove_tag(const char *filename);
-
 char *convert_from_utf16(const unsigned char *utf16);
 char *convert_from_utf16be(const unsigned char *utf16);
 
