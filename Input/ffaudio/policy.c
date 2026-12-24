@@ -4,6 +4,7 @@
 
 #define FFAUDIO_DEMUXER_WAV "wav"
 #define FFAUDIO_DEMUXER_FLAC "flac"
+#define FFAUDIO_DEMUXER_MP3 "mp3"
 
 static const guint8 wav_header[12] = {
 	'R', 'I', 'F', 'F', 0, 0, 0, 0, 'W', 'A', 'V', 'E'
@@ -17,6 +18,16 @@ static const guint8 flac_header[12] = {
 static const guint8 flac_header_mask[12] = {
 	0xff, 0xff, 0xff, 0xff, 0x7f, 0xff, 0xff, 0xff, 0, 0, 0, 0
 };
+/* MPEG audio frame sync: eleven set bits, then a nonzero layer field in
+ * the second byte. Three entries cover layers I-III; ADTS AAC shares the
+ * sync bits but always carries layer zero, so it cannot match. */
+static const guint8 mp3_frame_mask[2] = { 0xff, 0xee };
+static const guint8 mp3_frame_header1[2] = { 0xff, 0xe2 };
+static const guint8 mp3_frame_header2[2] = { 0xff, 0xe4 };
+static const guint8 mp3_frame_header3[2] = { 0xff, 0xe6 };
+/* MP3 files written by most taggers start with an ID3v2 tag. */
+static const guint8 mp3_id3_header[3] = { 'I', 'D', '3' };
+static const guint8 mp3_id3_mask[3] = { 0xff, 0xff, 0xff };
 
 const FfAudioContainerPolicy ffaudio_containers[] = {
 	{
@@ -35,6 +46,38 @@ const FfAudioContainerPolicy ffaudio_containers[] = {
 		.probe_limit = FFAUDIO_FLAC_PROBE_LIMIT,
 		.bounded = TRUE,
 	},
+	{
+		.demuxer = FFAUDIO_DEMUXER_MP3,
+		.header = mp3_frame_header1,
+		.header_mask = mp3_frame_mask,
+		.header_size = sizeof mp3_frame_header1,
+		.probe_limit = FFAUDIO_MP3_PROBE_LIMIT,
+		.bounded = TRUE,
+	},
+	{
+		.demuxer = FFAUDIO_DEMUXER_MP3,
+		.header = mp3_frame_header2,
+		.header_mask = mp3_frame_mask,
+		.header_size = sizeof mp3_frame_header2,
+		.probe_limit = FFAUDIO_MP3_PROBE_LIMIT,
+		.bounded = TRUE,
+	},
+	{
+		.demuxer = FFAUDIO_DEMUXER_MP3,
+		.header = mp3_frame_header3,
+		.header_mask = mp3_frame_mask,
+		.header_size = sizeof mp3_frame_header3,
+		.probe_limit = FFAUDIO_MP3_PROBE_LIMIT,
+		.bounded = TRUE,
+	},
+	{
+		.demuxer = FFAUDIO_DEMUXER_MP3,
+		.header = mp3_id3_header,
+		.header_mask = mp3_id3_mask,
+		.header_size = sizeof mp3_id3_header,
+		.probe_limit = FFAUDIO_MP3_PROBE_LIMIT,
+		.bounded = TRUE,
+	},
 	{ NULL, NULL, NULL, 0, 0, FALSE },
 };
 
@@ -50,6 +93,7 @@ const FfFormatPolicy ffaudio_formats[] = {
 	{ FFAUDIO_DEMUXER_WAV, AV_CODEC_ID_PCM_ALAW, 2 },
 	{ FFAUDIO_DEMUXER_WAV, AV_CODEC_ID_PCM_MULAW, 2 },
 	{ FFAUDIO_DEMUXER_FLAC, AV_CODEC_ID_FLAC, 2 },
+	{ FFAUDIO_DEMUXER_MP3, AV_CODEC_ID_MP3, 2 },
 	{ NULL, AV_CODEC_ID_NONE, 0 },
 };
 

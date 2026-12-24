@@ -1,6 +1,5 @@
 #include <glib/gstdio.h>
-#include <libavcodec/avcodec.h>
-#include <libavutil/error.h>
+#include <libavutil/common.h>
 #include "Input/ffmpeg/decoder.h"
 #include "test-ffaudio-policy.h"
 
@@ -30,7 +29,9 @@ static gchar *generate(const ExpectedFormat *expected, AudioFixtureContext *ctx,
 	g_autofree gchar *filename = g_strdup_printf("%s.%s", name,
 						     fixture->extension);
 
-	return audio_fixture_encode_custom(ctx, &spec, filename, fixture->codec,
+	return audio_fixture_encode_custom(ctx, &spec, filename,
+					   fixture->encoder ?
+					   fixture->encoder : fixture->codec,
 					   options, ffaudio_fixture_tags, error);
 }
 
@@ -52,12 +53,41 @@ static FfInput *open_policy(const ExpectedFormat *expected, const char *path)
 	return input;
 }
 
+/* FLAC and MP3 keep decoding through trailing garbage and only fail at
+ * the tail; when every real sample decoded byte for byte before the
+ * error, the variation still counts as intact. */
 static gboolean bounded_late_error(const ExpectedFormat *expected, int error,
 				   gsize decoded, gsize reference)
 {
-	return expected->codec_id == AV_CODEC_ID_FLAC &&
-		!g_strcmp0(expected->demuxer, "flac") &&
-		error == AVERROR_INVALIDDATA && reference > 0 && decoded == reference;
+	if (error != AVERROR_INVALIDDATA || reference == 0 ||
+	    decoded != reference)
+		return FALSE;
+	if (expected->codec_id == AV_CODEC_ID_FLAC &&
+	    !g_strcmp0(expected->demuxer, "flac"))
+		return TRUE;
+	return expected->codec_id == AV_CODEC_ID_MP3 &&
+		!g_strcmp0(expected->demuxer, "mp3");
+}
+
+static void append_pcm(GByteArray *result, const FfPcm *pcm)
+{
+	if (pcm->fsamples)
+	{
+		int count = pcm->frames * pcm->channels;
+		gint16 *quantized = g_new(gint16, count);
+
+		for (int i = 0; i < count; i++)
+			quantized[i] = av_clip_int16(
+				lrintf(pcm->fsamples[i] * 32768.0f));
+		g_byte_array_append(result, (const guint8 *)quantized,
+				    count * sizeof(gint16));
+		g_free(quantized);
+		return;
+	}
+	int bytes = ff_pcm_bytes(pcm);
+
+	g_assert_cmpint(bytes, >, 0);
+	g_byte_array_append(result, (const guint8 *)pcm->samples, bytes);
 }
 
 static GByteArray *decode_policy(FfInput *input,
@@ -96,10 +126,7 @@ static GByteArray *decode_policy(FfInput *input,
 			g_assert_cmpint(pcm.position_ms, ==, POLICY_SEEK_MS);
 			first = FALSE;
 		}
-		int bytes = ff_pcm_bytes(&pcm);
-
-		g_assert_cmpint(bytes, >, 0);
-		g_byte_array_append(result, (const guint8 *)pcm.samples, bytes);
+		append_pcm(result, &pcm);
 	}
 	g_assert_true(done);
 	if (seek)
@@ -186,8 +213,17 @@ static void test_seek(gconstpointer data)
 	gsize offset = reference->len - sought->len;
 	g_assert_cmpuint(offset, >=, expected_offset - 2048 * sizeof(gint16));
 	g_assert_cmpuint(offset, <=, expected_offset + 2048 * sizeof(gint16));
-	assert_samples_close(sought->data, sought->len,
-			     reference->data + offset, sought->len);
+	/* Layer III borrows bits across frames, so the first two frames
+	 * decoded after a flush can differ slightly from a continuous
+	 * decode; compare from the next frame on, where both paths share
+	 * the same reservoir history. */
+	gsize frame_skip = expected->codec_id == AV_CODEC_ID_MP3 ?
+		2 * 1152 * sizeof(gint16) : 0;
+
+	g_assert_cmpuint(sought->len, >, frame_skip);
+	assert_samples_close(sought->data + frame_skip, sought->len - frame_skip,
+			     reference->data + offset + frame_skip,
+			     sought->len - frame_skip);
 	g_byte_array_unref(reference);
 	g_byte_array_unref(sought);
 	ff_input_close(reference_input);
@@ -297,7 +333,38 @@ static void test_rejection(gconstpointer data)
 	begin_policy_case(ctx, expected);
 	g_autofree gchar *path = generate(expected, ctx, "multichannel", 6, &error);
 
-	g_assert_no_error(error);
+	if (!path)
+	{
+		/* Encoders limited to two channels cannot produce a
+		 * multichannel fixture; reject a truncated file instead. */
+		g_clear_error(&error);
+		g_test_message("ffaudio-policy: %s cannot encode six channels; "
+			       "rejection uses a truncated fixture instead",
+			       expected->codec);
+		g_autofree gchar *clean = generate(expected, ctx, "clean", 1, &error);
+
+		g_assert_no_error(error);
+		g_assert_nonnull(clean);
+		g_autofree gchar *data = NULL;
+		gsize length = 0;
+
+		gboolean read = g_file_get_contents(clean, &data, &length, &error);
+
+		g_assert_true(read);
+		g_assert_no_error(error);
+		g_assert_cmpuint(length, >, 64);
+		const FfAudioFixtureFormat *fixture =
+			ffaudio_policy_find_fixture(expected);
+
+		g_assert_nonnull(fixture);
+		g_autofree gchar *name = g_strdup_printf("truncated.%s",
+							 fixture->extension);
+		path = g_build_filename(audio_fixture_case_dir(ctx), name, NULL);
+		gboolean written = g_file_set_contents(path, data, 64, &error);
+
+		g_assert_true(written);
+		g_assert_no_error(error);
+	}
 	g_assert_nonnull(path);
 	FfInput *input = NULL;
 
@@ -313,12 +380,18 @@ static void test_late_error_policy(void)
 	const ExpectedFormat *flac = ffaudio_policy_find_expected(
 		ffaudio_policy_expected_formats,
 		ffaudio_policy_expected_format_count, "flac", AV_CODEC_ID_FLAC);
+	const ExpectedFormat *mp3 = ffaudio_policy_find_expected(
+		ffaudio_policy_expected_formats,
+		ffaudio_policy_expected_format_count, "mp3", AV_CODEC_ID_MP3);
 
 	g_assert_false(bounded_late_error(wav, AVERROR_INVALIDDATA, 100, 100));
 	g_assert_false(bounded_late_error(flac, AVERROR_INVALIDDATA, 99, 100));
 	g_assert_true(bounded_late_error(flac, AVERROR_INVALIDDATA, 100, 100));
 	g_assert_false(bounded_late_error(flac, AVERROR_INVALIDDATA, 101, 100));
 	g_assert_false(bounded_late_error(flac, AVERROR_EOF, 100, 100));
+	g_assert_true(bounded_late_error(mp3, AVERROR_INVALIDDATA, 100, 100));
+	g_assert_false(bounded_late_error(mp3, AVERROR_INVALIDDATA, 99, 100));
+	g_assert_false(bounded_late_error(mp3, AVERROR_EOF, 100, 100));
 }
 
 static void add_policy_case(const ExpectedFormat *expected, const char *name,

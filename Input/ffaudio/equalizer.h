@@ -1,0 +1,30 @@
+#ifndef XMMS_FFAUDIO_EQUALIZER_H
+#define XMMS_FFAUDIO_EQUALIZER_H
+
+#include <glib.h>
+
+#define FFAUDIO_EQ_BANDS 10
+
+typedef struct
+{
+	double b0, b1, b2, a1, a2;
+	double x1, x2, y1, y2;
+} FfBiquad;
+
+typedef struct
+{
+	gboolean active;
+	int rate;
+	double preamp;
+	FfBiquad band[FFAUDIO_EQ_BANDS];
+} FfEqualizer;
+
+extern const double ffaudio_eq_band_hz[FFAUDIO_EQ_BANDS];
+
+void ff_equalizer_set(FfEqualizer *eq, gboolean active, float preamp,
+		      const float *bands, int rate);
+
+void ff_equalizer_process(FfEqualizer *eq, float *samples, int frames,
+			  int channels);
+
+#endif
