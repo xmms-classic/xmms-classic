@@ -110,13 +110,30 @@ not join it.
 ReplayGain processing is shared by every approved pair in the ffaudio
 output stage. Track and album gain and peak are read from FFmpeg metadata
 with the legacy Vorbis aliases `rg_audiophile`, `rg_radio` and `rg_peak`.
-Preferences reuse the legacy `vorbis` configuration keys `use_replaygain`,
-`replaygain_mode`, `use_anticlip` and `use_booster`; everything defaults
-to off, in which case the audio passes through untouched. When enabled,
-gain and codec output are applied exactly once per chunk before the
-equalizer, the booster doubles and soft-clips with the legacy tanh curve,
-anticlipping caps the scale at the reciprocal of the peak, and the
-visualization sees the gained samples.
+Gain values must be finite numbers with an optional `dB` suffix and peak
+values positive finite numbers; malformed, missing and unknown fields are
+ignored explicitly, and the next valid alias is used. Preferences reuse
+the legacy `vorbis` configuration keys `use_replaygain`, `replaygain_mode`,
+`use_anticlip` and `use_booster`; everything defaults to off, in which case
+the audio passes through untouched. When enabled, gain and codec output are
+applied exactly once per chunk before the equalizer, the booster doubles
+and soft-clips with the legacy tanh curve, anticlipping caps the scale at
+the reciprocal of the peak, and the visualization sees the gained samples.
+Offline fixtures compare gain, anticlip, booster and combined behavior with
+the legacy Vorbis plugin.
+
+The Vorbis comment writer lives in `Input/vorbis/vcedit.c`, built as the
+`vorbis-comments-edit` static library and linked by the legacy plugin.
+It depends on libogg and libvorbis for comment headers and editing, not on
+libvorbisfile or the decoder plugin, so those editing libraries stay
+required if the decoder plugin is retired. The writer preserves vendor,
+unknown comments and audio packets, replaces or removes fields
+case-insensitively, and round-trips UTF-8 values. The legacy File Info
+dialog validates ReplayGain gain and peak fields before writing. Offline
+`test-vorbis-comments` covers Unicode round-trips, field and full-comment
+removal, audio preservation and ReplayGain field validation without
+loading the decoder plugin. Album artist, disc and composer fields remain
+out of scope until the schema decision in `xmms-classic-tqz.39`.
 
 For every approved pair, the fast independent policy matrix generates a
 48 kHz mono clip and checks clean playback, a 500 ms seek, title/artist/album/

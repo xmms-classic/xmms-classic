@@ -38,6 +38,36 @@ install -D -m 0755 "$1" "$2"
 : > "$3"
 '''
 
+replaygain_tags_lib = static_library(
+  'input-replaygain-tags',
+  files('replaygain-tags.c'),
+  dependencies: [glib_dep, m_dep],
+  c_args: input_c_args,
+  include_directories: input_include_dirs,
+  pic: true,
+  install: false,
+)
+replaygain_tags_dep = declare_dependency(
+  link_with: replaygain_tags_lib,
+  dependencies: [glib_dep, m_dep],
+)
+
+if have_oggvorbis_comments
+  vorbis_comments_edit = static_library(
+    'vorbis-comments-edit',
+    files('vorbis/vcedit.c', 'vorbis/comments.c'),
+    dependencies: [glib_dep, ogg_dep, vorbis_dep, replaygain_tags_dep],
+    c_args: input_c_args,
+    include_directories: input_include_dirs,
+    pic: true,
+    install: false,
+  )
+  vorbis_comments_dep = declare_dependency(
+    link_with: vorbis_comments_edit,
+    dependencies: [glib_dep, ogg_dep, vorbis_dep, replaygain_tags_dep],
+  )
+endif
+
 # FFmpeg 6.1 API floors. Keep these exact: 6.1 ships libavformat 60.16.100,
 # libavcodec 60.31.102, libavutil 58.29.100 and libswresample 4.12.100.
 ffmpeg_deps = []
@@ -127,7 +157,7 @@ if have_ffmpeg
         'file-info.c',
       ),
       include_directories: input_include_dirs,
-      dependencies: [gtk_dep, ffmpeg_input_dep, m_dep],
+      dependencies: [gtk_dep, ffmpeg_input_dep, m_dep, replaygain_tags_dep],
       link_with: libxmms,
       c_args: input_c_args,
       link_args: input_plugin_link_args + (
@@ -282,10 +312,16 @@ if have_oggvorbis
       'vorbis/configure.c',
       'vorbis/http.c',
       'vorbis/fileinfo.c',
-      'vorbis/vcedit.c',
     ),
     include_directories: input_include_dirs,
-    dependencies: [gtk_dep, threads_dep, ogg_dep, vorbis_dep, vorbisfile_dep],
+    dependencies: [
+      gtk_dep,
+      threads_dep,
+      ogg_dep,
+      vorbis_dep,
+      vorbisfile_dep,
+      vorbis_comments_dep,
+    ],
     c_args: input_c_args,
     link_args: input_plugin_link_args + (
       input_plugin_elf ? ['-Wl,-soname,libvorbis.so'] : []),
