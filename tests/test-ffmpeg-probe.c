@@ -2,6 +2,7 @@
 #include "Input/ffmpeg/decoder.h"
 
 #include <glib/gstdio.h>
+#include <string.h>
 #include <unistd.h>
 #include "audio-fixture-internal.h"
 
@@ -64,6 +65,7 @@ static void check_playback(const char *path)
 	g_assert_cmpint(pcm.channels, ==, input->channels);
 	g_assert_cmpint(pcm.sample_rate, ==, input->sample_rate);
 	g_assert_cmpint(pcm.frames, >, 0);
+	g_assert_cmpint(pcm.position_ms, ==, 0);
 	ff_decoder_close(decoder);
 	ff_input_close(input);
 }
@@ -127,6 +129,185 @@ static void corrupt_audio(const char *path)
 		}
 	}
 	g_assert_not_reached();
+}
+
+static gsize find_box(const char *data, gsize length, const char *type)
+{
+	for (gsize i = 0; i + 4 <= length; i++)
+		if (!memcmp(data + i, type, 4) && i >= 4)
+			return i;
+	g_assert_not_reached();
+	return 0;
+}
+
+static guint32 get_be32(const guint8 *p)
+{
+	return (guint32) p[0] << 24 | (guint32) p[1] << 16 |
+		(guint32) p[2] << 8 | p[3];
+}
+
+static void put_be32(guint8 *p, guint32 value)
+{
+	p[0] = value >> 24;
+	p[1] = (value >> 16) & 0xff;
+	p[2] = (value >> 8) & 0xff;
+	p[3] = value & 0xff;
+}
+
+static gchar *halve_timescale(AudioFixtureContext *ctx, const char *clean)
+{
+	GError *error = NULL;
+	g_autofree gchar *data = NULL;
+	gsize length = 0;
+
+	gboolean read = g_file_get_contents(clean, &data, &length, &error);
+
+	g_assert_true(read);
+	g_assert_no_error(error);
+	gsize mdhd = find_box(data, length, "mdhd");
+	gsize stts = find_box(data, length, "stts");
+	gsize elst = find_box(data, length, "elst");
+	guint32 timescale = get_be32((guint8 *)data + mdhd + 16);
+	guint32 duration = get_be32((guint8 *)data + mdhd + 20);
+	guint32 entries = get_be32((guint8 *)data + stts + 8);
+	guint32 media_time = get_be32((guint8 *)data + elst + 16);
+
+	g_assert_cmpuint(timescale, ==, 44100);
+	g_assert_cmpuint(entries, >, 0);
+	put_be32((guint8 *)data + mdhd + 16, timescale / 2);
+	put_be32((guint8 *)data + mdhd + 20, duration / 2);
+	put_be32((guint8 *)data + elst + 16, media_time / 2);
+	for (guint32 i = 0; i < entries; i++)
+	{
+		guint32 delta = get_be32((guint8 *)data + stts + 16 + i * 8);
+
+		put_be32((guint8 *)data + stts + 16 + i * 8, delta / 2);
+	}
+	g_autofree gchar *path = g_build_filename(
+		audio_fixture_case_dir(ctx), "timed.m4a", NULL);
+
+	gboolean written = g_file_set_contents(path, data, length, &error);
+
+	g_assert_true(written);
+	g_assert_no_error(error);
+	return g_strdup(path);
+}
+
+static void test_timescale(void)
+{
+	g_autoptr(AudioFixtureContext) ctx =
+		audio_fixture_context_new("ffmpeg-probe-timescale");
+	GError *error = NULL;
+
+	audio_fixture_begin_case(ctx, "timescale");
+	g_autofree gchar *clean = generate(ctx, "clean.m4a",
+					   "-c:a aac -f ipod", "aac");
+	g_autofree gchar *path = halve_timescale(ctx, clean);
+	FfInput *input = NULL;
+	FfDecoder *decoder = NULL;
+	FfPcm pcm;
+
+	g_assert_cmpint(ff_input_open(path, &aac_policy, NULL, &input), ==, 0);
+	AVStream *audio = input->format->streams[input->stream_index];
+
+	g_assert_cmpint(audio->time_base.num, ==, 1);
+	g_assert_cmpint(audio->time_base.den, ==, 22050);
+	g_assert_cmpint(input->sample_rate, ==, 44100);
+	g_assert_cmpint(input->channels, ==, 1);
+	g_assert_cmpint(input->duration_ms, ==, 1000);
+	g_assert_cmpstr(input->tags.title, ==, "Example");
+	g_assert_cmpint(ff_decoder_open(input->format, input->stream_index, NULL,
+					&decoder), ==, 0);
+	g_assert_cmpint(ff_decoder_read(decoder, &pcm), ==, 0);
+	g_assert_cmpint(pcm.position_ms, ==, 0);
+	g_assert_cmpint(pcm.sample_rate, ==, 44100);
+	g_assert_cmpint(ff_decoder_seek(decoder, 500), ==, 0);
+	g_assert_cmpint(ff_decoder_read(decoder, &pcm), ==, 0);
+	g_assert_cmpint(pcm.position_ms, ==, 500);
+	ff_decoder_close(decoder);
+	ff_input_close(input);
+}
+
+static gchar *generate_attached(AudioFixtureContext *ctx, const char *name)
+{
+	const char *dir = audio_fixture_case_dir(ctx);
+	g_autofree gchar *cover = g_build_filename(dir, "cover.png", NULL);
+	g_autofree gchar *path = g_build_filename(dir, name, NULL);
+	gchar *cover_argv[] = {
+		"ffmpeg", "-nostdin", "-loglevel", "error", "-y",
+		"-f", "lavfi", "-i", "color=c=red:s=16x16:d=1",
+		"-frames:v", "1", cover, NULL
+	};
+	gchar *argv[] = {
+		"ffmpeg", "-nostdin", "-loglevel", "error", "-y",
+		"-f", "lavfi", "-i", "sine=r=44100:d=1",
+		"-i", cover, "-map", "0:a", "-map", "1:v",
+		"-c:a", "aac", "-c:v", "png", "-disposition:v", "attached_pic",
+		"-metadata", "title=Example", "-f", "ipod", path, NULL
+	};
+	GError *error = NULL;
+
+	g_assert_true(audio_fixture_run_command(cover_argv, NULL, NULL, &error));
+	g_assert_no_error(error);
+	g_assert_true(audio_fixture_run_command(argv, NULL, NULL, &error));
+	g_assert_no_error(error);
+	return g_strdup(path);
+}
+
+static void test_extra_policy(void)
+{
+	g_autoptr(AudioFixtureContext) ctx =
+		audio_fixture_context_new("ffmpeg-probe-extra");
+	FfInput *input = NULL;
+
+	audio_fixture_begin_case(ctx, "m4v-audio");
+	g_autofree gchar *audio_m4v = generate(
+		ctx, "audio.m4v", "-c:a aac -brand M4V -f ipod", "aac");
+
+	check_input(audio_m4v, AV_CODEC_ID_AAC, FALSE);
+	audio_fixture_begin_case(ctx, "m4v-video");
+	g_autofree gchar *dir = g_strdup(audio_fixture_case_dir(ctx));
+	g_autofree gchar *video = g_build_filename(dir, "video.m4v", NULL);
+	gchar *video_argv[] = {
+		"ffmpeg", "-nostdin", "-loglevel", "error", "-y",
+		"-f", "lavfi", "-i", "color=c=red:s=16x16:d=0.5",
+		"-c:v", "mpeg4", "-brand", "M4V", "-f", "ipod", video, NULL
+	};
+	GError *error = NULL;
+
+	g_assert_true(audio_fixture_run_command(video_argv, NULL, NULL, &error));
+	g_assert_no_error(error);
+	reject(video);
+	audio_fixture_begin_case(ctx, "attached");
+	g_autofree gchar *art = generate_attached(ctx, "art.m4a");
+
+	g_assert_cmpint(ff_input_open(art, &aac_policy, NULL, &input), ==, 0);
+	AVStream *selected =
+		input->format->streams[input->stream_index];
+
+	g_assert_cmpint(selected->codecpar->codec_id, ==, AV_CODEC_ID_AAC);
+	g_assert_cmpint(selected->codecpar->codec_type, ==,
+			AVMEDIA_TYPE_AUDIO);
+	ff_input_close(input);
+	check_playback(art);
+	audio_fixture_begin_case(ctx, "streams");
+	g_autofree gchar *stream_dir = g_strdup(audio_fixture_case_dir(ctx));
+	g_autofree gchar *mixed = g_build_filename(stream_dir, "mixed.m4a", NULL);
+	gchar *mixed_argv[] = {
+		"ffmpeg", "-nostdin", "-loglevel", "error", "-y",
+		"-f", "lavfi", "-i", "sine=r=44100:d=1",
+		"-f", "lavfi", "-i", "sine=r=44100:d=1",
+		"-map", "0:a", "-map", "1:a",
+		"-c:a:0", "ac3", "-c:a:1", "aac", "-f", "mp4", mixed, NULL
+	};
+	g_assert_true(audio_fixture_run_command(mixed_argv, NULL, NULL, &error));
+	g_assert_no_error(error);
+	g_assert_cmpint(ff_input_open(mixed, &aac_policy, NULL, &input), ==, 0);
+	g_assert_cmpint(input->stream_index, ==, 1);
+	g_assert_cmpint(input->format->streams[input->stream_index]->codecpar->
+			codec_id, ==, AV_CODEC_ID_AAC);
+	ff_input_close(input);
+	check_playback(mixed);
 }
 
 static void test_files(void)
@@ -242,5 +423,7 @@ int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
 	g_test_add_func("/ffmpeg/probe/policy", test_policy);
+	g_test_add_func("/ffmpeg/probe/timescale", test_timescale);
+	g_test_add_func("/ffmpeg/probe/extra-policy", test_extra_policy);
 	return g_test_run();
 }

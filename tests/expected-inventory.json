@@ -51,7 +51,10 @@
         "/aac/reject/codec",
         "/aac/reject/container",
         "/aac/reject/multichannel",
-        "/aac/reject/multichannel-adts"
+        "/aac/reject/multichannel-adts",
+        "/aac/adts-late-corrupt",
+        "/aac/late-corrupt",
+        "/aac/mp4-box-rejections"
       ]
     },
     "test-abi-compat": {
@@ -787,7 +790,72 @@
         "/ffaudio/policy/flac/flac/seek",
         "/ffaudio/policy/flac/flac/metadata",
         "/ffaudio/policy/flac/flac/variation",
-        "/ffaudio/policy/flac/flac/rejection"
+        "/ffaudio/policy/flac/flac/rejection",
+        "/ffaudio/policy/mp3/mp3/clean",
+        "/ffaudio/policy/ogg/vorbis/clean",
+        "/ffaudio/policy/mp3/mp3/seek",
+        "/ffaudio/policy/ogg/vorbis/seek",
+        "/ffaudio/policy/mp3/mp3/metadata",
+        "/ffaudio/policy/ogg/vorbis/metadata",
+        "/ffaudio/policy/mp3/mp3/variation",
+        "/ffaudio/policy/ogg/vorbis/variation",
+        "/ffaudio/policy/mp3/mp3/rejection",
+        "/ffaudio/policy/ogg/vorbis/rejection",
+        "/ffaudio/mp3/cbr-stereo",
+        "/ffaudio/mp3/damaged-tag",
+        "/ffaudio/mp3/gapless-mono",
+        "/ffaudio/mp3/reject",
+        "/ffaudio/mp3/transport-mono",
+        "/ffaudio/mp3/vbr-duration",
+        "/ffaudio/vorbis/equalizer-with-replaygain",
+        "/ffaudio/vorbis/four-formats",
+        "/ffaudio/vorbis/opus-rejected",
+        "/ffaudio/vorbis/replaygain-album-fallback",
+        "/ffaudio/vorbis/replaygain-album-gain",
+        "/ffaudio/vorbis/replaygain-aliases",
+        "/ffaudio/vorbis/replaygain-anticlip",
+        "/ffaudio/vorbis/replaygain-booster",
+        "/ffaudio/vorbis/replaygain-default-off",
+        "/ffaudio/vorbis/replaygain-track-gain",
+        "/ffaudio/vorbis/stereo-parity",
+        "/ffaudio/vorbis/transport-shutdown",
+        "/ffaudio/mp3/eq-effect-chain",
+        "/ffaudio/mp3/eq-preamp",
+        "/ffaudio/mp3/eq-preset-rock",
+        "/ffaudio/mp3/eq-response",
+        "/ffaudio/vorbis/variations",
+        "/ffaudio/vorbis/replaygain-fields-validation",
+        "/ffaudio/vorbis/replaygain-booster-anticlip",
+        "/ffaudio/vorbis/replaygain-legacy-parity",
+        "/ffaudio/aac/adts",
+        "/ffaudio/aac/broken-optional-tag",
+        "/ffaudio/aac/damaged-required",
+        "/ffaudio/aac/failures-both",
+        "/ffaudio/aac/harness-both",
+        "/ffaudio/aac/late-corrupt-adts",
+        "/ffaudio/aac/reject",
+        "/ffaudio/aac/streams-m4v",
+        "/ffaudio/aac/trailing",
+        "/ffaudio/aac/transport",
+        "/ffaudio/policy/aac/aac/clean",
+        "/ffaudio/policy/aac/aac/metadata",
+        "/ffaudio/policy/aac/aac/rejection",
+        "/ffaudio/policy/aac/aac/seek",
+        "/ffaudio/policy/aac/aac/variation",
+        "/ffaudio/policy/mov/aac/clean",
+        "/ffaudio/policy/mov/aac/metadata",
+        "/ffaudio/policy/mov/aac/rejection",
+        "/ffaudio/policy/mov/aac/seek",
+        "/ffaudio/policy/mov/aac/variation",
+        "/ffaudio/policy/mov/alac/clean",
+        "/ffaudio/policy/mov/alac/metadata",
+        "/ffaudio/policy/mov/alac/rejection",
+        "/ffaudio/policy/mov/alac/seek",
+        "/ffaudio/policy/mov/alac/variation",
+        "/ffaudio/mp3/untagged",
+        "/ffaudio/mp3/malformed-header",
+        "/ffaudio/vorbis/malformed-stream",
+        "/ffaudio/mp3/eq-presets-all"
       ]
     },
     "test-ffaudio-playlist": {
@@ -814,7 +882,8 @@
         "/ffaudio-playlist/good-unusual-good",
         "/ffaudio-playlist/good-rejected-good",
         "/ffaudio-playlist/all-invalid-terminates",
-        "/ffaudio-playlist/stuck-output-advances-once"
+        "/ffaudio-playlist/stuck-output-advances-once",
+        "/ffaudio-playlist/aac-trailing"
       ]
     },
     "test-ffaudio-variations": {
@@ -878,7 +947,10 @@
         }
       ],
       "required_cases": [
-        "/ffaudio-file-info/flac"
+        "/ffaudio-file-info/flac",
+        "/ffaudio-file-info/aac",
+        "/ffaudio-file-info/malformed",
+        "/ffaudio-file-info/mp3-vorbis"
       ]
     },
     "test-ffaudio-bounded": {
@@ -941,7 +1013,9 @@
         }
       ],
       "required_cases": [
-        "/ffmpeg/probe/policy"
+        "/ffmpeg/probe/policy",
+        "/ffmpeg/probe/extra-policy",
+        "/ffmpeg/probe/timescale"
       ]
     },
     "test-file-length-guard": {
@@ -1066,6 +1140,22 @@
         "portability"
       ],
       "policy": "required"
+    },
+    "test-id3-edit": {
+      "suites": [
+        "audio",
+        "audio-full",
+        "audio-standard",
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/id3-edit/failed-writes-safe",
+        "/id3-edit/id3v1-fallback-update-remove",
+        "/id3-edit/id3v1-when-v2-disabled",
+        "/id3-edit/id3v23-round-trip",
+        "/id3-edit/id3v24-round-trip"
+      ]
     },
     "test-input-plugin": {
       "suites": [
@@ -2029,6 +2119,39 @@
         "unit"
       ],
       "policy": "required"
+    },
+    "test-vorbis-comments": {
+      "suites": [
+        "audio",
+        "audio-corrupt",
+        "audio-fast",
+        "audio-full",
+        "audio-standard",
+        "unit"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "test-vorbis-comments: SKIP (FFmpeg unavailable)",
+          "absent_artifacts": [
+            "Input/libinput-ffmpeg.a"
+          ]
+        },
+        {
+          "reason": "test-vorbis-comments: SKIP (Vorbis comments unavailable)",
+          "absent_artifacts": [
+            "Input/libvorbis.so",
+            "plugins/Input/libvorbis.so"
+          ]
+        }
+      ],
+      "required_cases": [
+        "/vorbis-comments/roundtrip-unicode",
+        "/vorbis-comments/remove-fields",
+        "/vorbis-comments/remove-all",
+        "/vorbis-comments/preserve-audio",
+        "/vorbis-comments/replaygain-validation"
+      ]
     }
   }
 }

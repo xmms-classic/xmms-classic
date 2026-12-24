@@ -44,11 +44,16 @@ The audio recipes build the selected profile and then use
 `audio-standard` and `audio-full`, and every standard test also has
 `audio-full`. This keeps local and PR commands on the same Meson test paths.
 
-* PR fast (`audio-fast`, 16 tests). Playback and probing:
+* PR fast (`audio-fast`, 17 tests). Playback and probing:
   `test-input-plugin`, `test-ffmpeg-probe`, `test-ffmpeg-decoder`,
   `test-codec-file-info`, and `test-ffaudio-file-info`. Generated fixtures and
-  representative damage are `test-audio-fixtures`, `test-aac`, `test-ffaudio`,
-  `test-ffaudio-variations`, and `test-audio-tags`.
+  representative damage are `test-audio-fixtures`, `test-vorbis-comments`,
+  `test-aac`, `test-ffaudio`, `test-ffaudio-variations`, and `test-audio-tags`.
+  AAC/ALAC/ADTS coverage includes the shared legacy/ffaudio harness, trailing
+  data with `moov` before and after `mdat`, truncated and invalid box trees,
+  encryption markers, DRM/video-only rejection, stream selection, `.m4v` and
+  attached pictures; File Info covers malformed duration and bitrate as
+  unknown.
   Simulated output: `test-audio-output`. Metadata and linkage:
   `test-audio-artwork`, `test-abi-compat`, and
   `test-plugin-linkage`. Playlist baselines and host recovery:
@@ -65,18 +70,18 @@ The audio recipes build the selected profile and then use
   `check-ffmpeg-results.py --require-suite audio-fast`
   rejects missing cases, test or case skips, duplicate identities and unlisted
   cases for inventory entries marked `exact_cases`.
-* Local standard (`audio-standard`, 26 tests). The fast tests plus
+* Local standard (`audio-standard`, 27 tests). The fast tests plus
   `test-output-core`, `test-output-drain`, `test-output-convert`,
   `test-alsa-volume`, `test-alsa-mixer-probe`, `test-audio-library`,
-  `test-mpg123-file-duration`, `test-mpg123-fileinfo`,
+  `test-id3-edit`, `test-mpg123-file-duration`, `test-mpg123-fileinfo`,
   `test-mpg123-stream-position`, and `test-disk-writer-naming`.
-* Local full (`audio-full`, 28 tests). The standard tests plus
+* Local full (`audio-full`, 29 tests). The standard tests plus
   `test-ffaudio-bounded` and `test-ffmpeg-builds`. The bounded 30-second
   generated clip and its read-byte limits remain outside PR fast. The shared
   variation matrix runs in fast, standard, and full.
-* Damage (`audio-corrupt`, 6 tests). `test-audio-fixtures`, `test-aac`,
-  `test-ffaudio`, `test-ffaudio-playlist`, `test-ffaudio-variations`, and
-  `test-audio-tags`.
+* Damage (`audio-corrupt`, 7 tests). `test-audio-fixtures`,
+  `test-vorbis-comments`, `test-aac`, `test-ffaudio`, `test-ffaudio-playlist`,
+  `test-ffaudio-variations`, and `test-audio-tags`.
 * Simulated output (`audio-output`, 6 tests). `test-audio-output`, `test-aac`,
   `test-ffaudio`, `test-ffaudio-playlist`, `test-output-core`, and
   `test-output-drain`.
@@ -123,7 +128,7 @@ stays opt-in and outside PR.
 
 For `release-gates.yml`, `pull_request` sets `TEST_SELECTION=pr` for GCC,
 Clang, and the offline archive. `workflow_dispatch` sets `full`, which makes
-one unrestricted invocation and retains all 128 tests, including the bounded,
+one unrestricted invocation and retains all 129 tests, including the bounded,
 generated-variation, and real-device workloads. The required job dependencies
 and summary are unchanged. `ci.yml` keeps its smoke and fast-audio steps, and
 the enabled FFmpeg job keeps its strict `audio-fast` check.
@@ -203,10 +208,11 @@ bounded EOF without exceeding the reference PCM. Existing AAC/M4A #240 and
 output #241 regressions, bounded reads, encryption rejection, and local-only
 protocol checks remain in their original selections.
 
-The shared fixture table covers eight little-endian RIFF/WAVE encodings plus
-native FLAC; signed 8-bit and big-endian/RIFX variants are outside the claimed
-matrix. Fixture identity and TAP paths use demuxer and codec, so equal codec
-names in different containers cannot share a fixture or overwrite a result.
+The shared fixture table covers eight little-endian RIFF/WAVE encodings,
+native FLAC, MP3, Ogg Vorbis, MP4-family AAC/ALAC and ADTS AAC; signed 8-bit
+and big-endian/RIFX variants are outside the claimed matrix. Fixture
+identity and TAP paths use demuxer and codec, so equal codec names in
+different containers cannot share a fixture or overwrite a result.
 The fast policy test separately records expected production pairs, header
 masks, probe limits, per-pair channel limits and case coverage rather than
 deriving expectations from the production array. FLAC coverage includes valid
@@ -227,9 +233,12 @@ container structure and logs the recipe, tool version, mutation, seed and
 rerun command.
 
 `tests/test-audio-fixtures` exercises the helper directly. `test-aac`,
-`test-ffaudio`, `test-ffaudio-file-info` and the M4A trailing-data regression
-use the same generated files, including a 311 ms clip drained through a 500 ms
-output buffer. The ffaudio FLAC cases generate exact 16-bit mono/stereo files
+`test-ffaudio`, `test-ffaudio-file-info`, `test-vorbis-comments` and the M4A
+trailing-data regression use the same generated files, including a 311 ms clip
+drained through a 500 ms output buffer. `test-vorbis-comments` edits generated
+Ogg Vorbis fixtures through the standalone comment writer and checks Unicode
+round-trips, field removal, audio preservation and ReplayGain field
+validation. The ffaudio FLAC cases generate exact 16-bit mono/stereo files
 and a 24-bit rounding fixture from source PCM. Longer clips remain only where
 a real seek target is needed. The 30-second bounded-read probe is the separate
 `test-ffaudio-bounded` executable in `audio-full`, outside PR fast. No binary

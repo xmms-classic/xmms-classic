@@ -4,6 +4,7 @@
 #include <sys/stat.h>
 #include <unistd.h>
 #include <libavcodec/avcodec.h>
+#include <libavutil/intreadwrite.h>
 
 const FfFormatPolicy *ff_policy_find_format(const FfPolicy *policy,
 					    const AVInputFormat *format,
@@ -24,6 +25,86 @@ gboolean ff_policy_accepts(const FfPolicy *policy, const AVInputFormat *format,
 	if (policy && policy->formats)
 		return ff_policy_find_format(policy, format, codec) != NULL;
 	return policy && policy->accepts && format && policy->accepts(format, codec);
+}
+
+static gboolean clear_boxes(AVIOContext *io, gint64 end, unsigned depth,
+			    gboolean *seen_moov, gboolean *seen_mdat)
+{
+	while (avio_tell(io) < end)
+	{
+		gint64 start = avio_tell(io);
+		gint64 remain = end - start;
+		gboolean trailing = depth == 0 && *seen_moov && *seen_mdat;
+		gsize header = 8;
+		guint64 size;
+		guint32 type;
+
+		if (remain < 8)
+			return trailing;
+		size = avio_rb32(io);
+		type = avio_rb32(io);
+		if (size == 1)
+		{
+			if (remain < 16)
+				return trailing;
+			size = ((guint64) avio_rb32(io) << 32) | avio_rb32(io);
+			header = 16;
+		}
+		else if (size == 0)
+			size = remain;
+		if (avio_feof(io) || size < header || size > (guint64) remain)
+			return trailing;
+		gint64 next = start + size;
+
+		if (depth == 0)
+		{
+			if (type == MKBETAG('m', 'o', 'o', 'v'))
+				*seen_moov = TRUE;
+			else if (type == MKBETAG('m', 'd', 'a', 't'))
+				*seen_mdat = TRUE;
+		}
+		switch (type)
+		{
+		case MKBETAG('e', 'n', 'c', 'a'):
+		case MKBETAG('d', 'r', 'm', 's'):
+		case MKBETAG('p', 's', 's', 'h'):
+		case MKBETAG('s', 'e', 'n', 'c'):
+		case MKBETAG('s', 'i', 'n', 'f'):
+			return FALSE;
+		case MKBETAG('s', 't', 's', 'd'):
+			if (avio_skip(io, 8) < 0 || avio_tell(io) > next)
+				return FALSE;
+			G_GNUC_FALLTHROUGH;
+		case MKBETAG('m', 'o', 'o', 'v'):
+		case MKBETAG('t', 'r', 'a', 'k'):
+		case MKBETAG('m', 'd', 'i', 'a'):
+		case MKBETAG('m', 'i', 'n', 'f'):
+		case MKBETAG('s', 't', 'b', 'l'):
+			if (depth >= 6 ||
+			    !clear_boxes(io, next, depth + 1, seen_moov, seen_mdat))
+				return FALSE;
+			break;
+		default:
+			if (avio_seek(io, next, SEEK_SET) < 0)
+				return FALSE;
+		}
+		if (avio_tell(io) > next ||
+		    (avio_tell(io) < next && avio_seek(io, next, SEEK_SET) < 0))
+			return FALSE;
+	}
+	return TRUE;
+}
+
+gboolean ff_validate_mp4_boxes(AVIOContext *io)
+{
+	gint64 end = avio_size(io);
+	gboolean seen_moov = FALSE, seen_mdat = FALSE;
+
+	if (end <= 0 || avio_seek(io, 0, SEEK_SET) != 0)
+		return FALSE;
+	if (!clear_boxes(io, end, 0, &seen_moov, &seen_mdat))
+		return FALSE;
+	return seen_moov && seen_mdat;
 }
 
 #define PROBE_LIMIT (256 * 1024)
@@ -190,7 +271,7 @@ static int open_demuxer(FfInput *input, const AVInputFormat *format, const FfPol
 		if (!ff_policy_accepts(policy, ctx->iformat, par->codec_id) ||
 		    (!policy->metadata_only &&
 		     par->ch_layout.nb_channels > max_channels))
-			return AVERROR_INVALIDDATA;
+			continue;
 		if (input->stream_index < 0)
 			input->stream_index = i;
 	}
@@ -208,6 +289,7 @@ static int check_audio(FfInput *input, const FfPolicy *policy)
 	AVCodecContext *decoder = avcodec_alloc_context3(codec);
 	AVPacket *packet = av_packet_alloc();
 	AVFrame *frame = av_frame_alloc();
+	AVStream *stream = ctx->streams[input->stream_index];
 	int ret = AVERROR(ENOMEM);
 
 	if (!codec) {
@@ -219,6 +301,7 @@ static int check_audio(FfInput *input, const FfPolicy *policy)
 	/* Decode priming samples too, so a bad first packet cannot be skipped. */
 	decoder->flags2 |= AV_CODEC_FLAG2_SKIP_MANUAL;
 	decoder->err_recognition = AV_EF_EXPLODE;
+	decoder->pkt_timebase = stream->time_base;
 	ret = avcodec_parameters_to_context(decoder, par);
 	if (ret < 0 || (ret = avcodec_open2(decoder, codec, NULL)) < 0)
 		goto done;
@@ -272,6 +355,35 @@ static int tag_number(const char *value)
 	return number > 0 && number <= G_MAXINT ? number : 0;
 }
 
+static gint64 container_duration_ms(gint64 duration, AVRational tb)
+{
+	if (duration <= 0 || tb.num <= 0 || tb.den <= 0)
+		return -1;
+	if (tb.num > G_MAXINT64 / 1000)
+		return -1;
+	gint64 factor = (gint64) tb.num * 1000;
+
+	if (duration > (G_MAXINT64 / 2) / factor)
+		return -1;
+	gint64 ms = av_rescale_q(duration, tb, (AVRational){ 1, 1000 });
+
+	return ms > 0 && ms <= G_MAXINT ? ms : -1;
+}
+
+static gint64 format_duration_ms(gint64 duration)
+{
+	if (duration <= 0 || duration > (gint64) G_MAXINT * AV_TIME_BASE / 1000)
+		return -1;
+	gint64 ms = av_rescale(duration, 1000, AV_TIME_BASE);
+
+	return ms > 0 && ms <= G_MAXINT ? ms : -1;
+}
+
+static gint64 valid_bitrate(gint64 bitrate)
+{
+	return bitrate > 0 && bitrate <= G_MAXINT ? bitrate : -1;
+}
+
 static void read_metadata(FfInput *input, gboolean bounded)
 {
 	AVFormatContext *ctx = input->format;
@@ -294,16 +406,19 @@ static void read_metadata(FfInput *input, gboolean bounded)
 	if (bounded)
 		return;
 	if (audio->duration > 0)
-		input->duration_ms = av_rescale_q(audio->duration, audio->time_base,
-						  (AVRational){ 1, 1000 });
+		input->duration_ms = container_duration_ms(audio->duration,
+							   audio->time_base);
 	else if (ctx->duration > 0)
-		input->duration_ms = av_rescale(ctx->duration, 1000, AV_TIME_BASE);
-	if (audio->codecpar->bit_rate > 0)
-		input->bitrate_bps = audio->codecpar->bit_rate;
-	else if (ctx->bit_rate > 0)
-		input->bitrate_bps = ctx->bit_rate;
+		input->duration_ms = format_duration_ms(ctx->duration);
+	input->bitrate_bps = valid_bitrate(audio->codecpar->bit_rate);
+	if (input->bitrate_bps < 0)
+		input->bitrate_bps = valid_bitrate(ctx->bit_rate);
 }
 
+static gboolean metadata_bounded(const FfPolicy *policy, const AVFormatContext *format, gboolean bounded)
+{
+	return bounded && !(policy->duration_from_header && policy->duration_from_header(format->iformat));
+}
 int ff_input_open(const char *path, const FfPolicy *policy, FfCancel *cancel,
 		  FfInput **out)
 {
@@ -346,11 +461,10 @@ int ff_input_open(const char *path, const FfPolicy *policy, FfCancel *cancel,
 			ret = AVERROR_INVALIDDATA;
 			goto fail;
 		}
-		read_metadata(input, bounded && !policy->duration_from_header);
+		read_metadata(input, metadata_bounded(policy, input->format, bounded));
 		*out = input;
 		return 0;
 	}
-	/* Reopen on the same descriptor to preserve priming packets and edit lists. */
 	avformat_close_input(&input->format);
 	if (bounded && probe_limit != PROBE_LIMIT)
 		file->remaining = probe_limit;
@@ -376,7 +490,7 @@ int ff_input_open(const char *path, const FfPolicy *policy, FfCancel *cancel,
 		av_channel_layout_default(&par->ch_layout, input->channels);
 	}
 	file->remaining = -1;
-	read_metadata(input, bounded && !policy->duration_from_header);
+	read_metadata(input, metadata_bounded(policy, input->format, bounded));
 	*out = input;
 	return 0;
 fail:

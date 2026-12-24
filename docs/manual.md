@@ -791,13 +791,13 @@ uncheck **Use ID3 tags** XMMS will display the filename instead of the ID3
 information.
 
 ID3V2 allows for a lot of extra data to be stored in the mp3 file, and doesn't
-suffer from the limitations of ID3V1. XMMS supports the same data that are
-available in ID3V1 but not the extra data. The 'file info' editor displays
-and saves an ID3V2.3 or ID3V2.4 title when one is available, so it matches the
-playlist for long titles. XMMS preserves all other ID3V2 frames and audio data
-while updating that title. For an ID3V2 file, this dialog updates only the
-title; use a dedicated tag editor for other ID3V2 fields. Turn on **Disable ID3V2
-tags** to view and edit legacy ID3V1 metadata instead.
+suffer from the limitations of ID3V1. XMMS supports the same tag fields that are
+available in ID3V1 but not the extra ID3V2 frames. The 'file info' editor
+displays and saves title, artist, album, comment, year, track and genre for an
+ID3V2.3 or ID3V2.4 tag. XMMS preserves unknown ID3V2 frames and the audio data
+while updating a tag. Files without an ID3V2 tag use an ID3V1 tag when the
+fields fit. Turn on **Disable ID3V2 tags** to view and edit legacy ID3V1
+metadata instead.
 
 **Override generic titles** is used if you do not want to use the generic titles
 defined in the preferences. See section 3.5.7.

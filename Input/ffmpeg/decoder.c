@@ -1,6 +1,7 @@
 #include "decoder.h"
 #include <libavcodec/avcodec.h>
 #include <libavutil/common.h>
+#include <libavutil/intreadwrite.h>
 #include <libswresample/swresample.h>
 
 struct FfDecoder
@@ -14,10 +15,12 @@ struct FfDecoder
 	SwrContext *swr;
 	enum AVSampleFormat input_format;
 	gint16 *samples;
-	unsigned int capacity;
+	float *fsamples;
+	unsigned int capacity, fcapacity;
 	int channels, rate;
 	gboolean draining;
-	gint64 origin, next_sample, target;
+	gboolean float_output;
+	gint64 origin, next_sample, target, end_sample;
 };
 
 static const AVRational milliseconds = { 1, 1000 };
@@ -35,6 +38,7 @@ void ff_decoder_close(FfDecoder *decoder)
 	if (!decoder)
 		return;
 	av_free(decoder->samples);
+	av_free(decoder->fsamples);
 	swr_free(&decoder->swr);
 	av_frame_free(&decoder->frame);
 	av_packet_free(&decoder->packet);
@@ -72,7 +76,30 @@ int ff_decoder_open(AVFormatContext *format, int stream_index, FfCancel *cancel,
 	decoder->cancel = cancel;
 	decoder->channels = params->ch_layout.nb_channels;
 	decoder->rate = params->sample_rate;
+	/* MP3 keeps decoder output as float and trims gapless framing itself;
+	 * other codecs stay on the S16 path their exactness tests expect. */
+	decoder->float_output = params->codec_id == AV_CODEC_ID_MP3;
 	decoder->origin = stream->start_time == AV_NOPTS_VALUE ? 0 : stream->start_time;
+	decoder->end_sample = -1;
+	if (params->codec_id == AV_CODEC_ID_AAC &&
+	    format->iformat == av_find_input_format("mov") &&
+	    stream->duration > 0 && stream->time_base.num > 0 &&
+	    stream->time_base.den > 0 &&
+	    stream->time_base.num <= G_MAXINT64 / decoder->rate)
+	{
+		gint64 factor = (gint64) stream->time_base.num * decoder->rate;
+
+		if (factor > 0 &&
+		    stream->duration <= (G_MAXINT64 / 2) / factor)
+		{
+			gint64 end = av_rescale_q(stream->duration,
+						  stream->time_base,
+						  (AVRational){ 1, decoder->rate });
+
+			if (end > 0)
+				decoder->end_sample = end;
+		}
+	}
 	decoder->packet = av_packet_alloc();
 	decoder->frame = av_frame_alloc();
 	decoder->codec = avcodec_alloc_context3(codec);
@@ -82,6 +109,9 @@ int ff_decoder_open(AVFormatContext *format, int stream_index, FfCancel *cancel,
 	if (ret < 0)
 		goto fail;
 	decoder->codec->pkt_timebase = stream->time_base;
+	if (decoder->float_output)
+		/* Keep skip-samples side data so priming and padding stay visible. */
+		decoder->codec->flags2 |= AV_CODEC_FLAG2_SKIP_MANUAL;
 	ret = avcodec_open2(decoder->codec, codec, NULL);
 	if (ret < 0)
 		goto fail;
@@ -137,6 +167,35 @@ static int ff_decoder_convert(FfDecoder *decoder, FfPcm *pcm)
 	int bytes = ff_pcm_bytes(pcm);
 	int ret;
 
+	/* Float codec output is interleaved as-is: quantization happens once,
+	 * after effects, at the output boundary. */
+	if (decoder->float_output && (frame->format == AV_SAMPLE_FMT_FLTP ||
+				      frame->format == AV_SAMPLE_FMT_FLT))
+	{
+		int count = pcm->frames * pcm->channels;
+		gboolean planar = frame->format == AV_SAMPLE_FMT_FLTP;
+
+		av_fast_malloc(&decoder->fsamples, &decoder->fcapacity,
+			       count * sizeof(float));
+		if (!decoder->fsamples)
+			return AVERROR(ENOMEM);
+		pcm->samples = NULL;
+		pcm->fsamples = decoder->fsamples;
+		if (!planar)
+		{
+			memcpy(decoder->fsamples, input[0],
+			       count * sizeof(float));
+			return 0;
+		}
+		const float *plane[2] = { NULL, NULL };
+
+		for (int c = 0; c < pcm->channels; c++)
+			memcpy(&plane[c], &input[c], sizeof plane[c]);
+		for (int i = 0; i < count; i++)
+			decoder->fsamples[i] =
+				plane[i % pcm->channels][i / pcm->channels];
+		return 0;
+	}
 	if (bytes < 0)
 		return bytes;
 	av_fast_malloc(&decoder->samples, &decoder->capacity, bytes);
@@ -190,11 +249,14 @@ int ff_decoder_read(FfDecoder *decoder, FfPcm *pcm)
 	AVStream *stream = decoder->stream;
 	AVRational samples = { 1, decoder->rate };
 	gint64 start;
-	int skip, ret;
+	int skip, trailing, tail, ret;
 
 	*pcm = (FfPcm){ 0 };
 	for (;;)
 	{
+		trailing = 0;
+		tail = 0;
+
 		if (ff_interrupted(decoder->cancel))
 			return AVERROR_EXIT;
 		ret = avcodec_receive_frame(decoder->codec, frame);
@@ -216,20 +278,50 @@ int ff_decoder_read(FfDecoder *decoder, FfPcm *pcm)
 			start = av_rescale_q(av_sat_sub64(frame->best_effort_timestamp,
 							  decoder->origin),
 					     stream->time_base, samples);
-		decoder->next_sample = av_sat_add64(start, frame->nb_samples);
-		if (decoder->next_sample > decoder->target)
-			break;
+		gint64 frame_end = av_sat_add64(start, frame->nb_samples);
+
+		decoder->next_sample = frame_end;
+		if (decoder->end_sample >= 0 && start >= decoder->end_sample)
+		{
+			av_frame_unref(frame);
+			continue;
+		}
+		if (decoder->next_sample <= decoder->target)
+			continue;
+		if (decoder->end_sample >= 0 && frame_end > decoder->end_sample)
+			tail = (int) MIN(frame_end - decoder->end_sample,
+					 (gint64) frame->nb_samples);
+		skip = start < decoder->target ? decoder->target - start : 0;
+		/* MP3 gapless framing: the demuxer places pts before priming and
+		 * reports the padding that trails the stream duration. */
+		AVFrameSideData *gapless =
+			av_frame_get_side_data(frame, AV_FRAME_DATA_SKIP_SAMPLES);
+
+		if (gapless && gapless->size >= 8)
+			trailing = AV_RL32(gapless->data + 4);
+		if (skip + trailing + tail >= (int)frame->nb_samples)
+		{
+			av_frame_unref(frame);
+			continue;
+		}
+		break;
 	}
 
-	skip = start < decoder->target ? decoder->target - start : 0;
 	pcm->frames = frame->nb_samples;
 	pcm->channels = decoder->channels;
 	pcm->sample_rate = decoder->rate;
 	ret = ff_decoder_convert(decoder, pcm);
 	if (ret < 0)
 		return ret;
-	pcm->samples += skip * pcm->channels;
+	if (pcm->samples)
+		pcm->samples += skip * pcm->channels;
+	else
+		pcm->fsamples += skip * pcm->channels;
 	pcm->frames -= skip;
+	if (trailing)
+		pcm->frames -= MIN(trailing, pcm->frames);
+	if (tail)
+		pcm->frames -= MIN(tail, pcm->frames);
 	pcm->position_ms = av_rescale_q(start + skip, samples, milliseconds);
 	return 0;
 }

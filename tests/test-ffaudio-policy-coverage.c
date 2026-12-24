@@ -14,47 +14,171 @@ static const guint8 expected_flac_header[12] = {
 static const guint8 expected_flac_mask[12] = {
 	0xff, 0xff, 0xff, 0xff, 0x7f, 0xff, 0xff, 0xff, 0, 0, 0, 0
 };
+static const guint8 expected_mp3_frame_mask[2] = { 0xff, 0xe6 };
+static const guint8 expected_mp3_frame_header1[2] = { 0xff, 0xe2 };
+static const guint8 expected_mp3_frame_header2[2] = { 0xff, 0xe4 };
+static const guint8 expected_mp3_frame_header3[2] = { 0xff, 0xe6 };
+static const guint8 expected_id3_header[3] = { 'I', 'D', '3' };
+static const guint8 expected_id3_mask[3] = { 0xff, 0xff, 0xff };
+static const guint8 expected_adts_header[2] = { 0xff, 0xf0 };
+static const guint8 expected_adts_mask[2] = { 0xff, 0xf6 };
+static const guint8 expected_ogg_header[5] = { 'O', 'g', 'g', 'S', 0 };
+static const guint8 expected_ogg_mask[5] = { 0xff, 0xff, 0xff, 0xff, 0xff };
+static const guint8 expected_mp4_mask[12] = { 0, 0, 0, 0, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff };
+static const guint8 expected_mp4_iso_mask[12] = { 0, 0, 0, 0, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xf0 };
+static const guint8 expected_mp4_m4a[12] = { 0, 0, 0, 0, 'f', 't', 'y', 'p', 'M', '4', 'A', ' ' };
+static const guint8 expected_mp4_m4b[12] = { 0, 0, 0, 0, 'f', 't', 'y', 'p', 'M', '4', 'B', ' ' };
+static const guint8 expected_mp4_m4v[12] = { 0, 0, 0, 0, 'f', 't', 'y', 'p', 'M', '4', 'V', ' ' };
+static const guint8 expected_mp4_mp41[12] = { 0, 0, 0, 0, 'f', 't', 'y', 'p', 'm', 'p', '4', '1' };
+static const guint8 expected_mp4_mp42[12] = { 0, 0, 0, 0, 'f', 't', 'y', 'p', 'm', 'p', '4', '2' };
+static const guint8 expected_mp4_isom[12] = { 0, 0, 0, 0, 'f', 't', 'y', 'p', 'i', 's', 'o', 'm' };
+static const guint8 expected_mp4_dash[12] = { 0, 0, 0, 0, 'f', 't', 'y', 'p', 'd', 'a', 's', 'h' };
+static const guint8 expected_mp4_iso[12] = { 0, 0, 0, 0, 'f', 't', 'y', 'p', 'i', 's', 'o', '0' };
 
 const ExpectedContainer ffaudio_policy_expected_containers[] = {
 	{
 		.demuxer = "wav", .header = expected_wav_header,
 		.header_mask = expected_wav_mask, .header_size = 12,
 		.probe_limit = 256 * 1024, .bounded = TRUE,
+		.header_duration = TRUE, .check = FFAUDIO_CHECK_NONE,
 	},
 	{
 		.demuxer = "flac", .header = expected_flac_header,
 		.header_mask = expected_flac_mask, .header_size = 12,
 		.probe_limit = 4 * 1024 * 1024, .bounded = TRUE,
+		.header_duration = TRUE, .check = FFAUDIO_CHECK_NONE,
 	},
+	{
+		.demuxer = "mp3", .header = expected_mp3_frame_header1,
+		.header_mask = expected_mp3_frame_mask, .header_size = 2,
+		.probe_limit = 4 * 1024 * 1024, .bounded = TRUE,
+		.header_duration = TRUE, .check = FFAUDIO_CHECK_NONE,
+	},
+	{
+		.demuxer = "mp3", .header = expected_mp3_frame_header2,
+		.header_mask = expected_mp3_frame_mask, .header_size = 2,
+		.probe_limit = 4 * 1024 * 1024, .bounded = TRUE,
+		.header_duration = TRUE, .check = FFAUDIO_CHECK_NONE,
+	},
+	{
+		.demuxer = "mp3", .header = expected_mp3_frame_header3,
+		.header_mask = expected_mp3_frame_mask, .header_size = 2,
+		.probe_limit = 4 * 1024 * 1024, .bounded = TRUE,
+		.header_duration = TRUE, .check = FFAUDIO_CHECK_NONE,
+	},
+	{
+		.demuxer = "aac", .header = expected_adts_header,
+		.header_mask = expected_adts_mask, .header_size = 2,
+		.probe_limit = 256 * 1024, .bounded = TRUE,
+		.header_duration = FALSE, .check = FFAUDIO_CHECK_NONE,
+	},
+	{
+		.demuxer = "aac", .header = expected_id3_header,
+		.header_mask = expected_id3_mask, .header_size = 3,
+		.probe_limit = 256 * 1024, .bounded = TRUE,
+		.header_duration = FALSE, .check = FFAUDIO_CHECK_ID3_ADTS,
+	},
+	{
+		.demuxer = "mp3", .header = expected_id3_header,
+		.header_mask = expected_id3_mask, .header_size = 3,
+		.probe_limit = 4 * 1024 * 1024, .bounded = TRUE,
+		.header_duration = TRUE, .check = FFAUDIO_CHECK_NONE,
+	},
+	{
+		.demuxer = "ogg", .header = expected_ogg_header,
+		.header_mask = expected_ogg_mask, .header_size = 5,
+		.probe_limit = 256 * 1024, .bounded = TRUE,
+		.header_duration = TRUE, .check = FFAUDIO_CHECK_NONE,
+	},
+	{ .demuxer = "mov", .header = expected_mp4_m4a, .header_mask = expected_mp4_mask, .header_size = 12, .probe_limit = 0, .bounded = FALSE, .header_duration = TRUE, .check = FFAUDIO_CHECK_MP4 },
+	{ .demuxer = "mov", .header = expected_mp4_m4b, .header_mask = expected_mp4_mask, .header_size = 12, .probe_limit = 0, .bounded = FALSE, .header_duration = TRUE, .check = FFAUDIO_CHECK_MP4 },
+	{ .demuxer = "mov", .header = expected_mp4_m4v, .header_mask = expected_mp4_mask, .header_size = 12, .probe_limit = 0, .bounded = FALSE, .header_duration = TRUE, .check = FFAUDIO_CHECK_MP4 },
+	{ .demuxer = "mov", .header = expected_mp4_mp41, .header_mask = expected_mp4_mask, .header_size = 12, .probe_limit = 0, .bounded = FALSE, .header_duration = TRUE, .check = FFAUDIO_CHECK_MP4 },
+	{ .demuxer = "mov", .header = expected_mp4_mp42, .header_mask = expected_mp4_mask, .header_size = 12, .probe_limit = 0, .bounded = FALSE, .header_duration = TRUE, .check = FFAUDIO_CHECK_MP4 },
+	{ .demuxer = "mov", .header = expected_mp4_isom, .header_mask = expected_mp4_mask, .header_size = 12, .probe_limit = 0, .bounded = FALSE, .header_duration = TRUE, .check = FFAUDIO_CHECK_MP4 },
+	{ .demuxer = "mov", .header = expected_mp4_dash, .header_mask = expected_mp4_mask, .header_size = 12, .probe_limit = 0, .bounded = FALSE, .header_duration = TRUE, .check = FFAUDIO_CHECK_MP4 },
+	{ .demuxer = "mov", .header = expected_mp4_iso, .header_mask = expected_mp4_iso_mask, .header_size = 12, .probe_limit = 0, .bounded = FALSE, .header_duration = TRUE, .check = FFAUDIO_CHECK_MP4 },
 };
 const guint ffaudio_policy_expected_container_count =
 	G_N_ELEMENTS(ffaudio_policy_expected_containers);
 
 const ExpectedFormat ffaudio_policy_expected_formats[] = {
 	{ .codec = "pcm_u8", .demuxer = "wav", .codec_id = AV_CODEC_ID_PCM_U8,
-	  .cases = POLICY_ALL_CASES, .max_channels = 2 },
+	  .cases = POLICY_ALL_CASES, .max_channels = 2,
+	  .header_duration = TRUE },
 	{ .codec = "pcm_s16le", .demuxer = "wav",
 	  .codec_id = AV_CODEC_ID_PCM_S16LE,
-	  .cases = POLICY_ALL_CASES, .max_channels = 2 },
+	  .cases = POLICY_ALL_CASES, .max_channels = 2,
+	  .header_duration = TRUE },
 	{ .codec = "pcm_s24le", .demuxer = "wav",
 	  .codec_id = AV_CODEC_ID_PCM_S24LE,
-	  .cases = POLICY_ALL_CASES, .max_channels = 2 },
+	  .cases = POLICY_ALL_CASES, .max_channels = 2,
+	  .header_duration = TRUE },
 	{ .codec = "pcm_s32le", .demuxer = "wav",
 	  .codec_id = AV_CODEC_ID_PCM_S32LE,
-	  .cases = POLICY_ALL_CASES, .max_channels = 2 },
+	  .cases = POLICY_ALL_CASES, .max_channels = 2,
+	  .header_duration = TRUE },
 	{ .codec = "pcm_f32le", .demuxer = "wav",
 	  .codec_id = AV_CODEC_ID_PCM_F32LE,
-	  .cases = POLICY_ALL_CASES, .max_channels = 2 },
+	  .cases = POLICY_ALL_CASES, .max_channels = 2,
+	  .header_duration = TRUE },
 	{ .codec = "pcm_f64le", .demuxer = "wav",
 	  .codec_id = AV_CODEC_ID_PCM_F64LE,
-	  .cases = POLICY_ALL_CASES, .max_channels = 2 },
+	  .cases = POLICY_ALL_CASES, .max_channels = 2,
+	  .header_duration = TRUE },
 	{ .codec = "pcm_alaw", .demuxer = "wav", .codec_id = AV_CODEC_ID_PCM_ALAW,
-	  .cases = POLICY_ALL_CASES, .max_channels = 2 },
+	  .cases = POLICY_ALL_CASES, .max_channels = 2,
+	  .header_duration = TRUE },
 	{ .codec = "pcm_mulaw", .demuxer = "wav",
 	  .codec_id = AV_CODEC_ID_PCM_MULAW,
-	  .cases = POLICY_ALL_CASES, .max_channels = 2 },
+	  .cases = POLICY_ALL_CASES, .max_channels = 2,
+	  .header_duration = TRUE },
 	{ .codec = "flac", .demuxer = "flac", .codec_id = AV_CODEC_ID_FLAC,
-	  .cases = POLICY_ALL_CASES, .max_channels = 2 },
+	  .cases = POLICY_ALL_CASES, .max_channels = 2,
+	  .header_duration = TRUE,
+	  .limits = "native FLAC, 48 kHz verified; S16 exactness, 24-bit "
+		    "rounding, seek, tags" },
+	{ .codec = "mp3", .demuxer = "mp3", .codec_id = AV_CODEC_ID_MP3,
+	  .cases = POLICY_ALL_CASES, .max_channels = 2,
+	  .header_duration = TRUE, .duration_slack_ms = 50,
+	  .limits = "MPEG-1 Layer III via libmp3lame, 48 kHz verified; CBR "
+		    "and VBR (Xing) with gapless priming and padding trimmed; "
+		    "FFmpeg 6.1 reports duration up to one frame over while "
+		    "8.x is exact; mono and stereo; float PCM kept unquantized "
+		    "until the output stage" },
+	{ .codec = "vorbis", .demuxer = "ogg", .codec_id = AV_CODEC_ID_VORBIS,
+	  .cases = POLICY_ALL_CASES, .max_channels = 2,
+	  .header_duration = TRUE, .frame_slack = 1024,
+	  .limits = "Ogg Vorbis via libvorbis, 48 kHz verified; mono and "
+		    "stereo; S16 decode path with ReplayGain applied once "
+		    "before EQ; decoded length runs up to 256 samples short "
+		    "of the source because FFmpeg's Vorbis decoder drops "
+		    "the final block before the last granule; Ogg Opus and "
+		    "Ogg FLAC share the container signature and stay "
+		    "rejected" },
+	{ .codec = "aac", .demuxer = "mov", .codec_id = AV_CODEC_ID_AAC,
+	  .cases = POLICY_ALL_CASES, .max_channels = 2,
+	  .header_duration = TRUE, .frame_slack = 1024,
+	  .limits = "MP4-family ftyp brands M4A/M4B/M4V/mp41/mp42/isom/"
+		    "dash/isoN; AAC via FFmpeg encoder at 48 kHz, mono and "
+		    "stereo; edit list trims priming and stream duration "
+		    "trims trailing padding; MOV brand, DRM/enca/pssh/senc, "
+		    "video-only and multichannel rejected" },
+	{ .codec = "alac", .demuxer = "mov", .codec_id = AV_CODEC_ID_ALAC,
+	  .cases = POLICY_ALL_CASES, .max_channels = 2,
+	  .header_duration = TRUE,
+	  .limits = "ALAC in MP4-family containers via FFmpeg encoder, "
+		    "48 kHz, mono and stereo; exact lossless sample count; "
+		    "MOV brand, DRM and multichannel rejected" },
+	{ .codec = "aac", .demuxer = "aac", .codec_id = AV_CODEC_ID_AAC,
+	  .cases = POLICY_ALL_CASES, .max_channels = 2,
+	  .header_duration = FALSE,
+	  .frame_slack = 2048,
+	  .limits = "ADTS AAC with optional ID3v2 tag, via FFmpeg encoder "
+		    "at 48 kHz, mono and stereo; no container duration or "
+		    "bitrate, so both stay unknown; decoded length includes "
+		    "encoder priming and padding beyond the source frames; "
+		    "seek works within a frame" },
 };
 const guint ffaudio_policy_expected_format_count =
 	G_N_ELEMENTS(ffaudio_policy_expected_formats);
@@ -123,9 +247,25 @@ static void check_coverage(const FfPolicy *policy,
 	for (guint i = 0; i < ffaudio_container_count; i++)
 	{
 		const FfAudioContainerPolicy *actual = &ffaudio_containers[i];
-		const ExpectedContainer *expected =
-			ffaudio_policy_find_container(actual->demuxer);
+		const ExpectedContainer *expected = NULL;
+		guint occurrence = 0;
 
+		for (guint j = 0; j < i; j++)
+			if (!g_strcmp0(ffaudio_containers[j].demuxer,
+				       actual->demuxer))
+				occurrence++;
+		for (guint j = 0; j < ffaudio_policy_expected_container_count;
+		     j++)
+		{
+			if (g_strcmp0(ffaudio_policy_expected_containers[j].demuxer,
+				      actual->demuxer))
+				continue;
+			if (occurrence-- == 0)
+			{
+				expected = &ffaudio_policy_expected_containers[j];
+				break;
+			}
+		}
 		if (!expected)
 			g_error("unmatched production container %s", actual->demuxer);
 		g_assert_cmpuint(actual->header_size, ==, expected->header_size);
@@ -135,6 +275,16 @@ static void check_coverage(const FfPolicy *policy,
 				expected->header_mask, expected->header_size);
 		g_assert_cmpint(actual->probe_limit, ==, expected->probe_limit);
 		g_assert_cmpint(actual->bounded, ==, expected->bounded);
+		g_assert_cmpint(actual->header_duration, ==,
+				expected->header_duration);
+		if (actual->check != expected->check)
+			g_error("container check mismatch for %s", actual->demuxer);
+		const AVInputFormat *format = av_find_input_format(actual->demuxer);
+
+		g_assert_nonnull(format);
+		if (policy->duration_from_header)
+			g_assert_cmpint(policy->duration_from_header(format), ==,
+					expected->header_duration);
 	}
 	for (guint i = 0; i < ffaudio_policy_expected_container_count; i++)
 		g_assert_nonnull(find_production_container(
@@ -180,6 +330,12 @@ static void check_coverage(const FfPolicy *policy,
 		if (!(expected->cases & POLICY_SEEK) ||
 		    !(expected->cases & POLICY_METADATA))
 			g_assert_nonnull(expected->limits);
+		const ExpectedContainer *container =
+			ffaudio_policy_find_container(expected->demuxer);
+
+		g_assert_nonnull(container);
+		g_assert_cmpint(container->header_duration, ==,
+				expected->header_duration);
 	}
 	g_assert_cmpuint(ffaudio_container_count, ==,
 			 ffaudio_policy_expected_container_count);
@@ -188,12 +344,40 @@ static void check_coverage(const FfPolicy *policy,
 	g_assert_null(formats[format_count].demuxer);
 	const AVInputFormat *wav = av_find_input_format("wav");
 	const AVInputFormat *flac = av_find_input_format("flac");
+	const AVInputFormat *mp3 = av_find_input_format("mp3");
+	const AVInputFormat *ogg = av_find_input_format("ogg");
+	const AVInputFormat *mov = av_find_input_format("mov");
+	const AVInputFormat *aac = av_find_input_format("aac");
 
 	g_assert_nonnull(wav);
 	g_assert_nonnull(flac);
+	g_assert_nonnull(mp3);
+	g_assert_nonnull(ogg);
+	g_assert_nonnull(mov);
+	g_assert_nonnull(aac);
 	g_assert_false(ff_policy_accepts(policy, wav, AV_CODEC_ID_PCM_S8));
 	g_assert_false(ff_policy_accepts(policy, wav, AV_CODEC_ID_FLAC));
 	g_assert_false(ff_policy_accepts(policy, flac, AV_CODEC_ID_PCM_U8));
+	g_assert_false(ff_policy_accepts(policy, mp3, AV_CODEC_ID_PCM_S16LE));
+	g_assert_false(ff_policy_accepts(policy, mp3, AV_CODEC_ID_FLAC));
+	g_assert_false(ff_policy_accepts(policy, wav, AV_CODEC_ID_MP3));
+	g_assert_false(ff_policy_accepts(policy, flac, AV_CODEC_ID_MP3));
+	g_assert_false(ff_policy_accepts(policy, ogg, AV_CODEC_ID_OPUS));
+	g_assert_false(ff_policy_accepts(policy, ogg, AV_CODEC_ID_FLAC));
+	g_assert_false(ff_policy_accepts(policy, ogg, AV_CODEC_ID_MP3));
+	g_assert_false(ff_policy_accepts(policy, flac, AV_CODEC_ID_VORBIS));
+	g_assert_false(ff_policy_accepts(policy, wav, AV_CODEC_ID_VORBIS));
+	g_assert_false(ff_policy_accepts(policy, mp3, AV_CODEC_ID_VORBIS));
+	g_assert_true(ff_policy_accepts(policy, mov, AV_CODEC_ID_AAC));
+	g_assert_true(ff_policy_accepts(policy, mov, AV_CODEC_ID_ALAC));
+	g_assert_true(ff_policy_accepts(policy, aac, AV_CODEC_ID_AAC));
+	g_assert_false(ff_policy_accepts(policy, aac, AV_CODEC_ID_ALAC));
+	g_assert_false(ff_policy_accepts(policy, aac, AV_CODEC_ID_MP3));
+	g_assert_false(ff_policy_accepts(policy, mov, AV_CODEC_ID_MP3));
+	g_assert_false(ff_policy_accepts(policy, mov, AV_CODEC_ID_AC3));
+	g_assert_false(ff_policy_accepts(policy, mov, AV_CODEC_ID_VORBIS));
+	g_assert_false(ff_policy_accepts(policy, wav, AV_CODEC_ID_AAC));
+	g_assert_false(ff_policy_accepts(policy, flac, AV_CODEC_ID_AAC));
 }
 
 static void test_coverage(void)

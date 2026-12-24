@@ -131,6 +131,26 @@ static void check_aac(gboolean raw)
 	avformat_close_input(&format);
 }
 
+static void check_aac_io_error(void)
+{
+	g_autoptr(AudioFixtureContext) ctx =
+		audio_fixture_context_new("ffmpeg-decoder-aac-eio");
+	char *path = fixture_aac(ctx, FALSE);
+	AVFormatContext *format = open_format(path, NULL);
+	FfDecoder *decoder;
+	FfPcm pcm;
+	int ret;
+
+	g_assert_cmpint(ff_decoder_open(format, 0, NULL, &decoder), ==, 0);
+	g_assert_cmpint(ff_decoder_read(decoder, &pcm), ==, 0);
+	format->pb->error = AVERROR(EIO);
+	while ((ret = ff_decoder_read(decoder, &pcm)) == 0)
+		;
+	g_assert_cmpint(ret, ==, AVERROR(EIO));
+	ff_decoder_close(decoder);
+	avformat_close_input(&format);
+}
+
 static void test_pcm(void)
 {
 	FfPcm pcm = { .frames = 1023, .channels = 2 };
@@ -147,6 +167,7 @@ static void test_pcm(void)
 	check_alac();
 	check_aac(FALSE);
 	check_aac(TRUE);
+	check_aac_io_error();
 }
 
 static void test_cancel(void)

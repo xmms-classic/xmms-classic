@@ -5,6 +5,17 @@
 
 #define FFAUDIO_WAV_PROBE_LIMIT (256 * 1024)
 #define FFAUDIO_FLAC_PROBE_LIMIT (4 * 1024 * 1024)
+/* Room for a large ID3v2 tag with album art before the first frame. */
+#define FFAUDIO_MP3_PROBE_LIMIT (4 * 1024 * 1024)
+#define FFAUDIO_OGG_PROBE_LIMIT (256 * 1024)
+#define FFAUDIO_ADTS_PROBE_LIMIT (256 * 1024)
+
+typedef enum
+{
+	FFAUDIO_CHECK_NONE,
+	FFAUDIO_CHECK_MP4,
+	FFAUDIO_CHECK_ID3_ADTS,
+} FfAudioContainerCheck;
 
 typedef struct
 {
@@ -14,6 +25,8 @@ typedef struct
 	gsize header_size;
 	gint64 probe_limit;
 	gboolean bounded;
+	gboolean header_duration;
+	FfAudioContainerCheck check;
 } FfAudioContainerPolicy;
 
 extern const FfAudioContainerPolicy ffaudio_containers[];

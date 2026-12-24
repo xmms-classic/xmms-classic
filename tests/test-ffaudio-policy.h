@@ -24,6 +24,9 @@ typedef struct
 	guint cases;
 	const char *limits;
 	int max_channels;
+	guint frame_slack;
+	guint duration_slack_ms;
+	gboolean header_duration;
 } ExpectedFormat;
 
 typedef struct
@@ -34,6 +37,8 @@ typedef struct
 	gsize header_size;
 	gint64 probe_limit;
 	gboolean bounded;
+	gboolean header_duration;
+	FfAudioContainerCheck check;
 } ExpectedContainer;
 
 extern const ExpectedFormat ffaudio_policy_expected_formats[];

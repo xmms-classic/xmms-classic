@@ -81,33 +81,134 @@ seeking where supported and safe rejection tests.
 ## Current ffaudio format limits
 
 The opt-in plugin claims local regular files by content, not by suffix. The
-production allowlist in `Input/ffaudio/policy.c` currently contains only these
+production allowlist in `Input/ffaudio/policy.c` currently contains these
 pairs:
 
 | Container | Approved codecs | Identification and structural limits |
 | --- | --- | --- |
 | RIFF/WAVE (`wav`) | unsigned 8-bit PCM; signed little-endian 16/24/32-bit PCM; little-endian 32/64-bit float PCM; A-law; mu-law | `RIFF` and `WAVE` signature bytes; 256 KiB probe budget; at most two channels |
 | Native FLAC (`flac`) | FLAC | `fLaC` followed by a 34-byte STREAMINFO block; 4 MiB probe budget per demuxer open; at most two channels |
+| MPEG audio (`mp3`) | MPEG-1 Layer III | ID3v2 prefix or MPEG frame sync with a nonzero layer field; 4 MiB probe budget; at most two channels |
+| Ogg (`ogg`) | Vorbis | `OggS` capture pattern and page version 0; 256 KiB probe budget; at most two channels. Ogg Opus and Ogg FLAC share the signature and stay rejected |
+| MP4 family (`mov`) | AAC; ALAC | `ftyp` with major brand `M4A `, `M4B `, `M4V `, `mp41`, `mp42`, `isom`, `dash` or `iso[0-9]`; top-level `moov` and `mdat` plus a validated box tree; at most two channels |
+| ADTS (`aac`) | AAC | ADTS sync word with a valid layer, sample-rate index and frame length, at offset zero or after an ID3v2 tag of at most 32 KiB; 256 KiB probe budget; at most two channels |
 
-The plugin rejects signed 8-bit and big-endian/RIFX variants, Ogg FLAC, other
-codecs, more than two channels, malformed or unrelated data, and URI or network
-paths. Mono and stereo keep the source sample rate and produce native signed
-16-bit PCM. The decoder and visualization contract remains mono/stereo S16;
-a future channel-limit increase needs a separate explicit decoder adoption.
+The plugin rejects signed 8-bit and big-endian/RIFX variants, Ogg FLAC,
+Ogg Opus, MOV/QuickTime brands, other codecs, more than two channels,
+malformed or unrelated data, and URI or network paths. Mono and stereo keep
+the source sample rate and produce native signed 16-bit PCM. The decoder and
+visualization contract remains mono/stereo S16; a future channel-limit
+increase needs a separate explicit decoder adoption.
+
+Ogg Vorbis decodes on the shared S16 path. FFmpeg's Vorbis decoder drops
+the final block before the last granule, so a one-second fixture decodes
+about 128 samples short of the source; the policy matrix allows up to 1024
+samples of shortfall and the plugin's reported duration stays the exact
+container granule (1000 ms for a one-second clip). Trailing garbage after
+the last page is not tolerated: FFmpeg's Ogg demuxer does not
+resynchronize, so such files are refused outright or decode nothing, and
+the plugin stays bounded either way. A truncated Vorbis page stream is
+refused, and malformed or unreadable streams report the filename fallback
+or unknown (`N/A`) title and File Info fields instead of hanging or
+overflowing. MP3 keeps its float path; Vorbis does not join it.
+
+Untagged MP3 files are recognized from MPEG-1/2/2.5 frame sync with a
+nonzero layer field, not only from an ID3v2 prefix. A malformed leading
+frame header leaves FFmpeg's bounded estimate for title duration and File
+Info, while an unreadable stream reports unknown values (`N/A`). FFmpeg
+6.1 reports MP3 container duration up to one frame over (32-40 ms on the
+fixtures); FFmpeg 8.x is exact. Decoded PCM length stays exact on both
+because gapless trimming uses the skip-samples side data. Every
+other approved pair has the same File Info unknown fallback. Decoder
+receive-side `EAGAIN` is retried by feeding the next packet in the read
+loop; a deterministic delayed-packet case does not reproduce send-side
+`EAGAIN`, and the clean PCM plus EOF drain checks cover the retry path.
+The equalizer tests compare all ten bands, preamp and the full Winamp
+preset set against the legacy `mpg123_set_eq` bin response, and check
+bypass, single quantization and visualization before effects.
+
+MP4-family AAC and ALAC decode on the shared S16 path. AAC in MP4 relies on
+the edit list to skip encoder priming, and the decoder trims the final frame
+to the stream duration when the container reports a reliable duration, so a
+mono or stereo 48 kHz fixture returns the exact source sample count. ALAC is
+lossless and returns exact samples. ADTS has no container duration or
+bitrate: both are reported as unknown, and the decoded length includes the
+encoder's priming and padding (up to 2047 samples beyond the source). ADTS
+tags come from an optional ID3v2 tag. The MP4 structural pass rejects
+truncated or invalid boxes and encryption markers (`enca`, `drms`, `pssh`,
+`senc`, `sinf`), while harmless trailing bytes after a validated `moov` and
+`mdat` play; both `moov`-before-`mdat` and `moov`-after-`mdat` layouts are
+covered. Ordinary video streams are rejected, including video-only `.m4v`;
+attached-picture streams are ignored and audio-only `.m4v` files play.
+Automatic stream selection picks the first approved audio stream, skipping an
+unsupported audio track such as AC-3. The specialized legacy AAC plugin stays
+available. DRM, video-only containers, unsupported codecs and containers,
+MOV brands and multichannel files are rejected.
+
+Seek after an AAC flush may differ from a continuous decode by up to 128 S16
+LSB in the last frame when the decoder's noise-substitution state resets;
+clean playback stays within two S16 LSB of the CLI. The policy matrix records
+the AAC trailing-frame allowance and seek tolerance per pair. File Info
+reports malformed duration or bitrate values beyond the representable range
+as unknown (`N/A`) without integer overflow, matching the probe's validation.
+Probe and playback rescale timestamps against the stream time base through
+`pkt_timebase`; a patched MDHD/STTS/ELST fixture checks duration and seek
+position with a halved audio timescale.
+
+ReplayGain processing is shared by every approved pair in the ffaudio
+output stage. Track and album gain and peak are read from FFmpeg metadata
+with the legacy Vorbis aliases `rg_audiophile`, `rg_radio` and `rg_peak`.
+Gain values must be finite numbers with an optional `dB` suffix and peak
+values positive finite numbers; malformed, missing and unknown fields are
+ignored explicitly, and the next valid alias is used. Preferences reuse
+the legacy `vorbis` configuration keys `use_replaygain`, `replaygain_mode`,
+`use_anticlip` and `use_booster`; everything defaults to off, in which case
+the audio passes through untouched. When enabled, gain and codec output are
+applied exactly once per chunk before the equalizer, the booster doubles
+and soft-clips with the legacy tanh curve, anticlipping caps the scale at
+the reciprocal of the peak, and the visualization sees the gained samples.
+Offline fixtures compare gain, anticlip, booster and combined behavior with
+the legacy Vorbis plugin.
+
+The Vorbis comment writer lives in `Input/vorbis/vcedit.c`, built as the
+`vorbis-comments-edit` static library and linked by the legacy plugin.
+It depends on libogg and libvorbis for comment headers and editing, not on
+libvorbisfile or the decoder plugin, so those editing libraries stay
+required if the decoder plugin is retired. The writer preserves vendor,
+unknown comments and audio packets, replaces or removes fields
+case-insensitively, and round-trips UTF-8 values. The legacy File Info
+dialog validates ReplayGain gain and peak fields before writing. Offline
+`test-vorbis-comments` covers Unicode round-trips, field and full-comment
+removal, audio preservation and ReplayGain field validation without
+loading the decoder plugin. Album artist, disc and composer fields remain
+out of scope until the schema decision in `xmms-classic-tqz.39`.
 
 For every approved pair, the fast independent policy matrix generates a
 48 kHz mono clip and checks clean playback, a 500 ms seek, title/artist/album/
 track/date metadata, a 313-byte trailing-data variation and six-channel
 rejection. Clean PCM is compared with the local FFmpeg CLI within two S16 LSB
-per sample. The seek comparison allows 2048 frames of codec packet alignment
-and the same sample tolerance. Variation PCM must match the clean decode
-exactly. WAV decoder errors are fatal. A late FLAC invalid-data error is
+per sample. The seek comparison allows 2048 frames of codec packet alignment,
+the same tolerance for lossless and MP3 pairs, and the recorded AAC
+last-frame allowance after a decoder reset. Variation PCM must match the
+clean decode exactly. WAV decoder errors are fatal. A late FLAC invalid-data error is
 accepted only when the decoded byte count equals the clean reference byte
 count, which is the bounded-EOF condition; partial and overshooting errors are
-fatal. Existing transport tests cover stereo, controls, drain, output failure,
-visualization timestamps, duration and technical fields. The full variation
-suite separately covers unknown optional chunks, misleading suffixes, damaged
-optional metadata and truncated required structures.
+fatal. Vorbis fixtures are encoded with libvorbis because FFmpeg's native
+Vorbis encoder only produces stereo, and their clean comparison allows the
+decoder's final-block shortfall. Ogg container mutations live in the Vorbis
+format tests: trailing garbage stays bounded, a truncated page is rejected
+and a misleading suffix does not change recognition. AAC/ALAC/ADTS checks
+run the same harness against both the legacy AAC plugin and ffaudio, compare
+decoded PCM, trim and tags, verify cancellation and output failures, and
+cover trailing data with both box orders, broken optional tags, truncated
+and invalid nested boxes, encryption markers, late-corrupt tails, DRM and
+video-only rejection, automatic audio stream selection, `.m4v` and attached
+artwork. Existing transport tests cover stereo, controls, drain, output
+failure, visualization timestamps, duration and technical fields. The full
+variation suite separately covers unknown optional chunks, misleading
+suffixes, damaged optional metadata and truncated required structures; MP3,
+Ogg Vorbis and AAC/MP4 use their container-specific equivalents in the
+format tests because ID3v2, Ogg pages and MP4 boxes need aware mutations.
 
 Generated offline fixtures cover exact 16-bit mono and stereo FLAC and 24-bit
 mono FLAC at 48 kHz. The 24-bit case checks rounding at signed extremes without
@@ -153,7 +254,8 @@ retry the next plugin. Selection repeats for playlist and File Info.
 Use explicit ownership and isolated profiles during opt-in testing.
 Do not rely on translated names. Test misleading suffixes, playlists,
 specialized inputs, DRM, video-only files and multiple audio streams.
-Ignore ordinary video in approved containers. Distinguish attached art.
+Reject ordinary video streams in approved containers; distinguish attached
+art and audio-only `.m4v` files.
 
 Adapt the C plugin in `Input/ffaudio/` around `Input/ffmpeg/`. Keep
 `xmms/plugin.h` unchanged. Follow the worker and condition variable design
@@ -187,7 +289,11 @@ Merge stream and container tags into existing title and File Info paths.
 Test title, artist, album artist, album, track, disc, genre, date, comment,
 composer, duration, bitrate, rate and channels, including missing and
 invalid text. Preserve filename fallback. Keep writers separate and verify
-tag round trips before retiring MP3 or Vorbis. The CoverViewerXP plugin
+tag round trips before retiring MP3 or Vorbis. MP3 tag editing lives in
+`Input/id3-edit.c` and `Input/id3v2-write.c` without mpg123 dependencies;
+`tests/test-id3-edit.c` checks ID3v2.3/2.4 round trips with unknown frames,
+ID3v1 fallback and removal, audio-byte preservation and failed writes while
+the mpg123 File Info dialog calls the same helpers. The CoverViewerXP plugin
 owns artwork display, caching and local discovery. Share bounded read-only
 data without requiring playback or linking it against FFmpeg; see
 [audio-tags.md](audio-tags.md) for the provider boundary.

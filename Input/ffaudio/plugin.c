@@ -1,6 +1,9 @@
 #include <gtk/gtk.h>
 #include <libavutil/avutil.h>
+#include <libavutil/common.h>
+#include "equalizer.h"
 #include "policy.h"
+#include "replaygain.h"
 #include "../ffmpeg/decoder.h"
 #include "../file-info.h"
 
@@ -15,6 +18,38 @@ static FfInput *source;
 static gboolean opening, ready, playing, paused, eof, output_error;
 static gboolean output_opened;
 static int seek_ms;
+static GMutex eq_lock;
+static gboolean eq_on;
+static unsigned eq_generation;
+static float eq_preamp;
+static float eq_bands[FFAUDIO_EQ_BANDS];
+static FfEqualizer equalizer;
+static unsigned eq_applied_generation;
+static FfReplayGainParams replaygain;
+
+/* Chunked writes stay within these scratch buffers. */
+static gint16 ffaudio_vis_buffer[512 * 2];
+static gint16 ffaudio_out_buffer[512 * 2];
+static float ffaudio_eq_buffer[512 * 2];
+
+static void ffaudio_set_eq(int on, float preamp, float *bands)
+{
+	g_mutex_lock(&eq_lock);
+	eq_on = on;
+	if (on)
+	{
+		eq_preamp = preamp;
+		memcpy(eq_bands, bands, sizeof eq_bands);
+	}
+	eq_generation++;
+	g_mutex_unlock(&eq_lock);
+}
+
+static void ffaudio_quantize(const float *src, gint16 *dst, int count)
+{
+	for (int i = 0; i < count; i++)
+		dst[i] = av_clip_int16(lrintf(src[i] * 32768.0f));
+}
 
 static void ffaudio_about(void)
 {
@@ -50,10 +85,13 @@ static void ffaudio_song_info(char *path, char **title, int *length)
 static void ffaudio_file_info_box(char *path)
 {
 	FfInput *input;
-	CodecFileInfo info;
+	CodecFileInfo info = { .duration_ms = -1, .bitrate_bps = -1 };
 
 	if (ff_input_open(path, &ffaudio_policy, NULL, &input) < 0)
+	{
+		codec_file_info_box(path, &info);
 		return;
+	}
 	info = (CodecFileInfo) {
 		.tags = &input->tags,
 		.duration_ms = input->duration_ms,
@@ -65,13 +103,47 @@ static void ffaudio_file_info_box(char *path)
 	ff_input_close(input);
 }
 
+static void ffaudio_apply_replaygain(const FfPcm *pcm)
+{
+	int count = pcm->frames * pcm->channels;
+
+	if (!replaygain.active || count < 1)
+		return;
+	/* Applied exactly once per decoded chunk, before EQ and before
+	 * the output quantization, so gain is never doubled. */
+	if (pcm->fsamples)
+		ff_replaygain_apply_float(&replaygain, pcm->fsamples, count);
+	else
+		ff_replaygain_apply(&replaygain, pcm->samples, count);
+}
+
 static void ffaudio_write(const FfPcm *pcm)
 {
 	OutputPlugin *out = plugin.output;
 	int stride = pcm->channels * sizeof(gint16);
-	int bytes = ff_pcm_bytes(pcm);
+	int bytes = pcm->frames * pcm->channels * (int)sizeof(gint16);
 	int offset = 0;
 
+	if (pcm->frames < 1 || pcm->channels < 1 || pcm->channels > 2)
+		return;
+	ffaudio_apply_replaygain(pcm);
+	g_mutex_lock(&eq_lock);
+	gboolean eq_on_snapshot = eq_on;
+	float eq_preamp_snapshot = eq_preamp;
+	float eq_bands_snapshot[FFAUDIO_EQ_BANDS];
+	unsigned eq_generation_snapshot = eq_generation;
+
+	memcpy(eq_bands_snapshot, eq_bands, sizeof eq_bands_snapshot);
+	g_mutex_unlock(&eq_lock);
+	if (eq_generation_snapshot != eq_applied_generation ||
+	    (eq_on_snapshot && equalizer.rate != pcm->sample_rate))
+	{
+		ff_equalizer_set(&equalizer, eq_on_snapshot, eq_preamp_snapshot,
+				 eq_bands_snapshot, pcm->sample_rate);
+		eq_applied_generation = eq_generation_snapshot;
+	}
+	else if (!eq_on_snapshot && equalizer.active)
+		ff_equalizer_set(&equalizer, FALSE, 0, eq_bands_snapshot, 1);
 	while (playing && seek_ms < 0 && offset < bytes)
 	{
 		if (paused)
@@ -87,12 +159,53 @@ static void ffaudio_write(const FfPcm *pcm)
 			continue;
 		}
 		int size = MIN(bytes - offset, MIN(space, 512 * stride));
-		void *data = (guint8 *)pcm->samples + offset;
 
 		size -= size % stride;
+		int frames = size / stride;
+		int count = frames * pcm->channels;
+		const gint16 *out_data, *vis_data;
+
+		if (pcm->fsamples)
+		{
+			const float *src = pcm->fsamples + offset / sizeof(gint16);
+
+			ffaudio_quantize(src, ffaudio_vis_buffer, count);
+			vis_data = ffaudio_vis_buffer;
+			if (equalizer.active)
+			{
+				memcpy(ffaudio_eq_buffer, src,
+				       count * sizeof(float));
+				ff_equalizer_process(&equalizer,
+						     ffaudio_eq_buffer, frames,
+						     pcm->channels);
+				ffaudio_quantize(ffaudio_eq_buffer,
+						 ffaudio_out_buffer, count);
+				out_data = ffaudio_out_buffer;
+			}
+			else
+				out_data = vis_data;
+		}
+		else
+		{
+			vis_data = (const gint16 *)((const guint8 *)pcm->samples +
+						    offset);
+			out_data = vis_data;
+			if (equalizer.active)
+			{
+				for (int i = 0; i < count; i++)
+					ffaudio_eq_buffer[i] =
+						vis_data[i] / 32768.0f;
+				ff_equalizer_process(&equalizer,
+						     ffaudio_eq_buffer, frames,
+						     pcm->channels);
+				ffaudio_quantize(ffaudio_eq_buffer,
+						 ffaudio_out_buffer, count);
+				out_data = ffaudio_out_buffer;
+			}
+		}
 		plugin.add_vis_pcm(out->written_time(), FMT_S16_NE,
-				   pcm->channels, size, data);
-		out->write_audio(data, size);
+				   pcm->channels, size, (void *)vis_data);
+		out->write_audio((void *)out_data, size);
 		offset += size;
 	}
 }
@@ -215,6 +328,11 @@ static void ffaudio_play(char *path)
 	g_mutex_lock(&lock);
 	output_opened = TRUE;
 	g_mutex_unlock(&lock);
+	FfReplayGainConfig rg_config;
+
+	ff_replaygain_load_config(&rg_config);
+	replaygain = ff_replaygain_setup(&rg_config, input->format,
+					 input->stream_index);
 	g_autofree char *title = input_tags_title(&input->tags, path);
 	plugin.set_info(title, MIN(input->duration_ms, G_MAXINT),
 			MIN(input->bitrate_bps, G_MAXINT), input->sample_rate,
@@ -288,6 +406,7 @@ static InputPlugin plugin = {
 	.pause = ffaudio_pause,
 	.seek = ffaudio_seek,
 	.get_time = ffaudio_time,
+	.set_eq = ffaudio_set_eq,
 };
 
 InputPlugin *get_iplugin_info(void)

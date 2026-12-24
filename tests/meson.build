@@ -2178,10 +2178,19 @@ if have_ffaudio
       'test-ffaudio-edits.c',
       'test-ffaudio-flac.c',
       'test-ffaudio-fixture.c',
+      'test-ffaudio-mp3.c',
+      'test-ffaudio-vorbis.c',
+      'test-ffaudio-aac.c',
+      'test-ffaudio-aac-cases.c',
+      'test-ffaudio-replaygain.c',
+      'test-ffaudio-replaygain-legacy.c',
+      'test-ffaudio-eq.c',
+      '../Input/mpg123/equalizer.c',
       'test-ffaudio-policy.c',
       'test-ffaudio-policy-coverage.c',
       'input-harness.c',
       '../Input/ffaudio/policy.c',
+      '../Input/ffaudio/equalizer.c',
     ) + audio_fixture_sources,
     include_directories: test_include_dirs,
     dependencies: common_deps + [ffmpeg_input_dep] + dl_deps + m_deps,
@@ -2189,7 +2198,11 @@ if have_ffaudio
     export_dynamic: true,
     c_args: test_common_c_args + [
       '-DFFAUDIO_MODULE="' + ffaudio_plugin.full_path() + '"',
-    ],
+      '-DAAC_MODULE="' + (have_aac ? aac_plugin.full_path() : '') + '"',
+    ] + (have_oggvorbis ? [
+      '-DHAVE_VORBIS_PLUGIN=1',
+      '-DVORBIS_MODULE="' + vorbis_plugin.full_path() + '"',
+    ] : []),
     install: false,
   )
   test(
@@ -2199,7 +2212,7 @@ if have_ffaudio
     env: test_env,
     workdir: tests_build_dir,
     suite: audio_fast_suites + ['audio-corrupt', 'audio-output', 'integration'],
-    depends: [exe, ffaudio_stage],
+    depends: [exe, ffaudio_stage] + (have_aac ? [aac_stage] : []),
     timeout: test_timeout,
   )
 else
@@ -2407,6 +2420,46 @@ else
 endif
 
 
+vorbis_comments_suites = audio_fast_suites + ['audio-corrupt', 'unit']
+if have_oggvorbis_comments and have_ffmpeg
+  exe = executable(
+    'test-vorbis-comments',
+    files('test-vorbis-comments.c') + audio_fixture_sources,
+    include_directories: test_include_dirs,
+    dependencies: common_deps + m_deps + [
+      vorbis_comments_dep,
+      replaygain_tags_dep,
+    ],
+    c_args: test_common_c_args,
+    install: false,
+  )
+  test(
+    'test-vorbis-comments',
+    test_runner,
+    args: ['--', tests_build_dir / 'test-vorbis-comments'],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: vorbis_comments_suites,
+    depends: [exe],
+    timeout: test_timeout,
+  )
+else
+  if have_ffmpeg
+    vorbis_comments_skip = 'test-vorbis-comments: SKIP (Vorbis comments unavailable)'
+  else
+    vorbis_comments_skip = 'test-vorbis-comments: SKIP (FFmpeg unavailable)'
+  endif
+  test(
+    'test-vorbis-comments',
+    test_runner,
+    args: ['--skip', vorbis_comments_skip],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: vorbis_comments_suites,
+    timeout: test_timeout,
+  )
+endif
+
 if have_aac
   exe = executable('test-codec-file-info', files('test-codec-file-info.c', 'input-harness.c'),
     include_directories: test_include_dirs, dependencies: common_deps + dl_deps,
@@ -2433,6 +2486,7 @@ if have_ffaudio
       'test-ffaudio-file-info.c',
       'test-ffaudio-fixture.c',
       'input-harness.c',
+      '../Input/file-info.c',
     ) + audio_fixture_sources,
     include_directories: test_include_dirs,
     dependencies: common_deps + dl_deps + m_deps,
@@ -2604,10 +2658,35 @@ test(
 )
 
 exe = executable(
+  'test-id3-edit',
+  files(
+    'test-id3-edit.c',
+    '../Input/id3-edit.c',
+    '../Input/id3v2-write.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: [glib_dep],
+  c_args: test_common_c_args + ffs_args,
+  link_args: gc_args,
+  install: false,
+)
+test(
+  'test-id3-edit',
+  test_runner,
+  args: ['--', tests_build_dir / 'test-id3-edit'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: audio_standard_suites + ['unit'],
+  depends: [exe],
+  timeout: test_timeout,
+)
+
+exe = executable(
   'test-mpg123-fileinfo',
   files(
     'test-mpg123-fileinfo.c',
-    '../Input/mpg123/id3v2-write.c',
+    '../Input/id3-edit.c',
+    '../Input/id3v2-write.c',
     '../Input/mpg123/mpg123.c',
     '../Input/mpg123/id3.c',
     '../Input/mpg123/id3_frame.c',

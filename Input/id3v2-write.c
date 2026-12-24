@@ -4,16 +4,16 @@
 #include <string.h>
 #include <errno.h>
 #include <glib/gstdio.h>
-#include "id3.h"
-#include "id3_header.h"
-#include "id3v2-write.h"
+#include "id3-edit.h"
 #define ID3V2_HEADER_SIZE 10
+#define ID3V2_FRAME_HEADER_SIZE 10
+#define ID3V2_ENCODING_UTF16 1
+#define ID3V2_ENCODING_UTF8 3
 #define ID3V2_FOOTER_SIZE 10
 #define ID3V2_FOOTER_FLAG 0x10
 #define ID3V2_MAX_TAG_SIZE 0x0fffffff
 #define ID3V2_VERSION_3 3
 #define ID3V2_VERSION_4 4
-#define ID3V2_FIELD_UNCHANGED (-2)
 enum id3v2_field {
 	FIELD_TITLE,
 	FIELD_ARTIST,
@@ -35,11 +35,17 @@ struct id3v2_rewrite {
 };
 static guint32 id3v2_get_syncsafe_size(const guint8 *bytes)
 {
-	return ID3_GET_SIZE28(bytes[0], bytes[1], bytes[2], bytes[3]);
+	return ((guint32)(bytes[0] & 0x7f) << 21) |
+	       ((guint32)(bytes[1] & 0x7f) << 14) |
+	       ((guint32)(bytes[2] & 0x7f) << 7) |
+	       (bytes[3] & 0x7f);
 }
 static void id3v2_set_syncsafe_size(guint8 *bytes, guint32 size)
 {
-	ID3_SET_SIZE28(size, bytes[0], bytes[1], bytes[2], bytes[3]);
+	bytes[0] = (size >> 21) & 0x7f;
+	bytes[1] = (size >> 14) & 0x7f;
+	bytes[2] = (size >> 7) & 0x7f;
+	bytes[3] = size & 0x7f;
 }
 static gboolean id3v2_valid_syncsafe_size(const guint8 *bytes)
 {
@@ -131,16 +137,16 @@ static guint8 *id3v2_build_frame(const char *id, const guint8 *payload,
 				 size_t *length)
 {
 	guint8 *frame;
-	if (payload_length > ID3V2_MAX_TAG_SIZE - ID3_FRAMEHDR_SIZE)
+	if (payload_length > ID3V2_MAX_TAG_SIZE - ID3V2_FRAME_HEADER_SIZE)
 		return NULL;
-	*length = ID3_FRAMEHDR_SIZE + payload_length;
+	*length = ID3V2_FRAME_HEADER_SIZE + payload_length;
 	frame = g_malloc0(*length);
 	memcpy(frame, id, 4);
 	if (version == ID3V2_VERSION_4)
 		id3v2_set_syncsafe_size(frame + 4, payload_length);
 	else
 		id3v2_set_big_endian_size(frame + 4, payload_length);
-	memcpy(frame + ID3_FRAMEHDR_SIZE, payload, payload_length);
+	memcpy(frame + ID3V2_FRAME_HEADER_SIZE, payload, payload_length);
 	return frame;
 }
 static guint8 *id3v2_encode(const char *text, gboolean utf16, size_t *length)
@@ -150,11 +156,11 @@ static guint8 *id3v2_encode(const char *text, gboolean utf16, size_t *length)
 	{
 		size_t text_length = strlen(text);
 		if (!g_utf8_validate(text, -1, NULL) ||
-		    text_length > ID3V2_MAX_TAG_SIZE - ID3_FRAMEHDR_SIZE - 64)
+		    text_length > ID3V2_MAX_TAG_SIZE - ID3V2_FRAME_HEADER_SIZE - 64)
 			return NULL;
 		*length = text_length + 2;
 		payload = g_malloc0(*length);
-		payload[0] = ID3_ENCODING_UTF8;
+		payload[0] = ID3V2_ENCODING_UTF8;
 		memcpy(payload + 1, text, text_length);
 		return payload;
 	}
@@ -172,14 +178,14 @@ static guint8 *id3v2_encode(const char *text, gboolean utf16, size_t *length)
 			return NULL;
 		}
 		if ((gsize) count > (ID3V2_MAX_TAG_SIZE -
-				     ID3_FRAMEHDR_SIZE - 64) / 2)
+				     ID3V2_FRAME_HEADER_SIZE - 64) / 2)
 		{
 			g_free(units);
 			return NULL;
 		}
 		*length = 1 + 2 + (count + 1) * 2;
 		payload = g_malloc0(*length);
-		payload[0] = ID3_ENCODING_UTF16;
+		payload[0] = ID3V2_ENCODING_UTF16;
 		payload[1] = 0xfe;
 		payload[2] = 0xff;
 		for (i = 0; i <= count; i++)
@@ -288,7 +294,7 @@ static gboolean id3v2_prepare_frames(struct id3v2_rewrite *rewrite,
 			return FALSE;
 		}
 	}
-	if (rewrite->genre != ID3V2_FIELD_UNCHANGED)
+	if (rewrite->genre != ID3_EDIT_GENRE_UNCHANGED)
 	{
 		rewrite->edited[FIELD_GENRE] = TRUE;
 		if (rewrite->genre >= 0)
@@ -317,11 +323,9 @@ static void id3v2_free_rewrite(struct id3v2_rewrite *rewrite)
 		g_free(rewrite->frame[field]);
 }
 
-gboolean mpg123_id3v2_write_fields(const char *filename,
-				   const char *title, const char *artist,
-				   const char *album, const char *comment,
-				   const char *year, const char *track_number,
-				   int genre, gboolean *found, char **error)
+gboolean id3_edit_v2_write(const char *filename,
+			   const Id3EditFields *fields,
+			   gboolean *found, char **error)
 {
 	struct stat st;
 	guint8 header[ID3V2_HEADER_SIZE], *data = NULL, *new_data = NULL;
@@ -337,13 +341,13 @@ gboolean mpg123_id3v2_write_fields(const char *filename,
 	*found = FALSE;
 	*error = NULL;
 	memset(&rewrite, 0, sizeof (rewrite));
-	rewrite.text[FIELD_TITLE] = title;
-	rewrite.text[FIELD_ARTIST] = artist;
-	rewrite.text[FIELD_ALBUM] = album;
-	rewrite.text[FIELD_COMMENT] = comment;
-	rewrite.text[FIELD_YEAR] = year;
-	rewrite.text[FIELD_TRACK] = track_number;
-	rewrite.genre = genre;
+	rewrite.text[FIELD_TITLE] = fields->title;
+	rewrite.text[FIELD_ARTIST] = fields->artist;
+	rewrite.text[FIELD_ALBUM] = fields->album;
+	rewrite.text[FIELD_COMMENT] = fields->comment;
+	rewrite.text[FIELD_YEAR] = fields->year;
+	rewrite.text[FIELD_TRACK] = fields->track;
+	rewrite.genre = fields->genre;
 
 	input = open(filename, O_RDONLY);
 	if (input == -1 || fstat(input, &st) == -1 ||
@@ -393,11 +397,11 @@ gboolean mpg123_id3v2_write_fields(const char *filename,
 		guint32 frame_size;
 		guint16 flags;
 		int field;
-		if (data_size - pos < ID3_FRAMEHDR_SIZE ||
+		if (data_size - pos < ID3V2_FRAME_HEADER_SIZE ||
 		    !id3v2_frame_id_is_valid(data + pos) ||
 		    !id3v2_get_frame_size(data + pos + 4, header[3],
 					  &frame_size) ||
-		    frame_size > data_size - pos - ID3_FRAMEHDR_SIZE)
+		    frame_size > data_size - pos - ID3V2_FRAME_HEADER_SIZE)
 		{
 			*error = g_strdup("Invalid ID3v2 frame layout; the file was not changed.");
 			goto done;
@@ -418,8 +422,8 @@ gboolean mpg123_id3v2_write_fields(const char *filename,
 		}
 		else
 			g_byte_array_append(out, data + pos,
-					    ID3_FRAMEHDR_SIZE + frame_size);
-		pos += ID3_FRAMEHDR_SIZE + frame_size;
+					    ID3V2_FRAME_HEADER_SIZE + frame_size);
+		pos += ID3V2_FRAME_HEADER_SIZE + frame_size;
 	}
 	for (i = pos; i < data_size; i++)
 	{
@@ -489,12 +493,4 @@ done:
 	g_free(new_data);
 	g_free(data);
 	return ok;
-}
-
-gboolean mpg123_id3v2_write_title(const char *filename, const char *title,
-				  gboolean *found, char **error)
-{
-	return mpg123_id3v2_write_fields(filename, title, NULL, NULL, NULL,
-					 NULL, NULL, ID3V2_FIELD_UNCHANGED,
-					 found, error);
 }

@@ -14,9 +14,9 @@ the identified demuxer is whitelisted. It must prevent secondary opens. The
 caller owns the returned `FfInput`, including its format context and tag
 strings. Copy any tags you need after `ff_input_close`. Unknown duration and
 bitrate use `-1`. The default bounded probe reads at most 256 KiB; a container
-policy can declare a different explicit bound. `FfPolicy.duration_from_header`
-lets bounded probes report duration and bitrate from container headers instead
-of leaving them unknown.
+policy can declare a different explicit bound. `FfPolicy.duration_from_header` is an optional per-format callback that lets
+bounded probes report duration and bitrate from container headers instead of
+leaving them unknown.
 
 `ff_decoder_open` borrows exclusive use of an open `AVFormatContext` and
 the selected audio stream. Tests can supply their own demuxer. Its owner

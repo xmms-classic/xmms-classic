@@ -43,7 +43,7 @@ nullPointerOutOfMemory:Input/mpg123/mpg123.c:728 # legacy warning
 nullPointerOutOfMemory:Input/mpg123/mpg123.c:764 # legacy warning
 shiftNegativeLHS:Input/mpg123/tabinit.c:99 # legacy portability
 memleak:Input/tonegen/tonegen.c:135 # legacy error
-doubleFree:Input/vorbis/fileinfo.c:394 # legacy error (Cppcheck 2.13)
+doubleFree:Input/vorbis/fileinfo.c:366 # legacy error (Cppcheck 2.13)
 shiftNegativeLHS:Input/vorbis/vorbis.c:598 # legacy portability
 shiftNegativeLHS:Input/vorbis/vorbis.c:599 # legacy portability
 leakReturnValNotUsed:Output/alsa/init.c:66 # legacy error

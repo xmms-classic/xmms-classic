@@ -52,6 +52,12 @@ extern int		vcedit_open_callbacks(vcedit_state *state, void *in,
 		vcedit_read_func read_func, vcedit_write_func write_func);
 extern int		vcedit_write(vcedit_state *state, void *out);
 extern char *   vcedit_error(vcedit_state *state);
+extern int		vcedit_set_comment(vorbis_comment *vc, const char *tag,
+		const char *value);
+extern int		vcedit_remove_comment(vorbis_comment *vc, const char *tag);
+extern void		vcedit_remove_all_comments(vorbis_comment *vc);
+extern int		vcedit_gain_valid(const char *value);
+extern int		vcedit_peak_valid(const char *value);
 
 #ifdef __cplusplus
 }

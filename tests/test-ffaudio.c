@@ -372,7 +372,7 @@ static void test_reject(void)
 	audio_fixture_begin_case(ctx, "reject");
 	AudioFixturePcm spec = audio_fixture_tone_clip(48000, 14928, 1, 440.0);
 	const char *options[] = {
-		"-c:a aac -f mp4",
+		"-c:a ac3 -f mp4",
 		"-c:a adpcm_ms -f wav",
 		"-ac 6 -c:a pcm_s16le -f wav",
 	};
@@ -411,6 +411,10 @@ static void test_reject(void)
 
 int main(int argc, char **argv)
 {
+	/* ReplayGain tests write legacy config keys; the config path is
+	 * cached once per process, so pin the directory before anything
+	 * reads a configuration file. */
+	ffaudio_vorbis_config_dir();
 	g_test_init(&argc, &argv, G_TEST_OPTION_ISOLATE_DIRS, NULL);
 	g_test_add_func("/ffaudio/mono", test_mono);
 	g_test_add_func("/ffaudio/stereo", test_stereo);
@@ -424,7 +428,13 @@ int main(int argc, char **argv)
 			test_drain_311ms_with_500ms_buffer);
 	g_test_add_func("/ffaudio/reject", test_reject);
 	ffaudio_register_edit_tests();
+	ffaudio_register_aac_tests();
 	ffaudio_register_flac_tests();
+	ffaudio_register_mp3_tests();
+	ffaudio_register_vorbis_tests();
+	ffaudio_register_replaygain_tests();
+	ffaudio_register_replaygain_legacy_tests();
+	ffaudio_register_eq_tests();
 	ffaudio_register_policy_tests();
 	return g_test_run();
 }
