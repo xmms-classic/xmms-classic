@@ -29,6 +29,7 @@ typedef struct
 	CvrLrc *lrc;
 	gint lyrics_scroll;
 	gint active_line;
+	gint title_scroll;
 	gint64 position_ms;
 	gboolean playing;
 	gboolean shuffle;

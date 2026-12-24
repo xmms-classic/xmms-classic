@@ -672,6 +672,7 @@ exe = executable(
     '../General/coverviewerxp/cvr_cover_ops.c',
     '../General/coverviewerxp/cvr_draw.c',
     '../General/coverviewerxp/cvr_controls.c',
+    '../General/coverviewerxp/cvr_title.c',
     'cvr_draw_tests.c',
     'cvr_stub_skin.c',
     '../libxmms/configfile.c',

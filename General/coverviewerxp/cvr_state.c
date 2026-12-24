@@ -18,6 +18,8 @@
  * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
 #include "cvr_ui.h"
+#include "cvr_draw.h"
+#include "cvr_title.h"
 #include "cvr_paths.h"
 
 #include <string.h>
@@ -194,6 +196,7 @@ void cvr_window_update_track(CvrState *st, const gchar *file,
 				     st->cfg.cover_keywords);
 	st->cover_index = 0;
 	st->slide_elapsed_ms = 0;
+	cvr_title_reset(st);
 	cvr_window_reload_cover(st);
 	cvr_window_reload_lyrics(st);
 }

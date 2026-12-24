@@ -3,6 +3,14 @@
 
 #include "cvr_ui.h"
 
+/* Frame band geometry from the original coview_load_skin. */
+#define CVR_FRAME_TOP 18
+#define CVR_FRAME_LEFT 11
+#define CVR_FRAME_RIGHT 19
+#define CVR_FRAME_BOTTOM 37
+
+#define CVR_TITLE_H 22
+
 typedef enum
 {
 	CVR_HIT_NONE,
@@ -62,5 +70,4 @@ CvrHit cvr_draw_hit(CvrState *st, gdouble x, gdouble y, gint width,
 		    gint height);
 void cvr_draw_theme(CvrState *st, gboolean *skinned, GdkRGBA *bg,
 		    GdkRGBA *panel, GdkRGBA *fg, GdkRGBA *hi);
-
 #endif

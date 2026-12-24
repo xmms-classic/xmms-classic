@@ -52,7 +52,9 @@ guint cvr_stub_color_queries(SkinColorIndex si)
 GdkRGBA *get_skin_color(SkinColorIndex si)
 {
 	stub_color_counts[si]++;
-	stub_colors[si] = (GdkRGBA){ si / 6.0, si / 12.0, si / 18.0, 1.0 };
+	/* Distinct per index and non-black even for index 0. */
+	stub_colors[si] = (GdkRGBA){ (si + 1) / 6.0, (si + 2) / 12.0,
+				     (si + 3) / 18.0, 1.0 };
 	return &stub_colors[si];
 }
 
@@ -73,8 +75,16 @@ void skin_draw_pixmap(cairo_t *cr, SkinIndex si, gint xsrc, gint ysrc,
 }
 
 /* Stand-in for the window module symbol referenced by cvr_draw.c. */
+static gchar *stub_title;
+
+void cvr_stub_set_title(const gchar *title)
+{
+	g_free(stub_title);
+	stub_title = g_strdup(title);
+}
+
 gchar *cvr_window_title_text(const CvrState *st)
 {
 	(void) st;
-	return g_strdup("Stub Title");
+	return g_strdup(stub_title ? stub_title : "Stub Title");
 }
