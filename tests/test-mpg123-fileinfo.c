@@ -10,7 +10,7 @@
 #include <gdk/gdkkeysyms.h>
 
 #include "../Input/mpg123/id3_header.h"
-#include "../Input/mpg123/id3v2-write.h"
+#include "../Input/id3-edit.h"
 #include "../Input/mpg123/fileinfo.c"
 
 static void write_id3v2_title(FILE *file, const char *title)
@@ -119,6 +119,13 @@ static void write_id3v23_frame(FILE *file, const char *id, guint16 flags,
 	fwrite(payload, 1, payload_size, file);
 }
 
+static gboolean write_title(const char *f, const char *t,
+			    gboolean *found, char **error)
+{
+	Id3EditFields fields = { .title = t, .genre = ID3_EDIT_GENRE_UNCHANGED };
+	return id3_edit_v2_write(f, &fields, found, error);
+}
+
 static guint8 *read_test_file(const char *filename, size_t *length)
 {
 	GError *error = NULL;
@@ -147,7 +154,7 @@ static void test_id3v24_title_write_preserves_audio(void)
 	fwrite("audio", 1, 5, file);
 	fclose(file);
 
-	g_assert_true(mpg123_id3v2_write_title(filename, expected, &found, &error));
+	g_assert_true(write_title(filename, expected, &found, &error));
 	g_assert_true(found);
 	g_assert_null(error);
 	file = fopen(filename, "rb");
@@ -214,8 +221,7 @@ static void test_id3v23_title_write_preserves_other_data(void)
 
 	g_assert_cmpint(stat(filename, &before_stat), ==, 0);
 	before = read_test_file(filename, &before_length);
-	g_assert_true(mpg123_id3v2_write_title(filename, expected,
-					       &found, &error));
+	g_assert_true(write_title(filename, expected, &found, &error));
 	g_assert_true(found);
 	g_assert_null(error);
 	after = read_test_file(filename, &after_length);
@@ -281,8 +287,7 @@ static void test_id3v23_flagged_title_is_unchanged(void)
 	fclose(file);
 
 	before = read_test_file(filename, &before_length);
-	written = mpg123_id3v2_write_title(filename, "replacement",
-					   &found, &error);
+	written = write_title(filename, "replacement", &found, &error);
 	g_assert_false(written);
 	g_assert_true(found);
 	g_assert_nonnull(error);
@@ -339,9 +344,11 @@ static void test_id3v24_all_fields_write(void)
 	fwrite("audio", 1, 5, file);
 	fclose(file);
 
-	g_assert_true(mpg123_id3v2_write_fields(
-		filename, "New title", "New artist", "New album",
-		"New comment", "2024", "7", 9, &found, &error));
+	Id3EditFields fields = {
+		.title = "New title", .artist = "New artist",
+		.album = "New album", .comment = "New comment",
+		.year = "2024", .track = "7", .genre = 9 };
+	g_assert_true(id3_edit_v2_write(filename, &fields, &found, &error));
 	g_assert_true(found);
 	g_assert_null(error);
 
@@ -394,9 +401,11 @@ static void test_id3v23_all_fields_write(void)
 	fwrite("audio", 1, 5, file);
 	fclose(file);
 
-	g_assert_true(mpg123_id3v2_write_fields(
-		filename, "T\303\251l\303\251", "Artist", "Album",
-		"Comment", "2023", "12", 9, &found, &error));
+	Id3EditFields fields = {
+		.title = "T\303\251l\303\251", .artist = "Artist",
+		.album = "Album", .comment = "Comment",
+		.year = "2023", .track = "12", .genre = 9 };
+	g_assert_true(id3_edit_v2_write(filename, &fields, &found, &error));
 	g_assert_true(found);
 	g_assert_null(error);
 
@@ -429,12 +438,12 @@ static void test_id3v1_text_limits_are_byte_based(void)
 		"\303\251\303\251\303\251\303\251\303\251"
 		"\303\251\303\251\303\251\303\251\303\251\303\251";
 
-	g_assert_true(mpg123_file_info_text_fits_id3v1(
+	g_assert_true(id3_edit_v1_fits(
 			      "123456789012345678901234567890", 30));
-	g_assert_false(mpg123_file_info_text_fits_id3v1(
+	g_assert_false(id3_edit_v1_fits(
 			       "1234567890123456789012345678901", 30));
-	g_assert_true(mpg123_file_info_text_fits_id3v1(fifteen_characters, 30));
-	g_assert_false(mpg123_file_info_text_fits_id3v1(sixteen_characters, 30));
+	g_assert_true(id3_edit_v1_fits(fifteen_characters, 30));
+	g_assert_false(id3_edit_v1_fits(sixteen_characters, 30));
 }
 
 static void note_window_gone(gpointer data, GObject *object)

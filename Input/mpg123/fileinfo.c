@@ -27,7 +27,7 @@
 #include <libxmms/util.h>
 #include <gdk/gdkkeysyms.h>
 #include "mpg123.h"
-#include "id3v2-write.h"
+#include "../id3-edit.h"
 #include <X11/Xlib.h>
 #include "xmms/widget.h"
 #include "xmms/util_dialog.h"
@@ -66,11 +66,6 @@ static void set_entry_tag(GtkEntry * entry, char * tag, int length)
 static G_GNUC_UNUSED void get_entry_tag(GtkEntry * entry, char * tag, int length)
 {
 	strncpy(tag, gtk_editable_get_text(GTK_EDITABLE(entry)), length);
-}
-
-static gboolean mpg123_file_info_text_fits_id3v1(const char *text, size_t length)
-{
-	return strlen(text) <= length;
 }
 
 static struct id3v2tag_t *mpg123_file_info_get_id3v2(FILE *file)
@@ -135,68 +130,21 @@ static int genre_comp_func(gconstpointer a, gconstpointer b)
 
 static void save_cb(GtkWidget * w, gpointer data)
 {
-	int tracknum;
-	struct id3v1tag_t tag;
-	char *msg = NULL;
-	gboolean id3v2_found = FALSE;
+	Id3EditFields fields = {
+		.title = gtk_editable_get_text(GTK_EDITABLE(title_entry)),
+		.artist = gtk_editable_get_text(GTK_EDITABLE(artist_entry)),
+		.album = gtk_editable_get_text(GTK_EDITABLE(album_entry)),
+		.comment = gtk_editable_get_text(GTK_EDITABLE(comment_entry)),
+		.year = gtk_editable_get_text(GTK_EDITABLE(year_entry)),
+		.track = gtk_editable_get_text(GTK_EDITABLE(tracknum_entry)),
+		.genre = current_genre == 0xff ? -1 : current_genre,
+	};
+	char *msg;
 
 	if (!strncasecmp(current_filename, "http://", 7))
 		return;
-
-	if (!mpg123_cfg.disable_id3v2 &&
-	    !mpg123_id3v2_write_fields(
-		current_filename,
-		gtk_editable_get_text(GTK_EDITABLE(title_entry)),
-		gtk_editable_get_text(GTK_EDITABLE(artist_entry)),
-		gtk_editable_get_text(GTK_EDITABLE(album_entry)),
-		gtk_editable_get_text(GTK_EDITABLE(comment_entry)),
-		gtk_editable_get_text(GTK_EDITABLE(year_entry)),
-		gtk_editable_get_text(GTK_EDITABLE(tracknum_entry)),
-		current_genre == 0xff ? -1 : current_genre,
-		&id3v2_found, &msg) &&
-	    !msg)
-		msg = g_strdup(_("Couldn't write tag!"));
-
-	if (!msg && !id3v2_found)
-	{
-		tracknum = atoi(gtk_editable_get_text(GTK_EDITABLE(tracknum_entry)));
-		if (!mpg123_file_info_text_fits_id3v1(
-			gtk_editable_get_text(GTK_EDITABLE(title_entry)),
-			sizeof (tag.title)) ||
-		    !mpg123_file_info_text_fits_id3v1(
-			gtk_editable_get_text(GTK_EDITABLE(artist_entry)),
-			sizeof (tag.artist)) ||
-		    !mpg123_file_info_text_fits_id3v1(
-			gtk_editable_get_text(GTK_EDITABLE(album_entry)),
-			sizeof (tag.album)) ||
-		    !mpg123_file_info_text_fits_id3v1(
-			gtk_editable_get_text(GTK_EDITABLE(year_entry)),
-			sizeof (tag.year)) ||
-		    !mpg123_file_info_text_fits_id3v1(
-			gtk_editable_get_text(GTK_EDITABLE(comment_entry)),
-			tracknum > 0 ? sizeof (tag.u.v1_1.comment) :
-			sizeof (tag.u.v1_0.comment)))
-			msg = g_strdup_printf(_("%s\nOne or more fields are too long for an ID3v1 tag."),
-					      _("Couldn't write tag!"));
-		else
-		{
-			char *detail = id3v1_write_tag(
-				current_filename,
-				gtk_editable_get_text(GTK_EDITABLE(title_entry)),
-				gtk_editable_get_text(GTK_EDITABLE(artist_entry)),
-				gtk_editable_get_text(GTK_EDITABLE(album_entry)),
-				gtk_editable_get_text(GTK_EDITABLE(year_entry)),
-				gtk_editable_get_text(GTK_EDITABLE(comment_entry)),
-				tracknum, current_genre);
-			if (detail)
-			{
-				msg = g_strdup_printf(_("%s\n%s"),
-						      _("Couldn't write tag!"),
-						      detail);
-				g_free(detail);
-			}
-		}
-	}
+	msg = id3_edit_save(current_filename, &fields,
+			    !mpg123_cfg.disable_id3v2);
 	if (msg)
 	{
 		GtkWidget *mwin = xmms_show_message(_("File Info"), msg,
@@ -227,7 +175,7 @@ static void remove_id3_cb(GtkWidget * w, gpointer data)
 
 	if (!strncasecmp(current_filename, "http://", 7))
 		return;
-	detail = id3v1_remove_tag(current_filename);
+	detail = id3_edit_v1_remove(current_filename);
 	if (detail)
 	{
 		msg = g_strdup_printf(_("%s\n%s"), _("Couldn't remove tag!"),
