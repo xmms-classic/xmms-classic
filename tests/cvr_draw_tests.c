@@ -119,6 +119,8 @@ static void test_frame_tile_sequence(void)
 	expect_draw(&i, SKIN_PLEDIT, 0, 72, 0, H - 38, 125, 38);
 	expect_draw(&i, SKIN_PLEDIT, 126, 72, W - 150, H - 38, 150, 38);
 	expect_draw(&i, SKIN_PLEDIT, 257, 72, W - 19, H - 38, 19, 38);
+	expect_draw(&i, SKIN_PLEDIT, 124, 72, 0, 0, 1, 38);
+	expect_draw(&i, SKIN_PLEDIT, 126, 72, 0, 0, 1, 38);
 
 	g_assert_cmpuint(cvr_stub_draw_count(), ==, i);
 

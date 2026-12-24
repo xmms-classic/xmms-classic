@@ -18,6 +18,8 @@
  */
 #include "cvr_frame.h"
 
+#include "xmms/skin.h"
+
 void cvr_frame_corner_rects(gint width, GdkRectangle *maximize,
 			    GdkRectangle *restore)
 {
@@ -100,4 +102,50 @@ void cvr_frame_restore(CvrFrameSize *size, gint *width, gint *height)
 	*width = w;
 	*height = h;
 	size->maximized = FALSE;
+}
+
+/* The pledit sprites carry baked-in artwork at the filler tile offsets, so
+ * the middle gap of the bottom band is filled by stretching the two edge
+ * columns the skin author drew to meet at width 275, cross-faded across
+ * the gap. */
+void cvr_frame_paint_gap(cairo_t *cr, gint width, gint bottom_y)
+{
+	const gint gap_x = 125, gap_w = width - 275;
+	cairo_surface_t *edge;
+	cairo_t *ec;
+	cairo_pattern_t *src, *fade;
+	gint col;
+
+	for (col = 0; col < 2; col++)
+	{
+		edge = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 1, 38);
+		ec = cairo_create(edge);
+		skin_draw_pixmap(ec, SKIN_PLEDIT, col == 0 ? 124 : 126, 72,
+				 0, 0, 1, 38);
+		cairo_destroy(ec);
+
+		cairo_save(cr);
+		cairo_translate(cr, gap_x, bottom_y);
+		cairo_scale(cr, gap_w, 1);
+		src = cairo_pattern_create_for_surface(edge);
+		cairo_pattern_set_filter(src, CAIRO_FILTER_NEAREST);
+		cairo_set_source(cr, src);
+		cairo_pattern_destroy(src);
+		cairo_surface_destroy(edge);
+		if (col == 0)
+		{
+			cairo_paint(cr);
+		}
+		else
+		{
+			fade = cairo_pattern_create_linear(0, 0, 1, 0);
+			cairo_pattern_add_color_stop_rgba(fade, 0,
+							  0, 0, 0, 0);
+			cairo_pattern_add_color_stop_rgba(fade, 1,
+							  0, 0, 0, 1);
+			cairo_mask(cr, fade);
+			cairo_pattern_destroy(fade);
+		}
+		cairo_restore(cr);
+	}
 }
