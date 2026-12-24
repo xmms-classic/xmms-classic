@@ -169,18 +169,17 @@ static void paint_frame(cairo_t *cr, gint width, gint height)
 	}
 	skin_draw_pixmap(cr, SKIN_PLEDIT, 0, 72, 0, bottom_y,
 			 MIN(125, width), 38);
+	if (width >= 275)
 	{
+		/* The pledit sprites of most skins carry baked-in artwork at
+		 * the filler tile offsets, so tile the list background colour
+		 * across the middle gap instead (like the playlist rows). */
 		gint mid_x = 125, mid_r = width - 150;
 
-		if (mid_r - mid_x >= 75)
-		{
-			skin_draw_pixmap(cr, SKIN_PLEDIT, 205, 0,
-					 mid_r - 75, bottom_y, 75, 38);
-			mid_r -= 75;
-		}
-		for (x = mid_x; x < mid_r; x += 25)
-			skin_draw_pixmap(cr, SKIN_PLEDIT, 179, 0, x,
-					 bottom_y, MIN(25, mid_r - x), 38);
+		gdk_cairo_set_source_rgba(cr,
+					  get_skin_color(SKIN_PLEDIT_NORMALBG));
+		cairo_rectangle(cr, mid_x, bottom_y, mid_r - mid_x, 38);
+		cairo_fill(cr);
 	}
 	if (width >= 150)
 		skin_draw_pixmap(cr, SKIN_PLEDIT, 126, 72, width - 150,
