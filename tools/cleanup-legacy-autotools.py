@@ -348,7 +348,7 @@ def main() -> int:
     else:
         try:
             root = Path(
-                os.fsdecode(git_output(Path.cwd(), "rev-parse", "--show-toplevel"))
+                os.fsdecode(git_output(Path.cwd(), "rev-parse", "--show-toplevel")).strip()
             ).resolve()
         except (subprocess.CalledProcessError, OSError) as error:
             print(f"error: not inside a Git checkout: {error}", file=sys.stderr)
