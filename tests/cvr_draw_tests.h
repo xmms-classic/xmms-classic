@@ -13,5 +13,7 @@ void cvr_add_draw_tests(void);
 void cvr_add_frame_tests(void);
 void cvr_add_cache_tests(void);
 void cvr_add_resize_tests(void);
+void cvr_add_chrome_cache_tests(void);
+void cvr_add_chrome_tile_tests(void);
 
 #endif

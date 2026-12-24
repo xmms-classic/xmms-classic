@@ -698,6 +698,8 @@ exe = executable(
     'cvr_cache_tests.c',
     'cvr_resize_tests.c',
     'cvr_resize_bench.c',
+    'cvr_chrome_cache_tests.c',
+    'cvr_chrome_tile_tests.c',
     'cvr_draw_work.c',
     'cvr_state_stubs.c',
     'cvr_stub_skin.c',
@@ -717,6 +719,9 @@ exe = executable(
     '-Wl,--wrap=cvr_window_title_text',
     '-Wl,--wrap=cvr_config_save',
     '-Wl,--wrap=cvr_window_apply_skin_size',
+    '-Wl,--wrap=cvr_controls_paint',
+    '-Wl,--wrap=cairo_image_surface_create',
+    '-Wl,--wrap=cairo_surface_destroy',
   ],
   install: false,
 )

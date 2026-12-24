@@ -3,6 +3,8 @@
 
 #include <gtk/gtk.h>
 
+#include "xmms/skin.h"
+
 #include "cvr_config.h"
 #include "cvr_covers.h"
 #include "cvr_lrc.h"
@@ -35,6 +37,24 @@ typedef struct
 	GdkPixbuf *lyrics_icon_yes;
 	GdkPixbuf *lyrics_icon_no;
 	gint lyrics_icon_px;
+	cairo_surface_t *frame_tiles[8];
+	Skin *frame_tiles_skin;
+	gint frame_tiles_skin_id;
+	gint frame_tiles_skin_scale;
+	cairo_surface_t *chrome_cache;
+	gint chrome_cache_w;
+	gint chrome_cache_h;
+	Skin *chrome_cache_skin;
+	gint chrome_cache_skin_id;
+	gint chrome_cache_skin_scale;
+	gint chrome_cache_title_h;
+	gint chrome_cache_index_h;
+	gboolean chrome_cache_controls;
+	gboolean chrome_cache_show_title;
+	gboolean chrome_cache_show_index;
+	gboolean chrome_cache_show_buttons;
+	gboolean chrome_cache_shuffle;
+	gboolean chrome_cache_repeat;
 	gboolean lyrics_visible;
 	gchar *lyrics_path;
 	CvrLrc *lrc;

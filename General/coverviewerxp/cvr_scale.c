@@ -40,24 +40,14 @@ void cvr_draw_paint_scaled(CvrState *st, cairo_t *cr, gint widget_w,
 			   gint widget_h, gdouble lscale, gdouble phys_scale)
 {
 	gint skin_w, skin_h;
-	cairo_surface_t *chrome;
-	cairo_t *ccr;
 
 	if (lscale <= 0)
 		lscale = 1.0;
 	cvr_skin_size_from_widget(widget_w, widget_h, lscale, &skin_w, &skin_h);
-	chrome = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, skin_w, skin_h);
-	ccr = cairo_create(chrome);
-	cvr_draw_paint_chrome(st, ccr, skin_w, skin_h);
-	cairo_destroy(ccr);
-
 	cairo_save(cr);
 	cairo_scale(cr, lscale, lscale);
-	cairo_set_source_surface(cr, chrome, 0, 0);
-	cairo_pattern_set_filter(cairo_get_source(cr), CAIRO_FILTER_NEAREST);
-	cairo_paint(cr);
+	cvr_draw_paint_chrome(st, cr, skin_w, skin_h);
 	cairo_restore(cr);
-	cairo_surface_destroy(chrome);
 
 	cairo_save(cr);
 	cairo_scale(cr, lscale, lscale);

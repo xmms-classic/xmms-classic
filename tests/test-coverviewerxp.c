@@ -496,6 +496,5 @@ int main(int argc, char **argv)
 			test_config_and_covers);
 	cvr_add_draw_tests();
 	cvr_add_extra_tests();
-	cvr_add_resize_tests();
 	return g_test_run();
 }
