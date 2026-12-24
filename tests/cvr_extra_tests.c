@@ -279,6 +279,43 @@ static void test_skinned_body_fills_frame(void)
 	g_free(st);
 }
 
+static void test_title_clips_before_lyrics_icon(void)
+{
+	CvrState *st = extra_state_new(NULL);
+	cairo_t *cr = extra_surface_new();
+	cairo_surface_t *surface;
+	guint *pixels;
+	gint band_h, x, y, left_pixels = 0, icon_pixels = 0;
+
+	st->cfg.show_title = TRUE;
+	st->lyrics_visible = FALSE;
+	st->title_scroll = 7;
+	cvr_stub_set_title("A Very Long Song Title That Overflows The Band");
+	band_h = cvr_title_band_height(st->cfg.font);
+	cvr_stub_skin_reset();
+	cvr_draw_paint(st, cr, W, H);
+	surface = cairo_get_target(cr);
+	cairo_surface_flush(surface);
+	pixels = (guint *) cairo_image_surface_get_data(surface);
+	for (y = 19; y < 18 + band_h - 1; y++)
+	{
+		for (x = 12; x < W - 19 - 20; x++)
+		{
+			if (pixels[y * W + x] != 0xFF000000u)
+				left_pixels++;
+		}
+		for (x = W - 19 - 20; x < W - 19; x++)
+		{
+			if (pixels[y * W + x] != 0xFF000000u)
+				icon_pixels++;
+		}
+	}
+	g_assert_cmpint(left_pixels, >, 0);
+	g_assert_cmpint(icon_pixels, ==, 0);
+	cairo_destroy(cr);
+	g_free(st);
+}
+
 void cvr_add_extra_tests(void)
 {
 	g_test_add_func("/coverviewerxp/lyrics-thumb-geometry",
@@ -291,4 +328,6 @@ void cvr_add_extra_tests(void)
 			test_title_text_uses_theme_color);
 	g_test_add_func("/coverviewerxp/skinned-body-fills-frame",
 			test_skinned_body_fills_frame);
+	g_test_add_func("/coverviewerxp/title-clips-before-icon",
+			test_title_clips_before_lyrics_icon);
 }

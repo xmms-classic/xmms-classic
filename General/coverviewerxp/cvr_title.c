@@ -181,14 +181,17 @@ void cvr_title_paint(CvrState *st, cairo_t *cr, const CvrLayout *l,
 	PangoLayout *layout;
 	gchar *double_text;
 	gint text_w = 0, cycle_w, avail = band_w - 8;
-	gint off;
+	gint off, clip_w = band_w;
 
 	gdk_cairo_set_source_rgba(cr, &(GdkRGBA){ 0.0, 0.0, 0.0, 1.0 });
 	cairo_rectangle(cr, l->frame_left, l->frame_top, band_w, l->title_h);
 	cairo_fill(cr);
 	gdk_cairo_set_source_rgba(cr, fg);
 	if (st->cfg.lyrics_enabled)
+	{
 		avail -= 20;
+		clip_w -= 20;
+	}
 	if (title && *title)
 	{
 		mcr = title_measure_cr();
@@ -198,7 +201,8 @@ void cvr_title_paint(CvrState *st, cairo_t *cr, const CvrLayout *l,
 		cairo_destroy(mcr);
 	}
 	cairo_save(cr);
-	cairo_rectangle(cr, l->frame_left, l->frame_top, band_w, l->title_h);
+	cairo_rectangle(cr, l->frame_left, l->frame_top, clip_w,
+			l->title_h);
 	cairo_clip(cr);
 	if (title && *title && text_w > avail)
 	{
