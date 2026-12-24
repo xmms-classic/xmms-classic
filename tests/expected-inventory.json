@@ -400,6 +400,12 @@
         "/christmas-tree/gltf/rejects-missing-file"
       ]
     },
+    "test-cleanup-legacy-autotools": {
+      "suites": [
+        "integration"
+      ],
+      "policy": "required"
+    },
     "test-cleanup-merged": {
       "suites": [
         "integration"

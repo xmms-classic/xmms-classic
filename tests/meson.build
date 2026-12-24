@@ -472,6 +472,19 @@ test(
   timeout: test_timeout,
 )
 test(
+  'test-cleanup-legacy-autotools',
+  test_runner,
+  args: [
+    '--',
+    tests_source_dir / 'test-cleanup-legacy-autotools.sh',
+    source_root,
+  ],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['integration'],
+  timeout: 300,
+)
+test(
   'test-cleanup-merged',
   test_runner,
   args: ['--', tests_source_dir / 'test-cleanup-merged.sh', source_root],
