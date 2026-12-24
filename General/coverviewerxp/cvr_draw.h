@@ -23,6 +23,10 @@ typedef struct
 
 typedef struct
 {
+	gint frame_top;
+	gint frame_left;
+	gint frame_right;
+	gint frame_bottom;
 	gint title_h;
 	gint body_y;
 	gint body_h;

@@ -30,6 +30,11 @@
 #define CVR_INDEX_H 40
 #define CVR_TITLE_H 22
 
+#define CVR_FRAME_TOP 18
+#define CVR_FRAME_LEFT 11
+#define CVR_FRAME_RIGHT 19
+#define CVR_FRAME_BOTTOM 37
+
 static void draw_text(cairo_t *cr, const gchar *font, const gchar *text,
 		      gint x, gint y, gint width, const GdkRGBA *color)
 {
@@ -62,16 +67,13 @@ void cvr_draw_theme(CvrState *st, gboolean *skinned, GdkRGBA *bg,
 	{
 		GdkRGBA *normal = get_skin_color(SKIN_PLEDIT_NORMAL);
 		GdkRGBA *current = get_skin_color(SKIN_PLEDIT_CURRENT);
-		GdkRGBA *normalbg = get_skin_color(SKIN_PLEDIT_NORMALBG);
 
-		*panel = normalbg ? *normalbg :
-			 (GdkRGBA){ 0.03, 0.07, 0.11, 0.85 };
+		*panel = (GdkRGBA){ 0.0, 0.0, 0.0, 1.0 };
 		*fg = normal ? *normal : (GdkRGBA){ 0.85, 0.85, 0.85, 1.0 };
 		*hi = current ? *current : (GdkRGBA){ 1.0, 0.92, 1.0, 1.0 };
 		*bg = *panel;
-		panel->alpha = 0.82;
-		hi->alpha = 1.0;
 		fg->alpha = 1.0;
+		hi->alpha = 1.0;
 	}
 	else
 	{
@@ -87,13 +89,19 @@ void cvr_layout_compute(CvrState *st, gint width, gint height,
 {
 	gint i;
 	guint count = st->covers ? st->covers->paths->len : 0;
+	gboolean skinned = st->cfg.skinned && skin != NULL;
 
 	memset(l, 0, sizeof(*l));
+	l->frame_top = skinned ? CVR_FRAME_TOP : 0;
+	l->frame_left = skinned ? CVR_FRAME_LEFT : 0;
+	l->frame_right = skinned ? CVR_FRAME_RIGHT : 0;
+	l->frame_bottom = skinned ? CVR_FRAME_BOTTOM : 0;
 	l->title_h = st->cfg.show_title ? CVR_TITLE_H : 0;
 	l->buttons_h = st->cfg.show_buttons ? CVR_BUTTON_H + 6 : 0;
 	l->index_h = st->cfg.show_index && count > 1 ? CVR_INDEX_H : 0;
-	l->body_y = l->title_h;
-	l->body_h = height - l->title_h - l->buttons_h - l->index_h;
+	l->body_y = l->frame_top + l->title_h;
+	l->body_h = height - l->frame_top - l->frame_bottom -
+		    l->title_h - l->buttons_h - l->index_h;
 	if (l->body_h < 40)
 		l->body_h = height > 40 ? height - 40 : height;
 	l->buttons_y = l->body_y + l->body_h;
@@ -101,34 +109,37 @@ void cvr_layout_compute(CvrState *st, gint width, gint height,
 	l->lyrics_w = 0;
 	if (st->cfg.lyrics_enabled && st->lyrics_visible)
 	{
-		l->lyrics_w = width * 45 / 100;
+		gint inner_w = width - l->frame_left - l->frame_right;
+
+		l->lyrics_w = inner_w * 45 / 100;
 		if (l->lyrics_w < 140)
-			l->lyrics_w = width / 2;
-		if (l->lyrics_w > width - 120)
-			l->lyrics_w = width / 2;
+			l->lyrics_w = inner_w / 2;
+		if (l->lyrics_w > inner_w - 120)
+			l->lyrics_w = inner_w / 2;
 	}
-	l->cover_x = 0;
+	l->cover_x = l->frame_left;
 	l->cover_y = l->body_y;
-	l->cover_w = width - l->lyrics_w;
+	l->cover_w = width - l->frame_left - l->frame_right - l->lyrics_w;
 	l->cover_h = l->body_h;
-	l->lyrics_x = l->cover_w;
+	l->lyrics_x = l->cover_x + l->cover_w;
 	if (st->cfg.show_title && st->cfg.lyrics_enabled)
 	{
-		l->lyrics_icon.x = width - 20;
-		l->lyrics_icon.y = 3;
+		l->lyrics_icon.x = width - l->frame_right - 20;
+		l->lyrics_icon.y = l->frame_top + 3;
 		l->lyrics_icon.width = 16;
 		l->lyrics_icon.height = 16;
 	}
 	for (i = 0; i < 5; i++)
 	{
-		l->buttons[i].x = 6 + i * CVR_BUTTON_W;
+		l->buttons[i].x = l->frame_left + 6 + i * CVR_BUTTON_W;
 		l->buttons[i].y = l->buttons_y + 3;
 		l->buttons[i].width = i == 4 ? 22 : CVR_BUTTON_W;
 		l->buttons[i].height = CVR_BUTTON_H;
 	}
 	if (l->index_h)
 	{
-		guint max = (guint) (width / CVR_INDEX_CELL);
+		guint max = (guint) ((width - l->frame_left -
+				      l->frame_right) / CVR_INDEX_CELL);
 		guint start = 0;
 
 		if (max > G_N_ELEMENTS(l->index_rects))
@@ -141,7 +152,8 @@ void cvr_layout_compute(CvrState *st, gint width, gint height,
 			l->index_count = max;
 		for (i = 0; i < (gint) l->index_count; i++)
 		{
-			l->index_rects[i].x = 4 + i * CVR_INDEX_CELL;
+			l->index_rects[i].x = l->frame_left + 4 +
+					      i * CVR_INDEX_CELL;
 			l->index_rects[i].y = l->index_y + 4;
 			l->index_rects[i].width = 34;
 			l->index_rects[i].height = 32;
@@ -149,36 +161,53 @@ void cvr_layout_compute(CvrState *st, gint width, gint height,
 	}
 }
 
-static void paint_background(CvrState *st, cairo_t *cr, gint width,
-			     gint height, gboolean skinned)
+static void paint_background(cairo_t *cr, const GdkRGBA *bg)
 {
-	if (skinned && skin)
-	{
-		cairo_surface_t *surface = skin->pledit.pixmap ?
-			skin->pledit.pixmap : skin->main.pixmap;
+	gdk_cairo_set_source_rgba(cr, bg);
+	cairo_paint(cr);
+}
 
-		if (surface)
-		{
-			cairo_pattern_t *pattern =
-				cairo_pattern_create_for_surface(surface);
-			cairo_pattern_set_extend(pattern, CAIRO_EXTEND_REPEAT);
-			cairo_set_source(cr, pattern);
-			cairo_paint(cr);
-			cairo_pattern_destroy(pattern);
-		}
-	}
-	if (!skinned || !skin || !skin->pledit.pixmap)
-	{
-		GdkRGBA bg, panel, fg, hi;
-		gboolean is_skinned;
+/* Paint the skinned pledit.bmp frame; crop table mirrors the original. */
+static void paint_frame(cairo_t *cr, gint width, gint height)
+{
+	const gint inner_r = width - CVR_FRAME_RIGHT;
+	const gint inner_b = height - CVR_FRAME_BOTTOM;
+	gint x, y;
 
-		cvr_draw_theme(st, &is_skinned, &bg, &panel, &fg, &hi);
-		gdk_cairo_set_source_rgba(cr, &bg);
-		cairo_paint(cr);
+	paint_background(cr, &(GdkRGBA){ 0.0, 0.0, 0.0, 1.0 });
+	skin_draw_pixmap(cr, SKIN_PLEDIT, 0, 0, 0, 0, 25, CVR_FRAME_TOP);
+	for (x = 25; x + 25 <= inner_r; x += 25)
+		skin_draw_pixmap(cr, SKIN_PLEDIT, 127, 0, x, 0, 25,
+				 CVR_FRAME_TOP);
+	if (x < inner_r)
+		skin_draw_pixmap(cr, SKIN_PLEDIT, 127, 0, x, 0, inner_r - x,
+				 CVR_FRAME_TOP);
+	skin_draw_pixmap(cr, SKIN_PLEDIT, 153, 0, width - 25, 0, 25,
+			 CVR_FRAME_TOP);
+	for (y = CVR_FRAME_TOP; y + 29 <= inner_b; y += 29)
+	{
+		skin_draw_pixmap(cr, SKIN_PLEDIT, 0, 42, 0, y,
+				 CVR_FRAME_LEFT, 29);
+		skin_draw_pixmap(cr, SKIN_PLEDIT, 32, 42, inner_r, y,
+				 CVR_FRAME_RIGHT, 29);
 	}
-	cairo_set_source_rgba(cr, 0, 0, 0, 0.25);
-	cairo_rectangle(cr, 0, 0, width, height);
-	cairo_fill(cr);
+	if (y < inner_b)
+	{
+		skin_draw_pixmap(cr, SKIN_PLEDIT, 0, 42, 0, y,
+				 CVR_FRAME_LEFT, inner_b - y);
+		skin_draw_pixmap(cr, SKIN_PLEDIT, 32, 42, inner_r, y,
+				 CVR_FRAME_RIGHT, inner_b - y);
+	}
+	skin_draw_pixmap(cr, SKIN_PLEDIT, 0, 73, 0, inner_b, CVR_FRAME_LEFT,
+			 CVR_FRAME_BOTTOM);
+	for (x = CVR_FRAME_LEFT; x + 25 <= inner_r; x += 25)
+		skin_draw_pixmap(cr, SKIN_PLEDIT, 179, 1, x, inner_b, 25,
+				 CVR_FRAME_BOTTOM);
+	if (x < inner_r)
+		skin_draw_pixmap(cr, SKIN_PLEDIT, 179, 1, x, inner_b,
+				 inner_r - x, CVR_FRAME_BOTTOM);
+	skin_draw_pixmap(cr, SKIN_PLEDIT, 257, 72, inner_r, height - 38,
+			 CVR_FRAME_RIGHT, 38);
 }
 
 static void paint_cover(CvrState *st, cairo_t *cr, const CvrLayout *l,
@@ -306,6 +335,8 @@ static void paint_buttons(CvrState *st, cairo_t *cr, const CvrLayout *l,
 	static const gchar *glyphs[5] = { "|<", ">", "||", "[]", ">|" };
 	gint i;
 
+	if (!l->buttons_h)
+		return;
 	for (i = 0; i < 5; i++)
 	{
 		if (skinned && skin)
@@ -335,8 +366,8 @@ static void paint_index(CvrState *st, cairo_t *cr, const CvrLayout *l,
 	if (!l->index_h)
 		return;
 	gdk_cairo_set_source_rgba(cr, panel);
-	cairo_rectangle(cr, 0, l->index_y, l->cover_w + l->lyrics_w,
-			l->index_h);
+	cairo_rectangle(cr, l->cover_x, l->index_y,
+			l->cover_w + l->lyrics_w, l->index_h);
 	cairo_fill(cr);
 	for (i = 0; i < l->index_count; i++)
 	{
@@ -377,14 +408,21 @@ void cvr_draw_paint(CvrState *st, cairo_t *cr, gint width, gint height)
 
 	cvr_layout_compute(st, width, height, &l);
 	cvr_draw_theme(st, &skinned, &bg, &panel, &fg, &hi);
-	paint_background(st, cr, width, height, skinned);
+	if (skinned)
+		paint_frame(cr, width, height);
+	else
+		paint_background(cr, &bg);
 	title = cvr_window_title_text(st);
 	if (l.title_h)
 	{
 		gdk_cairo_set_source_rgba(cr, &panel);
-		cairo_rectangle(cr, 0, 0, width, l.title_h);
+		cairo_rectangle(cr, l.frame_left, l.frame_top,
+				width - l.frame_left - l.frame_right,
+				l.title_h);
 		cairo_fill(cr);
-		draw_text(cr, st->cfg.font, title, 6, 2, width - 30, &fg);
+		draw_text(cr, st->cfg.font, title, l.frame_left + 6,
+			  l.frame_top + 2,
+			  width - l.frame_left - l.frame_right - 30, &fg);
 		if (st->cfg.lyrics_enabled)
 		{
 			GdkPixbuf *icon = NULL;

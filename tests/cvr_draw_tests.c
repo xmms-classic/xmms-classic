@@ -1,0 +1,229 @@
+/* Headless draw seam tests for the CoverViewerXP frame chrome.
+ * Copyright (C) 2026 XMMS Classic contributors
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; either version 2 of the License, or
+ * (at your option) any later version.
+ */
+#include <glib.h>
+#include <cairo.h>
+
+#include "General/coverviewerxp/cvr_draw.h"
+#include "General/coverviewerxp/cvr_ui.h"
+#include "cvr_draw_tests.h"
+#include "cvr_stub_skin.h"
+
+/* Frame band geometry from the epic spec: pledit.bmp tile chrome. */
+#define W 300
+#define H 200
+
+static CvrState *draw_state_new(void)
+{
+	CvrState *st = g_new0(CvrState, 1);
+
+	st->cfg.show_title = FALSE;
+	st->cfg.show_buttons = FALSE;
+	st->cfg.show_index = FALSE;
+	st->cfg.skinned = TRUE;
+	return st;
+}
+
+static cairo_t *draw_surface_new(void)
+{
+	cairo_surface_t *surface = cairo_image_surface_create(
+		CAIRO_FORMAT_ARGB32, W, H);
+
+	return cairo_create(surface);
+}
+
+static void expect_draw(guint *i, SkinIndex si, gint xsrc, gint ysrc,
+			gint xdest, gint ydest, gint width, gint height)
+{
+	const CvrStubDraw *d = cvr_stub_draw((*i)++);
+
+	g_assert_cmpint(d->si, ==, si);
+	g_assert_cmpint(d->xsrc, ==, xsrc);
+	g_assert_cmpint(d->ysrc, ==, ysrc);
+	g_assert_cmpint(d->xdest, ==, xdest);
+	g_assert_cmpint(d->ydest, ==, ydest);
+	g_assert_cmpint(d->width, ==, width);
+	g_assert_cmpint(d->height, ==, height);
+}
+
+static void test_frame_bands_layout(void)
+{
+	CvrState *st = draw_state_new();
+	CvrLayout l;
+
+	cvr_stub_skin_set(TRUE);
+	cvr_layout_compute(st, W, H, &l);
+	g_assert_cmpint(l.frame_top, ==, 18);
+	g_assert_cmpint(l.frame_left, ==, 11);
+	g_assert_cmpint(l.frame_right, ==, 19);
+	g_assert_cmpint(l.frame_bottom, ==, 37);
+	g_assert_cmpint(l.cover_x, ==, 11);
+	g_assert_cmpint(l.cover_y, ==, 18);
+	g_assert_cmpint(l.cover_w, ==, W - 11 - 19);
+	g_assert_cmpint(l.body_h, ==, H - 18 - 37);
+	g_free(st);
+
+	/* Non-skinned layout stays as before: no bands, origin at 0,0. */
+	st = draw_state_new();
+	st->cfg.skinned = FALSE;
+	cvr_layout_compute(st, W, H, &l);
+	g_assert_cmpint(l.frame_top, ==, 0);
+	g_assert_cmpint(l.frame_left, ==, 0);
+	g_assert_cmpint(l.frame_right, ==, 0);
+	g_assert_cmpint(l.frame_bottom, ==, 0);
+	g_assert_cmpint(l.cover_x, ==, 0);
+	g_assert_cmpint(l.cover_y, ==, 0);
+	g_assert_cmpint(l.cover_w, ==, W);
+	st->cfg.show_buttons = TRUE;
+	cvr_layout_compute(st, W, H, &l);
+	g_assert_cmpint(l.buttons[0].x, ==, 6);
+	g_assert_cmpint(l.buttons[0].y, ==, l.body_y + l.body_h + 3);
+	g_free(st);
+
+	/* Skin absent means non-skinned layout even when configured. */
+	st = draw_state_new();
+	cvr_stub_skin_set(FALSE);
+	cvr_layout_compute(st, W, H, &l);
+	g_assert_cmpint(l.frame_left, ==, 0);
+	g_assert_cmpint(l.cover_x, ==, 0);
+	g_free(st);
+	cvr_stub_skin_set(TRUE);
+}
+
+static void test_frame_tile_sequence(void)
+{
+	CvrState *st = draw_state_new();
+	cairo_t *cr = draw_surface_new();
+	CvrLayout l;
+	guint i = 0;
+	gint x, y;
+	const gint inner_r = W - 19;
+	const gint inner_b = H - 37;
+
+	st->cfg.skinned = TRUE;
+	cvr_layout_compute(st, W, H, &l);
+	cvr_draw_paint(st, cr, W, H);
+
+	expect_draw(&i, SKIN_PLEDIT, 0, 0, 0, 0, 25, 18);
+	/* Top fill (127,0) tiled across between the corner tiles. */
+	for (x = 25; x + 25 <= inner_r; x += 25)
+		expect_draw(&i, SKIN_PLEDIT, 127, 0, x, 0, 25, 18);
+	if (x < inner_r)
+		expect_draw(&i, SKIN_PLEDIT, 127, 0, x, 0, inner_r - x, 18);
+	expect_draw(&i, SKIN_PLEDIT, 153, 0, W - 25, 0, 25, 18);
+	/* Left and right edge tiles tiled down over the full band. */
+	for (y = 18; y + 29 <= inner_b; y += 29)
+	{
+		expect_draw(&i, SKIN_PLEDIT, 0, 42, 0, y, 11, 29);
+		expect_draw(&i, SKIN_PLEDIT, 32, 42, inner_r, y, 19, 29);
+	}
+	if (y < inner_b)
+	{
+		expect_draw(&i, SKIN_PLEDIT, 0, 42, 0, y, 11, inner_b - y);
+		expect_draw(&i, SKIN_PLEDIT, 32, 42, inner_r, y, 19,
+			    inner_b - y);
+	}
+	expect_draw(&i, SKIN_PLEDIT, 0, 73, 0, inner_b, 11, 37);
+	/* Bottom fill (179,1) tiled across between the corner tiles. */
+	for (x = 11; x + 25 <= inner_r; x += 25)
+		expect_draw(&i, SKIN_PLEDIT, 179, 1, x, inner_b, 25, 37);
+	if (x < inner_r)
+		expect_draw(&i, SKIN_PLEDIT, 179, 1, x, inner_b,
+			    inner_r - x, 37);
+	/* Bottom-right grip corner tile, painted last. */
+	expect_draw(&i, SKIN_PLEDIT, 257, 72, W - 19, H - 38, 19, 38);
+
+	g_assert_cmpuint(cvr_stub_draw_count(), ==, i);
+
+	cairo_destroy(cr);
+	g_free(st);
+}
+
+static void test_frame_theme_skinned(void)
+{
+	CvrState *st = draw_state_new();
+	GdkRGBA bg, panel, fg, hi;
+	gboolean skinned;
+
+	cvr_stub_skin_set(TRUE);
+	cvr_draw_theme(st, &skinned, &bg, &panel, &fg, &hi);
+	g_assert_true(skinned);
+	/* Skinned interior is opaque black: no overlay, no alpha hack. */
+	g_assert_cmpfloat(bg.red, ==, 0.0);
+	g_assert_cmpfloat(bg.green, ==, 0.0);
+	g_assert_cmpfloat(bg.blue, ==, 0.0);
+	g_assert_cmpfloat(bg.alpha, ==, 1.0);
+	g_assert_cmpfloat(panel.alpha, ==, 1.0);
+	g_assert_cmpfloat(fg.alpha, ==, 1.0);
+	g_assert_cmpfloat(hi.alpha, ==, 1.0);
+	/* Text colors come from the pledit skin colors. */
+	g_assert_true(cvr_stub_color_queries(SKIN_PLEDIT_NORMAL) > 0);
+	g_assert_true(cvr_stub_color_queries(SKIN_PLEDIT_CURRENT) > 0);
+	g_free(st);
+}
+
+static void test_frame_theme_and_hits_nonskinned(void)
+{
+	CvrState *st = draw_state_new();
+	GdkRGBA bg, panel, fg, hi;
+	gboolean skinned;
+	CvrLayout l;
+	CvrHit hit;
+
+	st->cfg.skinned = FALSE;
+	st->cfg.show_buttons = TRUE;
+	cvr_draw_theme(st, &skinned, &bg, &bg, &fg, &hi);
+	g_assert_false(skinned);
+	g_assert_cmpfloat(bg.red, >, 0.0);
+	g_assert_cmpfloat(bg.alpha, ==, 1.0);
+
+	cvr_layout_compute(st, W, H, &l);
+	hit = cvr_draw_hit(st, l.buttons[0].x + 5, l.buttons[0].y + 5, W, H);
+	g_assert_cmpint(hit.kind, ==, CVR_HIT_PREV);
+	hit = cvr_draw_hit(st, l.buttons[4].x + 5, l.buttons[4].y + 5, W, H);
+	g_assert_cmpint(hit.kind, ==, CVR_HIT_NEXT);
+	hit = cvr_draw_hit(st, W - 1, H - 1, W, H);
+	g_assert_cmpint(hit.kind, ==, CVR_HIT_NONE);
+	g_free(st);
+}
+
+static void test_frame_hits_skinned_inset(void)
+{
+	CvrState *st = draw_state_new();
+	CvrLayout l;
+	CvrHit hit;
+
+	st->cfg.skinned = TRUE;
+	st->cfg.show_buttons = TRUE;
+	cvr_stub_skin_set(TRUE);
+	cvr_layout_compute(st, W, H, &l);
+	g_assert_cmpint(l.buttons[0].x, ==, 11 + 6);
+	hit = cvr_draw_hit(st, l.buttons[0].x + 5, l.buttons[0].y + 5, W, H);
+	g_assert_cmpint(hit.kind, ==, CVR_HIT_PREV);
+	/* Frame bands are not content hit zones. */
+	hit = cvr_draw_hit(st, 5, 5, W, H);
+	g_assert_cmpint(hit.kind, ==, CVR_HIT_NONE);
+	hit = cvr_draw_hit(st, W - 5, H - 5, W, H);
+	g_assert_cmpint(hit.kind, ==, CVR_HIT_NONE);
+	g_free(st);
+}
+
+
+void cvr_add_draw_tests(void)
+{
+	g_test_add_func("/coverviewerxp/frame-bands-layout",
+			test_frame_bands_layout);
+	g_test_add_func("/coverviewerxp/frame-tile-sequence",
+			test_frame_tile_sequence);
+	g_test_add_func("/coverviewerxp/frame-theme-skinned",
+			test_frame_theme_skinned);
+	g_test_add_func("/coverviewerxp/frame-theme-hits-nonskinned",
+			test_frame_theme_and_hits_nonskinned);
+	g_test_add_func("/coverviewerxp/frame-hits-skinned-inset",
+			test_frame_hits_skinned_inset);
+}
