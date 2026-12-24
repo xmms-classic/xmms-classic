@@ -408,6 +408,8 @@ CvrHit cvr_draw_hit(CvrState *st, gdouble x, gdouble y, gint width,
 		CvrHit frame = cvr_frame_hit((gint) x, (gint) y, width, height,
 					     st->cfg.skinned && skin != NULL);
 
+		if (frame.kind == CVR_HIT_MAXIMIZE && st->frame_size.maximized)
+			frame.kind = CVR_HIT_RESTORE;
 		if (frame.kind != CVR_HIT_NONE)
 			return frame;
 	}

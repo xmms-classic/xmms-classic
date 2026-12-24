@@ -20,9 +20,13 @@
 #include "cvr_ui.h"
 #include "cvr_paths.h"
 
+#include "xmms/general.h"
 #include "xmms/plugin.h"
 
+extern void save_config(void);
+
 static CvrState *state = NULL;
+static guint disable_tag;
 
 static void cvr_init(void);
 static void cvr_about(void);
@@ -59,8 +63,30 @@ static void cvr_init(void)
 	cvr_window_reload_cover(state);
 }
 
+static gboolean disable_cb(gpointer data)
+{
+	gint index = g_list_index(get_general_list(), &cvr);
+
+	(void) data;
+	disable_tag = 0;
+	if (index >= 0)
+	{
+		enable_general_plugin(index, FALSE);
+		save_config();
+	}
+	return G_SOURCE_REMOVE;
+}
+
+void cvr_request_disable(void)
+{
+	/* Cleanup frees the window and its event data. Let GTK finish dispatch. */
+	if (state && !disable_tag)
+		disable_tag = g_idle_add(disable_cb, NULL);
+}
+
 static void cvr_cleanup(void)
 {
+	g_clear_handle_id(&disable_tag, g_source_remove);
 	if (!state)
 		return;
 	cvr_window_destroy(state);
