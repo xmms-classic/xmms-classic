@@ -20,10 +20,8 @@
 
 #include "xmms/skin.h"
 
-gboolean cvr_thumb_visible(const CvrState *st, const CvrLayout *l,
-			   gboolean skinned)
+gboolean cvr_thumb_visible(const CvrLayout *l, gboolean skinned)
 {
-	(void) st;
 	return skinned && l->lyrics_w > 0 && l->index_h == 0;
 }
 
@@ -51,7 +49,7 @@ void cvr_thumb_paint(CvrState *st, cairo_t *cr, const CvrLayout *l,
 {
 	gint y;
 
-	if (!cvr_thumb_visible(st, l, skinned))
+	if (!cvr_thumb_visible(l, skinned))
 		return;
 	y = cvr_thumb_y(st, l, visible);
 	skin_draw_pixmap(cr, SKIN_PLEDIT, 52, 53, width - 15, y,

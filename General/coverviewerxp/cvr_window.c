@@ -114,6 +114,8 @@ static void resize_update(CvrState *st, gdouble x_root, gdouble y_root,
 {
 	gint w, h;
 
+	if (!st || !st->window)
+		return;
 	cvr_frame_resize_from(st->resize_start_w, st->resize_start_h,
 			      x_root - st->resize_start_x,
 			      y_root - st->resize_start_y, &w, &h);
@@ -326,12 +328,13 @@ static gboolean tick_cb(gpointer data)
 			redraw = TRUE;
 		}
 	}
+	if (st->area)
 	{
 		GtkAllocation allocation;
 
 		gtk_widget_get_allocation(st->area, &allocation);
-		if (st->area && allocation.width > 0 && cvr_title_advance(st,
-							      allocation.width))
+		if (allocation.width > 0 &&
+		    cvr_title_advance(st, allocation.width))
 			redraw = TRUE;
 	}
 	if (st->session >= 0)

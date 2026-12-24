@@ -21,16 +21,10 @@
 
 #include "xmms/skin.h"
 
-static gboolean rect_has(const GdkRectangle *r, gdouble x, gdouble y)
+void cvr_controls_compute(gboolean skinned, gboolean show_buttons,
+			  gint width, gint height, CvrLayout *l)
 {
-	return x >= r->x && x < r->x + r->width &&
-	       y >= r->y && y < r->y + r->height;
-}
-
-void cvr_controls_compute(gboolean skinned, gint width, gint height,
-			  CvrLayout *l)
-{
-	l->controls = skinned && l->buttons_h > 0;
+	l->controls = skinned && show_buttons;
 	if (!l->controls)
 		return;
 	l->transport = (GdkRectangle){ 11, height - 31, 114, 18 };
@@ -67,7 +61,7 @@ gboolean cvr_controls_hit(const CvrLayout *l, gdouble x, gdouble y,
 
 	if (!l->controls)
 		return FALSE;
-	if (rect_has(&l->transport, x, y))
+	if (gdk_rectangle_contains_point(&l->transport, (gint) x, (gint) y))
 	{
 		for (i = 4; i >= 0; i--)
 		{
@@ -85,7 +79,7 @@ gboolean cvr_controls_hit(const CvrLayout *l, gdouble x, gdouble y,
 	{
 		for (i = 0; i < 3; i++)
 		{
-			if (rect_has(rects[i], x, y))
+			if (gdk_rectangle_contains_point(rects[i], (gint) x, (gint) y))
 			{
 				hit->kind = zones[i];
 				return TRUE;

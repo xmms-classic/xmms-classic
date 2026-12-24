@@ -33,11 +33,6 @@
 #define CVR_INDEX_CELL 40
 #define CVR_INDEX_H 40
 
-
-/* Skinned title band scroll, per the original coview_draw_title. */
-#define CVR_TITLE_SCROLL_STEP 3
-#define CVR_TITLE_SEP " *** "
-
 void cvr_draw_theme(CvrState *st, gboolean *skinned, GdkRGBA *bg,
 		    GdkRGBA *panel, GdkRGBA *fg, GdkRGBA *hi)
 {
@@ -78,7 +73,8 @@ void cvr_layout_compute(CvrState *st, gint width, gint height,
 	l->title_h = st->cfg.show_title ?
 		     (skinned ? cvr_title_band_height(st->cfg.font) :
 				CVR_TITLE_H) : 0;
-	l->buttons_h = st->cfg.show_buttons ? CVR_BUTTON_H + 6 : 0;
+	l->buttons_h = st->cfg.show_buttons && !skinned ?
+			CVR_BUTTON_H + 6 : 0;
 	l->index_h = st->cfg.show_index && count > 1 ? CVR_INDEX_H : 0;
 	l->body_y = l->frame_top + l->title_h;
 	l->body_h = height - l->frame_top - l->frame_bottom -
@@ -119,7 +115,8 @@ void cvr_layout_compute(CvrState *st, gint width, gint height,
 		l->buttons[i].width = i == 4 ? 22 : CVR_BUTTON_W;
 		l->buttons[i].height = CVR_BUTTON_H;
 	}
-	cvr_controls_compute(skinned, width, height, l);
+	cvr_controls_compute(skinned, st->cfg.show_buttons, width, height,
+			      l);
 	if (l->index_h)
 	{
 		guint max = (guint) ((width - l->frame_left -

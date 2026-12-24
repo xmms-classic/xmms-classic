@@ -1,3 +1,22 @@
+/*
+ * CoverViewerXP plugin for XMMS Classic
+ * Copyright (C) 2026 XMMS Classic contributors
+ * Based on XMMS CoverViewerXP by Eric "Caligari" Villani (2003-2004)
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; either version 2 of the License, or
+ * (at your option) any later version.
+ *
+ * This program is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with this program; if not, write to the Free Software
+ * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
+ */
 #include "cvr_title.h"
 #include "cvr_draw.h"
 
@@ -38,16 +57,10 @@ void cvr_title_draw_text(cairo_t *cr, const gchar *font, const gchar *text,
 			 gint x, gint y, gint width, const GdkRGBA *color)
 {
 	PangoLayout *layout;
-	PangoFontDescription *desc;
 
 	if (!text || !*text)
 		return;
-	layout = pango_cairo_create_layout(cr);
-	desc = pango_font_description_from_string(font && *font ? font :
-						  "Sans 10");
-	pango_layout_set_font_description(layout, desc);
-	pango_font_description_free(desc);
-	pango_layout_set_text(layout, text, -1);
+	layout = title_layout(cr, font, text);
 	if (width > 0)
 	{
 		pango_layout_set_width(layout, width * PANGO_SCALE);
@@ -162,7 +175,7 @@ void cvr_title_paint(CvrState *st, cairo_t *cr, const CvrLayout *l,
 				const GdkRGBA *fg)
 {
 	const gint band_w = width - l->frame_left - l->frame_right;
-	const gint text_x = l->frame_left + 4;
+	const gint text_x = l->frame_left + 2;
 	const gint text_y = l->frame_top + 3;
 	cairo_t *mcr;
 	PangoLayout *layout;

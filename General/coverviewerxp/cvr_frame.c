@@ -18,12 +18,6 @@
  */
 #include "cvr_frame.h"
 
-static gboolean frame_rect_has(const GdkRectangle *r, gint x, gint y)
-{
-	return x >= r->x && x < r->x + r->width &&
-	       y >= r->y && y < r->y + r->height;
-}
-
 void cvr_frame_corner_rects(gint width, GdkRectangle *maximize,
 			    GdkRectangle *restore)
 {
@@ -46,16 +40,16 @@ CvrHit cvr_frame_hit(gint x, gint y, gint width, gint height,
 	if (!skinned)
 		return hit;
 	cvr_frame_corner_rects(width, &maximize, &restore);
-	if (frame_rect_has(&maximize, x, y))
+	if (gdk_rectangle_contains_point(&maximize, x, y))
 		hit.kind = CVR_HIT_MAXIMIZE;
-	else if (frame_rect_has(&restore, x, y))
+	else if (gdk_rectangle_contains_point(&restore, x, y))
 		hit.kind = CVR_HIT_RESTORE;
 	else
 	{
 		grip = (GdkRectangle){ width - CVR_GRIP_SIZE,
 				       height - CVR_GRIP_SIZE,
 				       CVR_GRIP_SIZE, CVR_GRIP_SIZE };
-		if (frame_rect_has(&grip, x, y))
+		if (gdk_rectangle_contains_point(&grip, x, y))
 			hit.kind = CVR_HIT_RESIZE;
 	}
 	return hit;

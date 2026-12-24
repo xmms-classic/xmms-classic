@@ -262,6 +262,23 @@ static void test_title_text_uses_theme_color(void)
 	g_free(st);
 }
 
+static void test_skinned_body_fills_frame(void)
+{
+	CvrState *st = extra_state_new(NULL);
+	CvrLayout l;
+
+	st->cfg.show_buttons = TRUE;
+	cvr_layout_compute(st, W, H, &l);
+	g_assert_cmpint(l.buttons_h, ==, 0);
+	g_assert_cmpint(l.body_y + l.body_h, ==, H - l.frame_bottom);
+	g_assert_cmpint(l.index_y, ==, l.buttons_y);
+	g_assert_true(l.controls);
+	st->cfg.skinned = FALSE;
+	cvr_layout_compute(st, W, H, &l);
+	g_assert_cmpint(l.buttons_h, >, 0);
+	g_free(st);
+}
+
 void cvr_add_extra_tests(void)
 {
 	g_test_add_func("/coverviewerxp/lyrics-thumb-geometry",
@@ -272,4 +289,6 @@ void cvr_add_extra_tests(void)
 			test_lyrics_thumb_hidden);
 	g_test_add_func("/coverviewerxp/title-text-color",
 			test_title_text_uses_theme_color);
+	g_test_add_func("/coverviewerxp/skinned-body-fills-frame",
+			test_skinned_body_fills_frame);
 }
