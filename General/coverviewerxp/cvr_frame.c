@@ -18,6 +18,8 @@
  */
 #include "cvr_frame.h"
 
+#include "xmms/skin.h"
+
 void cvr_frame_corner_rects(gint width, GdkRectangle *maximize,
 			    GdkRectangle *restore)
 {
@@ -100,4 +102,41 @@ void cvr_frame_restore(CvrFrameSize *size, gint *width, gint *height)
 	*width = w;
 	*height = h;
 	size->maximized = FALSE;
+}
+
+/* Extract at 1:1 so fractional scaling cannot sample pledit separators. */
+static void paint_tile(cairo_t *cr, gint sx, gint sy, gint tw, gint th,
+		       gint x, gint y, gint width, gint height)
+{
+	cairo_surface_t *tile = cairo_image_surface_create(
+		CAIRO_FORMAT_ARGB32, tw, th);
+	cairo_t *tc = cairo_create(tile);
+
+	skin_draw_pixmap(tc, SKIN_PLEDIT, sx, sy, 0, 0, tw, th);
+	cairo_destroy(tc);
+	cairo_set_source_surface(cr, tile, x, y);
+	cairo_surface_destroy(tile);
+	cairo_pattern_set_extend(cairo_get_source(cr), CAIRO_EXTEND_REPEAT);
+	cairo_pattern_set_filter(cairo_get_source(cr), CAIRO_FILTER_NEAREST);
+	cairo_rectangle(cr, x, y, width, height);
+	cairo_fill(cr);
+}
+
+void cvr_frame_paint(cairo_t *cr, gint width, gint height)
+{
+	const gint left = CVR_FRAME_LEFT, right = CVR_FRAME_RIGHT;
+	const gint end = width - right, bottom = height - 38;
+
+	cairo_save(cr);
+	cairo_set_antialias(cr, CAIRO_ANTIALIAS_NONE);
+	paint_tile(cr, 0, 0, 25, 20, 0, 0, 25, 20);
+	paint_tile(cr, 127, 0, 25, 20, 25, 0, width - 50, 20);
+	paint_tile(cr, 153, 0, 25, 20, width - 25, 0, 25, 20);
+	paint_tile(cr, 0, 42, left, 29, 0, 20, left, bottom - 20);
+	paint_tile(cr, 32, 42, right, 29, end, 20, right, bottom - 20);
+	/* Keep the bevel at the tile edge, clear of decorative artwork. */
+	paint_tile(cr, 0, 72, left, 38, 0, bottom, left, 38);
+	paint_tile(cr, 179, 0, 2, 38, left, bottom, end - left, 38);
+	paint_tile(cr, 257, 72, right, 38, end, bottom, right, 38);
+	cairo_restore(cr);
 }

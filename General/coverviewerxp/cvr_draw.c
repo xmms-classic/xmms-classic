@@ -148,46 +148,6 @@ static void paint_background(cairo_t *cr, const GdkRGBA *bg)
 	cairo_paint(cr);
 }
 
-static void paint_frame(cairo_t *cr, gint width, gint height)
-{
-	const gint inner_r = width - CVR_FRAME_RIGHT;
-	const gint bottom_y = height - 38;
-	gint x, y;
-
-	paint_background(cr, &(GdkRGBA){ 0.0, 0.0, 0.0, 1.0 });
-	skin_draw_pixmap(cr, SKIN_PLEDIT, 0, 0, 0, 0, 25, 20);
-	for (x = 25; x < width - 25; x += 25)
-		skin_draw_pixmap(cr, SKIN_PLEDIT, 127, 0, x, 0,
-				 MIN(25, width - 25 - x), 20);
-	skin_draw_pixmap(cr, SKIN_PLEDIT, 153, 0, width - 25, 0, 25, 20);
-	for (y = 20; y < bottom_y; y += 29)
-	{
-		skin_draw_pixmap(cr, SKIN_PLEDIT, 0, 42, 0, y,
-				 CVR_FRAME_LEFT, 29);
-		skin_draw_pixmap(cr, SKIN_PLEDIT, 32, 42, inner_r, y,
-				 CVR_FRAME_RIGHT, 29);
-	}
-	skin_draw_pixmap(cr, SKIN_PLEDIT, 0, 72, 0, bottom_y,
-			 MIN(125, width), 38);
-	if (width >= 275)
-	{
-		/* The pledit sprites of most skins carry baked-in artwork at
-		 * the filler tile offsets, so tile the list background colour
-		 * across the middle gap instead (like the playlist rows). */
-		gint mid_x = 125, mid_r = width - 150;
-
-		gdk_cairo_set_source_rgba(cr,
-					  get_skin_color(SKIN_PLEDIT_NORMALBG));
-		cairo_rectangle(cr, mid_x, bottom_y, mid_r - mid_x, 38);
-		cairo_fill(cr);
-	}
-	if (width >= 150)
-		skin_draw_pixmap(cr, SKIN_PLEDIT, 126, 72, width - 150,
-				 bottom_y, 150, 38);
-	skin_draw_pixmap(cr, SKIN_PLEDIT, 257, 72, inner_r, bottom_y,
-			 CVR_FRAME_RIGHT, 38);
-}
-
 static void paint_cover(CvrState *st, cairo_t *cr, const CvrLayout *l,
 			const GdkRGBA *panel, const GdkRGBA *fg)
 {
@@ -378,13 +338,12 @@ void cvr_draw_paint(CvrState *st, cairo_t *cr, gint width, gint height)
 
 	cvr_layout_compute(st, width, height, &l);
 	cvr_draw_theme(st, &skinned, &bg, &panel, &fg, &hi);
+	paint_background(cr, &bg);
 	if (skinned)
 	{
-		paint_frame(cr, width, height);
+		cvr_frame_paint(cr, width, height);
 		cvr_controls_paint(st, cr, width, height, &l);
 	}
-	else
-		paint_background(cr, &bg);
 	title = cvr_window_title_text(st);
 	if (l.title_h)
 	{

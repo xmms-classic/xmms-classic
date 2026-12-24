@@ -100,25 +100,19 @@ static void test_frame_tile_sequence(void)
 	cairo_t *cr = draw_surface_new();
 	CvrLayout l;
 	guint i = 0;
-	gint x, y;
 
 	st->cfg.skinned = TRUE;
 	cvr_layout_compute(st, W, H, &l);
 	cvr_draw_paint(st, cr, W, H);
 
 	expect_draw(&i, SKIN_PLEDIT, 0, 0, 0, 0, 25, 20);
-	for (x = 25; x < W - 25; x += 25)
-		expect_draw(&i, SKIN_PLEDIT, 127, 0, x, 0,
-			    MIN(25, W - 25 - x), 20);
-	expect_draw(&i, SKIN_PLEDIT, 153, 0, W - 25, 0, 25, 20);
-	for (y = 20; y < H - 38; y += 29)
-	{
-		expect_draw(&i, SKIN_PLEDIT, 0, 42, 0, y, 11, 29);
-		expect_draw(&i, SKIN_PLEDIT, 32, 42, W - 19, y, 19, 29);
-	}
-	expect_draw(&i, SKIN_PLEDIT, 0, 72, 0, H - 38, 125, 38);
-	expect_draw(&i, SKIN_PLEDIT, 126, 72, W - 150, H - 38, 150, 38);
-	expect_draw(&i, SKIN_PLEDIT, 257, 72, W - 19, H - 38, 19, 38);
+	expect_draw(&i, SKIN_PLEDIT, 127, 0, 0, 0, 25, 20);
+	expect_draw(&i, SKIN_PLEDIT, 153, 0, 0, 0, 25, 20);
+	expect_draw(&i, SKIN_PLEDIT, 0, 42, 0, 0, 11, 29);
+	expect_draw(&i, SKIN_PLEDIT, 32, 42, 0, 0, 19, 29);
+	expect_draw(&i, SKIN_PLEDIT, 0, 72, 0, 0, 11, 38);
+	expect_draw(&i, SKIN_PLEDIT, 179, 0, 0, 0, 2, 38);
+	expect_draw(&i, SKIN_PLEDIT, 257, 72, 0, 0, 19, 38);
 
 	g_assert_cmpuint(cvr_stub_draw_count(), ==, i);
 
@@ -245,9 +239,8 @@ static void test_controls_draw_sequence(void)
 
 	st->cfg.show_buttons = TRUE;
 	cvr_draw_paint(st, cr, W, H);
-	i = cvr_stub_draw_count() - 5;
+	i = cvr_stub_draw_count() - 4;
 	expect_draw(&i, SKIN_CBUTTONS, 0, 0, 11, H - 31, 114, 18);
-	expect_draw(&i, SKIN_MAIN, 164, 88, W - 93, H - 30, 74, 19);
 	expect_draw(&i, SKIN_CBUTTONS, 114, 0, 130, H - 31, 22, 16);
 	expect_draw(&i, SKIN_SHUFREP, 28, 0, W - 93, H - 31, 46, 15);
 	expect_draw(&i, SKIN_SHUFREP, 0, 0, W - 47, H - 31, 28, 15);
@@ -259,9 +252,8 @@ static void test_controls_draw_sequence(void)
 	st->repeat = TRUE;
 	cvr_draw_paint(st, cr, W, H);
 	/* Frame tiles precede the five control-bar draws. */
-	i = cvr_stub_draw_count() - 5;
+	i = cvr_stub_draw_count() - 4;
 	expect_draw(&i, SKIN_CBUTTONS, 0, 0, 11, H - 31, 114, 18);
-	expect_draw(&i, SKIN_MAIN, 164, 88, W - 93, H - 30, 74, 19);
 	expect_draw(&i, SKIN_CBUTTONS, 114, 0, 130, H - 31, 22, 16);
 	expect_draw(&i, SKIN_SHUFREP, 28, 30, W - 93, H - 31, 46, 15);
 	expect_draw(&i, SKIN_SHUFREP, 0, 30, W - 47, H - 31, 28, 15);

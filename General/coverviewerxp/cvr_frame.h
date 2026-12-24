@@ -33,6 +33,7 @@ CvrHit cvr_frame_hit(gint x, gint y, gint width, gint height,
 		     gboolean skinned);
 gboolean cvr_frame_drag_zone(gint y, const CvrLayout *layout);
 void cvr_frame_clamp_size(gint *width, gint *height);
+void cvr_frame_paint(cairo_t *cr, gint width, gint height);
 void cvr_frame_resize_from(gint start_width, gint start_height, gdouble dx,
 			   gdouble dy, gint *width, gint *height);
 void cvr_frame_maximize(CvrFrameSize *size, gint width, gint height);

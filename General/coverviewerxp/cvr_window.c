@@ -422,6 +422,7 @@ void cvr_window_create(CvrState *st)
 	}
 	st->window = gtk_window_new();
 	st->area = gtk_drawing_area_new();
+	gtk_widget_set_size_request(st->area, CVR_MIN_WIDTH, CVR_MIN_HEIGHT);
 	gtk_window_set_title(GTK_WINDOW(st->window), "CoverViewerXP");
 	gtk_window_set_decorated(GTK_WINDOW(st->window), FALSE);
 	gtk_window_set_default_size(GTK_WINDOW(st->window),
