@@ -18,6 +18,8 @@
  * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
 #include "cvr_ui.h"
+#include "cvr_draw.h"
+#include "cvr_title.h"
 #include "cvr_paths.h"
 
 #include <string.h>
@@ -113,10 +115,11 @@ void cvr_window_save_config(CvrState *st)
 		return;
 	if (st->window && gtk_widget_get_mapped(st->window))
 	{
-		gint width = gtk_widget_get_width(st->window);
-		gint height = gtk_widget_get_height(st->window);
+		gint width = -1, height = -1;
 		gint x, y;
 
+		gtk_window_get_default_size(GTK_WINDOW(st->window), &width,
+					    &height);
 		if (width > 0)
 			st->cfg.window_width = width;
 		if (height > 0)
@@ -194,6 +197,7 @@ void cvr_window_update_track(CvrState *st, const gchar *file,
 				     st->cfg.cover_keywords);
 	st->cover_index = 0;
 	st->slide_elapsed_ms = 0;
+	cvr_title_reset(st);
 	cvr_window_reload_cover(st);
 	cvr_window_reload_lyrics(st);
 }
@@ -329,4 +333,22 @@ void cvr_transport_show_xmms(CvrState *st, gboolean show)
 {
 	if (st->session >= 0)
 		xmms_remote_main_win_toggle(st->session, show);
+}
+
+void cvr_transport_eject(CvrState *st)
+{
+	if (st->session >= 0)
+		xmms_remote_eject(st->session);
+}
+
+void cvr_transport_toggle_shuffle(CvrState *st)
+{
+	if (st->session >= 0)
+		xmms_remote_toggle_shuffle(st->session);
+}
+
+void cvr_transport_toggle_repeat(CvrState *st)
+{
+	if (st->session >= 0)
+		xmms_remote_toggle_repeat(st->session);
 }
