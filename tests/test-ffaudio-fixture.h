@@ -4,9 +4,6 @@
 #include "audio-fixture.h"
 #include "input-harness.h"
 
-/* FFmpeg's Vorbis decoder drops the final block before the last
- * granule, so a one-second fixture decodes up to 256 samples short; the
- * slack bound accommodates it. */
 #define FFAUDIO_VORBIS_FRAME_SLACK 1024
 
 typedef struct
@@ -49,9 +46,7 @@ void ffaudio_register_flac_tests(void);
 void ffaudio_register_mp3_tests(void);
 void ffaudio_register_vorbis_tests(void);
 void ffaudio_register_replaygain_tests(void);
-/* ReplayGain preferences live in the legacy "vorbis" config section.
- * The config path is resolved once per process, so call
- * ffaudio_vorbis_config_dir() once before any plugin loads. */
+/* Call before any plugin loads; the config path is resolved once. */
 const char *ffaudio_vorbis_config_dir(void);
 void ffaudio_rg_write(gboolean use_replaygain, int replaygain_mode,
 		      gboolean use_anticlip, gboolean use_booster);
