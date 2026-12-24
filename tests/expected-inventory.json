@@ -1635,6 +1635,19 @@
         }
       ]
     },
+    "test-prefs-general-reload": {
+      "suites": [
+        "plugins",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        }
+      ]
+    },
     "test-prefplugin-poll": {
       "suites": [
         "ui"

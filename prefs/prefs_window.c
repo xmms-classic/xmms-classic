@@ -17,6 +17,9 @@ struct PrefsWindow
 	GtkWidget *stack;
 	GtkWidget *sidebar;
 	GtkWidget *ok;
+	PrefPluginPage *input_page;
+	PrefPluginPage *effect_page;
+	PrefPluginPage *general_page;
 	PrefPluginPage *output_page;
 	PrefsVisPage *vis_page;
 	PrefsOptions *options;
@@ -55,12 +58,26 @@ static void prefs_window_ok_clicked(GtkWidget *widget, gpointer data)
 	gtk_window_destroy(GTK_WINDOW(window->window));
 }
 
+static void sync_page_polling(PrefsWindow *window, PrefPluginPage *page)
+{
+	GtkWidget *visible = gtk_stack_get_visible_child(GTK_STACK(window->stack));
+	GtkWidget *widget = prefplugin_page_widget(page);
+
+	prefplugin_page_set_visible(page,
+				    visible == widget ||
+				    visible == gtk_widget_get_parent(widget));
+}
+
 static void sync_polling(PrefsWindow *window)
 {
 	gboolean visible = gtk_stack_get_visible_child(
 		GTK_STACK(window->stack)) ==
 		prefs_vis_page_widget(window->vis_page);
 
+	sync_page_polling(window, window->input_page);
+	sync_page_polling(window, window->output_page);
+	sync_page_polling(window, window->effect_page);
+	sync_page_polling(window, window->general_page);
 	prefs_vis_page_set_visible(window->vis_page, visible);
 }
 
@@ -201,7 +218,6 @@ PrefsWindow *prefs_window_new(PrefsClient *client)
 	PrefsWindow *window = g_new0(PrefsWindow, 1);
 	GtkWidget *vbox, *content, *actions, *left, *right;
 	GtkWidget *audio_vbox;
-	PrefPluginPage *page;
 	GtkEventController *keys;
 
 	window->window = gtk_window_new();
@@ -236,8 +252,8 @@ PrefsWindow *prefs_window_new(PrefsClient *client)
 
 	audio_vbox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
 	gtk_widget_set_vexpand(audio_vbox, TRUE);
-	page = prefplugin_page_new(prefs_plugin_ops(PREF_PLUGIN_INPUT));
-	xmms_box_pack_start(GTK_BOX(audio_vbox), prefplugin_page_widget(page),
+	window->input_page = prefplugin_page_new(prefs_plugin_ops(PREF_PLUGIN_INPUT));
+	xmms_box_pack_start(GTK_BOX(audio_vbox), prefplugin_page_widget(window->input_page),
 			    TRUE, 0);
 	window->output_page =
 		prefplugin_page_new(prefs_plugin_ops(PREF_PLUGIN_OUTPUT));
@@ -246,12 +262,12 @@ PrefsWindow *prefs_window_new(PrefsClient *client)
 			    FALSE, 0);
 	add_page(window, audio_vbox, "audio", _("Audio I/O"), _("Plugins"));
 
-	page = prefplugin_page_new(prefs_plugin_ops(PREF_PLUGIN_EFFECT));
-	add_page(window, prefplugin_page_widget(page), "effects",
-		 _("Effects Plugins"), NULL);
+	window->effect_page = prefplugin_page_new(prefs_plugin_ops(PREF_PLUGIN_EFFECT));
+	add_page(window, prefplugin_page_widget(window->effect_page),
+		 "effects", _("Effects Plugins"), NULL);
 
-	page = prefplugin_page_new(prefs_plugin_ops(PREF_PLUGIN_GENERAL));
-	add_page(window, prefplugin_page_widget(page), "general",
+	window->general_page = prefplugin_page_new(prefs_plugin_ops(PREF_PLUGIN_GENERAL));
+	add_page(window, prefplugin_page_widget(window->general_page), "general",
 		 _("General Plugins"), NULL);
 
 	window->vis_page = prefs_vis_page_new(

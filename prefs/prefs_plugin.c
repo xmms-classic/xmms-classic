@@ -193,6 +193,21 @@ static void vis_client_reload(void)
 	prefs_plugin_refresh(PREF_PLUGIN_VIS_CLIENT);
 }
 
+static void input_reload(void)
+{
+	prefs_plugin_refresh(PREF_PLUGIN_INPUT);
+}
+
+static void general_reload(void)
+{
+	prefs_plugin_refresh(PREF_PLUGIN_GENERAL);
+}
+
+static void effect_reload(void)
+{
+	prefs_plugin_refresh(PREF_PLUGIN_EFFECT);
+}
+
 static gboolean input_enabled(gint index)
 {
 	return plugin_enabled(index, PREF_PLUGIN_INPUT);
@@ -346,6 +361,7 @@ static const PrefPluginOps input_ops = {
 	.marker = PREF_MARK_DISABLED,
 	.has_enable = TRUE,
 	.list = input_list,
+	.reload = input_reload,
 	.description = plugin_description,
 	.has_configure = plugin_has_configure,
 	.has_about = plugin_has_about,
@@ -379,6 +395,7 @@ static const PrefPluginOps general_ops = {
 	.marker = PREF_MARK_ENABLED,
 	.has_enable = TRUE,
 	.list = general_list,
+	.reload = general_reload,
 	.description = plugin_description,
 	.has_configure = plugin_has_configure,
 	.has_about = plugin_has_about,
@@ -434,6 +451,7 @@ static const PrefPluginOps effect_ops = {
 	.marker = PREF_MARK_ENABLED,
 	.has_enable = TRUE,
 	.list = effect_list,
+	.reload = effect_reload,
 	.description = plugin_description,
 	.has_configure = plugin_has_configure,
 	.has_about = plugin_has_about,

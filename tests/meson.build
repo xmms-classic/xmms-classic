@@ -940,6 +940,36 @@ test(
 )
 
 exe = executable(
+  'test-prefs-general-reload',
+  files(
+    'test-prefs-general-reload.c',
+    '../prefs/prefs_plugin.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args,
+  link_with: [prefplugin_object],
+  install: false,
+)
+test(
+  'test-prefs-general-reload',
+  test_runner,
+  args: [
+    '--xvfb',
+    '--',
+    tests_build_dir / 'test-prefs-general-reload',
+  ],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: [
+    'ui',
+    'plugins',
+  ],
+  depends: [exe],
+  timeout: test_timeout,
+)
+
+exe = executable(
   'test-prefplugin-poll',
   files('test-prefplugin-poll.c'),
   include_directories: test_include_dirs,
