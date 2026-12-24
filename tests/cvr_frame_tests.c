@@ -156,13 +156,13 @@ static void test_grip_minimum_size(void)
 {
 	gint width, height;
 
-	cvr_frame_resize_from(300, 280, -100, -100, &width, &height);
+	cvr_frame_resize_from(300, 280, -100, -100, FALSE, &width, &height);
 	g_assert_cmpint(width, ==, 250);
 	g_assert_cmpint(height, ==, 230);
-	cvr_frame_resize_from(300, 280, 50, 40, &width, &height);
+	cvr_frame_resize_from(300, 280, 50, 40, FALSE, &width, &height);
 	g_assert_cmpint(width, ==, 350);
 	g_assert_cmpint(height, ==, 320);
-	cvr_frame_resize_from(250, 230, -1, -1, &width, &height);
+	cvr_frame_resize_from(250, 230, -1, -1, FALSE, &width, &height);
 	g_assert_cmpint(width, ==, 250);
 	g_assert_cmpint(height, ==, 230);
 }
@@ -252,10 +252,10 @@ static void test_skin_scale_geometry_and_hits(void)
 
 	/* A 90 logical px grip drag at skin scale 3 is a 30 skin-unit delta. */
 	cvr_skin_point_from_widget(90, 60, 3.0, &dx, &dy);
-	cvr_frame_resize_from(300, 230, dx, dy, &sw, &sh);
+	cvr_frame_resize_from(300, 230, dx, dy, FALSE, &sw, &sh);
 	g_assert_cmpint(sw, ==, 330);
 	g_assert_cmpint(sh, ==, 250);
-	cvr_frame_resize_from(sw, sh, -500 / 3.0, -300 / 3.0, &sw, &sh);
+	cvr_frame_resize_from(sw, sh, -500 / 3.0, -300 / 3.0, FALSE, &sw, &sh);
 	g_assert_cmpint(sw, ==, CVR_MIN_WIDTH);
 	g_assert_cmpint(sh, ==, CVR_MIN_HEIGHT);
 	g_free(st);
@@ -381,8 +381,37 @@ static void test_scaled_paint_matches_1x(void)
 	g_free(st);
 }
 
+static void test_stepped_resize(void)
+{
+	gint w, h;
+
+	cvr_frame_resize_from(250, 230, 24, 28, TRUE, &w, &h);
+	g_assert_cmpint(w, ==, 250);
+	g_assert_cmpint(h, ==, 230);
+	cvr_frame_resize_from(250, 230, 25, 29, TRUE, &w, &h);
+	g_assert_cmpint(w, ==, 275);
+	g_assert_cmpint(h, ==, 259);
+	cvr_frame_resize_from(250, 230, 110, 90, TRUE, &w, &h);
+	g_assert_cmpint(w, ==, 350);
+	g_assert_cmpint(h, ==, 317);
+	cvr_frame_resize_from(300, 259, -24, -28, TRUE, &w, &h);
+	g_assert_cmpint(w, ==, 275);
+	g_assert_cmpint(h, ==, 230);
+	cvr_frame_resize_from(300, 259, -26, -30, TRUE, &w, &h);
+	g_assert_cmpint(w, ==, 250);
+	g_assert_cmpint(h, ==, 230);
+	cvr_frame_resize_from(275, 230, -60, -60, TRUE, &w, &h);
+	g_assert_cmpint(w, ==, CVR_MIN_WIDTH);
+	g_assert_cmpint(h, ==, CVR_MIN_HEIGHT);
+	/* Unstepped path stays continuous for non-skinned windows. */
+	cvr_frame_resize_from(275, 230, 24, 28, FALSE, &w, &h);
+	g_assert_cmpint(w, ==, 299);
+	g_assert_cmpint(h, ==, 258);
+}
+
 void cvr_add_frame_tests(void)
 {
+	g_test_add_func("/coverviewerxp/stepped-resize", test_stepped_resize);
 	g_test_add_func("/coverviewerxp/skin-scale-paint-1x-parity",
 			test_scaled_paint_matches_1x);
 	g_test_add_func("/coverviewerxp/skin-scale-geometry-hits",

@@ -70,12 +70,27 @@ void cvr_frame_clamp_size(gint *width, gint *height)
 		*height = CVR_MIN_HEIGHT;
 }
 
+static gint snap_step(gint value, gint base, gint step)
+{
+	gint offset = value - base;
+	gint units = offset >= 0 ? offset / step :
+		-((-offset + step - 1) / step);
+
+	return base + units * step;
+}
+
 void cvr_frame_resize_from(gint start_width, gint start_height, gdouble dx,
-			   gdouble dy, gint *width, gint *height)
+			   gdouble dy, gboolean stepped, gint *width,
+			   gint *height)
 {
 	gint w = start_width + (gint) dx;
 	gint h = start_height + (gint) dy;
 
+	if (stepped)
+	{
+		w = snap_step(w, CVR_MIN_WIDTH, CVR_WIDTH_STEP);
+		h = snap_step(h, CVR_MIN_HEIGHT, CVR_HEIGHT_STEP);
+	}
 	cvr_frame_clamp_size(&w, &h);
 	*width = w;
 	*height = h;
