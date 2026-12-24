@@ -3,8 +3,23 @@
 
 #include "../ffmpeg/probe.h"
 
+#define FFAUDIO_WAV_PROBE_LIMIT (256 * 1024)
 #define FFAUDIO_FLAC_PROBE_LIMIT (4 * 1024 * 1024)
 
+typedef struct
+{
+	const char *demuxer;
+	const guint8 *header;
+	const guint8 *header_mask;
+	gsize header_size;
+	gint64 probe_limit;
+	gboolean bounded;
+} FfAudioContainerPolicy;
+
+extern const FfAudioContainerPolicy ffaudio_containers[];
+extern const guint ffaudio_container_count;
+extern const FfFormatPolicy ffaudio_formats[];
+extern const guint ffaudio_format_count;
 extern const FfPolicy ffaudio_policy;
 
 #endif

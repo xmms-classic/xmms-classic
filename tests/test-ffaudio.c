@@ -111,12 +111,15 @@ static void check_format(const FfAudioFixtureFormat *format)
 		audio_fixture_context_new("ffaudio-format");
 	GError *error = NULL;
 
-	audio_fixture_begin_case(ctx, format->codec);
+	g_autofree gchar *case_name = g_strdup_printf("%s-%s",
+						 format->demuxer, format->codec);
+	audio_fixture_begin_case(ctx, case_name);
 	const guint frames = 12000;
 	AudioFixturePcm spec = audio_fixture_tone_clip(48000, frames, 2, 440.0);
 	g_autofree gchar *options = g_strdup_printf("-ac 2 %s", format->options);
+	g_autofree gchar *name = g_strdup_printf("format.%s", format->extension);
 	g_autofree gchar *path = audio_fixture_encode_custom(
-		ctx, &spec, "format.wav", format->codec, options,
+		ctx, &spec, name, format->codec, options,
 		ffaudio_fixture_tags, &error);
 	g_assert_no_error(error);
 	g_assert_nonnull(path);
@@ -152,7 +155,7 @@ static void test_formats(void)
 	{
 		const FfAudioFixtureFormat *format = &ffaudio_fixture_formats[i];
 
-		if (!g_strcmp0(format->extension, "wav"))
+		if (!g_strcmp0(format->demuxer, "wav"))
 			check_format(format);
 	}
 }
@@ -422,5 +425,6 @@ int main(int argc, char **argv)
 	g_test_add_func("/ffaudio/reject", test_reject);
 	ffaudio_register_edit_tests();
 	ffaudio_register_flac_tests();
+	ffaudio_register_policy_tests();
 	return g_test_run();
 }

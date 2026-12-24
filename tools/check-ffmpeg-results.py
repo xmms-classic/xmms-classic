@@ -2,8 +2,10 @@
 """Verify FFmpeg-enabled and FFmpeg-minimal CI test results.
 
 Enabled builds must execute every named FFmpeg test and required TAP case
-without any test or case skip. Minimal builds must report the documented
-optional skips and still pass the required ABI and linkage checks.
+without any test or case skip. Duplicate TAP identities fail, and inventory
+entries with exact_cases also reject unlisted executed cases. Minimal builds
+must report the documented optional skips and still pass the required ABI and
+linkage checks.
 """
 import argparse
 import json
@@ -64,7 +66,7 @@ def load_baseline(path):
     return tests
 
 
-def parse_tap(entry):
+def parse_tap(entry, duplicates=None):
     cases = {}
     failures = []
     text = entry.get("stdout") or ""
@@ -73,6 +75,8 @@ def parse_tap(entry):
         if not match:
             continue
         status, case, directive, reason = match.groups()
+        if case in cases and duplicates is not None:
+            duplicates.append(case)
         if status == "not ok":
             failures.append(case)
         if directive == "SKIP":
@@ -93,18 +97,25 @@ def check_ok(name, entry, baseline_tests, errors):
     if status != "OK":
         errors.append(f"{name}: result is {status!r}, expected OK")
         return
-    cases, failures = parse_tap(entry)
+    duplicates = []
+    cases, failures = parse_tap(entry, duplicates)
+    for case in duplicates:
+        errors.append(f"{name}: duplicate TAP case {case}")
     for case in failures:
         errors.append(f"{name}: failed TAP case {case}")
     for case, (case_status, reason) in cases.items():
         if case_status == "skip":
             errors.append(f"{name}: unexpected skipped TAP case {case}: {reason}")
-    expected = baseline_tests.get(name, {}).get("required_cases", [])
+    baseline = baseline_tests.get(name, {})
+    expected = baseline.get("required_cases", [])
     for case in expected:
         if case not in cases:
             errors.append(f"{name}: missing required TAP case {case}")
         elif cases[case][0] == "skip":
             errors.append(f"{name}: required TAP case skipped {case}")
+    if baseline.get("exact_cases"):
+        for case in sorted(set(cases) - set(expected)):
+            errors.append(f"{name}: unlisted executed TAP case {case}")
 
 
 def check_skip(name, entry, baseline_tests, feature_root, errors):

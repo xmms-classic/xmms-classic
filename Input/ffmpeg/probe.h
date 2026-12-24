@@ -6,7 +6,16 @@
 
 typedef struct
 {
+	const char *demuxer;
+	enum AVCodecID codec;
+	int max_channels;
+} FfFormatPolicy;
+
+typedef struct
+{
 	const char *demuxers;
+	/* A non-NULL formats pointer is a null-terminated eligibility allowlist. */
+	const FfFormatPolicy *formats;
 	const AVInputFormat *(*identify)(AVIOContext *io, gboolean *bounded,
 					 gint64 *probe_limit);
 	gboolean (*validate)(AVIOContext *io, const AVInputFormat *format);
@@ -25,6 +34,9 @@ typedef struct
 	int sample_rate, channels;
 } FfInput;
 
+const FfFormatPolicy *ff_policy_find_format(const FfPolicy *policy,
+					    const AVInputFormat *format,
+					    enum AVCodecID codec);
 gboolean ff_policy_accepts(const FfPolicy *policy, const AVInputFormat *format,
 			   enum AVCodecID codec);
 

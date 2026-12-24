@@ -2169,10 +2169,13 @@ if have_ffaudio
       'test-ffaudio-edits.c',
       'test-ffaudio-flac.c',
       'test-ffaudio-fixture.c',
+      'test-ffaudio-policy.c',
+      'test-ffaudio-policy-coverage.c',
       'input-harness.c',
+      '../Input/ffaudio/policy.c',
     ) + audio_fixture_sources,
     include_directories: test_include_dirs,
-    dependencies: common_deps + dl_deps + m_deps,
+    dependencies: common_deps + [ffmpeg_input_dep] + dl_deps + m_deps,
     link_with: libxmms,
     export_dynamic: true,
     c_args: test_common_c_args + [
@@ -2309,7 +2312,7 @@ if have_ffaudio
     args: ['--xvfb', '--', tests_build_dir / 'test-ffaudio-variations'],
     env: test_env,
     workdir: tests_build_dir,
-    suite: audio_full_suites + ['audio-corrupt', 'integration', 'ui'],
+    suite: audio_fast_suites + ['audio-corrupt', 'integration', 'ui'],
     depends: [exe, ffaudio_stage],
     timeout: test_timeout,
   )
@@ -2320,7 +2323,7 @@ else
     args: ['--skip', 'test-ffaudio-variations: SKIP (ffaudio plugin omitted)'],
     env: test_env,
     workdir: tests_build_dir,
-    suite: audio_full_suites + ['audio-corrupt', 'integration', 'ui'],
+    suite: audio_fast_suites + ['audio-corrupt', 'integration', 'ui'],
     timeout: test_timeout,
   )
 endif

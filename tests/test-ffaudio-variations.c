@@ -104,7 +104,7 @@ static gchar *write_variation(AudioFixtureContext *ctx, const char *clean_path,
 	case UNKNOWN_CHUNK:
 		name = g_strdup_printf("unknown.%s", format->extension);
 		mutation = "unknown optional container metadata";
-		if (!g_strcmp0(format->extension, "wav"))
+		if (!g_strcmp0(format->demuxer, "wav"))
 		{
 			gsize at = wav_chunk(bytes, "data");
 			guint8 chunk[12] = { 'J', 'U', 'N', 'K', 3, 0, 0, 0,
@@ -139,7 +139,7 @@ static gchar *write_variation(AudioFixtureContext *ctx, const char *clean_path,
 	case DAMAGED_TAG:
 		name = g_strdup_printf("damaged-tag.%s", format->extension);
 		mutation = "optional tag type replaced; audio untouched";
-		if (!g_strcmp0(format->extension, "wav"))
+		if (!g_strcmp0(format->demuxer, "wav"))
 		{
 			gsize at = wav_chunk(bytes, "LIST");
 
@@ -177,7 +177,7 @@ static gchar *write_variation(AudioFixtureContext *ctx, const char *clean_path,
 	case TRUNCATED:
 		name = g_strdup_printf("truncated.%s", format->extension);
 		mutation = "required audio structure truncated without header repair";
-		if (!g_strcmp0(format->extension, "wav"))
+		if (!g_strcmp0(format->demuxer, "wav"))
 		{
 			gsize at = wav_chunk(bytes, "data");
 
@@ -209,9 +209,9 @@ static gchar *write_variation(AudioFixtureContext *ctx, const char *clean_path,
 	g_assert_no_error(error);
 	g_assert_cmpuint(check_length, ==, bytes->len);
 	g_assert_cmpmem(check, check_length, bytes->data, bytes->len);
-	g_test_message("audio-fixture: recipe=\"ffaudio-variations/%s\"; tool=\"%s\"; mutation=\"%s\"; seed=0x00000029; rerun=\"%s\"",
-		       format->codec, audio_fixture_tool_version(ctx), mutation,
-		       audio_fixture_rerun_command(ctx));
+	g_test_message("audio-fixture: recipe=\"ffaudio-variations/%s/%s\"; tool=\"%s\"; mutation=\"%s\"; seed=0x00000029; rerun=\"%s\"",
+		       format->demuxer, format->codec, audio_fixture_tool_version(ctx),
+		       mutation, audio_fixture_rerun_command(ctx));
 	g_byte_array_unref(bytes);
 	return g_steal_pointer(&path);
 }
@@ -410,7 +410,9 @@ static void check_format(const FfAudioFixtureFormat *format)
 	const guint frames = 2 * 48000;
 	AudioFixturePcm spec = audio_fixture_tone_clip(48000, frames, 1, 440.0);
 
-	audio_fixture_begin_case(ctx, format->codec);
+	g_autofree gchar *case_name = g_strdup_printf("%s-%s",
+						 format->demuxer, format->codec);
+	audio_fixture_begin_case(ctx, case_name);
 	g_autofree gchar *name = g_strdup_printf("clean.%s", format->extension);
 	g_autofree gchar *options = g_strdup_printf("-ac 1 %s", format->options);
 	g_autofree gchar *clean = audio_fixture_encode_custom(
@@ -444,7 +446,7 @@ static void check_format(const FfAudioFixtureFormat *format)
 	g_autofree gchar *truncated = write_variation(
 		ctx, clean, format, TRUNCATED);
 	observe_truncated(truncated, &reference);
-	if (!g_strcmp0(format->codec, "flac"))
+	if (!g_strcmp0(format->demuxer, "flac"))
 	{
 		check_probe_limit(ctx, clean,
 				  FFAUDIO_FLAC_PROBE_LIMIT - 65536, TRUE);
@@ -469,7 +471,9 @@ int main(int argc, char **argv)
 	for (guint i = 0; i < ffaudio_fixture_format_count; i++)
 	{
 		g_autofree gchar *path = g_strdup_printf(
-			"/ffaudio-variations/%s", ffaudio_fixture_formats[i].codec);
+			"/ffaudio-variations/%s/%s",
+			ffaudio_fixture_formats[i].demuxer,
+			ffaudio_fixture_formats[i].codec);
 		g_test_add_data_func(path, (gpointer) &ffaudio_fixture_formats[i],
 				     test_format);
 	}

@@ -7,6 +7,7 @@
 typedef struct
 {
 	const char *codec;
+	const char *demuxer;
 	const char *extension;
 	const char *options;
 } FfAudioFixtureFormat;
@@ -25,5 +26,6 @@ gchar *ffaudio_fixture_encode_flac(AudioFixtureContext *ctx,
 void ffaudio_fixture_reject(InputPlugin *plugin, char *path);
 void ffaudio_register_edit_tests(void);
 void ffaudio_register_flac_tests(void);
+void ffaudio_register_policy_tests(void);
 
 #endif
