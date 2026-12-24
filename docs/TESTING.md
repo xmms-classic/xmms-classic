@@ -55,8 +55,12 @@ The audio recipes build the selected profile and then use
   `test-playlist-model` and `test-ffaudio-playlist`. The AAC cases include the
   #240 M4A trailing-data regression and the #241 stuck-output EOF and drain
   regressions; ffaudio has the corresponding trailing-data and stuck-output
-  cases. PR CI runs this suite in the Meson job and in the enabled FFmpeg job,
-  where `check-ffmpeg-results.py --require-suite audio-fast` rejects skips.
+  cases. `test-ffaudio` also runs the independent ffaudio policy matrix: clean
+  PCM, seek, metadata, playable variation and rejection for every approved
+  pair, plus a bidirectional production/test coverage check. PR CI runs this
+  suite in the Meson job and in the enabled FFmpeg job, where
+  `check-ffmpeg-results.py --require-suite audio-fast` rejects missing cases
+  and test or case skips.
 * Local standard (`audio-standard`, 25 tests). The fast tests plus
   `test-output-core`, `test-output-drain`, `test-output-convert`,
   `test-alsa-volume`, `test-alsa-mixer-probe`, `test-audio-library`,
@@ -187,10 +191,13 @@ bounded EOF without exceeding the reference PCM. Existing AAC/M4A #240 and
 output #241 regressions, bounded reads, encryption rejection, and local-only
 protocol checks remain in their original selections.
 
-The shared table covers eight little-endian RIFF/WAVE encodings plus native
-FLAC; signed 8-bit and big-endian/RIFX variants are outside the claimed matrix.
-FLAC coverage includes valid Vorbis comments larger than the WAV probe budget
-and rejection beyond FLAC's explicit 4 MiB metadata budget.
+The shared fixture table covers eight little-endian RIFF/WAVE encodings plus
+native FLAC; signed 8-bit and big-endian/RIFX variants are outside the claimed
+matrix. The fast policy test separately records the expected production pairs,
+header masks, probe limits and case coverage rather than deriving expectations
+from the production array. FLAC coverage includes valid Vorbis comments larger
+than the WAV probe budget and rejection beyond FLAC's explicit 4 MiB metadata
+budget.
 
 ## Generated audio fixtures
 
@@ -219,9 +226,20 @@ removes it on success, failure or termination. The fixture helper also removes
 its case directory and root when a test finishes, so files stay limited to one
 case or a small playlist batch. FFmpeg-enabled CI jobs install the `ffmpeg`
 CLI and the libav development packages; a missing required encoder fails the
-test instead of skipping. Decode-only formats report unsupported generation
-explicitly. Locally, install `ffmpeg` when running FFmpeg, AAC or ffaudio
-tests.
+test instead of skipping. Locally, install `ffmpeg` when running FFmpeg, AAC or
+ffaudio tests.
+
+Decode-only formats need an offline source, not a skip. The preferred
+alternative is a deterministic byte-level writer in the fixture helper: record
+the container specification and revision, generator command, seed, mutations,
+reference decoder and expected PCM hash. The other alternative is a
+redistributable source fixture with a permanent upstream URL and revision,
+redistribution license, SHA-256 and a script or documented commands that
+reproduce it offline. Keep the reference PCM and its provenance with the test
+expectations. Do not commit an unattributed binary or generate one from a
+personal music collection. Until one of these sources and all required cases
+exist, a decode-only pair stays out of the production allowlist; an enabled
+required case must fail rather than report an unsupported encoder as a skip.
 
 ## FFmpeg build checks
 

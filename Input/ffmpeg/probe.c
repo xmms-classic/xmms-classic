@@ -5,9 +5,24 @@
 #include <unistd.h>
 #include <libavcodec/avcodec.h>
 
+const FfFormatPolicy *ff_policy_find_format(const FfPolicy *policy,
+					    const AVInputFormat *format,
+					    enum AVCodecID codec)
+{
+	if (!policy || !policy->formats || !format)
+		return NULL;
+	for (const FfFormatPolicy *entry = policy->formats; entry->demuxer; entry++)
+		if (entry->codec == codec &&
+		    format == av_find_input_format(entry->demuxer))
+			return entry;
+	return NULL;
+}
+
 gboolean ff_policy_accepts(const FfPolicy *policy, const AVInputFormat *format,
 			   enum AVCodecID codec)
 {
+	if (policy && policy->formats)
+		return ff_policy_find_format(policy, format, codec) != NULL;
 	return policy && policy->accepts && format && policy->accepts(format, codec);
 }
 
@@ -147,7 +162,11 @@ static int open_demuxer(FfInput *input, const AVInputFormat *format, const FfPol
 	ctx->flags |= AVFMT_FLAG_CUSTOM_IO;
 	ctx->io_open = deny_open;
 	ctx->interrupt_callback = (AVIOInterruptCB){ ff_interrupted, file->cancel };
-	ctx->format_whitelist = av_strdup(policy->demuxers);
+	const char *whitelist = policy->demuxers ? policy->demuxers : format->name;
+
+	if (!whitelist)
+		return AVERROR(EINVAL);
+	ctx->format_whitelist = av_strdup(whitelist);
 	if (!ctx->format_whitelist)
 		return AVERROR(ENOMEM);
 	int ret = avformat_open_input(&input->format, NULL, format, NULL);
@@ -164,9 +183,13 @@ static int open_demuxer(FfInput *input, const AVInputFormat *format, const FfPol
 			return AVERROR_INVALIDDATA;
 		if (par->codec_type != AVMEDIA_TYPE_AUDIO)
 			continue;
+		const FfFormatPolicy *format_policy =
+			ff_policy_find_format(policy, ctx->iformat, par->codec_id);
+		int max_channels = format_policy ? format_policy->max_channels : 2;
+
 		if (!ff_policy_accepts(policy, ctx->iformat, par->codec_id) ||
 		    (!policy->metadata_only &&
-		     par->ch_layout.nb_channels > 2))
+		     par->ch_layout.nb_channels > max_channels))
 			return AVERROR_INVALIDDATA;
 		if (input->stream_index < 0)
 			input->stream_index = i;
@@ -174,10 +197,13 @@ static int open_demuxer(FfInput *input, const AVInputFormat *format, const FfPol
 	return input->stream_index < 0 ? AVERROR_STREAM_NOT_FOUND : 0;
 }
 
-static int check_audio(FfInput *input)
+static int check_audio(FfInput *input, const FfPolicy *policy)
 {
 	AVFormatContext *ctx = input->format;
 	AVCodecParameters *par = ctx->streams[input->stream_index]->codecpar;
+	const FfFormatPolicy *format_policy =
+		ff_policy_find_format(policy, ctx->iformat, par->codec_id);
+	int max_channels = format_policy ? format_policy->max_channels : 2;
 	const AVCodec *codec = avcodec_find_decoder(par->codec_id);
 	AVCodecContext *decoder = avcodec_alloc_context3(codec);
 	AVPacket *packet = av_packet_alloc();
@@ -217,8 +243,9 @@ static int check_audio(FfInput *input)
 		goto done;
 	input->channels = frame->ch_layout.nb_channels;
 	input->sample_rate = frame->sample_rate;
-	if (input->channels < 1 || input->channels > 2 || input->sample_rate <= 0 ||
-	    frame->nb_samples <= 0 || frame->decode_error_flags ||
+	if (input->channels < 1 || input->channels > max_channels ||
+	    input->sample_rate <= 0 || frame->nb_samples <= 0 ||
+	    frame->decode_error_flags ||
 	    (frame->flags & AV_FRAME_FLAG_CORRUPT))
 		ret = AVERROR_INVALIDDATA;
 done:
@@ -287,7 +314,7 @@ int ff_input_open(const char *path, const FfPolicy *policy, FfCancel *cancel,
 	if (ff_interrupted(cancel))
 		return AVERROR_EXIT;
 	if (!path || g_uri_peek_scheme(path) || !policy ||
-	    !policy->identify || !policy->demuxers)
+	    !policy->identify || (!policy->demuxers && !policy->formats))
 		return AVERROR(EINVAL);
 	FfInput *input = g_new0(FfInput, 1);
 	int ret = local_open(path, cancel, input);
@@ -309,7 +336,7 @@ int ff_input_open(const char *path, const FfPolicy *policy, FfCancel *cancel,
 	if (ret == 0 && !policy->metadata_only)
 		input->format->probesize = 16384;
 	if (ret < 0 || (!policy->metadata_only &&
-			(ret = check_audio(input)) < 0))
+			(ret = check_audio(input, policy)) < 0))
 		goto fail;
 	if (policy->metadata_only) {
 		if (bounded)

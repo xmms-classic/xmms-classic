@@ -2169,10 +2169,12 @@ if have_ffaudio
       'test-ffaudio-edits.c',
       'test-ffaudio-flac.c',
       'test-ffaudio-fixture.c',
+      'test-ffaudio-policy.c',
       'input-harness.c',
+      '../Input/ffaudio/policy.c',
     ) + audio_fixture_sources,
     include_directories: test_include_dirs,
-    dependencies: common_deps + dl_deps + m_deps,
+    dependencies: common_deps + [ffmpeg_input_dep] + dl_deps + m_deps,
     link_with: libxmms,
     export_dynamic: true,
     c_args: test_common_c_args + [

@@ -80,28 +80,54 @@ seeking where supported and safe rejection tests.
 
 ## Current ffaudio format limits
 
-The opt-in plugin claims local regular files by content, not by suffix. Its
-WAV matrix is little-endian RIFF/WAVE with unsigned 8-bit PCM, signed 16/24/32-
-bit PCM, 32/64-bit float PCM, A-law, or mu-law. Native FLAC uses FFmpeg's `flac`
-demuxer and decoder and must start with `fLaC` and a STREAMINFO block.
+The opt-in plugin claims local regular files by content, not by suffix. The
+production allowlist in `Input/ffaudio/policy.c` currently contains only these
+pairs:
+
+| Container | Approved codecs | Identification and structural limits |
+| --- | --- | --- |
+| RIFF/WAVE (`wav`) | unsigned 8-bit PCM; signed little-endian 16/24/32-bit PCM; little-endian 32/64-bit float PCM; A-law; mu-law | `RIFF` and `WAVE` signature bytes; 256 KiB probe budget; at most two channels |
+| Native FLAC (`flac`) | FLAC | `fLaC` followed by a 34-byte STREAMINFO block; 4 MiB probe budget per demuxer open; at most two channels |
 
 The plugin rejects signed 8-bit and big-endian/RIFX variants, Ogg FLAC, other
 codecs, more than two channels, malformed or unrelated data, and URI or network
 paths. Mono and stereo keep the source sample rate and produce native signed
-16-bit PCM.
+16-bit PCM. The decoder and visualization contract remains mono/stereo S16;
+a future channel-limit increase needs a separate explicit decoder adoption.
+
+For every approved pair, the fast independent policy matrix generates a
+48 kHz mono clip and checks clean playback, a 500 ms seek, title/artist/album/
+track/date metadata, a 313-byte trailing-data variation and six-channel
+rejection. Clean PCM is compared with the local FFmpeg CLI within two S16 LSB
+per sample. The seek comparison allows 2048 frames of codec packet alignment
+and the same sample tolerance. Variation PCM must match the clean decode
+exactly; a late FLAC invalid-data error is accepted only as bounded EOF after
+valid audio. Existing transport tests cover stereo, controls, drain, output
+failure, visualization timestamps, duration and technical fields. The full
+variation suite separately covers unknown optional chunks, misleading suffixes,
+damaged optional metadata and truncated required structures.
 
 Generated offline fixtures cover exact 16-bit mono and stereo FLAC and 24-bit
 mono FLAC at 48 kHz. The 24-bit case checks rounding at signed extremes without
-overflow. The suites also check sample counts, seeking, controls, drain, output
-failure, visualization timestamps, duration and technical fields. Other FLAC
-bit depths are not in the tested matrix.
+overflow. Other FLAC bit depths are not in the tested matrix. WAV variations
+are encoded from deterministic S16 source PCM; this is not a claim about every
+possible source depth or sample rate. Local policy-matrix evidence uses FFmpeg
+8.1.2. The enabled CI matrix defines FFmpeg 6.1 and 8.x jobs; a new pair still
+needs passing evidence on the supported versions before it is advertised.
 
 Vorbis comments feed title formatting and the shared read-only File Info
 dialog. Missing tags fall back to the filename. FLAC uses the same FFmpeg
-helper as WAV and adds no libFLAC dependency. WAV probing retains its 256 KiB
-budget. Native FLAC probing allows 4 MiB of reads per demuxer open after
-identification, including a fresh budget on reopen. Headers and read-ahead
-count toward each budget. Seeking past padding consumes no read budget.
+helper as WAV and adds no libFLAC dependency. Headers and read-ahead count
+toward each probe budget. Native FLAC receives a fresh 4 MiB budget on reopen;
+seeking past padding consumes no read budget.
+
+Adding any pair, header form, channel limit or probe-bound change requires the
+production data, independent expectations, required CI cases, fixture
+provenance and documentation described in
+[ADR 0013](adr/0013-ffaudio-format-support.md). An FFmpeg upgrade alone does
+not adopt a capability. Decode-only fixture
+alternatives and their required provenance are in
+[TESTING](TESTING.md#generated-audio-fixtures).
 
 ### WAV compatibility evidence
 
