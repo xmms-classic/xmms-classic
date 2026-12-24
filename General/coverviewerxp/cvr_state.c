@@ -24,6 +24,7 @@
 #include "cvr_scale.h"
 #include "cvr_title.h"
 #include "cvr_paths.h"
+#include "cvr_resize.h"
 
 #include <string.h>
 
@@ -49,6 +50,8 @@ void cvr_state_free(CvrState *st)
 {
 	if (!st)
 		return;
+	cvr_resize_cancel(st);
+	cvr_resize_clear_cache(st);
 	g_free(st->current_file);
 	cvr_track_info_free(st->info);
 	cvr_cover_list_free(st->covers);
@@ -143,26 +146,36 @@ void cvr_window_apply_skin_size(CvrState *st, gint skin_w, gint skin_h)
 	if (!st->window)
 		return;
 	if (skinned)
-	{
+		util_set_default_window_size(GTK_WINDOW(st->window),
+					     skin_w * s, skin_h * s);
+	else
+		gtk_window_set_default_size(GTK_WINDOW(st->window), skin_w,
+					    skin_h);
+	cvr_window_redraw(st);
+}
+
+void cvr_window_apply_min_size(CvrState *st)
+{
+	gint s;
+	gboolean skinned;
+
+	if (!st || !st->area)
+		return;
+	s = cvr_window_skin_scale(st);
+	skinned = st->cfg.skinned && skin != NULL;
+	if (skinned)
 		gtk_widget_set_size_request(st->area,
 					    util_to_logical(CVR_MIN_WIDTH * s),
 					    util_to_logical(CVR_MIN_HEIGHT * s));
-		util_set_default_window_size(GTK_WINDOW(st->window),
-					     skin_w * s, skin_h * s);
-	}
 	else
-	{
 		gtk_widget_set_size_request(st->area, CVR_MIN_WIDTH,
 					    CVR_MIN_HEIGHT);
-		gtk_window_set_default_size(GTK_WINDOW(st->window), skin_w,
-					    skin_h);
-	}
-	cvr_window_redraw(st);
 }
 
 void cvr_window_apply_default_size(CvrState *st)
 {
 	st->last_skin_scale = cvr_window_skin_scale(st);
+	cvr_window_apply_min_size(st);
 	cvr_window_apply_skin_size(st, st->cfg.window_width,
 				   st->cfg.window_height);
 }
@@ -202,6 +215,7 @@ void cvr_window_reload_cover(CvrState *st)
 
 	g_clear_object(&st->scaled_cover);
 	g_clear_object(&st->cover_pixbuf);
+	cvr_resize_clear_cache(st);
 	st->scaled_w = 0;
 	st->scaled_h = 0;
 	if (count > 0)

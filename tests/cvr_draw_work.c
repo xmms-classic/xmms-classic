@@ -1,5 +1,6 @@
 #include "cvr_draw_work.h"
 
+#include <string.h>
 #include <gdk/gdk.h>
 #include <gdk-pixbuf/gdk-pixbuf.h>
 
@@ -11,9 +12,7 @@ extern void __real_gdk_cairo_set_source_pixbuf(cairo_t *cr, const GdkPixbuf *pix
 
 void cvr_draw_work_reset(void)
 {
-	work.image_loads = 0;
-	work.scale_ops = 0;
-	work.blit_ops = 0;
+	memset(&work, 0, sizeof(work));
 }
 
 CvrDrawWork cvr_draw_work_get(void)
@@ -30,6 +29,14 @@ GdkPixbuf *__wrap_gdk_pixbuf_new_from_file(const gchar *filename, GError **error
 GdkPixbuf *__wrap_gdk_pixbuf_scale_simple(GdkPixbuf *pixbuf, gint width, gint height, GdkInterpType interp_type)
 {
 	work.scale_ops++;
+	if (pixbuf)
+	{
+		work.last_scale_src_w = gdk_pixbuf_get_width(pixbuf);
+		work.last_scale_src_h = gdk_pixbuf_get_height(pixbuf);
+	}
+	work.last_scale_dst_w = width;
+	work.last_scale_dst_h = height;
+	work.last_scale_interp = interp_type;
 	return __real_gdk_pixbuf_scale_simple(pixbuf, width, height, interp_type);
 }
 

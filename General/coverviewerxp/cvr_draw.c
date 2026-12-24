@@ -21,6 +21,7 @@
 #include "cvr_cache.h"
 #include "cvr_controls.h"
 #include "cvr_frame.h"
+#include "cvr_resize.h"
 #include "cvr_thumb.h"
 #include "cvr_title.h"
 
@@ -162,12 +163,44 @@ static void paint_pixbuf_rect(cairo_t *cr, GdkPixbuf *pix, gdouble x, gdouble y,
 	cairo_fill(cr);
 }
 
+void cvr_cover_physical_size(CvrState *st, gint width, gint height,
+			     gdouble phys_scale, gint *pw, gint *ph)
+{
+	CvrLayout l;
+	gint sw, sh, dw, dh;
+
+	*pw = 0;
+	*ph = 0;
+	if (!st || !st->cover_pixbuf)
+		return;
+	cvr_layout_compute(st, width, height, &l);
+	sw = gdk_pixbuf_get_width(st->cover_pixbuf);
+	sh = gdk_pixbuf_get_height(st->cover_pixbuf);
+	if (st->cfg.preserve_ratio)
+	{
+		gdouble sx = (gdouble) (l.cover_w - 8) / sw;
+		gdouble sy = (gdouble) (l.cover_h - 8) / sh;
+		gdouble scale = sx < sy ? sx : sy;
+
+		dw = MAX(1, (gint) (sw * scale));
+		dh = MAX(1, (gint) (sh * scale));
+	}
+	else
+	{
+		dw = l.cover_w;
+		dh = l.cover_h;
+	}
+	*pw = MAX(1, (gint) (dw * phys_scale + 0.5));
+	*ph = MAX(1, (gint) (dh * phys_scale + 0.5));
+}
+
 static void paint_cover(CvrState *st, cairo_t *cr, const CvrLayout *l,
 			const GdkRGBA *panel, const GdkRGBA *fg,
 			gdouble phys_scale)
 {
 	gint x = l->cover_x, y = l->cover_y, w = l->cover_w, h = l->cover_h;
 	gint sw, sh, dw, dh, dx, dy;
+	GdkPixbuf *src = st->scaled_cover;
 
 	gdk_cairo_set_source_rgba(cr, panel);
 	cairo_rectangle(cr, x, y, w, h);
@@ -201,7 +234,11 @@ static void paint_cover(CvrState *st, cairo_t *cr, const CvrLayout *l,
 	gint pw = MAX(1, (gint) (dw * phys_scale + 0.5));
 	gint ph = MAX(1, (gint) (dh * phys_scale + 0.5));
 
-	if (!st->scaled_cover || st->scaled_w != pw || st->scaled_h != ph ||
+	if (cvr_resize_is_active(st) &&
+	    (!src || st->scaled_w != pw || st->scaled_h != ph ||
+	     st->scaled_ratio != st->cfg.preserve_ratio))
+		src = cvr_resize_intermediate_pixbuf(st, pw, ph);
+	else if (!src || st->scaled_w != pw || st->scaled_h != ph ||
 	    st->scaled_ratio != st->cfg.preserve_ratio)
 	{
 		g_clear_object(&st->scaled_cover);
@@ -210,13 +247,14 @@ static void paint_cover(CvrState *st, cairo_t *cr, const CvrLayout *l,
 		st->scaled_w = pw;
 		st->scaled_h = ph;
 		st->scaled_ratio = st->cfg.preserve_ratio;
+		src = st->scaled_cover;
 	}
-	if (st->scaled_cover)
+	if (src)
 	{
 		cairo_save(cr);
 		cairo_rectangle(cr, x, y, w, h);
 		cairo_clip(cr);
-		paint_pixbuf_rect(cr, st->scaled_cover, dx, dy, dw, dh);
+		paint_pixbuf_rect(cr, src, dx, dy, dw, dh);
 		cairo_restore(cr);
 	}
 }
