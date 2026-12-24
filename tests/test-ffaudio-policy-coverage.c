@@ -20,6 +20,8 @@ static const guint8 expected_mp3_frame_header2[2] = { 0xff, 0xe4 };
 static const guint8 expected_mp3_frame_header3[2] = { 0xff, 0xe6 };
 static const guint8 expected_mp3_id3_header[3] = { 'I', 'D', '3' };
 static const guint8 expected_mp3_id3_mask[3] = { 0xff, 0xff, 0xff };
+static const guint8 expected_ogg_header[5] = { 'O', 'g', 'g', 'S', 0 };
+static const guint8 expected_ogg_mask[5] = { 0xff, 0xff, 0xff, 0xff, 0xff };
 
 const ExpectedContainer ffaudio_policy_expected_containers[] = {
 	{
@@ -51,6 +53,11 @@ const ExpectedContainer ffaudio_policy_expected_containers[] = {
 		.demuxer = "mp3", .header = expected_mp3_id3_header,
 		.header_mask = expected_mp3_id3_mask, .header_size = 3,
 		.probe_limit = 4 * 1024 * 1024, .bounded = TRUE,
+	},
+	{
+		.demuxer = "ogg", .header = expected_ogg_header,
+		.header_mask = expected_ogg_mask, .header_size = 5,
+		.probe_limit = 256 * 1024, .bounded = TRUE,
 	},
 };
 const guint ffaudio_policy_expected_container_count =
@@ -89,6 +96,16 @@ const ExpectedFormat ffaudio_policy_expected_formats[] = {
 		    "and VBR (Xing) with gapless priming and padding trimmed; "
 		    "mono and stereo; float PCM kept unquantized until the "
 		    "output stage" },
+	{ .codec = "vorbis", .demuxer = "ogg", .codec_id = AV_CODEC_ID_VORBIS,
+	  .cases = POLICY_ALL_CASES, .max_channels = 2,
+	  .frame_slack = 1024,
+	  .limits = "Ogg Vorbis via libvorbis, 48 kHz verified; mono and "
+		    "stereo; S16 decode path with ReplayGain applied once "
+		    "before EQ; decoded length runs up to 256 samples short "
+		    "of the source because FFmpeg's Vorbis decoder drops "
+		    "the final block before the last granule; Ogg Opus and "
+		    "Ogg FLAC share the container signature and stay "
+		    "rejected" },
 };
 const guint ffaudio_policy_expected_format_count =
 	G_N_ELEMENTS(ffaudio_policy_expected_formats);
@@ -243,10 +260,12 @@ static void check_coverage(const FfPolicy *policy,
 	const AVInputFormat *wav = av_find_input_format("wav");
 	const AVInputFormat *flac = av_find_input_format("flac");
 	const AVInputFormat *mp3 = av_find_input_format("mp3");
+	const AVInputFormat *ogg = av_find_input_format("ogg");
 
 	g_assert_nonnull(wav);
 	g_assert_nonnull(flac);
 	g_assert_nonnull(mp3);
+	g_assert_nonnull(ogg);
 	g_assert_false(ff_policy_accepts(policy, wav, AV_CODEC_ID_PCM_S8));
 	g_assert_false(ff_policy_accepts(policy, wav, AV_CODEC_ID_FLAC));
 	g_assert_false(ff_policy_accepts(policy, flac, AV_CODEC_ID_PCM_U8));
@@ -254,6 +273,14 @@ static void check_coverage(const FfPolicy *policy,
 	g_assert_false(ff_policy_accepts(policy, mp3, AV_CODEC_ID_FLAC));
 	g_assert_false(ff_policy_accepts(policy, wav, AV_CODEC_ID_MP3));
 	g_assert_false(ff_policy_accepts(policy, flac, AV_CODEC_ID_MP3));
+	/* Opus discrimination: the ogg demuxer parses Opus, but only
+	 * Vorbis is on the codec allowlist for that container. */
+	g_assert_false(ff_policy_accepts(policy, ogg, AV_CODEC_ID_OPUS));
+	g_assert_false(ff_policy_accepts(policy, ogg, AV_CODEC_ID_FLAC));
+	g_assert_false(ff_policy_accepts(policy, ogg, AV_CODEC_ID_MP3));
+	g_assert_false(ff_policy_accepts(policy, flac, AV_CODEC_ID_VORBIS));
+	g_assert_false(ff_policy_accepts(policy, wav, AV_CODEC_ID_VORBIS));
+	g_assert_false(ff_policy_accepts(policy, mp3, AV_CODEC_ID_VORBIS));
 }
 
 static void test_coverage(void)

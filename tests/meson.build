@@ -2170,6 +2170,7 @@ if have_ffaudio
       'test-ffaudio-flac.c',
       'test-ffaudio-fixture.c',
       'test-ffaudio-mp3.c',
+      'test-ffaudio-vorbis.c',
       'test-ffaudio-eq.c',
       'test-ffaudio-policy.c',
       'test-ffaudio-policy-coverage.c',

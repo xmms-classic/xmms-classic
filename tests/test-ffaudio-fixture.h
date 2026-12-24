@@ -30,10 +30,16 @@ gchar *ffaudio_fixture_encode_flac(AudioFixtureContext *ctx,
 gchar *ffaudio_fixture_encode_mp3(AudioFixtureContext *ctx,
 				  const AudioFixturePcm *spec, const char *name,
 				  const char *tags, GError **error);
+gchar *ffaudio_fixture_encode_vorbis(AudioFixtureContext *ctx,
+				     const AudioFixturePcm *spec,
+				     const char *name, const char *tags,
+				     GError **error);
 void ffaudio_fixture_reject(InputPlugin *plugin, char *path);
 void ffaudio_register_edit_tests(void);
 void ffaudio_register_flac_tests(void);
 void ffaudio_register_mp3_tests(void);
+void ffaudio_register_vorbis_tests(void);
+const char *ffaudio_vorbis_config_dir(void);
 void ffaudio_register_eq_tests(void);
 void ffaudio_register_policy_tests(void);
 

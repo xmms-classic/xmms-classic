@@ -123,6 +123,7 @@ if have_ffmpeg
         'ffaudio/plugin.c',
         'ffaudio/policy.c',
         'ffaudio/equalizer.c',
+        'ffaudio/replaygain.c',
         'file-info.c',
       ),
       include_directories: input_include_dirs,

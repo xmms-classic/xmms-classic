@@ -23,6 +23,8 @@ const FfAudioFixtureFormat ffaudio_fixture_formats[] = {
 	  .options = flac_options },
 	{ .codec = "mp3", .demuxer = "mp3", .extension = "mp3",
 	  .options = "-c:a libmp3lame -f mp3", .encoder = "libmp3lame" },
+	{ .codec = "vorbis", .demuxer = "ogg", .extension = "ogg",
+	  .options = "-c:a libvorbis -f ogg", .encoder = "libvorbis" },
 };
 
 const guint ffaudio_fixture_format_count =
@@ -39,6 +41,17 @@ const FfAudioFixtureFormat *ffaudio_fixture_format(const char *codec,
 }
 
 static const char mp3_options[] = "-c:a libmp3lame -f mp3";
+
+gchar *ffaudio_fixture_encode_vorbis(AudioFixtureContext *ctx,
+				     const AudioFixturePcm *spec,
+				     const char *name, const char *tags,
+				     GError **error)
+{
+	return audio_fixture_encode_custom(ctx, spec, name, "libvorbis",
+					   "-c:a libvorbis -f ogg",
+					   tags ? tags : ffaudio_fixture_tags,
+					   error);
+}
 
 gchar *ffaudio_fixture_encode_mp3(AudioFixtureContext *ctx,
 				  const AudioFixturePcm *spec, const char *name,

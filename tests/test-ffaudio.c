@@ -411,6 +411,10 @@ static void test_reject(void)
 
 int main(int argc, char **argv)
 {
+	/* ReplayGain tests write legacy config keys; the config path is
+	 * cached once per process, so pin the directory before anything
+	 * reads a configuration file. */
+	ffaudio_vorbis_config_dir();
 	g_test_init(&argc, &argv, G_TEST_OPTION_ISOLATE_DIRS, NULL);
 	g_test_add_func("/ffaudio/mono", test_mono);
 	g_test_add_func("/ffaudio/stereo", test_stereo);
@@ -426,6 +430,7 @@ int main(int argc, char **argv)
 	ffaudio_register_edit_tests();
 	ffaudio_register_flac_tests();
 	ffaudio_register_mp3_tests();
+	ffaudio_register_vorbis_tests();
 	ffaudio_register_eq_tests();
 	ffaudio_register_policy_tests();
 	return g_test_run();

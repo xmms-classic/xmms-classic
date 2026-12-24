@@ -24,6 +24,9 @@ typedef struct
 	guint cases;
 	const char *limits;
 	int max_channels;
+	/* Allowed decoded-sample shortfall against the source PCM, used
+	 * by lossy encoders that cannot preserve the exact frame count. */
+	guint frame_slack;
 } ExpectedFormat;
 
 typedef struct

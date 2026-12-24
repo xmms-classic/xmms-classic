@@ -184,7 +184,9 @@ static void test_clean(gconstpointer data)
 	FfInput *input = open_policy(expected, path);
 	GByteArray *pcm = decode_policy(input, expected, FALSE, 0, NULL);
 
-	g_assert_cmpuint(pcm->len, >=, POLICY_FRAMES * sizeof(gint16));
+	g_assert_cmpuint(pcm->len, >=,
+			 (POLICY_FRAMES - expected->frame_slack) *
+			 sizeof(gint16));
 	assert_clean_reference(ctx, path, pcm);
 	g_byte_array_unref(pcm);
 	ff_input_close(input);

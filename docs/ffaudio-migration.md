@@ -88,12 +88,35 @@ pairs:
 | --- | --- | --- |
 | RIFF/WAVE (`wav`) | unsigned 8-bit PCM; signed little-endian 16/24/32-bit PCM; little-endian 32/64-bit float PCM; A-law; mu-law | `RIFF` and `WAVE` signature bytes; 256 KiB probe budget; at most two channels |
 | Native FLAC (`flac`) | FLAC | `fLaC` followed by a 34-byte STREAMINFO block; 4 MiB probe budget per demuxer open; at most two channels |
+| Ogg (`ogg`) | Vorbis | `OggS` capture pattern and page version 0; 256 KiB probe budget; at most two channels. Ogg Opus and Ogg FLAC share the signature and stay rejected |
 
-The plugin rejects signed 8-bit and big-endian/RIFX variants, Ogg FLAC, other
-codecs, more than two channels, malformed or unrelated data, and URI or network
-paths. Mono and stereo keep the source sample rate and produce native signed
-16-bit PCM. The decoder and visualization contract remains mono/stereo S16;
-a future channel-limit increase needs a separate explicit decoder adoption.
+The plugin rejects signed 8-bit and big-endian/RIFX variants, Ogg FLAC,
+Ogg Opus, other codecs, more than two channels, malformed or unrelated data,
+and URI or network paths. Mono and stereo keep the source sample rate and
+produce native signed 16-bit PCM. The decoder and visualization contract
+remains mono/stereo S16; a future channel-limit increase needs a separate
+explicit decoder adoption.
+
+Ogg Vorbis decodes on the shared S16 path. FFmpeg's Vorbis decoder drops
+the final block before the last granule, so a one-second fixture decodes
+about 128 samples short of the source; the policy matrix allows up to 1024
+samples of shortfall and the plugin's reported duration stays the exact
+container granule (1000 ms for a one-second clip). Trailing garbage after
+the last page is not tolerated: FFmpeg's Ogg demuxer does not
+resynchronize, so such files are refused outright or decode nothing, and
+the plugin stays bounded either way. MP3 keeps its float path; Vorbis does
+not join it.
+
+ReplayGain processing is shared by every approved pair in the ffaudio
+output stage. Track and album gain and peak are read from FFmpeg metadata
+with the legacy Vorbis aliases `rg_audiophile`, `rg_radio` and `rg_peak`.
+Preferences reuse the legacy `vorbis` configuration keys `use_replaygain`,
+`replaygain_mode`, `use_anticlip` and `use_booster`; everything defaults
+to off, in which case the audio passes through untouched. When enabled,
+gain and codec output are applied exactly once per chunk before the
+equalizer, the booster doubles and soft-clips with the legacy tanh curve,
+anticlipping caps the scale at the reciprocal of the peak, and the
+visualization sees the gained samples.
 
 For every approved pair, the fast independent policy matrix generates a
 48 kHz mono clip and checks clean playback, a 500 ms seek, title/artist/album/
@@ -104,10 +127,17 @@ and the same sample tolerance. Variation PCM must match the clean decode
 exactly. WAV decoder errors are fatal. A late FLAC invalid-data error is
 accepted only when the decoded byte count equals the clean reference byte
 count, which is the bounded-EOF condition; partial and overshooting errors are
-fatal. Existing transport tests cover stereo, controls, drain, output failure,
-visualization timestamps, duration and technical fields. The full variation
-suite separately covers unknown optional chunks, misleading suffixes, damaged
-optional metadata and truncated required structures.
+fatal. Vorbis fixtures are encoded with libvorbis because FFmpeg's native
+Vorbis encoder only produces stereo, and their clean comparison allows the
+decoder's final-block shortfall. Ogg container mutations live in the Vorbis
+format tests: trailing garbage stays bounded, a truncated page is rejected
+and a misleading suffix does not change recognition. Existing transport
+tests cover stereo, controls, drain, output failure, visualization
+timestamps, duration and technical fields. The full variation suite
+separately covers unknown optional chunks, misleading suffixes, damaged
+optional metadata and truncated required structures; MP3 and Ogg Vorbis
+use their container-specific equivalents in the format tests because
+ID3v2 and Ogg pages need aware mutations.
 
 Generated offline fixtures cover exact 16-bit mono and stereo FLAC and 24-bit
 mono FLAC at 48 kHz. The 24-bit case checks rounding at signed extremes without
