@@ -118,6 +118,28 @@ static void check_format(const char *codec)
 	g_autofree gchar *path = audio_fixture_encode_custom(
 		ctx, &spec, "format.wav", codec, options, ffaudio_fixture_tags,
 		&error);
+	if (ffaudio_fixture_generation_gap(codec))
+	{
+		g_assert_null(path);
+		g_assert_nonnull(error);
+		g_assert_nonnull(strstr(error->message, "not supported in WAVE format"));
+		g_test_message("ffaudio: explicit generation gap for %s: %s",
+			       codec, error->message);
+		g_clear_error(&error);
+		g_autofree gchar *broken = g_build_filename(
+			audio_fixture_case_dir(ctx), "unsupported.wav", NULL);
+		gboolean written = g_file_set_contents(
+			broken, "RIFF\x24\x00\x00\x00WAVEfmt ", 16, NULL);
+		InputCapture audio;
+		InputPlugin *plugin = input_harness_open(FFAUDIO_MODULE, &audio);
+
+		g_assert_true(written);
+		ffaudio_fixture_reject(plugin, broken);
+		g_assert_cmpint(audio.opens, ==, 0);
+		g_assert_cmpuint(audio.pcm->len, ==, 0);
+		input_harness_close();
+		return;
+	}
 	g_assert_no_error(error);
 	AudioFixtureDecoded decoded = { 0 };
 	g_assert_true(audio_fixture_decode(ctx, path, &decoded, &error));
@@ -148,8 +170,10 @@ static void check_format(const char *codec)
 static void test_formats(void)
 {
 	const char *codecs[] = {
-		"pcm_u8", "pcm_s24le", "pcm_s32le", "pcm_f32le",
-		"pcm_f64le", "pcm_alaw", "pcm_mulaw",
+		"pcm_s8", "pcm_u8", "pcm_s16le", "pcm_s16be",
+		"pcm_s24le", "pcm_s24be", "pcm_s32le", "pcm_s32be",
+		"pcm_f32le", "pcm_f32be", "pcm_f64le", "pcm_f64be",
+		"pcm_alaw", "pcm_mulaw",
 	};
 	for (gsize i = 0; i < G_N_ELEMENTS(codecs); i++)
 		check_format(codecs[i]);

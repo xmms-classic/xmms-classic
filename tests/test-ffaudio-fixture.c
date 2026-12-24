@@ -18,6 +18,19 @@ gchar *ffaudio_fixture_encode_clip(AudioFixtureContext *ctx, guint frames,
 	return path;
 }
 
+gboolean ffaudio_fixture_generation_gap(const char *codec)
+{
+	static const char *const gaps[] = {
+		"pcm_s8", "pcm_s16be", "pcm_s24be", "pcm_s32be",
+		"pcm_f32be", "pcm_f64be",
+	};
+
+	for (guint i = 0; i < G_N_ELEMENTS(gaps); i++)
+		if (!g_strcmp0(codec, gaps[i]))
+			return TRUE;
+	return FALSE;
+}
+
 void ffaudio_fixture_reject(InputPlugin *plugin, char *path)
 {
 	char *title = path;

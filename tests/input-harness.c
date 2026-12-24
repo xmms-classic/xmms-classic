@@ -162,7 +162,8 @@ static void capture_vis(int time, AFormat format, int channels, int size, void *
 	g_byte_array_append(audio->vis, data, size);
 }
 
-InputPlugin *input_harness_open(const char *path, InputCapture *capture)
+static InputPlugin *load_plugin(const char *path, InputCapture *capture,
+				gboolean host)
 {
 	InputPlugin *(*get_info)(void);
 
@@ -190,12 +191,30 @@ InputPlugin *input_harness_open(const char *path, InputCapture *capture)
 		.drain_time_ms = 0,
 	};
 	flush(0);
-	plugin->output = &output;
-	plugin->set_info = capture_info;
-	plugin->add_vis_pcm = capture_vis;
+	if (!host)
+	{
+		plugin->output = &output;
+		plugin->set_info = capture_info;
+		plugin->add_vis_pcm = capture_vis;
+	}
 	if (plugin->init)
 		plugin->init();
 	return plugin;
+}
+
+InputPlugin *input_harness_open(const char *path, InputCapture *capture)
+{
+	return load_plugin(path, capture, FALSE);
+}
+
+InputPlugin *input_harness_open_host(const char *path, InputCapture *capture)
+{
+	return load_plugin(path, capture, TRUE);
+}
+
+OutputPlugin *input_harness_output_plugin(void)
+{
+	return &output;
 }
 
 int input_harness_wait_end(void)
