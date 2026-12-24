@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 """Changed-code formatting and analysis gates for XMMS Classic.
 
-Cppcheck remains the mandatory whole-tree gate through tools/run-c-lint.sh.
-clang-format, clang-tidy, ShellCheck, shfmt and Meson formatting check only
-lines changed from a base ref (origin/main by default); actionlint checks all
-workflows and `just --fmt --check` checks the Justfile. Optional tools that are
-absent are skipped with an install hint; present tools must meet the pinned
-minimum version and pass.
+Cppcheck remains the mandatory whole-tree gate through tools/run-c-lint.sh
+when changed paths include C sources; `just lint` reports a skip when no C
+source changed, while `just ci` and CI call run-c-lint.sh directly. clang-format,
+clang-tidy, ShellCheck, shfmt and Meson formatting check only lines changed from
+a base ref (origin/main by default); actionlint checks all workflows and
+`just --fmt --check` checks the Justfile. Optional tools that are absent are
+skipped with an install hint; present tools must meet the pinned minimum version
+and pass.
 """
 from __future__ import annotations
 
@@ -238,6 +240,16 @@ def untracked_files() -> list[str]:
 def tracked_files() -> list[str]:
     completed = run_git(["-c", "core.quotepath=false", "ls-files", "-z"])
     return [path for path in completed.stdout.split("\0") if path]
+
+
+def changed_paths(args: argparse.Namespace) -> set[str]:
+    merge_base = merge_base_for(args)
+    completed = run_git(
+        ["diff", "--name-only", "--no-renames", "-z", merge_base, "--"]
+    )
+    paths = {path for path in completed.stdout.split("\0") if path}
+    paths.update(untracked_files())
+    return paths
 
 
 def changed_selection(args: argparse.Namespace) -> dict[str, list[tuple[int, int]]]:
@@ -704,8 +716,11 @@ def cmd_clang_tidy(args: argparse.Namespace) -> int:
 
 def cmd_lint(args: argparse.Namespace) -> int:
     quality = Quality()
-    run_cppcheck(quality)
     selection = changed_selection(args)
+    if args.all or any(is_c_file(path) for path in changed_paths(args)):
+        run_cppcheck(quality)
+    else:
+        quality.info("cppcheck skipped: no changed C sources")
     run_clang_format(quality, selection, write=False, required=False)
     run_clang_tidy(quality, selection, required=False)
     run_shellcheck(quality, selection)
@@ -750,7 +765,8 @@ def main() -> int:
     add_selection_args(tidy_parser)
     tidy_parser.set_defaults(handler=cmd_clang_tidy)
     lint_parser = subparsers.add_parser(
-        "lint", help="run the Cppcheck baseline and optional quality checks"
+        "lint",
+        help="run the Cppcheck baseline when C changed and optional quality checks",
     )
     add_selection_args(lint_parser)
     lint_parser.set_defaults(handler=cmd_lint)

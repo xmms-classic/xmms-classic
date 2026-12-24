@@ -6,7 +6,7 @@
 # count, ignore comment markers inside string literals, count // line
 # comments, and pass the current HEAD tree. .beads/hooks/pre-push must run
 # the checker from its own user-managed section, below the beads-managed
-# block, and must block a push whose tip tree carries a violating file.
+# block, and must block a C change whose tip contains a violating file.
 #
 # The hook cases write loose blob/tree objects (never refs) via git
 # plumbing; git gc reclaims them.
@@ -249,6 +249,28 @@ bad_blob=$(printf '/* heavy */\nint a = 1;\n' \
 	| git -C "$srcdir" hash-object -w --stdin)
 bad_tree=$(printf '100644 blob %s\tviolate.c\n' "$bad_blob" \
 	| git -C "$srcdir" mktree)
+empty_tree=$(git -C "$srcdir" mktree </dev/null)
+docs_tree=$(printf '100644 blob %s\tviolate.c\n100644 blob %s\tnote.md\n' \
+	"$bad_blob" "$bad_blob" | git -C "$srcdir" mktree)
+if (cd "$srcdir" && printf 'refs/heads/x %s refs/heads/x %s\n' \
+		"$docs_tree" "$bad_tree" | sh .beads/hooks/pre-push) >/dev/null 2>&1; then
+	ok "hook skips unchanged C files for a docs-only delta"
+else
+	not_ok "hook skips unchanged C files for a docs-only delta"
+fi
+if (cd "$srcdir" && printf 'refs/heads/%s %s refs/heads/%s %s\n' \
+		x "$docs_tree" x "$bad_tree" y "$docs_tree" y "$empty_tree" |
+		sh .beads/hooks/pre-push) >/dev/null 2>&1; then
+	not_ok "hook checks a second ref with C changes to the same tip"
+else
+	ok "hook checks a second ref with C changes to the same tip"
+fi
+if (cd "$srcdir" && printf 'refs/heads/x %s refs/heads/x %s\n' \
+		"$bad_tree" missing-remote-object | sh .beads/hooks/pre-push) >/dev/null 2>&1; then
+	not_ok "hook checks the tip when the remote object is missing"
+else
+	ok "hook checks the tip when the remote object is missing"
+fi
 if (cd "$srcdir" && printf 'refs/heads/x %s refs/heads/x %s\n' \
 		"$bad_tree" "$bad_tree" | sh .beads/hooks/pre-push) >/dev/null 2>&1; then
 	not_ok "hook blocks a tip tree carrying a 50% comment file"

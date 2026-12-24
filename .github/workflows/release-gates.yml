@@ -1,32 +1,25 @@
 name: Release gates
 
-# One required check name, satisfied three ways:
-#   - docs/site-only changes: the summary job acks without running workers
+# One required check name, satisfied two ways:
+#   - docs/site-only and agent-tooling changes: the summary job acks without
+#     running worker jobs
 #   - everything else: a C lint worker in the pinned ci-noble image and
 #     the Meson dual build (GCC and Clang) plus offline source-archive
 #     verification on the runner host
 #
-# The dual build runs Meson tests with GCC and Clang in separate build trees,
-# and the summary gates on it alongside the pinned-image lint worker and the
-# archive worker. Pull requests use non-audio tests plus audio-fast in all
-# three test paths. Manual dispatches keep the unrestricted full suite. Every
-# worker uses the shared selection and step commands, which `just ci` runs
-# locally. The pinned image already includes Meson in ci/Dockerfile; the Meson
-# and archive workers install Meson, Clang and the same package set from the
-# Ubuntu 24.04 archive on the runner. Keep only the Meson build definition
-# after the xmms-classic-9bj.11.1 cutover (docs/BUILD-MIGRATION.md).
+# GCC and Clang run on separate runners. Both compilers and the archive
+# run non-audio tests plus audio-fast on PRs and the full suite on manual
+# dispatch. They share the selection and step commands with `just ci`.
 #
 # The summary job owns the check name "gates (noble pinned image)". It runs
-# even when a worker fails and reports success only when all three workers
+# even when a worker fails and reports success only when all four workers
 # pass, so exactly one check run always satisfies the merge ruleset. The image
 # digest is pinned by hand; rebuilding it is documented in ci/Dockerfile.
 # Any ref can be rehearsed before tagging:
 #   gh workflow run release-gates.yml --ref main
 # The force-fail input is a test switch for those rehearsals. Dispatching
 # with -f force-fail=build, -f force-fail=archive or -f force-fail=meson
-# makes the chosen worker fail so the blocking summary can be observed; all
-# three gate the summary. It defaults to none and never triggers on
-# pull_request events.
+# fails the chosen job (both compilers for meson). It defaults to none.
 
 on:
   pull_request:
@@ -73,7 +66,7 @@ jobs:
           # classifier; only pull requests diff against the base branch.
           files=
           if [ "${{ github.event_name }}" = "pull_request" ]; then
-            files=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")
+            files=$(git diff --name-only --no-renames "origin/${{ github.base_ref }}...HEAD")
             printf '%s\n' "$files"
           fi
           code=$(printf '%s\n' "$files" | sh tools/classify-changes.sh "${{ github.event_name }}")
@@ -184,16 +177,18 @@ jobs:
           XMMS_ARCHIVE_TEST_SELECTION="$TEST_SELECTION" sh tools/source-archive.sh
 
   meson:
-    # Required dual-build worker (xmms-classic-9bj.9.3): the Meson build
-    # runs in its own build trees with GCC and Clang, and the summary below
-    # gates on it. Steps are the shared tools/ci-steps.sh commands that
-    # `just ci` runs locally.
-    name: "Dual build: Meson with GCC and Clang (ubuntu-24.04)"
+    name: "Dual build: Meson with ${{ matrix.cc }} (ubuntu-24.04)"
     needs: triage
     if: needs.triage.outputs.code == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        cc: [gcc, clang]
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     env:
+      COMPILER: ${{ matrix.cc }}
+      BUILD_DIR: build/ci-${{ matrix.cc }}
       LC_ALL: C.UTF-8
       TEST_SELECTION: ${{ github.event_name == 'pull_request' && 'pr' || 'full' }}
     steps:
@@ -251,43 +246,17 @@ jobs:
             xvfb \
             zlib1g-dev
 
-      - name: GCC offline setup (separate build tree)
+      - name: Offline setup
         timeout-minutes: 5
-        run: |
-          set -eu
-          # nodownload plus the empty subproject set keeps setup offline;
-          # this worker never downloads after the package install above.
-          sh tools/ci-steps.sh meson-setup build/ci
+        run: sh tools/ci-steps.sh meson-setup "$BUILD_DIR" "$COMPILER"
 
-      - name: GCC build
+      - name: Build
         timeout-minutes: 15
-        run: |
-          set -eu
-          sh tools/ci-steps.sh meson-build build/ci
+        run: sh tools/ci-steps.sh meson-build "$BUILD_DIR"
 
-      - name: GCC test suite
+      - name: Test suite
         timeout-minutes: 20
-        run: |
-          set -eu
-          sh tools/ci-steps.sh meson-test build/ci "$TEST_SELECTION"
-
-      - name: Clang offline setup (separate build tree)
-        timeout-minutes: 5
-        run: |
-          set -eu
-          sh tools/ci-steps.sh meson-setup build/ci-clang clang
-
-      - name: Clang build
-        timeout-minutes: 15
-        run: |
-          set -eu
-          sh tools/ci-steps.sh meson-build build/ci-clang
-
-      - name: Clang test suite
-        timeout-minutes: 20
-        run: |
-          set -eu
-          sh tools/ci-steps.sh meson-test build/ci-clang "$TEST_SELECTION"
+        run: sh tools/ci-steps.sh meson-test "$BUILD_DIR" "$TEST_SELECTION"
 
   gates:
     name: gates (noble pinned image)
@@ -299,9 +268,13 @@ jobs:
       - name: Evaluate gates
         run: |
           set -eu
-          # Docs-only changes pass without worker jobs (classifier fast path).
-          if [ "${{ needs.triage.outputs.code }}" != "true" ]; then
-            echo "Docs/site-only change; heavy release gates not required."
+          # Docs and agent-tooling changes pass without worker jobs (classifier fast path).
+          if [ "${{ needs.triage.result }}" != success ]; then
+            echo "::error::Pull request classification failed."
+            exit 1
+          fi
+          if [ "${{ needs.triage.outputs.code }}" = "false" ]; then
+            echo "Docs, site or agent tooling only; heavy release gates not required."
             exit 0
           fi
           echo "build-test: ${{ needs.build-test.result }}"

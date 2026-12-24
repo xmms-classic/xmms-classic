@@ -304,8 +304,11 @@ tests.
 - `tools/check-comment-ratio.py` and `tools/check-file-length.py` enforce the
   repository comment and file-length rules; their contract tests run in the
   suites and in `just ci`.
-- `just lint` runs mandatory Cppcheck plus changed-code formatting and analysis
-  checks; optional tools that are missing are skipped with hints.
+- `just lint` runs mandatory Cppcheck when C sources changed plus
+  changed-code formatting and analysis checks; optional tools that are missing
+  are skipped with hints. `just checks-for-diff` reports the changed-path
+  scope and matching local checks; docs and agent-tooling changes skip player
+  build gates.
 - `just format`, `just format-check`, and `just clang-tidy` operate on changed
   lines against `origin/main` (or `--base`/`XMMS_QUALITY_BASE`).
 

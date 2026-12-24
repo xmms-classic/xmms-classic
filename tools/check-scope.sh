@@ -1,0 +1,71 @@
+#!/bin/sh
+# Report the changed-path scope against a base ref and print the matching
+# local checks. Uses the shared classifier rules from tools/classify-changes.sh.
+# Usage: tools/check-scope.sh [BASE_REF]
+set -eu
+
+case $0 in
+	*/*) script_dir=${0%/*} ;;
+	*) script_dir=. ;;
+esac
+script_dir=$(CDPATH='' cd -- "$script_dir" && pwd -P) || exit 1
+root=$(git rev-parse --show-toplevel 2>/dev/null) || {
+	echo "check-scope: not inside a git worktree" >&2
+	exit 2
+}
+base=${1:-${XMMS_CHECK_SCOPE_BASE:-origin/main}}
+if ! git -C "$root" rev-parse --verify --quiet "$base^{commit}" >/dev/null; then
+	if [ "$base" = origin/main ] &&
+		git -C "$root" rev-parse --verify --quiet 'main^{commit}' >/dev/null; then
+		base=main
+	else
+		echo "check-scope: base ref '$base' not found" >&2
+		exit 2
+	fi
+fi
+
+merge_base=$(git -C "$root" merge-base "$base" HEAD) || {
+	echo "check-scope: cannot find a merge base against '$base'" >&2
+	exit 2
+}
+tracked=$(git -C "$root" diff --name-only --no-renames "$merge_base" --)
+untracked=$(git -C "$root" ls-files --others --exclude-standard)
+if [ -z "$tracked$untracked" ]; then
+	printf 'check-scope: no changed files against %s\n' "$base"
+	exit 0
+fi
+
+scope=$(printf '%s\n' "$tracked" "$untracked" | sed '/^$/d' |
+	sh "$script_dir/classify-changes.sh" --scope pull_request)
+printf 'Scope: %s\n' "$scope"
+case $scope in
+	docs)
+		cat <<'CHECKS'
+Changed files are docs or agent instructions; player build gates stay off.
+Recommended local checks:
+  sh tools/ci-steps.sh encoding-guard
+  git diff --check
+Proofread the changed text.
+CHECKS
+		;;
+	agent-tooling)
+		cat <<'CHECKS'
+Changed files are agent tooling; player build gates and whole-tree lint stay off.
+Recommended local checks:
+  sh tools/ci-steps.sh encoding-guard
+  git diff --check
+  python3 tools/opencode/replay.py
+  python3 -m unittest tools/opencode/test_session_report.py
+Run the standalone tests for the agent tooling you touched.
+CHECKS
+		;;
+	player)
+		cat <<'CHECKS'
+Player or release files changed.
+Recommended local checks:
+  just test <name> (or just smoke when no focused test fits)
+  just lint (includes Cppcheck when C sources or headers change)
+  sh tools/ci-steps.sh encoding-guard
+CHECKS
+		;;
+esac

@@ -22,12 +22,17 @@ description and acceptance criteria. If the reference is ambiguous, ask.
   only after the PR merges. Never commit `.beads` files into the PR.
 - The project is Meson-only. Do not restore Autotools compatibility.
 - Use the `tdd` skill at pre-agreed seams: one failing test, then the minimal
-  implementation, then repeat. Run focused checks with `just test <name>` (or
-  `just smoke` when no focused test fits); docs-only diffs may skip runtime
-  tests. Add new tests to `tests/meson.build` and
-  `tests/expected-inventory.json` when needed.
-- Run `just lint` when code changed and handle relevant sanitizer/audio checks
-  from the ticket. Do not ignore reproducible failures.
+  implementation, then repeat. Before pushing run `just checks-for-diff` and
+  run the recommended checks: focused `just test <name>` or `just smoke` for
+  player code, standalone tests for agent tooling, and proofreading plus the
+  encoding guard for docs. Skip whole-tree player gates for non-player diffs.
+  Add new tests to `tests/meson.build` and `tests/expected-inventory.json`
+  when needed.
+- Run `just lint` when C code or release tooling changed and handle relevant
+  sanitizer/audio checks from the ticket. Do not ignore reproducible failures.
+- Report verification as separate local checks, skips with reasons, and pinned
+  CI evidence; see `docs/agents/verification-reports.md`. A local pass with
+  unavailable tools is not complete CI coverage.
 - Commit with a conventional commit message (`type(scope): description`), run
   prose through `unslop`, and use the `pr` skill for the PR body when opening
   a standalone PR. Call the `code-review` skill for the completed diff when

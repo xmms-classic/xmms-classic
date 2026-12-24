@@ -1,11 +1,5 @@
 #!/bin/sh
-# Contract tests for the required dual-build CI wiring
-# (xmms-classic-9bj.9.3): `just ci` and the workflows share the step
-# commands in tools/ci-steps.sh, the required gates summary gates on the
-# Meson worker beside the pinned-image workers, both build definitions
-# stay wired until cutover, and the local entry points keep credentials
-# and publishing out of local runs. Static checks only, so the test runs
-# in the pinned CI image without git, just, meson or clang.
+# Contract tests for the dual build and shared local and CI commands.
 #
 # Run from just test or directly: tests/test-dual-ci.sh <top_srcdir>
 set -eu
@@ -98,8 +92,24 @@ expect_classify()
 	fi
 }
 
+expect_scope()
+{
+	description=$1
+	expected=$2
+	event=$3
+	input=$4
+	actual=$(printf '%s' "$input" |
+		sh "$srcdir/tools/classify-changes.sh" --scope "$event") || actual="error"
+	if [ "$actual" = "$expected" ]; then
+		ok "$description"
+	else
+		not_ok "$description (got $actual, expected $expected)"
+	fi
+}
+
 for file in \
 	Justfile \
+	tools/check-scope.sh \
 	tools/ci-steps.sh \
 	tools/classify-changes.sh \
 	tools/dev-ci.sh \
@@ -142,12 +152,21 @@ require_text .github/workflows/release-gates.yml \
 require_text .github/workflows/release-gates.yml \
 	'XMMS_ARCHIVE_TEST_SELECTION="$TEST_SELECTION"' \
 	'applies the same event selection to offline archive tests'
-require_text .github/workflows/release-gates.yml \
-	'meson-test build/ci "$TEST_SELECTION"' \
-	'uses the event selection for GCC tests'
-require_text .github/workflows/release-gates.yml \
-	'meson-test build/ci-clang "$TEST_SELECTION"' \
-	'uses the event selection for Clang tests'
+gates=.github/workflows/release-gates.yml
+require_text "$gates" 'cc: [gcc, clang]' 'runs GCC and Clang as matrix jobs'
+require_text "$gates" 'fail-fast: false' 'lets both compilers report failures'
+require_text "$gates" 'COMPILER: ${{ matrix.cc }}' 'selects the matrix compiler'
+require_text "$gates" 'BUILD_DIR: build/ci-${{ matrix.cc }}' \
+	'uses a compiler-specific build directory'
+require_text "$gates" 'meson-setup "$BUILD_DIR" "$COMPILER"' \
+	'configures Meson with the selected compiler'
+require_text "$gates" 'meson-build "$BUILD_DIR"' 'builds the selected tree'
+require_text "$gates" 'meson-test "$BUILD_DIR" "$TEST_SELECTION"' \
+	'uses the event selection for both compilers'
+require_text "$gates" "inputs.force-fail == 'meson'" \
+	'keeps the manual Meson failure switch'
+require_text "$gates" 'needs: [triage, build-test, archive, meson]' \
+	'waits for the compiler matrix, lint and archive'
 if [ "$(grep -c '^      TEST_SELECTION:' "$srcdir/.github/workflows/release-gates.yml")" -eq 2 ]; then
 	ok 'sets the event selection for archive and dual-build jobs'
 else
@@ -159,9 +178,10 @@ require_text .github/workflows/release-gates.yml 'tools/ci-steps.sh' \
 require_text .github/workflows/release-gates.yml 'tools/classify-changes.sh' \
 	'shares the changed-path classifier with the release gates'
 
-# The shared classifier keeps docs/site-only pull requests off the heavy
-# path: docs/*, site/* and *.md are docs; anything else, empty input and
-# non-pull_request events take the heavy tier.
+# The shared classifier keeps docs, site, markdown, and agent-tooling pull
+# requests off the player heavy path: docs/*, site/*, *.md, .agents/*, .opencode/*
+# and tools/opencode/* are non-player; other paths, empty input and
+# non-pull_request events take the player tier.
 expect_classify 'classifies docs-only paths as the fast tier' false \
 	pull_request 'docs/releases.md
 '
@@ -171,6 +191,20 @@ expect_classify 'classifies site-only paths as the fast tier' false \
 expect_classify 'classifies markdown paths as the fast tier' false \
 	pull_request 'README.md
 '
+expect_classify 'classifies agent skill paths as the fast tier' false \
+	pull_request '.agents/skills/implement/SKILL.md
+'
+expect_classify 'classifies project OpenCode plugin paths as the fast tier' false \
+	pull_request '.opencode/plugins/repeated-read-guard.js
+'
+expect_classify 'classifies OpenCode report tooling as the fast tier' false \
+	pull_request 'tools/opencode/session_report.py
+tools/opencode/fixtures/session-report-events.json
+'
+expect_classify 'classifies mixed docs and agent tooling as the fast tier' false \
+	pull_request 'docs/releases.md
+tools/opencode/replay.py
+'
 expect_classify 'classifies mixed docs and code paths as the heavy tier' true \
 	pull_request 'docs/releases.md
 src/main.c
@@ -178,9 +212,32 @@ src/main.c
 expect_classify 'classifies code paths as the heavy tier' true \
 	pull_request 'src/main.c
 '
+expect_classify 'keeps release tooling scripts on the heavy tier' true \
+	pull_request 'tools/ci-steps.sh
+'
+expect_classify 'keeps workflow changes on the heavy tier' true \
+	pull_request '.github/workflows/ci.yml
+'
+expect_classify 'keeps quality tooling changes on the heavy tier' true \
+	pull_request 'tools/run-quality.py
+'
+expect_classify 'keeps pre-push hook changes on the heavy tier' true \
+	pull_request '.beads/hooks/pre-push
+'
 expect_classify 'does not treat a docs-like prefix as docs' true \
 	pull_request 'docs-extra/file
 '
+expect_classify 'keeps similarly named tooling on the heavy tier' true \
+	pull_request 'tools/opencode-extra/test.py
+'
+expect_classify 'keeps mixed player and OpenCode changes on the heavy tier' true \
+	pull_request 'xmms/main.c
+.opencode/plugins/repeated-read-guard.js
+'
+for workflow in ci release-gates; do
+	require_text ".github/workflows/$workflow.yml" 'git diff --name-only --no-renames' \
+		"$workflow classifies both sides of a rename"
+done
 expect_classify 'keeps empty input on the heavy tier' true pull_request ''
 expect_classify 'keeps manual dispatches on the heavy tier' true \
 	workflow_dispatch 'docs/releases.md
@@ -190,6 +247,27 @@ if [ "$(sh "$srcdir/tools/classify-changes.sh" pull_request docs/a.md site/b.md)
 else
 	not_ok 'accepts changed paths as arguments'
 fi
+expect_scope 'reports docs scope for docs-only paths' docs \
+	pull_request 'docs/releases.md
+'
+expect_scope 'reports agent-tooling scope for OpenCode tooling' agent-tooling \
+	pull_request 'tools/opencode/session_report.py
+'
+expect_scope 'reports agent-tooling scope for project plugins' agent-tooling \
+	pull_request '.opencode/plugins/repeated-read-guard.js
+'
+expect_scope 'reports player scope for mixed tooling and player paths' player \
+	pull_request 'tools/opencode/replay.py
+src/main.c
+'
+expect_scope 'reports player scope for manual dispatches' player \
+	workflow_dispatch 'docs/releases.md
+'
+if [ "$(sh "$srcdir/tools/classify-changes.sh" --scope pull_request docs/a.md tools/opencode/b.py)" = agent-tooling ]; then
+	ok 'accepts --scope with changed paths as arguments'
+else
+	not_ok 'accepts --scope with changed paths as arguments'
+fi
 # The ${{ }} below is a GitHub Actions template literal, not a shell
 # expression; it is matched verbatim.
 # shellcheck disable=SC2016
@@ -198,8 +276,6 @@ require_text .github/workflows/release-gates.yml \
 	'gates the required summary on the Meson worker'
 require_text .github/workflows/release-gates.yml 'meson dual build:' \
 	'reports the dual build in the gates summary'
-require_text .github/workflows/release-gates.yml 'meson-setup build/ci-clang clang' \
-	'setups the Clang tree in the gates'
 if [ -f .github/workflows/ci.yml ]; then
 	require_text .github/workflows/ci.yml 'tools/ci-steps.sh' \
 		'shares the step commands with ci.yml'

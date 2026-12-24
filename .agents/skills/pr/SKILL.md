@@ -37,9 +37,14 @@ Use this template for the PR body:
 - Summary should state the user-visible change and list the Beads tickets
   resolved. A small tree, call-path sketch, or diff sketch helps when it makes
   the change shape obvious. Keep it compact.
-- Evidence should list the exact focused checks run and their results. Mention
-  the full CI gate when it ran. For docs-only changes, state the docs-only
-  fast path and proofread evidence.
+- Evidence should list the expected CI tier from `just checks-for-diff`, the
+  tested revision, exact focused checks run and their results, each skipped tool
+  with its reason, and pinned CI image, run, and job outcomes separately. A
+  local pass with unavailable tools is not complete CI coverage. Do not infer a
+  cause from a job name; link logs and reproductions. Mention the full CI gate
+  when it ran. For docs or agent-tooling changes, state the non-player fast path
+  and proofread or standalone-test evidence. Follow
+  `docs/agents/verification-reports.md` for the report shape.
 - Merge Danger must include one-way or two-way door and blast radius. Call out
   ABI, plugin vtable, package, configuration, or release implications when
   relevant.

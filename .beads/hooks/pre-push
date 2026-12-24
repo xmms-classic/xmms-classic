@@ -61,14 +61,36 @@ fi
 # --- BEGIN PUSH GUARDRAILS v2 ---
 # User-managed section, kept below the beads-managed block so bd hook
 # upgrades can rewrite their part freely. Two guards run against every
-# pushed tip tree:
+# pushed tip tree when the pushed delta changes tracked .c/.h sources:
 #   1. comment ratio: no tracked .c/.h file at or above 5% non-license
 #      comment lines (license headers and /* XPM */ markers excluded)
 #   2. file length: no tracked .c/.h file beyond 500 lines unless
 #      grandfathered in tools/file-length-baseline.txt with a growth cap
-# intl/ is out of scope for both. Each guard fails open when python3 is
+# intl/ and third_party/ are out of scope. Docs and agent-tooling pushes
+# with no C changes skip both guards. Each guard fails open when python3 is
 # missing or its checker errors (exit >= 2); an explicit verdict (exit 1)
 # blocks the push. git push --no-verify is the emergency bypass.
+has_c_changes()
+{
+	_c_lsha=$1
+	_c_rsha=$2
+	if [ "$_c_rsha" = "$_c_lsha" ]; then
+		return 0
+	fi
+	if [ "$_c_rsha" = "0000000000000000000000000000000000000000" ]; then
+		_c_from=$(git merge-base "$_c_lsha" refs/remotes/origin/main 2>/dev/null || true)
+		[ -n "$_c_from" ] || return 0
+	else
+		_c_from=$_c_rsha
+	fi
+	# Only a successful, empty comparison can skip the guards.
+	if git diff --quiet --no-renames "$_c_from" "$_c_lsha" -- \
+		'*.c' '*.h' ':(exclude)intl/**' ':(exclude,glob)**/third_party/**'; then
+		return 1
+	fi
+	return 0
+}
+
 if command -v python3 >/dev/null 2>&1; then
 	_guard_root=$(git rev-parse --show-toplevel 2>/dev/null || pwd)
 	_guard_refs=$(mktemp "${TMPDIR:-/tmp}/push-guard-refs.XXXXXX")
@@ -86,6 +108,9 @@ if command -v python3 >/dev/null 2>&1; then
 		case "$_guard_seen" in
 			*" $_guard_lsha "*) continue ;;
 		esac
+		if ! has_c_changes "$_guard_lsha" "$_guard_rsha"; then
+			continue
+		fi
 		_guard_seen="$_guard_seen$_guard_lsha "
 		_guard_rc=0
 		python3 "$_guard_root/tools/check-comment-ratio.py" \

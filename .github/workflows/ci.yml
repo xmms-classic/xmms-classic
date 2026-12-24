@@ -32,11 +32,12 @@ jobs:
         id: classify
         run: |
           set -eu
-          # Non-pull_request events take the heavy tier in the shared
+          # Non-pull_request events take the player tier in the shared
           # classifier; only pull requests diff against the base branch.
+          # Docs and agent-tooling pull requests skip the gated heavy jobs.
           files=
           if [ "${{ github.event_name }}" = "pull_request" ]; then
-            files=$(git diff --name-only "origin/${{ github.base_ref }}...HEAD")
+            files=$(git diff --name-only --no-renames "origin/${{ github.base_ref }}...HEAD")
             printf '%s\n' "$files"
           fi
           code=$(printf '%s\n' "$files" | sh tools/classify-changes.sh "${{ github.event_name }}")

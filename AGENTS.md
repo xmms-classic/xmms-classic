@@ -35,12 +35,14 @@ Triage uses the five canonical roles as bd labels (`docs/agents/triage-labels.md
 1. Keep changes limited to the assigned task.
 2. If changed file is over 500 lines long, remove most of the comments from the
    involved code files before planning refactoring and code architecture improvements.
-3. Before pushing, run focused checks: `just test <name>` for the tests your change
-   touches, or `just smoke` when none fit. Skip for docs-only changes, meaning the diff
-   touches only `*.md` files or other non-code scopes; proofread the diff instead.
+3. Before pushing, run `just checks-for-diff` for the changed-path scope and
+   recommended checks. For player code run focused `just test <name>` or
+   `just smoke`, and `just lint` when C changed. For docs proofread and run the
+   encoding guard. Agent-tooling changes run their own standalone tests, not
+   whole-tree player gates. See `docs/dev-profiles.md`.
 4. Commit with a clear message (conventional commits), rebase onto the latest
    target branch (the task's integration branch, or `origin/main` when that is
-   the target), and rerun your focused checks (the docs-only skip applies).
+   the target), and rerun the selected checks.
 5. Push (`git push -u origin <branch>`; after rebasing a pushed branch,
    `--force-with-lease`). Open the PR with the `pr` skill's body template
    (summary, evidence, merge danger) and run the title and body through
@@ -66,15 +68,17 @@ Route the task, then work: Choose the cheapest path that fits. Do not explore "j
 | An unfamiliar area                          | Delegate discovery to the `explore` agent, then read only the files and symbols it returns. |
 | Architecture, security, or reader contracts | Read the one relevant doc (below), then inspect only the affected module.                   |
 | Multi-file refactor                         | Plan first; keep discovery separate from editing.                                           |
+| Beads update, PR metadata, background notice | Use the named command or tool. No source lookup is needed; no `graft` call.                |
 
 Exploration rules:
 
+- Use `graft` for source questions only: locating code, understanding behavior, or judging change impact. Tracker-only work, PR metadata lookups, and background notifications alone need no `graft` call.
 - `Grep`/`Glob` respect `.gitignore`. Use them. Never `ls -R`, `find`, or crawl the tree.
 - Read the smallest range that answers the question, not whole large files.
 - Never run the same search with reworded queries. If 2-3 searches have not found it, stop and launch `explore`.
-- For structural questions (who calls what, where a behavior lives), use `graft` before grep or a file read.
+- For structural source questions (who calls what, where a behavior lives), use `graft` before grep or a file read.
 
-`graft/` is a prebuilt graph of this repo, kept in sync with the code. Use the **graft CLI**; most tasks need one call.
+`graft/` is a prebuilt graph of this repo, kept in sync with the code. Use the **graft CLI** when a task needs source context; most source tasks need one call.
 Refer to the `graft` skill for the full guide. Trust the answer and act; do not re-open/re-grep a file to double-check a span graft already gave.
 
 ## Commands and verification
@@ -102,10 +106,11 @@ gtk-mcp prime                     # prints the `gtk-mcp` full usage guide and to
 
 ## Writing for humans
 
-Invoke the `unslop` skill over anything a person will read before you commit,
-post, or send it: commit messages, the PR title and body, README and doc edits,
-code comments, and the closing reply. Apply it to text you wrote or changed,
-not to prose you did not touch.
+Invoke the `unslop` skill over durable human-facing writing before you commit,
+post, or send it: Beads issues and comments, code comments, documentation and
+README edits, commit messages, PR titles and bodies, and final replies. Skip
+interim progress messages and tool chatter. Apply it to text you wrote or
+changed, not to prose you did not touch.
 
 ## External knowledge
 

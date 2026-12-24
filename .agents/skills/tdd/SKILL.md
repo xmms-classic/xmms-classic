@@ -22,11 +22,12 @@ then repeat. Refactoring belongs to review, not the red -> green cycle.
   ```sh
   just test <test-name> [<test-name> ...]
   just test          # canonical smoke suite when no focused test fits
-  just lint          # mandatory Cppcheck plus changed-code checks
+  just lint          # Cppcheck when C changed plus changed-code checks
   ```
   The project is Meson-only; do not restore Autotools compatibility.
-- Skip runtime tests for docs-only changes (diff only `*.md` or other non-code
-  scope) and proofread the diff instead. Never skip a reproducible failure.
+- Use `just checks-for-diff` to choose checks by changed-path scope. Docs
+  changes skip player gates and proofread instead; agent-tooling changes run
+  their standalone tests. Never skip a reproducible failure.
 - Use generated audio fixtures from `tests/audio-fixture.h` or existing
   helpers instead of committing binary fixtures. Keep tests deterministic and
   offline: no network, live sound server, personal media, or stored music

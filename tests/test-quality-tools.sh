@@ -90,6 +90,7 @@ for file in \
 	meson.format \
 	tools/run-quality.py \
 	tools/run-c-lint.sh \
+	tools/check-scope.sh \
 	tools/cppcheck-suppressions.txt \
 	tests/test-quality-tools.sh; do
 	require_file "$file"
@@ -116,6 +117,7 @@ require_text tools/run-c-lint.sh '--error-exitcode=1' \
 require_text tools/run-c-lint.sh 'tools/cppcheck-suppressions.txt' \
 	'keeps the reviewed Cppcheck suppression baseline'
 require_text Justfile 'lint *args:' 'exposes just lint'
+require_text Justfile 'checks-for-diff base=' 'exposes just checks-for-diff'
 require_text Justfile 'format *args:' 'exposes just format'
 require_text Justfile 'format-check *args:' 'exposes just format-check'
 require_text Justfile 'clang-tidy *args:' 'exposes just clang-tidy'
@@ -131,6 +133,10 @@ require_text tests/meson.build 'test-quality-tools.sh' \
 require_text tests/expected-inventory.json '"test-quality-tools"' \
 	'records the quality contract test in the expected inventory'
 require_text docs/dev-profiles.md 'just lint' 'documents just lint'
+require_text docs/dev-profiles.md 'just checks-for-diff' \
+	'documents just checks-for-diff'
+require_text docs/dev-profiles.md 'cppcheck skipped: no changed C sources' \
+	'documents the no-C Cppcheck skip'
 require_text docs/dev-profiles.md 'just format-check' \
 	'documents just format-check'
 require_text docs/dev-profiles.md 'just clang-tidy' \
@@ -720,6 +726,121 @@ if [ "$rc" -ne 0 ] &&
 	ok "lint fails when the mandatory Cppcheck baseline fails"
 else
 	not_ok "lint fails when the mandatory Cppcheck baseline fails (rc $rc)"
+fi
+
+# No changed C sources: skip whole-tree Cppcheck, keep changed-code checks.
+git -C "$repo" checkout -- xmms/base.c
+mkdir -p "$repo/docs"
+printf 'scope note\n' >"$repo/docs/scope.md"
+: >"$STUB_LOG"
+rc=0
+out=$(run_q "$controlled_path" lint 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] &&
+	printf '%s\n' "$out" | grep -F 'cppcheck skipped: no changed C sources' >/dev/null &&
+	! grep -F 'cppcheck --quiet' "$STUB_LOG" >/dev/null; then
+	ok "lint skips whole-tree Cppcheck when no C source changed"
+else
+	not_ok "lint skips whole-tree Cppcheck when no C source changed (rc $rc: $out)"
+fi
+
+# --all still exercises whole-tree Cppcheck on tracked C sources.
+: >"$STUB_LOG"
+rc=0
+out=$(run_q "$controlled_path" lint --all 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] &&
+	grep -F 'cppcheck --quiet' "$STUB_LOG" >/dev/null &&
+	printf '%s\n' "$out" | grep -F 'cppcheck baseline passed' >/dev/null; then
+	ok "lint --all keeps the whole-tree Cppcheck baseline"
+else
+	not_ok "lint --all keeps the whole-tree Cppcheck baseline (rc $rc: $out)"
+fi
+
+# Shared local scope selector reports docs, agent tooling, and player checks.
+git -C "$repo" mv xmms/base.c docs/base.md
+: >"$STUB_LOG"
+if run_q "$controlled_path" lint >/dev/null 2>&1 &&
+	grep -F 'cppcheck --quiet' "$STUB_LOG" >/dev/null; then
+	ok "lint runs Cppcheck when a rename removes a C source"
+else
+	not_ok "lint runs Cppcheck when a rename removes a C source"
+fi
+
+scope_repo=$dir/scope-repo
+mkdir -p "$scope_repo/tools" "$scope_repo/docs" "$scope_repo/.opencode" "$scope_repo/src"
+cp "$tools/classify-changes.sh" "$scope_repo/tools/classify-changes.sh"
+cp "$tools/check-scope.sh" "$scope_repo/tools/check-scope.sh"
+printf 'base\n' >"$scope_repo/README.md"
+printf 'int main(void) { return 0; }\n' >"$scope_repo/src/main.c"
+git init -q -b main "$scope_repo"
+git -C "$scope_repo" add .
+git -C "$scope_repo" -c user.name=Test -c user.email=test@example.com \
+	commit -q -m base
+git -C "$scope_repo" update-ref refs/remotes/origin/main HEAD
+
+printf 'note\n' >"$scope_repo/docs/note.md"
+rc=0
+out=$(cd "$scope_repo" && git add -N docs/note.md && \
+	sh tools/check-scope.sh origin/main 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] &&
+	printf '%s\n' "$out" | grep -F 'Scope: docs' >/dev/null &&
+	! printf '%s\n' "$out" | grep -F 'just lint' >/dev/null; then
+	ok "check-scope reports docs scope without player lint"
+else
+	not_ok "check-scope reports docs scope without player lint (rc $rc: $out)"
+fi
+rm "$scope_repo/docs/note.md"
+
+printf 'export {}\n' >"$scope_repo/.opencode/plugin.js"
+rc=0
+out=$(cd "$scope_repo" && sh tools/check-scope.sh origin/main 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] &&
+	printf '%s\n' "$out" | grep -F 'Scope: agent-tooling' >/dev/null &&
+	printf '%s\n' "$out" | grep -F 'python3 tools/opencode/replay.py' >/dev/null &&
+	! printf '%s\n' "$out" | grep -F 'just lint' >/dev/null; then
+	ok "check-scope reports agent-tooling checks without player lint"
+else
+	not_ok "check-scope reports agent-tooling checks without player lint (rc $rc: $out)"
+fi
+rm "$scope_repo/.opencode/plugin.js"
+
+printf 'int main(void) { return 1; }\n' >"$scope_repo/src/main.c"
+rc=0
+out=$(cd "$scope_repo" && sh tools/check-scope.sh origin/main 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] &&
+	printf '%s\n' "$out" | grep -F 'Scope: player' >/dev/null &&
+	printf '%s\n' "$out" | grep -F 'just lint' >/dev/null; then
+	ok "check-scope reports player checks for changed C sources"
+else
+	not_ok "check-scope reports player checks for changed C sources (rc $rc: $out)"
+fi
+git -C "$scope_repo" checkout -- src/main.c
+rc=0
+out=$(cd "$scope_repo" && sh tools/check-scope.sh origin/main 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] &&
+	printf '%s\n' "$out" | grep -F 'no changed files' >/dev/null; then
+	ok "check-scope reports no changed files cleanly"
+else
+	not_ok "check-scope reports no changed files cleanly (rc $rc: $out)"
+fi
+
+git -C "$scope_repo" checkout -qb upstream
+printf 'int upstream;\n' >>"$scope_repo/src/main.c"
+git -C "$scope_repo" -c user.name=Test -c user.email=test@example.com \
+	commit -qam upstream
+git -C "$scope_repo" checkout -q main
+printf 'docs\n' >>"$scope_repo/README.md"
+git -C "$scope_repo" -c user.name=Test -c user.email=test@example.com \
+	commit -qam docs
+if (cd "$scope_repo" && sh tools/check-scope.sh upstream) | grep -qx 'Scope: docs'; then
+	ok "ignores C changes unique to the upstream branch"
+else
+	not_ok "ignores C changes unique to the upstream branch"
+fi
+git -C "$scope_repo" mv src/main.c docs/main.md
+if (cd "$scope_repo" && sh tools/check-scope.sh upstream) | grep -qx 'Scope: player'; then
+	ok "classifies a staged move from C to docs as a player change"
+else
+	not_ok "classifies a staged move from C to docs as a player change"
 fi
 
 if test "$failures" -ne 0; then

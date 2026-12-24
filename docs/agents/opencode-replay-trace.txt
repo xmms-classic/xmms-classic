@@ -1,0 +1,185 @@
+opencode v2.6.6
+
+## background-yield: PASS
+model_requests=3 title_requests=1 runs=[0]
+  [ok] opencode run exits zero
+  [ok] exactly three model requests: launch, handoff, completion
+  [ok] no polling tool calls after background launch
+  [ok] background_wait observed
+  [ok] completion event observed
+  [ok] completion resumes work once
+  [ok] no extra status messages
+  guard trace:
+    session-1 observe experimental.job.updated status=running
+    session-1 observe experimental.job.updated status=completed
+  call trace:
+    cli tool shell sleep 0.4; echo finished [background] status=completed
+    cli step_finish reason=tool-calls
+    cli text Launched background task; waiting.
+    cli step_finish reason=stop
+    cli background_wait
+    cli text Background completed.
+    cli step_finish reason=stop
+
+## background-handoff: PASS
+model_requests=3 title_requests=1 runs=[0]
+  [ok] opencode run exits zero
+  [ok] exactly three model requests
+  [ok] no polling tool calls
+  [ok] one resume during handoff
+  [ok] one completion event observed
+  [ok] completion arrived while the handoff response was in flight
+  guard trace:
+    session-1 observe experimental.job.updated status=running
+    session-1 observe experimental.job.updated status=completed
+  call trace:
+    cli tool shell sleep 0.15; echo finished [background] status=completed
+    cli step_finish reason=tool-calls
+    cli text Launched background task; waiting.
+    cli step_finish reason=stop
+    cli text Resumed once.
+    cli step_finish reason=stop
+
+## background-failure: PASS
+model_requests=3 title_requests=1 runs=[0]
+  [ok] opencode run exits zero
+  [ok] exactly three model requests: launch, handoff, failure
+  [ok] no polling tool calls after background launch
+  [ok] failure resumes work once
+  [ok] failure completion event observed
+  guard trace:
+    session-1 observe experimental.job.updated status=running
+    session-1 observe experimental.job.updated status=completed
+  call trace:
+    cli tool shell sleep 0.2; exit 2 [background] status=completed
+    cli step_finish reason=tool-calls
+    cli text Launched failing background task; waiting.
+    cli step_finish reason=stop
+    cli background_wait
+    cli text Background failure observed.
+    cli step_finish reason=stop
+
+## independent-work: PASS
+model_requests=4 title_requests=1 runs=[0]
+  [ok] opencode run exits zero
+  [ok] exactly four model requests
+  [ok] independent read ran while the background task was active
+  [ok] completion resumes work once
+  [ok] read completed before background job completion
+  guard trace:
+    session-1 observe experimental.job.updated status=running
+    session-1 allow read <project>/independent.txt
+    session-1 success read <project>/independent.txt count=1
+    session-1 observe experimental.job.updated status=completed
+    session-1 clear reason=background-completed
+  call trace:
+    cli tool shell sleep 0.8; echo finished [background] status=completed
+    cli step_finish reason=tool-calls
+    cli tool read <project>/independent.txt status=completed
+    cli step_finish reason=tool-calls
+    cli text Independent work finished; waiting.
+    cli step_finish reason=stop
+    cli background_wait
+    cli text Background completed.
+    cli step_finish reason=stop
+
+## guard-repeated-reads: PASS
+model_requests=17 title_requests=1 runs=[0, 0]
+  [ok] both prompts exit zero
+  [ok] fresh user input resumes the session once
+  [ok] one model request per scripted step
+  [ok] second unchanged HEAD, status and PR reads are blocked
+  [ok] different targets permit reads with identical content
+  [ok] failed command retry is allowed twice and stays failed
+  [ok] successful write clears the guard state
+  [ok] HEAD, status and changed PR reads are allowed after the relevant change
+  [ok] prompt hook records fresh input
+  [ok] fresh input permits a new HEAD read in the same session
+  guard trace:
+    session-1 allow shell git rev-parse --short HEAD
+    session-1 success shell git rev-parse --short HEAD count=1
+    session-1 allow shell git status --porcelain
+    session-1 success shell git status --porcelain count=1
+    session-1 allow read <project>/sample-pr.md
+    session-1 success read <project>/sample-pr.md count=1
+    session-1 blocked shell git rev-parse --short HEAD previous=1
+    session-1 blocked shell git status --porcelain previous=1
+    session-1 blocked read <project>/sample-pr.md previous=1
+    session-1 failed shell sh -c 'exit 3'
+    session-1 failed shell sh -c 'exit 3'
+    session-1 allow read <project>/other-a.txt
+    session-1 success read <project>/other-a.txt count=1
+    session-1 allow read <project>/other-b.txt
+    session-1 success read <project>/other-b.txt count=1
+    session-1 clear reason=write-success
+    session-1 allow shell git rev-parse --short HEAD
+    session-1 success shell git rev-parse --short HEAD count=1
+    session-1 allow read <project>/sample-pr.md
+    session-1 success read <project>/sample-pr.md count=1
+    session-1 allow shell git status --porcelain
+    session-1 success shell git status --porcelain count=1
+    session-1 clear reason=fresh-input
+    session-1 allow shell git rev-parse --short HEAD
+    session-1 success shell git rev-parse --short HEAD count=1
+  call trace:
+    cli tool shell git rev-parse --short HEAD status=completed
+    cli step_finish reason=tool-calls
+    cli tool shell git status --porcelain status=completed
+    cli step_finish reason=tool-calls
+    cli tool read <project>/sample-pr.md status=completed
+    cli step_finish reason=tool-calls
+    cli tool shell git rev-parse --short HEAD status=error
+    cli step_finish reason=tool-calls
+    cli tool shell git status --porcelain status=error
+    cli step_finish reason=tool-calls
+    cli tool read <project>/sample-pr.md status=error
+    cli step_finish reason=tool-calls
+    cli tool shell sh -c 'exit 3' status=completed
+    cli step_finish reason=tool-calls
+    cli tool shell sh -c 'exit 3' status=completed
+    cli step_finish reason=tool-calls
+    cli tool read <project>/other-a.txt status=completed
+    cli step_finish reason=tool-calls
+    cli tool read <project>/other-b.txt status=completed
+    cli step_finish reason=tool-calls
+    cli tool write <project>/sample-pr.md status=completed
+    cli step_finish reason=tool-calls
+    cli tool shell git rev-parse --short HEAD status=completed
+    cli step_finish reason=tool-calls
+    cli tool read <project>/sample-pr.md status=completed
+    cli step_finish reason=tool-calls
+    cli tool shell git status --porcelain status=completed
+    cli step_finish reason=tool-calls
+    cli text Guard checks complete.
+    cli step_finish reason=stop
+    cli tool shell git rev-parse --short HEAD status=completed
+    cli step_finish reason=tool-calls
+    cli text Fresh input read allowed.
+    cli step_finish reason=stop
+
+## upstream-polling: PASS
+model_requests=9 title_requests=1 runs=[0]
+  [ok] opencode run exits zero
+  [ok] no-guard replay makes nine model requests
+  [ok] no-guard replay executes all six polls plus background launch
+  [ok] completion still resumes once
+  call trace:
+    cli tool shell sleep 2.5; echo finished [background] status=completed
+    cli step_finish reason=tool-calls
+    cli tool shell git rev-parse --short HEAD status=completed
+    cli step_finish reason=tool-calls
+    cli tool shell git status --porcelain status=completed
+    cli step_finish reason=tool-calls
+    cli tool read <project>/sample-pr.md status=completed
+    cli step_finish reason=tool-calls
+    cli tool shell git rev-parse --short HEAD status=completed
+    cli step_finish reason=tool-calls
+    cli tool shell git status --porcelain status=completed
+    cli step_finish reason=tool-calls
+    cli tool read <project>/sample-pr.md status=completed
+    cli step_finish reason=tool-calls
+    cli text Polling finished.
+    cli step_finish reason=stop
+    cli background_wait
+    cli text Background completed.
+    cli step_finish reason=stop

@@ -1,0 +1,43 @@
+{
+  "info": {
+    "id": "ses_redacted_fixture"
+  },
+  "messages": [
+    {
+      "type": "assistant",
+      "content": [
+        {
+          "type": "text",
+          "text": "[redacted:text:msg_1]"
+        },
+        {
+          "type": "tool",
+          "id": "call_1",
+          "name": "shell",
+          "state": {
+            "status": "completed",
+            "input": {
+              "redacted": "tool-input:msg_1"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "[redacted:tool-output:msg_1]"
+              }
+            ],
+            "metadata": {
+              "redacted": "tool-metadata:msg_1"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "synthetic",
+      "metadata": {
+        "redacted": "message-metadata:msg_2"
+      },
+      "text": "[redacted:synthetic:msg_2]"
+    }
+  ]
+}

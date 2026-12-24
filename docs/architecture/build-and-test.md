@@ -272,9 +272,11 @@ build must produce byte-identical files; the comparison depends on it.
 
 ### C static analysis
 
-`just lint` invokes Cppcheck through `tools/run-c-lint.sh`. The runner owns the
-maintained source-directory list, defect-oriented analyzer profile, library
-models, relative paths, and fail-closed exit status.
+`just lint` invokes Cppcheck through `tools/run-c-lint.sh` when changed paths
+include C sources; non-C diffs report a skip. The runner owns the maintained
+source-directory list, defect-oriented analyzer profile, library models,
+relative paths, and fail-closed exit status. `just ci` and CI call the runner
+directly.
 
 Existing diagnostics are recorded narrowly as `diagnostic-id:path:line` in
 `tools/cppcheck-suppressions.txt`. Unsuppressed diagnostics make Cppcheck and
@@ -285,8 +287,10 @@ change in the pull request, and reject broad project-wide suppressions. Ubuntu
 
 The optional Just workflow adds `just lint`, `just format`, `just format-check`
 and `just clang-tidy`, implemented by `tools/run-quality.py`. Cppcheck stays
-mandatory; clang-format, clang-tidy, ShellCheck, shfmt and `meson format` check
-changed lines against `origin/main` (or `--base`/`XMMS_QUALITY_BASE`).
+mandatory for C changes and CI; clang-format, clang-tidy, ShellCheck, shfmt and
+`meson format` check changed lines against `origin/main` (or
+`--base`/`XMMS_QUALITY_BASE`). `just checks-for-diff` uses
+`tools/classify-changes.sh` to print the scope and recommended checks.
 `tests/test-quality-tools.sh` covers the changed-line filters, version pins,
 skips and diagnostics with stub tools.
 
@@ -294,7 +298,7 @@ skips and diagnostics with stub tools.
 
 Pushes are gated on the comment policy: no tracked `.c`/`.h` file may carry 5%
 or more comments. The user-managed section of `.beads/hooks/pre-push` scans
-each pushed tip tree with
+each pushed tip tree that has C changes with
 [`tools/check-comment-ratio.py`](../../tools/check-comment-ratio.py) and
 rejects the push when a file crosses the line. License headers and
 `/* XPM */` markers do not count toward the ratio, and comment markers inside
