@@ -17,13 +17,15 @@ validation; there is no second ffaudio codec switch to update.
 independently record the expected headers, limits, pairs and case coverage.
 `tests/test-ffaudio-policy.c` generates fixtures that check clean PCM against
 the FFmpeg CLI, a 500 ms seek, metadata, a playable trailing-data variation and
-multichannel rejection for every current pair. The full variation executable
-retains the deeper metadata and damaged-structure comparisons.
+multichannel rejection for every current pair. The shared variation executable
+retains the deeper metadata and damaged-structure comparisons and runs in fast,
+standard, and full.
 
 Policy and shared-variation TAP paths include both demuxer and codec. The
-`exact_cases` inventory flag on `test-ffaudio` rejects unlisted executed cases,
-and the enabled parser rejects duplicate TAP identities. Other executables keep
-their existing optional-case behavior. The coverage case compares both
+`exact_cases` inventory flag on `test-ffaudio` and `test-ffaudio-variations`
+rejects unlisted executed cases, and the enabled parser rejects duplicate TAP
+identities. Entries without the flag, including `test-audio-output`, keep their
+intentional extra-case behavior. The coverage case compares both
 directions. Its subprocess negative control injects an unmatched format into an
 in-memory table and requires `/ffaudio/policy/coverage` to fail without editing
 production source. Separate controls cover cross-container fixture identity,

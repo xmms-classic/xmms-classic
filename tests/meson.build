@@ -2312,7 +2312,7 @@ if have_ffaudio
     args: ['--xvfb', '--', tests_build_dir / 'test-ffaudio-variations'],
     env: test_env,
     workdir: tests_build_dir,
-    suite: audio_full_suites + ['audio-corrupt', 'integration', 'ui'],
+    suite: audio_fast_suites + ['audio-corrupt', 'integration', 'ui'],
     depends: [exe, ffaudio_stage],
     timeout: test_timeout,
   )
@@ -2323,7 +2323,7 @@ else
     args: ['--skip', 'test-ffaudio-variations: SKIP (ffaudio plugin omitted)'],
     env: test_env,
     workdir: tests_build_dir,
-    suite: audio_full_suites + ['audio-corrupt', 'integration', 'ui'],
+    suite: audio_fast_suites + ['audio-corrupt', 'integration', 'ui'],
     timeout: test_timeout,
   )
 endif

@@ -821,11 +821,14 @@
       "suites": [
         "audio",
         "audio-corrupt",
+        "audio-fast",
         "audio-full",
+        "audio-standard",
         "integration",
         "ui"
       ],
       "policy": "optional",
+      "exact_cases": true,
       "skip_policies": [
         {
           "reason": "test-ffaudio-variations: SKIP (ffaudio plugin omitted)",

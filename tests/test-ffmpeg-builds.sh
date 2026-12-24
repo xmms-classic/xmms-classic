@@ -346,6 +346,48 @@ else
 	printf '%s\n' "$out" >&2
 fi
 
+python3 - "$srcdir/tests/expected-inventory.json" "$dir" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+baseline = json.loads(Path(sys.argv[1]).read_text())
+entry = baseline["tests"]["test-ffaudio-variations"]
+out = Path(sys.argv[2])
+cases = entry["required_cases"] + ["/ffaudio-variations/wav/pcm_s16le/unlisted"]
+stdout = "".join(f"ok {index} {case}\n" for index, case in enumerate(cases, 1))
+(out / "variation-extra.json").write_text(json.dumps({
+    "name": "test-ffaudio-variations",
+    "result": "OK",
+    "stdout": stdout,
+    "stderr": "",
+}))
+(out / "variation-inventory.json").write_text(json.dumps({
+    "smoke": [],
+    "tests": {"test-ffaudio-variations": entry},
+}))
+PY
+rc=0
+out=$(python3 "$checker" enabled --results "$dir/variation-extra.json" \
+	--baseline "$srcdir/tests/expected-inventory.json" \
+	--require test-ffaudio-variations 2>&1) || rc=$?
+if [ "$rc" -ne 0 ] && printf '%s\n' "$out" | grep -q 'unlisted executed TAP case /ffaudio-variations/wav/pcm_s16le/unlisted'; then
+	ok "result checker rejects an unlisted shared-variation case"
+else
+	not_ok "result checker rejects an unlisted shared-variation case (rc $rc)"
+	printf '%s\n' "$out" >&2
+fi
+rc=0
+out=$(python3 "$tools/check-test-inventory.py" \
+	--baseline "$dir/variation-inventory.json" \
+	--results "$dir/variation-extra.json" 2>&1) || rc=$?
+if [ "$rc" -ne 0 ] && printf '%s\n' "$out" | grep -q 'unlisted executed case /ffaudio-variations/wav/pcm_s16le/unlisted'; then
+	ok "inventory checker rejects an unlisted shared-variation case"
+else
+	not_ok "inventory checker rejects an unlisted shared-variation case (rc $rc)"
+	printf '%s\n' "$out" >&2
+fi
+
 cat > "$dir/output-baseline.json" <<'JSON'
 {"tests":{"test-audio-output":{"suites":["audio-fast"],"required_cases":["/audio-output/ffaudio/short-clip"]}}}
 JSON
