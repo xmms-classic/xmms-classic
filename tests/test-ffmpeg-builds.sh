@@ -119,6 +119,12 @@ require_text tools/ffmpeg-build-check.sh 'Daac=disabled -Dffaudio=disabled' \
 	'disables FFmpeg features for the minimal build'
 require_text tools/ffmpeg-build-check.sh 'check-ffmpeg-results.py enabled' \
 	'checks enabled test results for skips'
+require_text tools/ffmpeg-build-check.sh '--suite audio-fast' \
+	'runs the shared fast audio suite in enabled builds'
+require_text tools/ffmpeg-build-check.sh '--require-suite audio-fast' \
+	'validates every test selected by the fast audio suite'
+require_text tools/check-ffmpeg-results.py '--require-suite' \
+	'derives required results from the inventory suite labels'
 require_text tools/ffmpeg-build-check.sh 'check-ffmpeg-results.py minimal' \
 	'checks documented minimal skips'
 require_text tools/ffmpeg-build-check.sh 'ffmpeg-build-check: enabled FFmpeg checks passed' \
@@ -196,6 +202,28 @@ if [ "$rc" -eq 0 ] && printf '%s\n' "$out" | grep -q 'enabled results verified';
 	ok "result checker accepts complete enabled results"
 else
 	not_ok "result checker accepts complete enabled results (rc $rc)"
+	printf '%s\n' "$out" >&2
+fi
+
+cat > "$dir/fast-baseline.json" <<'JSON'
+{"tests":{"test-ffmpeg-decoder":{"suites":["audio","audio-fast"],"required_cases":["/ffmpeg/decoder/pcm","/ffmpeg/decoder/cancel"]}}}
+JSON
+rc=0
+out=$(python3 "$checker" enabled --results "$dir/enabled-pass.json" \
+	--baseline "$dir/fast-baseline.json" --require-suite audio-fast 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] && printf '%s\n' "$out" | grep -q 'enabled results verified'; then
+	ok "result checker accepts results required by a suite"
+else
+	not_ok "result checker accepts results required by a suite (rc $rc)"
+	printf '%s\n' "$out" >&2
+fi
+rc=0
+out=$(python3 "$checker" enabled --results "$dir/enabled-pass.json" \
+	--baseline "$dir/fast-baseline.json" --require-suite audio-missing 2>&1) || rc=$?
+if [ "$rc" -ne 0 ] && printf '%s\n' "$out" | grep -q 'audio-missing'; then
+	ok "result checker rejects an empty required suite"
+else
+	not_ok "result checker rejects an empty required suite (rc $rc)"
 	printf '%s\n' "$out" >&2
 fi
 

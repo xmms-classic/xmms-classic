@@ -5,16 +5,23 @@
 #   source-archive.sh dist [ARCHIVE]
 #   source-archive.sh create [ARCHIVE]
 #   source-archive.sh verify ARCHIVE
+# XMMS_ARCHIVE_TEST_SELECTION=pr|full selects the shared test path (full default).
 set -eu
 
 script_dir=$(CDPATH='' cd -- "$(dirname "$0")" && pwd -P)
 source_root=$(CDPATH='' cd -- "$script_dir/.." && pwd -P)
+test_selection=${XMMS_ARCHIVE_TEST_SELECTION:-full}
 
 die()
 {
 	echo "source-archive: error: $*" >&2
 	exit 1
 }
+
+case $test_selection in
+	pr | full) ;;
+	*) die "unsupported XMMS_ARCHIVE_TEST_SELECTION: $test_selection" ;;
+esac
 
 show_log()
 {
@@ -239,12 +246,12 @@ verify_archive()
 
 	(
 		cd "$verify_src" || exit 1
-		meson test -C build --print-errorlogs
+		sh tools/meson-test-selection.sh build "$test_selection"
 	) > "$verify_tmp/check.log" 2>&1 || {
 		show_log "$verify_tmp/check.log"
 		die "required tests failed"
 	}
-	printf 'source-archive: required tests passed\n'
+	printf 'source-archive: required tests passed (%s selection)\n' "$test_selection"
 
 	print_binary_hash xmms-classic "$verify_src/build/xmms/xmms-classic"
 	print_binary_hash wmxmms "$verify_src/build/wmxmms/wmxmms"

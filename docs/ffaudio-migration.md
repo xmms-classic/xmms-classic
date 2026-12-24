@@ -78,6 +78,45 @@ Musepack, AC-3 and E-AC-3 against the actual shipped demuxers and decoders.
 Only advertise combinations with fixtures and passing controls, metadata,
 seeking where supported and safe rejection tests.
 
+## Current ffaudio format limits
+
+The opt-in plugin claims local regular files by content, not by suffix. Its
+WAV matrix is little-endian RIFF/WAVE with unsigned 8-bit PCM, signed 16/24/32-
+bit PCM, 32/64-bit float PCM, A-law, or mu-law. Native FLAC uses FFmpeg's `flac`
+demuxer and decoder and must start with `fLaC` and a STREAMINFO block.
+
+The plugin rejects signed 8-bit and big-endian/RIFX variants, Ogg FLAC, other
+codecs, more than two channels, malformed or unrelated data, and URI or network
+paths. Mono and stereo keep the source sample rate and produce native signed
+16-bit PCM.
+
+Generated offline fixtures cover exact 16-bit mono and stereo FLAC and 24-bit
+mono FLAC at 48 kHz. The 24-bit case checks rounding at signed extremes without
+overflow. The suites also check sample counts, seeking, controls, drain, output
+failure, visualization timestamps, duration and technical fields. Other FLAC
+bit depths are not in the tested matrix.
+
+Vorbis comments feed title formatting and the shared read-only File Info
+dialog. Missing tags fall back to the filename. FLAC uses the same FFmpeg
+helper as WAV and adds no libFLAC dependency. WAV probing retains its 256 KiB
+budget. Native FLAC probing allows 4 MiB of reads per demuxer open after
+identification, including a fresh budget on reopen. Headers and read-ahead
+count toward each budget. Seeking past padding consumes no read budget.
+
+### WAV compatibility evidence
+
+FFmpeg 8.1.2 mapped none of the 65,536 RIFF tags to signed 8-bit PCM or
+big-endian 16/24/32-bit integer or 32/64-bit float PCM. The extensible GUID
+mappings provided no alternative route. Ordinary and extensible PCM fixtures
+confirmed unsigned 8-bit and little-endian selection. We removed those six
+unreachable codec IDs from the RIFF policy. A complete RIFX file exercises
+the separate signature rejection.
+
+Legacy WAV accepts a 12-bit header. FFmpeg can report that input as
+`pcm_s16le`; the codec ID alone says nothing about sample alignment.
+`xmms-classic-tqz.25` must verify sample values before WAV retirement.
+See [ADR 0013](adr/0013-ffaudio-format-support.md).
+
 ## Playback contract
 
 `xmms/pluginenum.c` loads `get_iplugin_info` and sorts by description.

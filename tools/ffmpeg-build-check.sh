@@ -104,20 +104,13 @@ cmd_enabled()
 	check_versions "$expected"
 	meson_setup_tree "$build_dir" -Daac=enabled -Dffaudio=enabled
 	meson compile -C "$build_dir" -j"$(jobs_for)"
-	tests='test-ffmpeg-probe test-ffmpeg-decoder test-audio-fixtures test-aac test-ffaudio test-audio-tags test-audio-artwork test-abi-compat test-plugin-linkage test-codec-file-info'
 	rc=0
-	# shellcheck disable=SC2086
 	meson test -C "$build_dir" --no-rebuild --print-errorlogs \
-		--logbase ffmpeg-enabled $tests || rc=$?
-	checker_args=
-	for test in $tests; do
-		checker_args="$checker_args --require $test"
-	done
+		--suite audio-fast --logbase ffmpeg-enabled || rc=$?
 	log="$build_dir/meson-logs/ffmpeg-enabled.json"
 	if [ -f "$log" ]; then
-		# shellcheck disable=SC2086
 		python3 tools/check-ffmpeg-results.py enabled \
-			--results "$log" $checker_args ||
+			--results "$log" --require-suite audio-fast ||
 			rc=$?
 	else
 		echo "ffmpeg-build-check: missing test log $log" >&2
@@ -135,7 +128,7 @@ cmd_minimal()
 		-Daac=disabled -Dffaudio=disabled -Dopengl=disabled \
 		-Dmikmod=disabled -Dvorbis=disabled -Dalsa=disabled
 	meson compile -C "$build_dir" -j"$(jobs_for)"
-	tests='test-ffmpeg-probe test-ffmpeg-decoder test-audio-fixtures test-aac test-ffaudio test-audio-tags test-audio-artwork test-abi-compat test-plugin-linkage'
+	tests='test-ffmpeg-probe test-ffmpeg-decoder test-audio-fixtures test-aac test-ffaudio test-ffaudio-playlist test-ffaudio-variations test-audio-tags test-audio-artwork test-abi-compat test-plugin-linkage'
 	rc=0
 	# shellcheck disable=SC2086
 	meson test -C "$build_dir" --no-rebuild --print-errorlogs \

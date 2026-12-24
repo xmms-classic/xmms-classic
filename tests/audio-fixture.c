@@ -99,7 +99,10 @@ gboolean audio_fixture_run_command(gchar **argv, gchar **standard_output,
 			    *trimmed ? ": " : "", trimmed);
 		g_clear_error(&status_error);
 		g_free(stdout_text);
-		g_clear_pointer(standard_output, g_free);
+		if (standard_output)
+			*standard_output = NULL;
+		if (standard_length)
+			*standard_length = 0;
 		return FALSE;
 	}
 	g_free(stdout_text);

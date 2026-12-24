@@ -2,6 +2,7 @@
 #include <math.h>
 #include <string.h>
 #include "audio-fixture.h"
+#include "audio-fixture-internal.h"
 
 static AudioFixturePcm tone_silence(guint rate, guint frames)
 {
@@ -309,6 +310,23 @@ static void test_unsupported(void)
 	g_clear_error(&error);
 }
 
+static void test_command_failure(void)
+{
+	GError *error = NULL;
+	gchar *output = NULL;
+	gsize length = 99;
+	gchar *argv[] = { "false", NULL };
+
+	g_assert_false(audio_fixture_run_command(argv, &output, &length, &error));
+	g_assert_nonnull(error);
+	g_assert_null(output);
+	g_assert_cmpuint(length, ==, 0);
+	g_clear_error(&error);
+	g_assert_false(audio_fixture_run_command(argv, NULL, NULL, &error));
+	g_assert_nonnull(error);
+	g_clear_error(&error);
+}
+
 static void test_temp_cleanup(void)
 {
 	g_autoptr(AudioFixtureContext) ctx =
@@ -343,6 +361,7 @@ int main(int argc, char **argv)
 	g_test_add_func("/audio-fixtures/clean-formats", test_clean_formats);
 	g_test_add_func("/audio-fixtures/edits", test_edits);
 	g_test_add_func("/audio-fixtures/unsupported", test_unsupported);
+	g_test_add_func("/audio-fixtures/command-failure", test_command_failure);
 	g_test_add_func("/audio-fixtures/temp-cleanup", test_temp_cleanup);
 	return g_test_run();
 }

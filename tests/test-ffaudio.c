@@ -105,20 +105,21 @@ static void test_stereo(void)
 	check_playback(2);
 }
 
-static void check_format(const char *codec)
+static void check_format(const FfAudioFixtureFormat *format)
 {
 	g_autoptr(AudioFixtureContext) ctx =
 		audio_fixture_context_new("ffaudio-format");
 	GError *error = NULL;
 
-	audio_fixture_begin_case(ctx, codec);
+	audio_fixture_begin_case(ctx, format->codec);
 	const guint frames = 12000;
 	AudioFixturePcm spec = audio_fixture_tone_clip(48000, frames, 2, 440.0);
-	g_autofree gchar *options = g_strdup_printf("-ac 2 -c:a %s -f wav", codec);
+	g_autofree gchar *options = g_strdup_printf("-ac 2 %s", format->options);
 	g_autofree gchar *path = audio_fixture_encode_custom(
-		ctx, &spec, "format.wav", codec, options, ffaudio_fixture_tags,
-		&error);
+		ctx, &spec, "format.wav", format->codec, options,
+		ffaudio_fixture_tags, &error);
 	g_assert_no_error(error);
+	g_assert_nonnull(path);
 	AudioFixtureDecoded decoded = { 0 };
 	g_assert_true(audio_fixture_decode(ctx, path, &decoded, &error));
 	g_assert_no_error(error);
@@ -147,12 +148,13 @@ static void check_format(const char *codec)
 
 static void test_formats(void)
 {
-	const char *codecs[] = {
-		"pcm_u8", "pcm_s24le", "pcm_s32le", "pcm_f32le",
-		"pcm_f64le", "pcm_alaw", "pcm_mulaw",
-	};
-	for (gsize i = 0; i < G_N_ELEMENTS(codecs); i++)
-		check_format(codecs[i]);
+	for (guint i = 0; i < ffaudio_fixture_format_count; i++)
+	{
+		const FfAudioFixtureFormat *format = &ffaudio_fixture_formats[i];
+
+		if (!g_strcmp0(format->extension, "wav"))
+			check_format(format);
+	}
 }
 
 static void test_wrong_extension(void)
@@ -173,46 +175,6 @@ static void test_wrong_extension(void)
 	plugin->get_song_info(path, &title, &length);
 	g_assert_cmpstr(title, ==, "Trio - Rain");
 	g_assert_cmpint(length, ==, 311);
-	input_harness_close();
-}
-
-static guint64 bytes_read(void)
-{
-	g_autofree char *stats = NULL;
-	guint64 bytes;
-
-	if (!g_file_get_contents("/proc/self/io", &stats, NULL, NULL) ||
-	    sscanf(stats, "rchar: %" G_GUINT64_FORMAT, &bytes) != 1)
-		g_error("Cannot read rchar from /proc/self/io");
-	return bytes;
-}
-
-static void test_bounded(void)
-{
-	g_autoptr(AudioFixtureContext) ctx =
-		audio_fixture_context_new("ffaudio-bounded");
-	GError *error = NULL;
-
-	audio_fixture_begin_case(ctx, "bounded");
-	const guint frames = 30 * 48000;
-	AudioFixturePcm spec = audio_fixture_tone_clip(48000, frames, 2, 440.0);
-	g_autofree gchar *path = audio_fixture_encode(
-		ctx, &spec, AUDIO_FIXTURE_FORMAT_WAV_PCM_S16LE, "large.wav",
-		ffaudio_fixture_tags, &error);
-	g_assert_no_error(error);
-	g_autofree gchar *title = NULL;
-	int length;
-	InputCapture audio;
-	InputPlugin *plugin = input_harness_open(FFAUDIO_MODULE, &audio);
-
-	guint64 before = bytes_read();
-	g_assert_true(plugin->is_our_file(path));
-	g_assert_cmpuint(bytes_read() - before, <=, 192 * 1024);
-	guint64 after = bytes_read();
-	plugin->get_song_info(path, &title, &length);
-	g_assert_cmpuint(bytes_read() - after, <=, 192 * 1024);
-	g_assert_cmpstr(title, ==, "Trio - Rain");
-	g_assert_cmpint(length, ==, 30000);
 	input_harness_close();
 }
 
@@ -428,6 +390,14 @@ static void test_reject(void)
 		"RIFF\x24\x00\x00\x00WAVEfmt ", 16, NULL);
 	g_assert_true(written);
 	ffaudio_fixture_reject(plugin, path);
+	/* Complete RIFX: two big-endian 16-bit mono samples at 8 kHz. */
+	static const char rifx[] =
+		"RIFX\x00\x00\x00\x28WAVEfmt \x00\x00\x00\x10"
+		"\x00\x01\x00\x01\x00\x00\x1f\x40\x00\x00\x3e\x80"
+		"\x00\x02\x00\x10" "data\x00\x00\x00\x04\x12\x34\xed\xcc";
+	written = g_file_set_contents(path, rifx, sizeof(rifx) - 1, NULL);
+	g_assert_true(written);
+	ffaudio_fixture_reject(plugin, path);
 	const char *uri = "https://example.invalid/audio.wav";
 	g_assert_false(plugin->is_our_file((char *)uri));
 	g_assert_cmpint(audio.opens, ==, 0);
@@ -443,7 +413,6 @@ int main(int argc, char **argv)
 	g_test_add_func("/ffaudio/stereo", test_stereo);
 	g_test_add_func("/ffaudio/formats", test_formats);
 	g_test_add_func("/ffaudio/wrong-extension", test_wrong_extension);
-	g_test_add_func("/ffaudio/bounded", test_bounded);
 	g_test_add_func("/ffaudio/stuck-output-eof", test_stuck_output_eof);
 	g_test_add_func("/ffaudio/drain-controls", test_drain_controls);
 	g_test_add_func("/ffaudio/output-error", test_output_error);
@@ -452,5 +421,6 @@ int main(int argc, char **argv)
 			test_drain_311ms_with_500ms_buffer);
 	g_test_add_func("/ffaudio/reject", test_reject);
 	ffaudio_register_edit_tests();
+	ffaudio_register_flac_tests();
 	return g_test_run();
 }

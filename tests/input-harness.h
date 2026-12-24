@@ -32,6 +32,8 @@ typedef struct
 } InputCapture;
 
 InputPlugin *input_harness_open(const char *path, InputCapture *capture);
+InputPlugin *input_harness_open_host(const char *path, InputCapture *capture);
+OutputPlugin *input_harness_output_plugin(void);
 int input_harness_wait_end(void);
 void input_harness_close(void);
 void input_harness_set_format(gchar *format);

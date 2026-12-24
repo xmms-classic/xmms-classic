@@ -5,6 +5,7 @@
 # skip only when the required host tools are unavailable.
 set -eu
 
+unset XMMS_ARCHIVE_TEST_SELECTION
 srcdir=$(CDPATH='' cd -- "${1:-.}" && pwd -P)
 tools=$srcdir/tools
 failures=0
@@ -68,6 +69,7 @@ for file in \
 	Justfile \
 	meson.build \
 	tools/source-archive.sh \
+	tools/meson-test-selection.sh \
 	tests/test-source-archive.sh \
 	docs/releases.md \
 	docs/dev-profiles.md \
@@ -92,8 +94,12 @@ require_text tools/source-archive.sh 'meson setup' \
 	'configures the extracted archive offline'
 require_text tools/source-archive.sh 'meson compile' \
 	'builds the extracted archive'
-require_text tools/source-archive.sh 'meson test' \
-	'runs required tests from the extracted archive'
+require_text tools/source-archive.sh 'sh tools/meson-test-selection.sh build "$test_selection"' \
+	'runs required tests from the extracted archive through the shared selector'
+require_text tools/source-archive.sh 'XMMS_ARCHIVE_TEST_SELECTION' \
+	'accepts the event-dependent archive test selection'
+require_text tools/source-archive.sh 'meson-test-selection.sh' \
+	'uses the shared PR and unrestricted selection helper'
 require_text tools/source-archive.sh 'meson install' \
 	'verifies a staged install'
 require_text tools/source-archive.sh 'rm -rf build' \
@@ -126,6 +132,7 @@ if ! command -v tar >/dev/null 2>&1 ||
 	! command -v meson >/dev/null 2>&1 ||
 	! command -v ninja >/dev/null 2>&1; then
 	ok "source archive verification passes a clean fixture (skipped: host tools not available)"
+	ok "source archive verification accepts the PR selection (skipped: host tools not available)"
 	ok "source archive verification rejects Git metadata (skipped: host tools not available)"
 	ok "source archive verification rejects an incomplete archive (skipped: host tools not available)"
 	ok "source archive verification rejects leftover build files (skipped: host tools not available)"
@@ -165,7 +172,7 @@ subdir('wmxmms')
 subdir('prefs')
 subdir('vis')
 subdir('libxmms')
-test('fixture-test', find_program('true'))
+test('fixture-test', find_program('true'), suite: 'audio-fast')
 install_subdir('fixture-install', install_dir: '/', strip_directory: true)
 EOF
 	cat > "$root/Justfile" <<'EOF'
@@ -180,7 +187,9 @@ EOF
 #!/bin/sh
 exit 0
 EOF
-	chmod +x "$root/tools/run-c-lint.sh" "$root/tools/source-archive.sh"
+	cp "$tools/meson-test-selection.sh" "$root/tools/meson-test-selection.sh"
+	chmod +x "$root/tools/run-c-lint.sh" "$root/tools/source-archive.sh" \
+		"$root/tools/meson-test-selection.sh"
 	printf 'int main(void) { return 0; }\n' > "$root/xmms/player.c"
 	printf 'int main(void) { return 0; }\n' > "$root/wmxmms/wmxmms.c"
 	printf 'int main(void) { return 0; }\n' > "$root/prefs/prefs.c"
@@ -235,6 +244,7 @@ out=$(sh "$tools/source-archive.sh" verify "$good_archive" 2>&1) || rc=$?
 if [ "$rc" -eq 0 ] &&
 	printf '%s\n' "$out" | grep -q 'configured xmms-0.1.0 offline' &&
 	printf '%s\n' "$out" | grep -q 'required tests passed' &&
+	printf '%s\n' "$out" | grep -q 'required tests passed (full selection)' &&
 	printf '%s\n' "$out" | grep -q 'xmms-classic sha256' &&
 	printf '%s\n' "$out" | grep -q 'staged install verified' &&
 	printf '%s\n' "$out" | grep -q 'build cleanup restored source integrity' &&
@@ -243,6 +253,17 @@ if [ "$rc" -eq 0 ] &&
 	ok "source archive verification passes a clean fixture"
 else
 	not_ok "source archive verification passes a clean fixture (rc $rc)"
+	printf '%s\n' "$out" >&2
+fi
+
+rc=0
+out=$(XMMS_ARCHIVE_TEST_SELECTION=pr \
+	sh "$tools/source-archive.sh" verify "$good_archive" 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] &&
+	printf '%s\n' "$out" | grep -q 'required tests passed (pr selection)'; then
+	ok "source archive verification accepts the PR selection"
+else
+	not_ok "source archive verification accepts the PR selection (rc $rc)"
 	printf '%s\n' "$out" >&2
 fi
 

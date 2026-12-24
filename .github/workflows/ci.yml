@@ -279,3 +279,9 @@ jobs:
         run: |
           set -euo pipefail
           sh tools/ci-steps.sh meson-test build/ci smoke
+
+      - name: Fast audio suite
+        shell: bash
+        run: |
+          set -euo pipefail
+          sh tools/ci-steps.sh meson-test build/ci audio-fast

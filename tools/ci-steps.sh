@@ -10,7 +10,7 @@
 #   ci-steps.sh meson-setup <dir> [CC]     # release-gates/ci.yml Meson test
 #   ci-steps.sh meson-build <dir> [JOBS]
 #   ci-steps.sh meson-rebuild <dir>        # no-op, then one TU rebuild
-#   ci-steps.sh meson-test <dir> [suite]
+#   ci-steps.sh meson-test <dir> [suite|pr|full]
 #   ci-steps.sh ffmpeg-enabled <dir> [6.1|8]
 #   ci-steps.sh ffmpeg-minimal <dir>
 #
@@ -43,7 +43,7 @@ steps:
   meson-setup <dir> [CC]
   meson-build <dir> [JOBS]
   meson-rebuild <dir>
-  meson-test <dir> [suite]
+  meson-test <dir> [suite|pr|full]
   ffmpeg-enabled <dir> [6.1|8]
   ffmpeg-minimal <dir>
 EOF
@@ -117,8 +117,8 @@ cmd_meson_setup()
 	# Offline setup with the options both workflows used inline; a
 	# rerun reconfigures the same tree with the same compiler instead
 	# of failing on an already-configured directory.
-	set -- -Dgtk-mcp=disabled --buildtype=debugoptimized \
-		--wrap-mode=nodownload
+	set -- -Dgtk-mcp=disabled -Daac=enabled -Dffaudio=enabled \
+		--buildtype=debugoptimized --wrap-mode=nodownload
 	if [ -f "$_mdir/build.ninja" ]; then
 		if [ -n "$_mcc" ]; then
 			CC=$_mcc meson setup "$_mdir" --reconfigure "$@"
@@ -151,11 +151,28 @@ cmd_meson_rebuild()
 cmd_meson_test()
 {
 	[ "$#" -ge 1 ] && [ "$#" -le 2 ] || usage
-	if [ "$#" -eq 2 ]; then
-		meson test -C "$1" --suite "$2" --print-errorlogs
-	else
-		meson test -C "$1" --print-errorlogs
-	fi
+	_selection=${2:-full}
+	case $_selection in
+		pr)
+			sh tools/meson-test-selection.sh "$1" pr
+			python3 tools/check-ffmpeg-results.py enabled \
+				--results "$1/meson-logs/pr-audio-fast.json" \
+				--require-suite audio-fast
+			;;
+		full)
+			sh tools/meson-test-selection.sh "$1" full
+			;;
+		audio-fast)
+			meson test -C "$1" --suite audio-fast --print-errorlogs \
+				--logbase ci-audio-fast
+			python3 tools/check-ffmpeg-results.py enabled \
+				--results "$1/meson-logs/ci-audio-fast.json" \
+				--require-suite audio-fast
+			;;
+		*)
+			meson test -C "$1" --suite "$_selection" --print-errorlogs
+			;;
+	esac
 }
 
 cmd_ffmpeg_enabled()

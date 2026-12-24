@@ -16,8 +16,10 @@ static gboolean adts_header(const guint8 *header, int length)
 }
 
 static const AVInputFormat *audio_tags_identify(AVIOContext *io,
-						gboolean *bounded)
+						gboolean *bounded,
+						gint64 *probe_limit)
 {
+	(void) probe_limit;
 	static const guint8 asf_guid[16] = {
 		0x30, 0x26, 0xb2, 0x75, 0x8e, 0x66, 0xcf, 0x11,
 		0xa6, 0xd9, 0x00, 0xaa, 0x00, 0x62, 0xce, 0x6c

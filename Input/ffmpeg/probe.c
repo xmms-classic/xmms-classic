@@ -281,6 +281,7 @@ int ff_input_open(const char *path, const FfPolicy *policy, FfCancel *cancel,
 		  FfInput **out)
 {
 	gboolean bounded = TRUE;
+	gint64 probe_limit = PROBE_LIMIT;
 
 	*out = NULL;
 	if (ff_interrupted(cancel))
@@ -294,10 +295,13 @@ int ff_input_open(const char *path, const FfPolicy *policy, FfCancel *cancel,
 	if (ret < 0)
 		goto fail;
 	LocalFile *file = input->io->opaque;
-	const AVInputFormat *format = policy->identify(input->io, &bounded);
+	const AVInputFormat *format = policy->identify(input->io, &bounded,
+						       &probe_limit);
 
 	if (!bounded)
 		file->remaining = -1;
+	else if (probe_limit != PROBE_LIMIT)
+		file->remaining = MAX(probe_limit, 0);
 	ret = AVERROR_INVALIDDATA;
 	if (!format || (policy->validate && !policy->validate(input->io, format)))
 		goto fail;
@@ -321,6 +325,8 @@ int ff_input_open(const char *path, const FfPolicy *policy, FfCancel *cancel,
 	}
 	/* Reopen on the same descriptor to preserve priming packets and edit lists. */
 	avformat_close_input(&input->format);
+	if (bounded && probe_limit != PROBE_LIMIT)
+		file->remaining = probe_limit;
 	ret = open_demuxer(input, format, policy);
 	if (ret < 0)
 		goto fail;

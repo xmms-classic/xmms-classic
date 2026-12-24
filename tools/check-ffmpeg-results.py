@@ -140,22 +140,42 @@ def main():
     parser.add_argument("--baseline", type=Path, default=DEFAULT_BASELINE)
     parser.add_argument("--feature-root", type=Path)
     parser.add_argument("--require", action="append", default=[], metavar="TEST")
+    parser.add_argument(
+        "--require-suite",
+        action="append",
+        default=[],
+        metavar="SUITE",
+        help="require every inventory test carrying this suite label",
+    )
     parser.add_argument("--skip-test", action="append", default=[], metavar="TEST")
     args = parser.parse_args()
 
     results = load_results(args.results)
     baseline = load_baseline(args.baseline)
     errors = []
+    required = list(args.require)
+    for suite in args.require_suite:
+        selected = sorted(
+            name
+            for name, entry in baseline.items()
+            if suite in entry.get("suites", [])
+        )
+        if not selected:
+            errors.append(f"required suite {suite} has no inventory tests")
+        required.extend(selected)
+    required = list(dict.fromkeys(required))
     if args.mode == "enabled":
-        if not args.require:
-            parser.error("enabled mode needs at least one --require")
-        for name in args.require:
+        if not required and not errors:
+            parser.error(
+                "enabled mode needs at least one --require or --require-suite"
+            )
+        for name in required:
             if name not in results:
                 errors.append(f"{name}: missing executed result")
             else:
                 check_ok(name, results[name], baseline, errors)
     else:
-        for name in args.require:
+        for name in required:
             if name not in results:
                 errors.append(f"{name}: missing executed result")
             else:
@@ -178,7 +198,7 @@ def main():
         return 1
     print(
         f"ffmpeg-results: {args.mode} results verified "
-        f"({len(results)} executed, {len(args.require)} required, "
+        f"({len(results)} executed, {len(required)} required, "
         f"{len(args.skip_test)} documented skips)"
     )
     return 0
