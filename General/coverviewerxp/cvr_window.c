@@ -59,6 +59,15 @@ static void handle_hit(CvrState *st, CvrHit hit)
 	case CVR_HIT_INDEX:
 		cvr_window_set_cover(st, hit.index);
 		break;
+	case CVR_HIT_EJECT:
+		cvr_transport_eject(st);
+		break;
+	case CVR_HIT_SHUFFLE:
+		cvr_transport_toggle_shuffle(st);
+		break;
+	case CVR_HIT_REPEAT:
+		cvr_transport_toggle_repeat(st);
+		break;
 	default:
 		break;
 	}
@@ -86,7 +95,11 @@ static void press_cb(GtkWidget *widget, WidgetEvent *event, gpointer data)
 
 		if (hit.kind != CVR_HIT_NONE)
 		{
-			handle_hit(st, hit);
+			/* Eject/shuffle/repeat act on release, not press. */
+			if (hit.kind != CVR_HIT_EJECT &&
+			    hit.kind != CVR_HIT_SHUFFLE &&
+			    hit.kind != CVR_HIT_REPEAT)
+				handle_hit(st, hit);
 			return;
 		}
 	}
@@ -111,6 +124,18 @@ static void release_cb(GtkWidget *widget, WidgetEvent *event, gpointer data)
 		return;
 	}
 	cvr_layout_compute(st, width, height, &layout);
+	if (event->button == 1)
+	{
+		CvrHit hit = cvr_draw_hit(st, event->x, event->y, width,
+					  height);
+
+		if (hit.kind == CVR_HIT_EJECT || hit.kind == CVR_HIT_SHUFFLE ||
+		    hit.kind == CVR_HIT_REPEAT)
+		{
+			handle_hit(st, hit);
+			return;
+		}
+	}
 	if (event->button == 1 && event->y >= layout.cover_y &&
 	    event->y < layout.cover_y + layout.cover_h &&
 	    event->x >= layout.cover_x &&
@@ -261,6 +286,22 @@ static gboolean tick_cb(gpointer data)
 		{
 			st->playing = playing;
 			redraw = TRUE;
+		}
+		if (st->cfg.skinned && skin && st->cfg.show_buttons)
+		{
+			gboolean shuffled = xmms_remote_is_shuffle(st->session);
+			gboolean repeated = xmms_remote_is_repeat(st->session);
+
+			if (shuffled != st->shuffle)
+			{
+				st->shuffle = shuffled;
+				redraw = TRUE;
+			}
+			if (repeated != st->repeat)
+			{
+				st->repeat = repeated;
+				redraw = TRUE;
+			}
 		}
 		st->position_ms = position;
 		active = cvr_lrc_active_line(st->lrc, position);

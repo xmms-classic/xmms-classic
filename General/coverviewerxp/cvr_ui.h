@@ -31,6 +31,8 @@ typedef struct
 	gint active_line;
 	gint64 position_ms;
 	gboolean playing;
+	gboolean shuffle;
+	gboolean repeat;
 	gint slide_elapsed_ms;
 	gboolean closing;
 	gint last_skin_id;
@@ -63,6 +65,9 @@ void cvr_transport_play(CvrState *st);
 void cvr_transport_pause(CvrState *st);
 void cvr_transport_stop(CvrState *st);
 void cvr_transport_show_xmms(CvrState *st, gboolean show);
+void cvr_transport_eject(CvrState *st);
+void cvr_transport_toggle_shuffle(CvrState *st);
+void cvr_transport_toggle_repeat(CvrState *st);
 gchar *cvr_window_title_text(const CvrState *st);
 
 void cvr_menu_popup(CvrState *st, gdouble x, gdouble y);

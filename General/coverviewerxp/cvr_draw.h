@@ -12,7 +12,10 @@ typedef enum
 	CVR_HIT_STOP,
 	CVR_HIT_NEXT,
 	CVR_HIT_LYRICS,
-	CVR_HIT_INDEX
+	CVR_HIT_INDEX,
+	CVR_HIT_EJECT,
+	CVR_HIT_SHUFFLE,
+	CVR_HIT_REPEAT
 } CvrHitKind;
 
 typedef struct
@@ -42,6 +45,11 @@ typedef struct
 	gint cover_h;
 	GdkRectangle buttons[5];
 	GdkRectangle lyrics_icon;
+	gboolean controls;
+	GdkRectangle transport;
+	GdkRectangle eject;
+	GdkRectangle shuffle;
+	GdkRectangle repeat;
 	guint index_start;
 	guint index_count;
 	GdkRectangle index_rects[16];

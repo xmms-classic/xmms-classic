@@ -202,8 +202,13 @@ static void test_frame_hits_skinned_inset(void)
 	st->cfg.show_buttons = TRUE;
 	cvr_stub_skin_set(TRUE);
 	cvr_layout_compute(st, W, H, &l);
-	g_assert_cmpint(l.buttons[0].x, ==, 11 + 6);
-	hit = cvr_draw_hit(st, l.buttons[0].x + 5, l.buttons[0].y + 5, W, H);
+	g_assert_true(l.controls);
+	/* Skinned transport lives on the bottom bar strip, not buttons row. */
+	g_assert_cmpint(l.transport.x, ==, 11);
+	g_assert_cmpint(l.transport.y, ==, H - 31);
+	g_assert_cmpint(l.transport.width, ==, 114);
+	g_assert_cmpint(l.transport.height, ==, 18);
+	hit = cvr_draw_hit(st, 16, H - 31 + 8, W, H);
 	g_assert_cmpint(hit.kind, ==, CVR_HIT_PREV);
 	/* Frame bands are not content hit zones. */
 	hit = cvr_draw_hit(st, 5, 5, W, H);
@@ -211,6 +216,136 @@ static void test_frame_hits_skinned_inset(void)
 	hit = cvr_draw_hit(st, W - 5, H - 5, W, H);
 	g_assert_cmpint(hit.kind, ==, CVR_HIT_NONE);
 	g_free(st);
+}
+
+static void test_controls_layout(void)
+{
+	CvrState *st = draw_state_new();
+	CvrLayout l;
+
+	cvr_stub_skin_set(TRUE);
+	st->cfg.show_buttons = TRUE;
+	cvr_layout_compute(st, W, H, &l);
+	g_assert_true(l.controls);
+	g_assert_cmpint(l.transport.x, ==, 11);
+	g_assert_cmpint(l.transport.y, ==, H - 31);
+	g_assert_cmpint(l.eject.x, ==, 130);
+	g_assert_cmpint(l.eject.y, ==, H - 31);
+	g_assert_cmpint(l.eject.width, ==, 22);
+	g_assert_cmpint(l.eject.height, ==, 16);
+	g_assert_cmpint(l.shuffle.x, ==, W - 93);
+	g_assert_cmpint(l.shuffle.y, ==, H - 31);
+	g_assert_cmpint(l.shuffle.width, ==, 46);
+	g_assert_cmpint(l.shuffle.height, ==, 15);
+	g_assert_cmpint(l.repeat.x, ==, W - 47);
+	g_assert_cmpint(l.repeat.y, ==, H - 31);
+	g_assert_cmpint(l.repeat.width, ==, 28);
+	g_assert_cmpint(l.repeat.height, ==, 15);
+
+	/* Off unless buttons are enabled and the window is skinned. */
+	st->cfg.show_buttons = FALSE;
+	cvr_layout_compute(st, W, H, &l);
+	g_assert_false(l.controls);
+	st->cfg.show_buttons = TRUE;
+	st->cfg.skinned = FALSE;
+	cvr_layout_compute(st, W, H, &l);
+	g_assert_false(l.controls);
+	st->cfg.skinned = TRUE;
+	cvr_stub_skin_set(FALSE);
+	cvr_layout_compute(st, W, H, &l);
+	g_assert_false(l.controls);
+	g_free(st);
+	cvr_stub_skin_set(TRUE);
+}
+
+static void test_controls_draw_sequence(void)
+{
+	CvrState *st = draw_state_new();
+	cairo_t *cr = draw_surface_new();
+	guint i;
+
+	st->cfg.show_buttons = TRUE;
+	cvr_draw_paint(st, cr, W, H);
+	/* The five control-bar draws come last in this configuration. */
+	i = cvr_stub_draw_count() - 5;
+	expect_draw(&i, SKIN_CBUTTONS, 0, 0, 11, H - 31, 114, 18);
+	expect_draw(&i, SKIN_MAIN, 164, 88, W - 93, H - 30, 74, 19);
+	expect_draw(&i, SKIN_CBUTTONS, 114, 0, 130, H - 31, 22, 16);
+	expect_draw(&i, SKIN_SHUFREP, 28, 0, W - 93, H - 31, 46, 15);
+	expect_draw(&i, SKIN_SHUFREP, 0, 0, W - 47, H - 31, 28, 15);
+	g_assert_cmpuint(cvr_stub_draw_count(), ==, i);
+
+	/* On state picks the lit row of shufrep.bmp. */
+	cvr_stub_skin_reset();
+	st->shuffle = TRUE;
+	st->repeat = TRUE;
+	cvr_draw_paint(st, cr, W, H);
+	/* Frame tiles precede the five control-bar draws. */
+	i = cvr_stub_draw_count() - 5;
+	expect_draw(&i, SKIN_CBUTTONS, 0, 0, 11, H - 31, 114, 18);
+	expect_draw(&i, SKIN_MAIN, 164, 88, W - 93, H - 30, 74, 19);
+	expect_draw(&i, SKIN_CBUTTONS, 114, 0, 130, H - 31, 22, 16);
+	expect_draw(&i, SKIN_SHUFREP, 28, 30, W - 93, H - 31, 46, 15);
+	expect_draw(&i, SKIN_SHUFREP, 0, 30, W - 47, H - 31, 28, 15);
+	g_assert_cmpuint(cvr_stub_draw_count(), ==, i);
+
+	/* No control bar without buttons, a skin, or skinned config. */
+	cvr_stub_skin_reset();
+	st->cfg.show_buttons = FALSE;
+	cvr_draw_paint(st, cr, W, H);
+	g_assert_cmpuint(cvr_stub_draw_count(), >, 0);
+	i = cvr_stub_draw_count();
+	while (i-- > 0)
+		g_assert_true(cvr_stub_draw(i)->si != SKIN_CBUTTONS &&
+			      cvr_stub_draw(i)->si != SKIN_SHUFREP &&
+			      cvr_stub_draw(i)->si != SKIN_MAIN);
+	cvr_stub_skin_reset();
+	st->cfg.show_buttons = TRUE;
+	st->cfg.skinned = FALSE;
+	cvr_draw_paint(st, cr, W, H);
+	g_assert_cmpuint(cvr_stub_draw_count(), ==, 0);
+
+	cairo_destroy(cr);
+	g_free(st);
+}
+
+static void test_controls_hits(void)
+{
+	CvrState *st = draw_state_new();
+	CvrLayout l;
+	CvrHit hit;
+
+	st->cfg.show_buttons = TRUE;
+	cvr_stub_skin_set(TRUE);
+	cvr_layout_compute(st, W, H, &l);
+	hit = cvr_draw_hit(st, l.eject.x + 5, l.eject.y + 5, W, H);
+	g_assert_cmpint(hit.kind, ==, CVR_HIT_EJECT);
+	hit = cvr_draw_hit(st, l.shuffle.x + 10, l.shuffle.y + 5, W, H);
+	g_assert_cmpint(hit.kind, ==, CVR_HIT_SHUFFLE);
+	hit = cvr_draw_hit(st, l.repeat.x + 10, l.repeat.y + 5, W, H);
+	g_assert_cmpint(hit.kind, ==, CVR_HIT_REPEAT);
+	hit = cvr_draw_hit(st, l.transport.x + 28, l.transport.y + 8, W, H);
+	g_assert_cmpint(hit.kind, ==, CVR_HIT_PLAY);
+	hit = cvr_draw_hit(st, l.transport.x + 97, l.transport.y + 8, W, H);
+	g_assert_cmpint(hit.kind, ==, CVR_HIT_NEXT);
+	/* Gaps between the skinned controls are dead zones. */
+	hit = cvr_draw_hit(st, l.transport.x + 115, l.transport.y + 8, W, H);
+	g_assert_cmpint(hit.kind, ==, CVR_HIT_NONE);
+	hit = cvr_draw_hit(st, W - 19, H - 10, W, H);
+	g_assert_cmpint(hit.kind, ==, CVR_HIT_NONE);
+
+	/* Skinned-gated: the same points hit nothing without buttons. */
+	st->cfg.show_buttons = FALSE;
+	hit = cvr_draw_hit(st, l.eject.x + 5, l.eject.y + 5, W, H);
+	g_assert_cmpint(hit.kind, ==, CVR_HIT_NONE);
+	/* ...or without a skin. */
+	st->cfg.show_buttons = TRUE;
+	st->cfg.skinned = FALSE;
+	cvr_stub_skin_set(FALSE);
+	hit = cvr_draw_hit(st, l.eject.x + 5, l.eject.y + 5, W, H);
+	g_assert_cmpint(hit.kind, ==, CVR_HIT_NONE);
+	g_free(st);
+	cvr_stub_skin_set(TRUE);
 }
 
 
@@ -226,4 +361,8 @@ void cvr_add_draw_tests(void)
 			test_frame_theme_and_hits_nonskinned);
 	g_test_add_func("/coverviewerxp/frame-hits-skinned-inset",
 			test_frame_hits_skinned_inset);
+	g_test_add_func("/coverviewerxp/controls-layout", test_controls_layout);
+	g_test_add_func("/coverviewerxp/controls-draw-sequence",
+			test_controls_draw_sequence);
+	g_test_add_func("/coverviewerxp/controls-hits", test_controls_hits);
 }

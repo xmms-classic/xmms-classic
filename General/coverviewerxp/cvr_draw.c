@@ -136,6 +136,28 @@ void cvr_layout_compute(CvrState *st, gint width, gint height,
 		l->buttons[i].width = i == 4 ? 22 : CVR_BUTTON_W;
 		l->buttons[i].height = CVR_BUTTON_H;
 	}
+	l->controls = skinned && st->cfg.show_buttons;
+	if (l->controls)
+	{
+		const gint bar_y = height - 31;
+
+		l->transport.x = 11;
+		l->transport.y = bar_y;
+		l->transport.width = 114;
+		l->transport.height = 18;
+		l->eject.x = 130;
+		l->eject.y = bar_y;
+		l->eject.width = 22;
+		l->eject.height = 16;
+		l->shuffle.x = width - 93;
+		l->shuffle.y = bar_y;
+		l->shuffle.width = 46;
+		l->shuffle.height = 15;
+		l->repeat.x = width - 47;
+		l->repeat.y = bar_y;
+		l->repeat.width = 28;
+		l->repeat.height = 15;
+	}
 	if (l->index_h)
 	{
 		guint max = (guint) ((width - l->frame_left -
@@ -208,6 +230,24 @@ static void paint_frame(cairo_t *cr, gint width, gint height)
 				 inner_r - x, CVR_FRAME_BOTTOM);
 	skin_draw_pixmap(cr, SKIN_PLEDIT, 257, 72, inner_r, height - 38,
 			 CVR_FRAME_RIGHT, 38);
+}
+
+/* Skinned bottom control bar; crops mirror the original plugin. */
+static void paint_controls(CvrState *st, cairo_t *cr, gint width, gint height,
+			   const CvrLayout *l)
+{
+	if (!l->controls)
+		return;
+	skin_draw_pixmap(cr, SKIN_CBUTTONS, 0, 0, 11, height - 31, 114, 18);
+	if (l->index_h)
+		return;
+	skin_draw_pixmap(cr, SKIN_MAIN, 164, 88, width - 93, height - 30,
+			 74, 19);
+	skin_draw_pixmap(cr, SKIN_CBUTTONS, 114, 0, 130, height - 31, 22, 16);
+	skin_draw_pixmap(cr, SKIN_SHUFREP, 28, st->shuffle ? 30 : 0,
+			 width - 93, height - 31, 46, 15);
+	skin_draw_pixmap(cr, SKIN_SHUFREP, 0, st->repeat ? 30 : 0,
+			 width - 47, height - 31, 28, 15);
 }
 
 static void paint_cover(CvrState *st, cairo_t *cr, const CvrLayout *l,
@@ -331,30 +371,20 @@ static void paint_buttons(CvrState *st, cairo_t *cr, const CvrLayout *l,
 			  gboolean skinned, const GdkRGBA *panel,
 			  const GdkRGBA *fg)
 {
-	static const gint src_x[5] = { 0, 23, 46, 69, 92 };
 	static const gchar *glyphs[5] = { "|<", ">", "||", "[]", ">|" };
 	gint i;
 
-	if (!l->buttons_h)
+	if (!l->buttons_h || (skinned && skin))
 		return;
 	for (i = 0; i < 5; i++)
 	{
-		if (skinned && skin)
-		{
-			skin_draw_pixmap(cr, SKIN_CBUTTONS, src_x[i], 0,
-					 l->buttons[i].x, l->buttons[i].y,
-					 l->buttons[i].width, CVR_BUTTON_H);
-		}
-		else
-		{
-			gdk_cairo_set_source_rgba(cr, panel);
-			cairo_rectangle(cr, l->buttons[i].x, l->buttons[i].y,
-					l->buttons[i].width, l->buttons[i].height);
-			cairo_fill(cr);
-			draw_text(cr, st->cfg.font, glyphs[i],
-				  l->buttons[i].x + 4,
-				  l->buttons[i].y + 1, 0, fg);
-		}
+		gdk_cairo_set_source_rgba(cr, panel);
+		cairo_rectangle(cr, l->buttons[i].x, l->buttons[i].y,
+				l->buttons[i].width, l->buttons[i].height);
+		cairo_fill(cr);
+		draw_text(cr, st->cfg.font, glyphs[i],
+			  l->buttons[i].x + 4,
+			  l->buttons[i].y + 1, 0, fg);
 	}
 }
 
@@ -409,7 +439,10 @@ void cvr_draw_paint(CvrState *st, cairo_t *cr, gint width, gint height)
 	cvr_layout_compute(st, width, height, &l);
 	cvr_draw_theme(st, &skinned, &bg, &panel, &fg, &hi);
 	if (skinned)
+	{
 		paint_frame(cr, width, height);
+		paint_controls(st, cr, width, height, &l);
+	}
 	else
 		paint_background(cr, &bg);
 	title = cvr_window_title_text(st);
@@ -465,6 +498,52 @@ CvrHit cvr_draw_hit(CvrState *st, gdouble x, gdouble y, gint width,
 	gint i;
 
 	cvr_layout_compute(st, width, height, &l);
+	if (l.controls)
+	{
+		static const gint src_x[5] = { 0, 23, 46, 69, 92 };
+		gint j;
+
+		if (x >= l.transport.x &&
+		    x < l.transport.x + l.transport.width &&
+		    y >= l.transport.y &&
+		    y < l.transport.y + l.transport.height)
+		{
+			for (j = 4; j >= 0; j--)
+			{
+				if (x >= l.transport.x + src_x[j])
+				{
+					hit.kind = (CvrHitKind)
+						   (CVR_HIT_PREV + j);
+					return hit;
+				}
+			}
+		}
+		if (!l.index_h)
+		{
+			if (x >= l.eject.x && x < l.eject.x + l.eject.width &&
+			    y >= l.eject.y && y < l.eject.y + l.eject.height)
+			{
+				hit.kind = CVR_HIT_EJECT;
+				return hit;
+			}
+			if (x >= l.shuffle.x &&
+			    x < l.shuffle.x + l.shuffle.width &&
+			    y >= l.shuffle.y &&
+			    y < l.shuffle.y + l.shuffle.height)
+			{
+				hit.kind = CVR_HIT_SHUFFLE;
+				return hit;
+			}
+			if (x >= l.repeat.x &&
+			    x < l.repeat.x + l.repeat.width &&
+			    y >= l.repeat.y && y < l.repeat.y + l.repeat.height)
+			{
+				hit.kind = CVR_HIT_REPEAT;
+				return hit;
+			}
+		}
+		return hit;
+	}
 	if (l.title_h && l.lyrics_icon.width > 0 &&
 	    x >= l.lyrics_icon.x && x < l.lyrics_icon.x + l.lyrics_icon.width &&
 	    y >= l.lyrics_icon.y && y < l.lyrics_icon.y + l.lyrics_icon.height)

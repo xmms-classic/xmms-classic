@@ -330,3 +330,21 @@ void cvr_transport_show_xmms(CvrState *st, gboolean show)
 	if (st->session >= 0)
 		xmms_remote_main_win_toggle(st->session, show);
 }
+
+void cvr_transport_eject(CvrState *st)
+{
+	if (st->session >= 0)
+		xmms_remote_eject(st->session);
+}
+
+void cvr_transport_toggle_shuffle(CvrState *st)
+{
+	if (st->session >= 0)
+		xmms_remote_toggle_shuffle(st->session);
+}
+
+void cvr_transport_toggle_repeat(CvrState *st)
+{
+	if (st->session >= 0)
+		xmms_remote_toggle_repeat(st->session);
+}
