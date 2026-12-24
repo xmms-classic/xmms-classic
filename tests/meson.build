@@ -2204,6 +2204,51 @@ endif
 
 if have_ffaudio
   exe = executable(
+    'test-ffaudio-playlist',
+    files(
+      'test-ffaudio-playlist.c',
+      'test-ffaudio-fixture.c',
+      'input-harness.c',
+      '../xmms/input.c',
+      '../xmms/playlist.c',
+      '../xmms/playlist_playback.c',
+      '../libxmms/charset.c',
+    ) + audio_fixture_sources,
+    include_directories: test_include_dirs,
+    dependencies: common_deps + dl_deps + m_deps,
+    link_with: libxmms,
+    c_args: test_common_c_args + ffs_args + [
+      '-DFFAUDIO_MODULE="' + ffaudio_plugin.full_path() + '"',
+    ],
+    link_args: gc_args + [
+      '-Wl,--export-dynamic-symbol=xmms_get_gentitle_format',
+    ],
+    install: false,
+  )
+  test(
+    'test-ffaudio-playlist',
+    test_runner,
+    args: ['--', tests_build_dir / 'test-ffaudio-playlist'],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: audio_fast_suites + ['audio-corrupt', 'audio-output', 'integration'],
+    depends: [exe, ffaudio_stage],
+    timeout: test_timeout,
+  )
+else
+  test(
+    'test-ffaudio-playlist',
+    test_runner,
+    args: ['--skip', 'test-ffaudio-playlist: SKIP (ffaudio plugin omitted)'],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: audio_fast_suites + ['audio-corrupt', 'audio-output', 'integration'],
+    timeout: test_timeout,
+  )
+endif
+
+if have_ffaudio
+  exe = executable(
     'test-ffaudio-bounded',
     files(
       'test-ffaudio-bounded.c',
@@ -2237,6 +2282,45 @@ else
     env: test_env,
     workdir: tests_build_dir,
     suite: audio_full_suites + ['integration'],
+    timeout: test_timeout,
+  )
+endif
+
+if have_ffaudio
+  exe = executable(
+    'test-ffaudio-variations',
+    files(
+      'test-ffaudio-variations.c',
+      'test-ffaudio-fixture.c',
+      'input-harness.c',
+    ) + audio_fixture_sources,
+    include_directories: test_include_dirs,
+    dependencies: common_deps + dl_deps + m_deps,
+    link_with: libxmms,
+    export_dynamic: true,
+    c_args: test_common_c_args + [
+      '-DFFAUDIO_MODULE="' + ffaudio_plugin.full_path() + '"',
+    ],
+    install: false,
+  )
+  test(
+    'test-ffaudio-variations',
+    test_runner,
+    args: ['--xvfb', '--', tests_build_dir / 'test-ffaudio-variations'],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: audio_full_suites + ['audio-corrupt', 'integration', 'ui'],
+    depends: [exe, ffaudio_stage],
+    timeout: test_timeout,
+  )
+else
+  test(
+    'test-ffaudio-variations',
+    test_runner,
+    args: ['--skip', 'test-ffaudio-variations: SKIP (ffaudio plugin omitted)'],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: audio_full_suites + ['audio-corrupt', 'integration', 'ui'],
     timeout: test_timeout,
   )
 endif

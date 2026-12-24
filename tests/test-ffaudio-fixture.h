@@ -10,6 +10,7 @@ gchar *ffaudio_fixture_encode_clip(AudioFixtureContext *ctx, guint frames,
 				   guint channels, const char *name,
 				   const char *extra, GError **error);
 void ffaudio_fixture_reject(InputPlugin *plugin, char *path);
+gboolean ffaudio_fixture_generation_gap(const char *codec);
 void ffaudio_register_edit_tests(void);
 void ffaudio_register_flac_tests(void);
 
