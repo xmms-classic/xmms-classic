@@ -24,6 +24,8 @@
 #define CVR_GRIP_SIZE 15
 #define CVR_MIN_WIDTH 250
 #define CVR_MIN_HEIGHT 230
+#define CVR_WIDTH_STEP 25
+#define CVR_HEIGHT_STEP 29
 #define CVR_RESTORE_WIDTH 275
 #define CVR_RESTORE_HEIGHT 290
 
@@ -35,7 +37,8 @@ gboolean cvr_frame_drag_zone(gint y, const CvrLayout *layout);
 void cvr_frame_clamp_size(gint *width, gint *height);
 void cvr_frame_paint(cairo_t *cr, gint width, gint height);
 void cvr_frame_resize_from(gint start_width, gint start_height, gdouble dx,
-			   gdouble dy, gint *width, gint *height);
+			   gdouble dy, gboolean stepped, gint *width,
+			   gint *height);
 void cvr_frame_maximize(CvrFrameSize *size, gint width, gint height);
 void cvr_frame_restore(CvrFrameSize *size, gint *width, gint *height);
 

@@ -127,8 +127,10 @@ static void resize_update(CvrState *st, gdouble x, gdouble y, gboolean save)
 		return;
 	cvr_frame_resize_from(st->resize_start_w, st->resize_start_h,
 			      (x - st->resize_start_x) / lscale,
-			      (y - st->resize_start_y) / lscale, &w, &h);
-	cvr_window_apply_skin_size(st, w, h);
+			      (y - st->resize_start_y) / lscale,
+			      st->cfg.skinned && skin, &w, &h);
+	if (w != st->cfg.window_width || h != st->cfg.window_height)
+		cvr_window_apply_skin_size(st, w, h);
 	if (save)
 		cvr_window_save_config(st);
 }
