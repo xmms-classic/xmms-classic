@@ -341,7 +341,8 @@ static void observe_truncated(const char *path, const Observation *reference)
 	input_harness_close();
 }
 
-static void check_probe_limit(AudioFixtureContext *ctx, const char *clean)
+static void check_probe_limit(AudioFixtureContext *ctx, const char *clean,
+			      gsize comment_length, gboolean accepted)
 {
 	GError *error = NULL;
 	g_autofree gchar *data = NULL;
@@ -352,25 +353,33 @@ static void check_probe_limit(AudioFixtureContext *ctx, const char *clean)
 	g_assert_no_error(error);
 	GByteArray *bytes = g_byte_array_new();
 	g_byte_array_append(bytes, (guint8 *) data, length);
-	const gsize block_length = 12 + FFAUDIO_FLAC_PROBE_LIMIT;
-	g_autofree guint8 *comment = g_malloc(16 + FFAUDIO_FLAC_PROBE_LIMIT);
+	const gsize block_length = 12 + comment_length;
+	g_autofree guint8 *comment = g_malloc(16 + comment_length);
 
-	memset(comment, 'x', 16 + FFAUDIO_FLAC_PROBE_LIMIT);
-	comment[0] = 4;
+	/* Replace the encoder's Vorbis comment immediately after STREAMINFO. */
+	g_assert_cmpuint(length, >=, 46);
+	g_assert_cmpint(bytes->data[42] & 0x7f, ==, 4);
+	guint old_size = 4 + ((bytes->data[43] << 16) |
+			      (bytes->data[44] << 8) | bytes->data[45]);
+	g_assert_cmpuint(42 + old_size, <=, length);
+	memset(comment, 'x', 16 + comment_length);
+	comment[0] = bytes->data[42];
+	g_byte_array_remove_range(bytes, 42, old_size);
 	comment[1] = (block_length >> 16) & 0xff;
 	comment[2] = (block_length >> 8) & 0xff;
 	comment[3] = block_length & 0xff;
 	set_le32(comment + 4, 0);
 	set_le32(comment + 8, 1);
-	set_le32(comment + 12, FFAUDIO_FLAC_PROBE_LIMIT);
+	set_le32(comment + 12, comment_length);
 	memcpy(comment + 16, "comment=", 8);
-	insert_bytes(bytes, 42, comment, 16 + FFAUDIO_FLAC_PROBE_LIMIT);
-	g_assert_cmpuint(bytes->len, ==, length + 16 + FFAUDIO_FLAC_PROBE_LIMIT);
+	insert_bytes(bytes, 42, comment, 16 + comment_length);
+	g_assert_cmpuint(bytes->len, ==, length - old_size + 16 + comment_length);
 	g_assert_cmpint(bytes->data[42] & 0x7f, ==, 4);
 	g_assert_cmpint(bytes->data[43] << 16 | bytes->data[44] << 8 |
 			bytes->data[45], ==, block_length);
 	g_autofree gchar *path = g_build_filename(
-		audio_fixture_case_dir(ctx), "probe-limit.flac", NULL);
+		audio_fixture_case_dir(ctx),
+		accepted ? "probe-under.flac" : "probe-limit.flac", NULL);
 	gboolean written = g_file_set_contents(path, (gchar *) bytes->data,
 					       bytes->len, &error);
 
@@ -379,7 +388,16 @@ static void check_probe_limit(AudioFixtureContext *ctx, const char *clean)
 	InputCapture audio;
 	InputPlugin *plugin = input_harness_open(FFAUDIO_MODULE, &audio);
 
-	ffaudio_fixture_reject(plugin, path);
+	if (accepted)
+	{
+		g_assert_true(plugin->is_our_file(path));
+		plugin->play_file(path);
+		g_assert_cmpint(input_harness_wait_end(), ==, -1);
+		plugin->stop();
+		g_assert_cmpuint(audio.pcm->len, >, 0);
+	}
+	else
+		ffaudio_fixture_reject(plugin, path);
 	input_harness_close();
 	g_byte_array_unref(bytes);
 }
@@ -427,7 +445,11 @@ static void check_format(const FfAudioFixtureFormat *format)
 		ctx, clean, format, TRUNCATED);
 	observe_truncated(truncated, &reference);
 	if (!g_strcmp0(format->codec, "flac"))
-		check_probe_limit(ctx, clean);
+	{
+		check_probe_limit(ctx, clean,
+				  FFAUDIO_FLAC_PROBE_LIMIT - 65536, TRUE);
+		check_probe_limit(ctx, clean, FFAUDIO_FLAC_PROBE_LIMIT, FALSE);
+	}
 	observation_clear(&reference);
 	observation_clear(&reference_seek);
 }

@@ -5,6 +5,10 @@ skins rather than from stock toolkit widgets.
 
 ## Language
 
+**Supported audio format**:
+A container and codec combination with verified playback under documented
+limits, such as 16-bit little-endian PCM in RIFF/WAVE.
+
 **Skin**:
 The set of bitmaps and layout data that determines a window's appearance.
 _Avoid_: theme, look-and-feel

@@ -390,8 +390,12 @@ static void test_reject(void)
 		"RIFF\x24\x00\x00\x00WAVEfmt ", 16, NULL);
 	g_assert_true(written);
 	ffaudio_fixture_reject(plugin, path);
-	written = g_file_set_contents(path,
-		"RIFX\x24\x00\x00\x00WAVEfmt ", 16, NULL);
+	/* Complete RIFX: two big-endian 16-bit mono samples at 8 kHz. */
+	static const char rifx[] =
+		"RIFX\x00\x00\x00\x28WAVEfmt \x00\x00\x00\x10"
+		"\x00\x01\x00\x01\x00\x00\x1f\x40\x00\x00\x3e\x80"
+		"\x00\x02\x00\x10" "data\x00\x00\x00\x04\x12\x34\xed\xcc";
+	written = g_file_set_contents(path, rifx, sizeof(rifx) - 1, NULL);
 	g_assert_true(written);
 	ffaudio_fixture_reject(plugin, path);
 	const char *uri = "https://example.invalid/audio.wav";

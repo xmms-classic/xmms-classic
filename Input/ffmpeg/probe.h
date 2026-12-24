@@ -4,7 +4,6 @@
 #include "input.h"
 #include "../input-tags.h"
 
-/* identify() can override the default post-identification read budget. */
 typedef struct
 {
 	const char *demuxers;

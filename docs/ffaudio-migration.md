@@ -99,8 +99,23 @@ bit depths are not in the tested matrix.
 Vorbis comments feed title formatting and the shared read-only File Info
 dialog. Missing tags fall back to the filename. FLAC uses the same FFmpeg
 helper as WAV and adds no libFLAC dependency. WAV probing retains its 256 KiB
-budget; native FLAC has a separate 4 MiB post-identification budget for large
-metadata. Larger FLAC metadata is rejected rather than read without bound.
+budget. Native FLAC probing allows 4 MiB of reads per demuxer open after
+identification, including a fresh budget on reopen. Headers and read-ahead
+count toward each budget. Seeking past padding consumes no read budget.
+
+### WAV compatibility evidence
+
+FFmpeg 8.1.2 mapped none of the 65,536 RIFF tags to signed 8-bit PCM or
+big-endian 16/24/32-bit integer or 32/64-bit float PCM. The extensible GUID
+mappings provided no alternative route. Ordinary and extensible PCM fixtures
+confirmed unsigned 8-bit and little-endian selection. We removed those six
+unreachable codec IDs from the RIFF policy. A complete RIFX file exercises
+the separate signature rejection.
+
+Legacy WAV accepts a 12-bit header. FFmpeg can report that input as
+`pcm_s16le`; the codec ID alone says nothing about sample alignment.
+`xmms-classic-tqz.25` must verify sample values before WAV retirement.
+See [ADR 0013](adr/0013-ffaudio-format-support.md).
 
 ## Playback contract
 
