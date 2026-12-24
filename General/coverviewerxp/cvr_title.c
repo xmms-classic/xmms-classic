@@ -173,6 +173,7 @@ void cvr_title_paint(CvrState *st, cairo_t *cr, const CvrLayout *l,
 	gdk_cairo_set_source_rgba(cr, &(GdkRGBA){ 0.0, 0.0, 0.0, 1.0 });
 	cairo_rectangle(cr, l->frame_left, l->frame_top, band_w, l->title_h);
 	cairo_fill(cr);
+	gdk_cairo_set_source_rgba(cr, fg);
 	if (st->cfg.lyrics_enabled)
 		avail -= 20;
 	if (title && *title)

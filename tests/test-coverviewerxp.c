@@ -10,6 +10,7 @@
 #include "General/coverviewerxp/cvr_paths.h"
 #include "Input/audio-tags.h"
 #include "cvr_draw_tests.h"
+#include "cvr_extra_tests.h"
 
 static void remove_tree(const gchar *path)
 {
@@ -494,5 +495,6 @@ int main(int argc, char **argv)
 	g_test_add_func("/coverviewerxp/config-covers",
 			test_config_and_covers);
 	cvr_add_draw_tests();
+	cvr_add_extra_tests();
 	return g_test_run();
 }

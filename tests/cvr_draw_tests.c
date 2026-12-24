@@ -101,37 +101,26 @@ static void test_frame_tile_sequence(void)
 	CvrLayout l;
 	guint i = 0;
 	gint x, y;
-	const gint inner_r = W - 19;
-	const gint inner_b = H - 37;
 
 	st->cfg.skinned = TRUE;
 	cvr_layout_compute(st, W, H, &l);
 	cvr_draw_paint(st, cr, W, H);
 
-	expect_draw(&i, SKIN_PLEDIT, 0, 0, 0, 0, 25, 18);
-		for (x = 25; x + 25 <= inner_r; x += 25)
-		expect_draw(&i, SKIN_PLEDIT, 127, 0, x, 0, 25, 18);
-	if (x < inner_r)
-		expect_draw(&i, SKIN_PLEDIT, 127, 0, x, 0, inner_r - x, 18);
-	expect_draw(&i, SKIN_PLEDIT, 153, 0, W - 25, 0, 25, 18);
-		for (y = 18; y + 29 <= inner_b; y += 29)
+	expect_draw(&i, SKIN_PLEDIT, 0, 0, 0, 0, 25, 20);
+	for (x = 25; x < W - 25; x += 25)
+		expect_draw(&i, SKIN_PLEDIT, 127, 0, x, 0,
+			    MIN(25, W - 25 - x), 20);
+	expect_draw(&i, SKIN_PLEDIT, 153, 0, W - 25, 0, 25, 20);
+	for (y = 20; y < H - 38; y += 29)
 	{
 		expect_draw(&i, SKIN_PLEDIT, 0, 42, 0, y, 11, 29);
-		expect_draw(&i, SKIN_PLEDIT, 32, 42, inner_r, y, 19, 29);
+		expect_draw(&i, SKIN_PLEDIT, 32, 42, W - 19, y, 19, 29);
 	}
-	if (y < inner_b)
-	{
-		expect_draw(&i, SKIN_PLEDIT, 0, 42, 0, y, 11, inner_b - y);
-		expect_draw(&i, SKIN_PLEDIT, 32, 42, inner_r, y, 19,
-			    inner_b - y);
-	}
-	expect_draw(&i, SKIN_PLEDIT, 0, 73, 0, inner_b, 11, 37);
-		for (x = 11; x + 25 <= inner_r; x += 25)
-		expect_draw(&i, SKIN_PLEDIT, 179, 1, x, inner_b, 25, 37);
-	if (x < inner_r)
-		expect_draw(&i, SKIN_PLEDIT, 179, 1, x, inner_b,
-			    inner_r - x, 37);
-		expect_draw(&i, SKIN_PLEDIT, 257, 72, W - 19, H - 38, 19, 38);
+	expect_draw(&i, SKIN_PLEDIT, 0, 72, 0, H - 38, 11, 38);
+	for (x = 11; x < W - 19; x += 25)
+		expect_draw(&i, SKIN_PLEDIT, 179, 0, x, H - 38,
+			    MIN(25, W - 19 - x), 38);
+	expect_draw(&i, SKIN_PLEDIT, 257, 72, W - 19, H - 38, 19, 38);
 
 	g_assert_cmpuint(cvr_stub_draw_count(), ==, i);
 
@@ -416,7 +405,7 @@ static void test_title_paint_no_tiles(void)
 	surface = cairo_get_target(cr);
 	cairo_surface_flush(surface);
 	pixels = (guint *) cairo_image_surface_get_data(surface);
-		g_assert_cmpuint((guint) pixels[(18 + band_h / 2) * W + 40], ==,
+	g_assert_cmpuint((guint) pixels[(18 + band_h / 2) * W + W - 80], ==,
 			 0xFF000000u);
 	g_assert_cmpuint((guint) pixels[(18 + band_h - 1) * W + 40], !=,
 			 0xFF000000u);

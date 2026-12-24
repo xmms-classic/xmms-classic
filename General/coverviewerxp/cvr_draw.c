@@ -21,6 +21,7 @@
 #include "cvr_controls.h"
 #include "cvr_frame.h"
 #include "cvr_paths.h"
+#include "cvr_thumb.h"
 #include "cvr_title.h"
 
 #include <string.h>
@@ -153,42 +154,28 @@ static void paint_background(cairo_t *cr, const GdkRGBA *bg)
 static void paint_frame(cairo_t *cr, gint width, gint height)
 {
 	const gint inner_r = width - CVR_FRAME_RIGHT;
-	const gint inner_b = height - CVR_FRAME_BOTTOM;
+	const gint bottom_y = height - 38;
 	gint x, y;
 
 	paint_background(cr, &(GdkRGBA){ 0.0, 0.0, 0.0, 1.0 });
-	skin_draw_pixmap(cr, SKIN_PLEDIT, 0, 0, 0, 0, 25, CVR_FRAME_TOP);
-	for (x = 25; x + 25 <= inner_r; x += 25)
-		skin_draw_pixmap(cr, SKIN_PLEDIT, 127, 0, x, 0, 25,
-				 CVR_FRAME_TOP);
-	if (x < inner_r)
-		skin_draw_pixmap(cr, SKIN_PLEDIT, 127, 0, x, 0, inner_r - x,
-				 CVR_FRAME_TOP);
-	skin_draw_pixmap(cr, SKIN_PLEDIT, 153, 0, width - 25, 0, 25,
-			 CVR_FRAME_TOP);
-	for (y = CVR_FRAME_TOP; y + 29 <= inner_b; y += 29)
+	skin_draw_pixmap(cr, SKIN_PLEDIT, 0, 0, 0, 0, 25, 20);
+	for (x = 25; x < width - 25; x += 25)
+		skin_draw_pixmap(cr, SKIN_PLEDIT, 127, 0, x, 0,
+				 MIN(25, width - 25 - x), 20);
+	skin_draw_pixmap(cr, SKIN_PLEDIT, 153, 0, width - 25, 0, 25, 20);
+	for (y = 20; y < bottom_y; y += 29)
 	{
 		skin_draw_pixmap(cr, SKIN_PLEDIT, 0, 42, 0, y,
 				 CVR_FRAME_LEFT, 29);
 		skin_draw_pixmap(cr, SKIN_PLEDIT, 32, 42, inner_r, y,
 				 CVR_FRAME_RIGHT, 29);
 	}
-	if (y < inner_b)
-	{
-		skin_draw_pixmap(cr, SKIN_PLEDIT, 0, 42, 0, y,
-				 CVR_FRAME_LEFT, inner_b - y);
-		skin_draw_pixmap(cr, SKIN_PLEDIT, 32, 42, inner_r, y,
-				 CVR_FRAME_RIGHT, inner_b - y);
-	}
-	skin_draw_pixmap(cr, SKIN_PLEDIT, 0, 73, 0, inner_b, CVR_FRAME_LEFT,
-			 CVR_FRAME_BOTTOM);
-	for (x = CVR_FRAME_LEFT; x + 25 <= inner_r; x += 25)
-		skin_draw_pixmap(cr, SKIN_PLEDIT, 179, 1, x, inner_b, 25,
-				 CVR_FRAME_BOTTOM);
-	if (x < inner_r)
-		skin_draw_pixmap(cr, SKIN_PLEDIT, 179, 1, x, inner_b,
-				 inner_r - x, CVR_FRAME_BOTTOM);
-	skin_draw_pixmap(cr, SKIN_PLEDIT, 257, 72, inner_r, height - 38,
+	skin_draw_pixmap(cr, SKIN_PLEDIT, 0, 72, 0, bottom_y,
+			 CVR_FRAME_LEFT, 38);
+	for (x = CVR_FRAME_LEFT; x < inner_r; x += 25)
+		skin_draw_pixmap(cr, SKIN_PLEDIT, 179, 0, x, bottom_y,
+				 MIN(25, inner_r - x), 38);
+	skin_draw_pixmap(cr, SKIN_PLEDIT, 257, 72, inner_r, bottom_y,
 			 CVR_FRAME_RIGHT, 38);
 }
 
@@ -250,7 +237,7 @@ static void paint_cover(CvrState *st, cairo_t *cr, const CvrLayout *l,
 	}
 }
 
-static void paint_lyrics(CvrState *st, cairo_t *cr, const CvrLayout *l,
+static gint paint_lyrics(CvrState *st, cairo_t *cr, const CvrLayout *l,
 			 const GdkRGBA *panel, const GdkRGBA *fg,
 			 const GdkRGBA *hi)
 {
@@ -263,7 +250,7 @@ static void paint_lyrics(CvrState *st, cairo_t *cr, const CvrLayout *l,
 	cairo_rectangle(cr, l->lyrics_x, l->body_y, l->lyrics_w, l->body_h);
 	cairo_fill(cr);
 	if (!l->lyrics_w)
-		return;
+		return 0;
 	probe = pango_cairo_create_layout(cr);
 	desc = pango_font_description_from_string(st->cfg.font && *st->cfg.font ?
 						  st->cfg.font : "Sans 10");
@@ -280,7 +267,7 @@ static void paint_lyrics(CvrState *st, cairo_t *cr, const CvrLayout *l,
 	{
 		cvr_title_draw_text(cr, st->cfg.font, "No lyrics", l->lyrics_x + 6,
 			  l->body_y + 6, l->lyrics_w - 12, fg);
-		return;
+		return visible;
 	}
 	if (st->lyrics_scroll < 0)
 		st->lyrics_scroll = 0;
@@ -307,6 +294,7 @@ static void paint_lyrics(CvrState *st, cairo_t *cr, const CvrLayout *l,
 		cvr_title_draw_text(cr, st->cfg.font, line->text, l->lyrics_x + 6, y,
 			  l->lyrics_w - 12, (GdkRGBA *) color);
 	}
+	return visible;
 }
 
 static void paint_buttons(CvrState *st, cairo_t *cr, const CvrLayout *l,
@@ -377,6 +365,7 @@ void cvr_draw_paint(CvrState *st, cairo_t *cr, gint width, gint height)
 	GdkRGBA bg, panel, fg, hi;
 	gboolean skinned;
 	gchar *title;
+	gint lyrics_lines = 0;
 
 	cvr_layout_compute(st, width, height, &l);
 	cvr_draw_theme(st, &skinned, &bg, &panel, &fg, &hi);
@@ -433,7 +422,8 @@ void cvr_draw_paint(CvrState *st, cairo_t *cr, gint width, gint height)
 	g_free(title);
 	paint_cover(st, cr, &l, &panel, &fg);
 	if (l.lyrics_w)
-		paint_lyrics(st, cr, &l, &panel, &fg, &hi);
+		lyrics_lines = paint_lyrics(st, cr, &l, &panel, &fg, &hi);
+	cvr_thumb_paint(st, cr, &l, width, lyrics_lines, skinned);
 	paint_index(st, cr, &l, &panel, &fg);
 	paint_buttons(st, cr, &l, skinned, &panel, &fg);
 }
