@@ -20,6 +20,7 @@
 #include "cvr_ui.h"
 #include "cvr_draw.h"
 #include "cvr_frame.h"
+#include "cvr_scale.h"
 #include "cvr_title.h"
 
 #include "libxmms/xmmsctrl.h"
@@ -32,19 +33,26 @@ extern GList *dock_window_list;
 static void draw_cb(GtkDrawingArea *area, cairo_t *cr, gint width,
 		    gint height, gpointer data)
 {
+	CvrState *st = data;
+
 	(void) area;
-	cvr_draw_paint(data, cr, width, height);
+	if (st->cfg.skinned && skin)
+		cvr_draw_paint_scaled(st, cr, width, height, cvr_window_lscale(st),
+				      (gdouble) cvr_window_skin_scale(st));
+	else
+		cvr_draw_paint(st, cr, width, height);
 }
 
 static void window_maximize(CvrState *st)
 {
-	gint width, height;
+	gint width, height, sw, sh;
 
 	if (!st->window)
 		return;
 	width = gtk_widget_get_width(st->window);
 	height = gtk_widget_get_height(st->window);
-	cvr_frame_maximize(&st->frame_size, width, height);
+	cvr_skin_size_from_widget(width, height, cvr_window_lscale(st), &sw, &sh);
+	cvr_frame_maximize(&st->frame_size, sw, sh);
 	cvr_window_save_config(st);
 	gtk_window_maximize(GTK_WINDOW(st->window));
 }
@@ -57,9 +65,7 @@ static void window_restore(CvrState *st)
 		return;
 	cvr_frame_restore(&st->frame_size, &width, &height);
 	gtk_window_unmaximize(GTK_WINDOW(st->window));
-	gtk_window_set_default_size(GTK_WINDOW(st->window), width, height);
-	st->cfg.window_width = width;
-	st->cfg.window_height = height;
+	cvr_window_apply_skin_size(st, width, height);
 	cvr_config_save(&st->cfg);
 	cvr_window_redraw(st);
 }
@@ -112,19 +118,17 @@ static void handle_hit(CvrState *st, CvrHit hit)
 	}
 }
 
-static void resize_update(CvrState *st, gdouble x_root, gdouble y_root,
-			  gboolean save)
+static void resize_update(CvrState *st, gdouble x, gdouble y, gboolean save)
 {
 	gint w, h;
+	gdouble lscale = cvr_window_lscale(st);
 
 	if (!st || !st->window)
 		return;
 	cvr_frame_resize_from(st->resize_start_w, st->resize_start_h,
-			      x_root - st->resize_start_x,
-			      y_root - st->resize_start_y, &w, &h);
-	gtk_window_set_default_size(GTK_WINDOW(st->window), w, h);
-	st->cfg.window_width = w;
-	st->cfg.window_height = h;
+			      (x - st->resize_start_x) / lscale,
+			      (y - st->resize_start_y) / lscale, &w, &h);
+	cvr_window_apply_skin_size(st, w, h);
 	if (save)
 		cvr_window_save_config(st);
 }
@@ -132,11 +136,14 @@ static void resize_update(CvrState *st, gdouble x_root, gdouble y_root,
 static void press_cb(GtkWidget *widget, WidgetEvent *event, gpointer data)
 {
 	CvrState *st = data;
-	gint width = gtk_widget_get_width(widget);
-	gint height = gtk_widget_get_height(widget);
+	gint sw, sh;
+	gdouble sx, sy, lscale = cvr_window_lscale(st);
 	CvrLayout layout;
 
-	cvr_layout_compute(st, width, height, &layout);
+	cvr_skin_size_from_widget(gtk_widget_get_width(widget),
+				  gtk_widget_get_height(widget), lscale, &sw, &sh);
+	cvr_skin_point_from_widget(event->x, event->y, lscale, &sx, &sy);
+	cvr_layout_compute(st, sw, sh, &layout);
 	if (event->button == 3)
 	{
 		cvr_menu_popup(st, event->x_root, event->y_root);
@@ -146,16 +153,15 @@ static void press_cb(GtkWidget *widget, WidgetEvent *event, gpointer data)
 		return;
 	gtk_widget_grab_focus(widget);
 	{
-		CvrHit hit = cvr_draw_hit(st, event->x, event->y, width,
-					  height);
+		CvrHit hit = cvr_draw_hit(st, sx, sy, sw, sh);
 
 		if (hit.kind == CVR_HIT_RESIZE && st->window)
 		{
 			st->resizing = TRUE;
-			st->resize_start_w = width;
-			st->resize_start_h = height;
-			st->resize_start_x = event->x_root;
-			st->resize_start_y = event->y_root;
+			st->resize_start_w = sw;
+			st->resize_start_h = sh;
+			st->resize_start_x = event->x;
+			st->resize_start_y = event->y;
 			return;
 		}
 		if (hit.kind != CVR_HIT_NONE)
@@ -168,25 +174,23 @@ static void press_cb(GtkWidget *widget, WidgetEvent *event, gpointer data)
 			return;
 		}
 	}
-	if (event->n_press == 2 &&
-	    cvr_frame_drag_zone((gint) event->y, &layout))
+	if (event->n_press == 2 && cvr_frame_drag_zone((gint) sy, &layout))
 		cvr_window_toggle_fullscreen(st);
-	else if (cvr_frame_drag_zone((gint) event->y, &layout) &&
-		 st->window)
+	else if (cvr_frame_drag_zone((gint) sy, &layout) && st->window)
 		dock_move_press(dock_window_list, st->window, event, FALSE);
 }
 
 static void release_cb(GtkWidget *widget, WidgetEvent *event, gpointer data)
 {
 	CvrState *st = data;
-	gint width = gtk_widget_get_width(widget);
-	gint height = gtk_widget_get_height(widget);
+	gint sw, sh;
+	gdouble sx, sy, lscale = cvr_window_lscale(st);
 	CvrLayout layout;
 
 	if (st->resizing && st->window)
 	{
 		st->resizing = FALSE;
-		resize_update(st, event->x_root, event->y_root, TRUE);
+		resize_update(st, event->x, event->y, TRUE);
 		return;
 	}
 	if (st->window && dock_is_moving(st->window))
@@ -195,11 +199,13 @@ static void release_cb(GtkWidget *widget, WidgetEvent *event, gpointer data)
 		cvr_window_save_config(st);
 		return;
 	}
-	cvr_layout_compute(st, width, height, &layout);
+	cvr_skin_size_from_widget(gtk_widget_get_width(widget),
+				  gtk_widget_get_height(widget), lscale, &sw, &sh);
+	cvr_skin_point_from_widget(event->x, event->y, lscale, &sx, &sy);
+	cvr_layout_compute(st, sw, sh, &layout);
 	if (event->button == 1)
 	{
-		CvrHit hit = cvr_draw_hit(st, event->x, event->y, width,
-					  height);
+		CvrHit hit = cvr_draw_hit(st, sx, sy, sw, sh);
 
 		if (hit.kind == CVR_HIT_EJECT || hit.kind == CVR_HIT_SHUFFLE ||
 		    hit.kind == CVR_HIT_REPEAT)
@@ -208,11 +214,10 @@ static void release_cb(GtkWidget *widget, WidgetEvent *event, gpointer data)
 			return;
 		}
 	}
-	if (event->button == 1 && event->y >= layout.cover_y &&
-	    event->y < layout.cover_y + layout.cover_h &&
-	    event->x >= layout.cover_x &&
-	    event->x < layout.cover_x + layout.cover_w &&
-	    event->n_press == 1 && !st->cfg.slideshow)
+	if (event->button == 1 && sy >= layout.cover_y &&
+	    sy < layout.cover_y + layout.cover_h && sx >= layout.cover_x &&
+	    sx < layout.cover_x + layout.cover_w && event->n_press == 1 &&
+	    !st->cfg.slideshow)
 		cvr_window_next_cover(st, 1);
 }
 
@@ -222,7 +227,7 @@ static void motion_cb(GtkWidget *widget, WidgetEvent *event, gpointer data)
 
 	(void) widget;
 	if (st->resizing && st->window)
-		resize_update(st, event->x_root, event->y_root, FALSE);
+		resize_update(st, event->x, event->y, FALSE);
 	else if (st->window && dock_is_moving(st->window))
 		dock_move_motion(st->window, event);
 }
@@ -230,21 +235,24 @@ static void motion_cb(GtkWidget *widget, WidgetEvent *event, gpointer data)
 static gboolean scroll_cb(GtkWidget *widget, WidgetEvent *event, gpointer data)
 {
 	CvrState *st = data;
-	gint width = gtk_widget_get_width(widget);
-	gint height = gtk_widget_get_height(widget);
+	gint sw, sh;
+	gdouble lscale = cvr_window_lscale(st), sx = event->x / lscale;
 	CvrLayout layout;
 
-	cvr_layout_compute(st, width, height, &layout);
+	cvr_skin_size_from_widget(gtk_widget_get_width(widget),
+				  gtk_widget_get_height(widget), lscale,
+				  &sw, &sh);
+	cvr_layout_compute(st, sw, sh, &layout);
 	if (event->direction == GDK_SCROLL_UP)
 	{
-		if (layout.lyrics_w && event->x >= layout.lyrics_x)
+		if (layout.lyrics_w && sx >= layout.lyrics_x)
 			cvr_window_scroll_lyrics(st, -1);
 		else
 			cvr_window_next_cover(st, -1);
 	}
 	else if (event->direction == GDK_SCROLL_DOWN)
 	{
-		if (layout.lyrics_w && event->x >= layout.lyrics_x)
+		if (layout.lyrics_w && sx >= layout.lyrics_x)
 			cvr_window_scroll_lyrics(st, 1);
 		else
 			cvr_window_next_cover(st, 1);
@@ -324,20 +332,25 @@ static gboolean tick_cb(gpointer data)
 	}
 	{
 		gint skin_id = skin ? skin_get_id() : 0;
+		gint sscale = cvr_window_skin_scale(st);
 
-		if (st->window && skin_id != st->last_skin_id)
+		if (st->window && (skin_id != st->last_skin_id ||
+				   sscale != st->last_skin_scale))
 		{
 			st->last_skin_id = skin_id;
+			cvr_window_apply_default_size(st);
 			redraw = TRUE;
 		}
 	}
 	if (st->area)
 	{
 		GtkAllocation allocation;
+		gint sw, sh;
 
 		gtk_widget_get_allocation(st->area, &allocation);
-		if (allocation.width > 0 &&
-		    cvr_title_advance(st, allocation.width))
+		cvr_skin_size_from_widget(allocation.width, allocation.height,
+					  cvr_window_lscale(st), &sw, &sh);
+		if (sw > 0 && cvr_title_advance(st, sw))
 			redraw = TRUE;
 	}
 	if (st->session >= 0)
@@ -425,11 +438,9 @@ void cvr_window_create(CvrState *st)
 	}
 	st->window = gtk_window_new();
 	st->area = gtk_drawing_area_new();
-	gtk_widget_set_size_request(st->area, CVR_MIN_WIDTH, CVR_MIN_HEIGHT);
 	gtk_window_set_title(GTK_WINDOW(st->window), "CoverViewerXP");
 	gtk_window_set_decorated(GTK_WINDOW(st->window), FALSE);
-	gtk_window_set_default_size(GTK_WINDOW(st->window),
-				    st->cfg.window_width, st->cfg.window_height);
+	cvr_window_apply_default_size(st);
 	gtk_widget_set_hexpand(st->area, TRUE);
 	gtk_widget_set_vexpand(st->area, TRUE);
 	gtk_widget_set_focusable(st->area, TRUE);

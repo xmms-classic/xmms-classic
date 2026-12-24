@@ -148,8 +148,23 @@ static void paint_background(cairo_t *cr, const GdkRGBA *bg)
 	cairo_paint(cr);
 }
 
+static void paint_pixbuf_rect(cairo_t *cr, GdkPixbuf *pix, gdouble x, gdouble y,
+			      gdouble w, gdouble h)
+{
+	gint pw = gdk_pixbuf_get_width(pix);
+	gint ph = gdk_pixbuf_get_height(pix);
+	cairo_matrix_t matrix;
+
+	gdk_cairo_set_source_pixbuf(cr, pix, 0, 0);
+	cairo_matrix_init(&matrix, pw / w, 0, 0, ph / h, -x * pw / w, -y * ph / h);
+	cairo_pattern_set_matrix(cairo_get_source(cr), &matrix);
+	cairo_rectangle(cr, x, y, w, h);
+	cairo_fill(cr);
+}
+
 static void paint_cover(CvrState *st, cairo_t *cr, const CvrLayout *l,
-			const GdkRGBA *panel, const GdkRGBA *fg)
+			const GdkRGBA *panel, const GdkRGBA *fg,
+			gdouble phys_scale)
 {
 	gint x = l->cover_x, y = l->cover_y, w = l->cover_w, h = l->cover_h;
 	gint sw, sh, dw, dh, dx, dy;
@@ -183,15 +198,17 @@ static void paint_cover(CvrState *st, cairo_t *cr, const CvrLayout *l,
 		dx = x;
 		dy = y;
 	}
-	if (!st->scaled_cover || st->scaled_w != dw || st->scaled_h != dh ||
-	    st->scaled_ratio != st->cfg.preserve_ratio ||
-	    (st->scaled_cover && gdk_pixbuf_get_width(st->scaled_cover) != dw))
+	gint pw = MAX(1, (gint) (dw * phys_scale + 0.5));
+	gint ph = MAX(1, (gint) (dh * phys_scale + 0.5));
+
+	if (!st->scaled_cover || st->scaled_w != pw || st->scaled_h != ph ||
+	    st->scaled_ratio != st->cfg.preserve_ratio)
 	{
 		g_clear_object(&st->scaled_cover);
 		st->scaled_cover = gdk_pixbuf_scale_simple(
-			st->cover_pixbuf, dw, dh, GDK_INTERP_BILINEAR);
-		st->scaled_w = dw;
-		st->scaled_h = dh;
+			st->cover_pixbuf, pw, ph, GDK_INTERP_BILINEAR);
+		st->scaled_w = pw;
+		st->scaled_h = ph;
 		st->scaled_ratio = st->cfg.preserve_ratio;
 	}
 	if (st->scaled_cover)
@@ -199,9 +216,7 @@ static void paint_cover(CvrState *st, cairo_t *cr, const CvrLayout *l,
 		cairo_save(cr);
 		cairo_rectangle(cr, x, y, w, h);
 		cairo_clip(cr);
-		gdk_cairo_set_source_pixbuf(cr, st->scaled_cover, dx, dy);
-		cairo_rectangle(cr, dx, dy, dw, dh);
-		cairo_fill(cr);
+		paint_pixbuf_rect(cr, st->scaled_cover, dx, dy, dw, dh);
 		cairo_restore(cr);
 	}
 }
@@ -288,7 +303,8 @@ static void paint_buttons(CvrState *st, cairo_t *cr, const CvrLayout *l,
 }
 
 static void paint_index(CvrState *st, cairo_t *cr, const CvrLayout *l,
-			const GdkRGBA *panel, const GdkRGBA *fg)
+			const GdkRGBA *panel, const GdkRGBA *fg,
+			gdouble phys_scale)
 {
 	guint i;
 
@@ -312,15 +328,13 @@ static void paint_index(CvrState *st, cairo_t *cr, const CvrLayout *l,
 		if (pix)
 		{
 			GdkPixbuf *small = gdk_pixbuf_scale_simple(
-				pix, r->width - 4, r->height - 4,
+				pix, MAX(1, (gint) ((r->width - 4) * phys_scale)),
+				MAX(1, (gint) ((r->height - 4) * phys_scale)),
 				GDK_INTERP_BILINEAR);
 			if (small)
 			{
-				gdk_cairo_set_source_pixbuf(cr, small,
-							    r->x + 2, r->y + 2);
-				cairo_rectangle(cr, r->x + 2, r->y + 2,
-						r->width - 4, r->height - 4);
-				cairo_fill(cr);
+				paint_pixbuf_rect(cr, small, r->x + 2, r->y + 2,
+						  r->width - 4, r->height - 4);
 				g_object_unref(small);
 			}
 			g_object_unref(pix);
@@ -328,13 +342,11 @@ static void paint_index(CvrState *st, cairo_t *cr, const CvrLayout *l,
 	}
 }
 
-void cvr_draw_paint(CvrState *st, cairo_t *cr, gint width, gint height)
+void cvr_draw_paint_chrome(CvrState *st, cairo_t *cr, gint width, gint height)
 {
 	CvrLayout l;
 	GdkRGBA bg, panel, fg, hi;
 	gboolean skinned;
-	gchar *title;
-	gint lyrics_lines = 0;
 
 	cvr_layout_compute(st, width, height, &l);
 	cvr_draw_theme(st, &skinned, &bg, &panel, &fg, &hi);
@@ -344,6 +356,19 @@ void cvr_draw_paint(CvrState *st, cairo_t *cr, gint width, gint height)
 		cvr_frame_paint(cr, width, height);
 		cvr_controls_paint(st, cr, width, height, &l);
 	}
+}
+
+void cvr_draw_paint_interior(CvrState *st, cairo_t *cr, gint width,
+			     gint height, gdouble phys_scale)
+{
+	CvrLayout l;
+	GdkRGBA bg, panel, fg, hi;
+	gboolean skinned;
+	gchar *title;
+	gint lyrics_lines = 0;
+
+	cvr_layout_compute(st, width, height, &l);
+	cvr_draw_theme(st, &skinned, &bg, &panel, &fg, &hi);
 	title = cvr_window_title_text(st);
 	if (l.title_h)
 	{
@@ -371,16 +396,13 @@ void cvr_draw_paint(CvrState *st, cairo_t *cr, gint width, gint height)
 			g_free(path);
 			if (icon)
 			{
+				gint isz = MAX(1, (gint) (16 * phys_scale + 0.5));
 				GdkPixbuf *small = gdk_pixbuf_scale_simple(
-					icon, 16, 16, GDK_INTERP_BILINEAR);
+					icon, isz, isz, GDK_INTERP_BILINEAR);
 				if (small)
 				{
-					gdk_cairo_set_source_pixbuf(
-						cr, small, l.lyrics_icon.x,
-						l.lyrics_icon.y);
-					cairo_rectangle(cr, l.lyrics_icon.x,
-							l.lyrics_icon.y, 16, 16);
-					cairo_fill(cr);
+					paint_pixbuf_rect(cr, small, l.lyrics_icon.x,
+							  l.lyrics_icon.y, 16, 16);
 					g_object_unref(small);
 				}
 				g_object_unref(icon);
@@ -388,12 +410,18 @@ void cvr_draw_paint(CvrState *st, cairo_t *cr, gint width, gint height)
 		}
 	}
 	g_free(title);
-	paint_cover(st, cr, &l, &panel, &fg);
+	paint_cover(st, cr, &l, &panel, &fg, phys_scale);
 	if (l.lyrics_w)
 		lyrics_lines = paint_lyrics(st, cr, &l, &panel, &fg, &hi);
 	cvr_thumb_paint(st, cr, &l, width, lyrics_lines, skinned);
-	paint_index(st, cr, &l, &panel, &fg);
+	paint_index(st, cr, &l, &panel, &fg, phys_scale);
 	paint_buttons(st, cr, &l, skinned, &panel, &fg);
+}
+
+void cvr_draw_paint(CvrState *st, cairo_t *cr, gint width, gint height)
+{
+	cvr_draw_paint_chrome(st, cr, width, height);
+	cvr_draw_paint_interior(st, cr, width, height, 1.0);
 }
 
 CvrHit cvr_draw_hit(CvrState *st, gdouble x, gdouble y, gint width,

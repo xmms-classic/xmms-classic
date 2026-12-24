@@ -19,14 +19,20 @@
  */
 #include "cvr_ui.h"
 #include "cvr_draw.h"
+#include "cvr_frame.h"
+#include "cvr_scale.h"
 #include "cvr_title.h"
 #include "cvr_paths.h"
 
 #include <string.h>
 
 #include "libxmms/xmmsctrl.h"
-#include "xmms/skin.h"
 #include "xmms/widget.h"
+#include "xmms/skinnedwin.h"
+#include "xmms/skin.h"
+#include "xmms/util_scale.h"
+#include "xmms/vis.h"
+#include "xmms/main.h"
 
 CvrState *cvr_state_new(void)
 {
@@ -109,21 +115,76 @@ void cvr_window_redraw(CvrState *st)
 		gtk_widget_queue_draw(st->area);
 }
 
+gint cvr_window_skin_scale(CvrState *st)
+{
+	if (!st || !st->cfg.skinned || !skin)
+		return 1;
+	return MAX(cfg.doublesize + 1, 1);
+}
+
+gdouble cvr_window_lscale(CvrState *st)
+{
+	if (!st || !st->cfg.skinned || !skin)
+		return 1.0;
+	return util_to_logical_scale(cvr_window_skin_scale(st));
+}
+
+void cvr_window_apply_skin_size(CvrState *st, gint skin_w, gint skin_h)
+{
+	gint s = cvr_window_skin_scale(st);
+	gboolean skinned = st->cfg.skinned && skin != NULL;
+
+	cvr_frame_clamp_size(&skin_w, &skin_h);
+	st->cfg.window_width = skin_w;
+	st->cfg.window_height = skin_h;
+	if (!st->window)
+		return;
+	if (skinned)
+	{
+		gtk_widget_set_size_request(st->area,
+					    util_to_logical(CVR_MIN_WIDTH * s),
+					    util_to_logical(CVR_MIN_HEIGHT * s));
+		util_set_default_window_size(GTK_WINDOW(st->window),
+					     skin_w * s, skin_h * s);
+	}
+	else
+	{
+		gtk_widget_set_size_request(st->area, CVR_MIN_WIDTH,
+					    CVR_MIN_HEIGHT);
+		gtk_window_set_default_size(GTK_WINDOW(st->window), skin_w,
+					    skin_h);
+	}
+	cvr_window_redraw(st);
+}
+
+void cvr_window_apply_default_size(CvrState *st)
+{
+	st->last_skin_scale = cvr_window_skin_scale(st);
+	cvr_window_apply_skin_size(st, st->cfg.window_width,
+				   st->cfg.window_height);
+}
+
+void cvr_window_capture_default_size(CvrState *st)
+{
+	gint width = 0, height = 0;
+	gdouble lscale = cvr_window_lscale(st);
+
+	gtk_window_get_default_size(GTK_WINDOW(st->window), &width, &height);
+	if (width > 0)
+		st->cfg.window_width = MAX(1, (gint) (width / lscale + 0.5));
+	if (height > 0)
+		st->cfg.window_height = MAX(1, (gint) (height / lscale + 0.5));
+}
+
 void cvr_window_save_config(CvrState *st)
 {
 	if (!st)
 		return;
 	if (st->window && gtk_widget_get_mapped(st->window))
 	{
-		gint width = -1, height = -1;
 		gint x, y;
 
-		gtk_window_get_default_size(GTK_WINDOW(st->window), &width,
-					    &height);
-		if (width > 0)
-			st->cfg.window_width = width;
-		if (height > 0)
-			st->cfg.window_height = height;
+		cvr_window_capture_default_size(st);
 		widget_surface_root_origin(st->window, &x, &y);
 		st->cfg.window_x = x;
 		st->cfg.window_y = y;
@@ -214,9 +275,7 @@ void cvr_window_apply_config(CvrState *st)
 	}
 	if (st->window)
 	{
-		gtk_window_set_default_size(GTK_WINDOW(st->window),
-					    st->cfg.window_width,
-					    st->cfg.window_height);
+		cvr_window_apply_default_size(st);
 		if (st->cfg.fullscreen)
 			gtk_window_fullscreen(GTK_WINDOW(st->window));
 		else
