@@ -11,5 +11,6 @@
 
 void cvr_add_draw_tests(void);
 void cvr_add_frame_tests(void);
+void cvr_add_cache_tests(void);
 
 #endif

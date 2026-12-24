@@ -18,6 +18,7 @@
  * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
 #include "cvr_ui.h"
+#include "cvr_cache.h"
 #include "cvr_draw.h"
 #include "cvr_frame.h"
 #include "cvr_scale.h"
@@ -53,6 +54,8 @@ void cvr_state_free(CvrState *st)
 	cvr_cover_list_free(st->covers);
 	g_clear_object(&st->cover_pixbuf);
 	g_clear_object(&st->scaled_cover);
+	cvr_thumb_cache_invalidate(st);
+	cvr_lyrics_icon_cache_clear(st);
 	g_free(st->lyrics_path);
 	cvr_lrc_free(st->lrc);
 	cvr_config_clear(&st->cfg);
@@ -256,6 +259,7 @@ void cvr_window_update_track(CvrState *st, const gchar *file,
 	cvr_cover_list_free(st->covers);
 	st->covers = cvr_covers_find(st->info, file, st->cfg.cover_directory,
 				     st->cfg.cover_keywords);
+	cvr_thumb_cache_invalidate(st);
 	st->cover_index = 0;
 	st->slide_elapsed_ms = 0;
 	cvr_title_reset(st);
@@ -263,10 +267,19 @@ void cvr_window_update_track(CvrState *st, const gchar *file,
 	cvr_window_reload_lyrics(st);
 }
 
+void cvr_window_refresh_covers(CvrState *st)
+{
+	cvr_cover_list_free(st->covers);
+	st->covers = cvr_covers_find(st->info, st->current_file, st->cfg.cover_directory, st->cfg.cover_keywords);
+	if (st->covers->paths->len == 0 || st->cover_index >= st->covers->paths->len)
+		st->cover_index = 0;
+	st->slide_elapsed_ms = 0;
+	cvr_thumb_cache_invalidate(st);
+	cvr_window_reload_cover(st);
+}
+
 void cvr_window_apply_config(CvrState *st)
 {
-	guint count;
-
 	cvr_ensure_dir(st->cfg.cover_directory);
 	{
 		gchar *lyrics_dir = cvr_lyrics_directory();
@@ -281,15 +294,7 @@ void cvr_window_apply_config(CvrState *st)
 		else
 			gtk_window_unfullscreen(GTK_WINDOW(st->window));
 	}
-	cvr_cover_list_free(st->covers);
-	st->covers = cvr_covers_find(st->info, st->current_file,
-				     st->cfg.cover_directory,
-				     st->cfg.cover_keywords);
-	count = st->covers->paths->len;
-	if (count > 0 && st->cover_index >= count)
-		st->cover_index = 0;
-	st->slide_elapsed_ms = 0;
-	cvr_window_reload_cover(st);
+	cvr_window_refresh_covers(st);
 	cvr_window_reload_lyrics(st);
 	cvr_window_save_config(st);
 }

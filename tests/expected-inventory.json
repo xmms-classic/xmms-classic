@@ -456,9 +456,16 @@
       "required_cases": [
         "/coverviewerxp/config-covers",
         "/coverviewerxp/lrc-hybrid",
+        "/coverviewerxp/lyrics-icon-cache-scale",
         "/coverviewerxp/metadata",
         "/coverviewerxp/paths",
         "/coverviewerxp/provider-unavailable",
+        "/coverviewerxp/thumbnail-cache-invalidate-config",
+        "/coverviewerxp/thumbnail-cache-invalidate-manager",
+        "/coverviewerxp/thumbnail-cache-invalidate-track",
+        "/coverviewerxp/thumbnail-cache-negative-bound",
+        "/coverviewerxp/thumbnail-cache-selection",
+        "/coverviewerxp/thumbnail-cache-steady-draw",
         "/coverviewerxp/utf16-tags"
       ]
     },
