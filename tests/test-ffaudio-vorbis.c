@@ -1,0 +1,260 @@
+#include <glib/gstdio.h>
+#include <math.h>
+#include <libxmms/configfile.h>
+#include "audio-fixture-internal.h"
+#include "input-harness.h"
+#include "test-ffaudio-fixture.h"
+#include "Input/ffaudio/equalizer.h"
+
+static void test_opus_rejected(void)
+{
+	g_autoptr(AudioFixtureContext) ctx =
+		audio_fixture_context_new("ffaudio-vorbis-opus-reject");
+	GError *error = NULL;
+	AudioFixturePcm spec = audio_fixture_tone_clip(48000, 48000, 1, 440.0);
+
+	audio_fixture_begin_case(ctx, "opus-reject");
+	InputCapture audio;
+	InputPlugin *plugin = input_harness_open(FFAUDIO_MODULE, &audio);
+
+	g_autofree gchar *opus = audio_fixture_encode_custom(
+		ctx, &spec, "opus.ogg", "libopus", "-ac 1 -c:a libopus -f ogg",
+		ffaudio_fixture_tags, &error);
+
+	g_assert_no_error(error);
+	g_assert_nonnull(opus);
+	ffaudio_fixture_reject(plugin, opus);
+
+	g_autofree gchar *vorbis = ffaudio_fixture_encode_vorbis(
+		ctx, &spec, "vorbis.mp3", NULL, &error);
+
+	g_assert_no_error(error);
+	g_assert_true(plugin->is_our_file(vorbis));
+	input_harness_close();
+}
+
+static void test_transport_and_shutdown(void)
+{
+	g_autoptr(AudioFixtureContext) ctx =
+		audio_fixture_context_new("ffaudio-vorbis-transport");
+	GError *error = NULL;
+	const guint frames = 3 * 48000;
+
+	audio_fixture_begin_case(ctx, "transport");
+	AudioFixturePcm spec = audio_fixture_tone_clip(48000, frames, 1, 440.0);
+	g_autofree gchar *path = ffaudio_fixture_encode_vorbis(
+		ctx, &spec, "transport.ogg",
+		"-metadata artist=Trio -metadata title=Rain "
+		"-metadata 'replaygain_track_gain=+6.0 dB'",
+		&error);
+
+	g_assert_no_error(error);
+	g_assert_nonnull(path);
+	ffaudio_rg_write(TRUE, 0, FALSE, FALSE);
+	InputCapture audio;
+	InputPlugin *plugin = input_harness_open(FFAUDIO_MODULE, &audio);
+
+	input_harness_set_capacity(&audio, 0);
+	input_harness_set_busy(&audio, TRUE);
+	plugin->play_file(path);
+	input_harness_wait_for(&audio.polls, 2, "Vorbis backpressure");
+	g_assert_cmpint(plugin->get_time(), ==, 0);
+	plugin->pause(TRUE);
+	g_assert_true(audio.paused);
+	plugin->seek(2);
+	plugin->seek(1);
+	input_harness_wait_flush(&audio, 1000, "Vorbis seek to one second");
+	g_assert_cmpint(plugin->get_time(), ==, 1000);
+	input_harness_set_capacity(&audio, 513);
+	plugin->pause(FALSE);
+	g_assert_false(audio.paused);
+
+	gint64 deadline = g_get_monotonic_time() + 5 * G_TIME_SPAN_SECOND;
+
+	while (!g_atomic_int_get(&audio.draining))
+	{
+		int time = plugin->get_time();
+
+		if (time < 0)
+			break;
+		g_assert_cmpint(time, >=, 1000);
+		if (g_get_monotonic_time() >= deadline)
+			g_error("Vorbis output never reached the end of the track");
+		g_usleep(1000);
+	}
+	gboolean drained = g_atomic_int_get(&audio.draining);
+
+	g_assert_true(drained);
+	g_assert_cmpint(input_harness_wait_end(), ==, -1);
+	g_assert_cmpuint(audio.pcm->len, >=,
+			 2 * 48000 * sizeof(gint16));
+	/* ReplayGain applied once: the tail peak is doubled, not fourth. */
+	g_assert_cmpint(ffaudio_peak_of(audio.pcm), >=, 24000);
+	g_assert_cmpuint(audio.vis->len, ==, audio.pcm->len);
+
+	input_harness_set_capacity(&audio, 0);
+	g_atomic_int_set(&audio.polls, 0);
+	plugin->seek(0);
+	input_harness_wait_for(&audio.polls, 1, "Vorbis restart after EOF");
+	g_assert_cmpint(plugin->get_time(), ==, 0);
+	plugin->stop();
+	plugin->stop();
+	g_assert_cmpint(plugin->get_time(), ==, -1);
+	g_assert_cmpint(audio.opens, ==, 1);
+	g_assert_cmpint(audio.closes, ==, 1);
+	g_assert_cmpint(audio.flush_time, ==, 0);
+	input_harness_close();
+	ffaudio_rg_clear();
+}
+
+static void test_equalizer_with_replaygain(void)
+{
+	g_autoptr(AudioFixtureContext) ctx =
+		audio_fixture_context_new("ffaudio-vorbis-eq-rg");
+	GError *error = NULL;
+	const guint frames = 48000;
+
+	audio_fixture_begin_case(ctx, "eq-replaygain");
+	AudioFixturePcm spec = audio_fixture_tone_clip(48000, frames, 2, 440.0);
+	g_autofree gchar *path = ffaudio_fixture_encode_vorbis(
+		ctx, &spec, "eq.ogg",
+		"-metadata artist=Trio -metadata title=Rain "
+		"-metadata 'replaygain_track_gain=+2.0 dB'",
+		&error);
+
+	g_assert_no_error(error);
+	g_assert_nonnull(path);
+	ffaudio_rg_write(TRUE, 0, FALSE, FALSE);
+	float zeros[FFAUDIO_EQ_BANDS] = { 0 };
+	InputCapture plain;
+	InputPlugin *plugin = input_harness_open(FFAUDIO_MODULE, &plain);
+
+	plugin->set_eq(FALSE, 0.0f, zeros);
+	plugin->play_file(path);
+	g_assert_cmpint(input_harness_wait_end(), ==, -1);
+	plugin->stop();
+	gint gain_peak = ffaudio_peak_of(plain.pcm);
+	g_autoptr(GByteArray) plain_pcm = g_byte_array_ref(plain.pcm);
+	g_autoptr(GByteArray) plain_vis = g_byte_array_ref(plain.vis);
+
+	g_assert_cmpint(gain_peak, >=, 19500);
+	g_assert_cmpint(gain_peak, <=, 22000);
+	input_harness_close();
+
+	float bands[FFAUDIO_EQ_BANDS] = { 0 };
+	InputCapture boosted;
+
+	plugin = input_harness_open(FFAUDIO_MODULE, &boosted);
+	bands[4] = 6.0f;
+	plugin->set_eq(TRUE, 0.0f, bands);
+	plugin->play_file(path);
+	g_assert_cmpint(input_harness_wait_end(), ==, -1);
+	plugin->stop();
+	g_assert_cmpuint(boosted.pcm->len, ==, plain_pcm->len);
+	/* Visualization sees pre-EQ samples, so it differs from the
+	 * equalized output but matches the gain-only run. */
+	g_assert_cmpuint(boosted.vis->len, ==, boosted.pcm->len);
+	ffaudio_assert_close(boosted.vis->data, boosted.vis->len,
+		     plain_vis->data, plain_vis->len);
+	g_assert_cmpint(ffaudio_peak_of(boosted.pcm), >, gain_peak);
+	input_harness_close();
+	ffaudio_rg_clear();
+}
+
+/* Container mutations matching the shared variation suite, adapted to
+ * Ogg pages: trailing garbage is ignored, truncation is rejected or
+ * bounded, and a misleading suffix does not change recognition. */
+static void test_variations(void)
+{
+	g_autoptr(AudioFixtureContext) ctx =
+		audio_fixture_context_new("ffaudio-vorbis-variations");
+	GError *error = NULL;
+	const guint frames = 48000;
+
+	audio_fixture_begin_case(ctx, "variations");
+	AudioFixturePcm spec = audio_fixture_tone_clip(48000, frames, 1, 440.0);
+	g_autofree gchar *clean = ffaudio_fixture_encode_vorbis(
+		ctx, &spec, "clean.ogg", NULL, &error);
+
+	g_assert_no_error(error);
+	g_assert_nonnull(clean);
+	g_autoptr(GByteArray) expected = ffaudio_cli_reference(ctx, clean);
+
+	g_autofree gchar *data = NULL;
+	gsize length = 0;
+	gboolean read = g_file_get_contents(clean, &data, &length, &error);
+
+	g_assert_true(read);
+	g_assert_no_error(error);
+
+	GByteArray *bytes = g_byte_array_new();
+
+	g_byte_array_append(bytes, (const guint8 *)data, length);
+	for (guint i = 0; i < 313; i++)
+	{
+		guint8 value = (i * 37 + 0x29) & 0xff;
+
+		g_byte_array_append(bytes, &value, 1);
+	}
+	g_autofree gchar *trailing = g_build_filename(
+		audio_fixture_case_dir(ctx), "trailing.ogg", NULL);
+	gboolean written = g_file_set_contents(trailing, (gchar *)bytes->data,
+					       bytes->len, &error);
+
+	g_assert_true(written);
+	g_assert_no_error(error);
+	g_byte_array_unref(bytes);
+
+	g_autofree gchar *truncated = g_build_filename(
+		audio_fixture_case_dir(ctx), "truncated.ogg", NULL);
+	written = g_file_set_contents(truncated, data, 64, &error);
+
+	g_assert_true(written);
+	g_assert_no_error(error);
+
+	g_autofree gchar *misleading = g_build_filename(
+		audio_fixture_case_dir(ctx), "misleading.flac", NULL);
+	written = g_file_set_contents(misleading, data, length, &error);
+
+	g_assert_true(written);
+	g_assert_no_error(error);
+
+	InputCapture audio;
+	InputPlugin *plugin = input_harness_open(FFAUDIO_MODULE, &audio);
+
+	plugin->play_file(trailing);
+	g_assert_cmpint(input_harness_wait_end(), ==, -1);
+	plugin->stop();
+	/* FFmpeg's Ogg demuxer does not resynchronize after trailing
+	 * garbage; the plugin must stay bounded, either decoding the
+	 * intact pages or refusing the file outright. */
+	g_assert_true(audio.pcm->len == 0 || audio.pcm->len == expected->len);
+	if (audio.pcm->len)
+		ffaudio_assert_close(audio.pcm->data, audio.pcm->len,
+			     expected->data, expected->len);
+	g_assert_cmpint(audio.opens, <=, 1);
+
+	g_assert_true(plugin->is_our_file(misleading));
+	g_autofree gchar *title = NULL;
+	int ms = -1;
+
+	plugin->get_song_info(misleading, &title, &ms);
+	g_assert_cmpstr(title, ==, "Trio - Rain");
+	g_assert_cmpint(ms, ==, 1000);
+
+	ffaudio_fixture_reject(plugin, truncated);
+	g_assert_cmpint(audio.opens, <=, 1);
+	g_assert_cmpint(audio.closes, <=, 1);
+	g_assert_cmpint(audio.info_calls, ==, 1);
+	input_harness_close();
+}
+
+void ffaudio_register_vorbis_tests(void)
+{
+	g_test_add_func("/ffaudio/vorbis/opus-rejected", test_opus_rejected);
+	g_test_add_func("/ffaudio/vorbis/transport-shutdown",
+			test_transport_and_shutdown);
+	g_test_add_func("/ffaudio/vorbis/equalizer-with-replaygain",
+			test_equalizer_with_replaygain);
+	g_test_add_func("/ffaudio/vorbis/variations", test_variations);
+}

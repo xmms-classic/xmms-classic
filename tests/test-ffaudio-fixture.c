@@ -1,3 +1,5 @@
+#include <glib/gstdio.h>
+#include <libxmms/configfile.h>
 #include "test-ffaudio-fixture.h"
 
 static const char flac_options[] = "-c:a flac -f flac";
@@ -23,6 +25,8 @@ const FfAudioFixtureFormat ffaudio_fixture_formats[] = {
 	  .options = flac_options },
 	{ .codec = "mp3", .demuxer = "mp3", .extension = "mp3",
 	  .options = "-c:a libmp3lame -f mp3", .encoder = "libmp3lame" },
+	{ .codec = "vorbis", .demuxer = "ogg", .extension = "ogg",
+	  .options = "-c:a libvorbis -f ogg", .encoder = "libvorbis" },
 };
 
 const guint ffaudio_fixture_format_count =
@@ -39,6 +43,17 @@ const FfAudioFixtureFormat *ffaudio_fixture_format(const char *codec,
 }
 
 static const char mp3_options[] = "-c:a libmp3lame -f mp3";
+
+gchar *ffaudio_fixture_encode_vorbis(AudioFixtureContext *ctx,
+				     const AudioFixturePcm *spec,
+				     const char *name, const char *tags,
+				     GError **error)
+{
+	return audio_fixture_encode_custom(ctx, spec, name, "libvorbis",
+					   "-c:a libvorbis -f ogg",
+					   tags ? tags : ffaudio_fixture_tags,
+					   error);
+}
 
 gchar *ffaudio_fixture_encode_mp3(AudioFixtureContext *ctx,
 				  const AudioFixturePcm *spec, const char *name,
@@ -98,4 +113,90 @@ void ffaudio_fixture_reject(InputPlugin *plugin, char *path)
 	plugin->play_file(path);
 	g_assert_cmpint(plugin->get_time(), ==, -1);
 	plugin->stop();
+}
+
+/* ReplayGain preferences live in the legacy "vorbis" config section.
+ * The config file path is resolved once per process, so the directory
+ * is fixed on first use and each test rewrites or removes the file.
+ * Call the prepare helper before any plugin loads. */
+static char *rg_dir;
+
+const char *ffaudio_vorbis_config_dir(void)
+{
+	if (!rg_dir)
+	{
+		rg_dir = g_dir_make_tmp("xmms-ffaudio-rg.XXXXXX", NULL);
+		g_assert_nonnull(rg_dir);
+		g_setenv("XMMS_USER_DIR", rg_dir, TRUE);
+	}
+	return rg_dir;
+}
+
+void ffaudio_rg_write(gboolean use_replaygain, int replaygain_mode,
+		     gboolean use_anticlip, gboolean use_booster)
+{
+	ConfigFile *cfg = xmms_cfg_new();
+	g_autofree gchar *path = g_build_filename(ffaudio_vorbis_config_dir(), "config",
+						  NULL);
+
+	if (use_replaygain)
+		xmms_cfg_write_boolean(cfg, "vorbis", "use_replaygain", TRUE);
+	if (replaygain_mode != 0)
+		xmms_cfg_write_int(cfg, "vorbis", "replaygain_mode",
+				   replaygain_mode);
+	if (use_anticlip)
+		xmms_cfg_write_boolean(cfg, "vorbis", "use_anticlip", TRUE);
+	if (use_booster)
+		xmms_cfg_write_boolean(cfg, "vorbis", "use_booster", TRUE);
+	g_assert_true(xmms_cfg_write_file(cfg, path));
+	xmms_cfg_free(cfg);
+}
+
+void ffaudio_rg_clear(void)
+{
+	g_autofree gchar *path = g_build_filename(ffaudio_vorbis_config_dir(), "config",
+						  NULL);
+
+	g_unlink(path);
+}
+
+void ffaudio_assert_close(const guint8 *actual, gsize actual_length,
+			  const guint8 *expected, gsize expected_length)
+{
+	g_assert_cmpuint(actual_length, ==, expected_length);
+	g_assert_cmpuint(actual_length % sizeof(gint16), ==, 0);
+	const gint16 *a = (const gint16 *)actual;
+	const gint16 *b = (const gint16 *)expected;
+
+	for (gsize i = 0; i < actual_length / sizeof(gint16); i++)
+	{
+		int difference = ABS((int)a[i] - (int)b[i]);
+
+		if (difference > 3)
+		{
+			g_test_message("vorbis: sample %zu differs by %d", i,
+				       difference);
+			g_assert_cmpint(difference, <=, 3);
+		}
+	}
+}
+
+int ffaudio_peak_of(const GByteArray *pcm)
+{
+	const gint16 *samples = (const gint16 *)pcm->data;
+	int peak = 0;
+
+	for (gsize i = 0; i < pcm->len / sizeof(gint16); i++)
+		peak = MAX(peak, ABS(samples[i]));
+	return peak;
+}
+
+GByteArray *ffaudio_cli_reference(AudioFixtureContext *ctx, const char *path)
+{
+	GError *error = NULL;
+	AudioFixtureDecoded reference = { 0 };
+
+	g_assert_true(audio_fixture_decode(ctx, path, &reference, &error));
+	g_assert_no_error(error);
+	return g_byte_array_new_take(reference.pcm->data, reference.pcm->len);
 }

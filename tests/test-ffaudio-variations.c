@@ -471,8 +471,10 @@ int main(int argc, char **argv)
 	for (guint i = 0; i < ffaudio_fixture_format_count; i++)
 	{
 		/* MP3 tag and trailing-garbage variations need ID3v2-aware
-		 * mutations; they live in test-ffaudio instead. */
-		if (!g_strcmp0(ffaudio_fixture_formats[i].demuxer, "mp3"))
+		 * mutations; Ogg Vorbis needs page-aware ones. Both live
+		 * in their format tests instead. */
+		if (!g_strcmp0(ffaudio_fixture_formats[i].demuxer, "mp3") ||
+		    !g_strcmp0(ffaudio_fixture_formats[i].demuxer, "ogg"))
 			continue;
 		g_autofree gchar *path = g_strdup_printf(
 			"/ffaudio-variations/%s/%s",

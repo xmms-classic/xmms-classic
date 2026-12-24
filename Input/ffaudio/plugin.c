@@ -3,6 +3,7 @@
 #include <libavutil/common.h>
 #include "equalizer.h"
 #include "policy.h"
+#include "replaygain.h"
 #include "../ffmpeg/decoder.h"
 #include "../file-info.h"
 
@@ -24,6 +25,7 @@ static float eq_preamp;
 static float eq_bands[FFAUDIO_EQ_BANDS];
 static FfEqualizer equalizer;
 static unsigned eq_applied_generation;
+static FfReplayGainParams replaygain;
 
 /* Chunked writes stay within these scratch buffers. */
 static gint16 ffaudio_vis_buffer[512 * 2];
@@ -98,6 +100,20 @@ static void ffaudio_file_info_box(char *path)
 	ff_input_close(input);
 }
 
+static void ffaudio_apply_replaygain(const FfPcm *pcm)
+{
+	int count = pcm->frames * pcm->channels;
+
+	if (!replaygain.active || count < 1)
+		return;
+	/* Applied exactly once per decoded chunk, before EQ and before
+	 * the output quantization, so gain is never doubled. */
+	if (pcm->fsamples)
+		ff_replaygain_apply_float(&replaygain, pcm->fsamples, count);
+	else
+		ff_replaygain_apply(&replaygain, pcm->samples, count);
+}
+
 static void ffaudio_write(const FfPcm *pcm)
 {
 	OutputPlugin *out = plugin.output;
@@ -107,6 +123,7 @@ static void ffaudio_write(const FfPcm *pcm)
 
 	if (pcm->frames < 1 || pcm->channels < 1 || pcm->channels > 2)
 		return;
+	ffaudio_apply_replaygain(pcm);
 	g_mutex_lock(&eq_lock);
 	gboolean eq_on_snapshot = eq_on;
 	float eq_preamp_snapshot = eq_preamp;
@@ -308,6 +325,11 @@ static void ffaudio_play(char *path)
 	g_mutex_lock(&lock);
 	output_opened = TRUE;
 	g_mutex_unlock(&lock);
+	FfReplayGainConfig rg_config;
+
+	ff_replaygain_load_config(&rg_config);
+	replaygain = ff_replaygain_setup(&rg_config, input->format,
+					 input->stream_index);
 	g_autofree char *title = input_tags_title(&input->tags, path);
 	plugin.set_info(title, MIN(input->duration_ms, G_MAXINT),
 			MIN(input->bitrate_bps, G_MAXINT), input->sample_rate,
