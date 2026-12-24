@@ -46,6 +46,7 @@ void ffaudio_register_flac_tests(void);
 void ffaudio_register_mp3_tests(void);
 void ffaudio_register_vorbis_tests(void);
 void ffaudio_register_replaygain_tests(void);
+void ffaudio_register_replaygain_legacy_tests(void);
 /* Call before any plugin loads; the config path is resolved once. */
 const char *ffaudio_vorbis_config_dir(void);
 void ffaudio_rg_write(gboolean use_replaygain, int replaygain_mode,

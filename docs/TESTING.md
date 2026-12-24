@@ -44,11 +44,11 @@ The audio recipes build the selected profile and then use
 `audio-standard` and `audio-full`, and every standard test also has
 `audio-full`. This keeps local and PR commands on the same Meson test paths.
 
-* PR fast (`audio-fast`, 16 tests). Playback and probing:
+* PR fast (`audio-fast`, 17 tests). Playback and probing:
   `test-input-plugin`, `test-ffmpeg-probe`, `test-ffmpeg-decoder`,
   `test-codec-file-info`, and `test-ffaudio-file-info`. Generated fixtures and
-  representative damage are `test-audio-fixtures`, `test-aac`, `test-ffaudio`,
-  `test-ffaudio-variations`, and `test-audio-tags`.
+  representative damage are `test-audio-fixtures`, `test-vorbis-comments`,
+  `test-aac`, `test-ffaudio`, `test-ffaudio-variations`, and `test-audio-tags`.
   Simulated output: `test-audio-output`. Metadata and linkage:
   `test-audio-artwork`, `test-abi-compat`, and
   `test-plugin-linkage`. Playlist baselines and host recovery:
@@ -227,9 +227,12 @@ container structure and logs the recipe, tool version, mutation, seed and
 rerun command.
 
 `tests/test-audio-fixtures` exercises the helper directly. `test-aac`,
-`test-ffaudio`, `test-ffaudio-file-info` and the M4A trailing-data regression
-use the same generated files, including a 311 ms clip drained through a 500 ms
-output buffer. The ffaudio FLAC cases generate exact 16-bit mono/stereo files
+`test-ffaudio`, `test-ffaudio-file-info`, `test-vorbis-comments` and the M4A
+trailing-data regression use the same generated files, including a 311 ms clip
+drained through a 500 ms output buffer. `test-vorbis-comments` edits generated
+Ogg Vorbis fixtures through the standalone comment writer and checks Unicode
+round-trips, field removal, audio preservation and ReplayGain field
+validation. The ffaudio FLAC cases generate exact 16-bit mono/stereo files
 and a 24-bit rounding fixture from source PCM. Longer clips remain only where
 a real seek target is needed. The 30-second bounded-read probe is the separate
 `test-ffaudio-bounded` executable in `audio-full`, outside PR fast. No binary

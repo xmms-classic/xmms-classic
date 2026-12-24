@@ -133,73 +133,46 @@ static gchar* get_comment(vorbis_comment *vc, gchar *label)
 		return g_strdup("");
 }
 
-static char** get_comment_list(vorbis_comment *vc)
+static void set_comment(vorbis_comment *vc, const char *label,
+                        const char *text)
 {
-	int i;
-	char **strv;
+	gchar *trimmed = g_strdup(text ? text : "");
 
-	strv = g_new0(char*, vc->comments + 1);
-	for (i = 0; i < vc->comments; i++)
+	g_strstrip(trimmed);
+	if (!*trimmed)
 	{
-		strv[i] = g_strdup(vc->user_comments[i]);
+		g_free(trimmed);
+		vcedit_remove_comment(vc, label);
+		return;
 	}
+	gchar *utf8 = xmms_charset_to_utf8(trimmed);
 
-	return strv;
+	vcedit_set_comment(vc, label, utf8 && *utf8 ? utf8 : trimmed);
+	g_free(utf8);
+	g_free(trimmed);
 }
 
-static char** add_tag(char **list, char *label, char *tag)
+static gboolean replaygain_field_empty(const char *value)
 {
-	char **ptr = list, *reallabel = g_strconcat(label, "=", NULL);
-
-	g_strstrip(tag);
-	if (strlen(tag) == 0)
-		tag = NULL;
-	while (*ptr != NULL)
-	{
-		if (!g_strncasecmp(reallabel, *ptr, strlen(reallabel)))
-		{
-			g_free(*ptr);
-			if (tag != NULL)
-			{
-				tag = xmms_charset_to_utf8(tag);
-				*ptr = g_strconcat(reallabel, tag, NULL);
-				g_free(tag);
-				tag = NULL;
-				ptr++;
-			}
-			else
-			{
-				char **str;
-				for (str = ptr; *str; str++)
-					*str = *(str + 1);
-			}
-
-		}
-		else
-			ptr++;
-	}
-	if (tag)
-	{
-		int i = 0;
-		for (ptr = list; *ptr; ptr++)
-			i++;
-		list = g_renew(char*, list, i + 2);
-		tag = xmms_charset_to_utf8(tag);
-		list[i] = g_strconcat(reallabel, tag, NULL);
-		list[i + 1] = NULL;
-		g_free(tag);
-	}
-	g_free(reallabel);
-
-	return list;
+	while (*value && g_ascii_isspace((guchar)*value))
+		value++;
+	return !*value;
 }
 
-static void add_list(vorbis_comment *vc, char **comments)
+static gboolean replaygain_fields_valid(const char *track_gain,
+                                        const char *album_gain,
+                                        const char *track_peak,
+                                        const char *album_peak)
 {
-	while (*comments)
-		vorbis_comment_add(vc, *comments++);
+	return (replaygain_field_empty(track_gain) ||
+		vcedit_gain_valid(track_gain)) &&
+		(replaygain_field_empty(album_gain) ||
+		 vcedit_gain_valid(album_gain)) &&
+		(replaygain_field_empty(track_peak) ||
+		 vcedit_peak_valid(track_peak)) &&
+		(replaygain_field_empty(album_peak) ||
+		 vcedit_peak_valid(album_peak));
 }
-
 
 static GtkWidget *vorbis_fileinfo_entry_new(gint max_length)
 {
@@ -230,27 +203,11 @@ static void save_cb(GtkWidget * w, gpointer data)
 	gchar *location;
 #endif
 	gchar *rg_track_gain, *rg_album_gain, *rg_track_peak, *rg_album_peak;
-	char **comment_list;
 	vcedit_state *state;
 	vorbis_comment *comment;
 
 	if (!g_strncasecmp(vte.filename, "http://", 7))
 		return;
-
-	state = vcedit_new_state();
-
-	pthread_mutex_lock(&vf_mutex);
-	if(init_files(state) < 0)
-	{
-		fail(_("Failed to modify tag"));
-		goto close;
-	}
-
-	comment = vcedit_comments(state);
-
-	comment_list = get_comment_list(comment);
-
-	vorbis_comment_clear(comment);
 
 	track_name = gtk_editable_get_text(GTK_EDITABLE(title_entry));
 	performer = gtk_editable_get_text(GTK_EDITABLE(performer_entry));
@@ -272,29 +229,44 @@ static void save_cb(GtkWidget * w, gpointer data)
 	rg_track_peak = gtk_editable_get_text(GTK_EDITABLE(rg_track_peak_entry));
 	rg_album_peak = gtk_editable_get_text(GTK_EDITABLE(rg_album_peak_entry));
 
-	comment_list = add_tag(comment_list, "title", track_name);
-	comment_list = add_tag(comment_list, "artist", performer);
-	comment_list = add_tag(comment_list, "album", album_name);
-	comment_list = add_tag(comment_list, "tracknumber", track_number);
-	comment_list = add_tag(comment_list, "genre", genre);
-	comment_list = add_tag(comment_list, "date", date);
-	comment_list = add_tag(comment_list, "comment", user_comment);
+	if (!replaygain_fields_valid(rg_track_gain, rg_album_gain,
+				     rg_track_peak, rg_album_peak))
+	{
+		fail(_("Failed to modify tag"));
+		return;
+	}
+
+	state = vcedit_new_state();
+
+	pthread_mutex_lock(&vf_mutex);
+	if(init_files(state) < 0)
+	{
+		fail(_("Failed to modify tag"));
+		goto close;
+	}
+
+	comment = vcedit_comments(state);
+
+	set_comment(comment, "title", track_name);
+	set_comment(comment, "artist", performer);
+	set_comment(comment, "album", album_name);
+	set_comment(comment, "tracknumber", track_number);
+	set_comment(comment, "genre", genre);
+	set_comment(comment, "date", date);
+	set_comment(comment, "comment", user_comment);
 
 #ifdef ALL_VORBIS_TAGS
-	comment_list = add_tag(comment_list, "location", location);
-	comment_list = add_tag(comment_list, "description", description);
-	comment_list = add_tag(comment_list, "version", version);
-	comment_list = add_tag(comment_list, "isrc", isrc);
-	comment_list = add_tag(comment_list, "organization", organization);
-	comment_list = add_tag(comment_list, "copyright", copyright);
+	set_comment(comment, "location", location);
+	set_comment(comment, "description", description);
+	set_comment(comment, "version", version);
+	set_comment(comment, "isrc", isrc);
+	set_comment(comment, "organization", organization);
+	set_comment(comment, "copyright", copyright);
 #endif
-	comment_list = add_tag(comment_list, "replaygain_track_gain", rg_track_gain);
-	comment_list = add_tag(comment_list, "replaygain_album_gain", rg_album_gain);
-	comment_list = add_tag(comment_list, "replaygain_track_peak", rg_track_peak);
-	comment_list = add_tag(comment_list, "replaygain_album_peak", rg_album_peak);
-
-	add_list(comment, comment_list);
-	g_strfreev(comment_list);
+	set_comment(comment, "replaygain_track_gain", rg_track_gain);
+	set_comment(comment, "replaygain_album_gain", rg_album_gain);
+	set_comment(comment, "replaygain_track_peak", rg_track_peak);
+	set_comment(comment, "replaygain_album_peak", rg_album_peak);
 
 	if (close_files(state) < 0)
 		fail(_("Failed to modify tag"));
@@ -324,7 +296,7 @@ static void remove_cb(GtkWidget * w, gpointer data)
 
 	comment = vcedit_comments(state);
 
-	vorbis_comment_clear(comment);
+	vcedit_remove_all_comments(comment);
 
 	if (close_files(state) < 0)
 		fail(_("Failed to modify tag"));

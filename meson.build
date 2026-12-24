@@ -153,7 +153,8 @@ vorbis_opt = get_option('vorbis')
 ogg_dep = dependency('ogg', required: false)
 vorbis_dep = dependency('vorbis', version: '>= 1.0', required: false)
 vorbisfile_dep = dependency('vorbisfile', version: '>= 1.0', required: false)
-have_oggvorbis = not vorbis_opt.disabled() and ogg_dep.found() and vorbis_dep.found() and vorbisfile_dep.found()
+have_oggvorbis_comments = not vorbis_opt.disabled() and ogg_dep.found() and vorbis_dep.found()
+have_oggvorbis = have_oggvorbis_comments and vorbisfile_dep.found()
 if vorbis_opt.enabled() and not have_oggvorbis
   error('Ogg Vorbis input plugin requested (-Dvorbis=enabled) but ogg, vorbis >= 1.0, or vorbisfile >= 1.0 was not found')
 endif

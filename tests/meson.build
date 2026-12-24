@@ -2172,6 +2172,7 @@ if have_ffaudio
       'test-ffaudio-mp3.c',
       'test-ffaudio-vorbis.c',
       'test-ffaudio-replaygain.c',
+      'test-ffaudio-replaygain-legacy.c',
       'test-ffaudio-eq.c',
       'test-ffaudio-policy.c',
       'test-ffaudio-policy-coverage.c',
@@ -2185,7 +2186,10 @@ if have_ffaudio
     export_dynamic: true,
     c_args: test_common_c_args + [
       '-DFFAUDIO_MODULE="' + ffaudio_plugin.full_path() + '"',
-    ],
+    ] + (have_oggvorbis ? [
+      '-DHAVE_VORBIS_PLUGIN=1',
+      '-DVORBIS_MODULE="' + vorbis_plugin.full_path() + '"',
+    ] : []),
     install: false,
   )
   test(
@@ -2402,6 +2406,46 @@ else
   )
 endif
 
+
+vorbis_comments_suites = audio_fast_suites + ['audio-corrupt', 'unit']
+if have_oggvorbis_comments and have_ffmpeg
+  exe = executable(
+    'test-vorbis-comments',
+    files('test-vorbis-comments.c') + audio_fixture_sources,
+    include_directories: test_include_dirs,
+    dependencies: common_deps + m_deps + [
+      vorbis_comments_dep,
+      replaygain_tags_dep,
+    ],
+    c_args: test_common_c_args,
+    install: false,
+  )
+  test(
+    'test-vorbis-comments',
+    test_runner,
+    args: ['--', tests_build_dir / 'test-vorbis-comments'],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: vorbis_comments_suites,
+    depends: [exe],
+    timeout: test_timeout,
+  )
+else
+  if have_ffmpeg
+    vorbis_comments_skip = 'test-vorbis-comments: SKIP (Vorbis comments unavailable)'
+  else
+    vorbis_comments_skip = 'test-vorbis-comments: SKIP (FFmpeg unavailable)'
+  endif
+  test(
+    'test-vorbis-comments',
+    test_runner,
+    args: ['--skip', vorbis_comments_skip],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: vorbis_comments_suites,
+    timeout: test_timeout,
+  )
+endif
 
 if have_aac
   exe = executable('test-codec-file-info', files('test-codec-file-info.c', 'input-harness.c'),
