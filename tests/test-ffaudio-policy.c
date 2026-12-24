@@ -322,34 +322,32 @@ static void test_late_error_policy(void)
 }
 
 static void add_policy_case(const ExpectedFormat *expected, const char *name,
-			    guint flag, GTestDataFunc func, GHashTable *seen)
+			    guint flag, GTestDataFunc func)
 {
 	if (!(expected->cases & flag))
 		return;
 	g_autofree gchar *path = ffaudio_policy_case_path(expected, name);
 
-	gboolean duplicate = g_hash_table_contains(seen, path);
-
-	g_assert_false(duplicate);
-	g_hash_table_add(seen, g_strdup(path));
 	g_test_add_data_func(path, (gpointer)expected, func);
 }
 
 void ffaudio_register_policy_tests(void)
 {
-	GHashTable *seen = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, NULL);
-
 	ffaudio_policy_register_coverage_tests();
 	g_test_add_func("/ffaudio/policy/late-error-policy", test_late_error_policy);
 	for (guint i = 0; i < ffaudio_policy_expected_format_count; i++)
 	{
 		const ExpectedFormat *expected = &ffaudio_policy_expected_formats[i];
 
-		add_policy_case(expected, "clean", POLICY_CLEAN, test_clean, seen);
-		add_policy_case(expected, "seek", POLICY_SEEK, test_seek, seen);
-		add_policy_case(expected, "metadata", POLICY_METADATA, test_metadata, seen);
-		add_policy_case(expected, "variation", POLICY_VARIATION, test_variation, seen);
-		add_policy_case(expected, "rejection", POLICY_REJECTION, test_rejection, seen);
+		for (guint j = 0; j < i; j++)
+			g_assert_true(expected->codec_id !=
+				      ffaudio_policy_expected_formats[j].codec_id ||
+				      g_strcmp0(expected->demuxer,
+						ffaudio_policy_expected_formats[j].demuxer));
+		add_policy_case(expected, "clean", POLICY_CLEAN, test_clean);
+		add_policy_case(expected, "seek", POLICY_SEEK, test_seek);
+		add_policy_case(expected, "metadata", POLICY_METADATA, test_metadata);
+		add_policy_case(expected, "variation", POLICY_VARIATION, test_variation);
+		add_policy_case(expected, "rejection", POLICY_REJECTION, test_rejection);
 	}
-	g_hash_table_unref(seen);
 }
