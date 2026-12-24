@@ -19,6 +19,7 @@
  */
 #include "cvr_ui.h"
 #include "cvr_draw.h"
+#include "cvr_dirty.h"
 #include "cvr_frame.h"
 #include "cvr_resize.h"
 #include "cvr_scale.h"
@@ -75,51 +76,25 @@ static void handle_hit(CvrState *st, CvrHit hit)
 {
 	switch (hit.kind)
 	{
-	case CVR_HIT_PREV:
-		cvr_transport_prev(st);
-		break;
-	case CVR_HIT_PLAY:
-		cvr_transport_play(st);
-		break;
-	case CVR_HIT_PAUSE:
-		cvr_transport_pause(st);
-		break;
-	case CVR_HIT_STOP:
-		cvr_transport_stop(st);
-		break;
-	case CVR_HIT_NEXT:
-		cvr_transport_next(st);
-		break;
-	case CVR_HIT_LYRICS:
-		cvr_window_toggle_lyrics(st);
-		break;
-	case CVR_HIT_INDEX:
-		cvr_window_set_cover(st, hit.index);
-		break;
-	case CVR_HIT_EJECT:
-		cvr_transport_eject(st);
-		break;
-	case CVR_HIT_SHUFFLE:
-		cvr_transport_toggle_shuffle(st);
-		break;
-	case CVR_HIT_REPEAT:
-		cvr_transport_toggle_repeat(st);
-		break;
-	case CVR_HIT_MAXIMIZE:
-		window_maximize(st);
-		break;
-	case CVR_HIT_RESTORE:
-		window_restore(st);
-		break;
-	case CVR_HIT_CLOSE:
-		gtk_window_close(GTK_WINDOW(st->window));
-		break;
+	case CVR_HIT_PREV: cvr_transport_prev(st); break;
+	case CVR_HIT_PLAY: cvr_transport_play(st); break;
+	case CVR_HIT_PAUSE: cvr_transport_pause(st); break;
+	case CVR_HIT_STOP: cvr_transport_stop(st); break;
+	case CVR_HIT_NEXT: cvr_transport_next(st); break;
+	case CVR_HIT_LYRICS: cvr_window_toggle_lyrics(st); break;
+	case CVR_HIT_INDEX: cvr_window_set_cover(st, hit.index); break;
+	case CVR_HIT_EJECT: cvr_transport_eject(st); break;
+	case CVR_HIT_SHUFFLE: cvr_transport_toggle_shuffle(st); break;
+	case CVR_HIT_REPEAT: cvr_transport_toggle_repeat(st); break;
+	case CVR_HIT_MAXIMIZE: window_maximize(st); break;
+	case CVR_HIT_RESTORE: window_restore(st); break;
+	case CVR_HIT_CLOSE: gtk_window_close(GTK_WINDOW(st->window)); break;
 	default:
 		break;
 	}
 }
 
-static gboolean size_tick_cb(GtkWidget *widget, GdkFrameClock *clock, gpointer data)
+gboolean cvr_window_size_tick(GtkWidget *widget, GdkFrameClock *clock, gpointer data)
 {
 	CvrState *st = data;
 	gint w = gtk_widget_get_width(widget);
@@ -133,6 +108,7 @@ static gboolean size_tick_cb(GtkWidget *widget, GdkFrameClock *clock, gpointer d
 		st->last_alloc_w = w;
 		st->last_alloc_h = h;
 		cvr_resize_size_changed(st);
+		cvr_window_redraw(st);
 	}
 	return G_SOURCE_CONTINUE;
 }
@@ -316,11 +292,11 @@ static gboolean close_cb(GtkWindow *window, gpointer data)
 	return TRUE;
 }
 
-static gboolean tick_cb(gpointer data)
+gboolean cvr_window_tick(gpointer data)
 {
 	CvrState *st = data;
-	gboolean redraw = FALSE;
-	gint active = -1;
+	gboolean redraw = FALSE, title_dirty = FALSE, lyric_dirty = FALSE;
+	gint active = -1, old_active = -1, old_scroll = 0;
 	gboolean playing = FALSE;
 	gint64 position = 0;
 
@@ -350,7 +326,7 @@ static gboolean tick_cb(gpointer data)
 		cvr_skin_size_from_widget(allocation.width, allocation.height,
 					  cvr_window_lscale(st), &sw, &sh);
 		if (sw > 0 && cvr_title_advance(st, sw))
-			redraw = TRUE;
+			title_dirty = TRUE;
 	}
 	if (st->session >= 0)
 	{
@@ -402,11 +378,13 @@ static gboolean tick_cb(gpointer data)
 		active = cvr_lrc_active_line(st->lrc, position);
 		if (active != st->active_line)
 		{
+			lyric_dirty = TRUE;
+			old_active = st->active_line;
+			old_scroll = st->lyrics_scroll;
 			st->active_line = active;
 			if (st->lyrics_visible && active >= 0 &&
 			    active < st->lyrics_scroll)
 				st->lyrics_scroll = active;
-			redraw = TRUE;
 		}
 	}
 	{
@@ -425,6 +403,13 @@ static gboolean tick_cb(gpointer data)
 	}
 	if (redraw)
 		cvr_window_redraw(st);
+	else
+	{
+		if (title_dirty)
+			cvr_queue_title_redraw(st);
+		if (lyric_dirty)
+			cvr_queue_lyric_redraw(st, old_active, old_scroll);
+	}
 	return G_SOURCE_CONTINUE;
 }
 
@@ -458,8 +443,8 @@ void cvr_window_create(CvrState *st)
 		gtk_window_fullscreen(GTK_WINDOW(st->window));
 	gtk_window_present(GTK_WINDOW(st->window));
 	st->last_skin_id = skin ? skin_get_id() : 0;
-	st->size_tick_id = gtk_widget_add_tick_callback(st->area, size_tick_cb, st, NULL);
-	st->tick_tag = g_timeout_add(250, tick_cb, st);
+	st->size_tick_id = gtk_widget_add_tick_callback(st->area, cvr_window_size_tick, st, NULL);
+	st->tick_tag = g_timeout_add(250, cvr_window_tick, st);
 }
 
 void cvr_window_destroy(CvrState *st)
