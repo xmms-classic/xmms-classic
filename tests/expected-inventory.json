@@ -454,6 +454,11 @@
       ],
       "policy": "required",
       "required_cases": [
+        "/coverviewerxp/chrome-cache-interior-updates",
+        "/coverviewerxp/chrome-cache-invalidate",
+        "/coverviewerxp/chrome-cache-scaled-parity",
+        "/coverviewerxp/chrome-cache-steady-blit",
+        "/coverviewerxp/chrome-cache-tiles-and-teardown",
         "/coverviewerxp/config-covers",
         "/coverviewerxp/lrc-hybrid",
         "/coverviewerxp/lyrics-icon-cache-scale",

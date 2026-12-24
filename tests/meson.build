@@ -695,6 +695,8 @@ exe = executable(
     'cvr_frame_tests.c',
     'cvr_extra_tests.c',
     'cvr_cache_tests.c',
+    'cvr_chrome_cache_tests.c',
+    'cvr_chrome_tile_tests.c',
     'cvr_draw_work.c',
     'cvr_state_stubs.c',
     'cvr_stub_skin.c',
@@ -712,6 +714,9 @@ exe = executable(
     '-Wl,--wrap=gdk_pixbuf_scale_simple',
     '-Wl,--wrap=gdk_cairo_set_source_pixbuf',
     '-Wl,--wrap=cvr_window_title_text',
+    '-Wl,--wrap=cvr_controls_paint',
+    '-Wl,--wrap=cairo_image_surface_create',
+    '-Wl,--wrap=cairo_surface_destroy',
   ],
   install: false,
 )

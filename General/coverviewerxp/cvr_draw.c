@@ -340,12 +340,12 @@ void cvr_draw_paint_chrome(CvrState *st, cairo_t *cr, gint width, gint height)
 
 	cvr_layout_compute(st, width, height, &l);
 	cvr_draw_theme(st, &skinned, &bg, &panel, &fg, &hi);
-	paint_background(cr, &bg);
-	if (skinned)
+	if (!skinned)
 	{
-		cvr_frame_paint(cr, width, height);
-		cvr_controls_paint(st, cr, width, height, &l);
+		paint_background(cr, &bg);
+		return;
 	}
+	cvr_cache_chrome_paint(st, cr, width, height, &l, &bg);
 }
 
 void cvr_draw_paint_interior(CvrState *st, cairo_t *cr, gint width,

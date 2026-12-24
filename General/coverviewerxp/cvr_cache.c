@@ -18,8 +18,12 @@
  * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
 #include "cvr_cache.h"
+#include "cvr_controls.h"
 #include "cvr_covers.h"
+#include "cvr_frame.h"
 #include "cvr_paths.h"
+
+#include "xmms/skin.h"
 
 static void thumb_unref(gpointer data)
 {
@@ -99,4 +103,76 @@ GdkPixbuf *cvr_cache_lyrics_icon(CvrState *st, gboolean lyrics_visible, gdouble 
 		st->lyrics_icon_px = isz;
 	}
 	return lyrics_visible ? st->lyrics_icon_yes : st->lyrics_icon_no;
+}
+
+void cvr_chrome_cache_clear(CvrState *st)
+{
+	if (!st)
+		return;
+	g_clear_pointer(&st->chrome_cache, cairo_surface_destroy);
+	st->chrome_cache_w = 0;
+	st->chrome_cache_h = 0;
+	st->chrome_cache_skin = NULL;
+	st->chrome_cache_skin_id = 0;
+}
+
+void cvr_cache_chrome_paint(CvrState *st, cairo_t *cr, gint width, gint height,
+			    const CvrLayout *l, const GdkRGBA *bg)
+{
+	gint skin_id = skin ? skin_get_id() : 0;
+	gint skin_scale = cvr_window_skin_scale(st);
+	gboolean hit;
+
+	if (!st || !cr || width <= 0 || height <= 0)
+		return;
+	hit = st->chrome_cache && st->chrome_cache_w == width &&
+		st->chrome_cache_h == height &&
+		st->chrome_cache_skin == skin &&
+		st->chrome_cache_skin_id == skin_id &&
+		st->chrome_cache_skin_scale == skin_scale &&
+		st->chrome_cache_title_h == l->title_h &&
+		st->chrome_cache_index_h == l->index_h &&
+		st->chrome_cache_controls == l->controls &&
+		st->chrome_cache_show_title == st->cfg.show_title &&
+		st->chrome_cache_show_index == st->cfg.show_index &&
+		st->chrome_cache_show_buttons == st->cfg.show_buttons &&
+		st->chrome_cache_shuffle == st->shuffle &&
+		st->chrome_cache_repeat == st->repeat;
+	if (!hit)
+	{
+		cairo_t *ccr;
+
+		if (!st->chrome_cache || st->chrome_cache_w != width ||
+		    st->chrome_cache_h != height)
+		{
+			g_clear_pointer(&st->chrome_cache, cairo_surface_destroy);
+			st->chrome_cache = cairo_image_surface_create(
+				CAIRO_FORMAT_ARGB32, width, height);
+			st->chrome_cache_w = width;
+			st->chrome_cache_h = height;
+		}
+		ccr = cairo_create(st->chrome_cache);
+		gdk_cairo_set_source_rgba(ccr, bg);
+		cairo_paint(ccr);
+		cvr_frame_paint_cached(st, ccr, width, height);
+		cvr_controls_paint(st, ccr, width, height, l);
+		cairo_destroy(ccr);
+		st->chrome_cache_skin = skin;
+		st->chrome_cache_skin_id = skin_id;
+		st->chrome_cache_skin_scale = skin_scale;
+		st->chrome_cache_title_h = l->title_h;
+		st->chrome_cache_index_h = l->index_h;
+		st->chrome_cache_controls = l->controls;
+		st->chrome_cache_show_title = st->cfg.show_title;
+		st->chrome_cache_show_index = st->cfg.show_index;
+		st->chrome_cache_show_buttons = st->cfg.show_buttons;
+		st->chrome_cache_shuffle = st->shuffle;
+		st->chrome_cache_repeat = st->repeat;
+	}
+
+	cairo_save(cr);
+	cairo_set_source_surface(cr, st->chrome_cache, 0, 0);
+	cairo_pattern_set_filter(cairo_get_source(cr), CAIRO_FILTER_NEAREST);
+	cairo_paint(cr);
+	cairo_restore(cr);
 }

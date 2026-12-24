@@ -155,3 +155,68 @@ void cvr_frame_paint(cairo_t *cr, gint width, gint height)
 	paint_tile(cr, 257, 72, right, 38, end, bottom, right, 38);
 	cairo_restore(cr);
 }
+
+void cvr_frame_tiles_clear(CvrState *st)
+{
+	guint i;
+
+	if (!st)
+		return;
+	for (i = 0; i < G_N_ELEMENTS(st->frame_tiles); i++)
+		g_clear_pointer(&st->frame_tiles[i], cairo_surface_destroy);
+	st->frame_tiles_skin = NULL;
+	st->frame_tiles_skin_id = 0;
+	st->frame_tiles_skin_scale = 0;
+}
+
+void cvr_frame_paint_cached(CvrState *st, cairo_t *cr, gint width, gint height)
+{
+	const gint left = CVR_FRAME_LEFT, right = CVR_FRAME_RIGHT;
+	const gint end = width - right, bottom = height - 38;
+	static const struct { gint sx, sy, tw, th; } crops[8] = {
+		{ 0, 0, 25, 20 }, { 127, 0, 25, 20 }, { 153, 0, 25, 20 },
+		{ 0, 42, 11, 29 }, { 32, 42, 19, 29 }, { 0, 72, 11, 38 },
+		{ 179, 0, 2, 38 }, { 257, 72, 19, 38 }
+	};
+	gint dx[8] = { 0, 25, width - 25, 0, end, 0, left, end };
+	gint dy[8] = { 0, 0, 0, 20, 20, bottom, bottom, bottom };
+	gint dw[8] = { 25, width - 50, 25, left, right, left, end - left, right };
+	gint dh[8] = { 20, 20, 20, bottom - 20, bottom - 20, 38, 38, 38 };
+	gint skin_id = skin ? skin_get_id() : 0;
+	gint skin_scale = cvr_window_skin_scale(st);
+	guint i;
+
+	if (!st || width <= 0 || height <= 0)
+		return;
+	if (st->frame_tiles[0] &&
+	    (st->frame_tiles_skin != skin ||
+	     st->frame_tiles_skin_id != skin_id ||
+	     st->frame_tiles_skin_scale != skin_scale))
+		cvr_frame_tiles_clear(st);
+
+	cairo_save(cr);
+	cairo_set_antialias(cr, CAIRO_ANTIALIAS_NONE);
+	for (i = 0; i < G_N_ELEMENTS(crops); i++)
+	{
+		if (!st->frame_tiles[i])
+		{
+			cairo_surface_t *tile = cairo_image_surface_create(
+				CAIRO_FORMAT_ARGB32, crops[i].tw, crops[i].th);
+			cairo_t *tc = cairo_create(tile);
+
+			skin_draw_pixmap(tc, SKIN_PLEDIT, crops[i].sx, crops[i].sy,
+					 0, 0, crops[i].tw, crops[i].th);
+			cairo_destroy(tc);
+			st->frame_tiles[i] = tile;
+		}
+		cairo_set_source_surface(cr, st->frame_tiles[i], dx[i], dy[i]);
+		cairo_pattern_set_extend(cairo_get_source(cr), CAIRO_EXTEND_REPEAT);
+		cairo_pattern_set_filter(cairo_get_source(cr), CAIRO_FILTER_NEAREST);
+		cairo_rectangle(cr, dx[i], dy[i], dw[i], dh[i]);
+		cairo_fill(cr);
+	}
+	st->frame_tiles_skin = skin;
+	st->frame_tiles_skin_id = skin_id;
+	st->frame_tiles_skin_scale = skin_scale;
+	cairo_restore(cr);
+}

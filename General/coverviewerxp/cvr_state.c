@@ -56,6 +56,8 @@ void cvr_state_free(CvrState *st)
 	g_clear_object(&st->scaled_cover);
 	cvr_thumb_cache_invalidate(st);
 	cvr_lyrics_icon_cache_clear(st);
+	cvr_chrome_cache_clear(st);
+	cvr_frame_tiles_clear(st);
 	g_free(st->lyrics_path);
 	cvr_lrc_free(st->lrc);
 	cvr_config_clear(&st->cfg);
