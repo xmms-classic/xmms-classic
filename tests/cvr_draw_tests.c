@@ -474,4 +474,5 @@ void cvr_add_draw_tests(void)
 	g_test_add_func("/coverviewerxp/title-scroll-reset",
 			test_title_scroll_reset);
 	cvr_add_frame_tests();
+	cvr_add_cache_tests();
 }

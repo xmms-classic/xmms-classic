@@ -18,9 +18,9 @@
  * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
 #include "cvr_draw.h"
+#include "cvr_cache.h"
 #include "cvr_controls.h"
 #include "cvr_frame.h"
-#include "cvr_paths.h"
 #include "cvr_thumb.h"
 #include "cvr_title.h"
 
@@ -319,26 +319,16 @@ static void paint_index(CvrState *st, cairo_t *cr, const CvrLayout *l,
 		const GdkRectangle *r = &l->index_rects[i];
 		guint index = l->index_start + i;
 		gchar *path = g_ptr_array_index(st->covers->paths, index);
-		GdkPixbuf *pix = cvr_pixbuf_from_file(path);
+		gint tw = MAX(1, (gint) ((r->width - 4) * phys_scale));
+		gint th = MAX(1, (gint) ((r->height - 4) * phys_scale));
+		GdkPixbuf *small = cvr_cache_thumb(st, path, tw, th);
 
 		gdk_cairo_set_source_rgba(cr, fg);
 		cairo_rectangle(cr, r->x, r->y, r->width, r->height);
 		cairo_set_line_width(cr, index == st->cover_index ? 2.0 : 0.8);
 		cairo_stroke(cr);
-		if (pix)
-		{
-			GdkPixbuf *small = gdk_pixbuf_scale_simple(
-				pix, MAX(1, (gint) ((r->width - 4) * phys_scale)),
-				MAX(1, (gint) ((r->height - 4) * phys_scale)),
-				GDK_INTERP_BILINEAR);
-			if (small)
-			{
-				paint_pixbuf_rect(cr, small, r->x + 2, r->y + 2,
-						  r->width - 4, r->height - 4);
-				g_object_unref(small);
-			}
-			g_object_unref(pix);
-		}
+		if (small)
+			paint_pixbuf_rect(cr, small, r->x + 2, r->y + 2, r->width - 4, r->height - 4);
 	}
 }
 
@@ -388,25 +378,10 @@ void cvr_draw_paint_interior(CvrState *st, cairo_t *cr, gint width,
 		}
 		if (st->cfg.lyrics_enabled)
 		{
-			GdkPixbuf *icon = NULL;
-			gchar *path = cvr_asset_path(st->lyrics_visible ?
-						    "lyrics_yes.png" :
-						    "lyrics_no.png");
-			icon = cvr_pixbuf_from_file(path);
-			g_free(path);
+			GdkPixbuf *icon = cvr_cache_lyrics_icon(st, st->lyrics_visible, phys_scale);
+
 			if (icon)
-			{
-				gint isz = MAX(1, (gint) (16 * phys_scale + 0.5));
-				GdkPixbuf *small = gdk_pixbuf_scale_simple(
-					icon, isz, isz, GDK_INTERP_BILINEAR);
-				if (small)
-				{
-					paint_pixbuf_rect(cr, small, l.lyrics_icon.x,
-							  l.lyrics_icon.y, 16, 16);
-					g_object_unref(small);
-				}
-				g_object_unref(icon);
-			}
+				paint_pixbuf_rect(cr, icon, l.lyrics_icon.x, l.lyrics_icon.y, 16, 16);
 		}
 	}
 	g_free(title);

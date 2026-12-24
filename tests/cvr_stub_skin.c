@@ -92,7 +92,7 @@ void cvr_stub_set_title(const gchar *title)
 	stub_title = g_strdup(title);
 }
 
-gchar *cvr_window_title_text(const CvrState *st)
+gchar *__wrap_cvr_window_title_text(const CvrState *st)
 {
 	(void) st;
 	return g_strdup(stub_title ? stub_title : "Stub Title");

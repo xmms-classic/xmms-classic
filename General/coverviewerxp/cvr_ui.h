@@ -31,6 +31,10 @@ typedef struct
 	gint scaled_w;
 	gint scaled_h;
 	gboolean scaled_ratio;
+	GHashTable *thumb_cache;
+	GdkPixbuf *lyrics_icon_yes;
+	GdkPixbuf *lyrics_icon_no;
+	gint lyrics_icon_px;
 	gboolean lyrics_visible;
 	gchar *lyrics_path;
 	CvrLrc *lrc;
@@ -66,6 +70,7 @@ void cvr_window_destroy(CvrState *st);
 void cvr_window_update_track(CvrState *st, const gchar *file,
 			     const gchar *title);
 void cvr_window_reload_cover(CvrState *st);
+void cvr_window_refresh_covers(CvrState *st);
 void cvr_window_reload_lyrics(CvrState *st);
 void cvr_window_apply_config(CvrState *st);
 void cvr_window_redraw(CvrState *st);
