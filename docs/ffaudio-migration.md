@@ -101,11 +101,13 @@ track/date metadata, a 313-byte trailing-data variation and six-channel
 rejection. Clean PCM is compared with the local FFmpeg CLI within two S16 LSB
 per sample. The seek comparison allows 2048 frames of codec packet alignment
 and the same sample tolerance. Variation PCM must match the clean decode
-exactly; a late FLAC invalid-data error is accepted only as bounded EOF after
-valid audio. Existing transport tests cover stereo, controls, drain, output
-failure, visualization timestamps, duration and technical fields. The full
-variation suite separately covers unknown optional chunks, misleading suffixes,
-damaged optional metadata and truncated required structures.
+exactly. WAV decoder errors are fatal. A late FLAC invalid-data error is
+accepted only when the decoded byte count equals the clean reference byte
+count, which is the bounded-EOF condition; partial and overshooting errors are
+fatal. Existing transport tests cover stereo, controls, drain, output failure,
+visualization timestamps, duration and technical fields. The full variation
+suite separately covers unknown optional chunks, misleading suffixes, damaged
+optional metadata and truncated required structures.
 
 Generated offline fixtures cover exact 16-bit mono and stereo FLAC and 24-bit
 mono FLAC at 48 kHz. The 24-bit case checks rounding at signed extremes without

@@ -2,9 +2,10 @@
 """Compare registered and executed tests against the expected inventory.
 
 The baseline records every expected test ID, its canonical suites, and any
-documented feature-dependent skip policy. Registered tests are read from a
-Meson build directory or a `meson test --list` output file. Executed results
-are read from Meson's testlog.json.
+documented feature-dependent skip policy. An exact_cases entry also rejects
+unlisted executed TAP cases. Registered tests are read from a Meson build
+directory or a `meson test --list` output file. Executed results are read from
+Meson's testlog.json.
 """
 import argparse
 import json
@@ -211,7 +212,7 @@ def load_results(path):
     return results
 
 
-def parse_tap_cases(entry):
+def parse_tap_cases(entry, duplicates=None):
     text = entry.get("stdout") or ""
     cases = {}
     failures = []
@@ -220,6 +221,8 @@ def parse_tap_cases(entry):
         if not match:
             continue
         status, case, directive, reason = match.groups()
+        if case in cases and duplicates is not None:
+            duplicates.append(case)
         if status == "not ok":
             failures.append(case)
         if directive == "SKIP":
@@ -256,7 +259,10 @@ def check_results(baseline, results, feature_root, errors):
         status = result.get("result", "")
         stdout = result.get("stdout") or ""
         stderr = result.get("stderr") or ""
-        tap_cases, tap_failures = parse_tap_cases(result)
+        duplicate_cases = []
+        tap_cases, tap_failures = parse_tap_cases(result, duplicate_cases)
+        for case in duplicate_cases:
+            fail(errors, f"{test_id}: duplicate TAP case {case}")
 
         if status in ("FAIL", "TIMEOUT", "UNEXPECTEDPASS"):
             fail(errors, f"{test_id}: test result is {status}")
@@ -350,6 +356,11 @@ def check_results(baseline, results, feature_root, errors):
                     f"{test_id}: required case skipped {case}: "
                     f"{tap_cases[case][1]}",
                 )
+        if entry.get("exact_cases"):
+            for case in sorted(
+                set(tap_cases) - set(entry.get("required_cases", []))
+            ):
+                fail(errors, f"{test_id}: unlisted executed case {case}")
     return skip_count, case_skip_count
 
 

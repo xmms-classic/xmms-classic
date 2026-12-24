@@ -3,15 +3,24 @@
 static const char flac_options[] = "-c:a flac -f flac";
 
 const FfAudioFixtureFormat ffaudio_fixture_formats[] = {
-	{ "pcm_u8", "wav", "-c:a pcm_u8 -f wav" },
-	{ "pcm_s16le", "wav", "-c:a pcm_s16le -f wav" },
-	{ "pcm_s24le", "wav", "-c:a pcm_s24le -f wav" },
-	{ "pcm_s32le", "wav", "-c:a pcm_s32le -f wav" },
-	{ "pcm_f32le", "wav", "-c:a pcm_f32le -f wav" },
-	{ "pcm_f64le", "wav", "-c:a pcm_f64le -f wav" },
-	{ "pcm_alaw", "wav", "-c:a pcm_alaw -f wav" },
-	{ "pcm_mulaw", "wav", "-c:a pcm_mulaw -f wav" },
-	{ "flac", "flac", flac_options },
+	{ .codec = "pcm_u8", .demuxer = "wav", .extension = "wav",
+	  .options = "-c:a pcm_u8 -f wav" },
+	{ .codec = "pcm_s16le", .demuxer = "wav", .extension = "wav",
+	  .options = "-c:a pcm_s16le -f wav" },
+	{ .codec = "pcm_s24le", .demuxer = "wav", .extension = "wav",
+	  .options = "-c:a pcm_s24le -f wav" },
+	{ .codec = "pcm_s32le", .demuxer = "wav", .extension = "wav",
+	  .options = "-c:a pcm_s32le -f wav" },
+	{ .codec = "pcm_f32le", .demuxer = "wav", .extension = "wav",
+	  .options = "-c:a pcm_f32le -f wav" },
+	{ .codec = "pcm_f64le", .demuxer = "wav", .extension = "wav",
+	  .options = "-c:a pcm_f64le -f wav" },
+	{ .codec = "pcm_alaw", .demuxer = "wav", .extension = "wav",
+	  .options = "-c:a pcm_alaw -f wav" },
+	{ .codec = "pcm_mulaw", .demuxer = "wav", .extension = "wav",
+	  .options = "-c:a pcm_mulaw -f wav" },
+	{ .codec = "flac", .demuxer = "flac", .extension = "flac",
+	  .options = flac_options },
 };
 
 const guint ffaudio_fixture_format_count =

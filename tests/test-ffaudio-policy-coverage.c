@@ -1,0 +1,284 @@
+#include <libavcodec/avcodec.h>
+#include <string.h>
+#include "test-ffaudio-policy.h"
+
+static const guint8 expected_wav_header[12] = {
+	'R', 'I', 'F', 'F', 0, 0, 0, 0, 'W', 'A', 'V', 'E'
+};
+static const guint8 expected_wav_mask[12] = {
+	0xff, 0xff, 0xff, 0xff, 0, 0, 0, 0, 0xff, 0xff, 0xff, 0xff
+};
+static const guint8 expected_flac_header[12] = {
+	'f', 'L', 'a', 'C', 0, 0, 0, 34, 0, 0, 0, 0
+};
+static const guint8 expected_flac_mask[12] = {
+	0xff, 0xff, 0xff, 0xff, 0x7f, 0xff, 0xff, 0xff, 0, 0, 0, 0
+};
+
+const ExpectedContainer ffaudio_policy_expected_containers[] = {
+	{
+		.demuxer = "wav", .header = expected_wav_header,
+		.header_mask = expected_wav_mask, .header_size = 12,
+		.probe_limit = 256 * 1024, .bounded = TRUE,
+	},
+	{
+		.demuxer = "flac", .header = expected_flac_header,
+		.header_mask = expected_flac_mask, .header_size = 12,
+		.probe_limit = 4 * 1024 * 1024, .bounded = TRUE,
+	},
+};
+const guint ffaudio_policy_expected_container_count =
+	G_N_ELEMENTS(ffaudio_policy_expected_containers);
+
+const ExpectedFormat ffaudio_policy_expected_formats[] = {
+	{ .codec = "pcm_u8", .demuxer = "wav", .codec_id = AV_CODEC_ID_PCM_U8,
+	  .cases = POLICY_ALL_CASES, .max_channels = 2 },
+	{ .codec = "pcm_s16le", .demuxer = "wav",
+	  .codec_id = AV_CODEC_ID_PCM_S16LE,
+	  .cases = POLICY_ALL_CASES, .max_channels = 2 },
+	{ .codec = "pcm_s24le", .demuxer = "wav",
+	  .codec_id = AV_CODEC_ID_PCM_S24LE,
+	  .cases = POLICY_ALL_CASES, .max_channels = 2 },
+	{ .codec = "pcm_s32le", .demuxer = "wav",
+	  .codec_id = AV_CODEC_ID_PCM_S32LE,
+	  .cases = POLICY_ALL_CASES, .max_channels = 2 },
+	{ .codec = "pcm_f32le", .demuxer = "wav",
+	  .codec_id = AV_CODEC_ID_PCM_F32LE,
+	  .cases = POLICY_ALL_CASES, .max_channels = 2 },
+	{ .codec = "pcm_f64le", .demuxer = "wav",
+	  .codec_id = AV_CODEC_ID_PCM_F64LE,
+	  .cases = POLICY_ALL_CASES, .max_channels = 2 },
+	{ .codec = "pcm_alaw", .demuxer = "wav", .codec_id = AV_CODEC_ID_PCM_ALAW,
+	  .cases = POLICY_ALL_CASES, .max_channels = 2 },
+	{ .codec = "pcm_mulaw", .demuxer = "wav",
+	  .codec_id = AV_CODEC_ID_PCM_MULAW,
+	  .cases = POLICY_ALL_CASES, .max_channels = 2 },
+	{ .codec = "flac", .demuxer = "flac", .codec_id = AV_CODEC_ID_FLAC,
+	  .cases = POLICY_ALL_CASES, .max_channels = 2 },
+};
+const guint ffaudio_policy_expected_format_count =
+	G_N_ELEMENTS(ffaudio_policy_expected_formats);
+
+const ExpectedFormat *ffaudio_policy_find_expected(
+	const ExpectedFormat *formats, guint count, const char *demuxer,
+	enum AVCodecID codec)
+{
+	for (guint i = 0; i < count; i++)
+		if (formats[i].codec_id == codec &&
+		    !g_strcmp0(formats[i].demuxer, demuxer))
+			return &formats[i];
+	return NULL;
+}
+
+const ExpectedContainer *ffaudio_policy_find_container(const char *demuxer)
+{
+	for (guint i = 0; i < ffaudio_policy_expected_container_count; i++)
+		if (!g_strcmp0(ffaudio_policy_expected_containers[i].demuxer, demuxer))
+			return &ffaudio_policy_expected_containers[i];
+	return NULL;
+}
+
+const FfAudioFixtureFormat *ffaudio_policy_find_fixture(
+	const ExpectedFormat *expected)
+{
+	for (guint i = 0; i < ffaudio_fixture_format_count; i++)
+		if (!g_strcmp0(ffaudio_fixture_formats[i].codec, expected->codec) &&
+		    !g_strcmp0(ffaudio_fixture_formats[i].demuxer, expected->demuxer))
+			return &ffaudio_fixture_formats[i];
+	return NULL;
+}
+
+gchar *ffaudio_policy_case_path(const ExpectedFormat *expected,
+				const char *name)
+{
+	return g_strdup_printf("/ffaudio/policy/%s/%s/%s",
+			       expected->demuxer, expected->codec, name);
+}
+
+static const FfFormatPolicy *find_production_format(
+	const FfFormatPolicy *formats, guint count, const char *demuxer,
+	enum AVCodecID codec)
+{
+	for (guint i = 0; i < count; i++)
+		if (formats[i].codec == codec &&
+		    !g_strcmp0(formats[i].demuxer, demuxer))
+			return &formats[i];
+	return NULL;
+}
+
+static const FfAudioContainerPolicy *find_production_container(
+	const char *demuxer)
+{
+	for (guint i = 0; i < ffaudio_container_count; i++)
+		if (!g_strcmp0(ffaudio_containers[i].demuxer, demuxer))
+			return &ffaudio_containers[i];
+	return NULL;
+}
+
+static void check_coverage(const FfPolicy *policy,
+	const FfFormatPolicy *formats, guint format_count,
+	const ExpectedFormat *expected_formats, guint expected_count)
+{
+	g_assert_true(policy->formats == formats);
+	for (guint i = 0; i < ffaudio_container_count; i++)
+	{
+		const FfAudioContainerPolicy *actual = &ffaudio_containers[i];
+		const ExpectedContainer *expected =
+			ffaudio_policy_find_container(actual->demuxer);
+
+		if (!expected)
+			g_error("unmatched production container %s", actual->demuxer);
+		g_assert_cmpuint(actual->header_size, ==, expected->header_size);
+		g_assert_cmpmem(actual->header, actual->header_size,
+				expected->header, expected->header_size);
+		g_assert_cmpmem(actual->header_mask, actual->header_size,
+				expected->header_mask, expected->header_size);
+		g_assert_cmpint(actual->probe_limit, ==, expected->probe_limit);
+		g_assert_cmpint(actual->bounded, ==, expected->bounded);
+	}
+	for (guint i = 0; i < ffaudio_policy_expected_container_count; i++)
+		g_assert_nonnull(find_production_container(
+			ffaudio_policy_expected_containers[i].demuxer));
+	for (guint i = 0; i < format_count; i++)
+	{
+		const FfFormatPolicy *actual = &formats[i];
+		const ExpectedFormat *expected = ffaudio_policy_find_expected(
+			expected_formats, expected_count, actual->demuxer, actual->codec);
+
+		if (!expected)
+			g_error("unmatched production format %s/%s",
+				actual->demuxer, avcodec_get_name(actual->codec));
+		g_assert_nonnull(ffaudio_policy_find_container(actual->demuxer));
+		if (actual->max_channels != expected->max_channels)
+			g_error("channel limit mismatch for %s/%s",
+				actual->demuxer, avcodec_get_name(actual->codec));
+		for (guint j = 0; j < i; j++)
+			g_assert_true(formats[i].codec != formats[j].codec ||
+				      g_strcmp0(formats[i].demuxer, formats[j].demuxer));
+		const AVInputFormat *format = av_find_input_format(actual->demuxer);
+
+		g_assert_nonnull(format);
+		g_assert_true(ff_policy_accepts(policy, format, actual->codec));
+	}
+	for (guint i = 0; i < expected_count; i++)
+	{
+		const ExpectedFormat *expected = &expected_formats[i];
+		const FfFormatPolicy *actual = find_production_format(
+			formats, format_count, expected->demuxer, expected->codec_id);
+
+		if (!actual)
+			g_error("missing production format %s/%s",
+				expected->demuxer, expected->codec);
+		for (guint j = 0; j < i; j++)
+			g_assert_true(expected->codec_id != expected_formats[j].codec_id ||
+				      g_strcmp0(expected->demuxer,
+						expected_formats[j].demuxer));
+		g_assert_nonnull(ffaudio_policy_find_fixture(expected));
+		g_assert_true((expected->cases & (POLICY_CLEAN | POLICY_VARIATION |
+						 POLICY_REJECTION)) ==
+			      (POLICY_CLEAN | POLICY_VARIATION | POLICY_REJECTION));
+		if (!(expected->cases & POLICY_SEEK) ||
+		    !(expected->cases & POLICY_METADATA))
+			g_assert_nonnull(expected->limits);
+	}
+	g_assert_cmpuint(ffaudio_container_count, ==,
+			 ffaudio_policy_expected_container_count);
+	g_assert_cmpuint(format_count, ==, expected_count);
+	g_assert_null(ffaudio_containers[ffaudio_container_count].demuxer);
+	g_assert_null(formats[format_count].demuxer);
+	const AVInputFormat *wav = av_find_input_format("wav");
+	const AVInputFormat *flac = av_find_input_format("flac");
+
+	g_assert_nonnull(wav);
+	g_assert_nonnull(flac);
+	g_assert_false(ff_policy_accepts(policy, wav, AV_CODEC_ID_PCM_S8));
+	g_assert_false(ff_policy_accepts(policy, wav, AV_CODEC_ID_FLAC));
+	g_assert_false(ff_policy_accepts(policy, flac, AV_CODEC_ID_PCM_U8));
+}
+
+static void test_coverage(void)
+{
+	check_coverage(&ffaudio_policy, ffaudio_formats, ffaudio_format_count,
+		       ffaudio_policy_expected_formats,
+		       ffaudio_policy_expected_format_count);
+}
+
+static void test_negative_unmatched(void)
+{
+	if (!g_test_subprocess())
+	{
+		g_test_trap_subprocess(NULL, 5 * G_TIME_SPAN_SECOND, 0);
+		g_test_trap_assert_failed();
+		g_test_trap_assert_stderr("*unmatched production format wav/pcm_s8*");
+		return;
+	}
+	FfFormatPolicy *formats = g_new0(FfFormatPolicy,
+					 ffaudio_format_count + 2);
+
+	memcpy(formats, ffaudio_formats,
+	       (ffaudio_format_count + 1) * sizeof *formats);
+	formats[ffaudio_format_count] =
+		(FfFormatPolicy){ "wav", AV_CODEC_ID_PCM_S8, 2 };
+	FfPolicy policy = ffaudio_policy;
+
+	policy.formats = formats;
+	check_coverage(&policy, formats, ffaudio_format_count + 1,
+		       ffaudio_policy_expected_formats,
+		       ffaudio_policy_expected_format_count);
+	g_free(formats);
+}
+
+static void test_pair_channel_expectation(void)
+{
+	if (!g_test_subprocess())
+	{
+		g_test_trap_subprocess(NULL, 5 * G_TIME_SPAN_SECOND, 0);
+		g_test_trap_assert_failed();
+		g_test_trap_assert_stderr("*channel limit mismatch*");
+		return;
+	}
+	ExpectedFormat *expected = g_new(ExpectedFormat,
+					 ffaudio_policy_expected_format_count);
+
+	memcpy(expected, ffaudio_policy_expected_formats,
+	       ffaudio_policy_expected_format_count * sizeof *expected);
+	expected[0].max_channels = 1;
+	check_coverage(&ffaudio_policy, ffaudio_formats, ffaudio_format_count,
+		       expected, ffaudio_policy_expected_format_count);
+	g_free(expected);
+}
+
+static void test_identity(void)
+{
+	const ExpectedFormat *wav = ffaudio_policy_find_expected(
+		ffaudio_policy_expected_formats,
+		ffaudio_policy_expected_format_count, "wav", AV_CODEC_ID_PCM_S16LE);
+	ExpectedFormat other = *wav;
+
+	other.demuxer = "flac";
+	g_assert_nonnull(ffaudio_policy_find_fixture(wav));
+	g_assert_null(ffaudio_policy_find_fixture(&other));
+	g_autofree gchar *wav_path = ffaudio_policy_case_path(wav, "clean");
+	g_autofree gchar *other_path = ffaudio_policy_case_path(&other, "clean");
+
+	g_assert_cmpstr(wav_path, ==, "/ffaudio/policy/wav/pcm_s16le/clean");
+	g_assert_cmpstr(other_path, ==, "/ffaudio/policy/flac/pcm_s16le/clean");
+	g_assert_cmpstr(wav_path, !=, other_path);
+	for (guint i = 0; i < ffaudio_fixture_format_count; i++)
+		for (guint j = 0; j < i; j++)
+			g_assert_true(
+				g_strcmp0(ffaudio_fixture_formats[i].demuxer,
+					  ffaudio_fixture_formats[j].demuxer) ||
+				g_strcmp0(ffaudio_fixture_formats[i].codec,
+					  ffaudio_fixture_formats[j].codec));
+}
+
+void ffaudio_policy_register_coverage_tests(void)
+{
+	g_test_add_func("/ffaudio/policy/coverage", test_coverage);
+	g_test_add_func("/ffaudio/policy/negative-unmatched",
+			test_negative_unmatched);
+	g_test_add_func("/ffaudio/policy/pair-channel-expectation",
+			test_pair_channel_expectation);
+	g_test_add_func("/ffaudio/policy/identity", test_identity);
+}

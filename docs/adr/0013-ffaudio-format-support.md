@@ -13,15 +13,23 @@ defines the accepted header bytes and masks, probe bounds and demuxer names.
 limit. `FfPolicy.formats` uses that array for stream selection and first-frame
 validation; there is no second ffaudio codec switch to update.
 
-`tests/test-ffaudio-policy.c` independently records the expected headers,
-limits, pairs and case coverage. Its generated fixtures check clean PCM against
+`tests/test-ffaudio-policy-coverage.c` and `tests/test-ffaudio-policy.h`
+independently record the expected headers, limits, pairs and case coverage.
+`tests/test-ffaudio-policy.c` generates fixtures that check clean PCM against
 the FFmpeg CLI, a 500 ms seek, metadata, a playable trailing-data variation and
 multichannel rejection for every current pair. The full variation executable
-retains the deeper metadata and damaged-structure comparisons. The expected
-TAP cases are listed in `tests/expected-inventory.json`; enabled `audio-fast`
-CI requires them and rejects test or case skips. The coverage case compares
-both directions, so an unmatched production or test entry fails even before a
-new inventory entry is added.
+retains the deeper metadata and damaged-structure comparisons.
+
+Policy and shared-variation TAP paths include both demuxer and codec. The
+`exact_cases` inventory flag on `test-ffaudio` rejects unlisted executed cases,
+and the enabled parser rejects duplicate TAP identities. Other executables keep
+their existing optional-case behavior. The coverage case compares both
+directions. Its subprocess negative control injects an unmatched format into an
+in-memory table and requires `/ffaudio/policy/coverage` to fail without editing
+production source. Separate controls cover cross-container fixture identity,
+per-pair channel expectations and the bounded late-error rule. All are listed
+in `tests/expected-inventory.json`; enabled `audio-fast` CI also rejects test
+or case skips.
 
 Adopting a new FFmpeg capability requires all of the following in the same
 review: a production definition, independent expectations and passing cases,

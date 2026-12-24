@@ -7,6 +7,7 @@
 typedef struct
 {
 	const char *codec;
+	const char *demuxer;
 	const char *extension;
 	const char *options;
 } FfAudioFixtureFormat;

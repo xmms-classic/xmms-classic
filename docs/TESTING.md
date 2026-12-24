@@ -57,10 +57,14 @@ The audio recipes build the selected profile and then use
   regressions; ffaudio has the corresponding trailing-data and stuck-output
   cases. `test-ffaudio` also runs the independent ffaudio policy matrix: clean
   PCM, seek, metadata, playable variation and rejection for every approved
-  pair, plus a bidirectional production/test coverage check. PR CI runs this
-  suite in the Meson job and in the enabled FFmpeg job, where
-  `check-ffmpeg-results.py --require-suite audio-fast` rejects missing cases
-  and test or case skips.
+  pair, plus bidirectional coverage, identity, per-pair channel and automated
+  unmatched-entry controls. Policy paths use
+  `/ffaudio/policy/<demuxer>/<codec>/<case>` and shared-variation paths use
+  `/ffaudio-variations/<demuxer>/<codec>`. PR CI runs this suite in the Meson
+  job and in the enabled FFmpeg job, where
+  `check-ffmpeg-results.py --require-suite audio-fast`
+  rejects missing cases, test or case skips, duplicate identities and unlisted
+  cases for inventory entries marked `exact_cases`.
 * Local standard (`audio-standard`, 25 tests). The fast tests plus
   `test-output-core`, `test-output-drain`, `test-output-convert`,
   `test-alsa-volume`, `test-alsa-mixer-probe`, `test-audio-library`,
@@ -193,11 +197,13 @@ protocol checks remain in their original selections.
 
 The shared fixture table covers eight little-endian RIFF/WAVE encodings plus
 native FLAC; signed 8-bit and big-endian/RIFX variants are outside the claimed
-matrix. The fast policy test separately records the expected production pairs,
-header masks, probe limits and case coverage rather than deriving expectations
-from the production array. FLAC coverage includes valid Vorbis comments larger
-than the WAV probe budget and rejection beyond FLAC's explicit 4 MiB metadata
-budget.
+matrix. Fixture identity and TAP paths use demuxer and codec, so equal codec
+names in different containers cannot share a fixture or overwrite a result.
+The fast policy test separately records expected production pairs, header
+masks, probe limits, per-pair channel limits and case coverage rather than
+deriving expectations from the production array. FLAC coverage includes valid
+Vorbis comments larger than the WAV probe budget and rejection beyond FLAC's
+explicit 4 MiB metadata budget.
 
 ## Generated audio fixtures
 
@@ -251,7 +257,11 @@ ABI, plugin linkage, simulated output, playlist-model baseline, and real host
 playlist recovery.
 `tools/check-ffmpeg-results.py --require-suite audio-fast` derives the required
 tests from the inventory and requires their TAP cases to pass with no skips.
-The `minimal` mode disables AAC, ffaudio and the other optional plugins,
+For `test-ffaudio`, `exact_cases: true` also rejects every unlisted executed
+case; this is opt-in per inventory entry, so `test-audio-output` retains its
+intentional extra cases. Duplicate TAP identities are errors. The full
+inventory validator honors the same exact-case flag. The `minimal` mode
+disables AAC, ffaudio and the other optional plugins,
 verifies the build and staged install
 contain no FFmpeg plugin, provider or helper artifacts, and accepts only the
 documented optional skips while the ABI and linkage checks still pass.

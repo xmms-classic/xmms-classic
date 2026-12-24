@@ -2170,6 +2170,7 @@ if have_ffaudio
       'test-ffaudio-flac.c',
       'test-ffaudio-fixture.c',
       'test-ffaudio-policy.c',
+      'test-ffaudio-policy-coverage.c',
       'input-harness.c',
       '../Input/ffaudio/policy.c',
     ) + audio_fixture_sources,

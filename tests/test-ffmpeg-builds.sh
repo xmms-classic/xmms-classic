@@ -279,6 +279,89 @@ else
 	printf '%s\n' "$out" >&2
 fi
 
+cat > "$dir/exact-baseline.json" <<'JSON'
+{"tests":{"test-ffaudio":{"suites":["audio-fast"],"required_cases":["/ffaudio/policy/coverage"],"exact_cases":true}}}
+JSON
+cat > "$dir/exact-extra.json" <<'JSON'
+{"name":"test-ffaudio","result":"OK","stdout":"1..2\nok 1 /ffaudio/policy/coverage\nok 2 /ffaudio/policy/wav/pcm_s16le/unlisted\n","stderr":""}
+JSON
+rc=0
+out=$(python3 "$checker" enabled --results "$dir/exact-extra.json" \
+	--baseline "$dir/exact-baseline.json" --require test-ffaudio 2>&1) || rc=$?
+if [ "$rc" -ne 0 ] && printf '%s\n' "$out" | grep -q 'unlisted executed TAP case /ffaudio/policy/wav/pcm_s16le/unlisted'; then
+	ok "result checker rejects an unlisted exact-policy case"
+else
+	not_ok "result checker rejects an unlisted exact-policy case (rc $rc)"
+	printf '%s\n' "$out" >&2
+fi
+
+cat > "$dir/inventory-exact-baseline.json" <<'JSON'
+{"smoke":[],"tests":{"test-ffaudio":{"suites":["audio-fast"],"policy":"required","required_cases":["/ffaudio/policy/coverage"],"exact_cases":true}}}
+JSON
+rc=0
+out=$(python3 "$tools/check-test-inventory.py" \
+	--baseline "$dir/inventory-exact-baseline.json" \
+	--results "$dir/exact-extra.json" 2>&1) || rc=$?
+if [ "$rc" -ne 0 ] && printf '%s\n' "$out" | grep -q 'unlisted executed case /ffaudio/policy/wav/pcm_s16le/unlisted'; then
+	ok "inventory checker rejects an unlisted exact-policy case"
+else
+	not_ok "inventory checker rejects an unlisted exact-policy case (rc $rc)"
+	printf '%s\n' "$out" >&2
+fi
+
+cat > "$dir/exact-pass.json" <<'JSON'
+{"name":"test-ffaudio","result":"OK","stdout":"1..1\nok 1 /ffaudio/policy/coverage\n","stderr":""}
+JSON
+rc=0
+out=$(python3 "$checker" enabled --results "$dir/exact-pass.json" \
+	--baseline "$dir/exact-baseline.json" --require test-ffaudio 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] && printf '%s\n' "$out" | grep -q 'enabled results verified'; then
+	ok "result checker accepts a complete exact-policy result"
+else
+	not_ok "result checker accepts a complete exact-policy result (rc $rc)"
+	printf '%s\n' "$out" >&2
+fi
+
+cat > "$dir/exact-duplicate.json" <<'JSON'
+{"name":"test-ffaudio","result":"OK","stdout":"1..2\nok 1 /ffaudio/policy/coverage\nok 2 /ffaudio/policy/coverage\n","stderr":""}
+JSON
+rc=0
+out=$(python3 "$checker" enabled --results "$dir/exact-duplicate.json" \
+	--baseline "$dir/exact-baseline.json" --require test-ffaudio 2>&1) || rc=$?
+if [ "$rc" -ne 0 ] && printf '%s\n' "$out" | grep -q 'duplicate TAP case /ffaudio/policy/coverage'; then
+	ok "result checker rejects a duplicate TAP identity"
+else
+	not_ok "result checker rejects a duplicate TAP identity (rc $rc)"
+	printf '%s\n' "$out" >&2
+fi
+
+rc=0
+out=$(python3 "$tools/check-test-inventory.py" \
+	--baseline "$dir/inventory-exact-baseline.json" \
+	--results "$dir/exact-duplicate.json" 2>&1) || rc=$?
+if [ "$rc" -ne 0 ] && printf '%s\n' "$out" | grep -q 'duplicate TAP case /ffaudio/policy/coverage'; then
+	ok "inventory checker rejects a duplicate TAP identity"
+else
+	not_ok "inventory checker rejects a duplicate TAP identity (rc $rc)"
+	printf '%s\n' "$out" >&2
+fi
+
+cat > "$dir/output-baseline.json" <<'JSON'
+{"tests":{"test-audio-output":{"suites":["audio-fast"],"required_cases":["/audio-output/ffaudio/short-clip"]}}}
+JSON
+cat > "$dir/output-extra.json" <<'JSON'
+{"name":"test-audio-output","result":"OK","stdout":"1..2\nok 1 /audio-output/ffaudio/short-clip\nok 2 /audio-output/ffaudio/unlisted-but-allowed\n","stderr":""}
+JSON
+rc=0
+out=$(python3 "$checker" enabled --results "$dir/output-extra.json" \
+	--baseline "$dir/output-baseline.json" --require test-audio-output 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] && printf '%s\n' "$out" | grep -q 'enabled results verified'; then
+	ok "result checker keeps non-exact output cases optional"
+else
+	not_ok "result checker keeps non-exact output cases optional (rc $rc)"
+	printf '%s\n' "$out" >&2
+fi
+
 mkdir -p "$dir/minimal-build"
 cat > "$dir/minimal-pass.json" <<'JSON'
 {"name":"test-aac","result":"SKIP","stdout":"","stderr":"test-aac: SKIP (AAC plugin omitted)\n"}
