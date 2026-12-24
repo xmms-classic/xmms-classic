@@ -217,7 +217,11 @@ Merge stream and container tags into existing title and File Info paths.
 Test title, artist, album artist, album, track, disc, genre, date, comment,
 composer, duration, bitrate, rate and channels, including missing and
 invalid text. Preserve filename fallback. Keep writers separate and verify
-tag round trips before retiring MP3 or Vorbis. The CoverViewerXP plugin
+tag round trips before retiring MP3 or Vorbis. MP3 tag editing lives in
+`Input/id3-edit.c` and `Input/id3v2-write.c` without mpg123 dependencies;
+`tests/test-id3-edit.c` checks ID3v2.3/2.4 round trips with unknown frames,
+ID3v1 fallback and removal, audio-byte preservation and failed writes while
+the mpg123 File Info dialog calls the same helpers. The CoverViewerXP plugin
 owns artwork display, caching and local discovery. Share bounded read-only
 data without requiring playback or linking it against FFmpeg; see
 [audio-tags.md](audio-tags.md) for the provider boundary.

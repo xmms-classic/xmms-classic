@@ -65,12 +65,12 @@ The audio recipes build the selected profile and then use
   `check-ffmpeg-results.py --require-suite audio-fast`
   rejects missing cases, test or case skips, duplicate identities and unlisted
   cases for inventory entries marked `exact_cases`.
-* Local standard (`audio-standard`, 26 tests). The fast tests plus
+* Local standard (`audio-standard`, 27 tests). The fast tests plus
   `test-output-core`, `test-output-drain`, `test-output-convert`,
   `test-alsa-volume`, `test-alsa-mixer-probe`, `test-audio-library`,
-  `test-mpg123-file-duration`, `test-mpg123-fileinfo`,
+  `test-id3-edit`, `test-mpg123-file-duration`, `test-mpg123-fileinfo`,
   `test-mpg123-stream-position`, and `test-disk-writer-naming`.
-* Local full (`audio-full`, 28 tests). The standard tests plus
+* Local full (`audio-full`, 29 tests). The standard tests plus
   `test-ffaudio-bounded` and `test-ffmpeg-builds`. The bounded 30-second
   generated clip and its read-byte limits remain outside PR fast. The shared
   variation matrix runs in fast, standard, and full.
@@ -123,7 +123,7 @@ stays opt-in and outside PR.
 
 For `release-gates.yml`, `pull_request` sets `TEST_SELECTION=pr` for GCC,
 Clang, and the offline archive. `workflow_dispatch` sets `full`, which makes
-one unrestricted invocation and retains all 128 tests, including the bounded,
+one unrestricted invocation and retains all 129 tests, including the bounded,
 generated-variation, and real-device workloads. The required job dependencies
 and summary are unchanged. `ci.yml` keeps its smoke and fast-audio steps, and
 the enabled FFmpeg job keeps its strict `audio-fast` check.
