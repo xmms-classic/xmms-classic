@@ -477,4 +477,5 @@ void cvr_add_draw_tests(void)
 	cvr_add_cache_tests();
 	cvr_add_chrome_cache_tests();
 	cvr_add_chrome_tile_tests();
+	cvr_add_resize_tests();
 }
