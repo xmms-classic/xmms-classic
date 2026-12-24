@@ -144,7 +144,7 @@ static int ff_decoder_convert(FfDecoder *decoder, FfPcm *pcm)
 		return AVERROR(ENOMEM);
 	pcm->samples = decoder->samples;
 
-	/* ALAC stores high-depth samples left-aligned. Round before narrowing. */
+	/* Left-aligned high-depth samples need rounding before narrowing. */
 	if (frame->format == AV_SAMPLE_FMT_S32P || frame->format == AV_SAMPLE_FMT_S32)
 	{
 		gboolean planar = frame->format == AV_SAMPLE_FMT_S32P;

@@ -2135,6 +2135,7 @@ if have_ffaudio
     files(
       'test-ffaudio.c',
       'test-ffaudio-edits.c',
+      'test-ffaudio-flac.c',
       'test-ffaudio-fixture.c',
       'input-harness.c',
     ) + audio_fixture_sources,
@@ -2252,6 +2253,41 @@ else
   test('test-codec-file-info', test_runner, args: ['--skip', 'test-codec-file-info: SKIP (AAC plugin omitted)'],
     env: test_env, workdir: tests_build_dir, suite: ['audio', 'integration', 'ui'],
     timeout: test_timeout)
+endif
+
+if have_ffaudio
+  exe = executable(
+    'test-ffaudio-file-info',
+    files('test-ffaudio-file-info.c', 'input-harness.c') + audio_fixture_sources,
+    include_directories: test_include_dirs,
+    dependencies: common_deps + dl_deps + m_deps,
+    link_with: libxmms,
+    export_dynamic: true,
+    c_args: test_common_c_args + [
+      '-DFFAUDIO_MODULE="' + ffaudio_plugin.full_path() + '"',
+    ],
+    install: false,
+  )
+  test(
+    'test-ffaudio-file-info',
+    test_runner,
+    args: ['--xvfb', '--', tests_build_dir / 'test-ffaudio-file-info'],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: ['audio', 'integration', 'ui'],
+    depends: [exe, ffaudio_stage],
+    timeout: test_timeout,
+  )
+else
+  test(
+    'test-ffaudio-file-info',
+    test_runner,
+    args: ['--skip', 'test-ffaudio-file-info: SKIP (ffaudio plugin omitted)'],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: ['audio', 'integration', 'ui'],
+    timeout: test_timeout,
+  )
 endif
 
 if have_ffmpeg

@@ -104,7 +104,7 @@ cmd_enabled()
 	check_versions "$expected"
 	meson_setup_tree "$build_dir" -Daac=enabled -Dffaudio=enabled
 	meson compile -C "$build_dir" -j"$(jobs_for)"
-	tests='test-ffmpeg-probe test-ffmpeg-decoder test-audio-fixtures test-aac test-ffaudio test-audio-tags test-audio-artwork test-abi-compat test-plugin-linkage test-codec-file-info'
+	tests='test-ffmpeg-probe test-ffmpeg-decoder test-audio-fixtures test-aac test-ffaudio test-ffaudio-file-info test-audio-tags test-audio-artwork test-abi-compat test-plugin-linkage test-codec-file-info'
 	rc=0
 	# shellcheck disable=SC2086
 	meson test -C "$build_dir" --no-rebuild --print-errorlogs \

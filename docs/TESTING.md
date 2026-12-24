@@ -42,11 +42,12 @@ container structure and logs the recipe, tool version, mutation, seed and
 rerun command.
 
 `tests/test-audio-fixtures` exercises the helper directly. `test-aac`,
-`test-ffaudio` and the M4A trailing-data regression use the same generated
-files, including a 311 ms clip drained through a 500 ms output buffer. Longer
-clips remain only where a real seek target is needed, and the 30-second
-bounded-read probe stays a separate workload. No binary fixtures are stored
-in the repository.
+`test-ffaudio`, `test-ffaudio-file-info` and the M4A trailing-data regression
+use the same generated files, including a 311 ms clip drained through a 500 ms
+output buffer. The ffaudio FLAC cases generate exact 16-bit mono/stereo files
+and a 24-bit rounding fixture from source PCM. Longer clips remain only where
+a real seek target is needed, and the 30-second bounded-read probe stays a
+separate workload. No binary fixtures are stored in the repository.
 
 `tests/meson/run-test.sh` gives each test process a private `TMPDIR` and
 removes it on success, failure or termination. The fixture helper also removes
