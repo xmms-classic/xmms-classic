@@ -2644,10 +2644,35 @@ test(
 )
 
 exe = executable(
+  'test-id3-edit',
+  files(
+    'test-id3-edit.c',
+    '../Input/id3-edit.c',
+    '../Input/id3v2-write.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: [glib_dep],
+  c_args: test_common_c_args + ffs_args,
+  link_args: gc_args,
+  install: false,
+)
+test(
+  'test-id3-edit',
+  test_runner,
+  args: ['--', tests_build_dir / 'test-id3-edit'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: audio_standard_suites + ['unit'],
+  depends: [exe],
+  timeout: test_timeout,
+)
+
+exe = executable(
   'test-mpg123-fileinfo',
   files(
     'test-mpg123-fileinfo.c',
-    '../Input/mpg123/id3v2-write.c',
+    '../Input/id3-edit.c',
+    '../Input/id3v2-write.c',
     '../Input/mpg123/mpg123.c',
     '../Input/mpg123/id3.c',
     '../Input/mpg123/id3_frame.c',
