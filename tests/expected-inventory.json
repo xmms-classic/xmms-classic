@@ -724,7 +724,44 @@
         "/ffaudio/damaged-required",
         "/ffaudio/stuck-output-eof",
         "/ffaudio/drain-controls",
-        "/ffaudio/reject"
+        "/ffaudio/reject",
+        "/ffaudio/flac/exact-mono",
+        "/ffaudio/flac/exact-stereo",
+        "/ffaudio/flac/transport-mono",
+        "/ffaudio/flac/transport-stereo",
+        "/ffaudio/flac/rounding-24",
+        "/ffaudio/flac/wrong-extension",
+        "/ffaudio/flac/title-fallback",
+        "/ffaudio/flac/drain",
+        "/ffaudio/flac/output-error",
+        "/ffaudio/flac/reject"
+      ]
+    },
+    "test-ffaudio-file-info": {
+      "suites": [
+        "audio",
+        "audio-fast",
+        "audio-full",
+        "audio-standard",
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "test-ffaudio-file-info: SKIP (ffaudio plugin omitted)",
+          "absent_artifacts": [
+            "Input/libffaudio.so",
+            "plugins/Input/libffaudio.so"
+          ]
+        },
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        }
+      ],
+      "required_cases": [
+        "/ffaudio-file-info/flac"
       ]
     },
     "test-ffaudio-bounded": {

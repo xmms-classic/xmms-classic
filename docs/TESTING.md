@@ -41,10 +41,11 @@ The audio recipes build the selected profile and then use
 `audio-standard` and `audio-full`, and every standard test also has
 `audio-full`. This keeps local and PR commands on the same Meson test paths.
 
-* PR fast (`audio-fast`, 13 tests). Playback and probing:
-  `test-input-plugin`, `test-ffmpeg-probe`, `test-ffmpeg-decoder`, and
-  `test-codec-file-info`. Generated fixtures and representative damage:
-  `test-audio-fixtures`, `test-aac`, `test-ffaudio`, and `test-audio-tags`.
+* PR fast (`audio-fast`, 14 tests). Playback and probing:
+  `test-input-plugin`, `test-ffmpeg-probe`, `test-ffmpeg-decoder`,
+  `test-codec-file-info`, and `test-ffaudio-file-info`. Generated fixtures and
+  representative damage are `test-audio-fixtures`, `test-aac`, `test-ffaudio`,
+  and `test-audio-tags`.
   Simulated output: `test-audio-output`. Metadata and linkage:
   `test-audio-artwork`, `test-abi-compat`, and `test-plugin-linkage`.
   Playlist-model baseline: `test-playlist-model`. The AAC cases include the
@@ -52,12 +53,12 @@ The audio recipes build the selected profile and then use
   regressions; ffaudio has the corresponding trailing-data and stuck-output
   cases. PR CI runs this suite in the Meson job and in the enabled FFmpeg job,
   where `check-ffmpeg-results.py --require-suite audio-fast` rejects skips.
-* Local standard (`audio-standard`, 23 tests). The fast tests plus
+* Local standard (`audio-standard`, 24 tests). The fast tests plus
   `test-output-core`, `test-output-drain`, `test-output-convert`,
   `test-alsa-volume`, `test-alsa-mixer-probe`, `test-audio-library`,
   `test-mpg123-file-duration`, `test-mpg123-fileinfo`,
   `test-mpg123-stream-position`, and `test-disk-writer-naming`.
-* Local full (`audio-full`, 25 tests). The standard tests plus
+* Local full (`audio-full`, 26 tests). The standard tests plus
   `test-ffaudio-bounded` and `test-ffmpeg-builds`. The bounded 30-second
   generated clip and its read-byte limits are outside PR fast.
 * Damage (`audio-corrupt`, 4 tests). `test-audio-fixtures`, `test-aac`,
@@ -89,15 +90,15 @@ enforced limits.
 
 | Selection | Tests | Measured | Target |
 | --- | ---: | ---: | ---: |
-| PR fast | 13 | 5.80 s | 30 s |
-| Local standard | 23 | 5.87 s | 1 min |
-| Local full | 25 | 5.77 s | 10 min |
-| Damage | 4 | 5.42 s | none |
-| Simulated output | 5 | 5.36 s | none |
+| PR fast | 14 | 8.18 s | 30 s |
+| Local standard | 24 | 8.26 s | 1 min |
+| Local full | 26 | 8.27 s | 10 min |
+| Damage | 4 | 7.89 s | none |
+| Simulated output | 5 | 7.87 s | none |
 
-The default `build/debug` profile disables opt-in ffaudio, so its fast,
-standard, corrupt, and output runs skip `test-ffaudio`, and full also skips
-`test-ffaudio-bounded`. Use
+The default `build/debug` profile disables opt-in ffaudio. Its runs skip
+`test-ffaudio` and `test-ffaudio-file-info` wherever selected, and full also
+skips `test-ffaudio-bounded`. Use
 `sh tools/ffmpeg-build-check.sh enabled build/audio-enabled` for the strict
 enabled fast run, then `meson test -C build/audio-enabled --no-rebuild --suite
 audio-full` for the full offline selection.
@@ -127,11 +128,13 @@ container structure and logs the recipe, tool version, mutation, seed and
 rerun command.
 
 `tests/test-audio-fixtures` exercises the helper directly. `test-aac`,
-`test-ffaudio` and the M4A trailing-data regression use the same generated
-files, including a 311 ms clip drained through a 500 ms output buffer. Longer
-clips remain only where a real seek target is needed. The 30-second
-bounded-read probe is the separate `test-ffaudio-bounded` executable in
-`audio-full`, outside PR fast. No binary fixtures are stored in the repository.
+`test-ffaudio`, `test-ffaudio-file-info` and the M4A trailing-data regression
+use the same generated files, including a 311 ms clip drained through a 500 ms
+output buffer. The ffaudio FLAC cases generate exact 16-bit mono/stereo files
+and a 24-bit rounding fixture from source PCM. Longer clips remain only where
+a real seek target is needed. The 30-second bounded-read probe is the separate
+`test-ffaudio-bounded` executable in `audio-full`, outside PR fast. No binary
+fixtures are stored in the repository.
 
 `tests/meson/run-test.sh` gives each test process a private `TMPDIR` and
 removes it on success, failure or termination. The fixture helper also removes

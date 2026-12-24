@@ -78,6 +78,27 @@ Musepack, AC-3 and E-AC-3 against the actual shipped demuxers and decoders.
 Only advertise combinations with fixtures and passing controls, metadata,
 seeking where supported and safe rejection tests.
 
+## Current ffaudio format limits
+
+The opt-in plugin claims local regular files by content, not by suffix. It
+accepts the explicit WAV PCM codecs above and native FLAC through FFmpeg's
+`flac` demuxer and decoder. A native FLAC file must start with `fLaC` and a
+STREAMINFO block.
+
+The plugin rejects Ogg FLAC, other codecs, more than two channels, malformed or
+unrelated data, and URI or network paths. Mono and stereo keep the source
+sample rate and produce native signed 16-bit PCM.
+
+Generated offline fixtures cover exact 16-bit mono and stereo FLAC and 24-bit
+mono FLAC at 48 kHz. The 24-bit case checks rounding at signed extremes without
+overflow. The suites also check sample counts, seeking, controls, drain, output
+failure, visualization timestamps, duration and technical fields. Other FLAC
+bit depths are not in the tested matrix.
+
+Vorbis comments feed title formatting and the shared read-only File Info
+dialog. Missing tags fall back to the filename. FLAC uses the same FFmpeg
+helper as WAV and adds no libFLAC dependency.
+
 ## Playback contract
 
 `xmms/pluginenum.c` loads `get_iplugin_info` and sorts by description.

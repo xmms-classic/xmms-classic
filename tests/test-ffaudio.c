@@ -411,5 +411,6 @@ int main(int argc, char **argv)
 			test_drain_311ms_with_500ms_buffer);
 	g_test_add_func("/ffaudio/reject", test_reject);
 	ffaudio_register_edit_tests();
+	ffaudio_register_flac_tests();
 	return g_test_run();
 }
