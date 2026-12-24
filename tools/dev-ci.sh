@@ -8,12 +8,22 @@
 # Every step delegates to tools/ci-steps.sh, so a local run and the
 # workflows cannot drift apart.
 #
+# XMMS_TEST_SELECTION=pr|full chooses the shared test path (full by default).
 # Runs natively on the host. Each heavy step holds the shared native build slot and runs
 # under the approved wall-clock bound (docs/parallel-development.md);
 # a missing Clang or a missing optional tool is an honest skip, never an
 # install. Credentials, artifact uploads and publishing stay in the
 # workflows: nothing here reads a token.
 set -u
+
+test_selection=${XMMS_TEST_SELECTION:-full}
+case $test_selection in
+	pr | full) ;;
+	*)
+		echo "dev-ci: unsupported XMMS_TEST_SELECTION: $test_selection" >&2
+		exit 2
+		;;
+esac
 
 root=$(git rev-parse --show-toplevel 2>/dev/null) || {
 	echo "dev-ci: not inside a Git worktree" >&2
@@ -79,7 +89,7 @@ remaining()
 	echo "$left"
 }
 
-total=15
+total=14
 
 # run_step <num> <label> <slot|noslot> <command...>
 # One gated step: hold the shared native slot only for the step itself,
@@ -142,31 +152,30 @@ steps()
 		sh tools/ci-steps.sh meson-build build/ci || return $?
 	run_step 7 'Meson GCC incremental rebuild' slot \
 		sh tools/ci-steps.sh meson-rebuild build/ci || return $?
-	run_step 8 'Meson GCC fast audio suite' slot \
-		sh tools/ci-steps.sh meson-test build/ci audio-fast || return $?
-	run_step 9 'Meson GCC test suite' slot \
-		sh tools/ci-steps.sh meson-test build/ci || return $?
-	run_step 10 'offline source archive verification' slot \
+	run_step 8 'Meson GCC test suite' slot \
+		sh tools/ci-steps.sh meson-test build/ci "$test_selection" || return $?
+	run_step 9 'offline source archive verification' slot \
+		env XMMS_ARCHIVE_TEST_SELECTION="$test_selection" \
 		sh tools/source-archive.sh || return $?
 
 	# The Clang half of the dual build: an absent compiler is an
 	# honest skip, never an install (the same policy as warning-policy).
 	if command -v clang >/dev/null 2>&1; then
-		run_step 11 'Meson Clang offline setup' slot \
+		run_step 10 'Meson Clang offline setup' slot \
 			sh tools/ci-steps.sh meson-setup build/ci-clang clang ||
 			return $?
-		run_step 12 'Meson Clang build' slot \
+		run_step 11 'Meson Clang build' slot \
 			sh tools/ci-steps.sh meson-build build/ci-clang ||
 			return $?
-		run_step 13 'Meson Clang test suite' slot \
-			sh tools/ci-steps.sh meson-test build/ci-clang ||
+		run_step 12 'Meson Clang test suite' slot \
+			sh tools/ci-steps.sh meson-test build/ci-clang "$test_selection" ||
 			return $?
 	else
-		echo "dev-ci: steps 11-13 skipped: clang is not in PATH; nothing was installed"
+		echo "dev-ci: steps 10-12 skipped: clang is not in PATH; nothing was installed"
 	fi
-	run_step 14 'FFmpeg enabled build and tests' slot \
+	run_step 13 'FFmpeg enabled build and tests' slot \
 		sh tools/ci-steps.sh ffmpeg-enabled build/ci-ffmpeg || return $?
-	run_step 15 'FFmpeg minimal build and tests' slot \
+	run_step 14 'FFmpeg minimal build and tests' slot \
 		sh tools/ci-steps.sh ffmpeg-minimal build/ci-ffmpeg-minimal || return $?
 }
 

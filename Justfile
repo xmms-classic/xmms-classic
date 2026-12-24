@@ -36,7 +36,7 @@ distclean:
 test *tests:
     @sh tools/dev-just.sh test "$@"
 
-# Run a canonical Meson test suite or a named audio selection.
+# Run a canonical suite, named audio selection, or shared pr/full selection.
 test-suite suite:
     @sh tools/dev-just.sh test-suite "$1"
 

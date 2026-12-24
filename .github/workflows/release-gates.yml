@@ -6,15 +6,15 @@ name: Release gates
 #     the Meson dual build (GCC and Clang) plus offline source-archive
 #     verification on the runner host
 #
-# The dual build runs the Meson test suite with GCC and Clang in separate
-# build trees on the runner host, and the summary gates on it alongside
-# the pinned-image lint worker and the archive worker. Every worker runs
-# the shared step commands from tools/ci-steps.sh, which `just ci` runs
-# locally, so CI and local runs cannot drift apart. The pinned image
-# already includes Meson in ci/Dockerfile; the Meson and archive workers
-# install Meson, Clang and the same package set from the Ubuntu 24.04
-# archive on the runner. Keep only the Meson build definition after the
-# xmms-classic-9bj.11.1 cutover (docs/BUILD-MIGRATION.md).
+# The dual build runs Meson tests with GCC and Clang in separate build trees,
+# and the summary gates on it alongside the pinned-image lint worker and the
+# archive worker. Pull requests use non-audio tests plus audio-fast in all
+# three test paths. Manual dispatches keep the unrestricted full suite. Every
+# worker uses the shared selection and step commands, which `just ci` runs
+# locally. The pinned image already includes Meson in ci/Dockerfile; the Meson
+# and archive workers install Meson, Clang and the same package set from the
+# Ubuntu 24.04 archive on the runner. Keep only the Meson build definition
+# after the xmms-classic-9bj.11.1 cutover (docs/BUILD-MIGRATION.md).
 #
 # The summary job owns the check name "gates (noble pinned image)". It runs
 # even when a worker fails and reports success only when all three workers
@@ -122,6 +122,7 @@ jobs:
     timeout-minutes: 30
     env:
       LC_ALL: C.UTF-8
+      TEST_SELECTION: ${{ github.event_name == 'pull_request' && 'pr' || 'full' }}
     steps:
       - name: Check out the tree under test
         # actions/checkout v7.0.1
@@ -180,7 +181,7 @@ jobs:
         timeout-minutes: 25
         run: |
           set -eu
-          sh tools/source-archive.sh
+          XMMS_ARCHIVE_TEST_SELECTION="$TEST_SELECTION" sh tools/source-archive.sh
 
   meson:
     # Required dual-build worker (xmms-classic-9bj.9.3): the Meson build
@@ -194,6 +195,7 @@ jobs:
     timeout-minutes: 40
     env:
       LC_ALL: C.UTF-8
+      TEST_SELECTION: ${{ github.event_name == 'pull_request' && 'pr' || 'full' }}
     steps:
       - name: Check out the tree under test
         # actions/checkout v7.0.1
@@ -267,7 +269,7 @@ jobs:
         timeout-minutes: 20
         run: |
           set -eu
-          sh tools/ci-steps.sh meson-test build/ci
+          sh tools/ci-steps.sh meson-test build/ci "$TEST_SELECTION"
 
       - name: Clang offline setup (separate build tree)
         timeout-minutes: 5
@@ -285,7 +287,7 @@ jobs:
         timeout-minutes: 20
         run: |
           set -eu
-          sh tools/ci-steps.sh meson-test build/ci-clang
+          sh tools/ci-steps.sh meson-test build/ci-clang "$TEST_SELECTION"
 
   gates:
     name: gates (noble pinned image)

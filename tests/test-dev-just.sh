@@ -114,6 +114,10 @@ require_text tools/dev-just.sh '--no-rebuild' \
 	'keeps Meson test runs from rebuilding outside the bounded build'
 require_text tools/dev-just.sh 'unit|integration|plugins|audio|audio-fast|audio-standard|audio-full|audio-corrupt|audio-output|ui|pixel|smoke|packaging|portability' \
 	'validates canonical and audio-selection test suites'
+require_text tools/dev-just.sh 'pr|full)' \
+	'accepts the shared PR and unrestricted selections'
+require_text tools/dev-just.sh 'meson-test-selection.sh' \
+	'uses the same selection helper as CI'
 require_text tools/dev-just.sh 'test-audio-library requires an explicit root directory' \
 	'requires an explicit root for test-audio-library'
 require_text tools/dev-just.sh 'bench-meson.py' \
@@ -287,6 +291,7 @@ if [ "$have_just" -eq 0 ]; then
 	ok "just test supports multiple test names and smoke default (skipped: just or required host tools not available)"
 	ok "just test-suite runs canonical suites and rejects unknown ones (skipped: just or required host tools not available)"
 	ok "just audio recipes run their Meson suites (skipped: just or required host tools not available)"
+	ok "just test-suite selects PR and full runs (skipped: just or required host tools not available)"
 	ok "just smoke runs the canonical smoke suite (skipped: just or required host tools not available)"
 	ok "XMMS_PROFILE selects the test profile (skipped: just or required host tools not available)"
 	ok "just bench-build runs bench-meson.py with defaults and extra arguments (skipped: just or required host tools not available)"
@@ -861,6 +866,26 @@ EOF
 			ok "just $recipe runs the $suite Meson suite"
 		else
 			not_ok "just $recipe runs the $suite Meson suite (rc $rc)"
+		fi
+	done
+
+	for selection in pr full; do
+		: > "$STUB_LOG"
+		rc=0
+		out=$(run_just_in "$repo_t" "$fakebin" "$data_t" "$cache_t" "$sched_t" \
+			test-suite "$selection" 2>&1) || rc=$?
+		selected=0
+		if [ "$selection" = pr ]; then
+			grep -q -- '^meson test -C .*build/debug --no-rebuild --no-suite audio --print-errorlogs --logbase pr-non-audio$' "$STUB_LOG" &&
+				grep -q -- '^meson test -C .*build/debug --no-rebuild --suite audio-fast --print-errorlogs --logbase pr-audio-fast$' "$STUB_LOG" || selected=$?
+		else
+			grep -q -- '^meson test -C .*build/debug --no-rebuild --print-errorlogs$' "$STUB_LOG" &&
+				! grep -q -- '^meson test .*--\(no-\)\?suite' "$STUB_LOG" || selected=$?
+		fi
+		if [ "$rc" -eq 0 ] && [ "$selected" -eq 0 ]; then
+			ok "just test-suite $selection uses the shared $selection selection"
+		else
+			not_ok "just test-suite $selection uses the shared $selection selection (rc $rc/$selected)"
 		fi
 	done
 

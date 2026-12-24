@@ -103,6 +103,7 @@ for file in \
 	tools/ci-steps.sh \
 	tools/classify-changes.sh \
 	tools/dev-ci.sh \
+	tools/meson-test-selection.sh \
 	.github/workflows/release-gates.yml
 do
 	require_file "$file"
@@ -123,8 +124,29 @@ require_text tools/dev-ci.sh 'tools/ci-steps.sh' \
 	'runs the shared step commands locally'
 require_text tools/dev-ci.sh 'offline source archive verification' \
 	'runs the offline archive step'
-require_text tools/dev-ci.sh 'meson-test build/ci audio-fast' \
-	'runs the same fast audio selection as pull request CI'
+require_text tools/dev-ci.sh 'meson-test build/ci "$test_selection"' \
+	'runs the selected local PR or full path through shared CI steps'
+require_text tools/dev-ci.sh 'XMMS_TEST_SELECTION:-full' \
+	'keeps local CI unrestricted by default'
+require_text tools/ci-steps.sh 'meson-test-selection.sh' \
+	'routes PR and full selections through the shared helper'
+require_text .github/workflows/release-gates.yml \
+	'TEST_SELECTION: ${{ github.event_name == '\''pull_request'\'' && '\''pr'\'' || '\''full'\'' }}' \
+	'selects PR tests by event and keeps manual dispatches unrestricted'
+require_text .github/workflows/release-gates.yml \
+	'XMMS_ARCHIVE_TEST_SELECTION="$TEST_SELECTION"' \
+	'applies the same event selection to offline archive tests'
+require_text .github/workflows/release-gates.yml \
+	'meson-test build/ci "$TEST_SELECTION"' \
+	'uses the event selection for GCC tests'
+require_text .github/workflows/release-gates.yml \
+	'meson-test build/ci-clang "$TEST_SELECTION"' \
+	'uses the event selection for Clang tests'
+if [ "$(grep -c '^      TEST_SELECTION:' "$srcdir/.github/workflows/release-gates.yml")" -eq 2 ]; then
+	ok 'sets the event selection for archive and dual-build jobs'
+else
+	not_ok 'sets the event selection for archive and dual-build jobs'
+fi
 
 require_text .github/workflows/release-gates.yml 'tools/ci-steps.sh' \
 	'shares the step commands with the release gates'
@@ -230,6 +252,42 @@ require_absent_text .github/workflows/release-gates.yml 'autotools-' \
 	'retires the legacy Autotools release-gate steps'
 require_absent_text Justfile 'bench-build.py' \
 	'retires the Autotools benchmark helper'
+
+dir=$(mktemp -d "${TMPDIR:-/tmp}/xmms-selection-test.XXXXXX")
+trap 'rm -rf "$dir"' EXIT HUP INT TERM
+mkdir -p "$dir/bin"
+cat > "$dir/bin/meson" <<'EOF'
+#!/bin/sh
+printf '%s\n' "$*" >> "$MESON_STUB_LOG"
+EOF
+chmod +x "$dir/bin/meson"
+
+rc=0
+: > "$dir/pr.log"
+PATH="$dir/bin:$PATH" MESON_STUB_LOG="$dir/pr.log" \
+	sh "$srcdir/tools/meson-test-selection.sh" build/test pr --no-rebuild \
+	> "$dir/pr.out" 2>&1 || rc=$?
+if [ "$rc" -eq 0 ] && [ "$(wc -l < "$dir/pr.log")" -eq 2 ] &&
+	grep -Fxq 'test -C build/test --no-rebuild --no-suite audio --print-errorlogs --logbase pr-non-audio' "$dir/pr.log" &&
+	grep -Fxq 'test -C build/test --no-rebuild --suite audio-fast --print-errorlogs --logbase pr-audio-fast' "$dir/pr.log" &&
+	grep -Fq 'meson-test-selection: pr' "$dir/pr.out"; then
+	ok 'PR selection runs separate non-audio and fast-audio invocations'
+else
+	not_ok "PR selection runs separate non-audio and fast-audio invocations (rc $rc)"
+fi
+
+rc=0
+: > "$dir/full.log"
+PATH="$dir/bin:$PATH" MESON_STUB_LOG="$dir/full.log" \
+	sh "$srcdir/tools/meson-test-selection.sh" build/test full --no-rebuild \
+	> "$dir/full.out" 2>&1 || rc=$?
+if [ "$rc" -eq 0 ] && [ "$(wc -l < "$dir/full.log")" -eq 1 ] &&
+	grep -Fxq 'test -C build/test --no-rebuild --print-errorlogs' "$dir/full.log" &&
+	grep -Fq 'meson-test-selection: full' "$dir/full.out"; then
+	ok 'full selection keeps one unrestricted Meson invocation'
+else
+	not_ok "full selection keeps one unrestricted Meson invocation (rc $rc)"
+fi
 
 if [ "$failures" -eq 0 ]; then
 	echo "test-dual-ci: all checks passed"

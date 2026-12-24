@@ -319,9 +319,16 @@ run_built_profile_tests()
 	shift 2
 	_rbt_log=$(make_unique_log_path test "$_rbt_profile") || exit 1
 	_rbt_op="meson test ($_rbt_label, profile: $_rbt_profile)"
-	if bounded_log "$XMMS_FOCUSED_RUN_SECS" "$_rbt_op" "$_rbt_log" \
-		meson test -C "$root/build/$_rbt_profile" --no-rebuild \
-		--print-errorlogs "$@"; then
+	if [ "${1:-}" = --selection ]; then
+		_rbt_selection=$2
+		shift 2
+		set -- sh "$root/tools/meson-test-selection.sh" \
+			"$root/build/$_rbt_profile" "$_rbt_selection" --no-rebuild
+	else
+		set -- meson test -C "$root/build/$_rbt_profile" --no-rebuild \
+			--print-errorlogs "$@"
+	fi
+	if bounded_log "$XMMS_FOCUSED_RUN_SECS" "$_rbt_op" "$_rbt_log" "$@"; then
 		cat "$_rbt_log"
 		echo "dev-just: $_rbt_op passed (log: $_rbt_log)"
 	else
@@ -397,16 +404,22 @@ cmd_test_suite()
 		exit 2
 	fi
 	_suite=$1
+	_profile=${XMMS_PROFILE:-debug}
+	dev_meson_require_profile "$_profile" || exit 2
 	case $_suite in
+		pr|full)
+			build_profile_for_launch "$_profile" 'just-test-suite'
+			run_built_profile_tests "$_profile" "suite $_suite" \
+				--selection "$_suite"
+			return
+			;;
 		unit|integration|plugins|audio|audio-fast|audio-standard|audio-full|audio-corrupt|audio-output|ui|pixel|smoke|packaging|portability)
 			;;
 		*)
-			echo "dev-just: unknown test suite '$_suite'; expected one of: unit, integration, plugins, audio, audio-fast, audio-standard, audio-full, audio-corrupt, audio-output, ui, pixel, smoke, packaging, portability" >&2
+			echo "dev-just: unknown test suite '$_suite'; expected one of: pr, full, unit, integration, plugins, audio, audio-fast, audio-standard, audio-full, audio-corrupt, audio-output, ui, pixel, smoke, packaging, portability" >&2
 			exit 2
 			;;
 	esac
-	_profile=${XMMS_PROFILE:-debug}
-	dev_meson_require_profile "$_profile" || exit 2
 	run_profile_tests "$_profile" 'just-test-suite' \
 		"suite $_suite" --suite "$_suite"
 }

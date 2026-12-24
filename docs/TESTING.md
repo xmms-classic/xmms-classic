@@ -15,14 +15,17 @@ are in [BUILDING.md](BUILDING.md); package builds and smoke checks are in
 just test                           # build debug and run the canonical smoke suite
 just test test-xentry test-eq-state # focused tests
 just test-suite unit                # one canonical suite
-just test-suite audio-fast          # the same fast selection as PR CI
+just test-suite pr                  # required PR selection: non-audio + audio-fast
+just test-suite full                # unrestricted manual selection
+just test-suite audio-fast          # only the fast audio portion of PR CI
+XMMS_TEST_SELECTION=pr just ci      # local required PR gate
+just ci                             # local manual gate, unrestricted by default
 just test-audio                     # standard deterministic local audio tests
 just test-audio-full                # all offline audio tests, including bounded read
 just test-audio-corrupt             # generated damage and malformed metadata
 just test-audio-output              # output timing/failure simulation without a sound server
 just smoke
 just check                          # build, focused tests, lint, smoke
-just ci                             # full required gates as GitHub Actions
 meson test -C build/debug --print-errorlogs
 meson test -C build/debug --suite plugins
 ```
@@ -81,20 +84,63 @@ wall-clock thresholds, so it belongs to none of these new selections.
 `just test-audio-library` command remains separate. Full is the offline local
 suite, not the extended stress suite planned in xmms-classic-tqz.34.
 
+### Required PR and manual selections
+
+`tools/meson-test-selection.sh` is the shared selection path for local runs,
+GCC, Clang, and offline-archive verification. PR mode makes two separate Meson
+invocations rather than combining inclusion and exclusion flags:
+
+```sh
+meson test -C build/audio-enabled --no-suite audio
+meson test -C build/audio-enabled --suite audio-fast
+```
+
+The first invocation preserves every test that does not carry the `audio`
+label. The second adds the fast audio coverage, including the `.29` playlist
+recovery extension point when that test arrives. Audio labels, not test-name
+prefixes, define the boundary. In the enabled profile this selects 99
+non-audio tests and 14 fast-audio tests, with no overlap. The 13 reviewed
+exclusions are `test-alsa-mixer-probe`, `test-alsa-volume`,
+`test-audio-library`, `test-disk-writer-naming`, `test-ffaudio-bounded`,
+`test-ffmpeg-builds`, `test-mpg123-file-duration`, `test-mpg123-fileinfo`,
+`test-mpg123-stream-position`, `test-output-convert`, `test-output-core`,
+`test-output-drain`, and `test-output-pacing`.
+
+For `release-gates.yml`, `pull_request` sets `TEST_SELECTION=pr` for GCC,
+Clang, and the offline archive. `workflow_dispatch` sets `full`, which makes
+one unrestricted invocation and retains all 126 tests, including the bounded
+and real-device workloads. The required job dependencies and summary are
+unchanged. `ci.yml` keeps its existing smoke and fast-audio steps, and the
+enabled FFmpeg job keeps its strict `audio-fast` check.
+
+Locally, `just test-suite pr` and `just test-suite full` use the same helper.
+`XMMS_TEST_SELECTION=pr just ci` reproduces the required PR gate, while
+`just ci` defaults to `full`. Direct archive verification accepts
+`XMMS_ARCHIVE_TEST_SELECTION=pr`; `just dist` and archive verification default
+to `full`.
+
 ### Warm-build measurements
 
-One warm, no-rebuild sample on 2026-12-24 used GCC 15.3.0, Meson 1.10.1,
+Warm, no-rebuild samples on 2026-12-24 used GCC 15.3.0, Meson 1.10.1,
 FFmpeg 8.1.2, a debugoptimized build with AAC and ffaudio enabled, and Meson's
 default parallel test execution. These are wall-clock observations rather than
 enforced limits.
 
 | Selection | Tests | Measured | Target |
 | --- | ---: | ---: | ---: |
+| Required PR total | 113 | 218.51 s | existing job timeout |
 | PR fast | 14 | 8.18 s | 30 s |
 | Local standard | 24 | 8.26 s | 1 min |
 | Local full | 26 | 8.27 s | 10 min |
 | Damage | 4 | 7.89 s | none |
 | Simulated output | 5 | 7.87 s | none |
+
+The 30-second target applies to `audio-fast` alone. The combined required PR
+selection is not held to that audio-only target because it also preserves 99
+non-audio tests. Its measured 218.51 s runtime is recorded here rather than
+enforced as a new threshold. The actual run passed all 99 non-audio and 14
+fast-audio tests. Full-selection list verification also matched all 126
+unrestricted tests.
 
 The default `build/debug` profile disables opt-in ffaudio. Its runs skip
 `test-ffaudio` and `test-ffaudio-file-info` wherever selected, and full also

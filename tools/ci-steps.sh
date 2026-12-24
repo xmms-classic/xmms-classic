@@ -10,7 +10,7 @@
 #   ci-steps.sh meson-setup <dir> [CC]     # release-gates/ci.yml Meson test
 #   ci-steps.sh meson-build <dir> [JOBS]
 #   ci-steps.sh meson-rebuild <dir>        # no-op, then one TU rebuild
-#   ci-steps.sh meson-test <dir> [suite]
+#   ci-steps.sh meson-test <dir> [suite|pr|full]
 #   ci-steps.sh ffmpeg-enabled <dir> [6.1|8]
 #   ci-steps.sh ffmpeg-minimal <dir>
 #
@@ -43,7 +43,7 @@ steps:
   meson-setup <dir> [CC]
   meson-build <dir> [JOBS]
   meson-rebuild <dir>
-  meson-test <dir> [suite]
+  meson-test <dir> [suite|pr|full]
   ffmpeg-enabled <dir> [6.1|8]
   ffmpeg-minimal <dir>
 EOF
@@ -151,11 +151,15 @@ cmd_meson_rebuild()
 cmd_meson_test()
 {
 	[ "$#" -ge 1 ] && [ "$#" -le 2 ] || usage
-	if [ "$#" -eq 2 ]; then
-		meson test -C "$1" --suite "$2" --print-errorlogs
-	else
-		meson test -C "$1" --print-errorlogs
-	fi
+	_selection=${2:-full}
+	case $_selection in
+		pr | full)
+			sh tools/meson-test-selection.sh "$1" "$_selection"
+			;;
+		*)
+			meson test -C "$1" --suite "$_selection" --print-errorlogs
+			;;
+	esac
 }
 
 cmd_ffmpeg_enabled()
