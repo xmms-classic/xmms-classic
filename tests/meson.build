@@ -2176,6 +2176,7 @@ if have_ffaudio
       'test-ffaudio-replaygain.c',
       'test-ffaudio-replaygain-legacy.c',
       'test-ffaudio-eq.c',
+      '../Input/mpg123/equalizer.c',
       'test-ffaudio-policy.c',
       'test-ffaudio-policy-coverage.c',
       'input-harness.c',

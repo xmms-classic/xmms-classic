@@ -851,7 +851,11 @@
         "/ffaudio/policy/mov/alac/metadata",
         "/ffaudio/policy/mov/alac/rejection",
         "/ffaudio/policy/mov/alac/seek",
-        "/ffaudio/policy/mov/alac/variation"
+        "/ffaudio/policy/mov/alac/variation",
+        "/ffaudio/mp3/untagged",
+        "/ffaudio/mp3/malformed-header",
+        "/ffaudio/vorbis/malformed-stream",
+        "/ffaudio/mp3/eq-presets-all"
       ]
     },
     "test-ffaudio-playlist": {
@@ -945,7 +949,8 @@
       "required_cases": [
         "/ffaudio-file-info/flac",
         "/ffaudio-file-info/aac",
-        "/ffaudio-file-info/malformed"
+        "/ffaudio-file-info/malformed",
+        "/ffaudio-file-info/mp3-vorbis"
       ]
     },
     "test-ffaudio-bounded": {

@@ -249,6 +249,46 @@ static void test_variations(void)
 	input_harness_close();
 }
 
+static void test_malformed_stream(void)
+{
+	g_autoptr(AudioFixtureContext) ctx =
+		audio_fixture_context_new("ffaudio-vorbis-malformed");
+	GError *error = NULL;
+	const guint frames = 48000;
+
+	audio_fixture_begin_case(ctx, "malformed");
+	AudioFixturePcm spec = audio_fixture_tone_clip(48000, frames, 1, 440.0);
+	g_autofree gchar *path = ffaudio_fixture_encode_vorbis(
+		ctx, &spec, "clean.ogg", NULL, &error);
+
+	g_assert_no_error(error);
+	g_assert_nonnull(path);
+	g_autofree gchar *data = NULL;
+	gsize length = 0;
+	gboolean read = g_file_get_contents(path, &data, &length, &error);
+
+	g_assert_true(read);
+	g_assert_no_error(error);
+	g_assert_cmpuint(length, >, 64);
+	g_autofree gchar *truncated = g_build_filename(
+		audio_fixture_case_dir(ctx), "truncated.ogg", NULL);
+	gboolean written = g_file_set_contents(truncated, data, 64, &error);
+
+	g_assert_true(written);
+	g_assert_no_error(error);
+	g_autofree gchar *title = NULL;
+	int length_ms = 0;
+	InputCapture audio;
+	InputPlugin *plugin = input_harness_open(FFAUDIO_MODULE, &audio);
+
+	g_assert_false(plugin->is_our_file(truncated));
+	plugin->get_song_info(truncated, &title, &length_ms);
+	g_assert_null(title);
+	g_assert_cmpint(length_ms, ==, -1);
+	ffaudio_fixture_reject(plugin, truncated);
+	input_harness_close();
+}
+
 void ffaudio_register_vorbis_tests(void)
 {
 	g_test_add_func("/ffaudio/vorbis/opus-rejected", test_opus_rejected);
@@ -257,4 +297,5 @@ void ffaudio_register_vorbis_tests(void)
 	g_test_add_func("/ffaudio/vorbis/equalizer-with-replaygain",
 			test_equalizer_with_replaygain);
 	g_test_add_func("/ffaudio/vorbis/variations", test_variations);
+	g_test_add_func("/ffaudio/vorbis/malformed-stream", test_malformed_stream);
 }

@@ -415,6 +415,10 @@ static void read_metadata(FfInput *input, gboolean bounded)
 		input->bitrate_bps = valid_bitrate(ctx->bit_rate);
 }
 
+static gboolean metadata_bounded(const FfPolicy *policy, const AVFormatContext *format, gboolean bounded)
+{
+	return bounded && !(policy->duration_from_header && policy->duration_from_header(format->iformat));
+}
 int ff_input_open(const char *path, const FfPolicy *policy, FfCancel *cancel,
 		  FfInput **out)
 {
@@ -457,12 +461,10 @@ int ff_input_open(const char *path, const FfPolicy *policy, FfCancel *cancel,
 			ret = AVERROR_INVALIDDATA;
 			goto fail;
 		}
-		read_metadata(input, bounded && !(policy->duration_from_header &&
-						  policy->duration_from_header(input->format->iformat)));
+		read_metadata(input, metadata_bounded(policy, input->format, bounded));
 		*out = input;
 		return 0;
 	}
-	/* Reopen on the same descriptor to preserve priming packets and edit lists. */
 	avformat_close_input(&input->format);
 	if (bounded && probe_limit != PROBE_LIMIT)
 		file->remaining = probe_limit;
@@ -488,8 +490,7 @@ int ff_input_open(const char *path, const FfPolicy *policy, FfCancel *cancel,
 		av_channel_layout_default(&par->ch_layout, input->channels);
 	}
 	file->remaining = -1;
-	read_metadata(input, bounded && !(policy->duration_from_header &&
-						  policy->duration_from_header(input->format->iformat)));
+	read_metadata(input, metadata_bounded(policy, input->format, bounded));
 	*out = input;
 	return 0;
 fail:

@@ -268,6 +268,90 @@ static void test_malformed(void)
 	input_harness_close();
 }
 
+static void test_mp3_vorbis(void)
+{
+	g_autoptr(AudioFixtureContext) ctx =
+		audio_fixture_context_new("ffaudio-file-info-mp3-vorbis");
+	GError *error = NULL;
+	AudioFixturePcm spec = audio_fixture_tone_clip(48000, 48000, 1, 440.0);
+
+	audio_fixture_begin_case(ctx, "formats");
+	g_autofree gchar *mp3 = ffaudio_fixture_encode_mp3(
+		ctx, &spec, "tagged.mp3", ffaudio_fixture_flac_tags, &error);
+	g_assert_no_error(error);
+	g_autofree gchar *vorbis = ffaudio_fixture_encode_vorbis(
+		ctx, &spec, "tagged.ogg", ffaudio_fixture_flac_tags, &error);
+	g_assert_no_error(error);
+	g_autofree gchar *plain = audio_fixture_encode_custom(
+		ctx, &spec, "plain.ogg", "libvorbis", "-c:a libvorbis -f ogg",
+		NULL, &error);
+	g_assert_no_error(error);
+	g_autofree gchar *mp3_data = NULL;
+	gsize mp3_length = 0;
+	gboolean read = g_file_get_contents(mp3, &mp3_data, &mp3_length, &error);
+	g_assert_true(read);
+	g_assert_no_error(error);
+	gsize mp3_offset = 10;
+	if (!strncmp(mp3_data, "ID3", 3))
+		mp3_offset += ((guint8)mp3_data[6] << 21) |
+			      ((guint8)mp3_data[7] << 14) |
+			      ((guint8)mp3_data[8] << 7) | (guint8)mp3_data[9];
+	g_assert_cmpuint(mp3_length, >, mp3_offset + 4);
+	mp3_data[mp3_offset] = 0;
+	mp3_data[mp3_offset + 1] &= 0x1f;
+	g_autofree gchar *bad_mp3 = g_build_filename(
+		audio_fixture_case_dir(ctx), "malformed.mp3", NULL);
+	gboolean written = g_file_set_contents(bad_mp3, mp3_data, mp3_length,
+					       &error);
+	g_assert_true(written);
+	g_assert_no_error(error);
+	g_autofree gchar *ogg_data = NULL;
+	gsize ogg_length = 0;
+	read = g_file_get_contents(vorbis, &ogg_data, &ogg_length, &error);
+	g_assert_true(read);
+	g_assert_no_error(error);
+	g_assert_cmpuint(ogg_length, >, 64);
+	g_autofree gchar *bad_ogg = g_build_filename(
+		audio_fixture_case_dir(ctx), "malformed.ogg", NULL);
+	written = g_file_set_contents(bad_ogg, ogg_data, 64, &error);
+	g_assert_true(written);
+	g_assert_no_error(error);
+	InputCapture audio;
+	input_harness_open(FFAUDIO_MODULE, &audio);
+	GtkWidget *dialog = input_harness_file_info(mp3);
+	assert_tagged(dialog);
+	g_assert_cmpstr(input_harness_info_field(dialog, "duration"), ==, "0:01");
+	assert_bitrate_known(dialog);
+	g_assert_cmpstr(input_harness_info_field(dialog, "channels"), ==, "Mono");
+	input_harness_close_file_info(dialog);
+	dialog = input_harness_file_info(vorbis);
+	assert_tagged(dialog);
+	g_assert_cmpstr(input_harness_info_field(dialog, "duration"), ==, "0:01");
+	assert_bitrate_known(dialog);
+	g_assert_cmpstr(input_harness_info_field(dialog, "rate"), ==, "48000 Hz");
+	g_assert_cmpstr(input_harness_info_field(dialog, "channels"), ==, "Mono");
+	input_harness_close_file_info(dialog);
+	dialog = input_harness_file_info(plain);
+	assert_untagged(dialog);
+	g_assert_cmpstr(input_harness_info_field(dialog, "duration"), ==, "0:01");
+	assert_bitrate_known(dialog);
+	input_harness_close_file_info(dialog);
+	dialog = input_harness_file_info(bad_mp3);
+	g_assert_true(input_harness_info_readonly(dialog));
+	g_assert_cmpstr(input_harness_info_field(dialog, "duration"), ==, "0:01");
+	assert_bitrate_known(dialog);
+	g_assert_cmpstr(input_harness_info_field(dialog, "channels"), ==, "Mono");
+	input_harness_close_file_info(dialog);
+	dialog = input_harness_file_info(bad_ogg);
+	g_assert_cmpstr(input_harness_info_field(dialog, "duration"), ==, "N/A");
+	g_assert_cmpstr(input_harness_info_field(dialog, "bitrate"), ==, "N/A");
+	g_assert_cmpstr(input_harness_info_field(dialog, "rate"), ==, "N/A");
+	g_assert_cmpstr(input_harness_info_field(dialog, "channels"), ==, "N/A");
+	assert_untagged(dialog);
+	input_harness_close_file_info(dialog);
+	input_harness_close();
+}
+
 int main(int argc, char **argv)
 {
 	setlocale(LC_ALL, "C");
@@ -278,5 +362,6 @@ int main(int argc, char **argv)
 	g_test_add_func("/ffaudio-file-info/flac", test_flac);
 	g_test_add_func("/ffaudio-file-info/aac", test_aac);
 	g_test_add_func("/ffaudio-file-info/malformed", test_malformed);
+	g_test_add_func("/ffaudio-file-info/mp3-vorbis", test_mp3_vorbis);
 	return g_test_run();
 }

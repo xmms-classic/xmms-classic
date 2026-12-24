@@ -85,10 +85,13 @@ static void ffaudio_song_info(char *path, char **title, int *length)
 static void ffaudio_file_info_box(char *path)
 {
 	FfInput *input;
-	CodecFileInfo info;
+	CodecFileInfo info = { .duration_ms = -1, .bitrate_bps = -1 };
 
 	if (ff_input_open(path, &ffaudio_policy, NULL, &input) < 0)
+	{
+		codec_file_info_box(path, &info);
 		return;
+	}
 	info = (CodecFileInfo) {
 		.tags = &input->tags,
 		.duration_ms = input->duration_ms,

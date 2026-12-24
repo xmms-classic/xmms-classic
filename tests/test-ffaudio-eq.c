@@ -4,6 +4,22 @@
 #include "input-harness.h"
 #include "test-ffaudio-fixture.h"
 #include "Input/ffaudio/equalizer.h"
+#include "../Input/mpg123/mpg123.h"
+
+PlayerInfo *mpg123_info;
+
+static const int legacy_band_bins[FFAUDIO_EQ_BANDS] = {
+	0, 4, 8, 16, 26, 78, 157, 313, 366, 418
+};
+
+static double legacy_band_db(const float *bands, float preamp, int band)
+{
+	static PlayerInfo info;
+
+	mpg123_info = &info;
+	mpg123_set_eq(TRUE, preamp, (float *)bands);
+	return 20.0 * log10(info.eq_mul[legacy_band_bins[band]]);
+}
 
 static double probe_response(const FfEqualizer *eq, double hz)
 {
@@ -36,9 +52,8 @@ static void assert_legacy_response(const FfEqualizer *eq, const float *bands,
 {
 	for (int i = 0; i < FFAUDIO_EQ_BANDS; i++)
 	{
-		double legacy = pow(2.0, (bands[i] + preamp) / 10.0);
+		double legacy_db = legacy_band_db(bands, preamp, i);
 		double actual = probe_response(eq, ffaudio_eq_band_hz[i]);
-		double legacy_db = 20.0 * log10(legacy);
 		double actual_db = 20.0 * log10(actual);
 		double difference = ABS(actual_db - legacy_db);
 
@@ -188,10 +203,44 @@ static void test_eq_effect_chain(void)
 	g_assert_cmpfloat(boosted_rms / plain_rms, <, expected * 1.15);
 }
 
+static void test_eq_presets_all(void)
+{
+	static const float presets[][FFAUDIO_EQ_BANDS] = {
+		{ 0, 0, 0, 0, 0, 0, -7.2f, -7.2f, -7.2f, -9.6f },
+		{ 0, 0, 3.2f, 5.6f, 5.6f, 5.6f, 3.2f, 0, 0, 0 },
+		{ 9.6f, 7.2f, 2.4f, 0, 0, -5.6f, -7.2f, -7.2f, 0, 0 },
+		{ 7.2f, 5.6f, 0, -7.2f, -4.8f, 1.6f, 8.0f, 11.2f, 12.0f, 12.0f },
+		{ 9.6f, 9.6f, 9.6f, 5.6f, 1.6f, -4.0f, -8.0f, -10.4f, -11.2f, -11.2f },
+		{ -9.6f, -9.6f, -9.6f, -4.0f, 2.4f, 11.2f, 16.0f, 16.0f, 16.0f, 16.8f },
+		{ 4.8f, 11.2f, 5.6f, -3.2f, -2.4f, 1.6f, 4.8f, 9.6f, 12.8f, 14.4f },
+		{ 10.4f, 10.4f, 5.6f, 5.6f, 0, -4.8f, -4.8f, -4.8f, 0, 0 },
+		{ -4.8f, 0, 4.0f, 5.6f, 5.6f, 5.6f, 4.0f, 2.4f, 2.4f, 2.4f },
+		{ 7.2f, 7.2f, 0, 0, 0, 0, 0, 0, 7.2f, 7.2f },
+		{ -1.6f, 4.8f, 7.2f, 8.0f, 5.6f, 0, -2.4f, -2.4f, -1.6f, -1.6f },
+		{ 0, 0, 0, -5.6f, 0, 6.4f, 6.4f, 0, 0, 0 },
+		{ 8.0f, 4.8f, -5.6f, -8.0f, -3.2f, 4.0f, 8.8f, 11.2f, 11.2f, 11.2f },
+		{ -2.4f, -4.8f, -4.0f, 0, 4.0f, 5.6f, 8.8f, 9.6f, 11.2f, 9.6f },
+		{ 4.0f, 4.0f, 2.4f, 0, -4.0f, -5.6f, -3.2f, 0, 2.4f, 8.8f },
+		{ 4.8f, 1.6f, 0, -2.4f, 0, 4.0f, 8.0f, 9.6f, 11.2f, 12.0f },
+		{ 8.0f, 5.6f, 0, -5.6f, -4.8f, 0, 8.0f, 9.6f, 9.6f, 8.8f },
+	};
+	FfEqualizer eq;
+
+	for (guint i = 0; i < G_N_ELEMENTS(presets); i++)
+	{
+		ff_equalizer_set(&eq, TRUE, 0.0f, presets[i], 48000);
+		/* Neighbouring peaking bands overlap, so each centre may
+		 * sit several dB off the isolated-band curve. */
+		assert_legacy_response(&eq, presets[i], 0.0f, 8.0);
+	}
+}
+
+
 void ffaudio_register_eq_tests(void)
 {
 	g_test_add_func("/ffaudio/mp3/eq-response", test_eq_response);
 	g_test_add_func("/ffaudio/mp3/eq-preamp", test_eq_preamp);
 	g_test_add_func("/ffaudio/mp3/eq-preset-rock", test_eq_preset_rock);
+	g_test_add_func("/ffaudio/mp3/eq-presets-all", test_eq_presets_all);
 	g_test_add_func("/ffaudio/mp3/eq-effect-chain", test_eq_effect_chain);
 }

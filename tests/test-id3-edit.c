@@ -221,7 +221,7 @@ static const guint8 sample_audio[] = {
 
 static void test_id3v23_round_trip(void)
 {
-	char filename[] = "/tmp/xmms-id3edit-v23-XXXXXX";
+	g_autofree char *filename = g_build_filename(g_get_tmp_dir(), "xmms-id3edit-v23-XXXXXX", NULL);
 	const guint8 old_title[] = { 0, 'o', 'l', 'd' };
 	const guint8 txxx[] = { 3, 'k', 'e', 'y', 0, 'v', 'a', 'l' };
 	const guint8 priv[] = { 0x01, 0x02, 0x00, 0x03 };
@@ -274,7 +274,7 @@ static void test_id3v23_round_trip(void)
 
 static void test_id3v24_round_trip(void)
 {
-	char filename[] = "/tmp/xmms-id3edit-v24-XXXXXX";
+	g_autofree char *filename = g_build_filename(g_get_tmp_dir(), "xmms-id3edit-v24-XXXXXX", NULL);
 	const guint8 old_title[] = { 3, 'o', 'l', 'd' };
 	const guint8 priv[] = { 0xaa, 0xbb, 0xcc };
 	guint8 *txxx = g_malloc0(200);
@@ -341,7 +341,7 @@ static void assert_v1_field(const guint8 *tag, size_t offset,
 
 static void test_id3v1_fallback_update_remove(void)
 {
-	char filename[] = "/tmp/xmms-id3edit-v1-XXXXXX";
+	g_autofree char *filename = g_build_filename(g_get_tmp_dir(), "xmms-id3edit-v1-XXXXXX", NULL);
 	g_autoptr(GByteArray) input = g_byte_array_new();
 	Id3EditFields fields = {
 		.title = "Title", .artist = "Artist", .album = "Album",
@@ -394,7 +394,7 @@ static void test_id3v1_fallback_update_remove(void)
 
 static void test_id3v1_written_when_v2_disabled(void)
 {
-	char filename[] = "/tmp/xmms-id3edit-v2off-XXXXXX";
+	g_autofree char *filename = g_build_filename(g_get_tmp_dir(), "xmms-id3edit-v2off-XXXXXX", NULL);
 	const guint8 old_title[] = { 3, 'o', 'l', 'd' };
 	g_autoptr(GByteArray) frames = g_byte_array_new();
 	Id3EditFields fields = {
@@ -426,7 +426,7 @@ static void test_id3v1_written_when_v2_disabled(void)
 
 static void test_failed_writes_leave_file_unchanged(void)
 {
-	char filename[] = "/tmp/xmms-id3edit-fail-XXXXXX";
+	g_autofree char *filename = g_build_filename(g_get_tmp_dir(), "xmms-id3edit-fail-XXXXXX", NULL);
 	const guint8 old_title[] = { 3, 'o', 'l', 'd' };
 	g_autoptr(GByteArray) frames = g_byte_array_new();
 	Id3EditFields fields = {
@@ -475,7 +475,7 @@ static void test_failed_writes_leave_file_unchanged(void)
 			untagged->data, untagged->len);
 
 	g_autofree char *missing = g_build_filename(
-		"/tmp", "xmms-id3edit-no-such-dir", "file.mp3", NULL);
+		g_get_tmp_dir(), "xmms-id3edit-no-such-dir", "file.mp3", NULL);
 	fields.title = "Title";
 	error = id3_edit_v1_write(missing, &fields);
 	g_assert_nonnull(error);
@@ -490,11 +490,8 @@ int main(int argc, char **argv)
 	g_test_init(&argc, &argv, NULL);
 	g_test_add_func("/id3-edit/id3v23-round-trip", test_id3v23_round_trip);
 	g_test_add_func("/id3-edit/id3v24-round-trip", test_id3v24_round_trip);
-	g_test_add_func("/id3-edit/id3v1-fallback-update-remove",
-			test_id3v1_fallback_update_remove);
-	g_test_add_func("/id3-edit/id3v1-when-v2-disabled",
-			test_id3v1_written_when_v2_disabled);
-	g_test_add_func("/id3-edit/failed-writes-safe",
-			test_failed_writes_leave_file_unchanged);
+	g_test_add_func("/id3-edit/id3v1-fallback-update-remove", test_id3v1_fallback_update_remove);
+	g_test_add_func("/id3-edit/id3v1-when-v2-disabled", test_id3v1_written_when_v2_disabled);
+	g_test_add_func("/id3-edit/failed-writes-safe", test_failed_writes_leave_file_unchanged);
 	return g_test_run();
 }

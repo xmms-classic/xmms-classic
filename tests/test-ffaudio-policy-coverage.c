@@ -14,7 +14,7 @@ static const guint8 expected_flac_header[12] = {
 static const guint8 expected_flac_mask[12] = {
 	0xff, 0xff, 0xff, 0xff, 0x7f, 0xff, 0xff, 0xff, 0, 0, 0, 0
 };
-static const guint8 expected_mp3_frame_mask[2] = { 0xff, 0xee };
+static const guint8 expected_mp3_frame_mask[2] = { 0xff, 0xe6 };
 static const guint8 expected_mp3_frame_header1[2] = { 0xff, 0xe2 };
 static const guint8 expected_mp3_frame_header2[2] = { 0xff, 0xe4 };
 static const guint8 expected_mp3_frame_header3[2] = { 0xff, 0xe6 };

@@ -107,8 +107,22 @@ samples of shortfall and the plugin's reported duration stays the exact
 container granule (1000 ms for a one-second clip). Trailing garbage after
 the last page is not tolerated: FFmpeg's Ogg demuxer does not
 resynchronize, so such files are refused outright or decode nothing, and
-the plugin stays bounded either way. MP3 keeps its float path; Vorbis does
-not join it.
+the plugin stays bounded either way. A truncated Vorbis page stream is
+refused, and malformed or unreadable streams report the filename fallback
+or unknown (`N/A`) title and File Info fields instead of hanging or
+overflowing. MP3 keeps its float path; Vorbis does not join it.
+
+Untagged MP3 files are recognized from MPEG-1/2/2.5 frame sync with a
+nonzero layer field, not only from an ID3v2 prefix. A malformed leading
+frame header leaves FFmpeg's bounded estimate for title duration and File
+Info, while an unreadable stream reports unknown values (`N/A`). Every
+other approved pair has the same File Info unknown fallback. Decoder
+receive-side `EAGAIN` is retried by feeding the next packet in the read
+loop; a deterministic delayed-packet case does not reproduce send-side
+`EAGAIN`, and the clean PCM plus EOF drain checks cover the retry path.
+The equalizer tests compare all ten bands, preamp and the full Winamp
+preset set against the legacy `mpg123_set_eq` bin response, and check
+bypass, single quantization and visualization before effects.
 
 MP4-family AAC and ALAC decode on the shared S16 path. AAC in MP4 relies on
 the edit list to skip encoder priming, and the decoder trims the final frame

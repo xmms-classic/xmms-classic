@@ -318,6 +318,104 @@ static void test_damaged_tag(void)
 	input_harness_close();
 }
 
+static void test_untagged_frames(void)
+{
+	g_autoptr(AudioFixtureContext) ctx =
+		audio_fixture_context_new("ffaudio-mp3-untagged");
+	GError *error = NULL;
+	const guint frames = 48000;
+
+	audio_fixture_begin_case(ctx, "untagged");
+	AudioFixturePcm spec = audio_fixture_tone_clip(48000, frames, 1, 440.0);
+	g_autofree gchar *path = audio_fixture_encode_custom(
+		ctx, &spec, "untagged.mp3", "libmp3lame",
+		"-c:a libmp3lame -f mp3 -id3v2_version 0", NULL, &error);
+
+	g_assert_no_error(error);
+	g_assert_nonnull(path);
+	g_autofree gchar *data = NULL;
+	gsize length = 0;
+
+	gboolean read = g_file_get_contents(path, &data, &length, &error);
+
+	g_assert_true(read);
+	g_assert_no_error(error);
+	/* MPEG-1 Layer III frame sync, no ID3v2 prefix. */
+	g_assert_cmpuint(length, >, 4);
+	g_assert_cmphex((guint8)data[0], ==, 0xff);
+	g_assert_cmphex((guint8)data[1] & 0xfe, ==, 0xfa);
+	g_autoptr(GByteArray) expected = cli_reference(ctx, path);
+	g_autofree gchar *title = NULL;
+	int length_ms = -1;
+	InputCapture audio;
+	InputPlugin *plugin = input_harness_open(FFAUDIO_MODULE, &audio);
+
+	g_assert_true(plugin->is_our_file(path));
+	plugin->get_song_info(path, &title, &length_ms);
+	g_assert_cmpstr(title, ==, "untagged.mp3");
+	g_assert_cmpint(length_ms, ==, 1000);
+	plugin->play_file(path);
+	g_assert_cmpint(input_harness_wait_end(), ==, -1);
+	plugin->stop();
+	g_assert_cmpuint(audio.pcm->len, ==, frames * sizeof(gint16));
+	assert_close(audio.pcm->data, audio.pcm->len,
+		     expected->data, expected->len);
+	input_harness_close();
+}
+
+static void test_malformed_header(void)
+{
+	g_autoptr(AudioFixtureContext) ctx =
+		audio_fixture_context_new("ffaudio-mp3-malformed-header");
+	GError *error = NULL;
+	const guint frames = 48000;
+
+	audio_fixture_begin_case(ctx, "malformed-header");
+	AudioFixturePcm spec = audio_fixture_tone_clip(48000, frames, 1, 440.0);
+	g_autofree gchar *path = ffaudio_fixture_encode_mp3(
+		ctx, &spec, "valid.mp3", NULL, &error);
+
+	g_assert_no_error(error);
+	g_assert_nonnull(path);
+	g_autofree gchar *data = NULL;
+	gsize length = 0;
+
+	gboolean read = g_file_get_contents(path, &data, &length, &error);
+
+	g_assert_true(read);
+	g_assert_no_error(error);
+	gsize offset = 10;
+
+	if (!strncmp(data, "ID3", 3))
+		offset += ((guint8)data[6] << 21) |
+			  ((guint8)data[7] << 14) |
+			  ((guint8)data[8] << 7) | (guint8)data[9];
+	g_assert_cmpuint(length, >, offset + 4);
+	data[offset] = 0;
+	data[offset + 1] &= 0x1f;
+	g_autofree gchar *broken = g_build_filename(
+		audio_fixture_case_dir(ctx), "malformed.mp3", NULL);
+
+	gboolean written = g_file_set_contents(broken, data, length, &error);
+
+	g_assert_true(written);
+	g_assert_no_error(error);
+	g_autofree gchar *title = NULL;
+	int length_ms = -1;
+	InputCapture audio;
+	InputPlugin *plugin = input_harness_open(FFAUDIO_MODULE, &audio);
+
+	g_assert_true(plugin->is_our_file(broken));
+	plugin->get_song_info(broken, &title, &length_ms);
+	g_assert_nonnull(title);
+	g_assert_cmpint(length_ms, >=, -1);
+	g_assert_cmpint(length_ms, <=, 1200);
+	plugin->play_file(broken);
+	plugin->stop();
+	g_assert_cmpint(audio.opens, <=, 1);
+	input_harness_close();
+}
+
 void ffaudio_register_mp3_tests(void)
 {
 	g_test_add_func("/ffaudio/mp3/cbr-stereo", test_cbr_stereo);
@@ -326,4 +424,6 @@ void ffaudio_register_mp3_tests(void)
 	g_test_add_func("/ffaudio/mp3/transport-mono", test_transport_mono);
 	g_test_add_func("/ffaudio/mp3/reject", test_reject);
 	g_test_add_func("/ffaudio/mp3/damaged-tag", test_damaged_tag);
+	g_test_add_func("/ffaudio/mp3/untagged", test_untagged_frames);
+	g_test_add_func("/ffaudio/mp3/malformed-header", test_malformed_header);
 }

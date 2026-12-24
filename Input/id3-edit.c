@@ -74,6 +74,43 @@ static gboolean copy_exact(int input, int output, off_t length)
 	return TRUE;
 }
 
+static char *rewrite_prefix(int input, const char *filename,
+			    const struct stat *st, off_t length,
+			    const void *suffix, size_t suffix_length,
+			    const char *failure)
+{
+	char *temporary = g_strdup_printf("%s.XXXXXX", filename);
+	int output = g_mkstemp(temporary);
+	char *error = NULL;
+
+	if (output == -1 || fchmod(output, st->st_mode & 0777) == -1 ||
+	    lseek(input, 0, SEEK_SET) == -1 ||
+	    !copy_exact(input, output, length) ||
+	    (suffix_length &&
+	     !write_all(output, suffix, suffix_length)) ||
+	    fsync(output) == -1)
+	{
+		error = g_strdup_printf("%s: %s", failure, strerror(errno));
+		goto done;
+	}
+	if (close(output) == -1)
+	{
+		output = -1;
+		error = g_strdup_printf("%s: %s", failure, strerror(errno));
+		goto done;
+	}
+	output = -1;
+	if (g_rename(temporary, filename) == -1)
+		error = g_strdup_printf("%s: %s", failure, strerror(errno));
+done:
+	if (output != -1)
+		close(output);
+	if (error)
+		g_unlink(temporary);
+	g_free(temporary);
+	return error;
+}
+
 gboolean id3_edit_v1_fits(const char *text, size_t length)
 {
 	return strlen(field_text(text)) <= length;
@@ -84,8 +121,7 @@ char *id3_edit_v1_write(const char *filename, const Id3EditFields *fields)
 	struct id3v1_raw_tag tag;
 	struct stat st;
 	off_t end;
-	int input = -1, output = -1;
-	char *temporary = NULL;
+	int input = -1;
 	char *error = NULL;
 	int track;
 	int genre;
@@ -128,44 +164,11 @@ char *id3_edit_v1_write(const char *filename, const Id3EditFields *fields)
 	if (genre < 0 || genre > 0xff)
 		genre = 0xff;
 	tag.genre = genre;
-	if (lseek(input, 0, SEEK_SET) == -1)
-	{
-		error = g_strdup_printf(_("Unable to open file: %s"),
-					strerror(errno));
-		goto done;
-	}
-	temporary = g_strdup_printf("%s.XXXXXX", filename);
-	output = g_mkstemp(temporary);
-	if (output == -1 || fchmod(output, st.st_mode & 0777) == -1 ||
-	    !copy_exact(input, output, end) ||
-	    !write_all(output, &tag, sizeof (tag)) || fsync(output) == -1)
-	{
-		error = g_strdup_printf(_("Unable to write to file: %s"),
-					strerror(errno));
-		goto done;
-	}
-	if (close(output) == -1)
-	{
-		output = -1;
-		error = g_strdup_printf(_("Unable to write to file: %s"),
-					strerror(errno));
-		goto done;
-	}
-	output = -1;
-	if (g_rename(temporary, filename) == -1)
-	{
-		error = g_strdup_printf(_("Unable to write to file: %s"),
-					strerror(errno));
-		goto done;
-	}
+	error = rewrite_prefix(input, filename, &st, end, &tag,
+			       sizeof (tag), _("Unable to write to file"));
 done:
 	if (input != -1)
 		close(input);
-	if (output != -1)
-		close(output);
-	if (error && temporary)
-		g_unlink(temporary);
-	g_free(temporary);
 	return error;
 }
 
@@ -173,8 +176,7 @@ char *id3_edit_v1_remove(const char *filename)
 {
 	struct id3v1_raw_tag tag;
 	struct stat st;
-	int input = -1, output = -1;
-	char *temporary = NULL;
+	int input = -1;
 	char *error = NULL;
 	off_t length;
 
@@ -196,44 +198,11 @@ char *id3_edit_v1_remove(const char *filename)
 		error = g_strdup(_("No tag to remove!"));
 		goto done;
 	}
-	if (lseek(input, 0, SEEK_SET) == -1)
-	{
-		error = g_strdup_printf(_("Unable to open file: %s"),
-					strerror(errno));
-		goto done;
-	}
-	temporary = g_strdup_printf("%s.XXXXXX", filename);
-	output = g_mkstemp(temporary);
-	if (output == -1 || fchmod(output, st.st_mode & 0777) == -1 ||
-	    !copy_exact(input, output, length) || fsync(output) == -1)
-	{
-		error = g_strdup_printf(_("Unable to truncate file: %s"),
-					strerror(errno));
-		goto done;
-	}
-	if (close(output) == -1)
-	{
-		output = -1;
-		error = g_strdup_printf(_("Unable to truncate file: %s"),
-					strerror(errno));
-		goto done;
-	}
-	output = -1;
-	if (g_rename(temporary, filename) == -1)
-	{
-		error = g_strdup_printf(_("Unable to truncate file: %s"),
-					strerror(errno));
-		goto done;
-	}
-
+	error = rewrite_prefix(input, filename, &st, length, NULL, 0,
+			       _("Unable to truncate file"));
 done:
 	if (input != -1)
 		close(input);
-	if (output != -1)
-		close(output);
-	if (error && temporary)
-		g_unlink(temporary);
-	g_free(temporary);
 	return error;
 }
 

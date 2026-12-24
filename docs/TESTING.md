@@ -79,9 +79,9 @@ The audio recipes build the selected profile and then use
   `test-ffaudio-bounded` and `test-ffmpeg-builds`. The bounded 30-second
   generated clip and its read-byte limits remain outside PR fast. The shared
   variation matrix runs in fast, standard, and full.
-* Damage (`audio-corrupt`, 6 tests). `test-audio-fixtures`, `test-aac`,
-  `test-ffaudio`, `test-ffaudio-playlist`, `test-ffaudio-variations`, and
-  `test-audio-tags`.
+* Damage (`audio-corrupt`, 7 tests). `test-audio-fixtures`,
+  `test-vorbis-comments`, `test-aac`, `test-ffaudio`, `test-ffaudio-playlist`,
+  `test-ffaudio-variations`, and `test-audio-tags`.
 * Simulated output (`audio-output`, 6 tests). `test-audio-output`, `test-aac`,
   `test-ffaudio`, `test-ffaudio-playlist`, `test-output-core`, and
   `test-output-drain`.
@@ -210,8 +210,9 @@ protocol checks remain in their original selections.
 
 The shared fixture table covers eight little-endian RIFF/WAVE encodings,
 native FLAC, MP3, Ogg Vorbis, MP4-family AAC/ALAC and ADTS AAC; signed 8-bit
-and big-endian/RIFX variants are outside the claimed matrix. Fixture identity and TAP paths use demuxer and codec, so equal codec
-names in different containers cannot share a fixture or overwrite a result.
+and big-endian/RIFX variants are outside the claimed matrix. Fixture
+identity and TAP paths use demuxer and codec, so equal codec names in
+different containers cannot share a fixture or overwrite a result.
 The fast policy test separately records expected production pairs, header
 masks, probe limits, per-pair channel limits and case coverage rather than
 deriving expectations from the production array. FLAC coverage includes valid
