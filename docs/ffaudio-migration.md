@@ -115,7 +115,10 @@ overflowing. MP3 keeps its float path; Vorbis does not join it.
 Untagged MP3 files are recognized from MPEG-1/2/2.5 frame sync with a
 nonzero layer field, not only from an ID3v2 prefix. A malformed leading
 frame header leaves FFmpeg's bounded estimate for title duration and File
-Info, while an unreadable stream reports unknown values (`N/A`). Every
+Info, while an unreadable stream reports unknown values (`N/A`). FFmpeg
+6.1 reports MP3 container duration up to one frame over (32-40 ms on the
+fixtures); FFmpeg 8.x is exact. Decoded PCM length stays exact on both
+because gapless trimming uses the skip-samples side data. Every
 other approved pair has the same File Info unknown fallback. Decoder
 receive-side `EAGAIN` is retried by feeding the next packet in the read
 loop; a deterministic delayed-packet case does not reproduce send-side

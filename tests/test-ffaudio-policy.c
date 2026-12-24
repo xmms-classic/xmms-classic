@@ -266,7 +266,10 @@ static void test_metadata(gconstpointer data)
 	g_assert_cmpint(input->tags.year, ==, 2025);
 	if (expected->header_duration)
 	{
-		g_assert_cmpint(input->duration_ms, ==, 1000);
+		/* FFmpeg 6.1 reports MP3 one frame over; 8.x is exact. */
+		gint64 difference = ABS(input->duration_ms - 1000);
+
+		g_assert_cmpint(difference, <=, (gint64)expected->duration_slack_ms);
 		g_assert_cmpint(input->bitrate_bps, >, 0);
 	}
 	else

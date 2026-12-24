@@ -25,6 +25,7 @@ typedef struct
 	const char *limits;
 	int max_channels;
 	guint frame_slack;
+	guint duration_slack_ms;
 	gboolean header_duration;
 } ExpectedFormat;
 

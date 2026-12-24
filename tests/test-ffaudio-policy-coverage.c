@@ -140,11 +140,12 @@ const ExpectedFormat ffaudio_policy_expected_formats[] = {
 		    "rounding, seek, tags" },
 	{ .codec = "mp3", .demuxer = "mp3", .codec_id = AV_CODEC_ID_MP3,
 	  .cases = POLICY_ALL_CASES, .max_channels = 2,
-	  .header_duration = TRUE,
+	  .header_duration = TRUE, .duration_slack_ms = 50,
 	  .limits = "MPEG-1 Layer III via libmp3lame, 48 kHz verified; CBR "
 		    "and VBR (Xing) with gapless priming and padding trimmed; "
-		    "mono and stereo; float PCM kept unquantized until the "
-		    "output stage" },
+		    "FFmpeg 6.1 reports duration up to one frame over while "
+		    "8.x is exact; mono and stereo; float PCM kept unquantized "
+		    "until the output stage" },
 	{ .codec = "vorbis", .demuxer = "ogg", .codec_id = AV_CODEC_ID_VORBIS,
 	  .cases = POLICY_ALL_CASES, .max_channels = 2,
 	  .header_duration = TRUE, .frame_slack = 1024,

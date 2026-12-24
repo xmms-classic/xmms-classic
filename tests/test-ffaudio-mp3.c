@@ -62,7 +62,9 @@ static void test_cbr_stereo(void)
 	g_assert_true(plugin->is_our_file(path));
 	plugin->get_song_info(path, &title, &length);
 	g_assert_cmpstr(title, ==, "Trio - Rain");
-	g_assert_cmpint(length, ==, 1000);
+	/* FFmpeg 6.1 reports one extra frame; 8.x trims to the source. */
+	g_assert_cmpint(length, >=, 1000);
+	g_assert_cmpint(length, <=, 1050);
 
 	plugin->play_file(path);
 	g_assert_cmpint(input_harness_wait_end(), ==, -1);
@@ -73,7 +75,8 @@ static void test_cbr_stereo(void)
 	g_assert_cmpint(audio.rate, ==, 48000);
 	g_assert_cmpint(audio.channels, ==, 2);
 	g_assert_cmpstr(audio.title, ==, "Trio - Rain");
-	g_assert_cmpint(audio.length, ==, 1000);
+	g_assert_cmpint(audio.length, >=, 1000);
+	g_assert_cmpint(audio.length, <=, 1050);
 	g_assert_cmpint(audio.bitrate, >, 0);
 	assert_close(audio.pcm->data, audio.pcm->len,
 		     expected->data, expected->len);
@@ -109,7 +112,8 @@ static void test_vbr_duration(void)
 
 	plugin->get_song_info(path, &title, &length);
 	g_assert_cmpstr(title, ==, "Trio - Rain");
-	g_assert_cmpint(length, ==, 2000);
+	g_assert_cmpint(length, >=, 2000);
+	g_assert_cmpint(length, <=, 2050);
 	plugin->play_file(path);
 	g_assert_cmpint(input_harness_wait_end(), ==, -1);
 	plugin->stop();
@@ -353,7 +357,8 @@ static void test_untagged_frames(void)
 	g_assert_true(plugin->is_our_file(path));
 	plugin->get_song_info(path, &title, &length_ms);
 	g_assert_cmpstr(title, ==, "untagged.mp3");
-	g_assert_cmpint(length_ms, ==, 1000);
+	g_assert_cmpint(length_ms, >=, 1000);
+	g_assert_cmpint(length_ms, <=, 1050);
 	plugin->play_file(path);
 	g_assert_cmpint(input_harness_wait_end(), ==, -1);
 	plugin->stop();
