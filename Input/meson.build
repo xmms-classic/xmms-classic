@@ -154,6 +154,8 @@ if have_ffmpeg
       'ffaudio',
       files(
         'ffaudio/plugin.c',
+        'ffaudio/config.c',
+        'ffaudio/configure.c',
         'ffaudio/policy.c',
         'ffaudio/equalizer.c',
         'ffaudio/replaygain.c',

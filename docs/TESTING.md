@@ -44,9 +44,10 @@ The audio recipes build the selected profile and then use
 `audio-standard` and `audio-full`, and every standard test also has
 `audio-full`. This keeps local and PR commands on the same Meson test paths.
 
-* PR fast (`audio-fast`, 17 tests). Playback and probing:
+* PR fast (`audio-fast`, 19 tests). Playback and probing:
   `test-input-plugin`, `test-ffmpeg-probe`, `test-ffmpeg-decoder`,
-  `test-codec-file-info`, and `test-ffaudio-file-info`. Generated fixtures and
+  `test-codec-file-info`, `test-ffaudio-file-info`, `test-ffaudio-configure`,
+  and `test-ffaudio-ownership`. Generated fixtures and
   representative damage are `test-audio-fixtures`, `test-vorbis-comments`,
   `test-aac`, `test-ffaudio`, `test-ffaudio-variations`, and `test-audio-tags`.
   AAC/ALAC/ADTS coverage includes the shared legacy/ffaudio harness, trailing
@@ -60,7 +61,12 @@ The audio recipes build the selected profile and then use
   `test-playlist-model` and `test-ffaudio-playlist`. The AAC cases include the
   #240 M4A trailing-data regression and the #241 stuck-output EOF and drain
   regressions; ffaudio has the corresponding trailing-data and stuck-output
-  cases. `test-ffaudio` also runs the independent ffaudio policy matrix: clean
+  cases. `test-ffaudio` also covers preference defaults, legacy upgrade,
+  repeated migration, rollback preservation and title overrides;
+  `test-ffaudio-configure` exercises the GTK4 dialog, and
+  `test-ffaudio-ownership` checks enabled and disabled input ownership for
+  playback, title and File Info. `test-ffaudio` also runs the independent
+  ffaudio policy matrix: clean
   PCM, seek, metadata, playable variation and rejection for every approved
   pair, plus bidirectional coverage, identity, per-pair channel and automated
   unmatched-entry controls. Policy paths use
@@ -70,12 +76,12 @@ The audio recipes build the selected profile and then use
   `check-ffmpeg-results.py --require-suite audio-fast`
   rejects missing cases, test or case skips, duplicate identities and unlisted
   cases for inventory entries marked `exact_cases`.
-* Local standard (`audio-standard`, 27 tests). The fast tests plus
+* Local standard (`audio-standard`, 29 tests). The fast tests plus
   `test-output-core`, `test-output-drain`, `test-output-convert`,
   `test-alsa-volume`, `test-alsa-mixer-probe`, `test-audio-library`,
   `test-id3-edit`, `test-mpg123-file-duration`, `test-mpg123-fileinfo`,
   `test-mpg123-stream-position`, and `test-disk-writer-naming`.
-* Local full (`audio-full`, 29 tests). The standard tests plus
+* Local full (`audio-full`, 31 tests). The standard tests plus
   `test-ffaudio-bounded` and `test-ffmpeg-builds`. The bounded 30-second
   generated clip and its read-byte limits remain outside PR fast. The shared
   variation matrix runs in fast, standard, and full.
@@ -177,9 +183,10 @@ fast-audio tests. Full-selection list verification also matched all 128
 unrestricted tests.
 
 The default `build/debug` profile disables opt-in ffaudio. Its runs skip
-`test-ffaudio`, `test-ffaudio-file-info`, `test-ffaudio-playlist`, and
-`test-ffaudio-variations` wherever selected; full also skips
-`test-ffaudio-bounded`. These are the documented optional-plugin skips.
+`test-ffaudio`, `test-ffaudio-configure`, `test-ffaudio-file-info`,
+`test-ffaudio-ownership`, `test-ffaudio-playlist`, and `test-ffaudio-variations`
+wherever selected; full also skips `test-ffaudio-bounded`. These are the
+documented optional-plugin skips.
 Use
 `sh tools/ffmpeg-build-check.sh enabled build/audio-enabled` for the strict
 enabled fast run, then `meson test -C build/audio-enabled --no-rebuild --suite

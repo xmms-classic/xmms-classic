@@ -773,6 +773,10 @@
         "/ffaudio/stuck-output-eof",
         "/ffaudio/drain-controls",
         "/ffaudio/reject",
+        "/ffaudio/config/defaults",
+        "/ffaudio/config/upgrade-repeated-migration",
+        "/ffaudio/config/mpg123-upgrade-rollback",
+        "/ffaudio/config/title-preferences",
         "/ffaudio/flac/exact-mono",
         "/ffaudio/flac/exact-stereo",
         "/ffaudio/flac/transport-mono",
@@ -1014,6 +1018,62 @@
       ],
       "required_cases": [
         "/ffaudio/bounded"
+      ]
+    },
+    "test-ffaudio-configure": {
+      "suites": [
+        "audio",
+        "audio-fast",
+        "audio-full",
+        "audio-standard",
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "test-ffaudio-configure: SKIP (ffaudio plugin omitted)",
+          "absent_artifacts": [
+            "Input/libffaudio.so",
+            "plugins/Input/libffaudio.so"
+          ]
+        },
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        }
+      ],
+      "required_cases": [
+        "/ffaudio/configure/defaults",
+        "/ffaudio/configure/edit-save-preserve-legacy",
+        "/ffaudio/configure/cancel-no-save"
+      ]
+    },
+    "test-ffaudio-ownership": {
+      "suites": [
+        "audio",
+        "audio-fast",
+        "audio-full",
+        "audio-standard",
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "test-ffaudio-ownership: SKIP (ffaudio plugin omitted)",
+          "absent_artifacts": [
+            "Input/libffaudio.so",
+            "plugins/Input/libffaudio.so"
+          ]
+        },
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        }
+      ],
+      "required_cases": [
+        "/ffaudio/ownership/first-enabled-claimant"
       ]
     },
     "test-ffmpeg-decoder": {

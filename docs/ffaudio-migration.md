@@ -160,15 +160,29 @@ output stage. Track and album gain and peak are read from FFmpeg metadata
 with the legacy Vorbis aliases `rg_audiophile`, `rg_radio` and `rg_peak`.
 Gain values must be finite numbers with an optional `dB` suffix and peak
 values positive finite numbers; malformed, missing and unknown fields are
-ignored explicitly, and the next valid alias is used. Preferences reuse
-the legacy `vorbis` configuration keys `use_replaygain`, `replaygain_mode`,
-`use_anticlip` and `use_booster`; everything defaults to off, in which case
-the audio passes through untouched. When enabled, gain and codec output are
-applied exactly once per chunk before the equalizer, the booster doubles
-and soft-clips with the legacy tanh curve, anticlipping caps the scale at
-the reciprocal of the peak, and the visualization sees the gained samples.
+ignored explicitly, and the next valid alias is used. Preferences live in
+the `ffaudio` configuration section. On load, missing keys are migrated once
+from the legacy `vorbis` and `MPG123` sections, preferring `vorbis` per key,
+and existing `ffaudio` keys are never overwritten. Migration preserves every
+legacy key and section for rollback, including the legacy ReplayGain keys
+`use_replaygain`, `replaygain_mode`, `use_anticlip` and `use_booster`; all
+preferences default to off or their legacy defaults, so ReplayGain defaults
+to off and untouched audio passes through. When enabled, gain and codec
+output are applied exactly once per chunk before the equalizer, the booster
+doubles and soft-clips with the legacy tanh curve, anticlipping caps the scale
+at the reciprocal of the peak, and the visualization sees the gained samples.
 Offline fixtures compare gain, anticlip, booster and combined behavior with
 the legacy Vorbis plugin.
+
+The ffaudio GTK4 configuration dialog exposes Streaming preferences (buffer
+size, pre-buffer, proxy host/port/authentication and stream saving), Title
+override/format, and ReplayGain controls. The classic equalizer and volume
+controls remain in their existing windows. The `test-ffaudio-configure` and
+`test-ffaudio-config` cases cover defaults, legacy upgrade, repeated migration,
+rollback and cancel behavior; `test-ffaudio-ownership` loads ffaudio beside
+the legacy WAV plugin through the real plugin loader and checks playback,
+title and File Info ownership when enabled, disabled by `disabled_iplugins`,
+and re-enabled.
 
 The Vorbis comment writer lives in `Input/vorbis/vcedit.c`, built as the
 `vorbis-comments-edit` static library and linked by the legacy plugin.
