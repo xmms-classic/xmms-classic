@@ -2429,6 +2429,52 @@ endif
 
 if have_ffaudio
   exe = executable(
+    'test-ffaudio-network',
+    files(
+      'test-ffaudio-network.c',
+      'test-ffaudio-network-plugin.c',
+      'test-ffaudio-network-tls.c',
+      'test-ffaudio-network-stall.c',
+      'ffaudio-http-fixture.c',
+      'ffaudio-http-serve.c',
+      'ffaudio-tls-fixture.c',
+      'ffaudio-dns-fixture.c',
+      'input-harness.c',
+      '../Input/ffaudio/policy.c',
+    ) + audio_fixture_sources,
+    include_directories: test_include_dirs,
+    dependencies: common_deps + [ffmpeg_network_dep] + dl_deps + m_deps,
+    link_with: libxmms,
+    export_dynamic: true,
+    c_args: test_common_c_args + [
+      '-DFFAUDIO_MODULE="' + ffaudio_plugin.full_path() + '"',
+    ],
+    install: false,
+  )
+  test(
+    'test-ffaudio-network',
+    test_runner,
+    args: ['--', tests_build_dir / 'test-ffaudio-network'],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: audio_fast_suites + ['integration'],
+    depends: [exe, ffaudio_stage],
+    timeout: test_timeout,
+  )
+else
+  test(
+    'test-ffaudio-network',
+    test_runner,
+    args: ['--skip', 'test-ffaudio-network: SKIP (ffaudio plugin omitted)'],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: audio_fast_suites + ['integration'],
+    timeout: test_timeout,
+  )
+endif
+
+if have_ffaudio
+  exe = executable(
     'test-ffaudio-variations',
     files(
       'test-ffaudio-variations.c',

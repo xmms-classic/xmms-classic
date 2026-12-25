@@ -6,8 +6,15 @@ uses the probe with a metadata-only policy to build the private
 `libxmms-audio-tags.so` provider for tags and bounded embedded artwork;
 consumers use `Input/audio-tags.h` and do not link FFmpeg.
 
-`ff_input_open` accepts a local regular file and a plugin's demuxer and codec
-policy. A null-terminated `FfPolicy.formats` array is an explicit container,
+`ff_input_open` accepts only a local regular file and a plugin's demuxer and
+codec policy; it rejects any URI scheme before I/O. `ff_input_open_url` is the
+separate network entry point for ffaudio HTTP/HTTPS playback. It opens a
+custom AVIO stream with bounded buffering and prebuffering, validates TLS
+certificates and hostnames, follows bounded redirects, supports HTTP proxies
+and HTTPS CONNECT, and returns `AVERROR_EXIT` on cancellation. Its read
+callback returns `AVERROR_EOF` at clean end of stream (never zero) and
+propagates transport errors. Both open paths free their current AVIO buffer,
+AVIO context and stream state on every failure, cancellation and close. A null-terminated `FfPolicy.formats` array is an explicit container,
 codec and channel-limit allowlist; the legacy `accepts` callback remains for
 policies that have not adopted it. Without a separate `demuxers` string, only
 the identified demuxer is whitelisted. It must prevent secondary opens. The
@@ -17,6 +24,11 @@ bitrate use `-1`. The default bounded probe reads at most 256 KiB; a container
 policy can declare a different explicit bound. `FfPolicy.duration_from_header` is an optional per-format callback that lets
 bounded probes report duration and bitrate from container headers instead of
 leaving them unknown.
+
+The network transport lives in `net.c`, `dns.c`, `tls.c`, `http.c`,
+`http_body.c` and `http_request.c`, and is built only for ffaudio and its
+tests. It requires the GIO TLS runtime module (`glib-networking`) for HTTPS.
+`Input/ffmpeg/local.c` remains the isolated regular-file reader.
 
 `ff_decoder_open` borrows exclusive use of an open `AVFormatContext` and
 the selected audio stream. Tests can supply their own demuxer. Its owner

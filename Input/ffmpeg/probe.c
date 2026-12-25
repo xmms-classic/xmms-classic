@@ -1,8 +1,6 @@
-#include "probe.h"
+#include "io.h"
 
-#include <fcntl.h>
-#include <sys/stat.h>
-#include <unistd.h>
+#include <errno.h>
 #include <libavcodec/avcodec.h>
 #include <libavutil/intreadwrite.h>
 
@@ -107,64 +105,6 @@ gboolean ff_validate_mp4_boxes(AVIOContext *io)
 	return seen_moov && seen_mdat;
 }
 
-#define PROBE_LIMIT (256 * 1024)
-#define IO_BUFFER 8192
-
-typedef struct
-{
-	int fd;
-	gint64 size, position, remaining;
-	FfCancel *cancel;
-} LocalFile;
-
-static int local_read(void *opaque, uint8_t *buffer, int size)
-{
-	LocalFile *file = opaque;
-
-	if (ff_interrupted(file->cancel))
-		return AVERROR_EXIT;
-	if (file->remaining == 0)
-		return AVERROR_EOF;
-	if (file->remaining > 0)
-		size = MIN(size, file->remaining);
-	ssize_t count = pread(file->fd, buffer, size, file->position);
-
-	if (count < 0)
-		return AVERROR(errno);
-	file->position += count;
-	if (file->remaining > 0)
-		file->remaining -= count;
-	return count ? count : AVERROR_EOF;
-}
-
-static int64_t local_seek(void *opaque, int64_t offset, int whence)
-{
-	LocalFile *file = opaque;
-	int64_t target;
-
-	if (whence == AVSEEK_SIZE)
-		return file->size;
-	whence &= ~AVSEEK_FORCE;
-	switch (whence)
-	{
-	case SEEK_SET:
-		target = offset;
-		break;
-	case SEEK_CUR:
-		target = file->position + offset;
-		break;
-	case SEEK_END:
-		target = file->size + offset;
-		break;
-	default:
-		return AVERROR(EINVAL);
-	}
-	if (target < 0 || target > file->size)
-		return AVERROR(EINVAL);
-	file->position = target;
-	return target;
-}
-
 static int deny_open(AVFormatContext *format, AVIOContext **io, const char *url,
 		     int flags, AVDictionary **options)
 {
@@ -176,46 +116,14 @@ static int deny_open(AVFormatContext *format, AVIOContext **io, const char *url,
 	return AVERROR(EACCES);
 }
 
-static int local_open(const char *path, FfCancel *cancel, FfInput *input)
-{
-	struct stat st;
-	int fd = open(path, O_RDONLY | O_CLOEXEC | O_NONBLOCK | O_NOCTTY);
-
-	if (fd < 0)
-		return AVERROR(errno);
-	if (fstat(fd, &st) || !S_ISREG(st.st_mode) || st.st_size <= 0) {
-		close(fd);
-		return AVERROR(EINVAL);
-	}
-	LocalFile *file = g_new0(LocalFile, 1);
-	uint8_t *buffer = av_malloc(IO_BUFFER);
-
-	file->fd = fd;
-	file->size = st.st_size;
-	file->remaining = PROBE_LIMIT;
-	file->cancel = cancel;
-	if (buffer)
-		input->io = avio_alloc_context(buffer, IO_BUFFER, 0, file,
-					       local_read, NULL, local_seek);
-	if (!input->io) {
-		av_free(buffer);
-		close(fd);
-		g_free(file);
-		return AVERROR(ENOMEM);
-	}
-	return 0;
-}
-
 void ff_input_close(FfInput *input)
 {
 	if (!input)
 		return;
 	avformat_close_input(&input->format);
 	if (input->io) {
-		LocalFile *file = input->io->opaque;
-
-		close(file->fd);
-		g_free(file);
+		if (input->io->opaque && input->io_free)
+			input->io_free(input->io->opaque);
 		av_freep(&input->io->buffer);
 		avio_context_free(&input->io);
 	}
@@ -230,7 +138,7 @@ void ff_input_close(FfInput *input)
 
 static int open_demuxer(FfInput *input, const AVInputFormat *format, const FfPolicy *policy)
 {
-	LocalFile *file = input->io->opaque;
+	FfIoBase *file = input->io->opaque;
 
 	if (avio_seek(input->io, 0, SEEK_SET) < 0)
 		return AVERROR_INVALIDDATA;
@@ -419,33 +327,43 @@ static gboolean metadata_bounded(const FfPolicy *policy, const AVFormatContext *
 {
 	return bounded && !(policy->duration_from_header && policy->duration_from_header(format->iformat));
 }
-int ff_input_open(const char *path, const FfPolicy *policy, FfCancel *cancel,
-		  FfInput **out)
+int ff_input_open_io(AVIOContext *io, const FfPolicy *policy, FfCancel *cancel,
+		     void (*io_free)(void *), FfInput **out)
 {
 	gboolean bounded = TRUE;
-	gint64 probe_limit = PROBE_LIMIT;
+	gint64 probe_limit = FF_DEFAULT_PROBE_LIMIT;
 
 	*out = NULL;
 	ff_log_init();
-	if (ff_interrupted(cancel))
-		return AVERROR_EXIT;
-	if (!path || g_uri_peek_scheme(path) || !policy ||
-	    !policy->identify || (!policy->demuxers && !policy->formats))
-		return AVERROR(EINVAL);
+	if (ff_interrupted(cancel) || !io || !io->opaque || !io_free ||
+	    !policy || !policy->identify ||
+	    (!policy->demuxers && !policy->formats))
+	{
+		if (io) {
+			if (io->opaque && io_free)
+				io_free(io->opaque);
+			av_freep(&io->buffer);
+			avio_context_free(&io);
+		}
+		return ff_interrupted(cancel) ? AVERROR_EXIT : AVERROR(EINVAL);
+	}
 	FfInput *input = g_new0(FfInput, 1);
-	int ret = local_open(path, cancel, input);
 
-	if (ret < 0)
-		goto fail;
-	LocalFile *file = input->io->opaque;
+	input->io = io;
+	input->io_free = io_free;
+	FfIoBase *file = input->io->opaque;
+
+	file->cancel = cancel;
+	file->remaining = FF_DEFAULT_PROBE_LIMIT;
 	const AVInputFormat *format = policy->identify(input->io, &bounded,
 						       &probe_limit);
 
 	if (!bounded)
 		file->remaining = -1;
-	else if (probe_limit != PROBE_LIMIT)
+	else if (probe_limit != FF_DEFAULT_PROBE_LIMIT)
 		file->remaining = MAX(probe_limit, 0);
-	ret = AVERROR_INVALIDDATA;
+	int ret = AVERROR_INVALIDDATA;
+
 	if (!format || (policy->validate && !policy->validate(input->io, format)))
 		goto fail;
 	ret = open_demuxer(input, format, policy);
@@ -467,7 +385,7 @@ int ff_input_open(const char *path, const FfPolicy *policy, FfCancel *cancel,
 		return 0;
 	}
 	avformat_close_input(&input->format);
-	if (bounded && probe_limit != PROBE_LIMIT)
+	if (bounded && probe_limit != FF_DEFAULT_PROBE_LIMIT)
 		file->remaining = probe_limit;
 	ret = open_demuxer(input, format, policy);
 	if (ret < 0)
@@ -497,4 +415,23 @@ int ff_input_open(const char *path, const FfPolicy *policy, FfCancel *cancel,
 fail:
 	ff_input_close(input);
 	return ff_interrupted(cancel) ? AVERROR_EXIT : ret;
+}
+
+int ff_input_open(const char *path, const FfPolicy *policy, FfCancel *cancel,
+		  FfInput **out)
+{
+	*out = NULL;
+	ff_log_init();
+	if (ff_interrupted(cancel))
+		return AVERROR_EXIT;
+	if (!path || g_uri_peek_scheme(path) || !policy ||
+	    !policy->identify || (!policy->demuxers && !policy->formats))
+		return AVERROR(EINVAL);
+	AVIOContext *io = NULL;
+	void (*io_free)(void *) = NULL;
+	int ret = ff_local_open(path, cancel, &io, &io_free);
+
+	if (ret < 0)
+		return ret;
+	return ff_input_open_io(io, policy, cancel, io_free, out);
 }
