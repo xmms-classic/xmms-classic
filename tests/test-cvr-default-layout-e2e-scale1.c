@@ -90,10 +90,10 @@ static gboolean scale1_same(const Box a[4], const Box b[4])
 
 static gboolean scale1_poll(Display *d, const Window wins[4], Box out[4])
 {
-	Box prev[4] = { 0 };
+	Box prev[4] = { 0 }, last[4] = { 0 };
 	gint stable = 0, attempt;
 
-	for (attempt = 0; attempt < 600; attempt++)
+	for (attempt = 0; attempt < 400; attempt++)
 	{
 		Box cur[4];
 		gboolean ok = TRUE;
@@ -103,6 +103,8 @@ static gboolean scale1_poll(Display *d, const Window wins[4], Box out[4])
 		{
 			if (!scale1_measure(d, wins[i], &cur[i]))
 				ok = FALSE;
+			else
+				last[i] = cur[i];
 		}
 		if (ok && scale1_layout_ok(cur))
 		{
@@ -121,12 +123,25 @@ static gboolean scale1_poll(Display *d, const Window wins[4], Box out[4])
 	}
 	for (attempt = 0; attempt < 4; attempt++)
 		g_test_message("scale1 window %u last box (%d,%d %dx%d)", attempt,
-			       prev[attempt].x, prev[attempt].y,
-			       prev[attempt].width, prev[attempt].height);
+			       last[attempt].x, last[attempt].y,
+			       last[attempt].width, last[attempt].height);
 	return FALSE;
 }
 
-static GPid scale1_spawn(const gchar *home, const gchar *display_name)
+static gboolean scale1_find_windows(Display *d, Window wins[4])
+{
+	guint i;
+
+	for (i = 0; i < 4; i++)
+	{
+		wins[i] = test_wait_for_window_attempts(d, scale1_titles[i], 250);
+		if (wins[i] == None)
+			return FALSE;
+	}
+	return TRUE;
+}
+
+static GPid scale1_spawn(const gchar *home)
 {
 	const gchar *arguments[] = { (const gchar *) XMMS_BINARY, NULL };
 	gchar **environment;
@@ -134,7 +149,6 @@ static GPid scale1_spawn(const gchar *home, const gchar *display_name)
 
 	environment = g_get_environ();
 	environment = g_environ_setenv(environment, "HOME", home, TRUE);
-	environment = g_environ_setenv(environment, "DISPLAY", display_name, TRUE);
 	environment = g_environ_setenv(environment, "GDK_BACKEND", "x11", TRUE);
 	environment = g_environ_setenv(environment, "GSK_RENDERER", "cairo", TRUE);
 	environment = g_environ_unsetenv(environment, "WAYLAND_DISPLAY");
@@ -149,7 +163,8 @@ static GPid scale1_spawn(const gchar *home, const gchar *display_name)
 static void scale1_quit(GPid child)
 {
 	gint status = 0;
-	gboolean exited = FALSE;
+	gboolean exited = FALSE, normal_exit;
+	gint code;
 	guint i;
 
 	g_assert_true(xmms_remote_is_running(0));
@@ -166,14 +181,11 @@ static void scale1_quit(GPid child)
 	if (!exited)
 		test_terminate_child_attempts(child, 100, 20000);
 	g_spawn_close_pid(child);
-	{
-		gboolean normal_exit = WIFEXITED(status);
-		gint code = normal_exit ? WEXITSTATUS(status) : -1;
-
-		g_assert_true(exited);
-		g_assert_true(normal_exit);
-		g_assert_cmpint(code, ==, 0);
-	}
+	normal_exit = WIFEXITED(status);
+	code = normal_exit ? WEXITSTATUS(status) : -1;
+	g_assert_true(exited);
+	g_assert_true(normal_exit);
+	g_assert_cmpint(code, ==, 0);
 }
 
 static void scale1_send_ctrl_d(Display *d, Window main_w)
@@ -189,90 +201,76 @@ static void scale1_send_ctrl_d(Display *d, Window main_w)
 	XSync(d, False);
 }
 
-static void scale1_assert_saved(const gchar *home, const Box b[4])
+static gboolean scale1_saved_ok(const gchar *home, const Box b[4])
 {
 	gchar *path = g_build_filename(home, ".xmms", "config", NULL);
 	ConfigFile *file = xmms_cfg_open_file(path);
-	gboolean flag = FALSE;
+	gboolean flag = FALSE, ok = FALSE;
 	gint v = 0;
 
 	g_assert_nonnull(file);
-	g_assert_true(xmms_cfg_read_boolean(file, CVR_DEFAULT_SECTION,
-					    CVR_DEFAULT_MARKER_KEY, &flag));
-	g_assert_true(flag);
-	xmms_cfg_read_int(file, CVR_DEFAULT_SECTION, "window_width", &v);
-	g_assert_cmpint(v, ==, 275);
-	xmms_cfg_read_int(file, CVR_DEFAULT_SECTION, "window_height", &v);
-	g_assert_cmpint(v, ==, 232);
-	xmms_cfg_read_int(file, CVR_DEFAULT_SECTION, "window_x", &v);
-	g_assert_cmpint(v, ==, b[S_CVR].x);
-	xmms_cfg_read_int(file, CVR_DEFAULT_SECTION, "window_y", &v);
-	g_assert_cmpint(v, ==, b[S_CVR].y);
-	xmms_cfg_read_int(file, "xmms", "player_x", &v);
-	g_assert_cmpint(v, ==, b[S_MAIN].x);
-	xmms_cfg_read_int(file, "xmms", "player_y", &v);
-	g_assert_cmpint(v, ==, b[S_MAIN].y);
-	xmms_cfg_read_int(file, "xmms", "window_scale", &v);
-	g_assert_cmpint(v, ==, 1);
-	g_assert_true(xmms_cfg_read_boolean(file, "xmms", "skin_enlarge", &flag));
-	g_assert_false(flag);
+	if (xmms_cfg_read_boolean(file, CVR_DEFAULT_SECTION,
+				  CVR_DEFAULT_MARKER_KEY, &flag) && flag &&
+	    xmms_cfg_read_int(file, CVR_DEFAULT_SECTION, "window_width", &v) &&
+	    v == 275 &&
+	    xmms_cfg_read_int(file, CVR_DEFAULT_SECTION, "window_height", &v) &&
+	    v == 232 &&
+	    xmms_cfg_read_int(file, CVR_DEFAULT_SECTION, "window_x", &v) &&
+	    v == b[S_CVR].x &&
+	    xmms_cfg_read_int(file, CVR_DEFAULT_SECTION, "window_y", &v) &&
+	    v == b[S_CVR].y &&
+	    xmms_cfg_read_int(file, "xmms", "player_x", &v) &&
+	    v == b[S_MAIN].x &&
+	    xmms_cfg_read_int(file, "xmms", "player_y", &v) &&
+	    v == b[S_MAIN].y &&
+	    xmms_cfg_read_int(file, "xmms", "window_scale", &v) && v == 1 &&
+	    xmms_cfg_read_boolean(file, "xmms", "skin_enlarge", &flag))
+		ok = !flag;
 	xmms_cfg_free(file);
 	g_free(path);
+	return ok;
 }
 
 static void test_fresh_scale1_seams_and_relaunch(void)
 {
 	gchar *home = g_dir_make_tmp("xmms-cvr-layout-s1-XXXXXX", NULL);
-	gchar *xvfb_display = NULL;
-	GPid xvfb_pid = 0, child;
-	Display *display;
+	Display *display = XOpenDisplay(g_getenv("DISPLAY"));
+	gchar *saved_rdb, *dpi_text = g_strdup("Xft.dpi: 96\n");
 	Window wins[4];
-	Box boxes[4], relaunch[4];
-	guint i;
+	Box boxes[4] = { 0 }, relaunch[4] = { 0 };
+	gboolean found1, ok1, saved1, found2, ok2, same2;
+	GPid child;
 
-	g_assert_true(test_start_xvfb("1280x1024x24", &xvfb_pid, &xvfb_display));
-	display = XOpenDisplay(xvfb_display);
 	g_assert_nonnull(display);
 	XSetErrorHandler(test_record_x_error);
 	test_reset_x_error();
-	test_write_resource_manager(display, "Xft.dpi: 96\n");
+	saved_rdb = test_read_resource_manager(display);
+	test_write_resource_manager(display, dpi_text);
 
-	child = scale1_spawn(home, xvfb_display);
-	wins[S_MAIN] = test_wait_for_window_attempts(display, scale1_titles[S_MAIN],
-						     250);
-	g_assert_cmpuint(wins[S_MAIN], !=, None);
-	scale1_send_ctrl_d(display, wins[S_MAIN]);
-	for (i = 1; i < 4; i++)
-	{
-		wins[i] = test_wait_for_window_attempts(display, scale1_titles[i],
-							250);
-		g_assert_cmpuint(wins[i], !=, None);
-	}
-	g_assert_true(scale1_poll(display, wins, boxes));
-	g_assert_true(scale1_layout_ok(boxes));
-	g_assert_cmpint(boxes[S_MAIN].x, >=, 0);
-	g_assert_cmpint(boxes[S_MAIN].y, >=, 0);
-	scale1_assert_saved(home, boxes);
+	child = scale1_spawn(home);
+	found1 = scale1_find_windows(display, wins);
+	if (found1)
+		scale1_send_ctrl_d(display, wins[S_MAIN]);
+	ok1 = found1 && scale1_poll(display, wins, boxes);
 	scale1_quit(child);
-	scale1_assert_saved(home, boxes);
+	saved1 = scale1_saved_ok(home, boxes);
 
-	child = scale1_spawn(home, xvfb_display);
-	for (i = 0; i < 4; i++)
-	{
-		wins[i] = test_wait_for_window_attempts(display, scale1_titles[i],
-							250);
-		g_assert_cmpuint(wins[i], !=, None);
-	}
-	g_assert_true(scale1_poll(display, wins, relaunch));
-	g_assert_true(scale1_layout_ok(relaunch));
+	child = scale1_spawn(home);
+	found2 = scale1_find_windows(display, wins);
+	ok2 = found2 && scale1_poll(display, wins, relaunch);
 	scale1_quit(child);
+	same2 = scale1_same(boxes, relaunch);
 
+	test_write_resource_manager(display, saved_rdb);
+	g_free(saved_rdb);
+	g_free(dpi_text);
 	g_assert_cmpint(test_unexpected_x_error, ==, 0);
 	XCloseDisplay(display);
-	test_terminate_child(xvfb_pid);
-	g_free(xvfb_display);
 	test_remove_tree(home);
 	g_free(home);
+
+	g_assert_true(found1 && ok1 && saved1);
+	g_assert_true(found2 && ok2 && same2);
 }
 
 void cvr_layout_add_scale1_case(void)

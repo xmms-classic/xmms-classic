@@ -26,8 +26,15 @@
 
 Display *open_test_display(void)
 {
-	Display *display = XOpenDisplay(g_getenv("DISPLAY"));
+	Display *display = NULL;
+	guint attempt;
 
+	for (attempt = 0; attempt < 50 && !display; attempt++)
+	{
+		display = XOpenDisplay(g_getenv("DISPLAY"));
+		if (!display)
+			g_usleep(20000);
+	}
 	g_assert_nonnull(display);
 	XSetErrorHandler(test_record_x_error);
 	test_reset_x_error();

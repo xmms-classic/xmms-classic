@@ -165,6 +165,7 @@ void cvr_window_apply_skin_size(CvrState *st, gint skin_w, gint skin_h)
 	cvr_frame_clamp_size(&skin_w, &skin_h);
 	st->cfg.window_width = skin_w;
 	st->cfg.window_height = skin_h;
+	cvr_window_apply_min_size(st);
 	if (!st->window)
 		return;
 	if (skinned)
@@ -197,7 +198,6 @@ void cvr_window_apply_min_size(CvrState *st)
 void cvr_window_apply_default_size(CvrState *st)
 {
 	st->last_skin_scale = cvr_window_skin_scale(st);
-	cvr_window_apply_min_size(st);
 	cvr_window_apply_skin_size(st, st->cfg.window_width,
 				   st->cfg.window_height);
 }
