@@ -91,6 +91,11 @@ module disables the provider. `audio_tags_provider_available()` and
 the corresponding reader. Calls are serialized and may run before or without
 playback.
 
+FFmpeg diagnostics from tag and artwork probes route through GLib debug
+logging instead of stderr. Probing malformed or incomplete MOV/MP4 headers
+stays quiet on the console, while genuine FFmpeg errors remain visible when
+debug logging is enabled.
+
 Monkey's Audio fixture bytes are assembled by the test because FFmpeg decodes
 APE but has no encoder; the fixture carries a valid APE v3.99 header and
 APEv2 tag. The other fixtures are generated offline with the FFmpeg CLI.
