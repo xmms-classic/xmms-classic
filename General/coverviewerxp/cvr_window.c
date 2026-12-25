@@ -282,8 +282,8 @@ static gboolean key_cb(GtkWidget *widget, WidgetEvent *event, gpointer data)
 	case GDK_KEY_Escape:
 		if (st->cfg.fullscreen)
 			cvr_window_toggle_fullscreen(st);
-		else if (st->window)
-			gtk_widget_set_visible(st->window, FALSE);
+		else
+			cvr_request_disable();
 		return TRUE;
 	case GDK_KEY_space:
 		if (st->session >= 0)

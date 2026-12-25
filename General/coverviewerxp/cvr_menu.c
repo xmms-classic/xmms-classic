@@ -37,8 +37,7 @@ typedef enum
 	ACT_AUTOHIDE,
 	ACT_MANAGE,
 	ACT_EDIT_LYRICS,
-	ACT_SHOW_XMMS,
-	ACT_CLOSE
+	ACT_SHOW_XMMS
 } MenuActionKind;
 
 typedef struct
@@ -112,10 +111,6 @@ static void run_action(CvrState *st, MenuActionKind kind)
 		if (st->session >= 0)
 			cvr_transport_show_xmms(st,
 				!xmms_remote_is_main_win(st->session));
-		break;
-	case ACT_CLOSE:
-		if (st->window)
-			gtk_widget_set_visible(st->window, FALSE);
 		break;
 	}
 }
@@ -210,7 +205,6 @@ void cvr_menu_popup(CvrState *st, gdouble x_root, gdouble y_root)
 		xmms_visible = xmms_remote_is_main_win(st->session);
 	add_item(box, st, xmms_visible ? "Minimize XMMS" : "Show XMMS",
 		 ACT_SHOW_XMMS);
-	add_item(box, st, "Hide CoverViewerXP", ACT_CLOSE);
 	gtk_widget_set_visible(box, TRUE);
 	gtk_popover_popup(GTK_POPOVER(popover));
 }
