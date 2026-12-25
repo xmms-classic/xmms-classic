@@ -2088,6 +2088,29 @@
         "/prefsclient/vis-client-category"
       ]
     },
+    "test-prefs-save-trace": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/prefs-save/cancel-trace",
+        "/prefs-save/changed-apply-ok-trace",
+        "/prefs-save/failed-apply-trace",
+        "/prefs-save/unchanged-ok-trace"
+      ]
+    },
+    "test-prefs-trace": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/prefstrace/interaction"
+      ]
+    },
     "test-quality-tools": {
       "suites": [
         "portability",
@@ -2164,6 +2187,21 @@
         "/text/filter-typographic-punctuation",
         "/text/handles-null",
         "/text/leaves-other-text-untouched"
+      ]
+    },
+    "test-trace": {
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/trace/correlation-generated",
+        "/trace/correlation-inherited",
+        "/trace/disabled-by-default",
+        "/trace/enabled-writes-jsonl",
+        "/trace/file-defaults-to-tmp",
+        "/trace/new-correlation-unique",
+        "/trace/unwritable-file"
       ]
     },
     "test-util-header": {

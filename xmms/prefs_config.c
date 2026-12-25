@@ -3,6 +3,7 @@
 #include "equalizer_internal.h"
 #include "playlistwin_internal.h"
 #include "prefs_config.h"
+#include "libxmms/trace.h"
 
 #include <stddef.h>
 
@@ -212,18 +213,31 @@ static void apply_live_changes(void)
 
 static gboolean flush_prefs(gpointer data)
 {
+	gint64 started;
+	gint64 disk_started;
+
 	(void) data;
 	prefs_flush_id = 0;
 	if (!prefs_dirty)
 		return G_SOURCE_REMOVE;
 	prefs_dirty = FALSE;
+	/* Deferred work: the timer fires on the main loop after the
+	 * request that changed a value, never inside the interaction. */
+	started = g_get_monotonic_time();
+	xmms_trace_stage("config.flush.begin", NULL);
 	apply_live_changes();
 	if (prefs_decorations_changed)
 	{
 		toggle_wm_decorations();
 		prefs_decorations_changed = FALSE;
 	}
+	/* save_config also serializes the playlist; the span is the
+	 * whole save, not only the settings file write. */
+	xmms_trace_stage("config.disk-write.begin", NULL);
+	disk_started = g_get_monotonic_time();
 	save_config();
+	xmms_trace_stage_waited("config.disk-write.end", disk_started);
+	xmms_trace_stage_waited("config.flush.end", started);
 	return G_SOURCE_REMOVE;
 }
 
@@ -249,6 +263,14 @@ gboolean prefs_config_set(const gchar *section, const gchar *key,
 	if (g_strcmp0(old_value, value) == 0)
 		changed = FALSE;
 	g_free(old_value);
+	if (xmms_trace_enabled())
+	{
+		gchar detail[96];
+
+		g_snprintf(detail, sizeof (detail), "%s=%s key=%s",
+			   changed ? "changed" : "unchanged", section, key);
+		xmms_trace_stage("config.set", detail);
+	}
 	if (!changed)
 		return TRUE;
 

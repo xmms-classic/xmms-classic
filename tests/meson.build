@@ -933,6 +933,25 @@ test(
 )
 
 exe = executable(
+  'test-trace',
+  files('test-trace.c', '../libxmms/trace.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [threads_dep],
+  c_args: test_common_c_args,
+  install: false,
+)
+test(
+  'test-trace',
+  test_runner,
+  args: ['--', tests_build_dir / 'test-trace'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['unit'],
+  depends: [exe],
+  timeout: test_timeout,
+)
+
+exe = executable(
   'test-xmms-paths-portable',
   files('test-xmms-paths-portable.c'),
   include_directories: test_include_dirs,
@@ -1212,6 +1231,7 @@ exe = executable(
   files(
     'test-prefsclient.c',
     '../prefs/prefs_client.c',
+    '../libxmms/trace.c',
     '../libxmms/ctrlproto.c',
     '../libxmms/xmmsctrl.c',
     '../libxmms/xmmsctrl_commands.c',
@@ -1230,7 +1250,7 @@ test(
 
 exe = executable(
   'test-prefs-config',
-  files('test-prefs-config.c', '../xmms/prefs_config.c'),
+  files('test-prefs-config.c', '../xmms/prefs_config.c', '../libxmms/trace.c'),
   include_directories: test_include_dirs,
   dependencies: common_deps + m_deps,
   c_args: test_common_c_args + have_config,
@@ -1243,12 +1263,51 @@ test(
 )
 
 exe = executable(
+  'test-prefs-save-trace',
+  files(
+    'test-prefs-save-trace.c',
+    'prefs-fake-server.c',
+    '../prefs/prefs_window.c',
+    '../prefs/prefs_about.c',
+    '../prefs/prefs_equalizer.c',
+    '../prefs/prefs_plugin.c',
+    '../prefs/prefs_vis.c',
+    '../prefs/prefplugin.c',
+    '../prefs/prefs_options.c',
+    '../prefs/prefs_font.c',
+    '../prefs/prefs_client.c',
+    '../libxmms/trace.c',
+    '../libxmms/ctrlproto.c',
+    '../libxmms/xmmsctrl.c',
+    '../libxmms/xmmsctrl_commands.c',
+    '../libxmms/xmmsctrl_internal.c',
+    '../libxmms/titlestring.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [threads_dep] + m_deps,
+  link_with: [bitmapfont],
+  c_args: test_common_c_args + have_config,
+  install: false,
+)
+test(
+  'test-prefs-save-trace',
+  test_runner,
+  args: ['--xvfb', '--', tests_build_dir / 'test-prefs-save-trace'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['integration', 'ui'],
+  depends: [exe],
+  timeout: test_timeout,
+)
+
+exe = executable(
   'test-cvr-default',
   files(
     'test-cvr-default-config.c',
     '../xmms/mainwin_config.c',
     '../xmms/cvr_default.c',
     '../libxmms/configfile.c',
+    '../libxmms/trace.c',
   ),
   include_directories: test_include_dirs,
   dependencies: common_deps + m_deps,
@@ -1302,6 +1361,7 @@ exe = executable(
     '../xmms/mainwin_config.c',
     '../xmms/cvr_default.c',
     '../libxmms/configfile.c',
+    '../libxmms/trace.c',
   ),
   include_directories: test_include_dirs,
   dependencies: common_deps + m_deps,
@@ -1512,6 +1572,36 @@ test(
   args: ['--', tests_build_dir / 'test-prefs-launch'],
   env: test_env, workdir: tests_build_dir, suite: ['integration', 'ui'],
   depends: [exe, xmms_classic, xmms_prefs], timeout: test_timeout,
+  is_parallel: false,
+)
+
+exe = executable(
+  'test-prefs-trace',
+  files(
+    'test-prefs-trace.c',
+    'test-spawn-common.c',
+    'test-x11-capture.c',
+    '../libxmms/ctrlproto.c',
+    '../libxmms/xmmsctrl.c',
+    '../libxmms/xmmsctrl_commands.c',
+    '../libxmms/xmmsctrl_internal.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [x11_dep] + xtst_deps + [threads_dep] + m_deps,
+  c_args: test_common_c_args + have_config + [
+    '-DXMMS_BINARY="' + xmms_binary + '"',
+  ],
+  install: false,
+)
+test(
+  'test-prefs-trace',
+  test_runner,
+  args: ['--', tests_build_dir / 'test-prefs-trace'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['integration', 'ui'],
+  depends: [exe, xmms_classic],
+  timeout: test_timeout,
   is_parallel: false,
 )
 

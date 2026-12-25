@@ -50,7 +50,7 @@ void mainwin_options_menu_callback(gpointer cb_data, guint action, GtkWidget * w
 	switch (action)
 	{
 	case MAINWIN_OPT_PREFS:
-		prefs_client_show(FALSE);
+		prefs_client_show("menu", FALSE);
 		break;
 	case MAINWIN_OPT_SKIN:
 		show_skin_window();
@@ -180,7 +180,7 @@ void mainwin_vis_menu_callback(gpointer cb_data, guint action, GtkWidget * w)
 		mainwin_vis_set_pfalloff(action - MAINWIN_VIS_PFALLOFF_SLOWEST);
 		break;
 	case MAINWIN_VIS_PLUGINS:
-		prefs_client_show(TRUE);
+		prefs_client_show("menu-vis", TRUE);
 		break;
 	default:
 		g_warning("unhandled visualization menu item %u", action);
@@ -193,7 +193,7 @@ void mainwin_general_menu_callback(gpointer cb_data, guint action, GtkWidget * w
 	switch (action)
 	{
 	case MAINWIN_GENERAL_ABOUT:
-		prefs_client_show_about();
+		prefs_client_show_about("menu");
 		break;
 	case MAINWIN_GENERAL_PLAYFILE:
 		mainwin_eject_pushed();

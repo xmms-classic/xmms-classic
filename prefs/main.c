@@ -8,6 +8,7 @@
 #include "config.h"
 #include "i18n.h"
 #include "libxmms/prefs_identity.h"
+#include "libxmms/trace.h"
 #include "libxmms/xmms_paths.h"
 #include "libxmms/xmmsctrl.h"
 #include "gtktheme.h"
@@ -21,6 +22,29 @@ static gboolean show_about = FALSE;
 static guint core_watch = 0;
 static GMainLoop *main_loop;
 static GtkWidget *present_widget;
+static gboolean first_frame_recorded;
+
+static gboolean first_frame_tick(GtkWidget *widget, GdkFrameClock *clock,
+				 gpointer data)
+{
+	(void) widget;
+	(void) clock;
+	(void) data;
+	first_frame_recorded = TRUE;
+	xmms_trace_stage("prefs.first-frame", NULL);
+	return G_SOURCE_REMOVE;
+}
+
+static void prefs_window_mapped(GtkWidget *widget, gpointer data)
+{
+	(void) data;
+	if (!xmms_trace_enabled())
+		return;
+	xmms_trace_stage("prefs.mapped", NULL);
+	if (!first_frame_recorded)
+		gtk_widget_add_tick_callback(widget, first_frame_tick,
+					     NULL, NULL);
+}
 
 static gboolean present_requested(gpointer data)
 {
@@ -83,6 +107,7 @@ int main(int argc, char **argv)
 	setlocale(LC_ALL, "");
 	bindtextdomain(PACKAGE, XMMS_LOCALE_DIR);
 	textdomain(PACKAGE);
+	xmms_trace_stage("prefs.start", NULL);
 
 	context = g_option_context_new(NULL);
 	g_option_context_add_main_entries(context, entries, NULL);
@@ -109,19 +134,36 @@ int main(int argc, char **argv)
 	 * reuse the main app's entry and icon.
 	 */
 	g_set_prgname("xmms-classic");
-	if (!gtk_init_check())
 	{
-		g_printerr(_("Unable to open a display.\n"));
-		return 1;
+		gint64 started = g_get_monotonic_time();
+		gboolean ready = gtk_init_check();
+
+		if (!ready)
+		{
+			g_printerr(_("Unable to open a display.\n"));
+			return 1;
+		}
+		xmms_trace_stage_waited("prefs.gtk-init.end", started);
 	}
 
-	gtktheme_install();
-
-	if (!xmms_remote_is_running(session_id))
 	{
-		g_printerr(_("XMMS is not running in session %d.\n"),
-			   session_id);
-		return 1;
+		gint64 started = g_get_monotonic_time();
+
+		gtktheme_install();
+		xmms_trace_stage_waited("prefs.theme.end", started);
+	}
+
+	{
+		gint64 started = g_get_monotonic_time();
+		gboolean running = xmms_remote_is_running(session_id);
+
+		xmms_trace_stage_waited("prefs.core-ping.end", started);
+		if (!running)
+		{
+			g_printerr(_("XMMS is not running in session %d.\n"),
+				   session_id);
+			return 1;
+		}
 	}
 
 	client = prefs_client_new(session_id);
@@ -130,18 +172,30 @@ int main(int argc, char **argv)
 		g_printerr(_("Preferences are already open for session %d.\n"),
 			   session_id);
 		prefs_client_free(client);
+		xmms_trace_stage("prefs.exit", "reason=already-open");
 		return 0;
 	}
 
 	main_loop = g_main_loop_new(NULL, FALSE);
-	if (!prefs_plugin_init(client))
 	{
-		g_printerr(_("Unable to load plugin lists from the player.\n"));
-		g_main_loop_unref(main_loop);
-		prefs_client_free(client);
-		return 1;
+		gint64 started = g_get_monotonic_time();
+		gboolean loaded = prefs_plugin_init(client);
+
+		xmms_trace_stage_waited("prefs.plugin-lists.end", started);
+		if (!loaded)
+		{
+			g_printerr(_("Unable to load plugin lists from the player.\n"));
+			g_main_loop_unref(main_loop);
+			prefs_client_free(client);
+			return 1;
+		}
 	}
-	window = prefs_window_new(client);
+	{
+		gint64 started = g_get_monotonic_time();
+
+		window = prefs_window_new(client);
+		xmms_trace_stage_waited("prefs.window-build.end", started);
+	}
 	if (!window)
 	{
 		g_printerr(_("Unable to read preferences from the player.\n"));
@@ -155,6 +209,8 @@ int main(int argc, char **argv)
 		prefs_window_show_vis_page(window);
 	window_widget = prefs_window_widget(window);
 	present_widget = window_widget;
+	g_signal_connect(window_widget, "map",
+			 G_CALLBACK(prefs_window_mapped), NULL);
 	g_unix_signal_add(SIGUSR1, present_requested, NULL);
 	g_signal_connect(window_widget, "destroy",
 			 G_CALLBACK(window_destroyed), NULL);
@@ -162,7 +218,9 @@ int main(int argc, char **argv)
 				   G_IO_IN | G_IO_HUP | G_IO_ERR,
 				   core_gone, NULL);
 	gtk_window_present(GTK_WINDOW(window_widget));
+	xmms_trace_stage("prefs.present-requested", NULL);
 	g_main_loop_run(main_loop);
+	xmms_trace_stage("prefs.exit", NULL);
 
 	if (core_watch)
 	{

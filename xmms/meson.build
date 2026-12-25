@@ -198,7 +198,7 @@ xmms_classic = executable(
   xmms_classic_sources,
   include_directories: [include_directories('..'), include_directories('.')],
   dependencies: xmms_classic_deps,
-  link_with: [libxmms, bitmapfont, gtktheme],
+  link_with: [libxmms, bitmapfont, gtktheme, xmms_trace],
   c_args: xmms_c_args,
   export_dynamic: true,
   install_rpath: portable_install_rpath,
