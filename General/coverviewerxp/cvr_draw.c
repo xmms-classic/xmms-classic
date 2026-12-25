@@ -406,7 +406,7 @@ void cvr_draw_paint_interior(CvrState *st, cairo_t *cr, gint width,
 
 void cvr_draw_paint(CvrState *st, cairo_t *cr, gint width, gint height)
 {
-	cvr_paint_backing(st, cr, width, height, 1.0, 1.0);
+	cvr_draw_paint_scaled(st, cr, width, height, 1.0, 1.0);
 }
 
 CvrHit cvr_draw_hit(CvrState *st, gdouble x, gdouble y, gint width,

@@ -61,8 +61,6 @@ typedef struct
 	gint lyrics_scroll;
 	gint active_line;
 	gint title_scroll;
-	gint64 position_ms;
-	gboolean playing;
 	gboolean shuffle;
 	gboolean repeat;
 	gint slide_elapsed_ms;
@@ -91,7 +89,6 @@ typedef struct
 	GtkWidget *manager_window;
 	GtkWidget *about_window;
 	GtkWidget *editor_window;
-	GtkTextBuffer *editor_buffer;
 } CvrState;
 
 CvrState *cvr_state_new(void);
