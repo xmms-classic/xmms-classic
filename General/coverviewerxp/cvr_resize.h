@@ -29,8 +29,6 @@ void cvr_resize_begin(CvrState *st, gint start_w, gint start_h,
 void cvr_resize_target_from(CvrState *st, gdouble x, gdouble y,
 			    gint *w, gint *h);
 void cvr_resize_motion(CvrState *st, gdouble x, gdouble y);
-gboolean cvr_resize_idle_cb(gpointer data);
-void cvr_resize_flush_pending(CvrState *st);
 void cvr_resize_release(CvrState *st, gdouble x, gdouble y);
 void cvr_resize_size_changed(CvrState *st);
 void cvr_resize_area_resized(CvrState *st, gint width, gint height);
@@ -40,5 +38,6 @@ gboolean cvr_resize_is_active(const CvrState *st);
 GdkPixbuf *cvr_resize_intermediate_pixbuf(CvrState *st, gint pw, gint ph);
 void cvr_resize_clear_cache(CvrState *st);
 void cvr_resize_cancel(CvrState *st);
+void cvr_resize_abort(CvrState *st);
 
 #endif

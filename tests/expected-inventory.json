@@ -511,14 +511,16 @@
         "/coverviewerxp/metadata",
         "/coverviewerxp/paths",
         "/coverviewerxp/provider-unavailable",
+        "/coverviewerxp/resize-abort-saves-geometry-once",
         "/coverviewerxp/resize-area-lag-during-drag",
         "/coverviewerxp/resize-benchmark",
         "/coverviewerxp/resize-cancel-and-free-sources",
+        "/coverviewerxp/resize-endings-stop-motion-until-next-begin",
         "/coverviewerxp/resize-intermediate-cover-change",
         "/coverviewerxp/resize-intermediate-prereduced",
         "/coverviewerxp/resize-non-grip-settle-debounce",
         "/coverviewerxp/resize-prereduced-shrink-source",
-        "/coverviewerxp/resize-release-flush-save-once",
+        "/coverviewerxp/resize-release-save-once",
         "/coverviewerxp/resize-release-stale-alloc-target",
         "/coverviewerxp/resize-skinned-step-zero-drift",
         "/coverviewerxp/resize-unskinned-continuous-zero-drift",
@@ -529,6 +531,30 @@
         "/coverviewerxp/thumbnail-cache-selection",
         "/coverviewerxp/thumbnail-cache-steady-draw",
         "/coverviewerxp/utf16-tags"
+      ]
+    },
+    "test-coverviewerxp-resize": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        },
+        {
+          "reason": "test-coverviewerxp-resize: SKIP (coverviewerxp plugin not built)",
+          "absent_artifacts": [
+            "plugins/General/libcoverviewerxp.so",
+            "General/libcoverviewerxp.so"
+          ]
+        }
+      ],
+      "required_cases": [
+        "/coverviewerxp-resize/live-stepped-drag-no-throttle-warnings",
+        "/coverviewerxp-resize/outside-release-stops-resize"
       ]
     },
     "test-ctrlproto": {

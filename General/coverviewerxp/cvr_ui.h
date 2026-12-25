@@ -72,11 +72,7 @@ typedef struct
 	gint resize_start_h;
 	gdouble resize_start_x;
 	gdouble resize_start_y;
-	guint resize_source_id;
 	guint settle_source_id;
-	gdouble resize_pending_x;
-	gdouble resize_pending_y;
-	gboolean resize_pending_valid;
 	GdkPixbuf *prereduced_cover;
 	GdkPixbuf *prereduced_origin;
 	gint last_alloc_w;
