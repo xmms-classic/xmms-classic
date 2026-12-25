@@ -860,6 +860,29 @@ test(
   timeout: test_timeout,
 )
 
+menu_popover_exe = executable(
+  'test-cvr-menu-popover',
+  files(
+    'test-cvr-menu-popover.c',
+    '../General/coverviewerxp/cvr_menu.c',
+    '../General/coverviewerxp/cvr_menu_model.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args,
+  install: false,
+)
+test(
+  'test-cvr-menu-popover',
+  test_runner,
+  args: ['--xvfb', '--', tests_build_dir / 'test-cvr-menu-popover'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['unit'],
+  depends: [menu_popover_exe],
+  timeout: test_timeout,
+)
+
 bench_cvr_exe = executable(
   'bench-cvr-resize',
   files(

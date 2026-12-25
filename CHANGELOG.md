@@ -155,6 +155,8 @@ for XMMS Classic.
   cancel, or button release outside the window also ends an active resize
   cleanly instead of leaving later pointer motion stuck resizing the window.
   Manual width and height step sizes remain unchanged.
+- CoverViewerXP's right-click menu items now run their actions on click, and
+  the menu opens tall enough to show all four entries without a scrollbar.
 
 ## [0.1.10] - 2026-12-21
 
