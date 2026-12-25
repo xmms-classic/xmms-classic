@@ -33,7 +33,8 @@ CoverViewerXP is implemented under `General/coverviewerxp/` as
 `libcoverviewerxp.so`, installed beside the other General plugins and loaded
 through `get_gplugin_info()`. It is built and installed normally but is not
 listed in a fresh `enabled_gplugins` value, so it stays disabled until the
-user enables it in Preferences → General Plugins.
+user enables it in Preferences → General Plugins. (Enablement rule superseded
+by the 2026-12-25 amendment.)
 
 ### D2. Local-only feature set
 
@@ -91,9 +92,11 @@ The local-only and no-new-runtime-dependency decisions above are amended
 for optional online lyrics retrieval from LRCLIB (`xmms-classic-a4q`).
 
 - CoverViewerXP may call LRCLIB over HTTPS only when the user enables the
-  `lyrics_online_fetch` setting (default off) and explicitly triggers
+  online-fetch setting (default off) and explicitly triggers
   "Fetch lyrics from LRCLIB..." from the popup menu or lyrics editor. It
-  never fetches automatically on track change.
+  never fetches automatically on track change. (Planned design: online
+  fetching and its config key are not implemented in current code, and the
+  config has no `lyrics_online_fetch` key.)
 - Retrieved lyrics are saved as normal UTF-8 `.lrc` files under
   `~/.xmms/Lyrics/` and loaded by the existing view and editor. Synced
   lyrics are preferred, plain lyrics are the fallback, and instrumental or
@@ -146,9 +149,11 @@ previous amendment (`xmms-classic-a4q`).
 ## Amendment 2026-12-25: CoverViewerXP enabled by default and the default window layout
 
 Supersedes D1's rule that a fresh `enabled_gplugins` omits CoverViewerXP,
-and the "disabled by default" plugin statement in the 2026-12-18 amendment's
-consequences. `lyrics_online_fetch` stays opt-in and off by default; this
-amendment changes only whether the plugin itself loads and shows its window.
+and the "disabled by default" plugin statement in the 2026-12-18 amendment.
+LRCLIB retrieval stays opt-in and off by default (no online fetch action or
+`lyrics_online_fetch` key is implemented in code; current lyrics support is
+local `.lrc` only); this amendment changes only whether the plugin itself
+loads and shows its window.
 
 ### Fresh installs and the default window layout
 
@@ -191,8 +196,8 @@ amendment changes only whether the plugin itself loads and shows its window.
   `.deb` and AppImage upgrades share `~/.xmms/config`, and snap refreshes
   keep `XMMS_USER_DIR` at `$SNAP_USER_COMMON/.xmms` (gated by
   `tools/check-snap.sh`), so an existing config is present in all three.
-  Release-version string comparisons are not used. `lyrics_online_fetch`
-  remains off by default.
+  Release-version string comparisons are not used. LRCLIB retrieval remains
+  opt-in and off by default (no online fetching is enabled or implemented).
 - Upgrade placement leaves main, equalizer, and playlist positions, sizes,
   and visibility untouched. Every user auto-enabled by the migration gets
   the same placement once: initial skin size `275x232` (overwriting any
@@ -235,5 +240,7 @@ amendment changes only whether the plugin itself loads and shows its window.
   (unnecessary for users opening it later).
 - Tests that launch with a fresh `XMMS_USER_DIR` pin `enabled_gplugins` (or
   an explicit test config) unless they are testing default enablement.
+  Seeded non-fresh configs that expect CoverViewerXP off must also write
+  `coverviewerxp_default_applied=TRUE` so one-time migration skips them.
   `docs/manual.md`, `CHANGELOG.md`, `GLOSSARY.md`, and packaging/smoke gates
   are updated alongside the code.
