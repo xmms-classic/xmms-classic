@@ -278,11 +278,11 @@ jobs:
           fi
           echo "build-test: ${{ needs.build-test.result }}"
           echo "archive: ${{ needs.archive.result }}"
-          echo "meson dual build: ${{ needs.meson.result }}"
+          echo "meson build: ${{ needs.meson.result }}"
           if [ "${{ needs.build-test.result }}" = success ] \
             && [ "${{ needs.archive.result }}" = success ] \
             && [ "${{ needs.meson.result }}" = success ]; then
-            echo "All release gates passed (C lint, Meson dual build and offline archive)."
+            echo "All release gates passed (C lint, Meson Clang build and offline archive)."
             exit 0
           fi
           echo "::error::Release gates failed; see the worker jobs above."

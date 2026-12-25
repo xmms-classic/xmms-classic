@@ -1,5 +1,5 @@
 #!/bin/sh
-# Contract tests for the dual build and shared local and CI commands.
+# Contract tests for the release-gate build and shared local and CI commands.
 #
 # Run from just test or directly: tests/test-dual-ci.sh <top_srcdir>
 set -eu
@@ -153,24 +153,24 @@ require_text .github/workflows/release-gates.yml \
 	'XMMS_ARCHIVE_TEST_SELECTION="$TEST_SELECTION"' \
 	'applies the same event selection to offline archive tests'
 gates=.github/workflows/release-gates.yml
-require_text "$gates" 'cc: [gcc, clang]' 'runs GCC and Clang as matrix jobs'
-require_text "$gates" 'fail-fast: false' 'lets both compilers report failures'
-require_text "$gates" 'COMPILER: ${{ matrix.cc }}' 'selects the matrix compiler'
-require_text "$gates" 'BUILD_DIR: build/ci-${{ matrix.cc }}' \
+require_text "$gates" 'COMPILER: clang' 'builds the gate with Clang'
+require_text "$gates" 'BUILD_DIR: build/ci-clang' \
 	'uses a compiler-specific build directory'
 require_text "$gates" 'meson-setup "$BUILD_DIR" "$COMPILER"' \
 	'configures Meson with the selected compiler'
 require_text "$gates" 'meson-build "$BUILD_DIR"' 'builds the selected tree'
 require_text "$gates" 'meson-test "$BUILD_DIR" "$TEST_SELECTION"' \
-	'uses the event selection for both compilers'
+	'uses the event selection for the compiler worker'
 require_text "$gates" "inputs.force-fail == 'meson'" \
 	'keeps the manual Meson failure switch'
 require_text "$gates" 'needs: [triage, build-test, archive, meson]' \
-	'waits for the compiler matrix, lint and archive'
+	'waits for the compiler worker, lint and archive'
+require_text .github/workflows/nightly.yml 'meson-test' \
+	'keeps nightly GCC build and test coverage'
 if [ "$(grep -c '^      TEST_SELECTION:' "$srcdir/.github/workflows/release-gates.yml")" -eq 2 ]; then
-	ok 'sets the event selection for archive and dual-build jobs'
+	ok 'sets the event selection for archive and build jobs'
 else
-	not_ok 'sets the event selection for archive and dual-build jobs'
+	not_ok 'sets the event selection for archive and build jobs'
 fi
 
 require_text .github/workflows/release-gates.yml 'tools/ci-steps.sh' \
@@ -274,8 +274,8 @@ fi
 require_text .github/workflows/release-gates.yml \
 	'[ "${{ needs.meson.result }}" = success ]' \
 	'gates the required summary on the Meson worker'
-require_text .github/workflows/release-gates.yml 'meson dual build:' \
-	'reports the dual build in the gates summary'
+require_text .github/workflows/release-gates.yml 'meson build:' \
+	'reports the compiler build in the gates summary'
 if [ -f .github/workflows/ci.yml ]; then
 	require_text .github/workflows/ci.yml 'tools/ci-steps.sh' \
 		'shares the step commands with ci.yml'
