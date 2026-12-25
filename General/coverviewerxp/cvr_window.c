@@ -29,8 +29,9 @@
 #include "xmms/widget.h"
 #include "xmms/dock.h"
 #include "xmms/skin.h"
-
-extern GList *dock_window_list;
+#include "xmms/skinnedwin.h"
+#include "xmms/vis.h"
+#include "xmms/main.h"
 
 static void draw_cb(GtkDrawingArea *area, cairo_t *cr, gint width,
 		    gint height, gpointer data)
@@ -336,6 +337,33 @@ static gboolean close_cb(GtkWindow *window, gpointer data)
 	return TRUE;
 }
 
+/* The player maps after plugin startup and preferences can replace its window. */
+static gboolean sync_player_parent(GtkWindow *window)
+{
+	if (!mainwin || !gtk_widget_get_mapped(mainwin))
+		return FALSE;
+	if (gtk_window_get_transient_for(window) != GTK_WINDOW(mainwin))
+		gtk_window_set_transient_for(window, GTK_WINDOW(mainwin));
+	return TRUE;
+}
+
+static void cover_active(GtkWindow *window, GParamSpec *spec, gpointer data)
+{
+	(void) spec;
+	(void) data;
+	if (gtk_window_is_active(window) && sync_player_parent(window))
+		skinnedwin_raise(main_sw);
+}
+
+static gboolean window_tick(gpointer data)
+{
+	CvrState *st = data;
+
+	if (!st->closing)
+		sync_player_parent(GTK_WINDOW(st->window));
+	return cvr_window_tick(st);
+}
+
 void cvr_window_create(CvrState *st)
 {
 	GtkEventController *motion_controller;
@@ -347,6 +375,7 @@ void cvr_window_create(CvrState *st)
 		return;
 	}
 	st->window = gtk_window_new();
+	g_signal_connect(st->window, "notify::is-active", G_CALLBACK(cover_active), NULL);
 	st->area = gtk_drawing_area_new();
 	gtk_window_set_title(GTK_WINDOW(st->window), "CoverViewerXP");
 	gtk_window_set_decorated(GTK_WINDOW(st->window), FALSE);
@@ -383,7 +412,7 @@ void cvr_window_create(CvrState *st)
 		gtk_window_fullscreen(GTK_WINDOW(st->window));
 	gtk_window_present(GTK_WINDOW(st->window));
 	st->last_skin_id = skin ? skin_get_id() : 0;
-	st->tick_tag = g_timeout_add(250, cvr_window_tick, st);
+	st->tick_tag = g_timeout_add(250, window_tick, st);
 }
 
 void cvr_window_destroy(CvrState *st)
