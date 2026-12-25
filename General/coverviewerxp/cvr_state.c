@@ -424,12 +424,6 @@ void cvr_transport_stop(CvrState *st)
 		xmms_remote_stop(st->session);
 }
 
-void cvr_transport_show_xmms(CvrState *st, gboolean show)
-{
-	if (st->session >= 0)
-		xmms_remote_main_win_toggle(st->session, show);
-}
-
 void cvr_transport_eject(CvrState *st)
 {
 	if (st->session >= 0)

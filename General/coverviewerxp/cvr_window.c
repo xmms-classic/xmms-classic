@@ -147,7 +147,7 @@ static void press_cb(GtkWidget *widget, WidgetEvent *event, gpointer data)
 	cvr_layout_compute(st, sw, sh, &layout);
 	if (event->button == 3)
 	{
-		cvr_menu_popup(st, event->x_root, event->y_root);
+		cvr_menu_popup(st, event->x, event->y);
 		return;
 	}
 	if (event->button != 1)

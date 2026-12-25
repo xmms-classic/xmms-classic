@@ -164,6 +164,7 @@ if not get_option('coverviewerxp').disabled()
       'coverviewerxp/cvr_state.c',
       'coverviewerxp/cvr_window.c',
       'coverviewerxp/cvr_menu.c',
+      'coverviewerxp/cvr_menu_model.c',
       'coverviewerxp/cvr_dialogs.c',
       'coverviewerxp/cvr_manager.c',
       'coverviewerxp/cvr_editor.c',

@@ -51,12 +51,6 @@ void xmms_remote_stop(gint session)
 	(void) session;
 }
 
-void xmms_remote_main_win_toggle(gint session, gboolean show)
-{
-	(void) session;
-	(void) show;
-}
-
 void xmms_remote_eject(gint session)
 {
 	(void) session;
