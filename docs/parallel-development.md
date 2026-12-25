@@ -106,18 +106,28 @@ In [one run](https://github.com/xmms-classic/xmms-classic/actions/runs/506144417
 tests took 5m47s and `distcheck` took 6m57s. Independent jobs can overlap
 that work at the cost of another checkout, setup and runner slot.
 
-For each draft or ready code PR, start four release jobs on standard
+After the March gate rework the median was re-measured on ten code PRs
+(2026-12-24): median end-to-end gate time 6m33s, median Clang worker
+5m45s, median GCC worker 5m16s. Because the two compilers ran in
+parallel, dropping the GCC worker shaves worker capacity (one runner
+slot per code PR) more than per-PR latency; the expected end-to-end
+saving is small and mostly on runs where GCC was the slowest worker.
+A post-change median should be recorded here once about ten code PRs
+have run with the Clang-only gate.
+
+For each draft or ready code PR, start three release jobs on standard
 GitHub-hosted Linux runners:
 
 ```text
 C lint (pinned image) ───────────────────────────┐
 source archive → offline verify (no Git) ───────┼→ gates (noble pinned image)
-Meson GCC build → headless tests ───────────────┤
 Meson Clang build → headless tests ─────────────┘
 ```
 
-GCC and Clang run as a matrix with `fail-fast: false` so both report
-results even if one fails. The summary requires all four jobs to pass
+Clang gates PRs; GCC coverage comes from the nightly workflow
+(`nightly.yml`), which builds with GCC and runs the full test suite once
+a night, reporting failures as workflow runs rather than required PR
+checks. The summary requires all three jobs to pass
 for player and release changes. Only positively identified docs, site, or
 agent-tooling changes may take the fast path. The CI workflow uses the same
 shared classifier (`tools/classify-changes.sh`) to skip the FFmpeg, Meson, and
