@@ -107,6 +107,22 @@ for XMMS Classic.
   dispatch.
 
 ### Changed
+- CoverViewerXP is now enabled by default on fresh installs and enabled once
+  on existing configurations by a core one-time migration guarded by
+  `coverviewerxp_default_applied=TRUE`. This works the same for `.deb` and
+  AppImage (`~/.xmms/config`) and for snap refreshes
+  (`$SNAP_USER_COMMON/.xmms/config`). Closing the window or disabling the
+  General plugin stays in effect on later launches, while `Escape` and "Hide
+  CoverViewerXP" still hide the window only for the current run. Fresh
+  profiles open in a four-window Default window layout, with the main player
+  above the equalizer on the left, CoverViewerXP (`275x232` skin units) to
+  their right, and a `550x232` playlist editor below both. Adjacent windows
+  touch with no gap or overlap and the block is centered on the workarea.
+  Upgrades that auto-enable CoverViewerXP place only that window once and
+  leave main, equalizer, and playlist untouched. Saved CoverViewerXP
+  positions also follow `saved_window_scale` position rescaling. Online
+  lyrics retrieval stays opt-in and off by default. See
+  [the CoverViewerXP manual section](docs/manual.md#3644-coverviewerxp).
 - XMMS Classic now builds with Meson and Ninja only. The Autotools inputs,
   generated Makefiles, Libtool machinery and `.libs` build-tree lookups,
   vendored `intl/` tree, obsolete helper scripts, and Autotools CI and
@@ -114,6 +130,14 @@ for XMMS Classic.
   `xmms-classic.pc`, the installed SDK headers and `libxmms` ABI are
   preserved. The cutover record and revert path are in
   [`docs/BUILD-MIGRATION.md`](docs/BUILD-MIGRATION.md).
+
+### Fixed
+- CoverViewerXP grip resizing now applies stepped window sizes directly
+  during pointer motion instead of an idle callback, stopping the repeated
+  `gdk_frame_timings_throttling_hint` GDK warnings. Pointer leave, gesture
+  cancel, or button release outside the window also ends an active resize
+  cleanly instead of leaving later pointer motion stuck resizing the window.
+  Manual width and height step sizes remain unchanged.
 
 ## [0.1.10] - 2026-12-21
 

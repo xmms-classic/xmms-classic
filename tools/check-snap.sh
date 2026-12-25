@@ -253,9 +253,9 @@ portable_out="$(
 
 smoke_checks=discovery,helpers
 if command -v xvfb-run >/dev/null 2>&1; then
-	smoke_checks=playback,$smoke_checks
+	smoke_checks=cvr-default,playback,$smoke_checks
 else
-	echo "check-snap: xvfb-run not installed; skipped playback smoke check"
+	echo "check-snap: xvfb-run not installed; skipped playback and cvr-default smoke checks"
 fi
 env -u DISPLAY "$root/tools/package-smoke.sh" --version "$declared_version" \
 	--checks "$smoke_checks" "$extract" ||

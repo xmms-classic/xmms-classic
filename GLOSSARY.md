@@ -95,10 +95,29 @@ off is remembered for later runs.
 _Avoid_: disable screensaver, prevent sleep, keep alive
 
 **CoverViewerXP plugin**:
-The optional in-process General plugin that displays local album art and
-lyrics in a classic skinned window, with opt-in LRCLIB retrieval when
-enabled.
+The in-process General plugin that displays local album art and local `.lrc`
+lyrics in a classic skinned window, enabled by default on fresh installs and
+enabled once on existing configs by a one-time migration. Disabling it via
+its close button or the General Plugins toggle is remembered on later runs;
+Escape or "Hide CoverViewerXP" hides it only for the current run. LRCLIB
+retrieval remains opt-in and off by default.
 _Avoid_: cover plugin, CoverViewer
+
+**Default window layout**:
+The first-run arrangement with the main player above the equalizer on the
+left, CoverViewerXP (initially `275x232` skin units) to their right, and the
+playlist editor (`playlist_width=550`, first-run `playlist_height=232`) below
+both columns. All adjacent windows in it are edge-docked. It applies on first
+run only; upgrade auto-enablement instead uses one-time adjacent placement
+that leaves main, equalizer, and playlist positions, sizes, and visibility
+unchanged.
+_Avoid_: cover grid, snapped layout
+
+**Edge-docked**:
+The state of two windows whose touching edges coincide exactly, with no gap
+and no overlap between their window rectangles. Edge-docked windows move and
+shade together as a group.
+_Avoid_: overlapping snap, visually flush
 
 **Cover viewer chrome**:
 The skinned furniture drawn around CoverViewerXP's content area from the
@@ -134,21 +153,24 @@ editable.
 _Avoid_: lyrics XML, lyric text, `.lrs` file
 
 **Lyricsfile**:
-A UTF-8 YAML document conforming to the Lyricsfile 1.0 format, stored as a
-`.lyricsfile.yaml` file in the lyrics directory. It holds track metadata,
-synced lines with optional end times and word timings, plain lyrics, and
-an instrumental flag. New stored lyrics use this format.
+A UTF-8 YAML document conforming to the Lyricsfile 1.0 format, planned for
+storage as a `.lyricsfile.yaml` file in the lyrics directory by ADR 0010's
+2026-12-18 amendment. Current builds do not implement Lyricsfile storage and
+read and save `.lrc` files only.
 _Avoid_: lyrics YAML, LRC YAML, `.lrs` file
 
 **LRCLIB retrieval**:
-The optional, opt-in CoverViewerXP action that fetches lyrics from the
-LRCLIB service over the network and saves them as a Lyricsfile. It is
-disabled by default and runs only on an explicit user request.
+The planned optional, opt-in CoverViewerXP action that would fetch lyrics
+from the LRCLIB service over the network on an explicit user request. It is
+off by default and not implemented in current builds: there is no online
+fetch action and no `lyrics_online_fetch` config key in code, and default
+plugin enablement never turns on online fetching.
 _Avoid_: online lyrics sync, automatic lyrics download
 
 **Synced lyrics**:
 Lyrics whose timestamps select and auto-scroll the current line during
-playback, whether from LRC time tags or Lyricsfile `lines`. Files without
+playback. Current builds read timestamps from LRC time tags; Lyricsfile
+`lines` timestamps belong to the planned Lyricsfile format. Files without
 timestamps display as static lyrics.
 _Avoid_: timed lyrics highlighting when referring to the display state
 
