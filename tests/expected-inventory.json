@@ -486,6 +486,39 @@
         "/cvr-default-e2e/upgrade-prior-closer-and-no-resurrection"
       ]
     },
+    "test-cvr-default-layout-e2e": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        }
+      ],
+      "required_cases": [
+        "/cvr-default-layout-e2e/fresh-scale2-and-relaunch",
+        "/cvr-default-layout-e2e/fresh-scale3-scaled-layout",
+        "/cvr-default-layout-e2e/group-move-follows-edge-docked"
+      ]
+    },
+    "test-cvr-default-layout": {
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/cvr-default-layout/fresh-scale-1",
+        "/cvr-default-layout/fresh-scale-2",
+        "/cvr-default-layout/fresh-scale-3",
+        "/cvr-default-layout/measured-seam-nominal-scales",
+        "/cvr-default-layout/measured-seam-scale-1-offsets",
+        "/cvr-default-layout/small-workarea-clamping",
+        "/cvr-default-layout/workarea-offset-centering"
+      ]
+    },
     "test-codec-file-info": {
       "suites": [
         "audio",

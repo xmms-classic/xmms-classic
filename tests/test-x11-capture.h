@@ -27,6 +27,12 @@ gboolean test_wait_for_window_geometry(Display *display, Window window,
 				       guint attempts);
 void test_wait_for_geometry(Display *display, Window window,
 			    TestWindowBox *box);
+gboolean test_measure_root_box(Display *display, Window window,
+			       TestWindowBox *box);
+gboolean test_wait_for_stable_boxes(Display *display,
+				    const Window *windows, guint count,
+				    TestWindowBox *boxes,
+				    guint stable_needed, guint attempts);
 guchar test_pixel_channel(unsigned long pixel, unsigned long mask);
 GdkPixbuf *test_ximage_to_pixbuf(XImage *image);
 gboolean test_pixel_diff(GdkPixbuf *baseline, GdkPixbuf *capture,
