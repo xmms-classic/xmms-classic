@@ -1,3 +1,4 @@
+#include "vis-trace-check.h"
 #include <glib.h>
 #include "xmms.h"
 
@@ -8,6 +9,8 @@ void get_skin_viscolor(guchar vis_color[24][3])
 {
 	memset(vis_color, 0, 24 * 3);
 }
+
+static gchar *path;
 
 static void init_cfg(void)
 {
@@ -42,6 +45,7 @@ static void test_vis_marks_redraw(void)
 	redraw = FALSE;
 	draw_widget_list(wlist, &redraw, FALSE);
 	g_assert_true(redraw);
+	vis_trace_check(path, "vis.draw", "detail");
 
 	g_usleep(20000);
 	vis->vs_widget.redraw = FALSE;
@@ -73,6 +77,7 @@ static void test_svis_marks_redraw(void)
 	redraw = FALSE;
 	draw_widget_list(wlist, &redraw, FALSE);
 	g_assert_true(redraw);
+	vis_trace_check(path, "vis.draw", "detail");
 
 	g_list_free(wlist);
 	cairo_surface_destroy(parent);
@@ -81,9 +86,16 @@ static void test_svis_marks_redraw(void)
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
+	g_autofree gchar *dir = g_dir_make_tmp("vis-trace-XXXXXX", NULL);
+	g_assert_nonnull(dir);
+	path = vis_trace_setup(dir, TRUE);
 	g_test_add_func("/vis/main-analyzer-marks-redraw",
 			test_vis_marks_redraw);
 	g_test_add_func("/vis/shaded-analyzer-marks-redraw",
 			test_svis_marks_redraw);
-	return g_test_run();
+	int result = g_test_run();
+	g_unlink(path);
+	g_free(path);
+	g_rmdir(dir);
+	return result;
 }

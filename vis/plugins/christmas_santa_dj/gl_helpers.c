@@ -6,6 +6,7 @@
  *  (at your option) any later version.
  */
 #include "gl_helpers.h"
+#include "libxmms/trace.h"
 
 #include <math.h>
 #include <pango/pangocairo.h>
@@ -36,8 +37,10 @@ static void upload_ticker(ChristmasTicker *ticker)
 		pango_cairo_show_layout(cr, layout);
 	}
 	cairo_surface_flush(surface);
+	gint64 started = xmms_trace_enabled() ? g_get_monotonic_time() : 0;
 	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA, 2048, 128, 0, GL_RGBA,
 		     GL_UNSIGNED_BYTE, cairo_image_surface_get_data(surface));
+	xmms_trace_stage_waited("vis.gl.ticker-upload", started);
 	g_object_unref(layout);
 	pango_font_description_free(font);
 	cairo_destroy(cr);

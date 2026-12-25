@@ -5,6 +5,7 @@
  *  the Free Software Foundation; either version 2 of the License, or
  *  (at your option) any later version.
  */
+#include "vis-trace-check.h"
 #include <X11/Xlib.h>
 #include <glib.h>
 #include <glib/gstdio.h>
@@ -115,6 +116,7 @@ static void run_host_case(Display *display, const gchar *display_name,
 	GPid host = 0;
 	Window window;
 
+	g_autofree gchar *path = vis_trace_setup(runtime_directory, resize);
 	test_vis_server_start(&server, session);
 	test_vis_server_set_valid(&server, TRUE);
 	test_spawn_on_display(display_name, arguments, "GDK_BACKEND", "x11",
@@ -143,6 +145,10 @@ static void run_host_case(Display *display, const gchar *display_name,
 	test_vis_server_stop(&server);
 	g_assert_true(test_wait_child_exits(host));
 	g_spawn_close_pid(host);
+	if (resize)
+		vis_trace_check(path, "placeholder", "vis.client.first-frame");
+	else
+		g_assert_cmpint(g_access(path, F_OK), ==, -1);
 	g_assert_cmpuint(test_find_mapped_window(display,
 						 DefaultRootWindow(display),
 						 "Santa DJ Visualization"),

@@ -31,10 +31,10 @@ static void trace_init(void)
 
 	if (!truthy(value))
 	{
-		trace_state = 0;
+		g_atomic_int_set(&trace_state, 0);
 		return;
 	}
-	trace_state = 1;
+
 	inherited = g_getenv("XMMS_TRACE_CORRELATION");
 	trace_correlation = inherited && *inherited ?
 		g_strdup(inherited) : xmms_trace_new_correlation();
@@ -43,6 +43,7 @@ static void trace_init(void)
 		g_strdup(path) :
 		g_strdup_printf("%s%cxmms-trace-%d.jsonl",
 				g_get_tmp_dir(), G_DIR_SEPARATOR, getpid());
+	g_atomic_int_set(&trace_state, 1);
 }
 
 gboolean xmms_trace_enabled(void)
@@ -74,8 +75,10 @@ void xmms_trace_set_correlation(gchar *correlation)
 		g_free(correlation);
 		return;
 	}
+	g_mutex_lock(&trace_lock);
 	g_free(trace_correlation);
 	trace_correlation = correlation;
+	g_mutex_unlock(&trace_lock);
 }
 
 const gchar *xmms_trace_file(void)
@@ -139,6 +142,7 @@ void xmms_trace_stage(const gchar *stage, const gchar *detail)
 			       g_get_real_time() / G_USEC_PER_SEC,
 			       getpid(),
 			       program_invocation_short_name);
+	g_mutex_lock(&trace_lock);
 	append_escaped(line, trace_correlation ? trace_correlation : "");
 	g_string_append(line, "\",\"stage\":\"");
 	append_escaped(line, stage);
@@ -151,7 +155,6 @@ void xmms_trace_stage(const gchar *stage, const gchar *detail)
 	}
 	g_string_append(line, "}\n");
 
-	g_mutex_lock(&trace_lock);
 	trace_open_locked();
 	if (trace_file)
 	{
