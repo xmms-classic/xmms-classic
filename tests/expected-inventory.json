@@ -1107,7 +1107,8 @@
       "required_cases": [
         "/ffaudio/configure/defaults",
         "/ffaudio/configure/edit-save-preserve-legacy",
-        "/ffaudio/configure/cancel-no-save"
+        "/ffaudio/configure/cancel-no-save",
+        "/ffaudio/configure/proxy-port-validation"
       ]
     },
     "test-ffaudio-ownership": {
