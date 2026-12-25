@@ -1,8 +1,9 @@
 {
   global:
     get_gplugin_info;
-    cvr_plugin_apply_layout;
     cvr_plugin_get_window;
+    cvr_plugin_apply_window_size;
+    cvr_plugin_apply_window_geometry;
   local:
     *;
 };

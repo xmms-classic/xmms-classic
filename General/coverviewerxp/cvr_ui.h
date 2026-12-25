@@ -72,11 +72,7 @@ typedef struct
 	gint resize_start_h;
 	gdouble resize_start_x;
 	gdouble resize_start_y;
-	guint resize_source_id;
 	guint settle_source_id;
-	gdouble resize_pending_x;
-	gdouble resize_pending_y;
-	gboolean resize_pending_valid;
 	GdkPixbuf *prereduced_cover;
 	GdkPixbuf *prereduced_origin;
 	gint last_alloc_w;
@@ -102,8 +98,7 @@ CvrState *cvr_state_new(void);
 void cvr_state_free(CvrState *st);
 void cvr_window_create(CvrState *st);
 void cvr_request_disable(void);
-GtkWidget *cvr_plugin_get_window(void);
-void cvr_plugin_apply_layout(gint x, gint y, gint skin_w, gint skin_h);
+
 void cvr_window_destroy(CvrState *st);
 void cvr_window_update_track(CvrState *st, const gchar *file,
 			     const gchar *title);
@@ -126,6 +121,9 @@ void cvr_window_apply_skin_size(CvrState *st, gint skin_w, gint skin_h);
 void cvr_window_apply_min_size(CvrState *st);
 void cvr_window_apply_default_size(CvrState *st);
 void cvr_window_capture_default_size(CvrState *st);
+GtkWidget *cvr_plugin_get_window(void);
+void cvr_plugin_apply_window_size(gint skin_w, gint skin_h);
+void cvr_plugin_apply_window_geometry(gint x, gint y, gint skin_w, gint skin_h);
 void cvr_transport_prev(CvrState *st);
 void cvr_transport_next(CvrState *st);
 void cvr_transport_play(CvrState *st);

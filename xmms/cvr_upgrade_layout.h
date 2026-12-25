@@ -16,18 +16,9 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
 
-#ifndef XMMS_CVR_DEFAULT_LAYOUT_H
-#define XMMS_CVR_DEFAULT_LAYOUT_H
+#ifndef XMMS_CVR_UPGRADE_LAYOUT_H
+#define XMMS_CVR_UPGRADE_LAYOUT_H
 
-#include <gtk/gtk.h>
-
-void cvr_default_layout_first_run(gint scale);
-void cvr_default_layout_schedule_startup(void);
-
-GdkRectangle cvr_layout_primary_workarea(void);
-GdkRectangle cvr_layout_window_workarea(GtkWidget *window);
-gboolean cvr_layout_window_rect(GtkWidget *window, GdkRectangle *rect);
-GtkWidget *cvr_layout_cvr_window(void);
-gboolean cvr_layout_place_cvr(gint x, gint y, gint skin_w, gint skin_h);
+void cvr_upgrade_schedule_placement(void);
 
 #endif

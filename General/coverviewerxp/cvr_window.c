@@ -124,8 +124,13 @@ static void handle_hit(CvrState *st, CvrHit hit)
 static void area_resize_cb(GtkDrawingArea *area, gint width, gint height,
 			   gpointer data)
 {
+	CvrState *st = data;
+
 	(void) area;
-	cvr_resize_area_resized(data, width, height);
+	if (!st || st->last_skin_id != (skin ? skin_get_id() : 0) ||
+	    st->last_skin_scale != cvr_window_skin_scale(st))
+		return;
+	cvr_resize_area_resized(st, width, height);
 }
 
 static void press_cb(GtkWidget *widget, WidgetEvent *event, gpointer data)
@@ -222,6 +227,30 @@ static void motion_cb(GtkWidget *widget, WidgetEvent *event, gpointer data)
 		dock_move_motion(st->window, event);
 }
 
+static void area_leave_cb(GtkEventControllerMotion *controller, gpointer data)
+{
+	(void) controller;
+	cvr_resize_abort(data);
+}
+
+static void click_cancel_cb(GtkGesture *gesture, GdkEventSequence *sequence,
+			    gpointer data)
+{
+	(void) gesture;
+	(void) sequence;
+	cvr_resize_abort(data);
+}
+
+static void click_unpaired_release_cb(GtkGestureClick *gesture, guint button,
+				      GdkEventSequence *sequence,
+				      gpointer data)
+{
+	(void) gesture;
+	(void) sequence;
+	if (button == 1)
+		cvr_resize_abort(data);
+}
+
 static gboolean scroll_cb(GtkWidget *widget, WidgetEvent *event, gpointer data)
 {
 	CvrState *st = data;
@@ -309,6 +338,9 @@ static gboolean close_cb(GtkWindow *window, gpointer data)
 
 void cvr_window_create(CvrState *st)
 {
+	GtkEventController *motion_controller;
+	GtkGesture *click_guard;
+
 	if (st->window)
 	{
 		gtk_window_present(GTK_WINDOW(st->window));
@@ -333,6 +365,18 @@ void cvr_window_create(CvrState *st)
 			 G_CALLBACK(area_resize_cb), st);
 	widget_connect_click(st->area, press_cb, release_cb, st);
 	widget_connect_motion(st->area, motion_cb, st);
+	motion_controller = gtk_event_controller_motion_new();
+	g_signal_connect(motion_controller, "leave",
+			 G_CALLBACK(area_leave_cb), st);
+	gtk_widget_add_controller(st->area, motion_controller);
+
+	click_guard = gtk_gesture_click_new();
+	gtk_gesture_single_set_button(GTK_GESTURE_SINGLE(click_guard), 0);
+	g_signal_connect(click_guard, "cancel",
+			 G_CALLBACK(click_cancel_cb), st);
+	g_signal_connect(click_guard, "unpaired-release",
+			 G_CALLBACK(click_unpaired_release_cb), st);
+	gtk_widget_add_controller(st->area, GTK_EVENT_CONTROLLER(click_guard));
 	widget_connect_scroll(st->area, scroll_cb, st);
 	widget_connect_key(st->area, key_cb, st);
 	if (st->cfg.fullscreen)

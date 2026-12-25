@@ -76,4 +76,47 @@ gboolean cvr_default_marker_applied(void);
 gboolean cvr_default_take_save_pending(void);
 gboolean cvr_default_auto_enabled(void);
 
+typedef struct
+{
+	gint x;
+	gint y;
+	gint width;
+	gint height;
+} CvrUpgradeRect;
+
+#define CVR_UPGRADE_SKIN_WIDTH 275
+#define CVR_UPGRADE_SKIN_HEIGHT 232
+
+typedef struct
+{
+	CvrUpgradeRect workarea;
+	CvrUpgradeRect main_rect;
+	CvrUpgradeRect equalizer_rect;
+	CvrUpgradeRect playlist_rect;
+	gboolean main_visible;
+	gboolean equalizer_visible;
+	gboolean playlist_visible;
+	gint cvr_width;
+	gint cvr_height;
+	gboolean fullscreen;
+} CvrUpgradeGeometryInput;
+
+typedef struct
+{
+	gboolean place;
+	gboolean clean;
+	gint candidate;
+	CvrUpgradeRect rect;
+} CvrUpgradePlacement;
+
+CvrUpgradePlacement cvr_upgrade_choose_placement(
+	const CvrUpgradeGeometryInput *input);
+CvrUpgradeRect cvr_upgrade_monitor_workarea(const CvrUpgradeRect *monitors,
+					    gint n_monitors,
+					    const CvrUpgradeRect *main_rect,
+					    const CvrUpgradeRect *net_workarea,
+					    gboolean has_net_workarea);
+gboolean cvr_upgrade_rescale_position(gint *x, gint *y, gdouble ratio);
+gboolean cvr_upgrade_rescale_config_position(gdouble ratio);
+
 #endif

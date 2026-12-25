@@ -23,6 +23,7 @@
 #include "xmms/dock.h"
 #include "xmms/general.h"
 #include "xmms/plugin.h"
+#include "xmms/skin.h"
 
 extern void save_config(void);
 
@@ -48,35 +49,6 @@ static GeneralPlugin cvr = {
 GeneralPlugin *get_gplugin_info(void)
 {
 	return &cvr;
-}
-
-GtkWidget *cvr_plugin_get_window(void)
-{
-	return state ? state->window : NULL;
-}
-
-void cvr_plugin_apply_layout(gint x, gint y, gint skin_w, gint skin_h)
-{
-	CvrState *st = state;
-
-	if (!st)
-		return;
-	st->cfg.window_x = x;
-	st->cfg.window_y = y;
-	if (skin_w > 0 && skin_h > 0)
-	{
-		st->last_skin_scale = cvr_window_skin_scale(st);
-		st->last_skin_id = skin ? skin_get_id() : 0;
-		cvr_window_apply_min_size(st);
-		cvr_window_apply_skin_size(st, skin_w, skin_h);
-	}
-	if (st->window)
-		dock_set_uposition(st->window, x, y);
-	if (gdk_display_get_default())
-		gdk_display_sync(gdk_display_get_default());
-	st->cfg.window_x = x;
-	st->cfg.window_y = y;
-	cvr_config_save(&st->cfg);
 }
 
 static void cvr_init(void)
@@ -105,6 +77,31 @@ static gboolean disable_cb(gpointer data)
 		save_config();
 	}
 	return G_SOURCE_REMOVE;
+}
+
+GtkWidget *cvr_plugin_get_window(void)
+{
+	return state ? state->window : NULL;
+}
+
+void cvr_plugin_apply_window_size(gint skin_w, gint skin_h)
+{
+	if (!state)
+		return;
+	cvr_window_apply_skin_size(state, skin_w, skin_h);
+	state->last_skin_id = skin ? skin_get_id() : 0;
+	state->last_skin_scale = cvr_window_skin_scale(state);
+}
+
+void cvr_plugin_apply_window_geometry(gint x, gint y, gint skin_w, gint skin_h)
+{
+	if (!state || !state->window)
+		return;
+	cvr_plugin_apply_window_size(skin_w, skin_h);
+	dock_set_uposition(state->window, x, y);
+	state->cfg.window_x = x;
+	state->cfg.window_y = y;
+	cvr_config_save(&state->cfg);
 }
 
 void cvr_request_disable(void)
