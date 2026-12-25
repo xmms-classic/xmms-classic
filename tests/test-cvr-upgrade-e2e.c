@@ -228,11 +228,45 @@ static void run_candidate_two_case(void)
 	run_upgrade_placement_case(&layout, 2);
 }
 
+static gboolean cover_raises_player(Display *d, const WinRect *rect)
+{
+	Window root = DefaultRootWindow(d);
+	Window player = test_find_mapped_window(d, root, "XMMS");
+	Window cover = test_find_mapped_window(d, root, "CoverViewerXP");
+	Window parent = None, other, top = None, focus;
+	int x, y, revert;
+	guint i;
+
+	for (i = 0; i < 100 && parent != player; i++)
+	{
+		g_usleep(10000);
+		XGetTransientForHint(d, cover, &parent);
+	}
+	if (parent != player)
+		return FALSE;
+
+	other = XCreateSimpleWindow(d, root, rect->x, rect->y, rect->w, rect->h,
+				    0, 0, 0);
+	XMapRaised(d, other);
+	XSetInputFocus(d, other, RevertToParent, CurrentTime);
+	XSetInputFocus(d, cover, RevertToParent, CurrentTime);
+	for (i = 0; i < 100 && top != player; i++)
+	{
+		g_usleep(10000);
+		XTranslateCoordinates(d, root, root, rect->x + rect->w / 2,
+				      rect->y + rect->h / 2, &x, &y, &top);
+	}
+	XGetInputFocus(d, &focus, &revert);
+	XDestroyWindow(d, other);
+	return top == player && focus == cover;
+}
+
 static void test_already_enabled_keeps_saved_geometry(void)
 {
 	gchar *root = g_dir_make_tmp("xmms-cvr-up-already-XXXXXX", NULL);
 	gchar *user_dir = g_build_filename(root, "profile", NULL);
 	Display *display = open_test_display();
+	gboolean raised;
 	WinSet got;
 	ConfigFile *file;
 	gint vw = 0, vh = 0, vx = 0, vy = 0;
@@ -257,7 +291,9 @@ static void test_already_enabled_keeps_saved_geometry(void)
 	g_assert_cmpint(got.cvr_r.y, ==, 260);
 	g_assert_cmpint(got.cvr_r.w, ==, 300);
 	g_assert_cmpint(got.cvr_r.h, ==, 280);
+	raised = cover_raises_player(display, &got.main_r);
 	quit_cleanly(child);
+	g_assert_true(raised);
 
 	file = open_config(user_dir);
 	g_assert_true(xmms_cfg_read_boolean(file, CVR_DEFAULT_SECTION,
