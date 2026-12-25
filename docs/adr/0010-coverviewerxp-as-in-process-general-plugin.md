@@ -1,6 +1,6 @@
 # ADR 0010: CoverViewerXP is an in-process General plugin
 
-Status: accepted; amended 2026-12-18 for opt-in LRCLIB retrieval and Lyricsfile YAML storage; amended 2026-12-25 for default enablement and the default window layout
+Status: accepted; amended 2026-12-18 for opt-in LRCLIB retrieval and Lyricsfile YAML storage; amended 2026-12-25 for default enablement and the default window layout; amended 2026-12-25 for the context menu, always-skinned chrome, close lifecycle, and session-only fullscreen
 Date: 2026-12-18
 Decides: the legacy XMMS CoverViewerXP plugin is integrated as an in-process
 GTK 4 General plugin with a classic skinned cover and lyrics window, local
@@ -244,3 +244,106 @@ loads and shows its window.
   `coverviewerxp_default_applied=TRUE` so one-time migration skips them.
   `docs/manual.md`, `CHANGELOG.md`, `GLOSSARY.md`, and packaging/smoke gates
   are updated alongside the code.
+
+## Amendment 2026-12-25: context menu, always-skinned chrome, close lifecycle, session-only fullscreen, and dead code
+
+This amendment records the reversal of two bullets in the previous 2026-12-25
+amendment and the simplification of CoverViewerXP's window behavior
+(`xmms-classic-dny`). The superseded bullets are the "Unchanged behavior and
+trade-offs" claim that Escape and "Hide CoverViewerXP" hide the window only
+until the next launch, and the upgrade-placement rule that skips placement
+when `fullscreen=TRUE` is saved. Neither holds anymore. There is no
+session-only hide, and fullscreen is no longer read from config, so it can
+never gate placement.
+
+### Context menu
+
+- The right-click menu is a standard `GtkPopoverMenu` backed by a `GMenu`
+  model and a stateful `GSimpleActionGroup` (`cvr_menu_model.c`,
+  `cvr_menu.c`), anchored at the pointer position. It has exactly four
+  items, grouped with separators: **Manage covers…** (`cvr_manager_show`),
+  **Edit lyrics…** (`cvr_editor_show`), **Fullscreen** (checkable, with a
+  real checkmark), and **Settings…** (`cvr_dialogs_settings`). The lyrics
+  group reserves room for the future opt-in "Fetch lyrics from LRCLIB..."
+  action from `xmms-classic-a4q`.
+- Transport controls (Play/Pause, Stop, Previous, Next), Minimize/Show XMMS,
+  the persistent display toggles, and "Hide CoverViewerXP" are removed from
+  the menu. Playback transport stays on the main player, the bottom bar,
+  media keys, and `Space`; display toggles belong in the Settings dialog.
+  The old flat-button menu builder and `MenuActionKind` dispatch are
+  deleted, along with the unused `cvr_transport_show_xmms`.
+
+### Always-skinned chrome
+
+- CoverViewerXP is unconditionally drawn with the active XMMS skin, like
+  the main, equalizer, and playlist windows. `CvrConfig.skinned`, its
+  default, config read/write, and the Settings checkbox are removed;
+  existing `skinned=` lines in user configs are ignored with no migration.
+- All unskinned rendering branches go away: the non-scaled `cvr_draw_paint`
+  production path (production always paints scaled; the non-scaled painter
+  is test-only), the text-glyph `paint_buttons` path, the unskinned button
+  layout and hit rects (including the stale hit loop that matched invisible
+  button rects over the cover index strip), and the non-skinned theme,
+  scale, resize, title, dirty-rect, and thumbnail paths. Helper signatures
+  drop their constant-skinned parameters.
+- `cvr_frame_paint` and `paint_tile` live only in
+  `tests/cvr_chrome_fixture.h`, their sole caller, so production frame
+  drawing no longer carries the test oracle.
+
+### Close lifecycle
+
+- Closing the window (close-request path) and pressing `Escape` outside
+  fullscreen both run the same `cvr_request_disable()` as unticking the
+  plugin in Preferences → General Plugins. The choice is remembered in
+  `config`; after the one-time default-enablement marker is recorded, a
+  later disable stays honored. `Escape` in fullscreen exits fullscreen
+  first; a second press disables.
+- The hide-until-restart path (`gtk_widget_set_visible(window, FALSE)` with
+  no way back) is gone, and so is the "Hide CoverViewerXP" menu entry. The
+  only ways to remove the window are the reversible disable paths above.
+
+### Fullscreen is session-only
+
+- Fullscreen is a memory-only window mode. The `[coverviewerxp] fullscreen`
+  config key is no longer read or written, its Settings checkbox and the
+  restore-on-create branch are removed, and the core
+  `read_saved_fullscreen` helper and the `fullscreen=TRUE` upgrade-placement
+  skip (`xmms/cvr_upgrade_layout.c`, `xmms/cvr_default.c`) are deleted with
+  their tests. A leftover `fullscreen=` key in an existing config is
+  ignored harmlessly.
+- Toggle fullscreen with `f`, double-click on the title band, or the menu's
+  checkable Fullscreen item; `Escape` or `f` exits. Because the mode is
+  never saved, the next launch always opens the window at its saved
+  position and size, so fullscreen no longer affects upgrade placement.
+
+### Settings dialog and slideshow default
+
+- The Settings dialog applies every change immediately: checkboxes and the
+  slideshow interval spin button apply and save at once, folder Browse
+  applies on selection, and text entries apply on Enter or focus-out. A
+  single Close button replaces Apply/Close; closing never discards applied
+  changes and no unapplied state exists. The dialog is reachable from the
+  context menu's Settings… item in addition to Preferences → General
+  Plugins → Configure. Labels follow the glossary: "Show cover index strip"
+  and "Hide when no cover is available".
+- `slideshow` defaults to `FALSE` in `cvr_config.c`. The opt-in checkbox,
+  timer, and interval remain. With the default config, clicking the cover
+  advances to the next image by hand.
+- The bottom control bar and its "Show transport buttons" setting are
+  unchanged.
+
+### Dead code removal
+
+- Write-only `CvrState.position_ms` and `CvrState.editor_buffer` are
+  removed; `CvrState.playing` and its no-visual-change redraw trigger are
+  removed.
+- The unreachable already-created branch in `cvr_window_create` is removed.
+- The extra `cvr_paint_backing` wrapper layer is collapsed.
+- Unused `xmms/skinnedwin.h` and `xmms/vis.h` includes are removed from the
+  plugin; the two headers now live in `xmms/main.h`, whose types
+  (`SkinnedWindow`, `VisType`) they serve.
+- Kept on purpose: `CvrTrackInfo.year`, `album_artist`, `disc`, and
+  `composer` (ADR 0014 and `xmms-classic-9bg.7`), `CvrLrc.tags` (ADR 0010
+  D2 and `xmms-classic-a4q`), the native ID3/FLAC/Ogg parsers and provider
+  precedence, and the core default-enablement and upgrade-placement
+  migrations (minus the fullscreen skip).

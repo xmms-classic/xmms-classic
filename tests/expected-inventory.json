@@ -438,7 +438,6 @@
         "/cvr-upgrade/below-main-eq-when-playlist-hidden",
         "/cvr-upgrade/below-playlist-when-right-blocked",
         "/cvr-upgrade/fallback-largest-area-clamped",
-        "/cvr-upgrade/fullscreen-skips-placement",
         "/cvr-upgrade/hidden-main-avoids-visible-windows",
         "/cvr-upgrade/left-of-main-when-right-and-below-blocked",
         "/cvr-upgrade/monitor-workarea-from-main-monitor",
@@ -471,11 +470,11 @@
       "required_cases": [
         "/cvr-upgrade-e2e/already-enabled-keeps-geometry",
         "/cvr-upgrade-e2e/eq-beside-main-right-of-eq",
-        "/cvr-upgrade-e2e/fullscreen-skips-placement",
         "/cvr-upgrade-e2e/hidden-main-places-and-sizes-cvr",
         "/cvr-upgrade-e2e/interrupted-titlebar-move",
         "/cvr-upgrade-e2e/placement-supersedes-rescaled-coords",
         "/cvr-upgrade-e2e/right-blocked-below-playlist",
+        "/cvr-upgrade-e2e/seeded-fullscreen-flag-ignored",
         "/cvr-upgrade-e2e/scale-change-rescales-position"
       ]
     },
@@ -603,12 +602,15 @@
         "/coverviewerxp/dirty-lyric-geometry",
         "/coverviewerxp/dirty-lyric-tick-area",
         "/coverviewerxp/dirty-redraw-area-scaled-partial",
-        "/coverviewerxp/dirty-redraw-area-unskinned-partial",
         "/coverviewerxp/dirty-structural-full-redraw",
         "/coverviewerxp/dirty-title-geometry",
         "/coverviewerxp/dirty-title-tick-area",
         "/coverviewerxp/lrc-hybrid",
+        "/coverviewerxp/menu/action-wiring",
+        "/coverviewerxp/menu/fullscreen-checkmark",
+        "/coverviewerxp/menu/items",
         "/coverviewerxp/lyrics-icon-cache-scale",
+        "/coverviewerxp/index-hit-without-buttons",
         "/coverviewerxp/metadata",
         "/coverviewerxp/paths",
         "/coverviewerxp/provider-unavailable",
@@ -624,7 +626,6 @@
         "/coverviewerxp/resize-release-save-once",
         "/coverviewerxp/resize-release-stale-alloc-target",
         "/coverviewerxp/resize-skinned-step-zero-drift",
-        "/coverviewerxp/resize-unskinned-continuous-zero-drift",
         "/coverviewerxp/thumbnail-cache-invalidate-config",
         "/coverviewerxp/thumbnail-cache-invalidate-manager",
         "/coverviewerxp/thumbnail-cache-invalidate-track",
@@ -632,6 +633,31 @@
         "/coverviewerxp/thumbnail-cache-selection",
         "/coverviewerxp/thumbnail-cache-steady-draw",
         "/coverviewerxp/utf16-tags"
+      ]
+    },
+    "test-cvr-close-lifecycle": {
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/coverviewerxp/auto-hide-reload-unchanged",
+        "/coverviewerxp/close-request-disables",
+        "/coverviewerxp/fullscreen-escape-exits-first",
+        "/coverviewerxp/windowed-escape-disables"
+      ]
+    },
+    "test-cvr-settings-dialog": {
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/coverviewerxp-settings/checkbox-applies-immediately",
+        "/coverviewerxp-settings/close-keeps-applied-changes",
+        "/coverviewerxp-settings/entry-activate-and-focus-out",
+        "/coverviewerxp-settings/interval-applies-immediately",
+        "/coverviewerxp-settings/labels-and-close-only"
       ]
     },
     "test-coverviewerxp-resize": {

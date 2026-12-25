@@ -101,7 +101,7 @@ gboolean cvr_lyric_row_rect(const CvrLayout *l, gint line_count,
 }
 
 gboolean cvr_lyric_change_dirty_rect(const CvrState *st, const CvrLayout *l,
-				     gint width, gboolean skinned,
+				     gint width,
 				     gint old_active, gint old_scroll,
 				     gint line_h, GdkRectangle *out)
 {
@@ -116,7 +116,7 @@ gboolean cvr_lyric_change_dirty_rect(const CvrState *st, const CvrLayout *l,
 		GdkRectangle pane = { l->lyrics_x, l->body_y, l->lyrics_w, l->body_h };
 
 		*out = pane;
-		if (cvr_thumb_visible(l, skinned))
+		if (cvr_thumb_visible(l))
 		{
 			GdkRectangle track = { width - 15, l->body_y, CVR_THUMB_W, l->body_h };
 
@@ -138,14 +138,12 @@ gboolean cvr_lyric_change_dirty_rect(const CvrState *st, const CvrLayout *l,
 }
 
 gboolean cvr_chrome_clip_intersects(cairo_t *cr, const CvrLayout *l,
-				    gint width, gint height, gboolean skinned)
+				    gint width, gint height)
 {
 	gint top_h, border_h;
 
 	if (!cr || !l)
 		return FALSE;
-	if (!skinned)
-		return TRUE;
 	top_h = MAX(20, l->frame_top);
 	border_h = MAX(0, height - top_h - 38);
 	return cvr_clip_intersects(cr, 0, 0, width, top_h) ||
@@ -209,13 +207,11 @@ void cvr_queue_lyric_redraw(CvrState *st, gint old_active, gint old_scroll)
 	CvrLayout l;
 	GdkRectangle r;
 	gint sw;
-	gboolean skinned;
 
 	if (!st || !st->area)
 		return;
 	layout_for_area(st, &l, &sw);
-	skinned = st->cfg.skinned && skin != NULL;
-	if (cvr_lyric_change_dirty_rect(st, &l, sw, skinned, old_active, old_scroll,
+	if (cvr_lyric_change_dirty_rect(st, &l, sw, old_active, old_scroll,
 					cvr_lyric_line_height(st->cfg.font), &r))
 		queue_skin_rect(st, &r);
 }
@@ -225,7 +221,6 @@ gboolean cvr_window_tick(gpointer data)
 	CvrState *st = data;
 	gboolean redraw = FALSE, title_dirty = FALSE, lyric_dirty = FALSE;
 	gint active = -1, old_active = -1, old_scroll = 0;
-	gboolean playing = FALSE;
 	gint64 position = 0;
 
 	if (st->closing)
@@ -279,14 +274,8 @@ gboolean cvr_window_tick(gpointer data)
 			cvr_window_update_track(st, NULL, NULL);
 			redraw = TRUE;
 		}
-		playing = xmms_remote_is_playing(st->session);
 		position = xmms_remote_get_output_time(st->session);
-		if (playing != st->playing)
-		{
-			st->playing = playing;
-			redraw = TRUE;
-		}
-		if (st->cfg.skinned && skin && st->cfg.show_buttons)
+		if (st->cfg.show_buttons)
 		{
 			gboolean shuffled = xmms_remote_is_shuffle(st->session);
 			gboolean repeated = xmms_remote_is_repeat(st->session);
@@ -302,7 +291,6 @@ gboolean cvr_window_tick(gpointer data)
 				redraw = TRUE;
 			}
 		}
-		st->position_ms = position;
 		active = cvr_lrc_active_line(st->lrc, position);
 		if (active != st->active_line)
 		{

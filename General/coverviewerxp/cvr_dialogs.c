@@ -32,12 +32,10 @@ typedef struct
 	GtkWidget *interval;
 	GtkWidget *preserve_ratio;
 	GtkWidget *slideshow;
-	GtkWidget *skinned;
 	GtkWidget *show_buttons;
 	GtkWidget *show_index;
 	GtkWidget *show_title;
 	GtkWidget *auto_hide;
-	GtkWidget *fullscreen;
 	GtkWidget *lyrics_enabled;
 } SettingsUi;
 
@@ -50,6 +48,8 @@ static gchar *entry_text(GtkWidget *entry)
 {
 	return g_strdup(gtk_editable_get_text(GTK_EDITABLE(entry)));
 }
+
+static void apply_entry(GtkWidget *entry);
 
 static GtkWidget *add_row(GtkWidget *grid, gint row, const gchar *label,
 			  GtkWidget *widget)
@@ -84,8 +84,11 @@ static void folder_selected(GObject *source, GAsyncResult *result,
 	if (file)
 	{
 		gchar *path = g_file_get_path(file);
+
 		if (path)
 			set_entry(entry, path);
+		/* Browse applies on selection; cancel changes nothing. */
+		apply_entry(entry);
 		g_free(path);
 		g_object_unref(file);
 	}
@@ -112,43 +115,94 @@ static gchar *replace_owned(gchar *old, gchar *value)
 	return value;
 }
 
-static void apply_cb(GtkButton *button, gpointer data)
+static void apply_entry(GtkWidget *entry)
+{
+	SettingsUi *ui = g_object_get_data(G_OBJECT(entry),
+					   "cvr-settings-ui");
+	CvrConfig *cfg;
+	gchar *text;
+
+	if (!ui)
+		return;
+	cfg = &ui->st->cfg;
+	text = entry_text(entry);
+	if (entry == ui->cover_dir)
+		cfg->cover_directory = replace_owned(cfg->cover_directory,
+						     text);
+	else if (entry == ui->keywords)
+		cfg->cover_keywords = replace_owned(cfg->cover_keywords,
+						    text);
+	else if (entry == ui->empty_picture)
+		cfg->empty_picture = replace_owned(cfg->empty_picture, text);
+	else if (entry == ui->title_format)
+		cfg->title_format = replace_owned(cfg->title_format, text);
+	else if (entry == ui->font)
+		cfg->font = replace_owned(cfg->font, text);
+	else
+		g_free(text);
+	cvr_window_apply_config(ui->st);
+}
+
+static void entry_activated(GtkWidget *entry, gpointer data)
+{
+	(void) data;
+	apply_entry(entry);
+}
+
+static void entry_focus_left(GtkEventControllerFocus *controller,
+			     gpointer data)
+{
+	(void) data;
+	apply_entry(gtk_event_controller_get_widget(
+		GTK_EVENT_CONTROLLER(controller)));
+}
+
+static void connect_entry(GtkWidget *entry, SettingsUi *ui)
+{
+	GtkEventController *focus = gtk_event_controller_focus_new();
+
+	g_object_set_data(G_OBJECT(entry), "cvr-settings-ui", ui);
+	g_signal_connect(entry, "activate", G_CALLBACK(entry_activated),
+			 NULL);
+	g_signal_connect(focus, "leave", G_CALLBACK(entry_focus_left),
+			 NULL);
+	gtk_widget_add_controller(entry, focus);
+}
+
+static void check_toggled(GtkCheckButton *check, gpointer data)
 {
 	SettingsUi *ui = data;
-	CvrState *st = ui->st;
+	CvrConfig *cfg = &ui->st->cfg;
+	gboolean active = gtk_check_button_get_active(check);
+	gboolean handled = TRUE;
 
-	(void) button;
-	st->cfg.cover_directory = replace_owned(st->cfg.cover_directory,
-						entry_text(ui->cover_dir));
-	st->cfg.cover_keywords = replace_owned(st->cfg.cover_keywords,
-					       entry_text(ui->keywords));
-	st->cfg.empty_picture = replace_owned(st->cfg.empty_picture,
-					      entry_text(ui->empty_picture));
-	st->cfg.title_format = replace_owned(st->cfg.title_format,
-					     entry_text(ui->title_format));
-	st->cfg.font = replace_owned(st->cfg.font, entry_text(ui->font));
-	st->cfg.slideshow_interval_ms =
-		(gint) (gtk_spin_button_get_value(GTK_SPIN_BUTTON(ui->interval)) *
-			1000.0);
-	st->cfg.preserve_ratio = gtk_check_button_get_active(
-		GTK_CHECK_BUTTON(ui->preserve_ratio));
-	st->cfg.slideshow = gtk_check_button_get_active(
-		GTK_CHECK_BUTTON(ui->slideshow));
-	st->cfg.skinned = gtk_check_button_get_active(
-		GTK_CHECK_BUTTON(ui->skinned));
-	st->cfg.show_buttons = gtk_check_button_get_active(
-		GTK_CHECK_BUTTON(ui->show_buttons));
-	st->cfg.show_index = gtk_check_button_get_active(
-		GTK_CHECK_BUTTON(ui->show_index));
-	st->cfg.show_title = gtk_check_button_get_active(
-		GTK_CHECK_BUTTON(ui->show_title));
-	st->cfg.auto_hide = gtk_check_button_get_active(
-		GTK_CHECK_BUTTON(ui->auto_hide));
-	st->cfg.fullscreen = gtk_check_button_get_active(
-		GTK_CHECK_BUTTON(ui->fullscreen));
-	st->cfg.lyrics_enabled = gtk_check_button_get_active(
-		GTK_CHECK_BUTTON(ui->lyrics_enabled));
-	cvr_window_apply_config(st);
+	if (check == GTK_CHECK_BUTTON(ui->preserve_ratio))
+		cfg->preserve_ratio = active;
+	else if (check == GTK_CHECK_BUTTON(ui->slideshow))
+		cfg->slideshow = active;
+	else if (check == GTK_CHECK_BUTTON(ui->show_buttons))
+		cfg->show_buttons = active;
+	else if (check == GTK_CHECK_BUTTON(ui->show_index))
+		cfg->show_index = active;
+	else if (check == GTK_CHECK_BUTTON(ui->show_title))
+		cfg->show_title = active;
+	else if (check == GTK_CHECK_BUTTON(ui->auto_hide))
+		cfg->auto_hide = active;
+	else if (check == GTK_CHECK_BUTTON(ui->lyrics_enabled))
+		cfg->lyrics_enabled = active;
+	else
+		handled = FALSE;
+	if (handled)
+		cvr_window_apply_config(ui->st);
+}
+
+static void interval_changed(GtkSpinButton *spin, gpointer data)
+{
+	SettingsUi *ui = data;
+
+	ui->st->cfg.slideshow_interval_ms =
+		(gint) (gtk_spin_button_get_value(spin) * 1000.0);
+	cvr_window_apply_config(ui->st);
 }
 
 static void close_cb(GtkButton *button, gpointer data)
@@ -178,7 +232,6 @@ void cvr_dialogs_settings(CvrState *st)
 	GtkWidget *checks;
 	GtkWidget *bbox;
 	GtkWidget *browse;
-	GtkWidget *apply;
 	GtkWidget *close;
 	SettingsUi *ui;
 
@@ -218,16 +271,13 @@ void cvr_dialogs_settings(CvrState *st)
 	ui->preserve_ratio = add_check(checks, "Preserve image ratio",
 				       st->cfg.preserve_ratio);
 	ui->slideshow = add_check(checks, "Slideshow", st->cfg.slideshow);
-	ui->skinned = add_check(checks, "Use current XMMS skin",
-				st->cfg.skinned);
 	ui->show_buttons = add_check(checks, "Show transport buttons",
 				     st->cfg.show_buttons);
-	ui->show_index = add_check(checks, "Show picture index",
+	ui->show_index = add_check(checks, "Show cover index strip",
 				   st->cfg.show_index);
 	ui->show_title = add_check(checks, "Show title", st->cfg.show_title);
 	ui->auto_hide = add_check(checks, "Hide when no cover is available",
 				  st->cfg.auto_hide);
-	ui->fullscreen = add_check(checks, "Fullscreen", st->cfg.fullscreen);
 	ui->lyrics_enabled = add_check(checks, "Enable lyrics",
 				       st->cfg.lyrics_enabled);
 
@@ -242,6 +292,27 @@ void cvr_dialogs_settings(CvrState *st)
 	add_row(grid, 4, "Font", ui->font);
 	add_row(grid, 5, "Slideshow interval (seconds)", ui->interval);
 	gtk_box_append(GTK_BOX(vbox), grid);
+	connect_entry(ui->cover_dir, ui);
+	connect_entry(ui->keywords, ui);
+	connect_entry(ui->empty_picture, ui);
+	connect_entry(ui->title_format, ui);
+	connect_entry(ui->font, ui);
+	g_signal_connect(ui->preserve_ratio, "toggled",
+			 G_CALLBACK(check_toggled), ui);
+	g_signal_connect(ui->slideshow, "toggled", G_CALLBACK(check_toggled),
+			 ui);
+	g_signal_connect(ui->show_buttons, "toggled",
+			 G_CALLBACK(check_toggled), ui);
+	g_signal_connect(ui->show_index, "toggled", G_CALLBACK(check_toggled),
+			 ui);
+	g_signal_connect(ui->show_title, "toggled", G_CALLBACK(check_toggled),
+			 ui);
+	g_signal_connect(ui->auto_hide, "toggled", G_CALLBACK(check_toggled),
+			 ui);
+	g_signal_connect(ui->lyrics_enabled, "toggled",
+			 G_CALLBACK(check_toggled), ui);
+	g_signal_connect(ui->interval, "value-changed",
+			 G_CALLBACK(interval_changed), ui);
 	scrolled = gtk_scrolled_window_new();
 	gtk_scrolled_window_set_policy(GTK_SCROLLED_WINDOW(scrolled),
 				       GTK_POLICY_NEVER, GTK_POLICY_AUTOMATIC);
@@ -250,11 +321,8 @@ void cvr_dialogs_settings(CvrState *st)
 	gtk_box_append(GTK_BOX(vbox), scrolled);
 	bbox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
 	gtk_widget_set_halign(bbox, GTK_ALIGN_END);
-	apply = gtk_button_new_with_label("Apply");
 	close = gtk_button_new_with_label("Close");
-	g_signal_connect(apply, "clicked", G_CALLBACK(apply_cb), ui);
 	g_signal_connect(close, "clicked", G_CALLBACK(close_cb), window);
-	gtk_box_append(GTK_BOX(bbox), apply);
 	gtk_box_append(GTK_BOX(bbox), close);
 	gtk_box_append(GTK_BOX(vbox), bbox);
 	gtk_window_set_title(GTK_WINDOW(window), "CoverViewerXP Settings");

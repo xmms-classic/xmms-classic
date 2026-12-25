@@ -13,6 +13,7 @@
 #include "General/coverviewerxp/cvr_dirty.h"
 #include "General/coverviewerxp/cvr_draw.h"
 #include "General/coverviewerxp/cvr_thumb.h"
+#include "cvr_test_paint.h"
 #include "General/coverviewerxp/cvr_resize.h"
 #include "xmms/widget.h"
 #include "xmms/skinnedwin.h"
@@ -93,14 +94,6 @@ static void test_title_dirty_geometry(void)
 	st->cfg.show_title = FALSE;
 	cvr_layout_compute(st, W, H, &l);
 	g_assert_false(cvr_title_dirty_rect(&l, W, &r));
-	st->cfg.skinned = FALSE;
-	st->cfg.show_title = TRUE;
-	cvr_layout_compute(st, W, H, &l);
-	g_assert_true(cvr_title_dirty_rect(&l, W, &r));
-	g_assert_cmpint(r.x, ==, 0);
-	g_assert_cmpint(r.y, ==, 0);
-	g_assert_cmpint(r.width, ==, W);
-	g_assert_cmpint(r.height, ==, CVR_TITLE_H);
 
 	dirty_state_free(st);
 	dirty_fixture_free(f);
@@ -143,7 +136,7 @@ static void test_lyric_dirty_geometry(void)
 		g_assert_false(cvr_lyric_row_rect(&l, 40, 3, 40, line_h, &r1));
 		st->lyrics_scroll = 3;
 		st->active_line = 5;
-		g_assert_true(cvr_lyric_change_dirty_rect(st, &l, 400, TRUE, 4, 3, line_h, &change));
+		g_assert_true(cvr_lyric_change_dirty_rect(st, &l, 400, 4, 3, line_h, &change));
 		g_assert_true(cvr_lyric_row_rect(&l, 40, 3, 4, line_h, &r0));
 		g_assert_true(cvr_lyric_row_rect(&l, 40, 3, 5, line_h, &r1));
 		g_assert_cmpint(change.x, ==, l.lyrics_x + 2);
@@ -151,7 +144,7 @@ static void test_lyric_dirty_geometry(void)
 		g_assert_cmpint(change.y, <=, r0.y);
 		g_assert_cmpint(change.y + change.height, >=, r1.y + r1.height);
 		st->lyrics_scroll = 2;
-		g_assert_true(cvr_lyric_change_dirty_rect(st, &l, 400, TRUE, 5, 3, line_h, &change));
+		g_assert_true(cvr_lyric_change_dirty_rect(st, &l, 400, 5, 3, line_h, &change));
 		pane = (GdkRectangle){ l.lyrics_x, l.body_y, l.lyrics_w, l.body_h };
 		g_assert_cmpint(change.x, <=, pane.x);
 		g_assert_cmpint(change.y, <=, pane.y);
@@ -222,7 +215,6 @@ static void test_lyric_tick_queues_changed_rows(void)
 	st->lrc = timed_lrc_new(15);
 	st->active_line = 0;
 	st->lyrics_scroll = 0;
-	st->playing = FALSE;
 	cvr_test_remote_set_track(st->current_file, 1, 0);
 	cvr_test_remote_set_time(1000, FALSE);
 	cvr_test_remote_set_shuffle_repeat(st->shuffle, st->repeat);
@@ -243,7 +235,7 @@ static void test_lyric_tick_queues_changed_rows(void)
 	g_assert_cmpint(st->lyrics_scroll, ==, 0);
 	g_assert_false(st->redraw_full_pending);
 	g_assert_true(st->redraw_area_pending);
-	g_assert_true(cvr_lyric_change_dirty_rect(st, &l, W, TRUE, 0, 0, line_h, &sr));
+	g_assert_true(cvr_lyric_change_dirty_rect(st, &l, W, 0, 0, line_h, &sr));
 	cvr_dirty_rect_to_widget(&sr, cvr_window_lscale(st), &wr);
 	assert_rect_eq(&st->redraw_area, &wr);
 	assert_no_overlap(&st->redraw_area, &cover);
@@ -277,7 +269,7 @@ static void test_lyric_tick_queues_changed_rows(void)
 		cairo_t *cr = cairo_create(surf);
 		gpointer saved_thumbs, saved_chrome, saved_cover;
 
-		cvr_draw_paint(st, cr, W, H);
+		cvr_test_paint_unscaled(st, cr, W, H);
 		saved_thumbs = st->thumb_cache; saved_chrome = st->chrome_cache; saved_cover = st->scaled_cover;
 		cvr_window_tick(st);
 		g_assert_true(saved_thumbs == st->thumb_cache && saved_chrome == st->chrome_cache && saved_cover == st->scaled_cover);

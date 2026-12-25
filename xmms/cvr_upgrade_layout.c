@@ -36,7 +36,6 @@
 typedef struct
 {
 	CvrLayoutPlugin cvr;
-	gboolean saved_fullscreen;
 	gboolean size_requested;
 	gint attempts;
 	gint core_stable_reads;
@@ -59,22 +58,6 @@ static gboolean cvr_upgrade_stop(void)
 void cvr_upgrade_cancel_placement(void)
 {
 	g_clear_handle_id(&upgrade_source_id, g_source_remove);
-}
-
-static gboolean read_saved_fullscreen(void)
-{
-	gchar *filename = xmms_user_path("config");
-	ConfigFile *cfgfile = xmms_cfg_open_file(filename);
-	gboolean fullscreen = FALSE;
-
-	if (cfgfile)
-	{
-		xmms_cfg_read_boolean(cfgfile, CVR_DEFAULT_SECTION, "fullscreen",
-				      &fullscreen);
-		xmms_cfg_free(cfgfile);
-	}
-	g_free(filename);
-	return fullscreen;
 }
 
 static CvrUpgradeRect measure_widget(GtkWidget *w)
@@ -166,7 +149,7 @@ static gboolean upgrade_placement_tick(gpointer data)
 
 	task->attempts++;
 	if (xmms_quitting || task->attempts > UPGRADE_MAX_ATTEMPTS ||
-	    task->saved_fullscreen || !cvr_layout_plugin_active(task->cvr.plugin))
+	    !cvr_layout_plugin_active(task->cvr.plugin))
 		return cvr_upgrade_stop();
 
 	cvr_win = task->cvr.get_window();
@@ -232,7 +215,6 @@ static gboolean upgrade_placement_tick(gpointer data)
 	in.cvr_width = cvr_r.width > 0 ? cvr_r.width : CVR_UPGRADE_SKIN_WIDTH * scale;
 	in.cvr_height = cvr_r.height > 0 ? cvr_r.height :
 		CVR_UPGRADE_SKIN_HEIGHT * scale;
-	in.fullscreen = task->saved_fullscreen;
 
 	place = cvr_upgrade_choose_placement(&in);
 	if (place.place)
@@ -257,7 +239,6 @@ void cvr_upgrade_schedule_placement(void)
 	if (!cvr_layout_resolve_plugin(&upgrade_task.cvr) ||
 	    !cvr_layout_plugin_active(upgrade_task.cvr.plugin))
 		return;
-	upgrade_task.saved_fullscreen = read_saved_fullscreen();
 	upgrade_source_id = g_timeout_add(UPGRADE_TICK_MS, upgrade_placement_tick,
 					  &upgrade_task);
 }

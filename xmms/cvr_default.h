@@ -98,7 +98,6 @@ typedef struct
 	gboolean playlist_visible;
 	gint cvr_width;
 	gint cvr_height;
-	gboolean fullscreen;
 } CvrUpgradeGeometryInput;
 
 typedef struct

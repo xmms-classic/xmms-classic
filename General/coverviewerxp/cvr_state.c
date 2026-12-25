@@ -29,11 +29,9 @@
 #include <string.h>
 
 #include "libxmms/xmmsctrl.h"
-#include "xmms/widget.h"
-#include "xmms/skinnedwin.h"
 #include "xmms/skin.h"
+#include "xmms/widget.h"
 #include "xmms/util_scale.h"
-#include "xmms/vis.h"
 #include "xmms/main.h"
 
 CvrState *cvr_state_new(void)
@@ -145,14 +143,14 @@ void cvr_window_redraw_area(CvrState *st, gint x, gint y, gint w, gint h)
 
 gint cvr_window_skin_scale(CvrState *st)
 {
-	if (!st || !st->cfg.skinned)
+	if (!st)
 		return 1;
 	return MAX(cfg.doublesize + 1, 1);
 }
 
 gdouble cvr_window_lscale(CvrState *st)
 {
-	if (!st || !st->cfg.skinned)
+	if (!st)
 		return 1.0;
 	return util_to_logical_scale(cvr_window_skin_scale(st));
 }
@@ -160,7 +158,6 @@ gdouble cvr_window_lscale(CvrState *st)
 void cvr_window_apply_skin_size(CvrState *st, gint skin_w, gint skin_h)
 {
 	gint s = cvr_window_skin_scale(st);
-	gboolean skinned = st->cfg.skinned;
 
 	cvr_frame_clamp_size(&skin_w, &skin_h);
 	st->cfg.window_width = skin_w;
@@ -168,31 +165,21 @@ void cvr_window_apply_skin_size(CvrState *st, gint skin_w, gint skin_h)
 	cvr_window_apply_min_size(st);
 	if (!st->window)
 		return;
-	if (skinned)
-		util_set_default_window_size(GTK_WINDOW(st->window),
-					     skin_w * s, skin_h * s);
-	else
-		gtk_window_set_default_size(GTK_WINDOW(st->window), skin_w,
-					    skin_h);
+	util_set_default_window_size(GTK_WINDOW(st->window),
+				     skin_w * s, skin_h * s);
 	cvr_window_redraw(st);
 }
 
 void cvr_window_apply_min_size(CvrState *st)
 {
 	gint s;
-	gboolean skinned;
 
 	if (!st || !st->area)
 		return;
 	s = cvr_window_skin_scale(st);
-	skinned = st->cfg.skinned;
-	if (skinned)
-		gtk_widget_set_size_request(st->area,
-					    util_to_logical(CVR_MIN_WIDTH * s),
-					    util_to_logical(CVR_MIN_HEIGHT * s));
-	else
-		gtk_widget_set_size_request(st->area, CVR_MIN_WIDTH,
-					    CVR_MIN_HEIGHT);
+	gtk_widget_set_size_request(st->area,
+				    util_to_logical(CVR_MIN_WIDTH * s),
+				    util_to_logical(CVR_MIN_HEIGHT * s));
 }
 
 void cvr_window_apply_default_size(CvrState *st)
@@ -325,10 +312,6 @@ void cvr_window_apply_config(CvrState *st)
 	if (st->window)
 	{
 		cvr_window_apply_default_size(st);
-		if (st->cfg.fullscreen)
-			gtk_window_fullscreen(GTK_WINDOW(st->window));
-		else
-			gtk_window_unfullscreen(GTK_WINDOW(st->window));
 	}
 	cvr_window_refresh_covers(st);
 	cvr_window_reload_lyrics(st);
@@ -345,7 +328,6 @@ void cvr_window_toggle_fullscreen(CvrState *st)
 		else
 			gtk_window_unfullscreen(GTK_WINDOW(st->window));
 	}
-	cvr_window_save_config(st);
 	cvr_window_redraw(st);
 }
 
@@ -427,12 +409,6 @@ void cvr_transport_stop(CvrState *st)
 {
 	if (st->session >= 0)
 		xmms_remote_stop(st->session);
-}
-
-void cvr_transport_show_xmms(CvrState *st, gboolean show)
-{
-	if (st->session >= 0)
-		xmms_remote_main_win_toggle(st->session, show);
 }
 
 void cvr_transport_eject(CvrState *st)

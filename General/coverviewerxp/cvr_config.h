@@ -19,7 +19,6 @@ typedef struct
 	gint slideshow_interval_ms;
 	gboolean preserve_ratio;
 	gboolean slideshow;
-	gboolean skinned;
 	gboolean fullscreen;
 	gboolean auto_hide;
 	gboolean show_buttons;

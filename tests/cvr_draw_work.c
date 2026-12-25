@@ -5,6 +5,8 @@
 #include <gdk/gdk.h>
 #include <gdk-pixbuf/gdk-pixbuf.h>
 
+#include <gtk/gtk.h>
+
 #include "General/coverviewerxp/cvr_cache.h"
 #include "General/coverviewerxp/cvr_controls.h"
 #include "General/coverviewerxp/cvr_ui.h"
@@ -181,8 +183,44 @@ gboolean __wrap_gtk_widget_get_mapped(GtkWidget *widget)
 	return FALSE;
 }
 
+static GtkWidget *visible_widget;
+static gboolean visible_value;
+static guint visible_hides, visible_shows;
+
+GtkWidget *cvr_test_visible_widget(void)
+{
+	return visible_widget;
+}
+
+gboolean cvr_test_visible_value(void)
+{
+	return visible_value;
+}
+
+guint cvr_test_visible_hides(void)
+{
+	return visible_hides;
+}
+
+guint cvr_test_visible_shows(void)
+{
+	return visible_shows;
+}
+
+void cvr_test_visible_reset(void)
+{
+	visible_widget = NULL;
+	visible_value = TRUE;
+	visible_hides = 0;
+	visible_shows = 0;
+}
+
 void __wrap_gtk_widget_set_visible(GtkWidget *widget, gboolean visible)
 {
-	(void) widget;
-	(void) visible;
+	visible_widget = widget;
+	visible_value = visible;
+	if (visible)
+		visible_shows++;
+	else
+		visible_hides++;
 }

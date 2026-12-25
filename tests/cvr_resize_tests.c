@@ -69,7 +69,7 @@ static GdkPixbuf *cover_new(gint width, gint height)
 	return pix;
 }
 
-static CvrState *resize_state_new(gboolean skinned, gint cover_w, gint cover_h)
+static CvrState *resize_state_new(gboolean stepped, gint cover_w, gint cover_h)
 {
 	gchar *tmp = g_dir_make_tmp("cvr-resize-XXXXXX", NULL);
 	CvrState *st;
@@ -83,7 +83,6 @@ static CvrState *resize_state_new(gboolean skinned, gint cover_w, gint cover_h)
 	intercept_config_save = TRUE;
 	st = cvr_state_new();
 
-	st->cfg.skinned = skinned;
 	st->cfg.preserve_ratio = TRUE;
 	st->cfg.show_title = FALSE;
 	st->cfg.show_buttons = FALSE;
@@ -92,7 +91,7 @@ static CvrState *resize_state_new(gboolean skinned, gint cover_w, gint cover_h)
 	st->cfg.slideshow = FALSE;
 	if (cover_w > 0)
 		st->cover_pixbuf = cover_new(cover_w, cover_h);
-	cvr_stub_skin_set(skinned);
+	cvr_stub_skin_set(stepped);
 	cfg.doublesize = 0;
 	return st;
 }
@@ -137,12 +136,13 @@ static void assert_letterboxed(cairo_t *cr, CvrState *st, gint w, gint h)
 	CvrLayout l;
 	gint sw = gdk_pixbuf_get_width(st->cover_pixbuf);
 	gint sh = gdk_pixbuf_get_height(st->cover_pixbuf);
-	gdouble scale = (gdouble) (w - 8) / sw;
+	gdouble scale;
 	gint dw, dh, dx, dy;
 
 	cvr_layout_compute(st, w, h, &l);
-	if ((gdouble) (h - 8) / sh < scale)
-		scale = (gdouble) (h - 8) / sh;
+	scale = (gdouble) (l.cover_w - 8) / sw;
+	if ((gdouble) (l.cover_h - 8) / sh < scale)
+		scale = (gdouble) (l.cover_h - 8) / sh;
 	dw = MAX(1, (gint) (sw * scale));
 	dh = MAX(1, (gint) (sh * scale));
 	dx = l.cover_x + (l.cover_w - dw) / 2;
@@ -205,38 +205,6 @@ static void test_resize_skinned_step_zero_drift(void)
 	g_assert_cmpint(st->cfg.window_height, ==, CVR_MIN_HEIGHT);
 	g_assert_cmpuint(apply_skin_size_calls, ==, 3);
 	g_assert_cmpuint(config_save_calls, ==, 1);
-	resize_state_free(st);
-}
-
-static void test_resize_unskinned_continuous_zero_drift(void)
-{
-	CvrState *st = resize_state_new(FALSE, 0, 0);
-	gint w, h, once_w, once_h;
-
-	st->cfg.window_width = 275;
-	st->cfg.window_height = 288;
-	cvr_resize_begin(st, 275, 288, 50.0, 60.0);
-	for (gint i = 1; i <= 25; i++)
-	{
-		cvr_resize_motion(st, 50.0 + i * 3.37, 60.0 + i * 2.63);
-		g_assert_cmpint(st->cfg.window_width, ==, 275 + (gint) (i * 3.37));
-		g_assert_cmpint(st->cfg.window_height, ==, 288 + (gint) (i * 2.63));
-	}
-	g_assert_cmpuint(apply_skin_size_calls, ==, 25);
-	while (g_main_context_pending(NULL))
-		g_main_context_iteration(NULL, FALSE);
-	g_assert_cmpuint(apply_skin_size_calls, ==, 25);
-
-	cvr_frame_resize_from(275, 288, 25 * 3.37, 25 * 2.63, FALSE, &once_w,
-			      &once_h);
-	g_assert_cmpint(st->cfg.window_width, ==, once_w);
-	g_assert_cmpint(st->cfg.window_height, ==, once_h);
-
-	cvr_resize_target_from(st, 50.0 - 500.0, 60.0 - 400.0, &w, &h);
-	g_assert_cmpint(w, ==, CVR_MIN_WIDTH);
-	g_assert_cmpint(h, ==, CVR_MIN_HEIGHT);
-	g_assert_cmpuint(config_save_calls, ==, 0);
-	cvr_resize_cancel(st);
 	resize_state_free(st);
 }
 
@@ -416,15 +384,15 @@ static void test_cover_crisp_cache_key(void)
 	cvr_draw_work_reset();
 	cvr_draw_paint_interior(st, cr, 500, 360, 1.0);
 	g_assert_cmpuint(cvr_draw_work_get().scale_ops, ==, 1);
-	g_assert_cmpint(st->scaled_w, ==, 500);
-	g_assert_cmpint(st->scaled_h, ==, 360);
+	g_assert_cmpint(st->scaled_w, ==, 470);
+	g_assert_cmpint(st->scaled_h, ==, 305);
 	g_assert_false(st->scaled_ratio);
 
 	cvr_draw_work_reset();
 	cvr_draw_paint_interior(st, cr, 500, 360, 2.0);
 	g_assert_cmpuint(cvr_draw_work_get().scale_ops, ==, 1);
-	g_assert_cmpint(st->scaled_w, ==, 1000);
-	g_assert_cmpint(st->scaled_h, ==, 720);
+	g_assert_cmpint(st->scaled_w, ==, 940);
+	g_assert_cmpint(st->scaled_h, ==, 610);
 	cvr_draw_work_reset();
 	cvr_draw_paint_interior(st, cr, 500, 360, 2.0);
 	g_assert_cmpuint(cvr_draw_work_get().scale_ops, ==, 0);
@@ -448,7 +416,6 @@ static void test_resize_benchmark(void)
 void cvr_add_resize_tests(void)
 {
 	g_test_add_func("/coverviewerxp/resize-skinned-step-zero-drift", test_resize_skinned_step_zero_drift);
-	g_test_add_func("/coverviewerxp/resize-unskinned-continuous-zero-drift", test_resize_unskinned_continuous_zero_drift);
 	g_test_add_func("/coverviewerxp/resize-release-save-once", test_resize_release_saves_once);
 	g_test_add_func("/coverviewerxp/resize-intermediate-prereduced", test_resize_intermediate_prereduced);
 	g_test_add_func("/coverviewerxp/resize-intermediate-cover-change", test_resize_intermediate_cover_change);

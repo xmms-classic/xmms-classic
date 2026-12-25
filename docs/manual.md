@@ -1017,7 +1017,8 @@ songs you have listened to.
 ##### 3.6.4.4 CoverViewerXP
 
 CoverViewerXP shows the current track's album art and local `.lrc` lyrics in a
-WinAmp-style skinned window and follows the player's skin and skin scale. It
+WinAmp-style window that is always drawn with the active XMMS skin and
+follows the player's skin and skin scale. It
 reads embedded cover art and cover images from the cover directory (default
 `~/.xmms/Covers/`), and displays and edits `.lrc` files in the lyrics directory
 (default `~/.xmms/Lyrics/`). Both directories follow `XMMS_USER_DIR` when that
@@ -1059,24 +1060,86 @@ CoverViewerXP is no longer disabled by default:
   other does not repeat the migration. If CoverViewerXP was not built or its
   module is absent, the `enabled_gplugins` entry is ignored harmlessly.
 
-###### Hiding temporarily vs. disabling permanently
+###### The context menu
 
-- To disable CoverViewerXP permanently, click the window's close button (or
-  close the window through the window manager), or untick **CoverViewerXP**
-  in Preferences → General Plugins. Both paths disable the plugin and save
-  `config`. Since `coverviewerxp_default_applied` is already `TRUE`, it stays
-  disabled on later launches even when disabling all General plugins removes
+Right-click inside the window opens a standard GTK4 popup menu anchored at
+the pointer position. It has exactly four items, grouped with separators:
+
+- **Manage covers…** opens the cover manager for the cover directory.
+- **Edit lyrics…** opens the lyrics editor for the current track.
+- **Fullscreen** toggles fullscreen and shows a checkmark while active.
+- **Settings…** opens the CoverViewerXP Settings dialog.
+
+The menu deliberately carries no transport controls, no display toggles, and
+no hide entry. Playback transport lives on the main player, the bottom
+control bar, media keys, and `Space`, and persistent display options belong
+in the Settings dialog.
+
+###### Skinned chrome
+
+CoverViewerXP is always drawn with the active XMMS skin, like the main,
+equalizer, and playlist windows; it has no unskinned mode. The old
+"Disable skin" option and its `skinned=` config key are gone. A leftover
+`skinned=` line in an existing `[coverviewerxp]` config section is ignored
+with no migration, and the window renders skinned either way.
+
+###### Closing and disabling
+
+- To disable CoverViewerXP, press `Escape` while the window is windowed, or
+  click the window's close button (or close the window through the window
+  manager). Both paths run the same disable as unticking **CoverViewerXP**
+  in Preferences → General Plugins, and all of them save `config`. Since
+  `coverviewerxp_default_applied` is already `TRUE`, a disable stays
+  honored on later launches even when disabling all General plugins removes
   the `enabled_gplugins` key from disk. To turn it back on later, tick
   **CoverViewerXP** in Preferences → General Plugins. A manual re-enable
   opens at its saved position and size (or the generic default `360x360` skin
   units if none was saved), not the first-run layout.
-- To hide the window for this run only, press `Escape` in a windowed
-  CoverViewerXP (`Escape` leaves fullscreen first) or choose **Hide
-  CoverViewerXP** from its right-click menu. While the plugin remains enabled,
-  the window can appear again on the next launch.
+- There is no session-only hide. The former **Hide CoverViewerXP** menu
+  entry is gone, because a window hidden until restart had no way back.
+- Pressing `Escape` while fullscreen exits fullscreen first; a second press
+  disables the plugin.
 - Minimizing or hiding the main player does not hide CoverViewerXP. Turning on
   **Show windowmanager decorations** (`show_wm_decorations=TRUE`) still
   disables dock-follow.
+
+###### Fullscreen is a session-only mode
+
+Fullscreen is temporary and never saved to `config`. Toggle it with `f`,
+double-click on the title band, or the menu's checkable Fullscreen item;
+`Escape` or `f` exits. The `[coverviewerxp] fullscreen` config key is no
+longer read or written, so a leftover `fullscreen=` line in an existing
+config is ignored harmlessly and the next launch always opens the window at
+its saved position and size.
+
+###### The Settings dialog
+
+The Settings dialog opens from the context menu's **Settings…** item or from
+Preferences → General Plugins → Configure. Every change applies
+immediately. Checkboxes and the slideshow interval apply and save the
+moment you change them, folder **Browse** applies when you pick a
+directory, and text entries apply on `Enter` or when the entry loses
+focus. A single **Close** button replaces the old Apply/Close pair, so
+closing the dialog never discards anything and there is no unapplied state
+to lose.
+
+Settings labels follow the glossary:
+
+- **Show cover index strip** toggles the cover index strip (never "picture
+  index").
+- **Hide when no cover is available** hides the window while the current
+  track has no cover image and shows it again when one is found.
+- **Show transport buttons** toggles the bottom control bar.
+
+There is no skinned or fullscreen checkbox; chrome is always skinned and
+fullscreen is a session-only mode.
+
+###### Slideshow and cover advance
+
+Slideshow is off by default, so clicking the cover advances to the next
+image by hand. Tick **Slideshow** in Settings to have CoverViewerXP advance
+automatically every **Slideshow interval (seconds)** (1 to 60, default 3);
+the arrow keys and `z`/`b` also move between images.
 
 ###### The Default window layout on first run
 
@@ -1118,9 +1181,9 @@ positions, sizes, and visibility are never moved, resized, or toggled by it.
 
 - CoverViewerXP is set once to `275x232` skin units and positioned from the
   measured player windows after startup resnap and skin load, overwriting any
-  stale CoverViewerXP position or size from older runs. If
-  `fullscreen=TRUE` is saved under `[coverviewerxp]`, the placement override is
-  skipped while the migration marker is still recorded.
+  stale CoverViewerXP position or size from older runs. A leftover
+  `fullscreen=` key under `[coverviewerxp]` is ignored; fullscreen is a
+  session-only window mode and is never saved to config.
 - Candidate positions are tried on the workarea of the monitor containing the
   main player, in this order:
   1. Immediately right of the top-row cluster and top-aligned with the main

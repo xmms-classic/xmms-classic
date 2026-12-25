@@ -120,7 +120,6 @@ static void editor_destroyed(GtkWidget *widget, gpointer data)
 
 	(void) widget;
 	ui->st->editor_window = NULL;
-	ui->st->editor_buffer = NULL;
 }
 
 void cvr_editor_show(CvrState *st)
@@ -184,7 +183,6 @@ void cvr_editor_show(CvrState *st)
 	}
 	g_signal_connect(buffer, "changed", G_CALLBACK(buffer_changed), ui);
 	st->editor_window = ui->window;
-	st->editor_buffer = buffer;
 	g_object_set_data_full(G_OBJECT(ui->window), "cvr-editor-ui", ui,
 			       g_free);
 	g_signal_connect(ui->window, "destroy", G_CALLBACK(editor_destroyed),

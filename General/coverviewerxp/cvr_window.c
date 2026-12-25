@@ -29,8 +29,6 @@
 #include "xmms/widget.h"
 #include "xmms/dock.h"
 #include "xmms/skin.h"
-#include "xmms/skinnedwin.h"
-#include "xmms/vis.h"
 #include "xmms/main.h"
 
 static void draw_cb(GtkDrawingArea *area, cairo_t *cr, gint width,
@@ -39,11 +37,8 @@ static void draw_cb(GtkDrawingArea *area, cairo_t *cr, gint width,
 	CvrState *st = data;
 
 	(void) area;
-	if (st->cfg.skinned && skin)
-		cvr_draw_paint_scaled(st, cr, width, height, cvr_window_lscale(st),
-				      (gdouble) cvr_window_skin_scale(st));
-	else
-		cvr_draw_paint(st, cr, width, height);
+	cvr_draw_paint_scaled(st, cr, width, height, cvr_window_lscale(st),
+			      (gdouble) cvr_window_skin_scale(st));
 }
 
 static void window_maximize(CvrState *st)
@@ -147,7 +142,7 @@ static void press_cb(GtkWidget *widget, WidgetEvent *event, gpointer data)
 	cvr_layout_compute(st, sw, sh, &layout);
 	if (event->button == 3)
 	{
-		cvr_menu_popup(st, event->x_root, event->y_root);
+		cvr_menu_popup(st, event->x, event->y);
 		return;
 	}
 	if (event->button != 1)
@@ -282,8 +277,8 @@ static gboolean key_cb(GtkWidget *widget, WidgetEvent *event, gpointer data)
 	case GDK_KEY_Escape:
 		if (st->cfg.fullscreen)
 			cvr_window_toggle_fullscreen(st);
-		else if (st->window)
-			gtk_widget_set_visible(st->window, FALSE);
+		else
+			cvr_request_disable();
 		return TRUE;
 	case GDK_KEY_space:
 		if (st->session >= 0)
@@ -333,11 +328,6 @@ void cvr_window_create(CvrState *st)
 {
 	GtkEventController *motion_controller;
 
-	if (st->window)
-	{
-		gtk_window_present(GTK_WINDOW(st->window));
-		return;
-	}
 	st->window = gtk_window_new();
 	st->area = gtk_drawing_area_new();
 	gtk_window_set_title(GTK_WINDOW(st->window), "CoverViewerXP");
@@ -364,8 +354,6 @@ void cvr_window_create(CvrState *st)
 
 	widget_connect_scroll(st->area, scroll_cb, st);
 	widget_connect_key(st->area, key_cb, st);
-	if (st->cfg.fullscreen)
-		gtk_window_fullscreen(GTK_WINDOW(st->window));
 	gtk_window_present(GTK_WINDOW(st->window));
 	st->last_skin_id = skin ? skin_get_id() : 0;
 	st->tick_tag = g_timeout_add(250, cvr_window_tick, st);

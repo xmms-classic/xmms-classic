@@ -21,10 +21,10 @@
 
 #include "xmms/skin.h"
 
-void cvr_controls_compute(gboolean skinned, gboolean show_buttons,
-			  gint width, gint height, CvrLayout *l)
+void cvr_controls_compute(gboolean show_buttons, gint width, gint height,
+			  CvrLayout *l)
 {
-	l->controls = skinned && show_buttons;
+	l->controls = show_buttons;
 	if (!l->controls)
 		return;
 	l->transport = (GdkRectangle){ 11, height - 31, 114, 18 };
