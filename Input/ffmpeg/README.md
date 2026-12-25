@@ -37,3 +37,10 @@ Open, read and seek return zero on success or a negative FFmpeg error.
 `AVERROR_EXIT` signals cancellation. Read returns `AVERROR_EOF` after
 draining. Failed opens release partial state and set `*out` to `NULL`.
 Both close functions accept `NULL`.
+
+FFmpeg logging never writes to stderr from this helper. On first open it
+installs a process-global thread-safe `av_log` callback once with `g_once`
+and leaves it installed. Messages are formatted as `ffmpeg <level>: ...` and
+sent to GLib debug logging, so metadata and File Info probes stay quiet by
+default. Set `G_MESSAGES_DEBUG=all` or install a GLib log handler to see
+warnings and errors.

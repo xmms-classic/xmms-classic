@@ -426,6 +426,7 @@ int ff_input_open(const char *path, const FfPolicy *policy, FfCancel *cancel,
 	gint64 probe_limit = PROBE_LIMIT;
 
 	*out = NULL;
+	ff_log_init();
 	if (ff_interrupted(cancel))
 		return AVERROR_EXIT;
 	if (!path || g_uri_peek_scheme(path) || !policy ||

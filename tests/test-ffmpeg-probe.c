@@ -2,6 +2,7 @@
 #include "Input/ffmpeg/decoder.h"
 
 #include <glib/gstdio.h>
+#include <stdio.h>
 #include <string.h>
 #include <unistd.h>
 #include "audio-fixture-internal.h"
@@ -191,6 +192,75 @@ static gchar *halve_timescale(AudioFixtureContext *ctx, const char *clean)
 	g_assert_true(written);
 	g_assert_no_error(error);
 	return g_strdup(path);
+}
+static gchar *write_mp4_variant(AudioFixtureContext *ctx, const char *clean,
+				const char *name, gboolean missing_mdhd)
+{
+	g_autofree gchar *data = NULL;
+	gsize length = 0;
+	gboolean ok = g_file_get_contents(clean, &data, &length, NULL);
+	g_assert_true(ok);
+	gsize mdhd = find_box(data, length, "mdhd");
+	if (missing_mdhd)
+		memcpy(data + mdhd, "free", 4);
+	else
+		put_be32((guint8 *)data + mdhd + 16, 0);
+	g_autofree gchar *path = g_build_filename(
+		audio_fixture_case_dir(ctx), name, NULL);
+	ok = g_file_set_contents(path, data, length, NULL);
+	g_assert_true(ok);
+	return g_strdup(path);
+}
+static int open_capturing_stderr(const char *path, FfInput **out,
+				 gchar **console)
+{
+	gchar *stderr_path = NULL;
+	gint fd = g_file_open_tmp("xmms-ffmpeg-stderr-XXXXXX", &stderr_path, NULL);
+	int saved = dup(STDERR_FILENO);
+	g_assert_cmpint(fd, >=, 0);
+	g_assert_cmpint(saved, >=, 0);
+	fflush(stderr);
+	int result = dup2(fd, STDERR_FILENO);
+	g_assert_cmpint(result, >=, 0);
+	close(fd);
+	int ret = ff_input_open(path, &aac_policy, NULL, out);
+	fflush(stderr);
+	result = dup2(saved, STDERR_FILENO);
+	g_assert_cmpint(result, >=, 0);
+	close(saved);
+	gboolean read = g_file_get_contents(stderr_path, console, NULL, NULL);
+	g_assert_true(read);
+	g_assert_cmpint(g_remove(stderr_path), ==, 0);
+	g_free(stderr_path);
+	return ret;
+}
+static void test_log_routing(void)
+{
+	g_autoptr(AudioFixtureContext) ctx =
+		audio_fixture_context_new("ffmpeg-probe-log");
+	FfInput *input = NULL;
+	g_autofree gchar *console = NULL;
+	g_unsetenv("G_MESSAGES_DEBUG");
+	g_autofree gchar *clean = generate(ctx, "clean.m4a",
+					   "-c:a aac -f ipod", "aac");
+	g_autofree gchar *missing = write_mp4_variant(ctx, clean, "missing.m4a", TRUE);
+	g_autofree gchar *zero = write_mp4_variant(ctx, clean, "zero.m4a", FALSE);
+	int ret = open_capturing_stderr(missing, &input, &console);
+	g_assert_cmpint(ret, ==, 0);
+	g_assert_cmpstr(console, ==, "");
+	g_assert_cmpstr(input->tags.title, ==, "Example");
+	ff_input_close(input);
+	check_playback(missing);
+	g_test_expect_message(NULL, G_LOG_LEVEL_DEBUG, "*timescale not set*");
+	g_assert_cmpint(ff_input_open(missing, &aac_policy, NULL, &input), ==, 0);
+	g_test_assert_expected_messages();
+	ff_input_close(input);
+	g_test_expect_message(NULL, G_LOG_LEVEL_DEBUG,
+			      "*Invalid mdhd time scale 0*");
+	ret = ff_input_open(zero, &aac_policy, NULL, &input);
+	g_test_assert_expected_messages();
+	g_assert_cmpint(ret, ==, 0);
+	ff_input_close(input);
 }
 
 static void test_timescale(void)
@@ -424,6 +494,7 @@ int main(int argc, char **argv)
 	g_test_init(&argc, &argv, NULL);
 	g_test_add_func("/ffmpeg/probe/policy", test_policy);
 	g_test_add_func("/ffmpeg/probe/timescale", test_timescale);
+	g_test_add_func("/ffmpeg/probe/log-routing", test_log_routing);
 	g_test_add_func("/ffmpeg/probe/extra-policy", test_extra_policy);
 	return g_test_run();
 }
