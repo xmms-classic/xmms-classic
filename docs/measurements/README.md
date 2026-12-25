@@ -2,6 +2,8 @@
 
 Recorded measurement evidence for responsiveness work.
 
+- [100,000-entry reference run](2026-12-26-reference.md) compares isolated
+  interactions, combined playback and a stalled control client.
 - `2026-12-25-prefs-launch-baseline.md` is the first Options -> Preferences
   baseline (ticket xmms-classic-krf.1.1), with environment, method,
   distributions, anomalies, and the verification report.
