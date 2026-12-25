@@ -11,8 +11,9 @@
 
 static GtkWidget *window;
 static GtkWidget *filename_value, *artist_value, *title_value;
-static GtkWidget *album_value, *track_value, *year_value;
-static GtkWidget *genre_value, *comment_value;
+static GtkWidget *album_artist_value, *album_value, *disc_value;
+static GtkWidget *track_value, *year_value, *genre_value;
+static GtkWidget *composer_value, *comment_value;
 static GtkWidget *duration_value, *bitrate_value, *rate_value;
 static GtkWidget *channel_value;
 
@@ -110,12 +111,18 @@ static void build_window(void)
 	xmms_box_pack_start(GTK_BOX(left_vbox), frame, FALSE, 0);
 	grid = new_grid(frame);
 	attach_row(grid, 0, _("Artist:"), &artist_value, "file-info-artist");
-	attach_row(grid, 1, _("Title:"), &title_value, "file-info-title");
-	attach_row(grid, 2, _("Album:"), &album_value, "file-info-album");
-	attach_row(grid, 3, _("Track:"), &track_value, "file-info-track");
-	attach_row(grid, 4, _("Year:"), &year_value, "file-info-year");
-	attach_row(grid, 5, _("Genre:"), &genre_value, "file-info-genre");
-	attach_row(grid, 6, _("Comment:"), &comment_value, "file-info-comment");
+	attach_row(grid, 1, _("Album Artist:"), &album_artist_value,
+		   "file-info-album-artist");
+	attach_row(grid, 2, _("Title:"), &title_value, "file-info-title");
+	attach_row(grid, 3, _("Album:"), &album_value, "file-info-album");
+	attach_row(grid, 4, _("Disc:"), &disc_value, "file-info-disc");
+	attach_row(grid, 5, _("Track:"), &track_value, "file-info-track");
+	attach_row(grid, 6, _("Year:"), &year_value, "file-info-year");
+	attach_row(grid, 7, _("Genre:"), &genre_value, "file-info-genre");
+	attach_row(grid, 8, _("Composer:"), &composer_value,
+		   "file-info-composer");
+	attach_row(grid, 9, _("Comment:"), &comment_value,
+		   "file-info-comment");
 
 	right_vbox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 5);
 	xmms_box_pack_start(GTK_BOX(hbox), right_vbox, FALSE, 0);
@@ -150,10 +157,17 @@ void codec_file_info_box(const char *filename, const CodecFileInfo *info)
 
 	set_value(filename_value, filename);
 	set_value(artist_value, tags ? tags->artist : NULL);
+	set_value(album_artist_value, tags ? tags->album_artist : NULL);
 	set_value(title_value, tags ? tags->title : NULL);
 	set_value(album_value, tags ? tags->album : NULL);
 	set_value(genre_value, tags ? tags->genre : NULL);
+	set_value(composer_value, tags ? tags->composer : NULL);
 	set_value(comment_value, tags ? tags->comment : NULL);
+
+	if (tags && tags->disc > 0)
+		text = g_strdup_printf("%d", tags->disc);
+	set_value(disc_value, text);
+	g_clear_pointer(&text, g_free);
 
 	if (tags && tags->track > 0)
 		text = g_strdup_printf("%d", tags->track);

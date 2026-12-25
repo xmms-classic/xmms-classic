@@ -38,6 +38,11 @@ Open, read and seek return zero on success or a negative FFmpeg error.
 draining. Failed opens release partial state and set `*out` to `NULL`.
 Both close functions accept `NULL`.
 
+`ffmpeg/tags.c` owns the shared `InputTags` copy from the format and selected
+stream metadata dictionaries. It normalizes empty strings to missing, makes
+invalid UTF-8 valid and maps the album artist, disc and composer fields and
+their native keys. See [ADR 0014](../../docs/adr/0014-shared-metadata-fields.md).
+
 FFmpeg logging never writes to stderr from this helper. On first open it
 installs a process-global thread-safe `av_log` callback once with `g_once`
 and leaves it installed. Messages are formatted as `ffmpeg <level>: ...` and

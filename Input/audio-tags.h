@@ -8,6 +8,8 @@ typedef struct
 	gchar *artist, *title, *album;
 	gint track, year;
 	gchar *date, *genre, *comment;
+	gchar *album_artist, *composer;
+	gint disc;
 } AudioTags;
 
 gboolean audio_tags_read_local(const gchar *path, AudioTags *tags);

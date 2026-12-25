@@ -107,7 +107,7 @@ endif
 if have_ffmpeg
   ffmpeg_helper = static_library(
     'input-ffmpeg',
-    files('ffmpeg/probe.c', 'ffmpeg/decoder.c', 'ffmpeg/log.c'),
+    files('ffmpeg/probe.c', 'ffmpeg/decoder.c', 'ffmpeg/log.c', 'ffmpeg/tags.c'),
     dependencies: ffmpeg_deps + [gtk_compile_only],
     include_directories: input_include_dirs,
     pic: true,
