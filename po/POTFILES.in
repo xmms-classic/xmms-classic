@@ -17,6 +17,7 @@ Input/cdaudio/cddb.c
 Input/cdaudio/cdinfo.c
 Input/cdaudio/configure.c
 Input/cdaudio/http.c
+Input/ffaudio/configure.c
 Input/file-info.c
 Input/mikmod/drv_xmms.c
 Input/mikmod/plugin.c
