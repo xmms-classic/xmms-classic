@@ -22,4 +22,6 @@ static inline int ff_interrupted(void *opaque)
 	return cancel && g_atomic_int_get(&cancel->requested);
 }
 
+void ff_log_init(void);
+
 #endif

@@ -177,6 +177,58 @@ static void assert_no_tags(const gchar *path)
 	g_assert_cmpint(tags.year, ==, 0);
 }
 
+static gchar *mutate_mdhd(const gchar *dir, const gchar *source,
+			  const gchar *name, gboolean missing)
+{
+	g_autofree gchar *data = NULL;
+	gsize length = 0;
+	gboolean ok = g_file_get_contents(source, &data, &length, NULL);
+
+	g_assert_true(ok);
+	gsize mdhd = 0;
+
+	for (gsize i = 4; i + 4 <= length; i++)
+		if (!memcmp(data + i, "mdhd", 4))
+		{
+			mdhd = i;
+			break;
+		}
+	g_assert_cmpuint(mdhd, >, 0);
+	if (missing)
+		memcpy(data + mdhd, "free", 4);
+	else
+		memset(data + mdhd + 16, 0, 4);
+	gchar *path = g_build_filename(dir, name, NULL);
+
+	ok = g_file_set_contents(path, data, length, NULL);
+	g_assert_true(ok);
+	return path;
+}
+
+static void test_mov_log_routing(void)
+{
+	gchar *dir = g_dir_make_tmp("xmms-tags-log-XXXXXX", NULL);
+	static const gchar *tags =
+		"-metadata artist=Trio -metadata title=Rain "
+		"-metadata album=Weather -metadata track=3 "
+		"-metadata date=2025-04-12 -metadata genre=Jazz "
+		"-metadata comment=Live";
+	g_autofree gchar *m4a = make_fixture(dir, "tagged.m4a",
+		"-c:a aac -f ipod", tags);
+	g_autofree gchar *missing = mutate_mdhd(dir, m4a, "missing.m4a", TRUE);
+	g_autofree gchar *zero = mutate_mdhd(dir, m4a, "zero.m4a", FALSE);
+
+	g_test_expect_message(NULL, G_LOG_LEVEL_DEBUG, "*timescale not set*");
+	assert_tags(missing);
+	g_test_assert_expected_messages();
+	g_test_expect_message(NULL, G_LOG_LEVEL_DEBUG,
+			      "*Invalid mdhd time scale 0*");
+	assert_tags(zero);
+	g_test_assert_expected_messages();
+	remove_tree(dir);
+	g_free(dir);
+}
+
 static void test_fixture_formats(void)
 {
 	gchar *dir = g_dir_make_tmp("xmms-tags-XXXXXX", NULL);
@@ -351,6 +403,7 @@ int main(int argc, char **argv)
 	setlocale(LC_ALL, "C");
 	g_test_init(&argc, &argv, NULL);
 	g_test_add_func("/audio-tags/fixture-formats", test_fixture_formats);
+	g_test_add_func("/audio-tags/mov-log-routing", test_mov_log_routing);
 	g_test_add_func("/audio-tags/missing-tags", test_missing_tags);
 	g_test_add_func("/audio-tags/malformed",
 			test_malformed_and_unsupported);

@@ -7,8 +7,6 @@
 #define FFAUDIO_REPLAYGAIN_TRACK 0
 #define FFAUDIO_REPLAYGAIN_ALBUM 1
 
-/* Canonical ffaudio preferences. Legacy vorbis and MPG123 settings are
- * migrated into this section once, without changing their source keys. */
 typedef struct
 {
 	gboolean use_replaygain;

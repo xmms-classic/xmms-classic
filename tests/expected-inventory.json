@@ -220,6 +220,7 @@
       ],
       "required_cases": [
         "/audio-tags/fixture-formats",
+        "/audio-tags/mov-log-routing",
         "/audio-tags/missing-tags",
         "/audio-tags/malformed",
         "/audio-tags/unavailable-coverviewerxp"
@@ -1116,7 +1117,8 @@
       "required_cases": [
         "/ffmpeg/probe/policy",
         "/ffmpeg/probe/extra-policy",
-        "/ffmpeg/probe/timescale"
+        "/ffmpeg/probe/timescale",
+        "/ffmpeg/probe/log-routing"
       ]
     },
     "test-file-length-guard": {
