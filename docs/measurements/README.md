@@ -13,3 +13,7 @@ Recorded measurement evidence for responsiveness work.
 
 Raw per-run captures are written to `data/`, which is untracked; keep
 only aggregates and representative traces in git.
+
+[Desktop input during playback](2026-12-26-input.md) covers the player,
+CoverViewerXP and wmxmms. The [raw trace](2026-12-26-input.jsonl) includes
+all three panel visibility cases.
