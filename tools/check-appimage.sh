@@ -418,7 +418,7 @@ version_output="$(
 
 smoke_output="$(
 	"$root/tools/package-smoke.sh" --version "$declared_version" \
-		--checks playback,discovery,helpers,skin "$appdir" 2>&1
+		--checks playback,discovery,helpers,skin,cvr-default "$appdir" 2>&1
 )" || {
 	printf '%s\n' "$smoke_output" >&2
 	fail "package smoke checks failed"

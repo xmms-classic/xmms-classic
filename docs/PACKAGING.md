@@ -112,7 +112,7 @@ a staged or extracted package root:
 
 ```sh
 tools/package-smoke.sh --version "$VERSION" STAGE
-tools/package-smoke.sh --checks playback,discovery,helpers,skin STAGE
+tools/package-smoke.sh --checks playback,discovery,helpers,skin,cvr-default STAGE
 tools/package-smoke.sh removal --keep PATH STAGE -- COMMAND [ARG...]
 ```
 
@@ -127,8 +127,16 @@ paths when present. GUI checks prefer `xvfb-run -a` over an ambient display.
   bounded window. It never uses the caller's display or sound card. The
   launcher must stay alive for that window. Set `XMMS_SMOKE_PLAYBACK_SECS` to
   change the default two-second window.
-- `discovery` checks the staged `libxmms.so.1`, plugin categories, CoverViewerXP
-  data, and translation catalog layout.
+- `discovery` checks the staged `libxmms.so.1`, plugin categories (including
+  `General/libcoverviewerxp.so`), CoverViewerXP data (`empty_cover.jpg`,
+  `lyrics_yes.png`, and `lyrics_no.png`), and translation catalog layout.
+- `cvr-default` launches the staged package with an isolated user directory on
+  a headless display and checks that a fresh launch enables CoverViewerXP in
+  the Default window layout (saving `275x232` skin-unit size), an existing
+  config without the migration marker enables it once, and a later launch
+  after disabling it keeps it disabled. It asserts saved `enabled_gplugins`
+  and `coverviewerxp_default_applied=TRUE` in the config file and also checks
+  X11 window titles when `xwininfo` is installed.
 - `helpers` checks `xmms-classic --version`, `wmxmms --version`, the
   `xmms-prefs` and `xmms-vis` help exits, and `xmms-config --version` when that
   development helper is present.
@@ -140,12 +148,31 @@ paths when present. GUI checks prefer `xvfb-run -a` over an ambient display.
   `XMMS_SMOKE_STAGE` set to the stage root, and verifies the snapshot files are
   gone while the path passed to `--keep` survives.
 
-The Debian package build uses the playback, discovery, helper, and removal
-checks against its isolated installation. The AppImage checker extracts the
+The Debian package build uses the playback, discovery, helper, default
+CoverViewerXP (`cvr-default`), and removal checks against its isolated
+installation. The AppImage checker extracts the
 artifact into a relocated path with spaces, runs these smoke checks, and
 verifies through `/proc` maps that the relocated `AppRun` and the portable
 binary load bundled libraries and plugins from the AppImage rather than the
 host. The Snap checker extracts the packed squashfs, rewrites its staged caches
 and drops staged glibc only in the throwaway extraction, runs the smoke checks
-under `xvfb-run` with the host display unset, and verifies staged removal. The
+(including `cvr-default` when `xvfb-run` is available) under `xvfb-run` with
+the host display unset, and verifies staged removal. The
 smoke helper prints `ok -`/`not ok -` lines and exits nonzero on failures.
+
+## User configuration directories
+
+Player settings live in `config` inside the XMMS user directory:
+
+- `.deb` packages and the AppImage use `~/.xmms/config` (`$HOME/.xmms/config`).
+- The Snap sets `XMMS_USER_DIR` to `$SNAP_USER_COMMON/.xmms`, so settings live
+  at `~/snap/xmms-classic/common/.xmms/config` for a normally installed snap
+  and survive snap refreshes. `XMMS_USER_DIR` also overrides the directory for
+  custom runs.
+
+All three formats apply the same default CoverViewerXP policy in the core:
+fresh configs enable `libcoverviewerxp.so` and open it in the Default window
+layout; existing configs without `coverviewerxp_default_applied=TRUE` in
+`[coverviewerxp]` enable it once on the next launch. Closing the plugin or
+disabling it under General Plugins saves a state that later launches respect;
+package scripts do not rewrite user configs.

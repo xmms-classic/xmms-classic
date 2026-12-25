@@ -111,6 +111,18 @@ require_text tools/package-smoke.sh 'write_wsz_fixture' \
 	'generates the shared zipped skin fixture'
 require_text tools/package-smoke.sh 'check_skin' \
 	'shares the skin smoke check'
+require_text tools/package-smoke.sh 'check_cvr_default' \
+	'shares the default CoverViewerXP smoke check'
+require_text tools/package-smoke.sh 'cvr-default' \
+	'accepts the cvr-default smoke check name'
+require_text tools/build-deb.sh 'cvr-default' \
+	'runs the default CoverViewerXP smoke check for DEBs'
+require_text tools/check-appimage.sh 'cvr-default' \
+	'runs the default CoverViewerXP smoke check for AppImages'
+require_text tools/check-snap.sh 'cvr-default' \
+	'runs the default CoverViewerXP smoke check for Snaps'
+require_text docs/PACKAGING.md 'cvr-default' \
+	'documents the default CoverViewerXP smoke check'
 require_text tools/package.sh 'package_appimage' \
 	'wires the AppImage recipe into the shared command'
 require_text tools/package.sh 'tools/check-appimage.sh' \
@@ -579,6 +591,8 @@ for plugin in Input/libwav.so Input/libmpg123.so Output/libALSA.so \
 done
 : > "$stage/usr/lib/x86_64-linux-gnu/libxmms.so.1.0.0"
 : > "$stage/usr/share/xmms/coverviewerxp/empty_cover.jpg"
+: > "$stage/usr/share/xmms/coverviewerxp/lyrics_yes.png"
+: > "$stage/usr/share/xmms/coverviewerxp/lyrics_no.png"
 : > "$stage/usr/share/locale/fi/LC_MESSAGES/xmms.mo"
 if command -v unzip >/dev/null 2>&1; then
 	ln -s "$(command -v unzip)" "$stage/usr/bin/unzip"
@@ -636,6 +650,90 @@ if [ "$rc" -eq 0 ] &&
 	ok "staged fixture runs the shared playback, skin, discovery, and helper smoke checks"
 else
 	not_ok "staged fixture runs the shared playback, skin, discovery, and helper smoke checks (rc $rc)"
+	printf '%s\n' "$out" >&2
+fi
+
+make_cvr_fixture_launcher()
+{
+	_launcher_path=$1
+	_launcher_mode=$2
+	cat > "$_launcher_path" <<EOF
+#!/bin/sh
+udir=\${XMMS_USER_DIR:-\$HOME/.xmms}
+for arg in "\$@"; do
+	if [ "\$arg" = "-q" ]; then
+		if [ -f "\$udir/fake.pid" ]; then
+			kill "\$(cat "\$udir/fake.pid")" 2>/dev/null || true
+		fi
+		exit 0
+	fi
+done
+mkdir -p "\$udir"
+printf '%s\n' "\$\$" > "\$udir/fake.pid"
+cfg=\$udir/config
+if [ -f "\$cfg" ] && grep -q '^coverviewerxp_default_applied=TRUE' "\$cfg"; then
+	:
+elif [ "$_launcher_mode" = good ]; then
+	{
+		printf '[xmms]\n'
+		printf 'enabled_gplugins=libcoverviewerxp.so\n'
+		printf '[coverviewerxp]\n'
+		printf 'coverviewerxp_default_applied=TRUE\n'
+		printf 'window_width=275\n'
+		printf 'window_height=232\n'
+	} > "\$cfg"
+else
+	{
+		printf '[xmms]\n'
+		printf '[coverviewerxp]\n'
+		printf 'coverviewerxp_default_applied=TRUE\n'
+	} > "\$cfg"
+fi
+if [ -n "\${DISPLAY:-}" ] && grep -q 'libcoverviewerxp.so' "\$cfg"; then
+	exec python3 -c '
+import ctypes, time
+x11 = ctypes.cdll.LoadLibrary("libX11.so.6")
+x11.XOpenDisplay.restype = ctypes.c_void_p
+dpy = x11.XOpenDisplay(None)
+if dpy:
+	root = x11.XDefaultRootWindow(ctypes.c_void_p(dpy))
+	win = x11.XCreateSimpleWindow(ctypes.c_void_p(dpy), ctypes.c_ulong(root), 0, 0, 275, 232, 0, 0, 0)
+	x11.XStoreName(ctypes.c_void_p(dpy), ctypes.c_ulong(win), b"CoverViewerXP")
+	x11.XMapWindow(ctypes.c_void_p(dpy), ctypes.c_ulong(win))
+	x11.XFlush(ctypes.c_void_p(dpy))
+time.sleep(30)
+'
+fi
+exec sleep 30
+EOF
+	chmod +x "$_launcher_path"
+}
+
+cvr_good_stage=$dir/cvr-good-stage
+mkdir -p "$cvr_good_stage/usr/bin"
+make_cvr_fixture_launcher "$cvr_good_stage/usr/bin/xmms-classic" good
+rc=0
+out=$(DISPLAY=:fixture /bin/sh "$tools/package-smoke.sh" --version 0.1.0 \
+	--checks cvr-default "$cvr_good_stage" 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] &&
+	printf '%s\n' "$out" | grep -q 'ok - cvr-default:'; then
+	ok "cvr-default smoke check verifies fresh default, upgrade migration, and no resurrection"
+else
+	not_ok "cvr-default smoke check verifies fresh default, upgrade migration, and no resurrection (rc $rc)"
+	printf '%s\n' "$out" >&2
+fi
+
+cvr_broken_stage=$dir/cvr-broken-stage
+mkdir -p "$cvr_broken_stage/usr/bin"
+make_cvr_fixture_launcher "$cvr_broken_stage/usr/bin/xmms-classic" broken
+rc=0
+out=$(DISPLAY=:fixture /bin/sh "$tools/package-smoke.sh" --version 0.1.0 \
+	--checks cvr-default "$cvr_broken_stage" 2>&1) || rc=$?
+if [ "$rc" -ne 0 ] &&
+	printf '%s\n' "$out" | grep -q 'not ok - cvr-default:'; then
+	ok "cvr-default smoke check rejects CoverViewerXP disabled by default"
+else
+	not_ok "cvr-default smoke check rejects CoverViewerXP disabled by default (rc $rc)"
 	printf '%s\n' "$out" >&2
 fi
 
