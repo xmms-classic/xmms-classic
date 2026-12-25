@@ -364,8 +364,6 @@ void cvr_window_create(CvrState *st)
 
 	widget_connect_scroll(st->area, scroll_cb, st);
 	widget_connect_key(st->area, key_cb, st);
-	if (st->cfg.fullscreen)
-		gtk_window_fullscreen(GTK_WINDOW(st->window));
 	gtk_window_present(GTK_WINDOW(st->window));
 	st->last_skin_id = skin ? skin_get_id() : 0;
 	st->tick_tag = g_timeout_add(250, cvr_window_tick, st);

@@ -325,10 +325,6 @@ void cvr_window_apply_config(CvrState *st)
 	if (st->window)
 	{
 		cvr_window_apply_default_size(st);
-		if (st->cfg.fullscreen)
-			gtk_window_fullscreen(GTK_WINDOW(st->window));
-		else
-			gtk_window_unfullscreen(GTK_WINDOW(st->window));
 	}
 	cvr_window_refresh_covers(st);
 	cvr_window_reload_lyrics(st);
@@ -345,7 +341,6 @@ void cvr_window_toggle_fullscreen(CvrState *st)
 		else
 			gtk_window_unfullscreen(GTK_WINDOW(st->window));
 	}
-	cvr_window_save_config(st);
 	cvr_window_redraw(st);
 }
 
