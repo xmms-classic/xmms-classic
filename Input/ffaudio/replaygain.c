@@ -1,28 +1,24 @@
 #include "replaygain.h"
+#include "config.h"
 #include "../replaygain-tags.h"
 
 #include <libavutil/common.h>
 #include <libavutil/dict.h>
-#include <libxmms/configfile.h>
 #include <math.h>
 
 #define FF_REPLAYGAIN_MAX_SCALE 15.0
 
 void ff_replaygain_load_config(FfReplayGainConfig *config)
 {
-	ConfigFile *cfg;
+	FfAudioConfig audio;
 
 	memset(config, 0, sizeof *config);
-	cfg = xmms_cfg_open_default_file();
-	xmms_cfg_read_boolean(cfg, "vorbis", "use_replaygain",
-			      &config->use_replaygain);
-	xmms_cfg_read_boolean(cfg, "vorbis", "use_anticlip",
-			      &config->use_anticlip);
-	xmms_cfg_read_boolean(cfg, "vorbis", "use_booster",
-			      &config->use_booster);
-	xmms_cfg_read_int(cfg, "vorbis", "replaygain_mode",
-			  &config->replaygain_mode);
-	xmms_cfg_free(cfg);
+	ff_audio_config_load(&audio);
+	config->use_replaygain = audio.use_replaygain;
+	config->use_anticlip = audio.use_anticlip;
+	config->use_booster = audio.use_booster;
+	config->replaygain_mode = audio.replaygain_mode;
+	ff_audio_config_clear(&audio);
 }
 
 static const char *lookup_tag(const AVFormatContext *format,

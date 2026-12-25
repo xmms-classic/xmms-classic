@@ -44,9 +44,11 @@ The audio recipes build the selected profile and then use
 `audio-standard` and `audio-full`, and every standard test also has
 `audio-full`. This keeps local and PR commands on the same Meson test paths.
 
-* PR fast (`audio-fast`, 17 tests). Playback and probing:
+* PR fast (`audio-fast`, 20 tests). Playback and probing:
   `test-input-plugin`, `test-ffmpeg-probe`, `test-ffmpeg-decoder`,
-  `test-codec-file-info`, and `test-ffaudio-file-info`. Generated fixtures and
+  `test-codec-file-info`, `test-ffaudio-file-info`, `test-ffaudio-configure`,
+  and `test-ffaudio-ownership`. Loopback HTTP/HTTPS cancellation is
+  `test-ffaudio-network`. Generated fixtures and
   representative damage are `test-audio-fixtures`, `test-vorbis-comments`,
   `test-aac`, `test-ffaudio`, `test-ffaudio-variations`, and `test-audio-tags`.
   AAC/ALAC/ADTS coverage includes the shared legacy/ffaudio harness, trailing
@@ -60,7 +62,16 @@ The audio recipes build the selected profile and then use
   `test-playlist-model` and `test-ffaudio-playlist`. The AAC cases include the
   #240 M4A trailing-data regression and the #241 stuck-output EOF and drain
   regressions; ffaudio has the corresponding trailing-data and stuck-output
-  cases. `test-ffaudio` also runs the independent ffaudio policy matrix: clean
+  cases. `test-ffaudio-network` covers loopback TLS verification, redirects,
+  HTTP proxies and HTTPS CONNECT tunnels, stalled DNS/connect/headers/
+  prebuffer/reads, truncation, disconnect, retry and EOF, plugin startup and
+  paused stops, no-network selection/metadata, and cleanup without a leaked
+  worker. `test-ffaudio` also covers preference defaults, legacy upgrade,
+  repeated migration, rollback preservation and title overrides;
+  `test-ffaudio-configure` exercises the GTK4 dialog, and
+  `test-ffaudio-ownership` checks enabled and disabled input ownership for
+  playback, title and File Info. `test-ffaudio` also runs the independent
+  ffaudio policy matrix: clean
   PCM, seek, metadata, playable variation and rejection for every approved
   pair, plus bidirectional coverage, identity, per-pair channel and automated
   unmatched-entry controls. Policy paths use
@@ -70,12 +81,12 @@ The audio recipes build the selected profile and then use
   `check-ffmpeg-results.py --require-suite audio-fast`
   rejects missing cases, test or case skips, duplicate identities and unlisted
   cases for inventory entries marked `exact_cases`.
-* Local standard (`audio-standard`, 27 tests). The fast tests plus
+* Local standard (`audio-standard`, 31 tests). The fast tests plus
   `test-output-core`, `test-output-drain`, `test-output-convert`,
   `test-alsa-volume`, `test-alsa-mixer-probe`, `test-audio-library`,
   `test-id3-edit`, `test-mpg123-file-duration`, `test-mpg123-fileinfo`,
   `test-mpg123-stream-position`, and `test-disk-writer-naming`.
-* Local full (`audio-full`, 29 tests). The standard tests plus
+* Local full (`audio-full`, 33 tests). The standard tests plus
   `test-ffaudio-bounded` and `test-ffmpeg-builds`. The bounded 30-second
   generated clip and its read-byte limits remain outside PR fast. The shared
   variation matrix runs in fast, standard, and full.
@@ -115,12 +126,12 @@ meson test -C build/audio-enabled --suite audio-fast
 The first invocation preserves every test that does not carry the `audio`
 label. The second adds the fast audio coverage, including real host playlist
 recovery. Audio labels, not test-name prefixes, define the boundary. In the
-enabled profile this selects 99 non-audio tests and 16 fast-audio tests, with
-no overlap. The 13 reviewed exclusions are `test-alsa-mixer-probe`,
+enabled profile this selects 101 non-audio tests and 20 fast-audio tests, with
+no overlap. The 14 reviewed exclusions are `test-alsa-mixer-probe`,
 `test-alsa-volume`, `test-audio-library`, `test-disk-writer-naming`,
-`test-ffaudio-bounded`, `test-ffmpeg-builds`, `test-mpg123-file-duration`,
-`test-mpg123-fileinfo`, `test-mpg123-stream-position`, `test-output-convert`,
-`test-output-core`,
+`test-ffaudio-bounded`, `test-ffmpeg-builds`, `test-id3-edit`,
+`test-mpg123-file-duration`, `test-mpg123-fileinfo`,
+`test-mpg123-stream-position`, `test-output-convert`, `test-output-core`,
 `test-output-drain`, and `test-output-pacing`. The `test-audio-hardware` Meson
 entry remains in the non-audio invocation because it checks the validation
 scripts without opening a device. Audible `just test-audio-hardware` validation
@@ -128,7 +139,7 @@ stays opt-in and outside PR.
 
 For `release-gates.yml`, `pull_request` sets `TEST_SELECTION=pr` for GCC,
 Clang, and the offline archive. `workflow_dispatch` sets `full`, which makes
-one unrestricted invocation and retains all 129 tests, including the bounded,
+one unrestricted invocation and retains all 135 tests, including the bounded,
 generated-variation, and real-device workloads. The required job dependencies
 and summary are unchanged. `ci.yml` keeps its smoke and fast-audio steps, and
 the enabled FFmpeg job keeps its strict `audio-fast` check.
@@ -166,20 +177,22 @@ last row measures the current 16-test fast selection with shared variations.
 | PR fast with shared variations | 16 | 17.14 s | 30 s |
 
 The current warm run passed all 16 fast tests in 17.14 s, 12.86 s below the
-30-second target. The combined required PR selection now has 115 tests; its
+30-second target. The combined required PR selection now has 121 tests; its
 runtime was not re-measured.
 
 The 30-second target applies to `audio-fast` alone. The baseline combined PR
-selection is not held to that audio-only target because it also preserves 99
+selection is not held to that audio-only target because it also preserves 101
 non-audio tests. Its measured 219.56 s runtime is recorded here rather than
 enforced as a new threshold. The baseline run passed all 99 non-audio and 15
 fast-audio tests. Full-selection list verification also matched all 128
 unrestricted tests.
 
 The default `build/debug` profile disables opt-in ffaudio. Its runs skip
-`test-ffaudio`, `test-ffaudio-file-info`, `test-ffaudio-playlist`, and
+`test-ffaudio`, `test-ffaudio-configure`, `test-ffaudio-file-info`,
+`test-ffaudio-network`, `test-ffaudio-ownership`, `test-ffaudio-playlist`, and
 `test-ffaudio-variations` wherever selected; full also skips
-`test-ffaudio-bounded`. These are the documented optional-plugin skips.
+`test-ffaudio-bounded`. These are the
+documented optional-plugin skips.
 Use
 `sh tools/ffmpeg-build-check.sh enabled build/audio-enabled` for the strict
 enabled fast run, then `meson test -C build/audio-enabled --no-rebuild --suite
@@ -244,13 +257,19 @@ a real seek target is needed. The 30-second bounded-read probe is the separate
 `test-ffaudio-bounded` executable in `audio-full`, outside PR fast. No binary
 fixtures are stored in the repository.
 
+Shared metadata tests also generate FLAC, Vorbis, Opus, AAC, ALAC, ADTS and
+ASF/WMA fixtures with the FFmpeg CLI. They check Unicode text, missing and
+empty fields, artist fallback, malformed and overflowing disc values,
+duplicate and invalid UTF-8 comments, and malformed containers. Duplicate
+comment fixtures are deterministic in-place edits of a generated FLAC file.
+
 `tests/meson/run-test.sh` gives each test process a private `TMPDIR` and
 removes it on success, failure or termination. The fixture helper also removes
 its case directory and root when a test finishes, so files stay limited to one
 case or a small playlist batch. FFmpeg-enabled CI jobs install the `ffmpeg`
-CLI and the libav development packages; a missing required encoder fails the
-test instead of skipping. Locally, install `ffmpeg` when running FFmpeg, AAC or
-ffaudio tests.
+CLI, the libav development packages and `glib-networking`; a missing required
+encoder fails the test instead of skipping. Locally, install `ffmpeg` when
+running FFmpeg, AAC or ffaudio tests.
 
 Decode-only formats need an offline source, not a skip. The preferred
 alternative is a deterministic byte-level writer in the fixture helper: record
@@ -269,12 +288,13 @@ required case must fail rather than report an unsupported encoder as a skip.
 `tools/ffmpeg-build-check.sh` runs the offline FFmpeg checks shared by CI and
 `just ci`. The `enabled` mode configures with `-Daac=enabled
 -Dffaudio=enabled`, builds, and runs `audio-fast`, including the local-only
-probe, cancellation, decoder, generated fixtures, AAC, ffaudio, tags, artwork,
-ABI, plugin linkage, simulated output, playlist-model baseline, and real host
-playlist recovery.
+probe, cancellation, decoder, generated fixtures, AAC, ffaudio, network, tags,
+artwork, ABI, plugin linkage, simulated output, playlist-model baseline, and
+real host playlist recovery.
 `tools/check-ffmpeg-results.py --require-suite audio-fast` derives the required
 tests from the inventory and requires their TAP cases to pass with no skips.
-For `test-ffaudio` and `test-ffaudio-variations`, `exact_cases: true` also
+For `test-ffaudio`, `test-ffaudio-network` and
+`test-ffaudio-variations`, `exact_cases: true` also
 rejects every unlisted executed case. This is opt-in per inventory entry, so
 `test-audio-output` and other entries without the flag retain their intentional
 extra cases. Duplicate TAP identities are errors. The full inventory validator

@@ -402,7 +402,14 @@ static void test_reject(void)
 	g_assert_true(written);
 	ffaudio_fixture_reject(plugin, path);
 	const char *uri = "https://example.invalid/audio.wav";
-	g_assert_false(plugin->is_our_file((char *)uri));
+	g_assert_true(plugin->is_our_file((char *)uri));
+	gchar *remote_title = NULL;
+	int remote_length = 0;
+	plugin->get_song_info((char *)uri, &remote_title, &remote_length);
+	g_assert_nonnull(remote_title);
+	g_assert_cmpint(remote_length, ==, -1);
+	g_free(remote_title);
+	ffaudio_fixture_reject(plugin, "file:///example.invalid/audio.wav");
 	g_assert_cmpint(audio.opens, ==, 0);
 	g_assert_cmpint(audio.info_calls, ==, 0);
 	g_assert_cmpuint(audio.pcm->len, ==, 0);
@@ -436,5 +443,6 @@ int main(int argc, char **argv)
 	ffaudio_register_replaygain_legacy_tests();
 	ffaudio_register_eq_tests();
 	ffaudio_register_policy_tests();
+	ffaudio_register_config_tests();
 	return g_test_run();
 }

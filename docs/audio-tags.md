@@ -21,13 +21,35 @@ meanings and missing-value rules:
 | --- | --- | --- |
 | `title`, `artist`, `album`, `genre`, `comment` | Container or stream tags | `NULL` |
 | `artist` fallback | Album artist when no artist tag exists | `NULL` |
+| `album_artist` | Album artist tag | `NULL` |
+| `disc` | Leading positive integer of the disc tag | `0` |
+| `composer` | Composer tag | `NULL` |
 | `date` | Date or year tag text | `NULL` |
 | `year` | Leading positive integer of `date` | `0` |
 | `track` | Leading positive integer of the track tag | `0` |
 
-Strings are UTF-8 copies. Empty tag values are treated as missing. The tag
-provider never writes files, extracts artwork, starts playback or opens a
-network resource; it restricts FFmpeg reads to the caller's local file
+Strings are UTF-8 copies. Missing and empty tag values are the same: a
+zero-length candidate is skipped and an absent field stays `NULL` or zero.
+Valid UTF-8 is unchanged; invalid bytes become U+FFFD. Whitespace is not
+trimmed. `disc` follows the same leading decimal integer rule as `track` and
+`year`: values from 1 through `G_MAXINT` are kept, so `2/3` becomes `2`, and
+zero, negative, non-numeric or overflowing values become `0`. The total disc
+count is discarded.
+
+The reader uses FFmpeg's metadata dictionary without a second merge pass.
+Keys are tried in a fixed order, checking the format dictionary before the
+audio stream dictionary, and `av_dict_get()` returns the first entry in
+FFmpeg's stored order. Empty candidates fall through to the next alias. Native
+keys for `album_artist` are `ALBUMARTIST`/`ALBUM_ARTIST` in Vorbis and FLAC,
+`aART` in MP4, and `WM/AlbumArtist` in ASF. Native disc keys are
+`DISCNUMBER`, `disk` and `WM/PartOfSet`; composer keys are `COMPOSER`,
+`©wrt` and `WM/Composer`. FFmpeg may join duplicate Vorbis/FLAC comments with
+`;` before the dictionary is visible; that text is preserved as supplied.
+The full field and key table is in
+[ADR 0014](adr/0014-shared-metadata-fields.md).
+
+The tag provider never writes files, extracts artwork, starts playback or
+opens a network resource; it restricts FFmpeg reads to the caller's local file
 descriptor and denies secondary opens.
 
 ## Bounded embedded artwork
@@ -58,15 +80,24 @@ atom. It does not decode images for display, cache them, write files, start
 playback or open network resources.
 
 CoverViewerXP maps `title`, `artist`, `album`, `track` and `year` into the
-display and lyrics lookup fields. Its existing native ID3, FLAC and Ogg
-Vorbis parsers keep precedence, including ID3 APIC, FLAC PICTURE and Ogg
-`METADATA_BLOCK_PICTURE` artwork. Only when no native cover is present does
-it ask the provider for embedded artwork, and local cover files still take
-precedence in the display order. The provider fills metadata when those
-native parsers do not recognize the file, covering Ogg Opus, MP4-family AAC
-and ALAC, ADTS AAC and WMA in ASF. When the provider is absent,
-CoverViewerXP keeps the native parsers, external cover discovery in the
-cover directory and the filename fallback.
+display and lyrics lookup fields, and stores `album_artist`, `disc` and
+`composer` in `CvrTrackInfo` without adding title format tokens. Its existing
+native ID3, FLAC and Ogg Vorbis parsers keep precedence, including ID3 APIC,
+FLAC PICTURE and Ogg `METADATA_BLOCK_PICTURE` artwork. Native ID3 reads
+TPE2/TPOS/TCOM (and v2.2 TP2/TPA/TCM), and FLAC/Ogg comments read
+albumartist, discnumber and composer. Only when no native cover is present
+does it ask the provider for embedded artwork, and local cover files still
+take precedence in the display order. The provider fills metadata when those
+native parsers do not recognize the file, covering Ogg Opus and Vorbis,
+MOV/MP4-family AAC and ALAC, FLAC, ADTS AAC and WMA in ASF. When the
+provider is absent, CoverViewerXP keeps the native parsers, external cover
+discovery in the cover directory and the filename fallback. Lyrics lookup
+still uses
+artist and title, and cover matching still uses artist, album and title.
+
+File Info shows read-only Album Artist, Disc and Composer rows for the shared
+FFmpeg inputs. Missing strings are blank and a missing disc is blank; disc
+shows only the leading number. Title format placeholders remain unchanged.
 
 ## Provider availability
 
@@ -75,7 +106,8 @@ and embedded artwork with FFmpeg. It recognizes those containers and codecs:
 
 | Container | Accepted codecs |
 | --- | --- |
-| Ogg | Opus |
+| Ogg | Opus, Vorbis |
+| FLAC | FLAC |
 | MOV/MP4/M4A | AAC, ALAC |
 | ADTS AAC (including leading ID3) | AAC |
 | ASF | WMA v1/v2/Pro/Lossless/Voice |
@@ -91,6 +123,13 @@ module disables the provider. `audio_tags_provider_available()` and
 the corresponding reader. Calls are serialized and may run before or without
 playback.
 
+FFmpeg diagnostics from tag and artwork probes route through GLib debug
+logging instead of stderr. Probing malformed or incomplete MOV/MP4 headers
+stays quiet on the console, while genuine FFmpeg errors remain visible when
+debug logging is enabled.
+
 Monkey's Audio fixture bytes are assembled by the test because FFmpeg decodes
 APE but has no encoder; the fixture carries a valid APE v3.99 header and
-APEv2 tag. The other fixtures are generated offline with the FFmpeg CLI.
+APEv2 tag. FLAC fixtures for duplicate, empty and invalid UTF-8 comments are
+generated offline with the FFmpeg CLI and edited deterministically by the
+test. The other fixtures are also generated offline with the FFmpeg CLI.

@@ -4,7 +4,7 @@
 #include <glib.h>
 #include <libavformat/avformat.h>
 
-/* Preferences reuse the legacy Ogg Vorbis "vorbis" config section. */
+/* Preferences use the ffaudio config section with legacy vorbis fallback. */
 typedef struct
 {
 	gboolean use_replaygain;

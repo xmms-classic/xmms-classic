@@ -90,8 +90,16 @@ static void apply_comment(CvrTrackInfo *info, const gchar *entry, gsize len)
 		set_string(&info->artist, eq + 1, value_len);
 	else if (!strcmp(key, "album"))
 		set_string(&info->album, eq + 1, value_len);
+	else if (!strcmp(key, "albumartist") ||
+		 !strcmp(key, "album_artist") ||
+		 !strcmp(key, "album artist"))
+		set_string(&info->album_artist, eq + 1, value_len);
 	else if (!strcmp(key, "tracknumber"))
 		set_string(&info->track, eq + 1, value_len);
+	else if (!strcmp(key, "discnumber") || !strcmp(key, "disc"))
+		set_string(&info->disc, eq + 1, value_len);
+	else if (!strcmp(key, "composer"))
+		set_string(&info->composer, eq + 1, value_len);
 	else if (!strcmp(key, "date") || !strcmp(key, "year"))
 		set_string(&info->year, eq + 1, value_len);
 	else if (!strcmp(key, "metadata_block_picture") && info &&

@@ -10,6 +10,9 @@ typedef struct
 	gchar *album;
 	gchar *track;
 	gchar *year;
+	gchar *album_artist;
+	gchar *disc;
+	gchar *composer;
 	GBytes *cover;
 } CvrTrackInfo;
 

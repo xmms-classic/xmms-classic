@@ -76,7 +76,9 @@ const char *const ffaudio_fixture_tags =
 const char *const ffaudio_fixture_flac_tags =
 	"-metadata artist=Trio -metadata title=Rain "
 	"-metadata album=Weather -metadata track=3 "
-	"-metadata date=2025-04-12 -metadata genre=Jazz -metadata comment=Live";
+	"-metadata date=2025-04-12 -metadata genre=Jazz -metadata comment=Live "
+	"-metadata 'album_artist=Weather People' -metadata disc=2/3 "
+	"-metadata 'composer=Frédéric Chopin'";
 
 gchar *ffaudio_fixture_encode_clip(AudioFixtureContext *ctx, guint frames,
 				   guint channels, const char *name,

@@ -9,7 +9,8 @@ static char *make_fixture(const char *name, const char *options, gboolean tagged
 		"-metadata artist=Trio -metadata title=Rain "
 		"-metadata album=Weather -metadata track=3 "
 		"-metadata date=2025-04-12 -metadata genre=Jazz "
-		"-metadata comment=Live";
+		"-metadata comment=Live -metadata 'album_artist=Weather People' "
+		"-metadata disc=2/3 -metadata 'composer=Frédéric Chopin'";
 	gchar *path = g_build_filename(g_get_home_dir(), name, NULL);
 	g_autofree char *quoted = g_shell_quote(path);
 	g_autofree char *command = g_strdup_printf(
@@ -39,11 +40,14 @@ static gchar *read_fixture(const char *path, gsize *length)
 static void assert_untagged(GtkWidget *dialog)
 {
 	g_assert_cmpstr(input_harness_info_field(dialog, "artist"), ==, "");
+	g_assert_cmpstr(input_harness_info_field(dialog, "album-artist"), ==, "");
 	g_assert_cmpstr(input_harness_info_field(dialog, "title"), ==, "");
 	g_assert_cmpstr(input_harness_info_field(dialog, "album"), ==, "");
+	g_assert_cmpstr(input_harness_info_field(dialog, "disc"), ==, "");
 	g_assert_cmpstr(input_harness_info_field(dialog, "track"), ==, "");
 	g_assert_cmpstr(input_harness_info_field(dialog, "year"), ==, "");
 	g_assert_cmpstr(input_harness_info_field(dialog, "genre"), ==, "");
+	g_assert_cmpstr(input_harness_info_field(dialog, "composer"), ==, "");
 	g_assert_cmpstr(input_harness_info_field(dialog, "comment"), ==, "");
 }
 
@@ -72,12 +76,17 @@ static void test_tagged_m4a(void)
 	g_assert_true(input_harness_info_readonly(dialog));
 	g_assert_cmpstr(input_harness_info_field(dialog, "filename"), ==, path);
 	g_assert_cmpstr(input_harness_info_field(dialog, "artist"), ==, "Trio");
+	g_assert_cmpstr(input_harness_info_field(dialog, "album-artist"), ==,
+			"Weather People");
 	g_assert_cmpstr(input_harness_info_field(dialog, "title"), ==, "Rain");
 	g_assert_cmpstr(input_harness_info_field(dialog, "album"), ==, "Weather");
+	g_assert_cmpstr(input_harness_info_field(dialog, "disc"), ==, "2");
 	g_assert_cmpstr(input_harness_info_field(dialog, "track"), ==, "3");
 	g_assert_cmpstr(input_harness_info_field(dialog, "year"), ==,
 			"2025-04-12");
 	g_assert_cmpstr(input_harness_info_field(dialog, "genre"), ==, "Jazz");
+	g_assert_cmpstr(input_harness_info_field(dialog, "composer"), ==,
+			"Frédéric Chopin");
 	g_assert_cmpstr(input_harness_info_field(dialog, "comment"), ==, "Live");
 	g_assert_cmpstr(input_harness_info_field(dialog, "duration"), ==,
 			"0:03");
