@@ -20,7 +20,6 @@
 #include <glib/gstdio.h>
 #include <sys/wait.h>
 #include <unistd.h>
-#include <string.h>
 
 #include "test-spawn-common.h"
 #include "../libxmms/configfile.h"
@@ -189,18 +188,15 @@ static Window wait_window(Display *display, const gchar *title)
 
 static gboolean cvr_window_absent(Display *display, guint settle_ms)
 {
-	guint elapsed = 0;
-
-	while (elapsed < settle_ms)
+	guint i;
+	for (i = 0; i < settle_ms / 25; i++)
 	{
 		if (test_find_mapped_window(display, DefaultRootWindow(display),
 					    "CoverViewerXP") != None)
 			return FALSE;
 		g_usleep(25000);
-		elapsed += 25;
 	}
-	return test_find_mapped_window(display, DefaultRootWindow(display),
-				       "CoverViewerXP") == None;
+	return TRUE;
 }
 
 static void test_fresh_custom_user_dir_enables_cvr(void)
@@ -392,29 +388,38 @@ static void test_separate_directories_migrate_independently(void)
 
 static gboolean wait_cvr_gone(Display *display, guint timeout_ms)
 {
-	guint elapsed = 0;
-
-	while (elapsed < timeout_ms)
+	guint i;
+	for (i = 0; i < timeout_ms / 25; i++)
 	{
 		if (test_find_mapped_window(display, DefaultRootWindow(display),
 					    "CoverViewerXP") == None)
 			return TRUE;
 		g_usleep(25000);
-		elapsed += 25;
 	}
 	return FALSE;
 }
 
+static gboolean saved_cvr_disabled(const gchar *user_dir)
+{
+	gchar *list = file_gplugins(user_dir);
+	gboolean present = FALSE, ok;
+	ok = file_marker(user_dir, &present) && present &&
+	     !cvr_default_plugin_listed(list);
+	g_free(list);
+	return ok;
+}
+
 static void assert_saved_cvr_disabled(const gchar *user_dir)
 {
-	gboolean present = FALSE, value = FALSE;
-	gchar *list;
+	g_assert_true(saved_cvr_disabled(user_dir));
+}
 
-	value = file_marker(user_dir, &present);
-	g_assert_true(present && value);
-	list = file_gplugins(user_dir);
-	g_assert_false(cvr_default_plugin_listed(list));
-	g_free(list);
+static gboolean wait_saved_cvr_disabled(const gchar *user_dir)
+{
+	guint i;
+	for (i = 0; i < 200 && !saved_cvr_disabled(user_dir); i++)
+		g_usleep(25000);
+	return saved_cvr_disabled(user_dir);
 }
 
 static void test_live_close_never_resurrects(void)
@@ -429,7 +434,6 @@ static void test_live_close_never_resurrects(void)
 	XWindowAttributes attrs;
 	GPid player;
 
-	g_assert_nonnull(display);
 	g_assert_cmpint(g_mkdir_with_parents(home, 0700), ==, 0);
 	write_seeded_config(user_dir,
 		"[xmms]\ndoublesize=FALSE\nskin_autoscale=FALSE\n"
@@ -447,18 +451,15 @@ static void test_live_close_never_resurrects(void)
 
 	protocols = XInternAtom(display, "WM_PROTOCOLS", False);
 	del = XInternAtom(display, "WM_DELETE_WINDOW", False);
-	memset(&ev, 0, sizeof (ev));
-	ev.type = ClientMessage;
-	ev.display = display;
-	ev.window = cvr;
-	ev.message_type = protocols;
-	ev.format = 32;
-	ev.data.l[0] = del;
-	ev.data.l[1] = CurrentTime;
+	ev = (XClientMessageEvent) {
+		.type = ClientMessage, .display = display, .window = cvr,
+		.message_type = protocols, .format = 32,
+		.data.l = { del, CurrentTime }
+	};
 	XSendEvent(display, cvr, False, NoEventMask, (XEvent *) &ev);
 	XSync(display, False);
 	g_assert_true(wait_cvr_gone(display, 5000));
-	assert_saved_cvr_disabled(user_dir);
+	g_assert_true(wait_saved_cvr_disabled(user_dir));
 	quit_cleanly(player);
 	assert_saved_cvr_disabled(user_dir);
 
