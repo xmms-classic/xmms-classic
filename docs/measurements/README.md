@@ -13,3 +13,6 @@ Recorded measurement evidence for responsiveness work.
 
 Raw per-run captures are written to `data/`, which is untracked; keep
 only aggregates and representative traces in git.
+
+[Visualizer baseline](2026-12-26-visualizers.md) compares classic callbacks,
+direct GL and offscreen EGL. [Raw traces](vis-2026-12-26/) cover all three runs.
