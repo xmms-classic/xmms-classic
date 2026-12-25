@@ -20,6 +20,7 @@
 
 #include "main_internal.h"
 #include "cvr_default.h"
+#include "cvr_default_layout.h"
 #include "vis_host_lifecycle.h"
 #include "vis_host_plugins.h"
 #include "libxmms/xmms_paths.h"
@@ -168,27 +169,6 @@ static gint startup_skin_scale(void)
 	return CLAMP(cfg.doublesize + 1, 1, XMMS_SKIN_MAX_SCALE);
 }
 
-static void first_run_layout(gint scale)
-{
-	gint width, height, x, y;
-
-	mainwin_screen_size(&width, &height);
-	x = (width - (2 * 275) * scale) / 2;
-	y = (height - (116 + cfg.playlist_height) * scale) / 2;
-
-	if (x < 0)
-		x = 0;
-	if (y < 0)
-		y = 0;
-
-	cfg.player_x = x;
-	cfg.player_y = y;
-	cfg.equalizer_x = x + 275 * scale;
-	cfg.equalizer_y = y;
-	cfg.playlist_x = x;
-	cfg.playlist_y = y + 116 * scale;
-}
-
 static void rescale_position(gint * x, gint * y, gdouble ratio)
 {
 	if (*x == -1)
@@ -311,7 +291,7 @@ int main(int argc, char **argv)
 					 ratio);
 	}
 	if (xmms_first_run)
-		first_run_layout(cfg.doublesize + 1);
+		cvr_default_layout_first_run(cfg.doublesize + 1);
 	mainwin_create();
 
 	init_plugins();
@@ -361,6 +341,7 @@ int main(int argc, char **argv)
 	{
 		GMainLoop *loop = g_main_loop_new(NULL, FALSE);
 
+		cvr_default_layout_schedule_startup();
 		g_main_loop_run(loop);
 		g_main_loop_unref(loop);
 	}

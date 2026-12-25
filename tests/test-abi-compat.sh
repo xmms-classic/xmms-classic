@@ -185,7 +185,12 @@ for path in \
 	"$top_builddir"/plugins/General/*.so
 do
 	[ -f "$path" ] || continue
-	check_plugin_path "$path" get_gplugin_info \
+	expected=get_gplugin_info
+	if [ "$(basename "$path")" = "libcoverviewerxp.so" ]; then
+		expected=$(printf '%s\n' cvr_plugin_apply_layout \
+			cvr_plugin_get_window get_gplugin_info | LC_ALL=C sort -u)
+	fi
+	check_plugin_path "$path" "$expected" \
 		"General/$(basename "$path")"
 	check_no_ffmpeg "$path"
 done

@@ -145,14 +145,14 @@ void cvr_window_redraw_area(CvrState *st, gint x, gint y, gint w, gint h)
 
 gint cvr_window_skin_scale(CvrState *st)
 {
-	if (!st || !st->cfg.skinned || !skin)
+	if (!st || !st->cfg.skinned)
 		return 1;
 	return MAX(cfg.doublesize + 1, 1);
 }
 
 gdouble cvr_window_lscale(CvrState *st)
 {
-	if (!st || !st->cfg.skinned || !skin)
+	if (!st || !st->cfg.skinned)
 		return 1.0;
 	return util_to_logical_scale(cvr_window_skin_scale(st));
 }
@@ -160,7 +160,7 @@ gdouble cvr_window_lscale(CvrState *st)
 void cvr_window_apply_skin_size(CvrState *st, gint skin_w, gint skin_h)
 {
 	gint s = cvr_window_skin_scale(st);
-	gboolean skinned = st->cfg.skinned && skin != NULL;
+	gboolean skinned = st->cfg.skinned;
 
 	cvr_frame_clamp_size(&skin_w, &skin_h);
 	st->cfg.window_width = skin_w;
@@ -184,7 +184,7 @@ void cvr_window_apply_min_size(CvrState *st)
 	if (!st || !st->area)
 		return;
 	s = cvr_window_skin_scale(st);
-	skinned = st->cfg.skinned && skin != NULL;
+	skinned = st->cfg.skinned;
 	if (skinned)
 		gtk_widget_set_size_request(st->area,
 					    util_to_logical(CVR_MIN_WIDTH * s),

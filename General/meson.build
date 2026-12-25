@@ -6,8 +6,9 @@ general_plugin_install_dir = plugindir / general_plugin_subdir
 general_include_dirs = include_directories('..')
 general_c_args = ['-DHAVE_CONFIG_H']
 
-# General plugins export only get_gplugin_info (-export-symbols-regex) and
-# carry the unversioned SONAME matching the installed module filename.
+# General plugins export get_gplugin_info (CoverViewerXP also exports its
+# layout placement helpers) and carry the unversioned SONAME matching the
+# installed module filename.
 general_plugin_elf = host_machine.system() == 'linux'
 general_plugin_link_args = []
 if general_plugin_elf

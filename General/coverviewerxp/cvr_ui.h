@@ -102,6 +102,8 @@ CvrState *cvr_state_new(void);
 void cvr_state_free(CvrState *st);
 void cvr_window_create(CvrState *st);
 void cvr_request_disable(void);
+GtkWidget *cvr_plugin_get_window(void);
+void cvr_plugin_apply_layout(gint x, gint y, gint skin_w, gint skin_h);
 void cvr_window_destroy(CvrState *st);
 void cvr_window_update_track(CvrState *st, const gchar *file,
 			     const gchar *title);

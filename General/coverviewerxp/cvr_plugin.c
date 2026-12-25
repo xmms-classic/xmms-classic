@@ -20,6 +20,7 @@
 #include "cvr_ui.h"
 #include "cvr_paths.h"
 
+#include "xmms/dock.h"
 #include "xmms/general.h"
 #include "xmms/plugin.h"
 
@@ -47,6 +48,35 @@ static GeneralPlugin cvr = {
 GeneralPlugin *get_gplugin_info(void)
 {
 	return &cvr;
+}
+
+GtkWidget *cvr_plugin_get_window(void)
+{
+	return state ? state->window : NULL;
+}
+
+void cvr_plugin_apply_layout(gint x, gint y, gint skin_w, gint skin_h)
+{
+	CvrState *st = state;
+
+	if (!st)
+		return;
+	st->cfg.window_x = x;
+	st->cfg.window_y = y;
+	if (skin_w > 0 && skin_h > 0)
+	{
+		st->last_skin_scale = cvr_window_skin_scale(st);
+		st->last_skin_id = skin ? skin_get_id() : 0;
+		cvr_window_apply_min_size(st);
+		cvr_window_apply_skin_size(st, skin_w, skin_h);
+	}
+	if (st->window)
+		dock_set_uposition(st->window, x, y);
+	if (gdk_display_get_default())
+		gdk_display_sync(gdk_display_get_default());
+	st->cfg.window_x = x;
+	st->cfg.window_y = y;
+	cvr_config_save(&st->cfg);
 }
 
 static void cvr_init(void)
