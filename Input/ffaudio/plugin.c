@@ -285,13 +285,17 @@ static void ffaudio_stop(void)
 	opening = playing = FALSE;
 	output_error = FALSE;
 	output_opened = FALSE;
+	/* Let an in-flight output claim finish its unlocked work on
+	 * source, input and current_path before the worker is cancelled;
+	 * otherwise the worker's exit path frees input under the
+	 * claimant. */
+	while (output_claimed)
+		g_cond_wait(&changed, &lock);
 	ff_cancel_request(&cancel);
 	g_cond_signal(&changed);
 	/* open_done stays as the worker left it. The worker sets it TRUE on
 	 * every exit path; resetting it here could leave play waiting on an
 	 * already-exited worker. */
-	while (output_claimed)
-		g_cond_wait(&changed, &lock);
 	g_mutex_unlock(&lock);
 	if (worker)
 	{
