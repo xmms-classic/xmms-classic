@@ -114,7 +114,8 @@ static void player_connect_events(SkinnedWindow * sw, GtkWidget * window,
 	mainwin_install_accelerators(window);
 	g_signal_connect(window, "destroy", G_CALLBACK(mainwin_destroy),
 			 NULL);
-	widget_connect_click(window, mainwin_press, mainwin_release, NULL);
+	widget_connect_click_full(window, mainwin_press, mainwin_release,
+				  dock_move_cancel, NULL);
 	widget_connect_motion(window, mainwin_motion, NULL);
 	widget_connect_scroll(window, mainwin_scroll_event, NULL);
 	widget_connect_key(window, mainwin_keypress, NULL);

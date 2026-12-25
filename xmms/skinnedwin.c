@@ -155,7 +155,7 @@ void skinnedwin_recreate(SkinnedWindow * sw)
 	gboolean was_visible;
 
 	was_visible = gtk_widget_get_visible(sw->window);
-	dock_window_list = g_list_remove(dock_window_list, sw->window);
+	dock_window_list = dock_remove_window(dock_window_list, sw->window);
 	gtk_window_destroy(GTK_WINDOW(sw->window));
 	sw->window = NULL;
 	sw->area = NULL;

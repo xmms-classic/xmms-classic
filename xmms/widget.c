@@ -110,6 +110,7 @@ typedef struct
 {
 	WidgetEventCb press;
 	WidgetEventCb release;
+	WidgetCancelCb cancel;
 	gpointer data;
 }
 WidgetClickAdapter;
@@ -252,15 +253,41 @@ static void widget_click_released(GtkGestureClick * gesture, gint n_press,
 void widget_connect_click(GtkWidget * widget, WidgetEventCb press,
 			  WidgetEventCb release, gpointer data)
 {
+	widget_connect_click_full(widget, press, release, NULL, data);
+}
+
+static void widget_click_cancel(GtkGesture *gesture, GdkEventSequence *sequence,
+				WidgetClickAdapter *adapter)
+{
+	GtkWidget *widget = gtk_event_controller_get_widget(GTK_EVENT_CONTROLLER(gesture));
+
+	(void) sequence;
+	adapter->cancel(widget, adapter->data);
+}
+
+static void widget_unpaired_release(GtkGestureClick *gesture, gdouble x, gdouble y,
+				    guint button, GdkEventSequence *sequence,
+				    WidgetClickAdapter *adapter)
+{
+	(void) x;
+	(void) y;
+	if (button == 1)
+		widget_click_cancel(GTK_GESTURE(gesture), sequence, adapter);
+}
+
+void widget_connect_click_full(GtkWidget *widget, WidgetEventCb press,
+			       WidgetEventCb release, WidgetCancelCb cancel, gpointer data)
+{
 	WidgetClickAdapter *adapter;
 	GtkGesture *gesture;
 
-	if (!press && !release)
+	if (!press && !release && !cancel)
 		return;
 
 	adapter = g_new0(WidgetClickAdapter, 1);
 	adapter->press = press;
 	adapter->release = release;
+	adapter->cancel = cancel;
 	adapter->data = data;
 
 	gesture = gtk_gesture_click_new();
@@ -273,6 +300,12 @@ void widget_connect_click(GtkWidget * widget, WidgetEventCb press,
 	if (release)
 		g_signal_connect(gesture, "released",
 				 G_CALLBACK(widget_click_released), adapter);
+	if (cancel)
+	{
+		g_signal_connect(gesture, "cancel", G_CALLBACK(widget_click_cancel), adapter);
+		g_signal_connect(gesture, "unpaired-release",
+				 G_CALLBACK(widget_unpaired_release), adapter);
+	}
 	gtk_widget_add_controller(widget, GTK_EVENT_CONTROLLER(gesture));
 }
 

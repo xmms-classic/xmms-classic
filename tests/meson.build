@@ -2119,6 +2119,25 @@ test(
 )
 
 exe = executable(
+  'test-dock-move',
+  files('test-dock-move.c', '../xmms/dock.c', '../xmms/widget.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [x11_dep, xext_dep],
+  c_args: test_common_c_args,
+  install: false,
+)
+test(
+  'test-dock-move',
+  test_runner,
+  args: ['--xvfb', '--', tests_build_dir / 'test-dock-move'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['ui', 'unit'],
+  depends: [exe],
+  timeout: test_timeout,
+)
+
+exe = executable(
   'test-dock-resnap',
   files('test-dock-resnap.c', 'test-spawn-common.c', 'test-x11-capture.c'),
   include_directories: test_include_dirs,

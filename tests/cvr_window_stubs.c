@@ -63,6 +63,11 @@ GList *dock_add_window(GList *window_list, GtkWidget *window)
 	return window_list;
 }
 
+GList *dock_remove_window(GList *window_list, GtkWidget *window)
+{
+	return g_list_remove(window_list, window);
+}
+
 void dock_move_press(GList *window_list, GtkWidget *w, WidgetEvent *event, gboolean move_list)
 {
 	(void) window_list;
@@ -88,8 +93,10 @@ gboolean dock_is_moving(GtkWidget *w)
 	return FALSE;
 }
 
-void widget_connect_click(GtkWidget *widget, WidgetEventCb press, WidgetEventCb release, gpointer data)
+void widget_connect_click_full(GtkWidget *widget, WidgetEventCb press,
+			       WidgetEventCb release, WidgetCancelCb cancel, gpointer data)
 {
+	(void) cancel;
 	(void) widget;
 	(void) press;
 	(void) release;
