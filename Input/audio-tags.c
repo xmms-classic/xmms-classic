@@ -86,6 +86,8 @@ void audio_tags_clear(AudioTags *tags)
 	g_free(tags->date);
 	g_free(tags->genre);
 	g_free(tags->comment);
+	g_free(tags->album_artist);
+	g_free(tags->composer);
 	memset(tags, 0, sizeof *tags);
 }
 

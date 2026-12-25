@@ -1,4 +1,5 @@
 #include "probe.h"
+#include "tags.h"
 
 #include <fcntl.h>
 #include <sys/stat.h>
@@ -219,12 +220,7 @@ void ff_input_close(FfInput *input)
 		av_freep(&input->io->buffer);
 		avio_context_free(&input->io);
 	}
-	g_free(input->tags.artist);
-	g_free(input->tags.title);
-	g_free(input->tags.album);
-	g_free(input->tags.date);
-	g_free(input->tags.genre);
-	g_free(input->tags.comment);
+	ff_tags_clear(&input->tags);
 	g_free(input);
 }
 
@@ -338,23 +334,6 @@ done:
 	return ret;
 }
 
-static char *tag(FfInput *input, const char *key)
-{
-	AVFormatContext *ctx = input->format;
-	AVDictionaryEntry *entry = av_dict_get(ctx->metadata, key, NULL, 0);
-
-	if (!entry)
-		entry = av_dict_get(ctx->streams[input->stream_index]->metadata, key, NULL, 0);
-	return entry ? entry->value : NULL;
-}
-
-static int tag_number(const char *value)
-{
-	gint64 number = value ? g_ascii_strtoll(value, NULL, 10) : 0;
-
-	return number > 0 && number <= G_MAXINT ? number : 0;
-}
-
 static gint64 container_duration_ms(gint64 duration, AVRational tb)
 {
 	if (duration <= 0 || tb.num <= 0 || tb.den <= 0)
@@ -388,20 +367,8 @@ static void read_metadata(FfInput *input, gboolean bounded)
 {
 	AVFormatContext *ctx = input->format;
 	AVStream *audio = ctx->streams[input->stream_index];
-	InputTags *tags = &input->tags;
 
-	tags->title = g_strdup(tag(input, "title"));
-	tags->artist = g_strdup(tag(input, "artist"));
-	if (!tags->artist)
-		tags->artist = g_strdup(tag(input, "album_artist"));
-	tags->album = g_strdup(tag(input, "album"));
-	tags->genre = g_strdup(tag(input, "genre"));
-	tags->comment = g_strdup(tag(input, "comment"));
-	tags->track = tag_number(tag(input, "track"));
-	tags->date = g_strdup(tag(input, "date"));
-	if (!tags->date)
-		tags->date = g_strdup(tag(input, "year"));
-	tags->year = tag_number(tags->date);
+	ff_tags_read(ctx, audio, &input->tags);
 	input->duration_ms = input->bitrate_bps = -1;
 	if (bounded)
 		return;

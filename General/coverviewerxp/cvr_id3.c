@@ -149,8 +149,14 @@ static void handle_frame(const gchar *id, const guint8 *data, gsize len,
 		set_field(&info->artist, decode_text(data, len));
 	else if (!strcmp(id, "TALB") || !strcmp(id, "TAL"))
 		set_field(&info->album, decode_text(data, len));
+	else if (!strcmp(id, "TPE2") || !strcmp(id, "TP2"))
+		set_field(&info->album_artist, decode_text(data, len));
 	else if (!strcmp(id, "TRCK") || !strcmp(id, "TRK"))
 		set_field(&info->track, decode_text(data, len));
+	else if (!strcmp(id, "TPOS") || !strcmp(id, "TPA"))
+		set_field(&info->disc, decode_text(data, len));
+	else if (!strcmp(id, "TCOM") || !strcmp(id, "TCM"))
+		set_field(&info->composer, decode_text(data, len));
 	else if (!strcmp(id, "TYER") || !strcmp(id, "TDRC") ||
 		 !strcmp(id, "TYE"))
 		set_field(&info->year, decode_text(data, len));

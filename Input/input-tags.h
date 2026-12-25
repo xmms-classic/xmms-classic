@@ -11,6 +11,8 @@ typedef struct
 	gchar *artist, *title, *album;
 	gint track, year;
 	gchar *date, *genre, *comment;
+	gchar *album_artist, *composer;
+	gint disc;
 } InputTags;
 
 static inline gchar *input_tags_title(const InputTags *tags, const gchar *filename)

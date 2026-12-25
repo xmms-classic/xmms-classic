@@ -244,6 +244,12 @@ a real seek target is needed. The 30-second bounded-read probe is the separate
 `test-ffaudio-bounded` executable in `audio-full`, outside PR fast. No binary
 fixtures are stored in the repository.
 
+Shared metadata tests also generate FLAC, Vorbis, Opus, AAC, ALAC, ADTS and
+ASF/WMA fixtures with the FFmpeg CLI. They check Unicode text, missing and
+empty fields, artist fallback, malformed and overflowing disc values,
+duplicate and invalid UTF-8 comments, and malformed containers. Duplicate
+comment fixtures are deterministic in-place edits of a generated FLAC file.
+
 `tests/meson/run-test.sh` gives each test process a private `TMPDIR` and
 removes it on success, failure or termination. The fixture helper also removes
 its case directory and root when a test finishes, so files stay limited to one
