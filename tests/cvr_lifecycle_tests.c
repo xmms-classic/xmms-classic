@@ -49,7 +49,6 @@ static CvrState *lifecycle_state_new(gboolean fullscreen, gboolean auto_hide)
 	st->active_line = -1;
 	st->redraw_full_pending = TRUE;
 	cvr_config_init_defaults(&st->cfg);
-	st->cfg.skinned = FALSE;
 	st->cfg.fullscreen = fullscreen;
 	st->cfg.auto_hide = auto_hide;
 	return st;

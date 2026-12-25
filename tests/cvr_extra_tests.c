@@ -15,6 +15,7 @@
 #include "General/coverviewerxp/cvr_ui.h"
 #include "cvr_extra_tests.h"
 #include "cvr_stub_skin.h"
+#include "cvr_test_paint.h"
 
 #define W 300
 #define H 200
@@ -55,7 +56,6 @@ static CvrState *extra_state_new(CvrLrc *lrc)
 	st->cfg.show_title = FALSE;
 	st->cfg.show_buttons = FALSE;
 	st->cfg.show_index = FALSE;
-	st->cfg.skinned = TRUE;
 	st->cfg.lyrics_enabled = TRUE;
 	st->lyrics_visible = TRUE;
 	st->lrc = lrc;
@@ -105,7 +105,7 @@ static void test_lyrics_thumb_geometry(void)
 	cvr_layout_compute(st, W, H, &l);
 	g_assert_cmpint(l.lyrics_w, >, 0);
 	g_assert_cmpint(l.index_h, ==, 0);
-	cvr_draw_paint(st, cr, W, H);
+	cvr_test_paint_unscaled(st, cr, W, H);
 	thumb = find_thumb_draw(&matches);
 	g_assert_cmpuint(matches, ==, 1);
 	g_assert_nonnull(thumb);
@@ -137,14 +137,14 @@ static void test_lyrics_thumb_scrolls(void)
 
 	cvr_layout_compute(st, W, H, &l);
 	cvr_stub_skin_reset();
-	cvr_draw_paint(st, cr, W, H);
+	cvr_test_paint_unscaled(st, cr, W, H);
 	thumb = find_thumb_draw(&matches);
 	g_assert_cmpuint(matches, ==, 1);
 	top_y = thumb->ydest;
 
 	st->lyrics_scroll = 12;
 	cvr_stub_skin_reset();
-	cvr_draw_paint(st, cr, W, H);
+	cvr_test_paint_unscaled(st, cr, W, H);
 	thumb = find_thumb_draw(&matches);
 	g_assert_cmpuint(matches, ==, 1);
 	mid_y = thumb->ydest;
@@ -152,7 +152,7 @@ static void test_lyrics_thumb_scrolls(void)
 
 	st->lyrics_scroll = LYRIC_LINES - 1;
 	cvr_stub_skin_reset();
-	cvr_draw_paint(st, cr, W, H);
+	cvr_test_paint_unscaled(st, cr, W, H);
 	thumb = find_thumb_draw(&matches);
 	g_assert_cmpuint(matches, ==, 1);
 	low_y = thumb->ydest;
@@ -162,7 +162,7 @@ static void test_lyrics_thumb_scrolls(void)
 	/* Negative and out-of-range scroll clamp to the track ends. */
 	st->lyrics_scroll = -5;
 	cvr_stub_skin_reset();
-	cvr_draw_paint(st, cr, W, H);
+	cvr_test_paint_unscaled(st, cr, W, H);
 	thumb = find_thumb_draw(&matches);
 	g_assert_cmpint(thumb->ydest, ==, top_y);
 
@@ -181,34 +181,17 @@ static void test_lyrics_thumb_hidden(void)
 	guint matches;
 
 	cvr_stub_skin_reset();
-	cvr_draw_paint(st, cr, W, H);
+	cvr_test_paint_unscaled(st, cr, W, H);
 	find_thumb_draw(&matches);
 	g_assert_cmpuint(matches, ==, 1);
 
 	/* Lyrics hidden. */
 	st->lyrics_visible = FALSE;
 	cvr_stub_skin_reset();
-	cvr_draw_paint(st, cr, W, H);
+	cvr_test_paint_unscaled(st, cr, W, H);
 	find_thumb_draw(&matches);
 	g_assert_cmpuint(matches, ==, 0);
 	st->lyrics_visible = TRUE;
-
-	/* Non-skinned config even with a skin present. */
-	st->cfg.skinned = FALSE;
-	cvr_stub_skin_reset();
-	cvr_draw_paint(st, cr, W, H);
-	find_thumb_draw(&matches);
-	g_assert_cmpuint(matches, ==, 0);
-	g_assert_cmpuint(cvr_stub_draw_count(), ==, 0);
-	st->cfg.skinned = TRUE;
-
-	/* Skinned config but no active skin. */
-	cvr_stub_skin_set(FALSE);
-	cvr_stub_skin_reset();
-	cvr_draw_paint(st, cr, W, H);
-	find_thumb_draw(&matches);
-	g_assert_cmpuint(matches, ==, 0);
-	cvr_stub_skin_set(TRUE);
 
 	/* Index strip active with more than one cover. */
 	g_ptr_array_add(paths, g_strdup("cvr-missing-a.png"));
@@ -217,14 +200,14 @@ static void test_lyrics_thumb_hidden(void)
 	st->covers = &covers;
 	st->cfg.show_index = TRUE;
 	cvr_stub_skin_reset();
-	cvr_draw_paint(st, cr, W, H);
+	cvr_test_paint_unscaled(st, cr, W, H);
 	find_thumb_draw(&matches);
 	g_assert_cmpuint(matches, ==, 0);
 
 	/* One cover keeps the index strip off, so the thumb returns. */
 	g_ptr_array_set_size(paths, 1);
 	cvr_stub_skin_reset();
-	cvr_draw_paint(st, cr, W, H);
+	cvr_test_paint_unscaled(st, cr, W, H);
 	find_thumb_draw(&matches);
 	g_assert_cmpuint(matches, ==, 1);
 
@@ -245,7 +228,7 @@ static void test_title_text_uses_theme_color(void)
 	st->cfg.show_title = TRUE;
 	band_h = cvr_title_band_height(st->cfg.font);
 	cvr_stub_skin_reset();
-	cvr_draw_paint(st, cr, W, H);
+	cvr_test_paint_unscaled(st, cr, W, H);
 	surface = cairo_get_target(cr);
 	cairo_surface_flush(surface);
 	pixels = (guint *) cairo_image_surface_get_data(surface);
@@ -269,13 +252,9 @@ static void test_skinned_body_fills_frame(void)
 
 	st->cfg.show_buttons = TRUE;
 	cvr_layout_compute(st, W, H, &l);
-	g_assert_cmpint(l.buttons_h, ==, 0);
 	g_assert_cmpint(l.body_y + l.body_h, ==, H - l.frame_bottom);
-	g_assert_cmpint(l.index_y, ==, l.buttons_y);
+	g_assert_cmpint(l.index_y, ==, l.body_y + l.body_h);
 	g_assert_true(l.controls);
-	st->cfg.skinned = FALSE;
-	cvr_layout_compute(st, W, H, &l);
-	g_assert_cmpint(l.buttons_h, >, 0);
 	g_free(st);
 }
 
@@ -293,7 +272,7 @@ static void test_title_clips_before_lyrics_icon(void)
 	cvr_stub_set_title("A Very Long Song Title That Overflows The Band");
 	band_h = cvr_title_band_height(st->cfg.font);
 	cvr_stub_skin_reset();
-	cvr_draw_paint(st, cr, W, H);
+	cvr_test_paint_unscaled(st, cr, W, H);
 	surface = cairo_get_target(cr);
 	cairo_surface_flush(surface);
 	pixels = (guint *) cairo_image_surface_get_data(surface);

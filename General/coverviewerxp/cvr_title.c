@@ -121,13 +121,12 @@ void cvr_title_reset(CvrState *st)
 
 gboolean cvr_title_advance(CvrState *st, gint width)
 {
-	gboolean skinned = st->cfg.skinned && skin != NULL;
 	cairo_t *cr;
 	PangoLayout *layout;
 	gint text_w = 0, avail;
 	gchar *title;
 
-	if (!skinned || !st->cfg.show_title)
+	if (!st->cfg.show_title)
 	{
 		if (st->title_scroll)
 		{

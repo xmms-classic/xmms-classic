@@ -134,7 +134,6 @@ static void test_chrome_cache_interior_updates(void)
 	g_assert_cmpuint(frame_or_control_draws(), ==, 0);
 	assert_target_matches_reference(st, out, 400, 300, 1.0, 1.0);
 
-	st->cfg.skinned = FALSE;
 	paint_plain(out, st, 400, 300);
 	paint_plain(out, st, 400, 300);
 	assert_target_matches_reference(st, out, 400, 300, 1.0, 1.0);

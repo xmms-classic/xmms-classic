@@ -53,7 +53,6 @@ void cvr_config_init_defaults(CvrConfig *cfg)
 	cfg->slideshow_interval_ms = 3000;
 	cfg->preserve_ratio = TRUE;
 	cfg->slideshow = TRUE;
-	cfg->skinned = TRUE;
 	cfg->fullscreen = FALSE;
 	cfg->auto_hide = FALSE;
 	cfg->show_buttons = TRUE;
@@ -107,8 +106,6 @@ void cvr_config_load(CvrConfig *cfg)
 			      "preserve_ratio", &cfg->preserve_ratio);
 	xmms_cfg_read_boolean(file, (gchar *) CVR_CFG_SECTION, "slideshow",
 			      &cfg->slideshow);
-	xmms_cfg_read_boolean(file, (gchar *) CVR_CFG_SECTION, "skinned",
-			      &cfg->skinned);
 	xmms_cfg_read_boolean(file, (gchar *) CVR_CFG_SECTION, "auto_hide",
 			      &cfg->auto_hide);
 	xmms_cfg_read_boolean(file, (gchar *) CVR_CFG_SECTION, "show_buttons",
@@ -158,8 +155,6 @@ void cvr_config_save(const CvrConfig *cfg)
 			       "preserve_ratio", cfg->preserve_ratio);
 	xmms_cfg_write_boolean(file, (gchar *) CVR_CFG_SECTION, "slideshow",
 			       cfg->slideshow);
-	xmms_cfg_write_boolean(file, (gchar *) CVR_CFG_SECTION, "skinned",
-			       cfg->skinned);
 	xmms_cfg_write_boolean(file, (gchar *) CVR_CFG_SECTION, "auto_hide",
 			       cfg->auto_hide);
 	xmms_cfg_write_boolean(file, (gchar *) CVR_CFG_SECTION, "show_buttons",

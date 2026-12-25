@@ -13,6 +13,7 @@
 #include "General/coverviewerxp/cvr_scale.h"
 #include "General/coverviewerxp/cvr_title.h"
 #include "General/coverviewerxp/cvr_ui.h"
+#include "cvr_test_paint.h"
 #include "xmms/widget.h"
 #include "xmms/skinnedwin.h"
 #include "xmms/vis.h"
@@ -215,7 +216,6 @@ static CvrState *chrome_state_new(const ChromeFixture *f)
 {
 	CvrState *st = cvr_state_new();
 
-	st->cfg.skinned = TRUE;
 	st->cfg.slideshow = FALSE;
 	st->cfg.show_buttons = TRUE;
 	st->cfg.show_title = TRUE;
@@ -256,7 +256,7 @@ static void paint_plain(cairo_surface_t *out, CvrState *st, gint w, gint h)
 {
 	cairo_t *cr = cairo_create(out);
 
-	cvr_draw_paint(st, cr, w, h);
+	cvr_test_paint_unscaled(st, cr, w, h);
 	cairo_destroy(cr);
 	cairo_surface_flush(out);
 }
@@ -265,17 +265,13 @@ static void paint_legacy_chrome(CvrState *st, cairo_t *cr, gint w, gint h)
 {
 	CvrLayout l;
 	GdkRGBA bg, panel, fg, hi;
-	gboolean skinned;
 
 	cvr_layout_compute(st, w, h, &l);
-	cvr_draw_theme(st, &skinned, &bg, &panel, &fg, &hi);
+	cvr_draw_theme(&bg, &panel, &fg, &hi);
 	gdk_cairo_set_source_rgba(cr, &bg);
 	cairo_paint(cr);
-	if (skinned)
-	{
-		cvr_frame_paint(cr, w, h);
-		cvr_controls_paint(st, cr, w, h, &l);
-	}
+	cvr_frame_paint(cr, w, h);
+	cvr_controls_paint(st, cr, w, h, &l);
 }
 
 static void assert_target_matches_reference(CvrState *st,

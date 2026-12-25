@@ -16,6 +16,7 @@
 #include "General/coverviewerxp/cvr_title.h"
 #include "General/coverviewerxp/cvr_ui.h"
 #include "cvr_dirty_fixture.h"
+#include "cvr_test_paint.h"
 #include "cvr_draw_work.h"
 #include "cvr_stub_skin.h"
 
@@ -72,7 +73,7 @@ static void paint_full_warm(cairo_surface_t *s, CvrState *st, gint w, gint h)
 {
 	cairo_t *cr = cairo_create(s);
 
-	cvr_draw_paint(st, cr, w, h);
+	cvr_test_paint_unscaled(st, cr, w, h);
 	cairo_destroy(cr);
 	cairo_surface_flush(s);
 }
@@ -102,7 +103,7 @@ static void test_clip_title_skips_cover_and_index(void)
 	cairo_rectangle(cr, clip.x, clip.y, clip.width, clip.height);
 	cairo_clip(cr);
 	cvr_draw_work_reset();
-	cvr_draw_paint(st, cr, 300, 300);
+	cvr_test_paint_unscaled(st, cr, 300, 300);
 	cairo_destroy(cr);
 	g_assert_cmpuint(cvr_draw_work_get().scale_ops, ==, 0);
 	g_assert_cmpuint(cvr_draw_work_get().blit_ops, ==, 0);
@@ -165,7 +166,7 @@ static void test_clip_lyric_row_skips_other_lines_and_index(void)
 	cairo_clip(cr);
 	cvr_draw_work_reset();
 	cvr_stub_skin_clear_draws();
-	cvr_draw_paint(st, cr, 400, 320);
+	cvr_test_paint_unscaled(st, cr, 400, 320);
 	cairo_destroy(cr);
 
 	g_assert_cmpuint(lyric_text_draws(&first_y), ==, 1);
@@ -274,12 +275,12 @@ static void test_full_clip_output_unchanged(void)
 	st->active_line = 1;
 	cvr_layout_compute(st, 400, 320, &l);
 	cr = cairo_create(plain);
-	cvr_draw_paint(st, cr, 400, 320);
+	cvr_test_paint_unscaled(st, cr, 400, 320);
 	cairo_destroy(cr);
 	cr = cairo_create(clipped);
 	cairo_rectangle(cr, 0, 0, 400, 320);
 	cairo_clip(cr);
-	cvr_draw_paint(st, cr, 400, 320);
+	cvr_test_paint_unscaled(st, cr, 400, 320);
 	cairo_destroy(cr);
 	cairo_surface_flush(plain);
 	cairo_surface_flush(clipped);

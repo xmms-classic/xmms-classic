@@ -33,14 +33,11 @@ void cvr_frame_corner_rects(gint width, GdkRectangle *maximize,
 	close->height = 13;
 }
 
-CvrHit cvr_frame_hit(gint x, gint y, gint width, gint height,
-		     gboolean skinned)
+CvrHit cvr_frame_hit(gint x, gint y, gint width, gint height)
 {
 	CvrHit hit = { CVR_HIT_NONE, 0 };
 	GdkRectangle maximize, close, grip;
 
-	if (!skinned)
-		return hit;
 	cvr_frame_corner_rects(width, &maximize, &close);
 	if (gdk_rectangle_contains_point(&maximize, x, y))
 		hit.kind = CVR_HIT_MAXIMIZE;

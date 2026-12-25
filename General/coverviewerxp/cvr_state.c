@@ -143,14 +143,14 @@ void cvr_window_redraw_area(CvrState *st, gint x, gint y, gint w, gint h)
 
 gint cvr_window_skin_scale(CvrState *st)
 {
-	if (!st || !st->cfg.skinned)
+	if (!st)
 		return 1;
 	return MAX(cfg.doublesize + 1, 1);
 }
 
 gdouble cvr_window_lscale(CvrState *st)
 {
-	if (!st || !st->cfg.skinned)
+	if (!st)
 		return 1.0;
 	return util_to_logical_scale(cvr_window_skin_scale(st));
 }
@@ -158,7 +158,6 @@ gdouble cvr_window_lscale(CvrState *st)
 void cvr_window_apply_skin_size(CvrState *st, gint skin_w, gint skin_h)
 {
 	gint s = cvr_window_skin_scale(st);
-	gboolean skinned = st->cfg.skinned;
 
 	cvr_frame_clamp_size(&skin_w, &skin_h);
 	st->cfg.window_width = skin_w;
@@ -166,31 +165,21 @@ void cvr_window_apply_skin_size(CvrState *st, gint skin_w, gint skin_h)
 	cvr_window_apply_min_size(st);
 	if (!st->window)
 		return;
-	if (skinned)
-		util_set_default_window_size(GTK_WINDOW(st->window),
-					     skin_w * s, skin_h * s);
-	else
-		gtk_window_set_default_size(GTK_WINDOW(st->window), skin_w,
-					    skin_h);
+	util_set_default_window_size(GTK_WINDOW(st->window),
+				     skin_w * s, skin_h * s);
 	cvr_window_redraw(st);
 }
 
 void cvr_window_apply_min_size(CvrState *st)
 {
 	gint s;
-	gboolean skinned;
 
 	if (!st || !st->area)
 		return;
 	s = cvr_window_skin_scale(st);
-	skinned = st->cfg.skinned;
-	if (skinned)
-		gtk_widget_set_size_request(st->area,
-					    util_to_logical(CVR_MIN_WIDTH * s),
-					    util_to_logical(CVR_MIN_HEIGHT * s));
-	else
-		gtk_widget_set_size_request(st->area, CVR_MIN_WIDTH,
-					    CVR_MIN_HEIGHT);
+	gtk_widget_set_size_request(st->area,
+				    util_to_logical(CVR_MIN_WIDTH * s),
+				    util_to_logical(CVR_MIN_HEIGHT * s));
 }
 
 void cvr_window_apply_default_size(CvrState *st)

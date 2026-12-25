@@ -31,34 +31,20 @@
 
 #include "xmms/skin.h"
 
-#define CVR_BUTTON_W 23
-#define CVR_BUTTON_H 18
 #define CVR_INDEX_CELL 40
 #define CVR_INDEX_H 40
 
-void cvr_draw_theme(CvrState *st, gboolean *skinned, GdkRGBA *bg,
-		    GdkRGBA *panel, GdkRGBA *fg, GdkRGBA *hi)
+void cvr_draw_theme(GdkRGBA *bg, GdkRGBA *panel, GdkRGBA *fg, GdkRGBA *hi)
 {
-	*skinned = st->cfg.skinned && skin != NULL;
-	if (*skinned)
-	{
-		GdkRGBA *normal = get_skin_color(SKIN_PLEDIT_NORMAL);
-		GdkRGBA *current = get_skin_color(SKIN_PLEDIT_CURRENT);
+	GdkRGBA *normal = skin ? get_skin_color(SKIN_PLEDIT_NORMAL) : NULL;
+	GdkRGBA *current = skin ? get_skin_color(SKIN_PLEDIT_CURRENT) : NULL;
 
-		*panel = (GdkRGBA){ 0.0, 0.0, 0.0, 1.0 };
-		*fg = normal ? *normal : (GdkRGBA){ 0.85, 0.85, 0.85, 1.0 };
-		*hi = current ? *current : (GdkRGBA){ 1.0, 0.92, 1.0, 1.0 };
-		*bg = *panel;
-		fg->alpha = 1.0;
-		hi->alpha = 1.0;
-	}
-	else
-	{
-		*panel = (GdkRGBA){ 0.05, 0.08, 0.12, 0.82 };
-		*fg = (GdkRGBA){ 0.92, 0.92, 0.92, 1.0 };
-		*hi = (GdkRGBA){ 1.0, 0.85, 0.25, 1.0 };
-		*bg = (GdkRGBA){ 0.10, 0.10, 0.11, 1.0 };
-	}
+	*panel = (GdkRGBA){ 0.0, 0.0, 0.0, 1.0 };
+	*fg = normal ? *normal : (GdkRGBA){ 0.85, 0.85, 0.85, 1.0 };
+	*hi = current ? *current : (GdkRGBA){ 1.0, 0.92, 1.0, 1.0 };
+	*bg = *panel;
+	fg->alpha = 1.0;
+	hi->alpha = 1.0;
 }
 
 void cvr_layout_compute(CvrState *st, gint width, gint height,
@@ -66,26 +52,21 @@ void cvr_layout_compute(CvrState *st, gint width, gint height,
 {
 	gint i;
 	guint count = st->covers ? st->covers->paths->len : 0;
-	gboolean skinned = st->cfg.skinned && skin != NULL;
 
 	memset(l, 0, sizeof(*l));
-	l->frame_top = skinned ? CVR_FRAME_TOP : 0;
-	l->frame_left = skinned ? CVR_FRAME_LEFT : 0;
-	l->frame_right = skinned ? CVR_FRAME_RIGHT : 0;
-	l->frame_bottom = skinned ? CVR_FRAME_BOTTOM : 0;
+	l->frame_top = CVR_FRAME_TOP;
+	l->frame_left = CVR_FRAME_LEFT;
+	l->frame_right = CVR_FRAME_RIGHT;
+	l->frame_bottom = CVR_FRAME_BOTTOM;
 	l->title_h = st->cfg.show_title ?
-		     (skinned ? cvr_title_band_height(st->cfg.font) :
-				CVR_TITLE_H) : 0;
-	l->buttons_h = st->cfg.show_buttons && !skinned ?
-			CVR_BUTTON_H + 6 : 0;
+		     cvr_title_band_height(st->cfg.font) : 0;
 	l->index_h = st->cfg.show_index && count > 1 ? CVR_INDEX_H : 0;
 	l->body_y = l->frame_top + l->title_h;
 	l->body_h = height - l->frame_top - l->frame_bottom -
-		    l->title_h - l->buttons_h - l->index_h;
+		    l->title_h - l->index_h;
 	if (l->body_h < 40)
 		l->body_h = height > 40 ? height - 40 : height;
-	l->buttons_y = l->body_y + l->body_h;
-	l->index_y = l->buttons_y + l->buttons_h;
+	l->index_y = l->body_y + l->body_h;
 	l->lyrics_w = 0;
 	if (st->cfg.lyrics_enabled && st->lyrics_visible)
 	{
@@ -105,21 +86,11 @@ void cvr_layout_compute(CvrState *st, gint width, gint height,
 	if (st->cfg.show_title && st->cfg.lyrics_enabled)
 	{
 		l->lyrics_icon.x = width - l->frame_right - 20;
-		l->lyrics_icon.y = skinned ?
-			l->frame_top + (l->title_h - 16) / 2 :
-			l->frame_top + 3;
+		l->lyrics_icon.y = l->frame_top + (l->title_h - 16) / 2;
 		l->lyrics_icon.width = 16;
 		l->lyrics_icon.height = 16;
 	}
-	for (i = 0; i < 5; i++)
-	{
-		l->buttons[i].x = l->frame_left + 6 + i * CVR_BUTTON_W;
-		l->buttons[i].y = l->buttons_y + 3;
-		l->buttons[i].width = i == 4 ? 22 : CVR_BUTTON_W;
-		l->buttons[i].height = CVR_BUTTON_H;
-	}
-	cvr_controls_compute(skinned, st->cfg.show_buttons, width, height,
-			      l);
+	cvr_controls_compute(st->cfg.show_buttons, width, height, l);
 	if (l->index_h)
 	{
 		guint max = (guint) ((width - l->frame_left -
@@ -143,12 +114,6 @@ void cvr_layout_compute(CvrState *st, gint width, gint height,
 			l->index_rects[i].height = 32;
 		}
 	}
-}
-
-static void paint_background(cairo_t *cr, const GdkRGBA *bg)
-{
-	gdk_cairo_set_source_rgba(cr, bg);
-	cairo_paint(cr);
 }
 
 static void paint_pixbuf_rect(cairo_t *cr, GdkPixbuf *pix, gdouble x, gdouble y,
@@ -285,27 +250,6 @@ static gint paint_lyrics(CvrState *st, cairo_t *cr, const CvrLayout *l,
 	return visible;
 }
 
-static void paint_buttons(CvrState *st, cairo_t *cr, const CvrLayout *l,
-			  gboolean skinned, const GdkRGBA *panel,
-			  const GdkRGBA *fg)
-{
-	static const gchar *glyphs[5] = { "|<", ">", "||", "[]", ">|" };
-	gint i;
-
-	if (!l->buttons_h || (skinned && skin))
-		return;
-	for (i = 0; i < 5; i++)
-	{
-		gdk_cairo_set_source_rgba(cr, panel);
-		cairo_rectangle(cr, l->buttons[i].x, l->buttons[i].y,
-				l->buttons[i].width, l->buttons[i].height);
-		cairo_fill(cr);
-		cvr_title_draw_text(cr, st->cfg.font, glyphs[i],
-				  l->buttons[i].x + 4,
-				  l->buttons[i].y + 1, 0, fg);
-	}
-}
-
 static void paint_index(CvrState *st, cairo_t *cr, const CvrLayout *l,
 			const GdkRGBA *panel, const GdkRGBA *fg,
 			gdouble phys_scale)
@@ -344,17 +288,11 @@ void cvr_draw_paint_chrome(CvrState *st, cairo_t *cr, gint width, gint height)
 {
 	CvrLayout l;
 	GdkRGBA bg, panel, fg, hi;
-	gboolean skinned;
 
 	cvr_layout_compute(st, width, height, &l);
-	cvr_draw_theme(st, &skinned, &bg, &panel, &fg, &hi);
-	if (!cvr_chrome_clip_intersects(cr, &l, width, height, skinned))
+	cvr_draw_theme(&bg, &panel, &fg, &hi);
+	if (!cvr_chrome_clip_intersects(cr, &l, width, height))
 		return;
-	if (!skinned)
-	{
-		paint_background(cr, &bg);
-		return;
-	}
 	cvr_cache_chrome_paint(st, cr, width, height, &l, &bg);
 }
 
@@ -363,30 +301,16 @@ void cvr_draw_paint_interior(CvrState *st, cairo_t *cr, gint width,
 {
 	CvrLayout l;
 	GdkRGBA bg, panel, fg, hi;
-	gboolean skinned;
 	gchar *title;
 	gint lyrics_lines = 0;
 
 	cvr_layout_compute(st, width, height, &l);
-	cvr_draw_theme(st, &skinned, &bg, &panel, &fg, &hi);
+	cvr_draw_theme(&bg, &panel, &fg, &hi);
 	title = cvr_window_title_text(st);
 	if (l.title_h && cvr_clip_intersects(cr, l.frame_left, l.frame_top,
 					     width - l.frame_left - l.frame_right, l.title_h))
 	{
-		if (skinned)
-			cvr_title_paint(st, cr, &l, width, title, &fg);
-		else
-		{
-			gdk_cairo_set_source_rgba(cr, &panel);
-			cairo_rectangle(cr, l.frame_left, l.frame_top,
-					width - l.frame_left - l.frame_right,
-					l.title_h);
-			cairo_fill(cr);
-			cvr_title_draw_text(cr, st->cfg.font, title, l.frame_left + 6,
-				  l.frame_top + 2,
-				  width - l.frame_left - l.frame_right - 30,
-				  &fg);
-		}
+		cvr_title_paint(st, cr, &l, width, title, &fg);
 		if (st->cfg.lyrics_enabled && cvr_clip_intersects(cr, l.lyrics_icon.x,
 								  l.lyrics_icon.y, 16, 16))
 		{
@@ -399,14 +323,8 @@ void cvr_draw_paint_interior(CvrState *st, cairo_t *cr, gint width,
 	g_free(title);
 	paint_cover(st, cr, &l, &panel, &fg, phys_scale);
 	lyrics_lines = paint_lyrics(st, cr, &l, &panel, &fg, &hi);
-	cvr_thumb_paint(st, cr, &l, width, lyrics_lines, skinned);
+	cvr_thumb_paint(st, cr, &l, width, lyrics_lines);
 	paint_index(st, cr, &l, &panel, &fg, phys_scale);
-	paint_buttons(st, cr, &l, skinned, &panel, &fg);
-}
-
-void cvr_draw_paint(CvrState *st, cairo_t *cr, gint width, gint height)
-{
-	cvr_draw_paint_scaled(st, cr, width, height, 1.0, 1.0);
 }
 
 CvrHit cvr_draw_hit(CvrState *st, gdouble x, gdouble y, gint width,
@@ -418,8 +336,7 @@ CvrHit cvr_draw_hit(CvrState *st, gdouble x, gdouble y, gint width,
 
 	cvr_layout_compute(st, width, height, &l);
 	{
-		CvrHit frame = cvr_frame_hit((gint) x, (gint) y, width, height,
-					     st->cfg.skinned && skin != NULL);
+		CvrHit frame = cvr_frame_hit((gint) x, (gint) y, width, height);
 
 		if (frame.kind == CVR_HIT_MAXIMIZE && st->frame_size.maximized)
 			frame.kind = CVR_HIT_RESTORE;
@@ -434,20 +351,6 @@ CvrHit cvr_draw_hit(CvrState *st, gdouble x, gdouble y, gint width,
 	{
 		hit.kind = CVR_HIT_LYRICS;
 		return hit;
-	}
-	if (!l.controls)
-	{
-		for (i = 0; i < 5; i++)
-		{
-			if (x >= l.buttons[i].x &&
-			    x < l.buttons[i].x + l.buttons[i].width &&
-			    y >= l.buttons[i].y &&
-			    y < l.buttons[i].y + l.buttons[i].height)
-			{
-				hit.kind = (CvrHitKind) (CVR_HIT_PREV + i);
-				return hit;
-			}
-		}
 	}
 	for (i = 0; i < (gint) l.index_count; i++)
 	{

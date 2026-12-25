@@ -25,9 +25,9 @@
 #define CVR_THUMB_W 8
 #define CVR_THUMB_H 18
 
-gboolean cvr_thumb_visible(const CvrLayout *l, gboolean skinned);
+gboolean cvr_thumb_visible(const CvrLayout *l);
 gint cvr_thumb_y(const CvrState *st, const CvrLayout *l, gint visible);
 void cvr_thumb_paint(CvrState *st, cairo_t *cr, const CvrLayout *l,
-		     gint width, gint visible, gboolean skinned);
+		     gint width, gint visible);
 
 #endif
