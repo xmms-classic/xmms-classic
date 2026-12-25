@@ -31,7 +31,7 @@ usage()
 	cat >&2 <<'EOF'
 usage:
   tools/package-smoke.sh [--launcher PATH] [--version VERSION]
-                          [--checks playback,discovery,helpers,skin] STAGE
+                          [--checks playback,discovery,helpers,skin,cvr-default] STAGE
   tools/package-smoke.sh removal [--keep PATH] STAGE -- COMMAND [ARG...]
 
 STAGE is a staged package root (for example an extracted DEB, AppImage or
@@ -276,9 +276,11 @@ check_discovery()
 	else
 		_missing="plugin-directory"
 	fi
-	if [ ! -f "$data_dir/coverviewerxp/empty_cover.jpg" ]; then
-		_missing="${_missing:+$_missing }data:coverviewerxp/empty_cover.jpg"
-	fi
+	for _asset in empty_cover.jpg lyrics_yes.png lyrics_no.png; do
+		if [ ! -f "$data_dir/coverviewerxp/$_asset" ]; then
+			_missing="${_missing:+$_missing }data:coverviewerxp/$_asset"
+		fi
+	done
 	_lib_found=0
 	for _lib in "$stage/usr/lib"/libxmms.so.1* \
 		"$stage/usr/lib"/*/libxmms.so.1*; do
@@ -366,6 +368,184 @@ check_helpers()
 	fi
 }
 
+check_cvr_default()
+{
+	_cvr_inner=$tmp/cvr-session.sh
+	cat > "$_cvr_inner" <<'EOF'
+#!/bin/sh
+scenario=$1
+base=$2
+launcher=$3
+alsa_cfg=$4
+
+mkdir -p "$base/home" "$base/tmp" "$base/runtime" "$base/snap/.xmms"
+udir="$base/snap/.xmms"
+cfg="$udir/config"
+PATH="$(dirname "$launcher"):$PATH"
+export PATH HOME="$base/home" TMPDIR="$base/tmp" XDG_RUNTIME_DIR="$base/runtime"
+export XMMS_USER_DIR="$udir" SNAP_USER_COMMON="$base/snap"
+export SNAP_INSTANCE_NAME="xmms-pkg-smoke-$$-$scenario"
+export ALSA_CONFIG_PATH="$alsa_cfg"
+export GSK_RENDERER=cairo
+
+stop_player()
+{
+	"$launcher" -n 0 -q >/dev/null 2>&1 || true
+	sleep 1
+	kill "$pid" 2>/dev/null || true
+	sleep 0.2
+	kill -9 "$pid" 2>/dev/null || true
+	wait "$pid" 2>/dev/null || true
+}
+
+"$launcher" > "$base/player.log" 2>&1 &
+pid=$!
+
+if [ "$scenario" = disabled ]; then
+	sleep 4
+else
+	i=0
+	while [ "$i" -lt 50 ]; do
+		if ! kill -0 "$pid" 2>/dev/null; then
+			echo "cvr-session: player exited before startup settled" >&2
+			wait "$pid" 2>/dev/null || true
+			exit 1
+		fi
+		if [ "$scenario" = fresh ]; then
+			if [ -f "$cfg" ] && grep -qx 'window_width=275' "$cfg" &&
+				grep -qx 'window_height=232' "$cfg" &&
+				grep -qx 'coverviewerxp_default_applied=TRUE' "$cfg"; then
+				break
+			fi
+		elif [ -f "$cfg" ] &&
+			grep -qx 'coverviewerxp_default_applied=TRUE' "$cfg" &&
+			grep '^enabled_gplugins=' "$cfg" | grep -q 'libcoverviewerxp.so'; then
+			break
+		fi
+		i=$((i + 1))
+		sleep 0.2
+	done
+fi
+
+settled=1
+if [ "$scenario" = fresh ]; then
+	if ! grep -qx 'window_width=275' "$cfg" 2>/dev/null ||
+		! grep -qx 'window_height=232' "$cfg" 2>/dev/null ||
+		! grep -qx 'coverviewerxp_default_applied=TRUE' "$cfg" 2>/dev/null; then
+		settled=0
+	fi
+elif [ "$scenario" = upgrade ]; then
+	if ! grep -qx 'coverviewerxp_default_applied=TRUE' "$cfg" 2>/dev/null ||
+		! sed -n 's/^enabled_gplugins=//p' "$cfg" |
+			grep -q 'libcoverviewerxp.so'; then
+		settled=0
+	fi
+fi
+if [ "$settled" -eq 1 ] && command -v xwininfo >/dev/null 2>&1 &&
+	[ -n "${DISPLAY:-}" ]; then
+	if [ "$scenario" = disabled ]; then
+		if xwininfo -root -tree 2>/dev/null | grep -q '"CoverViewerXP"'; then
+			echo "cvr-session: CoverViewerXP window reappeared after disable" >&2
+			stop_player
+			exit 1
+		fi
+	else
+		win_ok=1
+		j=0
+		while [ "$j" -lt 25 ]; do
+			if xwininfo -root -tree 2>/dev/null | grep -q '"CoverViewerXP"'; then
+				win_ok=0
+				break
+			fi
+			j=$((j + 1))
+			sleep 0.2
+		done
+		if [ "$win_ok" -ne 0 ]; then
+			echo "cvr-session: CoverViewerXP window not found on $scenario launch" >&2
+			stop_player
+			exit 1
+		fi
+	fi
+fi
+
+stop_player
+
+if [ "$settled" -ne 1 ]; then
+	echo "cvr-session: $scenario startup state did not settle before timeout" >&2
+	exit 1
+fi
+if ! grep -qx 'coverviewerxp_default_applied=TRUE' "$cfg" 2>/dev/null; then
+	echo "cvr-session: coverviewerxp_default_applied=TRUE missing from $cfg" >&2
+	exit 1
+fi
+_line=$(sed -n 's/^enabled_gplugins=//p' "$cfg" | tail -n 1)
+case ",$_line," in
+	*,libcoverviewerxp.so,*)
+		if [ "$scenario" = disabled ]; then
+			echo "cvr-session: CoverViewerXP still enabled after disable" >&2
+			exit 1
+		fi
+		;;
+	*)
+		if [ "$scenario" != disabled ]; then
+			echo "cvr-session: libcoverviewerxp.so missing from enabled_gplugins" >&2
+			exit 1
+		fi
+		;;
+esac
+if [ "$scenario" = fresh ]; then
+	if ! grep -qx 'window_width=275' "$cfg" ||
+		! grep -qx 'window_height=232' "$cfg"; then
+		echo "cvr-session: fresh CVR size is not 275x232 skin units" >&2
+		exit 1
+	fi
+fi
+exit 0
+EOF
+
+	_alsa_cfg=$tmp/cvr-alsa.conf
+	write_alsa_null_config "$_alsa_cfg"
+
+	_fresh=$tmp/cvr-fresh
+	if run_with_display /bin/sh "$_cvr_inner" fresh "$_fresh" \
+		"$launcher" "$_alsa_cfg" > "$tmp/cvr-fresh.out" 2> "$tmp/cvr-fresh.err"; then
+		ok "cvr-default: fresh launch enables CoverViewerXP in the 275x232 Default layout"
+	else
+		not_ok "cvr-default: fresh launch did not enable and place CoverViewerXP"
+		sed -n '1,20p' "$tmp/cvr-fresh.err" >&2
+		sed -n '1,20p' "$_fresh/player.log" 2>/dev/null >&2 || true
+	fi
+
+	_upgrade=$tmp/cvr-upgrade
+	mkdir -p "$_upgrade/snap/.xmms"
+	cat > "$_upgrade/snap/.xmms/config" <<'EOF'
+[xmms]
+playlist_width=550
+playlist_height=232
+EOF
+	if run_with_display /bin/sh "$_cvr_inner" upgrade "$_upgrade" \
+		"$launcher" "$_alsa_cfg" > "$tmp/cvr-upgrade.out" 2> "$tmp/cvr-upgrade.err"; then
+		ok "cvr-default: legacy config enables CoverViewerXP once and records the marker"
+	else
+		not_ok "cvr-default: legacy upgrade did not enable CoverViewerXP once"
+		sed -n '1,20p' "$tmp/cvr-upgrade.err" >&2
+		sed -n '1,20p' "$_upgrade/player.log" 2>/dev/null >&2 || true
+		return
+	fi
+
+	sed '/^enabled_gplugins=/d' "$_upgrade/snap/.xmms/config" \
+		> "$_upgrade/snap/.xmms/config.new" &&
+		mv "$_upgrade/snap/.xmms/config.new" "$_upgrade/snap/.xmms/config"
+	if run_with_display /bin/sh "$_cvr_inner" disabled "$_upgrade" \
+		"$launcher" "$_alsa_cfg" > "$tmp/cvr-disabled.out" 2> "$tmp/cvr-disabled.err"; then
+		ok "cvr-default: disabling after migration stays disabled on later launches"
+	else
+		not_ok "cvr-default: disabled CoverViewerXP reappeared after migration marker"
+		sed -n '1,20p' "$tmp/cvr-disabled.err" >&2
+		sed -n '1,20p' "$_upgrade/player.log" 2>/dev/null >&2 || true
+	fi
+}
+
 run_smoke()
 {
 	stage=$1
@@ -382,7 +562,7 @@ run_smoke()
 	IFS=,
 	for _check in $checks; do
 		case $_check in
-			playback|discovery|helpers|skin) ;;
+			playback|discovery|helpers|skin|cvr-default) ;;
 			*) IFS=$_old_ifs; die "unknown check '$_check'" ;;
 		esac
 	done
@@ -465,6 +645,9 @@ run_smoke()
 	if check_requested helpers; then
 		check_helpers
 	fi
+	if check_requested cvr-default; then
+		check_cvr_default
+	fi
 }
 
 run_removal()
@@ -525,7 +708,7 @@ fi
 
 launcher=
 version=
-checks=playback,discovery,helpers,skin
+checks=playback,discovery,helpers,skin,cvr-default
 keep=
 stage=
 

@@ -301,7 +301,7 @@ fi
 (
 	unset DISPLAY WAYLAND_DISPLAY XAUTHORITY
 	sh "$smoke_helper" --version "$version" \
-		--checks playback,discovery,helpers "$install_root"
+		--checks playback,discovery,helpers,cvr-default "$install_root"
 )
 
 fixture_source=$build_root/sdk-fixture.c
