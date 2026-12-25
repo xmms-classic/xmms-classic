@@ -52,7 +52,7 @@ void cvr_config_init_defaults(CvrConfig *cfg)
 	cfg->window_y = -1;
 	cfg->slideshow_interval_ms = 3000;
 	cfg->preserve_ratio = TRUE;
-	cfg->slideshow = TRUE;
+	cfg->slideshow = FALSE;
 	cfg->fullscreen = FALSE;
 	cfg->auto_hide = FALSE;
 	cfg->show_buttons = TRUE;
