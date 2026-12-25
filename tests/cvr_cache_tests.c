@@ -153,7 +153,6 @@ static void replace_str(gchar **dst, const gchar *src)
 static CvrState *cache_state_new(const CacheFixture *f)
 {
 	CvrState *st = cvr_state_new();
-	st->cfg.skinned = FALSE;
 	st->cfg.slideshow = FALSE;
 	st->cfg.show_buttons = FALSE;
 	st->cfg.show_title = TRUE;
@@ -236,12 +235,12 @@ static void test_thumb_steady_draw(void)
 	g_assert_cmpuint(icon_pixel(cr, st, CW, CH), ==, 0xff00ff00u);
 	cvr_window_toggle_lyrics(st);
 	cvr_draw_work_reset();
-	paint_now(st, cr, CW + 20, CH, 1.0);
+	paint_now(st, cr, CW, CH + 20, 1.0);
 	work = cvr_draw_work_get();
 	g_assert_cmpuint(work.image_loads, ==, 0);
 	g_assert_cmpuint(work.scale_ops, >, 0);
 	cvr_draw_work_reset();
-	paint_now(st, cr, CW + 20, CH, 1.0);
+	paint_now(st, cr, CW, CH + 20, 1.0);
 	g_assert_cmpuint(cvr_draw_work_get().scale_ops, ==, 0);
 	cairo_destroy(cr);
 	cvr_state_free(st);

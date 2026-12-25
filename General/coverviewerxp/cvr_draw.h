@@ -45,8 +45,6 @@ typedef struct
 	gint title_h;
 	gint body_y;
 	gint body_h;
-	gint buttons_y;
-	gint buttons_h;
 	gint index_y;
 	gint index_h;
 	gint lyrics_x;
@@ -55,7 +53,6 @@ typedef struct
 	gint cover_y;
 	gint cover_w;
 	gint cover_h;
-	GdkRectangle buttons[5];
 	GdkRectangle lyrics_icon;
 	gboolean controls;
 	GdkRectangle transport;
@@ -69,7 +66,6 @@ typedef struct
 
 void cvr_layout_compute(CvrState *st, gint width, gint height,
 			CvrLayout *layout);
-void cvr_draw_paint(CvrState *st, cairo_t *cr, gint width, gint height);
 void cvr_draw_paint_chrome(CvrState *st, cairo_t *cr, gint width, gint height);
 void cvr_draw_paint_interior(CvrState *st, cairo_t *cr, gint width,
 			     gint height, gdouble phys_scale);
@@ -77,6 +73,5 @@ void cvr_cover_physical_size(CvrState *st, gint width, gint height,
 			     gdouble phys_scale, gint *pw, gint *ph);
 CvrHit cvr_draw_hit(CvrState *st, gdouble x, gdouble y, gint width,
 		    gint height);
-void cvr_draw_theme(CvrState *st, gboolean *skinned, GdkRGBA *bg,
-		    GdkRGBA *panel, GdkRGBA *fg, GdkRGBA *hi);
+void cvr_draw_theme(GdkRGBA *bg, GdkRGBA *panel, GdkRGBA *fg, GdkRGBA *hi);
 #endif

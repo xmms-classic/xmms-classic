@@ -39,11 +39,8 @@ static void draw_cb(GtkDrawingArea *area, cairo_t *cr, gint width,
 	CvrState *st = data;
 
 	(void) area;
-	if (st->cfg.skinned && skin)
-		cvr_draw_paint_scaled(st, cr, width, height, cvr_window_lscale(st),
-				      (gdouble) cvr_window_skin_scale(st));
-	else
-		cvr_draw_paint(st, cr, width, height);
+	cvr_draw_paint_scaled(st, cr, width, height, cvr_window_lscale(st),
+			      (gdouble) cvr_window_skin_scale(st));
 }
 
 static void window_maximize(CvrState *st)

@@ -37,7 +37,6 @@ static CvrState *settle_state_new(gint start_w, gint start_h)
 	cvr_stub_skin_set(FALSE);
 	cfg.doublesize = 0;
 	st = cvr_state_new();
-	st->cfg.skinned = FALSE;
 	st->cfg.preserve_ratio = TRUE;
 	st->cfg.show_title = FALSE;
 	st->cfg.show_buttons = FALSE;

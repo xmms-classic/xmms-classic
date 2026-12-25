@@ -14,19 +14,19 @@
 #include "General/coverviewerxp/cvr_ui.h"
 #include "cvr_frame_tests.h"
 #include "cvr_stub_skin.h"
+#include "cvr_test_paint.h"
 
 #define W 300
 #define H 200
 
-static CvrState *frame_state_new(gboolean skinned)
+static CvrState *frame_state_new(void)
 {
 	CvrState *st = g_new0(CvrState, 1);
 
 	st->cfg.show_title = FALSE;
 	st->cfg.show_buttons = FALSE;
 	st->cfg.show_index = FALSE;
-	st->cfg.skinned = skinned;
-	cvr_stub_skin_set(skinned);
+	cvr_stub_skin_set(TRUE);
 	return st;
 }
 
@@ -45,21 +45,21 @@ static void test_corner_hit_zones(void)
 	g_assert_cmpint(close.width, ==, 9);
 	g_assert_cmpint(close.height, ==, 13);
 
-	hit = cvr_frame_hit(W - 15, 5, W, H, TRUE);
+	hit = cvr_frame_hit(W - 15, 5, W, H);
 	g_assert_cmpint(hit.kind, ==, CVR_HIT_MAXIMIZE);
-	hit = cvr_frame_hit(W - 19, 0, W, H, TRUE);
+	hit = cvr_frame_hit(W - 19, 0, W, H);
 	g_assert_cmpint(hit.kind, ==, CVR_HIT_MAXIMIZE);
-	hit = cvr_frame_hit(W - 11, 12, W, H, TRUE);
+	hit = cvr_frame_hit(W - 11, 12, W, H);
 	g_assert_cmpint(hit.kind, ==, CVR_HIT_MAXIMIZE);
-	hit = cvr_frame_hit(W - 20, 5, W, H, TRUE);
+	hit = cvr_frame_hit(W - 20, 5, W, H);
 	g_assert_cmpint(hit.kind, ==, CVR_HIT_NONE);
-	hit = cvr_frame_hit(W - 15, 13, W, H, TRUE);
+	hit = cvr_frame_hit(W - 15, 13, W, H);
 	g_assert_cmpint(hit.kind, ==, CVR_HIT_NONE);
-	hit = cvr_frame_hit(W - 5, 5, W, H, TRUE);
+	hit = cvr_frame_hit(W - 5, 5, W, H);
 	g_assert_cmpint(hit.kind, ==, CVR_HIT_CLOSE);
-	hit = cvr_frame_hit(W - 2, 12, W, H, TRUE);
+	hit = cvr_frame_hit(W - 2, 12, W, H);
 	g_assert_cmpint(hit.kind, ==, CVR_HIT_CLOSE);
-	hit = cvr_frame_hit(W - 1, 5, W, H, TRUE);
+	hit = cvr_frame_hit(W - 1, 5, W, H);
 	g_assert_cmpint(hit.kind, ==, CVR_HIT_NONE);
 }
 
@@ -67,40 +67,21 @@ static void test_grip_hit_zone(void)
 {
 	CvrHit hit;
 
-	hit = cvr_frame_hit(W - 15, H - 15, W, H, TRUE);
+	hit = cvr_frame_hit(W - 15, H - 15, W, H);
 	g_assert_cmpint(hit.kind, ==, CVR_HIT_RESIZE);
-	hit = cvr_frame_hit(W - 1, H - 1, W, H, TRUE);
+	hit = cvr_frame_hit(W - 1, H - 1, W, H);
 	g_assert_cmpint(hit.kind, ==, CVR_HIT_RESIZE);
-	hit = cvr_frame_hit(W - 16, H - 1, W, H, TRUE);
+	hit = cvr_frame_hit(W - 16, H - 1, W, H);
 	g_assert_cmpint(hit.kind, ==, CVR_HIT_NONE);
-	hit = cvr_frame_hit(W - 1, H - 16, W, H, TRUE);
+	hit = cvr_frame_hit(W - 1, H - 16, W, H);
 	g_assert_cmpint(hit.kind, ==, CVR_HIT_NONE);
-	hit = cvr_frame_hit(W - 8, H - 8, W, H, TRUE);
+	hit = cvr_frame_hit(W - 8, H - 8, W, H);
 	g_assert_cmpint(hit.kind, ==, CVR_HIT_RESIZE);
-}
-
-static void test_frame_hits_skinned_only(void)
-{
-	CvrState *st = frame_state_new(FALSE);
-	CvrHit hit;
-
-	hit = cvr_frame_hit(W - 15, 5, W, H, FALSE);
-	g_assert_cmpint(hit.kind, ==, CVR_HIT_NONE);
-	hit = cvr_frame_hit(W - 5, 5, W, H, FALSE);
-	g_assert_cmpint(hit.kind, ==, CVR_HIT_NONE);
-	hit = cvr_frame_hit(W - 5, H - 5, W, H, FALSE);
-	g_assert_cmpint(hit.kind, ==, CVR_HIT_NONE);
-	hit = cvr_draw_hit(st, W - 15, 5, W, H);
-	g_assert_cmpint(hit.kind, ==, CVR_HIT_NONE);
-	hit = cvr_draw_hit(st, W - 5, H - 5, W, H);
-	g_assert_cmpint(hit.kind, ==, CVR_HIT_NONE);
-	g_free(st);
-	cvr_stub_skin_set(TRUE);
 }
 
 static void test_corner_precedence_and_drag_zone(void)
 {
-	CvrState *st = frame_state_new(TRUE);
+	CvrState *st = frame_state_new();
 	CvrLayout l;
 	CvrHit hit;
 
@@ -170,7 +151,7 @@ static void test_grip_minimum_size(void)
 static void test_frame_pixels(void)
 {
 	const gint widths[] = { 250, 275, 451 };
-	CvrState *st = frame_state_new(TRUE);
+	CvrState *st = frame_state_new();
 	cairo_surface_t *atlas = cairo_image_surface_create(
 		CAIRO_FORMAT_RGB24, 280, 190);
 	cairo_t *cr = cairo_create(atlas);
@@ -197,7 +178,7 @@ static void test_frame_pixels(void)
 
 		cr = cairo_create(out);
 		cairo_scale(cr, 1.25, 1.25);
-		cvr_draw_paint(st, cr, w, 240);
+		cvr_test_paint_unscaled(st, cr, w, 240);
 		g_assert_cmpint(cairo_status(cr), ==, CAIRO_STATUS_SUCCESS);
 		cairo_destroy(cr);
 		cairo_surface_flush(out);
@@ -221,7 +202,7 @@ static void test_skin_scale_geometry_and_hits(void)
 {
 	gint sw = 0, sh = 0;
 	gdouble sx = 0, sy = 0, dx = 0, dy = 0;
-	CvrState *st = frame_state_new(TRUE);
+	CvrState *st = frame_state_new();
 	CvrHit hit;
 
 	cvr_skin_size_from_widget(900, 690, 3.0, &sw, &sh);
@@ -279,7 +260,7 @@ static void test_scaled_paint_chrome_pixels(void)
 {
 	const gdouble lscales[] = { 3.0, 1.25 };
 	const gint ww[] = { 900, 375 }, wh[] = { 690, 300 };
-	CvrState *st = frame_state_new(TRUE);
+	CvrState *st = frame_state_new();
 	cairo_surface_t *atlas = cairo_image_surface_create(
 		CAIRO_FORMAT_RGB24, 280, 190);
 	cairo_t *cr = cairo_create(atlas);
@@ -347,7 +328,7 @@ static void test_scaled_paint_chrome_pixels(void)
 
 static void test_scaled_paint_matches_1x(void)
 {
-	CvrState *st = frame_state_new(TRUE);
+	CvrState *st = frame_state_new();
 	cairo_surface_t *a = cairo_image_surface_create(
 		CAIRO_FORMAT_ARGB32, 300, 240);
 	cairo_surface_t *b = cairo_image_surface_create(
@@ -355,9 +336,9 @@ static void test_scaled_paint_matches_1x(void)
 	cairo_t *ca = cairo_create(a), *cb = cairo_create(b);
 	gint i, n;
 
-	st->cfg.show_buttons = TRUE;
+		st->cfg.show_buttons = TRUE;
 	st->cfg.show_title = TRUE;
-	cvr_draw_paint(st, ca, 300, 240);
+	cvr_test_paint_unscaled(st, ca, 300, 240);
 	cvr_draw_paint_scaled(st, cb, 300, 240, 1.0, 1.0);
 	cairo_destroy(ca);
 	cairo_destroy(cb);
@@ -423,8 +404,6 @@ void cvr_add_frame_tests(void)
 			test_corner_hit_zones);
 	g_test_add_func("/coverviewerxp/frame-grip-hit",
 			test_grip_hit_zone);
-	g_test_add_func("/coverviewerxp/frame-hits-skinned-only",
-			test_frame_hits_skinned_only);
 	g_test_add_func("/coverviewerxp/frame-corner-precedence",
 			test_corner_precedence_and_drag_zone);
 	g_test_add_func("/coverviewerxp/frame-size-round-trip",

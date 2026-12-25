@@ -30,12 +30,11 @@ gboolean cvr_lyric_row_rect(const CvrLayout *l, gint line_count,
 			    gint lyrics_scroll, gint line_index,
 			    gint line_h, GdkRectangle *out);
 gboolean cvr_lyric_change_dirty_rect(const CvrState *st, const CvrLayout *l,
-				     gint width, gboolean skinned,
+				     gint width,
 				     gint old_active, gint old_scroll,
 				     gint line_h, GdkRectangle *out);
 gboolean cvr_chrome_clip_intersects(cairo_t *cr, const CvrLayout *l,
-				    gint width, gint height,
-				    gboolean skinned);
+				    gint width, gint height);
 void cvr_dirty_rect_to_widget(const GdkRectangle *skin, gdouble lscale,
 			      GdkRectangle *out);
 void cvr_queue_title_redraw(CvrState *st);

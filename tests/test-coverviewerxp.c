@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "General/coverviewerxp/cvr_config.h"
+#include "libxmms/xmms_paths.h"
 #include "General/coverviewerxp/cvr_covers.h"
 #include "General/coverviewerxp/cvr_lrc.h"
 #include "General/coverviewerxp/cvr_metadata.h"
@@ -366,14 +367,29 @@ static void test_config_and_covers(void)
 
 	cvr_config_init_defaults(&cfg);
 	cfg.slideshow_interval_ms = 4000;
-	cfg.skinned = FALSE;
 	g_free(cfg.cover_keywords);
 	cfg.cover_keywords = g_strdup("front");
 	cvr_config_save(&cfg);
+	{
+		gchar *cfg_file = xmms_user_path("config");
+		gchar *legacy, *content;
+		gboolean read_ok, wrote;
+
+		/* Old configs carry a skinned= line; it must be ignored
+		 * without errors and without migration. */
+		g_assert_nonnull(cfg_file);
+		read_ok = g_file_get_contents(cfg_file, &content, NULL, NULL);
+		g_assert_true(read_ok);
+		legacy = g_strdup_printf("%sskinned=FALSE\n", content);
+		wrote = g_file_set_contents(cfg_file, legacy, -1, NULL);
+		g_assert_true(wrote);
+		g_free(legacy);
+		g_free(content);
+		g_free(cfg_file);
+	}
 	cvr_config_clear(&cfg);
 	cvr_config_load(&cfg);
 	g_assert_cmpint(cfg.slideshow_interval_ms, ==, 4000);
-	g_assert_false(cfg.skinned);
 	g_assert_cmpstr(cfg.cover_keywords, ==, "front");
 	{
 		gboolean prefix = g_str_has_prefix(cfg.cover_directory, user);

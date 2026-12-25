@@ -125,7 +125,6 @@ CvrState *dirty_state_new(DirtyFixture *f)
 {
 	CvrState *st = cvr_state_new();
 
-	st->cfg.skinned = TRUE;
 	st->cfg.slideshow = FALSE;
 	st->cfg.show_buttons = FALSE;
 	st->cfg.show_title = TRUE;

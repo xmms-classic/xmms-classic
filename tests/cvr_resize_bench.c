@@ -37,7 +37,6 @@ void cvr_bench_run_resize_sequence(gint steps, gint cover_px, gdouble *elapsed_m
 		steps = 2;
 	skin = NULL;
 	st = cvr_state_new();
-	st->cfg.skinned = FALSE;
 	st->cfg.preserve_ratio = TRUE;
 	st->cfg.show_title = FALSE;
 	st->cfg.show_buttons = FALSE;

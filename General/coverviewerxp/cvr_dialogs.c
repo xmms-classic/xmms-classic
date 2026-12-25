@@ -32,7 +32,6 @@ typedef struct
 	GtkWidget *interval;
 	GtkWidget *preserve_ratio;
 	GtkWidget *slideshow;
-	GtkWidget *skinned;
 	GtkWidget *show_buttons;
 	GtkWidget *show_index;
 	GtkWidget *show_title;
@@ -133,8 +132,6 @@ static void apply_cb(GtkButton *button, gpointer data)
 		GTK_CHECK_BUTTON(ui->preserve_ratio));
 	st->cfg.slideshow = gtk_check_button_get_active(
 		GTK_CHECK_BUTTON(ui->slideshow));
-	st->cfg.skinned = gtk_check_button_get_active(
-		GTK_CHECK_BUTTON(ui->skinned));
 	st->cfg.show_buttons = gtk_check_button_get_active(
 		GTK_CHECK_BUTTON(ui->show_buttons));
 	st->cfg.show_index = gtk_check_button_get_active(
@@ -215,8 +212,6 @@ void cvr_dialogs_settings(CvrState *st)
 	ui->preserve_ratio = add_check(checks, "Preserve image ratio",
 				       st->cfg.preserve_ratio);
 	ui->slideshow = add_check(checks, "Slideshow", st->cfg.slideshow);
-	ui->skinned = add_check(checks, "Use current XMMS skin",
-				st->cfg.skinned);
 	ui->show_buttons = add_check(checks, "Show transport buttons",
 				     st->cfg.show_buttons);
 	ui->show_index = add_check(checks, "Show picture index",

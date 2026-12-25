@@ -47,7 +47,7 @@ void cvr_resize_target_from(CvrState *st, gdouble x, gdouble y,
 	cvr_frame_resize_from(st->resize_start_w, st->resize_start_h,
 			      (x - st->resize_start_x) / lscale,
 			      (y - st->resize_start_y) / lscale,
-			      st->cfg.skinned && skin != NULL, w, h);
+			      skin != NULL, w, h);
 }
 
 static void apply_motion_target(CvrState *st, gdouble x, gdouble y)
@@ -83,8 +83,7 @@ gboolean cvr_resize_is_active(const CvrState *st)
 
 static void current_phys_size(CvrState *st, gint *pw, gint *ph)
 {
-	gdouble phys_scale = (st->cfg.skinned && skin) ?
-		cvr_window_skin_scale(st) : 1.0;
+	gdouble phys_scale = cvr_window_skin_scale(st);
 
 	cvr_cover_physical_size(st, st->cfg.window_width,
 				st->cfg.window_height, phys_scale, pw, ph);

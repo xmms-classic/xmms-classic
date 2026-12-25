@@ -21,6 +21,7 @@
 #include "cvr_dirty_fixture.h"
 #include "cvr_draw_work.h"
 #include "cvr_stub_skin.h"
+#include "cvr_test_paint.h"
 
 static cairo_surface_t *target_surface_new(gint w, gint h)
 {
@@ -48,7 +49,7 @@ static void paint_plain_to(cairo_surface_t *s, CvrState *st, gint w, gint h)
 {
 	cairo_t *cr = cairo_create(s);
 
-	cvr_draw_paint(st, cr, w, h);
+	cvr_test_paint_unscaled(st, cr, w, h);
 	g_assert_cmpint(cairo_status(cr), ==, CAIRO_STATUS_SUCCESS);
 	cairo_destroy(cr);
 	cairo_surface_flush(s);
@@ -148,7 +149,7 @@ static void test_redraw_area_scaled_partial(void)
 	old_scroll = st->lyrics_scroll;
 	st->active_line = 4;
 	line_h = cvr_lyric_line_height(st->cfg.font);
-	g_assert_true(cvr_lyric_change_dirty_rect(st, &l, sw, TRUE, old_active,
+	g_assert_true(cvr_lyric_change_dirty_rect(st, &l, sw, old_active,
 						  old_scroll, line_h, &lr));
 	cvr_dirty_rect_to_widget(&lr, lscale, &lwr);
 	cvr_window_redraw_area(st, lwr.x, lwr.y, lwr.width, lwr.height);
@@ -180,80 +181,7 @@ static void test_redraw_area_scaled_partial(void)
 	dirty_fixture_free(f);
 }
 
-static void test_redraw_area_unskinned_partial(void)
-{
-	DirtyFixture *f = dirty_fixture_new();
-	CvrState *st = dirty_state_new(f);
-	cairo_surface_t *out, *ref;
-	CvrLayout l;
-	GdkRectangle sr, wr, lr;
-	const gint w = 360, h = 260;
-	gint line_h, old_active, old_scroll;
-
-	st->cfg.skinned = FALSE;
-	cvr_lrc_free(st->lrc);
-	st->lrc = lyrics_12();
-	st->active_line = 2;
-	st->lyrics_scroll = 0;
-	cvr_layout_compute(st, w, h, &l);
-	g_assert_cmpint(l.lyrics_w, >, 40);
-
-	out = target_surface_new(w, h);
-	ref = target_surface_new(w, h);
-	cvr_window_redraw(st);
-	paint_plain_to(out, st, w, h);
-
-	cairo_surface_destroy(out);
-	out = target_surface_new(w, h);
-	cvr_stub_set_title("Unskinned title dirty redraw check text 987654");
-	st->title_scroll = 7;
-	g_assert_true(cvr_title_dirty_rect(&l, w, &sr));
-	cvr_dirty_rect_to_widget(&sr, 1.0, &wr);
-	cvr_window_redraw_area(st, wr.x, wr.y, wr.width, wr.height);
-	assert_rect_eq(&st->redraw_area, &wr);
-
-	cvr_draw_work_reset();
-	paint_plain_to(out, st, w, h);
-	g_assert_cmpuint(cvr_draw_work_get().scale_ops, ==, 0);
-	g_assert_cmpuint(cvr_draw_work_get().index_thumb_paints, ==, 0);
-	g_assert_cmpuint(cvr_draw_work_get().blit_ops, <=, 1);
-	if (cvr_draw_work_get().blit_ops == 1)
-		g_assert_cmpint(cvr_draw_work_get().last_blit_w, ==, 16);
-
-	cvr_window_redraw(st);
-	paint_plain_to(ref, st, w, h);
-	assert_surfaces_equal(out, ref, w, h);
-
-	cairo_surface_destroy(out);
-	out = target_surface_new(w, h);
-	old_active = st->active_line;
-	old_scroll = st->lyrics_scroll;
-	st->active_line = 5;
-	line_h = cvr_lyric_line_height(st->cfg.font);
-	g_assert_true(cvr_lyric_change_dirty_rect(st, &l, w, FALSE, old_active,
-						  old_scroll, line_h, &lr));
-	cvr_dirty_rect_to_widget(&lr, 1.0, &wr);
-	cvr_window_redraw_area(st, wr.x, wr.y, wr.width, wr.height);
-	assert_rect_eq(&st->redraw_area, &wr);
-
-	cvr_draw_work_reset();
-	paint_plain_to(out, st, w, h);
-	g_assert_cmpuint(cvr_draw_work_get().scale_ops, ==, 0);
-	g_assert_cmpuint(cvr_draw_work_get().blit_ops, ==, 0);
-	g_assert_cmpuint(cvr_draw_work_get().index_thumb_paints, ==, 0);
-
-	cvr_window_redraw(st);
-	paint_plain_to(ref, st, w, h);
-	assert_surfaces_equal(out, ref, w, h);
-
-	cairo_surface_destroy(out);
-	cairo_surface_destroy(ref);
-	dirty_state_free(st);
-	dirty_fixture_free(f);
-}
-
 void cvr_add_redraw_area_tests(void)
 {
 	g_test_add_func("/coverviewerxp/dirty-redraw-area-scaled-partial", test_redraw_area_scaled_partial);
-	g_test_add_func("/coverviewerxp/dirty-redraw-area-unskinned-partial", test_redraw_area_unskinned_partial);
 }
