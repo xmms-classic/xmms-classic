@@ -95,10 +95,23 @@ off is remembered for later runs.
 _Avoid_: disable screensaver, prevent sleep, keep alive
 
 **CoverViewerXP plugin**:
-The optional in-process General plugin that displays local album art and
-lyrics in a classic skinned window, with opt-in LRCLIB retrieval when
-enabled.
+The in-process General plugin that displays local album art and lyrics in a
+classic skinned window, enabled by default and with opt-in LRCLIB retrieval.
+After it is enabled, disabling it is remembered on later runs.
 _Avoid_: cover plugin, CoverViewer
+
+**Default window layout**:
+The arrangement with the main player above the equalizer on the left,
+CoverViewerXP to their right, and the playlist editor spanning below both
+columns. All adjacent windows in it are edge-docked. It applies on first run
+and to first-time CoverViewerXP placement on upgrade.
+_Avoid_: cover grid, snapped layout
+
+**Edge-docked**:
+The state of two windows whose touching edges coincide exactly, with no gap
+and no overlap between their window rectangles. Edge-docked windows move and
+shade together as a group.
+_Avoid_: overlapping snap, visually flush
 
 **Cover viewer chrome**:
 The skinned furniture drawn around CoverViewerXP's content area from the

@@ -1,6 +1,6 @@
 # ADR 0010: CoverViewerXP is an in-process General plugin
 
-Status: accepted; amended 2026-12-18 for opt-in LRCLIB retrieval and Lyricsfile YAML storage
+Status: accepted; amended 2026-12-18 for opt-in LRCLIB retrieval and Lyricsfile YAML storage; amended 2026-12-25 for default enablement and the default window layout
 Date: 2026-12-18
 Decides: the legacy XMMS CoverViewerXP plugin is integrated as an in-process
 GTK 4 General plugin with a classic skinned cover and lyrics window, local
@@ -142,3 +142,98 @@ previous amendment (`xmms-classic-a4q`).
   fetch action, disabled-by-default setting, asynchronous main-context
   work, overwrite confirmation, editor status reporting, and the rest of
   the plugin's local behavior.
+
+## Amendment 2026-12-25: CoverViewerXP enabled by default and the default window layout
+
+Supersedes D1's rule that a fresh `enabled_gplugins` omits CoverViewerXP,
+and the "disabled by default" plugin statement in the 2026-12-18 amendment's
+consequences. `lyrics_online_fetch` stays opt-in and off by default; this
+amendment changes only whether the plugin itself loads and shows its window.
+
+### Fresh installs and the default window layout
+
+- A fresh install enables `libcoverviewerxp.so` from the start and uses the
+  default window layout at skin scale `s` in skin units: main player at
+  `(x, y)` (`275x116`), equalizer below it at `(x, y + 116s)` (`275x116`),
+  CoverViewerXP to their right at `(x + 275s, y)` with initial skin size
+  `275x232`, and playlist editor below both at `(x, y + 232s)` with
+  `playlist_width = 550` and `playlist_height = 232`. The block is centered
+  on the monitor and clamped to its workarea as before. CVR's generic
+  `window_width`/`window_height` default stays `360x360` in `cvr_config.c`.
+- Adjacent windows are edge-docked: window rectangles touch with 0 px gap
+  and 0 px overlap. We do not overlap X11 windows to hide the dark band
+  formed by two adjacent skins' bevel borders, because `is_docked()` in
+  `dock.c` requires exact edge equality for group move and shade follow.
+- Initial placement runs after `load_skin()` and after the core windows
+  have been mapped and sized, using measured window positions and sizes
+  rather than nominal `275*s` arithmetic alone. It aligns CVR's left edge to
+  Main's right edge, CVR's top to Main's top, CVR's right edge to the
+  playlist's right edge, and CVR's bottom to the playlist's top edge, then
+  persists the resulting `window_x`, `window_y`, `window_width`, and
+  `window_height` so CVR's skin-change tick does not reapply a stale size.
+
+### Upgrading existing installs
+
+- Migration is one-shot, guarded by a persisted marker
+  (`coverviewerxp_default_applied=TRUE` under `[coverviewerxp]`) written
+  through the core's `save_config()`. Once the marker is set, a missing
+  `enabled_gplugins` key or a list without CoverViewerXP never triggers
+  enablement again: `save_config()` deletes that key when no General
+  plugins are enabled, so key absence alone would resurrect
+  CoverViewerXP after the user disabled it.
+- On upgrade we auto-enable CoverViewerXP once for every existing config
+  that does not currently list `libcoverviewerxp.so` in `enabled_gplugins`,
+  including users who previously closed it via its close button. Users who
+  already have it enabled are never touched. Closing or disabling it after
+  this one-time enable is honored permanently by the marker.
+- Because this runs in the core's config loading, it applies identically
+  across all three packaging formats with no `postinst` or launcher edits:
+  `.deb` and AppImage upgrades share `~/.xmms/config`, and snap refreshes
+  keep `XMMS_USER_DIR` at `$SNAP_USER_COMMON/.xmms` (gated by
+  `tools/check-snap.sh`), so an existing config is present in all three.
+  Release-version string comparisons are not used. `lyrics_online_fetch`
+  remains off by default.
+- Upgrade placement leaves main, equalizer, and playlist positions, sizes,
+  and visibility untouched. Every user auto-enabled by the migration gets
+  the same placement once: initial skin size `275x232` (overwriting any
+  stale CVR size or position from earlier runs, since old coordinates can
+  sit off-screen or on top of the playlist) and a position computed after
+  playlist and equalizer creation and startup resnap, skipped when
+  `fullscreen=TRUE` is saved. Candidate positions on the workarea of the
+  monitor containing the main window, in priority order: (1) immediately
+  right of the top-row cluster (right of the equalizer if it sits beside
+  Main, else right of Main), top-aligned with Main; (2) immediately below
+  the visible playlist (or below Main/EQ if the playlist is hidden),
+  left-aligned with Main; (3) immediately left of Main. Candidates 1-3
+  must fit in the workarea without overlapping main, equalizer, or
+  playlist. If none fits, pick the candidate with the largest on-screen
+  area and clamp CVR inside the workarea, allowing overlap only as a last
+  resort. Users who already had CVR enabled keep their saved position and
+  size.
+- CVR's saved `window_x`/`window_y` join the existing `saved_window_scale`
+  startup rescale alongside main, equalizer, and playlist positions (CVR
+  size already scales because it is stored in skin units).
+
+### Unchanged behavior and trade-offs
+
+- Manual grip resize keeps `CVR_WIDTH_STEP` (25 from 250) and
+  `CVR_HEIGHT_STEP` (29 from 230). Initial `275x232` is applied
+  programmatically and is exact on first placement, but a later manual
+  height drag snaps to `230` or `259`. Edge-snapping CVR during grip resize
+  is deferred unless users want seams preserved after hand-resizing.
+- Escape / "Hide CoverViewerXP" still hides only until the next launch,
+  the close button still disables the plugin, hiding or minimizing Main
+  does not hide CVR, and `show_wm_decorations=TRUE` still disables
+  dock-follow.
+- Rejected: moving or reflowing Main/EQ/PL on upgrade (clobbers custom
+  layouts), permanently skipping users who closed an older CoverViewerXP
+  (they would miss current CoverViewerXP improvements without knowing to
+  opt in), package-script or release-version upgrade triggers (fragile
+  across `.deb`, AppImage, and snap), preserving stale prior CVR rectangles
+  on auto-enabled upgrades, overlapping X11 windows for cosmetic bevel
+  alignment, and changing the global CVR default size from `360x360`
+  (unnecessary for users opening it later).
+- Tests that launch with a fresh `XMMS_USER_DIR` pin `enabled_gplugins` (or
+  an explicit test config) unless they are testing default enablement.
+  `docs/manual.md`, `CHANGELOG.md`, `GLOSSARY.md`, and packaging/smoke gates
+  are updated alongside the code.
