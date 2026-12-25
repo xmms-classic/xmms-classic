@@ -37,7 +37,6 @@ typedef struct
 	GtkWidget *show_index;
 	GtkWidget *show_title;
 	GtkWidget *auto_hide;
-	GtkWidget *fullscreen;
 	GtkWidget *lyrics_enabled;
 } SettingsUi;
 
@@ -144,8 +143,6 @@ static void apply_cb(GtkButton *button, gpointer data)
 		GTK_CHECK_BUTTON(ui->show_title));
 	st->cfg.auto_hide = gtk_check_button_get_active(
 		GTK_CHECK_BUTTON(ui->auto_hide));
-	st->cfg.fullscreen = gtk_check_button_get_active(
-		GTK_CHECK_BUTTON(ui->fullscreen));
 	st->cfg.lyrics_enabled = gtk_check_button_get_active(
 		GTK_CHECK_BUTTON(ui->lyrics_enabled));
 	cvr_window_apply_config(st);
@@ -227,7 +224,6 @@ void cvr_dialogs_settings(CvrState *st)
 	ui->show_title = add_check(checks, "Show title", st->cfg.show_title);
 	ui->auto_hide = add_check(checks, "Hide when no cover is available",
 				  st->cfg.auto_hide);
-	ui->fullscreen = add_check(checks, "Fullscreen", st->cfg.fullscreen);
 	ui->lyrics_enabled = add_check(checks, "Enable lyrics",
 				       st->cfg.lyrics_enabled);
 

@@ -248,7 +248,7 @@ CvrUpgradePlacement cvr_upgrade_choose_placement(
 	gint64 best_area, area;
 
 	memset(&out, 0, sizeof (out));
-	if (!in || in->fullscreen || in->cvr_width <= 0 || in->cvr_height <= 0)
+	if (!in || in->cvr_width <= 0 || in->cvr_height <= 0)
 		return out;
 
 	eq_beside = in->equalizer_visible &&
