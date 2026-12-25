@@ -22,6 +22,9 @@
 
 static gchar *old_user_dir;
 
+void cvr_resize_test_counters_reset(gboolean intercept);
+void cvr_resize_test_counts(guint *applied, guint *saved);
+
 static CvrState *settle_state_new(gint start_w, gint start_h)
 {
 	gchar *tmp = g_dir_make_tmp("cvr-settle-XXXXXX", NULL);
@@ -47,11 +50,13 @@ static CvrState *settle_state_new(gint start_w, gint start_h)
 	g_assert_nonnull(st->cover_pixbuf);
 	gdk_pixbuf_fill(st->cover_pixbuf, 0xff4080ffu);
 	st->area = (GtkWidget *) st;
+	cvr_resize_test_counters_reset(TRUE);
 	return st;
 }
 
 static void settle_state_free(CvrState *st)
 {
+	cvr_resize_test_counters_reset(FALSE);
 	cvr_draw_work_set_orig_source(NULL);
 	cvr_draw_work_set_widget_size(0, 0);
 	st->area = NULL;
@@ -190,7 +195,6 @@ static void test_area_resize_lag_during_drag(void)
 	cvr_draw_work_set_widget_size(start_w, start_h);
 	cvr_resize_begin(st, start_w, start_h, 100.0, 100.0);
 	cvr_resize_motion(st, 100.0 + (end_w - start_w), 100.0 + (end_h - start_h));
-	cvr_resize_flush_pending(st);
 	g_assert_cmpint(st->cfg.window_width, ==, end_w);
 	g_assert_cmpint(st->cfg.window_height, ==, end_h);
 
@@ -225,9 +229,154 @@ static void test_area_resize_lag_during_drag(void)
 	settle_state_free(st);
 }
 
+static gboolean noop_timeout_cb(gpointer data)
+{
+	(void) data;
+	return G_SOURCE_CONTINUE;
+}
+
+static void assert_counts(guint expect_applied, guint expect_saved)
+{
+	guint applied = 0, saved = 0;
+
+	cvr_resize_test_counts(&applied, &saved);
+	g_assert_cmpuint(applied, ==, expect_applied);
+	g_assert_cmpuint(saved, ==, expect_saved);
+}
+
+static void test_resize_abort_saves_geometry_once(void)
+{
+	CvrState *st = settle_state_new(275, 230);
+	guint sid;
+
+	cvr_resize_begin(st, 275, 230, 100.0, 100.0);
+	cvr_resize_abort(st);
+	g_assert_false(st->resizing);
+	assert_counts(0, 0);
+
+	cvr_resize_begin(st, 275, 230, 100.0, 100.0);
+	cvr_resize_motion(st, 150.0, 158.0);
+	g_assert_cmpint(st->cfg.window_width, ==, 325);
+	g_assert_cmpint(st->cfg.window_height, ==, 288);
+	assert_counts(1, 0);
+
+	st->settle_source_id = g_timeout_add(10000, noop_timeout_cb, NULL);
+	sid = st->settle_source_id;
+	g_assert_nonnull(g_main_context_find_source_by_id(NULL, sid));
+
+	cvr_resize_abort(st);
+	g_assert_false(st->resizing);
+	g_assert_cmpuint(st->settle_source_id, ==, 0);
+	g_assert_null(g_main_context_find_source_by_id(NULL, sid));
+	g_assert_false(cvr_resize_is_active(st));
+	assert_counts(1, 1);
+
+	cvr_resize_abort(st);
+	cvr_resize_cancel(st);
+	cvr_resize_motion(st, 400.0, 400.0);
+	g_assert_cmpint(st->cfg.window_width, ==, 325);
+	g_assert_cmpint(st->cfg.window_height, ==, 288);
+	assert_counts(1, 1);
+	while (g_main_context_pending(NULL))
+		g_main_context_iteration(NULL, FALSE);
+	settle_state_free(st);
+}
+
+static void test_resize_endings_stop_motion_until_next_begin(void)
+{
+	CvrState *st = settle_state_new(300, 300);
+
+	cvr_resize_begin(st, 300, 300, 100.0, 100.0);
+	cvr_resize_motion(st, 140.0, 130.0);
+	g_assert_cmpint(st->cfg.window_width, ==, 340);
+	g_assert_cmpint(st->cfg.window_height, ==, 330);
+
+	cvr_resize_abort(st);
+	cvr_resize_motion(st, 220.0, 210.0);
+	g_assert_cmpint(st->cfg.window_width, ==, 340);
+	g_assert_cmpint(st->cfg.window_height, ==, 330);
+	assert_counts(1, 1);
+
+	cvr_resize_begin(st, 340, 330, 200.0, 200.0);
+	g_assert_true(st->resizing);
+	cvr_resize_motion(st, 250.0, 250.0);
+	g_assert_cmpint(st->cfg.window_width, ==, 390);
+	g_assert_cmpint(st->cfg.window_height, ==, 380);
+	cvr_resize_cancel(st);
+	cvr_resize_motion(st, 300.0, 300.0);
+	g_assert_cmpint(st->cfg.window_width, ==, 390);
+	g_assert_cmpint(st->cfg.window_height, ==, 380);
+	assert_counts(2, 1);
+	settle_state_free(st);
+}
+
+static void test_resize_non_grip_settle_debounce(void)
+{
+	CvrState *st = settle_state_new(400, 300);
+	cairo_surface_t *surface = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 1200, 1100);
+	cairo_t *cr = cairo_create(surface);
+	gint crisp_w;
+
+	cairo_surface_destroy(surface);
+	guint id1, id2;
+
+	cvr_draw_paint_interior(st, cr, 400, 300, 1.0);
+	crisp_w = st->scaled_w;
+
+	st->cfg.window_width = 440;
+	st->cfg.window_height = 330;
+	cvr_resize_size_changed(st);
+	id1 = st->settle_source_id;
+	g_assert_cmpuint(id1, !=, 0);
+	g_assert_true(cvr_resize_is_active(st));
+
+	cvr_draw_work_reset();
+	cvr_draw_paint_interior(st, cr, 440, 330, 1.0);
+	g_assert_cmpint(st->scaled_w, ==, crisp_w);
+	g_assert_nonnull(st->prereduced_cover);
+	g_assert_cmpuint(cvr_draw_work_get().image_loads, ==, 0);
+
+	st->cfg.window_width = 480;
+	st->cfg.window_height = 360;
+	cvr_resize_size_changed(st);
+	id2 = st->settle_source_id;
+	g_assert_cmpuint(id2, !=, 0);
+	g_assert_cmpuint(id2, !=, id1);
+	g_assert_null(g_main_context_find_source_by_id(NULL, id1));
+	g_assert_nonnull(g_main_context_find_source_by_id(NULL, id2));
+
+	cvr_draw_work_reset();
+	g_assert_cmpint(cvr_resize_settle_timeout(st), ==, G_SOURCE_REMOVE);
+	g_assert_cmpuint(st->settle_source_id, ==, 0);
+	g_assert_null(g_main_context_find_source_by_id(NULL, id2));
+	g_assert_false(cvr_resize_is_active(st));
+	g_assert_cmpuint(cvr_draw_work_get().scale_ops, ==, 1);
+	g_assert_cmpint(cvr_draw_work_get().last_scale_src_w, ==, 3000);
+	g_assert_cmpint(cvr_draw_work_get().last_scale_interp, ==, GDK_INTERP_BILINEAR);
+
+	cvr_draw_work_reset();
+	cvr_draw_paint_interior(st, cr, 480, 360, 1.0);
+	g_assert_cmpuint(cvr_draw_work_get().scale_ops, ==, 0);
+
+	cvr_resize_size_changed(st);
+	g_assert_cmpuint(st->settle_source_id, ==, 0);
+
+	cvr_resize_begin(st, 480, 360, 0.0, 0.0);
+	st->cfg.window_width = 520;
+	st->cfg.window_height = 390;
+	cvr_resize_size_changed(st);
+	g_assert_cmpuint(st->settle_source_id, ==, 0);
+	cvr_resize_cancel(st);
+	cairo_destroy(cr);
+	settle_state_free(st);
+}
+
 void cvr_add_resize_settle_tests(void)
 {
 	g_test_add_func("/coverviewerxp/resize-release-stale-alloc-target", test_release_target_ignores_stale_alloc);
 	g_test_add_func("/coverviewerxp/resize-prereduced-shrink-source", test_prereduced_shrink_scales_from_cache);
 	g_test_add_func("/coverviewerxp/resize-area-lag-during-drag", test_area_resize_lag_during_drag);
+	g_test_add_func("/coverviewerxp/resize-abort-saves-geometry-once", test_resize_abort_saves_geometry_once);
+	g_test_add_func("/coverviewerxp/resize-endings-stop-motion-until-next-begin", test_resize_endings_stop_motion_until_next_begin);
+	g_test_add_func("/coverviewerxp/resize-non-grip-settle-debounce", test_resize_non_grip_settle_debounce);
 }

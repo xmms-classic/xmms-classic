@@ -186,6 +186,70 @@ gboolean test_wait_for_window_geometry(Display *display, Window window,
 	return FALSE;
 }
 
+gboolean test_measure_root_box(Display *display, Window window,
+			       TestWindowBox *box)
+{
+	XWindowAttributes attributes;
+	Window root = DefaultRootWindow(display), child;
+	int x = 0, y = 0;
+
+	if (window == None ||
+	    !XGetWindowAttributes(display, window, &attributes) ||
+	    attributes.map_state != IsViewable ||
+	    !XTranslateCoordinates(display, window, root, 0, 0, &x, &y,
+				   &child))
+		return FALSE;
+	box->x = x;
+	box->y = y;
+	box->width = attributes.width;
+	box->height = attributes.height;
+	return box->width > 0 && box->height > 0;
+}
+
+gboolean test_wait_for_stable_boxes(Display *display,
+				    const Window *windows, guint count,
+				    TestWindowBox *boxes,
+				    guint stable_needed, guint attempts)
+{
+	TestWindowBox *prev = g_new0(TestWindowBox, count);
+	guint attempt, i, stable = 0;
+	gboolean found = FALSE;
+
+	for (attempt = 0; attempt < attempts; attempt++)
+	{
+		gboolean same = TRUE;
+
+		for (i = 0; i < count; i++)
+		{
+			TestWindowBox cur;
+
+			if (!test_measure_root_box(display, windows[i], &cur))
+			{
+				same = FALSE;
+				break;
+			}
+			if (prev[i].x != cur.x || prev[i].y != cur.y ||
+			    prev[i].width != cur.width ||
+			    prev[i].height != cur.height)
+				same = FALSE;
+			prev[i] = cur;
+		}
+		if (same && stable > 0)
+			stable++;
+		else
+			stable = same ? 1 : 0;
+		if (same && stable >= stable_needed)
+		{
+			memcpy(boxes, prev, count * sizeof(TestWindowBox));
+			found = TRUE;
+			break;
+		}
+		g_usleep(WINDOW_WAIT_DELAY_US);
+	}
+	g_free(prev);
+	return found;
+}
+
 void test_wait_for_geometry(Display *display, Window window,
 			    TestWindowBox *box)
 {

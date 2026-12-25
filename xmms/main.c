@@ -19,6 +19,9 @@
  */
 
 #include "main_internal.h"
+#include "cvr_default.h"
+#include "cvr_first_run_layout.h"
+#include "cvr_upgrade_layout.h"
 #include "vis_host_lifecycle.h"
 #include "vis_host_plugins.h"
 #include "libxmms/xmms_paths.h"
@@ -32,6 +35,7 @@ GMenu *mainwin_options_menu, *mainwin_vis_menu;
 GMenu *mainwin_general_menu;
 cairo_surface_t *mainwin_bg = NULL;
 gboolean xmms_first_run = FALSE;
+gboolean xmms_quitting = FALSE;
 gboolean playlist_font_scale_from_config = FALSE;
 
 gboolean mainwin_focus = FALSE;
@@ -167,27 +171,6 @@ static gint startup_skin_scale(void)
 	return CLAMP(cfg.doublesize + 1, 1, XMMS_SKIN_MAX_SCALE);
 }
 
-static void first_run_layout(gint scale)
-{
-	gint width, height, x, y;
-
-	mainwin_screen_size(&width, &height);
-	x = (width - (2 * 275) * scale) / 2;
-	y = (height - (116 + cfg.playlist_height) * scale) / 2;
-
-	if (x < 0)
-		x = 0;
-	if (y < 0)
-		y = 0;
-
-	cfg.player_x = x;
-	cfg.player_y = y;
-	cfg.equalizer_x = x + 275 * scale;
-	cfg.equalizer_y = y;
-	cfg.playlist_x = x;
-	cfg.playlist_y = y + 116 * scale;
-}
-
 static void rescale_position(gint * x, gint * y, gdouble ratio)
 {
 	if (*x == -1)
@@ -308,9 +291,10 @@ int main(int argc, char **argv)
 		if (cfg.eq_doublesize_linked)
 			rescale_position(&cfg.equalizer_x, &cfg.equalizer_y,
 					 ratio);
+		cvr_upgrade_rescale_config_position(ratio);
 	}
 	if (xmms_first_run)
-		first_run_layout(cfg.doublesize + 1);
+		cvr_first_run_layout_initial(cfg.doublesize + 1);
 	mainwin_create();
 
 	init_plugins();
@@ -332,6 +316,8 @@ int main(int argc, char **argv)
 	playlist_load(filename);
 	g_free(filename);
 	playlist_set_position(cfg.playlist_position);
+	if (cvr_default_take_save_pending())
+		save_config();
 	start_ctrlsocket();
 	handle_cmd_line_options(&options, FALSE);
 	mainwin_set_info_text();
@@ -350,6 +336,8 @@ int main(int argc, char **argv)
 		equalizerwin_show(TRUE);
 
 	skinnedwin_draw(main_sw, TRUE);
+	cvr_upgrade_schedule_placement();
+	cvr_first_run_layout_schedule_startup();
 
 	mainwin_timeout_tag = g_timeout_add(10, idle_func, NULL);
 	playlist_start_get_info_thread();

@@ -175,9 +175,7 @@ void test_spawn_on_display(const gchar *display_name,
 				       TRUE);
 	environment = g_environ_setenv(environment, "GDK_DEBUG",
 				       "no-portals", TRUE);
-	/* Xvfb has no usable Vulkan device; the GSK Vulkan renderer loses
-	 * the device and GDK aborts when a window is torn down mid-present.
-	 * The Cairo renderer is pure software and stable there. */
+	/* Xvfb lacks Vulkan; Cairo avoids teardown aborts. */
 	environment = g_environ_setenv(environment, "GSK_RENDERER", "cairo",
 				       TRUE);
 	environment = g_environ_setenv(environment, "DISPLAY", display_name,
@@ -278,7 +276,6 @@ void test_remove_tree(const gchar *path)
 {
 	GDir *directory;
 	const gchar *name;
-
 	directory = g_dir_open(path, 0, NULL);
 	if (!directory)
 	{
@@ -304,15 +301,27 @@ void test_write_config(const gchar *home, const gchar *content)
 {
 	gchar *directory = g_build_filename(home, ".xmms", NULL);
 	gchar *filename = g_build_filename(directory, "config", NULL);
-	GError *error = NULL;
+	const gchar *section = "[coverviewerxp]\n";
+	const gchar *mark = "coverviewerxp_default_applied=TRUE\n";
+	const gchar *hdr = strstr(content, section);
+	const gchar *nl = g_str_has_suffix(content, "\n") ? "" : "\n";
+	gchar *pinned;
 	gboolean written;
-
+	if (strstr(content, "coverviewerxp_default_applied="))
+		pinned = g_strdup(content);
+	else if (hdr)
+	{
+		gchar *head = g_strndup(content, (gsize) (hdr - content) +
+					strlen(section));
+		pinned = g_strconcat(head, mark, hdr + strlen(section), NULL);
+		g_free(head);
+	}
+	else
+		pinned = g_strconcat(content, nl, section, mark, NULL);
 	g_mkdir_with_parents(directory, 0700);
-	written = g_file_set_contents(filename, content, -1, &error);
+	written = g_file_set_contents(filename, pinned, -1, NULL);
 	g_assert_true(written);
-	if (error)
-		g_error_free(error);
-
+	g_free(pinned);
 	g_free(filename);
 	g_free(directory);
 }
@@ -437,7 +446,6 @@ Window test_wait_for_window_launch(Display *display, const gchar *title,
 {
 	Window window = None;
 	guint attempt;
-
 	for (attempt = 0; attempt < attempts; attempt++)
 	{
 		if (test_launch_exited(launch))
@@ -460,7 +468,6 @@ void test_dump_log_tail(const gchar *path, const gchar *label)
 	gsize start = 0;
 	gint newlines = 0;
 	gsize i;
-
 	if (!g_file_test(path, G_FILE_TEST_EXISTS) ||
 	    !g_file_get_contents(path, &content, &length, NULL))
 	{

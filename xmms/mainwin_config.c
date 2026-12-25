@@ -19,6 +19,7 @@
  */
 
 #include "main_internal.h"
+#include "cvr_default.h"
 #include "libxmms/xmms_paths.h"
 
 void make_xmms_dir(void)
@@ -49,6 +50,10 @@ static void write_first_run_config(const gchar *filename)
 	xmms_cfg_write_boolean(cfgfile, "xmms", "skin_enlarge",
 			       cfg.skin_enlarge);
 	xmms_cfg_write_float(cfgfile, "xmms", "skin_scale", cfg.skin_scale);
+	xmms_cfg_write_string(cfgfile, "xmms", "enabled_gplugins",
+			      CVR_DEFAULT_PLUGIN_BASENAME);
+	xmms_cfg_write_boolean(cfgfile, CVR_DEFAULT_SECTION,
+			       CVR_DEFAULT_MARKER_KEY, TRUE);
 	xmms_cfg_write_file(cfgfile, filename);
 	xmms_cfg_free(cfgfile);
 }
@@ -59,7 +64,9 @@ void read_config(void)
 	gchar *filename;
 	gint i, length;
 	gboolean doublesize_flag = FALSE;
+	gboolean cvr_default_applied = FALSE;
 
+	cvr_default_state_reset();
 	memset(&cfg, 0, sizeof (Config));
 	cfg.autoscroll = TRUE;
 	cfg.player_x = 20;
@@ -201,6 +208,8 @@ void read_config(void)
 		xmms_cfg_read_string(cfgfile, "xmms", "skin", &cfg.skin);
 		xmms_cfg_read_string(cfgfile, "xmms", "output_plugin", &cfg.outputplugin);
 		xmms_cfg_read_string(cfgfile, "xmms", "enabled_gplugins", &cfg.enabled_gplugins);
+		xmms_cfg_read_boolean(cfgfile, CVR_DEFAULT_SECTION,
+				      CVR_DEFAULT_MARKER_KEY, &cvr_default_applied);
 		xmms_cfg_read_string(cfgfile, "xmms", "enabled_vplugins", &cfg.enabled_vplugins);
 		xmms_cfg_read_string(cfgfile, "xmms", "enabled_eplugins", &cfg.enabled_eplugins);
 		xmms_cfg_read_string(cfgfile, "xmms", "filesel_path", &cfg.filesel_path);
@@ -238,8 +247,23 @@ void read_config(void)
 		cfg.equalizer_visible = TRUE;
 		cfg.playlist_visible = TRUE;
 		cfg.playlist_width = XMMS_FIRST_RUN_PLAYLIST_WIDTH;
+		cfg.enabled_gplugins = g_strdup(CVR_DEFAULT_PLUGIN_BASENAME);
 		xmms_first_run = TRUE;
 		write_first_run_config(filename);
+	}
+	{
+		CvrDefaultDecision decision =
+			cvr_default_decide(xmms_first_run, cvr_default_applied,
+					   cfg.enabled_gplugins);
+
+		cvr_default_apply_decision(&decision);
+		if (decision.add_to_enabled)
+		{
+			gchar *list = cvr_default_list_add(cfg.enabled_gplugins);
+
+			g_free(cfg.enabled_gplugins);
+			cfg.enabled_gplugins = list;
+		}
 	}
 
 	if (cfg.playlist_font && strlen(cfg.playlist_font) == 0)
@@ -457,6 +481,9 @@ void save_config(void)
 		g_free(str);
 	}
 	xmms_cfg_write_string(cfgfile, "xmms", "generic_title_format", cfg.gentitle_format);
+	if (cvr_default_marker_applied())
+		xmms_cfg_write_boolean(cfgfile, CVR_DEFAULT_SECTION,
+				       CVR_DEFAULT_MARKER_KEY, TRUE);
 
 	xmms_cfg_write_file(cfgfile, filename);
 	xmms_cfg_free(cfgfile);

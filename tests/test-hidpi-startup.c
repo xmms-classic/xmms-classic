@@ -308,14 +308,51 @@ static void test_skin_enlarge_caps_at_triple_size(void)
 			TRIPLE_SIZE_WIDTH, TRIPLE_SIZE_HEIGHT);
 }
 
+static gboolean fresh_boxes_match(const TestWindowBox b[4])
+{
+	return b[0].width == DOUBLE_SIZE_WIDTH &&
+		b[0].height == DOUBLE_SIZE_HEIGHT &&
+		b[1].width == DOUBLE_SIZE_WIDTH &&
+		b[1].height == DOUBLE_SIZE_HEIGHT &&
+		b[1].x == b[0].x && b[1].y == b[0].y + (gint) b[0].height &&
+		b[3].x == b[0].x &&
+		b[3].y == b[1].y + (gint) b[1].height &&
+		b[3].width == 2 * DOUBLE_SIZE_WIDTH &&
+		b[3].height == 2 * FIRST_RUN_PLAYLIST_HEIGHT &&
+		b[2].x == b[0].x + (gint) b[0].width && b[2].y == b[0].y &&
+		b[2].width == DOUBLE_SIZE_WIDTH &&
+		b[2].height == 2 * DOUBLE_SIZE_HEIGHT &&
+		b[2].y + (gint) b[2].height == b[3].y &&
+		b[2].x + (gint) b[2].width == b[3].x + (gint) b[3].width;
+}
+
+static gboolean wait_for_fresh_default_layout(Display *display,
+					      const Window wins[4],
+					      TestWindowBox boxes[4])
+{
+	gint attempt, i;
+	for (attempt = 0; attempt < 300; attempt++)
+	{
+		gboolean ok = TRUE;
+		for (i = 0; i < 4; i++)
+			if (!test_measure_root_box(display, wins[i], &boxes[i]))
+				ok = FALSE;
+		if (ok && fresh_boxes_match(boxes))
+			return test_wait_for_stable_boxes(display, wins, 4,
+							  boxes, 10, 200);
+		g_usleep(20000);
+	}
+	return FALSE;
+}
+
 static void test_first_run_starts_double_size(void)
 {
 	guint width = 0, height = 0;
 	gchar *config_contents = NULL;
 	const gchar *scale;
 	gdouble seeded_scale;
-	Window eq_window, playlist_window;
-	TestWindowBox main_box, eq_box, playlist_box;
+	Window wins[4];
+	TestWindowBox boxes[4];
 	gint screen_w, screen_h, group_w, group_h, expect_x, expect_y;
 	GPid child;
 	Display *display;
@@ -328,7 +365,6 @@ static void test_first_run_starts_double_size(void)
 	g_assert_cmpint(test_unexpected_x_error, ==, 0);
 	g_assert_cmpuint(width, ==, DOUBLE_SIZE_WIDTH);
 	g_assert_cmpuint(height, ==, DOUBLE_SIZE_HEIGHT);
-
 	g_assert_nonnull(config_contents);
 	g_assert_nonnull(strstr(config_contents, "doublesize=FALSE"));
 	g_assert_nonnull(strstr(config_contents, "skin_autoscale=TRUE"));
@@ -339,38 +375,20 @@ static void test_first_run_starts_double_size(void)
 	g_assert_cmpfloat(seeded_scale, ==, 0.0);
 	g_free(config_contents);
 
-	eq_window = wait_for_window(display, "XMMS Equalizer");
-	playlist_window = wait_for_window(display, "XMMS Playlist");
-	g_assert_cmpuint(eq_window, !=, None);
-	g_assert_cmpuint(playlist_window, !=, None);
-	test_wait_for_geometry(display, main_window, &main_box);
-	test_wait_for_geometry(display, eq_window, &eq_box);
-	test_wait_for_geometry(display, playlist_window, &playlist_box);
-
-	g_assert_cmpint(eq_box.y, ==, main_box.y);
-	g_assert_cmpint(eq_box.x, ==, main_box.x + (gint) main_box.width);
-	g_assert_cmpuint(eq_box.width, ==, DOUBLE_SIZE_WIDTH);
-	g_assert_cmpuint(eq_box.height, ==, DOUBLE_SIZE_HEIGHT);
-
-	g_assert_cmpint(playlist_box.x, ==, main_box.x);
-	g_assert_cmpint(playlist_box.y, ==, main_box.y + (gint) main_box.height);
-	g_assert_cmpuint(playlist_box.width, ==, 2 * DOUBLE_SIZE_WIDTH);
-	g_assert_cmpuint(playlist_box.height, ==,
-			 2 * FIRST_RUN_PLAYLIST_HEIGHT);
+	wins[0] = main_window;
+	wins[1] = wait_for_window(display, "XMMS Equalizer");
+	wins[2] = wait_for_window(display, "CoverViewerXP");
+	wins[3] = wait_for_window(display, "XMMS Playlist");
+	g_assert_true(wait_for_fresh_default_layout(display, wins, boxes));
 
 	screen_w = DisplayWidth(display, DefaultScreen(display));
 	screen_h = DisplayHeight(display, DefaultScreen(display));
 	group_w = 2 * DOUBLE_SIZE_WIDTH;
-	group_h = DOUBLE_SIZE_HEIGHT + 2 * FIRST_RUN_PLAYLIST_HEIGHT;
-	expect_x = (screen_w - group_w) / 2;
-	expect_y = (screen_h - group_h) / 2;
-	if (expect_x < 0)
-		expect_x = 0;
-	if (expect_y < 0)
-		expect_y = 0;
-	g_assert_cmpint(main_box.x, ==, expect_x);
-	g_assert_cmpint(main_box.y, ==, expect_y);
-
+	group_h = 4 * DOUBLE_SIZE_HEIGHT;
+	expect_x = MAX(0, (screen_w - group_w) / 2);
+	expect_y = MAX(0, (screen_h - group_h) / 2);
+	g_assert_cmpint(boxes[0].x, ==, expect_x);
+	g_assert_cmpint(boxes[0].y, ==, expect_y);
 	finish_launch(child, display, runtime_directory);
 	g_assert_cmpint(test_unexpected_x_error, ==, 0);
 }
@@ -446,43 +464,27 @@ int main(int argc, char **argv)
 	int result;
 
 	g_test_init(&argc, &argv, NULL);
-	g_test_add_func("/hidpi-startup/dpi-192-starts-doublesize",
-			test_dpi_192_starts_doublesize);
-	g_test_add_func("/hidpi-startup/dpi-96-matches-scale-rule",
-			test_dpi_96_matches_scale_rule);
-	g_test_add_func("/hidpi-startup/dpi-unset-matches-scale-rule",
-			test_dpi_unset_matches_scale_rule);
-	g_test_add_func("/hidpi-startup/opt-out-starts-single-size",
-			test_autoscale_opt_out_starts_single_size);
-	g_test_add_func("/hidpi-startup/skin-scale-override-pins-single-size",
-			test_skin_scale_override_pins_single_size);
-	g_test_add_func("/hidpi-startup/skin-scale-override-forces-doublesize",
-			test_skin_scale_override_forces_doublesize);
-	g_test_add_func("/hidpi-startup/resolution-4k-starts-doublesize",
-			test_resolution_4k_starts_doublesize);
-	g_test_add_func("/hidpi-startup/resolution-qhd-starts-single-size",
-			test_resolution_qhd_starts_single_size);
-	g_test_add_func("/hidpi-startup/skin-scale-override-triple-size",
-			test_skin_scale_override_triple_size);
-	g_test_add_func("/hidpi-startup/resolution-8k-starts-triple-size",
-			test_resolution_8k_starts_triple_size);
-	g_test_add_func("/hidpi-startup/skin-scale-override-wins-over-persisted-doublesize",
-			test_skin_scale_override_wins_over_persisted_doublesize);
-	g_test_add_func("/hidpi-startup/autoscale-clears-persisted-doublesize",
-			test_autoscale_clears_persisted_doublesize);
-	g_test_add_func("/hidpi-startup/legacy-opt-out-doublesize-is-baseline",
-			test_legacy_opt_out_doublesize_is_baseline);
-	g_test_add_func("/hidpi-startup/skin-enlarge-adds-one-step",
-			test_skin_enlarge_adds_one_step);
-	g_test_add_func("/hidpi-startup/skin-enlarge-caps-at-triple-size",
-			test_skin_enlarge_caps_at_triple_size);
-	g_test_add_func("/hidpi-startup/first-run-starts-double-size",
-			test_first_run_starts_double_size);
-	g_test_add_func("/hidpi-startup/gdk-scale-keeps-device-size",
-			test_gdk_scale_keeps_documented_device_size);
-	g_test_add_func("/hidpi-startup/gdk-scale-click-reaches-skin-widgets",
-			test_gdk_scale_click_reaches_skin_widgets);
+#define ADD_CASE(path, fn) g_test_add_func("/hidpi-startup/" path, fn)
 
+	ADD_CASE("dpi-192-starts-doublesize", test_dpi_192_starts_doublesize);
+	ADD_CASE("dpi-96-matches-scale-rule", test_dpi_96_matches_scale_rule);
+	ADD_CASE("dpi-unset-matches-scale-rule", test_dpi_unset_matches_scale_rule);
+	ADD_CASE("opt-out-starts-single-size", test_autoscale_opt_out_starts_single_size);
+	ADD_CASE("skin-scale-override-pins-single-size", test_skin_scale_override_pins_single_size);
+	ADD_CASE("skin-scale-override-forces-doublesize", test_skin_scale_override_forces_doublesize);
+	ADD_CASE("resolution-4k-starts-doublesize", test_resolution_4k_starts_doublesize);
+	ADD_CASE("resolution-qhd-starts-single-size", test_resolution_qhd_starts_single_size);
+	ADD_CASE("skin-scale-override-triple-size", test_skin_scale_override_triple_size);
+	ADD_CASE("resolution-8k-starts-triple-size", test_resolution_8k_starts_triple_size);
+	ADD_CASE("skin-scale-override-wins-over-persisted-doublesize", test_skin_scale_override_wins_over_persisted_doublesize);
+	ADD_CASE("autoscale-clears-persisted-doublesize", test_autoscale_clears_persisted_doublesize);
+	ADD_CASE("legacy-opt-out-doublesize-is-baseline", test_legacy_opt_out_doublesize_is_baseline);
+	ADD_CASE("skin-enlarge-adds-one-step", test_skin_enlarge_adds_one_step);
+	ADD_CASE("skin-enlarge-caps-at-triple-size", test_skin_enlarge_caps_at_triple_size);
+	ADD_CASE("first-run-starts-double-size", test_first_run_starts_double_size);
+	ADD_CASE("gdk-scale-keeps-device-size", test_gdk_scale_keeps_documented_device_size);
+	ADD_CASE("gdk-scale-click-reaches-skin-widgets", test_gdk_scale_click_reaches_skin_widgets);
+#undef ADD_CASE
 	if (!test_start_xvfb("1280x1024x24", &xvfb_pid, &xvfb_display))
 	{
 		g_print("Xvfb is not available; skipping the e2e suite\n");

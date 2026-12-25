@@ -7,6 +7,8 @@ struct GeneralPluginData
 	GList *enabled_list;
 };
 
+extern struct GeneralPluginData *gp_data;
+
 GList *get_general_list(void);
 GList *get_general_enabled_list(void);
 void enable_general_plugin(int i, gboolean enable);

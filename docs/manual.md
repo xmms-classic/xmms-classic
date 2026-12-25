@@ -51,6 +51,7 @@
        - [3.6.4.1 IRman Control](#3641-irman-control)
        - [3.6.4.2 Joystick Control](#3642-joystick-control)
        - [3.6.4.3 Song Change](#3643-song-change)
+       - [3.6.4.4 CoverViewerXP](#3644-coverviewerxp)
      - [3.6.5 Visualization plugins](#365-visualization-plugins)
        - [3.6.5.1 Blur scope](#3651-blur-scope)
        - [3.6.5.2 OpenGL Spectrum analyzer](#3652-opengl-spectrum-analyzer)
@@ -476,7 +477,15 @@ Effect plugins can alter the sound in different ways.
 
 #### 3.5.3 General Plugins
 
-General plugins are mostly for controlling XMMS.
+General plugins are mostly for controlling XMMS. Tick a plugin's checkbox to
+enable it and untick it to disable it; `enabled_gplugins` in the `[xmms]`
+section of `config` records the enabled plugin module names, and when the
+last General plugin is disabled the key is omitted from disk.
+
+CoverViewerXP is enabled by default on fresh installs and is enabled once on
+existing configurations by a one-time upgrade step. Unticking it here (or
+closing its window with its close button) keeps it disabled on later runs. See
+[3.6.4.4 CoverViewerXP](#3644-coverviewerxp).
 
 #### 3.5.4 Visualization Plugins
 
@@ -550,16 +559,23 @@ Here you change most of XMMS's behavior and settings.
   kept for configs with `skin_autoscale=FALSE` and no `skin_scale`.
   `window_scale` in the same section records the integer scale that produced
   the saved window positions; XMMS writes it on exit and uses it to keep
-  docked windows aligned after a scale change. It is bookkeeping, not a
+  docked windows aligned after a scale change. The main player, playlist,
+  equalizer (when enlargement is linked), and saved CoverViewerXP positions
+  are all rescaled to the new scale on startup. It is bookkeeping, not a
   user setting.
-  A fresh install (no `~/.xmms/config` yet) opens at the automatic baseline
-  on any display: XMMS creates the config at first startup with
+  A fresh install (no `config` in the XMMS user directory yet) starts with
   `doublesize=FALSE`, `skin_autoscale=TRUE`, `skin_scale=0`, and
-  `skin_enlarge=FALSE` — classic 1× on a 1080p screen, doublesize on 4K,
-  and triple size on 8K. The first session also opens the classic
-  arrangement centered on the screen — equalizer docked beside the player,
-  playlist spanning their combined width below. Existing configs are never
-  rewritten with these defaults.
+  `skin_enlarge=TRUE`. Automatic scale picks the baseline from display size
+  and DPI, and `skin_enlarge=TRUE` raises it one step above that baseline,
+  capped at 3×. A typical 1080p desktop therefore opens at 2× rather than
+  classic 1×, and a display whose baseline is already 2× or 3× opens at 3×.
+  The first session
+  opens the four-window Default window layout described in
+  [3.6.4.4](#3644-coverviewerxp): main player above the equalizer on the left,
+  CoverViewerXP to their right, and the playlist editor spanning below both
+  columns. Existing configs are never rewritten with these fresh defaults,
+  and subsequent runs restore saved positions rather than the first-run
+  layout.
 - **Smooth title scroll** — Makes the title scroll go smoother.
 - **Snap window at [ ] pixels** — Tells XMMS how close you can position the
   three windows until they dock / snap together with each other.
@@ -997,6 +1013,157 @@ Available information you might want to pass to the program:
 
 Example: `echo "%n" >>~/xmms_log` will fill your `~/xmms_log` file with all the
 songs you have listened to.
+
+##### 3.6.4.4 CoverViewerXP
+
+CoverViewerXP shows the current track's album art and local `.lrc` lyrics in a
+WinAmp-style skinned window and follows the player's skin and skin scale. It
+reads embedded cover art and cover images from the cover directory (default
+`~/.xmms/Covers/`), and displays and edits `.lrc` files in the lyrics directory
+(default `~/.xmms/Lyrics/`). Both directories follow `XMMS_USER_DIR` when that
+variable is set. Right-click inside the window for its menu, or press `l` to
+toggle lyrics, `f` for fullscreen, and `Space` to pause or resume playback.
+
+###### Configuration file locations
+
+All package formats store player settings in `config` inside the XMMS user
+directory:
+
+- `.deb` packages and the AppImage use `~/.xmms/config`.
+- The Snap sets `XMMS_USER_DIR` to `$SNAP_USER_COMMON/.xmms`, so its settings
+  live at `~/snap/xmms-classic/common/.xmms/config` for a normally installed
+  snap and survive snap refreshes.
+- Setting `XMMS_USER_DIR` overrides `~/.xmms` for custom or test runs.
+
+###### Default enablement and one-time upgrade enablement
+
+CoverViewerXP is no longer disabled by default:
+
+- On a fresh install with no `config` yet, `libcoverviewerxp.so` is included
+  in `enabled_gplugins` and loaded through the normal General plugin loader.
+  Fresh configuration also records
+  `coverviewerxp_default_applied=TRUE` under `[coverviewerxp]`.
+- When an existing installation upgrades to this release, its first launch
+  with a config that lacks `coverviewerxp_default_applied=TRUE` records that
+  marker and adds `libcoverviewerxp.so` to `enabled_gplugins` unless it is
+  already listed. This happens once even if you closed CoverViewerXP in an
+  older release. Users who already have it enabled are not placed or resized
+  by the upgrade step, and their other settings are left alone.
+- The migration runs inside the player's config loading on every package
+  format. It does not use `postinst` scripts, launcher wrappers, or release
+  version comparisons. It works the same for `~/.xmms/config` (`.deb` and
+  AppImage) and `$SNAP_USER_COMMON/.xmms/config` (snap refresh), because all
+  three go through `XMMS_USER_DIR` / `~/.xmms`. Each separate config
+  directory gets its own one-time enablement. If two installations share one
+  config directory, whichever launches first records the marker and the
+  other does not repeat the migration. If CoverViewerXP was not built or its
+  module is absent, the `enabled_gplugins` entry is ignored harmlessly.
+
+###### Hiding temporarily vs. disabling permanently
+
+- To disable CoverViewerXP permanently, click the window's close button (or
+  close the window through the window manager), or untick **CoverViewerXP**
+  in Preferences → General Plugins. Both paths disable the plugin and save
+  `config`. Since `coverviewerxp_default_applied` is already `TRUE`, it stays
+  disabled on later launches even when disabling all General plugins removes
+  the `enabled_gplugins` key from disk. To turn it back on later, tick
+  **CoverViewerXP** in Preferences → General Plugins. A manual re-enable
+  opens at its saved position and size (or the generic default `360x360` skin
+  units if none was saved), not the first-run layout.
+- To hide the window for this run only, press `Escape` in a windowed
+  CoverViewerXP (`Escape` leaves fullscreen first) or choose **Hide
+  CoverViewerXP** from its right-click menu. While the plugin remains enabled,
+  the window can appear again on the next launch.
+- Minimizing or hiding the main player does not hide CoverViewerXP. Turning on
+  **Show windowmanager decorations** (`show_wm_decorations=TRUE`) still
+  disables dock-follow.
+
+###### The Default window layout on first run
+
+A fresh profile opens four windows in the Default window layout (main,
+equalizer, CoverViewerXP, and playlist editor are all visible):
+
+- The main player sits directly above the equalizer on the left
+  (`equalizer_visible=TRUE`, `playlist_visible=TRUE`).
+- CoverViewerXP sits to the right of the main player and equalizer and spans
+  both of their heights, with an initial skin size of `275x232` skin units.
+  The generic non-layout default `360x360` in `cvr_config` is unchanged and
+  still applies when no saved size exists outside the layout passes.
+- The playlist editor sits below both columns, left-aligned with the main
+  player, with `playlist_width=550` and `playlist_height=232` (skin units).
+
+Adjacent windows are Edge-docked: their window rectangles touch with 0 px gap
+and 0 px overlap, so WinAmp group docking moves the touching windows together.
+(The thin dark line where two windows meet is the skins' own border bevel art,
+not a gap or overlap.) The whole block is centered on the monitor and clamped
+to its workarea. Final positions and CoverViewerXP's size are computed from
+measured window rectangles after the skin is loaded and the windows are mapped
+and sized, then saved to `config` (`player_x/y`, `equalizer_x/y`,
+`playlist_x/y/width/height`, and `[coverviewerxp]` `window_x`, `window_y`,
+`window_width`, `window_height`).
+
+Sizes above are in unscaled skin units. Multiply by the runtime skin scale
+`s` for device pixels (`275x232` at scale 2 is `550x464` px). Because fresh
+defaults enable both `skin_autoscale=TRUE` and `skin_enlarge=TRUE`, the
+runtime scale is at least the display baseline scale (typically 2 on a 1080p
+desktop and 2 or 3 on high-resolution or high-DPI displays). Placement runs
+after startup scaling settles, so CoverViewerXP stays flush with the columns
+it spans.
+
+###### Placement after a one-time upgrade enablement
+
+Only a profile that was auto-enabled by the one-time upgrade migration gets
+one-time placement on that launch. Main player, equalizer, and playlist
+positions, sizes, and visibility are never moved, resized, or toggled by it.
+
+- CoverViewerXP is set once to `275x232` skin units and positioned from the
+  measured player windows after startup resnap and skin load, overwriting any
+  stale CoverViewerXP position or size from older runs. If
+  `fullscreen=TRUE` is saved under `[coverviewerxp]`, the placement override is
+  skipped while the migration marker is still recorded.
+- Candidate positions are tried on the workarea of the monitor containing the
+  main player, in this order:
+  1. Immediately right of the top-row cluster and top-aligned with the main
+     player. The cluster ends at the equalizer's right edge if the equalizer
+     sits horizontally beside the main player, or at the main player's right
+     edge otherwise.
+  2. Immediately below the visible playlist editor (or below the lowest of
+     main/equalizer when the playlist is hidden), left-aligned with the main
+     player.
+  3. Immediately left of the main player, top-aligned with it.
+- Candidates 1-3 must lie completely inside the workarea without overlapping
+  any visible main player, equalizer, or playlist window. If none fits cleanly,
+  XMMS picks the candidate with the largest on-screen workarea intersection
+  and clamps CoverViewerXP inside that workarea, allowing overlap only as this
+  last-resort fallback. The chosen position and size are saved, so the next
+  launch opens there without running upgrade placement again. On a later run
+  where the skin scale changed from `window_scale`, saved CoverViewerXP
+  `window_x`/`window_y` are rescaled along with the main window position; on the
+  upgrade placement launch itself, fresh measured placement supersedes the
+  rescaled coordinates.
+
+###### Resizing by the grip
+
+Drag the bottom-right resize grip to resize CoverViewerXP. Widths snap to
+steps of 25 from base 250 and heights to steps of 29 from base 230 in unscaled
+skin units, with a minimum size of `250x230`. Programmatic first-run and upgrade
+placement can set `275x232` directly; once you drag the grip vertically, the
+height snaps back to the `230 + 29k` grid (for example 230 or 259). Sizes are
+applied directly during pointer motion, so resizing does not flood stderr with
+`gdk_frame_timings_throttling_hint` warnings, and the cover settles to a crisp
+scaled render after the drag ends. Releasing the button outside the window,
+gesture cancellation, or leaving the window during an active drag ends the
+resize cleanly, so later mouse motion inside the window cannot resize it
+without a fresh grip press.
+
+###### Online lyrics and LRCLIB
+
+CoverViewerXP's lyrics support in current builds is local-only: it reads and
+saves `.lrc` files under `~/.xmms/Lyrics/` and never contacts LRCLIB or any
+other online lyrics service. Online LRCLIB retrieval is planned as an opt-in
+feature that stays off by default and runs only on an explicit user action;
+there is no `lyrics_online_fetch` key in current code and enabling the plugin
+by default does not enable any network lyrics fetching.
 
 #### 3.6.5 Visualization plugins
 

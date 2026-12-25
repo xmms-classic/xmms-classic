@@ -414,6 +414,138 @@
       ],
       "policy": "required"
     },
+    "test-cvr-default": {
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/cvr-default/fresh-config-defaults-and-first-save",
+        "/cvr-default/marker-true-no-resurrection-absent-key",
+        "/cvr-default/pure-plugin-list-matching",
+        "/cvr-default/separate-user-dirs-independent",
+        "/cvr-default/upgrade-already-enabled-untouched",
+        "/cvr-default/upgrade-enables-once-and-saves-marker",
+        "/cvr-default/upgrade-prior-closer-included"
+      ]
+    },
+    "test-cvr-upgrade": {
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/cvr-upgrade/below-main-eq-when-playlist-hidden",
+        "/cvr-upgrade/below-playlist-when-right-blocked",
+        "/cvr-upgrade/fallback-largest-area-clamped",
+        "/cvr-upgrade/fullscreen-skips-placement",
+        "/cvr-upgrade/hidden-main-avoids-visible-windows",
+        "/cvr-upgrade/left-of-main-when-right-and-below-blocked",
+        "/cvr-upgrade/monitor-workarea-from-main-monitor",
+        "/cvr-upgrade/non-primary-monitor-workarea-origin",
+        "/cvr-upgrade/rescale-config-cvr-window-xy",
+        "/cvr-upgrade/rescale-position-ratio",
+        "/cvr-upgrade/right-of-eq-when-eq-beside-main",
+        "/cvr-upgrade/right-of-main-when-eq-below-or-hidden"
+      ]
+    },
+    "test-cvr-upgrade-e2e": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        },
+        {
+          "reason": "test-cvr-upgrade-e2e: SKIP (coverviewerxp plugin not built)",
+          "absent_artifacts": [
+            "plugins/General/libcoverviewerxp.so",
+            "General/libcoverviewerxp.so"
+          ]
+        }
+      ],
+      "required_cases": [
+        "/cvr-upgrade-e2e/already-enabled-keeps-geometry",
+        "/cvr-upgrade-e2e/eq-beside-main-right-of-eq",
+        "/cvr-upgrade-e2e/fullscreen-skips-placement",
+        "/cvr-upgrade-e2e/hidden-main-places-and-sizes-cvr",
+        "/cvr-upgrade-e2e/placement-supersedes-rescaled-coords",
+        "/cvr-upgrade-e2e/right-blocked-below-playlist",
+        "/cvr-upgrade-e2e/scale-change-rescales-position"
+      ]
+    },
+    "test-cvr-default-e2e": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        },
+        {
+          "reason": "test-cvr-default-e2e: SKIP (coverviewerxp plugin not built)",
+          "absent_artifacts": [
+            "plugins/General/libcoverviewerxp.so",
+            "General/libcoverviewerxp.so"
+          ]
+        }
+      ],
+      "required_cases": [
+        "/cvr-default-e2e/already-enabled-preserved",
+        "/cvr-default-e2e/fresh-custom-user-dir-enables",
+        "/cvr-default-e2e/live-close-no-resurrection",
+        "/cvr-default-e2e/separate-directories-independent",
+        "/cvr-default-e2e/upgrade-prior-closer-and-no-resurrection"
+      ]
+    },
+    "test-cvr-default-layout-e2e": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        },
+        {
+          "reason": "test-cvr-default-layout-e2e: SKIP (coverviewerxp plugin not built)",
+          "absent_artifacts": [
+            "plugins/General/libcoverviewerxp.so",
+            "General/libcoverviewerxp.so"
+          ]
+        }
+      ],
+      "required_cases": [
+        "/cvr-default-layout-e2e/fresh-scale1-seams-and-relaunch",
+        "/cvr-default-layout-e2e/fresh-scale2-and-relaunch",
+        "/cvr-default-layout-e2e/fresh-scale3-scaled-layout",
+        "/cvr-default-layout-e2e/group-move-follows-edge-docked"
+      ]
+    },
+    "test-cvr-default-layout": {
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/cvr-default-layout/fresh-scale-1",
+        "/cvr-default-layout/fresh-scale-2",
+        "/cvr-default-layout/fresh-scale-3",
+        "/cvr-default-layout/measured-seam-nominal-scales",
+        "/cvr-default-layout/measured-seam-scale-1-offsets",
+        "/cvr-default-layout/small-workarea-clamping",
+        "/cvr-default-layout/workarea-offset-centering"
+      ]
+    },
     "test-codec-file-info": {
       "suites": [
         "audio",
@@ -479,14 +611,16 @@
         "/coverviewerxp/metadata",
         "/coverviewerxp/paths",
         "/coverviewerxp/provider-unavailable",
+        "/coverviewerxp/resize-abort-saves-geometry-once",
         "/coverviewerxp/resize-area-lag-during-drag",
         "/coverviewerxp/resize-benchmark",
         "/coverviewerxp/resize-cancel-and-free-sources",
+        "/coverviewerxp/resize-endings-stop-motion-until-next-begin",
         "/coverviewerxp/resize-intermediate-cover-change",
         "/coverviewerxp/resize-intermediate-prereduced",
         "/coverviewerxp/resize-non-grip-settle-debounce",
         "/coverviewerxp/resize-prereduced-shrink-source",
-        "/coverviewerxp/resize-release-flush-save-once",
+        "/coverviewerxp/resize-release-save-once",
         "/coverviewerxp/resize-release-stale-alloc-target",
         "/coverviewerxp/resize-skinned-step-zero-drift",
         "/coverviewerxp/resize-unskinned-continuous-zero-drift",
@@ -497,6 +631,30 @@
         "/coverviewerxp/thumbnail-cache-selection",
         "/coverviewerxp/thumbnail-cache-steady-draw",
         "/coverviewerxp/utf16-tags"
+      ]
+    },
+    "test-coverviewerxp-resize": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        },
+        {
+          "reason": "test-coverviewerxp-resize: SKIP (coverviewerxp plugin not built)",
+          "absent_artifacts": [
+            "plugins/General/libcoverviewerxp.so",
+            "General/libcoverviewerxp.so"
+          ]
+        }
+      ],
+      "required_cases": [
+        "/coverviewerxp-resize/live-stepped-drag-no-throttle-warnings",
+        "/coverviewerxp-resize/outside-release-stops-resize"
       ]
     },
     "test-ctrlproto": {
