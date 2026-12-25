@@ -112,8 +112,7 @@ for XMMS Classic.
   `coverviewerxp_default_applied=TRUE`. This works the same for `.deb` and
   AppImage (`~/.xmms/config`) and for snap refreshes
   (`$SNAP_USER_COMMON/.xmms/config`). Closing the window or disabling the
-  General plugin stays in effect on later launches, while `Escape` and "Hide
-  CoverViewerXP" still hide the window only for the current run. Fresh
+  General plugin stays in effect on later launches. Fresh
   profiles open in a four-window Default window layout, with the main player
   above the equalizer on the left, CoverViewerXP (`275x232` skin units) to
   their right, and a `550x232` playlist editor below both. Adjacent windows
@@ -122,6 +121,24 @@ for XMMS Classic.
   leave main, equalizer, and playlist untouched. Saved CoverViewerXP
   positions also follow `saved_window_scale` position rescaling. Online
   lyrics retrieval stays opt-in and off by default. See
+  [the CoverViewerXP manual section](docs/manual.md#3644-coverviewerxp).
+- CoverViewerXP's right-click menu is a standard four-item GTK4 menu instead
+  of a stack of flat buttons: Manage covers…, Edit lyrics…, a checkable
+  Fullscreen, and Settings…, anchored at the pointer position. Transport
+  controls, display toggles, "Minimize XMMS", and "Hide CoverViewerXP" are
+  removed from the menu. Escape outside fullscreen and the close button
+  both disable the plugin reversibly, so the hide-until-restart path is
+  gone, and fullscreen is a session-only mode that is never saved to
+  `config`. The window is always drawn with the active XMMS skin; the
+  "Disable skin" option and its `skinned=` config key are removed, and
+  leftover `skinned=` or `fullscreen=` keys in existing configs are
+  ignored. The Settings dialog applies every change immediately with a
+  single Close button, uses the glossary labels "Show cover index strip"
+  and "Hide when no cover is available", and opens from the context menu.
+  Slideshow defaults to off, so clicking the cover advances images by hand.
+  Dead code from the plugin audit is removed, including the unskinned
+  rendering mode with its hit-test bug, write-only plugin state, and the
+  production frame painter that only tests called. See
   [the CoverViewerXP manual section](docs/manual.md#3644-coverviewerxp).
 - XMMS Classic now builds with Meson and Ninja only. The Autotools inputs,
   generated Makefiles, Libtool machinery and `.libs` build-tree lookups,
