@@ -437,6 +437,7 @@
         "/cvr-upgrade/below-playlist-when-right-blocked",
         "/cvr-upgrade/fallback-largest-area-clamped",
         "/cvr-upgrade/fullscreen-skips-placement",
+        "/cvr-upgrade/hidden-main-avoids-visible-windows",
         "/cvr-upgrade/left-of-main-when-right-and-below-blocked",
         "/cvr-upgrade/monitor-workarea-from-main-monitor",
         "/cvr-upgrade/non-primary-monitor-workarea-origin",
@@ -456,12 +457,20 @@
         {
           "reason": "SKIP: Xvfb is not available",
           "missing_command": "Xvfb"
+        },
+        {
+          "reason": "test-cvr-upgrade-e2e: SKIP (coverviewerxp plugin not built)",
+          "absent_artifacts": [
+            "plugins/General/libcoverviewerxp.so",
+            "General/libcoverviewerxp.so"
+          ]
         }
       ],
       "required_cases": [
         "/cvr-upgrade-e2e/already-enabled-keeps-geometry",
         "/cvr-upgrade-e2e/eq-beside-main-right-of-eq",
         "/cvr-upgrade-e2e/fullscreen-skips-placement",
+        "/cvr-upgrade-e2e/hidden-main-places-and-sizes-cvr",
         "/cvr-upgrade-e2e/placement-supersedes-rescaled-coords",
         "/cvr-upgrade-e2e/right-blocked-below-playlist",
         "/cvr-upgrade-e2e/scale-change-rescales-position"
@@ -477,11 +486,19 @@
         {
           "reason": "SKIP: Xvfb is not available",
           "missing_command": "Xvfb"
+        },
+        {
+          "reason": "test-cvr-default-e2e: SKIP (coverviewerxp plugin not built)",
+          "absent_artifacts": [
+            "plugins/General/libcoverviewerxp.so",
+            "General/libcoverviewerxp.so"
+          ]
         }
       ],
       "required_cases": [
         "/cvr-default-e2e/already-enabled-preserved",
         "/cvr-default-e2e/fresh-custom-user-dir-enables",
+        "/cvr-default-e2e/live-close-no-resurrection",
         "/cvr-default-e2e/separate-directories-independent",
         "/cvr-default-e2e/upgrade-prior-closer-and-no-resurrection"
       ]
@@ -496,9 +513,17 @@
         {
           "reason": "SKIP: Xvfb is not available",
           "missing_command": "Xvfb"
+        },
+        {
+          "reason": "test-cvr-default-layout-e2e: SKIP (coverviewerxp plugin not built)",
+          "absent_artifacts": [
+            "plugins/General/libcoverviewerxp.so",
+            "General/libcoverviewerxp.so"
+          ]
         }
       ],
       "required_cases": [
+        "/cvr-default-layout-e2e/fresh-scale1-seams-and-relaunch",
         "/cvr-default-layout-e2e/fresh-scale2-and-relaunch",
         "/cvr-default-layout-e2e/fresh-scale3-scaled-layout",
         "/cvr-default-layout-e2e/group-move-follows-edge-docked"

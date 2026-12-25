@@ -1198,133 +1198,171 @@ test(
   timeout: test_timeout,
 )
 
-exe = executable(
-  'test-cvr-default-e2e',
-  files(
-    'test-cvr-default-e2e.c',
-    'test-spawn-common.c',
-    '../libxmms/configfile.c',
-    '../libxmms/ctrlproto.c',
-    '../libxmms/xmmsctrl.c',
-    '../libxmms/xmmsctrl_commands.c',
-    '../libxmms/xmmsctrl_internal.c',
-    '../xmms/cvr_default.c',
-  ),
-  include_directories: test_include_dirs,
-  dependencies: common_deps + [x11_dep] + xtst_deps + m_deps,
-  c_args: test_common_c_args + have_config + [
-    '-DXMMS_BINARY="' + xmms_binary + '"',
-  ],
-  install: false,
-)
-test(
-  'test-cvr-default-e2e',
-  test_runner,
-  args: [
-    '--xvfb',
-    '--',
-    tests_build_dir / 'test-cvr-default-e2e',
-  ],
-  env: test_env,
-  workdir: tests_build_dir,
-  suite: [
-    'ui',
-    'integration',
-  ],
-  depends: [
-    exe,
-    xmms_classic,
-    coverviewerxp_stage,
-  ],
-  timeout: test_timeout,
-  is_parallel: false,
-)
+if not get_option('coverviewerxp').disabled()
+  cvr_plugin_path = dev_plugin_dirs['General'] / 'libcoverviewerxp.so'
+  exe = executable(
+    'test-cvr-default-e2e',
+    files(
+      'test-cvr-default-e2e.c',
+      'test-spawn-common.c',
+      '../libxmms/configfile.c',
+      '../libxmms/ctrlproto.c',
+      '../libxmms/xmmsctrl.c',
+      '../libxmms/xmmsctrl_commands.c',
+      '../libxmms/xmmsctrl_internal.c',
+      '../xmms/cvr_default.c',
+    ),
+    include_directories: test_include_dirs,
+    dependencies: common_deps + [x11_dep] + xtst_deps + m_deps,
+    c_args: test_common_c_args + have_config + [
+      '-DXMMS_BINARY="' + xmms_binary + '"',
+    ],
+    install: false,
+  )
+  test(
+    'test-cvr-default-e2e',
+    test_runner,
+    args: [
+      '--xvfb',
+      '--require',
+      cvr_plugin_path,
+      '--skip-message',
+      'test-cvr-default-e2e: SKIP (coverviewerxp plugin not built)',
+      '--',
+      tests_build_dir / 'test-cvr-default-e2e',
+    ],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: [
+      'ui',
+      'integration',
+    ],
+    depends: [
+      exe,
+      xmms_classic,
+      coverviewerxp_stage,
+    ],
+    timeout: test_timeout,
+    is_parallel: false,
+  )
 
-exe = executable(
-  'test-cvr-upgrade-e2e',
-  files(
-    'test-cvr-upgrade-e2e.c',
-    'test-cvr-upgrade-e2e-common.c',
-    'test-cvr-upgrade-e2e-scale.c',
-    'test-spawn-common.c',
-    '../libxmms/configfile.c',
-    '../libxmms/ctrlproto.c',
-    '../libxmms/xmmsctrl.c',
-    '../libxmms/xmmsctrl_commands.c',
-    '../libxmms/xmmsctrl_internal.c',
-    '../xmms/cvr_default.c',
-  ),
-  include_directories: test_include_dirs,
-  dependencies: common_deps + [x11_dep] + xtst_deps + m_deps,
-  c_args: test_common_c_args + have_config + [
-    '-DXMMS_BINARY="' + xmms_binary + '"',
-  ],
-  install: false,
-)
-test(
-  'test-cvr-upgrade-e2e',
-  test_runner,
-  args: [
-    '--xvfb',
-    '--',
-    tests_build_dir / 'test-cvr-upgrade-e2e',
-  ],
-  env: test_env,
-  workdir: tests_build_dir,
-  suite: [
-    'ui',
-    'integration',
-  ],
-  depends: [
-    exe,
-    xmms_classic,
-    coverviewerxp_stage,
-  ],
-  timeout: test_timeout,
-  is_parallel: false,
-)
+  exe = executable(
+    'test-cvr-upgrade-e2e',
+    files(
+      'test-cvr-upgrade-e2e.c',
+      'test-cvr-upgrade-e2e-common.c',
+      'test-cvr-upgrade-e2e-scale.c',
+      'test-spawn-common.c',
+      '../libxmms/configfile.c',
+      '../libxmms/ctrlproto.c',
+      '../libxmms/xmmsctrl.c',
+      '../libxmms/xmmsctrl_commands.c',
+      '../libxmms/xmmsctrl_internal.c',
+      '../xmms/cvr_default.c',
+    ),
+    include_directories: test_include_dirs,
+    dependencies: common_deps + [x11_dep] + xtst_deps + m_deps,
+    c_args: test_common_c_args + have_config + [
+      '-DXMMS_BINARY="' + xmms_binary + '"',
+    ],
+    install: false,
+  )
+  test(
+    'test-cvr-upgrade-e2e',
+    test_runner,
+    args: [
+      '--xvfb',
+      '--require',
+      cvr_plugin_path,
+      '--skip-message',
+      'test-cvr-upgrade-e2e: SKIP (coverviewerxp plugin not built)',
+      '--',
+      tests_build_dir / 'test-cvr-upgrade-e2e',
+    ],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: [
+      'ui',
+      'integration',
+    ],
+    depends: [
+      exe,
+      xmms_classic,
+      coverviewerxp_stage,
+    ],
+    timeout: test_timeout,
+    is_parallel: false,
+  )
 
-exe = executable(
-  'test-cvr-default-layout-e2e',
-  files(
-    'test-cvr-default-layout-e2e.c',
-    'test-spawn-common.c',
-    '../libxmms/configfile.c',
-    '../libxmms/ctrlproto.c',
-    '../libxmms/xmmsctrl.c',
-    '../libxmms/xmmsctrl_commands.c',
-    '../libxmms/xmmsctrl_internal.c',
-    '../xmms/cvr_default.c',
-  ),
-  include_directories: test_include_dirs,
-  dependencies: common_deps + [x11_dep] + xtst_deps + m_deps,
-  c_args: test_common_c_args + have_config + [
-    '-DXMMS_BINARY="' + xmms_binary + '"',
-  ],
-  install: false,
-)
-test(
-  'test-cvr-default-layout-e2e',
-  test_runner,
-  args: [
-    '--xvfb',
-    '--',
-    tests_build_dir / 'test-cvr-default-layout-e2e',
-  ],
-  env: test_env,
-  workdir: tests_build_dir,
-  suite: [
-    'ui',
-    'integration',
-  ],
-  depends: [
-    exe,
-    xmms_classic,
-    coverviewerxp_stage,
-  ],
-  timeout: test_timeout,
-  is_parallel: false,
-)
+  exe = executable(
+    'test-cvr-default-layout-e2e',
+    files(
+      'test-cvr-default-layout-e2e.c',
+      'test-cvr-default-layout-e2e-scale1.c',
+      'test-spawn-common.c',
+      '../libxmms/configfile.c',
+      '../libxmms/ctrlproto.c',
+      '../libxmms/xmmsctrl.c',
+      '../libxmms/xmmsctrl_commands.c',
+      '../libxmms/xmmsctrl_internal.c',
+      '../xmms/cvr_default.c',
+    ),
+    include_directories: test_include_dirs,
+    dependencies: common_deps + [x11_dep] + xtst_deps + m_deps,
+    c_args: test_common_c_args + have_config + [
+      '-DXMMS_BINARY="' + xmms_binary + '"',
+    ],
+    install: false,
+  )
+  test(
+    'test-cvr-default-layout-e2e',
+    test_runner,
+    args: [
+      '--xvfb',
+      '--require',
+      cvr_plugin_path,
+      '--skip-message',
+      'test-cvr-default-layout-e2e: SKIP (coverviewerxp plugin not built)',
+      '--',
+      tests_build_dir / 'test-cvr-default-layout-e2e',
+    ],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: [
+      'ui',
+      'integration',
+    ],
+    depends: [
+      exe,
+      xmms_classic,
+      coverviewerxp_stage,
+    ],
+    timeout: test_timeout,
+    is_parallel: false,
+  )
+else
+  foreach cvr_e2e_name : [
+    'test-cvr-default-e2e',
+    'test-cvr-upgrade-e2e',
+    'test-cvr-default-layout-e2e',
+  ]
+    test(
+      cvr_e2e_name,
+      test_runner,
+      args: [
+        '--skip',
+        cvr_e2e_name + ': SKIP (coverviewerxp plugin not built)',
+      ],
+      env: test_env,
+      workdir: tests_build_dir,
+      suite: [
+        'ui',
+        'integration',
+      ],
+      timeout: test_timeout,
+    )
+  endforeach
+endif
 
 exe = executable(
   'test-prefs-launch',

@@ -390,6 +390,92 @@ static void test_separate_directories_migrate_independently(void)
 
 }
 
+static gboolean wait_cvr_gone(Display *display, guint timeout_ms)
+{
+	guint elapsed = 0;
+
+	while (elapsed < timeout_ms)
+	{
+		if (test_find_mapped_window(display, DefaultRootWindow(display),
+					    "CoverViewerXP") == None)
+			return TRUE;
+		g_usleep(25000);
+		elapsed += 25;
+	}
+	return FALSE;
+}
+
+static void assert_saved_cvr_disabled(const gchar *user_dir)
+{
+	gboolean present = FALSE, value = FALSE;
+	gchar *list;
+
+	value = file_marker(user_dir, &present);
+	g_assert_true(present && value);
+	list = file_gplugins(user_dir);
+	g_assert_false(cvr_default_plugin_listed(list));
+	g_free(list);
+}
+
+static void test_live_close_never_resurrects(void)
+{
+	gchar *root = g_dir_make_tmp("xmms-cvr-live-close-XXXXXX", NULL);
+	gchar *home = g_build_filename(root, "home", NULL);
+	gchar *user_dir = g_build_filename(home, ".xmms", NULL);
+	Display *display = open_test_display();
+	XClientMessageEvent ev;
+	Atom protocols, del;
+	Window cvr;
+	XWindowAttributes attrs;
+	GPid player;
+
+	g_assert_nonnull(display);
+	g_assert_cmpint(g_mkdir_with_parents(home, 0700), ==, 0);
+	write_seeded_config(user_dir,
+		"[xmms]\ndoublesize=FALSE\nskin_autoscale=FALSE\n"
+		"skin_enlarge=FALSE\nskin_scale=0\nwindow_scale=1\n"
+		"playlist_visible=FALSE\nequalizer_visible=FALSE\n"
+		"enabled_gplugins=libcoverviewerxp.so\n"
+		"[coverviewerxp]\ncoverviewerxp_default_applied=TRUE\n"
+		"window_x=420\nwindow_y=240\nwindow_width=275\nwindow_height=232\n");
+	player = spawn_player(home, NULL);
+	cvr = wait_window(display, "CoverViewerXP");
+	g_assert_cmpuint(cvr, !=, None);
+	g_assert_true(XGetWindowAttributes(display, cvr, &attrs));
+	g_assert_cmpint(attrs.width, ==, 275);
+	g_assert_cmpint(attrs.height, ==, 232);
+
+	protocols = XInternAtom(display, "WM_PROTOCOLS", False);
+	del = XInternAtom(display, "WM_DELETE_WINDOW", False);
+	memset(&ev, 0, sizeof (ev));
+	ev.type = ClientMessage;
+	ev.display = display;
+	ev.window = cvr;
+	ev.message_type = protocols;
+	ev.format = 32;
+	ev.data.l[0] = del;
+	ev.data.l[1] = CurrentTime;
+	XSendEvent(display, cvr, False, NoEventMask, (XEvent *) &ev);
+	XSync(display, False);
+	g_assert_true(wait_cvr_gone(display, 5000));
+	assert_saved_cvr_disabled(user_dir);
+	quit_cleanly(player);
+	assert_saved_cvr_disabled(user_dir);
+
+	player = spawn_player(home, NULL);
+	g_assert_cmpuint(wait_window(display, "XMMS"), !=, None);
+	g_assert_true(cvr_window_absent(display, 1500));
+	quit_cleanly(player);
+	assert_saved_cvr_disabled(user_dir);
+
+	g_assert_cmpint(test_unexpected_x_error, ==, 0);
+	XCloseDisplay(display);
+	test_remove_tree(root);
+	g_free(root);
+	g_free(home);
+	g_free(user_dir);
+}
+
 int main(int argc, char **argv)
 {
 	int status;
@@ -405,6 +491,8 @@ int main(int argc, char **argv)
 			test_already_enabled_preserves_size_and_enables_list);
 	g_test_add_func("/cvr-default-e2e/separate-directories-independent",
 			test_separate_directories_migrate_independently);
+	g_test_add_func("/cvr-default-e2e/live-close-no-resurrection",
+			test_live_close_never_resurrects);
 	status = g_test_run();
 	return status;
 }

@@ -475,6 +475,8 @@ static void test_group_move_follows_edge_docked(void)
 	g_free(home);
 }
 
+void cvr_layout_add_scale1_case(void);
+
 int main(int argc, char **argv)
 {
 	int status;
@@ -489,6 +491,7 @@ int main(int argc, char **argv)
 			test_fresh_scale3_scaled_layout);
 	g_test_add_func("/cvr-default-layout-e2e/group-move-follows-edge-docked",
 			test_group_move_follows_edge_docked);
+	cvr_layout_add_scale1_case();
 	status = g_test_run();
 	return status;
 }

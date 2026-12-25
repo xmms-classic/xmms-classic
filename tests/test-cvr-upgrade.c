@@ -279,51 +279,69 @@ static void test_monitor_workarea_uses_main_window_monitor(void)
 		{ 0, 0, 1920, 1080 },
 		{ 1920, 30, 2560, 1400 },
 	};
+	CvrUpgradeRect workareas[2] = {
+		{ 0, 40, 1920, 1040 },
+		{ 1920, 90, 2560, 1340 },
+	};
 	CvrUpgradeRect main_on_second = { 2300, 200, 275, 116 };
 	CvrUpgradeRect main_on_first = { 100, 100, 275, 116 };
-	CvrUpgradeRect desktop_wa = { 0, 40, 4480, 1320 };
 	CvrUpgradeRect straddling_left = { 1750, 200, 275, 116 };
 	CvrUpgradeRect straddling_right = { 1850, 200, 275, 116 };
 	CvrUpgradeRect wa;
 
-	wa = cvr_upgrade_monitor_workarea(monitors, 2, &main_on_second,
-					  NULL, FALSE);
-	assert_rect_eq(&wa, 1920, 30, 2560, 1400);
+	wa = cvr_upgrade_monitor_workarea(monitors, workareas, 2, &main_on_second);
+	assert_rect_eq(&wa, 1920, 90, 2560, 1340);
 
-	wa = cvr_upgrade_monitor_workarea(monitors, 2, &main_on_second,
-					  &desktop_wa, TRUE);
-	assert_rect_eq(&wa, 1920, 40, 2560, 1320);
-
-	wa = cvr_upgrade_monitor_workarea(monitors, 2, &main_on_first,
-					  &desktop_wa, TRUE);
+	wa = cvr_upgrade_monitor_workarea(monitors, workareas, 2, &main_on_first);
 	assert_rect_eq(&wa, 0, 40, 1920, 1040);
 
-	wa = cvr_upgrade_monitor_workarea(monitors, 2, &straddling_left,
-					  NULL, FALSE);
-	assert_rect_eq(&wa, 0, 0, 1920, 1080);
-	wa = cvr_upgrade_monitor_workarea(monitors, 2, &straddling_right,
-					  NULL, FALSE);
+	wa = cvr_upgrade_monitor_workarea(monitors, NULL, 2, &main_on_second);
 	assert_rect_eq(&wa, 1920, 30, 2560, 1400);
 
-	/* Non-intersecting workarea entry is ignored in favor of monitor geometry. */
-	wa = cvr_upgrade_monitor_workarea(monitors, 2, &main_on_second,
-					  &(CvrUpgradeRect) { 0, 0, 100, 100 }, TRUE);
-	assert_rect_eq(&wa, 1920, 30, 2560, 1400);
+	wa = cvr_upgrade_monitor_workarea(monitors, workareas, 2, &straddling_left);
+	assert_rect_eq(&wa, 0, 40, 1920, 1040);
+	wa = cvr_upgrade_monitor_workarea(monitors, workareas, 2, &straddling_right);
+	assert_rect_eq(&wa, 1920, 90, 2560, 1340);
 
-	/* End-to-end pure flow on non-primary monitor workarea. */
+	workareas[1].width = 0;
+	wa = cvr_upgrade_monitor_workarea(monitors, workareas, 2, &main_on_second);
+	assert_rect_eq(&wa, 1920, 30, 2560, 1400);
+	workareas[1].width = 2560;
+
 	{
 		CvrUpgradeGeometryInput in = base_input();
 		CvrUpgradePlacement p;
 
-		in.workarea = cvr_upgrade_monitor_workarea(monitors, 2,
-							&main_on_second,
-							&desktop_wa, TRUE);
+		in.workarea = cvr_upgrade_monitor_workarea(monitors, workareas, 2,
+							  &main_on_second);
 		in.main_rect = main_on_second;
 		p = cvr_upgrade_choose_placement(&in);
 		g_assert_true(p.place && p.clean);
 		assert_rect_eq(&p.rect, 2300 + 275, 200, 275, 232);
-		g_assert_cmpint(p.rect.x, >, in.workarea.x);
+		g_assert_cmpint(p.rect.y, >=, in.workarea.y);
 	}
+}
+
+static void test_hidden_main_avoids_visible_windows(void)
+{
+	CvrUpgradeGeometryInput in = base_input();
+	CvrUpgradePlacement p;
+
+	in.main_visible = FALSE;
+	in.equalizer_visible = TRUE;
+	in.equalizer_rect = (CvrUpgradeRect) { 375, 100, 275, 116 };
+	in.playlist_visible = TRUE;
+	in.playlist_rect = (CvrUpgradeRect) { 100, 216, 550, 232 };
+	p = cvr_upgrade_choose_placement(&in);
+	g_assert_true(p.place && p.clean);
+	g_assert_false(p.rect.x < in.equalizer_rect.x + in.equalizer_rect.width &&
+		       in.equalizer_rect.x < p.rect.x + p.rect.width &&
+		       p.rect.y < in.equalizer_rect.y + in.equalizer_rect.height &&
+		       in.equalizer_rect.y < p.rect.y + p.rect.height);
+	g_assert_false(p.rect.x < in.playlist_rect.x + in.playlist_rect.width &&
+		       in.playlist_rect.x < p.rect.x + p.rect.width &&
+		       p.rect.y < in.playlist_rect.y + in.playlist_rect.height &&
+		       in.playlist_rect.y < p.rect.y + p.rect.height);
 }
 
 static void test_fullscreen_skips_placement(void)
@@ -440,6 +458,8 @@ int main(int argc, char **argv)
 			test_non_primary_monitor_workarea_origin);
 	g_test_add_func("/cvr-upgrade/monitor-workarea-from-main-monitor",
 			test_monitor_workarea_uses_main_window_monitor);
+	g_test_add_func("/cvr-upgrade/hidden-main-avoids-visible-windows",
+			test_hidden_main_avoids_visible_windows);
 	g_test_add_func("/cvr-upgrade/fullscreen-skips-placement",
 			test_fullscreen_skips_placement);
 	g_test_add_func("/cvr-upgrade/rescale-position-ratio",
