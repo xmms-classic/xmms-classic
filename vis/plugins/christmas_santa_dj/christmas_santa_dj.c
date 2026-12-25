@@ -6,6 +6,8 @@
  *  (at your option) any later version.
  */
 #include "config.h"
+#include "libxmms/trace.h"
+
 
 #include <string.h>
 
@@ -240,6 +242,8 @@ static gboolean christmas_init(XmmsVisClientHost *client_host)
 			mode = RENDER_CPU_PLACEHOLDER;
 		}
 	}
+	xmms_trace_stage("vis.santa", mode == RENDER_DIRECT_GL ? "direct" :
+			 mode == RENDER_OFFSCREEN_EGL ? "egl" : "placeholder");
 	sync_keep_awake(TRUE);
 	return TRUE;
 }
@@ -300,7 +304,10 @@ static void christmas_render(const XmmsVisClientFrame *frame)
 		g_warning("Santa DJ: could not resize offscreen surface");
 		resize_warned = TRUE;
 	}
+	gint64 start = xmms_trace_enabled() ? g_get_monotonic_time() : 0;
 	christmas_direct_gl_render(model, &analysis);
+	xmms_trace_stage_waited("vis.egl.draw", start);
+	start = xmms_trace_enabled() ? g_get_monotonic_time() : 0;
 	if (!vis_plugin_egl_read(&offscreen, TRUE))
 	{
 		g_warning("Santa DJ: offscreen readback failed; "
@@ -308,6 +315,7 @@ static void christmas_render(const XmmsVisClientFrame *frame)
 		render_placeholder_buffer();
 		return;
 	}
+	xmms_trace_stage_waited("vis.egl.read", start);
 	present_pixels(offscreen.pixels, offscreen.width, offscreen.height);
 }
 

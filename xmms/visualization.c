@@ -18,11 +18,36 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
 #include "xmms.h"
+#include "libxmms/trace.h"
 #include "vis_frame.h"
 
 struct VisPluginData *vp_data;
 extern Vis *active_vis;
 extern SVis *mainwin_svis;
+
+static void trace_plugin_callback(gint index, const gchar *kind, gint64 started)
+{
+	gchar detail[64];
+
+	if (!xmms_trace_enabled())
+		return;
+	g_snprintf(detail, sizeof (detail),
+		   "plugin=%d kind=%s waited_us=%" G_GINT64_FORMAT,
+		   index, kind, g_get_monotonic_time() - started);
+	xmms_trace_stage("vis.plugin-callback", detail);
+}
+
+static void trace_classic_callback(const gchar *widget, gint64 started)
+{
+	gchar detail[64];
+
+	if (!xmms_trace_enabled())
+		return;
+	g_snprintf(detail, sizeof (detail),
+		   "widget=%s waited_us=%" G_GINT64_FORMAT,
+		   widget, g_get_monotonic_time() - started);
+	xmms_trace_stage("vis.classic-callback", detail);
+}
 
 GList *get_vis_list(void)
 {
@@ -189,15 +214,25 @@ void vis_send_data(gint16 pcm_data[2][512], int nch, int length)
 	gboolean mono_pcm_calced = FALSE, stereo_pcm_calced = FALSE;
 	gint8 intern_vis_data[512];
 	gint i;
+	gint plugin_index = 0;
+	gint64 started;
 
-	if (!pcm_data || nch < 1)
+	gboolean stale = !pcm_data || nch < 1;
+	gboolean shaded = cfg.player_shaded && cfg.player_visible;
+
+	xmms_trace_stage("vis.dispatch", stale ? "stale=1" : "stale=0");
+	if (stale)
 	{
 		if (cfg.vis_type != VIS_OFF)
 		{
-			if (cfg.player_shaded && cfg.player_visible)
+			started = xmms_trace_enabled() ? g_get_monotonic_time() : 0;
+			if (shaded)
 				svis_timeout_func(mainwin_svis, NULL);
 			else
 				vis_timeout_func(active_vis, NULL);
+			trace_classic_callback(
+				shaded ? "shaded" : "main",
+				started);
 		}
 		return;
 	}
@@ -214,7 +249,9 @@ void vis_send_data(gint16 pcm_data[2][512], int nch, int length)
 					vis_calc_mono_pcm(mono_pcm, pcm_data, nch);
 					mono_pcm_calced = TRUE;
 				}
+				started = xmms_trace_enabled() ? g_get_monotonic_time() : 0;
 				vp->render_pcm(mono_pcm);
+				trace_plugin_callback(plugin_index, "pcm", started);
 			}
 			else
 			{
@@ -223,7 +260,9 @@ void vis_send_data(gint16 pcm_data[2][512], int nch, int length)
 					vis_calc_stereo_pcm(stereo_pcm, pcm_data, nch);
 					stereo_pcm_calced = TRUE;
 				}
+				started = xmms_trace_enabled() ? g_get_monotonic_time() : 0;
 				vp->render_pcm(stereo_pcm);
+				trace_plugin_callback(plugin_index, "pcm", started);
 			}
 		}
 		if (vp->num_freq_chs_wanted > 0 && vp->render_freq)
@@ -235,7 +274,9 @@ void vis_send_data(gint16 pcm_data[2][512], int nch, int length)
 					vis_calc_mono_freq(mono_freq, pcm_data, nch);
 					mono_freq_calced = TRUE;
 				}
+				started = xmms_trace_enabled() ? g_get_monotonic_time() : 0;
 				vp->render_freq(mono_freq);
+				trace_plugin_callback(plugin_index, "freq", started);
 			}
 			else
 			{
@@ -244,10 +285,13 @@ void vis_send_data(gint16 pcm_data[2][512], int nch, int length)
 					vis_calc_stereo_freq(stereo_freq, pcm_data, nch);
 					stereo_freq_calced = TRUE;
 				}
+				started = xmms_trace_enabled() ? g_get_monotonic_time() : 0;
 				vp->render_freq(stereo_freq);
+				trace_plugin_callback(plugin_index, "freq", started);
 			}
 		}
 		node = g_list_next(node);
+		plugin_index++;
 	}
 
 	if (cfg.vis_type == VIS_OFF)
@@ -255,7 +299,7 @@ void vis_send_data(gint16 pcm_data[2][512], int nch, int length)
 
 	if (cfg.vis_type == VIS_ANALYZER)
 	{
-		if (cfg.player_shaded && cfg.player_visible)
+		if (shaded)
 		{
 			gint vu ,val;
 
@@ -354,8 +398,11 @@ void vis_send_data(gint16 pcm_data[2][512], int nch, int length)
 				intern_vis_data[i] = 0;
 		}
 	}
-	if (cfg.player_shaded && cfg.player_visible)
+	started = xmms_trace_enabled() ? g_get_monotonic_time() : 0;
+	if (shaded)
 		svis_timeout_func(mainwin_svis, intern_vis_data);
 	else
 		vis_timeout_func(active_vis, intern_vis_data);
+	trace_classic_callback(shaded ? "shaded" : "main",
+			       started);
 }

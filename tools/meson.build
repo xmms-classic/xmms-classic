@@ -52,3 +52,12 @@ xmms_xtest_key = executable(
   dependencies: [glib_dep, x11_dep, xtst_for_tools],
   install: false,
 )
+
+shared_module('vis_sink', 'vis-sink.c', dependencies: [glib_dep], install: false)
+executable(
+  'vis-observe',
+  'vis-observe.c',
+  dependencies: [glib_dep, x11_dep],
+  link_with: xmms_trace,
+  install: false,
+)

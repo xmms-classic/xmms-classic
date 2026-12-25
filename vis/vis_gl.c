@@ -4,6 +4,8 @@
 #include <stdint.h>
 #include <string.h>
 
+#include "libxmms/trace.h"
+
 static guint compile_shader(guint type, const gchar *source)
 {
 	guint shader = glCreateShader(type);
@@ -166,6 +168,8 @@ static gboolean init_gl(VisGlBuffer *gl, GdkGLContext *context)
 				      (const void *) (uintptr_t)
 					      (2 * sizeof (GLfloat)));
 	}
+	/* First composite program load, kept apart from frame stages. */
+	xmms_trace_stage("vis.gl.shader", "program=composite");
 	return TRUE;
 }
 
@@ -231,6 +235,9 @@ void vis_gl_upload(VisGlBuffer *gl, const guint8 *pixels, guint width,
 			       pixels + row * stride, packed_stride);
 	}
 	gl->dirty = TRUE;
+	/* Texture updates are traced apart from the frame-interval
+	 * stages so sustained pacing stays separable from upload cost. */
+	xmms_trace_stage("vis.gl.copy", NULL);
 }
 
 void vis_gl_clear(VisGlBuffer *gl)
@@ -263,6 +270,7 @@ void vis_gl_draw(VisGlBuffer *gl, GdkGLContext *context)
 	glBindTexture(GL_TEXTURE_2D, gl->texture);
 	if (gl->dirty)
 	{
+		gint64 start = xmms_trace_enabled() ? g_get_monotonic_time() : 0;
 		if (!gl->has_texture ||
 		    gl->tex_width != gl->width ||
 		    gl->tex_height != gl->height)
@@ -284,6 +292,7 @@ void vis_gl_draw(VisGlBuffer *gl, GdkGLContext *context)
 					GL_RGBA, GL_UNSIGNED_BYTE,
 					gl->pixels);
 		}
+		xmms_trace_stage_waited("vis.gl.texture", start);
 		gl->dirty = FALSE;
 	}
 	if (!gl->has_texture)

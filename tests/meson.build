@@ -428,6 +428,7 @@ audio_flags_fixture = executable(
     'fixture-audio-flags.c',
     '../xmms/fft.c',
     '../xmms/vis_frame.c',
+    '../libxmms/trace.c',
     '../vis/plugins/christmas_santa_dj/audio_analysis.c',
   ),
   include_directories: test_include_dirs + [
@@ -1678,7 +1679,12 @@ test(
 
 exe = executable(
   'test-vis-frame',
-  files('test-vis-frame.c', '../xmms/vis_frame.c', '../xmms/fft.c'),
+  files(
+    'test-vis-frame.c',
+    '../xmms/vis_frame.c',
+    '../libxmms/trace.c',
+    '../xmms/fft.c',
+  ),
   include_directories: test_include_dirs,
   dependencies: common_deps + m_deps,
   c_args: test_common_c_args + have_config,
@@ -1716,6 +1722,7 @@ exe = executable(
     'test-visclient.c',
     'test-vis-server.c',
     '../vis/frame_poll.c',
+    '../libxmms/trace.c',
     '../libxmms/ctrlproto.c',
     '../libxmms/xmmsctrl.c',
     '../libxmms/xmmsctrl_commands.c',
@@ -1809,6 +1816,7 @@ exe = executable(
   files(
     'test-vis-host-lifecycle.c',
     '../xmms/vis_host_lifecycle.c',
+    '../libxmms/trace.c',
     '../libxmms/configfile.c',
   ),
   include_directories: test_include_dirs,
@@ -1829,6 +1837,7 @@ exe = executable(
   files(
     'test-vis-host-restore.c',
     '../xmms/vis_host_lifecycle.c',
+    '../libxmms/trace.c',
     '../libxmms/configfile.c',
   ),
   include_directories: test_include_dirs,
@@ -1877,6 +1886,7 @@ exe = executable(
     'test-spawn-common.c',
     'test-x11-capture.c',
     '../xmms/vis_host_lifecycle.c',
+    '../libxmms/trace.c',
     '../libxmms/configfile.c',
     '../libxmms/ctrlproto.c',
   ),
@@ -1900,6 +1910,7 @@ exe = executable(
   files(
     'test-vis-host-early-exit.c',
     '../xmms/vis_host_lifecycle.c',
+    '../libxmms/trace.c',
     '../libxmms/configfile.c',
   ),
   include_directories: test_include_dirs,
@@ -3628,7 +3639,13 @@ test(
 
 exe = executable(
   'test-vis-redraw',
-  files('test-vis-redraw.c', '../xmms/vis.c', '../xmms/svis.c', '../xmms/widget.c'),
+  files(
+    'test-vis-redraw.c',
+    '../xmms/vis.c',
+    '../libxmms/trace.c',
+    '../xmms/svis.c',
+    '../xmms/widget.c',
+  ),
   include_directories: test_include_dirs,
   dependencies: common_deps + [x11_dep, threads_dep] + m_deps,
   c_args: test_common_c_args + ffs_args,

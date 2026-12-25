@@ -15,7 +15,7 @@ xmms_vis = executable(
     include_directories('..', '../xmms', '../libxmms', '.'),
   ],
   dependencies: [gtk_dep, glib_dep, gmodule_dep, epoxy_dep, x11_dep, m_dep],
-  link_with: [libxmms, gtktheme],
+  link_with: [libxmms, gtktheme, xmms_trace],
   c_args: ['-DHAVE_CONFIG_H'] + xmms_defines,
   install_rpath: portable_install_rpath,
   install: true,

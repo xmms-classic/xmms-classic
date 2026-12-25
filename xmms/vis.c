@@ -15,6 +15,7 @@
  *  along with this program; if not, write to the Free Software
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
+#include "libxmms/trace.h"
 #include "xmms.h"
 
 static const gfloat vis_afalloff_speeds[] = {0.34, 0.5, 1.0, 1.3, 1.6};
@@ -111,6 +112,7 @@ void vis_timeout_func(Vis * vis, guchar * data)
 
 void vis_draw(Widget * w)
 {
+	xmms_trace_stage("vis.draw", "vis");
 	Vis *vis = (Vis *) w;
 	gint x, y, h = 0, h2;
 	guchar frame[76 * 16], *ptr, c;

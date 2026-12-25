@@ -192,6 +192,7 @@ def build_and_run_audio_tests(
         "vis-frame": [
             ROOT / "tests" / "test-vis-frame.c",
             ROOT / "xmms" / "vis_frame.c",
+            ROOT / "libxmms" / "trace.c",
             ROOT / "xmms" / "fft.c",
         ],
     }
@@ -250,6 +251,7 @@ def evaluate_compiler(
             ROOT / "tests" / "fixture-audio-flags.c",
             ROOT / "xmms" / "fft.c",
             ROOT / "xmms" / "vis_frame.c",
+            ROOT / "libxmms" / "trace.c",
             ROOT / "vis" / "plugins" / "christmas_santa_dj" / "audio_analysis.c",
         ]
         fixture_flags = list(config_flags)

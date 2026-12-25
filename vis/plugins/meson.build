@@ -26,6 +26,7 @@ endif
 # Both vis host plugins compile the shared GL and offscreen EGL helpers into
 # their own module (ADR 0009).
 vis_plugin_sources = files(
+  '../../libxmms/trace.c',
   '../vis_plugin_gl.c',
   '../vis_plugin_gl.h',
   '../vis_plugin_egl.c',

@@ -2,6 +2,7 @@
 
 #include <epoxy/gl.h>
 
+#include "libxmms/trace.h"
 #include "vis_gl.h"
 #include "vis_keep_awake.h"
 #include "vis_window_icon.h"
@@ -70,6 +71,23 @@ static void fullscreen_changed(GObject *object, GParamSpec *pspec,
 	(void) object;
 	(void) pspec;
 	update_keep_awake(window);
+	if (xmms_trace_enabled() && window->window)
+	{
+		gchar detail[32];
+
+		g_snprintf(detail, sizeof (detail), "state=%d",
+			   gtk_window_is_fullscreen(
+				   GTK_WINDOW(window->window)));
+		xmms_trace_stage("vis.fullscreen", detail);
+	}
+}
+
+
+static void window_mapped(GtkWidget *widget, gpointer data)
+{
+	(void) widget;
+	(void) data;
+	xmms_trace_stage("vis.window-mapped", NULL);
 }
 
 static gboolean key_pressed(GtkEventControllerKey *controller, guint keyval,
@@ -96,6 +114,10 @@ static gboolean key_pressed(GtkEventControllerKey *controller, guint keyval,
 	}
 	if (!toggle)
 		return FALSE;
+	if (xmms_trace_enabled())
+		xmms_trace_stage("vis.fullscreen",
+				 fullscreen ? "requested=off"
+					    : "requested=on");
 	if (fullscreen)
 		gtk_window_unfullscreen(gtk_window);
 	else
@@ -168,6 +190,8 @@ VisWindow *vis_window_new(GMainLoop *loop, const gchar *title,
 			 window);
 	g_signal_connect(window->window, "close-request",
 			 G_CALLBACK(close_requested), loop);
+	g_signal_connect(window->window, "map", G_CALLBACK(window_mapped),
+			 NULL);
 	g_signal_connect(window->window, "notify::fullscreened",
 			 G_CALLBACK(fullscreen_changed), window);
 	keys = gtk_event_controller_key_new();
@@ -322,6 +346,7 @@ gboolean vis_window_present_rgba(gpointer user_data, const guint8 *pixels,
 
 		if (!window->picture)
 			return FALSE;
+		gint64 start = xmms_trace_enabled() ? g_get_monotonic_time() : 0;
 		bytes = g_bytes_new(pixels, (gsize) stride * height);
 		texture = gdk_memory_texture_new((int) width, (int) height,
 						 GDK_MEMORY_R8G8B8A8, bytes,
@@ -332,6 +357,15 @@ gboolean vis_window_present_rgba(gpointer user_data, const guint8 *pixels,
 		gtk_picture_set_paintable(GTK_PICTURE(window->picture),
 					  GDK_PAINTABLE(texture));
 		g_object_unref(texture);
+		if (xmms_trace_enabled())
+		{
+			gchar detail[64];
+
+			g_snprintf(detail, sizeof (detail),
+				   "waited_us=%" G_GINT64_FORMAT,
+				   g_get_monotonic_time() - start);
+			xmms_trace_stage("vis.texture", detail);
+		}
 		return TRUE;
 	}
 }
@@ -373,4 +407,19 @@ void vis_window_request_keep_awake(VisWindow *window, gboolean enabled)
 		return;
 	window->keep_awake_requested = enabled;
 	update_keep_awake(window);
+}
+
+void vis_window_trace_size(VisWindow *window)
+{
+	static guint last_width, last_height;
+	guint width, height;
+	gchar detail[64];
+
+	vis_window_get_size(window, &width, &height);
+	if (width == last_width && height == last_height)
+		return;
+	last_width = width;
+	last_height = height;
+	g_snprintf(detail, sizeof (detail), "width=%u height=%u", width, height);
+	xmms_trace_stage("vis.resize", detail);
 }

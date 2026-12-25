@@ -17,3 +17,6 @@ only aggregates and representative traces in git.
 [Desktop input during playback](2026-12-26-input.md) covers the player,
 CoverViewerXP and wmxmms. The [raw trace](2026-12-26-input.jsonl) includes
 all three panel visibility cases.
+
+[Visualizer baseline](2026-12-26-visualizers.md) compares classic callbacks,
+direct GL and offscreen EGL. [Raw traces](vis-2026-12-26/) cover all three runs.
