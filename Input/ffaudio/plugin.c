@@ -1,6 +1,8 @@
 #include <gtk/gtk.h>
 #include <libavutil/avutil.h>
 #include <libavutil/common.h>
+#include "config.h"
+#include "configure.h"
 #include "equalizer.h"
 #include "policy.h"
 #include "replaygain.h"
@@ -69,6 +71,21 @@ static int ffaudio_claim(char *path)
 	return TRUE;
 }
 
+static gchar *ffaudio_title(const InputTags *tags, const char *path,
+			    const FfAudioConfig *config)
+{
+	return input_tags_title_format(
+		tags, path, config->tag_override ? config->tag_format : NULL);
+}
+
+static void ffaudio_config_init_plugin(void)
+{
+	FfAudioConfig config;
+
+	ff_audio_config_load(&config);
+	ff_audio_config_clear(&config);
+}
+
 static void ffaudio_song_info(char *path, char **title, int *length)
 {
 	FfInput *input;
@@ -77,7 +94,11 @@ static void ffaudio_song_info(char *path, char **title, int *length)
 	*length = -1;
 	if (ff_input_open(path, &ffaudio_policy, NULL, &input) < 0)
 		return;
-	*title = input_tags_title(&input->tags, path);
+	FfAudioConfig config;
+
+	ff_audio_config_load(&config);
+	*title = ffaudio_title(&input->tags, path, &config);
+	ff_audio_config_clear(&config);
 	*length = MIN(input->duration_ms, G_MAXINT);
 	ff_input_close(input);
 }
@@ -328,12 +349,18 @@ static void ffaudio_play(char *path)
 	g_mutex_lock(&lock);
 	output_opened = TRUE;
 	g_mutex_unlock(&lock);
+	FfAudioConfig config;
 	FfReplayGainConfig rg_config;
 
-	ff_replaygain_load_config(&rg_config);
+	ff_audio_config_load(&config);
+	rg_config.use_replaygain = config.use_replaygain;
+	rg_config.use_anticlip = config.use_anticlip;
+	rg_config.use_booster = config.use_booster;
+	rg_config.replaygain_mode = config.replaygain_mode;
 	replaygain = ff_replaygain_setup(&rg_config, input->format,
 					 input->stream_index);
-	g_autofree char *title = input_tags_title(&input->tags, path);
+	g_autofree char *title = ffaudio_title(&input->tags, path, &config);
+	ff_audio_config_clear(&config);
 	plugin.set_info(title, MIN(input->duration_ms, G_MAXINT),
 			MIN(input->bitrate_bps, G_MAXINT), input->sample_rate,
 			input->channels);
@@ -396,7 +423,9 @@ static int ffaudio_time(void)
 
 static InputPlugin plugin = {
 	.description = FFAUDIO_DESCRIPTION,
+	.init = ffaudio_config_init_plugin,
 	.about = ffaudio_about,
+	.configure = ffaudio_configure,
 	.is_our_file = ffaudio_claim,
 	.get_song_info = ffaudio_song_info,
 	.file_info_box = ffaudio_file_info_box,

@@ -13,7 +13,9 @@ typedef struct
 	gchar *date, *genre, *comment;
 } InputTags;
 
-static inline gchar *input_tags_title(const InputTags *tags, const gchar *filename)
+static inline gchar *input_tags_title_format(const InputTags *tags,
+					     const gchar *filename,
+					     const gchar *format)
 {
 	g_autofree gchar *name = g_path_get_basename(filename);
 	const gchar *slash = strrchr(filename, G_DIR_SEPARATOR);
@@ -34,9 +36,15 @@ static inline gchar *input_tags_title(const InputTags *tags, const gchar *filena
 		.file_path = path,
 		.file_ext = dot && dot != name ? dot + 1 : NULL,
 	};
-	gchar *title = xmms_get_titlestring(xmms_get_gentitle_format(), &input);
+	gchar *title = xmms_get_titlestring(
+		format ? (gchar *) format : xmms_get_gentitle_format(), &input);
 
 	return title ? title : g_strdup(name);
+}
+
+static inline gchar *input_tags_title(const InputTags *tags, const gchar *filename)
+{
+	return input_tags_title_format(tags, filename, NULL);
 }
 
 #endif
