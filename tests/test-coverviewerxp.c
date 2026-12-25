@@ -12,27 +12,7 @@
 #include "cvr_draw_tests.h"
 #include "cvr_extra_tests.h"
 #include "cvr_menu_tests.h"
-
-static void remove_tree(const gchar *path)
-{
-	GDir *dir = g_dir_open(path, 0, NULL);
-	const gchar *name;
-
-	if (dir)
-	{
-		while ((name = g_dir_read_name(dir)))
-		{
-			gchar *child = g_build_filename(path, name, NULL);
-			if (g_file_test(child, G_FILE_TEST_IS_DIR))
-				remove_tree(child);
-			else
-				g_remove(child);
-			g_free(child);
-		}
-		g_dir_close(dir);
-	}
-	g_rmdir(path);
-}
+#include "cvr_test_util.h"
 
 static void test_lrc_parse_and_hybrid(void)
 {
