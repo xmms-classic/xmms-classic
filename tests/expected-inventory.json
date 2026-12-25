@@ -412,6 +412,40 @@
       ],
       "policy": "required"
     },
+    "test-cvr-default": {
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/cvr-default/fresh-config-defaults-and-first-save",
+        "/cvr-default/marker-true-no-resurrection-absent-key",
+        "/cvr-default/pure-plugin-list-matching",
+        "/cvr-default/separate-user-dirs-independent",
+        "/cvr-default/upgrade-already-enabled-untouched",
+        "/cvr-default/upgrade-enables-once-and-saves-marker",
+        "/cvr-default/upgrade-prior-closer-included"
+      ]
+    },
+    "test-cvr-default-e2e": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        }
+      ],
+      "required_cases": [
+        "/cvr-default-e2e/already-enabled-preserved",
+        "/cvr-default-e2e/fresh-custom-user-dir-enables",
+        "/cvr-default-e2e/separate-directories-independent",
+        "/cvr-default-e2e/upgrade-prior-closer-and-no-resurrection"
+      ]
+    },
     "test-codec-file-info": {
       "suites": [
         "audio",

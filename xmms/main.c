@@ -19,6 +19,7 @@
  */
 
 #include "main_internal.h"
+#include "cvr_default.h"
 #include "vis_host_lifecycle.h"
 #include "vis_host_plugins.h"
 #include "libxmms/xmms_paths.h"
@@ -332,6 +333,8 @@ int main(int argc, char **argv)
 	playlist_load(filename);
 	g_free(filename);
 	playlist_set_position(cfg.playlist_position);
+	if (cvr_default_take_save_pending())
+		save_config();
 	start_ctrlsocket();
 	handle_cmd_line_options(&options, FALSE);
 	mainwin_set_info_text();

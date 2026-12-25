@@ -47,7 +47,9 @@ mkdir -p "$home/.xmms"
 printf '%s\n' \
 	'[xmms]' \
 	'allow_multiple_instances=FALSE' \
-	'enabled_vplugins=libogl_spectrum.so' >"$home/.xmms/config"
+	'enabled_vplugins=libogl_spectrum.so' \
+	'[coverviewerxp]' \
+	'coverviewerxp_default_applied=TRUE' >"$home/.xmms/config"
 
 env -u LD_LIBRARY_PATH -u GDK_BACKEND HOME="$home" TMPDIR="$home" \
 	GSK_RENDERER=cairo "$xmms" >"$home/xmms.log" 2>&1 &
