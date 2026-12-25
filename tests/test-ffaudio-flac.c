@@ -437,7 +437,7 @@ static void test_reject(void)
 	g_assert_true(written);
 	g_assert_no_error(error);
 	ffaudio_fixture_reject(plugin, broken);
-	ffaudio_fixture_reject(plugin, "https://example.invalid/audio.flac");
+	g_assert_true(plugin->is_our_file((char *)"https://example.invalid/audio.flac"));
 	ffaudio_fixture_reject(plugin, "file:///example.invalid/audio.flac");
 	g_assert_cmpint(audio.opens, ==, 0);
 	g_assert_cmpint(audio.info_calls, ==, 0);

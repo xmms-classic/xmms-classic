@@ -95,7 +95,9 @@ pairs:
 
 The plugin rejects signed 8-bit and big-endian/RIFX variants, Ogg FLAC,
 Ogg Opus, MOV/QuickTime brands, other codecs, more than two channels,
-malformed or unrelated data, and URI or network paths. Mono and stereo keep
+malformed or unrelated data, and URI or network paths in the local reader.
+Selection claims valid `http://` and `https://` URLs without opening the
+network; metadata lookups stay local-only. Mono and stereo keep
 the source sample rate and produce native signed 16-bit PCM. The decoder and
 visualization contract remains mono/stereo S16; a future channel-limit
 increase needs a separate explicit decoder adoption.
@@ -319,17 +321,27 @@ data without requiring playback or linking it against FFmpeg; see
 
 The two `Input/{mpg123,vorbis}/http.c` readers duplicate HTTP sockets,
 prebuffering and blocking DNS. Neither provides HTTPS. Keep local custom
-AVIO restricted to regular files with no secondary opens. Never contact
-a server during selection or metadata lookup.
+AVIO restricted to regular files with no secondary opens, and never contact
+a server during selection or metadata lookup. `Input/ffmpeg/local.c` and
+`ff_input_open` enforce the local-only boundary; `ff_input_open_url` is the
+separate network entry point used only by ffaudio playback.
 
-Trial native FFmpeg HTTP/HTTPS in the worker for TLS, redirects and ICY.
-Require certificate and hostname checks, restricted protocols, controlled
-redirects, proxy tests, total deadlines, bounded buffering and interruptible
-reads. `AVIOInterruptCB` alone does not establish cancellable DNS. If the
-trial fails, feed custom AVIO from a cancellable HTTP client. This gives
-XMMS direct control of deadlines and buffering but adds responsibility for
-ICY framing, reconnects and cleanup. Free the current custom AVIO buffer
-and context according to FFmpeg ownership rules.
+The native FFmpeg HTTP/HTTPS trial failed the stalled-DNS and bounded
+startup requirements because `AVIOInterruptCB` does not interrupt blocking
+`getaddrinfo`, native TLS verification defaults to off, and protocol
+options do not map to the XMMS buffering controls. `Input/ffmpeg/` therefore
+feeds custom AVIO from a private cancellable HTTP client. It performs
+certificate and hostname verification through GIO/GnuTLS, restricts
+protocols to HTTP/HTTPS, follows a bounded number of redirects, supports
+HTTP proxies and HTTPS CONNECT tunnels, enforces open/read deadlines,
+buffers to `http_buffer_size` and prebuffers to `http_prebuffer`, and maps
+clean end of stream to `AVERROR_EOF` rather than returning zero from the
+read callback. Cancellation shuts down the active socket, and every exit
+frees the custom AVIO buffer and context. See
+[ADR 0015](adr/0015-ffaudio-network-transport.md) for the decision, tested
+limits and runtime requirements. Selection and metadata remain network-free.
+ICY metadata requests and automatic mid-stream reconnect remain for radio
+verification in `xmms-classic-tqz.14`.
 
 ## Build and validation
 

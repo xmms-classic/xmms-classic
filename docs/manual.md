@@ -857,8 +857,12 @@ wave files.
 ##### 3.6.1.7 FFmpeg Audio Player
 
 When built with FFmpeg, this input plugin plays supported local audio formats
-through the shared decoder and effects pipeline. Its configuration window has
-three tabs:
+and HTTP/HTTPS radio streams through the shared decoder and effects pipeline.
+Network playback validates TLS certificates and hostnames, follows bounded
+redirects, honours the configured proxy and optional proxy authentication,
+and uses the configured buffer and pre-buffer sizes. Cancellation stops a
+stalled startup or read promptly. Selection and metadata lookups never open
+the network. Its configuration window has three tabs:
 
 - **Streaming.** Buffer size and pre-buffer, proxy host, port and optional
   authentication, and stream-to-disk saving settings.

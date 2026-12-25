@@ -107,16 +107,46 @@ endif
 if have_ffmpeg
   ffmpeg_helper = static_library(
     'input-ffmpeg',
-    files('ffmpeg/probe.c', 'ffmpeg/decoder.c', 'ffmpeg/log.c', 'ffmpeg/tags.c'),
+    files(
+      'ffmpeg/probe.c',
+      'ffmpeg/local.c',
+      'ffmpeg/decoder.c',
+      'ffmpeg/log.c',
+      'ffmpeg/tags.c',
+    ),
     dependencies: ffmpeg_deps + [gtk_compile_only],
     include_directories: input_include_dirs,
     pic: true,
     install: false,
   )
-  ffmpeg_input_dep = declare_dependency(link_with: ffmpeg_helper,
-                                        dependencies: ffmpeg_deps)
+  ffmpeg_input_dep = declare_dependency(
+    link_with: ffmpeg_helper,
+    dependencies: ffmpeg_deps,
+  )
+  ffmpeg_gio_dep = dependency('gio-2.0')
+  ffmpeg_network = static_library(
+    'input-ffmpeg-network',
+    files(
+      'ffmpeg/net.c',
+      'ffmpeg/dns.c',
+      'ffmpeg/tls.c',
+      'ffmpeg/http.c',
+      'ffmpeg/http_body.c',
+      'ffmpeg/http_request.c',
+      'ffmpeg/stream.c',
+    ),
+    dependencies: [ffmpeg_input_dep, glib_dep, ffmpeg_gio_dep, gtk_compile_only],
+    include_directories: input_include_dirs,
+    pic: true,
+    install: false,
+  )
+  ffmpeg_network_dep = declare_dependency(
+    link_with: ffmpeg_network,
+    dependencies: [ffmpeg_input_dep, ffmpeg_gio_dep],
+  )
   audio_tags_provider = shared_module(
-    'xmms-audio-tags', files('ffmpeg/audio-tags.c'),
+    'xmms-audio-tags',
+    files('ffmpeg/audio-tags.c'),
     include_directories: input_include_dirs,
     dependencies: [ffmpeg_input_dep, glib_dep, gtk_compile_only],
     c_args: input_c_args,
@@ -124,7 +154,8 @@ if have_ffmpeg
       '-Wl,-soname,libxmms-audio-tags.so',
       '-Wl,--version-script=' + meson.current_source_dir() / 'audio_tags_provider.map',
     ] : [],
-    install: true, install_dir: plugindir,
+    install: true,
+    install_dir: plugindir,
   )
   if have_aac
     aac_policy = static_library(
@@ -154,6 +185,8 @@ if have_ffmpeg
       'ffaudio',
       files(
         'ffaudio/plugin.c',
+        'ffaudio/network.c',
+        'ffaudio/metadata.c',
         'ffaudio/config.c',
         'ffaudio/configure.c',
         'ffaudio/policy.c',
@@ -162,7 +195,12 @@ if have_ffmpeg
         'file-info.c',
       ),
       include_directories: input_include_dirs,
-      dependencies: [gtk_dep, ffmpeg_input_dep, m_dep, replaygain_tags_dep],
+      dependencies: [
+        gtk_dep,
+        ffmpeg_network_dep,
+        m_dep,
+        replaygain_tags_dep,
+      ],
       link_with: libxmms,
       c_args: input_c_args,
       link_args: input_plugin_link_args + (
