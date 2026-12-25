@@ -84,15 +84,16 @@ static void folder_selected(GObject *source, GAsyncResult *result,
 	if (file)
 	{
 		gchar *path = g_file_get_path(file);
+
 		if (path)
 			set_entry(entry, path);
+		/* Browse applies on selection; cancel changes nothing. */
+		apply_entry(entry);
 		g_free(path);
 		g_object_unref(file);
 	}
 	if (error)
 		g_error_free(error);
-	/* Browse applies on selection. */
-	apply_entry(entry);
 }
 
 static void browse_cb(GtkButton *button, gpointer data)

@@ -105,8 +105,9 @@ _Avoid_: cover plugin, CoverViewer
 
 **CoverViewerXP context menu**:
 The right-click menu of CoverViewerXP, containing only cover management,
-lyrics editing, fullscreen, and settings. Playback transport and persistent
-display options do not belong in it.
+lyrics actions (editing, plus opt-in LRCLIB retrieval once implemented),
+fullscreen, and settings. Playback transport and persistent display options
+do not belong in it.
 _Avoid_: transport menu, popup button list
 
 **Default window layout**:

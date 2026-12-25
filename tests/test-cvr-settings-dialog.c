@@ -12,6 +12,7 @@
 #include "cvr_stub_skin.h"
 
 static guint save_calls;
+static gboolean last_saved_slideshow;
 
 
 /* Link-time wraps (see meson --wrap args). */
@@ -22,8 +23,8 @@ void __wrap_cvr_request_disable(void)
 
 void __wrap_cvr_config_save(const CvrConfig *cfg)
 {
-	(void) cfg;
 	save_calls++;
+	last_saved_slideshow = cfg ? cfg->slideshow : FALSE;
 }
 
 void __wrap_cvr_window_apply_skin_size(CvrState *st, gint skin_w,
@@ -178,21 +179,43 @@ static GtkWidget *find_entry_by_suffix(GtkWidget *root, const gchar *suffix)
 	return NULL;
 }
 
+static gchar *test_covers_dir(void)
+{
+	const gchar *base = g_getenv("TMPDIR");
+	gchar *dir;
+
+	if (!base || !*base)
+		base = g_get_tmp_dir();
+	dir = g_build_filename(base, "cvr-settings-test-covers", NULL);
+	return dir;
+}
+
+static void remove_test_covers_dir(gchar *dir)
+{
+	/* cvr_ensure_dir may have created it; drop it so nothing leaks. */
+	if (dir)
+	{
+		rmdir(dir);
+		g_free(dir);
+	}
+}
+
 static void test_entry_applies_on_activate_and_focus_out(void)
 {
 	CvrState *st = dialog_state_new();
 	GtkWidget *dir = find_entry_by_suffix(st->settings_window, "Covers");
 	GtkWidget *title = find_entry_by_suffix(st->settings_window, "%a)");
 	GtkWidget *font = find_entry_by_suffix(st->settings_window, "Sans 10");
+	gchar *covers = test_covers_dir();
 
 	g_assert_nonnull(dir);
 	g_assert_nonnull(title);
 	g_assert_nonnull(font);
-	gtk_editable_set_text(GTK_EDITABLE(dir), "/tmp/covers2");
+	gtk_editable_set_text(GTK_EDITABLE(dir), covers);
 	/* Typing alone must not apply. */
 	g_assert_cmpuint(save_calls, ==, 0);
 	g_signal_emit_by_name(dir, "activate");
-	g_assert_cmpstr(st->cfg.cover_directory, ==, "/tmp/covers2");
+	g_assert_cmpstr(st->cfg.cover_directory, ==, covers);
 	g_assert_cmpuint(save_calls, ==, 1);
 
 	gtk_editable_set_text(GTK_EDITABLE(title), "new format");
@@ -224,21 +247,24 @@ static void test_entry_applies_on_activate_and_focus_out(void)
 	g_assert_cmpstr(st->cfg.title_format, ==, "new format");
 	g_assert_cmpuint(save_calls, ==, 2);
 	dialog_close(st);
+	remove_test_covers_dir(covers);
 }
 
 static void test_close_keeps_applied_changes(void)
 {
 	CvrState *st = dialog_state_new();
 	GtkWidget *check = find_check(st->settings_window, "Slideshow");
-	gboolean applied;
+	GtkWidget *close_btn = find_button(st->settings_window, "Close");
 
-	gtk_check_button_set_active(GTK_CHECK_BUTTON(check), FALSE);
-	g_assert_false(st->cfg.slideshow);
-	applied = st->cfg.slideshow;
-	g_assert_nonnull(find_button(st->settings_window, "Close"));
+	g_assert_nonnull(close_btn);
+	/* Slideshow defaults to FALSE, so turn it on: a real change. */
+	gtk_check_button_set_active(GTK_CHECK_BUTTON(check), TRUE);
+	g_assert_true(st->cfg.slideshow);
+	g_assert_cmpuint(save_calls, ==, 1);
 	dialog_close(st);
-	/* Closing discards nothing: the applied value stayed. */
-	g_assert_false(applied);
+	/* Closing discards nothing: the last save carried the applied
+	 * value, so nothing was lost at close time. */
+	g_assert_true(last_saved_slideshow);
 }
 
 int main(int argc, char **argv)

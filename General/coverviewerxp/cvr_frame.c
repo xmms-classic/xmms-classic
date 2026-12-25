@@ -116,24 +116,6 @@ void cvr_frame_restore(CvrFrameSize *size, gint *width, gint *height)
 	size->maximized = FALSE;
 }
 
-/* Extract at 1:1 so fractional scaling cannot sample pledit separators. */
-static void paint_tile(cairo_t *cr, gint sx, gint sy, gint tw, gint th,
-		       gint x, gint y, gint width, gint height)
-{
-	cairo_surface_t *tile = cairo_image_surface_create(
-		CAIRO_FORMAT_ARGB32, tw, th);
-	cairo_t *tc = cairo_create(tile);
-
-	skin_draw_pixmap(tc, SKIN_PLEDIT, sx, sy, 0, 0, tw, th);
-	cairo_destroy(tc);
-	cairo_set_source_surface(cr, tile, x, y);
-	cairo_surface_destroy(tile);
-	cairo_pattern_set_extend(cairo_get_source(cr), CAIRO_EXTEND_REPEAT);
-	cairo_pattern_set_filter(cairo_get_source(cr), CAIRO_FILTER_NEAREST);
-	cairo_rectangle(cr, x, y, width, height);
-	cairo_fill(cr);
-}
-
 void cvr_frame_tiles_clear(CvrState *st)
 {
 	guint i;

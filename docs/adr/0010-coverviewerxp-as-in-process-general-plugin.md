@@ -339,7 +339,9 @@ never gate placement.
   removed.
 - The unreachable already-created branch in `cvr_window_create` is removed.
 - The extra `cvr_paint_backing` wrapper layer is collapsed.
-- Unused `xmms/skinnedwin.h` and `xmms/vis.h` includes are removed.
+- Unused `xmms/skinnedwin.h` and `xmms/vis.h` includes are removed from the
+  plugin; the two headers now live in `xmms/main.h`, whose types
+  (`SkinnedWindow`, `VisType`) they serve.
 - Kept on purpose: `CvrTrackInfo.year`, `album_artist`, `disc`, and
   `composer` (ADR 0014 and `xmms-classic-9bg.7`), `CvrLrc.tags` (ADR 0010
   D2 and `xmms-classic-a4q`), the native ID3/FLAC/Ogg parsers and provider
