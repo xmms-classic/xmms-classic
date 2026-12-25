@@ -25,6 +25,7 @@
 
 void make_xmms_dir(void);
 void read_config(void);
+gboolean cvr_upgrade_rescale_config_position(gdouble ratio);
 
 
 #endif /* XMMS_MAINWIN_CONFIG_H */

@@ -20,6 +20,7 @@
 
 #include "main_internal.h"
 #include "cvr_default.h"
+#include "cvr_upgrade_layout.h"
 #include "vis_host_lifecycle.h"
 #include "vis_host_plugins.h"
 #include "libxmms/xmms_paths.h"
@@ -309,6 +310,7 @@ int main(int argc, char **argv)
 		if (cfg.eq_doublesize_linked)
 			rescale_position(&cfg.equalizer_x, &cfg.equalizer_y,
 					 ratio);
+		cvr_upgrade_rescale_config_position(ratio);
 	}
 	if (xmms_first_run)
 		first_run_layout(cfg.doublesize + 1);
@@ -353,6 +355,7 @@ int main(int argc, char **argv)
 		equalizerwin_show(TRUE);
 
 	skinnedwin_draw(main_sw, TRUE);
+	cvr_upgrade_schedule_placement();
 
 	mainwin_timeout_tag = g_timeout_add(10, idle_func, NULL);
 	playlist_start_get_info_thread();

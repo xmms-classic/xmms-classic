@@ -20,8 +20,10 @@
 #include "cvr_ui.h"
 #include "cvr_paths.h"
 
+#include "xmms/dock.h"
 #include "xmms/general.h"
 #include "xmms/plugin.h"
+#include "xmms/skin.h"
 
 extern void save_config(void);
 
@@ -75,6 +77,31 @@ static gboolean disable_cb(gpointer data)
 		save_config();
 	}
 	return G_SOURCE_REMOVE;
+}
+
+GtkWidget *cvr_plugin_get_window(void)
+{
+	return state ? state->window : NULL;
+}
+
+void cvr_plugin_apply_window_size(gint skin_w, gint skin_h)
+{
+	if (!state)
+		return;
+	cvr_window_apply_skin_size(state, skin_w, skin_h);
+	state->last_skin_id = skin ? skin_get_id() : 0;
+	state->last_skin_scale = cvr_window_skin_scale(state);
+}
+
+void cvr_plugin_apply_window_geometry(gint x, gint y, gint skin_w, gint skin_h)
+{
+	if (!state || !state->window)
+		return;
+	cvr_plugin_apply_window_size(skin_w, skin_h);
+	dock_set_uposition(state->window, x, y);
+	state->cfg.window_x = x;
+	state->cfg.window_y = y;
+	cvr_config_save(&state->cfg);
 }
 
 void cvr_request_disable(void)

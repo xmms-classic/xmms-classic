@@ -124,8 +124,13 @@ static void handle_hit(CvrState *st, CvrHit hit)
 static void area_resize_cb(GtkDrawingArea *area, gint width, gint height,
 			   gpointer data)
 {
+	CvrState *st = data;
+
 	(void) area;
-	cvr_resize_area_resized(data, width, height);
+	if (!st || st->last_skin_id != (skin ? skin_get_id() : 0) ||
+	    st->last_skin_scale != cvr_window_skin_scale(st))
+		return;
+	cvr_resize_area_resized(st, width, height);
 }
 
 static void press_cb(GtkWidget *widget, WidgetEvent *event, gpointer data)
