@@ -375,8 +375,9 @@ int http_open_request(FfHttpStream *stream, GUri *uri, gint64 deadline,
 	g_string_append(request, "Accept: */*\r\n");
 	g_string_append(request, "Connection: close\r\n");
 	if (range_start > 0)
-		g_string_append_printf(request, "Range: bytes=%" G_GINT64_FORMAT
-				       "-\r\n", range_start);
+		g_string_append_printf(request,
+				       "Range: bytes=%lld-\r\n",
+				       (long long) range_start);
 	if (use_proxy && stream->options.proxy_use_auth &&
 	    stream->proxy_user && stream->proxy_pass)
 	{

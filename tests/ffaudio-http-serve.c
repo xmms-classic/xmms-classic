@@ -69,12 +69,12 @@ static gboolean send_http_body(ServerConn *conn, const guint8 *body, gsize len,
 		return FALSE;
 	if (offset > 0 &&
 	    !conn_printf(conn,
-			 "Content-Range: bytes %" G_GSIZE_FORMAT "-%"
-			 G_GSIZE_FORMAT "/%" G_GSIZE_FORMAT "\r\n",
+			 "Content-Range: bytes %zu-%zu/%zu\r\n",
 			 offset, len - 1, len))
 		return FALSE;
-	if (!conn_printf(conn, "Content-Length: %" G_GSIZE_FORMAT
-			 "\r\nConnection: close\r\n\r\n", len - offset))
+	if (!conn_printf(conn,
+			 "Content-Length: %zu\r\nConnection: close\r\n\r\n",
+			 len - offset))
 		return FALSE;
 	return conn_write_all(conn, body + offset, len - offset);
 }
@@ -92,7 +92,7 @@ static gboolean send_chunked(ServerConn *conn, const guint8 *body, gsize len,
 	{
 		gsize chunk = MIN((gsize) 257, len - offset);
 
-		if (!conn_printf(conn, "%" G_GSIZE_MODIFIER "x\r\n", chunk))
+		if (!conn_printf(conn, "%zx\r\n", chunk))
 			return FALSE;
 		if (truncated)
 		{
@@ -306,8 +306,8 @@ void serve_request(FfHttpServer *server, ServerConn *conn,
 	else if (!strcmp(path, "/truncated"))
 	{
 		conn_printf(conn,
-			"HTTP/1.1 200 OK\r\nContent-Length: %" G_GSIZE_FORMAT
-			"\r\nConnection: close\r\n\r\n",
+			"HTTP/1.1 200 OK\r\nContent-Length: %zu\r\n"
+			"Connection: close\r\n\r\n",
 			server->options.body_len + 512);
 		conn_write_all(conn, server->options.body,
 			       server->options.body_len);
@@ -320,8 +320,8 @@ void serve_request(FfHttpServer *server, ServerConn *conn,
 		gsize send_len = server->options.body_len;
 
 		conn_printf(conn,
-			"HTTP/1.1 200 OK\r\nContent-Length: %" G_GSIZE_FORMAT
-			"\r\nConnection: close\r\n\r\n", send_len);
+			"HTTP/1.1 200 OK\r\nContent-Length: %zu\r\n"
+			"Connection: close\r\n\r\n", send_len);
 		conn_write_all(conn, server->options.body, stall);
 		wait_for_stop(server, conn);
 	}
