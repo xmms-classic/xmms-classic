@@ -716,6 +716,8 @@ exe = executable(
     'cvr_resize_bench.c',
     'cvr_chrome_cache_tests.c',
     'cvr_chrome_tile_tests.c',
+    'cvr_menu_tests.c',
+    '../General/coverviewerxp/cvr_menu_model.c',
     'cvr_draw_work.c',
     'cvr_state_stubs.c',
     'cvr_stub_skin.c',

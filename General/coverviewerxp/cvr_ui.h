@@ -128,13 +128,14 @@ void cvr_transport_next(CvrState *st);
 void cvr_transport_play(CvrState *st);
 void cvr_transport_pause(CvrState *st);
 void cvr_transport_stop(CvrState *st);
-void cvr_transport_show_xmms(CvrState *st, gboolean show);
 void cvr_transport_eject(CvrState *st);
 void cvr_transport_toggle_shuffle(CvrState *st);
 void cvr_transport_toggle_repeat(CvrState *st);
 gchar *cvr_window_title_text(const CvrState *st);
 
 void cvr_menu_popup(CvrState *st, gdouble x, gdouble y);
+void cvr_menu_build_model(GMenu *menu, GSimpleActionGroup *group,
+			  CvrState *st);
 void cvr_dialogs_about(CvrState *st);
 void cvr_dialogs_settings(CvrState *st);
 void cvr_manager_show(CvrState *st);

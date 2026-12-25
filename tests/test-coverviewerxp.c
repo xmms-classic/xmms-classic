@@ -11,6 +11,7 @@
 #include "Input/audio-tags.h"
 #include "cvr_draw_tests.h"
 #include "cvr_extra_tests.h"
+#include "cvr_menu_tests.h"
 
 static void remove_tree(const gchar *path)
 {
@@ -496,5 +497,6 @@ int main(int argc, char **argv)
 			test_config_and_covers);
 	cvr_add_draw_tests();
 	cvr_add_extra_tests();
+	cvr_add_menu_tests();
 	return g_test_run();
 }
