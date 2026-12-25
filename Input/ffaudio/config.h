@@ -29,6 +29,8 @@ typedef struct
 
 void ff_audio_config_init(FfAudioConfig *config);
 void ff_audio_config_load(FfAudioConfig *config);
+void ff_audio_config_migrate(void);
+gint ff_audio_config_parse_port(const gchar *text);
 void ff_audio_config_save(const FfAudioConfig *config);
 void ff_audio_config_clear(FfAudioConfig *config);
 

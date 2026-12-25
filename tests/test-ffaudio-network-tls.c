@@ -1,4 +1,5 @@
 #include "ffaudio-network-internal.h"
+#include "Input/ffmpeg/net_i.h"
 
 static void test_tls_verify(void)
 {
@@ -398,6 +399,40 @@ static void test_dns_stalled_timeout(void)
 	g_free(dns_address);
 }
 
+static void test_dns_empty_a_falls_back(void)
+{
+	GError *error = NULL;
+	FfDnsServer *dns = ff_dns_server_start_empty_a("::1", &error);
+
+	g_assert_no_error(error);
+	gchar *dns_address = g_strdup_printf("127.0.0.1:%u",
+					     ff_dns_server_port(dns));
+	FfHttpOptions http = default_options();
+
+	http.dns_server = dns_address;
+	GList *addresses = NULL;
+	gint64 start = g_get_monotonic_time();
+	int ret = ff_dns_resolve("empty-a.test", &http, NULL,
+				 g_get_monotonic_time() +
+				 5 * G_TIME_SPAN_SECOND, &addresses);
+	gint64 elapsed_ms = (g_get_monotonic_time() - start) / 1000;
+
+	g_assert_cmpint(ret, ==, 0);
+	g_assert_cmpuint(ff_dns_server_queries(dns), ==, 2);
+	g_assert_cmpint(elapsed_ms, <, 1000);
+	g_assert_nonnull(addresses);
+	GInetAddress *addr = addresses->data;
+
+	g_assert_cmpint(g_inet_address_get_family(addr), ==,
+			G_SOCKET_FAMILY_IPV6);
+	g_autofree gchar *text = g_inet_address_to_string(addr);
+
+	g_assert_cmpstr(text, ==, "::1");
+	g_list_free_full(addresses, g_object_unref);
+	ff_dns_server_stop(dns);
+	g_free(dns_address);
+}
+
 
 void ffaudio_register_network_tls_tests(void)
 {
@@ -421,4 +456,6 @@ void ffaudio_register_network_tls_tests(void)
 			test_dns_stalled_cancel);
 	g_test_add_func("/ffaudio/network/dns/stalled-timeout",
 			test_dns_stalled_timeout);
+	g_test_add_func("/ffaudio/network/dns/empty-a-fallback",
+			test_dns_empty_a_falls_back);
 }

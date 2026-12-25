@@ -13,6 +13,7 @@ struct FfDnsServer
 	gint fd;
 	guint16 port;
 	gboolean stall;
+	gboolean empty_a;
 	guint8 answer[16];
 	gsize answer_len;
 	gint stop;
@@ -45,16 +46,41 @@ static gint skip_question(const guint8 *packet, gsize length)
 	return (gint) (pos + 4);
 }
 
+static void send_empty_answer(FfDnsServer *server, const guint8 *query,
+			      gsize question_end, struct sockaddr *from,
+			      socklen_t from_len)
+{
+	guint8 response[512];
+	gsize pos = question_end;
+
+	memset(response, 0, sizeof response);
+	memcpy(response, query, 2);
+	response[2] = 0x81;
+	response[3] = 0x80;
+	response[4] = 0;
+	response[5] = 1;
+	response[6] = 0;
+	response[7] = 0;
+	memcpy(response + 12, query + 12, question_end - 12);
+	sendto(server->fd, response, pos, 0, from, from_len);
+}
+
 static void reply_query(FfDnsServer *server, const guint8 *query, gsize length,
 			struct sockaddr *from, socklen_t from_len)
 {
-	gsize question_end = skip_question(query, length) < 0 ? 0 :
-		(gsize) skip_question(query, length);
+	gint skip = skip_question(query, length);
 
-	if (question_end == 0 || server->answer_len == 0)
+	if (skip < 0 || server->answer_len == 0)
 		return;
+	gsize question_end = (gsize) skip;
 	guint16 qtype = (guint16) ((query[question_end - 4] << 8) |
 				   query[question_end - 3]);
+
+	if (server->empty_a && qtype == 1)
+	{
+		send_empty_answer(server, query, question_end, from, from_len);
+		return;
+	}
 	if ((qtype == 1 && server->answer_len != 4) ||
 	    (qtype == 28 && server->answer_len != 16))
 		return;
@@ -115,18 +141,29 @@ static gpointer dns_thread(gpointer data)
 	return NULL;
 }
 
-FfDnsServer *ff_dns_server_start(gboolean stall, const char *answer_ip,
-				 GError **error)
+static FfDnsServer *dns_server_start(gboolean stall, gboolean empty_a,
+				     const char *answer_ip, GError **error)
 {
 	FfDnsServer *server = g_new0(FfDnsServer, 1);
 
 	server->stall = stall;
+	server->empty_a = empty_a;
 	if (answer_ip)
 	{
-		if (inet_pton(AF_INET, answer_ip, server->answer) == 1)
-			server->answer_len = 4;
-		else if (inet_pton(AF_INET6, answer_ip, server->answer) == 1)
-			server->answer_len = 16;
+		gboolean v4 = inet_pton(AF_INET, answer_ip, server->answer) == 1;
+		gboolean v6 = !v4 && inet_pton(AF_INET6, answer_ip,
+					       server->answer) == 1;
+
+		if ((empty_a && v6) || (!empty_a && (v4 || v6)))
+			server->answer_len = v6 ? 16 : 4;
+		else
+		{
+			g_set_error(error, G_FILE_ERROR, G_FILE_ERROR_INVAL,
+				    "empty-A DNS mode needs an IPv6 answer "
+				    "address, otherwise IPv4 or IPv6");
+			g_free(server);
+			return NULL;
+		}
 	}
 	server->fd = socket(AF_INET, SOCK_DGRAM | SOCK_CLOEXEC | SOCK_NONBLOCK,
 			    0);
@@ -156,6 +193,19 @@ FfDnsServer *ff_dns_server_start(gboolean stall, const char *answer_ip,
 	server->port = ntohs(addr.sin_port);
 	server->thread = g_thread_new("ff-dns-fixture", dns_thread, server);
 	return server;
+}
+
+FfDnsServer *ff_dns_server_start(gboolean stall, const char *answer_ip,
+				 GError **error)
+{
+	return dns_server_start(stall, FALSE, answer_ip, error);
+}
+
+/* Definitive NOERROR with no A records; AAAA queries are answered with
+ * the given IPv6 address. */
+FfDnsServer *ff_dns_server_start_empty_a(const char *aaaa_ip, GError **error)
+{
+	return dns_server_start(FALSE, TRUE, aaaa_ip, error);
 }
 
 void ff_dns_server_stop(FfDnsServer *server)

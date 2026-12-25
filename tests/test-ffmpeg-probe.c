@@ -6,6 +6,7 @@
 #include <string.h>
 #include <unistd.h>
 #include "audio-fixture-internal.h"
+#include "tag-fixture.h"
 
 static void reject(const char *path)
 {
@@ -141,20 +142,6 @@ static gsize find_box(const char *data, gsize length, const char *type)
 	return 0;
 }
 
-static guint32 get_be32(const guint8 *p)
-{
-	return (guint32) p[0] << 24 | (guint32) p[1] << 16 |
-		(guint32) p[2] << 8 | p[3];
-}
-
-static void put_be32(guint8 *p, guint32 value)
-{
-	p[0] = value >> 24;
-	p[1] = (value >> 16) & 0xff;
-	p[2] = (value >> 8) & 0xff;
-	p[3] = value & 0xff;
-}
-
 static gchar *halve_timescale(AudioFixtureContext *ctx, const char *clean)
 {
 	GError *error = NULL;
@@ -168,21 +155,21 @@ static gchar *halve_timescale(AudioFixtureContext *ctx, const char *clean)
 	gsize mdhd = find_box(data, length, "mdhd");
 	gsize stts = find_box(data, length, "stts");
 	gsize elst = find_box(data, length, "elst");
-	guint32 timescale = get_be32((guint8 *)data + mdhd + 16);
-	guint32 duration = get_be32((guint8 *)data + mdhd + 20);
-	guint32 entries = get_be32((guint8 *)data + stts + 8);
-	guint32 media_time = get_be32((guint8 *)data + elst + 16);
+	guint32 timescale = tag_fixture_be32((guint8 *)data + mdhd + 16);
+	guint32 duration = tag_fixture_be32((guint8 *)data + mdhd + 20);
+	guint32 entries = tag_fixture_be32((guint8 *)data + stts + 8);
+	guint32 media_time = tag_fixture_be32((guint8 *)data + elst + 16);
 
 	g_assert_cmpuint(timescale, ==, 44100);
 	g_assert_cmpuint(entries, >, 0);
-	put_be32((guint8 *)data + mdhd + 16, timescale / 2);
-	put_be32((guint8 *)data + mdhd + 20, duration / 2);
-	put_be32((guint8 *)data + elst + 16, media_time / 2);
+	tag_fixture_put_be32((guint8 *)data + mdhd + 16, timescale / 2);
+	tag_fixture_put_be32((guint8 *)data + mdhd + 20, duration / 2);
+	tag_fixture_put_be32((guint8 *)data + elst + 16, media_time / 2);
 	for (guint32 i = 0; i < entries; i++)
 	{
-		guint32 delta = get_be32((guint8 *)data + stts + 16 + i * 8);
+		guint32 delta = tag_fixture_be32((guint8 *)data + stts + 16 + i * 8);
 
-		put_be32((guint8 *)data + stts + 16 + i * 8, delta / 2);
+		tag_fixture_put_be32((guint8 *)data + stts + 16 + i * 8, delta / 2);
 	}
 	g_autofree gchar *path = g_build_filename(
 		audio_fixture_case_dir(ctx), "timed.m4a", NULL);
@@ -204,7 +191,7 @@ static gchar *write_mp4_variant(AudioFixtureContext *ctx, const char *clean,
 	if (missing_mdhd)
 		memcpy(data + mdhd, "free", 4);
 	else
-		put_be32((guint8 *)data + mdhd + 16, 0);
+		tag_fixture_put_be32((guint8 *)data + mdhd + 16, 0);
 	g_autofree gchar *path = g_build_filename(
 		audio_fixture_case_dir(ctx), name, NULL);
 	ok = g_file_set_contents(path, data, length, NULL);
@@ -249,6 +236,7 @@ static void test_log_routing(void)
 	g_assert_cmpint(ret, ==, 0);
 	g_assert_cmpstr(console, ==, "");
 	g_assert_cmpstr(input->tags.title, ==, "Example");
+	g_assert_cmpint(input->duration_ms, ==, -1);
 	ff_input_close(input);
 	check_playback(missing);
 	g_test_expect_message(NULL, G_LOG_LEVEL_DEBUG, "*timescale not set*");
@@ -260,6 +248,9 @@ static void test_log_routing(void)
 	ret = ff_input_open(zero, &aac_policy, NULL, &input);
 	g_test_assert_expected_messages();
 	g_assert_cmpint(ret, ==, 0);
+	/* missing.m4a has no mdhd and no resolvable duration; zero.m4a
+	 * still reports the mvhd fallback duration. */
+	g_assert_cmpint(input->duration_ms, ==, 1000);
 	ff_input_close(input);
 }
 

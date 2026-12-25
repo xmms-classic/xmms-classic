@@ -322,7 +322,7 @@ void serve_request(FfHttpServer *server, ServerConn *conn,
 		conn_printf(conn,
 			"HTTP/1.1 200 OK\r\nContent-Length: %" G_GSIZE_FORMAT
 			"\r\nConnection: close\r\n\r\n", send_len);
-		gboolean w = conn_write_all(conn, server->options.body, stall);
+		conn_write_all(conn, server->options.body, stall);
 		wait_for_stop(server, conn);
 	}
 	else if (!strcmp(path, "/chunked"))

@@ -126,12 +126,12 @@ meson test -C build/audio-enabled --suite audio-fast
 The first invocation preserves every test that does not carry the `audio`
 label. The second adds the fast audio coverage, including real host playlist
 recovery. Audio labels, not test-name prefixes, define the boundary. In the
-enabled profile this selects 99 non-audio tests and 16 fast-audio tests, with
-no overlap. The 13 reviewed exclusions are `test-alsa-mixer-probe`,
+enabled profile this selects 101 non-audio tests and 20 fast-audio tests, with
+no overlap. The 14 reviewed exclusions are `test-alsa-mixer-probe`,
 `test-alsa-volume`, `test-audio-library`, `test-disk-writer-naming`,
-`test-ffaudio-bounded`, `test-ffmpeg-builds`, `test-mpg123-file-duration`,
-`test-mpg123-fileinfo`, `test-mpg123-stream-position`, `test-output-convert`,
-`test-output-core`,
+`test-ffaudio-bounded`, `test-ffmpeg-builds`, `test-id3-edit`,
+`test-mpg123-file-duration`, `test-mpg123-fileinfo`,
+`test-mpg123-stream-position`, `test-output-convert`, `test-output-core`,
 `test-output-drain`, and `test-output-pacing`. The `test-audio-hardware` Meson
 entry remains in the non-audio invocation because it checks the validation
 scripts without opening a device. Audible `just test-audio-hardware` validation
@@ -139,7 +139,7 @@ stays opt-in and outside PR.
 
 For `release-gates.yml`, `pull_request` sets `TEST_SELECTION=pr` for GCC,
 Clang, and the offline archive. `workflow_dispatch` sets `full`, which makes
-one unrestricted invocation and retains all 129 tests, including the bounded,
+one unrestricted invocation and retains all 135 tests, including the bounded,
 generated-variation, and real-device workloads. The required job dependencies
 and summary are unchanged. `ci.yml` keeps its smoke and fast-audio steps, and
 the enabled FFmpeg job keeps its strict `audio-fast` check.
@@ -177,11 +177,11 @@ last row measures the current 16-test fast selection with shared variations.
 | PR fast with shared variations | 16 | 17.14 s | 30 s |
 
 The current warm run passed all 16 fast tests in 17.14 s, 12.86 s below the
-30-second target. The combined required PR selection now has 115 tests; its
+30-second target. The combined required PR selection now has 121 tests; its
 runtime was not re-measured.
 
 The 30-second target applies to `audio-fast` alone. The baseline combined PR
-selection is not held to that audio-only target because it also preserves 99
+selection is not held to that audio-only target because it also preserves 101
 non-audio tests. Its measured 219.56 s runtime is recorded here rather than
 enforced as a new threshold. The baseline run passed all 99 non-audio and 15
 fast-audio tests. Full-selection list verification also matched all 128

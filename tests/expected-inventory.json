@@ -928,6 +928,7 @@
         "/ffaudio/network/avio/eof",
         "/ffaudio/network/connect/stalled-cancel",
         "/ffaudio/network/connect/stalled-timeout",
+        "/ffaudio/network/dns/empty-a-fallback",
         "/ffaudio/network/dns/stalled-cancel",
         "/ffaudio/network/dns/stalled-timeout",
         "/ffaudio/network/dns/success",

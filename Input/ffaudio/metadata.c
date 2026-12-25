@@ -13,7 +13,7 @@ int ffaudio_claim(char *path)
 	FfInput *input;
 
 	if (g_uri_peek_scheme(path))
-		return ffaudio_claim_url(path) ? TRUE : FALSE;
+		return ffaudio_claim_url(path);
 	if (ff_input_open(path, &ffaudio_policy, NULL, &input) < 0)
 		return FALSE;
 	ff_input_close(input);

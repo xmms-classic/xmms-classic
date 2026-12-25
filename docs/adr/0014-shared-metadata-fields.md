@@ -94,10 +94,13 @@ headers or linkage.
 ## Fixtures and verification
 
 Tests generate all media offline with the FFmpeg CLI or deterministic FLAC
-comment edits from those files. They cover Opus, Vorbis, FLAC, AAC, ALAC,
-ADTS, ASF/WMA and APE, Unicode values, missing fields, artist fallback,
-malformed and overflowing disc text, duplicate and empty comments, invalid
-UTF-8, malformed containers, File Info rows, CoverViewerXP native and provider
-paths, and unchanged title formatting. No binary fixtures or network access
-are used. The manual documents the new read-only File Info rows and notes that
-title format placeholders are unchanged.
+comment edits and byte-level MP4 and ASF duplicate edits from those files.
+They cover Opus, Vorbis, FLAC, AAC, ALAC, ADTS, ASF/WMA and APE, Unicode
+values, missing fields, artist fallback, malformed and overflowing disc
+text, duplicate and empty comments (including duplicated MP4 ilst atoms and
+ASF extended content descriptors, pinned to the replaced value FFmpeg
+supplies), invalid UTF-8, malformed containers, File Info rows,
+CoverViewerXP native and provider paths, and unchanged title formatting.
+No binary fixtures or network access are used. The manual documents the new
+read-only File Info rows and notes that title format placeholders are
+unchanged.

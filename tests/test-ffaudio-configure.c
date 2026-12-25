@@ -312,6 +312,62 @@ static void test_cancel_does_not_save(void)
 	input_harness_close();
 }
 
+static void test_proxy_port_validation(void)
+{
+	InputCapture audio;
+	InputPlugin *plugin;
+	GtkWidget *window;
+	ConfigFile *cfg = xmms_cfg_new();
+
+	g_unlink(config_file);
+	xmms_cfg_write_boolean(cfg, "ffaudio", "use_proxy", TRUE);
+	xmms_cfg_write_string(cfg, "ffaudio", "proxy_host", "proxy");
+	write_config(cfg);
+
+	plugin = input_harness_open(FFAUDIO_MODULE, &audio);
+	plugin->configure();
+	window = find_window("ffaudio-configure");
+	g_assert_nonnull(window);
+	set_entry(window, "ffaudio-proxy-port", "not-a-port");
+	click(window, "ffaudio-ok");
+	g_assert_null(find_window("ffaudio-configure"));
+	ConfigFile *saved = open_config();
+
+	read_string(saved, "ffaudio", "proxy_port", "0");
+	xmms_cfg_free(saved);
+
+	plugin->configure();
+	window = find_window("ffaudio-configure");
+	g_assert_nonnull(window);
+	set_entry(window, "ffaudio-proxy-port", "99999");
+	click(window, "ffaudio-ok");
+	g_assert_null(find_window("ffaudio-configure"));
+	saved = open_config();
+	read_string(saved, "ffaudio", "proxy_port", "65535");
+	xmms_cfg_free(saved);
+
+	plugin->configure();
+	window = find_window("ffaudio-configure");
+	g_assert_nonnull(window);
+	set_entry(window, "ffaudio-proxy-port", "-5");
+	click(window, "ffaudio-ok");
+	g_assert_null(find_window("ffaudio-configure"));
+	saved = open_config();
+	read_string(saved, "ffaudio", "proxy_port", "0");
+	xmms_cfg_free(saved);
+
+	plugin->configure();
+	window = find_window("ffaudio-configure");
+	g_assert_nonnull(window);
+	set_entry(window, "ffaudio-proxy-port", "443");
+	click(window, "ffaudio-ok");
+	g_assert_null(find_window("ffaudio-configure"));
+	saved = open_config();
+	read_string(saved, "ffaudio", "proxy_port", "443");
+	xmms_cfg_free(saved);
+	input_harness_close();
+}
+
 int main(int argc, char **argv)
 {
 	setlocale(LC_ALL, "C");
@@ -328,6 +384,8 @@ int main(int argc, char **argv)
 			test_edit_save_and_preserve_legacy);
 	g_test_add_func("/ffaudio/configure/cancel-no-save",
 			test_cancel_does_not_save);
+	g_test_add_func("/ffaudio/configure/proxy-port-validation",
+			test_proxy_port_validation);
 	int status = g_test_run();
 
 	g_unlink(config_file);

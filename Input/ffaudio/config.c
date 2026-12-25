@@ -120,8 +120,6 @@ void ff_audio_config_load(FfAudioConfig *config)
 
 	ff_audio_config_init(config);
 	cfg = xmms_cfg_open_default_file();
-	if (migrate_sources(cfg))
-		xmms_cfg_write_default_file(cfg);
 	xmms_cfg_read_boolean(cfg, FFAUDIO_CONFIG_SECTION, "use_replaygain",
 			      &config->use_replaygain);
 	xmms_cfg_read_int(cfg, FFAUDIO_CONFIG_SECTION, "replaygain_mode",
@@ -150,6 +148,30 @@ void ff_audio_config_load(FfAudioConfig *config)
 			      &config->tag_override);
 	read_string(cfg, "tag_format", &config->tag_format, FALSE);
 	xmms_cfg_free(cfg);
+}
+
+/* One-time legacy migration. Only the plugin .init path calls this so
+ * playback and metadata threads never write the config file. */
+void ff_audio_config_migrate(void)
+{
+	ConfigFile *cfg = xmms_cfg_open_default_file();
+
+	if (migrate_sources(cfg))
+		xmms_cfg_write_default_file(cfg);
+	xmms_cfg_free(cfg);
+}
+
+/* Empty or non-numeric text stores 0; numbers clamp to the 16-bit port
+ * range. A zero port keeps the proxy unusable until a valid port is
+ * saved. */
+gint ff_audio_config_parse_port(const gchar *text)
+{
+	gchar *end = NULL;
+	gint64 value = text && *text ? g_ascii_strtoll(text, &end, 10) : 0;
+
+	if (!end || *end)
+		return 0;
+	return (gint) CLAMP(value, 0, 65535);
 }
 
 void ff_audio_config_save(const FfAudioConfig *config)
