@@ -344,16 +344,6 @@ static void test_hidden_main_avoids_visible_windows(void)
 		       in.playlist_rect.y < p.rect.y + p.rect.height);
 }
 
-static void test_fullscreen_skips_placement(void)
-{
-	CvrUpgradeGeometryInput in = base_input();
-	CvrUpgradePlacement p;
-
-	in.fullscreen = TRUE;
-	p = cvr_upgrade_choose_placement(&in);
-	g_assert_false(p.place);
-}
-
 static void test_rescale_position_ratio(void)
 {
 	gint x = 600, y = 240;
@@ -460,8 +450,6 @@ int main(int argc, char **argv)
 			test_monitor_workarea_uses_main_window_monitor);
 	g_test_add_func("/cvr-upgrade/hidden-main-avoids-visible-windows",
 			test_hidden_main_avoids_visible_windows);
-	g_test_add_func("/cvr-upgrade/fullscreen-skips-placement",
-			test_fullscreen_skips_placement);
 	g_test_add_func("/cvr-upgrade/rescale-position-ratio",
 			test_rescale_position_ratio);
 	g_test_add_func("/cvr-upgrade/rescale-config-cvr-window-xy",

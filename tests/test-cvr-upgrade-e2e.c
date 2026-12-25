@@ -172,7 +172,6 @@ static void run_upgrade_placement_case(const GroupLayout *layout,
 	in.playlist_visible = got.pl_r.visible;
 	in.cvr_width = got.cvr_r.w;
 	in.cvr_height = got.cvr_r.h;
-	in.fullscreen = FALSE;
 	want = cvr_upgrade_choose_placement(&in);
 	g_assert_true(want.place);
 	g_assert_cmpint(want.candidate, ==, expected_candidate);
@@ -350,7 +349,7 @@ static void test_already_enabled_keeps_saved_geometry(void)
 	g_free(user_dir);
 }
 
-static void test_fullscreen_skips_placement_override(void)
+static void test_seeded_fullscreen_flag_ignored(void)
 {
 	gchar *root = g_dir_make_tmp("xmms-cvr-up-fs-XXXXXX", NULL);
 	gchar *user_dir = g_build_filename(root, "profile", NULL);
@@ -372,22 +371,20 @@ static void test_fullscreen_skips_placement_override(void)
 		"[coverviewerxp]\nwindow_x=380\nwindow_y=220\n"
 		"window_width=320\nwindow_height=300\nfullscreen=TRUE\n");
 	child = spawn_player(root, user_dir);
-	{
-		gboolean settled = wait_stable_set(display, FALSE, TRUE, TRUE, &got);
-
-		g_assert_true(settled);
-	}
+	g_assert_true(wait_stable_set(display, FALSE, TRUE, TRUE, &got));
 	g_usleep(1200000);
 	sample_windows(display, &got);
 
-	g_assert_true(got.cvr_r.x != 475 || got.cvr_r.y != 150);
+	g_assert_true(got.cvr_r.x != 380 || got.cvr_r.y != 220);
+	g_assert_cmpint(got.cvr_r.w, ==, CVR_UPGRADE_SKIN_WIDTH);
+	g_assert_cmpint(got.cvr_r.h, ==, CVR_UPGRADE_SKIN_HEIGHT);
 
 	file = open_config(user_dir);
 	g_assert_true(xmms_cfg_read_int(file, CVR_DEFAULT_SECTION, "window_width", &vw));
 	g_assert_true(xmms_cfg_read_int(file, CVR_DEFAULT_SECTION, "window_height", &vh));
 	xmms_cfg_free(file);
-	g_assert_cmpint(vw, ==, 320);
-	g_assert_cmpint(vh, ==, 300);
+	g_assert_cmpint(vw, ==, CVR_UPGRADE_SKIN_WIDTH);
+	g_assert_cmpint(vh, ==, CVR_UPGRADE_SKIN_HEIGHT);
 
 	quit_cleanly(child);
 	file = open_config(user_dir);
@@ -400,8 +397,8 @@ static void test_fullscreen_skips_placement_override(void)
 	g_assert_true(xmms_cfg_read_int(file, CVR_DEFAULT_SECTION, "window_width", &vw));
 	g_assert_true(xmms_cfg_read_int(file, CVR_DEFAULT_SECTION, "window_height", &vh));
 	xmms_cfg_free(file);
-	g_assert_cmpint(vw, ==, 320);
-	g_assert_cmpint(vh, ==, 300);
+	g_assert_cmpint(vw, ==, CVR_UPGRADE_SKIN_WIDTH);
+	g_assert_cmpint(vh, ==, CVR_UPGRADE_SKIN_HEIGHT);
 
 	g_assert_cmpint(test_unexpected_x_error, ==, 0);
 	XCloseDisplay(display);
@@ -490,8 +487,8 @@ int main(int argc, char **argv)
 			run_candidate_two_case);
 	g_test_add_func("/cvr-upgrade-e2e/already-enabled-keeps-geometry",
 			test_already_enabled_keeps_saved_geometry);
-	g_test_add_func("/cvr-upgrade-e2e/fullscreen-skips-placement",
-			test_fullscreen_skips_placement_override);
+	g_test_add_func("/cvr-upgrade-e2e/seeded-fullscreen-flag-ignored",
+			test_seeded_fullscreen_flag_ignored);
 	g_test_add_func("/cvr-upgrade-e2e/hidden-main-places-and-sizes-cvr",
 			test_hidden_main_places_and_sizes_cvr);
 	cvr_test_add_scale_cases();

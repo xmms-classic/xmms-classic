@@ -1118,9 +1118,9 @@ positions, sizes, and visibility are never moved, resized, or toggled by it.
 
 - CoverViewerXP is set once to `275x232` skin units and positioned from the
   measured player windows after startup resnap and skin load, overwriting any
-  stale CoverViewerXP position or size from older runs. If
-  `fullscreen=TRUE` is saved under `[coverviewerxp]`, the placement override is
-  skipped while the migration marker is still recorded.
+  stale CoverViewerXP position or size from older runs. A leftover
+  `fullscreen=` key under `[coverviewerxp]` is ignored; fullscreen is a
+  session-only window mode and is never saved to config.
 - Candidate positions are tried on the workarea of the monitor containing the
   main player, in this order:
   1. Immediately right of the top-row cluster and top-aligned with the main
