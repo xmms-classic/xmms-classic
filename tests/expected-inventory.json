@@ -223,7 +223,8 @@
         "/audio-tags/mov-log-routing",
         "/audio-tags/missing-tags",
         "/audio-tags/malformed",
-        "/audio-tags/unavailable-coverviewerxp"
+        "/audio-tags/unavailable-coverviewerxp",
+        "/audio-tags/metadata-fields-edges"
       ]
     },
     "test-audio-library": {

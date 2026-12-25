@@ -36,6 +36,9 @@ void cvr_track_info_free(CvrTrackInfo *info)
 	g_free(info->album);
 	g_free(info->track);
 	g_free(info->year);
+	g_free(info->album_artist);
+	g_free(info->disc);
+	g_free(info->composer);
 	if (info->cover)
 		g_bytes_unref(info->cover);
 	g_free(info);
@@ -108,6 +111,12 @@ static void fill_from_provider(const gchar *filename, CvrTrackInfo *info)
 		info->track = g_strdup_printf("%d", tags.track);
 	if (!info->year && tags.year > 0)
 		info->year = g_strdup_printf("%d", tags.year);
+	if (!info->album_artist && tags.album_artist)
+		info->album_artist = g_strdup(tags.album_artist);
+	if (!info->disc && tags.disc > 0)
+		info->disc = g_strdup_printf("%d", tags.disc);
+	if (!info->composer && tags.composer)
+		info->composer = g_strdup(tags.composer);
 	audio_tags_clear(&tags);
 }
 

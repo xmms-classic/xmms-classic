@@ -304,8 +304,12 @@ transitions separately if the output must stay open between tracks.
 Merge stream and container tags into existing title and File Info paths.
 Test title, artist, album artist, album, track, disc, genre, date, comment,
 composer, duration, bitrate, rate and channels, including missing and
-invalid text. Preserve filename fallback. Keep writers separate and verify
-tag round trips before retiring MP3 or Vorbis. MP3 tag editing lives in
+invalid text. [ADR 0014](adr/0014-shared-metadata-fields.md) defines the
+shared `album_artist`, `disc` and `composer` fields, missing versus empty
+values, native key aliases, duplicate handling and the File Info and
+CoverViewerXP consumer rules. Preserve filename fallback. Keep writers
+separate and verify tag round trips before retiring MP3 or Vorbis. MP3 tag
+editing lives in
 `Input/id3-edit.c` and `Input/id3v2-write.c` without mpg123 dependencies;
 `tests/test-id3-edit.c` checks ID3v2.3/2.4 round trips with unknown frames,
 ID3v1 fallback and removal, audio-byte preservation and failed writes while

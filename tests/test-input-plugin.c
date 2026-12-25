@@ -9,6 +9,8 @@ static void test_titles(void)
 		.artist = "Trio", .title = "Rain", .album = "Weather",
 		.track = 3, .year = 2025, .date = "2025-04-12",
 		.genre = "Jazz", .comment = "Live",
+		.album_artist = "Album Artist", .disc = 2,
+		.composer = "Composer",
 	};
 	g_autofree gchar *title = input_tags_title(&tags, file);
 	g_assert_cmpstr(title, ==, "Trio - Rain");

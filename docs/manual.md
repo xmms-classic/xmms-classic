@@ -263,6 +263,13 @@ When you start up XMMS, you will get a console very similar to that of WinAmp.
   - The repeat button when enabled makes the playlist loop when it reaches the
     end of the playlist.
 
+The read-only File Info dialog used by the shared FFmpeg inputs lists Artist,
+Album Artist, Title, Album, Disc, Track, Year, Genre, Composer and Comment,
+along with technical information. Missing fields stay blank. Disc shows only
+the leading disc number, not the total. Album artist, disc and composer do not
+add title format placeholders; the fields in section 3.5.7 are unchanged. The
+MP3 File Info editor keeps its existing editable tag fields.
+
 #### 3.1.1 Key bindings
 
 **Global:** (Main, Equalizer and Playlist window)
