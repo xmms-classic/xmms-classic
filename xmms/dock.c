@@ -189,7 +189,7 @@ static GList *get_docked_list(GList *dlist, GList *wlist, GtkWidget *w, gint ini
 	dock_get_widget_size(w, &w_width, &w_height);
 	if (!dlist)
 	{
-		dwin = g_malloc0(sizeof(DockedWindow));
+		DockedWindow *dwin = g_new0(DockedWindow, 1);
 		dwin->w = w;
 		dlist = g_list_append(dlist,dwin);
 	}
@@ -408,7 +408,7 @@ void dock_shade(GList *window_list, GtkWidget *widget, gint new_h)
 		g_list_free(mlist);
 	}
 	g_list_free(slist);
-	free_docked_list(docked_list);
+	g_list_free_full(docked_list, g_free);
 	dock_set_uposition(widget, x, y + off_y - (new_h - h));
 	dock_window_resize(widget, w, new_h, w, h);
 }
@@ -577,101 +577,100 @@ void dock_resize(GList *window_list, GtkWidget *widget, gint new_w, gint new_h)
 	dock_window_resize(widget, new_w, new_h, w, h);
 }
 
+typedef struct
+{
+	GtkWidget *owner;
+	GList *windows, *moving;
+	gint offset_x, offset_y;
+} DockMove;
+
+static DockMove move;
+
+static void cancel_move(void) { g_list_free_full(move.moving, g_free); move = (DockMove) { 0 }; }
+
 void dock_move_press(GList *window_list, GtkWidget *w, WidgetEvent *event, gboolean move_list)
 {
-	gint mx,my;
-	DockedWindow *dwin;
 	Window xwin = dock_window_xid(w);
 	Window root, child;
 	int root_x, root_y, win_x, win_y;
 	unsigned int mask;
 
-	if (cfg.show_wm_decorations)
+	cancel_move();
+	if (cfg.show_wm_decorations || xwin == None)
 		return;
-
-	if (xwin != None)
-		XRaiseWindow(dock_display(), xwin);
-	if (xwin == None ||
+	XRaiseWindow(dock_display(), xwin);
+	if (
 	    !XQueryPointer(dock_display(), xwin, &root, &child,
 			   &root_x, &root_y, &win_x, &win_y, &mask))
 		return;
-	mx = win_x;
-	my = win_y;
-	g_object_set_data(G_OBJECT(w), "move_offset_x", GINT_TO_POINTER(mx));
-	g_object_set_data(G_OBJECT(w), "move_offset_y", GINT_TO_POINTER(my));
+	move.owner = w;
+	move.windows = window_list;
+	move.offset_x = win_x;
+	move.offset_y = win_y;
 	if (move_list)
-		g_object_set_data(G_OBJECT(w),"docked_list", get_docked_list(NULL,window_list,w,0,0));
+		move.moving = get_docked_list(NULL, window_list, w, 0, 0);
 	else
 	{
-		dwin = g_malloc0(sizeof(DockedWindow));
+		DockedWindow *dwin = g_new0(DockedWindow, 1);
 		dwin->w = w;
-		g_object_set_data(G_OBJECT(w),"docked_list", g_list_append(NULL, dwin));
+		move.moving = g_list_append(NULL, dwin);
 	}
-	g_object_set_data(G_OBJECT(w), "window_list", window_list);
-	g_object_set_data(G_OBJECT(w), "is_moving", GINT_TO_POINTER(1));
 }
 
 void dock_move_motion(GtkWidget *w, WidgetEvent *event)
 {
-	gint offset_x, offset_y, win_x, win_y, x, y, mx, my;
-	GList *dlist;
-	GList *window_list;
+	gint offset_x, offset_y, x, y;
 	Window root, child;
 	int root_x, root_y, win_xq, win_yq;
 	unsigned int mask;
-
-
-	if (!g_object_get_data(G_OBJECT(w), "is_moving"))
+	if (!dock_is_moving(w))
 		return;
-
-	offset_x = GPOINTER_TO_INT(g_object_get_data(G_OBJECT(w), "move_offset_x"));
-	offset_y = GPOINTER_TO_INT(g_object_get_data(G_OBJECT(w), "move_offset_y"));
-	dlist = g_object_get_data(G_OBJECT(w), "docked_list");
-	window_list = g_object_get_data(G_OBJECT(w), "window_list");
-
-	dock_get_widget_pos(w, &win_x, &win_y);
+	if (!(event->state & GDK_BUTTON1_MASK))
+	{
+		cancel_move();
+		return;
+	}
 
 	if (!XQueryPointer(dock_display(),
 			   gdk_x11_display_get_xrootwindow(gdk_display_get_default()),
 			   &root, &child, &root_x, &root_y,
 			   &win_xq, &win_yq, &mask))
 		return;
-	mx = root_x;
-	my = root_y;
-
-	x = mx - offset_x;
-	y = my - offset_y;
-
-	calc_snap_offset(dlist, window_list, x, y, &offset_x, &offset_y);
-	x += offset_x;
-	y += offset_y;
-
-	docked_list_move(dlist, x, y);
+	x = root_x - move.offset_x; y = root_y - move.offset_y;
+	calc_snap_offset(move.moving, move.windows, x, y, &offset_x, &offset_y);
+	docked_list_move(move.moving, x + offset_x, y + offset_y);
 }
 
-void dock_move_release(GtkWidget *w)
+void dock_move_release(GtkWidget *w) { if (dock_is_moving(w)) cancel_move(); }
+
+void dock_move_cancel(GtkWidget *w, gpointer data) { (void) data; dock_move_release(w); }gboolean dock_is_moving(GtkWidget *w)
 {
-	GList *dlist;
-	g_object_set_data(G_OBJECT(w), "is_moving", NULL);
-	g_object_set_data(G_OBJECT(w), "move_offset_x", NULL);
-	g_object_set_data(G_OBJECT(w), "move_offset_y", NULL);
-	if ((dlist = g_object_get_data(G_OBJECT(w), "docked_list")) != NULL)
-		free_docked_list(dlist);
-	g_object_set_data(G_OBJECT(w), "docked_list", NULL);
-	g_object_set_data(G_OBJECT(w), "window_list", NULL);
+	return w && move.owner == w;
 }
 
-gboolean dock_is_moving(GtkWidget *w)
+static void dock_unmap(GtkWidget *w, gpointer data)
 {
-	if(g_object_get_data(G_OBJECT(w),"is_moving"))
-		return TRUE;
-	return FALSE;
+	DockedWindow participant = { .w = w };
+
+	(void) data;
+	if (g_list_find_custom(move.moving, &participant, (GCompareFunc) docked_list_compare))
+		cancel_move();
 }
 
 GList *dock_add_window(GList *list, GtkWidget *w)
 {
-	list = g_list_append(list, w);
-	return list;
+	g_signal_connect(w, "unmap", G_CALLBACK(dock_unmap), NULL);
+	return g_list_append(list, w);
+}
+
+GList *dock_remove_window(GList *list, GtkWidget *w)
+{
+	GList *node;
+
+	if (w == move.owner) cancel_move();
+	for (node = move.moving; node; node = node->next)
+		if (((DockedWindow *) node->data)->w == w) { cancel_move(); break; }
+	g_signal_handlers_disconnect_by_func(w, dock_unmap, NULL); return g_list_remove(list, w);
 }
 
 static void dock_move_on_map(GtkWidget *w, gpointer data)

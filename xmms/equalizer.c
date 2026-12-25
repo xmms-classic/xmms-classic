@@ -119,8 +119,8 @@ static void eq_connect_events(SkinnedWindow * sw, GtkWidget * window,
 	eqpresets_ui_attach(&ui);
 
 	widget_connect_close(window, equalizerwin_delete, NULL);
-	widget_connect_click(window, equalizerwin_press, equalizerwin_release,
-			     NULL);
+	widget_connect_click_full(window, equalizerwin_press, equalizerwin_release,
+				  dock_move_cancel, NULL);
 	widget_connect_motion(window, equalizerwin_motion, NULL);
 	widget_connect_scroll(window, equalizerwin_scroll_event, NULL);
 	widget_connect_focus(window, equalizerwin_focus_in,

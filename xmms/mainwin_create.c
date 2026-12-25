@@ -28,10 +28,59 @@ GtkWidget *mainwin_area_widget(void)
 	return mainwin_area;
 }
 
+static void panel_active(GtkWindow *panel, GParamSpec *spec, gpointer data)
+{
+	(void) spec;
+	(void) data;
+	if (gtk_window_is_active(panel) && main_sw && mainwin &&
+	    gtk_window_get_transient_for(panel) == GTK_WINDOW(mainwin) &&
+	    gtk_widget_get_mapped(mainwin))
+		skinnedwin_raise(main_sw);
+}
+
+static void sync_panel_parent(GtkWidget *panel)
+{
+	GtkWindow *parent = NULL;
+
+	if (mainwin && cfg.player_visible && gtk_widget_get_mapped(mainwin))
+		parent = GTK_WINDOW(mainwin);
+	if (gtk_window_get_transient_for(GTK_WINDOW(panel)) != parent)
+		gtk_window_set_transient_for(GTK_WINDOW(panel), parent);
+}
+
+/* Plugins can start before the player maps and outlive a replacement shell. */
+static void sync_panels(GtkWidget *window, gpointer data)
+{
+	GList *node;
+
+	(void) window;
+	(void) data;
+	for (node = dock_window_list; node; node = node->next)
+		if (g_object_get_data(node->data, "xmms-player-panel"))
+			sync_panel_parent(node->data);
+}
+
+void mainwin_register_panel(GtkWidget *panel)
+{
+	dock_window_list = dock_add_window(dock_window_list, panel);
+	g_object_set_data(G_OBJECT(panel), "xmms-player-panel", GINT_TO_POINTER(1));
+	g_signal_connect(panel, "notify::is-active", G_CALLBACK(panel_active), NULL);
+	sync_panel_parent(panel);
+}
+
+void mainwin_unregister_panel(GtkWidget *panel)
+{
+	g_signal_handlers_disconnect_by_func(panel, panel_active, NULL);
+	g_object_set_data(G_OBJECT(panel), "xmms-player-panel", NULL);
+	dock_window_list = dock_remove_window(dock_window_list, panel);
+}
+
 void mainwin_show(gboolean show)
 {
 	mainwin_menu_set_checked("gen-show-main", show);
 	skinnedwin_show(main_sw, show);
+	if (show)
+		sync_panels(mainwin, NULL);
 }
 
 static void player_before_show(SkinnedWindow * sw)
@@ -112,9 +161,12 @@ static void player_connect_events(SkinnedWindow * sw, GtkWidget * window,
 
 	mainwin_set_icon(window);
 	mainwin_install_accelerators(window);
+	g_signal_connect_after(window, "map", G_CALLBACK(sync_panels), NULL);
+	g_signal_connect_after(window, "unmap", G_CALLBACK(sync_panels), NULL);
 	g_signal_connect(window, "destroy", G_CALLBACK(mainwin_destroy),
 			 NULL);
-	widget_connect_click(window, mainwin_press, mainwin_release, NULL);
+	widget_connect_click_full(window, mainwin_press, mainwin_release,
+				  dock_move_cancel, NULL);
 	widget_connect_motion(window, mainwin_motion, NULL);
 	widget_connect_scroll(window, mainwin_scroll_event, NULL);
 	widget_connect_key(window, mainwin_keypress, NULL);

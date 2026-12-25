@@ -53,7 +53,10 @@ typedef void (*WidgetEventCb) (GtkWidget * widget, WidgetEvent * event,
 typedef gboolean (*WidgetEventReturnCb) (GtkWidget * widget,
 					 WidgetEvent * event, gpointer data);
 typedef gboolean (*WidgetCloseCb) (GtkWidget * widget, gpointer data);
+typedef void (*WidgetCancelCb) (GtkWidget *widget, gpointer data);
 
+void widget_connect_click_full(GtkWidget *widget, WidgetEventCb press,
+			       WidgetEventCb release, WidgetCancelCb cancel, gpointer data);
 void widget_connect_click(GtkWidget * widget, WidgetEventCb press,
 			  WidgetEventCb release, gpointer data);
 void widget_connect_motion(GtkWidget * widget, WidgetEventCb cb, gpointer data);

@@ -144,8 +144,77 @@ static void test_upgrade_supersedes_rescaled_stale_coords_with_workarea(void)
 }
 
 
+static WinRect settled_cover(Display *d)
+{
+	WinSet windows;
+
+	g_assert_true(wait_stable_set(d, FALSE, FALSE, TRUE, &windows));
+	return windows.cvr_r;
+}
+
+static WinRect drag_titlebar(Display *d, WinRect from, gint x, gint dx, gint dy)
+{
+	test_fake_pointer(d, from.x + x, from.y + 6);
+	test_fake_button(d, 1, TRUE);
+	/* dock_move_press queries the live pointer for the drag offset. */
+	settled_cover(d);
+	test_fake_pointer(d, from.x + x + dx, from.y + 6 + dy);
+	return settled_cover(d);
+}
+
+static void test_interrupted_titlebar_move(void)
+{
+	gchar *root = g_dir_make_tmp("xmms-cvr-move-XXXXXX", NULL);
+	gchar *user_dir = g_build_filename(root, "profile", NULL);
+	Display *d = open_test_display();
+	Window cover;
+	WinRect start, dragged, hover, recovered, released;
+	GPid child;
+
+	write_user_config(user_dir,
+		"[xmms]\nwindow_scale=1\nskin_autoscale=FALSE\nskin_scale=1.0\n"
+		"player_visible=TRUE\nplayer_x=50\nplayer_y=60\n"
+		"playlist_visible=FALSE\nequalizer_visible=FALSE\n"
+		"enabled_gplugins=libcoverviewerxp.so\n"
+		"[coverviewerxp]\ncoverviewerxp_default_applied=TRUE\n"
+		"window_x=400\nwindow_y=240\nwindow_width=300\nwindow_height=290\n");
+	child = spawn_player(root, user_dir);
+	start = settled_cover(d);
+	cover = test_wait_for_window(d, "CoverViewerXP");
+	dragged = drag_titlebar(d, start, 80, 40, 30);
+
+	/* Unmapping breaks the implicit pointer grab. The root gets ButtonRelease. */
+	XUnmapWindow(d, cover);
+	test_fake_button(d, 1, FALSE);
+	XMapRaised(d, cover);
+	XSync(d, False);
+	test_fake_pointer(d, dragged.x + 140, dragged.y + 66);
+	hover = settled_cover(d);
+
+	recovered = drag_titlebar(d, hover, 160, -30, 20);
+	test_fake_button(d, 1, FALSE);
+	test_fake_pointer(d, recovered.x + 90, recovered.y + 60);
+	released = settled_cover(d);
+	quit_cleanly(child);
+	XCloseDisplay(d);
+	test_remove_tree(root);
+	g_free(root);
+	g_free(user_dir);
+
+	g_assert_cmpint(test_unexpected_x_error, ==, 0);
+	g_assert_cmpint(dragged.x, ==, start.x + 40);
+	g_assert_cmpint(dragged.y, ==, start.y + 30);
+	g_assert_cmpint(hover.x, ==, dragged.x);
+	g_assert_cmpint(hover.y, ==, dragged.y);
+	g_assert_cmpint(recovered.x, ==, hover.x - 30);
+	g_assert_cmpint(recovered.y, ==, hover.y + 20);
+	g_assert_true(rects_equal(&released, &recovered));
+}
+
 void cvr_test_add_scale_cases(void)
 {
+	g_test_add_func("/cvr-upgrade-e2e/interrupted-titlebar-move",
+			test_interrupted_titlebar_move);
 	g_test_add_func("/cvr-upgrade-e2e/scale-change-rescales-position",
 			test_scale_change_rescales_cvr_position_not_skin_size);
 	g_test_add_func("/cvr-upgrade-e2e/placement-supersedes-rescaled-coords",

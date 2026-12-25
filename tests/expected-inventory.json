@@ -473,6 +473,7 @@
         "/cvr-upgrade-e2e/eq-beside-main-right-of-eq",
         "/cvr-upgrade-e2e/fullscreen-skips-placement",
         "/cvr-upgrade-e2e/hidden-main-places-and-sizes-cvr",
+        "/cvr-upgrade-e2e/interrupted-titlebar-move",
         "/cvr-upgrade-e2e/placement-supersedes-rescaled-coords",
         "/cvr-upgrade-e2e/right-blocked-below-playlist",
         "/cvr-upgrade-e2e/scale-change-rescales-position"
@@ -771,6 +772,17 @@
         "/disk-writer/naming-title-slash",
         "/disk-writer/needs-title-empty",
         "/disk-writer/needs-title-normal"
+      ]
+    },
+    "test-dock-move": {
+      "suites": [
+        "ui",
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/dock-move/click-cancellation",
+        "/dock-move/interrupted"
       ]
     },
     "test-dock-resnap": {

@@ -295,7 +295,8 @@ static void playlist_connect_events(SkinnedWindow * sw, GtkWidget * window,
 				       G_ACTION_GROUP(playlistwin_menu_actions));
 
 	widget_connect_close(window, playlistwin_delete, NULL);
-	widget_connect_click(window, playlistwin_press, playlistwin_release, NULL);
+	widget_connect_click_full(window, playlistwin_press, playlistwin_release,
+				  dock_move_cancel, NULL);
 	widget_connect_motion(window, playlistwin_motion, NULL);
 	widget_connect_scroll(window, playlistwin_scroll_event, NULL);
 	widget_connect_focus(window, playlistwin_focus_in, playlistwin_focus_out, NULL);
