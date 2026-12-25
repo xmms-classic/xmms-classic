@@ -97,11 +97,17 @@ _Avoid_: disable screensaver, prevent sleep, keep alive
 **CoverViewerXP plugin**:
 The in-process General plugin that displays local album art and local `.lrc`
 lyrics in a classic skinned window, enabled by default on fresh installs and
-enabled once on existing configs by a one-time migration. Disabling it via
-its close button or the General Plugins toggle is remembered on later runs;
-Escape or "Hide CoverViewerXP" hides it only for the current run. LRCLIB
-retrieval remains opt-in and off by default.
+enabled once on existing configs by a one-time migration. Its close button or
+Escape outside fullscreen disables it, as does the General Plugins toggle,
+and that choice is remembered on later runs. LRCLIB retrieval remains opt-in
+and off by default.
 _Avoid_: cover plugin, CoverViewer
+
+**CoverViewerXP context menu**:
+The right-click menu of CoverViewerXP, containing only cover management,
+lyrics editing, fullscreen, and settings. Playback transport and persistent
+display options do not belong in it.
+_Avoid_: transport menu, popup button list
 
 **Default window layout**:
 The first-run arrangement with the main player above the equalizer on the
@@ -123,13 +129,19 @@ _Avoid_: overlapping snap, visually flush
 The skinned furniture drawn around CoverViewerXP's content area from the
 active skin: pledit frame bands, the title band, the bottom control bar,
 the maximize/restore toggle, the close button, the resize grip, and the lyrics
-scroll thumb on the right border.
+scroll thumb on the right border. It is always active; CoverViewerXP has no
+unskinned mode.
 _Avoid_: cover window skin, cover frame decoration
 
 **Cover index strip**:
 The row of cover thumbnails along the bottom of CoverViewerXP that selects a
 cover image from the current cover set when more than one image is available.
-_Avoid_: thumbnail bar, index strip (unqualified)
+_Avoid_: thumbnail bar, index strip (unqualified), picture index
+
+**Hide when no cover is available**:
+The CoverViewerXP setting, off by default, that hides its window while the
+current track has no cover image and shows it again when one is found.
+_Avoid_: auto-hide, enable auto-hide, disable auto-hide
 
 **Cover resize step**:
 The fixed increment in unscaled skin units by which a skinned CoverViewerXP

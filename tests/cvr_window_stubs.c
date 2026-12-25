@@ -1,4 +1,5 @@
 #include <gtk/gtk.h>
+#include <string.h>
 
 #include "General/coverviewerxp/cvr_ui.h"
 #include "cvr_draw_work.h"
@@ -7,6 +8,9 @@
 #include "libxmms/xmmsctrl.h"
 
 GList *dock_window_list;
+
+static WidgetEventReturnCb key_cb_saved;
+static gpointer key_cb_data;
 
 static gchar *remote_file;
 static gint remote_len, remote_pos, remote_pos_ms;
@@ -112,8 +116,26 @@ void widget_connect_scroll(GtkWidget *widget, WidgetEventReturnCb cb, gpointer d
 void widget_connect_key(GtkWidget *widget, WidgetEventReturnCb cb, gpointer data)
 {
 	(void) widget;
-	(void) cb;
-	(void) data;
+	key_cb_saved = cb;
+	key_cb_data = data;
+}
+
+gboolean cvr_test_send_key(guint keyval)
+{
+	WidgetEvent event;
+
+	if (!key_cb_saved)
+		return FALSE;
+	memset(&event, 0, sizeof(event));
+	event.type = WIDGET_EVENT_KEY;
+	event.keyval = keyval;
+	return key_cb_saved(NULL, &event, key_cb_data);
+}
+
+void cvr_test_key_reset(void)
+{
+	key_cb_saved = NULL;
+	key_cb_data = NULL;
 }
 
 gboolean xmms_remote_is_playing(gint session)
