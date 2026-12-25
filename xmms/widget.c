@@ -179,20 +179,7 @@ static void widget_root_coords(GtkWidget * widget, gdouble x, gdouble y,
 static void widget_fill_event(WidgetEvent * event, GtkWidget * widget,
 			      GdkEvent * gev, WidgetEventType type)
 {
-	event->type = type;
-	event->n_press = 0;
-	event->button = 0;
-	event->x = 0;
-	event->y = 0;
-	event->x_root = 0;
-	event->y_root = 0;
-	event->time = 0;
-	event->state = 0;
-	event->keyval = 0;
-	event->direction = GDK_SCROLL_SMOOTH;
-	event->width = 0;
-	event->height = 0;
-
+	*event = (WidgetEvent) { .type = type, .direction = GDK_SCROLL_SMOOTH };
 	if (gev)
 	{
 		event->time = gdk_event_get_time(gev);
@@ -204,51 +191,26 @@ static void widget_fill_event(WidgetEvent * event, GtkWidget * widget,
 }
 
 
-static void widget_click_pressed(GtkGestureClick * gesture, gint n_press,
-				 gdouble x, gdouble y, gpointer data)
+static void widget_click(GtkGestureClick *gesture, gint n_press, gdouble x,
+			 gdouble y, WidgetClickAdapter *adapter, WidgetEventType type)
 {
-	WidgetClickAdapter *adapter = data;
-	GtkWidget *widget;
+	GtkEventController *controller = GTK_EVENT_CONTROLLER(gesture);
+	GtkWidget *widget = gtk_event_controller_get_widget(controller);
+	WidgetEventCb cb = type == WIDGET_EVENT_PRESS ? adapter->press : adapter->release;
 	WidgetEvent event;
 
-	if (!adapter->press)
-		return;
-
-	widget = gtk_event_controller_get_widget(GTK_EVENT_CONTROLLER(gesture));
-	widget_fill_event(&event, widget,
-			  gtk_event_controller_get_current_event(GTK_EVENT_CONTROLLER(gesture)),
-			  WIDGET_EVENT_PRESS);
-	event.x = x;
-	event.y = y;
+	if (!cb) return;
+	widget_fill_event(&event, widget, gtk_event_controller_get_current_event(controller), type);
+	event.x = x; event.y = y;
 	widget_root_coords(widget, x, y, &event.x_root, &event.y_root);
 	event.n_press = n_press;
 	event.button = gtk_gesture_single_get_current_button(GTK_GESTURE_SINGLE(gesture));
-
-	adapter->press(widget, &event, adapter->data);
+	cb(widget, &event, adapter->data);
 }
-
-static void widget_click_released(GtkGestureClick * gesture, gint n_press,
-				  gdouble x, gdouble y, gpointer data)
-{
-	WidgetClickAdapter *adapter = data;
-	GtkWidget *widget;
-	WidgetEvent event;
-
-	if (!adapter->release)
-		return;
-
-	widget = gtk_event_controller_get_widget(GTK_EVENT_CONTROLLER(gesture));
-	widget_fill_event(&event, widget,
-			  gtk_event_controller_get_current_event(GTK_EVENT_CONTROLLER(gesture)),
-			  WIDGET_EVENT_RELEASE);
-	event.x = x;
-	event.y = y;
-	widget_root_coords(widget, x, y, &event.x_root, &event.y_root);
-	event.n_press = n_press;
-	event.button = gtk_gesture_single_get_current_button(GTK_GESTURE_SINGLE(gesture));
-
-	adapter->release(widget, &event, adapter->data);
-}
+static void widget_click_pressed(GtkGestureClick *g, gint n, gdouble x, gdouble y, gpointer d)
+{ widget_click(g, n, x, y, d, WIDGET_EVENT_PRESS); }
+static void widget_click_released(GtkGestureClick *g, gint n, gdouble x, gdouble y, gpointer d)
+{ widget_click(g, n, x, y, d, WIDGET_EVENT_RELEASE); }
 
 void widget_connect_click(GtkWidget * widget, WidgetEventCb press,
 			  WidgetEventCb release, gpointer data)

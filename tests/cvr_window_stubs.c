@@ -3,18 +3,10 @@
 #include "General/coverviewerxp/cvr_ui.h"
 #include "cvr_draw_work.h"
 #include "xmms/widget.h"
-#include "xmms/skinnedwin.h"
 #include "xmms/dock.h"
 #include "libxmms/xmmsctrl.h"
 
 GList *dock_window_list;
-GtkWidget *mainwin;
-SkinnedWindow *main_sw;
-
-void skinnedwin_raise(SkinnedWindow *window)
-{
-	(void) window;
-}
 
 static gchar *remote_file;
 static gint remote_len, remote_pos, remote_pos_ms;
@@ -58,14 +50,14 @@ void dock_set_uposition(GtkWidget *widget, gint x, gint y)
 	(void) y;
 }
 
-GList *dock_add_window(GList *window_list, GtkWidget *window)
+void mainwin_register_panel(GtkWidget *window)
 {
-	return window_list;
+	dock_window_list = g_list_append(dock_window_list, window);
 }
 
-GList *dock_remove_window(GList *window_list, GtkWidget *window)
+void mainwin_unregister_panel(GtkWidget *window)
 {
-	return g_list_remove(window_list, window);
+	dock_window_list = g_list_remove(dock_window_list, window);
 }
 
 void dock_move_press(GList *window_list, GtkWidget *w, WidgetEvent *event, gboolean move_list)

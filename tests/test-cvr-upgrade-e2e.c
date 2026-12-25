@@ -19,6 +19,8 @@
 #include <glib.h>
 
 #include "test-cvr-upgrade-e2e.h"
+#include "../libxmms/ctrlproto.h"
+#include "../libxmms/xmmsctrl_internal.h"
 #include <glib/gstdio.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -228,22 +230,23 @@ static void run_candidate_two_case(void)
 	run_upgrade_placement_case(&layout, 2);
 }
 
-static gboolean cover_raises_player(Display *d, const WinRect *rect)
+static gboolean cover_raises_player(Display *d, Window player, WinSet *windows)
 {
 	Window root = DefaultRootWindow(d);
-	Window player = test_find_mapped_window(d, root, "XMMS");
-	Window cover = test_find_mapped_window(d, root, "CoverViewerXP");
+	Window cover = test_wait_for_window(d, "CoverViewerXP");
 	Window parent = None, other, top = None, focus;
+	const WinRect *rect = &windows->main_r;
 	int x, y, revert;
 	guint i;
 
-	for (i = 0; i < 100 && parent != player; i++)
-	{
-		g_usleep(10000);
-		XGetTransientForHint(d, cover, &parent);
-	}
-	if (parent != player)
+	if (!player || !cover || !wait_stable_set(d, FALSE, FALSE, TRUE, windows))
 		return FALSE;
+	if (!XGetTransientForHint(d, cover, &parent) || parent != player)
+	{
+		g_test_message("Cover transient parent %#lx, expected player %#lx",
+			       parent, player);
+		return FALSE;
+	}
 
 	other = XCreateSimpleWindow(d, root, rect->x, rect->y, rect->w, rect->h,
 				    0, 0, 0);
@@ -258,7 +261,32 @@ static gboolean cover_raises_player(Display *d, const WinRect *rect)
 	}
 	XGetInputFocus(d, &focus, &revert);
 	XDestroyWindow(d, other);
+	if (top != player || focus != cover)
+		g_test_message("Player raised: %d, cover focused: %d",
+			       top == player, focus == cover);
 	return top == player && focus == cover;
+}
+
+static Window recreate_player(Display *d, Window old)
+{
+	const gchar request[] = "xmms\0show_wm_decorations\0TRUE";
+	g_autofree gpointer reply = NULL;
+	guint32 length;
+	guint i;
+
+	if (!xmms_ctrl_client_request(0, CMD_CONFIG_SET, request, sizeof request,
+				      &reply, &length) ||
+	    length != sizeof(XmmsCtrlStatus) || !((XmmsCtrlStatus *) reply)->ok)
+		return None;
+	for (i = 0; i < WINDOW_WAIT_ATTEMPTS; i++)
+	{
+		Window player = test_find_mapped_window(d, DefaultRootWindow(d), "XMMS");
+
+		if (player && player != old)
+			return player;
+		g_usleep(WINDOW_WAIT_DELAY_US);
+	}
+	return None;
 }
 
 static void test_already_enabled_keeps_saved_geometry(void)
@@ -266,8 +294,9 @@ static void test_already_enabled_keeps_saved_geometry(void)
 	gchar *root = g_dir_make_tmp("xmms-cvr-up-already-XXXXXX", NULL);
 	gchar *user_dir = g_build_filename(root, "profile", NULL);
 	Display *display = open_test_display();
-	gboolean raised;
-	WinSet got;
+	Window player, replacement;
+	gboolean raised, regrouped;
+	WinSet got, recreated;
 	ConfigFile *file;
 	gint vw = 0, vh = 0, vx = 0, vy = 0;
 	gboolean marker = FALSE;
@@ -277,23 +306,28 @@ static void test_already_enabled_keeps_saved_geometry(void)
 		"[xmms]\n"
 		"doublesize=FALSE\nskin_autoscale=FALSE\nskin_enlarge=FALSE\n"
 		"skin_scale=0\nwindow_scale=1\nplayer_x=80\nplayer_y=70\n"
+		"show_wm_decorations=FALSE\n"
 		"playlist_visible=FALSE\nequalizer_visible=FALSE\n"
 		"enabled_gplugins=libcoverviewerxp.so\n"
 		"[coverviewerxp]\ncoverviewerxp_default_applied=FALSE\n"
 		"window_x=450\nwindow_y=260\nwindow_width=300\nwindow_height=280\n");
 	child = spawn_player(root, user_dir);
-	{
-		gboolean settled = wait_stable_set(display, FALSE, FALSE, TRUE, &got);
-
-		g_assert_true(settled);
-	}
+	player = test_wait_for_window(display, "XMMS");
+	raised = cover_raises_player(display, player, &got);
+	replacement = recreate_player(display, player);
+	regrouped = cover_raises_player(display, replacement, &recreated);
+	quit_cleanly(child);
+	g_assert_true(raised);
+	g_assert_cmpuint(replacement, !=, None);
+	g_assert_true(regrouped);
 	g_assert_cmpint(got.cvr_r.x, ==, 450);
 	g_assert_cmpint(got.cvr_r.y, ==, 260);
 	g_assert_cmpint(got.cvr_r.w, ==, 300);
 	g_assert_cmpint(got.cvr_r.h, ==, 280);
-	raised = cover_raises_player(display, &got.main_r);
-	quit_cleanly(child);
-	g_assert_true(raised);
+	g_assert_cmpint(recreated.cvr_r.x, ==, 450);
+	g_assert_cmpint(recreated.cvr_r.y, ==, 260);
+	g_assert_cmpint(recreated.cvr_r.w, ==, 300);
+	g_assert_cmpint(recreated.cvr_r.h, ==, 280);
 
 	file = open_config(user_dir);
 	g_assert_true(xmms_cfg_read_boolean(file, CVR_DEFAULT_SECTION,
@@ -382,6 +416,7 @@ static void test_hidden_main_places_and_sizes_cvr(void)
 	gchar *user_dir = g_build_filename(root, "profile", NULL);
 	Display *display = open_test_display();
 	XWindowAttributes root_attrs;
+	Window cover, parent = None;
 	WinSet got;
 	ConfigFile *file;
 	gboolean flag = TRUE;
@@ -407,6 +442,8 @@ static void test_hidden_main_places_and_sizes_cvr(void)
 					  &got));
 
 	g_assert_false(got.main_r.visible);
+	cover = test_wait_for_window(display, "CoverViewerXP");
+	g_assert_false(XGetTransientForHint(display, cover, &parent));
 	g_assert_cmpint(got.cvr_r.w, ==, 275);
 	g_assert_cmpint(got.cvr_r.h, ==, 232);
 	g_assert_cmpint(got.cvr_r.x, >=, 0);

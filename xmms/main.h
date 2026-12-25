@@ -111,6 +111,8 @@ void mainwin_set_balance_diff(gint diff);
 gboolean mainwin_keypress(GtkWidget * w, WidgetEvent * event, gpointer data);
 
 void mainwin_show(gboolean);
+void mainwin_register_panel(GtkWidget *panel);
+void mainwin_unregister_panel(GtkWidget *panel);
 void mainwin_menu_set_checked(const gchar * item, gboolean checked);
 void mainwin_shuffle_pushed(gboolean toggled);
 void mainwin_repeat_pushed(gboolean toggled);

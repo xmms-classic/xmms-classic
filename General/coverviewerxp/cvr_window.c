@@ -329,33 +329,6 @@ static gboolean close_cb(GtkWindow *window, gpointer data)
 	return TRUE;
 }
 
-/* The player maps after plugin startup and preferences can replace its window. */
-static gboolean sync_player_parent(GtkWindow *window)
-{
-	if (!mainwin || !gtk_widget_get_mapped(mainwin))
-		return FALSE;
-	if (gtk_window_get_transient_for(window) != GTK_WINDOW(mainwin))
-		gtk_window_set_transient_for(window, GTK_WINDOW(mainwin));
-	return TRUE;
-}
-
-static void cover_active(GtkWindow *window, GParamSpec *spec, gpointer data)
-{
-	(void) spec;
-	(void) data;
-	if (gtk_window_is_active(window) && sync_player_parent(window))
-		skinnedwin_raise(main_sw);
-}
-
-static gboolean window_tick(gpointer data)
-{
-	CvrState *st = data;
-
-	if (!st->closing)
-		sync_player_parent(GTK_WINDOW(st->window));
-	return cvr_window_tick(st);
-}
-
 void cvr_window_create(CvrState *st)
 {
 	GtkEventController *motion_controller;
@@ -366,7 +339,6 @@ void cvr_window_create(CvrState *st)
 		return;
 	}
 	st->window = gtk_window_new();
-	g_signal_connect(st->window, "notify::is-active", G_CALLBACK(cover_active), NULL);
 	st->area = gtk_drawing_area_new();
 	gtk_window_set_title(GTK_WINDOW(st->window), "CoverViewerXP");
 	gtk_window_set_decorated(GTK_WINDOW(st->window), FALSE);
@@ -377,7 +349,7 @@ void cvr_window_create(CvrState *st)
 	gtk_drawing_area_set_draw_func(GTK_DRAWING_AREA(st->area), draw_cb,
 				       st, NULL);
 	gtk_window_set_child(GTK_WINDOW(st->window), st->area);
-	dock_window_list = dock_add_window(dock_window_list, st->window);
+	mainwin_register_panel(st->window);
 	if (st->cfg.window_x >= 0 && st->cfg.window_y >= 0)
 		dock_set_uposition(st->window, st->cfg.window_x, st->cfg.window_y);
 	g_signal_connect(st->window, "close-request", G_CALLBACK(close_cb), st);
@@ -396,7 +368,7 @@ void cvr_window_create(CvrState *st)
 		gtk_window_fullscreen(GTK_WINDOW(st->window));
 	gtk_window_present(GTK_WINDOW(st->window));
 	st->last_skin_id = skin ? skin_get_id() : 0;
-	st->tick_tag = g_timeout_add(250, window_tick, st);
+	st->tick_tag = g_timeout_add(250, cvr_window_tick, st);
 }
 
 void cvr_window_destroy(CvrState *st)
@@ -424,7 +396,7 @@ void cvr_window_destroy(CvrState *st)
 						     G_CALLBACK(area_resize_cb), st);
 	if (st->window)
 	{
-		dock_window_list = dock_remove_window(dock_window_list, st->window);
+		mainwin_unregister_panel(st->window);
 		gtk_window_destroy(GTK_WINDOW(st->window));
 		st->window = NULL;
 		st->area = NULL;
