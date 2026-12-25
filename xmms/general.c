@@ -8,12 +8,12 @@ struct GeneralPluginData *gp_data;
 
 GList *get_general_list(void)
 {
-	return gp_data->general_list;
+	return gp_data ? gp_data->general_list : NULL;
 }
 
 GList *get_general_enabled_list(void)
 {
-	return gp_data->enabled_list;
+	return gp_data ? gp_data->enabled_list : NULL;
 }
 
 void general_about(int i)

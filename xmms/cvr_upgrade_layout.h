@@ -20,5 +20,6 @@
 #define XMMS_CVR_UPGRADE_LAYOUT_H
 
 void cvr_upgrade_schedule_placement(void);
+void cvr_upgrade_cancel_placement(void);
 
 #endif

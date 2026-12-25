@@ -316,10 +316,9 @@ CvrUpgradePlacement cvr_upgrade_choose_placement(
 }
 
 CvrUpgradeRect cvr_upgrade_monitor_workarea(const CvrUpgradeRect *monitors,
+					    const CvrUpgradeRect *workareas,
 					    gint n_monitors,
-					    const CvrUpgradeRect *main_rect,
-					    const CvrUpgradeRect *net_workarea,
-					    gboolean has_net_workarea)
+					    const CvrUpgradeRect *main_rect)
 {
 	CvrUpgradeRect wa = { 0, 0, 0, 0 };
 	gint best = -1, i;
@@ -339,23 +338,8 @@ CvrUpgradeRect cvr_upgrade_monitor_workarea(const CvrUpgradeRect *monitors,
 		}
 	}
 	wa = monitors[best];
-
-	if (has_net_workarea && net_workarea)
-	{
-		CvrUpgradeRect inter;
-		gint64 x1 = MAX((gint64) wa.x, (gint64) net_workarea->x);
-		gint64 y1 = MAX((gint64) wa.y, (gint64) net_workarea->y);
-		gint64 x2 = MIN((gint64) wa.x + wa.width,
-				(gint64) net_workarea->x + net_workarea->width);
-		gint64 y2 = MIN((gint64) wa.y + wa.height,
-				(gint64) net_workarea->y + net_workarea->height);
-
-		inter = (CvrUpgradeRect) { (gint) x1, (gint) y1,
-					   (gint) MAX((gint64) 0, x2 - x1),
-					   (gint) MAX((gint64) 0, y2 - y1) };
-		if (inter.width > 0 && inter.height > 0)
-			wa = inter;
-	}
+	if (workareas && workareas[best].width > 0 && workareas[best].height > 0)
+		wa = workareas[best];
 	return wa;
 }
 

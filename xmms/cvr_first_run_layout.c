@@ -19,11 +19,9 @@
 #include "main_internal.h"
 #include "cvr_default.h"
 #include "cvr_first_run_layout.h"
+#include "cvr_layout_common.h"
 #include "dock.h"
-#include "general.h"
-#include "plugin.h"
 #include "util_scale.h"
-#include <gmodule.h>
 #include <math.h>
 #include <string.h>
 
@@ -40,36 +38,9 @@ typedef struct
 	gboolean applied_once;
 } FreshLayoutJob;
 
-typedef void (*CvrApplyGeomFn) (gint, gint, gint, gint);
-typedef GtkWidget *(*CvrGetWindowFn) (void);
-
 static FreshLayoutJob layout_job;
-
-static GeneralPlugin *find_cvr_general_plugin(void)
-{
-	GList *node;
-
-	for (node = get_general_list(); node; node = node->next)
-	{
-		GeneralPlugin *gp = node->data;
-
-		if (gp && gp->handle && gp->filename &&
-		    strcmp(g_basename(gp->filename),
-			   CVR_DEFAULT_PLUGIN_BASENAME) == 0)
-			return gp;
-	}
-	return NULL;
-}
-
-static gboolean lookup_cvr_symbol(const gchar *name, gpointer *symbol_out)
-{
-	GeneralPlugin *gp = find_cvr_general_plugin();
-
-	*symbol_out = NULL;
-	if (!gp || !gp->handle || !g_module_supported())
-		return FALSE;
-	return g_module_symbol(gp->handle, name, symbol_out);
-}
+static CvrLayoutPlugin layout_cvr;
+static guint layout_source_id;
 
 static GdkRectangle primary_workarea(void)
 {
@@ -120,39 +91,17 @@ static gboolean window_rect(GtkWidget *window, GdkRectangle *rect)
 
 static GtkWidget *cvr_window_widget(void)
 {
-	union
-	{
-		gpointer symbol;
-		CvrGetWindowFn fn;
-	} cast = { 0 };
-	GList *node;
-
-	if (lookup_cvr_symbol("cvr_plugin_get_window", &cast.symbol) &&
-	    cast.fn)
-		return cast.fn();
-	for (node = dock_window_list; node; node = node->next)
-	{
-		GtkWidget *w = node->data;
-
-		if (GTK_IS_WINDOW(w) && g_strcmp0(gtk_window_get_title(
-			GTK_WINDOW(w)), "CoverViewerXP") == 0)
-			return w;
-	}
-	return NULL;
+	if (!cvr_layout_plugin_active(layout_cvr.plugin))
+		return NULL;
+	return layout_cvr.get_window();
 }
 
 static gboolean place_cvr(gint x, gint y, gint skin_w, gint skin_h)
 {
-	union
-	{
-		gpointer symbol;
-		CvrApplyGeomFn fn;
-	} cast = { 0 };
-
-	if (!lookup_cvr_symbol("cvr_plugin_apply_window_geometry",
-			       &cast.symbol) || !cast.fn)
+	if (!cvr_layout_plugin_active(layout_cvr.plugin) ||
+	    !layout_cvr.apply_geometry)
 		return FALSE;
-	cast.fn(x, y, skin_w, skin_h);
+	layout_cvr.apply_geometry(x, y, skin_w, skin_h);
 	if (gdk_display_get_default())
 		gdk_display_sync(gdk_display_get_default());
 	return TRUE;
@@ -241,6 +190,12 @@ static void finish_layout(void)
 	save_config();
 }
 
+static gboolean layout_stop(void)
+{
+	layout_source_id = 0;
+	return G_SOURCE_REMOVE;
+}
+
 static gboolean layout_tick(gpointer data)
 {
 	FreshLayoutJob *job = data;
@@ -248,13 +203,15 @@ static gboolean layout_tick(gpointer data)
 	CvrDefaultSeams seams;
 	gint scale = MAX(cfg.doublesize + 1, 1);
 
+	if (xmms_quitting)
+		return layout_stop();
 	job->ticks++;
 	job->since_apply++;
 	if (!measure_four(&main_r, &eq_r, &pl_r, &cvr_r))
 	{
 		if (job->ticks < LAYOUT_MAX_TICKS)
 			return G_SOURCE_CONTINUE;
-		return G_SOURCE_REMOVE;
+		return layout_stop();
 	}
 
 	cvr_default_align_measured(&main_r, &eq_r, &pl_r, scale, &seams);
@@ -272,7 +229,7 @@ static gboolean layout_tick(gpointer data)
 		if (job->ticks >= LAYOUT_MAX_TICKS)
 		{
 			save_config();
-			return G_SOURCE_REMOVE;
+			return layout_stop();
 		}
 		return G_SOURCE_CONTINUE;
 	}
@@ -281,15 +238,21 @@ static gboolean layout_tick(gpointer data)
 	if (job->stable_reads >= LAYOUT_STABLE_NEEDED)
 	{
 		finish_layout();
-		return G_SOURCE_REMOVE;
+		return layout_stop();
 	}
 	return G_SOURCE_CONTINUE;
 }
 
 void cvr_first_run_layout_schedule_startup(void)
 {
-	if (!xmms_first_run)
+	cvr_first_run_layout_cancel_startup();
+	if (!xmms_first_run || !cvr_layout_resolve_plugin(&layout_cvr))
 		return;
 	memset(&layout_job, 0, sizeof(layout_job));
-	g_timeout_add(LAYOUT_POLL_MS, layout_tick, &layout_job);
+	layout_source_id = g_timeout_add(LAYOUT_POLL_MS, layout_tick, &layout_job);
+}
+
+void cvr_first_run_layout_cancel_startup(void)
+{
+	g_clear_handle_id(&layout_source_id, g_source_remove);
 }

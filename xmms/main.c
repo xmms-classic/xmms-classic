@@ -35,6 +35,7 @@ GMenu *mainwin_options_menu, *mainwin_vis_menu;
 GMenu *mainwin_general_menu;
 cairo_surface_t *mainwin_bg = NULL;
 gboolean xmms_first_run = FALSE;
+gboolean xmms_quitting = FALSE;
 gboolean playlist_font_scale_from_config = FALSE;
 
 gboolean mainwin_focus = FALSE;
