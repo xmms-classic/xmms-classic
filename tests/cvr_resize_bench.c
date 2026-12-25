@@ -62,7 +62,6 @@ void cvr_bench_run_resize_sequence(gint steps, gint cover_px, gdouble *elapsed_m
 		gdouble dy = BENCH_DELTA_Y * i / (steps - 1);
 
 		cvr_resize_motion(st, BENCH_START_X + dx, BENCH_START_Y + dy);
-		cvr_resize_flush_pending(st);
 		last_w = st->cfg.window_width;
 		last_h = st->cfg.window_height;
 		cvr_draw_paint_interior(st, cr, last_w, last_h, 1.0);
