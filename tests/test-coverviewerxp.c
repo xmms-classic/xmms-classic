@@ -366,8 +366,7 @@ static void test_config_and_covers(void)
 	}
 
 	cvr_config_init_defaults(&cfg);
-	/* Slideshow is opt-in; cover advance is manual by default. */
-	g_assert_false(cfg.slideshow);
+	g_assert_false(cfg.slideshow); /* slideshow is opt-in */
 	cfg.slideshow = TRUE;
 	cfg.slideshow_interval_ms = 4000;
 	g_free(cfg.cover_keywords);
@@ -393,8 +392,7 @@ static void test_config_and_covers(void)
 	cvr_config_clear(&cfg);
 	cvr_config_load(&cfg);
 	g_assert_cmpint(cfg.slideshow_interval_ms, ==, 4000);
-	g_assert_true(cfg.slideshow);
-	g_assert_cmpstr(cfg.cover_keywords, ==, "front");
+	g_assert_true(cfg.slideshow);	g_assert_cmpstr(cfg.cover_keywords, ==, "front");
 	{
 		gboolean prefix = g_str_has_prefix(cfg.cover_directory, user);
 		gboolean suffix = g_str_has_suffix(cfg.cover_directory, "Covers");
