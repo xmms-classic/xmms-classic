@@ -660,6 +660,16 @@
         "/coverviewerxp-settings/labels-and-close-only"
       ]
     },
+    "test-cvr-menu-popover": {
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/coverviewerxp-menu/popover-items-fit",
+        "/coverviewerxp-menu/live-buttons-activate"
+      ]
+    },
     "test-coverviewerxp-resize": {
       "suites": [
         "integration",

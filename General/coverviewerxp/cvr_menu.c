@@ -19,10 +19,34 @@
  */
 #include "cvr_ui.h"
 
+static gboolean unparent_popover_cb(gpointer data)
+{
+	GtkWidget *popover = data;
+
+	if (gtk_widget_get_parent(popover))
+		gtk_widget_unparent(popover);
+	return G_SOURCE_REMOVE;
+}
+
 static void popover_closed(GtkPopover *popover, gpointer data)
 {
 	(void) data;
-	gtk_widget_unparent(GTK_WIDGET(popover));
+	/* GtkModelButton pops the menu down before activating its action, and
+	 * closed runs inside popdown; unparenting now would cut action lookup. */
+	g_idle_add_full(G_PRIORITY_DEFAULT_IDLE, unparent_popover_cb,
+			g_object_ref(popover), g_object_unref);
+}
+
+static gboolean represent_popover_cb(gpointer data)
+{
+	GtkWidget *popover = data;
+
+	if (gtk_widget_get_parent(popover) && gtk_widget_get_visible(popover))
+	{
+		gtk_widget_queue_resize(popover);
+		gtk_popover_present(GTK_POPOVER(popover));
+	}
+	return G_SOURCE_REMOVE;
 }
 
 void cvr_menu_popup(CvrState *st, gdouble x, gdouble y)
@@ -52,4 +76,7 @@ void cvr_menu_popup(CvrState *st, gdouble x, gdouble y)
 	gtk_widget_set_parent(popover, st->area);
 	g_signal_connect(popover, "closed", G_CALLBACK(popover_closed), NULL);
 	gtk_popover_popup(GTK_POPOVER(popover));
+	/* First placement measures before row layout settles and clips row four. */
+	g_idle_add_full(G_PRIORITY_DEFAULT_IDLE, represent_popover_cb,
+			g_object_ref(popover), g_object_unref);
 }
