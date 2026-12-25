@@ -85,5 +85,6 @@ CvrUpgradeRect cvr_upgrade_monitor_workarea(const CvrUpgradeRect *monitors,
 					    const CvrUpgradeRect *net_workarea,
 					    gboolean has_net_workarea);
 gboolean cvr_upgrade_rescale_position(gint *x, gint *y, gdouble ratio);
+gboolean cvr_upgrade_rescale_config_position(gdouble ratio);
 
 #endif

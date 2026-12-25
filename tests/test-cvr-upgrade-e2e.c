@@ -17,34 +17,12 @@
  */
 
 #include <glib.h>
+
+#include "test-cvr-upgrade-e2e.h"
 #include <glib/gstdio.h>
 #include <sys/wait.h>
 #include <unistd.h>
 #include <string.h>
-
-#include "test-spawn-common.h"
-#include "../libxmms/configfile.h"
-#include "../libxmms/xmmsctrl.h"
-#include "../xmms/cvr_default.h"
-
-#ifndef XMMS_BINARY
-#define XMMS_BINARY "../xmms/xmms-classic"
-#endif
-
-typedef struct
-{
-	gint x, y, w, h;
-	gboolean visible;
-} WinRect;
-
-typedef struct
-{
-	WinRect main_r;
-	WinRect eq_r;
-	WinRect pl_r;
-	WinRect cvr_r;
-	gboolean cvr_present;
-} WinSet;
 
 typedef struct
 {
@@ -54,140 +32,6 @@ typedef struct
 	gint plx, ply, plw, plh;
 	gboolean pl_vis;
 } GroupLayout;
-
-static Display *open_test_display(void)
-{
-	Display *display = XOpenDisplay(g_getenv("DISPLAY"));
-
-	g_assert_nonnull(display);
-	XSetErrorHandler(test_record_x_error);
-	test_reset_x_error();
-	return display;
-}
-
-static gboolean rects_equal(const WinRect *a, const WinRect *b)
-{
-	if (a->visible != b->visible)
-		return FALSE;
-	if (!a->visible)
-		return TRUE;
-	return a->x == b->x && a->y == b->y && a->w == b->w && a->h == b->h;
-}
-
-static gboolean sets_equal(const WinSet *a, const WinSet *b)
-{
-	return rects_equal(&a->main_r, &b->main_r) &&
-	       rects_equal(&a->eq_r, &b->eq_r) &&
-	       rects_equal(&a->pl_r, &b->pl_r) &&
-	       rects_equal(&a->cvr_r, &b->cvr_r) &&
-	       a->cvr_present == b->cvr_present;
-}
-
-static WinRect measure_window(Display *d, Window w)
-{
-	WinRect r = { 0, 0, 0, 0, FALSE };
-	XWindowAttributes attrs;
-	Window child;
-	int rx = 0, ry = 0;
-
-	if (w == None)
-		return r;
-	if (XGetWindowAttributes(d, w, &attrs))
-	{
-		r.w = attrs.width;
-		r.h = attrs.height;
-		r.visible = attrs.map_state == IsViewable;
-	}
-	if (XTranslateCoordinates(d, w, DefaultRootWindow(d), 0, 0,
-				  &rx, &ry, &child))
-	{
-		r.x = rx;
-		r.y = ry;
-	}
-	return r;
-}
-
-static void sample_windows(Display *d, WinSet *out)
-{
-	Window m, eq, pl, cvr;
-
-	memset(out, 0, sizeof (*out));
-	m = test_find_mapped_window(d, DefaultRootWindow(d), "XMMS");
-	eq = test_find_mapped_window(d, DefaultRootWindow(d), "XMMS Equalizer");
-	pl = test_find_mapped_window(d, DefaultRootWindow(d), "XMMS Playlist");
-	cvr = test_find_mapped_window(d, DefaultRootWindow(d), "CoverViewerXP");
-	out->main_r = measure_window(d, m);
-	out->eq_r = measure_window(d, eq);
-	out->pl_r = measure_window(d, pl);
-	out->cvr_r = measure_window(d, cvr);
-	out->cvr_present = cvr != None;
-}
-
-static gboolean wait_stable_set(Display *d, gboolean want_eq, gboolean want_pl,
-				gboolean want_cvr, WinSet *out)
-{
-	WinSet prev, cur;
-	guint attempt, stable = 0;
-
-	memset(&prev, 0, sizeof (prev));
-	for (attempt = 0; attempt < 500; attempt++)
-	{
-		sample_windows(d, &cur);
-		if (cur.main_r.visible &&
-		    (cur.eq_r.visible == want_eq) &&
-		    (cur.pl_r.visible == want_pl) &&
-		    (cur.cvr_present == want_cvr))
-		{
-			if (sets_equal(&cur, &prev))
-				stable++;
-			else
-				stable = 0;
-			if (stable >= 10)
-			{
-				*out = cur;
-				return TRUE;
-			}
-		}
-		else
-		{
-			stable = 0;
-		}
-		prev = cur;
-		g_usleep(20000);
-	}
-	return FALSE;
-}
-
-static void write_user_config(const gchar *user_dir, const gchar *contents)
-{
-	gchar *path = g_build_filename(user_dir, "config", NULL);
-
-	g_assert_cmpint(g_mkdir_with_parents(user_dir, 0700), ==, 0);
-	{
-		gboolean written = g_file_set_contents(path, contents, -1, NULL);
-
-		g_assert_true(written);
-	}
-	g_free(path);
-}
-
-static ConfigFile *open_config(const gchar *user_dir)
-{
-	gchar *path = g_build_filename(user_dir, "config", NULL);
-	ConfigFile *file = xmms_cfg_open_file(path);
-
-	g_assert_nonnull(file);
-	g_free(path);
-	return file;
-}
-
-static void save_config_file(ConfigFile *file, const gchar *user_dir)
-{
-	gchar *path = g_build_filename(user_dir, "config", NULL);
-
-	g_assert_true(xmms_cfg_write_file(file, path));
-	g_free(path);
-}
 
 static gchar *group_xmms_block(const GroupLayout *l)
 {
@@ -209,58 +53,6 @@ static gchar *group_xmms_block(const GroupLayout *l)
 		l->eq_vis ? "TRUE" : "FALSE",
 		l->plx, l->ply, l->plw, l->plh,
 		l->pl_vis ? "TRUE" : "FALSE");
-}
-
-static GPid spawn_player(const gchar *root, const gchar *user_dir)
-{
-	const gchar *arguments[] = { (const gchar *) XMMS_BINARY, NULL };
-	gchar *home = g_build_filename(root, "home", NULL);
-	gchar **environment;
-	GPid child = 0;
-
-	g_assert_cmpint(g_mkdir_with_parents(home, 0700), ==, 0);
-	environment = g_get_environ();
-	environment = g_environ_setenv(environment, "HOME", home, TRUE);
-	environment = g_environ_setenv(environment, "XMMS_USER_DIR", user_dir, TRUE);
-	environment = g_environ_setenv(environment, "GDK_BACKEND", "x11", TRUE);
-	environment = g_environ_setenv(environment, "GSK_RENDERER", "cairo", TRUE);
-	environment = g_environ_unsetenv(environment, "WAYLAND_DISPLAY");
-	environment = g_environ_unsetenv(environment, "XMMS_SOCKET_ABSTRACT");
-
-	test_spawn_with_env(arguments, environment, NULL, NULL, &child);
-	g_strfreev(environment);
-	g_free(home);
-	return child;
-}
-
-static void quit_cleanly(GPid child)
-{
-	gint status = 0;
-	gboolean exited = FALSE;
-	guint i;
-
-	g_assert_true(xmms_remote_is_running(0));
-	xmms_remote_quit(0);
-	for (i = 0; i < 500; i++)
-	{
-		if (waitpid(child, &status, WNOHANG) == child)
-		{
-			exited = TRUE;
-			break;
-		}
-		g_usleep(20000);
-	}
-	if (!exited)
-		test_terminate_child_attempts(child, 100, 20000);
-	g_spawn_close_pid(child);
-	g_assert_true(exited);
-	{
-		gboolean normal_exit = WIFEXITED(status);
-		gint code = normal_exit ? WEXITSTATUS(status) : -1;
-
-		g_assert_true(normal_exit);
-		g_assert_cmpint(code, ==, 0);
-	}
 }
 
 static WinSet launch_baseline(const gchar *root, const GroupLayout *layout)
@@ -316,38 +108,6 @@ static void assert_no_overlap_with_group(const WinSet *s, gboolean eq_vis,
 		g_assert_false(overlap);
 	}
 }
-
-static CvrUpgradeRect to_upgrade_rect(const WinRect *r)
-{
-	CvrUpgradeRect out = { r->x, r->y, r->w, r->h };
-	return out;
-}
-
-static void check_cvr_saved_geometry(const gchar *user_dir, gint x, gint y,
-				     gint w, gint h)
-{
-	ConfigFile *file = open_config(user_dir);
-	gint vx = -999, vy = -999, vw = -1, vh = -1;
-	gboolean marker = FALSE;
-	gchar *list = NULL;
-
-	g_assert_true(xmms_cfg_read_boolean(file, CVR_DEFAULT_SECTION,
-					    CVR_DEFAULT_MARKER_KEY, &marker));
-	g_assert_true(marker);
-	xmms_cfg_read_string(file, "xmms", "enabled_gplugins", &list);
-	g_assert_true(cvr_default_plugin_listed(list));
-	g_free(list);
-	g_assert_true(xmms_cfg_read_int(file, CVR_DEFAULT_SECTION, "window_x", &vx));
-	g_assert_true(xmms_cfg_read_int(file, CVR_DEFAULT_SECTION, "window_y", &vy));
-	g_assert_true(xmms_cfg_read_int(file, CVR_DEFAULT_SECTION, "window_width", &vw));
-	g_assert_true(xmms_cfg_read_int(file, CVR_DEFAULT_SECTION, "window_height", &vh));
-	xmms_cfg_free(file);
-	g_assert_cmpint(vx, ==, x);
-	g_assert_cmpint(vy, ==, y);
-	g_assert_cmpint(vw, ==, w);
-	g_assert_cmpint(vh, ==, h);
-}
-
 static void run_upgrade_placement_case(const GroupLayout *layout,
 				       gint expected_candidate)
 {
@@ -579,129 +339,6 @@ static void test_fullscreen_skips_placement_override(void)
 	g_free(user_dir);
 }
 
-static void test_scale_change_rescales_cvr_position_not_skin_size(void)
-{
-	gchar *root = g_dir_make_tmp("xmms-cvr-up-scale-XXXXXX", NULL);
-	gchar *user_dir = g_build_filename(root, "profile", NULL);
-	Display *display = open_test_display();
-	WinSet got;
-	ConfigFile *file;
-	gint vw = 0, vh = 0;
-	GPid child;
-
-	write_user_config(user_dir,
-		"[xmms]\n"
-		"window_scale=1\ndoublesize=FALSE\nskin_autoscale=FALSE\n"
-		"skin_enlarge=FALSE\nskin_scale=2.0\n"
-		"player_visible=TRUE\nplayer_x=100\nplayer_y=120\n"
-		"playlist_visible=FALSE\nequalizer_visible=FALSE\n"
-		"enabled_gplugins=libcoverviewerxp.so\n"
-		"[coverviewerxp]\ncoverviewerxp_default_applied=TRUE\n"
-		"window_x=300\nwindow_y=240\nwindow_width=300\nwindow_height=290\n");
-	child = spawn_player(root, user_dir);
-	{
-		gboolean settled = wait_stable_set(display, FALSE, FALSE, TRUE, &got);
-
-		g_assert_true(settled);
-	}
-
-	g_assert_cmpint(got.cvr_r.x, ==, 600);
-	g_assert_cmpint(got.cvr_r.y, ==, 480);
-	g_assert_cmpint(got.main_r.x, ==, 200);
-	g_assert_cmpint(got.main_r.y, ==, 240);
-	g_assert_cmpint(got.cvr_r.x - got.main_r.x, ==, 2 * (300 - 100));
-	g_assert_cmpint(got.cvr_r.y - got.main_r.y, ==, 2 * (240 - 120));
-	g_assert_cmpint(got.cvr_r.w, ==, 600);
-	g_assert_cmpint(got.cvr_r.h, ==, 580);
-
-	quit_cleanly(child);
-	file = open_config(user_dir);
-	g_assert_true(xmms_cfg_read_int(file, CVR_DEFAULT_SECTION, "window_width", &vw));
-	g_assert_true(xmms_cfg_read_int(file, CVR_DEFAULT_SECTION, "window_height", &vh));
-	xmms_cfg_free(file);
-	g_assert_cmpint(vw, ==, 300);
-	g_assert_cmpint(vh, ==, 290);
-
-	g_assert_cmpint(test_unexpected_x_error, ==, 0);
-	XCloseDisplay(display);
-	test_remove_tree(root);
-	g_free(root);
-	g_free(user_dir);
-}
-
-static void test_upgrade_supersedes_rescaled_stale_coords_with_workarea(void)
-{
-	gchar *root = g_dir_make_tmp("xmms-cvr-up-supersede-XXXXXX", NULL);
-	gchar *user_dir = g_build_filename(root, "profile", NULL);
-	Display *display = open_test_display();
-	Window root_win = DefaultRootWindow(display);
-	unsigned long desktop_val = 0;
-	unsigned long workarea_vals[4] = { 0, 60, 1280, 900 };
-	CvrUpgradeGeometryInput in;
-	CvrUpgradePlacement want;
-	WinSet got;
-	GPid child;
-
-	XChangeProperty(display, root_win,
-			XInternAtom(display, "_NET_CURRENT_DESKTOP", False),
-			XA_CARDINAL, 32, PropModeReplace,
-			(const unsigned char *) &desktop_val, 1);
-	XChangeProperty(display, root_win,
-			XInternAtom(display, "_NET_WORKAREA", False),
-			XA_CARDINAL, 32, PropModeReplace,
-			(const unsigned char *) workarea_vals, 4);
-	XSync(display, False);
-
-	write_user_config(user_dir,
-		"[xmms]\n"
-		"window_scale=1\ndoublesize=FALSE\nskin_autoscale=FALSE\n"
-		"skin_enlarge=FALSE\nskin_scale=2.0\n"
-		"player_visible=TRUE\nplayer_x=60\nplayer_y=120\n"
-		"playlist_visible=FALSE\nequalizer_visible=FALSE\n"
-		"[coverviewerxp]\n"
-		"window_x=900\nwindow_y=700\nwindow_width=360\nwindow_height=360\n");
-	child = spawn_player(root, user_dir);
-	{
-		gboolean settled = wait_stable_set(display, FALSE, FALSE, TRUE, &got);
-
-		g_assert_true(settled);
-	}
-
-	g_assert_cmpint(got.cvr_r.w, ==, 275 * 2);
-	g_assert_cmpint(got.cvr_r.h, ==, 232 * 2);
-
-	memset(&in, 0, sizeof (in));
-	in.workarea = (CvrUpgradeRect) { 0, 60, 1280, 900 };
-	in.main_rect = to_upgrade_rect(&got.main_r);
-	in.equalizer_rect = to_upgrade_rect(&got.eq_r);
-	in.playlist_rect = to_upgrade_rect(&got.pl_r);
-	in.main_visible = TRUE;
-	in.equalizer_visible = FALSE;
-	in.playlist_visible = FALSE;
-	in.cvr_width = got.cvr_r.w;
-	in.cvr_height = got.cvr_r.h;
-	want = cvr_upgrade_choose_placement(&in);
-	g_assert_true(want.place);
-	g_assert_cmpint(want.candidate, ==, 1);
-	g_assert_cmpint(got.cvr_r.x, ==, want.rect.x);
-	g_assert_cmpint(got.cvr_r.y, ==, want.rect.y);
-	g_assert_true(want.rect.y >= 60);
-
-	quit_cleanly(child);
-	check_cvr_saved_geometry(user_dir, got.cvr_r.x, got.cvr_r.y, 275, 232);
-
-	XDeleteProperty(display, root_win,
-			XInternAtom(display, "_NET_CURRENT_DESKTOP", False));
-	XDeleteProperty(display, root_win,
-			XInternAtom(display, "_NET_WORKAREA", False));
-	XSync(display, False);
-	g_assert_cmpint(test_unexpected_x_error, ==, 0);
-	XCloseDisplay(display);
-	test_remove_tree(root);
-	g_free(root);
-	g_free(user_dir);
-}
-
 int main(int argc, char **argv)
 {
 	int status;
@@ -718,10 +355,7 @@ int main(int argc, char **argv)
 			test_already_enabled_keeps_saved_geometry);
 	g_test_add_func("/cvr-upgrade-e2e/fullscreen-skips-placement",
 			test_fullscreen_skips_placement_override);
-	g_test_add_func("/cvr-upgrade-e2e/scale-change-rescales-position",
-			test_scale_change_rescales_cvr_position_not_skin_size);
-	g_test_add_func("/cvr-upgrade-e2e/placement-supersedes-rescaled-coords",
-			test_upgrade_supersedes_rescaled_stale_coords_with_workarea);
+	cvr_test_add_scale_cases();
 	status = g_test_run();
 	return status;
 }

@@ -1218,6 +1218,8 @@ exe = executable(
   'test-cvr-upgrade-e2e',
   files(
     'test-cvr-upgrade-e2e.c',
+    'test-cvr-upgrade-e2e-common.c',
+    'test-cvr-upgrade-e2e-scale.c',
     'test-spawn-common.c',
     '../libxmms/configfile.c',
     '../libxmms/ctrlproto.c',

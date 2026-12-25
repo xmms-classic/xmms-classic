@@ -17,6 +17,8 @@
  */
 
 #include "cvr_default.h"
+#include "libxmms/configfile.h"
+#include "libxmms/xmms_paths.h"
 #include <math.h>
 #include <string.h>
 
@@ -287,4 +289,31 @@ gboolean cvr_upgrade_rescale_position(gint *x, gint *y, gdouble ratio)
 	*x = nx;
 	*y = ny;
 	return TRUE;
+}
+
+gboolean cvr_upgrade_rescale_config_position(gdouble ratio)
+{
+	ConfigFile *cfgfile;
+	gchar *filename;
+	gint x = -1, y = -1;
+	gboolean changed = FALSE;
+
+	filename = xmms_user_path("config");
+	cfgfile = xmms_cfg_open_file(filename);
+	if (cfgfile)
+	{
+		if (xmms_cfg_read_int(cfgfile, CVR_DEFAULT_SECTION, "window_x", &x))
+		{
+			xmms_cfg_read_int(cfgfile, CVR_DEFAULT_SECTION, "window_y", &y);
+			if (cvr_upgrade_rescale_position(&x, &y, ratio))
+			{
+				xmms_cfg_write_int(cfgfile, CVR_DEFAULT_SECTION, "window_x", x);
+				xmms_cfg_write_int(cfgfile, CVR_DEFAULT_SECTION, "window_y", y);
+				changed = xmms_cfg_write_file(cfgfile, filename);
+			}
+		}
+		xmms_cfg_free(cfgfile);
+	}
+	g_free(filename);
+	return changed;
 }
