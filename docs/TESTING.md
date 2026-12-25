@@ -267,9 +267,9 @@ comment fixtures are deterministic in-place edits of a generated FLAC file.
 removes it on success, failure or termination. The fixture helper also removes
 its case directory and root when a test finishes, so files stay limited to one
 case or a small playlist batch. FFmpeg-enabled CI jobs install the `ffmpeg`
-CLI and the libav development packages; a missing required encoder fails the
-test instead of skipping. Locally, install `ffmpeg` when running FFmpeg, AAC or
-ffaudio tests.
+CLI, the libav development packages and `glib-networking`; a missing required
+encoder fails the test instead of skipping. Locally, install `ffmpeg` when
+running FFmpeg, AAC or ffaudio tests.
 
 Decode-only formats need an offline source, not a skip. The preferred
 alternative is a deterministic byte-level writer in the fixture helper: record
