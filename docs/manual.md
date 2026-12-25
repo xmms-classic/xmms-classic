@@ -39,6 +39,7 @@
        - [3.6.1.4 Tone Generator](#3614-tone-generator)
        - [3.6.1.5 Ogg Vorbis player](#3615-ogg-vorbis-player)
        - [3.6.1.6 Wave player](#3616-wave-player)
+       - [3.6.1.7 FFmpeg Audio Player](#3617-ffmpeg-audio-player)
      - [3.6.2 Output plugins](#362-output-plugins)
        - [3.6.2.1 Disk Writer](#3621-disk-writer)
        - [3.6.2.2 ALSA Output](#3622-alsa-output)
@@ -261,6 +262,13 @@ When you start up XMMS, you will get a console very similar to that of WinAmp.
   - The shuffle button randomizes the sequence of the playlist.
   - The repeat button when enabled makes the playlist loop when it reaches the
     end of the playlist.
+
+The read-only File Info dialog used by the shared FFmpeg inputs lists Artist,
+Album Artist, Title, Album, Disc, Track, Year, Genre, Composer and Comment,
+along with technical information. Missing fields stay blank. Disc shows only
+the leading disc number, not the total. Album artist, disc and composer do not
+add title format placeholders; the fields in section 3.5.7 are unchanged. The
+MP3 File Info editor keeps its existing editable tag fields.
 
 #### 3.1.1 Key bindings
 
@@ -845,6 +853,32 @@ information.
 
 This plugin plays, as suggested, wave files. It supports 16-bit and 8-bit PCM
 wave files.
+
+##### 3.6.1.7 FFmpeg Audio Player
+
+When built with FFmpeg, this input plugin plays supported local audio formats
+and HTTP/HTTPS radio streams through the shared decoder and effects pipeline.
+Network playback validates TLS certificates and hostnames, follows bounded
+redirects, honours the configured proxy and optional proxy authentication,
+and uses the configured buffer and pre-buffer sizes. Cancellation stops a
+stalled startup or read promptly. Selection and metadata lookups never open
+the network. Its configuration window has three tabs:
+
+- **Streaming.** Buffer size and pre-buffer, proxy host, port and optional
+  authentication, and stream-to-disk saving settings.
+- **Title.** **Override generic titles** and the **Title format** used for
+  playlist and playback titles. File Info remains a read-only view of the
+  file's tags.
+- **ReplayGain.** Clipping prevention, ReplayGain enable and track/album
+  mode, and the 6 dB booster with limiting.
+
+The equalizer sliders and preamp stay in the classic Equalizer window; the
+plugin dialog does not replace them. Settings are saved in the `ffaudio`
+section of `~/.xmms/config`. Existing `vorbis` and `MPG123` plugin settings are
+copied into that section when keys are missing and are left untouched, so the
+legacy plugins and their settings remain available for rollback. Disabling
+this plugin in the Audio I/O preferences lets another enabled input plugin
+claim the file.
 
 #### 3.6.2 Output plugins
 

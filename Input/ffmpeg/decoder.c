@@ -56,6 +56,7 @@ int ff_decoder_open(AVFormatContext *format, int stream_index, FfCancel *cancel,
 	int ret = AVERROR(ENOMEM);
 
 	*out = NULL;
+	ff_log_init();
 	if (ff_interrupted(cancel))
 		return AVERROR_EXIT;
 	if (!format || stream_index < 0 || (unsigned)stream_index >= format->nb_streams)

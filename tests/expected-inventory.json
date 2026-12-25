@@ -220,9 +220,11 @@
       ],
       "required_cases": [
         "/audio-tags/fixture-formats",
+        "/audio-tags/mov-log-routing",
         "/audio-tags/missing-tags",
         "/audio-tags/malformed",
-        "/audio-tags/unavailable-coverviewerxp"
+        "/audio-tags/unavailable-coverviewerxp",
+        "/audio-tags/metadata-fields-edges"
       ]
     },
     "test-audio-library": {
@@ -771,6 +773,10 @@
         "/ffaudio/stuck-output-eof",
         "/ffaudio/drain-controls",
         "/ffaudio/reject",
+        "/ffaudio/config/defaults",
+        "/ffaudio/config/upgrade-repeated-migration",
+        "/ffaudio/config/mpg123-upgrade-rollback",
+        "/ffaudio/config/title-preferences",
         "/ffaudio/flac/exact-mono",
         "/ffaudio/flac/exact-stereo",
         "/ffaudio/flac/transport-mono",
@@ -899,6 +905,67 @@
         "/ffaudio/mp3/eq-presets-all"
       ]
     },
+    "test-ffaudio-network": {
+      "suites": [
+        "audio",
+        "audio-fast",
+        "audio-full",
+        "audio-standard",
+        "integration"
+      ],
+      "policy": "optional",
+      "exact_cases": true,
+      "skip_policies": [
+        {
+          "reason": "test-ffaudio-network: SKIP (ffaudio plugin omitted)",
+          "absent_artifacts": [
+            "Input/libffaudio.so",
+            "plugins/Input/libffaudio.so"
+          ]
+        }
+      ],
+      "required_cases": [
+        "/ffaudio/network/avio/eof",
+        "/ffaudio/network/connect/stalled-cancel",
+        "/ffaudio/network/connect/stalled-timeout",
+        "/ffaudio/network/dns/empty-a-fallback",
+        "/ffaudio/network/dns/stalled-cancel",
+        "/ffaudio/network/dns/stalled-timeout",
+        "/ffaudio/network/dns/success",
+        "/ffaudio/network/headers/disconnect",
+        "/ffaudio/network/headers/partial-cancel",
+        "/ffaudio/network/headers/stalled-cancel",
+        "/ffaudio/network/headers/stalled-timeout",
+        "/ffaudio/network/local-only",
+        "/ffaudio/network/plugin/http-playback",
+        "/ffaudio/network/plugin/https-bad-cert",
+        "/ffaudio/network/plugin/https-bad-hostname",
+        "/ffaudio/network/plugin/https-valid",
+        "/ffaudio/network/plugin/pause-stalled-read-stop",
+        "/ffaudio/network/plugin/proxy-config",
+        "/ffaudio/network/plugin/startup-stop",
+        "/ffaudio/network/plugin/unload-cleanup",
+        "/ffaudio/network/prebuffer/stalled-cancel",
+        "/ffaudio/network/prebuffer/stalled-timeout",
+        "/ffaudio/network/proxy/auth-failure",
+        "/ffaudio/network/proxy/http",
+        "/ffaudio/network/proxy/https-connect",
+        "/ffaudio/network/read/chunked",
+        "/ffaudio/network/read/chunked-truncated",
+        "/ffaudio/network/read/close-delimited",
+        "/ffaudio/network/read/error-propagation",
+        "/ffaudio/network/read/stalled-cancel",
+        "/ffaudio/network/read/stalled-timeout",
+        "/ffaudio/network/read/truncated",
+        "/ffaudio/network/redirect/absolute",
+        "/ffaudio/network/redirect/reject",
+        "/ffaudio/network/redirect/relative",
+        "/ffaudio/network/retry",
+        "/ffaudio/network/tls/bad-cert",
+        "/ffaudio/network/tls/bad-hostname",
+        "/ffaudio/network/tls/verify"
+      ]
+    },
     "test-ffaudio-playlist": {
       "suites": [
         "audio",
@@ -1014,6 +1081,63 @@
         "/ffaudio/bounded"
       ]
     },
+    "test-ffaudio-configure": {
+      "suites": [
+        "audio",
+        "audio-fast",
+        "audio-full",
+        "audio-standard",
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "test-ffaudio-configure: SKIP (ffaudio plugin omitted)",
+          "absent_artifacts": [
+            "Input/libffaudio.so",
+            "plugins/Input/libffaudio.so"
+          ]
+        },
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        }
+      ],
+      "required_cases": [
+        "/ffaudio/configure/defaults",
+        "/ffaudio/configure/edit-save-preserve-legacy",
+        "/ffaudio/configure/cancel-no-save",
+        "/ffaudio/configure/proxy-port-validation"
+      ]
+    },
+    "test-ffaudio-ownership": {
+      "suites": [
+        "audio",
+        "audio-fast",
+        "audio-full",
+        "audio-standard",
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "test-ffaudio-ownership: SKIP (ffaudio plugin omitted)",
+          "absent_artifacts": [
+            "Input/libffaudio.so",
+            "plugins/Input/libffaudio.so"
+          ]
+        },
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        }
+      ],
+      "required_cases": [
+        "/ffaudio/ownership/first-enabled-claimant"
+      ]
+    },
     "test-ffmpeg-decoder": {
       "suites": [
         "audio",
@@ -1056,7 +1180,8 @@
       "required_cases": [
         "/ffmpeg/probe/policy",
         "/ffmpeg/probe/extra-policy",
-        "/ffmpeg/probe/timescale"
+        "/ffmpeg/probe/timescale",
+        "/ffmpeg/probe/log-routing"
       ]
     },
     "test-file-length-guard": {

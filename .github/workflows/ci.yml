@@ -112,6 +112,7 @@ jobs:
             file \
             ffmpeg \
             gettext \
+            glib-networking \
             libasound2-dev \
             libavcodec-dev \
             libavformat-dev \
@@ -227,6 +228,7 @@ jobs:
             file \
             ffmpeg \
             gettext \
+            glib-networking \
             libasound2-dev \
             libavcodec-dev \
             libavformat-dev \

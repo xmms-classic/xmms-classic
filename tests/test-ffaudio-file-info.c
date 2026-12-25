@@ -31,23 +31,31 @@ static gchar *make_flac(AudioFixtureContext *ctx, const char *name,
 static void assert_untagged(GtkWidget *dialog)
 {
 	g_assert_cmpstr(input_harness_info_field(dialog, "artist"), ==, "");
+	g_assert_cmpstr(input_harness_info_field(dialog, "album-artist"), ==, "");
 	g_assert_cmpstr(input_harness_info_field(dialog, "title"), ==, "");
 	g_assert_cmpstr(input_harness_info_field(dialog, "album"), ==, "");
+	g_assert_cmpstr(input_harness_info_field(dialog, "disc"), ==, "");
 	g_assert_cmpstr(input_harness_info_field(dialog, "track"), ==, "");
 	g_assert_cmpstr(input_harness_info_field(dialog, "year"), ==, "");
 	g_assert_cmpstr(input_harness_info_field(dialog, "genre"), ==, "");
+	g_assert_cmpstr(input_harness_info_field(dialog, "composer"), ==, "");
 	g_assert_cmpstr(input_harness_info_field(dialog, "comment"), ==, "");
 }
 
 static void assert_tagged(GtkWidget *dialog)
 {
 	g_assert_cmpstr(input_harness_info_field(dialog, "artist"), ==, "Trio");
+	g_assert_cmpstr(input_harness_info_field(dialog, "album-artist"), ==,
+			"Weather People");
 	g_assert_cmpstr(input_harness_info_field(dialog, "title"), ==, "Rain");
 	g_assert_cmpstr(input_harness_info_field(dialog, "album"), ==, "Weather");
+	g_assert_cmpstr(input_harness_info_field(dialog, "disc"), ==, "2");
 	g_assert_cmpstr(input_harness_info_field(dialog, "track"), ==, "3");
 	g_assert_cmpstr(input_harness_info_field(dialog, "year"), ==,
 			"2025-04-12");
 	g_assert_cmpstr(input_harness_info_field(dialog, "genre"), ==, "Jazz");
+	g_assert_cmpstr(input_harness_info_field(dialog, "composer"), ==,
+			"Frédéric Chopin");
 	g_assert_cmpstr(input_harness_info_field(dialog, "comment"), ==, "Live");
 }
 
@@ -74,6 +82,14 @@ static void test_flac(void)
 	g_autofree gchar *plain = make_flac(ctx, "plain.flac", 1, FALSE, &error);
 	g_assert_no_error(error);
 	g_assert_nonnull(plain);
+	AudioFixturePcm fallback_spec = audio_fixture_tone_clip(
+		48000, 48000, 1, 440.0);
+	g_autofree gchar *fallback = ffaudio_fixture_encode_flac(
+		ctx, &fallback_spec, "fallback.flac",
+		"-metadata 'album_artist=Solo Artist' -metadata disc=1",
+		&error);
+	g_assert_no_error(error);
+	g_assert_nonnull(fallback);
 	gsize before_length = 0, after_length = 0;
 	g_autofree gchar *before = NULL;
 	gboolean read = g_file_get_contents(path, &before, &before_length, &error);
@@ -101,6 +117,16 @@ static void test_flac(void)
 	assert_bitrate_known(dialog);
 	g_assert_cmpstr(input_harness_info_field(dialog, "rate"), ==, "48000 Hz");
 	g_assert_cmpstr(input_harness_info_field(dialog, "channels"), ==, "Mono");
+	input_harness_close_file_info(dialog);
+
+	dialog = input_harness_file_info(fallback);
+	g_assert_true(input_harness_info_readonly(dialog));
+	g_assert_cmpstr(input_harness_info_field(dialog, "artist"), ==,
+			"Solo Artist");
+	g_assert_cmpstr(input_harness_info_field(dialog, "album-artist"), ==,
+			"Solo Artist");
+	g_assert_cmpstr(input_harness_info_field(dialog, "disc"), ==, "1");
+	g_assert_cmpstr(input_harness_info_field(dialog, "composer"), ==, "");
 	input_harness_close_file_info(dialog);
 
 	g_autofree gchar *after = NULL;

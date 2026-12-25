@@ -2299,10 +2299,12 @@ if have_ffaudio
       'test-ffaudio-replaygain.c',
       'test-ffaudio-replaygain-legacy.c',
       'test-ffaudio-eq.c',
+      'test-ffaudio-config.c',
       '../Input/mpg123/equalizer.c',
       'test-ffaudio-policy.c',
       'test-ffaudio-policy-coverage.c',
       'input-harness.c',
+      '../Input/ffaudio/config.c',
       '../Input/ffaudio/policy.c',
       '../Input/ffaudio/equalizer.c',
     ) + audio_fixture_sources,
@@ -2421,6 +2423,52 @@ else
     env: test_env,
     workdir: tests_build_dir,
     suite: audio_full_suites + ['integration'],
+    timeout: test_timeout,
+  )
+endif
+
+if have_ffaudio
+  exe = executable(
+    'test-ffaudio-network',
+    files(
+      'test-ffaudio-network.c',
+      'test-ffaudio-network-plugin.c',
+      'test-ffaudio-network-tls.c',
+      'test-ffaudio-network-stall.c',
+      'ffaudio-http-fixture.c',
+      'ffaudio-http-serve.c',
+      'ffaudio-tls-fixture.c',
+      'ffaudio-dns-fixture.c',
+      'input-harness.c',
+      '../Input/ffaudio/policy.c',
+    ) + audio_fixture_sources,
+    include_directories: test_include_dirs,
+    dependencies: common_deps + [ffmpeg_network_dep] + dl_deps + m_deps,
+    link_with: libxmms,
+    export_dynamic: true,
+    c_args: test_common_c_args + [
+      '-DFFAUDIO_MODULE="' + ffaudio_plugin.full_path() + '"',
+    ],
+    install: false,
+  )
+  test(
+    'test-ffaudio-network',
+    test_runner,
+    args: ['--', tests_build_dir / 'test-ffaudio-network'],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: audio_fast_suites + ['integration'],
+    depends: [exe, ffaudio_stage],
+    timeout: test_timeout,
+  )
+else
+  test(
+    'test-ffaudio-network',
+    test_runner,
+    args: ['--skip', 'test-ffaudio-network: SKIP (ffaudio plugin omitted)'],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: audio_fast_suites + ['integration'],
     timeout: test_timeout,
   )
 endif
@@ -2626,6 +2674,91 @@ else
     'test-ffaudio-file-info',
     test_runner,
     args: ['--skip', 'test-ffaudio-file-info: SKIP (ffaudio plugin omitted)'],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: audio_fast_suites + ['integration', 'ui'],
+    timeout: test_timeout,
+  )
+endif
+
+if have_ffaudio
+  exe = executable(
+    'test-ffaudio-configure',
+    files('test-ffaudio-configure.c', 'input-harness.c'),
+    include_directories: test_include_dirs,
+    dependencies: common_deps + dl_deps,
+    link_with: libxmms,
+    export_dynamic: true,
+    c_args: test_common_c_args + [
+      '-DFFAUDIO_MODULE="' + ffaudio_plugin.full_path() + '"',
+    ],
+    install: false,
+  )
+  test(
+    'test-ffaudio-configure',
+    test_runner,
+    args: ['--xvfb', '--', tests_build_dir / 'test-ffaudio-configure'],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: audio_fast_suites + ['integration', 'ui'],
+    depends: [exe, ffaudio_stage],
+    timeout: test_timeout,
+  )
+else
+  test(
+    'test-ffaudio-configure',
+    test_runner,
+    args: ['--skip', 'test-ffaudio-configure: SKIP (ffaudio plugin omitted)'],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: audio_fast_suites + ['integration', 'ui'],
+    timeout: test_timeout,
+  )
+endif
+
+if have_ffaudio
+  exe = executable(
+    'test-ffaudio-ownership',
+    files(
+      'test-ffaudio-ownership.c',
+      'test-ffaudio-fixture.c',
+      'input-harness.c',
+      '../xmms/input.c',
+      '../xmms/pluginenum.c',
+      '../Input/file-info.c',
+      '../libxmms/charset.c',
+    ) + audio_fixture_sources,
+    include_directories: test_include_dirs,
+    dependencies: common_deps + dl_deps + gmodule_dep + m_deps,
+    link_with: libxmms,
+    export_dynamic: true,
+    c_args: test_common_c_args + ffs_args + [
+      '-DFFAUDIO_MODULE="' + ffaudio_plugin.full_path() + '"',
+      '-DWAV_MODULE="' + wav_plugin.full_path() + '"',
+      '-DPLUGIN_DIR="/nonexistent"',
+      '-DDEV_PLUGIN_DIR="/nonexistent-dev"',
+      '-DPLUGINSUBS="Output","Input"',
+    ],
+    link_args: gc_args + [
+      '-Wl,--export-dynamic-symbol=xmms_get_gentitle_format',
+    ],
+    install: false,
+  )
+  test(
+    'test-ffaudio-ownership',
+    test_runner,
+    args: ['--xvfb', '--', tests_build_dir / 'test-ffaudio-ownership'],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: audio_fast_suites + ['integration', 'ui'],
+    depends: [exe, ffaudio_stage, wav_stage],
+    timeout: test_timeout,
+  )
+else
+  test(
+    'test-ffaudio-ownership',
+    test_runner,
+    args: ['--skip', 'test-ffaudio-ownership: SKIP (ffaudio plugin omitted)'],
     env: test_env,
     workdir: tests_build_dir,
     suite: audio_fast_suites + ['integration', 'ui'],

@@ -32,6 +32,8 @@ static const AVInputFormat *audio_tags_identify(AVIOContext *io,
 		return NULL;
 	if (!memcmp(header, "OggS", 4))
 		return av_find_input_format("ogg");
+	if (!memcmp(header, "fLaC", 4))
+		return av_find_input_format("flac");
 	if (got >= 8 && !memcmp(header + 4, "ftyp", 4))
 		return av_find_input_format("mov");
 	if (!memcmp(header, "MAC ", 4))
@@ -70,7 +72,10 @@ static gboolean audio_tags_accepts(const AVInputFormat *format,
 				   enum AVCodecID codec)
 {
 	if (format == av_find_input_format("ogg"))
-		return codec == AV_CODEC_ID_OPUS;
+		return codec == AV_CODEC_ID_OPUS ||
+			codec == AV_CODEC_ID_VORBIS;
+	if (format == av_find_input_format("flac"))
+		return codec == AV_CODEC_ID_FLAC;
 	if (format == av_find_input_format("mov"))
 		return codec == AV_CODEC_ID_AAC || codec == AV_CODEC_ID_ALAC;
 	if (format == av_find_input_format("aac"))
@@ -87,7 +92,7 @@ static gboolean audio_tags_accepts(const AVInputFormat *format,
 }
 
 static const FfPolicy audio_tags_policy = {
-	.demuxers = "mov,aac,ogg,asf,ape",
+	.demuxers = "mov,aac,ogg,flac,asf,ape",
 	.identify = audio_tags_identify,
 	.accepts = audio_tags_accepts,
 	.metadata_only = TRUE,
@@ -248,6 +253,9 @@ gboolean xmms_audio_tags_provider_read(const char *path, AudioTags *tags)
 	tags->date = copy_tag(input->tags.date);
 	tags->genre = copy_tag(input->tags.genre);
 	tags->comment = copy_tag(input->tags.comment);
+	tags->album_artist = copy_tag(input->tags.album_artist);
+	tags->composer = copy_tag(input->tags.composer);
+	tags->disc = input->tags.disc;
 	ff_input_close(input);
 	return TRUE;
 }

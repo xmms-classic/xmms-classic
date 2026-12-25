@@ -95,7 +95,9 @@ pairs:
 
 The plugin rejects signed 8-bit and big-endian/RIFX variants, Ogg FLAC,
 Ogg Opus, MOV/QuickTime brands, other codecs, more than two channels,
-malformed or unrelated data, and URI or network paths. Mono and stereo keep
+malformed or unrelated data, and URI or network paths in the local reader.
+Selection claims valid `http://` and `https://` URLs without opening the
+network; metadata lookups stay local-only. Mono and stereo keep
 the source sample rate and produce native signed 16-bit PCM. The decoder and
 visualization contract remains mono/stereo S16; a future channel-limit
 increase needs a separate explicit decoder adoption.
@@ -160,15 +162,29 @@ output stage. Track and album gain and peak are read from FFmpeg metadata
 with the legacy Vorbis aliases `rg_audiophile`, `rg_radio` and `rg_peak`.
 Gain values must be finite numbers with an optional `dB` suffix and peak
 values positive finite numbers; malformed, missing and unknown fields are
-ignored explicitly, and the next valid alias is used. Preferences reuse
-the legacy `vorbis` configuration keys `use_replaygain`, `replaygain_mode`,
-`use_anticlip` and `use_booster`; everything defaults to off, in which case
-the audio passes through untouched. When enabled, gain and codec output are
-applied exactly once per chunk before the equalizer, the booster doubles
-and soft-clips with the legacy tanh curve, anticlipping caps the scale at
-the reciprocal of the peak, and the visualization sees the gained samples.
+ignored explicitly, and the next valid alias is used. Preferences live in
+the `ffaudio` configuration section. On load, missing keys are migrated once
+from the legacy `vorbis` and `MPG123` sections, preferring `vorbis` per key,
+and existing `ffaudio` keys are never overwritten. Migration preserves every
+legacy key and section for rollback, including the legacy ReplayGain keys
+`use_replaygain`, `replaygain_mode`, `use_anticlip` and `use_booster`; all
+preferences default to off or their legacy defaults, so ReplayGain defaults
+to off and untouched audio passes through. When enabled, gain and codec
+output are applied exactly once per chunk before the equalizer, the booster
+doubles and soft-clips with the legacy tanh curve, anticlipping caps the scale
+at the reciprocal of the peak, and the visualization sees the gained samples.
 Offline fixtures compare gain, anticlip, booster and combined behavior with
 the legacy Vorbis plugin.
+
+The ffaudio GTK4 configuration dialog exposes Streaming preferences (buffer
+size, pre-buffer, proxy host/port/authentication and stream saving), Title
+override/format, and ReplayGain controls. The classic equalizer and volume
+controls remain in their existing windows. The `test-ffaudio-configure` and
+`test-ffaudio-config` cases cover defaults, legacy upgrade, repeated migration,
+rollback and cancel behavior; `test-ffaudio-ownership` loads ffaudio beside
+the legacy WAV plugin through the real plugin loader and checks playback,
+title and File Info ownership when enabled, disabled by `disabled_iplugins`,
+and re-enabled.
 
 The Vorbis comment writer lives in `Input/vorbis/vcedit.c`, built as the
 `vorbis-comments-edit` static library and linked by the legacy plugin.
@@ -288,8 +304,12 @@ transitions separately if the output must stay open between tracks.
 Merge stream and container tags into existing title and File Info paths.
 Test title, artist, album artist, album, track, disc, genre, date, comment,
 composer, duration, bitrate, rate and channels, including missing and
-invalid text. Preserve filename fallback. Keep writers separate and verify
-tag round trips before retiring MP3 or Vorbis. MP3 tag editing lives in
+invalid text. [ADR 0014](adr/0014-shared-metadata-fields.md) defines the
+shared `album_artist`, `disc` and `composer` fields, missing versus empty
+values, native key aliases, duplicate handling and the File Info and
+CoverViewerXP consumer rules. Preserve filename fallback. Keep writers
+separate and verify tag round trips before retiring MP3 or Vorbis. MP3 tag
+editing lives in
 `Input/id3-edit.c` and `Input/id3v2-write.c` without mpg123 dependencies;
 `tests/test-id3-edit.c` checks ID3v2.3/2.4 round trips with unknown frames,
 ID3v1 fallback and removal, audio-byte preservation and failed writes while
@@ -301,17 +321,27 @@ data without requiring playback or linking it against FFmpeg; see
 
 The two `Input/{mpg123,vorbis}/http.c` readers duplicate HTTP sockets,
 prebuffering and blocking DNS. Neither provides HTTPS. Keep local custom
-AVIO restricted to regular files with no secondary opens. Never contact
-a server during selection or metadata lookup.
+AVIO restricted to regular files with no secondary opens, and never contact
+a server during selection or metadata lookup. `Input/ffmpeg/local.c` and
+`ff_input_open` enforce the local-only boundary; `ff_input_open_url` is the
+separate network entry point used only by ffaudio playback.
 
-Trial native FFmpeg HTTP/HTTPS in the worker for TLS, redirects and ICY.
-Require certificate and hostname checks, restricted protocols, controlled
-redirects, proxy tests, total deadlines, bounded buffering and interruptible
-reads. `AVIOInterruptCB` alone does not establish cancellable DNS. If the
-trial fails, feed custom AVIO from a cancellable HTTP client. This gives
-XMMS direct control of deadlines and buffering but adds responsibility for
-ICY framing, reconnects and cleanup. Free the current custom AVIO buffer
-and context according to FFmpeg ownership rules.
+The native FFmpeg HTTP/HTTPS trial failed the stalled-DNS and bounded
+startup requirements because `AVIOInterruptCB` does not interrupt blocking
+`getaddrinfo`, native TLS verification defaults to off, and protocol
+options do not map to the XMMS buffering controls. `Input/ffmpeg/` therefore
+feeds custom AVIO from a private cancellable HTTP client. It performs
+certificate and hostname verification through GIO/GnuTLS, restricts
+protocols to HTTP/HTTPS, follows a bounded number of redirects, supports
+HTTP proxies and HTTPS CONNECT tunnels, enforces open/read deadlines,
+buffers to `http_buffer_size` and prebuffers to `http_prebuffer`, and maps
+clean end of stream to `AVERROR_EOF` rather than returning zero from the
+read callback. Cancellation shuts down the active socket, and every exit
+frees the custom AVIO buffer and context. See
+[ADR 0015](adr/0015-ffaudio-network-transport.md) for the decision, tested
+limits and runtime requirements. Selection and metadata remain network-free.
+ICY metadata requests and automatic mid-stream reconnect remain for radio
+verification in `xmms-classic-tqz.14`.
 
 ## Build and validation
 

@@ -28,6 +28,7 @@ typedef struct
 {
 	AVFormatContext *format;
 	AVIOContext *io;
+	void (*io_free)(void *);
 	int stream_index;
 	InputTags tags;
 	gint64 duration_ms, bitrate_bps; /* -1 when unknown */

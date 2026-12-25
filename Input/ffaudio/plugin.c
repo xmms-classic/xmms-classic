@@ -1,11 +1,15 @@
 #include <gtk/gtk.h>
 #include <libavutil/avutil.h>
 #include <libavutil/common.h>
+#include "config.h"
+#include "metadata.h"
+#include "configure.h"
 #include "equalizer.h"
+#include "network.h"
 #include "policy.h"
 #include "replaygain.h"
 #include "../ffmpeg/decoder.h"
-#include "../file-info.h"
+#include "../ffmpeg/stream.h"
 
 #define FFAUDIO_DESCRIPTION "FFmpeg Audio Player"
 
@@ -15,8 +19,10 @@ static GCond changed;
 static GThread *worker;
 static FfCancel cancel;
 static FfInput *source;
-static gboolean opening, ready, playing, paused, eof, output_error;
+static gboolean opening, open_done, playing, paused, eof, output_error;
+static gchar *current_path;
 static gboolean output_opened;
+static gboolean output_claimed;
 static int seek_ms;
 static GMutex eq_lock;
 static gboolean eq_on;
@@ -51,56 +57,17 @@ static void ffaudio_quantize(const float *src, gint16 *dst, int count)
 		dst[i] = av_clip_int16(lrintf(src[i] * 32768.0f));
 }
 
+static void ffaudio_config_init_plugin(void)
+{
+	ff_audio_config_migrate();
+}
+
 static void ffaudio_about(void)
 {
 	g_autofree char *version = g_strdup_printf("FFmpeg %s", av_version_info());
 
 	gtk_show_about_dialog(NULL, "program-name", FFAUDIO_DESCRIPTION,
 			      "version", version, NULL);
-}
-
-static int ffaudio_claim(char *path)
-{
-	FfInput *input;
-
-	if (ff_input_open(path, &ffaudio_policy, NULL, &input) < 0)
-		return FALSE;
-	ff_input_close(input);
-	return TRUE;
-}
-
-static void ffaudio_song_info(char *path, char **title, int *length)
-{
-	FfInput *input;
-
-	*title = NULL;
-	*length = -1;
-	if (ff_input_open(path, &ffaudio_policy, NULL, &input) < 0)
-		return;
-	*title = input_tags_title(&input->tags, path);
-	*length = MIN(input->duration_ms, G_MAXINT);
-	ff_input_close(input);
-}
-
-static void ffaudio_file_info_box(char *path)
-{
-	FfInput *input;
-	CodecFileInfo info = { .duration_ms = -1, .bitrate_bps = -1 };
-
-	if (ff_input_open(path, &ffaudio_policy, NULL, &input) < 0)
-	{
-		codec_file_info_box(path, &info);
-		return;
-	}
-	info = (CodecFileInfo) {
-		.tags = &input->tags,
-		.duration_ms = input->duration_ms,
-		.bitrate_bps = input->bitrate_bps,
-		.sample_rate = input->sample_rate,
-		.channels = input->channels,
-	};
-	codec_file_info_box(path, &info);
-	ff_input_close(input);
 }
 
 static void ffaudio_apply_replaygain(const FfPcm *pcm)
@@ -252,24 +219,58 @@ static void ffaudio_decode(FfDecoder *decoder)
 	}
 }
 
+typedef struct
+{
+	gchar *path;
+	gboolean network;
+	FfAudioConfig config;
+} FfPlayRequest;
+
 static gpointer ffaudio_worker(gpointer data)
 {
-	gchar *path = data;
-	FfInput *input;
+	FfPlayRequest *request = data;
+	FfInput *input = NULL;
 	FfDecoder *decoder = NULL;
+	int ret;
 
-	if (ff_input_open(path, &ffaudio_policy, &cancel, &input) == 0)
-		ff_decoder_open(input->format, input->stream_index, &cancel,
-				&decoder);
-	g_free(path);
+	if (request->network)
+		ret = ffaudio_open_network(request->path, &request->config,
+					   &cancel, &input);
+	else
+		ret = ff_input_open(request->path, &ffaudio_policy, &cancel,
+				    &input);
+	if (ret == 0)
+	{
+		ret = ff_decoder_open(input->format, input->stream_index,
+				      &cancel, &decoder);
+		if (ret < 0)
+		{
+			ff_input_close(input);
+			input = NULL;
+		}
+	}
+	if (request->network)
+		ff_audio_config_clear(&request->config);
+	g_free(request->path);
+	g_free(request);
 
+	if (!decoder)
+	{
+		g_mutex_lock(&lock);
+		source = NULL;
+		open_done = TRUE;
+		g_cond_broadcast(&changed);
+		g_mutex_unlock(&lock);
+		return NULL;
+	}
 	g_mutex_lock(&lock);
-	source = decoder ? input : NULL;
-	ready = TRUE;
-	g_cond_signal(&changed);
+	source = input;
+	open_done = TRUE;
+	g_cond_broadcast(&changed);
 	while (!playing && !ff_interrupted(&cancel))
 		g_cond_wait(&changed, &lock);
-	ffaudio_decode(decoder);
+	if (playing)
+		ffaudio_decode(decoder);
 	g_mutex_unlock(&lock);
 	ff_decoder_close(decoder);
 	ff_input_close(input);
@@ -284,8 +285,17 @@ static void ffaudio_stop(void)
 	opening = playing = FALSE;
 	output_error = FALSE;
 	output_opened = FALSE;
+	/* Let an in-flight output claim finish its unlocked work on
+	 * source, input and current_path before the worker is cancelled;
+	 * otherwise the worker's exit path frees input under the
+	 * claimant. */
+	while (output_claimed)
+		g_cond_wait(&changed, &lock);
 	ff_cancel_request(&cancel);
 	g_cond_signal(&changed);
+	/* open_done stays as the worker left it. The worker sets it TRUE on
+	 * every exit path; resetting it here could leave play waiting on an
+	 * already-exited worker. */
 	g_mutex_unlock(&lock);
 	if (worker)
 	{
@@ -293,55 +303,106 @@ static void ffaudio_stop(void)
 		worker = NULL;
 		source = NULL;
 	}
+	g_clear_pointer(&current_path, g_free);
 	if (close_output)
+		plugin.output->close_audio();
+}
+
+static void ffaudio_start_output(void)
+{
+	FfInput *input;
+	FfAudioConfig config;
+	FfReplayGainConfig rg_config;
+	const gchar *path;
+
+	g_mutex_lock(&lock);
+	if (!opening || !open_done || playing || output_claimed)
+	{
+		g_mutex_unlock(&lock);
+		return;
+	}
+	/* One claimant at a time runs open_audio, config load and title
+	 * lookup outside the lock; stop waits for the claim to clear before
+	 * it joins the worker and frees shared state. */
+	output_claimed = TRUE;
+	input = source;
+	path = current_path;
+	g_mutex_unlock(&lock);
+	if (!input)
+	{
+		g_mutex_lock(&lock);
+		opening = FALSE;
+		output_claimed = FALSE;
+		g_cond_broadcast(&changed);
+		g_mutex_unlock(&lock);
+		return;
+	}
+	if (!plugin.output->open_audio(FMT_S16_NE, input->sample_rate,
+				       input->channels))
+	{
+		g_mutex_lock(&lock);
+		output_error = TRUE;
+		opening = FALSE;
+		output_claimed = FALSE;
+		ff_cancel_request(&cancel);
+		g_cond_broadcast(&changed);
+		g_mutex_unlock(&lock);
+		return;
+	}
+	ff_audio_config_load(&config);
+	rg_config.use_replaygain = config.use_replaygain;
+	rg_config.use_anticlip = config.use_anticlip;
+	rg_config.use_booster = config.use_booster;
+	rg_config.replaygain_mode = config.replaygain_mode;
+	replaygain = ff_replaygain_setup(&rg_config, input->format,
+					 input->stream_index);
+	g_autofree char *title = ffaudio_title(&input->tags, path, &config);
+	ff_audio_config_clear(&config);
+	g_mutex_lock(&lock);
+	gboolean committed = opening;
+	if (committed)
+	{
+		output_opened = TRUE;
+		plugin.set_info(title, MIN(input->duration_ms, G_MAXINT),
+				MIN(input->bitrate_bps, G_MAXINT), input->sample_rate,
+				input->channels);
+		playing = TRUE;
+		opening = FALSE;
+	}
+	output_claimed = FALSE;
+	g_cond_broadcast(&changed);
+	g_mutex_unlock(&lock);
+	if (!committed)
 		plugin.output->close_audio();
 }
 
 static void ffaudio_play(char *path)
 {
 	ffaudio_stop();
+	gboolean network = ffaudio_is_network_url(path);
+	FfPlayRequest *request = g_new0(FfPlayRequest, 1);
+
+	request->path = g_strdup(path);
+	request->network = network;
+	if (network)
+		ff_audio_config_load(&request->config);
 	g_mutex_lock(&lock);
 	cancel = (FfCancel){ 0 };
-	ready = paused = eof = FALSE;
+	open_done = paused = eof = FALSE;
 	opening = TRUE;
+	output_error = FALSE;
 	seek_ms = -1;
+	current_path = g_strdup(path);
 	g_mutex_unlock(&lock);
-	worker = g_thread_new("ffaudio", ffaudio_worker, g_strdup(path));
-	g_mutex_lock(&lock);
-	while (!ready)
-		g_cond_wait(&changed, &lock);
-	FfInput *input = source;
-	g_mutex_unlock(&lock);
-
-	if (!input)
+	worker = g_thread_new("ffaudio", ffaudio_worker, request);
+	if (!network)
 	{
-		ffaudio_stop();
-		return;
+		g_mutex_lock(&lock);
+		while (!open_done)
+			g_cond_wait(&changed, &lock);
+		g_mutex_unlock(&lock);
+		ffaudio_start_output();
 	}
-	if (!plugin.output->open_audio(FMT_S16_NE, input->sample_rate,
-				       input->channels))
-	{
-		ffaudio_stop();
-		output_error = TRUE;
-		return;
-	}
-	g_mutex_lock(&lock);
-	output_opened = TRUE;
-	g_mutex_unlock(&lock);
-	FfReplayGainConfig rg_config;
-
-	ff_replaygain_load_config(&rg_config);
-	replaygain = ff_replaygain_setup(&rg_config, input->format,
-					 input->stream_index);
-	g_autofree char *title = input_tags_title(&input->tags, path);
-	plugin.set_info(title, MIN(input->duration_ms, G_MAXINT),
-			MIN(input->bitrate_bps, G_MAXINT), input->sample_rate,
-			input->channels);
-	g_mutex_lock(&lock);
-	playing = TRUE;
-	opening = FALSE;
-	g_cond_signal(&changed);
-	g_mutex_unlock(&lock);
 }
 
 static void ffaudio_pause(short value)
@@ -370,6 +431,12 @@ static void ffaudio_seek(int seconds)
 static int ffaudio_time(void)
 {
 	g_mutex_lock(&lock);
+	if (opening && open_done)
+	{
+		g_mutex_unlock(&lock);
+		ffaudio_start_output();
+		g_mutex_lock(&lock);
+	}
 	int time = output_error ? -2 : -1;
 
 	if (opening)
@@ -396,7 +463,9 @@ static int ffaudio_time(void)
 
 static InputPlugin plugin = {
 	.description = FFAUDIO_DESCRIPTION,
+	.init = ffaudio_config_init_plugin,
 	.about = ffaudio_about,
+	.configure = ffaudio_configure,
 	.is_our_file = ffaudio_claim,
 	.get_song_info = ffaudio_song_info,
 	.file_info_box = ffaudio_file_info_box,
