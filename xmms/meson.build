@@ -110,6 +110,7 @@ xmms_classic_sources = files(
   'mainwin_menu_table.c',
   'mainwin_config.c',
   'cvr_default.c',
+  'cvr_layout_common.c',
   'cvr_first_run_layout.c',
   'cvr_upgrade_layout.c',
   'mainwin_window.c',

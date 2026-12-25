@@ -21,5 +21,6 @@
 
 void cvr_first_run_layout_initial(gint scale);
 void cvr_first_run_layout_schedule_startup(void);
+void cvr_first_run_layout_cancel_startup(void);
 
 #endif

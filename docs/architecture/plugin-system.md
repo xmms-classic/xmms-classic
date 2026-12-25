@@ -41,10 +41,19 @@ flowchart TB
 | **Visualization** | `get_vplugin_info` | Zero or more *enabled* | Side-channel |
 | **General** | `get_gplugin_info` | Zero or more *enabled* | No |
 
-Each shared object exports exactly one of the `get_*plugin_info` functions.
-That function returns a pointer to a static vtable struct (`InputPlugin`,
+Each shared object exports one `get_*plugin_info` function as its loader entry
+point. That function returns a pointer to a static vtable struct (`InputPlugin`,
 `OutputPlugin`, …). The core fills bookkeeping fields (`handle`, `filename`,
 and several callbacks) after load.
+
+CoverViewerXP is the one exception to a single exported symbol. Its linker
+version script (`General/general_plugin.map`) exports `get_gplugin_info` plus
+three internal placement helpers: `cvr_plugin_get_window`,
+`cvr_plugin_apply_window_size`, and `cvr_plugin_apply_window_geometry`. The
+core looks them up on the CVR module handle with `g_module_symbol` to position
+and size the window during first-run and upgrade layouts. The GeneralPlugin
+vtable layout does not change, and `tests/test-abi-compat.sh` checks the exact
+exported symbol set.
 
 ---
 
@@ -151,9 +160,11 @@ is_our_file → play_file → (decode thread)
 
 ### GeneralPlugin — everything else
 
-Init/about/configure/cleanup only. Typical uses: multimedia keys, tray
-integration, remote helpers. They talk to XMMS through the control socket
-(`libxmms/xmmsctrl`) rather than PCM APIs.
+General vtables expose `init`, `about`, `configure`, and `cleanup` hooks. Typical
+uses: multimedia keys, tray integration, remote helpers. They talk to XMMS
+through the control socket (`libxmms/xmmsctrl`) rather than PCM APIs. General
+plugins other than CoverViewerXP export only `get_gplugin_info`; CoverViewerXP's
+extra placement symbols are ordinary module exports, not vtable slots.
 
 ---
 

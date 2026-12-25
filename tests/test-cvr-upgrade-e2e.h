@@ -53,6 +53,9 @@ gboolean sets_equal(const WinSet *a, const WinSet *b);
 void sample_windows(Display *d, WinSet *out);
 gboolean wait_stable_set(Display *d, gboolean want_eq, gboolean want_pl,
 			 gboolean want_cvr, WinSet *out);
+gboolean wait_stable_set_vis(Display *d, gboolean want_main, gboolean want_eq,
+			     gboolean want_pl, gboolean want_cvr, WinSet *out);
+gboolean wait_cvr_size(Display *d, gint w, gint h);
 void write_user_config(const gchar *user_dir, const gchar *contents);
 ConfigFile *open_config(const gchar *user_dir);
 void save_config_file(ConfigFile *file, const gchar *user_dir);

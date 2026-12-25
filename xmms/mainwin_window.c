@@ -19,6 +19,8 @@
  */
 
 #include "main_internal.h"
+#include "cvr_first_run_layout.h"
+#include "cvr_upgrade_layout.h"
 #include "vis_host_lifecycle.h"
 
 void mainwin_set_always_on_top(gboolean always)
@@ -205,6 +207,9 @@ void mainwin_shade_toggle(void)
 
 void mainwin_quit_cb(void)
 {
+	xmms_quitting = TRUE;
+	cvr_first_run_layout_cancel_startup();
+	cvr_upgrade_cancel_placement();
 	input_stop();
 	gtk_widget_hide(equalizerwin);
 	gtk_widget_hide(playlistwin);

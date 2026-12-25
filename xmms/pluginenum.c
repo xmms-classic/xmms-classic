@@ -435,6 +435,7 @@ void cleanup_plugins(void)
 	}
 	g_list_free(gp_data->general_list);
 	g_free(gp_data);
+	gp_data = NULL;
 
 	node = get_vis_enabled_list();
 	while (node)

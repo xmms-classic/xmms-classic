@@ -36,8 +36,8 @@ multiarch library paths apply. The package build keeps the Debian multiarch
 library paths (`/usr/lib/x86_64-linux-gnu` on amd64), runs `lintian`, and checks
 the package payload with `dpkg-deb -c`. It installs both packages into an
 isolated `dpkg` root, runs `tools/package-smoke.sh` checks for playback,
-discovery, and helpers headless under `xvfb-run` with a null ALSA default
-output, builds a small external plugin against the installed headers,
+discovery, helpers, and `cvr-default` headless under `xvfb-run` with a null ALSA
+default output, builds a small external plugin against the installed headers,
 `xmms-config`, `xmms-classic.pc`, and `libxmms`, then verifies removal while
 preserving an unrelated file.
 
@@ -131,12 +131,13 @@ paths when present. GUI checks prefer `xvfb-run -a` over an ambient display.
   `General/libcoverviewerxp.so`), CoverViewerXP data (`empty_cover.jpg`,
   `lyrics_yes.png`, and `lyrics_no.png`), and translation catalog layout.
 - `cvr-default` launches the staged package with an isolated user directory on
-  a headless display and checks that a fresh launch enables CoverViewerXP in
-  the Default window layout (saving `275x232` skin-unit size), an existing
+  a headless display and checks that a fresh launch enables CoverViewerXP and
+  saves `window_width=275` and `window_height=232` skin units, an existing
   config without the migration marker enables it once, and a later launch
   after disabling it keeps it disabled. It asserts saved `enabled_gplugins`
-  and `coverviewerxp_default_applied=TRUE` in the config file and also checks
-  X11 window titles when `xwininfo` is installed.
+  and `coverviewerxp_default_applied=TRUE` in the config file and checks that
+  a CoverViewerXP X11 window title exists when `xwininfo` is installed. It
+  does not check window positions or seams.
 - `helpers` checks `xmms-classic --version`, `wmxmms --version`, the
   `xmms-prefs` and `xmms-vis` help exits, and `xmms-config --version` when that
   development helper is present.

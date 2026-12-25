@@ -26,8 +26,15 @@
 
 Display *open_test_display(void)
 {
-	Display *display = XOpenDisplay(g_getenv("DISPLAY"));
+	Display *display = NULL;
+	guint attempt;
 
+	for (attempt = 0; attempt < 50 && !display; attempt++)
+	{
+		display = XOpenDisplay(g_getenv("DISPLAY"));
+		if (!display)
+			g_usleep(20000);
+	}
 	g_assert_nonnull(display);
 	XSetErrorHandler(test_record_x_error);
 	test_reset_x_error();
@@ -91,8 +98,8 @@ void sample_windows(Display *d, WinSet *out)
 	out->cvr_present = cvr != None;
 }
 
-gboolean wait_stable_set(Display *d, gboolean want_eq, gboolean want_pl,
-				gboolean want_cvr, WinSet *out)
+gboolean wait_stable_set_vis(Display *d, gboolean want_main, gboolean want_eq,
+			     gboolean want_pl, gboolean want_cvr, WinSet *out)
 {
 	WinSet prev, cur;
 	guint attempt, stable = 0;
@@ -101,7 +108,7 @@ gboolean wait_stable_set(Display *d, gboolean want_eq, gboolean want_pl,
 	for (attempt = 0; attempt < 500; attempt++)
 	{
 		sample_windows(d, &cur);
-		if (cur.main_r.visible &&
+		if ((cur.main_r.visible == want_main) &&
 		    (cur.eq_r.visible == want_eq) &&
 		    (cur.pl_r.visible == want_pl) &&
 		    (cur.cvr_present == want_cvr))
@@ -121,6 +128,28 @@ gboolean wait_stable_set(Display *d, gboolean want_eq, gboolean want_pl,
 			stable = 0;
 		}
 		prev = cur;
+		g_usleep(20000);
+	}
+	return FALSE;
+}
+
+gboolean wait_stable_set(Display *d, gboolean want_eq, gboolean want_pl,
+				gboolean want_cvr, WinSet *out)
+{
+	return wait_stable_set_vis(d, TRUE, want_eq, want_pl, want_cvr, out);
+}
+
+gboolean wait_cvr_size(Display *d, gint w, gint h)
+{
+	WinSet cur;
+	guint attempt;
+
+	for (attempt = 0; attempt < 500; attempt++)
+	{
+		sample_windows(d, &cur);
+		if (cur.cvr_present && cur.cvr_r.visible && cur.cvr_r.w == w &&
+		    cur.cvr_r.h == h)
+			return TRUE;
 		g_usleep(20000);
 	}
 	return FALSE;

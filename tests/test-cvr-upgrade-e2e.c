@@ -88,11 +88,11 @@ static void assert_group_unchanged(const WinSet *got, const WinSet *base)
 	g_assert_true(rects_equal(&got->pl_r, &base->pl_r));
 }
 
-static void assert_no_overlap_with_group(const WinSet *s, gboolean eq_vis,
-					 gboolean pl_vis)
+static void assert_no_overlap_with_group(const WinSet *s, gboolean main_vis,
+					 gboolean eq_vis, gboolean pl_vis)
 {
 	WinRect wins[3] = { s->main_r, s->eq_r, s->pl_r };
-	gboolean vis[3] = { TRUE, eq_vis, pl_vis };
+	gboolean vis[3] = { main_vis, eq_vis, pl_vis };
 	guint i;
 
 	for (i = 0; i < 3; i++)
@@ -177,7 +177,8 @@ static void run_upgrade_placement_case(const GroupLayout *layout,
 	g_assert_cmpint(got.cvr_r.x, ==, want.rect.x);
 	g_assert_cmpint(got.cvr_r.y, ==, want.rect.y);
 	if (want.clean)
-		assert_no_overlap_with_group(&got, layout->eq_vis, layout->pl_vis);
+		assert_no_overlap_with_group(&got, TRUE, layout->eq_vis,
+					     layout->pl_vis);
 
 	quit_cleanly(child);
 	check_cvr_saved_geometry(user_dir, got.cvr_r.x, got.cvr_r.y, 275, 232);
@@ -339,6 +340,69 @@ static void test_fullscreen_skips_placement_override(void)
 	g_free(user_dir);
 }
 
+static void test_hidden_main_places_and_sizes_cvr(void)
+{
+	gchar *root = g_dir_make_tmp("xmms-cvr-up-hidden-XXXXXX", NULL);
+	gchar *user_dir = g_build_filename(root, "profile", NULL);
+	Display *display = open_test_display();
+	XWindowAttributes root_attrs;
+	WinSet got;
+	ConfigFile *file;
+	gboolean flag = TRUE;
+	gint vw = 0, vh = 0;
+	GPid child;
+
+	g_assert_true(XGetWindowAttributes(display, DefaultRootWindow(display),
+					   &root_attrs));
+	write_user_config(user_dir,
+		"[xmms]\n"
+		"doublesize=FALSE\nskin_autoscale=FALSE\nskin_enlarge=FALSE\n"
+		"skin_scale=0\nwindow_scale=1\n"
+		"player_visible=FALSE\nplayer_x=150\nplayer_y=140\n"
+		"equalizer_visible=TRUE\nequalizer_x=150\nequalizer_y=256\n"
+		"playlist_visible=TRUE\nplaylist_x=150\nplaylist_y=372\n"
+		"playlist_width=300\nplaylist_height=232\n"
+		"[coverviewerxp]\ncoverviewerxp_default_applied=FALSE\n"
+		"window_x=1500\nwindow_y=900\n"
+		"window_width=410\nwindow_height=330\n");
+	child = spawn_player(root, user_dir);
+	g_assert_true(wait_cvr_size(display, 275, 232));
+	g_assert_true(wait_stable_set_vis(display, FALSE, TRUE, TRUE, TRUE,
+					  &got));
+
+	g_assert_false(got.main_r.visible);
+	g_assert_cmpint(got.cvr_r.w, ==, 275);
+	g_assert_cmpint(got.cvr_r.h, ==, 232);
+	g_assert_cmpint(got.cvr_r.x, >=, 0);
+	g_assert_cmpint(got.cvr_r.y, >=, 0);
+	g_assert_cmpint(got.cvr_r.x + got.cvr_r.w, <=, root_attrs.width);
+	g_assert_cmpint(got.cvr_r.y + got.cvr_r.h, <=, root_attrs.height);
+	assert_no_overlap_with_group(&got, FALSE, TRUE, TRUE);
+
+	quit_cleanly(child);
+	file = open_config(user_dir);
+	g_assert_true(xmms_cfg_read_boolean(file, CVR_DEFAULT_SECTION,
+					    CVR_DEFAULT_MARKER_KEY, &flag));
+	g_assert_true(flag);
+	flag = TRUE;
+	g_assert_true(xmms_cfg_read_boolean(file, "xmms", "player_visible",
+					    &flag));
+	g_assert_false(flag);
+	g_assert_true(xmms_cfg_read_int(file, CVR_DEFAULT_SECTION, "window_width",
+					&vw));
+	g_assert_true(xmms_cfg_read_int(file, CVR_DEFAULT_SECTION, "window_height",
+					&vh));
+	xmms_cfg_free(file);
+	g_assert_cmpint(vw, ==, 275);
+	g_assert_cmpint(vh, ==, 232);
+
+	g_assert_cmpint(test_unexpected_x_error, ==, 0);
+	XCloseDisplay(display);
+	test_remove_tree(root);
+	g_free(root);
+	g_free(user_dir);
+}
+
 int main(int argc, char **argv)
 {
 	int status;
@@ -355,6 +419,8 @@ int main(int argc, char **argv)
 			test_already_enabled_keeps_saved_geometry);
 	g_test_add_func("/cvr-upgrade-e2e/fullscreen-skips-placement",
 			test_fullscreen_skips_placement_override);
+	g_test_add_func("/cvr-upgrade-e2e/hidden-main-places-and-sizes-cvr",
+			test_hidden_main_places_and_sizes_cvr);
 	cvr_test_add_scale_cases();
 	status = g_test_run();
 	return status;

@@ -43,11 +43,8 @@ static void test_scale_change_rescales_cvr_position_not_skin_size(void)
 		"[coverviewerxp]\ncoverviewerxp_default_applied=TRUE\n"
 		"window_x=300\nwindow_y=240\nwindow_width=300\nwindow_height=290\n");
 	child = spawn_player(root, user_dir);
-	{
-		gboolean settled = wait_stable_set(display, FALSE, FALSE, TRUE, &got);
-
-		g_assert_true(settled);
-	}
+	g_assert_true(wait_cvr_size(display, 600, 580));
+	g_assert_true(wait_stable_set(display, FALSE, FALSE, TRUE, &got));
 
 	g_assert_cmpint(got.cvr_r.x, ==, 600);
 	g_assert_cmpint(got.cvr_r.y, ==, 480);

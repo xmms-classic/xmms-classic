@@ -23,7 +23,7 @@ samples to a device or a file.
 | UI toolkit | GTK4 + GLib 2, on the **X11 backend** (`gdk_set_allowed_backends("x11")`); XWayland on Wayland |
 | Player processes | One per session by default; `wmxmms` and scripts are separate clients |
 | Media path | Input → Effect → Output (`Output/core` effect stage, ring, worker) |
-| Plugin mechanism | `dlopen()` + one exported `get_*plugin_info` symbol per module |
+| Plugin mechanism | `dlopen()` + one `get_*plugin_info` entry point per module (CoverViewerXP also exports internal layout helpers) |
 | Control plane | `AF_UNIX` socket + `libxmms` client API |
 | Persistent state | `~/.xmms/` (config, playlist, skins, user plugins) |
 | Extension headers | `xmms/plugin.h`, `xmms/fullscreen.h`, and the installed `libxmms` headers |
@@ -451,8 +451,8 @@ called from the main thread with no audio running.
 
 ## 10. Plugin boundary
 
-Every plugin exports exactly one entry point; the loader picks the list from
-it:
+Every plugin exports a `get_*plugin_info` entry point; the loader picks the
+list from it:
 
 | Kind | Entry symbol | Vtable | On the PCM path? |
 | --- | --- | --- | --- |
@@ -461,6 +461,15 @@ it:
 | Effect | `get_eplugin_info` | `EffectPlugin` | Yes, transform |
 | Visualization | `get_vplugin_info` | `VisPlugin` | Side channel |
 | General | `get_gplugin_info` | `GeneralPlugin` | No |
+
+CoverViewerXP (`General/libcoverviewerxp.so`) also exports three internal
+placement helpers: `cvr_plugin_get_window`, `cvr_plugin_apply_window_size`,
+and `cvr_plugin_apply_window_geometry`. The core resolves them through the
+plugin's module handle with `g_module_symbol` for the first-run Default layout
+and one-time upgrade placement. Its version script (`General/general_plugin.map`)
+limits the export list to `get_gplugin_info` and those three helpers, and
+`tests/test-abi-compat.sh` checks that exact list. All other plugins export
+only their single `get_*plugin_info` symbol.
 
 Search order is user plugins (`~/.xmms/Plugins`, including legacy subdirs),
 then the build tree when the install prefix is not populated, then the

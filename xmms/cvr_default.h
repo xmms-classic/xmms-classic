@@ -112,10 +112,9 @@ typedef struct
 CvrUpgradePlacement cvr_upgrade_choose_placement(
 	const CvrUpgradeGeometryInput *input);
 CvrUpgradeRect cvr_upgrade_monitor_workarea(const CvrUpgradeRect *monitors,
+					    const CvrUpgradeRect *workareas,
 					    gint n_monitors,
-					    const CvrUpgradeRect *main_rect,
-					    const CvrUpgradeRect *net_workarea,
-					    gboolean has_net_workarea);
+					    const CvrUpgradeRect *main_rect);
 gboolean cvr_upgrade_rescale_position(gint *x, gint *y, gdouble ratio);
 gboolean cvr_upgrade_rescale_config_position(gdouble ratio);
 
