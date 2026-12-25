@@ -173,3 +173,45 @@ void xmms_trace_stage_waited(const gchar *stage, gint64 started)
 		   g_get_monotonic_time() - started);
 	xmms_trace_stage(stage, detail);
 }
+
+const gchar *xmms_trace_stall_class(gint64 waited_us)
+{
+	if (waited_us > 100000)
+		return "severe";
+	if (waited_us > 50000)
+		return "significant";
+	if (waited_us > 16000)
+		return "investigate";
+	if (waited_us > 8000)
+		return "warn";
+	return "ok";
+}
+
+gint64 xmms_trace_span_begin(const gchar *stage, const gchar *detail)
+{
+	gchar *begin;
+
+	if (!stage || !xmms_trace_enabled())
+		return 0;
+	begin = g_strconcat(stage, ".begin", NULL);
+	xmms_trace_stage(begin, detail);
+	g_free(begin);
+	return g_get_monotonic_time();
+}
+
+void xmms_trace_span_end(const gchar *stage, gint64 started)
+{
+	gchar *end;
+	gchar detail[96];
+	gint64 waited;
+
+	if (!started)
+		return;
+	waited = g_get_monotonic_time() - started;
+	g_snprintf(detail, sizeof (detail),
+		   "waited_us=%" G_GINT64_FORMAT ",stall=%s", waited,
+		   xmms_trace_stall_class(waited));
+	end = g_strconcat(stage, ".end", NULL);
+	xmms_trace_stage(end, detail);
+	g_free(end);
+}

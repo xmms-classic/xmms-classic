@@ -407,6 +407,7 @@ menu_objects = static_library(
     '../xmms/flyout_menu_nav.c',
     '../xmms/widget.c',
   ),
+  link_with: [xmms_trace, xmms_trace_input],
   include_directories: test_include_dirs,
   dependencies: common_deps,
   c_args: test_common_c_args,
@@ -672,6 +673,8 @@ test(
 )
 
 cvr_plugin_sources = files(
+  '../libxmms/trace.c',
+  '../libxmms/trace_input.c',
   '../General/coverviewerxp/cvr_lrc.c',
   '../General/coverviewerxp/cvr_paths.c',
   '../General/coverviewerxp/cvr_config.c',
@@ -865,6 +868,8 @@ menu_popover_exe = executable(
   files(
     'test-cvr-menu-popover.c',
     '../General/coverviewerxp/cvr_menu.c',
+    '../libxmms/trace.c',
+    '../libxmms/trace_input.c',
     '../General/coverviewerxp/cvr_menu_model.c',
   ),
   include_directories: test_include_dirs,

@@ -18,6 +18,7 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
 
+#include "libxmms/trace_input.h"
 #include "main_internal.h"
 
 void mainwin_release(GtkWidget * widget, WidgetEvent * event, gpointer callback_data)
@@ -216,6 +217,7 @@ void mainwin_focus_out(GtkWidget * widget, WidgetEvent * event, gpointer callbac
 
 gboolean mainwin_keypress(GtkWidget * w, WidgetEvent * event, gpointer data)
 {
+	XMMS_TRACE_CALLBACK("player.key");
 
 	switch(event->keyval)
 	{

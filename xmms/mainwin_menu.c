@@ -18,6 +18,7 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
 
+#include "libxmms/trace_input.h"
 #include "main_internal.h"
 
 static GSimpleActionGroup *menu_actions = NULL;
@@ -42,6 +43,7 @@ void mainwin_menu_set_action_group(GSimpleActionGroup *group)
 
 static void mainwin_menu_dispatch(guint menu, guint item)
 {
+	XMMS_TRACE_CALLBACK("shortcut");
 	switch (menu)
 	{
 		case MAINWIN_MENU_OPTIONS:

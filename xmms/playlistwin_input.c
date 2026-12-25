@@ -17,6 +17,7 @@
  *  along with this program; if not, write to the Free Software
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
+#include "libxmms/trace_input.h"
 #include "playlistwin_internal.h"
 
 #define REGION_L(x1,x2,y1,y2)			\
@@ -369,6 +370,7 @@ static void playlistwin_keypress_up_down_handler(PlayList_List *pl, gboolean up,
 
 gboolean playlistwin_keypress(GtkWidget * w, WidgetEvent * event, gpointer data)
 {
+	XMMS_TRACE_CALLBACK("playlist.key");
 	guint keyval;
 	gboolean refresh = TRUE;
 

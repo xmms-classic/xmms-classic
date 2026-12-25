@@ -17,6 +17,7 @@
  * along with this program; if not, write to the Free Software
  * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
+#include "libxmms/trace.h"
 #include "cvr_ui.h"
 #include "cvr_cache.h"
 #include "cvr_draw.h"
@@ -124,7 +125,10 @@ void cvr_window_redraw(CvrState *st)
 	st->redraw_full_pending = TRUE;
 	st->redraw_area_pending = FALSE;
 	if (st->area)
+	{
+		xmms_trace_stage("input.draw", "cover");
 		gtk_widget_queue_draw(st->area);
+	}
 }
 
 void cvr_window_redraw_area(CvrState *st, gint x, gint y, gint w, gint h)
@@ -138,6 +142,7 @@ void cvr_window_redraw_area(CvrState *st, gint x, gint y, gint w, gint h)
 	else
 		gdk_rectangle_union(&st->redraw_area, &r, &st->redraw_area);
 	st->redraw_area_pending = TRUE;
+	xmms_trace_stage("input.draw", "cover");
 	gtk_widget_queue_draw(st->area);
 }
 

@@ -17,6 +17,7 @@
  * along with this program; if not, write to the Free Software
  * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
+#include "libxmms/trace_input.h"
 #include "cvr_ui.h"
 
 static gboolean unparent_popover_cb(gpointer data)
@@ -51,6 +52,7 @@ static gboolean represent_popover_cb(gpointer data)
 
 void cvr_menu_popup(CvrState *st, gdouble x, gdouble y)
 {
+	XMMS_TRACE_CALLBACK("cover.menu");
 	GtkWidget *popover;
 	GMenu *menu;
 	GSimpleActionGroup *group;
@@ -75,6 +77,7 @@ void cvr_menu_popup(CvrState *st, gdouble x, gdouble y)
 	gtk_popover_set_pointing_to(GTK_POPOVER(popover), &rect);
 	gtk_widget_set_parent(popover, st->area);
 	g_signal_connect(popover, "closed", G_CALLBACK(popover_closed), NULL);
+	xmms_trace_popup(popover, "cover-menu");
 	gtk_popover_popup(GTK_POPOVER(popover));
 	/* First placement measures before row layout settles and clips row four. */
 	g_idle_add_full(G_PRIORITY_DEFAULT_IDLE, represent_popover_cb,

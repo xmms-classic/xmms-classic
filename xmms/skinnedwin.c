@@ -15,6 +15,7 @@
  *  along with this program; if not, write to the Free Software
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
+#include "libxmms/trace_input.h"
 #include "xmms.h"
 
 struct _SkinnedWindow
@@ -72,6 +73,7 @@ static void sw_paint_cb(GtkDrawingArea * area, cairo_t * cr, gint width,
 			gint height, gpointer data)
 {
 	skinnedwin_paint(data, cr);
+	xmms_trace_stage("input.paint", ((SkinnedWindow *) data)->spec->xclass);
 }
 
 static gboolean sw_configure_cb(GtkWidget * widget, WidgetEvent * event,
@@ -130,6 +132,7 @@ static void sw_create_shell(SkinnedWindow * sw)
 
 	if (spec->connect_events)
 		spec->connect_events(sw, sw->window, sw->area);
+	xmms_trace_watch(sw->window, spec->xclass);
 	skinnedwin_queue_redraw(sw);
 }
 
@@ -301,6 +304,7 @@ void skinnedwin_paint(SkinnedWindow * sw, cairo_t * cr)
 
 void skinnedwin_queue_redraw(SkinnedWindow * sw)
 {
+	xmms_trace_stage("input.draw", sw->spec->xclass);
 	widget_queue_draw_area(sw->area, 0, 0, sw_skin_w(sw), sw_skin_h(sw),
 			       sw_scale(sw));
 }
@@ -316,7 +320,7 @@ void skinnedwin_draw(SkinnedWindow * sw, gboolean force)
 	    !*spec->visible)
 		return;
 
-	lock_widget_list(wlist);
+	XMMS_TRACE_WAIT("skin.lock", lock_widget_list(wlist));
 	if (force)
 	{
 		cairo_t *cr = cairo_create(*spec->surface);
@@ -331,6 +335,7 @@ void skinnedwin_draw(SkinnedWindow * sw, gboolean force)
 
 	if (force || redraw)
 	{
+		xmms_trace_stage("input.draw", spec->xclass);
 		if (force)
 			widget_queue_draw_area(sw->area, 0, 0, sw_skin_w(sw),
 					       sw_skin_h(sw), sw_scale(sw));

@@ -17,6 +17,7 @@
  * along with this program; if not, write to the Free Software
  * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
+#include "libxmms/trace_input.h"
 #include "cvr_ui.h"
 #include "cvr_draw.h"
 #include "cvr_dirty.h"
@@ -39,6 +40,7 @@ static void draw_cb(GtkDrawingArea *area, cairo_t *cr, gint width,
 	(void) area;
 	cvr_draw_paint_scaled(st, cr, width, height, cvr_window_lscale(st),
 			      (gdouble) cvr_window_skin_scale(st));
+	xmms_trace_stage("input.paint", "cover");
 }
 
 static void window_maximize(CvrState *st)
@@ -187,7 +189,7 @@ static void release_cb(GtkWidget *widget, WidgetEvent *event, gpointer data)
 	if (st->window && dock_is_moving(st->window))
 	{
 		dock_move_release(st->window);
-		cvr_window_save_config(st);
+		XMMS_TRACE_WAIT("cover.save", cvr_window_save_config(st));
 		return;
 	}
 	cvr_skin_size_from_widget(gtk_widget_get_width(widget),
@@ -214,13 +216,16 @@ static void release_cb(GtkWidget *widget, WidgetEvent *event, gpointer data)
 
 static void motion_cb(GtkWidget *widget, WidgetEvent *event, gpointer data)
 {
+	XMMS_TRACE_CALLBACK("cover.motion");
 	CvrState *st = data;
 
 	(void) widget;
 	if (st->resizing)
 		cvr_resize_motion(st, event->x, event->y);
 	else if (st->window && dock_is_moving(st->window))
-		dock_move_motion(st->window, event);
+	{
+		XMMS_TRACE_WAIT("cover.move", dock_move_motion(st->window, event));
+	}
 }
 
 static void area_leave_cb(GtkEventControllerMotion *controller, gpointer data)
@@ -329,6 +334,7 @@ void cvr_window_create(CvrState *st)
 	GtkEventController *motion_controller;
 
 	st->window = gtk_window_new();
+	xmms_trace_watch(st->window, "cover");
 	st->area = gtk_drawing_area_new();
 	gtk_window_set_title(GTK_WINDOW(st->window), "CoverViewerXP");
 	gtk_window_set_decorated(GTK_WINDOW(st->window), FALSE);
