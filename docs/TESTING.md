@@ -44,10 +44,11 @@ The audio recipes build the selected profile and then use
 `audio-standard` and `audio-full`, and every standard test also has
 `audio-full`. This keeps local and PR commands on the same Meson test paths.
 
-* PR fast (`audio-fast`, 19 tests). Playback and probing:
+* PR fast (`audio-fast`, 20 tests). Playback and probing:
   `test-input-plugin`, `test-ffmpeg-probe`, `test-ffmpeg-decoder`,
   `test-codec-file-info`, `test-ffaudio-file-info`, `test-ffaudio-configure`,
-  and `test-ffaudio-ownership`. Generated fixtures and
+  and `test-ffaudio-ownership`. Loopback HTTP/HTTPS cancellation is
+  `test-ffaudio-network`. Generated fixtures and
   representative damage are `test-audio-fixtures`, `test-vorbis-comments`,
   `test-aac`, `test-ffaudio`, `test-ffaudio-variations`, and `test-audio-tags`.
   AAC/ALAC/ADTS coverage includes the shared legacy/ffaudio harness, trailing
@@ -61,7 +62,11 @@ The audio recipes build the selected profile and then use
   `test-playlist-model` and `test-ffaudio-playlist`. The AAC cases include the
   #240 M4A trailing-data regression and the #241 stuck-output EOF and drain
   regressions; ffaudio has the corresponding trailing-data and stuck-output
-  cases. `test-ffaudio` also covers preference defaults, legacy upgrade,
+  cases. `test-ffaudio-network` covers loopback TLS verification, redirects,
+  HTTP proxies and HTTPS CONNECT tunnels, stalled DNS/connect/headers/
+  prebuffer/reads, truncation, disconnect, retry and EOF, plugin startup and
+  paused stops, no-network selection/metadata, and cleanup without a leaked
+  worker. `test-ffaudio` also covers preference defaults, legacy upgrade,
   repeated migration, rollback preservation and title overrides;
   `test-ffaudio-configure` exercises the GTK4 dialog, and
   `test-ffaudio-ownership` checks enabled and disabled input ownership for
@@ -76,12 +81,12 @@ The audio recipes build the selected profile and then use
   `check-ffmpeg-results.py --require-suite audio-fast`
   rejects missing cases, test or case skips, duplicate identities and unlisted
   cases for inventory entries marked `exact_cases`.
-* Local standard (`audio-standard`, 29 tests). The fast tests plus
+* Local standard (`audio-standard`, 31 tests). The fast tests plus
   `test-output-core`, `test-output-drain`, `test-output-convert`,
   `test-alsa-volume`, `test-alsa-mixer-probe`, `test-audio-library`,
   `test-id3-edit`, `test-mpg123-file-duration`, `test-mpg123-fileinfo`,
   `test-mpg123-stream-position`, and `test-disk-writer-naming`.
-* Local full (`audio-full`, 31 tests). The standard tests plus
+* Local full (`audio-full`, 33 tests). The standard tests plus
   `test-ffaudio-bounded` and `test-ffmpeg-builds`. The bounded 30-second
   generated clip and its read-byte limits remain outside PR fast. The shared
   variation matrix runs in fast, standard, and full.
@@ -184,8 +189,9 @@ unrestricted tests.
 
 The default `build/debug` profile disables opt-in ffaudio. Its runs skip
 `test-ffaudio`, `test-ffaudio-configure`, `test-ffaudio-file-info`,
-`test-ffaudio-ownership`, `test-ffaudio-playlist`, and `test-ffaudio-variations`
-wherever selected; full also skips `test-ffaudio-bounded`. These are the
+`test-ffaudio-network`, `test-ffaudio-ownership`, `test-ffaudio-playlist`, and
+`test-ffaudio-variations` wherever selected; full also skips
+`test-ffaudio-bounded`. These are the
 documented optional-plugin skips.
 Use
 `sh tools/ffmpeg-build-check.sh enabled build/audio-enabled` for the strict
@@ -282,12 +288,13 @@ required case must fail rather than report an unsupported encoder as a skip.
 `tools/ffmpeg-build-check.sh` runs the offline FFmpeg checks shared by CI and
 `just ci`. The `enabled` mode configures with `-Daac=enabled
 -Dffaudio=enabled`, builds, and runs `audio-fast`, including the local-only
-probe, cancellation, decoder, generated fixtures, AAC, ffaudio, tags, artwork,
-ABI, plugin linkage, simulated output, playlist-model baseline, and real host
-playlist recovery.
+probe, cancellation, decoder, generated fixtures, AAC, ffaudio, network, tags,
+artwork, ABI, plugin linkage, simulated output, playlist-model baseline, and
+real host playlist recovery.
 `tools/check-ffmpeg-results.py --require-suite audio-fast` derives the required
 tests from the inventory and requires their TAP cases to pass with no skips.
-For `test-ffaudio` and `test-ffaudio-variations`, `exact_cases: true` also
+For `test-ffaudio`, `test-ffaudio-network` and
+`test-ffaudio-variations`, `exact_cases: true` also
 rejects every unlisted executed case. This is opt-in per inventory entry, so
 `test-audio-output` and other entries without the flag retain their intentional
 extra cases. Duplicate TAP identities are errors. The full inventory validator

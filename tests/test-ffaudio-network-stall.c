@@ -10,13 +10,14 @@ static int stalled_listener(guint *port_out, int *dummy_out)
 	};
 
 	g_assert_cmpint(listener, >=, 0);
-	g_assert_cmpint(bind(listener, (struct sockaddr *) &addr,
-			     sizeof addr), ==, 0);
-	g_assert_cmpint(listen(listener, 0), ==, 0);
+	int bound = bind(listener, (struct sockaddr *) &addr, sizeof addr);
+	int listening = listen(listener, 0);
 	socklen_t len = sizeof addr;
+	int named = getsockname(listener, (struct sockaddr *) &addr, &len);
 
-	g_assert_cmpint(getsockname(listener, (struct sockaddr *) &addr,
-				    &len), ==, 0);
+	g_assert_cmpint(bound, ==, 0);
+	g_assert_cmpint(listening, ==, 0);
+	g_assert_cmpint(named, ==, 0);
 	*port_out = ntohs(addr.sin_port);
 	int dummy = socket(AF_INET, SOCK_STREAM | SOCK_CLOEXEC | SOCK_NONBLOCK,
 			   0);
@@ -40,7 +41,8 @@ static void test_connect_stalled_cancel(void)
 
 	open_job_start(&job, url, &http);
 	g_usleep(100 * 1000);
-	g_assert_cmpint(g_atomic_int_get(&job.done), ==, 0);
+	int done = g_atomic_int_get(&job.done);
+	g_assert_cmpint(done, ==, 0);
 	gint64 start = g_get_monotonic_time();
 	ff_cancel_request(&job.cancel);
 	open_job_wait(&job, FFAUDIO_MAX_CANCEL_MS);
@@ -200,7 +202,8 @@ static void test_prebuffer_stalled(gboolean cancel)
 		open_job_start(&job, url, &http);
 		g_assert_true(ff_http_server_wait_requests(server, 1, 1000));
 		g_usleep(50 * 1000);
-		g_assert_cmpint(g_atomic_int_get(&job.done), ==, 0);
+		int done = g_atomic_int_get(&job.done);
+	g_assert_cmpint(done, ==, 0);
 		gint64 start = g_get_monotonic_time();
 		ff_cancel_request(&job.cancel);
 		open_job_wait(&job, FFAUDIO_MAX_CANCEL_MS);
@@ -299,7 +302,8 @@ static void test_read_stalled_cancel(void)
 
 	job.thread = g_thread_new("read-job", read_job_thread, &job);
 	g_usleep(50 * 1000);
-	g_assert_cmpint(g_atomic_int_get(&job.done), ==, 0);
+	int done = g_atomic_int_get(&job.done);
+	g_assert_cmpint(done, ==, 0);
 	gint64 start = g_get_monotonic_time();
 	ff_cancel_request(&cancel);
 	wait_read_job(&job, FFAUDIO_MAX_CANCEL_MS);

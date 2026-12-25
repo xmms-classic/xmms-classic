@@ -233,7 +233,10 @@ static gpointer server_thread(gpointer data)
 		}
 		if (ready == 0)
 			continue;
-		gint fd = accept4(server->listen_fd, NULL, NULL,
+		struct sockaddr_in peer;
+		socklen_t peer_len = sizeof peer;
+		gint fd = accept4(server->listen_fd,
+				  (struct sockaddr *) &peer, &peer_len,
 				  SOCK_CLOEXEC);
 
 		if (fd < 0)

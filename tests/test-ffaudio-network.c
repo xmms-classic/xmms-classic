@@ -174,11 +174,12 @@ static void test_avio_eof(void)
 		ret = ff_decoder_read(decoder, &pcm);
 		if (ret < 0)
 			break;
-		g_assert_cmpint(g_get_monotonic_time() - start, <,
-				G_TIME_SPAN_SECOND);
+		gint64 now = g_get_monotonic_time();
+		g_assert_cmpint(now - start, <, G_TIME_SPAN_SECOND);
 	}
 	g_assert_cmpint(ret, ==, AVERROR_EOF);
-	g_assert_cmpint(g_get_monotonic_time() - start, <, G_TIME_SPAN_SECOND);
+	gint64 elapsed = g_get_monotonic_time() - start;
+	g_assert_cmpint(elapsed, <, G_TIME_SPAN_SECOND);
 	ff_decoder_close(decoder);
 	ff_input_close(input);
 	ff_http_server_stop(server);

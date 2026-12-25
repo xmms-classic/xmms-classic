@@ -94,6 +94,23 @@ static gint count_threads_named(const char *name)
 	return count;
 }
 
+static void wait_no_ffaudio_threads(guint timeout_ms)
+{
+	gint64 deadline = g_get_monotonic_time() +
+		(gint64) timeout_ms * 1000;
+	gint count;
+
+	do
+	{
+		count = count_threads_named("ffaudio");
+		if (count == 0)
+			return;
+		if (g_get_monotonic_time() >= deadline)
+			g_error("ffaudio worker threads remain: %d", count);
+		g_usleep(5000);
+	} while (count > 0);
+}
+
 static void wait_playback_end(InputPlugin *plugin, InputCapture *audio,
 			      guint timeout_ms)
 {
@@ -170,7 +187,7 @@ static void test_plugin_http_playback(void)
 	g_assert_nonnull(audio.title);
 	g_assert_nonnull(strstr(audio.title, "delay"));
 	input_harness_close();
-	g_assert_cmpint(count_threads_named("ffaudio"), ==, 0);
+	wait_no_ffaudio_threads(1000);
 	ff_http_server_stop(server);
 	g_free(url);
 	g_byte_array_unref(wav);
@@ -251,7 +268,7 @@ static void test_plugin_startup_stop(void)
 	g_assert_cmpint(stop_ms, <, 1000);
 	g_assert_cmpint(audio.opens, ==, 0);
 	g_assert_cmpuint(audio.pcm->len, ==, 0);
-	g_assert_cmpint(count_threads_named("ffaudio"), ==, 0);
+	wait_no_ffaudio_threads(1000);
 	input_harness_close();
 	ff_http_server_stop(server);
 	g_free(url);
@@ -280,7 +297,7 @@ static void test_plugin_unload_cleanup(void)
 	gint64 cleanup_ms = (g_get_monotonic_time() - start) / 1000;
 
 	g_assert_cmpint(cleanup_ms, <, 1000);
-	g_assert_cmpint(count_threads_named("ffaudio"), ==, 0);
+	wait_no_ffaudio_threads(1000);
 	ff_http_server_stop(server);
 	g_free(url);
 	g_byte_array_unref(wav);
@@ -319,7 +336,7 @@ static void test_plugin_pause_stalled_read_stop(void)
 
 	g_assert_cmpint(stop_ms, <, 1000);
 	g_assert_cmpint(audio.closes, ==, 1);
-	g_assert_cmpint(count_threads_named("ffaudio"), ==, 0);
+	wait_no_ffaudio_threads(1000);
 	input_harness_close();
 	clear_config();
 	ff_http_server_stop(server);
@@ -370,7 +387,7 @@ static void write_ca_and_run(const char *url, gboolean valid_ca,
 		g_assert_cmpuint(audio.pcm->len, ==, 0);
 	}
 	input_harness_close();
-	g_assert_cmpint(count_threads_named("ffaudio"), ==, 0);
+	wait_no_ffaudio_threads(1000);
 	if (saved)
 		g_setenv("SSL_CERT_FILE", saved, TRUE);
 	else

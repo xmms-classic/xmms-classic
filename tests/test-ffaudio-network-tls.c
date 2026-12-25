@@ -55,7 +55,7 @@ static void test_tls_bad_cert(void)
 	gchar *url = g_strdup_printf("https://localhost:%u/ok",
 				     ff_http_server_port(server));
 	FfHttpOptions http = default_options();
-	gchar *saved = g_strdup(g_getenv("SSL_CERT_FILE"));
+	g_autofree gchar *saved = g_strdup(g_getenv("SSL_CERT_FILE"));
 
 	g_unsetenv("SSL_CERT_FILE");
 	FfInput *input = NULL;
@@ -70,7 +70,6 @@ static void test_tls_bad_cert(void)
 	g_assert_null(input);
 	if (saved)
 		g_setenv("SSL_CERT_FILE", saved, TRUE);
-	g_clear_pointer(&saved, g_free);
 	ff_http_server_stop(server);
 	g_free(url);
 	g_byte_array_unref(wav);
