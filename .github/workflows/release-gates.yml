@@ -3,23 +3,25 @@ name: Release gates
 # One required check name, satisfied two ways:
 #   - docs/site-only and agent-tooling changes: the summary job acks without
 #     running worker jobs
-#   - everything else: a C lint worker in the pinned ci-noble image and
-#     the Meson dual build (GCC and Clang) plus offline source-archive
-#     verification on the runner host
+#   - everything else: a C lint worker in the pinned ci-noble image, the
+#     Meson Clang build and offline source-archive verification on the
+#     runner host
 #
-# GCC and Clang run on separate runners. Both compilers and the archive
-# run non-audio tests plus audio-fast on PRs and the full suite on manual
-# dispatch. They share the selection and step commands with `just ci`.
+# Clang gates PRs; GCC coverage comes from the nightly workflow
+# (nightly.yml), which builds with GCC and runs the full test suite every
+# night. The compiler and the archive run non-audio tests plus audio-fast
+# on PRs and the full suite on manual dispatch. They share the selection
+# and step commands with `just ci`.
 #
 # The summary job owns the check name "gates (noble pinned image)". It runs
-# even when a worker fails and reports success only when all four workers
+# even when a worker fails and reports success only when all three workers
 # pass, so exactly one check run always satisfies the merge ruleset. The image
 # digest is pinned by hand; rebuilding it is documented in ci/Dockerfile.
 # Any ref can be rehearsed before tagging:
 #   gh workflow run release-gates.yml --ref main
 # The force-fail input is a test switch for those rehearsals. Dispatching
 # with -f force-fail=build, -f force-fail=archive or -f force-fail=meson
-# fails the chosen job (both compilers for meson). It defaults to none.
+# fails the chosen job. It defaults to none.
 
 on:
   pull_request:
@@ -177,18 +179,14 @@ jobs:
           XMMS_ARCHIVE_TEST_SELECTION="$TEST_SELECTION" sh tools/source-archive.sh
 
   meson:
-    name: "Dual build: Meson with ${{ matrix.cc }} (ubuntu-24.04)"
+    name: "Meson build with Clang (ubuntu-24.04)"
     needs: triage
     if: needs.triage.outputs.code == 'true'
-    strategy:
-      fail-fast: false
-      matrix:
-        cc: [gcc, clang]
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     env:
-      COMPILER: ${{ matrix.cc }}
-      BUILD_DIR: build/ci-${{ matrix.cc }}
+      COMPILER: clang
+      BUILD_DIR: build/ci-clang
       LC_ALL: C.UTF-8
       TEST_SELECTION: ${{ github.event_name == 'pull_request' && 'pr' || 'full' }}
     steps:
