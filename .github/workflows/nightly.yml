@@ -72,8 +72,7 @@ jobs:
           set -euo pipefail
           # The same package set as ci/Dockerfile (plus Meson and Ninja), so
           # the feature probes match the release-gates environment.
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
+          sh tools/ci-apt.sh install \
             binutils \
             build-essential \
             ca-certificates \

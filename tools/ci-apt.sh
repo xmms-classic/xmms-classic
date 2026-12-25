@@ -25,9 +25,20 @@ EOF
 shift
 [ $# -gt 0 ] || usage
 
+# Container jobs (release-linux-packages) run as root without sudo;
+# hosted runners run as a user with sudo.
+as_root()
+{
+	if [ "$(id -u)" = 0 ]; then
+		"$@"
+	else
+		sudo "$@"
+	fi
+}
+
 conf=/etc/apt/apt.conf.d/99-ci-acquire-timeout
 printf 'Acquire::http::Timeout "30";\nAcquire::https::Timeout "30";\nAcquire::Retries "3";\n' \
-	| sudo tee "$conf" >/dev/null
+	| as_root tee "$conf" >/dev/null
 
-sudo apt-get update
-exec sudo apt-get install -y --no-install-recommends "$@"
+as_root apt-get update
+as_root apt-get install -y --no-install-recommends "$@"
