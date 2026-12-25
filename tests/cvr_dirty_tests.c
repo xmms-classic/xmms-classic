@@ -222,7 +222,6 @@ static void test_lyric_tick_queues_changed_rows(void)
 	st->lrc = timed_lrc_new(15);
 	st->active_line = 0;
 	st->lyrics_scroll = 0;
-	st->playing = FALSE;
 	cvr_test_remote_set_track(st->current_file, 1, 0);
 	cvr_test_remote_set_time(1000, FALSE);
 	cvr_test_remote_set_shuffle_repeat(st->shuffle, st->repeat);

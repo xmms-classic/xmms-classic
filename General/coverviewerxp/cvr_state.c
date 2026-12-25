@@ -29,11 +29,9 @@
 #include <string.h>
 
 #include "libxmms/xmmsctrl.h"
-#include "xmms/widget.h"
-#include "xmms/skinnedwin.h"
 #include "xmms/skin.h"
+#include "xmms/widget.h"
 #include "xmms/util_scale.h"
-#include "xmms/vis.h"
 #include "xmms/main.h"
 
 CvrState *cvr_state_new(void)
