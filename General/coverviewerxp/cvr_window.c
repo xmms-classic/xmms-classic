@@ -29,8 +29,6 @@
 #include "xmms/widget.h"
 #include "xmms/dock.h"
 #include "xmms/skin.h"
-#include "xmms/skinnedwin.h"
-#include "xmms/vis.h"
 #include "xmms/main.h"
 
 static void draw_cb(GtkDrawingArea *area, cairo_t *cr, gint width,
@@ -279,8 +277,8 @@ static gboolean key_cb(GtkWidget *widget, WidgetEvent *event, gpointer data)
 	case GDK_KEY_Escape:
 		if (st->cfg.fullscreen)
 			cvr_window_toggle_fullscreen(st);
-		else if (st->window)
-			gtk_widget_set_visible(st->window, FALSE);
+		else
+			cvr_request_disable();
 		return TRUE;
 	case GDK_KEY_space:
 		if (st->session >= 0)
@@ -330,11 +328,6 @@ void cvr_window_create(CvrState *st)
 {
 	GtkEventController *motion_controller;
 
-	if (st->window)
-	{
-		gtk_window_present(GTK_WINDOW(st->window));
-		return;
-	}
 	st->window = gtk_window_new();
 	st->area = gtk_drawing_area_new();
 	gtk_window_set_title(GTK_WINDOW(st->window), "CoverViewerXP");

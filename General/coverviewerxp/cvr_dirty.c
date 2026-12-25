@@ -221,7 +221,6 @@ gboolean cvr_window_tick(gpointer data)
 	CvrState *st = data;
 	gboolean redraw = FALSE, title_dirty = FALSE, lyric_dirty = FALSE;
 	gint active = -1, old_active = -1, old_scroll = 0;
-	gboolean playing = FALSE;
 	gint64 position = 0;
 
 	if (st->closing)
@@ -275,13 +274,7 @@ gboolean cvr_window_tick(gpointer data)
 			cvr_window_update_track(st, NULL, NULL);
 			redraw = TRUE;
 		}
-		playing = xmms_remote_is_playing(st->session);
 		position = xmms_remote_get_output_time(st->session);
-		if (playing != st->playing)
-		{
-			st->playing = playing;
-			redraw = TRUE;
-		}
 		if (st->cfg.show_buttons)
 		{
 			gboolean shuffled = xmms_remote_is_shuffle(st->session);
@@ -298,7 +291,6 @@ gboolean cvr_window_tick(gpointer data)
 				redraw = TRUE;
 			}
 		}
-		st->position_ms = position;
 		active = cvr_lrc_active_line(st->lrc, position);
 		if (active != st->active_line)
 		{

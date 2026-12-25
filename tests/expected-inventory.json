@@ -635,6 +635,18 @@
         "/coverviewerxp/utf16-tags"
       ]
     },
+    "test-cvr-close-lifecycle": {
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/coverviewerxp/auto-hide-reload-unchanged",
+        "/coverviewerxp/close-request-disables",
+        "/coverviewerxp/fullscreen-escape-exits-first",
+        "/coverviewerxp/windowed-escape-disables"
+      ]
+    },
     "test-coverviewerxp-resize": {
       "suites": [
         "integration",

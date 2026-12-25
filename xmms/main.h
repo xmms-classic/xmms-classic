@@ -20,6 +20,9 @@
 #ifndef MAIN_H
 #define MAIN_H
 
+#include "xmms/skinnedwin.h"
+#include "xmms/vis.h"
+
 typedef enum
 {
 	TIMER_ELAPSED, TIMER_REMAINING

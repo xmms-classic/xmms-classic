@@ -28,8 +28,6 @@ void cvr_skin_point_from_widget(gdouble x, gdouble y, gdouble lscale,
 void cvr_cover_dest_rect(const CvrLayout *l, gint src_w, gint src_h,
 			 gboolean preserve_ratio, gint *dx, gint *dy,
 			 gint *dw, gint *dh);
-void cvr_paint_backing(CvrState *st, cairo_t *cr, gint widget_w, gint widget_h,
-		       gdouble lscale, gdouble phys_scale);
 void cvr_draw_paint_scaled(CvrState *st, cairo_t *cr, gint widget_w,
 			   gint widget_h, gdouble lscale, gdouble phys_scale);
 

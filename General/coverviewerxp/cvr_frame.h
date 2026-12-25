@@ -34,7 +34,6 @@ void cvr_frame_corner_rects(gint width, GdkRectangle *maximize,
 CvrHit cvr_frame_hit(gint x, gint y, gint width, gint height);
 gboolean cvr_frame_drag_zone(gint y, const CvrLayout *layout);
 void cvr_frame_clamp_size(gint *width, gint *height);
-void cvr_frame_paint(cairo_t *cr, gint width, gint height);
 void cvr_frame_tiles_clear(CvrState *st);
 void cvr_frame_paint_cached(CvrState *st, cairo_t *cr, gint width, gint height);
 void cvr_frame_resize_from(gint start_width, gint start_height, gdouble dx,

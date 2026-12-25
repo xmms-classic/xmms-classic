@@ -71,7 +71,7 @@ static void widget_clip_skin_rect(cairo_t *cr, gdouble lscale,
 	*h = MAX(0, (gint) ceil(y1 / lscale) - *y);
 }
 
-void cvr_paint_backing(CvrState *st, cairo_t *cr, gint widget_w, gint widget_h,
+void cvr_draw_paint_scaled(CvrState *st, cairo_t *cr, gint widget_w, gint widget_h,
 		       gdouble lscale, gdouble phys_scale)
 {
 	cairo_t *bcr;
@@ -146,10 +146,4 @@ void cvr_paint_backing(CvrState *st, cairo_t *cr, gint widget_w, gint widget_h,
 	cairo_pattern_set_filter(cairo_get_source(cr), CAIRO_FILTER_NEAREST);
 	cairo_paint(cr);
 	cairo_restore(cr);
-}
-
-void cvr_draw_paint_scaled(CvrState *st, cairo_t *cr, gint widget_w,
-			   gint widget_h, gdouble lscale, gdouble phys_scale)
-{
-	cvr_paint_backing(st, cr, widget_w, widget_h, lscale, phys_scale);
 }
