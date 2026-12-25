@@ -158,8 +158,23 @@ static GPid spawn_xmms(const gchar *runtime_directory)
 {
 	gchar *arguments[] = { (gchar *) XMMS_BINARY, NULL };
 	gchar **environment;
+	gchar *config_dir = g_build_filename(runtime_directory, ".xmms", NULL);
+	gchar *config_path = g_build_filename(config_dir, "config", NULL);
+	gboolean written;
 	GError *error = NULL;
 	GPid child = 0;
+
+	g_mkdir_with_parents(config_dir, 0700);
+	written = g_file_set_contents(config_path,
+				      "[xmms]\nplaylist_visible=TRUE\n"
+				      "equalizer_visible=TRUE\n"
+				      "[coverviewerxp]\n"
+				      "coverviewerxp_default_applied=TRUE\n",
+				      -1, &error);
+	g_assert_true(written);
+	g_assert_no_error(error);
+	g_free(config_dir);
+	g_free(config_path);
 
 	environment = g_get_environ();
 	environment = g_environ_setenv(environment, "HOME", runtime_directory,

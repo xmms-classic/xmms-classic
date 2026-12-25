@@ -304,15 +304,19 @@ void test_write_config(const gchar *home, const gchar *content)
 {
 	gchar *directory = g_build_filename(home, ".xmms", NULL);
 	gchar *filename = g_build_filename(directory, "config", NULL);
+	/* Seeded test configs skip CoverViewerXP migration unless opted in. */
+	gchar *pinned = g_strconcat(content, "[coverviewerxp]\n"
+			     "coverviewerxp_default_applied=TRUE\n", NULL);
 	GError *error = NULL;
 	gboolean written;
 
 	g_mkdir_with_parents(directory, 0700);
-	written = g_file_set_contents(filename, content, -1, &error);
+	written = g_file_set_contents(filename, pinned, -1, &error);
 	g_assert_true(written);
 	if (error)
 		g_error_free(error);
 
+	g_free(pinned);
 	g_free(filename);
 	g_free(directory);
 }

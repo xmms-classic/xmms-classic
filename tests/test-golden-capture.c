@@ -154,7 +154,9 @@ static gboolean write_config(const gchar *home, const GoldenCombo *combo,
 				  "playlist_x=30\n"
 				  "playlist_y=420\n"
 				  "mainwin_use_xfont=FALSE\n"
-				  "save_window_positions=TRUE\n",
+				  "save_window_positions=TRUE\n"
+				  "[coverviewerxp]\n"
+				  "coverviewerxp_default_applied=TRUE\n",
 				  combo->scale_text,
 				  combo->scale > 1.0f ? "TRUE" : "FALSE",
 				  shaded, shaded, shaded);

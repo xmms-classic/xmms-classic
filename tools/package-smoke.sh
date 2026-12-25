@@ -149,6 +149,11 @@ check_playback()
 {
 	_log=$tmp/playback.log
 	_wav=$tmp/playback-fixture.wav
+	mkdir -p "$tmp/home/.xmms"
+	cat > "$tmp/home/.xmms/config" <<'EOF'
+[coverviewerxp]
+coverviewerxp_default_applied=TRUE
+EOF
 	write_wav_fixture "$_wav"
 	_secs=${XMMS_SMOKE_PLAYBACK_SECS:-2}
 	case $_secs in
@@ -219,6 +224,8 @@ player_visible=TRUE
 playlist_visible=FALSE
 equalizer_visible=FALSE
 skin_autoscale=FALSE
+[coverviewerxp]
+coverviewerxp_default_applied=TRUE
 EOF
 	case $PATH in
 		"$stage/usr/bin:"*) _skin_path=$PATH ;;

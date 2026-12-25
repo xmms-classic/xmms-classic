@@ -175,7 +175,7 @@ if not get_option('coverviewerxp').disabled()
     install: true,
     install_dir: general_plugin_install_dir,
   )
-  custom_target(
+  coverviewerxp_stage = custom_target(
     'stage-libcoverviewerxp',
     input: coverviewerxp_plugin,
     output: 'stage-libcoverviewerxp.stamp',
