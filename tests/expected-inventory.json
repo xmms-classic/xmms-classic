@@ -647,6 +647,19 @@
         "/coverviewerxp/windowed-escape-disables"
       ]
     },
+    "test-cvr-settings-dialog": {
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/coverviewerxp-settings/checkbox-applies-immediately",
+        "/coverviewerxp-settings/close-keeps-applied-changes",
+        "/coverviewerxp-settings/entry-activate-and-focus-out",
+        "/coverviewerxp-settings/interval-applies-immediately",
+        "/coverviewerxp-settings/labels-and-close-only"
+      ]
+    },
     "test-coverviewerxp-resize": {
       "suites": [
         "integration",
