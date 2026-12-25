@@ -34,9 +34,6 @@ void cvr_resize_begin(CvrState *st, gint start_w, gint start_h,
 	st->resize_start_h = start_h;
 	st->resize_start_x = x;
 	st->resize_start_y = y;
-	st->resize_pending_x = x;
-	st->resize_pending_y = y;
-	st->resize_pending_valid = FALSE;
 }
 
 void cvr_resize_target_from(CvrState *st, gdouble x, gdouble y,
@@ -66,38 +63,13 @@ void cvr_resize_motion(CvrState *st, gdouble x, gdouble y)
 {
 	if (!st || !st->resizing)
 		return;
-	st->resize_pending_x = x;
-	st->resize_pending_y = y;
-	st->resize_pending_valid = TRUE;
-	if (!st->resize_source_id)
-		st->resize_source_id = g_idle_add(cvr_resize_idle_cb, st);
-}
-
-void cvr_resize_flush_pending(CvrState *st)
-{
-	if (!st)
-		return;
-	g_clear_handle_id(&st->resize_source_id, g_source_remove);
-	if (!st->resizing || !st->resize_pending_valid)
-		return;
-	st->resize_pending_valid = FALSE;
-	apply_motion_target(st, st->resize_pending_x, st->resize_pending_y);
-}
-
-gboolean cvr_resize_idle_cb(gpointer data)
-{
-	cvr_resize_flush_pending(data);
-	return G_SOURCE_REMOVE;
+	apply_motion_target(st, x, y);
 }
 
 void cvr_resize_release(CvrState *st, gdouble x, gdouble y)
 {
 	if (!st || !st->resizing)
 		return;
-	g_clear_handle_id(&st->resize_source_id, g_source_remove);
-	st->resize_pending_valid = FALSE;
-	st->resize_pending_x = x;
-	st->resize_pending_y = y;
 	apply_motion_target(st, x, y);
 	st->resizing = FALSE;
 	cvr_window_save_config(st);
@@ -250,8 +222,20 @@ void cvr_resize_cancel(CvrState *st)
 {
 	if (!st)
 		return;
-	g_clear_handle_id(&st->resize_source_id, g_source_remove);
 	g_clear_handle_id(&st->settle_source_id, g_source_remove);
-	st->resize_pending_valid = FALSE;
 	st->resizing = FALSE;
+}
+
+void cvr_resize_abort(CvrState *st)
+{
+	gboolean changed;
+
+	if (!st || !st->resizing)
+		return;
+	changed = st->cfg.window_width != st->resize_start_w ||
+		st->cfg.window_height != st->resize_start_h;
+	st->resizing = FALSE;
+	cvr_resize_settle_now(st);
+	if (changed)
+		cvr_window_save_config(st);
 }

@@ -1903,6 +1903,53 @@ test(
   depends: [exe, xmms_classic], timeout: test_timeout, is_parallel: false,
 )
 
+if not get_option('coverviewerxp').disabled()
+  cvr_resize_e2e_exe = executable(
+    'test-coverviewerxp-resize',
+    files('test-coverviewerxp-resize.c', 'test-spawn-common.c'),
+    include_directories: test_include_dirs,
+    dependencies: common_deps + [x11_dep] + xtst_deps,
+    c_args: test_common_c_args + ['-DXMMS_BINARY="' + xmms_binary + '"'],
+    link_with: [libxmms],
+    install: false,
+  )
+  cvr_resize_plugin_path = dev_plugin_dirs['General'] / 'libcoverviewerxp.so'
+  test(
+    'test-coverviewerxp-resize',
+    test_runner,
+    args: [
+      '--xvfb',
+      '--geometry',
+      '1920x1200x24',
+      '--require',
+      cvr_resize_plugin_path,
+      '--skip-message',
+      'test-coverviewerxp-resize: SKIP (coverviewerxp plugin not built)',
+      '--',
+      tests_build_dir / 'test-coverviewerxp-resize',
+    ],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: ['ui', 'integration'],
+    depends: [cvr_resize_e2e_exe, xmms_classic, stage_coverviewerxp_plugin],
+    timeout: test_timeout,
+    is_parallel: false,
+  )
+else
+  test(
+    'test-coverviewerxp-resize',
+    test_runner,
+    args: [
+      '--skip',
+      'test-coverviewerxp-resize: SKIP (coverviewerxp plugin not built)',
+    ],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: ['ui', 'integration'],
+    timeout: test_timeout,
+  )
+endif
+
 exe = executable(
   'test-bitmap-font',
   files('test-bitmap-font.c', '../xmms/bitmapfont.c'),
