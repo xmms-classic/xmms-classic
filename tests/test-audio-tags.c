@@ -5,6 +5,7 @@
 #include "Input/audio-tags.h"
 #include "General/coverviewerxp/cvr_metadata.h"
 #include "tag-fixture.h"
+#include "tag-duplicate-fixture.h"
 
 static const gchar *full_tags =
 	"-metadata artist=Trio -metadata title=Rain "
@@ -430,6 +431,29 @@ static void test_metadata_fields_edges(void)
 	g_assert_cmpstr(tags.composer, ==, "First;Second");
 	g_assert_null(tags.comment);
 	audio_tags_clear(&tags);
+
+	/* MP4 and ASF duplicates pin the reader to the value FFmpeg
+	 * supplies. Duplicate atoms and descriptors are replaced, so the
+	 * last value wins and other fields are untouched. */
+	g_autofree gchar *m4a = make_fixture(dir, "dup-base.m4a",
+		"-c:a aac -f ipod",
+		"-metadata title=Alpha -metadata artist=Trio");
+	g_autofree gchar *dup_m4a = tag_duplicate_mp4_item(dir, m4a,
+		"dup.m4a", "\xa9" "nam", "Alpha", "Omega");
+	g_assert_true(audio_tags_read_local(dup_m4a, &tags));
+	g_assert_cmpstr(tags.title, ==, "Omega");
+	g_assert_cmpstr(tags.artist, ==, "Trio");
+	audio_tags_clear(&tags);
+	g_autofree gchar *wma = make_fixture(dir, "dup-base.wma",
+		"-c:a wmav2 -f asf",
+		"-metadata title=Alpha -metadata album_artist=First");
+	g_autofree gchar *dup_wma = tag_duplicate_asf_descriptor(dir, wma,
+		"dup.wma", "Alpha", "Omega");
+	g_assert_true(audio_tags_read_local(dup_wma, &tags));
+	g_assert_cmpstr(tags.title, ==, "Omega");
+	g_assert_cmpstr(tags.album_artist, ==, "First");
+	audio_tags_clear(&tags);
+
 	g_autofree gchar *malformed = g_build_filename(
 		dir, "malformed-utf8.flac", NULL);
 	const gchar *bad[] = {

@@ -34,9 +34,12 @@ control over deadlines, buffering, redirects, proxy and cleanup.
 - `Input/ffmpeg/net.c`, `dns.c` and `tls.c` implement nonblocking socket
   connect, UDP DNS over `/etc/resolv.conf` or `/etc/hosts`, and GIO/GnuTLS
   client TLS with `G_TLS_CERTIFICATE_VALIDATE_ALL` plus hostname identity
-  verification. TLS reads and handshakes use a local `GMainContext`; stop or
-  deadline expiry cancels the operation and shuts down the socket so the
-  worker joins promptly.
+  verification. Each name is queried for A records first, then AAAA. A
+  definitive NOERROR reply with no records of the queried type counts as
+  answered and falls through to the other address family, so AAAA-only
+  names resolve instead of stalling to the deadline. TLS reads and
+  handshakes use a local `GMainContext`; stop or deadline expiry cancels
+  the operation and shuts down the socket so the worker joins promptly.
 - `Input/ffmpeg/http.c`, `http_body.c` and `http_request.c` implement finite
   HTTP/HTTPS GET requests, relative and absolute redirects (limit 5), HTTP
   proxy absolute-form requests and CONNECT tunnels with optional Basic
@@ -57,12 +60,16 @@ control over deadlines, buffering, redirects, proxy and cleanup.
 ## Tested limits and evidence (2026-12-25)
 
 `test-ffaudio-network` uses only loopback servers and fake loopback DNS, with
-no audio hardware or external network. All 38 cases pass on FFmpeg 8.1.2,
+no audio hardware or external network. All 39 cases pass on FFmpeg 8.1.2,
 GLib 2.90 and glib-networking 2.90. Tested limits:
 
 - TLS verification accepts the test CA and rejects an untrusted certificate
   and a certificate/hostname mismatch. System trust is used by default;
   `SSL_CERT_FILE` selects an alternate CA bundle.
+- DNS resolution queries A then AAAA per name. An empty NOERROR A answer is
+  definitive and falls back to AAAA instead of looping to the deadline; the
+  fake loopback DNS server covers both the fallback and the stalled and
+  timed-out resolver paths.
 - HTTP and HTTPS redirect following, redirect-loop rejection, scheme
   restriction, HTTP proxy absolute-form requests, proxy auth failure (407),
   and HTTPS CONNECT tunnels pass through both the transport and the plugin's

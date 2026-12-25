@@ -332,27 +332,24 @@ static int query_udp(const struct sockaddr_storage *server, socklen_t server_len
 			g_list_free_full(found, g_object_unref);
 			continue;
 		}
-		if (parsed)
+		if (tr)
 		{
-			if (tr)
-			{
-				g_list_free_full(found, g_object_unref);
-				*truncated = TRUE;
-				ret = AVERROR(EMSGSIZE);
-				break;
-			}
-			if (rcode != 0)
-			{
-				g_list_free_full(found, g_object_unref);
-				ret = AVERROR(EHOSTUNREACH);
-				break;
-			}
-			if (found)
-			{
-				*addresses = g_list_concat(*addresses, found);
-				got_response = TRUE;
-			}
+			g_list_free_full(found, g_object_unref);
+			*truncated = TRUE;
+			ret = AVERROR(EMSGSIZE);
+			break;
 		}
+		if (rcode != 0)
+		{
+			g_list_free_full(found, g_object_unref);
+			ret = AVERROR(EHOSTUNREACH);
+			break;
+		}
+		/* A NOERROR reply is definitive even without records of the
+		 * queried type; return success with no addresses so the
+		 * caller falls back to the other address family. */
+		*addresses = g_list_concat(*addresses, found);
+		got_response = TRUE;
 	}
 	close(fd);
 	return ret;
@@ -384,6 +381,7 @@ static int resolve_name_one(const gchar *name, guint16 qtype,
 	g_free(encoded);
 	int ret = AVERROR(EHOSTUNREACH);
 	gboolean truncated = FALSE;
+	gboolean answered = FALSE;
 
 	for (guint i = 0; i < server_count && !*addresses; i++)
 	{
@@ -394,6 +392,8 @@ static int resolve_name_one(const gchar *name, guint16 qtype,
 			continue;
 		ret = query_udp(&ss, ss_len, query, query_len, id, qtype,
 				cancel, deadline, addresses, &truncated);
+		if (ret == 0)
+			answered = TRUE;
 		if (ret == AVERROR_EXIT || ret == AVERROR(ETIMEDOUT))
 			break;
 		if (*addresses)
@@ -401,6 +401,11 @@ static int resolve_name_one(const gchar *name, guint16 qtype,
 		else if (truncated)
 			ret = AVERROR(EMSGSIZE);
 	}
+	/* A definitive empty reply stays a successful resolution so the
+	 * caller can try the other address family; later servers cannot
+	 * undo it. */
+	if (answered && !*addresses)
+		ret = 0;
 	g_free(query);
 	return ret;
 }

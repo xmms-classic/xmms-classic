@@ -23,6 +23,40 @@ static guint32 tag_fixture_le32(const guint8 *p)
 	       ((guint32) p[3] << 24);
 }
 
+static guint32 tag_fixture_be32(const guint8 *p)
+{
+	return (guint32) p[0] << 24 | (guint32) p[1] << 16 |
+	       (guint32) p[2] << 8 | p[3];
+}
+
+static void tag_fixture_put_be32(guint8 *p, guint32 value)
+{
+	p[0] = value >> 24;
+	p[1] = (value >> 16) & 0xff;
+	p[2] = (value >> 8) & 0xff;
+	p[3] = value & 0xff;
+}
+
+static void tag_fixture_put_le32_at(guint8 *p, guint32 value)
+{
+	p[0] = value & 0xff;
+	p[1] = (value >> 8) & 0xff;
+	p[2] = (value >> 16) & 0xff;
+	p[3] = value >> 24;
+}
+
+static gsize tag_fixture_le64(const guint8 *p)
+{
+	return (gsize) tag_fixture_le32(p) |
+	       ((gsize) tag_fixture_le32(p + 4) << 32);
+}
+
+static void tag_fixture_put_le64(guint8 *p, gsize value)
+{
+	tag_fixture_put_le32_at(p, (guint32) value);
+	tag_fixture_put_le32_at(p + 4, (guint32) (value >> 32));
+}
+
 static guint32 tag_fixture_be24(const guint8 *p)
 {
 	return ((guint32) p[0] << 16) | ((guint32) p[1] << 8) | p[2];

@@ -118,6 +118,19 @@ static void test_upgrade_and_repeated_migration(void)
 	g_autofree gchar *after = NULL;
 
 	seed_legacy_config();
+	/* Runtime loads are read-only. Legacy sections stay untouched and
+	 * unmerged until the plugin init path migrates them. */
+	ff_audio_config_load(&config);
+	assert_defaults(&config);
+	ff_audio_config_clear(&config);
+	ConfigFile *saved = open_config();
+	gchar *value = NULL;
+
+	g_assert_false(xmms_cfg_read_string(saved, "ffaudio",
+					    "use_replaygain", &value));
+	xmms_cfg_free(saved);
+
+	ff_audio_config_migrate();
 	ff_audio_config_load(&config);
 	g_assert_true(config.use_replaygain);
 	g_assert_cmpint(config.replaygain_mode, ==, FFAUDIO_REPLAYGAIN_ALBUM);
@@ -137,8 +150,7 @@ static void test_upgrade_and_repeated_migration(void)
 	g_assert_cmpstr(config.tag_format, ==, "%a / %t");
 	ff_audio_config_clear(&config);
 
-	ConfigFile *saved = open_config();
-	gchar *value = NULL;
+	saved = open_config();
 	gboolean enabled = FALSE;
 
 	g_assert_true(xmms_cfg_read_boolean(saved, "ffaudio",
@@ -194,6 +206,7 @@ static void test_upgrade_and_repeated_migration(void)
 	after = NULL;
 	read_ok = g_file_get_contents(path, &before, NULL, NULL);
 	g_assert_true(read_ok);
+	ff_audio_config_migrate();
 	ff_audio_config_load(&config);
 	g_assert_cmpint(config.http_buffer_size, ==, 512);
 	g_assert_false(config.use_replaygain);
@@ -224,6 +237,7 @@ static void test_mpg123_upgrade_and_save_preserves_legacy(void)
 	xmms_cfg_write_boolean(cfg, "MPG123", "cast_title_streaming", TRUE);
 	g_assert_true(write_config(cfg));
 
+	ff_audio_config_migrate();
 	ff_audio_config_load(&config);
 	g_assert_cmpint(config.http_buffer_size, ==, 64);
 	g_assert_cmpint(config.http_prebuffer, ==, 10);

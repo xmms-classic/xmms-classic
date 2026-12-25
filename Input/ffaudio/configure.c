@@ -1,7 +1,6 @@
 #include "configure.h"
 #include "config.h"
 
-#include <stdlib.h>
 #include <string.h>
 #include <gtk/gtk.h>
 #include "libxmms/dirbrowser.h"
@@ -173,7 +172,8 @@ static void configurewin_ok(GtkWidget *widget, gpointer data)
 		GTK_CHECK_BUTTON(proxy_use));
 	set_string(&config.proxy_host,
 		   gtk_editable_get_text(GTK_EDITABLE(proxy_host)), FALSE);
-	config.proxy_port = atoi(gtk_editable_get_text(GTK_EDITABLE(proxy_port)));
+	config.proxy_port = ff_audio_config_parse_port(
+		gtk_editable_get_text(GTK_EDITABLE(proxy_port)));
 	config.proxy_use_auth = gtk_check_button_get_active(
 		GTK_CHECK_BUTTON(proxy_auth_use));
 	set_string(&config.proxy_user,
