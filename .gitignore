@@ -33,3 +33,7 @@
 
 # Python bytecode from the guard tooling
 __pycache__/
+
+# Raw measurement captures: the committed evidence lives in the
+# baseline reports; per-run traces and summaries stay local.
+/docs/measurements/data/

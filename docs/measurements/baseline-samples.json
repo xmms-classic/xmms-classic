@@ -1,0 +1,238 @@
+{
+ "runs": 10,
+ "interactive_traces": {
+  "cold.core-interaction-to-spawn": {
+   "n": 10,
+   "p50_us": 11747,
+   "p95_us": 13959,
+   "max_us": 13959,
+   "mean_us": 11847
+  },
+  "cold.core-spawn-to-prefs-start": {
+   "n": 10,
+   "p50_us": 17173,
+   "p95_us": 19776,
+   "max_us": 19776,
+   "mean_us": 17167.8
+  },
+  "cold.gtk-init": {
+   "n": 10,
+   "p50_us": 54911,
+   "p95_us": 59973,
+   "max_us": 59973,
+   "mean_us": 55666.5
+  },
+  "cold.register": {
+   "n": 10,
+   "p50_us": 69843,
+   "p95_us": 75297,
+   "max_us": 75297,
+   "mean_us": 70831.7
+  },
+  "cold.plugin-lists-and-window": {
+   "n": 10,
+   "p50_us": 345634,
+   "p95_us": 350306,
+   "max_us": 350306,
+   "mean_us": 346199.3
+  },
+  "cold.window-build-to-first-frame": {
+   "n": 10,
+   "p50_us": 20711,
+   "p95_us": 22337,
+   "max_us": 22337,
+   "mean_us": 21056.3
+  },
+  "cold.start-to-first-frame": {
+   "n": 10,
+   "p50_us": 437259,
+   "p95_us": 445099,
+   "max_us": 445099,
+   "mean_us": 438087.3
+  },
+  "cold.core-interaction-to-first-frame": {
+   "n": 10,
+   "p50_us": 465531,
+   "p95_us": 478834,
+   "max_us": 478834,
+   "mean_us": 467102.1
+  },
+  "warm.core-interaction-to-prefs-start": {
+   "n": 10,
+   "p50_us": 28805,
+   "p95_us": 29985,
+   "max_us": 29985,
+   "mean_us": 28764.7
+  },
+  "warm.gtk-init": {
+   "n": 10,
+   "p50_us": 54409,
+   "p95_us": 60900,
+   "max_us": 60900,
+   "mean_us": 55583.7
+  },
+  "warm.register": {
+   "n": 10,
+   "p50_us": 69515,
+   "p95_us": 76692,
+   "max_us": 76692,
+   "mean_us": 71069.8
+  },
+  "warm.plugin-lists-and-window": {
+   "n": 10,
+   "p50_us": 347802,
+   "p95_us": 351167,
+   "max_us": 351167,
+   "mean_us": 348318.4
+  },
+  "warm.window-build-to-first-frame": {
+   "n": 10,
+   "p50_us": 20100,
+   "p95_us": 21955,
+   "max_us": 21955,
+   "mean_us": 20055.4
+  },
+  "warm.start-to-first-frame": {
+   "n": 10,
+   "p50_us": 437468,
+   "p95_us": 446074,
+   "max_us": 446074,
+   "mean_us": 439443.6
+  },
+  "ok.click-to-apply-end": {
+   "n": 10,
+   "p50_us": 286818,
+   "p95_us": 291602,
+   "max_us": 291602,
+   "mean_us": 287667.8
+  },
+  "ok.apply-span": {
+   "n": 10,
+   "p50_us": 286792,
+   "p95_us": 291583,
+   "max_us": 291583,
+   "mean_us": 287646.7
+  },
+  "ok.apply-to-exit": {
+   "n": 10,
+   "p50_us": 3046,
+   "p95_us": 3339,
+   "max_us": 3339,
+   "mean_us": 3093
+  },
+  "escape.click-to-exit": {
+   "n": 10,
+   "p50_us": 2965,
+   "p95_us": 3292,
+   "max_us": 3292,
+   "mean_us": 2982.9
+  },
+  "ipc.waited-total": {
+   "n": 10,
+   "p50_us": 957452,
+   "p95_us": 965128,
+   "max_us": 965128,
+   "mean_us": 959032.2
+  },
+  "ipc.waited-max": {
+   "n": 10,
+   "p50_us": 10216,
+   "p95_us": 11449,
+   "max_us": 11449,
+   "mean_us": 10530
+  }
+ },
+ "counts_per_run": {
+  "ipc.request-count": [
+   101,
+   101,
+   101,
+   101,
+   101,
+   101,
+   101,
+   101,
+   101,
+   101
+  ],
+  "config.flush-count": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "config.disk-write-count": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ],
+  "already.recorded": [
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1,
+   1
+  ],
+  "shutdown.disk-write-count": [
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ]
+ },
+ "wall_observations": {
+  "cold.x11-mapped": {
+   "n": 10,
+   "p50_us": 511108,
+   "p95_us": 532635,
+   "max_us": 532635,
+   "mean_us": 514213.7
+  },
+  "ok.x11-closed": {
+   "n": 10,
+   "p50_us": 614610,
+   "p95_us": 620271,
+   "max_us": 620271,
+   "mean_us": 614301.7
+  },
+  "warm.x11-mapped": {
+   "n": 10,
+   "p50_us": 513177,
+   "p95_us": 537505,
+   "max_us": 537505,
+   "mean_us": 517057.1
+  },
+  "escape.x11-closed": {
+   "n": 10,
+   "p50_us": 84115,
+   "p95_us": 86263,
+   "max_us": 86263,
+   "mean_us": 84478.5
+  }
+ },
+ "anomalies_over_1s": []
+}

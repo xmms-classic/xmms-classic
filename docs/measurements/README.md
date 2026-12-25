@@ -1,0 +1,15 @@
+# Measurements
+
+Recorded measurement evidence for responsiveness work.
+
+- `2026-12-25-prefs-launch-baseline.md` is the first Options -> Preferences
+  baseline (ticket xmms-classic-krf.1.1), with environment, method,
+  distributions, anomalies, and the verification report.
+- `baseline-samples.json` is the machine-readable aggregate of that
+  baseline's 10-run batch.
+- `trace-run-001.jsonl` is one full raw stage trace from the same batch,
+  as the example of the JSONL format the opt-in tracer emits
+  (XMMS_TRACE=1, XMMS_TRACE_FILE=<path>).
+
+Raw per-run captures are written to `data/`, which is untracked; keep
+only aggregates and representative traces in git.
