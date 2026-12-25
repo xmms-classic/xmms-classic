@@ -141,12 +141,14 @@ jobs:
           tools/check-release-version.sh "${VERSION}"
 
       - name: Ensure Meson is available in the pinned image
+        timeout-minutes: 5
         shell: bash
         run: |
           set -euo pipefail
           if ! command -v meson >/dev/null 2>&1 || ! command -v ninja >/dev/null 2>&1; then
-            apt-get update
-            apt-get install -y --no-install-recommends meson ninja-build
+            # Pinned-image job runs as root in a container: ci-apt.sh
+            # skips sudo there and still sets Acquire timeouts.
+            sh tools/ci-apt.sh install meson ninja-build
           fi
 
       - name: Build target packages
@@ -339,13 +341,13 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
       - name: Install AppImage build dependencies
+        timeout-minutes: 10
         shell: bash
         env:
           DEBIAN_FRONTEND: noninteractive
         run: |
           set -euo pipefail
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
+          sh tools/ci-apt.sh install \
             adwaita-icon-theme \
             binutils \
             build-essential \
