@@ -53,6 +53,7 @@ void reset_state(void)
 	info_clear_calls = info_text_calls = eq_presets = 0;
 	song_rate = song_freq = song_nch = 0;
 	g_clear_pointer(&applied_info_text, g_free);
+	playlist_notify_set_position_clock(NULL);
 	playlist_notify_playback_seek();
 	clear_playlist();
 	while (g_main_context_iteration(NULL, FALSE))

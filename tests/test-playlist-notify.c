@@ -135,6 +135,13 @@ static void test_notify_repeated_track_identity(void)
 	meta_capture_free(&capture);
 }
 
+static gint64 fake_position_now_us;
+
+static gint64 fake_position_clock(void)
+{
+	return fake_position_now_us;
+}
+
 static void test_notify_position_coalesces_and_rate_limits(void)
 {
 	PosCapture capture = {0};
@@ -142,6 +149,8 @@ static void test_notify_position_coalesces_and_rate_limits(void)
 	guint64 id;
 
 	reset_state();
+	fake_position_now_us = 1000000;
+	playlist_notify_set_position_clock(fake_position_clock);
 	add_entry("/tmp/a.mp3", "A", 5000);
 	set_current_at(0);
 	playlist_notify_playback_start();
@@ -151,25 +160,38 @@ static void test_notify_position_coalesces_and_rate_limits(void)
 	playlist_notify_playback_position(100);
 	playlist_notify_playback_position(200);
 	playlist_notify_playback_position(300);
+	g_assert_cmpuint(playlist_notify_position_scheduled_delay_ms(), ==, 0);
 	g_assert_cmpint(capture.count, ==, 0);
-	g_assert_true(pump_until_count(&capture.count, 1, 500));
+	g_assert_true(pump_until_count(&capture.count, 1, 1500));
 	g_assert_cmpint(capture.count, ==, 1);
 	g_assert_true(capture.events[0].on_main);
 	g_assert_cmpuint(capture.events[0].playback_id, ==, id);
 	g_assert_cmpint(capture.events[0].time_ms, ==, 300);
 
 	playlist_notify_playback_position(400);
+	g_assert_cmpuint(playlist_notify_position_scheduled_delay_ms(), ==,
+			 PLAYLIST_NOTIFY_POSITION_INTERVAL_MS);
 	playlist_notify_playback_position(500);
+	g_assert_cmpuint(playlist_notify_position_scheduled_delay_ms(), ==,
+			 PLAYLIST_NOTIFY_POSITION_INTERVAL_MS);
 	g_assert_cmpint(capture.count, ==, 1);
-	g_assert_true(pump_until_count(&capture.count, 2, 500));
+	fake_position_now_us +=
+		PLAYLIST_NOTIFY_POSITION_INTERVAL_MS * G_TIME_SPAN_MILLISECOND;
+	g_assert_true(pump_until_count(&capture.count, 2, 1500));
 	g_assert_cmpint(capture.events[1].time_ms, ==, 500);
+	g_assert_cmpuint(playlist_notify_position_scheduled_delay_ms(), ==, 0);
 
 	playlist_notify_playback_position(600);
 	playlist_notify_playback_position(700);
-	g_assert_true(pump_until_count(&capture.count, 3, 500));
+	g_assert_cmpuint(playlist_notify_position_scheduled_delay_ms(), ==,
+			 PLAYLIST_NOTIFY_POSITION_INTERVAL_MS);
+	fake_position_now_us +=
+		PLAYLIST_NOTIFY_POSITION_INTERVAL_MS * G_TIME_SPAN_MILLISECOND;
+	g_assert_true(pump_until_count(&capture.count, 3, 1500));
 	g_assert_cmpint(capture.count, ==, 3);
 	g_assert_cmpint(capture.events[2].time_ms, ==, 700);
 	playlist_notify_remove_position_listener(listener);
+	playlist_notify_set_position_clock(NULL);
 }
 
 static void test_notify_listener_disconnect(void)

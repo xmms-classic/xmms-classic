@@ -55,6 +55,9 @@ typedef void (*PlaylistNotifyMetadataCallback)(
 	const PlaylistNotifyMetadata *metadata, gpointer user_data);
 typedef void (*PlaylistNotifyPositionCallback)(
 	const PlaylistNotifyPosition *position, gpointer user_data);
+typedef gint64 (*PlaylistNotifyClock)(void);
+
+#define PLAYLIST_NOTIFY_POSITION_INTERVAL_MS 100
 
 void playlist_notify_init(pthread_t main_thread);
 guint playlist_notify_add_list_listener(PlaylistNotifyListCallback callback,
@@ -80,6 +83,8 @@ PlaylistNotifyToken playlist_notify_callback_token(void);
 gboolean playlist_notify_token_current(PlaylistNotifyToken token);
 guint64 playlist_notify_playback_id(void);
 void playlist_notify_playback_position(gint time_ms);
+void playlist_notify_set_position_clock(PlaylistNotifyClock clock);
+guint playlist_notify_position_scheduled_delay_ms(void);
 void playlist_notify_playback_seek(void);
 void playlist_notify_playback_start(void);
 void playlist_notify_playback_started(const char *filename);
