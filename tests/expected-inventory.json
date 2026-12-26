@@ -782,6 +782,19 @@
         "/ctrlserver/vis-title"
       ]
     },
+    "test-ctrlsocket": {
+      "suites": [
+        "integration"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/controlsocket/drain-runs-queued-packet",
+        "/controlsocket/inline-reply",
+        "/controlsocket/playlist-completion-acks",
+        "/controlsocket/registration-and-extended-drain",
+        "/controlsocket/vis-frame-served-without-drain"
+      ]
+    },
     "test-ctrlsocket-address": {
       "suites": [
         "integration",

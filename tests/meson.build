@@ -1845,6 +1845,38 @@ test(
 )
 
 exe = executable(
+  'test-ctrlsocket',
+  files(
+    'test-ctrlsocket.c',
+    '../libxmms/ctrlproto.c',
+    '../libxmms/xmmsctrl.c',
+    '../libxmms/xmmsctrl_commands.c',
+    '../libxmms/xmmsctrl_internal.c',
+    '../xmms/controlsocket.c',
+    '../xmms/control_server.c',
+    '../xmms/control_registry.c',
+    '../xmms/control_reactor.c',
+    '../xmms/control_outbox.c',
+    '../xmms/control_reply.c',
+    '../xmms/control_dispatch.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [threads_dep] + m_deps,
+  c_args: test_common_c_args + have_config,
+  install: false,
+)
+test(
+  'test-ctrlsocket',
+  test_runner,
+  args: ['--', tests_build_dir / 'test-ctrlsocket'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['integration'],
+  depends: [exe],
+  timeout: test_timeout,
+)
+
+exe = executable(
   'test-visclient',
   files(
     'test-visclient.c',
