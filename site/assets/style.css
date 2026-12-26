@@ -67,7 +67,8 @@ header a, .button, .links a { text-decoration: none; }
 	font-weight: 800;
 }
 .brand svg, h1 span, .links span, .accent { color: var(--blue); }
-nav { gap: clamp(1.25rem, 2.6vw, 2.5rem); }
+nav { gap: clamp(1.25rem, 2.6vw, 2.5rem); flex-wrap: wrap; }
+nav [aria-current] { color: #66baff; }
 .github {
 	gap: .5rem;
 	padding-left: min(3vw, 2.5rem);
@@ -240,7 +241,7 @@ footer {
 	.actions { gap: .6rem; }
 	.button { padding: .85rem .8rem; font-size: .9375rem; }
 }
-@media (max-width: 55rem) {
+@media (max-width: 60rem) {
 	header {
 		flex-wrap: wrap;
 		gap: .9rem;
@@ -253,6 +254,8 @@ footer {
 		gap: .5rem;
 	}
 	.github { border-left: none; }
+}
+@media (max-width: 55rem) {
 	.hero, .split {
 		grid-template-columns: 100%;
 		gap: 2.5rem;
@@ -278,6 +281,9 @@ footer {
 	.features p, .split p:not(.label) { max-width: 54ch; }
 	#faq { gap: 1rem; }
 }
+@media (max-width: 29rem) {
+	nav { justify-content: center; gap: .6rem 1.25rem; }
+}
 @media (max-width: 25rem) {
 	header { font-size: .86rem; }
 	.brand { font-size: 1.15rem; gap: .4rem; }
@@ -286,4 +292,104 @@ footer {
 }
 @media (max-width: 22rem) {
 	.button { width: 100%; }
+}
+
+.architecture {
+	max-width: 49rem;
+	padding-block: var(--space);
+	overflow-wrap: anywhere;
+}
+.architecture h1 {
+	margin-top: 0;
+	font-size: clamp(2rem, 7vw, 3.5rem);
+	line-height: 1;
+	-webkit-text-stroke: 0;
+}
+.architecture .intro { max-width: none; }
+.architecture a { color: #8acaff; }
+.architecture ol {
+	columns: 2;
+	padding-left: 1.5rem;
+	line-height: 1.9;
+	font-size: 1rem;
+}
+.architecture li { break-inside: avoid; }
+.architecture section {
+	margin-top: 2.5rem;
+	padding-top: 2rem;
+	border-top: 1px solid var(--line);
+}
+.architecture h2 {
+	margin-bottom: 1rem;
+	letter-spacing: -.025em;
+	font-size: clamp(1.5rem, 4vw, 2rem);
+}
+.architecture h3 { margin: 1.5rem 0 .6rem; font-size: 1.15rem; }
+.architecture p + p { margin-top: 1rem; }
+.architecture dt { margin-top: 1rem; font-weight: bold; }
+.architecture dd { margin: .25rem 0 0; color: var(--muted); }
+.architecture table {
+	width: 100%;
+	margin-block: 1.5rem;
+	border-collapse: collapse;
+	font-size: clamp(.8rem, 2vw, 1rem);
+	font-variant-numeric: tabular-nums;
+}
+.architecture :is(th, td) {
+	padding: .6rem .3rem;
+	border-bottom: 1px solid var(--line);
+	text-align: right;
+	white-space: nowrap;
+}
+.architecture th:first-child { text-align: left; white-space: normal; }
+.architecture tbody th { font-weight: normal; }
+.architecture figure {
+	margin: 1.5rem 0;
+	padding: 1rem;
+	border: 1px solid #374b5b;
+	background: #101920;
+	font-size: .95rem;
+}
+.architecture :is(figcaption, caption) {
+	color: #a4d5ff;
+	text-align: left;
+	margin: 0 0 1rem;
+	font-size: 1rem;
+	font-weight: bold;
+}
+.architecture figure h3 { font-size: .95rem; }
+.architecture :is(.clients, .flow) {
+	display: flex;
+	text-align: center;
+	gap: .5rem;
+}
+.architecture figure span {
+	flex: 1;
+	display: grid;
+	align-content: center;
+	background: #20303c;
+	padding: .5rem;
+}
+.architecture .bus { text-align: center; padding: .75rem 0; color: #8acaff; }
+.architecture .core { border: 1px solid #53718a; padding: .6rem; }
+.architecture .core strong { display: block; margin-bottom: .4rem; }
+.architecture .flow { gap: 1.6rem; margin-top: 1rem; }
+.architecture .flow span { position: relative; }
+.architecture .flow span + span::before {
+	content: "→";
+	position: absolute;
+	right: 100%;
+	width: 1.6rem;
+	top: calc(50% - .8rem);
+	line-height: 1.6rem;
+	color: #8acaff;
+}
+@media (max-width: 42rem) {
+	.architecture ol { columns: 1; }
+	.architecture :is(.clients, .flow) { flex-direction: column; }
+	.architecture .flow span + span::before {
+		content: "↓";
+		top: -1.6rem;
+		right: calc(50% - .8rem);
+	}
 }
