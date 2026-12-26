@@ -18,6 +18,10 @@
 
 #include "i18n.h"
 
+#include <stddef.h>
+
+#include "prefs_async_state.h"
+
 /*
  * The Equalizer page owns the auto-load configuration that used to sit
  * in the player's "Configure Equalizer" window: the directory preset
@@ -63,37 +67,42 @@ static gchar *normalize_value(const gchar *text, const gchar *fallback)
 
 typedef struct
 {
+	const gchar *key;
+	const gchar *fallback;
+	gsize widget_offset;
+} EqualizerField;
+
+typedef struct
+{
 	PrefsEqualizer *equalizer;
-	GCancellable *cancel;
-	PrefsClientResultFunc done;
-	gpointer data;
-	gint step;
-	gboolean ok;
-	GError *first_error;
+	PrefsAsyncState state;
+	guint step;
 } EqualizerContext;
 
-static void equalizer_context_clear(EqualizerContext *context)
+static const EqualizerField equalizer_fields[] = {
+	{ "eqpreset_default_file", EQ_DEFAULT_DIR_PRESET_FILE,
+	  offsetof(PrefsEqualizer, default_entry) },
+	{ "eqpreset_extension", EQ_DEFAULT_PRESET_EXTENSION,
+	  offsetof(PrefsEqualizer, extension_entry) },
+};
+
+static const EqualizerField *equalizer_field(EqualizerContext *context)
 {
-	g_clear_object(&context->cancel);
-	g_clear_error(&context->first_error);
+	if (context->step >= G_N_ELEMENTS(equalizer_fields))
+		return NULL;
+	return &equalizer_fields[context->step];
+}
+
+static GtkWidget *equalizer_widget(PrefsEqualizer *equalizer,
+				   const EqualizerField *field)
+{
+	return *(GtkWidget **) ((guint8 *) equalizer + field->widget_offset);
+}
+
+static void equalizer_context_free(EqualizerContext *context)
+{
+	prefs_async_state_clear(&context->state);
 	g_free(context);
-}
-
-static const gchar *entry_key(gint step)
-{
-	return step == 0 ? "eqpreset_default_file" : "eqpreset_extension";
-}
-
-static const gchar *entry_fallback(gint step)
-{
-	return step == 0 ? EQ_DEFAULT_DIR_PRESET_FILE :
-			   EQ_DEFAULT_PRESET_EXTENSION;
-}
-
-static GtkWidget *entry_widget(PrefsEqualizer *equalizer, gint step)
-{
-	return step == 0 ? equalizer->default_entry :
-			   equalizer->extension_entry;
 }
 
 static void equalizer_read_next(EqualizerContext *context);
@@ -101,10 +110,10 @@ static void equalizer_read_next(EqualizerContext *context);
 static void equalizer_read_finish(EqualizerContext *context,
 				  const GError *error)
 {
-	PrefsClientResultFunc done = context->done;
-	gpointer data = context->data;
+	PrefsClientResultFunc done = context->state.done;
+	gpointer data = context->state.data;
 
-	equalizer_context_clear(context);
+	equalizer_context_free(context);
 	done(error == NULL, error, data);
 }
 
@@ -113,38 +122,37 @@ static void equalizer_read_ready(PrefsClient *client, const gchar *value,
 {
 	EqualizerContext *context = data;
 	PrefsEqualizer *equalizer = context->equalizer;
-	const gchar *fallback = entry_fallback(context->step);
-	gchar *normalized;
+	const EqualizerField *field = equalizer_field(context);
 	GtkWidget *entry;
+	gchar *normalized;
 	(void) client;
 
-	if (g_cancellable_is_cancelled(context->cancel))
+	if (prefs_async_state_cancelled(&context->state))
 	{
-		GError canceled = { PREFS_CLIENT_ERROR, PREFS_CLIENT_ERROR_CANCELLED,
-			"Request cancelled" };
-
-		equalizer_read_finish(context, &canceled);
+		equalizer_read_finish(context,
+				      prefs_async_cancelled_error());
 		return;
 	}
-	entry = entry_widget(equalizer, context->step);
 	if (error && error->code != PREFS_CLIENT_ERROR_NOT_FOUND)
 	{
 		equalizer_read_finish(context, error);
 		return;
 	}
+	entry = equalizer_widget(equalizer, field);
 	if (error)
 	{
-		normalized = g_strdup(fallback);
-		gtk_editable_set_text(GTK_EDITABLE(entry), fallback);
+		normalized = g_strdup(field->fallback);
+		gtk_editable_set_text(GTK_EDITABLE(entry), field->fallback);
 	}
 	else
 	{
-		normalized = normalize_value(value, fallback);
+		normalized = normalize_value(value, field->fallback);
 		gtk_editable_set_text(GTK_EDITABLE(entry),
-				      value && value[0] ? value : fallback);
+				      value && value[0] ? value :
+							  field->fallback);
 	}
 	prefs_client_config_baseline_set(equalizer->client, "xmms",
-					 entry_key(context->step), normalized);
+					 field->key, normalized);
 	g_free(normalized);
 	context->step++;
 	equalizer_read_next(context);
@@ -152,13 +160,15 @@ static void equalizer_read_ready(PrefsClient *client, const gchar *value,
 
 static void equalizer_read_next(EqualizerContext *context)
 {
-	if (context->step > 1)
+	const EqualizerField *field = equalizer_field(context);
+
+	if (!field)
 	{
 		equalizer_read_finish(context, NULL);
 		return;
 	}
 	prefs_client_config_get_string_async(context->equalizer->client,
-		"xmms", entry_key(context->step), context->cancel,
+		"xmms", field->key, context->state.cancel,
 		equalizer_read_ready, context);
 }
 
@@ -169,10 +179,7 @@ void prefs_equalizer_read_async(PrefsEqualizer *equalizer,
 	EqualizerContext *context = g_new0 (EqualizerContext, 1);
 
 	context->equalizer = equalizer;
-	context->cancel = cancellable ? g_object_ref(cancellable) : NULL;
-	context->done = callback;
-	context->data = data;
-	context->ok = TRUE;
+	prefs_async_state_init(&context->state, cancellable, callback, data);
 	equalizer_read_next(context);
 }
 
@@ -180,13 +187,13 @@ static void equalizer_write_next(EqualizerContext *context);
 
 static void equalizer_write_finish(EqualizerContext *context)
 {
-	PrefsClientResultFunc done = context->done;
-	gpointer data = context->data;
-	gboolean ok = context->ok && context->first_error == NULL;
-	GError *error = context->first_error;
+	PrefsClientResultFunc done = context->state.done;
+	gpointer data = context->state.data;
+	GError *error = NULL;
+	gboolean ok;
 
-	context->first_error = NULL;
-	equalizer_context_clear(context);
+	ok = prefs_async_state_take_result(&context->state, &error);
+	equalizer_context_free(context);
 	done(ok, error, data);
 	g_clear_error(&error);
 }
@@ -196,35 +203,26 @@ static void equalizer_write_ready(PrefsClient *client, const GError *error,
 {
 	EqualizerContext *context = data;
 	PrefsEqualizer *equalizer = context->equalizer;
+	const EqualizerField *field = equalizer_field(context);
 	GtkWidget *entry;
 	(void) client;
 
-	if (g_cancellable_is_cancelled(context->cancel))
+	if (prefs_async_state_cancelled(&context->state))
 	{
-		GError canceled = { PREFS_CLIENT_ERROR, PREFS_CLIENT_ERROR_CANCELLED,
-			"Request cancelled" };
-
-		if (!context->first_error)
-			context->first_error = g_error_copy(&canceled);
-		context->ok = FALSE;
+		prefs_async_state_record(&context->state,
+					 prefs_async_cancelled_error());
 		equalizer_write_finish(context);
 		return;
 	}
-	if (error)
+	prefs_async_state_record(&context->state, error);
+	if (!error)
 	{
-		context->ok = FALSE;
-		if (!context->first_error)
-			context->first_error = g_error_copy(error);
-	}
-	else
-	{
-		const gchar *fallback = entry_fallback(context->step);
 		gchar *normalized = normalize_value(
 			gtk_editable_get_text(GTK_EDITABLE(
-				entry_widget(equalizer, context->step))),
-			fallback);
+				equalizer_widget(equalizer, field))),
+			field->fallback);
 
-		entry = entry_widget(equalizer, context->step);
+		entry = equalizer_widget(equalizer, field);
 		gtk_editable_set_text(GTK_EDITABLE(entry), normalized);
 		g_free(normalized);
 	}
@@ -235,22 +233,20 @@ static void equalizer_write_ready(PrefsClient *client, const GError *error,
 static void equalizer_write_next(EqualizerContext *context)
 {
 	PrefsEqualizer *equalizer = context->equalizer;
-	gint step = context->step;
+	const EqualizerField *field = equalizer_field(context);
 	GtkWidget *entry;
 	gchar *value;
-	const gchar *fallback;
 
-	if (step > 1)
+	if (!field)
 	{
 		equalizer_write_finish(context);
 		return;
 	}
-	fallback = entry_fallback(step);
-	entry = entry_widget(equalizer, step);
+	entry = equalizer_widget(equalizer, field);
 	value = normalize_value(gtk_editable_get_text(GTK_EDITABLE(entry)),
-				fallback);
+				field->fallback);
 	prefs_client_config_set_string_async(equalizer->client, "xmms",
-		entry_key(step), value, context->cancel,
+		field->key, value, context->state.cancel,
 		equalizer_write_ready, context);
 	g_free(value);
 }
@@ -263,10 +259,7 @@ void prefs_equalizer_write_async(PrefsEqualizer *equalizer,
 	EqualizerContext *context = g_new0 (EqualizerContext, 1);
 
 	context->equalizer = equalizer;
-	context->cancel = cancellable ? g_object_ref(cancellable) : NULL;
-	context->done = callback;
-	context->data = data;
-	context->ok = TRUE;
+	prefs_async_state_init(&context->state, cancellable, callback, data);
 	equalizer_write_next(context);
 }
 
