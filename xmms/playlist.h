@@ -20,12 +20,15 @@
 #ifndef PLAYLIST_H
 #define PLAYLIST_H
 
+#include <gio/gio.h>
+
 typedef struct
 {
         gchar *filename;
         gchar *title;
         gint length;
         gboolean selected;
+        guint64 id;
 }
 PlaylistEntry;
 
@@ -36,6 +39,7 @@ PlaylistEntry;
 typedef struct
 {
         gint position;
+        guint64 id;
         gchar *filename;
         gchar *title;
         gint length;
@@ -48,6 +52,8 @@ PlaylistRow;
 GPtrArray *playlist_snapshot_rows(void);
 GPtrArray *playlist_snapshot_queue(void);
 void playlist_rows_free(GPtrArray *rows);
+gint playlist_get_position_for_id(guint64 id);
+guint64 playlist_get_id_at_position(gint pos);
 
 void playlist_clear(void);
 void playlist_delete(gboolean crop);

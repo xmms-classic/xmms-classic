@@ -2398,6 +2398,27 @@ test(
   depends: [exe, xmms_classic], timeout: test_timeout, is_parallel: false,
 )
 
+exe = executable(
+  'test-jtf-search-ui',
+  files('test-jtf-search-ui.c', 'test-spawn-common.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [x11_dep] + xtst_deps,
+  c_args: test_common_c_args + ['-DXMMS_BINARY="' + xmms_binary + '"'],
+  link_with: [libxmms],
+  install: false,
+)
+test(
+  'test-jtf-search-ui',
+  test_runner,
+  args: ['--', tests_build_dir / 'test-jtf-search-ui'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['ui', 'integration'],
+  depends: [exe, xmms_classic],
+  timeout: test_timeout,
+  is_parallel: false,
+)
+
 if not get_option('coverviewerxp').disabled()
   cvr_resize_e2e_exe = executable(
     'test-coverviewerxp-resize',
@@ -3578,6 +3599,35 @@ test(
 )
 
 exe = executable(
+  'test-playlist-identity',
+  files(
+    'test-playlist-identity.c',
+    '../xmms/playlist.c',
+    '../xmms/playlist_load.c',
+    '../xmms/playlist_sort.c',
+    '../xmms/playlist_playback.c',
+    '../xmms/playlist_api.c',
+    '../libxmms/charset.c',
+    '../xmms/util_config.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args + ffs_args,
+  link_args: gc_args,
+  install: false,
+)
+test(
+  'test-playlist-identity',
+  test_runner,
+  args: ['--', tests_build_dir / 'test-playlist-identity'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['unit'],
+  depends: [exe],
+  timeout: test_timeout,
+)
+
+exe = executable(
   'test-text-filter',
   files('test-text-filter.c', '../xmms/util_text.c'),
   include_directories: test_include_dirs,
@@ -3593,7 +3643,12 @@ test(
 
 exe = executable(
   'test-jtf-search',
-  files('test-jtf-search.c', '../xmms/jtf_search.c'),
+  files(
+    'test-jtf-search.c',
+    '../xmms/jtf_search.c',
+    '../xmms/jtf_prepare.c',
+    '../xmms/jtf_result_model.c',
+  ),
   include_directories: test_include_dirs,
   dependencies: common_deps,
   c_args: test_common_c_args,
