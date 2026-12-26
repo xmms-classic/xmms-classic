@@ -49,6 +49,7 @@ static PrefsClient *connect_client(gint session)
 	/* The real core drops a registration when the client fd closes;
 	 * the fake needs the release spelled out between scenarios. */
 	prefs_fake_server_release_client(&server);
+	prefs_fake_server_seed(&server);
 	client = prefs_client_new(session);
 	g_assert_true(prefs_client_register(client, "preferences"));
 	return client;
@@ -177,6 +178,8 @@ static void test_unchanged_ok_records_requests(void)
 	GtkWidget *ok;
 	GString *lines;
 	gint sets_before;
+	gint changed_before;
+	gint output_before;
 	guint events_before;
 
 	client = connect_client(session);
@@ -184,6 +187,8 @@ static void test_unchanged_ok_records_requests(void)
 	ok = find_button(prefs_window_widget(window), "OK");
 	g_assert_nonnull(ok);
 	sets_before = server.config_set_calls;
+	changed_before = server.config_changed_sets;
+	output_before = server.output_select_calls;
 	events_before = trace_config_set_events(trace_contents());
 
 	g_signal_emit_by_name(ok, "clicked");
@@ -195,12 +200,11 @@ static void test_unchanged_ok_records_requests(void)
 			  "\"stage\":\"prefs.apply.begin\""), >=, 1);
 	g_assert_cmpuint(trace_count(lines,
 			  "\"stage\":\"prefs.apply.end\""), >=, 1);
-	/* Every config-set request the window sent is one traced IPC
-	 * event, and the server saw exactly those requests. */
 	g_assert_cmpuint(trace_config_set_events(lines) - events_before,
 			 ==, (guint) (server.config_set_calls - sets_before));
-	/* Unchanged values: the server saw no differing set. */
-	g_assert_cmpint(server.config_changed_sets, ==, 0);
+	g_assert_cmpint(server.config_set_calls - sets_before, ==, 0);
+	g_assert_cmpint(server.config_changed_sets - changed_before, ==, 0);
+	g_assert_cmpint(server.output_select_calls - output_before, ==, 0);
 	g_string_free(lines, TRUE);
 	prefs_client_free(client);
 }
@@ -215,6 +219,8 @@ static void test_changed_apply_then_ok(void)
 	GtkWidget *ok;
 	GString *lines;
 	gint sets_before;
+	gint changed_before;
+	gint output_before;
 	guint events_before;
 
 	client = connect_client(session);
@@ -224,18 +230,22 @@ static void test_changed_apply_then_ok(void)
 	g_assert_nonnull(apply);
 	g_assert_nonnull(ok);
 	sets_before = server.config_set_calls;
+	changed_before = server.config_changed_sets;
+	output_before = server.output_select_calls;
 	events_before = trace_config_set_events(trace_contents());
 
 	change_first_font_entry(window);
 	g_signal_emit_by_name(apply, "clicked");
 	g_assert_false(tracker.destroyed);
-	g_assert_cmpint(server.config_changed_sets, ==, 1);
+	g_assert_cmpint(server.config_set_calls - sets_before, ==, 1);
+	g_assert_cmpint(server.config_changed_sets - changed_before, ==, 1);
+	g_assert_cmpint(server.output_select_calls - output_before, ==, 0);
 
-	/* OK after a successful Apply sends the batch again but changes
-	 * nothing further. */
+	/* OK after a successful Apply writes nothing further. */
 	g_signal_emit_by_name(ok, "clicked");
 	g_assert_true(tracker.destroyed);
-	g_assert_cmpint(server.config_changed_sets, ==, 1);
+	g_assert_cmpint(server.config_set_calls - sets_before, ==, 1);
+	g_assert_cmpint(server.config_changed_sets - changed_before, ==, 1);
 
 	lines = trace_contents();
 	g_assert_cmpuint(trace_count(lines,
@@ -255,16 +265,20 @@ static void test_cancel_records_no_requests(void)
 	GtkWidget *cancel;
 	GString *lines;
 	gint sets_before;
+	gint output_before;
 
 	client = connect_client(session);
 	window = build_window(client, &tracker);
 	cancel = find_button(prefs_window_widget(window), "Cancel");
 	g_assert_nonnull(cancel);
 	sets_before = server.config_set_calls;
+	output_before = server.output_select_calls;
+	change_first_font_entry(window);
 
 	g_signal_emit_by_name(cancel, "clicked");
 	g_assert_true(tracker.destroyed);
 	g_assert_cmpint(server.config_set_calls, ==, sets_before);
+	g_assert_cmpint(server.output_select_calls, ==, output_before);
 
 	lines = trace_contents();
 	g_assert_cmpuint(trace_count(lines,
@@ -281,12 +295,19 @@ static void test_failed_apply_reports_and_stays_open(void)
 	PrefsWindow *window;
 	DestroyTracker tracker;
 	GtkWidget *ok;
+	GtkWidget *apply;
 	GString *lines;
+	gint sets_before;
+	gchar *font;
 
 	client = connect_client(session);
 	window = build_window(client, &tracker);
 	ok = find_button(prefs_window_widget(window), "OK");
+	apply = find_button(prefs_window_widget(window), "Apply");
 	g_assert_nonnull(ok);
+	g_assert_nonnull(apply);
+	sets_before = server.config_set_calls;
+	change_first_font_entry(window);
 
 	g_mutex_lock(&server.lock);
 	server.refuse_sets = TRUE;
@@ -294,14 +315,25 @@ static void test_failed_apply_reports_and_stays_open(void)
 
 	g_signal_emit_by_name(ok, "clicked");
 	g_assert_false(tracker.destroyed);
+	g_assert_cmpint(server.config_set_calls - sets_before, ==, 1);
 
 	lines = trace_contents();
 	g_assert_nonnull(strstr(lines->str, "\"prefs.apply.end\""));
 	g_assert_nonnull(strstr(lines->str, "ok=0"));
 	g_string_free(lines, TRUE);
 
-	gtk_window_destroy(GTK_WINDOW(prefs_window_widget(window)));
+	g_mutex_lock(&server.lock);
+	server.refuse_sets = FALSE;
+	g_mutex_unlock(&server.lock);
+	g_signal_emit_by_name(apply, "clicked");
+	g_assert_false(tracker.destroyed);
+	g_assert_cmpint(server.config_set_calls - sets_before, ==, 2);
+	font = prefs_fake_server_get_value(&server, "playlist_font");
+	g_assert_cmpstr(font, ==, "changed-font");
+	g_free(font);
+	g_signal_emit_by_name(ok, "clicked");
 	g_assert_true(tracker.destroyed);
+	g_assert_cmpint(server.config_set_calls - sets_before, ==, 2);
 	prefs_client_free(client);
 }
 

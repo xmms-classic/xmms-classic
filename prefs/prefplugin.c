@@ -15,11 +15,9 @@ struct PrefPluginPage {
 	GtkWidget *configure;
 	GtkWidget *about;
 	GtkWidget *hint;
-	gint selected;
-	gboolean updating;
-	gboolean visible;
-	guint poll_interval_ms;
-	guint poll_source;
+	gint selected, baseline;
+	gboolean updating, visible;
+	guint poll_interval_ms, poll_source;
 	void (*selection_changed)(PrefPluginPage *page, gpointer data);
 	gpointer selection_data;
 };
@@ -33,8 +31,6 @@ static void pack_start(GtkWidget *box, GtkWidget *child, gboolean expand)
 		gtk_widget_set_vexpand(child, TRUE);
 	}
 }
-
-
 static gpointer selected_plugin(PrefPluginPage *page)
 {
 	if (page->selected < 0)
@@ -195,8 +191,6 @@ static void append_row(PrefPluginPage *page, const gchar *text, gint index)
 	gtk_list_box_row_set_child(GTK_LIST_BOX_ROW(row), hbox);
 	gtk_list_box_append(list, row);
 }
-
-
 static void refresh_list(PrefPluginPage *page)
 {
 	GtkAdjustment *adjustment;
@@ -242,8 +236,7 @@ static void refresh_dropdown(PrefPluginPage *page)
 	GtkStringList *model;
 	GList *node;
 	gint count = 0;
-	gint selected;
-	selected = page->selected;
+	gint selected = page->selected;
 	if (selected < 0 && ops->current)
 		selected = ops->current();
 	page->updating = TRUE;
@@ -270,6 +263,9 @@ static void refresh_dropdown(PrefPluginPage *page)
 					   selected);
 		page->selected = selected;
 	}
+	if (page->baseline == -2)
+		page->baseline = selected >= 0 && selected < count ?
+				 selected : page->selected;
 	page->updating = FALSE;
 }
 void prefplugin_page_refresh(PrefPluginPage *page)
@@ -352,6 +348,7 @@ PrefPluginPage *prefplugin_page_new(const PrefPluginOps *ops)
 	gint list_height;
 	page->ops = ops;
 	page->selected = -1;
+	page->baseline = -2;
 	page->poll_interval_ms = DEFAULT_POLL_INTERVAL_MS;
 	page->frame = gtk_frame_new(_(ops->frame_title));
 	g_signal_connect(page->frame, "destroy", G_CALLBACK(page_destroyed), page);
@@ -443,9 +440,16 @@ GtkWidget *prefplugin_page_widget(PrefPluginPage *page)
 }
 gboolean prefplugin_page_commit(PrefPluginPage *page)
 {
+	gboolean ok;
+
 	if (!page->ops->deferred_commit || page->selected < 0)
 		return TRUE;
-	return page->ops->commit ? page->ops->commit(page->selected) : TRUE;
+	if (page->selected == page->baseline)
+		return TRUE;
+	ok = page->ops->commit ? page->ops->commit(page->selected) : TRUE;
+	if (ok)
+		page->baseline = page->selected;
+	return ok;
 }
 
 gint prefplugin_page_selected(PrefPluginPage *page)

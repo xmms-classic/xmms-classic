@@ -254,15 +254,48 @@ gboolean prefs_config_set(const gchar *section, const gchar *key,
 {
 	const PrefsKey *entry = find_key(section, key);
 	gboolean old_decorations = cfg.show_wm_decorations;
-	gchar *old_value = NULL;
 	gboolean changed = TRUE;
+	gboolean parsed_bool = FALSE;
+	gint64 parsed_number = 0;
+	gint parsed_int = 0;
+	guint parsed_uint = 0;
 
 	if (!entry || !value)
 		return FALSE;
-	prefs_config_get(section, key, &old_value);
-	if (g_strcmp0(old_value, value) == 0)
-		changed = FALSE;
-	g_free(old_value);
+	switch (entry->type)
+	{
+	case PREFS_BOOL:
+		if (!parse_boolean(value, &parsed_bool))
+			return FALSE;
+		changed = parsed_bool !=
+			  *(gboolean *) field_address(entry);
+		break;
+	case PREFS_INT:
+		if (!parse_integer(value, &parsed_number))
+			return FALSE;
+		if (g_strcmp0(entry->key, "pause_between_songs_time") == 0)
+			parsed_number = CLAMP(parsed_number, 0, 1000);
+		else if (g_strcmp0(entry->key, "mouse_wheel_change") == 0)
+			parsed_number = CLAMP(parsed_number, 1, 100);
+		parsed_int = (gint) parsed_number;
+		changed = parsed_int != *(gint *) field_address(entry);
+		break;
+	case PREFS_UINT:
+		if (!parse_integer(value, &parsed_number) || parsed_number < 0)
+			return FALSE;
+		if (g_strcmp0(entry->key, "snap_distance") == 0)
+			parsed_number = CLAMP(parsed_number, 0, 1000);
+		parsed_uint = (guint) parsed_number;
+		changed = parsed_uint != *(guint *) field_address(entry);
+		break;
+	case PREFS_STRING:
+		{
+			gchar **field = field_address(entry);
+
+			changed = g_strcmp0(*field ? *field : "", value) != 0;
+			break;
+		}
+	}
 	if (xmms_trace_enabled())
 	{
 		gchar detail[96];
@@ -277,40 +310,14 @@ gboolean prefs_config_set(const gchar *section, const gchar *key,
 	switch (entry->type)
 	{
 	case PREFS_BOOL:
-		{
-			gboolean parsed;
-
-			if (!parse_boolean(value, &parsed))
-				return FALSE;
-			*(gboolean *) field_address(entry) = parsed;
-			break;
-		}
+		*(gboolean *) field_address(entry) = parsed_bool;
+		break;
 	case PREFS_INT:
-		{
-			gint64 parsed;
-
-			if (!parse_integer(value, &parsed))
-				return FALSE;
-			if (g_strcmp0(entry->key,
-				      "pause_between_songs_time") == 0)
-				parsed = CLAMP(parsed, 0, 1000);
-			else if (g_strcmp0(entry->key,
-					   "mouse_wheel_change") == 0)
-				parsed = CLAMP(parsed, 1, 100);
-			*(gint *) field_address(entry) = (gint) parsed;
-			break;
-		}
+		*(gint *) field_address(entry) = parsed_int;
+		break;
 	case PREFS_UINT:
-		{
-			gint64 parsed;
-
-			if (!parse_integer(value, &parsed) || parsed < 0)
-				return FALSE;
-			if (g_strcmp0(entry->key, "snap_distance") == 0)
-				parsed = CLAMP(parsed, 0, 1000);
-			*(guint *) field_address(entry) = (guint) parsed;
-			break;
-		}
+		*(guint *) field_address(entry) = parsed_uint;
+		break;
 	case PREFS_STRING:
 		{
 			gchar **field = field_address(entry);
