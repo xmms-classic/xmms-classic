@@ -21,6 +21,51 @@ static GMutex listener_mutex;
 
 typedef struct
 {
+	guint64 playback_id;
+	guint64 track_epoch;
+	guint64 state_token;
+}
+CallbackBinding;
+
+static _Thread_local CallbackBinding callback_binding;
+static _Thread_local gboolean callback_binding_set;
+
+PlaylistNotifyToken playback_notify_callback_token(
+	PlaylistNotifyToken current, guint64 track_epoch)
+{
+	CallbackBinding *binding = &callback_binding;
+
+	if (!callback_binding_set)
+	{
+		binding->playback_id = current.playback_id;
+		binding->track_epoch = track_epoch;
+		binding->state_token = current.state_token;
+		callback_binding_set = TRUE;
+		return current;
+	}
+	if (binding->playback_id != current.playback_id ||
+	    binding->track_epoch != track_epoch)
+	{
+		PlaylistNotifyToken stale = {
+			binding->playback_id, binding->state_token
+		};
+
+		return stale;
+	}
+	if (binding->state_token != current.state_token)
+	{
+		PlaylistNotifyToken stale = {
+			binding->playback_id, binding->state_token
+		};
+
+		binding->state_token = current.state_token;
+		return stale;
+	}
+	return current;
+}
+
+typedef struct
+{
 	guint id;
 	gpointer callback;
 	gpointer user_data;

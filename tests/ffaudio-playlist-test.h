@@ -10,6 +10,8 @@ extern InputCapture capture;
 extern int clears;
 extern GThread *host_thread;
 
+const char *current_title(void);
+
 void add_entry(const char *path);
 gchar *encode_track(AudioFixtureContext *ctx, const char *name,
 		    guint frames, double frequency, const char *title,

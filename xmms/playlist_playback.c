@@ -80,7 +80,7 @@ void playlist_play(void)
 
 void playlist_set_info(char *title, int length, int rate, int freq, int nch)
 {
-	PlaylistNotifyToken token = playlist_notify_token();
+	PlaylistNotifyToken token = playlist_notify_callback_token();
 	char *repaired;
 
 	PL_LOCK();

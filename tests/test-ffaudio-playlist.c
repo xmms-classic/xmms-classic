@@ -96,7 +96,7 @@ static int current_position(void)
 	return pos;
 }
 
-static const char *current_title(void)
+const char *current_title(void)
 {
 	PL_LOCK();
 	PlaylistEntry *entry = playlist_current_locked();

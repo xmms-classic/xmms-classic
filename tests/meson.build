@@ -3698,6 +3698,8 @@ exe = executable(
   files(
     'test-playlist-model.c',
     'test-playlist-notify.c',
+    'test-playlist-notify-common.c',
+    'test-playlist-notify-late.c',
     '../xmms/playlist.c',
     '../xmms/playlist_load.c',
     '../xmms/playlist_sort.c',
