@@ -137,8 +137,17 @@
 
 	<section id="baseline">
 		<h2>3. How a slow client froze the player</h2>
-		<p>We tested this during playback. A client connected, sent the first byte of a request and paused for four seconds. The player’s socket reader waited for the rest of the message before accepting another connection.</p>
-		<p>That explains why other clients had to wait. The surprising part was that <strong>the player’s own windows froze too.</strong> CoverViewerXP runs inside the player, yet it uses the same socket to ask which track is playing. It makes those calls on the GTK thread.</p>
+		<p>A <strong>client</strong> is anything that talks to the player over its Unix socket. It might ask the player to do something, or ask what is happening. Most clients are separate programs. One runs inside the player, and that turns out to matter.</p>
+		<figure>
+			<figcaption>Who talks to the player as a client</figcaption>
+			<h3>Four separate programs</h3>
+			<div class="clients"><span><strong>Dock applet</strong>wmxmms</span><span><strong>Command scripts</strong>libxmms and the CLI</span><span><strong>Preferences</strong>xmms-prefs</span><span><strong>Visualizer</strong>xmms-vis</span></div>
+			<h3>And one component inside the player</h3>
+			<div class="clients"><span><strong>CoverViewerXP</strong>The artwork panel. It runs in the player, yet it asks the player over the socket anyway.</span></div>
+			<div class="bus">↕ &nbsp; every one of them uses the same Unix socket &nbsp; ↕</div>
+		</figure>
+		<p>Now the test. We wrote a deliberately misbehaving client, a small program that connected, sent the first byte of a request and then went silent for four seconds. The player finishes reading one message before it accepts the next connection, so every other client queued up behind it.</p>
+		<p>That explains why the other clients waited. The surprising part was that <strong>the player’s own windows froze too.</strong> The cover panel is a client, so it asks which track is playing over that same socket, and it makes the call on the GTK thread. With the reader stuck on the missing bytes, the cover panel’s question hung, and the GTK thread hung with it.</p>
 		<figure>
 			<figcaption>One incomplete request, two different outcomes</figcaption>
 			<h3>Window updates stopped</h3>
