@@ -275,6 +275,7 @@ void input_seek(int time)
 	if (ip_data->playing && get_current_input_plugin())
 	{
 		free_vis_data();
+		playlist_notify_playback_seek();
 		get_current_input_plugin()->seek(time);
 	}
 }
@@ -293,11 +294,12 @@ void input_stop(void)
 	ip_data->playing = FALSE;
 	free_vis_data();
 	ip_data->paused = FALSE;
+	playlist_notify_info_text_discard();
 	if (input_info_text)
 	{
 		g_free(input_info_text);
 		input_info_text = NULL;
-		mainwin_set_info_text();
+		playlist_notify_info_text_set(NULL);
 	}
 }
 
@@ -555,16 +557,13 @@ gchar *input_get_info_text(void)
 	return input_info_text;
 }
 
-void input_set_info_text(gchar * text)
+void input_set_info_text_main(const gchar * text)
 {
-	if (input_info_text)
-		g_free(input_info_text);
-	if (text)
-		input_info_text = g_strdup(text);
-	else
-		input_info_text = NULL;
-	mainwin_set_info_text();
+	g_free(input_info_text);
+	input_info_text = g_strdup(text);
 }
+
+void input_set_info_text(gchar * text) { playlist_notify_info_text_set(text); }
 
 void input_about(gint index)
 {

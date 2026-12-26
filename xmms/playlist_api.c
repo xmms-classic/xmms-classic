@@ -35,13 +35,18 @@ GList *get_queue(void)
 	return queued_list;
 }
 
-static void playlist_row_free(PlaylistRow *row)
+void playlist_row_free(PlaylistRow *row)
 {
 	if (!row)
 		return;
 	g_free(row->filename);
 	g_free(row->title);
 	g_free(row);
+}
+
+static void playlist_row_free_item(gpointer data)
+{
+	playlist_row_free(data);
 }
 
 static GHashTable *playlist_index_map(GList *list)
@@ -89,7 +94,7 @@ static GPtrArray *playlist_snapshot_rows_full(GCancellable *cancellable)
 
 	if (cancellable && g_cancellable_is_cancelled(cancellable))
 		return NULL;
-	rows = g_ptr_array_new_with_free_func((GDestroyNotify) playlist_row_free);
+	rows = g_ptr_array_new_with_free_func(playlist_row_free_item);
 
 	PL_LOCK();
 	current = playlist_current_locked();
@@ -138,7 +143,7 @@ GPtrArray *playlist_snapshot_queue(void)
 	GList *node;
 	gint queue_position = 0;
 
-	rows = g_ptr_array_new_with_free_func((GDestroyNotify) playlist_row_free);
+	rows = g_ptr_array_new_with_free_func(playlist_row_free_item);
 
 	PL_LOCK();
 	current = playlist_current_locked();
@@ -159,6 +164,27 @@ GPtrArray *playlist_snapshot_queue(void)
 	PL_UNLOCK();
 
 	return rows;
+}
+
+PlaylistRow *playlist_snapshot_current(void)
+{
+	PlaylistRow *row = NULL;
+	PlaylistEntry *entry;
+	gint position;
+
+	PL_LOCK();
+	entry = playlist_current_locked();
+	if (entry && playlist)
+	{
+		position = g_list_index(playlist, entry);
+		if (position >= 0)
+			row = playlist_row_new(position,
+					       playlist_entry_id_locked(entry),
+					       entry, TRUE, -1);
+	}
+	PL_UNLOCK();
+
+	return row;
 }
 
 void playlist_rows_free(GPtrArray *rows)

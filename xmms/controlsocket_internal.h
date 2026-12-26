@@ -27,8 +27,6 @@ typedef struct
 	ClientPktHeader hdr;
 	gpointer data;
 	gint fd;
-	gboolean deferred_ack;
-	gboolean replied;
 }
 PacketNode;
 

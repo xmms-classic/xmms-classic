@@ -86,6 +86,23 @@ gboolean xmms_ctrl_send_request(int fd, guint16 command, const void *data, guint
 	return ctrl_write_frame(fd, &hdr, sizeof (hdr), data, length);
 }
 
+static void append_reply_header(GByteArray *buffer, guint32 length)
+{
+	ServerPktHeader hdr;
+
+	memset(&hdr, 0, sizeof (hdr));
+	hdr.version = XMMS_PROTOCOL_VERSION;
+	hdr.data_length = length;
+	g_byte_array_append(buffer, (const guint8 *) &hdr, sizeof (hdr));
+}
+
+void xmms_ctrl_append_reply(GByteArray *buffer, const void *data, guint32 length)
+{
+	append_reply_header(buffer, length);
+	if (data && length > 0)
+		g_byte_array_append(buffer, (const guint8 *) data, length);
+}
+
 gboolean xmms_ctrl_send_reply(int fd, const void *data, guint32 length)
 {
 	ServerPktHeader hdr;

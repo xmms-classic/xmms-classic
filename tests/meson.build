@@ -1704,7 +1704,15 @@ test(
 
 exe = executable(
   'test-ctrlserver',
-  files('test-ctrlserver.c', '../libxmms/ctrlproto.c', '../xmms/control_server.c'),
+  files(
+    'test-ctrlserver.c',
+    'test-ctrlserver-flow.c',
+    '../libxmms/ctrlproto.c',
+    '../xmms/control_server.c',
+    '../xmms/control_registry.c',
+    '../xmms/control_reactor.c',
+    '../xmms/control_outbox.c',
+  ),
   include_directories: test_include_dirs,
   dependencies: common_deps,
   c_args: test_common_c_args + have_config,
@@ -1718,7 +1726,12 @@ test(
 
 exe = executable(
   'test-ctrlserver-vis',
-  files('test-ctrlserver-vis.c', '../libxmms/ctrlproto.c', '../xmms/control_server.c'),
+  files(
+    'test-ctrlserver-vis.c',
+    '../libxmms/ctrlproto.c',
+    '../xmms/control_server.c',
+    '../xmms/control_registry.c',
+  ),
   include_directories: test_include_dirs,
   dependencies: common_deps,
   c_args: test_common_c_args + have_config,
@@ -1732,7 +1745,14 @@ test(
 
 exe = executable(
   'test-ctrlserver-registry',
-  files('test-ctrlserver-registry.c', '../libxmms/ctrlproto.c', '../xmms/control_server.c'),
+  files(
+    'test-ctrlserver-registry.c',
+    '../libxmms/ctrlproto.c',
+    '../xmms/control_server.c',
+    '../xmms/control_registry.c',
+    '../xmms/control_reactor.c',
+    '../xmms/control_outbox.c',
+  ),
   include_directories: test_include_dirs,
   dependencies: common_deps,
   c_args: test_common_c_args + have_config,
@@ -1772,7 +1792,9 @@ exe = executable(
     '../libxmms/xmmsctrl_commands.c',
     '../libxmms/xmmsctrl_internal.c',
     '../xmms/control_reactor.c',
+    '../xmms/control_outbox.c',
     '../xmms/control_server.c',
+    '../xmms/control_registry.c',
   ),
   include_directories: test_include_dirs,
   dependencies: common_deps + [threads_dep] + m_deps,
@@ -2980,11 +3002,15 @@ if have_ffaudio
     'test-ffaudio-playlist',
     files(
       'test-ffaudio-playlist.c',
+      'test-ffaudio-playlist-notify.c',
       'test-ffaudio-fixture.c',
       'input-harness.c',
       '../xmms/input.c',
       '../xmms/playlist.c',
       '../xmms/playlist_playback.c',
+      '../xmms/playlist_api.c',
+      '../xmms/playlist_notify.c',
+      '../xmms/playback_notify.c',
       '../libxmms/charset.c',
     ) + audio_fixture_sources,
     include_directories: test_include_dirs,
@@ -3643,11 +3669,14 @@ exe = executable(
   'test-playlist-model',
   files(
     'test-playlist-model.c',
+    'test-playlist-notify.c',
     '../xmms/playlist.c',
     '../xmms/playlist_load.c',
     '../xmms/playlist_sort.c',
     '../xmms/playlist_playback.c',
     '../xmms/playlist_api.c',
+    '../xmms/playlist_notify.c',
+    '../xmms/playback_notify.c',
     '../libxmms/charset.c',
     '../xmms/util_config.c',
   ),

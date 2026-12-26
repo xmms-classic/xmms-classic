@@ -74,6 +74,12 @@ typedef enum
 }
 XmmsCtrlServeResult;
 
+XmmsCtrlServeResult xmms_ctrl_process_packet(const XmmsCtrlBackend *backend,
+					     XmmsCtrlRegistry *registry,
+					     gint fd, guint16 command,
+					     gconstpointer data,
+					     guint32 length,
+					     GByteArray **reply);
 XmmsCtrlServeResult xmms_ctrl_handle_packet(const XmmsCtrlBackend *backend,
 					    XmmsCtrlRegistry *registry,
 					    gint fd, guint16 command,

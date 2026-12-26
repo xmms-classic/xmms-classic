@@ -3,6 +3,7 @@
 
 #include <glib.h>
 #include "libxmms/ctrlproto.h"
+#include "control_outbox.h"
 
 #define XMMS_CTRL_MAX_PENDING_CLIENTS 64
 
@@ -11,7 +12,11 @@ typedef void (*XmmsCtrlRequestHandler)(gint fd, const ClientPktHeader *hdr,
 				       gpointer data, gpointer user_data);
 
 XmmsCtrlReactor *xmms_ctrl_reactor_new(gint request_timeout_ms);
+XmmsCtrlReactor *xmms_ctrl_reactor_new_with_limits(gint request_timeout_ms,
+						   gsize max_pending,
+						   gsize max_total);
 void xmms_ctrl_reactor_free(XmmsCtrlReactor *reactor);
+XmmsCtrlOutbox *xmms_ctrl_reactor_outbox(XmmsCtrlReactor *reactor);
 gint xmms_ctrl_reactor_pending(const XmmsCtrlReactor *reactor);
 gint xmms_ctrl_reactor_poll(XmmsCtrlReactor *reactor, gint listen_fd,
 			    gint max_wait_ms,
