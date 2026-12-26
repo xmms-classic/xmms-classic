@@ -191,7 +191,10 @@ static void start_player(PlayerInstance *inst)
 	log_fd = open(inst->log_path, O_WRONLY | O_CREAT | O_TRUNC, 0600);
 	g_assert_cmpint(log_fd, >=, 0);
 
+	g_autofree gchar *trace = g_build_filename(inst->runtime_dir, "trace", NULL);
 	env = g_get_environ();
+	env = g_environ_setenv(env, "XMMS_TRACE", "1", TRUE);
+	env = g_environ_setenv(env, "XMMS_TRACE_FILE", trace, TRUE);
 	env = g_environ_setenv(env, "DISPLAY", g_getenv("DISPLAY"), TRUE);
 	env = g_environ_setenv(env, "GDK_BACKEND", "x11", TRUE);
 	env = g_environ_setenv(env, "GSK_RENDERER", "cairo", TRUE);
@@ -305,6 +308,16 @@ static void test_live_stepped_drag_no_throttle_warnings(void)
 	g_assert_cmpint(test_unexpected_x_error, ==, 0);
 
 	clean_quit(&inst);
+	g_autofree gchar *trace = g_build_filename(inst.runtime_dir, "trace", NULL);
+	g_autofree gchar *text = NULL;
+
+	gboolean loaded = g_file_get_contents(trace, &text, NULL, NULL);
+	g_assert_true(loaded);
+	g_assert_nonnull(strstr(text, "role=cover kind=motion"));
+	g_assert_nonnull(strstr(text, "input.dispatch"));
+	g_assert_nonnull(strstr(text, "cover.motion.end"));
+	g_assert_nonnull(strstr(text, "input.draw\",\"detail\":\"cover"));
+	g_assert_nonnull(strstr(text, "input.paint\",\"detail\":\"cover"));
 	config_path = g_build_filename(inst.runtime_dir, ".xmms", "config", NULL);
 	got_config = g_file_get_contents(config_path, &config_text, NULL, NULL);
 	g_assert_true(got_config);

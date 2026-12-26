@@ -6,6 +6,7 @@
  *  (at your option) any later version.
  */
 #include "config.h"
+#include "libxmms/trace.h"
 
 #include "vis_plugin_gl.h"
 
@@ -74,6 +75,7 @@ GLuint vis_plugin_gl_link_program(const VisShaderPair *sources,
 
 	if (!sources || !sources->vertex || !sources->fragment)
 		return 0;
+	gint64 started = xmms_trace_enabled() ? g_get_monotonic_time() : 0;
 	vertex_shader = compile_shader(GL_VERTEX_SHADER, sources->vertex,
 				       name);
 	fragment_shader = compile_shader(GL_FRAGMENT_SHADER,
@@ -102,5 +104,6 @@ GLuint vis_plugin_gl_link_program(const VisShaderPair *sources,
 		glDeleteProgram(program);
 		return 0;
 	}
+	xmms_trace_stage_waited("vis.gl.shader", started);
 	return program;
 }

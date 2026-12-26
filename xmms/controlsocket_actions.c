@@ -150,14 +150,14 @@ gboolean ctrlsocket_run_packet(PacketNode * pkt)
 			equalizerwin_show(!!tbool);
 			break;
 		case CMD_SHOW_PREFS_BOX:
-			prefs_client_show(FALSE);
+			prefs_client_show("remote", FALSE);
 			break;
 		case CMD_TOGGLE_AOT:
 			tbool = *((gboolean *) data);
 			mainwin_set_always_on_top(tbool);
 			break;
 		case CMD_SHOW_ABOUT_BOX:
-			prefs_client_show_about();
+			prefs_client_show_about("remote");
 			break;
 		case CMD_EJECT:
 			mainwin_eject_pushed();

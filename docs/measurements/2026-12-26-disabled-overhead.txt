@@ -1,0 +1,34 @@
+Disabled-tracing overhead A/B: raw pairs output of tools/measure-disabled.py
+
+Command: python3 tools/measure-disabled.py
+Columns: iteration, before prefs ms, before 20 toggles ms,
+         after prefs ms, after 20 toggles ms.
+Pair order alternates each iteration; pair 0 is warm-up and the stats
+below cover the remaining 10 paired deltas.
+Before: 46a2552841e0ca30ed677394e8cf8fe40e1d54d6 (main, uninstrumented)
+After:  77ac76598da7fadfe71e112f8113f0075740e759 (tracer shipped, disabled)
+Date: 2026-12-26, Xvfb 1280x1024x24, release builds.
+
+0 473.581 53.233 482.88 57.027
+1 479.343 57.974 474.411 59.95
+2 474.169 59.831 470.752 55.164
+3 481.959 57.011 483.172 57.5
+4 473.154 59.453 472.598 60.809
+5 484.605 64.768 471.31 53.484
+6 470.711 57.505 481.667 53.961
+7 484.398 57.275 527.246 61.752
+8 483.861 57.785 562.52 102.85
+9 471.169 57.117 483.681 55.945
+10 488.615 52.317 473.256 60.069
+mean, median, sample SD, variance: 10.862899999999991 0.32850000000001955 29.00226892445945 841.1316027666664
+mean, median, sample SD, variance: 4.0448 0.9224999999999959 15.334828498117176 235.15696506666666
+
+Earlier partial 5-pair run of the same revisions on the same day,
+recorded before a session interruption; it agrees with the complete run
+above and contains no outliers:
+
+0 474.419 61.532 484.436 56.427
+1 488.741 54.792 472.48 59.51
+2 483.339 63.49 476.438 52.366
+3 473.574 54.107 472.132 52.424
+4 473.23 53.91 472.615 56.359

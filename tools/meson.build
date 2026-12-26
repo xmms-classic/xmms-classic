@@ -17,3 +17,43 @@ xmms_audio_library = executable(
   export_dynamic: true,
   install: false,
 )
+
+# Measurement helper: one control command per invocation, used by the
+# Preferences measurement harness. Not installed and not a test.
+xmms_prefs_trigger = executable(
+  'xmms-prefs-trigger',
+  files('prefs-trigger.c'),
+  include_directories: [include_directories('..')],
+  dependencies: [glib_dep],
+  link_with: [libxmms],
+  install: false,
+)
+
+# Measurement helper: one XTest pointer click per invocation. Not
+# installed and not a test.
+xtst_for_tools = dependency('xtst', required: false)
+if not xtst_for_tools.found()
+  xtst_for_tools = cc.find_library('Xtst', required: false)
+endif
+if xtst_for_tools.found() and cc.has_header(
+  'X11/extensions/XTest.h',
+  dependencies: xtst_for_tools,
+)
+  foreach action : ['click', 'key']
+    executable(
+      'xmms-xtest-' + action,
+      'xtest-' + action + '.c',
+      dependencies: [glib_dep, x11_dep, xext_dep, xtst_for_tools],
+      install: false,
+    )
+  endforeach
+endif
+
+shared_module('vis_sink', 'vis-sink.c', dependencies: [glib_dep], install: false)
+executable(
+  'vis-observe',
+  'vis-observe.c',
+  dependencies: [glib_dep, x11_dep],
+  link_with: xmms_trace,
+  install: false,
+)

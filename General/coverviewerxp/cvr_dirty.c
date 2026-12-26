@@ -16,6 +16,7 @@
  * along with this program; if not, write to the Free Software
  * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
+#include "libxmms/trace_input.h"
 #include "cvr_dirty.h"
 #include "cvr_scale.h"
 #include "cvr_thumb.h"
@@ -218,6 +219,7 @@ void cvr_queue_lyric_redraw(CvrState *st, gint old_active, gint old_scroll)
 
 gboolean cvr_window_tick(gpointer data)
 {
+	XMMS_TRACE_CALLBACK("cover.tick");
 	CvrState *st = data;
 	gboolean redraw = FALSE, title_dirty = FALSE, lyric_dirty = FALSE;
 	gint active = -1, old_active = -1, old_scroll = 0;
@@ -253,13 +255,21 @@ gboolean cvr_window_tick(gpointer data)
 	}
 	if (st->session >= 0)
 	{
-		gint length = xmms_remote_get_playlist_length(st->session);
+		gint length;
+
+		XMMS_TRACE_WAIT("cover.ipc.length",
+				length = xmms_remote_get_playlist_length(st->session));
 
 		if (length > 0)
 		{
-			gint pos = xmms_remote_get_playlist_pos(st->session);
-			gchar *file = xmms_remote_get_playlist_file(st->session, pos);
-			gchar *title = xmms_remote_get_playlist_title(st->session, pos);
+			gint pos;
+			gchar *file, *title;
+
+			XMMS_TRACE_WAIT("cover.ipc.track", {
+				pos = xmms_remote_get_playlist_pos(st->session);
+				file = xmms_remote_get_playlist_file(st->session, pos);
+				title = xmms_remote_get_playlist_title(st->session, pos);
+			});
 
 			if (g_strcmp0(file, st->current_file) != 0)
 			{
@@ -274,11 +284,16 @@ gboolean cvr_window_tick(gpointer data)
 			cvr_window_update_track(st, NULL, NULL);
 			redraw = TRUE;
 		}
-		position = xmms_remote_get_output_time(st->session);
+		XMMS_TRACE_WAIT("cover.ipc.time",
+				position = xmms_remote_get_output_time(st->session));
 		if (st->cfg.show_buttons)
 		{
-			gboolean shuffled = xmms_remote_is_shuffle(st->session);
-			gboolean repeated = xmms_remote_is_repeat(st->session);
+			gboolean shuffled, repeated;
+
+			XMMS_TRACE_WAIT("cover.ipc.mode", {
+				shuffled = xmms_remote_is_shuffle(st->session);
+				repeated = xmms_remote_is_repeat(st->session);
+			});
 
 			if (shuffled != st->shuffle)
 			{

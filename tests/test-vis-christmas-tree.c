@@ -5,6 +5,7 @@
  *  the Free Software Foundation; either version 2 of the License, or
  *  (at your option) any later version.
  */
+#include "vis-trace-check.h"
 #include <X11/Xlib.h>
 #include <glib.h>
 #include <glib/gstdio.h>
@@ -299,6 +300,7 @@ static void test_christmas_santa_dj_vis_client(void)
 	session_text = g_strdup_printf("%d", session);
 	for (i = 0; i < XMMS_CTRL_VIS_FREQ_BINS; i++)
 		active_freq[i] = 24000;
+	g_autofree gchar *path = vis_trace_setup(runtime_directory, TRUE);
 	test_vis_server_start(&server, session);
 	test_vis_server_set_frequency(&server, active_freq,
 				      XMMS_CTRL_VIS_FREQ_BINS);
@@ -382,6 +384,9 @@ static void test_christmas_santa_dj_vis_client(void)
 	test_vis_server_stop(&server);
 	g_assert_true(test_wait_child_exits(host));
 	g_spawn_close_pid(host);
+	vis_trace_check(path, "vis.client.socket-wait", "vis.client.dispatch");
+	vis_trace_check(path, "vis.santa", "vis.client.first-frame");
+	vis_trace_check(path, "vis.title-changed", "vis.resize");
 	g_assert_cmpuint(test_find_mapped_window(display,
 						 DefaultRootWindow(display),
 						 "Santa DJ Visualization"),

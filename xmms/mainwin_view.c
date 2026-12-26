@@ -31,6 +31,11 @@ static Number *mainwin_minus_num, *mainwin_10min_num, *mainwin_min_num,
 	*mainwin_10sec_num, *mainwin_sec_num;
 static SButton *mainwin_about;
 
+static void mainwin_about_button_pressed(void)
+{
+	prefs_client_show_about("button");
+}
+
 PButton *mainwin_menubtn, *mainwin_minimize, *mainwin_shade, *mainwin_close;
 TextBox *mainwin_info;
 PlayStatus *mainwin_playstatus;
@@ -76,7 +81,7 @@ void mainwin_view_create_body(void)
 	hide_widget(mainwin_sec_num);
 
 	mainwin_about = create_sbutton(&mainwin_wlist, mainwin_bg, 247, 83, 20, 25,
-				       prefs_client_show_about);
+				       mainwin_about_button_pressed);
 
 	mainwin_vis = create_vis(&mainwin_wlist, mainwin_bg, 24, 43, 76);
 	mainwin_vis->vs_clear_cb = mainwin_restore_background;

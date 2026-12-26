@@ -15,6 +15,7 @@
 #include "vis_host_control.h"
 #include "prefs_config.h"
 #include "libxmms/configfile.h"
+#include "libxmms/trace.h"
 
 G_STATIC_ASSERT(XMMS_CTRL_VIS_PCM_SAMPLES == VIS_FRAME_PCM_SAMPLES);
 G_STATIC_ASSERT(XMMS_CTRL_VIS_FREQ_BINS == VIS_FRAME_FREQ_BINS);
@@ -394,6 +395,7 @@ static gboolean core_vis_frame(gpointer data,
 	gboolean want_freq = (request->wants & XMMS_CTRL_VIS_WANT_FREQ) != 0;
 	gint pcm_channels = CLAMP(request->pcm_channels, 1, 2);
 	gint freq_channels = CLAMP(request->freq_channels, 1, 2);
+	gint64 started = xmms_trace_enabled() ? g_get_monotonic_time() : 0;
 
 	(void) data;
 	if (!want_pcm && !want_freq)
@@ -413,6 +415,9 @@ static gboolean core_vis_frame(gpointer data,
 	vis_frame_compute(want_pcm, pcm_channels, want_freq, freq_channels,
 			  frame->pcm, frame->freq);
 	frame->flags = XMMS_CTRL_VIS_FRAME_VALID;
+	/* The served frame is the socket delivery half of the hosted
+	 * vis path; the client's own wait is traced on its side. */
+	xmms_trace_stage_waited("vis.socket-serve", started);
 	return TRUE;
 }
 

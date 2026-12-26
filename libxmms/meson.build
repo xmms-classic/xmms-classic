@@ -39,6 +39,32 @@ libxmms = both_libraries(
   install: true,
 )
 
+# Opt-in responsiveness tracing: linked into the player, the prefs
+# client, and tests that compile trace-emitting sources. Not part of
+# the installed libxmms ABI.
+xmms_trace = static_library(
+  'xmms-trace',
+  'trace.c',
+  include_directories: [include_directories('..'), include_directories('.')],
+  dependencies: [glib_dep],
+  c_args: ['-DHAVE_CONFIG_H'],
+  pic: false,
+  install: false,
+)
+
+# Opt-in input tracing: arrival watcher, input age, callback spans.
+# Needs GTK and X11; linked into the player, wmxmms, and tests that
+# compile trace-emitting input sources.
+xmms_trace_input = static_library(
+  'xmms-trace-input',
+  'trace_input.c',
+  include_directories: [include_directories('..'), include_directories('.')],
+  dependencies: [glib_dep, gtk_dep, x11_dep],
+  c_args: ['-DHAVE_CONFIG_H'],
+  pic: false,
+  install: false,
+)
+
 # Public SDK headers: the eight libxmms headers plus the two xmms headers
 # installed under the same include/xmms directory.
 libxmms_headers = files(

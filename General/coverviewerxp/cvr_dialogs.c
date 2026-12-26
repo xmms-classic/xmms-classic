@@ -17,6 +17,7 @@
  * along with this program; if not, write to the Free Software
  * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
+#include "libxmms/trace_input.h"
 #include "cvr_ui.h"
 
 #include <string.h>
@@ -225,6 +226,7 @@ static void settings_destroyed(GtkWidget *widget, gpointer data)
 
 void cvr_dialogs_settings(CvrState *st)
 {
+	XMMS_TRACE_CALLBACK("cover.settings");
 	GtkWidget *window;
 	GtkWidget *vbox;
 	GtkWidget *grid;
@@ -329,6 +331,7 @@ void cvr_dialogs_settings(CvrState *st)
 	gtk_window_set_default_size(GTK_WINDOW(window), 430, 360);
 	gtk_window_set_child(GTK_WINDOW(window), vbox);
 	st->settings_window = window;
+	xmms_trace_popup(window, "settings");
 	g_object_set_data_full(G_OBJECT(window), "cvr-settings-ui", ui,
 			       g_free);
 	g_signal_connect(window, "destroy", G_CALLBACK(settings_destroyed), st);

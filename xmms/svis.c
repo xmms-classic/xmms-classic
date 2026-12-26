@@ -15,6 +15,7 @@
  *  along with this program; if not, write to the Free Software
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
+#include "libxmms/trace.h"
 #include "xmms.h"
 
 static gint svis_redraw_delays[] = {1, 2, 4, 8};
@@ -86,6 +87,7 @@ void svis_timeout_func(SVis * svis, guchar * data)
 
 void svis_draw(Widget * w)
 {
+	xmms_trace_stage("vis.draw", "svis");
 	SVis *svis = (SVis *) w;
 	gint x, y, h, i, scale = cfg.doublesize + 1;
 	guchar svis_color[24][3];

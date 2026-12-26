@@ -24,7 +24,6 @@ Input/wav/wav.c	620
 Output/alsa/configure.c	573
 libxmms/xconvert.c	729
 wmxmms/getopt.c	727
-wmxmms/wmxmms.c	937
 xmms/bitmapfont.c	1270
 xmms/bmp.c	625
 xmms/dock.c	766

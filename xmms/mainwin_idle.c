@@ -18,6 +18,7 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
 
+#include "libxmms/trace_input.h"
 #include "main_internal.h"
 
 static void output_failed(void)
@@ -48,6 +49,7 @@ static void output_failed(void)
 
 gint idle_func(gpointer data)
 {
+	XMMS_TRACE_CALLBACK("player.tick");
 	gint time, t, length;
 	gchar stime_prefix;
 	static gboolean waiting = FALSE;

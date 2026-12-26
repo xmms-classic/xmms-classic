@@ -1,4 +1,5 @@
 #include <gtk/gtk.h>
+#include <glib/gstdio.h>
 #include <gdk/gdkkeysyms.h>
 
 #include "test-frame-timings-filter.h"
@@ -196,6 +197,13 @@ static void test_keyboard_navigation(void)
 			       G_ACTION_GROUP(group), 100, 100);
 	pump();
 	g_assert_nonnull(root);
+	g_autofree gchar *text = NULL;
+
+	gboolean loaded = g_file_get_contents(g_getenv("XMMS_TRACE_FILE"), &text, NULL, NULL);
+	g_assert_true(loaded);
+	const gchar *request = strstr(text, "input.present-request");
+	g_assert_nonnull(request);
+	g_assert_nonnull(strstr(request, "menu.show.end"));
 	g_assert_true(gtk_widget_get_mapped(root));
 	first = find_button(root, "First");
 	disabled = find_button(root, "Disabled");
@@ -410,6 +418,12 @@ static void test_main_menu_state(void)
 
 int main(int argc, char **argv)
 {
+	g_autofree gchar *dir = g_dir_make_tmp("menu-trace-XXXXXX", NULL);
+	g_autofree gchar *path = g_build_filename(dir, "trace", NULL);
+
+	g_assert_nonnull(dir);
+	g_setenv("XMMS_TRACE", "1", TRUE);
+	g_setenv("XMMS_TRACE_FILE", path, TRUE);
 	g_setenv("GDK_BACKEND", "x11", TRUE);
 	g_setenv("GSK_RENDERER", "cairo", TRUE);
 	g_setenv("GTK_A11Y", "test", TRUE);
@@ -428,5 +442,8 @@ int main(int argc, char **argv)
 	g_test_add_func("/menu-flyout/main-menu-state", test_main_menu_state);
 	g_test_add_func("/menu-flyout/multi-level-hover",
 			test_multi_level_hover);
-	return g_test_run();
+	int result = g_test_run();
+	g_remove(path);
+	g_rmdir(dir);
+	return result;
 }

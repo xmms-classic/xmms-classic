@@ -8,6 +8,7 @@
 #include "prefs_plugin.h"
 #include "prefs_vis.h"
 #include "prefplugin.h"
+#include "libxmms/trace.h"
 #include "libxmms/util.h"
 #include "i18n.h"
 
@@ -31,10 +32,21 @@ static gboolean prefs_window_apply(PrefsWindow *window)
 	gboolean options_ok;
 	gboolean output_ok;
 	gboolean equalizer_ok;
+	gint64 started = g_get_monotonic_time();
+	gchar detail[64];
 
+	xmms_trace_stage("prefs.apply.begin", NULL);
 	options_ok = prefs_options_write(window->options);
 	output_ok = prefplugin_page_commit(window->output_page);
 	equalizer_ok = prefs_equalizer_write(window->equalizer);
+	if (xmms_trace_enabled())
+	{
+		g_snprintf(detail, sizeof (detail),
+			   "ok=%d waited_us=%" G_GINT64_FORMAT,
+			   options_ok && output_ok && equalizer_ok,
+			   g_get_monotonic_time() - started);
+		xmms_trace_stage("prefs.apply.end", detail);
+	}
 	return options_ok && output_ok && equalizer_ok;
 }
 
@@ -50,6 +62,7 @@ static void prefs_window_ok_clicked(GtkWidget *widget, gpointer data)
 	PrefsWindow *window = data;
 
 	(void) widget;
+	xmms_trace_stage("prefs.ok", NULL);
 	if (!prefs_window_apply(window))
 	{
 		apply_failed();
@@ -167,6 +180,7 @@ static void prefs_window_cancel_clicked(GtkWidget *widget, gpointer data)
 	PrefsWindow *window = data;
 
 	(void) widget;
+	xmms_trace_stage("prefs.cancel", "source=button");
 	gtk_window_destroy(GTK_WINDOW(window->window));
 }
 
@@ -175,6 +189,7 @@ static void prefs_window_apply_clicked(GtkWidget *widget, gpointer data)
 	PrefsWindow *window = data;
 
 	(void) widget;
+	xmms_trace_stage("prefs.apply-button", NULL);
 	if (!prefs_window_apply(window))
 		apply_failed();
 }
@@ -190,8 +205,18 @@ static gboolean prefs_window_key_pressed(GtkEventControllerKey *controller,
 	(void) state;
 	if (keyval != GDK_KEY_Escape)
 		return FALSE;
+	xmms_trace_stage("prefs.cancel", "source=escape");
 	gtk_window_destroy(GTK_WINDOW(window->window));
 	return TRUE;
+}
+
+static gboolean prefs_window_close_requested(GtkWindow *window,
+					     gpointer data)
+{
+	(void) window;
+	(void) data;
+	xmms_trace_stage("prefs.cancel", "source=close-request");
+	return FALSE;
 }
 
 static void add_page(PrefsWindow *window, GtkWidget *child,
@@ -322,6 +347,8 @@ PrefsWindow *prefs_window_new(PrefsClient *client)
 	g_signal_connect(keys, "key-pressed",
 			 G_CALLBACK(prefs_window_key_pressed), window);
 	gtk_widget_add_controller(window->window, keys);
+	g_signal_connect(window->window, "close-request",
+			 G_CALLBACK(prefs_window_close_requested), NULL);
 
 	gtk_window_set_default_widget(GTK_WINDOW(window->window), window->ok);
 	if (!prefs_options_read(window->options))

@@ -1,6 +1,7 @@
 #include "prefs_client.h"
 
 #include "libxmms/ctrlproto.h"
+#include "libxmms/trace.h"
 #include "libxmms/xmmsctrl.h"
 
 #include <stdlib.h>
@@ -20,19 +21,39 @@ static gboolean control_request(PrefsClient *client, guint16 command,
 {
 	ServerPktHeader header;
 	gpointer data = NULL;
+	gint64 started;
 	gint fd;
+	gboolean sent;
 
 	if (!client || client->session < 0)
 		return FALSE;
+	started = g_get_monotonic_time();
 	fd = xmms_connect_to_session(client->session);
 	if (fd == -1)
 		return FALSE;
 	/* Control-client commands send one reply and no trailing ack. */
-	if (!xmms_ctrl_send_request(fd, command, argument, length) ||
-	    !xmms_ctrl_recv_reply(fd, &header, &data))
+	sent = xmms_ctrl_send_request(fd, command, argument, length);
+	if (sent && xmms_trace_enabled())
+	{
+		gchar detail[32];
+
+		g_snprintf(detail, sizeof (detail), "cmd=%u", command);
+		xmms_trace_stage("ipc.request.sent", detail);
+	}
+	if (!sent || !xmms_ctrl_recv_reply(fd, &header, &data))
 	{
 		close(fd);
 		return FALSE;
+	}
+	if (xmms_trace_enabled())
+	{
+		gchar detail[64];
+
+		g_snprintf(detail, sizeof (detail),
+			   "cmd=%u bytes=%u waited_us=%" G_GINT64_FORMAT,
+			   command, header.data_length,
+			   g_get_monotonic_time() - started);
+		xmms_trace_stage("ipc.request.done", detail);
 	}
 	if (keep_fd)
 		*keep_fd = fd;
@@ -112,15 +133,26 @@ gboolean prefs_client_register(PrefsClient *client, const gchar *identity)
 	gpointer reply = NULL;
 	guint32 reply_length = 0;
 	gint fd = -1;
+	gint64 started;
 	gboolean accepted;
 
 	if (!client || client->hold_fd >= 0 || !identity)
 		return FALSE;
+	started = g_get_monotonic_time();
 	if (!control_request(client, CMD_CLIENT_REGISTER, identity,
 			     strlen(identity) + 1, &reply, &reply_length, &fd))
 		return FALSE;
 	accepted = status_ok(reply, reply_length);
 	g_free(reply);
+	if (xmms_trace_enabled())
+	{
+		gchar detail[64];
+
+		g_snprintf(detail, sizeof (detail),
+			   "accepted=%d waited_us=%" G_GINT64_FORMAT,
+			   accepted, g_get_monotonic_time() - started);
+		xmms_trace_stage("ipc.register", detail);
+	}
 	if (!accepted)
 	{
 		close(fd);

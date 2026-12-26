@@ -15,6 +15,7 @@
 #include <math.h>
 #include <string.h>
 
+#include "libxmms/trace.h"
 #include "fft.h"
 #include "vis_frame.h"
 
@@ -54,13 +55,23 @@ guint16 vis_frame_read_title(guint16 revision, gchar *dest, gsize size)
 
 void vis_frame_capture(const void *pcm_data, gint nch)
 {
+	gchar detail[32];
+
 	if (!pcm_data || nch < 1)
 		return;
+	gint64 start = 0;
+	if (xmms_trace_enabled())
+	{
+		g_snprintf(detail, sizeof (detail), "nch=%d", nch);
+		xmms_trace_stage("vis.audio-arrival", detail);
+		start = g_get_monotonic_time();
+	}
 	G_LOCK(frame_lock);
 	memcpy(frame_pcm, pcm_data, sizeof (frame_pcm));
 	frame_nch = nch;
 	frame_valid = TRUE;
 	G_UNLOCK(frame_lock);
+	xmms_trace_stage_waited("vis.capture", start);
 }
 
 void vis_frame_clear(void)

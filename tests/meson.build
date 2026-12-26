@@ -407,6 +407,7 @@ menu_objects = static_library(
     '../xmms/flyout_menu_nav.c',
     '../xmms/widget.c',
   ),
+  link_with: [xmms_trace, xmms_trace_input],
   include_directories: test_include_dirs,
   dependencies: common_deps,
   c_args: test_common_c_args,
@@ -427,6 +428,7 @@ audio_flags_fixture = executable(
     'fixture-audio-flags.c',
     '../xmms/fft.c',
     '../xmms/vis_frame.c',
+    '../libxmms/trace.c',
     '../vis/plugins/christmas_santa_dj/audio_analysis.c',
   ),
   include_directories: test_include_dirs + [
@@ -672,6 +674,8 @@ test(
 )
 
 cvr_plugin_sources = files(
+  '../libxmms/trace.c',
+  '../libxmms/trace_input.c',
   '../General/coverviewerxp/cvr_lrc.c',
   '../General/coverviewerxp/cvr_paths.c',
   '../General/coverviewerxp/cvr_config.c',
@@ -865,6 +869,8 @@ menu_popover_exe = executable(
   files(
     'test-cvr-menu-popover.c',
     '../General/coverviewerxp/cvr_menu.c',
+    '../libxmms/trace.c',
+    '../libxmms/trace_input.c',
     '../General/coverviewerxp/cvr_menu_model.c',
   ),
   include_directories: test_include_dirs,
@@ -930,6 +936,25 @@ test(
   'test-xmms-paths', test_runner,
   args: ['--', tests_build_dir / 'test-xmms-paths'],
   env: test_env, workdir: tests_build_dir, suite: ['unit', 'smoke'], depends: [exe], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-trace',
+  files('test-trace.c', '../libxmms/trace.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [threads_dep],
+  c_args: test_common_c_args,
+  install: false,
+)
+test(
+  'test-trace',
+  test_runner,
+  args: ['--', tests_build_dir / 'test-trace'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['unit'],
+  depends: [exe],
+  timeout: test_timeout,
 )
 
 exe = executable(
@@ -1212,6 +1237,7 @@ exe = executable(
   files(
     'test-prefsclient.c',
     '../prefs/prefs_client.c',
+    '../libxmms/trace.c',
     '../libxmms/ctrlproto.c',
     '../libxmms/xmmsctrl.c',
     '../libxmms/xmmsctrl_commands.c',
@@ -1230,7 +1256,7 @@ test(
 
 exe = executable(
   'test-prefs-config',
-  files('test-prefs-config.c', '../xmms/prefs_config.c'),
+  files('test-prefs-config.c', '../xmms/prefs_config.c', '../libxmms/trace.c'),
   include_directories: test_include_dirs,
   dependencies: common_deps + m_deps,
   c_args: test_common_c_args + have_config,
@@ -1243,12 +1269,51 @@ test(
 )
 
 exe = executable(
+  'test-prefs-save-trace',
+  files(
+    'test-prefs-save-trace.c',
+    'prefs-fake-server.c',
+    '../prefs/prefs_window.c',
+    '../prefs/prefs_about.c',
+    '../prefs/prefs_equalizer.c',
+    '../prefs/prefs_plugin.c',
+    '../prefs/prefs_vis.c',
+    '../prefs/prefplugin.c',
+    '../prefs/prefs_options.c',
+    '../prefs/prefs_font.c',
+    '../prefs/prefs_client.c',
+    '../libxmms/trace.c',
+    '../libxmms/ctrlproto.c',
+    '../libxmms/xmmsctrl.c',
+    '../libxmms/xmmsctrl_commands.c',
+    '../libxmms/xmmsctrl_internal.c',
+    '../libxmms/titlestring.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [threads_dep] + m_deps,
+  link_with: [bitmapfont],
+  c_args: test_common_c_args + have_config,
+  install: false,
+)
+test(
+  'test-prefs-save-trace',
+  test_runner,
+  args: ['--xvfb', '--', tests_build_dir / 'test-prefs-save-trace'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['integration', 'ui'],
+  depends: [exe],
+  timeout: test_timeout,
+)
+
+exe = executable(
   'test-cvr-default',
   files(
     'test-cvr-default-config.c',
     '../xmms/mainwin_config.c',
     '../xmms/cvr_default.c',
     '../libxmms/configfile.c',
+    '../libxmms/trace.c',
   ),
   include_directories: test_include_dirs,
   dependencies: common_deps + m_deps,
@@ -1302,6 +1367,7 @@ exe = executable(
     '../xmms/mainwin_config.c',
     '../xmms/cvr_default.c',
     '../libxmms/configfile.c',
+    '../libxmms/trace.c',
   ),
   include_directories: test_include_dirs,
   dependencies: common_deps + m_deps,
@@ -1515,6 +1581,36 @@ test(
   is_parallel: false,
 )
 
+exe = executable(
+  'test-prefs-trace',
+  files(
+    'test-prefs-trace.c',
+    'test-spawn-common.c',
+    'test-x11-capture.c',
+    '../libxmms/ctrlproto.c',
+    '../libxmms/xmmsctrl.c',
+    '../libxmms/xmmsctrl_commands.c',
+    '../libxmms/xmmsctrl_internal.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [x11_dep] + xtst_deps + [threads_dep] + m_deps,
+  c_args: test_common_c_args + have_config + [
+    '-DXMMS_BINARY="' + xmms_binary + '"',
+  ],
+  install: false,
+)
+test(
+  'test-prefs-trace',
+  test_runner,
+  args: ['--', tests_build_dir / 'test-prefs-trace'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['integration', 'ui'],
+  depends: [exe, xmms_classic, xmms_prefs],
+  timeout: test_timeout,
+  is_parallel: false,
+)
+
 test(
   'test-prefs-isolation', test_runner,
   args: [
@@ -1583,7 +1679,12 @@ test(
 
 exe = executable(
   'test-vis-frame',
-  files('test-vis-frame.c', '../xmms/vis_frame.c', '../xmms/fft.c'),
+  files(
+    'test-vis-frame.c',
+    '../xmms/vis_frame.c',
+    '../libxmms/trace.c',
+    '../xmms/fft.c',
+  ),
   include_directories: test_include_dirs,
   dependencies: common_deps + m_deps,
   c_args: test_common_c_args + have_config,
@@ -1621,6 +1722,7 @@ exe = executable(
     'test-visclient.c',
     'test-vis-server.c',
     '../vis/frame_poll.c',
+    '../libxmms/trace.c',
     '../libxmms/ctrlproto.c',
     '../libxmms/xmmsctrl.c',
     '../libxmms/xmmsctrl_commands.c',
@@ -1714,6 +1816,7 @@ exe = executable(
   files(
     'test-vis-host-lifecycle.c',
     '../xmms/vis_host_lifecycle.c',
+    '../libxmms/trace.c',
     '../libxmms/configfile.c',
   ),
   include_directories: test_include_dirs,
@@ -1734,6 +1837,7 @@ exe = executable(
   files(
     'test-vis-host-restore.c',
     '../xmms/vis_host_lifecycle.c',
+    '../libxmms/trace.c',
     '../libxmms/configfile.c',
   ),
   include_directories: test_include_dirs,
@@ -1782,6 +1886,7 @@ exe = executable(
     'test-spawn-common.c',
     'test-x11-capture.c',
     '../xmms/vis_host_lifecycle.c',
+    '../libxmms/trace.c',
     '../libxmms/configfile.c',
     '../libxmms/ctrlproto.c',
   ),
@@ -1805,6 +1910,7 @@ exe = executable(
   files(
     'test-vis-host-early-exit.c',
     '../xmms/vis_host_lifecycle.c',
+    '../libxmms/trace.c',
     '../libxmms/configfile.c',
   ),
   include_directories: test_include_dirs,
@@ -3533,7 +3639,13 @@ test(
 
 exe = executable(
   'test-vis-redraw',
-  files('test-vis-redraw.c', '../xmms/vis.c', '../xmms/svis.c', '../xmms/widget.c'),
+  files(
+    'test-vis-redraw.c',
+    '../xmms/vis.c',
+    '../libxmms/trace.c',
+    '../xmms/svis.c',
+    '../xmms/widget.c',
+  ),
   include_directories: test_include_dirs,
   dependencies: common_deps + [x11_dep, threads_dep] + m_deps,
   c_args: test_common_c_args + ffs_args,

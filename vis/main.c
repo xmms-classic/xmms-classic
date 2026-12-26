@@ -7,6 +7,7 @@
 #include "config.h"
 #include "i18n.h"
 #include "libxmms/visclient.h"
+#include "libxmms/trace.h"
 #include "gtktheme.h"
 #include "libxmms/xmms_paths.h"
 #include "libxmms/xmmsctrl.h"
@@ -16,6 +17,17 @@
 #include "vis_window_icon.h"
 
 #define POLL_GRACE_US (3 * G_TIME_SPAN_SECOND)
+
+static gboolean first_frame_traced;
+
+
+static void trace_first_frame(void)
+{
+	if (first_frame_traced)
+		return;
+	first_frame_traced = TRUE;
+	xmms_trace_stage("vis.client.first-frame", NULL);
+}
 
 typedef struct
 {
@@ -81,12 +93,15 @@ static void deliver_frame(VisApp *app, const XmmsCtrlVisFrame *wire)
 	if (!(frame.flags & XMMS_VIS_CLIENT_FRAME_VALID))
 		vis_window_clear(app->window);
 	vis_host_plugin_render(app->plugin, &frame);
+	trace_first_frame();
 }
 
 static gboolean gl_paint(gpointer data)
 {
 	VisApp *app = data;
 	XmmsCtrlVisFrame wire;
+	static gboolean first_gl_traced;
+	gint64 started = xmms_trace_enabled() ? g_get_monotonic_time() : 0;
 	gboolean have_frame = FALSE;
 
 	if (app->has_ready)
@@ -110,6 +125,16 @@ static gboolean gl_paint(gpointer data)
 		}
 		fill_client_frame(&frame, &wire);
 		vis_host_plugin_render_gl(app->plugin, &frame);
+		/* The first pass includes the plugin's shader load; the
+		 * sustained per-pass cost is a separate stage. */
+		if (first_gl_traced)
+			xmms_trace_stage_waited("vis.gl.frame", started);
+		else
+		{
+			first_gl_traced = TRUE;
+			xmms_trace_stage_waited("vis.gl.first", started);
+		}
+		trace_first_frame();
 		return TRUE;
 	}
 	if (have_frame)
@@ -134,10 +159,14 @@ static gpointer poller_thread(gpointer data)
 		XmmsCtrlVisFrame wire;
 		gchar *changed = NULL;
 
-		if (vis_frame_poll_title(session_id, &request, &wire, &changed))
+		gboolean ok = vis_frame_poll_title(session_id, &request, &wire, &changed);
+		if (!ok)
+			xmms_trace_stage("vis.poll-failed", NULL);
+		if (ok)
 		{
 			last_success = g_get_monotonic_time();
 			g_mutex_lock(&app->lock);
+			gboolean replaced = app->has_pending;
 			app->pending = wire;
 			if (changed)
 			{
@@ -146,6 +175,8 @@ static gpointer poller_thread(gpointer data)
 			}
 			app->has_pending = TRUE;
 			g_mutex_unlock(&app->lock);
+			if (replaced)
+				xmms_trace_stage("vis.replaced", NULL);
 		}
 		else if (g_get_monotonic_time() - last_success > POLL_GRACE_US)
 		{
@@ -165,15 +196,19 @@ static gboolean render_frame(GtkWidget *widget, GdkFrameClock *clock,
 	gboolean has_frame;
 	g_autofree gchar *title = NULL;
 
-	(void) widget;
+	if (xmms_trace_enabled())
+		vis_window_trace_size(app->window);
 	(void) clock;
 	if (g_atomic_int_get(&app->core_lost))
 	{
 		app->tick_id = 0;
+		xmms_trace_stage("vis.client.exit", "reason=core-lost");
 		g_main_loop_quit(app->loop);
 		return G_SOURCE_REMOVE;
 	}
+	gint64 start = xmms_trace_enabled() ? g_get_monotonic_time() : 0;
 	g_mutex_lock(&app->lock);
+	gint64 acquired = start ? g_get_monotonic_time() : 0;
 	has_frame = app->has_pending;
 	if (has_frame)
 	{
@@ -182,10 +217,22 @@ static gboolean render_frame(GtkWidget *widget, GdkFrameClock *clock,
 		app->has_pending = FALSE;
 	}
 	g_mutex_unlock(&app->lock);
+	if (start)
+	{
+		gchar detail[64];
+
+		g_snprintf(detail, sizeof (detail), "depth=%d waited_us=%" G_GINT64_FORMAT,
+			   has_frame, acquired - start);
+		xmms_trace_stage("vis.pending-lock", detail);
+	}
 	if (has_frame)
 	{
+		xmms_trace_stage("vis.client.dispatch", NULL);
 		if (title)
+		{
 			vis_host_plugin_info(app->plugin)->title_changed(title);
+			xmms_trace_stage("vis.title-changed", NULL);
+		}
 		if (app->gl_mode)
 		{
 			app->ready = wire;
@@ -298,6 +345,7 @@ int main(int argc, char **argv)
 	const XmmsVisClient *info;
 	const gchar *app_id;
 	const gchar *renderer;
+	gint64 started;
 
 	g_mutex_init(&app.lock);
 	GOptionContext *context;
@@ -369,6 +417,7 @@ int main(int argc, char **argv)
 	vis_window_icon_ensure_launcher(app_id, info->name, info->description,
 					xmms_vis_client_icon_path(info));
 	g_set_prgname(app_id);
+	xmms_trace_stage("vis.client-start", NULL);
 
 	/* The snap needs Cairo for menus, but it copies GL frames back to the CPU. */
 	renderer = g_getenv("XMMS_VIS_GSK_RENDERER");
@@ -377,6 +426,7 @@ int main(int argc, char **argv)
 	else if (!g_getenv("GSK_RENDERER"))
 		g_setenv("GSK_RENDERER", "gl", TRUE);
 	gdk_set_allowed_backends("wayland,x11");
+	started = xmms_trace_enabled() ? g_get_monotonic_time() : 0;
 	if (!gtk_init_check())
 	{
 		g_printerr(_("Unable to open a display.\n"));
@@ -384,6 +434,7 @@ int main(int argc, char **argv)
 		g_free(plugin_path);
 		return 1;
 	}
+	xmms_trace_stage_waited("vis.client-gtk.end", started);
 
 	gtktheme_install();
 
@@ -398,11 +449,14 @@ int main(int argc, char **argv)
 		return ok ? 0 : 1;
 	}
 	app.loop = g_main_loop_new(NULL, FALSE);
+	started = xmms_trace_enabled() ? g_get_monotonic_time() : 0;
 	app.window = vis_window_new(app.loop, info->name, info->width,
 				    info->height);
 	vis_window_set_icon(app.window, app_id,
 			    xmms_vis_client_icon_path(info));
 	vis_window_show(app.window);
+	xmms_trace_stage_waited("vis.client-window.end", started);
+	started = xmms_trace_enabled() ? g_get_monotonic_time() : 0;
 	if (!start_plugin(&app))
 	{
 		g_printerr(_("The visualizer failed to start.\n"));
@@ -411,14 +465,27 @@ int main(int argc, char **argv)
 		g_free(plugin_path);
 		return 1;
 	}
+	xmms_trace_stage_waited("vis.client.plugin-init.end", started);
 
 	refresh_ms = interval_ms ? (guint) interval_ms :
 		     info->refresh_ms ? info->refresh_ms : 50;
 	refresh_ms = CLAMP(refresh_ms, 10, 1000);
 	app.refresh_ms = refresh_ms;
+	if (xmms_trace_enabled())
+	{
+		gchar detail[64];
+		const gchar *mode = app.gl_direct ? "direct-gl" :
+				    app.gl_mode ? "texture-gl" : "fallback";
+
+		g_snprintf(detail, sizeof (detail),
+			   "mode=%s refresh_ms=%u", mode, refresh_ms);
+		xmms_trace_stage("vis.client-renderer", detail);
+	}
 	app.poller = g_thread_new("xmms-vis-poll", poller_thread, &app);
 	app.tick_id = vis_window_add_tick(app.window, render_frame, &app, NULL);
 	g_main_loop_run(app.loop);
+	if (!g_atomic_int_get(&app.core_lost))
+		xmms_trace_stage("vis.client.exit", "reason=window-close");
 
 	cleanup(&app);
 	g_main_loop_unref(app.loop);

@@ -17,6 +17,7 @@
  *  along with this program; if not, write to the Free Software
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
+#include "libxmms/trace_input.h"
 #include "util_menu.h"
 
 #include <gdk/x11/gdkx.h>
@@ -116,7 +117,12 @@ static GtkWidget *util_menu_popup_parent(guint x_root, guint y_root)
 
 static gboolean util_menu_show_cb(gpointer data)
 {
+	XMMS_TRACE_CALLBACK("menu.show");
 	GtkWidget *popover = data;
+	gint64 *queued = g_object_get_data(G_OBJECT(popover), "menu-queued");
+
+	if (queued)
+		xmms_trace_stage_waited("menu.queue", *queued);
 
 	if (!gtk_widget_get_parent(popover))
 		return G_SOURCE_REMOVE;
@@ -136,6 +142,14 @@ void util_menu_present(GtkWidget *parent, GtkWidget *popover,
 	rect.width = 1;
 	rect.height = 1;
 	gtk_popover_set_pointing_to(GTK_POPOVER(popover), &rect);
+	if (xmms_trace_enabled())
+	{
+		gint64 *queued = g_new(gint64, 1);
+
+		xmms_trace_popup(popover, "menu");
+		g_object_set_data_full(G_OBJECT(popover), "menu-queued", queued, g_free);
+		*queued = g_get_monotonic_time();
+	}
 	g_idle_add_full(G_PRIORITY_DEFAULT_IDLE, util_menu_show_cb,
 			g_object_ref(popover), g_object_unref);
 }
