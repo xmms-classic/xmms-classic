@@ -1,103 +1,10 @@
-#include "prefplugin.h"
+#include "prefplugin_private.h"
 #include "i18n.h"
 
 #include <gdk/gdkkeysyms.h>
 
 #define DEFAULT_POLL_INTERVAL_MS 2000
 #define DEFAULT_LIST_HEIGHT 160
-
-typedef enum
-{
-	REQUEST_RELOAD,
-	REQUEST_ACTION,
-	REQUEST_CONFIGURE,
-	REQUEST_ABOUT,
-	REQUEST_COMMIT
-} RequestKind;
-
-typedef struct
-{
-	PrefPluginPage *page;
-	GCancellable *cancel;
-	RequestKind kind;
-	gint index;
-	PrefPluginCommitDone commit_done;
-	gpointer commit_data;
-} PageRequest;
-
-struct PrefPluginPage {
-	const PrefPluginOps *ops;
-	GtkWidget *frame;
-	GtkWidget *scroller;
-	GtkWidget *list;
-	GtkWidget *dropdown;
-	GtkWidget *configure;
-	GtkWidget *about;
-	GtkWidget *hint;
-	gint selected, baseline;
-	gboolean updating, visible, poll_in_flight;
-	guint poll_interval_ms, poll_source;
-	GCancellable *life_cancel;
-	GCancellable *poll_cancel;
-	void (*selection_changed)(PrefPluginPage *page, gpointer data);
-	gpointer selection_data;
-};
-
-static void page_request_free(PageRequest *request)
-{
-	g_clear_object(&request->cancel);
-	g_free(request);
-}
-
-static void page_show_error(PrefPluginPage *page, const gchar *message)
-{
-	if (page->ops->error)
-		page->ops->error(message ? message :
-				 "The plugin action failed.");
-}
-
-static void commit_ready(gboolean ok, const gchar *message, gpointer data)
-{
-	PageRequest *request = data;
-	PrefPluginCommitDone done = request->commit_done;
-	gpointer done_data = request->commit_data;
-	PrefPluginPage *page;
-	gboolean canceled;
-
-	canceled = g_cancellable_is_cancelled(request->cancel);
-	if (!canceled && request->page)
-	{
-		page = request->page;
-		if (ok)
-			page->baseline = request->index;
-	}
-	(void) message;
-	page_request_free(request);
-	if (done)
-		done(canceled ? FALSE : ok, done_data);
-}
-
-static void reload_ready(gboolean ok, const gchar *message, gpointer data)
-{
-	PageRequest *request = data;
-	PrefPluginPage *page;
-	gboolean canceled = g_cancellable_is_cancelled(request->cancel);
-
-	if (!canceled)
-	{
-		page = request->page;
-		page->poll_in_flight = FALSE;
-		if (page->poll_cancel == request->cancel)
-		{
-			g_clear_object(&page->poll_cancel);
-		}
-		if (ok)
-			prefplugin_page_refresh(page);
-		else
-			page_show_error(page, message);
-	}
-	page_request_free(request);
-}
 
 static void pack_start(GtkWidget *box, GtkWidget *child, gboolean expand)
 {
@@ -150,23 +57,6 @@ static void row_activated(GtkListBox *list, GtkListBoxRow *row, gpointer data)
 	(void) row;
 	prefplugin_page_configure_selected(page);
 }
-static void action_ready(gboolean ok, const gchar *message, gpointer data)
-{
-	PageRequest *request = data;
-	PrefPluginPage *page;
-	gboolean canceled = g_cancellable_is_cancelled(request->cancel);
-
-	if (!canceled)
-	{
-		page = request->page;
-		if (!ok)
-			page_show_error(page, message);
-		if (request->kind == REQUEST_ACTION)
-			prefplugin_page_refresh(page);
-	}
-	page_request_free(request);
-}
-
 static void row_enable_toggled(GtkCheckButton *button, gpointer data)
 {
 	PrefPluginPage *page = data;
@@ -180,14 +70,8 @@ static void row_enable_toggled(GtkCheckButton *button, gpointer data)
 		return;
 	if (page->ops->set_enabled_async)
 	{
-		PageRequest *request = g_new0 (PageRequest, 1);
-
-		request->page = page;
-		request->cancel = g_object_ref(page->life_cancel);
-		request->kind = REQUEST_ACTION;
-		page->ops->set_enabled_async(index,
-			gtk_check_button_get_active(button),
-			action_ready, request, page->life_cancel);
+		prefplugin_page_start_set_enabled(page, index,
+			gtk_check_button_get_active(button));
 		return;
 	}
 	g_object_ref(button);
@@ -383,76 +267,11 @@ void prefplugin_page_refresh(PrefPluginPage *page)
 		refresh_dropdown(page);
 	update_sensitivity(page);
 }
-static gboolean poll_timeout(gpointer data)
-{
-	PrefPluginPage *page = data;
-
-	if (page->ops->reload_async)
-	{
-		PageRequest *request;
-
-		if (page->poll_in_flight)
-			return G_SOURCE_CONTINUE;
-		if (!page->poll_cancel)
-			page->poll_cancel = g_cancellable_new();
-		request = g_new0 (PageRequest, 1);
-		request->page = page;
-		request->cancel = g_object_ref(page->poll_cancel);
-		request->kind = REQUEST_RELOAD;
-		page->poll_in_flight = TRUE;
-		page->ops->reload_async(reload_ready, request,
-					page->poll_cancel);
-		return G_SOURCE_CONTINUE;
-	}
-	if (page->ops->reload)
-		page->ops->reload();
-	prefplugin_page_refresh(page);
-	return G_SOURCE_CONTINUE;
-}
-static void poll_stop(PrefPluginPage *page)
-{
-	if (page->poll_source)
-	{
-		g_source_remove(page->poll_source);
-		page->poll_source = 0;
-	}
-	if (page->poll_cancel)
-		g_cancellable_cancel(page->poll_cancel);
-	g_clear_object(&page->poll_cancel);
-	page->poll_in_flight = FALSE;
-}
-static void poll_start(PrefPluginPage *page)
-{
-	if (page->poll_source || !page->visible)
-		return;
-	page->poll_source = g_timeout_add(page->poll_interval_ms, poll_timeout,
-					  page);
-}
-void prefplugin_page_set_visible(PrefPluginPage *page, gboolean visible)
-{
-	if (page->visible == visible)
-		return;
-	page->visible = visible;
-	if (visible)
-		poll_start(page);
-	else
-		poll_stop(page);
-}
-void prefplugin_page_set_poll_interval(PrefPluginPage *page, guint interval_ms)
-{
-	gboolean running = page->poll_source != 0;
-	page->poll_interval_ms = interval_ms;
-	if (running)
-	{
-		poll_stop(page);
-		poll_start(page);
-	}
-}
 static void page_destroyed(GtkWidget *widget, gpointer data)
 {
 	PrefPluginPage *page = data;
 	(void) widget;
-	poll_stop(page);
+	prefplugin_page_poll_stop(page);
 	if (page->life_cancel)
 		g_cancellable_cancel(page->life_cancel);
 	g_clear_object(&page->life_cancel);
@@ -588,37 +407,6 @@ gboolean prefplugin_page_commit(PrefPluginPage *page)
 	return ok;
 }
 
-void prefplugin_page_commit_async(PrefPluginPage *page,
-				  PrefPluginCommitDone done, gpointer data)
-{
-	PageRequest *request;
-	gboolean ok;
-
-	if (!page->ops->deferred_commit || page->selected < 0 ||
-	    page->selected == page->baseline || !page->ops->commit_async)
-	{
-		if (page->ops->deferred_commit && page->selected >= 0 &&
-		    page->selected != page->baseline &&
-		    !page->ops->commit_async)
-		{
-			ok = prefplugin_page_commit(page);
-			done(ok, data);
-			return;
-		}
-		done(TRUE, data);
-		return;
-	}
-	request = g_new0 (PageRequest, 1);
-	request->page = page;
-	request->cancel = g_object_ref(page->life_cancel);
-	request->kind = REQUEST_COMMIT;
-	request->index = page->selected;
-	request->commit_done = done;
-	request->commit_data = data;
-	page->ops->commit_async(page->selected, commit_ready, request,
-				page->life_cancel);
-}
-
 gint prefplugin_page_selected(PrefPluginPage *page)
 {
 	return page->selected;
@@ -652,13 +440,7 @@ void prefplugin_page_configure_selected(PrefPluginPage *page)
 		return;
 	if (page->ops->configure_async)
 	{
-		PageRequest *request = g_new0 (PageRequest, 1);
-
-		request->page = page;
-		request->cancel = g_object_ref(page->life_cancel);
-		request->kind = REQUEST_CONFIGURE;
-		page->ops->configure_async(page->selected, action_ready,
-					   request, page->life_cancel);
+		prefplugin_page_start_configure(page, page->selected);
 		return;
 	}
 	if (page->ops->configure)
@@ -670,13 +452,7 @@ void prefplugin_page_about_selected(PrefPluginPage *page)
 		return;
 	if (page->ops->about_async)
 	{
-		PageRequest *request = g_new0 (PageRequest, 1);
-
-		request->page = page;
-		request->cancel = g_object_ref(page->life_cancel);
-		request->kind = REQUEST_ABOUT;
-		page->ops->about_async(page->selected, action_ready,
-				       request, page->life_cancel);
+		prefplugin_page_start_about(page, page->selected);
 		return;
 	}
 	if (page->ops->about)

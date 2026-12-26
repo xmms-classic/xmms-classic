@@ -1,7 +1,4 @@
-/*  Cross-process trace of the Options -> Preferences interaction: the
- *  real core and the real xmms-prefs client on a private Xvfb display
- *  with tracing on. Stage presence, correlation continuity, and
- *  ordering are asserted; timing is never asserted. */
+/* Cross-process trace of Options -> Preferences on Xvfb. */
 #include <X11/Xlib.h>
 #include <X11/Xatom.h>
 #include <X11/keysym.h>
