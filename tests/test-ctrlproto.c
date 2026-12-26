@@ -212,6 +212,140 @@ static void test_large_payload(void)
 	close_pair(sv);
 }
 
+
+static void test_incremental_reader_waits_for_partial_header(void)
+{
+	ClientPktHeader sent = { XMMS_PROTOCOL_VERSION, CMD_PING, 3 };
+	ClientPktHeader hdr;
+	XmmsCtrlRequestReader reader;
+	XmmsCtrlReadResult result;
+	gpointer data = (gpointer) 0x1;
+	ssize_t written;
+	int sv[2];
+
+	open_pair(sv);
+	xmms_ctrl_request_reader_init(&reader);
+	written = write(sv[0], &sent, 3);
+	g_assert_cmpint(written, ==, 3);
+	result = xmms_ctrl_request_reader_read(&reader, sv[1], &hdr, &data);
+	g_assert_cmpint(result, ==, XMMS_CTRL_READ_INCOMPLETE);
+	g_assert_null(data);
+
+	written = write(sv[0], (const char *) &sent + 3,
+			sizeof (sent) - 3);
+	g_assert_cmpint(written, ==, sizeof (sent) - 3);
+	written = write(sv[0], "abc", 3);
+	g_assert_cmpint(written, ==, 3);
+	result = xmms_ctrl_request_reader_read(&reader, sv[1], &hdr, &data);
+	g_assert_cmpint(result, ==, XMMS_CTRL_READ_COMPLETE);
+	g_assert_cmpuint(hdr.command, ==, CMD_PING);
+	g_assert_cmpuint(hdr.data_length, ==, 3);
+	g_assert_nonnull(data);
+	g_assert_cmpmem(data, 3, "abc", 3);
+	g_free(data);
+	xmms_ctrl_request_reader_clear(&reader);
+	close_pair(sv);
+}
+
+static void test_incremental_reader_waits_for_partial_payload(void)
+{
+	ClientPktHeader sent = { XMMS_PROTOCOL_VERSION, CMD_PLAYLIST_ADD, 4 };
+	ClientPktHeader hdr;
+	XmmsCtrlRequestReader reader;
+	XmmsCtrlReadResult result;
+	gpointer data = (gpointer) 0x1;
+	ssize_t written;
+	int sv[2];
+
+	open_pair(sv);
+	xmms_ctrl_request_reader_init(&reader);
+	written = write(sv[0], &sent, sizeof (sent));
+	g_assert_cmpint(written, ==, sizeof (sent));
+	written = write(sv[0], "ab", 2);
+	g_assert_cmpint(written, ==, 2);
+	result = xmms_ctrl_request_reader_read(&reader, sv[1], &hdr, &data);
+	g_assert_cmpint(result, ==, XMMS_CTRL_READ_INCOMPLETE);
+	g_assert_null(data);
+
+	written = write(sv[0], "cd", 2);
+	g_assert_cmpint(written, ==, 2);
+	result = xmms_ctrl_request_reader_read(&reader, sv[1], &hdr, &data);
+	g_assert_cmpint(result, ==, XMMS_CTRL_READ_COMPLETE);
+	g_assert_cmpuint(hdr.command, ==, CMD_PLAYLIST_ADD);
+	g_assert_cmpuint(hdr.data_length, ==, 4);
+	g_assert_nonnull(data);
+	g_assert_cmpmem(data, 4, "abcd", 4);
+	g_free(data);
+	xmms_ctrl_request_reader_clear(&reader);
+	close_pair(sv);
+}
+
+static void test_incremental_reader_rejects_oversized_payload(void)
+{
+	ClientPktHeader sent = { XMMS_PROTOCOL_VERSION, CMD_PLAYLIST_ADD,
+				 XMMS_CTRL_MAX_PAYLOAD + 1 };
+	ClientPktHeader hdr;
+	XmmsCtrlRequestReader reader;
+	XmmsCtrlReadResult result;
+	gpointer data = (gpointer) 0x1;
+	ssize_t written;
+	int sv[2];
+
+	open_pair(sv);
+	xmms_ctrl_request_reader_init(&reader);
+	written = write(sv[0], &sent, sizeof (sent));
+	g_assert_cmpint(written, ==, sizeof (sent));
+	result = xmms_ctrl_request_reader_read(&reader, sv[1], &hdr, &data);
+	g_assert_cmpint(result, ==, XMMS_CTRL_READ_ERROR);
+	g_assert_null(data);
+	xmms_ctrl_request_reader_clear(&reader);
+	close_pair(sv);
+}
+
+static void test_request_deadline_rejects_partial_header(void)
+{
+	ClientPktHeader sent = { XMMS_PROTOCOL_VERSION, CMD_PING, 0 };
+	ClientPktHeader hdr;
+	gpointer data = (gpointer) 0x1;
+	gint64 started;
+	gint64 elapsed;
+	ssize_t written;
+	int sv[2];
+
+	open_pair(sv);
+	written = write(sv[0], &sent, 3);
+	g_assert_cmpint(written, ==, 3);
+	started = g_get_monotonic_time();
+	g_assert_false(xmms_ctrl_recv_request_timeout(sv[1], &hdr, &data, 50));
+	g_assert_null(data);
+	elapsed = g_get_monotonic_time() - started;
+	g_assert_cmpint(elapsed, <, G_USEC_PER_SEC);
+	close_pair(sv);
+}
+
+static void test_request_deadline_rejects_partial_payload(void)
+{
+	ClientPktHeader sent = { XMMS_PROTOCOL_VERSION, CMD_PING, 8 };
+	ClientPktHeader hdr;
+	gpointer data = (gpointer) 0x1;
+	gint64 started;
+	gint64 elapsed;
+	ssize_t written;
+	int sv[2];
+
+	open_pair(sv);
+	written = write(sv[0], &sent, sizeof (sent));
+	g_assert_cmpint(written, ==, sizeof (sent));
+	written = write(sv[0], "abc", 3);
+	g_assert_cmpint(written, ==, 3);
+	started = g_get_monotonic_time();
+	g_assert_false(xmms_ctrl_recv_request_timeout(sv[1], &hdr, &data, 50));
+	g_assert_null(data);
+	elapsed = g_get_monotonic_time() - started;
+	g_assert_cmpint(elapsed, <, G_USEC_PER_SEC);
+	close_pair(sv);
+}
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
@@ -228,5 +362,15 @@ int main(int argc, char **argv)
 	g_test_add_func("/ctrlproto/truncated-payload-is-rejected",
 			test_truncated_payload_is_rejected);
 	g_test_add_func("/ctrlproto/large-payload", test_large_payload);
+	g_test_add_func("/ctrlproto/incremental-reader-partial-header",
+			test_incremental_reader_waits_for_partial_header);
+	g_test_add_func("/ctrlproto/incremental-reader-partial-payload",
+			test_incremental_reader_waits_for_partial_payload);
+	g_test_add_func("/ctrlproto/incremental-reader-oversized-payload",
+			test_incremental_reader_rejects_oversized_payload);
+	g_test_add_func("/ctrlproto/request-deadline-header",
+			test_request_deadline_rejects_partial_header);
+	g_test_add_func("/ctrlproto/request-deadline-payload",
+			test_request_deadline_rejects_partial_payload);
 	return g_test_run();
 }
