@@ -38,13 +38,17 @@ static void send_value(gint fd, const gchar *value)
 	g_byte_array_free(payload, TRUE);
 }
 
-static void fake_plugin_entry(GByteArray *payload, guint16 index,
-			      guint16 category, const gchar *description)
+static void send_missing(gint fd)
 {
-	guint16 flags = PREFS_FAKE_PLUGIN_ENABLED |
-			PREFS_FAKE_PLUGIN_SELECTED |
-			PREFS_FAKE_PLUGIN_CONFIGURABLE |
-			PREFS_FAKE_PLUGIN_ABOUTABLE;
+	guint16 found[2] = { 0, 0 };
+
+	xmms_ctrl_send_reply(fd, found, sizeof (found));
+}
+
+static void fake_plugin_entry(GByteArray *payload, guint16 index,
+			      guint16 category, guint16 flags,
+			      const gchar *description)
+{
 	guint16 entry[4];
 	gsize length = strlen(description) + 1;
 
@@ -85,14 +89,43 @@ static void handle_request(PrefsFakeServer *fake, gint fd)
 	case CMD_PLUGIN_LIST:
 		{
 			GByteArray *payload = g_byte_array_new();
-			guint32 count = 1;
+			guint32 count;
 			guint16 category = ((guint16 *) data)[0];
+			guint16 flags = PREFS_FAKE_PLUGIN_ENABLED |
+					PREFS_FAKE_PLUGIN_SELECTED |
+					PREFS_FAKE_PLUGIN_CONFIGURABLE |
+					PREFS_FAKE_PLUGIN_ABOUTABLE;
 
 			fake->list_calls++;
-			g_byte_array_append(payload, (const guint8 *) &count,
-					    sizeof (count));
-			fake_plugin_entry(payload, 0, category,
-					  "Only   [only.so]");
+			if (category == XMMS_CTRL_PLUGIN_OUTPUT)
+			{
+				guint16 output_flags =
+					PREFS_FAKE_PLUGIN_CONFIGURABLE |
+					PREFS_FAKE_PLUGIN_ABOUTABLE;
+				count = 2;
+				g_byte_array_append(payload,
+						    (const guint8 *) &count,
+						    sizeof (count));
+				fake_plugin_entry(payload, 0, category,
+					output_flags |
+					(fake->selected_output == 0 ?
+					 PREFS_FAKE_PLUGIN_SELECTED : 0),
+					"Output A   [a.so]");
+				fake_plugin_entry(payload, 1, category,
+					output_flags |
+					(fake->selected_output == 1 ?
+					 PREFS_FAKE_PLUGIN_SELECTED : 0),
+					"Output B   [b.so]");
+			}
+			else
+			{
+				count = 1;
+				g_byte_array_append(payload,
+						    (const guint8 *) &count,
+						    sizeof (count));
+				fake_plugin_entry(payload, 0, category, flags,
+						  "Only   [only.so]");
+			}
 			xmms_ctrl_send_reply(fd, payload->data, payload->len);
 			g_byte_array_free(payload, TRUE);
 			break;
@@ -104,6 +137,12 @@ static void handle_request(PrefsFakeServer *fake, gint fd)
 			const gchar *value;
 
 			fake->config_get_calls++;
+			if (fake->missing_key &&
+			    strcmp(fake->missing_key, key) == 0)
+			{
+				send_missing(fd);
+				break;
+			}
 			value = g_hash_table_lookup(fake->values, key);
 			if (!value)
 			{
@@ -123,6 +162,10 @@ static void handle_request(PrefsFakeServer *fake, gint fd)
 			const gchar *previous;
 
 			fake->config_set_calls++;
+			g_free(fake->last_set_key);
+			g_free(fake->last_set_value);
+			fake->last_set_key = g_strdup(key);
+			fake->last_set_value = g_strdup(value);
 			previous = g_hash_table_lookup(fake->values, key);
 			if (!previous || strcmp(previous, value) != 0)
 				fake->config_changed_sets++;
@@ -137,9 +180,25 @@ static void handle_request(PrefsFakeServer *fake, gint fd)
 			}
 			break;
 		}
-	case CMD_OUTPUT_SELECT:
+	case CMD_PLUGIN_SET_ENABLED:
+		fake->enable_calls++;
 		send_status(fd, TRUE);
 		break;
+	case CMD_OUTPUT_SELECT:
+		{
+			guint16 *select = data;
+
+			fake->output_select_calls++;
+			fake->last_output_index = select[0];
+			if (fake->refuse_output)
+				send_status(fd, FALSE);
+			else
+			{
+				fake->selected_output = select[0];
+				send_status(fd, TRUE);
+			}
+			break;
+		}
 	default:
 		send_status(fd, FALSE);
 		break;
@@ -212,8 +271,39 @@ void prefs_fake_server_stop(PrefsFakeServer *fake)
 	close(fake->listen_fd);
 	g_unlink(fake->path);
 	g_free(fake->path);
+	g_free(fake->missing_key);
+	g_free(fake->last_set_key);
+	g_free(fake->last_set_value);
 	g_mutex_clear(&fake->lock);
 	g_hash_table_destroy(fake->values);
+}
+
+void prefs_fake_server_mark_missing(PrefsFakeServer *fake, const gchar *key)
+{
+	g_mutex_lock(&fake->lock);
+	g_free(fake->missing_key);
+	fake->missing_key = g_strdup(key);
+	g_mutex_unlock(&fake->lock);
+}
+
+void prefs_fake_server_set_value(PrefsFakeServer *fake, const gchar *key,
+				 const gchar *value)
+{
+	g_mutex_lock(&fake->lock);
+	g_hash_table_replace(fake->values, g_strdup(key), g_strdup(value));
+	g_mutex_unlock(&fake->lock);
+}
+
+gchar *prefs_fake_server_get_value(PrefsFakeServer *fake, const gchar *key)
+{
+	const gchar *value;
+	gchar *copy;
+
+	g_mutex_lock(&fake->lock);
+	value = g_hash_table_lookup(fake->values, key);
+	copy = g_strdup(value);
+	g_mutex_unlock(&fake->lock);
+	return copy;
 }
 
 void prefs_fake_server_release_client(PrefsFakeServer *fake)
@@ -242,6 +332,8 @@ void prefs_fake_server_seed(PrefsFakeServer *fake)
 		{ "snap_distance", "17" },
 		{ "pause_between_songs_time", "3" },
 		{ "mouse_wheel_change", "4" },
+		{ "eqpreset_default_file", "dir_default.preset" },
+		{ "eqpreset_extension", "preset" },
 	};
 	guint i;
 

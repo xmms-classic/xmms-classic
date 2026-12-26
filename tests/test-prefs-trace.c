@@ -460,8 +460,8 @@ static void test_prefs_interaction_trace(void)
 	g_assert_true(wait_for_stage("prefs.apply.end", 1));
 	g_assert_true(wait_for_stage("prefs.exit", 3));
 	g_assert_cmpuint(wait_prefs_window_gone(display), ==, None);
-	/* Unchanged OK: the core skips the deferred flush and the write. */
-	g_assert_cmpuint(count_stage("config.set"), >, config_sets_before);
+	/* Unchanged OK: no config sets, deferred flush or disk write. */
+	g_assert_cmpuint(count_stage("config.set"), ==, config_sets_before);
 	g_assert_false(disk_write_between(
 			       stage_timestamp("prefs.ok", 1),
 			       stage_timestamp("prefs.exit", 3)));

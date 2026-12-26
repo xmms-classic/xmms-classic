@@ -175,6 +175,37 @@ static void test_integer_and_string_values(void)
 	g_assert_cmpint(save_calls, ==, 2);
 }
 
+static void test_normalized_unchanged(void)
+{
+	reset_state();
+
+	g_assert_true(prefs_config_set("xmms", "snap_distance", "17"));
+	prefs_config_flush();
+	g_assert_cmpint(save_calls, ==, 1);
+	g_assert_true(prefs_config_set("xmms", "snap_distance", "017"));
+	prefs_config_flush();
+	g_assert_cmpint(save_calls, ==, 1);
+
+	g_assert_true(prefs_config_set("xmms", "dim_titlebar", "yes"));
+	prefs_config_flush();
+	g_assert_cmpint(save_calls, ==, 2);
+	g_assert_true(cfg.dim_titlebar);
+	g_assert_true(prefs_config_set("xmms", "dim_titlebar", "TRUE"));
+	prefs_config_flush();
+	g_assert_cmpint(save_calls, ==, 2);
+	g_assert_true(prefs_config_set("xmms", "dim_titlebar", "1"));
+	prefs_config_flush();
+	g_assert_cmpint(save_calls, ==, 2);
+
+	g_assert_true(prefs_config_set("xmms", "mouse_wheel_change", "0"));
+	prefs_config_flush();
+	g_assert_cmpint(save_calls, ==, 3);
+	g_assert_cmpint(cfg.mouse_change, ==, 1);
+	g_assert_true(prefs_config_set("xmms", "mouse_wheel_change", "1"));
+	prefs_config_flush();
+	g_assert_cmpint(save_calls, ==, 3);
+}
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
@@ -184,5 +215,7 @@ int main(int argc, char **argv)
 			test_boolean_round_trip);
 	g_test_add_func("/prefsconfig/integer-and-string",
 			test_integer_and_string_values);
+	g_test_add_func("/prefsconfig/normalized-unchanged",
+			test_normalized_unchanged);
 	return g_test_run();
 }

@@ -2053,7 +2053,8 @@
       "required_cases": [
         "/prefsconfig/boolean-round-trip",
         "/prefsconfig/integer-and-string",
-        "/prefsconfig/known-keys"
+        "/prefsconfig/known-keys",
+        "/prefsconfig/normalized-unchanged"
       ]
     },
     "test-prefs-isolation": {
@@ -2086,6 +2087,34 @@
         "/prefsclient/registration",
         "/prefsclient/repeated-enumeration",
         "/prefsclient/vis-client-category"
+      ]
+    },
+    "test-prefsclient-baseline": {
+      "suites": [
+        "integration",
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/prefsclient/config-baseline-advance",
+        "/prefsclient/config-baseline-failed",
+        "/prefsclient/config-baseline-normalized",
+        "/prefsclient/config-baseline-unknown"
+      ]
+    },
+    "test-prefs-save-local": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/prefs-save/edit-revert-trace",
+        "/prefs-save/immediate-plugin-toggle-trace",
+        "/prefs-save/output-failure-trace",
+        "/prefs-save/preset-output-trace",
+        "/prefs-save/preset-read-failure-trace",
+        "/prefs-save/unchanged-normalized-trace"
       ]
     },
     "test-prefs-save-trace": {

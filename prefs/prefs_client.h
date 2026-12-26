@@ -32,6 +32,19 @@ gboolean prefs_client_select_output(PrefsClient *client, guint16 index);
 gboolean prefs_client_config_get_string(PrefsClient *client,
 					const gchar *section,
 					const gchar *key, gchar **value);
+void prefs_client_config_baseline_set(PrefsClient *client,
+				      const gchar *section,
+				      const gchar *key,
+				      const gchar *value,
+				      gboolean trusted);
+void prefs_client_config_baseline_set_bool(PrefsClient *client,
+					   const gchar *section,
+					   const gchar *key,
+					   gboolean value);
+void prefs_client_config_baseline_set_int(PrefsClient *client,
+					  const gchar *section,
+					  const gchar *key,
+					  gint value);
 gboolean prefs_client_config_set_string(PrefsClient *client,
 					const gchar *section,
 					const gchar *key, const gchar *value);
