@@ -4,7 +4,7 @@
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<title>Player architecture | XMMS Classic</title>
-	<meta name="description" content="How XMMS Classic plays a track, why its GTK4 windows run in different processes, and how the player is evolving to keep input, rendering and audio independent.">
+	<meta name="description" content="Follow a track through the XMMS Classic audio player. See how GTK4, plugins and control clients interact, why the interface can stall during playback and which changes are planned.">
 	<meta name="color-scheme" content="dark">
 	<meta name="theme-color" content="#141414">
 	<link rel="canonical" href="https://xmms-classic.github.io/architecture.html">
@@ -28,181 +28,122 @@
 
 <main class="wrap architecture" id="main">
 	<h1>Player architecture</h1>
-	<p class="intro">XMMS Classic is a Linux audio player written in C with GTK4. A player core manages the playlist and playback. Plugins decode and process audio. Three independently movable windows share one GTK event loop: the main player, the equalizer and the playlist.</p>
-	<p>When someone selects a track, the player has two jobs. It must keep a steady supply of samples moving to the audio device. It must also respond to input and show what is playing, even while plugins load artwork, search the playlist or draw a spectrum. Those jobs run at different rates and share some of the same state.</p>
-	<p>This walkthrough follows a track through the original GTK4 player, explains why some windows moved into separate processes, and examines the delays that remain. The final sections describe how we plan to remove those delays while preserving classic skins, docking and the C plugin interface.</p>
+	<p class="intro">XMMS Classic is a Linux audio player written in C. GTK4 handles the windows and controls. Audio plugins decode music and send samples to the sound device.</p>
+	<p>Double-click a track in the playlist. GTK starts playback, but once the decoder is running, it can keep supplying audio while GTK handles other events. That separation explains a seemingly contradictory failure: <strong>the music can keep playing while the controls freeze.</strong></p>
 
 	<nav class="contents" aria-label="On this page" id="contents">
-		<div><strong>Original design</strong>
-			<a href="#original">1. The player process</a>
-			<a href="#playback">2. Playing one track</a>
-			<a href="#limits">3. Shared constraints</a>
-		</div>
-		<div><strong>Changes so far</strong>
-			<a href="#processes">4. Splitting the UI</a>
-			<a href="#baseline">5. Measuring delays</a>
-		</div>
-		<div><strong>Next steps</strong>
-			<a href="#migration">6. Redesign by subsystem</a>
-			<a href="#verification">7. Verifying the result</a>
-		</div>
+		<a href="#original">1. How a track plays</a>
+		<a href="#processes">2. Why the windows split</a>
+		<a href="#baseline">3. How a slow client froze the player</a>
+		<a href="#migration">4. What changes next</a>
+		<a href="#verification">5. How to verify the fixes</a>
 	</nav>
 
 	<section id="original">
-		<h2>1. The original player process</h2>
-		<p>Start with the <a href="https://github.com/xmms-classic/xmms-classic/tree/6b22d2e29cc4a0453301f3c2627fd9a3db63ef4d">GTK4 implementation before the window split</a>. Starting a player instance created a process that read the configuration, loaded plugins and opened the skinned windows. Preferences was another GTK window in that process. An external program could already control the player over a Unix domain socket.</p>
-		<figure>
-			<figcaption>Figure 1. One player instance before the split</figcaption>
-			<div class="clients">
-				<span>Command-line client</span><span>wmxmms dock</span><span>Other libxmms clients</span>
-			</div>
-			<div class="bus">↕ &nbsp; Commands and replies over a Unix socket</div>
-			<div class="core">
-				<strong>xmms-classic · one address space</strong>
-				<div class="layer"><strong>GTK main loop</strong>Player, equalizer, playlist, menus, Preferences and plugin dialogs</div>
-				<div class="layer"><strong>Player core</strong>Playlist entries, current track, settings, plugin registry and control server</div>
-				<div class="layer"><strong>Shared libraries loaded as plugins</strong>Input, effect, output, visualization and general plugins</div>
-			</div>
+		<h2>1. How a track plays</h2>
+		<p>In the <a href="https://github.com/xmms-classic/xmms-classic/tree/6b22d2e29cc4a0453301f3c2627fd9a3db63ef4d">original GTK4 design</a>, one process contained the player windows, Preferences and the plugins. The player core owned the playlist, current track and settings. The windows displayed that state. Closing the playlist window left the playlist and playback intact.</p>
+		<figure id="playback">
+			<figcaption>From a double-click to sound</figcaption>
+			<h3>GTK starts the track</h3>
+			<div class="flow"><span>Double-click a row</span><span>Core selects the file</span><span>Input plugin starts decoding</span></div>
+			<h3>Audio plugins keep the device supplied</h3>
+			<div class="flow"><span>Decode samples</span><span>Apply effects</span><span>Buffer samples</span><span>Write to ALSA</span></div>
+			<h3>GTK coordinates the next track</h3>
+			<div class="flow"><span>Check playback progress</span><span>Detect end of track</span><span>Advance the playlist or stop</span></div>
 		</figure>
-		<p>The core owns the playlist model. The playlist window displays it. Closing that window leaves both the list and the current track intact. The same separation applies to the equalizer: hiding the controls does not stop audio processing.</p>
-		<p>The core uses <code>dlopen()</code> to load a plugin and obtains a C structure containing function pointers. An input plugin can recognize and decode a file. An output plugin sends audio to a device or writes a file. General plugins add behavior such as running a command on a song change. The <a href="https://github.com/xmms-classic/xmms-classic/blob/46a2552841e0ca30ed677394e8cf8fe40e1d54d6/xmms/plugin.h">plugin ABI</a> defines what the two sides can call.</p>
-		<p>Sharing an address space made those calls cheap. The <a href="https://github.com/xmms-classic/xmms-classic/blob/6b22d2e29cc4a0453301f3c2627fd9a3db63ef4d/xmms/prefswin.c#L50-L100">original Preferences dialog</a> could read the live configuration and update the windows directly. The cost was shared responsibility for memory, thread safety and callback duration. A plugin running on the GTK thread could hold up every window in the process.</p>
-	</section>
-
-	<section id="playback">
-		<h2>2. What happens when a track plays?</h2>
-		<p>Consider a double-click on a playlist entry with ALSA selected as the output. The current player still uses the original division of work: GTK initiates playback, plugins move audio samples, and the core checks progress and decides what plays next.</p>
-		<figure>
-			<figcaption>Figure 2. Control calls start playback. Audio samples then follow a separate path.</figcaption>
-			<h3>Start the track · GTK and the player core</h3>
-			<div class="flow"><span>Playlist double-click</span><span>Choose current entry</span><span>Find a decoder</span><span>Call its play_file function</span></div>
-			<h3>Supply audio · decoder and output pipeline</h3>
-			<div class="flow"><span>Decode file into PCM samples</span><span>Apply effects and convert format</span><span>Buffer samples in a ring</span><span>Write to ALSA</span></div>
-			<h3>Advance the playlist · player main loop</h3>
-			<div class="flow"><span>Check playback progress</span><span>Detect end of track</span><span>Apply repeat or shuffle policy</span><span>Start next track or stop</span></div>
-		</figure>
-		<h3>Selection and decoder ownership</h3>
-		<p>The <a href="https://github.com/xmms-classic/xmms-classic/blob/46a2552841e0ca30ed677394e8cf8fe40e1d54d6/xmms/playlistwin_input.c#L395-L412">playlist input handler</a> calls <a href="https://github.com/xmms-classic/xmms-classic/blob/46a2552841e0ca30ed677394e8cf8fe40e1d54d6/xmms/playlist_playback.c#L28-L79"><code>playlist_play()</code></a>. It stops the previous input, obtains the filename under the playlist lock and releases the lock before calling <a href="https://github.com/xmms-classic/xmms-classic/blob/46a2552841e0ca30ed677394e8cf8fe40e1d54d6/xmms/input.c#L239-L271"><code>input_play()</code></a>. The first enabled input plugin whose <code>is_our_file()</code> accepts the file gets the active output interface and a call to <code>play_file()</code>.</p>
-		<h3>Buffering and output</h3>
-		<p>The decoder produces blocks of pulse-code modulation (PCM) samples. Buffering lets the decoder work ahead while the device consumes samples at its own rate. The player can repaint a button without touching the sample buffer. A short GTK stall can therefore leave the current track audible.</p>
-		<p>One improvement already in place is the <a href="https://github.com/xmms-classic/xmms-classic/blob/46a2552841e0ca30ed677394e8cf8fe40e1d54d6/docs/adr/0004-output-core-owns-the-pipeline.md">shared output pipeline</a>. ALSA and Disk Writer once had separate processing logic. Now <code>Output/core</code> owns buffering, effects, pause, flush and byte accounting. Each adapter reports how many bytes it accepted. A partial write advances the ring by exactly that amount. Tests can exercise the same processing step as the worker without opening a device.</p>
-		<h3>Progress and completion</h3>
-		<p>The <a href="https://github.com/xmms-classic/xmms-classic/blob/6b22d2e29cc4a0453301f3c2627fd9a3db63ef4d/xmms/mainwin_idle.c#L58-L199">player’s periodic GTK callback</a> checks for the end of a track, services control requests and checks which windows need drawing. A delay here can postpone the transition to the next track even while the output pipeline continues to play buffered samples.</p>
-	</section>
-
-	<section id="limits">
-		<h2>3. Where the original design reaches its limits</h2>
-		<p>Now add a second interaction. While the track plays, open a dialog and drag the equalizer. Three constraints determine whether those operations can proceed independently.</p>
-		<dl>
-			<dt>One GTK callback runs at a time</dt>
-			<dd>Separate top-level windows share the same main context. If a dialog enumerates devices synchronously, GTK cannot dispatch the next drag event until that callback returns. A faster repaint routine cannot recover the time spent waiting to dispatch input.</dd>
-			<dt>The main loop also coordinates playback</dt>
-			<dd>The player schedules a <a href="https://github.com/xmms-classic/xmms-classic/blob/6b22d2e29cc4a0453301f3c2627fd9a3db63ef4d/xmms/main.c#L331-L338">10 ms timeout</a>. A GLib timeout becomes eligible to run; it cannot interrupt a busy callback. Simply suspending the timer when the player is hidden would also suspend essential playback checks.</dd>
-			<dt>Docking depends on the display backend</dt>
-			<dd>The three windows snap together and move as a group. The dock code reads global window positions and moves top-level windows using X11. Ordinary Wayland clients cannot position these windows in the same way. Keeping all windows in the X11 player also keeps Preferences and visualizers on X11.</dd>
-		</dl>
-		<figure>
-			<figcaption>Figure 3. A slow dialog callback delays unrelated work on the same GTK thread</figcaption>
-			<div class="flow"><span>Open settings</span><span>Enumerate devices while drag events arrive</span><span>Return to GLib</span><span>Dispatch pending input and redraw</span></div>
-		</figure>
-		<p>Moving every window to a different process would turn docking into a cross-process coordination problem. The first change was narrower: separate the windows that do not participate in docking.</p>
+		<p>The buffer lets the decoder work ahead of the device. A short delay on the GTK thread may have no audible effect. But GTK also checks when the track ends. If its event loop is still blocked then, the next track can start late.</p>
+		<p id="limits">The same constraint applies to input. The main player, equalizer and playlist are separate windows, yet GTK handles their events on one thread. If a plugin dialog spends a second looking for audio devices on that thread, a drag in the equalizer can wait behind it.</p>
+		<details>
+			<summary>Follow the calls in the C source</summary>
+			<p>The <a href="https://github.com/xmms-classic/xmms-classic/blob/46a2552841e0ca30ed677394e8cf8fe40e1d54d6/xmms/playlistwin_input.c#L395-L412">playlist input handler</a> calls <a href="https://github.com/xmms-classic/xmms-classic/blob/46a2552841e0ca30ed677394e8cf8fe40e1d54d6/xmms/playlist_playback.c#L28-L79"><code>playlist_play()</code></a>. The core stops the previous input, reads the filename under the playlist lock and releases that lock before calling <a href="https://github.com/xmms-classic/xmms-classic/blob/46a2552841e0ca30ed677394e8cf8fe40e1d54d6/xmms/input.c#L239-L271"><code>input_play()</code></a>.</p>
+			<p>The player loads shared libraries with <code>dlopen()</code>. Each exposes a <a href="https://github.com/xmms-classic/xmms-classic/blob/46a2552841e0ca30ed677394e8cf8fe40e1d54d6/xmms/plugin.h">C structure of function pointers</a>. The first enabled input plugin whose <code>is_our_file()</code> accepts the file receives the active output interface and a call to <code>play_file()</code>.</p>
+			<p>The <a href="https://github.com/xmms-classic/xmms-classic/blob/6b22d2e29cc4a0453301f3c2627fd9a3db63ef4d/xmms/mainwin_idle.c#L58-L199">periodic player callback</a> checks playback, services commands and checks for dirty windows. Its 10 ms timeout makes the callback eligible to run. GLib cannot interrupt a busy callback to meet that interval.</p>
+		</details>
+		<details>
+			<summary>What ALSA and Disk Writer now share</summary>
+			<p>The two outputs used to maintain separate processing logic. The <a href="https://github.com/xmms-classic/xmms-classic/blob/46a2552841e0ca30ed677394e8cf8fe40e1d54d6/docs/adr/0004-output-core-owns-the-pipeline.md">shared output pipeline</a> now owns effects, buffering, pause, flush and byte accounting. An adapter reports how many bytes the device accepted. On a partial write the core advances the ring by exactly that amount. Tests can run the same processing step as the worker without opening a device.</p>
+		</details>
 	</section>
 
 	<section id="processes">
-		<h2>4. How the window split changed the player</h2>
-		<p>The player already accepted commands from the Window Maker dock application, <code>wmxmms</code>, and external controllers using <code>libxmms</code>. We <a href="https://github.com/xmms-classic/xmms-classic/blob/46a2552841e0ca30ed677394e8cf8fe40e1d54d6/docs/adr/0006-aux-windows-as-control-clients.md">extended that protocol</a> so two new kinds of client could use the same player instance.</p>
+		<h2>2. Why the windows split</h2>
+		<p>The original design made sharing data easy: Preferences could read the player’s settings directly. It also tied every window to the same display backend.</p>
+		<p>The skinned windows snap together and move as a group. Their docking code uses X11 to read and set window positions. Wayland leaves that positioning to the compositor. Preferences and standalone visualizers don’t need docking, so they can use Wayland independently.</p>
 		<figure>
-			<figcaption>Figure 4. Implemented process boundaries after the split</figcaption>
-			<div class="clients">
-				<span><strong>xmms-prefs</strong>Settings pages and plugin lists</span>
-				<span><strong>xmms-vis</strong>Hosted visualization and its own render loop</span>
-				<span><strong>External clients</strong>Dock, commands and scripts</span>
-			</div>
-			<div class="bus">↕ &nbsp; Unix socket · commands, settings, status and requested visualization frames</div>
+			<figcaption>Which windows run together?</figcaption>
+			<h3>Before the split</h3>
 			<div class="core">
-				<strong>xmms-classic · X11 or XWayland</strong>
-				<div class="layer"><strong>Player GTK loop</strong>Main window, equalizer, playlist, CoverViewerXP, menus and plugin dialogs</div>
-				<div class="layer"><strong>Player state and plugins</strong>Playlist, configuration, playback, classic visualizers and control server</div>
+				<strong>One player process · X11</strong>
+				<div class="layer">Skinned windows, Preferences, plugin dialogs and classic visualizers</div>
+			</div>
+			<h3>Today</h3>
+			<div class="clients">
+				<span><strong>xmms-prefs</strong>Preferences</span>
+				<span><strong>xmms-vis</strong>Hosted visualizer</span>
+				<span><strong>External clients</strong>Dock, CLI and scripts</span>
+			</div>
+			<div class="bus">↕ &nbsp; Unix socket · requests and replies</div>
+			<div class="core">
+				<strong>Player process · X11 or XWayland</strong>
+				<div class="layer">Main player, equalizer, playlist, menus, CoverViewerXP, plugin dialogs and classic visualizers</div>
+				<div class="layer">Playlist, settings, playback and control server</div>
 			</div>
 		</figure>
-		<p><a href="https://github.com/xmms-classic/xmms-classic/commit/d5e35d7e55c39c7fc5c0e8710438375b1ad73b1b">Preferences moved out</a> with its own GTK loop. It can open a native Wayland display while the player uses XWayland. It now needs to ask the player for settings. A plugin’s Configure button can still open a dialog in the player because that is where the shared library lives.</p>
-		<p>The <a href="https://github.com/xmms-classic/xmms-classic/commit/516b781e1a720f3b14bcde9493327785fb2dcafd">visualization host</a> gives newer visualizers their own window and rendering context. The player <a href="https://github.com/xmms-classic/xmms-classic/blob/46a2552841e0ca30ed677394e8cf8fe40e1d54d6/docs/adr/0007-player-core-owns-the-vis-client-lifecycle.md">starts and stops the hosts</a>. Existing visualization plugins continue to run in process through the classic ABI.</p>
-		<p><a href="https://github.com/xmms-classic/xmms-classic/blob/46a2552841e0ca30ed677394e8cf8fe40e1d54d6/docs/adr/0010-coverviewerxp-as-in-process-general-plugin.md">CoverViewerXP stays inside the player</a>. Its artwork and lyrics panel joins the dock, so it needs the same move, resize and stacking behavior as the other skinned windows.</p>
-		<h3>What still crosses the main loop?</h3>
-		<p>Compare opening Preferences before and after the split. A direct read of a C structure has become a request to a different process. The client can build its own widgets, but it still depends on the player to supply their values.</p>
-		<figure>
-			<figcaption>Figure 5. Reading one setting, before and after the split</figcaption>
-			<h3>Original dialog</h3>
-			<div class="flow"><span>Build the page</span><span>Read live configuration</span><span>Set widget value</span></div>
-			<h3>Current client · repeated for each setting</h3>
-			<div class="flow"><span>Preferences sends request and waits</span><span>Socket reader queues command</span><span>Player GTK callback reads value and replies</span><span>Preferences sets widget value</span></div>
-		</figure>
-		<p>This explains how two independent GTK loops can still delay each other. The next question is how much time the application spends waiting and which other interactions share that dependency.</p>
+		<p>We moved <a href="https://github.com/xmms-classic/xmms-classic/commit/d5e35d7e55c39c7fc5c0e8710438375b1ad73b1b">Preferences</a> and <a href="https://github.com/xmms-classic/xmms-classic/commit/516b781e1a720f3b14bcde9493327785fb2dcafd">new visualizers</a> into helper processes. Each runs its own GTK loop and can open a native Wayland display. The player still owns the music and settings.</p>
+		<p>That choice introduced a dependency. To display a setting, Preferences now has to send a request and wait for the player to reply. It uses the same Unix socket that external programs use to control playback. What happens if another program ties up that socket?</p>
+		<details>
+			<summary>Why some plugins and dialogs stay in the player</summary>
+			<p><a href="https://github.com/xmms-classic/xmms-classic/blob/46a2552841e0ca30ed677394e8cf8fe40e1d54d6/docs/adr/0010-coverviewerxp-as-in-process-general-plugin.md">CoverViewerXP</a> displays artwork and lyrics in a panel that docks with the skinned windows. Keeping it in the player preserves coordinated movement, stacking and resizing.</p>
+			<p>The player loads classic plugins into its own address space. Clicking Configure in Preferences can therefore open the plugin’s dialog on the player’s GTK thread. The <a href="https://github.com/xmms-classic/xmms-classic/blob/46a2552841e0ca30ed677394e8cf8fe40e1d54d6/docs/adr/0006-aux-windows-as-control-clients.md">window split</a> preserves this interface. The core also <a href="https://github.com/xmms-classic/xmms-classic/blob/46a2552841e0ca30ed677394e8cf8fe40e1d54d6/docs/adr/0007-player-core-owns-the-vis-client-lifecycle.md">starts and stops visualization hosts</a>.</p>
+		</details>
 	</section>
 
 	<section id="baseline">
-		<h2>5. Measuring the remaining delays</h2>
-		<p>We added opt-in tracing to instrumented builds of the player and its helpers. Monotonic timestamps let us follow one interaction across process boundaries. The December 2026 runs below used GTK 4.24.1, a Ryzen 5 3600 and isolated Xvfb displays. They measure the implementation before the scheduling redesign.</p>
-		<h3>Opening and closing Preferences</h3>
-		<p>The first experiment used a <a href="https://github.com/xmms-classic/xmms-classic/blob/24aca61be2c770bdad4cab18c58b9dcab4109ef3/docs/measurements/2026-12-25-prefs-launch-baseline.md">remote command</a>. A <a href="https://github.com/xmms-classic/xmms-classic/blob/4f41379d48c5055a29dcdbe651ae1ba11c37a04b/docs/measurements/2026-12-26-prefs-menu-driven.md">second experiment</a> used pointer and keyboard input through Options → Preferences and included an actual edit. The table reports the second experiment.</p>
-		<table>
-			<caption>Menu-driven Preferences · milliseconds over ten runs</caption>
-			<thead><tr><th scope="col">Interval</th><th scope="col">Median</th><th scope="col">Max</th></tr></thead>
-			<tbody>
-				<tr><th scope="row">Cold menu action to sensitive widgets</th><td>475.8</td><td>477.9</td></tr>
-				<tr><th scope="row">Cold menu action to first completed GTK paint</th><td>485.3</td><td>487.5</td></tr>
-				<tr><th scope="row">Plugin lists and window construction within launch</th><td>355.8</td><td>360.6</td></tr>
-				<tr><th scope="row">Unchanged OK to last apply reply</th><td>285.5</td><td>297.0</td></tr>
-				<tr><th scope="row">One edit and OK to last apply reply</th><td>287.9</td><td>295.0</td></tr>
-			</tbody>
-		</table>
-		<p>Unchanged OK took almost as long as applying an edit. The client submits settings in both cases. The launch measurements overlap: the 355.8 ms stage includes widget construction as well as requests, so it cannot tell us how much time batching alone will save.</p>
-		<details>
-			<summary>Source trace: counting the round trips</summary>
-			<p>At <a href="https://github.com/xmms-classic/xmms-classic/tree/46a2552841e0ca30ed677394e8cf8fe40e1d54d6">46a2552</a>, the <a href="https://github.com/xmms-classic/xmms-classic/blob/46a2552841e0ca30ed677394e8cf8fe40e1d54d6/prefs/prefs_client.c#L16-L50">client</a> uses a fresh blocking connection for each ordinary request. A successful cold open has 37 exchanges: ping, registration, six plugin lists and 29 configuration reads. The last 35 require deferred dispatch.</p>
-			<p>With an output selected, <a href="https://github.com/xmms-classic/xmms-classic/blob/46a2552841e0ca30ed677394e8cf8fe40e1d54d6/prefs/prefs_window.c#L29-L59">unchanged OK</a> typically sends 26 option setters, one output selection and two preset settings. Cancel skips submission. In the remote-command experiment unchanged OK produced no deferred configuration flush.</p>
-			<p>Assume 10–25 ms per deferred exchange. The serial waits would total 35 × (10–25 ms) ≈ 350–875 ms on open and 29 × (10–25 ms) ≈ 290–725 ms on unchanged OK. These are illustrative scenarios, neither measurements nor bounds.</p>
-		</details>
-		<h3>Searching a large playlist and delaying a client</h3>
-		<p>A <a href="https://github.com/xmms-classic/xmms-classic/blob/4f41379d48c5055a29dcdbe651ae1ba11c37a04b/docs/measurements/2026-12-26-reference.md">combined workload</a> used 100,000 entries referring to the same WAV file. Opening Jump to File took 5.57 seconds stopped and 7.24 seconds with playback and other windows active. This stresses the number of matching rows. It tells us little about reading 100,000 distinct files.</p>
-		<p>In a separate test, a client sent one byte of a request header and paused for four seconds. The socket reader waited for the rest. Meanwhile, a timer in CoverViewerXP asked the same player for the playlist length. The GTK thread waited 3.878 seconds for the answer.</p>
+		<h2>3. How a slow client froze the player</h2>
+		<p>We tested this during playback. A client connected, sent the first byte of a request and paused for four seconds. The player’s socket reader waited for the rest of the message before accepting another connection.</p>
+		<p>That explains why other clients had to wait. The surprising part was that <strong>the player’s own windows froze too.</strong> CoverViewerXP runs inside the player, yet it uses the same socket to ask which track is playing. It makes those calls on the GTK thread.</p>
 		<figure>
-			<figcaption>Figure 6. Two paths through the same player in the stalled-client experiment</figcaption>
-			<div class="flow"><span>Partial request occupies reader</span><span>Cover query waits for reader</span><span>Player GTK thread waits for cover query</span><span>Input and player ticks stall</span></div>
-			<div class="flow"><span>Decoder continues producing samples</span><span>Output pipeline continues writing</span><span>Test sink receives 918 writes within its timing budget</span></div>
+			<figcaption>One incomplete request, two different outcomes</figcaption>
+			<h3>Window updates stopped</h3>
+			<div class="flow"><span>Reader waits for missing bytes</span><span>CoverViewerXP waits for the reader</span><span>GTK cannot handle the next event</span></div>
+			<h3>Audio continued</h3>
+			<div class="flow"><span>Decoder supplies samples</span><span>Output worker drains the buffer</span><span>Test output receives samples on time</span></div>
 		</figure>
-		<p>The hosted visualizer missed three polls and exited. The player went 3.894 seconds between ticks. This reproduces a specific failure across three components: the socket reader, the in-process cover plugin and the GTK loop. It also shows why moving audio to a worker alone cannot keep the controls responsive.</p>
-		<p>These runs identify problems worth reproducing. A software display cannot measure physical presentation, and a discard sink cannot establish audio continuity on a real device. The small samples also leave the cause of intermittent multi-second Preferences stalls unresolved.</p>
+		<p>The cover query took <strong>3.878 seconds</strong>. A hosted visualizer missed three polls and exited. The output worker kept running because it had no reason to wait for the socket reader.</p>
+		<p>There are two independent fixes here. The cover plugin can read the current track locally. The socket server can keep serving other connections while it waits for a partial request. Either change alone leaves one of the two problems in place.</p>
+		<details>
+			<summary>What the experiment measured</summary>
+			<p>The <a href="https://github.com/xmms-classic/xmms-classic/blob/9f82b857a8536b67999f8555bd32ba53cdfd1a65/docs/measurements/2026-12-26-reference.md#why-the-ui-stopped">four-second test</a> recorded a 3.894-second gap between player ticks. A second client waited 4.001 seconds. All 918 writes to the test output met its software timing budget.</p>
+			<p>These December 2026 traces used GTK 4.24.1, a Ryzen 5 3600 and private Xvfb displays. The test discarded audio after checking its timing. It cannot establish hardware underrun rates or physical display timing. The trace explains this particular stall. Other slow interactions need their own measurements.</p>
+		</details>
 	</section>
 
 	<section id="migration">
-		<h2>6. Redesigning the shared paths</h2>
-		<p>The process split and shared output pipeline are in place. The traces above establish a baseline. The changes below are the approved design for the next stage. They follow the dependencies in the code: remove calls back into the player itself, change how external work reaches it, then change what each window asks it to do.</p>
+		<h2>4. What changes next</h2>
+		<p>The window split, shared output pipeline and tracing are in place. The following changes are planned. Each removes a specific reason for the GTK thread to wait.</p>
 
-		<h3 id="local">6.1 Give each playback change one source</h3>
-		<p>Return to the double-click in section 2. The core knows immediately that playback has changed. Yet CoverViewerXP polls its own player every 250 ms, and <a href="https://github.com/xmms-classic/xmms-classic/blob/46a2552841e0ca30ed677394e8cf8fe40e1d54d6/General/song_change/song_change.c#L480-L535">Song Change</a> polls every 100 ms. A track change between two replies can pair the title of one track with the filename of another.</p>
+		<h3 id="local">Give plugins the track information the player already has</h3>
+		<p>Today, CoverViewerXP asks the player for updates every 250 ms. Separate requests for a title and filename can even refer to different tracks if playback advances between replies.</p>
 		<figure>
-			<figcaption>Figure 7. How an in-process plugin learns about a new track</figcaption>
-			<h3>Current</h3>
-			<div class="flow"><span>Plugin timer fires</span><span>Query own control socket several times</span><span>Infer what changed</span></div>
+			<figcaption>How the cover panel learns about a double-click</figcaption>
+			<h3>Today</h3>
+			<div class="flow"><span>Player starts the track</span><span>Plugin timer fires</span><span>Plugin queries the player over the socket</span></div>
 			<h3>Planned</h3>
-			<div class="flow"><span>Core commits track change</span><span>Publish consistent snapshot with playback ID</span><span>Notify interested plugins locally</span></div>
+			<div class="flow"><span>Player starts the track</span><span>Core sends one local notification</span><span>Plugin receives matching title and filename</span></div>
 		</figure>
-		<p>The distinction between events matters. Two Next commands must advance twice. Song Change needs each transition, even for A → B → A. A title widget only needs the final A. The design preserves ordered <strong>Control</strong> commands, coalesces replaceable <strong>State</strong> updates, rate-limits <strong>Position</strong> updates and selects the latest eligible <strong>Visualization</strong> frame.</p>
-		<p>Startup makes this change a prerequisite. <a href="https://github.com/xmms-classic/xmms-classic/blob/46a2552841e0ca30ed677394e8cf8fe40e1d54d6/xmms/cmdline.c#L198-L236">Command-line playlist edits</a> can call the player synchronously before GTK starts dispatching. Sending every command to GTK first would make startup wait for its own event loop. First-party startup code needs a local operation before dispatch changes.</p>
-
-		<h3 id="dispatch">6.2 Isolate slow clients and limit work per GTK turn</h3>
-		<p>The current <a href="https://github.com/xmms-classic/xmms-classic/blob/46a2552841e0ca30ed677394e8cf8fe40e1d54d6/xmms/controlsocket.c#L213-L261">blocking reader</a> can wait on an incomplete packet while other clients queue up. The player then <a href="https://github.com/xmms-classic/xmms-classic/blob/46a2552841e0ca30ed677394e8cf8fe40e1d54d6/xmms/controlsocket.c#L454-L488">drains deferred commands</a> under a mutex, including execution and replies. That keeps FIFO order simple, but lets the backlog determine how long input waits.</p>
-		<figure>
-			<figcaption>Figure 8. Planned handling of a complete command while another client stalls</figcaption>
-			<div class="clients"><span><strong>Client A · partial packet</strong>Keep bounded input until deadline</span><span><strong>Client B · complete packet</strong>Enqueue command and wake its owner</span></div>
-			<div class="bus">↓ &nbsp; Only complete commands reach dispatch</div>
-			<div class="flow"><span>Take work under lock</span><span>Unlock before executing</span><span>Queue reply for socket I/O</span><span>Yield to GLib</span></div>
-		</figure>
-		<p>Nonblocking I/O gives each connection its own progress and deadline. A bounded dispatch gives GTK opportunities to handle input between batches. The cost is explicit queue limits and overload handling. Reject or defer excess commands visibly; silently losing a playlist edit would corrupt the client’s view of the list.</p>
+		<p>The core will give each playback a unique ID. If the listener skips from A to B and back to A, a late cover from the first A can be discarded even though the filename matches.</p>
 		<details>
-			<summary>C example: a bounded GLib dispatch callback</summary>
-			<p>This sketch uses eight commands and two milliseconds as example limits. Both require testing against real input and paint latency.</p>
+			<summary>Which updates can be combined?</summary>
+			<p>Two Next commands must advance twice. A <a href="https://github.com/xmms-classic/xmms-classic/blob/46a2552841e0ca30ed677394e8cf8fe40e1d54d6/General/song_change/song_change.c#L480-L535">Song Change</a> action must see each transition. A title widget only needs the final A. Preserve ordered control commands, combine replaceable state notifications, limit position updates and select the latest eligible visualization frame.</p>
+			<p>Startup also needs local calls. <a href="https://github.com/xmms-classic/xmms-classic/blob/46a2552841e0ca30ed677394e8cf8fe40e1d54d6/xmms/cmdline.c#L198-L236">Command-line playlist edits</a> can synchronously call the player before GTK starts processing events. Routing those requests to GTK first would make startup wait for its own event loop.</p>
+		</details>
+
+		<h3 id="dispatch">Keep one client from blocking the others</h3>
+		<p>The server will track incoming bytes separately for each connection. If one client stops sending, a complete request from another can proceed. Only work that needs the player’s GTK thread goes into its queue.</p>
+		<p>Today GTK drains the entire queue under a lock. Instead, it will take a small batch, release the lock and run the commands. Returning to GLib between batches gives input and painting a chance to run. The tradeoff is that a large burst may take more turns to finish.</p>
+		<details>
+			<summary>C example: limiting work in a GLib callback</summary>
+			<p>The <a href="https://github.com/xmms-classic/xmms-classic/blob/46a2552841e0ca30ed677394e8cf8fe40e1d54d6/xmms/controlsocket.c#L454-L488">current drain</a> holds the queue mutex across execution and replies. This sketch uses eight commands and two milliseconds as example limits. The handler passes replies to the I/O layer.</p>
 <pre><code>static gboolean
 dispatch_commands(gpointer data)
 {
@@ -224,46 +165,56 @@ dispatch_commands(gpointer data)
     }
     return G_SOURCE_CONTINUE;
 }</code></pre>
-			<p>The producer appends under the same lock. If <code>scheduled</code> was false, it sets the flag, unlocks and attaches one source to the GTK context. Clearing the flag when observing an empty queue under lock prevents an enqueue from getting stranded as the source exits. The source retains the inbox. The handler takes ownership of each popped command.</p>
-			<p><code>g_main_context_invoke()</code> can call the function directly when the caller owns the context. Using it under the lock risks re-entry and deadlock. Attaching an idle source defers execution, but low-priority work can starve under constant input. Test priority and batch size together. No time check can interrupt a plugin already executing.</p>
+			<p>The producer appends under the same lock. If <code>scheduled</code> was false, it sets the flag, unlocks and attaches one source to the GTK context. Clearing the flag under lock when the queue is empty prevents an enqueue from getting stranded as the source exits. The source retains the inbox. The handler takes ownership of each command.</p>
+			<p><code>g_main_context_invoke()</code> can run the callback immediately if the caller owns the context. Calling it under the lock risks deadlock. An idle source defers execution, but can starve under sustained input. Test priority and batch size together. No time check can interrupt a plugin already executing.</p>
 		</details>
 		<details id="protocol">
-			<summary>Protocol compatibility, reconnects and shutdown</summary>
-			<p>Retain filesystem Unix sockets and strict Snap abstract sockets. Preserve v1 native layouts, one-shot requests, extended replies and retained registration. Some commands acknowledge enqueueing, others completion. An asynchronous fallback to v1 must preserve that distinction.</p>
-			<p>Persistent v2 connections negotiate capabilities and use bounded, explicitly framed messages with fixed-width fields, defined byte order and request IDs. Independent operations can overlap. Dependent commands stay ordered.</p>
-			<p>A session number addresses a socket. Each core start and playback session gets a fresh identity. On reconnect, obtain a revisioned snapshot, resubscribe and reconcile pending edits. Resynchronize on gaps. If a Next reply was lost, check the resulting playback state before retrying to avoid skipping twice.</p>
-			<p>Use stable plugin IDs and send presentation, page selection and shutdown requests over the connection. On intentional shutdown, stop accepting work, cancel obsolete jobs, report critical save failures and bound child teardown outside GTK.</p>
+			<summary>Protocol compatibility and recovery</summary>
+			<p>Keep filesystem Unix sockets and strict Snap abstract sockets. Preserve v1 native layouts, one-shot requests, extended replies and retained registration. Some commands acknowledge enqueueing, others completion. Asynchronous fallback to v1 must preserve the distinction.</p>
+			<p>Persistent v2 connections negotiate capabilities and use bounded messages, fixed-width fields, explicit byte order and request IDs. Independent requests can overlap. Dependent commands stay ordered. Limit per-client resources, set I/O deadlines and report overload explicitly.</p>
+			<p>A session number addresses a socket. Give each core start a fresh identity. After reconnecting, obtain a revisioned snapshot, resubscribe and reconcile pending edits. Resynchronize on gaps. If a Next reply was lost, check playback state before retrying to avoid skipping twice.</p>
+			<p>Use stable plugin IDs. Send window presentation, page selection and shutdown requests over the connection. On intentional shutdown, stop accepting work, cancel obsolete jobs, report critical save failures and bound child teardown outside GTK.</p>
 		</details>
 
-		<h3 id="preferences">6.3 Make Preferences work from a snapshot</h3>
-		<p>Once the transport can serve clients independently, the client still has to ask for less work. Reusing a connection saves setup. Moving blocking reads to a thread frees GTK to paint. Neither change removes 35 serial waits if the client still waits for each reply before sending the next request.</p>
+		<h3 id="preferences">Read settings together and send only edits</h3>
+		<p>Even a healthy connection can be slow when requests run one at a time. Opening Preferences requires 35 deferred requests after initial contact. Pressing OK without changing anything typically sends another 29. In ten menu-driven runs, unchanged OK took a median 285.5 ms to receive its last reply.</p>
 		<figure>
-			<figcaption>Figure 9. Planned lifetime of a Preferences edit</figcaption>
-			<div class="flow"><span>Load settings snapshot and batched plugin lists</span><span>Stage edits locally</span><span>Validate changed keys together</span><span>Update live state and acknowledge</span></div>
-			<div class="clients"><span><strong>No edits</strong>OK closes locally, with zero setters</span><span><strong>Accepted edits</strong>Ordered writer saves the new revision</span></div>
+			<figcaption>Planned Preferences interaction</figcaption>
+			<div class="flow"><span>Load a copy of settings and grouped plugin lists</span><span>Track edits locally</span><span>On OK, check what changed</span></div>
+			<div class="clients"><span><strong>No edits</strong>Close without sending any settings</span><span><strong>Edits</strong>Send one batch for validation and wait for acceptance</span></div>
 		</figure>
-		<p>Adding another option now increases the snapshot size without adding another round trip. The client must distinguish an unloaded value from a default or a user edit. Apply sends changed keys together. OK after a successful Apply sends no further writes. Cancel discards pending edits; explicit plugin activation remains immediate.</p>
-		<p>The core must own every live setting. Today the <a href="https://github.com/xmms-classic/xmms-classic/blob/46a2552841e0ca30ed677394e8cf8fe40e1d54d6/xmms/control_backend.c#L341-L387">equalizer preset filename and extension</a> can go directly to disk, leaving Auto-load with stale values that a later save can write back. The <a href="https://github.com/xmms-classic/xmms-classic/blob/46a2552841e0ca30ed677394e8cf8fe40e1d54d6/xmms/mainwin_config.c#L427-L495">general save path</a> also writes the playlist. After separation, one preset edit should visit zero playlist entries.</p>
-		<details id="storage">
-			<summary>Why acknowledgement and durability are separate</summary>
-			<p>The core rejects invalid batches in full, preserves unrelated edits and reports same-key conflicts. Acknowledging in-memory acceptance keeps disk latency off the interactive path. A crash before persistence can lose recent changes.</p>
-			<p>Two atomic replacements can still lose a newer edit if revision 11 finishes after revision 12. One ordered writer saves immutable snapshots, checks writes, synchronization and replacement, and preserves the last valid file on failure. Keep unsaved state pending, retry transient errors with bounded backoff and offer recovery even after Preferences exits.</p>
-			<p>Shared settings require coordination across instances. Keep placement, active output and playback independent. Only the primary instance writes the default playlist. Secondary instances save their own lists.</p>
-			<p>A newly selected output stays pending until the next playback start. Volume, pause, seek and timing follow the active output. Report initialization errors and require an explicit choice before redirecting sound, especially to Disk Writer.</p>
-		</details>
-
-		<h3 id="scheduling">6.4 Keep expensive work out of window callbacks</h3>
-		<p>A new track also triggers artwork discovery, metadata reads, image decoding and lyrics parsing. <a href="https://github.com/xmms-classic/xmms-classic/blob/46a2552841e0ca30ed677394e8cf8fe40e1d54d6/General/coverviewerxp/cvr_state.c#L220-L291">CoverViewerXP</a> can do this work on the same GTK thread that handles a dock drag. The panel needs to stay in the player. The file reads and decoding can move to workers.</p>
-		<figure>
-			<figcaption>Figure 10. Planned handling of a track change during artwork loading</figcaption>
-			<div class="flow"><span>GTK requests cover A</span><span>Worker decodes A</span><span>GTK selects B and cancels A</span><span>Late A result is discarded</span></div>
-		</figure>
-		<p>Cancellation limits wasted work. A completion check protects correctness if cancellation arrives too late. Even if the playlist returns to A, the first A belongs to a different playback session. Bound cache size and worker concurrency, prioritize visible work over bulk imports and decode to the size the view needs.</p>
-		<p><a href="https://github.com/xmms-classic/xmms-classic/blob/46a2552841e0ca30ed677394e8cf8fe40e1d54d6/xmms/mainwin_jtf.c#L95-L128">Jump to File</a> poses the same lifetime problem at a larger scale. Each edit repeats snapshot creation, search, optional sorting and row construction. GTK builds a widget for every match. Moving only the search off the main thread would still leave GTK building 100,000 widgets for a query that matches every entry.</p>
-		<p>The plan reuses an immutable snapshot, supersedes obsolete searches and builds rows as they become visible. Check both the query and playlist revision before updating the view, and preserve selection by entry identity.</p>
+		<p>Adding a setting will make the initial reply slightly larger without adding another round trip. The client must keep track of which values have loaded so that a missing reply never becomes an accidental edit.</p>
 		<details>
-			<summary>C example: a result can outlive its GTK view</summary>
-			<p>This illustrative callback runs on the view’s GTK context. A weak reference checks lifetime. A generation counter changes on each new selection or clear, even if the same file plays again.</p>
+			<summary>Request counts, timing estimates and measured results</summary>
+			<p>The <a href="https://github.com/xmms-classic/xmms-classic/blob/46a2552841e0ca30ed677394e8cf8fe40e1d54d6/prefs/prefs_client.c#L16-L50">v1 client</a> opens a fresh blocking connection per ordinary request. A successful cold open has 37 exchanges: ping, registration, six plugin lists and 29 configuration reads. With an output selected, <a href="https://github.com/xmms-classic/xmms-classic/blob/46a2552841e0ca30ed677394e8cf8fe40e1d54d6/prefs/prefs_window.c#L29-L59">unchanged OK</a> typically sends 26 option setters, the output selection and two preset settings.</p>
+			<p>Assuming 10–25 ms per deferred exchange, 35 requests would take about 350–875 ms on open and 29 about 290–725 ms on unchanged OK. These are illustrative scenarios, neither measurements nor bounds.</p>
+			<table>
+				<caption><a href="https://github.com/xmms-classic/xmms-classic/blob/9f82b857a8536b67999f8555bd32ba53cdfd1a65/docs/measurements/2026-12-26-prefs-menu-driven.md">Menu-driven measurements</a> · milliseconds, ten runs</caption>
+				<thead><tr><th scope="col">Interval</th><th scope="col">Median</th><th scope="col">Max</th></tr></thead>
+				<tbody>
+					<tr><th scope="row">Cold menu action to enabled controls</th><td>475.8</td><td>477.9</td></tr>
+					<tr><th scope="row">Cold menu action to first completed GTK paint</th><td>485.3</td><td>487.5</td></tr>
+					<tr><th scope="row">Plugin lists and window construction within launch</th><td>355.8</td><td>360.6</td></tr>
+					<tr><th scope="row">Unchanged OK to last apply reply</th><td>285.5</td><td>297.0</td></tr>
+					<tr><th scope="row">Changed OK to last apply reply</th><td>287.9</td><td>295.0</td></tr>
+				</tbody>
+			</table>
+			<p>The launch intervals overlap. The 355.8 ms stage includes building widgets, so batching cannot be credited with that entire interval. In a <a href="https://github.com/xmms-classic/xmms-classic/blob/9f82b857a8536b67999f8555bd32ba53cdfd1a65/docs/measurements/2026-12-25-prefs-launch-baseline.md">separate remote-command experiment</a>, unchanged OK produced no deferred configuration flush.</p>
+		</details>
+		<details id="storage">
+			<summary>When an edit takes effect and when it reaches disk</summary>
+			<p>Today the <a href="https://github.com/xmms-classic/xmms-classic/blob/46a2552841e0ca30ed677394e8cf8fe40e1d54d6/xmms/control_backend.c#L341-L387">equalizer preset filename and extension</a> can bypass live settings. A later save can overwrite the new values. The <a href="https://github.com/xmms-classic/xmms-classic/blob/46a2552841e0ca30ed677394e8cf8fe40e1d54d6/xmms/mainwin_config.c#L427-L495">general save path</a> also serializes the playlist.</p>
+			<p>The core will validate all edits together, preserve unrelated changes and report conflicts. Apply acknowledges acceptance in memory. OK after Apply sends no further writes. Cancel discards pending edits. Explicit plugin activation remains immediate.</p>
+			<p>An ordered writer saves immutable copies, checks writes, synchronization and atomic replacement, and preserves the last valid file on failure. This keeps disk waits off GTK but leaves a crash window before persistence. Retain unsaved edits, retry transient failures and report persistent errors even after Preferences closes.</p>
+			<p>Coordinate shared settings across instances. Save playlists independently, reserving the default list for the primary instance. A new output selection stays pending until playback restarts. Volume, pause, seek and timing follow the active output. Report device failures without silently redirecting audio.</p>
+		</details>
+
+		<h3 id="scheduling">Keep image decoding and search off the GTK thread</h3>
+		<p>Getting the track name locally solves the socket delay. CoverViewerXP still has to find and decode the picture. A worker can do that while GTK handles a drag. When the result comes back, GTK checks that the panel still exists and the playback ID still matches.</p>
+		<p>Playlist search has a second cost. In a <a href="https://github.com/xmms-classic/xmms-classic/blob/9f82b857a8536b67999f8555bd32ba53cdfd1a65/docs/measurements/2026-12-26-reference.md">100,000-entry test</a>, Jump to File took 5.57 seconds to open with playback stopped. GTK creates a widget for every match. Even an instant search would leave that work behind. The plan is to build only the rows currently in view.</p>
+		<details>
+			<summary>C example: a cover can arrive after its window closes</summary>
+			<p>This illustrative callback runs on the GTK context. A weak reference checks whether the view still exists. The generation changes on each new selection or clear.</p>
 <pre><code>static gboolean
 publish_cover(gpointer data)
 {
@@ -274,42 +225,48 @@ publish_cover(gpointer data)
         install_cover(view, r-&gt;pixels);
     return G_SOURCE_REMOVE;
 }</code></pre>
-			<p>The source’s destroy notifier clears the weak reference and releases the pixel buffer even if the callback never runs. If the view retains the pixels, it takes its own reference. A weak reference cannot protect executable code. Finish plugin work and detach callbacks before unloading its shared object.</p>
-			<p>Search entries currently borrow strings from the playlist snapshot. Sending that array to a worker after freeing the snapshot would leave dangling pointers. Retaining the snapshot avoids copying every string per keystroke, but slow searches can keep old revisions alive.</p>
+			<p>The source’s destroy notifier clears the weak reference and releases the pixel buffer even if the callback never runs. If the view retains the pixels it takes its own reference. Finish plugin work and detach callbacks before unloading the shared object.</p>
+			<p>Cancellation limits wasted work. The completion check handles work that finished too late to cancel. Bound cache size and concurrency, prioritize visible work over bulk imports and decode to the size the view needs.</p>
 		</details>
 		<details>
-			<summary>Directory imports, menus and plugin dialogs</summary>
-			<p>The <a href="https://github.com/xmms-classic/xmms-classic/blob/46a2552841e0ca30ed677394e8cf8fe40e1d54d6/xmms/playlist_load.c#L99-L169">background directory scan</a> can call <code>g_main_context_iteration(NULL, FALSE)</code> inside discovery. A nested edit may invalidate the saved insertion position. Preparing paths separately and committing ordered batches gives the playlist owner explicit points to revalidate it.</p>
-			<p>Move device discovery out of plugin dialog construction and measure deliberate submenu delays separately from dispatch latency. Trace slow callbacks: an arbitrary in-process plugin can still hang the player.</p>
+			<summary>Keeping search results valid during playlist edits</summary>
+			<p><a href="https://github.com/xmms-classic/xmms-classic/blob/46a2552841e0ca30ed677394e8cf8fe40e1d54d6/xmms/mainwin_jtf.c#L95-L128">Search entries</a> borrow strings from a playlist snapshot. A worker must retain that snapshot while searching. Cancel obsolete queries and check both query and playlist revisions before publishing results. Preserve selection by entry identity when rows move.</p>
+			<p>The <a href="https://github.com/xmms-classic/xmms-classic/blob/46a2552841e0ca30ed677394e8cf8fe40e1d54d6/xmms/playlist_load.c#L99-L169">directory scan</a> can call <code>g_main_context_iteration(NULL, FALSE)</code> during discovery. A nested edit can invalidate the saved insertion position. Preparing paths separately and committing ordered batches gives the playlist owner explicit points to recheck it.</p>
 		</details>
 
-		<h3 id="audio">6.5 Separate audio time from display time</h3>
-		<p>The decoder in section 2 can run ahead of the speakers. Classic visualizers use timed samples. A hosted visualizer can request the latest decoded block, which may represent sound the listener has yet to hear. The <a href="https://github.com/xmms-classic/xmms-classic/blob/46a2552841e0ca30ed677394e8cf8fe40e1d54d6/vis/frame_poll.c#L20-L68">polling worker</a> sleeps 16 ms after each round trip. If rendering depends on new replies, socket latency also affects animation.</p>
+		<h3 id="audio">Draw the sound that is playing now</h3>
+		<p>Remember the audio buffer. The decoder can be several frames ahead of the speakers. A visualizer that always displays the newest decoded samples can show a beat before it sounds.</p>
 		<figure>
-			<figcaption>Figure 11. Planned frame selection when the output device reaches 1,000 ms</figcaption>
-			<div class="clients"><span class="eligible"><strong>990 ms · selected</strong>Newest audible frame</span><span><strong>1,010 ms</strong>Still ahead</span><span><strong>1,030 ms</strong>Latest decoded</span></div>
-			<div class="flow"><span>Display clock requests a frame</span><span>Read audible output time</span><span>Use eligible samples and shared FFT</span><span>Draw on the GL context owner</span></div>
+			<figcaption>Planned frame selection when the device reaches 1,000 ms</figcaption>
+			<div class="clients"><span class="eligible"><strong>990 ms · use this</strong>Most recent frame already audible</span><span><strong>1,010 ms</strong>Still ahead</span><span><strong>1,030 ms</strong>Newest decoded frame</span></div>
 		</figure>
-		<p>A separate bounded ring retains timestamped visualization data. The audio producer never waits for a renderer. Consumers can share a frequency transform for the same frame and channel format. A dedicated stream keeps large frame transfers independent of control replies. Older clients can continue polling.</p>
-		<p>In GTK4, a tick callback can use <code>gdk_frame_clock_get_frame_time()</code> to advance animation between audio arrivals. Redraw only changed content. Suspend unnecessary ticks while hidden and refresh on restore. Keep end-of-file and error checks running independently, so the next track starts even when every window is hidden.</p>
+		<p>The output clock tells the visualizer which samples to use. The display clock tells it when to draw. Keeping those decisions separate lets animation continue between audio updates. Hidden windows can stop drawing while playback and track changes continue.</p>
 		<details>
-			<summary>Rendering evidence and tradeoffs</summary>
-			<p>In a <a href="https://github.com/xmms-classic/xmms-classic/blob/24aca61be2c770bdad4cab18c58b9dcab4109ef3/docs/measurements/2026-12-26-visualizers.md">software GL trace</a> of Santa DJ, the first direct GL callback took 639.6 ms. Later callbacks had a median duration of 11.3 ms but a median interval of 39.0 ms between returns. Timing only the draw call would miss the gaps. Compare direct GL and offscreen EGL separately, including startup, resize and fullscreen transitions.</p>
-			<p>A larger ring tolerates more decode-ahead at a fixed memory cost. Too little history can overwrite the only eligible frame. Count overwrites with a stalled renderer, test invalidation on seek and keep blocking settings reads and fullscreen inhibition calls outside rendering.</p>
+			<summary>Frame delivery, GTK ticks and rendering costs</summary>
+			<p>The <a href="https://github.com/xmms-classic/xmms-classic/blob/46a2552841e0ca30ed677394e8cf8fe40e1d54d6/vis/frame_poll.c#L20-L68">host polling worker</a> sleeps 16 ms after each round trip. In a <a href="https://github.com/xmms-classic/xmms-classic/blob/9f82b857a8536b67999f8555bd32ba53cdfd1a65/docs/measurements/2026-12-26-visualizers.md">software GL run</a>, the first direct GL callback took 639.6 ms. Later callbacks had a median duration of 11.3 ms and a median interval of 39.0 ms between returns. Measuring only callback duration misses the gaps.</p>
+			<p>The planned visualization ring retains timestamped samples without making audio wait for consumers. Size it for decode-ahead, count overwrites and invalidate old frames on seek. Share FFT results for matching frame and channel requests. Use a dedicated stream alongside legacy polling.</p>
+			<p>Use the GTK frame clock to advance visible animation, redraw changed content and refresh on restore. Keep blocking settings reads and fullscreen inhibition calls outside rendering. Compare direct GL and offscreen EGL through startup, resize and fullscreen transitions.</p>
 		</details>
 	</section>
 
 	<section id="verification">
-		<h2>7. Verifying the complete playback path</h2>
-		<p>Repeat the original double-click with a large playlist, cover art and a visualizer active. Start a search, drag a partially covered window and open Preferences while another client sends an incomplete request. Skip twice, then hide the windows and let the track finish.</p>
-		<p>The expected result follows directly from the ownership rules: both skips execute in order, the cover belongs to the final playback session, search results refer to the current playlist, and the stalled client cannot prevent the next track from starting.</p>
-		<dl>
-			<dt>Input and dialogs</dt><dd>Target p95 below 50 ms for buttons, keyboard, context menus, playback and search feedback. Target p95 below 100 ms for usable Preferences, Apply, OK, Cancel and ordinary dialogs. Keep p99 below 200 ms for ordinary discrete actions. Investigate every unexplained stall over one second.</dd>
-			<dt>Frame delivery</dt><dd>Target at least 99% of intended frames on time for dragging, resizing, scrolling and visualization separately. A frame at 60, 90, 120 or 144 Hz lasts 16.67, 11.11, 8.33 or 6.94 ms respectively.</dd>
-			<dt>Audio and idle cost</dt><dd>Target zero GUI-induced underruns under supported normal workloads. With playback stopped and windows static, the provisional target is below 1% of one CPU core across all XMMS processes.</dd>
-		</dl>
-		<p>These are acceptance targets. Compare isolated and combined runs on the same machine, display backend, compositor, renderer and refresh rate. Report sample counts, percentiles, maxima, failures and variance. Use deterministic CI tests for ordering, recovery and compatibility, and controlled release runs for timing regressions.</p>
-		<p>For the underlying evidence, see the <a href="https://github.com/xmms-classic/xmms-classic/blob/24aca61be2c770bdad4cab18c58b9dcab4109ef3/docs/measurements/2026-12-26-input.md">desktop input trace</a>, <a href="https://github.com/xmms-classic/xmms-classic/blob/4f41379d48c5055a29dcdbe651ae1ba11c37a04b/docs/measurements/2026-12-26-reference.md">combined workload and reproduction steps</a>, and <a href="https://github.com/xmms-classic/xmms-classic/tree/46a2552841e0ca30ed677394e8cf8fe40e1d54d6/docs/adr">architecture decision records</a>.</p>
+		<h2>5. How to verify the fixes</h2>
+		<p>Repeat the four-second stall with the cover panel open. While the first client is waiting, send a command from a second client and double-click a different track. Three observations tell us whether the fixes work together:</p>
+		<ul>
+			<li>The second client gets a reply before the first one finishes.</li>
+			<li>The player handles the double-click and shows artwork for the new track, even if the old image finishes decoding later.</li>
+			<li>Audio continues, and the playlist advances at the end of the track with all windows hidden.</li>
+		</ul>
+		<p>The <a href="https://github.com/xmms-classic/xmms-classic/tree/9f82b857a8536b67999f8555bd32ba53cdfd1a65/docs/measurements">baseline reports</a> include the test setup and reproduction steps. The redesign still needs comparable measurements under the same conditions.</p>
+		<details>
+			<summary>Performance targets and test conditions</summary>
+			<dl>
+				<dt>Input and dialogs</dt><dd>Target p95 below 50 ms for buttons, shortcuts, menus, playback and search feedback. Target p95 below 100 ms for usable Preferences, Apply, OK, Cancel and ordinary dialogs. Keep p99 below 200 ms for ordinary discrete actions. Investigate every unexplained stall over a second.</dd>
+				<dt>Frame delivery</dt><dd>Target at least 99% of intended frames on time for dragging, resizing, scrolling and visualization separately. A frame at 60, 90, 120 or 144 Hz lasts 16.67, 11.11, 8.33 or 6.94 ms respectively.</dd>
+				<dt>Playback and idle cost</dt><dd>Target zero GUI-induced underruns under supported normal workloads. With playback stopped and windows static, the provisional target is below 1% of one CPU core across all XMMS processes.</dd>
+			</dl>
+			<p>Compare isolated and combined workloads on the same machine, display backend, compositor, renderer and refresh rate. Report counts, percentiles, maxima, failures and variance. Verify ordering, recovery and compatibility in CI and use controlled release runs for timing regressions.</p>
+		</details>
 	</section>
 </main>
 <footer class="wrap">
