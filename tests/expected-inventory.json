@@ -703,6 +703,8 @@
       "required_cases": [
         "/ctrlproto/ack-is-empty-reply",
         "/ctrlproto/append-reply-frame",
+        "/ctrlproto/enqueue-then-completion-acks",
+        "/ctrlproto/extended-reply-no-trailing-ack",
         "/ctrlproto/incremental-reader-oversized-payload",
         "/ctrlproto/incremental-reader-partial-header",
         "/ctrlproto/incremental-reader-partial-payload",
