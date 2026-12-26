@@ -240,9 +240,9 @@ JtfSearchView *jtf_search_view_new(GtkWidget *entry)
 	view->selection = g_object_ref(selection);
 	g_signal_connect(factory, "setup", G_CALLBACK(row_setup), NULL);
 	g_signal_connect(factory, "bind", G_CALLBACK(row_bind), NULL);
-	view->list_view = gtk_list_view_new(
+	view->list_view = g_object_ref_sink(gtk_list_view_new(
 		GTK_SELECTION_MODEL(selection),
-		GTK_LIST_ITEM_FACTORY(factory));
+		GTK_LIST_ITEM_FACTORY(factory)));
 	gtk_widget_set_focusable(view->list_view, TRUE);
 	gtk_list_view_set_single_click_activate(
 		GTK_LIST_VIEW(view->list_view), FALSE);
@@ -283,6 +283,7 @@ void jtf_search_view_free(JtfSearchView *view)
 		g_signal_handlers_disconnect_by_data(view->selection, view);
 	if (view->list_view)
 		g_signal_handlers_disconnect_by_data(view->list_view, view);
+	g_clear_object(&view->list_view);
 	g_clear_object(&view->selection);
 	g_clear_object(&view->model);
 	g_free(view);

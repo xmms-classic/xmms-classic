@@ -111,7 +111,9 @@ static gboolean ctrl_recv_payload(int fd, guint32 length, gpointer *data)
 	*data = NULL;
 	if (length == 0)
 		return TRUE;
-	*data = g_malloc0(length);
+	*data = g_try_malloc0(length);
+	if (!*data)
+		return FALSE;
 	if (xmms_ctrl_read_all(fd, *data, length) != (int)length)
 	{
 		g_free(*data);
