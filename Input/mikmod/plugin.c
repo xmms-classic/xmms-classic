@@ -46,12 +46,6 @@ static GtkAdjustment *pansep_adj;
 
 static GtkWidget *mikmod_conf_window = NULL, *about_window = NULL;
 
-static void *play_loop(void *arg);
-static void config_ok(GtkWidget * widget, gpointer data);
-
-static void mikmod_widget_destroyed(GtkWidget * widget, gpointer data);
-
-
 static void aboutbox()
 {
 	GtkWidget *dialog_vbox1;
@@ -279,6 +273,7 @@ static void play_file(char *filename)
 	int channelcnt = 1;
 	int format = FMT_U8;
 	FILE *f;
+	PlaybackIdentity identity = playlist_notify_playback_identity();
 
 	gchar *titletemp;
 
@@ -333,7 +328,7 @@ static void play_file(char *filename)
 #endif
 	if (!(mf = Player_Load(filename, cfg_maxchn, mikmod_cfg.hidden_patterns)))
 	{
-		playlist_notify_info_text_set_identity(playlist_notify_playback_identity(), _("Couldn't load mod"));
+		playlist_notify_info_text_set_identity(identity, _("Couldn't load mod"));
 		mikmod_going = 0;
 		return;
 	}
@@ -350,7 +345,7 @@ static void play_file(char *filename)
 
 
 	titletemp = get_title(filename);
-	playlist_set_info_identity(playlist_notify_playback_identity(), titletemp, -1, ((mf->bpm * 1000)), md_mixfreq, channelcnt);
+	playlist_set_info_identity(identity, titletemp, -1, ((mf->bpm * 1000)), md_mixfreq, channelcnt);
 	free(titletemp);
 
 	pthread_create(&decode_thread, NULL, play_loop, NULL);

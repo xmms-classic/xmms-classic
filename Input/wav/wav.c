@@ -18,7 +18,6 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
 
-
 #include "libxmms/util.h"
 #include "libxmms/titlestring.h"
 #include "xmms/i18n.h"
@@ -494,6 +493,7 @@ static void play_file(char *filename)
 {
 	char *name;
 	int rate;
+	PlaybackIdentity identity = playlist_notify_playback_identity();
 
 	audio_error = FALSE;
 
@@ -514,7 +514,7 @@ static void play_file(char *filename)
 	name = get_title(filename);
 	rate = wav_file->samples_per_sec * wav_file->channels *
 		(wav_file->bits_per_sample / 8);
-	playlist_set_info_identity(playlist_notify_playback_identity(), name, 1000 * (wav_file->length / rate), 8 * rate, wav_file->samples_per_sec, wav_file->channels);
+	playlist_set_info_identity(identity, name, 1000 * (wav_file->length / rate), 8 * rate, wav_file->samples_per_sec, wav_file->channels);
 	g_free(name);
 	wav_file->seek_to = -1;
 
@@ -556,10 +556,7 @@ static int get_time(void)
 		return -1;
 	if (!wav_file->going || (wav_file->eof && !wav_ip.output->buffer_playing()))
 		return -1;
-	else
-	{
-		return wav_ip.output->output_time();
-	}
+	return wav_ip.output->output_time();
 }
 
 static void get_song_info(char *filename, char **title, int *length)
