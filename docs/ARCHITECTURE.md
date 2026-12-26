@@ -142,7 +142,7 @@ plugins can call the same remote API as external clients.
 | Group | Modules |
 | --- | --- |
 | Main window | `mainwin_window.c`, `mainwin_view.c`, `mainwin_controls.c`, `mainwin_events.c`, `mainwin_menu*.c`, `mainwin_idle.c` |
-| Playlist model | `playlist.c`, `playlist_playback.c`, `playlist_load.c`, `playlist_sort.c`, `playlist_info.c`, `playlist_api.c`, `playlist_notify.c` |
+| Playlist model | `playlist.c`, `playlist_playback.c`, `playlist_load.c`, `playlist_sort.c`, `playlist_info.c`, `playlist_api.c`, `playlist_notify.c`, `playback_notify.c` |
 | Playlist window | `playlistwin.c`, `playlistwin_content.c`, `playlistwin_input.c`, `playlistwin_dialogs.c`, `playlistwin_menu.c`, `playlistwin_delete.c` |
 | Equalizer | `equalizer.c`, `equalizer_window.c`, `equalizer_keys.c`, `eq_state.c`, `eq_presets*.c` |
 | Skinned windows | `skinnedwin.c`, `skinnedwin_chrome.c`, `skinnedwin_layout.c`, `dock.c` |
@@ -288,6 +288,7 @@ flowchart TB
 | Skin loader | `Skin` state, bitmap caching, default skin, archive extraction | `bmp.c`, `defskin/` |
 | `playlist.c` | The playlist, shuffle list, queue, current entry, `PL_LOCK` | `playlist_*` modules |
 | `playlist_notify.c` | View-update events and the main-thread handoff | Playlist model, windows |
+| `playback_notify.c` | Playback metadata/position listeners and disconnect | Playlist model, local consumers |
 | Input glue | Current input, seek/pause/stop, vis tap, metadata probes | Input vtables, output glue |
 | Output glue | Current output plugin, output selection | Output vtables |
 | Effect glue | Enabled effect list and the pseudo-plugin façade | Effect vtables |

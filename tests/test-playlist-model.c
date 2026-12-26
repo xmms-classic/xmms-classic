@@ -11,42 +11,9 @@
 #include "xmms.h"
 #include "playlist_internal.h"
 #include "playlist_notify.h"
-Config cfg;
-
-void playlist_notify_init(pthread_t main_thread) { (void) main_thread; }
-void playlist_notify_list(void) {}
-void playlist_notify_position(void) {}
-void playlist_notify_check_position(int pos) { (void) pos; }
-void playlist_notify_clear(void) {}
-void playlist_notify_info_text(void) {}
-void playlist_notify_song_info(int rate, int freq, int nch)
-{
-	(void) rate; (void) freq; (void) nch;
-}
-void playlist_notify_playback_start(void) {}
-void playlist_notify_playback_started(const char *filename) { (void) filename; }
-void playlist_notify_set_viewport(int first, int count)
-{
-	(void) first; (void) count;
-}
-void playlist_notify_get_viewport(int *first, int *count)
-{
-	*first = 0;
-	*count = 0;
-}
-void playlist_request_info_scan(void) {}
-
-GList *skinlist = NULL;
-
-gboolean get_input_playing(void) { return FALSE; }
-void input_play(char *filename) { (void) filename; }
-void input_stop(void) {}
-int input_get_time(void) { return -1; }
-void scan_skins(void) {}
-void load_skin(const gchar *path) { (void) path; }
-
-static PlaylistEntry *add_entry(const char *filename, const char *title,
-				int length)
+#include "playlist-model-test.h"
+PlaylistEntry *add_entry(const char *filename, const char *title,
+			 int length)
 {
 	PlaylistEntry *entry = g_new0(PlaylistEntry, 1);
 
@@ -78,10 +45,18 @@ static void clear_playlist(void)
 	playlist_set_current_locked(NULL);
 }
 
-static void reset_state(void)
+void reset_state(void)
 {
 	memset(&cfg, 0, sizeof cfg);
+	fake_input_playing = FALSE;
+	fake_input_time = -1;
+	info_clear_calls = info_text_calls = eq_presets = 0;
+	song_rate = song_freq = song_nch = 0;
+	g_clear_pointer(&applied_info_text, g_free);
+	playlist_notify_playback_seek();
 	clear_playlist();
+	while (g_main_context_iteration(NULL, FALSE))
+		;
 }
 
 static void fill_playlist(void)
@@ -475,9 +450,11 @@ static void test_save_concurrent_mutation(void)
 	clear_playlist();
 }
 
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
+	playlist_model_notify_register_tests(g_thread_self());
 	g_test_add_func("/playlist-model/save-m3u", test_save_m3u);
 	g_test_add_func("/playlist-model/save-pls", test_save_pls);
 	g_test_add_func("/playlist-model/load-m3u-round-trip",

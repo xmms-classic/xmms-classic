@@ -1208,7 +1208,11 @@
         "/ffaudio-playlist/good-rejected-good",
         "/ffaudio-playlist/all-invalid-terminates",
         "/ffaudio-playlist/stuck-output-advances-once",
-        "/ffaudio-playlist/aac-trailing"
+        "/ffaudio-playlist/aac-trailing",
+        "/ffaudio-playlist/repeated-track-identity",
+        "/ffaudio-playlist/seek-invalidates-stale-updates",
+        "/ffaudio-playlist/late-decoder-callback-rejected",
+        "/ffaudio-playlist/rapid-transition-drops-stale-metadata"
       ]
     },
     "test-ffaudio-variations": {
@@ -1946,7 +1950,14 @@
         "/playlist-model/sort-by-filename-and-reverse",
         "/playlist-model/sort-by-path",
         "/playlist-model/sort-by-title",
-        "/playlist-model/sort-selected"
+        "/playlist-model/sort-selected",
+        "/playlist-model/notify-metadata-coalesces-on-main",
+        "/playlist-model/notify-repeated-track-identity",
+        "/playlist-model/notify-late-decoder-callback-rejected",
+        "/playlist-model/notify-seek-invalidates-stale",
+        "/playlist-model/notify-position-rate-limited",
+        "/playlist-model/notify-listener-disconnect",
+        "/playlist-model/notify-action-transitions"
       ]
     },
     "test-playlist-wheel": {
