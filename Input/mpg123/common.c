@@ -239,9 +239,7 @@ static gboolean read_id3v2_tag(unsigned long head)
 			char *songname = mpg123_title;
 			mpg123_title =
 				mpg123_format_song_title(tag, mpg123_filename);
-			mpg123_ip.set_info(mpg123_title, mpg123_length,
-					   mpg123_bitrate * 1000,
-					   mpg123_frequency, mpg123_stereo);
+			playlist_set_info_identity(mpg123_identity, mpg123_title, mpg123_length, mpg123_bitrate * 1000, mpg123_frequency, mpg123_stereo);
 			if (songname)
 				g_free(songname);
 		}

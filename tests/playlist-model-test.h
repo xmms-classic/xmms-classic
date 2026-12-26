@@ -17,5 +17,6 @@ void reset_state(void);
 PlaylistEntry *add_entry(const char *filename, const char *title, int length);
 
 void playlist_model_notify_register_tests(GThread *main_thread);
+void playlist_model_identity_register_tests(void);
 
 #endif

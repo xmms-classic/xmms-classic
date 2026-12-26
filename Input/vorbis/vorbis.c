@@ -106,6 +106,7 @@ static OggVorbis_File vf;
 
 static pthread_t tid;
 int vorbis_playing;
+PlaybackIdentity vorbis_identity;
 static int output_opened;
 static int dopause;
 static int vorbis_eos;
@@ -333,7 +334,7 @@ static void *vorbis_play_loop(void *arg)
 	title = vorbis_generate_title(&vf, filename);
 	use_rg = vorbis_update_replaygain(&rg_scale);
 
-	vorbis_ip.set_info(title, time, ov_bitrate(&vf, -1), samplerate, channels);
+	playlist_set_info_identity(vorbis_identity, title, time, ov_bitrate(&vf, -1), samplerate, channels);
 	if (!vorbis_ip.output->open_audio(FMT_S16_NE, vi->rate, vi->channels))
 	{
 		output_error = TRUE;
@@ -379,9 +380,7 @@ static void *vorbis_play_loop(void *arg)
 			else
 				time = ov_time_total(&vf, -1) * 1000;
 
-			vorbis_ip.set_info(title, time,
-					   ov_bitrate(&vf, current_section),
-					   samplerate, channels);
+			playlist_set_info_identity(vorbis_identity, title, time, ov_bitrate(&vf, current_section), samplerate, channels);
 			pthread_mutex_unlock(&vf_mutex);
 			timercount = vorbis_ip.output->output_time();
 
@@ -398,8 +397,7 @@ static void *vorbis_play_loop(void *arg)
 			br = ov_bitrate_instant(&vf);
 			pthread_mutex_unlock(&vf_mutex);
 			if (br > 0)
-				vorbis_ip.set_info(title, time, br,
-						   samplerate, channels);
+				playlist_set_info_identity(vorbis_identity, title, time, br, samplerate, channels);
 			timercount = vorbis_ip.output->output_time();
 		}
 	}
@@ -427,6 +425,7 @@ static void vorbis_play(char *filename)
 	output_opened = FALSE;
 	output_error = FALSE;
 	dopause = FALSE;
+	vorbis_identity = playlist_notify_playback_identity();
 	pthread_create(&tid, NULL, vorbis_play_loop, g_strdup(filename));
 }
 
