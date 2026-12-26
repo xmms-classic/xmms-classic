@@ -19,7 +19,7 @@ for mode in classic direct egl; do
         XDG_DATA_HOME="$home" XDG_STATE_HOME="$home" ALSA_CONFIG_PATH="$home/alsa" \
         GSETTINGS_BACKEND=memory GTK_A11Y=none GDK_BACKEND=x11 GSK_RENDERER=cairo LIBGL_ALWAYS_SOFTWARE=1 \
         XMMS_TRACE=1 XMMS_TRACE_FILE="$out/$mode.jsonl" XMMS_TRACE_CORRELATION="$mode" \
-        xvfb-run -a -s '-screen 0 1024x768x24 -nolisten tcp' \
+        sh tests/meson/run-test.sh --xvfb --geometry 1024x768x24 -- \
         sh tools/vis-session.sh "$b" "$mode" > "$out/$mode.log" 2>&1 || { cat "$out/$mode.log"; exit 1; }
     rm -rf "$home"
 done
