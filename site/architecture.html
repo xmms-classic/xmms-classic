@@ -56,7 +56,7 @@
 		<details>
 			<summary>Where this design came from</summary>
 			<p>XMMS started in November 1997 as X11Amp, written by Peter and Mikael Alm as a Linux answer to Winamp, which had shipped only months earlier. It was renamed XMMS, for X MultiMedia System, around 1999. The last upstream release, 1.2.11, appeared on 16 November 2007.</p>
-			<p>The plugin interface is the one from that era. Five kinds of plugin, input, output, effect, general and visualization, load as shared libraries, and the interface hands them pointers to the player’s own internal structures. That kept old plugins working, but it is also why the original never left GTK1: the same pointers crash a GTK2 build. When distributions dropped the GTK1 libraries, they dropped XMMS with them.</p>
+			<p>The plugin interface is the one from that era. Five kinds of plugin, input, output, effect, general and visualization, load as shared libraries with <code>dlopen()</code>. The interface shares the player’s own C structures with them. The input plugin struct, for instance, carries a pointer to the live output plugin, filled in by the player. Plugins also open their own GTK+1 dialogs for their About and Configure boxes. Both facts pinned the original to GTK+1. A plugin built against GTK+1 cannot share a process with a GTK+2 player, and the shared structs left no clean boundary between the two. When distributions dropped the GTK1 libraries, they dropped XMMS with them.</p>
 			<p>The original developers were candid about the lineage. The XMMS README carried this line: <em>“XMMS is NOT a port of windows95’s WinAmp. We just borrowed the GUI! :)”</em></p>
 		</details>
 		<details>
