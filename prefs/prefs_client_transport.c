@@ -236,6 +236,75 @@ static gboolean read_all_io(PrefsClient *client, GCancellable *user, gint fd,
 	return TRUE;
 }
 
+static void request_cond_wake(GCancellable *cancellable, gpointer data)
+{
+	PrefsClient *client = data;
+
+	(void) cancellable;
+	g_mutex_lock(&client->request_lock);
+	g_cond_broadcast(&client->request_cond);
+	g_mutex_unlock(&client->request_lock);
+}
+
+gboolean prefs_client_acquire_request_slot(PrefsClient *client,
+					   GCancellable *user,
+					   gint64 deadline, GError **error)
+{
+	gulong client_watch = 0;
+	gulong user_watch = 0;
+	gboolean queued = FALSE;
+	gboolean acquired = FALSE;
+
+	if (client->cancel)
+		client_watch = g_cancellable_connect(
+			client->cancel, G_CALLBACK(request_cond_wake), client, NULL);
+	if (user && user != client->cancel)
+		user_watch = g_cancellable_connect(
+			user, G_CALLBACK(request_cond_wake), client, NULL);
+	g_mutex_lock(&client->request_lock);
+	for (;;)
+	{
+		if (set_cancel_error(client, user, error))
+			break;
+		if (g_get_monotonic_time() >= deadline)
+		{
+			prefs_client_set_error(error,
+				PREFS_CLIENT_ERROR_TIMEOUT,
+				"The player did not answer in time.");
+			break;
+		}
+		if (!client->request_busy)
+		{
+			client->request_busy = TRUE;
+			acquired = TRUE;
+			break;
+		}
+		if (!queued)
+		{
+			g_atomic_int_inc(&client->queued_requests);
+			queued = TRUE;
+		}
+		g_cond_wait_until(&client->request_cond,
+				  &client->request_lock, deadline);
+	}
+	if (queued)
+		g_atomic_int_add(&client->queued_requests, -1);
+	g_mutex_unlock(&client->request_lock);
+	if (client_watch)
+		g_cancellable_disconnect(client->cancel, client_watch);
+	if (user_watch)
+		g_cancellable_disconnect(user, user_watch);
+	return acquired;
+}
+
+void prefs_client_release_request_slot(PrefsClient *client)
+{
+	g_mutex_lock(&client->request_lock);
+	client->request_busy = FALSE;
+	g_cond_broadcast(&client->request_cond);
+	g_mutex_unlock(&client->request_lock);
+}
+
 PrefsClientRawResult *prefs_client_execute_request(PrefsClient *client, const PrefsClientRequestSpec *spec,
 				  GCancellable *user, gint64 deadline)
 {
@@ -246,23 +315,9 @@ PrefsClientRawResult *prefs_client_execute_request(PrefsClient *client, const Pr
 	gint fd = -1;
 
 	result->fd = -1;
-	if (set_cancel_error(client, user, &result->error))
+	if (!prefs_client_acquire_request_slot(client, user, deadline,
+					       &result->error))
 		return result;
-	if (g_get_monotonic_time() >= deadline)
-	{
-		prefs_client_set_error(&result->error, PREFS_CLIENT_ERROR_TIMEOUT,
-			  "The player did not answer in time.");
-		return result;
-	}
-	g_mutex_lock(&client->request_lock);
-	if (set_cancel_error(client, user, &result->error))
-		goto out;
-	if (g_get_monotonic_time() >= deadline)
-	{
-		prefs_client_set_error(&result->error, PREFS_CLIENT_ERROR_TIMEOUT,
-			  "The player did not answer in time.");
-		goto out;
-	}
 	if (spec->baseline_section && spec->baseline_key)
 	{
 		gchar *identity = prefs_client_config_identity(spec->baseline_section,
@@ -349,7 +404,7 @@ PrefsClientRawResult *prefs_client_execute_request(PrefsClient *client, const Pr
 out:
 	if (fd >= 0)
 		close(fd);
-	g_mutex_unlock(&client->request_lock);
+	prefs_client_release_request_slot(client);
 	return result;
 }
 

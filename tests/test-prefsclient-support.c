@@ -50,22 +50,43 @@ static void handle_request(FakeServer *server, gint fd)
 		close(fd);
 		return;
 	}
-	g_mutex_lock(&server->lock);
-	if (server->delay_us > 0 &&
-	    (server->delay_command < 0 ||
-	     server->delay_command == header.command))
 	{
-		gchar byte;
+		gboolean delayed = FALSE;
+		gboolean held = FALSE;
+		gint delay_us = 0;
 
-		g_usleep(server->delay_us);
-		if (recv(fd, &byte, 1, MSG_PEEK | MSG_DONTWAIT) == 0)
+		g_mutex_lock(&server->lock);
+		server->request_started++;
+		if (server->hold_once && server->hold_command == header.command)
 		{
-			g_mutex_unlock(&server->lock);
-			g_free(data);
-			close(fd);
-			return;
+			server->hold_once = FALSE;
+			held = TRUE;
+			while (!server->hold_released)
+				g_cond_wait(&server->cond, &server->lock);
+		}
+		if (server->delay_us > 0 &&
+		    (server->delay_command < 0 ||
+		     server->delay_command == header.command))
+		{
+			delayed = TRUE;
+			delay_us = server->delay_us;
+		}
+		g_mutex_unlock(&server->lock);
+		if (delayed)
+			g_usleep((gulong) delay_us);
+		if (delayed || held)
+		{
+			gchar byte;
+
+			if (recv(fd, &byte, 1, MSG_PEEK | MSG_DONTWAIT) == 0)
+			{
+				g_free(data);
+				close(fd);
+				return;
+			}
 		}
 	}
+	g_mutex_lock(&server->lock);
 	switch (header.command)
 	{
 	case CMD_CLIENT_REGISTER:
@@ -225,7 +246,9 @@ void server_start(FakeServer *server, gint session)
 	memset(server, 0, sizeof (*server));
 	server->hold_fd = -1;
 	server->delay_command = -1;
+	server->hold_command = -1;
 	g_mutex_init(&server->lock);
+	g_cond_init(&server->cond);
 	path = g_strdup_printf("%s/xmms_%s.%d", g_get_tmp_dir(),
 			       g_get_user_name(), session);
 	g_unlink(path);
@@ -266,4 +289,31 @@ void server_stop(FakeServer *server)
 gint new_session(void)
 {
 	return 20000 + (gint) (getpid() % 10000);
+}
+
+void server_hold_next(FakeServer *server, gint command)
+{
+	g_mutex_lock(&server->lock);
+	server->hold_command = command;
+	server->hold_once = TRUE;
+	server->hold_released = FALSE;
+	g_mutex_unlock(&server->lock);
+}
+
+void server_release_hold(FakeServer *server)
+{
+	g_mutex_lock(&server->lock);
+	server->hold_released = TRUE;
+	g_cond_broadcast(&server->cond);
+	g_mutex_unlock(&server->lock);
+}
+
+gint server_request_started(FakeServer *server)
+{
+	gint started;
+
+	g_mutex_lock(&server->lock);
+	started = server->request_started;
+	g_mutex_unlock(&server->lock);
+	return started;
 }

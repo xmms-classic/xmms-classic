@@ -233,6 +233,27 @@ void test_async_poll_late_reply_after_destroy(void)
 	complete_reload(TRUE);
 	g_assert_cmpint(reload_calls, ==, 1);
 	reset_async_fakes();
+
+	ops = make_async_ops(PREF_CONTAINER_LIST, FALSE);
+	reset_fakes();
+	reset_async_fakes();
+	page = prefplugin_page_new(&ops);
+	window = gtk_window_new();
+	gtk_window_set_child(GTK_WINDOW(window),
+			     prefplugin_page_widget(page));
+	list = find_widget(prefplugin_page_widget(page), GTK_TYPE_LIST_BOX);
+	gtk_list_box_select_row(GTK_LIST_BOX(list),
+				gtk_list_box_get_row_at_index(
+					GTK_LIST_BOX(list), 1));
+	prefplugin_page_configure_selected(page);
+	g_assert_cmpint(async_configure_starts, ==, 1);
+	cancel = ((PendingRequest *) pending_actions->data)->cancel;
+	gtk_window_destroy(GTK_WINDOW(window));
+	g_assert_true(g_cancellable_is_cancelled(cancel));
+	complete_action(FALSE);
+	g_assert_cmpint(error_calls, ==, 0);
+	g_assert_null(last_error);
+	reset_async_fakes();
 }
 
 void test_async_actions_and_failure(void)

@@ -54,6 +54,7 @@ static void task_ready(GObject *source, GAsyncResult *result, gpointer data)
 	}
 	if (request->callback)
 		request->callback(request->client, raw, request->user_data);
+	g_atomic_int_add(&request->client->pending_requests, -1);
 	prefs_client_raw_result_free(raw);
 }
 
@@ -108,6 +109,7 @@ void prefs_client_async_request(PrefsClient *client, guint16 command,
 			    (gint64) prefs_client_get_timeout_ms(client) * 1000;
 	request->callback = callback;
 	request->user_data = data;
+	g_atomic_int_inc(&client->pending_requests);
 	task = g_task_new(NULL, NULL, task_ready, request);
 	g_task_set_check_cancellable(task, FALSE);
 	g_task_set_task_data(task, request, free_request);

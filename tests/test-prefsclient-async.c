@@ -1,15 +1,8 @@
 #include <glib.h>
 #include <string.h>
 
+#include "../prefs/prefs_client_private.h"
 #include "test-prefsclient-support.h"
-
-static void set_delay(FakeServer *server, gint command, gint delay_us)
-{
-	g_mutex_lock(&server->lock);
-	server->delay_command = command;
-	server->delay_us = delay_us;
-	g_mutex_unlock(&server->lock);
-}
 
 static void pump_until(volatile gint *done, gint target, guint timeout_ms)
 {
@@ -28,6 +21,35 @@ static void pump_until(volatile gint *done, gint target, guint timeout_ms)
 
 		g_assert_cmpint(reached, >=, target);
 	}
+}
+
+static gboolean request_started_ready(gpointer data)
+{
+	FakeServer *server = data;
+
+	return server_request_started(server) >= 1;
+}
+
+static gboolean queued_ready(gpointer data)
+{
+	PrefsClient *client = data;
+
+	return g_atomic_int_get(&client->queued_requests) >= 1;
+}
+
+static gboolean pump_state_until(gboolean (*predicate)(gpointer),
+				 gpointer data, guint timeout_ms)
+{
+	gint64 deadline = g_get_monotonic_time() +
+			  (gint64) timeout_ms * G_TIME_SPAN_MILLISECOND;
+
+	while (!predicate(data) && g_get_monotonic_time() < deadline)
+	{
+		while (g_main_context_iteration(NULL, FALSE))
+			;
+		g_usleep(1000);
+	}
+	return predicate(data);
 }
 
 typedef struct
@@ -104,35 +126,21 @@ void test_async_main_context(void)
 	gint session = new_session();
 	PrefsClient *client;
 	AsyncResult result;
-	gint64 started;
-	gint ticks = 0;
 
 	server_start(&server, session);
 	client = prefs_client_new(session);
-	set_delay(&server, CMD_CONFIG_GET, 80000);
+	server_hold_next(&server, CMD_CONFIG_GET);
 	init_result(&result);
-	started = g_get_monotonic_time();
 	prefs_client_config_get_string_async(client, "xmms", "playlist_font",
 					     NULL, async_string_done, &result);
+	g_assert_true(pump_state_until(request_started_ready, &server, 1000));
 	{
 		gint done = g_atomic_int_get(&result.done);
 
 		g_assert_cmpint(done, ==, 0);
 	}
-	while (g_atomic_int_get(&result.done) == 0 &&
-	       g_get_monotonic_time() - started < 2 * G_TIME_SPAN_SECOND)
-	{
-		while (g_main_context_iteration(NULL, FALSE))
-			;
-		ticks++;
-		g_usleep(1000);
-	}
-	g_assert_cmpint(ticks, >, 1);
-	{
-		gint64 elapsed = g_get_monotonic_time() - started;
-
-		g_assert_cmpint(elapsed, >=, 70000);
-	}
+	server_release_hold(&server);
+	pump_until(&result.done, 1, 2000);
 	g_assert_null(result.error);
 	g_assert_cmpstr(result.value, ==, "font-x");
 	g_assert_true(result.on_owner);
@@ -148,33 +156,22 @@ void test_async_timeout(void)
 	gint session = new_session();
 	PrefsClient *client;
 	AsyncResult result;
-	gint64 started;
 
 	server_start(&server, session);
 	client = prefs_client_new(session);
 	prefs_client_set_timeout_ms(client, 60);
-	set_delay(&server, CMD_CONFIG_GET, 300000);
+	server_hold_next(&server, CMD_CONFIG_GET);
 	init_result(&result);
-	started = g_get_monotonic_time();
 	prefs_client_config_get_string_async(client, "xmms", "playlist_font",
 					     NULL, async_string_done, &result);
 	pump_until(&result.done, 1, 1000);
 	g_assert_nonnull(result.error);
 	g_assert_cmpint(result.error->code, ==, PREFS_CLIENT_ERROR_TIMEOUT);
-	{
-		gint64 elapsed = g_get_monotonic_time() - started;
-
-		g_assert_cmpint(elapsed, <, 250000);
-	}
+	g_assert_true(result.on_owner);
+	server_release_hold(&server);
 	clear_result(&result);
 	prefs_client_free(client);
 	server_stop(&server);
-}
-
-static gboolean add_cancel(gpointer data)
-{
-	g_cancellable_cancel(G_CANCELLABLE(data));
-	return G_SOURCE_REMOVE;
 }
 
 void test_async_cancel(void)
@@ -184,27 +181,119 @@ void test_async_cancel(void)
 	PrefsClient *client;
 	AsyncResult result;
 	GCancellable *cancel;
-	gint64 started;
+	gboolean started;
 
 	server_start(&server, session);
 	client = prefs_client_new(session);
-	set_delay(&server, CMD_CONFIG_GET, 300000);
+	server_hold_next(&server, CMD_CONFIG_GET);
 	cancel = g_cancellable_new();
 	init_result(&result);
-	started = g_get_monotonic_time();
 	prefs_client_config_get_string_async(client, "xmms", "playlist_font",
 					     cancel, async_string_done, &result);
-	g_timeout_add(20, add_cancel, cancel);
+	started = pump_state_until(request_started_ready, &server, 1000);
+	g_assert_true(started);
+	g_cancellable_cancel(cancel);
 	pump_until(&result.done, 1, 1000);
 	g_assert_nonnull(result.error);
 	g_assert_cmpint(result.error->code, ==, PREFS_CLIENT_ERROR_CANCELLED);
-	{
-		gint64 elapsed = g_get_monotonic_time() - started;
-
-		g_assert_cmpint(elapsed, <, 250000);
-	}
+	g_assert_true(result.on_owner);
+	server_release_hold(&server);
 	clear_result(&result);
 	g_object_unref(cancel);
+	prefs_client_free(client);
+	server_stop(&server);
+}
+
+void test_async_queued_cancel(void)
+{
+	FakeServer server;
+	gint session = new_session();
+	PrefsClient *client;
+	AsyncResult first;
+	AsyncResult second;
+	AsyncResult third;
+	GCancellable *cancel;
+
+	server_start(&server, session);
+	client = prefs_client_new(session);
+	server_hold_next(&server, CMD_CONFIG_GET);
+	init_result(&first);
+	prefs_client_config_get_string_async(client, "xmms", "playlist_font",
+					     NULL, async_string_done, &first);
+	g_assert_true(pump_state_until(request_started_ready, &server, 1000));
+	cancel = g_cancellable_new();
+	init_result(&second);
+	prefs_client_config_get_string_async(client, "xmms", "snap_distance",
+					     cancel, async_string_done,
+					     &second);
+	g_assert_true(pump_state_until(queued_ready, client, 1000));
+	g_cancellable_cancel(cancel);
+	pump_until(&second.done, 1, 1000);
+	g_assert_nonnull(second.error);
+	g_assert_cmpint(second.error->code, ==, PREFS_CLIENT_ERROR_CANCELLED);
+	g_assert_true(second.on_owner);
+	{
+		gint first_done = g_atomic_int_get(&first.done);
+
+		g_assert_cmpint(first_done, ==, 0);
+	}
+	server_release_hold(&server);
+	pump_until(&first.done, 1, 2000);
+	g_assert_null(first.error);
+	g_assert_cmpstr(first.value, ==, "font-x");
+	g_assert_cmpint(server.config_get_calls, ==, 1);
+	init_result(&third);
+	prefs_client_config_get_string_async(client, "xmms", "snap_distance",
+					     NULL, async_string_done, &third);
+	pump_until(&third.done, 1, 2000);
+	g_assert_null(third.error);
+	g_assert_cmpstr(third.value, ==, "17");
+	g_assert_cmpint(server.config_get_calls, ==, 2);
+	clear_result(&first);
+	clear_result(&second);
+	clear_result(&third);
+	g_object_unref(cancel);
+	prefs_client_free(client);
+	server_stop(&server);
+}
+
+void test_async_queued_deadline(void)
+{
+	FakeServer server;
+	gint session = new_session();
+	PrefsClient *client;
+	AsyncResult first;
+	AsyncResult second;
+
+	server_start(&server, session);
+	client = prefs_client_new(session);
+	prefs_client_set_timeout_ms(client, 60000);
+	server_hold_next(&server, CMD_CONFIG_GET);
+	init_result(&first);
+	prefs_client_config_get_string_async(client, "xmms", "playlist_font",
+					     NULL, async_string_done, &first);
+	g_assert_true(pump_state_until(request_started_ready, &server, 1000));
+	prefs_client_set_timeout_ms(client, 60);
+	init_result(&second);
+	prefs_client_config_get_string_async(client, "xmms", "snap_distance",
+					     NULL, async_string_done, &second);
+	g_assert_true(pump_state_until(queued_ready, client, 1000));
+	pump_until(&second.done, 1, 2000);
+	g_assert_nonnull(second.error);
+	g_assert_cmpint(second.error->code, ==, PREFS_CLIENT_ERROR_TIMEOUT);
+	g_assert_true(second.on_owner);
+	{
+		gint first_done = g_atomic_int_get(&first.done);
+
+		g_assert_cmpint(first_done, ==, 0);
+	}
+	server_release_hold(&server);
+	pump_until(&first.done, 1, 2000);
+	g_assert_null(first.error);
+	g_assert_cmpstr(first.value, ==, "font-x");
+	g_assert_cmpint(server.config_get_calls, ==, 1);
+	clear_result(&first);
+	clear_result(&second);
 	prefs_client_free(client);
 	server_stop(&server);
 }
