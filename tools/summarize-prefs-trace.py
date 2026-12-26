@@ -179,6 +179,10 @@ def wall_spans(boundaries):
         ("ok.x11-closed", "ok.key", "ok.window-gone"),
         ("warm.x11-mapped", "warm.trigger", "warm.window-mapped"),
         ("escape.x11-closed", "escape.key", "escape.window-gone"),
+        ("cold.x11-activate-to-mapped", "cold.activate",
+         "cold.window-mapped"),
+        ("warm.x11-activate-to-mapped", "warm.activate",
+         "warm.window-mapped"),
     ]
     for name, start, end in pairs:
         if start in by_boundary and end in by_boundary:

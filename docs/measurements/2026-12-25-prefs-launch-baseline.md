@@ -150,16 +150,17 @@ this revision; every stage stayed under 1 s.
 
 ## Not measured, and why
 
-- Menu-driven input (mouse click on the skinned menu button): skipped.
-  The skinned widgets are custom drawing, invisible to gtk-mcp, the
-  Options menu has no installed keyboard accelerator to drive the
-  action with real key input, and no verified XTest coordinate mapping
-  exists for the skinned menurow's press-hold-release popup. The
-  instrumentation covers the menu path (mainwin_menu_cb dispatches with
-  origin=menu and the same correlation chain), and the remote seam used
-  here enters the same prefs_client_show funnel. Adding a
-  press-hold-release driver on the model of tests/test-popup-interaction
-  is a small follow-up.
+- Menu-driven input (mouse click on the skinned menu button): skipped
+  in this batch. The skinned widgets are custom drawing, invisible to
+  gtk-mcp, the Options menu has no installed keyboard accelerator to
+  drive the action with real key input, and no verified XTest
+  coordinate mapping exists for the skinned menurow's press-hold-
+  release popup. The instrumentation covers the menu path
+  (mainwin_menu_cb dispatches with origin=menu and the same correlation
+  chain), and the remote seam used here enters the same
+  prefs_client_show funnel. Completed 2026-12-26:
+  2026-12-26-prefs-menu-driven.md drives the full scenario set through
+  the real menu path.
 - Native Wayland: skipped. The player core restricts itself to the X11
   backend (xmms/main.c calls gdk_set_allowed_backends("x11")), and no
   nested compositor (weston/cage) is installed; launching the unmodified
