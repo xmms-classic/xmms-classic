@@ -1,8 +1,8 @@
 #include "trace.h"
 
 #include <glib/gstdio.h>
-#include <errno.h>
-#include <stdio.h>
+#include <fcntl.h>
+#include <sys/stat.h>
 #include <string.h>
 #include <unistd.h>
 
@@ -11,7 +11,7 @@
 static gint trace_state = -1; /* -1 unknown, 0 disabled, 1 enabled */
 static gchar *trace_correlation;
 static gchar *trace_path;
-static FILE *trace_file;
+static int trace_fd = -1;
 static GMutex trace_lock;
 
 static gboolean truthy(const gchar *value)
@@ -23,11 +23,40 @@ static gboolean truthy(const gchar *value)
 	       g_ascii_strcasecmp(value, "no") != 0;
 }
 
+static int open_trace(const gchar *path)
+{
+	struct stat st;
+	int fd;
+
+	if (path && *path)
+	{
+		trace_path = g_strdup(path);
+		fd = g_open(path, O_WRONLY | O_CREAT | O_APPEND | O_CLOEXEC |
+			    O_NOFOLLOW | O_NONBLOCK, 0600);
+	}
+	else
+	{
+		trace_path = g_build_filename(g_get_tmp_dir(), "xmms-trace-XXXXXX", NULL);
+		fd = g_mkstemp_full(trace_path, O_RDWR | O_APPEND | O_CLOEXEC, 0600);
+	}
+	if (fd < 0)
+		return -1;
+	/* Refuse pre-existing links and force owner-only access so a
+	 * hostile temporary directory cannot read or redirect traces. */
+	if (fstat(fd, &st) != 0 || !S_ISREG(st.st_mode) ||
+	    st.st_uid != geteuid() || st.st_nlink != 1 ||
+	    fchmod(fd, 0600) != 0)
+	{
+		close(fd);
+		return -1;
+	}
+	return fd;
+}
+
 static void trace_init(void)
 {
 	const gchar *value = g_getenv("XMMS_TRACE");
 	const gchar *inherited;
-	const gchar *path;
 
 	if (!truthy(value))
 	{
@@ -38,11 +67,7 @@ static void trace_init(void)
 	inherited = g_getenv("XMMS_TRACE_CORRELATION");
 	trace_correlation = inherited && *inherited ?
 		g_strdup(inherited) : xmms_trace_new_correlation();
-	path = g_getenv("XMMS_TRACE_FILE");
-	trace_path = path && *path ?
-		g_strdup(path) :
-		g_strdup_printf("%s%cxmms-trace-%d.jsonl",
-				g_get_tmp_dir(), G_DIR_SEPARATOR, getpid());
+	trace_fd = open_trace(g_getenv("XMMS_TRACE_FILE"));
 	g_atomic_int_set(&trace_state, 1);
 }
 
@@ -114,16 +139,20 @@ static void append_escaped(GString *out, const gchar *text)
 	}
 }
 
-static void trace_open_locked(void)
+/* Tracing must never break the player, so swallow write errors. */
+static void write_all_locked(const gchar *buffer, gsize length)
 {
-	if (trace_file)
-		return;
-	trace_file = g_fopen(trace_path, "a");
-	if (!trace_file)
+	gssize written;
+
+	while (length && trace_fd >= 0)
 	{
-		/* Tracing must never break the player. */
-		g_debug("xmms trace: cannot open %s: %s",
-			trace_path, g_strerror(errno));
+		written = write(trace_fd, buffer, length);
+		if (written < 0 && errno == EINTR)
+			continue;
+		if (written <= 0)
+			return;
+		buffer += written;
+		length -= written;
 	}
 }
 
@@ -155,12 +184,7 @@ void xmms_trace_stage(const gchar *stage, const gchar *detail)
 	}
 	g_string_append(line, "}\n");
 
-	trace_open_locked();
-	if (trace_file)
-	{
-		fwrite(line->str, sizeof (gchar), line->len, trace_file);
-		fflush(trace_file);
-	}
+	write_all_locked(line->str, line->len);
 	g_mutex_unlock(&trace_lock);
 	g_string_free(line, TRUE);
 }

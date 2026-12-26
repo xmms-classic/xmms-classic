@@ -35,23 +35,19 @@ xtst_for_tools = dependency('xtst', required: false)
 if not xtst_for_tools.found()
   xtst_for_tools = cc.find_library('Xtst', required: false)
 endif
-xmms_xtest_click = executable(
-  'xmms-xtest-click',
-  files('xtest-click.c'),
-  include_directories: [include_directories('..')],
-  dependencies: [glib_dep, x11_dep, xext_dep, xtst_for_tools],
-  install: false,
+if xtst_for_tools.found() and cc.has_header(
+  'X11/extensions/XTest.h',
+  dependencies: xtst_for_tools,
 )
-
-# Measurement helper: one XTest key sequence per invocation. Not
-# installed and not a test.
-xmms_xtest_key = executable(
-  'xmms-xtest-key',
-  files('xtest-key.c'),
-  include_directories: [include_directories('..')],
-  dependencies: [glib_dep, x11_dep, xtst_for_tools],
-  install: false,
-)
+  foreach action : ['click', 'key']
+    executable(
+      'xmms-xtest-' + action,
+      'xtest-' + action + '.c',
+      dependencies: [glib_dep, x11_dep, xext_dep, xtst_for_tools],
+      install: false,
+    )
+  endforeach
+endif
 
 shared_module('vis_sink', 'vis-sink.c', dependencies: [glib_dep], install: false)
 executable(

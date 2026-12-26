@@ -162,37 +162,44 @@ static void new_correlation_unique(void)
 
 static void file_defaults_to_tmp(void)
 {
-	gchar *default_path;
-	gboolean exists;
+	GStatBuf st;
+	const gchar *path;
+	const gchar *tmp;
+	gboolean in_tmp;
+	gint rc;
 
 	g_setenv("XMMS_TRACE", "1", TRUE);
 	g_assert_true(xmms_trace_enabled());
 	xmms_trace_stage("test.default-file", NULL);
-	default_path = g_strdup_printf("%s%cxmms-trace-%d.jsonl",
-				       g_get_tmp_dir(), G_DIR_SEPARATOR,
-				       getpid());
-	exists = g_file_test(default_path, G_FILE_TEST_EXISTS);
-	g_assert_true(exists);
-	g_free(default_path);
+	path = xmms_trace_file();
+	tmp = g_get_tmp_dir();
+	in_tmp = g_str_has_prefix(path, tmp);
+	g_assert_true(in_tmp);
+	rc = g_stat(path, &st);
+	g_assert_cmpint(rc, ==, 0);
+	g_assert_cmpint(st.st_mode & 0777, ==, 0600);
+	g_assert_cmpint(st.st_size, >, 0);
+	g_assert_cmpint(g_remove(path), ==, 0);
 }
 
 static void unwritable_file_is_silent(void)
 {
 	gchar *dir_path;
 	gchar *path;
+	gint rc;
 	gboolean exists;
 
 	g_setenv("XMMS_TRACE", "1", TRUE);
 	dir_path = g_strdup_printf("%s%cnot-a-dir", private_dir,
 				   G_DIR_SEPARATOR);
+	path = g_build_filename(private_dir, "target", NULL);
+	rc = symlink(path, dir_path);
+	g_assert_cmpint(rc, ==, 0);
 	g_setenv("XMMS_TRACE_FILE", dir_path, TRUE);
-	/* The player must keep working when the trace file cannot be
-	 * opened: the stage call returns without touching the file. */
 	xmms_trace_stage("test.unwritable", NULL);
-	path = g_strdup_printf("%s%cxmms-trace-%d.jsonl", g_get_tmp_dir(),
-			       G_DIR_SEPARATOR, getpid());
 	exists = g_file_test(path, G_FILE_TEST_EXISTS);
 	g_assert_false(exists);
+	g_assert_cmpint(g_remove(dir_path), ==, 0);
 	g_free(dir_path);
 	g_free(path);
 }

@@ -1606,7 +1606,7 @@ test(
   env: test_env,
   workdir: tests_build_dir,
   suite: ['integration', 'ui'],
-  depends: [exe, xmms_classic],
+  depends: [exe, xmms_classic, xmms_prefs],
   timeout: test_timeout,
   is_parallel: false,
 )
