@@ -20,20 +20,67 @@
 #ifndef PLAYLIST_NOTIFY_H
 #define PLAYLIST_NOTIFY_H
 
+#include <glib.h>
 #include <pthread.h>
 
+typedef struct
+{
+	guint64 playback_id;
+	gint playlist_pos;
+	const gchar *filename;
+	const gchar *title;
+	gint length;
+	gint rate;
+	gint freq;
+	gint nch;
+}
+PlaylistNotifyMetadata;
+
+typedef struct
+{
+	guint64 playback_id;
+	gint time_ms;
+}
+PlaylistNotifyPosition;
+
+typedef struct
+{
+	guint64 playback_id;
+	guint64 state_token;
+}
+PlaylistNotifyToken;
+
 typedef void (*PlaylistNotifyListCallback)(gpointer user_data);
+typedef void (*PlaylistNotifyMetadataCallback)(
+	const PlaylistNotifyMetadata *metadata, gpointer user_data);
+typedef void (*PlaylistNotifyPositionCallback)(
+	const PlaylistNotifyPosition *position, gpointer user_data);
 
 void playlist_notify_init(pthread_t main_thread);
 guint playlist_notify_add_list_listener(PlaylistNotifyListCallback callback,
 					gpointer user_data);
 void playlist_notify_remove_list_listener(guint id);
+guint playlist_notify_add_metadata_listener(
+	PlaylistNotifyMetadataCallback callback, gpointer user_data);
+void playlist_notify_remove_metadata_listener(guint id);
+guint playlist_notify_add_position_listener(
+	PlaylistNotifyPositionCallback callback, gpointer user_data);
+void playlist_notify_remove_position_listener(guint id);
 void playlist_notify_list(void);
 void playlist_notify_position(void);
 void playlist_notify_check_position(int pos);
 void playlist_notify_clear(void);
 void playlist_notify_info_text(void);
+void playlist_notify_info_text_set(const gchar *text);
+void playlist_notify_info_text_discard(void);
 void playlist_notify_song_info(int rate, int freq, int nch);
+void playlist_notify_song_info_for(PlaylistNotifyToken token, int rate,
+				   int freq, int nch);
+PlaylistNotifyToken playlist_notify_token(void);
+gboolean playlist_notify_token_current(PlaylistNotifyToken token);
+guint64 playlist_notify_playback_id(void);
+void playlist_notify_playback_position(gint time_ms);
+void playlist_notify_playback_seek(void);
 void playlist_notify_playback_start(void);
 void playlist_notify_playback_started(const char *filename);
 void playlist_notify_set_viewport(int first, int count);
