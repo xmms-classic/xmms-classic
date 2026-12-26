@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>Making XMMS more responsive | XMMS Classic</title>
+	<meta name="description" content="Why clicks and drags can wait in XMMS Classic, and how we plan to keep windows responsive while music plays.">
+	<meta name="color-scheme" content="dark">
+	<meta name="theme-color" content="#141414">
+	<link rel="canonical" href="https://xmms-classic.github.io/architecture.html">
+	<link rel="icon" type="image/png" sizes="32x32" href="assets/images/icon-32.png">
+	<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="wrap">
+	<a class="brand" href="index.html">
+		<svg width="40" height="36" viewBox="0 0 40 36" aria-hidden="true">
+			<path stroke="currentColor" stroke-width="5" d="M3 12v12m8.5-20v28M20 0v36m8.5-28v20M37 12v12"/>
+		</svg>
+		XMMS Classic
+	</a>
+	<nav aria-label="Main">
+		<a href="index.html">Home</a>
+		<a href="architecture.html" aria-current="page">Architecture</a>
+	</nav>
+</header>
+
+<main class="wrap architecture" id="main">
+	<p class="label">Architecture plans</p>
+	<h1>Making XMMS <span>more responsive</span></h1>
+	<p class="intro">You should be able to search a large playlist, drag a window or open a menu while music plays without interruption.</p>
+	<p>We've heard reports of pauses when opening Preferences or clicking OK. Other windows can also stop responding briefly. We haven't measured these delays yet. Here's where we see risks in the <a href="https://github.com/xmms-classic/xmms-classic/tree/46a2552">XMMS Classic code</a> and what we plan to change.</p>
+
+	<h2>Dragging a window while artwork loads</h2>
+	<p>CoverViewerXP finds and decodes album covers on the same GTK thread that handles mouse movements and redraws windows. If you drag during that work, your input can wait.</p>
+	<figure class="cover-flow">
+		<figcaption>What happens when the track changes?</figcaption>
+		<div>
+			<strong>Today</strong>
+			<span>GTK finds and decodes cover</span>
+			<b aria-hidden="true">→</b>
+			<span>Then handles the drag</span>
+		</div>
+		<div>
+			<strong>Planned</strong>
+			<span>Cover loads in background</span>
+			<b>while</b>
+			<span>GTK handles the drag</span>
+		</div>
+	</figure>
+	<p>If you skip again, XMMS would cancel work on the previous cover and ignore any late results.</p>
+
+	<h2>Opening and saving Preferences</h2>
+	<p>Preferences asks the player for settings one at a time and waits for each reply. Even clicking OK without editing anything can send settings back.</p>
+	<p>We plan to load one snapshot of the settings in the background. Preferences would send just the settings you changed in one batch. With no edits, OK would close the window without writing anything.</p>
+
+	<h2>Keeping Santa DJ moving</h2>
+	<p>Santa DJ runs in a separate process, but requests a redraw when a new visualization frame arrives. Late frames can interrupt the animation. An independent frame clock would let Santa DJ keep moving between audio updates.</p>
+
+	<h2>How we'll check</h2>
+	<p>Across all windows, we plan to split long tasks into short steps so GTK can handle clicks, keystrokes and redraws between them. Audio playback should never have to wait for a window.</p>
+	<p>We'll measure the time from input to visible response before and after each change, both in isolation and with several windows busy. We'll also check for gaps in playback.</p>
+</main>
+<footer class="wrap">
+	<a href="index.html">Back to the XMMS Classic homepage</a>
+</footer>
+</body>
+</html>
