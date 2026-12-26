@@ -295,41 +295,101 @@ footer {
 }
 
 .architecture {
-	max-width: 46rem;
+	max-width: 49rem;
 	padding-block: var(--space);
+	overflow-wrap: anywhere;
 }
 .architecture h1 {
-	font-size: clamp(2.3rem, 7vw, 5rem);
+	margin-top: 0;
+	font-size: clamp(2rem, 7vw, 3.5rem);
 	line-height: 1;
-	text-wrap: balance;
+	-webkit-text-stroke: 0;
 }
 .architecture .intro { max-width: none; }
-.architecture h2 {
-	margin: 2.5rem 0 1rem;
-	font-size: clamp(1.5rem, 4vw, 2rem);
-}
-.architecture p + p { margin-top: 1rem; }
-.cover-flow {
-	margin: 1.5rem 0;
-	padding: 1rem;
-	border: 1px solid var(--line);
-	background: #1e1e1e;
-}
-.cover-flow div {
-	display: grid;
-	grid-template-columns: 5rem 1fr 3rem 1fr;
-	align-items: center;
-	gap: .5rem;
-	margin-top: 1rem;
+.architecture a { color: #8acaff; }
+.architecture ol {
+	columns: 2;
+	padding-left: 1.5rem;
+	line-height: 1.9;
 	font-size: 1rem;
 }
-.cover-flow span {
-	padding: .5rem;
-	text-align: center;
-	background: #303030;
+.architecture li { break-inside: avoid; }
+.architecture section {
+	margin-top: 2.5rem;
+	padding-top: 2rem;
+	border-top: 1px solid var(--line);
 }
-.cover-flow b { color: #66baff; text-align: center; }
+.architecture h2 {
+	margin-bottom: 1rem;
+	letter-spacing: -.025em;
+	font-size: clamp(1.5rem, 4vw, 2rem);
+}
+.architecture h3 { margin: 1.5rem 0 .6rem; font-size: 1.15rem; }
+.architecture p + p { margin-top: 1rem; }
+.architecture dt { margin-top: 1rem; font-weight: bold; }
+.architecture dd { margin: .25rem 0 0; color: var(--muted); }
+.architecture table {
+	width: 100%;
+	margin-block: 1.5rem;
+	border-collapse: collapse;
+	font-size: clamp(.8rem, 2vw, 1rem);
+	font-variant-numeric: tabular-nums;
+}
+.architecture :is(th, td) {
+	padding: .6rem .3rem;
+	border-bottom: 1px solid var(--line);
+	text-align: right;
+	white-space: nowrap;
+}
+.architecture th:first-child { text-align: left; white-space: normal; }
+.architecture tbody th { font-weight: normal; }
+.architecture figure {
+	margin: 1.5rem 0;
+	padding: 1rem;
+	border: 1px solid #374b5b;
+	background: #101920;
+	font-size: .95rem;
+}
+.architecture :is(figcaption, caption) {
+	color: #a4d5ff;
+	text-align: left;
+	margin: 0 0 1rem;
+	font-size: 1rem;
+	font-weight: bold;
+}
+.architecture figure h3 { font-size: .95rem; }
+.architecture :is(.clients, .flow) {
+	display: flex;
+	text-align: center;
+	gap: .5rem;
+}
+.architecture figure span {
+	flex: 1;
+	display: grid;
+	align-content: center;
+	background: #20303c;
+	padding: .5rem;
+}
+.architecture .bus { text-align: center; padding: .75rem 0; color: #8acaff; }
+.architecture .core { border: 1px solid #53718a; padding: .6rem; }
+.architecture .core strong { display: block; margin-bottom: .4rem; }
+.architecture .flow { gap: 1.6rem; margin-top: 1rem; }
+.architecture .flow span { position: relative; }
+.architecture .flow span + span::before {
+	content: "→";
+	position: absolute;
+	right: 100%;
+	width: 1.6rem;
+	top: calc(50% - .8rem);
+	line-height: 1.6rem;
+	color: #8acaff;
+}
 @media (max-width: 42rem) {
-	.cover-flow div { grid-template-columns: 1fr; }
-	.cover-flow b[aria-hidden] { transform: rotate(90deg); justify-self: center; }
+	.architecture ol { columns: 1; }
+	.architecture :is(.clients, .flow) { flex-direction: column; }
+	.architecture .flow span + span::before {
+		content: "↓";
+		top: -1.6rem;
+		right: calc(50% - .8rem);
+	}
 }
