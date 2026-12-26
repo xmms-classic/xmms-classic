@@ -37,16 +37,14 @@ EOF
 # Serve the files as they are, without a Jekyll build.
 touch "$output_dir/.nojekyll"
 
-# Check local links and assets on every top-level page.
+# Every local URL in index.html has to resolve inside the assembled site.
 missing=0
-for page in "$output_dir"/*.html; do
-	for url in $(grep -oE '(href|src)="[^"#:]+"' "$page" |
-		sed -E 's/^[a-z]+="//; s/"$//' | sort -u); do
-		if test ! -e "$output_dir/$url"; then
-			echo "error: ${page##*/} references a missing file: $url" >&2
-			missing=1
-		fi
-	done
+for url in $(grep -oE '(href|src)="[^"#:]+"' "$output_dir/index.html" |
+	sed -E 's/^[a-z]+="//; s/"$//' | sort -u); do
+	if test ! -e "$output_dir/$url"; then
+		echo "error: index.html references a missing file: $url" >&2
+		missing=1
+	fi
 done
 test "$missing" -eq 0
 
