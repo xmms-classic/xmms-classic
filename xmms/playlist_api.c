@@ -61,12 +61,14 @@ static gint playlist_map_lookup(GHashTable *map, gpointer data)
 	return GPOINTER_TO_INT(g_hash_table_lookup(map, data)) - 1;
 }
 
-static PlaylistRow *playlist_row_new(gint position, PlaylistEntry *entry,
-				     gboolean current, gint queue_position)
+static PlaylistRow *playlist_row_new(gint position, guint64 id,
+				     PlaylistEntry *entry, gboolean current,
+				     gint queue_position)
 {
 	PlaylistRow *row = g_new0(PlaylistRow, 1);
 
 	row->position = position;
+	row->id = id;
 	row->filename = g_strdup(entry->filename);
 	row->title = entry->title ?
 		g_strdup(entry->title) : g_path_get_basename(entry->filename);
@@ -77,7 +79,7 @@ static PlaylistRow *playlist_row_new(gint position, PlaylistEntry *entry,
 	return row;
 }
 
-GPtrArray *playlist_snapshot_rows(void)
+static GPtrArray *playlist_snapshot_rows_full(GCancellable *cancellable)
 {
 	GPtrArray *rows;
 	GHashTable *queue_index;
@@ -85,6 +87,8 @@ GPtrArray *playlist_snapshot_rows(void)
 	GList *node;
 	gint position = 0;
 
+	if (cancellable && g_cancellable_is_cancelled(cancellable))
+		return NULL;
 	rows = g_ptr_array_new_with_free_func((GDestroyNotify) playlist_row_free);
 
 	PL_LOCK();
@@ -95,8 +99,18 @@ GPtrArray *playlist_snapshot_rows(void)
 		PlaylistEntry *entry = node->data;
 		gboolean is_current = current ? entry == current : position == 0;
 
+		if (cancellable && (position & 1023) == 0 &&
+		    g_cancellable_is_cancelled(cancellable))
+		{
+			g_hash_table_destroy(queue_index);
+			PL_UNLOCK();
+			playlist_rows_free(rows);
+			return NULL;
+		}
 		g_ptr_array_add(rows,
-				playlist_row_new(position, entry, is_current,
+				playlist_row_new(position,
+						 playlist_entry_id_locked(entry),
+						 entry, is_current,
 						 playlist_map_lookup(queue_index,
 								     entry)));
 	}
@@ -104,6 +118,16 @@ GPtrArray *playlist_snapshot_rows(void)
 	PL_UNLOCK();
 
 	return rows;
+}
+
+GPtrArray *playlist_snapshot_rows(void)
+{
+	return playlist_snapshot_rows_full(NULL);
+}
+
+GPtrArray *playlist_snapshot_rows_cancellable(GCancellable *cancellable)
+{
+	return playlist_snapshot_rows_full(cancellable);
 }
 
 GPtrArray *playlist_snapshot_queue(void)
@@ -127,6 +151,7 @@ GPtrArray *playlist_snapshot_queue(void)
 		g_ptr_array_add(rows,
 				playlist_row_new(playlist_map_lookup(playlist_index,
 								     entry),
+						 playlist_entry_id_locked(entry),
 						 entry, entry == current,
 						 queue_position));
 	}
@@ -140,6 +165,38 @@ void playlist_rows_free(GPtrArray *rows)
 {
 	if (rows)
 		g_ptr_array_free(rows, TRUE);
+}
+
+gint playlist_get_position_for_id(guint64 id)
+{
+	GList *node;
+	gint position = 0;
+
+	if (!id)
+		return -1;
+	PL_LOCK();
+	for (node = playlist; node; node = g_list_next(node), position++)
+	{
+		if (playlist_entry_id_locked(node->data) == id)
+			break;
+	}
+	PL_UNLOCK();
+	return node ? position : -1;
+}
+
+guint64 playlist_get_id_at_position(gint pos)
+{
+	guint64 id = 0;
+	GList *node;
+
+	if (pos < 0)
+		return 0;
+	PL_LOCK();
+	node = g_list_nth(playlist, pos);
+	if (node)
+		id = playlist_entry_id_locked(node->data);
+	PL_UNLOCK();
+	return id;
 }
 
 int __get_playlist_position(void)

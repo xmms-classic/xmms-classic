@@ -19,6 +19,7 @@
  */
 
 #include "main_internal.h"
+#include "jtf_view.h"
 
 static GtkWidget *mainwin_qm = NULL;
 
@@ -29,24 +30,23 @@ static void mainwin_queue_manager_destroyed(GtkWidget * window,
 	mainwin_playlist_dialog_destroyed(window, userdata);
 }
 
-static void mainwin_queue_manager_select_row_cb(GtkListBox * list,
-						GtkListBoxRow * row,
+static void mainwin_queue_manager_select_row_cb(JtfSearchView * view,
 						gpointer userdata)
 {
 	MainwinPlaylistDialog *dialog = userdata;
 
-	mainwin_jtf_set_qbtn_label(dialog->search_list, dialog->queue_button);
+	(void) view;
+	mainwin_jtf_set_qbtn_label(dialog);
 }
 
 static void mainwin_queue_manager_activate_search(MainwinPlaylistDialog * dialog)
 {
 	gint pos;
 
-	pos = mainwin_list_row_pos(gtk_list_box_get_selected_row(
-					   dialog->search_list));
+	pos = jtf_search_view_selected_position(dialog->search_view);
 	if (pos >= 0)
 		mainwin_jump_to_file_queue_toggle(pos, dialog);
-	mainwin_jtf_set_qbtn_label(dialog->search_list, dialog->queue_button);
+	mainwin_jtf_set_qbtn_label(dialog);
 }
 
 static void mainwin_queue_manager_remove_selected(MainwinPlaylistDialog * dialog)
@@ -61,10 +61,10 @@ static void mainwin_queue_manager_remove_selected(MainwinPlaylistDialog * dialog
 			dialog);
 }
 
-static void mainwin_queue_manager_activated_cb(GtkListBox * list,
-					       GtkListBoxRow * row,
+static void mainwin_queue_manager_activated_cb(JtfSearchView * view,
 					       gpointer userdata)
 {
+	(void) view;
 	mainwin_queue_manager_activate_search(userdata);
 }
 
@@ -138,6 +138,7 @@ static void mainwin_queue_manager_refresh_cb(GtkWidget * widget,
 void mainwin_queue_manager(void)
 {
 	GtkWidget *bigbox, *lbox, *vbox, *qscrollwin, *scrollwin, *qlist, *clist, *qsep, *sep, *bbox, *qbox, *queue, *cancel, *edit, *queue_label, *search_label, *hbox, *move_up, *move_down, *remove;
+	JtfSearchView *search_view;
 	MainwinPlaylistDialog *dialog;
 
 	mainwin_qm = gtk_window_new();
@@ -193,10 +194,6 @@ void mainwin_queue_manager(void)
 	remove = gtk_button_new_with_label(_("Remove"));
 	gtk_box_append(GTK_BOX(qbox), remove);
 
-	clist = gtk_list_box_new();
-	gtk_list_box_set_selection_mode(GTK_LIST_BOX(clist),
-					GTK_SELECTION_SINGLE);
-	gtk_widget_set_focusable(clist, TRUE);
 	hbox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 3);
 	gtk_box_append(GTK_BOX(vbox), hbox);
 	gtk_widget_set_margin_top(hbox, 3);
@@ -212,24 +209,29 @@ void mainwin_queue_manager(void)
 	gtk_widget_set_margin_start(edit, 3);
 	gtk_widget_set_margin_end(edit, 3);
 
+	search_view = jtf_search_view_new(edit);
+	clist = jtf_search_view_widget(search_view);
+
 	dialog = mainwin_playlist_dialog_new(GTK_WINDOW(mainwin_qm), edit,
-				    GTK_LIST_BOX(clist));
+					     search_view);
 	dialog->queue_list = GTK_LIST_BOX(qlist);
 	dialog->queue_button = queue;
 	dialog->search_activate = mainwin_queue_manager_activate_search;
 	dialog->queue_remove = mainwin_queue_manager_remove_selected;
+	jtf_search_view_set_callbacks(search_view,
+				      mainwin_queue_manager_select_row_cb,
+				      mainwin_queue_manager_activated_cb,
+				      dialog);
 	g_signal_connect(mainwin_qm, "destroy",
 			 G_CALLBACK(mainwin_queue_manager_destroyed), dialog);
 	g_signal_connect(edit, "changed",
 			 G_CALLBACK(mainwin_jump_to_file_edit_cb), dialog);
+	g_signal_connect(edit, "activate",
+			 G_CALLBACK(mainwin_playlist_dialog_entry_activate), dialog);
 	g_signal_connect(edit, "changed",
 			 G_CALLBACK(mainwin_queue_manager_refresh_cb), dialog);
 	widget_connect_key(edit, mainwin_playlist_dialog_keypress, dialog);
 
-	g_signal_connect(clist, "row-selected",
-			 G_CALLBACK(mainwin_queue_manager_select_row_cb), dialog);
-	g_signal_connect(clist, "row-activated",
-			 G_CALLBACK(mainwin_queue_manager_activated_cb), dialog);
 	widget_connect_key(clist, mainwin_playlist_dialog_keypress, dialog);
 
 	scrollwin = gtk_scrolled_window_new();
@@ -266,13 +268,9 @@ void mainwin_queue_manager(void)
 			 G_CALLBACK(mainwin_queue_manager_remove_cb), dialog);
 	widget_connect_key(qlist, mainwin_playlist_dialog_keypress, dialog);
 
+	jtf_search_view_select_current(search_view);
 	mainwin_jump_to_file_edit_cb(edit, dialog);
 	mainwin_queue_manager_queue_refresh(dialog);
-
-	gtk_list_box_select_row(GTK_LIST_BOX(clist),
-				gtk_list_box_get_row_at_index(
-					GTK_LIST_BOX(clist),
-					get_playlist_position()));
 
 	gtk_window_set_modal(GTK_WINDOW(mainwin_qm), TRUE);
 	gtk_widget_show(mainwin_qm);

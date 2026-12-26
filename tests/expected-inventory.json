@@ -1574,12 +1574,27 @@
       ],
       "policy": "required",
       "required_cases": [
+        "/jtf/prepare-cancel-on-free",
+        "/jtf/prepare-latest-query",
+        "/jtf/prepare-sort-100k",
+        "/jtf/result-model-lazy",
         "/jtf/search-all-words",
         "/jtf/search-blank-query",
+        "/jtf/search-cancellable",
         "/jtf/search-case-insensitive",
         "/jtf/search-empty-query",
         "/jtf/search-missing-title",
         "/jtf/search-single-letter"
+      ]
+    },
+    "test-jtf-search-ui": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/jtf-ui/search-100k-latest-sort-activate"
       ]
     },
     "test-keyboard-shortcuts": {
@@ -1895,6 +1910,16 @@
         "/playlist-font-scale/default-3x",
         "/playlist-model/snapshot-rows",
         "/playlist-painter/draw-rows-from-snapshot"
+      ]
+    },
+    "test-playlist-identity": {
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/playlist-identity/snapshot-100k-cancellable",
+        "/playlist-identity/stable-entry-identity"
       ]
     },
     "test-playlist-model": {

@@ -30,6 +30,7 @@ GList *shuffle_list = NULL;
 GList *queued_list = NULL;
 pthread_mutex_t playlist_mutex = PTHREAD_MUTEX_INITIALIZER;
 static PlaylistEntry *playlist_position;
+static guint64 next_entry_id;
 
 static int __get_playlist_length(void);
 
@@ -41,6 +42,15 @@ PlaylistEntry *playlist_current_locked(void)
 void playlist_set_current_locked(PlaylistEntry *entry)
 {
 	playlist_position = entry;
+}
+
+guint64 playlist_entry_id_locked(PlaylistEntry *entry)
+{
+	if (!entry)
+		return 0;
+	if (!entry->id)
+		entry->id = ++next_entry_id;
+	return entry->id;
 }
 
 GList *find_playlist_position_list(void)
@@ -317,6 +327,7 @@ void __playlist_ins_with_info(char *filename, long pos, char* title, int len)
 	entry->length = len;
 
 	PL_LOCK();
+	playlist_entry_id_locked(entry);
 	playlist = g_list_insert(playlist, entry, pos);
 	PL_UNLOCK();
 

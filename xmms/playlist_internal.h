@@ -37,6 +37,8 @@ int __get_playlist_position(void);
 
 PlaylistEntry *playlist_current_locked(void);
 void playlist_set_current_locked(PlaylistEntry *entry);
+guint64 playlist_entry_id_locked(PlaylistEntry *entry);
+GPtrArray *playlist_snapshot_rows_cancellable(GCancellable *cancellable);
 
 GList *find_playlist_position_list(void);
 void play_queued(void);

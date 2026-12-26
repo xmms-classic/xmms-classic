@@ -24,12 +24,13 @@
 #include "xmms.h"
 
 typedef struct _MainwinPlaylistDialog MainwinPlaylistDialog;
+typedef struct _JtfSearchView JtfSearchView;
 
 struct _MainwinPlaylistDialog
 {
 	GtkWindow *window;
 	GtkWidget *entry;
-	GtkListBox *search_list;
+	JtfSearchView *search_view;
 	GtkListBox *queue_list;
 	GtkWidget *queue_button;
 	void (*search_activate) (MainwinPlaylistDialog * dialog);
@@ -38,11 +39,13 @@ struct _MainwinPlaylistDialog
 
 MainwinPlaylistDialog *mainwin_playlist_dialog_new(GtkWindow * window,
 						   GtkWidget * entry,
-						   GtkListBox * search_list);
+						   JtfSearchView * search_view);
 void mainwin_playlist_dialog_destroyed(GtkWidget * window,
 				       gpointer userdata);
 gboolean mainwin_playlist_dialog_keypress(GtkWidget * widget,
 					  WidgetEvent * event,
 					  gpointer userdata);
+void mainwin_playlist_dialog_entry_activate(GtkEntry * entry,
+					    gpointer userdata);
 
 #endif /* XMMS_MAINWIN_PLAYLIST_DIALOG_H */
