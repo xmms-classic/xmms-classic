@@ -75,7 +75,7 @@ static gboolean read_entry(PrefsEqualizer * equalizer, const gchar * key,
 		normalized = g_strdup(fallback);
 		gtk_editable_set_text(GTK_EDITABLE(entry), fallback);
 		prefs_client_config_baseline_set(equalizer->client, "xmms",
-						 key, normalized, FALSE);
+						 key, normalized);
 		g_free(normalized);
 		g_free(text);
 		return FALSE;
@@ -84,7 +84,7 @@ static gboolean read_entry(PrefsEqualizer * equalizer, const gchar * key,
 	gtk_editable_set_text(GTK_EDITABLE(entry),
 			      text && text[0] ? text : fallback);
 	prefs_client_config_baseline_set(equalizer->client, "xmms", key,
-					 normalized, TRUE);
+					 normalized);
 	g_free(normalized);
 	g_free(text);
 	return TRUE;

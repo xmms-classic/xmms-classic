@@ -771,9 +771,11 @@
       "required_cases": [
         "/ctrlsocket-address/abstract",
         "/ctrlsocket-address/abstract-default-instance",
+        "/ctrlsocket-address/abstract-partial-header",
         "/ctrlsocket-address/abstract-partial-peer",
         "/ctrlsocket-address/abstract-round-trip",
         "/ctrlsocket-address/filesystem",
+        "/ctrlsocket-address/filesystem-partial-header",
         "/ctrlsocket-address/filesystem-partial-peer",
         "/ctrlsocket-address/filesystem-round-trip",
         "/ctrlsocket-address/filesystem-zero-flag"
@@ -2143,12 +2145,12 @@
       ],
       "policy": "required",
       "required_cases": [
-        "/prefs-save/edit-revert-trace",
-        "/prefs-save/immediate-plugin-toggle-trace",
-        "/prefs-save/output-failure-trace",
-        "/prefs-save/preset-output-trace",
-        "/prefs-save/preset-read-failure-trace",
-        "/prefs-save/unchanged-normalized-trace"
+        "/prefs-save/edit-revert",
+        "/prefs-save/immediate-plugin-toggle",
+        "/prefs-save/output-failure",
+        "/prefs-save/preset-output",
+        "/prefs-save/preset-read-failure",
+        "/prefs-save/unchanged-normalized"
       ]
     },
     "test-prefs-save-trace": {

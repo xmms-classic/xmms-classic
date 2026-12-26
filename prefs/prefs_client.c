@@ -8,12 +8,6 @@
 #include <string.h>
 #include <unistd.h>
 
-typedef struct
-{
-	gchar *value;
-	gboolean trusted;
-} PrefsBaseline;
-
 struct PrefsClient
 {
 	gint session;
@@ -24,16 +18,6 @@ struct PrefsClient
 static gchar *config_identity(const gchar *section, const gchar *key)
 {
 	return g_strconcat(section, "\x1f", key, NULL);
-}
-
-static void baseline_free(gpointer data)
-{
-	PrefsBaseline *entry = data;
-
-	if (!entry)
-		return;
-	g_free(entry->value);
-	g_free(entry);
 }
 
 static gboolean control_request(PrefsClient *client, guint16 command,
@@ -139,7 +123,7 @@ PrefsClient *prefs_client_new(gint session)
 	client->session = session;
 	client->hold_fd = -1;
 	client->baseline = g_hash_table_new_full(g_str_hash, g_str_equal,
-						 g_free, baseline_free);
+						 g_free, g_free);
 	return client;
 }
 
@@ -288,10 +272,8 @@ gboolean prefs_client_select_output(PrefsClient *client, guint16 index)
 void prefs_client_config_baseline_set(PrefsClient *client,
 				      const gchar *section,
 				      const gchar *key,
-				      const gchar *value,
-				      gboolean trusted)
+				      const gchar *value)
 {
-	PrefsBaseline *entry;
 	gchar *identity;
 
 	if (!client || !section || !key)
@@ -301,12 +283,10 @@ void prefs_client_config_baseline_set(PrefsClient *client,
 	{
 		g_hash_table_remove(client->baseline, identity);
 		g_free(identity);
-		return;
 	}
-	entry = g_new0(PrefsBaseline, 1);
-	entry->value = g_strdup(value);
-	entry->trusted = trusted;
-	g_hash_table_replace(client->baseline, identity, entry);
+	else
+		g_hash_table_replace(client->baseline, identity,
+				     g_strdup(value));
 }
 
 void prefs_client_config_baseline_set_bool(PrefsClient *client,
@@ -315,7 +295,7 @@ void prefs_client_config_baseline_set_bool(PrefsClient *client,
 					   gboolean value)
 {
 	prefs_client_config_baseline_set(client, section, key,
-					 value ? "TRUE" : "FALSE", TRUE);
+					 value ? "TRUE" : "FALSE");
 }
 
 void prefs_client_config_baseline_set_int(PrefsClient *client,
@@ -325,7 +305,7 @@ void prefs_client_config_baseline_set_int(PrefsClient *client,
 {
 	gchar *text = g_strdup_printf("%d", value);
 
-	prefs_client_config_baseline_set(client, section, key, text, TRUE);
+	prefs_client_config_baseline_set(client, section, key, text);
 	g_free(text);
 }
 
@@ -369,7 +349,7 @@ gboolean prefs_client_config_get_string(PrefsClient *client,
 	}
 	if (found)
 		prefs_client_config_baseline_set(client, section, key,
-						 *value, TRUE);
+						 *value);
 	g_free(reply);
 	g_byte_array_free(request_data, TRUE);
 	return found;
@@ -380,15 +360,15 @@ gboolean prefs_client_config_set_string(PrefsClient *client,
 					const gchar *key, const gchar *value)
 {
 	GByteArray *request_data;
-	PrefsBaseline *entry;
+	const gchar *baseline;
 	gchar *identity;
 	gboolean ok;
 
 	if (!client || !section || !key || !value)
 		return FALSE;
 	identity = config_identity(section, key);
-	entry = g_hash_table_lookup(client->baseline, identity);
-	if (entry && g_strcmp0(entry->value, value) == 0)
+	baseline = g_hash_table_lookup(client->baseline, identity);
+	if (baseline && g_strcmp0(baseline, value) == 0)
 	{
 		g_free(identity);
 		return TRUE;
@@ -406,8 +386,7 @@ gboolean prefs_client_config_set_string(PrefsClient *client,
 			 request_data->len);
 	g_byte_array_free(request_data, TRUE);
 	if (ok)
-		prefs_client_config_baseline_set(client, section, key,
-						 value, TRUE);
+		prefs_client_config_baseline_set(client, section, key, value);
 	g_free(identity);
 	return ok;
 }

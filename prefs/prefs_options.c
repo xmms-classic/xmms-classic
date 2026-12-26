@@ -4,6 +4,7 @@
 
 #include "libxmms/util.h"
 #include "libxmms/titlestring.h"
+#include "prefs_config.h"
 #include "prefs_font.h"
 #include "i18n.h"
 
@@ -411,7 +412,6 @@ gboolean prefs_options_read(PrefsOptions *options)
 	GList *node;
 	gint value;
 	gboolean ok = FALSE;
-
 	options->is_opening = TRUE;
 	if (!read_text_entry(options, "playlist_font",
 			     options->playlist_font_entry) ||
@@ -420,7 +420,7 @@ gboolean prefs_options_read(PrefsOptions *options)
 	    !read_text_entry(options, "generic_title_format",
 			     options->title_entry) ||
 	    !read_int_entry(options, "snap_distance", options->snap_entry,
-			    0, 1000))
+			    XMMS_SNAP_MIN, XMMS_SNAP_MAX))
 		goto done;
 	for (node = options->option_list; node; node = node->next)
 	{
@@ -434,11 +434,12 @@ gboolean prefs_options_read(PrefsOptions *options)
 					    active);
 	}
 	if (!read_int_entry(options, "pause_between_songs_time",
-			    options->pause_entry, 0, 1000) ||
+			    options->pause_entry, XMMS_PAUSE_MIN,
+			    XMMS_PAUSE_MAX) ||
 	    !prefs_client_config_get_int_value(options->client, "xmms",
 					       "mouse_wheel_change", &value))
 		goto done;
-	value = CLAMP(value, 1, 100);
+	value = CLAMP(value, XMMS_MOUSE_MIN, XMMS_MOUSE_MAX);
 	gtk_spin_button_set_value(GTK_SPIN_BUTTON(options->mouse_spin), value);
 	prefs_client_config_baseline_set_int(options->client, "xmms",
 					     "mouse_wheel_change", value);
@@ -453,7 +454,6 @@ gboolean prefs_options_write(PrefsOptions *options)
 {
 	GList *node;
 	gboolean ok = TRUE;
-
 	for (node = options->option_list; node; node = node->next)
 	{
 		struct option_info *info = node->data;
@@ -468,7 +468,8 @@ gboolean prefs_options_write(PrefsOptions *options)
 	if (!prefs_client_config_set_int(options->client, "xmms",
 		"snap_distance",
 		CLAMP(atoi(gtk_editable_get_text(
-			GTK_EDITABLE(options->snap_entry))), 0, 1000)))
+			GTK_EDITABLE(options->snap_entry))), XMMS_SNAP_MIN,
+			XMMS_SNAP_MAX)))
 		ok = FALSE;
 	if (!prefs_client_config_set_string(options->client, "xmms",
 		"playlist_font",
@@ -487,7 +488,8 @@ gboolean prefs_options_write(PrefsOptions *options)
 	if (!prefs_client_config_set_int(options->client, "xmms",
 		"pause_between_songs_time",
 		CLAMP(atoi(gtk_editable_get_text(
-			GTK_EDITABLE(options->pause_entry))), 0, 1000)))
+			GTK_EDITABLE(options->pause_entry))), XMMS_PAUSE_MIN,
+			XMMS_PAUSE_MAX)))
 		ok = FALSE;
 	if (!prefs_client_config_set_int(options->client, "xmms",
 		"mouse_wheel_change",

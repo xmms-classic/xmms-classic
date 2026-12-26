@@ -254,45 +254,76 @@ gboolean prefs_config_set(const gchar *section, const gchar *key,
 {
 	const PrefsKey *entry = find_key(section, key);
 	gboolean old_decorations = cfg.show_wm_decorations;
-	gboolean changed = TRUE;
-	gboolean parsed_bool = FALSE;
-	gint64 parsed_number = 0;
-	gint parsed_int = 0;
-	guint parsed_uint = 0;
+	gboolean changed = FALSE;
 
 	if (!entry || !value)
 		return FALSE;
 	switch (entry->type)
 	{
 	case PREFS_BOOL:
-		if (!parse_boolean(value, &parsed_bool))
-			return FALSE;
-		changed = parsed_bool !=
-			  *(gboolean *) field_address(entry);
-		break;
+		{
+			gboolean parsed = FALSE;
+			gboolean *field = field_address(entry);
+
+			if (!parse_boolean(value, &parsed))
+				return FALSE;
+			changed = parsed != *field;
+			if (changed)
+				*field = parsed;
+			break;
+		}
 	case PREFS_INT:
-		if (!parse_integer(value, &parsed_number))
-			return FALSE;
-		if (g_strcmp0(entry->key, "pause_between_songs_time") == 0)
-			parsed_number = CLAMP(parsed_number, 0, 1000);
-		else if (g_strcmp0(entry->key, "mouse_wheel_change") == 0)
-			parsed_number = CLAMP(parsed_number, 1, 100);
-		parsed_int = (gint) parsed_number;
-		changed = parsed_int != *(gint *) field_address(entry);
-		break;
+		{
+			gint64 parsed = 0;
+			gint *field = field_address(entry);
+			gint value_int;
+
+			if (!parse_integer(value, &parsed))
+				return FALSE;
+			if (g_strcmp0(entry->key,
+				      "pause_between_songs_time") == 0)
+				parsed = CLAMP(parsed,
+					XMMS_PAUSE_MIN,
+					XMMS_PAUSE_MAX);
+			else if (g_strcmp0(entry->key,
+					   "mouse_wheel_change") == 0)
+				parsed = CLAMP(parsed,
+					XMMS_MOUSE_MIN,
+					XMMS_MOUSE_MAX);
+			value_int = (gint) parsed;
+			changed = value_int != *field;
+			if (changed)
+				*field = value_int;
+			break;
+		}
 	case PREFS_UINT:
-		if (!parse_integer(value, &parsed_number) || parsed_number < 0)
-			return FALSE;
-		if (g_strcmp0(entry->key, "snap_distance") == 0)
-			parsed_number = CLAMP(parsed_number, 0, 1000);
-		parsed_uint = (guint) parsed_number;
-		changed = parsed_uint != *(guint *) field_address(entry);
-		break;
+		{
+			gint64 parsed = 0;
+			guint *field = field_address(entry);
+			guint value_uint;
+
+			if (!parse_integer(value, &parsed) || parsed < 0)
+				return FALSE;
+			if (g_strcmp0(entry->key, "snap_distance") == 0)
+				parsed = CLAMP(parsed,
+					XMMS_SNAP_MIN,
+					XMMS_SNAP_MAX);
+			value_uint = (guint) parsed;
+			changed = value_uint != *field;
+			if (changed)
+				*field = value_uint;
+			break;
+		}
 	case PREFS_STRING:
 		{
 			gchar **field = field_address(entry);
 
 			changed = g_strcmp0(*field ? *field : "", value) != 0;
+			if (changed)
+			{
+				g_free(*field);
+				*field = g_strdup(value);
+			}
 			break;
 		}
 	}
@@ -306,27 +337,6 @@ gboolean prefs_config_set(const gchar *section, const gchar *key,
 	}
 	if (!changed)
 		return TRUE;
-
-	switch (entry->type)
-	{
-	case PREFS_BOOL:
-		*(gboolean *) field_address(entry) = parsed_bool;
-		break;
-	case PREFS_INT:
-		*(gint *) field_address(entry) = parsed_int;
-		break;
-	case PREFS_UINT:
-		*(guint *) field_address(entry) = parsed_uint;
-		break;
-	case PREFS_STRING:
-		{
-			gchar **field = field_address(entry);
-
-			g_free(*field);
-			*field = g_strdup(value);
-			break;
-		}
-	}
 
 	if (old_decorations != cfg.show_wm_decorations)
 		prefs_decorations_changed = TRUE;

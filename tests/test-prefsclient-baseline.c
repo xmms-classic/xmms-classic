@@ -35,7 +35,7 @@ static void test_config_baseline_skip_and_advance(void)
 	PrefsClient *client = new_client(22100);
 
 	prefs_client_config_baseline_set(client, "xmms", "playlist_font",
-					 "fixed", TRUE);
+					 "fixed");
 	g_assert_true(prefs_client_config_set_string(
 		client, "xmms", "playlist_font", "fixed"));
 	g_assert_cmpint(server.config_set_calls, ==, 0);
@@ -57,7 +57,7 @@ static void test_config_baseline_failed_keeps_pending(void)
 	PrefsClient *client = new_client(22100);
 
 	prefs_client_config_baseline_set(client, "xmms", "playlist_font",
-					 "fixed", TRUE);
+					 "fixed");
 	set_refuse_sets(TRUE);
 	g_assert_false(prefs_client_config_set_string(
 		client, "xmms", "playlist_font", "changed"));
@@ -111,7 +111,7 @@ static void test_config_baseline_unknown_shown_value(void)
 
 	prefs_client_config_baseline_set(client, "xmms",
 					 "eqpreset_default_file",
-					 "dir_default.preset", FALSE);
+					 "dir_default.preset");
 	g_assert_true(prefs_client_config_set_string(
 		client, "xmms", "eqpreset_default_file",
 		"dir_default.preset"));

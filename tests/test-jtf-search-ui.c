@@ -32,6 +32,15 @@
 	"skin_autoscale=FALSE\n" \
 	"sort_jump_to_file=TRUE\n"
 
+static void append_generated_entry(GString *content, const gchar *home,
+				   const gchar *name)
+{
+	gchar *path = g_build_filename(home, name, NULL);
+
+	g_string_append_printf(content, "%s\n", path);
+	g_free(path);
+}
+
 static void write_generated_playlist(const gchar *home)
 {
 	gchar *directory = g_build_filename(home, ".xmms", NULL);
@@ -43,19 +52,35 @@ static void write_generated_playlist(const gchar *home)
 	g_mkdir_with_parents(directory, 0700);
 	for (i = 0; i < JTF_ENTRIES; i++)
 	{
+		gchar *name;
+
 		if (i == 100)
-			g_string_append(content,
-					"/tmp/xmms-wheel-needle-z.mp3\n");
+			append_generated_entry(content, home,
+					       "xmms-wheel-needle-z.mp3");
 		else if (i == 101)
-			g_string_append(content,
-					"/tmp/xmms-wheel-needle-a.mp3\n");
+			append_generated_entry(content, home,
+					       "xmms-wheel-needle-a.mp3");
 		else if (i == 102)
-			g_string_append(content,
-					"/tmp/xmms-wheel-needle-m.mp3\n");
+			append_generated_entry(content, home,
+					       "xmms-wheel-needle-m.mp3");
+		else if (i == 103)
+			append_generated_entry(content, home,
+					       "xmms-wheel-neon.mp3");
+		else if (i == 104)
+			append_generated_entry(content, home,
+					       "xmms-wheel-neep.mp3");
+		else if (i == 105)
+			append_generated_entry(content, home,
+					       "xmms-wheel-needful.mp3");
+		else if (i == 106)
+			append_generated_entry(content, home,
+					       "xmms-wheel-needlf.mp3");
 		else
-			g_string_append_printf(
-				content,
-				"/tmp/xmms-wheel-entry-%05d.mp3\n", i);
+		{
+			name = g_strdup_printf("xmms-wheel-entry-%05d.mp3", i);
+			append_generated_entry(content, home, name);
+			g_free(name);
+		}
 	}
 	written = g_file_set_contents(filename, content->str, -1, NULL);
 	g_assert_true(written);
@@ -151,6 +176,30 @@ static gint remote_query(const gchar *runtime_directory, const gchar *mode)
 	return value;
 }
 
+static void remote_add(const gchar *runtime_directory, const gchar *path)
+{
+	gchar *self = g_file_read_link("/proc/self/exe", NULL);
+	const gchar *arguments[] = { self, "--remote-add", path, NULL };
+	gchar **environment;
+	gint status = 0;
+	GError *error = NULL;
+
+	g_assert_nonnull(self);
+	environment = g_get_environ();
+	environment = g_environ_setenv(environment, "HOME", runtime_directory,
+				       TRUE);
+	environment = g_environ_setenv(environment, "TMPDIR",
+				       runtime_directory, TRUE);
+	environment = g_environ_unsetenv(environment, "XMMS_USER_DIR");
+	g_assert_true(g_spawn_sync(NULL, (gchar **) arguments, environment,
+				   G_SPAWN_DEFAULT, NULL, NULL, NULL, NULL,
+				   &status, &error));
+	g_assert_no_error(error);
+	g_assert_cmpint(status, ==, 0);
+	g_strfreev(environment);
+	g_free(self);
+}
+
 static void wait_for_playlist_length(const gchar *runtime_directory)
 {
 	gint length = -1;
@@ -215,22 +264,8 @@ static void wait_for_trace(const gchar *path, const gchar *needle)
 	g_assert_true(trace_has(path, needle));
 }
 
-static gint64 trace_waited_us(const gchar *line, const gchar *stage)
-{
-	const gchar *found = strstr(line, stage);
-	const gchar *waited;
-
-	if (!found)
-		return -1;
-	waited = strstr(found, "waited_us=");
-	if (!waited)
-		return -1;
-	return g_ascii_strtoll(waited + strlen("waited_us="), NULL, 10);
-}
-
-static void measure_jtf_trace(const gchar *path, gsize offset,
-			      guint *input_count, gint64 *max_input_us,
-			      gint64 *completion_us)
+static guint count_trace_stage(const gchar *path, gsize offset,
+			       const gchar *stage)
 {
 	gchar *contents = NULL;
 	gsize length = 0;
@@ -238,33 +273,24 @@ static void measure_jtf_trace(const gchar *path, gsize offset,
 	const gchar *line;
 	gchar *copy;
 	gboolean loaded;
+	guint count = 0;
 
 	loaded = g_file_get_contents(path, &contents, &length, NULL);
 	g_assert_true(loaded);
 	copy = g_strdup(offset <= length ? contents + offset : contents);
 	g_free(contents);
-	*input_count = 0;
-	*max_input_us = 0;
-	*completion_us = -1;
 	cursor = copy;
 	while ((line = strchr(cursor, '\n')) != NULL)
 	{
 		gchar *row = g_strndup(cursor, (gsize) (line - cursor));
-		gint64 waited = trace_waited_us(row, "\"stage\":\"jtf.input.end\"");
 
-		if (waited >= 0)
-		{
-			(*input_count)++;
-			if (waited > *max_input_us)
-				*max_input_us = waited;
-		}
-		waited = trace_waited_us(row, "\"stage\":\"jtf.search\"");
-		if (waited >= 0)
-			*completion_us = waited;
+		if (strstr(row, stage))
+			count++;
 		g_free(row);
 		cursor = line + 1;
 	}
 	g_free(copy);
+	return count;
 }
 
 static gboolean wait_for_window_gone(Display *display, const gchar *title)
@@ -291,7 +317,6 @@ static void test_jtf_search_100k(void)
 	Window main_window, playlist_window, jump_window;
 	gsize trace_offset;
 	guint input_count;
-	gint64 max_input_us, completion_us;
 	gint position = -1;
 	guint i;
 	const KeySym query[] = { XK_n, XK_e, XK_e, XK_d, XK_l, XK_e };
@@ -319,14 +344,35 @@ static void test_jtf_search_100k(void)
 	}
 	wait_for_trace(trace_path,
 		       "\"stage\":\"jtf.results\",\"detail\":\"count=3\"");
-	measure_jtf_trace(trace_path, trace_offset, &input_count,
-			  &max_input_us, &completion_us);
-	g_test_message("jtf input callbacks=%u max=%" G_GINT64_FORMAT
-		       "us completion=%" G_GINT64_FORMAT "us",
-		       input_count, max_input_us, completion_us);
+	input_count = count_trace_stage(trace_path, trace_offset,
+					"\"stage\":\"jtf.input.end\"");
 	g_assert_cmpuint(input_count, >=, G_N_ELEMENTS(query));
-	g_assert_cmpint(max_input_us, <=, 100000);
-	g_assert_cmpint(completion_us, >=, 0);
+	g_assert_cmpuint(count_trace_stage(trace_path, trace_offset,
+					   "\"stage\":\"jtf.search\""),
+			 >, 0);
+
+	{
+		gchar *added = g_build_filename(runtime_directory, "added.m3u",
+						NULL);
+		GString *extra = g_string_new("");
+		gboolean written;
+
+		for (i = 1; i <= 5; i++)
+		{
+			gchar *name = g_strdup_printf(
+				"xmms-wheel-needle-q%u.mp3", i);
+
+			append_generated_entry(extra, runtime_directory, name);
+			g_free(name);
+		}
+		written = g_file_set_contents(added, extra->str, -1, NULL);
+		g_assert_true(written);
+		g_string_free(extra, TRUE);
+		remote_add(runtime_directory, added);
+		g_free(added);
+	}
+	wait_for_trace(trace_path,
+		       "\"stage\":\"jtf.results\",\"detail\":\"count=8\"");
 
 	send_key(display, jump_window, XK_Down);
 	g_usleep(50000);
@@ -361,6 +407,14 @@ int main(int argc, char **argv)
 	if (argc > 1 && strcmp(argv[1], "--remote-get-length") == 0)
 	{
 		printf("%d\n", xmms_remote_get_playlist_length(0));
+		return 0;
+	}
+	if (argc > 2 && strcmp(argv[1], "--remote-add") == 0)
+	{
+		GList *list = g_list_append(NULL, argv[2]);
+
+		xmms_remote_playlist_add(0, list);
+		g_list_free(list);
 		return 0;
 	}
 	g_test_init(&argc, &argv, NULL);

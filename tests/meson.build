@@ -1771,6 +1771,7 @@ exe = executable(
     '../libxmms/xmmsctrl_commands.c',
     '../libxmms/xmmsctrl_internal.c',
     '../xmms/control_reactor.c',
+    '../xmms/control_server.c',
   ),
   include_directories: test_include_dirs,
   dependencies: common_deps + [threads_dep] + m_deps,

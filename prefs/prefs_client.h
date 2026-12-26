@@ -35,8 +35,7 @@ gboolean prefs_client_config_get_string(PrefsClient *client,
 void prefs_client_config_baseline_set(PrefsClient *client,
 				      const gchar *section,
 				      const gchar *key,
-				      const gchar *value,
-				      gboolean trusted);
+				      const gchar *value);
 void prefs_client_config_baseline_set_bool(PrefsClient *client,
 					   const gchar *section,
 					   const gchar *key,

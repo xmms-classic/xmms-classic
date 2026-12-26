@@ -16,10 +16,11 @@ and Jump or Queue resolves that id to its current playlist position.
 ## Measurement
 
 The `test-jtf-search-ui` case generates a 100,000-entry playlist with three
-needle entries at positions 100 to 102, launches the debug player on its own
-Xvfb display and trace file, opens Jump to file, and types `needle` through
-XTest. It waits until the trace reports the three-match result, then presses
-Down once and Return.
+needle entries at positions 100 to 102 and prefix decoys, launches the debug
+player on its own Xvfb display and trace file, opens Jump to file, and types
+`needle` through XTest. It waits until the trace reports the three-match
+result, adds another matching entry through the remote control socket and
+waits for the refreshed four-match result, then presses Down once and Return.
 
 The trace separates the two durations. `jtf.input` spans the edit callback
 that submits a query. `jtf.search` runs from query submission to result

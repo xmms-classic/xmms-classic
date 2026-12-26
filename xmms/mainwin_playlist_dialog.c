@@ -20,6 +20,17 @@
 
 #include "main_internal.h"
 #include "jtf_view.h"
+#include "mainwin_queue.h"
+
+static void dialog_playlist_list_changed(gpointer userdata)
+{
+	MainwinPlaylistDialog *dialog = userdata;
+
+	if (dialog->search_view)
+		jtf_search_view_refresh(dialog->search_view, TRUE);
+	if (dialog->queue_list)
+		mainwin_queue_manager_queue_refresh(dialog);
+}
 
 MainwinPlaylistDialog *mainwin_playlist_dialog_new(GtkWindow * window,
 						   GtkWidget * entry,
@@ -30,6 +41,8 @@ MainwinPlaylistDialog *mainwin_playlist_dialog_new(GtkWindow * window,
 	dialog->window = window;
 	dialog->entry = entry;
 	dialog->search_view = search_view;
+	dialog->playlist_listener_id = playlist_notify_add_list_listener(
+		dialog_playlist_list_changed, dialog);
 	return dialog;
 }
 
@@ -39,6 +52,8 @@ void mainwin_playlist_dialog_destroyed(GtkWidget * window, gpointer userdata)
 
 	(void) window;
 	dialog->window = NULL;
+	playlist_notify_remove_list_listener(dialog->playlist_listener_id);
+	dialog->playlist_listener_id = 0;
 	if (dialog->search_view)
 	{
 		jtf_search_view_free(dialog->search_view);

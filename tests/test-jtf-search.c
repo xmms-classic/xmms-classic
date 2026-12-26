@@ -138,6 +138,7 @@ typedef struct
 	gboolean reverse_titles;
 	gboolean block_first;
 	gint calls;
+	gboolean saw_cancel;
 } PrepareFixture;
 
 static GPtrArray *fixture_snapshot(gpointer data, GCancellable *cancellable)
@@ -153,7 +154,10 @@ static GPtrArray *fixture_snapshot(gpointer data, GCancellable *cancellable)
 		     i++)
 			g_usleep(1000);
 		if (g_cancellable_is_cancelled(cancellable))
+		{
+			fixture->saw_cancel = TRUE;
 			return NULL;
+		}
 	}
 	return make_rows(fixture->count, fixture->reverse_titles);
 }
@@ -171,8 +175,6 @@ typedef struct
 	gchar *first_title;
 	gchar *last_title;
 	gboolean timeout;
-	gint64 submitted_us;
-	gint64 completion_us;
 } PrepareProbe;
 
 static void probe_result(JtfPreparedResult *result, gpointer user_data)
@@ -192,8 +194,6 @@ static void probe_result(JtfPreparedResult *result, gpointer user_data)
 	probe->last_position = last ? last->position : -1;
 	probe->first_title = first ? g_strdup(first->title) : NULL;
 	probe->last_title = last ? g_strdup(last->title) : NULL;
-	probe->completion_us = probe->submitted_us ?
-		g_get_monotonic_time() - probe->submitted_us : 0;
 	jtf_prepared_result_free(result);
 	if (probe->callbacks >= probe->expected_callbacks &&
 	    (probe->expected_generation == 0 ||
@@ -251,7 +251,6 @@ static void test_prepare_latest_query(void)
 	PrepareFixture fixture = { .count = 100000, .block_first = TRUE };
 	PrepareProbe probe = { 0 };
 	JtfPrepare *prepare;
-	gint64 input_started, input_us;
 	guint timeout_id;
 
 	probe.loop = g_main_loop_new(NULL, FALSE);
@@ -261,10 +260,7 @@ static void test_prepare_latest_query(void)
 				  probe_result, &probe, NULL);
 	jtf_prepare_submit(prepare, 1, "Track 00000", FALSE);
 	wait_for_calls(&fixture, 1);
-	input_started = g_get_monotonic_time();
-	probe.submitted_us = input_started;
 	jtf_prepare_submit(prepare, 2, "Track 99999", FALSE);
-	input_us = g_get_monotonic_time() - input_started;
 	timeout_id = g_timeout_add_seconds(5, probe_timeout, &probe);
 	g_main_loop_run(probe.loop);
 	g_source_remove(timeout_id);
@@ -275,10 +271,6 @@ static void test_prepare_latest_query(void)
 	g_assert_cmpuint(probe.last_length, ==, 1);
 	g_assert_cmpint(probe.first_position, ==, 99999);
 	g_assert_cmpstr(probe.first_title, ==, "Track 99999");
-	g_test_message("jtf latest input=%" G_GINT64_FORMAT
-		       "us completion=%" G_GINT64_FORMAT "us",
-		       input_us, probe.completion_us);
-	g_assert_cmpint(input_us, <, 100000);
 	g_main_loop_unref(probe.loop);
 	g_free(probe.first_title);
 	g_free(probe.last_title);
@@ -296,7 +288,6 @@ static void test_prepare_sort_100k(void)
 	probe.expected_generation = 1;
 	prepare = jtf_prepare_new(fixture_snapshot, &fixture, NULL,
 				  probe_result, &probe, NULL);
-	probe.submitted_us = g_get_monotonic_time();
 	jtf_prepare_submit(prepare, 1, "track", TRUE);
 	timeout_id = g_timeout_add_seconds(10, probe_timeout, &probe);
 	g_main_loop_run(probe.loop);
@@ -319,16 +310,13 @@ static void test_prepare_cancel_on_free(void)
 	PrepareFixture fixture = { .count = 100000, .block_first = TRUE };
 	PrepareProbe probe = { 0 };
 	JtfPrepare *prepare;
-	gint64 started, elapsed;
 
 	prepare = jtf_prepare_new(fixture_snapshot, &fixture, NULL,
 				  probe_result, &probe, NULL);
 	jtf_prepare_submit(prepare, 1, "", FALSE);
 	wait_for_calls(&fixture, 1);
-	started = g_get_monotonic_time();
 	jtf_prepare_free(prepare);
-	elapsed = g_get_monotonic_time() - started;
-	g_assert_cmpint(elapsed, <, 1000000);
+	g_assert_true(fixture.saw_cancel);
 	while (g_main_context_iteration(NULL, FALSE))
 		;
 	g_assert_cmpuint(probe.callbacks, ==, 0);

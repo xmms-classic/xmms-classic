@@ -333,17 +333,17 @@ int main(int argc, char **argv)
 	g_test_init(&argc, &argv, NULL);
 	prefs_fake_server_start(&server, test_session);
 	prefs_fake_server_seed(&server);
-	g_test_add_func("/prefs-save/edit-revert-trace",
+	g_test_add_func("/prefs-save/edit-revert",
 			test_edit_revert_writes_nothing);
-	g_test_add_func("/prefs-save/unchanged-normalized-trace",
+	g_test_add_func("/prefs-save/unchanged-normalized",
 			test_unchanged_normalized_writes_nothing);
-	g_test_add_func("/prefs-save/preset-output-trace",
+	g_test_add_func("/prefs-save/preset-output",
 			test_preset_and_output_apply_then_ok);
-	g_test_add_func("/prefs-save/preset-read-failure-trace",
+	g_test_add_func("/prefs-save/preset-read-failure",
 			test_preset_read_failure_leaves_default_unwritten);
-	g_test_add_func("/prefs-save/immediate-plugin-toggle-trace",
+	g_test_add_func("/prefs-save/immediate-plugin-toggle",
 			test_plugin_toggle_is_immediate);
-	g_test_add_func("/prefs-save/output-failure-trace",
+	g_test_add_func("/prefs-save/output-failure",
 			test_output_failure_keeps_pending);
 	g_test_run();
 	prefs_fake_server_stop(&server);

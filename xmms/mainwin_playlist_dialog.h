@@ -33,6 +33,7 @@ struct _MainwinPlaylistDialog
 	JtfSearchView *search_view;
 	GtkListBox *queue_list;
 	GtkWidget *queue_button;
+	guint playlist_listener_id;
 	void (*search_activate) (MainwinPlaylistDialog * dialog);
 	void (*queue_remove) (MainwinPlaylistDialog * dialog);
 };
