@@ -1,0 +1,21 @@
+#ifndef CONTROL_REACTOR_H
+#define CONTROL_REACTOR_H
+
+#include <glib.h>
+#include "libxmms/ctrlproto.h"
+
+#define XMMS_CTRL_MAX_PENDING_CLIENTS 64
+
+typedef struct XmmsCtrlReactor XmmsCtrlReactor;
+typedef void (*XmmsCtrlRequestHandler)(gint fd, const ClientPktHeader *hdr,
+				       gpointer data, gpointer user_data);
+
+XmmsCtrlReactor *xmms_ctrl_reactor_new(gint request_timeout_ms);
+void xmms_ctrl_reactor_free(XmmsCtrlReactor *reactor);
+gint xmms_ctrl_reactor_pending(const XmmsCtrlReactor *reactor);
+gint xmms_ctrl_reactor_poll(XmmsCtrlReactor *reactor, gint listen_fd,
+			    gint max_wait_ms,
+			    XmmsCtrlRequestHandler handler,
+			    gpointer user_data);
+
+#endif

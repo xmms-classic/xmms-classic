@@ -481,15 +481,15 @@ XmmsCtrlServeResult xmms_ctrl_handle_packet(const XmmsCtrlBackend *backend,
 	return ok ? XMMS_CTRL_SERVE_CLOSE : XMMS_CTRL_SERVE_ERROR;
 }
 
-XmmsCtrlServeResult xmms_ctrl_serve_one(const XmmsCtrlBackend *backend,
-					XmmsCtrlRegistry *registry,
-					gint fd)
+XmmsCtrlServeResult xmms_ctrl_serve_one_timeout(const XmmsCtrlBackend *backend,
+						XmmsCtrlRegistry *registry,
+						gint fd, gint timeout_ms)
 {
 	ClientPktHeader hdr;
 	gpointer data = NULL;
 	XmmsCtrlServeResult result;
 
-	if (!xmms_ctrl_recv_request(fd, &hdr, &data))
+	if (!xmms_ctrl_recv_request_timeout(fd, &hdr, &data, timeout_ms))
 		return XMMS_CTRL_SERVE_ERROR;
 	result = xmms_ctrl_handle_packet(backend, registry, fd, hdr.command,
 					 data, hdr.data_length);
