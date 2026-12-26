@@ -1,7 +1,16 @@
+#include <signal.h>
 #include <string.h>
 #include <fcntl.h>
 #include "test-ctrlserver-support.h"
 #include "test-ctrlserver-reactor.h"
+#include "test-ctrlserver-dispatch.h"
+
+static volatile sig_atomic_t received_signal;
+
+static void record_signal(int signo)
+{
+	received_signal = signo;
+}
 
 static void test_registration_duplicate_and_disconnect(void)
 {
@@ -344,6 +353,66 @@ static void test_registration_status_overflow_keeps_connection(void)
 	xmms_ctrl_outbox_free(outbox);
 }
 
+/* Registration through the production request path keeps the client
+ * connection open for the registry and answers with a single status. */
+static void test_registration_retained_through_dispatch(void)
+{
+	const gchar identity[] = "xmms-prefs";
+	CtrlDispatchHarness harness;
+	XmmsCtrlStatus status;
+	ServerPktHeader hdr;
+	gpointer reply = NULL;
+	gchar byte;
+	gssize got;
+	gint fd, duplicate_fd;
+
+	received_signal = 0;
+	signal(SIGUSR1, record_signal);
+	ctrl_dispatch_harness_start(&harness);
+	ctrl_dispatch_harness_freeze_after(&harness, 1);
+
+	fd = ctrl_test_connect(&harness.address);
+	ctrl_test_set_recv_timeout(fd, 2000);
+	send_request(fd, CMD_CLIENT_REGISTER, identity, sizeof (identity));
+	g_assert_true(ctrl_dispatch_harness_wait_served(&harness, 1, 2000));
+	g_assert_true(wait_registry_holds(harness.registry, identity, 2000));
+	ctrl_dispatch_harness_unfreeze(&harness);
+	recv_reply(fd, &hdr, &reply);
+	g_assert_cmpuint(hdr.data_length, ==, sizeof (status));
+	memcpy(&status, reply, sizeof (status));
+	g_assert_cmpuint(status.ok, ==, 1);
+	g_free(reply);
+	reply = NULL;
+
+	/* The status is the only frame and the server keeps the fd. */
+	got = recv(fd, &byte, 1, MSG_DONTWAIT);
+	g_assert_cmpint(got, ==, -1);
+	g_assert_cmpint(errno, ==, EAGAIN);
+	g_assert_false(ctrl_test_wait_for_peer_close(fd, 200));
+	g_assert_true(xmms_ctrl_registry_signal(harness.registry, identity,
+						SIGUSR1));
+	g_assert_cmpint(received_signal, ==, SIGUSR1);
+
+	/* A duplicate registration is refused and closed by the same path. */
+	duplicate_fd = ctrl_test_connect(&harness.address);
+	ctrl_test_set_recv_timeout(duplicate_fd, 2000);
+	send_request(duplicate_fd, CMD_CLIENT_REGISTER, identity,
+		     sizeof (identity));
+	recv_reply(duplicate_fd, &hdr, &reply);
+	memcpy(&status, reply, sizeof (status));
+	g_assert_cmpuint(status.ok, ==, 0);
+	g_free(reply);
+	reply = NULL;
+	g_assert_true(ctrl_test_wait_for_peer_close(duplicate_fd, 2000));
+	close(duplicate_fd);
+
+	close(fd);
+	xmms_ctrl_registry_reap(harness.registry);
+	g_assert_false(xmms_ctrl_registry_holds(harness.registry, identity));
+	ctrl_dispatch_harness_stop(&harness);
+	signal(SIGUSR1, SIG_DFL);
+}
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
@@ -363,5 +432,7 @@ int main(int argc, char **argv)
 			test_registration_lifetime_with_slow_reply);
 	g_test_add_func("/ctrlserver/registration-status-overflow",
 			test_registration_status_overflow_keeps_connection);
+	g_test_add_func("/ctrlserver/registration-retained",
+			test_registration_retained_through_dispatch);
 	return g_test_run();
 }
