@@ -79,9 +79,11 @@ debugger (`gdb`/`lldb` via the project's debug recipes) over scattered logs.
 When logging, tag every temporary line with a unique prefix such as
 `[DEBUG-a4f2]` so cleanup is one grep. Never log everything.
 
-For performance bugs, establish a baseline measurement first (timing harness,
-Meson benchmark, profiler, or `/proc` counters), then bisect or compare
-configurations.
+For performance bugs, start from the opt-in tracer: `XMMS_TRACE=1` and
+`libxmms/trace.h` emit stage traces with cross-process correlation, and the
+`tools/measure-*` harnesses drive the common interactions in isolated Xvfb
+sessions (see `docs/measurements/README.md`). Compare against the recorded
+baselines before bisecting, profiling, or adding temporary logging.
 
 ## Phase 5: Fix and regression test
 

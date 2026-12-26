@@ -68,6 +68,7 @@ Route the task, then work: Choose the cheapest path that fits. Do not explore "j
 | An unfamiliar area                          | Delegate discovery to the `explore` agent, then read only the files and symbols it returns. |
 | Architecture, security, or reader contracts | Read the one relevant doc (below), then inspect only the affected module.                   |
 | Multi-file refactor                         | Plan first; keep discovery separate from editing.                                           |
+| A stall or slow interaction                 | The `diagnosing-bugs` skill; opt-in tracer `libxmms/trace.h`, harnesses under `tools/`, baselines in `docs/measurements/`. |
 | Beads update, PR metadata, background notice | Use the named command or tool. No source lookup is needed; no `graft` call.                |
 
 Exploration rules:
