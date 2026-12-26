@@ -44,5 +44,6 @@ void click(PrefsWindow *window, const char *label);
 void test_slow_initial_reads_keep_gtk_usable(void);
 void test_slow_apply_close_cancels_late_reply(void);
 void test_plugin_toggle_failure_is_explicit(void);
+void test_slow_plugin_action_close_cancels(void);
 
 #endif

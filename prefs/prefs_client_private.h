@@ -36,6 +36,10 @@ struct PrefsClient
 	GHashTable *baseline;
 	GMutex baseline_lock;
 	GMutex request_lock;
+	GCond request_cond;
+	gboolean request_busy;
+	gint queued_requests;
+	gint pending_requests;
 	GMutex state_lock;
 	GCancellable *cancel;
 	gint ref_count;
@@ -54,6 +58,10 @@ gboolean prefs_client_append_string(GByteArray *array, const gchar *value);
 void prefs_client_raw_result_free(gpointer data);
 PrefsClient *prefs_client_ref(PrefsClient *client);
 void prefs_client_unref(PrefsClient *client);
+gboolean prefs_client_acquire_request_slot(PrefsClient *client,
+					   GCancellable *user,
+					   gint64 deadline, GError **error);
+void prefs_client_release_request_slot(PrefsClient *client);
 PrefsClientRawResult *prefs_client_execute_request(
 	PrefsClient *client, const PrefsClientRequestSpec *spec,
 	GCancellable *user, gint64 deadline);

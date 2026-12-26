@@ -466,6 +466,14 @@ int main(int argc, char **argv)
 			test_plugin_toggle_is_immediate);
 	g_test_add_func("/prefs-save/output-failure",
 			test_output_failure_keeps_pending);
+	g_test_add_func("/prefs-save/slow-initial-reads",
+			test_slow_initial_reads_keep_gtk_usable);
+	g_test_add_func("/prefs-save/slow-apply-close",
+			test_slow_apply_close_cancels_late_reply);
+	g_test_add_func("/prefs-save/plugin-toggle-failure",
+			test_plugin_toggle_failure_is_explicit);
+	g_test_add_func("/prefs-save/slow-plugin-close",
+			test_slow_plugin_action_close_cancels);
 	g_test_run();
 	prefs_fake_server_stop(&server);
 	return 0;

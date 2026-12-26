@@ -94,6 +94,7 @@ void prefs_client_unref(PrefsClient *client)
 		close(client->hold_fd);
 	g_hash_table_destroy(client->baseline);
 	g_mutex_clear(&client->baseline_lock);
+	g_cond_clear(&client->request_cond);
 	g_mutex_clear(&client->request_lock);
 	g_mutex_clear(&client->state_lock);
 	g_clear_object(&client->cancel);
@@ -113,6 +114,10 @@ PrefsClient *prefs_client_new(gint session)
 						 g_free, g_free);
 	g_mutex_init(&client->baseline_lock);
 	g_mutex_init(&client->request_lock);
+	g_cond_init(&client->request_cond);
+	client->request_busy = FALSE;
+	client->queued_requests = 0;
+	client->pending_requests = 0;
 	g_mutex_init(&client->state_lock);
 	return client;
 }

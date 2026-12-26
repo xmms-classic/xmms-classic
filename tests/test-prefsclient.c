@@ -200,6 +200,10 @@ int main(int argc, char **argv)
 			test_async_main_context);
 	g_test_add_func("/prefsclient/async-timeout", test_async_timeout);
 	g_test_add_func("/prefsclient/async-cancel", test_async_cancel);
+	g_test_add_func("/prefsclient/async-queued-cancel",
+			test_async_queued_cancel);
+	g_test_add_func("/prefsclient/async-queued-deadline",
+			test_async_queued_deadline);
 	g_test_add_func("/prefsclient/async-disconnect-duplicate",
 			test_async_disconnect_vs_duplicate);
 	g_test_add_func("/prefsclient/async-plugin-commands",

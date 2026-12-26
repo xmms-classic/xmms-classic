@@ -2090,6 +2090,16 @@
           "reason": "SKIP: Xvfb is not available",
           "missing_command": "Xvfb"
         }
+      ],
+      "required_cases": [
+        "/prefplugin-poll/async-actions-failure",
+        "/prefplugin-poll/async-bounded-refresh",
+        "/prefplugin-poll/async-commit-state",
+        "/prefplugin-poll/async-late-reply-destroy",
+        "/prefplugin-poll/external-changes",
+        "/prefplugin-poll/hidden-page",
+        "/prefplugin-poll/preserves-selection",
+        "/prefplugin-poll/toggle"
       ]
     },
     "test-prefplugin-vis-client": {
@@ -2147,6 +2157,8 @@
         "/prefsclient/async-disconnect-duplicate",
         "/prefsclient/async-main-context",
         "/prefsclient/async-plugin-commands",
+        "/prefsclient/async-queued-cancel",
+        "/prefsclient/async-queued-deadline",
         "/prefsclient/async-timeout",
         "/prefsclient/config-round-trip",
         "/prefsclient/plugin-commands",
@@ -2184,6 +2196,7 @@
         "/prefs-save/preset-read-failure",
         "/prefs-save/slow-apply-close",
         "/prefs-save/slow-initial-reads",
+        "/prefs-save/slow-plugin-close",
         "/prefs-save/unchanged-normalized"
       ]
     },

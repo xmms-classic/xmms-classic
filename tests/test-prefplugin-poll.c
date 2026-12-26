@@ -267,19 +267,25 @@ static void test_toggle_works_while_polling(void)
 	prefplugin_page_set_visible(page, FALSE);
 }
 
-int main(void)
+int main(int argc, char **argv)
 {
 	gtk_init();
-
-	test_hidden_page_does_not_poll();
-	test_poll_reflects_external_changes();
-	test_poll_preserves_selection_and_scroll();
-	test_toggle_works_while_polling();
-	test_async_poll_bounded_and_refresh();
-	test_async_poll_late_reply_after_destroy();
-	test_async_actions_and_failure();
-	test_async_commit_state();
-
-	g_print("test-prefplugin-poll: OK\n");
-	return 0;
+	g_test_init(&argc, &argv, NULL);
+	g_test_add_func("/prefplugin-poll/hidden-page",
+			test_hidden_page_does_not_poll);
+	g_test_add_func("/prefplugin-poll/external-changes",
+			test_poll_reflects_external_changes);
+	g_test_add_func("/prefplugin-poll/preserves-selection",
+			test_poll_preserves_selection_and_scroll);
+	g_test_add_func("/prefplugin-poll/toggle",
+			test_toggle_works_while_polling);
+	g_test_add_func("/prefplugin-poll/async-bounded-refresh",
+			test_async_poll_bounded_and_refresh);
+	g_test_add_func("/prefplugin-poll/async-late-reply-destroy",
+			test_async_poll_late_reply_after_destroy);
+	g_test_add_func("/prefplugin-poll/async-actions-failure",
+			test_async_actions_and_failure);
+	g_test_add_func("/prefplugin-poll/async-commit-state",
+			test_async_commit_state);
+	return g_test_run();
 }

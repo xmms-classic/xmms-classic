@@ -29,6 +29,10 @@ typedef struct
 	gint output_calls;
 	gint delay_command;
 	gint delay_us;
+	gint request_started;
+	gboolean hold_once;
+	gint hold_command;
+	gboolean hold_released;
 	gchar *last_section;
 	gchar *last_key;
 	gchar *last_value;
@@ -37,15 +41,21 @@ typedef struct
 	gboolean last_enabled;
 	pthread_t thread;
 	GMutex lock;
+	GCond cond;
 } FakeServer;
 
 void server_start(FakeServer *server, gint session);
 void server_stop(FakeServer *server);
 gint new_session(void);
+void server_hold_next(FakeServer *server, gint command);
+void server_release_hold(FakeServer *server);
+gint server_request_started(FakeServer *server);
 
 void test_async_main_context(void);
 void test_async_timeout(void);
 void test_async_cancel(void);
+void test_async_queued_cancel(void);
+void test_async_queued_deadline(void);
 void test_async_disconnect_vs_duplicate(void);
 void test_async_plugin_commands(void);
 void test_async_baseline_skip(void);

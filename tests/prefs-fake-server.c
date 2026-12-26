@@ -60,6 +60,14 @@ static void fake_plugin_entry(GByteArray *payload, guint16 index,
 	g_byte_array_append(payload, (const guint8 *) description, length);
 }
 
+static void request_finished(PrefsFakeServer *fake)
+{
+	g_mutex_lock(&fake->lock);
+	fake->finished_requests++;
+	g_cond_broadcast(&fake->cond);
+	g_mutex_unlock(&fake->lock);
+}
+
 static void handle_request(PrefsFakeServer *fake, gint fd)
 {
 	ClientPktHeader header;
@@ -72,30 +80,40 @@ static void handle_request(PrefsFakeServer *fake, gint fd)
 		return;
 	}
 	{
-		gboolean delay = FALSE;
+		gboolean delayed = FALSE;
+		gboolean held = FALSE;
 		gint delay_ms = 0;
 
 		g_mutex_lock(&fake->lock);
 		fake->request_started++;
 		if (header.command == CMD_CONFIG_GET)
 			fake->config_get_started++;
+		if (fake->hold_once && fake->hold_command == header.command)
+		{
+			fake->hold_once = FALSE;
+			held = TRUE;
+			while (!fake->hold_released)
+				g_cond_wait(&fake->cond, &fake->lock);
+		}
 		if (fake->delay_ms > 0 &&
 		    (fake->delay_command < 0 ||
 		     fake->delay_command == header.command))
 		{
-			delay = TRUE;
+			delayed = TRUE;
 			delay_ms = fake->delay_ms;
 		}
 		g_mutex_unlock(&fake->lock);
-		if (delay)
+		if (delayed)
+			g_usleep((gulong) delay_ms * 1000);
+		if (delayed || held)
 		{
 			gchar byte;
 
-			g_usleep((gulong) delay_ms * 1000);
 			if (recv(fd, &byte, 1, MSG_PEEK | MSG_DONTWAIT) == 0)
 			{
 				g_free(data);
 				close(fd);
+				request_finished(fake);
 				return;
 			}
 		}
@@ -236,6 +254,7 @@ static void handle_request(PrefsFakeServer *fake, gint fd)
 	g_free(data);
 	if (!keep_open)
 		close(fd);
+	request_finished(fake);
 }
 
 static gpointer server_thread(gpointer data)
@@ -264,7 +283,9 @@ void prefs_fake_server_start(PrefsFakeServer *fake, gint session)
 	memset(fake, 0, sizeof (*fake));
 	fake->hold_fd = -1;
 	fake->delay_command = -1;
+	fake->hold_command = -1;
 	g_mutex_init(&fake->lock);
+	g_cond_init(&fake->cond);
 	fake->values = g_hash_table_new_full(g_str_hash, g_str_equal,
 					     g_free, g_free);
 	path = g_strdup_printf("%s/xmms_%s.%d", g_get_tmp_dir(),
@@ -304,6 +325,7 @@ void prefs_fake_server_stop(PrefsFakeServer *fake)
 	g_free(fake->missing_key);
 	g_free(fake->last_set_key);
 	g_free(fake->last_set_value);
+	g_cond_clear(&fake->cond);
 	g_mutex_clear(&fake->lock);
 	g_hash_table_destroy(fake->values);
 }
@@ -313,6 +335,23 @@ void prefs_fake_server_mark_missing(PrefsFakeServer *fake, const gchar *key)
 	g_mutex_lock(&fake->lock);
 	g_free(fake->missing_key);
 	fake->missing_key = g_strdup(key);
+	g_mutex_unlock(&fake->lock);
+}
+
+void prefs_fake_server_hold_next(PrefsFakeServer *fake, gint command)
+{
+	g_mutex_lock(&fake->lock);
+	fake->hold_command = command;
+	fake->hold_once = TRUE;
+	fake->hold_released = FALSE;
+	g_mutex_unlock(&fake->lock);
+}
+
+void prefs_fake_server_release_hold(PrefsFakeServer *fake)
+{
+	g_mutex_lock(&fake->lock);
+	fake->hold_released = TRUE;
+	g_cond_broadcast(&fake->cond);
 	g_mutex_unlock(&fake->lock);
 }
 
