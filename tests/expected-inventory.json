@@ -667,6 +667,7 @@
       "policy": "required",
       "required_cases": [
         "/coverviewerxp-menu/popover-items-fit",
+        "/coverviewerxp-menu/popover-items-fit-after-stalled-loop",
         "/coverviewerxp-menu/live-buttons-activate"
       ]
     },
