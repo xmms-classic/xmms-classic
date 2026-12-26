@@ -143,6 +143,87 @@ static void test_empty_identity_is_rejected(void)
 	xmms_ctrl_registry_free(registry);
 }
 
+
+static void test_partial_registration_times_out_without_blocking_held(void)
+{
+	const gchar identity[] = "xmms-prefs";
+	const gchar partial_identity[] = "partial-client";
+	XmmsCtrlStatus status;
+	XmmsCtrlBackend backend = { 0 };
+	XmmsCtrlRegistry *registry;
+	ServerPktHeader hdr;
+	ClientPktHeader partial = { XMMS_PROTOCOL_VERSION,
+				    CMD_CLIENT_REGISTER,
+				    sizeof (partial_identity) };
+	gpointer reply = NULL;
+	gint64 started;
+	gint64 elapsed;
+	ssize_t written;
+	int held[2], sender[2];
+
+	registry = xmms_ctrl_registry_new();
+
+	open_pair(held);
+	send_request(held[0], CMD_CLIENT_REGISTER, identity,
+		     sizeof (identity));
+	g_assert_cmpint(xmms_ctrl_serve_one(&backend, registry, held[1]), ==,
+			XMMS_CTRL_SERVE_KEEP_OPEN);
+	recv_reply(held[0], &hdr, &reply);
+	memcpy(&status, reply, sizeof (status));
+	g_assert_cmpuint(status.ok, ==, 1);
+	g_free(reply);
+	g_assert_true(xmms_ctrl_registry_holds(registry, identity));
+
+	open_pair(sender);
+	written = write(sender[0], &partial, sizeof (partial));
+	g_assert_cmpint(written, ==, sizeof (partial));
+	written = write(sender[0], partial_identity, 3);
+	g_assert_cmpint(written, ==, 3);
+	started = g_get_monotonic_time();
+	g_assert_cmpint(xmms_ctrl_serve_one_timeout(&backend, registry,
+						    sender[1], 50), ==,
+			XMMS_CTRL_SERVE_ERROR);
+	elapsed = g_get_monotonic_time() - started;
+	g_assert_cmpint(elapsed, <, G_USEC_PER_SEC);
+	g_assert_false(xmms_ctrl_registry_holds(registry,
+						partial_identity));
+	g_assert_true(xmms_ctrl_registry_holds(registry, identity));
+
+	close_pair(sender);
+	close(held[0]);
+	xmms_ctrl_registry_reap(registry);
+	g_assert_false(xmms_ctrl_registry_holds(registry, identity));
+	xmms_ctrl_registry_free(registry);
+}
+
+static void test_oversized_registration_is_rejected(void)
+{
+	const gchar identity[] = "xmms-prefs";
+	XmmsCtrlBackend backend = { 0 };
+	XmmsCtrlRegistry *registry;
+	ClientPktHeader oversized = { XMMS_PROTOCOL_VERSION,
+				      CMD_CLIENT_REGISTER,
+				      XMMS_CTRL_MAX_PAYLOAD + 1 };
+	gint64 started;
+	gint64 elapsed;
+	ssize_t written;
+	int sv[2];
+
+	registry = xmms_ctrl_registry_new();
+	open_pair(sv);
+	written = write(sv[0], &oversized, sizeof (oversized));
+	g_assert_cmpint(written, ==, sizeof (oversized));
+	started = g_get_monotonic_time();
+	g_assert_cmpint(xmms_ctrl_serve_one_timeout(&backend, registry, sv[1],
+						    1000), ==,
+			XMMS_CTRL_SERVE_ERROR);
+	elapsed = g_get_monotonic_time() - started;
+	g_assert_cmpint(elapsed, <, G_USEC_PER_SEC / 2);
+	g_assert_false(xmms_ctrl_registry_holds(registry, identity));
+	close_pair(sv);
+	xmms_ctrl_registry_free(registry);
+}
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
@@ -154,5 +235,9 @@ int main(int argc, char **argv)
 			test_registration_reaps_on_unexpected_data);
 	g_test_add_func("/ctrlserver/empty-identity",
 			test_empty_identity_is_rejected);
+	g_test_add_func("/ctrlserver/partial-registration-deadline",
+			test_partial_registration_times_out_without_blocking_held);
+	g_test_add_func("/ctrlserver/registration-payload-limit",
+			test_oversized_registration_is_rejected);
 	return g_test_run();
 }

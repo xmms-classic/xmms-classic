@@ -23,7 +23,9 @@
 
 #include <glib.h>
 #include <errno.h>
+#include <poll.h>
 #include <string.h>
+#include <sys/socket.h>
 #include "ctrlproto.h"
 
 #ifdef HAVE_UNISTD_H
@@ -109,7 +111,11 @@ static gboolean ctrl_recv_payload(int fd, guint32 length, gpointer *data)
 	*data = NULL;
 	if (length == 0)
 		return TRUE;
-	*data = g_malloc0(length);
+	if (length > XMMS_CTRL_MAX_PAYLOAD)
+		return FALSE;
+	*data = g_try_malloc0(length);
+	if (!*data)
+		return FALSE;
 	if (xmms_ctrl_read_all(fd, *data, length) != (int)length)
 	{
 		g_free(*data);
@@ -119,12 +125,155 @@ static gboolean ctrl_recv_payload(int fd, guint32 length, gpointer *data)
 	return TRUE;
 }
 
+void xmms_ctrl_request_reader_init(XmmsCtrlRequestReader *reader)
+{
+	memset(reader, 0, sizeof (*reader));
+}
+
+void xmms_ctrl_request_reader_clear(XmmsCtrlRequestReader *reader)
+{
+	if (!reader)
+		return;
+	g_free(reader->payload);
+	memset(reader, 0, sizeof (*reader));
+}
+
+static XmmsCtrlReadResult reader_read_some(gint fd, gpointer buffer,
+					   gsize wanted, gsize *used)
+{
+	while (*used < wanted)
+	{
+		ssize_t got = recv(fd, (guint8 *) buffer + *used,
+				   wanted - *used, MSG_DONTWAIT);
+
+		if (got > 0)
+		{
+			*used += (gsize) got;
+			continue;
+		}
+		if (got == 0)
+			return XMMS_CTRL_READ_ERROR;
+		if (errno == EINTR)
+			continue;
+		if (errno == EAGAIN || errno == EWOULDBLOCK)
+			return XMMS_CTRL_READ_INCOMPLETE;
+		return XMMS_CTRL_READ_ERROR;
+	}
+	return XMMS_CTRL_READ_COMPLETE;
+}
+
+XmmsCtrlReadResult xmms_ctrl_request_reader_read(XmmsCtrlRequestReader *reader,
+						 gint fd, ClientPktHeader *hdr,
+						 gpointer *data)
+{
+	XmmsCtrlReadResult result;
+
+	*data = NULL;
+	if (!reader->header_ready)
+	{
+		gsize used = reader->header_used;
+
+		result = reader_read_some(fd, reader->header,
+					  sizeof (reader->header), &used);
+		reader->header_used = (guint32) used;
+		if (result != XMMS_CTRL_READ_COMPLETE)
+		{
+			if (result == XMMS_CTRL_READ_ERROR)
+				xmms_ctrl_request_reader_clear(reader);
+			return result;
+		}
+		memcpy(&reader->parsed, reader->header,
+		       sizeof (reader->parsed));
+		if (reader->parsed.data_length > XMMS_CTRL_MAX_PAYLOAD)
+		{
+			xmms_ctrl_request_reader_clear(reader);
+			return XMMS_CTRL_READ_ERROR;
+		}
+		reader->header_ready = TRUE;
+		if (reader->parsed.data_length > 0)
+		{
+			reader->payload = g_try_malloc0(reader->parsed.data_length);
+			if (!reader->payload)
+			{
+				xmms_ctrl_request_reader_clear(reader);
+				return XMMS_CTRL_READ_ERROR;
+			}
+		}
+	}
+	if (reader->parsed.data_length > 0)
+	{
+		/* payload_used is guint32; use a local gsize for bounds. */
+		gsize used = reader->payload_used;
+
+		result = reader_read_some(fd, reader->payload,
+					  reader->parsed.data_length, &used);
+		reader->payload_used = (guint32) used;
+		if (result != XMMS_CTRL_READ_COMPLETE)
+		{
+			if (result == XMMS_CTRL_READ_ERROR)
+				xmms_ctrl_request_reader_clear(reader);
+			return result;
+		}
+	}
+	*hdr = reader->parsed;
+	*data = reader->payload;
+	memset(reader, 0, sizeof (*reader));
+	return XMMS_CTRL_READ_COMPLETE;
+}
+
+gboolean xmms_ctrl_recv_request_timeout(int fd, ClientPktHeader *hdr,
+					gpointer *data, gint timeout_ms)
+{
+	XmmsCtrlRequestReader reader;
+	gint64 deadline = timeout_ms < 0 ? -1 :
+		g_get_monotonic_time() + (gint64) timeout_ms * 1000;
+	gboolean received = FALSE;
+
+	xmms_ctrl_request_reader_init(&reader);
+	*data = NULL;
+	for (;;)
+	{
+		XmmsCtrlReadResult result;
+		struct pollfd pfd = { fd, POLLIN, 0 };
+		gint wait_ms = -1;
+		gint ready;
+
+		result = xmms_ctrl_request_reader_read(&reader, fd, hdr, data);
+		if (result == XMMS_CTRL_READ_COMPLETE)
+		{
+			received = TRUE;
+			break;
+		}
+		if (result == XMMS_CTRL_READ_ERROR)
+			break;
+		if (deadline >= 0)
+		{
+			gint64 left = deadline - g_get_monotonic_time();
+
+			if (left <= 0)
+				break;
+			wait_ms = (gint) ((left + 999) / 1000);
+		}
+		ready = poll(&pfd, 1, wait_ms);
+		if (ready < 0)
+		{
+			if (errno == EINTR)
+				continue;
+			break;
+		}
+		if (ready == 0)
+			break;
+	}
+	xmms_ctrl_request_reader_clear(&reader);
+	if (!received)
+		*data = NULL;
+	return received;
+}
+
 gboolean xmms_ctrl_recv_request(int fd, ClientPktHeader *hdr, gpointer *data)
 {
-	*data = NULL;
-	if (!ctrl_recv_header(fd, hdr, sizeof (*hdr)))
-		return FALSE;
-	return ctrl_recv_payload(fd, hdr->data_length, data);
+	return xmms_ctrl_recv_request_timeout(fd, hdr, data,
+					      XMMS_CTRL_REQUEST_TIMEOUT_MS);
 }
 
 gboolean xmms_ctrl_recv_reply(int fd, ServerPktHeader *hdr, gpointer *data)

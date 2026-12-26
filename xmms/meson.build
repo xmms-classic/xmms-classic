@@ -78,6 +78,7 @@ xmms_classic_sources = files(
   'controlsocket.c',
   'controlsocket_actions.c',
   'control_server.c',
+  'control_reactor.c',
   'control_backend.c',
   'vis_host_plugins.c',
   'vis_host_lifecycle.c',

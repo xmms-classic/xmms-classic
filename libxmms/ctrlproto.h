@@ -24,6 +24,8 @@
 #include <stddef.h>
 
 #define XMMS_PROTOCOL_VERSION		1
+#define XMMS_CTRL_MAX_PAYLOAD		(1024u * 1024u)
+#define XMMS_CTRL_REQUEST_TIMEOUT_MS	2000
 
 typedef struct
 {
@@ -171,13 +173,39 @@ typedef struct
 }
 XmmsCtrlVisTitleFrame;
 
+typedef enum
+{
+	XMMS_CTRL_READ_ERROR = -1,
+	XMMS_CTRL_READ_INCOMPLETE = 0,
+	XMMS_CTRL_READ_COMPLETE = 1
+}
+XmmsCtrlReadResult;
+
+typedef struct
+{
+	guint8 header[sizeof (ClientPktHeader)];
+	guint32 header_used;
+	ClientPktHeader parsed;
+	gpointer payload;
+	guint32 payload_used;
+	gboolean header_ready;
+}
+XmmsCtrlRequestReader;
+
 int xmms_ctrl_read_all(int fd, void *buf, size_t count);
 int xmms_ctrl_write_all(int fd, const void *buf, size_t count);
 gboolean xmms_ctrl_send_request(int fd, guint16 command, const void *data, guint32 length);
 gboolean xmms_ctrl_send_reply(int fd, const void *data, guint32 length);
 gboolean xmms_ctrl_send_ack(int fd);
 gboolean xmms_ctrl_recv_request(int fd, ClientPktHeader *hdr, gpointer *data);
+gboolean xmms_ctrl_recv_request_timeout(int fd, ClientPktHeader *hdr,
+					gpointer *data, gint timeout_ms);
 gboolean xmms_ctrl_recv_reply(int fd, ServerPktHeader *hdr, gpointer *data);
 void xmms_ctrl_recv_ack(int fd);
+void xmms_ctrl_request_reader_init(XmmsCtrlRequestReader *reader);
+void xmms_ctrl_request_reader_clear(XmmsCtrlRequestReader *reader);
+XmmsCtrlReadResult xmms_ctrl_request_reader_read(XmmsCtrlRequestReader *reader,
+						 gint fd, ClientPktHeader *hdr,
+						 gpointer *data);
 
 #endif
