@@ -11,8 +11,10 @@ publishing in [releases.md](releases.md).
 Required: a C compiler, Meson ≥ 1.3.2, Ninja, `pkg-config`, GTK 4 ≥ 4.10 with
 GLib ≥ 2.0, zlib, and the X11 development libraries. Optional plugins use ALSA
 (≥ 0.9.0), Ogg Vorbis (≥ 1.0), libmikmod (≥ 3.1.5), OpenGL/EGL and Wayland
-client libraries. `just doctor` reports missing items and suggests Ubuntu
-packages without installing anything.
+client libraries. `just doctor` reports missing required items and optional
+plugin dev packages such as `libvorbis-dev` and `libmikmod-dev`, with Ubuntu
+install suggestions, without installing anything. Run `just doctor` when an
+optional plugin cannot compile locally.
 
 On Ubuntu 24.04:
 
@@ -45,6 +47,7 @@ just check                 # build, focused tests, lint, smoke
 just ci                    # guards, lint, Meson GCC/Clang, offline archive, FFmpeg checks
 just deep-check            # sanitizers, coverage, warning policy, Valgrind
 just lint                  # mandatory Cppcheck + available changed-code checks
+just pinned [lint|build]   # run lint (default) or build in the pinned CI image with podman
 just clangd                # write a gitignored .clangd for the selected profile
 just setup-mcp / run-mcp   # isolated gtk-mcp build
 just dist                  # deterministic source archive + offline verification
@@ -55,6 +58,14 @@ Profiles live under `build/<profile>/` and share the worktree development
 profile described in [dev-profiles.md](dev-profiles.md). `XMMS_PROFILE`
 selects the profile for test/debug commands. `just clean [profile]` cleans one
 profile; `just distclean` removes known profile directories under `build/`.
+
+`just pinned` uses `podman` to run lint (`sh tools/ci-steps.sh lint`) or
+`just pinned build` to configure and compile in the pinned CI image
+`ghcr.io/xmms-classic/xmms-classic/ci-noble@sha256:7dc77834c54234b00e33c7ae78ce3d486748527ca25d9c6e8023c8526a96ad15`.
+It matches the `release-gates.yml` C lint environment, including Cppcheck
+2.13.0, and fails with an Ubuntu install hint when `podman` is missing. Pull
+the image first with `podman pull` and `podman login ghcr.io` if your host does
+not already have it.
 
 ## Direct Meson workflow
 

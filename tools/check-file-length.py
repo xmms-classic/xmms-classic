@@ -191,12 +191,17 @@ def main():
 
     if over or stale:
         for path, lines, admitted in sorted(over):
+            cap = max(args.limit, admitted) if admitted is not None else args.limit
+            over_by = lines - cap
+            remove = f'{over_by} line' + ('' if over_by == 1 else 's')
             if admitted is None:
                 print(f'{path}: {lines} lines (limit {args.limit}, '
-                      f'not in the baseline)')
+                      f'over by {over_by}; remove at least {remove} '
+                      f'or split the file)')
             else:
                 print(f'{path}: {lines} lines (limit {args.limit}, '
-                      f'admitted {admitted}; grandfathered files may not grow)')
+                      f'admitted {admitted}; over the growth cap by '
+                      f'{over_by}; remove at least {remove})')
         for path, lines in sorted(stale):
             if lines is None:
                 print(f'stale baseline entry: {path} '
