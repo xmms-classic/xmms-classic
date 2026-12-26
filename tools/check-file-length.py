@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Per-file length checker for tracked C sources.
 
-Policy: tracked .c/.h files (intl/ excluded) must stay at or below 500
-lines. tools/file-length-baseline.txt grandfathered the files that were
-already over the limit when the guard landed; the recorded count is a
-growth cap, so a grandfathered file may shrink freely but may not grow
+Policy: tracked .c/.h files (intl/ and third_party/ excluded) must stay at
+or below 500 lines. tools/file-length-baseline.txt grandfathered the files
+that were already over the limit when the guard landed; the recorded
+count is a growth cap, so a grandfathered file may shrink freely but may not grow
 past its admitted size. A baseline entry whose file has dropped to the
 limit or left the tree is stale and fails the guard, so the baseline only
 shrinks.
