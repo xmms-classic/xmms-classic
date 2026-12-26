@@ -10,6 +10,8 @@
 #include "replaygain.h"
 #include "../ffmpeg/decoder.h"
 #include "../ffmpeg/stream.h"
+#include "xmms/playlist.h"
+#include "xmms/playlist_notify.h"
 
 #define FFAUDIO_DESCRIPTION "FFmpeg Audio Player"
 
@@ -32,6 +34,7 @@ static float eq_bands[FFAUDIO_EQ_BANDS];
 static FfEqualizer equalizer;
 static unsigned eq_applied_generation;
 static FfReplayGainParams replaygain;
+static PlaybackIdentity playback_identity;
 
 /* Chunked writes stay within these scratch buffers. */
 static gint16 ffaudio_vis_buffer[512 * 2];
@@ -363,7 +366,8 @@ static void ffaudio_start_output(void)
 	if (committed)
 	{
 		output_opened = TRUE;
-		plugin.set_info(title, MIN(input->duration_ms, G_MAXINT),
+		playlist_set_info_identity(playback_identity, title,
+				MIN(input->duration_ms, G_MAXINT),
 				MIN(input->bitrate_bps, G_MAXINT), input->sample_rate,
 				input->channels);
 		playing = TRUE;
@@ -381,6 +385,7 @@ static void ffaudio_play(char *path)
 	ffaudio_stop();
 	gboolean network = ffaudio_is_network_url(path);
 	FfPlayRequest *request = g_new0(FfPlayRequest, 1);
+	PlaybackIdentity identity = playlist_notify_playback_identity();
 
 	request->path = g_strdup(path);
 	request->network = network;
@@ -392,6 +397,7 @@ static void ffaudio_play(char *path)
 	opening = TRUE;
 	output_error = FALSE;
 	seek_ms = -1;
+	playback_identity = identity;
 	current_path = g_strdup(path);
 	g_mutex_unlock(&lock);
 	worker = g_thread_new("ffaudio", ffaudio_worker, request);

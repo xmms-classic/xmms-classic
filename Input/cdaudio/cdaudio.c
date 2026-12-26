@@ -24,6 +24,8 @@
 #include "xmms/i18n.h"
 #include "libxmms/util.h"
 #include "libxmms/titlestring.h"
+#include "xmms/playlist.h"
+#include "xmms/playlist_notify.h"
 
 #ifndef CDDA_DEVICE
 # define CDDA_DEVICE "/dev/cdrom"
@@ -366,7 +368,9 @@ static void play_file(char *filename)
 	struct driveinfo *drive;
 	int track;
 	int track_len;
+	PlaybackIdentity identity;
 
+	identity = playlist_notify_playback_identity();
 	if ((drive = cdda_find_drive(filename)) == NULL)
 		return;
 
@@ -391,7 +395,7 @@ static void play_file(char *filename)
 		return;
 
 	track_len = cdda_calculate_track_length(&cdda_playing.cd_toc, track);
-	cdda_ip.set_info(cdda_get_title(&cdda_playing.cd_toc, track),
+	playlist_set_info_identity(identity, cdda_get_title(&cdda_playing.cd_toc, track),
 			 (track_len  * 1000) / 75, 44100 * 2 * 2 * 8, 44100, 2);
 
 	memcpy(&cdda_playing.drive, drive, sizeof (struct driveinfo));

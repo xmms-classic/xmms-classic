@@ -1738,11 +1738,14 @@ exe = executable(
     'test-ctrlserver.c',
     'test-ctrlserver-flow.c',
     'test-ctrlserver-order.c',
+    'test-ctrlserver-dispatch.c',
     '../libxmms/ctrlproto.c',
     '../xmms/control_server.c',
     '../xmms/control_registry.c',
     '../xmms/control_reactor.c',
     '../xmms/control_outbox.c',
+    '../xmms/control_reply.c',
+    '../xmms/control_dispatch.c',
   ),
   include_directories: test_include_dirs,
   dependencies: common_deps,
@@ -1778,11 +1781,14 @@ exe = executable(
   'test-ctrlserver-registry',
   files(
     'test-ctrlserver-registry.c',
+    'test-ctrlserver-dispatch.c',
     '../libxmms/ctrlproto.c',
     '../xmms/control_server.c',
     '../xmms/control_registry.c',
     '../xmms/control_reactor.c',
     '../xmms/control_outbox.c',
+    '../xmms/control_reply.c',
+    '../xmms/control_dispatch.c',
   ),
   include_directories: test_include_dirs,
   dependencies: common_deps,
@@ -1836,6 +1842,38 @@ test(
   'test-ctrlsocket-address', test_runner,
   args: ['--', tests_build_dir / 'test-ctrlsocket-address'],
   env: test_env, workdir: tests_build_dir, suite: ['integration', 'smoke'], depends: [exe], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-ctrlsocket',
+  files(
+    'test-ctrlsocket.c',
+    '../libxmms/ctrlproto.c',
+    '../libxmms/xmmsctrl.c',
+    '../libxmms/xmmsctrl_commands.c',
+    '../libxmms/xmmsctrl_internal.c',
+    '../xmms/controlsocket.c',
+    '../xmms/control_server.c',
+    '../xmms/control_registry.c',
+    '../xmms/control_reactor.c',
+    '../xmms/control_outbox.c',
+    '../xmms/control_reply.c',
+    '../xmms/control_dispatch.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [threads_dep] + m_deps,
+  c_args: test_common_c_args + have_config,
+  install: false,
+)
+test(
+  'test-ctrlsocket',
+  test_runner,
+  args: ['--', tests_build_dir / 'test-ctrlsocket'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['integration'],
+  depends: [exe],
+  timeout: test_timeout,
 )
 
 exe = executable(
@@ -3034,6 +3072,7 @@ if have_ffaudio
     files(
       'test-ffaudio-playlist.c',
       'test-ffaudio-playlist-notify.c',
+      'test-ffaudio-playlist-identity.c',
       'test-ffaudio-fixture.c',
       'input-harness.c',
       '../xmms/input.c',
@@ -3052,6 +3091,8 @@ if have_ffaudio
     ],
     link_args: gc_args + [
       '-Wl,--export-dynamic-symbol=xmms_get_gentitle_format',
+      '-Wl,--export-dynamic-symbol=playlist_notify_playback_identity',
+      '-Wl,--export-dynamic-symbol=playlist_set_info_identity',
     ],
     install: false,
   )
@@ -3703,6 +3744,7 @@ exe = executable(
     'test-playlist-notify.c',
     'test-playlist-notify-common.c',
     'test-playlist-notify-late.c',
+    'test-playlist-identity-callbacks.c',
     '../xmms/playlist.c',
     '../xmms/playlist_load.c',
     '../xmms/playlist_sort.c',

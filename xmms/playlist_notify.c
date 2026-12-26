@@ -313,27 +313,23 @@ void playlist_notify_clear(void)
 }
 void playlist_notify_info_text(void) { notify_post(NOTIFY_INFO_TEXT); }
 
+void playlist_notify_info_text_set_identity(PlaybackIdentity identity, const gchar *text)
+{
+	g_mutex_lock(&notify_mutex);
+	if (identity.playback_id == playback_id && identity.epoch == track_epoch)
+	{
+		pending_status_free_locked();
+		pending_status.valid = TRUE;
+		pending_status.playback_id = playback_id;
+		pending_status.state_token = state_token;
+		pending_status.text = g_strdup(text);
+		notify_queue_locked(NOTIFY_INFO_TEXT);
+	}
+	g_mutex_unlock(&notify_mutex);
+}
 void playlist_notify_info_text_set(const gchar *text)
 {
-	PlaylistNotifyToken token = playlist_notify_callback_token();
-	gchar *copy;
-	if (!playlist_notify_token_current(token))
-		return;
-	copy = g_strdup(text);
-	g_mutex_lock(&notify_mutex);
-	if (!token_matches_locked(token.playback_id, token.state_token))
-	{
-		g_mutex_unlock(&notify_mutex);
-		g_free(copy);
-		return;
-	}
-	pending_status_free_locked();
-	pending_status.valid = TRUE;
-	pending_status.playback_id = token.playback_id;
-	pending_status.state_token = token.state_token;
-	pending_status.text = copy;
-	notify_queue_locked(NOTIFY_INFO_TEXT);
-	g_mutex_unlock(&notify_mutex);
+	playlist_notify_info_text_set_identity(playlist_notify_playback_identity(), text);
 }
 void playlist_notify_info_text_discard(void)
 {
@@ -383,6 +379,26 @@ void playlist_notify_song_info_for(PlaylistNotifyToken token, int rate,
 	g_mutex_unlock(&notify_mutex);
 	playlist_row_free(row);
 }
+void playlist_notify_identity_snapshot(PlaybackIdentity *identity)
+{
+	g_mutex_lock(&notify_mutex);
+	*identity = (PlaybackIdentity){ playback_id, track_epoch };
+	g_mutex_unlock(&notify_mutex);
+}
+/* Judge the identity and take the state token under one notify lock hold. */
+gboolean playlist_notify_identity_token_current(PlaybackIdentity identity,
+						PlaylistNotifyToken *token)
+{
+	gboolean current;
+
+	g_mutex_lock(&notify_mutex);
+	current = identity.playback_id == playback_id &&
+		identity.epoch == track_epoch;
+	if (current)
+		*token = (PlaylistNotifyToken){ playback_id, state_token };
+	g_mutex_unlock(&notify_mutex);
+	return current;
+}
 PlaylistNotifyToken playlist_notify_callback_token(void)
 {
 	PlaylistNotifyToken current;
@@ -390,8 +406,6 @@ PlaylistNotifyToken playlist_notify_callback_token(void)
 	g_mutex_lock(&notify_mutex);
 	current.playback_id = playback_id;
 	current.state_token = state_token;
-	if (!notify_on_main_thread())
-		current = playback_notify_callback_token(current, track_epoch);
 	g_mutex_unlock(&notify_mutex);
 	return current;
 }
@@ -467,34 +481,16 @@ void playlist_notify_playback_start(void)
 }
 void playlist_notify_playback_started(const char *filename)
 {
-	PlaylistRow *row;
 	PlaylistNotifyToken token;
+	gint rate, freq, nch;
 
 	g_assert(notify_on_main_thread());
 	notify_playback_started_dispatch(filename);
 	token = playlist_notify_callback_token();
-	row = playlist_snapshot_current();
-	if (!row)
-		return;
 	g_mutex_lock(&notify_mutex);
-	if (!token_matches_locked(token.playback_id, token.state_token))
-	{
-		g_mutex_unlock(&notify_mutex);
-		playlist_row_free(row);
-		return;
-	}
-	pending_metadata_free_locked();
-	pending_metadata.valid = TRUE;
-	pending_metadata.playback_id = playback_id;
-	pending_metadata.state_token = state_token;
-	pending_metadata.playlist_pos = row->position;
-	pending_metadata.filename = g_strdup(row->filename ? row->filename : "");
-	pending_metadata.title = g_strdup(row->title ? row->title : "");
-	pending_metadata.length = row->length;
-	pending_metadata.rate = latest_rate;
-	pending_metadata.freq = latest_freq;
-	pending_metadata.nch = latest_nch;
-	notify_queue_locked(NOTIFY_SONG_INFO);
+	rate = latest_rate;
+	freq = latest_freq;
+	nch = latest_nch;
 	g_mutex_unlock(&notify_mutex);
-	playlist_row_free(row);
+	playlist_notify_song_info_for(token, rate, freq, nch);
 }

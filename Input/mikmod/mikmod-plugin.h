@@ -7,6 +7,8 @@
 #include <pthread.h>
 #include <gtk/gtk.h>
 #include "xmms/plugin.h"
+#include "xmms/playlist.h"
+#include "xmms/playlist_notify.h"
 #include "libxmms/xmms_paths.h"
 #include <mikmod.h>
 

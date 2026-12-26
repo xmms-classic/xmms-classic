@@ -430,5 +430,6 @@ int main(int argc, char **argv)
 			test_stuck_output_advances_once);
 	g_test_add_func("/ffaudio-playlist/aac-trailing", test_aac_trailing);
 	playlist_ffaudio_notify_register_tests();
+	playlist_ffaudio_identity_register_tests();
 	return g_test_run();
 }

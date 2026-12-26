@@ -358,6 +358,49 @@ static void test_append_reply_matches_wire_frames(void)
 	close_pair(sv);
 }
 
+static void test_enqueue_then_completion_acks_stay_ordered(void)
+{
+	ServerPktHeader hdr;
+	gpointer data = (gpointer) 0x1;
+	int sv[2];
+
+	open_pair(sv);
+	g_assert_true(xmms_ctrl_send_ack(sv[0]));
+	g_assert_true(xmms_ctrl_send_ack(sv[0]));
+
+	g_assert_true(xmms_ctrl_recv_reply(sv[1], &hdr, &data));
+	g_assert_cmpuint(hdr.data_length, ==, 0);
+	g_assert_null(data);
+	data = (gpointer) 0x1;
+	g_assert_true(xmms_ctrl_recv_reply(sv[1], &hdr, &data));
+	g_assert_cmpuint(hdr.data_length, ==, 0);
+	g_assert_null(data);
+	close_pair(sv);
+}
+
+static void test_extended_reply_has_no_trailing_ack(void)
+{
+	unsigned char payload[] = { 0x10, 0x20, 0x30 };
+	unsigned char byte;
+	ServerPktHeader hdr;
+	gpointer data = NULL;
+	ssize_t got;
+	int sv[2];
+
+	open_pair(sv);
+	g_assert_true(xmms_ctrl_send_reply(sv[0], payload, sizeof (payload)));
+	g_assert_true(xmms_ctrl_recv_reply(sv[1], &hdr, &data));
+	g_assert_cmpuint(hdr.data_length, ==, sizeof (payload));
+	g_assert_cmpmem(data, hdr.data_length, payload, sizeof (payload));
+	g_free(data);
+
+	errno = 0;
+	got = recv(sv[1], &byte, 1, MSG_DONTWAIT);
+	g_assert_cmpint(got, ==, -1);
+	g_assert_cmpint(errno, ==, EAGAIN);
+	close_pair(sv);
+}
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
@@ -368,6 +411,10 @@ int main(int argc, char **argv)
 	g_test_add_func("/ctrlproto/reply-padding-stays-zero",
 			test_reply_padding_stays_zero);
 	g_test_add_func("/ctrlproto/ack-is-empty-reply", test_ack_is_empty_reply);
+	g_test_add_func("/ctrlproto/enqueue-then-completion-acks",
+			test_enqueue_then_completion_acks_stay_ordered);
+	g_test_add_func("/ctrlproto/extended-reply-no-trailing-ack",
+			test_extended_reply_has_no_trailing_ack);
 	g_test_add_func("/ctrlproto/string-keeps-nul", test_string_keeps_nul);
 	g_test_add_func("/ctrlproto/truncated-header-is-rejected",
 			test_truncated_header_is_rejected);
