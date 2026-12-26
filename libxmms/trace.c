@@ -237,7 +237,7 @@ void xmms_trace_span_end(const gchar *stage, gint64 started)
 		return;
 	waited = g_get_monotonic_time() - started;
 	g_snprintf(detail, sizeof (detail),
-		   "waited_us=%" G_GINT64_FORMAT ",stall=%s", waited,
+		   "waited_us=%lld,stall=%s", (long long) waited,
 		   xmms_trace_stall_class(waited));
 	end = g_strconcat(stage, ".end", NULL);
 	xmms_trace_stage(end, detail);
