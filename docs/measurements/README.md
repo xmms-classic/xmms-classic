@@ -13,9 +13,10 @@ Recorded measurement evidence for responsiveness work.
   as the example of the JSONL format the opt-in tracer emits
   (XMMS_TRACE=1, XMMS_TRACE_FILE=<path>).
 - [Preferences through the real menu path](2026-12-26-prefs-menu-driven.md)
-  closes the menu-driven-input skip of the baseline: the same scenario
-  set driven by right-click on the skinned menurow and flyout
-  navigation. `menu-samples.json` is the aggregate,
+  closes the menu-driven-input skip of the baseline and adds the changed
+  OK with a real keyboard edit plus the core's graceful shutdown
+  timing; launch timing now separates mapped, first usable and
+  presented. `menu-samples.json` is the aggregate,
   `menu-trace-run-001.jsonl` one raw run.
 
 Raw per-run captures are written to `data/`, which is untracked; keep

@@ -176,7 +176,11 @@ this revision; every stage stayed under 1 s.
   SIGTERM, which does not run the graceful exit path, so no shutdown
   write is recorded (disk-write-count 1 per run = the startup save).
   Deferred write timing on graceful exit stays open until a quit
-  command seam exists.
+  command seam exists. That startup save was itself an artifact of
+  this harness's config-name mismatch (the file it wrote as
+  xmms.conf is not the file the loader reads, so the core saved a
+  fresh config at startup); both gaps are closed with correct
+  accounting in 2026-12-26-prefs-menu-driven.md.
 
 ## Overhead when disabled
 

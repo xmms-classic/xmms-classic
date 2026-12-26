@@ -21,6 +21,7 @@
 #include "main_internal.h"
 #include "cvr_first_run_layout.h"
 #include "cvr_upgrade_layout.h"
+#include "libxmms/trace.h"
 #include "vis_host_lifecycle.h"
 
 void mainwin_set_always_on_top(gboolean always)
@@ -207,7 +208,11 @@ void mainwin_shade_toggle(void)
 
 void mainwin_quit_cb(void)
 {
+	gint64 disk_started;
+	gint64 started;
+
 	xmms_quitting = TRUE;
+	xmms_trace_stage("shutdown.begin", NULL);
 	cvr_first_run_layout_cancel_startup();
 	cvr_upgrade_cancel_placement();
 	input_stop();
@@ -216,13 +221,21 @@ void mainwin_quit_cb(void)
 	gtk_widget_hide(mainwin);
 	g_source_remove(mainwin_timeout_tag);
 	util_set_cursor(NULL);
+	/* Disk completion is timed separately from the shutdown work
+	 * around it (the save itself is a plain file write; there is no
+	 * fsync or rename step to time). */
+	disk_started = g_get_monotonic_time();
+	xmms_trace_stage("config.disk-write.begin", NULL);
 	save_config();
+	xmms_trace_stage_waited("config.disk-write.end", disk_started);
+	started = g_get_monotonic_time();
 	vis_host_lifecycle_shutdown();
 	cleanup_ctrlsocket();
 	playlist_stop_get_info_thread();
 	playlist_clear();
 	cleanup_plugins();
 	sm_cleanup();
+	xmms_trace_stage_waited("shutdown.teardown", started);
 	exit(0);
 }
 

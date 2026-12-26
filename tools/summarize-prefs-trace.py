@@ -90,9 +90,12 @@ def session_spans(session):
     spans["register"] = span(start, register)
     build_end = stage("prefs.window-build.end")
     spans["plugin-lists-and-window"] = span(register, build_end)
-    spans["window-build-to-first-frame"] = span(build_end,
-                                                stage("prefs.first-frame"))
-    spans["start-to-first-frame"] = span(start, stage("prefs.first-frame"))
+    spans["window-build-to-first-usable"] = span(build_end,
+                                                 stage("prefs.first-usable"))
+    spans["window-build-to-presented"] = span(build_end,
+                                              stage("prefs.presented"))
+    spans["start-to-first-usable"] = span(start, stage("prefs.first-usable"))
+    spans["start-to-presented"] = span(start, stage("prefs.presented"))
     return spans
 
 
@@ -112,9 +115,12 @@ def run_spans(run, boundaries, events):
     spans["cold.core-spawn-to-prefs-start"] = span(spawn_ts, cold_start)
     for key, value in cold.items():
         spans[f"cold.{key}"] = value
-    if sessions and cold.get("start-to-first-frame") is not None:
-        spans["cold.core-interaction-to-first-frame"] = span(
-            begin_ts, cold_start + cold["start-to-first-frame"])
+    if sessions and cold.get("start-to-first-usable") is not None:
+        spans["cold.core-interaction-to-first-usable"] = span(
+            begin_ts, cold_start + cold["start-to-first-usable"])
+    if sessions and cold.get("start-to-presented") is not None:
+        spans["cold.core-interaction-to-presented"] = span(
+            begin_ts, cold_start + cold["start-to-presented"])
     spans["warm.core-interaction-to-prefs-start"] = span(warm_begin,
                                                          warm_start)
     for key, value in warm.items():
@@ -128,9 +134,19 @@ def run_spans(run, boundaries, events):
     spans["ok.apply-span"] = span(apply_begin, apply_end)
     spans["ok.apply-to-exit"] = span(apply_end, exit_ok)
 
+    # The changed OK: second ok press carries a pending option edit and
+    # the core records the changed-batch write.
+    changed_ok, _ = stage_ts(events, "prefs.ok", 2)
+    changed_begin, _ = stage_ts(events, "prefs.apply.begin", 2)
+    changed_end, _ = stage_ts(events, "prefs.apply.end", 2)
+    exit_all = [e["ts"] for e in events if e.get("stage") == "prefs.exit"]
+    changed_exit = exit_all[2] if len(exit_all) > 2 else None
+    spans["changed.click-to-apply-end"] = span(changed_ok, changed_end)
+    spans["changed.apply-span"] = span(changed_begin, changed_end)
+    spans["changed.apply-to-exit"] = span(changed_end, changed_exit)
+
     escapes = [e for e in events if e.get("stage") == "prefs.cancel" and
                "escape" in (e.get("detail") or "")]
-    exit_all = [e["ts"] for e in events if e.get("stage") == "prefs.exit"]
     if escapes:
         last_escape = escapes[-1]["ts"]
         later = [ts for ts in exit_all if ts >= last_escape]
@@ -157,7 +173,13 @@ def run_spans(run, boundaries, events):
     spans["already.recorded"] = len(
         [e for e in events if e.get("stage") == "core.prefs-already-open"])
 
-    shutdown = [e for e in disk if exit_ok and e["ts"] > exit_ok]
+    # The graceful shutdown (in-band quit command) traces shutdown.begin
+    # and shutdown.teardown around the save; the disk write after
+    # shutdown.begin is the quit save.
+    shutdown_begin, _ = stage_ts(events, "shutdown.begin", 1)
+    shutdown_teardown, _ = stage_ts(events, "shutdown.teardown", 1)
+    spans["shutdown.total"] = span(shutdown_begin, shutdown_teardown)
+    shutdown = [e for e in disk if shutdown_begin and e["ts"] > shutdown_begin]
     spans["shutdown.disk-write-count"] = len(shutdown)
     if shutdown:
         durations = []
@@ -167,6 +189,9 @@ def run_spans(run, boundaries, events):
                 if field.startswith("waited_us="):
                     durations.append(int(field.split("=", 1)[1]))
         spans["shutdown.disk-write-total"] = sum(durations)
+    if shutdown and shutdown_teardown:
+        spans["shutdown.teardown"] = span(shutdown[-1]["ts"],
+                                          shutdown_teardown)
     return spans
 
 
@@ -183,6 +208,10 @@ def wall_spans(boundaries):
          "cold.window-mapped"),
         ("warm.x11-activate-to-mapped", "warm.activate",
          "warm.window-mapped"),
+        ("changed.x11-mapped", "changed.trigger", "changed.window-mapped"),
+        ("changed.x11-activate-to-mapped", "changed.activate",
+         "changed.window-mapped"),
+        ("changed.x11-closed", "changed.ok-key", "changed.window-gone"),
     ]
     for name, start, end in pairs:
         if start in by_boundary and end in by_boundary:

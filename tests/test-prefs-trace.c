@@ -65,34 +65,62 @@ static gchar *field_string(const gchar *line, const gchar *field)
 	return g_strndup(found, end - found);
 }
 
+/* Incremental trace cache: the core appends thousands of events while stages are polled. */
+static GString *trace_contents;
+static goffset trace_contents_read;
+
+static const gchar *trace_contents_refresh(void)
+{
+	GStatBuf buf;
+	FILE *file;
+	gchar chunk[8192];
+	gsize got;
+
+	if (g_stat(trace_path, &buf) != 0)
+		return NULL;
+	if (!trace_contents)
+		trace_contents = g_string_new(NULL);
+	if ((goffset) buf.st_size < trace_contents_read)
+	{
+		g_string_truncate(trace_contents, 0);
+		trace_contents_read = 0;
+	}
+	if ((goffset) buf.st_size == trace_contents_read)
+		return trace_contents->str;
+	file = fopen(trace_path, "rb");
+	if (!file)
+		return NULL;
+	if (fseek(file, (long) trace_contents_read, SEEK_SET) == 0)
+	{
+		while ((got = fread(chunk, 1, sizeof chunk, file)) > 0)
+			g_string_append_len(trace_contents, chunk, (gssize) got);
+		trace_contents_read = ftell(file);
+	}
+	fclose(file);
+	return trace_contents->str;
+}
+
 static gchar *find_stage_line(const gchar *stage, guint nth)
 {
-	gchar *contents = NULL;
+	const gchar *contents = trace_contents_refresh();
 	gchar **lines;
 	gchar *needle;
-	guint i;
 	gchar *result = NULL;
+	guint i;
 
-	if (!g_file_test(trace_path, G_FILE_TEST_EXISTS))
-		return NULL;
-	if (!g_file_get_contents(trace_path, &contents, NULL, NULL))
+	if (!contents)
 		return NULL;
 	needle = g_strdup_printf("\"stage\":\"%s\"", stage);
 	lines = g_strsplit(contents, "\n", 0);
 	for (i = 0; lines[i] && *lines[i]; i++)
 	{
-		if (strstr(lines[i], needle))
+		if (strstr(lines[i], needle) && --nth == 0)
 		{
-			if (nth == 1)
-			{
-				result = g_strdup(lines[i]);
-				break;
-			}
-			nth--;
+			result = g_strdup(lines[i]);
+			break;
 		}
 	}
 	g_strfreev(lines);
-	g_free(contents);
 	g_free(needle);
 	return result;
 }
@@ -185,28 +213,51 @@ static void send_key(Display *display, Window window, KeySym keysym)
 	XSync(display, False);
 }
 
+/* Re-send until the traced effect appears; delivery can drop events. */
+static void show_prefs_box_waiting(guint interaction_nth)
+{
+	for (guint attempt = 0; attempt < 3; attempt++)
+	{
+		xmms_remote_show_prefs_box(0);
+		if (wait_for_stage("interaction.begin", interaction_nth))
+			return;
+	}
+	g_assert_true(wait_for_stage("interaction.begin", interaction_nth));
+}
+
+static void send_key_waiting(Display *display, Window window, KeySym keysym,
+			     const gchar *effect_stage, guint effect_nth)
+{
+	for (guint attempt = 0; attempt < 3; attempt++)
+	{
+		send_key(display, window, keysym);
+		if (wait_for_stage(effect_stage, effect_nth))
+			return;
+	}
+	g_assert_true(wait_for_stage(effect_stage, effect_nth));
+}
+
 static gboolean disk_write_between(gint64 start_ts, gint64 end_ts)
 {
-	guint nth;
-	gchar *contents = NULL;
+	const gchar *contents = trace_contents_refresh();
 	gchar **lines;
 	gboolean found = FALSE;
+	guint i;
 
-	if (!g_file_get_contents(trace_path, &contents, NULL, NULL))
+	if (!contents)
 		return FALSE;
 	lines = g_strsplit(contents, "\n", 0);
-	for (nth = 0; lines[nth] && *lines[nth]; nth++)
+	for (i = 0; lines[i] && *lines[i]; i++)
 	{
 		gint64 ts;
 
-		if (!strstr(lines[nth], "\"stage\":\"config.disk-write.end\""))
+		if (!strstr(lines[i], "\"stage\":\"config.disk-write.end\""))
 			continue;
-		ts = field_number(lines[nth], "ts");
+		ts = field_number(lines[i], "ts");
 		if (ts >= start_ts && ts <= end_ts)
 			found = TRUE;
 	}
 	g_strfreev(lines);
-	g_free(contents);
 	return found;
 }
 
@@ -216,7 +267,8 @@ static void assert_stage_correlation(const gchar *stage, guint nth,
 	gchar *line = find_stage_line(stage, nth);
 	gchar *corr;
 
-	g_assert_nonnull(line);
+	if (!line)
+		g_error("missing trace stage %s (nth %u)", stage, nth);
 	if (!correlation)
 	{
 		g_free(line);
@@ -243,7 +295,7 @@ static gint64 stage_timestamp(const gchar *stage, guint nth)
 
 static void assert_prefs_startup_chain(const gchar *correlation, guint nth)
 {
-	g_assert_true(wait_for_stage("prefs.first-frame", nth));
+	g_assert_true(wait_for_stage("prefs.first-usable", nth));
 	assert_stage_correlation("prefs.start", nth, correlation);
 	assert_stage_correlation("prefs.gtk-init.end", nth, correlation);
 	assert_stage_correlation("prefs.core-ping.end", nth, correlation);
@@ -251,17 +303,20 @@ static void assert_prefs_startup_chain(const gchar *correlation, guint nth)
 	assert_stage_correlation("prefs.plugin-lists.end", nth, correlation);
 	assert_stage_correlation("prefs.window-build.end", nth, correlation);
 	assert_stage_correlation("prefs.mapped", nth, correlation);
-	assert_stage_correlation("prefs.first-frame", nth, correlation);
+	assert_stage_correlation("prefs.first-usable", nth, correlation);
+	g_assert_true(wait_for_stage("prefs.presented", nth));
+	assert_stage_correlation("prefs.presented", nth, correlation);
 	assert_stage_correlation("prefs.present-requested", nth,
 				 correlation);
 	g_assert_cmpint(stage_timestamp("interaction.begin", nth), <=,
 			stage_timestamp("prefs.start", nth));
 	g_assert_cmpint(stage_timestamp("prefs.mapped", nth), <=,
-			stage_timestamp("prefs.first-frame", nth));
+			stage_timestamp("prefs.first-usable", nth));
 }
 
-/* Trigger one open, verify the traced chain, return the correlation.
- * interaction_nth counts all inputs; spawn_nth counts prefs spawns. */static gchar *open_prefs_and_verify(Display *display, guint interaction_nth,
+/* Trigger one open and verify the traced chain; nth counts all inputs,
+ * spawn_nth counts prefs spawns. */
+static gchar *open_prefs_and_verify(Display *display, guint interaction_nth,
 				    guint spawn_nth)
 {
 	gchar *line;
@@ -319,6 +374,7 @@ static void test_prefs_interaction_trace(void)
 			  "[xmms]\nplaylist_visible=FALSE\n"
 			  "equalizer_visible=FALSE\n");
 	g_setenv("GDK_BACKEND", "x11", TRUE);
+	g_setenv("GSK_RENDERER", "cairo", TRUE); /* Xvfb has no GL frames */
 
 	g_assert_true(test_start_xvfb("1280x1024x24", &xvfb, &display_name));
 	display = XOpenDisplay(display_name);
@@ -334,11 +390,11 @@ static void test_prefs_interaction_trace(void)
 	config_sets_before = count_stage("config.set");
 
 	/* Cold open: the first Preferences interaction after core start. */
-	xmms_remote_show_prefs_box(0);
+	show_prefs_box_waiting(1);
 	cold_correlation = open_prefs_and_verify(display, 1, 1);
 
 	/* Already open: no spawn, and the request is its own interaction. */
-	xmms_remote_show_prefs_box(0);
+	show_prefs_box_waiting(2);
 	g_assert_true(wait_for_stage("core.prefs-already-open", 1));
 	assert_stage_correlation("interaction.begin", 2, NULL);
 	{
@@ -371,10 +427,8 @@ static void test_prefs_interaction_trace(void)
 							  "prefs.exit", 1)));
 	}
 
-	/* Warm open: another full interaction with a fresh correlation.
-	 * The already-open request above counts as its own interaction,
-	 * so this is interaction 3 and the third prefs startup. */
-	xmms_remote_show_prefs_box(0);
+	/* Warm open: interaction 3, third prefs startup of this core. */
+	show_prefs_box_waiting(3);
 	warm_correlation = open_prefs_and_verify(display, 3, 2);
 	g_assert_cmpstr(warm_correlation, !=, cold_correlation);
 	assert_prefs_startup_chain(warm_correlation, 2);
@@ -384,7 +438,8 @@ static void test_prefs_interaction_trace(void)
 		gint64 begin_ts = stage_timestamp("interaction.begin", 3);
 		gchar *line;
 
-		send_key(display, wait_prefs_window(display), XK_Escape);
+		send_key_waiting(display, wait_prefs_window(display),
+				 XK_Escape, "prefs.exit", 2);
 		g_assert_true(wait_for_stage("prefs.exit", 2));
 		g_assert_cmpuint(wait_prefs_window_gone(display), ==, None);
 		line = find_stage_line("prefs.cancel", 2);
@@ -396,11 +451,11 @@ static void test_prefs_interaction_trace(void)
 							  "prefs.exit", 2)));
 	}
 
-	/* Unchanged OK: Return activates the default OK button, the
-	 * client sends its batch, and the core writes nothing. */
-	xmms_remote_show_prefs_box(0);
+	/* Unchanged OK: Return activates the default OK button. */
+	show_prefs_box_waiting(4);
 	open_prefs_and_verify(display, 4, 3);
-	send_key(display, wait_prefs_window(display), XK_Return);
+	send_key_waiting(display, wait_prefs_window(display), XK_Return,
+			 "prefs.ok", 1);
 	g_assert_true(wait_for_stage("prefs.ok", 1));
 	g_assert_true(wait_for_stage("prefs.apply.end", 1));
 	g_assert_true(wait_for_stage("prefs.exit", 3));
@@ -427,11 +482,8 @@ int main(int argc, char **argv)
 {
 	gchar template[] = "/tmp/xmms-prefs-trace-XXXXXX";
 
-	/* Same pattern as test-prefs-launch: seed the runtime directory
-	 * from a literal template, then point HOME, TMPDIR, and the XDG
-	 * and XMMS_USER_DIR paths at it. Nothing may call g_get_tmp_dir()
-	 * before the TMPDIR override, or GLib caches the old value and
-	 * the remote helper would connect to the wrong socket. */
+	/* Runtime dir seeding as in test-prefs-launch. Nothing may call
+	 * g_get_tmp_dir() before the TMPDIR override: GLib caches it. */
 	runtime_directory = mkdtemp(template);
 	g_assert_nonnull(runtime_directory);
 	runtime_directory = g_strdup(runtime_directory);

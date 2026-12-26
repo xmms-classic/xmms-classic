@@ -22,27 +22,47 @@ static gboolean show_about = FALSE;
 static guint core_watch = 0;
 static GMainLoop *main_loop;
 static GtkWidget *present_widget;
-static gboolean first_frame_recorded;
+static gboolean first_usable_recorded;
+static gboolean presented_recorded;
 
-static gboolean first_frame_tick(GtkWidget *widget, GdkFrameClock *clock,
-				 gpointer data)
+/* The tick callback runs before the frame paints: widgets are mapped
+ * and sensitive here, so this is the first-usable marker. */
+static gboolean first_usable_tick(GtkWidget *widget, GdkFrameClock *clock,
+				  gpointer data)
 {
 	(void) widget;
-	(void) clock;
 	(void) data;
-	first_frame_recorded = TRUE;
-	xmms_trace_stage("prefs.first-frame", NULL);
+	first_usable_recorded = TRUE;
+	xmms_trace_stage("prefs.first-usable", NULL);
 	return G_SOURCE_REMOVE;
+}
+
+/* After-paint fires when a completed frame reached the window, the
+ * presented marker (xmms/trace_input.c uses the same signal). */
+static void presented_after_paint(GdkFrameClock *clock, gpointer data)
+{
+	g_signal_handlers_disconnect_by_func(clock, presented_after_paint,
+					     data);
+	if (presented_recorded)
+		return;
+	presented_recorded = TRUE;
+	xmms_trace_stage("prefs.presented", NULL);
 }
 
 static void prefs_window_mapped(GtkWidget *widget, gpointer data)
 {
+	GdkFrameClock *clock;
+
 	(void) data;
 	if (!xmms_trace_enabled())
 		return;
 	xmms_trace_stage("prefs.mapped", NULL);
-	if (!first_frame_recorded)
-		gtk_widget_add_tick_callback(widget, first_frame_tick,
+	clock = gtk_widget_get_frame_clock(widget);
+	if (clock && !presented_recorded)
+		g_signal_connect(clock, "after-paint",
+				 G_CALLBACK(presented_after_paint), NULL);
+	if (!first_usable_recorded)
+		gtk_widget_add_tick_callback(widget, first_usable_tick,
 					     NULL, NULL);
 }
 

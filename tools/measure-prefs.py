@@ -191,10 +191,25 @@ def menu_open(label, occurrence):
     note(label + '.trigger')
     menu_request(activate=label)
     prefs = window('Preferences')
-    stage_seen('prefs.first-frame', occurrence)
+    stage_seen('prefs.first-usable', occurrence)
     stage_seen('interaction.begin', occurrence, 'origin=menu')
     note(label + '.window-mapped')
-    return prefs.group(1)
+    return prefs
+
+
+def click_prefs(win, offset):
+    _, _, _, mx, my = win.groups()
+    click(int(mx) + offset[0], int(my) + offset[1], 1)
+
+
+# Window-relative positions in the Preferences dialog: the Options
+# sidebar row, the seconds entry of the "Pause between songs" row, and
+# the OK action button. Clicking the entry moves keyboard focus from
+# the sidebar into the page; the sidebar list itself cycles Tab within
+# its rows, so page content has no keyboard-only entry point.
+OPTIONS_ROW = (60, 254)
+PAUSE_ENTRY = (429, 180)
+OK_BUTTON = (821, 610)
 
 
 CONFIG = ('[xmms]\nplaylist_visible=FALSE\nequalizer_visible=FALSE\n'
@@ -221,7 +236,7 @@ for i in range(1, int(sys.argv[3]) + 1):
                 prefs = menu_open('cold', 1)
                 stage_seen('menu.show.begin')
                 note('ok.key')
-                key(prefs, 'Return')
+                key(prefs.group(1), 'Return')
                 wait_gone('Preferences')
                 note('ok.window-gone')
                 prefs = menu_open('warm', 2)
@@ -230,9 +245,51 @@ for i in range(1, int(sys.argv[3]) + 1):
                 stage_seen('core.prefs-already-open')
                 note('already.recorded')
                 note('escape.key')
-                key(prefs, 'Escape')
+                key(prefs.group(1), 'Escape')
                 wait_gone('Preferences')
                 note('escape.window-gone')
+                prefs = menu_open('changed', 3)
+                # Real pending edit: select the Options page, put the
+                # keyboard focus inside the page, walk one Tab to the
+                # "Smooth title scroll" checkbox and toggle it with
+                # Space. The page stays open so OK must be pressed
+                # explicitly: Return cannot reach the default OK once a
+                # widget holds focus (Return is a button-activation key
+                # and would toggle the check again, and GTK4 entries do
+                # not activate the default widget), so the driver
+                # presses the OK button with the pointer. OK then
+                # carries the edit into the changed batch.
+                click_prefs(prefs, OPTIONS_ROW)
+                click_prefs(prefs, PAUSE_ENTRY)
+                key(prefs.group(1), 'Tab', 'space')
+                note('changed.ok-key')
+                click_prefs(prefs, OK_BUTTON)
+                wait_gone('Preferences')
+                stage_seen('config.set', detail='changed=xmms '
+                           'key=smooth_title_scroll')
+                stage_seen('config.flush.end')
+                stage_seen('config.disk-write.end')
+                note('changed.window-gone')
+                # Graceful shutdown through the in-band quit command
+                # (the same path the menu Exit takes), so the core runs
+                # its save-on-exit instead of dying on a signal. The
+                # remote client resolves the control socket under
+                # TMPDIR, and GLib caches that directory per process,
+                # so the quit call runs in a throwaway subprocess with
+                # this run's private directory.
+                note('quit.command')
+                sp.run([sys.executable, '-c',
+                        'import ctypes, sys; '
+                        'ctypes.CDLL(sys.argv[1]).xmms_remote_quit(0)',
+                        str(build / 'libxmms/libxmms.so')],
+                       env={**os.environ, 'TMPDIR': str(home)}, check=True)
+                try:
+                    core.wait(5)
+                except sp.TimeoutExpired:
+                    raise RuntimeError('core ignored the quit command')
+                stage_seen('shutdown.begin')
+                stage_seen('shutdown.teardown')
+                note('quit.exited')
             finally:
                 if core.poll() is None:
                     core.terminate()

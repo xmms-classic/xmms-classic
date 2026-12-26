@@ -41,7 +41,7 @@ def summarize(directory):
             }.get(phase)
             if start:
                 samples[start + '-to-' + phase].append(ts - marks[start])
-        if stage == 'prefs.first-frame':
+        if stage in ('prefs.first-frame', 'prefs.first-usable'):
             samples[opening + '-frame'].append(ts - marks[opening])
         if stage == 'input.draw' and (phase, detail) in (
             ('resize', 'cover'),
