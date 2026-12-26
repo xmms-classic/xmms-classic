@@ -118,8 +118,8 @@ gchar *xmms_trace_new_correlation(void)
 {
 	static gint sequence;
 
-	return g_strdup_printf("%d-%" G_GINT64_FORMAT "-%d",
-			       getpid(), g_get_monotonic_time(),
+	return g_strdup_printf("%d-%lld-%d",
+			       getpid(), (long long) g_get_monotonic_time(),
 			       g_atomic_int_add(&sequence, 1));
 }
 
@@ -165,11 +165,11 @@ void xmms_trace_stage(const gchar *stage, const gchar *detail)
 		return;
 	line = g_string_new(NULL);
 	g_string_append_printf(line,
-			       "{\"ts\":%" G_GINT64_FORMAT
-			       ",\"wall\":%" G_GINT64_FORMAT
+			       "{\"ts\":%lld"
+			       ",\"wall\":%lld"
 			       ",\"pid\":%d,\"proc\":\"%s\",\"corr\":\"",
-			       g_get_monotonic_time(),
-			       g_get_real_time() / G_USEC_PER_SEC,
+			       (long long) g_get_monotonic_time(),
+			       (long long) g_get_real_time() / G_USEC_PER_SEC,
 			       getpid(),
 			       program_invocation_short_name);
 	g_mutex_lock(&trace_lock);
