@@ -326,6 +326,22 @@ footer {
 }
 .architecture h3 { margin: 1.5rem 0 .6rem; font-size: 1.15rem; }
 .architecture p + p { margin-top: 1rem; }
+.architecture code {
+	font: .91em/1.5 ui-monospace, "DejaVu Sans Mono", monospace;
+	color: #c2e3ff;
+}
+.architecture pre {
+	margin: 0;
+	overflow-x: auto;
+	font-size: .96rem;
+}
+.architecture pre code { font-size: .92em; }
+@media (max-width: 37rem) {
+	.architecture pre {
+		white-space: pre-wrap;
+		font-size: .88rem;
+	}
+}
 .architecture dt { margin-top: 1rem; font-weight: bold; }
 .architecture dd { margin: .25rem 0 0; color: var(--muted); }
 .architecture table {
