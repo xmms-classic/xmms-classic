@@ -4,6 +4,7 @@
 # local run and the workflows cannot drift apart:
 #
 #   ci-steps.sh encoding-guard             # ci.yml text encoding guard
+#   ci-steps.sh history-page               # pages.yml generated history page
 #   ci-steps.sh comment-ratio-guard [TREE] # ci.yml comment ratio guard
 #   ci-steps.sh file-length-guard [TREE]   # ci.yml file length guard
 #   ci-steps.sh lint                       # pinned-image C lint
@@ -37,6 +38,7 @@ usage()
 usage: tools/ci-steps.sh <step> [args]
 steps:
   encoding-guard
+  history-page
   comment-ratio-guard [TREE]
   file-length-guard [TREE]
   lint
@@ -78,6 +80,11 @@ cmd_encoding_guard()
 {
 	python3 tools/check-encodings.py
 	python3 tests/test-encodings.py
+}
+
+cmd_history_page()
+{
+	python3 tools/build-history-page.py --check
 }
 
 cmd_comment_ratio_guard()
@@ -192,6 +199,9 @@ step=${1:-}
 case $step in
 	encoding-guard)
 		cmd_encoding_guard "$@"
+		;;
+	history-page)
+		cmd_history_page "$@"
 		;;
 	comment-ratio-guard)
 		cmd_comment_ratio_guard "$@"

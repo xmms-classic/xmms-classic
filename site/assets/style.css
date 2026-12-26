@@ -490,6 +490,7 @@ footer {
 	line-height: 1.45;
 	color: var(--muted);
 }
+.history h2 { margin: 2.5rem 0 1.25rem; }
 .history figure.shot {
 	margin: 2.25rem 0;
 	padding: 0;
