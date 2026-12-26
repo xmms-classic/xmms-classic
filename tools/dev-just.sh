@@ -331,16 +331,16 @@ run_built_profile_tests()
 	fi
 	if bounded_log "$XMMS_FOCUSED_RUN_SECS" "$_rbt_op" "$_rbt_log" "$@"; then
 		cat "$_rbt_log"
-		if grep -q 'Skipped: [1-9]' "$_rbt_log"; then
-			if [ -n "$_rbt_selection" ]; then
+		if grep -Eq 'Skipped:[[:space:]]+[1-9]' "$_rbt_log"; then
+			_skip_log="$root/build/$_rbt_profile/meson-logs/testlog.json"
+			if [ "$_rbt_selection" = pr ]; then
 				python3 "$here/test-skip-hints.py" \
 					"build/$_rbt_profile" \
 					"$root/build/$_rbt_profile/meson-logs/pr-non-audio.json" \
 					"$root/build/$_rbt_profile/meson-logs/pr-audio-fast.json" || :
 			else
 				python3 "$here/test-skip-hints.py" \
-					"build/$_rbt_profile" \
-					"$root/build/$_rbt_profile/meson-logs/testlog.json" || :
+					"build/$_rbt_profile" "$_skip_log" || :
 			fi
 		fi
 		echo "dev-just: $_rbt_op passed (log: $_rbt_log)"

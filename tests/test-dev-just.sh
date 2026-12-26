@@ -315,6 +315,64 @@ else
 	not_ok "doctor reports optional plugin dev packages when present (rc $rc)"
 fi
 
+mikmod_bin=$dir/mikmod-bin
+cp -R "$doctor_bin" "$mikmod_bin"
+cat > "$mikmod_bin/pkg-config" <<'EOF'
+#!/bin/sh
+case ${1:-} in
+	--modversion)
+		case ${2:-} in
+			gtk4) printf '4.24.1\n' ;;
+			glib-2.0|gmodule-2.0) printf '2.90.0\n' ;;
+			epoxy) printf '1.5.10\n' ;;
+			x11) printf '1.8.13\n' ;;
+			xext) printf '1.3.4\n' ;;
+			zlib) printf '1.3.2\n' ;;
+			*) exit 1 ;;
+		esac
+		;;
+	--atleast-version=*)
+		case ${2:-} in
+			gtk4|glib-2.0) exit 0 ;;
+			*) exit 1 ;;
+		esac
+		;;
+	--exists)
+		case ${2:-} in
+			gtk4|glib-2.0|gmodule-2.0|epoxy|x11|xext|zlib) exit 0 ;;
+			*) exit 1 ;;
+		esac
+		;;
+	*) exit 1 ;;
+esac
+EOF
+cat > "$mikmod_bin/libmikmod-config" <<'EOF'
+#!/bin/sh
+if [ "${1:-}" = --version ]; then
+	printf '%s\n' "${STUB_MIKMOD_CONFIG_VERSION:-3.3.8}"
+	exit 0
+fi
+exit 1
+EOF
+chmod +x "$mikmod_bin/pkg-config" "$mikmod_bin/libmikmod-config"
+rc=0
+out=$(STUB_MIKMOD_CONFIG_VERSION=3.3.8 PATH="$mikmod_bin" /bin/sh "$tools/dev-just.sh" doctor 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] &&
+	printf '%s\n' "$out" | grep -q 'ok: MikMod input plugin: libmikmod >= 3.1.5'; then
+	ok "doctor accepts a sufficient libmikmod-config fallback"
+else
+	not_ok "doctor accepts a sufficient libmikmod-config fallback (rc $rc)"
+fi
+rc=0
+out=$(STUB_MIKMOD_CONFIG_VERSION=3.1.0 PATH="$mikmod_bin" /bin/sh "$tools/dev-just.sh" doctor 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] &&
+	printf '%s\n' "$out" | grep -q 'missing optional: MikMod input plugin dev files (need libmikmod >= 3.1.5; Ubuntu: sudo apt install libmikmod-dev)' &&
+	printf '%s\n' "$out" | grep -q 'Ubuntu install suggestion for optional items: sudo apt install .*libmikmod-dev'; then
+	ok "doctor rejects an old libmikmod-config fallback with an install hint"
+else
+	not_ok "doctor rejects an old libmikmod-config fallback with an install hint (rc $rc)"
+fi
+
 empty_bin=$dir/empty-bin
 mkdir -p "$empty_bin"
 rc=0
@@ -361,6 +419,30 @@ else
 	not_ok "pinned-image helper fails with a podman install hint (rc $rc)"
 fi
 
+podman_bin=$dir/podman-bin
+mkdir -p "$podman_bin"
+cat > "$podman_bin/podman" <<'EOF'
+#!/bin/sh
+{
+	printf 'podman'
+	for a in "$@"; do printf ' %s' "$a"; done
+	printf '\n'
+} >> "${PODMAN_STUB_LOG:?}"
+exit 0
+EOF
+chmod +x "$podman_bin/podman"
+PODMAN_STUB_LOG=$dir/podman-build.log
+: > "$PODMAN_STUB_LOG"
+rc=0
+out=$(PODMAN_STUB_LOG="$PODMAN_STUB_LOG" PATH="$podman_bin" \
+	/bin/sh "$tools/dev-pinned.sh" build 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] &&
+	grep -q '^podman run --init --rm --network=none -e LC_ALL=C.UTF-8 -v .*:/src -w /src ghcr.io/xmms-classic/xmms-classic/ci-noble@sha256:7dc77834c54234b00e33c7ae78ce3d486748527ca25d9c6e8023c8526a96ad15 bash -ec sh tools/ci-steps.sh meson-setup /tmp/xmms-build && sh tools/ci-steps.sh meson-build /tmp/xmms-build$' "$PODMAN_STUB_LOG"; then
+	ok "pinned-image helper runs build in the pinned CI image"
+else
+	not_ok "pinned-image helper runs build in the pinned CI image (rc $rc)"
+fi
+
 # --- dynamic just scenarios ---------------------------------------------
 have_just=0
 if command -v just >/dev/null 2>&1 &&
@@ -398,6 +480,7 @@ if [ "$have_just" -eq 0 ]; then
 	ok "just debug supports lldb and rejects a missing debugger (skipped: just or required host tools not available)"
 	ok "just clangd writes a gitignored relative .clangd config (skipped: just or required host tools not available)"
 	ok "just pinned runs lint in the pinned CI image through podman (skipped: just or required host tools not available)"
+	ok "just pinned build configures and builds in the pinned CI image through podman (skipped: just or required host tools not available)"
 	ok "just setup-mcp detects a prefix and configures isolated build/mcp (skipped: just or required host tools not available)"
 	ok "just run-mcp builds build/mcp and sets the gtk-mcp runtime path (skipped: just or required host tools not available)"
 	ok "just setup-mcp fails actionably when gtk-mcp is unavailable (skipped: just or required host tools not available)"
@@ -487,13 +570,27 @@ PLAYER
 		fi
 		;;
 	test)
+		bdir=$PWD/build/debug
+		logbase=testlog
+		prev=
+		for a in "$@"; do
+			if [ "$prev" = -C ]; then
+				bdir=$a
+			fi
+			if [ "$prev" = --logbase ]; then
+				logbase=$a
+			fi
+			prev=$a
+		done
 		if [ -n "${STUB_TEST_SKIP_FFAUDIO:-}" ]; then
-			mkdir -p "$PWD/build/debug/meson-info" "$PWD/build/debug/meson-logs"
+			mkdir -p "$bdir/meson-info" "$bdir/meson-logs"
 			printf '[{"name": "ffaudio", "value": "disabled"}, {"name": "aac", "value": "auto"}]\n' \
-				> "$PWD/build/debug/meson-info/intro-buildoptions.json"
+				> "$bdir/meson-info/intro-buildoptions.json"
 			printf '{"name": "test-ffaudio", "result": "SKIP", "stderr": "test-ffaudio: SKIP (ffaudio plugin omitted)\\n"}\n' \
-				> "$PWD/build/debug/meson-logs/testlog.json"
-			printf 'Skipped: 1\n'
+				> "$bdir/meson-logs/$logbase.json"
+			printf 'Skipped:           1\n'
+		elif [ -n "${STUB_TEST_SKIP_SUMMARY:-}" ]; then
+			printf 'Skipped:           1\n'
 		else
 			printf 'Meson test summary (stub)\n'
 		fi
@@ -969,10 +1066,54 @@ EOF
 		else
 			not_ok "just test prints a re-enable hint for skipped opt-in tests (rc $rc)"
 		fi
+		: > "$STUB_LOG"
+		rc=0
+		out=$(STUB_TEST_SKIP_FFAUDIO=1 run_just_in "$repo_t" "$fakebin" \
+			"$data_t" "$cache_t" "$sched_t" test-suite full 2>&1) || rc=$?
+		if [ "$rc" -eq 0 ] &&
+			printf '%s\n' "$out" | grep -q 'opt-in features disabled in build/debug' &&
+			printf '%s\n' "$out" | grep -q 'meson configure build/debug -Dffaudio=enabled'; then
+			ok "just test-suite full prints skip hints from its testlog"
+		else
+			not_ok "just test-suite full prints skip hints from its testlog (rc $rc)"
+		fi
+		: > "$STUB_LOG"
+		rc=0
+		out=$(STUB_TEST_SKIP_FFAUDIO=1 run_just_in "$repo_t" "$fakebin" \
+			"$data_t" "$cache_t" "$sched_t" test-suite pr 2>&1) || rc=$?
+		if [ "$rc" -eq 0 ] &&
+			[ -f "$repo_t/build/debug/meson-logs/pr-non-audio.json" ] &&
+			[ -f "$repo_t/build/debug/meson-logs/pr-audio-fast.json" ] &&
+			printf '%s\n' "$out" | grep -q 'opt-in features disabled in build/debug'; then
+			ok "just test-suite pr prints skip hints from its pr-* logs"
+		else
+			not_ok "just test-suite pr prints skip hints from its pr-* logs (rc $rc)"
+		fi
+		rm -f "$repo_t/build/debug/meson-logs/testlog.json"
+		printf '{"name": "test-ffaudio", "result": "SKIP", "stderr": "test-ffaudio: SKIP (ffaudio plugin omitted)\\n"}\n' \
+			> "$repo_t/build/debug/meson-logs/pr-non-audio.json"
+		printf '{"name": "test-ffaudio", "result": "SKIP", "stderr": "test-ffaudio: SKIP (ffaudio plugin omitted)\\n"}\n' \
+			> "$repo_t/build/debug/meson-logs/pr-audio-fast.json"
+		: > "$STUB_LOG"
+		rc=0
+		out=$(STUB_TEST_SKIP_SUMMARY=1 run_just_in "$repo_t" "$fakebin" \
+			"$data_t" "$cache_t" "$sched_t" test-suite full 2>&1) || rc=$?
+		if [ "$rc" -eq 0 ] &&
+			printf '%s\n' "$out" | grep -q 'Skipped:' &&
+			! printf '%s\n' "$out" | grep -q 'opt-in features disabled'; then
+			ok "just test-suite full ignores stale pr-* skip logs"
+		else
+			not_ok "just test-suite full ignores stale pr-* skip logs (rc $rc)"
+		fi
 		rm -rf "$repo_t/build/debug/meson-info" \
-			"$repo_t/build/debug/meson-logs/testlog.json"
+			"$repo_t/build/debug/meson-logs/testlog.json" \
+			"$repo_t/build/debug/meson-logs/pr-non-audio.json" \
+			"$repo_t/build/debug/meson-logs/pr-audio-fast.json"
 	else
 		ok "just test prints a re-enable hint for skipped opt-in tests (skipped: python3 not available)"
+		ok "just test-suite full prints skip hints from its testlog (skipped: python3 not available)"
+		ok "just test-suite pr prints skip hints from its pr-* logs (skipped: python3 not available)"
+		ok "just test-suite full ignores stale pr-* skip logs (skipped: python3 not available)"
 	fi
 
 	: > "$STUB_LOG"
@@ -1191,6 +1332,18 @@ EOF
 		ok "just pinned runs lint in the pinned CI image through podman"
 	else
 		not_ok "just pinned runs lint in the pinned CI image through podman (rc $rc)"
+	fi
+
+	: > "$STUB_LOG"
+	rc=0
+	out=$(run_just_in "$repo_t" "$fakebin" "$data_t" "$cache_t" "$sched_t" \
+		pinned build 2>&1) || rc=$?
+	if [ "$rc" -eq 0 ] &&
+		grep -q '^podman run --init --rm --network=none -e LC_ALL=C.UTF-8 -v .*:/src -w /src ghcr.io/xmms-classic/xmms-classic/ci-noble@sha256:7dc77834c54234b00e33c7ae78ce3d486748527ca25d9c6e8023c8526a96ad15 bash -ec sh tools/ci-steps.sh meson-setup /tmp/xmms-build && sh tools/ci-steps.sh meson-build /tmp/xmms-build$' "$STUB_LOG" &&
+		! grep -q '^meson ' "$STUB_LOG"; then
+		ok "just pinned build configures and builds in the pinned CI image through podman"
+	else
+		not_ok "just pinned build configures and builds in the pinned CI image through podman (rc $rc)"
 	fi
 
 	# --- isolated gtk-mcp recipes and normal profile exclusion ----------
