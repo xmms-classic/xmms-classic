@@ -1,270 +1,272 @@
 #include <errno.h>
 #include "test-ctrlserver-support.h"
 #include "test-ctrlserver-reactor.h"
+#include "test-ctrlserver-dispatch.h"
 
-typedef struct
+static guint outbox_pending_count(CtrlDispatchHarness *harness)
 {
-	gint fd;
-	guint16 command;
-	gpointer data;
-	gboolean completion_ack;
-} OrderRequest;
+	return xmms_ctrl_outbox_pending_count(
+		xmms_ctrl_reactor_outbox(harness->reactor));
+}
 
-typedef struct
+static gboolean wait_outbox_pending(XmmsCtrlOutbox *outbox, gboolean pending,
+				    gint timeout_ms)
 {
-	XmmsCtrlReactor *reactor;
-	XmmsCtrlRegistry *registry;
-	XmmsCtrlBackend backend;
-	GThread *owner_thread;
-	GThread *reader_thread;
-	struct sockaddr_un address;
-	gint listen_fd;
-	GMutex lock;
-	GCond cond;
-	GQueue queue;
-	gboolean stop;
-	gboolean blocked;
-	gboolean entered;
-	gint actions;
-	volatile gint reader_stop;
-} OrderState;
-
-static gpointer order_owner_main(gpointer data)
-{
-	OrderState *state = data;
+	gint64 deadline = g_get_monotonic_time() +
+		(gint64) timeout_ms * 1000;
 
 	for (;;)
 	{
-		OrderRequest *request;
+		gboolean now = xmms_ctrl_outbox_pending_count(outbox) > 0;
 
-		g_mutex_lock(&state->lock);
-		while (g_queue_is_empty(&state->queue) && !state->stop)
-			g_cond_wait(&state->cond, &state->lock);
-		if (g_queue_is_empty(&state->queue))
-		{
-			g_mutex_unlock(&state->lock);
-			break;
-		}
-		request = g_queue_pop_head(&state->queue);
-		while (state->blocked)
-		{
-			state->entered = TRUE;
-			g_cond_broadcast(&state->cond);
-			g_cond_wait(&state->cond, &state->lock);
-		}
-		state->entered = FALSE;
-		state->actions++;
-		g_cond_broadcast(&state->cond);
-		g_mutex_unlock(&state->lock);
-		if (request->completion_ack)
-			xmms_ctrl_outbox_queue_ack(xmms_ctrl_reactor_outbox(state->reactor), request->fd, FALSE);
-		g_free(request->data);
-		g_free(request);
+		if (now == pending)
+			return TRUE;
+		if (g_get_monotonic_time() >= deadline)
+			return FALSE;
+		g_usleep(10000);
 	}
-	return NULL;
 }
 
-static void order_handle_request(gint fd, const ClientPktHeader *hdr,
-				 gpointer data, gpointer user_data)
+static void assert_no_bytes(gint fd)
 {
-	OrderState *state = user_data;
-	XmmsCtrlOutbox *outbox =
-		xmms_ctrl_reactor_outbox(state->reactor);
-	OrderRequest *request;
+	gchar byte;
+	gssize got = recv(fd, &byte, 1, MSG_DONTWAIT);
 
-	if (hdr->command == CMD_PLAYLIST_ADD ||
-	    hdr->command == CMD_PLAYLIST_ADD_URL_STRING)
-	{
-		request = g_new0(OrderRequest, 1);
-		request->fd = fd;
-		request->command = hdr->command;
-		request->data = data;
-		request->completion_ack = TRUE;
-		g_mutex_lock(&state->lock);
-		g_queue_push_tail(&state->queue, request);
-		g_cond_broadcast(&state->cond);
-		g_mutex_unlock(&state->lock);
-		return;
-	}
-	if (hdr->command == CMD_PLAY || hdr->command == CMD_PAUSE ||
-	    hdr->command == CMD_STOP)
-	{
-		xmms_ctrl_outbox_queue_ack(outbox, fd, FALSE);
-		request = g_new0(OrderRequest, 1);
-		request->fd = -1;
-		request->command = hdr->command;
-		request->data = data;
-		g_mutex_lock(&state->lock);
-		g_queue_push_tail(&state->queue, request);
-		g_cond_broadcast(&state->cond);
-		g_mutex_unlock(&state->lock);
-		return;
-	}
-	g_free(data);
-	xmms_ctrl_outbox_queue_ack(outbox, fd, FALSE);
+	g_assert_cmpint(got, ==, -1);
+	g_assert_cmpint(errno, ==, EAGAIN);
 }
 
-static gpointer order_reader_main(gpointer data)
+static void add_slow_plugin(FakeBackend *fake, guint16 index, gsize length)
 {
-	OrderState *state = data;
+	gchar *description = g_malloc0(length + 1);
 
-	while (!g_atomic_int_get(&state->reader_stop))
-		xmms_ctrl_reactor_poll(state->reactor, state->listen_fd, 20,
-				       order_handle_request, state);
-	return NULL;
+	memset(description, 'a' + (index % 26), length);
+	g_ptr_array_add(fake->plugins,
+			xmms_ctrl_plugin_info_new(index, XMMS_CTRL_PLUGIN_VIS,
+						  0, description));
+	g_free(description);
 }
 
-static void order_start(OrderState *state)
-{
-	memset(state, 0, sizeof (*state));
-	g_mutex_init(&state->lock);
-	g_cond_init(&state->cond);
-	g_queue_init(&state->queue);
-	state->registry = xmms_ctrl_registry_new();
-	state->reactor = xmms_ctrl_reactor_new(5000);
-	state->listen_fd = ctrl_test_listen(&state->address);
-	state->blocked = TRUE;
-	state->owner_thread = g_thread_new("ctrl-order-owner",
-					   order_owner_main, state);
-	state->reader_thread = g_thread_new("ctrl-order-reader",
-					    order_reader_main, state);
-}
-
-static void order_release(OrderState *state)
-{
-	g_mutex_lock(&state->lock);
-	state->blocked = FALSE;
-	g_cond_broadcast(&state->cond);
-	g_mutex_unlock(&state->lock);
-}
-
-static gboolean order_wait_entered(OrderState *state, gint timeout_ms)
-{
-	gint64 deadline = g_get_monotonic_time() +
-		(gint64) timeout_ms * 1000;
-	gboolean entered;
-
-	g_mutex_lock(&state->lock);
-	while (!state->entered)
-	{
-		if (!g_cond_wait_until(&state->cond, &state->lock, deadline))
-			break;
-	}
-	entered = state->entered;
-	g_mutex_unlock(&state->lock);
-	return entered;
-}
-
-static gboolean order_wait_actions(OrderState *state, gint actions,
-				   gint timeout_ms)
-{
-	gint64 deadline = g_get_monotonic_time() +
-		(gint64) timeout_ms * 1000;
-	gboolean reached;
-
-	g_mutex_lock(&state->lock);
-	while (state->actions < actions)
-	{
-		if (!g_cond_wait_until(&state->cond, &state->lock, deadline))
-			break;
-	}
-	reached = state->actions >= actions;
-	g_mutex_unlock(&state->lock);
-	return reached;
-}
-
-static gint order_action_count(OrderState *state)
-{
-	gint actions;
-
-	g_mutex_lock(&state->lock);
-	actions = state->actions;
-	g_mutex_unlock(&state->lock);
-	return actions;
-}
-
-static void order_stop(OrderState *state)
-{
-	OrderRequest *request;
-
-	g_atomic_int_set(&state->reader_stop, 1);
-	g_thread_join(state->reader_thread);
-	close(state->listen_fd);
-	g_unlink(state->address.sun_path);
-	g_mutex_lock(&state->lock);
-	state->blocked = FALSE;
-	state->stop = TRUE;
-	g_cond_broadcast(&state->cond);
-	g_mutex_unlock(&state->lock);
-	g_thread_join(state->owner_thread);
-	while ((request = g_queue_pop_head(&state->queue)))
-	{
-		g_free(request->data);
-		g_free(request);
-	}
-	xmms_ctrl_reactor_free(state->reactor);
-	xmms_ctrl_registry_free(state->registry);
-	g_cond_clear(&state->cond);
-	g_mutex_clear(&state->lock);
-}
-
+/* The enqueue acknowledgement reaches the client before the owner action. */
 static void test_enqueue_ack_order(void)
 {
-	OrderState state;
+	CtrlDispatchHarness harness;
 	ServerPktHeader hdr;
 	gpointer reply = NULL;
 	gint fd;
 
-	order_start(&state);
-	fd = ctrl_test_connect(&state.address);
+	ctrl_dispatch_harness_start(&harness);
+	fd = ctrl_test_connect(&harness.address);
 	ctrl_test_set_recv_timeout(fd, 2000);
 	send_request(fd, CMD_PLAY, NULL, 0);
 	recv_reply(fd, &hdr, &reply);
 	g_assert_cmpuint(hdr.data_length, ==, 0);
 	g_assert_null(reply);
-	g_assert_cmpint(order_action_count(&state), ==, 0);
-	order_release(&state);
-	g_assert_true(order_wait_actions(&state, 1, 2000));
+	g_assert_cmpuint(ctrl_dispatch_harness_drains(&harness), ==, 0);
+	g_assert_cmpuint(ctrl_dispatch_harness_actions(&harness), ==, 0);
+	ctrl_dispatch_harness_drain(&harness);
+	g_assert_true(ctrl_dispatch_harness_wait_drained(&harness, 1, 2000));
+	g_assert_cmpuint(ctrl_dispatch_harness_actions(&harness), ==, 1);
+	g_assert_cmpuint(ctrl_dispatch_harness_last_command(&harness), ==,
+			 CMD_PLAY);
 	g_assert_true(ctrl_test_wait_for_peer_close(fd, 2000));
 	close(fd);
-	order_stop(&state);
+	ctrl_dispatch_harness_stop(&harness);
 }
 
+/* The client sees one acknowledgement, then the peer closes. */
+static void test_no_duplicate_ack(void)
+{
+	CtrlDispatchHarness harness;
+	ServerPktHeader hdr;
+	gpointer reply = NULL;
+	gint fd;
+
+	ctrl_dispatch_harness_start(&harness);
+	ctrl_dispatch_harness_freeze_after(&harness, 1);
+	fd = ctrl_test_connect(&harness.address);
+	ctrl_test_set_recv_timeout(fd, 2000);
+	send_request(fd, CMD_PLAY, NULL, 0);
+	g_assert_true(ctrl_dispatch_harness_wait_served(&harness, 1, 2000));
+	ctrl_dispatch_harness_drain(&harness);
+	g_assert_true(ctrl_dispatch_harness_wait_drained(&harness, 1, 2000));
+	ctrl_dispatch_harness_unfreeze(&harness);
+	recv_reply(fd, &hdr, &reply);
+	g_assert_cmpuint(hdr.data_length, ==, 0);
+	g_assert_null(reply);
+	g_assert_true(ctrl_test_wait_for_peer_close(fd, 2000));
+	close(fd);
+	ctrl_dispatch_harness_stop(&harness);
+}
+
+/* The completion acknowledgement waits for the owner action. */
 static void test_playlist_completion_ack_order(void)
 {
 	const gchar playlist[] = "track.mp3";
-	OrderState state;
+	CtrlDispatchHarness harness;
+	ServerPktHeader hdr;
+	gpointer reply = NULL;
+	gint fd;
+
+	ctrl_dispatch_harness_start(&harness);
+	/* The owner has taken over dispatch, so playlist work queues. */
+	ctrl_dispatch_harness_drain(&harness);
+	g_assert_true(ctrl_dispatch_harness_wait_drained(&harness, 1, 2000));
+	ctrl_dispatch_harness_freeze_after(&harness, 1);
+	ctrl_dispatch_harness_block(&harness, TRUE);
+	fd = ctrl_test_connect(&harness.address);
+	ctrl_test_set_recv_timeout(fd, 2000);
+	send_request(fd, CMD_PLAYLIST_ADD_URL_STRING, playlist,
+		     sizeof (playlist));
+	g_assert_true(ctrl_dispatch_harness_wait_served(&harness, 1, 2000));
+	g_assert_cmpuint(outbox_pending_count(&harness), ==, 0);
+	g_assert_cmpuint(ctrl_dispatch_harness_actions(&harness), ==, 0);
+	ctrl_dispatch_harness_drain(&harness);
+	g_assert_true(ctrl_dispatch_harness_wait_entered(&harness, 2000));
+	/* The completion acknowledgement waits for the action. */
+	assert_no_bytes(fd);
+	g_assert_cmpuint(ctrl_dispatch_harness_actions(&harness), ==, 0);
+	ctrl_dispatch_harness_block(&harness, FALSE);
+	g_assert_true(ctrl_dispatch_harness_wait_drained(&harness, 2, 2000));
+	g_assert_cmpuint(ctrl_dispatch_harness_actions(&harness), ==, 1);
+	g_assert_cmpuint(ctrl_dispatch_harness_last_command(&harness), ==,
+			 CMD_PLAYLIST_ADD_URL_STRING);
+	g_assert_cmpstr(ctrl_dispatch_harness_last_payload(&harness), ==,
+			 playlist);
+	ctrl_dispatch_harness_unfreeze(&harness);
+	recv_reply(fd, &hdr, &reply);
+	g_assert_cmpuint(hdr.data_length, ==, 0);
+	g_assert_null(reply);
+	g_assert_true(ctrl_test_wait_for_peer_close(fd, 2000));
+	close(fd);
+	ctrl_dispatch_harness_stop(&harness);
+}
+
+/* Runs on the reactor thread and acknowledges before any owner dispatch. */
+static void test_playlist_inline_completion(void)
+{
+	const gchar playlist[] = "inline.mp3";
+	CtrlDispatchHarness harness;
+	ServerPktHeader hdr;
+	gpointer reply = NULL;
+	gint fd;
+
+	ctrl_dispatch_harness_start(&harness);
+	fd = ctrl_test_connect(&harness.address);
+	ctrl_test_set_recv_timeout(fd, 2000);
+	send_request(fd, CMD_PLAYLIST_ADD_URL_STRING, playlist,
+		     sizeof (playlist));
+	recv_reply(fd, &hdr, &reply);
+	g_assert_cmpuint(hdr.data_length, ==, 0);
+	g_assert_null(reply);
+	g_assert_cmpuint(ctrl_dispatch_harness_drains(&harness), ==, 0);
+	g_assert_cmpuint(ctrl_dispatch_harness_actions(&harness), ==, 1);
+	g_assert_true(ctrl_dispatch_harness_action_on_reader(&harness));
+	g_assert_cmpuint(ctrl_dispatch_harness_last_command(&harness), ==,
+			 CMD_PLAYLIST_ADD_URL_STRING);
+	g_assert_cmpstr(ctrl_dispatch_harness_last_payload(&harness), ==,
+			 playlist);
+	ctrl_dispatch_harness_drain(&harness);
+	g_assert_true(ctrl_dispatch_harness_wait_drained(&harness, 1, 2000));
+	g_assert_cmpuint(ctrl_dispatch_harness_actions(&harness), ==, 1);
+	g_assert_true(ctrl_test_wait_for_peer_close(fd, 2000));
+	close(fd);
+	ctrl_dispatch_harness_stop(&harness);
+}
+
+/* One reply from the owner, with no trailing acknowledgement. */
+static void test_extended_single_reply(void)
+{
+	const gchar request[] = "xmms\0output_plugin";
+	CtrlDispatchHarness harness;
+	XmmsCtrlConfigReply config;
 	ServerPktHeader hdr;
 	gpointer reply = NULL;
 	gchar byte;
 	gssize got;
 	gint fd;
 
-	order_start(&state);
-	fd = ctrl_test_connect(&state.address);
+	ctrl_dispatch_harness_start(&harness);
+	harness.fake.stored_value = g_strdup("libALSA.so");
+	ctrl_dispatch_harness_freeze_after(&harness, 1);
+	fd = ctrl_test_connect(&harness.address);
 	ctrl_test_set_recv_timeout(fd, 2000);
-	send_request(fd, CMD_PLAYLIST_ADD_URL_STRING, playlist,
-		     sizeof (playlist));
-	g_assert_true(order_wait_entered(&state, 2000));
-	g_assert_cmpint(order_action_count(&state), ==, 0);
+	send_request(fd, CMD_CONFIG_GET, request, sizeof (request));
+	g_assert_true(ctrl_dispatch_harness_wait_served(&harness, 1, 2000));
 	got = recv(fd, &byte, 1, MSG_DONTWAIT);
 	g_assert_cmpint(got, ==, -1);
 	g_assert_cmpint(errno, ==, EAGAIN);
-	order_release(&state);
-	g_assert_true(order_wait_actions(&state, 1, 2000));
+	g_assert_cmpuint(outbox_pending_count(&harness), ==, 0);
+	ctrl_dispatch_harness_drain(&harness);
+	g_assert_true(ctrl_dispatch_harness_wait_drained(&harness, 1, 2000));
+	ctrl_dispatch_harness_unfreeze(&harness);
+	recv_reply(fd, &hdr, &reply);
+	g_assert_cmpuint(hdr.data_length, ==,
+			 sizeof (config) + strlen("libALSA.so") + 1);
+	memcpy(&config, reply, sizeof (config));
+	g_assert_cmpuint(config.found, ==, 1);
+	g_assert_cmpstr((gchar *) reply + sizeof (config), ==, "libALSA.so");
+	g_free(reply);
+	g_assert_true(ctrl_test_wait_for_peer_close(fd, 2000));
+	close(fd);
+	g_free(harness.fake.stored_value);
+	ctrl_dispatch_harness_stop(&harness);
+}
+
+/* A slow peer's pending reply does not delay another client's ACK. */
+static void test_slow_peer_enqueue_ack(void)
+{
+	XmmsCtrlCategoryRequest request = { XMMS_CTRL_PLUGIN_VIS, 0 };
+	CtrlDispatchHarness harness;
+	ServerPktHeader hdr;
+	gpointer reply = NULL;
+	XmmsCtrlOutbox *outbox;
+	gint slow_fd;
+	gint fd;
+	guint i;
+
+	ctrl_dispatch_harness_start(&harness);
+	harness.slow_sndbuf = 4096;
+	harness.fake.plugins =
+		g_ptr_array_new_with_free_func(xmms_ctrl_plugin_info_free);
+	for (i = 0; i < 8; i++)
+		add_slow_plugin(&harness.fake, (guint16) i, 8000);
+	outbox = xmms_ctrl_reactor_outbox(harness.reactor);
+
+	slow_fd = ctrl_test_connect(&harness.address);
+	send_request(slow_fd, CMD_PLUGIN_LIST, &request, sizeof (request));
+	g_assert_true(ctrl_dispatch_harness_wait_served(&harness, 1, 2000));
+	ctrl_dispatch_harness_drain(&harness);
+	g_assert_true(ctrl_dispatch_harness_wait_drained(&harness, 1, 2000));
+	g_assert_true(wait_outbox_pending(outbox, TRUE, 2000));
+	g_assert_cmpuint(xmms_ctrl_outbox_pending_bytes(outbox), >, 0);
+
+	fd = ctrl_test_connect(&harness.address);
+	ctrl_test_set_recv_timeout(fd, 2000);
+	send_request(fd, CMD_PLAY, NULL, 0);
 	recv_reply(fd, &hdr, &reply);
 	g_assert_cmpuint(hdr.data_length, ==, 0);
 	g_assert_null(reply);
-	g_assert_cmpint(order_action_count(&state), ==, 1);
+	g_assert_cmpuint(xmms_ctrl_outbox_pending_bytes(outbox), >, 0);
 	g_assert_true(ctrl_test_wait_for_peer_close(fd, 2000));
 	close(fd);
-	order_stop(&state);
+	close(slow_fd);
+	ctrl_dispatch_harness_stop(&harness);
+	g_ptr_array_unref(harness.fake.plugins);
 }
 
 void register_ctrlserver_order_tests(void)
 {
 	g_test_add_func("/ctrlserver/enqueue-ack-order",
 			test_enqueue_ack_order);
+	g_test_add_func("/ctrlserver/no-duplicate-ack",
+			test_no_duplicate_ack);
 	g_test_add_func("/ctrlserver/playlist-completion-ack-order",
 			test_playlist_completion_ack_order);
+	g_test_add_func("/ctrlserver/playlist-inline-completion",
+			test_playlist_inline_completion);
+	g_test_add_func("/ctrlserver/extended-single-reply",
+			test_extended_single_reply);
+	g_test_add_func("/ctrlserver/slow-peer-enqueue-ack",
+			test_slow_peer_enqueue_ack);
 }
