@@ -22,3 +22,8 @@ all three panel visibility cases.
 
 [Visualizer baseline](2026-12-26-visualizers.md) compares classic callbacks,
 direct GL and offscreen EGL. [Raw traces](vis-2026-12-26/) cover all three runs.
+
+[Disabled-overhead A/B](2026-12-26-disabled-overhead.md) pins the traced
+build against main and measures Preferences open and window toggling
+with the tracer off. [Raw pairs](2026-12-26-disabled-overhead.txt)
+include a partial earlier run.
