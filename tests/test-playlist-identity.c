@@ -5,20 +5,68 @@
 
 Config cfg;
 
+/*
+ * The notify layer is faked with a small state machine so a track change
+ * can be placed at the exact point where the old check-then-read structure
+ * had its window: right after the identity decision.  Whatever structure
+ * playlist_set_info_identity uses, the dispatch must carry the token that
+ * was current when the identity was accepted, never a token read after the
+ * change.
+ */
+static PlaybackIdentity fake_identity = { 1, 1 };
+static PlaylistNotifyToken fake_token = { 1, 1 };
+static gboolean change_after_identity_check;
+static PlaylistNotifyToken dispatched_token;
+static guint dispatch_count;
+
+static void fake_track_change(void)
+{
+	fake_identity = (PlaybackIdentity) { 2, 2 };
+	fake_token = (PlaylistNotifyToken) { 2, 2 };
+}
+
 void playlist_notify_init(pthread_t main_thread) { (void) main_thread; }
 void playlist_notify_info_text_set(const gchar *text) { (void) text; }
 void playlist_notify_song_info_for(PlaylistNotifyToken token, int rate,
 				   int freq, int nch)
 {
-	(void) token; (void) rate; (void) freq; (void) nch;
+	(void) rate; (void) freq; (void) nch;
+	dispatched_token = token;
+	dispatch_count++;
 }
 PlaylistNotifyToken playlist_notify_callback_token(void)
 {
-	return (PlaylistNotifyToken) { 0, 0 };
+	return fake_token;
 }
 gboolean playlist_notify_token_current(PlaylistNotifyToken token)
 {
-	(void) token;
+	return token.playback_id == fake_token.playback_id &&
+		token.state_token == fake_token.state_token;
+}
+PlaybackIdentity playlist_notify_playback_identity(void)
+{
+	return fake_identity;
+}
+gboolean playlist_notify_identity_current(PlaybackIdentity identity)
+{
+	gboolean current = identity.playback_id == fake_identity.playback_id &&
+		identity.epoch == fake_identity.epoch;
+
+	if (current && change_after_identity_check)
+		fake_track_change();
+	return current;
+}
+gboolean playlist_notify_identity_token_current(PlaybackIdentity identity,
+						PlaylistNotifyToken *token)
+{
+	gboolean current = identity.playback_id == fake_identity.playback_id &&
+		identity.epoch == fake_identity.epoch;
+
+	if (!current)
+		return FALSE;
+	*token = fake_token;
+	if (change_after_identity_check)
+		fake_track_change();
 	return TRUE;
 }
 guint64 playlist_notify_playback_id(void) { return 0; }
@@ -177,6 +225,31 @@ static void test_snapshot_100k_cancellable(void)
 	clear_playlist();
 }
 
+static void test_set_info_identity_dispatches_identity_time_token(void)
+{
+	PlaybackIdentity identity;
+
+	reset_state();
+	add_entry("/tmp/a.mp3", "Original");
+	playlist_set_current_locked(playlist->data);
+
+	identity = fake_identity;
+	change_after_identity_check = TRUE;
+	dispatch_count = 0;
+
+	playlist_set_info_identity(identity, "Stale", -1, 44100, 44100, 2);
+
+	change_after_identity_check = FALSE;
+	g_assert_cmpuint(dispatch_count, ==, 1);
+	g_assert_cmpuint(dispatched_token.playback_id, ==, 1);
+	g_assert_cmpuint(dispatched_token.state_token, ==, 1);
+	g_assert_cmpuint(fake_identity.epoch, ==, 2);
+
+	fake_identity = (PlaybackIdentity) { 1, 1 };
+	fake_token = (PlaylistNotifyToken) { 1, 1 };
+	clear_playlist();
+}
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
@@ -184,5 +257,7 @@ int main(int argc, char **argv)
 			test_stable_entry_identity);
 	g_test_add_func("/playlist-identity/snapshot-100k-cancellable",
 			test_snapshot_100k_cancellable);
+	g_test_add_func("/playlist-identity/set-info-identity-token",
+			test_set_info_identity_dispatches_identity_time_token);
 	return g_test_run();
 }

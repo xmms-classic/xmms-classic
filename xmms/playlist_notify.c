@@ -385,6 +385,20 @@ void playlist_notify_identity_snapshot(PlaybackIdentity *identity)
 	*identity = (PlaybackIdentity){ playback_id, track_epoch };
 	g_mutex_unlock(&notify_mutex);
 }
+/* Judge the identity and take the state token under one notify lock hold. */
+gboolean playlist_notify_identity_token_current(PlaybackIdentity identity,
+						PlaylistNotifyToken *token)
+{
+	gboolean current;
+
+	g_mutex_lock(&notify_mutex);
+	current = identity.playback_id == playback_id &&
+		identity.epoch == track_epoch;
+	if (current)
+		*token = (PlaylistNotifyToken){ playback_id, state_token };
+	g_mutex_unlock(&notify_mutex);
+	return current;
+}
 PlaylistNotifyToken playlist_notify_callback_token(void)
 {
 	PlaylistNotifyToken current;
@@ -467,34 +481,16 @@ void playlist_notify_playback_start(void)
 }
 void playlist_notify_playback_started(const char *filename)
 {
-	PlaylistRow *row;
 	PlaylistNotifyToken token;
+	gint rate, freq, nch;
 
 	g_assert(notify_on_main_thread());
 	notify_playback_started_dispatch(filename);
 	token = playlist_notify_callback_token();
-	row = playlist_snapshot_current();
-	if (!row)
-		return;
 	g_mutex_lock(&notify_mutex);
-	if (!token_matches_locked(token.playback_id, token.state_token))
-	{
-		g_mutex_unlock(&notify_mutex);
-		playlist_row_free(row);
-		return;
-	}
-	pending_metadata_free_locked();
-	pending_metadata.valid = TRUE;
-	pending_metadata.playback_id = playback_id;
-	pending_metadata.state_token = state_token;
-	pending_metadata.playlist_pos = row->position;
-	pending_metadata.filename = g_strdup(row->filename ? row->filename : "");
-	pending_metadata.title = g_strdup(row->title ? row->title : "");
-	pending_metadata.length = row->length;
-	pending_metadata.rate = latest_rate;
-	pending_metadata.freq = latest_freq;
-	pending_metadata.nch = latest_nch;
-	notify_queue_locked(NOTIFY_SONG_INFO);
+	rate = latest_rate;
+	freq = latest_freq;
+	nch = latest_nch;
 	g_mutex_unlock(&notify_mutex);
-	playlist_row_free(row);
+	playlist_notify_song_info_for(token, rate, freq, nch);
 }

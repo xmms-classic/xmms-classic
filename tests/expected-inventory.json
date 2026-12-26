@@ -1945,6 +1945,7 @@
       ],
       "policy": "required",
       "required_cases": [
+        "/playlist-identity/set-info-identity-token",
         "/playlist-identity/snapshot-100k-cancellable",
         "/playlist-identity/stable-entry-identity"
       ]

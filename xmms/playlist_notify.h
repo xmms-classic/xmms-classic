@@ -96,6 +96,8 @@ gboolean playlist_notify_token_current(PlaylistNotifyToken token);
 PlaybackIdentity playlist_notify_playback_identity(void);
 gboolean playlist_notify_identity_current(PlaybackIdentity identity);
 void playlist_notify_identity_snapshot(PlaybackIdentity *identity);
+gboolean playlist_notify_identity_token_current(PlaybackIdentity identity,
+						PlaylistNotifyToken *token);
 void playlist_notify_info_text_set_identity(PlaybackIdentity identity,
 					    const gchar *text);
 guint64 playlist_notify_playback_id(void);

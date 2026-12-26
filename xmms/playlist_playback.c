@@ -90,11 +90,8 @@ void playlist_set_info_identity(PlaybackIdentity identity, char *title,
 	PlaylistNotifyToken token;
 	char *repaired;
 
-	if (!playlist_notify_identity_current(identity))
-		return;
-	token = playlist_notify_callback_token();
 	PL_LOCK();
-	if (!playlist_notify_token_current(token))
+	if (!playlist_notify_identity_token_current(identity, &token))
 	{
 		PL_UNLOCK();
 		return;
