@@ -10,29 +10,22 @@
  *  (at your option) any later version.
  */
 #include <gtk/gtk.h>
-#include "prefplugin.h"
+#include "test-prefplugin-poll-support.h"
 
-typedef struct
-{
-	const gchar *description;
-	const gchar *filename;
-	gboolean enabled;
-}
-FakePlugin;
 
-static FakePlugin fixtures[3] = {
+FakePlugin fixtures[3] = {
 	{ "Alpha", "a.so", FALSE },
 	{ "Beta", "b.so", TRUE },
 	{ "Gamma", "c.so", FALSE },
 };
 
-static GList *fake_items;
-static gint reload_calls;
-static gint set_enabled_calls;
-static gint last_index;
-static gboolean last_enabled;
+GList *fake_items;
+gint reload_calls;
+gint set_enabled_calls;
+gint last_index;
+gboolean last_enabled;
 
-static void reset_fakes(void)
+void reset_fakes(void)
 {
 	gint i;
 
@@ -49,26 +42,26 @@ static void reset_fakes(void)
 	last_enabled = FALSE;
 }
 
-static GList *fake_list(void)
+GList *fake_list(void)
 {
 	return fake_items;
 }
 
-static gchar *fake_description(gpointer plugin)
+gchar *fake_description(gpointer plugin)
 {
 	FakePlugin *fake = plugin;
 
 	return g_strdup_printf("%s   [%s]", fake->description, fake->filename);
 }
 
-static gboolean fake_enabled(gint index)
+gboolean fake_enabled(gint index)
 {
 	FakePlugin *fake = g_list_nth_data(fake_items, index);
 
 	return fake != NULL && fake->enabled;
 }
 
-static void fake_set_enabled(gint index, gboolean enabled)
+void fake_set_enabled(gint index, gboolean enabled)
 {
 	FakePlugin *fake = g_list_nth_data(fake_items, index);
 
@@ -81,14 +74,14 @@ static void fake_set_enabled(gint index, gboolean enabled)
 
 /* Another control client changed the core's state between polls: the
  * next enumeration reports Alpha enabled and Beta disabled. */
-static void fake_reload(void)
+void fake_reload(void)
 {
 	reload_calls++;
 	fixtures[0].enabled = TRUE;
 	fixtures[1].enabled = FALSE;
 }
 
-static PrefPluginOps make_ops(void)
+PrefPluginOps make_ops(void)
 {
 	PrefPluginOps ops = { 0 };
 
@@ -105,7 +98,7 @@ static PrefPluginOps make_ops(void)
 	return ops;
 }
 
-static GtkWidget *find_widget(GtkWidget *root, GType type)
+GtkWidget *find_widget(GtkWidget *root, GType type)
 {
 	GtkWidget *child;
 
@@ -122,7 +115,7 @@ static GtkWidget *find_widget(GtkWidget *root, GType type)
 	return NULL;
 }
 
-static const gchar *row_text(GtkWidget *list, gint index)
+const gchar *row_text(GtkWidget *list, gint index)
 {
 	GtkListBoxRow *row = gtk_list_box_get_row_at_index(GTK_LIST_BOX(list),
 							   index);
@@ -134,7 +127,7 @@ static const gchar *row_text(GtkWidget *list, gint index)
 	return gtk_label_get_text(GTK_LABEL(label));
 }
 
-static GtkWidget *row_check(GtkWidget *list, gint index)
+GtkWidget *row_check(GtkWidget *list, gint index)
 {
 	GtkListBoxRow *row = gtk_list_box_get_row_at_index(GTK_LIST_BOX(list),
 							   index);
@@ -143,7 +136,7 @@ static GtkWidget *row_check(GtkWidget *list, gint index)
 	return find_widget(GTK_WIDGET(row), GTK_TYPE_CHECK_BUTTON);
 }
 
-static void pump_iterations(guint count)
+void pump_iterations(guint count)
 {
 	guint i;
 
@@ -151,7 +144,7 @@ static void pump_iterations(guint count)
 		g_main_context_iteration(NULL, FALSE);
 }
 
-static void pump_until_reload(gint target, guint max)
+void pump_until_reload(gint target, guint max)
 {
 	guint i;
 
@@ -159,7 +152,7 @@ static void pump_until_reload(gint target, guint max)
 		g_main_context_iteration(NULL, FALSE);
 }
 
-static PrefPluginPage *visible_page(PrefPluginOps *ops, GtkWidget **list_out)
+PrefPluginPage *visible_page(PrefPluginOps *ops, GtkWidget **list_out)
 {
 	PrefPluginPage *page = prefplugin_page_new(ops);
 	GtkWidget *root = prefplugin_page_widget(page);
@@ -217,6 +210,7 @@ static void test_poll_reflects_external_changes(void)
 					GTK_LIST_BOX(list), 0));
 	g_assert_true(gtk_check_button_get_active(
 		GTK_CHECK_BUTTON(row_check(list, 0))));
+	prefplugin_page_set_visible(page, FALSE);
 }
 
 static void test_poll_preserves_selection_and_scroll(void)
@@ -244,6 +238,7 @@ static void test_poll_preserves_selection_and_scroll(void)
 	g_assert_cmpint(prefplugin_page_selected(page), ==, 2);
 	g_assert_cmpfloat(gtk_adjustment_get_value(adjustment), ==, 42);
 	g_assert_cmpstr(row_text(list, 2), ==, "Gamma   [c.so]");
+	prefplugin_page_set_visible(page, FALSE);
 }
 
 static void test_toggle_works_while_polling(void)
@@ -269,6 +264,7 @@ static void test_toggle_works_while_polling(void)
 	pump_until_reload(1, 20);
 	g_assert_cmpint(set_enabled_calls, ==, 1);
 	g_assert_cmpint(prefplugin_page_selected(page), ==, 0);
+	prefplugin_page_set_visible(page, FALSE);
 }
 
 int main(void)
@@ -279,6 +275,10 @@ int main(void)
 	test_poll_reflects_external_changes();
 	test_poll_preserves_selection_and_scroll();
 	test_toggle_works_while_polling();
+	test_async_poll_bounded_and_refresh();
+	test_async_poll_late_reply_after_destroy();
+	test_async_actions_and_failure();
+	test_async_commit_state();
 
 	g_print("test-prefplugin-poll: OK\n");
 	return 0;

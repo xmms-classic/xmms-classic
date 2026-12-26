@@ -17,6 +17,7 @@ typedef struct
 	gboolean stop;
 	gboolean refuse_sets;
 	gboolean refuse_output;
+	gboolean refuse_enable;
 	gint register_calls;
 	gint list_calls;
 	gint config_get_calls;
@@ -24,6 +25,10 @@ typedef struct
 	gint config_changed_sets;
 	gint enable_calls;
 	gint output_select_calls;
+	gint request_started;
+	gint config_get_started;
+	gint delay_command;
+	gint delay_ms;
 	gint last_output_index;
 	gint selected_output;
 	gchar *missing_key;
@@ -42,6 +47,8 @@ void prefs_fake_server_seed(PrefsFakeServer *fake);
 void prefs_fake_server_mark_missing(PrefsFakeServer *fake, const gchar *key);
 void prefs_fake_server_set_value(PrefsFakeServer *fake, const gchar *key,
 				 const gchar *value);
+void prefs_fake_server_set_delay(PrefsFakeServer *fake, gint command,
+				 gint delay_ms);
 gchar *prefs_fake_server_get_value(PrefsFakeServer *fake, const gchar *key);
 
 #endif

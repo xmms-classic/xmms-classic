@@ -24,6 +24,17 @@ static GMainLoop *main_loop;
 static GtkWidget *present_widget;
 static gboolean first_usable_recorded;
 static gboolean presented_recorded;
+static GMainLoop *startup_loop;
+static GError *register_error;
+
+static void prefs_register_ready(PrefsClient *client, const GError *error,
+				 gpointer data)
+{
+	(void) client;
+	(void) data;
+	register_error = error ? g_error_copy(error) : NULL;
+	g_main_loop_quit(startup_loop);
+}
 
 /* The tick callback runs before the frame paints: widgets are mapped
  * and sensitive here, so this is the first-usable marker. */
@@ -173,55 +184,48 @@ int main(int argc, char **argv)
 		xmms_trace_stage_waited("prefs.theme.end", started);
 	}
 
+	client = prefs_client_new(session_id);
 	{
 		gint64 started = g_get_monotonic_time();
-		gboolean running = xmms_remote_is_running(session_id);
 
+		prefs_client_register_async(client, XMMS_PREFS_IDENTITY, NULL,
+					    prefs_register_ready, NULL);
+		startup_loop = g_main_loop_new(NULL, FALSE);
+		g_main_loop_run(startup_loop);
+		g_main_loop_unref(startup_loop);
+		startup_loop = NULL;
 		xmms_trace_stage_waited("prefs.core-ping.end", started);
-		if (!running)
+	}
+	if (register_error)
+	{
+		if (register_error->code == PREFS_CLIENT_ERROR_DUPLICATE)
 		{
+			g_printerr(
+			       _("Preferences are already open for session %d.\n"),
+			       session_id);
+			g_clear_error(&register_error);
+			prefs_client_free(client);
+			xmms_trace_stage("prefs.exit", "reason=already-open");
+			return 0;
+		}
+		if (register_error->code == PREFS_CLIENT_ERROR_DISCONNECTED)
 			g_printerr(_("XMMS is not running in session %d.\n"),
 				   session_id);
-			return 1;
-		}
-	}
-
-	client = prefs_client_new(session_id);
-	if (!prefs_client_register(client, XMMS_PREFS_IDENTITY))
-	{
-		g_printerr(_("Preferences are already open for session %d.\n"),
-			   session_id);
+		else
+			g_printerr(_("Unable to register Preferences: %s\n"),
+				   register_error->message);
+		g_clear_error(&register_error);
 		prefs_client_free(client);
-		xmms_trace_stage("prefs.exit", "reason=already-open");
-		return 0;
+		xmms_trace_stage("prefs.exit", "reason=register-failed");
+		return 1;
 	}
 
 	main_loop = g_main_loop_new(NULL, FALSE);
 	{
 		gint64 started = g_get_monotonic_time();
-		gboolean loaded = prefs_plugin_init(client);
-
-		xmms_trace_stage_waited("prefs.plugin-lists.end", started);
-		if (!loaded)
-		{
-			g_printerr(_("Unable to load plugin lists from the player.\n"));
-			g_main_loop_unref(main_loop);
-			prefs_client_free(client);
-			return 1;
-		}
-	}
-	{
-		gint64 started = g_get_monotonic_time();
 
 		window = prefs_window_new(client);
 		xmms_trace_stage_waited("prefs.window-build.end", started);
-	}
-	if (!window)
-	{
-		g_printerr(_("Unable to read preferences from the player.\n"));
-		g_main_loop_unref(main_loop);
-		prefs_client_free(client);
-		return 1;
 	}
 	if (show_about)
 		prefs_window_show_about_page(window);
@@ -237,6 +241,7 @@ int main(int argc, char **argv)
 	core_watch = g_unix_fd_add(prefs_client_hold_fd(client),
 				   G_IO_IN | G_IO_HUP | G_IO_ERR,
 				   core_gone, NULL);
+	prefs_window_load_async(window, NULL, NULL);
 	gtk_window_present(GTK_WINDOW(window_widget));
 	xmms_trace_stage("prefs.present-requested", NULL);
 	g_main_loop_run(main_loop);

@@ -1,26 +1,10 @@
-#include "prefplugin.h"
+#include "prefplugin_private.h"
 #include "i18n.h"
 
 #include <gdk/gdkkeysyms.h>
 
 #define DEFAULT_POLL_INTERVAL_MS 2000
 #define DEFAULT_LIST_HEIGHT 160
-
-struct PrefPluginPage {
-	const PrefPluginOps *ops;
-	GtkWidget *frame;
-	GtkWidget *scroller;
-	GtkWidget *list;
-	GtkWidget *dropdown;
-	GtkWidget *configure;
-	GtkWidget *about;
-	GtkWidget *hint;
-	gint selected, baseline;
-	gboolean updating, visible;
-	guint poll_interval_ms, poll_source;
-	void (*selection_changed)(PrefPluginPage *page, gpointer data);
-	gpointer selection_data;
-};
 
 static void pack_start(GtkWidget *box, GtkWidget *child, gboolean expand)
 {
@@ -77,12 +61,19 @@ static void row_enable_toggled(GtkCheckButton *button, gpointer data)
 {
 	PrefPluginPage *page = data;
 	gint index;
-	if (page->updating || !page->ops->set_enabled)
+	if (page->updating ||
+	    (!page->ops->set_enabled && !page->ops->set_enabled_async))
 		return;
 	index = GPOINTER_TO_INT(g_object_get_data(G_OBJECT(button),
 						  "prefplugin-index"));
 	if (index < 0)
 		return;
+	if (page->ops->set_enabled_async)
+	{
+		prefplugin_page_start_set_enabled(page, index,
+			gtk_check_button_get_active(button));
+		return;
+	}
 	g_object_ref(button);
 	page->ops->set_enabled(index, gtk_check_button_get_active(button));
 	prefplugin_page_refresh(page);
@@ -171,7 +162,7 @@ static void append_row(PrefPluginPage *page, const gchar *text, gint index)
 	gtk_widget_set_hexpand(label, TRUE);
 	gtk_box_append(GTK_BOX(hbox), label);
 	if (page->ops->has_enable && page->ops->enabled &&
-	    page->ops->set_enabled)
+	    (page->ops->set_enabled || page->ops->set_enabled_async))
 	{
 		GtkWidget *enable = gtk_check_button_new_with_label(_("Enabled"));
 		gtk_widget_set_valign(enable, GTK_ALIGN_CENTER);
@@ -263,7 +254,7 @@ static void refresh_dropdown(PrefPluginPage *page)
 					   selected);
 		page->selected = selected;
 	}
-	if (page->baseline == -2)
+	if (page->baseline < 0)
 		page->baseline = selected >= 0 && selected < count ?
 				 selected : page->selected;
 	page->updating = FALSE;
@@ -276,53 +267,14 @@ void prefplugin_page_refresh(PrefPluginPage *page)
 		refresh_dropdown(page);
 	update_sensitivity(page);
 }
-static gboolean poll_timeout(gpointer data)
-{
-	PrefPluginPage *page = data;
-	if (page->ops->reload)
-		page->ops->reload();
-	prefplugin_page_refresh(page);
-	return G_SOURCE_CONTINUE;
-}
-static void poll_stop(PrefPluginPage *page)
-{
-	if (!page->poll_source)
-		return;
-	g_source_remove(page->poll_source);
-	page->poll_source = 0;
-}
-static void poll_start(PrefPluginPage *page)
-{
-	if (page->poll_source || !page->visible)
-		return;
-	page->poll_source = g_timeout_add(page->poll_interval_ms, poll_timeout,
-					  page);
-}
-void prefplugin_page_set_visible(PrefPluginPage *page, gboolean visible)
-{
-	if (page->visible == visible)
-		return;
-	page->visible = visible;
-	if (visible)
-		poll_start(page);
-	else
-		poll_stop(page);
-}
-void prefplugin_page_set_poll_interval(PrefPluginPage *page, guint interval_ms)
-{
-	gboolean running = page->poll_source != 0;
-	page->poll_interval_ms = interval_ms;
-	if (running)
-	{
-		poll_stop(page);
-		poll_start(page);
-	}
-}
 static void page_destroyed(GtkWidget *widget, gpointer data)
 {
 	PrefPluginPage *page = data;
 	(void) widget;
-	poll_stop(page);
+	prefplugin_page_poll_stop(page);
+	if (page->life_cancel)
+		g_cancellable_cancel(page->life_cancel);
+	g_clear_object(&page->life_cancel);
 	g_free(page);
 }
 static const gchar *page_hint(const PrefPluginOps *ops)
@@ -350,6 +302,7 @@ PrefPluginPage *prefplugin_page_new(const PrefPluginOps *ops)
 	page->selected = -1;
 	page->baseline = -2;
 	page->poll_interval_ms = DEFAULT_POLL_INTERVAL_MS;
+	page->life_cancel = g_cancellable_new();
 	page->frame = gtk_frame_new(_(ops->frame_title));
 	g_signal_connect(page->frame, "destroy", G_CALLBACK(page_destroyed), page);
 	vbox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 8);
@@ -446,7 +399,9 @@ gboolean prefplugin_page_commit(PrefPluginPage *page)
 		return TRUE;
 	if (page->selected == page->baseline)
 		return TRUE;
-	ok = page->ops->commit ? page->ops->commit(page->selected) : TRUE;
+	if (!page->ops->commit)
+		return TRUE;
+	ok = page->ops->commit(page->selected);
 	if (ok)
 		page->baseline = page->selected;
 	return ok;
@@ -481,12 +436,26 @@ gboolean prefplugin_page_can_about(PrefPluginPage *page)
 }
 void prefplugin_page_configure_selected(PrefPluginPage *page)
 {
-	if (page && page->selected >= 0 && page->ops->configure)
+	if (!page || page->selected < 0)
+		return;
+	if (page->ops->configure_async)
+	{
+		prefplugin_page_start_configure(page, page->selected);
+		return;
+	}
+	if (page->ops->configure)
 		page->ops->configure(page->selected);
 }
 void prefplugin_page_about_selected(PrefPluginPage *page)
 {
-	if (page && page->selected >= 0 && page->ops->about)
+	if (!page || page->selected < 0)
+		return;
+	if (page->ops->about_async)
+	{
+		prefplugin_page_start_about(page, page->selected);
+		return;
+	}
+	if (page->ops->about)
 		page->ops->about(page->selected);
 }
 void prefplugin_page_append_footer(PrefPluginPage *page, GtkWidget *footer)

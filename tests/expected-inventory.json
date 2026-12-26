@@ -2126,7 +2126,8 @@
       ],
       "policy": "required",
       "required_cases": [
-        "/prefslaunch/lifecycle"
+        "/prefslaunch/lifecycle",
+        "/prefslaunch/slow-peer"
       ]
     },
     "test-prefsclient": {
@@ -2136,6 +2137,12 @@
       ],
       "policy": "required",
       "required_cases": [
+        "/prefsclient/async-baseline-skip",
+        "/prefsclient/async-cancel",
+        "/prefsclient/async-disconnect-duplicate",
+        "/prefsclient/async-main-context",
+        "/prefsclient/async-plugin-commands",
+        "/prefsclient/async-timeout",
         "/prefsclient/config-round-trip",
         "/prefsclient/plugin-commands",
         "/prefsclient/plugin-list",
@@ -2167,8 +2174,11 @@
         "/prefs-save/edit-revert",
         "/prefs-save/immediate-plugin-toggle",
         "/prefs-save/output-failure",
+        "/prefs-save/plugin-toggle-failure",
         "/prefs-save/preset-output",
         "/prefs-save/preset-read-failure",
+        "/prefs-save/slow-apply-close",
+        "/prefs-save/slow-initial-reads",
         "/prefs-save/unchanged-normalized"
       ]
     },

@@ -8,6 +8,8 @@
 
 #include "test-spawn-common.h"
 #include "libxmms/xmmsctrl.h"
+#include "../libxmms/ctrlproto.h"
+#include "prefs-fake-server.h"
 
 #ifndef XMMS_BINARY
 #define XMMS_BINARY "../xmms/xmms-classic"
@@ -143,8 +145,89 @@ static void test_preferences_client_lifecycle(void)
 	g_free(log_path);
 	g_free(display_name);
 	test_terminate_child(xvfb);
-	test_remove_tree(runtime_directory);
-	g_free(runtime_directory);
+}
+
+static void send_wm_close(Display *display, Window window)
+{
+	Atom protocols = XInternAtom(display, "WM_PROTOCOLS", False);
+	Atom delete_window = XInternAtom(display, "WM_DELETE_WINDOW", False);
+	XEvent event;
+
+	memset(&event, 0, sizeof (event));
+	event.xclient.type = ClientMessage;
+	event.xclient.window = window;
+	event.xclient.message_type = protocols;
+	event.xclient.format = 32;
+	event.xclient.data.l[0] = (long) delete_window;
+	event.xclient.data.l[1] = CurrentTime;
+	XSendEvent(display, window, False, NoEventMask, &event);
+	XSync(display, False);
+}
+
+static gboolean config_get_started(PrefsFakeServer *fake)
+{
+	gboolean started;
+
+	g_mutex_lock(&fake->lock);
+	started = fake->config_get_started > 0;
+	g_mutex_unlock(&fake->lock);
+	return started;
+}
+
+static gint config_get_calls(PrefsFakeServer *fake)
+{
+	gint calls;
+
+	g_mutex_lock(&fake->lock);
+	calls = fake->config_get_calls;
+	g_mutex_unlock(&fake->lock);
+	return calls;
+}
+
+static void test_slow_peer_window_and_close(void)
+{
+	gchar *display_name = NULL;
+	gchar *log_path;
+	Display *display;
+	GPid xvfb = 0;
+	GPid prefs = 0;
+	PrefsFakeServer fake;
+	const gchar *arguments[] = { PREFS_BINARY, "-s", "1", NULL };
+	Window window;
+	gint64 deadline;
+
+	g_setenv("GDK_BACKEND", "x11", TRUE);
+	g_assert_true(test_start_xvfb("1280x1024x24", &xvfb, &display_name));
+	display = XOpenDisplay(display_name);
+	g_assert_nonnull(display);
+	XSetErrorHandler(test_record_x_error);
+	log_path = g_build_filename(runtime_directory, "prefs-slow.log", NULL);
+	prefs_fake_server_start(&fake, 1);
+	prefs_fake_server_seed(&fake);
+	prefs_fake_server_set_delay(&fake, CMD_CONFIG_GET, 1800);
+	test_spawn_on_display(display_name, arguments, NULL, NULL, NULL, NULL,
+			      log_path, &prefs);
+	deadline = g_get_monotonic_time() + 2 * G_TIME_SPAN_SECOND;
+	while (!config_get_started(&fake) &&
+	       g_get_monotonic_time() < deadline)
+		g_usleep(5000);
+	g_assert_true(config_get_started(&fake));
+	window = wait_for_window(display, "Preferences");
+	g_assert_cmpuint(window, !=, None);
+	g_assert_cmpint(config_get_calls(&fake), ==, 0);
+	g_assert_true(test_child_alive(prefs));
+	send_wm_close(display, window);
+	g_assert_true(child_exits(prefs));
+	g_spawn_close_pid(prefs);
+	g_assert_cmpuint(wait_for_window_gone(display, "Preferences"), ==,
+			 None);
+	g_assert_cmpint(config_get_calls(&fake), ==, 0);
+	g_assert_cmpint(test_unexpected_x_error, ==, 0);
+	prefs_fake_server_stop(&fake);
+	XCloseDisplay(display);
+	g_free(log_path);
+	g_free(display_name);
+	test_terminate_child(xvfb);
 }
 
 int main(int argc, char **argv)
@@ -156,8 +239,17 @@ int main(int argc, char **argv)
 	runtime_directory = g_strdup(runtime_directory);
 	g_setenv("HOME", runtime_directory, TRUE);
 	g_setenv("TMPDIR", runtime_directory, TRUE);
+	g_unsetenv("XMMS_SOCKET_ABSTRACT");
 	g_test_init(&argc, &argv, NULL);
 	g_test_add_func("/prefslaunch/lifecycle",
 			test_preferences_client_lifecycle);
-	return g_test_run();
+	g_test_add_func("/prefslaunch/slow-peer",
+			test_slow_peer_window_and_close);
+	{
+		gint result = g_test_run();
+
+		test_remove_tree(runtime_directory);
+		g_free(runtime_directory);
+		return result;
+	}
 }

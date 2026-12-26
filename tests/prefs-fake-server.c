@@ -71,6 +71,35 @@ static void handle_request(PrefsFakeServer *fake, gint fd)
 		close(fd);
 		return;
 	}
+	{
+		gboolean delay = FALSE;
+		gint delay_ms = 0;
+
+		g_mutex_lock(&fake->lock);
+		fake->request_started++;
+		if (header.command == CMD_CONFIG_GET)
+			fake->config_get_started++;
+		if (fake->delay_ms > 0 &&
+		    (fake->delay_command < 0 ||
+		     fake->delay_command == header.command))
+		{
+			delay = TRUE;
+			delay_ms = fake->delay_ms;
+		}
+		g_mutex_unlock(&fake->lock);
+		if (delay)
+		{
+			gchar byte;
+
+			g_usleep((gulong) delay_ms * 1000);
+			if (recv(fd, &byte, 1, MSG_PEEK | MSG_DONTWAIT) == 0)
+			{
+				g_free(data);
+				close(fd);
+				return;
+			}
+		}
+	}
 	g_mutex_lock(&fake->lock);
 	switch (header.command)
 	{
@@ -182,7 +211,7 @@ static void handle_request(PrefsFakeServer *fake, gint fd)
 		}
 	case CMD_PLUGIN_SET_ENABLED:
 		fake->enable_calls++;
-		send_status(fd, TRUE);
+		send_status(fd, !fake->refuse_enable);
 		break;
 	case CMD_OUTPUT_SELECT:
 		{
@@ -234,6 +263,7 @@ void prefs_fake_server_start(PrefsFakeServer *fake, gint session)
 
 	memset(fake, 0, sizeof (*fake));
 	fake->hold_fd = -1;
+	fake->delay_command = -1;
 	g_mutex_init(&fake->lock);
 	fake->values = g_hash_table_new_full(g_str_hash, g_str_equal,
 					     g_free, g_free);
@@ -283,6 +313,15 @@ void prefs_fake_server_mark_missing(PrefsFakeServer *fake, const gchar *key)
 	g_mutex_lock(&fake->lock);
 	g_free(fake->missing_key);
 	fake->missing_key = g_strdup(key);
+	g_mutex_unlock(&fake->lock);
+}
+
+void prefs_fake_server_set_delay(PrefsFakeServer *fake, gint command,
+				 gint delay_ms)
+{
+	g_mutex_lock(&fake->lock);
+	fake->delay_command = command;
+	fake->delay_ms = delay_ms;
 	g_mutex_unlock(&fake->lock);
 }
 
