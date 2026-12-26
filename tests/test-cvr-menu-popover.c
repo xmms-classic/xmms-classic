@@ -51,6 +51,20 @@ static void pump_ms(guint ms)
 	}
 }
 
+static gboolean pump_until(gboolean (*predicate)(gpointer), gpointer data,
+			   guint timeout_ms)
+{
+	gint64 deadline = g_get_monotonic_time() +
+			  (gint64) timeout_ms * G_TIME_SPAN_MILLISECOND;
+
+	while (!predicate(data) && g_get_monotonic_time() < deadline)
+	{
+		g_main_context_iteration(NULL, FALSE);
+		g_usleep(2000);
+	}
+	return predicate(data);
+}
+
 static GtkWidget *find_popover(GtkWidget *parent)
 {
 	GtkWidget *child;
@@ -102,6 +116,77 @@ static const gchar *button_label(GtkWidget *button)
 	return NULL;
 }
 
+static gboolean popover_items_fit(gpointer data)
+{
+	GtkWidget *popover = data;
+	GPtrArray *buttons;
+	gboolean fits = TRUE;
+	guint i;
+
+	if (!gtk_widget_get_mapped(popover) ||
+	    gtk_widget_get_height(popover) <= 0)
+		return FALSE;
+	buttons = g_ptr_array_new();
+	collect_buttons(popover, buttons);
+	if (buttons->len != 4)
+		fits = FALSE;
+	for (i = 0; fits && i < buttons->len; i++)
+	{
+		GtkWidget *button = g_ptr_array_index(buttons, i);
+		double bx = 0, by = 0;
+
+		if (!gtk_widget_translate_coordinates(button, popover, 0, 0,
+						      &bx, &by) ||
+		    by + gtk_widget_get_height(button) >
+			    (double)gtk_widget_get_height(popover))
+			fits = FALSE;
+	}
+	g_ptr_array_free(buttons, TRUE);
+	return fits;
+}
+
+static GtkWidget *wait_for_popover_items(GtkWidget *area)
+{
+	GtkWidget *popover = find_popover(area);
+
+	g_assert_nonnull(popover);
+	g_assert_true(pump_until(popover_items_fit, popover, 5000));
+	return popover;
+}
+
+static void assert_popover_items_fit(GtkWidget *popover)
+{
+	static const gchar *labels[] = {
+		"Manage covers…", "Edit lyrics…", "Fullscreen", "Settings…"
+	};
+	GPtrArray *buttons = g_ptr_array_new();
+	guint i;
+
+	g_assert_true(gtk_widget_get_mapped(popover));
+	g_assert_cmpint(gtk_widget_get_height(popover), >, 0);
+	collect_buttons(popover, buttons);
+	g_assert_cmpuint(buttons->len, ==, 4);
+	for (i = 0; i < 4; i++)
+	{
+		GtkWidget *button = g_ptr_array_index(buttons, i);
+		double bx = 0, by = 0;
+		gboolean ok;
+
+		g_assert_cmpstr(button_label(button), ==, labels[i]);
+		ok = gtk_widget_translate_coordinates(button, popover, 0, 0,
+						      &bx, &by);
+		g_assert_true(ok);
+		g_assert_cmpfloat(by + gtk_widget_get_height(button), <=,
+				  (double)gtk_widget_get_height(popover));
+	}
+	g_ptr_array_free(buttons, TRUE);
+}
+
+static gboolean widget_mapped(gpointer data)
+{
+	return gtk_widget_get_mapped(GTK_WIDGET(data));
+}
+
 static GtkWidget *new_fixture(CvrState *st, GtkWidget **window_out)
 {
 	GtkWidget *window = gtk_window_new();
@@ -114,55 +199,56 @@ static GtkWidget *new_fixture(CvrState *st, GtkWidget **window_out)
 	st->window = window;
 	st->area = area;
 	gtk_window_present(GTK_WINDOW(window));
-	pump_ms(100);
+	g_assert_true(pump_until(widget_mapped, window, 5000));
 	return area;
+}
+
+static gboolean popovers_closed(gpointer data)
+{
+	return count_popovers(data) == 0;
 }
 
 static void close_fixture(GtkWidget *window, GtkWidget *area)
 {
-	pump_ms(250);
-	g_assert_cmpuint(count_popovers(area), ==, 0);
+	g_assert_true(pump_until(popovers_closed, area, 5000));
 	gtk_window_destroy(GTK_WINDOW(window));
 	pump_ms(50);
 }
 
 static void test_popover_items_fit(void)
 {
-	static const gchar *labels[] = {
-		"Manage covers…", "Edit lyrics…", "Fullscreen", "Settings…"
-	};
 	CvrState st;
 	GtkWidget *window, *area, *popover;
-	GPtrArray *buttons;
-	guint i;
 
 	area = new_fixture(&st, &window);
 	cvr_menu_popup(&st, 40, 40);
-	pump_ms(350);
-
-	popover = find_popover(area);
-	g_assert_nonnull(popover);
-	buttons = g_ptr_array_new();
-	collect_buttons(popover, buttons);
-	g_assert_cmpuint(buttons->len, ==, 4);
-
-	for (i = 0; i < 4; i++)
-	{
-		GtkWidget *button = g_ptr_array_index(buttons, i);
-		double bx = 0, by = 0;
-		gboolean ok;
-
-		g_assert_cmpstr(button_label(button), ==, labels[i]);
-		ok = gtk_widget_translate_coordinates(button, popover, 0, 0,
-						      &bx, &by);
-		g_assert_true(ok);
-		g_assert_cmpfloat(by + gtk_widget_get_height(button), <=,
-			  (double)gtk_widget_get_height(popover));
-	}
+	popover = wait_for_popover_items(area);
+	assert_popover_items_fit(popover);
 
 	gtk_popover_popdown(GTK_POPOVER(popover));
 	close_fixture(window, area);
-	g_ptr_array_free(buttons, TRUE);
+}
+
+static gboolean stall_main_loop_cb(gpointer data)
+{
+	(void) data;
+	g_usleep(500 * G_TIME_SPAN_MILLISECOND);
+	return G_SOURCE_REMOVE;
+}
+
+static void test_popover_items_fit_after_stalled_loop(void)
+{
+	CvrState st;
+	GtkWidget *window, *area, *popover;
+
+	area = new_fixture(&st, &window);
+	g_timeout_add(0, stall_main_loop_cb, NULL);
+	cvr_menu_popup(&st, 40, 40);
+	popover = wait_for_popover_items(area);
+	assert_popover_items_fit(popover);
+
+	gtk_popover_popdown(GTK_POPOVER(popover));
+	close_fixture(window, area);
 }
 
 static void test_live_buttons_activate(void)
@@ -184,9 +270,7 @@ static void test_live_buttons_activate(void)
 		area = new_fixture(&st, &window);
 		fs_before = st.cfg.fullscreen;
 		cvr_menu_popup(&st, 40, 40);
-		pump_ms(350);
-		popover = find_popover(area);
-		g_assert_nonnull(popover);
+		popover = wait_for_popover_items(area);
 		collect_buttons(popover, buttons);
 		g_assert_cmpuint(buttons->len, ==, 4);
 		g_assert_true(gtk_widget_activate(g_ptr_array_index(buttons, i)));
@@ -210,9 +294,13 @@ int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
 	g_log_set_always_fatal(G_LOG_LEVEL_ERROR);
+	g_setenv("GDK_BACKEND", "x11", TRUE);
+	g_setenv("GSK_RENDERER", "cairo", TRUE);
 	gtk_init();
 	g_test_add_func("/coverviewerxp-menu/popover-items-fit",
 			test_popover_items_fit);
+	g_test_add_func("/coverviewerxp-menu/popover-items-fit-after-stalled-loop",
+			test_popover_items_fit_after_stalled_loop);
 	g_test_add_func("/coverviewerxp-menu/live-buttons-activate",
 			test_live_buttons_activate);
 	return g_test_run();
