@@ -78,6 +78,7 @@ xmms_classic_sources = files(
   'playlist_api.c',
   'controlsocket.c',
   'controlsocket_actions.c',
+  'control_dispatch.c',
   'control_server.c',
   'control_registry.c',
   'control_reactor.c',

@@ -20,6 +20,7 @@
 #include "xmms.h"
 #include "controlsocket_internal.h"
 #include "control_backend.h"
+#include "control_dispatch.h"
 #include "control_reactor.h"
 #include "control_reply.h"
 #include "control_server.h"
@@ -35,11 +36,8 @@ static void *ctrlsocket_func(void *);
 static pthread_t ctrlsocket_thread;
 static gboolean going = TRUE, started = FALSE;
 
-static GList *packet_list;
-static pthread_mutex_t packet_list_mutex = PTHREAD_MUTEX_INITIALIZER, start_mutex = PTHREAD_MUTEX_INITIALIZER;
+static pthread_mutex_t start_mutex = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t start_cond = PTHREAD_COND_INITIALIZER;
-static pthread_cond_t packet_drained_cond = PTHREAD_COND_INITIALIZER;
-static gboolean main_thread_dispatching = FALSE;
 
 gboolean setup_ctrlsocket(void)
 {
@@ -74,6 +72,7 @@ gboolean setup_ctrlsocket(void)
 			{
 				session_id = i;
 				going = TRUE;
+				ctrl_dispatch_reset();
 				ctrlsocket_backend_init();
 				ctrl_reactor = xmms_ctrl_reactor_new(XMMS_CTRL_REQUEST_TIMEOUT_MS);
 
@@ -110,29 +109,12 @@ void cleanup_ctrlsocket(void)
 {
 	if (ctrl_fd)
 	{
-		GList *node, *next;
-
 		pthread_mutex_lock(&start_mutex);
 		going = FALSE;
 		pthread_cond_signal(&start_cond);
 		pthread_mutex_unlock(&start_mutex);
-		pthread_mutex_lock(&packet_list_mutex);
-		for (node = packet_list; node; node = next)
-		{
-			PacketNode *pkt = node->data;
-			next = g_list_next(node);
-			if (pkt->fd >= 0)
-			{
-				close(pkt->fd);
-				packet_list = g_list_remove_link(packet_list, node);
-				g_list_free_1(node);
-				if (pkt->data)
-					g_free(pkt->data);
-				g_free(pkt);
-			}
-		}
-		pthread_mutex_unlock(&packet_list_mutex);
 		pthread_join(ctrlsocket_thread, NULL);
+		ctrl_dispatch_reset();
 		xmms_ctrl_reactor_free(ctrl_reactor);
 		ctrl_reactor = NULL;
 		ctrlsocket_backend_shutdown();
@@ -141,20 +123,6 @@ void cleanup_ctrlsocket(void)
 			unlink(socket_name);
 		g_free(socket_name);
 		ctrl_fd = 0;
-		pthread_mutex_lock(&packet_list_mutex);
-		for (node = packet_list; node; node = next)
-		{
-			PacketNode *pkt = node->data;
-			next = g_list_next(node);
-			if (pkt->fd >= 0)
-				close(pkt->fd);
-			if (pkt->data)
-				g_free(pkt->data);
-			g_free(pkt);
-		}
-		g_list_free(packet_list);
-		packet_list = NULL;
-		pthread_mutex_unlock(&packet_list_mutex);
 	}
 }
 void start_ctrlsocket(void)
@@ -165,76 +133,18 @@ void start_ctrlsocket(void)
 	pthread_mutex_unlock(&start_mutex);
 }
 
-static void ctrlsocket_serve_request(gint fd, const ClientPktHeader *hdr,
-				    gpointer data, gpointer user_data)
+static gboolean ctrlsocket_reply_inline(gint fd, const ClientPktHeader *hdr,
+					gpointer data, XmmsCtrlOutbox *outbox)
 {
-	XmmsCtrlOutbox *outbox = user_data;
-	PacketNode *pkt;
+	PacketNode *pkt = g_malloc0(sizeof (PacketNode));
 	guint32 v[2], info[3];
 	gint b, i;
 	gfloat fval[11];
-	GByteArray *reply;
 
-	pkt = g_malloc0(sizeof (PacketNode));
 	pkt->hdr = *hdr;
 	pkt->data = data;
 	pkt->fd = fd;
-	if (pkt->hdr.command == CMD_VIS_FRAME)
-	{
-		reply = NULL;
-		xmms_ctrl_process_packet(ctrlsocket_backend(), NULL, pkt->fd,
-					 pkt->hdr.command, pkt->data,
-					 pkt->hdr.data_length, &reply);
-		if (reply)
-			xmms_ctrl_packet_finish_reply(pkt, outbox, reply, FALSE, FALSE);
-		else
-		{
-			close(pkt->fd);
-			if (pkt->data)
-				g_free(pkt->data);
-			g_free(pkt);
-		}
-		return;
-	}
-	if (xmms_ctrl_server_handles(pkt->hdr.command))
-	{
-		if (xmms_ctrl_registration_command(pkt->hdr.command))
-		{
-			XmmsCtrlServeResult result;
-			gboolean keep_open;
-
-			reply = NULL;
-			result = ctrlsocket_handle_registration(pkt, &reply);
-			keep_open = result == XMMS_CTRL_SERVE_KEEP_OPEN;
-			if (reply)
-				xmms_ctrl_packet_finish_reply(pkt, outbox, reply, FALSE, keep_open);
-			else
-			{
-				if (!keep_open)
-					close(pkt->fd);
-				if (pkt->data)
-					g_free(pkt->data);
-				g_free(pkt);
-			}
-			return;
-		}
-		pthread_mutex_lock(&packet_list_mutex);
-		if (!going)
-		{
-			gint queued_fd = pkt->fd;
-
-			pthread_mutex_unlock(&packet_list_mutex);
-			close(queued_fd);
-			if (pkt->data)
-				g_free(pkt->data);
-			g_free(pkt);
-			return;
-		}
-		packet_list = g_list_append(packet_list, pkt);
-		pthread_mutex_unlock(&packet_list_mutex);
-		return;
-	}
-	switch (pkt->hdr.command)
+	switch (hdr->command)
 	{
 		case CMD_GET_VERSION:
 			xmms_ctrl_packet_finish_gint(pkt, outbox, 0x09a3);
@@ -321,35 +231,6 @@ static void ctrlsocket_serve_request(gint fd, const ClientPktHeader *hdr,
 		case CMD_PING:
 			xmms_ctrl_packet_finish_ack(pkt, outbox);
 			break;
-		case CMD_PLAYLIST_ADD:
-		case CMD_PLAYLIST_ADD_URL_STRING:
-		case CMD_PLAYLIST_INS_URL_STRING:
-		case CMD_PLAYLIST_DELETE:
-		case CMD_PLAYLIST_CLEAR:
-		{
-			gint queued_fd = pkt->fd;
-			gboolean ack_here = FALSE;
-
-			pthread_mutex_lock(&packet_list_mutex);
-			if (!going)
-				ack_here = TRUE;
-			else if (!main_thread_dispatching)
-			{
-				run_deferred_command(pkt);
-				ack_here = TRUE;
-			}
-			else
-				packet_list = g_list_append(packet_list, pkt);
-			pthread_mutex_unlock(&packet_list_mutex);
-			if (ack_here)
-			{
-				xmms_ctrl_outbox_queue_ack(outbox, queued_fd,
-							   FALSE);
-				pkt->fd = -1;
-				xmms_ctrl_packet_free(pkt);
-			}
-			break;
-		}
 		case CMD_IS_MAIN_WIN:
 			xmms_ctrl_packet_finish_gboolean(pkt, outbox, cfg.player_visible);
 			break;
@@ -393,17 +274,48 @@ static void ctrlsocket_serve_request(gint fd, const ClientPktHeader *hdr,
 			xmms_ctrl_packet_finish_gint(pkt, outbox, playlist_get_playlist_position_from_playqueue_position(i));
 			break;
 		default:
-		{
-			gint queued_fd = pkt->fd;
-
-			pkt->fd = -1;
-			pthread_mutex_lock(&packet_list_mutex);
-			packet_list = g_list_append(packet_list, pkt);
-			pthread_mutex_unlock(&packet_list_mutex);
-			xmms_ctrl_outbox_queue_ack(outbox, queued_fd, FALSE);
-			break;
-		}
+			g_free(pkt);
+			return FALSE;
 	}
+	return TRUE;
+}
+
+static const CtrlDispatchOps ctrl_dispatch_ops = {
+	.reply_inline = ctrlsocket_reply_inline,
+	.serve_extended = ctrlsocket_handle_registration,
+	.run_extended = ctrlsocket_run_extended,
+	.run_packet = ctrlsocket_run_packet,
+	.run_playlist = run_deferred_command,
+};
+
+static void ctrlsocket_serve_request(gint fd, const ClientPktHeader *hdr,
+				    gpointer data, gpointer user_data)
+{
+	XmmsCtrlOutbox *outbox = user_data;
+
+	if (hdr->command == CMD_VIS_FRAME)
+	{
+		PacketNode *pkt = g_malloc0(sizeof (PacketNode));
+		GByteArray *reply = NULL;
+
+		pkt->hdr = *hdr;
+		pkt->data = data;
+		pkt->fd = fd;
+		xmms_ctrl_process_packet(ctrlsocket_backend(), NULL, pkt->fd,
+					 pkt->hdr.command, pkt->data,
+					 pkt->hdr.data_length, &reply);
+		if (reply)
+			xmms_ctrl_packet_finish_reply(pkt, outbox, reply, FALSE, FALSE);
+		else
+		{
+			close(pkt->fd);
+			if (pkt->data)
+				g_free(pkt->data);
+			g_free(pkt);
+		}
+		return;
+	}
+	ctrl_dispatch_handle(fd, hdr, data, outbox, going, &ctrl_dispatch_ops);
 }
 
 void *ctrlsocket_func(void *arg)
@@ -429,65 +341,9 @@ void *ctrlsocket_func(void *arg)
 
 void check_ctrlsocket(void)
 {
-	GList *pkt_list, *next;
-	PacketNode *pkt;
 	XmmsCtrlOutbox *outbox;
-	gboolean quit_requested;
 
 	outbox = ctrl_reactor ? xmms_ctrl_reactor_outbox(ctrl_reactor) : NULL;
-	pthread_mutex_lock(&packet_list_mutex);
-	main_thread_dispatching = TRUE;
-	for (pkt_list = packet_list; pkt_list; pkt_list = next)
-	{
-		pkt = pkt_list->data;
-		next = g_list_next(pkt_list);
-		packet_list = g_list_remove_link(packet_list, pkt_list);
-		g_list_free_1(pkt_list);
-		quit_requested = FALSE;
-		if (xmms_ctrl_server_handles(pkt->hdr.command))
-		{
-			GByteArray *reply = NULL;
-			XmmsCtrlServeResult result;
-			gboolean keep_open;
-			gint queued_fd = pkt->fd;
-
-			pkt->fd = -1;
-			result = ctrlsocket_run_extended(pkt, &reply);
-			keep_open = result == XMMS_CTRL_SERVE_KEEP_OPEN;
-			if (reply)
-			{
-				xmms_ctrl_outbox_queue_reply(outbox, queued_fd,
-							     reply->data,
-							     reply->len,
-							     FALSE, keep_open);
-				g_byte_array_free(reply, TRUE);
-			}
-			else if (!keep_open)
-				close(queued_fd);
-		}
-		else
-		{
-			quit_requested = ctrlsocket_run_packet(pkt);
-			if (pkt->fd >= 0)
-			{
-				gint queued_fd = pkt->fd;
-
-				pkt->fd = -1;
-				xmms_ctrl_outbox_queue_ack(outbox, queued_fd,
-							   FALSE);
-			}
-		}
-		if (pkt->data)
-			g_free(pkt->data);
-		g_free(pkt);
-		if (quit_requested)
-		{
-			pthread_cond_broadcast(&packet_drained_cond);
-			pthread_mutex_unlock(&packet_list_mutex);
-			mainwin_quit_cb();
-			return;
-		}
-	}
-	pthread_cond_broadcast(&packet_drained_cond);
-	pthread_mutex_unlock(&packet_list_mutex);
+	if (ctrl_dispatch_drain(outbox, &ctrl_dispatch_ops))
+		mainwin_quit_cb();
 }
