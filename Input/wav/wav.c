@@ -23,6 +23,7 @@
 #include "libxmms/titlestring.h"
 #include "xmms/i18n.h"
 #include "xmms/plugin.h"
+#include "xmms/playlist_notify.h"
 #include "config.h"
 
 #include <string.h>
@@ -512,8 +513,7 @@ static void play_file(char *filename)
 	name = get_title(filename);
 	rate = wav_file->samples_per_sec * wav_file->channels *
 		(wav_file->bits_per_sample / 8);
-	wav_ip.set_info(name, 1000 * (wav_file->length / rate), 8 * rate,
-			wav_file->samples_per_sec, wav_file->channels);
+	playlist_set_info_identity(playlist_notify_playback_identity(), name, 1000 * (wav_file->length / rate), 8 * rate, wav_file->samples_per_sec, wav_file->channels);
 	g_free(name);
 	wav_file->seek_to = -1;
 

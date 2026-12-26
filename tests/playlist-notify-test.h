@@ -47,6 +47,20 @@ typedef struct
 }
 PosCapture;
 
+typedef struct
+{
+	GMutex mutex;
+	GCond cond;
+	gboolean pending;
+	gboolean finished;
+	gboolean has_identity;
+	gboolean text;
+	PlaybackIdentity identity;
+	const char *title;
+	gint length, rate, freq, nch;
+}
+InfoWorker;
+
 void meta_capture_free(MetaCapture *capture);
 void on_metadata(const PlaylistNotifyMetadata *metadata, gpointer user_data);
 void on_position(const PlaylistNotifyPosition *position, gpointer user_data);
@@ -56,6 +70,16 @@ gboolean pump_until_count(gint *count, gint want, gint timeout_ms);
 PlaylistEntry *set_current_at(gint pos);
 gboolean current_title_is(const char *title);
 void playlist_notify_test_set_main_thread(GThread *thread);
+void info_worker_init(InfoWorker *worker, pthread_t *thread);
+void info_worker_call_full(InfoWorker *worker, gboolean has_identity,
+			   PlaybackIdentity identity, gboolean text,
+			   const char *value);
+void info_worker_call(InfoWorker *worker, const char *title);
+void info_worker_call_id(InfoWorker *worker, PlaybackIdentity identity,
+			 const char *title);
+void info_worker_call_text_id(InfoWorker *worker, PlaybackIdentity identity,
+			      const char *text);
+void info_worker_free(InfoWorker *worker, pthread_t thread);
 void test_notify_late_decoder_callback_rejected(void);
 void test_notify_seek_invalidates_stale_results(void);
 

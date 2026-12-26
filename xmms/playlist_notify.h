@@ -50,6 +50,18 @@ typedef struct
 }
 PlaylistNotifyToken;
 
+/*
+ * Identity of one playback session.  Input plugins capture it when playback
+ * starts and pass it with every metadata and status callback, so a callback
+ * is judged from the identity it carries instead of the thread it runs on.
+ */
+typedef struct
+{
+	guint64 playback_id;
+	guint64 epoch;
+}
+PlaybackIdentity;
+
 typedef void (*PlaylistNotifyListCallback)(gpointer user_data);
 typedef void (*PlaylistNotifyMetadataCallback)(
 	const PlaylistNotifyMetadata *metadata, gpointer user_data);
@@ -81,6 +93,13 @@ void playlist_notify_song_info_for(PlaylistNotifyToken token, int rate,
 				   int freq, int nch);
 PlaylistNotifyToken playlist_notify_callback_token(void);
 gboolean playlist_notify_token_current(PlaylistNotifyToken token);
+PlaybackIdentity playlist_notify_playback_identity(void);
+gboolean playlist_notify_identity_current(PlaybackIdentity identity);
+void playlist_notify_identity_snapshot(PlaybackIdentity *identity);
+void playlist_notify_info_text_set_identity(PlaybackIdentity identity,
+					    const gchar *text);
+void playlist_set_info_identity(PlaybackIdentity identity, char *title,
+				int length, int rate, int freq, int nch);
 guint64 playlist_notify_playback_id(void);
 void playlist_notify_playback_position(gint time_ms);
 void playlist_notify_set_position_clock(PlaylistNotifyClock clock);

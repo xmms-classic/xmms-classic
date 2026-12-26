@@ -341,7 +341,7 @@ static void *http_buffer_loop(void *arg)
 					continue;
 				fcntl(sock, F_SETFL, O_NONBLOCK);
 				status = g_strdup_printf(_("CONNECTING TO %s:%d"), chost, cport);
-				vorbis_ip.set_info_text(status);
+				playlist_notify_info_text_set_identity(vorbis_identity, status);
 				g_free(status);
 				((struct sockaddr_in6 *)res->ai_addr)->sin6_port = htons(cport);
 				if (connect(sock, res->ai_addr, res->ai_addrlen) < 0) {
@@ -356,14 +356,14 @@ static void *http_buffer_loop(void *arg)
 			freeaddrinfo(res0);
 			if (eof) {
 				status = g_strdup_printf(_("Couldn't connect to host %s:%d"), chost, cport);
-				vorbis_ip.set_info_text(status);
+				playlist_notify_info_text_set_identity(vorbis_identity, status);
 				g_free(status);
 				eof = TRUE;
 				break;
 			}
 		} else {
 			status = g_strdup_printf(_("Couldn't look up host %s"), chost);
-			vorbis_ip.set_info_text(status);
+			playlist_notify_info_text_set_identity(vorbis_identity, status);
 			g_free(status);
 			eof = TRUE;
 		}
@@ -373,7 +373,7 @@ static void *http_buffer_loop(void *arg)
 		address.sin_family = AF_INET;
 
 		status = g_strdup_printf(_("LOOKING UP %s"), chost);
-		vorbis_ip.set_info_text(status);
+		playlist_notify_info_text_set_identity(vorbis_identity, status);
 		g_free(status);
 
 		if (!(hp = gethostbyname(chost)))
@@ -382,7 +382,7 @@ static void *http_buffer_loop(void *arg)
 			show_error_message(status);
 			g_free(status);
 
-			vorbis_ip.set_info_text(NULL);
+			playlist_notify_info_text_set_identity(vorbis_identity, NULL);
 			eof = TRUE;
 		}
 #endif
@@ -394,7 +394,7 @@ static void *http_buffer_loop(void *arg)
 			address.sin_port = g_htons(cport);
 
 			status = g_strdup_printf(_("CONNECTING TO %s:%d"), chost, cport);
-			vorbis_ip.set_info_text(status);
+			playlist_notify_info_text_set_identity(vorbis_identity, status);
 			g_free(status);
 			if (connect(sock, (struct sockaddr *) &address, sizeof (struct sockaddr_in)) == -1)
 			{
@@ -404,7 +404,7 @@ static void *http_buffer_loop(void *arg)
 					show_error_message(status);
 					g_free(status);
 
-					vorbis_ip.set_info_text(NULL);
+					playlist_notify_info_text_set_identity(vorbis_identity, NULL);
 					eof = TRUE;
 				}
 			}
@@ -426,7 +426,7 @@ static void *http_buffer_loop(void *arg)
 						show_error_message(status);
 						g_free(status);
 
-						vorbis_ip.set_info_text(NULL);
+						playlist_notify_info_text_set_identity(vorbis_identity, NULL);
 						eof = TRUE;
 
 					}
@@ -465,7 +465,7 @@ static void *http_buffer_loop(void *arg)
 					g_free(auth);
 				write(sock, temp, strlen(temp));
 				g_free(temp);
-				vorbis_ip.set_info_text(_("CONNECTED: WAITING FOR REPLY"));
+				playlist_notify_info_text_set_identity(vorbis_identity, _("CONNECTED: WAITING FOR REPLY"));
 				while (going && !eof)
 				  {
 					if (http_check_for_data())
@@ -496,7 +496,7 @@ static void *http_buffer_loop(void *arg)
 											else
 											{
 												eof=TRUE;
-												vorbis_ip.set_info_text(NULL);
+												playlist_notify_info_text_set_identity(vorbis_identity, NULL);
 												break;
 											}
 										}
@@ -516,7 +516,7 @@ static void *http_buffer_loop(void *arg)
 						else
 						{
 							eof = TRUE;
-							vorbis_ip.set_info_text(NULL);
+							playlist_notify_info_text_set_identity(vorbis_identity, NULL);
 						}
 					}
 				}
@@ -536,7 +536,7 @@ static void *http_buffer_loop(void *arg)
 						else
 						{
 							eof = TRUE;
-							vorbis_ip.set_info_text(NULL);
+							playlist_notify_info_text_set_identity(vorbis_identity, NULL);
 							break;
 						}
 					}
@@ -610,7 +610,7 @@ static void *http_buffer_loop(void *arg)
 					{
 						prebuffering = FALSE;
 
-						vorbis_ip.set_info_text(NULL);
+						playlist_notify_info_text_set_identity(vorbis_identity, NULL);
 					}
 
 				}
@@ -623,12 +623,12 @@ static void *http_buffer_loop(void *arg)
 				if (http_used() > prebuffer_length)
 				{
 					prebuffering = FALSE;
-					vorbis_ip.set_info_text(NULL);
+					playlist_notify_info_text_set_identity(vorbis_identity, NULL);
 				}
 				else
 				{
 					status = g_strdup_printf(_("PRE-BUFFERING: %dKB/%dKB"), http_used() / 1024, prebuffer_length / 1024);
-					vorbis_ip.set_info_text(status);
+					playlist_notify_info_text_set_identity(vorbis_identity, status);
 					g_free(status);
 				}
 

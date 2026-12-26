@@ -928,10 +928,7 @@ static void *decode_loop(void *arg)
 				mpg123_title = mpg123_http_get_title(filename);
 			mpg123_length = -1;
 		}
-		mpg123_ip.set_info(mpg123_title, mpg123_length,
-				   mpg123_bitrate * 1000,
-				   mpg123_freqs[fr.sampling_frequency],
-				   fr.stereo);
+		playlist_set_info_identity(mpg123_identity, mpg123_title, mpg123_length, mpg123_bitrate * 1000, mpg123_freqs[fr.sampling_frequency], fr.stereo);
 		output_opened = TRUE;
 		if (!open_output(fr))
 		{
@@ -1008,7 +1005,7 @@ static void *decode_loop(void *arg)
 								mpg123_info->eof = TRUE;
 							}
 							mpg123_ip.output->flush(temp_time);
-							mpg123_ip.set_info(mpg123_title, mpg123_length, mpg123_bitrate * 1000, mpg123_frequency, mpg123_stereo);
+							playlist_set_info_identity(mpg123_identity, mpg123_title, mpg123_length, mpg123_bitrate * 1000, mpg123_frequency, mpg123_stereo);
 							memcpy(&fr,&temp_fr,sizeof(struct frame));
 						}
 						else
@@ -1048,7 +1045,7 @@ static void *decode_loop(void *arg)
 
 
 						}
-						mpg123_ip.set_info(mpg123_title, mpg123_length, mpg123_bitrate * 1000, mpg123_frequency, mpg123_stereo);
+						playlist_set_info_identity(mpg123_identity, mpg123_title, mpg123_length, mpg123_bitrate * 1000, mpg123_frequency, mpg123_stereo);
 					}
 				}
 				else
@@ -1090,6 +1087,7 @@ static void play_file(char *filename)
 	audio_error = FALSE;
 	output_opened = FALSE;
 	dopause = FALSE;
+	mpg123_identity = playlist_notify_playback_identity();
 
 	pthread_create(&decode_thread, NULL, decode_loop, g_strdup(filename));
 }
@@ -1159,6 +1157,8 @@ static void aboutbox(void)
 	g_signal_connect(aboutbox, "destroy",
 			 G_CALLBACK(aboutbox_destroyed), &aboutbox);
 }
+
+PlaybackIdentity mpg123_identity;
 
 InputPlugin mpg123_ip =
 {

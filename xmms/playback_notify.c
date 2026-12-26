@@ -19,59 +19,27 @@
 
 static GMutex listener_mutex;
 
-typedef struct
-{
-	guint64 playback_id;
-	guint64 track_epoch;
-	guint64 state_token;
-}
-CallbackBinding;
-
-static _Thread_local CallbackBinding callback_binding;
-static _Thread_local gboolean callback_binding_set;
-
 /*
- * Legacy InputPlugin callbacks carry no playback identity.  Bind each worker
- * thread to the epoch and token it first reports so a thread from a previous
- * track is rejected instead of becoming current again.  A new track needs a
- * new callback thread; a persistent pool thread is rejected rather than
- * rebinding, because rebinding would also accept genuinely stale callbacks
- * from a retired track.  On seek, the bound thread's next result is rejected
- * and then re-armed, because the legacy callback cannot distinguish an
- * in-flight pre-seek result from a fresh post-seek one.
+ * Input callbacks carry the identity captured at playback start, so freshness
+ * is decided from that identity alone: a retired track's identity no longer
+ * matches, while a persistent worker thread or the first callback after a
+ * seek still carries the active identity and is accepted.
  */
-PlaylistNotifyToken playback_notify_callback_token(
-	PlaylistNotifyToken current, guint64 track_epoch)
+PlaybackIdentity playlist_notify_playback_identity(void)
 {
-	CallbackBinding *binding = &callback_binding;
+	PlaybackIdentity identity;
 
-	if (!callback_binding_set)
-	{
-		binding->playback_id = current.playback_id;
-		binding->track_epoch = track_epoch;
-		binding->state_token = current.state_token;
-		callback_binding_set = TRUE;
-		return current;
-	}
-	if (binding->playback_id != current.playback_id ||
-	    binding->track_epoch != track_epoch)
-	{
-		PlaylistNotifyToken stale = {
-			binding->playback_id, binding->state_token
-		};
+	playlist_notify_identity_snapshot(&identity);
+	return identity;
+}
 
-		return stale;
-	}
-	if (binding->state_token != current.state_token)
-	{
-		PlaylistNotifyToken stale = {
-			binding->playback_id, binding->state_token
-		};
+gboolean playlist_notify_identity_current(PlaybackIdentity identity)
+{
+	PlaybackIdentity active;
 
-		binding->state_token = current.state_token;
-		return stale;
-	}
-	return current;
+	playlist_notify_identity_snapshot(&active);
+	return identity.playback_id == active.playback_id &&
+		identity.epoch == active.epoch;
 }
 
 typedef struct

@@ -333,7 +333,7 @@ static void play_file(char *filename)
 #endif
 	if (!(mf = Player_Load(filename, cfg_maxchn, mikmod_cfg.hidden_patterns)))
 	{
-		mikmod_ip.set_info_text(_("Couldn't load mod"));
+		playlist_notify_info_text_set_identity(playlist_notify_playback_identity(), _("Couldn't load mod"));
 		mikmod_going = 0;
 		return;
 	}
@@ -350,7 +350,7 @@ static void play_file(char *filename)
 
 
 	titletemp = get_title(filename);
-	mikmod_ip.set_info(titletemp, -1, ((mf->bpm * 1000)), md_mixfreq, channelcnt);
+	playlist_set_info_identity(playlist_notify_playback_identity(), titletemp, -1, ((mf->bpm * 1000)), md_mixfreq, channelcnt);
 	free(titletemp);
 
 	pthread_create(&decode_thread, NULL, play_loop, NULL);

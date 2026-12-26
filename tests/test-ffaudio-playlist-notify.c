@@ -179,26 +179,14 @@ static void test_seek_invalidates_stale_updates(void)
 	teardown_host(plugin);
 }
 
-typedef struct
-{
-	GMutex mutex;
-	GCond cond;
-	gboolean pending;
-	gboolean finished;
-	InputPlugin *plugin;
-	gboolean text;
-	const char *value;
-	gint length, rate, freq, nch;
-}
-CallbackWorker;
-
 static gpointer callback_worker(gpointer data)
 {
 	CallbackWorker *worker = data;
 
 	for (;;)
 	{
-		gboolean text;
+		gboolean text, has_identity;
+		PlaybackIdentity identity;
 		const char *value;
 		gint length, rate, freq, nch;
 
@@ -206,6 +194,8 @@ static gpointer callback_worker(gpointer data)
 		while (!worker->pending)
 			g_cond_wait(&worker->cond, &worker->mutex);
 		text = worker->text;
+		has_identity = worker->has_identity;
+		identity = worker->identity;
 		value = worker->value;
 		length = worker->length;
 		rate = worker->rate;
@@ -215,8 +205,13 @@ static gpointer callback_worker(gpointer data)
 		g_mutex_unlock(&worker->mutex);
 		if (!value)
 			break;
-		if (text)
+		if (text && has_identity)
+			playlist_notify_info_text_set_identity(identity, value);
+		else if (text)
 			worker->plugin->set_info_text((char *) value);
+		else if (has_identity)
+			playlist_set_info_identity(identity, (char *) value,
+						   length, rate, freq, nch);
 		else
 			worker->plugin->set_info((char *) value, length, rate,
 						 freq, nch);
@@ -228,7 +223,7 @@ static gpointer callback_worker(gpointer data)
 	return NULL;
 }
 
-static void callback_worker_init(CallbackWorker *worker, pthread_t *thread,
+void callback_worker_init(CallbackWorker *worker, pthread_t *thread,
 				 InputPlugin *plugin)
 {
 	memset(worker, 0, sizeof *worker);
@@ -240,11 +235,15 @@ static void callback_worker_init(CallbackWorker *worker, pthread_t *thread,
 	g_assert_cmpint(rc, ==, 0);
 }
 
-static void callback_worker_call(CallbackWorker *worker, gboolean text,
-				 const char *value)
+void callback_worker_call_full(CallbackWorker *worker, gboolean text,
+				      gboolean has_identity,
+				      PlaybackIdentity identity,
+				      const char *value)
 {
 	g_mutex_lock(&worker->mutex);
 	worker->text = text;
+	worker->has_identity = has_identity;
+	worker->identity = identity;
 	worker->value = value;
 	worker->length = 1000;
 	worker->rate = 128000;
@@ -258,7 +257,21 @@ static void callback_worker_call(CallbackWorker *worker, gboolean text,
 	g_mutex_unlock(&worker->mutex);
 }
 
-static void callback_worker_free(CallbackWorker *worker, pthread_t thread)
+void callback_worker_call(CallbackWorker *worker, gboolean text,
+				 const char *value)
+{
+	callback_worker_call_full(worker, text, FALSE, (PlaybackIdentity){0, 0},
+				  value);
+}
+
+void callback_worker_call_id(CallbackWorker *worker, gboolean text,
+				    PlaybackIdentity identity,
+				    const char *value)
+{
+	callback_worker_call_full(worker, text, TRUE, identity, value);
+}
+
+void callback_worker_free(CallbackWorker *worker, pthread_t thread)
 {
 	g_mutex_lock(&worker->mutex);
 	worker->value = NULL;
@@ -283,10 +296,11 @@ static void test_late_decoder_callback_rejected(void)
 	GByteArray *first_pcm, *second_pcm;
 	InputPlugin *plugin;
 	MetaLog meta = {0};
-	CallbackWorker old_worker, fresh_worker, status_worker;
-	pthread_t old_thread, fresh_thread, status_thread;
+	CallbackWorker worker;
+	pthread_t worker_thread;
 	guint listener;
 	guint64 second_id;
+	PlaybackIdentity first_identity, second_identity;
 
 	audio_fixture_begin_case(ctx, "sequence");
 	g_autofree gchar *first = encode_track(ctx, "first.wav", 4800, 440,
@@ -301,8 +315,10 @@ static void test_late_decoder_callback_rejected(void)
 	playlist_play();
 	g_assert_true(pump_metadata(&meta, 1));
 	g_assert_cmpstr(current_title(), ==, "Host - First");
-	callback_worker_init(&old_worker, &old_thread, plugin);
-	callback_worker_call(&old_worker, FALSE, "Worker First");
+	first_identity = playlist_notify_playback_identity();
+	callback_worker_init(&worker, &worker_thread, plugin);
+	callback_worker_call_id(&worker, FALSE, first_identity,
+				"Worker First");
 	g_assert_true(pump_metadata(&meta, 2));
 	g_assert_cmpstr(meta.titles[1], ==, "Worker First");
 	g_assert_cmpstr(current_title(), ==, "Worker First");
@@ -312,44 +328,41 @@ static void test_late_decoder_callback_rejected(void)
 	g_assert_cmpstr(current_title(), ==, "Host - Second");
 	second_id = meta.ids[2];
 	g_assert_cmpuint(second_id, !=, meta.ids[0]);
+	second_identity = playlist_notify_playback_identity();
 
-	callback_worker_call(&old_worker, FALSE, "Late metadata");
-	callback_worker_call(&old_worker, TRUE, "Late old status");
+	callback_worker_call_id(&worker, FALSE, first_identity,
+				"Late metadata");
+	callback_worker_call_id(&worker, TRUE, first_identity,
+				"Late old status");
 	pump_main_events();
 	g_assert_cmpint(meta.count, ==, 3);
 	g_assert_cmpstr(current_title(), ==, "Host - Second");
 	g_assert_null(input_get_info_text());
 
-	callback_worker_init(&fresh_worker, &fresh_thread, plugin);
-	callback_worker_call(&fresh_worker, FALSE, "Fresh metadata");
+	callback_worker_call_id(&worker, FALSE, second_identity,
+				"Fresh metadata");
 	g_assert_true(pump_metadata(&meta, 4));
 	g_assert_cmpstr(meta.titles[3], ==, "Fresh metadata");
 	g_assert_cmpuint(meta.ids[3], ==, second_id);
 	g_assert_cmpstr(current_title(), ==, "Fresh metadata");
-	callback_worker_init(&status_worker, &status_thread, plugin);
-	callback_worker_call(&status_worker, TRUE, "Track two status");
+	callback_worker_call_id(&worker, TRUE, second_identity,
+				"Track two status");
 	pump_main_events();
 	g_assert_cmpstr(input_get_info_text(), ==, "Track two status");
 
 	input_seek(0);
 	g_assert_cmpuint(playlist_notify_playback_id(), ==, second_id);
-	callback_worker_call(&fresh_worker, FALSE, "Late after seek");
-	callback_worker_call(&status_worker, TRUE, "Late status after seek");
-	pump_main_events();
-	g_assert_cmpint(meta.count, ==, 4);
-	g_assert_cmpstr(current_title(), ==, "Fresh metadata");
-	g_assert_cmpstr(input_get_info_text(), ==, "Track two status");
-
-	callback_worker_call(&fresh_worker, FALSE, "Fresh after seek");
+	callback_worker_call_id(&worker, FALSE, second_identity,
+				"First after seek");
 	g_assert_true(pump_metadata(&meta, 5));
-	g_assert_cmpstr(meta.titles[4], ==, "Fresh after seek");
-	callback_worker_call(&status_worker, TRUE, "Fresh status after seek");
+	g_assert_cmpstr(meta.titles[4], ==, "First after seek");
+	g_assert_cmpstr(current_title(), ==, "First after seek");
+	callback_worker_call_id(&worker, TRUE, second_identity,
+				"Fresh status after seek");
 	pump_main_events();
 	g_assert_cmpstr(input_get_info_text(), ==, "Fresh status after seek");
 
-	callback_worker_free(&old_worker, old_thread);
-	callback_worker_free(&fresh_worker, fresh_thread);
-	callback_worker_free(&status_worker, status_thread);
+	callback_worker_free(&worker, worker_thread);
 	playlist_notify_remove_metadata_listener(listener);
 	meta_log_clear(&meta);
 	g_byte_array_unref(first_pcm);
