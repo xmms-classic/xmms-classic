@@ -160,17 +160,15 @@ XMMS had become old software, but it had not ceased to be useful software.
 
 ## 2026: Keeping the classic alive
 
-There is a difference between preserving a screenshot of an old application and preserving the application itself. A screenshot remembers how it looked. A working player remembers what it felt like to use.
-
 XMMS Classic is an independent, open-source continuation of the XMMS 1.2.11 codebase. It is not a new release by the original XMMS team, nor is it a fork of XMMS2 or Audacious. Its aim is to retain the recognizable XMMS experience while adapting the original software to modern Linux.[^classic][^architecture]
 
 The modernization replaces the GTK+ 1.x foundations with GTK4 while retaining the classic skin model, the separate player, equalizer and playlist windows, and the familiar plugin architecture. Modern Linux also brings challenges that did not exist in 1997: on Wayland, for example, the classic skinned panels use XWayland to retain their docking behavior, while other windows can run natively on Wayland.[^architecture]
 
 The original code still matters. It is the foundation of the player, not simply a visual reference for a completely unrelated application. At the same time, preservation does not mean freezing every technical decision made in the 1990s. Updating dependencies, maintaining plugins and making the software work reliably on current systems are part of keeping it alive.
 
-There is still room for a little fun, too. The modern project's Santa DJ visualization is a playful example of the same spirit that made the old plugin ecosystem so enjoyable: a music player that can be both practical and delightfully unnecessary at the same time.[^homepage]
+The project's silly side survived, too: the Santa DJ visualization is practical and delightfully unnecessary, like the best of the old plugins.[^homepage]
 
-Nearly three decades after X11Amp first appeared, the premise remains refreshingly straightforward. You have music. You want to listen to it. You might even want to give your player a rather ridiculous skin.
+Nearly three decades after X11Amp first appeared, the premise is the same: you want to listen to your music, and you might even want to give your player a rather ridiculous skin.
 
 Press Play.
 
