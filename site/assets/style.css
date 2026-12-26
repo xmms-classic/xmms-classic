@@ -307,13 +307,18 @@ footer {
 }
 .architecture .intro { max-width: none; }
 .architecture a { color: #8acaff; }
-.architecture ol {
-	columns: 2;
-	padding-left: 1.5rem;
-	line-height: 1.9;
+.architecture .contents {
+	display: grid;
+	grid-template-columns: repeat(3, 1fr);
+	align-items: start;
+	gap: 1rem;
+	margin-top: 2rem;
+	padding-top: 1.25rem;
+	border-top: 1px solid var(--line);
+	scroll-margin-top: 1rem;
 	font-size: 1rem;
 }
-.architecture li { break-inside: avoid; }
+.architecture .contents a { display: block; margin-top: .45rem; }
 .architecture section {
 	margin-top: 2.5rem;
 	padding-top: 2rem;
@@ -325,7 +330,37 @@ footer {
 	font-size: clamp(1.5rem, 4vw, 2rem);
 }
 .architecture h3 { margin: 1.5rem 0 .6rem; font-size: 1.15rem; }
+.architecture #migration > h3 {
+	scroll-margin-top: 1rem;
+	margin-top: 2rem;
+	font-size: 1.35rem;
+	line-height: 1.25;
+}
+.architecture details { margin-top: .9rem; }
+.architecture details + details { margin-top: 0; }
+.architecture summary { padding: .8rem 0; font-size: 1rem; color: #a4d5ff; }
+.architecture details pre {
+	margin: 1rem 0;
+	padding: .9rem;
+	background: #101920;
+}
 .architecture p + p { margin-top: 1rem; }
+.architecture code {
+	font: .91em/1.5 ui-monospace, "DejaVu Sans Mono", monospace;
+	color: #c2e3ff;
+}
+.architecture pre {
+	margin: 0;
+	overflow-x: auto;
+	font-size: .96rem;
+}
+.architecture pre code { font-size: .92em; }
+@media (max-width: 37rem) {
+	.architecture pre {
+		white-space: pre-wrap;
+		font-size: .88rem;
+	}
+}
 .architecture dt { margin-top: 1rem; font-weight: bold; }
 .architecture dd { margin: .25rem 0 0; color: var(--muted); }
 .architecture table {
@@ -373,6 +408,10 @@ footer {
 .architecture .bus { text-align: center; padding: .75rem 0; color: #8acaff; }
 .architecture .core { border: 1px solid #53718a; padding: .6rem; }
 .architecture .core strong { display: block; margin-bottom: .4rem; }
+.architecture .layer { background: #20303c; margin-top: .5rem; padding: .65rem; }
+.architecture .layer strong { margin-bottom: 0; }
+.architecture .flow + .clients { margin-top: 1rem; }
+.architecture .clients .eligible { border: 1px solid #8acaff; }
 .architecture .flow { gap: 1.6rem; margin-top: 1rem; }
 .architecture .flow span { position: relative; }
 .architecture .flow span + span::before {
@@ -385,7 +424,7 @@ footer {
 	color: #8acaff;
 }
 @media (max-width: 42rem) {
-	.architecture ol { columns: 1; }
+	.architecture .contents { grid-template-columns: 1fr; }
 	.architecture :is(.clients, .flow) { flex-direction: column; }
 	.architecture .flow span + span::before {
 		content: "↓";
