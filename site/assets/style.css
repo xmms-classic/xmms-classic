@@ -309,16 +309,21 @@ footer {
 .architecture a { color: #8acaff; }
 .architecture .contents {
 	display: grid;
-	grid-template-columns: repeat(3, 1fr);
-	align-items: start;
-	gap: 1rem;
+	grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+	gap: 0 1.5rem;
 	margin-top: 2rem;
-	padding-top: 1.25rem;
+	padding-top: .5rem;
 	border-top: 1px solid var(--line);
 	scroll-margin-top: 1rem;
-	font-size: 1rem;
+	font-size: 1.05rem;
 }
-.architecture .contents a { display: block; margin-top: .45rem; }
+.architecture .contents a {
+	display: block;
+	padding: .75rem 0;
+	border-bottom: 1px solid var(--line);
+	text-decoration: none;
+}
+.architecture .contents a:hover { text-decoration: underline 2px var(--blue); }
 .architecture section {
 	margin-top: 2.5rem;
 	padding-top: 2rem;
