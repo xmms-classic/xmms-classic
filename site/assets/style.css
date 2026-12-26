@@ -417,6 +417,51 @@ footer {
 .architecture .layer strong { margin-bottom: 0; }
 .architecture .flow + .clients { margin-top: 1rem; }
 .architecture .clients .eligible { border: 1px solid #8acaff; }
+.architecture .proc {
+	border: 1px solid #5c86a3;
+	background: #16222b;
+	padding: .75rem;
+}
+.architecture .procs {
+	display: flex;
+	flex-wrap: wrap;
+	gap: .6rem;
+	margin: .6rem 0;
+}
+.architecture .procs .proc { flex: 1 1 11rem; }
+.architecture .proc .name {
+	display: flex;
+	align-items: baseline;
+	flex-wrap: wrap;
+	gap: .55rem;
+	margin-bottom: .55rem;
+}
+.architecture .proc .name strong {
+	font-size: 1.05rem;
+	letter-spacing: -.01em;
+}
+.architecture .proc .name em {
+	font-style: normal;
+	color: var(--muted);
+	font-size: .86rem;
+}
+.architecture .badge {
+	display: inline-block;
+	flex: 0 0 auto;
+	font: 700 .68rem/1.5 Arial, sans-serif;
+	letter-spacing: .09em;
+	text-transform: uppercase;
+	color: #0c1a24;
+	background: #8acaff;
+	padding: .16rem .5rem;
+	border-radius: 2px;
+}
+.architecture .moved { color: #ffcf6e; }
+.architecture .note {
+	margin: .65rem 0;
+	font-size: .92rem;
+	color: var(--muted);
+}
 .architecture .flow { gap: 1.6rem; margin-top: 1rem; }
 .architecture .flow span { position: relative; }
 .architecture .flow span + span::before {
