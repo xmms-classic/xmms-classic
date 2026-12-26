@@ -9,7 +9,12 @@ typedef struct PrefsEqualizer PrefsEqualizer;
 
 PrefsEqualizer *prefs_equalizer_new(PrefsClient *client);
 GtkWidget *prefs_equalizer_page(PrefsEqualizer *equalizer);
-gboolean prefs_equalizer_read(PrefsEqualizer *equalizer);
-gboolean prefs_equalizer_write(PrefsEqualizer *equalizer);
+void prefs_equalizer_read_async(PrefsEqualizer *equalizer,
+				GCancellable *cancellable,
+				PrefsClientResultFunc callback, gpointer data);
+void prefs_equalizer_write_async(PrefsEqualizer *equalizer,
+				 GCancellable *cancellable,
+				 PrefsClientResultFunc callback,
+				 gpointer data);
 
 #endif

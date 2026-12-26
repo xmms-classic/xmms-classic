@@ -18,7 +18,13 @@ static gint reload_queries;
 
 PrefsClient *prefs_client_new(gint session) { (void)session; return NULL; }
 void prefs_client_free(PrefsClient *client) { (void)client; }
+void prefs_client_set_timeout_ms(PrefsClient *c, guint t) { (void)c; (void)t; }
+guint prefs_client_get_timeout_ms(const PrefsClient *c) { (void)c; return 2000; }
 gboolean prefs_client_register(PrefsClient *c, const gchar *id) { (void)c; (void)id; return FALSE; }
+void prefs_client_register_async(PrefsClient *c, const gchar *id,
+				 GCancellable *cancel,
+				 PrefsClientRegisterFunc cb, gpointer data)
+{ (void)c; (void)id; (void)cancel; cb(c, NULL, data); }
 gboolean prefs_client_connected(const PrefsClient *c) { (void)c; return FALSE; }
 gint prefs_client_hold_fd(const PrefsClient *c) { (void)c; return -1; }
 
@@ -31,39 +37,75 @@ void prefs_plugin_entry_free(gpointer data)
 
 GPtrArray *prefs_client_list_plugins(PrefsClient *client, guint16 category)
 {
-	GPtrArray *arr;
-	guint i;
+	(void) client;
+	(void) category;
+	return NULL;
+}
 
-	(void)client;
-	if (category == XMMS_CTRL_PLUGIN_GENERAL)
-		reload_queries++;
+void prefs_client_list_plugins_async(PrefsClient *client, guint16 category,
+				     GCancellable *cancel,
+				     PrefsClientListFunc callback,
+				     gpointer data)
+{
+	GPtrArray *arr;
+	PrefsPluginEntry *e;
+
+	(void) client;
+	(void) cancel;
+	reload_queries++;
 	arr = g_ptr_array_new_with_free_func(prefs_plugin_entry_free);
-	for (i = 0; i < 1; i++)
-	{
-		PrefsPluginEntry *e = g_new0(PrefsPluginEntry, 1);
-		e->index = i;
-		e->category = category;
-		e->flags = plugins[i].enabled ? XMMS_CTRL_PLUGIN_ENABLED : 0;
-		e->description = g_strdup("CoverViewerXP [libcoverviewerxp.so]");
-		g_ptr_array_add(arr, e);
-	}
-	return arr;
+	e = g_new0(PrefsPluginEntry, 1);
+	e->index = 0;
+	e->category = category;
+	e->flags = plugins[0].enabled ? XMMS_CTRL_PLUGIN_ENABLED : 0;
+	e->description = g_strdup("CoverViewerXP [libcoverviewerxp.so]");
+	g_ptr_array_add(arr, e);
+	callback(NULL, arr, NULL, data);
+	g_ptr_array_unref(arr);
 }
 
 gboolean prefs_client_set_plugin_enabled(PrefsClient *c, guint16 cat,
 					 guint16 idx, gboolean on)
-{
-	(void)c; (void)cat;
-	plugins[idx].enabled = on;
-	return TRUE;
-}
-
+{ (void)c; (void)cat; plugins[idx].enabled = on; return TRUE; }
+void prefs_client_set_plugin_enabled_async(PrefsClient *c, guint16 cat,
+					   guint16 idx, gboolean on,
+					   GCancellable *cancel,
+					   PrefsClientActionFunc cb,
+					   gpointer data)
+{ (void)c; (void)cat; (void)idx; (void)on; (void)cancel; cb(c, NULL, data); }
 gboolean prefs_client_plugin_configure(PrefsClient *c, guint16 cat, guint16 idx)
 { (void)c; (void)cat; (void)idx; return TRUE; }
+void prefs_client_plugin_configure_async(PrefsClient *c, guint16 cat,
+					 guint16 idx, GCancellable *cancel,
+					 PrefsClientActionFunc cb, gpointer data)
+{ (void)c; (void)cat; (void)idx; (void)cancel; cb(c, NULL, data); }
 gboolean prefs_client_plugin_about(PrefsClient *c, guint16 cat, guint16 idx)
 { (void)c; (void)cat; (void)idx; return TRUE; }
+void prefs_client_plugin_about_async(PrefsClient *c, guint16 cat, guint16 idx,
+				     GCancellable *cancel,
+				     PrefsClientActionFunc cb, gpointer data)
+{ (void)c; (void)cat; (void)idx; (void)cancel; cb(c, NULL, data); }
 gboolean prefs_client_select_output(PrefsClient *c, guint16 idx)
 { (void)c; (void)idx; return TRUE; }
+void prefs_client_select_output_async(PrefsClient *c, guint16 idx,
+				      GCancellable *cancel,
+				      PrefsClientActionFunc cb, gpointer data)
+{ (void)c; (void)idx; (void)cancel; cb(c, NULL, data); }
+
+GtkWidget *xmms_show_message(gchar *title, gchar *text, gchar *button_text,
+			     gboolean modal, GCallback button_action,
+			     gpointer action_data)
+{
+	(void) title; (void) text; (void) button_text; (void) modal;
+	(void) button_action; (void) action_data;
+	return NULL;
+}
+
+static void init_done(gboolean ok, const GError *error, gpointer data)
+{
+	(void) error;
+	*((gboolean *) data) = ok;
+}
 
 static GtkWidget *find_widget(GtkWidget *root, GType type)
 {
@@ -90,9 +132,16 @@ int main(void)
 	guint64 deadline;
 
 	gtk_init();
-	g_assert_true(prefs_plugin_init(client));
+	{
+		gboolean loaded = FALSE;
+
+		prefs_plugin_init_async(client, NULL, init_done, &loaded);
+		while (!loaded)
+			g_main_context_iteration(NULL, TRUE);
+		g_assert_true(loaded);
+	}
 	ops = prefs_plugin_ops(PREF_PLUGIN_GENERAL);
-	g_assert_nonnull(ops->reload);
+	g_assert_nonnull(ops->reload_async);
 
 	page = prefplugin_page_new(ops);
 	list = find_widget(prefplugin_page_widget(page), GTK_TYPE_LIST_BOX);

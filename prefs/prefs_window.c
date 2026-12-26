@@ -14,10 +14,12 @@
 
 struct PrefsWindow
 {
+	PrefsClient *client;
 	GtkWidget *window;
 	GtkWidget *stack;
 	GtkWidget *sidebar;
 	GtkWidget *ok;
+	GtkWidget *apply;
 	PrefPluginPage *input_page;
 	PrefPluginPage *effect_page;
 	PrefPluginPage *general_page;
@@ -25,36 +27,183 @@ struct PrefsWindow
 	PrefsVisPage *vis_page;
 	PrefsOptions *options;
 	PrefsEqualizer *equalizer;
+	GCancellable *load_cancel;
+	GCancellable *apply_cancel;
+	gboolean loading;
+	gboolean loaded;
+	gboolean applying;
+	gboolean destroyed;
 };
 
-static gboolean prefs_window_apply(PrefsWindow *window)
+typedef struct
 {
-	gboolean options_ok;
-	gboolean output_ok;
-	gboolean equalizer_ok;
-	gint64 started = g_get_monotonic_time();
+	PrefsWindow *window;
+	GCancellable *cancel;
+	PrefsClientResultFunc done;
+	gpointer data;
+	gint pending;
+	gboolean ok;
+	GError *first_error;
+	gint64 started;
+} LoadContext;
+
+typedef struct
+{
+	PrefsWindow *window;
+	GCancellable *cancel;
+	gboolean ok;
+	GError *first_error;
+	gboolean close_after;
+	gint64 started;
+} ApplyContext;
+
+static void show_error(const gchar *heading, const GError *error)
+{
+	gchar *text;
+
+	if (error && error->message)
+		text = g_strdup_printf("%s\n%s", heading, error->message);
+	else
+		text = g_strdup(heading);
+	xmms_show_message(_("Preferences"), text, _("OK"), FALSE, NULL, NULL);
+	g_free(text);
+}
+
+static void apply_failed(const GError *error)
+{
+	show_error(_("Unable to apply preferences to the player."), error);
+}
+
+static void set_content_sensitive(PrefsWindow *window, gboolean sensitive)
+{
+	if (window->destroyed)
+		return;
+	gtk_widget_set_sensitive(window->stack, sensitive);
+	gtk_widget_set_sensitive(window->apply, sensitive);
+	gtk_widget_set_sensitive(window->ok, sensitive);
+}
+
+static void apply_context_free(ApplyContext *context)
+{
+	g_clear_object(&context->cancel);
+	g_clear_error(&context->first_error);
+	g_free(context);
+}
+
+static void apply_equalizer_done(gboolean ok, const GError *error,
+				 gpointer data);
+static void apply_commit_done(gboolean ok, gpointer data);
+
+static void apply_options_done(gboolean ok, const GError *error,
+			       gpointer data)
+{
+	ApplyContext *context = data;
+	PrefsWindow *window = context->window;
+
+	if (g_cancellable_is_cancelled(context->cancel))
+	{
+		apply_context_free(context);
+		return;
+	}
+	if (!ok)
+	{
+		context->ok = FALSE;
+		if (!context->first_error && error)
+			context->first_error = g_error_copy(error);
+	}
+	prefplugin_page_commit_async(window->output_page,
+				     apply_commit_done, context);
+}
+
+static void apply_commit_done(gboolean ok, gpointer data)
+{
+	ApplyContext *context = data;
+	PrefsWindow *window = context->window;
+
+	if (g_cancellable_is_cancelled(context->cancel))
+	{
+		apply_context_free(context);
+		return;
+	}
+	if (!ok)
+		context->ok = FALSE;
+	prefs_equalizer_write_async(window->equalizer, context->cancel,
+				    apply_equalizer_done, context);
+}
+
+static void apply_equalizer_done(gboolean ok, const GError *error,
+				 gpointer data)
+{
+	ApplyContext *context = data;
+	PrefsWindow *window = context->window;
+	ApplyContext *saved;
+	gboolean succeeded;
+	gboolean close_after;
+	GError *first_error;
+	gint64 started;
 	gchar detail[64];
 
-	xmms_trace_stage("prefs.apply.begin", NULL);
-	options_ok = prefs_options_write(window->options);
-	output_ok = prefplugin_page_commit(window->output_page);
-	equalizer_ok = prefs_equalizer_write(window->equalizer);
+	if (g_cancellable_is_cancelled(context->cancel))
+	{
+		apply_context_free(context);
+		return;
+	}
+	if (!ok)
+	{
+		context->ok = FALSE;
+		if (!context->first_error && error)
+			context->first_error = g_error_copy(error);
+	}
+	succeeded = context->ok && context->first_error == NULL;
+	close_after = context->close_after;
+	first_error = context->first_error;
+	started = context->started;
+	context->first_error = NULL;
+	saved = context;
 	if (xmms_trace_enabled())
 	{
 		g_snprintf(detail, sizeof (detail),
 			   "ok=%d waited_us=%" G_GINT64_FORMAT,
-			   options_ok && output_ok && equalizer_ok,
-			   g_get_monotonic_time() - started);
+			   succeeded, g_get_monotonic_time() - started);
 		xmms_trace_stage("prefs.apply.end", detail);
 	}
-	return options_ok && output_ok && equalizer_ok;
+	if (!window->destroyed)
+	{
+		window->applying = FALSE;
+		set_content_sensitive(window, TRUE);
+	}
+	apply_context_free(saved);
+	if (window->destroyed)
+	{
+		g_clear_error(&first_error);
+		return;
+	}
+	if (!succeeded)
+		apply_failed(first_error);
+	g_clear_error(&first_error);
+	if (succeeded && close_after)
+		gtk_window_destroy(GTK_WINDOW(window->window));
 }
 
-static void apply_failed(void)
+static void prefs_window_start_apply(PrefsWindow *window, gboolean close_after)
 {
-	xmms_show_message(_("Preferences"),
-			  _("Unable to apply preferences to the player."),
-			  _("OK"), FALSE, NULL, NULL);
+	ApplyContext *context;
+
+	if (window->destroyed || window->loading || window->applying)
+		return;
+	window->applying = TRUE;
+	set_content_sensitive(window, FALSE);
+	g_clear_object(&window->apply_cancel);
+	window->apply_cancel = g_cancellable_new();
+	context = g_new0 (ApplyContext, 1);
+	context->window = window;
+	context->cancel = g_object_ref(window->apply_cancel);
+	context->ok = TRUE;
+	context->close_after = close_after;
+	context->started = g_get_monotonic_time();
+	xmms_trace_stage("prefs.apply.begin", NULL);
+	prefs_options_write_async(window->options, window->apply_cancel,
+				  apply_options_done, context);
 }
 
 static void prefs_window_ok_clicked(GtkWidget *widget, gpointer data)
@@ -63,12 +212,7 @@ static void prefs_window_ok_clicked(GtkWidget *widget, gpointer data)
 
 	(void) widget;
 	xmms_trace_stage("prefs.ok", NULL);
-	if (!prefs_window_apply(window))
-	{
-		apply_failed();
-		return;
-	}
-	gtk_window_destroy(GTK_WINDOW(window->window));
+	prefs_window_start_apply(window, TRUE);
 }
 
 static void sync_page_polling(PrefsWindow *window, PrefPluginPage *page)
@@ -190,8 +334,7 @@ static void prefs_window_apply_clicked(GtkWidget *widget, gpointer data)
 
 	(void) widget;
 	xmms_trace_stage("prefs.apply-button", NULL);
-	if (!prefs_window_apply(window))
-		apply_failed();
+	prefs_window_start_apply(window, FALSE);
 }
 
 static gboolean prefs_window_key_pressed(GtkEventControllerKey *controller,
@@ -238,6 +381,18 @@ static GtkWidget *action_button(const gchar *label, GCallback callback,
 	return button;
 }
 
+static void prefs_window_destroyed(GtkWidget *widget, gpointer data)
+{
+	PrefsWindow *window = data;
+
+	(void) widget;
+	window->destroyed = TRUE;
+	if (window->load_cancel)
+		g_cancellable_cancel(window->load_cancel);
+	if (window->apply_cancel)
+		g_cancellable_cancel(window->apply_cancel);
+}
+
 PrefsWindow *prefs_window_new(PrefsClient *client)
 {
 	PrefsWindow *window = g_new0(PrefsWindow, 1);
@@ -245,6 +400,8 @@ PrefsWindow *prefs_window_new(PrefsClient *client)
 	GtkWidget *audio_vbox;
 	GtkEventController *keys;
 
+	window->client = client;
+	window->load_cancel = g_cancellable_new();
 	window->window = gtk_window_new();
 	gtk_window_set_title(GTK_WINDOW(window->window), _("Preferences"));
 	gtk_window_set_default_size(GTK_WINDOW(window->window), 860, 640);
@@ -335,9 +492,10 @@ PrefsWindow *prefs_window_new(PrefsClient *client)
 	gtk_box_append(GTK_BOX(left),
 		action_button(_("Cancel"),
 			      G_CALLBACK(prefs_window_cancel_clicked), window));
-	gtk_box_append(GTK_BOX(right),
-		action_button(_("Apply"),
-			      G_CALLBACK(prefs_window_apply_clicked), window));
+	window->apply = action_button(_("Apply"),
+				       G_CALLBACK(prefs_window_apply_clicked),
+				       window);
+	gtk_box_append(GTK_BOX(right), window->apply);
 	window->ok = action_button(_("OK"),
 				   G_CALLBACK(prefs_window_ok_clicked), window);
 	gtk_widget_add_css_class(window->ok, "suggested-action");
@@ -349,17 +507,117 @@ PrefsWindow *prefs_window_new(PrefsClient *client)
 	gtk_widget_add_controller(window->window, keys);
 	g_signal_connect(window->window, "close-request",
 			 G_CALLBACK(prefs_window_close_requested), NULL);
-
+	g_signal_connect(window->window, "destroy",
+			 G_CALLBACK(prefs_window_destroyed), window);
 	gtk_window_set_default_widget(GTK_WINDOW(window->window), window->ok);
-	if (!prefs_options_read(window->options))
-	{
-		gtk_window_destroy(GTK_WINDOW(window->window));
-		g_free(window);
-		return NULL;
-	}
-	prefs_equalizer_read(window->equalizer);
+	set_content_sensitive(window, FALSE);
 
 	return window;
+}
+
+static void load_context_free(LoadContext *context)
+{
+	g_clear_object(&context->cancel);
+	g_clear_error(&context->first_error);
+	g_free(context);
+}
+
+static void load_finish(LoadContext *context)
+{
+	PrefsWindow *window = context->window;
+	PrefsClientResultFunc done = context->done;
+	gpointer data = context->data;
+	gboolean ok = context->ok && context->first_error == NULL;
+	GError *error = context->first_error;
+	gint64 started = context->started;
+	gchar detail[64];
+
+	context->first_error = NULL;
+	load_context_free(context);
+	window->loading = FALSE;
+	window->loaded = ok;
+	if (xmms_trace_enabled())
+	{
+		g_snprintf(detail, sizeof (detail),
+			   "ok=%d waited_us=%" G_GINT64_FORMAT,
+			   ok, g_get_monotonic_time() - started);
+		xmms_trace_stage("prefs.initial-read.end", detail);
+	}
+	if (!window->destroyed)
+	{
+		if (ok)
+		{
+			prefplugin_page_refresh(window->input_page);
+			prefplugin_page_refresh(window->output_page);
+			prefplugin_page_refresh(window->effect_page);
+			prefplugin_page_refresh(window->general_page);
+			prefs_vis_page_refresh(window->vis_page);
+			set_content_sensitive(window, TRUE);
+		}
+		else
+			show_error(_("Unable to read preferences from the player."),
+				   error);
+	}
+	if (done)
+		done(ok, ok ? NULL : error, data);
+	g_clear_error(&error);
+}
+
+static void load_component_done(gboolean ok, const GError *error,
+				gpointer data)
+{
+	LoadContext *context = data;
+
+	if (!ok)
+	{
+		context->ok = FALSE;
+		if (!context->first_error && error)
+			context->first_error = g_error_copy(error);
+	}
+	context->pending--;
+	if (context->pending == 0)
+		load_finish(context);
+}
+
+static void load_plugin_done(gboolean ok, const GError *error, gpointer data)
+{
+	LoadContext *context = data;
+	gint64 now = g_get_monotonic_time();
+
+	if (xmms_trace_enabled())
+	{
+		gchar detail[64];
+
+		g_snprintf(detail, sizeof (detail),
+			   "ok=%d waited_us=%" G_GINT64_FORMAT,
+			   ok, now - context->started);
+		xmms_trace_stage("prefs.plugin-lists.end", detail);
+	}
+	load_component_done(ok, error, data);
+}
+
+void prefs_window_load_async(PrefsWindow *window,
+			     PrefsClientResultFunc callback, gpointer data)
+{
+	LoadContext *context;
+
+	if (!window || window->loading || window->loaded || window->destroyed)
+		return;
+	window->loading = TRUE;
+	context = g_new0 (LoadContext, 1);
+	context->window = window;
+	context->cancel = g_object_ref(window->load_cancel);
+	context->done = callback;
+	context->data = data;
+	context->pending = 3;
+	context->ok = TRUE;
+	context->started = g_get_monotonic_time();
+	prefs_plugin_init_async(window->client, window->load_cancel,
+				load_plugin_done, context);
+	prefs_options_read_async(window->options, window->load_cancel,
+				 load_component_done, context);
+	prefs_equalizer_read_async(window->equalizer, window->load_cancel,
+				   load_component_done, context);
 }
 
 GtkWidget *prefs_window_widget(PrefsWindow *window)

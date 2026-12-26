@@ -1,6 +1,7 @@
 #include "prefs_plugin.h"
 
 #include "libxmms/ctrlproto.h"
+#include "libxmms/util.h"
 #include "i18n.h"
 
 static PrefsClient *plugin_client;
@@ -36,49 +37,58 @@ static void clear_entries(PrefPluginKind kind)
 	plugin_views[kind] = NULL;
 }
 
-gboolean prefs_plugin_refresh(PrefPluginKind kind)
+static void store_entries(PrefPluginKind kind, GPtrArray *entries)
 {
-	GPtrArray *entries;
-	gboolean ok = TRUE;
 	guint i;
 
 	clear_entries(kind);
-	entries = prefs_client_list_plugins(plugin_client,
-					    plugin_category(kind));
-	if (!entries)
-	{
-		entries = g_ptr_array_new_with_free_func(
-			prefs_plugin_entry_free);
-		ok = FALSE;
-	}
 	plugin_entries[kind] = entries;
 	for (i = 0; i < entries->len; i++)
 		plugin_views[kind] = g_list_append(plugin_views[kind],
 						  g_ptr_array_index(entries, i));
-	return ok;
 }
 
-gboolean prefs_plugin_init(PrefsClient *client)
+typedef struct
 {
 	PrefPluginKind kind;
-	gboolean ok = TRUE;
+	PrefPluginAsyncDone done;
+	gpointer data;
+} ReloadContext;
 
-	plugin_client = client;
-	for (kind = PREF_PLUGIN_INPUT; kind <= PREF_PLUGIN_VIS_CLIENT; kind++)
-	{
-		clear_entries(kind);
-		if (!prefs_plugin_refresh(kind))
-			ok = FALSE;
-	}
-	return ok;
-}
-
-static GList *plugin_list(PrefPluginKind kind)
+static void reload_ready(PrefsClient *client, GPtrArray *plugins,
+			 const GError *error, gpointer data)
 {
-	if (!plugin_entries[kind])
-		prefs_plugin_refresh(kind);
-	return plugin_views[kind];
+	ReloadContext *context = data;
+	const gchar *message = error ? error->message : NULL;
+	(void) client;
+
+	if (!error)
+		store_entries(context->kind, g_ptr_array_ref(plugins));
+	context->done(error == NULL, message, context->data);
+	g_free(context);
 }
+
+static void plugin_reload_async(PrefPluginKind kind, PrefPluginAsyncDone done,
+				gpointer data, GCancellable *cancel)
+{
+	ReloadContext *context = g_new0 (ReloadContext, 1);
+
+	context->kind = kind;
+	context->done = done;
+	context->data = data;
+	prefs_client_list_plugins_async(plugin_client, plugin_category(kind),
+					cancel, reload_ready, context);
+}
+
+typedef struct
+{
+	PrefPluginKind kind;
+	PrefPluginAsyncDone done;
+	gpointer data;
+	gboolean update_entry;
+	gint index;
+	gboolean enabled;
+} ActionContext;
 
 static PrefsPluginEntry *plugin_at(PrefPluginKind kind, gint index)
 {
@@ -86,6 +96,170 @@ static PrefsPluginEntry *plugin_at(PrefPluginKind kind, gint index)
 	    index >= (gint) plugin_entries[kind]->len)
 		return NULL;
 	return g_ptr_array_index(plugin_entries[kind], index);
+}
+
+static void action_ready(PrefsClient *client, const GError *error,
+			 gpointer data)
+{
+	ActionContext *context = data;
+	const gchar *message = error ? error->message : NULL;
+	PrefsPluginEntry *entry;
+	(void) client;
+
+	if (!error && context->update_entry)
+	{
+		entry = plugin_at(context->kind, context->index);
+		if (entry)
+		{
+			if (context->enabled)
+				entry->flags |= XMMS_CTRL_PLUGIN_ENABLED;
+			else
+				entry->flags &= ~XMMS_CTRL_PLUGIN_ENABLED;
+		}
+	}
+	context->done(error == NULL, message, context->data);
+	g_free(context);
+}
+
+static void plugin_set_enabled_async(gint index, gboolean enabled,
+				     PrefPluginAsyncDone done, gpointer data,
+				     GCancellable *cancel,
+				     PrefPluginKind kind)
+{
+	PrefsPluginEntry *entry = plugin_at(kind, index);
+	ActionContext *context;
+
+	if (!entry)
+	{
+		done(FALSE, _("Unable to find the plugin."), data);
+		return;
+	}
+	context = g_new0 (ActionContext, 1);
+	context->kind = kind;
+	context->done = done;
+	context->data = data;
+	context->update_entry = TRUE;
+	context->index = index;
+	context->enabled = enabled;
+	prefs_client_set_plugin_enabled_async(plugin_client,
+					      plugin_category(kind),
+					      entry->index, enabled,
+					      cancel, action_ready, context);
+}
+
+static void plugin_configure_async(gint index, PrefPluginAsyncDone done,
+				   gpointer data, GCancellable *cancel,
+				   PrefPluginKind kind)
+{
+	PrefsPluginEntry *entry = plugin_at(kind, index);
+	ActionContext *context;
+
+	if (!entry)
+	{
+		done(FALSE, _("Unable to find the plugin."), data);
+		return;
+	}
+	context = g_new0 (ActionContext, 1);
+	context->kind = kind;
+	context->done = done;
+	context->data = data;
+	prefs_client_plugin_configure_async(plugin_client,
+					    plugin_category(kind),
+					    entry->index, cancel,
+					    action_ready, context);
+}
+
+static void plugin_about_async(gint index, PrefPluginAsyncDone done,
+			       gpointer data, GCancellable *cancel,
+			       PrefPluginKind kind)
+{
+	PrefsPluginEntry *entry = plugin_at(kind, index);
+	ActionContext *context;
+
+	if (!entry)
+	{
+		done(FALSE, _("Unable to find the plugin."), data);
+		return;
+	}
+	context = g_new0 (ActionContext, 1);
+	context->kind = kind;
+	context->done = done;
+	context->data = data;
+	prefs_client_plugin_about_async(plugin_client,
+					plugin_category(kind),
+					entry->index, cancel,
+					action_ready, context);
+}
+
+typedef struct
+{
+	PrefsClientResultFunc done;
+	gpointer data;
+	PrefPluginKind kind;
+	GCancellable *cancel;
+} InitContext;
+
+static void init_next(InitContext *context);
+
+static void init_context_free(InitContext *context)
+{
+	g_clear_object(&context->cancel);
+	g_free(context);
+}
+
+static void init_ready(PrefsClient *client, GPtrArray *plugins,
+		       const GError *error, gpointer data)
+{
+	InitContext *context = data;
+	(void) client;
+
+	if (error)
+	{
+		context->done(FALSE, error, context->data);
+		init_context_free(context);
+		return;
+	}
+	store_entries(context->kind, g_ptr_array_ref(plugins));
+	if (context->kind == PREF_PLUGIN_VIS_CLIENT)
+	{
+		context->done(TRUE, NULL, context->data);
+		init_context_free(context);
+		return;
+	}
+	context->kind++;
+	init_next(context);
+}
+
+static void init_next(InitContext *context)
+{
+	prefs_client_list_plugins_async(plugin_client,
+					plugin_category(context->kind),
+					context->cancel, init_ready,
+					context);
+}
+
+void prefs_plugin_init_async(PrefsClient *client, GCancellable *cancellable,
+			     PrefsClientResultFunc callback, gpointer data)
+{
+	InitContext *context;
+	PrefPluginKind kind;
+
+	if (!client || !callback)
+		return;
+	plugin_client = client;
+	for (kind = PREF_PLUGIN_INPUT; kind <= PREF_PLUGIN_VIS_CLIENT; kind++)
+		clear_entries(kind);
+	context = g_new0 (InitContext, 1);
+	context->done = callback;
+	context->data = data;
+	context->kind = PREF_PLUGIN_INPUT;
+	context->cancel = cancellable ? g_object_ref(cancellable) : NULL;
+	init_next(context);
+}
+
+static GList *plugin_list(PrefPluginKind kind)
+{
+	return plugin_views[kind];
 }
 
 static gchar *plugin_description(gpointer plugin)
@@ -114,43 +288,6 @@ static gboolean plugin_enabled(gint index, PrefPluginKind kind)
 	PrefsPluginEntry *entry = plugin_at(kind, index);
 
 	return entry && (entry->flags & XMMS_CTRL_PLUGIN_ENABLED);
-}
-
-static void plugin_set_enabled(gint index, gboolean enabled,
-			       PrefPluginKind kind)
-{
-	PrefsPluginEntry *entry = plugin_at(kind, index);
-
-	if (!entry)
-		return;
-	if (!prefs_client_set_plugin_enabled(plugin_client,
-					     plugin_category(kind),
-					     entry->index, enabled))
-		return;
-	if (enabled)
-		entry->flags |= XMMS_CTRL_PLUGIN_ENABLED;
-	else
-		entry->flags &= ~XMMS_CTRL_PLUGIN_ENABLED;
-}
-
-static void plugin_configure(gint index, PrefPluginKind kind)
-{
-	PrefsPluginEntry *entry = plugin_at(kind, index);
-
-	if (entry)
-		prefs_client_plugin_configure(plugin_client,
-					      plugin_category(kind),
-					      entry->index);
-}
-
-static void plugin_about(gint index, PrefPluginKind kind)
-{
-	PrefsPluginEntry *entry = plugin_at(kind, index);
-
-	if (entry)
-		prefs_client_plugin_about(plugin_client,
-					  plugin_category(kind),
-					  entry->index);
 }
 
 static GList *input_list(void)
@@ -183,139 +320,158 @@ static GList *vis_client_list(void)
 	return plugin_list(PREF_PLUGIN_VIS_CLIENT);
 }
 
-static void vis_reload(void)
+static void kind_reload_async(PrefPluginKind kind, PrefPluginAsyncDone done,
+			      gpointer data, GCancellable *cancel)
 {
-	prefs_plugin_refresh(PREF_PLUGIN_VIS);
+	plugin_reload_async(kind, done, data, cancel);
 }
 
-static void vis_client_reload(void)
+static void input_reload_async(PrefPluginAsyncDone done, gpointer data,
+			       GCancellable *cancel)
 {
-	prefs_plugin_refresh(PREF_PLUGIN_VIS_CLIENT);
+	kind_reload_async(PREF_PLUGIN_INPUT, done, data, cancel);
 }
 
-static void input_reload(void)
+static void vis_reload_async(PrefPluginAsyncDone done, gpointer data,
+			     GCancellable *cancel)
 {
-	prefs_plugin_refresh(PREF_PLUGIN_INPUT);
+	kind_reload_async(PREF_PLUGIN_VIS, done, data, cancel);
 }
 
-static void general_reload(void)
+static void vis_client_reload_async(PrefPluginAsyncDone done, gpointer data,
+				    GCancellable *cancel)
 {
-	prefs_plugin_refresh(PREF_PLUGIN_GENERAL);
+	kind_reload_async(PREF_PLUGIN_VIS_CLIENT, done, data, cancel);
 }
 
-static void effect_reload(void)
+static void general_reload_async(PrefPluginAsyncDone done, gpointer data,
+				 GCancellable *cancel)
 {
-	prefs_plugin_refresh(PREF_PLUGIN_EFFECT);
+	kind_reload_async(PREF_PLUGIN_GENERAL, done, data, cancel);
 }
 
-static gboolean input_enabled(gint index)
+static void effect_reload_async(PrefPluginAsyncDone done, gpointer data,
+				GCancellable *cancel)
 {
-	return plugin_enabled(index, PREF_PLUGIN_INPUT);
+	kind_reload_async(PREF_PLUGIN_EFFECT, done, data, cancel);
 }
 
-static void input_set_enabled(gint index, gboolean enabled)
+static void input_set_enabled_async(gint index, gboolean enabled,
+				    PrefPluginAsyncDone done, gpointer data,
+				    GCancellable *cancel)
 {
-	plugin_set_enabled(index, enabled, PREF_PLUGIN_INPUT);
+	plugin_set_enabled_async(index, enabled, done, data, cancel,
+				 PREF_PLUGIN_INPUT);
 }
 
-static void input_configure(gint index)
+static void general_set_enabled_async(gint index, gboolean enabled,
+				      PrefPluginAsyncDone done, gpointer data,
+				      GCancellable *cancel)
 {
-	plugin_configure(index, PREF_PLUGIN_INPUT);
+	plugin_set_enabled_async(index, enabled, done, data, cancel,
+				 PREF_PLUGIN_GENERAL);
 }
 
-static void input_about(gint index)
+static void vis_set_enabled_async(gint index, gboolean enabled,
+				  PrefPluginAsyncDone done, gpointer data,
+				  GCancellable *cancel)
 {
-	plugin_about(index, PREF_PLUGIN_INPUT);
+	plugin_set_enabled_async(index, enabled, done, data, cancel,
+				 PREF_PLUGIN_VIS);
 }
 
-static gboolean general_enabled(gint index)
+static void effect_set_enabled_async(gint index, gboolean enabled,
+				     PrefPluginAsyncDone done, gpointer data,
+				     GCancellable *cancel)
 {
-	return plugin_enabled(index, PREF_PLUGIN_GENERAL);
+	plugin_set_enabled_async(index, enabled, done, data, cancel,
+				 PREF_PLUGIN_EFFECT);
 }
 
-static void general_set_enabled(gint index, gboolean enabled)
+static void vis_client_set_enabled_async(gint index, gboolean enabled,
+					 PrefPluginAsyncDone done,
+					 gpointer data,
+					 GCancellable *cancel)
 {
-	plugin_set_enabled(index, enabled, PREF_PLUGIN_GENERAL);
+	plugin_set_enabled_async(index, enabled, done, data, cancel,
+				 PREF_PLUGIN_VIS_CLIENT);
 }
 
-static void general_configure(gint index)
+static void input_configure_async(gint index, PrefPluginAsyncDone done,
+				  gpointer data, GCancellable *cancel)
 {
-	plugin_configure(index, PREF_PLUGIN_GENERAL);
+	plugin_configure_async(index, done, data, cancel, PREF_PLUGIN_INPUT);
 }
 
-static void general_about(gint index)
+static void general_configure_async(gint index, PrefPluginAsyncDone done,
+				    gpointer data, GCancellable *cancel)
 {
-	plugin_about(index, PREF_PLUGIN_GENERAL);
+	plugin_configure_async(index, done, data, cancel,
+			       PREF_PLUGIN_GENERAL);
 }
 
-static gboolean vis_enabled(gint index)
+static void vis_configure_async(gint index, PrefPluginAsyncDone done,
+				gpointer data, GCancellable *cancel)
 {
-	return plugin_enabled(index, PREF_PLUGIN_VIS);
+	plugin_configure_async(index, done, data, cancel, PREF_PLUGIN_VIS);
 }
 
-static void vis_set_enabled(gint index, gboolean enabled)
+static void effect_configure_async(gint index, PrefPluginAsyncDone done,
+				   gpointer data, GCancellable *cancel)
 {
-	plugin_set_enabled(index, enabled, PREF_PLUGIN_VIS);
+	plugin_configure_async(index, done, data, cancel,
+			       PREF_PLUGIN_EFFECT);
 }
 
-static void vis_configure(gint index)
+static void vis_client_configure_async(gint index, PrefPluginAsyncDone done,
+				       gpointer data, GCancellable *cancel)
 {
-	plugin_configure(index, PREF_PLUGIN_VIS);
+	plugin_configure_async(index, done, data, cancel,
+			       PREF_PLUGIN_VIS_CLIENT);
 }
 
-static void vis_about(gint index)
+static void output_configure_async(gint index, PrefPluginAsyncDone done,
+				   gpointer data, GCancellable *cancel)
 {
-	plugin_about(index, PREF_PLUGIN_VIS);
+	plugin_configure_async(index, done, data, cancel,
+			       PREF_PLUGIN_OUTPUT);
 }
 
-static gboolean effect_enabled(gint index)
+static void input_about_async(gint index, PrefPluginAsyncDone done,
+			      gpointer data, GCancellable *cancel)
 {
-	return plugin_enabled(index, PREF_PLUGIN_EFFECT);
+	plugin_about_async(index, done, data, cancel, PREF_PLUGIN_INPUT);
 }
 
-static void effect_set_enabled(gint index, gboolean enabled)
+static void general_about_async(gint index, PrefPluginAsyncDone done,
+				gpointer data, GCancellable *cancel)
 {
-	plugin_set_enabled(index, enabled, PREF_PLUGIN_EFFECT);
+	plugin_about_async(index, done, data, cancel, PREF_PLUGIN_GENERAL);
 }
 
-static void effect_configure(gint index)
+static void vis_about_async(gint index, PrefPluginAsyncDone done,
+			    gpointer data, GCancellable *cancel)
 {
-	plugin_configure(index, PREF_PLUGIN_EFFECT);
+	plugin_about_async(index, done, data, cancel, PREF_PLUGIN_VIS);
 }
 
-static void effect_about(gint index)
+static void effect_about_async(gint index, PrefPluginAsyncDone done,
+			       gpointer data, GCancellable *cancel)
 {
-	plugin_about(index, PREF_PLUGIN_EFFECT);
+	plugin_about_async(index, done, data, cancel, PREF_PLUGIN_EFFECT);
 }
 
-static gboolean vis_client_enabled(gint index)
+static void vis_client_about_async(gint index, PrefPluginAsyncDone done,
+				   gpointer data, GCancellable *cancel)
 {
-	return plugin_enabled(index, PREF_PLUGIN_VIS_CLIENT);
+	plugin_about_async(index, done, data, cancel,
+			   PREF_PLUGIN_VIS_CLIENT);
 }
 
-static void vis_client_set_enabled(gint index, gboolean enabled)
+static void output_about_async(gint index, PrefPluginAsyncDone done,
+			       gpointer data, GCancellable *cancel)
 {
-	plugin_set_enabled(index, enabled, PREF_PLUGIN_VIS_CLIENT);
-}
-
-static void vis_client_configure(gint index)
-{
-	plugin_configure(index, PREF_PLUGIN_VIS_CLIENT);
-}
-
-static void vis_client_about(gint index)
-{
-	plugin_about(index, PREF_PLUGIN_VIS_CLIENT);
-}
-
-static void output_configure(gint index)
-{
-	plugin_configure(index, PREF_PLUGIN_OUTPUT);
-}
-
-static void output_about(gint index)
-{
-	plugin_about(index, PREF_PLUGIN_OUTPUT);
+	plugin_about_async(index, done, data, cancel, PREF_PLUGIN_OUTPUT);
 }
 
 static gint output_current(void)
@@ -324,7 +480,7 @@ static gint output_current(void)
 	guint i;
 
 	if (!plugin_entries[PREF_PLUGIN_OUTPUT])
-		prefs_plugin_refresh(PREF_PLUGIN_OUTPUT);
+		return -1;
 	for (i = 0; i < plugin_entries[PREF_PLUGIN_OUTPUT]->len; i++)
 	{
 		entry = g_ptr_array_index(plugin_entries[PREF_PLUGIN_OUTPUT], i);
@@ -334,24 +490,75 @@ static gint output_current(void)
 	return -1;
 }
 
-static gboolean output_commit(gint index)
+typedef struct
 {
-	PrefsPluginEntry *entry = plugin_at(PREF_PLUGIN_OUTPUT, index);
+	gint index;
+	PrefPluginAsyncDone done;
+	gpointer data;
+} OutputCommitContext;
+
+static void output_commit_ready(PrefsClient *client, const GError *error,
+				gpointer data)
+{
+	OutputCommitContext *context = data;
+	PrefsPluginEntry *entry;
 	PrefsPluginEntry *other;
 	guint i;
+	const gchar *message = error ? error->message : NULL;
+	(void) client;
+
+	if (!error)
+	{
+		entry = plugin_at(PREF_PLUGIN_OUTPUT, context->index);
+		if (!entry)
+			message = _("Unable to find the plugin.");
+		else
+		{
+			for (i = 0;
+			     i < plugin_entries[PREF_PLUGIN_OUTPUT]->len; i++)
+			{
+				other = g_ptr_array_index(
+					plugin_entries[PREF_PLUGIN_OUTPUT], i);
+				other->flags &= ~XMMS_CTRL_PLUGIN_SELECTED;
+			}
+			entry->flags |= XMMS_CTRL_PLUGIN_SELECTED;
+		}
+	}
+	context->done(message == NULL, message, context->data);
+	g_free(context);
+}
+
+static void output_commit_async(gint index, PrefPluginAsyncDone done,
+				gpointer data, GCancellable *cancel)
+{
+	PrefsPluginEntry *entry = plugin_at(PREF_PLUGIN_OUTPUT, index);
+	OutputCommitContext *context;
 
 	if (!entry)
-		return FALSE;
-	if (!prefs_client_select_output(plugin_client, entry->index))
-		return FALSE;
-	for (i = 0; i < plugin_entries[PREF_PLUGIN_OUTPUT]->len; i++)
 	{
-		other = g_ptr_array_index(plugin_entries[PREF_PLUGIN_OUTPUT], i);
-		other->flags &= ~XMMS_CTRL_PLUGIN_SELECTED;
+		done(FALSE, _("Unable to find the plugin."), data);
+		return;
 	}
-	entry->flags |= XMMS_CTRL_PLUGIN_SELECTED;
-	return TRUE;
+	context = g_new0 (OutputCommitContext, 1);
+	context->index = index;
+	context->done = done;
+	context->data = data;
+	prefs_client_select_output_async(plugin_client, entry->index,
+					 cancel, output_commit_ready,
+					 context);
 }
+
+static void plugin_error(const gchar *message)
+{
+	xmms_show_message(_("Preferences"), (gchar *) message, _("OK"),
+			  FALSE, NULL, NULL);
+}
+
+static gboolean input_enabled(gint index);
+static gboolean general_enabled(gint index);
+static gboolean vis_enabled(gint index);
+static gboolean vis_client_enabled(gint index);
+static gboolean effect_enabled(gint index);
 
 static const PrefPluginOps input_ops = {
 	.frame_title = N_("Input Plugins"),
@@ -361,15 +568,21 @@ static const PrefPluginOps input_ops = {
 	.marker = PREF_MARK_DISABLED,
 	.has_enable = TRUE,
 	.list = input_list,
-	.reload = input_reload,
+	.reload_async = input_reload_async,
 	.description = plugin_description,
 	.has_configure = plugin_has_configure,
 	.has_about = plugin_has_about,
 	.enabled = input_enabled,
-	.set_enabled = input_set_enabled,
-	.configure = input_configure,
-	.about = input_about,
+	.set_enabled_async = input_set_enabled_async,
+	.configure_async = input_configure_async,
+	.about_async = input_about_async,
+	.error = plugin_error,
 };
+
+static gboolean input_enabled(gint index)
+{
+	return plugin_enabled(index, PREF_PLUGIN_INPUT);
+}
 
 static const PrefPluginOps output_ops = {
 	.frame_title = N_("Output Plugin"),
@@ -381,10 +594,11 @@ static const PrefPluginOps output_ops = {
 	.description = plugin_description,
 	.has_configure = plugin_has_configure,
 	.has_about = plugin_has_about,
-	.configure = output_configure,
-	.about = output_about,
+	.configure_async = output_configure_async,
+	.about_async = output_about_async,
 	.current = output_current,
-	.commit = output_commit,
+	.commit_async = output_commit_async,
+	.error = plugin_error,
 };
 
 static const PrefPluginOps general_ops = {
@@ -395,15 +609,21 @@ static const PrefPluginOps general_ops = {
 	.marker = PREF_MARK_ENABLED,
 	.has_enable = TRUE,
 	.list = general_list,
-	.reload = general_reload,
+	.reload_async = general_reload_async,
 	.description = plugin_description,
 	.has_configure = plugin_has_configure,
 	.has_about = plugin_has_about,
 	.enabled = general_enabled,
-	.set_enabled = general_set_enabled,
-	.configure = general_configure,
-	.about = general_about,
+	.set_enabled_async = general_set_enabled_async,
+	.configure_async = general_configure_async,
+	.about_async = general_about_async,
+	.error = plugin_error,
 };
+
+static gboolean general_enabled(gint index)
+{
+	return plugin_enabled(index, PREF_PLUGIN_GENERAL);
+}
 
 static const PrefPluginOps vis_ops = {
 	.frame_title = N_("Visualization Plugins"),
@@ -414,15 +634,21 @@ static const PrefPluginOps vis_ops = {
 	.has_enable = TRUE,
 	.external_actions = TRUE,
 	.list = vis_list,
-	.reload = vis_reload,
+	.reload_async = vis_reload_async,
 	.description = plugin_description,
 	.has_configure = plugin_has_configure,
 	.has_about = plugin_has_about,
 	.enabled = vis_enabled,
-	.set_enabled = vis_set_enabled,
-	.configure = vis_configure,
-	.about = vis_about,
+	.set_enabled_async = vis_set_enabled_async,
+	.configure_async = vis_configure_async,
+	.about_async = vis_about_async,
+	.error = plugin_error,
 };
+
+static gboolean vis_enabled(gint index)
+{
+	return plugin_enabled(index, PREF_PLUGIN_VIS);
+}
 
 static const PrefPluginOps vis_client_ops = {
 	.frame_title = N_("Wayland visualization plugins"),
@@ -433,15 +659,21 @@ static const PrefPluginOps vis_client_ops = {
 	.has_enable = TRUE,
 	.external_actions = TRUE,
 	.list = vis_client_list,
-	.reload = vis_client_reload,
+	.reload_async = vis_client_reload_async,
 	.description = plugin_description,
 	.has_configure = plugin_has_configure,
 	.has_about = plugin_has_about,
 	.enabled = vis_client_enabled,
-	.set_enabled = vis_client_set_enabled,
-	.configure = vis_client_configure,
-	.about = vis_client_about,
+	.set_enabled_async = vis_client_set_enabled_async,
+	.configure_async = vis_client_configure_async,
+	.about_async = vis_client_about_async,
+	.error = plugin_error,
 };
+
+static gboolean vis_client_enabled(gint index)
+{
+	return plugin_enabled(index, PREF_PLUGIN_VIS_CLIENT);
+}
 
 static const PrefPluginOps effect_ops = {
 	.frame_title = N_("Effects Plugins"),
@@ -451,15 +683,21 @@ static const PrefPluginOps effect_ops = {
 	.marker = PREF_MARK_ENABLED,
 	.has_enable = TRUE,
 	.list = effect_list,
-	.reload = effect_reload,
+	.reload_async = effect_reload_async,
 	.description = plugin_description,
 	.has_configure = plugin_has_configure,
 	.has_about = plugin_has_about,
 	.enabled = effect_enabled,
-	.set_enabled = effect_set_enabled,
-	.configure = effect_configure,
-	.about = effect_about,
+	.set_enabled_async = effect_set_enabled_async,
+	.configure_async = effect_configure_async,
+	.about_async = effect_about_async,
+	.error = plugin_error,
 };
+
+static gboolean effect_enabled(gint index)
+{
+	return plugin_enabled(index, PREF_PLUGIN_EFFECT);
+}
 
 const PrefPluginOps *prefs_plugin_ops(PrefPluginKind kind)
 {

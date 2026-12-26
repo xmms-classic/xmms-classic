@@ -1624,6 +1624,7 @@ exe = executable(
   'test-prefs-launch',
   files(
     'test-prefs-launch.c',
+    'prefs-fake-server.c',
     'test-spawn-common.c',
     'test-x11-capture.c',
     '../libxmms/ctrlproto.c',
