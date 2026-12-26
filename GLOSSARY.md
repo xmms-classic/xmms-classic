@@ -126,6 +126,21 @@ and no overlap between their window rectangles. Edge-docked windows move and
 shade together as a group.
 _Avoid_: overlapping snap, visually flush
 
+**Edge-docked group**:
+A set of windows connected by exact edge contacts, directly or through
+other windows in the set.
+_Avoid_: snapped panels
+
+**Resize snapping**:
+Alignment of a dragged window edge with a nearby window edge or the
+boundary of the desktop work area.
+_Avoid_: resize step
+
+**Shared window layout**:
+The user's arrangement of skinned windows across baseline scale, enlarged
+windows and application restarts.
+_Avoid_: per-scale layout
+
 **Cover viewer chrome**:
 The skinned furniture drawn around CoverViewerXP's content area from the
 active skin: pledit frame bands, the title band, the bottom control bar,
@@ -145,8 +160,8 @@ current track has no cover image and shows it again when one is found.
 _Avoid_: auto-hide, enable auto-hide, disable auto-hide
 
 **Cover resize step**:
-The fixed increment in unscaled skin units by which a skinned CoverViewerXP
-window changes size when dragged by its resize grip.
+The increment in unscaled skin units for a CoverViewerXP grip drag when
+resize snapping does not apply.
 _Avoid_: smooth resize, snap size
 
 **Cover directory**:

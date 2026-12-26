@@ -224,8 +224,8 @@ loads and shows its window.
 - Manual grip resize keeps `CVR_WIDTH_STEP` (25 from 250) and
   `CVR_HEIGHT_STEP` (29 from 230). Initial `275x232` is applied
   programmatically and is exact on first placement, but a later manual
-  height drag snaps to `230` or `259`. Edge-snapping CVR during grip resize
-  is deferred unless users want seams preserved after hand-resizing.
+  height drag snaps to `230` or `259`. [ADR 0016](0016-shared-window-layout.md)
+  revisits this limitation and specifies when resize snapping takes priority.
 - Escape / "Hide CoverViewerXP" still hides only until the next launch,
   the close button still disables the plugin, hiding or minimizing Main
   does not hide CVR, and `show_wm_decorations=TRUE` still disables
