@@ -44,6 +44,7 @@ case $scope in
 Changed files are docs or agent instructions; player build gates stay off.
 Recommended local checks:
   sh tools/ci-steps.sh encoding-guard
+  sh tools/ci-steps.sh history-page
   git diff --check
 Proofread the changed text.
 CHECKS
