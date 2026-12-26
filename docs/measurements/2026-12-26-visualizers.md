@@ -47,7 +47,9 @@ GL durations measure CPU calls. Shader and ticker uploads overlap render
 work. EGL readback includes synchronization. First render and later
 intervals are separate. Later intervals include title and size changes.
 Tracing writes synchronously and can perturb playback. With tracing off,
-the fallback test checks for absent output. Disabled overhead remains unquantified.
+the fallback test checks for absent output. The disabled-tracing overhead
+report [2026-12-26-disabled-overhead.md](2026-12-26-disabled-overhead.md)
+quantifies it against the uninstrumented tree.
 
 The observer samples the top-left 250x100 pixels about every 8 ms and
 records only changes. The harness isolates the classic observation: it
