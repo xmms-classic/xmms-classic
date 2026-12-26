@@ -179,4 +179,3 @@ void test_notify_seek_invalidates_stale_results(void)
 	playlist_notify_remove_position_listener(pos_listener);
 	meta_capture_free(&metadata);
 }
-

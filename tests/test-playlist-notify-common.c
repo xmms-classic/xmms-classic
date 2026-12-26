@@ -111,4 +111,3 @@ gboolean current_title_is(const char *title)
 	PL_UNLOCK();
 	return equal;
 }
-
