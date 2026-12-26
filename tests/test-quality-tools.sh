@@ -91,6 +91,7 @@ for file in \
 	tools/run-quality.py \
 	tools/run-c-lint.sh \
 	tools/check-scope.sh \
+	tools/find-test-targets.py \
 	tools/cppcheck-suppressions.txt \
 	tests/test-quality-tools.sh; do
 	require_file "$file"
@@ -766,11 +767,45 @@ else
 fi
 
 scope_repo=$dir/scope-repo
-mkdir -p "$scope_repo/tools" "$scope_repo/docs" "$scope_repo/.opencode" "$scope_repo/src"
+mkdir -p "$scope_repo/tools" "$scope_repo/docs" "$scope_repo/.opencode" \
+	"$scope_repo/src" "$scope_repo/tests"
 cp "$tools/classify-changes.sh" "$scope_repo/tools/classify-changes.sh"
 cp "$tools/check-scope.sh" "$scope_repo/tools/check-scope.sh"
+cp "$tools/find-test-targets.py" "$scope_repo/tools/find-test-targets.py"
 printf 'base\n' >"$scope_repo/README.md"
 printf 'int main(void) { return 0; }\n' >"$scope_repo/src/main.c"
+printf 'base\n' >"$scope_repo/tests/test-ctrlserver-order.c"
+printf 'base\n' >"$scope_repo/tests/test-playlist-notify-late.c"
+printf 'base\n' >"$scope_repo/tests/test-ffaudio-playlist-identity.c"
+cat >"$scope_repo/tests/meson.build" <<'EOF'
+exe = executable(
+  'test-ctrlserver',
+  files('test-ctrlserver.c', 'test-ctrlserver-order.c'),
+  install: false,
+)
+test(
+  'test-ctrlserver', test_runner,
+  args: ['--', tests_build_dir / 'test-ctrlserver'],
+)
+exe = executable(
+  'test-playlist-model',
+  files('test-playlist-model.c', 'test-playlist-notify-late.c'),
+  install: false,
+)
+test(
+  'test-playlist-model', test_runner,
+  args: ['--', tests_build_dir / 'test-playlist-model'],
+)
+exe = executable(
+  'test-ffaudio-playlist',
+  files('test-ffaudio-playlist.c', 'test-ffaudio-playlist-identity.c'),
+  install: false,
+)
+test(
+  'test-ffaudio-playlist', test_runner,
+  args: ['--', tests_build_dir / 'test-ffaudio-playlist'],
+)
+EOF
 git init -q -b main "$scope_repo"
 git -C "$scope_repo" add .
 git -C "$scope_repo" -c user.name=Test -c user.email=test@example.com \
@@ -808,12 +843,39 @@ rc=0
 out=$(cd "$scope_repo" && sh tools/check-scope.sh origin/main 2>&1) || rc=$?
 if [ "$rc" -eq 0 ] &&
 	printf '%s\n' "$out" | grep -F 'Scope: player' >/dev/null &&
-	printf '%s\n' "$out" | grep -F 'just lint' >/dev/null; then
-	ok "check-scope reports player checks for changed C sources"
+	printf '%s\n' "$out" | grep -F 'just lint' >/dev/null &&
+	printf '%s\n' "$out" | grep -F 'just test <name> (or just smoke when no focused test fits)' >/dev/null; then
+	ok "check-scope reports player checks and fallback guidance for unmatched sources"
 else
-	not_ok "check-scope reports player checks for changed C sources (rc $rc: $out)"
+	not_ok "check-scope reports player checks and fallback guidance for unmatched sources (rc $rc: $out)"
 fi
 git -C "$scope_repo" checkout -- src/main.c
+
+printf 'changed\n' >>"$scope_repo/tests/test-ctrlserver-order.c"
+printf 'changed\n' >>"$scope_repo/tests/test-playlist-notify-late.c"
+printf 'changed\n' >>"$scope_repo/tests/test-ffaudio-playlist-identity.c"
+rc=0
+out=$(cd "$scope_repo" && sh tools/check-scope.sh origin/main 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] &&
+	printf '%s\n' "$out" | grep -F 'Scope: player' >/dev/null &&
+	printf '%s\n' "$out" | grep -Fx '  just test test-ctrlserver test-ffaudio-playlist test-playlist-model' >/dev/null &&
+	! printf '%s\n' "$out" | grep -F 'just test <name>' >/dev/null; then
+	ok "check-scope maps test sources to concrete registered targets"
+else
+	not_ok "check-scope maps test sources to concrete registered targets (rc $rc: $out)"
+fi
+rc=0
+targets=$(cd "$scope_repo" && python3 tools/find-test-targets.py \
+	tests/test-ctrlserver-order.c tests/test-ffaudio-playlist-identity.c \
+	tests/unknown.c 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] &&
+	[ "$targets" = "test-ctrlserver test-ffaudio-playlist" ]; then
+	ok "find-test-targets maps changed sources and ignores unmatched paths"
+else
+	not_ok "find-test-targets maps changed sources and ignores unmatched paths (rc $rc: $targets)"
+fi
+git -C "$scope_repo" checkout -- tests/test-ctrlserver-order.c \
+	tests/test-playlist-notify-late.c tests/test-ffaudio-playlist-identity.c
 rc=0
 out=$(cd "$scope_repo" && sh tools/check-scope.sh origin/main 2>&1) || rc=$?
 if [ "$rc" -eq 0 ] &&

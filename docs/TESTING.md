@@ -352,8 +352,9 @@ sessions, never in CI assertions.
 - `just lint` runs mandatory Cppcheck when C sources changed plus
   changed-code formatting and analysis checks; optional tools that are missing
   are skipped with hints. `just checks-for-diff` reports the changed-path
-  scope and matching local checks; docs and agent-tooling changes skip player
-  build gates.
+  scope and matching local checks, including concrete registered test targets
+  for changed test and source files; docs and agent-tooling changes skip
+  player build gates.
 - `just format`, `just format-check`, and `just clang-tidy` operate on changed
   lines against `origin/main` (or `--base`/`XMMS_QUALITY_BASE`).
 
