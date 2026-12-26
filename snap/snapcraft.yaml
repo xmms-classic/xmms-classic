@@ -47,6 +47,7 @@ parts:
     plugin: meson
     source: .
     build-packages:
+      - build-essential
       - gettext
       - libasound2-dev
       - libasound2-plugins
@@ -60,6 +61,7 @@ parts:
       - libwayland-dev
       - libx11-dev
       - libxext-dev
+      - libxtst-dev
       - libxxf86vm-dev
       - meson
       - ninja-build
@@ -94,7 +96,7 @@ parts:
       test -n "$version"
       craftctl set version="$version"
     override-build: |
-      cd "$CRAFT_PART_BUILD"
+      cd "$CRAFT_PART_SRC"
       rm -rf build
       meson setup build --prefix=/usr --libdir=lib \
         --buildtype=debugoptimized --wrap-mode=nodownload \

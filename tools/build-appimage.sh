@@ -63,7 +63,7 @@ if [ "${XMMS_APPIMAGE_IN_CONTAINER:-}" != 1 ] && ! is_ubuntu_2404; then
 			'    desktop-file-utils file fonts-dejavu-core gettext libasound2-dev \' \
 			'    libasound2-plugins libegl-dev libgl-dev libglib2.0-bin libgtk-4-dev \' \
 			'    libmikmod-dev libpulse0 libsm-dev libvorbis-dev libwayland-dev \' \
-			'    libx11-dev libxext-dev libxxf86vm-dev librsvg2-common meson \' \
+			'    libx11-dev libxext-dev libxtst-dev libxxf86vm-dev librsvg2-common meson \' \
 			'    ninja-build pkg-config shared-mime-info unzip xauth xfonts-base \' \
 			'    xfonts-utils xvfb zlib1g-dev \' \
 			' && rm -rf /var/lib/apt/lists/*' |
