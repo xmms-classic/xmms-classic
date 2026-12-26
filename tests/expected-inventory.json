@@ -702,10 +702,15 @@
       "policy": "required",
       "required_cases": [
         "/ctrlproto/ack-is-empty-reply",
+        "/ctrlproto/incremental-reader-oversized-payload",
+        "/ctrlproto/incremental-reader-partial-header",
+        "/ctrlproto/incremental-reader-partial-payload",
         "/ctrlproto/large-payload",
         "/ctrlproto/layout-is-frozen",
         "/ctrlproto/reply-padding-stays-zero",
         "/ctrlproto/request-bytes",
+        "/ctrlproto/request-deadline-header",
+        "/ctrlproto/request-deadline-payload",
         "/ctrlproto/request-payload-round-trip",
         "/ctrlproto/string-keeps-nul",
         "/ctrlproto/truncated-header-is-rejected",
@@ -739,7 +744,9 @@
       "policy": "required",
       "required_cases": [
         "/ctrlserver/empty-identity",
+        "/ctrlserver/partial-registration-deadline",
         "/ctrlserver/registration",
+        "/ctrlserver/registration-payload-limit",
         "/ctrlserver/registration-unexpected-data",
         "/ctrlserver/unregister"
       ]
@@ -764,8 +771,12 @@
       "required_cases": [
         "/ctrlsocket-address/abstract",
         "/ctrlsocket-address/abstract-default-instance",
+        "/ctrlsocket-address/abstract-partial-header",
+        "/ctrlsocket-address/abstract-partial-peer",
         "/ctrlsocket-address/abstract-round-trip",
         "/ctrlsocket-address/filesystem",
+        "/ctrlsocket-address/filesystem-partial-header",
+        "/ctrlsocket-address/filesystem-partial-peer",
         "/ctrlsocket-address/filesystem-round-trip",
         "/ctrlsocket-address/filesystem-zero-flag"
       ]
@@ -1565,12 +1576,27 @@
       ],
       "policy": "required",
       "required_cases": [
+        "/jtf/prepare-cancel-on-free",
+        "/jtf/prepare-latest-query",
+        "/jtf/prepare-sort-100k",
+        "/jtf/result-model-lazy",
         "/jtf/search-all-words",
         "/jtf/search-blank-query",
+        "/jtf/search-cancellable",
         "/jtf/search-case-insensitive",
         "/jtf/search-empty-query",
         "/jtf/search-missing-title",
         "/jtf/search-single-letter"
+      ]
+    },
+    "test-jtf-search-ui": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/jtf-ui/search-100k-latest-sort-activate"
       ]
     },
     "test-keyboard-shortcuts": {
@@ -1888,6 +1914,16 @@
         "/playlist-painter/draw-rows-from-snapshot"
       ]
     },
+    "test-playlist-identity": {
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/playlist-identity/snapshot-100k-cancellable",
+        "/playlist-identity/stable-entry-identity"
+      ]
+    },
     "test-playlist-model": {
       "suites": [
         "audio",
@@ -2053,7 +2089,8 @@
       "required_cases": [
         "/prefsconfig/boolean-round-trip",
         "/prefsconfig/integer-and-string",
-        "/prefsconfig/known-keys"
+        "/prefsconfig/known-keys",
+        "/prefsconfig/normalized-unchanged"
       ]
     },
     "test-prefs-isolation": {
@@ -2086,6 +2123,34 @@
         "/prefsclient/registration",
         "/prefsclient/repeated-enumeration",
         "/prefsclient/vis-client-category"
+      ]
+    },
+    "test-prefsclient-baseline": {
+      "suites": [
+        "integration",
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/prefsclient/config-baseline-advance",
+        "/prefsclient/config-baseline-failed",
+        "/prefsclient/config-baseline-normalized",
+        "/prefsclient/config-baseline-unknown"
+      ]
+    },
+    "test-prefs-save-local": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/prefs-save/edit-revert",
+        "/prefs-save/immediate-plugin-toggle",
+        "/prefs-save/output-failure",
+        "/prefs-save/preset-output",
+        "/prefs-save/preset-read-failure",
+        "/prefs-save/unchanged-normalized"
       ]
     },
     "test-prefs-save-trace": {

@@ -4,6 +4,7 @@
 
 #include "libxmms/util.h"
 #include "libxmms/titlestring.h"
+#include "prefs_config.h"
 #include "prefs_font.h"
 #include "i18n.h"
 
@@ -121,7 +122,6 @@ static GtkWidget *page_scroller(GtkWidget *page)
 	gtk_widget_set_vexpand(scroller, TRUE);
 	return scroller;
 }
-
 static GtkWidget *section_new(GtkWidget *page, const gchar *title)
 {
 	GtkWidget *frame = gtk_frame_new(title);
@@ -356,20 +356,16 @@ PrefsOptions *prefs_options_new(PrefsClient *client)
 	options->options_page = build_options_page(options);
 	options->fonts_page = build_fonts_page(options);
 	options->title_page = build_title_page(options);
-
 	return options;
 }
-
 GtkWidget *prefs_options_options_page(PrefsOptions *options)
 {
 	return options->options_page;
 }
-
 GtkWidget *prefs_options_fonts_page(PrefsOptions *options)
 {
 	return options->fonts_page;
 }
-
 GtkWidget *prefs_options_title_page(PrefsOptions *options)
 {
 	return options->title_page;
@@ -394,7 +390,7 @@ static gboolean read_text_entry(PrefsOptions *options, const gchar *key,
 }
 
 static gboolean read_int_entry(PrefsOptions *options, const gchar *key,
-			       GtkWidget *entry, gboolean unsigned_text)
+			       GtkWidget *entry, gint minimum, gint maximum)
 {
 	gchar *text;
 	gint value;
@@ -402,11 +398,11 @@ static gboolean read_int_entry(PrefsOptions *options, const gchar *key,
 	if (!prefs_client_config_get_int_value(options->client, "xmms", key,
 					       &value))
 		return FALSE;
-	if (unsigned_text)
-		text = g_strdup_printf("%u", (guint) MAX(value, 0));
-	else
-		text = g_strdup_printf("%d", value);
+	value = CLAMP(value, minimum, maximum);
+	text = g_strdup_printf("%d", value);
 	gtk_editable_set_text(GTK_EDITABLE(entry), text);
+	prefs_client_config_baseline_set_int(options->client, "xmms", key,
+					     value);
 	g_free(text);
 	return TRUE;
 }
@@ -416,7 +412,6 @@ gboolean prefs_options_read(PrefsOptions *options)
 	GList *node;
 	gint value;
 	gboolean ok = FALSE;
-
 	options->is_opening = TRUE;
 	if (!read_text_entry(options, "playlist_font",
 			     options->playlist_font_entry) ||
@@ -425,7 +420,7 @@ gboolean prefs_options_read(PrefsOptions *options)
 	    !read_text_entry(options, "generic_title_format",
 			     options->title_entry) ||
 	    !read_int_entry(options, "snap_distance", options->snap_entry,
-			    TRUE))
+			    XMMS_SNAP_MIN, XMMS_SNAP_MAX))
 		goto done;
 	for (node = options->option_list; node; node = node->next)
 	{
@@ -439,11 +434,15 @@ gboolean prefs_options_read(PrefsOptions *options)
 					    active);
 	}
 	if (!read_int_entry(options, "pause_between_songs_time",
-			    options->pause_entry, FALSE) ||
+			    options->pause_entry, XMMS_PAUSE_MIN,
+			    XMMS_PAUSE_MAX) ||
 	    !prefs_client_config_get_int_value(options->client, "xmms",
 					       "mouse_wheel_change", &value))
 		goto done;
+	value = CLAMP(value, XMMS_MOUSE_MIN, XMMS_MOUSE_MAX);
 	gtk_spin_button_set_value(GTK_SPIN_BUTTON(options->mouse_spin), value);
+	prefs_client_config_baseline_set_int(options->client, "xmms",
+					     "mouse_wheel_change", value);
 	ok = TRUE;
 
 done:
@@ -455,7 +454,6 @@ gboolean prefs_options_write(PrefsOptions *options)
 {
 	GList *node;
 	gboolean ok = TRUE;
-
 	for (node = options->option_list; node; node = node->next)
 	{
 		struct option_info *info = node->data;
@@ -470,7 +468,8 @@ gboolean prefs_options_write(PrefsOptions *options)
 	if (!prefs_client_config_set_int(options->client, "xmms",
 		"snap_distance",
 		CLAMP(atoi(gtk_editable_get_text(
-			GTK_EDITABLE(options->snap_entry))), 0, 1000)))
+			GTK_EDITABLE(options->snap_entry))), XMMS_SNAP_MIN,
+			XMMS_SNAP_MAX)))
 		ok = FALSE;
 	if (!prefs_client_config_set_string(options->client, "xmms",
 		"playlist_font",
@@ -489,7 +488,8 @@ gboolean prefs_options_write(PrefsOptions *options)
 	if (!prefs_client_config_set_int(options->client, "xmms",
 		"pause_between_songs_time",
 		CLAMP(atoi(gtk_editable_get_text(
-			GTK_EDITABLE(options->pause_entry))), 0, 1000)))
+			GTK_EDITABLE(options->pause_entry))), XMMS_PAUSE_MIN,
+			XMMS_PAUSE_MAX)))
 		ok = FALSE;
 	if (!prefs_client_config_set_int(options->client, "xmms",
 		"mouse_wheel_change",

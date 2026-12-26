@@ -22,6 +22,7 @@
 #define XMMS_JTF_SEARCH_H
 
 #include <glib.h>
+#include <gio/gio.h>
 
 typedef struct
 {
@@ -32,5 +33,9 @@ typedef struct
 /* Return indices of entries that match every whitespace-separated query word. */
 GArray *jtf_search_positions(const JtfSearchEntry *entries,
 			     guint n_entries, const gchar *query);
+GArray *jtf_search_positions_cancellable(const JtfSearchEntry *entries,
+					 guint n_entries, const gchar *query,
+					 GCancellable *cancellable,
+					 GError **error);
 
 #endif

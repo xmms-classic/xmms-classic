@@ -79,8 +79,16 @@ XmmsCtrlServeResult xmms_ctrl_handle_packet(const XmmsCtrlBackend *backend,
 					    gint fd, guint16 command,
 					    gconstpointer data,
 					    guint32 length);
-XmmsCtrlServeResult xmms_ctrl_serve_one(const XmmsCtrlBackend *backend,
-					XmmsCtrlRegistry *registry,
-					gint fd);
+XmmsCtrlServeResult xmms_ctrl_serve_one_timeout(const XmmsCtrlBackend *backend,
+						XmmsCtrlRegistry *registry,
+						gint fd, gint timeout_ms);
+
+static inline XmmsCtrlServeResult
+xmms_ctrl_serve_one(const XmmsCtrlBackend *backend,
+		    XmmsCtrlRegistry *registry, gint fd)
+{
+	return xmms_ctrl_serve_one_timeout(backend, registry, fd,
+					   XMMS_CTRL_REQUEST_TIMEOUT_MS);
+}
 
 #endif

@@ -48,22 +48,44 @@ static void trim_leading_dots(gchar ** value)
 		memmove(*value, start, strlen(start) + 1);
 }
 
+static gchar *normalize_value(const gchar *text, const gchar *fallback)
+{
+	gchar *value = g_strdup(text ? text : "");
+
+	trim_leading_dots(&value);
+	if (!value[0])
+	{
+		g_free(value);
+		value = g_strdup(fallback);
+	}
+	return value;
+}
+
 static gboolean read_entry(PrefsEqualizer * equalizer, const gchar * key,
 			   GtkWidget * entry, const gchar * fallback)
 {
 	gchar *text = NULL;
+	gchar *normalized;
 	gboolean ok;
 
 	ok = prefs_client_config_get_string(equalizer->client, "xmms", key,
 					    &text);
 	if (!ok)
 	{
-		g_free(text);
+		normalized = g_strdup(fallback);
 		gtk_editable_set_text(GTK_EDITABLE(entry), fallback);
+		prefs_client_config_baseline_set(equalizer->client, "xmms",
+						 key, normalized);
+		g_free(normalized);
+		g_free(text);
 		return FALSE;
 	}
+	normalized = normalize_value(text, fallback);
 	gtk_editable_set_text(GTK_EDITABLE(entry),
 			      text && text[0] ? text : fallback);
+	prefs_client_config_baseline_set(equalizer->client, "xmms", key,
+					 normalized);
+	g_free(normalized);
 	g_free(text);
 	return TRUE;
 }
@@ -83,45 +105,34 @@ gboolean prefs_equalizer_write(PrefsEqualizer * equalizer)
 {
 	gchar *default_value;
 	gchar *extension_value;
-	gboolean ok;
+	gboolean default_ok;
+	gboolean extension_ok;
 	g_return_val_if_fail(equalizer != NULL, FALSE);
 
-	default_value =
-		g_strdup(gtk_editable_get_text(GTK_EDITABLE
-					       (equalizer->default_entry)));
-	extension_value =
-		g_strdup(gtk_editable_get_text(GTK_EDITABLE
-					       (equalizer->extension_entry)));
+	default_value = normalize_value(
+		gtk_editable_get_text(GTK_EDITABLE(equalizer->default_entry)),
+		EQ_DEFAULT_DIR_PRESET_FILE);
+	extension_value = normalize_value(
+		gtk_editable_get_text(GTK_EDITABLE(equalizer->extension_entry)),
+		EQ_DEFAULT_PRESET_EXTENSION);
 
-	trim_leading_dots(&default_value);
-	trim_leading_dots(&extension_value);
+	default_ok = prefs_client_config_set_string(
+		equalizer->client, "xmms", "eqpreset_default_file",
+		default_value);
+	extension_ok = prefs_client_config_set_string(
+		equalizer->client, "xmms", "eqpreset_extension",
+		extension_value);
 
-	if (!default_value[0])
-	{
-		g_free(default_value);
-		default_value = g_strdup(EQ_DEFAULT_DIR_PRESET_FILE);
-	}
-	if (!extension_value[0])
-	{
-		g_free(extension_value);
-		extension_value = g_strdup(EQ_DEFAULT_PRESET_EXTENSION);
-	}
-
-	ok = prefs_client_config_set_string(equalizer->client, "xmms",
-					    "eqpreset_default_file",
-					    default_value) &&
-		prefs_client_config_set_string(equalizer->client, "xmms",
-					       "eqpreset_extension",
-					       extension_value);
-
-	gtk_editable_set_text(GTK_EDITABLE(equalizer->default_entry),
-			      default_value);
-	gtk_editable_set_text(GTK_EDITABLE(equalizer->extension_entry),
-			      extension_value);
+	if (default_ok)
+		gtk_editable_set_text(GTK_EDITABLE(equalizer->default_entry),
+				      default_value);
+	if (extension_ok)
+		gtk_editable_set_text(GTK_EDITABLE(equalizer->extension_entry),
+				      extension_value);
 
 	g_free(default_value);
 	g_free(extension_value);
-	return ok;
+	return default_ok && extension_ok;
 }
 
 static GtkWidget *entry_row(GtkWidget * grid, const gchar * label,

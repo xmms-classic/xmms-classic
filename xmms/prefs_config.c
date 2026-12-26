@@ -254,15 +254,79 @@ gboolean prefs_config_set(const gchar *section, const gchar *key,
 {
 	const PrefsKey *entry = find_key(section, key);
 	gboolean old_decorations = cfg.show_wm_decorations;
-	gchar *old_value = NULL;
-	gboolean changed = TRUE;
+	gboolean changed = FALSE;
 
 	if (!entry || !value)
 		return FALSE;
-	prefs_config_get(section, key, &old_value);
-	if (g_strcmp0(old_value, value) == 0)
-		changed = FALSE;
-	g_free(old_value);
+	switch (entry->type)
+	{
+	case PREFS_BOOL:
+		{
+			gboolean parsed = FALSE;
+			gboolean *field = field_address(entry);
+
+			if (!parse_boolean(value, &parsed))
+				return FALSE;
+			changed = parsed != *field;
+			if (changed)
+				*field = parsed;
+			break;
+		}
+	case PREFS_INT:
+		{
+			gint64 parsed = 0;
+			gint *field = field_address(entry);
+			gint value_int;
+
+			if (!parse_integer(value, &parsed))
+				return FALSE;
+			if (g_strcmp0(entry->key,
+				      "pause_between_songs_time") == 0)
+				parsed = CLAMP(parsed,
+					XMMS_PAUSE_MIN,
+					XMMS_PAUSE_MAX);
+			else if (g_strcmp0(entry->key,
+					   "mouse_wheel_change") == 0)
+				parsed = CLAMP(parsed,
+					XMMS_MOUSE_MIN,
+					XMMS_MOUSE_MAX);
+			value_int = (gint) parsed;
+			changed = value_int != *field;
+			if (changed)
+				*field = value_int;
+			break;
+		}
+	case PREFS_UINT:
+		{
+			gint64 parsed = 0;
+			guint *field = field_address(entry);
+			guint value_uint;
+
+			if (!parse_integer(value, &parsed) || parsed < 0)
+				return FALSE;
+			if (g_strcmp0(entry->key, "snap_distance") == 0)
+				parsed = CLAMP(parsed,
+					XMMS_SNAP_MIN,
+					XMMS_SNAP_MAX);
+			value_uint = (guint) parsed;
+			changed = value_uint != *field;
+			if (changed)
+				*field = value_uint;
+			break;
+		}
+	case PREFS_STRING:
+		{
+			gchar **field = field_address(entry);
+
+			changed = g_strcmp0(*field ? *field : "", value) != 0;
+			if (changed)
+			{
+				g_free(*field);
+				*field = g_strdup(value);
+			}
+			break;
+		}
+	}
 	if (xmms_trace_enabled())
 	{
 		gchar detail[96];
@@ -273,53 +337,6 @@ gboolean prefs_config_set(const gchar *section, const gchar *key,
 	}
 	if (!changed)
 		return TRUE;
-
-	switch (entry->type)
-	{
-	case PREFS_BOOL:
-		{
-			gboolean parsed;
-
-			if (!parse_boolean(value, &parsed))
-				return FALSE;
-			*(gboolean *) field_address(entry) = parsed;
-			break;
-		}
-	case PREFS_INT:
-		{
-			gint64 parsed;
-
-			if (!parse_integer(value, &parsed))
-				return FALSE;
-			if (g_strcmp0(entry->key,
-				      "pause_between_songs_time") == 0)
-				parsed = CLAMP(parsed, 0, 1000);
-			else if (g_strcmp0(entry->key,
-					   "mouse_wheel_change") == 0)
-				parsed = CLAMP(parsed, 1, 100);
-			*(gint *) field_address(entry) = (gint) parsed;
-			break;
-		}
-	case PREFS_UINT:
-		{
-			gint64 parsed;
-
-			if (!parse_integer(value, &parsed) || parsed < 0)
-				return FALSE;
-			if (g_strcmp0(entry->key, "snap_distance") == 0)
-				parsed = CLAMP(parsed, 0, 1000);
-			*(guint *) field_address(entry) = (guint) parsed;
-			break;
-		}
-	case PREFS_STRING:
-		{
-			gchar **field = field_address(entry);
-
-			g_free(*field);
-			*field = g_strdup(value);
-			break;
-		}
-	}
 
 	if (old_decorations != cfg.show_wm_decorations)
 		prefs_decorations_changed = TRUE;

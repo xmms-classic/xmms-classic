@@ -24,7 +24,7 @@
 #include "xmms.h"
 #include "mainwin_playlist_dialog.h"
 
-void mainwin_jtf_set_qbtn_label(GtkListBox * list, GtkWidget * button);
+void mainwin_jtf_set_qbtn_label(MainwinPlaylistDialog * dialog);
 void mainwin_jump_to_file_edit_cb(GtkWidget * widget, gpointer userdata);
 void mainwin_jump_to_file_refresh(MainwinPlaylistDialog * dialog,
 				  gboolean keep_scroll);

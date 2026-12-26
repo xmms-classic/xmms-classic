@@ -19,7 +19,9 @@
  */
 
 #include "main_internal.h"
-#include "jtf_search.h"
+#include "jtf_view.h"
+#include "libxmms/trace.h"
+#include "libxmms/trace_input.h"
 
 static GtkWidget *mainwin_jtf = NULL;
 
@@ -34,8 +36,7 @@ static void mainwin_jump_to_file_real(MainwinPlaylistDialog * dialog)
 {
 	gint pos;
 
-	pos = mainwin_list_row_pos(gtk_list_box_get_selected_row(
-					   dialog->search_list));
+	pos = jtf_search_view_selected_position(dialog->search_view);
 	if (pos < 0)
 		return;
 	if (get_input_playing())
@@ -45,31 +46,36 @@ static void mainwin_jump_to_file_real(MainwinPlaylistDialog * dialog)
 	gtk_window_destroy(dialog->window);
 }
 
-void mainwin_jtf_set_qbtn_label(GtkListBox * list, GtkWidget * button)
+void mainwin_jtf_set_qbtn_label(MainwinPlaylistDialog * dialog)
 {
 	const char *label = _("Queue");
 	gint pos;
 
-	pos = mainwin_list_row_pos(gtk_list_box_get_selected_row(list));
+	if (!dialog || !dialog->queue_button)
+		return;
+	pos = dialog->search_view ?
+		jtf_search_view_selected_position(dialog->search_view) : -1;
 	if (pos >= 0 && playlist_is_position_queued(pos))
 		label = _("Unqueue");
-	gtk_button_set_label(GTK_BUTTON(button), label);
+	gtk_button_set_label(GTK_BUTTON(dialog->queue_button), label);
 }
 
-static void mainwin_jump_to_file_row_selected(GtkListBox * list,
-					      GtkListBoxRow * row,
-					      gpointer userdata)
+static void mainwin_jump_to_file_view_selected(JtfSearchView * view,
+					       gpointer userdata)
 {
 	MainwinPlaylistDialog *dialog = userdata;
 
-	mainwin_jtf_set_qbtn_label(list, dialog->queue_button);
+	(void) view;
+	mainwin_jtf_set_qbtn_label(dialog);
 }
 
-static void mainwin_jump_to_file_row_activated(GtkListBox * list,
-					       GtkListBoxRow * row,
-					       gpointer userdata)
+static void mainwin_jump_to_file_view_activated(JtfSearchView * view,
+						gpointer userdata)
 {
-	mainwin_jump_to_file_real(userdata);
+	MainwinPlaylistDialog *dialog = userdata;
+
+	(void) view;
+	mainwin_jump_to_file_real(dialog);
 }
 
 static void mainwin_jump_to_file_jump_cb(GtkButton * widget, gpointer userdata)
@@ -80,52 +86,19 @@ static void mainwin_jump_to_file_jump_cb(GtkButton * widget, gpointer userdata)
 void mainwin_jump_to_file_refresh(MainwinPlaylistDialog * dialog,
 				  gboolean keep_scroll)
 {
-	GPtrArray *rows, *entries;
-	JtfSearchEntry *search;
-	GArray *positions;
-	gdouble value = 0;
-	gint prev_focus;
-	guint i;
-
-	if (keep_scroll)
-		value = mainwin_list_scroll_value(dialog->search_list);
-	prev_focus = mainwin_list_row_pos(gtk_list_box_get_selected_row(
-						  dialog->search_list));
-
-	rows = playlist_snapshot_rows();
-	search = g_new0(JtfSearchEntry, rows->len);
-	for (i = 0; i < rows->len; i++)
-	{
-		PlaylistRow *row = g_ptr_array_index(rows, i);
-
-		search[i].title = row->title;
-		search[i].filename = row->filename;
-	}
-	positions = jtf_search_positions(search, rows->len,
-					 gtk_editable_get_text(
-						 GTK_EDITABLE(dialog->entry)));
-	g_free(search);
-
-	entries = mainwin_list_entries_from_snapshot(
-		rows, positions, MAINWIN_LIST_PLAYLIST_POSITION);
-	g_array_free(positions, TRUE);
-	playlist_rows_free(rows);
-
-	if (cfg.sort_jump_to_file)
-		g_ptr_array_sort(entries, mainwin_list_entry_compare);
-
-	mainwin_list_fill(dialog->search_list, entries, prev_focus);
-	g_ptr_array_free(entries, TRUE);
-	if (keep_scroll)
-		mainwin_list_scroll_restore(dialog->search_list, value, FALSE);
+	if (!dialog || !dialog->search_view)
+		return;
+	jtf_search_view_refresh(dialog->search_view, keep_scroll);
 }
 
 void mainwin_jump_to_file_edit_cb(GtkWidget * widget, gpointer userdata)
 {
 	MainwinPlaylistDialog *dialog = userdata;
+	XMMS_TRACE_CALLBACK("jtf.input");
 
+	(void) widget;
 	mainwin_jump_to_file_refresh(dialog, FALSE);
-	mainwin_list_scroll_into_view(dialog->search_list);
+	jtf_search_view_scroll_into_view(dialog->search_view);
 }
 
 void mainwin_jump_to_file_queue_toggle(gint pos,
@@ -149,18 +122,17 @@ void mainwin_jump_to_file_queue_cb(GtkButton * widget, gpointer userdata)
 	MainwinPlaylistDialog *dialog = userdata;
 	gint pos;
 
-	pos = mainwin_list_row_pos(gtk_list_box_get_selected_row(
-					   dialog->search_list));
+	(void) widget;
+	pos = jtf_search_view_selected_position(dialog->search_view);
 	if (pos >= 0)
 		mainwin_jump_to_file_queue_toggle(pos, dialog);
-	mainwin_jtf_set_qbtn_label(dialog->search_list,
-				   GTK_WIDGET(widget));
+	mainwin_jtf_set_qbtn_label(dialog);
 }
 
 void mainwin_jump_to_file(void)
 {
 	GtkWidget *vbox, *scrollwin, *clist, *sep, *bbox, *jump, *queue, *cancel, *edit, *search_label, *hbox;
-	GtkListBox *list;
+	JtfSearchView *search_view;
 	MainwinPlaylistDialog *dialog;
 
 	mainwin_jtf = gtk_window_new();
@@ -178,11 +150,6 @@ void mainwin_jump_to_file(void)
 
 	queue = gtk_button_new_with_label(_("Queue"));
 
-	clist = gtk_list_box_new();
-	list = GTK_LIST_BOX(clist);
-	gtk_list_box_set_selection_mode(list, GTK_SELECTION_SINGLE);
-	gtk_widget_set_focusable(clist, TRUE);
-
 	hbox = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 3);
 	gtk_box_append(GTK_BOX(vbox), hbox);
 	gtk_widget_set_margin_top(hbox, 3);
@@ -198,14 +165,25 @@ void mainwin_jump_to_file(void)
 	gtk_widget_set_margin_start(edit, 3);
 	gtk_widget_set_margin_end(edit, 3);
 
-	dialog = mainwin_playlist_dialog_new(GTK_WINDOW(mainwin_jtf), edit, list);
+	search_view = jtf_search_view_new(edit);
+	clist = jtf_search_view_widget(search_view);
+
+	dialog = mainwin_playlist_dialog_new(GTK_WINDOW(mainwin_jtf), edit,
+					     search_view);
 	dialog->queue_button = queue;
 	dialog->search_activate = mainwin_jump_to_file_real;
+	jtf_search_view_set_callbacks(search_view,
+				      mainwin_jump_to_file_view_selected,
+				      mainwin_jump_to_file_view_activated,
+				      dialog);
 	g_signal_connect(mainwin_jtf, "destroy",
 			 G_CALLBACK(mainwin_jump_to_file_destroyed), dialog);
 	g_signal_connect(edit, "changed",
 			 G_CALLBACK(mainwin_jump_to_file_edit_cb), dialog);
+	g_signal_connect(edit, "activate",
+			 G_CALLBACK(mainwin_playlist_dialog_entry_activate), dialog);
 	widget_connect_key(edit, mainwin_playlist_dialog_keypress, dialog);
+	xmms_trace_watch(edit, "jump-entry");
 
 	scrollwin = gtk_scrolled_window_new();
 	gtk_scrolled_window_set_child(GTK_SCROLLED_WINDOW(scrollwin), clist);
@@ -238,17 +216,10 @@ void mainwin_jump_to_file(void)
 			 mainwin_jtf);
 	gtk_window_set_default_widget(GTK_WINDOW(mainwin_jtf), jump);
 
-	g_signal_connect(clist, "row-selected",
-			 G_CALLBACK(mainwin_jump_to_file_row_selected), dialog);
-	g_signal_connect(clist, "row-activated",
-			 G_CALLBACK(mainwin_jump_to_file_row_activated), dialog);
 	widget_connect_key(clist, mainwin_playlist_dialog_keypress, dialog);
 
+	jtf_search_view_select_current(search_view);
 	mainwin_jump_to_file_edit_cb(edit, dialog);
-
-	gtk_list_box_select_row(list,
-				gtk_list_box_get_row_at_index(list,
-							      get_playlist_position()));
 
 	gtk_window_set_modal(GTK_WINDOW(mainwin_jtf), TRUE);
 	gtk_widget_show(mainwin_jtf);

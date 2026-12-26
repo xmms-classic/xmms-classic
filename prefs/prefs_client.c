@@ -12,7 +12,13 @@ struct PrefsClient
 {
 	gint session;
 	gint hold_fd;
+	GHashTable *baseline;
 };
+
+static gchar *config_identity(const gchar *section, const gchar *key)
+{
+	return g_strconcat(section, "\x1f", key, NULL);
+}
 
 static gboolean control_request(PrefsClient *client, guint16 command,
 				const void *argument, guint32 length,
@@ -116,6 +122,8 @@ PrefsClient *prefs_client_new(gint session)
 
 	client->session = session;
 	client->hold_fd = -1;
+	client->baseline = g_hash_table_new_full(g_str_hash, g_str_equal,
+						 g_free, g_free);
 	return client;
 }
 
@@ -125,6 +133,7 @@ void prefs_client_free(PrefsClient *client)
 		return;
 	if (client->hold_fd >= 0)
 		close(client->hold_fd);
+	g_hash_table_destroy(client->baseline);
 	g_free(client);
 }
 
@@ -260,6 +269,46 @@ gboolean prefs_client_select_output(PrefsClient *client, guint16 index)
 	return send_status(client, CMD_OUTPUT_SELECT, &select, sizeof (select));
 }
 
+void prefs_client_config_baseline_set(PrefsClient *client,
+				      const gchar *section,
+				      const gchar *key,
+				      const gchar *value)
+{
+	gchar *identity;
+
+	if (!client || !section || !key)
+		return;
+	identity = config_identity(section, key);
+	if (!value)
+	{
+		g_hash_table_remove(client->baseline, identity);
+		g_free(identity);
+	}
+	else
+		g_hash_table_replace(client->baseline, identity,
+				     g_strdup(value));
+}
+
+void prefs_client_config_baseline_set_bool(PrefsClient *client,
+					   const gchar *section,
+					   const gchar *key,
+					   gboolean value)
+{
+	prefs_client_config_baseline_set(client, section, key,
+					 value ? "TRUE" : "FALSE");
+}
+
+void prefs_client_config_baseline_set_int(PrefsClient *client,
+					  const gchar *section,
+					  const gchar *key,
+					  gint value)
+{
+	gchar *text = g_strdup_printf("%d", value);
+
+	prefs_client_config_baseline_set(client, section, key, text);
+	g_free(text);
+}
+
 gboolean prefs_client_config_get_string(PrefsClient *client,
 					const gchar *section,
 					const gchar *key, gchar **value)
@@ -298,6 +347,9 @@ gboolean prefs_client_config_get_string(PrefsClient *client,
 			}
 		}
 	}
+	if (found)
+		prefs_client_config_baseline_set(client, section, key,
+						 *value);
 	g_free(reply);
 	g_byte_array_free(request_data, TRUE);
 	return found;
@@ -308,19 +360,34 @@ gboolean prefs_client_config_set_string(PrefsClient *client,
 					const gchar *key, const gchar *value)
 {
 	GByteArray *request_data;
+	const gchar *baseline;
+	gchar *identity;
 	gboolean ok;
 
+	if (!client || !section || !key || !value)
+		return FALSE;
+	identity = config_identity(section, key);
+	baseline = g_hash_table_lookup(client->baseline, identity);
+	if (baseline && g_strcmp0(baseline, value) == 0)
+	{
+		g_free(identity);
+		return TRUE;
+	}
 	request_data = g_byte_array_new();
 	if (!append_string(request_data, section) ||
 	    !append_string(request_data, key) ||
 	    !append_string(request_data, value))
 	{
 		g_byte_array_free(request_data, TRUE);
+		g_free(identity);
 		return FALSE;
 	}
 	ok = send_status(client, CMD_CONFIG_SET, request_data->data,
 			 request_data->len);
 	g_byte_array_free(request_data, TRUE);
+	if (ok)
+		prefs_client_config_baseline_set(client, section, key, value);
+	g_free(identity);
 	return ok;
 }
 
@@ -344,6 +411,7 @@ gboolean prefs_client_config_get_bool_value(PrefsClient *client,
 		 g_ascii_strcasecmp(text, "YES") == 0 ||
 		 g_strcmp0(text, "1") == 0;
 	g_free(text);
+	prefs_client_config_baseline_set_bool(client, section, key, *value);
 	return TRUE;
 }
 
@@ -382,6 +450,7 @@ gboolean prefs_client_config_get_int_value(PrefsClient *client,
 	}
 	*value = atoi(text);
 	g_free(text);
+	prefs_client_config_baseline_set_int(client, section, key, *value);
 	return TRUE;
 }
 

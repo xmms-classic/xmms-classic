@@ -22,7 +22,12 @@
 
 #include <pthread.h>
 
+typedef void (*PlaylistNotifyListCallback)(gpointer user_data);
+
 void playlist_notify_init(pthread_t main_thread);
+guint playlist_notify_add_list_listener(PlaylistNotifyListCallback callback,
+					gpointer user_data);
+void playlist_notify_remove_list_listener(guint id);
 void playlist_notify_list(void);
 void playlist_notify_position(void);
 void playlist_notify_check_position(int pos);

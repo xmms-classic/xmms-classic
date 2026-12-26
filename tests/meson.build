@@ -1269,6 +1269,34 @@ test(
 )
 
 exe = executable(
+  'test-prefsclient-baseline',
+  files(
+    'test-prefsclient-baseline.c',
+    'prefs-fake-server.c',
+    '../prefs/prefs_client.c',
+    '../libxmms/trace.c',
+    '../libxmms/ctrlproto.c',
+    '../libxmms/xmmsctrl.c',
+    '../libxmms/xmmsctrl_commands.c',
+    '../libxmms/xmmsctrl_internal.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [threads_dep] + m_deps,
+  c_args: test_common_c_args + have_config,
+  install: false,
+)
+test(
+  'test-prefsclient-baseline',
+  test_runner,
+  args: ['--', tests_build_dir / 'test-prefsclient-baseline'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['unit', 'integration'],
+  depends: [exe],
+  timeout: test_timeout,
+)
+
+exe = executable(
   'test-prefs-save-trace',
   files(
     'test-prefs-save-trace.c',
@@ -1299,6 +1327,44 @@ test(
   'test-prefs-save-trace',
   test_runner,
   args: ['--xvfb', '--', tests_build_dir / 'test-prefs-save-trace'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['integration', 'ui'],
+  depends: [exe],
+  timeout: test_timeout,
+)
+
+exe = executable(
+  'test-prefs-save-local',
+  files(
+    'test-prefs-save-local.c',
+    'prefs-fake-server.c',
+    '../prefs/prefs_window.c',
+    '../prefs/prefs_about.c',
+    '../prefs/prefs_equalizer.c',
+    '../prefs/prefs_plugin.c',
+    '../prefs/prefs_vis.c',
+    '../prefs/prefplugin.c',
+    '../prefs/prefs_options.c',
+    '../prefs/prefs_font.c',
+    '../prefs/prefs_client.c',
+    '../libxmms/trace.c',
+    '../libxmms/ctrlproto.c',
+    '../libxmms/xmmsctrl.c',
+    '../libxmms/xmmsctrl_commands.c',
+    '../libxmms/xmmsctrl_internal.c',
+    '../libxmms/titlestring.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [threads_dep] + m_deps,
+  link_with: [bitmapfont],
+  c_args: test_common_c_args + have_config,
+  install: false,
+)
+test(
+  'test-prefs-save-local',
+  test_runner,
+  args: ['--xvfb', '--', tests_build_dir / 'test-prefs-save-local'],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['integration', 'ui'],
@@ -1704,6 +1770,8 @@ exe = executable(
     '../libxmms/xmmsctrl.c',
     '../libxmms/xmmsctrl_commands.c',
     '../libxmms/xmmsctrl_internal.c',
+    '../xmms/control_reactor.c',
+    '../xmms/control_server.c',
   ),
   include_directories: test_include_dirs,
   dependencies: common_deps + [threads_dep] + m_deps,
@@ -2396,6 +2464,27 @@ test(
   args: ['--', tests_build_dir / 'test-playlist-wheel'],
   env: test_env, workdir: tests_build_dir, suite: ['ui', 'pixel', 'integration'],
   depends: [exe, xmms_classic], timeout: test_timeout, is_parallel: false,
+)
+
+exe = executable(
+  'test-jtf-search-ui',
+  files('test-jtf-search-ui.c', 'test-spawn-common.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [x11_dep] + xtst_deps,
+  c_args: test_common_c_args + ['-DXMMS_BINARY="' + xmms_binary + '"'],
+  link_with: [libxmms],
+  install: false,
+)
+test(
+  'test-jtf-search-ui',
+  test_runner,
+  args: ['--', tests_build_dir / 'test-jtf-search-ui'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['ui', 'integration'],
+  depends: [exe, xmms_classic],
+  timeout: test_timeout,
+  is_parallel: false,
 )
 
 if not get_option('coverviewerxp').disabled()
@@ -3578,6 +3667,35 @@ test(
 )
 
 exe = executable(
+  'test-playlist-identity',
+  files(
+    'test-playlist-identity.c',
+    '../xmms/playlist.c',
+    '../xmms/playlist_load.c',
+    '../xmms/playlist_sort.c',
+    '../xmms/playlist_playback.c',
+    '../xmms/playlist_api.c',
+    '../libxmms/charset.c',
+    '../xmms/util_config.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args + ffs_args,
+  link_args: gc_args,
+  install: false,
+)
+test(
+  'test-playlist-identity',
+  test_runner,
+  args: ['--', tests_build_dir / 'test-playlist-identity'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['unit'],
+  depends: [exe],
+  timeout: test_timeout,
+)
+
+exe = executable(
   'test-text-filter',
   files('test-text-filter.c', '../xmms/util_text.c'),
   include_directories: test_include_dirs,
@@ -3593,7 +3711,12 @@ test(
 
 exe = executable(
   'test-jtf-search',
-  files('test-jtf-search.c', '../xmms/jtf_search.c'),
+  files(
+    'test-jtf-search.c',
+    '../xmms/jtf_search.c',
+    '../xmms/jtf_prepare.c',
+    '../xmms/jtf_result_model.c',
+  ),
   include_directories: test_include_dirs,
   dependencies: common_deps,
   c_args: test_common_c_args,

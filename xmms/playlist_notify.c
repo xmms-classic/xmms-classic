@@ -36,6 +36,17 @@ static guint notify_idle;
 static int notify_rate, notify_freq, notify_nch;
 static gint viewport_first, viewport_count;
 
+typedef struct
+{
+	guint id;
+	PlaylistNotifyListCallback callback;
+	gpointer user_data;
+}
+ListListener;
+
+static GSList *list_listeners;
+static guint next_list_listener_id = 1;
+
 static gboolean notify_on_main_thread(void)
 {
 	return notify_main_thread_set &&
@@ -69,7 +80,19 @@ static void notify_dispatch(guint pending, int rate, int freq, int nch)
 	if (pending & NOTIFY_CLEAR)
 		mainwin_clear_song_info();
 	if (pending & NOTIFY_LIST)
+	{
+		GSList *node, *listeners;
+
 		playlistwin_update_list();
+		listeners = g_slist_copy(list_listeners);
+		for (node = listeners; node; node = g_slist_next(node))
+		{
+			ListListener *listener = node->data;
+
+			listener->callback(listener->user_data);
+		}
+		g_slist_free(listeners);
+	}
 	if (pending & NOTIFY_POSITION)
 		notify_position_dispatch();
 	if (pending & NOTIFY_INFO_TEXT)
@@ -129,6 +152,39 @@ void playlist_notify_init(pthread_t main_thread)
 {
 	notify_main_thread = main_thread;
 	notify_main_thread_set = TRUE;
+}
+
+guint playlist_notify_add_list_listener(PlaylistNotifyListCallback callback,
+					gpointer user_data)
+{
+	ListListener *listener;
+
+	if (!callback)
+		return 0;
+	listener = g_new0(ListListener, 1);
+	listener->id = next_list_listener_id++;
+	listener->callback = callback;
+	listener->user_data = user_data;
+	list_listeners = g_slist_append(list_listeners, listener);
+	return listener->id;
+}
+
+void playlist_notify_remove_list_listener(guint id)
+{
+	GSList *node;
+
+	if (!id)
+		return;
+	for (node = list_listeners; node; node = g_slist_next(node))
+	{
+		ListListener *listener = node->data;
+
+		if (listener->id != id)
+			continue;
+		list_listeners = g_slist_delete_link(list_listeners, node);
+		g_free(listener);
+		return;
+	}
 }
 
 void playlist_notify_list(void)

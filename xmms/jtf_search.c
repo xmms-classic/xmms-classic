@@ -94,8 +94,10 @@ static gboolean entry_matches(const JtfSearchEntry *entry, gchar **words,
 	return TRUE;
 }
 
-GArray *jtf_search_positions(const JtfSearchEntry *entries,
-			     guint n_entries, const gchar *query)
+GArray *jtf_search_positions_cancellable(const JtfSearchEntry *entries,
+					 guint n_entries, const gchar *query,
+					 GCancellable *cancellable,
+					 GError **error)
 {
 	GArray *positions;
 	gchar *words[JTF_SEARCH_MAX_WORDS];
@@ -103,6 +105,8 @@ GArray *jtf_search_positions(const JtfSearchEntry *entries,
 	gboolean single_letter;
 	guint n_words, i;
 
+	if (cancellable && g_cancellable_set_error_if_cancelled(cancellable, error))
+		return NULL;
 	words[0] = NULL;
 	n_words = parse_query(query, words, &storage);
 	single_letter = n_words == 1 && strlen(words[0]) == 1;
@@ -112,6 +116,13 @@ GArray *jtf_search_positions(const JtfSearchEntry *entries,
 	{
 		gboolean matched;
 
+		if (cancellable && (i & 1023) == 0 &&
+		    g_cancellable_set_error_if_cancelled(cancellable, error))
+		{
+			g_array_free(positions, TRUE);
+			g_free(storage);
+			return NULL;
+		}
 		if (n_words == 0)
 			matched = TRUE;
 		else if (single_letter)
@@ -124,4 +135,11 @@ GArray *jtf_search_positions(const JtfSearchEntry *entries,
 
 	g_free(storage);
 	return positions;
+}
+
+GArray *jtf_search_positions(const JtfSearchEntry *entries,
+			     guint n_entries, const gchar *query)
+{
+	return jtf_search_positions_cancellable(entries, n_entries, query,
+						NULL, NULL);
 }
