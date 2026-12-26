@@ -19,6 +19,8 @@ for XMMS Classic.
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-26
+
 ### Added
 - Opt-in real audio hardware and radio release validation through
   `just test-audio-hardware` and `just test-radio-live URL`. The procedure
