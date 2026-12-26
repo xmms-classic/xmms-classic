@@ -212,61 +212,71 @@ void ctrl_dispatch_harness_block(CtrlDispatchHarness *harness, gboolean block)
 	g_mutex_unlock(&harness->lock);
 }
 
-gboolean ctrl_dispatch_harness_wait_drained(CtrlDispatchHarness *harness,
-					    guint drains, gint timeout_ms)
+/* One deadline wait for the three harness counters. */
+typedef enum
+{
+	HARNESS_WAIT_DRAINED,
+	HARNESS_WAIT_SERVED,
+	HARNESS_WAIT_ENTERED,
+}
+HarnessWait;
+
+static gboolean harness_wait_state(CtrlDispatchHarness *harness,
+				   HarnessWait wait, guint expected,
+				   gint timeout_ms)
 {
 	gint64 deadline = g_get_monotonic_time() +
 		(gint64) timeout_ms * 1000;
-	gboolean reached;
+	guint current = 0;
+	gboolean reached = FALSE;
 
 	g_mutex_lock(&harness->lock);
-	while (harness->drains < drains)
+	for (;;)
 	{
+		switch (wait)
+		{
+		case HARNESS_WAIT_DRAINED:
+			current = harness->drains;
+			break;
+		case HARNESS_WAIT_SERVED:
+			current = harness->served;
+			break;
+		case HARNESS_WAIT_ENTERED:
+			current = harness->entered;
+			break;
+		}
+		if (current >= expected)
+		{
+			reached = TRUE;
+			break;
+		}
 		if (!g_cond_wait_until(&harness->cond, &harness->lock,
 				       deadline))
 			break;
 	}
-	reached = harness->drains >= drains;
 	g_mutex_unlock(&harness->lock);
 	return reached;
+}
+
+gboolean ctrl_dispatch_harness_wait_drained(CtrlDispatchHarness *harness,
+					    guint drains, gint timeout_ms)
+{
+	return harness_wait_state(harness, HARNESS_WAIT_DRAINED, drains,
+				  timeout_ms);
 }
 
 gboolean ctrl_dispatch_harness_wait_served(CtrlDispatchHarness *harness,
 					   guint served, gint timeout_ms)
 {
-	gint64 deadline = g_get_monotonic_time() +
-		(gint64) timeout_ms * 1000;
-	gboolean reached;
-
-	g_mutex_lock(&harness->lock);
-	while (harness->served < served)
-	{
-		if (!g_cond_wait_until(&harness->cond, &harness->lock,
-				       deadline))
-			break;
-	}
-	reached = harness->served >= served;
-	g_mutex_unlock(&harness->lock);
-	return reached;
+	return harness_wait_state(harness, HARNESS_WAIT_SERVED, served,
+				  timeout_ms);
 }
 
 gboolean ctrl_dispatch_harness_wait_entered(CtrlDispatchHarness *harness,
 					    gint timeout_ms)
 {
-	gint64 deadline = g_get_monotonic_time() +
-		(gint64) timeout_ms * 1000;
-	gboolean entered;
-
-	g_mutex_lock(&harness->lock);
-	while (!harness->entered)
-	{
-		if (!g_cond_wait_until(&harness->cond, &harness->lock,
-				       deadline))
-			break;
-	}
-	entered = harness->entered;
-	g_mutex_unlock(&harness->lock);
-	return entered;
+	return harness_wait_state(harness, HARNESS_WAIT_ENTERED, 1,
+				  timeout_ms);
 }
 
 guint ctrl_dispatch_harness_drains(CtrlDispatchHarness *harness)
