@@ -702,6 +702,7 @@
       "policy": "required",
       "required_cases": [
         "/ctrlproto/ack-is-empty-reply",
+        "/ctrlproto/append-reply-frame",
         "/ctrlproto/incremental-reader-oversized-payload",
         "/ctrlproto/incremental-reader-partial-header",
         "/ctrlproto/incremental-reader-partial-payload",
@@ -727,13 +728,23 @@
         "/ctrlserver/config-get",
         "/ctrlserver/config-get-missing",
         "/ctrlserver/config-set",
+        "/ctrlserver/enqueue-ack-order",
         "/ctrlserver/existing-commands",
+        "/ctrlserver/outbox-bounds-disconnect",
+        "/ctrlserver/outbox-broken-accounting",
+        "/ctrlserver/outbox-concurrent-flush",
+        "/ctrlserver/outbox-deadline-expires",
+        "/ctrlserver/playlist-completion-ack-order",
+        "/ctrlserver/slow-reader-deadline",
         "/ctrlserver/payload-layout",
         "/ctrlserver/plugin-categories",
         "/ctrlserver/plugin-configure-about",
         "/ctrlserver/plugin-enable-select",
         "/ctrlserver/plugin-list",
         "/ctrlserver/registry-signal",
+        "/ctrlserver/reply-ack-order",
+        "/ctrlserver/slow-reader-healthy-ping",
+        "/ctrlserver/slow-reader-over-bound",
         "/ctrlserver/vis-client-category"
       ]
     },
@@ -746,7 +757,9 @@
         "/ctrlserver/empty-identity",
         "/ctrlserver/partial-registration-deadline",
         "/ctrlserver/registration",
+        "/ctrlserver/registration-lifetime-slow",
         "/ctrlserver/registration-payload-limit",
+        "/ctrlserver/registration-status-overflow",
         "/ctrlserver/registration-unexpected-data",
         "/ctrlserver/unregister"
       ]
@@ -1208,7 +1221,11 @@
         "/ffaudio-playlist/good-rejected-good",
         "/ffaudio-playlist/all-invalid-terminates",
         "/ffaudio-playlist/stuck-output-advances-once",
-        "/ffaudio-playlist/aac-trailing"
+        "/ffaudio-playlist/aac-trailing",
+        "/ffaudio-playlist/repeated-track-identity",
+        "/ffaudio-playlist/seek-invalidates-stale-updates",
+        "/ffaudio-playlist/late-decoder-callback-rejected",
+        "/ffaudio-playlist/rapid-transition-drops-stale-metadata"
       ]
     },
     "test-ffaudio-variations": {
@@ -1946,7 +1963,14 @@
         "/playlist-model/sort-by-filename-and-reverse",
         "/playlist-model/sort-by-path",
         "/playlist-model/sort-by-title",
-        "/playlist-model/sort-selected"
+        "/playlist-model/sort-selected",
+        "/playlist-model/notify-metadata-coalesces-on-main",
+        "/playlist-model/notify-repeated-track-identity",
+        "/playlist-model/notify-late-decoder-callback-rejected",
+        "/playlist-model/notify-seek-invalidates-stale",
+        "/playlist-model/notify-position-rate-limited",
+        "/playlist-model/notify-listener-disconnect",
+        "/playlist-model/notify-action-transitions"
       ]
     },
     "test-playlist-wheel": {
@@ -2066,6 +2090,16 @@
           "reason": "SKIP: Xvfb is not available",
           "missing_command": "Xvfb"
         }
+      ],
+      "required_cases": [
+        "/prefplugin-poll/async-actions-failure",
+        "/prefplugin-poll/async-bounded-refresh",
+        "/prefplugin-poll/async-commit-state",
+        "/prefplugin-poll/async-late-reply-destroy",
+        "/prefplugin-poll/external-changes",
+        "/prefplugin-poll/hidden-page",
+        "/prefplugin-poll/preserves-selection",
+        "/prefplugin-poll/toggle"
       ]
     },
     "test-prefplugin-vis-client": {
@@ -2107,7 +2141,8 @@
       ],
       "policy": "required",
       "required_cases": [
-        "/prefslaunch/lifecycle"
+        "/prefslaunch/lifecycle",
+        "/prefslaunch/slow-peer"
       ]
     },
     "test-prefsclient": {
@@ -2117,6 +2152,14 @@
       ],
       "policy": "required",
       "required_cases": [
+        "/prefsclient/async-baseline-skip",
+        "/prefsclient/async-cancel",
+        "/prefsclient/async-disconnect-duplicate",
+        "/prefsclient/async-main-context",
+        "/prefsclient/async-plugin-commands",
+        "/prefsclient/async-queued-cancel",
+        "/prefsclient/async-queued-deadline",
+        "/prefsclient/async-timeout",
         "/prefsclient/config-round-trip",
         "/prefsclient/plugin-commands",
         "/prefsclient/plugin-list",
@@ -2148,8 +2191,12 @@
         "/prefs-save/edit-revert",
         "/prefs-save/immediate-plugin-toggle",
         "/prefs-save/output-failure",
+        "/prefs-save/plugin-toggle-failure",
         "/prefs-save/preset-output",
         "/prefs-save/preset-read-failure",
+        "/prefs-save/slow-apply-close",
+        "/prefs-save/slow-initial-reads",
+        "/prefs-save/slow-plugin-close",
         "/prefs-save/unchanged-normalized"
       ]
     },

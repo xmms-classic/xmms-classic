@@ -13,19 +13,10 @@
 #include "config.h"
 #endif
 
-#include <errno.h>
-#include <signal.h>
 #include <string.h>
-#include <sys/socket.h>
-#include <unistd.h>
 
 #include "control_server.h"
-
-struct XmmsCtrlRegistry
-{
-	GHashTable *by_identity;
-	GMutex lock;
-};
+#include "control_registry.h"
 
 XmmsCtrlPluginInfo *xmms_ctrl_plugin_info_new(guint16 index, guint16 category,
 					      guint16 flags,
@@ -50,142 +41,6 @@ void xmms_ctrl_plugin_info_free(gpointer data)
 	g_free(info);
 }
 
-static gint registry_fd(gpointer value)
-{
-	return GPOINTER_TO_INT(value) - 1;
-}
-
-XmmsCtrlRegistry *xmms_ctrl_registry_new(void)
-{
-	XmmsCtrlRegistry *registry = g_new0(XmmsCtrlRegistry, 1);
-
-	registry->by_identity = g_hash_table_new_full(g_str_hash, g_str_equal,
-						      g_free, NULL);
-	g_mutex_init(&registry->lock);
-	return registry;
-}
-
-static void registry_close_all(gpointer key, gpointer value, gpointer data)
-{
-	(void) key;
-	(void) data;
-	close(registry_fd(value));
-}
-
-void xmms_ctrl_registry_free(XmmsCtrlRegistry *registry)
-{
-	if (!registry)
-		return;
-	g_mutex_lock(&registry->lock);
-	g_hash_table_foreach(registry->by_identity, registry_close_all, NULL);
-	g_hash_table_destroy(registry->by_identity);
-	g_mutex_unlock(&registry->lock);
-	g_mutex_clear(&registry->lock);
-	g_free(registry);
-}
-
-gboolean xmms_ctrl_registry_holds(XmmsCtrlRegistry *registry,
-				  const gchar *identity)
-{
-	gboolean held;
-
-	if (!registry || !identity)
-		return FALSE;
-	g_mutex_lock(&registry->lock);
-	held = g_hash_table_contains(registry->by_identity, identity);
-	g_mutex_unlock(&registry->lock);
-	return held;
-}
-
-gboolean xmms_ctrl_registry_signal(XmmsCtrlRegistry *registry,
-				   const gchar *identity, gint signo)
-{
-	gpointer value;
-	struct ucred cred;
-	socklen_t len = sizeof (cred);
-	gboolean sent;
-	if (!registry || !identity) return FALSE;
-	g_mutex_lock(&registry->lock);
-	value = g_hash_table_lookup(registry->by_identity, identity);
-	sent = value && getsockopt(registry_fd(value), SOL_SOCKET,
-				   SO_PEERCRED, &cred, &len) == 0 &&
-	       cred.pid > 0 && kill(cred.pid, signo) == 0;
-	g_mutex_unlock(&registry->lock);
-	return sent;
-}
-static gboolean registry_register(XmmsCtrlRegistry *registry, gint fd,
-				  const gchar *identity)
-{
-	gboolean accepted = FALSE;
-
-	if (!registry || !identity || !*identity)
-		return FALSE;
-	g_mutex_lock(&registry->lock);
-	if (!g_hash_table_contains(registry->by_identity, identity))
-	{
-		g_hash_table_insert(registry->by_identity, g_strdup(identity),
-				    GINT_TO_POINTER(fd + 1));
-		accepted = TRUE;
-	}
-	g_mutex_unlock(&registry->lock);
-	return accepted;
-}
-
-static gboolean registry_unregister(XmmsCtrlRegistry *registry, gint fd,
-				    const gchar *identity)
-{
-	gpointer value;
-	gboolean removed = FALSE;
-
-	if (!registry || !identity)
-		return FALSE;
-	g_mutex_lock(&registry->lock);
-	value = g_hash_table_lookup(registry->by_identity, identity);
-	if (value)
-	{
-		g_hash_table_remove(registry->by_identity, identity);
-		removed = TRUE;
-	}
-	g_mutex_unlock(&registry->lock);
-	if (value && registry_fd(value) != fd)
-		close(registry_fd(value));
-	return removed;
-}
-
-static gboolean registry_fd_alive(gint fd)
-{
-	gchar byte;
-	ssize_t got;
-
-	got = recv(fd, &byte, 1, MSG_PEEK | MSG_DONTWAIT);
-	if (got == 0)
-		return FALSE;
-	/* Registration connections must stay idle. */
-	if (got > 0)
-		return FALSE;
-	return !(errno == EBADF || errno == ECONNRESET || errno == ENOTCONN);
-}
-
-void xmms_ctrl_registry_reap(XmmsCtrlRegistry *registry)
-{
-	GHashTableIter iter;
-	gpointer key, value;
-
-	if (!registry)
-		return;
-	g_mutex_lock(&registry->lock);
-	g_hash_table_iter_init(&iter, registry->by_identity);
-	while (g_hash_table_iter_next(&iter, &key, &value))
-	{
-		if (!registry_fd_alive(registry_fd(value)))
-		{
-			close(registry_fd(value));
-			g_hash_table_iter_remove(&iter);
-		}
-	}
-	g_mutex_unlock(&registry->lock);
-}
-
 gboolean xmms_ctrl_server_handles(guint16 command)
 {
 	return command >= CMD_PLUGIN_LIST && command <= CMD_CLIENT_UNREGISTER;
@@ -197,11 +52,13 @@ gboolean xmms_ctrl_registration_command(guint16 command)
 	       command == CMD_CLIENT_UNREGISTER;
 }
 
-static gboolean send_status(gint fd, gboolean ok)
+static GByteArray *status_payload(gboolean ok)
 {
 	XmmsCtrlStatus status = { ok ? 1 : 0, 0 };
+	GByteArray *reply = g_byte_array_new();
 
-	return xmms_ctrl_send_reply(fd, &status, sizeof (status));
+	g_byte_array_append(reply, (const guint8 *) &status, sizeof (status));
+	return reply;
 }
 
 static gboolean read_fixed(gconstpointer data, guint32 length, gpointer out,
@@ -231,26 +88,23 @@ static const gchar *next_string(gconstpointer data, guint32 length,
 	return start;
 }
 
-static gboolean send_config_value(gint fd, gboolean found, const gchar *value)
+static GByteArray *config_value_payload(gboolean found, const gchar *value)
 {
 	GByteArray *payload = g_byte_array_new();
 	XmmsCtrlConfigReply reply = { found ? 1 : 0, 0 };
-	gboolean sent;
 
 	g_byte_array_append(payload, (const guint8 *) &reply, sizeof (reply));
 	if (found && value)
 		g_byte_array_append(payload, (const guint8 *) value,
 				    strlen(value) + 1);
-	sent = xmms_ctrl_send_reply(fd, payload->data, payload->len);
-	g_byte_array_free(payload, TRUE);
-	return sent;
+	return payload;
 }
 
-static gboolean handle_plugin_list(const XmmsCtrlBackend *backend, gint fd,
-				   gconstpointer data, guint32 length)
+static GByteArray *handle_plugin_list(const XmmsCtrlBackend *backend,
+				      gconstpointer data, guint32 length)
 {
 	XmmsCtrlCategoryRequest request;
-	GByteArray *payload;
+	GByteArray *payload = g_byte_array_new();
 	GPtrArray *plugins = NULL;
 	guint32 count = 0;
 	guint32 i;
@@ -264,7 +118,6 @@ static gboolean handle_plugin_list(const XmmsCtrlBackend *backend, gint fd,
 			count = plugins->len;
 	}
 
-	payload = g_byte_array_new();
 	g_byte_array_append(payload, (const guint8 *) &count, sizeof (count));
 	for (i = 0; i < count; i++)
 	{
@@ -285,30 +138,25 @@ static gboolean handle_plugin_list(const XmmsCtrlBackend *backend, gint fd,
 	}
 	if (plugins)
 		g_ptr_array_unref(plugins);
-	if (!xmms_ctrl_send_reply(fd, payload->data, payload->len))
-	{
-		g_byte_array_free(payload, TRUE);
-		return FALSE;
-	}
-	g_byte_array_free(payload, TRUE);
-	return TRUE;
+	return payload;
 }
 
-static gboolean handle_config_get(const XmmsCtrlBackend *backend, gint fd,
-				  gconstpointer data, guint32 length)
+static GByteArray *handle_config_get(const XmmsCtrlBackend *backend,
+				     gconstpointer data, guint32 length)
 {
 	const gchar *section;
 	const gchar *key;
 	gchar *value = NULL;
 	gboolean found = FALSE;
 	guint32 offset = 0;
+	GByteArray *reply;
 
 	if (!backend || !backend->config_get)
-		return send_config_value(fd, FALSE, NULL);
+		return config_value_payload(FALSE, NULL);
 	section = next_string(data, length, &offset);
 	key = section ? next_string(data, length, &offset) : NULL;
 	if (!section || !key || offset != length)
-		return send_config_value(fd, FALSE, NULL);
+		return config_value_payload(FALSE, NULL);
 	found = backend->config_get(backend->user_data, section, key, &value) &&
 		value != NULL;
 	if (!found)
@@ -316,16 +164,13 @@ static gboolean handle_config_get(const XmmsCtrlBackend *backend, gint fd,
 		g_free(value);
 		value = NULL;
 	}
-	{
-		gboolean sent = send_config_value(fd, found, value);
-
-		g_free(value);
-		return sent;
-	}
+	reply = config_value_payload(found, value);
+	g_free(value);
+	return reply;
 }
 
-static gboolean handle_config_set(const XmmsCtrlBackend *backend, gint fd,
-				  gconstpointer data, guint32 length)
+static GByteArray *handle_config_set(const XmmsCtrlBackend *backend,
+				     gconstpointer data, guint32 length)
 {
 	const gchar *section;
 	const gchar *key;
@@ -342,11 +187,11 @@ static gboolean handle_config_set(const XmmsCtrlBackend *backend, gint fd,
 			ok = backend->config_set(backend->user_data, section,
 						 key, value);
 	}
-	return send_status(fd, ok);
+	return status_payload(ok);
 }
 
-static gboolean handle_plugin_state(const XmmsCtrlBackend *backend, gint fd,
-				    gconstpointer data, guint32 length)
+static GByteArray *handle_plugin_state(const XmmsCtrlBackend *backend,
+				       gconstpointer data, guint32 length)
 {
 	XmmsCtrlPluginState state;
 	gboolean ok = FALSE;
@@ -357,12 +202,12 @@ static gboolean handle_plugin_state(const XmmsCtrlBackend *backend, gint fd,
 						 state.category,
 						 state.index,
 						 state.enabled != 0);
-	return send_status(fd, ok);
+	return status_payload(ok);
 }
 
-static gboolean handle_plugin_ref(const XmmsCtrlBackend *backend, gint fd,
-				  gconstpointer data, guint32 length,
-				  gboolean configure)
+static GByteArray *handle_plugin_ref(const XmmsCtrlBackend *backend,
+				     gconstpointer data, guint32 length,
+				     gboolean configure)
 {
 	XmmsCtrlPluginRef ref;
 	gboolean ok = FALSE;
@@ -371,16 +216,17 @@ static gboolean handle_plugin_ref(const XmmsCtrlBackend *backend, gint fd,
 	{
 		if (configure && backend->plugin_configure)
 			ok = backend->plugin_configure(backend->user_data,
-							ref.category, ref.index);
+						       ref.category,
+						       ref.index);
 		else if (!configure && backend->plugin_about)
 			ok = backend->plugin_about(backend->user_data,
 						   ref.category, ref.index);
 	}
-	return send_status(fd, ok);
+	return status_payload(ok);
 }
 
-static gboolean handle_output_select(const XmmsCtrlBackend *backend, gint fd,
-				     gconstpointer data, guint32 length)
+static GByteArray *handle_output_select(const XmmsCtrlBackend *backend,
+					gconstpointer data, guint32 length)
 {
 	XmmsCtrlOutputSelect select;
 	gboolean ok = FALSE;
@@ -388,17 +234,22 @@ static gboolean handle_output_select(const XmmsCtrlBackend *backend, gint fd,
 	if (backend && backend->select_output &&
 	    read_fixed(data, length, &select, sizeof (select)))
 		ok = backend->select_output(backend->user_data, select.index);
-	return send_status(fd, ok);
+	return status_payload(ok);
 }
 
-static gboolean handle_vis_frame(const XmmsCtrlBackend *backend, gint fd,
-				 gconstpointer data, guint32 length)
+static GByteArray *handle_vis_frame(const XmmsCtrlBackend *backend,
+				    gconstpointer data, guint32 length)
 {
 	XmmsCtrlVisRequest request;
 	XmmsCtrlVisTitleFrame reply = { 0 };
+	GByteArray *payload = g_byte_array_new();
 
 	if (!read_fixed(data, length, &request, sizeof (request)))
-		return xmms_ctrl_send_reply(fd, &reply.frame, sizeof (reply.frame));
+	{
+		g_byte_array_append(payload, (const guint8 *) &reply.frame,
+				    sizeof (reply.frame));
+		return payload;
+	}
 	reply.frame.wants = request.wants;
 	reply.frame.pcm_channels = request.pcm_channels;
 	reply.frame.freq_channels = request.freq_channels;
@@ -408,15 +259,20 @@ static gboolean handle_vis_frame(const XmmsCtrlBackend *backend, gint fd,
 		reply.title_revision = backend->vis_title(request.title_revision,
 							 reply.title, sizeof (reply.title));
 	if (reply.title_revision && reply.title_revision != request.title_revision)
-		return xmms_ctrl_send_reply(fd, &reply, sizeof (reply));
-	return xmms_ctrl_send_reply(fd, &reply.frame, sizeof (reply.frame));
+		g_byte_array_append(payload, (const guint8 *) &reply,
+				    sizeof (reply));
+	else
+		g_byte_array_append(payload, (const guint8 *) &reply.frame,
+				    sizeof (reply.frame));
+	return payload;
 }
 
 static XmmsCtrlServeResult handle_registration(XmmsCtrlRegistry *registry,
 					       gint fd,
 					       gconstpointer data,
 					       guint32 length,
-					       gboolean register_client)
+					       gboolean register_client,
+					       GByteArray **reply)
 {
 	const gchar *identity;
 	guint32 offset = 0;
@@ -426,14 +282,57 @@ static XmmsCtrlServeResult handle_registration(XmmsCtrlRegistry *registry,
 	if (identity && offset == length)
 	{
 		if (register_client)
-			accepted = registry_register(registry, fd, identity);
+			accepted = xmms_ctrl_registry_register(registry, fd, identity);
 		else
-			accepted = registry_unregister(registry, fd, identity);
+			accepted = xmms_ctrl_registry_unregister(registry, fd, identity);
 	}
-	send_status(fd, accepted);
+	*reply = status_payload(accepted);
 	if (register_client && accepted)
 		return XMMS_CTRL_SERVE_KEEP_OPEN;
 	return XMMS_CTRL_SERVE_CLOSE;
+}
+
+XmmsCtrlServeResult xmms_ctrl_process_packet(const XmmsCtrlBackend *backend,
+					     XmmsCtrlRegistry *registry,
+					     gint fd, guint16 command,
+					     gconstpointer data,
+					     guint32 length,
+					     GByteArray **reply)
+{
+	*reply = NULL;
+	switch (command)
+	{
+	case CMD_PLUGIN_LIST:
+		*reply = handle_plugin_list(backend, data, length);
+		return XMMS_CTRL_SERVE_CLOSE;
+	case CMD_PLUGIN_SET_ENABLED:
+		*reply = handle_plugin_state(backend, data, length);
+		return XMMS_CTRL_SERVE_CLOSE;
+	case CMD_PLUGIN_CONFIGURE:
+		*reply = handle_plugin_ref(backend, data, length, TRUE);
+		return XMMS_CTRL_SERVE_CLOSE;
+	case CMD_PLUGIN_ABOUT:
+		*reply = handle_plugin_ref(backend, data, length, FALSE);
+		return XMMS_CTRL_SERVE_CLOSE;
+	case CMD_OUTPUT_SELECT:
+		*reply = handle_output_select(backend, data, length);
+		return XMMS_CTRL_SERVE_CLOSE;
+	case CMD_CONFIG_GET:
+		*reply = handle_config_get(backend, data, length);
+		return XMMS_CTRL_SERVE_CLOSE;
+	case CMD_CONFIG_SET:
+		*reply = handle_config_set(backend, data, length);
+		return XMMS_CTRL_SERVE_CLOSE;
+	case CMD_VIS_FRAME:
+		*reply = handle_vis_frame(backend, data, length);
+		return XMMS_CTRL_SERVE_CLOSE;
+	case CMD_CLIENT_REGISTER:
+		return handle_registration(registry, fd, data, length, TRUE, reply);
+	case CMD_CLIENT_UNREGISTER:
+		return handle_registration(registry, fd, data, length, FALSE, reply);
+	default:
+		return XMMS_CTRL_SERVE_ERROR;
+	}
 }
 
 XmmsCtrlServeResult xmms_ctrl_handle_packet(const XmmsCtrlBackend *backend,
@@ -442,43 +341,20 @@ XmmsCtrlServeResult xmms_ctrl_handle_packet(const XmmsCtrlBackend *backend,
 					    gconstpointer data,
 					    guint32 length)
 {
-	gboolean ok = FALSE;
+	GByteArray *reply = NULL;
+	XmmsCtrlServeResult result;
 
-	switch (command)
+	result = xmms_ctrl_process_packet(backend, registry, fd, command, data,
+					  length, &reply);
+	if (reply)
 	{
-	case CMD_PLUGIN_LIST:
-		ok = handle_plugin_list(backend, fd, data, length);
-		break;
-	case CMD_PLUGIN_SET_ENABLED:
-		ok = handle_plugin_state(backend, fd, data, length);
-		break;
-	case CMD_PLUGIN_CONFIGURE:
-		ok = handle_plugin_ref(backend, fd, data, length, TRUE);
-		break;
-	case CMD_PLUGIN_ABOUT:
-		ok = handle_plugin_ref(backend, fd, data, length, FALSE);
-		break;
-	case CMD_OUTPUT_SELECT:
-		ok = handle_output_select(backend, fd, data, length);
-		break;
-	case CMD_CONFIG_GET:
-		ok = handle_config_get(backend, fd, data, length);
-		break;
-	case CMD_CONFIG_SET:
-		ok = handle_config_set(backend, fd, data, length);
-		break;
-	case CMD_VIS_FRAME:
-		ok = handle_vis_frame(backend, fd, data, length);
-		break;
-	case CMD_CLIENT_REGISTER:
-		return handle_registration(registry, fd, data, length, TRUE);
-	case CMD_CLIENT_UNREGISTER:
-		return handle_registration(registry, fd, data, length, FALSE);
-	default:
-		return XMMS_CTRL_SERVE_ERROR;
-	}
+		gboolean sent = xmms_ctrl_send_reply(fd, reply->data, reply->len);
 
-	return ok ? XMMS_CTRL_SERVE_CLOSE : XMMS_CTRL_SERVE_ERROR;
+		g_byte_array_free(reply, TRUE);
+		if (!sent && !xmms_ctrl_registration_command(command))
+			result = XMMS_CTRL_SERVE_ERROR;
+	}
+	return result;
 }
 
 XmmsCtrlServeResult xmms_ctrl_serve_one_timeout(const XmmsCtrlBackend *backend,

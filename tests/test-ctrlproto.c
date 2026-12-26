@@ -336,6 +336,28 @@ static void test_request_deadline_rejects_partial_payload(void)
 	close_pair(sv);
 }
 
+static void test_append_reply_matches_wire_frames(void)
+{
+	const guint8 payload[] = { 1, 2, 3, 4, 5 };
+	guint8 expected[sizeof (ServerPktHeader) + sizeof (payload) +
+			sizeof (ServerPktHeader)];
+	GByteArray *buffer = g_byte_array_new();
+	int sv[2];
+
+	open_pair(sv);
+	g_assert_true(xmms_ctrl_send_reply(sv[0], payload, sizeof (payload)));
+	g_assert_true(xmms_ctrl_send_ack(sv[0]));
+	g_assert_cmpuint(read_exact(sv[1], expected, sizeof (expected)), ==,
+			 sizeof (expected));
+	xmms_ctrl_append_reply(buffer, payload, sizeof (payload));
+	xmms_ctrl_append_reply(buffer, NULL, 0);
+	g_assert_cmpuint(buffer->len, ==, sizeof (expected));
+	g_assert_cmpmem(buffer->data, buffer->len, expected,
+			sizeof (expected));
+	g_byte_array_free(buffer, TRUE);
+	close_pair(sv);
+}
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
@@ -362,5 +384,7 @@ int main(int argc, char **argv)
 			test_request_deadline_rejects_partial_header);
 	g_test_add_func("/ctrlproto/request-deadline-payload",
 			test_request_deadline_rejects_partial_payload);
+	g_test_add_func("/ctrlproto/append-reply-frame",
+			test_append_reply_matches_wire_frames);
 	return g_test_run();
 }

@@ -1,6 +1,7 @@
 #ifndef PREFPLUGIN_H
 #define PREFPLUGIN_H
 
+#include <gio/gio.h>
 #include <gtk/gtk.h>
 
 typedef enum {
@@ -23,6 +24,10 @@ typedef enum {
 	PREF_MARK_DISABLED
 } PrefPluginMarker;
 
+typedef void (*PrefPluginAsyncDone)(gboolean ok, const gchar *message,
+				    gpointer data);
+typedef void (*PrefPluginCommitDone)(gboolean ok, gpointer data);
+
 typedef struct {
 	const char *frame_title;
 	gint list_spacing;
@@ -43,6 +48,18 @@ typedef struct {
 	void (*about)(gint index);
 	gint (*current)(void);
 	gboolean (*commit)(gint index);
+	void (*reload_async)(PrefPluginAsyncDone done, gpointer data,
+			     GCancellable *cancel);
+	void (*set_enabled_async)(gint index, gboolean on,
+				  PrefPluginAsyncDone done, gpointer data,
+				  GCancellable *cancel);
+	void (*configure_async)(gint index, PrefPluginAsyncDone done,
+				gpointer data, GCancellable *cancel);
+	void (*about_async)(gint index, PrefPluginAsyncDone done,
+			    gpointer data, GCancellable *cancel);
+	void (*commit_async)(gint index, PrefPluginAsyncDone done,
+			     gpointer data, GCancellable *cancel);
+	void (*error)(const gchar *message);
 } PrefPluginOps;
 
 typedef struct PrefPluginPage PrefPluginPage;
@@ -54,6 +71,8 @@ void prefplugin_page_refresh(PrefPluginPage *page);
 void prefplugin_page_set_visible(PrefPluginPage *page, gboolean visible);
 void prefplugin_page_set_poll_interval(PrefPluginPage *page, guint interval_ms);
 gboolean prefplugin_page_commit(PrefPluginPage *page);
+void prefplugin_page_commit_async(PrefPluginPage *page,
+				  PrefPluginCommitDone done, gpointer data);
 gint prefplugin_page_selected(PrefPluginPage *page);
 void prefplugin_page_set_selection_changed(
 	PrefPluginPage *page,

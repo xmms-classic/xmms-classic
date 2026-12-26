@@ -197,6 +197,7 @@ int xmms_ctrl_write_all(int fd, const void *buf, size_t count);
 gboolean xmms_ctrl_send_request(int fd, guint16 command, const void *data, guint32 length);
 gboolean xmms_ctrl_send_reply(int fd, const void *data, guint32 length);
 gboolean xmms_ctrl_send_ack(int fd);
+void xmms_ctrl_append_reply(GByteArray *buffer, const void *data, guint32 length);
 gboolean xmms_ctrl_recv_request(int fd, ClientPktHeader *hdr, gpointer *data);
 gboolean xmms_ctrl_recv_request_timeout(int fd, ClientPktHeader *hdr,
 					gpointer *data, gint timeout_ms);

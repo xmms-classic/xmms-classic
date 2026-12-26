@@ -51,6 +51,8 @@ PlaylistRow;
 
 GPtrArray *playlist_snapshot_rows(void);
 GPtrArray *playlist_snapshot_queue(void);
+PlaylistRow *playlist_snapshot_current(void);
+void playlist_row_free(PlaylistRow *row);
 void playlist_rows_free(GPtrArray *rows);
 gint playlist_get_position_for_id(guint64 id);
 guint64 playlist_get_id_at_position(gint pos);

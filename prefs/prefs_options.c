@@ -1,4 +1,4 @@
-#include "prefs_options.h"
+#include "prefs_options_private.h"
 
 #include <stdlib.h>
 
@@ -7,28 +7,6 @@
 #include "prefs_config.h"
 #include "prefs_font.h"
 #include "i18n.h"
-
-struct option_info
-{
-	GtkWidget *button;
-	const gchar *key;
-};
-
-struct PrefsOptions
-{
-	PrefsClient *client;
-	GtkWidget *options_page;
-	GtkWidget *fonts_page;
-	GtkWidget *title_page;
-	GtkWidget *snap_entry;
-	GtkWidget *pause_entry;
-	GtkWidget *mouse_spin;
-	GtkWidget *playlist_font_entry;
-	GtkWidget *mainwin_font_entry;
-	GtkWidget *title_entry;
-	GList *option_list;
-	gboolean is_opening;
-};
 
 static void rt_toggled(GtkCheckButton *button, gpointer data)
 {
@@ -225,10 +203,7 @@ static GtkWidget *build_options_page(PrefsOptions *options)
 	row = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 6);
 	label = gtk_label_new(_("Mouse wheel adjusts volume by (%)"));
 	gtk_box_append(GTK_BOX(row), label);
-	mouse_change = prefs_client_config_get_int(options->client, "xmms",
-						   "mouse_wheel_change");
-	if (mouse_change < 1)
-		mouse_change = 8;
+	mouse_change = 8;
 	mouse_adj = gtk_adjustment_new(mouse_change, 1, 100, 1, 1, 1);
 	options->mouse_spin = gtk_spin_button_new(GTK_ADJUSTMENT(mouse_adj),
 						  1, 0);
@@ -369,132 +344,4 @@ GtkWidget *prefs_options_fonts_page(PrefsOptions *options)
 GtkWidget *prefs_options_title_page(PrefsOptions *options)
 {
 	return options->title_page;
-}
-
-static gboolean read_text_entry(PrefsOptions *options, const gchar *key,
-				GtkWidget *entry)
-{
-	gchar *text = NULL;
-	gboolean ok;
-
-	ok = prefs_client_config_get_string(options->client, "xmms", key,
-					    &text);
-	if (!ok)
-	{
-		g_free(text);
-		return FALSE;
-	}
-	gtk_editable_set_text(GTK_EDITABLE(entry), text);
-	g_free(text);
-	return TRUE;
-}
-
-static gboolean read_int_entry(PrefsOptions *options, const gchar *key,
-			       GtkWidget *entry, gint minimum, gint maximum)
-{
-	gchar *text;
-	gint value;
-
-	if (!prefs_client_config_get_int_value(options->client, "xmms", key,
-					       &value))
-		return FALSE;
-	value = CLAMP(value, minimum, maximum);
-	text = g_strdup_printf("%d", value);
-	gtk_editable_set_text(GTK_EDITABLE(entry), text);
-	prefs_client_config_baseline_set_int(options->client, "xmms", key,
-					     value);
-	g_free(text);
-	return TRUE;
-}
-
-gboolean prefs_options_read(PrefsOptions *options)
-{
-	GList *node;
-	gint value;
-	gboolean ok = FALSE;
-	options->is_opening = TRUE;
-	if (!read_text_entry(options, "playlist_font",
-			     options->playlist_font_entry) ||
-	    !read_text_entry(options, "mainwin_font",
-			     options->mainwin_font_entry) ||
-	    !read_text_entry(options, "generic_title_format",
-			     options->title_entry) ||
-	    !read_int_entry(options, "snap_distance", options->snap_entry,
-			    XMMS_SNAP_MIN, XMMS_SNAP_MAX))
-		goto done;
-	for (node = options->option_list; node; node = node->next)
-	{
-		struct option_info *info = node->data;
-		gboolean active;
-
-		if (!prefs_client_config_get_bool_value(options->client, "xmms",
-							info->key, &active))
-			goto done;
-		gtk_check_button_set_active(GTK_CHECK_BUTTON(info->button),
-					    active);
-	}
-	if (!read_int_entry(options, "pause_between_songs_time",
-			    options->pause_entry, XMMS_PAUSE_MIN,
-			    XMMS_PAUSE_MAX) ||
-	    !prefs_client_config_get_int_value(options->client, "xmms",
-					       "mouse_wheel_change", &value))
-		goto done;
-	value = CLAMP(value, XMMS_MOUSE_MIN, XMMS_MOUSE_MAX);
-	gtk_spin_button_set_value(GTK_SPIN_BUTTON(options->mouse_spin), value);
-	prefs_client_config_baseline_set_int(options->client, "xmms",
-					     "mouse_wheel_change", value);
-	ok = TRUE;
-
-done:
-	options->is_opening = FALSE;
-	return ok;
-}
-
-gboolean prefs_options_write(PrefsOptions *options)
-{
-	GList *node;
-	gboolean ok = TRUE;
-	for (node = options->option_list; node; node = node->next)
-	{
-		struct option_info *info = node->data;
-
-		if (!prefs_client_config_set_bool(options->client, "xmms",
-						  info->key,
-						  gtk_check_button_get_active(
-						     GTK_CHECK_BUTTON(
-							     info->button))))
-			ok = FALSE;
-	}
-	if (!prefs_client_config_set_int(options->client, "xmms",
-		"snap_distance",
-		CLAMP(atoi(gtk_editable_get_text(
-			GTK_EDITABLE(options->snap_entry))), XMMS_SNAP_MIN,
-			XMMS_SNAP_MAX)))
-		ok = FALSE;
-	if (!prefs_client_config_set_string(options->client, "xmms",
-		"playlist_font",
-		gtk_editable_get_text(GTK_EDITABLE(
-			options->playlist_font_entry))))
-		ok = FALSE;
-	if (!prefs_client_config_set_string(options->client, "xmms",
-		"mainwin_font",
-		gtk_editable_get_text(GTK_EDITABLE(
-			options->mainwin_font_entry))))
-		ok = FALSE;
-	if (!prefs_client_config_set_string(options->client, "xmms",
-		"generic_title_format",
-		gtk_editable_get_text(GTK_EDITABLE(options->title_entry))))
-		ok = FALSE;
-	if (!prefs_client_config_set_int(options->client, "xmms",
-		"pause_between_songs_time",
-		CLAMP(atoi(gtk_editable_get_text(
-			GTK_EDITABLE(options->pause_entry))), XMMS_PAUSE_MIN,
-			XMMS_PAUSE_MAX)))
-		ok = FALSE;
-	if (!prefs_client_config_set_int(options->client, "xmms",
-		"mouse_wheel_change",
-		gtk_spin_button_get_value_as_int(
-			GTK_SPIN_BUTTON(options->mouse_spin))))
-		ok = FALSE;
-	return ok;
 }

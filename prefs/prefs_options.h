@@ -11,7 +11,9 @@ PrefsOptions *prefs_options_new(PrefsClient *client);
 GtkWidget *prefs_options_options_page(PrefsOptions *options);
 GtkWidget *prefs_options_fonts_page(PrefsOptions *options);
 GtkWidget *prefs_options_title_page(PrefsOptions *options);
-gboolean prefs_options_read(PrefsOptions *options);
-gboolean prefs_options_write(PrefsOptions *options);
+void prefs_options_read_async(PrefsOptions *options, GCancellable *cancellable,
+			      PrefsClientResultFunc callback, gpointer data);
+void prefs_options_write_async(PrefsOptions *options, GCancellable *cancellable,
+			       PrefsClientResultFunc callback, gpointer data);
 
 #endif

@@ -142,3 +142,10 @@ void prefs_vis_page_set_visible(PrefsVisPage *page, gboolean visible)
 	prefplugin_page_set_visible(page->vis, visible);
 	prefplugin_page_set_visible(page->client, visible);
 }
+
+void prefs_vis_page_refresh(PrefsVisPage *page)
+{
+	prefplugin_page_refresh(page->vis);
+	prefplugin_page_refresh(page->client);
+	update_actions(page);
+}

@@ -21,6 +21,7 @@
 #include "controlsocket_internal.h"
 #include "control_backend.h"
 #include "control_reactor.h"
+#include "control_reply.h"
 #include "control_server.h"
 #include "libxmms/xmmsctrl.h"
 #include "libxmms/xmmsctrl_internal.h"
@@ -28,6 +29,7 @@
 static gint session_id = 0;
 static gint ctrl_fd = 0;
 static gchar *socket_name;
+static XmmsCtrlReactor *ctrl_reactor;
 
 static void *ctrlsocket_func(void *);
 static pthread_t ctrlsocket_thread;
@@ -73,6 +75,7 @@ gboolean setup_ctrlsocket(void)
 				session_id = i;
 				going = TRUE;
 				ctrlsocket_backend_init();
+				ctrl_reactor = xmms_ctrl_reactor_new(XMMS_CTRL_REQUEST_TIMEOUT_MS);
 
 				pthread_create(&ctrlsocket_thread, NULL, ctrlsocket_func, NULL);
 				socket_name = xmms_ctrl_socket_is_abstract() ?
@@ -118,7 +121,7 @@ void cleanup_ctrlsocket(void)
 		{
 			PacketNode *pkt = node->data;
 			next = g_list_next(node);
-			if (pkt->deferred_ack)
+			if (pkt->fd >= 0)
 			{
 				close(pkt->fd);
 				packet_list = g_list_remove_link(packet_list, node);
@@ -130,6 +133,8 @@ void cleanup_ctrlsocket(void)
 		}
 		pthread_mutex_unlock(&packet_list_mutex);
 		pthread_join(ctrlsocket_thread, NULL);
+		xmms_ctrl_reactor_free(ctrl_reactor);
+		ctrl_reactor = NULL;
 		ctrlsocket_backend_shutdown();
 		close(ctrl_fd);
 		if (socket_name)
@@ -141,6 +146,8 @@ void cleanup_ctrlsocket(void)
 		{
 			PacketNode *pkt = node->data;
 			next = g_list_next(node);
+			if (pkt->fd >= 0)
+				close(pkt->fd);
 			if (pkt->data)
 				g_free(pkt->data);
 			g_free(pkt);
@@ -158,80 +165,71 @@ void start_ctrlsocket(void)
 	pthread_mutex_unlock(&start_mutex);
 }
 
-static void ctrl_write_gint(gint fd, gint val)
-{
-	xmms_ctrl_send_reply(fd, &val, sizeof (gint));
-}
-
-static void ctrl_write_gfloat(gint fd, gfloat val)
-{
-	xmms_ctrl_send_reply(fd, &val, sizeof (gfloat));
-}
-
-static void ctrl_write_gboolean(gint fd, gboolean value)
-{
-	xmms_ctrl_send_reply(fd, &value, sizeof (gboolean));
-}
-
-static void ctrl_write_string(gint fd, gchar * string)
-{
-	xmms_ctrl_send_reply(fd, string, string ? strlen(string) + 1 : 0);
-}
-
-static void ctrl_ack_packet(PacketNode * pkt)
-{
-	xmms_ctrl_send_ack(pkt->fd);
-	close(pkt->fd);
-	if (pkt->data)
-		g_free(pkt->data);
-	g_free(pkt);
-}
-
 static void ctrlsocket_serve_request(gint fd, const ClientPktHeader *hdr,
 				    gpointer data, gpointer user_data)
 {
+	XmmsCtrlOutbox *outbox = user_data;
 	PacketNode *pkt;
 	guint32 v[2], info[3];
 	gint b, i;
 	gfloat fval[11];
+	GByteArray *reply;
 
-	(void) user_data;
 	pkt = g_malloc0(sizeof (PacketNode));
 	pkt->hdr = *hdr;
 	pkt->data = data;
 	pkt->fd = fd;
 	if (pkt->hdr.command == CMD_VIS_FRAME)
 	{
-		xmms_ctrl_handle_packet(ctrlsocket_backend(), NULL,
-					pkt->fd, pkt->hdr.command,
-					pkt->data,
-					pkt->hdr.data_length);
-		close(pkt->fd);
-		g_free(pkt->data);
-		g_free(pkt);
+		reply = NULL;
+		xmms_ctrl_process_packet(ctrlsocket_backend(), NULL, pkt->fd,
+					 pkt->hdr.command, pkt->data,
+					 pkt->hdr.data_length, &reply);
+		if (reply)
+			xmms_ctrl_packet_finish_reply(pkt, outbox, reply, FALSE, FALSE);
+		else
+		{
+			close(pkt->fd);
+			if (pkt->data)
+				g_free(pkt->data);
+			g_free(pkt);
+		}
 		return;
 	}
 	if (xmms_ctrl_server_handles(pkt->hdr.command))
 	{
 		if (xmms_ctrl_registration_command(pkt->hdr.command))
 		{
-			if (ctrlsocket_handle_registration(pkt) !=
-			    XMMS_CTRL_SERVE_KEEP_OPEN)
-				close(pkt->fd);
-			g_free(pkt->data);
-			g_free(pkt);
+			XmmsCtrlServeResult result;
+			gboolean keep_open;
+
+			reply = NULL;
+			result = ctrlsocket_handle_registration(pkt, &reply);
+			keep_open = result == XMMS_CTRL_SERVE_KEEP_OPEN;
+			if (reply)
+				xmms_ctrl_packet_finish_reply(pkt, outbox, reply, FALSE, keep_open);
+			else
+			{
+				if (!keep_open)
+					close(pkt->fd);
+				if (pkt->data)
+					g_free(pkt->data);
+				g_free(pkt);
+			}
 			return;
 		}
 		pthread_mutex_lock(&packet_list_mutex);
 		if (!going)
 		{
+			gint queued_fd = pkt->fd;
+
 			pthread_mutex_unlock(&packet_list_mutex);
-			close(pkt->fd);
-			g_free(pkt->data);
+			close(queued_fd);
+			if (pkt->data)
+				g_free(pkt->data);
 			g_free(pkt);
 			return;
 		}
-		pkt->deferred_ack = TRUE;
 		packet_list = g_list_append(packet_list, pkt);
 		pthread_mutex_unlock(&packet_list_mutex);
 		return;
@@ -239,39 +237,30 @@ static void ctrlsocket_serve_request(gint fd, const ClientPktHeader *hdr,
 	switch (pkt->hdr.command)
 	{
 		case CMD_GET_VERSION:
-			ctrl_write_gint(pkt->fd, 0x09a3);
-			ctrl_ack_packet(pkt);
+			xmms_ctrl_packet_finish_gint(pkt, outbox, 0x09a3);
 			break;
 		case CMD_IS_PLAYING:
-			ctrl_write_gboolean(pkt->fd, get_input_playing());
-			ctrl_ack_packet(pkt);
+			xmms_ctrl_packet_finish_gboolean(pkt, outbox, get_input_playing());
 			break;
 		case CMD_IS_PAUSED:
-			ctrl_write_gboolean(pkt->fd, get_input_paused());
-			ctrl_ack_packet(pkt);
+			xmms_ctrl_packet_finish_gboolean(pkt, outbox, get_input_paused());
 			break;
 		case CMD_GET_PLAYLIST_POS:
-			ctrl_write_gint(pkt->fd, get_playlist_position());
-			ctrl_ack_packet(pkt);
+			xmms_ctrl_packet_finish_gint(pkt, outbox, get_playlist_position());
 			break;
 		case CMD_GET_PLAYLIST_LENGTH:
-			ctrl_write_gint(pkt->fd, get_playlist_length());
-			ctrl_ack_packet(pkt);
+			xmms_ctrl_packet_finish_gint(pkt, outbox, get_playlist_length());
 			break;
 		case CMD_GET_OUTPUT_TIME:
 		{
 			int time = input_get_time();
-			if (time > 0)
-				ctrl_write_gint(pkt->fd, time);
-			else
-				ctrl_write_gint(pkt->fd, 0);
-			ctrl_ack_packet(pkt);
+
+			xmms_ctrl_packet_finish_gint(pkt, outbox, time > 0 ? time : 0);
 			break;
 		}
 		case CMD_GET_VOLUME:
 			input_get_volume(&v[0], &v[1]);
-			xmms_ctrl_send_reply(pkt->fd, v, sizeof (v));
-			ctrl_ack_packet(pkt);
+			xmms_ctrl_packet_finish_bytes(pkt, outbox, v, sizeof (v));
 			break;
 		case CMD_GET_BALANCE:
 			input_get_volume(&v[0], &v[1]);
@@ -281,153 +270,144 @@ static void ctrlsocket_serve_request(gint fd, const ClientPktHeader *hdr,
 				b = 100 - ((v[0] * 100) / v[1]);
 			else
 				b = 0;
-			ctrl_write_gint(pkt->fd, b);
-			ctrl_ack_packet(pkt);
+			xmms_ctrl_packet_finish_gint(pkt, outbox, b);
 			break;
 		case CMD_GET_SKIN:
-			ctrl_write_string(pkt->fd, skin->path);
-			ctrl_ack_packet(pkt);
+			xmms_ctrl_packet_finish_string(pkt, outbox, skin->path);
 			break;
 		case CMD_GET_PLAYLIST_FILE:
 			if (pkt->data)
 			{
 				gchar *filename;
+
 				filename = playlist_get_filename(*((guint32 *) pkt->data));
-				ctrl_write_string(pkt->fd, filename);
+				xmms_ctrl_packet_finish_string(pkt, outbox, filename);
 				g_free(filename);
 			}
 			else
-				ctrl_write_string(pkt->fd, NULL);
-			ctrl_ack_packet(pkt);
+				xmms_ctrl_packet_finish_string(pkt, outbox, NULL);
 			break;
 		case CMD_GET_PLAYLIST_TITLE:
 			if (pkt->data)
 			{
 				gchar *title;
+
 				title = playlist_get_songtitle(*((guint32 *) pkt->data));
-				ctrl_write_string(pkt->fd, title);
+				xmms_ctrl_packet_finish_string(pkt, outbox, title);
 				g_free(title);
 			}
 			else
-				ctrl_write_string(pkt->fd, NULL);
-			ctrl_ack_packet(pkt);
+				xmms_ctrl_packet_finish_string(pkt, outbox, NULL);
 			break;
 		case CMD_GET_PLAYLIST_TIME:
 			if (pkt->data)
-				ctrl_write_gint(pkt->fd, playlist_get_songtime(*((guint32 *) pkt->data)));
+				xmms_ctrl_packet_finish_gint(pkt, outbox, playlist_get_songtime(*((guint32 *) pkt->data)));
 			else
-				ctrl_write_gint(pkt->fd, -1);
-
-			ctrl_ack_packet(pkt);
+				xmms_ctrl_packet_finish_gint(pkt, outbox, -1);
 			break;
 		case CMD_GET_INFO:
 		{
 			int rate, freq, chn;
+
 			mainwin_get_song_info(&rate, &freq, &chn);
 			info[0] = rate;
 			info[1] = freq;
 			info[2] = chn;
-			xmms_ctrl_send_reply(pkt->fd, info, 3 * sizeof (gint));
-			ctrl_ack_packet(pkt);
+			xmms_ctrl_packet_finish_bytes(pkt, outbox, info, 3 * sizeof (gint));
 			break;
 		}
 		case CMD_GET_EQ_DATA:
 		case CMD_SET_EQ_DATA:
-			ctrl_ack_packet(pkt);
-			break;
 		case CMD_PING:
-			ctrl_ack_packet(pkt);
+			xmms_ctrl_packet_finish_ack(pkt, outbox);
 			break;
 		case CMD_PLAYLIST_ADD:
 		case CMD_PLAYLIST_ADD_URL_STRING:
 		case CMD_PLAYLIST_INS_URL_STRING:
 		case CMD_PLAYLIST_DELETE:
 		case CMD_PLAYLIST_CLEAR:
+		{
+			gint queued_fd = pkt->fd;
+			gboolean ack_here = FALSE;
+
 			pthread_mutex_lock(&packet_list_mutex);
 			if (!going)
-			{
-				ctrl_ack_packet(pkt);
-				pthread_mutex_unlock(&packet_list_mutex);
-				break;
-			}
-			pkt->deferred_ack = TRUE;
-			if (!main_thread_dispatching)
+				ack_here = TRUE;
+			else if (!main_thread_dispatching)
 			{
 				run_deferred_command(pkt);
-				ctrl_ack_packet(pkt);
-				pthread_mutex_unlock(&packet_list_mutex);
-				break;
+				ack_here = TRUE;
 			}
-			packet_list = g_list_append(packet_list, pkt);
+			else
+				packet_list = g_list_append(packet_list, pkt);
 			pthread_mutex_unlock(&packet_list_mutex);
+			if (ack_here)
+			{
+				xmms_ctrl_outbox_queue_ack(outbox, queued_fd,
+							   FALSE);
+				pkt->fd = -1;
+				xmms_ctrl_packet_free(pkt);
+			}
 			break;
+		}
 		case CMD_IS_MAIN_WIN:
-			ctrl_write_gboolean(pkt->fd, cfg.player_visible);
-			ctrl_ack_packet(pkt);
+			xmms_ctrl_packet_finish_gboolean(pkt, outbox, cfg.player_visible);
 			break;
 		case CMD_IS_PL_WIN:
-			ctrl_write_gboolean(pkt->fd, cfg.playlist_visible);
-			ctrl_ack_packet(pkt);
+			xmms_ctrl_packet_finish_gboolean(pkt, outbox, cfg.playlist_visible);
 			break;
 		case CMD_IS_EQ_WIN:
-			ctrl_write_gboolean(pkt->fd, cfg.equalizer_visible);
-			ctrl_ack_packet(pkt);
+			xmms_ctrl_packet_finish_gboolean(pkt, outbox, cfg.equalizer_visible);
 			break;
 		case CMD_IS_REPEAT:
-			ctrl_write_gboolean(pkt->fd, cfg.repeat);
-			ctrl_ack_packet(pkt);
+			xmms_ctrl_packet_finish_gboolean(pkt, outbox, cfg.repeat);
 			break;
 		case CMD_IS_SHUFFLE:
-			ctrl_write_gboolean(pkt->fd, cfg.shuffle);
-			ctrl_ack_packet(pkt);
+			xmms_ctrl_packet_finish_gboolean(pkt, outbox, cfg.shuffle);
 			break;
 		case CMD_IS_ADVANCE:
-			ctrl_write_gboolean(pkt->fd, !cfg.no_playlist_advance);
-			ctrl_ack_packet(pkt);
+			xmms_ctrl_packet_finish_gboolean(pkt, outbox, !cfg.no_playlist_advance);
 			break;
 		case CMD_GET_EQ:
 			fval[0] = equalizerwin_get_preamp();
 			for(i = 0; i < 10; i++)
 				fval[i + 1] = equalizerwin_get_band(i);
-			xmms_ctrl_send_reply(pkt->fd, fval, 11 * sizeof(gfloat));
-			ctrl_ack_packet(pkt);
+			xmms_ctrl_packet_finish_bytes(pkt, outbox, fval, 11 * sizeof(gfloat));
 			break;
 		case CMD_GET_EQ_PREAMP:
-			ctrl_write_gfloat(pkt->fd, equalizerwin_get_preamp());
-			ctrl_ack_packet(pkt);
+			xmms_ctrl_packet_finish_gfloat(pkt, outbox, equalizerwin_get_preamp());
 			break;
 		case CMD_GET_EQ_BAND:
 			i = *((guint32 *) pkt->data);
-			ctrl_write_gfloat(pkt->fd, equalizerwin_get_band(i));
-			ctrl_ack_packet(pkt);
+			xmms_ctrl_packet_finish_gfloat(pkt, outbox, equalizerwin_get_band(i));
 			break;
 		case CMD_GET_PLAYQUEUE_LENGTH:
-			ctrl_write_gint(pkt->fd, get_playlist_queue_length());
-			ctrl_ack_packet(pkt);
+			xmms_ctrl_packet_finish_gint(pkt, outbox, get_playlist_queue_length());
 			break;
 		case CMD_GET_PLAYQUEUE_POS_FROM_PLAYLIST_POS:
 			i = *((guint32 *) pkt->data);
-			ctrl_write_gint(pkt->fd, playlist_get_playqueue_position_from_playlist_position(i));
-			ctrl_ack_packet(pkt);
+			xmms_ctrl_packet_finish_gint(pkt, outbox, playlist_get_playqueue_position_from_playlist_position(i));
 			break;
 		case CMD_GET_PLAYLIST_POS_FROM_PLAYQUEUE_POS:
 			i = *((guint32 *) pkt->data);
-			ctrl_write_gint(pkt->fd, playlist_get_playlist_position_from_playqueue_position(i));
-			ctrl_ack_packet(pkt);
+			xmms_ctrl_packet_finish_gint(pkt, outbox, playlist_get_playlist_position_from_playqueue_position(i));
 			break;
 		default:
+		{
+			gint queued_fd = pkt->fd;
+
+			pkt->fd = -1;
 			pthread_mutex_lock(&packet_list_mutex);
 			packet_list = g_list_append(packet_list, pkt);
-			xmms_ctrl_send_ack(pkt->fd);
-			close(pkt->fd);
 			pthread_mutex_unlock(&packet_list_mutex);
+			xmms_ctrl_outbox_queue_ack(outbox, queued_fd, FALSE);
 			break;
+		}
 	}
 }
 
 void *ctrlsocket_func(void *arg)
 {
-	XmmsCtrlReactor *reactor;
 	gint result;
 
 	(void) arg;
@@ -436,17 +416,14 @@ void *ctrlsocket_func(void *arg)
 		pthread_cond_wait(&start_cond, &start_mutex);
 	pthread_mutex_unlock(&start_mutex);
 
-	reactor = xmms_ctrl_reactor_new(XMMS_CTRL_REQUEST_TIMEOUT_MS);
 	while (going)
 	{
 		ctrlsocket_backend_reap();
-		result = xmms_ctrl_reactor_poll(reactor, ctrl_fd, 50,
-						ctrlsocket_serve_request, NULL);
+		result = xmms_ctrl_reactor_poll(ctrl_reactor, ctrl_fd, 50, ctrlsocket_serve_request, xmms_ctrl_reactor_outbox(ctrl_reactor));
 		if (result < 0 && errno != EINTR)
 			g_warning("ctrlsocket_func(): Control socket poll failed: %s",
 				  strerror(errno));
 	}
-	xmms_ctrl_reactor_free(reactor);
 	pthread_exit(NULL);
 }
 
@@ -454,8 +431,10 @@ void check_ctrlsocket(void)
 {
 	GList *pkt_list, *next;
 	PacketNode *pkt;
+	XmmsCtrlOutbox *outbox;
 	gboolean quit_requested;
 
+	outbox = ctrl_reactor ? xmms_ctrl_reactor_outbox(ctrl_reactor) : NULL;
 	pthread_mutex_lock(&packet_list_mutex);
 	main_thread_dispatching = TRUE;
 	for (pkt_list = packet_list; pkt_list; pkt_list = next)
@@ -464,12 +443,39 @@ void check_ctrlsocket(void)
 		next = g_list_next(pkt_list);
 		packet_list = g_list_remove_link(packet_list, pkt_list);
 		g_list_free_1(pkt_list);
-		quit_requested = ctrlsocket_run_packet(pkt);
-		if (pkt->deferred_ack)
+		quit_requested = FALSE;
+		if (xmms_ctrl_server_handles(pkt->hdr.command))
 		{
-			if (!pkt->replied)
-				xmms_ctrl_send_ack(pkt->fd);
-			close(pkt->fd);
+			GByteArray *reply = NULL;
+			XmmsCtrlServeResult result;
+			gboolean keep_open;
+			gint queued_fd = pkt->fd;
+
+			pkt->fd = -1;
+			result = ctrlsocket_run_extended(pkt, &reply);
+			keep_open = result == XMMS_CTRL_SERVE_KEEP_OPEN;
+			if (reply)
+			{
+				xmms_ctrl_outbox_queue_reply(outbox, queued_fd,
+							     reply->data,
+							     reply->len,
+							     FALSE, keep_open);
+				g_byte_array_free(reply, TRUE);
+			}
+			else if (!keep_open)
+				close(queued_fd);
+		}
+		else
+		{
+			quit_requested = ctrlsocket_run_packet(pkt);
+			if (pkt->fd >= 0)
+			{
+				gint queued_fd = pkt->fd;
+
+				pkt->fd = -1;
+				xmms_ctrl_outbox_queue_ack(outbox, queued_fd,
+							   FALSE);
+			}
 		}
 		if (pkt->data)
 			g_free(pkt->data);

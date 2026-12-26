@@ -47,6 +47,7 @@ void input_add_vis_pcm(int time, AFormat fmt, int nch, int length, void *ptr);
 void input_update_vis(gint time);
 
 void input_set_info_text(gchar * text);
+void input_set_info_text_main(const gchar * text);
 GList *input_scan_dir(gchar * dir);
 void input_get_volume(int *l, int *r);
 void input_set_volume(int l, int r);

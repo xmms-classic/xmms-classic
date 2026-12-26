@@ -18,6 +18,10 @@
 
 #include "i18n.h"
 
+#include <stddef.h>
+
+#include "prefs_async_state.h"
+
 /*
  * The Equalizer page owns the auto-load configuration that used to sit
  * in the player's "Configure Equalizer" window: the directory preset
@@ -61,78 +65,202 @@ static gchar *normalize_value(const gchar *text, const gchar *fallback)
 	return value;
 }
 
-static gboolean read_entry(PrefsEqualizer * equalizer, const gchar * key,
-			   GtkWidget * entry, const gchar * fallback)
+typedef struct
 {
-	gchar *text = NULL;
+	const gchar *key;
+	const gchar *fallback;
+	gsize widget_offset;
+} EqualizerField;
+
+typedef struct
+{
+	PrefsEqualizer *equalizer;
+	PrefsAsyncState state;
+	guint step;
+} EqualizerContext;
+
+static const EqualizerField equalizer_fields[] = {
+	{ "eqpreset_default_file", EQ_DEFAULT_DIR_PRESET_FILE,
+	  offsetof(PrefsEqualizer, default_entry) },
+	{ "eqpreset_extension", EQ_DEFAULT_PRESET_EXTENSION,
+	  offsetof(PrefsEqualizer, extension_entry) },
+};
+
+static const EqualizerField *equalizer_field(EqualizerContext *context)
+{
+	if (context->step >= G_N_ELEMENTS(equalizer_fields))
+		return NULL;
+	return &equalizer_fields[context->step];
+}
+
+static GtkWidget *equalizer_widget(PrefsEqualizer *equalizer,
+				   const EqualizerField *field)
+{
+	return *(GtkWidget **) ((guint8 *) equalizer + field->widget_offset);
+}
+
+static void equalizer_context_free(EqualizerContext *context)
+{
+	prefs_async_state_clear(&context->state);
+	g_free(context);
+}
+
+static void equalizer_read_next(EqualizerContext *context);
+
+static void equalizer_read_finish(EqualizerContext *context,
+				  const GError *error)
+{
+	PrefsClientResultFunc done = context->state.done;
+	gpointer data = context->state.data;
+
+	equalizer_context_free(context);
+	done(error == NULL, error, data);
+}
+
+static void equalizer_read_ready(PrefsClient *client, const gchar *value,
+				 const GError *error, gpointer data)
+{
+	EqualizerContext *context = data;
+	PrefsEqualizer *equalizer = context->equalizer;
+	const EqualizerField *field = equalizer_field(context);
+	GtkWidget *entry;
 	gchar *normalized;
+	(void) client;
+
+	if (prefs_async_state_cancelled(&context->state))
+	{
+		equalizer_read_finish(context,
+				      prefs_async_cancelled_error());
+		return;
+	}
+	if (error && error->code != PREFS_CLIENT_ERROR_NOT_FOUND)
+	{
+		equalizer_read_finish(context, error);
+		return;
+	}
+	entry = equalizer_widget(equalizer, field);
+	if (error)
+	{
+		normalized = g_strdup(field->fallback);
+		gtk_editable_set_text(GTK_EDITABLE(entry), field->fallback);
+	}
+	else
+	{
+		normalized = normalize_value(value, field->fallback);
+		gtk_editable_set_text(GTK_EDITABLE(entry),
+				      value && value[0] ? value :
+							  field->fallback);
+	}
+	prefs_client_config_baseline_set(equalizer->client, "xmms",
+					 field->key, normalized);
+	g_free(normalized);
+	context->step++;
+	equalizer_read_next(context);
+}
+
+static void equalizer_read_next(EqualizerContext *context)
+{
+	const EqualizerField *field = equalizer_field(context);
+
+	if (!field)
+	{
+		equalizer_read_finish(context, NULL);
+		return;
+	}
+	prefs_client_config_get_string_async(context->equalizer->client,
+		"xmms", field->key, context->state.cancel,
+		equalizer_read_ready, context);
+}
+
+void prefs_equalizer_read_async(PrefsEqualizer *equalizer,
+				GCancellable *cancellable,
+				PrefsClientResultFunc callback, gpointer data)
+{
+	EqualizerContext *context = g_new0 (EqualizerContext, 1);
+
+	context->equalizer = equalizer;
+	prefs_async_state_init(&context->state, cancellable, callback, data);
+	equalizer_read_next(context);
+}
+
+static void equalizer_write_next(EqualizerContext *context);
+
+static void equalizer_write_finish(EqualizerContext *context)
+{
+	PrefsClientResultFunc done = context->state.done;
+	gpointer data = context->state.data;
+	GError *error = NULL;
 	gboolean ok;
 
-	ok = prefs_client_config_get_string(equalizer->client, "xmms", key,
-					    &text);
-	if (!ok)
+	ok = prefs_async_state_take_result(&context->state, &error);
+	equalizer_context_free(context);
+	done(ok, error, data);
+	g_clear_error(&error);
+}
+
+static void equalizer_write_ready(PrefsClient *client, const GError *error,
+				  gpointer data)
+{
+	EqualizerContext *context = data;
+	PrefsEqualizer *equalizer = context->equalizer;
+	const EqualizerField *field = equalizer_field(context);
+	GtkWidget *entry;
+	(void) client;
+
+	if (prefs_async_state_cancelled(&context->state))
 	{
-		normalized = g_strdup(fallback);
-		gtk_editable_set_text(GTK_EDITABLE(entry), fallback);
-		prefs_client_config_baseline_set(equalizer->client, "xmms",
-						 key, normalized);
-		g_free(normalized);
-		g_free(text);
-		return FALSE;
+		prefs_async_state_record(&context->state,
+					 prefs_async_cancelled_error());
+		equalizer_write_finish(context);
+		return;
 	}
-	normalized = normalize_value(text, fallback);
-	gtk_editable_set_text(GTK_EDITABLE(entry),
-			      text && text[0] ? text : fallback);
-	prefs_client_config_baseline_set(equalizer->client, "xmms", key,
-					 normalized);
-	g_free(normalized);
-	g_free(text);
-	return TRUE;
+	prefs_async_state_record(&context->state, error);
+	if (!error)
+	{
+		gchar *normalized = normalize_value(
+			gtk_editable_get_text(GTK_EDITABLE(
+				equalizer_widget(equalizer, field))),
+			field->fallback);
+
+		entry = equalizer_widget(equalizer, field);
+		gtk_editable_set_text(GTK_EDITABLE(entry), normalized);
+		g_free(normalized);
+	}
+	context->step++;
+	equalizer_write_next(context);
 }
 
-gboolean prefs_equalizer_read(PrefsEqualizer * equalizer)
+static void equalizer_write_next(EqualizerContext *context)
 {
-	g_return_val_if_fail(equalizer != NULL, FALSE);
+	PrefsEqualizer *equalizer = context->equalizer;
+	const EqualizerField *field = equalizer_field(context);
+	GtkWidget *entry;
+	gchar *value;
 
-	read_entry(equalizer, "eqpreset_default_file",
-		   equalizer->default_entry, EQ_DEFAULT_DIR_PRESET_FILE);
-	read_entry(equalizer, "eqpreset_extension",
-		   equalizer->extension_entry, EQ_DEFAULT_PRESET_EXTENSION);
-	return TRUE;
+	if (!field)
+	{
+		equalizer_write_finish(context);
+		return;
+	}
+	entry = equalizer_widget(equalizer, field);
+	value = normalize_value(gtk_editable_get_text(GTK_EDITABLE(entry)),
+				field->fallback);
+	prefs_client_config_set_string_async(equalizer->client, "xmms",
+		field->key, value, context->state.cancel,
+		equalizer_write_ready, context);
+	g_free(value);
 }
 
-gboolean prefs_equalizer_write(PrefsEqualizer * equalizer)
+void prefs_equalizer_write_async(PrefsEqualizer *equalizer,
+				 GCancellable *cancellable,
+				 PrefsClientResultFunc callback,
+				 gpointer data)
 {
-	gchar *default_value;
-	gchar *extension_value;
-	gboolean default_ok;
-	gboolean extension_ok;
-	g_return_val_if_fail(equalizer != NULL, FALSE);
+	EqualizerContext *context = g_new0 (EqualizerContext, 1);
 
-	default_value = normalize_value(
-		gtk_editable_get_text(GTK_EDITABLE(equalizer->default_entry)),
-		EQ_DEFAULT_DIR_PRESET_FILE);
-	extension_value = normalize_value(
-		gtk_editable_get_text(GTK_EDITABLE(equalizer->extension_entry)),
-		EQ_DEFAULT_PRESET_EXTENSION);
-
-	default_ok = prefs_client_config_set_string(
-		equalizer->client, "xmms", "eqpreset_default_file",
-		default_value);
-	extension_ok = prefs_client_config_set_string(
-		equalizer->client, "xmms", "eqpreset_extension",
-		extension_value);
-
-	if (default_ok)
-		gtk_editable_set_text(GTK_EDITABLE(equalizer->default_entry),
-				      default_value);
-	if (extension_ok)
-		gtk_editable_set_text(GTK_EDITABLE(equalizer->extension_entry),
-				      extension_value);
-
-	g_free(default_value);
-	g_free(extension_value);
-	return default_ok && extension_ok;
+	context->equalizer = equalizer;
+	prefs_async_state_init(&context->state, cancellable, callback, data);
+	equalizer_write_next(context);
 }
 
 static GtkWidget *entry_row(GtkWidget * grid, const gchar * label,

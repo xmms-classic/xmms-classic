@@ -1,5 +1,7 @@
 #include <string.h>
+#include <fcntl.h>
 #include "test-ctrlserver-support.h"
+#include "test-ctrlserver-reactor.h"
 
 static void test_registration_duplicate_and_disconnect(void)
 {
@@ -214,6 +216,134 @@ static void test_oversized_registration_is_rejected(void)
 	xmms_ctrl_registry_free(registry);
 }
 
+static gboolean wait_registry_holds(XmmsCtrlRegistry *registry,
+				    const gchar *identity, gint timeout_ms)
+{
+	gint64 deadline = g_get_monotonic_time() +
+		(gint64) timeout_ms * 1000;
+
+	for (;;)
+	{
+		if (xmms_ctrl_registry_holds(registry, identity))
+			return TRUE;
+		if (g_get_monotonic_time() >= deadline)
+			return FALSE;
+		g_usleep(10000);
+	}
+}
+
+static gboolean wait_registration_reply_drained(CtrlReaderThread *state,
+						gint timeout_ms)
+{
+	gint64 deadline = g_get_monotonic_time() +
+		(gint64) timeout_ms * 1000;
+
+	for (;;)
+	{
+		if (xmms_ctrl_outbox_pending_count(xmms_ctrl_reactor_outbox(state->reactor)) == 0)
+			return TRUE;
+		if (g_get_monotonic_time() >= deadline)
+			return FALSE;
+		g_usleep(10000);
+	}
+}
+
+static void test_registration_lifetime_with_slow_reply(void)
+{
+	const gchar identity[] = "xmms-prefs";
+	const gchar second_identity[] = "second-prefs";
+	XmmsCtrlBackend backend = { 0 };
+	XmmsCtrlRegistry *registry = xmms_ctrl_registry_new();
+	CtrlReaderThread state;
+	struct sockaddr_un address;
+	GThread *thread;
+	ServerPktHeader hdr;
+	XmmsCtrlStatus status;
+	gpointer reply = NULL;
+	gint held_fd, ping_fd, duplicate_fd, replacement_fd;
+
+	thread = ctrl_test_reader_start(&state, registry, backend, 5000, 20,
+					0, &address);
+	held_fd = ctrl_test_connect(&address);
+	send_request(held_fd, CMD_CLIENT_REGISTER, identity, sizeof (identity));
+	g_assert_true(wait_registry_holds(registry, identity, 2000));
+	g_assert_true(wait_registration_reply_drained(&state, 2000));
+
+	ping_fd = ctrl_test_connect(&address);
+	ctrl_test_set_recv_timeout(ping_fd, 2000);
+	send_request(ping_fd, CMD_PING, NULL, 0);
+	recv_reply(ping_fd, &hdr, &reply);
+	g_assert_cmpuint(hdr.data_length, ==, 0);
+	g_assert_null(reply);
+	close(ping_fd);
+
+	ctrl_test_set_recv_timeout(held_fd, 2000);
+	recv_reply(held_fd, &hdr, &reply);
+	memcpy(&status, reply, sizeof (status));
+	g_assert_cmpuint(status.ok, ==, 1);
+	g_free(reply);
+	reply = NULL;
+	g_assert_true(wait_registration_reply_drained(&state, 2000));
+	g_usleep(20000);
+	{
+		gchar byte;
+		gssize got = recv(held_fd, &byte, 1, MSG_DONTWAIT);
+
+		g_assert_cmpint(got, ==, -1);
+		g_assert_cmpint(errno, ==, EAGAIN);
+	}
+	g_assert_true(xmms_ctrl_registry_holds(registry, identity));
+
+	duplicate_fd = ctrl_test_connect(&address);
+	ctrl_test_set_recv_timeout(duplicate_fd, 2000);
+	send_request(duplicate_fd, CMD_CLIENT_REGISTER, identity,
+		     sizeof (identity));
+	recv_reply(duplicate_fd, &hdr, &reply);
+	memcpy(&status, reply, sizeof (status));
+	g_assert_cmpuint(status.ok, ==, 0);
+	g_free(reply);
+	reply = NULL;
+	close(duplicate_fd);
+	g_assert_true(xmms_ctrl_registry_holds(registry, identity));
+
+	close(held_fd);
+	xmms_ctrl_registry_reap(registry);
+	g_assert_false(xmms_ctrl_registry_holds(registry, identity));
+
+	replacement_fd = ctrl_test_connect(&address);
+	ctrl_test_set_recv_timeout(replacement_fd, 2000);
+	send_request(replacement_fd, CMD_CLIENT_REGISTER, second_identity,
+		     sizeof (second_identity));
+	recv_reply(replacement_fd, &hdr, &reply);
+	memcpy(&status, reply, sizeof (status));
+	g_assert_cmpuint(status.ok, ==, 1);
+	g_free(reply);
+	g_assert_true(xmms_ctrl_registry_holds(registry, second_identity));
+	close(replacement_fd);
+
+	ctrl_test_reader_stop(&state, &address, thread);
+	xmms_ctrl_registry_reap(registry);
+	xmms_ctrl_registry_free(registry);
+}
+
+static void test_registration_status_overflow_keeps_connection(void)
+{
+	const gchar payload[] = "0123456789012345678901234567890123456789";
+	XmmsCtrlOutbox *outbox = xmms_ctrl_outbox_new_with_limits(32, 32);
+	int sv[2];
+
+	open_pair(sv);
+	g_assert_false(xmms_ctrl_outbox_queue_reply(outbox, sv[1], payload, 40,
+						    FALSE, TRUE));
+	{
+		gint flags = fcntl(sv[1], F_GETFD);
+
+		g_assert_cmpint(flags, >=, 0);
+	}
+	close_pair(sv);
+	xmms_ctrl_outbox_free(outbox);
+}
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
@@ -229,5 +359,9 @@ int main(int argc, char **argv)
 			test_partial_registration_times_out_without_blocking_held);
 	g_test_add_func("/ctrlserver/registration-payload-limit",
 			test_oversized_registration_is_rejected);
+	g_test_add_func("/ctrlserver/registration-lifetime-slow",
+			test_registration_lifetime_with_slow_reply);
+	g_test_add_func("/ctrlserver/registration-status-overflow",
+			test_registration_status_overflow_keeps_connection);
 	return g_test_run();
 }

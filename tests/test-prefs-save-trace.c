@@ -55,17 +55,67 @@ static PrefsClient *connect_client(gint session)
 	return client;
 }
 
+typedef struct
+{
+	gboolean done;
+	gboolean ok;
+} LoadState;
+
+static void load_done(gboolean ok, const GError *error, gpointer data)
+{
+	LoadState *state = data;
+	(void) error;
+	state->done = TRUE;
+	state->ok = ok;
+}
+
+static gboolean pump_until(gboolean (*predicate)(gpointer), gpointer data)
+{
+	gint64 deadline = g_get_monotonic_time() + 5 * G_TIME_SPAN_SECOND;
+
+	while (!predicate(data) && g_get_monotonic_time() < deadline)
+	{
+		while (g_main_context_iteration(NULL, FALSE))
+			;
+		g_usleep(1000);
+	}
+	return predicate(data);
+}
+
+static gboolean load_ready(gpointer data)
+{
+	return ((LoadState *) data)->done;
+}
+
+static gboolean destroyed_ready(gpointer data)
+{
+	return ((DestroyTracker *) data)->destroyed;
+}
+
+static GtkWidget *find_button(GtkWidget *root, const char *label);
+
+static gboolean apply_ready(gpointer data)
+{
+	PrefsWindow *window = data;
+	GtkWidget *button = find_button(prefs_window_widget(window), "Apply");
+
+	return button && gtk_widget_get_sensitive(button);
+}
+
 static PrefsWindow *build_window(PrefsClient *client,
 				 DestroyTracker *tracker)
 {
 	PrefsWindow *window;
+	LoadState state = { FALSE, FALSE };
 
-	g_assert_true(prefs_plugin_init(client));
 	window = prefs_window_new(client);
 	g_assert_nonnull(window);
 	tracker->destroyed = FALSE;
 	g_signal_connect(prefs_window_widget(window), "destroy",
 			 G_CALLBACK(track_destroy), tracker);
+	prefs_window_load_async(window, load_done, &state);
+	g_assert_true(pump_until(load_ready, &state));
+	g_assert_true(state.ok);
 	return window;
 }
 
@@ -192,7 +242,7 @@ static void test_unchanged_ok_records_requests(void)
 	events_before = trace_config_set_events(trace_contents());
 
 	g_signal_emit_by_name(ok, "clicked");
-	g_assert_true(tracker.destroyed);
+	g_assert_true(pump_until(destroyed_ready, &tracker));
 
 	lines = trace_contents();
 	g_assert_cmpuint(trace_count(lines, "\"stage\":\"prefs.ok\""), >=, 1);
@@ -236,6 +286,7 @@ static void test_changed_apply_then_ok(void)
 
 	change_first_font_entry(window);
 	g_signal_emit_by_name(apply, "clicked");
+	g_assert_true(pump_until(apply_ready, window));
 	g_assert_false(tracker.destroyed);
 	g_assert_cmpint(server.config_set_calls - sets_before, ==, 1);
 	g_assert_cmpint(server.config_changed_sets - changed_before, ==, 1);
@@ -243,7 +294,7 @@ static void test_changed_apply_then_ok(void)
 
 	/* OK after a successful Apply writes nothing further. */
 	g_signal_emit_by_name(ok, "clicked");
-	g_assert_true(tracker.destroyed);
+	g_assert_true(pump_until(destroyed_ready, &tracker));
 	g_assert_cmpint(server.config_set_calls - sets_before, ==, 1);
 	g_assert_cmpint(server.config_changed_sets - changed_before, ==, 1);
 
@@ -276,7 +327,7 @@ static void test_cancel_records_no_requests(void)
 	change_first_font_entry(window);
 
 	g_signal_emit_by_name(cancel, "clicked");
-	g_assert_true(tracker.destroyed);
+	g_assert_true(pump_until(destroyed_ready, &tracker));
 	g_assert_cmpint(server.config_set_calls, ==, sets_before);
 	g_assert_cmpint(server.output_select_calls, ==, output_before);
 
@@ -314,6 +365,7 @@ static void test_failed_apply_reports_and_stays_open(void)
 	g_mutex_unlock(&server.lock);
 
 	g_signal_emit_by_name(ok, "clicked");
+	g_assert_true(pump_until(apply_ready, window));
 	g_assert_false(tracker.destroyed);
 	g_assert_cmpint(server.config_set_calls - sets_before, ==, 1);
 
@@ -326,13 +378,14 @@ static void test_failed_apply_reports_and_stays_open(void)
 	server.refuse_sets = FALSE;
 	g_mutex_unlock(&server.lock);
 	g_signal_emit_by_name(apply, "clicked");
+	g_assert_true(pump_until(apply_ready, window));
 	g_assert_false(tracker.destroyed);
 	g_assert_cmpint(server.config_set_calls - sets_before, ==, 2);
 	font = prefs_fake_server_get_value(&server, "playlist_font");
 	g_assert_cmpstr(font, ==, "changed-font");
 	g_free(font);
 	g_signal_emit_by_name(ok, "clicked");
-	g_assert_true(tracker.destroyed);
+	g_assert_true(pump_until(destroyed_ready, &tracker));
 	g_assert_cmpint(server.config_set_calls - sets_before, ==, 2);
 	prefs_client_free(client);
 }

@@ -1,7 +1,4 @@
-/*  Cross-process trace of the Options -> Preferences interaction: the
- *  real core and the real xmms-prefs client on a private Xvfb display
- *  with tracing on. Stage presence, correlation continuity, and
- *  ordering are asserted; timing is never asserted. */
+/* Cross-process trace of Options -> Preferences on Xvfb. */
 #include <X11/Xlib.h>
 #include <X11/Xatom.h>
 #include <X11/keysym.h>
@@ -296,12 +293,15 @@ static gint64 stage_timestamp(const gchar *stage, guint nth)
 static void assert_prefs_startup_chain(const gchar *correlation, guint nth)
 {
 	g_assert_true(wait_for_stage("prefs.first-usable", nth));
+	g_assert_true(wait_for_stage("prefs.plugin-lists.end", nth));
+	g_assert_true(wait_for_stage("prefs.initial-read.end", nth));
 	assert_stage_correlation("prefs.start", nth, correlation);
 	assert_stage_correlation("prefs.gtk-init.end", nth, correlation);
 	assert_stage_correlation("prefs.core-ping.end", nth, correlation);
 	assert_stage_correlation("ipc.register", nth, correlation);
 	assert_stage_correlation("prefs.plugin-lists.end", nth, correlation);
 	assert_stage_correlation("prefs.window-build.end", nth, correlation);
+	assert_stage_correlation("prefs.initial-read.end", nth, correlation);
 	assert_stage_correlation("prefs.mapped", nth, correlation);
 	assert_stage_correlation("prefs.first-usable", nth, correlation);
 	g_assert_true(wait_for_stage("prefs.presented", nth));

@@ -6,6 +6,7 @@
 #include "playlist_internal.h"
 #include "playlist_notify.h"
 #include "libxmms/util.h"
+#include "ffaudio-playlist-test.h"
 
 Config cfg;
 GList *disabled_iplugins;
@@ -13,11 +14,17 @@ GList *skinlist;
 PlayStatus *mainwin_playstatus;
 extern struct InputPluginData *ip_data;
 
-static InputCapture capture;
+InputCapture capture;
 static int last_position = -1;
 static int advances;
-static int clears;
+int clears;
 static int started;
+static int song_rate, song_freq, song_nch;
+GThread *host_thread;
+
+Vis *mainwin_vis;
+SVis *mainwin_svis;
+Vis *playlistwin_vis;
 
 OutputPlugin *get_current_output_plugin(void)
 {
@@ -34,6 +41,29 @@ GtkWidget *xmms_show_message(gchar *title, gchar *text, gchar *button,
 
 void mainwin_stop_pushed(void) {}
 void mainwin_set_info_text(void) {}
+void mainwin_set_song_info(gint rate, gint freq, gint nch)
+{
+	song_rate = rate;
+	song_freq = freq;
+	song_nch = nch;
+}
+void mainwin_clear_song_info(void) { clears++; }
+void mainwin_disable_seekbar(void) {}
+void playlistwin_update_list(void) {}
+void playlistwin_check_pos_current(int pos)
+{
+	if (last_position >= 0 && pos != last_position)
+		advances++;
+	last_position = pos;
+}
+void equalizerwin_load_auto_preset(gchar *filename)
+{
+	(void) filename;
+	started++;
+}
+void equalizerwin_apply_state(void) {}
+void vis_clear_data(Vis *vis) { (void) vis; }
+void svis_clear_data(SVis *vis) { (void) vis; }
 void playstatus_set_status(PlayStatus *status, PStatus value)
 {
 	(void) status; (void) value;
@@ -43,48 +73,13 @@ void load_skin(const gchar *path) { (void) path; }
 void playlist_generate_shuffle_list(void) {}
 void __playlist_generate_shuffle_list(void) {}
 void playlist_request_info_scan(void) {}
-void playlist_notify_init(pthread_t thread) { (void) thread; }
-void playlist_notify_list(void) {}
-void playlist_notify_position(void) {}
-void playlist_notify_info_text(void) {}
-void playlist_notify_song_info(int rate, int freq, int channels)
-{
-	(void) rate; (void) freq; (void) channels;
-}
-void playlist_notify_playback_start(void) {}
-void playlist_notify_set_viewport(int first, int count)
-{
-	(void) first; (void) count;
-}
-void playlist_notify_get_viewport(int *first, int *count)
-{
-	*first = 0; *count = 0;
-}
-
-void playlist_notify_check_position(int pos)
-{
-	if (last_position >= 0 && pos != last_position)
-		advances++;
-	last_position = pos;
-}
-
-void playlist_notify_clear(void)
-{
-	clears++;
-}
-
-void playlist_notify_playback_started(const char *filename)
-{
-	(void) filename;
-	started++;
-}
 
 static void host_vis(int time, AFormat format, int channels, int size, void *data)
 {
 	(void) time; (void) format; (void) channels; (void) size; (void) data;
 }
 
-static void add_entry(const char *path)
+void add_entry(const char *path)
 {
 	PlaylistEntry *entry = g_new0(PlaylistEntry, 1);
 
@@ -101,7 +96,7 @@ static int current_position(void)
 	return pos;
 }
 
-static const char *current_title(void)
+const char *current_title(void)
 {
 	PL_LOCK();
 	PlaylistEntry *entry = playlist_current_locked();
@@ -110,7 +105,7 @@ static const char *current_title(void)
 	return title;
 }
 
-static gchar *encode_track(AudioFixtureContext *ctx, const char *name,
+gchar *encode_track(AudioFixtureContext *ctx, const char *name,
 			   guint frames, double frequency, const char *title,
 			   GByteArray **expected)
 {
@@ -173,12 +168,14 @@ static gchar *reject_track(AudioFixtureContext *ctx, const char *name)
 	return g_strdup(path);
 }
 
-static gboolean pump_until(int position, int opens, gboolean stopped)
+gboolean pump_until(int position, int opens, gboolean stopped)
 {
 	gint64 deadline = g_get_monotonic_time() + 5 * G_TIME_SPAN_SECOND;
 
 	while (g_get_monotonic_time() < deadline)
 	{
+		while (g_main_context_iteration(NULL, FALSE))
+			;
 		if (get_input_playing() && input_get_time() == -1)
 			playlist_eof_reached();
 		if ((position < 0 || current_position() == position) &&
@@ -190,11 +187,14 @@ static gboolean pump_until(int position, int opens, gboolean stopped)
 	return FALSE;
 }
 
-static void setup_host(InputPlugin **plugin)
+void setup_host(InputPlugin **plugin)
 {
 	memset(&cfg, 0, sizeof cfg);
 	last_position = -1;
 	advances = clears = started = 0;
+	song_rate = song_freq = song_nch = 0;
+	host_thread = g_thread_self();
+	playlist_notify_init(pthread_self());
 	ip_data = g_new0(struct InputPluginData, 1);
 	*plugin = input_harness_open_host(FFAUDIO_MODULE, &capture);
 	input_harness_set_check_vis(&capture, FALSE);
@@ -204,7 +204,7 @@ static void setup_host(InputPlugin **plugin)
 	ip_data->input_list = g_list_append(NULL, *plugin);
 }
 
-static void teardown_host(InputPlugin *plugin)
+void teardown_host(InputPlugin *plugin)
 {
 	input_stop();
 	playlist_clear();
@@ -419,6 +419,7 @@ static void test_aac_trailing(void)
 	teardown_host(plugin);
 }
 
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, G_TEST_OPTION_ISOLATE_DIRS, NULL);
@@ -428,5 +429,6 @@ int main(int argc, char **argv)
 	g_test_add_func("/ffaudio-playlist/stuck-output-advances-once",
 			test_stuck_output_advances_once);
 	g_test_add_func("/ffaudio-playlist/aac-trailing", test_aac_trailing);
+	playlist_ffaudio_notify_register_tests();
 	return g_test_run();
 }

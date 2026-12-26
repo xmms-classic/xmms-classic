@@ -8,6 +8,8 @@
 typedef struct PrefsWindow PrefsWindow;
 
 PrefsWindow *prefs_window_new(PrefsClient *client);
+void prefs_window_load_async(PrefsWindow *window,
+			     PrefsClientResultFunc callback, gpointer data);
 GtkWidget *prefs_window_widget(PrefsWindow *window);
 void prefs_window_show_vis_page(PrefsWindow *window);
 void prefs_window_show_about_page(PrefsWindow *window);

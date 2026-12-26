@@ -110,6 +110,7 @@ gint idle_func(gpointer data)
 			gint minus = 10, ten_min, min, ten_sec, sec;
 
 			length = playlist_get_current_length();
+			playlist_notify_playback_position(time);
 			playlistwin_set_time(time, length, cfg.timer_mode);
 			input_update_vis(time);
 

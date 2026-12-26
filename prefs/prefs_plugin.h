@@ -4,8 +4,8 @@
 #include "prefs_client.h"
 #include "prefplugin.h"
 
-gboolean prefs_plugin_init(PrefsClient *client);
-gboolean prefs_plugin_refresh(PrefPluginKind kind);
+void prefs_plugin_init_async(PrefsClient *client, GCancellable *cancellable,
+			     PrefsClientResultFunc callback, gpointer data);
 const PrefPluginOps *prefs_plugin_ops(PrefPluginKind kind);
 
 #endif

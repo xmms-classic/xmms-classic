@@ -1,4 +1,4 @@
-#include "prefs_window.h"
+#include "prefs_window_private.h"
 
 #include <gdk/gdkkeysyms.h>
 
@@ -12,63 +12,13 @@
 #include "libxmms/util.h"
 #include "i18n.h"
 
-struct PrefsWindow
-{
-	GtkWidget *window;
-	GtkWidget *stack;
-	GtkWidget *sidebar;
-	GtkWidget *ok;
-	PrefPluginPage *input_page;
-	PrefPluginPage *effect_page;
-	PrefPluginPage *general_page;
-	PrefPluginPage *output_page;
-	PrefsVisPage *vis_page;
-	PrefsOptions *options;
-	PrefsEqualizer *equalizer;
-};
-
-static gboolean prefs_window_apply(PrefsWindow *window)
-{
-	gboolean options_ok;
-	gboolean output_ok;
-	gboolean equalizer_ok;
-	gint64 started = g_get_monotonic_time();
-	gchar detail[64];
-
-	xmms_trace_stage("prefs.apply.begin", NULL);
-	options_ok = prefs_options_write(window->options);
-	output_ok = prefplugin_page_commit(window->output_page);
-	equalizer_ok = prefs_equalizer_write(window->equalizer);
-	if (xmms_trace_enabled())
-	{
-		g_snprintf(detail, sizeof (detail),
-			   "ok=%d waited_us=%" G_GINT64_FORMAT,
-			   options_ok && output_ok && equalizer_ok,
-			   g_get_monotonic_time() - started);
-		xmms_trace_stage("prefs.apply.end", detail);
-	}
-	return options_ok && output_ok && equalizer_ok;
-}
-
-static void apply_failed(void)
-{
-	xmms_show_message(_("Preferences"),
-			  _("Unable to apply preferences to the player."),
-			  _("OK"), FALSE, NULL, NULL);
-}
-
 static void prefs_window_ok_clicked(GtkWidget *widget, gpointer data)
 {
 	PrefsWindow *window = data;
 
 	(void) widget;
 	xmms_trace_stage("prefs.ok", NULL);
-	if (!prefs_window_apply(window))
-	{
-		apply_failed();
-		return;
-	}
-	gtk_window_destroy(GTK_WINDOW(window->window));
+	prefs_window_start_apply(window, TRUE);
 }
 
 static void sync_page_polling(PrefsWindow *window, PrefPluginPage *page)
@@ -190,8 +140,7 @@ static void prefs_window_apply_clicked(GtkWidget *widget, gpointer data)
 
 	(void) widget;
 	xmms_trace_stage("prefs.apply-button", NULL);
-	if (!prefs_window_apply(window))
-		apply_failed();
+	prefs_window_start_apply(window, FALSE);
 }
 
 static gboolean prefs_window_key_pressed(GtkEventControllerKey *controller,
@@ -238,6 +187,18 @@ static GtkWidget *action_button(const gchar *label, GCallback callback,
 	return button;
 }
 
+static void prefs_window_destroyed(GtkWidget *widget, gpointer data)
+{
+	PrefsWindow *window = data;
+
+	(void) widget;
+	window->destroyed = TRUE;
+	if (window->load_cancel)
+		g_cancellable_cancel(window->load_cancel);
+	if (window->apply_cancel)
+		g_cancellable_cancel(window->apply_cancel);
+}
+
 PrefsWindow *prefs_window_new(PrefsClient *client)
 {
 	PrefsWindow *window = g_new0(PrefsWindow, 1);
@@ -245,6 +206,8 @@ PrefsWindow *prefs_window_new(PrefsClient *client)
 	GtkWidget *audio_vbox;
 	GtkEventController *keys;
 
+	window->client = client;
+	window->load_cancel = g_cancellable_new();
 	window->window = gtk_window_new();
 	gtk_window_set_title(GTK_WINDOW(window->window), _("Preferences"));
 	gtk_window_set_default_size(GTK_WINDOW(window->window), 860, 640);
@@ -335,9 +298,10 @@ PrefsWindow *prefs_window_new(PrefsClient *client)
 	gtk_box_append(GTK_BOX(left),
 		action_button(_("Cancel"),
 			      G_CALLBACK(prefs_window_cancel_clicked), window));
-	gtk_box_append(GTK_BOX(right),
-		action_button(_("Apply"),
-			      G_CALLBACK(prefs_window_apply_clicked), window));
+	window->apply = action_button(_("Apply"),
+				       G_CALLBACK(prefs_window_apply_clicked),
+				       window);
+	gtk_box_append(GTK_BOX(right), window->apply);
 	window->ok = action_button(_("OK"),
 				   G_CALLBACK(prefs_window_ok_clicked), window);
 	gtk_widget_add_css_class(window->ok, "suggested-action");
@@ -349,15 +313,10 @@ PrefsWindow *prefs_window_new(PrefsClient *client)
 	gtk_widget_add_controller(window->window, keys);
 	g_signal_connect(window->window, "close-request",
 			 G_CALLBACK(prefs_window_close_requested), NULL);
-
+	g_signal_connect(window->window, "destroy",
+			 G_CALLBACK(prefs_window_destroyed), window);
 	gtk_window_set_default_widget(GTK_WINDOW(window->window), window->ok);
-	if (!prefs_options_read(window->options))
-	{
-		gtk_window_destroy(GTK_WINDOW(window->window));
-		g_free(window);
-		return NULL;
-	}
-	prefs_equalizer_read(window->equalizer);
+	prefs_window_set_content_sensitive(window, FALSE);
 
 	return window;
 }

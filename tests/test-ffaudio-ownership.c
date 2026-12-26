@@ -110,6 +110,25 @@ void playlist_generate_shuffle_list(void) {}
 void __playlist_generate_shuffle_list(void) {}
 void playlist_request_info_scan(void) {}
 void playlist_notify_init(pthread_t thread) { (void) thread; }
+void playlist_notify_info_text_set(const gchar *text) { (void) text; }
+void playlist_notify_info_text_discard(void) {}
+void playlist_notify_playback_seek(void) {}
+void playlist_notify_song_info_for(PlaylistNotifyToken token, int rate,
+				   int freq, int channels)
+{
+	(void) token; (void) rate; (void) freq; (void) channels;
+}
+PlaylistNotifyToken playlist_notify_callback_token(void)
+{
+	return (PlaylistNotifyToken) { 0, 0 };
+}
+gboolean playlist_notify_token_current(PlaylistNotifyToken token)
+{
+	(void) token;
+	return TRUE;
+}
+guint64 playlist_notify_playback_id(void) { return 0; }
+void playlist_notify_playback_position(gint time_ms) { (void) time_ms; }
 void playlist_notify_list(void) {}
 void playlist_notify_position(void) {}
 void playlist_notify_info_text(void) {}

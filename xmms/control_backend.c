@@ -475,20 +475,21 @@ gboolean ctrlsocket_client_signal(const gchar *identity, gint signo)
 	return xmms_ctrl_registry_signal(ctrl_registry, identity, signo);
 }
 
-static XmmsCtrlServeResult dispatch(PacketNode *pkt)
+static XmmsCtrlServeResult dispatch(PacketNode *pkt, GByteArray **reply)
 {
-	return xmms_ctrl_handle_packet(ctrlsocket_backend(), ctrl_registry,
-				       pkt->fd, pkt->hdr.command, pkt->data,
-				       pkt->hdr.data_length);
+	return xmms_ctrl_process_packet(ctrlsocket_backend(), ctrl_registry,
+					pkt->fd, pkt->hdr.command, pkt->data,
+					pkt->hdr.data_length, reply);
 }
 
-XmmsCtrlServeResult ctrlsocket_handle_registration(PacketNode *pkt)
+XmmsCtrlServeResult ctrlsocket_handle_registration(PacketNode *pkt,
+						   GByteArray **reply)
 {
-	return dispatch(pkt);
+	return dispatch(pkt, reply);
 }
 
-void ctrlsocket_run_extended(PacketNode *pkt)
+XmmsCtrlServeResult ctrlsocket_run_extended(PacketNode *pkt,
+					    GByteArray **reply)
 {
-	dispatch(pkt);
-	pkt->replied = TRUE;
+	return dispatch(pkt, reply);
 }

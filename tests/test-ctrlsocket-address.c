@@ -184,8 +184,8 @@ static void handle_reader_request(gint fd, const ClientPktHeader *hdr,
 	if (hdr->command == CMD_PING)
 	{
 		g_free(data);
-		xmms_ctrl_send_ack(fd);
 		g_atomic_int_inc(&state->pings);
+		xmms_ctrl_send_ack(fd);
 		close(fd);
 		return;
 	}

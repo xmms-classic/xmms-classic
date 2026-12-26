@@ -80,9 +80,15 @@ void playlist_play(void)
 
 void playlist_set_info(char *title, int length, int rate, int freq, int nch)
 {
+	PlaylistNotifyToken token = playlist_notify_callback_token();
 	char *repaired;
 
 	PL_LOCK();
+	if (!playlist_notify_token_current(token))
+	{
+		PL_UNLOCK();
+		return;
+	}
 	if (playlist_current_locked())
 	{
 		repaired = xmms_charset_repair_double_utf8(title);
@@ -92,7 +98,7 @@ void playlist_set_info(char *title, int length, int rate, int freq, int nch)
 		playlist_current_locked()->length = length;
 	}
 	PL_UNLOCK();
-	playlist_notify_song_info(rate, freq, nch);
+	playlist_notify_song_info_for(token, rate, freq, nch);
 }
 
 void playlist_check_pos_current(void)
