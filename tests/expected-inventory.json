@@ -702,10 +702,15 @@
       "policy": "required",
       "required_cases": [
         "/ctrlproto/ack-is-empty-reply",
+        "/ctrlproto/incremental-reader-oversized-payload",
+        "/ctrlproto/incremental-reader-partial-header",
+        "/ctrlproto/incremental-reader-partial-payload",
         "/ctrlproto/large-payload",
         "/ctrlproto/layout-is-frozen",
         "/ctrlproto/reply-padding-stays-zero",
         "/ctrlproto/request-bytes",
+        "/ctrlproto/request-deadline-header",
+        "/ctrlproto/request-deadline-payload",
         "/ctrlproto/request-payload-round-trip",
         "/ctrlproto/string-keeps-nul",
         "/ctrlproto/truncated-header-is-rejected",
@@ -739,7 +744,9 @@
       "policy": "required",
       "required_cases": [
         "/ctrlserver/empty-identity",
+        "/ctrlserver/partial-registration-deadline",
         "/ctrlserver/registration",
+        "/ctrlserver/registration-payload-limit",
         "/ctrlserver/registration-unexpected-data",
         "/ctrlserver/unregister"
       ]
@@ -764,8 +771,10 @@
       "required_cases": [
         "/ctrlsocket-address/abstract",
         "/ctrlsocket-address/abstract-default-instance",
+        "/ctrlsocket-address/abstract-partial-peer",
         "/ctrlsocket-address/abstract-round-trip",
         "/ctrlsocket-address/filesystem",
+        "/ctrlsocket-address/filesystem-partial-peer",
         "/ctrlsocket-address/filesystem-round-trip",
         "/ctrlsocket-address/filesystem-zero-flag"
       ]
@@ -2078,7 +2087,8 @@
       "required_cases": [
         "/prefsconfig/boolean-round-trip",
         "/prefsconfig/integer-and-string",
-        "/prefsconfig/known-keys"
+        "/prefsconfig/known-keys",
+        "/prefsconfig/normalized-unchanged"
       ]
     },
     "test-prefs-isolation": {
@@ -2111,6 +2121,34 @@
         "/prefsclient/registration",
         "/prefsclient/repeated-enumeration",
         "/prefsclient/vis-client-category"
+      ]
+    },
+    "test-prefsclient-baseline": {
+      "suites": [
+        "integration",
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/prefsclient/config-baseline-advance",
+        "/prefsclient/config-baseline-failed",
+        "/prefsclient/config-baseline-normalized",
+        "/prefsclient/config-baseline-unknown"
+      ]
+    },
+    "test-prefs-save-local": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/prefs-save/edit-revert-trace",
+        "/prefs-save/immediate-plugin-toggle-trace",
+        "/prefs-save/output-failure-trace",
+        "/prefs-save/preset-output-trace",
+        "/prefs-save/preset-read-failure-trace",
+        "/prefs-save/unchanged-normalized-trace"
       ]
     },
     "test-prefs-save-trace": {

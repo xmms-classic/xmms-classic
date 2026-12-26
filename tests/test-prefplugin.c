@@ -50,31 +50,26 @@ static GList *fake_list(void)
 {
 	return fake_items;
 }
-
 static gchar *fake_description(gpointer plugin)
 {
 	FakePlugin *fake = plugin;
 
 	return g_strdup_printf("%s   [%s]", fake->description, fake->filename);
 }
-
 static gboolean fake_has_configure(gpointer plugin)
 {
 	return ((FakePlugin *) plugin)->can_configure;
 }
-
 static gboolean fake_has_about(gpointer plugin)
 {
 	return ((FakePlugin *) plugin)->can_about;
 }
-
 static gboolean fake_enabled(gint index)
 {
 	FakePlugin *fake = g_list_nth_data(fake_items, index);
 
 	return fake != NULL && fake->enabled;
 }
-
 static void fake_set_enabled(gint index, gboolean enabled)
 {
 	FakePlugin *fake = g_list_nth_data(fake_items, index);
@@ -85,24 +80,20 @@ static void fake_set_enabled(gint index, gboolean enabled)
 	if (fake)
 		fake->enabled = enabled;
 }
-
 static void fake_configure(gint index)
 {
 	configure_calls++;
 	last_index = index;
 }
-
 static void fake_about(gint index)
 {
 	about_calls++;
 	last_index = index;
 }
-
 static gint fake_current(void)
 {
 	return current_index;
 }
-
 static gboolean fake_commit(gint index)
 {
 	commit_calls++;
@@ -402,20 +393,24 @@ static void test_dropdown_defers_commit(void)
 		GTK_DROP_DOWN(widgets.dropdown)), ==, 1);
 	g_assert_cmpint(prefplugin_page_selected(page), ==, 1);
 	g_assert_cmpint(commit_calls, ==, 0);
+	g_assert_true(prefplugin_page_commit(page));
+	g_assert_cmpint(commit_calls, ==, 0);
 
 	gtk_drop_down_set_selected(GTK_DROP_DOWN(widgets.dropdown), 2);
 	g_assert_cmpint(prefplugin_page_selected(page), ==, 2);
 	g_assert_cmpint(commit_calls, ==, 0);
 
-	prefplugin_page_commit(page);
+	g_assert_true(prefplugin_page_commit(page));
 	g_assert_cmpint(commit_calls, ==, 1);
 	g_assert_cmpint(last_index, ==, 2);
+	g_assert_true(prefplugin_page_commit(page));
+	g_assert_cmpint(commit_calls, ==, 1);
 
 	gtk_drop_down_set_selected(GTK_DROP_DOWN(widgets.dropdown),
 				   GTK_INVALID_LIST_POSITION);
 	g_assert_cmpint(prefplugin_page_selected(page), ==, 2);
-	prefplugin_page_commit(page);
-	g_assert_cmpint(commit_calls, ==, 2);
+	g_assert_true(prefplugin_page_commit(page));
+	g_assert_cmpint(commit_calls, ==, 1);
 	g_assert_cmpint(last_index, ==, 2);
 }
 
@@ -464,6 +459,8 @@ static void test_dropdown_missing_current_selects_first(void)
 	g_assert_cmpint(prefplugin_page_selected(page), ==, 0);
 	g_assert_true(gtk_widget_get_sensitive(widgets.configure));
 	g_assert_false(gtk_widget_get_sensitive(widgets.about));
+	g_assert_true(prefplugin_page_commit(page));
+	g_assert_cmpint(commit_calls, ==, 0);
 }
 
 static void test_list_page_commit_is_noop(void)

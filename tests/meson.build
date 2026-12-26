@@ -1269,6 +1269,34 @@ test(
 )
 
 exe = executable(
+  'test-prefsclient-baseline',
+  files(
+    'test-prefsclient-baseline.c',
+    'prefs-fake-server.c',
+    '../prefs/prefs_client.c',
+    '../libxmms/trace.c',
+    '../libxmms/ctrlproto.c',
+    '../libxmms/xmmsctrl.c',
+    '../libxmms/xmmsctrl_commands.c',
+    '../libxmms/xmmsctrl_internal.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [threads_dep] + m_deps,
+  c_args: test_common_c_args + have_config,
+  install: false,
+)
+test(
+  'test-prefsclient-baseline',
+  test_runner,
+  args: ['--', tests_build_dir / 'test-prefsclient-baseline'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['unit', 'integration'],
+  depends: [exe],
+  timeout: test_timeout,
+)
+
+exe = executable(
   'test-prefs-save-trace',
   files(
     'test-prefs-save-trace.c',
@@ -1299,6 +1327,44 @@ test(
   'test-prefs-save-trace',
   test_runner,
   args: ['--xvfb', '--', tests_build_dir / 'test-prefs-save-trace'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['integration', 'ui'],
+  depends: [exe],
+  timeout: test_timeout,
+)
+
+exe = executable(
+  'test-prefs-save-local',
+  files(
+    'test-prefs-save-local.c',
+    'prefs-fake-server.c',
+    '../prefs/prefs_window.c',
+    '../prefs/prefs_about.c',
+    '../prefs/prefs_equalizer.c',
+    '../prefs/prefs_plugin.c',
+    '../prefs/prefs_vis.c',
+    '../prefs/prefplugin.c',
+    '../prefs/prefs_options.c',
+    '../prefs/prefs_font.c',
+    '../prefs/prefs_client.c',
+    '../libxmms/trace.c',
+    '../libxmms/ctrlproto.c',
+    '../libxmms/xmmsctrl.c',
+    '../libxmms/xmmsctrl_commands.c',
+    '../libxmms/xmmsctrl_internal.c',
+    '../libxmms/titlestring.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [threads_dep] + m_deps,
+  link_with: [bitmapfont],
+  c_args: test_common_c_args + have_config,
+  install: false,
+)
+test(
+  'test-prefs-save-local',
+  test_runner,
+  args: ['--xvfb', '--', tests_build_dir / 'test-prefs-save-local'],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['integration', 'ui'],
@@ -1704,6 +1770,7 @@ exe = executable(
     '../libxmms/xmmsctrl.c',
     '../libxmms/xmmsctrl_commands.c',
     '../libxmms/xmmsctrl_internal.c',
+    '../xmms/control_reactor.c',
   ),
   include_directories: test_include_dirs,
   dependencies: common_deps + [threads_dep] + m_deps,

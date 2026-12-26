@@ -20,6 +20,7 @@
 #include "xmms.h"
 #include "controlsocket_internal.h"
 #include "control_backend.h"
+#include "control_reactor.h"
 #include "control_server.h"
 #include "libxmms/xmmsctrl.h"
 #include "libxmms/xmmsctrl_internal.h"
@@ -186,268 +187,266 @@ static void ctrl_ack_packet(PacketNode * pkt)
 	g_free(pkt);
 }
 
-void *ctrlsocket_func(void *arg)
+static void ctrlsocket_serve_request(gint fd, const ClientPktHeader *hdr,
+				    gpointer data, gpointer user_data)
 {
-	fd_set set;
-	struct timeval tv;
-	struct sockaddr_un saddr;
-	gint fd, b, i;
-	guint32 v[2], info[3];
 	PacketNode *pkt;
-	gint len;
+	guint32 v[2], info[3];
+	gint b, i;
 	gfloat fval[11];
 
+	(void) user_data;
+	pkt = g_malloc0(sizeof (PacketNode));
+	pkt->hdr = *hdr;
+	pkt->data = data;
+	pkt->fd = fd;
+	if (pkt->hdr.command == CMD_VIS_FRAME)
+	{
+		xmms_ctrl_handle_packet(ctrlsocket_backend(), NULL,
+					pkt->fd, pkt->hdr.command,
+					pkt->data,
+					pkt->hdr.data_length);
+		close(pkt->fd);
+		g_free(pkt->data);
+		g_free(pkt);
+		return;
+	}
+	if (xmms_ctrl_server_handles(pkt->hdr.command))
+	{
+		if (xmms_ctrl_registration_command(pkt->hdr.command))
+		{
+			if (ctrlsocket_handle_registration(pkt) !=
+			    XMMS_CTRL_SERVE_KEEP_OPEN)
+				close(pkt->fd);
+			g_free(pkt->data);
+			g_free(pkt);
+			return;
+		}
+		pthread_mutex_lock(&packet_list_mutex);
+		if (!going)
+		{
+			pthread_mutex_unlock(&packet_list_mutex);
+			close(pkt->fd);
+			g_free(pkt->data);
+			g_free(pkt);
+			return;
+		}
+		pkt->deferred_ack = TRUE;
+		packet_list = g_list_append(packet_list, pkt);
+		pthread_mutex_unlock(&packet_list_mutex);
+		return;
+	}
+	switch (pkt->hdr.command)
+	{
+		case CMD_GET_VERSION:
+			ctrl_write_gint(pkt->fd, 0x09a3);
+			ctrl_ack_packet(pkt);
+			break;
+		case CMD_IS_PLAYING:
+			ctrl_write_gboolean(pkt->fd, get_input_playing());
+			ctrl_ack_packet(pkt);
+			break;
+		case CMD_IS_PAUSED:
+			ctrl_write_gboolean(pkt->fd, get_input_paused());
+			ctrl_ack_packet(pkt);
+			break;
+		case CMD_GET_PLAYLIST_POS:
+			ctrl_write_gint(pkt->fd, get_playlist_position());
+			ctrl_ack_packet(pkt);
+			break;
+		case CMD_GET_PLAYLIST_LENGTH:
+			ctrl_write_gint(pkt->fd, get_playlist_length());
+			ctrl_ack_packet(pkt);
+			break;
+		case CMD_GET_OUTPUT_TIME:
+		{
+			int time = input_get_time();
+			if (time > 0)
+				ctrl_write_gint(pkt->fd, time);
+			else
+				ctrl_write_gint(pkt->fd, 0);
+			ctrl_ack_packet(pkt);
+			break;
+		}
+		case CMD_GET_VOLUME:
+			input_get_volume(&v[0], &v[1]);
+			xmms_ctrl_send_reply(pkt->fd, v, sizeof (v));
+			ctrl_ack_packet(pkt);
+			break;
+		case CMD_GET_BALANCE:
+			input_get_volume(&v[0], &v[1]);
+			if (v[0] > v[1])
+				b = -100 + ((v[1] * 100) / v[0]);
+			else if (v[1] > v[0])
+				b = 100 - ((v[0] * 100) / v[1]);
+			else
+				b = 0;
+			ctrl_write_gint(pkt->fd, b);
+			ctrl_ack_packet(pkt);
+			break;
+		case CMD_GET_SKIN:
+			ctrl_write_string(pkt->fd, skin->path);
+			ctrl_ack_packet(pkt);
+			break;
+		case CMD_GET_PLAYLIST_FILE:
+			if (pkt->data)
+			{
+				gchar *filename;
+				filename = playlist_get_filename(*((guint32 *) pkt->data));
+				ctrl_write_string(pkt->fd, filename);
+				g_free(filename);
+			}
+			else
+				ctrl_write_string(pkt->fd, NULL);
+			ctrl_ack_packet(pkt);
+			break;
+		case CMD_GET_PLAYLIST_TITLE:
+			if (pkt->data)
+			{
+				gchar *title;
+				title = playlist_get_songtitle(*((guint32 *) pkt->data));
+				ctrl_write_string(pkt->fd, title);
+				g_free(title);
+			}
+			else
+				ctrl_write_string(pkt->fd, NULL);
+			ctrl_ack_packet(pkt);
+			break;
+		case CMD_GET_PLAYLIST_TIME:
+			if (pkt->data)
+				ctrl_write_gint(pkt->fd, playlist_get_songtime(*((guint32 *) pkt->data)));
+			else
+				ctrl_write_gint(pkt->fd, -1);
+
+			ctrl_ack_packet(pkt);
+			break;
+		case CMD_GET_INFO:
+		{
+			int rate, freq, chn;
+			mainwin_get_song_info(&rate, &freq, &chn);
+			info[0] = rate;
+			info[1] = freq;
+			info[2] = chn;
+			xmms_ctrl_send_reply(pkt->fd, info, 3 * sizeof (gint));
+			ctrl_ack_packet(pkt);
+			break;
+		}
+		case CMD_GET_EQ_DATA:
+		case CMD_SET_EQ_DATA:
+			ctrl_ack_packet(pkt);
+			break;
+		case CMD_PING:
+			ctrl_ack_packet(pkt);
+			break;
+		case CMD_PLAYLIST_ADD:
+		case CMD_PLAYLIST_ADD_URL_STRING:
+		case CMD_PLAYLIST_INS_URL_STRING:
+		case CMD_PLAYLIST_DELETE:
+		case CMD_PLAYLIST_CLEAR:
+			pthread_mutex_lock(&packet_list_mutex);
+			if (!going)
+			{
+				ctrl_ack_packet(pkt);
+				pthread_mutex_unlock(&packet_list_mutex);
+				break;
+			}
+			pkt->deferred_ack = TRUE;
+			if (!main_thread_dispatching)
+			{
+				run_deferred_command(pkt);
+				ctrl_ack_packet(pkt);
+				pthread_mutex_unlock(&packet_list_mutex);
+				break;
+			}
+			packet_list = g_list_append(packet_list, pkt);
+			pthread_mutex_unlock(&packet_list_mutex);
+			break;
+		case CMD_IS_MAIN_WIN:
+			ctrl_write_gboolean(pkt->fd, cfg.player_visible);
+			ctrl_ack_packet(pkt);
+			break;
+		case CMD_IS_PL_WIN:
+			ctrl_write_gboolean(pkt->fd, cfg.playlist_visible);
+			ctrl_ack_packet(pkt);
+			break;
+		case CMD_IS_EQ_WIN:
+			ctrl_write_gboolean(pkt->fd, cfg.equalizer_visible);
+			ctrl_ack_packet(pkt);
+			break;
+		case CMD_IS_REPEAT:
+			ctrl_write_gboolean(pkt->fd, cfg.repeat);
+			ctrl_ack_packet(pkt);
+			break;
+		case CMD_IS_SHUFFLE:
+			ctrl_write_gboolean(pkt->fd, cfg.shuffle);
+			ctrl_ack_packet(pkt);
+			break;
+		case CMD_IS_ADVANCE:
+			ctrl_write_gboolean(pkt->fd, !cfg.no_playlist_advance);
+			ctrl_ack_packet(pkt);
+			break;
+		case CMD_GET_EQ:
+			fval[0] = equalizerwin_get_preamp();
+			for(i = 0; i < 10; i++)
+				fval[i + 1] = equalizerwin_get_band(i);
+			xmms_ctrl_send_reply(pkt->fd, fval, 11 * sizeof(gfloat));
+			ctrl_ack_packet(pkt);
+			break;
+		case CMD_GET_EQ_PREAMP:
+			ctrl_write_gfloat(pkt->fd, equalizerwin_get_preamp());
+			ctrl_ack_packet(pkt);
+			break;
+		case CMD_GET_EQ_BAND:
+			i = *((guint32 *) pkt->data);
+			ctrl_write_gfloat(pkt->fd, equalizerwin_get_band(i));
+			ctrl_ack_packet(pkt);
+			break;
+		case CMD_GET_PLAYQUEUE_LENGTH:
+			ctrl_write_gint(pkt->fd, get_playlist_queue_length());
+			ctrl_ack_packet(pkt);
+			break;
+		case CMD_GET_PLAYQUEUE_POS_FROM_PLAYLIST_POS:
+			i = *((guint32 *) pkt->data);
+			ctrl_write_gint(pkt->fd, playlist_get_playqueue_position_from_playlist_position(i));
+			ctrl_ack_packet(pkt);
+			break;
+		case CMD_GET_PLAYLIST_POS_FROM_PLAYQUEUE_POS:
+			i = *((guint32 *) pkt->data);
+			ctrl_write_gint(pkt->fd, playlist_get_playlist_position_from_playqueue_position(i));
+			ctrl_ack_packet(pkt);
+			break;
+		default:
+			pthread_mutex_lock(&packet_list_mutex);
+			packet_list = g_list_append(packet_list, pkt);
+			xmms_ctrl_send_ack(pkt->fd);
+			close(pkt->fd);
+			pthread_mutex_unlock(&packet_list_mutex);
+			break;
+	}
+}
+
+void *ctrlsocket_func(void *arg)
+{
+	XmmsCtrlReactor *reactor;
+	gint result;
+
+	(void) arg;
 	pthread_mutex_lock(&start_mutex);
 	while (!started && going)
 		pthread_cond_wait(&start_cond, &start_mutex);
 	pthread_mutex_unlock(&start_mutex);
 
+	reactor = xmms_ctrl_reactor_new(XMMS_CTRL_REQUEST_TIMEOUT_MS);
 	while (going)
 	{
 		ctrlsocket_backend_reap();
-		FD_ZERO(&set);
-		FD_SET(ctrl_fd, &set);
-		tv.tv_sec = 0;
-		tv.tv_usec = 100000;
-		len = sizeof (saddr);
-		if ((select(ctrl_fd + 1, &set, NULL, NULL, &tv) <= 0) ||
-		    ((fd = accept(ctrl_fd, (struct sockaddr *) &saddr, &len)) == -1))
-			continue;
-
-		pkt = g_malloc0(sizeof (PacketNode));
-		if (!xmms_ctrl_recv_request(fd, &pkt->hdr, &pkt->data))
-		{
-			close(fd);
-			g_free(pkt);
-			g_warning("ctrlsocket_func(): Incomplete control "
-				  "packet dropped");
-			continue;
-		}
-		pkt->fd = fd;
-		if (pkt->hdr.command == CMD_VIS_FRAME)
-		{
-			xmms_ctrl_handle_packet(ctrlsocket_backend(), NULL,
-						pkt->fd, pkt->hdr.command,
-						pkt->data,
-						pkt->hdr.data_length);
-			close(pkt->fd);
-			g_free(pkt->data);
-			g_free(pkt);
-			continue;
-		}
-		if (xmms_ctrl_server_handles(pkt->hdr.command))
-		{
-			if (xmms_ctrl_registration_command(pkt->hdr.command))
-			{
-				if (ctrlsocket_handle_registration(pkt) !=
-				    XMMS_CTRL_SERVE_KEEP_OPEN)
-					close(pkt->fd);
-				g_free(pkt->data);
-				g_free(pkt);
-				continue;
-			}
-			pthread_mutex_lock(&packet_list_mutex);
-			if (!going)
-			{
-				pthread_mutex_unlock(&packet_list_mutex);
-				close(pkt->fd);
-				g_free(pkt->data);
-				g_free(pkt);
-				continue;
-			}
-			pkt->deferred_ack = TRUE;
-			packet_list = g_list_append(packet_list, pkt);
-			pthread_mutex_unlock(&packet_list_mutex);
-			continue;
-		}
-		switch (pkt->hdr.command)
-		{
-			case CMD_GET_VERSION:
-				ctrl_write_gint(pkt->fd, 0x09a3);
-				ctrl_ack_packet(pkt);
-				break;
-			case CMD_IS_PLAYING:
-				ctrl_write_gboolean(pkt->fd, get_input_playing());
-				ctrl_ack_packet(pkt);
-				break;
-			case CMD_IS_PAUSED:
-				ctrl_write_gboolean(pkt->fd, get_input_paused());
-				ctrl_ack_packet(pkt);
-				break;
-			case CMD_GET_PLAYLIST_POS:
-				ctrl_write_gint(pkt->fd, get_playlist_position());
-				ctrl_ack_packet(pkt);
-				break;
-			case CMD_GET_PLAYLIST_LENGTH:
-				ctrl_write_gint(pkt->fd, get_playlist_length());
-				ctrl_ack_packet(pkt);
-				break;
-			case CMD_GET_OUTPUT_TIME:
-			{
-				int time = input_get_time();
-				if (time > 0)
-					ctrl_write_gint(pkt->fd, time);
-				else
-					ctrl_write_gint(pkt->fd, 0);
-				ctrl_ack_packet(pkt);
-				break;
-			}
-			case CMD_GET_VOLUME:
-				input_get_volume(&v[0], &v[1]);
-				xmms_ctrl_send_reply(pkt->fd, v, sizeof (v));
-				ctrl_ack_packet(pkt);
-				break;
-			case CMD_GET_BALANCE:
-				input_get_volume(&v[0], &v[1]);
-				if (v[0] > v[1])
-					b = -100 + ((v[1] * 100) / v[0]);
-				else if (v[1] > v[0])
-					b = 100 - ((v[0] * 100) / v[1]);
-				else
-					b = 0;
-				ctrl_write_gint(pkt->fd, b);
-				ctrl_ack_packet(pkt);
-				break;
-			case CMD_GET_SKIN:
-				ctrl_write_string(pkt->fd, skin->path);
-				ctrl_ack_packet(pkt);
-				break;
-			case CMD_GET_PLAYLIST_FILE:
-				if (pkt->data)
-				{
-					gchar *filename;
-					filename = playlist_get_filename(*((guint32 *) pkt->data));
-					ctrl_write_string(pkt->fd, filename);
-					g_free(filename);
-				}
-				else
-					ctrl_write_string(pkt->fd, NULL);
-				ctrl_ack_packet(pkt);
-				break;
-			case CMD_GET_PLAYLIST_TITLE:
-				if (pkt->data)
-				{
-					gchar *title;
-					title = playlist_get_songtitle(*((guint32 *) pkt->data));
-					ctrl_write_string(pkt->fd, title);
-					g_free(title);
-				}
-				else
-					ctrl_write_string(pkt->fd, NULL);
-				ctrl_ack_packet(pkt);
-				break;
-			case CMD_GET_PLAYLIST_TIME:
-				if (pkt->data)
-					ctrl_write_gint(pkt->fd, playlist_get_songtime(*((guint32 *) pkt->data)));
-				else
-					ctrl_write_gint(pkt->fd, -1);
-
-				ctrl_ack_packet(pkt);
-				break;
-			case CMD_GET_INFO:
-			{
-				int rate, freq, chn;
-				mainwin_get_song_info(&rate, &freq, &chn);
-				info[0] = rate;
-				info[1] = freq;
-				info[2] = chn;
-				xmms_ctrl_send_reply(pkt->fd, info, 3 * sizeof (gint));
-				ctrl_ack_packet(pkt);
-				break;
-			}
-			case CMD_GET_EQ_DATA:
-			case CMD_SET_EQ_DATA:
-				ctrl_ack_packet(pkt);
-				break;
-			case CMD_PING:
-				ctrl_ack_packet(pkt);
-				break;
-			case CMD_PLAYLIST_ADD:
-			case CMD_PLAYLIST_ADD_URL_STRING:
-			case CMD_PLAYLIST_INS_URL_STRING:
-			case CMD_PLAYLIST_DELETE:
-			case CMD_PLAYLIST_CLEAR:
-				pthread_mutex_lock(&packet_list_mutex);
-				if (!going)
-				{
-					ctrl_ack_packet(pkt);
-					pthread_mutex_unlock(&packet_list_mutex);
-					break;
-				}
-				pkt->deferred_ack = TRUE;
-				if (!main_thread_dispatching)
-				{
-					run_deferred_command(pkt);
-					ctrl_ack_packet(pkt);
-					pthread_mutex_unlock(&packet_list_mutex);
-					break;
-				}
-				packet_list = g_list_append(packet_list, pkt);
-				pthread_mutex_unlock(&packet_list_mutex);
-				break;
-			case CMD_IS_MAIN_WIN:
-				ctrl_write_gboolean(pkt->fd, cfg.player_visible);
-				ctrl_ack_packet(pkt);
-				break;
-			case CMD_IS_PL_WIN:
-				ctrl_write_gboolean(pkt->fd, cfg.playlist_visible);
-				ctrl_ack_packet(pkt);
-				break;
-			case CMD_IS_EQ_WIN:
-				ctrl_write_gboolean(pkt->fd, cfg.equalizer_visible);
-				ctrl_ack_packet(pkt);
-				break;
-			case CMD_IS_REPEAT:
-				ctrl_write_gboolean(pkt->fd, cfg.repeat);
-				ctrl_ack_packet(pkt);
-				break;
-			case CMD_IS_SHUFFLE:
-				ctrl_write_gboolean(pkt->fd, cfg.shuffle);
-				ctrl_ack_packet(pkt);
-				break;
-			case CMD_IS_ADVANCE:
-				ctrl_write_gboolean(pkt->fd, !cfg.no_playlist_advance);
-				ctrl_ack_packet(pkt);
-				break;
-			case CMD_GET_EQ:
-				fval[0] = equalizerwin_get_preamp();
-				for(i = 0; i < 10; i++)
-					fval[i + 1] = equalizerwin_get_band(i);
-				xmms_ctrl_send_reply(pkt->fd, fval, 11 * sizeof(gfloat));
-				ctrl_ack_packet(pkt);
-				break;
-			case CMD_GET_EQ_PREAMP:
-				ctrl_write_gfloat(pkt->fd, equalizerwin_get_preamp());
-				ctrl_ack_packet(pkt);
-				break;
-			case CMD_GET_EQ_BAND:
-				i = *((guint32 *) pkt->data);
-				ctrl_write_gfloat(pkt->fd, equalizerwin_get_band(i));
-				ctrl_ack_packet(pkt);
-				break;
-			case CMD_GET_PLAYQUEUE_LENGTH:
-				ctrl_write_gint(pkt->fd, get_playlist_queue_length());
-				ctrl_ack_packet(pkt);
-				break;
-			case CMD_GET_PLAYQUEUE_POS_FROM_PLAYLIST_POS:
-				i = *((guint32 *) pkt->data);
-				ctrl_write_gint(pkt->fd, playlist_get_playqueue_position_from_playlist_position(i));
-				ctrl_ack_packet(pkt);
-				break;
-			case CMD_GET_PLAYLIST_POS_FROM_PLAYQUEUE_POS:
-				i = *((guint32 *) pkt->data);
-				ctrl_write_gint(pkt->fd, playlist_get_playlist_position_from_playqueue_position(i));
-				ctrl_ack_packet(pkt);
-				break;
-			default:
-				pthread_mutex_lock(&packet_list_mutex);
-				packet_list = g_list_append(packet_list, pkt);
-				xmms_ctrl_send_ack(pkt->fd);
-				close(pkt->fd);
-				pthread_mutex_unlock(&packet_list_mutex);
-				break;
-		}
+		result = xmms_ctrl_reactor_poll(reactor, ctrl_fd, 50,
+						ctrlsocket_serve_request, NULL);
+		if (result < 0 && errno != EINTR)
+			g_warning("ctrlsocket_func(): Control socket poll failed: %s",
+				  strerror(errno));
 	}
+	xmms_ctrl_reactor_free(reactor);
 	pthread_exit(NULL);
 }
 
