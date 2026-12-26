@@ -3,6 +3,7 @@
 #include "test-ctrlserver-support.h"
 
 void register_ctrlserver_flow_tests(void);
+void register_ctrlserver_order_tests(void);
 
 static void test_new_command_numbers_are_frozen(void)
 {
@@ -417,5 +418,6 @@ int main(int argc, char **argv)
 	g_test_add_func("/ctrlserver/registry-signal",
 			test_registry_signal_reaches_client);
 	register_ctrlserver_flow_tests();
+	register_ctrlserver_order_tests();
 	return g_test_run();
 }

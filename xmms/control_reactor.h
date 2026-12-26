@@ -15,6 +15,8 @@ XmmsCtrlReactor *xmms_ctrl_reactor_new(gint request_timeout_ms);
 XmmsCtrlReactor *xmms_ctrl_reactor_new_with_limits(gint request_timeout_ms,
 						   gsize max_pending,
 						   gsize max_total);
+XmmsCtrlReactor *xmms_ctrl_reactor_new_with_timeout(gint request_timeout_ms,
+						    gint64 flush_timeout_ms);
 void xmms_ctrl_reactor_free(XmmsCtrlReactor *reactor);
 XmmsCtrlOutbox *xmms_ctrl_reactor_outbox(XmmsCtrlReactor *reactor);
 gint xmms_ctrl_reactor_pending(const XmmsCtrlReactor *reactor);

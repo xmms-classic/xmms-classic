@@ -25,6 +25,16 @@ struct XmmsCtrlReactor
 	gint request_timeout_ms;
 };
 
+static XmmsCtrlReactor *reactor_alloc(gint request_timeout_ms)
+{
+	XmmsCtrlReactor *reactor = g_new0(XmmsCtrlReactor, 1);
+
+	reactor->clients = g_ptr_array_new();
+	reactor->request_timeout_ms = request_timeout_ms > 0 ?
+		request_timeout_ms : XMMS_CTRL_REQUEST_TIMEOUT_MS;
+	return reactor;
+}
+
 XmmsCtrlReactor *xmms_ctrl_reactor_new(gint request_timeout_ms)
 {
 	return xmms_ctrl_reactor_new_with_limits(request_timeout_ms,
@@ -36,12 +46,18 @@ XmmsCtrlReactor *xmms_ctrl_reactor_new_with_limits(gint request_timeout_ms,
 						   gsize max_pending,
 						   gsize max_total)
 {
-	XmmsCtrlReactor *reactor = g_new0(XmmsCtrlReactor, 1);
+	XmmsCtrlReactor *reactor = reactor_alloc(request_timeout_ms);
 
-	reactor->clients = g_ptr_array_new();
 	reactor->outbox = xmms_ctrl_outbox_new_with_limits(max_pending, max_total);
-	reactor->request_timeout_ms = request_timeout_ms > 0 ?
-		request_timeout_ms : XMMS_CTRL_REQUEST_TIMEOUT_MS;
+	return reactor;
+}
+
+XmmsCtrlReactor *xmms_ctrl_reactor_new_with_timeout(gint request_timeout_ms,
+						    gint64 flush_timeout_ms)
+{
+	XmmsCtrlReactor *reactor = reactor_alloc(request_timeout_ms);
+
+	reactor->outbox = xmms_ctrl_outbox_new_with_timeout(XMMS_CTRL_MAX_PENDING_BYTES, XMMS_CTRL_MAX_PENDING_TOTAL, flush_timeout_ms);
 	return reactor;
 }
 
@@ -128,6 +144,7 @@ gint xmms_ctrl_reactor_poll(XmmsCtrlReactor *reactor, gint listen_fd,
 		return -1;
 	now_us = g_get_monotonic_time();
 	events = expire_clients(reactor, now_us);
+	events += xmms_ctrl_outbox_expire(reactor->outbox);
 	nclients = reactor->clients->len;
 	nout = xmms_ctrl_outbox_pending_count(reactor->outbox);
 	if (nclients == 0 && listen_fd < 0 && nout == 0)
@@ -163,6 +180,25 @@ gint xmms_ctrl_reactor_poll(XmmsCtrlReactor *reactor, gint listen_fd,
 
 			if (wait_ms < 0 || remaining_ms < wait_ms)
 				wait_ms = remaining_ms;
+		}
+	}
+	if (nout > 0)
+	{
+		gint64 deadline = xmms_ctrl_outbox_next_deadline(reactor->outbox);
+
+		if (deadline >= 0)
+		{
+			gint64 left = deadline - now_us;
+
+			if (left <= 0)
+				wait_ms = 0;
+			else
+			{
+				gint remaining_ms = (gint) ((left + 999) / 1000);
+
+				if (wait_ms < 0 || remaining_ms < wait_ms)
+					wait_ms = remaining_ms;
+			}
 		}
 	}
 
@@ -248,5 +284,6 @@ gint xmms_ctrl_reactor_poll(XmmsCtrlReactor *reactor, gint listen_fd,
 	g_free(pfds);
 	now_us = g_get_monotonic_time();
 	events += expire_clients(reactor, now_us);
+	events += xmms_ctrl_outbox_expire(reactor->outbox);
 	return events;
 }

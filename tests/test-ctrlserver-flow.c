@@ -252,6 +252,91 @@ static void test_outbox_bounds_and_disconnect(void)
 	xmms_ctrl_outbox_free(outbox);
 }
 
+static void test_slow_reader_flush_deadline(void)
+{
+	FakeBackend fake = { 0 };
+	XmmsCtrlRegistry *registry = xmms_ctrl_registry_new();
+	XmmsCtrlCategoryRequest request = { XMMS_CTRL_PLUGIN_VIS, 0 };
+	CtrlReaderThread state;
+	struct sockaddr_un address;
+	GThread *thread;
+	XmmsCtrlOutbox *outbox;
+	gint slow_fd;
+	guint i;
+
+	fake.plugins = g_ptr_array_new_with_free_func(xmms_ctrl_plugin_info_free);
+	for (i = 0; i < 8; i++)
+		add_fake_plugin(&fake, (guint16) i, 8000);
+	thread = ctrl_test_reader_start_with_timeout(&state, registry,
+						     fake_backend(&fake), 5000,
+						     20, 4096, 0, &address);
+	outbox = xmms_ctrl_reactor_outbox(state.reactor);
+	slow_fd = ctrl_test_connect(&address);
+	send_request(slow_fd, CMD_PLUGIN_LIST, &request, sizeof (request));
+	g_assert_true(ctrl_test_wait_for_peer_close(slow_fd, 2000));
+	g_assert_cmpuint(xmms_ctrl_outbox_pending_count(outbox), ==, 0);
+	g_assert_cmpuint(xmms_ctrl_outbox_pending_bytes(outbox), ==, 0);
+	close(slow_fd);
+	ctrl_test_reader_stop(&state, &address, thread);
+	xmms_ctrl_registry_free(registry);
+	g_ptr_array_unref(fake.plugins);
+}
+
+static void test_outbox_deadline_expires_pending(void)
+{
+	gchar *payload = g_malloc0(60000);
+	XmmsCtrlOutbox *outbox;
+	gint flags;
+	gint sv[2];
+
+	memset(payload, 0x33, 60000);
+	open_pair(sv);
+	outbox = xmms_ctrl_outbox_new_with_timeout(65536, 65536, 60000);
+	g_assert_true(xmms_ctrl_outbox_queue_reply(outbox, sv[1], payload, 60000, FALSE, FALSE));
+	g_assert_cmpint(xmms_ctrl_outbox_expire(outbox), ==, 0);
+	g_assert_cmpuint(xmms_ctrl_outbox_pending_count(outbox), ==, 1);
+	g_assert_cmpuint(xmms_ctrl_outbox_pending_bytes(outbox), >, 0);
+	close(sv[0]);
+	xmms_ctrl_outbox_free(outbox);
+
+	open_pair(sv);
+	outbox = xmms_ctrl_outbox_new_with_timeout(65536, 65536, 0);
+	g_assert_true(xmms_ctrl_outbox_queue_reply(outbox, sv[1], payload, 60000, FALSE, FALSE));
+	g_assert_cmpuint(xmms_ctrl_outbox_pending_count(outbox), ==, 1);
+	g_assert_cmpuint(xmms_ctrl_outbox_pending_bytes(outbox), >, 0);
+	g_assert_cmpint(xmms_ctrl_outbox_expire(outbox), ==, 1);
+	g_assert_cmpuint(xmms_ctrl_outbox_pending_count(outbox), ==, 0);
+	g_assert_cmpuint(xmms_ctrl_outbox_pending_bytes(outbox), ==, 0);
+	flags = fcntl(sv[1], F_GETFD);
+	g_assert_cmpint(flags, ==, -1);
+	close(sv[0]);
+	xmms_ctrl_outbox_free(outbox);
+	g_free(payload);
+}
+
+static void test_outbox_broken_accounting(void)
+{
+	XmmsCtrlOutbox *outbox;
+	gint flags;
+	gint sv[2];
+
+	open_pair(sv);
+	outbox = xmms_ctrl_outbox_new_with_limits(32, 32);
+	g_assert_true(xmms_ctrl_outbox_queue_reply(outbox, sv[1], "0123456789", 10, FALSE, FALSE));
+	g_assert_cmpuint(xmms_ctrl_outbox_pending_bytes(outbox), ==, 18);
+	g_assert_false(xmms_ctrl_outbox_queue_reply(outbox, sv[1], "0123456789", 10, FALSE, FALSE));
+	g_assert_cmpuint(xmms_ctrl_outbox_pending_bytes(outbox), ==, 0);
+	g_assert_false(xmms_ctrl_outbox_queue_reply(outbox, sv[1], "x", 1, FALSE, FALSE));
+	g_assert_cmpuint(xmms_ctrl_outbox_pending_bytes(outbox), ==, 0);
+	g_assert_cmpint(xmms_ctrl_outbox_expire(outbox), ==, 1);
+	g_assert_cmpuint(xmms_ctrl_outbox_pending_count(outbox), ==, 0);
+	g_assert_cmpuint(xmms_ctrl_outbox_pending_bytes(outbox), ==, 0);
+	flags = fcntl(sv[1], F_GETFD);
+	g_assert_cmpint(flags, ==, -1);
+	close(sv[0]);
+	xmms_ctrl_outbox_free(outbox);
+}
+
 typedef struct
 {
 	XmmsCtrlOutbox *outbox;
@@ -268,7 +353,10 @@ static gpointer flush_thread_main(gpointer data)
 		guint ready = xmms_ctrl_outbox_prepare_poll(state->outbox, &pfd, 0, 1);
 
 		if (ready)
+		{
+			pfd.revents = POLLOUT;
 			xmms_ctrl_outbox_process_poll(state->outbox, &pfd, 1);
+		}
 		else
 			g_usleep(50);
 	}
@@ -311,6 +399,7 @@ static void test_outbox_concurrent_flush_and_overflow(void)
 		       g_get_monotonic_time() < deadline)
 			g_usleep(1000);
 		g_assert_cmpuint(xmms_ctrl_outbox_pending_count(outbox), ==, 0);
+		g_assert_cmpuint(xmms_ctrl_outbox_pending_bytes(outbox), ==, 0);
 		g_atomic_int_set(&flush.stop, 1);
 		g_thread_join(thread);
 		close(sv[0]);
@@ -331,4 +420,10 @@ void register_ctrlserver_flow_tests(void)
 			test_outbox_bounds_and_disconnect);
 	g_test_add_func("/ctrlserver/outbox-concurrent-flush",
 			test_outbox_concurrent_flush_and_overflow);
+	g_test_add_func("/ctrlserver/slow-reader-deadline",
+			test_slow_reader_flush_deadline);
+	g_test_add_func("/ctrlserver/outbox-deadline-expires",
+			test_outbox_deadline_expires_pending);
+	g_test_add_func("/ctrlserver/outbox-broken-accounting",
+			test_outbox_broken_accounting);
 }

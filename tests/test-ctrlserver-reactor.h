@@ -172,6 +172,27 @@ static inline gpointer ctrl_test_reader_main(gpointer data)
 	return NULL;
 }
 
+static inline GThread *ctrl_test_reader_start_with_timeout(CtrlReaderThread *state,
+							   XmmsCtrlRegistry *registry,
+							   XmmsCtrlBackend backend,
+							   gint request_timeout_ms,
+							   gint max_wait_ms,
+							   gint slow_sndbuf,
+							   gint64 flush_timeout_ms,
+							   struct sockaddr_un *address)
+{
+	memset(state, 0, sizeof (*state));
+	state->reactor = xmms_ctrl_reactor_new_with_timeout(request_timeout_ms,
+							    flush_timeout_ms);
+	state->registry = registry;
+	state->backend = backend;
+	state->max_wait_ms = max_wait_ms;
+	state->slow_sndbuf = slow_sndbuf;
+	state->listen_fd = ctrl_test_listen(address);
+	return g_thread_new("ctrl-test-reader", ctrl_test_reader_main,
+			    state);
+}
+
 static inline GThread *ctrl_test_reader_start(CtrlReaderThread *state,
 					      XmmsCtrlRegistry *registry,
 					      XmmsCtrlBackend backend,
@@ -180,15 +201,11 @@ static inline GThread *ctrl_test_reader_start(CtrlReaderThread *state,
 					      gint slow_sndbuf,
 					      struct sockaddr_un *address)
 {
-	memset(state, 0, sizeof (*state));
-	state->reactor = xmms_ctrl_reactor_new(request_timeout_ms);
-	state->registry = registry;
-	state->backend = backend;
-	state->max_wait_ms = max_wait_ms;
-	state->slow_sndbuf = slow_sndbuf;
-	state->listen_fd = ctrl_test_listen(address);
-	return g_thread_new("ctrl-test-reader", ctrl_test_reader_main,
-			    state);
+	return ctrl_test_reader_start_with_timeout(state, registry, backend,
+						   request_timeout_ms,
+						   max_wait_ms, slow_sndbuf,
+						   XMMS_CTRL_FLUSH_TIMEOUT_MS,
+						   address);
 }
 
 static inline void ctrl_test_reader_stop(CtrlReaderThread *state,

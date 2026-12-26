@@ -6,14 +6,20 @@
 
 #define XMMS_CTRL_MAX_PENDING_BYTES	(256u * 1024u)
 #define XMMS_CTRL_MAX_PENDING_TOTAL	(1024u * 1024u)
+#define XMMS_CTRL_FLUSH_TIMEOUT_MS	2000
 
 typedef struct XmmsCtrlOutbox XmmsCtrlOutbox;
 
 XmmsCtrlOutbox *xmms_ctrl_outbox_new(void);
 XmmsCtrlOutbox *xmms_ctrl_outbox_new_with_limits(gsize max_pending,
 						 gsize max_total);
+XmmsCtrlOutbox *xmms_ctrl_outbox_new_with_timeout(gsize max_pending,
+						  gsize max_total,
+						  gint64 timeout_ms);
 void xmms_ctrl_outbox_free(XmmsCtrlOutbox *outbox);
 
+gint xmms_ctrl_outbox_expire(XmmsCtrlOutbox *outbox);
+gint64 xmms_ctrl_outbox_next_deadline(XmmsCtrlOutbox *outbox);
 guint xmms_ctrl_outbox_pending_count(XmmsCtrlOutbox *outbox);
 gsize xmms_ctrl_outbox_pending_bytes(XmmsCtrlOutbox *outbox);
 

@@ -1735,6 +1735,7 @@ exe = executable(
   files(
     'test-ctrlserver.c',
     'test-ctrlserver-flow.c',
+    'test-ctrlserver-order.c',
     '../libxmms/ctrlproto.c',
     '../xmms/control_server.c',
     '../xmms/control_registry.c',
