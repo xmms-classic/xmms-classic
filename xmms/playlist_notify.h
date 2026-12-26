@@ -76,7 +76,7 @@ void playlist_notify_info_text_discard(void);
 void playlist_notify_song_info(int rate, int freq, int nch);
 void playlist_notify_song_info_for(PlaylistNotifyToken token, int rate,
 				   int freq, int nch);
-PlaylistNotifyToken playlist_notify_token(void);
+PlaylistNotifyToken playlist_notify_callback_token(void);
 gboolean playlist_notify_token_current(PlaylistNotifyToken token);
 guint64 playlist_notify_playback_id(void);
 void playlist_notify_playback_position(gint time_ms);

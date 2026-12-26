@@ -12,7 +12,7 @@ void playlist_notify_song_info_for(PlaylistNotifyToken token, int rate,
 {
 	(void) token; (void) rate; (void) freq; (void) nch;
 }
-PlaylistNotifyToken playlist_notify_token(void)
+PlaylistNotifyToken playlist_notify_callback_token(void)
 {
 	return (PlaylistNotifyToken) { 0, 0 };
 }
