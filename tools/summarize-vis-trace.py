@@ -2,13 +2,14 @@
 """Print nearest-rank visualization timings from one isolated batch."""
 import json
 import math
+import re
 import sys
 from collections import defaultdict
 from pathlib import Path
 
 
 def report(mode, events):
-    events = list(events)
+    events = [e for e in events if e["stage"].startswith("vis.")]
     transitions = [e for e in events if e["stage"] == "vis.fullscreen"]
     times = defaultdict(list)
     spans = defaultdict(list)
@@ -18,8 +19,9 @@ def report(mode, events):
         stage = event['stage'].removeprefix('vis.')
         times[stage].append(event['ts'])
         detail = event.get('detail', '')
-        if 'waited_us=' in detail:
-            cost = int(detail.split('waited_us=')[1].split()[0])
+        cost = re.search(r'waited_us=(\d+)', detail)
+        if cost:
+            cost = int(cost.group(1))
             if stage in ('egl.draw', 'egl.read', 'texture') and len(times[stage]) == 1:
                 stage += '.first'
             spans[stage].append(cost)

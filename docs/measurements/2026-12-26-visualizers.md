@@ -50,8 +50,12 @@ Tracing writes synchronously and can perturb playback. With tracing off,
 the fallback test checks for absent output. Disabled overhead remains unquantified.
 
 The observer samples the top-left 250x100 pixels about every 8 ms and
-records only changes. The classic region also contains changing player
-controls. Sampling can miss frames. Xvfb cannot establish physical refresh,
+records only changes. The harness now isolates the classic observation: it
+picks the mapped 256x128 Blur scope window, moves it away from the player
+window and records the target as vis.target. The recorded classic table above
+predates that isolation and sampled the main window region, so its classic
+pixels also cover changing player controls. Sampling can miss frames. Xvfb
+cannot establish physical refresh,
 compositor presentation, or the 99% on-time target at 60, 90, 120 or 144 Hz
 with budgets of 16.67, 11.11, 8.33 and 6.94 ms. Native Wayland, hardware GL,
 audio devices and run-to-run variance remain unmeasured.

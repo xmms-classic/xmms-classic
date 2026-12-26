@@ -14,6 +14,7 @@ wait_stage() {
     echo "missing $1"
     exit 1
 }
+if [ "$mode" = classic ]; then export GTK_CSD=0; fi
 "$core" &
 pids=$!
 wait_stage vis.draw
@@ -21,7 +22,7 @@ sleep .3
 "$core" tone://440 tone://880
 wait_stage vis.audio-arrival
 if [ "$mode" = classic ]; then wait_stage vis.plugin-callback; fi
-title="XMMS -"
+title="Blur scope"
 if [ "$mode" != classic ]; then
     title='Santa DJ Visualization'
     debug=
@@ -32,9 +33,14 @@ if [ "$mode" != classic ]; then
     wait_stage vis.client.first-frame
 fi
 sleep .3
-win=$(xwininfo -root -tree | awk -F'"' -v t="$title" 'index($2,t)==1 {print $1;exit}' | awk '{print $1}')
+win=$(xwininfo -root -tree | awk -F'"' -v t="$title" -v m="$mode" '
+    (m == "classic" ? $2 == t : index($2,t) == 1) {print $1;exit}' | awk '{print $1}')
 test -n "$win"
-"$observe" "$win" &
+if [ "$mode" = classic ]; then
+    "$observe" "$win" scope &
+else
+    "$observe" "$win" &
+fi
 pids="$pids $!"
 sleep 1
 "$core" -f
