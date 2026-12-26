@@ -28,12 +28,12 @@
 
 <main class="wrap architecture" id="main">
 	<h1>Player architecture</h1>
-	<p class="intro">XMMS Classic is a Linux audio player written in C. GTK4 handles the windows and controls. Audio plugins decode music and send samples to the sound device.</p>
-	<p>Double-click a track in the playlist. GTK starts playback, but once the decoder is running, it can keep supplying audio while GTK handles other events. That separation explains a seemingly contradictory failure: <strong>the music can keep playing while the controls freeze.</strong></p>
+	<p class="intro">XMMS Classic rebuilds XMMS 1.2.11, the skinnable Winamp clone that shipped for Linux from 1997 to 2007, on modern GTK4. The look, the plugin interface and the way a track plays all come from that 2007 code.</p>
+	<p>This page is about how that inherited design works, where it strains on a modern desktop, and how XMMS Classic is changing it. Double-click a track and the tension shows up immediately. GTK starts playback, but once the decoder is running it keeps supplying audio while GTK handles other events. That separation, inherited from XMMS 1.2.11, explains a seemingly contradictory failure: <strong>the music can keep playing while the controls freeze.</strong></p>
 
 	<nav class="contents" aria-label="On this page" id="contents">
 		<a href="#original">1. How a track plays</a>
-		<a href="#processes">2. Why the windows split</a>
+		<a href="#processes">2. Why some windows run in their own programs</a>
 		<a href="#baseline">3. How a slow client froze the player</a>
 		<a href="#migration">4. What changes next</a>
 		<a href="#verification">5. How to verify the fixes</a>
@@ -41,7 +41,7 @@
 
 	<section id="original">
 		<h2>1. How a track plays</h2>
-		<p>In the original GTK4 design, one process contained the player windows, Preferences and the plugins. The player core owned the playlist, current track and settings. The windows displayed that state. Closing the playlist window left the playlist and playback intact.</p>
+		<p>Everything here follows the design XMMS Classic inherited from XMMS 1.2.11. One process holds the player windows, Preferences and the plugins. The core owns the playlist, the current track and the settings; the windows display that state. Closing the playlist window leaves the playlist and playback intact.</p>
 		<figure id="playback">
 			<figcaption>From a double-click to sound</figcaption>
 			<h3>GTK starts the track</h3>
@@ -53,6 +53,12 @@
 		</figure>
 		<p>The buffer lets the decoder work ahead of the device. A short delay on the GTK thread may have no audible effect. But GTK also checks when the track ends. If its event loop is still blocked then, the next track can start late.</p>
 		<p id="limits">The same constraint applies to input. The main player, equalizer and playlist are separate windows, yet GTK handles their events on one thread. If a plugin dialog spends a second looking for audio devices on that thread, a drag in the equalizer can wait behind it.</p>
+		<details>
+			<summary>Where this design came from</summary>
+			<p>XMMS started in November 1997 as X11Amp, written by Peter and Mikael Alm as a Linux answer to Winamp, which had shipped only months earlier. It was renamed XMMS, for X MultiMedia System, around 1999. The last upstream release, 1.2.11, appeared on 16 November 2007.</p>
+			<p>The plugin interface is the one from that era. Five kinds of plugin, input, output, effect, general and visualization, load as shared libraries, and the interface hands them pointers to the player’s own internal structures. That kept old plugins working, but it is also why the original never left GTK1: the same pointers crash a GTK2 build. When distributions dropped the GTK1 libraries, they dropped XMMS with them.</p>
+			<p>The original developers were candid about the lineage. The XMMS README carried this line: <em>“XMMS is NOT a port of windows95’s WinAmp. We just borrowed the GUI! :)”</em></p>
+		</details>
 		<details>
 			<summary>Follow the calls in the C source</summary>
 			<figure>
@@ -77,20 +83,20 @@
 	</section>
 
 	<section id="processes">
-		<h2>2. Why the windows split</h2>
-		<p>“The windows split” means some of the player’s windows stopped living inside the player program and became small programs of their own. Before, one process drew every window. Today the Preferences window is its own program, <code>xmms-prefs</code>, and so is each hosted visualizer, <code>xmms-vis</code>.</p>
-		<p>Why move them? The skinned windows snap together and move as a group, which needs to read and set exact positions on screen. X11 lets a program do that. Wayland does not: the compositor decides where top-level windows go. The player has to stay on X11 to keep docking working.</p>
-		<p>Preferences and standalone visualizers never needed docking. Moving them out lets each pick its own display. On a Wayland desktop they run natively while the player stays on XWayland.</p>
+		<h2>2. Why some windows run in their own programs</h2>
+		<p>XMMS 1.2.11 drew every window inside a single process. The main player, the equalizer, the playlist, Preferences and the visualizers shared one address space and one event loop. XMMS Classic keeps that shape. It is the same 2007 design rebuilt on GTK4.</p>
+		<p>But XMMS Classic meets a constraint the original never had to think about: Wayland. The skinned windows snap together and move as a group, which needs to read and set exact positions on screen. X11 lets a program do that. Wayland hands window placement to the compositor and refuses to give it back. So the player keeps its skinned windows on X11, where docking still works.</p>
+		<p>Preferences and the visualizers never needed to dock. Handing them their own programs lets each one choose its own display. On a Wayland desktop they run natively while the player stays on XWayland.</p>
 		<figure>
 			<figcaption>Every box is a separate operating-system process.</figcaption>
-			<h3>Before the split · every window in one process</h3>
+			<h3>XMMS 1.2.11 · one process held every window</h3>
 			<div class="proc">
-				<div class="name"><strong>xmms-classic</strong><span class="badge">1 process</span><em>X11</em></div>
-				<div class="layer">Windows: main player, equalizer, playlist, <b class="moved">Preferences</b>, CoverViewerXP, plugin dialogs, <b class="moved">visualizers</b></div>
+				<div class="name"><strong>XMMS 1.2.11</strong><span class="badge">1 process</span><em>GTK1 · X11</em></div>
+				<div class="layer">Windows: main player, equalizer, playlist, <b class="moved">Preferences</b>, plugin dialogs, <b class="moved">visualizers</b></div>
 				<div class="layer">State: playlist, settings, playback, control server</div>
 			</div>
-			<p class="note">The dock applet and scripts were already separate programs talking to the player over the socket.</p>
-			<h3>Today · four processes</h3>
+			<p class="note">The dock applet and command scripts were separate programs then too, talking to the player over the same socket.</p>
+			<h3>XMMS Classic · those windows spread across processes</h3>
 			<div class="procs">
 				<div class="proc">
 					<div class="name"><strong>xmms-prefs</strong><span class="badge">process</span></div>
@@ -98,11 +104,7 @@
 				</div>
 				<div class="proc">
 					<div class="name"><strong>xmms-vis</strong><span class="badge">process</span></div>
-					<div class="layer">One hosted <b class="moved">visualizer</b> window</div>
-				</div>
-				<div class="proc">
-					<div class="name"><strong>wmxmms</strong><span class="badge">process</span></div>
-					<div class="layer">Dock applet and scripts</div>
+					<div class="layer">A hosted <b class="moved">visualizer</b> window</div>
 				</div>
 			</div>
 			<div class="bus">↕ &nbsp; Unix socket · the only way these processes exchange data &nbsp; ↕</div>
@@ -112,7 +114,7 @@
 				<div class="layer">State: playlist, settings, playback, control server</div>
 			</div>
 		</figure>
-		<p>The two amber windows are the ones that moved. They now ask the player for data across the socket instead of reading it from memory. Every box runs its own GTK loop, and the player still owns the music and the settings.</p>
+		<p>The two amber windows are the ones that moved. They left the single XMMS 1.2.11 process and became their own programs in XMMS Classic. Now they ask the player for data across the socket instead of reading it from memory. Every box runs its own GTK loop, and the player still owns the music and the settings.</p>
 		<p>That choice introduced a dependency. To display a setting, Preferences sends a request and waits for the player to reply. It uses the same Unix socket that external programs use to control playback. What happens if another program ties up that socket?</p>
 		<details>
 			<summary>Why some plugins and dialogs stay in the player</summary>
@@ -326,6 +328,7 @@ publish_cover(gpointer data)
 			</dl>
 			<p>Compare isolated and combined workloads on the same machine, display backend, compositor, renderer and refresh rate. Report counts, percentiles, maxima, failures and variance. Verify ordering, recovery and compatibility in CI and use controlled release runs for timing regressions.</p>
 		</details>
+		<p><strong>One of several revivals.</strong> When XMMS 1.2.11 froze on GTK1 in 2007, the player splintered rather than died. XMMS2 rewrote the core and dropped the old plugin interface. Beep Media Player moved to GTK2 and became Audacious, which still takes Winamp skins but runs on Qt today. Recent efforts such as XMMS Resuscitated and XUBAmp reimplement the player for modern stacks. XMMS Classic is the conservative branch of that family. It keeps the 1.2.11 plugin interface and the Winamp 2.x skins exactly as they were, and rebuilds the machinery underneath.</p>
 	</section>
 </main>
 <footer class="wrap">
