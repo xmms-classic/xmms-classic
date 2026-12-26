@@ -65,9 +65,11 @@ CHECKS
 		targets=
 		if command -v python3 >/dev/null 2>&1 &&
 			[ -f "$script_dir/find-test-targets.py" ]; then
-			targets=$(printf '%s\n' "$changed" |
-				python3 "$script_dir/find-test-targets.py" --root "$root" \
-					2>/dev/null) || targets=
+			if ! targets=$(printf '%s\n' "$changed" |
+				python3 "$script_dir/find-test-targets.py" --root "$root"); then
+				echo "check-scope: warning: test target mapping failed; showing fallback guidance" >&2
+				targets=
+			fi
 		fi
 		cat <<'CHECKS'
 Player or release files changed.

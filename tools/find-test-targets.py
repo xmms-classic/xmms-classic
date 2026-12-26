@@ -7,7 +7,6 @@ Exit status is 0 even when no target matches, 2 on usage or IO errors.
 """
 import argparse
 import itertools
-import os
 import posixpath
 import re
 import sys
@@ -15,7 +14,6 @@ from pathlib import Path
 
 IDENT_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 STRING_PREFIX_RE = re.compile(r"(?i)(?:[rubf])*('''|\"\"\"|'|\")")
-ASSIGN_RE = re.compile(r"(?m)^([A-Za-z_][A-Za-z0-9_]*)\s*=\s*")
 SCRIPT_REF_RE = re.compile(
     r"tests_source_dir\s*/\s*(?:'([^']+)'|\"([^\"]+)\"|([A-Za-z_][A-Za-z0-9_]*))"
 )
@@ -25,262 +23,274 @@ BUILD_REF_RE = re.compile(
 PATH_TOKEN_RE = re.compile(
     r"(?:\$srcdir/|\.\./)?[A-Za-z0-9_.+-]+(?:/[A-Za-z0-9_.+-]+)+\.(?:c|h|sh|py)"
 )
+MULTI_OPS = ("==", "!=", "<=", ">=", "+=", "-=", "*=", "/=", "&&", "||", "=>")
+BRACKETS = {"(": ")", "[": "]", "{": "}"}
+CLOSERS = {value: key for key, value in BRACKETS.items()}
 
 
 class ExprError(Exception):
     pass
 
 
-def skip_string(text, i):
-    match = STRING_PREFIX_RE.match(text, i)
+def skip_string(text, start):
+    match = STRING_PREFIX_RE.match(text, start)
     if not match:
         return None
     quote = match.group(1)
-    j = match.end()
-    while j < len(text):
-        if text[j] == "\\" and quote in ("'", '"'):
-            j += 2
-            continue
-        if text.startswith(quote, j):
-            return j + len(quote)
-        j += 1
+    i = match.end()
+    while i < len(text):
+        if text[i] == "\\" and quote in ("'", '"'):
+            i += 2
+        elif text.startswith(quote, i):
+            return i + len(quote)
+        else:
+            i += 1
     return len(text)
 
 
-def skip_comment(text, i):
-    end = text.find("\n", i)
-    return len(text) if end < 0 else end
-
-
-def scan_word(text, i):
-    if i > 0 and (text[i - 1].isalnum() or text[i - 1] == "_"):
-        return None
-    match = IDENT_RE.match(text, i)
-    return match.group(0) if match else None
-
-
-def matching_paren(text, start):
-    """Return the index just past the ')' matching text[start] == '('."""
-    depth = 0
-    i = start
+def tokenize(text):
+    tokens = []
+    i = 0
     while i < len(text):
-        if text[i] == "#":
-            i = skip_comment(text, i)
+        c = text[i]
+        if c == "#":
+            end = text.find("\n", i)
+            i = len(text) if end < 0 else end
+            continue
+        if c in " \t\r":
+            i += 1
+            continue
+        if c == "\n":
+            tokens.append(("nl", c, i))
+            i += 1
             continue
         end = skip_string(text, i)
         if end is not None:
+            raw = text[i:end]
+            match = STRING_PREFIX_RE.match(raw)
+            quote = match.group(1)
+            body = raw[match.end() : len(raw) - len(quote)]
+            if quote in ("'", '"'):
+                body = body.replace("\\" + quote, quote).replace("\\\\", "\\")
+            tokens.append(("str", body, i))
             i = end
             continue
-        if text[i] == "(":
-            depth += 1
-        elif text[i] == ")":
-            depth -= 1
-            if depth == 0:
-                return i + 1
+        match = IDENT_RE.match(text, i)
+        if match:
+            tokens.append(("id", match.group(0), i))
+            i = match.end()
+            continue
+        if c.isdigit():
+            j = i + 1
+            while j < len(text) and (text[j].isalnum() or text[j] in "._"):
+                j += 1
+            tokens.append(("num", text[i:j], i))
+            i = j
+            continue
+        if text[i : i + 2] in MULTI_OPS:
+            tokens.append(("op", text[i : i + 2], i))
+            i += 2
+            continue
+        tokens.append(("op", c, i))
         i += 1
-    raise ExprError("unbalanced parentheses")
+    return tokens
 
 
-def split_top_level(text, sep=","):
+def trim_newlines(tokens):
+    while tokens and tokens[0][0] == "nl":
+        tokens = tokens[1:]
+    while tokens and tokens[-1][0] == "nl":
+        tokens = tokens[:-1]
+    return tokens
+
+
+def matching_index(tokens, start):
+    stack = []
+    for i in range(start, len(tokens)):
+        kind, value, _ = tokens[i]
+        if kind != "op":
+            continue
+        if value in BRACKETS:
+            stack.append(value)
+        elif value in CLOSERS:
+            if not stack or stack[-1] != CLOSERS[value]:
+                raise ExprError("unbalanced brackets")
+            stack.pop()
+            if not stack:
+                return i
+    raise ExprError("unbalanced brackets")
+
+
+def split_args(tokens):
     parts = []
     start = 0
     depth = 0
-    i = 0
-    while i < len(text):
-        if text[i] == "#":
-            i = skip_comment(text, i)
+    for i, (kind, value, _) in enumerate(tokens):
+        if kind != "op":
             continue
-        end = skip_string(text, i)
-        if end is not None:
-            i = end
-            continue
-        if text[i] in "([{":
+        if value in BRACKETS:
             depth += 1
-        elif text[i] in ")]}":
+        elif value in CLOSERS:
             depth -= 1
-        elif text[i] == sep and depth == 0:
-            parts.append(text[start:i])
+        elif value == "," and depth == 0:
+            parts.append(tokens[start:i])
             start = i + 1
-        i += 1
-    parts.append(text[start:])
-    return parts
+    parts.append(tokens[start:])
+    return [arg for arg in (trim_newlines(part) for part in parts) if arg]
 
 
-def find_calls(text, name):
-    calls = []
-    i = 0
-    while i < len(text):
-        if text[i] == "#":
-            i = skip_comment(text, i)
-            continue
-        end = skip_string(text, i)
-        if end is not None:
-            i = end
-            continue
-        if scan_word(text, i) == name:
-            j = i + len(name)
-            while j < len(text) and text[j] in " \t\r\n":
-                j += 1
-            if j < len(text) and text[j] == "(":
-                close = matching_paren(text, j)
-                calls.append((i, close, text[j + 1 : close - 1]))
-                i = close
-                continue
-        i += 1
-    return calls
-
-
-def read_expression(text, start):
-    depth = 0
-    i = start
-    while i < len(text):
-        if text[i] == "#":
-            i = skip_comment(text, i)
-            continue
-        end = skip_string(text, i)
-        if end is not None:
-            i = end
-            continue
-        if text[i] in "([{":
-            depth += 1
-        elif text[i] in ")]}":
-            depth -= 1
-        elif text[i] == "\n" and depth == 0:
-            break
-        i += 1
-    return text[start:i].strip(), i
+def add_values(value, right):
+    if isinstance(value, str) and isinstance(right, str):
+        return value + right
+    if isinstance(value, list) and isinstance(right, list):
+        return value + right
+    if isinstance(value, list) and isinstance(right, str):
+        return value + [right]
+    if isinstance(value, str) and isinstance(right, list):
+        return [value] + right
+    raise ExprError("unsupported + operands")
 
 
 class ExprParser:
-    def __init__(self, text, env):
-        self.text = text
+    def __init__(self, tokens, env):
+        self.tokens = tokens
         self.env = env
         self.pos = 0
 
-    def skip_space(self):
-        while self.pos < len(self.text) and self.text[self.pos] in " \t\r\n":
+    def skip_newlines(self):
+        while self.pos < len(self.tokens) and self.tokens[self.pos][0] == "nl":
             self.pos += 1
 
-    def peek(self):
-        self.skip_space()
-        if self.pos >= len(self.text):
-            return ""
-        return self.text[self.pos]
+    def parse(self):
+        value = self.parse_value()
+        self.skip_newlines()
+        if self.pos != len(self.tokens):
+            raise ExprError("trailing tokens")
+        return value
 
     def parse_value(self):
         value = self.parse_primary()
         while True:
-            self.skip_space()
-            if self.pos < len(self.text) and self.text[self.pos] == "+":
-                self.pos += 1
-                right = self.parse_primary()
-                if isinstance(value, str) and isinstance(right, str):
-                    value = value + right
-                elif isinstance(value, list) and isinstance(right, list):
-                    value = value + right
-                elif isinstance(value, list) and isinstance(right, str):
-                    value = value + [right]
-                elif isinstance(value, str) and isinstance(right, list):
-                    value = [value] + right
-                else:
-                    raise ExprError("unsupported + operands")
-                continue
-            break
-        return value
+            self.skip_newlines()
+            if self.pos >= len(self.tokens) or self.tokens[self.pos][:2] != ("op", "+"):
+                return value
+            self.pos += 1
+            value = add_values(value, self.parse_primary())
+
+    def parse_items(self, tokens):
+        result = []
+        for arg in split_args(tokens):
+            item = ExprParser(arg, self.env).parse()
+            if isinstance(item, list):
+                result.extend(item)
+            elif isinstance(item, str):
+                result.append(item)
+        return result
 
     def parse_primary(self):
-        self.skip_space()
-        if self.pos >= len(self.text):
+        self.skip_newlines()
+        if self.pos >= len(self.tokens):
             raise ExprError("missing expression")
-        c = self.text[self.pos]
-        if c in "'\"":
-            end = skip_string(self.text, self.pos)
-            if end is None:
-                raise ExprError("bad string")
-            raw = self.text[self.pos:end]
-            quote_match = STRING_PREFIX_RE.match(raw)
-            quote = quote_match.group(1)
-            body = raw[quote_match.end() : len(raw) - len(quote)]
-            if quote in ("'", '"'):
-                body = body.replace("\\" + quote, quote).replace("\\\\", "\\")
-            self.pos = end
-            return body
-        if c == "[":
-            close = self.matching(self.pos, "[", "]")
-            value = []
-            for part in split_top_level(self.text[self.pos + 1 : close - 1]):
-                if part.strip():
-                    item = ExprParser(part, self.env).parse()
-                    if isinstance(item, list):
-                        value.extend(item)
-                    elif isinstance(item, str):
-                        value.append(item)
-            self.pos = close
+        kind, value, _ = self.tokens[self.pos]
+        if kind == "str":
+            self.pos += 1
             return value
-        if c == "(":
-            close = self.matching(self.pos, "(", ")")
-            value = ExprParser(self.text[self.pos + 1 : close - 1], self.env).parse()
-            self.pos = close
-            return value
-        match = IDENT_RE.match(self.text, self.pos)
-        if not match:
-            raise ExprError("unexpected token")
-        name = match.group(0)
-        self.pos = match.end()
-        self.skip_space()
-        if self.pos < len(self.text) and self.text[self.pos] == "(":
-            close = self.matching(self.pos, "(", ")")
-            inner = self.text[self.pos + 1 : close - 1]
-            self.pos = close
-            if name != "files":
-                raise ExprError("unsupported call")
-            value = []
-            for part in split_top_level(inner):
-                if not part.strip():
-                    continue
-                item = ExprParser(part, self.env).parse()
-                if isinstance(item, list):
-                    value.extend(item)
-                elif isinstance(item, str):
-                    value.append(item)
-            return value
-        if name in self.env:
-            return self.env[name]
-        raise ExprError("unknown identifier")
-
-    def matching(self, start, opener, closer):
-        depth = 0
-        i = start
-        while i < len(self.text):
-            if self.text[i] == "#":
-                i = skip_comment(self.text, i)
-                continue
-            end = skip_string(self.text, i)
-            if end is not None:
-                i = end
-                continue
-            if self.text[i] == opener:
-                depth += 1
-            elif self.text[i] == closer:
-                depth -= 1
-                if depth == 0:
-                    return i + 1
-            i += 1
-        raise ExprError("unbalanced expression")
-
-    def parse(self):
-        value = self.parse_value()
-        self.skip_space()
-        if self.pos != len(self.text):
-            raise ExprError("trailing tokens")
-        return value
+        if kind == "id":
+            self.pos += 1
+            self.skip_newlines()
+            if self.pos < len(self.tokens) and self.tokens[self.pos][:2] == ("op", "("):
+                open_pos = self.pos
+                close = matching_index(self.tokens, open_pos)
+                self.pos = close + 1
+                if value != "files":
+                    raise ExprError("unsupported call")
+                return self.parse_items(self.tokens[open_pos + 1 : close])
+            if value in self.env:
+                return self.env[value]
+            raise ExprError("unknown identifier")
+        if kind == "op" and value in ("[", "("):
+            close = matching_index(self.tokens, self.pos)
+            inner = self.tokens[self.pos + 1 : close]
+            self.pos = close + 1
+            if value == "[":
+                return self.parse_items(inner)
+            return ExprParser(trim_newlines(inner), self.env).parse()
+        raise ExprError("unexpected token")
 
 
-def eval_expr(text, env):
+def eval_tokens(tokens, env):
+    tokens = trim_newlines(tokens)
+    if not tokens:
+        return None
     try:
-        return ExprParser(text.strip(), env).parse()
+        return ExprParser(tokens, env).parse()
     except ExprError:
         return None
+
+
+def collect_until_newline(tokens, start):
+    depth = 0
+    i = start
+    while i < len(tokens):
+        kind, value, _ = tokens[i]
+        if kind == "op" and value in BRACKETS:
+            depth += 1
+        elif kind == "op" and value in CLOSERS:
+            depth -= 1
+        elif kind == "nl" and depth == 0:
+            break
+        i += 1
+    return tokens[start:i], i
+
+
+def collect_variables(tokens):
+    variables = {}
+    i = 0
+    while i < len(tokens):
+        kind, value, _ = tokens[i]
+        if kind == "id" and i + 1 < len(tokens) and tokens[i + 1][:2] == ("op", "="):
+            start = i + 2
+            while start < len(tokens) and tokens[start][0] == "nl":
+                start += 1
+            expr, end = collect_until_newline(tokens, start)
+            result = eval_tokens(expr, variables)
+            if result is not None:
+                variables[value] = result
+            i = end + 1
+            continue
+        i += 1
+    return variables
+
+
+def find_foreach_scopes(tokens, variables):
+    stack = []
+    pairs = []
+    for idx, (kind, value, _) in enumerate(tokens):
+        if kind != "id":
+            continue
+        if value == "foreach":
+            stack.append(idx)
+        elif value == "endforeach" and stack:
+            pairs.append((stack.pop(), idx))
+    scopes = []
+    for start_idx, end_idx in pairs:
+        j = start_idx + 1
+        while j < end_idx and tokens[j][0] == "nl":
+            j += 1
+        if j >= end_idx or tokens[j][0] != "id":
+            continue
+        var = tokens[j][1]
+        j += 1
+        while j < end_idx and tokens[j][0] == "nl":
+            j += 1
+        if j >= end_idx or tokens[j][:2] != ("op", ":"):
+            continue
+        expr, stop = collect_until_newline(tokens, j + 1)
+        values = eval_tokens(expr, variables)
+        if not isinstance(values, list):
+            values = []
+        scopes.append({"var": var, "values": values, "start": stop, "end": end_idx})
+    return scopes
 
 
 def normalize_source(raw, tests_dir="tests"):
@@ -298,66 +308,22 @@ def normalize_source(raw, tests_dir="tests"):
     return path
 
 
-def find_foreach_scopes(text, variables):
-    stack = []
-    pairs = []
-    i = 0
-    while i < len(text):
-        if text[i] == "#":
-            i = skip_comment(text, i)
-            continue
-        end = skip_string(text, i)
-        if end is not None:
-            i = end
-            continue
-        word = scan_word(text, i)
-        if word == "foreach":
-            stack.append(i)
-            i += len(word)
-            continue
-        if word == "endforeach":
-            if stack:
-                pairs.append((stack.pop(), i))
-            i += len(word)
-            continue
-        i += 1
-    scopes = []
-    for start, end_pos in pairs:
-        match = re.match(
-            r"\s*([A-Za-z_][A-Za-z0-9_]*)\s*:\s*",
-            text[start + len("foreach") :],
-        )
-        if not match:
-            continue
-        colon_end = start + len("foreach") + match.end()
-        expr, header_end = read_expression(text, colon_end)
-        values = eval_expr(expr, variables)
-        if not isinstance(values, list):
-            values = []
-        scopes.append(
-            {
-                "var": match.group(1),
-                "values": values,
-                "start": header_end,
-                "end": end_pos,
-            }
-        )
-    return scopes
+def extract_refs(raw_inner, pattern, lookup):
+    found = set()
+    for match in pattern.finditer(raw_inner):
+        ref = match.group(1) or match.group(2)
+        if ref is None:
+            ref = lookup.get(match.group(3))
+        if isinstance(ref, str) and ref:
+            found.add(ref)
+    return found
 
 
 def parse_tests_meson(path, root):
     text = Path(path).read_text(encoding="utf-8")
-    variables = {}
-    for match in ASSIGN_RE.finditer(text):
-        name = match.group(1)
-        expr, _ = read_expression(text, match.end())
-        if not expr:
-            continue
-        value = eval_expr(expr, variables)
-        if value is not None:
-            variables[name] = value
-
-    scopes = find_foreach_scopes(text, variables)
+    tokens = tokenize(text)
+    variables = collect_variables(tokens)
+    scopes = find_foreach_scopes(tokens, variables)
 
     exe_sources = {}
     registered = set()
@@ -367,76 +333,71 @@ def parse_tests_meson(path, root):
 
     def env_for(position):
         containing = [
-            scope
-            for scope in scopes
-            if scope["start"] <= position < scope["end"]
+            scope for scope in scopes if scope["start"] <= position < scope["end"]
         ]
         if not containing:
             return [{}]
-        envs = []
-        for combo in itertools.product(*(scope["values"] for scope in containing)):
-            env = {}
-            for scope, value in zip(containing, combo):
-                env[scope["var"]] = value
-            envs.append(env)
-        return envs
+        return [
+            {scope["var"]: value for scope, value in zip(containing, combo)}
+            for combo in itertools.product(*(scope["values"] for scope in containing))
+        ]
 
-    for start, _close, inner in find_calls(text, "executable"):
-        args = split_top_level(inner)
-        if len(args) < 2:
+    i = 0
+    while i < len(tokens):
+        kind, value, _ = tokens[i]
+        if kind != "id" or value not in ("executable", "test"):
+            i += 1
             continue
-        for env in env_for(start):
-            name = eval_expr(args[0], {})
-            if not isinstance(name, str):
-                name = env.get(args[0].strip())
-            if not isinstance(name, str) or not name:
-                continue
-            sources = eval_expr(args[1], {**variables, **env})
-            if not isinstance(sources, list):
-                continue
-            bucket = exe_sources.setdefault(name, set())
-            for raw in sources:
-                source = normalize_source(raw)
-                if source:
-                    bucket.add(source)
-
-    for start, _close, inner in find_calls(text, "test"):
-        args = split_top_level(inner)
-        if not args:
+        j = i + 1
+        while j < len(tokens) and tokens[j][0] == "nl":
+            j += 1
+        if j >= len(tokens) or tokens[j][:2] != ("op", "("):
+            i += 1
             continue
-        raw_inner = text[start:_close]
-        for env in env_for(start):
-            name = eval_expr(args[0], {})
-            if not isinstance(name, str):
-                name = env.get(args[0].strip())
+        close = matching_index(tokens, j)
+        args = split_args(tokens[j + 1 : close])
+        raw_inner = text[tokens[j][2] + 1 : tokens[close][2]]
+        for env in env_for(i):
+            lookup = {**variables, **env}
+            if value == "executable":
+                if len(args) < 2:
+                    continue
+                name = eval_tokens(args[0], lookup)
+                sources = eval_tokens(args[1], lookup)
+                if not isinstance(name, str) or not name:
+                    continue
+                if isinstance(sources, str):
+                    sources = [sources]
+                if not isinstance(sources, list):
+                    continue
+                bucket = exe_sources.setdefault(name, set())
+                for raw in sources:
+                    source = normalize_source(raw)
+                    if source:
+                        bucket.add(source)
+                continue
+            if not args:
+                continue
+            name = eval_tokens(args[0], lookup)
             if not isinstance(name, str) or not name:
                 continue
             registered.add(name)
             scripts = test_scripts.setdefault(name, set())
-            for match in SCRIPT_REF_RE.finditer(raw_inner):
-                ref = match.group(1) or match.group(2)
-                if ref is None:
-                    ref = env.get(match.group(3))
-                if isinstance(ref, str) and ref:
-                    path = posixpath.normpath(posixpath.join("tests", ref))
-                    scripts.add(path)
+            for ref in extract_refs(raw_inner, SCRIPT_REF_RE, lookup):
+                scripts.add(posixpath.normpath(posixpath.join("tests", ref)))
             refs = test_build_refs.setdefault(name, set())
-            for match in BUILD_REF_RE.finditer(raw_inner):
-                ref = match.group(1) or match.group(2)
-                if ref is None:
-                    ref = env.get(match.group(3))
-                if isinstance(ref, str) and ref:
-                    refs.add(ref)
+            refs.update(extract_refs(raw_inner, BUILD_REF_RE, lookup))
             extras = test_extra_sources.setdefault(name, set())
             for match in PATH_TOKEN_RE.finditer(raw_inner):
-                token = match.group(0)
-                if token.startswith("$srcdir/"):
-                    token = token[len("$srcdir/") :]
-                if token.startswith("../"):
-                    token = token[3:]
-                path = posixpath.normpath(token)
-                if not path.startswith("../") and (Path(root) / path).is_file():
-                    extras.add(path)
+                token_path = match.group(0)
+                if token_path.startswith("$srcdir/"):
+                    token_path = token_path[len("$srcdir/") :]
+                if token_path.startswith("../"):
+                    token_path = token_path[3:]
+                norm = posixpath.normpath(token_path)
+                if not norm.startswith("../") and (Path(root) / norm).is_file():
+                    extras.add(norm)
+        i = close + 1
 
     path_to_tests = {}
     for test_name in registered:
@@ -464,9 +425,6 @@ def match_paths(paths, registered, path_to_tests):
             stem = Path(path).stem
             if stem in registered:
                 targets.add(stem)
-            candidate = path
-            if candidate.endswith(".c") and candidate[:-2] in registered:
-                targets.add(candidate[:-2])
     return sorted(targets)
 
 

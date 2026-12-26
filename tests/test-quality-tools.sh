@@ -885,6 +885,24 @@ else
 	not_ok "check-scope reports no changed files cleanly (rc $rc: $out)"
 fi
 
+printf 'changed\n' >>"$scope_repo/tests/test-ctrlserver-order.c"
+cp "$scope_repo/tests/meson.build" "$dir/scope-meson-backup"
+printf "executable('test-broken', files('test-broken.c'\n" \
+	>"$scope_repo/tests/meson.build"
+rc=0
+(cd "$scope_repo" && sh tools/check-scope.sh origin/main) \
+	>"$dir/scope-warn.out" 2>"$dir/scope-warn.err" || rc=$?
+if [ "$rc" -eq 0 ] &&
+	grep -F 'just test <name>' "$dir/scope-warn.out" >/dev/null &&
+	grep -F 'check-scope: warning:' "$dir/scope-warn.err" >/dev/null &&
+	grep -F 'cannot parse' "$dir/scope-warn.err" >/dev/null; then
+	ok "check-scope warns on target-mapping parse errors and keeps fallback guidance"
+else
+	not_ok "check-scope warns on target-mapping parse errors and keeps fallback guidance (rc $rc)"
+fi
+cp "$dir/scope-meson-backup" "$scope_repo/tests/meson.build"
+git -C "$scope_repo" checkout -- tests/test-ctrlserver-order.c
+
 git -C "$scope_repo" checkout -qb upstream
 printf 'int upstream;\n' >>"$scope_repo/src/main.c"
 git -C "$scope_repo" -c user.name=Test -c user.email=test@example.com \
@@ -903,6 +921,132 @@ if (cd "$scope_repo" && sh tools/check-scope.sh upstream) | grep -qx 'Scope: pla
 	ok "classifies a staged move from C to docs as a player change"
 else
 	not_ok "classifies a staged move from C to docs as a player change"
+fi
+
+parser_fixture=$dir/parser-fixture
+mkdir -p "$parser_fixture/tests/shared"
+for fixture_file in test-alpha.c test-alpha-extra.c test-loop-one.c \
+	test-loop-two.c shared/foreach-helper.c test-branch-enabled.c \
+	test-branch-disabled.c test-multi-branch.c; do
+	printf '/* fixture */\n' >"$parser_fixture/tests/$fixture_file"
+done
+cat >"$parser_fixture/tests/meson.build" <<'EOF'
+test_runner = find_program('meson/run-test.sh')
+prefix = 'test-'
+alpha_suffix = '-extra'
+alpha_name = prefix + 'alpha'
+loop_tests = [
+  'test-loop-one',
+  'test-loop-two',
+]
+alpha_files = files(
+  alpha_name + '.c',
+  alpha_name + alpha_suffix + '.c',
+)
+
+executable(
+  alpha_name,
+  alpha_files,
+  install: false,
+)
+test(
+  alpha_name, test_runner,
+  args: ['--', tests_build_dir / alpha_name],
+)
+
+foreach name : loop_tests
+  exe = executable(
+    name,
+    files(name + '.c', 'shared/foreach-helper.c'),
+    install: false,
+  )
+  test(
+    name, test_runner,
+    args: ['--', tests_build_dir / name],
+  )
+endforeach
+
+if get_option('coverviewerxp').disabled()
+  exe = executable(
+    'test-branch',
+    files('test-branch-enabled.c'),
+    install: false,
+  )
+  test(
+    'test-branch', test_runner,
+    args: ['--', tests_build_dir / 'test-branch'],
+  )
+else
+  exe = executable(
+    'test-branch',
+    files('test-branch-disabled.c'),
+    install: false,
+  )
+  test(
+    'test-branch', test_runner,
+    args: ['--skip', 'test-branch: SKIP'],
+  )
+endif
+
+executable(
+  'test-multi',
+  files('test-multi-branch.c'),
+  install: false,
+)
+if get_option('aac').enabled()
+  test(
+    'test-multi', test_runner,
+    args: ['--', tests_build_dir / 'test-multi'],
+  )
+else
+  test(
+    'test-multi', test_runner,
+    args: ['--skip', 'test-multi: SKIP'],
+  )
+endif
+EOF
+
+check_parser_case()
+{
+	_parser_path=$1
+	_parser_expected=$2
+	_parser_desc=$3
+	rc=0
+	out=$(python3 "$tools/find-test-targets.py" \
+		--root "$parser_fixture" "$_parser_path" 2>&1) || rc=$?
+	if [ "$rc" -eq 0 ] && [ "$out" = "$_parser_expected" ]; then
+		ok "$_parser_desc"
+	else
+		not_ok "$_parser_desc (rc $rc: $out)"
+	fi
+}
+
+check_parser_case tests/test-alpha.c test-alpha \
+	"find-test-targets resolves assigned and concatenated executable names"
+check_parser_case tests/test-alpha-extra.c test-alpha \
+	"find-test-targets resolves concatenated sources from variable assignment"
+check_parser_case tests/test-loop-one.c test-loop-one \
+	"find-test-targets expands foreach-generated tests"
+check_parser_case tests/shared/foreach-helper.c \
+	"test-loop-one test-loop-two" \
+	"find-test-targets maps shared foreach fixtures to every generated test"
+check_parser_case tests/test-branch-enabled.c test-branch \
+	"find-test-targets maps enabled conditional branch sources"
+check_parser_case tests/test-branch-disabled.c test-branch \
+	"find-test-targets maps disabled conditional branch sources"
+check_parser_case tests/test-multi-branch.c test-multi \
+	"find-test-targets handles multiple conditional test branches per target"
+
+bad_meson=$dir/bad-tests-meson.build
+printf "executable('test-broken', files('test-broken.c'\n" >"$bad_meson"
+rc=0
+out=$(python3 "$tools/find-test-targets.py" --tests-meson "$bad_meson" \
+	tests/test-broken.c 2>&1) || rc=$?
+if [ "$rc" -eq 2 ] &&
+	printf '%s\n' "$out" | grep -F 'cannot parse' >/dev/null; then
+	ok "find-test-targets exits 2 on malformed Meson input"
+else
+	not_ok "find-test-targets exits 2 on malformed Meson input (rc $rc: $out)"
 fi
 
 if test "$failures" -ne 0; then
