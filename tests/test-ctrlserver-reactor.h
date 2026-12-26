@@ -114,8 +114,8 @@ static inline void ctrl_test_handle_request(gint fd, const ClientPktHeader *hdr,
 	if (command == CMD_PING)
 	{
 		g_free(data);
-		xmms_ctrl_outbox_queue_ack(outbox, fd, FALSE);
 		g_atomic_int_inc(&state->pings);
+		xmms_ctrl_outbox_queue_ack(outbox, fd, FALSE);
 		return;
 	}
 	if (command == CMD_GET_VERSION)
