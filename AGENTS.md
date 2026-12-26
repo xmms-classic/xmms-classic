@@ -33,8 +33,16 @@ Triage uses the five canonical roles as bd labels (`docs/agents/triage-labels.md
 ## Completing a task
 
 1. Keep changes limited to the assigned task.
-2. If changed file is over 500 lines long, remove most of the comments from the
-   involved code files before planning refactoring and code architecture improvements.
+2. Keep C sources within the enforced guards: `tools/check-file-length.py`
+   caps tracked `.c`/`.h` files at 500 lines (`tools/file-length-baseline.txt`
+   entries are grandfathered growth caps that may shrink but not grow), and
+   `tools/check-comment-ratio.py` keeps comments below 5% of each `.c`/`.h`
+   file (excluding license headers, XPM markers, `intl/`, and `third_party/`).
+   When a changed file approaches or exceeds its cap, split or refactor the
+   code instead of deleting comments; prune a baseline entry once its file
+   drops to 500 lines or leaves the tree. Both guards run in `just ci`, CI,
+   and the pre-push hook. Run `sh tools/ci-steps.sh file-length-guard` or
+   `sh tools/ci-steps.sh comment-ratio-guard` to check them locally.
 3. Before pushing, run `just checks-for-diff` for the changed-path scope and
    recommended checks. For player code run focused `just test <name>` or
    `just smoke`, and `just lint` when C changed. For docs proofread and run the

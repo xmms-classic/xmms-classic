@@ -57,6 +57,21 @@ expect_fail()
 	fi
 }
 
+expect_fail_message()
+{
+	desc=$1
+	shift
+	expected=$1
+	shift
+	out=$( (cd "$dir" && python3 "$checker" "$@") 2>&1 ) && rc=0 || rc=$?
+	if [ "$rc" -ne 0 ] &&
+		printf '%s\n' "$out" | grep -F -- "$expected" >/dev/null; then
+		ok "$desc"
+	else
+		not_ok "$desc"
+	fi
+}
+
 dir=$(mktemp -d)
 trap 'rm -rf "$dir"' EXIT INT TERM
 
@@ -86,9 +101,15 @@ expect_pass "file at exactly the 500-line limit passes" \
 	--baseline base-ok.tsv at-limit.c
 expect_fail "501-line file without a baseline entry fails" \
 	--baseline base-ok.tsv over-limit.c
+expect_fail_message "over-limit error reports the remaining budget" \
+	'over by 1; remove at least 1 line' \
+	--baseline base-ok.tsv over-limit.c
 expect_pass "grandfathered file at its admitted size passes" \
 	--baseline base-ok.tsv grandfathered.c
 expect_fail "grandfathered file grown past its admitted size fails" \
+	--baseline base-cap.tsv grandfathered-grown.c
+expect_fail_message "growth-cap error reports the remaining budget" \
+	'over the growth cap by 1; remove at least 1 line' \
 	--baseline base-cap.tsv grandfathered-grown.c
 expect_fail "baseline entry at the limit does not exempt growth" \
 	--baseline base-limit.tsv over-limit.c
