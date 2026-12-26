@@ -252,6 +252,73 @@ static void test_outbox_bounds_and_disconnect(void)
 	xmms_ctrl_outbox_free(outbox);
 }
 
+typedef struct
+{
+	XmmsCtrlOutbox *outbox;
+	volatile gint stop;
+} FlushThread;
+
+static gpointer flush_thread_main(gpointer data)
+{
+	FlushThread *state = data;
+
+	while (!g_atomic_int_get(&state->stop))
+	{
+		struct pollfd pfd;
+		guint ready = xmms_ctrl_outbox_prepare_poll(state->outbox, &pfd, 0, 1);
+
+		if (ready)
+			xmms_ctrl_outbox_process_poll(state->outbox, &pfd, 1);
+		else
+			g_usleep(50);
+	}
+	return NULL;
+}
+
+static void test_outbox_concurrent_flush_and_overflow(void)
+{
+	gchar *payload = g_malloc0(120000);
+	guint iteration;
+
+	memset(payload, 0x5a, 120000);
+	for (iteration = 0; iteration < 100; iteration++)
+	{
+		XmmsCtrlOutbox *outbox =
+			xmms_ctrl_outbox_new_with_limits(131072, 131072);
+		FlushThread flush = { outbox, 0 };
+		GThread *thread;
+		gint small = 4096;
+		gint rc;
+		gint sv[2];
+		gboolean overflowed = FALSE;
+		guint attempt;
+		gint64 deadline;
+
+		open_pair(sv);
+		rc = setsockopt(sv[1], SOL_SOCKET, SO_SNDBUF, &small, sizeof (small));
+		g_assert_cmpint(rc, ==, 0);
+		thread = g_thread_new("ctrl-flush", flush_thread_main, &flush);
+		g_assert_true(xmms_ctrl_outbox_queue_reply(outbox, sv[1], payload, 120000, FALSE, FALSE));
+		g_thread_yield();
+		for (attempt = 0; attempt < 1000 && !overflowed; attempt++)
+		{
+			if (!xmms_ctrl_outbox_queue_reply(outbox, sv[1], payload, 120000, FALSE, FALSE))
+				overflowed = TRUE;
+		}
+		g_assert_true(overflowed);
+		deadline = g_get_monotonic_time() + 2000000;
+		while (xmms_ctrl_outbox_pending_count(outbox) != 0 &&
+		       g_get_monotonic_time() < deadline)
+			g_usleep(1000);
+		g_assert_cmpuint(xmms_ctrl_outbox_pending_count(outbox), ==, 0);
+		g_atomic_int_set(&flush.stop, 1);
+		g_thread_join(thread);
+		close(sv[0]);
+		xmms_ctrl_outbox_free(outbox);
+	}
+	g_free(payload);
+}
+
 void register_ctrlserver_flow_tests(void)
 {
 	g_test_add_func("/ctrlserver/slow-reader-healthy-ping",
@@ -262,4 +329,6 @@ void register_ctrlserver_flow_tests(void)
 			test_reply_ack_order_and_single_extended_reply);
 	g_test_add_func("/ctrlserver/outbox-bounds-disconnect",
 			test_outbox_bounds_and_disconnect);
+	g_test_add_func("/ctrlserver/outbox-concurrent-flush",
+			test_outbox_concurrent_flush_and_overflow);
 }

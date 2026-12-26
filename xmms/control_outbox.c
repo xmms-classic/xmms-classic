@@ -15,6 +15,7 @@ typedef struct
 	gint fd;
 	GByteArray *buffer;
 	gsize inflight;
+	gboolean broken;
 } OutConn;
 
 struct XmmsCtrlOutbox
@@ -140,12 +141,25 @@ static gboolean queue_frame(XmmsCtrlOutbox *outbox, gint fd,
 		if (queued + frame_len > outbox->max_pending ||
 		    outbox->pending_bytes + frame_len > outbox->max_total)
 		{
-			OutConn *dropped = take_conn_locked(outbox, conn->fd);
+			if (conn->inflight > 0)
+			{
+				conn->broken = TRUE;
+				outbox->pending_bytes -= conn->buffer->len + conn->inflight;
+				g_byte_array_set_size(conn->buffer, 0);
+				conn->inflight = 0;
+				g_mutex_unlock(&outbox->lock);
+				g_byte_array_free(frame, TRUE);
+				return FALSE;
+			}
+			else
+			{
+				OutConn *dropped = take_conn_locked(outbox, conn->fd);
 
-			g_mutex_unlock(&outbox->lock);
-			g_byte_array_free(frame, TRUE);
-			conn_free(dropped);
-			return FALSE;
+				g_mutex_unlock(&outbox->lock);
+				g_byte_array_free(frame, TRUE);
+				conn_free(dropped);
+				return FALSE;
+			}
 		}
 	}
 	else
@@ -234,6 +248,14 @@ static void drop_fd(XmmsCtrlOutbox *outbox, gint fd)
 	conn_free(conn);
 }
 
+static OutConn *take_broken_locked(XmmsCtrlOutbox *outbox, OutConn *conn)
+{
+	if (!conn || !conn->broken)
+		return NULL;
+	g_hash_table_remove(outbox->conns, fd_key(conn->fd));
+	return conn;
+}
+
 static void flush_fd(XmmsCtrlOutbox *outbox, gint fd)
 {
 	guint8 chunk[16384];
@@ -241,11 +263,19 @@ static void flush_fd(XmmsCtrlOutbox *outbox, gint fd)
 	for (;;)
 	{
 		OutConn *conn;
+		OutConn *dead = NULL;
 		gsize chunk_len;
 		ssize_t sent;
 
 		g_mutex_lock(&outbox->lock);
 		conn = g_hash_table_lookup(outbox->conns, fd_key(fd));
+		dead = take_broken_locked(outbox, conn);
+		if (dead)
+		{
+			g_mutex_unlock(&outbox->lock);
+			conn_free(dead);
+			return;
+		}
 		if (!conn || conn->buffer->len == 0)
 		{
 			g_mutex_unlock(&outbox->lock);
@@ -258,11 +288,24 @@ static void flush_fd(XmmsCtrlOutbox *outbox, gint fd)
 		g_mutex_unlock(&outbox->lock);
 
 		sent = send(fd, chunk, chunk_len, MSG_DONTWAIT | MSG_NOSIGNAL);
+		g_mutex_lock(&outbox->lock);
+		conn = g_hash_table_lookup(outbox->conns, fd_key(fd));
+		dead = take_broken_locked(outbox, conn);
+		if (dead)
+		{
+			g_mutex_unlock(&outbox->lock);
+			conn_free(dead);
+			return;
+		}
+		if (!conn)
+		{
+			g_mutex_unlock(&outbox->lock);
+			return;
+		}
 		if (sent > 0)
 		{
 			gsize sent_len = (gsize) sent;
 
-			g_mutex_lock(&outbox->lock);
 			conn->inflight -= sent_len;
 			outbox->pending_bytes -= sent_len;
 			if (sent_len < chunk_len)
@@ -286,7 +329,6 @@ static void flush_fd(XmmsCtrlOutbox *outbox, gint fd)
 		}
 		if (sent < 0 && errno == EINTR)
 		{
-			g_mutex_lock(&outbox->lock);
 			conn->inflight = 0;
 			g_byte_array_prepend(conn->buffer, chunk, chunk_len);
 			g_mutex_unlock(&outbox->lock);
@@ -294,13 +336,14 @@ static void flush_fd(XmmsCtrlOutbox *outbox, gint fd)
 		}
 		if (sent < 0 && (errno == EAGAIN || errno == EWOULDBLOCK))
 		{
-			g_mutex_lock(&outbox->lock);
 			conn->inflight = 0;
 			g_byte_array_prepend(conn->buffer, chunk, chunk_len);
 			g_mutex_unlock(&outbox->lock);
 			return;
 		}
-		drop_fd(outbox, fd);
+		conn = take_conn_locked(outbox, fd);
+		g_mutex_unlock(&outbox->lock);
+		conn_free(conn);
 		return;
 	}
 }

@@ -150,4 +150,3 @@ void xmms_ctrl_registry_reap(XmmsCtrlRegistry *registry)
 	}
 	g_mutex_unlock(&registry->lock);
 }
-

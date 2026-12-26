@@ -730,6 +730,7 @@
         "/ctrlserver/config-set",
         "/ctrlserver/existing-commands",
         "/ctrlserver/outbox-bounds-disconnect",
+        "/ctrlserver/outbox-concurrent-flush",
         "/ctrlserver/payload-layout",
         "/ctrlserver/plugin-categories",
         "/ctrlserver/plugin-configure-about",
