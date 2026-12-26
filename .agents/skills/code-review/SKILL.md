@@ -81,7 +81,8 @@ XMMS-specific checks the Standards subagent should verify when applicable:
 - GTK work stays off background threads; playlist locks are not held across
   slow I/O.
 - Tests follow `docs/TESTING.md`: focused `just test`, inventory coverage,
-  no binary fixtures, deterministic offline behavior, documented skips.
+  no binary fixtures, deterministic offline behavior, documented skips, and
+  no wall-clock assertions in registered tests.
 - File-length/comment-ratio guards and `just lint` evidence are present.
 - No credentials, personal paths, uploaded reports, or `.beads` files in the
   diff.

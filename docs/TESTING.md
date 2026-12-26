@@ -326,6 +326,22 @@ build-tree tests resolve vis host plugin assets from the checkout with
 `XMMS_DATA_DIR` unset. Set `XMMS_DATA_DIR` only for missing/corrupt fallback
 tests.
 
+## Opt-in tracing and timing assertions
+
+`libxmms/trace.h` provides the opt-in cross-process tracer: `XMMS_TRACE`
+enables it, `XMMS_TRACE_FILE` picks the JSONL destination, and
+`XMMS_TRACE_CORRELATION` joins parent and child processes into one file.
+Tracing stays off by default; disabled runs must create no file and add no
+measurable overhead
+([measured](measurements/2026-12-26-disabled-overhead.md)). Trace files are
+private by construction: the default destination is a 0600 mkstemp file, and
+explicit paths must be regular, owner-owned and single-link.
+
+Registered tests assert trace stages, ordering and correlation. They do not
+assert wall-clock durations; measured evidence belongs in
+`docs/measurements/`, produced by the harnesses under `tools/` in isolated
+sessions, never in CI assertions.
+
 ## Guards and quality checks
 
 - `tests/test-encodings.py` and `tools/check-encodings.py` check text encodings

@@ -33,3 +33,16 @@ direct GL and offscreen EGL. [Raw traces](vis-2026-12-26/) cover all three runs.
 build against main and measures Preferences open and window toggling
 with the tracer off. [Raw pairs](2026-12-26-disabled-overhead.txt)
 include a partial earlier run.
+
+## Running a trace
+
+Set `XMMS_TRACE=1` and `XMMS_TRACE_FILE=<path>`. Processes the core spawns
+inherit both plus the correlation ID, so one file joins every side of an
+interaction. The harnesses under `tools/` (`measure-prefs.py`,
+`measure-input.py`, `measure-vis.sh`, `measure-disabled.py`) drive the
+recorded interactions in isolated Xvfb sessions, and their summarizers print
+nearest-rank percentiles. Each report's Reproduce section has the exact
+commands. To trace a new interaction, emit stages with `xmms_trace_stage()`
+or the `XMMS_TRACE_CALLBACK` span macro; `libxmms/trace_input.c` shows the
+input-age and after-paint patterns. Keep private content out of stage
+details, and leave tracing off unless you are measuring.
