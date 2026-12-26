@@ -25,7 +25,5 @@ void playback_notify_dispatch_metadata(
 	const PlaylistNotifyMetadata *metadata);
 void playback_notify_dispatch_position(
 	const PlaylistNotifyPosition *position);
-PlaylistNotifyToken playback_notify_callback_token(
-	PlaylistNotifyToken current, guint64 track_epoch);
 
 #endif

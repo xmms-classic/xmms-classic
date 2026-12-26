@@ -2,6 +2,7 @@
 #include "policy.h"
 #include "../ffmpeg/decoder.h"
 #include "../file-info.h"
+#include "xmms/playlist_notify.h"
 
 #define AAC_DESCRIPTION "AAC/MP4 Audio Player"
 
@@ -180,6 +181,8 @@ static void aac_stop(void)
 
 static void aac_play(char *path)
 {
+	PlaybackIdentity identity = playlist_notify_playback_identity();
+
 	aac_stop();
 	cancel = (FfCancel){ 0 };
 	ready = paused = eof = FALSE;
@@ -203,7 +206,7 @@ static void aac_play(char *path)
 		return;
 	}
 	g_autofree char *title = input_tags_title(&source->tags, path);
-	plugin.set_info(title, MIN(source->duration_ms, G_MAXINT),
+	playlist_set_info_identity(identity, title, MIN(source->duration_ms, G_MAXINT),
 			MIN(source->bitrate_bps, G_MAXINT), source->sample_rate, source->channels);
 	g_mutex_lock(&lock);
 	playing = TRUE;
