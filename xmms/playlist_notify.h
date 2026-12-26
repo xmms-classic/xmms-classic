@@ -98,8 +98,6 @@ gboolean playlist_notify_identity_current(PlaybackIdentity identity);
 void playlist_notify_identity_snapshot(PlaybackIdentity *identity);
 void playlist_notify_info_text_set_identity(PlaybackIdentity identity,
 					    const gchar *text);
-void playlist_set_info_identity(PlaybackIdentity identity, char *title,
-				int length, int rate, int freq, int nch);
 guint64 playlist_notify_playback_id(void);
 void playlist_notify_playback_position(gint time_ms);
 void playlist_notify_set_position_clock(PlaylistNotifyClock clock);

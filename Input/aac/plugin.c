@@ -2,6 +2,7 @@
 #include "policy.h"
 #include "../ffmpeg/decoder.h"
 #include "../file-info.h"
+#include "xmms/playlist.h"
 #include "xmms/playlist_notify.h"
 
 #define AAC_DESCRIPTION "AAC/MP4 Audio Player"

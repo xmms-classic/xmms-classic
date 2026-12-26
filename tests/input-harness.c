@@ -1,6 +1,7 @@
 #include <dlfcn.h>
 #include <unistd.h>
 #include "input-harness.h"
+#include "xmms/playlist.h"
 #include "xmms/playlist_notify.h"
 
 static void *module;

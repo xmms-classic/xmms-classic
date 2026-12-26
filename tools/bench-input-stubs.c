@@ -1,6 +1,7 @@
 #include <gtk/gtk.h>
 #include "xmms/widget.h"
 #include "xmms/util_dialog.h"
+#include "xmms/playlist.h"
 #include "xmms/playlist_notify.h"
 
 PlaybackIdentity playlist_notify_playback_identity(void)

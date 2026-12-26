@@ -1,6 +1,7 @@
 #ifndef __VORBIS_H__
 #define __VORBIS_H__
 
+#include "xmms/playlist.h"
 #include "xmms/playlist_notify.h"
 
 void vorbis_configure(void);

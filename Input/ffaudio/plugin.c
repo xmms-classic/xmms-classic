@@ -10,6 +10,7 @@
 #include "replaygain.h"
 #include "../ffmpeg/decoder.h"
 #include "../ffmpeg/stream.h"
+#include "xmms/playlist.h"
 #include "xmms/playlist_notify.h"
 
 #define FFAUDIO_DESCRIPTION "FFmpeg Audio Player"

@@ -22,6 +22,8 @@
 
 #include <gio/gio.h>
 
+#include "playlist_notify.h"
+
 typedef struct
 {
         gchar *filename;
@@ -67,6 +69,8 @@ guint playlist_ins_dir(char *dir, long pos, gboolean background);
 guint playlist_ins_url_string(gchar * string, glong pos);
 void playlist_play(void);
 void playlist_set_info(gchar * title, gint length, gint rate, gint freq, gint nch);
+void playlist_set_info_identity(PlaybackIdentity identity, char *title,
+				int length, int rate, int freq, int nch);
 void playlist_check_pos_current(void);
 void playlist_next(void);
 void playlist_prev(void);

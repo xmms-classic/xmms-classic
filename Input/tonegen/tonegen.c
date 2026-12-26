@@ -19,6 +19,7 @@
 
 #include "xmms/plugin.h"
 #include "xmms/i18n.h"
+#include "xmms/playlist.h"
 #include "xmms/playlist_notify.h"
 #include "libxmms/util.h"
 #include "config.h"

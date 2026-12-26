@@ -2,6 +2,7 @@
 #define __MPG123_H__
 
 #include "config.h"
+#include "xmms/playlist.h"
 #include "xmms/playlist_notify.h"
 
 #include <stdio.h>

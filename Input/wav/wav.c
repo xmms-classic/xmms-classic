@@ -23,6 +23,7 @@
 #include "libxmms/titlestring.h"
 #include "xmms/i18n.h"
 #include "xmms/plugin.h"
+#include "xmms/playlist.h"
 #include "xmms/playlist_notify.h"
 #include "config.h"
 

@@ -24,6 +24,7 @@
 #include "xmms/i18n.h"
 #include "libxmms/util.h"
 #include "libxmms/titlestring.h"
+#include "xmms/playlist.h"
 #include "xmms/playlist_notify.h"
 
 #ifndef CDDA_DEVICE
