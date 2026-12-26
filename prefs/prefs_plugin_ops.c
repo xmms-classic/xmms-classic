@@ -4,159 +4,54 @@
 #include "i18n.h"
 #include "libxmms/util.h"
 
-static void kind_reload_async(PrefPluginKind kind, PrefPluginAsyncDone done,
-			      gpointer data, GCancellable *cancel)
-{
-	prefs_plugin_reload_async(kind, done, data, cancel);
+#define DEFINE_PLUGIN_ASYNC_WRAPPERS(prefix, kind) \
+static void prefix##_reload_async(PrefPluginAsyncDone done, gpointer data, \
+				  GCancellable *cancel) \
+{ \
+	prefs_plugin_reload_async(kind, done, data, cancel); \
+} \
+static void prefix##_set_enabled_async(gint index, gboolean enabled, \
+				       PrefPluginAsyncDone done, gpointer data, \
+				       GCancellable *cancel) \
+{ \
+	prefs_plugin_set_enabled_async(index, enabled, done, data, cancel, \
+				       kind); \
+} \
+static void prefix##_configure_async(gint index, PrefPluginAsyncDone done, \
+				     gpointer data, GCancellable *cancel) \
+{ \
+	prefs_plugin_configure_async(index, done, data, cancel, kind); \
+} \
+static void prefix##_about_async(gint index, PrefPluginAsyncDone done, \
+				 gpointer data, GCancellable *cancel) \
+{ \
+	prefs_plugin_about_async(index, done, data, cancel, kind); \
+} \
+static gboolean prefix##_enabled(gint index) \
+{ \
+	return prefs_plugin_enabled(index, kind); \
 }
 
-static void input_reload_async(PrefPluginAsyncDone done, gpointer data,
-			       GCancellable *cancel)
-{
-	kind_reload_async(PREF_PLUGIN_INPUT, done, data, cancel);
+#define DEFINE_OUTPUT_ASYNC_WRAPPERS(prefix) \
+static void prefix##_configure_async(gint index, PrefPluginAsyncDone done, \
+				     gpointer data, GCancellable *cancel) \
+{ \
+	prefs_plugin_configure_async(index, done, data, cancel, \
+				     PREF_PLUGIN_OUTPUT); \
+} \
+static void prefix##_about_async(gint index, PrefPluginAsyncDone done, \
+				 gpointer data, GCancellable *cancel) \
+{ \
+	prefs_plugin_about_async(index, done, data, cancel, \
+				 PREF_PLUGIN_OUTPUT); \
 }
 
-static void vis_reload_async(PrefPluginAsyncDone done, gpointer data,
-			     GCancellable *cancel)
-{
-	kind_reload_async(PREF_PLUGIN_VIS, done, data, cancel);
-}
-
-static void vis_client_reload_async(PrefPluginAsyncDone done, gpointer data,
-				    GCancellable *cancel)
-{
-	kind_reload_async(PREF_PLUGIN_VIS_CLIENT, done, data, cancel);
-}
-
-static void general_reload_async(PrefPluginAsyncDone done, gpointer data,
-				 GCancellable *cancel)
-{
-	kind_reload_async(PREF_PLUGIN_GENERAL, done, data, cancel);
-}
-
-static void effect_reload_async(PrefPluginAsyncDone done, gpointer data,
-				GCancellable *cancel)
-{
-	kind_reload_async(PREF_PLUGIN_EFFECT, done, data, cancel);
-}
-
-static void input_set_enabled_async(gint index, gboolean enabled,
-				    PrefPluginAsyncDone done, gpointer data,
-				    GCancellable *cancel)
-{
-	prefs_plugin_set_enabled_async(index, enabled, done, data, cancel,
-				 PREF_PLUGIN_INPUT);
-}
-
-static void general_set_enabled_async(gint index, gboolean enabled,
-				      PrefPluginAsyncDone done, gpointer data,
-				      GCancellable *cancel)
-{
-	prefs_plugin_set_enabled_async(index, enabled, done, data, cancel,
-				 PREF_PLUGIN_GENERAL);
-}
-
-static void vis_set_enabled_async(gint index, gboolean enabled,
-				  PrefPluginAsyncDone done, gpointer data,
-				  GCancellable *cancel)
-{
-	prefs_plugin_set_enabled_async(index, enabled, done, data, cancel,
-				 PREF_PLUGIN_VIS);
-}
-
-static void effect_set_enabled_async(gint index, gboolean enabled,
-				     PrefPluginAsyncDone done, gpointer data,
-				     GCancellable *cancel)
-{
-	prefs_plugin_set_enabled_async(index, enabled, done, data, cancel,
-				 PREF_PLUGIN_EFFECT);
-}
-
-static void vis_client_set_enabled_async(gint index, gboolean enabled,
-					 PrefPluginAsyncDone done,
-					 gpointer data,
-					 GCancellable *cancel)
-{
-	prefs_plugin_set_enabled_async(index, enabled, done, data, cancel,
-				 PREF_PLUGIN_VIS_CLIENT);
-}
-
-static void input_configure_async(gint index, PrefPluginAsyncDone done,
-				  gpointer data, GCancellable *cancel)
-{
-	prefs_plugin_configure_async(index, done, data, cancel, PREF_PLUGIN_INPUT);
-}
-
-static void general_configure_async(gint index, PrefPluginAsyncDone done,
-				    gpointer data, GCancellable *cancel)
-{
-	prefs_plugin_configure_async(index, done, data, cancel,
-			       PREF_PLUGIN_GENERAL);
-}
-
-static void vis_configure_async(gint index, PrefPluginAsyncDone done,
-				gpointer data, GCancellable *cancel)
-{
-	prefs_plugin_configure_async(index, done, data, cancel, PREF_PLUGIN_VIS);
-}
-
-static void effect_configure_async(gint index, PrefPluginAsyncDone done,
-				   gpointer data, GCancellable *cancel)
-{
-	prefs_plugin_configure_async(index, done, data, cancel,
-			       PREF_PLUGIN_EFFECT);
-}
-
-static void vis_client_configure_async(gint index, PrefPluginAsyncDone done,
-				       gpointer data, GCancellable *cancel)
-{
-	prefs_plugin_configure_async(index, done, data, cancel,
-			       PREF_PLUGIN_VIS_CLIENT);
-}
-
-static void output_configure_async(gint index, PrefPluginAsyncDone done,
-				   gpointer data, GCancellable *cancel)
-{
-	prefs_plugin_configure_async(index, done, data, cancel,
-			       PREF_PLUGIN_OUTPUT);
-}
-
-static void input_about_async(gint index, PrefPluginAsyncDone done,
-			      gpointer data, GCancellable *cancel)
-{
-	prefs_plugin_about_async(index, done, data, cancel, PREF_PLUGIN_INPUT);
-}
-
-static void general_about_async(gint index, PrefPluginAsyncDone done,
-				gpointer data, GCancellable *cancel)
-{
-	prefs_plugin_about_async(index, done, data, cancel, PREF_PLUGIN_GENERAL);
-}
-
-static void vis_about_async(gint index, PrefPluginAsyncDone done,
-			    gpointer data, GCancellable *cancel)
-{
-	prefs_plugin_about_async(index, done, data, cancel, PREF_PLUGIN_VIS);
-}
-
-static void effect_about_async(gint index, PrefPluginAsyncDone done,
-			       gpointer data, GCancellable *cancel)
-{
-	prefs_plugin_about_async(index, done, data, cancel, PREF_PLUGIN_EFFECT);
-}
-
-static void vis_client_about_async(gint index, PrefPluginAsyncDone done,
-				   gpointer data, GCancellable *cancel)
-{
-	prefs_plugin_about_async(index, done, data, cancel,
-			   PREF_PLUGIN_VIS_CLIENT);
-}
-
-static void output_about_async(gint index, PrefPluginAsyncDone done,
-			       gpointer data, GCancellable *cancel)
-{
-	prefs_plugin_about_async(index, done, data, cancel, PREF_PLUGIN_OUTPUT);
-}
+DEFINE_PLUGIN_ASYNC_WRAPPERS(input, PREF_PLUGIN_INPUT)
+DEFINE_PLUGIN_ASYNC_WRAPPERS(general, PREF_PLUGIN_GENERAL)
+DEFINE_PLUGIN_ASYNC_WRAPPERS(vis, PREF_PLUGIN_VIS)
+DEFINE_PLUGIN_ASYNC_WRAPPERS(effect, PREF_PLUGIN_EFFECT)
+DEFINE_PLUGIN_ASYNC_WRAPPERS(vis_client, PREF_PLUGIN_VIS_CLIENT)
+DEFINE_OUTPUT_ASYNC_WRAPPERS(output)
 
 static gint output_current(void)
 {
@@ -236,11 +131,6 @@ static void plugin_error(const gchar *message)
 			  FALSE, NULL, NULL);
 }
 
-static gboolean input_enabled(gint index);
-static gboolean general_enabled(gint index);
-static gboolean vis_enabled(gint index);
-static gboolean vis_client_enabled(gint index);
-static gboolean effect_enabled(gint index);
 
 static const PrefPluginOps input_ops = {
 	.frame_title = N_("Input Plugins"),
@@ -260,11 +150,6 @@ static const PrefPluginOps input_ops = {
 	.about_async = input_about_async,
 	.error = plugin_error,
 };
-
-static gboolean input_enabled(gint index)
-{
-	return prefs_plugin_enabled(index, PREF_PLUGIN_INPUT);
-}
 
 static const PrefPluginOps output_ops = {
 	.frame_title = N_("Output Plugin"),
@@ -302,11 +187,6 @@ static const PrefPluginOps general_ops = {
 	.error = plugin_error,
 };
 
-static gboolean general_enabled(gint index)
-{
-	return prefs_plugin_enabled(index, PREF_PLUGIN_GENERAL);
-}
-
 static const PrefPluginOps vis_ops = {
 	.frame_title = N_("Visualization Plugins"),
 	.list_spacing = 10,
@@ -326,11 +206,6 @@ static const PrefPluginOps vis_ops = {
 	.about_async = vis_about_async,
 	.error = plugin_error,
 };
-
-static gboolean vis_enabled(gint index)
-{
-	return prefs_plugin_enabled(index, PREF_PLUGIN_VIS);
-}
 
 static const PrefPluginOps vis_client_ops = {
 	.frame_title = N_("Wayland visualization plugins"),
@@ -352,11 +227,6 @@ static const PrefPluginOps vis_client_ops = {
 	.error = plugin_error,
 };
 
-static gboolean vis_client_enabled(gint index)
-{
-	return prefs_plugin_enabled(index, PREF_PLUGIN_VIS_CLIENT);
-}
-
 static const PrefPluginOps effect_ops = {
 	.frame_title = N_("Effects Plugins"),
 	.list_spacing = 10,
@@ -375,11 +245,6 @@ static const PrefPluginOps effect_ops = {
 	.about_async = effect_about_async,
 	.error = plugin_error,
 };
-
-static gboolean effect_enabled(gint index)
-{
-	return prefs_plugin_enabled(index, PREF_PLUGIN_EFFECT);
-}
 
 const PrefPluginOps *prefs_plugin_ops(PrefPluginKind kind)
 {

@@ -4,24 +4,20 @@
 #include "libxmms/util.h"
 #include "i18n.h"
 
+#include "prefs_async_state.h"
+
 typedef struct
 {
 	PrefsWindow *window;
-	GCancellable *cancel;
-	PrefsClientResultFunc done;
-	gpointer data;
+	PrefsAsyncState state;
 	gint pending;
-	gboolean ok;
-	GError *first_error;
 	gint64 started;
 } LoadContext;
 
 typedef struct
 {
 	PrefsWindow *window;
-	GCancellable *cancel;
-	gboolean ok;
-	GError *first_error;
+	PrefsAsyncState state;
 	gboolean close_after;
 	gint64 started;
 } ApplyContext;
@@ -54,8 +50,7 @@ void prefs_window_set_content_sensitive(PrefsWindow *window, gboolean sensitive)
 
 static void apply_context_free(ApplyContext *context)
 {
-	g_clear_object(&context->cancel);
-	g_clear_error(&context->first_error);
+	prefs_async_state_clear(&context->state);
 	g_free(context);
 }
 
@@ -69,17 +64,12 @@ static void apply_options_done(gboolean ok, const GError *error,
 	ApplyContext *context = data;
 	PrefsWindow *window = context->window;
 
-	if (g_cancellable_is_cancelled(context->cancel))
+	if (prefs_async_state_cancelled(&context->state))
 	{
 		apply_context_free(context);
 		return;
 	}
-	if (!ok)
-	{
-		context->ok = FALSE;
-		if (!context->first_error && error)
-			context->first_error = g_error_copy(error);
-	}
+	prefs_async_state_record_failure(&context->state, ok, error);
 	prefplugin_page_commit_async(window->output_page,
 				     apply_commit_done, context);
 }
@@ -89,14 +79,13 @@ static void apply_commit_done(gboolean ok, gpointer data)
 	ApplyContext *context = data;
 	PrefsWindow *window = context->window;
 
-	if (g_cancellable_is_cancelled(context->cancel))
+	if (prefs_async_state_cancelled(&context->state))
 	{
 		apply_context_free(context);
 		return;
 	}
-	if (!ok)
-		context->ok = FALSE;
-	prefs_equalizer_write_async(window->equalizer, context->cancel,
+	prefs_async_state_record_failure(&context->state, ok, NULL);
+	prefs_equalizer_write_async(window->equalizer, context->state.cancel,
 				    apply_equalizer_done, context);
 }
 
@@ -108,26 +97,20 @@ static void apply_equalizer_done(gboolean ok, const GError *error,
 	ApplyContext *saved;
 	gboolean succeeded;
 	gboolean close_after;
-	GError *first_error;
+	GError *apply_error = NULL;
 	gint64 started;
 	gchar detail[64];
 
-	if (g_cancellable_is_cancelled(context->cancel))
+	if (prefs_async_state_cancelled(&context->state))
 	{
 		apply_context_free(context);
 		return;
 	}
-	if (!ok)
-	{
-		context->ok = FALSE;
-		if (!context->first_error && error)
-			context->first_error = g_error_copy(error);
-	}
-	succeeded = context->ok && context->first_error == NULL;
+	prefs_async_state_record_failure(&context->state, ok, error);
+	succeeded = prefs_async_state_take_result(&context->state,
+						  &apply_error);
 	close_after = context->close_after;
-	first_error = context->first_error;
 	started = context->started;
-	context->first_error = NULL;
 	saved = context;
 	if (xmms_trace_enabled())
 	{
@@ -144,12 +127,12 @@ static void apply_equalizer_done(gboolean ok, const GError *error,
 	apply_context_free(saved);
 	if (window->destroyed)
 	{
-		g_clear_error(&first_error);
+		g_clear_error(&apply_error);
 		return;
 	}
 	if (!succeeded)
-		apply_failed(first_error);
-	g_clear_error(&first_error);
+		apply_failed(apply_error);
+	g_clear_error(&apply_error);
 	if (succeeded && close_after)
 		gtk_window_destroy(GTK_WINDOW(window->window));
 }
@@ -166,8 +149,8 @@ void prefs_window_start_apply(PrefsWindow *window, gboolean close_after)
 	window->apply_cancel = g_cancellable_new();
 	context = g_new0 (ApplyContext, 1);
 	context->window = window;
-	context->cancel = g_object_ref(window->apply_cancel);
-	context->ok = TRUE;
+	prefs_async_state_init(&context->state, window->apply_cancel,
+			       NULL, NULL);
 	context->close_after = close_after;
 	context->started = g_get_monotonic_time();
 	xmms_trace_stage("prefs.apply.begin", NULL);
@@ -177,22 +160,21 @@ void prefs_window_start_apply(PrefsWindow *window, gboolean close_after)
 
 static void load_context_free(LoadContext *context)
 {
-	g_clear_object(&context->cancel);
-	g_clear_error(&context->first_error);
+	prefs_async_state_clear(&context->state);
 	g_free(context);
 }
 
 static void load_finish(LoadContext *context)
 {
 	PrefsWindow *window = context->window;
-	PrefsClientResultFunc done = context->done;
-	gpointer data = context->data;
-	gboolean ok = context->ok && context->first_error == NULL;
-	GError *error = context->first_error;
+	PrefsClientResultFunc done = context->state.done;
+	gpointer data = context->state.data;
+	GError *error = NULL;
+	gboolean ok;
 	gint64 started = context->started;
 	gchar detail[64];
 
-	context->first_error = NULL;
+	ok = prefs_async_state_take_result(&context->state, &error);
 	load_context_free(context);
 	window->loading = FALSE;
 	window->loaded = ok;
@@ -215,8 +197,9 @@ static void load_finish(LoadContext *context)
 			prefs_window_set_content_sensitive(window, TRUE);
 		}
 		else
-			prefs_window_show_error(_("Unable to read preferences from the player."),
-				   error);
+			prefs_window_show_error(
+				_("Unable to read preferences from the player."),
+				error);
 	}
 	if (done)
 		done(ok, ok ? NULL : error, data);
@@ -228,12 +211,7 @@ static void load_component_done(gboolean ok, const GError *error,
 {
 	LoadContext *context = data;
 
-	if (!ok)
-	{
-		context->ok = FALSE;
-		if (!context->first_error && error)
-			context->first_error = g_error_copy(error);
-	}
+	prefs_async_state_record_failure(&context->state, ok, error);
 	context->pending--;
 	if (context->pending == 0)
 		load_finish(context);
@@ -266,11 +244,9 @@ void prefs_window_load_async(PrefsWindow *window,
 	window->loading = TRUE;
 	context = g_new0 (LoadContext, 1);
 	context->window = window;
-	context->cancel = g_object_ref(window->load_cancel);
-	context->done = callback;
-	context->data = data;
+	prefs_async_state_init(&context->state, window->load_cancel,
+			       callback, data);
 	context->pending = 3;
-	context->ok = TRUE;
 	context->started = g_get_monotonic_time();
 	prefs_plugin_init_async(window->client, window->load_cancel,
 				load_plugin_done, context);
