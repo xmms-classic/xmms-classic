@@ -20,6 +20,8 @@ jobs:
     name: Validate release tag
     runs-on: ubuntu-24.04
     timeout-minutes: 10
+    outputs:
+      source-date-epoch: ${{ steps.validate.outputs.source_date_epoch }}
     steps:
       - name: Check out complete release history
         # actions/checkout v7.0.1
@@ -28,6 +30,7 @@ jobs:
           fetch-depth: 0
 
       - name: Validate selected release
+        id: validate
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -42,6 +45,8 @@ jobs:
           test "$(git rev-list -n 1 "${RELEASE_TAG}")" = "${GITHUB_SHA}"
           git merge-base --is-ancestor "${GITHUB_SHA}" origin/main
           tools/check-release-version.sh "${VERSION}"
+          echo "source_date_epoch=$(git show -s --format=%ct "${GITHUB_SHA}")" \
+            >> "$GITHUB_OUTPUT"
 
           if is_draft=$(gh release view "${RELEASE_TAG}" \
             --json isDraft --jq '.isDraft' 2>/dev/null); then
@@ -106,6 +111,7 @@ jobs:
       ASSET_SUFFIX: ${{ matrix.asset_suffix }}
       EXPECTED_LIBC: ${{ matrix.expected_libc }}
       CARRY_SOURCE: ${{ matrix.carry_source }}
+      SOURCE_DATE_EPOCH: ${{ needs.validate-release.outputs.source-date-epoch }}
 
     steps:
       - name: Check out selected ref
