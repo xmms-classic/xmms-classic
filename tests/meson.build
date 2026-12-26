@@ -3034,6 +3034,7 @@ if have_ffaudio
     files(
       'test-ffaudio-playlist.c',
       'test-ffaudio-playlist-notify.c',
+      'test-ffaudio-playlist-identity.c',
       'test-ffaudio-fixture.c',
       'input-harness.c',
       '../xmms/input.c',
@@ -3052,6 +3053,8 @@ if have_ffaudio
     ],
     link_args: gc_args + [
       '-Wl,--export-dynamic-symbol=xmms_get_gentitle_format',
+      '-Wl,--export-dynamic-symbol=playlist_notify_playback_identity',
+      '-Wl,--export-dynamic-symbol=playlist_set_info_identity',
     ],
     install: false,
   )
@@ -3703,6 +3706,7 @@ exe = executable(
     'test-playlist-notify.c',
     'test-playlist-notify-common.c',
     'test-playlist-notify-late.c',
+    'test-playlist-identity-callbacks.c',
     '../xmms/playlist.c',
     '../xmms/playlist_load.c',
     '../xmms/playlist_sort.c',

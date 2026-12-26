@@ -1,6 +1,7 @@
 #include <dlfcn.h>
 #include <unistd.h>
 #include "input-harness.h"
+#include "xmms/playlist_notify.h"
 
 static void *module;
 static InputPlugin *plugin;
@@ -8,6 +9,36 @@ static InputCapture *audio;
 static gchar *title_format;
 static gint position;
 static guint offset;
+
+static void capture_info(char *title, int length, int bitrate, int rate,
+			 int channels);
+
+/*
+ * Plugin tests that do not link the player core resolve the playback
+ * identity entry points from the host binary; binaries with the real core
+ * keep their own strong definitions.
+ */
+__attribute__((weak)) PlaybackIdentity playlist_notify_playback_identity(void)
+{
+	return (PlaybackIdentity){ 0, 0 };
+}
+
+__attribute__((weak)) void playlist_set_info_identity(PlaybackIdentity identity,
+						      char *title, int length,
+						      int rate, int freq,
+						      int nch)
+{
+	(void) identity;
+	if (audio)
+		capture_info(title, length, rate, freq, nch);
+}
+
+__attribute__((weak)) void playlist_notify_info_text_set_identity(
+	PlaybackIdentity identity, const gchar *text)
+{
+	(void) identity;
+	(void) text;
+}
 
 gchar *xmms_get_gentitle_format(void)
 {
@@ -191,6 +222,18 @@ static InputPlugin *load_plugin(const char *path, InputCapture *capture,
 		.drain_time_ms = 0,
 	};
 	flush(0);
+	/* Plugins resolve the identity entry points from the host binary;
+	 * keep them referenced so section GC cannot drop them. */
+	PlaybackIdentity (* volatile keep_capture)(void) =
+		playlist_notify_playback_identity;
+	void (* volatile keep_set_info)(PlaybackIdentity, char *, int, int,
+					int, int) = playlist_set_info_identity;
+	void (* volatile keep_status)(PlaybackIdentity, const gchar *) =
+		playlist_notify_info_text_set_identity;
+
+	(void) keep_capture;
+	(void) keep_set_info;
+	(void) keep_status;
 	if (!host)
 	{
 		plugin->output = &output;

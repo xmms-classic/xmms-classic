@@ -456,6 +456,7 @@ int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
 	playlist_model_notify_register_tests(g_thread_self());
+	playlist_model_identity_register_tests();
 	g_test_add_func("/playlist-model/save-m3u", test_save_m3u);
 	g_test_add_func("/playlist-model/save-pls", test_save_pls);
 	g_test_add_func("/playlist-model/load-m3u-round-trip",

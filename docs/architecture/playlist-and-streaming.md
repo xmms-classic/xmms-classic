@@ -92,15 +92,18 @@ Playback also hands replaceable metadata and position state to GTK listeners.
 `playlist_notify_playback_start()` allocates a fresh playback identity and
 the playlist state token advances on every start, clear, and seek. Decoder
 metadata, status text, and position samples carry the identity and token;
-stale or late results are dropped before they reach the UI. Legacy plugin
-callbacks have no identity parameter, so each callback thread binds to the
-playback epoch when it first reports; a thread from a prior track is rejected,
-and a seek rejects that thread's next result before arming it for the new
-position. Metadata replaces older pending metadata and position
-samples coalesce to the newest value, while clear and playback action events
-stay ordered. Position samples are rate-limited to 10 Hz on the main loop.
-Listener registration and dispatch live in `playback_notify.c`; removing a
-listener disconnects it before the next dispatch.
+stale or late results are dropped before they reach the UI. First-party input
+plugins capture the identity when playback starts and pass it with every
+metadata and status callback, so one worker thread keeps delivering across
+track changes while a retired track's identity stays rejected, and the first
+callback after a seek is delivered. Callbacks without an identity, the legacy
+`InputPlugin` vtable path, validate against the identity current at call time,
+so third-party plugins keep working unchanged. Metadata replaces older
+pending metadata and position samples coalesce to the newest value, while
+clear and playback action events stay ordered. Position samples are
+rate-limited to 10 Hz on the main loop. Listener registration and dispatch
+live in `playback_notify.c`; removing a listener disconnects it before the
+next dispatch.
 
 The view → model direction stays a direct call: the window issues commands and
 reads rows through `playlist_snapshot_rows()` / `playlist_snapshot_queue()`,

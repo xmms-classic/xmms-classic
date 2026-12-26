@@ -2,6 +2,7 @@
 #define __MPG123_H__
 
 #include "config.h"
+#include "xmms/playlist_notify.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -87,6 +88,7 @@ void mpg123_file_info_box(char *);
 
 extern PlayerInfo *mpg123_info;
 extern InputPlugin mpg123_ip;
+extern PlaybackIdentity mpg123_identity;
 
 struct al_table
 {

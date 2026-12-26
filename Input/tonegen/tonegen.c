@@ -19,6 +19,7 @@
 
 #include "xmms/plugin.h"
 #include "xmms/i18n.h"
+#include "xmms/playlist_notify.h"
 #include "libxmms/util.h"
 #include "config.h"
 #include <glib.h>
@@ -199,7 +200,7 @@ static void tone_play(char *filename)
 	}
 
 	name = tone_title(filename);
-	tone_ip.set_info(name, -1, 16 * OUTPUT_FREQ, OUTPUT_FREQ, 1);
+	playlist_set_info_identity(playlist_notify_playback_identity(), name, -1, 16 * OUTPUT_FREQ, OUTPUT_FREQ, 1);
 	g_free(name);
 	pthread_create(&play_thread, NULL, play_loop, frequencies);
 }

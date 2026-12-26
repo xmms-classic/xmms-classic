@@ -106,6 +106,12 @@ call back into:
 | `set_info_text` | `input_set_info_text` |
 | `output` | set later, at `input_play` time |
 
+First-party plugins capture the playback identity when playback starts
+(`playlist_notify_playback_identity()`) and pass it with metadata and status
+updates through `playlist_set_info_identity()` and
+`playlist_notify_info_text_set_identity()`; the injected vtable stays the
+compatibility path for third-party plugins.
+
 Vis and General plugins also receive `xmms_session` (control socket id) and
 Vis gets `disable_plugin`.
 
