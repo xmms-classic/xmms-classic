@@ -30,7 +30,8 @@
 	"playlist_visible=TRUE\n" \
 	"equalizer_visible=FALSE\n" \
 	"skin_autoscale=FALSE\n" \
-	"sort_jump_to_file=TRUE\n"
+	"sort_jump_to_file=TRUE\n" \
+	"no_playlist_advance=TRUE\n"
 
 static void append_generated_entry(GString *content, const gchar *home,
 				   const gchar *name)
