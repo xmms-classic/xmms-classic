@@ -29,38 +29,40 @@
 <main class="wrap architecture" id="main">
 	<p class="label">Architecture plans</p>
 	<h1>Making XMMS <span>more responsive</span></h1>
-	<p class="intro">You should be able to search a large playlist, drag a window or open a menu while music plays without interruption.</p>
-	<p>We've heard reports of pauses when opening Preferences or clicking OK. Other windows can also stop responding briefly. We haven't measured these delays yet. Here's where we see risks in the <a href="https://github.com/xmms-classic/xmms-classic/tree/46a2552">XMMS Classic code</a> and what we plan to change.</p>
+	<p class="intro">You should be able to drag a window, search a large playlist or open Preferences without missing a beat.</p>
+	<p>Users have reported pauses when opening Preferences or clicking OK. In the <a href="https://github.com/xmms-classic/xmms-classic/tree/46a2552841e0ca30ed677394e8cf8fe40e1d54d6">current design</a>, some windows have to finish other work before they can respond to input. Here's how we plan to change that.</p>
 
 	<h2>Dragging a window while artwork loads</h2>
-	<p>CoverViewerXP finds and decodes album covers on the same GTK thread that handles mouse movements and redraws windows. If you drag during that work, your input can wait.</p>
+	<p>CoverViewerXP searches for album covers and decodes images on the same thread that handles input for the player, playlist and equalizer. A slow image load can delay a drag in any of those windows.</p>
 	<figure class="cover-flow">
 		<figcaption>What happens when the track changes?</figcaption>
 		<div>
 			<strong>Today</strong>
-			<span>GTK finds and decodes cover</span>
+			<span>CoverViewerXP loads the cover</span>
 			<b aria-hidden="true">→</b>
-			<span>Then handles the drag</span>
+			<span>XMMS handles the drag</span>
 		</div>
 		<div>
 			<strong>Planned</strong>
-			<span>Cover loads in background</span>
+			<span>Cover loads in the background</span>
 			<b>while</b>
-			<span>GTK handles the drag</span>
+			<span>XMMS handles the drag</span>
 		</div>
 	</figure>
 	<p>If you skip again, XMMS would cancel work on the previous cover and ignore any late results.</p>
 
 	<h2>Opening and saving Preferences</h2>
-	<p>Preferences asks the player for settings one at a time and waits for each reply. Even clicking OK without editing anything can send settings back.</p>
-	<p>We plan to load one snapshot of the settings in the background. Preferences would send just the settings you changed in one batch. With no edits, OK would close the window without writing anything.</p>
+	<p>Preferences runs in a separate process. It asks the player for settings one at a time and waits for each reply. Even with no edits, <a href="https://github.com/xmms-classic/xmms-classic/blob/46a2552841e0ca30ed677394e8cf8fe40e1d54d6/prefs/prefs_window.c#L29-L59">clicking OK</a> can send 29 requests back to the player.</p>
+	<p>We plan to load the settings together in the background and send only your changes in one batch. With no edits, OK would simply close the window.</p>
 
 	<h2>Keeping Santa DJ moving</h2>
-	<p>Santa DJ runs in a separate process, but requests a redraw when a new visualization frame arrives. Late frames can interrupt the animation. An independent frame clock would let Santa DJ keep moving between audio updates.</p>
+	<p>Santa DJ normally requests a redraw when new audio data arrives. If the data arrives late, the animation can stutter. We plan to use the display's frame clock to keep Santa moving between audio updates.</p>
+
+	<h2>Keeping menus and controls responsive</h2>
+	<p>Several parts of XMMS repeatedly ask the player what changed. We plan to have the player notify them instead. When commands arrive in a burst, XMMS would handle them in small groups, leaving time for clicks, keystrokes and redraws.</p>
 
 	<h2>How we'll check</h2>
-	<p>Across all windows, we plan to split long tasks into short steps so GTK can handle clicks, keystrokes and redraws between them. Audio playback should never have to wait for a window.</p>
-	<p>We'll measure the time from input to visible response before and after each change, both in isolation and with several windows busy. We'll also check for gaps in playback.</p>
+	<p>We'll compare how quickly each window responds before and after the changes, both on its own and with several windows busy. We'll also check for uneven animation and gaps in playback.</p>
 </main>
 <footer class="wrap">
 	<a href="index.html">Back to the XMMS Classic homepage</a>
