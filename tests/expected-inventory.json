@@ -702,6 +702,7 @@
       "policy": "required",
       "required_cases": [
         "/ctrlproto/ack-is-empty-reply",
+        "/ctrlproto/append-reply-frame",
         "/ctrlproto/incremental-reader-oversized-payload",
         "/ctrlproto/incremental-reader-partial-header",
         "/ctrlproto/incremental-reader-partial-payload",
@@ -728,12 +729,16 @@
         "/ctrlserver/config-get-missing",
         "/ctrlserver/config-set",
         "/ctrlserver/existing-commands",
+        "/ctrlserver/outbox-bounds-disconnect",
         "/ctrlserver/payload-layout",
         "/ctrlserver/plugin-categories",
         "/ctrlserver/plugin-configure-about",
         "/ctrlserver/plugin-enable-select",
         "/ctrlserver/plugin-list",
         "/ctrlserver/registry-signal",
+        "/ctrlserver/reply-ack-order",
+        "/ctrlserver/slow-reader-healthy-ping",
+        "/ctrlserver/slow-reader-over-bound",
         "/ctrlserver/vis-client-category"
       ]
     },
@@ -746,7 +751,9 @@
         "/ctrlserver/empty-identity",
         "/ctrlserver/partial-registration-deadline",
         "/ctrlserver/registration",
+        "/ctrlserver/registration-lifetime-slow",
         "/ctrlserver/registration-payload-limit",
+        "/ctrlserver/registration-status-overflow",
         "/ctrlserver/registration-unexpected-data",
         "/ctrlserver/unregister"
       ]

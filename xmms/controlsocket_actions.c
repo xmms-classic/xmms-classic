@@ -82,11 +82,6 @@ gboolean ctrlsocket_run_packet(PacketNode * pkt)
 	gboolean tbool;
 	gfloat f;
 
-	if (xmms_ctrl_server_handles(pkt->hdr.command))
-	{
-		ctrlsocket_run_extended(pkt);
-		return FALSE;
-	}
 	switch (pkt->hdr.command)
 	{
 		case CMD_PLAY:
