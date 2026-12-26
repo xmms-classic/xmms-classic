@@ -7,7 +7,7 @@ identify the remaining driver or scene costs. Later callbacks took 11.3 ms
 at the median, yet the median interval between their returns was 39 ms.
 The client replaced 123 pending replies before GTK consumed them.
 Offscreen EGL replaced seven. Its median texture update interval was 16.8 ms.
-The Blur Scope callback stayed below 0.3 ms throughout the classic run.
+The Blur Scope callback stayed below 0.4 ms throughout the classic run.
 No measured span exceeded one second.
 
 ## Reproduce
@@ -50,11 +50,10 @@ Tracing writes synchronously and can perturb playback. With tracing off,
 the fallback test checks for absent output. Disabled overhead remains unquantified.
 
 The observer samples the top-left 250x100 pixels about every 8 ms and
-records only changes. The harness now isolates the classic observation: it
+records only changes. The harness isolates the classic observation: it
 picks the mapped 256x128 Blur scope window, moves it away from the player
-window and records the target as vis.target. The recorded classic table above
-predates that isolation and sampled the main window region, so its classic
-pixels also cover changing player controls. Sampling can miss frames. Xvfb
+window and records the target as vis.target, so the classic pixels cover
+the scope alone. Sampling can miss frames. Xvfb
 cannot establish physical refresh,
 compositor presentation, or the 99% on-time target at 60, 90, 120 or 144 Hz
 with budgets of 16.67, 11.11, 8.33 and 6.94 ms. Native Wayland, hardware GL,
@@ -66,13 +65,13 @@ Pending frames replaced: 0. Failed polls: 0.
 
 | ms | n | p50 | p95 | p99 | max | >1 s |
 |---|---:|---:|---:|---:|---:|---:|
-| audio-arrival interval | 176 | 12.076 | 12.127 | 12.899 | 12.905 | 0 |
-| capture | 177 | 0.000 | 0.001 | 0.001 | 0.001 | 0 |
-| classic-callback | 190 | 0.001 | 0.002 | 0.003 | 0.003 | 0 |
-| dispatch interval | 189 | 10.059 | 10.076 | 12.166 | 15.059 | 0 |
-| draw interval | 99 | 20.120 | 22.065 | 440.155 | 440.155 | 0 |
-| pixels interval | 79 | 16.564 | 24.895 | 25.070 | 25.070 | 0 |
-| plugin-callback | 165 | 0.223 | 0.263 | 0.280 | 0.290 | 0 |
+| audio-arrival interval | 181 | 12.079 | 12.135 | 12.925 | 12.947 | 0 |
+| capture | 182 | 0.000 | 0.001 | 0.001 | 0.009 | 0 |
+| classic-callback | 195 | 0.001 | 0.002 | 0.003 | 0.003 | 0 |
+| dispatch interval | 194 | 10.059 | 10.099 | 11.599 | 11.619 | 0 |
+| draw interval | 102 | 20.115 | 20.763 | 35.537 | 405.460 | 0 |
+| pixels interval | 95 | 16.499 | 16.715 | 24.866 | 24.866 | 0 |
+| plugin-callback | 169 | 0.220 | 0.253 | 0.281 | 0.376 | 0 |
 
 ### direct
 
@@ -129,6 +128,12 @@ Pending frames replaced: 7. Failed polls: 0.
 | texture.first | 1 | 1.571 | 1.571 | 1.571 | 1.571 | 0 |
 
 ## Verification
+
+The classic run above was re-recorded with the isolated Blur scope harness
+at `510ca28c7c553af09f43da1d1b56a41bcc8e6fbd` on `integration/xmms-classic-krf`.
+`just build` and `XMMS_MEASURE_OUT=build/scope-recheck sh tools/measure-vis.sh`
+exited 0, and the committed classic.jsonl regenerates the classic table.
+The direct and EGL runs and tables are from the original record below.
 
 Local revision `32b2a9335b05a223427d433aa25e28a944deb8bb` on
 `feat/krf-13-visualizer-trace`. `just build` and
