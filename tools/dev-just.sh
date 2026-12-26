@@ -319,6 +319,7 @@ run_built_profile_tests()
 	shift 2
 	_rbt_log=$(make_unique_log_path test "$_rbt_profile") || exit 1
 	_rbt_op="meson test ($_rbt_label, profile: $_rbt_profile)"
+	_rbt_selection=
 	if [ "${1:-}" = --selection ]; then
 		_rbt_selection=$2
 		shift 2
@@ -330,6 +331,18 @@ run_built_profile_tests()
 	fi
 	if bounded_log "$XMMS_FOCUSED_RUN_SECS" "$_rbt_op" "$_rbt_log" "$@"; then
 		cat "$_rbt_log"
+		if grep -q 'Skipped: [1-9]' "$_rbt_log"; then
+			if [ -n "$_rbt_selection" ]; then
+				python3 "$here/test-skip-hints.py" \
+					"build/$_rbt_profile" \
+					"$root/build/$_rbt_profile/meson-logs/pr-non-audio.json" \
+					"$root/build/$_rbt_profile/meson-logs/pr-audio-fast.json" || :
+			else
+				python3 "$here/test-skip-hints.py" \
+					"build/$_rbt_profile" \
+					"$root/build/$_rbt_profile/meson-logs/testlog.json" || :
+			fi
+		fi
 		echo "dev-just: $_rbt_op passed (log: $_rbt_log)"
 	else
 		_rbt_rc=$?

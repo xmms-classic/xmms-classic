@@ -192,7 +192,9 @@ The default `build/debug` profile disables opt-in ffaudio. Its runs skip
 `test-ffaudio-network`, `test-ffaudio-ownership`, `test-ffaudio-playlist`, and
 `test-ffaudio-variations` wherever selected; full also skips
 `test-ffaudio-bounded`. These are the
-documented optional-plugin skips.
+documented optional-plugin skips. A focused `just test <name>` that selects a
+skipped opt-in-feature test prints the exact re-enable command, such as
+`meson configure build/debug -Dffaudio=enabled`.
 Use
 `sh tools/ffmpeg-build-check.sh enabled build/audio-enabled` for the strict
 enabled fast run, then `meson test -C build/audio-enabled --no-rebuild --suite

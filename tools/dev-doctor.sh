@@ -166,7 +166,40 @@ else
 	printf '  note: pkg-config unavailable; library dependency checks skipped\n'
 fi
 
+check_optional_plugins()
+{
+	if pkg-config --exists ogg 2>/dev/null &&
+		pkg-config --atleast-version=1.0 vorbis 2>/dev/null &&
+		pkg-config --atleast-version=1.0 vorbisfile 2>/dev/null; then
+		_vorbis_ver=$(pkg-config --modversion vorbis 2>/dev/null) || _vorbis_ver=?
+		report_ok "Ogg Vorbis input plugin: vorbis $_vorbis_ver (>= 1.0)"
+	else
+		report_missing_optional "Ogg Vorbis input plugin dev files (Ubuntu: sudo apt install libvorbis-dev)"
+		apt_optional="$apt_optional libvorbis-dev"
+	fi
+	if pkg-config --atleast-version=3.1.5 libmikmod 2>/dev/null; then
+		_mikmod_ver=$(pkg-config --modversion libmikmod 2>/dev/null) ||
+			_mikmod_ver=?
+		report_ok "MikMod input plugin: libmikmod $_mikmod_ver (>= 3.1.5)"
+	elif command -v libmikmod-config >/dev/null 2>&1; then
+		_mikmod_ver=$(libmikmod-config --version 2>/dev/null) || _mikmod_ver=
+		if [ -n "$_mikmod_ver" ] && version_ge "$_mikmod_ver" 3.1.5; then
+			report_ok "MikMod input plugin: libmikmod >= 3.1.5"
+		else
+			report_missing_optional "MikMod input plugin dev files (need libmikmod >= 3.1.5; Ubuntu: sudo apt install libmikmod-dev)"
+			apt_optional="$apt_optional libmikmod-dev"
+		fi
+	else
+		report_missing_optional "MikMod input plugin dev files (Ubuntu: sudo apt install libmikmod-dev)"
+		apt_optional="$apt_optional libmikmod-dev"
+	fi
+}
+
 printf '\nOptional recommendations:\n'
+
+if command -v pkg-config >/dev/null 2>&1; then
+	check_optional_plugins
+fi
 
 if command -v just >/dev/null 2>&1; then
 	just_version=$(just --version 2>/dev/null) || just_version=

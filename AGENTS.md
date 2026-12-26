@@ -29,6 +29,8 @@ Triage uses the five canonical roles as bd labels (`docs/agents/triage-labels.md
   `meson setup build/mcp -Dgtk-mcp=enabled -Dgtk-mcp-prefix="$HOME/.local"`
   and run with `LD_LIBRARY_PATH="$HOME/.local/lib" ./build/mcp/xmms/xmms-classic`.
   Normal profiles pass `-Dgtk-mcp=disabled`.
+- When an optional plugin cannot compile locally, run `just doctor` for missing
+  dev packages such as `libvorbis-dev` or `libmikmod-dev` and Ubuntu install hints.
 
 ## Completing a task
 

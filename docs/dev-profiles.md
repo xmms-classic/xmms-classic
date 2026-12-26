@@ -15,7 +15,7 @@ remain the direct interface: each profile configures `build/<profile>/` and
 | Command | What happens |
 | --- | --- |
 | `just` / `just --list` | List commands. |
-| `just doctor` | Check Meson >= 1.3.2, Ninja, a C compiler, pkg-config and the required GTK4/GLib/GModule/epoxy/X11/Xext/zlib dependencies, and report optional ccache, debugger and clangd recommendations with Ubuntu install suggestions. Never installs anything; exits nonzero only when required items are missing. |
+| `just doctor` | Check Meson >= 1.3.2, Ninja, a C compiler, pkg-config and the required GTK4/GLib/GModule/epoxy/X11/Xext/zlib dependencies, and report optional plugin dev packages (`libvorbis-dev`, `libmikmod-dev`) plus ccache, debugger and clangd recommendations with Ubuntu install suggestions. Run it when an optional plugin cannot compile locally. Never installs anything; exits nonzero only when required items are missing. |
 | `just setup [profile]` | Configure `build/<profile>/` (`debug` default; also `release`, `debugoptimized`, `asan`, `ubsan`, `tsan`, `coverage`, `ci`). |
 | `just build [profile]` | Configure a missing profile, then build through the shared native slot, per-worktree lock, 10-minute bounds and profile logs. `XMMS_BUILD_JOBS` may lower the approved six-job cap. |
 | `just run [profile] [args...]` | Build, release the slot and lock, then launch `build/<profile>/xmms/xmms-classic` with the worktree's `XMMS_USER_DIR`/`TMPDIR` and `XMMS_SOCKET_ABSTRACT` cleared. |
@@ -42,6 +42,7 @@ remain the direct interface: each profile configures `build/<profile>/` and
 | `just valgrind [tests...]` | Build the debug profile's compiled smoke tests (or named tests) and run each under Valgrind memcheck with per-test logs under `build/valgrind/`; skips when Valgrind is unavailable. |
 | `just coverage [tests...]` | Build the `coverage` profile, run the canonical `unit` suite (or named compiled tests), and write HTML, Cobertura XML, gcovr JSON, and summary line/branch reports per component and aggregate under `build/coverage/reports/`. |
 | `just lint [--base REF\|--all]` | Run the mandatory Cppcheck baseline when C sources changed, changed-code clang-format and clang-tidy, and the available ShellCheck, shfmt, actionlint, `meson format`, and `just --fmt --check` checks. |
+| `just pinned [lint\|build]` | Run lint (default) or configure and build in the pinned `ci-noble` image with `podman` (`ghcr.io/xmms-classic/xmms-classic/ci-noble@sha256:7dc77834c54234b00e33c7ae78ce3d486748527ca25d9c6e8023c8526a96ad15`), matching the CI Cppcheck 2.13.0 environment. Fails with an Ubuntu install hint when `podman` is missing. |
 | `just format [--base REF\|--all]` | Format only changed C lines with clang-format; untracked files are formatted in full and renames use the new path. |
 | `just format-check [--base REF\|--all]` | Check changed C lines with `clang-format --dry-run --Werror` without writing files. |
 | `just clang-tidy [--base REF\|--all]` | Run changed-code clang-tidy against `build/<profile>/compile_commands.json` (`XMMS_PROFILE`, default `debug`). |
@@ -130,7 +131,9 @@ commands require their tool rather than skipping it.
 | meson | 1.5.0 | 1.10.1 | `meson format` on changed Meson files; older Meson (including 1.3.2) skips with an explanation. |
 | just | 1.22.0 | 1.45.0 | `just --unstable --fmt --check`. |
 
-The Ubuntu 24.04 Cppcheck baseline is authoritative.
+The Ubuntu 24.04 Cppcheck baseline is authoritative. `just pinned` runs the
+pinned-image lint or build with the same image digest as CI, so host Cppcheck
+2.21 differences do not hide the 2.13.0 gate result.
 
 ## Shared build slots
 

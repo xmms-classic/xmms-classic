@@ -53,7 +53,9 @@ for file in \
 	Justfile \
 	tools/dev-doctor.sh \
 	tools/dev-just.sh \
-	tools/dev-meson.sh
+	tools/dev-meson.sh \
+	tools/dev-pinned.sh \
+	tools/test-skip-hints.py
 do
 	require_file "$file"
 done
@@ -90,6 +92,9 @@ require_text Justfile 'setup-mcp:' 'exposes setup-mcp in the Justfile'
 require_text Justfile 'run-mcp *args:' 'exposes run-mcp in the Justfile'
 require_text Justfile 'release-check:' 'exposes release-check in the Justfile'
 require_text Justfile 'release-prepare version:' 'exposes release-prepare in the Justfile'
+require_text Justfile 'pinned step="lint":' 'exposes pinned in the Justfile'
+require_text Justfile 'tools/dev-pinned.sh' \
+	'routes the pinned-image recipe through the podman helper'
 require_text Justfile '@just --list' 'lists commands when just runs without arguments'
 
 require_text tools/dev-just.sh 'dev-scheduler.sh' \
@@ -138,6 +143,35 @@ require_text tools/dev-just.sh 'LD_LIBRARY_PATH' \
 	'sets the gtk-mcp runtime library path for run-mcp'
 require_text tools/dev-just.sh 'nothing was installed' \
 	'reports missing gtk-mcp without installing anything'
+require_text tools/dev-just.sh 'test-skip-hints.py' \
+	'prints re-enable hints after skipped focused tests'
+require_text tools/test-skip-hints.py 'meson configure' \
+	'formats the exact re-enable command'
+require_text tools/test-skip-hints.py 'ffaudio' \
+	'handles the opt-in ffaudio feature'
+require_text tools/dev-pinned.sh 'ghcr.io/xmms-classic/xmms-classic/ci-noble@sha256:7dc77834c54234b00e33c7ae78ce3d486748527ca25d9c6e8023c8526a96ad15' \
+	'pins the CI image digest'
+require_text tools/dev-pinned.sh 'sudo apt install podman' \
+	'prints a podman install hint when missing'
+require_text tools/dev-pinned.sh '--network=none' \
+	'runs the pinned container without network access'
+require_text tools/dev-pinned.sh 'sh tools/ci-steps.sh lint' \
+	'runs the shared lint step in the pinned image'
+require_text tools/dev-doctor.sh 'libvorbis-dev' \
+	'reports missing Vorbis dev packages with an install hint'
+require_text tools/dev-doctor.sh 'libmikmod-dev' \
+	'reports missing MikMod dev packages with an install hint'
+require_text docs/BUILDING.md 'just pinned' 'documents the pinned-image recipe'
+require_text docs/BUILDING.md 'libvorbis-dev' \
+	'documents optional plugin dev packages'
+require_text docs/dev-profiles.md 'just pinned' \
+	'documents the pinned-image recipe in dev profiles'
+require_text docs/dev-profiles.md 'libvorbis-dev' \
+	'documents optional plugin dev package checks'
+require_text docs/TESTING.md 'meson configure build/debug -Dffaudio=enabled' \
+	'documents the focused skip re-enable hint'
+require_text AGENTS.md 'just doctor' \
+	'points agents to doctor for missing optional plugin packages'
 require_text tools/dev-meson.sh 'debug release debugoptimized asan ubsan tsan coverage ci' \
 	'supports the documented Meson build profiles'
 require_text tools/dev-meson.sh 'CCACHE_BASEDIR' \
@@ -156,7 +190,7 @@ require_text tools/dev-doctor.sh '1.3.2' \
 	'requires Meson 1.3.2 or newer'
 require_text tools/dev-doctor.sh 'sudo apt install' \
 	'prints Ubuntu install suggestions without installing'
-for file in Justfile tools/dev-just.sh tools/dev-doctor.sh tools/dev-meson.sh tests/test-dev-just.sh tools/prepare-release.sh; do
+for file in Justfile tools/dev-just.sh tools/dev-doctor.sh tools/dev-meson.sh tools/dev-pinned.sh tools/test-skip-hints.py tests/test-dev-just.sh tools/prepare-release.sh; do
 	require_file "$file"
 done
 
@@ -225,10 +259,60 @@ if [ "$rc" -eq 0 ] &&
 	printf '%s\n' "$out" | grep -q 'gtk4 4.24.1 (>= 4.10)' &&
 	printf '%s\n' "$out" | grep -q 'missing optional: ccache' &&
 	printf '%s\n' "$out" | grep -q 'missing optional: clangd' &&
+	printf '%s\n' "$out" | grep -q 'missing optional: Ogg Vorbis input plugin dev files' &&
+	printf '%s\n' "$out" | grep -q 'Ubuntu: sudo apt install libvorbis-dev' &&
+	printf '%s\n' "$out" | grep -q 'missing optional: MikMod input plugin dev files' &&
+	printf '%s\n' "$out" | grep -q 'Ubuntu: sudo apt install libmikmod-dev' &&
 	printf '%s\n' "$out" | grep -q 'Ubuntu install suggestion for optional items: sudo apt install'; then
 	ok "doctor exits 0 with optional tools absent and reports suggestions"
 else
 	not_ok "doctor exits 0 with optional tools absent and reports suggestions (rc $rc)"
+fi
+
+plugin_bin=$dir/plugin-bin
+cp -R "$doctor_bin" "$plugin_bin"
+cat > "$plugin_bin/pkg-config" <<'EOF'
+#!/bin/sh
+case ${1:-} in
+	--modversion)
+		case ${2:-} in
+			gtk4) printf '4.24.1\n' ;;
+			glib-2.0|gmodule-2.0) printf '2.90.0\n' ;;
+			epoxy) printf '1.5.10\n' ;;
+			x11) printf '1.8.13\n' ;;
+			xext) printf '1.3.4\n' ;;
+			zlib) printf '1.3.2\n' ;;
+			ogg) printf '1.3.5\n' ;;
+			vorbis) printf '1.3.7\n' ;;
+			vorbisfile) printf '1.3.7\n' ;;
+			libmikmod) printf '3.3.8\n' ;;
+			*) exit 1 ;;
+		esac
+		;;
+	--atleast-version=*)
+		case ${2:-} in
+			gtk4|glib-2.0|vorbis|vorbisfile|libmikmod) exit 0 ;;
+			*) exit 1 ;;
+		esac
+		;;
+	--exists)
+		case ${2:-} in
+			gtk4|glib-2.0|gmodule-2.0|epoxy|x11|xext|zlib|ogg) exit 0 ;;
+			*) exit 1 ;;
+		esac
+		;;
+	*) exit 1 ;;
+esac
+EOF
+chmod +x "$plugin_bin/pkg-config"
+rc=0
+out=$(PATH="$plugin_bin" /bin/sh "$tools/dev-just.sh" doctor 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] &&
+	printf '%s\n' "$out" | grep -q 'ok: Ogg Vorbis input plugin: vorbis 1.3.7 (>= 1.0)' &&
+	printf '%s\n' "$out" | grep -q 'ok: MikMod input plugin: libmikmod 3.3.8 (>= 3.1.5)'; then
+	ok "doctor reports optional plugin dev packages when present"
+else
+	not_ok "doctor reports optional plugin dev packages when present (rc $rc)"
 fi
 
 empty_bin=$dir/empty-bin
@@ -266,6 +350,17 @@ else
 	not_ok "doctor rejects Meson older than 1.3.2 (rc $rc)"
 fi
 
+rc=0
+out=$(PATH="$empty_bin" /bin/sh "$tools/dev-pinned.sh" lint 2>&1) || rc=$?
+if [ "$rc" -ne 0 ] &&
+	printf '%s\n' "$out" | grep -q 'podman is required' &&
+	printf '%s\n' "$out" | grep -q 'sudo apt install podman' &&
+	printf '%s\n' "$out" | grep -q 'nothing was installed'; then
+	ok "pinned-image helper fails with a podman install hint"
+else
+	not_ok "pinned-image helper fails with a podman install hint (rc $rc)"
+fi
+
 # --- dynamic just scenarios ---------------------------------------------
 have_just=0
 if command -v just >/dev/null 2>&1 &&
@@ -289,6 +384,7 @@ if [ "$have_just" -eq 0 ]; then
 	ok "concurrent just builds on one worktree wait for the build lock (skipped: just or required host tools not available)"
 	ok "just test builds and runs focused tests (skipped: just or required host tools not available)"
 	ok "just test supports multiple test names and smoke default (skipped: just or required host tools not available)"
+	ok "just test prints a re-enable hint for skipped opt-in tests (skipped: just or required host tools not available)"
 	ok "just test-suite runs canonical suites and rejects unknown ones (skipped: just or required host tools not available)"
 	ok "just audio recipes run their Meson suites (skipped: just or required host tools not available)"
 	ok "just test-suite selects PR and full runs (skipped: just or required host tools not available)"
@@ -301,6 +397,7 @@ if [ "$have_just" -eq 0 ]; then
 	ok "just debug-test rejects shell-only tests (skipped: just or required host tools not available)"
 	ok "just debug supports lldb and rejects a missing debugger (skipped: just or required host tools not available)"
 	ok "just clangd writes a gitignored relative .clangd config (skipped: just or required host tools not available)"
+	ok "just pinned runs lint in the pinned CI image through podman (skipped: just or required host tools not available)"
 	ok "just setup-mcp detects a prefix and configures isolated build/mcp (skipped: just or required host tools not available)"
 	ok "just run-mcp builds build/mcp and sets the gtk-mcp runtime path (skipped: just or required host tools not available)"
 	ok "just setup-mcp fails actionably when gtk-mcp is unavailable (skipped: just or required host tools not available)"
@@ -390,7 +487,16 @@ PLAYER
 		fi
 		;;
 	test)
-		printf 'Meson test summary (stub)\n'
+		if [ -n "${STUB_TEST_SKIP_FFAUDIO:-}" ]; then
+			mkdir -p "$PWD/build/debug/meson-info" "$PWD/build/debug/meson-logs"
+			printf '[{"name": "ffaudio", "value": "disabled"}, {"name": "aac", "value": "auto"}]\n' \
+				> "$PWD/build/debug/meson-info/intro-buildoptions.json"
+			printf '{"name": "test-ffaudio", "result": "SKIP", "stderr": "test-ffaudio: SKIP (ffaudio plugin omitted)\\n"}\n' \
+				> "$PWD/build/debug/meson-logs/testlog.json"
+			printf 'Skipped: 1\n'
+		else
+			printf 'Meson test summary (stub)\n'
+		fi
 		;;
 esac
 exit 0
@@ -416,8 +522,17 @@ fi
 exit 0
 EOF
 	sed 's/debugger=gdb/debugger=lldb/' "$fakebin/gdb" > "$fakebin/lldb"
+	REAL_PYTHON=$(command -v python3 2>/dev/null || :)
+	export REAL_PYTHON
 	cat > "$fakebin/python3" <<'EOF'
 #!/bin/sh
+for a in "$@"; do
+	case ${a##*/} in
+		test-skip-hints.py)
+			exec "$REAL_PYTHON" "$@"
+			;;
+	esac
+done
 {
 	printf 'python3'
 	for a in "$@"; do printf ' %s' "$a"; done
@@ -435,13 +550,22 @@ if [ -n "$out" ]; then
 fi
 exit 0
 EOF
+	cat > "$fakebin/podman" <<'EOF'
+#!/bin/sh
+{
+	printf 'podman'
+	for a in "$@"; do printf ' %s' "$a"; done
+	printf '\n'
+} >> "$STUB_LOG"
+exit "${STUB_PODMAN_RC:-0}"
+EOF
 	cp "$fakebin/meson" "$fakebin/ninja" "$ccache_bin/"
 	cat > "$ccache_bin/ccache" <<'EOF'
 #!/bin/sh
 exec "$@"
 EOF
 	chmod +x "$fakebin/meson" "$fakebin/ninja" "$fakebin/gdb" \
-		"$fakebin/lldb" "$fakebin/python3" \
+		"$fakebin/lldb" "$fakebin/python3" "$fakebin/podman" \
 		"$ccache_bin/meson" "$ccache_bin/ninja" "$ccache_bin/ccache"
 
 	# Helpers copy the Justfile and symlink the source tools into throwaway
@@ -833,6 +957,24 @@ EOF
 		not_ok "just test supports multiple test names and smoke default (rc $rc/$rc_noargs)"
 	fi
 
+	if [ -n "$REAL_PYTHON" ]; then
+		: > "$STUB_LOG"
+		rc=0
+		out=$(STUB_TEST_SKIP_FFAUDIO=1 run_just_in "$repo_t" "$fakebin" \
+			"$data_t" "$cache_t" "$sched_t" test test-ffaudio 2>&1) || rc=$?
+		if [ "$rc" -eq 0 ] &&
+			printf '%s\n' "$out" | grep -q 'opt-in features disabled in build/debug' &&
+			printf '%s\n' "$out" | grep -q 'meson configure build/debug -Dffaudio=enabled'; then
+			ok "just test prints a re-enable hint for skipped opt-in tests"
+		else
+			not_ok "just test prints a re-enable hint for skipped opt-in tests (rc $rc)"
+		fi
+		rm -rf "$repo_t/build/debug/meson-info" \
+			"$repo_t/build/debug/meson-logs/testlog.json"
+	else
+		ok "just test prints a re-enable hint for skipped opt-in tests (skipped: python3 not available)"
+	fi
+
 	: > "$STUB_LOG"
 	rc=0
 	out=$(run_just_in "$repo_t" "$fakebin" "$data_t" "$cache_t" "$sched_t" \
@@ -1036,6 +1178,19 @@ EOF
 		ok "just clangd writes a gitignored relative .clangd config"
 	else
 		not_ok "just clangd writes a gitignored relative .clangd config (rc $rc)"
+	fi
+
+	# --- pinned CI image recipe -----------------------------------------
+	: > "$STUB_LOG"
+	rc=0
+	out=$(run_just_in "$repo_t" "$fakebin" "$data_t" "$cache_t" "$sched_t" \
+		pinned lint 2>&1) || rc=$?
+	if [ "$rc" -eq 0 ] &&
+		grep -q '^podman run --init --rm --network=none -e LC_ALL=C.UTF-8 -v .*:/src -w /src ghcr.io/xmms-classic/xmms-classic/ci-noble@sha256:7dc77834c54234b00e33c7ae78ce3d486748527ca25d9c6e8023c8526a96ad15 bash -ec sh tools/ci-steps.sh lint$' "$STUB_LOG" &&
+		! grep -q '^meson ' "$STUB_LOG"; then
+		ok "just pinned runs lint in the pinned CI image through podman"
+	else
+		not_ok "just pinned runs lint in the pinned CI image through podman (rc $rc)"
 	fi
 
 	# --- isolated gtk-mcp recipes and normal profile exclusion ----------
