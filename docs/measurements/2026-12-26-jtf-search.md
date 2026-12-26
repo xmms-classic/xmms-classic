@@ -1,10 +1,10 @@
 # Jump to File search on 100,000 entries, 2026-12-26
 
-Ticket xmms-classic-krf.9.1. The code was tested at merge revision
-`adb666d2d5b9261118e7c8a0a28eefe3ea19408a` (implementation commit
-`8fdf1bec07856343bd4ebaf03532dcd809bc9040` merged with
-`integration/xmms-classic-krf-stalls` at `13a3b58`). This note adds only
-the measurement record.
+Ticket xmms-classic-krf.9.1. The code was tested at integration revision
+`86f818ee185fea6e78799e800c45a7ca54780649` (implementation commit
+`8fdf1bec07856343bd4ebaf03532dcd809bc9040` with the review fixes on
+`integration/xmms-classic-krf-stalls`). This note adds only the measurement
+record.
 
 Jump to File copies the playlist under its lock, searches and sorts the
 stable snapshot on one worker thread, and replaces stale queries. The
@@ -19,14 +19,15 @@ The `test-jtf-search-ui` case generates a 100,000-entry playlist with three
 needle entries at positions 100 to 102 and prefix decoys, launches the debug
 player on its own Xvfb display and trace file, opens Jump to file, and types
 `needle` through XTest. It waits until the trace reports the three-match
-result, adds another matching entry through the remote control socket and
-waits for the refreshed four-match result, then presses Down once and Return.
+result, adds five matching entries through the remote control socket and
+waits for the refreshed eight-match result, then presses Down once and Return.
 
 The trace separates the two durations. `jtf.input` spans the edit callback
 that submits a query. `jtf.search` runs from query submission to result
-application. The final run reported six input callbacks with a maximum of
-5 microseconds. Query completion took 83,967 microseconds. Sorted matches
-are `xmms-wheel-needle-a.mp3` at position 101,
+application. The run recorded seven input callbacks with a maximum of 15
+microseconds. The three-match completion took 93,052 microseconds, and the
+refreshed eight-match completion after the five added entries took 58,814
+microseconds. Sorted matches are `xmms-wheel-needle-a.mp3` at position 101,
 `xmms-wheel-needle-m.mp3` at 102, and `xmms-wheel-needle-z.mp3` at 100, so
 Down and Return select position 102 rather than playlist-order second 101.
 The test confirms the current playlist position is 102 after activation.
@@ -41,7 +42,7 @@ Xvfb displays.
 ```text
 just test test-playlist-model test-playlist-identity test-jtf-search \
   test-playlist-wheel test-jtf-search-ui
-5/5 passed (test-playlist-wheel 12.13 s, test-jtf-search-ui 15.21 s)
+5/5 passed (test-playlist-wheel 11.96 s, test-jtf-search-ui 20.22 s)
 python3 tools/check-test-inventory.py --meson-build-dir build/debug
 153 expected tests match Meson build build/debug
 just lint
