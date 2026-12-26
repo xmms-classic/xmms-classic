@@ -34,9 +34,15 @@ The new name reflected a broader ambition than playing MP3 files alone. XMMS was
 
 The name changed, but the compact player remained. That was an important part of its charm: improvements did not require throwing away the interface that listeners already knew.
 
+The rename also produced a little confusion. On 1 October 1999, a Debian contributor went looking for the X11Amp sources on the distribution's FTP server and found them missing. The explanation in the resulting mailing-list thread was wonderfully simple: the player was now called XMMS.[^renameletter] A change of name could look remarkably like the disappearance of a favorite program in the days before modern package search tools.
+
+There was an audience eager to hear from the people behind it, too. The 26 August 1999 edition of *Linux Weekly News* reported that LinuxPower had interviewed Peter Alm, Olle Hallnäs and Thomas Nilsson. The original interview has not been recovered here, but its surviving announcement is a contemporary record of the team receiving attention from the Linux press.[^linuxpower]
+
 XMMS also made its way into major Linux distributions. Red Hat Linux 6.1 listed XMMS 0.9.1 in its reference documentation, and Red Hat Linux 7.0 included version 1.2.2 in its package archive. By the time of Red Hat Linux 7.3, the official getting-started guide devoted a section to using XMMS for MP3 playback.[^redhat61][^redhat70][^redhat73]
 
 For many users, it was no longer a program they had to go looking for. It was part of the Linux desktop experience.
+
+By 28 January 2000, the release of XMMS 1.0.0 was news on Slashdot. The ensuing conversation ranged from hardware-assisted MP3 decoding to ideas for automatically finding similar music. It is an enjoyable snapshot of a time when listening to music on a computer was still a subject for experimentation, rather than simply a service to subscribe to.[^slashdot100]
 
 ## The golden years: a tiny player with a big personality
 
@@ -76,6 +82,22 @@ The old FreeBSD package archives tell a similar story. Among the XMMS packages i
 
 It was possible to start with a lightweight player and turn it into something rather more eccentric. If all you needed was music, it was there. If you wanted to experiment with reverb, tracker modules or animated graphics, there was likely a plugin worth investigating.
 
+### A music player that could talk to the rest of your desktop
+
+One particularly entertaining account survives on Everything2, written on 7 March 2002 by the pseudonymous developer WWWWolf. Their XMMS setup combined a vast playlist, multimedia keyboard controls and an infrared remote that originally came with a television card. Using their own InfoPipe plugin and the Festival speech synthesizer, they even arranged for track titles to be spoken aloud. Song information also appeared on their webcam page.[^infopipe]
+
+This was not an official XMMS feature demonstration. It was something better: a user describing how they had made the player fit their own life. A small, programmable music player could become the center of a home-made entertainment system, complete with its own remote control and announcer.
+
+The original developer mailing list was another place where people could discuss extensions to the player. The project's FAQ directed readers to `xmms-devel`, then operated via Majordomo. A surviving XMMS2 wiki page later collected references to discussions from 2005 and 2006 about IPv6, command-line behavior, URL decoding, playlists and remote status queries. Those original messages are not all retrievable today, but the index gives a sense of the practical problems still attracting developers' attention.[^xmmsfaq][^xmms1index]
+
+### In the IRC channels: a surprisingly quick little player
+
+The original XMMS IRC archives have proved elusive, but some conversations about the player survived in the public logs of neighboring projects. In a 2001 GStreamer development chat, a participant using the nickname `sienap` reported that XMMS occupied around nine megabytes of memory on their machine. They were puzzled that it seemed faster than the standalone mpg123 decoder, given that XMMS used mpg123 code. Another participant, `wtay`, suggested that XMMS's developers had extensively modified it.[^gstperformance]
+
+This is an informal observation, not a reproducible benchmark. Still, it captures something about the player's place in the early Linux multimedia world: other developers were studying how it worked and wondering what they could learn from it. In another GStreamer log, participants discussed the possibility of connecting GStreamer and XMMS through plugins, and expressed interest in a future XMMS2 using their framework. That was an aspiration in a chat room, not evidence that the later XMMS2 was built on GStreamer.[^gstplugins]
+
+In those days, a discussion about music players could turn into an argument about decoder internals before the next song had even finished.
+
 ## 2003–2005: When the family tree began to branch
 
 The same architecture that made XMMS so extensible eventually complicated its future. XMMS was built with GTK+ 1.x, a toolkit that belonged to the first generation of mainstream Linux graphical applications. As Linux desktops moved toward GTK+ 2, simply replacing the toolkit was not a trivial upgrade.
@@ -96,6 +118,10 @@ XMMS2 took another route. Rather than simply adapting the old graphical player t
 
 Despite the name, XMMS2 was not the original three-window XMMS with a newer version number. It represented a different approach to music playback. The original XMMS 1.x line, BMP and Audacious, and XMMS2 should be understood as distinct projects with different goals.
 
+According to the XMMS2 team's retrospective chronology, the project began in late 2002 with Peter Alm and Tobias Rundström discussing a new player during a dull day at work. The first concept was a reusable C++ library; the project subsequently evolved into the separate playback service and clients that became its distinguishing feature. Its archived README explicitly describes the shortcomings of the original framework as a motivation for starting over.[^xmms2ancient][^xmms2readme]
+
+The successor also inherited something rather less technical: a sense of humor. In November 2006, the XMMS2 wiki preserved a mock prayer from IRC addressed to the departed XMMS1, joking about its disappearance from Gentoo and asking for patches to XMMS2. It was titled *XMMS2 prayer*. The same wiki documents regular IRC meetings beginning that month, complete with agendas, minutes and occasionally transcripts.[^xmms2jokes][^xmms2meetings] The successor's community was already making jokes about the old player's mortality before its last release had even appeared.
+
 Linux audio software was developing in several directions at once, and there was room for more than one answer to what a music player should be.
 
 ## 2007: One last birthday release
@@ -106,9 +132,29 @@ Then, on 16 November 2007, XMMS 1.2.11 appeared. Its release notes gave it a par
 
 It was not merely a commemorative version number. The release included fixes and improvements, including additions to remote playlist-queue control. But it did not change the fundamental GTK+ 1.x dependency. Version 1.2.11 became the final release of the original upstream project.[^news][^audacious]
 
-The distribution maintainers faced a difficult practical decision. In July 2007, Debian maintainers publicly discussed removing XMMS, citing upstream inactivity, unresolved bugs and its old library dependencies. In January 2008, a formal removal request followed. The corresponding Ubuntu development mailing list also discussed the removal in November 2008.[^debianremove][^debianbug][^ubuntu]
+### When a music player became a distribution controversy
 
-For users who still enjoyed XMMS, that did not necessarily mean the end of listening. Some compiled it from source, while others maintained packages of their own. A surviving personal package repository at the Norwegian University of Science and Technology describes exactly this demand for XMMS after it disappeared from Debian and Ubuntu.[^packages]
+The arguments had already begun before the birthday release. On 23 October 2006, Gentoo developer Diego Elio Pettenò announced the planned removal of XMMS from Portage in a blog post titled *My personal birthday present…*. He described the player as unmaintained and suggested a number of alternatives. Keeping obsolete software in a distribution, he argued, created work that nobody was prepared to take on.[^gentoo]
+
+Debian faced the same decision the following summer. A removal proposal circulated on 2 July 2007 listed 231 open bugs, the GTK+ 1.2 dependency and the lack of UTF-8 support. Yet the proposal also reported 11,029 installations in Debian's Popularity Contest (popcon), excluding users of plugins counted separately. That placed XMMS at rank 1,069 in that particular snapshot, ahead of the listed alternatives. These were voluntary package-reporting statistics, not a count of everyone who used the program, but they showed why removal was not an entirely straightforward decision.[^debianremove][^popcon]
+
+On 8 July, Kapil Hari Paranjape suggested orphaning the package rather than immediately removing it. He pointed to the apparent size of the user base and the absence, in his view, of a clear migration path for users and plugin authors. Debian's Audacious maintainer Adam Cécile had offered a more optimistic assessment earlier that week: many plugins had already been incorporated into Audacious, and work had been done to adapt the crossfade plugin.[^kapil][^popcon]
+
+The discussion was not just about how many plugins were available. It was also about what people expected from a music player. In July, Lionel Elie Mamane explained that he valued XMMS because it played the formats he needed without getting in his way. He summarized his position rather nicely: “I'm just a guy that wants sound-play to just work.”[^mamane]
+
+By August the debate had grown sharper. Josselin Mouette argued that anyone wishing to retain XMMS in Debian needed to accept the maintenance responsibility for both the player and its obsolete toolkit. Julien Blache countered that the alternatives still had stability and usability problems; in his view, a good replacement should be available first. Ben Finney disagreed with that premise, while William Pitcock argued that the newer Audacious 1.3 release already addressed many of the complaints being made against it.[^blache][^finney][^pitcock]
+
+Both sides were wrestling with legitimate problems. Users had a working player that they liked. Distribution maintainers had aging dependencies, bugs and limited time. Developers of newer players were not necessarily trying to reproduce every behavior of the original. And the compatibility of the plugins mattered just as much as the familiar appearance.
+
+In January 2008 a formal Debian removal request followed.[^debianbug] The final 1.2.11 release had not reversed the broader trend.
+
+### The listeners who refused to give up
+
+In November 2008, Ubuntu developer Dustin Kirkland asked why XMMS had disappeared from Ubuntu's Universe repository. He acknowledged that upstream development had effectively stopped, but explained that the player remained reliable for his HTTP streaming needs and that he continued to build it in his own package archive for each Ubuntu release. Kees Cook replied with the Debian and Ubuntu removal records and suggested alternative players.[^ubuntu]
+
+There is something very recognizable about this exchange: the software may have been obsolete from the perspective of a package maintainer, yet for a particular listener and a particular job it was still exactly the right tool.
+
+Other users also compiled XMMS from source or maintained packages of their own. A surviving personal package repository at the Norwegian University of Science and Technology describes the continued demand for XMMS after it disappeared from Debian and Ubuntu.[^packages]
 
 XMMS had become old software, but it had not ceased to be useful software.
 
@@ -135,9 +181,12 @@ Press Play.
 | 1997 | X11Amp begins, developed by Peter and Mikael Alm. |
 | 1998 | Early X11Amp versions circulate; Winamp skin support appears. |
 | 1999 | X11Amp becomes XMMS, with sponsorship from 4Front Technologies. |
+| 2000 | XMMS 1.0.0 is released. |
 | 2000–2004 | XMMS becomes a familiar Linux audio application, with an active plugin ecosystem. |
+| 2002 | The separate XMMS2 project begins. |
 | 2003 | Beep Media Player emerges as a GTK+ 2 port. |
 | 2005 | The BMP lineage continues in Audacious; XMMS2 develops a separate client-server approach. |
+| 2006 | Gentoo announces its intention to remove XMMS from Portage. |
 | 2007 | XMMS 1.2.11, the final original release, arrives one day after the project's tenth anniversary. |
 | 2008 | Debian removes XMMS; Ubuntu users also face its disappearance from the official repositories. |
 | 2026 | XMMS Classic brings the original codebase forward to modern GTK4-based Linux systems. |
@@ -150,7 +199,9 @@ To see how the original design lives on today, read the [XMMS Classic architectu
 
 ## Sources and notes
 
-The earliest years are reconstructed from surviving contemporary documentation and later project histories. Release notes and mailing-list records take precedence where available. Dates in the timeline refer to the original projects, not to later packaging or mirroring dates.
+The earliest years are reconstructed from surviving contemporary documentation and later project histories. Release notes and mailing-list records take precedence where available. Dates in the timeline refer to the original projects, not to later packaging or mirroring dates. Individual mailing-list posts and IRC remarks represent the views of their authors, not necessarily those of an entire project.
+
+Two particularly intriguing early sources remain incomplete: the [13 June 1999 SlashNET developer discussion](https://web.archive.org/web/20070828/http://www.slashnet.org/forums/xmms-19990613.html), which is cited in later accounts, and the LinuxPower interview announced by LWN in August 1999. Their full texts could not be retrieved for this revision. The original `xmms-devel` messages indexed by the XMMS2 wiki were also not recovered directly; the index is cited only as evidence of the topics it lists.
 
 [^prehistory]: XMMS2 project wiki, [History / Prehistory](https://web.archive.org/web/20100828120028/http://xmms2.org/wiki/History/Prehistory), archived 28 August 2010. Also available as a [mirror of the project wiki](https://github-wiki-see.page/m/nesciens/xmms2-wiki/wiki/History-Prehistory). A retrospective chronology of Winamp, X11Amp and XMMS; the precise early skin-support date rests on retrospective records.
 [^debian1998]: Ben Gertzfield, [Intention to package x11amp](https://lists.debian.org/debian-devel/1998/05/msg00407.html), Debian development mailing list, 7 May 1998.
@@ -178,3 +229,23 @@ The earliest years are reconstructed from surviving contemporary documentation a
 [^classic]: XMMS Classic, [source repository and project README](https://github.com/xmms-classic/xmms-classic).
 [^architecture]: XMMS Classic, [Player architecture](https://xmms-classic.github.io/architecture.html), project documentation.
 [^homepage]: XMMS Classic, [project homepage](https://xmms-classic.github.io/), including the Santa DJ visualization demonstration.
+
+[^renameletter]: Debian development mailing list, [Re: what happened to x11amp](https://lists.debian.org/debian-devel/1999/10/msg00093.html), October 1999. The reply quotes Kenneth Scharf's 1 October message.
+[^linuxpower]: *Linux Weekly News*, [Development section, 26 August 1999](https://lwn.net/1999/0826/devel.php3), XMMS item. The surviving notice identifies the interviewees; the interview itself was not recovered.
+[^slashdot100]: Slashdot, [XMMS 1.0.0 Released](https://news.slashdot.org/story/00/01/28/089230/xmms-100-released), 28 January 2000, including contemporary reader comments.
+[^infopipe]: WWWWolf, [xmms](https://everything2.com/title/XMMS), Everything2, 7 March 2002. A contemporary, self-reported user setup, not a project announcement.
+[^xmmsfaq]: XMMS team, [FAQ](https://fossies.org/linux/xmms/FAQ), General section, question g1.
+[^xmms1index]: XMMS2 wiki, [Xmms1](https://github-wiki-see.page/m/xmms2/wiki/wiki/Xmms1), preserved index of XMMS1 issues and original `xmms-devel` messages. The index was accessible via search extracts, but the linked original message bodies could not be retrieved.
+[^gstperformance]: GStreamer development mailing list, [Daily IRC logs](https://sourceforge.net/p/gstreamer/mailman/message/5843716/), 2001, conversation around 13:12–13:21. Public archived chat, accessed through indexed excerpts; not a formal performance test.
+[^gstplugins]: GStreamer development mailing list, [Daily IRC logs](https://sourceforge.net/p/gstreamer/mailman/gstreamer-devel/thread/E14oHes-0004wY-00%40smash/), 2001, discussion around 04:38–04:40; see also [related archived log](https://sourceforge.net/p/gstreamer/mailman/gstreamer-devel/thread/E14jvw3-0005dm-00%40smash/). The suggestion is not evidence of a delivered integration.
+[^xmms2ancient]: XMMS2 team, [History: Ancient](https://github-wiki-see.page/m/xmms2/wiki/wiki/History-Ancient), preserved retrospective project chronology.
+[^xmms2readme]: XMMS2 team, [README in the Debian source archive](https://sources.debian.org/src/xmms2/0.2DrGonzo-4.1/README), contemporary description of the project's origins and goals.
+[^xmms2jokes]: XMMS2 wiki, [IRC Quotes 2006](https://github-wiki-see.page/m/xmms2/wiki/wiki/IRC-Quotes-2006), entry for 21 November 2006. A curated humorous excerpt from the successor's IRC community, not a transcript of the original XMMS team.
+[^xmms2meetings]: XMMS2 wiki, [IRC Meeting](https://github-wiki-see.page/m/xmms2/wiki/wiki/IRC-Meeting), describing the regular meetings begun on 20 November 2006; [wiki index](https://github-wiki-see.page/m/xmms2/wiki/wiki_index) lists surviving agendas and minutes.
+[^gentoo]: Diego Elio Pettenò, [My personal birthday present…](https://flameeyes.blog/2006/10/23/my-personal-birthday-present/), 23 October 2006. Contemporary Gentoo developer blog post announcing planned removal.
+[^popcon]: Adam Cécile, [Re: Considerations for 'xmms' removal from Debian](https://lists.debian.org/debian-devel/2007/07/msg00027.html), 2 July 2007, including José Miguel Parrella Romero's quoted proposal and its popcon figures. Numbers describe the reporting population at that time, not worldwide usage.
+[^kapil]: Kapil Hari Paranjape, [Re: Considerations for 'xmms' removal from Debian](https://lists.debian.org/debian-devel/2007/07/msg00208.html), 8 July 2007.
+[^mamane]: Lionel Elie Mamane, [Re: Considerations for 'xmms' removal from Debian](https://lists.debian.org/debian-devel/2007/07/msg00317.html), 12 July 2007.
+[^blache]: Julien Blache, [Re: Considerations for 'xmms' removal from Debian](https://lists.debian.org/debian-devel/2007/08/msg00516.html), 10 August 2007, quoting Josselin Mouette's maintenance argument.
+[^finney]: Ben Finney, [Re: Considerations for 'xmms' removal from Debian](https://lists.debian.org/debian-devel/2007/08/msg00532.html), 11 August 2007.
+[^pitcock]: William Pitcock, [Re: Considerations for 'xmms' removal from Debian](https://lists.debian.org/debian-devel/2007/08/msg00564.html), 12 August 2007.
