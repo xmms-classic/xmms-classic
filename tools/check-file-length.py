@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Per-file length checker for tracked C sources.
 
-Policy: tracked .c/.h files (intl/ excluded) must stay at or below 500
-lines. tools/file-length-baseline.txt grandfathered the files that were
-already over the limit when the guard landed; the recorded count is a
-growth cap, so a grandfathered file may shrink freely but may not grow
+Policy: tracked .c/.h files (intl/ and third_party/ excluded) must stay at
+or below 500 lines. tools/file-length-baseline.txt grandfathered the files
+that were already over the limit when the guard landed; the recorded
+count is a growth cap, so a grandfathered file may shrink freely but may not grow
 past its admitted size. A baseline entry whose file has dropped to the
 limit or left the tree is stale and fails the guard, so the baseline only
 shrinks.
@@ -191,12 +191,17 @@ def main():
 
     if over or stale:
         for path, lines, admitted in sorted(over):
+            cap = max(args.limit, admitted) if admitted is not None else args.limit
+            over_by = lines - cap
+            remove = f'{over_by} line' + ('' if over_by == 1 else 's')
             if admitted is None:
                 print(f'{path}: {lines} lines (limit {args.limit}, '
-                      f'not in the baseline)')
+                      f'over by {over_by}; remove at least {remove} '
+                      f'or split the file)')
             else:
                 print(f'{path}: {lines} lines (limit {args.limit}, '
-                      f'admitted {admitted}; grandfathered files may not grow)')
+                      f'admitted {admitted}; over the growth cap by '
+                      f'{over_by}; remove at least {remove})')
         for path, lines in sorted(stale):
             if lines is None:
                 print(f'stale baseline entry: {path} '

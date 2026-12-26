@@ -15,7 +15,7 @@ remain the direct interface: each profile configures `build/<profile>/` and
 | Command | What happens |
 | --- | --- |
 | `just` / `just --list` | List commands. |
-| `just doctor` | Check Meson >= 1.3.2, Ninja, a C compiler, pkg-config and the required GTK4/GLib/GModule/epoxy/X11/Xext/zlib dependencies, and report optional ccache, debugger and clangd recommendations with Ubuntu install suggestions. Never installs anything; exits nonzero only when required items are missing. |
+| `just doctor` | Check Meson >= 1.3.2, Ninja, a C compiler, pkg-config and the required GTK4/GLib/GModule/epoxy/X11/Xext/zlib dependencies, and report optional plugin dev packages (`libvorbis-dev`, `libmikmod-dev`) plus ccache, debugger and clangd recommendations with Ubuntu install suggestions. Run it when an optional plugin cannot compile locally. Never installs anything; exits nonzero only when required items are missing. |
 | `just setup [profile]` | Configure `build/<profile>/` (`debug` default; also `release`, `debugoptimized`, `asan`, `ubsan`, `tsan`, `coverage`, `ci`). |
 | `just build [profile]` | Configure a missing profile, then build through the shared native slot, per-worktree lock, 10-minute bounds and profile logs. `XMMS_BUILD_JOBS` may lower the approved six-job cap. |
 | `just run [profile] [args...]` | Build, release the slot and lock, then launch `build/<profile>/xmms/xmms-classic` with the worktree's `XMMS_USER_DIR`/`TMPDIR` and `XMMS_SOCKET_ABSTRACT` cleared. |
@@ -25,7 +25,7 @@ remain the direct interface: each profile configures `build/<profile>/` and
 | `just smoke` | Run the canonical ten-test smoke suite through the Meson test runner; GUI tests start their own Xvfb as needed. |
 | `just check` | Run the local verification gate in order: build `debug`, focused sanity tests, `just lint`, and the `smoke` suite. Compose existing recipes, fail fast, and print each step. |
 | `just ci` | Run the full required verification with the same commands GitHub Actions runs (shared `tools/ci-steps.sh` steps): the ci.yml encoding, comment-ratio and file-length guards; C lint; the offline source archive verification; the Meson dual build with GCC and Clang (an absent Clang is an honest skip, never an install); and the FFmpeg-enabled (8.x locally, 6.1 or 8.x in CI) and FFmpeg-minimal build checks that fail unexpected skips. Runs natively under the shared native slot and the approved gate bound, keeps credentials and publishing in the workflows. |
-| `just checks-for-diff [base]` | Report the changed-path scope against `base` (default `origin/main`) and print the matching local checks using the shared classifier rules. |
+| `just checks-for-diff [base]` | Report the changed-path scope against `base` (default `origin/main`) and print the matching local checks using the shared classifier rules. For player changes it maps changed test and source paths through `tools/find-test-targets.py` to a concrete `just test <targets>` command, falling back to generic test guidance when no registered target matches. |
 | `just deep-check` | Run the extended gate in order: ASan, UBSan, coverage, the controlled warning policy for available GCC/Clang compilers, TSan, and Valgrind; optional TSan/Valgrind skips exit zero honestly. |
 | `just test-audio-hardware [args...]` | Opt-in release validation on real ALSA and PipeWire-backed ALSA audio with packaged builds. It plays sound, records device/backend versions and unavailable checks, writes a sanitized report under `dist/reports/`, and is never run by automated CI. See [audio-hardware-validation.md](audio-hardware-validation.md). |
 | `just test-radio-live URL [args...]` | Separately opt-in live station validation with an explicit URL: verifies real station metadata, cancellation, backend availability and the sanitized report. Never run by automated CI. |
@@ -42,6 +42,7 @@ remain the direct interface: each profile configures `build/<profile>/` and
 | `just valgrind [tests...]` | Build the debug profile's compiled smoke tests (or named tests) and run each under Valgrind memcheck with per-test logs under `build/valgrind/`; skips when Valgrind is unavailable. |
 | `just coverage [tests...]` | Build the `coverage` profile, run the canonical `unit` suite (or named compiled tests), and write HTML, Cobertura XML, gcovr JSON, and summary line/branch reports per component and aggregate under `build/coverage/reports/`. |
 | `just lint [--base REF\|--all]` | Run the mandatory Cppcheck baseline when C sources changed, changed-code clang-format and clang-tidy, and the available ShellCheck, shfmt, actionlint, `meson format`, and `just --fmt --check` checks. |
+| `just pinned [lint\|build]` | Run lint (default) or configure and build in the pinned `ci-noble` image with `podman` (`ghcr.io/xmms-classic/xmms-classic/ci-noble@sha256:7dc77834c54234b00e33c7ae78ce3d486748527ca25d9c6e8023c8526a96ad15`), matching the CI Cppcheck 2.13.0 environment. Fails with an Ubuntu install hint when `podman` is missing. |
 | `just format [--base REF\|--all]` | Format only changed C lines with clang-format; untracked files are formatted in full and renames use the new path. |
 | `just format-check [--base REF\|--all]` | Check changed C lines with `clang-format --dry-run --Werror` without writing files. |
 | `just clang-tidy [--base REF\|--all]` | Run changed-code clang-tidy against `build/<profile>/compile_commands.json` (`XMMS_PROFILE`, default `debug`). |
@@ -130,7 +131,9 @@ commands require their tool rather than skipping it.
 | meson | 1.5.0 | 1.10.1 | `meson format` on changed Meson files; older Meson (including 1.3.2) skips with an explanation. |
 | just | 1.22.0 | 1.45.0 | `just --unstable --fmt --check`. |
 
-The Ubuntu 24.04 Cppcheck baseline is authoritative.
+The Ubuntu 24.04 Cppcheck baseline is authoritative. `just pinned` runs the
+pinned-image lint or build with the same image digest as CI, so host Cppcheck
+2.21 differences do not hide the 2.13.0 gate result.
 
 ## Shared build slots
 

@@ -44,6 +44,7 @@ report_missing_optional()
 {
 	printf '  missing optional: %s\n' "$1"
 	missing_optional=$((missing_optional + 1))
+	[ -z "${2:-}" ] || apt_optional="$apt_optional $2"
 }
 
 suggest()
@@ -166,21 +167,55 @@ else
 	printf '  note: pkg-config unavailable; library dependency checks skipped\n'
 fi
 
+check_optional_plugins()
+{
+	if pkg-config --exists ogg 2>/dev/null &&
+		pkg-config --atleast-version=1.0 vorbis 2>/dev/null &&
+		pkg-config --atleast-version=1.0 vorbisfile 2>/dev/null; then
+		_vorbis_ver=$(pkg-config --modversion vorbis 2>/dev/null) || _vorbis_ver=?
+		report_ok "Ogg Vorbis input plugin: vorbis $_vorbis_ver (>= 1.0)"
+	else
+		report_missing_optional \
+			"Ogg Vorbis input plugin dev files (Ubuntu: sudo apt install libvorbis-dev)" \
+			libvorbis-dev
+	fi
+	if pkg-config --atleast-version=3.1.5 libmikmod 2>/dev/null; then
+		_mikmod_ver=$(pkg-config --modversion libmikmod 2>/dev/null) ||
+			_mikmod_ver=?
+		report_ok "MikMod input plugin: libmikmod $_mikmod_ver (>= 3.1.5)"
+	elif command -v libmikmod-config >/dev/null 2>&1; then
+		_mikmod_ver=$(libmikmod-config --version 2>/dev/null) || _mikmod_ver=
+		if [ -n "$_mikmod_ver" ] && version_ge "$_mikmod_ver" 3.1.5; then
+			report_ok "MikMod input plugin: libmikmod >= 3.1.5"
+		else
+			report_missing_optional \
+				"MikMod input plugin dev files (need libmikmod >= 3.1.5; Ubuntu: sudo apt install libmikmod-dev)" \
+				libmikmod-dev
+		fi
+	else
+		report_missing_optional \
+			"MikMod input plugin dev files (Ubuntu: sudo apt install libmikmod-dev)" \
+			libmikmod-dev
+	fi
+}
+
 printf '\nOptional recommendations:\n'
+
+if command -v pkg-config >/dev/null 2>&1; then
+	check_optional_plugins
+fi
 
 if command -v just >/dev/null 2>&1; then
 	just_version=$(just --version 2>/dev/null) || just_version=
 	report_ok "${just_version:-just}"
 else
-	report_missing_optional "just (Ubuntu: sudo apt install just)"
-	apt_optional="$apt_optional just"
+	report_missing_optional "just (Ubuntu: sudo apt install just)" just
 fi
 
 if command -v ccache >/dev/null 2>&1; then
 	report_ok "ccache"
 else
-	report_missing_optional "ccache (Ubuntu: sudo apt install ccache)"
-	apt_optional="$apt_optional ccache"
+	report_missing_optional "ccache (Ubuntu: sudo apt install ccache)" ccache
 fi
 
 if command -v gdb >/dev/null 2>&1; then
@@ -188,15 +223,14 @@ if command -v gdb >/dev/null 2>&1; then
 elif command -v lldb >/dev/null 2>&1; then
 	report_ok "debugger: lldb"
 else
-	report_missing_optional "debugger: gdb or lldb (Ubuntu: sudo apt install gdb)"
-	apt_optional="$apt_optional gdb"
+	report_missing_optional \
+		"debugger: gdb or lldb (Ubuntu: sudo apt install gdb)" gdb
 fi
 
 if command -v clangd >/dev/null 2>&1; then
 	report_ok "clangd"
 else
-	report_missing_optional "clangd (Ubuntu: sudo apt install clangd)"
-	apt_optional="$apt_optional clangd"
+	report_missing_optional "clangd (Ubuntu: sudo apt install clangd)" clangd
 fi
 
 printf '\n'

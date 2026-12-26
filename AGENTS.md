@@ -29,12 +29,25 @@ Triage uses the five canonical roles as bd labels (`docs/agents/triage-labels.md
   `meson setup build/mcp -Dgtk-mcp=enabled -Dgtk-mcp-prefix="$HOME/.local"`
   and run with `LD_LIBRARY_PATH="$HOME/.local/lib" ./build/mcp/xmms/xmms-classic`.
   Normal profiles pass `-Dgtk-mcp=disabled`.
+- When an optional plugin cannot compile locally, run `just doctor` for missing
+  dev packages such as `libvorbis-dev` or `libmikmod-dev` and Ubuntu install hints.
 
 ## Completing a task
 
 1. Keep changes limited to the assigned task.
-2. If changed file is over 500 lines long, remove most of the comments from the
-   involved code files before planning refactoring and code architecture improvements.
+2. Keep C sources within the enforced guards. Both
+   `tools/check-file-length.py` and `tools/check-comment-ratio.py` cover
+   tracked `.c`/`.h` files except `intl/` and `third_party/`.
+   `tools/check-file-length.py` caps each covered file at 500 lines
+   (`tools/file-length-baseline.txt` entries are grandfathered growth caps
+   that may shrink but not grow), and `tools/check-comment-ratio.py` keeps
+   comments below 5% of each covered file (license headers and `/* XPM */`
+   markers are excluded from the ratio). When a changed file approaches or
+   exceeds its cap, split or refactor the code instead of deleting comments;
+   prune a baseline entry once its file drops to 500 lines or leaves the
+   tree. Both guards run in `just ci`, CI, and the pre-push hook. Run
+   `sh tools/ci-steps.sh file-length-guard` or
+   `sh tools/ci-steps.sh comment-ratio-guard` to check them locally.
 3. Before pushing, run `just checks-for-diff` for the changed-path scope and
    recommended checks. For player code run focused `just test <name>` or
    `just smoke`, and `just lint` when C changed. For docs proofread and run the

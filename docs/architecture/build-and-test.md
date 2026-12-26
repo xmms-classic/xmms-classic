@@ -290,9 +290,10 @@ and `just clang-tidy`, implemented by `tools/run-quality.py`. Cppcheck stays
 mandatory for C changes and CI; clang-format, clang-tidy, ShellCheck, shfmt and
 `meson format` check changed lines against `origin/main` (or
 `--base`/`XMMS_QUALITY_BASE`). `just checks-for-diff` uses
-`tools/classify-changes.sh` to print the scope and recommended checks.
-`tests/test-quality-tools.sh` covers the changed-line filters, version pins,
-skips and diagnostics with stub tools.
+`tools/classify-changes.sh` to print the scope and recommended checks, and
+`tools/find-test-targets.py` to derive concrete registered test targets from
+changed paths in `tests/meson.build`. `tests/test-quality-tools.sh` covers the
+changed-line filters, version pins, skips and diagnostics with stub tools.
 
 ### Comment ratio guard
 

@@ -35,7 +35,8 @@ if [ -z "$tracked$untracked" ]; then
 	exit 0
 fi
 
-scope=$(printf '%s\n' "$tracked" "$untracked" | sed '/^$/d' |
+changed=$(printf '%s\n' "$tracked" "$untracked" | sed '/^$/d')
+scope=$(printf '%s\n' "$changed" |
 	sh "$script_dir/classify-changes.sh" --scope pull_request)
 printf 'Scope: %s\n' "$scope"
 case $scope in
@@ -61,10 +62,25 @@ Run the standalone tests for the agent tooling you touched.
 CHECKS
 		;;
 	player)
+		targets=
+		if command -v python3 >/dev/null 2>&1 &&
+			[ -f "$script_dir/find-test-targets.py" ]; then
+			if ! targets=$(printf '%s\n' "$changed" |
+				python3 "$script_dir/find-test-targets.py" --root "$root"); then
+				echo "check-scope: warning: test target mapping failed; showing fallback guidance" >&2
+				targets=
+			fi
+		fi
 		cat <<'CHECKS'
 Player or release files changed.
 Recommended local checks:
-  just test <name> (or just smoke when no focused test fits)
+CHECKS
+		if [ -n "$targets" ]; then
+			printf '  just test %s\n' "$targets"
+		else
+			printf '  just test <name> (or just smoke when no focused test fits)\n'
+		fi
+		cat <<'CHECKS'
   just lint (includes Cppcheck when C sources or headers change)
   sh tools/ci-steps.sh encoding-guard
 CHECKS

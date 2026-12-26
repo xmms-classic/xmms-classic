@@ -140,6 +140,10 @@ warning-policy *args:
 lint *args:
     @python3 tools/run-quality.py lint "$@"
 
+# Run lint or build in the pinned CI image with podman (steps: lint, build).
+pinned step="lint":
+    @sh tools/dev-pinned.sh "$1"
+
 # Format changed C lines in place with clang-format.
 format *args:
     @python3 tools/run-quality.py format "$@"
