@@ -1,6 +1,7 @@
 #include "trace.h"
 
 #include <glib/gstdio.h>
+#include <errno.h>
 #include <fcntl.h>
 #include <sys/stat.h>
 #include <string.h>
