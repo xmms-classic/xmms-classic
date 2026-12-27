@@ -20,6 +20,7 @@
 
 #include "main_internal.h"
 #include "cvr_default.h"
+#include "window_layout.h"
 #include "libxmms/xmms_paths.h"
 
 void make_xmms_dir(void)
@@ -67,6 +68,7 @@ void read_config(void)
 	gboolean cvr_default_applied = FALSE;
 
 	cvr_default_state_reset();
+	window_layout_reset();
 	memset(&cfg, 0, sizeof (Config));
 	cfg.autoscroll = TRUE;
 	cfg.player_x = 20;
@@ -105,6 +107,10 @@ void read_config(void)
 
 	cfg.equalizer_x = 20;
 	cfg.equalizer_y = 136;
+	cfg.cover_x = -1;
+	cfg.cover_y = -1;
+	cfg.cover_width = 360;
+	cfg.cover_height = 360;
 
 	cfg.snap_distance = 10;
 	cfg.window_scale = 0;
@@ -131,6 +137,9 @@ void read_config(void)
 	cfgfile = xmms_cfg_open_file(filename);
 	if (cfgfile)
 	{
+		window_geometry_read_config(cfgfile, &cfg);
+		window_positions_read_config(cfgfile, &cfg);
+		window_layout_read_config(cfgfile);
 		xmms_cfg_read_boolean(cfgfile, "xmms", "allow_multiple_instances", &cfg.allow_multiple_instances);
 		xmms_cfg_read_boolean(cfgfile, "xmms", "use_realtime", &cfg.use_realtime);
 		xmms_cfg_read_boolean(cfgfile, "xmms", "always_show_cb", &cfg.always_show_cb);
@@ -148,8 +157,6 @@ void read_config(void)
 		xmms_cfg_read_boolean(cfgfile, "xmms", "use_pl_metadata", &cfg.use_pl_metadata);
 		xmms_cfg_read_boolean(cfgfile, "xmms", "smooth_title_scroll", &cfg.smooth_title_scroll);
 		xmms_cfg_read_boolean(cfgfile, "xmms", "use_backslash_as_dir_delimiter", &cfg.use_backslash_as_dir_delimiter);
-		xmms_cfg_read_int(cfgfile, "xmms", "player_x", &cfg.player_x);
-		xmms_cfg_read_int(cfgfile, "xmms", "player_y", &cfg.player_y);
 		xmms_cfg_read_boolean(cfgfile, "xmms", "player_shaded", &cfg.player_shaded);
 		xmms_cfg_read_boolean(cfgfile, "xmms", "player_visible", &cfg.player_visible);
 		xmms_cfg_read_boolean(cfgfile, "xmms", "shuffle", &cfg.shuffle);
@@ -171,10 +178,6 @@ void read_config(void)
 		xmms_cfg_read_int(cfgfile, "xmms", "vis_refresh_rate", &cfg.vis_refresh);
 		xmms_cfg_read_int(cfgfile, "xmms", "analyzer_falloff", &cfg.analyzer_falloff);
 		xmms_cfg_read_int(cfgfile, "xmms", "peaks_falloff", &cfg.peaks_falloff);
-		xmms_cfg_read_int(cfgfile, "xmms", "playlist_x", &cfg.playlist_x);
-		xmms_cfg_read_int(cfgfile, "xmms", "playlist_y", &cfg.playlist_y);
-		xmms_cfg_read_int(cfgfile, "xmms", "playlist_width", &cfg.playlist_width);
-		xmms_cfg_read_int(cfgfile, "xmms", "playlist_height", &cfg.playlist_height);
 		xmms_cfg_read_boolean(cfgfile, "xmms", "playlist_shaded", &cfg.playlist_shaded);
 		xmms_cfg_read_boolean(cfgfile, "xmms", "playlist_visible", &cfg.playlist_visible);
 		xmms_cfg_read_boolean(cfgfile, "xmms", "playlist_transparent", &cfg.playlist_transparent);
@@ -186,8 +189,6 @@ void read_config(void)
 		xmms_cfg_read_boolean(cfgfile, "xmms", "mainwin_use_xfont", &cfg.mainwin_use_xfont);
 		xmms_cfg_read_string(cfgfile, "xmms", "mainwin_font", &cfg.mainwin_font);
 		xmms_cfg_read_int(cfgfile, "xmms", "playlist_position", &cfg.playlist_position);
-		xmms_cfg_read_int(cfgfile, "xmms", "equalizer_x", &cfg.equalizer_x);
-		xmms_cfg_read_int(cfgfile, "xmms", "equalizer_y", &cfg.equalizer_y);
 		xmms_cfg_read_int(cfgfile, "xmms", "snap_distance", &cfg.snap_distance);
 		xmms_cfg_read_int(cfgfile, "xmms", "window_scale", &cfg.window_scale);
 		xmms_cfg_read_boolean(cfgfile, "xmms", "equalizer_visible", &cfg.equalizer_visible);
@@ -320,7 +321,6 @@ void read_config(void)
 
 	g_free(filename);
 }
-
 void save_config(void)
 {
 	GList *d_iplist, *node;
@@ -328,7 +328,8 @@ void save_config(void)
 	gchar *filename, *str;
 	gint i;
 	ConfigFile *cfgfile;
-
+	if (cfg.save_window_position)
+		skinnedwin_layout_sync();
 	if (cfg.disabled_iplugins)
 		g_free(cfg.disabled_iplugins);
 	if (disabled_iplugins && (g_list_length(disabled_iplugins) > 0))
@@ -367,8 +368,10 @@ void save_config(void)
 	xmms_cfg_write_boolean(cfgfile, "xmms", "sort_jump_to_file", cfg.sort_jump_to_file);
 	xmms_cfg_write_boolean(cfgfile, "xmms", "smooth_title_scroll", cfg.smooth_title_scroll);
 	xmms_cfg_write_boolean(cfgfile, "xmms", "use_backslash_as_dir_delimiter", cfg.use_backslash_as_dir_delimiter);
-	xmms_cfg_write_int(cfgfile, "xmms", "player_x", cfg.player_x);
-	xmms_cfg_write_int(cfgfile, "xmms", "player_y", cfg.player_y);
+	window_geometry_write_config(cfgfile, &cfg);
+	window_positions_write_config(cfgfile, &cfg);
+	if (cfg.save_window_position)
+		window_layout_write_config(cfgfile);
 	xmms_cfg_write_boolean(cfgfile, "xmms", "player_shaded", cfg.player_shaded);
 	xmms_cfg_write_boolean(cfgfile, "xmms", "player_visible", cfg.player_visible);
 	xmms_cfg_write_boolean(cfgfile, "xmms", "shuffle", cfg.shuffle);
@@ -390,10 +393,6 @@ void save_config(void)
 	xmms_cfg_write_int(cfgfile, "xmms", "vis_refresh_rate", cfg.vis_refresh);
 	xmms_cfg_write_int(cfgfile, "xmms", "analyzer_falloff", cfg.analyzer_falloff);
 	xmms_cfg_write_int(cfgfile, "xmms", "peaks_falloff", cfg.peaks_falloff);
-	xmms_cfg_write_int(cfgfile, "xmms", "playlist_x", cfg.playlist_x);
-	xmms_cfg_write_int(cfgfile, "xmms", "playlist_y", cfg.playlist_y);
-	xmms_cfg_write_int(cfgfile, "xmms", "playlist_width", cfg.playlist_width);
-	xmms_cfg_write_int(cfgfile, "xmms", "playlist_height", cfg.playlist_height);
 	xmms_cfg_write_boolean(cfgfile, "xmms", "playlist_shaded", cfg.playlist_shaded);
 	xmms_cfg_write_boolean(cfgfile, "xmms", "playlist_visible", cfg.playlist_visible);
 	xmms_cfg_write_boolean(cfgfile, "xmms", "playlist_transparent", cfg.playlist_transparent);
@@ -406,10 +405,10 @@ void save_config(void)
 	xmms_cfg_write_boolean(cfgfile, "xmms", "mainwin_use_xfont", cfg.mainwin_use_xfont);
 	xmms_cfg_write_string(cfgfile, "xmms", "mainwin_font", cfg.mainwin_font);
 	xmms_cfg_write_int(cfgfile, "xmms", "playlist_position", get_playlist_position());
-	xmms_cfg_write_int(cfgfile, "xmms", "equalizer_x", cfg.equalizer_x);
-	xmms_cfg_write_int(cfgfile, "xmms", "equalizer_y", cfg.equalizer_y);
 	xmms_cfg_write_int(cfgfile, "xmms", "snap_distance", cfg.snap_distance);
-	xmms_cfg_write_int(cfgfile, "xmms", "window_scale", cfg.doublesize + 1);
+	if (cfg.save_window_position)
+		xmms_cfg_write_int(cfgfile, "xmms", "window_scale",
+				   cfg.doublesize + 1);
 	xmms_cfg_write_boolean(cfgfile, "xmms", "equalizer_visible", cfg.equalizer_visible);
 	xmms_cfg_write_boolean(cfgfile, "xmms", "equalizer_shaded", cfg.equalizer_shaded);
 	xmms_cfg_write_boolean(cfgfile, "xmms", "equalizer_active", cfg.equalizer_active);

@@ -164,8 +164,8 @@ static void widget_root_coords(GtkWidget * widget, gdouble x, gdouble y,
 		return;
 
 	display = gdk_surface_get_display(surface);
-	ix = (int) x;
-	iy = (int) y;
+	ix = (int) (x * gdk_surface_get_scale_factor(surface));
+	iy = (int) (y * gdk_surface_get_scale_factor(surface));
 	if (XTranslateCoordinates(GDK_DISPLAY_XDISPLAY(display),
 				  GDK_SURFACE_XID(surface),
 				  gdk_x11_display_get_xrootwindow(display),

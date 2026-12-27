@@ -678,6 +678,8 @@ cvr_plugin_sources = files(
   '../libxmms/trace_input.c',
   '../General/coverviewerxp/cvr_lrc.c',
   '../General/coverviewerxp/cvr_paths.c',
+  '../xmms/window_geometry.c',
+  '../xmms/window_geometry_hint.c',
   '../General/coverviewerxp/cvr_config.c',
   '../General/coverviewerxp/cvr_metadata.c',
   '../General/coverviewerxp/cvr_id3.c',
@@ -693,7 +695,9 @@ cvr_plugin_sources = files(
   '../General/coverviewerxp/cvr_title.c',
   '../General/coverviewerxp/cvr_thumb.c',
   '../General/coverviewerxp/cvr_state.c',
+  '../General/coverviewerxp/cvr_positions.c',
   '../General/coverviewerxp/cvr_resize.c',
+  '../xmms/resize_snap.c',
 )
 cvr_test_deps = common_deps + audio_tags_dep + m_deps
 cvr_test_c_args = test_common_c_args + have_config + [
@@ -1407,7 +1411,12 @@ exe = executable(
   files(
     'test-cvr-default-config.c',
     '../xmms/mainwin_config.c',
+    '../xmms/window_positions_config.c',
     '../xmms/cvr_default.c',
+    '../xmms/window_geometry.c',
+    '../xmms/window_geometry_hint.c',
+    '../xmms/window_layout.c',
+    '../xmms/window_layout_fit.c',
     '../libxmms/configfile.c',
     '../libxmms/trace.c',
   ),
@@ -1461,7 +1470,12 @@ exe = executable(
   files(
     'test-cvr-upgrade.c',
     '../xmms/mainwin_config.c',
+    '../xmms/window_positions_config.c',
     '../xmms/cvr_default.c',
+    '../xmms/window_geometry.c',
+    '../xmms/window_geometry_hint.c',
+    '../xmms/window_layout.c',
+    '../xmms/window_layout_fit.c',
     '../libxmms/configfile.c',
     '../libxmms/trace.c',
   ),
@@ -1476,6 +1490,95 @@ test(
   args: [
     '--',
     tests_build_dir / 'test-cvr-upgrade',
+  ],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['unit'],
+  depends: [exe],
+  timeout: test_timeout,
+)
+
+exe = executable(
+  'test-window-geometry',
+  files(
+    'test-window-geometry.c',
+    '../xmms/window_geometry.c',
+    '../xmms/window_geometry_hint.c',
+    '../xmms/window_geometry_place.c',
+    '../xmms/window_positions_config.c',
+    '../libxmms/configfile.c',
+    '../libxmms/trace.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + m_deps,
+  c_args: test_common_c_args + have_config,
+  install: false,
+)
+test(
+  'test-window-geometry',
+  test_runner,
+  args: [
+    '--',
+    tests_build_dir / 'test-window-geometry',
+  ],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['unit'],
+  depends: [exe],
+  timeout: test_timeout,
+)
+
+exe = executable(
+  'test-window-layout',
+  files(
+    'test-window-layout.c',
+    '../xmms/window_layout.c',
+    '../xmms/window_layout_fit.c',
+    '../xmms/window_geometry.c',
+    '../xmms/window_geometry_hint.c',
+    '../libxmms/configfile.c',
+    '../libxmms/trace.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + m_deps,
+  c_args: test_common_c_args + have_config,
+  install: false,
+)
+test(
+  'test-window-layout',
+  test_runner,
+  args: [
+    '--',
+    tests_build_dir / 'test-window-layout',
+  ],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['unit'],
+  depends: [exe],
+  timeout: test_timeout,
+)
+
+exe = executable(
+  'test-window-recovery',
+  files(
+    'test-window-recovery.c',
+    '../xmms/window_recovery.c',
+    '../xmms/window_recovery_search.c',
+    '../xmms/window_geometry.c',
+    '../libxmms/configfile.c',
+    '../libxmms/trace.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + m_deps,
+  c_args: test_common_c_args + have_config,
+  install: false,
+)
+test(
+  'test-window-recovery',
+  test_runner,
+  args: [
+    '--',
+    tests_build_dir / 'test-window-recovery',
   ],
   env: test_env,
   workdir: tests_build_dir,
@@ -1626,11 +1729,554 @@ if not get_option('coverviewerxp').disabled()
     timeout: test_timeout,
     is_parallel: false,
   )
+
+  exe = executable(
+    'test-placement-cancel-e2e',
+    files(
+      'test-placement-cancel-e2e.c',
+      'test-spawn-common.c',
+      '../libxmms/configfile.c',
+      '../libxmms/ctrlproto.c',
+      '../libxmms/xmmsctrl.c',
+      '../libxmms/xmmsctrl_commands.c',
+      '../libxmms/xmmsctrl_internal.c',
+    ),
+    include_directories: test_include_dirs,
+    dependencies: common_deps + [x11_dep] + xtst_deps + m_deps,
+    c_args: test_common_c_args + have_config + [
+      '-DXMMS_BINARY="' + xmms_binary + '"',
+    ],
+    install: false,
+  )
+  test(
+    'test-placement-cancel-e2e',
+    test_runner,
+    args: [
+      '--xvfb',
+      '--require',
+      cvr_plugin_path,
+      '--skip-message',
+      'test-placement-cancel-e2e: SKIP (coverviewerxp plugin not built)',
+      '--',
+      tests_build_dir / 'test-placement-cancel-e2e',
+    ],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: [
+      'ui',
+      'integration',
+    ],
+    depends: [
+      exe,
+      xmms_classic,
+      coverviewerxp_stage,
+    ],
+    timeout: test_timeout,
+    is_parallel: false,
+  )
+
+  exe = executable(
+    'test-first-drag-e2e',
+    files(
+      'test-first-drag-e2e.c',
+      'test-spawn-common.c',
+      '../libxmms/configfile.c',
+      '../libxmms/ctrlproto.c',
+      '../libxmms/xmmsctrl.c',
+      '../libxmms/xmmsctrl_commands.c',
+      '../libxmms/xmmsctrl_internal.c',
+    ),
+    include_directories: test_include_dirs,
+    dependencies: common_deps + [x11_dep] + xtst_deps + m_deps,
+    c_args: test_common_c_args + have_config + [
+      '-DXMMS_BINARY="' + xmms_binary + '"',
+    ],
+    install: false,
+  )
+  test(
+    'test-first-drag-e2e',
+    test_runner,
+    args: [
+      '--xvfb',
+      '--geometry',
+      '2560x1440x24',
+      '--require',
+      cvr_plugin_path,
+      '--skip-message',
+      'test-first-drag-e2e: SKIP (coverviewerxp plugin not built)',
+      '--',
+      tests_build_dir / 'test-first-drag-e2e',
+    ],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: [
+      'ui',
+      'integration',
+    ],
+    depends: [
+      exe,
+      xmms_classic,
+      coverviewerxp_stage,
+    ],
+    timeout: test_timeout,
+    is_parallel: false,
+  )
+
+  exe = executable(
+    'test-window-recovery-e2e',
+    files(
+      'test-window-recovery-e2e.c',
+      'test-spawn-common.c',
+      '../libxmms/configfile.c',
+      '../libxmms/ctrlproto.c',
+      '../libxmms/xmmsctrl.c',
+      '../libxmms/xmmsctrl_commands.c',
+      '../libxmms/xmmsctrl_internal.c',
+      '../xmms/cvr_default.c',
+    ),
+    include_directories: test_include_dirs,
+    dependencies: common_deps + [x11_dep] + xtst_deps + m_deps,
+    c_args: test_common_c_args + have_config + [
+      '-DXMMS_BINARY="' + xmms_binary + '"',
+    ],
+    install: false,
+  )
+  test(
+    'test-window-recovery-e2e',
+    test_runner,
+    args: [
+      '--xvfb',
+      '--require',
+      cvr_plugin_path,
+      '--skip-message',
+      'test-window-recovery-e2e: SKIP (coverviewerxp plugin not built)',
+      '--',
+      tests_build_dir / 'test-window-recovery-e2e',
+    ],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: [
+      'ui',
+      'integration',
+    ],
+    depends: [
+      exe,
+      xmms_classic,
+      coverviewerxp_stage,
+    ],
+    timeout: test_timeout,
+    is_parallel: false,
+  )
+  exe = executable(
+    'test-window-recovery-behavior-e2e',
+    files(
+      'test-window-recovery-behavior-e2e.c',
+      'test-spawn-common.c',
+      '../libxmms/configfile.c',
+      '../libxmms/ctrlproto.c',
+      '../libxmms/xmmsctrl.c',
+      '../libxmms/xmmsctrl_commands.c',
+      '../libxmms/xmmsctrl_internal.c',
+      '../xmms/cvr_default.c',
+    ),
+    include_directories: test_include_dirs,
+    dependencies: common_deps + [x11_dep] + xtst_deps + m_deps,
+    c_args: test_common_c_args + have_config + [
+      '-DXMMS_BINARY="' + xmms_binary + '"',
+    ],
+    install: false,
+  )
+  test(
+    'test-window-recovery-behavior-e2e',
+    test_runner,
+    args: [
+      '--xvfb',
+      '--require',
+      cvr_plugin_path,
+      '--skip-message',
+      'test-window-recovery-behavior-e2e: SKIP (coverviewerxp plugin not built)',
+      '--',
+      tests_build_dir / 'test-window-recovery-behavior-e2e',
+    ],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: [
+      'ui',
+      'integration',
+    ],
+    depends: [
+      exe,
+      xmms_classic,
+      coverviewerxp_stage,
+    ],
+    timeout: test_timeout,
+    is_parallel: false,
+  )
+
+  exe = executable(
+    'test-scale-seams',
+    files(
+      'test-scale-seams.c',
+      'test-scale-seams-support.c',
+      'test-spawn-common.c',
+    ),
+    include_directories: test_include_dirs,
+    dependencies: common_deps + [x11_dep] + xtst_deps,
+    c_args: test_common_c_args + [
+      '-DXMMS_BINARY="' + xmms_binary + '"',
+    ],
+    install: false,
+  )
+  test(
+    'test-scale-seams',
+    test_runner,
+    args: [
+      '--xvfb',
+      '--geometry',
+      '2560x1440x24',
+      '--require',
+      cvr_plugin_path,
+      '--skip-message',
+      'test-scale-seams: SKIP (coverviewerxp plugin not built)',
+      '--',
+      tests_build_dir / 'test-scale-seams',
+    ],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: [
+      'ui',
+      'integration',
+    ],
+    depends: [
+      exe,
+      xmms_classic,
+      coverviewerxp_stage,
+    ],
+    timeout: test_timeout,
+    is_parallel: false,
+  )
+
+  exe = executable(
+    'test-scale-layout-restart',
+    files(
+      'test-scale-layout-restart.c',
+      'test-scale-seams-support.c',
+      'test-spawn-common.c',
+    ),
+    include_directories: test_include_dirs,
+    dependencies: common_deps + [x11_dep] + xtst_deps,
+    c_args: test_common_c_args + [
+      '-DXMMS_BINARY="' + xmms_binary + '"',
+    ],
+    install: false,
+  )
+  test(
+    'test-scale-layout-restart',
+    test_runner,
+    args: [
+      '--xvfb',
+      '--geometry',
+      '2560x1440x24',
+      '--require',
+      cvr_plugin_path,
+      '--skip-message',
+      'test-scale-layout-restart: SKIP (coverviewerxp plugin not built)',
+      '--',
+      tests_build_dir / 'test-scale-layout-restart',
+    ],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: [
+      'ui',
+      'integration',
+    ],
+    depends: [
+      exe,
+      xmms_classic,
+      coverviewerxp_stage,
+    ],
+    timeout: test_timeout,
+    is_parallel: false,
+  )
+
+  exe = executable(
+    'test-window-positions',
+    files(
+      'test-window-positions.c',
+      'test-spawn-common.c',
+      '../libxmms/configfile.c',
+      '../libxmms/ctrlproto.c',
+      '../libxmms/xmmsctrl.c',
+      '../libxmms/xmmsctrl_commands.c',
+      '../libxmms/xmmsctrl_internal.c',
+      '../xmms/cvr_default.c',
+    ),
+    include_directories: test_include_dirs,
+    dependencies: common_deps + [x11_dep] + xtst_deps + m_deps,
+    c_args: test_common_c_args + have_config + [
+      '-DXMMS_BINARY="' + xmms_binary + '"',
+    ],
+    install: false,
+  )
+  test(
+    'test-window-positions',
+    test_runner,
+    args: [
+      '--xvfb',
+      '--geometry',
+      '2560x1440x24',
+      '--require',
+      cvr_plugin_path,
+      '--skip-message',
+      'test-window-positions: SKIP (coverviewerxp plugin not built)',
+      '--',
+      tests_build_dir / 'test-window-positions',
+    ],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: [
+      'ui',
+      'integration',
+    ],
+    depends: [
+      exe,
+      xmms_classic,
+      coverviewerxp_stage,
+    ],
+    timeout: test_timeout,
+    is_parallel: false,
+  )
+
+  exe = executable(
+    'test-window-startup-e2e',
+    files(
+      'test-window-startup-e2e.c',
+      'test-spawn-common.c',
+      '../libxmms/configfile.c',
+      '../libxmms/ctrlproto.c',
+      '../libxmms/xmmsctrl.c',
+      '../libxmms/xmmsctrl_commands.c',
+      '../libxmms/xmmsctrl_internal.c',
+    ),
+    include_directories: test_include_dirs,
+    dependencies: common_deps + [x11_dep] + xtst_deps + m_deps,
+    c_args: test_common_c_args + have_config + [
+      '-DXMMS_BINARY="' + xmms_binary + '"',
+    ],
+    install: false,
+  )
+  test(
+    'test-window-startup-e2e',
+    test_runner,
+    args: [
+      '--xvfb',
+      '--geometry',
+      '2560x1440x24',
+      '--require',
+      cvr_plugin_path,
+      '--skip-message',
+      'test-window-startup-e2e: SKIP (coverviewerxp plugin not built)',
+      '--',
+      tests_build_dir / 'test-window-startup-e2e',
+    ],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: [
+      'ui',
+      'integration',
+    ],
+    depends: [
+      exe,
+      xmms_classic,
+      coverviewerxp_stage,
+    ],
+    timeout: test_timeout,
+    is_parallel: false,
+  )
+
+  exe = executable(
+    'test-window-monitor-recovery-e2e',
+    files(
+      'test-window-monitor-recovery-e2e.c',
+      'test-spawn-common.c',
+      '../libxmms/configfile.c',
+      '../libxmms/ctrlproto.c',
+      '../libxmms/xmmsctrl.c',
+      '../libxmms/xmmsctrl_commands.c',
+      '../libxmms/xmmsctrl_internal.c',
+    ),
+    include_directories: test_include_dirs,
+    dependencies: common_deps + [x11_dep] + xtst_deps + m_deps,
+    c_args: test_common_c_args + have_config + [
+      '-DXMMS_BINARY="' + xmms_binary + '"',
+    ],
+    install: false,
+  )
+  test(
+    'test-window-monitor-recovery-e2e',
+    test_runner,
+    args: [
+      '--xvfb',
+      '--geometry',
+      '1280x1024x24',
+      '--require',
+      cvr_plugin_path,
+      '--skip-message',
+      'test-window-monitor-recovery-e2e: SKIP (coverviewerxp plugin not built)',
+      '--',
+      tests_build_dir / 'test-window-monitor-recovery-e2e',
+    ],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: [
+      'ui',
+      'integration',
+    ],
+    depends: [
+      exe,
+      xmms_classic,
+      coverviewerxp_stage,
+    ],
+    timeout: test_timeout,
+    is_parallel: false,
+  )
+
+  exe = executable(
+    'test-window-startup-scale-e2e',
+    files(
+      'test-window-startup-scale-e2e.c',
+      'test-spawn-common.c',
+      '../libxmms/configfile.c',
+      '../libxmms/ctrlproto.c',
+      '../libxmms/xmmsctrl.c',
+      '../libxmms/xmmsctrl_commands.c',
+      '../libxmms/xmmsctrl_internal.c',
+    ),
+    include_directories: test_include_dirs,
+    dependencies: common_deps + [x11_dep] + xtst_deps + m_deps,
+    c_args: test_common_c_args + have_config + [
+      '-DXMMS_BINARY="' + xmms_binary + '"',
+    ],
+    install: false,
+  )
+  test(
+    'test-window-startup-scale-e2e',
+    test_runner,
+    args: [
+      '--xvfb',
+      '--geometry',
+      '1280x1024x24',
+      '--require',
+      cvr_plugin_path,
+      '--skip-message',
+      'test-window-startup-scale-e2e: SKIP (coverviewerxp plugin not built)',
+      '--',
+      tests_build_dir / 'test-window-startup-scale-e2e',
+    ],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: [
+      'ui',
+      'integration',
+    ],
+    depends: [
+      exe,
+      xmms_classic,
+      coverviewerxp_stage,
+    ],
+    timeout: test_timeout,
+    is_parallel: false,
+  )
+
+  exe = executable(
+    'test-window-cover-drag',
+    files('test-window-drag.c', 'test-spawn-common.c', 'test-x11-capture.c'),
+    include_directories: test_include_dirs,
+    dependencies: common_deps + [x11_dep] + xtst_deps,
+    c_args: test_common_c_args + [
+      '-DXMMS_BINARY="' + xmms_binary + '"',
+      '-DTEST_COVER_ONLY=1',
+    ],
+    install: false,
+  )
+  test(
+    'test-window-cover-drag',
+    test_runner,
+    args: [
+      '--require',
+      cvr_plugin_path,
+      '--skip-message',
+      'test-window-cover-drag: SKIP (coverviewerxp plugin not built)',
+      '--',
+      tests_build_dir / 'test-window-cover-drag',
+    ],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: ['ui', 'integration'],
+    depends: [exe, xmms_classic, coverviewerxp_stage],
+    timeout: test_timeout,
+    is_parallel: false,
+  )
+
+  exe = executable(
+    'test-scale-manual-match',
+    files(
+      'test-scale-manual-match.c',
+      'test-scale-seams-support.c',
+      'test-spawn-common.c',
+    ),
+    include_directories: test_include_dirs,
+    dependencies: common_deps + [x11_dep] + xtst_deps,
+    c_args: test_common_c_args + [
+      '-DXMMS_BINARY="' + xmms_binary + '"',
+    ],
+    install: false,
+  )
+  test(
+    'test-scale-manual-match',
+    test_runner,
+    args: [
+      '--xvfb',
+      '--geometry',
+      '2560x1440x24',
+      '--require',
+      cvr_plugin_path,
+      '--skip-message',
+      'test-scale-manual-match: SKIP (coverviewerxp plugin not built)',
+      '--',
+      tests_build_dir / 'test-scale-manual-match',
+    ],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: [
+      'ui',
+      'integration',
+    ],
+    depends: [
+      exe,
+      xmms_classic,
+      coverviewerxp_stage,
+    ],
+    timeout: test_timeout,
+    is_parallel: false,
+  )
 else
   foreach cvr_e2e_name : [
     'test-cvr-default-e2e',
     'test-cvr-upgrade-e2e',
     'test-cvr-default-layout-e2e',
+    'test-first-drag-e2e',
+    'test-placement-cancel-e2e',
+    'test-scale-manual-match',
+    'test-scale-seams',
+    'test-scale-layout-restart',
+    'test-window-monitor-recovery-e2e',
+    'test-window-recovery-e2e',
+    'test-window-recovery-behavior-e2e',
+    'test-window-positions',
+    'test-window-startup-e2e',
+    'test-window-startup-scale-e2e',
+    'test-window-cover-drag',
   ]
     test(
       cvr_e2e_name,
@@ -2528,6 +3174,25 @@ test(
 )
 
 exe = executable(
+  'test-resize-snap',
+  files('test-resize-snap.c', '../xmms/resize_snap.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args,
+  install: false,
+)
+test(
+  'test-resize-snap',
+  test_runner,
+  args: ['--', tests_build_dir / 'test-resize-snap'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['unit'],
+  depends: [exe],
+  timeout: test_timeout,
+)
+
+exe = executable(
   'test-dock-resnap',
   files('test-dock-resnap.c', 'test-spawn-common.c', 'test-x11-capture.c'),
   include_directories: test_include_dirs,
@@ -2542,6 +3207,108 @@ test(
   depends: [exe, xmms_classic], timeout: test_timeout,
   is_parallel: false,
 )
+
+exe = executable(
+  'test-window-drag',
+  files('test-window-drag.c', 'test-spawn-common.c', 'test-x11-capture.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [x11_dep] + xtst_deps,
+  c_args: test_common_c_args + ['-DXMMS_BINARY="' + xmms_binary + '"'],
+  install: false,
+)
+test(
+  'test-window-drag',
+  test_runner,
+  args: ['--', tests_build_dir / 'test-window-drag'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['ui', 'integration'],
+  depends: [exe, xmms_classic],
+  timeout: test_timeout,
+  is_parallel: false,
+)
+
+exe = executable(
+  'test-playlist-snap',
+  files(
+    'test-playlist-snap.c',
+    'resize-snap-fixture.c',
+    'test-spawn-common.c',
+    'test-x11-capture.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [x11_dep] + xtst_deps,
+  c_args: test_common_c_args + ['-DXMMS_BINARY="' + xmms_binary + '"'],
+  install: false,
+)
+test(
+  'test-playlist-snap',
+  test_runner,
+  args: [
+    '--xvfb',
+    '--geometry',
+    '1920x1600x24',
+    '--',
+    tests_build_dir / 'test-playlist-snap',
+  ],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['ui', 'integration'],
+  depends: [exe, xmms_classic],
+  timeout: test_timeout,
+  is_parallel: false,
+)
+
+if not get_option('coverviewerxp').disabled()
+  cvr_snap_e2e_exe = executable(
+    'test-coverviewerxp-snap',
+    files(
+      'test-coverviewerxp-snap.c',
+      'resize-snap-fixture.c',
+      'test-spawn-common.c',
+      'test-x11-capture.c',
+    ),
+    include_directories: test_include_dirs,
+    dependencies: common_deps + [x11_dep] + xtst_deps,
+    c_args: test_common_c_args + ['-DXMMS_BINARY="' + xmms_binary + '"'],
+    install: false,
+  )
+  cvr_snap_plugin_path = dev_plugin_dirs['General'] / 'libcoverviewerxp.so'
+  test(
+    'test-coverviewerxp-snap',
+    test_runner,
+    args: [
+      '--xvfb',
+      '--geometry',
+      '1920x1600x24',
+      '--require',
+      cvr_snap_plugin_path,
+      '--skip-message',
+      'test-coverviewerxp-snap: SKIP (coverviewerxp plugin not built)',
+      '--',
+      tests_build_dir / 'test-coverviewerxp-snap',
+    ],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: ['ui', 'integration'],
+    depends: [cvr_snap_e2e_exe, xmms_classic, coverviewerxp_stage],
+    timeout: test_timeout,
+    is_parallel: false,
+  )
+else
+  test(
+    'test-coverviewerxp-snap',
+    test_runner,
+    args: [
+      '--skip',
+      'test-coverviewerxp-snap: SKIP (coverviewerxp plugin not built)',
+    ],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: ['ui', 'integration'],
+    timeout: test_timeout,
+  )
+endif
 
 exe = executable(
   'test-playlist-wheel',

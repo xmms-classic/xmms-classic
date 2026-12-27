@@ -20,6 +20,7 @@
 
 #include "libxmms/trace_input.h"
 #include "main_internal.h"
+#include "window_placement.h"
 
 void mainwin_release(GtkWidget * widget, WidgetEvent * event, gpointer callback_data)
 {
@@ -125,11 +126,13 @@ void mainwin_press(GtkWidget * widget, WidgetEvent * event, gpointer callback_da
 		mainwin_raise_widget(mainwin);
 		skinnedwin_raise(equalizer_sw);
 		skinnedwin_raise(playlist_sw);
+		window_placement_cancel_pending();
 		dock_move_press(dock_window_list, mainwin, event, TRUE);
 	}
 	else if (event->button == 1 && event->n_press == 2 &&
 		 event->y < 14 && !inside_sensitive_widgets(event->x, event->y))
 	{
+		window_placement_cancel_pending();
 		mainwin_set_shade(!cfg.player_shaded);
 		if (dock_is_moving(mainwin))
 			dock_move_release(mainwin);

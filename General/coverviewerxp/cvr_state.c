@@ -30,10 +30,40 @@
 #include <string.h>
 
 #include "libxmms/xmmsctrl.h"
+#include "xmms/dock.h"
 #include "xmms/skin.h"
 #include "xmms/widget.h"
 #include "xmms/util_scale.h"
 #include "xmms/main.h"
+#include "xmms/window_placement.h"
+void cvr_window_save_config(CvrState *st)
+{
+	if (!st)
+		return;
+	if (st->window && gtk_widget_get_mapped(st->window))
+	{
+		gint x, y;
+
+		cvr_window_capture_default_size(st);
+		if (cfg.save_window_position)
+		{
+			widget_surface_root_origin(st->window, &x, &y);
+			if (st->cfg.has_recovery)
+			{
+				st->cfg.recovery_x = x;
+				st->cfg.recovery_y = y;
+			}
+			else
+			{
+				st->cfg.window_x = x;
+				st->cfg.window_y = y;
+			}
+			cvr_window_sync_main(st, x, y);
+		}
+	}
+	cvr_config_save(&st->cfg);
+}
+
 
 CvrState *cvr_state_new(void)
 {
@@ -172,6 +202,7 @@ void cvr_window_apply_skin_size(CvrState *st, gint skin_w, gint skin_h)
 		return;
 	util_set_default_window_size(GTK_WINDOW(st->window),
 				     skin_w * s, skin_h * s);
+	dock_resize_widget(st->window, skin_w * s, skin_h * s);
 	cvr_window_redraw(st);
 }
 
@@ -206,22 +237,6 @@ void cvr_window_capture_default_size(CvrState *st)
 		st->cfg.window_height = MAX(1, (gint) (height / lscale + 0.5));
 }
 
-void cvr_window_save_config(CvrState *st)
-{
-	if (!st)
-		return;
-	if (st->window && gtk_widget_get_mapped(st->window))
-	{
-		gint x, y;
-
-		cvr_window_capture_default_size(st);
-		widget_surface_root_origin(st->window, &x, &y);
-		st->cfg.window_x = x;
-		st->cfg.window_y = y;
-	}
-	cvr_config_save(&st->cfg);
-}
-
 void cvr_window_reload_cover(CvrState *st)
 {
 	GdkPixbuf *pixbuf = NULL;
@@ -250,7 +265,14 @@ void cvr_window_reload_cover(CvrState *st)
 		    !(st->info && st->info->cover))
 			gtk_widget_set_visible(st->window, FALSE);
 		else
+		{
+			gboolean was_visible =
+				gtk_widget_get_visible(st->window);
+
 			gtk_widget_set_visible(st->window, TRUE);
+			if (!was_visible)
+				cvr_window_apply_default_size(st);
+		}
 	}
 	cvr_window_redraw(st);
 }
@@ -308,6 +330,7 @@ void cvr_window_refresh_covers(CvrState *st)
 
 void cvr_window_apply_config(CvrState *st)
 {
+	window_placement_cancel_pending();
 	cvr_ensure_dir(st->cfg.cover_directory);
 	{
 		gchar *lyrics_dir = cvr_lyrics_directory();
@@ -325,6 +348,7 @@ void cvr_window_apply_config(CvrState *st)
 
 void cvr_window_toggle_fullscreen(CvrState *st)
 {
+	window_placement_cancel_pending();
 	st->cfg.fullscreen = !st->cfg.fullscreen;
 	if (st->window)
 	{

@@ -41,12 +41,19 @@ GeneralPlugin *cvr_layout_find_plugin(void)
 	return NULL;
 }
 
-gboolean cvr_layout_plugin_active(GeneralPlugin *plugin)
+gboolean cvr_layout_plugin_enabled(GeneralPlugin *plugin)
 {
-	if (!plugin || !gp_data || xmms_quitting)
+	if (!plugin || !gp_data)
 		return FALSE;
 	return g_list_find(get_general_list(), plugin) != NULL &&
 		g_list_find(get_general_enabled_list(), plugin) != NULL;
+}
+
+gboolean cvr_layout_plugin_active(GeneralPlugin *plugin)
+{
+	if (xmms_quitting)
+		return FALSE;
+	return cvr_layout_plugin_enabled(plugin);
 }
 
 gboolean cvr_layout_resolve_plugin(CvrLayoutPlugin *cvr)
@@ -62,10 +69,14 @@ gboolean cvr_layout_resolve_plugin(CvrLayoutPlugin *cvr)
 	cvr->plugin = gp;
 	g_module_symbol(gp->handle, "cvr_plugin_get_window",
 			(gpointer *) &cvr->get_window);
+	g_module_symbol(gp->handle, "cvr_plugin_get_window_geometry",
+			(gpointer *) &cvr->get_geometry);
 	g_module_symbol(gp->handle, "cvr_plugin_apply_window_size",
 			(gpointer *) &cvr->apply_size);
 	g_module_symbol(gp->handle, "cvr_plugin_apply_window_geometry",
 			(gpointer *) &cvr->apply_geometry);
+	g_module_symbol(gp->handle, "cvr_plugin_get_drag_bar",
+			(gpointer *) &cvr->get_drag_bar);
 	if (cvr->get_window && cvr->apply_size && cvr->apply_geometry)
 		return TRUE;
 	memset(cvr, 0, sizeof (*cvr));

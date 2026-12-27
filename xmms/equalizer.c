@@ -82,7 +82,7 @@ static void eq_shown(SkinnedWindow * sw)
 
 static void eq_apply_scale(SkinnedWindow * sw)
 {
-	skinnedwin_set_scale(sw, cfg.doublesize);
+	skinnedwin_resize_scale(sw, cfg.doublesize);
 }
 
 static void eq_hidden(SkinnedWindow * sw)
@@ -141,8 +141,8 @@ static const SkinnedWindowSpec equalizer_spec = {
 	.scale = eq_scale,
 	.shaded = &cfg.equalizer_shaded,
 	.visible = &cfg.equalizer_visible,
-	.pos_x = &cfg.equalizer_x,
-	.pos_y = &cfg.equalizer_y,
+	.pos_x = &cfg.equalizer_display_x,
+	.pos_y = &cfg.equalizer_display_y,
 	.surface = &equalizerwin_bg,
 	.widgets = &equalizerwin_wlist,
 	.paint_bg = eq_paint_bg,

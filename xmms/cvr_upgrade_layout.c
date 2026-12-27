@@ -37,6 +37,8 @@ typedef struct
 {
 	CvrLayoutPlugin cvr;
 	gboolean size_requested;
+	gboolean force_size;
+	gint target_w, target_h;
 	gint attempts;
 	gint core_stable_reads;
 	gint cvr_stable_reads;
@@ -181,7 +183,9 @@ static gboolean upgrade_placement_tick(gpointer data)
 
 	if (!task->size_requested)
 	{
-		task->cvr.apply_size(CVR_UPGRADE_SKIN_WIDTH, CVR_UPGRADE_SKIN_HEIGHT);
+		if (task->force_size)
+			task->cvr.apply_size(task->target_w,
+					     task->target_h);
 		task->size_requested = TRUE;
 		task->cvr_stable_reads = 0;
 		task->prev_cvr_w = cvr_r.width;
@@ -189,8 +193,11 @@ static gboolean upgrade_placement_tick(gpointer data)
 		return G_SOURCE_CONTINUE;
 	}
 
-	size_ready = cvr_r.width == CVR_UPGRADE_SKIN_WIDTH * scale &&
-		cvr_r.height == CVR_UPGRADE_SKIN_HEIGHT * scale;
+	if (task->force_size)
+		size_ready = cvr_r.width == task->target_w * scale &&
+			cvr_r.height == task->target_h * scale;
+	else
+		size_ready = TRUE;
 	if (size_ready && cvr_r.width == task->prev_cvr_w &&
 	    cvr_r.height == task->prev_cvr_h)
 		task->cvr_stable_reads++;
@@ -212,16 +219,20 @@ static gboolean upgrade_placement_tick(gpointer data)
 	in.main_visible = main_vis;
 	in.equalizer_visible = eq_vis;
 	in.playlist_visible = pl_vis;
-	in.cvr_width = cvr_r.width > 0 ? cvr_r.width : CVR_UPGRADE_SKIN_WIDTH * scale;
+	in.cvr_width = cvr_r.width > 0 ? cvr_r.width : task->target_w * scale;
 	in.cvr_height = cvr_r.height > 0 ? cvr_r.height :
-		CVR_UPGRADE_SKIN_HEIGHT * scale;
+		task->target_h * scale;
 
 	place = cvr_upgrade_choose_placement(&in);
 	if (place.place)
 	{
+		gint skin_w = task->force_size ? task->target_w :
+			MAX(1, (gint) rint((gdouble) cvr_r.width / scale));
+		gint skin_h = task->force_size ? task->target_h :
+			MAX(1, (gint) rint((gdouble) cvr_r.height / scale));
+
 		task->cvr.apply_geometry(place.rect.x, place.rect.y,
-					 CVR_UPGRADE_SKIN_WIDTH,
-					 CVR_UPGRADE_SKIN_HEIGHT);
+					 skin_w, skin_h);
 		gdk_display_flush(gdk_display_get_default());
 		save_config();
 	}
@@ -231,14 +242,37 @@ static gboolean upgrade_placement_tick(gpointer data)
 
 void cvr_upgrade_schedule_placement(void)
 {
-	cvr_upgrade_cancel_placement();
-	if (!cvr_default_auto_enabled() || xmms_quitting)
-		return;
+	gboolean upgrade;
 
+	cvr_upgrade_cancel_placement();
+	if (xmms_quitting || !cfg.save_window_position)
+		return;
 	memset(&upgrade_task, 0, sizeof (upgrade_task));
 	if (!cvr_layout_resolve_plugin(&upgrade_task.cvr) ||
 	    !cvr_layout_plugin_active(upgrade_task.cvr.plugin))
 		return;
+	upgrade = cvr_default_auto_enabled();
+	if (upgrade)
+	{
+		if (cfg.cover_geometry_state == WINDOW_GEOMETRY_VALID &&
+		    cfg.cover_dims_present)
+			return;
+		upgrade_task.force_size = TRUE;
+		upgrade_task.target_w = CVR_UPGRADE_SKIN_WIDTH;
+		upgrade_task.target_h = CVR_UPGRADE_SKIN_HEIGHT;
+		upgrade_task.size_requested = FALSE;
+	}
+	else
+	{
+		if (cfg.cover_geometry_state == WINDOW_GEOMETRY_VALID)
+			return;
+		upgrade_task.force_size = FALSE;
+		upgrade_task.target_w = cfg.cover_width > 0 ?
+			cfg.cover_width : CVR_UPGRADE_SKIN_WIDTH;
+		upgrade_task.target_h = cfg.cover_height > 0 ?
+			cfg.cover_height : CVR_UPGRADE_SKIN_HEIGHT;
+		upgrade_task.size_requested = TRUE;
+	}
 	upgrade_source_id = g_timeout_add(UPGRADE_TICK_MS, upgrade_placement_tick,
 					  &upgrade_task);
 }

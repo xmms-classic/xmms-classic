@@ -31,6 +31,7 @@
 #include "xmms/dock.h"
 #include "xmms/skin.h"
 #include "xmms/main.h"
+#include "xmms/window_placement.h"
 
 static void draw_cb(GtkDrawingArea *area, cairo_t *cr, gint width,
 		    gint height, gpointer data)
@@ -49,6 +50,7 @@ static void window_maximize(CvrState *st)
 
 	if (!st->window)
 		return;
+	window_placement_cancel_pending();
 	width = gtk_widget_get_width(st->window);
 	height = gtk_widget_get_height(st->window);
 	cvr_skin_size_from_widget(width, height, cvr_window_lscale(st), &sw, &sh);
@@ -64,6 +66,7 @@ static void window_restore(CvrState *st)
 
 	if (!st->window)
 		return;
+	window_placement_cancel_pending();
 	cvr_frame_restore(&st->frame_size, &width, &height);
 	gtk_window_unmaximize(GTK_WINDOW(st->window));
 	cvr_window_apply_skin_size(st, width, height);
@@ -155,6 +158,7 @@ static void press_cb(GtkWidget *widget, WidgetEvent *event, gpointer data)
 
 		if (hit.kind == CVR_HIT_RESIZE && st->window)
 		{
+			window_placement_cancel_pending();
 			cvr_resize_begin(st, sw, sh, event->x, event->y);
 			return;
 		}
@@ -171,7 +175,10 @@ static void press_cb(GtkWidget *widget, WidgetEvent *event, gpointer data)
 	if (event->n_press == 2 && cvr_frame_drag_zone((gint) sy, &layout))
 		cvr_window_toggle_fullscreen(st);
 	else if (cvr_frame_drag_zone((gint) sy, &layout) && st->window)
+	{
+		window_placement_cancel_pending();
 		dock_move_press(dock_window_list, st->window, event, FALSE);
+	}
 }
 
 static void release_cb(GtkWidget *widget, WidgetEvent *event, gpointer data)
@@ -189,7 +196,7 @@ static void release_cb(GtkWidget *widget, WidgetEvent *event, gpointer data)
 	if (st->window && dock_is_moving(st->window))
 	{
 		dock_move_release(st->window);
-		XMMS_TRACE_WAIT("cover.save", cvr_window_save_config(st));
+		XMMS_TRACE_WAIT("cover.save", cvr_window_commit_move(st));
 		return;
 	}
 	cvr_skin_size_from_widget(gtk_widget_get_width(widget),
@@ -338,6 +345,11 @@ void cvr_window_create(CvrState *st)
 	st->area = gtk_drawing_area_new();
 	gtk_window_set_title(GTK_WINDOW(st->window), "CoverViewerXP");
 	gtk_window_set_decorated(GTK_WINDOW(st->window), FALSE);
+	if (cfg.cover_size_override)
+	{
+		st->cfg.window_width = cfg.cover_override_width;
+		st->cfg.window_height = cfg.cover_override_height;
+	}
 	cvr_window_apply_default_size(st);
 	gtk_widget_set_hexpand(st->area, TRUE);
 	gtk_widget_set_vexpand(st->area, TRUE);
@@ -346,8 +358,27 @@ void cvr_window_create(CvrState *st)
 				       st, NULL);
 	gtk_window_set_child(GTK_WINDOW(st->window), st->area);
 	mainwin_register_panel(st->window);
-	if (st->cfg.window_x >= 0 && st->cfg.window_y >= 0)
-		dock_set_uposition(st->window, st->cfg.window_x, st->cfg.window_y);
+	if (cfg.save_window_position && cfg.cover_display_valid)
+	{
+		WindowPositionMeta *meta =
+			&cfg.position_meta[WINDOW_RECOVERY_ROLE_COVER];
+
+		st->cfg.has_recovery = meta->recovery_present;
+		if (meta->recovery_present)
+		{
+			st->cfg.recovery_x = meta->recovery_x;
+			st->cfg.recovery_y = meta->recovery_y;
+		}
+	}
+	if (cfg.cover_position_override)
+		dock_set_uposition(st->window, cfg.cover_override_x,
+				   cfg.cover_override_y);
+	else if (cfg.cover_display_valid)
+		dock_set_uposition(st->window, cfg.cover_display_x,
+				   cfg.cover_display_y);
+	else if (st->cfg.geometry_valid)
+		dock_set_uposition(st->window, st->cfg.window_x,
+				   st->cfg.window_y);
 	g_signal_connect(st->window, "close-request", G_CALLBACK(close_cb), st);
 	g_signal_connect(st->area, "resize",
 			 G_CALLBACK(area_resize_cb), st);

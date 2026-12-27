@@ -251,11 +251,25 @@ static void test_size_toggle_tracks_baseline(void)
 	cfg.skin_baseline_scale = 1;
 }
 
+static void test_bring_windows_into_view_entry(void)
+{
+	const MainwinMenuEntry *entry = require_entry("gen-bring-into-view");
+
+	g_assert_cmpstr(entry->label, ==, "Bring windows into view");
+	g_assert_cmpstr(entry->accel, ==, "<Control><Shift>B");
+	g_assert_cmpint(entry->kind, ==, MAINWIN_MENU_KIND_PLAIN);
+	g_assert_cmpint(entry->menu, ==, MAINWIN_MENU_GENERAL);
+	g_assert_null(entry->value);
+	g_assert_cmpint(entry->item, ==, MAINWIN_GENERAL_BRING_INTO_VIEW);
+}
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
 	g_test_add_func("/menu-declaration/rows-are-well-formed",
 			test_rows_are_well_formed);
+	g_test_add_func("/menu-declaration/bring-windows-into-view",
+			test_bring_windows_into_view_entry);
 	g_test_add_func("/menu-declaration/accelerators-are-unique",
 			test_accelerators_are_unique);
 	g_test_add_func("/menu-declaration/radio-groups-are-consistent",

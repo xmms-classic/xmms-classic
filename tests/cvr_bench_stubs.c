@@ -13,9 +13,47 @@
 #include "xmms/skin.h"
 #include "xmms/util_scale.h"
 #include "xmms/vis.h"
+#include "xmms/dock_snap.h"
 #include "xmms/main.h"
 
-Config cfg;
+Config cfg = { .save_window_position = TRUE };
+
+void dock_snap_shift_neighbors(GtkWidget *widget, gint old_w, gint old_h,
+			       gint new_w, gint new_h)
+{
+	(void) widget;
+	(void) old_w;
+	(void) old_h;
+	(void) new_w;
+	(void) new_h;
+}
+
+void dock_snap_resize(GtkWidget *widget, gint scale,
+		      gint start_w, gint start_h,
+		      gdouble raw_w, gdouble raw_h,
+		      const ResizeSnapAxis *xspec,
+		      const ResizeSnapAxis *yspec,
+		      gboolean stepped,
+		      gint *out_w, gint *out_h)
+{
+	gint snap_distance = (gint) cfg.snap_distance;
+
+	(void) widget;
+	if (out_w)
+	{
+		*out_w = resize_snap_resolve_axis(
+			NULL, 0, cfg.snap_windows, snap_distance,
+			RESIZE_SNAP_AXIS_WIDTH, scale, 0, raw_w, start_w,
+			xspec, stepped);
+	}
+	if (out_h)
+	{
+		*out_h = resize_snap_resolve_axis(
+			NULL, 0, cfg.snap_windows, snap_distance,
+			RESIZE_SNAP_AXIS_HEIGHT, scale, 0, raw_h, start_h,
+			yspec, stepped);
+	}
+}
 Skin *skin = NULL;
 
 gint util_to_logical(gint device_px)
@@ -33,6 +71,13 @@ void util_set_default_window_size(GtkWindow *w, gint dw, gint dh)
 	(void) w;
 	(void) dw;
 	(void) dh;
+}
+
+void dock_resize_widget(GtkWidget *w, gint width, gint height)
+{
+	(void) w;
+	(void) width;
+	(void) height;
 }
 
 void widget_surface_root_origin(GtkWidget *w, gint *x, gint *y)
@@ -168,4 +213,8 @@ gboolean xmms_remote_is_shuffle(gint s)
 void xmms_remote_play_pause(gint s)
 {
 	(void) s;
+}
+
+void window_placement_cancel_pending(void)
+{
 }

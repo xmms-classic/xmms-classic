@@ -22,6 +22,8 @@
 
 #include "xmms/skinnedwin.h"
 #include "xmms/vis.h"
+#include "window_geometry.h"
+#include "window_positions.h"
 
 typedef enum
 {
@@ -29,7 +31,7 @@ typedef enum
 }
 TimerMode;
 
-typedef struct
+typedef struct Config
 {
 	gint player_x, player_y, equalizer_x, equalizer_y;
 	gint playlist_x, playlist_y, playlist_width, playlist_height;
@@ -69,6 +71,26 @@ typedef struct
 	gint mouse_change;
 	gboolean playlist_transparent;
         gchar *gentitle_format;
+	gint player_display_x, player_display_y;
+	gint equalizer_display_x, equalizer_display_y;
+	gint playlist_display_x, playlist_display_y;
+	gint cover_display_x, cover_display_y;
+	gboolean cover_display_valid;
+	gboolean cover_apply_recovery;
+	WindowPositionMeta position_meta[WINDOW_POSITION_ROLE_COUNT];
+	WindowGeometryState player_geometry_state;
+	WindowGeometryState equalizer_geometry_state;
+	WindowGeometryState playlist_geometry_state;
+	WindowGeometryState cover_geometry_state;
+	gboolean cover_dims_present;
+	gint saved_playlist_width, saved_playlist_height;
+	gboolean saved_playlist_dims_present;
+	gint layout_playlist_width, layout_playlist_height;
+	gint cover_x, cover_y, cover_width, cover_height;
+	gboolean cover_position_override;
+	gint cover_override_x, cover_override_y;
+	gint cover_override_width, cover_override_height;
+	gboolean cover_size_override;
 }
 Config;
 

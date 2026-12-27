@@ -61,6 +61,73 @@
 	"playlist_visible=TRUE\n" \
 	"equalizer_visible=TRUE\n"
 
+#define ABSOLUTE_SCALE2_CONFIG \
+	"[xmms]\n" \
+	"player_x=100\n" \
+	"player_y=80\n" \
+	"equalizer_x=400\n" \
+	"equalizer_y=80\n" \
+	"playlist_x=100\n" \
+	"playlist_y=300\n" \
+	"playlist_width=300\n" \
+	"playlist_height=232\n" \
+	"skin_scale=2.0\n" \
+	"window_scale=1\n" \
+	"save_window_position=TRUE\n" \
+	"playlist_visible=TRUE\n" \
+	"equalizer_visible=TRUE\n"
+
+#define ZERO_ORIGIN_CONFIG \
+	"[xmms]\n" \
+	"player_x=0\n" \
+	"player_y=0\n" \
+	"equalizer_x=300\n" \
+	"equalizer_y=0\n" \
+	"playlist_x=0\n" \
+	"playlist_y=200\n" \
+	"playlist_width=300\n" \
+	"playlist_height=232\n" \
+	"skin_scale=1.0\n" \
+	"skin_autoscale=FALSE\n" \
+	"window_scale=1\n" \
+	"save_window_position=TRUE\n" \
+	"playlist_visible=TRUE\n" \
+	"equalizer_visible=TRUE\n"
+
+#define MALFORMED_PLAYER_CONFIG \
+	"[xmms]\n" \
+	"player_x=oops\n" \
+	"player_y=120\n" \
+	"equalizer_x=400\n" \
+	"equalizer_y=200\n" \
+	"playlist_x=400\n" \
+	"playlist_y=400\n" \
+	"playlist_width=300\n" \
+	"playlist_height=232\n" \
+	"skin_scale=1.0\n" \
+	"skin_autoscale=FALSE\n" \
+	"window_scale=1\n" \
+	"save_window_position=TRUE\n" \
+	"playlist_visible=TRUE\n" \
+	"equalizer_visible=TRUE\n"
+
+#define UNSET_PLAYER_CONFIG \
+	"[xmms]\n" \
+	"player_x=-1\n" \
+	"player_y=-1\n" \
+	"equalizer_x=400\n" \
+	"equalizer_y=200\n" \
+	"playlist_x=400\n" \
+	"playlist_y=400\n" \
+	"playlist_width=300\n" \
+	"playlist_height=232\n" \
+	"skin_scale=1.0\n" \
+	"skin_autoscale=FALSE\n" \
+	"window_scale=1\n" \
+	"save_window_position=TRUE\n" \
+	"playlist_visible=TRUE\n" \
+	"equalizer_visible=TRUE\n"
+
 typedef struct
 {
 	gint x, y;
@@ -240,6 +307,8 @@ static void test_saved_1x_positions_stay_flush(void)
 	g_assert_cmpint(test_unexpected_x_error, ==, 0);
 	g_assert_cmpint(main_box.width, ==, 550);
 	g_assert_cmpint(main_box.height, ==, 232);
+	g_assert_cmpint(main_box.x, ==, 20);
+	g_assert_cmpint(main_box.y, ==, 20);
 	g_assert_cmpint(eq_box.x, ==, main_box.x + main_box.width);
 	g_assert_cmpint(eq_box.y, ==, main_box.y);
 	g_assert_cmpint(playlist_box.y, ==, main_box.y + main_box.height);
@@ -308,6 +377,89 @@ static void test_enlarge_updates_shape_masks(void)
 	stop_fixture(&f);
 }
 
+static void test_absolute_positions_survive_scale_change(void)
+{
+	Fixture f;
+	WindowBox main_box, eq_box, playlist_box;
+
+	start_fixture(&f, ABSOLUTE_SCALE2_CONFIG);
+	wait_for_layout(&f, &main_box, &eq_box, &playlist_box);
+	g_assert_cmpint(test_unexpected_x_error, ==, 0);
+	g_assert_cmpint(main_box.x, ==, 100);
+	g_assert_cmpint(main_box.y, ==, 80);
+	g_assert_cmpint(eq_box.x, ==, 400);
+	g_assert_cmpint(eq_box.y, ==, 80);
+	g_assert_cmpint(playlist_box.x, ==, 100);
+	g_assert_cmpint(playlist_box.y, ==, 300);
+	g_assert_cmpint(main_box.width, ==, 550);
+	g_assert_cmpint(eq_box.width, ==, 550);
+	g_assert_cmpint(playlist_box.width, ==, 600);
+	stop_fixture(&f);
+}
+
+static void test_explicit_zero_origin_is_preserved(void)
+{
+	Fixture f;
+	WindowBox main_box, eq_box, playlist_box;
+
+	start_fixture(&f, ZERO_ORIGIN_CONFIG);
+	wait_for_layout(&f, &main_box, &eq_box, &playlist_box);
+	g_assert_cmpint(test_unexpected_x_error, ==, 0);
+	g_assert_cmpint(main_box.x, ==, 0);
+	g_assert_cmpint(main_box.y, ==, 0);
+	g_assert_cmpint(eq_box.x, ==, 300);
+	g_assert_cmpint(eq_box.y, ==, 0);
+	g_assert_cmpint(playlist_box.x, ==, 0);
+	g_assert_cmpint(playlist_box.y, ==, 200);
+	stop_fixture(&f);
+}
+
+static void test_malformed_player_uses_safe_placement(void)
+{
+	Fixture f;
+	WindowBox main_box, eq_box, playlist_box;
+
+	start_fixture(&f, MALFORMED_PLAYER_CONFIG);
+	wait_for_layout(&f, &main_box, &eq_box, &playlist_box);
+	g_assert_cmpint(test_unexpected_x_error, ==, 0);
+	g_assert_cmpint(eq_box.x, ==, 400);
+	g_assert_cmpint(eq_box.y, ==, 200);
+	g_assert_cmpint(playlist_box.x, ==, 400);
+	g_assert_cmpint(playlist_box.y, ==, 400);
+	g_assert_cmpint(main_box.x, >=, 0);
+	g_assert_cmpint(main_box.y, >=, 0);
+	g_assert_cmpint(main_box.x + main_box.width, <=, 1280);
+	g_assert_cmpint(main_box.y + main_box.height, <=, 1024);
+	g_assert_false(main_box.x < eq_box.x + eq_box.width &&
+		       eq_box.x < main_box.x + main_box.width &&
+		       main_box.y < eq_box.y + eq_box.height &&
+		       eq_box.y < main_box.y + main_box.height);
+	g_assert_false(main_box.x < playlist_box.x + playlist_box.width &&
+		       playlist_box.x < main_box.x + main_box.width &&
+		       main_box.y < playlist_box.y + playlist_box.height &&
+		       playlist_box.y < main_box.y + main_box.height);
+	stop_fixture(&f);
+}
+
+static void test_historical_unset_migrates_without_resetting_layout(void)
+{
+	Fixture f;
+	WindowBox main_box, eq_box, playlist_box;
+
+	start_fixture(&f, UNSET_PLAYER_CONFIG);
+	wait_for_layout(&f, &main_box, &eq_box, &playlist_box);
+	g_assert_cmpint(test_unexpected_x_error, ==, 0);
+	g_assert_cmpint(eq_box.x, ==, 400);
+	g_assert_cmpint(eq_box.y, ==, 200);
+	g_assert_cmpint(playlist_box.x, ==, 400);
+	g_assert_cmpint(playlist_box.y, ==, 400);
+	g_assert_cmpint(main_box.x, >=, 0);
+	g_assert_cmpint(main_box.y, >=, 0);
+	g_assert_cmpint(main_box.x + main_box.width, <=, 1280);
+	g_assert_cmpint(main_box.y + main_box.height, <=, 1024);
+	stop_fixture(&f);
+}
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
@@ -317,5 +469,13 @@ int main(int argc, char **argv)
 			test_shade_toggle_keeps_device_size);
 	g_test_add_func("/skinnedwin-layout/enlarge-updates-shape-masks",
 			test_enlarge_updates_shape_masks);
+	g_test_add_func("/skinnedwin-layout/absolute-positions-survive-scale",
+			test_absolute_positions_survive_scale_change);
+	g_test_add_func("/skinnedwin-layout/explicit-zero-origin-preserved",
+			test_explicit_zero_origin_is_preserved);
+	g_test_add_func("/skinnedwin-layout/malformed-player-safe-placement",
+			test_malformed_player_uses_safe_placement);
+	g_test_add_func("/skinnedwin-layout/historical-unset-migrates",
+			test_historical_unset_migrates_without_resetting_layout);
 	return g_test_run();
 }

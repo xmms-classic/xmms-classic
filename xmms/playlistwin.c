@@ -194,7 +194,7 @@ void playlistwin_set_scale(void)
 {
 	playlist_list_set_font(cfg.playlist_font, cfg.playlist_font_scale);
 	playlistwin_set_hints();
-	dock_resize(dock_window_list, playlistwin, PLAYLIST_WIDTH, PLAYLIST_HEIGHT);
+	dock_resize_widget(playlistwin, PLAYLIST_WIDTH, PLAYLIST_HEIGHT);
 	util_set_default_window_size(GTK_WINDOW(playlistwin),
 				     PLAYLIST_WIDTH, PLAYLIST_HEIGHT);
 	playlistwin_create_mask();
@@ -317,8 +317,8 @@ static const SkinnedWindowSpec playlist_spec = {
 	.scale = playlist_scale,
 	.shaded = &cfg.playlist_shaded,
 	.visible = &cfg.playlist_visible,
-	.pos_x = &cfg.playlist_x,
-	.pos_y = &cfg.playlist_y,
+	.pos_x = &cfg.playlist_display_x,
+	.pos_y = &cfg.playlist_display_y,
 	.surface = &playlistwin_bg,
 	.widgets = &playlistwin_wlist,
 	.paint_bg = playlist_paint_bg,
