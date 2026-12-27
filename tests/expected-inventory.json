@@ -2855,6 +2855,7 @@
       ],
       "policy": "required",
       "required_cases": [
+        "/window-drag/detached-cover-scales",
         "/window-drag/detached-playlist-scales"
       ]
     },
@@ -3032,6 +3033,7 @@
         "/window-recovery/docked-group-translates",
         "/window-recovery/nearest-workarea",
         "/window-recovery/oversized-player-priority",
+        "/window-recovery/saved-recovery-recomputes-scale",
         "/window-recovery/saved-recovery-survives-restart",
         "/window-recovery/unusable-saved-recomputes-group"
       ]
@@ -3058,7 +3060,9 @@
       "required_cases": [
         "/window-monitor-recovery/disconnect-reconnect-restores",
         "/window-monitor-recovery/metadata-relative-absolute",
-        "/window-monitor-recovery/new-placement-supersedes"
+        "/window-monitor-recovery/new-placement-supersedes",
+        "/window-monitor-recovery/preserves-intended-all-scales",
+        "/window-monitor-recovery/scale-toggle-recovery"
       ]
     },
     "test-window-positions": {

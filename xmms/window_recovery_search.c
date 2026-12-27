@@ -44,20 +44,6 @@ static gint rect_overlap(gint a0, gint a1, gint b0, gint b1)
 	return hi > lo ? hi - lo : 0;
 }
 
-gboolean window_recovery_rects_touch(const WindowRect *a, const WindowRect *b)
-{
-	gboolean touch_x = a->x + a->width == b->x ||
-		b->x + b->width == a->x;
-	gboolean touch_y = a->y + a->height == b->y ||
-		b->y + b->height == a->y;
-	gboolean overlap_x = a->x <= b->x + b->width &&
-		b->x <= a->x + a->width;
-	gboolean overlap_y = a->y <= b->y + b->height &&
-		b->y <= a->y + a->height;
-
-	return (touch_x && overlap_y) || (touch_y && overlap_x);
-}
-
 static gboolean rects_overlap(const WindowRect *a, const WindowRect *b)
 {
 	return a->x < b->x + b->width && b->x < a->x + a->width &&
@@ -240,7 +226,7 @@ static OffsetScore score_offset(const gint *members, gint mcount,
 			if (!score.overlap && rects_overlap(&m, &obstacles[j]))
 				score.overlap = TRUE;
 			if (!score.touch &&
-			    window_recovery_rects_touch(&m, &obstacles[j]))
+			    window_rects_touch(&m, &obstacles[j]))
 				score.touch = TRUE;
 		}
 	}

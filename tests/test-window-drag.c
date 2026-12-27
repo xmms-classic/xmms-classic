@@ -44,9 +44,12 @@ static TestWindowBox wait_settled_box(Display *display, Window window)
 	return current;
 }
 
-static GPid spawn_at_scale(const gchar *root, gint scale)
+static GPid spawn_at_scale(const gchar *root, gint scale,
+			   gboolean cover_only)
 {
-	gchar *config = g_strdup_printf(
+	GString *config = g_string_new(NULL);
+
+	g_string_append_printf(config,
 		"[xmms]\n"
 		"window_scale=%d\n"
 		"skin_autoscale=FALSE\n"
@@ -54,21 +57,33 @@ static GPid spawn_at_scale(const gchar *root, gint scale)
 		"skin_scale=%d.0\n"
 		"snap_windows=FALSE\n"
 		"player_visible=TRUE\n"
-		"player_x=10\n"
-		"player_y=10\n"
+		"player_x=900\n"
+		"player_y=900\n"
 		"equalizer_visible=FALSE\n"
-		"playlist_visible=TRUE\n"
+		"playlist_visible=%s\n"
 		"playlist_x=300\n"
 		"playlist_y=400\n"
 		"playlist_width=300\n"
 		"playlist_height=120\n",
-		scale, scale);
+		scale, scale, cover_only ? "FALSE" : "TRUE");
+	if (cover_only)
+		g_string_append(config,
+			"enabled_gplugins=libcoverviewerxp.so\n"
+			"[coverviewerxp]\n"
+			"coverviewerxp_default_applied=TRUE\n"
+			"auto_hide=FALSE\n"
+			"window_x=20\nwindow_y=20\n"
+			"window_width=250\nwindow_height=230\n");
 	const gchar *arguments[] = { (const gchar *) XMMS_BINARY, NULL };
 	gchar **environment;
 	GPid child = 0;
 
-	test_write_config(root, config);
-	g_free(config);
+	{
+		gchar *text = g_string_free(config, FALSE);
+
+		test_write_config(root, text);
+		g_free(text);
+	}
 	environment = g_get_environ();
 	environment = g_environ_setenv(environment, "HOME", root, TRUE);
 	environment = g_environ_setenv(environment, "TMPDIR", root, TRUE);
@@ -92,18 +107,37 @@ static void fake_button(Display *display, gboolean press)
 	XSync(display, False);
 }
 
+static TestWindowBox wait_for_box(Display *display, Window window,
+				  const TestWindowBox *want)
+{
+	TestWindowBox current;
+
+	memset(&current, 0, sizeof (current));
+	for (guint attempt = 0; attempt < WAIT_ATTEMPTS; attempt++)
+	{
+		if (test_measure_root_box(display, window, &current) &&
+		    boxes_equal(&current, want))
+			return current;
+		g_usleep(WAIT_DELAY_US);
+	}
+	g_assert_true(test_measure_root_box(display, window, &current) &&
+		      boxes_equal(&current, want));
+	return current;
+}
+
 static void slow_drag(Display *display, Window window, TestWindowBox start,
 		      gint dx, gint dy, TestWindowBox *result)
 {
-	TestWindowBox moved;
+	TestWindowBox want = start, moved;
 
-	fake_pointer(display, start.x + 60, start.y + 6);
+	want.x += dx;
+	want.y += dy;
+	fake_pointer(display, start.x + 100, start.y + 5);
+	g_usleep(60000);
 	fake_button(display, TRUE);
 	g_usleep(150000);
-	fake_pointer(display, start.x + 60 + dx, start.y + 6 + dy);
-	moved = wait_settled_box(display, window);
-	g_assert_cmpint(moved.x - start.x, ==, dx);
-	g_assert_cmpint(moved.y - start.y, ==, dy);
+	fake_pointer(display, start.x + 100 + dx, start.y + 5 + dy);
+	moved = wait_for_box(display, window, &want);
 	fake_button(display, FALSE);
 	*result = wait_settled_box(display, window);
 	g_assert_true(boxes_equal(&moved, result));
@@ -112,16 +146,17 @@ static void slow_drag(Display *display, Window window, TestWindowBox start,
 static void fast_drag(Display *display, Window window, TestWindowBox start,
 		      gint dx, gint dy, TestWindowBox *result)
 {
-	TestWindowBox moved;
+	TestWindowBox want = start, moved;
 
-	fake_pointer(display, start.x + 60, start.y + 6);
+	want.x += dx;
+	want.y += dy;
+	fake_pointer(display, start.x + 100, start.y + 5);
+	g_usleep(60000);
 	XTestFakeButtonEvent(display, 1, True, CurrentTime);
-	XTestFakeMotionEvent(display, -1, start.x + 60 + dx,
-			     start.y + 6 + dy, CurrentTime);
+	XTestFakeMotionEvent(display, -1, start.x + 100 + dx,
+			     start.y + 5 + dy, CurrentTime);
 	XSync(display, False);
-	moved = wait_settled_box(display, window);
-	g_assert_cmpint(moved.x - start.x, ==, dx);
-	g_assert_cmpint(moved.y - start.y, ==, dy);
+	moved = wait_for_box(display, window, &want);
 	XTestFakeButtonEvent(display, 1, False, CurrentTime);
 	XSync(display, False);
 	*result = wait_settled_box(display, window);
@@ -136,7 +171,7 @@ static void test_detached_playlist_drag_scales(void)
 	{
 		gchar *root = g_dir_make_tmp("xmms-window-drag-XXXXXX", NULL);
 		Display *display = XOpenDisplay(NULL);
-		GPid child = spawn_at_scale(root, scale);
+		GPid child = spawn_at_scale(root, scale, FALSE);
 		Window playlist;
 		TestWindowBox start, slow, fast;
 
@@ -159,6 +194,46 @@ static void test_detached_playlist_drag_scales(void)
 	}
 }
 
+static void test_detached_cover_drag_scales(void)
+{
+	gint scale;
+
+	for (scale = 1; scale <= 3; scale++)
+	{
+		gchar *root = g_dir_make_tmp("xmms-cover-drag-XXXXXX", NULL);
+		Display *display = XOpenDisplay(NULL);
+		GPid child = spawn_at_scale(root, scale, TRUE);
+		Window cover;
+		TestWindowBox start, slow, fast;
+
+		g_assert_nonnull(display);
+		XSetErrorHandler(test_record_x_error);
+		test_reset_x_error();
+		cover = test_wait_for_window_attempts(display,
+						      "CoverViewerXP",
+						      WAIT_ATTEMPTS);
+		g_assert_cmpuint(cover, !=, None);
+		{
+			Window main_win = test_wait_for_window_attempts(
+				display, "XMMS", WAIT_ATTEMPTS);
+			TestWindowBox main_box = wait_settled_box(display,
+								  main_win);
+
+			(void) main_box;
+		}
+		start = wait_settled_box(display, cover);
+		slow_drag(display, cover, start, 40, 30, &slow);
+		fast_drag(display, cover, slow, -40, -30, &fast);
+		g_assert_true(boxes_equal(&start, &fast));
+		g_assert_cmpint(test_unexpected_x_error, ==, 0);
+		test_terminate_child_attempts(child, WAIT_ATTEMPTS,
+					      WAIT_DELAY_US);
+		XCloseDisplay(display);
+		test_remove_tree(root);
+		g_free(root);
+	}
+}
+
 int main(int argc, char **argv)
 {
 	GPid xvfb_pid = 0;
@@ -168,6 +243,8 @@ int main(int argc, char **argv)
 	g_test_init(&argc, &argv, NULL);
 	g_test_add_func("/window-drag/detached-playlist-scales",
 			test_detached_playlist_drag_scales);
+	g_test_add_func("/window-drag/detached-cover-scales",
+			test_detached_cover_drag_scales);
 	if (!test_start_xvfb("1280x1024x24", &xvfb_pid, &xvfb_display))
 	{
 		g_print("Xvfb is not available; skipping the e2e suite\n");

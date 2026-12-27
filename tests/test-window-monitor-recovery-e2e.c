@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
+#include <X11/keysym.h>
 #include <glib.h>
 
 #include "window-regression-support.h"
@@ -131,6 +132,19 @@ static void test_disconnect_reconnect_restores_intended(void)
 	g_free(small_name);
 	test_remove_tree(home);
 	g_free(home);
+}
+
+static void send_ctrl_d(Display *display, Window window)
+{
+	KeyCode control = XKeysymToKeycode(display, XK_Control_L);
+	KeyCode d = XKeysymToKeycode(display, XK_d);
+
+	XSetInputFocus(display, window, RevertToParent, CurrentTime);
+	XTestFakeKeyEvent(display, control, True, CurrentTime);
+	XTestFakeKeyEvent(display, d, True, CurrentTime);
+	XTestFakeKeyEvent(display, d, False, CurrentTime);
+	XTestFakeKeyEvent(display, control, False, CurrentTime);
+	XSync(display, False);
 }
 
 static void drag_pointer(Display *display, const RegBox *start,
@@ -282,6 +296,130 @@ static void test_monitor_metadata_relative_and_absolute(void)
 	g_free(home);
 }
 
+static void test_scale_toggle_during_recovery_preserves_intended(void)
+{
+	gchar *home = g_dir_make_tmp("xmms-monitor-scale-XXXXXX", NULL);
+	GPid small_pid = 0;
+	gchar *small_name = NULL;
+	Display *large = reg_open_display(NULL);
+	Display *small;
+	Window wins[REG_COUNT];
+	RegBox want[REG_COUNT], stable[REG_COUNT];
+	GPid child;
+
+	reg_write_config(home, base_config);
+	expected_large(want);
+	child = reg_spawn(home, NULL);
+	reg_find_windows(large, wins);
+	reg_wait_boxes(large, wins, want);
+	reg_quit(child);
+
+	g_assert_true(test_start_xvfb("800x600x24", &small_pid, &small_name));
+	small = reg_open_display(small_name);
+	expected_small(want);
+	child = reg_spawn(home, small_name);
+	reg_find_windows(small, wins);
+	reg_wait_boxes(small, wins, want);
+	send_ctrl_d(small, wins[REG_MAIN]);
+	reg_wait_stable(small, wins, stable);
+	reg_quit(child);
+	reg_assert_int(home, "xmms", "player_x", 950);
+	reg_assert_int(home, "xmms", "player_y", 764);
+	reg_assert_int(home, "xmms", "equalizer_x", 950);
+	reg_assert_int(home, "xmms", "equalizer_y", 880);
+	reg_assert_int(home, "coverviewerxp", "window_x", 40);
+	reg_assert_int(home, "coverviewerxp", "window_y", 700);
+	{
+		gint value = 0;
+
+		g_assert_true(reg_read_int(home, "xmms",
+					   "player_recovery_x", &value));
+		g_assert_true(reg_read_int(home, "xmms",
+					   "equalizer_recovery_x", &value));
+		g_assert_true(reg_read_int(home, "coverviewerxp",
+					   "window_recovery_x", &value));
+	}
+
+	XCloseDisplay(small);
+	XCloseDisplay(large);
+	test_terminate_child_attempts(small_pid, 100, 20000);
+	g_free(small_name);
+	test_remove_tree(home);
+	g_free(home);
+}
+
+static void test_recovery_preserves_intended_all_scales(void)
+{
+	gint scale;
+
+	for (scale = 2; scale <= 3; scale++)
+	{
+		gchar *home = g_dir_make_tmp("xmms-monitor-scale-all-XXXXXX",
+					     NULL);
+		gint eq_y = 100 + 116 * scale;
+		gint cover_y = 100 + 232 * scale;
+		gchar *config = g_strdup_printf(
+			"[xmms]\n"
+			"enabled_gplugins=libcoverviewerxp.so\n"
+			"save_window_positions=TRUE\n"
+			"snap_windows=FALSE\n"
+			"snap_distance=10\n"
+			"player_x=-800\nplayer_y=100\n"
+			"player_visible=TRUE\n"
+			"equalizer_x=-800\nequalizer_y=%d\n"
+			"equalizer_visible=TRUE\n"
+			"playlist_x=400\nplaylist_y=40\n"
+			"playlist_width=300\nplaylist_height=120\n"
+			"playlist_visible=TRUE\n"
+			"skin_scale=%d.0\nskin_autoscale=FALSE\n"
+			"skin_enlarge=FALSE\nwindow_scale=%d\n"
+			"[coverviewerxp]\n"
+			"coverviewerxp_default_applied=TRUE\n"
+			"auto_hide=FALSE\n"
+			"window_x=-800\nwindow_y=%d\n"
+			"window_width=250\nwindow_height=230\n",
+			eq_y, scale, scale, cover_y);
+		Display *display = reg_open_display(NULL);
+		Window wins[REG_COUNT];
+		RegBox stable[REG_COUNT];
+		GPid child;
+		gint value = 0;
+
+		reg_write_config(home, config);
+		g_free(config);
+		child = reg_spawn(home, NULL);
+		reg_find_windows(display, wins);
+		reg_wait_stable(display, wins, stable);
+		reg_quit(child);
+		reg_assert_int(home, "xmms", "player_x", -800);
+		reg_assert_int(home, "xmms", "player_y", 100);
+		reg_assert_int(home, "xmms", "equalizer_x", -800);
+		reg_assert_int(home, "xmms", "equalizer_y", eq_y);
+		reg_assert_int(home, "coverviewerxp", "window_x", -800);
+		reg_assert_int(home, "coverviewerxp", "window_y", cover_y);
+		g_assert_true(reg_read_int(home, "xmms",
+					   "player_recovery_x", &value));
+		g_assert_true(reg_read_int(home, "xmms",
+					   "equalizer_recovery_x", &value));
+		g_assert_true(reg_read_int(home, "coverviewerxp",
+					   "window_recovery_x", &value));
+
+		child = reg_spawn(home, NULL);
+		reg_find_windows(display, wins);
+		reg_wait_stable(display, wins, stable);
+		reg_quit(child);
+		reg_assert_int(home, "xmms", "player_x", -800);
+		reg_assert_int(home, "xmms", "player_y", 100);
+		reg_assert_int(home, "xmms", "equalizer_x", -800);
+		reg_assert_int(home, "xmms", "equalizer_y", eq_y);
+		reg_assert_int(home, "coverviewerxp", "window_x", -800);
+		reg_assert_int(home, "coverviewerxp", "window_y", cover_y);
+		XCloseDisplay(display);
+		test_remove_tree(home);
+		g_free(home);
+	}
+}
+
 int main(int argc, char **argv)
 {
 	g_unsetenv("XMMS_SOCKET_ABSTRACT");
@@ -292,6 +430,10 @@ int main(int argc, char **argv)
 			test_disconnect_reconnect_restores_intended);
 	g_test_add_func("/window-monitor-recovery/new-placement-supersedes",
 			test_new_placement_supersedes_intended);
+	g_test_add_func("/window-monitor-recovery/scale-toggle-recovery",
+			test_scale_toggle_during_recovery_preserves_intended);
+	g_test_add_func("/window-monitor-recovery/preserves-intended-all-scales",
+			test_recovery_preserves_intended_all_scales);
 	g_test_add_func("/window-monitor-recovery/metadata-relative-absolute",
 			test_monitor_metadata_relative_and_absolute);
 	return g_test_run();

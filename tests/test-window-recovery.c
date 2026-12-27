@@ -263,6 +263,33 @@ static void test_unusable_saved_recovery_recomputes_group(void)
 	g_assert_cmpint(results[1].recovery.y - results[0].recovery.y, ==, 116);
 }
 
+static void test_saved_recovery_recomputes_after_scale_change(void)
+{
+	WindowRect wa = { 0, 0, 1280, 1024 };
+	WindowRecoveryWindow windows[2];
+	WindowRecoverySaved saved[2] = {
+		{ TRUE, 100, 500 },
+		{ TRUE, 100, 616 },
+	};
+	WindowRecoveryResult results[2];
+	WindowRecoveryInput in = { &wa, 1, windows, 2 };
+
+	windows[0] = make_main(100, -300, 2);
+	windows[1] = make_window(100, -68, 550, 232,
+				 WINDOW_RECOVERY_ROLE_EQUALIZER);
+	windows[1].titlebar_height = 28;
+	windows[1].drag_region = (WindowRect) { 100, -68, 550, 28 };
+	windows[1].scale = 2;
+	window_recovery_decide(&in, saved, results);
+	g_assert_true(results[0].moved);
+	g_assert_true(results[1].moved);
+	g_assert_true(results[0].has_recovery);
+	g_assert_true(results[1].has_recovery);
+	g_assert_cmpint(results[1].recovery.y - results[0].recovery.y, ==, 232);
+	g_assert_cmpint(results[0].recovery.x, ==, 100);
+	g_assert_cmpint(results[1].recovery.x, ==, 100);
+}
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
@@ -280,6 +307,8 @@ int main(int argc, char **argv)
 			test_nearest_available_workarea);
 	g_test_add_func("/window-recovery/saved-recovery-survives-restart",
 			test_saved_recovery_survives_restart);
+	g_test_add_func("/window-recovery/saved-recovery-recomputes-scale",
+			test_saved_recovery_recomputes_after_scale_change);
 	g_test_add_func("/window-recovery/accessible-clears-recovery",
 			test_accessible_intended_clears_recovery);
 	g_test_add_func("/window-recovery/unusable-saved-recomputes-group",

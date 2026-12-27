@@ -106,26 +106,36 @@ static void test_cover_snaps_both_orders_and_sides(void)
 		{ TRUE, FALSE }, { TRUE, TRUE }
 	};
 	guint i;
+	gint scale;
 
-	for (i = 0; i < G_N_ELEMENTS(cases); i++)
+	for (scale = 1; scale <= 3; scale++)
 	{
-		gint sx = cases[i].cv_left ? 20 + 275 : 20;
-		gint cvx = cases[i].cv_left ? 20 : 20 + 275;
-		gint sy = 20;
-		gint dx_skin = cases[i].cv_left ? 20 : 25;
-		gchar *config = make_config(1, sx, sy, cases[i].eq_top,
-					    cvx, sy, 250, 230, TRUE, FALSE,
-					    20, 252, 300, 232);
-		SnapFixture f;
-		TestWindowBox expect = { cvx, sy, 275, 232 };
+		for (i = 0; i < G_N_ELEMENTS(cases); i++)
+		{
+			gint sx = cases[i].cv_left ? 20 + 275 * scale : 20;
+			gint cvx = cases[i].cv_left ? 20 :
+				20 + 275 * scale;
+			gint sy = 20;
+			gint dx_skin = cases[i].cv_left ? 24 : 25;
+			gchar *config = make_config(scale, sx, sy,
+						    cases[i].eq_top,
+						    cvx, sy, 250, 230,
+						    TRUE, FALSE, 20,
+						    20 + 232 * scale,
+						    300, 232);
+			SnapFixture f;
+			TestWindowBox expect = { cvx, sy, 275 * scale,
+						 232 * scale };
 
-		snap_fixture_start(&f, config, TRUE);
-		wait_cover_initial(&f, cvx, sy, 1, 250, 230);
-		drag_cover_grip(&f, 1, dx_skin, 1);
-		snap_fixture_wait_box(f.display, f.cvr_win, &expect, WAIT_MS);
-		g_assert_cmpint(test_unexpected_x_error, ==, 0);
-		snap_fixture_stop(&f);
-		g_free(config);
+			snap_fixture_start(&f, config, TRUE);
+			wait_cover_initial(&f, cvx, sy, scale, 250, 230);
+			drag_cover_grip(&f, scale, dx_skin, 1);
+			snap_fixture_wait_box(f.display, f.cvr_win, &expect,
+					      WAIT_MS);
+			g_assert_cmpint(test_unexpected_x_error, ==, 0);
+			snap_fixture_stop(&f);
+			g_free(config);
+		}
 	}
 }
 
@@ -245,75 +255,107 @@ static void test_cover_resize_moves_spanning_playlist(void)
 		{ TRUE, FALSE }, { TRUE, TRUE }
 	};
 	guint i;
+	gint scale;
 
-	for (i = 0; i < G_N_ELEMENTS(cases); i++)
+	for (scale = 1; scale <= 3; scale++)
 	{
-		gint sx = cases[i].cv_left ? 20 + 275 : 20;
-		gint cvx = cases[i].cv_left ? 20 : 20 + 275;
-		gint sy = 20;
-		gint pl_y = sy + 232;
-		gchar *config = make_config(1, sx, sy, cases[i].eq_top,
-					    cvx, sy, 275, 232, TRUE, TRUE,
-					    20, pl_y, 550, 232);
-		SnapFixture f;
-		TestWindowBox main_box, eq_box;
-		TestWindowBox grew = { cvx, sy, 275, 259 };
-		TestWindowBox shrunk = { cvx, sy, 275, 230 };
-		TestWindowBox matched = { cvx, sy, 275, 232 };
-		TestWindowBox pl_under_stack = { 20, pl_y, 550, 232 };
-		TestWindowBox pl_under_cover = { 20, sy + 259, 550, 232 };
+		for (i = 0; i < G_N_ELEMENTS(cases); i++)
+		{
+			gint sx = cases[i].cv_left ?
+				20 + 275 * scale : 20;
+			gint cvx = cases[i].cv_left ? 20 :
+				20 + 275 * scale;
+			gint sy = 20;
+			gint pl_y = sy + 232 * scale;
+			gchar *config = make_config(scale, sx, sy,
+						    cases[i].eq_top, cvx,
+						    sy, 275, 232, TRUE, TRUE,
+						    20, pl_y, 550, 232);
+			SnapFixture f;
+			TestWindowBox main_box, eq_box;
+			TestWindowBox grew = { cvx, sy, 275 * scale,
+					       259 * scale };
+			TestWindowBox shrunk = { cvx, sy, 275 * scale,
+						 230 * scale };
+			TestWindowBox matched = { cvx, sy, 275 * scale,
+						  232 * scale };
+			TestWindowBox pl_under_stack = { 20, pl_y,
+							 550 * scale,
+							 232 * scale };
+			TestWindowBox pl_under_cover = {
+				20, sy + 259 * scale, 550 * scale,
+				232 * scale
+			};
 
-		snap_fixture_start(&f, config, TRUE);
-		snap_fixture_measure(f.display, f.main_win, &main_box);
-		snap_fixture_measure(f.display, f.eq_win, &eq_box);
-		snap_fixture_wait_box(f.display, f.playlist_win,
-				      &pl_under_stack, WAIT_MS);
-		drag_cover_grip(&f, 1, 0, 27);
-		snap_fixture_wait_box(f.display, f.cvr_win, &grew, WAIT_MS);
-		snap_fixture_wait_box(f.display, f.playlist_win,
-				      &pl_under_cover, WAIT_MS);
-		snap_fixture_wait_box(f.display, f.main_win, &main_box,
-				      WAIT_MS);
-		snap_fixture_wait_box(f.display, f.eq_win, &eq_box, WAIT_MS);
-		drag_cover_grip(&f, 1, 0, -50);
-		snap_fixture_wait_box(f.display, f.cvr_win, &shrunk,
-				      WAIT_MS);
-		snap_fixture_wait_box(f.display, f.playlist_win,
-				      &pl_under_stack, WAIT_MS);
-		drag_cover_grip(&f, 1, 0, 2);
-		snap_fixture_wait_box(f.display, f.cvr_win, &matched,
-				      WAIT_MS);
-		snap_fixture_wait_box(f.display, f.playlist_win,
-				      &pl_under_stack, WAIT_MS);
-		g_assert_cmpint(test_unexpected_x_error, ==, 0);
-		snap_fixture_stop(&f);
-		g_free(config);
+			snap_fixture_start(&f, config, TRUE);
+			snap_fixture_measure(f.display, f.main_win,
+					     &main_box);
+			snap_fixture_measure(f.display, f.eq_win,
+					     &eq_box);
+			snap_fixture_wait_box(f.display, f.playlist_win,
+					      &pl_under_stack, WAIT_MS);
+			drag_cover_grip(&f, scale, 0, 27);
+			snap_fixture_wait_box(f.display, f.cvr_win, &grew,
+					      WAIT_MS);
+			snap_fixture_wait_box(f.display, f.playlist_win,
+					      &pl_under_cover, WAIT_MS);
+			snap_fixture_wait_box(f.display, f.main_win,
+					      &main_box, WAIT_MS);
+			snap_fixture_wait_box(f.display, f.eq_win, &eq_box,
+					      WAIT_MS);
+			drag_cover_grip(&f, scale, 0, -50);
+			snap_fixture_wait_box(f.display, f.cvr_win,
+					      &shrunk, WAIT_MS);
+			snap_fixture_wait_box(f.display, f.playlist_win,
+					      &pl_under_stack, WAIT_MS);
+			drag_cover_grip(&f, scale, 0, 2);
+			snap_fixture_wait_box(f.display, f.cvr_win,
+					      &matched, WAIT_MS);
+			snap_fixture_wait_box(f.display, f.playlist_win,
+					      &pl_under_stack, WAIT_MS);
+			g_assert_cmpint(test_unexpected_x_error, ==, 0);
+			snap_fixture_stop(&f);
+			g_free(config);
+		}
 	}
 }
 
 static void test_cover_width_moves_right_neighbor(void)
 {
-	gchar *config = make_config(1, 20, 20, FALSE, 295, 20,
-				    250, 232, TRUE, TRUE, 545, 20, 300, 232);
-	SnapFixture f;
-	TestWindowBox wide = { 295, 20, 275, 232 };
-	TestWindowBox narrow = { 295, 20, 250, 232 };
-	TestWindowBox neighbor = { 545, 20, 300, 232 };
-	TestWindowBox neighbor_pushed = { 570, 20, 300, 232 };
+	gint scale;
 
-	snap_fixture_start(&f, config, TRUE);
-	snap_fixture_wait_box(f.display, f.playlist_win, &neighbor, WAIT_MS);
-	drag_cover_grip(&f, 1, 25, 0);
-	snap_fixture_wait_box(f.display, f.cvr_win, &wide, WAIT_MS);
-	snap_fixture_wait_box(f.display, f.playlist_win,
-			      &neighbor_pushed, WAIT_MS);
-	drag_cover_grip(&f, 1, -25, 0);
-	snap_fixture_wait_box(f.display, f.cvr_win, &narrow, WAIT_MS);
-	snap_fixture_wait_box(f.display, f.playlist_win,
-			      &neighbor_pushed, WAIT_MS);
-	g_assert_cmpint(test_unexpected_x_error, ==, 0);
-	snap_fixture_stop(&f);
-	g_free(config);
+	for (scale = 1; scale <= 3; scale++)
+	{
+		gint cvx = 20 + 275 * scale;
+		gint plx = cvx + 250 * scale;
+		gchar *config = make_config(scale, 20, 20, FALSE, cvx, 20,
+					    250, 232, TRUE, TRUE, plx, 20,
+					    300, 232);
+		SnapFixture f;
+		TestWindowBox wide = { cvx, 20, 275 * scale, 232 * scale };
+		TestWindowBox narrow = { cvx, 20, 250 * scale,
+					 232 * scale };
+		TestWindowBox neighbor = { plx, 20, 300 * scale,
+					   232 * scale };
+		TestWindowBox neighbor_pushed = { cvx + 275 * scale, 20,
+						  300 * scale, 232 * scale };
+
+		snap_fixture_start(&f, config, TRUE);
+		snap_fixture_wait_box(f.display, f.playlist_win,
+				      &neighbor, WAIT_MS);
+		drag_cover_grip(&f, scale, 25, 0);
+		snap_fixture_wait_box(f.display, f.cvr_win, &wide, WAIT_MS);
+		snap_fixture_wait_box(f.display, f.playlist_win,
+				      &neighbor_pushed, WAIT_MS);
+		drag_cover_grip(&f, scale, -25, 0);
+		snap_fixture_wait_box(f.display, f.cvr_win, &narrow,
+				      WAIT_MS);
+		snap_fixture_wait_box(f.display, f.playlist_win,
+				      &neighbor_pushed, WAIT_MS);
+		g_assert_cmpint(test_unexpected_x_error, ==, 0);
+		snap_fixture_stop(&f);
+		g_free(config);
+	}
 }
 
 static void test_playlist_width_spans_both_columns(void)

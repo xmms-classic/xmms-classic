@@ -66,7 +66,7 @@ void window_recovery_plan(const WindowRecoveryInput *input,
 			gint ri = i, rj = j;
 
 			if (!input->windows[j].present ||
-			    !window_recovery_rects_touch(
+			    !window_rects_touch(
 				    &input->windows[i].rect,
 				    &input->windows[j].rect))
 				continue;
@@ -190,7 +190,7 @@ void window_recovery_decide(const WindowRecoveryInput *input,
 			gint ri = i, rj = j;
 
 			if (!input->windows[j].present ||
-			    !window_recovery_rects_touch(
+			    !window_rects_touch(
 				    &input->windows[i].rect,
 				    &input->windows[j].rect))
 				continue;
@@ -213,7 +213,8 @@ void window_recovery_decide(const WindowRecoveryInput *input,
 	for (i = 0; i < n; i++)
 	{
 		gboolean any_moved = FALSE, all_saved = TRUE;
-		gint group;
+		gboolean have_offset = FALSE;
+		gint group, base_dx = 0, base_dy = 0;
 
 		if (!input->windows[i].present || parent[i] != i)
 			continue;
@@ -229,17 +230,24 @@ void window_recovery_decide(const WindowRecoveryInput *input,
 			{
 				any_moved = TRUE;
 				if (!saved || !saved[j].has_recovery)
-					all_saved = FALSE;
-				else
 				{
-					dx = saved[j].x - win->rect.x;
-					dy = saved[j].y - win->rect.y;
-					if (!window_recovery_accessible_at(
-						    win, dx, dy,
-						    input->workareas,
-						    input->workarea_count))
-						all_saved = FALSE;
+					all_saved = FALSE;
+					continue;
 				}
+				dx = saved[j].x - win->rect.x;
+				dy = saved[j].y - win->rect.y;
+				if (!have_offset)
+				{
+					base_dx = dx;
+					base_dy = dy;
+					have_offset = TRUE;
+				}
+				else if (dx != base_dx || dy != base_dy)
+					all_saved = FALSE;
+				if (!window_recovery_accessible_at(
+					    win, dx, dy, input->workareas,
+					    input->workarea_count))
+					all_saved = FALSE;
 			}
 		}
 		if (!any_moved)

@@ -54,6 +54,17 @@ WindowPlacementRole;
 
 struct Config;
 
+gboolean window_rects_touch(const WindowRect *a, const WindowRect *b);
+void window_config_read_hint(ConfigFile *file, const gchar *section,
+			     const gchar *prefix, const gchar *suffix,
+			     gchar **monitor, gboolean *relative,
+			     gint *rel_x, gint *rel_y,
+			     gint *hint_x, gint *hint_y, gboolean *hint_valid);
+void window_config_write_hint(ConfigFile *file, const gchar *section,
+			      const gchar *prefix, const gchar *suffix,
+			      const gchar *monitor, gboolean relative,
+			      gint rel_x, gint rel_y,
+			      gint hint_x, gint hint_y, gboolean hint_valid);
 void window_geometry_parse(ConfigFile *file, const gchar *section,
 			   const gchar *key_x, const gchar *key_y,
 			   const gchar *key_w, const gchar *key_h,

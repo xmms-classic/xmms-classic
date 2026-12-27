@@ -23,10 +23,16 @@ typedef struct
 	gboolean relative;
 	gint rel_x;
 	gint rel_y;
+	gboolean hint_valid;
+	gint hint_x;
+	gint hint_y;
 	gchar *recovery_monitor;
 	gboolean recovery_relative;
 	gint recovery_rel_x;
 	gint recovery_rel_y;
+	gboolean recovery_hint_valid;
+	gint recovery_hint_x;
+	gint recovery_hint_y;
 	gint slideshow_interval_ms;
 	gboolean preserve_ratio;
 	gboolean slideshow;

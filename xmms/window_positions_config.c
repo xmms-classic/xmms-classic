@@ -81,126 +81,17 @@ static gchar *make_key(const gchar *prefix, const gchar *suffix,
 		g_strdup_printf("%s_%s", prefix, suffix) : g_strdup(prefix);
 	gchar *key;
 
-	if (g_strcmp0(kind, "monitor") == 0)
+	if (strcmp(kind, "monitor") == 0)
 	{
-		if (g_strcmp0(base, "window") == 0)
+		if (strcmp(base, "window") == 0)
 			key = g_strdup("window_monitor");
 		else
 			key = g_strdup_printf("%s_monitor", base);
 	}
-	else if (g_strcmp0(kind, "relative") == 0)
-		key = g_strdup_printf("%s_relative", base);
-	else if (g_strcmp0(kind, "rel_x") == 0)
-		key = g_strdup_printf("%s_rel_x", base);
-	else if (g_strcmp0(kind, "rel_y") == 0)
-		key = g_strdup_printf("%s_rel_y", base);
-	else if (g_strcmp0(kind, "hint_x") == 0)
-		key = g_strdup_printf("%s_hint_x", base);
-	else if (g_strcmp0(kind, "hint_y") == 0)
-		key = g_strdup_printf("%s_hint_y", base);
-	else if (g_strcmp0(kind, "x") == 0)
-		key = g_strdup_printf("%s_x", base);
-	else if (g_strcmp0(kind, "y") == 0)
-		key = g_strdup_printf("%s_y", base);
 	else
 		key = g_strdup_printf("%s_%s", base, kind);
 	g_free(base);
 	return key;
-}
-
-static void read_hint(ConfigFile *file, const gchar *section,
-		      const gchar *prefix, const gchar *suffix,
-		      gchar **monitor, gboolean *relative,
-		      gint *rel_x, gint *rel_y,
-		      gint *hint_x, gint *hint_y, gboolean *hint_valid)
-{
-	gchar *mk = make_key(prefix, suffix, "monitor");
-	gchar *text = NULL;
-	gint rx = 0, ry = 0;
-	gchar *rkey = make_key(prefix, suffix, "relative");
-
-	*monitor = NULL;
-	*relative = FALSE;
-	*hint_valid = FALSE;
-	if (!xmms_cfg_read_string(file, (gchar *) section, mk, &text))
-	{
-		g_free(mk);
-		g_free(rkey);
-		return;
-	}
-	if (text && *text)
-		*monitor = text;
-	else
-		g_free(text);
-	if (xmms_cfg_read_boolean(file, (gchar *) section, rkey,
-				  relative) && *relative && *monitor)
-	{
-		gchar *xkey = make_key(prefix, suffix, "rel_x");
-		gchar *ykey = make_key(prefix, suffix, "rel_y");
-
-		if (read_int_pair(file, section, xkey, ykey, &rx, &ry))
-		{
-			gchar *hxk = make_key(prefix, suffix, "hint_x");
-			gchar *hyk = make_key(prefix, suffix, "hint_y");
-			gint hx = 0, hy = 0;
-
-			*rel_x = rx;
-			*rel_y = ry;
-			if (read_int_pair(file, section, hxk, hyk, &hx, &hy))
-			{
-				*hint_x = hx;
-				*hint_y = hy;
-				*hint_valid = TRUE;
-			}
-			g_free(hxk);
-			g_free(hyk);
-		}
-		else
-			*relative = FALSE;
-		g_free(xkey);
-		g_free(ykey);
-	}
-	g_free(mk);
-	g_free(rkey);
-}
-
-static void write_hint(ConfigFile *file, const gchar *section,
-		       const gchar *prefix, const gchar *suffix,
-		       const gchar *monitor, gboolean relative,
-		       gint rel_x, gint rel_y,
-		       gint hint_x, gint hint_y, gboolean hint_valid)
-{
-	gchar *mk = make_key(prefix, suffix, "monitor");
-	gchar *rk = make_key(prefix, suffix, "relative");
-	gchar *xk = make_key(prefix, suffix, "rel_x");
-	gchar *yk = make_key(prefix, suffix, "rel_y");
-	gchar *hxk = make_key(prefix, suffix, "hint_x");
-	gchar *hyk = make_key(prefix, suffix, "hint_y");
-
-	if (monitor && *monitor && relative && hint_valid)
-	{
-		xmms_cfg_write_string(file, (gchar *) section, mk, monitor);
-		xmms_cfg_write_boolean(file, (gchar *) section, rk, TRUE);
-		xmms_cfg_write_int(file, (gchar *) section, xk, rel_x);
-		xmms_cfg_write_int(file, (gchar *) section, yk, rel_y);
-		xmms_cfg_write_int(file, (gchar *) section, hxk, hint_x);
-		xmms_cfg_write_int(file, (gchar *) section, hyk, hint_y);
-	}
-	else
-	{
-		xmms_cfg_remove_key(file, (gchar *) section, mk);
-		xmms_cfg_remove_key(file, (gchar *) section, rk);
-		xmms_cfg_remove_key(file, (gchar *) section, xk);
-		xmms_cfg_remove_key(file, (gchar *) section, yk);
-		xmms_cfg_remove_key(file, (gchar *) section, hxk);
-		xmms_cfg_remove_key(file, (gchar *) section, hyk);
-	}
-	g_free(mk);
-	g_free(rk);
-	g_free(xk);
-	g_free(yk);
-	g_free(hxk);
-	g_free(hyk);
 }
 
 static void read_role(ConfigFile *file, const PositionKeys *keys,
@@ -213,15 +104,18 @@ static void read_role(ConfigFile *file, const PositionKeys *keys,
 	meta->recovery_present = read_int_pair(file, keys->section, rx, ry,
 					       &meta->recovery_x,
 					       &meta->recovery_y);
-	read_hint(file, keys->section, keys->prefix, "recovery",
-		  &meta->recovery_monitor, &meta->recovery_relative,
-		  &meta->recovery_rel_x, &meta->recovery_rel_y,
-		  &meta->recovery_hint_x, &meta->recovery_hint_y,
-		  &meta->recovery_hint_valid);
-	read_hint(file, keys->section, keys->prefix, "",
-		  &meta->monitor, &meta->relative,
-		  &meta->rel_x, &meta->rel_y,
-		  &meta->hint_x, &meta->hint_y, &meta->hint_valid);
+	window_config_read_hint(file, keys->section, keys->prefix,
+				"recovery", &meta->recovery_monitor,
+				&meta->recovery_relative,
+				&meta->recovery_rel_x, &meta->recovery_rel_y,
+				&meta->recovery_hint_x,
+				&meta->recovery_hint_y,
+				&meta->recovery_hint_valid);
+	window_config_read_hint(file, keys->section, keys->prefix, "",
+				&meta->monitor, &meta->relative,
+				&meta->rel_x, &meta->rel_y,
+				&meta->hint_x, &meta->hint_y,
+				&meta->hint_valid);
 	g_free(rx);
 	g_free(ry);
 }
@@ -236,15 +130,19 @@ static void write_role(ConfigFile *file, const PositionKeys *keys,
 	write_optional_pair(file, keys->section, rx, ry,
 			    meta->recovery_present,
 			    meta->recovery_x, meta->recovery_y);
-	write_hint(file, keys->section, keys->prefix, "recovery",
-		   meta->recovery_monitor, meta->recovery_relative,
-		   meta->recovery_rel_x, meta->recovery_rel_y,
-		   meta->recovery_hint_x, meta->recovery_hint_y,
-		   meta->recovery_hint_valid);
-	write_hint(file, keys->section, keys->prefix, "",
-		   meta->monitor, meta->relative,
-		   meta->rel_x, meta->rel_y,
-		   meta->hint_x, meta->hint_y, meta->hint_valid);
+	window_config_write_hint(file, keys->section, keys->prefix,
+				 "recovery", meta->recovery_monitor,
+				 meta->recovery_relative,
+				 meta->recovery_rel_x,
+				 meta->recovery_rel_y,
+				 meta->recovery_hint_x,
+				 meta->recovery_hint_y,
+				 meta->recovery_hint_valid);
+	window_config_write_hint(file, keys->section, keys->prefix, "",
+				 meta->monitor, meta->relative,
+				 meta->rel_x, meta->rel_y,
+				 meta->hint_x, meta->hint_y,
+				 meta->hint_valid);
 	g_free(rx);
 	g_free(ry);
 }

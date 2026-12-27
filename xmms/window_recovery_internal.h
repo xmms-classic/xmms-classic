@@ -27,7 +27,6 @@ typedef struct
 }
 WindowRecoverySpan;
 
-gboolean window_recovery_rects_touch(const WindowRect *a, const WindowRect *b);
 gboolean window_recovery_accessible_at(const WindowRecoveryWindow *win,
 				       gint dx, gint dy,
 				       const WindowRect *workareas,

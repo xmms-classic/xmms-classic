@@ -236,6 +236,9 @@ static void test_move_while_enlarged_replaces_original(void)
 	toggle_scale(&f, enlarged);
 	drag_pointer(&f, &enlarged[MAIN_BOX], 100, 50);
 	wait_boxes(&f, moved);
+	quit_fixture(&f);
+	restart_fixture(&f, FALSE);
+	wait_boxes(&f, moved);
 	toggle_scale(&f, baseline);
 	stop_fixture(&f);
 }
@@ -284,6 +287,9 @@ static void test_resize_while_enlarged_keeps_adjustment_temporary(void)
 			  box.y + box.height - 12);
 	g_usleep(150000);
 	test_fake_button(f.display, 1, FALSE);
+	wait_boxes(&f, resized);
+	quit_fixture(&f);
+	restart_fixture(&f, FALSE);
 	wait_boxes(&f, resized);
 	toggle_scale(&f, baseline);
 	stop_fixture(&f);
