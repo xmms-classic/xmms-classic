@@ -1503,6 +1503,29 @@
         "/filebrowser/play-selection"
       ]
     },
+    "test-first-drag-e2e": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        },
+        {
+          "reason": "test-first-drag-e2e: SKIP (coverviewerxp plugin not built)",
+          "absent_artifacts": [
+            "plugins/General/libcoverviewerxp.so",
+            "General/libcoverviewerxp.so"
+          ]
+        }
+      ],
+      "required_cases": [
+        "/first-drag/after-startup-scales"
+      ]
+    },
     "test-font-load": {
       "suites": [
         "unit"
