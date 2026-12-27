@@ -507,7 +507,7 @@ Shipped plugins that participate in this story:
 3. **Visualization is time-aligned, not device-tapped.** Using
    `written_time()` keeps scopes/analyzers roughly in sync with buffered
    audio rather than raw decode time.
-4. **Vtables are C structs filled by `dlopen`.** The core never links
+4. **Vtables are C structs filled at module load.** The core never links
    directly against a codec or audio API; see
    [plugin-system.md](plugin-system.md).
 5. **EQ is a special case** hanging off Input, not Effect — a historical

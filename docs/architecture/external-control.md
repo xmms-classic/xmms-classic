@@ -15,7 +15,7 @@ Primary sources:
 | --- | --- |
 | Client API | [`libxmms/xmmsctrl.c`](../../libxmms/xmmsctrl.c), [`libxmms/xmmsctrl_commands.c`](../../libxmms/xmmsctrl_commands.c), [`libxmms/xmmsctrl_eq.c`](../../libxmms/xmmsctrl_eq.c), [`libxmms/xmmsctrl_internal.c`](../../libxmms/xmmsctrl_internal.c), [`libxmms/xmmsctrl.h`](../../libxmms/xmmsctrl.h) |
 | Wire codec | [`libxmms/ctrlproto.c`](../../libxmms/ctrlproto.c), [`libxmms/ctrlproto.h`](../../libxmms/ctrlproto.h) |
-| Server | [`xmms/controlsocket.c`](../../xmms/controlsocket.c), [`xmms/controlsocket_actions.c`](../../xmms/controlsocket_actions.c), [`xmms/control_server.c`](../../xmms/control_server.c) (display-free handler), [`xmms/control_backend.c`](../../xmms/control_backend.c) (core adapter), [`xmms/controlsocket.h`](../../xmms/controlsocket.h) |
+| Server | [`xmms/controlsocket.c`](../../xmms/controlsocket.c), [`xmms/controlsocket_actions.c`](../../xmms/controlsocket_actions.c), [`xmms/control_reactor.c`](../../xmms/control_reactor.c) (poll loop, per-client input), [`xmms/control_outbox.c`](../../xmms/control_outbox.c) (queued replies), [`xmms/control_server.c`](../../xmms/control_server.c) (display-free handler), [`xmms/control_dispatch.c`](../../xmms/control_dispatch.c) (GTK-thread commands), [`xmms/control_backend.c`](../../xmms/control_backend.c) (core adapter), [`xmms/controlsocket.h`](../../xmms/controlsocket.h) |
 | Dock app | [`wmxmms/wmxmms.c`](../../wmxmms/wmxmms.c) |
 | General glue | [`xmms/general.c`](../../xmms/general.c), [`xmms/general.h`](../../xmms/general.h) |
 | Shipped General plugins | [`General/ir`](../../General/ir), [`General/joystick`](../../General/joystick), [`General/song_change`](../../General/song_change) |
@@ -133,6 +133,13 @@ the main thread, which replies when `check_ctrlsocket()` applies them. The
 reader thread does not wait for that queue to drain, so a General plugin's
 in-process `xmms_remote_*` poll cannot deadlock against a pending preference
 or plugin update.
+
+The reader thread runs a `poll()` loop over all open connections
+(`control_reactor.c`). Each connection has its own input buffer, so one
+client's incomplete request does not block a complete request from another
+client. Replies queue in an outbox (`control_outbox.c`) and go out as the
+connection accepts them, which also keeps a client that stops reading from
+stalling the server.
 
 The control-client commands (`CMD_PLUGIN_LIST`, `CMD_PLUGIN_SET_ENABLED`,
 `CMD_PLUGIN_CONFIGURE`, `CMD_PLUGIN_ABOUT`, `CMD_OUTPUT_SELECT`,
@@ -322,7 +329,7 @@ flowchart TB
    `is_running` / session id.  
 2. **In-process General plugin:** export `get_gplugin_info`, implement
    `init`/`cleanup`, use `plugin->xmms_session` with `xmms_remote_*`.  
-3. Do not start your own decode path; do not `dlopen` Output plugins.  
+3. Do not start your own decode path; do not load Output plugins yourself.
 4. Keep GTK work on the GTK thread; use timeouts/idle like Song Change.  
 5. Persist settings with `xmms_cfg_*` (`libxmms/configfile`) under a private
    section name.

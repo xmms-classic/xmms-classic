@@ -13,8 +13,8 @@ Markdown previewers.
 XMMS Classic is a **single-process GTK4 player** with a **classic plugin ABI**.
 The process owns the UI, the playlist, the configuration, and the control
 socket; Input, Output, Effect, Visualization, and General plugins are shared
-objects loaded into that process with `dlopen()`. Audio never passes through
-the UI: an Input plugin decodes, the Effect chain and Output plugin move the
+objects loaded into that process through GLib's GModule API. Audio never
+passes through the UI: an Input plugin decodes, the Effect chain and Output plugin move the
 samples to a device or a file.
 
 | Concern | Answer |
@@ -23,7 +23,7 @@ samples to a device or a file.
 | UI toolkit | GTK4 + GLib 2, on the **X11 backend** (`gdk_set_allowed_backends("x11")`); XWayland on Wayland |
 | Player processes | One per session by default; `wmxmms` and scripts are separate clients |
 | Media path | Input → Effect → Output (`Output/core` effect stage, ring, worker) |
-| Plugin mechanism | `dlopen()` + one `get_*plugin_info` entry point per module (CoverViewerXP also exports internal layout helpers) |
+| Plugin mechanism | GModule (`g_module_open`) + one `get_*plugin_info` entry point per module (CoverViewerXP also exports internal layout helpers) |
 | Control plane | `AF_UNIX` socket + `libxmms` client API |
 | Persistent state | `~/.xmms/` (config, playlist, skins, user plugins) |
 | Extension headers | `xmms/plugin.h`, `xmms/fullscreen.h`, and the installed `libxmms` headers |
@@ -76,14 +76,14 @@ flowchart LR
 flowchart TB
     subgraph player["xmms-classic process (GTK main loop)"]
         BIN["xmms-classic binary<br/>UI · playlist · config · control server"]
-        subgraph plugins["dlopen'ed plugin modules"]
+        subgraph plugins["plugin modules loaded with GModule"]
             IN["Input .so"]
             OUT["Output .so"]
             FX["Effect .so"]
             VIS["Visualization .so"]
             GEN["General .so"]
         end
-        BIN -->|"scan, dlopen, call vtables"| plugins
+        BIN -->|"scan, load, call vtables"| plugins
         plugins -->|"injected helpers,<br/>libxmms, exported core symbols"| BIN
     end
 
@@ -247,7 +247,7 @@ flowchart TB
     end
 
     subgraph host["Plugin host"]
-        PE["pluginenum<br/>scan · dlopen · classify · enable lists"]
+        PE["pluginenum<br/>scan · g_module_open · classify · enable lists"]
         VT["plugin vtables"]
     end
 
@@ -350,10 +350,23 @@ flowchart TB
 | **Control socket reader** | `setup_ctrlsocket()` | Accept clients, parse frames, answer read-only getters and `CMD_VIS_FRAME`, apply some playlist edits, queue the rest | Socket buffers, the packet queue, the playlist model under `PL_LOCK`, read-only core queries, the vis frame buffer and FFT state under their locks |
 | **Playlist get-info** | `playlist_start_get_info_thread()` | Probe missing titles and lengths | Copies filenames under `PL_LOCK`, then probes without it |
 | **Input decode** | Each Input plugin's `play_file()` | Decode, tap vis, capture the frame, wait for `buffer_free()`, call `write_audio()` | The plugin's own state, the vis queue and frame buffer, the output ring, metadata callbacks |
-| **Output worker** | `output_core_start()` | Pop chunks, write to the device, maintain timing | The ring and whatever device lock the adapter uses |
+| **Output worker** | `output_core_start()` | Write buffered samples, advance by the bytes accepted, maintain timing | The ring and whatever device lock the adapter uses |
 | **Plugin-owned** | Plugins themselves | HTTP buffering, IR/joystick polling, OpenGL drawing, pulling vis frames | Their own state, the public APIs, the vis frame buffer and FFT state under their locks |
 
-Shared-state rules:
+### Thread interactions over time
+
+The [architecture article](architecture/xmms-classic-architecture-v3.md) traces
+these events in XMMS Classic:
+
+| Event sequence | Where the work changes threads |
+| --- | --- |
+| [End of a track](architecture/xmms-classic-architecture-v3.md#how-gtk-detects-the-end-of-a-track) | The decoder sets the end-of-file flag. GTK calls `input_get_time()` and advances the playlist when playback finishes. |
+| [Partial device write](architecture/xmms-classic-architecture-v3.md#how-the-decoder-and-output-worker-share-a-buffer) | The decoder fills the ring. The output worker writes from it and updates the read position. |
+| [Remote Pause](architecture/xmms-classic-architecture-v3.md#command-order-and-acknowledgements) | The socket reader acknowledges `CMD_PAUSE` once queued. GTK runs `input_pause()` when it processes the queue. |
+| [Missing title](architecture/xmms-classic-architecture-v3.md#filling-in-a-missing-title) | The get-info thread checks the entry after reading the file and posts a refresh for GTK. |
+| [Visualization redraw](architecture/xmms-classic-architecture-v3.md#when-two-frames-arrive-between-redraws) | In `xmms-vis`, the worker replaces the pending frame. GTK takes the latest one. |
+
+### Shared-state rules
 
 | State | Guard | Rule |
 | --- | --- | --- |
@@ -426,7 +439,7 @@ sequenceDiagram
     else new session
         Main->>Main: X11 session management, skin scale
         Main->>UI: create main window
-        Main->>PE: scan plugin dirs, dlopen, classify
+        Main->>PE: scan plugin dirs, load with GModule, classify
         PE->>PE: restore enabled / disabled / current plugin from cfg
         PE->>PE: init output, then input plugins
         Main->>W: create playlist and equalizer windows
