@@ -212,15 +212,188 @@ require_text .github/workflows/package-rehearsal.yml 'changelog.Debian.gz' \
 require_text .github/workflows/package-rehearsal.yml '1970-01-01' \
 	'rehearsal rejects epoch-0 archive timestamps'
 
-# xmms-classic-gh6p: extend this block with the source-archive.sh epoch-0
-# fallback contract. Today the helper only validates an explicit
-# SOURCE_DATE_EPOCH and falls back to 0 without git; that fallback is what
-# produced the 1970 files inside the pinned image.
+# xmms-classic-gh6p covers the source-archive.sh epoch contract: an
+# explicit SOURCE_DATE_EPOCH wins, then the Git commit time, then the
+# newest mtime of the files that go into the archive, and a tree whose
+# newest timestamp is still the epoch fails with a clear error instead of
+# writing the 1970 files lintian rejected. The runner-side wiring pinned
+# above keeps the pinned ci-noble image (no Git) on the commit timestamp;
+# the mtime fallback keeps gitless exports of a released tree working.
 require_text tools/source-archive.sh \
 	'SOURCE_DATE_EPOCH must be a non-negative integer' \
 	'source archive validates an explicit SOURCE_DATE_EPOCH'
-require_text tools/source-archive.sh 'epoch=0' \
-	'source archive keeps its documented epoch-0 fallback for now'
+require_text tools/source-archive.sh 'using newest source mtime' \
+	'source archive announces the gitless mtime fallback'
+require_text tools/source-archive.sh \
+	'cannot determine SOURCE_DATE_EPOCH without Git history' \
+	'source archive explains the gitless epoch failure'
+require_text tools/source-archive.sh \
+	'set SOURCE_DATE_EPOCH to a non-zero Unix timestamp' \
+	'source archive names the env the runner-side wiring supplies'
+require_absent_text tools/source-archive.sh 'epoch=0' \
+	'source archive has no silent epoch-0 fallback left'
+require_text .github/workflows/release-linux-packages.yml \
+	'source-date-epoch: ${{ steps.validate.outputs.source_date_epoch }}' \
+	'release validate-release publishes the runner-side epoch'
+require_text .github/workflows/package-rehearsal.yml \
+	'source-date-epoch: ${{ steps.validate.outputs.source_date_epoch }}' \
+	'rehearsal source-date job publishes the runner-side epoch'
+
+# Behavioral cover for the contract above: run create against tiny fixture
+# trees with Git removed from PATH, the way the pinned ci-noble image runs
+# it, and feed the result to build-deb.sh's exact source-date derivation.
+epoch_missing=
+epoch_tools='basename cat cp date dirname find grep gzip ln mkdir mktemp rm sed sh sort stat tail tar touch tr xargs'
+for epoch_tool in $epoch_tools; do
+	if ! command -v "$epoch_tool" >/dev/null 2>&1; then
+		epoch_missing="$epoch_missing $epoch_tool"
+	fi
+done
+if test -n "$epoch_missing"; then
+	ok "gitless create without SOURCE_DATE_EPOCH (skipped: missing host tools:$epoch_missing)"
+	ok "gitless create with SOURCE_DATE_EPOCH (skipped: missing host tools:$epoch_missing)"
+	ok "gitless create feeds the DEB source-date derivation (skipped: missing host tools:$epoch_missing)"
+else
+	epoch_tmp=$(mktemp -d "${TMPDIR:-/tmp}/xmms-package-gate-epoch.XXXXXX")
+	trap 'rm -rf "$epoch_tmp"' EXIT HUP INT TERM
+	epoch_bin=$epoch_tmp/bin
+	mkdir -p "$epoch_bin"
+	for epoch_tool in $epoch_tools; do
+		ln -s "$(command -v "$epoch_tool")" "$epoch_bin/$epoch_tool"
+	done
+
+	# make_epoch_fixture ROOT STAMP: a minimal source tree carrying the
+	# real helper, every file stamped STAMP seconds after the epoch.
+	make_epoch_fixture()
+	{
+		mef_root=$1
+		mef_stamp=$2
+		mkdir -p "$mef_root/src/tools"
+		cp "$srcdir/tools/source-archive.sh" \
+			"$mef_root/src/tools/source-archive.sh"
+		printf '9.9.9\n' > "$mef_root/src/VERSION"
+		printf 'fixture\n' > "$mef_root/src/meson.build"
+		touch -d "@$mef_stamp" "$mef_root/src/VERSION" \
+			"$mef_root/src/meson.build" \
+			"$mef_root/src/tools/source-archive.sh"
+	}
+
+	# run_epoch_create ROOT EPOCH OUT LOG: run create with Git removed
+	# from PATH (the shared epoch_bin tool set); an empty EPOCH leaves
+	# SOURCE_DATE_EPOCH unset. Sets rec_rc to the helper's exit status.
+	run_epoch_create()
+	{
+		rec_root=$1
+		rec_epoch=$2
+		rec_out=$3
+		rec_log=$4
+		rec_rc=0
+		(
+			cd "$rec_root/src" || exit 1
+			if test -n "$rec_epoch"; then
+				PATH=$epoch_bin SOURCE_DATE_EPOCH=$rec_epoch \
+					sh tools/source-archive.sh create "$rec_out"
+			else
+				unset SOURCE_DATE_EPOCH
+				PATH=$epoch_bin \
+					sh tools/source-archive.sh create "$rec_out"
+			fi
+		) > "$rec_log" 2>&1 || rec_rc=$?
+	}
+
+	# extract_stamp ARCHIVE MEMBER: the mtime of MEMBER inside ARCHIVE.
+	extract_stamp()
+	{
+		es_archive=$1
+		es_member=$2
+		es_out=
+		es_xdir=$(mktemp -d "$epoch_tmp/extract.XXXXXX")
+		if tar -xzf "$es_archive" -C "$es_xdir" 2>/dev/null; then
+			es_out=$(stat -c %Y "$es_xdir/$es_member" 2>/dev/null) || es_out=
+		fi
+		rm -rf "$es_xdir"
+		printf '%s\n' "$es_out"
+	}
+
+	make_epoch_fixture "$epoch_tmp/explicit" 1700000000
+	run_epoch_create "$epoch_tmp/explicit" 1234567890 \
+		"$epoch_tmp/explicit.tar.gz" "$epoch_tmp/explicit.log"
+	if test "$rec_rc" -eq 0; then
+		ok "gitless create honors an explicit SOURCE_DATE_EPOCH"
+	else
+		not_ok "gitless create honors an explicit SOURCE_DATE_EPOCH (rc $rec_rc)"
+		sed 's/^/  /' "$epoch_tmp/explicit.log" >&2
+	fi
+	explicit_stamp=$(extract_stamp "$epoch_tmp/explicit.tar.gz" \
+		xmms-9.9.9/VERSION)
+	if test "$explicit_stamp" = 1234567890; then
+		ok "explicit SOURCE_DATE_EPOCH stamps the archive members"
+	else
+		not_ok "explicit SOURCE_DATE_EPOCH stamps the archive members (got '${explicit_stamp:-none}')"
+	fi
+
+	make_epoch_fixture "$epoch_tmp/fallback" 1700000000
+	run_epoch_create "$epoch_tmp/fallback" "" \
+		"$epoch_tmp/fallback.tar.gz" "$epoch_tmp/fallback.log"
+	if test "$rec_rc" -eq 0; then
+		ok "gitless create without SOURCE_DATE_EPOCH falls back to the source mtimes"
+	else
+		not_ok "gitless create without SOURCE_DATE_EPOCH falls back to the source mtimes (rc $rec_rc)"
+		sed 's/^/  /' "$epoch_tmp/fallback.log" >&2
+	fi
+	if grep -q 'using newest source mtime' "$epoch_tmp/fallback.log"; then
+		ok "mtime fallback is announced, never silent"
+	else
+		not_ok "mtime fallback is announced, never silent"
+	fi
+	fallback_stamp=$(extract_stamp "$epoch_tmp/fallback.tar.gz" \
+		xmms-9.9.9/VERSION)
+	if test "$fallback_stamp" = 1700000000; then
+		ok "mtime fallback stamps the archive with the source timestamps"
+	else
+		not_ok "mtime fallback stamps the archive with the source timestamps (got '${fallback_stamp:-none}')"
+	fi
+	if test -f "$epoch_tmp/fallback.tar.gz" &&
+		! tar --full-time -tvf "$epoch_tmp/fallback.tar.gz" |
+			grep -q '1970-01-01'; then
+		ok "gitless archive carries no 1970-01-01 timestamps"
+	else
+		not_ok "gitless archive carries no 1970-01-01 timestamps"
+	fi
+
+	make_epoch_fixture "$epoch_tmp/zero" 0
+	run_epoch_create "$epoch_tmp/zero" "" \
+		"$epoch_tmp/zero.tar.gz" "$epoch_tmp/zero.log"
+	if test "$rec_rc" -ne 0 &&
+		grep -q 'SOURCE_DATE_EPOCH' "$epoch_tmp/zero.log"; then
+		ok "gitless create refuses an epoch-0 archive with a clear error"
+	else
+		not_ok "gitless create refuses an epoch-0 archive with a clear error (rc $rec_rc)"
+		sed 's/^/  /' "$epoch_tmp/zero.log" >&2
+	fi
+	if test ! -e "$epoch_tmp/zero.tar.gz"; then
+		ok "refused create writes no archive"
+	else
+		not_ok "refused create writes no archive"
+	fi
+
+	# build-deb.sh derives the changelog date from SOURCE_DATE_EPOCH or
+	# the archive mtime (pinned above). Derive it from the gitless
+	# fallback archive exactly the way the package build does.
+	deb_date=
+	if test -f "$epoch_tmp/fallback.tar.gz" &&
+		deb_date=$(
+			unset SOURCE_DATE_EPOCH
+			source_archive=$epoch_tmp/fallback.tar.gz
+			source_date_epoch=${SOURCE_DATE_EPOCH:-$(stat -c %Y "$source_archive")}
+			test "$source_date_epoch" -ne 0
+			date --date="@$source_date_epoch" --rfc-email
+		) && test -n "$deb_date" && ! printf '%s\n' "$deb_date" | grep -q 1970; then
+		ok "DEB changelog date derived from the gitless archive is not 1970"
+	else
+		not_ok "DEB changelog date derived from the gitless archive is not 1970 (got '${deb_date:-none}')"
+	fi
+fi
 
 #
 # Package prerequisite reporting. xmms-classic-usto extends this block with

@@ -6,6 +6,11 @@
 #   source-archive.sh create [ARCHIVE]
 #   source-archive.sh verify ARCHIVE
 # XMMS_ARCHIVE_TEST_SELECTION=pr|full selects the shared test path (full default).
+# Archive timestamps come from SOURCE_DATE_EPOCH when it is set, else the
+# Git commit time, else the newest mtime of the source files going into the
+# archive (announced on stderr). A tree with no usable non-zero timestamp
+# fails with a clear error instead of silently stamping the archive with
+# epoch 0 (xmms-classic-gh6p).
 set -eu
 
 script_dir=$(CDPATH='' cd -- "$(dirname "$0")" && pwd -P)
@@ -29,8 +34,18 @@ show_log()
 	tail -n 80 "$1" >&2 || :
 }
 
+# resolve_epoch FILE_LIST sets epoch from SOURCE_DATE_EPOCH when set, then
+# the Git commit time, then the newest mtime of the listed source files.
+# The mtime fallback keeps gitless trees working. The pinned ci-noble
+# release image has no Git, and a pristine `git archive` export or an
+# extracted release archive carries the release timestamps, so the
+# fallback reproduces the release epoch. A tree whose newest timestamp is
+# still the epoch fails loudly instead of writing the 1970 files lintian
+# rejects (xmms-classic-gh6p: the silent epoch-0 fallback behind the 0.2.0
+# release breakage).
 resolve_epoch()
 {
+	epoch_list=$1
 	if [ -n "${SOURCE_DATE_EPOCH:-}" ]; then
 		if ! printf '%s\n' "$SOURCE_DATE_EPOCH" | grep -Eq '^[0-9]+$'; then
 			die "SOURCE_DATE_EPOCH must be a non-negative integer"
@@ -43,9 +58,23 @@ resolve_epoch()
 		[ "$(git -C "$source_root" rev-parse --show-toplevel 2>/dev/null || :)" = "$source_root" ]; then
 		epoch=$(git -C "$source_root" log -1 --format=%ct 2>/dev/null || :)
 	fi
-	if [ -z "$epoch" ]; then
-		epoch=0
+	if [ -n "$epoch" ]; then
+		return 0
 	fi
+	epoch=$(newest_source_mtime "$epoch_list")
+	if ! printf '%s\n' "$epoch" | grep -Eq '^[1-9][0-9]*$'; then
+		die "cannot determine SOURCE_DATE_EPOCH without Git history; refusing to write an epoch-0 archive (set SOURCE_DATE_EPOCH to a non-zero Unix timestamp)"
+	fi
+	printf 'source-archive: SOURCE_DATE_EPOCH is unset and Git history is unavailable; using newest source mtime %s\n' \
+		"$epoch" >&2
+}
+
+newest_source_mtime()
+{
+	(
+		cd "$source_root" || exit 1
+		xargs -d '\n' -r stat -c %Y -- < "$1"
+	) | sort -n | tail -n 1
 }
 
 list_source_files()
@@ -107,7 +136,6 @@ create_archive()
 	fi
 	mkdir -p "$(dirname "$create_output")"
 	create_output=$(CDPATH='' cd -- "$(dirname "$create_output")" && pwd -P)/$(basename "$create_output")
-	resolve_epoch
 
 	create_tmp=$(mktemp -d "${TMPDIR:-/tmp}/xmms-source-archive.XXXXXX")
 	trap 'rm -rf "$create_tmp"' EXIT HUP INT TERM
@@ -116,6 +144,7 @@ create_archive()
 	create_tree=$create_tmp/$create_top
 	mkdir -p "$create_tree"
 	list_source_files "$source_root" "$create_tmp/files"
+	resolve_epoch "$create_tmp/files"
 	tar -C "$source_root" -T "$create_tmp/files" -cf - |
 		tar -C "$create_tree" -xf -
 	if [ -e "$create_tree/.git" ]; then
