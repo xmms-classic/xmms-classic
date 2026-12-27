@@ -17,6 +17,11 @@
 
 Config cfg = { .save_window_position = TRUE };
 
+void dock_snap_begin_resize(GtkWidget *widget)
+{
+	(void) widget;
+}
+
 void dock_snap_shift_neighbors(GtkWidget *widget, gint old_w, gint old_h,
 			       gint new_w, gint new_h)
 {

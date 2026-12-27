@@ -248,6 +248,69 @@ static void test_cover_move_preserves_size(void)
 	g_free(config);
 }
 
+static void test_cover_drag_across_playlist(void)
+{
+	const gint offsets[][2] = {
+		{ 45, -60 }, { 45, -6 }, { 37, -6 }, { 35, 3 },
+		{ 30, 12 }, { 20, 5 }, { 0, 0 }, { 45, -60 }, { 3, 4 }
+	};
+	gint scale;
+
+	for (scale = 1; scale <= 3; scale++)
+	{
+		gint cx = 100 + 275 * scale, cy = 120;
+		gint py = cy + 232 * scale;
+		gchar *config = make_config(scale, 100, cy, FALSE, cx, cy,
+					    275, 232, TRUE, TRUE, 100, py, 550, 232);
+		TestWindowBox playlist = { 100, py, 550 * scale, 232 * scale };
+		SnapFixture f;
+		guint i;
+
+		snap_fixture_start(&f, config, TRUE);
+		wait_cover_initial(&f, cx, cy, scale, 275, 232);
+		snap_fixture_press(f.display, cx + 100 * scale, cy + 6 * scale);
+		for (i = 0; i < G_N_ELEMENTS(offsets); i++)
+		{
+			gint dx = offsets[i][0], dy = offsets[i][1];
+
+			snap_fixture_drag_to(f.display, cx + 100 * scale + dx,
+					     cy + 6 * scale + dy);
+			wait_cover_initial(&f, cx + (ABS(dx) < 10 ? 0 : dx),
+					   cy + (ABS(dy) < 10 ? 0 : dy), scale, 275, 232);
+			snap_fixture_wait_box(f.display, f.playlist_win,
+					      &playlist, WAIT_MS);
+		}
+		snap_fixture_release(f.display);
+		wait_cover_initial(&f, cx, cy, scale, 275, 232);
+		snap_fixture_wait_box(f.display, f.playlist_win, &playlist, WAIT_MS);
+		g_assert_cmpint(test_unexpected_x_error, ==, 0);
+		snap_fixture_stop(&f);
+		g_free(config);
+	}
+}
+
+static void test_cover_resize_past_detached_playlist(void)
+{
+	gchar *config = make_config(1, 20, 120, FALSE, 295, 80,
+				    275, 232, TRUE, TRUE, 20, 352, 550, 232);
+	TestWindowBox playlist = { 20, 352, 550, 232 };
+	SnapFixture f;
+
+	snap_fixture_start(&f, config, TRUE);
+	wait_cover_initial(&f, 295, 80, 1, 275, 232);
+	snap_fixture_press(f.display, 563, 305);
+	snap_fixture_drag_to(f.display, 563, 345);
+	wait_cover_initial(&f, 295, 80, 1, 275, 272);
+	snap_fixture_drag_to(f.display, 563, 370);
+	wait_cover_initial(&f, 295, 80, 1, 275, 288);
+	snap_fixture_wait_box(f.display, f.playlist_win, &playlist, WAIT_MS);
+	snap_fixture_release(f.display);
+	snap_fixture_wait_box(f.display, f.playlist_win, &playlist, WAIT_MS);
+	g_assert_cmpint(test_unexpected_x_error, ==, 0);
+	snap_fixture_stop(&f);
+	g_free(config);
+}
+
 static void test_cover_resize_moves_spanning_playlist(void)
 {
 	const struct { gboolean eq_top, cv_left; } cases[] = {
@@ -410,6 +473,10 @@ int main(int argc, char **argv)
 			test_cover_snaps_to_workarea_boundaries);
 	g_test_add_func("/coverviewerxp-snap/move-preserves-size",
 			test_cover_move_preserves_size);
+	g_test_add_func("/coverviewerxp-snap/drag-across-playlist",
+			test_cover_drag_across_playlist);
+	g_test_add_func("/coverviewerxp-snap/resize-past-detached-playlist",
+			test_cover_resize_past_detached_playlist);
 	g_test_add_func("/coverviewerxp-snap/playlist-spans-both-columns",
 			test_playlist_width_spans_both_columns);
 	g_test_add_func("/coverviewerxp-snap/resize-moves-spanning-playlist",

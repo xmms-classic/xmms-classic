@@ -15,6 +15,7 @@ static const ResizeSnapAxis height_axis = { 116, 58, 29 };
 
 void playlistwin_resize_grip_begin(int width, int height)
 {
+	dock_snap_begin_resize(playlistwin);
 	grip_start_w = width;
 	grip_start_h = height;
 }

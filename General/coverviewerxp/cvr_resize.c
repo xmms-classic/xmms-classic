@@ -31,6 +31,7 @@ void cvr_resize_begin(CvrState *st, gint start_w, gint start_h,
 	if (!st)
 		return;
 	window_placement_cancel_pending();
+	dock_snap_begin_resize(st->window);
 	g_clear_handle_id(&st->settle_source_id, g_source_remove);
 	st->resizing = TRUE;
 	st->resize_start_w = start_w;
