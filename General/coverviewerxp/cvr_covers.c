@@ -59,10 +59,13 @@ static gboolean contains_nocase(const gchar *haystack, const gchar *needle)
 
 static gboolean matches_track(const gchar *filename, const CvrTrackInfo *info)
 {
-	gchar *base = g_path_get_basename(filename);
+	gchar *base;
 	gboolean result = TRUE;
 	gboolean has_any = FALSE;
 
+	if (!info)
+		return FALSE;
+	base = g_path_get_basename(filename);
 	if (info->artist && *info->artist)
 		has_any = TRUE;
 	if (info->album && *info->album)
