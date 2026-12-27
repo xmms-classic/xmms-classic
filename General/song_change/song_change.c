@@ -2,31 +2,22 @@
 
 #include "xmms/i18n.h"
 #include <gtk/gtk.h>
-#include <sys/types.h>
-#include <sys/wait.h>
 
 #include <signal.h>
-#include <unistd.h>
-#include <stdio.h>
-
 #include <string.h>
 
 #include "xmms/plugin.h"
 #include "libxmms/configfile.h"
-#include "libxmms/xmmsctrl.h"
-#include "libxmms/formatter.h"
+#include "song_change_core.h"
 
 static void init(void);
 static void cleanup(void);
 static void configure(void);
-static int timeout_func(gpointer);
 
-static int timeout_tag = 0;
-static int previous_song = -1;
+static SongChangeActions *actions = NULL;
 static char *cmd_line = NULL;
 static char *cmd_line_after = NULL;
 static char *cmd_line_end = NULL;
-static gboolean possible_pl_end;
 
 static GtkWidget *configure_win = NULL, *configure_vbox;
 static GtkWidget *cmd_entry, *cmd_after_entry, *cmd_end_entry;
@@ -78,17 +69,20 @@ static void read_config(void)
 static void init(void)
 {
 	read_config();
-
-	previous_song = -1;
-	timeout_tag = g_timeout_add(100, timeout_func, NULL);
+	actions = song_change_actions_new();
+	song_change_actions_set_commands(actions, cmd_line, cmd_line_after,
+					 cmd_line_end);
+	song_change_actions_start(actions);
 }
 
 static void cleanup(void)
 {
-	if (timeout_tag)
-		g_source_remove(timeout_tag);
-	timeout_tag = 0;
-
+	if (actions)
+	{
+		song_change_actions_stop(actions);
+		song_change_actions_free(actions);
+		actions = NULL;
+	}
 	g_free(cmd_line);
 	g_free(cmd_line_after);
 	g_free(cmd_line_end);
@@ -118,7 +112,7 @@ static void save_and_close(GtkWidget *w, gpointer data)
 	xmms_cfg_write_default_file(cfgfile);
 	xmms_cfg_free(cfgfile);
 
-	if (timeout_tag)
+	if (actions)
 	{
 		g_free(cmd_line);
 		cmd_line = g_strdup(cmd);
@@ -126,6 +120,9 @@ static void save_and_close(GtkWidget *w, gpointer data)
 		cmd_line_after = g_strdup(cmd_after);
 		g_free(cmd_line_end);
 		cmd_line_end = g_strdup(cmd_end);
+		song_change_actions_set_commands(actions, cmd_line,
+						 cmd_line_after,
+						 cmd_line_end);
 	}
 	gtk_window_destroy(GTK_WINDOW(configure_win));
 }
@@ -361,175 +358,4 @@ static void configure(void)
 	gtk_box_append(GTK_BOX(configure_bbox), configure_cancel);
 
 	gtk_window_present(GTK_WINDOW(configure_win));
-}
-
-static void bury_child(int signal)
-{
-	waitpid(-1, NULL, WNOHANG);
-}
-
-static void execute_command(char *cmd)
-{
-	char *argv[4] = {"/bin/sh", "-c", NULL, NULL};
-	int i;
-	argv[2] = cmd;
-	signal(SIGCHLD, bury_child);
-	if (fork() == 0)
-	{
-		for (i = 3; i < 255; i++)
-			close(i);
-		execv("/bin/sh", argv);
-	}
-}
-
-
-static char* escape_shell_chars(const char *string)
-{
-	const char *special = "$`\"\\";
-	const char *in = string;
-	char *out;
-	char *escaped;
-	int num = 0;
-
-	while (*in != '\0')
-		if (strchr(special, *in++))
-			num++;
-
-	escaped = g_malloc(strlen(string) + num + 1);
-
-	in = string;
-	out = escaped;
-
-	while (*in != '\0')
-	{
-		if (strchr(special, *in))
-			*out++ = '\\';
-		*out++ = *in++;
-	}
-	*out = '\0';
-
-	return escaped;
-}
-
-
-void do_command(char *cmd, const char *current_file, int pos)
-{
-	int length, rate, freq, nch;
-	char *str, *shstring = NULL, *temp, numbuf[16];
-	gboolean playing;
-	Formatter *formatter;
-
-	if (cmd && strlen(cmd) > 0)
-	{
-		formatter = xmms_formatter_new();
-		str = xmms_remote_get_playlist_title(sc_gp.xmms_session, pos);
-		if (str)
-		{
-			temp = escape_shell_chars(str);
-			xmms_formatter_associate(formatter, 's', temp);
-			xmms_formatter_associate(formatter, 'n', temp);
-			g_free(str);
-			g_free(temp);
-		}
-		else
-		{
-			xmms_formatter_associate(formatter, 's', "");
-			xmms_formatter_associate(formatter, 'n', "");
-		}
-
-		if (current_file)
-		{
-			temp = escape_shell_chars(current_file);
-			xmms_formatter_associate(formatter, 'f', temp);
-			g_free(temp);
-		}
-		else
-			xmms_formatter_associate(formatter, 'f', "");
-		sprintf(numbuf, "%02d", pos + 1);
-		xmms_formatter_associate(formatter, 't', numbuf);
-		length = xmms_remote_get_playlist_time(sc_gp.xmms_session, pos);
-		if (length != -1)
-		{
-			sprintf(numbuf, "%d", length);
-			xmms_formatter_associate(formatter, 'l', numbuf);
-		}
-		else
-			xmms_formatter_associate(formatter, 'l', "0");
-		xmms_remote_get_info(sc_gp.xmms_session, &rate, &freq, &nch);
-		sprintf(numbuf, "%d", rate);
-		xmms_formatter_associate(formatter, 'r', numbuf);
-		sprintf(numbuf, "%d", freq);
-		xmms_formatter_associate(formatter, 'F', numbuf);
-		sprintf(numbuf, "%d", nch);
-		xmms_formatter_associate(formatter, 'c', numbuf);
-		playing = xmms_remote_is_playing(sc_gp.xmms_session);
-		sprintf(numbuf, "%d", playing);
-		xmms_formatter_associate(formatter, 'p', numbuf);
-		shstring = xmms_formatter_format(formatter, cmd);
-		xmms_formatter_destroy(formatter);
-
-		if (shstring)
-		{
-			execute_command(shstring);
-			g_free(shstring);
-		}
-	}
-}
-
-
-static int timeout_func(gpointer data)
-{
-	int pos;
-	gboolean playing;
-	static char *previous_file = NULL;
-	static gboolean cmd_after_already_run = FALSE;
-	char *current_file;
-
-
-	playing = xmms_remote_is_playing(sc_gp.xmms_session);
-	pos = xmms_remote_get_playlist_pos(sc_gp.xmms_session);
-	current_file = xmms_remote_get_playlist_file(sc_gp.xmms_session, pos);
-
-	if ((pos != previous_song ||
-	     (!previous_file && current_file) ||
-	     (previous_file && !current_file) ||
-	     (previous_file && current_file &&
-	      strcmp(previous_file, current_file))) &&
-	    xmms_remote_get_output_time(sc_gp.xmms_session) > 0)
-	{
-		do_command(cmd_line, current_file, pos);
-		g_free(previous_file);
-		previous_file = g_strdup(current_file);
-		previous_song = pos;
-		cmd_after_already_run = FALSE;
-	}
-	if (!cmd_after_already_run &&
-	    ((xmms_remote_get_playlist_time(sc_gp.xmms_session,pos) -
-	      xmms_remote_get_output_time(sc_gp.xmms_session)) < 100))
-	{
-		do_command(cmd_line_after, current_file, pos);
-		cmd_after_already_run = TRUE;
-	}
-
-	if (playing)
-	{
-		int playlist_length = xmms_remote_get_playlist_length(sc_gp.xmms_session);
-		if (pos + 1 == playlist_length)
-			possible_pl_end = TRUE;
-		else
-			possible_pl_end = FALSE;
-	}
-	else if (possible_pl_end)
-	{
-		if (pos == 0)
-			do_command(cmd_line_end, current_file, pos);
-		possible_pl_end = FALSE;
-		g_free(previous_file);
-		previous_file = NULL;
-	}
-
-	g_free(current_file);
-	current_file = NULL;
-
-	return TRUE;
 }
