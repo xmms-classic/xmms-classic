@@ -24,6 +24,7 @@ void teardown_host(InputPlugin *plugin);
 void playlist_ffaudio_notify_register_tests(void);
 void playlist_ffaudio_identity_register_tests(void);
 void playlist_ffaudio_song_change_register_tests(void);
+void playlist_ffaudio_eof_register_tests(void);
 
 typedef struct
 {

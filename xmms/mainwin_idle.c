@@ -187,8 +187,6 @@ gint idle_func(gpointer data)
 	}
 
 
-	check_ctrlsocket();
-
 	skinnedwin_draw(main_sw, mainwin_force_redraw);
 	if(!count)
 	{

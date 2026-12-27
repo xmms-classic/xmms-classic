@@ -805,16 +805,20 @@
         "/ctrlserver/config-get",
         "/ctrlserver/config-get-missing",
         "/ctrlserver/config-set",
+        "/ctrlserver/dispatch-bounded-yield",
+        "/ctrlserver/dispatch-lock-released",
         "/ctrlserver/enqueue-ack-order",
         "/ctrlserver/existing-commands",
         "/ctrlserver/extended-single-reply",
+        "/ctrlserver/mixed-flood-shutdown",
         "/ctrlserver/no-duplicate-ack",
         "/ctrlserver/outbox-bounds-disconnect",
         "/ctrlserver/outbox-broken-accounting",
         "/ctrlserver/outbox-concurrent-flush",
         "/ctrlserver/outbox-deadline-expires",
+        "/ctrlserver/owner-edits-ordered",
+        "/ctrlserver/playlist-before-drain-completion",
         "/ctrlserver/playlist-completion-ack-order",
-        "/ctrlserver/playlist-inline-completion",
         "/ctrlserver/slow-peer-enqueue-ack",
         "/ctrlserver/slow-reader-deadline",
         "/ctrlserver/payload-layout",
@@ -826,7 +830,9 @@
         "/ctrlserver/reply-ack-order",
         "/ctrlserver/slow-reader-healthy-ping",
         "/ctrlserver/slow-reader-over-bound",
-        "/ctrlserver/vis-client-category"
+        "/ctrlserver/startup-plugin-no-self-wait",
+        "/ctrlserver/vis-client-category",
+        "/ctrlserver/wake-owner-context"
       ]
     },
     "test-ctrlserver-registry": {
@@ -1332,7 +1338,8 @@
         "/ffaudio-playlist/song-change-formats",
         "/ffaudio-playlist/song-change-rapid-fixtures",
         "/ffaudio-playlist/song-change-repeated-stop-fixture",
-        "/ffaudio-playlist/song-change-no-advance-end"
+        "/ffaudio-playlist/song-change-no-advance-end",
+        "/ffaudio-playlist/eof-during-idle-flood"
       ]
     },
     "test-ffaudio-variations": {
@@ -1762,6 +1769,7 @@
       "required_cases": [
         "/keyboard-shortcuts/global-shortcuts-work-from-equalizer",
         "/keyboard-shortcuts/global-shortcuts-work-from-playlist",
+        "/keyboard-shortcuts/input-fair-during-control-flood",
         "/keyboard-shortcuts/main-window-activates-menu-shortcuts"
       ]
     },

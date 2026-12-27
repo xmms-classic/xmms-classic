@@ -142,10 +142,10 @@ static void test_playlist_completion_ack_order(void)
 	ctrl_dispatch_harness_stop(&harness);
 }
 
-/* Runs on the reactor thread and acknowledges before any owner dispatch. */
-static void test_playlist_inline_completion(void)
+/* Playlist edits wait for the owner, then acknowledge after it runs. */
+static void test_playlist_before_drain_completion(void)
 {
-	const gchar playlist[] = "inline.mp3";
+	const gchar playlist[] = "queued.mp3";
 	CtrlDispatchHarness harness;
 	ServerPktHeader hdr;
 	gpointer reply = NULL;
@@ -156,19 +156,20 @@ static void test_playlist_inline_completion(void)
 	ctrl_test_set_recv_timeout(fd, 2000);
 	send_request(fd, CMD_PLAYLIST_ADD_URL_STRING, playlist,
 		     sizeof (playlist));
-	recv_reply(fd, &hdr, &reply);
-	g_assert_cmpuint(hdr.data_length, ==, 0);
-	g_assert_null(reply);
-	g_assert_cmpuint(ctrl_dispatch_harness_drains(&harness), ==, 0);
+	g_assert_true(ctrl_dispatch_harness_wait_served(&harness, 1, 2000));
+	assert_no_bytes(fd);
+	g_assert_cmpuint(ctrl_dispatch_harness_actions(&harness), ==, 0);
+	ctrl_dispatch_harness_drain(&harness);
+	g_assert_true(ctrl_dispatch_harness_wait_drained(&harness, 1, 2000));
 	g_assert_cmpuint(ctrl_dispatch_harness_actions(&harness), ==, 1);
-	g_assert_true(ctrl_dispatch_harness_action_on_reader(&harness));
+	g_assert_false(ctrl_dispatch_harness_action_on_reader(&harness));
 	g_assert_cmpuint(ctrl_dispatch_harness_last_command(&harness), ==,
 			 CMD_PLAYLIST_ADD_URL_STRING);
 	g_assert_cmpstr(ctrl_dispatch_harness_last_payload(&harness), ==,
 			 playlist);
-	ctrl_dispatch_harness_drain(&harness);
-	g_assert_true(ctrl_dispatch_harness_wait_drained(&harness, 1, 2000));
-	g_assert_cmpuint(ctrl_dispatch_harness_actions(&harness), ==, 1);
+	recv_reply(fd, &hdr, &reply);
+	g_assert_cmpuint(hdr.data_length, ==, 0);
+	g_assert_null(reply);
 	g_assert_true(ctrl_test_wait_for_peer_close(fd, 2000));
 	close(fd);
 	ctrl_dispatch_harness_stop(&harness);
@@ -263,8 +264,8 @@ void register_ctrlserver_order_tests(void)
 			test_no_duplicate_ack);
 	g_test_add_func("/ctrlserver/playlist-completion-ack-order",
 			test_playlist_completion_ack_order);
-	g_test_add_func("/ctrlserver/playlist-inline-completion",
-			test_playlist_inline_completion);
+	g_test_add_func("/ctrlserver/playlist-before-drain-completion",
+			test_playlist_before_drain_completion);
 	g_test_add_func("/ctrlserver/extended-single-reply",
 			test_extended_single_reply);
 	g_test_add_func("/ctrlserver/slow-peer-enqueue-ack",

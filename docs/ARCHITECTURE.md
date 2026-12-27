@@ -151,7 +151,7 @@ local notifications and actions instead.
 | Widget kit | `widget.c`, `pbutton.c`, `tbutton.c`, `sbutton.c`, `hslider.c`, `textbox.c`, `svis.c`, `menurow.c`, `playstatus.c`, `number.c` |
 | Skin pipeline | `skin.c`, `bmp.c`, `bitmapfont.c`, `defskin/` |
 | Playback glue | `input.c`, `output.c`, `effect.c`, `visualization.c`, `vis_frame.c`, `general.c`, `outputplugin.c`, `pluginenum.c` |
-| Control plane | `controlsocket.c`, `controlsocket_actions.c`, `control_server.c` (display-free command handler), `control_backend.c` (core adapter) |
+| Control plane | `controlsocket.c`, `controlsocket_actions.c`, `control_dispatch.c` (queued owner dispatch), `control_server.c` (display-free command handler), `control_backend.c` (core adapter) |
 | Configuration | `mainwin_config.c`, `util_config.c`, `main.h` (`Config cfg`) |
 
 ---
@@ -323,11 +323,11 @@ flowchart TB
         GTK["GTK event loop"]
         IDLE["idle_func (~10 ms)"]
         UIOPS["window, playlist, config operations"]
-        APPLY["check_ctrlsocket()"]
+        APPLY["control owner dispatch (bounded)"]
         DRAIN["playlist_notify drain"]
     end
     subgraph reader["control socket reader"]
-        PARSE["accept, parse CMD_*<br/>getters · playlist edits · vis frames"]
+        PARSE["accept, parse CMD_*<br/>getters · vis frames · queue work"]
     end
     subgraph info["playlist get-info thread"]
         PROBE["input_get_song_info()"]

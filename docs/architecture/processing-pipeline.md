@@ -414,8 +414,8 @@ flowchart TB
 | Thread | Typical work |
 | --- | --- |
 | GTK main | UI, preferences, playlist edits |
-| Control-socket reader | Accept clients, answer read-only getters, apply playlist edits, queue the rest |
-| `idle_func` | Poll `input_get_time()`, advance playlist on EOF, drain vis queue, apply queued socket mutations |
+| Control-socket reader | Accept clients, answer read-only getters and vis frames, queue model/UI work, wake the main context |
+| `idle_func` | Poll `input_get_time()`, advance playlist on EOF, drain vis queue |
 | Input plugin | Blocking decode, effects/convert via the output adapter, `buffer_free` wait, `write_audio` |
 | Output worker | Drain the ring buffer and write to ALSA/disk; apply pause/flush state and ALSA soft volume |
 
