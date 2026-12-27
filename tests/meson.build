@@ -2403,6 +2403,44 @@ test(
 )
 
 exe = executable(
+  'test-prefs-preset-live',
+  files(
+    'test-prefs-preset-live.c',
+    '../prefs/prefs_client.c',
+    '../prefs/prefs_client_async.c',
+    '../prefs/prefs_client_config.c',
+    '../prefs/prefs_client_plugin.c',
+    '../prefs/prefs_client_transport.c',
+    '../libxmms/trace.c',
+    '../libxmms/ctrlproto.c',
+    '../libxmms/xmmsctrl.c',
+    '../libxmms/xmmsctrl_commands.c',
+    '../libxmms/xmmsctrl_eq.c',
+    '../libxmms/xmmsctrl_internal.c',
+    '../libxmms/configfile.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [x11_dep] + xtst_deps + [threads_dep] + m_deps,
+  link_with: [test_spawn_objects],
+  c_args: test_common_c_args + have_config + [
+    '-DXMMS_BINARY="' + xmms_binary + '"',
+    '-DPRESET_PACING_OUTPUT="' + cmdline_pacing_output.full_path() + '"',
+  ],
+  install: false,
+)
+test(
+  'test-prefs-preset-live',
+  test_runner,
+  args: ['--', tests_build_dir / 'test-prefs-preset-live'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['integration', 'ui'],
+  depends: [exe, xmms_classic, cmdline_pacing_output],
+  timeout: test_timeout,
+  is_parallel: false,
+)
+
+exe = executable(
   'test-cmdline-launch',
   files('test-cmdline-launch.c'),
   include_directories: test_include_dirs,

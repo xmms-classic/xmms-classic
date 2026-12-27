@@ -805,6 +805,7 @@
         "/ctrlserver/config-get",
         "/ctrlserver/config-get-missing",
         "/ctrlserver/config-set",
+        "/ctrlserver/config-preset-route",
         "/ctrlserver/dispatch-bounded-yield",
         "/ctrlserver/dispatch-lock-released",
         "/ctrlserver/enqueue-ack-order",
@@ -2376,7 +2377,8 @@
         "/prefsconfig/integer-and-string",
         "/prefsconfig/known-keys",
         "/prefsconfig/normalized-unchanged",
-        "/prefsconfig/playlist-format-separate"
+        "/prefsconfig/playlist-format-separate",
+        "/prefsconfig/preset-settings-live"
       ]
     },
     "test-prefs-isolation": {
@@ -2397,6 +2399,16 @@
         "/prefslaunch/slow-peer"
       ]
     },
+    "test-prefs-preset-live": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/prefs-preset-live/settings-persist"
+      ]
+    },
     "test-prefsclient": {
       "suites": [
         "integration",
@@ -2412,6 +2424,7 @@
         "/prefsclient/async-queued-cancel",
         "/prefsclient/async-queued-deadline",
         "/prefsclient/async-timeout",
+        "/prefsclient/config-preset-settings",
         "/prefsclient/config-round-trip",
         "/prefsclient/plugin-commands",
         "/prefsclient/plugin-list",

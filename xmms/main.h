@@ -25,6 +25,9 @@
 #include "window_geometry.h"
 #include "window_positions.h"
 
+#define XMMS_DEFAULT_EQPRESET_DEFAULT_FILE "dir_default.preset"
+#define XMMS_DEFAULT_EQPRESET_EXTENSION "preset"
+
 typedef enum
 {
 	TIMER_ELAPSED, TIMER_REMAINING

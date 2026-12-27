@@ -383,6 +383,19 @@ static void test_preset_read_failure_leaves_default_unwritten(void)
 	g_assert_cmpint(server.config_set_calls, ==, 0);
 	g_assert_cmpint(server.output_select_calls, ==, 0);
 	prefs_client_free(client);
+
+	client = connect_client();
+	prefs_fake_server_mark_missing(&server, "eqpreset_extension");
+	window = build_window(client, &destroyed);
+	preset = find_widget(stack_page(window, "equalizer"),
+			     GTK_TYPE_ENTRY, 1);
+	g_assert_cmpstr(gtk_editable_get_text(GTK_EDITABLE(preset)), ==,
+			"preset");
+	click(window, "OK");
+	g_assert_true(pump_until(destroyed_ready, &destroyed));
+	g_assert_cmpint(server.config_set_calls, ==, 0);
+	g_assert_cmpint(server.output_select_calls, ==, 0);
+	prefs_client_free(client);
 }
 
 static void test_plugin_toggle_is_immediate(void)

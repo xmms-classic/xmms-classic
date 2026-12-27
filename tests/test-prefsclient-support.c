@@ -158,6 +158,26 @@ static void handle_request(FakeServer *server, gint fd)
 				g_byte_array_append(payload,
 						    (const guint8 *) "17", 3);
 			}
+			else if (strcmp(key, "eqpreset_default_file") == 0)
+			{
+				reply[0] = 1;
+				g_byte_array_append(payload,
+						    (const guint8 *) reply,
+						    sizeof (reply));
+				g_byte_array_append(payload,
+					(const guint8 *) "dir_default.preset",
+					strlen("dir_default.preset") + 1);
+			}
+			else if (strcmp(key, "eqpreset_extension") == 0)
+			{
+				reply[0] = 1;
+				g_byte_array_append(payload,
+						    (const guint8 *) reply,
+						    sizeof (reply));
+				g_byte_array_append(payload,
+					(const guint8 *) "preset",
+					strlen("preset") + 1);
+			}
 			else
 				g_byte_array_append(payload,
 						    (const guint8 *) reply,
