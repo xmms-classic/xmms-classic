@@ -334,7 +334,7 @@ static void test_startup_restores_intended_and_keeps_saved_recovery(void)
 		"player_recovery_x=900\nplayer_recovery_y=900\n"
 		"equalizer_x=500\nequalizer_y=60\nequalizer_visible=TRUE\n"
 		"playlist_x=1400\nplaylist_y=400\n"
-		"playlist_recovery_x=100\nplaylist_recovery_y=120\n"
+		"playlist_recovery_x=600\nplaylist_recovery_y=700\n"
 		"playlist_width=400\nplaylist_height=260\n"
 		"playlist_visible=TRUE\n"
 		"skin_scale=1.0\nskin_autoscale=FALSE\n"
@@ -364,8 +364,8 @@ static void test_startup_restores_intended_and_keeps_saved_recovery(void)
 	wait_settled_boxes(display, wins, boxes);
 	g_assert_cmpint(boxes[MAIN_IDX].x, ==, 50);
 	g_assert_cmpint(boxes[MAIN_IDX].y, ==, 60);
-	g_assert_cmpint(boxes[PL_IDX].x, ==, 100);
-	g_assert_cmpint(boxes[PL_IDX].y, ==, 120);
+	g_assert_cmpint(boxes[PL_IDX].x, ==, 600);
+	g_assert_cmpint(boxes[PL_IDX].y, ==, 700);
 	g_assert_cmpint(boxes[PL_IDX].width, ==, 400);
 	g_assert_cmpint(boxes[PL_IDX].height, ==, 260);
 	quit_cleanly(child);
@@ -381,7 +381,7 @@ static void test_startup_restores_intended_and_keeps_saved_recovery(void)
 		g_assert_cmpint(value, ==, 50);
 		g_assert_true(xmms_cfg_read_int(file, "xmms",
 						"playlist_recovery_x", &value));
-		g_assert_cmpint(value, ==, 100);
+		g_assert_cmpint(value, ==, 600);
 		g_assert_true(xmms_cfg_read_int(file, "xmms", "playlist_x", &value));
 		g_assert_cmpint(value, ==, 1400);
 		xmms_cfg_free(file);

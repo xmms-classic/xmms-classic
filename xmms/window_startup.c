@@ -145,42 +145,6 @@ static WindowRect core_rect_new(gint index, gint x, gint y, const Config *c,
 	return rect;
 }
 
-static void apply_default_layout(Config *c, gint scale, const WindowRect *wa,
-				 gboolean cover_layout)
-{
-	GdkRectangle area = { wa->x, wa->y, wa->width, wa->height };
-	CvrDefaultLayout layout;
-
-	cvr_default_fresh_layout(scale, cover_layout ?
-				 WINDOW_DEFAULT_PLAYLIST_H : c->playlist_height,
-				 &area, &layout);
-	c->player_x = layout.main_rect.x;
-	c->player_y = layout.main_rect.y;
-	c->equalizer_x = layout.equalizer_rect.x;
-	c->equalizer_y = layout.equalizer_rect.y;
-	c->playlist_x = layout.playlist_rect.x;
-	c->playlist_y = layout.playlist_rect.y;
-	c->player_display_x = c->player_x;
-	c->player_display_y = c->player_y;
-	c->equalizer_display_x = c->equalizer_x;
-	c->equalizer_display_y = c->equalizer_y;
-	c->playlist_display_x = c->playlist_x;
-	c->playlist_display_y = c->playlist_y;
-	if (cover_layout)
-	{
-		c->playlist_width = WINDOW_DEFAULT_PLAYLIST_W;
-		c->playlist_height = WINDOW_DEFAULT_PLAYLIST_H;
-		c->layout_playlist_width = WINDOW_DEFAULT_PLAYLIST_W;
-		c->layout_playlist_height = WINDOW_DEFAULT_PLAYLIST_H;
-		c->cover_position_override = TRUE;
-		c->cover_size_override = TRUE;
-		c->cover_override_x = layout.cvr_rect.x;
-		c->cover_override_y = layout.cvr_rect.y;
-		c->cover_override_width = WINDOW_DEFAULT_COVER_W;
-		c->cover_override_height = WINDOW_DEFAULT_COVER_H;
-	}
-}
-
 static gboolean core_present(gint index, const Config *c)
 {
 	if (index == 0)
@@ -193,20 +157,36 @@ static gboolean core_present(gint index, const Config *c)
 static void resnap_saved_core(Config *c, gint scale)
 {
 	gint old_scale = c->window_scale > 0 ? c->window_scale : 1;
-	WindowRect old_rects[3];
-	gboolean present[3];
+	WindowRect old_rects[4];
+	gboolean present[4];
 	gint i;
 
-	if (old_scale == scale)
+	if (c->window_scale <= 0 || old_scale == scale)
 		return;
 	for (i = 0; i < 3; i++)
 	{
 		present[i] = core_present(i, c);
 		old_rects[i] = core_rect(i, c, scale, TRUE);
 	}
-	window_geometry_scale_groups(old_rects, present, 3,
+	present[3] = c->cover_position_override ||
+		state_valid(c->cover_geometry_state);
+	if (present[3])
+	{
+		gint cx = c->cover_position_override ?
+			c->cover_override_x : c->cover_x;
+		gint cy = c->cover_position_override ?
+			c->cover_override_y : c->cover_y;
+		gint cw = c->cover_position_override ?
+			c->cover_override_width : c->cover_width;
+		gint ch = c->cover_position_override ?
+			c->cover_override_height : c->cover_height;
+
+		old_rects[3] = (WindowRect) { cx, cy, cw * old_scale,
+					     ch * old_scale };
+	}
+	window_geometry_scale_groups(old_rects, present, 4,
 				     (gdouble) scale / old_scale);
-	for (i = 0; i < 3; i++)
+	for (i = 0; i < 4; i++)
 	{
 		if (!present[i])
 			continue;
@@ -220,10 +200,20 @@ static void resnap_saved_core(Config *c, gint scale)
 			c->equalizer_x = old_rects[i].x;
 			c->equalizer_y = old_rects[i].y;
 		}
-		else
+		else if (i == 2)
 		{
 			c->playlist_x = old_rects[i].x;
 			c->playlist_y = old_rects[i].y;
+		}
+		else
+		{
+			c->cover_x = old_rects[i].x;
+			c->cover_y = old_rects[i].y;
+			if (c->cover_position_override)
+			{
+				c->cover_override_x = old_rects[i].x;
+				c->cover_override_y = old_rects[i].y;
+			}
 		}
 	}
 }
@@ -265,7 +255,7 @@ static void place_missing_core(Config *c, gint scale, const WindowRect *wa)
 	}
 	if (n == 0)
 	{
-		apply_default_layout(c, scale, wa, FALSE);
+		window_startup_apply_default_layout(c, scale, wa, FALSE);
 		return;
 	}
 	for (i = 0; i < 3; i++)
@@ -315,25 +305,6 @@ static void place_missing_core(Config *c, gint scale, const WindowRect *wa)
 		}
 		obstacles[n++] = rect;
 	}
-}
-
-static void startup_cover_rect(Config *c, gint scale, WindowRect *rect,
-			       WindowRect *drag)
-{
-	gint ix = c->cover_position_override ? c->cover_override_x : c->cover_x;
-	gint iy = c->cover_position_override ? c->cover_override_y : c->cover_y;
-	gint iw = c->cover_position_override ? c->cover_override_width :
-		c->cover_width;
-	gint ih = c->cover_position_override ? c->cover_override_height :
-		c->cover_height;
-
-	*rect = (WindowRect) { ix, iy, iw * scale, ih * scale };
-	*drag = (WindowRect) {
-		ix, iy, MAX(0, rect->width - 39 * scale), 40 * scale
-	};
-	c->cover_display_x = ix;
-	c->cover_display_y = iy;
-	c->cover_display_valid = TRUE;
 }
 
 static void startup_recover(Config *c, gint scale)
@@ -401,7 +372,7 @@ static void startup_recover(Config *c, gint scale)
 	}
 	if (cover_present)
 	{
-		startup_cover_rect(c, gscale, &cover_rect, &cover_drag);
+		window_startup_cover_rect(c, gscale, &cover_rect, &cover_drag);
 		windows[count].rect = cover_rect;
 		windows[count].drag_region = cover_drag;
 		windows[count].titlebar_height = cover_drag.height;
@@ -455,7 +426,7 @@ void window_startup_prepare(gint scale)
 	scale = MAX(scale, 1);
 	if (!cfg.save_window_position)
 	{
-		apply_default_layout(&cfg, scale, &wa, TRUE);
+		window_startup_apply_default_layout(&cfg, scale, &wa, TRUE);
 		cfg.player_geometry_state = WINDOW_GEOMETRY_VALID;
 		cfg.equalizer_geometry_state = WINDOW_GEOMETRY_VALID;
 		cfg.playlist_geometry_state = WINDOW_GEOMETRY_VALID;

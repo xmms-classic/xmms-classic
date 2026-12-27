@@ -2142,6 +2142,83 @@ if not get_option('coverviewerxp').disabled()
   )
 
   exe = executable(
+    'test-window-startup-scale-e2e',
+    files(
+      'test-window-startup-scale-e2e.c',
+      'test-spawn-common.c',
+      '../libxmms/configfile.c',
+      '../libxmms/ctrlproto.c',
+      '../libxmms/xmmsctrl.c',
+      '../libxmms/xmmsctrl_commands.c',
+      '../libxmms/xmmsctrl_internal.c',
+    ),
+    include_directories: test_include_dirs,
+    dependencies: common_deps + [x11_dep] + xtst_deps + m_deps,
+    c_args: test_common_c_args + have_config + [
+      '-DXMMS_BINARY="' + xmms_binary + '"',
+    ],
+    install: false,
+  )
+  test(
+    'test-window-startup-scale-e2e',
+    test_runner,
+    args: [
+      '--xvfb',
+      '--geometry',
+      '1280x1024x24',
+      '--require',
+      cvr_plugin_path,
+      '--skip-message',
+      'test-window-startup-scale-e2e: SKIP (coverviewerxp plugin not built)',
+      '--',
+      tests_build_dir / 'test-window-startup-scale-e2e',
+    ],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: [
+      'ui',
+      'integration',
+    ],
+    depends: [
+      exe,
+      xmms_classic,
+      coverviewerxp_stage,
+    ],
+    timeout: test_timeout,
+    is_parallel: false,
+  )
+
+  exe = executable(
+    'test-window-cover-drag',
+    files('test-window-drag.c', 'test-spawn-common.c', 'test-x11-capture.c'),
+    include_directories: test_include_dirs,
+    dependencies: common_deps + [x11_dep] + xtst_deps,
+    c_args: test_common_c_args + [
+      '-DXMMS_BINARY="' + xmms_binary + '"',
+      '-DTEST_COVER_ONLY=1',
+    ],
+    install: false,
+  )
+  test(
+    'test-window-cover-drag',
+    test_runner,
+    args: [
+      '--require',
+      cvr_plugin_path,
+      '--skip-message',
+      'test-window-cover-drag: SKIP (coverviewerxp plugin not built)',
+      '--',
+      tests_build_dir / 'test-window-cover-drag',
+    ],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: ['ui', 'integration'],
+    depends: [exe, xmms_classic, coverviewerxp_stage],
+    timeout: test_timeout,
+    is_parallel: false,
+  )
+
+  exe = executable(
     'test-scale-manual-match',
     files(
       'test-scale-manual-match.c',
@@ -2198,6 +2275,8 @@ else
     'test-window-recovery-behavior-e2e',
     'test-window-positions',
     'test-window-startup-e2e',
+    'test-window-startup-scale-e2e',
+    'test-window-cover-drag',
   ]
     test(
       cvr_e2e_name,

@@ -61,6 +61,28 @@ static void test_fit_oversized_keeps_upper_left(void)
 	g_assert_cmpint(rects[0].y, ==, 999);
 }
 
+static void test_fit_uses_group_workarea(void)
+{
+	WindowRect workareas[4] = {
+		{ 0, 0, 800, 600 },
+		{ 0, 0, 800, 600 },
+		{ 800, 0, 800, 600 },
+		{ 0, 0, 800, 600 },
+	};
+	WindowRect rects[4] = {
+		{ 100, 100, 275, 116 },
+		{ 100, 216, 275, 116 },
+		{ 900, 100, 300, 232 },
+		{ 0, 0, 0, 0 },
+	};
+	gboolean present[4] = { TRUE, TRUE, TRUE, FALSE };
+
+	window_layout_fit_workareas(rects, present, 4, rects, workareas);
+	g_assert_cmpint(rects[0].x, ==, 100);
+	g_assert_cmpint(rects[2].x, ==, 900);
+	g_assert_cmpint(rects[2].y, ==, 100);
+}
+
 static void base_scale_one(WindowRect rects[4], gboolean present[4])
 {
 	rects[0] = (WindowRect) { 450, 100, 275, 116 };
@@ -201,6 +223,8 @@ int main(int argc, char **argv)
 	g_test_init(&argc, &argv, NULL);
 	g_test_add_func("/window-layout/fit-shifts-groups-minimally",
 			test_fit_shifts_groups_minimally);
+	g_test_add_func("/window-layout/fit-uses-group-workarea",
+			test_fit_uses_group_workarea);
 	g_test_add_func("/window-layout/fit-oversized-keeps-upper-left",
 			test_fit_oversized_keeps_upper_left);
 	g_test_add_func("/window-layout/scale-fit-restores-original",

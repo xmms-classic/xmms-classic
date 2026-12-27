@@ -222,6 +222,32 @@ static void test_saved_recovery_survives_restart(void)
 	g_assert_cmpint(results[1].rect.x, ==, 500);
 }
 
+static void test_saved_recovery_rejects_collision(void)
+{
+	WindowRect wa = { 0, 0, 1280, 1024 };
+	WindowRecoveryWindow windows[2];
+	WindowRecoverySaved saved[2] = { { 0 } };
+	WindowRecoveryResult results[2];
+	WindowRecoveryInput in = { &wa, 1, windows, 2 };
+
+	windows[0] = make_main(-230, 100, 1);
+	windows[1] = make_main(100, 300, 1);
+	saved[0] = (WindowRecoverySaved) { TRUE, 100, 300 };
+	window_recovery_decide(&in, saved, results);
+	g_assert_true(results[0].has_recovery);
+	g_assert_cmpint(results[0].rect.x, ==, -212);
+	g_assert_cmpint(results[1].rect.x, ==, 100);
+	g_assert_cmpint(results[1].rect.y, ==, 300);
+	g_assert_false(results[0].recovery.x <
+		       results[1].rect.x + results[1].rect.width &&
+		       results[1].rect.x < results[0].recovery.x +
+		       results[0].recovery.width &&
+		       results[0].recovery.y <
+		       results[1].rect.y + results[1].rect.height &&
+		       results[1].rect.y < results[0].recovery.y +
+		       results[0].recovery.height);
+}
+
 static void test_accessible_intended_clears_recovery(void)
 {
 	WindowRect wa = { 0, 0, 1280, 1024 };
@@ -309,6 +335,8 @@ int main(int argc, char **argv)
 			test_saved_recovery_survives_restart);
 	g_test_add_func("/window-recovery/saved-recovery-recomputes-scale",
 			test_saved_recovery_recomputes_after_scale_change);
+	g_test_add_func("/window-recovery/saved-recovery-rejects-collision",
+			test_saved_recovery_rejects_collision);
 	g_test_add_func("/window-recovery/accessible-clears-recovery",
 			test_accessible_intended_clears_recovery);
 	g_test_add_func("/window-recovery/unusable-saved-recomputes-group",

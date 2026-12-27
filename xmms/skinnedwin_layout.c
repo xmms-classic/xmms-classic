@@ -202,7 +202,7 @@ void skinnedwin_set_scale_all(gint new_scale)
 	SkinnedWindow *main_sw = skinnedwin_by_role(SKINNED_ROLE_PLAYER);
 	SkinnedWindow *eq_sw = skinnedwin_by_role(SKINNED_ROLE_EQUALIZER);
 	SkinnedWindow *pl_sw = skinnedwin_by_role(SKINNED_ROLE_PLAYLIST);
-	WindowRect rects[4], out[4], workarea;
+	WindowRect rects[4], out[4], workareas[4];
 	gboolean present[4], out_present[4];
 	gint new_w[4], new_h[4], old_scale, eq_scale;
 	gint cover_skin_w = 0, cover_skin_h = 0;
@@ -224,9 +224,13 @@ void skinnedwin_set_scale_all(gint new_scale)
 	new_h[2] = skinnedwin_skin_height(pl_sw) * new_scale;
 	new_w[3] = cover_skin_w * new_scale;
 	new_h[3] = cover_skin_h * new_scale;
-	workarea = window_startup_workarea(present[0] ? &rects[0] : NULL);
-	window_layout_plan_scale(old_scale, new_scale, rects, present,
-				 new_w, new_h, &workarea, out, out_present);
+	for (gint i = 0; i < 4; i++)
+		workareas[i] = window_startup_workarea(
+			present[i] ? &rects[i] :
+			(present[0] ? &rects[0] : NULL));
+	window_layout_plan_scale_areas(old_scale, new_scale, rects, present,
+				       new_w, new_h, workareas, out,
+				       out_present);
 	sw_apply_layout(new_scale, out, out_present, cover_skin_w,
 			cover_skin_h);
 }
@@ -234,7 +238,7 @@ void skinnedwin_set_scale_all(gint new_scale)
 void skinnedwin_layout_sync(void)
 {
 	WindowRect rects[4];
-	gboolean present[4];
+	gboolean present[4], recovered[4];
 	gint scale, cover_skin_w = 0, cover_skin_h = 0;
 
 	if (!mainwin || !skinnedwin_by_role(SKINNED_ROLE_PLAYER))
@@ -244,5 +248,7 @@ void skinnedwin_layout_sync(void)
 		return;
 	sw_capture_layout(scale, rects, present, &cover_skin_w,
 			  &cover_skin_h, TRUE);
-	window_layout_sync(scale, rects, present);
+	for (gint i = 0; i < 4; i++)
+		recovered[i] = cfg.position_meta[i].recovery_present;
+	window_layout_sync_roles(scale, rects, present, recovered);
 }

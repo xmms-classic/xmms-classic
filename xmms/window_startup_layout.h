@@ -20,9 +20,15 @@
 #define XMMS_WINDOW_STARTUP_LAYOUT_H
 
 #include <glib.h>
+#include "window_geometry.h"
 
 struct Config;
 
 gboolean window_startup_apply_saved_layout(struct Config *c, gint scale);
+void window_startup_apply_default_layout(struct Config *c, gint scale,
+					 const WindowRect *wa,
+					 gboolean cover_layout);
+void window_startup_cover_rect(struct Config *c, gint scale, WindowRect *rect,
+			       WindowRect *drag);
 
 #endif

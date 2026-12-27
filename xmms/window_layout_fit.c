@@ -40,16 +40,14 @@ static gint axis_shift(gint start, gint extent, gint wa_start, gint wa_extent)
 	return 0;
 }
 
-void window_layout_fit_workarea(WindowRect *rects, const gboolean *present,
-				gint count, const WindowRect *group_rects,
-				const WindowRect *workarea)
+static void fit_with_areas(WindowRect *rects, const gboolean *present,
+			   gint count, const WindowRect *group_rects,
+			   const WindowRect *workareas)
 {
 	gint parent[8];
 	gint i, j;
 
-	g_return_if_fail(rects != NULL && present != NULL);
-	g_return_if_fail(count > 0 && count <= 8);
-	if (!workarea || workarea->width <= 0 || workarea->height <= 0)
+	if (!workareas)
 		return;
 	if (!group_rects)
 		group_rects = rects;
@@ -95,12 +93,13 @@ void window_layout_fit_workarea(WindowRect *rects, const gboolean *present,
 			max_x = MAX(max_x, rects[j].x + rects[j].width);
 			max_y = MAX(max_y, rects[j].y + rects[j].height);
 		}
-		if (min_x > max_x)
+		if (min_x > max_x || workareas[root].width <= 0 ||
+		    workareas[root].height <= 0)
 			continue;
-		dx = axis_shift(min_x, max_x - min_x, workarea->x,
-				workarea->width);
-		dy = axis_shift(min_y, max_y - min_y, workarea->y,
-				workarea->height);
+		dx = axis_shift(min_x, max_x - min_x, workareas[root].x,
+				workareas[root].width);
+		dy = axis_shift(min_y, max_y - min_y, workareas[root].y,
+				workareas[root].height);
 		if (dx == 0 && dy == 0)
 			continue;
 		for (j = 0; j < count; j++)
@@ -111,4 +110,31 @@ void window_layout_fit_workarea(WindowRect *rects, const gboolean *present,
 			rects[j].y += dy;
 		}
 	}
+}
+
+void window_layout_fit_workarea(WindowRect *rects, const gboolean *present,
+				gint count, const WindowRect *group_rects,
+				const WindowRect *workarea)
+{
+	WindowRect areas[8];
+	gint i;
+
+	g_return_if_fail(rects != NULL && present != NULL);
+	g_return_if_fail(count > 0 && count <= 8);
+	if (!workarea || workarea->width <= 0 || workarea->height <= 0)
+		return;
+	for (i = 0; i < count; i++)
+		areas[i] = *workarea;
+	fit_with_areas(rects, present, count, group_rects, areas);
+}
+
+void window_layout_fit_workareas(WindowRect *rects, const gboolean *present,
+				 gint count, const WindowRect *group_rects,
+				 const WindowRect *workareas)
+{
+	g_return_if_fail(rects != NULL && present != NULL);
+	g_return_if_fail(count > 0 && count <= 8);
+	if (!workareas)
+		return;
+	fit_with_areas(rects, present, count, group_rects, workareas);
 }

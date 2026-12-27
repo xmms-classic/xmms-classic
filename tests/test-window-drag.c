@@ -163,6 +163,7 @@ static void fast_drag(Display *display, Window window, TestWindowBox start,
 	g_assert_true(boxes_equal(&moved, result));
 }
 
+#ifndef TEST_COVER_ONLY
 static void test_detached_playlist_drag_scales(void)
 {
 	gint scale;
@@ -194,6 +195,9 @@ static void test_detached_playlist_drag_scales(void)
 	}
 }
 
+#endif
+
+#ifdef TEST_COVER_ONLY
 static void test_detached_cover_drag_scales(void)
 {
 	gint scale;
@@ -234,6 +238,8 @@ static void test_detached_cover_drag_scales(void)
 	}
 }
 
+#endif
+
 int main(int argc, char **argv)
 {
 	GPid xvfb_pid = 0;
@@ -241,14 +247,17 @@ int main(int argc, char **argv)
 	int result;
 
 	g_test_init(&argc, &argv, NULL);
+#ifndef TEST_COVER_ONLY
 	g_test_add_func("/window-drag/detached-playlist-scales",
 			test_detached_playlist_drag_scales);
-	g_test_add_func("/window-drag/detached-cover-scales",
+#else
+	g_test_add_func("/cover-drag/detached-cover-scales",
 			test_detached_cover_drag_scales);
+#endif
 	if (!test_start_xvfb("1280x1024x24", &xvfb_pid, &xvfb_display))
 	{
-		g_print("Xvfb is not available; skipping the e2e suite\n");
-		return 0;
+		g_print("SKIP: Xvfb is not available\n");
+		return 77;
 	}
 	g_setenv("DISPLAY", xvfb_display, TRUE);
 	result = g_test_run();

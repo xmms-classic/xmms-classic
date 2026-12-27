@@ -36,6 +36,9 @@ WindowLayoutRole;
 void window_layout_fit_workarea(WindowRect *rects, const gboolean *present,
 				gint count, const WindowRect *group_rects,
 				const WindowRect *workarea);
+void window_layout_fit_workareas(WindowRect *rects, const gboolean *present,
+				 gint count, const WindowRect *group_rects,
+				 const WindowRect *workareas);
 void window_layout_reset(void);
 void window_layout_read_config(ConfigFile *file);
 void window_layout_write_config(ConfigFile *file);
@@ -49,8 +52,19 @@ void window_layout_plan_scale(gint old_scale, gint new_scale,
 			      const gint *new_width, const gint *new_height,
 			      const WindowRect *workarea,
 			      WindowRect *out_rects, gboolean *out_present);
+void window_layout_plan_scale_areas(gint old_scale, gint new_scale,
+				    const WindowRect *actual,
+				    const gboolean *present,
+				    const gint *new_width,
+				    const gint *new_height,
+				    const WindowRect *workareas,
+				    WindowRect *out_rects,
+				    gboolean *out_present);
 void window_layout_sync(gint scale, const WindowRect *actual,
 			const gboolean *present);
+void window_layout_sync_roles(gint scale, const WindowRect *actual,
+			      const gboolean *present,
+			      const gboolean *recovered);
 gboolean window_layout_state_valid(gint scale);
 
 #endif

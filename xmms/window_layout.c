@@ -52,7 +52,8 @@ static void layout_clear_other_scales(gint keep_scale)
 }
 
 static gboolean layout_sync_edit(gint scale, const WindowRect *actual,
-				 const gboolean *present)
+				 const gboolean *present,
+				 const gboolean *recovered)
 {
 	WindowLayoutScaleState *state;
 	gboolean size_changed = FALSE, pos_changed = FALSE;
@@ -99,7 +100,8 @@ static gboolean layout_sync_edit(gint scale, const WindowRect *actual,
 			size_changed = TRUE;
 		if (actual[i].x != slot->shown.x ||
 		    actual[i].y != slot->shown.y)
-			pos_changed = TRUE;
+			if (!recovered || !recovered[i])
+				pos_changed = TRUE;
 	}
 	edited = size_changed || pos_changed || presence_changed;
 	if (!edited)
@@ -116,6 +118,11 @@ static gboolean layout_sync_edit(gint scale, const WindowRect *actual,
 		if (!slot->present)
 		{
 			slot->desired = actual[i];
+		}
+		else if (recovered && recovered[i])
+		{
+			slot->desired.width = actual[i].width;
+			slot->desired.height = actual[i].height;
 		}
 		else if (size_changed)
 		{
@@ -321,12 +328,14 @@ void window_layout_apply_sizes(gint scale, const WindowRect rects[4],
 		slot->shown.height = rects[i].height;
 	}
 }
-void window_layout_plan_scale(gint old_scale, gint new_scale,
-			      const WindowRect *actual,
-			      const gboolean *present,
-			      const gint *new_width, const gint *new_height,
-			      const WindowRect *workarea,
-			      WindowRect *out_rects, gboolean *out_present)
+void window_layout_plan_scale_areas(gint old_scale, gint new_scale,
+				    const WindowRect *actual,
+				    const gboolean *present,
+				    const gint *new_width,
+				    const gint *new_height,
+				    const WindowRect *workareas,
+				    WindowRect *out_rects,
+				    gboolean *out_present)
 {
 	WindowLayoutScaleState *old_state, *target;
 	WindowRect target_desired[WINDOW_LAYOUT_ROLE_COUNT];
@@ -338,7 +347,7 @@ void window_layout_plan_scale(gint old_scale, gint new_scale,
 	if (old_scale < 1 || old_scale > XMMS_SKIN_MAX_SCALE ||
 	    new_scale < 1 || new_scale > XMMS_SKIN_MAX_SCALE)
 		return;
-	edited = layout_sync_edit(old_scale, actual, present);
+	edited = layout_sync_edit(old_scale, actual, present, NULL);
 	old_state = &layout_states[old_scale];
 	target = &layout_states[new_scale];
 	cached = target->valid && !edited;
@@ -365,9 +374,9 @@ void window_layout_plan_scale(gint old_scale, gint new_scale,
 				     out_present, WINDOW_LAYOUT_ROLE_COUNT,
 				     (gdouble) new_scale / old_scale);
 	memcpy(shown, target_desired, sizeof (shown));
-	window_layout_fit_workarea(shown, out_present,
-				   WINDOW_LAYOUT_ROLE_COUNT,
-				   group_source, workarea);
+	window_layout_fit_workareas(shown, out_present,
+				    WINDOW_LAYOUT_ROLE_COUNT, group_source,
+				    workareas);
 	memset(target, 0, sizeof (*target));
 	target->valid = TRUE;
 	for (i = 0; i < WINDOW_LAYOUT_ROLE_COUNT; i++)
@@ -384,8 +393,32 @@ void window_layout_plan_scale(gint old_scale, gint new_scale,
 	}
 }
 
+void window_layout_plan_scale(gint old_scale, gint new_scale,
+			      const WindowRect *actual,
+			      const gboolean *present,
+			      const gint *new_width, const gint *new_height,
+			      const WindowRect *workarea,
+			      WindowRect *out_rects, gboolean *out_present)
+{
+	WindowRect areas[WINDOW_LAYOUT_ROLE_COUNT];
+	gint i;
+
+	for (i = 0; i < WINDOW_LAYOUT_ROLE_COUNT; i++)
+		areas[i] = *workarea;
+	window_layout_plan_scale_areas(old_scale, new_scale, actual, present,
+				       new_width, new_height, areas,
+				       out_rects, out_present);
+}
+
+void window_layout_sync_roles(gint scale, const WindowRect *actual,
+			      const gboolean *present,
+			      const gboolean *recovered)
+{
+	layout_sync_edit(scale, actual, present, recovered);
+}
+
 void window_layout_sync(gint scale, const WindowRect *actual,
 			const gboolean *present)
 {
-	layout_sync_edit(scale, actual, present);
+	layout_sync_edit(scale, actual, present, NULL);
 }

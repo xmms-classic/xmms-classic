@@ -340,6 +340,26 @@ static void test_scale_toggle_during_recovery_preserves_intended(void)
 					   "window_recovery_x", &value));
 	}
 
+	child = reg_spawn(home, small_name);
+	reg_find_windows(small, wins);
+	reg_wait_stable(small, wins, stable);
+	reg_quit(child);
+	reg_assert_int(home, "xmms", "player_x", 950);
+	reg_assert_int(home, "xmms", "player_y", 764);
+	reg_assert_int(home, "xmms", "equalizer_x", 950);
+	reg_assert_int(home, "xmms", "equalizer_y", 880);
+	reg_assert_int(home, "coverviewerxp", "window_x", 40);
+	reg_assert_int(home, "coverviewerxp", "window_y", 700);
+
+	expected_large(want);
+	child = reg_spawn(home, NULL);
+	reg_find_windows(large, wins);
+	reg_wait_stable(large, wins, stable);
+	send_ctrl_d(large, wins[REG_MAIN]);
+	reg_wait_boxes(large, wins, want);
+	reg_quit(child);
+	assert_restored_intent(home);
+
 	XCloseDisplay(small);
 	XCloseDisplay(large);
 	test_terminate_child_attempts(small_pid, 100, 20000);

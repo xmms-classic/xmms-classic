@@ -74,32 +74,12 @@ static void write_optional_pair(ConfigFile *file, const gchar *section,
 	}
 }
 
-static gchar *make_key(const gchar *prefix, const gchar *suffix,
-		       const gchar *kind)
-{
-	gchar *base = suffix && *suffix ?
-		g_strdup_printf("%s_%s", prefix, suffix) : g_strdup(prefix);
-	gchar *key;
-
-	if (strcmp(kind, "monitor") == 0)
-	{
-		if (strcmp(base, "window") == 0)
-			key = g_strdup("window_monitor");
-		else
-			key = g_strdup_printf("%s_monitor", base);
-	}
-	else
-		key = g_strdup_printf("%s_%s", base, kind);
-	g_free(base);
-	return key;
-}
-
 static void read_role(ConfigFile *file, const PositionKeys *keys,
 		      struct Config *cfg)
 {
 	WindowPositionMeta *meta = &cfg->position_meta[keys->role];
-	gchar *rx = make_key(keys->prefix, "recovery", "x");
-	gchar *ry = make_key(keys->prefix, "recovery", "y");
+	gchar *rx = g_strdup_printf("%s_recovery_x", keys->prefix);
+	gchar *ry = g_strdup_printf("%s_recovery_y", keys->prefix);
 
 	meta->recovery_present = read_int_pair(file, keys->section, rx, ry,
 					       &meta->recovery_x,
@@ -124,8 +104,8 @@ static void write_role(ConfigFile *file, const PositionKeys *keys,
 		       const struct Config *cfg)
 {
 	const WindowPositionMeta *meta = &cfg->position_meta[keys->role];
-	gchar *rx = make_key(keys->prefix, "recovery", "x");
-	gchar *ry = make_key(keys->prefix, "recovery", "y");
+	gchar *rx = g_strdup_printf("%s_recovery_x", keys->prefix);
+	gchar *ry = g_strdup_printf("%s_recovery_y", keys->prefix);
 
 	write_optional_pair(file, keys->section, rx, ry,
 			    meta->recovery_present,

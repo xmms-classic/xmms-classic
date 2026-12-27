@@ -252,6 +252,44 @@ void window_recovery_decide(const WindowRecoveryInput *input,
 		}
 		if (!any_moved)
 			continue;
+		if (all_saved)
+		{
+			for (j = 0; j < n && all_saved; j++)
+			{
+				WindowRect saved_rect;
+				gint k;
+
+				if (!input->windows[j].present ||
+				    parent[j] != group || !results[j].moved)
+					continue;
+				saved_rect = input->windows[j].rect;
+				saved_rect.x = saved[j].x;
+				saved_rect.y = saved[j].y;
+				for (k = 0; k < n; k++)
+				{
+					const WindowRect *other;
+
+					if (!input->windows[k].present ||
+					    parent[k] == group)
+						continue;
+					other = &results[k].rect;
+					if ((saved_rect.x <
+					     other->x + other->width &&
+					     other->x < saved_rect.x +
+					     saved_rect.width &&
+					     saved_rect.y <
+					     other->y + other->height &&
+					     other->y < saved_rect.y +
+					     saved_rect.height) ||
+					    window_rects_touch(&saved_rect,
+							       other))
+					{
+						all_saved = FALSE;
+						break;
+					}
+				}
+			}
+		}
 		for (j = 0; j < n; j++)
 		{
 			if (!input->windows[j].present ||

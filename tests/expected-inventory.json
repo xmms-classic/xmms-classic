@@ -2098,7 +2098,13 @@
         "integration",
         "ui"
       ],
-      "policy": "required",
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        }
+      ],
       "required_cases": [
         "/playlist-snap/beyond-distance-and-min",
         "/playlist-snap/disabled",
@@ -2848,14 +2854,42 @@
         "/visclient/title"
       ]
     },
+    "test-window-cover-drag": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        },
+        {
+          "reason": "test-window-cover-drag: SKIP (coverviewerxp plugin not built)",
+          "absent_artifacts": [
+            "plugins/General/libcoverviewerxp.so",
+            "General/libcoverviewerxp.so"
+          ]
+        }
+      ],
+      "required_cases": [
+        "/cover-drag/detached-cover-scales"
+      ]
+    },
     "test-window-drag": {
       "suites": [
         "integration",
         "ui"
       ],
-      "policy": "required",
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        }
+      ],
       "required_cases": [
-        "/window-drag/detached-cover-scales",
         "/window-drag/detached-playlist-scales"
       ]
     },
@@ -2964,6 +2998,7 @@
       "required_cases": [
         "/window-layout/fit-oversized-keeps-upper-left",
         "/window-layout/fit-shifts-groups-minimally",
+        "/window-layout/fit-uses-group-workarea",
         "/window-layout/move-at-enlarged-replaces-original",
         "/window-layout/persists-desired-and-shown",
         "/window-layout/resize-keeps-adjustment-temporary",
@@ -3034,6 +3069,7 @@
         "/window-recovery/nearest-workarea",
         "/window-recovery/oversized-player-priority",
         "/window-recovery/saved-recovery-recomputes-scale",
+        "/window-recovery/saved-recovery-rejects-collision",
         "/window-recovery/saved-recovery-survives-restart",
         "/window-recovery/unusable-saved-recomputes-group"
       ]
@@ -3059,10 +3095,12 @@
       ],
       "required_cases": [
         "/window-monitor-recovery/disconnect-reconnect-restores",
+        "/window-monitor-recovery/known-scale-resnaps-cover",
         "/window-monitor-recovery/metadata-relative-absolute",
         "/window-monitor-recovery/new-placement-supersedes",
         "/window-monitor-recovery/preserves-intended-all-scales",
-        "/window-monitor-recovery/scale-toggle-recovery"
+        "/window-monitor-recovery/scale-toggle-recovery",
+        "/window-monitor-recovery/without-scale-history"
       ]
     },
     "test-window-positions": {
@@ -3086,6 +3124,31 @@
       ],
       "required_cases": [
         "/window-positions/disabled-save-default-layout"
+      ]
+    },
+    "test-window-startup-scale-e2e": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        },
+        {
+          "reason": "test-window-startup-scale-e2e: SKIP (coverviewerxp plugin not built)",
+          "absent_artifacts": [
+            "plugins/General/libcoverviewerxp.so",
+            "General/libcoverviewerxp.so"
+          ]
+        }
+      ],
+      "required_cases": [
+        "/window-startup-scale/known-scale-resnaps-cover",
+        "/window-startup-scale/reconnect-all-scales",
+        "/window-startup-scale/without-scale-history"
       ]
     },
     "test-window-startup-e2e": {
