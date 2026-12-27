@@ -214,3 +214,7 @@ void xmms_remote_play_pause(gint s)
 {
 	(void) s;
 }
+
+void window_placement_cancel_pending(void)
+{
+}

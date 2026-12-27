@@ -18,6 +18,7 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
 #include "xmms.h"
+#include "window_placement.h"
 
 #include "eq_presets_ui.h"
 #include "eq_state.h"
@@ -192,10 +193,12 @@ void equalizerwin_press(GtkWidget * widget, WidgetEvent * event,
 	     !inside_sensitive_widgets(event->x, event->y)))
 	{
 		skinnedwin_raise(equalizer_sw);
+		window_placement_cancel_pending();
 		dock_move_press(dock_window_list, equalizerwin, event, FALSE);
 	}
 	else if (event->button == 1 && event->n_press == 2 && event->y < 14)
 	{
+		window_placement_cancel_pending();
 		equalizerwin_set_shade(!cfg.equalizer_shaded);
 		if (dock_is_moving(equalizerwin))
 			dock_move_release(equalizerwin);

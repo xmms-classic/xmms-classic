@@ -23,12 +23,14 @@
 
 #include "xmms/dock_snap.h"
 #include "xmms/skin.h"
+#include "xmms/window_placement.h"
 
 void cvr_resize_begin(CvrState *st, gint start_w, gint start_h,
 		      gdouble x, gdouble y)
 {
 	if (!st)
 		return;
+	window_placement_cancel_pending();
 	g_clear_handle_id(&st->settle_source_id, g_source_remove);
 	st->resizing = TRUE;
 	st->resize_start_w = start_w;

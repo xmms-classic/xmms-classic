@@ -17,6 +17,7 @@
  */
 #include "libxmms/trace_input.h"
 #include "xmms.h"
+#include "window_placement.h"
 
 struct _SkinnedWindow
 {
@@ -240,6 +241,7 @@ void skinnedwin_set_shade(SkinnedWindow * sw, gboolean shaded)
 	if (*spec->shaded == shaded)
 		return;
 
+	window_placement_cancel_pending();
 	*spec->shaded = shaded;
 	new_h = (shaded ? spec->shade_height : spec->skin_height()) *
 		sw_scale(sw);
@@ -408,6 +410,7 @@ static void sw_set_scale_shell(SkinnedWindow * sw, gint scale_minus_one,
 {
 	gint scale = scale_minus_one + 1;
 
+	window_placement_cancel_pending();
 	if (scale < 1)
 		scale = 1;
 	if (move_docked)

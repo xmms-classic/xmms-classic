@@ -23,5 +23,6 @@
 
 GArray *window_recovery_collect_workareas(void);
 void window_recovery_monitor_init(void);
+void window_recovery_cancel_pending(void);
 
 #endif

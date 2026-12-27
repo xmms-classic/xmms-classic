@@ -162,6 +162,11 @@ static void monitors_changed_cb(GListModel *model, guint position,
 	schedule_recovery();
 }
 
+void window_recovery_cancel_pending(void)
+{
+	g_clear_handle_id(&monitor_source_id, g_source_remove);
+}
+
 void window_recovery_monitor_init(void)
 {
 	GdkDisplay *display = gdk_display_get_default();

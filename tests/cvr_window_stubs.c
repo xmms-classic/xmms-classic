@@ -49,6 +49,10 @@ void cvr_request_disable(void)
 {
 }
 
+void window_placement_cancel_pending(void)
+{
+}
+
 void dock_resize_widget(GtkWidget *widget, gint width, gint height)
 {
 	(void) widget;
