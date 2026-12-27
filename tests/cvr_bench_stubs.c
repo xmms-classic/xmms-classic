@@ -73,6 +73,13 @@ void util_set_default_window_size(GtkWindow *w, gint dw, gint dh)
 	(void) dh;
 }
 
+void dock_resize_widget(GtkWidget *w, gint width, gint height)
+{
+	(void) w;
+	(void) width;
+	(void) height;
+}
+
 void widget_surface_root_origin(GtkWidget *w, gint *x, gint *y)
 {
 	(void) w;

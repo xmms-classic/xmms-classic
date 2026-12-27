@@ -2347,6 +2347,39 @@
         "/save-dialog/popup-save-cancel-keeps-player"
       ]
     },
+    "test-scale-seams": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        },
+        {
+          "reason": "test-scale-seams: SKIP (coverviewerxp plugin not built)",
+          "absent_artifacts": [
+            "plugins/General/libcoverviewerxp.so",
+            "General/libcoverviewerxp.so"
+          ]
+        }
+      ],
+      "required_cases": [
+        "/scale-seams/detached-cover-5px-gap-independent",
+        "/scale-seams/eq-top-cover-left-2x-3x",
+        "/scale-seams/eq-top-cover-right-2x-3x",
+        "/scale-seams/hidden-core-rejoin-current-scale",
+        "/scale-seams/hidden-cover-without-track-rejoins",
+        "/scale-seams/hundred-toggles-without-drift",
+        "/scale-seams/main-top-cover-left-1x-2x",
+        "/scale-seams/main-top-cover-right-1x-2x",
+        "/scale-seams/matched-cover-size-roundtrips",
+        "/scale-seams/shaded-window-survives-scale",
+        "/scale-seams/unlinked-equalizer-displayed-contacts"
+      ]
+    },
     "test-skinnedwin-chrome": {
       "suites": [
         "ui",
@@ -2804,6 +2837,7 @@
       "required_cases": [
         "/window-geometry/safe-placement",
         "/window-geometry/scale-groups",
+        "/window-geometry/scale-layout-exact-contacts",
         "/window-geometry/validation-states",
         "/window-geometry/write-preserves-disabled"
       ]

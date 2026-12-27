@@ -194,7 +194,7 @@ void playlistwin_set_scale(void)
 {
 	playlist_list_set_font(cfg.playlist_font, cfg.playlist_font_scale);
 	playlistwin_set_hints();
-	dock_resize(dock_window_list, playlistwin, PLAYLIST_WIDTH, PLAYLIST_HEIGHT);
+	dock_resize_widget(playlistwin, PLAYLIST_WIDTH, PLAYLIST_HEIGHT);
 	util_set_default_window_size(GTK_WINDOW(playlistwin),
 				     PLAYLIST_WIDTH, PLAYLIST_HEIGHT);
 	playlistwin_create_mask();

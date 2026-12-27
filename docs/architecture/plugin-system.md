@@ -48,12 +48,13 @@ and several callbacks) after load.
 
 CoverViewerXP is the one exception to a single exported symbol. Its linker
 version script (`General/general_plugin.map`) exports `get_gplugin_info` plus
-three internal placement helpers: `cvr_plugin_get_window`,
+five internal placement helpers: `cvr_plugin_get_window`,
+`cvr_plugin_get_window_geometry`, `cvr_plugin_get_drag_bar`,
 `cvr_plugin_apply_window_size`, and `cvr_plugin_apply_window_geometry`. The
 core looks them up on the CVR module handle with `g_module_symbol` to position
-and size the window during first-run and upgrade layouts. The GeneralPlugin
-vtable layout does not change, and `tests/test-abi-compat.sh` checks the exact
-exported symbol set.
+and size the window during first-run, upgrade, runtime scale, and resize
+layouts. The GeneralPlugin vtable layout does not change, and
+`tests/test-abi-compat.sh` checks the exact exported symbol set.
 
 ---
 

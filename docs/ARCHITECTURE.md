@@ -463,14 +463,16 @@ list from it:
 | Visualization | `get_vplugin_info` | `VisPlugin` | Side channel |
 | General | `get_gplugin_info` | `GeneralPlugin` | No |
 
-CoverViewerXP (`General/libcoverviewerxp.so`) also exports three internal
-placement helpers: `cvr_plugin_get_window`, `cvr_plugin_apply_window_size`,
-and `cvr_plugin_apply_window_geometry`. The core resolves them through the
-plugin's module handle with `g_module_symbol` for the first-run Default layout
-and one-time upgrade placement. Its version script (`General/general_plugin.map`)
-limits the export list to `get_gplugin_info` and those three helpers, and
-`tests/test-abi-compat.sh` checks that exact list. All other plugins export
-only their single `get_*plugin_info` symbol.
+CoverViewerXP (`General/libcoverviewerxp.so`) also exports five internal
+placement helpers: `cvr_plugin_get_window`, `cvr_plugin_get_window_geometry`,
+`cvr_plugin_get_drag_bar`, `cvr_plugin_apply_window_size`, and
+`cvr_plugin_apply_window_geometry`. The core resolves them through the
+plugin's module handle with `g_module_symbol` for the first-run Default layout,
+one-time upgrade placement, runtime scale changes, and resize snapping. Its
+version script (`General/general_plugin.map`) limits the export list to
+`get_gplugin_info` and those five helpers, and `tests/test-abi-compat.sh`
+checks that exact list. All other plugins export only their single
+`get_*plugin_info` symbol.
 
 Search order is user plugins (`~/.xmms/Plugins`, including legacy subdirs),
 then the build tree when the install prefix is not populated, then the

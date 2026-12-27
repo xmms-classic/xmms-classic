@@ -247,26 +247,33 @@ static gboolean rects_touch(const WindowRect *a, const WindowRect *b)
 	return (touch_x && overlap_y) || (touch_y && overlap_x);
 }
 
-void window_geometry_scale_groups(WindowRect *rects, const gboolean *present,
-				  gint count, gdouble ratio)
+void window_geometry_scale_layout(WindowRect *rects, const gint *new_width,
+				  const gint *new_height,
+				  const gboolean *present, gint count,
+				  gdouble ratio)
 {
+	WindowRect old[8];
 	gint parent[8];
-	gint i, j;
+	gint i, j, k, pass;
 
-	g_return_if_fail(rects != NULL && present != NULL);
+	g_return_if_fail(rects != NULL && new_width != NULL &&
+			 new_height != NULL && present != NULL);
 	g_return_if_fail(count > 0 && count <= 8);
 	for (i = 0; i < count; i++)
+	{
+		old[i] = rects[i];
 		parent[i] = i;
+	}
 	for (i = 0; i < count; i++)
 	{
 		if (!present[i])
 			continue;
 		for (j = i + 1; j < count; j++)
 		{
-			if (!present[j] || !rects_touch(&rects[i], &rects[j]))
+			if (!present[j] || !rects_touch(&old[i], &old[j]))
 				continue;
 			parent[j] = parent[i];
-			for (gint k = j + 1; k < count; k++)
+			for (k = j + 1; k < count; k++)
 				if (parent[k] == j)
 					parent[k] = parent[i];
 		}
@@ -281,16 +288,79 @@ void window_geometry_scale_groups(WindowRect *rects, const gboolean *present,
 		{
 			if (!present[j] || parent[j] != parent[i])
 				continue;
-			ax = MIN(ax, rects[j].x);
-			ay = MIN(ay, rects[j].y);
+			ax = MIN(ax, old[j].x);
+			ay = MIN(ay, old[j].y);
 		}
-		{
-			gint old_x = rects[i].x, old_y = rects[i].y;
-
-			rects[i].x = ax + (gint) rint((old_x - ax) * ratio);
-			rects[i].y = ay + (gint) rint((old_y - ay) * ratio);
-		}
+		rects[i].x = ax + (gint) rint((old[i].x - ax) * ratio);
+		rects[i].y = ay + (gint) rint((old[i].y - ay) * ratio);
+		rects[i].width = new_width[i];
+		rects[i].height = new_height[i];
 	}
+	for (pass = 0; pass < count; pass++)
+	{
+		gboolean changed = FALSE;
+
+		for (i = 0; i < count; i++)
+		{
+			gint left = G_MININT, above = G_MININT;
+			gboolean has_left = FALSE, has_above = FALSE;
+
+			if (!present[i])
+				continue;
+			for (j = 0; j < count; j++)
+			{
+				gboolean overlap_x, overlap_y;
+
+				if (j == i || !present[j])
+					continue;
+				overlap_x = old[i].x <= old[j].x + old[j].width &&
+					old[j].x <= old[i].x + old[i].width;
+				overlap_y = old[i].y <= old[j].y + old[j].height &&
+					old[j].y <= old[i].y + old[i].height;
+				if (old[j].x + old[j].width == old[i].x &&
+				    overlap_y)
+				{
+					left = MAX(left, rects[j].x +
+						   rects[j].width);
+					has_left = TRUE;
+				}
+				if (old[j].y + old[j].height == old[i].y &&
+				    overlap_x)
+				{
+					above = MAX(above, rects[j].y +
+						    rects[j].height);
+					has_above = TRUE;
+				}
+			}
+			if (has_left && rects[i].x != left)
+			{
+				rects[i].x = left;
+				changed = TRUE;
+			}
+			if (has_above && rects[i].y != above)
+			{
+				rects[i].y = above;
+				changed = TRUE;
+			}
+		}
+		if (!changed)
+			break;
+	}
+}
+
+void window_geometry_scale_groups(WindowRect *rects, const gboolean *present,
+				  gint count, gdouble ratio)
+{
+	gint new_width[8], new_height[8];
+	gint i;
+
+	for (i = 0; i < count; i++)
+	{
+		new_width[i] = (gint) rint(rects[i].width * ratio);
+		new_height[i] = (gint) rint(rects[i].height * ratio);
+	}
+	window_geometry_scale_layout(rects, new_width, new_height, present,
+				     count, ratio);
 }
 
 static gboolean rect_fits_workarea(const WindowRect *rect,

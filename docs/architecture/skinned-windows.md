@@ -138,16 +138,20 @@ Enabling the preference rescales the equalizer to the player's current scale.
 `skinnedwin_set_scale_all(new_scale)` in `skinnedwin_layout.c` owns a runtime
 scale change. It performs these steps in order:
 
-1. Record the current positions and sizes of the main, equalizer, and playlist
-   windows while `cfg.doublesize` still has the old scale.
-2. Set `cfg.doublesize = new_scale - 1`.
-3. Resize the main window with `dock_resize()`, then set its GTK default size
-   with `util_set_default_window_size()`. Update its shape mask and repaint.
-4. If `eq_doublesize_linked` is set, apply the new scale to the equalizer.
-5. Apply the new scale to the playlist, which also reloads its font and
-   updates its hint sizing.
-6. Resnap the dock group from the old geometry to the new geometry so windows
-   that shared a dock edge stay flush.
+1. Record the current geometry of the main, equalizer, playlist, and active
+   CoverViewerXP windows while `cfg.doublesize` still has the old scale,
+   including hidden and shaded windows and the equalizer's actual scale.
+2. Compute the new dimensions at `new_scale` and scale exact edge-docked groups
+   around their top-left anchors with `window_geometry_scale_layout()`. A
+   detached window keeps its own top-left position; proximity alone never joins
+   a group.
+3. Set `cfg.doublesize = new_scale - 1` and resize each core window without
+   moving docked neighbors. Hidden and shaded states stay as they are.
+4. Apply the computed positions and sizes to all four windows, including the
+   CoverViewerXP window through its plugin geometry helper.
+5. Reuse an unedited scale-roundtrip snapshot when toggling back to an earlier
+   scale; a user edit discards the chain and the current layout becomes the new
+   shared arrangement.
 
 `skinnedwin_set_scale()` is the single-window form used for the equalizer and
 preferences updates. It resizes through `dock_resize()`, updates GTK's default

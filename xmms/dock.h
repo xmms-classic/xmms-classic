@@ -13,6 +13,9 @@ void dock_get_widget_size(GtkWidget *w, gint *width, gint *height);
 gboolean dock_is_moving(GtkWidget *w);
 void dock_shade(GList *window_list, GtkWidget *widget, gint new_h);
 void dock_resize(GList *window_list, GtkWidget *w, gint new_w, gint new_h);
+void dock_window_resize(GtkWidget *widget, int new_w, int new_h,
+			int w, int h);
+void dock_resize_widget(GtkWidget *w, gint new_w, gint new_h);
 void dock_apply_shape_mask(GtkWidget *widget, cairo_surface_t *mask);
 
 #endif

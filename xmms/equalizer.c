@@ -82,7 +82,7 @@ static void eq_shown(SkinnedWindow * sw)
 
 static void eq_apply_scale(SkinnedWindow * sw)
 {
-	skinnedwin_set_scale(sw, cfg.doublesize);
+	skinnedwin_resize_scale(sw, cfg.doublesize);
 }
 
 static void eq_hidden(SkinnedWindow * sw)

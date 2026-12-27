@@ -65,6 +65,10 @@ void window_geometry_read_config(ConfigFile *file, struct Config *cfg);
 void window_geometry_write_config(ConfigFile *file, const struct Config *cfg);
 void window_geometry_scale_groups(WindowRect *rects, const gboolean *present,
 				  gint count, gdouble ratio);
+void window_geometry_scale_layout(WindowRect *rects, const gint *new_width,
+				  const gint *new_height,
+				  const gboolean *present, gint count,
+				  gdouble ratio);
 WindowRect window_geometry_safe_placement(const WindowRect *obstacles,
 					  gint obstacle_count,
 					  gint width, gint height,

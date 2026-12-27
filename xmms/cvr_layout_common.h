@@ -23,6 +23,7 @@
 #include <gtk/gtk.h>
 
 typedef GtkWidget *(*CvrGetWindowFunc)(void);
+typedef gboolean (*CvrGetGeomFunc)(gint *, gint *, gint *, gint *);
 typedef void (*CvrApplySizeFunc)(gint, gint);
 typedef void (*CvrApplyGeomFunc)(gint, gint, gint, gint);
 typedef gboolean (*CvrGetDragBarFunc)(gint *, gint *, gint *, gint *,
@@ -32,6 +33,7 @@ typedef struct
 {
 	GeneralPlugin *plugin;
 	CvrGetWindowFunc get_window;
+	CvrGetGeomFunc get_geometry;
 	CvrApplySizeFunc apply_size;
 	CvrApplyGeomFunc apply_geometry;
 	CvrGetDragBarFunc get_drag_bar;

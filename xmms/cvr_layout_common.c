@@ -62,6 +62,8 @@ gboolean cvr_layout_resolve_plugin(CvrLayoutPlugin *cvr)
 	cvr->plugin = gp;
 	g_module_symbol(gp->handle, "cvr_plugin_get_window",
 			(gpointer *) &cvr->get_window);
+	g_module_symbol(gp->handle, "cvr_plugin_get_window_geometry",
+			(gpointer *) &cvr->get_geometry);
 	g_module_symbol(gp->handle, "cvr_plugin_apply_window_size",
 			(gpointer *) &cvr->apply_size);
 	g_module_symbol(gp->handle, "cvr_plugin_apply_window_geometry",
