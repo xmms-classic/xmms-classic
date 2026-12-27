@@ -60,3 +60,7 @@ Without intervening edits, a round trip must restore every window rectangle
 exactly. This holds after repeated toggles and after quitting while enlarged,
 restarting and returning to baseline. Separate layouts for each scale would
 discard the user's latest arrangement when switching back.
+
+[ADR 0017](0017-window-position-restoration.md) defines the saved intended
+position separately from a temporary recovery position when the desktop
+cannot show the arrangement.

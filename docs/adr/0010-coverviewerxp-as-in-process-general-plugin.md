@@ -217,7 +217,8 @@ loads and shows its window.
   size.
 - CVR's saved `window_x`/`window_y` join the existing `saved_window_scale`
   startup rescale alongside main, equalizer, and playlist positions (CVR
-  size already scales because it is stored in skin units).
+  size already scales because it is stored in skin units). [ADR 0017](0017-window-position-restoration.md)
+  preserves absolute desktop positions across scale changes instead.
 
 ### Unchanged behavior and trade-offs
 
