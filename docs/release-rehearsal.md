@@ -135,3 +135,32 @@ mark it in the release notes, branch from the maintained commit, prepare
 and publish a new patch version through the same process, and for a bad
 Snap revision close that revision on the affected channel before publishing
 the replacement. See [releases.md](releases.md) for the full release policy.
+
+## 0.2.0 release follow-ups
+
+The 0.2.0 release candidate run produced eight follow-up tasks under epic
+`xmms-classic-92ru`. All eight are resolved on the
+`integration/xmms-classic-92ru` branch:
+
+| Task | Outcome |
+| --- | --- |
+| `xmms-classic-11m` | Xvfb now starts with `-noreset`, keeps its stdio off test pipes, and dies with the test through `PR_SET_PDEATHSIG`, a runner watchdog, and closed lock fds. `test-xvfb-lifecycle` and `test-runner-xvfb` pin the lifecycle. Repeated GUI-test, full-suite, `just dist`, and pinned-image container runs passed with no timeouts and no orphan Xvfb. This retires the uncommitted `-noreset` PATH wrapper and resolves `xmms-classic-5s6`. |
+| `xmms-classic-jbvr` | `tests/meson/run-test.sh` clears inherited `XMMS_USER_DIR`, `XMMS_CONFIG`, `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, and `XDG_CACHE_HOME`. `test-runner-env` guards the rule and the full suite passes with hostile values exported. The isolation rule lives in [TESTING.md](TESTING.md). |
+| `xmms-classic-fgh9` | The "Package rehearsal" workflow builds and checks the DEB, AppImage, and snap paths without publishing, on packaging pull requests, `release/**` pushes, and manual dispatch. `tests/test-package-gate.sh` pins 63 recipe contracts (build dependencies, snap `override-build` wiring, source-date handling, non-publishing wiring), and [releases.md](releases.md) makes a green rehearsal a precondition for tagging. |
+| `xmms-classic-gh6p` | `tools/source-archive.sh` falls back to the newest source mtime, announced on stderr, instead of epoch 0; a tree with no usable timestamp fails with a clear error. Regression assertions cover the release workflow timestamp path. |
+| `xmms-classic-cl75` | [releases.md](releases.md) documents an attestations-API fallback for hosts whose `gh` lacks `attestation` (2.46); the sequence is verified against the published 0.2.0 attestations. |
+| `xmms-classic-usto` | `just package-check deb` reports GHCR authentication state for the pinned CI image and prints the exact login command when it is missing. `tools/check-ghcr-auth.sh` and `tests/test-package-prereqs.sh` cover it, and [PACKAGING.md](PACKAGING.md) documents the requirement. |
+| `xmms-classic-633c` | `tools/ci-wait.sh` waits for PR, tag, or dispatch runs in compact status lines and exits non-zero on failure under gh 2.46. Documented in [agents/verification-reports.md](agents/verification-reports.md). |
+| `xmms-classic-wao7` | Merge guidance in [AGENTS.md](../AGENTS.md) and [parallel-development.md](parallel-development.md) merges without `--delete-branch` and cleans up with `tools/cleanup-merged-worktree.py`, verified from a linked worktree with `main` checked out in the primary checkout. |
+
+Two observations carry forward:
+
+- `test-dock-resnap` failed once during the batch with an uninitialized
+  layout measurement box. This is a timing flake in the test's own
+  measurement logic, separate from the Xvfb flake, and is filed as
+  `xmms-classic-xpcb`.
+- `just test-suite full` cannot run with hostile `XDG_DATA_HOME` in the
+  caller environment because `tools/worktree-profile.sh` derives its state
+  directory from it by design. Use `meson test` directly for
+  hostile-environment passes; the runner clears the overrides for the
+  whole suite.
