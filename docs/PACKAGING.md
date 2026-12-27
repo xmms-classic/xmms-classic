@@ -105,6 +105,26 @@ is never part of CI and never plays sound automatically. See
 Missing tools are reported together with apt or Snap install commands, and the
 command exits nonzero without installing anything.
 
+## Registry authentication
+
+Containerized DEB and snap builds run their recipes inside `podman` or `docker`
+images that are pulled or built on demand. The containerized DEB build (and
+`just pinned`) pull the digest-pinned `ci-noble` image from GHCR, and that
+package is private, so a host that builds DEBs through the container must log
+in before the first pull:
+
+```sh
+gh auth token | podman login ghcr.io -u <github-user> --password-stdin
+```
+
+Replace `<github-user>` with your GitHub username (`gh api user --jq .login`
+prints it). `just package-check deb` reports the authentication state. A locally
+present image needs no login, stored credentials are reported with the login
+user, and a missing pull credential prints the login command above instead of
+leaving the build to fail with an obscure `unauthorized` error.
+Containerized snap builds need no GHCR login. The snap fallback image is built
+locally from the public `ubuntu:24.04` base, as is the AppImage builder image.
+
 ## Staged-package smoke checks
 
 `tools/package-smoke.sh` shares the checks used by package verification against

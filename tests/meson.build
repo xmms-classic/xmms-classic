@@ -599,6 +599,15 @@ test(
   timeout: 300,
 )
 test(
+  'test-package-prereqs',
+  test_runner,
+  args: ['--', tests_source_dir / 'test-package-prereqs.sh', source_root],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['packaging'],
+  timeout: test_timeout,
+)
+test(
   'test-package-recipes',
   test_runner,
   args: ['--', tests_source_dir / 'test-package-recipes.sh', source_root],
