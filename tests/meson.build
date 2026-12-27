@@ -2012,12 +2012,151 @@ if not get_option('coverviewerxp').disabled()
     test_runner,
     args: [
       '--xvfb',
+      '--geometry',
+      '2560x1440x24',
       '--require',
       cvr_plugin_path,
       '--skip-message',
       'test-window-positions: SKIP (coverviewerxp plugin not built)',
       '--',
       tests_build_dir / 'test-window-positions',
+    ],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: [
+      'ui',
+      'integration',
+    ],
+    depends: [
+      exe,
+      xmms_classic,
+      coverviewerxp_stage,
+    ],
+    timeout: test_timeout,
+    is_parallel: false,
+  )
+
+  exe = executable(
+    'test-window-startup-e2e',
+    files(
+      'test-window-startup-e2e.c',
+      'test-spawn-common.c',
+      '../libxmms/configfile.c',
+      '../libxmms/ctrlproto.c',
+      '../libxmms/xmmsctrl.c',
+      '../libxmms/xmmsctrl_commands.c',
+      '../libxmms/xmmsctrl_internal.c',
+    ),
+    include_directories: test_include_dirs,
+    dependencies: common_deps + [x11_dep] + xtst_deps + m_deps,
+    c_args: test_common_c_args + have_config + [
+      '-DXMMS_BINARY="' + xmms_binary + '"',
+    ],
+    install: false,
+  )
+  test(
+    'test-window-startup-e2e',
+    test_runner,
+    args: [
+      '--xvfb',
+      '--geometry',
+      '2560x1440x24',
+      '--require',
+      cvr_plugin_path,
+      '--skip-message',
+      'test-window-startup-e2e: SKIP (coverviewerxp plugin not built)',
+      '--',
+      tests_build_dir / 'test-window-startup-e2e',
+    ],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: [
+      'ui',
+      'integration',
+    ],
+    depends: [
+      exe,
+      xmms_classic,
+      coverviewerxp_stage,
+    ],
+    timeout: test_timeout,
+    is_parallel: false,
+  )
+
+  exe = executable(
+    'test-window-monitor-recovery-e2e',
+    files(
+      'test-window-monitor-recovery-e2e.c',
+      'test-spawn-common.c',
+      '../libxmms/configfile.c',
+      '../libxmms/ctrlproto.c',
+      '../libxmms/xmmsctrl.c',
+      '../libxmms/xmmsctrl_commands.c',
+      '../libxmms/xmmsctrl_internal.c',
+    ),
+    include_directories: test_include_dirs,
+    dependencies: common_deps + [x11_dep] + xtst_deps + m_deps,
+    c_args: test_common_c_args + have_config + [
+      '-DXMMS_BINARY="' + xmms_binary + '"',
+    ],
+    install: false,
+  )
+  test(
+    'test-window-monitor-recovery-e2e',
+    test_runner,
+    args: [
+      '--xvfb',
+      '--geometry',
+      '1280x1024x24',
+      '--require',
+      cvr_plugin_path,
+      '--skip-message',
+      'test-window-monitor-recovery-e2e: SKIP (coverviewerxp plugin not built)',
+      '--',
+      tests_build_dir / 'test-window-monitor-recovery-e2e',
+    ],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: [
+      'ui',
+      'integration',
+    ],
+    depends: [
+      exe,
+      xmms_classic,
+      coverviewerxp_stage,
+    ],
+    timeout: test_timeout,
+    is_parallel: false,
+  )
+
+  exe = executable(
+    'test-scale-manual-match',
+    files(
+      'test-scale-manual-match.c',
+      'test-scale-seams-support.c',
+      'test-spawn-common.c',
+    ),
+    include_directories: test_include_dirs,
+    dependencies: common_deps + [x11_dep] + xtst_deps,
+    c_args: test_common_c_args + [
+      '-DXMMS_BINARY="' + xmms_binary + '"',
+    ],
+    install: false,
+  )
+  test(
+    'test-scale-manual-match',
+    test_runner,
+    args: [
+      '--xvfb',
+      '--geometry',
+      '2560x1440x24',
+      '--require',
+      cvr_plugin_path,
+      '--skip-message',
+      'test-scale-manual-match: SKIP (coverviewerxp plugin not built)',
+      '--',
+      tests_build_dir / 'test-scale-manual-match',
     ],
     env: test_env,
     workdir: tests_build_dir,
@@ -2040,11 +2179,14 @@ else
     'test-cvr-default-layout-e2e',
     'test-first-drag-e2e',
     'test-placement-cancel-e2e',
+    'test-scale-manual-match',
     'test-scale-seams',
     'test-scale-layout-restart',
+    'test-window-monitor-recovery-e2e',
     'test-window-recovery-e2e',
     'test-window-recovery-behavior-e2e',
     'test-window-positions',
+    'test-window-startup-e2e',
   ]
     test(
       cvr_e2e_name,

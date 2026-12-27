@@ -243,6 +243,55 @@ static void test_click_cancellation(void)
 	g_list_free(windows);
 }
 
+static gboolean cancel_cb_called;
+static gboolean cancel_cb_cancelled;
+
+static void record_cancel_cb(GtkWidget *widget, gboolean cancelled)
+{
+	(void) widget;
+	cancel_cb_called = TRUE;
+	cancel_cb_cancelled = cancelled;
+}
+
+static void test_cancel_move_discards_drag(void)
+{
+	GtkWidget *window = gtk_window_new();
+	GList *windows = dock_add_window(NULL, window);
+	WidgetEvent press, motion;
+	gint x, y;
+
+	cfg.snap_windows = FALSE;
+	cancel_cb_called = FALSE;
+	cancel_cb_cancelled = FALSE;
+	dock_set_move_end_callback(record_cancel_cb);
+	map_test_window(window, 100, 100);
+	warp_pointer(110, 110);
+	press = press_event(1, 110, 110);
+	dock_move_press(windows, window, &press, FALSE);
+	warp_pointer(160, 140);
+	motion = motion_event(160, 140);
+	dock_move_motion(window, &motion);
+	widget_position(window, &x, &y);
+	g_assert_cmpint(x, ==, 150);
+	g_assert_cmpint(y, ==, 130);
+	dock_cancel_move();
+	g_assert_false(dock_is_moving(window));
+	g_assert_true(cancel_cb_called);
+	g_assert_true(cancel_cb_cancelled);
+	widget_position(window, &x, &y);
+	g_assert_cmpint(x, ==, 150);
+	g_assert_cmpint(y, ==, 130);
+	warp_pointer(220, 220);
+	motion = motion_event(220, 220);
+	dock_move_motion(window, &motion);
+	widget_position(window, &x, &y);
+	g_assert_cmpint(x, ==, 150);
+	g_assert_cmpint(y, ==, 130);
+	dock_set_move_end_callback(NULL);
+	gtk_window_destroy(GTK_WINDOW(window));
+	g_list_free(windows);
+}
+
 static void test_interrupted_move(void)
 {
 	GtkWidget *player = gtk_window_new();
@@ -300,6 +349,8 @@ int main(int argc, char **argv)
 			test_moving_away_from_edge_does_not_snap_back);
 	g_test_add_func("/dock-move/interrupted-offsets",
 			test_interrupted_drag_discards_offsets);
+	g_test_add_func("/dock-move/cancel-move-callback",
+			test_cancel_move_discards_drag);
 	g_test_add_func("/dock-move/interrupted", test_interrupted_move);
 	return g_test_run();
 }
