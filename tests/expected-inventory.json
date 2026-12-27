@@ -720,7 +720,9 @@
         "/coverviewerxp-snap/independent-axes",
         "/coverviewerxp-snap/move-preserves-size",
         "/coverviewerxp-snap/playlist-spans-both-columns",
+        "/coverviewerxp-snap/resize-moves-spanning-playlist",
         "/coverviewerxp-snap/stack-height-all-scales",
+        "/coverviewerxp-snap/width-moves-right-neighbor",
         "/coverviewerxp-snap/workarea-boundaries"
       ]
     },
@@ -2045,6 +2047,7 @@
         "/playlist-snap/beyond-distance-and-min",
         "/playlist-snap/disabled",
         "/playlist-snap/move-preserves-size",
+        "/playlist-snap/width-moves-right-neighbor",
         "/playlist-snap/workarea-axes-independent"
       ]
     },
@@ -2321,7 +2324,10 @@
         "/resize-snap/edge-nearest-distance",
         "/resize-snap/exact-beats-step-scales",
         "/resize-snap/playlist-grid-workarea",
-        "/resize-snap/untouched-axis-minimum"
+        "/resize-snap/spanning-playlist-cover-left",
+        "/resize-snap/spanning-playlist-taller",
+        "/resize-snap/untouched-axis-minimum",
+        "/resize-snap/width-moves-right-neighbors"
       ]
     },
     "test-runner-temp": {

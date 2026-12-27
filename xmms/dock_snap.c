@@ -104,6 +104,75 @@ static void collect_targets(GtkWidget *self, GArray *targets)
 		g_array_append_val(targets, workarea);
 }
 
+typedef struct
+{
+	GtkWidget *widget;
+	ResizeSnapRect rect;
+} SnapNeighbor;
+
+void dock_snap_shift_neighbors(GtkWidget *widget, gint old_w, gint old_h,
+			       gint new_w, gint new_h)
+{
+	ResizeSnapRect old_self, new_self;
+	ResizeSnapShift *shifts;
+	SnapNeighbor *neighbors;
+	guint count = 0, i;
+	gint x = 0, y = 0;
+	GList *node;
+
+	if (!widget || old_w <= 0 || old_h <= 0 || new_w <= 0 ||
+	    new_h <= 0 || !dock_window_list)
+		return;
+	old_self = (ResizeSnapRect) { 0, 0, old_w, old_h };
+	new_self = (ResizeSnapRect) { 0, 0, new_w, new_h };
+	dock_get_widget_pos(widget, &x, &y);
+	old_self.x = new_self.x = x;
+	old_self.y = new_self.y = y;
+	neighbors = g_new0(SnapNeighbor, g_list_length(dock_window_list));
+	for (node = dock_window_list; node; node = node->next)
+	{
+		GtkWidget *w = GTK_WIDGET(node->data);
+		SnapNeighbor *n;
+
+		if (!w || w == widget || !gtk_widget_get_visible(w) ||
+		    !gtk_widget_get_mapped(w))
+			continue;
+		n = &neighbors[count];
+		dock_get_widget_pos(w, &n->rect.x, &n->rect.y);
+		dock_get_widget_size(w, &n->rect.width, &n->rect.height);
+		if (n->rect.width <= 0 || n->rect.height <= 0)
+			continue;
+		n->widget = w;
+		count++;
+	}
+	if (!count)
+	{
+		g_free(neighbors);
+		return;
+	}
+	shifts = g_new0(ResizeSnapShift, count);
+	{
+		ResizeSnapRect *rects = g_new(ResizeSnapRect, count);
+
+		for (i = 0; i < count; i++)
+			rects[i] = neighbors[i].rect;
+		resize_snap_shift_neighbors(&old_self, &new_self, rects,
+					    count, shifts);
+		g_free(rects);
+	}
+	for (i = 0; i < count; i++)
+	{
+		SnapNeighbor *n = &neighbors[i];
+
+		if (shifts[i].dx == 0 && shifts[i].dy == 0)
+			continue;
+		dock_set_uposition(n->widget, n->rect.x + shifts[i].dx,
+				   n->rect.y + shifts[i].dy);
+	}
+	g_free(shifts);
+	g_free(neighbors);
+}
+
 void dock_snap_resize(GtkWidget *widget, gint scale,
 		      gint start_w, gint start_h,
 		      gdouble raw_w, gdouble raw_h,
