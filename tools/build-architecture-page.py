@@ -11,10 +11,9 @@ The renderer understands exactly the markdown dialect this document
 uses: #/##/###/#### headings, one-paragraph-per-line prose with
 *emphasis*, **strong**, `code`, inline [links](url) and reference-style
 [links][name] defined at the end of the file, pipe tables and an
-italic figure note. Mermaid blocks are replaced by
-hand-authored HTML figures. Each figure checks the opening lines of
-its diagram to catch changes in order. Update both copies of the
-labels when editing a diagram.
+italic figure note. Flowcharts use hand-authored HTML figures. Update
+both copies of their labels when editing them. Three-column sequences
+take their captions, participants and events directly from the Markdown.
 """
 
 import argparse
@@ -93,7 +92,7 @@ TOKEN = re.compile(
     r"|(?P<ital>\*[^*]+\*)"
 )
 
-# One entry per mermaid block, in order of appearance. The snippet pins
+# One entry per flowchart, in order of appearance. The snippet pins
 # the diagram the figure was written for; html replaces the whole block.
 FIGURES = [
     (
@@ -301,16 +300,63 @@ def render_table(rows, defs):
     return f"<table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>"
 
 
-def render_mermaid(index, block):
+def render_sequence(lines):
+    """Three participants, notes and messages between neighboring columns."""
+    title = re.fullmatch(r"accTitle: (.+)", lines[1].strip()) if len(lines) > 1 else None
+    if not title or len(lines) < 6:
+        raise RenderError("sequence needs an accTitle, three participants and events")
+    actors = {}
+    for line in lines[2:5]:
+        match = re.fullmatch(r"participant (\w+) as (.+)", line.strip())
+        if not match or match[1] in actors:
+            raise RenderError(f"invalid sequence participant: {line}")
+        actors[match[1]] = esc(match[2])
+
+    headings = "".join(f"<strong>{name}</strong>" for name in actors.values())
+    result = [
+        '<figure class="sequence">',
+        f"\t<figcaption>{esc(title[1])}</figcaption>",
+        f'\t<div aria-hidden="true">{headings}</div>',
+        "\t<ol>",
+    ]
+    columns = {name: i for i, name in enumerate(actors)}
+    for line in lines[5:]:
+        if note := re.fullmatch(r"Note over (\w+): (.+)", line.strip()):
+            src, label = note.groups()
+            dst = src
+            kind = "action"
+        elif msg := re.fullmatch(r"(\w+)(->>|-->>|-\))(\w+): (.+)", line.strip()):
+            src, arrow, dst, label = msg.groups()
+            kind = {"->>": "message", "-->>": "reply", "-)": "queued"}[arrow]
+        else:
+            raise RenderError(f"unsupported sequence event: {line}")
+        if src not in actors or dst not in actors:
+            raise RenderError(f"unknown sequence participant: {line}")
+        start, end = columns[src], columns[dst]
+        route = actors[src]
+        if kind != "action":
+            if abs(start - end) != 1:
+                raise RenderError(f"expected neighboring participants: {line}")
+            kind += " right" if start < end else " left"
+            route += f" to {actors[dst]}"
+        # On a six-column grid, notes start in 1, 3 or 5 and arrows in 2 or 4.
+        result.append(
+            f'\t\t<li class="{kind} col-{start + end + 1}">'
+            f"<b>{route}: </b>{esc(label)}</li>"
+        )
+    return "\n".join(result + ["\t</ol>"])
+
+
+def render_flowchart(index, block):
     for i, (snippet, html) in enumerate(FIGURES):
         if snippet in block:
             if i != index:
                 raise RenderError(
-                    f"mermaid block {index + 1} matches figure {i + 1}; "
+                    f"flowchart {index + 1} matches figure {i + 1}; "
                     "the diagrams moved — update FIGURES to match"
                 )
             return html
-    raise RenderError(f"mermaid block {index + 1} matches no FIGURES entry")
+    raise RenderError(f"flowchart {index + 1} matches no FIGURES entry")
 
 
 def render_page(source):
@@ -330,7 +376,7 @@ def render_page(source):
     section = None
     intro_done = False
     figure_open = False
-    mermaid_index = 0
+    flowchart_index = 0
     i = 0
     while i < len(body_lines):
         line = body_lines[i]
@@ -366,12 +412,12 @@ def render_page(source):
                 i += 1
             if i == len(body_lines):
                 raise RenderError(f"unterminated ```{lang} block")
-            text = "\n".join(block)
             if lang == "mermaid":
-                if mermaid_index >= len(FIGURES):
-                    raise RenderError("more mermaid blocks than FIGURES entries")
-                elements.append(render_mermaid(mermaid_index, text))
-                mermaid_index += 1
+                if block and block[0] == "sequenceDiagram":
+                    elements.append(render_sequence(block))
+                else:
+                    elements.append(render_flowchart(flowchart_index, "\n".join(block)))
+                    flowchart_index += 1
                 figure_open = True
             else:
                 raise RenderError(f"unsupported fenced block language: {lang}")
@@ -400,8 +446,8 @@ def render_page(source):
         raise RenderError("figure left open without its note")
     if section is not None:
         elements.append("</section>")
-    if mermaid_index != len(FIGURES):
-        raise RenderError("fewer mermaid blocks than FIGURES entries")
+    if flowchart_index != len(FIGURES):
+        raise RenderError("fewer flowcharts than FIGURES entries")
     if not elements or not elements[0].startswith("<h1>"):
         raise RenderError("the article must start with a # title")
 

@@ -350,135 +350,23 @@ flowchart TB
 | **Control socket reader** | `setup_ctrlsocket()` | Accept clients, parse frames, answer read-only getters and `CMD_VIS_FRAME`, apply some playlist edits, queue the rest | Socket buffers, the packet queue, the playlist model under `PL_LOCK`, read-only core queries, the vis frame buffer and FFT state under their locks |
 | **Playlist get-info** | `playlist_start_get_info_thread()` | Probe missing titles and lengths | Copies filenames under `PL_LOCK`, then probes without it |
 | **Input decode** | Each Input plugin's `play_file()` | Decode, tap vis, capture the frame, wait for `buffer_free()`, call `write_audio()` | The plugin's own state, the vis queue and frame buffer, the output ring, metadata callbacks |
-| **Output worker** | `output_core_start()` | Pop chunks, write to the device, maintain timing | The ring and whatever device lock the adapter uses |
+| **Output worker** | `output_core_start()` | Write buffered samples, advance by the bytes accepted, maintain timing | The ring and whatever device lock the adapter uses |
 | **Plugin-owned** | Plugins themselves | HTTP buffering, IR/joystick polling, OpenGL drawing, pulling vis frames | Their own state, the public APIs, the vis frame buffer and FFT state under their locks |
 
 ### Thread interactions over time
 
-Four flows carry nearly all cross-thread traffic: steady-state playback, the
-hand-off to the next track, a control command from another program, and
-filling in a missing title.
+The [architecture article](architecture/xmms-classic-architecture-v3.md) traces
+these events in XMMS Classic:
 
-**Steady state.** The decode thread produces samples, the output worker
-consumes them, and the GTK thread observes and draws.
+| Event sequence | Where the work changes threads |
+| --- | --- |
+| [End of a track](architecture/xmms-classic-architecture-v3.md#how-gtk-detects-the-end-of-a-track) | The decoder sets the end-of-file flag. GTK calls `input_get_time()` and advances the playlist when playback finishes. |
+| [Partial device write](architecture/xmms-classic-architecture-v3.md#how-the-decoder-and-output-worker-share-a-buffer) | The decoder fills the ring. The output worker writes from it and updates the read position. |
+| [Remote Pause](architecture/xmms-classic-architecture-v3.md#command-order-and-acknowledgements) | The socket reader acknowledges `CMD_PAUSE` once queued. GTK runs `input_pause()` when it processes the queue. |
+| [Missing title](architecture/xmms-classic-architecture-v3.md#filling-in-a-missing-title) | The get-info thread checks the entry after reading the file and posts a refresh for GTK. |
+| [Visualization redraw](architecture/xmms-classic-architecture-v3.md#when-two-frames-arrive-between-redraws) | In `xmms-vis`, the worker replaces the pending frame. GTK takes the latest one. |
 
-```mermaid
-sequenceDiagram
-    autonumber
-    participant GTK as GTK main
-    participant DEC as decode thread
-    participant RING as output ring
-    participant WORK as output worker
-    participant DEV as device or WAV file
-    participant VISQ as vis queue
-
-    GTK->>DEC: input_play() → play_file(), the plugin starts the decode thread
-    par producer
-        loop until the file ends or playback stops
-            DEC->>DEC: decode a chunk, run effects and conversion in output_core_write()
-            DEC->>RING: write_audio()
-            DEC->>VISQ: add_vis_pcm()
-        end
-    and consumer
-        loop while the ring holds chunks
-            WORK->>RING: output_core_pump_once() pops a chunk
-            WORK->>DEV: adapter write_chunk()
-        end
-    and UI
-        loop every ~10 ms in idle_func()
-            GTK->>DEC: input_get_time()
-            DEC-->>GTK: playback position
-            GTK->>VISQ: drain samples for FFT and Vis plugins
-            GTK->>GTK: check_ctrlsocket(), window redraws, pending title
-        end
-    end
-```
-
-Effects and conversion run on the decode thread inside `output_core_write()`.
-The worker moves bytes to the device and never runs plugins
-([ADR-0004](adr/0004-output-core-owns-the-pipeline.md)).
-
-**End of track.** The decoder stops first, the ring drains, and the GTK thread
-picks the next entry.
-
-```mermaid
-sequenceDiagram
-    autonumber
-    participant GTK as GTK main
-    participant DEC as decode thread
-    participant RING as output ring
-    participant WORK as output worker
-    participant DEV as device or WAV file
-    participant PL as playlist model
-
-    DEC->>DEC: reach the end of the file and stop writing
-    WORK->>RING: output_core_pump_once() drains the remaining chunks
-    WORK->>DEV: adapter write_chunk(), the last samples play
-    GTK->>DEC: input_get_time()
-    DEC-->>GTK: -1, the track is finished
-    GTK->>PL: playlist_eof_reached()
-    PL->>PL: under PL_LOCK, choose the next entry (queue, next, shuffle, repeat)
-    PL->>DEC: playlist_play() → input_play(), a new decode thread starts
-    Note over GTK,PL: the playlist model is edited on the GTK thread
-```
-
-**Control command.** The socket reader thread answers what it can and hands
-the rest to the GTK thread. Replies leave through the outbox when the
-connection accepts them.
-
-```mermaid
-sequenceDiagram
-    autonumber
-    participant C as client
-    participant R as socket reader thread
-    participant Q as packet queue
-    participant GTK as GTK main
-    participant O as outbox
-
-    C->>R: connect and send a command
-    alt read-only getter or CMD_VIS_FRAME
-        R->>R: answer from core state or the vis frame buffer
-        R->>O: queue the reply
-    else playlist edit
-        R->>R: apply it under PL_LOCK
-        R->>O: queue the completion acknowledgement
-    else everything else (windows, playback, config, plugins)
-        R->>Q: enqueue the packet
-        R->>O: queue the enqueue acknowledgement
-        GTK->>Q: check_ctrlsocket() → ctrl_dispatch_drain()
-        GTK->>GTK: apply the command on the GTK thread
-        GTK->>O: queue the completion reply
-    end
-    O->>C: send as the connection accepts it
-```
-
-**Missing titles.** The get-info thread probes titles and lengths with no lock
-held and posts refresh events to the GTK thread.
-
-```mermaid
-sequenceDiagram
-    autonumber
-    participant INFO as get-info thread
-    participant PL as playlist model
-    participant IP as Input plugin
-    participant GTK as GTK main
-
-    Note over INFO: waits for a pending scan, or rows visible in the playlist window
-    loop one entry per pass
-        INFO->>PL: under PL_LOCK, find an entry without a title
-        INFO->>PL: copy the filename, release PL_LOCK
-        INFO->>IP: input_get_song_info()
-        INFO->>PL: under PL_LOCK, check the entry still exists
-        alt still in the playlist
-            INFO->>PL: store title and length
-        else deleted while probing
-            INFO->>INFO: drop the result
-        end
-        INFO->>GTK: playlist_notify_list(), plus playlist_notify_info_text() for the current track
-    end
-```
-
-Shared-state rules:
+### Shared-state rules
 
 | State | Guard | Rule |
 | --- | --- | --- |

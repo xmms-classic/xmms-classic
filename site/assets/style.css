@@ -468,6 +468,78 @@ footer {
 	line-height: 1.6rem;
 	color: #8acaff;
 }
+.sequence { line-height: 1.35; }
+.sequence > div { display: none; }
+.sequence ol { margin: 0; padding-left: 1.5rem; }
+.sequence li + li { margin-top: .9rem; }
+.sequence li::marker, .sequence b { color: #a4d5ff; }
+.sequence b { display: block; }
+@media (min-width: 45rem) {
+	.sequence > div {
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		text-align: center;
+	}
+	.sequence strong {
+		margin-inline: .25rem;
+		padding: .6rem .25rem;
+		background: #20303c;
+		border: 1px solid #53718a;
+	}
+	.sequence ol {
+		padding: 1rem 0;
+		list-style: none;
+		background: linear-gradient(to right, transparent calc(50% - .5px),
+			#53718a calc(50% - .5px) calc(50% + .5px), transparent calc(50% + .5px))
+			0 0 / calc(100% / 3) 100%;
+	}
+	.sequence li {
+		position: relative;
+		width: calc(100% / 3);
+		margin-left: calc(var(--offset) * 100% / 6);
+		text-align: center;
+		padding: .25rem .5rem .45rem;
+		border-bottom: 2px solid #8acaff;
+	}
+	.sequence b {
+		position: absolute;
+		clip-path: inset(50%);
+		width: 1px;
+		height: 1px;
+		overflow: hidden;
+	}
+	.sequence .col-1 { --offset: 0; }
+	.sequence .col-2 { --offset: 1; }
+	.sequence .col-3 { --offset: 2; }
+	.sequence .col-4 { --offset: 3; }
+	.sequence .col-5 { --offset: 4; }
+	.sequence .action {
+		padding: .45rem .25rem;
+		background: #25333a padding-box;
+		color: #ffda91;
+		border: 0;
+		border-inline: 1rem solid transparent;
+	}
+	.sequence .reply { border-bottom-style: dashed; }
+	.sequence :is(.left, .right)::after {
+		content: "";
+		position: absolute;
+		bottom: -6px;
+		border: 5px solid transparent;
+		border-left: 9px solid #8acaff;
+		border-right: 0;
+	}
+	.sequence .left::after { left: 0; transform: rotate(180deg); }
+	.sequence .right::after { right: 0; }
+	.sequence .queued::after {
+		width: 8px;
+		height: 8px;
+		bottom: -6px;
+		border: solid #8acaff;
+		border-width: 2px 2px 0 0;
+		transform: rotate(45deg);
+	}
+}
 @media (max-width: 42rem) {
 	.architecture .contents { grid-template-columns: 1fr; }
 	.architecture :is(.clients, .flow) { flex-direction: column; }
