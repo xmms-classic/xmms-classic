@@ -402,6 +402,13 @@
         "/christmas-tree/gltf/rejects-missing-file"
       ]
     },
+    "test-ci-wait": {
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required"
+    },
     "test-cleanup-legacy-autotools": {
       "suites": [
         "integration"
@@ -1986,6 +1993,18 @@
       ],
       "policy": "required"
     },
+    "test-package-gate": {
+      "suites": [
+        "packaging"
+      ],
+      "policy": "required"
+    },
+    "test-package-prereqs": {
+      "suites": [
+        "packaging"
+      ],
+      "policy": "required"
+    },
     "test-package-recipes": {
       "suites": [
         "packaging"
@@ -2392,12 +2411,32 @@
         "/resize-snap/width-moves-right-neighbors"
       ]
     },
+    "test-runner-env": {
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required"
+    },
     "test-runner-temp": {
       "suites": [
         "portability",
         "unit"
       ],
       "policy": "required"
+    },
+    "test-runner-xvfb": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        }
+      ]
     },
     "test-save-dialog": {
       "suites": [
@@ -2931,6 +2970,37 @@
         "/paths/portable-helpers",
         "/paths/portable-overrides",
         "/paths/portable-vis-assets"
+      ]
+    },
+    "test-xvfb-lifecycle": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/xvfb-lifecycle/dies-with-test",
+        "/xvfb-lifecycle/immediate-reopen-after-probe",
+        "/xvfb-lifecycle/no-stdio-hold",
+        "/xvfb-lifecycle/state-persists-across-clients"
+      ],
+      "allowed_case_skips": [
+        {
+          "case": "/xvfb-lifecycle/dies-with-test",
+          "reason": "Xvfb is not available"
+        },
+        {
+          "case": "/xvfb-lifecycle/immediate-reopen-after-probe",
+          "reason": "Xvfb is not available"
+        },
+        {
+          "case": "/xvfb-lifecycle/no-stdio-hold",
+          "reason": "Xvfb is not available"
+        },
+        {
+          "case": "/xvfb-lifecycle/state-persists-across-clients",
+          "reason": "Xvfb is not available"
+        }
       ]
     },
     "test-ffmpeg-builds": {

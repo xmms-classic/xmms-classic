@@ -38,6 +38,12 @@ session owns Beads mutations: run `bd dolt pull` before tracker work, comment
 or close tickets once per integrated batch, and run `bd dolt push` after.
 Child sessions never mutate Beads or commit `.beads` files.
 
+Merge the batch PR with `gh pr merge --merge <pr>`, never with
+`--delete-branch`. After a `--delete-branch` merge, `gh` tries to switch to
+`main` and fails because `main` is checked out in the primary worktree, and
+the remote branch stays behind. The cleanup helper deletes the branch from
+`origin` itself.
+
 After a branch merges, clean it up in one command:
 
 ```sh

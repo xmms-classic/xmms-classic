@@ -87,9 +87,11 @@ published releases remain immutable.
 
 ```text
 pull requests -> release gates in the pinned ci-noble image
+              -> package rehearsal for packaging changes
               -> merge to main
              -> release/VERSION preparation PR (version bump, changelog)
              -> release gates on a pristine export of the commit
+             -> package rehearsal on the release branch (DEB, AppImage, snap)
              -> merge, then annotated vVERSION tag on main
              -> manual dispatch of "Linux packages and release" on the tag
              -> Ubuntu 24.04 LTS amd64 DEB build (lintian, tests)
@@ -166,8 +168,9 @@ verifies a staged install, and checks build cleanup and source integrity. Set
 builds; the archive helper writes deterministic tar and gzip output so repeated
 archives are byte-identical.
 
-Optional, but recommended before tagging: rehearse the package builds and
-validate the built packages on real audio hardware.
+Recommended before tagging: rehearse the package builds locally and validate
+the built packages on real audio hardware. CI rehearses the same build paths
+in the package rehearsal gate described below.
 `tools/build-deb.sh` requires `lintian` (`sudo apt install lintian`), which the
 release workflow otherwise runs only after the tag exists, and the snap recipe
 needs `snapcraft`:
@@ -212,9 +215,51 @@ container with podman or docker elsewhere. `tools/check-snap.sh` verifies the
 packed squashfs, metadata, portable paths, plugins, fonts, desktop entry, and
 staged smoke checks.
 
+### The pre-tag package rehearsal gate
+
+The three package build paths run in CI before any tag exists. The
+"Package rehearsal" workflow
+([`.github/workflows/package-rehearsal.yml`](../.github/workflows/package-rehearsal.yml))
+builds and checks the two DEBs in the pinned ci-noble image and the AppImage
+and the snap on `ubuntu-24.04`, using the same `tools/build-deb.sh`,
+`tools/build-appimage.sh`, `tools/build-snap.sh`, `tools/check-appimage.sh`,
+and `tools/check-snap.sh` commands as the release workflow below. It runs on
+every pull request that changes a packaging surface and on every push to a
+`release/*` branch. Any ref can be rehearsed on demand before it is tagged:
+
+```sh
+gh workflow run package-rehearsal.yml --ref "$BRANCH"
+```
+
+The workflow is strictly non-publishing. Its token is read-only, no step
+creates a tag or release, and nothing is uploaded; a green run is the
+evidence. Beyond building all three formats, it asserts that the packaged
+DEB changelog carries the release commit date and that no archive member
+carries a 1970 timestamp. Those checks cover the source-date breakage the
+0.2.0 release run hit inside the pinned image, and the manual rehearsal
+recorded in [release-rehearsal.md](release-rehearsal.md) covers the same
+ground by hand.
+
+A release candidate cannot reach tagging with an untested package recipe.
+Tag only a commit with a green Package rehearsal run covering the DEB,
+AppImage, and snap jobs. If no run exists for the commit, dispatch one with
+the command above and wait for it before creating the tag. The recipe
+contracts themselves are pinned by `tests/test-package-gate.sh` in the
+`packaging` test suite: required build dependencies on every recipe surface,
+the snap `override-build` wiring, source-date handling in the DEB path, and
+the rehearsal's non-publishing wiring.
+
 ## 3. Merge, tag, and dispatch
 
-Merge the preparation pull request, then tag `main`:
+Merge the preparation pull request, then tag `main`. The package rehearsal
+gate must be green for the commit being tagged. If the merge produced a new
+commit after the last rehearsal run, rehearse it first and wait for the run:
+
+```sh
+gh workflow run package-rehearsal.yml --ref main
+```
+
+Then create and push the annotated tag:
 
 ```sh
 git switch main && git pull --ff-only
@@ -279,7 +324,9 @@ Before publishing the draft:
 4. inspect `SPDX-SBOM.json` for the components the assets ship;
 5. verify the provenance of the assets you rely on, for example
    `gh attestation verify xmms-classic_<version>_amd64.AppImage --repo
-   xmms-classic/xmms-classic`;
+   xmms-classic/xmms-classic`, or, when the installed `gh` has no
+   `attestation` subcommand, the attestations-API fallback in
+   [Verifying provenance without gh attestation](#verifying-provenance-without-gh-attestation);
 6. install and smoke-test the Ubuntu 24.04 package pair on Ubuntu 24.04;
 7. run the AppImage (`./xmms-classic_<version>_amd64.AppImage --version`) and
    smoke-test it, including audio playback on a PulseAudio/PipeWire host and
@@ -293,6 +340,68 @@ Before publishing the draft:
 Then publish the draft. Publication is permanent: the tag, notes, and all
 assets become release history and are never replaced. Delete the short-lived
 release branch afterwards.
+
+### Verifying provenance without gh attestation
+
+`gh` 2.46 has no `gh attestation` subcommand, so the preferred command in
+step 5 is unavailable on such hosts. The GitHub attestations API exposes the
+same records read-only; the sequence below needs only `gh api`, `jq`,
+`base64`, and `openssl`, and was executed against the published 0.2.0
+release. Run it in the directory with the downloaded assets and
+`SHA256SUMS`, after step 3 has checked the manifest:
+
+```sh
+ASSET=xmms-classic_<version>_amd64.AppImage
+DIGEST=$(sha256sum "$ASSET" | cut -d' ' -f1)   # must equal the SHA256SUMS entry
+gh api "/repos/xmms-classic/xmms-classic/attestations/sha256:$DIGEST" \
+  > attestation.json
+jq -r '.attestations[0].bundle.dsseEnvelope.payload' attestation.json |
+  base64 -d > payload.json
+jq -e --arg d "$DIGEST" '.subject | any(.digest.sha256 == $d)' payload.json
+```
+
+The subject digest must carry the `sha256:` prefix; bare hex returns 404.
+The last command prints `true` and exits 0 when the attested statement covers
+the asset. One attestation covers the whole release set. Prove that it covers
+every reviewed file and the manifest itself:
+
+```sh
+awk '{print $1}' SHA256SUMS | sort > listed-digests
+jq -r '.subject[].digest.sha256' payload.json | sort > attested-digests
+comm -23 listed-digests attested-digests   # must print nothing
+jq -e --arg d "$(sha256sum SHA256SUMS | cut -d' ' -f1)" \
+  '.subject | any(.digest.sha256 == $d)' payload.json
+```
+
+Then verify the statement signature against the signing certificate the
+bundle carries, and read the builder identity and provenance back:
+
+```sh
+jq -r '.attestations[0].bundle.dsseEnvelope.signatures[0].sig' attestation.json |
+  base64 -d > dsse.sig
+jq -r '.attestations[0].bundle.verificationMaterial.certificate.rawBytes' \
+  attestation.json | base64 -d > leaf.der
+pt='application/vnd.in-toto+json'
+{ printf 'DSSEv1 %d %s %d ' "${#pt}" "$pt" "$(wc -c < payload.json)"
+  cat payload.json
+} > pae.bin
+openssl x509 -inform der -in leaf.der -pubkey -noout > pubkey.pem
+openssl dgst -sha256 -verify pubkey.pem -signature dsse.sig pae.bin   # Verified OK
+openssl x509 -inform der -in leaf.der -noout -ext subjectAltName
+jq '{ref: .predicate.buildDefinition.externalParameters.workflow.ref,
+     commit: .predicate.buildDefinition.resolvedDependencies[0].digest.gitCommit,
+     run: .predicate.runDetails.metadata.invocationId}' payload.json
+```
+
+The subject alternative name must be
+`https://github.com/xmms-classic/xmms-classic/.github/workflows/release-linux-packages.yml@refs/tags/v<version>`,
+the printed `ref` must be `refs/tags/v<version>`, and `commit` must equal
+`git rev-parse "v<version>^{commit}"` for the tag under review. This fallback
+binds the reviewed bytes to the attested statement and checks the statement
+signature against the certificate the bundle carries, but it does not
+validate the Fulcio certificate chain or the Rekor transparency log entry;
+`gh attestation verify` and other Sigstore verifiers such as `cosign` do.
+Run the step 5 command whenever the installed `gh` has `gh attestation`.
 
 ## 6. Publish the snap to the Snap Store
 
@@ -348,9 +457,12 @@ force-updated and its version reused before publication, as described above.
   commit. Restore them with `git checkout HEAD -- po/`.
 - The build is defined only by Meson (`meson.build` and `meson_options.txt`);
   there are no shipped generated Autotools files.
-- On `gh` 2.46, `gh pr edit` can fail with a retired GraphQL field; update a
-  pull request body through the REST API instead
-  (`gh api -X PATCH repos/xmms-classic/xmms-classic/pulls/<n> -F body=@file.md`).
+- On `gh` 2.46, `gh pr edit` can fail with a retired GraphQL field and
+  `gh attestation` is missing entirely. Update a pull request body through
+  the REST API instead
+  (`gh api -X PATCH repos/xmms-classic/xmms-classic/pulls/<n> -F body=@file.md`),
+  and verify provenance with the attestations-API fallback in
+  [Verifying provenance without gh attestation](#verifying-provenance-without-gh-attestation).
 
 ## Implementation references
 
@@ -369,7 +481,11 @@ the recipe is [`snap/snapcraft.yaml`](../snap/snapcraft.yaml), with
 [`tools/build-snap.sh`](../tools) and [`tools/check-snap.sh`](../tools) for
 local packing and gating (ADR 0008). The AppImage builders are
 [`tools/build-appimage.sh`](../tools) and
-[`tools/check-appimage.sh`](../tools). Release tooling lives in
+[`tools/check-appimage.sh`](../tools). The pre-tag rehearsal is
+[`.github/workflows/package-rehearsal.yml`](../.github/workflows/package-rehearsal.yml),
+with its recipe contracts in
+[`tests/test-package-gate.sh`](../tests/test-package-gate.sh). Release
+tooling lives in
 [`tools/`](../tools) (`check-release-version.sh`, `extract-release-notes.sh`,
 `build-deb.sh`, `build-appimage.sh`) and is covered by
 [`tests/test-release-tools.sh`](../tests/test-release-tools.sh) and

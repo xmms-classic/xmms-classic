@@ -11,7 +11,6 @@
 #include <fcntl.h>
 #include <signal.h>
 #include <string.h>
-#include <sys/prctl.h>
 #include <sys/wait.h>
 #include <unistd.h>
 
@@ -32,26 +31,6 @@ void test_reset_x_error(void)
 	test_unexpected_x_error = 0;
 }
 
-typedef struct
-{
-	gint fd;
-	gboolean pdeathsig;
-} DisplayfdSetup;
-
-static void x11_displayfd_child_setup(gpointer data)
-{
-	DisplayfdSetup *setup = data;
-
-	dup2(setup->fd, 3);
-	if (setup->pdeathsig)
-		prctl(PR_SET_PDEATHSIG, SIGKILL);
-	if (child_log_fd >= 0)
-	{
-		dup2(child_log_fd, 1);
-		dup2(child_log_fd, 2);
-	}
-}
-
 static void child_stdio_setup(gpointer data)
 {
 	if (child_log_fd >= 0)
@@ -59,87 +38,6 @@ static void child_stdio_setup(gpointer data)
 		dup2(child_log_fd, 1);
 		dup2(child_log_fd, 2);
 	}
-}
-
-gboolean test_start_xvfb(const gchar *geometry, GPid *xvfb_pid,
-			 gchar **display_name)
-{
-	return test_start_xvfb_with_pdeathsig(geometry, xvfb_pid,
-					      display_name, FALSE);
-}
-
-gboolean test_start_xvfb_with_pdeathsig(const gchar *geometry,
-					GPid *xvfb_pid,
-					gchar **display_name,
-					gboolean pdeathsig)
-{
-	gint fds[2];
-	DisplayfdSetup setup;
-	gchar *arguments[] = { (gchar *) "Xvfb", (gchar *) "-displayfd",
-			       (gchar *) "3", (gchar *) "-screen",
-			       (gchar *) "0", (gchar *) geometry,
-			       (gchar *) "-nolisten", (gchar *) "tcp", NULL };
-	gchar buffer[16];
-	gssize length;
-	GError *error = NULL;
-	gint lock_fd;
-	guint attempt;
-
-	for (attempt = 0; attempt < 3; attempt++)
-	{
-		lock_fd = test_xvfb_lock();
-		length = 0;
-		if (pipe(fds) != 0)
-		{
-			test_xvfb_unlock(lock_fd);
-			return FALSE;
-		}
-		child_log_fd = -1;
-		setup.fd = fds[1];
-		setup.pdeathsig = pdeathsig;
-		if (!g_spawn_async(NULL, arguments, NULL,
-				   G_SPAWN_DO_NOT_REAP_CHILD |
-					   G_SPAWN_SEARCH_PATH,
-				   x11_displayfd_child_setup,
-				   &setup, xvfb_pid, &error))
-		{
-			g_error_free(error);
-			close(fds[0]);
-			close(fds[1]);
-			test_xvfb_unlock(lock_fd);
-			return FALSE;
-		}
-		close(fds[1]);
-
-		while (length < (gssize) sizeof(buffer) - 1)
-		{
-			gssize got = read(fds[0], buffer + length, 1);
-
-			if (got <= 0 || buffer[length] == '\n')
-				break;
-			length++;
-		}
-		close(fds[0]);
-
-		if (length <= 0 || !g_ascii_isdigit(buffer[0]))
-		{
-			test_terminate_child(*xvfb_pid);
-			test_xvfb_unlock(lock_fd);
-			continue;
-		}
-		buffer[length] = '\0';
-		*display_name = g_strdup_printf(":%s", buffer);
-		if (test_xvfb_wait_ready(*display_name))
-		{
-			test_xvfb_unlock(lock_fd);
-			return TRUE;
-		}
-		g_free(*display_name);
-		*display_name = NULL;
-		test_terminate_child(*xvfb_pid);
-		test_xvfb_unlock(lock_fd);
-	}
-	return FALSE;
 }
 
 void test_spawn_with_env(const gchar *const *arguments,

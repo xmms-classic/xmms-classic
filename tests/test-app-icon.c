@@ -134,79 +134,6 @@ static void terminate_child(GPid child)
 	g_spawn_close_pid(child);
 }
 
-static void x11_displayfd_child_setup(gpointer data)
-{
-	dup2(GPOINTER_TO_INT(data), 3);
-}
-
-static gboolean start_xvfb(const gchar *geometry, GPid *xvfb_pid,
-			   gchar **display_name)
-{
-	gint fds[2];
-	gchar *arguments[] = { (gchar *) "Xvfb", (gchar *) "-displayfd",
-			       (gchar *) "3", (gchar *) "-screen",
-			       (gchar *) "0", (gchar *) geometry,
-			       (gchar *) "-nolisten", (gchar *) "tcp", NULL };
-	gchar buffer[16];
-	gssize length;
-	GError *error = NULL;
-	gint lock_fd;
-	guint attempt;
-
-	for (attempt = 0; attempt < 3; attempt++)
-	{
-		lock_fd = test_xvfb_lock();
-		length = 0;
-		if (pipe(fds) != 0)
-		{
-			test_xvfb_unlock(lock_fd);
-			return FALSE;
-		}
-		if (!g_spawn_async(NULL, arguments, NULL,
-				   G_SPAWN_DO_NOT_REAP_CHILD |
-					   G_SPAWN_SEARCH_PATH,
-				   x11_displayfd_child_setup,
-				   GINT_TO_POINTER(fds[1]), xvfb_pid, &error))
-		{
-			g_error_free(error);
-			close(fds[0]);
-			close(fds[1]);
-			test_xvfb_unlock(lock_fd);
-			return FALSE;
-		}
-		close(fds[1]);
-
-		while (length < (gssize) sizeof(buffer) - 1)
-		{
-			gssize got = read(fds[0], buffer + length, 1);
-
-			if (got <= 0 || buffer[length] == '\n')
-				break;
-			length++;
-		}
-		close(fds[0]);
-
-		if (length <= 0 || !g_ascii_isdigit(buffer[0]))
-		{
-			terminate_child(*xvfb_pid);
-			test_xvfb_unlock(lock_fd);
-			continue;
-		}
-		buffer[length] = '\0';
-		*display_name = g_strdup_printf(":%s", buffer);
-		if (test_xvfb_wait_ready(*display_name))
-		{
-			test_xvfb_unlock(lock_fd);
-			return TRUE;
-		}
-		g_free(*display_name);
-		*display_name = NULL;
-		terminate_child(*xvfb_pid);
-		test_xvfb_unlock(lock_fd);
-	}
-	return FALSE;
-}
-
 static void free_icon(gpointer data)
 {
 	Icon *icon = data;
@@ -375,7 +302,7 @@ int main(int argc, char **argv)
 	g_test_add_func("/app-icon/main-window-publishes-multi-size-icon",
 			test_main_window_publishes_multi_size_icon);
 
-	if (!start_xvfb("1280x1024x24", &xvfb_pid, &xvfb_display))
+	if (!test_start_xvfb("1280x1024x24", &xvfb_pid, &xvfb_display))
 	{
 		g_print("Xvfb is not available; skipping the e2e suite\n");
 		return 0;

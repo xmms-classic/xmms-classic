@@ -64,12 +64,15 @@ Triage uses the five canonical roles as bd labels (`docs/agents/triage-labels.md
    session, `bd dolt push` after it. Beads never adds files to a task PR
    (`.beads/*.jsonl` are local-only). Full rules live in
    `docs/agents/issue-tracker.md`.
-7. After the merge, run
-   `python3 tools/cleanup-merged-worktree.py --bead <id> <branch>` to remove the
-   merged worktree, delete its local and origin branches, and close the linked
-   beads. Preview with `--dry-run`; it refuses unmerged branches, the main
-   worktree, and remote branches that are not merged unless `--force` is given.
-   Push the Beads state with `bd dolt push`.
+7. Merge the PR with `gh pr merge --merge <pr>`, never with `--delete-branch`.
+   After a `--delete-branch` merge, `gh` tries to switch to `main` and fails
+   because `main` is checked out in the primary worktree, leaving the remote
+   branch behind. Then run
+   `python3 tools/cleanup-merged-worktree.py --bead <id> --pr <pr> <branch>`
+   to remove the merged worktree, delete its local and origin branches, and
+   close the linked beads. Preview with `--dry-run`; it refuses unmerged
+   branches, the main worktree, and remote branches that are not merged unless
+   `--force` is given. Push the Beads state with `bd dolt push`.
 
 ## Repository exploration and context guidelines
 
@@ -139,7 +142,7 @@ Do not read docs at session start. Load only the one that matches the task, and 
 
 - Quick start: `README.md`
 - Build options, installation, and source archives: `docs/BUILDING.md`
-- Tests, suites, and skip policy: `docs/TESTING.md`
+- Tests, suites, skip policy, and test isolation: `docs/TESTING.md`
 - Packages and staged smoke checks: `docs/PACKAGING.md`
 - Releases and publishing: `docs/releases.md`
 - Completed Autotools-to-Meson migration history and rollback: `docs/BUILD-MIGRATION.md`, `docs/adr/0011-meson-and-ninja.md`

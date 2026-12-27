@@ -326,7 +326,15 @@ The test runner keeps runtime state isolated: each GUI test gets a private
 Xvfb display, tests use temporary HOME/TMPDIR/XDG_RUNTIME_DIR paths, and
 build-tree tests resolve vis host plugin assets from the checkout with
 `XMMS_DATA_DIR` unset. Set `XMMS_DATA_DIR` only for missing/corrupt fallback
-tests.
+tests. The runner also clears inherited `XMMS_USER_DIR`, `XMMS_CONFIG`,
+`XDG_CONFIG_HOME`, `XDG_DATA_HOME` and `XDG_CACHE_HOME`, so caller overrides
+cannot shadow the paths a test sets beneath its private HOME. Tests set these
+paths themselves and must not expect caller values; `test-runner-env` guards
+the rule. The `just test-suite full` wrapper cannot run with a hostile
+`XDG_DATA_HOME` because `tools/worktree-profile.sh` derives its state
+directory from it by design; run `meson test` directly for
+hostile-environment passes. The runner clears the overrides for the whole
+suite either way.
 
 ## Opt-in tracing and timing assertions
 
