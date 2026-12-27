@@ -391,7 +391,6 @@ static void test_christmas_santa_dj_offscreen_fallback(void)
 		"xmms-vis-christmas-offscreen-XXXXXX");
 	g_setenv("HOME", runtime_directory, TRUE);
 	g_unsetenv("XMMS_DATA_DIR");
-	g_setenv("GDK_DISABLE", "gl", TRUE);
 	g_assert_true(test_start_xvfb("1280x1024x24", &xvfb, &display_name));
 	display = XOpenDisplay(display_name);
 	g_assert_nonnull(display);
@@ -410,7 +409,8 @@ static void test_christmas_santa_dj_offscreen_fallback(void)
 
 		test_spawn_on_display(display_name, arguments,
 				      "GDK_BACKEND", "x11",
-				      NULL, NULL, log_path, &host);
+				      "XMMS_VIS_DISABLE_GL", "1",
+				      log_path, &host);
 	}
 	window = test_wait_for_window_attempts(display,
 					       "Santa DJ Visualization",
@@ -433,7 +433,6 @@ static void test_christmas_santa_dj_offscreen_fallback(void)
 						 "Santa DJ Visualization"),
 			 ==, None);
 	g_assert_cmpint(test_unexpected_x_error, ==, 0);
-	g_unsetenv("GDK_DISABLE");
 	XCloseDisplay(display);
 	g_free(session_text);
 	g_free(log_path);

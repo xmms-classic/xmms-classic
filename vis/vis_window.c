@@ -279,6 +279,8 @@ void vis_window_set_icon(VisWindow *window, const gchar *app_id,
 void vis_window_show(VisWindow *window)
 {
 	GdkGLContext *context;
+	const gchar *disable_gl;
+	gboolean gl_disabled;
 
 	if (!window)
 		return;
@@ -289,7 +291,10 @@ void vis_window_show(VisWindow *window)
 	context = window->area
 		? gtk_gl_area_get_context(GTK_GL_AREA(window->area))
 		: NULL;
-	if (!context ||
+	disable_gl = g_getenv("XMMS_VIS_DISABLE_GL");
+	gl_disabled = disable_gl && *disable_gl &&
+		g_strcmp0(disable_gl, "0") != 0;
+	if (gl_disabled || !context ||
 	    gtk_gl_area_get_error(GTK_GL_AREA(window->area)) != NULL)
 	{
 		create_picture(window);

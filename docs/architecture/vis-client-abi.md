@@ -130,6 +130,8 @@ and channels alongside the buffers.
    For visualization windows, `XMMS_VIS_GSK_RENDERER` takes precedence over
    `GSK_RENDERER`. The default is `gl`. The Snap uses this override to keep
    the player and plugin dialogs on Cairo while presenting GL frames on the GPU.
+   `XMMS_VIS_DISABLE_GL=1` forces the picture path for fallback tests and
+   diagnostics.
    An empty frame clears the host surface before `render()`, so a visualizer
    that ignores the flag cannot leave a stale frame on screen.
 4. On poll failure, retry for three seconds; if the core is still
