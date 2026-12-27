@@ -7,7 +7,7 @@ and dependency rules, start with [docs/ARCHITECTURE.md](../ARCHITECTURE.md).
 
 | Document | Contents |
 | --- | --- |
-| [From XMMS 1.2.11 to XMMS Classic](xmms-classic-architecture-v3.md) | Website article on how the player handles audio, window events and remote commands |
+| [XMMS Classic architecture](xmms-classic-architecture-v3.md) | Website article on how the player handles audio, window events and remote commands |
 | [System overview](../ARCHITECTURE.md) | Processes, containers, threads, module boundaries, dependency rules. Start here for the system view |
 | [UI interaction](ui-interaction.md) | Windows, skinned widgets, core APIs, idle loop, remote control. Start here to follow the UI code |
 | [Skinned windows](skinned-windows.md) | Baseline vs enlarged sizing, GTK/X11 geometry, shapes, docking, playlist font scaling |

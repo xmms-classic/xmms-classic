@@ -1,10 +1,8 @@
-# From XMMS 1.2.11 to XMMS Classic: rebuilding the architecture without losing the player
+# XMMS Classic architecture
 
-How can the music keep playing when the Pause button stops responding? In one test, all it took to freeze the windows in XMMS Classic was a program that connected to the player, sent a single byte and waited four seconds. During that pause, the player delivered every chunk of audio on time.
+XMMS Classic is a Linux music player based on the C source of XMMS 1.2.11. The main program manages the playlist, selects a decoder for each track and handles the player controls. Plugins decode the audio and send it to a sound device or a file.
 
-The clue was on the screen. The album art panel needed the current track's filename. Although the panel ran inside the player, it asked for the filename the same way an outside program would. Its request had to wait behind the unfinished message. While the panel waited for a reply, the player couldn't handle a mouse click.
-
-To understand how those parts came to depend on each other, it helps to start in 2007. XMMS Classic builds on the C source of XMMS 1.2.11, the last release of the original X Multimedia System. It still loads classic skins, lets you dock the equalizer against the player and uses plugins to decode and play music. Each of those choices affects how the code fits together.
+XMMS 1.2.11 ran the player windows, Preferences and visualizations in one program. XMMS Classic uses GTK4 for the interface and runs Preferences and some visualizations in separate programs. They communicate with the player through a Unix socket, a channel for exchanging messages between programs on the same computer.
 
 *This article describes [the code on 27 December 2026][snapshot]. Source links follow [the current version on `main`][main]. The measurements come from the linked experiments, some of which tested earlier versions.*
 
@@ -47,25 +45,25 @@ flowchart LR
 
 *The output calls the effects. The visualizer receives audio data with timing information so it can match the picture to the sound.*
 
-The Window Maker dock app, `wmxmms`, already ran in its own process. It sent commands through a Unix socket, a channel that lets programs on the same computer exchange messages. A script could use the same channel to pause the music or ask which song was playing.
+The original player used its Unix socket for external controls. The Window Maker dock app, `wmxmms`, ran in its own process and sent commands through that socket. Scripts could use it to pause playback or request the current song title.
 
-### What was worth keeping
+### Reading track information while the playlist changes
 
-Consider how the original player read a song title. Several threads could access the playlist, so the code used a lock to prevent one thread from changing the list while another was working on it. Reading a file could take a while. Holding that lock for the whole read would have made everyone else wait.
+Several threads could access the playlist. A lock prevented one thread from changing the list while another was using it. Holding the lock while reading a song title from disk would have delayed playlist edits until the read finished.
 
-Instead, `playlist_get_info_entry()` copied the filename, released the lock and read the file. When it took the lock again, it checked whether the entry was still in the playlist. That last step mattered. The listener could have deleted the row during the read.
+The function `playlist_get_info_entry()` copied the filename, released the lock and read the file. Since the listener could delete the row during the read, the function checked that the entry still existed after it took the lock again.
 
-Other parts of the player were less careful. A decoder reporting a title could cause `playlist_set_info()` to update the main window directly. The call carried no record of which playback had produced the title. We'll see why that matters when a listener plays the same file twice.
+Decoders could also report a title through `playlist_set_info()`, which updated the main window directly. The call didn't identify which play of a track produced the title. If the listener restarted the same song, the player couldn't distinguish an earlier update from a current one.
 
-### What a screenshot can tell you
+### Testing the move to GTK4
 
 The original player used GTK+ 1.2. To check the appearance of the GTK4 version during development, the team also kept a fixed copy of an intermediate GTK2 build. They compared the player, equalizer and playlist at three sizes, each in normal and collapsed mode. All [18 reference images][screenshots] matched.
 
-Right-click still didn't work. The new mouse handler accepted only the left button. Once the menu opened, some commands failed because the code had added the `mw.` prefix to their names twice. The pictures verified the drawing. Finding the other bugs took a click.
+Separate interaction tests exposed two menu bugs. The new mouse handler accepted only left clicks, so right-clicking didn't open the menu. Some menu commands also failed because the code added the `mw.` prefix to their names twice.
 
-## 2. Which parts run together today?
+## 2. The main player and its clients
 
-The main program, `xmms-classic`, still decides which track plays next. Closing the playlist window hides the list. It leaves the songs, the queue and the playing track alone.
+The main program, `xmms-classic`, keeps the playlist and playback queue in memory independently of the windows that display them. Closing the playlist window leaves the queue and current track unchanged.
 
 Two kinds of window have moved into their own programs. `xmms-prefs` displays Preferences or About. Each `xmms-vis` process runs one visualization. Both can ask the player for information through the same socket that scripts use. The shared library `libxmms` supplies the functions for sending those requests.
 
@@ -97,25 +95,23 @@ flowchart TB
 
 Each program has its own memory and handles its own window events. If a visualization running in `xmms-vis` crashes, the player can carry on. A classic plugin loaded directly into the player shares its memory. A crash there can still stop the music.
 
-### A separate file or a separate program?
+### Organizing code into files and processes
 
 The original `main.c` grew to 5,166 lines. Building the window, handling mouse input, setting volume and creating menus now live in separate files. They still run in the same process and can call each other's functions directly.
 
 Moving Preferences to another process changed how the code works. For example, it used to be able to read a setting directly from the player's memory. Now it sends a request, waits for a reply and has to handle the possibility that the player quit in the meantime.
 
-Here's where to start reading the code, depending on the question you have.
-
-| Question | Where to look |
+| Task | Source guide |
 | --- | --- |
-| Which song plays next? | [Playlist and playback][playlistdocs] |
-| What happens when I click a button on a skin? | [Window drawing and input][skins] |
-| How does the player find a decoder? | [Plugin loading and selection][plugins] |
-| How do samples reach the sound card? | [Audio processing][pipeline] |
-| How can another program pause playback? | [Remote control][external] |
+| Select the next song | [Playlist and playback][playlistdocs] |
+| Handle a click on a skinned button | [Window drawing and input][skins] |
+| Find a decoder | [Plugin loading and selection][plugins] |
+| Send samples to the sound card | [Audio processing][pipeline] |
+| Pause playback from another program | [Remote control][external] |
 
-## 3. From a double-click to the speakers
+## 3. Track selection and playback
 
-Double-click a playlist row. GTK delivers the click to the player, the [playlist code][playback] selects the entry and `input_play()` looks for a decoder. It asks each enabled Input plugin `is_our_file()` until one says yes. The player gives that plugin the active output and calls `play_file()`.
+When a listener double-clicks a row, the [playlist code][playback] selects the entry and calls `input_play()`. This function calls `is_our_file()` on each enabled Input plugin in turn. The first plugin to accept the file receives the active output and a call to `play_file()`.
 
 The decoder usually starts a worker thread. It reads the file in chunks, converts the music to PCM and passes the samples to the output. The output keeps some samples ready in a **buffer**, an area of memory from which the device can draw while the decoder works on the next chunk.
 
@@ -129,23 +125,21 @@ flowchart LR
     V -.-> U["Built-in or separate visualizer"]
 ```
 
-The exact order depends on the decoder. For example, the `ffaudio` plugin applies its volume adjustment and supported equalizer settings before it sends samples to the visualizer and output. The output can then add effects that you hear but the visualizer never sees.
+The exact order depends on the decoder. For example, the `ffaudio` plugin applies its volume adjustment and supported equalizer settings before it sends samples to the visualizer and output. Effects applied later by the output are audible but absent from the visualization.
 
-### Why Pause can be late
+### Playback controls and the GTK event loop
 
 GTK runs a loop that handles clicks, redraws and scheduled work. About every 10 milliseconds, a [player function][idle] gets a chance to check the playback time, handle errors, detect the end of the track and process waiting commands.
 
-Suppose a plugin spends half a second looking for audio devices on the GTK thread. The loop can't interrupt the plugin to handle Pause. Meanwhile the output thread can keep feeding the sound card. If the song ends during that delay, the next song may start late because GTK also coordinates that change.
+The 10 ms interval determines when the function is eligible to run. If a plugin spends half a second looking for audio devices on the GTK thread, the next playback check and any pending clicks have to wait. The output thread can continue sending buffered samples to the sound card during that time. Starting the next track requires the GTK thread to run again.
 
-### The equalizer slider that changed nothing
+### Applying equalizer settings
 
-In an earlier version, you could turn up the bass using a remote controller and watch the slider move on screen. The sound stayed exactly the same.
+In an earlier version, adjusting the equalizer remotely moved the slider on screen without changing the sound. The mouse handler stored the new value and called `input_set_eq()` to update the decoder. The remote command handler only redrew the slider.
 
-The command handler had updated the picture of the slider but skipped two steps. It didn't store the new value or call `input_set_eq()` to tell the decoder. Moving the same slider with the mouse took a different route through the code.
+The slider, preset loader and remote controller now call the [same equalizer code][eq]. It limits the value to the allowed range, rounds it to a valid step, stores it, updates the decoder and redraws the control. The preset menu uses the current values to decide which preset to mark. The [equalizer tests][eqtest] cover this shared code.
 
-Today the slider, preset loader and remote controller all call the [same equalizer code][eq]. It limits the value to the allowed range, rounds it to a valid step, saves it, applies it to the decoder and redraws the control. The preset menu checks the actual values to decide which preset to mark. The [equalizer tests][eqtest] can check those changes without anyone having to judge the bass by ear.
-
-## 4. What a sound card and a WAV file have in common
+## 4. Shared audio output for ALSA and Disk Writer
 
 XMMS Classic comes with two outputs. ALSA, the Linux sound system, plays music through an audio device. Disk Writer saves it as a WAV file. Both need to apply effects, convert samples and keep track of how much audio they have written.
 
@@ -161,13 +155,13 @@ flowchart TB
     TEST["Tests with a simulated device"] -. same pump_once .-> CORE
 ```
 
-Imagine the output has 4,096 bytes ready and the device accepts only 1,024. How much should the player remove from the buffer? If it removes all 4,096 bytes, the listener loses a piece of the song. If it removes none, the listener hears a piece twice.
+The shared code stores samples in a **ring buffer**. When the read or write position reaches the end of the allocated memory, it wraps back to the beginning.
 
-The adapter reports the 1,024 bytes the device accepted. The shared code advances its read position by exactly that amount. The remaining 3,072 bytes stay ready for the next write. The buffer wraps around to the beginning when it reaches the end of its memory, which is why the code calls it a **ring buffer**.
+A device may accept only part of a write. For example, if the output offers 4,096 bytes and the device accepts 1,024, the adapter reports 1,024. The shared code advances the read position by that amount, leaving 3,072 bytes for the next write. Advancing too far would drop samples. Advancing too little would repeat them.
 
-### When is a track finished?
+### Handling the end of a track, seeking and errors
 
-The decoder can finish reading a file while the speakers are still playing the last few notes. What the output should do with those notes depends on what happens next.
+The decoder can reach the end of a file while the output still has samples in its buffer. The player needs to distinguish normal completion from a change in playback position or a device failure.
 
 | Event | What the output should do |
 | --- | --- |
@@ -198,9 +192,9 @@ flowchart TB
     M --> ART["CoverViewerXP"]
 ```
 
-### Why the file extension isn't enough
+### Checking the container and codec
 
-The **container** describes how a file stores its tracks and other information. The **codec** describes how the audio itself is encoded. An Ogg file can contain Vorbis, Opus or FLAC audio. Being able to read the Ogg container tells you very little about which of those tracks a player can play correctly.
+The **container** describes how a file stores its tracks and other information. The **codec** describes how the audio itself is encoded. An Ogg file can contain Vorbis, Opus or FLAC audio, so the plugin checks both the container and the codec before accepting the file.
 
 At the time of this review, `ffaudio` is optional. Its [format checks][ffpolicy] accept tested varieties of WAVE, native FLAC, MP3, Ogg Vorbis, raw AAC in ADTS frames, and AAC or ALAC in selected MP4 containers such as M4A. It produces signed 16-bit mono or stereo samples at the source sample rate. Ogg Opus, Ogg FLAC and multichannel audio fall outside that list.
 
@@ -217,15 +211,15 @@ The [migration plan][ffmigration] keeps the older plugins available while those 
 
 ### Reading the cover without playing the song
 
-Try opening File Info on a local Opus file. XMMS Classic can read the title and embedded cover even when `ffaudio` would decline to play the track. The player uses a [separate library for tags and artwork][tags]. It can also read fields such as album artist, disc number and composer.
+XMMS Classic uses a [separate library for tags and artwork][tags]. It can read the title and embedded cover from a local Opus file even when `ffaudio` declines to play the track. Other supported fields include album artist, disc number and composer.
 
 The library checks the image header before decoding. By default it accepts embedded images up to 4 MiB and 4096 × 4096 pixels. A compressed image can take much more memory once decoded, so the panel still needs to limit how many images it keeps.
 
 MP3 and Vorbis have their own tag writers. Editing a title should leave the audio bytes untouched. Another shared feature, ReplayGain, reads loudness information so the player can adjust the volume when two recordings have very different levels.
 
-### What happens if a radio station never answers?
+### Cancelling a network request
 
-Press Stop just after opening a station. The player might still be looking up its network address, connecting to the server or waiting for the first audio data. If any of those steps waits indefinitely, the button can appear to do nothing.
+When a listener stops a radio stream, the player may still be looking up the station's network address, connecting to the server or waiting for the first audio data. Stop needs to cancel the operation at any of those stages.
 
 The team tried FFmpeg's built-in network support and found that a name lookup could hold up cancellation. They also needed explicit checks for the server's security certificate and hostname. The [network reader][adr15] now handles those steps and supplies bytes to FFmpeg through its custom input functions, called AVIO.
 
@@ -235,7 +229,7 @@ The project tested 39 cases against servers on the same machine, including stall
 
 ## 6. Why the skinned windows still use X11
 
-Drag the main window until its bottom edge touches the equalizer. Now move the pair. XMMS needs to know where each window is on the screen and be able to place its neighbor at an exact position.
+The main window and equalizer can dock together and move as a pair. To keep their edges aligned during a drag, XMMS needs to read and set the position of each window on the screen.
 
 X11 gives applications that control. On a Wayland desktop, the **compositor**, the program that arranges windows and puts them on screen, decides where ordinary windows go. An application can't freely read and set their screen positions.
 
@@ -243,31 +237,33 @@ XMMS Classic therefore uses X11 for the skinned windows. On a Wayland desktop, X
 
 ### Why a plugin dialog can open in a different program
 
-Click Configure in Preferences and the dialog may belong to the main player. The plugin's Configure function lives in the program that loaded the plugin. Preferences sends that program a request to call it. A visualization running in `xmms-vis` can open its own dialog in the same way.
+The program that loads a plugin also runs its Configure function. When the listener clicks Configure in Preferences, the main player receives a request to open the dialog for a plugin it loaded. A visualization running in `xmms-vis` can open its own dialog in the same way.
 
 [CoverViewerXP][adr10], the panel that displays album art and lyrics, stays inside the player. It needs to move, resize and stack alongside the other skinned windows.
 
-### How a click finds the right button at any size
+### Scaling skin images and mouse coordinates
 
 The original player and equalizer each measure 275 × 116 pixels in a skin. Classic still draws them using those coordinates. At twice the size, a button 20 skin pixels from the left appears 40 pixels from the left on the enlarged image. The mouse handler divides by the same scale to work out which button the listener clicked.
 
 The [drawing code][skins] enlarges the bitmap in whole steps to keep the edges sharp. The monitor can have its own scale as well. If the display already calls for a 2× skin, turning off enlargement should return to 2×. The [scale setting][adr8] uses that starting size and caps enlargement at 3×.
 
-### The two missing pixels
+### Aligning windows during a resize
 
 On a fresh installation, the [layout code][layout] can stack the player and equalizer on the left and place a 275 × 232 cover panel on the right. Both columns are exactly 232 skin pixels tall. The 550 × 232 playlist fits underneath.
 
-Now try to recreate that layout by dragging the corner of the cover panel. Its normal height starts at 230 and increases in steps of 29. The next size is 259. The grip skips 232 entirely.
+Dragging the corner of the cover panel uses a different sizing rule. The minimum height is 230 skin pixels and each step adds 29. The first two available heights are 230 and 259, so the listener can't reproduce the initial height of 232 by dragging.
 
 The [proposed resizing rules][adr16] would let the dragged edge line up exactly with a neighbor while leaving the other dimension alone. They also distinguish windows that touch from windows a few pixels apart. Changing the scale should preserve a deliberate gap. These rules still need implementation and tests across resizing, repeated scale changes and restarts.
 
-## 7. How one byte froze the player
+## 7. Handling requests over the control socket
 
-The test at the start of this article used the same Unix socket as the dock app and command-line controls. A program requesting something over that socket is called a **client**. The player acts as the server.
+The player acts as a server on a Unix socket. Programs that send requests to it, such as the dock app and command-line controls, are called **clients**. The server reads each command, runs it or queues it for GTK, and sends the appropriate reply.
 
-The old server read one request to completion before moving on to the next client. The test client sent the first byte of a request and went silent. The server waited for the rest of the message.
+### Delays caused by incomplete requests
 
-At the time, CoverViewerXP asked the server for track information every quarter of a second. It made those calls on the GTK thread and waited for the answers. As soon as the next request went out, the player couldn't handle clicks or redraw its windows.
+The earlier server read a complete request from one client before serving the next. In a [test of that version][reference], a client sent the first byte of a request and waited four seconds before sending more data. Other clients had to wait for the server to finish reading that request.
+
+CoverViewerXP ran inside the player but used the same socket to request track information every 250 ms. It waited for each reply on the GTK thread. During that wait, GTK couldn't process clicks or redraw the windows.
 
 ```mermaid
 flowchart LR
@@ -277,15 +273,15 @@ flowchart LR
     HOST["Separate visualizer"] --> S
 ```
 
-The [experiment][reference] recorded a 3.894-second gap between player updates. The cover panel spent 3.878 seconds waiting, and a second client waited 4.001 seconds. A separate visualizer missed three replies and quit.
+The cover panel waited 3.878 seconds for a reply. The gap between GTK playback checks was 3.894 seconds. A second client waited 4.001 seconds, and a separate visualizer exited after three missed replies.
 
-All 918 audio writes reached the test output on time. That output checked timing and discarded the samples. It showed that the audio thread kept working, though it couldn't tell us what a physical sound card would have done.
+The test used a simulated output that recorded write times and discarded the samples. It recorded no late writes during the delay. The test didn't measure playback on a physical audio device.
 
-### How the player handles a slow client now
+### Reading and writing each connection independently
 
 The server keeps a separate record of the bytes it has received from each client. It uses `poll()`, an operating system call that tells it which connections are ready. If client A has sent one byte and client B has sent a complete request, the server can handle B while it waits for A. This style of event loop is often called a **reactor**.
 
-Sending replies needs the same care. A client can send a valid command and then stop reading. The player puts the reply in an **outbox**, a queue of bytes waiting to go out. The network code sends as much as the connection will accept and keeps track of the rest. GTK can return to handling clicks.
+A client can also send a valid command and then stop reading. The player puts the reply in an **outbox**, a queue of bytes waiting to go out. The socket code sends as much as the connection will accept and keeps track of the rest. GTK can process other events while the reply is pending.
 
 ```mermaid
 flowchart LR
@@ -308,37 +304,37 @@ The player limits how much data it keeps for slow clients and how long it waits.
 
 The outgoing limits count bytes still waiting to go out. A larger reply can pass through as the client reads it. A connection that a client keeps open to stay registered also has different rules from an unfinished request.
 
-### What does a successful reply mean?
+### Command order and acknowledgements
 
 Some commands get an acknowledgement as soon as the player puts them in a queue. Others get one only after the work finishes. A command that returns data may need no extra acknowledgement at all. Changing the timing would break programs that rely on the old behavior.
 
-Take a startup command that clears the playlist and then asks how many tracks remain. If Clear replies too soon, the count can still include the old tracks. If it waits for GTK to finish, but the program hasn't started its GTK loop yet, startup can wait forever. The current [command handler][dispatch] makes an exception for early startup. A simpler design would let the first player edit its own playlist directly.
+For example, the command-line startup code can clear the playlist and then ask how many tracks remain. If the server acknowledges Clear before the edit takes effect, the count can include the old tracks. Waiting for GTK to complete the edit can also block startup if the GTK loop hasn't started yet. The current [command handler][dispatch] makes an exception for early startup.
 
 The [socket tests][sockettests] run commands through the real server and check the order of the replies. The next problem is how much work GTK takes on at once. It can still work through the entire list of waiting commands while holding a lock. Taking a few commands, releasing the lock and then running them would give mouse and keyboard events a chance between batches.
 
-## 8. How the player knows which song an update belongs to
+## 8. Matching updates to the current track
 
-Suppose a listener starts song A, skips to B and returns to A. The decoder takes a while to report the title of the first song. By the time the result arrives, the filename matches the song on screen again. Should the player accept it?
+A decoder may report a title after the listener has changed tracks. Comparing filenames is unreliable if the listener plays the same song twice. For example, these three playback requests use two files:
 
 ```text
 Play A (41) → Play B (42) → Play A (43)
 ```
 
-The result belongs to play 41. The listener is on play 43. A filename comparison would miss the difference.
+A late update from request 41 names the same file as request 43. The request numbers distinguish the two.
 
 Classic assigns an ID each time playback starts. The built-in decoders keep that ID and a second value called an epoch, together named `PlaybackIdentity`. When a decoder sends a title or status update, the [playback code][playnotify] checks that the pair still matches the current playback.
 
 Jumping to another point in a song raises a similar problem. The track is the same, but an update waiting in a queue may describe a moment before the jump. The player changes a separate value, called a **state token**. An update carrying the old token is now out of date.
 
-| Question | Value that answers it |
+| Value | Purpose |
 | --- | --- |
-| Where did this playlist row go after a sort? | The entry ID stays with the row. |
-| Is this still the same play of that song? | The playback ID and epoch identify that particular play. |
-| Was the update waiting before the listener jumped ahead? | The state token changes when earlier updates become invalid. |
+| Playlist entry ID | Identifies a row even if sorting moves it to another position. |
+| Playback ID and epoch | Identify a particular play of the song, including a repeat of the same file. |
+| State token | Identifies updates that became obsolete after a change such as a seek. |
 
 An older plugin can still call the original functions without supplying a playback ID. In that case the player can check which track is current when it receives the call. It can't always tell which track the plugin was working on when it started. The [identity tests][identitytests] cover the stronger checks available to plugins that supply the ID.
 
-### When is it safe to skip an update?
+### Which updates need to arrive in order
 
 The playlist keeps the list, queue, shuffle order and current entry together. A window can ask for a **snapshot**, a copy of the rows as they looked at one moment. It can draw those rows without holding the playlist lock. When the list changes, [notifications][notify] tell the window to refresh.
 
@@ -352,45 +348,41 @@ Some parts of the player need every update. Others only need the latest value.
 | A progress bar shows the current position | A recent sample. Current listeners get up to ten updates per second. |
 | A visualizer draws a frame | The most recent frame that matches what the listener can hear. Section 11 explains the timing work still needed. |
 
-## 9. Why Preferences and album art felt slow
+## 9. Preferences and album artwork
 
-### Preferences sent settings that hadn't changed
+### Reducing the number of settings requests
 
-Open Preferences, change nothing and press OK. An early version still sent as many as 29 requests to the player. Opening the window had already taken 37 exchanges, including six plugin lists and 29 settings. Each ordinary request opened a fresh connection.
+An early version of `xmms-prefs` used 37 exchanges with the player to open Preferences, including requests for six plugin lists and 29 settings. Each ordinary request opened a fresh connection. Pressing OK without making any changes typically sent another 29 requests.
 
 In [ten runs from the player menu][prefmeasure], the median time to usable controls was 475.8 ms. The first completed paint took 485.3 ms. After an unchanged OK, the last reply took another 285.5 ms. With edits, it took 287.9 ms.
 
-It was tempting to blame the time spent saving the file. Yet an unchanged OK could send all those messages without writing a file at all. In the runs with edits, the save itself took about 0.2 ms on that machine.
+With no edits, the client could send those requests without triggering a file write. In the runs with edits, saving the file took about 0.2 ms on that machine.
 
-Preferences now remembers the values it loaded and [sends only the changes][prefwindow]. Change a setting and put it back, and there's nothing to send for that field. A setting that failed to load must also stay out of the edits. Enabling or disabling a plugin still takes effect immediately.
+Preferences now remembers the values it loaded and [sends only the changes][prefwindow]. It skips fields that the user restored to their original values and fields that failed to load. Enabling or disabling a plugin still takes effect immediately.
 
 The [request code][prefasync] uses `GTask`, a GLib helper that lets a worker wait for the reply and gives the result back to the window's thread. The window can keep responding while the request is in progress. These changes remove unnecessary messages and waiting on the GTK thread. A new set of comparable runs is needed to put a number on the improvement.
 
-### When does a setting become permanent?
+### Applying and saving settings
 
-The player can start using a setting before it has saved it to disk. If it crashes in between, the setting disappears on restart. That's why an incoming reply that says an edit took effect can't also promise that the file is safe.
+The player can apply a setting in memory before saving it to disk. If the player exits unexpectedly between those steps, the change is lost on restart. A reply confirming that a setting took effect therefore needs to distinguish that step from a successful save.
 
 Today [saving the configuration][config] also writes the playlist. Two settings for equalizer preset files can still get overwritten by a later save. The proposed design would read related settings together, check a group of edits for conflicts and let one worker save copies in order. If a save fails, the player should keep the last good file and report the problem even if Preferences has already closed.
 
-### CoverViewerXP kept drawing the same pixels
+### Redrawing the cover panel
 
-The cover panel had a different problem. When a lyric changes, most of the window looks exactly as it did a moment earlier. Drawing the album cover again wastes work.
-
-CoverViewerXP now keeps thumbnails, icons and parts of the skin in memory. It also keeps a copy of the assembled window image. When the title changes, the panel can redraw just the rectangle containing the title.
+CoverViewerXP keeps thumbnails, icons and parts of the skin in memory, along with a copy of the assembled window image. When the title or a line of lyrics changes, the panel can redraw just the rectangle containing that text and reuse the existing artwork.
 
 During a resize, the panel scales a smaller copy of the artwork. The [grip handler][grip] applies each new size as the mouse moves. Releasing the mouse restores full-quality scaling. For other kinds of resizing, the [panel waits 120 ms][settle] for the size to settle.
 
 An [earlier resize experiment][resize-study] timed the same 96 steps before and after an optimization. The median fell from 1,218.8 ms to 321.2 ms. That version combined several mouse movements before resizing. When that approach caused warnings about frame timing, the panel went back to applying each new size immediately. The team hasn't repeated the comparison with the current code.
 
-There's still work to do. The [panel's timer][cvrtick] asks the player for the filename, title and position every 250 ms. The socket changes in section 7 keep a half-written request from blocking all other readers. They still leave the panel asking its own process for information it already has.
+The [panel's timer][cvrtick] still requests the filename, title and position over the socket every 250 ms. Because these are separate requests, a track change between replies can leave the panel with the title of one song and the filename of another.
 
 The plan is to give the panel a local snapshot and [load artwork][cvrcovers] on a worker. Before showing a result, GTK would check that the panel is still open and that the playback ID still matches. Even if a worker finishes too late to cancel, a cover from play 41 should never appear on play 43.
 
-## 10. Searching 100,000 tracks without building 100,000 rows
+## 10. Searching large playlists
 
-Open Jump to File before typing anything and every song can be a match. An early GTK4 version created a separate row of controls for every result. With 100,000 entries, the [test dialog][reference] took 5.57 seconds to open with playback stopped and 7.24 seconds with playback and a visualizer running.
-
-Even an instant text search would have left GTK with 100,000 rows to build. The fix had to change both the search and the way the results appeared.
+An empty query in Jump to File matches the entire playlist. An early GTK4 version created a row of controls for every match on the main thread, including rows outside the visible area. In a [test with 100,000 entries][reference], the dialog took 5.57 seconds to open with playback stopped and 7.24 seconds with playback and a visualizer running.
 
 ```mermaid
 flowchart LR
@@ -402,17 +394,17 @@ flowchart LR
 
 One worker [prepares a copy of the playlist][jtfprepare], [finds and sorts matches][jtfsearch] and drops searches that a newer query has replaced. While it works, GTK can accept the next keystroke. A [list of results][jtfmodel] supplies entries to `GtkListView`, which creates controls only as it needs them for display.
 
-Suppose the third result is track 842. Someone inserts an album at the top of the playlist before you press Jump. Track 842 is now a different song. The result keeps the entry ID, so Jump can look up the new position of the song you selected. Queue uses the same lookup.
+Each result keeps the playlist entry ID. For example, inserting ten tracks at the top of the playlist moves the song at position 842 to position 852. Jump and Queue look up the current position by ID when the user activates the result.
 
 In a [later test with 100,000 entries][jtfmeasure], the slowest of seven keystroke handlers took 15 microseconds to submit a search. A query with three matches finished in 93.052 ms. After playlist edits, refreshing the results to show eight matches took 58.814 ms.
 
-Those numbers time different things. The earlier test started when the user opened the dialog. The later one measured typing and waiting for results in an open dialog. To measure how much faster the dialog opens, we'd need to repeat the first test.
+The later test measured searches in an open dialog. Comparing opening times would require repeating the earlier test under the same conditions.
 
 ## 11. Keeping visualizations in time with the music
 
-Imagine the sound card has reached 1,000 ms in a song. The decoder has already supplied samples for 990, 1,010 and 1,030 ms. If a visualizer draws the newest samples, it can show the next beat before you hear it. Of the three available frames, 990 ms is the closest one that isn't ahead of the speakers.
+The **playback clock** reports which part of the music is audible. The **display clock** determines when the window can draw another frame. Since the decoder works ahead of the sound card, the most recently decoded samples can represent music that hasn't played yet.
 
-Two clocks matter here. The **playback clock** tells us which part of the music is audible. The **display clock** tells us when the window can draw another frame.
+For example, at a playback position of 1,000 ms, a visualizer might have frames for 990, 1,010 and 1,030 ms. The frame at 990 ms is the most recent one that doesn't run ahead of the audio.
 
 ### How the player delivers frames today
 
@@ -433,7 +425,7 @@ The [player starts and stops these programs][adr7]. Closing Preferences leaves t
 
 The separate process also limits the damage a drawing bug can do. A bug in the classic Blur Scope visualizer once stopped the entire player on its second frame. A similar crash in a separate host would close that visualization.
 
-### Why a frame that takes 11 ms to draw can arrive every 39 ms
+### Drawing time and time between frames
 
 In a [Santa DJ test][vismeasure] using software rendering, the first OpenGL drawing call took 639.577 ms. Later calls took a median of 11.280 ms. Yet the median time between one call finishing and the next finishing was 39.024 ms. Timing only the drawing code misses the time between calls.
 
@@ -441,7 +433,7 @@ The worker also replaced 123 waiting replies before GTK picked them up. That cou
 
 The proposed design would keep a short history of frames with timestamps and use the playback clock to choose among them, as in the 990 ms example. Seeking would clear old frames. Visualizers that need the same frequency calculation could share the result, and a dedicated stream could deliver frames without a fresh request for each one. The display clock could keep the animation moving between audio updates.
 
-## 12. How the build and tests protect older plugins
+## 12. Build tools and plugin compatibility
 
 XMMS 1.2.11 used Autotools, Make and Libtool to build the player. In December 2026, XMMS Classic [finished moving to Meson and Ninja][buildmigration]. For a plugin author, the important question was whether a plugin built before the change would still load.
 
@@ -449,7 +441,7 @@ Two projects can agree on a function's name and still disagree on how arguments 
 
 The team compared 906 functions and other names the player made available to plugins during the move to GLib's module loader. They loaded the same prebuilt tone generator in both builds and checked that cleanup ran exactly once. A separate comparison checked 143 names in `libxmms`, ten public header files and the library name `libxmms.so.1`.
 
-Those checks cover the binaries tested. A plugin from 2007 that opens a GTK1 dialog still depends on GTK1, even if its audio functions match the current player perfectly.
+Those checks cover the binaries tested. A plugin from 2007 that opens a GTK1 dialog still depends on GTK1, even if its audio functions match the current player's interface.
 
 ### What changed for developers
 
@@ -469,19 +461,17 @@ The [build and test guide][buildtest] explains how the project checks plugin lis
 
 If a click spends 300 ms waiting for GTK and its handler runs in 2 ms, a timer inside the handler reports 2 ms. The listener has already waited more than 300 ms, and the window may still have to redraw.
 
-That's why the project records several moments for the same action. Each answers a different question.
-
-| Question | What to time |
+| Measurement | What to record |
 | --- | --- |
-| Was the player too busy to accept a click? | From the input event to the start of its handler |
-| Did the handler do too much work? | From the start of the function until it returns |
-| When could the listener use Preferences? | From the menu action until the controls accept input |
-| How long did it take to draw the change? | From the redraw request until GTK finishes painting |
-| Did playback suffer? | Check whether the audio device ran out of samples while the user interacted with the player |
+| Time waiting for GTK | From the input event to the start of its handler |
+| Time in the handler | From the start of the function until it returns |
+| Time to open Preferences | From the menu action until the controls accept input |
+| Drawing time | From the redraw request until GTK finishes painting |
+| Audio interruptions | Whether the audio device ran out of samples while the user interacted with the player |
 
 The optional `XMMS_TRACE` setting records events with timestamps, one JSON record per line. With tracing disabled, the player creates no trace file. A [comparison of ten paired runs][overhead] found median differences of 0.33 ms when opening Preferences and 0.92 ms over twenty window toggles. Both were within the variation seen in that test.
 
-### What the numbers can tell us
+### Test conditions and proposed targets
 
 Most of the December tests used a Ryzen 5 3600, GTK 4.24.1, GLib 2.90.0 and Xvfb, which simulates an X11 display in memory. The combined workload used a repeated test WAV file and an output that checked write timing. These experiments help locate delays inside XMMS Classic. They don't measure a monitor's refresh rate, a real device running out of audio or the speed of the original 2007 player.
 
@@ -504,9 +494,9 @@ just test test-output-core test-playlist-model test-playlist-identity \
   test-ctrlsocket test-ctrlproto test-jtf-search test-jtf-search-ui
 ```
 
-## 14. What still needs to change
+## 14. Planned changes
 
-The player can now read a second client's request while the first client is silent. Preferences can wait for a reply without freezing its own window. Search can prepare thousands of matches without asking GTK to create thousands of controls. Some of the remaining changes depend on the order in which the work happens.
+Several planned changes depend on how the player schedules work on the GTK thread. For example, processing commands in smaller batches requires changes to startup, CoverViewerXP and the Song Change plugin.
 
 ```mermaid
 flowchart TD
@@ -528,35 +518,27 @@ flowchart TD
     STREAM --> RELEASE
 ```
 
-### Let the player read its own state directly
+### Local playback updates and remote commands
 
 Before GTK starts taking commands in small batches, the player needs to stop sending itself requests that only GTK can answer. Startup edits can happen locally. CoverViewerXP can read a snapshot. Song Change needs a notification for every track transition so that a quick skip doesn't suppress an action.
 
 The next version of the control protocol could keep one connection open and give each request an ID. Client and server would agree on which features they support. Independent requests could overlap, while related ones, such as Clear followed by a playlist count, would still run in order. Existing clients would keep using the current protocol.
 
-What if the connection drops just after you press Next? The player may already have advanced. Repeating the command could skip a second song. The client would need to recognize a restarted player, ask for the current state and check what happened before trying again.
+If the connection drops after a client sends Next, the player may already have advanced. Repeating the command could skip a second song. On reconnecting, the client would need to check whether the player restarted and which track is current before deciding whether to retry.
 
-### Keep settings and playlists safe
+### Saving settings and playlists
 
 Reading related settings together gives Preferences a record of what the user saw before editing. The player could compare that copy with its current values, preserve unrelated changes and report conflicting edits. Saving in order would keep an older copy from overwriting a newer one.
 
 Two running players should also keep separate playlists. Changing the selected output should have a predictable effect on a playing track, and quitting should give the player a chance to finish important saves and report failures.
 
-### Keep expensive work out of the window loop
+### Background work and visualization timing
 
 Large directory imports can use the same idea as search. A worker discovers files, then the player adds them in small, ordered groups. Between groups it can handle a cancellation, a playlist edit or the end of a track. Artwork loading and slow plugin checks need similar care.
 
-Visualizations need a way to recover missed updates before they can rely on a continuous stream of frames. Other changes can happen independently. For example, Santa DJ could advance its animation according to elapsed time so that a slow frame doesn't slow the music's apparent tempo.
+Visualizations need a way to recover missed updates before they can rely on a continuous stream of frames. A separate proposal for Santa DJ would calculate the animation position from elapsed time. If drawing a frame took longer than expected, the next frame would show the position for the current time.
 
-The final test is to run these features together. A search that feels instant in an empty player may behave differently while the player is loading artwork, decoding music and drawing a visualization.
-
-## Conclusion
-
-The original XMMS made a useful choice when it let the decoder send samples straight to the output. That choice explains why the audio kept moving during the four-second pause in the interface.
-
-The other half of the story was a request for a filename. A panel running inside the player had to wait behind another program to find out what the player was already playing. The server now handles those connections independently. Giving the panel the current track directly would remove the reason for that request in the first place.
-
-That distinction is useful whenever a player feels slow. Follow one action, identify which thread is waiting, and check whether it already has the information it needs.
+Testing these changes together requires repeating the same workload before and after each change. The combined test should measure search response, drawing time and audio delivery while the player decodes music, loads artwork and runs a visualization.
 
 ---
 
