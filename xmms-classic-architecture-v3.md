@@ -1,30 +1,32 @@
 # From XMMS 1.2.11 to XMMS Classic: rebuilding the architecture without losing the player
 
-XMMS Classic is a modernization of the original X Multimedia System, not a new player designed around a Winamp-like appearance. Its starting point is the actual XMMS 1.2.11 source code. The classic skins, transport controls, docked windows and C plugin interfaces are therefore more than visual references: they are constraints on the architecture itself.
+How can the music keep playing when the Pause button stops responding? In one test, all it took to freeze the windows in XMMS Classic was a program that connected to the player, sent a single byte and waited four seconds. During that pause, the player delivered every chunk of audio on time.
 
-The challenge is to retain the parts of that design that still work while removing the dependencies that make a modern desktop application unnecessarily fragile. A decoder should not need to know about the playlist window. An incomplete message from a remote controller should not hold up the player. Resizing an artwork panel should not repeatedly decode images. A new audio format should not require another copy of the playback lifecycle.
+The clue was on the screen. The album art panel needed the current track's filename. Although the panel ran inside the player, it asked for the filename the same way an outside program would. Its request had to wait behind the unfinished message. While the panel waited for a reply, the player couldn't handle a mouse click.
 
-The resulting architecture is neither a monolithic rewrite nor a collection of independent services. It is an incremental transformation of the existing C application: one authoritative playback owner, a familiar plugin boundary, deliberately separated auxiliary processes, and increasingly explicit rules about which thread owns work and which state may cross a boundary.
+To understand how those parts came to depend on each other, it helps to start in 2007. XMMS Classic builds on the C source of XMMS 1.2.11, the last release of the original X Multimedia System. It still loads classic skins, lets you dock the equalizer against the player and uses plugins to decode and play music. Each of those choices affects how the code fits together.
 
-Three principles recur throughout the transformation: share policy where implementations have drifted apart; keep slow or replaceable work out of the path of ordered user actions; and preserve the behavior at a boundary while replacing the implementation behind it. The most interesting changes are often revealed by failures: an equalizer slider that moves without changing the sound, a decoder that finishes without advancing to the next track, or a socket client that freezes a window in its own server process.
+*This article describes [the code on 27 December 2026][snapshot]. Source links follow [the current version on `main`][main]. The measurements come from the linked experiments, some of which tested earlier versions.*
 
-*Architecture snapshot: 27 December 2026, `main` at [`10a46375`](https://github.com/xmms-classic/xmms-classic/commit/10a46375fef16d0d1f2019819eb3fb97200c8cd0). The historical baseline is the archived XMMS 1.2.11 source distribution. This revision also incorporates a synchronized Beads/Dolt evidence supplement covering 434 regular issues and 480 comments, with the latest tracker update at 02:22:07 UTC on the same date. Git establishes what landed; Beads explains why, the acceptance criteria and what remains open. Measurements are reported evidence, not new benchmark runs.*
+## 1. How the original XMMS worked
 
-## 1. The architecture XMMS already had in 2007
+In 2007, XMMS used a toolkit called GTK+ 1.2 to build its windows and the X11 display system to show them. The main player, playlist and equalizer each had a window. A single running program, or **process**, managed all three, along with the settings and playback controls.
 
-XMMS 1.2.11 was already a modular, multithreaded application. It used GTK+ 1.2 and X11 for its windows, dynamically loaded shared libraries for media processing and extensions, and exposed a Unix-domain socket for external control. Its Window Maker dock application, `wmxmms`, was already a separate process. These were good foundations for a portable, extensible desktop music player.
+A process can run several sequences of instructions, called **threads**, at the same time. In XMMS, one thread handled window events. A decoder could run on another thread, reading a music file and turning it into a stream of numbers that represent the sound. This stream of audio samples is called **PCM**, short for pulse-code modulation.
 
-The five plugin categories defined in `xmms/plugin.h` divided responsibilities as follows:
+### How plugins fit in
 
-| Plugin | Responsibility |
-| --- | --- |
-| Input | Recognize a source, decode it to PCM, manage playback and seeking, provide metadata |
-| Output | Accept PCM, deliver it to an audio device or file, expose timing and buffer state |
-| Effect | Transform PCM and optionally change its format |
-| Visualization | Render waveform or frequency data |
-| General | Extend the player with functionality outside the audio data path |
+A developer could add support for a new audio format by writing a plugin, a piece of code the player loads at runtime. XMMS loaded each plugin from a shared library and asked it for a table of C functions the player could call. The [plugin interface][plugin-header] divided the work into five roles.
 
-Rather than make the main program depend on every decoder, XMMS loaded modules with `dlopen()` and resolved their entry points with `dlsym()`. The resulting function tables were ordinary C structures. The Input interface included an Output pointer, assigned by the player when it chose a decoder. This made the data path direct: the decoder could send PCM to the selected sink without routing the samples through GTK.
+| Plugin type | What it does | Example |
+| --- | --- | --- |
+| Input | Recognizes a source, decodes it, reads track information and handles jumps in playback | Read an MP3 file from the two-minute mark |
+| Output | Sends samples to a device or file and reports playback progress | Play through a sound card |
+| Effect | Changes the samples before they reach the output | Add an echo |
+| Visualization | Draws a picture from the samples or their frequencies | Display a spectrum analyzer |
+| General | Adds features outside audio processing | Run a command when the song changes |
+
+The player gave the Input plugin a pointer to the selected Output plugin's function table. Once the decoder had samples ready, it could call the output directly. It didn't have to wait for GTK to redraw the player.
 
 ```mermaid
 flowchart LR
@@ -36,55 +38,36 @@ flowchart LR
         OUT --> FX["Effect callbacks"]
         IN -. timestamped PCM .-> V["Classic visualization"]
         V --> UI
-        META["Get-info thread"] --> PL
+        META["Track information thread"] --> PL
         S["Socket reader"] --> Q["Command queue"] --> UI
     end
     C["wmxmms / external scripts"] -->|Unix socket| S
     OUT --> D["Audio device or file"]
 ```
 
-*The arrows show ownership and important calls, not a complete call graph. Effects are invoked within the output path; the visualization tap is separate from the sink.*
+*The output calls the effects. The visualizer receives audio data with timing information so it can match the picture to the sound.*
 
-### Where the boundaries became difficult to maintain
+The Window Maker dock app, `wmxmms`, already ran in its own process. It sent commands through a Unix socket, a channel that lets programs on the same computer exchange messages. A script could use the same channel to pause the music or ask which song was playing.
 
-The original plugin architecture separated media formats from the executable, but it did not separate all concerns inside the executable. The playlist could directly update windows. A decoder's metadata callback could reach presentation code. Plugins could create dialogs using the same GTK generation as the player. The socket reader handled accepted connections sequentially, and the GTK thread drained pending commands.
+### What was worth keeping
 
-For example, the original `playlist_set_info()` changed the current entry under the playlist mutex, then called `mainwin_set_song_info()`. It did not receive an identity identifying the playback operation that produced the metadata. The original `check_ctrlsocket()` iterated its command list under `packet_list_mutex`. And the original `ctrlsocket_func()` used `read_all()` to finish the header and payload of an accepted connection before progressing to another one.
+Consider how the original player read a song title. Several threads could access the playlist, so the code used a lock to prevent one thread from changing the list while another was working on it. Reading a file could take a while. Holding that lock for the whole read would have made everyone else wait.
 
-Not every useful concurrency rule is new. The 1.2.11 implementation of `playlist_get_info_entry()` already copied the filename and released the playlist mutex before probing metadata, then reacquired it and checked that the entry was still present. Classic extends this existing principle rather than replacing a wholly synchronous predecessor.
+Instead, `playlist_get_info_entry()` copied the filename, released the lock and read the file. When it took the lock again, it checked whether the entry was still in the playlist. That last step mattered. The listener could have deleted the row during the read.
 
-The GTK migration also had a compatibility cost. An old binary plugin containing GTK1 dialogs could not simply be loaded unchanged into a GTK4 application. Retaining the classic C interface does not remove dependencies on toolkit symbols, library versions, data layouts or machine architecture. The aim is to preserve the extension model and compatible interfaces, not to promise that every binary built in 2007 will run today.
+Other parts of the player were less careful. A decoder reporting a title could cause `playlist_set_info()` to update the main window directly. The call carried no record of which playback had produced the title. We'll see why that matters when a listener plays the same file twice.
 
-### Two baselines, two different questions
+### What a screenshot can tell you
 
-The historical comparison is with GTK+ 1.2 in XMMS 1.2.11. During development, however, the GTK4 port was compared against a frozen GTK2 reference build (`gtk2-reference`, revision `5f67e1a`). The team captured the three original skinned panels at three scales, both normal and shaded: 18 reference images. Both reference self-check and GTK4 comparison passed all 18. The obsolete GTK2 harness was later removed, but its reference images were retained byte-for-byte.
+The original player used GTK+ 1.2. To check the appearance of the GTK4 version during development, the team also kept a fixed copy of an intermediate GTK2 build. They compared the player, equalizer and playlist at three sizes, each in normal and collapsed mode. All [18 reference images][screenshots] matched.
 
-Pixel parity did not imply interaction parity. Right-click initially failed because the GTK4 gesture accepted only button 1; correcting that exposed menu actions with a doubled `mw.` prefix. The port also had to fix window positions saved while unmapped and incorrect initial toggle states. A closing report records 270 passing checks and one environment-limited smoke item on both builds; session restoration and the old video-mode path were not exercised at runtime on that host. These incidents explain why a successful port must test input, state and rendering separately.
+Right-click still didn't work. The new mouse handler accepted only the left button. Once the menu opened, some commands failed because the code had added the `mw.` prefix to their names twice. The pictures verified the drawing. Finding the other bugs took a click.
 
-**Beads:** `xmms-classic-eid`, `xmms-classic-pzb`, `xmms-classic-a66`, `xmms-classic-zig`, `xmms-classic-kcn`, `xmms-classic-gh9`.
+## 2. Which parts run together today?
 
-**Original source:** `configure.in:77`; `xmms/plugin.h:35–154`; `xmms/pluginenum.c:222–255`; `xmms/playlist.c:552–631, 1834–1866`; `xmms/input.c:244–284`; `xmms/controlsocket.c:203–260, 474–633`. See also [the story of XMMS](https://xmms-classic.github.io/history.html).
+The main program, `xmms-classic`, still decides which track plays next. Closing the playlist window hides the list. It leaves the songs, the queue and the playing track alone.
 
-## 2. The architectural transformation at a glance
-
-XMMS Classic keeps the main process as the authoritative owner of the playlist, playback, plugin lifecycle and skinned windows. It does not introduce a separate audio daemon. The transformations instead concentrate on making that process less dependent on unrelated work, and moving selected user interfaces outside its address space.
-
-| Area | XMMS 1.2.11 | XMMS Classic at the reviewed revision |
-| --- | --- | --- |
-| Desktop | GTK1 on X11 | GTK4; X11/XWayland skinned core and Wayland-first auxiliary clients |
-| Playlist | Model, playback and window calls interleaved in large modules | Responsibility-specific model files, snapshots and main-thread notifications; remaining legacy seams documented |
-| Output | Sink-specific processing, timing and buffering | Shared `Output/core` for ALSA and Disk Writer, device adapters |
-| Input | Format-specific decoder implementations | Existing plugins retained; opt-in unified FFmpeg-based `ffaudio` with tested format policy |
-| Remote control | Blocking sequential connection reads | Nonblocking request reactor, bounded reply outbox, tested legacy acknowledgement semantics |
-| Preferences | In-process GTK window | Separate `xmms-prefs` program, asynchronous v1 requests, dirty-only edits |
-| Visualizers | In-process callbacks | Classic callbacks retained; additional isolated `xmms-vis` hosts with a thin ABI |
-| Rendering | GTK1/GDK drawing and bitmap skins | GTK4 drawing surfaces, integer skin scaling, cached assets and dirty-region rendering in CoverViewerXP |
-| Search | Original Jump to File implementation | Cancellable background search and virtualized results in GTK4 |
-| Build | Autotools, Make, Libtool | Meson, Ninja, Just workflows and automated package/test gates |
-
-The last row matters as much as it might appear not to. A modular architecture is easier to maintain when it is possible to build and test a module independently, reproduce a regression without a physical sound card, and verify that a package contains the intended plugins and public headers.
-
-### Current process boundaries
+Two kinds of window have moved into their own programs. `xmms-prefs` displays Preferences or About. Each `xmms-vis` process runs one visualization. Both can ask the player for information through the same socket that scripts use. The shared library `libxmms` supplies the functions for sending those requests.
 
 ```mermaid
 flowchart TB
@@ -94,475 +77,423 @@ flowchart TB
         CVR["CoverViewerXP · General plugin"]
         P["Playlist / playback / configuration"]
         N["Playlist and playback notifications"]
-        S["Control reactor · dispatch · outbox"]
+        S["Read requests · run commands · send replies"]
         IN["Input plugins"]
         OUT["Output plugins + shared Output/core"]
-        V["Visualization frame preparation"]
+        V["Prepare visualization frames"]
         UI --> P
         P --> N --> UI
         P --> IN --> OUT
         IN --> V
-        CVR -->|legacy remote calls| S
+        CVR -->|asks for track details| S
         S --> P
         S --> V
     end
-    PREF["xmms-prefs · Preferences or About\nWayland-first"] <-->|Unix socket| S
-    HOST["xmms-vis · one hosted visualization\nWayland-first"] <-->|frame requests| S
-    EXT["wmxmms (X11) · CLI · external controllers"] <-->|libxmms remote API| S
+    PREF["xmms-prefs · Preferences or About"] <-->|Unix socket| S
+    HOST["xmms-vis · one visualization"] <-->|frame requests| S
+    EXT["wmxmms · command line · other programs"] <-->|libxmms remote API| S
     OUT --> DEVICE["Audio device / WAV file"]
 ```
 
-`libxmms` supplies the shared remote API and utilities, not a second playback engine. The main player is still a stateful C application with shared structures and in-process plugins. The process split limits particular failure domains; it does not turn all plugins into sandboxed components.
+Each program has its own memory and handles its own window events. If a visualization running in `xmms-vis` crashes, the player can carry on. A classic plugin loaded directly into the player shares its memory. A crash there can still stop the music.
 
-### The module boundaries were discovered through refactoring
+### A separate file or a separate program?
 
-The first decomposition series started with 51 oversized files containing 49,902 lines on a file-length exception list. After nine changes the list held 35 files containing 27,929 lines. Those are measurements of the exception list, not a reduction of 21,973 lines in total application code: moving a responsibility into smaller files also removes lines from that count.
+The original `main.c` grew to 5,166 lines. Building the window, handling mouse input, setting volume and creating menus now live in separate files. They still run in the same process and can call each other's functions directly.
 
-The 5,166-line `main.c` was split into window construction, event handling, controls, menus and volume handling. The widget implementation made its internal state private. Shared skinned-window code replaced combinations of role-specific flags; a declarative menu description began supplying actions, shortcuts and initial state instead of replaying callbacks to initialize check marks. Similar extractions separated preset storage, playlist presentation, output timing, the control wire codec and test support. The architectural gain was not smaller files alone, but the ability to change one responsibility without relying on the order of operations in another.
+Moving Preferences to another process changed how the code works. For example, it used to be able to read a setting directly from the player's memory. Now it sends a request, waits for a reply and has to handle the possibility that the player quit in the meantime.
 
-| Boundary | Main implementation areas | Contract |
-| --- | --- | --- |
-| Playlist model | `playlist*.c`, `playlist_internal.h` | Own lists, queue, entry identity and lock; export snapshots and mutations |
-| Presentation | `mainwin_*`, `playlistwin_*`, `equalizer_*`, `skinnedwin*` | Draw and handle input; consume model APIs and notifications |
-| Audio | `Input/`, `Output/core/`, `Output/` | Decode and deliver PCM; isolate sink-specific policy |
-| Control | `libxmms/ctrlproto.c`, `control_*` | Separate framing, peer I/O, dispatch and reply ownership |
-| Extensions | `pluginenum.c`, `plugin.h`, `libxmms/visclient.h` | Preserve classic extension interfaces; offer a separate hosted visualization ABI |
+Here's where to start reading the code, depending on the question you have.
 
-**Beads:** `xmms-classic-ug0`, `xmms-classic-6w9`, `xmms-classic-cca`, `xmms-classic-gp9`.
+| Question | Where to look |
+| --- | --- |
+| Which song plays next? | [Playlist and playback][playlistdocs] |
+| What happens when I click a button on a skin? | [Window drawing and input][skins] |
+| How does the player find a decoder? | [Plugin loading and selection][plugins] |
+| How do samples reach the sound card? | [Audio processing][pipeline] |
+| How can another program pause playback? | [Remote control][external] |
 
-See [system architecture][arch], [plugin system][plugins] and [external control][external].
+## 3. From a double-click to the speakers
 
-## 3. Following one track: separating the audio path from the interface
+Double-click a playlist row. GTK delivers the click to the player, the [playlist code][playback] selects the entry and `input_play()` looks for a decoder. It asks each enabled Input plugin `is_our_file()` until one says yes. The player gives that plugin the active output and calls `play_file()`.
 
-When a listener double-clicks a playlist row, the GTK thread coordinates a state transition. The playlist selects the entry and calls `input_play()`. The input glue finds an enabled plugin whose `is_our_file()` accepts the source, supplies the active Output interface and calls the plugin's `play_file()`.
-
-The selected plugin supplies decoded PCM. A typical first-party decoder does this from a worker thread. The output receives samples, runs the appropriate effect and conversion stage, buffers them where appropriate and passes them to the device or file. The visualization tap takes timestamped PCM along the way; no skinned window has to paint before sound can reach the speakers.
+The decoder usually starts a worker thread. It reads the file in chunks, converts the music to PCM and passes the samples to the output. The output keeps some samples ready in a **buffer**, an area of memory from which the device can draw while the decoder works on the next chunk.
 
 ```mermaid
 flowchart LR
-    A["GTK transport action"] --> B["Playlist / Input selection"] --> C["Decoder"]
-    C --> E["Decoder EQ / gain where applicable"]
-    E --> T["PCM + visualization tap"] --> F["Output effects / conversion"] --> R["Output ring / pump"] --> D["Device or file"]
-    T -.-> V["Timestamped PCM / spectrum"]
+    A["GTK receives a double-click"] --> B["Select track and Input plugin"] --> C["Decode audio"]
+    C --> E["Adjust EQ and volume if supported"]
+    E --> T["PCM samples"] --> F["Apply output effects and convert samples"] --> R["Buffer samples"] --> D["Device or file"]
+    T -.-> V["Audio samples with timestamps"]
     D -. playback position .-> V
-    V -.-> U["Built-in or hosted visualization"]
+    V -.-> U["Built-in or separate visualizer"]
 ```
 
-The precise EQ and gain placement depends on the selected Input plugin; the unified ffaudio path explicitly performs the relevant processing before the visualization and output handoff. The Output contract remains responsible for Output-side effects.
+The exact order depends on the decoder. For example, the `ffaudio` plugin applies its volume adjustment and supported equalizer settings before it sends samples to the visualizer and output. The output can then add effects that you hear but the visualizer never sees.
 
-### Why music can continue while controls freeze
+### Why Pause can be late
 
-The output worker can drain buffered PCM while GTK is busy. But the old coordination loop is not gone. In 1.2.11, `main.c` scheduled `idle_func()` every 10 milliseconds; Classic retains that periodic coordination in `mainwin_idle.c`. It checks input time, handles end-of-track and output failure, updates visualization and processes deferred control work.
+GTK runs a loop that handles clicks, redraws and scheduled work. About every 10 milliseconds, a [player function][idle] gets a chance to check the playback time, handle errors, detect the end of the track and process waiting commands.
 
-A GLib timeout is an opportunity to run, not an interrupt or a real-time deadline. A long-running GTK callback can prevent the next timeout from executing. Thus a player can deliver the current track's audio normally but respond late to Pause or start the next track late. Separating PCM delivery is necessary, but not sufficient to guarantee responsive playback control.
+Suppose a plugin spends half a second looking for audio devices on the GTK thread. The loop can't interrupt the plugin to handle Pause. Meanwhile the output thread can keep feeding the sound card. If the song ends during that delay, the next song may start late because GTK also coordinates that change.
 
-The current architecture still relies on this GTK owner for certain transitions. Moving more playback coordination away from unrelated window work is a possible further improvement, not a completed headless-engine redesign.
+### The equalizer slider that changed nothing
 
-### One equalizer state, regardless of who changes it
+In an earlier version, you could turn up the bass using a remote controller and watch the slider move on screen. The sound stayed exactly the same.
 
-A remote `CMD_SET_EQ_BAND` once moved the on-screen slider without updating configuration or calling `input_set_eq()`. The knob looked correct while the listener heard the old response. The correction in [PR #41][pr41] placed clamping, snapping, state mutation, applying the change and redrawing behind a single state interface. The slider, preset loader and socket handler can now use the same commit path; `test-eq-state` exercises it. The decoder still owns the applicable DSP. Preset check marks likewise derive from the current quantized values rather than a second independently maintained active-preset variable.
+The command handler had updated the picture of the slider but skipped two steps. It didn't store the new value or call `input_set_eq()` to tell the decoder. Moving the same slider with the mouse took a different route through the code.
 
-This is a small but representative architectural transformation: one authoritative state change with several entry points, rather than several implementations that happen to update the same display.
+Today the slider, preset loader and remote controller all call the [same equalizer code][eq]. It limits the value to the allowed range, rounds it to a valid step, saves it, applies it to the decoder and redraws the control. The preset menu checks the actual values to decide which preset to mark. The [equalizer tests][eqtest] can check those changes without anyone having to judge the bass by ear.
 
-**Beads:** `xmms-classic-gp9.4`, `xmms-classic-hij`, `xmms-classic-ji7`.
+## 4. What a sound card and a WAV file have in common
 
-**Source:** original `xmms/main.c:3538–3705, 4313–4317`; Classic [main-loop implementation][idle], [playlist playback][playback], [processing pipeline][pipeline].
+XMMS Classic comes with two outputs. ALSA, the Linux sound system, plays music through an audio device. Disk Writer saves it as a WAV file. Both need to apply effects, convert samples and keep track of how much audio they have written.
 
-## 4. One output pipeline, multiple sinks
-
-The original ALSA plugin had its own worker, buffering and device timing logic in `Output/alsa/audio.c`. Disk Writer separately handled effects, conversion, byte counting and synchronous file writes in `Output/disk_writer/disk_writer.c`. These two outputs represented different devices, but some of the work they performed was conceptually the same.
-
-Classic moves the shared responsibilities into `Output/core`, linked into the built-in output plugins. This is not a new process and does not change the public Input-to-Output contract. It is a private reusable subsystem with explicit adapter interfaces.
+The original plugins each did that work themselves. Today they share [the code in `Output/core`][output]. Each plugin supplies a small set of functions, called an **adapter**, that tells the shared code how to write to that particular destination.
 
 ```mermaid
 flowchart TB
-    INPUT["Input plugin: write_audio"] --> STAGE["Producer-side effect and conversion stage"]
-    STAGE --> CORE["Output/core: ring · prebuffer · timing\npause · flush · drain · pump"]
-    CORE --> OPS["OutputCoreOps: device operations"]
+    INPUT["Input plugin: write_audio"] --> STAGE["Apply effects and convert samples"]
+    STAGE --> CORE["Output/core: buffer audio and track progress"]
+    CORE --> OPS["OutputCoreOps: functions supplied by each adapter"]
     OPS --> ALSA["ALSA adapter"] --> HW["Sound device"]
     OPS --> DISK["Disk Writer adapter"] --> WAV["WAV file"]
-    TEST["Fake device / unit tests"] -. same pump_once .-> CORE
+    TEST["Tests with a simulated device"] -. same pump_once .-> CORE
 ```
 
-`OutputCoreOps` describes device operations such as writing a chunk, waiting for writable space, reopening a device and observing the amount of buffered data. `OutputCoreEffectOps` supplies the effect stage without introducing a dependency on the player plugin header. The shared core owns ring positions, pause and flush state, counters and the worker loop.
+Imagine the output has 4,096 bytes ready and the device accepts only 1,024. How much should the player remove from the buffer? If it removes all 4,096 bytes, the listener loses a piece of the song. If it removes none, the listener hears a piece twice.
 
-If a device accepts only part of a chunk, the shared pipeline advances the ring by exactly the accepted number of bytes. A failed device reopen or write follows the core's failure policy instead of leaving each adapter to invent its own. Disk Writer drains buffered data before finalizing the file; flushing after a seek is deliberately different from draining.
+The adapter reports the 1,024 bytes the device accepted. The shared code advances its read position by exactly that amount. The remaining 3,072 bytes stay ready for the next write. The buffer wraps around to the beginning when it reaches the end of its memory, which is why the code calls it a **ring buffer**.
 
-The most valuable testing boundary is `output_core_pump_once()`. The production worker uses this function, and a unit test can call it directly with a fake device and deterministic timing. Partial writes, back-pressure, output failure, pause and drain are therefore properties of the pipeline that can be tested without GTK or ALSA hardware.
+### When is a track finished?
 
-This also shows the limit of the change: `Output/core` is a shared implementation for the built-in sinks, not a mandate that every third-party Output plugin must adopt it. Its ring still relies on a single-producer/single-consumer design. Device synchronization and soundness of cross-thread state remain important; avoiding an extra lock is not by itself a proof of race freedom.
+The decoder can finish reading a file while the speakers are still playing the last few notes. What the output should do with those notes depends on what happens next.
 
-### Finishing the audio is not the same as finishing playback
-
-A common pipeline does not eliminate every device or decoder failure. The Beads history records three different failure modes that require different owners:
-
-| Failure | Resolution and evidence |
+| Event | What the output should do |
 | --- | --- |
-| Partial device write | Advance by the accepted bytes; serialize device access in the adapter. [PR #38][pr38] covers the shared contract. |
-| Device repeatedly returns zero bytes | Stop the pipeline and make drain report failure rather than wait forever. Both inline and threaded cases timed out before the fix and passed afterward. |
-| Output clock catches up but `buffer_playing()` remains true | AAC and ffaudio use completion checks that account for the clock. [PR #241][pr241] and [PR #245][pr245] address related cases; a simulated stuck flag isolates the problem from hardware. |
+| The track ends normally | Finish writing the buffered samples. The code calls this draining the buffer. Disk Writer can then finish the WAV file. |
+| The listener jumps to another part of the song | Discard the old samples, or flush the buffer, so the listener hears the new position. |
+| A device keeps accepting zero bytes | Report a failure so the player can stop waiting for a write that never finishes. |
+| The playback clock reaches the end but the device still reports that it's playing | The AAC and `ffaudio` decoders also check the clock so a stuck status flag can't hold up the next track indefinitely. |
 
-An end-to-end fixture also verifies that the last PCM reaches the sink and that the playlist advances exactly once. Those checks distinguish sample delivery, device state and playlist transitions; a successful decode alone is insufficient. The legacy Solaris, BSD Sun, ESD and OSS sinks were removed during the modernization, leaving ALSA and Disk Writer as the built-in shared-pipeline adapters.
+The output worker calls [`output_core_pump_once()`][pump] to do one round of work. The [tests][outputtest] call the same function with a simulated device. They can make it accept only part of a request, refuse a write or fail to reopen. A separate playback test checks that the last samples arrive and the playlist advances exactly once.
 
-A separate improvement offers a precedent for the next responsiveness changes: Disk Writer used to query its own process through `xmms_remote_*` to choose a filename. [PR #45][pr45] replaced that round trip with local playlist access and a naming regression test. ALSA also gained configured mixer → `Master` → software-volume fallback, with failed probes remembered until configuration changes. Actual confined sound-card and mixer access still needs separate verification.
+This [shared implementation][adr4] is a convenience for the built-in outputs. Other Output plugins can still manage their own buffers. Real sound cards also need separate tests, especially when a desktop package limits which devices or volume controls the player can access.
 
-**Beads:** `xmms-classic-gp9.1`, `xmms-classic-gp9.10`, `xmms-classic-gp9.12`, `xmms-classic-tqz.29`, `xmms-classic-tqz.31`, `xmms-classic-tqz.32`, `xmms-classic-zvr`, `xmms-classic-6vc`.
+## 5. How one decoder plugin handles several formats
 
-**Source:** original `Output/alsa/audio.c:674–725, 865–903`; `Output/disk_writer/disk_writer.c:260–332`; [ADR 0004][adr4], [shared output implementation][output], [pump implementation][pump], [output regression tests][outputtest].
+An MP3 decoder and a Vorbis decoder use different algorithms to recover the audio. Much of the code around those algorithms does the same job. Both plugins have to open files, handle Pause and Stop, jump to a time in the track, report errors and clean up when the user chooses another song.
 
-## 5. Consolidating audio decoding without discarding the plugin system
-
-A different form of duplication exists at the beginning of the audio path. XMMS 1.2.11 shipped separate input implementations for MP3, Ogg Vorbis, WAV, CD audio, modules and tone generation. Each format-specific decoder could accumulate its own lifecycle, metadata, error-handling and streaming behavior. Adding a format then meant maintaining more than just another codec.
-
-Classic's ffaudio migration introduces a common FFmpeg-based path, informed by the C implementation from Audacious Plugins 3.2.4. The imported upstream code and header remain separately identifiable for provenance; the project adapts the design to the XMMS Input interface and its own private FFmpeg helpers. It is not an Audacious player embedded inside XMMS.
-
-### From separate codec projects to a common lifecycle
-
-The initial plan was to add independent plugins for FLAC, Opus, WMA and Monkey's Audio, following the new AAC/ALAC plugin. The `xmms-classic-9bg` epic delivered useful foundations: an Input callback harness, optional FFmpeg dependency handling, bounded local probing, a decoder/seek helper and a shared File Info dialog. But the additional per-codec projects were superseded by the unified `xmms-classic-tqz` epic. Audacious Plugins 3.2.4 supplied a C reference implementation; its original core and header were preserved separately and its VFS adapter was deliberately excluded. The existing XMMS-specific helper and AAC worker pattern provided the actual integration seam.
-
-This is a change in architectural direction, not a claim that the abandoned format tickets delivered their proposed decoders.
-
-### The shared path and its limits
+The project originally planned a separate plugin for each new format. Work on AAC and ALAC showed how much code the plugins could share. The [resulting plugin, `ffaudio`][adr12], uses the FFmpeg libraries to read and decode several formats through the existing XMMS Input interface. Its design draws on the C implementation in Audacious Plugins 3.2.4.
 
 ```mermaid
 flowchart TB
-    F["Local file or HTTP(S) URL"] --> P["ffaudio eligibility / format policy"]
-    P --> IO["Local reader or cancellable network AVIO"]
-    IO --> D["Private FFmpeg demux / decode / seek"]
-    D --> DSP["Shared ReplayGain and applicable EQ"]
-    DSP --> PCM["Native S16 mono/stereo PCM"] --> O["Existing XMMS Output interface"]
-    F -. local-only metadata .-> M["Shared audio tags provider"]
+    F["Local file or HTTP(S) URL"] --> P["ffaudio checks the format"]
+    P --> IO["Read from disk or a network connection that can be cancelled"]
+    IO --> D["FFmpeg finds and decodes the audio track"]
+    D --> DSP["Apply ReplayGain and supported EQ settings"]
+    DSP --> PCM["16-bit mono or stereo PCM"] --> O["Existing XMMS Output interface"]
+    F -. local files only .-> M["Read tags and artwork"]
     M --> INFO["File Info"]
     M --> ART["CoverViewerXP"]
 ```
 
-The local-file format policy is intentionally narrower than everything FFmpeg can decode. At the reviewed revision it includes verified RIFF/WAVE variants, native FLAC, MP3, Ogg Vorbis, ADTS AAC, and AAC/ALAC in approved MP4-family containers. The currently documented decoder output is mono or stereo signed 16-bit PCM at the source sample rate. Ogg Opus, Ogg FLAC, multichannel files and arbitrary other FFmpeg formats are not automatically adopted.
+### Why the file extension isn't enough
 
-The allowlist is backed by independent expected-format tables and generated fixtures. Tests cover combinations of container and codec rather than assuming that support for one implies support for every container carrying it. The suite checks decoded PCM against reference output, seeking, metadata, damaged or unusual files, channel limits and failure behavior. The MP3 EQ is compared with the legacy ten-band response. Separate tag-writing paths preserve existing user workflows without making the decoder responsible for every metadata edit.
+The **container** describes how a file stores its tracks and other information. The **codec** describes how the audio itself is encoded. An Ogg file can contain Vorbis, Opus or FLAC audio. Being able to read the Ogg container tells you very little about which of those tracks a player can play correctly.
 
-As of this snapshot ffaudio remains opt-in; the older plugins have not all been retired. The first enabled claimant rule makes ownership significant not only for playback, but also for playlist metadata and File Info. An eventual default switch should follow compatibility, performance and workflow evidence. CD audio, module playback and tone generation are explicitly outside the general-decoder consolidation plan.
+At the time of this review, `ffaudio` is optional. Its [format checks][ffpolicy] accept tested varieties of WAVE, native FLAC, MP3, Ogg Vorbis, raw AAC in ADTS frames, and AAC or ALAC in selected MP4 containers such as M4A. It produces signed 16-bit mono or stereo samples at the source sample rate. Ogg Opus, Ogg FLAC and multichannel audio fall outside that list.
 
-### One provider does not imply one playback policy
+The first enabled plugin to recognize a file gets to handle it. Changing the default can therefore change how the playlist reads a title, which File Info dialog opens and how the equalizer sounds. The [format tests][adr13] generate files with known contents so they can compare decoded samples, check jumps to specific times and see how the plugin handles damaged files.
 
-Playback eligibility, metadata extraction and artwork extraction have separate contracts. The private `libxmms-audio-tags.so` provider can inspect local Opus, WMA/ASF and APE files even though the corresponding ffaudio playback adoption remains open. It can extract embedded artwork from Ogg Opus and M4A without granting those formats automatic playback support. The default artwork input limits are 4 MiB and 4096 × 4096 pixels, with explicit image-header validation. These are not a bound on the entire decoded thumbnail cache. Existing native and external-image paths remain useful when the provider is unavailable.
-
-Shared tag fields now include album artist, disc and composer. The independent MP3 ID3 and Vorbis comment writers preserve audio bytes and do not require routing a tag edit through the decoder. Shared ReplayGain behavior and MP3 equalizer response have regression fixtures, and new ffaudio preferences migrate legacy values without deleting old keys.
-
-**Beads:** `xmms-classic-tqz.1`, `xmms-classic-tqz.12`, `xmms-classic-tqz.19`, `xmms-classic-tqz.20`, `xmms-classic-tqz.39`.
-
-### Streaming is a cancellation problem as well as a codec problem
-
-The legacy MP3 and Vorbis inputs included separate HTTP clients. Classic's ffaudio implementation adds a private HTTP/HTTPS transport behind custom FFmpeg AVIO callbacks. This decision followed a trial of FFmpeg's native protocol support: the project found that blocking DNS resolution could prevent bounded cancellation, and the default TLS behavior did not meet its requirements.
-
-The replacement uses bounded nonblocking connection and read operations, explicit DNS handling, GIO/GnuTLS certificate and hostname validation, redirects, proxy support and configurable buffering. A playback worker opens network sources; stopping or unloading cancels its work and joins it before the module disappears. Local eligibility checks, metadata probes and artwork reads do not open a network connection.
-
-The project's December 25 report records 39 passing loopback cases, including stalled DNS, headers and body reads, TLS rejection and cleanup. It does not prove interoperability with every public radio station. ICY metadata and automatic mid-stream reconnect are explicitly outside that transport decision; radio/Icecast/Shoutcast verification remains separate work.
-
-### Why replacing the old decoders is still an open project
-
-At extraction the decoder benchmark ticket `xmms-classic-tqz.15` was the only regular issue in progress across the exported database. [PR #232][pr232] recorded 96 legacy trials (16 warm-ups, 80 measured) at `4d2bfdd`; a comparable Vorbis baseline, compressed Snap footprint and explicit approval of performance budgets were outstanding. The open retirement tickets require more than a successful FFmpeg build:
-
-| Candidate | What must be preserved before retirement |
+| Older plugin | What needs checking before it can retire |
 | --- | --- |
-| AAC (`tqz.24`) | ADTS, M4A, ALAC, File Info, benchmark and validation |
-| WAV (`tqz.25`) | Extensible PCM, float, companded and 12-bit variants, malformed-header behavior |
-| Vorbis (`tqz.26`) | ReplayGain, comment editing, booster settings, radio and staged package checks |
-| mpg123 (`tqz.27`) | MPEG variants, EQ, ID3, VBR seeking, ICY and wider format review |
+| AAC | ADTS, M4A and ALAC playback, File Info and decoding speed |
+| WAV | Unusual sample sizes, floating-point audio and malformed file headers |
+| Vorbis | Volume adjustment, comment editing, internet radio and packaged builds |
+| mpg123 | MPEG variants, equalizer response, ID3 tags and seeking in files whose bit rate changes |
 
-Further adoption of Ogg Opus, WMA/ASF and APE remains planned. Additional MPEG variants, AIFF, WavPack, Musepack, AC-3 and E-AC-3 are research and verification items, not advertised capabilities. Live radio still needs ICY title handling, bounded reconnect, pause, station switching and shutdown tests. The migration calls for reversible individual retirements, sanitizer and package verification, and a final combined check before requiring FFmpeg in standard builds. See [decoder benchmarks][bench] and the [migration plan][ffmigration].
+The [migration plan][ffmigration] keeps the older plugins available while those checks continue. CD audio, tracker music and tone generation have separate jobs and stay outside this work.
 
-**Source:** [ADR 0012][adr12], [ADR 0013][adr13], [ADR 0015][adr15], [migration and verified format limits][ffmigration], [production policy][ffpolicy], [PR #259][pr259], [PR #270][pr270].
+### Reading the cover without playing the song
 
-## 6. GTK4, Wayland and the decision to keep skinned windows on X11
+Try opening File Info on a local Opus file. XMMS Classic can read the title and embedded cover even when `ffaudio` would decline to play the track. The player uses a [separate library for tags and artwork][tags]. It can also read fields such as album artist, disc number and composer.
 
-For an ordinary desktop application, moving to native Wayland might only involve updating the toolkit and removing direct X11 calls. XMMS is different. Its main window, equalizer and playlist can snap edge-to-edge, move as a group and retain the geometry dictated by a bitmap skin. CoverViewerXP extends the same arrangement with artwork and lyrics.
+The library checks the image header before decoding. By default it accepts embedded images up to 4 MiB and 4096 × 4096 pixels. A compressed image can take much more memory once decoded, so the panel still needs to limit how many images it keeps.
 
-Standard Wayland top-level windows do not expose the unrestricted screen-coordinate placement model that the classic docking algorithm expects. The compositor owns their placement. Simply changing the display backend would therefore lose behavior the project explicitly wants to preserve.
+MP3 and Vorbis have their own tag writers. Editing a title should leave the audio bytes untouched. Another shared feature, ReplayGain, reads loudness information so the player can adjust the volume when two recordings have very different levels.
 
-XMMS Classic pins its skinned core to X11, including XWayland on a Wayland desktop. Preferences, About and hosted visualizations do not need that docking behavior. By giving these windows separate processes, Classic can choose a Wayland-first backend for them without changing the skinned player's backend.
+### What happens if a radio station never answers?
 
-This is an architectural decision, not a claim that Wayland is inherently slow. The separation makes it possible to isolate expensive rendering and auxiliary UI loops and retain classic docking at the same time. There are costs: extra processes, IPC, a more involved lifecycle, and compositor-controlled placement rather than a reliably centered transient Preferences window.
+Press Stop just after opening a station. The player might still be looking up its network address, connecting to the server or waiting for the first audio data. If any of those steps waits indefinitely, the button can appear to do nothing.
 
-A concrete early porting failure made the backend boundary unavoidable: GTK selected Wayland before the legacy window-manager probe called X11 functions, causing a crash before a window appeared. The fix chose X11 before opening the display. Its regression test deliberately left `WAYLAND_DISPLAY` set, so the test would still reproduce an accidental backend selection. `wmxmms`, unlike the auxiliary GTK clients, remains an X11 dock application. The About interface uses `xmms-prefs` in its separate About mode.
+The team tried FFmpeg's built-in network support and found that a name lookup could hold up cancellation. They also needed explicit checks for the server's security certificate and hostname. The [network reader][adr15] now handles those steps and supplies bytes to FFmpeg through its custom input functions, called AVIO.
 
-**Beads:** `xmms-classic-vqj`, `xmms-classic-fuq.2`, `xmms-classic-xrd`, `xmms-classic-x9p`.
+A worker opens the stream, follows redirects and handles proxy settings. Stop cancels the work. Before the player unloads the plugin, it waits for the worker to finish so the worker can't call code that has disappeared from memory. Checking a local file for tags or artwork never opens a network connection.
 
-### Why not separate every window or plugin?
+The project tested 39 cases against servers on the same machine, including stalled reads and invalid certificates. Live stations bring other problems, including changing song titles, dropped connections and switching stations while a reconnect is in progress. Those still need separate tests.
 
-The traditional plugin ABI includes Configure and About callbacks. A conventional Input or General plugin is loaded inside the player and its dialog belongs to that address space. The Preferences client can request that the player open the dialog, but cannot invoke the callback from another process. Hosted visualization plugins instead use a distinct thin ABI and can open their own dialogs through the host.
+## 6. Why the skinned windows still use X11
 
-CoverViewerXP remains an in-process General plugin because it participates in skin layout, coordinated movement and stacking. Moving it out simply to make the process diagram more uniform would make the docking contract harder to satisfy. This is an example of selecting process boundaries by responsibility rather than by window count.
+Drag the main window until its bottom edge touches the equalizer. Now move the pair. XMMS needs to know where each window is on the screen and be able to place its neighbor at an exact position.
 
-### Keeping skin coordinates independent of the display
+X11 gives applications that control. On a Wayland desktop, the **compositor**, the program that arranges windows and puts them on screen, decides where ordinary windows go. An application can't freely read and set their screen positions.
 
-The GTK4 skin pipeline retains 1× skin-space geometry and paints onto Cairo surfaces. The main and equalizer normal surfaces are 275×116 skin pixels; the playlist has variable dimensions. Integer skin scale and monitor device scale are treated separately. Nearest-neighbor painting and inverse coordinate transforms preserve bitmap sharpness and correct hit regions. The playlist has a bitmap-font path of its own, so font scaling is not forced through the desktop theme.
+XMMS Classic therefore uses X11 for the skinned windows. On a Wayland desktop, XWayland provides that support. Preferences, About and separate visualizations don't need to dock, so [their programs][adr6] can use Wayland directly when it's available.
 
-The enlargement toggle is relative to the display-appropriate baseline, capped at 3×. This avoids interpreting a 2× HiDPI baseline as an explicit Double Size choice and shrinking the interface to 1× when enlargement is switched off.
+### Why a plugin dialog can open in a different program
 
-The accepted [ADR 0016][adr16] extends the design further: preserve one layout across scales, distinguish exact edge contacts from near snapping, allow resize edges to align exactly, move attached neighbors without overlap and restore geometry across restarts. At this snapshot **that full behavior is specified, not implemented**. PR #298 is documentation-only, and implementation remains open under `xmms-classic-oz5`.
+Click Configure in Preferences and the dialog may belong to the main player. The plugin's Configure function lives in the program that loaded the plugin. Preferences sends that program a request to call it. A visualization running in `xmms-vis` can open its own dialog in the same way.
 
-### Why an exact layout is harder than initial placement
+[CoverViewerXP][adr10], the panel that displays album art and lyrics, stays inside the player. It needs to move, resize and stack alongside the other skinned windows.
 
-A fresh profile can place the 275 × 116 player above the equalizer, a 275 × 232 cover panel beside them and a 550 × 232 playlist below. The core uses measured rectangles once windows map. The upgrade path places only a newly enabled cover panel and remembers that migration so it does not re-enable a plugin the user later disables.
+### How a click finds the right button at any size
 
-But the ordinary cover grip starts at 230 skin units and increases height in steps of 29. It can reach 230 or 259, but skips the exact 232-unit height of the stacked player and equalizer. ADR 0016 specifies an edge-alignment override for the axis being dragged, without changing the other axis. It also specifies how the spanning playlist follows the taller column as the cover grows or shrinks, and how detached windows retain their independent positions. A five-pixel gap within a ten-pixel snap tolerance must remain a gap when changing scale. The acceptance tests call for 100 toggles and restart round trips. These are future requirements, not demonstrated behavior at `10a46375`.
+The original player and equalizer each measure 275 × 116 pixels in a skin. Classic still draws them using those coordinates. At twice the size, a button 20 skin pixels from the left appears 40 pixels from the left on the enlarged image. The mouse handler divides by the same scale to work out which button the listener clicked.
 
-The scale model must distinguish logical coordinates, device pixels and skin units: one recorded case requested 825 device pixels but GTK could express only 412 whole logical pixels at device scale two (824 device pixels). Geometry tests therefore need measured rectangles, not just requested sizes. Other fixes have addressed lost drag releases, focus and parent relationships, and keyboard shortcuts across panels. The reported Ubuntu compositor drag stall remains unconfirmed. The relative-enlargement decision is retained, but its original unchecked fresh-install default was superseded by a later change enabling enlargement by default.
+The [drawing code][skins] enlarges the bitmap in whole steps to keep the edges sharp. The monitor can have its own scale as well. If the display already calls for a 2× skin, turning off enlargement should return to 2×. The [scale setting][adr8] uses that starting size and caps enlargement at 3×.
 
-**Beads:** `xmms-classic-1b8`, `xmms-classic-oz5.1.1`, `xmms-classic-oz5.1.3`, `xmms-classic-oz5.2.1`, `xmms-classic-oz5.2.2`, `xmms-classic-bjh`, `xmms-classic-7li`.
+### The two missing pixels
 
-**Source:** original `xmms/dock.c`; [ADR 0006][adr6], [ADR 0008][adr8], [ADR 0010][adr10], [skinned windows][skins], [layout source][layout], [PR #298][pr298].
+On a fresh installation, the [layout code][layout] can stack the player and equalizer on the left and place a 275 × 232 cover panel on the right. Both columns are exactly 232 skin pixels tall. The 550 × 232 playlist fits underneath.
 
-## 7. From a blocking socket to an isolated control path
+Now try to recreate that layout by dragging the corner of the cover panel. Its normal height starts at 230 and increases in steps of 29. The next size is 259. The grip skips 232 entirely.
 
-The Unix socket is one of the most useful seams inherited from XMMS. External scripts and `wmxmms` could already control the running player without knowing how it rendered windows or decoded audio. Classic extended the same protocol to Preferences and hosted visualizations instead of introducing another local RPC system.
+The [proposed resizing rules][adr16] would let the dragged edge line up exactly with a neighbor while leaving the other dimension alone. They also distinguish windows that touch from windows a few pixels apart. Changing the scale should preserve a deliberate gap. These rules still need implementation and tests across resizing, repeated scale changes and restarts.
 
-That decision exposed an old limitation under a new workload.
+## 7. How one byte froze the player
 
-### Anatomy of a four-second freeze
+The test at the start of this article used the same Unix socket as the dock app and command-line controls. A program requesting something over that socket is called a **client**. The player acts as the server.
 
-In a December 26 reference experiment, a deliberately incomplete client connected and sent only the first byte of its request, then stopped sending for four seconds. The pre-refactoring socket reader waited for the remaining bytes before servicing other clients. CoverViewerXP was running inside the player but synchronously querying its own player through `xmms_remote_*` on the GTK thread. The reader's stall therefore propagated back into the core UI.
+The old server read one request to completion before moving on to the next client. The test client sent the first byte of a request and went silent. The server waited for the rest of the message.
+
+At the time, CoverViewerXP asked the server for track information every quarter of a second. It made those calls on the GTK thread and waited for the answers. As soon as the next request went out, the player couldn't handle clicks or redraw its windows.
 
 ```mermaid
 flowchart LR
-    BAD["Incomplete client"] --> S["Blocking socket reader"]
-    S --> WAIT["CoverViewerXP query waits"] --> UI["GTK cannot handle events"]
-    DEC["Decoder"] --> BUF["Output buffer"] --> DEV["Discard sink continues"]
-    HOST["Hosted visualizer"] --> S
+    BAD["Incomplete client request"] --> S["Socket reader waits for the rest"]
+    S --> WAIT["CoverViewerXP waits for a reply"] --> UI["GTK cannot handle events"]
+    DEC["Decoder"] --> BUF["Output buffer"] --> DEV["Test output keeps receiving samples"]
+    HOST["Separate visualizer"] --> S
 ```
 
-The recorded player-tick gap was 3.894 seconds, the cover query took 3.878 seconds and a second client waited 4.001 seconds. The hosted visualizer missed three polls and exited. All 918 writes in that particular test met the discard sink's software timing budget. These were observations from a pre-fix build, not a benchmark of physical audio hardware.
+The [experiment][reference] recorded a 3.894-second gap between player updates. The cover panel spent 3.878 seconds waiting, and a second client waited 4.001 seconds. A separate visualizer missed three replies and quit.
 
-The important lesson is not merely that a socket was slow. It is that an in-process component synchronously depended on its own process's control service, and a dependency in an apparently independent subsystem reached the only GTK thread. Process separation alone cannot repair such dependency cycles.
+All 918 audio writes reached the test output on time. That output checked timing and discarded the samples. It showed that the audio thread kept working, though it couldn't tell us what a physical sound card would have done.
 
-### What has landed
+### How the player handles a slow client now
 
-PR #287 introduced the nonblocking control reactor. Each accepted connection can accumulate a request independently. The implementation limits pending readers (64), caps request payloads at 1 MiB and gives an incomplete request a two-second deadline. A held client-registration connection is not treated as an ordinary unfinished request.
+The server keeps a separate record of the bytes it has received from each client. It uses `poll()`, an operating system call that tells it which connections are ready. If client A has sent one byte and client B has sent a complete request, the server can handle B while it waits for A. This style of event loop is often called a **reactor**.
 
-PR #291 added the reply outbox so GTK and command handlers do not synchronously write replies to a client that has stopped reading. It has bounded pending-byte budgets and write deadlines; the constants in `control_outbox.h` set 256 KiB per connection, 1 MiB total pending bytes and a two-second flush timeout. These are pending-output limits, not a claim that every legal protocol reply is capped at 256 KiB. Partial writes, expiry and connection ownership belong to the I/O layer.
-
-PR #294 moved queue and acknowledgement policy into `control_dispatch.c` and tested the actual `controlsocket.c` wiring over real sockets. This preserves distinctions between an acknowledgement that work was queued, an acknowledgement that a playlist operation completed, an extended reply without an extra ACK, and a response that retains a registration connection. Treating every ACK as completion would quietly change the legacy protocol.
+Sending replies needs the same care. A client can send a valid command and then stop reading. The player puts the reply in an **outbox**, a queue of bytes waiting to go out. The network code sends as much as the connection will accept and keeps track of the rest. GTK can return to handling clicks.
 
 ```mermaid
 flowchart LR
-    A["Client A · partial request"] --> REACTOR["poll-based reactor\nper-client framing + deadlines"]
+    A["Client A · partial request"] --> REACTOR["Check which connections are ready"]
     B["Client B · complete request"] --> REACTOR
-    REACTOR --> DISPATCH["Command classification"]
-    DISPATCH --> FAST["Eligible reader-side operations"]
-    DISPATCH --> QUEUE["GTK-owned deferred commands"]
-    FAST --> OUT["Bounded reply outbox"]
+    REACTOR --> DISPATCH["Choose where to run the command"]
+    DISPATCH --> FAST["Handle on the reader thread"]
+    DISPATCH --> QUEUE["Queue for GTK"]
+    FAST --> OUT["Queue replies"]
     QUEUE --> OUT
-    OUT -->|nonblocking writes| B
+    OUT -->|send when ready| B
 ```
 
-### What is not yet solved
+The player limits how much data it keeps for slow clients and how long it waits.
 
-The current `ctrl_dispatch_drain()` still holds `packet_list_mutex` while executing queued handlers and can drain the whole list in one pass. Moving network writes away from GTK is significant, but a long handler or a large command burst can still monopolize that thread. Likewise, the current CoverViewerXP timer still performs synchronous remote queries. The reactor removes the original single incomplete-reader dependency, but the unnecessary local round trips remain; a comparable integrated post-change run is still outstanding.
+| What the player is waiting for | Limit |
+| --- | --- |
+| [Incoming requests][reactorh] | Up to 64 pending readers, 1 MiB of data per request and two seconds to finish an incomplete request |
+| [Outgoing replies][outboxh] | Up to 256 KiB waiting per connection, 1 MiB waiting in total and two seconds to finish sending |
 
-A bounded dispatch design would detach a small batch under the lock, execute outside it, queue responses and return to the main context. It must preserve ordering, acknowledgement timing and wakeup correctness. A time budget between commands cannot preempt a plugin already executing. Main-loop fairness and reentrancy are design requirements rather than consequences of choosing a particular GLib API.
+The outgoing limits count bytes still waiting to go out. A larger reply can pass through as the client reads it. A connection that a client keeps open to stay registered also has different rules from an unfinished request.
 
-#### Why local calls must come first
+### What does a successful reply mean?
 
-The GTK4 port moved widget-touching playlist mutations (add, add URL, insert URL, delete and clear) onto the owner queue. A first-instance CLI invocation could send Clear to its own server before GTK started dispatching. Waiting for completion could deadlock; acknowledging immediately could let the next length query observe the old playlist. The port retained an early-dispatch exception to protect startup ordering.
+Some commands get an acknowledgement as soon as the player puts them in a queue. Others get one only after the work finishes. A command that returns data may need no extra acknowledgement at all. Changing the timing would break programs that rely on the old behavior.
 
-The tracker therefore requires three changes before bounded owner dispatch (`xmms-classic-krf.4.3`): first-instance startup edits must run locally in order (`.3.1`), CoverViewerXP must consume local state rather than synchronously query its own server (`.3.3`), and Song Change must preserve each transition while remaining self-calls are audited (`.3.4`). Otherwise a handler can wait for the very owner executing it. This ordering is why the reactor and outbox can be delivered before the full dispatch redesign.
+Take a startup command that clears the playlist and then asks how many tracks remain. If Clear replies too soon, the count can still include the old tracks. If it waits for GTK to finish, but the program hasn't started its GTK loop yet, startup can wait forever. The current [command handler][dispatch] makes an exception for early startup. A simpler design would let the first player edit its own playlist directly.
 
-The longer-term protocol design on the existing architecture page proposes a capability-negotiated persistent v2 connection with explicit byte order, request IDs, bounded messages and revisioned state. Reconnection would distinguish a new core instance from the old one, reconcile snapshots and avoid blindly retrying non-idempotent operations such as Next. That is a proposal, not the current v1 wire format.
+The [socket tests][sockettests] run commands through the real server and check the order of the replies. The next problem is how much work GTK takes on at once. It can still work through the entire list of waiting commands while holding a lock. Taking a few commands, releasing the lock and then running them would give mouse and keyboard events a chance between batches.
 
-**Source:** [reference experiment][reference], [reactor][reactor], [reactor limits][reactorh], [outbox][outbox], [outbox limits][outboxh], [dispatch, lines 147–206][dispatch], [production socket][socket], [PR #287][pr287], [PR #291][pr291], [PR #294][pr294].
+## 8. How the player knows which song an update belongs to
 
-## 8. Giving the playlist one owner and the UI coherent state
-
-The original `playlist.c` contained playlist operations, playback transitions, metadata reading and direct calls to the player and playlist windows. Classic separates these responsibilities into `playlist.c`, `playlist_playback.c`, `playlist_load.c`, `playlist_sort.c`, `playlist_info.c` and `playlist_api.c`. The model owns the list, shuffle list, queue, current entry and its lock. Views use copied row snapshots and publish viewport information rather than exposing their widgets to the get-info thread.
-
-The view still calls the model directly for operations such as selecting or playing a track. In the reverse direction, `playlist_notify.c` and `playback_notify.c` mediate presentation updates and listener delivery on the main context. This is a narrower, more testable dependency than a general rule that every subsystem may call every window. The architecture docs acknowledge exceptions, including random-skin selection and opening the plugin's File Info dialog.
-
-### A filename is not a playback identity
-
-Consider three operations in quick succession:
+Suppose a listener starts song A, skips to B and returns to A. The decoder takes a while to report the title of the first song. By the time the result arrives, the filename matches the song on screen again. Should the player accept it?
 
 ```text
-play A (identity 41) → play B (identity 42) → play A (identity 43)
+Play A (41) → Play B (42) → Play A (43)
 ```
 
-A result containing the filename A could have come from either the first or third playback operation. If asynchronous work from the first operation completes late, comparing filenames alone cannot decide whether that result is current.
+The result belongs to play 41. The listener is on play 43. A filename comparison would miss the difference.
 
-PRs #291 and #294 introduce explicit playback identity and state-token checks. First-party Input plugins capture `PlaybackIdentity {playback_id, epoch}` when playback starts and carry it into metadata and status callbacks. A distinct state token invalidates queued updates after relevant transitions such as a seek. The implementation checks identity and token coherently with playlist state before applying metadata. This also fixes a subtler issue: a persistent decoder worker must be allowed to deliver updates for a new track, and the first legitimate callback after a seek must not be rejected simply because the worker existed earlier.
+Classic assigns an ID each time playback starts. The built-in decoders keep that ID and a second value called an epoch, together named `PlaybackIdentity`. When a decoder sends a title or status update, the [playback code][playnotify] checks that the pair still matches the current playback.
 
-Legacy Input vtables remain unchanged. A callback without a captured identity is validated against the identity current at call time; it cannot give the same retired-track protection as an explicitly identified first-party callback. That compatibility tradeoff is recorded in PR #294.
+Jumping to another point in a song raises a similar problem. The track is the same, but an update waiting in a queue may describe a moment before the jump. The player changes a separate value, called a **state token**. An update carrying the old token is now out of date.
 
-### Not all events have the same delivery rules
-
-| Information | Appropriate rule |
+| Question | Value that answers it |
 | --- | --- |
-| Transport actions | Ordered execution; do not combine two Next commands |
-| Track transitions for side effects | Preserve transitions; a song-change hook cannot infer skipped events from the latest title |
-| Display metadata or status | Replace obsolete pending state; validate identity/token |
-| Playback position | Coalesce and rate-limit replaceable samples (current listeners: 10 Hz) |
-| Visualization | Prefer the newest suitable frame over an accumulating backlog |
+| Where did this playlist row go after a sort? | The entry ID stays with the row. |
+| Is this still the same play of that song? | The playback ID and epoch identify that particular play. |
+| Was the update waiting before the listener jumped ahead? | The state token changes when earlier updates become invalid. |
 
-The present notification infrastructure implements important parts of this distinction. It should not be confused with a universal event bus: legacy General plugins and all control clients have not yet been migrated to a common event/subscription model.
+An older plugin can still call the original functions without supplying a playback ID. In that case the player can check which track is current when it receives the call. It can't always tell which track the plugin was working on when it started. The [identity tests][identitytests] cover the stronger checks available to plugins that supply the ID.
 
-### Three identities, three different lifetimes
+### When is it safe to skip an update?
 
-| Identity | Purpose | Status |
-| --- | --- | --- |
-| Playlist entry ID | Resolve a row after sorting, editing or a refreshed search | Delivered |
-| Playback ID/epoch and state token | Reject old-track and pre-seek queued updates, including repeated filenames | Delivered for explicitly identified callbacks |
-| Core instance ID and state revision | Distinguish a replacement player on the same session socket and detect missed subscription changes | Proposed in `xmms-classic-krf.5.1` / `.5.4` |
+The playlist keeps the list, queue, shuffle order and current entry together. A window can ask for a **snapshot**, a copy of the rows as they looked at one moment. It can draw those rows without holding the playlist lock. When the list changes, [notifications][notify] tell the window to refresh.
 
-These cannot substitute for one another. Replaying an entry creates a new playback identity; reconnecting to a new process may reuse a session number; seeking can invalidate pending state without creating a new playlist entry. The Beads review of `.3.5` explicitly qualified the legacy callback acceptance criterion because a reused worker and an obsolete worker cannot be distinguished reliably without a captured identity.
+Some parts of the player need every update. Others only need the latest value.
 
-**Source:** [playlist architecture][playlistdocs], [playlist playback][playback], [notification implementation][notify], [listeners and identity][playnotify], [PR #291][pr291], [PR #294][pr294].
+| If several updates arrive together | What to keep |
+| --- | --- |
+| The user presses Next twice | Both commands, in order. |
+| The Song Change plugin runs a command for each track | Every track change, even if a song played only briefly. |
+| A label shows the current title | Only the latest valid title. |
+| A progress bar shows the current position | A recent sample. Current listeners get up to ten updates per second. |
+| A visualizer draws a frame | The most recent frame that matches what the listener can hear. Section 11 explains the timing work still needed. |
 
-## 9. Preferences and CoverViewerXP: two different UI bottlenecks
+## 9. Why Preferences and album art felt slow
 
-### Preferences: remove waiting before reducing the work
+### Preferences sent settings that hadn't changed
 
-In the original player Preferences was an in-process window. In Classic it is a client that loads plugin inventory and config over the existing protocol. The initial v1 design opened a fresh connection for each ordinary request. The previous architecture page documents a cold launch with 37 exchanges, including ping, registration, six plugin lists and 29 config reads, and a typical unchanged OK with 29 deferred setters/actions.
+Open Preferences, change nothing and press OK. An early version still sent as many as 29 requests to the player. Opening the window had already taken 37 exchanges, including six plugin lists and 29 settings. Each ordinary request opened a fresh connection.
 
-The December 26 menu-driven baseline measured a median 475.8 ms from the core interaction to usable controls and 485.3 ms to first completed paint. An unchanged OK waited a median 285.5 ms for its final apply reply; changed OK took 287.9 ms. Crucially, unchanged OK could send the redundant requests **without a settings-file write**. In these ten runs the changed-batch save itself took about 0.2 ms and Escape to exit took 2.9 ms. Graceful shutdown took a median 290.6 ms, including 290.2 ms of teardown. These separate observations show why request latency, disk work and shutdown must be measured independently. Launch stages overlap and include widget construction and process startup; they cannot all be attributed to IPC. The fast save on this host does not establish how a large playlist or slow filesystem behaves.
+In [ten runs from the player menu][prefmeasure], the median time to usable controls was 475.8 ms. The first completed paint took 485.3 ms. After an unchanged OK, the last reply took another 285.5 ms. With edits, it took 287.9 ms.
 
-Two improvements are now merged. First, the client records a normalized baseline and only writes fields that have changed; an unchanged or reverted edit does not need to rewrite the settings. Plugin toggles remain immediate actions. Second, v1 registration, reads, polling, plugin operations and Apply/OK use asynchronous client requests, with deadlines and cancellation rather than waiting on the Preferences GTK thread. The code uses `GTask` workers and returns completion to the owning context.
+It was tempting to blame the time spent saving the file. Yet an unchanged OK could send all those messages without writing a file at all. In the runs with edits, the save itself took about 0.2 ms on that machine.
 
-These improvements address responsiveness and unnecessary writes without changing the public wire protocol. They do not establish the final cold-open or Apply latency. Tests distinguish unchanged OK, an edit reverted before Apply, Apply followed by OK and Cancel; failed reads must not become accidental edits. Two equalizer preset file settings still need a live core-owned representation so an unrelated save cannot undo a change (`xmms-classic-krf.2.2`). Grouped snapshots and transactional settings updates remain proposed. So does separating persistence from live acceptance: the current `save_config()` path still serializes the playlist, and the public design's intended single writer must account for remaining plugin-private file access.
+Preferences now remembers the values it loaded and [sends only the changes][prefwindow]. Change a setting and put it back, and there's nothing to send for that field. A setting that failed to load must also stay out of the edits. Enabling or disabling a plugin still takes effect immediately.
 
-The target architecture would validate a batch, update the live state, acknowledge acceptance and persist an immutable snapshot through an ordered writer. A successful live acceptance is not a durability guarantee. The design must report save failures, preserve the last valid config, handle conflicts and distinguish an accepted output selection from a safe transition to that output during playback.
+The [request code][prefasync] uses `GTask`, a GLib helper that lets a worker wait for the reply and gives the result back to the window's thread. The window can keep responding while the request is in progress. These changes remove unnecessary messages and waiting on the GTK thread. A new set of comparable runs is needed to put a number on the improvement.
 
-### CoverViewerXP: avoid doing the same work every frame
+### When does a setting become permanent?
 
-The artwork and lyrics panel remains a classic in-process General plugin. It has already undergone a separate rendering optimization: thumbnail and icon caches, cached frame tiles, composed skin chrome, a persistent backing surface and dirty rectangles for title and lyric changes. The initial resize optimization coalesced grip motion through an idle callback, but that part was superseded by [PR #269][pr269] after GDK frame-timing warnings. At the reviewed revision, changed stepped sizes are applied synchronously during grip motion. Intermediate frames still reuse a bounded pre-reduced image; release applies the final size and restores full-quality scaling, and non-grip resizing uses a 120 ms settle timer. The correction also tested a release outside the window, ensuring that re-entering without a fresh press cannot continue resizing. See [current grip implementation][grip] and [settle path][settle].
+The player can start using a setting before it has saved it to disk. If it crashes in between, the setting disappears on restart. That's why an incoming reply that says an edit took effect can't also promise that the file is safe.
 
-PR #268 records the same 96-step headless resize sequence improving from a median of 1218.8 ms to 321.2 ms in its optimized harness, approximately a 3.8× speedup. That is a benchmark of the earlier coalesced implementation, not a measured speedup for the later synchronous grip implementation or a universal UI or playback speedup. The tracker records a subsequent benchmark build but no replacement paired medians. The retained caching and dirty-region changes are independently useful: title and lyric updates need not redraw unchanged cover artwork.
+Today [saving the configuration][config] also writes the playlist. Two settings for equalizer preset files can still get overwritten by a later save. The proposed design would read related settings together, check a group of edits for conflicts and let one worker save copies in order. If a save fails, the player should keep the last good file and report the problem even if Preferences has already closed.
 
-The source still shows `g_timeout_add(250, cvr_window_tick, st)` and remote calls for position, filename, title, playback time and other state in `cvr_dirty.c`. The next sensible step is to connect the panel to coherent local playback snapshots and notifications, then move cover discovery and decoding off GTK. The already-merged playback identity infrastructure provides a foundation for this, but the panel's migration is not complete.
+### CoverViewerXP kept drawing the same pixels
 
-A background cover result should be accepted only if the target panel still exists and the requested playback generation is current. Cancellation saves unnecessary work; an identity check prevents incorrect publication even if cancellation arrived too late. Worker teardown and callback disconnection must finish safely before unloading the plugin's shared object. Bound image size, cache capacity and worker concurrency rather than trading UI stalls for unbounded memory growth.
+The cover panel had a different problem. When a lyric changes, most of the window looks exactly as it did a moment earlier. Drawing the album cover again wastes work.
 
-The panel's development also illustrates lifecycle ownership. Fresh-profile enablement superseded the original opt-in default. Closing the window now persistently disables the General plugin; fullscreen is session-only, and Escape first leaves fullscreen. Its own Settings dialog applies changes immediately, unlike staged ordinary Preferences fields. The four-item popover needed follow-up interaction and clipping fixes despite having a valid menu model. Proposed explicit LRCLIB lookup and Lyricsfile 1.0 YAML storage remain open; changing tracks must not initiate network lyrics retrieval. Existing local LRC editing remains part of the delivered functionality.
+CoverViewerXP now keeps thumbnails, icons and parts of the skin in memory. It also keeps a copy of the assembled window image. When the title changes, the panel can redraw just the rectangle containing the title.
 
-**Beads:** `xmms-classic-2nz`, `xmms-classic-1b8.2`, `xmms-classic-dny`, `xmms-classic-krf.3.3`, `xmms-classic-krf.10.1`, `xmms-classic-krf.10.2`, `xmms-classic-a4q`, `xmms-classic-9bg.7`.
+During a resize, the panel scales a smaller copy of the artwork. The [grip handler][grip] applies each new size as the mouse moves. Releasing the mouse restores full-quality scaling. For other kinds of resizing, the [panel waits 120 ms][settle] for the size to settle.
 
-**Source:** [Preferences measurements][prefmeasure], [async transport implementation][prefasync], [async window operations][prefwindow], [config persistence][config], [CoverViewerXP timer][cvrtick], [cover loading][cvrcovers], [PR #268][pr268], [PR #287][pr287], [PR #291][pr291].
+An [earlier resize experiment][resize-study] timed the same 96 steps before and after an optimization. The median fell from 1,218.8 ms to 321.2 ms. That version combined several mouse movements before resizing. When that approach caused warnings about frame timing, the panel went back to applying each new size immediately. The team hasn't repeated the comparison with the current code.
 
-## 10. Searching a 100,000-entry playlist without creating 100,000 widgets
+There's still work to do. The [panel's timer][cvrtick] asks the player for the filename, title and position every 250 ms. The socket changes in section 7 keep a half-written request from blocking all other readers. They still leave the panel asking its own process for information it already has.
 
-A large playlist exposes costs that are almost invisible with a few albums. In the pre-fix reference experiment, Jump to File took 5.57 seconds to open with playback stopped and 7.24 seconds under combined playback and visualization load. The previous GTK4 implementation constructed individual result widgets on the main thread. Even a fast text search would not make that widget construction free.
+The plan is to give the panel a local snapshot and [load artwork][cvrcovers] on a worker. Before showing a result, GTK would check that the panel is still open and that the playback ID still matches. Even if a worker finishes too late to cancel, a cover from play 41 should never appear on play 43.
 
-The refactoring in PR #287 changes both computation and presentation. A single worker obtains a stable playlist snapshot, prepares and searches entries, sorts matches and discards superseded queries. The GTK4 interface uses a lazy `GtkListView` result model instead of eagerly building one widget per match. The UI submits a query and returns, allowing keyboard input to continue while search results are prepared.
+## 10. Searching 100,000 tracks without building 100,000 rows
 
-```mermaid
-flowchart LR
-    K["User types"] --> Q["Latest query / generation"] --> W["One cancellable worker"]
-    M["Playlist snapshot + stable entry IDs"] --> W
-    W --> R["Prepared result model"] --> V["GtkListView · visible rows"]
-    V --> A["Jump / Queue resolves ID to current position"]
-```
+Open Jump to File before typing anything and every song can be a match. An early GTK4 version created a separate row of controls for every result. With 100,000 entries, the [test dialog][reference] took 5.57 seconds to open with playback stopped and 7.24 seconds with playback and a visualizer running.
 
-A result's position in a sorted search list is not necessarily its current position in the underlying playlist. Stable entry IDs allow selection to survive refreshed results and let Jump or Queue resolve the current playlist position at activation. Playlist edits can refresh the result model without retaining stale row indices.
-
-The post-change measurement on December 26 used a generated 100,000-entry playlist. Seven input callbacks had a maximum of 15 microseconds. The three-match query completed in 93.052 ms; refreshing to eight matches after playlist edits took 58.814 ms. These measurements demonstrate the new search behavior and separate the input callback from result completion. They do not establish a new dialog-opening time comparable to the old 7.24-second combined-load measurement; the test boundaries and workloads differ.
-
-Other large-playlist operations still deserve the same scrutiny. Directory discovery, sorting, bulk imports and persistence can affect responsiveness even when search is asynchronous. The public design proposes preparing directory discoveries outside the owner loop and committing ordered batches instead of allowing nested event-loop iteration to invalidate insertion state. That is the open `xmms-classic-krf.9.2` design objective, including cancellation and concurrent search, playback completion and playlist edits during import.
-
-**Source:** [reference workload][reference], [search preparation][jtfprepare], [search matching][jtfsearch], [lazy result model][jtfmodel], [post-change search measurement][jtfmeasure], [PR #287][pr287].
-
-## 11. Visualizations should follow the sound, not hold it up
-
-A visualization is a consumer of audio state, not a required part of audio delivery. The original XMMS `VisPlugin` interface already exposed time-related PCM delivery and callbacks for PCM and frequency data. It even cautioned plugin authors against time-consuming work in rendering callbacks.
-
-Classic retains the in-process interface and adds `xmms-vis`, a separate generic visualization host. A new visualizer module exports `xmms_vis_client_info()` through the thin ABI in `libxmms/visclient.h`. The host owns the native window, frame clock and lifecycle of its module. The core owns enumeration, enabled state, spawning and teardown of hosted visualizers. Closing Preferences does not close the visualization host.
-
-A polling worker requests a frame over the control socket and retains the latest reply in a one-slot mailbox. The GTK frame clock consumes the newest available reply. Rendering can use direct GL through the optional ABI extensions or a buffer presentation path; hidden or occluded windows need not keep performing visible rendering. A host can retry temporarily failed polls and exits if the core remains unreachable. A crash in a hosted GL visualizer is isolated from the main player process, although classic in-process visualizers still share that failure domain.
+Even an instant text search would have left GTK with 100,000 rows to build. The fix had to change both the search and the way the results appeared.
 
 ```mermaid
 flowchart LR
-    PCM["Decoder PCM"] --> FRAME["Core frame preparation"]
-    CLOCK["Output position"] -. timing context .-> FRAME
-    FRAME --> LEGACY["Classic analyzer / VisPlugin"]
-    FRAME --> SOCK["CMD_VIS_FRAME"] --> POLL["Host polling worker"]
-    POLL --> BOX["Latest-frame mailbox"] --> G["GTK frame clock"] --> GL["Direct GL or pixel presentation"]
+    K["User types"] --> Q["Keep the latest query"] --> W["One search worker"]
+    M["Playlist snapshot and entry IDs"] --> W
+    W --> R["Matching entries"] --> V["GtkListView builds visible rows"]
+    V --> A["Jump or Queue finds the entry by ID"]
 ```
 
-The measurements reveal why frame delivery must be measured separately from rendering cost. In a software-GL baseline on December 26, Santa DJ's first direct GL callback took 639.577 ms. Later GL callbacks took a median 11.280 ms, yet the median interval between successive returns was 39.024 ms. The host replaced 123 pending replies before rendering consumed them. Offscreen EGL had a median observed pixel-change interval of 16.928 ms in its separate run. Neither run establishes physical screen refresh performance or a universal advantage for EGL over direct GL.
+One worker [prepares a copy of the playlist][jtfprepare], [finds and sorts matches][jtfsearch] and drops searches that a newer query has replaced. While it works, GTK can accept the next keystroke. A [list of results][jtfmodel] supplies entries to `GtkListView`, which creates controls only as it needs them for display.
 
-The existing architecture page proposes a stronger timing model: retain timestamped frames, select the newest frame not ahead of the output playback clock, invalidate stale data after seeking, reuse FFT results and provide a dedicated streaming path alongside legacy polling. Separately, use the display clock to advance animation. This addresses the fact that a decoder can produce samples ahead of the speakers, and the newest decoded frame is not necessarily the one currently audible. The complete timestamped-ring/streaming redesign is still a proposal; current v1 frame replies do not carry a frame identity sufficient to measure individual audio-to-pixel latency.
+Suppose the third result is track 842. Someone inserts an album at the top of the playlist before you press Jump. Track 842 is now a different song. The result keeps the entry ID, so Jump can look up the new position of the song you selected. Queue uses the same lookup.
 
-### Lifetime and rendering failures demonstrate the value of the boundary
+In a [later test with 100,000 entries][jtfmeasure], the slowest of seven keystroke handlers took 15 microseconds to submit a search. A query with three matches finished in 93.052 ms. After playlist edits, refreshing the results to show eight matches took 58.814 ms.
 
-The core's host manager distinguishes an ordinary host exit from a shutdown. During normal operation an exited visualizer is removed from the enabled set; on core shutdown hosts are reaped without clearing the persisted set. A failed restore is logged and skipped without losing the user's choice. Preferences observes that state rather than owning child processes (`xmms-classic-ji4`).
+Those numbers time different things. The earlier test started when the user opened the dialog. The later one measured typing and waiting for results in an open dialog. To measure how much faster the dialog opens, we'd need to repeat the first test.
 
-Classic Blur Scope once aborted the whole player on its second frame. The fixes flushed the Cairo surface before writing its pixels and guarded an out-of-bounds blur read. That is the failure domain a hosted visualizer avoids. The hosted Christmas scene instead supports direct GL, offscreen EGL and a CPU fallback when graphics or assets fail. A strict Snap incident showed why renderer selection is part of the process contract: a Cairo workaround for player menus reduced reported Santa DJ XDamage updates from 60 to 20 per second at a larger size; selecting GL only for the visualization process restored 60 in that setup ([PR #130][pr130]). This was a package-specific XDamage observation, not physical frame-presentation evidence.
+## 11. Keeping visualizations in time with the music
 
-The future visualization redesign includes asynchronous host teardown, sharing FFT conversions per selected frame, elapsed-time animation, caching settings outside paint, correctly handling late screen-inhibition replies and adapting optional effects to sustained render pressure. These workstreams can proceed independently of some transport changes, but the final release benchmark must cover them together. `xmms-classic-7n2` proposes a CPU-only JESS port through the same host ABI; it is not part of the delivered visualizer set at this revision.
+Imagine the sound card has reached 1,000 ms in a song. The decoder has already supplied samples for 990, 1,010 and 1,030 ms. If a visualizer draws the newest samples, it can show the next beat before you hear it. Of the three available frames, 990 ms is the closest one that isn't ahead of the speakers.
 
-**Beads:** `xmms-classic-ljm`, `xmms-classic-iyk`, `xmms-classic-5z0`, `xmms-classic-0fq`, `xmms-classic-3wh`, `xmms-classic-krf.11`, `xmms-classic-krf.12`.
+Two clocks matter here. The **playback clock** tells us which part of the music is audible. The **display clock** tells us when the window can draw another frame.
 
-**Source:** original `xmms/plugin.h:138–154`; [vis host ABI][visabi], [ADR 0007][adr7], [frame source][visframe], [visualizer measurement][vismeasure].
+### How the player delivers frames today
 
-## 12. Modernizing the build and making architectural promises testable
+Classic visualizers run inside the player. They receive samples or frequency data through the `VisPlugin` interface. A newer visualizer can run in `xmms-vis`, a program that opens a window, loads one module and [calls its drawing functions][visabi].
 
-XMMS 1.2.11 distributed Autoconf, Automake and Libtool inputs and generated files. Classic initially retained that build machinery while modernizing the code, then migrated incrementally to Meson and Ninja. On December 23, PR #243 completed the cutover after a dual-build validation period, removed obsolete Autotools machinery and switched the active development, packaging and CI paths to Meson.
+```mermaid
+flowchart LR
+    PCM["Decoder PCM"] --> FRAME["Player prepares a frame"]
+    CLOCK["Playback position"] -. timing .-> FRAME
+    FRAME --> LEGACY["Classic analyzer or VisPlugin"]
+    FRAME --> SOCK["CMD_VIS_FRAME"] --> POLL["Worker requests a frame"]
+    POLL --> BOX["Keep one reply"] --> G["GTK schedules a redraw"] --> GL["Draw with OpenGL or display pixels"]
+```
 
-The external SDK was deliberately preserved, including the `xmms-config` and `xmms.m4` compatibility helpers, pkg-config metadata, installed headers and `libxmms` ABI. These are useful examples of keeping a consumer-facing contract while replacing the machinery behind it.
+A worker in `xmms-vis` repeatedly requests a [frame from the player][visframe]. It has space for one waiting reply. When a newer reply arrives, it replaces the previous one. When GTK is ready to draw, it picks up the latest reply. A slow visualizer can skip frames without building up a queue of old pictures.
 
-### Compatibility is measured at the boundary
+The [player starts and stops these programs][adr7]. Closing Preferences leaves them running. Closing a visualization normally removes it from the list to open next time. Quitting the entire player preserves that list so the same visualizations can return on restart.
 
-The migration changed classic plugin loading from the historical direct `dlopen()` description to GModule with eager, local binding. The tracker records 906 player exports matched across the loader migration, an unchanged prebuilt `libtonegen.so` fixture loaded in both builds, a new module resolving host symbols and a cleanup destructor called exactly once. A separate SDK comparison matched 143 `libxmms` exports, retained `libxmms.so.1` and compared ten headers. The counts are for the specific migration binaries, not a certification of arbitrary 2007 modules. These checks matter more than a claim that an implementation detail is unchanged.
+The separate process also limits the damage a drawing bug can do. A bug in the classic Blur Scope visualizer once stopped the entire player on its second frame. A similar crash in a separate host would close that visualization.
 
-Build profiles also isolate plugin categories (including `VisClient`), helper executables, runtime assets, temporary directories, settings and socket identities. Two development worktrees can run without accidentally using system plugin fixtures. This does not by itself solve concurrent edits by two installed players deliberately sharing a profile.
+### Why a frame that takes 11 ms to draw can arrive every 39 ms
 
-The [three-repetition parity comparison][parity] found Meson configure time at 0.16× the Autotools baseline, no-change builds at 0.20–0.23×, and clean builds at 0.83–0.94×. A shared-header rebuild, however, took 1.10–1.15× because test binaries participated in the graph. The migration also produced byte-identical repeated source archives during an offline release rehearsal. Thus the architecture improves build isolation, explicit dependencies and repeatability rather than promising every command is faster.
+In a [Santa DJ test][vismeasure] using software rendering, the first OpenGL drawing call took 639.577 ms. Later calls took a median of 11.280 ms. Yet the median time between one call finishing and the next finishing was 39.024 ms. Timing only the drawing code misses the time between calls.
 
-**Beads:** `xmms-classic-9bj.3.1`, `xmms-classic-9bj.3.2`, `xmms-classic-9bj.4.7`, `xmms-classic-9bj.4.8`, `xmms-classic-9bj.10.1`, `xmms-classic-9bj.10.2`, `xmms-classic-bli`.
+The worker also replaced 123 waiting replies before GTK picked them up. That counts how often new data replaced old data in memory. It can't tell us how many pictures the monitor displayed.
 
-The current tree provides focused C regression tests, GTK/X11 tests on private Xvfb displays, fixture-based audio verification, build and plugin inventory checks, lint/encoding guards, and packaging/release checks. The supported Linux packaging paths include DEB, AppImage and Snap. CI distinguishes minimal and FFmpeg-enabled builds; optional functionality must not silently expand the scope of a minimal build. The verification policy has also evolved: Clang remains a PR gate, with GCC scheduled nightly following PR #271.
+The proposed design would keep a short history of frames with timestamps and use the playback clock to choose among them, as in the 990 ms example. Seeking would clear old frames. Visualizers that need the same frequency calculation could share the result, and a dedicated stream could deliver frames without a fresh request for each one. The display clock could keep the animation moving between audio updates.
 
-Tests are most useful when they exercise the production path, not a separate approximation of it. PR #294 illustrates this by driving the real controlsocket dispatch wiring over sockets. The PR reports that deliberately removing the drain call causes the intended regression test to fail. Other tests can use the real output pump without a device, or compare the decoder against generated PCM fixtures without relying on personal media.
+## 12. How the build and tests protect older plugins
 
-A test suite can establish ordering, ownership, cancellation and compatibility contracts. Performance measurements need an additional discipline: record the revision, workload, timing boundaries, environment and raw evidence. The project has introduced an opt-in JSONL tracer (`XMMS_TRACE`) for that purpose. With tracing disabled, it does not create a trace file. An interleaved ten-pair A/B study found median deltas of +0.33 ms for opening Preferences and +0.92 ms over twenty window toggles, within the variation of that experiment. This is evidence of low disabled overhead in those workloads, not a claim of literally zero runtime cost.
+XMMS 1.2.11 used Autotools, Make and Libtool to build the player. In December 2026, XMMS Classic [finished moving to Meson and Ninja][buildmigration]. For a plugin author, the important question was whether a plugin built before the change would still load.
 
-### Packaging is a runtime architecture test
+Two projects can agree on a function's name and still disagree on how arguments or C structures are laid out in memory. The rules compiled programs use to call each other make up the **application binary interface**, or ABI. Keeping that interface compatible lets an existing plugin call the player without recompiling.
 
-A strict Snap required the core and its clients to agree on an abstract Unix socket. Binding alone was insufficient: confinement permitted `bind` but denied `listen` and `accept`. Adding the appropriate `network-bind` interface and checking the listening path fixed the live session; real socket tests cover filesystem and abstract addresses ([PR #92][pr92]). An AppImage sound failure was different: a host PipeWire defaults file overrode packaged Pulse configuration and selected an unavailable ALSA module. The regression verifies effective PCM and control defaults with and without a server ([PR #187][pr187]). Both incidents concern contracts between the program, its package and the host environment.
+The team compared 906 functions and other names the player made available to plugins during the move to GLib's module loader. They loaded the same prebuilt tone generator in both builds and checked that cleanup ran exactly once. A separate comparison checked 143 names in `libxmms`, ten public header files and the library name `libxmms.so.1`.
 
-The build epic remains open after the completed Meson cutover. Flatpak, experimental Windows UCRT64 checks, portable host exports, linker and scheduling choices, signing and warning policies are evaluations, not claims of new supported platforms. A passing optional-feature build or successful rerun of an intermittent Xvfb test does not prove coverage of all required cases. The inventory and CI distinguish actual executed cases from intentional skips.
+Those checks cover the binaries tested. A plugin from 2007 that opens a GTK1 dialog still depends on GTK1, even if its audio functions match the current player perfectly.
 
-**Beads:** `xmms-classic-wxe`, `xmms-classic-t5h`, `xmms-classic-6ma`, `xmms-classic-9bj.12`, `xmms-classic-9bj.14`, `xmms-classic-dj1`, `xmms-classic-aec`.
+### What changed for developers
 
-**Source:** original `configure.in`, `Makefile.am`, `Makefile.in`; [Meson migration][buildmigration], [build/test architecture][buildtest], [testing guide][testing], [PR #243][pr243], [PR #271][pr271], [PR #279][pr279], [tracing overhead study][overhead].
+Separate build directories let two copies of the player use their own plugins, settings and sockets. A developer can test a decoder without accidentally loading the system copy. The [test suite][testing] can use generated music files, simulated devices and private X11 displays to reproduce problems on a machine without a sound card or desktop session.
 
-## 13. What efficiency means for XMMS Classic
+In the [build comparison][parity], configuring Meson took about 16% of the time Autotools took. Rebuilding with no changes took 20% to 23% of the old time. Changing a shared header took 10% to 15% longer because the new build also rebuilt test programs that depended on it.
 
-The point of these changes is not to maximize the number of threads or processes. Additional processes cost memory and startup time; locks and queues introduce synchronization overhead; asynchronous operations add cancellation and lifetime complexity. Efficiency comes from giving each kind of work a suitable owner, eliminating unnecessary work and limiting how much of the application can be held up by one operation.
+### Why the installed package needs its own tests
 
-The following measurements are useful because they establish separate costs rather than one meaningless overall speed score.
+A Snap build once created its socket successfully, but the package's security rules prevented the player from listening for and accepting connections. Testing only the socket creation missed the problem. The package needed permission to listen, and the test needed a second program to connect.
 
-| Observation | Value | Interpretation |
-| --- | --- | --- |
-| Incomplete-client test, pre-fix player tick gap | 3.894 s | Demonstrated a dependency from control IPC to GTK |
-| Pre-fix cold Preferences to usable controls (median, 10 runs) | 475.8 ms | Process launch, requests and UI construction combined |
-| Pre-fix unchanged OK to final apply reply (median) | 285.5 ms | Redundant request exchanges, not necessarily disk writes; now avoided for unchanged edits |
-| Pre-fix Jump to File, 100k entries, combined workload | 7.24 s | Demonstrated main-loop search/result construction bottleneck |
-| Post-fix search callback max / three-match completion | 15 µs / 93.052 ms | Input submission and search completion measured separately |
-| Cover resize harness, median before → after | 1218.8 → 321.2 ms | Earlier coalesced-resize revision, roughly 3.8× faster in that harness; not remeasured after PR #269 |
-| Santa DJ software direct GL, first callback / later interval median | 639.577 / 39.024 ms | Startup and frame cadence remain distinct issues |
+An AppImage had a different failure. The host's PipeWire configuration changed which ALSA module the player tried to use. The module it selected wasn't available inside the package. Checking the effective audio settings with and without a running sound server helped catch that problem.
 
-The pre-fix latency measurements come from instrumented Classic builds, **not** a benchmark of the original 2007 XMMS. The target-specific search test is not an apples-to-apples before/after dialog-opening comparison. The principal baseline runs used a Ryzen 5 3600, GTK 4.24.1, GLib 2.90.0 and isolated Xvfb displays; the large reference workload used a repeated synthetic WAV and a software discard sink. Some runs overlapped other workloads. Neither the traces nor the unit tests establish real-device underrun rates, physical display cadence or native Wayland performance.
+The [build and test guide][buildtest] explains how the project checks plugin lists and packages alongside tests of the C code.
 
-Additional tracker evidence helps separate the costs: four of 401 player ticks in the desktop-input run exceeded 16 ms (maximum 17.648 ms), while all three requested 80-pixel drags completed. The software direct-GL run replaced 123 mailbox replies, versus seven in a separate EGL run; this counts producer/consumer imbalance, not physical dropped frames. The combined workload reported no late discard-sink writes, but a pilot was excluded after it stopped without sufficient diagnostics to distinguish input-injection failure from timeout. The manual hardware and live-radio validation tools do not remove the need to run them on real systems.
+## 13. How to measure responsiveness
 
-Trace thresholds in the responsiveness epic distinguish callback warnings over 8 ms, investigation over 16 ms, significant delays over 50 ms and severe delays over 100 ms. They are diagnostic thresholds, not universal UX guarantees. Event age, callback duration, redraw request, completed paint and physical presentation are different measurements: a short callback can follow a long queue wait.
+If a click spends 300 ms waiting for GTK and its handler runs in 2 ms, a timer inside the handler reports 2 ms. The listener has already waited more than 300 ms, and the window may still have to redraw.
 
-### Targets and how to verify them
+That's why the project records several moments for the same action. Each answers a different question.
 
-The existing public design proposes p95 below 50 ms for ordinary input feedback, p95 below 100 ms for usable Preferences and ordinary dialogs, and p99 below 200 ms for ordinary discrete actions. It asks for investigation of unexplained stalls over one second, at least 99% of intended frames on time for relevant continuous interactions, zero GUI-induced underruns under supported normal workloads, and below 1% of one CPU core across all XMMS processes when stopped and static (provisional idle target).
+| Question | What to time |
+| --- | --- |
+| Was the player too busy to accept a click? | From the input event to the start of its handler |
+| Did the handler do too much work? | From the start of the function until it returns |
+| When could the listener use Preferences? | From the menu action until the controls accept input |
+| How long did it take to draw the change? | From the redraw request until GTK finishes painting |
+| Did playback suffer? | Check whether the audio device ran out of samples while the user interacted with the player |
 
-These are targets, not established guarantees. The reference idle CPU samples measured the stopped core alone, rather than every possible auxiliary process. Frame budgets depend on refresh rate: 16.67 ms at 60 Hz, 11.11 ms at 90 Hz, 8.33 ms at 120 Hz and 6.94 ms at 144 Hz.
+The optional `XMMS_TRACE` setting records events with timestamps, one JSON record per line. With tracing disabled, the player creates no trace file. A [comparison of ten paired runs][overhead] found median differences of 0.33 ms when opening Preferences and 0.92 ms over twenty window toggles. Both were within the variation seen in that test.
 
-To evaluate the transformation, repeat the same workloads before and after a change on pinned revisions. Test both isolated and combined playback, searching, artwork, dragging, Preferences and visualization. Use a deliberately slow sender and reader while issuing independent commands. Rapidly skip A → B → A and seek while metadata and artwork are pending. Check playback advance with windows hidden. On actual supported desktops, measure hardware audio underruns and compositor presentation separately from callback duration.
+### What the numbers can tell us
 
-The repository includes reproducible harnesses:
+Most of the December tests used a Ryzen 5 3600, GTK 4.24.1, GLib 2.90.0 and Xvfb, which simulates an X11 display in memory. The combined workload used a repeated test WAV file and an output that checked write timing. These experiments help locate delays inside XMMS Classic. They don't measure a monitor's refresh rate, a real device running out of audio or the speed of the original 2007 player.
+
+The project has proposed a target of visible feedback within 50 ms for 95% of ordinary input events. In measurement reports, that's a **95th percentile**, or p95, below 50 ms. Other proposed targets include usable dialogs within 100 ms at p95 and ordinary actions within 200 ms at p99. These are goals to test.
+
+For continuous motion the budget depends on the screen. At 60 Hz there's about 16.67 ms between frames. At 120 Hz there's only 8.33 ms. The goal is to deliver at least 99% of intended frames on time and avoid running out of audio because the interface is busy. Another goal is to use less than 1% of one CPU core across all XMMS processes when stopped and idle.
+
+### Repeating an experiment
+
+Run the same actions on the same machine before and after a change. Try the individual actions first, then combine them. For example, start playback, open the cover panel, run a visualizer and search a large playlist. Leave a socket request unfinished and check whether a second client can pause the player. Then hide the windows and check that the next track starts.
+
+The [measurement reports][measurements] describe the test environments and options. These commands build the player, run several measurements and exercise the relevant tests:
 
 ```sh
 just build
@@ -573,181 +504,128 @@ just test test-output-core test-playlist-model test-playlist-identity \
   test-ctrlsocket test-ctrlproto test-jtf-search test-jtf-search-ui
 ```
 
-Consult the linked measurement reports for exact environment dependencies, isolated profiles, revision-specific options and the full combined-workload invocation. These commands are documented reproduction entry points, not a new run performed for this article.
+## 14. What still needs to change
 
-## 14. The next architectural boundaries
-
-The modernization is deliberately incremental. The current code, merged PRs and accepted design decisions establish a credible direction, but the distinction between foundation and finished subsystem matters.
-
-| Workstream | State at the reviewed revision | Remaining direction |
-| --- | --- | --- |
-| Output architecture | Shared pipeline landed | Further device and concurrency validation |
-| Unified Input | ffaudio opt-in path and HTTP(S) transport landed | Broader verified parity, radio workflows and staged legacy retirement |
-| Auxiliary processes | Preferences/About and hosted visualizations landed | Reduce IPC cost and strengthen lifecycle/reconnection contracts |
-| Control IPC | Reactor, outbox and ACK seam landed | Execute bounded batches outside queue lock; persistent v2 protocol is proposed |
-| Playlist and playback | Notifications, identities and state tokens landed | Migrate more local consumers; further reduce GTK coupling |
-| Preferences | Dirty-only edits and async v1 landed | Grouped reads, transactional edits and independent durable persistence proposed |
-| CoverViewerXP | Cached rendering and resize optimization landed | Local notifications and background artwork work proposed |
-| Jump to File | Worker search, lazy rows and stable entry IDs landed | Comparable combined-workload benchmarks; other bulk playlist paths |
-| Visualization timing | Isolated host, polling worker and mailbox landed | Proposed output-clock-aligned frame ring, seek invalidation and streaming |
-| Skinned geometry | GTK4 skin scaling/docking foundation landed | ADR 0016 exact-contact shared layout and resize snapping implementation open |
-
-### The tracker establishes the actual scope
-
-The responsiveness epic `xmms-classic-krf` contains 13 feature records and **49 implementation/measurement tasks**. At the synchronized extraction, **12 tasks were closed and 37 remained open**. The four baseline tasks are closed even though their parent feature record remains open. Two additional tasks for explicit decoder identity and production ACK coverage expanded the original 47-task design to 49. These are issue counts, not an estimate of percentage of engineering effort completed.
-
-| Landed batch | Closed tasks | Architectural result |
-| --- | --- | --- |
-| [PR #279][pr279] (`10c9aa6`) | `.1.1`–`.1.4` | Trace Preferences, input and visualizers; combined reference run and disabled-overhead evidence |
-| [PR #287][pr287] (`98a4517`) | `.2.1`, `.4.1`, `.9.1` | Dirty-only settings, independent request readers and virtualized worker search |
-| [PR #291][pr291] (`1a776fe`) | `.2.3`, `.3.2`, `.4.2` | Async v1 Preferences, playback invalidation and bounded reply I/O |
-| [PR #294][pr294] (`dc2be4d`) | `.3.5`, `.4.4` | Captured decoder identities and production socket ACK coverage |
-
-All shortened IDs in this table and the roadmap below are relative to `xmms-classic-krf`.
-
-### A dependency-driven roadmap
-
-The next stage is not a set of interchangeable optimizations. Some changes establish preconditions that make others safe. The diagram below shows selected recorded dependencies and their convergence on integrated verification; the arrows into integrated verification summarize workstreams rather than asserting direct Dolt edges. It is not the complete Dolt graph or a claim of implementation.
+The player can now read a second client's request while the first client is silent. Preferences can wait for a reply without freezing its own window. Search can prepare thousands of matches without asking GTK to create thousands of controls. Some of the remaining changes depend on the order in which the work happens.
 
 ```mermaid
 flowchart TD
-    BASE["Delivered: reactor, outbox, playback identity, traces"]
-    START["Local startup edits .3.1"] --> DRAIN["Bounded owner dispatch .4.3"]
-    COVER["Local cover updates .3.3"] --> DRAIN
-    SONG["Ordered Song Change .3.4"] --> DRAIN
+    BASE["Completed: independent socket reads, queued replies, playback IDs and tracing"]
+    START["Apply startup edits locally"] --> DRAIN["Run a few commands per turn"]
+    COVER["Give the cover panel local updates"] --> DRAIN
+    SONG["Deliver every Song Change event"] --> DRAIN
     BASE --> DRAIN
-    BASE --> V2["v2 negotiation .5.1"]
-    DRAIN --> MUX["Concurrent ordered requests .5.2"]
+    BASE --> V2["Agree on supported commands"]
+    DRAIN --> MUX["Overlap independent requests and preserve command order"]
     V2 --> MUX
-    SNAP["Grouped settings reads .6.1"] --> APPLY["Validated change set .6.3"]
-    SAVE["Ordered durable writer .7.2"] --> APPLY
-    BASE --> RING["Clock-aligned ring .11.1"]
-    FFT["Shared frame conversions .11.2"] --> STREAM["Independent frame delivery .11.4"]
-    SUB["Revision recovery .5.4"] --> STREAM
-    DRAIN --> RELEASE["Integrated release comparison .13.2"]
+    SNAP["Read related settings together"] --> APPLY["Check edits together"]
+    SAVE["Save changes in order"] --> APPLY
+    BASE --> RING["Select frames by playback time"]
+    FFT["Share frequency calculations"] --> STREAM["Send frames on a separate stream"]
+    SUB["Recover missed updates"] --> STREAM
+    DRAIN --> RELEASE["Test the changes together"]
     APPLY --> RELEASE
     STREAM --> RELEASE
 ```
 
-First remove self-IPC cycles, then execute owner commands outside the queue lock. Protocol negotiation can begin using the delivered outbox, but multiplexed requests also need the owner-dispatch work to preserve dependency ordering. A lost response to Next is not proof that Next failed; a client must reconcile before repeating a non-idempotent action.
+### Let the player read its own state directly
 
-Configuration follows a second chain: a grouped read gives an editing baseline, and an ordered writer provides a durability path. Validating a change set can then merge unrelated edits, reject conflicts and acknowledge acceptance independently of the physical save. Failures remain visible even if the initiating Preferences window closes. Safe shutdown must account for those saves, dialog jobs, client presentation/lifetime and asynchronous child reaping.
+Before GTK starts taking commands in small batches, the player needs to stop sending itself requests that only GTK can answer. Startup edits can happen locally. CoverViewerXP can read a snapshot. Song Change needs a notification for every track transition so that a quick skip doesn't suppress an action.
 
-Visualization follows a third chain. The captured playback identity gives the timestamped ring a basis for invalidation. A dedicated frame stream also needs shared frame conversions and recovery from missed revisions. Santa DJ animation based on elapsed time can advance without waiting for that stream, using its already measured baseline. The final comparison (`.13.2`) has 12 direct prerequisites in the tracker; an isolated benchmark cannot replace it.
+The next version of the control protocol could keep one connection open and give each request an ID. Client and server would agree on which features they support. Independent requests could overlap, while related ones, such as Clear followed by a playlist count, would still run in order. Existing clients would keep using the current protocol.
 
-### Remaining work grouped by outcome
+What if the connection drops just after you press Next? The player may already have advanced. Repeating the command could skip a second song. The client would need to recognize a restarted player, ask for the current state and check what happened before trying again.
 
-| Outcome | Open tasks | Ticket suffixes | What the user should experience |
-| --- | ---: | --- | --- |
-| Preferences edit correctness | 1 | `.2.2` | Preset keys survive unrelated saves and restart |
-| Local playback actions | 3 | `.3.1`, `.3.3`, `.3.4` | Ordered startup, coherent artwork, every Song Change action |
-| Owner dispatch | 1 | `.4.3` | Command floods do not monopolize GTK |
-| Control protocol and clients | 6 | `.5.1`–`.5.6` | Negotiation, request IDs, stable plugins, revision recovery and responsive dock client |
-| Preferences exchanges | 4 | `.6.1`–`.6.4` | Batched reads, notification refresh, validated edits and lost-reply recovery |
-| Saving and exit | 4 | `.7.1`–`.7.4` | Independent playlist saves, durable ordered writes, visible failures and bounded shutdown |
-| Multiple players and outputs | 3 | `.8.1`–`.8.3` | Independent session playlists, stable active sink and conflict-safe settings |
-| Desktop interactions | 4 | `.9.2`–`.9.5` | Cancellable bulk imports, bounded plugin probes, hidden-window playback and less polling |
-| Artwork work | 2 | `.10.1`–`.10.2` | Background preparation, obsolete-result rejection and bounded thumbnails |
-| Visualization delivery | 4 | `.11.1`–`.11.4` | Clock-aligned frames, shared calculations, host teardown and independent streaming |
-| Santa DJ | 3 | `.12.1`–`.12.3` | Elapsed-time animation, nonblocking settings/inhibition, adaptive quality |
-| Verification | 2 | `.13.1`–`.13.2` | Deterministic contract checks and comparable combined release measurements |
-| **Total** | **37** | | Measurement-baseline feature has no open child tasks |
+### Keep settings and playlists safe
 
-The full acceptance-condition table is retained in the [Beads evidence supplement][beads-evidence]. Other epics, including decoder retirement and ADR 0016 window geometry, are distinct from these 37 tasks. The responsiveness epic explicitly preserves the process split, classic plugin ABI, v1 clients, skin behavior and both Linux socket modes; it excludes a frontend rewrite and decoder retirement.
+Reading related settings together gives Preferences a record of what the user saw before editing. The player could compare that copy with its current values, preserve unrelated changes and report conflicting edits. Saving in order would keep an older copy from overwriting a newer one.
 
-An additional open research epic (`xmms-classic-9oa`) compares Audacious 4.6.2 desktop and playback architecture, including a possible single native Wayland surface, background metadata and gain/EQ placement. These are research questions, not adopted decisions. The ffaudio import discussed earlier is from Audacious Plugins **3.2.4**, a separate historical source.
+Two running players should also keep separate playlists. Changing the selected output should have a predictable effect on a playing track, and quitting should give the player a chance to finish important saves and report failures.
+
+### Keep expensive work out of the window loop
+
+Large directory imports can use the same idea as search. A worker discovers files, then the player adds them in small, ordered groups. Between groups it can handle a cancellation, a playlist edit or the end of a track. Artwork loading and slow plugin checks need similar care.
+
+Visualizations need a way to recover missed updates before they can rely on a continuous stream of frames. Other changes can happen independently. For example, Santa DJ could advance its animation according to elapsed time so that a slow frame doesn't slow the music's apparent tempo.
+
+The final test is to run these features together. A search that feels instant in an empty player may behave differently while the player is loading artwork, decoding music and drawing a visualization.
 
 ## Conclusion
 
-The most useful part of the original XMMS architecture was its direct, comprehensible division of work: a playlist chooses a source, an Input plugin decodes it, an Output plugin delivers PCM, and independent extensions provide effects, visualization and control. That remains the heart of XMMS Classic.
+The original XMMS made a useful choice when it let the decoder send samples straight to the output. That choice explains why the audio kept moving during the four-second pause in the interface.
 
-The transformation is about making the boundaries around that heart more reliable. Shared output and input infrastructure removes repeated policy. Playlist snapshots and playback identities make concurrent changes easier to reason about. The control reactor and outbox prevent a slow peer from monopolizing socket I/O. Separate auxiliary programs let Wayland-native interfaces coexist with classic X11 docking. Cached rendering and virtualized search reduce work rather than merely moving it to another thread.
+The other half of the story was a request for a filename. A panel running inside the player had to wait behind another program to find out what the player was already playing. The server now handles those connections independently. Giving the panel the current track directly would remove the reason for that request in the first place.
 
-The success criterion is not whether the original C files have all been replaced. It is whether the player remains recognizably XMMS while its audio, controls and extensions become easier to maintain, verify and keep responsive on modern Linux desktops.
+That distinction is useful whenever a player feels slow. Follow one action, identify which thread is waiting, and check whether it already has the information it needs.
 
 ---
 
 ## Source notes and further reading
 
-The historical baseline is the supplied `xmms-1.2.11.tar.gz` distribution (SHA-256 `3659739ce565228dd5625d60c02c77d2d93271eb3cf5263942ecfe8ec3c3643f`). Original file and line references above refer to the contents of that archive. Classic links are pinned to the reviewed `main` revision wherever possible, and PR links retain the implementation history. The existing website source was used for the motivation, original measurements and future design, with implementation status checked against the later merged changes. Repository-reported results have not been independently rerun for this article.
+For the current implementation, start with the [developer's architecture guide][arch] and the [guides to individual parts of the player][archindex]. The [design decisions][adrs] explain why the project chose particular approaches. Some decisions describe work still to come. The [decoder benchmarks][bench] and [responsiveness measurements][measurements] record the versions and workloads behind the numbers.
 
-The [Beads evidence supplement][beads-evidence] summarizes the synchronized Dolt export: 434 regular issues (325 closed, 108 open and one in progress), 480 comments, latest update `2026-12-27T02:22:07Z`. This is a curated extraction, not a direct query of the live database by the article author. It supplies issue IDs, dependencies, acceptance conditions, implementation incidents and references. Its section numbers refer to revision 2 of this article. A closed ticket may indicate delivery, duplication or supersession; a merged documentation-only PR is not evidence that its design is implemented. To inspect an issue in a synchronized checkout, use `bd show xmms-classic-krf.4.3 --json` or `bd dep list xmms-classic-tqz.28`.
+The historical comparison uses the XMMS 1.2.11 source archive, particularly `xmms/plugin.h`, `xmms/input.c`, `xmms/playlist.c`, `xmms/controlsocket.c` and the ALSA and Disk Writer plugins. The archive's SHA-256 checksum is `3659739ce565228dd5625d60c02c77d2d93271eb3cf5263942ecfe8ec3c3643f`. For the history of the player and its forks, see [The story of XMMS](https://xmms-classic.github.io/history.html).
 
-Start with the [existing architecture page](https://xmms-classic.github.io/architecture.html), the [developer architecture map][arch], [subsystem documentation][archindex] and [architecture decision records][adrs]. For the broader project history see [The story of XMMS](https://xmms-classic.github.io/history.html).
-
-[arch]: https://github.com/xmms-classic/xmms-classic/blob/10a46375fef16d0d1f2019819eb3fb97200c8cd0/docs/ARCHITECTURE.md
-[archindex]: https://github.com/xmms-classic/xmms-classic/blob/10a46375fef16d0d1f2019819eb3fb97200c8cd0/docs/architecture/README.md
-[plugins]: https://github.com/xmms-classic/xmms-classic/blob/10a46375fef16d0d1f2019819eb3fb97200c8cd0/docs/architecture/plugin-system.md
-[external]: https://github.com/xmms-classic/xmms-classic/blob/10a46375fef16d0d1f2019819eb3fb97200c8cd0/docs/architecture/external-control.md
-[idle]: https://github.com/xmms-classic/xmms-classic/blob/10a46375fef16d0d1f2019819eb3fb97200c8cd0/xmms/mainwin_idle.c
-[playback]: https://github.com/xmms-classic/xmms-classic/blob/10a46375fef16d0d1f2019819eb3fb97200c8cd0/xmms/playlist_playback.c
-[pipeline]: https://github.com/xmms-classic/xmms-classic/blob/10a46375fef16d0d1f2019819eb3fb97200c8cd0/docs/architecture/processing-pipeline.md
-[adr4]: https://github.com/xmms-classic/xmms-classic/blob/10a46375fef16d0d1f2019819eb3fb97200c8cd0/docs/adr/0004-output-core-owns-the-pipeline.md
-[output]: https://github.com/xmms-classic/xmms-classic/blob/10a46375fef16d0d1f2019819eb3fb97200c8cd0/Output/core/output_core.c
-[pump]: https://github.com/xmms-classic/xmms-classic/blob/10a46375fef16d0d1f2019819eb3fb97200c8cd0/Output/core/output_pump.c
-[outputtest]: https://github.com/xmms-classic/xmms-classic/blob/10a46375fef16d0d1f2019819eb3fb97200c8cd0/tests/test-output-core.c
-[adr12]: https://github.com/xmms-classic/xmms-classic/blob/10a46375fef16d0d1f2019819eb3fb97200c8cd0/docs/adr/0012-unified-ffaudio-input.md
-[adr13]: https://github.com/xmms-classic/xmms-classic/blob/10a46375fef16d0d1f2019819eb3fb97200c8cd0/docs/adr/0013-ffaudio-format-support.md
-[adr15]: https://github.com/xmms-classic/xmms-classic/blob/10a46375fef16d0d1f2019819eb3fb97200c8cd0/docs/adr/0015-ffaudio-network-transport.md
-[ffmigration]: https://github.com/xmms-classic/xmms-classic/blob/10a46375fef16d0d1f2019819eb3fb97200c8cd0/docs/ffaudio-migration.md
-[ffpolicy]: https://github.com/xmms-classic/xmms-classic/blob/10a46375fef16d0d1f2019819eb3fb97200c8cd0/Input/ffaudio/policy.c
-[adr6]: https://github.com/xmms-classic/xmms-classic/blob/10a46375fef16d0d1f2019819eb3fb97200c8cd0/docs/adr/0006-aux-windows-as-control-clients.md
-[adr8]: https://github.com/xmms-classic/xmms-classic/blob/10a46375fef16d0d1f2019819eb3fb97200c8cd0/docs/adr/0008-baseline-relative-skin-scale.md
-[adr10]: https://github.com/xmms-classic/xmms-classic/blob/10a46375fef16d0d1f2019819eb3fb97200c8cd0/docs/adr/0010-coverviewerxp-as-in-process-general-plugin.md
-[adr16]: https://github.com/xmms-classic/xmms-classic/blob/10a46375fef16d0d1f2019819eb3fb97200c8cd0/docs/adr/0016-shared-window-layout.md
-[skins]: https://github.com/xmms-classic/xmms-classic/blob/10a46375fef16d0d1f2019819eb3fb97200c8cd0/docs/architecture/skinned-windows.md
-[layout]: https://github.com/xmms-classic/xmms-classic/blob/10a46375fef16d0d1f2019819eb3fb97200c8cd0/xmms/skinnedwin_layout.c
-[reference]: https://github.com/xmms-classic/xmms-classic/blob/10a46375fef16d0d1f2019819eb3fb97200c8cd0/docs/measurements/2026-12-26-reference.md
-[reactor]: https://github.com/xmms-classic/xmms-classic/blob/10a46375fef16d0d1f2019819eb3fb97200c8cd0/xmms/control_reactor.c
-[reactorh]: https://github.com/xmms-classic/xmms-classic/blob/10a46375fef16d0d1f2019819eb3fb97200c8cd0/xmms/control_reactor.h
-[outbox]: https://github.com/xmms-classic/xmms-classic/blob/10a46375fef16d0d1f2019819eb3fb97200c8cd0/xmms/control_outbox.c
-[outboxh]: https://github.com/xmms-classic/xmms-classic/blob/10a46375fef16d0d1f2019819eb3fb97200c8cd0/xmms/control_outbox.h
-[dispatch]: https://github.com/xmms-classic/xmms-classic/blob/10a46375fef16d0d1f2019819eb3fb97200c8cd0/xmms/control_dispatch.c#L147-L206
-[socket]: https://github.com/xmms-classic/xmms-classic/blob/10a46375fef16d0d1f2019819eb3fb97200c8cd0/xmms/controlsocket.c
-[playlistdocs]: https://github.com/xmms-classic/xmms-classic/blob/10a46375fef16d0d1f2019819eb3fb97200c8cd0/docs/architecture/playlist-and-streaming.md
-[notify]: https://github.com/xmms-classic/xmms-classic/blob/10a46375fef16d0d1f2019819eb3fb97200c8cd0/xmms/playlist_notify.c
-[playnotify]: https://github.com/xmms-classic/xmms-classic/blob/10a46375fef16d0d1f2019819eb3fb97200c8cd0/xmms/playback_notify.c
-[prefmeasure]: https://github.com/xmms-classic/xmms-classic/blob/10a46375fef16d0d1f2019819eb3fb97200c8cd0/docs/measurements/2026-12-26-prefs-menu-driven.md
-[prefasync]: https://github.com/xmms-classic/xmms-classic/blob/10a46375fef16d0d1f2019819eb3fb97200c8cd0/prefs/prefs_client_async.c
-[prefwindow]: https://github.com/xmms-classic/xmms-classic/blob/10a46375fef16d0d1f2019819eb3fb97200c8cd0/prefs/prefs_window_async.c
-[config]: https://github.com/xmms-classic/xmms-classic/blob/10a46375fef16d0d1f2019819eb3fb97200c8cd0/xmms/mainwin_config.c
-[cvrtick]: https://github.com/xmms-classic/xmms-classic/blob/10a46375fef16d0d1f2019819eb3fb97200c8cd0/General/coverviewerxp/cvr_dirty.c#L220-L309
-[cvrcovers]: https://github.com/xmms-classic/xmms-classic/blob/10a46375fef16d0d1f2019819eb3fb97200c8cd0/General/coverviewerxp/cvr_covers.c
-[jtfprepare]: https://github.com/xmms-classic/xmms-classic/blob/10a46375fef16d0d1f2019819eb3fb97200c8cd0/xmms/jtf_prepare.c
-[jtfsearch]: https://github.com/xmms-classic/xmms-classic/blob/10a46375fef16d0d1f2019819eb3fb97200c8cd0/xmms/jtf_search.c
-[jtfmodel]: https://github.com/xmms-classic/xmms-classic/blob/10a46375fef16d0d1f2019819eb3fb97200c8cd0/xmms/jtf_result_model.c
-[jtfmeasure]: https://github.com/xmms-classic/xmms-classic/blob/10a46375fef16d0d1f2019819eb3fb97200c8cd0/docs/measurements/2026-12-26-jtf-search.md
-[visabi]: https://github.com/xmms-classic/xmms-classic/blob/10a46375fef16d0d1f2019819eb3fb97200c8cd0/docs/architecture/vis-client-abi.md
-[adr7]: https://github.com/xmms-classic/xmms-classic/blob/10a46375fef16d0d1f2019819eb3fb97200c8cd0/docs/adr/0007-player-core-owns-the-vis-client-lifecycle.md
-[visframe]: https://github.com/xmms-classic/xmms-classic/blob/10a46375fef16d0d1f2019819eb3fb97200c8cd0/xmms/vis_frame.c
-[vismeasure]: https://github.com/xmms-classic/xmms-classic/blob/10a46375fef16d0d1f2019819eb3fb97200c8cd0/docs/measurements/2026-12-26-visualizers.md
-[buildmigration]: https://github.com/xmms-classic/xmms-classic/blob/10a46375fef16d0d1f2019819eb3fb97200c8cd0/docs/BUILD-MIGRATION.md
-[buildtest]: https://github.com/xmms-classic/xmms-classic/blob/10a46375fef16d0d1f2019819eb3fb97200c8cd0/docs/architecture/build-and-test.md
-[testing]: https://github.com/xmms-classic/xmms-classic/blob/10a46375fef16d0d1f2019819eb3fb97200c8cd0/docs/TESTING.md
-[overhead]: https://github.com/xmms-classic/xmms-classic/blob/10a46375fef16d0d1f2019819eb3fb97200c8cd0/docs/measurements/2026-12-26-disabled-overhead.md
-[adrs]: https://github.com/xmms-classic/xmms-classic/tree/10a46375fef16d0d1f2019819eb3fb97200c8cd0/docs/adr
-[pr243]: https://github.com/xmms-classic/xmms-classic/pull/243
-[pr259]: https://github.com/xmms-classic/xmms-classic/pull/259
-[pr268]: https://github.com/xmms-classic/xmms-classic/pull/268
-[pr270]: https://github.com/xmms-classic/xmms-classic/pull/270
-[pr271]: https://github.com/xmms-classic/xmms-classic/pull/271
-[pr279]: https://github.com/xmms-classic/xmms-classic/pull/279
-[pr287]: https://github.com/xmms-classic/xmms-classic/pull/287
-[pr291]: https://github.com/xmms-classic/xmms-classic/pull/291
-[pr294]: https://github.com/xmms-classic/xmms-classic/pull/294
-[pr298]: https://github.com/xmms-classic/xmms-classic/pull/298
-[beads-evidence]: xmms-classic-architecture-beads.md
-[pr38]: https://github.com/xmms-classic/xmms-classic/pull/38
-[pr41]: https://github.com/xmms-classic/xmms-classic/pull/41
-[pr45]: https://github.com/xmms-classic/xmms-classic/pull/45
-[pr92]: https://github.com/xmms-classic/xmms-classic/pull/92
-[pr130]: https://github.com/xmms-classic/xmms-classic/pull/130
-[pr187]: https://github.com/xmms-classic/xmms-classic/pull/187
-[pr232]: https://github.com/xmms-classic/xmms-classic/pull/232
-[pr241]: https://github.com/xmms-classic/xmms-classic/pull/241
-[pr245]: https://github.com/xmms-classic/xmms-classic/pull/245
-[pr269]: https://github.com/xmms-classic/xmms-classic/pull/269
-[grip]: https://github.com/xmms-classic/xmms-classic/blob/10a46375fef16d0d1f2019819eb3fb97200c8cd0/General/coverviewerxp/cvr_resize.c#L53-L77
-[settle]: https://github.com/xmms-classic/xmms-classic/blob/10a46375fef16d0d1f2019819eb3fb97200c8cd0/General/coverviewerxp/cvr_resize.c#L129-L143
-[bench]: https://github.com/xmms-classic/xmms-classic/blob/10a46375fef16d0d1f2019819eb3fb97200c8cd0/docs/ffaudio-benchmarks.md
-[parity]: https://github.com/xmms-classic/xmms-classic/blob/10a46375fef16d0d1f2019819eb3fb97200c8cd0/docs/parity-validation.md
+[snapshot]: https://github.com/xmms-classic/xmms-classic/tree/10a46375fef16d0d1f2019819eb3fb97200c8cd0
+[main]: https://github.com/xmms-classic/xmms-classic/tree/main
+[plugin-header]: https://github.com/xmms-classic/xmms-classic/blob/main/xmms/plugin.h
+[screenshots]: https://github.com/xmms-classic/xmms-classic/tree/main/tests/baselines
+[arch]: https://github.com/xmms-classic/xmms-classic/blob/main/docs/ARCHITECTURE.md
+[archindex]: https://github.com/xmms-classic/xmms-classic/blob/main/docs/architecture/README.md
+[plugins]: https://github.com/xmms-classic/xmms-classic/blob/main/docs/architecture/plugin-system.md
+[external]: https://github.com/xmms-classic/xmms-classic/blob/main/docs/architecture/external-control.md
+[idle]: https://github.com/xmms-classic/xmms-classic/blob/main/xmms/mainwin_idle.c
+[playback]: https://github.com/xmms-classic/xmms-classic/blob/main/xmms/playlist_playback.c
+[pipeline]: https://github.com/xmms-classic/xmms-classic/blob/main/docs/architecture/processing-pipeline.md
+[eq]: https://github.com/xmms-classic/xmms-classic/blob/main/xmms/eq_state.c
+[eqtest]: https://github.com/xmms-classic/xmms-classic/blob/main/tests/test-eq-state.c
+[adr4]: https://github.com/xmms-classic/xmms-classic/blob/main/docs/adr/0004-output-core-owns-the-pipeline.md
+[output]: https://github.com/xmms-classic/xmms-classic/blob/main/Output/core/output_core.c
+[pump]: https://github.com/xmms-classic/xmms-classic/blob/main/Output/core/output_pump.c
+[outputtest]: https://github.com/xmms-classic/xmms-classic/blob/main/tests/test-output-core.c
+[adr12]: https://github.com/xmms-classic/xmms-classic/blob/main/docs/adr/0012-unified-ffaudio-input.md
+[adr13]: https://github.com/xmms-classic/xmms-classic/blob/main/docs/adr/0013-ffaudio-format-support.md
+[adr15]: https://github.com/xmms-classic/xmms-classic/blob/main/docs/adr/0015-ffaudio-network-transport.md
+[ffmigration]: https://github.com/xmms-classic/xmms-classic/blob/main/docs/ffaudio-migration.md
+[ffpolicy]: https://github.com/xmms-classic/xmms-classic/blob/main/Input/ffaudio/policy.c
+[tags]: https://github.com/xmms-classic/xmms-classic/blob/main/docs/audio-tags.md
+[adr6]: https://github.com/xmms-classic/xmms-classic/blob/main/docs/adr/0006-aux-windows-as-control-clients.md
+[adr8]: https://github.com/xmms-classic/xmms-classic/blob/main/docs/adr/0008-baseline-relative-skin-scale.md
+[adr10]: https://github.com/xmms-classic/xmms-classic/blob/main/docs/adr/0010-coverviewerxp-as-in-process-general-plugin.md
+[adr16]: https://github.com/xmms-classic/xmms-classic/blob/main/docs/adr/0016-shared-window-layout.md
+[skins]: https://github.com/xmms-classic/xmms-classic/blob/main/docs/architecture/skinned-windows.md
+[layout]: https://github.com/xmms-classic/xmms-classic/blob/main/xmms/skinnedwin_layout.c
+[reference]: https://github.com/xmms-classic/xmms-classic/blob/main/docs/measurements/2026-12-26-reference.md
+[reactorh]: https://github.com/xmms-classic/xmms-classic/blob/main/xmms/control_reactor.h
+[outboxh]: https://github.com/xmms-classic/xmms-classic/blob/main/xmms/control_outbox.h
+[dispatch]: https://github.com/xmms-classic/xmms-classic/blob/main/xmms/control_dispatch.c
+[sockettests]: https://github.com/xmms-classic/xmms-classic/blob/main/tests/test-ctrlserver-dispatch.c
+[playlistdocs]: https://github.com/xmms-classic/xmms-classic/blob/main/docs/architecture/playlist-and-streaming.md
+[notify]: https://github.com/xmms-classic/xmms-classic/blob/main/xmms/playlist_notify.c
+[playnotify]: https://github.com/xmms-classic/xmms-classic/blob/main/xmms/playback_notify.c
+[identitytests]: https://github.com/xmms-classic/xmms-classic/blob/main/tests/test-playlist-identity.c
+[prefmeasure]: https://github.com/xmms-classic/xmms-classic/blob/main/docs/measurements/2026-12-26-prefs-menu-driven.md
+[prefasync]: https://github.com/xmms-classic/xmms-classic/blob/main/prefs/prefs_client_async.c
+[prefwindow]: https://github.com/xmms-classic/xmms-classic/blob/main/prefs/prefs_window_async.c
+[config]: https://github.com/xmms-classic/xmms-classic/blob/main/xmms/mainwin_config.c
+[cvrtick]: https://github.com/xmms-classic/xmms-classic/blob/main/General/coverviewerxp/cvr_dirty.c
+[cvrcovers]: https://github.com/xmms-classic/xmms-classic/blob/main/General/coverviewerxp/cvr_covers.c
+[grip]: https://github.com/xmms-classic/xmms-classic/blob/main/General/coverviewerxp/cvr_resize.c
+[settle]: https://github.com/xmms-classic/xmms-classic/blob/main/General/coverviewerxp/cvr_resize.c
+[resize-study]: https://github.com/xmms-classic/xmms-classic/pull/268
+[jtfprepare]: https://github.com/xmms-classic/xmms-classic/blob/main/xmms/jtf_prepare.c
+[jtfsearch]: https://github.com/xmms-classic/xmms-classic/blob/main/xmms/jtf_search.c
+[jtfmodel]: https://github.com/xmms-classic/xmms-classic/blob/main/xmms/jtf_result_model.c
+[jtfmeasure]: https://github.com/xmms-classic/xmms-classic/blob/main/docs/measurements/2026-12-26-jtf-search.md
+[visabi]: https://github.com/xmms-classic/xmms-classic/blob/main/docs/architecture/vis-client-abi.md
+[adr7]: https://github.com/xmms-classic/xmms-classic/blob/main/docs/adr/0007-player-core-owns-the-vis-client-lifecycle.md
+[visframe]: https://github.com/xmms-classic/xmms-classic/blob/main/xmms/vis_frame.c
+[vismeasure]: https://github.com/xmms-classic/xmms-classic/blob/main/docs/measurements/2026-12-26-visualizers.md
+[buildmigration]: https://github.com/xmms-classic/xmms-classic/blob/main/docs/BUILD-MIGRATION.md
+[buildtest]: https://github.com/xmms-classic/xmms-classic/blob/main/docs/architecture/build-and-test.md
+[testing]: https://github.com/xmms-classic/xmms-classic/blob/main/docs/TESTING.md
+[overhead]: https://github.com/xmms-classic/xmms-classic/blob/main/docs/measurements/2026-12-26-disabled-overhead.md
+[measurements]: https://github.com/xmms-classic/xmms-classic/tree/main/docs/measurements
+[adrs]: https://github.com/xmms-classic/xmms-classic/tree/main/docs/adr
+[bench]: https://github.com/xmms-classic/xmms-classic/blob/main/docs/ffaudio-benchmarks.md
+[parity]: https://github.com/xmms-classic/xmms-classic/blob/main/docs/parity-validation.md
