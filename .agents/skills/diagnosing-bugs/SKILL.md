@@ -20,6 +20,17 @@ in environment variables rather than command arguments. Quote only the signal
 lines from captured logs. If redacted output cannot diagnose the bug, say so
 and ask the user for a safe artifact.
 
+## Phase 0: Isolate
+
+Before building a loop or editing code, create and enter a task worktree
+under `.worktrees/` as described in `AGENTS.md` ("Preparing for a task").
+Every command and edit in the phases below runs inside that worktree.
+
+Phase 0 is complete only when `git rev-parse --show-toplevel` resolves under
+`.worktrees/` and the primary checkout has no task changes. If this task
+already has edits in the primary checkout, move them to a worktree and restore
+the primary checkout before continuing.
+
 ## Phase 1: Build a feedback loop
 
 Find a tight pass/fail signal that goes red on this exact bug before forming a
@@ -110,6 +121,8 @@ skin compatibility, and thread/lock rules from `docs/STANDARDS.md`.
 
 Before declaring done:
 
+- [ ] Task changes are committed on the worktree branch; the primary checkout
+      has no task changes.
 - [ ] Original repro no longer reproduces.
 - [ ] Regression test passes or missing seam is documented.
 - [ ] All `[DEBUG-...]` instrumentation is removed; grep confirms none remain.
