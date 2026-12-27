@@ -91,10 +91,11 @@ toolkit.
 
 Playback also hands replaceable metadata, rate-limited position and playback
 state to GTK listeners, while `playlist_transition.c` records ordered start,
-stop and end transitions for Song Change. Metadata, position and transition
-listeners use the `playlist_notify.c` queue; playback state coalesces on its
-own idle source in `playback_notify.c`. CoverViewerXP consumes metadata,
-position, playlist-list and state notifications.
+stop and end transitions for Song Change. Metadata and position listeners use
+the `playlist_notify.c` queue; transitions and playback state are queued in
+`playback_notify.c`, with playback state coalescing on its own idle source.
+CoverViewerXP consumes metadata, position, playlist-list and state
+notifications.
 `playlist_notify_playback_start()` allocates a fresh playback identity and
 the playlist state token advances on every start, clear, and seek. Decoder
 metadata, status text, and position samples carry the identity and token;
