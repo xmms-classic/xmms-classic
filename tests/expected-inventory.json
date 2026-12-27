@@ -1023,6 +1023,16 @@
       ],
       "policy": "required"
     },
+    "test-eq-presets-popup": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/eq-presets-popup/hidpi-anchor"
+      ]
+    },
     "test-eq-state": {
       "suites": [
         "smoke",

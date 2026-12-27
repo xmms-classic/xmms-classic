@@ -414,6 +414,7 @@ menu_objects = static_library(
     '../xmms/flyout_menu.c',
     '../xmms/flyout_menu_nav.c',
     '../xmms/widget.c',
+    '../xmms/widget_coords.c',
   ),
   link_with: [xmms_trace, xmms_trace_input],
   include_directories: test_include_dirs,
@@ -3618,6 +3619,28 @@ test(
   'test-menu-flyout-edge', test_runner,
   args: ['--xvfb', '--', tests_build_dir / 'test-menu-flyout-edge'],
   env: test_env, workdir: tests_build_dir, suite: ['ui'], depends: [exe], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-eq-presets-popup',
+  files('test-eq-presets-popup.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [x11_dep] + xtst_deps,
+  link_with: [test_spawn_objects],
+  c_args: test_common_c_args + ffs_args,
+  link_args: gc_args,
+  install: false,
+)
+test(
+  'test-eq-presets-popup',
+  test_runner,
+  args: ['--', tests_build_dir / 'test-eq-presets-popup'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['ui', 'integration'],
+  depends: [exe, xmms_classic],
+  timeout: test_timeout,
+  is_parallel: false,
 )
 
 exe = executable(

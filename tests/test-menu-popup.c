@@ -9,6 +9,12 @@
 
 static GtkWidget *test_window = NULL;
 static gint screen_width, screen_height;
+static gint screen_scale = 1;
+
+static gint root_coord(gint logical)
+{
+	return logical * screen_scale;
+}
 
 static void pump(void)
 {
@@ -58,7 +64,7 @@ static void test_popup_at_requested_point(void)
 	g_menu_append(menu, _("Test item"), "mw.test");
 
 	widget_surface_root_origin(test_window, &wx, &wy);
-	util_menu_popup(menu, wx + 60, wy + 40);
+	util_menu_popup(menu, wx + root_coord(60), wy + root_coord(40));
 	pump();
 
 	popover = find_popover(test_window);
@@ -82,7 +88,8 @@ static void test_popup_stays_on_screen(void)
 	menu = g_menu_new();
 	g_menu_append(menu, _("Test item"), "mw.test");
 
-	util_menu_popup(menu, screen_width - 2, screen_height - 2);
+	util_menu_popup(menu, root_coord(screen_width - 2),
+			root_coord(screen_height - 2));
 	pump();
 
 	popover = find_popover(test_window);
@@ -134,7 +141,7 @@ static void test_multi_section_menu_fits(void)
 	}
 	g_menu_append_section(menu, NULL, G_MENU_MODEL(section));
 
-	util_menu_popup(menu, 100, 100);
+	util_menu_popup(menu, root_coord(100), root_coord(100));
 	pump();
 
 	popover = find_popover(test_window);
@@ -226,7 +233,7 @@ static void test_submenu_keeps_trigger_visible(void)
 		g_menu_append(menu, "Main item", "mw.test");
 	g_menu_append(branch, "Preferences", "mw.test");
 	g_menu_append_submenu(menu, "Options", G_MENU_MODEL(branch));
-	util_menu_popup(menu, 100, 100);
+	util_menu_popup(menu, root_coord(100), root_coord(100));
 	pump();
 	root = find_popover(test_window);
 	trigger = find_button_with_label(root, "Options");
@@ -267,7 +274,8 @@ static void test_hover_opens_flyout_submenu(void)
 	g_menu_append_submenu(menu, "Submenu 1", G_MENU_MODEL(branch));
 
 	util_menu_popup_flyout(&root, G_MENU_MODEL(menu), test_window,
-			       G_ACTION_GROUP(group), 100, 100);
+			       G_ACTION_GROUP(group), root_coord(100),
+			       root_coord(100));
 	pump();
 	g_assert_nonnull(root);
 	g_assert_true(GTK_IS_POPOVER(root));
@@ -337,7 +345,8 @@ static void test_switching_submenu_keeps_parent_flyouts(void)
 	g_menu_append_submenu(menu, "Sort", G_MENU_MODEL(sort));
 
 	util_menu_popup_flyout(&root, G_MENU_MODEL(menu), test_window,
-			       G_ACTION_GROUP(group), 100, 100);
+			       G_ACTION_GROUP(group), root_coord(100),
+			       root_coord(100));
 	pump();
 	g_assert_nonnull(root);
 
@@ -393,7 +402,7 @@ static void test_item_activates_its_action(void)
 	menu = g_menu_new();
 	g_menu_append(menu, _("Test item"), "mw.test");
 	util_menu_set_action_group("mw", G_ACTION_GROUP(group));
-	util_menu_popup(menu, 100, 100);
+	util_menu_popup(menu, root_coord(100), root_coord(100));
 	pump();
 
 	popover = find_popover(test_window);
@@ -428,6 +437,7 @@ int main(int argc, char **argv)
 	gdk_monitor_get_geometry(monitor, &geometry);
 	screen_width = geometry.width;
 	screen_height = geometry.height;
+	screen_scale = MAX(gdk_monitor_get_scale_factor(monitor), 1);
 	g_object_unref(monitor);
 
 	test_window = gtk_window_new();
