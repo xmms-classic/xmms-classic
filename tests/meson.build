@@ -2466,6 +2466,7 @@ exe = executable(
     'test-ctrlserver.c',
     'test-ctrlserver-flow.c',
     'test-ctrlserver-order.c',
+    'test-ctrlserver-wake.c',
     'test-ctrlserver-dispatch.c',
     '../libxmms/ctrlproto.c',
     '../xmms/control_server.c',
@@ -3676,6 +3677,7 @@ exe = executable(
   files('test-keyboard-shortcuts.c'),
   include_directories: test_include_dirs,
   dependencies: common_deps + [x11_dep] + xtst_deps,
+  link_with: libxmms,
   c_args: test_common_c_args + ['-DXMMS_BINARY="' + xmms_binary + '"'],
   install: false,
 )
@@ -4010,6 +4012,7 @@ if have_ffaudio
       'test-ffaudio-playlist-notify.c',
       'test-ffaudio-playlist-identity.c',
       'test-ffaudio-playlist-song-change.c',
+      'test-ffaudio-playlist-eof.c',
       '../General/song_change/song_change_core.c',
       'test-ffaudio-fixture.c',
       'input-harness.c',

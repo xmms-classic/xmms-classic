@@ -106,7 +106,7 @@ sequenceDiagram
     participant C as Client (libxmms)
     participant T as ctrlsocket reader thread
     participant Q as pending command queue
-    participant I as idle_func / check_ctrlsocket
+    participant I as main-context owner dispatch
     participant Core as playlist / input / windows
 
     C->>T: connect + ClientPktHeader + payload
@@ -114,11 +114,13 @@ sequenceDiagram
     alt read-only getter
         T->>Core: get_playlist_length / input_get_time / …
         T-->>C: ServerPktHeader + reply
-    else transport or window mutation
+    else model or window work
         T->>Q: enqueue work
-        I->>Q: dequeue on GTK thread
+        T->>I: wake main context
+        I->>Q: dequeue detached batch on GTK thread
         I->>Core: playlist_play / set_volume / show window …
-        I-->>C: ServerPktHeader + deferred reply
+        I->>T: hand reply to outbox
+        T-->>C: ServerPktHeader + deferred reply
     end
 ```
 
@@ -127,14 +129,15 @@ sequenceDiagram
 | Transport | `AF_UNIX` stream socket |
 | Framing | `ClientPktHeader` / `ServerPktHeader` in [`libxmms/ctrlproto.h`](../../libxmms/ctrlproto.h) |
 | Commands | `CMD_PLAY`, `CMD_PAUSE`, playlist ops, volume, EQ, window toggles, `CMD_SHOW_ALL_WINDOWS`, `CMD_SHOW_SKINNED_WINDOWS`, quit, playqueue, … |
-| Threading | The **reader thread** accepts, parses, answers read-only getters, and may apply playlist edits under the playlist lock; **`check_ctrlsocket()`** applies the remaining mutations on the main/GTK thread from `idle_func` |
+| Threading | The **reader thread** accepts, parses, answers read-only getters and vis frames, and queues model or UI work; the **main-context owner dispatch** runs detached batches on the main/GTK thread without holding the queue lock and yields to input and painting after a measured budget |
 
-Getters and playlist edits may take playlist locks in the reader thread.
-Commands that drive GTK, start playback, or touch window state are queued for
-the main thread, which replies when `check_ctrlsocket()` applies them. The
-reader thread does not wait for that queue to drain, so a General plugin's
-in-process `xmms_remote_*` poll cannot deadlock against a pending preference
-or plugin update.
+Read-only getters and vis frames are answered on the reader thread.
+Playlist edits, transport and window mutations, extended plugin or config
+commands, and quit are queued for the main thread and wake its main context.
+The reader thread does not wait for that queue to drain, so a General plugin's
+in-process `xmms_remote_*` call cannot deadlock against a pending preference
+or plugin update. Dispatch work is not polled from the UI timer; the active
+EOF check in `idle_func` stays independent of control traffic.
 
 The reader thread runs a `poll()` loop over all open connections
 (`control_reactor.c`). Each connection has its own input buffer, so one

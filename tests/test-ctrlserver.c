@@ -4,6 +4,7 @@
 
 void register_ctrlserver_flow_tests(void);
 void register_ctrlserver_order_tests(void);
+void register_ctrlserver_wake_tests(void);
 
 static void test_new_command_numbers_are_frozen(void)
 {
@@ -419,5 +420,6 @@ int main(int argc, char **argv)
 			test_registry_signal_reaches_client);
 	register_ctrlserver_flow_tests();
 	register_ctrlserver_order_tests();
+	register_ctrlserver_wake_tests();
 	return g_test_run();
 }

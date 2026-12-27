@@ -10,18 +10,24 @@
 /*
  * Queue and acknowledgement decisions for the control socket. The
  * reactor thread routes requests through ctrl_dispatch_handle(); the
- * owner thread runs queued packets through ctrl_dispatch_drain().
- * CtrlDispatchOps injects the player work so tests run these exact
- * decisions over real sockets. The legacy v1 contract holds: an enqueue
- * acknowledgement for owner-dispatched commands, a completion
- * acknowledgement after playlist work, one extended reply with no
- * trailing ACK, and a status reply that keeps registration open.
+ * owner thread wakes on the bound main context and runs bounded
+ * batches through ctrl_dispatch_drain_step(). CtrlDispatchOps injects
+ * the player work so tests run these exact decisions over real sockets.
+ * The legacy v1 contract holds: an enqueue acknowledgement for
+ * owner-dispatched commands, a completion acknowledgement after
+ * playlist work, one extended reply with no trailing ACK, and a status
+ * reply that keeps registration open.
  */
 
 static GList *packet_list;
 static pthread_mutex_t packet_list_mutex = PTHREAD_MUTEX_INITIALIZER;
-static pthread_cond_t packet_drained_cond = PTHREAD_COND_INITIALIZER;
-static gboolean main_thread_dispatching;
+static GMainContext *owner_context;
+static XmmsCtrlOutbox *owner_outbox;
+static const CtrlDispatchOps *owner_ops;
+static CtrlDispatchQuitFunc owner_quit;
+static gpointer owner_quit_data;
+static guint owner_generation;
+static gboolean wake_pending;
 
 static gboolean playlist_command(guint16 command)
 {
@@ -38,12 +44,34 @@ static gboolean playlist_command(guint16 command)
 	}
 }
 
+static void bump_generation_locked(void)
+{
+	owner_generation++;
+	if (!owner_generation)
+		owner_generation = 1;
+}
+
+static GMainContext *request_wake_locked(guint *generation)
+{
+	if (!owner_context || wake_pending)
+		return NULL;
+	wake_pending = TRUE;
+	*generation = owner_generation;
+	return g_main_context_ref(owner_context);
+}
+
 void ctrl_dispatch_reset(void)
 {
+	GList *freed;
 	GList *node, *next;
 
 	pthread_mutex_lock(&packet_list_mutex);
-	for (node = packet_list; node; node = next)
+	freed = packet_list;
+	packet_list = NULL;
+	bump_generation_locked();
+	wake_pending = FALSE;
+	pthread_mutex_unlock(&packet_list_mutex);
+	for (node = freed; node; node = next)
 	{
 		PacketNode *pkt = node->data;
 
@@ -52,10 +80,168 @@ void ctrl_dispatch_reset(void)
 			close(pkt->fd);
 		xmms_ctrl_packet_free(pkt);
 	}
-	g_list_free(packet_list);
-	packet_list = NULL;
-	main_thread_dispatching = FALSE;
+	g_list_free(freed);
+}
+
+void ctrl_dispatch_bind_owner(GMainContext *context, XmmsCtrlOutbox *outbox,
+			      const CtrlDispatchOps *ops,
+			      CtrlDispatchQuitFunc quit, gpointer quit_data)
+{
+	GMainContext *old;
+
+	pthread_mutex_lock(&packet_list_mutex);
+	old = owner_context;
+	owner_context = context ? g_main_context_ref(context) : NULL;
+	owner_outbox = outbox;
+	owner_ops = ops;
+	owner_quit = quit;
+	owner_quit_data = quit_data;
+	bump_generation_locked();
+	wake_pending = FALSE;
 	pthread_mutex_unlock(&packet_list_mutex);
+	if (old)
+		g_main_context_unref(old);
+}
+
+void ctrl_dispatch_unbind_owner(void)
+{
+	ctrl_dispatch_bind_owner(NULL, NULL, NULL, NULL, NULL);
+}
+
+static gboolean run_packet_node(PacketNode *pkt, XmmsCtrlOutbox *outbox,
+				const CtrlDispatchOps *ops)
+{
+	gboolean quit_requested = FALSE;
+
+	if (xmms_ctrl_server_handles(pkt->hdr.command))
+	{
+		GByteArray *reply = NULL;
+		XmmsCtrlServeResult result;
+		gboolean keep_open;
+		gint queued_fd = pkt->fd;
+
+		pkt->fd = -1;
+		result = ops->run_extended(pkt, &reply);
+		keep_open = result == XMMS_CTRL_SERVE_KEEP_OPEN;
+		if (reply)
+		{
+			xmms_ctrl_outbox_queue_reply(outbox, queued_fd,
+						     reply->data, reply->len,
+						     FALSE, keep_open);
+			g_byte_array_free(reply, TRUE);
+		}
+		else if (!keep_open)
+			close(queued_fd);
+	}
+	else
+	{
+		quit_requested = ops->run_packet(pkt);
+		if (pkt->fd >= 0)
+		{
+			gint queued_fd = pkt->fd;
+
+			pkt->fd = -1;
+			xmms_ctrl_outbox_queue_ack(outbox, queued_fd, FALSE);
+		}
+	}
+	xmms_ctrl_packet_free(pkt);
+	return quit_requested;
+}
+
+gboolean ctrl_dispatch_drain_step(XmmsCtrlOutbox *outbox,
+				  const CtrlDispatchOps *ops,
+				  gint64 budget_us, gboolean *more)
+{
+	gint64 started = g_get_monotonic_time();
+	gboolean quit_requested = FALSE;
+
+	if (more)
+		*more = FALSE;
+	for (;;)
+	{
+		PacketNode *pkt = NULL;
+
+		pthread_mutex_lock(&packet_list_mutex);
+		if (packet_list)
+		{
+			GList *head = packet_list;
+
+			pkt = head->data;
+			packet_list = g_list_delete_link(packet_list, head);
+		}
+		pthread_mutex_unlock(&packet_list_mutex);
+		if (!pkt)
+			break;
+		quit_requested = run_packet_node(pkt, outbox, ops);
+		if (quit_requested)
+			break;
+		if (budget_us >= 0 &&
+		    g_get_monotonic_time() - started >= budget_us)
+		{
+			if (more)
+				*more = TRUE;
+			break;
+		}
+	}
+	return quit_requested;
+}
+
+static gboolean dispatch_owner_wake(gpointer user_data)
+{
+	guint generation = GPOINTER_TO_UINT(user_data);
+	XmmsCtrlOutbox *outbox;
+	const CtrlDispatchOps *ops;
+	CtrlDispatchQuitFunc quit = NULL;
+	gpointer quit_data = NULL;
+	gboolean quit_requested = FALSE;
+	gboolean keep = FALSE;
+
+	pthread_mutex_lock(&packet_list_mutex);
+	if (generation != owner_generation || !owner_outbox || !owner_ops)
+	{
+		pthread_mutex_unlock(&packet_list_mutex);
+		return FALSE;
+	}
+	outbox = owner_outbox;
+	ops = owner_ops;
+	pthread_mutex_unlock(&packet_list_mutex);
+
+	quit_requested = ctrl_dispatch_drain_step(outbox, ops,
+						  XMMS_CTRL_DISPATCH_BUDGET_US,
+						  NULL);
+
+	pthread_mutex_lock(&packet_list_mutex);
+	if (generation == owner_generation)
+	{
+		if (!quit_requested && packet_list)
+			keep = TRUE;
+		else
+			wake_pending = FALSE;
+		if (quit_requested)
+		{
+			quit = owner_quit;
+			quit_data = owner_quit_data;
+		}
+	}
+	pthread_mutex_unlock(&packet_list_mutex);
+	if (quit)
+		quit(quit_data);
+	return keep;
+}
+
+static void schedule_owner_wake(GMainContext *context, guint generation)
+{
+	GSource *source;
+
+	if (!context)
+		return;
+	source = g_idle_source_new();
+	g_source_set_priority(source, G_PRIORITY_DEFAULT_IDLE);
+	g_source_set_callback(source, dispatch_owner_wake,
+			      GUINT_TO_POINTER(generation), NULL);
+	g_source_attach(source, context);
+	g_source_unref(source);
+	g_main_context_unref(context);
 }
 
 void ctrl_dispatch_handle(gint fd, const ClientPktHeader *hdr, gpointer data,
@@ -63,6 +249,8 @@ void ctrl_dispatch_handle(gint fd, const ClientPktHeader *hdr, gpointer data,
 			  const CtrlDispatchOps *ops)
 {
 	PacketNode *pkt;
+	GMainContext *wake = NULL;
+	guint wake_generation = 0;
 
 	if (xmms_ctrl_server_handles(hdr->command))
 	{
@@ -100,7 +288,9 @@ void ctrl_dispatch_handle(gint fd, const ClientPktHeader *hdr, gpointer data,
 			return;
 		}
 		packet_list = g_list_append(packet_list, pkt);
+		wake = request_wake_locked(&wake_generation);
 		pthread_mutex_unlock(&packet_list_mutex);
+		schedule_owner_wake(wake, wake_generation);
 		return;
 	}
 	if (ops->reply_inline(fd, hdr, data, outbox))
@@ -111,97 +301,49 @@ void ctrl_dispatch_handle(gint fd, const ClientPktHeader *hdr, gpointer data,
 	pkt->fd = fd;
 	if (playlist_command(pkt->hdr.command))
 	{
-		gint queued_fd = pkt->fd;
 		gboolean ack_here = FALSE;
 
 		pthread_mutex_lock(&packet_list_mutex);
 		if (!running)
 			ack_here = TRUE;
-		else if (!main_thread_dispatching)
-		{
-			ops->run_playlist(pkt);
-			ack_here = TRUE;
-		}
 		else
+		{
 			packet_list = g_list_append(packet_list, pkt);
+			wake = request_wake_locked(&wake_generation);
+		}
 		pthread_mutex_unlock(&packet_list_mutex);
 		if (ack_here)
 		{
-			xmms_ctrl_outbox_queue_ack(outbox, queued_fd, FALSE);
+			xmms_ctrl_outbox_queue_ack(outbox, pkt->fd, FALSE);
 			pkt->fd = -1;
 			xmms_ctrl_packet_free(pkt);
 		}
+		schedule_owner_wake(wake, wake_generation);
 		return;
 	}
 	{
 		gint queued_fd = pkt->fd;
 
 		pkt->fd = -1;
+		xmms_ctrl_outbox_queue_ack(outbox, queued_fd, FALSE);
 		pthread_mutex_lock(&packet_list_mutex);
 		packet_list = g_list_append(packet_list, pkt);
+		wake = request_wake_locked(&wake_generation);
 		pthread_mutex_unlock(&packet_list_mutex);
-		xmms_ctrl_outbox_queue_ack(outbox, queued_fd, FALSE);
+		schedule_owner_wake(wake, wake_generation);
 	}
 }
 
 gboolean ctrl_dispatch_drain(XmmsCtrlOutbox *outbox, const CtrlDispatchOps *ops)
 {
-	GList *node, *next;
-	PacketNode *pkt;
+	gboolean more;
+	gboolean quit_requested;
 
-	pthread_mutex_lock(&packet_list_mutex);
-	main_thread_dispatching = TRUE;
-	for (node = packet_list; node; node = next)
+	do
 	{
-		gboolean quit_requested = FALSE;
-
-		pkt = node->data;
-		next = g_list_next(node);
-		packet_list = g_list_remove_link(packet_list, node);
-		g_list_free_1(node);
-		if (xmms_ctrl_server_handles(pkt->hdr.command))
-		{
-			GByteArray *reply = NULL;
-			XmmsCtrlServeResult result;
-			gboolean keep_open;
-			gint queued_fd = pkt->fd;
-
-			pkt->fd = -1;
-			result = ops->run_extended(pkt, &reply);
-			keep_open = result == XMMS_CTRL_SERVE_KEEP_OPEN;
-			if (reply)
-			{
-				xmms_ctrl_outbox_queue_reply(outbox, queued_fd,
-							     reply->data,
-							     reply->len,
-							     FALSE,
-							     keep_open);
-				g_byte_array_free(reply, TRUE);
-			}
-			else if (!keep_open)
-				close(queued_fd);
-		}
-		else
-		{
-			quit_requested = ops->run_packet(pkt);
-			if (pkt->fd >= 0)
-			{
-				gint queued_fd = pkt->fd;
-
-				pkt->fd = -1;
-				xmms_ctrl_outbox_queue_ack(outbox, queued_fd,
-							   FALSE);
-			}
-		}
-		xmms_ctrl_packet_free(pkt);
-		if (quit_requested)
-		{
-			pthread_cond_broadcast(&packet_drained_cond);
-			pthread_mutex_unlock(&packet_list_mutex);
-			return TRUE;
-		}
-	}
-	pthread_cond_broadcast(&packet_drained_cond);
-	pthread_mutex_unlock(&packet_list_mutex);
-	return FALSE;
+		quit_requested = ctrl_dispatch_drain_step(outbox, ops,
+							  XMMS_CTRL_DISPATCH_BUDGET_US,
+							  &more);
+	} while (!quit_requested && more);
+	return quit_requested;
 }

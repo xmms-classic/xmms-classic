@@ -6,6 +6,10 @@
 #include "control_server.h"
 #include "controlsocket_internal.h"
 
+#define XMMS_CTRL_DISPATCH_BUDGET_US (8 * G_TIME_SPAN_MILLISECOND)
+
+typedef void (*CtrlDispatchQuitFunc)(gpointer user_data);
+
 typedef struct
 {
 	/* TRUE when the inline reply consumed the request. */
@@ -16,10 +20,14 @@ typedef struct
 	XmmsCtrlServeResult (*run_extended)(PacketNode *pkt,
 					    GByteArray **reply);
 	gboolean (*run_packet)(PacketNode *pkt);
-	void (*run_playlist)(PacketNode *pkt);
 } CtrlDispatchOps;
 
 void ctrl_dispatch_reset(void);
+
+void ctrl_dispatch_bind_owner(GMainContext *context, XmmsCtrlOutbox *outbox,
+			      const CtrlDispatchOps *ops,
+			      CtrlDispatchQuitFunc quit, gpointer quit_data);
+void ctrl_dispatch_unbind_owner(void);
 
 void ctrl_dispatch_handle(gint fd, const ClientPktHeader *hdr, gpointer data,
 			  XmmsCtrlOutbox *outbox, gboolean running,
@@ -27,5 +35,8 @@ void ctrl_dispatch_handle(gint fd, const ClientPktHeader *hdr, gpointer data,
 
 gboolean ctrl_dispatch_drain(XmmsCtrlOutbox *outbox,
 			     const CtrlDispatchOps *ops);
+gboolean ctrl_dispatch_drain_step(XmmsCtrlOutbox *outbox,
+				  const CtrlDispatchOps *ops,
+				  gint64 budget_us, gboolean *more);
 
 #endif
