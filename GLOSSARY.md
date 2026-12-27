@@ -141,6 +141,26 @@ The user's arrangement of skinned windows across baseline scale, enlarged
 windows and application restarts.
 _Avoid_: per-scale layout
 
+**Intended position**:
+The last desktop position deliberately chosen by the user for a skinned
+window or edge-docked group.
+_Avoid_: saved recovery position
+
+**Recovery position**:
+The temporary position of a skinned window or edge-docked group whose
+intended position is inaccessible.
+_Avoid_: moved window position
+
+**Accessible window**:
+A skinned window with enough draggable title-bar area inside an available
+monitor work area to bring it back.
+_Avoid_: reachable window, visible window
+
+**Window recovery**:
+Placing an inaccessible window or edge-docked group in an accessible
+position without discarding its intended position.
+_Avoid_: window reset
+
 **Cover viewer chrome**:
 The skinned furniture drawn around CoverViewerXP's content area from the
 active skin: pledit frame bands, the title band, the bottom control bar,
