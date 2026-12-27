@@ -157,7 +157,13 @@ build_profile_for_launch()
 	dev_meson_configure_ccache "$root" "$_bfl_profile" || exit $?
 	_bfl_jobs=$(build_jobs)
 	_bfl_op="meson build ($_bfl_profile)"
-	if bounded_log "$XMMS_NATIVE_BUILD_SECS" "$_bfl_op" "$built_log" \
+	echo "dev-just: $_bfl_op started (log: $built_log)"
+	if [ "${XMMS_STREAM_BUILD:-0}" = 1 ]; then
+		_bfl_runner=bounded_log_tee
+	else
+		_bfl_runner=bounded_log
+	fi
+	if "$_bfl_runner" "$XMMS_NATIVE_BUILD_SECS" "$_bfl_op" "$built_log" \
 		"$here/dev-meson.sh" build "$_bfl_profile" "$_bfl_jobs"; then
 		sched_release native
 		release_worktree_lock
@@ -169,6 +175,7 @@ build_profile_for_launch()
 			"$XMMS_NATIVE_BUILD_SECS"
 		exit 1
 	fi
+	echo "dev-just: $_bfl_op finished"
 }
 
 cmd_setup()
@@ -246,12 +253,14 @@ cmd_run()
 		shift
 	fi
 	dev_meson_require_profile "$_profile" || exit 2
+	XMMS_STREAM_BUILD=1
 	build_profile_for_launch "$_profile" 'just-run'
 	_player=$root/build/$_profile/xmms/xmms-classic
 	if [ ! -x "$_player" ]; then
 		echo "dev-just: $_player is missing after the build; see $built_log" >&2
 		exit 1
 	fi
+	echo "dev-just: launching $_player (profile: $_profile, user dir: $user_dir)"
 	exec env -u XMMS_SOCKET_ABSTRACT \
 		XMMS_USER_DIR="$user_dir" \
 		TMPDIR="$tmp_dir" \
