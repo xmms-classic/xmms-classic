@@ -95,8 +95,16 @@ release_lock()
 kill_xvfb()
 {
 	kill "$xvfb_pid" 2>/dev/null || :
-	sleep 0.2
-	kill -9 "$xvfb_pid" 2>/dev/null || :
+	_xk_tries=0
+	while [ "$_xk_tries" -lt 5 ] && kill -0 "$xvfb_pid" 2>/dev/null; do
+		sleep 0.2
+		_xk_tries=$((_xk_tries + 1))
+	done
+	# Escalate to SIGKILL only while the pid is still our unreaped
+	# child; a reaped pid may already belong to another process.
+	if [ "$(awk '{print $4}' "/proc/$xvfb_pid/stat" 2>/dev/null || :)" = "$$" ]; then
+		kill -9 "$xvfb_pid" 2>/dev/null || :
+	fi
 	wait "$xvfb_pid" 2>/dev/null || :
 	xvfb_pid=
 }
@@ -107,7 +115,10 @@ cleanup()
 		kill_xvfb
 	fi
 	if [ -n "$watchdog_pid" ]; then
-		kill "$watchdog_pid" 2>/dev/null || :
+		# The watchdog ignores TERM so it outlives a dying runner;
+		# only SIGKILL stops it, and wait reaps it.
+		kill -9 "$watchdog_pid" 2>/dev/null || :
+		wait "$watchdog_pid" 2>/dev/null || :
 	fi
 	if [ -n "$tmpdir" ]; then
 		rm -rf "$tmpdir"
@@ -124,17 +135,25 @@ trap 'exit 143' TERM
 start_watchdog()
 {
 	# A runner killed without cleanup must not leave Xvfb or its
-	# temporary directories behind.
+	# temporary directories behind, with or without an Xvfb display.
 	(
 		trap '' HUP INT TERM
 		while kill -0 "$$" 2>/dev/null; do
-			if ! kill -0 "$xvfb_pid" 2>/dev/null; then
+			if [ -n "$xvfb_pid" ] && ! kill -0 "$xvfb_pid" 2>/dev/null; then
+				# Xvfb is gone; the living runner cleans up.
 				exit 0
 			fi
 			sleep 1
 		done
-		kill "$xvfb_pid" 2>/dev/null || :
+		# Remove leftovers before the kill sequence so nothing can
+		# observe a dead display while the temporary paths remain.
 		rm -rf "$tmpdir" "$runner_tmp" 2>/dev/null || :
+		if [ -n "$xvfb_pid" ] &&
+			[ "$(cat "/proc/$xvfb_pid/comm" 2>/dev/null || :)" = Xvfb ]; then
+			kill "$xvfb_pid" 2>/dev/null || :
+			sleep 0.2
+			kill -9 "$xvfb_pid" 2>/dev/null || :
+		fi
 	) >/dev/null 2>&1 &
 	watchdog_pid=$!
 }
@@ -237,9 +256,7 @@ unset XMMS_USER_DIR XMMS_CONFIG XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME
 runner_tmp=$(mktemp -d "${TMPDIR:-/tmp}/xmms-test.XXXXXX") || exit 1
 TMPDIR=$runner_tmp
 export TMPDIR
-if [ -n "$xvfb_pid" ]; then
-	start_watchdog
-fi
+start_watchdog
 "$@"
 status=$?
 exit "$status"
