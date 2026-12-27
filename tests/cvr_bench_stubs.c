@@ -160,56 +160,6 @@ void skin_draw_pixmap(cairo_t *cr, SkinIndex si, gint xs, gint ys,
 	(void) h;
 }
 
-gboolean xmms_remote_is_playing(gint s)
-{
-	(void) s;
-	return FALSE;
-}
-
-gint xmms_remote_get_playlist_length(gint s)
-{
-	(void) s;
-	return 0;
-}
-
-gint xmms_remote_get_playlist_pos(gint s)
-{
-	(void) s;
-	return 0;
-}
-
-gchar *xmms_remote_get_playlist_file(gint s, gint pos)
-{
-	(void) s;
-	(void) pos;
-	return NULL;
-}
-
-gchar *xmms_remote_get_playlist_title(gint s, gint pos)
-{
-	(void) s;
-	(void) pos;
-	return NULL;
-}
-
-gint xmms_remote_get_output_time(gint s)
-{
-	(void) s;
-	return 0;
-}
-
-gboolean xmms_remote_is_repeat(gint s)
-{
-	(void) s;
-	return FALSE;
-}
-
-gboolean xmms_remote_is_shuffle(gint s)
-{
-	(void) s;
-	return FALSE;
-}
-
 void xmms_remote_play_pause(gint s)
 {
 	(void) s;
