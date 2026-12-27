@@ -530,6 +530,15 @@ test(
   timeout: 300,
 )
 test(
+  'test-ci-wait',
+  test_runner,
+  args: ['--', tests_source_dir / 'test-ci-wait.sh', source_root],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['unit', 'portability'],
+  timeout: 300,
+)
+test(
   'test-dual-ci',
   test_runner,
   args: ['--', tests_source_dir / 'test-dual-ci.sh', source_root],

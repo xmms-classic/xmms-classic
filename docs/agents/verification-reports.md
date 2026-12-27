@@ -20,6 +20,19 @@ gh api repos/xmms-classic/xmms-classic/actions/jobs/<job-id>/logs
 `gh run view --job <job-id> --log` can return empty for a job while the REST
 log endpoint returns the full log. Record which command produced the evidence.
 
+Wait for workflow runs with the compact helper instead of `gh pr checks
+--watch` or `gh run watch`, which either miss active runs or stream the whole
+job tree on every refresh. The helper prints one line per run whenever a status
+or conclusion changes and exits non-zero when any run fails:
+
+```sh
+tools/ci-wait.sh --pr <n>   # runs of a pull request head commit
+tools/ci-wait.sh v0.2.0 --event workflow_dispatch \
+    --workflow release-linux-packages.yml   # tag or dispatch runs
+```
+
+`tools/ci-wait.sh --help` lists the timeout, filter, and repository options.
+
 ## Report template
 
 - Tested revision: full commit hash under test, branch or PR, and the merge
