@@ -137,17 +137,20 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          expected_date=$(date --date="@$SOURCE_DATE_EPOCH" --rfc-email)
           for package in release-artifacts/raw/*.deb; do
             dpkg-deb --field "${package}" Package Version Architecture
           done
           runtime=$(find release-artifacts/raw -maxdepth 1 \
             -name 'xmms-classic_*.deb' -type f -print)
           test -n "${runtime}"
-          if ! dpkg-deb --fsys-tarfile "${runtime}" |
+          # Compare the packaged changelog timestamp to the epoch itself,
+          # so the check does not depend on the build timezone.
+          changelog_date=$(dpkg-deb --fsys-tarfile "${runtime}" |
             tar -xO ./usr/share/doc/xmms-classic/changelog.Debian.gz |
-            gzip -dc | grep -F "  ${expected_date}" >/dev/null; then
-            echo "::error::packaged changelog date is not ${expected_date} (SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH})"
+            gzip -dc | sed -n 's/^ -- .*  //p')
+          test -n "${changelog_date}"
+          if test "$(date --date="${changelog_date}" +%s)" != "${SOURCE_DATE_EPOCH}"; then
+            echo "::error::packaged changelog date '${changelog_date}' is not the release commit date (SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH})"
             exit 1
           fi
           if tar --full-time -tvf "${GITHUB_WORKSPACE}/xmms-${VERSION}.tar.gz" |
