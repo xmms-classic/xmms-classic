@@ -152,6 +152,33 @@ static guint count_scene_changes(Display *display, Window window)
 	return changed;
 }
 
+static gboolean wait_for_server_hold(TestVisServer *server)
+{
+	guint attempt;
+
+	for (attempt = 0; attempt < VIS_WAIT_ATTEMPTS; attempt++)
+	{
+		if (test_vis_server_is_holding(server))
+			return TRUE;
+		g_usleep(VIS_WAIT_DELAY_US);
+	}
+	return FALSE;
+}
+
+static gboolean wait_for_server_requests(TestVisServer *server, guint count)
+{
+	guint attempt;
+
+	for (attempt = 0; attempt < VIS_WAIT_ATTEMPTS; attempt++)
+	{
+		if (test_vis_server_request_count(server) > count &&
+		    !test_vis_server_is_holding(server))
+			return TRUE;
+		g_usleep(VIS_WAIT_DELAY_US);
+	}
+	return FALSE;
+}
+
 static gboolean scene_colours_visible(const SceneColours *colours)
 {
 	return colours->green >= GREEN_SAMPLE_THRESHOLD &&
@@ -280,6 +307,7 @@ static void test_christmas_santa_dj_vis_client(void)
 	gint16 silent_freq[XMMS_CTRL_VIS_FREQ_BINS] = { 0 };
 	SceneColours active_colours;
 	SceneColours idle_colours;
+	guint requests;
 	guint i;
 
 	runtime_directory = g_mkdtemp(template);
@@ -333,6 +361,15 @@ static void test_christmas_santa_dj_vis_client(void)
 	g_assert_true(scene_colours_visible(&active_colours));
 	assert_tree_stand(display, window);
 
+	test_vis_server_set_hold(&server, TRUE);
+	g_assert_true(wait_for_server_hold(&server));
+	requests = test_vis_server_request_count(&server);
+	g_assert_cmpuint(count_scene_changes(display, window), >=,
+			 IDLE_CHANGE_THRESHOLD);
+	g_assert_cmpuint(test_vis_server_request_count(&server), ==, requests);
+	test_vis_server_set_hold(&server, FALSE);
+	g_assert_true(wait_for_server_requests(&server, requests));
+
 	test_vis_server_set_valid(&server, FALSE);
 	g_usleep(500000);
 	assert_scene_at_size(display, window, FALSE, 960, 720);
@@ -375,10 +412,16 @@ static void test_christmas_santa_dj_vis_client(void)
 
 	XUnmapWindow(display, window);
 	XSync(display, False);
+	g_usleep(150000);
+	requests = test_vis_server_request_count(&server);
 	g_usleep(300000);
+	g_assert_cmpuint(test_vis_server_request_count(&server), ==, requests);
 	XMapWindow(display, window);
 	XSync(display, False);
 	assert_scene_at_size(display, window, FALSE, 600, 900);
+	g_assert_true(wait_for_server_requests(&server, requests));
+	g_assert_cmpuint(count_scene_changes(display, window), >=,
+			 IDLE_CHANGE_THRESHOLD);
 	g_assert_true(test_child_alive(host));
 
 	test_vis_server_stop(&server);

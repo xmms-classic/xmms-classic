@@ -73,7 +73,21 @@ static void handle_request(TestVisServer *server, gint fd)
 		server->wants = request.wants;
 		server->pcm_channels = request.pcm_channels;
 		server->freq_channels = request.freq_channels;
+		server->holding = server->hold;
 		g_mutex_unlock(&server->lock);
+		for (;;)
+		{
+			gboolean hold;
+
+			g_mutex_lock(&server->lock);
+			hold = server->hold;
+			if (!hold)
+				server->holding = FALSE;
+			g_mutex_unlock(&server->lock);
+			if (!hold || g_atomic_int_get(&server->stop))
+				break;
+			g_usleep(2000);
+		}
 		fill_frame(server, &frame, &request);
 		guint16 revision = frame.flags ? 2 : 3;
 		if (request.title_revision && request.title_revision != revision)
@@ -152,6 +166,9 @@ void test_vis_server_start(TestVisServer *server, gint session)
 void test_vis_server_stop(TestVisServer *server)
 {
 	g_atomic_int_set(&server->stop, TRUE);
+	g_mutex_lock(&server->lock);
+	server->hold = FALSE;
+	g_mutex_unlock(&server->lock);
 	pthread_join(server->thread, NULL);
 	close(server->listen_fd);
 	g_unlink(server->path);
@@ -179,6 +196,33 @@ void test_vis_server_set_frequency(TestVisServer *server, const gint16 *mono,
 		server->freq[1][i] = mono[i];
 	}
 	g_mutex_unlock(&server->lock);
+}
+
+void test_vis_server_set_hold(TestVisServer *server, gboolean hold)
+{
+	g_mutex_lock(&server->lock);
+	server->hold = hold;
+	g_mutex_unlock(&server->lock);
+}
+
+gboolean test_vis_server_is_holding(TestVisServer *server)
+{
+	gboolean holding;
+
+	g_mutex_lock(&server->lock);
+	holding = server->holding;
+	g_mutex_unlock(&server->lock);
+	return holding;
+}
+
+guint test_vis_server_request_count(TestVisServer *server)
+{
+	guint requests;
+
+	g_mutex_lock(&server->lock);
+	requests = (guint) server->requests;
+	g_mutex_unlock(&server->lock);
+	return requests;
 }
 
 void test_vis_server_last_request(TestVisServer *server, guint16 *wants,

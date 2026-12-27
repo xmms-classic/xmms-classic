@@ -43,6 +43,15 @@ sequenceDiagram
 An empty frame is a successful reply with `XMMS_VIS_CLIENT_FRAME_VALID` clear.
 The host still calls `render()`, so the visualizer can draw an idle state.
 
+While the window is visible, the host drives plugin rendering from the frame
+clock. Between fresh replies it replays the last reply with
+`XMMS_VIS_CLIENT_FRAME_STALE` set, so a plugin can advance elapsed-time
+animation without treating stale audio as a new arrival. The optional
+`get_frame_time` host callback reports a monotonic presentation clock in
+microseconds built from frame-clock deltas and paused while hidden. Hiding,
+minimizing, or unmapping the window suspends polling and rendering; remapping
+resumes from the previous presentation state and polls again.
+
 ## 2. ABI summary
 
 The header is installed as `<xmms/visclient.h>`. A module exports one symbol:
@@ -54,9 +63,9 @@ const XmmsVisClient *xmms_vis_client_info(void);
 `XmmsVisClient` declares the name, default window size, refresh interval,
 channel wants, three required callbacks, and optional dialog callbacks.
 `XmmsVisClientHost` also carries optional `get_size`, `gl_available`,
-`make_gl_current`, and `request_keep_awake` fields appended after the original
-members. A visualizer checks `host->size` before using them, so modules built
-against older struct layouts still work.
+`make_gl_current`, `request_keep_awake`, and `get_frame_time` fields appended
+after the original members. A visualizer checks `host->size` before using
+them, so modules built against older struct layouts still work.
 
 | Callback | Role |
 | --- | --- |
@@ -73,8 +82,9 @@ owns the window, presenting the buffer at the correct scale. The frame
 buffers passed to `render()` stay valid only for the duration of that call.
 
 Both structs carry optional fields appended at the end, guarded by `size`:
-`XmmsVisClientHost.gl_available`, `make_gl_current`, and `request_keep_awake`,
-and `XmmsVisClient.render_gl`, `configure`, `about`, `icon_path`, and `app_id`.
+`XmmsVisClientHost.gl_available`, `make_gl_current`, `request_keep_awake`,
+and `get_frame_time`, and `XmmsVisClient.render_gl`, `configure`, `about`,
+`icon_path`, and `app_id`.
 When both sides support it, the host calls `render_gl()` from its GL render
 pass with the context current, so the visualizer draws straight to the GPU
 without a pixel readback; otherwise the host calls `render()` and presents
@@ -110,10 +120,13 @@ and channels alongside the buffers.
    `icon_path` window icon, then call `init()` with the host handle.
 3. Poll `CMD_VIS_FRAME` on a worker thread every `refresh_ms` (the
    visualizer's request, overridden by `--interval`, default 50 ms, clamped to
-   10–1000 ms) and keep the latest reply in a one-slot mailbox. The drawing
-   area's frame clock renders the latest reply, so a hidden or
-   compositor-occluded window stops rendering but keeps polling. The host uses
-   a `GtkGLArea` when GL is available and falls back to a `GtkPicture` otherwise.
+   10–1000 ms) while the window is visible, and keep the latest reply in a
+   one-slot mailbox. The drawing area's frame clock renders every visible
+   frame, passing a fresh reply when one arrived or replaying the last reply
+   with `XMMS_VIS_CLIENT_FRAME_STALE` set between polls. Hiding or minimizing
+   the window suspends polling and rendering; remapping resumes cleanly. The
+   host uses a `GtkGLArea` when GL is available and falls back to a
+   `GtkPicture` otherwise.
    For visualization windows, `XMMS_VIS_GSK_RENDERER` takes precedence over
    `GSK_RENDERER`. The default is `gl`. The Snap uses this override to keep
    the player and plugin dialogs on Cairo while presenting GL frames on the GPU.
@@ -191,6 +204,8 @@ own directory.
    and export `xmms_vis_client_info`.
 2. Declare exactly the channels you render; do not assume PCM is present.
 3. Treat a frame without `XMMS_VIS_CLIENT_FRAME_VALID` as idle, not an error.
+   A valid frame with `XMMS_VIS_CLIENT_FRAME_STALE` set replays the previous
+   reply; advance elapsed-time animation without re-running onset detection.
 4. Build a shared module named `lib<name>_vis.so` against
    `<xmms/visclient.h>`; no host symbols are linked, only the callbacks in
    `XmmsVisClientHost`.

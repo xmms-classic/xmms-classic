@@ -337,6 +337,7 @@
       ],
       "policy": "required",
       "required_cases": [
+        "/christmas-tree/audio/advance-between-updates",
         "/christmas-tree/audio/band-assignment",
         "/christmas-tree/audio/beat-onset",
         "/christmas-tree/audio/desk-spectrum",
@@ -2749,6 +2750,7 @@
         }
       ],
       "required_cases": [
+        "/vischristmastree/offscreen-fallback",
         "/vischristmastree/placeholder-fallback"
       ]
     },
