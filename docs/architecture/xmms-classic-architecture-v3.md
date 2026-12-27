@@ -1,40 +1,44 @@
 # XMMS Classic architecture
 
-XMMS Classic is a Linux music player based on the C source of XMMS 1.2.11. The main program manages the playlist, selects a decoder for each track and handles the player controls. Plugins decode the audio and send it to a sound device or a file.
+XMMS Classic is a Linux music player based on the C source of XMMS 1.2.11. Development of the original X Multimedia System ended with that release in 2007. Both players use plugins to decode music and send audio to a sound device or a file.
 
-XMMS 1.2.11 ran the player windows, Preferences and visualizations in one program. XMMS Classic uses GTK4 for the interface and runs Preferences and some visualizations in separate programs. They communicate with the player through a Unix socket, a channel for exchanging messages between programs on the same computer.
+XMMS Classic keeps the playlist, playback controls and skinned windows in the main program. It uses GTK4 for the interface and runs Preferences and some visualizations in separate programs.
 
-*This article describes [the code on 27 December 2026][snapshot]. Source links follow [the current version on `main`][main]. The measurements come from the linked experiments, some of which tested earlier versions.*
+*Section 1 covers XMMS 1.2.11. The remaining sections describe [XMMS Classic on 27 December 2026][snapshot], with source links to [the current `main` branch][main]. The performance measurements are from XMMS Classic builds.*
 
-## 1. How the original XMMS worked
+## 1. How XMMS 1.2.11 worked
 
-In 2007, XMMS used a toolkit called GTK+ 1.2 to build its windows and the X11 display system to show them. The main player, playlist and equalizer each had a window. A single running program, or **process**, managed all three, along with the settings and playback controls.
+XMMS 1.2.11 used the GTK+ 1.2 toolkit and the X11 display system. The main window, playlist, equalizer and Preferences all ran in one **process**, a running program with its own memory. The windows shared the same playlist and settings.
 
-A process can run several sequences of instructions, called **threads**, at the same time. In XMMS, one thread handled window events. A decoder could run on another thread, reading a music file and turning it into a stream of numbers that represent the sound. This stream of audio samples is called **PCM**, short for pulse-code modulation.
+The process divided the work among **threads** that could run at the same time. The GTK thread handled mouse clicks and keyboard input. A background thread read track titles and durations. Audio plugins could use their own threads to decode music and keep the sound card supplied with samples.
 
-### How plugins fit in
+### Selecting a decoder and playing a track
 
-A developer could add support for a new audio format by writing a plugin, a piece of code the player loads at runtime. XMMS loaded each plugin from a shared library and asked it for a table of C functions the player could call. The [plugin interface][plugin-header] divided the work into five roles.
+XMMS 1.2.11 loaded plugins from shared libraries. Each plugin supplied a table of C functions that the player could call. Two types of plugin handled playback: an Input plugin read and decoded the music, and an Output plugin sent it to a device or file.
 
-| Plugin type | What it does | Example |
+When a listener started a track, the playlist passed the filename to `input_play()`. This function asked each enabled Input plugin in turn whether it recognized the file. Once a plugin accepted the file, the player gave it a pointer to the selected Output plugin and called `play_file()`.
+
+For an MP3 file, the Input plugin decoded the compressed audio into a sequence of samples. Each sample was a number representing the signal level at a particular instant. This representation is called **PCM**, short for pulse-code modulation. The decoder sent the samples directly to the Output plugin, which buffered them for the audio device or wrote them to a file.
+
+The header `xmms/plugin.h` in the XMMS 1.2.11 source archive defined five plugin types.
+
+| Plugin type | Role in XMMS 1.2.11 | Example |
 | --- | --- | --- |
-| Input | Recognizes a source, decodes it, reads track information and handles jumps in playback | Read an MP3 file from the two-minute mark |
-| Output | Sends samples to a device or file and reports playback progress | Play through a sound card |
-| Effect | Changes the samples before they reach the output | Add an echo |
-| Visualization | Draws a picture from the samples or their frequencies | Display a spectrum analyzer |
-| General | Adds features outside audio processing | Run a command when the song changes |
-
-The player gave the Input plugin a pointer to the selected Output plugin's function table. Once the decoder had samples ready, it could call the output directly. It didn't have to wait for GTK to redraw the player.
+| Input | Decoded files, read track information and handled changes in playback position | Start decoding an MP3 file at the two-minute mark |
+| Output | Sent samples to a device or file and reported playback progress | Play through a sound card |
+| Effect | Modified samples when called by the Output plugin | Add an echo |
+| Visualization | Drew a picture from samples or their frequencies | Display a spectrum analyzer |
+| General | Added features outside audio processing | Run a command when the song changed |
 
 ```mermaid
 flowchart LR
-    subgraph P["XMMS 1.2.11 process · GTK1 / X11"]
+    subgraph P["XMMS 1.2.11 process · GTK+ 1.2 / X11"]
         direction TB
         UI["Player · playlist · EQ · Preferences"] --> PL["Playlist and playback coordination"]
         PL --> IN["Input plugin / decode thread"]
         IN --> OUT["Output plugin / device-specific buffering"]
         OUT --> FX["Effect callbacks"]
-        IN -. timestamped PCM .-> V["Classic visualization"]
+        IN -. timestamped PCM .-> V["Visualization plugin"]
         V --> UI
         META["Track information thread"] --> PL
         S["Socket reader"] --> Q["Command queue"] --> UI
@@ -43,9 +47,15 @@ flowchart LR
     OUT --> D["Audio device or file"]
 ```
 
-*The output calls the effects. The visualizer receives audio data with timing information so it can match the picture to the sound.*
+*In XMMS 1.2.11 the Output plugin called the effects. The Input plugin could also supply samples with timestamps for visualizations.*
 
-The original player used its Unix socket for external controls. The Window Maker dock app, `wmxmms`, ran in its own process and sent commands through that socket. Scripts could use it to pause playback or request the current song title.
+### Playback checks and remote commands
+
+The GTK thread also coordinated track changes. XMMS 1.2.11 scheduled `idle_func()` to run every 10 milliseconds. It checked the playback position, updated the display and notified the playlist when a track ended. The playlist could then advance to the next entry or stop.
+
+External programs communicated with the player through a **Unix socket**, a channel for exchanging messages on the same computer. The Window Maker dock app, `wmxmms`, used it to control playback from a separate process. Scripts could use it to pause playback or request the current song title.
+
+The socket reader handled one complete request at a time. It queued commands that needed the GTK thread. The periodic `idle_func()` used `check_ctrlsocket()` to process those commands.
 
 ### Reading track information while the playlist changes
 
@@ -55,17 +65,11 @@ The function `playlist_get_info_entry()` copied the filename, released the lock 
 
 Decoders could also report a title through `playlist_set_info()`, which updated the main window directly. The call didn't identify which play of a track produced the title. If the listener restarted the same song, the player couldn't distinguish an earlier update from a current one.
 
-### Testing the move to GTK4
+## 2. XMMS Classic and its client programs
 
-The original player used GTK+ 1.2. To check the appearance of the GTK4 version during development, the team also kept a fixed copy of an intermediate GTK2 build. They compared the player, equalizer and playlist at three sizes, each in normal and collapsed mode. All [18 reference images][screenshots] matched.
+The main XMMS Classic executable, `xmms-classic`, manages the playlist, playback queue, plugins and skinned windows. Closing the playlist window leaves the queue and current track unchanged.
 
-Separate interaction tests exposed two menu bugs. The new mouse handler accepted only left clicks, so right-clicking didn't open the menu. Some menu commands also failed because the code added the `mw.` prefix to their names twice.
-
-## 2. The main player and its clients
-
-The main program, `xmms-classic`, keeps the playlist and playback queue in memory independently of the windows that display them. Closing the playlist window leaves the queue and current track unchanged.
-
-Two kinds of window have moved into their own programs. `xmms-prefs` displays Preferences or About. Each `xmms-vis` process runs one visualization. Both can ask the player for information through the same socket that scripts use. The shared library `libxmms` supplies the functions for sending those requests.
+XMMS Classic also uses two helper programs. `xmms-prefs` displays Preferences or About. Each `xmms-vis` process runs one visualization. Both use an extended version of the Unix socket protocol that XMMS 1.2.11 used for external controls. The shared library `libxmms` supplies the functions for sending requests to the player.
 
 ```mermaid
 flowchart TB
@@ -93,13 +97,13 @@ flowchart TB
     OUT --> DEVICE["Audio device / WAV file"]
 ```
 
-Each program has its own memory and handles its own window events. If a visualization running in `xmms-vis` crashes, the player can carry on. A classic plugin loaded directly into the player shares its memory. A crash there can still stop the music.
+Each program has its own memory and handles its own window events. If a visualization running in `xmms-vis` crashes, the player can continue playing. Plugins loaded directly into `xmms-classic` share its memory, so a crash in one of those plugins can stop the player.
 
 ### Organizing code into files and processes
 
-The original `main.c` grew to 5,166 lines. Building the window, handling mouse input, setting volume and creating menus now live in separate files. They still run in the same process and can call each other's functions directly.
+XMMS Classic organizes window creation, mouse input, volume control and menus into separate C files. The code in these files runs in the same process and can call functions in the other files directly.
 
-Moving Preferences to another process changed how the code works. For example, it used to be able to read a setting directly from the player's memory. Now it sends a request, waits for a reply and has to handle the possibility that the player quit in the meantime.
+Preferences illustrates what changes when code runs in a separate process. In XMMS 1.2.11, Preferences could read settings directly from the player's memory. In XMMS Classic, `xmms-prefs` requests the settings over the socket and has to handle the possibility that the player exits before replying.
 
 | Task | Source guide |
 | --- | --- |
@@ -111,7 +115,7 @@ Moving Preferences to another process changed how the code works. For example, i
 
 ## 3. Track selection and playback
 
-When a listener double-clicks a row, the [playlist code][playback] selects the entry and calls `input_play()`. This function calls `is_our_file()` on each enabled Input plugin in turn. The first plugin to accept the file receives the active output and a call to `play_file()`.
+XMMS Classic retains the decoder selection rule from XMMS 1.2.11. When a listener double-clicks a row, the [playlist code][playback] selects the entry and calls `input_play()`. The first enabled plugin whose `is_our_file()` function accepts the file gets the track. The [XMMS Classic plugin header][plugin-header] defines the functions the player and plugins use to communicate.
 
 The decoder usually starts a worker thread. It reads the file in chunks, converts the music to PCM and passes the samples to the output. The output keeps some samples ready in a **buffer**, an area of memory from which the device can draw while the decoder works on the next chunk.
 
@@ -129,13 +133,13 @@ The exact order depends on the decoder. For example, the `ffaudio` plugin applie
 
 ### Playback controls and the GTK event loop
 
-GTK runs a loop that handles clicks, redraws and scheduled work. About every 10 milliseconds, a [player function][idle] gets a chance to check the playback time, handle errors, detect the end of the track and process waiting commands.
+GTK runs a loop that handles clicks, redraws and scheduled work. XMMS Classic retains the 10 ms playback check from XMMS 1.2.11. Its [current implementation][idle] checks the playback time, handles errors, detects the end of the track and processes waiting commands.
 
 The 10 ms interval determines when the function is eligible to run. If a plugin spends half a second looking for audio devices on the GTK thread, the next playback check and any pending clicks have to wait. The output thread can continue sending buffered samples to the sound card during that time. Starting the next track requires the GTK thread to run again.
 
 ### Applying equalizer settings
 
-In an earlier version, adjusting the equalizer remotely moved the slider on screen without changing the sound. The mouse handler stored the new value and called `input_set_eq()` to update the decoder. The remote command handler only redrew the slider.
+In an earlier XMMS Classic build, adjusting the equalizer remotely moved the slider on screen without changing the sound. The mouse handler stored the new value and called `input_set_eq()` to update the decoder. The remote command handler only redrew the slider.
 
 The slider, preset loader and remote controller now call the [same equalizer code][eq]. It limits the value to the allowed range, rounds it to a valid step, stores it, updates the decoder and redraws the control. The preset menu uses the current values to decide which preset to mark. The [equalizer tests][eqtest] cover this shared code.
 
@@ -143,7 +147,7 @@ The slider, preset loader and remote controller now call the [same equalizer cod
 
 XMMS Classic comes with two outputs. ALSA, the Linux sound system, plays music through an audio device. Disk Writer saves it as a WAV file. Both need to apply effects, convert samples and keep track of how much audio they have written.
 
-The original plugins each did that work themselves. Today they share [the code in `Output/core`][output]. Each plugin supplies a small set of functions, called an **adapter**, that tells the shared code how to write to that particular destination.
+In XMMS 1.2.11, ALSA and Disk Writer implemented those steps separately. In XMMS Classic, they share [the code in `Output/core`][output]. Each plugin supplies a small set of functions, called an **adapter**, that tells the shared code how to write to that particular destination.
 
 ```mermaid
 flowchart TB
@@ -176,9 +180,9 @@ This [shared implementation][adr4] is a convenience for the built-in outputs. Ot
 
 ## 5. How one decoder plugin handles several formats
 
-An MP3 decoder and a Vorbis decoder use different algorithms to recover the audio. Much of the code around those algorithms does the same job. Both plugins have to open files, handle Pause and Stop, jump to a time in the track, report errors and clean up when the user chooses another song.
+XMMS 1.2.11 used separate Input plugins for MP3 and Ogg Vorbis. The decoding algorithms differed, but both plugins had to open files, handle Pause and Stop, jump to a time in the track, report errors and clean up when the user chose another song.
 
-The project originally planned a separate plugin for each new format. Work on AAC and ALAC showed how much code the plugins could share. The [resulting plugin, `ffaudio`][adr12], uses the FFmpeg libraries to read and decode several formats through the existing XMMS Input interface. Its design draws on the C implementation in Audacious Plugins 3.2.4.
+XMMS Classic keeps those plugins available and offers [`ffaudio`][adr12] as an optional alternative. It uses the FFmpeg libraries to read and decode several formats through a single Input plugin. Its design draws on the C implementation in Audacious Plugins 3.2.4.
 
 ```mermaid
 flowchart TB
@@ -186,7 +190,7 @@ flowchart TB
     P --> IO["Read from disk or a network connection that can be cancelled"]
     IO --> D["FFmpeg finds and decodes the audio track"]
     D --> DSP["Apply ReplayGain and supported EQ settings"]
-    DSP --> PCM["16-bit mono or stereo PCM"] --> O["Existing XMMS Output interface"]
+    DSP --> PCM["16-bit mono or stereo PCM"] --> O["XMMS Classic Output plugin"]
     F -. local files only .-> M["Read tags and artwork"]
     M --> INFO["File Info"]
     M --> ART["CoverViewerXP"]
@@ -196,11 +200,11 @@ flowchart TB
 
 The **container** describes how a file stores its tracks and other information. The **codec** describes how the audio itself is encoded. An Ogg file can contain Vorbis, Opus or FLAC audio, so the plugin checks both the container and the codec before accepting the file.
 
-At the time of this review, `ffaudio` is optional. Its [format checks][ffpolicy] accept tested varieties of WAVE, native FLAC, MP3, Ogg Vorbis, raw AAC in ADTS frames, and AAC or ALAC in selected MP4 containers such as M4A. It produces signed 16-bit mono or stereo samples at the source sample rate. Ogg Opus, Ogg FLAC and multichannel audio fall outside that list.
+The [format checks in `ffaudio`][ffpolicy] accept tested varieties of WAVE, native FLAC, MP3, Ogg Vorbis, raw AAC in ADTS frames, and AAC or ALAC in selected MP4 containers such as M4A. The plugin produces signed 16-bit mono or stereo samples at the source sample rate. Ogg Opus, Ogg FLAC and multichannel audio fall outside that list.
 
 The first enabled plugin to recognize a file gets to handle it. Changing the default can therefore change how the playlist reads a title, which File Info dialog opens and how the equalizer sounds. The [format tests][adr13] generate files with known contents so they can compare decoded samples, check jumps to specific times and see how the plugin handles damaged files.
 
-| Older plugin | What needs checking before it can retire |
+| XMMS Classic plugin | Checks required before `ffaudio` can replace it |
 | --- | --- |
 | AAC | ADTS, M4A and ALAC playback, File Info and decoding speed |
 | WAV | Unusual sample sizes, floating-point audio and malformed file headers |
@@ -221,15 +225,15 @@ MP3 and Vorbis have their own tag writers. Editing a title should leave the audi
 
 When a listener stops a radio stream, the player may still be looking up the station's network address, connecting to the server or waiting for the first audio data. Stop needs to cancel the operation at any of those stages.
 
-The team tried FFmpeg's built-in network support and found that a name lookup could hold up cancellation. They also needed explicit checks for the server's security certificate and hostname. The [network reader][adr15] now handles those steps and supplies bytes to FFmpeg through its custom input functions, called AVIO.
+During tests of FFmpeg's built-in network support in XMMS Classic, a server name lookup could delay cancellation. The `ffaudio` plugin now uses its own [network reader][adr15] to handle name lookups and check the server's security certificate and hostname. It supplies bytes to FFmpeg through a set of input functions called AVIO.
 
 A worker opens the stream, follows redirects and handles proxy settings. Stop cancels the work. Before the player unloads the plugin, it waits for the worker to finish so the worker can't call code that has disappeared from memory. Checking a local file for tags or artwork never opens a network connection.
 
-The project tested 39 cases against servers on the same machine, including stalled reads and invalid certificates. Live stations bring other problems, including changing song titles, dropped connections and switching stations while a reconnect is in progress. Those still need separate tests.
+The XMMS Classic network tests covered 39 cases against servers on the same machine, including stalled reads and invalid certificates. Changing song titles, dropped connections and station switching during a reconnect still need separate tests with live stations.
 
 ## 6. Why the skinned windows still use X11
 
-The main window and equalizer can dock together and move as a pair. To keep their edges aligned during a drag, XMMS needs to read and set the position of each window on the screen.
+XMMS Classic retains the window docking behavior of XMMS 1.2.11. The main window and equalizer can move as a pair. To keep their edges aligned during a drag, the player needs to read and set the position of each window on the screen.
 
 X11 gives applications that control. On a Wayland desktop, the **compositor**, the program that arranges windows and puts them on screen, decides where ordinary windows go. An application can't freely read and set their screen positions.
 
@@ -243,7 +247,7 @@ The program that loads a plugin also runs its Configure function. When the liste
 
 ### Scaling skin images and mouse coordinates
 
-The original player and equalizer each measure 275 × 116 pixels in a skin. Classic still draws them using those coordinates. At twice the size, a button 20 skin pixels from the left appears 40 pixels from the left on the enlarged image. The mouse handler divides by the same scale to work out which button the listener clicked.
+In XMMS 1.2.11, the main window and equalizer each measured 275 × 116 skin pixels at normal size. XMMS Classic uses the same coordinates when drawing a scaled skin. At twice the size, a button 20 skin pixels from the left appears 40 pixels from the left on the enlarged image. The mouse handler divides by the same scale to work out which button the listener clicked.
 
 The [drawing code][skins] enlarges the bitmap in whole steps to keep the edges sharp. The monitor can have its own scale as well. If the display already calls for a 2× skin, turning off enlargement should return to 2×. The [scale setting][adr8] uses that starting size and caps enlargement at 3×.
 
@@ -257,17 +261,17 @@ The [proposed resizing rules][adr16] would let the dragged edge line up exactly 
 
 ## 7. Handling requests over the control socket
 
-The player acts as a server on a Unix socket. Programs that send requests to it, such as the dock app and command-line controls, are called **clients**. The server reads each command, runs it or queues it for GTK, and sends the appropriate reply.
+XMMS Classic acts as a server on a Unix socket. Programs that send requests to it, such as the dock app and command-line controls, are called **clients**. The server reads each command, runs it or queues it for GTK, and sends the appropriate reply.
 
-### Delays caused by incomplete requests
+### Incomplete requests in an earlier XMMS Classic build
 
-The earlier server read a complete request from one client before serving the next. In a [test of that version][reference], a client sent the first byte of a request and waited four seconds before sending more data. Other clients had to wait for the server to finish reading that request.
+Like XMMS 1.2.11, earlier XMMS Classic builds read a complete request from one client before serving the next. In a [test of XMMS Classic on 26 December 2026][reference], a client sent the first byte of a request and waited four seconds. Other clients had to wait for the server to finish reading that request.
 
-CoverViewerXP ran inside the player but used the same socket to request track information every 250 ms. It waited for each reply on the GTK thread. During that wait, GTK couldn't process clicks or redraw the windows.
+In that test, CoverViewerXP requested track information over the same socket every 250 ms. The panel ran inside the player and waited for each reply on the GTK thread. During that wait, GTK couldn't process clicks or redraw the windows.
 
 ```mermaid
 flowchart LR
-    BAD["Incomplete client request"] --> S["Socket reader waits for the rest"]
+    BAD["Incomplete client request"] --> S["Earlier XMMS Classic socket reader waits for the rest"]
     S --> WAIT["CoverViewerXP waits for a reply"] --> UI["GTK cannot handle events"]
     DEC["Decoder"] --> BUF["Output buffer"] --> DEV["Test output keeps receiving samples"]
     HOST["Separate visualizer"] --> S
@@ -277,9 +281,9 @@ The cover panel waited 3.878 seconds for a reply. The gap between GTK playback c
 
 The test used a simulated output that recorded write times and discarded the samples. It recorded no late writes during the delay. The test didn't measure playback on a physical audio device.
 
-### Reading and writing each connection independently
+### How XMMS Classic now handles connections
 
-The server keeps a separate record of the bytes it has received from each client. It uses `poll()`, an operating system call that tells it which connections are ready. If client A has sent one byte and client B has sent a complete request, the server can handle B while it waits for A. This style of event loop is often called a **reactor**.
+The current server keeps a separate record of the bytes it has received from each client. It uses `poll()`, an operating system call that tells it which connections are ready. If client A has sent one byte and client B has sent a complete request, the server can handle B while it waits for A. This style of event loop is often called a **reactor**.
 
 A client can also send a valid command and then stop reading. The player puts the reply in an **outbox**, a queue of bytes waiting to go out. The socket code sends as much as the connection will accept and keeps track of the rest. GTK can process other events while the reply is pending.
 
@@ -314,15 +318,15 @@ The [socket tests][sockettests] run commands through the real server and check t
 
 ## 8. Matching updates to the current track
 
-A decoder may report a title after the listener has changed tracks. Comparing filenames is unreliable if the listener plays the same song twice. For example, these three playback requests use two files:
+In XMMS 1.2.11, a decoder could report a title after the listener had changed tracks, and the update didn't identify the playback that produced it. XMMS Classic assigns a new ID each time playback starts, even when the listener plays the same file twice:
 
 ```text
 Play A (41) → Play B (42) → Play A (43)
 ```
 
-A late update from request 41 names the same file as request 43. The request numbers distinguish the two.
+A late title update from playback 41 refers to the same file as playback 43. Checking the ID lets XMMS Classic discard the earlier update.
 
-Classic assigns an ID each time playback starts. The built-in decoders keep that ID and a second value called an epoch, together named `PlaybackIdentity`. When a decoder sends a title or status update, the [playback code][playnotify] checks that the pair still matches the current playback.
+The built-in decoders store the playback ID and a second value, called an epoch, together in `PlaybackIdentity`. When a decoder sends a title or status update, the [playback code][playnotify] checks that the pair still matches the current playback.
 
 Jumping to another point in a song raises a similar problem. The track is the same, but an update waiting in a queue may describe a moment before the jump. The player changes a separate value, called a **state token**. An update carrying the old token is now out of date.
 
@@ -332,7 +336,7 @@ Jumping to another point in a song raises a similar problem. The track is the sa
 | Playback ID and epoch | Identify a particular play of the song, including a repeat of the same file. |
 | State token | Identifies updates that became obsolete after a change such as a seek. |
 
-An older plugin can still call the original functions without supplying a playback ID. In that case the player can check which track is current when it receives the call. It can't always tell which track the plugin was working on when it started. The [identity tests][identitytests] cover the stronger checks available to plugins that supply the ID.
+XMMS Classic also accepts calls through the older Input plugin interface, which has no playback ID parameter. In that case the player can check which track is current when it receives the call. It can't always tell which track the plugin was working on when it started. The [identity tests][identitytests] cover the stronger checks available to plugins that supply the ID.
 
 ### Which updates need to arrive in order
 
@@ -350,11 +354,13 @@ Some parts of the player need every update. Others only need the latest value.
 
 ## 9. Preferences and album artwork
 
+In XMMS Classic, Preferences and CoverViewerXP both request information from the player over the control socket. Preferences runs in `xmms-prefs` and has its own GTK thread. CoverViewerXP runs on the main player's GTK thread, so a delay in the panel can also delay playback controls.
+
 ### Reducing the number of settings requests
 
-An early version of `xmms-prefs` used 37 exchanges with the player to open Preferences, including requests for six plugin lists and 29 settings. Each ordinary request opened a fresh connection. Pressing OK without making any changes typically sent another 29 requests.
+An earlier version of `xmms-prefs` used 37 exchanges with the player to open Preferences, including requests for six plugin lists and 29 settings. Each ordinary request opened a fresh connection. Pressing OK without making any changes typically sent another 29 requests.
 
-In [ten runs from the player menu][prefmeasure], the median time to usable controls was 475.8 ms. The first completed paint took 485.3 ms. After an unchanged OK, the last reply took another 285.5 ms. With edits, it took 287.9 ms.
+In [ten runs of that version on 26 December 2026][prefmeasure], the median time from opening Preferences through the menu to usable controls was 475.8 ms. The first completed paint took 485.3 ms. After pressing OK, the median wait for the last reply was 285.5 ms without edits and 287.9 ms with edits.
 
 With no edits, the client could send those requests without triggering a file write. In the runs with edits, saving the file took about 0.2 ms on that machine.
 
@@ -366,7 +372,7 @@ The [request code][prefasync] uses `GTask`, a GLib helper that lets a worker wai
 
 The player can apply a setting in memory before saving it to disk. If the player exits unexpectedly between those steps, the change is lost on restart. A reply confirming that a setting took effect therefore needs to distinguish that step from a successful save.
 
-Today [saving the configuration][config] also writes the playlist. Two settings for equalizer preset files can still get overwritten by a later save. The proposed design would read related settings together, check a group of edits for conflicts and let one worker save copies in order. If a save fails, the player should keep the last good file and report the problem even if Preferences has already closed.
+In XMMS Classic, [saving the configuration][config] also writes the playlist. Two settings for equalizer preset files can still get overwritten by a later save. The proposed design would read related settings together, check a group of edits for conflicts and let one worker save copies in order. If a save fails, the player should keep the last good file and report the problem even if Preferences has already closed.
 
 ### Redrawing the cover panel
 
@@ -374,7 +380,7 @@ CoverViewerXP keeps thumbnails, icons and parts of the skin in memory, along wit
 
 During a resize, the panel scales a smaller copy of the artwork. The [grip handler][grip] applies each new size as the mouse moves. Releasing the mouse restores full-quality scaling. For other kinds of resizing, the [panel waits 120 ms][settle] for the size to settle.
 
-An [earlier resize experiment][resize-study] timed the same 96 steps before and after an optimization. The median fell from 1,218.8 ms to 321.2 ms. That version combined several mouse movements before resizing. When that approach caused warnings about frame timing, the panel went back to applying each new size immediately. The team hasn't repeated the comparison with the current code.
+An [earlier XMMS Classic resize experiment][resize-study] timed the same 96 steps before and after an optimization. The median fell from 1,218.8 ms to 321.2 ms. The optimized version combined several mouse movements before resizing. That approach caused frame timing warnings, so the current panel applies each new size immediately. The published timings cover only the earlier implementation.
 
 The [panel's timer][cvrtick] still requests the filename, title and position over the socket every 250 ms. Because these are separate requests, a track change between replies can leave the panel with the title of one song and the filename of another.
 
@@ -382,7 +388,7 @@ The plan is to give the panel a local snapshot and [load artwork][cvrcovers] on 
 
 ## 10. Searching large playlists
 
-An empty query in Jump to File matches the entire playlist. An early GTK4 version created a row of controls for every match on the main thread, including rows outside the visible area. In a [test with 100,000 entries][reference], the dialog took 5.57 seconds to open with playback stopped and 7.24 seconds with playback and a visualizer running.
+An empty query in Jump to File matches the entire playlist. An earlier XMMS Classic build created a row of controls for every match on the main thread, including rows outside the visible area. In a [test of that build with 100,000 entries][reference], the dialog took 5.57 seconds to open with playback stopped and 7.24 seconds with playback and a visualizer running.
 
 ```mermaid
 flowchart LR
@@ -392,11 +398,11 @@ flowchart LR
     V --> A["Jump or Queue finds the entry by ID"]
 ```
 
-One worker [prepares a copy of the playlist][jtfprepare], [finds and sorts matches][jtfsearch] and drops searches that a newer query has replaced. While it works, GTK can accept the next keystroke. A [list of results][jtfmodel] supplies entries to `GtkListView`, which creates controls only as it needs them for display.
+XMMS Classic now uses one worker to [prepare a copy of the playlist][jtfprepare], [find and sort matches][jtfsearch] and drop searches that a newer query has replaced. While it works, GTK can accept the next keystroke. A [list of results][jtfmodel] supplies entries to `GtkListView`, which creates controls only as it needs them for display.
 
 Each result keeps the playlist entry ID. For example, inserting ten tracks at the top of the playlist moves the song at position 842 to position 852. Jump and Queue look up the current position by ID when the user activates the result.
 
-In a [later test with 100,000 entries][jtfmeasure], the slowest of seven keystroke handlers took 15 microseconds to submit a search. A query with three matches finished in 93.052 ms. After playlist edits, refreshing the results to show eight matches took 58.814 ms.
+In a [test of the worker-based search with 100,000 entries][jtfmeasure], the slowest of seven keystroke handlers took 15 microseconds to submit a search. A query with three matches finished in 93.052 ms. After playlist edits, refreshing the results to show eight matches took 58.814 ms.
 
 The later test measured searches in an open dialog. Comparing opening times would require repeating the earlier test under the same conditions.
 
@@ -406,15 +412,15 @@ The **playback clock** reports which part of the music is audible. The **display
 
 For example, at a playback position of 1,000 ms, a visualizer might have frames for 990, 1,010 and 1,030 ms. The frame at 990 ms is the most recent one that doesn't run ahead of the audio.
 
-### How the player delivers frames today
+### How XMMS Classic delivers frames
 
-Classic visualizers run inside the player. They receive samples or frequency data through the `VisPlugin` interface. A newer visualizer can run in `xmms-vis`, a program that opens a window, loads one module and [calls its drawing functions][visabi].
+XMMS 1.2.11 loaded visualization plugins into the player process and sent them samples or frequency data through the `VisPlugin` interface. XMMS Classic still supports that interface. It also supports a second interface for visualizations that run in `xmms-vis`, a separate program that opens a window, loads one module and [calls its drawing functions][visabi].
 
 ```mermaid
 flowchart LR
     PCM["Decoder PCM"] --> FRAME["Player prepares a frame"]
     CLOCK["Playback position"] -. timing .-> FRAME
-    FRAME --> LEGACY["Classic analyzer or VisPlugin"]
+    FRAME --> LEGACY["In-process analyzer or VisPlugin"]
     FRAME --> SOCK["CMD_VIS_FRAME"] --> POLL["Worker requests a frame"]
     POLL --> BOX["Keep one reply"] --> G["GTK schedules a redraw"] --> GL["Draw with OpenGL or display pixels"]
 ```
@@ -423,11 +429,11 @@ A worker in `xmms-vis` repeatedly requests a [frame from the player][visframe]. 
 
 The [player starts and stops these programs][adr7]. Closing Preferences leaves them running. Closing a visualization normally removes it from the list to open next time. Quitting the entire player preserves that list so the same visualizations can return on restart.
 
-The separate process also limits the damage a drawing bug can do. A bug in the classic Blur Scope visualizer once stopped the entire player on its second frame. A similar crash in a separate host would close that visualization.
+In an earlier XMMS Classic build, a drawing error in Blur Scope stopped the player on the second frame because the plugin ran in the player process. A similar crash in `xmms-vis` would close only that visualization.
 
 ### Drawing time and time between frames
 
-In a [Santa DJ test][vismeasure] using software rendering, the first OpenGL drawing call took 639.577 ms. Later calls took a median of 11.280 ms. Yet the median time between one call finishing and the next finishing was 39.024 ms. Timing only the drawing code misses the time between calls.
+In an [XMMS Classic test of Santa DJ][vismeasure] using software rendering, the first OpenGL drawing call took 639.577 ms. Later calls took a median of 11.280 ms. The median time between one call finishing and the next finishing was 39.024 ms. Timing only the drawing code misses the time between calls.
 
 The worker also replaced 123 waiting replies before GTK picked them up. That counts how often new data replaced old data in memory. It can't tell us how many pictures the monitor displayed.
 
@@ -435,31 +441,31 @@ The proposed design would keep a short history of frames with timestamps and use
 
 ## 12. Build tools and plugin compatibility
 
-XMMS 1.2.11 used Autotools, Make and Libtool to build the player. In December 2026, XMMS Classic [finished moving to Meson and Ninja][buildmigration]. For a plugin author, the important question was whether a plugin built before the change would still load.
+XMMS 1.2.11 used Autotools, Make and Libtool. XMMS Classic initially used the same tools and [switched to Meson and Ninja][buildmigration] in December 2026. The compatibility tests compared XMMS Classic builds from before and after the changes.
 
-Two projects can agree on a function's name and still disagree on how arguments or C structures are laid out in memory. The rules compiled programs use to call each other make up the **application binary interface**, or ABI. Keeping that interface compatible lets an existing plugin call the player without recompiling.
+For a compiled plugin to work, the player and plugin must agree on how to pass function arguments and lay out C structures in memory. These rules form the **application binary interface**, or ABI. Keeping that interface compatible lets an existing plugin call the player without recompiling.
 
-The team compared 906 functions and other names the player made available to plugins during the move to GLib's module loader. They loaded the same prebuilt tone generator in both builds and checked that cleanup ran exactly once. A separate comparison checked 143 names in `libxmms`, ten public header files and the library name `libxmms.so.1`.
+When XMMS Classic switched to GLib's module loader, the compatibility tests compared 906 functions and other names the player made available to plugins. The tests loaded the same prebuilt tone generator in both XMMS Classic builds and checked that cleanup ran exactly once. A separate comparison checked 143 names in `libxmms`, ten public header files and the library name `libxmms.so.1`.
 
-Those checks cover the binaries tested. A plugin from 2007 that opens a GTK1 dialog still depends on GTK1, even if its audio functions match the current player's interface.
+Those checks cover the binaries tested. A plugin built for XMMS 1.2.11 that opens a GTK+ 1.2 dialog still depends on that toolkit, even if its audio functions match the XMMS Classic interface.
 
 ### What changed for developers
 
 Separate build directories let two copies of the player use their own plugins, settings and sockets. A developer can test a decoder without accidentally loading the system copy. The [test suite][testing] can use generated music files, simulated devices and private X11 displays to reproduce problems on a machine without a sound card or desktop session.
 
-In the [build comparison][parity], configuring Meson took about 16% of the time Autotools took. Rebuilding with no changes took 20% to 23% of the old time. Changing a shared header took 10% to 15% longer because the new build also rebuilt test programs that depended on it.
+The [build comparison][parity] used both build systems on XMMS Classic. Configuring Meson took about 16% of the time Autotools took. Rebuilding with no changes took 20% to 23% of the old time. Changing a shared header took 10% to 15% longer because the new build also rebuilt test programs that depended on it.
 
 ### Why the installed package needs its own tests
 
-A Snap build once created its socket successfully, but the package's security rules prevented the player from listening for and accepting connections. Testing only the socket creation missed the problem. The package needed permission to listen, and the test needed a second program to connect.
+An earlier Snap package of XMMS Classic let the player create its socket but prevented it from listening for and accepting connections. Testing only the socket creation missed the problem. The package needed permission to listen, and the test needed a second program to connect.
 
-An AppImage had a different failure. The host's PipeWire configuration changed which ALSA module the player tried to use. The module it selected wasn't available inside the package. Checking the effective audio settings with and without a running sound server helped catch that problem.
+In an XMMS Classic AppImage, the host's PipeWire configuration changed which ALSA module the player tried to use. The module it selected wasn't available inside the package. Checking the effective audio settings with and without a running sound server helped catch that problem.
 
-The [build and test guide][buildtest] explains how the project checks plugin lists and packages alongside tests of the C code.
+The [XMMS Classic build and test guide][buildtest] describes the checks for installed plugins, packaged builds and the C code.
 
 ## 13. How to measure responsiveness
 
-If a click spends 300 ms waiting for GTK and its handler runs in 2 ms, a timer inside the handler reports 2 ms. The listener has already waited more than 300 ms, and the window may still have to redraw.
+The XMMS Classic measurements distinguish time spent waiting for GTK from time spent running a function. For example, if a click waits 300 ms and its handler runs in 2 ms, a timer inside the handler reports only 2 ms. The listener has already waited more than 300 ms, and the window may still have to redraw.
 
 | Measurement | What to record |
 | --- | --- |
@@ -473,11 +479,11 @@ The optional `XMMS_TRACE` setting records events with timestamps, one JSON recor
 
 ### Test conditions and proposed targets
 
-Most of the December tests used a Ryzen 5 3600, GTK 4.24.1, GLib 2.90.0 and Xvfb, which simulates an X11 display in memory. The combined workload used a repeated test WAV file and an output that checked write timing. These experiments help locate delays inside XMMS Classic. They don't measure a monitor's refresh rate, a real device running out of audio or the speed of the original 2007 player.
+Most of the December 2026 tests used a Ryzen 5 3600, GTK 4.24.1, GLib 2.90.0 and Xvfb, which simulates an X11 display in memory. The combined workload used a repeated test WAV file and an output that checked write timing. These experiments measured delays within XMMS Classic. They didn't measure physical display timing, real audio hardware or XMMS 1.2.11 performance.
 
-The project has proposed a target of visible feedback within 50 ms for 95% of ordinary input events. In measurement reports, that's a **95th percentile**, or p95, below 50 ms. Other proposed targets include usable dialogs within 100 ms at p95 and ordinary actions within 200 ms at p99. These are goals to test.
+One proposed target for XMMS Classic is visible feedback within 50 ms for 95% of ordinary input events. In measurement reports, that's a **95th percentile**, or p95, below 50 ms. Other proposed targets include usable dialogs within 100 ms at p95 and ordinary actions within 200 ms at p99.
 
-For continuous motion the budget depends on the screen. At 60 Hz there's about 16.67 ms between frames. At 120 Hz there's only 8.33 ms. The goal is to deliver at least 99% of intended frames on time and avoid running out of audio because the interface is busy. Another goal is to use less than 1% of one CPU core across all XMMS processes when stopped and idle.
+For continuous motion the budget depends on the screen. At 60 Hz there's about 16.67 ms between frames. At 120 Hz there's only 8.33 ms. The goal is to deliver at least 99% of intended frames on time and avoid running out of audio because the interface is busy. Another goal is to use less than 1% of one CPU core across all XMMS Classic processes when stopped and idle.
 
 ### Repeating an experiment
 
@@ -494,9 +500,9 @@ just test test-output-core test-playlist-model test-playlist-identity \
   test-ctrlsocket test-ctrlproto test-jtf-search test-jtf-search-ui
 ```
 
-## 14. Planned changes
+## 14. Planned changes to XMMS Classic
 
-Several planned changes depend on how the player schedules work on the GTK thread. For example, processing commands in smaller batches requires changes to startup, CoverViewerXP and the Song Change plugin.
+As of 27 December 2026, XMMS Classic handles socket connections independently but can still process the entire queue of waiting commands in one turn of the GTK loop. The proposed change to smaller batches depends on changes to startup, CoverViewerXP and the Song Change plugin.
 
 ```mermaid
 flowchart TD
@@ -534,7 +540,7 @@ Two running players should also keep separate playlists. Changing the selected o
 
 ### Background work and visualization timing
 
-Large directory imports can use the same idea as search. A worker discovers files, then the player adds them in small, ordered groups. Between groups it can handle a cancellation, a playlist edit or the end of a track. Artwork loading and slow plugin checks need similar care.
+The proposed directory import would use a worker to discover files, then let the player add them in small, ordered groups. Between groups the player could handle a cancellation, a playlist edit or the end of a track. Artwork loading and slow plugin checks need similar care.
 
 Visualizations need a way to recover missed updates before they can rely on a continuous stream of frames. A separate proposal for Santa DJ would calculate the animation position from elapsed time. If drawing a frame took longer than expected, the next frame would show the position for the current time.
 
@@ -544,14 +550,13 @@ Testing these changes together requires repeating the same workload before and a
 
 ## Source notes and further reading
 
-For the current implementation, start with the [developer's architecture guide][arch] and the [guides to individual parts of the player][archindex]. The [design decisions][adrs] explain why the project chose particular approaches. Some decisions describe work still to come. The [decoder benchmarks][bench] and [responsiveness measurements][measurements] record the versions and workloads behind the numbers.
+For XMMS Classic, start with the [developer's architecture guide][arch] and the [guides to individual parts of the player][archindex]. The [design decisions][adrs] cover both implemented and proposed changes. The [decoder benchmarks][bench] and [responsiveness measurements][measurements] record the XMMS Classic versions and workloads behind the numbers.
 
 The historical comparison uses the XMMS 1.2.11 source archive, particularly `xmms/plugin.h`, `xmms/input.c`, `xmms/playlist.c`, `xmms/controlsocket.c` and the ALSA and Disk Writer plugins. The archive's SHA-256 checksum is `3659739ce565228dd5625d60c02c77d2d93271eb3cf5263942ecfe8ec3c3643f`. For the history of the player and its forks, see [The story of XMMS](https://xmms-classic.github.io/history.html).
 
 [snapshot]: https://github.com/xmms-classic/xmms-classic/tree/10a46375fef16d0d1f2019819eb3fb97200c8cd0
 [main]: https://github.com/xmms-classic/xmms-classic/tree/main
 [plugin-header]: https://github.com/xmms-classic/xmms-classic/blob/main/xmms/plugin.h
-[screenshots]: https://github.com/xmms-classic/xmms-classic/tree/main/tests/baselines
 [arch]: https://github.com/xmms-classic/xmms-classic/blob/main/docs/ARCHITECTURE.md
 [archindex]: https://github.com/xmms-classic/xmms-classic/blob/main/docs/architecture/README.md
 [plugins]: https://github.com/xmms-classic/xmms-classic/blob/main/docs/architecture/plugin-system.md
