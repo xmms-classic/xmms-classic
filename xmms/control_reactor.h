@@ -10,6 +10,9 @@
 typedef struct XmmsCtrlReactor XmmsCtrlReactor;
 typedef void (*XmmsCtrlRequestHandler)(gint fd, const ClientPktHeader *hdr,
 				       gpointer data, gpointer user_data);
+typedef void (*XmmsCtrlV2RequestHandler)(gint fd,
+					 const XmmsCtrlV2FrameHeader *hdr,
+					 gpointer data, gpointer user_data);
 
 XmmsCtrlReactor *xmms_ctrl_reactor_new(gint request_timeout_ms);
 XmmsCtrlReactor *xmms_ctrl_reactor_new_with_limits(gint request_timeout_ms,
@@ -19,6 +22,11 @@ XmmsCtrlReactor *xmms_ctrl_reactor_new_with_timeout(gint request_timeout_ms,
 						    gint64 flush_timeout_ms);
 void xmms_ctrl_reactor_free(XmmsCtrlReactor *reactor);
 XmmsCtrlOutbox *xmms_ctrl_reactor_outbox(XmmsCtrlReactor *reactor);
+void xmms_ctrl_reactor_instance_id(const XmmsCtrlReactor *reactor,
+				   guint8 instance_id[XMMS_CTRL_INSTANCE_ID_SIZE]);
+void xmms_ctrl_reactor_set_v2_handler(XmmsCtrlReactor *reactor,
+				      XmmsCtrlV2RequestHandler handler,
+				      gpointer user_data);
 gint xmms_ctrl_reactor_pending(const XmmsCtrlReactor *reactor);
 gint xmms_ctrl_reactor_poll(XmmsCtrlReactor *reactor, gint listen_fd,
 			    gint max_wait_ms,

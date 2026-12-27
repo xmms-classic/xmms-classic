@@ -406,6 +406,8 @@ static void test_abstract_partial_header(void)
 	run_partial_peer_mode(TRUE, TRUE);
 }
 
+void register_ctrlsocket_v2_tests(void);
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
@@ -428,5 +430,6 @@ int main(int argc, char **argv)
 			test_filesystem_partial_header);
 	g_test_add_func("/ctrlsocket-address/abstract-partial-header",
 			test_abstract_partial_header);
+	register_ctrlsocket_v2_tests();
 	return g_test_run();
 }

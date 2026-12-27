@@ -29,6 +29,9 @@ gboolean xmms_ctrl_outbox_queue_reply(XmmsCtrlOutbox *outbox, gint fd,
 				      gboolean then_ack, gboolean keep_open);
 gboolean xmms_ctrl_outbox_queue_ack(XmmsCtrlOutbox *outbox, gint fd,
 				    gboolean keep_open);
+gboolean xmms_ctrl_outbox_queue_frame(XmmsCtrlOutbox *outbox, gint fd,
+				      const void *data, gsize length,
+				      gboolean keep_open);
 
 guint xmms_ctrl_outbox_prepare_poll(XmmsCtrlOutbox *outbox,
 				    struct pollfd *pfds, guint offset,
