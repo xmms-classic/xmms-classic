@@ -296,8 +296,8 @@ int main(int argc, char **argv)
 	playlist_set_position(cfg.playlist_position);
 	if (cvr_default_take_save_pending())
 		save_config();
-	start_ctrlsocket();
 	handle_cmd_line_options(&options, FALSE);
+	start_ctrlsocket();
 	mainwin_set_info_text();
 
 	gtk_widget_show(mainwin);
