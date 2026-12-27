@@ -2808,6 +2808,44 @@
         "/window-geometry/write-preserves-disabled"
       ]
     },
+    "test-window-recovery-e2e": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        },
+        {
+          "reason": "test-window-recovery-e2e: SKIP (coverviewerxp plugin not built)",
+          "absent_artifacts": [
+            "plugins/General/libcoverviewerxp.so",
+            "General/libcoverviewerxp.so"
+          ]
+        }
+      ],
+      "required_cases": [
+        "/window-recovery-e2e/moves-docked-group",
+        "/window-recovery-e2e/recovers-inaccessible"
+      ]
+    },
+    "test-window-recovery": {
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/window-recovery/accessible-threshold-controls",
+        "/window-recovery/avoids-overlap-and-docking",
+        "/window-recovery/detached-minimal-move",
+        "/window-recovery/docked-group-translates",
+        "/window-recovery/nearest-workarea",
+        "/window-recovery/oversized-player-priority"
+      ]
+    },
     "test-window-positions": {
       "suites": [
         "integration",

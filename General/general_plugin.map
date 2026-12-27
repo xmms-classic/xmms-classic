@@ -4,6 +4,7 @@
     cvr_plugin_get_window;
     cvr_plugin_apply_window_size;
     cvr_plugin_apply_window_geometry;
+    cvr_plugin_get_drag_bar;
   local:
     *;
 };

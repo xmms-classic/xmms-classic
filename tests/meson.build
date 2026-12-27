@@ -1515,6 +1515,33 @@ test(
   timeout: test_timeout,
 )
 
+exe = executable(
+  'test-window-recovery',
+  files(
+    'test-window-recovery.c',
+    '../xmms/window_recovery.c',
+    '../xmms/window_recovery_search.c',
+    '../libxmms/trace.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + m_deps,
+  c_args: test_common_c_args + have_config,
+  install: false,
+)
+test(
+  'test-window-recovery',
+  test_runner,
+  args: [
+    '--',
+    tests_build_dir / 'test-window-recovery',
+  ],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['unit'],
+  depends: [exe],
+  timeout: test_timeout,
+)
+
 if not get_option('coverviewerxp').disabled()
   cvr_plugin_path = dev_plugin_dirs['General'] / 'libcoverviewerxp.so'
   exe = executable(
@@ -1659,6 +1686,52 @@ if not get_option('coverviewerxp').disabled()
   )
 
   exe = executable(
+    'test-window-recovery-e2e',
+    files(
+      'test-window-recovery-e2e.c',
+      'test-spawn-common.c',
+      '../libxmms/configfile.c',
+      '../libxmms/ctrlproto.c',
+      '../libxmms/xmmsctrl.c',
+      '../libxmms/xmmsctrl_commands.c',
+      '../libxmms/xmmsctrl_internal.c',
+      '../xmms/cvr_default.c',
+    ),
+    include_directories: test_include_dirs,
+    dependencies: common_deps + [x11_dep] + xtst_deps + m_deps,
+    c_args: test_common_c_args + have_config + [
+      '-DXMMS_BINARY="' + xmms_binary + '"',
+    ],
+    install: false,
+  )
+  test(
+    'test-window-recovery-e2e',
+    test_runner,
+    args: [
+      '--xvfb',
+      '--require',
+      cvr_plugin_path,
+      '--skip-message',
+      'test-window-recovery-e2e: SKIP (coverviewerxp plugin not built)',
+      '--',
+      tests_build_dir / 'test-window-recovery-e2e',
+    ],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: [
+      'ui',
+      'integration',
+    ],
+    depends: [
+      exe,
+      xmms_classic,
+      coverviewerxp_stage,
+    ],
+    timeout: test_timeout,
+    is_parallel: false,
+  )
+
+  exe = executable(
     'test-window-positions',
     files(
       'test-window-positions.c',
@@ -1708,6 +1781,7 @@ else
     'test-cvr-default-e2e',
     'test-cvr-upgrade-e2e',
     'test-cvr-default-layout-e2e',
+    'test-window-recovery-e2e',
     'test-window-positions',
   ]
     test(
