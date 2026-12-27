@@ -119,6 +119,8 @@ static void window_unmapped(GtkWidget *widget, gpointer data)
 	update_window_visibility(window);
 }
 
+#if GTK_MAJOR_VERSION > 4 || \
+	(GTK_MAJOR_VERSION == 4 && GTK_MINOR_VERSION >= 12)
 static void window_suspended_changed(GObject *object, GParamSpec *pspec,
 				     gpointer data)
 {
@@ -128,6 +130,7 @@ static void window_suspended_changed(GObject *object, GParamSpec *pspec,
 	window->suspended = gtk_window_is_suspended(GTK_WINDOW(object));
 	update_window_visibility(window);
 }
+#endif
 
 static gboolean key_pressed(GtkEventControllerKey *controller, guint keyval,
 			    guint keycode, GdkModifierType state, gpointer data)
@@ -215,7 +218,10 @@ VisWindow *vis_window_new(GMainLoop *loop, const gchar *title,
 	window->height = height ? height : 240;
 	window->keep_awake = vis_keep_awake_new();
 	window->window = gtk_window_new();
+#if GTK_MAJOR_VERSION > 4 || \
+	(GTK_MAJOR_VERSION == 4 && GTK_MINOR_VERSION >= 12)
 	window->suspended = gtk_window_is_suspended(GTK_WINDOW(window->window));
+#endif
 	window->area = gtk_gl_area_new();
 	gtk_gl_area_set_has_depth_buffer(GTK_GL_AREA(window->area), TRUE);
 	window->content = window->area;
@@ -236,8 +242,11 @@ VisWindow *vis_window_new(GMainLoop *loop, const gchar *title,
 			 G_CALLBACK(window_unmapped), window);
 	g_signal_connect(window->window, "notify::fullscreened",
 			 G_CALLBACK(fullscreen_changed), window);
+#if GTK_MAJOR_VERSION > 4 || \
+	(GTK_MAJOR_VERSION == 4 && GTK_MINOR_VERSION >= 12)
 	g_signal_connect(window->window, "notify::suspended",
 			 G_CALLBACK(window_suspended_changed), window);
+#endif
 	keys = gtk_event_controller_key_new();
 	g_signal_connect(keys, "key-pressed", G_CALLBACK(key_pressed), window);
 	gtk_widget_add_controller(window->window, keys);

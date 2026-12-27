@@ -247,13 +247,40 @@ static void test_startup_plugin_no_self_wait(void)
 	wake_stop(&harness);
 }
 
+static void test_owner_self_command_no_wait(void)
+{
+	WakeHarness harness;
+	ServerPktHeader hdr;
+	gpointer reply = NULL;
+	gint fd;
+
+	wake_start(&harness);
+	g_mutex_lock(&harness.lock);
+	harness.self_command = CMD_PLAY;
+	g_mutex_unlock(&harness.lock);
+	fd = wake_connect(&harness);
+	send_request(fd, CMD_STOP, NULL, 0);
+	recv_reply(fd, &hdr, &reply);
+	g_assert_cmpuint(hdr.data_length, ==, 0);
+	g_assert_null(reply);
+	g_assert_true(wake_pump_until(&harness, 2, 2000));
+	g_assert_cmpuint(wake_count(&harness, WAKE_COUNT_ACTIONS), ==, 2);
+	g_assert_cmpuint(wake_action_at(&harness, 0)->command, ==, CMD_STOP);
+	g_assert_cmpuint(wake_action_at(&harness, 1)->command, ==, CMD_PLAY);
+	g_mutex_lock(&harness.lock);
+	g_assert_true(harness.self_ok);
+	g_mutex_unlock(&harness.lock);
+	close(fd);
+	wake_stop(&harness);
+}
+
 static void test_mixed_flood_shutdown(void)
 {
 	const gchar playlist[] = "flood.mp3";
 	WakeHarness harness;
 	ServerPktHeader hdr;
 	gpointer reply = NULL;
-	gint fds[9];
+	gint fds[10];
 	guint sent = 0;
 	guint i;
 	gint64 deadline;
@@ -316,6 +343,8 @@ void register_ctrlserver_wake_tests(void)
 			test_dispatch_lock_released);
 	g_test_add_func("/ctrlserver/dispatch-bounded-yield",
 			test_dispatch_bounded_yield);
+	g_test_add_func("/ctrlserver/owner-self-command-no-wait",
+			test_owner_self_command_no_wait);
 	g_test_add_func("/ctrlserver/startup-plugin-no-self-wait",
 			test_startup_plugin_no_self_wait);
 	g_test_add_func("/ctrlserver/mixed-flood-shutdown",

@@ -55,6 +55,7 @@ static gchar *begin_persist(void)
 
 static void finish_persist(gchar *dir)
 {
+	playlist_persist_test_set_hook(NULL);
 	playlist_persist_stop();
 	reset_state();
 	remove_tree(dir);
@@ -170,6 +171,135 @@ static void test_persist_failure_keeps_pending(void)
 	finish_persist(dir);
 }
 
+typedef struct
+{
+	GMutex lock;
+	GCond cond;
+	gboolean hold;
+	gboolean entered;
+	gboolean release;
+	gboolean fail;
+	guint calls;
+	guint64 first_generation;
+}
+PersistHook;
+
+static PersistHook persist_hook;
+
+static gboolean persist_hook_cb(guint64 generation)
+{
+	gboolean proceed = TRUE;
+
+	g_mutex_lock(&persist_hook.lock);
+	persist_hook.calls++;
+	if (persist_hook.hold && !persist_hook.entered)
+	{
+		persist_hook.entered = TRUE;
+		persist_hook.first_generation = generation;
+		g_cond_broadcast(&persist_hook.cond);
+		while (!persist_hook.release)
+			g_cond_wait(&persist_hook.cond, &persist_hook.lock);
+	}
+	if (persist_hook.fail)
+		proceed = FALSE;
+	g_mutex_unlock(&persist_hook.lock);
+	return proceed;
+}
+
+static void persist_hook_reset(void)
+{
+	g_mutex_lock(&persist_hook.lock);
+	persist_hook.hold = FALSE;
+	persist_hook.entered = FALSE;
+	persist_hook.release = FALSE;
+	persist_hook.fail = FALSE;
+	persist_hook.calls = 0;
+	persist_hook.first_generation = 0;
+	g_mutex_unlock(&persist_hook.lock);
+	playlist_persist_test_set_hook(persist_hook_cb);
+}
+
+static gboolean persist_hook_wait_entered(void)
+{
+	gint64 deadline = g_get_monotonic_time() + 2 * G_TIME_SPAN_SECOND;
+
+	g_mutex_lock(&persist_hook.lock);
+	while (!persist_hook.entered && g_get_monotonic_time() < deadline)
+		g_cond_wait_until(&persist_hook.cond, &persist_hook.lock,
+				  deadline);
+	gboolean entered = persist_hook.entered;
+
+	g_mutex_unlock(&persist_hook.lock);
+	return entered;
+}
+
+static void test_persist_coalesces_during_write(void)
+{
+	gchar *dir = begin_persist();
+	gchar *text;
+	guint calls;
+
+	persist_hook_reset();
+	g_mutex_lock(&persist_hook.lock);
+	persist_hook.hold = TRUE;
+	g_mutex_unlock(&persist_hook.lock);
+	cfg.use_pl_metadata = FALSE;
+	playlist_persist_format_changed();
+	__playlist_ins_with_info("/tmp/a.mp3", -1, "Alpha", 125000);
+	g_assert_true(persist_hook_wait_entered());
+
+	cfg.use_pl_metadata = TRUE;
+	playlist_persist_format_changed();
+	__playlist_ins_with_info("/tmp/b.mp3", -1, "Bravo", 5000);
+	g_mutex_lock(&persist_hook.lock);
+	persist_hook.release = TRUE;
+	g_cond_broadcast(&persist_hook.cond);
+	g_mutex_unlock(&persist_hook.lock);
+	g_assert_true(playlist_persist_flush());
+	text = read_default_playlist(dir);
+	g_assert_cmpstr(text, ==,
+		"#EXTM3U\n#EXTINF:125,Alpha\n/tmp/a.mp3\n"
+		"#EXTINF:5,Bravo\n/tmp/b.mp3\n");
+	g_free(text);
+	g_mutex_lock(&persist_hook.lock);
+	calls = persist_hook.calls;
+	g_assert_cmpuint(persist_hook.first_generation, !=, 0);
+	g_mutex_unlock(&persist_hook.lock);
+	g_assert_cmpuint(calls, >=, 2);
+	finish_persist(dir);
+}
+
+static void test_persist_failure_preserves_last_valid(void)
+{
+	gchar *dir = begin_persist();
+	gchar *text;
+
+	__playlist_ins_with_info("/tmp/a.mp3", -1, NULL, -1);
+	g_assert_true(playlist_persist_flush());
+	text = read_default_playlist(dir);
+	g_assert_cmpstr(text, ==, "/tmp/a.mp3\n");
+	g_free(text);
+
+	persist_hook_reset();
+	g_mutex_lock(&persist_hook.lock);
+	persist_hook.fail = TRUE;
+	g_mutex_unlock(&persist_hook.lock);
+	__playlist_ins_with_info("/tmp/b.mp3", -1, NULL, -1);
+	g_assert_false(playlist_persist_flush());
+	text = read_default_playlist(dir);
+	g_assert_cmpstr(text, ==, "/tmp/a.mp3\n");
+	g_free(text);
+
+	g_mutex_lock(&persist_hook.lock);
+	persist_hook.fail = FALSE;
+	g_mutex_unlock(&persist_hook.lock);
+	g_assert_true(playlist_persist_flush());
+	text = read_default_playlist(dir);
+	g_assert_cmpstr(text, ==, "/tmp/a.mp3\n/tmp/b.mp3\n");
+	g_free(text);
+	finish_persist(dir);
+}
+
 static void test_explicit_save_preserves_last_valid(void)
 {
 	gchar *dir = g_dir_make_tmp("xmms-playlist-save-XXXXXX", NULL);
@@ -215,8 +345,12 @@ void playlist_model_persist_register_tests(void)
 			test_persist_content_changes);
 	g_test_add_func("/playlist-model/persist-metadata-format",
 			test_persist_metadata_format);
+	g_test_add_func("/playlist-model/persist-coalesces-during-write",
+			test_persist_coalesces_during_write);
 	g_test_add_func("/playlist-model/persist-failure-keeps-pending",
 			test_persist_failure_keeps_pending);
+	g_test_add_func("/playlist-model/persist-failure-keeps-valid",
+			test_persist_failure_preserves_last_valid);
 	g_test_add_func("/playlist-model/save-preserves-last-valid",
 			test_explicit_save_preserves_last_valid);
 }

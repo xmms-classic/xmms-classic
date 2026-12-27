@@ -144,7 +144,7 @@ local notifications and actions instead.
 | Group | Modules |
 | --- | --- |
 | Main window | `mainwin_window.c`, `mainwin_view.c`, `mainwin_controls.c`, `mainwin_events.c`, `mainwin_menu*.c`, `mainwin_idle.c` |
-| Playlist model | `playlist.c`, `playlist_playback.c`, `playlist_load.c`, `playlist_sort.c`, `playlist_info.c`, `playlist_api.c`, `playlist_notify.c`, `playback_notify.c`, `playlist_transition.c` |
+| Playlist model | `playlist.c`, `playlist_playback.c`, `playlist_load.c`, `playlist_sort.c`, `playlist_info.c`, `playlist_api.c`, `playlist_persist.c`, `playlist_notify.c`, `playback_notify.c`, `playlist_transition.c` |
 | Playlist window | `playlistwin.c`, `playlistwin_content.c`, `playlistwin_input.c`, `playlistwin_dialogs.c`, `playlistwin_menu.c`, `playlistwin_delete.c` |
 | Equalizer | `equalizer.c`, `equalizer_window.c`, `equalizer_keys.c`, `eq_state.c`, `eq_presets*.c` |
 | Skinned windows | `skinnedwin.c`, `skinnedwin_chrome.c`, `skinnedwin_layout.c`, `dock.c` |
@@ -338,11 +338,14 @@ flowchart TB
     subgraph worker["output worker (per output core)"]
         PUMP["ring → write_chunk → device"]
     end
+    subgraph persist["playlist persist worker"]
+        SAVE["snapshot → format → rename"]
+    end
 
     GTK --> IDLE
-    IDLE --> APPLY
+    UIOPS -->|"playlist dirty"| SAVE
     UIOPS -->|"load / viewport snapshot"| PROBE
-    PARSE -->|"packet queue"| APPLY
+    PARSE -->|"queue + wake main context"| APPLY
     PROBE -->|"notify event"| DRAIN
     DEC -->|"vis queue"| IDLE
     DEC -->|"ring buffer"| PUMP
@@ -351,8 +354,9 @@ flowchart TB
 | Thread | Created by | Work | May touch |
 | --- | --- | --- | --- |
 | **GTK main** | `main()` | GTK events, drawing, playlist model, config, applying control commands | Everything on the UI side |
-| **Control socket reader** | `setup_ctrlsocket()` | Accept clients, parse frames, answer read-only getters and `CMD_VIS_FRAME`, apply some playlist edits, queue the rest | Socket buffers, the packet queue, the playlist model under `PL_LOCK`, read-only core queries, the vis frame buffer and FFT state under their locks |
+| **Control socket reader** | `setup_ctrlsocket()` | Accept clients, parse frames, answer read-only getters and `CMD_VIS_FRAME`, queue model/UI work and wake the main context | Socket buffers, the packet queue, read-only core queries under their locks, the vis frame buffer and FFT state under their locks |
 | **Playlist get-info** | `playlist_start_get_info_thread()` | Probe missing titles and lengths | Copies filenames under `PL_LOCK`, then probes without it |
+| **Playlist persist** | `playlist_persist_start()` | Debounce dirty playlist changes and atomically write the default `xmms.m3u` snapshot | Copies entries under `PL_LOCK`, then formats and writes outside it |
 | **Input decode** | Each Input plugin's `play_file()` | Decode, tap vis, capture the frame, wait for `buffer_free()`, call `write_audio()` | The plugin's own state, the vis queue and frame buffer, the output ring, metadata callbacks |
 | **Output worker** | `output_core_start()` | Write buffered samples, advance by the bytes accepted, maintain timing | The ring and whatever device lock the adapter uses |
 | **Plugin-owned** | Plugins themselves | HTTP buffering, IR/joystick polling, OpenGL drawing, pulling vis frames | Their own state, the public APIs, the vis frame buffer and FFT state under their locks |
@@ -381,7 +385,8 @@ these events in XMMS Classic:
 | Enabled effect list | `emutex` | Effect enable/disable and `mod_samples`/`query_format` serialize here |
 | Window title text | `title_mutex` | Guards `mainwin_title_text`; `mainwin_set_info_text()` sets it and `idle_func` installs it on the window |
 | Model → view events | `playlist_notify` mutex + main-thread id | Queued events drain in a fixed order on the main thread |
-| Control packet queue | Socket mutexes and condition variables | The socket thread answers getters and applies playlist edits; other mutations wait for the main thread to apply them and reply |
+| Control packet queue | Queue mutex and condition variable | The socket thread answers getters, queues model/UI work and wakes the main context; the owner detaches bounded batches and replies outside the queue lock |
+| Default playlist saves | Persist mutex, condition variable and file lock | Dirty markers and metadata format updates schedule the background writer; snapshots copy entries under `PL_LOCK` and file I/O runs outside it |
 | Output ring | Single-producer/single-consumer indices | No ring lock; an adapter adds a device lock where the device needs one |
 
 Keep these rules in mind: **GTK and playlist-window drawing on the main
@@ -449,6 +454,7 @@ sequenceDiagram
         Main->>W: create playlist and equalizer windows
         Main->>Main: load skin, popups, volume
         Main->>Main: load ~/.xmms/xmms.m3u
+        Main->>Main: start playlist persistence
         Main->>Sock: start_ctrlsocket() (release reader)
         Main->>W: show windows
         Main->>Main: add 10 ms idle timeout
@@ -460,10 +466,11 @@ sequenceDiagram
 ### Shutdown
 
 `mainwin_quit_cb()` stops playback, hides the windows, removes the idle
-timeout, saves `~/.xmms/config`, joins the control-socket and get-info
-threads, clears the playlist, calls plugin cleanups while pumping the GTK
-loop, and then exits. Plugin `cleanup()` hooks must therefore be safe when
-called from the main thread with no audio running.
+timeout, saves `~/.xmms/config`, flushes and stops the playlist-persist
+worker, joins the control-socket and get-info threads, clears the playlist,
+calls plugin cleanups while pumping the GTK loop, and then exits. Plugin
+`cleanup()` hooks must therefore be safe when called from the main thread
+with no audio running.
 
 ---
 
@@ -516,7 +523,7 @@ fills in, so it does not link against the `xmms-classic` executable.
 | Path | Contents |
 | --- | --- |
 | `~/.xmms/config` | Key/value `ConfigFile` data: `cfg` fields, plugin enable lists and basenames, window state |
-| `~/.xmms/xmms.m3u` | Default playlist, loaded at startup and saved on exit |
+| `~/.xmms/xmms.m3u` | Default playlist, loaded at startup, saved by the debounced background writer and flushed on exit |
 | `~/.xmms/eq.preset`, `~/.xmms/eq.auto_preset` | User and automatic equalizer presets |
 | `~/.xmms/Skins/` | User skins (directory or archive export) |
 | `~/.xmms/Plugins/` | User plugin `.so` files; legacy subdirectories are still scanned |

@@ -4018,6 +4018,7 @@ if have_ffaudio
       'test-ffaudio-fixture.c',
       'input-harness.c',
       '../xmms/input.c',
+      '../xmms/mainwin_idle.c',
       '../xmms/playlist.c',
       '../xmms/playlist_persist.c',
       '../xmms/playlist_playback.c',
@@ -4028,7 +4029,7 @@ if have_ffaudio
       '../libxmms/charset.c',
     ) + audio_fixture_sources,
     include_directories: test_include_dirs,
-    dependencies: common_deps + dl_deps + m_deps,
+    dependencies: common_deps + [x11_dep] + dl_deps + m_deps,
     link_with: libxmms,
     c_args: test_common_c_args + ffs_args + [
       '-DFFAUDIO_MODULE="' + ffaudio_plugin.full_path() + '"',
@@ -4705,7 +4706,7 @@ exe = executable(
   ),
   include_directories: test_include_dirs,
   dependencies: common_deps,
-  c_args: test_common_c_args + ffs_args,
+  c_args: test_common_c_args + ffs_args + ['-DXMMS_PLAYLIST_PERSIST_TEST_HOOK'],
   link_args: gc_args,
   install: false,
 )

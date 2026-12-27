@@ -112,7 +112,7 @@ void playlist_set_info_identity(PlaybackIdentity identity, char *title,
 		entry->length = length;
 	}
 	PL_UNLOCK();
-	if (changed && cfg.use_pl_metadata)
+	if (changed && playlist_persist_metadata_enabled())
 		playlist_persist_mark_dirty();
 	playlist_notify_song_info_for(token, rate, freq, nch);
 }

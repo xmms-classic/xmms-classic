@@ -32,6 +32,8 @@ typedef struct
 	gboolean stop;
 	gboolean block_actions;
 	gboolean entered;
+	guint16 self_command;
+	gboolean self_ok;
 	gint action_delay_ms;
 	guint served;
 	guint actions;
@@ -45,6 +47,7 @@ typedef struct
 WakeHarness;
 
 static WakeHarness *active;
+static gint wake_connect(WakeHarness *harness);
 
 static gboolean wake_reply_inline(gint fd, const ClientPktHeader *hdr,
 				  gpointer data, XmmsCtrlOutbox *outbox)
@@ -76,6 +79,7 @@ static gboolean wake_run_packet(PacketNode *pkt)
 {
 	WakeHarness *harness = active;
 	gint delay;
+	guint16 self_command;
 
 	g_mutex_lock(&harness->lock);
 	harness->action_thread = g_thread_self();
@@ -87,9 +91,28 @@ static gboolean wake_run_packet(PacketNode *pkt)
 	}
 	harness->entered = FALSE;
 	delay = harness->action_delay_ms;
+	self_command = harness->self_command;
+	harness->self_command = 0;
 	g_mutex_unlock(&harness->lock);
 	if (delay > 0)
 		g_usleep((gulong) delay * 1000);
+	if (self_command)
+	{
+		ServerPktHeader hdr;
+		gpointer reply = NULL;
+		gint fd = wake_connect(harness);
+		gboolean ok;
+
+		send_request(fd, self_command, NULL, 0);
+		ok = xmms_ctrl_recv_reply(fd, &hdr, &reply) &&
+		     hdr.data_length == 0 && !reply;
+		g_free(reply);
+		close(fd);
+		g_mutex_lock(&harness->lock);
+		harness->self_ok = ok;
+		g_cond_broadcast(&harness->cond);
+		g_mutex_unlock(&harness->lock);
+	}
 	g_mutex_lock(&harness->lock);
 	if (harness->logged < G_N_ELEMENTS(harness->log))
 	{

@@ -37,8 +37,17 @@ static gboolean persist_blocked;
 static gboolean persist_write_requested;
 static gboolean persist_writing;
 static gboolean persist_last_ok = TRUE;
+static gboolean persist_metadata;
 static guint64 persist_generation;
 G_LOCK_DEFINE_STATIC(persist_file_lock);
+#ifdef XMMS_PLAYLIST_PERSIST_TEST_HOOK
+static PlaylistPersistTestHook persist_test_hook;
+
+void playlist_persist_test_set_hook(PlaylistPersistTestHook hook)
+{
+	persist_test_hook = hook;
+}
+#endif
 
 static void persist_ensure_lock(void)
 {
@@ -59,14 +68,13 @@ static void persist_entry_free(gpointer data)
 	g_free(entry);
 }
 
-static GPtrArray *persist_snapshot(gboolean *metadata)
+static GPtrArray *persist_snapshot(void)
 {
 	GPtrArray *entries;
 	GList *node;
 
 	entries = g_ptr_array_new_with_free_func(persist_entry_free);
 	PL_LOCK();
-	*metadata = cfg.use_pl_metadata;
 	for (node = playlist; node; node = g_list_next(node))
 	{
 		PlaylistEntry *entry = node->data;
@@ -181,13 +189,22 @@ fail:
 	return FALSE;
 }
 
-static gboolean persist_write_playlist(const gchar *filename, gboolean is_pls)
+static gboolean persist_write_playlist(const gchar *filename, gboolean is_pls,
+				       gboolean metadata, guint64 generation)
 {
-	gboolean metadata;
-	GPtrArray *entries = persist_snapshot(&metadata);
+	GPtrArray *entries = persist_snapshot();
 	GString *body = persist_format(entries, is_pls, metadata);
-	gboolean ok = persist_write_atomic(filename, body);
+	gboolean ok;
 
+#ifdef XMMS_PLAYLIST_PERSIST_TEST_HOOK
+	if (persist_test_hook && !persist_test_hook(generation))
+	{
+		errno = EIO;
+		ok = FALSE;
+	}
+	else
+#endif
+		ok = persist_write_atomic(filename, body);
 	g_string_free(body, TRUE);
 	g_ptr_array_free(entries, TRUE);
 	return ok;
@@ -195,15 +212,16 @@ static gboolean persist_write_playlist(const gchar *filename, gboolean is_pls)
 
 gboolean playlist_persist_write(const gchar *filename, gboolean is_pls)
 {
+	gboolean metadata = playlist_persist_metadata_enabled();
 	gboolean ok;
 
 	G_LOCK(persist_file_lock);
-	ok = persist_write_playlist(filename, is_pls);
+	ok = persist_write_playlist(filename, is_pls, metadata, 0);
 	G_UNLOCK(persist_file_lock);
 	return ok;
 }
 
-static gboolean persist_save_default(guint64 generation)
+static gboolean persist_save_default(guint64 generation, gboolean metadata)
 {
 	gchar *filename;
 	gboolean ok;
@@ -218,7 +236,7 @@ static gboolean persist_save_default(guint64 generation)
 	}
 	g_mutex_unlock(&persist_lock);
 	filename = xmms_user_path("xmms.m3u");
-	ok = persist_write_playlist(filename, FALSE);
+	ok = persist_write_playlist(filename, FALSE, metadata, generation);
 	g_free(filename);
 	G_UNLOCK(persist_file_lock);
 	return ok;
@@ -231,6 +249,7 @@ static gpointer persist_worker(gpointer data)
 	for (;;)
 	{
 		guint64 generation;
+		gboolean metadata;
 		gboolean ok;
 
 		while (!persist_stop && !persist_dirty)
@@ -266,10 +285,11 @@ static gpointer persist_worker(gpointer data)
 		if (!persist_dirty)
 			continue;
 		generation = persist_generation;
+		metadata = persist_metadata;
 		persist_write_requested = FALSE;
 		persist_writing = TRUE;
 		g_mutex_unlock(&persist_lock);
-		ok = persist_save_default(generation);
+		ok = persist_save_default(generation, metadata);
 		g_mutex_lock(&persist_lock);
 		persist_writing = FALSE;
 		persist_last_ok = ok;
@@ -298,6 +318,7 @@ void playlist_persist_start(void)
 		persist_write_requested = FALSE;
 		persist_writing = FALSE;
 		persist_last_ok = TRUE;
+		persist_metadata = cfg.use_pl_metadata;
 		persist_generation = 0;
 		persist_running = TRUE;
 		persist_thread = g_thread_new("playlist-persist",
@@ -328,17 +349,21 @@ void playlist_persist_stop(void)
 		g_thread_join(thread);
 }
 
+static void persist_schedule_locked(void)
+{
+	if (!persist_running)
+		return;
+	persist_dirty = TRUE;
+	persist_generation++;
+	persist_blocked = FALSE;
+	g_cond_signal(&persist_cond);
+}
+
 static void persist_schedule(void)
 {
 	persist_ensure_lock();
 	g_mutex_lock(&persist_lock);
-	if (persist_running)
-	{
-		persist_dirty = TRUE;
-		persist_generation++;
-		persist_blocked = FALSE;
-		g_cond_signal(&persist_cond);
-	}
+	persist_schedule_locked();
 	g_mutex_unlock(&persist_lock);
 }
 
@@ -349,7 +374,24 @@ void playlist_persist_mark_dirty(void)
 
 void playlist_persist_format_changed(void)
 {
-	persist_schedule();
+	gboolean metadata = cfg.use_pl_metadata;
+
+	persist_ensure_lock();
+	g_mutex_lock(&persist_lock);
+	persist_metadata = metadata;
+	persist_schedule_locked();
+	g_mutex_unlock(&persist_lock);
+}
+
+gboolean playlist_persist_metadata_enabled(void)
+{
+	gboolean metadata;
+
+	persist_ensure_lock();
+	g_mutex_lock(&persist_lock);
+	metadata = persist_running ? persist_metadata : cfg.use_pl_metadata;
+	g_mutex_unlock(&persist_lock);
+	return metadata;
 }
 
 gboolean playlist_persist_flush(void)

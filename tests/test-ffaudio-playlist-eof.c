@@ -1,5 +1,78 @@
 #include <string.h>
 #include "ffaudio-playlist-test.h"
+#include "mainwin_controls.h"
+#include "mainwin_menu.h"
+#include "mainwin_view.h"
+#include "mainwin_volume.h"
+#include "playlistwin.h"
+#include "skinnedwin.h"
+#include "visualization.h"
+#include "main_internal.h"
+
+GtkWidget *mainwin;
+SkinnedWindow *main_sw;
+SkinnedWindow *equalizer_sw;
+gboolean mainwin_force_redraw;
+gchar *mainwin_title_text;
+pthread_mutex_t title_mutex = PTHREAD_MUTEX_INITIALIZER;
+
+void mainwin_widget_destroyed(GtkWidget *widget, gpointer data)
+{
+	(void) widget;
+	(void) data;
+}
+
+void mainwin_view_set_countdown_numbers(gint ten_min, gint min,
+					gint ten_sec, gint sec)
+{
+	(void) ten_min; (void) min; (void) ten_sec; (void) sec;
+}
+
+gboolean mainwin_controls_shaded_progress_pressed(void) { return FALSE; }
+
+void mainwin_view_set_shaded_time_text(gchar *min, gchar *sec)
+{
+	(void) min; (void) sec;
+}
+
+void playlistwin_set_time(gint time, gint length, TimerMode mode)
+{
+	(void) time; (void) length; (void) mode;
+}
+
+void mainwin_controls_set_progress(gint position, gint shaded_position)
+{
+	(void) position; (void) shaded_position;
+}
+
+void mainwin_view_set_time_numbers(gint minus, gint ten_min, gint min,
+				   gint ten_sec, gint sec)
+{
+	(void) minus; (void) ten_min; (void) min; (void) ten_sec; (void) sec;
+}
+
+void mainwin_update_song_info(void) {}
+void read_volume(gint when) { (void) when; }
+void skinnedwin_draw(SkinnedWindow *window, gboolean force)
+{
+	(void) window; (void) force;
+}
+void draw_playlist_window(gboolean force) { (void) force; }
+void vis_playback_start(void) {}
+void vis_playback_stop(void) {}
+void vis_send_data(gint16 pcm_data[2][512], int nch, int length)
+{
+	(void) pcm_data; (void) nch; (void) length;
+}
+gint64 xmms_trace_span_begin(const gchar *stage, const gchar *detail)
+{
+	(void) stage; (void) detail;
+	return 0;
+}
+void xmms_trace_span_end(const gchar *stage, gint64 started)
+{
+	(void) stage; (void) started;
+}
 
 typedef struct
 {
@@ -29,8 +102,7 @@ static gboolean pump_eof_with_flood(guint *opens_seen,
 	while (g_get_monotonic_time() < deadline)
 	{
 		g_main_context_iteration(NULL, FALSE);
-		if (get_input_playing() && input_get_time() == -1)
-			playlist_eof_reached();
+		idle_func(NULL);
 		if (capture.opens >= 2 && current_title() &&
 		    strcmp(current_title(), "Host - Second") == 0)
 			*reached_second = TRUE;

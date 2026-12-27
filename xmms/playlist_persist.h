@@ -16,7 +16,13 @@ void playlist_persist_start(void);
 void playlist_persist_stop(void);
 void playlist_persist_mark_dirty(void);
 void playlist_persist_format_changed(void);
+gboolean playlist_persist_metadata_enabled(void);
 gboolean playlist_persist_flush(void);
 gboolean playlist_persist_write(const gchar *filename, gboolean is_pls);
+
+#ifdef XMMS_PLAYLIST_PERSIST_TEST_HOOK
+typedef gboolean (*PlaylistPersistTestHook)(guint64 generation);
+void playlist_persist_test_set_hook(PlaylistPersistTestHook hook);
+#endif
 
 #endif

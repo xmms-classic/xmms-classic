@@ -193,9 +193,12 @@ static gboolean wait_for_server_requests(TestVisServer *server, guint count)
 static void check_delayed_audio_and_hidden_suspension(Display *display,
 						      Window window,
 						      TestVisServer *server,
-						      gboolean model)
+						      gboolean model,
+						      const gchar *trace_path)
 {
 	guint requests;
+	guint ticks_hidden = 0;
+	guint textures_hidden = 0;
 
 	test_vis_server_set_hold(server, TRUE);
 	g_assert_true(wait_for_server_hold(server));
@@ -210,8 +213,24 @@ static void check_delayed_audio_and_hidden_suspension(Display *display,
 	XSync(display, False);
 	g_usleep(150000);
 	requests = test_vis_server_request_count(server);
+	if (trace_path)
+	{
+		ticks_hidden = vis_trace_count(trace_path, "vis.pending-lock");
+		if (model)
+			textures_hidden = vis_trace_count(trace_path,
+							  "vis.texture");
+	}
 	g_usleep(300000);
 	g_assert_cmpuint(test_vis_server_request_count(server), ==, requests);
+	if (trace_path)
+	{
+		g_assert_cmpuint(vis_trace_count(trace_path, "vis.pending-lock"),
+				 ==, ticks_hidden);
+		if (model)
+			g_assert_cmpuint(vis_trace_count(trace_path,
+							 "vis.texture"),
+					 ==, textures_hidden);
+	}
 	XMapWindow(display, window);
 	XSync(display, False);
 	if (model)
@@ -219,6 +238,17 @@ static void check_delayed_audio_and_hidden_suspension(Display *display,
 	else
 		g_assert_true(wait_for_placeholder(display, window));
 	g_assert_true(wait_for_server_requests(server, requests));
+	if (trace_path)
+	{
+		g_assert_true(vis_trace_wait_increase(trace_path,
+						     "vis.pending-lock",
+						     ticks_hidden, 2000));
+		if (model)
+			g_assert_true(vis_trace_wait_increase(trace_path,
+							     "vis.texture",
+							     textures_hidden,
+							     2000));
+	}
 	g_assert_cmpuint(count_scene_changes(display, window), >=,
 			 CHANGE_THRESHOLD);
 }
@@ -265,7 +295,7 @@ static void run_host_case(Display *display, const gchar *display_name,
 		g_assert_true(wait_for_placeholder(display, window));
 	}
 	check_delayed_audio_and_hidden_suspension(display, window, &server,
-						  FALSE);
+						  FALSE, resize ? path : NULL);
 	g_assert_true(test_child_alive(host));
 	test_vis_server_stop(&server);
 	g_assert_true(test_wait_child_exits(host));
@@ -285,7 +315,6 @@ static void run_host_case(Display *display, const gchar *display_name,
 
 static void test_christmas_santa_dj_placeholder_fallback(void)
 {
-	gchar template[] = "/tmp/xmms-vis-christmas-fallback-XXXXXX";
 	gchar *runtime_directory;
 	gchar *missing_root;
 	gchar *corrupt_root;
@@ -296,9 +325,8 @@ static void test_christmas_santa_dj_placeholder_fallback(void)
 	GPid xvfb = 0;
 	gint session = 7100 + (gint) (getpid() % 500);
 
-	runtime_directory = g_mkdtemp(template);
-	g_assert_nonnull(runtime_directory);
-	runtime_directory = g_strdup(runtime_directory);
+	runtime_directory = vis_test_make_dir(
+		"xmms-vis-christmas-fallback-XXXXXX");
 	g_setenv("HOME", runtime_directory, TRUE);
 	missing_root = g_build_filename(runtime_directory, "missing", NULL);
 	corrupt_root = g_build_filename(runtime_directory, "corrupt", NULL);
@@ -339,7 +367,6 @@ static void test_christmas_santa_dj_offscreen_fallback(void)
 	TestVisServer server;
 	gint session = 7600 + (gint) (getpid() % 400);
 	gchar *session_text;
-	gchar template[] = "/tmp/xmms-vis-christmas-offscreen-XXXXXX";
 	gchar *log_path;
 	gchar *display_name = NULL;
 	gchar *runtime_directory;
@@ -350,9 +377,8 @@ static void test_christmas_santa_dj_offscreen_fallback(void)
 	gchar *trace;
 	gboolean read_ok;
 
-	runtime_directory = g_mkdtemp(template);
-	g_assert_nonnull(runtime_directory);
-	runtime_directory = g_strdup(runtime_directory);
+	runtime_directory = vis_test_make_dir(
+		"xmms-vis-christmas-offscreen-XXXXXX");
 	g_setenv("HOME", runtime_directory, TRUE);
 	g_unsetenv("XMMS_DATA_DIR");
 	g_setenv("GDK_DISABLE", "gl", TRUE);
@@ -382,7 +408,7 @@ static void test_christmas_santa_dj_offscreen_fallback(void)
 	g_assert_cmpuint(window, !=, None);
 	g_assert_true(wait_for_model_scene(display, window));
 	check_delayed_audio_and_hidden_suspension(display, window, &server,
-						  TRUE);
+						  TRUE, path);
 	g_assert_true(test_child_alive(host));
 	test_vis_server_stop(&server);
 	g_assert_true(test_wait_child_exits(host));
@@ -409,12 +435,9 @@ static void test_christmas_santa_dj_offscreen_fallback(void)
 
 int main(int argc, char **argv)
 {
-	gchar template[] = "/tmp/xmms-vis-christmas-suite-XXXXXX";
-	gchar *scratch = g_mkdtemp(template);
+	gchar *scratch = vis_test_make_dir("xmms-vis-christmas-suite-XXXXXX");
 	gint result;
 
-	g_assert_nonnull(scratch);
-	scratch = g_strdup(scratch);
 	g_setenv("TMPDIR", scratch, TRUE);
 	g_setenv("XDG_CONFIG_HOME", scratch, TRUE);
 	g_test_init(&argc, &argv, NULL);

@@ -292,7 +292,6 @@ static void test_christmas_santa_dj_vis_client(void)
 	TestVisServer server;
 	gint session = 6400 + (gint) (getpid() % 500);
 	gchar *session_text;
-	gchar template[] = "/tmp/xmms-vis-christmas-tree-XXXXXX";
 	gchar *log_path;
 	gchar *display_name = NULL;
 	gchar *runtime_directory;
@@ -308,11 +307,12 @@ static void test_christmas_santa_dj_vis_client(void)
 	SceneColours active_colours;
 	SceneColours idle_colours;
 	guint requests;
+	guint ticks_hidden;
+	guint frames_hidden;
 	guint i;
 
-	runtime_directory = g_mkdtemp(template);
-	g_assert_nonnull(runtime_directory);
-	runtime_directory = g_strdup(runtime_directory);
+	runtime_directory = vis_test_make_dir(
+		"xmms-vis-christmas-tree-XXXXXX");
 	g_setenv("HOME", runtime_directory, TRUE);
 	g_setenv("TMPDIR", runtime_directory, TRUE);
 	g_setenv("XDG_CONFIG_HOME", runtime_directory, TRUE);
@@ -414,12 +414,22 @@ static void test_christmas_santa_dj_vis_client(void)
 	XSync(display, False);
 	g_usleep(150000);
 	requests = test_vis_server_request_count(&server);
+	ticks_hidden = vis_trace_count(path, "vis.pending-lock");
+	frames_hidden = vis_trace_count(path, "vis.gl.frame");
 	g_usleep(300000);
 	g_assert_cmpuint(test_vis_server_request_count(&server), ==, requests);
+	g_assert_cmpuint(vis_trace_count(path, "vis.pending-lock"), ==,
+			 ticks_hidden);
+	g_assert_cmpuint(vis_trace_count(path, "vis.gl.frame"), ==,
+			 frames_hidden);
 	XMapWindow(display, window);
 	XSync(display, False);
 	assert_scene_at_size(display, window, FALSE, 600, 900);
 	g_assert_true(wait_for_server_requests(&server, requests));
+	g_assert_true(vis_trace_wait_increase(path, "vis.pending-lock",
+					     ticks_hidden, 2000));
+	g_assert_true(vis_trace_wait_increase(path, "vis.gl.frame",
+					     frames_hidden, 2000));
 	g_assert_cmpuint(count_scene_changes(display, window), >=,
 			 IDLE_CHANGE_THRESHOLD);
 	g_assert_true(test_child_alive(host));
