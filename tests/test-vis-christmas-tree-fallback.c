@@ -198,7 +198,8 @@ static void check_delayed_audio_and_hidden_suspension(Display *display,
 {
 	guint requests;
 	guint ticks_hidden = 0;
-	guint textures_hidden = 0;
+	guint uploads_hidden = 0;
+	const gchar *upload_stage = NULL;
 
 	test_vis_server_set_hold(server, TRUE);
 	g_assert_true(wait_for_server_hold(server));
@@ -208,6 +209,15 @@ static void check_delayed_audio_and_hidden_suspension(Display *display,
 	g_assert_cmpuint(test_vis_server_request_count(server), ==, requests);
 	test_vis_server_set_hold(server, FALSE);
 	g_assert_true(wait_for_server_requests(server, requests));
+	if (trace_path && model)
+	{
+		if (vis_trace_count(trace_path, "vis.texture") > 0)
+			upload_stage = "vis.texture";
+		else if (vis_trace_count(trace_path, "vis.gl.copy") > 0)
+			upload_stage = "vis.gl.copy";
+		else
+			g_assert_not_reached();
+	}
 
 	XUnmapWindow(display, window);
 	XSync(display, False);
@@ -216,9 +226,9 @@ static void check_delayed_audio_and_hidden_suspension(Display *display,
 	if (trace_path)
 	{
 		ticks_hidden = vis_trace_count(trace_path, "vis.pending-lock");
-		if (model)
-			textures_hidden = vis_trace_count(trace_path,
-							  "vis.texture");
+		if (upload_stage)
+			uploads_hidden = vis_trace_count(trace_path,
+							 upload_stage);
 	}
 	g_usleep(300000);
 	g_assert_cmpuint(test_vis_server_request_count(server), ==, requests);
@@ -226,10 +236,10 @@ static void check_delayed_audio_and_hidden_suspension(Display *display,
 	{
 		g_assert_cmpuint(vis_trace_count(trace_path, "vis.pending-lock"),
 				 ==, ticks_hidden);
-		if (model)
+		if (upload_stage)
 			g_assert_cmpuint(vis_trace_count(trace_path,
-							 "vis.texture"),
-					 ==, textures_hidden);
+							 upload_stage),
+					 ==, uploads_hidden);
 	}
 	XMapWindow(display, window);
 	XSync(display, False);
@@ -243,10 +253,10 @@ static void check_delayed_audio_and_hidden_suspension(Display *display,
 		g_assert_true(vis_trace_wait_increase(trace_path,
 						     "vis.pending-lock",
 						     ticks_hidden, 2000));
-		if (model)
+		if (upload_stage)
 			g_assert_true(vis_trace_wait_increase(trace_path,
-							     "vis.texture",
-							     textures_hidden,
+							     upload_stage,
+							     uploads_hidden,
 							     2000));
 	}
 	g_assert_cmpuint(count_scene_changes(display, window), >=,
