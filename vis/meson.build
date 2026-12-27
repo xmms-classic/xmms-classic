@@ -11,6 +11,7 @@ xmms_vis = executable(
     'vis_gl.c',
     'vis_window.c',
     'vis_window_icon.c',
+    'vis_window_style.c',
     'vis_keep_awake.c',
   ),
   include_directories: [

@@ -31,27 +31,6 @@ struct VisWindow
 	VisKeepAwake *keep_awake;
 };
 
-static void install_background(void)
-{
-	GtkCssProvider *provider = gtk_css_provider_new();
-
-#if GTK_MAJOR_VERSION > 4 || \
-	(GTK_MAJOR_VERSION == 4 && GTK_MINOR_VERSION >= 12)
-	gtk_css_provider_load_from_string(provider,
-					  "picture { background-color: black; }"
-					  "glarea { background-color: black; }");
-#else
-	gtk_css_provider_load_from_data(provider,
-					"picture { background-color: black; }"
-					"glarea { background-color: black; }",
-					-1);
-#endif
-	gtk_style_context_add_provider_for_display(
-		gdk_display_get_default(), GTK_STYLE_PROVIDER(provider),
-		GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
-	g_object_unref(provider);
-}
-
 static gboolean close_requested(GtkWindow *widget, gpointer data)
 {
 	(void) widget;
@@ -250,7 +229,7 @@ VisWindow *vis_window_new(GMainLoop *loop, const gchar *title,
 	keys = gtk_event_controller_key_new();
 	g_signal_connect(keys, "key-pressed", G_CALLBACK(key_pressed), window);
 	gtk_widget_add_controller(window->window, keys);
-	install_background();
+	vis_window_style_install();
 	return window;
 }
 
