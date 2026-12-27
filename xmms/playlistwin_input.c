@@ -19,6 +19,7 @@
  */
 #include "libxmms/trace_input.h"
 #include "playlistwin_internal.h"
+#include "window_placement.h"
 
 #define REGION_L(x1,x2,y1,y2)			\
 (event->x >= (x1) && event->x < (x2) &&		\
@@ -126,6 +127,7 @@ void playlistwin_press(GtkWidget * widget, WidgetEvent * event, gpointer callbac
 	      event->x >= cfg.playlist_width - 31 &&
 	      event->x < cfg.playlist_width - 22)))
 	{
+		window_placement_cancel_pending();
 		if (hint_move_resize_available())
 		{
 			hint_move_resize(playlistwin, event->x_root,
@@ -230,6 +232,7 @@ void playlistwin_press(GtkWidget * widget, WidgetEvent * event, gpointer callbac
 		 !inside_sensitive_widgets(event->x, event->y) &&
 		 (cfg.easy_move || event->y < 14))
 	{
+		window_placement_cancel_pending();
 		if (hint_move_resize_available())
 		{
 			hint_move_resize(playlistwin, event->x_root,

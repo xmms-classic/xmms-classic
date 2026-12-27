@@ -31,6 +31,7 @@
 #include "xmms/dock.h"
 #include "xmms/skin.h"
 #include "xmms/main.h"
+#include "xmms/window_placement.h"
 
 static void draw_cb(GtkDrawingArea *area, cairo_t *cr, gint width,
 		    gint height, gpointer data)
@@ -49,6 +50,7 @@ static void window_maximize(CvrState *st)
 
 	if (!st->window)
 		return;
+	window_placement_cancel_pending();
 	width = gtk_widget_get_width(st->window);
 	height = gtk_widget_get_height(st->window);
 	cvr_skin_size_from_widget(width, height, cvr_window_lscale(st), &sw, &sh);
@@ -64,6 +66,7 @@ static void window_restore(CvrState *st)
 
 	if (!st->window)
 		return;
+	window_placement_cancel_pending();
 	cvr_frame_restore(&st->frame_size, &width, &height);
 	gtk_window_unmaximize(GTK_WINDOW(st->window));
 	cvr_window_apply_skin_size(st, width, height);
@@ -155,6 +158,7 @@ static void press_cb(GtkWidget *widget, WidgetEvent *event, gpointer data)
 
 		if (hit.kind == CVR_HIT_RESIZE && st->window)
 		{
+			window_placement_cancel_pending();
 			cvr_resize_begin(st, sw, sh, event->x, event->y);
 			return;
 		}
@@ -171,7 +175,10 @@ static void press_cb(GtkWidget *widget, WidgetEvent *event, gpointer data)
 	if (event->n_press == 2 && cvr_frame_drag_zone((gint) sy, &layout))
 		cvr_window_toggle_fullscreen(st);
 	else if (cvr_frame_drag_zone((gint) sy, &layout) && st->window)
+	{
+		window_placement_cancel_pending();
 		dock_move_press(dock_window_list, st->window, event, FALSE);
+	}
 }
 
 static void release_cb(GtkWidget *widget, WidgetEvent *event, gpointer data)

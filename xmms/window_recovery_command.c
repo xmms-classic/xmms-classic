@@ -18,6 +18,7 @@
 
 #include "main_internal.h"
 #include "cvr_layout_common.h"
+#include "window_placement.h"
 #include "window_positions.h"
 #include "window_recovery.h"
 #include "window_recovery_command.h"
@@ -310,6 +311,7 @@ gboolean window_recovery_refresh_live(void)
 
 void window_recovery_bring_into_view(void)
 {
+	window_placement_cancel_pending();
 	if (window_recovery_refresh_live())
 		save_config();
 }

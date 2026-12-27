@@ -131,6 +131,7 @@ xmms_classic_sources = files(
   'window_recovery_command.c',
   'window_recovery_monitor.c',
   'window_startup.c',
+  'window_placement.c',
   'mainwin_window.c',
   'mainwin_events.c',
   'mainwin_dialogs.c',

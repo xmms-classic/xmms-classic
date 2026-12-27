@@ -1973,6 +1973,35 @@
       ],
       "policy": "required"
     },
+    "test-placement-cancel-e2e": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        },
+        {
+          "reason": "test-placement-cancel-e2e: SKIP (coverviewerxp plugin not built)",
+          "absent_artifacts": [
+            "plugins/General/libcoverviewerxp.so",
+            "General/libcoverviewerxp.so"
+          ]
+        }
+      ],
+      "required_cases": [
+        "/placement-cancel/first-run-drag",
+        "/placement-cancel/upgrade-drag",
+        "/placement-cancel/upgrade-maximize",
+        "/placement-cancel/upgrade-playback",
+        "/placement-cancel/upgrade-resize",
+        "/placement-cancel/upgrade-scale",
+        "/placement-cancel/upgrade-shade"
+      ]
+    },
     "test-playlist-font-scale": {
       "suites": [
         "ui",

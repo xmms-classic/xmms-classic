@@ -35,6 +35,7 @@
 #include "xmms/widget.h"
 #include "xmms/util_scale.h"
 #include "xmms/main.h"
+#include "xmms/window_placement.h"
 void cvr_window_save_config(CvrState *st)
 {
 	if (!st)
@@ -329,6 +330,7 @@ void cvr_window_refresh_covers(CvrState *st)
 
 void cvr_window_apply_config(CvrState *st)
 {
+	window_placement_cancel_pending();
 	cvr_ensure_dir(st->cfg.cover_directory);
 	{
 		gchar *lyrics_dir = cvr_lyrics_directory();
@@ -346,6 +348,7 @@ void cvr_window_apply_config(CvrState *st)
 
 void cvr_window_toggle_fullscreen(CvrState *st)
 {
+	window_placement_cancel_pending();
 	st->cfg.fullscreen = !st->cfg.fullscreen;
 	if (st->window)
 	{
