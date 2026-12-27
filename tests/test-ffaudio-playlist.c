@@ -431,5 +431,6 @@ int main(int argc, char **argv)
 	g_test_add_func("/ffaudio-playlist/aac-trailing", test_aac_trailing);
 	playlist_ffaudio_notify_register_tests();
 	playlist_ffaudio_identity_register_tests();
+	playlist_ffaudio_song_change_register_tests();
 	return g_test_run();
 }

@@ -13,6 +13,7 @@
 #include "cvr_draw_tests.h"
 #include "cvr_extra_tests.h"
 #include "cvr_menu_tests.h"
+#include "cvr_notify_tests.h"
 #include "cvr_test_util.h"
 
 static void test_lrc_parse_and_hybrid(void)
@@ -174,7 +175,6 @@ static void test_utf16_tags(void)
 	g_free(path);
 	g_free(dir);
 }
-
 static void test_metadata_id3_and_flac(void)
 {
 	gchar *dir = g_dir_make_tmp("cvr-meta-XXXXXX", NULL);
@@ -479,7 +479,6 @@ static void test_provider_unavailable_fallback(void)
 	g_free(path);
 	g_free(dir);
 }
-
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
@@ -496,5 +495,6 @@ int main(int argc, char **argv)
 	cvr_add_draw_tests();
 	cvr_add_extra_tests();
 	cvr_add_menu_tests();
+	cvr_add_notify_tests();
 	return g_test_run();
 }

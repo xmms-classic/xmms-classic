@@ -21,6 +21,7 @@
 #include "main_internal.h"
 #include "playlist_notify.h"
 #include "playback_notify.h"
+#include "playlist_transition.h"
 #include "playlistwin_internal.h"
 
 #define NOTIFY_LIST		(1u << 0)
@@ -376,6 +377,7 @@ void playlist_notify_song_info_for(PlaylistNotifyToken token, int rate,
 	latest_freq = freq;
 	latest_nch = nch;
 	notify_queue_locked(NOTIFY_SONG_INFO);
+	playlist_transition_record_start(row, &token, rate, freq, nch);
 	g_mutex_unlock(&notify_mutex);
 	playlist_row_free(row);
 }

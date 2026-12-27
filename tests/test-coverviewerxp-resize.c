@@ -313,6 +313,7 @@ static void test_live_stepped_drag_no_throttle_warnings(void)
 
 	gboolean loaded = g_file_get_contents(trace, &text, NULL, NULL);
 	g_assert_true(loaded);
+	g_assert_null(strstr(text, "cover.ipc"));
 	g_assert_nonnull(strstr(text, "role=cover kind=motion"));
 	g_assert_nonnull(strstr(text, "input.dispatch"));
 	g_assert_nonnull(strstr(text, "cover.motion.end"));

@@ -448,6 +448,7 @@ void playlist_eof_reached(void)
 		if (!cfg.repeat)
 		{
 			PL_UNLOCK();
+			playlist_notify_playback_ended();
 			playlist_notify_clear();
 			playlist_notify_info_text();
 			return;

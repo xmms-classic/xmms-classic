@@ -17,6 +17,8 @@
 #include "xmms/vis.h"
 #include "xmms/main.h"
 #include "cvr_draw_work.h"
+#include "General/coverviewerxp/cvr_notify.h"
+#include "cvr_notify_stub.h"
 #include "cvr_stub_skin.h"
 
 static void remove_tree(const gchar *path)
@@ -143,17 +145,21 @@ CvrState *dirty_state_new(DirtyFixture *f)
 	g_assert_cmpuint(st->covers->paths->len, ==, 3);
 	st->area = (GtkWidget *) st;
 	cvr_stub_set_title("A Very Long Track Title That Must Scroll Past The Band");
+	cvr_test_notify_reset();
+	cvr_test_playlist_set_current(f->track, "Dirty Song");
+	cvr_notify_connect(st);
 	return st;
 }
 
 void dirty_state_free(CvrState *st)
 {
+	cvr_notify_disconnect(st);
+	cvr_test_notify_reset();
 	cvr_resize_cancel(st);
 	cfg.doublesize = 0;
+	cfg.shuffle = FALSE;
+	cfg.repeat = FALSE;
 	cvr_draw_work_set_widget_size(0, 0);
-	cvr_test_remote_set_track(NULL, 0, 0);
-	cvr_test_remote_set_time(0, FALSE);
-	cvr_test_remote_set_shuffle_repeat(FALSE, FALSE);
 	st->window = NULL;
 	st->area = NULL;
 	cvr_state_free(st);

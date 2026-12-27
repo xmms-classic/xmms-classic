@@ -21,6 +21,11 @@ typedef struct
 {
 	CvrConfig cfg;
 	gint session;
+	guint metadata_listener_id;
+	guint position_listener_id;
+	guint list_listener_id;
+	guint64 playback_id;
+	gint position_ms;
 	GtkWidget *window;
 	GtkWidget *area;
 	guint tick_tag;
