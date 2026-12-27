@@ -25,6 +25,8 @@
 typedef GtkWidget *(*CvrGetWindowFunc)(void);
 typedef void (*CvrApplySizeFunc)(gint, gint);
 typedef void (*CvrApplyGeomFunc)(gint, gint, gint, gint);
+typedef gboolean (*CvrGetDragBarFunc)(gint *, gint *, gint *, gint *,
+				      gint *);
 
 typedef struct
 {
@@ -32,6 +34,7 @@ typedef struct
 	CvrGetWindowFunc get_window;
 	CvrApplySizeFunc apply_size;
 	CvrApplyGeomFunc apply_geometry;
+	CvrGetDragBarFunc get_drag_bar;
 } CvrLayoutPlugin;
 
 GeneralPlugin *cvr_layout_find_plugin(void);

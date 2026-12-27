@@ -66,6 +66,8 @@ gboolean cvr_layout_resolve_plugin(CvrLayoutPlugin *cvr)
 			(gpointer *) &cvr->apply_size);
 	g_module_symbol(gp->handle, "cvr_plugin_apply_window_geometry",
 			(gpointer *) &cvr->apply_geometry);
+	g_module_symbol(gp->handle, "cvr_plugin_get_drag_bar",
+			(gpointer *) &cvr->get_drag_bar);
 	if (cvr->get_window && cvr->apply_size && cvr->apply_geometry)
 		return TRUE;
 	memset(cvr, 0, sizeof (*cvr));
