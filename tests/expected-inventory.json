@@ -337,6 +337,7 @@
       ],
       "policy": "required",
       "required_cases": [
+        "/christmas-tree/audio/advance-between-updates",
         "/christmas-tree/audio/band-assignment",
         "/christmas-tree/audio/beat-onset",
         "/christmas-tree/audio/desk-spectrum",
@@ -804,16 +805,21 @@
         "/ctrlserver/config-get",
         "/ctrlserver/config-get-missing",
         "/ctrlserver/config-set",
+        "/ctrlserver/dispatch-bounded-yield",
+        "/ctrlserver/dispatch-lock-released",
         "/ctrlserver/enqueue-ack-order",
         "/ctrlserver/existing-commands",
         "/ctrlserver/extended-single-reply",
+        "/ctrlserver/mixed-flood-shutdown",
         "/ctrlserver/no-duplicate-ack",
         "/ctrlserver/outbox-bounds-disconnect",
         "/ctrlserver/outbox-broken-accounting",
         "/ctrlserver/outbox-concurrent-flush",
         "/ctrlserver/outbox-deadline-expires",
+        "/ctrlserver/owner-edits-ordered",
+        "/ctrlserver/owner-self-command-no-wait",
+        "/ctrlserver/playlist-before-drain-completion",
         "/ctrlserver/playlist-completion-ack-order",
-        "/ctrlserver/playlist-inline-completion",
         "/ctrlserver/slow-peer-enqueue-ack",
         "/ctrlserver/slow-reader-deadline",
         "/ctrlserver/payload-layout",
@@ -825,7 +831,9 @@
         "/ctrlserver/reply-ack-order",
         "/ctrlserver/slow-reader-healthy-ping",
         "/ctrlserver/slow-reader-over-bound",
-        "/ctrlserver/vis-client-category"
+        "/ctrlserver/startup-plugin-no-self-wait",
+        "/ctrlserver/vis-client-category",
+        "/ctrlserver/wake-owner-context"
       ]
     },
     "test-ctrlserver-registry": {
@@ -1341,7 +1349,8 @@
         "/ffaudio-playlist/song-change-formats",
         "/ffaudio-playlist/song-change-rapid-fixtures",
         "/ffaudio-playlist/song-change-repeated-stop-fixture",
-        "/ffaudio-playlist/song-change-no-advance-end"
+        "/ffaudio-playlist/song-change-no-advance-end",
+        "/ffaudio-playlist/eof-during-idle-flood"
       ]
     },
     "test-ffaudio-variations": {
@@ -1771,6 +1780,7 @@
       "required_cases": [
         "/keyboard-shortcuts/global-shortcuts-work-from-equalizer",
         "/keyboard-shortcuts/global-shortcuts-work-from-playlist",
+        "/keyboard-shortcuts/input-fair-during-control-flood",
         "/keyboard-shortcuts/main-window-activates-menu-shortcuts"
       ]
     },
@@ -2137,11 +2147,17 @@
       "required_cases": [
         "/playlist-model/load-m3u-round-trip",
         "/playlist-model/load-pls-metadata",
+        "/playlist-model/persist-coalesces-during-write",
+        "/playlist-model/persist-content-changes",
+        "/playlist-model/persist-failure-keeps-pending",
+        "/playlist-model/persist-failure-keeps-valid",
+        "/playlist-model/persist-metadata-format",
         "/playlist-model/queue-helpers",
         "/playlist-model/randomize-shape",
         "/playlist-model/save-concurrent-mutation",
         "/playlist-model/save-m3u",
         "/playlist-model/save-pls",
+        "/playlist-model/save-preserves-last-valid",
         "/playlist-model/selection-range-and-invert",
         "/playlist-model/sort-by-date",
         "/playlist-model/sort-by-filename-and-reverse",
@@ -2336,7 +2352,8 @@
         "/prefsconfig/boolean-round-trip",
         "/prefsconfig/integer-and-string",
         "/prefsconfig/known-keys",
-        "/prefsconfig/normalized-unchanged"
+        "/prefsconfig/normalized-unchanged",
+        "/prefsconfig/playlist-format-separate"
       ]
     },
     "test-prefs-isolation": {
@@ -2754,6 +2771,7 @@
         }
       ],
       "required_cases": [
+        "/vischristmastree/offscreen-fallback",
         "/vischristmastree/placeholder-fallback"
       ]
     },

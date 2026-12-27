@@ -65,17 +65,11 @@ static gboolean dispatch_run_packet(PacketNode *pkt)
 	return FALSE;
 }
 
-static void dispatch_run_playlist(PacketNode *pkt)
-{
-	dispatch_record_action(pkt);
-}
-
 static const CtrlDispatchOps dispatch_ops = {
 	.reply_inline = dispatch_reply_inline,
 	.serve_extended = dispatch_extended,
 	.run_extended = dispatch_extended,
 	.run_packet = dispatch_run_packet,
-	.run_playlist = dispatch_run_playlist,
 };
 
 static void dispatch_handle_request(gint fd, const ClientPktHeader *hdr,

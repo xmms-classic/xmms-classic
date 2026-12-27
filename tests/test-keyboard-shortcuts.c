@@ -3,9 +3,15 @@
 #include <X11/extensions/XTest.h>
 #include <glib.h>
 #include <glib/gstdio.h>
+#include <poll.h>
 #include <signal.h>
 #include <string.h>
+#include <sys/socket.h>
+#include <sys/un.h>
 #include <sys/wait.h>
+#include <unistd.h>
+
+#include "libxmms/ctrlproto.h"
 
 #ifndef XMMS_BINARY
 #define XMMS_BINARY "../xmms/xmms-classic"
@@ -189,6 +195,7 @@ static GPid spawn_xmms(const gchar *runtime_directory, gboolean trace)
 	environment = g_environ_setenv(environment, "GDK_BACKEND", "x11",
 				       TRUE);
 	environment = g_environ_unsetenv(environment, "XMMS_USER_DIR");
+	environment = g_environ_unsetenv(environment, "XMMS_SOCKET_ABSTRACT");
 	g_assert_true(g_spawn_async(NULL, arguments, environment,
 				    G_SPAWN_DO_NOT_REAP_CHILD, NULL, NULL,
 				    &child, &error));
@@ -357,6 +364,8 @@ static void test_global_shortcuts_work_from_equalizer(void)
 	g_free(runtime_directory);
 }
 
+#include "keyboard-shortcuts-control-test.h"
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
@@ -366,6 +375,8 @@ int main(int argc, char **argv)
 			test_global_shortcuts_work_from_playlist);
 	g_test_add_func("/keyboard-shortcuts/global-shortcuts-work-from-equalizer",
 			test_global_shortcuts_work_from_equalizer);
+	g_test_add_func("/keyboard-shortcuts/input-fair-during-control-flood",
+			test_input_stays_fair_during_control_flood);
 
 	return g_test_run();
 }

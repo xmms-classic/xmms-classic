@@ -25,7 +25,6 @@
 gboolean setup_ctrlsocket(void);
 void cleanup_ctrlsocket(void);
 void start_ctrlsocket(void);
-void check_ctrlsocket(void);
 gint ctrlsocket_get_session_id(void);
 
 #endif

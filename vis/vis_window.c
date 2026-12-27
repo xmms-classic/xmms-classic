@@ -19,33 +19,17 @@ struct VisWindow
 	guint height;
 	gboolean use_gl;
 	gboolean in_render;
+	gboolean mapped;
+	gboolean suspended;
+	gboolean visible;
 	gboolean keep_awake_requested;
 	gboolean (*render_cb)(gpointer data);
 	gpointer render_data;
+	void (*visible_cb)(gpointer data, gboolean mapped);
+	gpointer visible_data;
 	VisGlBuffer gl;
 	VisKeepAwake *keep_awake;
 };
-
-static void install_background(void)
-{
-	GtkCssProvider *provider = gtk_css_provider_new();
-
-#if GTK_MAJOR_VERSION > 4 || \
-	(GTK_MAJOR_VERSION == 4 && GTK_MINOR_VERSION >= 12)
-	gtk_css_provider_load_from_string(provider,
-					  "picture { background-color: black; }"
-					  "glarea { background-color: black; }");
-#else
-	gtk_css_provider_load_from_data(provider,
-					"picture { background-color: black; }"
-					"glarea { background-color: black; }",
-					-1);
-#endif
-	gtk_style_context_add_provider_for_display(
-		gdk_display_get_default(), GTK_STYLE_PROVIDER(provider),
-		GTK_STYLE_PROVIDER_PRIORITY_APPLICATION);
-	g_object_unref(provider);
-}
 
 static gboolean close_requested(GtkWindow *widget, gpointer data)
 {
@@ -83,12 +67,49 @@ static void fullscreen_changed(GObject *object, GParamSpec *pspec,
 }
 
 
+static void update_window_visibility(VisWindow *window)
+{
+	gboolean visible = window->mapped && !window->suspended;
+
+	if (visible == window->visible)
+		return;
+	window->visible = visible;
+	xmms_trace_stage(visible ? "vis.window-mapped" :
+			 "vis.window-unmapped", NULL);
+	if (window->visible_cb)
+		window->visible_cb(window->visible_data, visible);
+}
+
 static void window_mapped(GtkWidget *widget, gpointer data)
 {
+	VisWindow *window = data;
+
 	(void) widget;
-	(void) data;
-	xmms_trace_stage("vis.window-mapped", NULL);
+	window->mapped = TRUE;
+	update_window_visibility(window);
 }
+
+static void window_unmapped(GtkWidget *widget, gpointer data)
+{
+	VisWindow *window = data;
+
+	(void) widget;
+	window->mapped = FALSE;
+	update_window_visibility(window);
+}
+
+#if GTK_MAJOR_VERSION > 4 || \
+	(GTK_MAJOR_VERSION == 4 && GTK_MINOR_VERSION >= 12)
+static void window_suspended_changed(GObject *object, GParamSpec *pspec,
+				     gpointer data)
+{
+	VisWindow *window = data;
+
+	(void) pspec;
+	window->suspended = gtk_window_is_suspended(GTK_WINDOW(object));
+	update_window_visibility(window);
+}
+#endif
 
 static gboolean key_pressed(GtkEventControllerKey *controller, guint keyval,
 			    guint keycode, GdkModifierType state, gpointer data)
@@ -176,6 +197,10 @@ VisWindow *vis_window_new(GMainLoop *loop, const gchar *title,
 	window->height = height ? height : 240;
 	window->keep_awake = vis_keep_awake_new();
 	window->window = gtk_window_new();
+#if GTK_MAJOR_VERSION > 4 || \
+	(GTK_MAJOR_VERSION == 4 && GTK_MINOR_VERSION >= 12)
+	window->suspended = gtk_window_is_suspended(GTK_WINDOW(window->window));
+#endif
 	window->area = gtk_gl_area_new();
 	gtk_gl_area_set_has_depth_buffer(GTK_GL_AREA(window->area), TRUE);
 	window->content = window->area;
@@ -191,13 +216,20 @@ VisWindow *vis_window_new(GMainLoop *loop, const gchar *title,
 	g_signal_connect(window->window, "close-request",
 			 G_CALLBACK(close_requested), loop);
 	g_signal_connect(window->window, "map", G_CALLBACK(window_mapped),
-			 NULL);
+			 window);
+	g_signal_connect(window->window, "unmap",
+			 G_CALLBACK(window_unmapped), window);
 	g_signal_connect(window->window, "notify::fullscreened",
 			 G_CALLBACK(fullscreen_changed), window);
+#if GTK_MAJOR_VERSION > 4 || \
+	(GTK_MAJOR_VERSION == 4 && GTK_MINOR_VERSION >= 12)
+	g_signal_connect(window->window, "notify::suspended",
+			 G_CALLBACK(window_suspended_changed), window);
+#endif
 	keys = gtk_event_controller_key_new();
 	g_signal_connect(keys, "key-pressed", G_CALLBACK(key_pressed), window);
 	gtk_widget_add_controller(window->window, keys);
-	install_background();
+	vis_window_style_install();
 	return window;
 }
 
@@ -226,6 +258,8 @@ void vis_window_set_icon(VisWindow *window, const gchar *app_id,
 void vis_window_show(VisWindow *window)
 {
 	GdkGLContext *context;
+	const gchar *disable_gl;
+	gboolean gl_disabled;
 
 	if (!window)
 		return;
@@ -236,7 +270,10 @@ void vis_window_show(VisWindow *window)
 	context = window->area
 		? gtk_gl_area_get_context(GTK_GL_AREA(window->area))
 		: NULL;
-	if (!context ||
+	disable_gl = g_getenv("XMMS_VIS_DISABLE_GL");
+	gl_disabled = disable_gl && *disable_gl &&
+		g_strcmp0(disable_gl, "0") != 0;
+	if (gl_disabled || !context ||
 	    gtk_gl_area_get_error(GTK_GL_AREA(window->area)) != NULL)
 	{
 		create_picture(window);
@@ -392,6 +429,19 @@ void vis_window_set_renderer(VisWindow *window,
 		return;
 	window->render_cb = render;
 	window->render_data = data;
+}
+
+void vis_window_set_visible_callback(VisWindow *window,
+				     void (*callback)(gpointer data,
+						      gboolean mapped),
+				     gpointer data)
+{
+	if (!window)
+		return;
+	window->visible_cb = callback;
+	window->visible_data = data;
+	if (callback)
+		callback(data, window->visible);
 }
 
 void vis_window_request_render(VisWindow *window)

@@ -169,11 +169,18 @@ queues one idle callback on the main thread.
 
 ### Save and dead-file scans
 
-`playlist_save` appends formatted rows to a `GString` while it holds
-`PL_LOCK`, releases the lock, then writes the buffer. `playlist_remove_dead_files`
-snapshots filenames under the lock, probes them (`input_scan_dir`, `access`)
-without it, and re-locks to delete only entries still present by pointer
-identity. Neither path holds the playlist mutex across file or directory I/O.
+XMMS Classic separates playlist saves from settings saves. `save_config()`
+writes only the settings file. `playlist_persist.c` keeps the default
+`xmms.m3u` copy: playlist mutations and changes to `use_pl_metadata` mark it
+dirty, and an ordered background writer debounces the changes and writes the
+latest snapshot. It copies entry strings under `PL_LOCK`, formats off the
+lock, writes a same-directory temporary file, checks write, sync and close
+results, and replaces the target with `rename`. Manual save calls through
+`playlist_save` share the same snapshot and atomic file path but complete
+synchronously. `playlist_remove_dead_files` snapshots filenames under the
+lock, probes them (`input_scan_dir`, `access`) without it, and re-locks to
+delete only entries still present by pointer identity. None of these paths
+holds the playlist mutex across file or directory I/O.
 
 ### Config behavior
 

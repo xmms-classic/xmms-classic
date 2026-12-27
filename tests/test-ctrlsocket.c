@@ -16,7 +16,7 @@
 /*
  * Drives the production controlsocket.c over a real AF_UNIX socket: the
  * static ctrl_dispatch_ops table, the CMD_VIS_FRAME branch and the
- * check_ctrlsocket() drain call are the production ones; player state and
+ * main-context owner wake are the production ones; player state and
  * the queue hooks are stubs.
  */
 
@@ -29,7 +29,6 @@ static FakeBackend fake;
 static XmmsCtrlBackend test_backend;
 
 static gint run_packet_calls;
-static gint run_playlist_calls;
 static gint serve_extended_calls;
 static gint run_extended_calls;
 static gint quit_calls;
@@ -38,7 +37,6 @@ static gint last_command;
 static void reset_counters(void)
 {
 	g_atomic_int_set(&run_packet_calls, 0);
-	g_atomic_int_set(&run_playlist_calls, 0);
 	g_atomic_int_set(&serve_extended_calls, 0);
 	g_atomic_int_set(&run_extended_calls, 0);
 	g_atomic_int_set(&quit_calls, 0);
@@ -87,11 +85,6 @@ gboolean ctrlsocket_run_packet(PacketNode *pkt)
 	g_atomic_int_add(&run_packet_calls, 1);
 	g_atomic_int_set(&last_command, pkt->hdr.command);
 	return pkt->hdr.command == CMD_QUIT;
-}
-void run_deferred_command(PacketNode *pkt)
-{
-	g_atomic_int_add(&run_playlist_calls, 1);
-	g_atomic_int_set(&last_command, pkt->hdr.command);
 }
 XmmsCtrlServeResult ctrlsocket_run_extended(PacketNode *pkt,
 					    GByteArray **reply)
@@ -188,6 +181,12 @@ static void expect_no_reply(gint fd, gint timeout_ms)
 	g_assert_cmpint(rc, ==, 0);
 }
 
+static void pump_owner(void)
+{
+	while (g_main_context_iteration(NULL, FALSE))
+		;
+}
+
 static gint expect_position_reply(gint fd)
 {
 	ServerPktHeader hdr;
@@ -221,7 +220,7 @@ static void test_inline_reply_reaches_client(void)
 	socket_down();
 }
 
-static void test_check_ctrlsocket_drains_queued_packets(void)
+static void test_owner_context_drains_queued_packets(void)
 {
 	gint count;
 	gint fd;
@@ -234,7 +233,7 @@ static void test_check_ctrlsocket_drains_queued_packets(void)
 	fd = client_connect();
 	send_request(fd, CMD_PLAY, NULL, 0);
 	expect_ack(fd);
-	check_ctrlsocket();
+	pump_owner();
 	count = g_atomic_int_get(&run_packet_calls);
 	g_assert_cmpint(count, ==, 1);
 	count = g_atomic_int_get(&last_command);
@@ -246,7 +245,7 @@ static void test_check_ctrlsocket_drains_queued_packets(void)
 	fd = client_connect();
 	send_request(fd, CMD_QUIT, NULL, 0);
 	expect_ack(fd);
-	check_ctrlsocket();
+	pump_owner();
 	count = g_atomic_int_get(&run_packet_calls);
 	g_assert_cmpint(count, ==, 2);
 	count = g_atomic_int_get(&quit_calls);
@@ -324,7 +323,7 @@ static void test_registration_and_extended_drain(void)
 	close(fence);
 	expect_no_reply(fd, 150);
 
-	check_ctrlsocket();
+	pump_owner();
 	count = g_atomic_int_get(&run_extended_calls);
 	g_assert_cmpint(count, ==, 1);
 	count = g_atomic_int_get(&last_command);
@@ -347,19 +346,24 @@ static void test_playlist_completion_acks(void)
 	reset_counters();
 	socket_up();
 
-	/* While the owner has never drained, playlist work runs inline and
-	 * the completion acknowledgement is queued only after it ran. */
 	fd = client_connect();
 	send_request(fd, CMD_PLAYLIST_ADD, "entry", 5);
-	expect_ack(fd);
-	count = g_atomic_int_get(&run_playlist_calls);
+	fence = client_connect();
+	send_request(fence, CMD_GET_PLAYLIST_POS, NULL, 0);
+	g_assert_cmpint(expect_position_reply(fence), ==, TEST_POSITION);
+	close(fence);
+	expect_no_reply(fd, 150);
+	count = g_atomic_int_get(&run_packet_calls);
+	g_assert_cmpint(count, ==, 0);
+
+	pump_owner();
+	count = g_atomic_int_get(&run_packet_calls);
 	g_assert_cmpint(count, ==, 1);
 	count = g_atomic_int_get(&last_command);
 	g_assert_cmpint(count, ==, CMD_PLAYLIST_ADD);
+	expect_ack(fd);
 	close(fd);
 
-	/* After an owner drain the same command defers and the drain acks. */
-	check_ctrlsocket();
 	fd = client_connect();
 	send_request(fd, CMD_PLAYLIST_ADD, "entry", 5);
 	fence = client_connect();
@@ -368,11 +372,9 @@ static void test_playlist_completion_acks(void)
 	close(fence);
 	expect_no_reply(fd, 150);
 
-	check_ctrlsocket();
+	pump_owner();
 	count = g_atomic_int_get(&run_packet_calls);
-	g_assert_cmpint(count, ==, 1);
-	count = g_atomic_int_get(&last_command);
-	g_assert_cmpint(count, ==, CMD_PLAYLIST_ADD);
+	g_assert_cmpint(count, ==, 2);
 	expect_ack(fd);
 	close(fd);
 
@@ -394,7 +396,7 @@ int main(int argc, char **argv)
 	g_test_add_func("/controlsocket/inline-reply",
 			test_inline_reply_reaches_client);
 	g_test_add_func("/controlsocket/drain-runs-queued-packet",
-			test_check_ctrlsocket_drains_queued_packets);
+			test_owner_context_drains_queued_packets);
 	g_test_add_func("/controlsocket/vis-frame-served-without-drain",
 			test_vis_frame_served_without_drain);
 	g_test_add_func("/controlsocket/registration-and-extended-drain",

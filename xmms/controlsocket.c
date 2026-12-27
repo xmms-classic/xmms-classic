@@ -33,6 +33,7 @@ static gchar *socket_name;
 static XmmsCtrlReactor *ctrl_reactor;
 
 static void *ctrlsocket_func(void *);
+static void bind_owner_context(void);
 static pthread_t ctrlsocket_thread;
 static gboolean going = TRUE, started = FALSE;
 
@@ -75,6 +76,7 @@ gboolean setup_ctrlsocket(void)
 				ctrl_dispatch_reset();
 				ctrlsocket_backend_init();
 				ctrl_reactor = xmms_ctrl_reactor_new(XMMS_CTRL_REQUEST_TIMEOUT_MS);
+				bind_owner_context();
 
 				pthread_create(&ctrlsocket_thread, NULL, ctrlsocket_func, NULL);
 				socket_name = xmms_ctrl_socket_is_abstract() ?
@@ -114,6 +116,7 @@ void cleanup_ctrlsocket(void)
 		pthread_cond_signal(&start_cond);
 		pthread_mutex_unlock(&start_mutex);
 		pthread_join(ctrlsocket_thread, NULL);
+		ctrl_dispatch_unbind_owner();
 		ctrl_dispatch_reset();
 		xmms_ctrl_reactor_free(ctrl_reactor);
 		ctrl_reactor = NULL;
@@ -285,8 +288,26 @@ static const CtrlDispatchOps ctrl_dispatch_ops = {
 	.serve_extended = ctrlsocket_handle_registration,
 	.run_extended = ctrlsocket_run_extended,
 	.run_packet = ctrlsocket_run_packet,
-	.run_playlist = run_deferred_command,
 };
+
+static void ctrl_quit_cb(gpointer data)
+{
+	(void) data;
+	mainwin_quit_cb();
+}
+
+static void bind_owner_context(void)
+{
+	GMainContext *context;
+
+	if (!ctrl_reactor)
+		return;
+	context = g_main_context_ref_thread_default();
+	ctrl_dispatch_bind_owner(context,
+				 xmms_ctrl_reactor_outbox(ctrl_reactor),
+				 &ctrl_dispatch_ops, ctrl_quit_cb, NULL);
+	g_main_context_unref(context);
+}
 
 static void ctrlsocket_serve_request(gint fd, const ClientPktHeader *hdr,
 				    gpointer data, gpointer user_data)
@@ -337,13 +358,4 @@ void *ctrlsocket_func(void *arg)
 				  strerror(errno));
 	}
 	pthread_exit(NULL);
-}
-
-void check_ctrlsocket(void)
-{
-	XmmsCtrlOutbox *outbox;
-
-	outbox = ctrl_reactor ? xmms_ctrl_reactor_outbox(ctrl_reactor) : NULL;
-	if (ctrl_dispatch_drain(outbox, &ctrl_dispatch_ops))
-		mainwin_quit_cb();
 }

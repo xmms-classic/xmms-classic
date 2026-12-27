@@ -92,6 +92,8 @@ gboolean playlist_get_info_entry(PlaylistEntry *entry)
 
 	entry->title = temp_title;
 	entry->length = temp_length;
+	if (playlist_persist_metadata_enabled())
+		playlist_persist_mark_dirty();
 
 	return TRUE;
 }
@@ -333,6 +335,8 @@ gboolean playlist_read_info_selection(void)
 		}
 	}
 	PL_UNLOCK();
+	if (retval && playlist_persist_metadata_enabled())
+		playlist_persist_mark_dirty();
 	playlist_notify_list();
 	return retval;
 }
@@ -340,6 +344,7 @@ gboolean playlist_read_info_selection(void)
 void playlist_read_info(int pos)
 {
 	GList *node;
+	gboolean changed = FALSE;
 
 	PL_LOCK();
 	if ((node = g_list_nth(get_playlist(), pos)) != NULL)
@@ -351,7 +356,10 @@ void playlist_read_info(int pos)
 		entry->title = NULL;
 		entry->length = -1;
 		playlist_get_info_entry(entry);
+		changed = TRUE;
 	}
 	PL_UNLOCK();
+	if (changed && playlist_persist_metadata_enabled())
+		playlist_persist_mark_dirty();
 	playlist_notify_list();
 }

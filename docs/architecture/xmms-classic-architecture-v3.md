@@ -405,7 +405,7 @@ Preferences remembers the values it loaded and [sends only the changes][prefwind
 
 ### Applying and saving settings
 
-The player can apply a setting in memory before saving it to disk. If the player exits unexpectedly between those steps, the change is lost on restart. In XMMS Classic, [saving the configuration][config] also writes the playlist. A later save can still overwrite changes to the two equalizer preset file settings.
+The player can apply a setting in memory before saving it to disk. If the player exits unexpectedly between those steps, the change is lost on restart. XMMS Classic [saves the configuration][config] and the default playlist separately: unrelated settings saves do not walk or rewrite the playlist, while playlist edits and a change to the metadata format schedule an ordered background save. A later save can still overwrite changes to the two equalizer preset file settings.
 
 ### Redrawing the cover panel
 
@@ -482,7 +482,7 @@ Plugins also depend on libraries they use directly. A plugin built for XMMS 1.2.
 | --- | --- | --- |
 | Audio | ALSA and Disk Writer share the output code. The optional `ffaudio` plugin handles several formats. | Verify playback, seeking, tags and equalizer behavior for each format before replacing individual decoders. |
 | Skinned windows | The windows dock and scale. The cover panel resizes in fixed steps. | Let a dragged edge align with a neighboring window and preserve the layout across scale changes and restarts. |
-| Remote commands | The socket reader handles connections independently. GTK can process the entire command queue in one pass. Startup edits, cover panel updates and Song Change transitions are local. | Limit the work GTK does per pass. |
+| Remote commands | The socket reader handles connections independently. GTK wakes for bounded command batches and yields to input and painting. Startup edits, cover panel updates and Song Change transitions are local. | Validate sustained multi-client load across the desktop. |
 | Track updates | Built-in decoders identify each playback. The cover panel receives metadata, position, list and state notifications; Song Change receives ordered transitions. | None in this area. |
 | Preferences | The settings window waits for replies on a worker and sends only changed fields. | Check related edits together, detect conflicts and save changes in order. |
 | Playlists | Jump to File searches a copy of the playlist on a worker. | Scan directories in the background and add files in small groups. |
@@ -490,7 +490,7 @@ Plugins also depend on libraries they use directly. A plugin built for XMMS 1.2.
 
 ## 14. Implementing the remaining changes
 
-The next step for remote commands is to let GTK return to window events between batches of commands. Startup edits, cover panel updates and Song Change transitions now use local APIs. Work on settings and visualizations can proceed separately.
+GTK wakes for bounded command batches and returns to window events between them. Startup edits, cover panel updates and Song Change transitions use local APIs. Work on settings and visualizations can proceed separately.
 
 ```mermaid
 flowchart TD

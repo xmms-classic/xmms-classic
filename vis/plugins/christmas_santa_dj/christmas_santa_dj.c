@@ -87,6 +87,17 @@ static gboolean host_make_current(void)
 	return host->make_gl_current(host->user_data);
 }
 
+static gint64 host_frame_time(void)
+{
+	if (host &&
+	    host->size >=
+		    G_STRUCT_OFFSET(XmmsVisClientHost, get_frame_time) +
+			    sizeof (host->get_frame_time) &&
+	    host->get_frame_time)
+		return host->get_frame_time(host->user_data);
+	return g_get_monotonic_time();
+}
+
 static gboolean host_can_request_keep_awake(void)
 {
 	return host &&
@@ -144,17 +155,23 @@ static void current_size(guint *width, guint *height)
 static void update_analysis(const XmmsVisClientFrame *frame)
 {
 	gboolean valid;
-	gint64 now = g_get_monotonic_time();
+	gboolean stale;
+	gint64 now = host_frame_time();
 	gdouble seconds = (now - last_render) / 1000000.0;
 
+	if (seconds < 0.0)
+		seconds = 0.0;
 	last_render = now;
 	valid = frame &&
 		(frame->flags & XMMS_VIS_CLIENT_FRAME_VALID) &&
 		frame->freq[0] && frame->freq_bins;
-	christmas_audio_analysis_update(&analysis,
-					valid ? frame->freq[0] : NULL,
-					valid ? frame->freq_bins : 0,
-					valid, seconds);
+	stale = valid && (frame->flags & XMMS_VIS_CLIENT_FRAME_STALE);
+	if (stale)
+		christmas_audio_analysis_advance(&analysis, seconds);
+	else
+		christmas_audio_analysis_update(
+			&analysis, valid ? frame->freq[0] : NULL,
+			valid ? frame->freq_bins : 0, valid, seconds);
 }
 
 static void present_pixels(const guint8 *pixels, guint width, guint height)
@@ -204,7 +221,7 @@ static gboolean christmas_init(XmmsVisClientHost *client_host)
 		return FALSE;
 	host = client_host;
 	christmas_audio_analysis_init(&analysis);
-	last_render = g_get_monotonic_time();
+	last_render = host_frame_time();
 	last_keep_awake_check = 0;
 	keep_awake_known = FALSE;
 	keep_awake_requested = FALSE;

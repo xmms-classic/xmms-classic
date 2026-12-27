@@ -417,14 +417,18 @@ the main thread and:
 3. On output failure (`time == -2`) → error UI + stop
 4. Otherwise update time displays, seekbar, playlist time
 5. **`input_update_vis(time)`** → drain vis queue → built-in + Vis plugins
-6. **`check_ctrlsocket()`** → apply mutating remote commands queued by the control-socket reader thread
-7. Trigger skinned redraws as needed
+6. Trigger skinned redraws as needed
+
+Control commands are not processed from this timer. The reader thread wakes
+the main context when ready model or UI work is queued; the owner dispatch
+runs a detached batch on the GTK thread at idle priority and yields to input
+and painting after a measured budget.
 
 ```mermaid
 flowchart TD
     T["GLib timeout ~10ms"] --> I[idle_func]
     I --> P{playing?}
-    P -->|no| C["check_ctrlsocket / light UI"]
+    P -->|no| C["light UI"]
     P -->|yes| G[input_get_time]
     G --> Eof{time?}
     Eof -->|EOF -1| N[playlist_eof_reached]
@@ -437,8 +441,9 @@ flowchart TD
 ```
 
 This is why UI code must be careful with locks: `idle_func` is the heartbeat
-that couples **playlist advancement**, **visualization**, and **IPC** to the
-GTK thread.
+that couples **playlist advancement** and **visualization** to the GTK
+thread. Its active EOF and error checks stay independent of rendering and
+control-socket dispatch.
 
 ---
 
@@ -457,8 +462,8 @@ flowchart LR
     end
 
     subgraph Process["xmms-classic process"]
-        RTH[ctrlsocket reader thread<br/>getters · playlist edits · queue mutations]
-        SOCK[check_ctrlsocket in idle_func<br/>apply mutations on GTK thread]
+        RTH[ctrlsocket reader thread<br/>getters · vis frames · queue work]
+        SOCK[main-context owner dispatch<br/>bounded GTK-thread batch]
         API["Same core APIs as UI<br/>playlist_play, input_*, cfg, show/hide"]
         CHROME[Window show/hide / toggle bits]
     end
@@ -474,8 +479,8 @@ flowchart LR
 | Mechanism | Role |
 | --- | --- |
 | `setup_ctrlsocket` | Opens the Unix socket and starts the reader thread |
-| Reader thread (`ctrlsocket_func`) | Accepts clients, parses frames, answers read-only getters, applies playlist edits, queues the rest |
-| `check_ctrlsocket` (from `idle_func`) | Applies queued mutations on the GTK/main thread |
+| Reader thread (`ctrlsocket_func`) | Accepts clients, parses frames, answers read-only getters and vis frames, queues model or UI work, wakes the main context |
+| `ctrl_dispatch_handle` / owner wake (`control_dispatch.c`) | Detaches queued work under the queue lock and applies bounded batches on the GTK/main thread without holding that lock |
 | `libxmms/xmmsctrl*.c` | Client API used by tools and plugins; framing lives in `libxmms/ctrlproto.c` |
 | `CMD_*` enum in `libxmms/ctrlproto.h` | Play, playlist edit, volume, EQ, window toggles, quit, … |
 
@@ -564,7 +569,7 @@ A simplified startup order when reading `main.c`:
 | Preferences / plugin enable | `prefs/`, `xmms/prefs_config.c` |
 | Built-in analyzer/scope | `vis.c`, `svis.c`, `visualization.c` |
 | Window snapping | `dock.c` |
-| Remote control socket API | `controlsocket.c`, `controlsocket_actions.c`, `libxmms/xmmsctrl*.c`, `libxmms/ctrlproto.c` |
+| Remote control socket API | `controlsocket.c`, `controlsocket_actions.c`, `control_dispatch.c`, `libxmms/xmmsctrl*.c`, `libxmms/ctrlproto.c` |
 | Actual audio decode/output | `Input/*`, `Output/*` (not UI files) |
 
 ---
@@ -573,7 +578,7 @@ A simplified startup order when reading `main.c`:
 
 1. **UI is skinned chrome + callbacks**, not the media engine.  
 2. **Playlist + input glue** are the real “controller”; windows are views.  
-3. **`idle_func` is mandatory reading** — it ties time, EOF, vis, and IPC to GTK.  
+3. **`idle_func` is mandatory reading** — it ties time, EOF, vis, and redraws to GTK, while control work wakes the main context separately.
 4. **Remote control reuses core APIs**, so behavior stays consistent without a
    second implementation.  
 5. **Plugins extend behavior and dialogs**, but the classic three windows stay

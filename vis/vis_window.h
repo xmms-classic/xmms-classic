@@ -9,6 +9,7 @@ VisWindow *vis_window_new(GMainLoop *loop, const gchar *title,
 			  guint width, guint height);
 void vis_window_set_icon(VisWindow *window, const gchar *app_id,
 			 const gchar *icon_path);
+void vis_window_style_install(void);
 void vis_window_show(VisWindow *window);
 void vis_window_present(VisWindow *window);
 void vis_window_free(VisWindow *window);
@@ -30,6 +31,10 @@ gboolean vis_window_has_gl(VisWindow *window);
 gboolean vis_window_make_gl_current(VisWindow *window);
 void vis_window_set_renderer(VisWindow *window,
 			     gboolean (*render)(gpointer data), gpointer data);
+void vis_window_set_visible_callback(VisWindow *window,
+				     void (*callback)(gpointer data,
+						      gboolean mapped),
+				     gpointer data);
 void vis_window_request_render(VisWindow *window);
 void vis_window_request_keep_awake(VisWindow *window, gboolean enabled);
 

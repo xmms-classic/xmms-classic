@@ -46,5 +46,7 @@ void christmas_audio_analysis_update(ChristmasAudioAnalysis *analysis,
 				     guint bin_count,
 				     gboolean frame_valid,
 				     gdouble delta_seconds);
+void christmas_audio_analysis_advance(ChristmasAudioAnalysis *analysis,
+				      gdouble delta_seconds);
 
 #endif

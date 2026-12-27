@@ -233,9 +233,57 @@ static void test_desk_spectrum(void)
 		g_assert_cmpfloat(audio.meters[i], ==, 0);
 }
 
+static void test_advance_between_audio_updates(void)
+{
+	ChristmasAudioAnalysis analysis;
+	gint16 bins[CHRISTMAS_AUDIO_BINS] = { 0 };
+	gfloat beat;
+	gfloat pulse;
+	gdouble before;
+	guint i;
+
+	christmas_audio_analysis_init(&analysis);
+	settle_silence(&analysis, 30);
+	fill_band(bins, CHRISTMAS_BASS_START_BIN, CHRISTMAS_BASS_END_BIN,
+		  18000);
+	christmas_audio_analysis_update(&analysis, bins, CHRISTMAS_AUDIO_BINS,
+					TRUE, 1.0 / 60.0);
+	g_assert_cmpuint(analysis.beat_count, ==, 1);
+	beat = analysis.beat;
+	for (i = 0; i < 12; i++)
+	{
+		before = analysis.time;
+		christmas_audio_analysis_advance(&analysis, 1.0 / 60.0);
+		g_assert_cmpfloat(analysis.time, >, before);
+		g_assert_true(isfinite(analysis.star_pulse));
+		g_assert_true(isfinite(analysis.light_twinkle));
+	}
+	g_assert_cmpuint(analysis.beat_count, ==, 1);
+	g_assert_cmpfloat(analysis.beat, <, beat);
+	christmas_audio_analysis_update(&analysis, bins, CHRISTMAS_AUDIO_BINS,
+					TRUE, 1.0 / 60.0);
+	g_assert_cmpuint(analysis.beat_count, ==, 1);
+	g_assert_cmpfloat(analysis.onset, <, 0.01f);
+	g_assert_cmpfloat(analysis.beat, <, 0.8f);
+
+	christmas_audio_analysis_init(&analysis);
+	christmas_audio_analysis_advance(&analysis, 1.0 / 60.0);
+	pulse = analysis.star_pulse;
+	for (i = 0; i < 30; i++)
+		christmas_audio_analysis_advance(&analysis, 1.0 / 60.0);
+	g_assert_cmpfloat(analysis.star_pulse, >, pulse);
+	g_assert_cmpfloat(analysis.time, >, 0.48);
+	before = analysis.time;
+	christmas_audio_analysis_advance(&analysis, 10.0);
+	g_assert_cmpfloat(analysis.time - before, <=, 0.251);
+	g_assert_cmpuint(analysis.beat_count, ==, 0);
+}
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
+	g_test_add_func("/christmas-tree/audio/advance-between-updates",
+			test_advance_between_audio_updates);
 	g_test_add_func("/christmas-tree/audio/desk-spectrum", test_desk_spectrum);
 	g_test_add_func("/christmas-tree/audio/band-assignment",
 			test_band_assignment);
