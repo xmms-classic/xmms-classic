@@ -324,7 +324,9 @@ Before publishing the draft:
 4. inspect `SPDX-SBOM.json` for the components the assets ship;
 5. verify the provenance of the assets you rely on, for example
    `gh attestation verify xmms-classic_<version>_amd64.AppImage --repo
-   xmms-classic/xmms-classic`;
+   xmms-classic/xmms-classic`, or, when the installed `gh` has no
+   `attestation` subcommand, the attestations-API fallback in
+   [Verifying provenance without gh attestation](#verifying-provenance-without-gh-attestation);
 6. install and smoke-test the Ubuntu 24.04 package pair on Ubuntu 24.04;
 7. run the AppImage (`./xmms-classic_<version>_amd64.AppImage --version`) and
    smoke-test it, including audio playback on a PulseAudio/PipeWire host and
@@ -338,6 +340,68 @@ Before publishing the draft:
 Then publish the draft. Publication is permanent: the tag, notes, and all
 assets become release history and are never replaced. Delete the short-lived
 release branch afterwards.
+
+### Verifying provenance without gh attestation
+
+`gh` 2.46 has no `gh attestation` subcommand, so the preferred command in
+step 5 is unavailable on such hosts. The GitHub attestations API exposes the
+same records read-only; the sequence below needs only `gh api`, `jq`,
+`base64`, and `openssl`, and was executed against the published 0.2.0
+release. Run it in the directory with the downloaded assets and
+`SHA256SUMS`, after step 3 has checked the manifest:
+
+```sh
+ASSET=xmms-classic_<version>_amd64.AppImage
+DIGEST=$(sha256sum "$ASSET" | cut -d' ' -f1)   # must equal the SHA256SUMS entry
+gh api "/repos/xmms-classic/xmms-classic/attestations/sha256:$DIGEST" \
+  > attestation.json
+jq -r '.attestations[0].bundle.dsseEnvelope.payload' attestation.json |
+  base64 -d > payload.json
+jq -e --arg d "$DIGEST" '.subject | any(.digest.sha256 == $d)' payload.json
+```
+
+The subject digest must carry the `sha256:` prefix; bare hex returns 404.
+The last command prints `true` and exits 0 when the attested statement covers
+the asset. One attestation covers the whole release set. Prove that it covers
+every reviewed file and the manifest itself:
+
+```sh
+awk '{print $1}' SHA256SUMS | sort > listed-digests
+jq -r '.subject[].digest.sha256' payload.json | sort > attested-digests
+comm -23 listed-digests attested-digests   # must print nothing
+jq -e --arg d "$(sha256sum SHA256SUMS | cut -d' ' -f1)" \
+  '.subject | any(.digest.sha256 == $d)' payload.json
+```
+
+Then verify the statement signature against the signing certificate the
+bundle carries, and read the builder identity and provenance back:
+
+```sh
+jq -r '.attestations[0].bundle.dsseEnvelope.signatures[0].sig' attestation.json |
+  base64 -d > dsse.sig
+jq -r '.attestations[0].bundle.verificationMaterial.certificate.rawBytes' \
+  attestation.json | base64 -d > leaf.der
+pt='application/vnd.in-toto+json'
+{ printf 'DSSEv1 %d %s %d ' "${#pt}" "$pt" "$(wc -c < payload.json)"
+  cat payload.json
+} > pae.bin
+openssl x509 -inform der -in leaf.der -pubkey -noout > pubkey.pem
+openssl dgst -sha256 -verify pubkey.pem -signature dsse.sig pae.bin   # Verified OK
+openssl x509 -inform der -in leaf.der -noout -ext subjectAltName
+jq '{ref: .predicate.buildDefinition.externalParameters.workflow.ref,
+     commit: .predicate.buildDefinition.resolvedDependencies[0].digest.gitCommit,
+     run: .predicate.runDetails.metadata.invocationId}' payload.json
+```
+
+The subject alternative name must be
+`https://github.com/xmms-classic/xmms-classic/.github/workflows/release-linux-packages.yml@refs/tags/v<version>`,
+the printed `ref` must be `refs/tags/v<version>`, and `commit` must equal
+`git rev-parse "v<version>^{commit}"` for the tag under review. This fallback
+binds the reviewed bytes to the attested statement and checks the statement
+signature against the certificate the bundle carries, but it does not
+validate the Fulcio certificate chain or the Rekor transparency log entry;
+`gh attestation verify` and other Sigstore verifiers such as `cosign` do.
+Run the step 5 command whenever the installed `gh` has `gh attestation`.
 
 ## 6. Publish the snap to the Snap Store
 
@@ -393,9 +457,12 @@ force-updated and its version reused before publication, as described above.
   commit. Restore them with `git checkout HEAD -- po/`.
 - The build is defined only by Meson (`meson.build` and `meson_options.txt`);
   there are no shipped generated Autotools files.
-- On `gh` 2.46, `gh pr edit` can fail with a retired GraphQL field; update a
-  pull request body through the REST API instead
-  (`gh api -X PATCH repos/xmms-classic/xmms-classic/pulls/<n> -F body=@file.md`).
+- On `gh` 2.46, `gh pr edit` can fail with a retired GraphQL field and
+  `gh attestation` is missing entirely. Update a pull request body through
+  the REST API instead
+  (`gh api -X PATCH repos/xmms-classic/xmms-classic/pulls/<n> -F body=@file.md`),
+  and verify provenance with the attestations-API fallback in
+  [Verifying provenance without gh attestation](#verifying-provenance-without-gh-attestation).
 
 ## Implementation references
 
