@@ -109,6 +109,8 @@ static void reset_state(void)
 	g_free(cfg.playlist_font);
 	g_free(cfg.mainwin_font);
 	g_free(cfg.gentitle_format);
+	g_free(cfg.eqpreset_default_file);
+	g_free(cfg.eqpreset_extension);
 	memset(&cfg, 0, sizeof (cfg));
 	save_calls = 0;
 	playlist_format_calls = 0;
@@ -119,6 +121,8 @@ static void test_known_keys(void)
 	reset_state();
 	g_assert_true(prefs_config_known("xmms", "dim_titlebar"));
 	g_assert_true(prefs_config_known("xmms", "playlist_font"));
+	g_assert_true(prefs_config_known("xmms", "eqpreset_default_file"));
+	g_assert_true(prefs_config_known("xmms", "eqpreset_extension"));
 	g_assert_false(prefs_config_known("xmms", "no_such_key"));
 	g_assert_false(prefs_config_known("other", "dim_titlebar"));
 }
@@ -250,6 +254,43 @@ static void test_playlist_format_separate(void)
 	g_assert_cmpint(playlist_format_calls, ==, 2);
 }
 
+static void assert_config_string(const gchar *key, const gchar *expected)
+{
+	gchar *value = NULL;
+
+	g_assert_true(prefs_config_get("xmms", key, &value));
+	g_assert_cmpstr(value, ==, expected);
+	g_free(value);
+}
+
+static void test_preset_settings_live(void)
+{
+	reset_state();
+	assert_config_string("eqpreset_default_file", "dir_default.preset");
+	assert_config_string("eqpreset_extension", "preset");
+	g_assert_true(prefs_config_set("xmms", "eqpreset_default_file",
+				       "dir_default.preset"));
+	g_assert_true(prefs_config_set("xmms", "eqpreset_extension",
+				       "preset"));
+	prefs_config_flush();
+	g_assert_cmpint(save_calls, ==, 0);
+
+	g_assert_true(prefs_config_set("xmms", "eqpreset_default_file",
+				       "custom.preset"));
+	g_assert_true(prefs_config_set("xmms", "eqpreset_extension", "eqp"));
+	g_assert_cmpstr(cfg.eqpreset_default_file, ==, "custom.preset");
+	g_assert_cmpstr(cfg.eqpreset_extension, ==, "eqp");
+	prefs_config_flush();
+	g_assert_cmpint(save_calls, ==, 1);
+	assert_config_string("eqpreset_default_file", "custom.preset");
+	assert_config_string("eqpreset_extension", "eqp");
+
+	g_assert_true(prefs_config_set("xmms", "eqpreset_default_file",
+				       "custom.preset"));
+	prefs_config_flush();
+	g_assert_cmpint(save_calls, ==, 1);
+}
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
@@ -263,5 +304,7 @@ int main(int argc, char **argv)
 			test_normalized_unchanged);
 	g_test_add_func("/prefsconfig/playlist-format-separate",
 			test_playlist_format_separate);
+	g_test_add_func("/prefsconfig/preset-settings-live",
+			test_preset_settings_live);
 	return g_test_run();
 }
