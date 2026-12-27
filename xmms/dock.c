@@ -73,88 +73,83 @@ static gint docked_list_compare(DockedWindow *a, DockedWindow *b)
 	return 1;
 }
 
-static gboolean snaps_toward(gint pos, gint target, gint delta) { return delta != 0 && pos != target && ((target > pos) == (delta > 0)); }
+typedef struct
+{
+	gint raw, delta, offset, best;
+	gboolean snapped;
+} DragAxis;
 
-static void snap_edge(gint *x, gint *y, gint w, gint h, gint bx, gint by, gint bw, gint bh, gint dx, gint dy)
+static gint snap_result(DragAxis *axis)
+{
+	axis->snapped = axis->best != G_MAXINT &&
+		(axis->delta || axis->best || axis->snapped);
+	axis->offset = axis->snapped ? axis->best : 0;
+	return axis->raw + axis->offset;
+}
+
+static gboolean snap_candidate(DragAxis *axis, gint gap, gboolean align)
+{
+	/* The pointer can cross the target between two motion events. */
+	gint previous_gap = gap + axis->delta;
+	gboolean held = axis->snapped && previous_gap == axis->offset;
+	gboolean toward = axis->delta > 0 ? previous_gap > 0 :
+			  axis->delta < 0 && previous_gap < 0;
+
+	if (ABS(gap) >= (gint) cfg.snap_distance)
+		return FALSE;
+	if (gap && !held && !toward && !(align && !axis->delta))
+		return FALSE;
+	if (ABS(gap) < ABS(axis->best))
+		axis->best = gap;
+	return TRUE;
+}
+
+static void snap_edge(DragAxis *x, DragAxis *y, gint dx, gint dy,
+		      gint w, gint h, gint other_w, gint other_h)
 {
 	gint sd = cfg.snap_distance;
+	gboolean left, right;
 
-	if ((*x + w > bx - sd) && (*x + w < bx + sd) && (*y > by - h - sd) && (*y < by + bh + sd) && snaps_toward(*x, bx - w, dx))
-	{
-		*x = bx - w;
-		if ((*y > by - sd) && (*y < by + sd) && snaps_toward(*y, by, dy))
-			*y = by;
-		if ((*y + h > by + bh - sd) && (*y + h < by + bh + sd) && snaps_toward(*y, by + bh - h, dy))
-			*y = by + bh - h;
-	}
-	if ((*x > bx + bw - sd) && (*x < bx + bw + sd) && (*y > by - h - sd) && (*y < by + bh + sd) && snaps_toward(*x, bx + bw, dx))
-	{
-		*x = bx + bw;
-		if ((*y > by - sd) && (*y < by + sd) && snaps_toward(*y, by, dy))
-			*y = by;
-		if ((*y + h > by + bh - sd) && (*y + h < by + bh +sd) && snaps_toward(*y, by + bh - h, dy))
-			*y = by + bh - h;
-	}
-}
-
-static void snap(gint *x,gint *y,gint w, gint h, gint bx, gint by, gint bw, gint bh, gint dx, gint dy)
-{
-	snap_edge(x,y,w,h,bx,by,bw,bh,dx,dy);
-	snap_edge(y,x,h,w,by,bx,bh,bw,dy,dx);
-}
-
-static void calc_snap_offset(GList *dlist, GList *wlist, gint x, gint y,gint *off_x, gint *off_y, gint dx, gint dy)
-{
-	gint nx,ny,nw,nh,sx,sy,sw,sh;
-	gint screen_w, screen_h;
-	GtkWidget *w;
-	GList *dnode,*wnode;
-	DockedWindow temp,*dw;
-
-	*off_x = 0;
-	*off_y = 0;
-
-	if (!cfg.snap_windows)
+	if (dy >= h + sd || dy + other_h <= -sd)
 		return;
-
-	dock_screen_size(&screen_w, &screen_h);
-
-	for (dnode = dlist; dnode; dnode = g_list_next(dnode))
+	left = snap_candidate(x, dx - w, FALSE);
+	right = snap_candidate(x, dx + other_w, FALSE);
+	if (left || right)
 	{
-		dw = dnode->data;
+		snap_candidate(y, dy, TRUE);
+		snap_candidate(y, dy + other_h - h, TRUE);
+	}
+}
+
+static void calc_snap_offset(GList *moving, GList *windows, DragAxis *x, DragAxis *y)
+{
+	gint screen_w, screen_h;
+
+	if (!cfg.snap_windows || !cfg.snap_distance)
+		return;
+	dock_screen_size(&screen_w, &screen_h);
+	for (GList *node = moving; node; node = node->next)
+	{
+		DockedWindow *dw = node->data;
+		gint nx = x->raw + dw->offset_x, ny = y->raw + dw->offset_y;
+		gint nw, nh;
+
 		dock_get_widget_size(dw->w, &nw, &nh);
-
-		nx = dw->offset_x + *off_x + x;
-		ny = dw->offset_y + *off_y + y;
-
-		if (abs(nx) < cfg.snap_distance && snaps_toward(nx, 0, dx))
-			*off_x -= nx;
-		if (abs(ny) < cfg.snap_distance && snaps_toward(ny, 0, dy))
-			*off_y -= ny;
-		if (abs(nx + nw - screen_w) < cfg.snap_distance &&
-		    snaps_toward(nx, screen_w - nw, dx))
-			*off_x -= nx + nw - screen_w;
-		if (abs(ny + nh - screen_h) < cfg.snap_distance &&
-		    snaps_toward(ny, screen_h - nh, dy))
-			*off_y -= ny + nh - screen_h;
-
-		for (wnode = wlist; wnode; wnode = g_list_next(wnode))
+		snap_candidate(x, -nx, FALSE);
+		snap_candidate(y, -ny, FALSE);
+		snap_candidate(x, screen_w - nx - nw, FALSE);
+		snap_candidate(y, screen_h - ny - nh, FALSE);
+		for (GList *target = windows; target; target = target->next)
 		{
-			temp.w = wnode->data;
-			if (g_list_find_custom(dlist, &temp, (GCompareFunc)docked_list_compare))
-				continue;
+			GtkWidget *w = target->data;
+			gint sx, sy, sw, sh;
 
-			w = GTK_WIDGET(wnode->data);
+			if (dock_is_moving(w) || !gtk_widget_get_mapped(w))
+				continue;
 			dock_get_widget_pos(w, &sx, &sy);
 			dock_get_widget_size(w, &sw, &sh);
-
-			nx = dw->offset_x + *off_x + x;
-			ny = dw->offset_y + *off_y + y;
-
-			snap(&nx, &ny, nw, nh, sx, sy, sw, sh, dx, dy);
-
-			*off_x += nx - (dw->offset_x + *off_x + x);
-			*off_y += ny - (dw->offset_y + *off_y + y);
+			snap_edge(x, y, sx - nx, sy - ny, nw, nh, sw, sh);
+			snap_edge(y, x, sy - ny, sx - nx, nh, nw, sh, sw);
 		}
 	}
 }
@@ -573,7 +568,7 @@ typedef struct
 	GtkWidget *owner;
 	GList *windows, *moving;
 	gint offset_x, offset_y;
-	gint last_x, last_y;
+	DragAxis x, y;
 } DockMove;
 
 typedef void (*DockMoveEndCb)(GtkWidget *w, gboolean cancelled);
@@ -648,8 +643,8 @@ void dock_move_press(GList *window_list, GtkWidget *w, WidgetEvent *event,
 	move.windows = window_list;
 	move.offset_x = px - wx;
 	move.offset_y = py - wy;
-	move.last_x = wx;
-	move.last_y = wy;
+	move.x.raw = wx;
+	move.y.raw = wy;
 	if (move_list)
 		move.moving = get_docked_list(NULL, window_list, w, 0, 0);
 	else
@@ -663,7 +658,7 @@ void dock_move_press(GList *window_list, GtkWidget *w, WidgetEvent *event,
 
 void dock_move_motion(GtkWidget *w, WidgetEvent *event)
 {
-	gint offset_x, offset_y, x, y, dx, dy, root_x, root_y;
+	gint x, y, root_x, root_y;
 
 	if (!dock_is_moving(w))
 		return;
@@ -676,13 +671,17 @@ void dock_move_motion(GtkWidget *w, WidgetEvent *event)
 		return;
 	x = root_x - move.offset_x;
 	y = root_y - move.offset_y;
-	dx = x - move.last_x;
-	dy = y - move.last_y;
-	calc_snap_offset(move.moving, move.windows, x, y, &offset_x, &offset_y,
-			 dx, dy);
-	move.last_x = x;
-	move.last_y = y;
-	docked_list_move(move.moving, x + offset_x, y + offset_y);
+	if (x == move.x.raw && y == move.y.raw)
+		return;
+	move.x.delta = x - move.x.raw;
+	move.y.delta = y - move.y.raw;
+	move.x.raw = x;
+	move.y.raw = y;
+	move.x.best = move.y.best = G_MAXINT;
+	calc_snap_offset(move.moving, move.windows, &move.x, &move.y);
+	x = snap_result(&move.x);
+	y = snap_result(&move.y);
+	docked_list_move(move.moving, x, y);
 }
 
 void dock_move_release(GtkWidget *w)

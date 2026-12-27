@@ -176,6 +176,84 @@ static void test_moving_away_from_edge_does_not_snap_back(void)
 	g_list_free(windows);
 }
 
+static void test_drag_across_neighbor(void)
+{
+	GtkWidget *window = gtk_window_new(), *neighbor = gtk_window_new();
+	GList *windows = dock_add_window(NULL, window);
+	WidgetEvent press = press_event(1, 150, 210);
+	const gint path[][4] = {
+		/* Pointer displacement, then expected window position. */
+		{ 105, 0, 200, 200 },
+		{ 105, 30, 200, 230 },
+		{ 110, 30, 210, 230 },
+		{ 96, 30, 200, 230 },
+		{ 100, 30, 200, 230 },
+		{ 104, 30, 200, 230 },
+		{ 50, 30, 150, 230 }
+	};
+	guint i;
+
+	cfg.snap_windows = TRUE;
+	cfg.snap_distance = 10;
+	windows = dock_add_window(windows, neighbor);
+	map_test_window(window, 100, 200);
+	map_test_window(neighbor, 400, 200);
+	dock_move_press(windows, window, &press, FALSE);
+	for (i = 0; i < G_N_ELEMENTS(path); i++)
+	{
+		WidgetEvent motion = motion_event(150 + path[i][0], 210 + path[i][1]);
+		gint x, y;
+
+		dock_move_motion(window, &motion);
+		widget_position(window, &x, &y);
+		g_assert_cmpint(x, ==, path[i][2]);
+		g_assert_cmpint(y, ==, path[i][3]);
+		widget_position(neighbor, &x, &y);
+		g_assert_cmpint(x, ==, 400);
+		g_assert_cmpint(y, ==, 200);
+	}
+	dock_move_release(window);
+	gtk_window_destroy(GTK_WINDOW(window));
+	gtk_window_destroy(GTK_WINDOW(neighbor));
+	g_list_free(windows);
+}
+
+static void test_drag_from_nearby_edge(void)
+{
+	GtkWidget *window = gtk_window_new(), *neighbor = gtk_window_new();
+	GList *windows = dock_add_window(NULL, window);
+	WidgetEvent press = press_event(1, 245, 210);
+	WidgetEvent motion;
+	gint x, y;
+
+	cfg.snap_windows = TRUE;
+	cfg.snap_distance = 10;
+	windows = dock_add_window(windows, neighbor);
+	map_test_window(window, 195, 200);
+	map_test_window(neighbor, 400, 200);
+	dock_move_press(windows, window, &press, FALSE);
+	motion = motion_event(243, 210);
+	dock_move_motion(window, &motion);
+	widget_position(window, &x, &y);
+	g_assert_cmpint(x, ==, 193);
+	motion = motion_event(244, 210);
+	dock_move_motion(window, &motion);
+	widget_position(window, &x, &y);
+	g_assert_cmpint(x, ==, 200);
+	dock_move_release(window);
+
+	press = press_event(1, 250, 210);
+	dock_move_press(windows, window, &press, FALSE);
+	motion = motion_event(248, 210);
+	dock_move_motion(window, &motion);
+	widget_position(window, &x, &y);
+	g_assert_cmpint(x, ==, 198);
+	dock_move_release(window);
+	gtk_window_destroy(GTK_WINDOW(window));
+	gtk_window_destroy(GTK_WINDOW(neighbor));
+	g_list_free(windows);
+}
+
 static void test_interrupted_drag_discards_offsets(void)
 {
 	GtkWidget *window = gtk_window_new();
@@ -347,6 +425,8 @@ int main(int argc, char **argv)
 			test_fast_and_slow_first_motion_match);
 	g_test_add_func("/dock-move/away-from-edge",
 			test_moving_away_from_edge_does_not_snap_back);
+	g_test_add_func("/dock-move/across-neighbor", test_drag_across_neighbor);
+	g_test_add_func("/dock-move/from-nearby-edge", test_drag_from_nearby_edge);
 	g_test_add_func("/dock-move/interrupted-offsets",
 			test_interrupted_drag_discards_offsets);
 	g_test_add_func("/dock-move/cancel-move-callback",

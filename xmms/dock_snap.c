@@ -110,18 +110,51 @@ typedef struct
 	ResizeSnapRect rect;
 } SnapNeighbor;
 
+static const gchar grip_contacts[] = "xmms-grip-contacts";
+
+void dock_snap_begin_resize(GtkWidget *widget)
+{
+	GHashTable *contacts;
+	gint x, y, width, height;
+
+	if (!widget)
+		return;
+	dock_get_widget_pos(widget, &x, &y);
+	dock_get_widget_size(widget, &width, &height);
+	contacts = g_hash_table_new(g_direct_hash, g_direct_equal);
+	for (GList *node = dock_window_list; node; node = node->next)
+	{
+		GtkWidget *w = node->data;
+		gint nx, ny, nw, nh;
+
+		if (w == widget || !gtk_widget_get_mapped(w))
+			continue;
+		dock_get_widget_pos(w, &nx, &ny);
+		dock_get_widget_size(w, &nw, &nh);
+		if ((ny == y + height && nx < x + width && nx + nw > x) ||
+		    (nx == x + width && ny < y + height && ny + nh > y))
+			g_hash_table_add(contacts, w);
+	}
+	g_object_set_data_full(G_OBJECT(widget), grip_contacts, contacts,
+			       (GDestroyNotify) g_hash_table_unref);
+}
+
 void dock_snap_shift_neighbors(GtkWidget *widget, gint old_w, gint old_h,
 			       gint new_w, gint new_h)
 {
 	ResizeSnapRect old_self, new_self;
 	ResizeSnapShift *shifts;
 	SnapNeighbor *neighbors;
+	GHashTable *contacts;
 	guint count = 0, i;
 	gint x = 0, y = 0;
 	GList *node;
 
 	if (!widget || old_w <= 0 || old_h <= 0 || new_w <= 0 ||
 	    new_h <= 0 || !dock_window_list)
+		return;
+	contacts = g_object_get_data(G_OBJECT(widget), grip_contacts);
+	if (!contacts || !g_hash_table_size(contacts))
 		return;
 	old_self = (ResizeSnapRect) { 0, 0, old_w, old_h };
 	new_self = (ResizeSnapRect) { 0, 0, new_w, new_h };
@@ -164,7 +197,8 @@ void dock_snap_shift_neighbors(GtkWidget *widget, gint old_w, gint old_h,
 	{
 		SnapNeighbor *n = &neighbors[i];
 
-		if (shifts[i].dx == 0 && shifts[i].dy == 0)
+		if (!g_hash_table_contains(contacts, n->widget) ||
+		    (shifts[i].dx == 0 && shifts[i].dy == 0))
 			continue;
 		dock_set_uposition(n->widget, n->rect.x + shifts[i].dx,
 				   n->rect.y + shifts[i].dy);
