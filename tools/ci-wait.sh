@@ -54,6 +54,7 @@ die_usage()
 
 repo=${GH_REPO:-xmms-classic/xmms-classic}
 gh_cmd=${XMMS_CI_WAIT_GH:-gh}
+tab=$(printf '\t')
 workflow=
 event=
 pr=
@@ -163,7 +164,7 @@ while :; do
 	pending=0
 	failed=0
 	count=0
-	while IFS=$(printf '\t') read -r rid rstatus rconclusion rname; do
+	while IFS=$tab read -r rid rstatus rconclusion rname; do
 		[ -n "$rid" ] || continue
 		count=$((count + 1))
 		block="${block}ci-wait: run $rid $rname: $rstatus/$rconclusion
