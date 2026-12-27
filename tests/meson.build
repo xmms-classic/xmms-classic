@@ -4681,6 +4681,7 @@ exe = executable(
   files(
     'test-playlist-model.c',
     'test-playlist-notify.c',
+    'test-playlist-notify-state.c',
     'test-playlist-notify-common.c',
     'test-playlist-notify-late.c',
     'test-playlist-identity-callbacks.c',

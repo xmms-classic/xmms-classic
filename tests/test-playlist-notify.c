@@ -283,7 +283,7 @@ static void test_notify_listener_disconnect(void)
 	playlist_set_info("Gone", 1000, 128000, 44100, 2);
 	playlist_notify_playback_position(111);
 	playlist_notify_playback_stopped();
-	pump_for_ms(150);
+	pump_main();
 	g_assert_cmpint(metadata.count, ==, 0);
 	g_assert_cmpint(positions.count, ==, 0);
 	g_assert_cmpint(transitions.count, ==, 0);
@@ -311,7 +311,7 @@ static void test_notify_transitions_preserve_rapid_order(void)
 	playlist_set_info("Title B", 2000, 192000, 48000, 1);
 	g_assert_cmpint(capture.count, ==, 0);
 	g_assert_true(pump_until_count(&capture.count, 2, 500));
-	pump_for_ms(20);
+	pump_main();
 	g_assert_cmpint(capture.count, ==, 2);
 	g_assert_cmpint(capture.events[0].kind, ==,
 			PLAYLIST_NOTIFY_TRANSITION_STARTED);
@@ -358,7 +358,7 @@ static void test_notify_transition_repeated_track(void)
 	playlist_notify_playback_start();
 	playlist_notify_playback_started("/tmp/repeat.mp3");
 	g_assert_true(pump_until_count(&capture.count, 2, 500));
-	pump_for_ms(20);
+	pump_main();
 	g_assert_cmpint(capture.count, ==, 2);
 	g_assert_cmpuint(capture.events[0].playback_id, !=, 0);
 	g_assert_cmpuint(capture.events[1].playback_id, !=,
@@ -390,7 +390,7 @@ static void test_notify_transition_stop_end_order(void)
 	playlist_notify_playback_ended();
 	playlist_notify_clear();
 	g_assert_true(pump_until_count(&capture.count, 3, 500));
-	pump_for_ms(20);
+	pump_main();
 	g_assert_cmpint(capture.count, ==, 3);
 	g_assert_cmpint(capture.events[0].kind, ==,
 			PLAYLIST_NOTIFY_TRANSITION_STARTED);

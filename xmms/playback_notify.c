@@ -313,7 +313,7 @@ static gboolean state_idle_cb(gpointer data)
 	return G_SOURCE_REMOVE;
 }
 
-void playlist_notify_state(gboolean shuffle, gboolean repeat,
+void playback_notify_state(gboolean shuffle, gboolean repeat,
 			   gboolean advance)
 {
 	g_mutex_lock(&state_mutex);

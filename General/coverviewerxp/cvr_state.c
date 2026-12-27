@@ -30,7 +30,6 @@
 #include <string.h>
 
 #include "xmms/dock.h"
-#include "xmms/local_actions.h"
 #include "xmms/skin.h"
 #include "xmms/widget.h"
 #include "xmms/util_scale.h"
@@ -409,52 +408,4 @@ void cvr_window_scroll_lyrics(CvrState *st, gint delta)
 		st->lyrics_scroll = value;
 		cvr_window_redraw(st);
 	}
-}
-
-void cvr_transport_prev(CvrState *st)
-{
-	(void) st;
-	local_action_playlist_prev();
-}
-
-void cvr_transport_next(CvrState *st)
-{
-	(void) st;
-	local_action_playlist_next();
-}
-
-void cvr_transport_play(CvrState *st)
-{
-	(void) st;
-	local_action_play();
-}
-
-void cvr_transport_pause(CvrState *st)
-{
-	(void) st;
-	local_action_pause();
-}
-
-void cvr_transport_stop(CvrState *st)
-{
-	(void) st;
-	local_action_stop();
-}
-
-void cvr_transport_eject(CvrState *st)
-{
-	(void) st;
-	local_action_eject();
-}
-
-void cvr_transport_toggle_shuffle(CvrState *st)
-{
-	(void) st;
-	local_action_toggle_shuffle();
-}
-
-void cvr_transport_toggle_repeat(CvrState *st)
-{
-	(void) st;
-	local_action_toggle_repeat();
 }

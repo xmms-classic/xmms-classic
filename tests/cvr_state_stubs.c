@@ -2,7 +2,6 @@
 #include <string.h>
 
 #include "cvr_notify_stub.h"
-#include "xmms/local_actions.h"
 #include "xmms/playlist.h"
 #include "xmms/playlist_notify.h"
 #include "xmms/widget.h"
@@ -39,15 +38,6 @@ void widget_surface_root_origin(GtkWidget *widget, gint *x, gint *y)
 	if (y)
 		*y = 0;
 }
-
-void local_action_play(void) {}
-void local_action_pause(void) {}
-void local_action_stop(void) {}
-void local_action_eject(void) {}
-void local_action_playlist_prev(void) {}
-void local_action_playlist_next(void) {}
-void local_action_toggle_repeat(void) {}
-void local_action_toggle_shuffle(void) {}
 
 typedef struct
 {

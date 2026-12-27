@@ -82,16 +82,18 @@ through `playlist_notify.c`, which turns mutations into a small set of events:
 list refresh, position refresh, song-info clear/text, playback state, playback
 start, and playback started (with the EQ auto-preset). On the main thread an
 event dispatches immediately in call order; a queued event drains in a fixed
-order (`CLEAR → LIST → POSITION → INFO → STATE`). `POSITION` replays the
-pre-split sequence: scroll the current row into view, update the main-window
-title, then refresh the list. The two playback events are synchronous only,
-never queued, and assert that they run on the main thread. The model's window
-updates go only through this module, which keeps both background threads off
-the toolkit.
+order (`CLEAR → LIST → POSITION → INFO`). `POSITION` replays the pre-split
+sequence: scroll the current row into view, update the main-window title, then
+refresh the list. The two playback events are synchronous only, never queued,
+and assert that they run on the main thread. The model's window updates go
+only through this module, which keeps both background threads off the
+toolkit.
 
 Playback also hands replaceable metadata, rate-limited position and playback
 state to GTK listeners, while `playlist_transition.c` records ordered start,
-stop and end transitions for Song Change. CoverViewerXP consumes metadata,
+stop and end transitions for Song Change. Metadata, position and transition
+listeners use the `playlist_notify.c` queue; playback state coalesces on its
+own idle source in `playback_notify.c`. CoverViewerXP consumes metadata,
 position, playlist-list and state notifications.
 `playlist_notify_playback_start()` allocates a fresh playback identity and
 the playlist state token advances on every start, clear, and seek. Decoder

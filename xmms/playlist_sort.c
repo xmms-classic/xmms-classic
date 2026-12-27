@@ -19,7 +19,7 @@
  */
 #include "xmms.h"
 #include "playlist_internal.h"
-#include "playlist_notify.h"
+#include "playback_notify.h"
 #include <time.h>
 #include "libxmms/util.h"
 #include "libxmms/charset.h"
@@ -484,6 +484,6 @@ void playlist_set_shuffle(gboolean shuffle)
 	cfg.shuffle = shuffle;
 	__playlist_generate_shuffle_list();
 	PL_UNLOCK();
-	playlist_notify_state(cfg.shuffle, cfg.repeat,
+	playback_notify_state(cfg.shuffle, cfg.repeat,
 			      !cfg.no_playlist_advance);
 }

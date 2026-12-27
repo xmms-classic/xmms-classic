@@ -164,8 +164,53 @@ void cvr_test_key_reset(void)
 	key_cb_data = NULL;
 }
 
+static guint play_pause_calls;
+
+void local_action_play(void)
+{
+}
+
+void local_action_pause(void)
+{
+}
+
+void local_action_stop(void)
+{
+}
+
+void local_action_eject(void)
+{
+}
+
+void local_action_playlist_prev(void)
+{
+}
+
+void local_action_playlist_next(void)
+{
+}
+
+void local_action_toggle_repeat(void)
+{
+}
+
+void local_action_toggle_shuffle(void)
+{
+}
+
 void local_action_play_pause(void)
 {
+	play_pause_calls++;
+}
+
+void cvr_test_play_pause_reset(void)
+{
+	play_pause_calls = 0;
+}
+
+guint cvr_test_play_pause_calls(void)
+{
+	return play_pause_calls;
 }
 
 extern void __real_cvr_window_apply_default_size(CvrState *st);

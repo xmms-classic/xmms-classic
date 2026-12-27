@@ -123,8 +123,6 @@ guint playlist_notify_add_transition_listener(
 	PlaylistNotifyTransitionCallback callback, gpointer user_data);
 void playlist_notify_remove_transition_listener(guint id);
 void playlist_notify_list(void);
-void playlist_notify_state(gboolean shuffle, gboolean repeat,
-			   gboolean advance);
 void playlist_notify_position(void);
 void playlist_notify_check_position(int pos);
 void playlist_notify_clear(void);

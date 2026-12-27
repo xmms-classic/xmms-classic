@@ -19,7 +19,7 @@
  */
 
 #include "main_internal.h"
-#include "playlist_notify.h"
+#include "playback_notify.h"
 #include "window_recovery_command.h"
 
 static void set_timer_mode_menu_cb(TimerMode mode);
@@ -71,7 +71,7 @@ void mainwin_options_menu_callback(gpointer cb_data, guint action, GtkWidget * w
 	case MAINWIN_OPT_REPEAT:
 		cfg.repeat = mainwin_menu_get_checked("opt-repeat");
 		tbutton_set_toggled(mainwin_repeat, cfg.repeat);
-		playlist_notify_state(cfg.shuffle, cfg.repeat,
+		playback_notify_state(cfg.shuffle, cfg.repeat,
 				      !cfg.no_playlist_advance);
 		break;
 	case MAINWIN_OPT_TELAPSED:
@@ -126,7 +126,7 @@ void mainwin_options_menu_callback(gpointer cb_data, guint action, GtkWidget * w
 		break;
 	case MAINWIN_OPT_NPA:
 		cfg.no_playlist_advance = mainwin_menu_get_checked("opt-npa");
-		playlist_notify_state(cfg.shuffle, cfg.repeat,
+		playback_notify_state(cfg.shuffle, cfg.repeat,
 				      !cfg.no_playlist_advance);
 		break;
 	default:

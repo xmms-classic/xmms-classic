@@ -40,6 +40,7 @@ static void reset_lifecycle(void)
 	disable_calls = 0;
 	cvr_test_visible_reset();
 	cvr_test_key_reset();
+	cvr_test_play_pause_reset();
 }
 
 static CvrState *lifecycle_state_new(gboolean fullscreen, gboolean auto_hide)
@@ -111,6 +112,16 @@ static void test_windowed_escape_disables(void)
 	lifecycle_state_free(st);
 }
 
+static void test_space_key_uses_local_action(void)
+{
+	CvrState *st = lifecycle_state_new(FALSE, FALSE);
+
+	cvr_window_create(st);
+	g_assert_true(cvr_test_send_key(GDK_KEY_space));
+	g_assert_cmpuint(cvr_test_play_pause_calls(), ==, 1);
+	lifecycle_state_free(st);
+}
+
 static void test_fullscreen_escape_exits_first(void)
 {
 	CvrState *st = lifecycle_state_new(TRUE, FALSE);
@@ -145,6 +156,8 @@ void cvr_add_lifecycle_tests(void)
 			test_close_request_disables);
 	g_test_add_func("/coverviewerxp/windowed-escape-disables",
 			test_windowed_escape_disables);
+	g_test_add_func("/coverviewerxp/space-key-local-action",
+			test_space_key_uses_local_action);
 	g_test_add_func("/coverviewerxp/fullscreen-escape-exits-first",
 			test_fullscreen_escape_exits_first);
 	g_test_add_func("/coverviewerxp/auto-hide-reload-unchanged",

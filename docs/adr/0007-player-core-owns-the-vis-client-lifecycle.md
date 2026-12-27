@@ -48,3 +48,11 @@ to X11.
 - A module accepted by the core's scan is accepted by the vis client
   host and vice versa, because descriptor validation lives once, in
   the shared vis client library.
+
+## Amendment
+
+Preferences still polls lifecycle state in the v1 protocol. The player
+core keeps ownership of vis client spawning, teardown and configuration
+writes. Main-thread in-process consumers use local notifications instead
+of control-socket polling; any later lifecycle subscription must keep
+the core as the state owner.

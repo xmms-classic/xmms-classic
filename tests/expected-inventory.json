@@ -684,6 +684,7 @@
         "/coverviewerxp/auto-hide-reload-unchanged",
         "/coverviewerxp/close-request-disables",
         "/coverviewerxp/fullscreen-escape-exits-first",
+        "/coverviewerxp/space-key-local-action",
         "/coverviewerxp/windowed-escape-disables"
       ]
     },
@@ -2143,6 +2144,7 @@
         "/playlist-model/notify-seek-invalidates-stale",
         "/playlist-model/notify-position-rate-limited",
         "/playlist-model/notify-listener-disconnect",
+        "/playlist-model/notify-state-coalesces",
         "/playlist-model/notify-transitions-rapid-order",
         "/playlist-model/notify-transition-repeated-track",
         "/playlist-model/notify-transition-stop-end-order",
