@@ -113,8 +113,10 @@ records `n` as its session id. By default `allow_multiple_instances` is off: if
 session 0 is already running, the new process forwards its command line to that
 session over `libxmms` and exits. `-n/--session` targets a specific session, and
 enabling multiple instances lets later launches take the next free index.
-Plugins receive the session id (`xmms_session`) so in-process General and Vis
-plugins can call the same remote API as external clients.
+Plugins receive the session id (`xmms_session`) so in-process Vis plugins and
+background-thread General plugins can call the same remote API as external
+clients. Main-thread General plugins such as CoverViewerXP and Song Change use
+local notifications and actions instead.
 
 ---
 
@@ -131,7 +133,7 @@ plugins can call the same remote API as external clients.
 | `Visualization/` | `build/<profile>/plugins/Visualization/*.so` | Spectrum and scope renderers (`sanalyzer`, `blur_scope`, `opengl_spectrum`) |
 | `vis/` | `xmms-vis` executable, `VisClient/*.so` | Vis client host runtime, shared vis host plugin GL/EGL helpers, and installed vis host plugin modules |
 | `vis/plugins/<name>/` | `lib<name>_vis.so` | One source directory per vis host plugin, named in `snake_case` after its module stem; runtime assets install under `$datadir/xmms/<name>` |
-| `General/` | `build/<profile>/plugins/General/*.so` | Out-of-band integrations (`ir`, `joystick`, `song_change`, `coverviewerxp`) |
+| `General/` | `build/<profile>/plugins/General/*.so` | Out-of-band integrations (`ir`, `joystick`, `song_change`, `coverviewerxp`); main-thread plugins consume local playback notifications |
 | `wmxmms/` | `wmxmms` executable | Window Maker dock client |
 | `tests/` | test programs + scripts | `just test` / `meson test`, golden-image parity, guard tests |
 | `packaging/`, `tools/` | Debian recipes, build/release helpers | Packaging, lint, release and site automation |
@@ -142,7 +144,7 @@ plugins can call the same remote API as external clients.
 | Group | Modules |
 | --- | --- |
 | Main window | `mainwin_window.c`, `mainwin_view.c`, `mainwin_controls.c`, `mainwin_events.c`, `mainwin_menu*.c`, `mainwin_idle.c` |
-| Playlist model | `playlist.c`, `playlist_playback.c`, `playlist_load.c`, `playlist_sort.c`, `playlist_info.c`, `playlist_api.c`, `playlist_notify.c`, `playback_notify.c` |
+| Playlist model | `playlist.c`, `playlist_playback.c`, `playlist_load.c`, `playlist_sort.c`, `playlist_info.c`, `playlist_api.c`, `playlist_notify.c`, `playback_notify.c`, `playlist_transition.c` |
 | Playlist window | `playlistwin.c`, `playlistwin_content.c`, `playlistwin_input.c`, `playlistwin_dialogs.c`, `playlistwin_menu.c`, `playlistwin_delete.c` |
 | Equalizer | `equalizer.c`, `equalizer_window.c`, `equalizer_keys.c`, `eq_state.c`, `eq_presets*.c` |
 | Skinned windows | `skinnedwin.c`, `skinnedwin_chrome.c`, `skinnedwin_layout.c`, `dock.c` |
@@ -287,8 +289,10 @@ flowchart TB
 | Widget kit | Hit-testing and draw callbacks for buttons, sliders, text, and vis | Skin loader; callbacks into windows |
 | Skin loader | `Skin` state, bitmap caching, default skin, archive extraction | `bmp.c`, `defskin/` |
 | `playlist.c` | The playlist, shuffle list, queue, current entry, `PL_LOCK` | `playlist_*` modules |
-| `playlist_notify.c` | View-update events and the main-thread handoff | Playlist model, windows |
-| `playback_notify.c` | Playback metadata/position listeners and disconnect | Playlist model, local consumers |
+| `playlist_notify.c` | View-update events, playback identity and the main-thread handoff | Playlist model, windows, local consumers |
+| `playback_notify.c` | Listener registries for metadata, position, playback state and ordered transitions | Playlist model, local consumers |
+| `playlist_transition.c` | Maps playback start, stop and end to ordered transition records | Playlist model, local consumers |
+| `local_actions.c` | GTK-thread playlist, transport and window actions shared by startup options, socket handlers and plugins | Core façades, in-process plugins |
 | Input glue | Current input, seek/pause/stop, vis tap, metadata probes | Input vtables, output glue |
 | Output glue | Current output plugin, output selection | Output vtables |
 | Effect glue | Enabled effect list and the pseudo-plugin façade | Effect vtables |

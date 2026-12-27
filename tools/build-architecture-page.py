@@ -222,13 +222,11 @@ FIGURES = [
 \t</div>""",
     ),
     (
-        'flowchart TD\n    START["Apply startup edits locally"]',
+        'flowchart TD\n    DRAIN["Run a few commands per turn"]',
         """<figure>
 \t<figcaption>Proposed changes to XMMS Classic and their dependencies</figcaption>
-\t<h3>Playback commands</h3>
-\t<div class="clients"><span><strong>Startup</strong>Edit the playlist directly</span><span><strong>Album art</strong>Read the current track locally</span><span><strong>Song Change</strong>Deliver every track change in order</span></div>
-\t<div class="bus">↓ &nbsp; GTK can then run commands in small batches &nbsp; ↓</div>
-\t<div class="clients"><span><strong>Player</strong>Return to window events between batches</span><span><strong>Player and client</strong>Agree on which commands both support</span></div>
+\t<h3>Remote commands</h3>
+\t<div class="clients"><span><strong>Player</strong>Run a few commands per turn</span><span><strong>Player and client</strong>Agree on which commands both support</span></div>
 \t<div class="bus">↓ &nbsp; Run independent requests together and keep related commands in order &nbsp; ↓</div>
 \t<h3>Settings</h3>
 \t<div class="clients"><span><strong>Preferences</strong>Read related settings together</span><span><strong>Player</strong>Save changes in order</span></div>

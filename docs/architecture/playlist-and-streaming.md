@@ -13,7 +13,7 @@ Primary sources:
 | Area | Files |
 | --- | --- |
 | Playlist model | [`xmms/playlist.c`](../../xmms/playlist.c), `playlist_playback.c`, `playlist_load.c`, `playlist_sort.c`, `playlist_info.c`, `playlist_api.c` |
-| Model to view updates | [`xmms/playlist_notify.c`](../../xmms/playlist_notify.c) |
+| Model to view updates | [`xmms/playlist_notify.c`](../../xmms/playlist_notify.c), [`xmms/playback_notify.c`](../../xmms/playback_notify.c), [`xmms/playlist_transition.c`](../../xmms/playlist_transition.c) |
 | Song info probe API | [`xmms/input.c`](../../xmms/input.c) (`input_get_song_info`) |
 | Config knobs | `cfg.get_info_on_load`, `cfg.get_info_on_demand` in [`xmms/main.h`](../../xmms/main.h) |
 | MP3 HTTP | [`Input/mpg123/http.c`](../../Input/mpg123/http.c), `mpg123.c` |
@@ -79,16 +79,23 @@ Two non-event exceptions remain: `playlist_playback.c` calls the skin loader
 (`scan_skins`, `load_skin`) for the random-skin option, and `playlist_info.c`
 opens the plugin info dialog with `input_file_info_box`. Everything else goes
 through `playlist_notify.c`, which turns mutations into a small set of events:
-list refresh, position refresh, song-info clear/text, playback start, and
-playback started (with the EQ auto-preset). On the main thread an event
-dispatches immediately in call order; a queued event drains in a fixed order
-(`CLEAR → LIST → POSITION → INFO`). `POSITION` replays the pre-split sequence:
-scroll the current row into view, update the main-window title, then refresh
-the list. The two playback events are synchronous only, never queued, and
-assert that they run on the main thread. The model's window updates go only
-through this module, which keeps both background threads off the toolkit.
+list refresh, position refresh, song-info clear/text, playback state, playback
+start, and playback started (with the EQ auto-preset). On the main thread an
+event dispatches immediately in call order; a queued event drains in a fixed
+order (`CLEAR → LIST → POSITION → INFO`). `POSITION` replays the pre-split
+sequence: scroll the current row into view, update the main-window title, then
+refresh the list. The two playback events are synchronous only, never queued,
+and assert that they run on the main thread. The model's window updates go
+only through this module, which keeps both background threads off the
+toolkit.
 
-Playback also hands replaceable metadata and position state to GTK listeners.
+Playback also hands replaceable metadata, rate-limited position and playback
+state to GTK listeners, while `playlist_transition.c` records ordered start,
+stop and end transitions for Song Change. Metadata and position listeners use
+the `playlist_notify.c` queue; transitions and playback state are queued in
+`playback_notify.c`, with playback state coalescing on its own idle source.
+CoverViewerXP consumes metadata, position, playlist-list and state
+notifications.
 `playlist_notify_playback_start()` allocates a fresh playback identity and
 the playlist state token advances on every start, clear, and seek. Decoder
 metadata, status text, and position samples carry the identity and token;
@@ -281,7 +288,8 @@ sequenceDiagram
 | --- | --- | --- |
 | Add `http://…` to playlist | Entry stored; info thread may probe | Not connected yet |
 | Play that row | `set_info` from decoder/stream | `http_open` in Input |
-| Song Change / wmxmms title | Reads playlist title via socket | Sees updates after `set_info` |
+| Song Change title | Local metadata and transition notifications | Sees updates after `set_info` |
+| wmxmms title | Reads playlist title via socket | Sees updates after `set_info` |
 | Stop | Info thread unaffected | Input closes HTTP + audio |
 
 Remote clients (`xmms_remote_playlist_add_url_string`, etc.) only enqueue

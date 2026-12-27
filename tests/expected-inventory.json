@@ -421,6 +421,35 @@
       ],
       "policy": "required"
     },
+    "test-cmdline-launch": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/cmdline-launch/enqueue-and-play-at-tail",
+        "/cmdline-launch/open-and-play-without-self-socket",
+        "/cmdline-launch/queue-startup-file",
+        "/cmdline-launch/session-targeted-stays-remote"
+      ]
+    },
+    "test-cmdline-local": {
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/cmdline/local-enqueue-and-play-position-order",
+        "/cmdline/local-open-clears-adds-and-plays",
+        "/cmdline/local-play-when-paused-resumes",
+        "/cmdline/local-playback-controls-and-windows",
+        "/cmdline/local-queue-marks-added-positions",
+        "/cmdline/local-toggles-use-local-actions",
+        "/cmdline/remote-default-session-zero",
+        "/cmdline/session-targeted-invocation-stays-remote"
+      ]
+    },
     "test-cvr-default": {
       "suites": [
         "unit"
@@ -618,6 +647,11 @@
         "/coverviewerxp/lyrics-icon-cache-scale",
         "/coverviewerxp/index-hit-without-buttons",
         "/coverviewerxp/metadata",
+        "/coverviewerxp/notify-button-changes",
+        "/coverviewerxp/notify-clear-empty-playlist",
+        "/coverviewerxp/notify-disable-disconnects",
+        "/coverviewerxp/notify-rapid-transitions",
+        "/coverviewerxp/notify-track-and-position",
         "/coverviewerxp/paths",
         "/coverviewerxp/provider-unavailable",
         "/coverviewerxp/resize-abort-saves-geometry-once",
@@ -650,6 +684,7 @@
         "/coverviewerxp/auto-hide-reload-unchanged",
         "/coverviewerxp/close-request-disables",
         "/coverviewerxp/fullscreen-escape-exits-first",
+        "/coverviewerxp/space-key-local-action",
         "/coverviewerxp/windowed-escape-disables"
       ]
     },
@@ -1292,7 +1327,11 @@
         "/ffaudio-playlist/rapid-transition-drops-stale-metadata",
         "/ffaudio-playlist/identity-persistent-worker-reuse",
         "/ffaudio-playlist/identity-http-helper-status",
-        "/ffaudio-playlist/legacy-callback-fallback"
+        "/ffaudio-playlist/legacy-callback-fallback",
+        "/ffaudio-playlist/song-change-formats",
+        "/ffaudio-playlist/song-change-rapid-fixtures",
+        "/ffaudio-playlist/song-change-repeated-stop-fixture",
+        "/ffaudio-playlist/song-change-no-advance-end"
       ]
     },
     "test-ffaudio-variations": {
@@ -2105,6 +2144,10 @@
         "/playlist-model/notify-seek-invalidates-stale",
         "/playlist-model/notify-position-rate-limited",
         "/playlist-model/notify-listener-disconnect",
+        "/playlist-model/notify-state-coalesces",
+        "/playlist-model/notify-transitions-rapid-order",
+        "/playlist-model/notify-transition-repeated-track",
+        "/playlist-model/notify-transition-stop-end-order",
         "/playlist-model/notify-action-transitions",
         "/playlist-model/identity-persistent-worker-reuse",
         "/playlist-model/identity-first-callback-after-seek",

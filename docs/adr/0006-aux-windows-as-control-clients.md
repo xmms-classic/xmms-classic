@@ -73,3 +73,13 @@ seam rather than introducing a second one.
   and is untouched by this decision; its removal is a separate task.
 - The protocol extension is a prerequisite for any later native
   Wayland work on the skinned windows, so it is not throwaway work.
+
+## Amendment
+
+In-process main-thread consumers no longer poll the control socket:
+CoverViewerXP and Song Change use local playback notifications, and
+startup playlist edits call local actions. Vis frame fetching stays
+stateless polling in the v1 protocol, so the core keeps no per-client
+frame subscriptions. A later subscription protocol can replace that
+polling while preserving the process, display and configuration
+ownership above.

@@ -420,6 +420,7 @@ void playlist_set_position(int pos)
 void playlist_eof_reached(void)
 {
 	GList *plist_pos_list;
+	gboolean ended;
 
 	input_stop();
 
@@ -428,7 +429,11 @@ void playlist_eof_reached(void)
 
 	if (cfg.no_playlist_advance)
 	{
+		ended = !cfg.repeat && playlist &&
+			__get_playlist_position() == 0;
 		PL_UNLOCK();
+		if (ended)
+			playlist_notify_playback_ended();
 		playlist_notify_clear();
 		if (cfg.repeat)
 			playlist_play();
@@ -448,6 +453,7 @@ void playlist_eof_reached(void)
 		if (!cfg.repeat)
 		{
 			PL_UNLOCK();
+			playlist_notify_playback_ended();
 			playlist_notify_clear();
 			playlist_notify_info_text();
 			return;

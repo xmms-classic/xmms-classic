@@ -20,7 +20,11 @@ typedef struct
 typedef struct
 {
 	CvrConfig cfg;
-	gint session;
+	guint metadata_listener_id;
+	guint position_listener_id;
+	guint list_listener_id;
+	guint state_listener_id;
+	guint64 playback_id;
 	GtkWidget *window;
 	GtkWidget *area;
 	guint tick_tag;
@@ -126,14 +130,6 @@ void cvr_plugin_apply_window_size(gint skin_w, gint skin_h);
 void cvr_plugin_apply_window_geometry(gint x, gint y, gint skin_w, gint skin_h);
 gboolean cvr_plugin_get_drag_bar(gint *left, gint *top, gint *width,
 				 gint *height, gint *scale);
-void cvr_transport_prev(CvrState *st);
-void cvr_transport_next(CvrState *st);
-void cvr_transport_play(CvrState *st);
-void cvr_transport_pause(CvrState *st);
-void cvr_transport_stop(CvrState *st);
-void cvr_transport_eject(CvrState *st);
-void cvr_transport_toggle_shuffle(CvrState *st);
-void cvr_transport_toggle_repeat(CvrState *st);
 gchar *cvr_window_title_text(const CvrState *st);
 
 void cvr_menu_popup(CvrState *st, gdouble x, gdouble y);

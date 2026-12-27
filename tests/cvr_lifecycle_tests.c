@@ -11,6 +11,7 @@
 #include "General/coverviewerxp/cvr_ui.h"
 #include "cvr_draw_work.h"
 #include "cvr_lifecycle_tests.h"
+#include "cvr_notify_stub.h"
 #include "cvr_stub_skin.h"
 
 static guint disable_calls;
@@ -39,13 +40,14 @@ static void reset_lifecycle(void)
 	disable_calls = 0;
 	cvr_test_visible_reset();
 	cvr_test_key_reset();
+	cvr_test_play_pause_reset();
 }
 
 static CvrState *lifecycle_state_new(gboolean fullscreen, gboolean auto_hide)
 {
 	CvrState *st = g_new0(CvrState, 1);
 
-	st->session = -1;
+	cvr_test_notify_reset();
 	st->active_line = -1;
 	st->redraw_full_pending = TRUE;
 	cvr_config_init_defaults(&st->cfg);
@@ -57,6 +59,10 @@ static CvrState *lifecycle_state_new(gboolean fullscreen, gboolean auto_hide)
 static void lifecycle_state_free(CvrState *st)
 {
 	cvr_window_destroy(st);
+	g_assert_cmpuint(cvr_test_listener_count_metadata(), ==, 0);
+	g_assert_cmpuint(cvr_test_listener_count_position(), ==, 0);
+	g_assert_cmpuint(cvr_test_listener_count_list(), ==, 0);
+	g_assert_cmpuint(cvr_test_listener_count_state(), ==, 0);
 	cvr_state_free(st);
 	reset_lifecycle();
 }
@@ -83,6 +89,10 @@ static void test_close_request_disables(void)
 	CvrState *st = lifecycle_state_new(FALSE, FALSE);
 
 	cvr_window_create(st);
+	g_assert_cmpuint(cvr_test_listener_count_metadata(), ==, 1);
+	g_assert_cmpuint(cvr_test_listener_count_position(), ==, 1);
+	g_assert_cmpuint(cvr_test_listener_count_list(), ==, 1);
+	g_assert_cmpuint(cvr_test_listener_count_state(), ==, 1);
 	send_close_request(st);
 	g_assert_cmpuint(disable_calls, ==, 1);
 	/* Closing must never merely hide the window. */
@@ -99,6 +109,16 @@ static void test_windowed_escape_disables(void)
 	g_assert_cmpuint(disable_calls, ==, 1);
 	/* Escape must not leave the window hidden but enabled. */
 	g_assert_cmpuint(cvr_test_visible_hides(), ==, 0);
+	lifecycle_state_free(st);
+}
+
+static void test_space_key_uses_local_action(void)
+{
+	CvrState *st = lifecycle_state_new(FALSE, FALSE);
+
+	cvr_window_create(st);
+	g_assert_true(cvr_test_send_key(GDK_KEY_space));
+	g_assert_cmpuint(cvr_test_play_pause_calls(), ==, 1);
 	lifecycle_state_free(st);
 }
 
@@ -136,6 +156,8 @@ void cvr_add_lifecycle_tests(void)
 			test_close_request_disables);
 	g_test_add_func("/coverviewerxp/windowed-escape-disables",
 			test_windowed_escape_disables);
+	g_test_add_func("/coverviewerxp/space-key-local-action",
+			test_space_key_uses_local_action);
 	g_test_add_func("/coverviewerxp/fullscreen-escape-exits-first",
 			test_fullscreen_escape_exits_first);
 	g_test_add_func("/coverviewerxp/auto-hide-reload-unchanged",

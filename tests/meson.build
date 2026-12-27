@@ -302,6 +302,14 @@ fixture_output_plugin = shared_module(
   c_args: test_common_c_args,
   install: false,
 )
+cmdline_pacing_output = shared_module(
+  'fixture-pacing-output',
+  files('fixture-pacing-output-plugin.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args,
+  install: false,
+)
 fixture_lifecycle_plugin = shared_module(
   'fixture-lifecycle',
   files('fixture-lifecycle-plugin.c'),
@@ -426,6 +434,15 @@ test_spawn_objects = static_library(
   files('test-spawn-common.c', 'test-xvfb-spawn.c'),
   include_directories: test_include_dirs,
   dependencies: common_deps + [x11_dep] + xtst_deps,
+  c_args: test_common_c_args,
+  install: false,
+)
+
+cmdline_deny_socket = shared_library(
+  'cmdline-deny-self-socket',
+  files('cmdline-deny-self-socket.c'),
+  include_directories: test_include_dirs,
+  dependencies: dl_deps,
   c_args: test_common_c_args,
   install: false,
 )
@@ -753,6 +770,7 @@ exe = executable(
     'cvr_draw_tests.c',
     'cvr_frame_tests.c',
     'cvr_extra_tests.c',
+    'cvr_notify_tests.c',
     'cvr_cache_tests.c',
     'cvr_resize_tests.c',
     'cvr_resize_settle_tests.c',
@@ -765,6 +783,7 @@ exe = executable(
     'cvr_state_stubs.c',
     'cvr_stub_skin.c',
     '../libxmms/configfile.c',
+    '../General/coverviewerxp/cvr_notify.c',
     '../General/coverviewerxp/cvr_window.c',
   ) + cvr_plugin_sources,
   include_directories: test_include_dirs,
@@ -813,6 +832,7 @@ exe = executable(
     'cvr_state_stubs.c',
     'cvr_stub_skin.c',
     '../libxmms/configfile.c',
+    '../General/coverviewerxp/cvr_notify.c',
     '../General/coverviewerxp/cvr_window.c',
   ) + cvr_plugin_sources,
   include_directories: test_include_dirs,
@@ -863,6 +883,7 @@ exe = executable(
     'cvr_stub_skin.c',
     '../libxmms/configfile.c',
     '../General/coverviewerxp/cvr_dialogs.c',
+    '../General/coverviewerxp/cvr_notify.c',
     '../General/coverviewerxp/cvr_window.c',
   ) + cvr_plugin_sources,
   include_directories: test_include_dirs,
@@ -2361,6 +2382,31 @@ test(
 )
 
 exe = executable(
+  'test-cmdline-launch',
+  files('test-cmdline-launch.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [x11_dep] + xtst_deps + [threads_dep] + m_deps,
+  link_with: [libxmms, test_spawn_objects],
+  c_args: test_common_c_args + have_config + [
+    '-DXMMS_BINARY="' + xmms_binary + '"',
+    '-DCMDLINE_DENY_SOCKET_LIB="' + cmdline_deny_socket.full_path() + '"',
+    '-DCMDLINE_PACING_OUTPUT="' + cmdline_pacing_output.full_path() + '"',
+  ],
+  install: false,
+)
+test(
+  'test-cmdline-launch',
+  test_runner,
+  args: ['--', tests_build_dir / 'test-cmdline-launch'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['integration', 'ui'],
+  depends: [exe, xmms_classic, cmdline_deny_socket, cmdline_pacing_output],
+  timeout: test_timeout,
+  is_parallel: false,
+)
+
+exe = executable(
   'test-prefs-trace',
   files(
     'test-prefs-trace.c',
@@ -2554,6 +2600,30 @@ test(
   env: test_env,
   workdir: tests_build_dir,
   suite: ['integration'],
+  depends: [exe],
+  timeout: test_timeout,
+)
+
+exe = executable(
+  'test-cmdline-local',
+  files(
+    'test-cmdline-local.c',
+    '../xmms/cmdline.c',
+    '../xmms/cmdline_actions.c',
+    '../xmms/local_actions.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args + have_config,
+  install: false,
+)
+test(
+  'test-cmdline-local',
+  test_runner,
+  args: ['--', tests_build_dir / 'test-cmdline-local'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['unit'],
   depends: [exe],
   timeout: test_timeout,
 )
@@ -3939,6 +4009,8 @@ if have_ffaudio
       'test-ffaudio-playlist.c',
       'test-ffaudio-playlist-notify.c',
       'test-ffaudio-playlist-identity.c',
+      'test-ffaudio-playlist-song-change.c',
+      '../General/song_change/song_change_core.c',
       'test-ffaudio-fixture.c',
       'input-harness.c',
       '../xmms/input.c',
@@ -3946,6 +4018,7 @@ if have_ffaudio
       '../xmms/playlist_playback.c',
       '../xmms/playlist_api.c',
       '../xmms/playlist_notify.c',
+      '../xmms/playlist_transition.c',
       '../xmms/playback_notify.c',
       '../libxmms/charset.c',
     ) + audio_fixture_sources,
@@ -4608,6 +4681,7 @@ exe = executable(
   files(
     'test-playlist-model.c',
     'test-playlist-notify.c',
+    'test-playlist-notify-state.c',
     'test-playlist-notify-common.c',
     'test-playlist-notify-late.c',
     'test-playlist-identity-callbacks.c',
@@ -4617,6 +4691,7 @@ exe = executable(
     '../xmms/playlist_playback.c',
     '../xmms/playlist_api.c',
     '../xmms/playlist_notify.c',
+    '../xmms/playlist_transition.c',
     '../xmms/playback_notify.c',
     '../libxmms/charset.c',
     '../xmms/util_config.c',

@@ -24,7 +24,6 @@
 
 #include <math.h>
 
-#include "libxmms/xmmsctrl.h"
 #include "xmms/skin.h"
 
 gboolean cvr_clip_intersects(cairo_t *cr, gint x, gint y, gint w, gint h)
@@ -221,9 +220,7 @@ gboolean cvr_window_tick(gpointer data)
 {
 	XMMS_TRACE_CALLBACK("cover.tick");
 	CvrState *st = data;
-	gboolean redraw = FALSE, title_dirty = FALSE, lyric_dirty = FALSE;
-	gint active = -1, old_active = -1, old_scroll = 0;
-	gint64 position = 0;
+	gboolean redraw = FALSE, title_dirty = FALSE;
 
 	if (st->closing)
 	{
@@ -253,71 +250,6 @@ gboolean cvr_window_tick(gpointer data)
 		if (sw > 0 && cvr_title_advance(st, sw))
 			title_dirty = TRUE;
 	}
-	if (st->session >= 0)
-	{
-		gint length;
-
-		XMMS_TRACE_WAIT("cover.ipc.length",
-				length = xmms_remote_get_playlist_length(st->session));
-
-		if (length > 0)
-		{
-			gint pos;
-			gchar *file, *title;
-
-			XMMS_TRACE_WAIT("cover.ipc.track", {
-				pos = xmms_remote_get_playlist_pos(st->session);
-				file = xmms_remote_get_playlist_file(st->session, pos);
-				title = xmms_remote_get_playlist_title(st->session, pos);
-			});
-
-			if (g_strcmp0(file, st->current_file) != 0)
-			{
-				cvr_window_update_track(st, file, title);
-				redraw = TRUE;
-			}
-			g_free(file);
-			g_free(title);
-		}
-		else if (st->current_file)
-		{
-			cvr_window_update_track(st, NULL, NULL);
-			redraw = TRUE;
-		}
-		XMMS_TRACE_WAIT("cover.ipc.time",
-				position = xmms_remote_get_output_time(st->session));
-		if (st->cfg.show_buttons)
-		{
-			gboolean shuffled, repeated;
-
-			XMMS_TRACE_WAIT("cover.ipc.mode", {
-				shuffled = xmms_remote_is_shuffle(st->session);
-				repeated = xmms_remote_is_repeat(st->session);
-			});
-
-			if (shuffled != st->shuffle)
-			{
-				st->shuffle = shuffled;
-				redraw = TRUE;
-			}
-			if (repeated != st->repeat)
-			{
-				st->repeat = repeated;
-				redraw = TRUE;
-			}
-		}
-		active = cvr_lrc_active_line(st->lrc, position);
-		if (active != st->active_line)
-		{
-			lyric_dirty = TRUE;
-			old_active = st->active_line;
-			old_scroll = st->lyrics_scroll;
-			st->active_line = active;
-			if (st->lyrics_visible && active >= 0 &&
-			    active < st->lyrics_scroll)
-				st->lyrics_scroll = active;
-		}
-	}
 	{
 		guint count = st->covers ? st->covers->paths->len : 0;
 
@@ -334,12 +266,7 @@ gboolean cvr_window_tick(gpointer data)
 	}
 	if (redraw)
 		cvr_window_redraw(st);
-	else
-	{
-		if (title_dirty)
-			cvr_queue_title_redraw(st);
-		if (lyric_dirty)
-			cvr_queue_lyric_redraw(st, old_active, old_scroll);
-	}
+	else if (title_dirty)
+		cvr_queue_title_redraw(st);
 	return G_SOURCE_CONTINUE;
 }

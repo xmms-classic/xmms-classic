@@ -49,9 +49,8 @@ void cvr_test_visible_reset(void);
 /* Recording seam for the widget key handler registration. */
 gboolean cvr_test_send_key(guint keyval);
 void cvr_test_key_reset(void);
+void cvr_test_play_pause_reset(void);
+guint cvr_test_play_pause_calls(void);
 
-void cvr_test_remote_set_track(const gchar *file, gint length, gint pos);
-void cvr_test_remote_set_time(gint position_ms, gboolean playing);
-void cvr_test_remote_set_shuffle_repeat(gboolean shuffle, gboolean repeat);
 
 #endif

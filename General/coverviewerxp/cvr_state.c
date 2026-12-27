@@ -29,7 +29,6 @@
 
 #include <string.h>
 
-#include "libxmms/xmmsctrl.h"
 #include "xmms/dock.h"
 #include "xmms/skin.h"
 #include "xmms/widget.h"
@@ -69,9 +68,10 @@ CvrState *cvr_state_new(void)
 {
 	CvrState *st = g_new0(CvrState, 1);
 
-	st->session = -1;
 	st->active_line = -1;
 	st->redraw_full_pending = TRUE;
+	st->shuffle = cfg.shuffle;
+	st->repeat = cfg.repeat;
 	cvr_config_load(&st->cfg);
 	return st;
 }
@@ -408,52 +408,4 @@ void cvr_window_scroll_lyrics(CvrState *st, gint delta)
 		st->lyrics_scroll = value;
 		cvr_window_redraw(st);
 	}
-}
-
-void cvr_transport_prev(CvrState *st)
-{
-	if (st->session >= 0)
-		xmms_remote_playlist_prev(st->session);
-}
-
-void cvr_transport_next(CvrState *st)
-{
-	if (st->session >= 0)
-		xmms_remote_playlist_next(st->session);
-}
-
-void cvr_transport_play(CvrState *st)
-{
-	if (st->session >= 0)
-		xmms_remote_play(st->session);
-}
-
-void cvr_transport_pause(CvrState *st)
-{
-	if (st->session >= 0)
-		xmms_remote_pause(st->session);
-}
-
-void cvr_transport_stop(CvrState *st)
-{
-	if (st->session >= 0)
-		xmms_remote_stop(st->session);
-}
-
-void cvr_transport_eject(CvrState *st)
-{
-	if (st->session >= 0)
-		xmms_remote_eject(st->session);
-}
-
-void cvr_transport_toggle_shuffle(CvrState *st)
-{
-	if (st->session >= 0)
-		xmms_remote_toggle_shuffle(st->session);
-}
-
-void cvr_transport_toggle_repeat(CvrState *st)
-{
-	if (st->session >= 0)
-		xmms_remote_toggle_repeat(st->session);
 }

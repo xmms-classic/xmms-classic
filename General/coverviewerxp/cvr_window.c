@@ -22,14 +22,15 @@
 #include "cvr_draw.h"
 #include "cvr_dirty.h"
 #include "cvr_frame.h"
+#include "cvr_notify.h"
 #include "cvr_resize.h"
 #include "cvr_scale.h"
 #include "cvr_title.h"
 
-#include "libxmms/xmmsctrl.h"
 #include "xmms/widget.h"
 #include "xmms/dock.h"
 #include "xmms/skin.h"
+#include "xmms/local_actions.h"
 #include "xmms/main.h"
 #include "xmms/window_placement.h"
 
@@ -79,19 +80,19 @@ static void handle_hit(CvrState *st, CvrHit hit)
 	switch (hit.kind)
 	{
 	case CVR_HIT_PREV:
-		cvr_transport_prev(st);
+		local_action_playlist_prev();
 		break;
 	case CVR_HIT_PLAY:
-		cvr_transport_play(st);
+		local_action_play();
 		break;
 	case CVR_HIT_PAUSE:
-		cvr_transport_pause(st);
+		local_action_pause();
 		break;
 	case CVR_HIT_STOP:
-		cvr_transport_stop(st);
+		local_action_stop();
 		break;
 	case CVR_HIT_NEXT:
-		cvr_transport_next(st);
+		local_action_playlist_next();
 		break;
 	case CVR_HIT_LYRICS:
 		cvr_window_toggle_lyrics(st);
@@ -100,13 +101,13 @@ static void handle_hit(CvrState *st, CvrHit hit)
 		cvr_window_set_cover(st, hit.index);
 		break;
 	case CVR_HIT_EJECT:
-		cvr_transport_eject(st);
+		local_action_eject();
 		break;
 	case CVR_HIT_SHUFFLE:
-		cvr_transport_toggle_shuffle(st);
+		local_action_toggle_shuffle();
 		break;
 	case CVR_HIT_REPEAT:
-		cvr_transport_toggle_repeat(st);
+		local_action_toggle_repeat();
 		break;
 	case CVR_HIT_MAXIMIZE:
 		window_maximize(st);
@@ -293,8 +294,7 @@ static gboolean key_cb(GtkWidget *widget, WidgetEvent *event, gpointer data)
 			cvr_request_disable();
 		return TRUE;
 	case GDK_KEY_space:
-		if (st->session >= 0)
-			xmms_remote_play_pause(st->session);
+		local_action_play_pause();
 		return TRUE;
 	case GDK_KEY_b:
 	case GDK_KEY_B:
@@ -394,6 +394,7 @@ void cvr_window_create(CvrState *st)
 	gtk_window_present(GTK_WINDOW(st->window));
 	st->last_skin_id = skin ? skin_get_id() : 0;
 	st->tick_tag = g_timeout_add(250, cvr_window_tick, st);
+	cvr_notify_connect(st);
 }
 
 void cvr_window_destroy(CvrState *st)
@@ -401,6 +402,7 @@ void cvr_window_destroy(CvrState *st)
 	if (!st)
 		return;
 	st->closing = TRUE;
+	cvr_notify_disconnect(st);
 	cvr_resize_cancel(st);
 	if (st->tick_tag)
 	{
