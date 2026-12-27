@@ -88,8 +88,8 @@ void playlistwin_motion(GtkWidget * widget, WidgetEvent * event, gpointer callba
 
 	if (playlistwin_resizing)
 	{
-		playlistwin_resize(event->x + playlistwin_resize_x,
-				   event->y + playlistwin_resize_y);
+		playlistwin_resize_grip(event->x + playlistwin_resize_x,
+					event->y + playlistwin_resize_y);
 		util_set_default_window_size(GTK_WINDOW(playlistwin),
 					     PLAYLIST_WIDTH, PLAYLIST_HEIGHT);
 		playlistwin_create_mask();
@@ -134,6 +134,8 @@ void playlistwin_press(GtkWidget * widget, WidgetEvent * event, gpointer callbac
 		else
 		{
 			playlistwin_resizing = TRUE;
+			playlistwin_resize_grip_begin(
+				cfg.playlist_width, cfg.playlist_height);
 			playlistwin_resize_x = cfg.playlist_width - event->x;
 			playlistwin_resize_y = cfg.playlist_height - event->y;
 			skinnedwin_raise(playlist_sw);

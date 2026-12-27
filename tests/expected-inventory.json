@@ -694,6 +694,36 @@
         "/coverviewerxp-resize/outside-release-stops-resize"
       ]
     },
+    "test-coverviewerxp-snap": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        },
+        {
+          "reason": "test-coverviewerxp-snap: SKIP (coverviewerxp plugin not built)",
+          "absent_artifacts": [
+            "plugins/General/libcoverviewerxp.so",
+            "General/libcoverviewerxp.so"
+          ]
+        }
+      ],
+      "required_cases": [
+        "/coverviewerxp-snap/both-orders-and-sides",
+        "/coverviewerxp-snap/beyond-distance-and-min",
+        "/coverviewerxp-snap/disabled",
+        "/coverviewerxp-snap/independent-axes",
+        "/coverviewerxp-snap/move-preserves-size",
+        "/coverviewerxp-snap/playlist-spans-both-columns",
+        "/coverviewerxp-snap/stack-height-all-scales",
+        "/coverviewerxp-snap/workarea-boundaries"
+      ]
+    },
     "test-ctrlproto": {
       "suites": [
         "smoke",
@@ -2005,6 +2035,19 @@
         "/playlist-model/legacy-callback-fallback"
       ]
     },
+    "test-playlist-snap": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/playlist-snap/beyond-distance-and-min",
+        "/playlist-snap/disabled",
+        "/playlist-snap/move-preserves-size",
+        "/playlist-snap/workarea-axes-independent"
+      ]
+    },
     "test-playlist-wheel": {
       "suites": [
         "integration",
@@ -2267,6 +2310,19 @@
         "packaging"
       ],
       "policy": "required"
+    },
+    "test-resize-snap": {
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/resize-snap/disabled-smooth",
+        "/resize-snap/edge-nearest-distance",
+        "/resize-snap/exact-beats-step-scales",
+        "/resize-snap/playlist-grid-workarea",
+        "/resize-snap/untouched-axis-minimum"
+      ]
     },
     "test-runner-temp": {
       "suites": [

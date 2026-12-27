@@ -187,25 +187,9 @@ void playlistwin_draw_frame(void)
 	cairo_destroy(cr);
 }
 
-void playlistwin_resize(int width, int height)
+void playlistwin_apply_size(int nw, int nh)
 {
-	int bx, by, nw, nh;
 	gboolean dummy;
-
-	bx = (width - 275) / 25;
-	nw = (bx * 25) + 275;
-	if (nw < 275)
-		nw = 275;
-
-	if (!cfg.playlist_shaded)
-	{
-		by = (height - 58) / 29;
-		nh = (by * 29) + 58;
-		if (nh < 116)
-			nh = 116;
-	}
-	else
-		nh = cfg.playlist_height;
 
 	if (nw == cfg.playlist_width && nh == cfg.playlist_height)
 		return;
@@ -248,6 +232,27 @@ void playlistwin_resize(int width, int height)
 	draw_widget_list(playlistwin_wlist, &dummy, TRUE);
 	clear_widget_list_redraw(playlistwin_wlist);
 	skinnedwin_queue_redraw(playlist_sw);
+}
+
+void playlistwin_resize(int width, int height)
+{
+	int bx, by, nw, nh;
+
+	bx = (width - 275) / 25;
+	nw = (bx * 25) + 275;
+	if (nw < 275)
+		nw = 275;
+
+	if (!cfg.playlist_shaded)
+	{
+		by = (height - 58) / 29;
+		nh = (by * 29) + 58;
+		if (nh < 116)
+			nh = 116;
+	}
+	else
+		nh = cfg.playlist_height;
+	playlistwin_apply_size(nw, nh);
 }
 
 static gboolean playlistwin_resize_handler(gpointer data)
