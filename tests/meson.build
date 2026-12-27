@@ -1769,7 +1769,6 @@ if not get_option('coverviewerxp').disabled()
     'test-placement-cancel-e2e',
     files(
       'test-placement-cancel-e2e.c',
-      'test-spawn-common.c',
       '../libxmms/configfile.c',
       '../libxmms/ctrlproto.c',
       '../libxmms/xmmsctrl.c',
@@ -1778,6 +1777,7 @@ if not get_option('coverviewerxp').disabled()
     ),
     include_directories: test_include_dirs,
     dependencies: common_deps + [x11_dep] + xtst_deps + m_deps,
+    link_with: [test_spawn_objects],
     c_args: test_common_c_args + have_config + [
       '-DXMMS_BINARY="' + xmms_binary + '"',
     ],
@@ -1814,7 +1814,6 @@ if not get_option('coverviewerxp').disabled()
     'test-first-drag-e2e',
     files(
       'test-first-drag-e2e.c',
-      'test-spawn-common.c',
       '../libxmms/configfile.c',
       '../libxmms/ctrlproto.c',
       '../libxmms/xmmsctrl.c',
@@ -1823,6 +1822,7 @@ if not get_option('coverviewerxp').disabled()
     ),
     include_directories: test_include_dirs,
     dependencies: common_deps + [x11_dep] + xtst_deps + m_deps,
+    link_with: [test_spawn_objects],
     c_args: test_common_c_args + have_config + [
       '-DXMMS_BINARY="' + xmms_binary + '"',
     ],
@@ -1861,7 +1861,6 @@ if not get_option('coverviewerxp').disabled()
     'test-window-recovery-e2e',
     files(
       'test-window-recovery-e2e.c',
-      'test-spawn-common.c',
       '../libxmms/configfile.c',
       '../libxmms/ctrlproto.c',
       '../libxmms/xmmsctrl.c',
@@ -1871,6 +1870,7 @@ if not get_option('coverviewerxp').disabled()
     ),
     include_directories: test_include_dirs,
     dependencies: common_deps + [x11_dep] + xtst_deps + m_deps,
+    link_with: [test_spawn_objects],
     c_args: test_common_c_args + have_config + [
       '-DXMMS_BINARY="' + xmms_binary + '"',
     ],
@@ -1906,7 +1906,6 @@ if not get_option('coverviewerxp').disabled()
     'test-window-recovery-behavior-e2e',
     files(
       'test-window-recovery-behavior-e2e.c',
-      'test-spawn-common.c',
       '../libxmms/configfile.c',
       '../libxmms/ctrlproto.c',
       '../libxmms/xmmsctrl.c',
@@ -1916,6 +1915,7 @@ if not get_option('coverviewerxp').disabled()
     ),
     include_directories: test_include_dirs,
     dependencies: common_deps + [x11_dep] + xtst_deps + m_deps,
+    link_with: [test_spawn_objects],
     c_args: test_common_c_args + have_config + [
       '-DXMMS_BINARY="' + xmms_binary + '"',
     ],
@@ -1953,10 +1953,10 @@ if not get_option('coverviewerxp').disabled()
     files(
       'test-scale-seams.c',
       'test-scale-seams-support.c',
-      'test-spawn-common.c',
     ),
     include_directories: test_include_dirs,
     dependencies: common_deps + [x11_dep] + xtst_deps,
+    link_with: [test_spawn_objects],
     c_args: test_common_c_args + [
       '-DXMMS_BINARY="' + xmms_binary + '"',
     ],
@@ -1996,10 +1996,10 @@ if not get_option('coverviewerxp').disabled()
     files(
       'test-scale-layout-restart.c',
       'test-scale-seams-support.c',
-      'test-spawn-common.c',
     ),
     include_directories: test_include_dirs,
     dependencies: common_deps + [x11_dep] + xtst_deps,
+    link_with: [test_spawn_objects],
     c_args: test_common_c_args + [
       '-DXMMS_BINARY="' + xmms_binary + '"',
     ],
@@ -2038,7 +2038,6 @@ if not get_option('coverviewerxp').disabled()
     'test-window-positions',
     files(
       'test-window-positions.c',
-      'test-spawn-common.c',
       '../libxmms/configfile.c',
       '../libxmms/ctrlproto.c',
       '../libxmms/xmmsctrl.c',
@@ -2048,6 +2047,7 @@ if not get_option('coverviewerxp').disabled()
     ),
     include_directories: test_include_dirs,
     dependencies: common_deps + [x11_dep] + xtst_deps + m_deps,
+    link_with: [test_spawn_objects],
     c_args: test_common_c_args + have_config + [
       '-DXMMS_BINARY="' + xmms_binary + '"',
     ],
@@ -2086,7 +2086,6 @@ if not get_option('coverviewerxp').disabled()
     'test-window-startup-e2e',
     files(
       'test-window-startup-e2e.c',
-      'test-spawn-common.c',
       '../libxmms/configfile.c',
       '../libxmms/ctrlproto.c',
       '../libxmms/xmmsctrl.c',
@@ -2095,6 +2094,7 @@ if not get_option('coverviewerxp').disabled()
     ),
     include_directories: test_include_dirs,
     dependencies: common_deps + [x11_dep] + xtst_deps + m_deps,
+    link_with: [test_spawn_objects],
     c_args: test_common_c_args + have_config + [
       '-DXMMS_BINARY="' + xmms_binary + '"',
     ],
@@ -2133,7 +2133,6 @@ if not get_option('coverviewerxp').disabled()
     'test-window-monitor-recovery-e2e',
     files(
       'test-window-monitor-recovery-e2e.c',
-      'test-spawn-common.c',
       '../libxmms/configfile.c',
       '../libxmms/ctrlproto.c',
       '../libxmms/xmmsctrl.c',
@@ -2142,6 +2141,7 @@ if not get_option('coverviewerxp').disabled()
     ),
     include_directories: test_include_dirs,
     dependencies: common_deps + [x11_dep] + xtst_deps + m_deps,
+    link_with: [test_spawn_objects],
     c_args: test_common_c_args + have_config + [
       '-DXMMS_BINARY="' + xmms_binary + '"',
     ],
@@ -2180,7 +2180,6 @@ if not get_option('coverviewerxp').disabled()
     'test-window-startup-scale-e2e',
     files(
       'test-window-startup-scale-e2e.c',
-      'test-spawn-common.c',
       '../libxmms/configfile.c',
       '../libxmms/ctrlproto.c',
       '../libxmms/xmmsctrl.c',
@@ -2189,6 +2188,7 @@ if not get_option('coverviewerxp').disabled()
     ),
     include_directories: test_include_dirs,
     dependencies: common_deps + [x11_dep] + xtst_deps + m_deps,
+    link_with: [test_spawn_objects],
     c_args: test_common_c_args + have_config + [
       '-DXMMS_BINARY="' + xmms_binary + '"',
     ],
@@ -2225,9 +2225,10 @@ if not get_option('coverviewerxp').disabled()
 
   exe = executable(
     'test-window-cover-drag',
-    files('test-window-drag.c', 'test-spawn-common.c', 'test-x11-capture.c'),
+    files('test-window-drag.c', 'test-x11-capture.c'),
     include_directories: test_include_dirs,
     dependencies: common_deps + [x11_dep] + xtst_deps,
+    link_with: [test_spawn_objects],
     c_args: test_common_c_args + [
       '-DXMMS_BINARY="' + xmms_binary + '"',
       '-DTEST_COVER_ONLY=1',
@@ -2258,10 +2259,10 @@ if not get_option('coverviewerxp').disabled()
     files(
       'test-scale-manual-match.c',
       'test-scale-seams-support.c',
-      'test-spawn-common.c',
     ),
     include_directories: test_include_dirs,
     dependencies: common_deps + [x11_dep] + xtst_deps,
+    link_with: [test_spawn_objects],
     c_args: test_common_c_args + [
       '-DXMMS_BINARY="' + xmms_binary + '"',
     ],
@@ -3254,9 +3255,10 @@ test(
 
 exe = executable(
   'test-window-drag',
-  files('test-window-drag.c', 'test-spawn-common.c', 'test-x11-capture.c'),
+  files('test-window-drag.c', 'test-x11-capture.c'),
   include_directories: test_include_dirs,
   dependencies: common_deps + [x11_dep] + xtst_deps,
+  link_with: [test_spawn_objects],
   c_args: test_common_c_args + ['-DXMMS_BINARY="' + xmms_binary + '"'],
   install: false,
 )
@@ -3277,11 +3279,11 @@ exe = executable(
   files(
     'test-playlist-snap.c',
     'resize-snap-fixture.c',
-    'test-spawn-common.c',
     'test-x11-capture.c',
   ),
   include_directories: test_include_dirs,
   dependencies: common_deps + [x11_dep] + xtst_deps,
+  link_with: [test_spawn_objects],
   c_args: test_common_c_args + ['-DXMMS_BINARY="' + xmms_binary + '"'],
   install: false,
 )
@@ -3309,11 +3311,11 @@ if not get_option('coverviewerxp').disabled()
     files(
       'test-coverviewerxp-snap.c',
       'resize-snap-fixture.c',
-      'test-spawn-common.c',
       'test-x11-capture.c',
     ),
     include_directories: test_include_dirs,
     dependencies: common_deps + [x11_dep] + xtst_deps,
+    link_with: [test_spawn_objects],
     c_args: test_common_c_args + ['-DXMMS_BINARY="' + xmms_binary + '"'],
     install: false,
   )
