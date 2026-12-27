@@ -294,6 +294,7 @@ int main(int argc, char **argv)
 	playlist_load(filename);
 	g_free(filename);
 	playlist_set_position(cfg.playlist_position);
+	playlist_persist_start();
 	if (cvr_default_take_save_pending())
 		save_config();
 	handle_cmd_line_options(&options, FALSE);

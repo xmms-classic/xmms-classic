@@ -2135,11 +2135,15 @@
       "required_cases": [
         "/playlist-model/load-m3u-round-trip",
         "/playlist-model/load-pls-metadata",
+        "/playlist-model/persist-content-changes",
+        "/playlist-model/persist-failure-keeps-pending",
+        "/playlist-model/persist-metadata-format",
         "/playlist-model/queue-helpers",
         "/playlist-model/randomize-shape",
         "/playlist-model/save-concurrent-mutation",
         "/playlist-model/save-m3u",
         "/playlist-model/save-pls",
+        "/playlist-model/save-preserves-last-valid",
         "/playlist-model/selection-range-and-invert",
         "/playlist-model/sort-by-date",
         "/playlist-model/sort-by-filename-and-reverse",
@@ -2334,7 +2338,8 @@
         "/prefsconfig/boolean-round-trip",
         "/prefsconfig/integer-and-string",
         "/prefsconfig/known-keys",
-        "/prefsconfig/normalized-unchanged"
+        "/prefsconfig/normalized-unchanged",
+        "/prefsconfig/playlist-format-separate"
       ]
     },
     "test-prefs-isolation": {

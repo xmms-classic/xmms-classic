@@ -229,6 +229,8 @@ void mainwin_quit_cb(void)
 	xmms_trace_stage("config.disk-write.begin", NULL);
 	save_config();
 	xmms_trace_stage_waited("config.disk-write.end", disk_started);
+	playlist_persist_flush();
+	playlist_persist_stop();
 	started = g_get_monotonic_time();
 	vis_host_lifecycle_shutdown();
 	cleanup_ctrlsocket();

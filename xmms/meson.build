@@ -73,6 +73,7 @@ xmms_classic_sources = files(
   'playlist_transition.c',
   'playback_notify.c',
   'playlist_playback.c',
+  'playlist_persist.c',
   'playlist_load.c',
   'playlist_sort.c',
   'playlist_info.c',
