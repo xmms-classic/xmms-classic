@@ -488,9 +488,6 @@ void save_config(void)
 	xmms_cfg_free(cfgfile);
 
 	g_free(filename);
-	filename = xmms_user_path("xmms.m3u");
-	playlist_save(filename, FALSE);
-	g_free(filename);
 }
 
 gchar *xmms_get_gentitle_format(void)

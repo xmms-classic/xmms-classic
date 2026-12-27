@@ -171,45 +171,7 @@ guint playlist_ins_dir(char *path, long pos, gboolean background)
 
 gboolean playlist_save(char *filename, gboolean is_pls)
 {
-	GList *node;
-	FILE *file;
-	GString *body;
-	gboolean metadata;
-	gint count = 0;
-
-	if ((file = fopen(filename, "w")) == NULL)
-		return FALSE;
-	metadata = cfg.use_pl_metadata;
-	body = g_string_new(NULL);
-	PL_LOCK();
-	for (node = playlist; node; node = g_list_next(node))
-	{
-		PlaylistEntry *entry = node->data;
-
-		count++;
-		if (is_pls)
-			g_string_append_printf(body, "File%d=%s\n", count,
-					       entry->filename);
-		else
-		{
-			if (entry->title && metadata)
-				g_string_append_printf(body, "#EXTINF:%d,%s\n",
-					entry->length > 0 ?
-					entry->length / 1000 : -1,
-					entry->title);
-			g_string_append_printf(body, "%s\n", entry->filename);
-		}
-	}
-	PL_UNLOCK();
-
-	if (is_pls)
-		fprintf(file, "[playlist]\nNumberOfEntries=%d\n", count);
-	else if (metadata)
-		fprintf(file, "#EXTM3U\n");
-	fwrite(body->str, 1, body->len, file);
-	g_string_free(body, TRUE);
-
-	return (fclose(file) == 0);
+	return playlist_persist_write(filename, is_pls);
 }
 
 gboolean playlist_load(char * filename)

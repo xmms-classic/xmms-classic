@@ -78,7 +78,8 @@ gboolean playlist_save(char *filename, gboolean is_pls)
 {
 	(void) filename;
 	(void) is_pls;
-	return TRUE;
+	g_error("save_config must not save the playlist");
+	return FALSE;
 }
 
 static void write_user_config(const gchar *dir, const gchar *contents)

@@ -73,6 +73,7 @@ void playlist_sort_by_title(void)
 	PL_LOCK();
 	playlist = g_list_sort(playlist, (GCompareFunc) playlist_sort_by_title_cmpfunc);
 	PL_UNLOCK();
+	playlist_persist_mark_dirty();
 }
 
 static int playlist_sort_by_filename_cmpfunc(PlaylistEntry * a, PlaylistEntry * b)
@@ -97,6 +98,7 @@ void playlist_sort_by_filename(void)
 	PL_LOCK();
 	playlist = g_list_sort(playlist, (GCompareFunc) playlist_sort_by_filename_cmpfunc);
 	PL_UNLOCK();
+	playlist_persist_mark_dirty();
 }
 
 int playlist_sort_str_by_path_cmpfunc(gconstpointer pa, gconstpointer pb)
@@ -136,6 +138,7 @@ void playlist_sort_by_path(void)
 	PL_LOCK();
 	playlist = g_list_sort(playlist, (GCompareFunc) playlist_sort_by_path_cmpfunc);
 	PL_UNLOCK();
+	playlist_persist_mark_dirty();
 }
 
 static int playlist_sort_by_date_cmpfunc(PlaylistEntry * a, PlaylistEntry * b)
@@ -200,6 +203,7 @@ void playlist_sort_by_date(void)
 	playlist = g_list_sort(playlist, (GCompareFunc) playlist_sort_by_date_cmpfunc);
 	sort_mtime_table = NULL;
 	PL_UNLOCK();
+	playlist_persist_mark_dirty();
 	g_hash_table_destroy(times);
 }
 
@@ -259,6 +263,7 @@ void playlist_sort_selected_by_title(void)
 	PL_LOCK();
 	playlist = playlist_sort_selected(playlist, (GCompareFunc) playlist_sort_by_title_cmpfunc);
 	PL_UNLOCK();
+	playlist_persist_mark_dirty();
 }
 
 void playlist_sort_selected_by_filename(void)
@@ -266,6 +271,7 @@ void playlist_sort_selected_by_filename(void)
 	PL_LOCK();
 	playlist = playlist_sort_selected(playlist, (GCompareFunc) playlist_sort_by_filename_cmpfunc);
 	PL_UNLOCK();
+	playlist_persist_mark_dirty();
 }
 
 void playlist_sort_selected_by_path(void)
@@ -273,6 +279,7 @@ void playlist_sort_selected_by_path(void)
 	PL_LOCK();
 	playlist = playlist_sort_selected(playlist, (GCompareFunc) playlist_sort_by_path_cmpfunc);
 	PL_UNLOCK();
+	playlist_persist_mark_dirty();
 }
 
 void playlist_sort_selected_by_date(void)
@@ -284,6 +291,7 @@ void playlist_sort_selected_by_date(void)
 	playlist = playlist_sort_selected(playlist, (GCompareFunc) playlist_sort_by_date_cmpfunc);
 	sort_mtime_table = NULL;
 	PL_UNLOCK();
+	playlist_persist_mark_dirty();
 	g_hash_table_destroy(times);
 }
 
@@ -292,6 +300,7 @@ void playlist_reverse(void)
 	PL_LOCK();
 	playlist = g_list_reverse(playlist);
 	PL_UNLOCK();
+	playlist_persist_mark_dirty();
 }
 
 static GList *playlist_shuffle_list(GList *list)
@@ -335,6 +344,7 @@ void playlist_random(void)
 	playlist = playlist_shuffle_list(playlist);
 
 	PL_UNLOCK();
+	playlist_persist_mark_dirty();
 }
 
 void playlist_randomize_selected(void)
@@ -342,6 +352,7 @@ void playlist_randomize_selected(void)
 	PL_LOCK();
 	playlist = playlist_sort_selected(playlist, NULL);
 	PL_UNLOCK();
+	playlist_persist_mark_dirty();
 }
 
 GList * playlist_get_selected(void)
