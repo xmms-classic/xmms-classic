@@ -48,7 +48,7 @@ static void test_main_top_cover_right_1x_2x(void)
 
 static void test_eq_top_cover_left_2x_3x(void)
 {
-	Layout l = { 2, 60, 50, FALSE, FALSE, TRUE, TRUE, TRUE, FALSE,
+	Layout l = { 2, 60, 40, FALSE, FALSE, TRUE, TRUE, TRUE, FALSE,
 		     FALSE, 275, 232, 0 };
 
 	run_roundtrip(&l, 3);
@@ -64,7 +64,7 @@ static void test_main_top_cover_left_1x_2x(void)
 
 static void test_eq_top_cover_right_2x_3x(void)
 {
-	Layout l = { 2, 80, 55, FALSE, TRUE, TRUE, TRUE, TRUE, FALSE,
+	Layout l = { 2, 80, 40, FALSE, TRUE, TRUE, TRUE, TRUE, FALSE,
 		     FALSE, 275, 232, 0 };
 
 	run_roundtrip(&l, 3);

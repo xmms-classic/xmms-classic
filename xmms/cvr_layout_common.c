@@ -41,12 +41,19 @@ GeneralPlugin *cvr_layout_find_plugin(void)
 	return NULL;
 }
 
-gboolean cvr_layout_plugin_active(GeneralPlugin *plugin)
+gboolean cvr_layout_plugin_enabled(GeneralPlugin *plugin)
 {
-	if (!plugin || !gp_data || xmms_quitting)
+	if (!plugin || !gp_data)
 		return FALSE;
 	return g_list_find(get_general_list(), plugin) != NULL &&
 		g_list_find(get_general_enabled_list(), plugin) != NULL;
+}
+
+gboolean cvr_layout_plugin_active(GeneralPlugin *plugin)
+{
+	if (xmms_quitting)
+		return FALSE;
+	return cvr_layout_plugin_enabled(plugin);
 }
 
 gboolean cvr_layout_resolve_plugin(CvrLayoutPlugin *cvr)

@@ -55,6 +55,8 @@ gchar *layout_config(const Layout *l);
 gchar *shaded_config(void);
 gchar *unlinked_config(void);
 void start_fixture(Fixture *f, const gchar *config, gboolean cover);
+void restart_fixture(Fixture *f, gboolean cover);
+void quit_fixture(Fixture *f);
 void stop_fixture(Fixture *f);
 void toggle_scale(Fixture *f, const Box want[4]);
 void click_main_button(Fixture *f, const Box *main_box,

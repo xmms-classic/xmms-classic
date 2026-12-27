@@ -31,6 +31,9 @@
 #include <string.h>
 
 Config cfg;
+void skinnedwin_layout_sync(void)
+{
+}
 GList *disabled_iplugins;
 gboolean xmms_first_run = FALSE;
 gboolean playlist_font_scale_from_config = FALSE;
