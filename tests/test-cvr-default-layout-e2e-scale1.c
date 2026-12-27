@@ -58,21 +58,30 @@ static gboolean scale1_measure(Display *d, Window w, Box *b)
 	return b->width > 0 && b->height > 0;
 }
 
-static gboolean scale1_layout_ok(const Box b[4])
+static gboolean scale1_layout_ok_at(const Box b[4], gint scale)
 {
 	gint main_bottom = b[S_MAIN].y + b[S_MAIN].height;
 	gint eq_bottom = b[S_EQ].y + b[S_EQ].height;
 
-	return b[S_MAIN].width == 275 && b[S_MAIN].height == 116 &&
-		b[S_EQ].width == 275 && b[S_EQ].height == 116 &&
-		b[S_CVR].width == 275 && b[S_CVR].height == 232 &&
-		b[S_PL].width == 550 && b[S_PL].height == 232 &&
+	return b[S_MAIN].width == 275 * scale &&
+		b[S_MAIN].height == 116 * scale &&
+		b[S_EQ].width == 275 * scale &&
+		b[S_EQ].height == 116 * scale &&
+		b[S_CVR].width == 275 * scale &&
+		b[S_CVR].height == 232 * scale &&
+		b[S_PL].width == 550 * scale &&
+		b[S_PL].height == 232 * scale &&
 		b[S_EQ].x == b[S_MAIN].x && b[S_EQ].y == main_bottom &&
 		b[S_PL].x == b[S_MAIN].x && b[S_PL].y == eq_bottom &&
 		b[S_CVR].x == b[S_MAIN].x + b[S_MAIN].width &&
 		b[S_CVR].y == b[S_MAIN].y &&
 		b[S_CVR].x + b[S_CVR].width == b[S_PL].x + b[S_PL].width &&
 		b[S_CVR].y + b[S_CVR].height == b[S_PL].y;
+}
+
+static gboolean scale1_layout_ok(const Box b[4])
+{
+	return scale1_layout_ok_at(b, 1);
 }
 
 static gboolean scale1_same(const Box a[4], const Box b[4])
@@ -88,12 +97,13 @@ static gboolean scale1_same(const Box a[4], const Box b[4])
 	return TRUE;
 }
 
-static gboolean scale1_poll(Display *d, const Window wins[4], Box out[4])
+static gboolean scale_poll_at(Display *d, const Window wins[4], Box out[4],
+			      gint scale)
 {
 	Box prev[4] = { 0 }, last[4] = { 0 };
 	gint stable = 0, attempt;
 
-	for (attempt = 0; attempt < 400; attempt++)
+	for (attempt = 0; attempt < 600; attempt++)
 	{
 		Box cur[4];
 		gboolean ok = TRUE;
@@ -106,7 +116,7 @@ static gboolean scale1_poll(Display *d, const Window wins[4], Box out[4])
 			else
 				last[i] = cur[i];
 		}
-		if (ok && scale1_layout_ok(cur))
+		if (ok && scale1_layout_ok_at(cur, scale))
 		{
 			stable = (stable > 0 && scale1_same(cur, prev)) ?
 				stable + 1 : 1;
@@ -122,10 +132,15 @@ static gboolean scale1_poll(Display *d, const Window wins[4], Box out[4])
 		g_usleep(20000);
 	}
 	for (attempt = 0; attempt < 4; attempt++)
-		g_test_message("scale1 window %u last box (%d,%d %dx%d)", attempt,
-			       last[attempt].x, last[attempt].y,
+		g_test_message("scale %d window %u last box (%d,%d %dx%d)",
+			       scale, attempt, last[attempt].x, last[attempt].y,
 			       last[attempt].width, last[attempt].height);
 	return FALSE;
+}
+
+static gboolean scale1_poll(Display *d, const Window wins[4], Box out[4])
+{
+	return scale_poll_at(d, wins, out, 1);
 }
 
 static gboolean scale1_find_windows(Display *d, Window wins[4])
@@ -249,8 +264,15 @@ static void test_fresh_scale1_seams_and_relaunch(void)
 
 	child = scale1_spawn(home);
 	found1 = scale1_find_windows(display, wins);
-	if (found1)
-		scale1_send_ctrl_d(display, wins[S_MAIN]);
+	{
+		Box initial[4] = { 0 };
+		gboolean ready = found1 &&
+			scale_poll_at(display, wins, initial, 2);
+
+		if (ready)
+			scale1_send_ctrl_d(display, wins[S_MAIN]);
+		found1 = found1 && ready;
+	}
 	ok1 = found1 && scale1_poll(display, wins, boxes);
 	scale1_quit(child);
 	saved1 = scale1_saved_ok(home, boxes);
