@@ -402,6 +402,13 @@
         "/christmas-tree/gltf/rejects-missing-file"
       ]
     },
+    "test-ci-wait": {
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required"
+    },
     "test-cleanup-legacy-autotools": {
       "suites": [
         "integration"
@@ -1920,6 +1927,18 @@
       ]
     },
     "test-package-commands": {
+      "suites": [
+        "packaging"
+      ],
+      "policy": "required"
+    },
+    "test-package-gate": {
+      "suites": [
+        "packaging"
+      ],
+      "policy": "required"
+    },
+    "test-package-prereqs": {
       "suites": [
         "packaging"
       ],

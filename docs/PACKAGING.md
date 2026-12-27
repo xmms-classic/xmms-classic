@@ -105,6 +105,26 @@ is never part of CI and never plays sound automatically. See
 Missing tools are reported together with apt or Snap install commands, and the
 command exits nonzero without installing anything.
 
+## Registry authentication
+
+Containerized DEB and snap builds run their recipes inside `podman` or `docker`
+images that are pulled or built on demand. The containerized DEB build (and
+`just pinned`) pull the digest-pinned `ci-noble` image from GHCR, and that
+package is private, so a host that builds DEBs through the container must log
+in before the first pull:
+
+```sh
+gh auth token | podman login ghcr.io -u <github-user> --password-stdin
+```
+
+Replace `<github-user>` with your GitHub username (`gh api user --jq .login`
+prints it). `just package-check deb` reports the authentication state. A locally
+present image needs no login, stored credentials are reported with the login
+user, and a missing pull credential prints the login command above instead of
+leaving the build to fail with an obscure `unauthorized` error.
+Containerized snap builds need no GHCR login. The snap fallback image is built
+locally from the public `ubuntu:24.04` base, as is the AppImage builder image.
+
 ## Staged-package smoke checks
 
 `tools/package-smoke.sh` shares the checks used by package verification against
@@ -160,6 +180,31 @@ and drops staged glibc only in the throwaway extraction, runs the smoke checks
 (including `cvr-default` when `xvfb-run` is available) under `xvfb-run` with
 the host display unset, and verifies staged removal. The
 smoke helper prints `ok -`/`not ok -` lines and exits nonzero on failures.
+
+## Pre-tag rehearsal and recipe contracts
+
+The release workflow is not the first place the package recipes run. The
+"Package rehearsal" workflow
+([`.github/workflows/package-rehearsal.yml`](../.github/workflows/package-rehearsal.yml))
+builds and checks the DEBs, the AppImage, and the snap with the same
+`tools/build-*.sh` and `tools/check-*.sh` commands whenever a pull request
+changes a packaging surface and on every push to a `release/*` branch. It is
+non-publishing: no tag, no release, no uploads. `gh workflow run
+package-rehearsal.yml --ref <ref>` runs the same rehearsal as a dry run on
+any ref.
+
+`tests/test-package-gate.sh` pins the recipe contracts in the `packaging`
+test suite: required build dependencies (`libxtst-dev`, `build-essential`)
+on every recipe surface, the snap `override-build` working directory,
+source-date handling in the DEB path, and the rehearsal's non-publishing
+wiring. Run it with:
+
+```sh
+just test test-package-gate
+```
+
+The release process treats a green package rehearsal as a gate before
+tagging; see [releases.md](releases.md).
 
 ## User configuration directories
 

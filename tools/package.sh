@@ -156,15 +156,28 @@ check_format_tools()
 	fi
 	if [ -z "$_cft_missing" ]; then
 		printf 'package: required tools for %s are present\n' "$_cft_fmt"
+	else
+		printf 'package: missing required tools for %s: %s\n' \
+			"$_cft_fmt" "$_cft_missing" >&2
+		if [ -n "$_cft_snap" ]; then
+			printf 'package: install snapcraft with: sudo snap install snapcraft --classic\n' >&2
+		fi
+		if [ -n "$_cft_apt" ]; then
+			printf 'package: install with: sudo apt install %s\n' "$_cft_apt" >&2
+		fi
+	fi
+	_cft_auth_missing=0
+	if [ "$_cft_fmt" = deb ] &&
+		[ "${XMMS_DEB_IN_CONTAINER:-}" != 1 ] &&
+		! is_ubuntu_2404 &&
+		{ command -v podman >/dev/null 2>&1 ||
+			command -v docker >/dev/null 2>&1; }; then
+		/bin/sh "$root/tools/check-ghcr-auth.sh" \
+			"${XMMS_DEB_IMAGE:-ghcr.io/xmms-classic/xmms-classic/ci-noble@sha256:7dc77834c54234b00e33c7ae78ce3d486748527ca25d9c6e8023c8526a96ad15}" ||
+			_cft_auth_missing=1
+	fi
+	if [ -z "$_cft_missing" ] && [ "$_cft_auth_missing" -eq 0 ]; then
 		return 0
-	fi
-	printf 'package: missing required tools for %s: %s\n' \
-		"$_cft_fmt" "$_cft_missing" >&2
-	if [ -n "$_cft_snap" ]; then
-		printf 'package: install snapcraft with: sudo snap install snapcraft --classic\n' >&2
-	fi
-	if [ -n "$_cft_apt" ]; then
-		printf 'package: install with: sudo apt install %s\n' "$_cft_apt" >&2
 	fi
 	printf 'package: nothing was installed\n' >&2
 	return 1

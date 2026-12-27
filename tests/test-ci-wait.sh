@@ -1,0 +1,257 @@
+#!/bin/sh
+# Contract tests for tools/ci-wait.sh, the compact GitHub Actions run waiter
+# (xmms-classic-633c). Static wiring checks always run; dynamic scenarios
+# stub `gh` on PATH and cover all-success completion, a failing run, compact
+# output shape, and the timeout and no-runs paths.
+set -eu
+
+srcdir=$(CDPATH='' cd -- "${1:-.}" && pwd -P)
+tools=$srcdir/tools
+failures=0
+
+ok()
+{
+	echo "ok - $1"
+}
+
+not_ok()
+{
+	echo "not ok - $1" >&2
+	failures=$((failures + 1))
+}
+
+require_file()
+{
+	if test -f "$srcdir/$1"; then
+		ok "includes $1"
+	else
+		not_ok "includes $1"
+	fi
+}
+
+require_text()
+{
+	file=$1
+	text=$2
+	description=$3
+	if test -f "$srcdir/$file" &&
+		grep -F -- "$text" "$srcdir/$file" >/dev/null; then
+		ok "$description"
+	else
+		not_ok "$description"
+	fi
+}
+
+require_log()
+{
+	if grep -F -- "$1" "$STUB_LOG" >/dev/null; then
+		ok "$2"
+	else
+		not_ok "$2 (missing in stub log: $1)"
+	fi
+}
+
+require_no_log()
+{
+	if grep -F -- "$1" "$STUB_LOG" >/dev/null; then
+		not_ok "$2 (unexpected in stub log: $1)"
+	else
+		ok "$2"
+	fi
+}
+
+for file in \
+	tools/ci-wait.sh \
+	tests/test-ci-wait.sh \
+	tests/expected-inventory.json \
+	tests/meson.build \
+	docs/agents/verification-reports.md; do
+	require_file "$file"
+done
+require_text tests/meson.build "'test-ci-wait'" \
+	'registers the CI wait contract test with Meson'
+require_text tests/meson.build 'test-ci-wait.sh' \
+	'runs the CI wait contract test from Meson'
+require_text tests/expected-inventory.json '"test-ci-wait"' \
+	'records the CI wait contract test in the expected inventory'
+require_text docs/agents/verification-reports.md 'tools/ci-wait.sh' \
+	'documents the CI wait helper in the agent workflow docs'
+
+dir=$(mktemp -d "${TMPDIR:-/tmp}/xmms-ci-wait-test.XXXXXX")
+trap 'rm -rf "$dir"' EXIT HUP INT TERM
+stubbin=$dir/stubbin
+mkdir -p "$stubbin"
+STUB_LOG="$dir/stub.log"
+export STUB_LOG
+STUB_DIR="$dir"
+export STUB_DIR
+
+cat >"$stubbin/gh" <<'EOF'
+#!/bin/sh
+printf 'gh %s\n' "$*" >>"$STUB_LOG"
+command=$1
+shift
+case $command in
+api | pr)
+	printf '%s\n' "0123456789abcdef0123456789abcdef01234567"
+	;;
+run)
+	count=0
+	test ! -f "$STUB_DIR/count" || count=$(cat "$STUB_DIR/count")
+	count=$((count + 1))
+	printf '%s\n' "$count" >"$STUB_DIR/count"
+	mode=$(cat "$STUB_DIR/mode")
+	case $mode in
+	done)
+		printf '101\tcompleted\tsuccess\tCI\n'
+		;;
+	success)
+		if test "$count" -lt 3; then
+			printf '101\tin_progress\t-\tCI\n'
+		else
+			printf '101\tcompleted\tsuccess\tCI\n'
+		fi
+		;;
+	failure)
+		printf '101\tcompleted\tfailure\tCI\n'
+		printf '102\tcompleted\tsuccess\tRelease gates\n'
+		;;
+	pending)
+		printf '101\tin_progress\t-\tCI\n'
+		;;
+	empty)
+		;;
+	*)
+		printf 'gh stub: unknown mode %s\n' "$mode" >&2
+		exit 1
+		;;
+	esac
+	;;
+*)
+	printf 'gh stub: unknown command %s\n' "$command" >&2
+	exit 1
+	;;
+esac
+EOF
+chmod +x "$stubbin/gh"
+realbin=$PATH
+
+set_mode()
+{
+	printf '%s\n' "$1" >"$dir/mode"
+	rm -f "$dir/count"
+}
+
+run_waiter()
+{
+	# Sets wait_out and wait_status; the waiter must never hang the test.
+	wait_out=$(PATH="$stubbin:$realbin" \
+		"$tools/ci-wait.sh" --interval 0 --timeout 4 "$@" 2>&1) &&
+		wait_status=0 || wait_status=$?
+}
+
+require_out()
+{
+	if printf '%s\n' "$wait_out" | grep -F -- "$1" >/dev/null; then
+		ok "$2"
+	else
+		not_ok "$2 (missing output: $1)"
+	fi
+}
+
+# All-success completion: three polls, one printed state change.
+set_mode success
+run_waiter main
+if test "$wait_status" -eq 0; then
+	ok "exits zero when every run succeeds"
+else
+	not_ok "exits zero when every run succeeds (status $wait_status)"
+fi
+require_out 'ci-wait: run 101 CI: in_progress/-' \
+	'prints the pending run with status and conclusion'
+require_out 'ci-wait: run 101 CI: completed/success' \
+	'prints the completed run with status and conclusion'
+require_out 'ci-wait: all 1 runs completed successfully' \
+	'prints the all-success summary'
+if test "$(printf '%s\n' "$wait_out" |
+	grep -c -F -- 'ci-wait: run 101 CI: in_progress/-')" -eq 1; then
+	ok "repeats no line while the state is unchanged"
+else
+	not_ok "repeats no line while the state is unchanged"
+fi
+if printf '%s\n' "$wait_out" | grep -v '^ci-wait: ' >/dev/null; then
+	not_ok "prints only compact ci-wait lines"
+else
+	ok "prints only compact ci-wait lines"
+fi
+require_log '--repo xmms-classic/xmms-classic --commit' \
+	'defaults to the xmms-classic repository'
+
+# Failing run: exit non-zero and name the failure.
+set_mode failure
+run_waiter main
+if test "$wait_status" -eq 1; then
+	ok "exits 1 when a run fails"
+else
+	not_ok "exits 1 when a run fails (status $wait_status)"
+fi
+require_out 'ci-wait: run 101 CI: completed/failure' \
+	'prints the failed run conclusion'
+require_out 'ci-wait: run 102 Release gates: completed/success' \
+	'prints the passing run conclusion'
+require_out 'ci-wait: 1 of 2 runs failed' \
+	'prints the failure summary'
+
+# No runs: fail clearly instead of waiting forever.
+set_mode empty
+run_waiter --timeout 1 main
+if test "$wait_status" -eq 2; then
+	ok "exits 2 when no runs appear before the timeout"
+else
+	not_ok "exits 2 when no runs appear before the timeout (status $wait_status)"
+fi
+require_out 'ci-wait: no runs found' \
+	'prints the no-runs message'
+
+# Runs that never finish: fail clearly on the timeout.
+set_mode pending
+run_waiter --timeout 1 main
+if test "$wait_status" -eq 2; then
+	ok "exits 2 when runs stay in progress past the timeout"
+else
+	not_ok "exits 2 when runs stay in progress past the timeout (status $wait_status)"
+fi
+require_out 'timed out' \
+	'prints the timeout message'
+
+# Filters and repository defaults reach gh.
+: >"$STUB_LOG"
+set_mode done
+run_waiter v0.2.0 --repo other/repo --event workflow_dispatch \
+	--workflow release-linux-packages.yml
+require_log 'gh api repos/other/repo/commits/v0.2.0' \
+	'resolves the ref in the selected repository'
+require_log '--repo other/repo --commit 0123456789abcdef0123456789abcdef01234567' \
+	'lists runs of the target commit in the selected repository'
+require_log '--workflow release-linux-packages.yml' \
+	'forwards the workflow filter'
+require_log '--event workflow_dispatch' \
+	'forwards the event filter'
+
+# Pull request mode resolves the head commit and defaults to pull_request.
+: >"$STUB_LOG"
+set_mode done
+run_waiter --pr 123
+require_log 'gh pr view 123' \
+	'resolves the pull request head commit'
+require_no_log 'gh api ' \
+	'does not resolve a ref in pull request mode'
+require_log '--event pull_request' \
+	'defaults pull request runs to the pull_request event'
+
+if test "$failures" -eq 0; then
+	echo "all ci-wait contract tests passed"
+	exit 0
+fi
+echo "$failures ci-wait contract tests failed" >&2
+exit 1
