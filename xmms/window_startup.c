@@ -23,6 +23,7 @@
 #include "window_recovery.h"
 #include "window_recovery_monitor.h"
 #include "window_startup.h"
+#include "window_startup_layout.h"
 #include <math.h>
 #include <string.h>
 
@@ -35,30 +36,62 @@
 #define WINDOW_DEFAULT_COVER_W 275
 #define WINDOW_DEFAULT_COVER_H 232
 
-static WindowRect primary_workarea(void)
+WindowRect window_startup_workarea(const WindowRect *anchor)
 {
 	GdkDisplay *display = gdk_display_get_default();
 	GdkRectangle area = { 0, 0, 1280, 1024 };
+	GdkRectangle best = { 0, 0, 0, 0 };
+	gint64 best_score = -1;
 
 	if (display)
 	{
-		GdkMonitor *monitor = g_list_model_get_item(
-			gdk_display_get_monitors(display), 0);
+		GListModel *monitors = gdk_display_get_monitors(display);
+		guint n = monitors ? g_list_model_get_n_items(monitors) : 0;
+		guint i;
 
-		if (monitor)
+		for (i = 0; i < n; i++)
 		{
+			GdkMonitor *monitor = g_list_model_get_item(monitors, i);
 			GdkRectangle geometry = { 0, 0, 0, 0 };
+			GdkRectangle workarea = { 0, 0, 0, 0 };
+			gint64 score = 0;
 
+			if (!monitor)
+				continue;
 			gdk_monitor_get_geometry(monitor, &geometry);
 			if (GDK_IS_X11_MONITOR(monitor))
-				gdk_x11_monitor_get_workarea(monitor, &area);
+				gdk_x11_monitor_get_workarea(monitor, &workarea);
 			else
-				area = geometry;
-			if (area.width <= 0 || area.height <= 0)
-				area = geometry;
+				workarea = geometry;
+			if (workarea.width <= 0 || workarea.height <= 0)
+				workarea = geometry;
 			g_object_unref(monitor);
+			if (workarea.width <= 0 || workarea.height <= 0)
+				continue;
+			if (!anchor && i > 0)
+				break;
+			if (anchor)
+			{
+				gint left = MAX(anchor->x, workarea.x);
+				gint top = MAX(anchor->y, workarea.y);
+				gint right = MIN(anchor->x + anchor->width,
+						 workarea.x + workarea.width);
+				gint bottom = MIN(anchor->y + anchor->height,
+						  workarea.y + workarea.height);
+
+				if (right > left && bottom > top)
+					score = (gint64) (right - left) *
+						(bottom - top);
+			}
+			if (score > best_score)
+			{
+				best_score = score;
+				best = workarea;
+			}
 		}
 	}
+	if (best.width > 0 && best.height > 0)
+		area = best;
 	if (area.width <= 0 || area.height <= 0)
 		area = (GdkRectangle) { 0, 0, 1280, 1024 };
 	return (WindowRect) { area.x, area.y, area.width, area.height };
@@ -415,10 +448,9 @@ static void startup_recover(Config *c, gint scale)
 	g_array_free(workareas, TRUE);
 	(void) cover_rect;
 }
-
 void window_startup_prepare(gint scale)
 {
-	WindowRect wa = primary_workarea();
+	WindowRect wa = window_startup_workarea(NULL);
 
 	scale = MAX(scale, 1);
 	if (!cfg.save_window_position)
@@ -432,7 +464,12 @@ void window_startup_prepare(gint scale)
 		cfg.cover_display_y = cfg.cover_override_y;
 		return;
 	}
-	resnap_saved_core(&cfg, scale);
-	place_missing_core(&cfg, scale, &wa);
+	if (window_startup_apply_saved_layout(&cfg, scale))
+		place_missing_core(&cfg, scale, &wa);
+	else
+	{
+		resnap_saved_core(&cfg, scale);
+		place_missing_core(&cfg, scale, &wa);
+	}
 	startup_recover(&cfg, scale);
 }

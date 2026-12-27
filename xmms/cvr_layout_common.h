@@ -40,6 +40,7 @@ typedef struct
 } CvrLayoutPlugin;
 
 GeneralPlugin *cvr_layout_find_plugin(void);
+gboolean cvr_layout_plugin_enabled(GeneralPlugin *plugin);
 gboolean cvr_layout_plugin_active(GeneralPlugin *plugin);
 gboolean cvr_layout_resolve_plugin(CvrLayoutPlugin *cvr);
 

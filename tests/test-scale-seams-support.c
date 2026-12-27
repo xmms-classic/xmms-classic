@@ -230,21 +230,14 @@ gchar *unlinked_config(void)
 		"window_scale=1\n");
 }
 
-void start_fixture(Fixture *f, const gchar *config, gboolean cover)
+static void spawn_fixture(Fixture *f, gboolean cover)
 {
 	const gchar *arguments[] = { XMMS_BINARY, NULL };
-	GError *error = NULL;
 
-	memset(f, 0, sizeof (*f));
-	f->display_name = g_strdup(g_getenv("DISPLAY"));
-	g_assert_nonnull(f->display_name);
 	f->display = XOpenDisplay(f->display_name);
 	g_assert_nonnull(f->display);
 	XSetErrorHandler(test_record_x_error);
 	test_reset_x_error();
-	f->runtime_dir = g_dir_make_tmp("xmms-scale-seams-XXXXXX", &error);
-	g_assert_no_error(error);
-	test_write_config(f->runtime_dir, config);
 	f->log_path = g_build_filename(f->runtime_dir, "xmms.log", NULL);
 	test_spawn_on_display(f->display_name, arguments,
 			      "HOME", f->runtime_dir,
@@ -263,9 +256,49 @@ void start_fixture(Fixture *f, const gchar *config, gboolean cover)
 	g_assert_cmpuint(f->wins[PL_BOX], !=, None);
 }
 
+void start_fixture(Fixture *f, const gchar *config, gboolean cover)
+{
+	GError *error = NULL;
+
+	memset(f, 0, sizeof (*f));
+	f->display_name = g_strdup(g_getenv("DISPLAY"));
+	g_assert_nonnull(f->display_name);
+	f->runtime_dir = g_dir_make_tmp("xmms-scale-seams-XXXXXX", &error);
+	g_assert_no_error(error);
+	test_write_config(f->runtime_dir, config);
+	spawn_fixture(f, cover);
+}
+
+void restart_fixture(Fixture *f, gboolean cover)
+{
+	f->child = 0;
+	f->wins[MAIN_BOX] = None;
+	f->wins[EQ_BOX] = None;
+	f->wins[PL_BOX] = None;
+	f->wins[CVR_BOX] = None;
+	f->log_path = NULL;
+	spawn_fixture(f, cover);
+}
+
+void quit_fixture(Fixture *f)
+{
+	Box main_box;
+
+	measure_window(f->display, f->wins[MAIN_BOX], &main_box);
+	click_main_button(f, &main_box, 268, 7);
+	g_assert_true(test_wait_child_exits(f->child));
+	g_spawn_close_pid(f->child);
+	f->child = 0;
+	XCloseDisplay(f->display);
+	f->display = NULL;
+	g_free(f->log_path);
+	f->log_path = NULL;
+}
+
 void stop_fixture(Fixture *f)
 {
-	test_terminate_child(f->child);
+	if (f->child)
+		test_terminate_child(f->child);
 	if (f->display)
 		XCloseDisplay(f->display);
 	test_remove_tree(f->runtime_dir);

@@ -2399,6 +2399,35 @@
         "/save-dialog/popup-save-cancel-keeps-player"
       ]
     },
+    "test-scale-layout-restart": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        },
+        {
+          "reason": "test-scale-layout-restart: SKIP (coverviewerxp plugin not built)",
+          "absent_artifacts": [
+            "plugins/General/libcoverviewerxp.so",
+            "General/libcoverviewerxp.so"
+          ]
+        }
+      ],
+      "required_cases": [
+        "/scale-layout/detached-window-shifts-independently",
+        "/scale-layout/edge-group-shifts-and-restores",
+        "/scale-layout/move-enlarged-replaces-original",
+        "/scale-layout/oversized-group-allows-overflow",
+        "/scale-layout/resize-enlarged-keeps-adjustment",
+        "/scale-layout/restart-enlarged-restores-baseline",
+        "/scale-layout/shaded-restart-restores-baseline"
+      ]
+    },
     "test-scale-seams": {
       "suites": [
         "integration",
@@ -2894,6 +2923,20 @@
         "/window-geometry/scale-layout-exact-contacts",
         "/window-geometry/validation-states",
         "/window-geometry/write-preserves-disabled"
+      ]
+    },
+    "test-window-layout": {
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/window-layout/fit-oversized-keeps-upper-left",
+        "/window-layout/fit-shifts-groups-minimally",
+        "/window-layout/move-at-enlarged-replaces-original",
+        "/window-layout/persists-desired-and-shown",
+        "/window-layout/resize-keeps-adjustment-temporary",
+        "/window-layout/scale-fit-restores-original"
       ]
     },
     "test-window-recovery-behavior-e2e": {

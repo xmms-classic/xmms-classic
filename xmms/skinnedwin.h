@@ -75,6 +75,7 @@ void skinnedwin_set_scale(SkinnedWindow * sw, gint scale_minus_one);
 void skinnedwin_resize_scale(SkinnedWindow * sw, gint scale_minus_one);
 void skinnedwin_resize_surface(SkinnedWindow * sw, gint skin_w, gint skin_h);
 void skinnedwin_set_scale_all(gint new_scale);
+void skinnedwin_layout_sync(void);
 void skinnedwin_resnap_startup(gboolean positions_scaled);
 void skinnedwin_xevent_init(void);
 

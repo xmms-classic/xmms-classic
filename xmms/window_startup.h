@@ -20,7 +20,9 @@
 #define XMMS_WINDOW_STARTUP_H
 
 #include <glib.h>
+#include "window_geometry.h"
 
 void window_startup_prepare(gint scale);
+WindowRect window_startup_workarea(const WindowRect *anchor);
 
 #endif

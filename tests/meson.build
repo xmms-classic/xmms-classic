@@ -1413,6 +1413,7 @@ exe = executable(
     '../xmms/window_positions_config.c',
     '../xmms/cvr_default.c',
     '../xmms/window_geometry.c',
+    '../xmms/window_layout.c',
     '../libxmms/configfile.c',
     '../libxmms/trace.c',
   ),
@@ -1469,6 +1470,7 @@ exe = executable(
     '../xmms/window_positions_config.c',
     '../xmms/cvr_default.c',
     '../xmms/window_geometry.c',
+    '../xmms/window_layout.c',
     '../libxmms/configfile.c',
     '../libxmms/trace.c',
   ),
@@ -1511,6 +1513,34 @@ test(
   args: [
     '--',
     tests_build_dir / 'test-window-geometry',
+  ],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['unit'],
+  depends: [exe],
+  timeout: test_timeout,
+)
+
+exe = executable(
+  'test-window-layout',
+  files(
+    'test-window-layout.c',
+    '../xmms/window_layout.c',
+    '../xmms/window_geometry.c',
+    '../libxmms/configfile.c',
+    '../libxmms/trace.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + m_deps,
+  c_args: test_common_c_args + have_config,
+  install: false,
+)
+test(
+  'test-window-layout',
+  test_runner,
+  args: [
+    '--',
+    tests_build_dir / 'test-window-layout',
   ],
   env: test_env,
   workdir: tests_build_dir,
@@ -1916,6 +1946,49 @@ if not get_option('coverviewerxp').disabled()
   )
 
   exe = executable(
+    'test-scale-layout-restart',
+    files(
+      'test-scale-layout-restart.c',
+      'test-scale-seams-support.c',
+      'test-spawn-common.c',
+    ),
+    include_directories: test_include_dirs,
+    dependencies: common_deps + [x11_dep] + xtst_deps,
+    c_args: test_common_c_args + [
+      '-DXMMS_BINARY="' + xmms_binary + '"',
+    ],
+    install: false,
+  )
+  test(
+    'test-scale-layout-restart',
+    test_runner,
+    args: [
+      '--xvfb',
+      '--geometry',
+      '2560x1440x24',
+      '--require',
+      cvr_plugin_path,
+      '--skip-message',
+      'test-scale-layout-restart: SKIP (coverviewerxp plugin not built)',
+      '--',
+      tests_build_dir / 'test-scale-layout-restart',
+    ],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: [
+      'ui',
+      'integration',
+    ],
+    depends: [
+      exe,
+      xmms_classic,
+      coverviewerxp_stage,
+    ],
+    timeout: test_timeout,
+    is_parallel: false,
+  )
+
+  exe = executable(
     'test-window-positions',
     files(
       'test-window-positions.c',
@@ -1968,6 +2041,7 @@ else
     'test-first-drag-e2e',
     'test-placement-cancel-e2e',
     'test-scale-seams',
+    'test-scale-layout-restart',
     'test-window-recovery-e2e',
     'test-window-recovery-behavior-e2e',
     'test-window-positions',

@@ -18,55 +18,15 @@
 #include "xmms.h"
 #include "skinnedwin_internal.h"
 #include "cvr_layout_common.h"
+#include "window_layout.h"
+#include "window_startup.h"
+#include <math.h>
+#include <string.h>
 
 typedef struct
 {
 	gint x, y, w, h;
 } SWDockGeom;
-
-typedef struct
-{
-	gboolean valid;
-	gboolean present[4];
-	WindowRect rects[4];
-} SWScaleState;
-
-static SWScaleState sw_scale_states[XMMS_SKIN_MAX_SCALE + 1];
-static gboolean sw_scale_chain_valid;
-
-static gboolean sw_state_matches(const SWScaleState * state,
-				 const WindowRect * rects,
-				 const gboolean * present)
-{
-	gint i;
-
-	for (i = 0; i < 4; i++)
-	{
-		if (state->present[i] != present[i])
-			return FALSE;
-		if (!present[i])
-			continue;
-		if (state->rects[i].x != rects[i].x ||
-		    state->rects[i].y != rects[i].y ||
-		    state->rects[i].width != rects[i].width ||
-		    state->rects[i].height != rects[i].height)
-			return FALSE;
-	}
-	return TRUE;
-}
-
-static void sw_state_store(SWScaleState * state, const WindowRect * rects,
-			   const gboolean * present)
-{
-	gint i;
-
-	state->valid = TRUE;
-	for (i = 0; i < 4; i++)
-	{
-		state->present[i] = present[i];
-		state->rects[i] = rects[i];
-	}
-}
 
 static gboolean sw_dock_resnap_pair(GtkWidget * follower, gint * fx, gint * fy,
 				    gint fw, gint fh,
@@ -178,17 +138,101 @@ static gboolean sw_cover_old_rect(const CvrLayoutPlugin * cvr, gint old_scale,
 	return TRUE;
 }
 
-void skinnedwin_set_scale_all(gint new_scale)
+static void sw_capture_layout(gint scale, WindowRect * rects,
+			      gboolean * present, gint * cover_skin_w,
+			      gint * cover_skin_h, gboolean saving)
 {
 	SkinnedWindow *main_sw = skinnedwin_by_role(SKINNED_ROLE_PLAYER);
 	SkinnedWindow *eq_sw = skinnedwin_by_role(SKINNED_ROLE_EQUALIZER);
 	SkinnedWindow *pl_sw = skinnedwin_by_role(SKINNED_ROLE_PLAYLIST);
 	CvrLayoutPlugin cvr;
-	WindowRect rects[4];
-	gint new_w[4], new_h[4];
-	gboolean present[4] = { TRUE, TRUE, TRUE, FALSE };
-	gint old_scale, eq_scale, cover_skin_w = 0, cover_skin_h = 0;
-	gboolean cover_active;
+	gboolean cover_present = FALSE;
+
+	memset(rects, 0, sizeof (WindowRect) * WINDOW_LAYOUT_ROLE_COUNT);
+	memset(present, 0, sizeof (gboolean) * WINDOW_LAYOUT_ROLE_COUNT);
+	*cover_skin_w = 0;
+	*cover_skin_h = 0;
+	if (main_sw)
+	{
+		sw_core_old_rect(main_sw, &rects[0]);
+		present[0] = TRUE;
+	}
+	if (eq_sw)
+	{
+		sw_core_old_rect(eq_sw, &rects[1]);
+		present[1] = TRUE;
+	}
+	if (pl_sw)
+	{
+		sw_core_old_rect(pl_sw, &rects[2]);
+		present[2] = TRUE;
+	}
+	if (!cvr_layout_resolve_plugin(&cvr))
+		return;
+	if (saving ? cvr_layout_plugin_enabled(cvr.plugin) :
+	    cvr_layout_plugin_active(cvr.plugin))
+		cover_present = sw_cover_old_rect(&cvr, scale, &rects[3],
+						  cover_skin_w,
+						  cover_skin_h);
+	present[3] = cover_present;
+}
+
+static void sw_apply_layout(gint scale, const WindowRect * rects,
+			    const gboolean * present, gint cover_skin_w,
+			    gint cover_skin_h)
+{
+	SkinnedWindow *main_sw = skinnedwin_by_role(SKINNED_ROLE_PLAYER);
+	SkinnedWindow *eq_sw = skinnedwin_by_role(SKINNED_ROLE_EQUALIZER);
+	SkinnedWindow *pl_sw = skinnedwin_by_role(SKINNED_ROLE_PLAYLIST);
+	CvrLayoutPlugin cvr;
+
+	cfg.doublesize = scale - 1;
+	skinnedwin_resize_scale(main_sw, cfg.doublesize);
+	if (cfg.eq_doublesize_linked)
+		skinnedwin_apply_scale(eq_sw);
+	skinnedwin_apply_scale(pl_sw);
+	if (present[0])
+	{
+		dock_set_uposition(skinnedwin_window(main_sw), rects[0].x,
+				   rects[0].y);
+		cfg.player_x = rects[0].x;
+		cfg.player_y = rects[0].y;
+	}
+	if (present[1])
+	{
+		dock_set_uposition(skinnedwin_window(eq_sw), rects[1].x,
+				   rects[1].y);
+		cfg.equalizer_x = rects[1].x;
+		cfg.equalizer_y = rects[1].y;
+	}
+	if (present[2])
+	{
+		dock_set_uposition(skinnedwin_window(pl_sw), rects[2].x,
+				   rects[2].y);
+		cfg.playlist_x = rects[2].x;
+		cfg.playlist_y = rects[2].y;
+	}
+	if (present[3] && cover_skin_w > 0 && cover_skin_h > 0 &&
+	    cvr_layout_resolve_plugin(&cvr) && cvr.apply_geometry)
+	{
+		cfg.cover_x = rects[3].x;
+		cfg.cover_y = rects[3].y;
+		cfg.cover_width = cover_skin_w;
+		cfg.cover_height = cover_skin_h;
+		cvr.apply_geometry(rects[3].x, rects[3].y, cover_skin_w,
+				   cover_skin_h);
+	}
+}
+
+void skinnedwin_set_scale_all(gint new_scale)
+{
+	SkinnedWindow *main_sw = skinnedwin_by_role(SKINNED_ROLE_PLAYER);
+	SkinnedWindow *eq_sw = skinnedwin_by_role(SKINNED_ROLE_EQUALIZER);
+	SkinnedWindow *pl_sw = skinnedwin_by_role(SKINNED_ROLE_PLAYLIST);
+	WindowRect rects[4], out[4], workarea;
+	gboolean present[4], out_present[4];
+	gint new_w[4], new_h[4], old_scale, eq_scale;
+	gint cover_skin_w = 0, cover_skin_h = 0;
 
 	if (!main_sw || !eq_sw || !pl_sw)
 		return;
@@ -196,72 +240,38 @@ void skinnedwin_set_scale_all(gint new_scale)
 	new_scale = CLAMP(new_scale, 1, XMMS_SKIN_MAX_SCALE);
 	if (new_scale == old_scale)
 		return;
+	sw_capture_layout(old_scale, rects, present, &cover_skin_w,
+			  &cover_skin_h, FALSE);
+	eq_scale = cfg.eq_doublesize_linked ? new_scale : 1;
+	new_w[0] = skinnedwin_skin_width(main_sw) * new_scale;
+	new_h[0] = skinnedwin_skin_height(main_sw) * new_scale;
+	new_w[1] = skinnedwin_skin_width(eq_sw) * eq_scale;
+	new_h[1] = skinnedwin_skin_height(eq_sw) * eq_scale;
+	new_w[2] = skinnedwin_skin_width(pl_sw) * new_scale;
+	new_h[2] = skinnedwin_skin_height(pl_sw) * new_scale;
+	new_w[3] = cover_skin_w * new_scale;
+	new_h[3] = cover_skin_h * new_scale;
+	workarea = window_startup_workarea(present[0] ? &rects[0] : NULL);
+	window_layout_plan_scale(old_scale, new_scale, rects, present,
+				 new_w, new_h, &workarea, out, out_present);
+	sw_apply_layout(new_scale, out, out_present, cover_skin_w,
+			cover_skin_h);
+}
 
-	memset(rects, 0, sizeof (rects));
-	sw_core_old_rect(main_sw, &rects[0]);
-	sw_core_old_rect(eq_sw, &rects[1]);
-	sw_core_old_rect(pl_sw, &rects[2]);
-	cover_active = cvr_layout_resolve_plugin(&cvr) &&
-		cvr_layout_plugin_active(cvr.plugin);
-	if (cover_active)
-		present[3] = sw_cover_old_rect(&cvr, old_scale, &rects[3],
-					       &cover_skin_w, &cover_skin_h);
+void skinnedwin_layout_sync(void)
+{
+	WindowRect rects[4];
+	gboolean present[4];
+	gint scale, cover_skin_w = 0, cover_skin_h = 0;
 
-	if (!sw_scale_chain_valid || old_scale > XMMS_SKIN_MAX_SCALE ||
-	    !sw_scale_states[old_scale].valid ||
-	    !sw_state_matches(&sw_scale_states[old_scale], rects, present))
-	{
-		memset(sw_scale_states, 0, sizeof (sw_scale_states));
-		sw_scale_chain_valid = TRUE;
-		sw_state_store(&sw_scale_states[old_scale], rects, present);
-	}
-	if (sw_scale_states[new_scale].valid)
-	{
-		memcpy(rects, sw_scale_states[new_scale].rects,
-		       sizeof (rects));
-		memcpy(present, sw_scale_states[new_scale].present,
-		       sizeof (present));
-	}
-	else
-	{
-		eq_scale = cfg.eq_doublesize_linked ? new_scale : 1;
-		new_w[0] = skinnedwin_skin_width(main_sw) * new_scale;
-		new_h[0] = skinnedwin_skin_height(main_sw) * new_scale;
-		new_w[1] = skinnedwin_skin_width(eq_sw) * eq_scale;
-		new_h[1] = skinnedwin_skin_height(eq_sw) * eq_scale;
-		new_w[2] = skinnedwin_skin_width(pl_sw) * new_scale;
-		new_h[2] = skinnedwin_skin_height(pl_sw) * new_scale;
-		new_w[3] = cover_skin_w * new_scale;
-		new_h[3] = cover_skin_h * new_scale;
-		window_geometry_scale_layout(rects, new_w, new_h, present, 4,
-					     (gdouble) new_scale / old_scale);
-		sw_state_store(&sw_scale_states[new_scale], rects, present);
-	}
-
-	cfg.doublesize = new_scale - 1;
-	skinnedwin_resize_scale(main_sw, cfg.doublesize);
-	if (cfg.eq_doublesize_linked)
-		skinnedwin_apply_scale(eq_sw);
-	skinnedwin_apply_scale(pl_sw);
-
-	dock_set_uposition(skinnedwin_window(main_sw), rects[0].x, rects[0].y);
-	cfg.player_x = rects[0].x;
-	cfg.player_y = rects[0].y;
-	dock_set_uposition(skinnedwin_window(eq_sw), rects[1].x, rects[1].y);
-	cfg.equalizer_x = rects[1].x;
-	cfg.equalizer_y = rects[1].y;
-	dock_set_uposition(skinnedwin_window(pl_sw), rects[2].x, rects[2].y);
-	cfg.playlist_x = rects[2].x;
-	cfg.playlist_y = rects[2].y;
-	if (present[3])
-	{
-		cfg.cover_x = rects[3].x;
-		cfg.cover_y = rects[3].y;
-		cfg.cover_width = cover_skin_w;
-		cfg.cover_height = cover_skin_h;
-		cvr.apply_geometry(rects[3].x, rects[3].y,
-				   cover_skin_w, cover_skin_h);
-	}
+	if (!mainwin || !skinnedwin_by_role(SKINNED_ROLE_PLAYER))
+		return;
+	scale = MAX(cfg.doublesize + 1, 1);
+	if (!window_layout_state_valid(scale))
+		return;
+	sw_capture_layout(scale, rects, present, &cover_skin_w,
+			  &cover_skin_h, TRUE);
+	window_layout_sync(scale, rects, present);
 }
 
 void skinnedwin_resnap_startup(gboolean positions_scaled)
@@ -299,4 +309,3 @@ void skinnedwin_resnap_startup(gboolean positions_scaled)
 	sw_resnap_group(main_sw, eq_sw, pl_sw, &main_old, &eq_old, &pl_old,
 			cfg.eq_doublesize_linked);
 }
-
