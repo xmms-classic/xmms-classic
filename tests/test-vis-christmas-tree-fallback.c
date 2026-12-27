@@ -10,6 +10,7 @@
 #include <glib.h>
 #include <glib/gstdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <unistd.h>
 
 #include "test-spawn-common.h"
@@ -28,6 +29,12 @@
 #define VIS_WAIT_ATTEMPTS 250
 #define VIS_WAIT_DELAY_US 20000
 #define GREEN_THRESHOLD 30
+#define CHANGE_THRESHOLD 10
+#define MODEL_GREEN_THRESHOLD 200
+#define MODEL_SKY_THRESHOLD 1000
+#define MODEL_WARM_THRESHOLD 100
+#define MODEL_BRIGHT_THRESHOLD 50
+#define IDLE_FRAME_DELAY_US 250000
 
 typedef struct
 {
@@ -100,6 +107,122 @@ static gboolean wait_for_placeholder(Display *display, Window window)
 	return FALSE;
 }
 
+static gboolean wait_for_model_scene(Display *display, Window window)
+{
+	guint attempt;
+
+	for (attempt = 0; attempt < VIS_WAIT_ATTEMPTS; attempt++)
+	{
+		PlaceholderColours colours = sample_colours(display, window);
+
+		if (colours.green >= MODEL_GREEN_THRESHOLD &&
+		    colours.sky >= MODEL_SKY_THRESHOLD &&
+		    colours.warm >= MODEL_WARM_THRESHOLD &&
+		    colours.bright >= MODEL_BRIGHT_THRESHOLD)
+			return TRUE;
+		g_usleep(VIS_WAIT_DELAY_US);
+	}
+	return FALSE;
+}
+
+static guint count_scene_changes(Display *display, Window window)
+{
+	XImage *first = test_grab_window(display, window);
+	XImage *second;
+	guint changed = 0;
+	gint x;
+	gint y;
+
+	g_usleep(IDLE_FRAME_DELAY_US);
+	second = test_grab_window(display, window);
+	for (y = 0; y < first->height && y < second->height; y += 4)
+	{
+		for (x = 0; x < first->width && x < second->width; x += 4)
+		{
+			gulong a = XGetPixel(first, x, y);
+			gulong b = XGetPixel(second, x, y);
+			gint dr = abs((gint) test_pixel_channel(
+					      a, first->red_mask) -
+				      (gint) test_pixel_channel(
+					      b, second->red_mask));
+			gint dg = abs((gint) test_pixel_channel(
+					      a, first->green_mask) -
+				      (gint) test_pixel_channel(
+					      b, second->green_mask));
+			gint db = abs((gint) test_pixel_channel(
+					      a, first->blue_mask) -
+				      (gint) test_pixel_channel(
+					      b, second->blue_mask));
+
+			if (MAX(dr, MAX(dg, db)) >= 8)
+				changed++;
+		}
+	}
+	XDestroyImage(first);
+	XDestroyImage(second);
+	return changed;
+}
+
+static gboolean wait_for_server_hold(TestVisServer *server)
+{
+	guint attempt;
+
+	for (attempt = 0; attempt < VIS_WAIT_ATTEMPTS; attempt++)
+	{
+		if (test_vis_server_is_holding(server))
+			return TRUE;
+		g_usleep(VIS_WAIT_DELAY_US);
+	}
+	return FALSE;
+}
+
+static gboolean wait_for_server_requests(TestVisServer *server, guint count)
+{
+	guint attempt;
+
+	for (attempt = 0; attempt < VIS_WAIT_ATTEMPTS; attempt++)
+	{
+		if (test_vis_server_request_count(server) > count &&
+		    !test_vis_server_is_holding(server))
+			return TRUE;
+		g_usleep(VIS_WAIT_DELAY_US);
+	}
+	return FALSE;
+}
+
+static void check_delayed_audio_and_hidden_suspension(Display *display,
+						      Window window,
+						      TestVisServer *server,
+						      gboolean model)
+{
+	guint requests;
+
+	test_vis_server_set_hold(server, TRUE);
+	g_assert_true(wait_for_server_hold(server));
+	requests = test_vis_server_request_count(server);
+	g_assert_cmpuint(count_scene_changes(display, window), >=,
+			 CHANGE_THRESHOLD);
+	g_assert_cmpuint(test_vis_server_request_count(server), ==, requests);
+	test_vis_server_set_hold(server, FALSE);
+	g_assert_true(wait_for_server_requests(server, requests));
+
+	XUnmapWindow(display, window);
+	XSync(display, False);
+	g_usleep(150000);
+	requests = test_vis_server_request_count(server);
+	g_usleep(300000);
+	g_assert_cmpuint(test_vis_server_request_count(server), ==, requests);
+	XMapWindow(display, window);
+	XSync(display, False);
+	if (model)
+		g_assert_true(wait_for_model_scene(display, window));
+	else
+		g_assert_true(wait_for_placeholder(display, window));
+	g_assert_true(wait_for_server_requests(server, requests));
+	g_assert_cmpuint(count_scene_changes(display, window), >=,
+			 CHANGE_THRESHOLD);
+}
+
 static void run_host_case(Display *display, const gchar *display_name,
 			  const gchar *runtime_directory,
 			  const gchar *data_root, gint session,
@@ -141,6 +264,8 @@ static void run_host_case(Display *display, const gchar *display_name,
 		XSync(display, False);
 		g_assert_true(wait_for_placeholder(display, window));
 	}
+	check_delayed_audio_and_hidden_suspension(display, window, &server,
+						  FALSE);
 	g_assert_true(test_child_alive(host));
 	test_vis_server_stop(&server);
 	g_assert_true(test_wait_child_exits(host));
@@ -175,7 +300,6 @@ static void test_christmas_santa_dj_placeholder_fallback(void)
 	g_assert_nonnull(runtime_directory);
 	runtime_directory = g_strdup(runtime_directory);
 	g_setenv("HOME", runtime_directory, TRUE);
-	g_setenv("TMPDIR", runtime_directory, TRUE);
 	missing_root = g_build_filename(runtime_directory, "missing", NULL);
 	corrupt_root = g_build_filename(runtime_directory, "corrupt", NULL);
 	corrupt_plugin_dir = g_build_filename(corrupt_root, "christmas_santa_dj",
@@ -210,10 +334,96 @@ static void test_christmas_santa_dj_placeholder_fallback(void)
 	g_free(runtime_directory);
 }
 
+static void test_christmas_santa_dj_offscreen_fallback(void)
+{
+	TestVisServer server;
+	gint session = 7600 + (gint) (getpid() % 400);
+	gchar *session_text;
+	gchar template[] = "/tmp/xmms-vis-christmas-offscreen-XXXXXX";
+	gchar *log_path;
+	gchar *display_name = NULL;
+	gchar *runtime_directory;
+	Display *display;
+	GPid xvfb = 0;
+	GPid host = 0;
+	Window window;
+	gchar *trace;
+	gboolean read_ok;
+
+	runtime_directory = g_mkdtemp(template);
+	g_assert_nonnull(runtime_directory);
+	runtime_directory = g_strdup(runtime_directory);
+	g_setenv("HOME", runtime_directory, TRUE);
+	g_unsetenv("XMMS_DATA_DIR");
+	g_setenv("GDK_DISABLE", "gl", TRUE);
+	g_assert_true(test_start_xvfb("1280x1024x24", &xvfb, &display_name));
+	display = XOpenDisplay(display_name);
+	g_assert_nonnull(display);
+	XSetErrorHandler(test_record_x_error);
+
+	session_text = g_strdup_printf("%d", session);
+	test_vis_server_start(&server, session);
+	test_vis_server_set_valid(&server, TRUE);
+	g_autofree gchar *path = vis_trace_setup(runtime_directory, TRUE);
+	log_path = g_build_filename(runtime_directory, "xmms-vis.log", NULL);
+	{
+		const gchar *arguments[] = {
+			VIS_BINARY, "-s", session_text, "-p",
+			VIS_CHRISTMAS_TREE_MODULE, NULL
+		};
+
+		test_spawn_on_display(display_name, arguments,
+				      "GDK_BACKEND", "x11",
+				      NULL, NULL, log_path, &host);
+	}
+	window = test_wait_for_window_attempts(display,
+					       "Santa DJ Visualization",
+					       VIS_WAIT_ATTEMPTS);
+	g_assert_cmpuint(window, !=, None);
+	g_assert_true(wait_for_model_scene(display, window));
+	check_delayed_audio_and_hidden_suspension(display, window, &server,
+						  TRUE);
+	g_assert_true(test_child_alive(host));
+	test_vis_server_stop(&server);
+	g_assert_true(test_wait_child_exits(host));
+	g_spawn_close_pid(host);
+	vis_trace_check(path, "vis.santa", "vis.client.first-frame");
+	read_ok = g_file_get_contents(path, &trace, NULL, NULL);
+	g_assert_true(read_ok);
+	g_assert_nonnull(strstr(trace, "\"detail\":\"egl\""));
+	g_free(trace);
+	g_assert_cmpuint(test_find_mapped_window(display,
+						 DefaultRootWindow(display),
+						 "Santa DJ Visualization"),
+			 ==, None);
+	g_assert_cmpint(test_unexpected_x_error, ==, 0);
+	g_unsetenv("GDK_DISABLE");
+	XCloseDisplay(display);
+	g_free(session_text);
+	g_free(log_path);
+	g_free(display_name);
+	test_terminate_child(xvfb);
+	test_remove_tree(runtime_directory);
+	g_free(runtime_directory);
+}
+
 int main(int argc, char **argv)
 {
+	gchar template[] = "/tmp/xmms-vis-christmas-suite-XXXXXX";
+	gchar *scratch = g_mkdtemp(template);
+	gint result;
+
+	g_assert_nonnull(scratch);
+	scratch = g_strdup(scratch);
+	g_setenv("TMPDIR", scratch, TRUE);
+	g_setenv("XDG_CONFIG_HOME", scratch, TRUE);
 	g_test_init(&argc, &argv, NULL);
 	g_test_add_func("/vischristmastree/placeholder-fallback",
 			test_christmas_santa_dj_placeholder_fallback);
-	return g_test_run();
+	g_test_add_func("/vischristmastree/offscreen-fallback",
+			test_christmas_santa_dj_offscreen_fallback);
+	result = g_test_run();
+	test_remove_tree(scratch);
+	g_free(scratch);
+	return result;
 }

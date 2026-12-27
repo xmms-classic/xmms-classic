@@ -34,9 +34,13 @@ Inside `xmms-vis`:
    a `GtkGLArea` when GL is available and a `GtkPicture` otherwise.
 3. It calls `init(host)` with a capability-checked `XmmsVisClientHost`.
 4. A poller thread fetches `CMD_VIS_FRAME` replies from the player core every
-   `refresh_ms` (clamped to 10 to 1000 ms; `--interval` overrides it).
+   `refresh_ms` (clamped to 10 to 1000 ms; `--interval` overrides it) while the
+   window is visible. Hiding or minimizing the window suspends polling and
+   rendering; remapping resumes cleanly.
 5. A frame clock calls `render_gl(frame)` when direct GL is available, or
-   `render(frame)` with the buffer presentation path.
+   `render(frame)` with the buffer presentation path, on every visible frame.
+   A fresh reply arrives once per poll; between polls the host replays the
+   last reply with `XMMS_VIS_CLIENT_FRAME_STALE` set.
 6. On exit or a lost core it calls `cleanup()` and unloads the module.
 
 `F11` or `Alt+Enter` toggles compositor fullscreen and `Escape` leaves
@@ -214,9 +218,11 @@ build-tree or AppImage run, the host writes a user copy under
 window.
 
 `XmmsVisClientHost` carries `width`, `height`, `user_data`, `present_rgba`,
-`get_size`, `gl_available`, `make_gl_current`, and `request_keep_awake`.
-Appended fields may be absent on older hosts, so guard optional callbacks with
-`host->size`:
+`get_size`, `gl_available`, `make_gl_current`, `request_keep_awake`, and
+`get_frame_time`. Appended fields may be absent on older hosts, so guard
+optional callbacks with `host->size`. `get_frame_time` returns monotonic
+frame-clock presentation time in microseconds that pauses while the window is
+hidden; fall back to `g_get_monotonic_time()` when it is absent:
 
 ```c
 static gboolean host_make_current(void)
@@ -242,12 +248,14 @@ running plugin.
 `init` saves the host handle, allocates resources, and returns `TRUE` even
 when it has selected a fallback tier. `cleanup` releases everything allocated
 by `init` and resets static state so repeated enable/disable cycles work.
-`render` and `render_gl` are called once per host frame; do not retain the
-`XmmsVisClientFrame` or its audio pointers beyond the call.
+`render` and `render_gl` are called once per visible host frame; do not retain
+the `XmmsVisClientFrame` or its audio pointers beyond the call.
 
 The host clears its surface and passes a frame with
 `XMMS_VIS_CLIENT_FRAME_VALID` clear when the core has no active data. Treat
-that as idle, not as an error.
+that as idle, not as an error. Between fresh audio replies the host replays
+the last frame with `XMMS_VIS_CLIENT_FRAME_STALE` set; advance elapsed-time
+animation without re-running onset detection or other stale audio effects.
 
 ## 4. Audio frames and wants
 
@@ -260,6 +268,7 @@ constants in `visclient.h` are:
 #define XMMS_VIS_CLIENT_WANT_PCM    (1 << 0)
 #define XMMS_VIS_CLIENT_WANT_FREQ   (1 << 1)
 #define XMMS_VIS_CLIENT_FRAME_VALID (1 << 0)
+#define XMMS_VIS_CLIENT_FRAME_STALE (1 << 1)
 ```
 
 Set `wants = XMMS_VIS_CLIENT_WANT_FREQ` with `freq_channels = 1` for a mono
@@ -267,20 +276,37 @@ frequency frame; the host sends that request to the core on every poll. The
 Santa DJ plugin keeps only a pure analysis interface behind that frame:
 
 ```c
+static gint64 host_frame_time(void)
+{
+	if (host &&
+	    host->size >=
+		    G_STRUCT_OFFSET(XmmsVisClientHost, get_frame_time) +
+			    sizeof (host->get_frame_time) &&
+	    host->get_frame_time)
+		return host->get_frame_time(host->user_data);
+	return g_get_monotonic_time();
+}
+
 static void update_analysis(const XmmsVisClientFrame *frame)
 {
 	gboolean valid;
-	gint64 now = g_get_monotonic_time();
+	gboolean stale;
+	gint64 now = host_frame_time();
 	gdouble seconds = (now - last_render) / 1000000.0;
 
+	if (seconds < 0.0)
+		seconds = 0.0;
 	last_render = now;
 	valid = frame &&
 		(frame->flags & XMMS_VIS_CLIENT_FRAME_VALID) &&
 		frame->freq[0] && frame->freq_bins;
-	christmas_audio_analysis_update(&analysis,
-					valid ? frame->freq[0] : NULL,
-					valid ? frame->freq_bins : 0,
-					valid, seconds);
+	stale = valid && (frame->flags & XMMS_VIS_CLIENT_FRAME_STALE);
+	if (stale)
+		christmas_audio_analysis_advance(&analysis, seconds);
+	else
+		christmas_audio_analysis_update(
+			&analysis, valid ? frame->freq[0] : NULL,
+			valid ? frame->freq_bins : 0, valid, seconds);
 }
 ```
 
@@ -291,6 +317,9 @@ idle animation targets, and smoothed animation values. Its inputs are plain
 `gint16` bins and time deltas, so unit tests drive it deterministically
 without a GPU or socket:
 [`tests/test-christmas-tree-audio.c`](../tests/test-christmas-tree-audio.c).
+`christmas_audio_analysis_advance()` advances elapsed time and decays active
+audio state without replacing the previous weighted level, so replaying a
+stale frame does not trigger a new onset or beat.
 
 ## 5. Rendering tiers: direct GL, offscreen EGL, CPU fallback
 

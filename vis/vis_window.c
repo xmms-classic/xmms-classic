@@ -19,9 +19,14 @@ struct VisWindow
 	guint height;
 	gboolean use_gl;
 	gboolean in_render;
+	gboolean mapped;
+	gboolean suspended;
+	gboolean visible;
 	gboolean keep_awake_requested;
 	gboolean (*render_cb)(gpointer data);
 	gpointer render_data;
+	void (*visible_cb)(gpointer data, gboolean mapped);
+	gpointer visible_data;
 	VisGlBuffer gl;
 	VisKeepAwake *keep_awake;
 };
@@ -83,11 +88,45 @@ static void fullscreen_changed(GObject *object, GParamSpec *pspec,
 }
 
 
+static void update_window_visibility(VisWindow *window)
+{
+	gboolean visible = window->mapped && !window->suspended;
+
+	if (visible == window->visible)
+		return;
+	window->visible = visible;
+	xmms_trace_stage(visible ? "vis.window-mapped" :
+			 "vis.window-unmapped", NULL);
+	if (window->visible_cb)
+		window->visible_cb(window->visible_data, visible);
+}
+
 static void window_mapped(GtkWidget *widget, gpointer data)
 {
+	VisWindow *window = data;
+
 	(void) widget;
-	(void) data;
-	xmms_trace_stage("vis.window-mapped", NULL);
+	window->mapped = TRUE;
+	update_window_visibility(window);
+}
+
+static void window_unmapped(GtkWidget *widget, gpointer data)
+{
+	VisWindow *window = data;
+
+	(void) widget;
+	window->mapped = FALSE;
+	update_window_visibility(window);
+}
+
+static void window_suspended_changed(GObject *object, GParamSpec *pspec,
+				     gpointer data)
+{
+	VisWindow *window = data;
+
+	(void) pspec;
+	window->suspended = gtk_window_is_suspended(GTK_WINDOW(object));
+	update_window_visibility(window);
 }
 
 static gboolean key_pressed(GtkEventControllerKey *controller, guint keyval,
@@ -176,6 +215,7 @@ VisWindow *vis_window_new(GMainLoop *loop, const gchar *title,
 	window->height = height ? height : 240;
 	window->keep_awake = vis_keep_awake_new();
 	window->window = gtk_window_new();
+	window->suspended = gtk_window_is_suspended(GTK_WINDOW(window->window));
 	window->area = gtk_gl_area_new();
 	gtk_gl_area_set_has_depth_buffer(GTK_GL_AREA(window->area), TRUE);
 	window->content = window->area;
@@ -191,9 +231,13 @@ VisWindow *vis_window_new(GMainLoop *loop, const gchar *title,
 	g_signal_connect(window->window, "close-request",
 			 G_CALLBACK(close_requested), loop);
 	g_signal_connect(window->window, "map", G_CALLBACK(window_mapped),
-			 NULL);
+			 window);
+	g_signal_connect(window->window, "unmap",
+			 G_CALLBACK(window_unmapped), window);
 	g_signal_connect(window->window, "notify::fullscreened",
 			 G_CALLBACK(fullscreen_changed), window);
+	g_signal_connect(window->window, "notify::suspended",
+			 G_CALLBACK(window_suspended_changed), window);
 	keys = gtk_event_controller_key_new();
 	g_signal_connect(keys, "key-pressed", G_CALLBACK(key_pressed), window);
 	gtk_widget_add_controller(window->window, keys);
@@ -392,6 +436,19 @@ void vis_window_set_renderer(VisWindow *window,
 		return;
 	window->render_cb = render;
 	window->render_data = data;
+}
+
+void vis_window_set_visible_callback(VisWindow *window,
+				     void (*callback)(gpointer data,
+						      gboolean mapped),
+				     gpointer data)
+{
+	if (!window)
+		return;
+	window->visible_cb = callback;
+	window->visible_data = data;
+	if (callback)
+		callback(data, window->visible);
 }
 
 void vis_window_request_render(VisWindow *window)
