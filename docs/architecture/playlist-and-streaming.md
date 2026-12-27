@@ -204,12 +204,13 @@ starts with `http://` (and similar). **No core HTTP stack** sits under
 | --- | --- | --- |
 | **mpg123** | `Input/mpg123/http.c` | MP3 streams, ICY metadata, optional save-to-disk |
 | **vorbis** | `Input/vorbis/http.c` | Ogg over HTTP; seek disabled while streaming |
+| **ffaudio** | `Input/ffaudio/network.c` | HTTP(S) through a cancellable AVIO reader; ICY titles and automatic reconnect are still planned |
 
 ```mermaid
 flowchart TB
     PL[playlist_play filename]
     PL --> IN[input_play]
-    IN --> IP[mpg123 or vorbis is_our_file]
+    IN --> IP[mpg123, vorbis or ffaudio is_our_file]
     IP --> PF[play_file]
 
     subgraph Local["Local path"]

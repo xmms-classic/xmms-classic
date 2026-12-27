@@ -9,6 +9,8 @@ on:
       - "site/**"
       - "tools/build-site.sh"
       - "tools/build-history-page.py"
+      - "tools/build-architecture-page.py"
+      - "docs/architecture/xmms-classic-architecture-v3.md"
       - "docs/history/**"
       - "docs/images/**"
       - "packaging/icons/**"
@@ -18,6 +20,8 @@ on:
       - "site/**"
       - "tools/build-site.sh"
       - "tools/build-history-page.py"
+      - "tools/build-architecture-page.py"
+      - "docs/architecture/xmms-classic-architecture-v3.md"
       - "docs/history/**"
       - "docs/images/**"
       - "packaging/icons/**"
@@ -42,6 +46,9 @@ jobs:
 
       - name: Check the generated history page
         run: sh tools/ci-steps.sh history-page
+
+      - name: Check the generated architecture page
+        run: sh tools/ci-steps.sh architecture-page
 
       - name: Assemble the website
         shell: bash

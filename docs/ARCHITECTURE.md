@@ -13,8 +13,8 @@ Markdown previewers.
 XMMS Classic is a **single-process GTK4 player** with a **classic plugin ABI**.
 The process owns the UI, the playlist, the configuration, and the control
 socket; Input, Output, Effect, Visualization, and General plugins are shared
-objects loaded into that process with `dlopen()`. Audio never passes through
-the UI: an Input plugin decodes, the Effect chain and Output plugin move the
+objects loaded into that process through GLib's GModule API. Audio never
+passes through the UI: an Input plugin decodes, the Effect chain and Output plugin move the
 samples to a device or a file.
 
 | Concern | Answer |
@@ -23,7 +23,7 @@ samples to a device or a file.
 | UI toolkit | GTK4 + GLib 2, on the **X11 backend** (`gdk_set_allowed_backends("x11")`); XWayland on Wayland |
 | Player processes | One per session by default; `wmxmms` and scripts are separate clients |
 | Media path | Input → Effect → Output (`Output/core` effect stage, ring, worker) |
-| Plugin mechanism | `dlopen()` + one `get_*plugin_info` entry point per module (CoverViewerXP also exports internal layout helpers) |
+| Plugin mechanism | GModule (`g_module_open`) + one `get_*plugin_info` entry point per module (CoverViewerXP also exports internal layout helpers) |
 | Control plane | `AF_UNIX` socket + `libxmms` client API |
 | Persistent state | `~/.xmms/` (config, playlist, skins, user plugins) |
 | Extension headers | `xmms/plugin.h`, `xmms/fullscreen.h`, and the installed `libxmms` headers |
@@ -76,14 +76,14 @@ flowchart LR
 flowchart TB
     subgraph player["xmms-classic process (GTK main loop)"]
         BIN["xmms-classic binary<br/>UI · playlist · config · control server"]
-        subgraph plugins["dlopen'ed plugin modules"]
+        subgraph plugins["plugin modules loaded with GModule"]
             IN["Input .so"]
             OUT["Output .so"]
             FX["Effect .so"]
             VIS["Visualization .so"]
             GEN["General .so"]
         end
-        BIN -->|"scan, dlopen, call vtables"| plugins
+        BIN -->|"scan, load, call vtables"| plugins
         plugins -->|"injected helpers,<br/>libxmms, exported core symbols"| BIN
     end
 
@@ -247,7 +247,7 @@ flowchart TB
     end
 
     subgraph host["Plugin host"]
-        PE["pluginenum<br/>scan · dlopen · classify · enable lists"]
+        PE["pluginenum<br/>scan · g_module_open · classify · enable lists"]
         VT["plugin vtables"]
     end
 
@@ -426,7 +426,7 @@ sequenceDiagram
     else new session
         Main->>Main: X11 session management, skin scale
         Main->>UI: create main window
-        Main->>PE: scan plugin dirs, dlopen, classify
+        Main->>PE: scan plugin dirs, load with GModule, classify
         PE->>PE: restore enabled / disabled / current plugin from cfg
         PE->>PE: init output, then input plugins
         Main->>W: create playlist and equalizer windows

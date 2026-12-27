@@ -42,9 +42,11 @@ flowchart TB
 | **General** | `get_gplugin_info` | Zero or more *enabled* | No |
 
 Each shared object exports one `get_*plugin_info` function as its loader entry
-point. That function returns a pointer to a static vtable struct (`InputPlugin`,
-`OutputPlugin`, …). The core fills bookkeeping fields (`handle`, `filename`,
-and several callbacks) after load.
+point. The core opens shared objects with GLib's GModule API
+(`g_module_open` / `g_module_symbol`), which wraps `dlopen` / `dlsym` on
+Linux. The entry function returns a pointer to a static vtable struct
+(`InputPlugin`, `OutputPlugin`, …). The core fills bookkeeping fields
+(`handle`, `filename`, and several callbacks) after load.
 
 CoverViewerXP is the one exception to a single exported symbol. Its linker
 version script (`General/general_plugin.map`) exports `get_gplugin_info` plus
@@ -66,8 +68,8 @@ flowchart TD
     C -->|no| D["build/&lt;profile&gt;/plugins/{Input,Output,...}<br/>(uninstalled / build tree)"]
     C -->|yes| E["PLUGIN_DIR/{Output,Input,Effect,General,Visualization}"]
     D --> E
-    E --> F["scan_plugins: open each *.so"]
-    F --> G["dlsym get_*plugin_info"]
+    E --> F["scan_plugins: open each *.so with GModule"]
+    F --> G["g_module_symbol get_*plugin_info"]
     G --> H[classify + prepend to type list]
     H --> I[sort lists by description]
     I --> J[restore enabled / current from config]
@@ -82,7 +84,7 @@ means a user-installed `libALSA.so` shadows the system one.
 
 ```mermaid
 flowchart TD
-    SO["*.so opened with RTLD_NOW"] --> S1{get_iplugin_info?}
+    SO["*.so opened via GModule"] --> S1{get_iplugin_info?}
     S1 -->|yes| IP[InputPlugin list]
     S1 -->|no| S2{get_oplugin_info?}
     S2 -->|yes| OP[OutputPlugin list]
@@ -92,7 +94,7 @@ flowchart TD
     S4 -->|yes| GP[GeneralPlugin list]
     S4 -->|no| S5{get_vplugin_info?}
     S5 -->|yes| VP[VisPlugin list]
-    S5 -->|no| X["dlclose — not a plugin"]
+    S5 -->|no| X["g_module_close — not a plugin"]
 ```
 
 After a successful Input load, the core **injects** helpers the plugin will
@@ -235,7 +237,7 @@ sequenceDiagram
 
     MAIN->>CFG: read preferences
     MAIN->>PE: init_plugins()
-    PE->>SO: scan + dlopen + classify
+    PE->>SO: scan + g_module_open + classify
     PE->>PE: sort lists by description
     PE->>CFG: enabled_e/v/gplugins → enable_*_from_stringified_list
     PE->>CFG: outputplugin basename → current_output_plugin
@@ -246,7 +248,7 @@ sequenceDiagram
 
 Shutdown (`cleanup_plugins`) reverses this carefully: stop playback, call
 input/effect cleanups (pumping the GTK main loop between plugins), disable
-general/vis plugins, then `dlclose` everything.
+general/vis plugins, then `g_module_close` everything.
 
 ---
 

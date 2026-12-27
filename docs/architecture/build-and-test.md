@@ -62,7 +62,7 @@ flowchart TB
     LIB --> BIN
     LIB --> DOCK
     LIB --> HELP
-    BIN -.->|dlopen at runtime| PLUG
+    BIN -.->|loads at runtime| PLUG
     NINJA --> CHK[meson test / just test]
     CHK --> T["tests/*"]
     NINJA --> DIST[just dist]

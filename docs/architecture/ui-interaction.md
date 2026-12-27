@@ -294,7 +294,7 @@ flowchart LR
 
 The UI almost never calls `OutputPlugin` or `InputPlugin` function pointers
 directly; it goes through the glue files. That keeps window code free of
-`dlopen` details.
+plugin-loading details.
 
 ---
 
@@ -535,7 +535,7 @@ A simplified startup order when reading `main.c`:
 
 1. Read **`~/.xmms/config`** into `Config cfg`
 2. **`setup_ctrlsocket()`** — Unix socket + reader thread
-3. **`init_plugins()`** — `dlopen` inputs/outputs/effects/vis/general
+3. **`init_plugins()`** — load inputs/outputs/effects/vis/general modules
 4. Create skinned windows (main / playlist / equalizer) and skin dialogs
 5. **`g_timeout_add(10, idle_func, …)`** — UI heartbeat
 6. **`g_main_loop_run()`** — event loop

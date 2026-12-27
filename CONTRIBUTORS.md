@@ -78,3 +78,13 @@ equalizer presets to the XMMS format in 2006.
 | Contribution | People |
 | --- | --- |
 | CoverViewerXP plugin | Eric "Caligari" Villani (upstream author, 2003-2004); camico; aweil@corest.com |
+
+## Third-party plugin sources
+
+The `ffaudio` input plugin uses the ffaudio source from the Audacious
+Plugins project. Thanks to the Audacious team and the authors of that
+plugin: William Pitcock and Matti Hämäläinen (2009), and John Lindgren
+(2011). The files under `Input/ffaudio/third_party/audacious/` are
+unmodified copies from the Audacious Plugins 3.2.4 release. The source
+record and licenses are in
+[CONTRIBUTING.md](CONTRIBUTING.md#third-party-plugin-sources).
