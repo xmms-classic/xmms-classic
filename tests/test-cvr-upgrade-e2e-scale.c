@@ -16,6 +16,7 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
 
+#include <X11/extensions/XTest.h>
 #include <glib.h>
 
 #include "test-cvr-upgrade-e2e.h"
@@ -173,7 +174,7 @@ static void test_interrupted_titlebar_move(void)
 
 	write_user_config(user_dir,
 		"[xmms]\nwindow_scale=1\nskin_autoscale=FALSE\nskin_scale=1.0\n"
-		"player_visible=TRUE\nplayer_x=50\nplayer_y=60\n"
+		"snap_windows=FALSE\nplayer_visible=TRUE\nplayer_x=50\nplayer_y=60\n"
 		"playlist_visible=FALSE\nequalizer_visible=FALSE\n"
 		"enabled_gplugins=libcoverviewerxp.so\n"
 		"[coverviewerxp]\ncoverviewerxp_default_applied=TRUE\n"
@@ -211,10 +212,74 @@ static void test_interrupted_titlebar_move(void)
 	g_assert_true(rects_equal(&released, &recovered));
 }
 
+static WinRect drag_titlebar_fast(Display *d, WinRect from, gint x, gint dx,
+				  gint dy)
+{
+	test_fake_pointer(d, from.x + x, from.y + 6);
+	XTestFakeButtonEvent(d, 1, True, CurrentTime);
+	XTestFakeMotionEvent(d, -1, from.x + x + dx, from.y + 6 + dy,
+			     CurrentTime);
+	XSync(d, False);
+	return settled_cover(d);
+}
+
+static void test_titlebar_drag_scales(void)
+{
+	gint scale;
+
+	for (scale = 1; scale <= 3; scale++)
+	{
+		gchar *root = g_dir_make_tmp("xmms-cvr-drag-XXXXXX", NULL);
+		gchar *user_dir = g_build_filename(root, "profile", NULL);
+		gchar *cfg_text = g_strdup_printf(
+			"[xmms]\n"
+			"window_scale=%d\nskin_autoscale=FALSE\n"
+			"skin_enlarge=FALSE\nskin_scale=%d.0\n"
+			"snap_windows=FALSE\nplayer_visible=TRUE\nplayer_x=50\nplayer_y=60\n"
+			"playlist_visible=FALSE\nequalizer_visible=FALSE\n"
+			"enabled_gplugins=libcoverviewerxp.so\n"
+			"[coverviewerxp]\ncoverviewerxp_default_applied=TRUE\n"
+			"window_x=300\nwindow_y=450\n"
+			"window_width=250\nwindow_height=230\n",
+			scale, scale);
+		Display *d = open_test_display();
+		WinSet got;
+		WinRect start, slow, fast, settled;
+		GPid child;
+
+		write_user_config(user_dir, cfg_text);
+		g_free(cfg_text);
+		child = spawn_player(root, user_dir);
+		g_assert_true(wait_stable_set_vis(d, TRUE, FALSE, FALSE, TRUE,
+						  &got));
+		start = got.cvr_r;
+		slow = drag_titlebar(d, start, 40, 40, 30);
+		g_assert_cmpint(slow.x, ==, start.x + 40);
+		g_assert_cmpint(slow.y, ==, start.y + 30);
+		test_fake_button(d, 1, FALSE);
+		settled = settled_cover(d);
+		g_assert_true(rects_equal(&slow, &settled));
+		fast = drag_titlebar_fast(d, slow, 60, -40, -30);
+		g_assert_cmpint(fast.x, ==, slow.x - 40);
+		g_assert_cmpint(fast.y, ==, slow.y - 30);
+		test_fake_button(d, 1, FALSE);
+		settled = settled_cover(d);
+		g_assert_true(rects_equal(&fast, &settled));
+		g_assert_cmpint(test_unexpected_x_error, ==, 0);
+		quit_cleanly(child);
+		XCloseDisplay(d);
+		test_remove_tree(root);
+		g_free(root);
+		g_free(user_dir);
+	}
+}
+
 void cvr_test_add_scale_cases(void)
 {
 	g_test_add_func("/cvr-upgrade-e2e/interrupted-titlebar-move",
 			test_interrupted_titlebar_move);
+	g_test_add_func("/cvr-upgrade-e2e/titlebar-drag-scales",
+			test_titlebar_drag_scales);
 	g_test_add_func("/cvr-upgrade-e2e/scale-change-rescales-position",
 			test_scale_change_rescales_cvr_position_not_skin_size);
 	g_test_add_func("/cvr-upgrade-e2e/placement-supersedes-rescaled-coords",
