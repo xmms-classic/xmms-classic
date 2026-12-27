@@ -119,6 +119,8 @@ xmms_classic_sources = files(
   'cvr_layout_common.c',
   'cvr_first_run_layout.c',
   'cvr_upgrade_layout.c',
+  'window_geometry.c',
+  'window_startup.c',
   'mainwin_window.c',
   'mainwin_events.c',
   'mainwin_dialogs.c',

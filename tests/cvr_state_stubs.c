@@ -8,7 +8,7 @@
 #include "xmms/vis.h"
 #include "xmms/main.h"
 
-Config cfg;
+Config cfg = { .save_window_position = TRUE };
 
 gint util_to_logical(gint device_px)
 {

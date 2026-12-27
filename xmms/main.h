@@ -22,6 +22,7 @@
 
 #include "xmms/skinnedwin.h"
 #include "xmms/vis.h"
+#include "window_geometry.h"
 
 typedef enum
 {
@@ -29,7 +30,7 @@ typedef enum
 }
 TimerMode;
 
-typedef struct
+typedef struct Config
 {
 	gint player_x, player_y, equalizer_x, equalizer_y;
 	gint playlist_x, playlist_y, playlist_width, playlist_height;
@@ -54,6 +55,19 @@ typedef struct
 	gboolean mainwin_use_xfont, timer_minutes_only;
 	gfloat equalizer_preamp, equalizer_bands[10];
 	gfloat skin_scale;
+	WindowGeometryState player_geometry_state;
+	WindowGeometryState equalizer_geometry_state;
+	WindowGeometryState playlist_geometry_state;
+	WindowGeometryState cover_geometry_state;
+	gboolean cover_dims_present;
+	gint saved_playlist_width, saved_playlist_height;
+	gboolean saved_playlist_dims_present;
+	gint layout_playlist_width, layout_playlist_height;
+	gint cover_x, cover_y, cover_width, cover_height;
+	gboolean cover_position_override;
+	gint cover_override_x, cover_override_y;
+	gint cover_override_width, cover_override_height;
+	gboolean cover_size_override;
 	gchar *skin, *outputplugin, *filesel_path, *playlist_path;
 	gchar *playlist_font, *mainwin_font;
 	gchar *disabled_iplugins, *enabled_gplugins, *enabled_vplugins, *enabled_eplugins;

@@ -25,6 +25,11 @@ typedef struct
 	gboolean show_index;
 	gboolean show_title;
 	gboolean lyrics_enabled;
+	gboolean geometry_valid;
+	gboolean geometry_explicit;
+	gboolean dims_present;
+	gint saved_window_width;
+	gint saved_window_height;
 } CvrConfig;
 
 void cvr_config_init_defaults(CvrConfig *cfg);

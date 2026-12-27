@@ -114,7 +114,7 @@ static void sw_create_shell(SkinnedWindow * sw)
 		gtk_window_set_transient_for(GTK_WINDOW(sw->window),
 					     GTK_WINDOW(mainwin));
 
-	if (spec->pos_x && *spec->pos_x != -1 && cfg.save_window_position)
+	if (spec->pos_x && spec->pos_y)
 		dock_set_uposition(sw->window, *spec->pos_x, *spec->pos_y);
 
 	util_set_default_window_size(GTK_WINDOW(sw->window),
@@ -195,13 +195,13 @@ void skinnedwin_real_show(SkinnedWindow * sw)
 		skinnedwin_set_shape_mask(sw);
 	}
 
-	if (!pposition_broken && *spec->pos_x != -1 &&
-	    cfg.save_window_position && cfg.show_wm_decorations)
+	if (!pposition_broken && spec->pos_x && spec->pos_y &&
+	    cfg.show_wm_decorations)
 		dock_set_uposition(sw->window, *spec->pos_x, *spec->pos_y);
 
 	gtk_widget_set_visible(sw->window, TRUE);
 
-	if (pposition_broken && *spec->pos_x != -1 && cfg.save_window_position)
+	if (pposition_broken && spec->pos_x && spec->pos_y)
 		dock_set_uposition(sw->window, *spec->pos_x, *spec->pos_y);
 
 	if (plan.resize)
@@ -280,7 +280,8 @@ void skinnedwin_record_position(SkinnedWindow * sw)
 {
 	const SkinnedWindowSpec *spec = sw->spec;
 
-	if (!gtk_widget_get_visible(sw->window))
+	if (!cfg.save_window_position ||
+	    !gtk_widget_get_visible(sw->window))
 		return;
 	widget_surface_root_origin(sw->window, spec->pos_x, spec->pos_y);
 }

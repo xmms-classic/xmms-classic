@@ -22,6 +22,7 @@
 #include "cvr_default.h"
 #include "cvr_first_run_layout.h"
 #include "cvr_upgrade_layout.h"
+#include "window_startup.h"
 #include "vis_host_lifecycle.h"
 #include "vis_host_plugins.h"
 #include "libxmms/xmms_paths.h"
@@ -171,17 +172,8 @@ static gint startup_skin_scale(void)
 	return CLAMP(cfg.doublesize + 1, 1, XMMS_SKIN_MAX_SCALE);
 }
 
-static void rescale_position(gint * x, gint * y, gdouble ratio)
-{
-	if (*x == -1)
-		return;
-	*x = (gint) rint(*x * ratio);
-	*y = (gint) rint(*y * ratio);
-}
-
 int main(int argc, char **argv)
 {
-	gboolean skin_autoscaled = FALSE;
 	gint scale;
 	gint saved_window_scale;
 	char *filename;
@@ -270,9 +262,6 @@ int main(int argc, char **argv)
 	cfg.doublesize = cfg.skin_baseline_scale - 1;
 	if (cfg.skin_enlarge && cfg.doublesize + 1 < XMMS_SKIN_MAX_SCALE)
 		cfg.doublesize++;
-	if ((cfg.skin_scale >= 1.0 || cfg.skin_autoscale) &&
-	    cfg.doublesize >= 1)
-		skin_autoscaled = TRUE;
 	if (playlist_font_scale_from_config && saved_window_scale > 0 &&
 	    cfg.playlist_font_scale ==
 		util_playlist_font_scale_for_skin_scale(saved_window_scale))
@@ -280,21 +269,10 @@ int main(int argc, char **argv)
 	if (!playlist_font_scale_from_config)
 		cfg.playlist_font_scale =
 			util_playlist_font_scale_for_skin_scale(cfg.doublesize + 1);
-	if (!xmms_first_run && saved_window_scale > 0 &&
-	    saved_window_scale != cfg.doublesize + 1)
-	{
-		gdouble ratio = (gdouble) (cfg.doublesize + 1) /
-			saved_window_scale;
-
-		rescale_position(&cfg.player_x, &cfg.player_y, ratio);
-		rescale_position(&cfg.playlist_x, &cfg.playlist_y, ratio);
-		if (cfg.eq_doublesize_linked)
-			rescale_position(&cfg.equalizer_x, &cfg.equalizer_y,
-					 ratio);
-		cvr_upgrade_rescale_config_position(ratio);
-	}
 	if (xmms_first_run)
 		cvr_first_run_layout_initial(cfg.doublesize + 1);
+	else
+		window_startup_prepare(cfg.doublesize + 1);
 	mainwin_create();
 
 	init_plugins();
@@ -304,9 +282,6 @@ int main(int argc, char **argv)
 
 	playlistwin_create();
 	equalizerwin_create();
-	if (skin_autoscaled)
-		skinnedwin_resnap_startup(xmms_first_run ||
-					 saved_window_scale > 0);
 	init_skins();
 	load_skin(cfg.skin);
 	create_popups();
@@ -323,7 +298,7 @@ int main(int argc, char **argv)
 	mainwin_set_info_text();
 
 	gtk_widget_show(mainwin);
-	if (pposition_broken && cfg.player_x != -1 && cfg.save_window_position)
+	if (pposition_broken)
 		dock_set_uposition(mainwin, cfg.player_x, cfg.player_y);
 
 	if (!cfg.player_visible && (cfg.playlist_visible || cfg.equalizer_visible))

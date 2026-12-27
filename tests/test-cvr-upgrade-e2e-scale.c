@@ -24,7 +24,7 @@
 #include <unistd.h>
 #include <string.h>
 
-static void test_scale_change_rescales_cvr_position_not_skin_size(void)
+static void test_scale_change_keeps_absolute_position(void)
 {
 	gchar *root = g_dir_make_tmp("xmms-cvr-up-scale-XXXXXX", NULL);
 	gchar *user_dir = g_build_filename(root, "profile", NULL);
@@ -47,12 +47,10 @@ static void test_scale_change_rescales_cvr_position_not_skin_size(void)
 	g_assert_true(wait_cvr_size(display, 600, 580));
 	g_assert_true(wait_stable_set(display, FALSE, FALSE, TRUE, &got));
 
-	g_assert_cmpint(got.cvr_r.x, ==, 600);
-	g_assert_cmpint(got.cvr_r.y, ==, 480);
-	g_assert_cmpint(got.main_r.x, ==, 200);
-	g_assert_cmpint(got.main_r.y, ==, 240);
-	g_assert_cmpint(got.cvr_r.x - got.main_r.x, ==, 2 * (300 - 100));
-	g_assert_cmpint(got.cvr_r.y - got.main_r.y, ==, 2 * (240 - 120));
+	g_assert_cmpint(got.cvr_r.x, ==, 300);
+	g_assert_cmpint(got.cvr_r.y, ==, 240);
+	g_assert_cmpint(got.main_r.x, ==, 100);
+	g_assert_cmpint(got.main_r.y, ==, 120);
 	g_assert_cmpint(got.cvr_r.w, ==, 600);
 	g_assert_cmpint(got.cvr_r.h, ==, 580);
 
@@ -71,28 +69,13 @@ static void test_scale_change_rescales_cvr_position_not_skin_size(void)
 	g_free(user_dir);
 }
 
-static void test_upgrade_supersedes_rescaled_stale_coords_with_workarea(void)
+static void test_upgrade_keeps_valid_absolute_coords(void)
 {
 	gchar *root = g_dir_make_tmp("xmms-cvr-up-supersede-XXXXXX", NULL);
 	gchar *user_dir = g_build_filename(root, "profile", NULL);
 	Display *display = open_test_display();
-	Window root_win = DefaultRootWindow(display);
-	unsigned long desktop_val = 0;
-	unsigned long workarea_vals[4] = { 0, 60, 1280, 900 };
-	CvrUpgradeGeometryInput in;
-	CvrUpgradePlacement want;
 	WinSet got;
 	GPid child;
-
-	XChangeProperty(display, root_win,
-			XInternAtom(display, "_NET_CURRENT_DESKTOP", False),
-			XA_CARDINAL, 32, PropModeReplace,
-			(const unsigned char *) &desktop_val, 1);
-	XChangeProperty(display, root_win,
-			XInternAtom(display, "_NET_WORKAREA", False),
-			XA_CARDINAL, 32, PropModeReplace,
-			(const unsigned char *) workarea_vals, 4);
-	XSync(display, False);
 
 	write_user_config(user_dir,
 		"[xmms]\n"
@@ -109,34 +92,16 @@ static void test_upgrade_supersedes_rescaled_stale_coords_with_workarea(void)
 		g_assert_true(settled);
 	}
 
-	g_assert_cmpint(got.cvr_r.w, ==, 275 * 2);
-	g_assert_cmpint(got.cvr_r.h, ==, 232 * 2);
-
-	memset(&in, 0, sizeof (in));
-	in.workarea = (CvrUpgradeRect) { 0, 60, 1280, 900 };
-	in.main_rect = to_upgrade_rect(&got.main_r);
-	in.equalizer_rect = to_upgrade_rect(&got.eq_r);
-	in.playlist_rect = to_upgrade_rect(&got.pl_r);
-	in.main_visible = TRUE;
-	in.equalizer_visible = FALSE;
-	in.playlist_visible = FALSE;
-	in.cvr_width = got.cvr_r.w;
-	in.cvr_height = got.cvr_r.h;
-	want = cvr_upgrade_choose_placement(&in);
-	g_assert_true(want.place);
-	g_assert_cmpint(want.candidate, ==, 1);
-	g_assert_cmpint(got.cvr_r.x, ==, want.rect.x);
-	g_assert_cmpint(got.cvr_r.y, ==, want.rect.y);
-	g_assert_true(want.rect.y >= 60);
+	g_assert_cmpint(got.main_r.x, ==, 60);
+	g_assert_cmpint(got.main_r.y, ==, 120);
+	g_assert_cmpint(got.cvr_r.x, ==, 900);
+	g_assert_cmpint(got.cvr_r.y, ==, 700);
+	g_assert_cmpint(got.cvr_r.w, ==, 360 * 2);
+	g_assert_cmpint(got.cvr_r.h, ==, 360 * 2);
 
 	quit_cleanly(child);
-	check_cvr_saved_geometry(user_dir, got.cvr_r.x, got.cvr_r.y, 275, 232);
+	check_cvr_saved_geometry(user_dir, 900, 700, 360, 360);
 
-	XDeleteProperty(display, root_win,
-			XInternAtom(display, "_NET_CURRENT_DESKTOP", False));
-	XDeleteProperty(display, root_win,
-			XInternAtom(display, "_NET_WORKAREA", False));
-	XSync(display, False);
 	g_assert_cmpint(test_unexpected_x_error, ==, 0);
 	XCloseDisplay(display);
 	test_remove_tree(root);
@@ -280,8 +245,8 @@ void cvr_test_add_scale_cases(void)
 			test_interrupted_titlebar_move);
 	g_test_add_func("/cvr-upgrade-e2e/titlebar-drag-scales",
 			test_titlebar_drag_scales);
-	g_test_add_func("/cvr-upgrade-e2e/scale-change-rescales-position",
-			test_scale_change_rescales_cvr_position_not_skin_size);
-	g_test_add_func("/cvr-upgrade-e2e/placement-supersedes-rescaled-coords",
-			test_upgrade_supersedes_rescaled_stale_coords_with_workarea);
+	g_test_add_func("/cvr-upgrade-e2e/scale-change-keeps-absolute-position",
+			test_scale_change_keeps_absolute_position);
+	g_test_add_func("/cvr-upgrade-e2e/upgrade-keeps-valid-absolute-coords",
+			test_upgrade_keeps_valid_absolute_coords);
 }
