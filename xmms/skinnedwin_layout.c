@@ -207,32 +207,41 @@ static void sw_apply_layout(gint scale, const WindowRect * rects,
 static void sw_scale_recovered_intent(gint old_scale, gint new_scale,
 				     const WindowRect * displayed,
 				     const gboolean * present,
+				     const gint * new_w, const gint * new_h,
 				     gint cover_skin_w, gint cover_skin_h)
 {
-	WindowRect intended[4];
+	WindowRect intended[4] = { { 0 } };
+	gint old_x[4] = { 0 }, old_y[4] = { 0 };
+	gboolean all_present[4];
 	gboolean recovered[4];
+	gint old_eq = cfg.eq_doublesize_linked ? old_scale : 1;
 	gint i;
 
-	memset(intended, 0, sizeof (intended));
+	(void) displayed;
 	for (i = 0; i < 4; i++)
 	{
+		all_present[i] = present[i];
 		recovered[i] = present[i] &&
 			cfg.position_meta[i].recovery_present;
-		if (!recovered[i])
+		if (!present[i])
 			continue;
 		if (i == 0)
+			old_x[i] = cfg.player_x, old_y[i] = cfg.player_y;
+		else if (i == 1)
+			old_x[i] = cfg.equalizer_x, old_y[i] = cfg.equalizer_y;
+		else if (i == 2)
+			old_x[i] = cfg.playlist_x, old_y[i] = cfg.playlist_y;
+		else
+			old_x[i] = cfg.cover_x, old_y[i] = cfg.cover_y;
+		if (i == 0)
 			intended[i] = (WindowRect) {
-				cfg.player_x, cfg.player_y,
-				275 * old_scale,
+				cfg.player_x, cfg.player_y, 275 * old_scale,
 				(cfg.player_shaded ? 14 : 116) * old_scale
 			};
 		else if (i == 1)
 			intended[i] = (WindowRect) {
-				cfg.equalizer_x, cfg.equalizer_y,
-				275 * (cfg.eq_doublesize_linked ?
-				       old_scale : 1),
-				(cfg.equalizer_shaded ? 14 : 116) *
-				(cfg.eq_doublesize_linked ? old_scale : 1)
+				cfg.equalizer_x, cfg.equalizer_y, 275 * old_eq,
+				(cfg.equalizer_shaded ? 14 : 116) * old_eq
 			};
 		else if (i == 2)
 			intended[i] = (WindowRect) {
@@ -248,55 +257,8 @@ static void sw_scale_recovered_intent(gint old_scale, gint new_scale,
 				cover_skin_h * old_scale
 			};
 	}
-	{
-		WindowRect all[4];
-		gboolean all_present[4];
-		gint j;
-
-		for (j = 0; j < 4; j++)
-		{
-			all_present[j] = present[j];
-			all[j] = intended[j];
-			if (all_present[j] && !recovered[j])
-			{
-				if (j == 0)
-					all[j] = (WindowRect) {
-						cfg.player_x, cfg.player_y,
-						275 * old_scale,
-						(cfg.player_shaded ? 14 : 116) *
-						old_scale
-					};
-				else if (j == 1)
-					all[j] = (WindowRect) {
-						cfg.equalizer_x, cfg.equalizer_y,
-						275 * (cfg.eq_doublesize_linked ?
-						       old_scale : 1),
-						(cfg.equalizer_shaded ? 14 : 116) *
-						(cfg.eq_doublesize_linked ?
-						 old_scale : 1)
-					};
-				else if (j == 2)
-					all[j] = (WindowRect) {
-						cfg.playlist_x, cfg.playlist_y,
-						cfg.playlist_width * old_scale,
-						(cfg.playlist_shaded ? 14 :
-						 cfg.playlist_height) * old_scale
-					};
-				else
-					all[j] = (WindowRect) {
-						cfg.cover_x, cfg.cover_y,
-						cover_skin_w * old_scale,
-						cover_skin_h * old_scale
-					};
-			}
-		}
-		for (j = 0; j < 4; j++)
-			intended[j] = all[j];
-		window_geometry_scale_groups(all, all_present, 4,
-					     (gdouble) new_scale / old_scale);
-		for (j = 0; j < 4; j++)
-			intended[j] = all[j];
-	}
+	window_geometry_scale_layout(intended, new_w, new_h, all_present, 4,
+				     (gdouble) new_scale / old_scale);
 	for (i = 0; i < 4; i++)
 	{
 		if (!recovered[i])
@@ -321,10 +283,10 @@ static void sw_scale_recovered_intent(gint old_scale, gint new_scale,
 			cfg.cover_x = intended[i].x;
 			cfg.cover_y = intended[i].y;
 		}
-		window_positions_remember_intended(&cfg,
-						   (WindowRecoveryRole) i);
+		window_positions_remember_intended_scaled(
+			&cfg, (WindowRecoveryRole) i,
+			intended[i].x - old_x[i], intended[i].y - old_y[i]);
 	}
-	(void) displayed;
 }
 
 void skinnedwin_set_scale_all(gint new_scale)
@@ -362,7 +324,7 @@ void skinnedwin_set_scale_all(gint new_scale)
 				       new_w, new_h, workareas, out,
 				       out_present);
 	sw_scale_recovered_intent(old_scale, new_scale, rects, present,
-				  cover_skin_w, cover_skin_h);
+				  new_w, new_h, cover_skin_w, cover_skin_h);
 	sw_apply_layout(new_scale, out, out_present, cover_skin_w,
 			cover_skin_h);
 }

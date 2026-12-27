@@ -66,6 +66,9 @@ void window_positions_clear_recovery(struct Config *cfg,
 void window_positions_resolve_intended(struct Config *cfg);
 void window_positions_remember_intended(struct Config *cfg,
 					WindowRecoveryRole role);
+void window_positions_remember_intended_scaled(struct Config *cfg,
+					       WindowRecoveryRole role,
+					       gint dx, gint dy);
 void window_positions_resolve_recoveries(struct Config *cfg);
 void window_positions_register_hooks(void);
 gboolean window_positions_record_skinned(struct Config *cfg,

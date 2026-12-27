@@ -168,3 +168,46 @@ void window_positions_meta_clear(WindowPositionMeta *meta)
 	meta->recovery_relative = FALSE;
 	meta->recovery_present = FALSE;
 }
+
+void window_positions_remember_intended_scaled(struct Config *cfg,
+					       WindowRecoveryRole role,
+					       gint dx, gint dy)
+{
+	WindowPositionMeta *meta = &cfg->position_meta[role];
+	gint x, y;
+
+	if (role == WINDOW_RECOVERY_ROLE_EQUALIZER)
+	{
+		x = cfg->equalizer_x;
+		y = cfg->equalizer_y;
+	}
+	else if (role == WINDOW_RECOVERY_ROLE_PLAYLIST)
+	{
+		x = cfg->playlist_x;
+		y = cfg->playlist_y;
+	}
+	else if (role == WINDOW_RECOVERY_ROLE_COVER)
+	{
+		x = cfg->cover_x;
+		y = cfg->cover_y;
+	}
+	else
+	{
+		x = cfg->player_x;
+		y = cfg->player_y;
+	}
+	if (meta->relative && meta->monitor)
+	{
+		meta->rel_x += dx;
+		meta->rel_y += dy;
+		meta->hint_x = x;
+		meta->hint_y = y;
+		meta->hint_valid = TRUE;
+	}
+	else
+	{
+		meta->hint_x = x;
+		meta->hint_y = y;
+		meta->hint_valid = FALSE;
+	}
+}
