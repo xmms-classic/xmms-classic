@@ -219,6 +219,51 @@ static void test_config_set_routes_through_backend(void)
 	g_free(fake.stored_value);
 }
 
+static void test_config_preset_route(void)
+{
+	const gchar set_request[] = "xmms\0eqpreset_extension\0eqp";
+	const gchar get_request[] = "xmms\0eqpreset_extension";
+	XmmsCtrlConfigReply config;
+	XmmsCtrlStatus status;
+	FakeBackend fake = { 0 };
+	XmmsCtrlBackend backend = fake_backend(&fake);
+	XmmsCtrlRegistry *registry = xmms_ctrl_registry_new();
+	ServerPktHeader hdr;
+	gpointer reply = NULL;
+	int sv[2];
+
+	open_pair(sv);
+	send_request(sv[0], CMD_CONFIG_SET, set_request,
+		     sizeof (set_request));
+	g_assert_cmpint(xmms_ctrl_serve_one(&backend, registry, sv[1]), ==,
+			XMMS_CTRL_SERVE_CLOSE);
+	recv_reply(sv[0], &hdr, &reply);
+	memcpy(&status, reply, sizeof (status));
+	g_assert_cmpuint(status.ok, ==, 1);
+	g_assert_cmpstr(fake.enabled_section, ==, "xmms");
+	g_assert_cmpstr(fake.enabled_key, ==, "eqpreset_extension");
+	g_assert_cmpstr(fake.stored_value, ==, "eqp");
+	g_free(reply);
+	close_pair(sv);
+
+	reply = NULL;
+	open_pair(sv);
+	send_request(sv[0], CMD_CONFIG_GET, get_request,
+		     sizeof (get_request));
+	g_assert_cmpint(xmms_ctrl_serve_one(&backend, registry, sv[1]), ==,
+			XMMS_CTRL_SERVE_CLOSE);
+	recv_reply(sv[0], &hdr, &reply);
+	memcpy(&config, reply, sizeof (config));
+	g_assert_cmpuint(config.found, ==, 1);
+	g_assert_cmpstr((gchar *) reply + sizeof (config), ==, "eqp");
+	g_free(reply);
+	close_pair(sv);
+	xmms_ctrl_registry_free(registry);
+	g_free(fake.enabled_section);
+	g_free(fake.enabled_key);
+	g_free(fake.stored_value);
+}
+
 static void test_plugin_enable_and_select(void)
 {
 	XmmsCtrlPluginState enable = { XMMS_CTRL_PLUGIN_VIS, 3, TRUE, 0 };
@@ -410,6 +455,8 @@ int main(int argc, char **argv)
 			test_config_get_missing_key_is_empty);
 	g_test_add_func("/ctrlserver/config-set",
 			test_config_set_routes_through_backend);
+	g_test_add_func("/ctrlserver/config-preset-route",
+			test_config_preset_route);
 	g_test_add_func("/ctrlserver/plugin-enable-select",
 			test_plugin_enable_and_select);
 	g_test_add_func("/ctrlserver/plugin-configure-about",
