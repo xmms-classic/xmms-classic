@@ -35,6 +35,22 @@ void cvr_window_sync_main(CvrState *st, gint x, gint y)
 	meta->recovery_present = st->cfg.has_recovery;
 	meta->recovery_x = st->cfg.recovery_x;
 	meta->recovery_y = st->cfg.recovery_y;
+	g_free(st->cfg.monitor);
+	st->cfg.monitor = g_strdup(meta->monitor);
+	st->cfg.relative = meta->relative;
+	st->cfg.rel_x = meta->rel_x;
+	st->cfg.rel_y = meta->rel_y;
+	st->cfg.hint_valid = meta->hint_valid;
+	st->cfg.hint_x = meta->hint_x;
+	st->cfg.hint_y = meta->hint_y;
+	g_free(st->cfg.recovery_monitor);
+	st->cfg.recovery_monitor = g_strdup(meta->recovery_monitor);
+	st->cfg.recovery_relative = meta->recovery_relative;
+	st->cfg.recovery_rel_x = meta->recovery_rel_x;
+	st->cfg.recovery_rel_y = meta->recovery_rel_y;
+	st->cfg.recovery_hint_valid = meta->recovery_hint_valid;
+	st->cfg.recovery_hint_x = meta->recovery_hint_x;
+	st->cfg.recovery_hint_y = meta->recovery_hint_y;
 }
 
 void cvr_window_commit_move(CvrState *st)
