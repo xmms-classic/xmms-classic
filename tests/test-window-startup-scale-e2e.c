@@ -12,7 +12,7 @@ static void test_startup_without_scale_history_preserves(void)
 		"snap_windows=FALSE\n"
 		"snap_distance=10\n"
 		"player_x=40\nplayer_y=40\nplayer_visible=TRUE\n"
-		"equalizer_x=40\nequalizer_y=200\nequalizer_visible=TRUE\n"
+		"equalizer_x=40\nequalizer_y=156\nequalizer_visible=TRUE\n"
 		"playlist_x=40\nplaylist_y=480\n"
 		"playlist_width=300\nplaylist_height=120\n"
 		"playlist_visible=TRUE\n"
@@ -37,7 +37,7 @@ static void test_startup_without_scale_history_preserves(void)
 	reg_assert_int(home, "xmms", "player_x", 40);
 	reg_assert_int(home, "xmms", "player_y", 40);
 	reg_assert_int(home, "xmms", "equalizer_x", 40);
-	reg_assert_int(home, "xmms", "equalizer_y", 200);
+	reg_assert_int(home, "xmms", "equalizer_y", 156);
 	reg_assert_int(home, "xmms", "playlist_x", 40);
 	reg_assert_int(home, "xmms", "playlist_y", 480);
 	reg_assert_int(home, "coverviewerxp", "window_x", 700);
@@ -212,6 +212,53 @@ static void test_reconnect_preserves_intended_all_scales(void)
 	}
 }
 
+static void test_resnap_honours_unlinked_eq_and_shade(void)
+{
+	const gchar *config =
+		"[xmms]\n"
+		"enabled_gplugins=libcoverviewerxp.so\n"
+		"save_window_positions=TRUE\n"
+		"snap_windows=FALSE\n"
+		"snap_distance=10\n"
+		"player_x=20\nplayer_y=136\nplayer_visible=TRUE\n"
+		"player_shaded=TRUE\n"
+		"equalizer_x=20\nequalizer_y=20\nequalizer_visible=TRUE\n"
+		"eq_doublesize_linked=FALSE\n"
+		"playlist_x=700\nplaylist_y=700\n"
+		"playlist_width=275\nplaylist_height=116\n"
+		"playlist_visible=TRUE\n"
+		"skin_scale=2.0\nskin_autoscale=FALSE\n"
+		"skin_enlarge=FALSE\nwindow_scale=1\n"
+		"[coverviewerxp]\n"
+		"coverviewerxp_default_applied=TRUE\n"
+		"auto_hide=FALSE\n"
+		"window_x=700\nwindow_y=200\n"
+		"window_width=250\nwindow_height=230\n";
+	gchar *home = g_dir_make_tmp("xmms-resnap-unlinked-XXXXXX", NULL);
+	Display *display = reg_open_display(NULL);
+	Window wins[REG_COUNT];
+	RegBox want[REG_COUNT] = {
+		{ 20, 136, 550, 28 },
+		{ 20, 20, 275, 116 },
+		{ 700, 200, 500, 460 },
+		{ 700, 700, 550, 232 },
+	};
+	GPid child;
+
+	reg_write_config(home, config);
+	child = reg_spawn(home, NULL);
+	reg_find_windows(display, wins);
+	reg_wait_boxes(display, wins, want);
+	reg_quit(child);
+	reg_assert_int(home, "xmms", "player_x", 20);
+	reg_assert_int(home, "xmms", "player_y", 136);
+	reg_assert_int(home, "xmms", "equalizer_x", 20);
+	reg_assert_int(home, "xmms", "equalizer_y", 20);
+	XCloseDisplay(display);
+	test_remove_tree(home);
+	g_free(home);
+}
+
 int main(int argc, char **argv)
 {
 	g_unsetenv("XMMS_SOCKET_ABSTRACT");
@@ -222,6 +269,8 @@ int main(int argc, char **argv)
 			test_known_scale_resnaps_cover);
 	g_test_add_func("/window-startup-scale/reconnect-all-scales",
 			test_reconnect_preserves_intended_all_scales);
+	g_test_add_func("/window-startup-scale/resnap-unlinked-eq-shade",
+			test_resnap_honours_unlinked_eq_and_shade);
 	g_test_add_func("/window-startup-scale/without-scale-history",
 			test_startup_without_scale_history_preserves);
 	return g_test_run();

@@ -3095,12 +3095,10 @@
       ],
       "required_cases": [
         "/window-monitor-recovery/disconnect-reconnect-restores",
-        "/window-monitor-recovery/known-scale-resnaps-cover",
         "/window-monitor-recovery/metadata-relative-absolute",
         "/window-monitor-recovery/new-placement-supersedes",
         "/window-monitor-recovery/preserves-intended-all-scales",
-        "/window-monitor-recovery/scale-toggle-recovery",
-        "/window-monitor-recovery/without-scale-history"
+        "/window-monitor-recovery/scale-toggle-recovery"
       ]
     },
     "test-window-positions": {
@@ -3148,6 +3146,7 @@
       "required_cases": [
         "/window-startup-scale/known-scale-resnaps-cover",
         "/window-startup-scale/reconnect-all-scales",
+        "/window-startup-scale/resnap-unlinked-eq-shade",
         "/window-startup-scale/without-scale-history"
       ]
     },

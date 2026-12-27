@@ -20,6 +20,7 @@
 #include "cvr_layout_common.h"
 #include "window_layout.h"
 #include "window_positions.h"
+#include "window_geometry.h"
 #include "window_startup.h"
 #include <math.h>
 #include <string.h>
@@ -185,6 +186,12 @@ static void sw_apply_layout(gint scale, const WindowRect * rects,
 			cfg.cover_x = rects[3].x;
 			cfg.cover_y = rects[3].y;
 		}
+		else
+		{
+			cfg.cover_apply_recovery = FALSE;
+			cvr.apply_geometry(cfg.cover_x, cfg.cover_y,
+					   cover_skin_w, cover_skin_h);
+		}
 		cfg.cover_width = cover_skin_w;
 		cfg.cover_height = cover_skin_h;
 		window_positions_set_display(&cfg,
@@ -195,6 +202,129 @@ static void sw_apply_layout(gint scale, const WindowRect * rects,
 				   cover_skin_h);
 		cfg.cover_apply_recovery = FALSE;
 	}
+}
+
+static void sw_scale_recovered_intent(gint old_scale, gint new_scale,
+				     const WindowRect * displayed,
+				     const gboolean * present,
+				     gint cover_skin_w, gint cover_skin_h)
+{
+	WindowRect intended[4];
+	gboolean recovered[4];
+	gint i;
+
+	memset(intended, 0, sizeof (intended));
+	for (i = 0; i < 4; i++)
+	{
+		recovered[i] = present[i] &&
+			cfg.position_meta[i].recovery_present;
+		if (!recovered[i])
+			continue;
+		if (i == 0)
+			intended[i] = (WindowRect) {
+				cfg.player_x, cfg.player_y,
+				275 * old_scale,
+				(cfg.player_shaded ? 14 : 116) * old_scale
+			};
+		else if (i == 1)
+			intended[i] = (WindowRect) {
+				cfg.equalizer_x, cfg.equalizer_y,
+				275 * (cfg.eq_doublesize_linked ?
+				       old_scale : 1),
+				(cfg.equalizer_shaded ? 14 : 116) *
+				(cfg.eq_doublesize_linked ? old_scale : 1)
+			};
+		else if (i == 2)
+			intended[i] = (WindowRect) {
+				cfg.playlist_x, cfg.playlist_y,
+				cfg.playlist_width * old_scale,
+				(cfg.playlist_shaded ? 14 :
+				 cfg.playlist_height) * old_scale
+			};
+		else
+			intended[i] = (WindowRect) {
+				cfg.cover_x, cfg.cover_y,
+				cover_skin_w * old_scale,
+				cover_skin_h * old_scale
+			};
+	}
+	{
+		WindowRect all[4];
+		gboolean all_present[4];
+		gint j;
+
+		for (j = 0; j < 4; j++)
+		{
+			all_present[j] = present[j];
+			all[j] = intended[j];
+			if (all_present[j] && !recovered[j])
+			{
+				if (j == 0)
+					all[j] = (WindowRect) {
+						cfg.player_x, cfg.player_y,
+						275 * old_scale,
+						(cfg.player_shaded ? 14 : 116) *
+						old_scale
+					};
+				else if (j == 1)
+					all[j] = (WindowRect) {
+						cfg.equalizer_x, cfg.equalizer_y,
+						275 * (cfg.eq_doublesize_linked ?
+						       old_scale : 1),
+						(cfg.equalizer_shaded ? 14 : 116) *
+						(cfg.eq_doublesize_linked ?
+						 old_scale : 1)
+					};
+				else if (j == 2)
+					all[j] = (WindowRect) {
+						cfg.playlist_x, cfg.playlist_y,
+						cfg.playlist_width * old_scale,
+						(cfg.playlist_shaded ? 14 :
+						 cfg.playlist_height) * old_scale
+					};
+				else
+					all[j] = (WindowRect) {
+						cfg.cover_x, cfg.cover_y,
+						cover_skin_w * old_scale,
+						cover_skin_h * old_scale
+					};
+			}
+		}
+		for (j = 0; j < 4; j++)
+			intended[j] = all[j];
+		window_geometry_scale_groups(all, all_present, 4,
+					     (gdouble) new_scale / old_scale);
+		for (j = 0; j < 4; j++)
+			intended[j] = all[j];
+	}
+	for (i = 0; i < 4; i++)
+	{
+		if (!recovered[i])
+			continue;
+		if (i == 0)
+		{
+			cfg.player_x = intended[i].x;
+			cfg.player_y = intended[i].y;
+		}
+		else if (i == 1)
+		{
+			cfg.equalizer_x = intended[i].x;
+			cfg.equalizer_y = intended[i].y;
+		}
+		else if (i == 2)
+		{
+			cfg.playlist_x = intended[i].x;
+			cfg.playlist_y = intended[i].y;
+		}
+		else
+		{
+			cfg.cover_x = intended[i].x;
+			cfg.cover_y = intended[i].y;
+		}
+		window_positions_remember_intended(&cfg,
+						   (WindowRecoveryRole) i);
+	}
+	(void) displayed;
 }
 
 void skinnedwin_set_scale_all(gint new_scale)
@@ -231,6 +361,8 @@ void skinnedwin_set_scale_all(gint new_scale)
 	window_layout_plan_scale_areas(old_scale, new_scale, rects, present,
 				       new_w, new_h, workareas, out,
 				       out_present);
+	sw_scale_recovered_intent(old_scale, new_scale, rects, present,
+				  cover_skin_w, cover_skin_h);
 	sw_apply_layout(new_scale, out, out_present, cover_skin_w,
 			cover_skin_h);
 }

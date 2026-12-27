@@ -157,34 +157,50 @@ static gboolean core_present(gint index, const Config *c)
 static void resnap_saved_core(Config *c, gint scale)
 {
 	gint old_scale = c->window_scale > 0 ? c->window_scale : 1;
-	WindowRect old_rects[4];
+	WindowRect rects[4] = { { 0 } };
+	gint new_w[4], new_h[4];
 	gboolean present[4];
+	gint old_eq = c->eq_doublesize_linked ? old_scale : 1;
+	gint new_eq = c->eq_doublesize_linked ? scale : 1;
+	gint cover_w = c->cover_position_override ?
+		c->cover_override_width : c->cover_width;
+	gint cover_h = c->cover_position_override ?
+		c->cover_override_height : c->cover_height;
 	gint i;
 
 	if (c->window_scale <= 0 || old_scale == scale)
 		return;
-	for (i = 0; i < 3; i++)
-	{
-		present[i] = core_present(i, c);
-		old_rects[i] = core_rect(i, c, scale, TRUE);
-	}
+	present[0] = core_present(0, c);
+	present[1] = core_present(1, c);
+	present[2] = core_present(2, c);
 	present[3] = c->cover_position_override ||
 		state_valid(c->cover_geometry_state);
-	if (present[3])
-	{
-		gint cx = c->cover_position_override ?
-			c->cover_override_x : c->cover_x;
-		gint cy = c->cover_position_override ?
-			c->cover_override_y : c->cover_y;
-		gint cw = c->cover_position_override ?
-			c->cover_override_width : c->cover_width;
-		gint ch = c->cover_position_override ?
-			c->cover_override_height : c->cover_height;
-
-		old_rects[3] = (WindowRect) { cx, cy, cw * old_scale,
-					     ch * old_scale };
-	}
-	window_geometry_scale_groups(old_rects, present, 4,
+	rects[0] = (WindowRect) {
+		c->player_x, c->player_y, WINDOW_SKIN_MAIN_W * old_scale,
+		(c->player_shaded ? 14 : WINDOW_SKIN_MAIN_H) * old_scale
+	};
+	rects[1] = (WindowRect) {
+		c->equalizer_x, c->equalizer_y, WINDOW_SKIN_EQ_W * old_eq,
+		(c->equalizer_shaded ? 14 : WINDOW_SKIN_EQ_H) * old_eq
+	};
+	rects[2] = (WindowRect) {
+		c->playlist_x, c->playlist_y, c->playlist_width * old_scale,
+		(c->playlist_shaded ? 14 : c->playlist_height) * old_scale
+	};
+	rects[3] = (WindowRect) {
+		c->cover_position_override ? c->cover_override_x : c->cover_x,
+		c->cover_position_override ? c->cover_override_y : c->cover_y,
+		cover_w * old_scale, cover_h * old_scale
+	};
+	new_w[0] = WINDOW_SKIN_MAIN_W * scale;
+	new_h[0] = (c->player_shaded ? 14 : WINDOW_SKIN_MAIN_H) * scale;
+	new_w[1] = WINDOW_SKIN_EQ_W * new_eq;
+	new_h[1] = (c->equalizer_shaded ? 14 : WINDOW_SKIN_EQ_H) * new_eq;
+	new_w[2] = c->playlist_width * scale;
+	new_h[2] = (c->playlist_shaded ? 14 : c->playlist_height) * scale;
+	new_w[3] = cover_w * scale;
+	new_h[3] = cover_h * scale;
+	window_geometry_scale_layout(rects, new_w, new_h, present, 4,
 				     (gdouble) scale / old_scale);
 	for (i = 0; i < 4; i++)
 	{
@@ -192,27 +208,27 @@ static void resnap_saved_core(Config *c, gint scale)
 			continue;
 		if (i == 0)
 		{
-			c->player_x = old_rects[i].x;
-			c->player_y = old_rects[i].y;
+			c->player_x = rects[i].x;
+			c->player_y = rects[i].y;
 		}
 		else if (i == 1)
 		{
-			c->equalizer_x = old_rects[i].x;
-			c->equalizer_y = old_rects[i].y;
+			c->equalizer_x = rects[i].x;
+			c->equalizer_y = rects[i].y;
 		}
 		else if (i == 2)
 		{
-			c->playlist_x = old_rects[i].x;
-			c->playlist_y = old_rects[i].y;
+			c->playlist_x = rects[i].x;
+			c->playlist_y = rects[i].y;
 		}
 		else
 		{
-			c->cover_x = old_rects[i].x;
-			c->cover_y = old_rects[i].y;
+			c->cover_x = rects[i].x;
+			c->cover_y = rects[i].y;
 			if (c->cover_position_override)
 			{
-				c->cover_override_x = old_rects[i].x;
-				c->cover_override_y = old_rects[i].y;
+				c->cover_override_x = rects[i].x;
+				c->cover_override_y = rects[i].y;
 			}
 		}
 	}

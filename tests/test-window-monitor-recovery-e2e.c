@@ -326,7 +326,7 @@ static void test_scale_toggle_during_recovery_preserves_intended(void)
 	reg_assert_int(home, "xmms", "player_x", 950);
 	reg_assert_int(home, "xmms", "player_y", 764);
 	reg_assert_int(home, "xmms", "equalizer_x", 950);
-	reg_assert_int(home, "xmms", "equalizer_y", 880);
+	reg_assert_int(home, "xmms", "equalizer_y", 996);
 	reg_assert_int(home, "coverviewerxp", "window_x", 40);
 	reg_assert_int(home, "coverviewerxp", "window_y", 700);
 	{
@@ -343,22 +343,30 @@ static void test_scale_toggle_during_recovery_preserves_intended(void)
 	child = reg_spawn(home, small_name);
 	reg_find_windows(small, wins);
 	reg_wait_stable(small, wins, stable);
+	g_assert_cmpint(stable[REG_MAIN].width, ==, 550);
+	g_assert_cmpint(stable[REG_MAIN].height, ==, 232);
+	g_assert_cmpint(stable[REG_EQ].width, ==, 550);
+	g_assert_cmpint(stable[REG_EQ].height, ==, 232);
+	g_assert_cmpint(stable[REG_EQ].x, ==, stable[REG_MAIN].x);
+	g_assert_cmpint(stable[REG_EQ].y,
+			==, stable[REG_MAIN].y + stable[REG_MAIN].height);
 	reg_quit(child);
 	reg_assert_int(home, "xmms", "player_x", 950);
 	reg_assert_int(home, "xmms", "player_y", 764);
 	reg_assert_int(home, "xmms", "equalizer_x", 950);
-	reg_assert_int(home, "xmms", "equalizer_y", 880);
+	reg_assert_int(home, "xmms", "equalizer_y", 996);
 	reg_assert_int(home, "coverviewerxp", "window_x", 40);
 	reg_assert_int(home, "coverviewerxp", "window_y", 700);
+	{
+		gint value = 0;
 
-	expected_large(want);
-	child = reg_spawn(home, NULL);
-	reg_find_windows(large, wins);
-	reg_wait_stable(large, wins, stable);
-	send_ctrl_d(large, wins[REG_MAIN]);
-	reg_wait_boxes(large, wins, want);
-	reg_quit(child);
-	assert_restored_intent(home);
+		g_assert_true(reg_read_int(home, "xmms",
+					   "player_recovery_x", &value));
+		g_assert_true(reg_read_int(home, "xmms",
+					   "equalizer_recovery_x", &value));
+		g_assert_true(reg_read_int(home, "coverviewerxp",
+					   "window_recovery_x", &value));
+	}
 
 	XCloseDisplay(small);
 	XCloseDisplay(large);

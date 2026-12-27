@@ -356,6 +356,12 @@ void window_geometry_scale_groups(WindowRect *rects, const gboolean *present,
 
 	for (i = 0; i < count; i++)
 	{
+		if (!present[i])
+		{
+			new_width[i] = 0;
+			new_height[i] = 0;
+			continue;
+		}
 		new_width[i] = (gint) rint(rects[i].width * ratio);
 		new_height[i] = (gint) rint(rects[i].height * ratio);
 	}
