@@ -118,6 +118,8 @@ void cvr_window_apply_min_size(CvrState *st);
 void cvr_window_apply_default_size(CvrState *st);
 void cvr_window_capture_default_size(CvrState *st);
 GtkWidget *cvr_plugin_get_window(void);
+gboolean cvr_plugin_get_window_geometry(gint *x, gint *y,
+				       gint *skin_w, gint *skin_h);
 void cvr_plugin_apply_window_size(gint skin_w, gint skin_h);
 void cvr_plugin_apply_window_geometry(gint x, gint y, gint skin_w, gint skin_h);
 gboolean cvr_plugin_get_drag_bar(gint *left, gint *top, gint *width,

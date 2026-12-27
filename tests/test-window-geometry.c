@@ -163,6 +163,70 @@ static void test_geometry_scale_groups_preserve_detached_and_anchor(void)
 	g_assert_cmpint(rects[2].y, ==, 312);
 }
 
+static void test_geometry_scale_layout_exact_contacts(void)
+{
+	WindowRect rects[4] = {
+		{ 40, 40, 275, 116 },
+		{ 40, 156, 275, 116 },
+		{ 40, 272, 300, 232 },
+		{ 315, 40, 275, 232 },
+	};
+	gint w2[4] = { 550, 275, 600, 550 };
+	gint h2[4] = { 232, 116, 464, 464 };
+	gboolean present[4] = { TRUE, TRUE, TRUE, TRUE };
+	gint i;
+
+	window_geometry_scale_layout(rects, w2, h2, present, 4, 2.0);
+	g_assert_cmpint(rects[0].x, ==, 40);
+	g_assert_cmpint(rects[0].y, ==, 40);
+	g_assert_cmpint(rects[1].x, ==, 40);
+	g_assert_cmpint(rects[1].y, ==, 272);
+	g_assert_cmpint(rects[1].height, ==, 116);
+	g_assert_cmpint(rects[2].x, ==, 40);
+	g_assert_cmpint(rects[2].y, ==, 504);
+	g_assert_cmpint(rects[3].x, ==, 590);
+	g_assert_cmpint(rects[3].y, ==, 40);
+	g_assert_cmpint(rects[3].width, ==, 550);
+	g_assert_cmpint(rects[3].height, ==, 464);
+
+	for (i = 0; i < 100; i++)
+	{
+		gint w1[4] = { 275, 275, 300, 275 };
+		gint h1[4] = { 116, 116, 232, 232 };
+
+		if (i % 2 == 0)
+			window_geometry_scale_layout(rects, w1, h1, present, 4,
+						     0.5);
+		else
+			window_geometry_scale_layout(rects, w2, h2, present, 4,
+						     2.0);
+	}
+	g_assert_cmpint(rects[0].x, ==, 40);
+	g_assert_cmpint(rects[0].y, ==, 40);
+	g_assert_cmpint(rects[1].x, ==, 40);
+	g_assert_cmpint(rects[1].y, ==, 272);
+	g_assert_cmpint(rects[2].x, ==, 40);
+	g_assert_cmpint(rects[2].y, ==, 504);
+	g_assert_cmpint(rects[3].x, ==, 590);
+	g_assert_cmpint(rects[3].y, ==, 40);
+
+	rects[0] = (WindowRect) { 40, 40, 275, 116 };
+	rects[1] = (WindowRect) { 40, 156, 275, 116 };
+	rects[2] = (WindowRect) { 40, 272, 275, 232 };
+	rects[3] = (WindowRect) { 320, 40, 275, 232 };
+	{
+		gint w_det[4] = { 550, 275, 550, 550 };
+		gint h_det[4] = { 232, 116, 464, 464 };
+
+		window_geometry_scale_layout(rects, w_det, h_det,
+					     present, 4, 2.0);
+	}
+	g_assert_cmpint(rects[3].x, ==, 320);
+	g_assert_cmpint(rects[3].y, ==, 40);
+	g_assert_cmpint(rects[3].width, ==, 550);
+	g_assert_cmpint(rects[3].height, ==, 464);
+}
+
 static void test_geometry_safe_placement_avoids_valid_windows(void)
 {
 	WindowRect workarea = { 0, 0, 1280, 1024 };
@@ -194,6 +258,8 @@ int main(int argc, char **argv)
 			test_geometry_write_preserves_when_saving_disabled);
 	g_test_add_func("/window-geometry/scale-groups",
 			test_geometry_scale_groups_preserve_detached_and_anchor);
+	g_test_add_func("/window-geometry/scale-layout-exact-contacts",
+			test_geometry_scale_layout_exact_contacts);
 	g_test_add_func("/window-geometry/safe-placement",
 			test_geometry_safe_placement_avoids_valid_windows);
 	return g_test_run();

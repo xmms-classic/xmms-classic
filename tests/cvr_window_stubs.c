@@ -49,6 +49,13 @@ void cvr_request_disable(void)
 {
 }
 
+void dock_resize_widget(GtkWidget *widget, gint width, gint height)
+{
+	(void) widget;
+	(void) width;
+	(void) height;
+}
+
 void dock_set_uposition(GtkWidget *widget, gint x, gint y)
 {
 	(void) widget;

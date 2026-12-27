@@ -86,6 +86,25 @@ GtkWidget *cvr_plugin_get_window(void)
 	return state ? state->window : NULL;
 }
 
+gboolean cvr_plugin_get_window_geometry(gint *x, gint *y,
+				       gint *skin_w, gint *skin_h)
+{
+	gint wx = 0, wy = 0;
+
+	if (!state || !state->window)
+		return FALSE;
+	dock_get_widget_pos(state->window, &wx, &wy);
+	if (x)
+		*x = wx;
+	if (y)
+		*y = wy;
+	if (skin_w)
+		*skin_w = state->cfg.window_width;
+	if (skin_h)
+		*skin_h = state->cfg.window_height;
+	return TRUE;
+}
+
 void cvr_plugin_apply_window_size(gint skin_w, gint skin_h)
 {
 	if (!state)

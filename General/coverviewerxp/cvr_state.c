@@ -30,6 +30,7 @@
 #include <string.h>
 
 #include "libxmms/xmmsctrl.h"
+#include "xmms/dock.h"
 #include "xmms/skin.h"
 #include "xmms/widget.h"
 #include "xmms/util_scale.h"
@@ -172,6 +173,7 @@ void cvr_window_apply_skin_size(CvrState *st, gint skin_w, gint skin_h)
 		return;
 	util_set_default_window_size(GTK_WINDOW(st->window),
 				     skin_w * s, skin_h * s);
+	dock_resize_widget(st->window, skin_w * s, skin_h * s);
 	cvr_window_redraw(st);
 }
 
@@ -253,7 +255,14 @@ void cvr_window_reload_cover(CvrState *st)
 		    !(st->info && st->info->cover))
 			gtk_widget_set_visible(st->window, FALSE);
 		else
+		{
+			gboolean was_visible =
+				gtk_widget_get_visible(st->window);
+
 			gtk_widget_set_visible(st->window, TRUE);
+			if (!was_visible)
+				cvr_window_apply_default_size(st);
+		}
 	}
 	cvr_window_redraw(st);
 }
