@@ -894,6 +894,7 @@
       "policy": "required",
       "required_cases": [
         "/dock-move/away-from-edge",
+        "/dock-move/cancel-move-callback",
         "/dock-move/click-cancellation",
         "/dock-move/fast-slow-first-motion",
         "/dock-move/interrupted",
@@ -1523,7 +1524,8 @@
         }
       ],
       "required_cases": [
-        "/first-drag/after-startup-scales"
+        "/first-drag/after-startup-scales",
+        "/first-drag/stationary-press-scales"
       ]
     },
     "test-font-load": {
@@ -1724,6 +1726,7 @@
       "policy": "required",
       "required_cases": [
         "/menu-declaration/accelerators-are-unique",
+        "/menu-declaration/bring-windows-into-view",
         "/menu-declaration/config-seeds-initial-state",
         "/menu-declaration/radio-groups-are-consistent",
         "/menu-declaration/rows-are-well-formed",
@@ -2018,6 +2021,7 @@
       "required_cases": [
         "/placement-cancel/first-run-drag",
         "/placement-cancel/upgrade-drag",
+        "/placement-cancel/upgrade-fullscreen",
         "/placement-cancel/upgrade-maximize",
         "/placement-cancel/upgrade-playback",
         "/placement-cancel/upgrade-resize",
@@ -2426,6 +2430,32 @@
         "/scale-layout/resize-enlarged-keeps-adjustment",
         "/scale-layout/restart-enlarged-restores-baseline",
         "/scale-layout/shaded-restart-restores-baseline"
+      ]
+    },
+    "test-scale-manual-match": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        },
+        {
+          "reason": "test-scale-manual-match: SKIP (coverviewerxp plugin not built)",
+          "absent_artifacts": [
+            "plugins/General/libcoverviewerxp.so",
+            "General/libcoverviewerxp.so"
+          ]
+        }
+      ],
+      "required_cases": [
+        "/scale-manual-match/eq-top-cover-left",
+        "/scale-manual-match/eq-top-cover-right",
+        "/scale-manual-match/main-top-cover-left",
+        "/scale-manual-match/main-top-cover-right"
       ]
     },
     "test-scale-seams": {
@@ -3006,6 +3036,31 @@
         "/window-recovery/unusable-saved-recomputes-group"
       ]
     },
+    "test-window-monitor-recovery-e2e": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        },
+        {
+          "reason": "test-window-monitor-recovery-e2e: SKIP (coverviewerxp plugin not built)",
+          "absent_artifacts": [
+            "plugins/General/libcoverviewerxp.so",
+            "General/libcoverviewerxp.so"
+          ]
+        }
+      ],
+      "required_cases": [
+        "/window-monitor-recovery/disconnect-reconnect-restores",
+        "/window-monitor-recovery/metadata-relative-absolute",
+        "/window-monitor-recovery/new-placement-supersedes"
+      ]
+    },
     "test-window-positions": {
       "suites": [
         "integration",
@@ -3027,6 +3082,33 @@
       ],
       "required_cases": [
         "/window-positions/disabled-save-default-layout"
+      ]
+    },
+    "test-window-startup-e2e": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        },
+        {
+          "reason": "test-window-startup-e2e: SKIP (coverviewerxp plugin not built)",
+          "absent_artifacts": [
+            "plugins/General/libcoverviewerxp.so",
+            "General/libcoverviewerxp.so"
+          ]
+        }
+      ],
+      "required_cases": [
+        "/window-startup/existing-session-preserves-coordinates",
+        "/window-startup/legacy-unset-migrates-cleanly",
+        "/window-startup/malformed-coordinates-recover-safely",
+        "/window-startup/malformed-dimensions-recover-safely",
+        "/window-startup/negative-coordinates-preserved"
       ]
     }
   }

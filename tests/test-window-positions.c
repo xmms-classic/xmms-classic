@@ -74,13 +74,13 @@ static gboolean same_boxes(const Box a[4], const Box b[4])
 }
 
 static gboolean wait_layout(Display *display, const Window wins[4],
-			    Box out[4])
+			    gint scale, Box out[4])
 {
 	gint screen_w = DisplayWidth(display, DefaultScreen(display));
 	gint screen_h = DisplayHeight(display, DefaultScreen(display));
-	gint main_x = MAX(0, (screen_w - 550) / 2);
-	gint main_y = MAX(0, (screen_h - 464) / 2);
-	Box prev[4] = { 0 };
+	gint main_x = MAX(0, (screen_w - 550 * scale) / 2);
+	gint main_y = MAX(0, (screen_h - 464 * scale) / 2);
+	Box prev[4] = { 0 }, last[4] = { 0 };
 	gint stable = 0, attempt;
 
 	for (attempt = 0; attempt < 500; attempt++)
@@ -92,23 +92,25 @@ static gboolean wait_layout(Display *display, const Window wins[4],
 		for (i = 0; i < 4; i++)
 			if (!measure(display, wins[i], &cur[i]))
 				ok = FALSE;
+			else
+				last[i] = cur[i];
 		if (ok)
 			ok = cur[MAIN_IDX].x == main_x &&
 				cur[MAIN_IDX].y == main_y &&
-				cur[MAIN_IDX].width == 275 &&
-				cur[MAIN_IDX].height == 116 &&
+				cur[MAIN_IDX].width == 275 * scale &&
+				cur[MAIN_IDX].height == 116 * scale &&
 				cur[EQ_IDX].x == main_x &&
-				cur[EQ_IDX].y == main_y + 116 &&
-				cur[EQ_IDX].width == 275 &&
-				cur[EQ_IDX].height == 116 &&
-				cur[CVR_IDX].x == main_x + 275 &&
+				cur[EQ_IDX].y == main_y + 116 * scale &&
+				cur[EQ_IDX].width == 275 * scale &&
+				cur[EQ_IDX].height == 116 * scale &&
+				cur[CVR_IDX].x == main_x + 275 * scale &&
 				cur[CVR_IDX].y == main_y &&
-				cur[CVR_IDX].width == 275 &&
-				cur[CVR_IDX].height == 232 &&
+				cur[CVR_IDX].width == 275 * scale &&
+				cur[CVR_IDX].height == 232 * scale &&
 				cur[PL_IDX].x == main_x &&
-				cur[PL_IDX].y == main_y + 232 &&
-				cur[PL_IDX].width == 550 &&
-				cur[PL_IDX].height == 232;
+				cur[PL_IDX].y == main_y + 232 * scale &&
+				cur[PL_IDX].width == 550 * scale &&
+				cur[PL_IDX].height == 232 * scale;
 		if (ok && stable > 0 && same_boxes(cur, prev))
 			stable++;
 		else if (ok)
@@ -123,6 +125,10 @@ static gboolean wait_layout(Display *display, const Window wins[4],
 		}
 		g_usleep(20000);
 	}
+	for (gint i = 0; i < 4; i++)
+		g_test_message("scale %d box %d last %d,%d %dx%d", scale, i,
+			       last[i].x, last[i].y, last[i].width,
+			       last[i].height);
 	return FALSE;
 }
 
@@ -175,11 +181,11 @@ static void quit_cleanly(GPid child)
 	}
 }
 
-static void write_config(const gchar *home)
+static void write_config(const gchar *home, gint scale)
 {
 	gchar *dir = g_build_filename(home, ".xmms", NULL);
 	gchar *path = g_build_filename(dir, "config", NULL);
-	const gchar *content =
+	gchar *content = g_strdup_printf(
 		"[xmms]\n"
 		"enabled_gplugins=libcoverviewerxp.so\n"
 		"save_window_positions=FALSE\n"
@@ -188,12 +194,13 @@ static void write_config(const gchar *home)
 		"playlist_x=50\nplaylist_y=200\n"
 		"playlist_width=400\nplaylist_height=260\n"
 		"playlist_visible=TRUE\nequalizer_visible=TRUE\n"
-		"skin_scale=1.0\nskin_autoscale=FALSE\n"
-		"skin_enlarge=FALSE\nwindow_scale=1\n"
+		"skin_scale=%d.0\nskin_autoscale=FALSE\n"
+		"skin_enlarge=FALSE\nwindow_scale=%d\n"
 		"[coverviewerxp]\n"
 		"coverviewerxp_default_applied=TRUE\n"
 		"window_x=700\nwindow_y=300\n"
-		"window_width=320\nwindow_height=280\n";
+		"window_width=320\nwindow_height=280\n",
+		scale, scale);
 
 	g_assert_cmpint(g_mkdir_with_parents(dir, 0700), ==, 0);
 	{
@@ -201,6 +208,7 @@ static void write_config(const gchar *home)
 
 		g_assert_true(written);
 	}
+	g_free(content);
 	g_free(path);
 	g_free(dir);
 }
@@ -215,7 +223,7 @@ static void assert_int_key(ConfigFile *file, const gchar *section,
 	g_assert_cmpint(value, ==, expected);
 }
 
-static void assert_saved_positions_preserved(const gchar *home)
+static void assert_saved_positions_preserved(const gchar *home, gint scale)
 {
 	gchar *path = g_build_filename(home, ".xmms", "config", NULL);
 	ConfigFile *file = xmms_cfg_open_file(path);
@@ -230,7 +238,7 @@ static void assert_saved_positions_preserved(const gchar *home)
 	assert_int_key(file, "xmms", "playlist_y", 200);
 	assert_int_key(file, "xmms", "playlist_width", 400);
 	assert_int_key(file, "xmms", "playlist_height", 260);
-	assert_int_key(file, "xmms", "window_scale", 1);
+	assert_int_key(file, "xmms", "window_scale", scale);
 	assert_int_key(file, CVR_DEFAULT_SECTION, "window_x", 700);
 	assert_int_key(file, CVR_DEFAULT_SECTION, "window_y", 300);
 	assert_int_key(file, CVR_DEFAULT_SECTION, "window_width", 320);
@@ -241,36 +249,41 @@ static void assert_saved_positions_preserved(const gchar *home)
 
 static void test_disabled_save_uses_default_layout_without_overwriting(void)
 {
-	gchar *home = g_dir_make_tmp("xmms-window-pos-XXXXXX", NULL);
 	Display *display = XOpenDisplay(g_getenv("DISPLAY"));
-	Window wins[4];
-	Box boxes[4], before[4];
-	GPid child;
-	gint i;
+	gint scale;
 
-	g_assert_nonnull(home);
 	g_assert_nonnull(display);
 	XSetErrorHandler(test_record_x_error);
 	test_reset_x_error();
-	write_config(home);
-	child = spawn_player(home);
-	for (i = 0; i < 4; i++)
+	for (scale = 1; scale <= 3; scale++)
 	{
-		wins[i] = test_wait_for_window_attempts(display, titles[i],
-							250);
-		g_assert_cmpuint(wins[i], !=, None);
+		gchar *home = g_dir_make_tmp("xmms-window-pos-XXXXXX", NULL);
+		Window wins[4];
+		Box boxes[4], before[4];
+		GPid child;
+		gint i;
+
+		g_assert_nonnull(home);
+		write_config(home, scale);
+		child = spawn_player(home);
+		for (i = 0; i < 4; i++)
+		{
+			wins[i] = test_wait_for_window_attempts(
+				display, titles[i], 250);
+			g_assert_cmpuint(wins[i], !=, None);
+		}
+		g_assert_true(wait_layout(display, wins, scale, boxes));
+		memcpy(before, boxes, sizeof (boxes));
+		g_usleep(400000);
+		g_assert_true(wait_layout(display, wins, scale, boxes));
+		g_assert_true(same_boxes(before, boxes));
+		quit_cleanly(child);
+		assert_saved_positions_preserved(home, scale);
+		test_remove_tree(home);
+		g_free(home);
 	}
-	g_assert_true(wait_layout(display, wins, boxes));
-	memcpy(before, boxes, sizeof (boxes));
-	g_usleep(400000);
-	g_assert_true(wait_layout(display, wins, boxes));
-	g_assert_true(same_boxes(before, boxes));
-	quit_cleanly(child);
-	assert_saved_positions_preserved(home);
 	g_assert_cmpint(test_unexpected_x_error, ==, 0);
 	XCloseDisplay(display);
-	test_remove_tree(home);
-	g_free(home);
 }
 
 int main(int argc, char **argv)

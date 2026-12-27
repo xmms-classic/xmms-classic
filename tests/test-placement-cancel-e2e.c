@@ -269,6 +269,41 @@ static void test_upgrade_maximize_cancels_placement(void)
 	g_free(path);
 }
 
+static void test_upgrade_fullscreen_cancels_placement(void)
+{
+	gchar *root = g_dir_make_tmp("xmms-pc-full-XXXXXX", NULL);
+	gchar *dir = g_build_filename(root, "profile", NULL);
+	gchar *cfg_text = upgrade_config();
+	Display *d = open_display();
+	Window wins[4];
+	Box start, final;
+	KeyCode key;
+	GPid child;
+
+	write_user_config(dir, cfg_text);
+	g_free(cfg_text);
+	child = spawn_player(root, dir);
+	find_windows(d, wins);
+	wait_stable(d, wins[CVR_IDX], &start);
+	g_assert_cmpint(start.w, ==, 360);
+	g_assert_cmpint(start.h, ==, 360);
+	click_at(d, start.x + 80, start.y + start.h / 2);
+	g_usleep(100000);
+	XSetInputFocus(d, wins[CVR_IDX], RevertToParent, CurrentTime);
+	key = XKeysymToKeycode(d, XK_f);
+	XTestFakeKeyEvent(d, key, True, CurrentTime);
+	XTestFakeKeyEvent(d, key, False, CurrentTime);
+	XSync(d, False);
+	g_usleep(700000);
+	wait_stable(d, wins[CVR_IDX], &final);
+	g_assert_true(same_box(&final, &start));
+	quit_cleanly(child);
+	XCloseDisplay(d);
+	test_remove_tree(root);
+	g_free(root);
+	g_free(dir);
+}
+
 int main(int argc, char **argv)
 {
 	g_unsetenv("XMMS_SOCKET_ABSTRACT");
@@ -285,6 +320,8 @@ int main(int argc, char **argv)
 			test_upgrade_shade_cancels_placement);
 	g_test_add_func("/placement-cancel/upgrade-scale",
 			test_upgrade_scale_cancels_placement);
+	g_test_add_func("/placement-cancel/upgrade-fullscreen",
+			test_upgrade_fullscreen_cancels_placement);
 	g_test_add_func("/placement-cancel/upgrade-playback",
 			test_upgrade_playback_does_not_cancel);
 	g_test_add_func("/placement-cancel/upgrade-maximize",

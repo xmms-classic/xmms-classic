@@ -438,35 +438,33 @@ void window_positions_resolve_recoveries(struct Config *cfg)
 
 static void drag_end_cb(GtkWidget *widget, gboolean cancelled)
 {
-	WindowRecoveryRole role;
-	WindowPositionMeta *meta;
-	gint x, y, ix, iy;
+	gint i;
 
-	if (cancelled || xmms_quitting || !widget ||
-	    !cfg.save_window_position)
+	(void) widget;
+	if (cancelled || xmms_quitting || !cfg.save_window_position)
 		return;
-	if (widget == mainwin)
-		role = WINDOW_RECOVERY_ROLE_PLAYER;
-	else if (widget == equalizerwin)
-		role = WINDOW_RECOVERY_ROLE_EQUALIZER;
-	else if (widget == playlistwin)
-		role = WINDOW_RECOVERY_ROLE_PLAYLIST;
-	else
-		return;
-	dock_get_widget_pos(widget, &x, &y);
-	meta = &cfg.position_meta[role];
-	if (meta->recovery_present)
+	for (i = 0; i < 3; i++)
 	{
-		if (x == meta->recovery_x && y == meta->recovery_y)
-			return;
+		WindowRecoveryRole role = (WindowRecoveryRole) i;
+		WindowPositionMeta *meta = &cfg.position_meta[role];
+		GtkWidget *w = role == WINDOW_RECOVERY_ROLE_PLAYER ? mainwin :
+			role == WINDOW_RECOVERY_ROLE_EQUALIZER ?
+			equalizerwin : playlistwin;
+		gint x, y, ix, iy;
+
+		if (!w || !gtk_widget_get_mapped(w))
+			continue;
+		dock_get_widget_pos(w, &x, &y);
+		if (!meta->recovery_present)
+			role_intended(&cfg, role, &ix, &iy);
+		else
+		{
+			ix = meta->recovery_x;
+			iy = meta->recovery_y;
+		}
+		if (x != ix || y != iy)
+			window_positions_record_move(&cfg, role, x, y);
 	}
-	else
-	{
-		role_intended(&cfg, role, &ix, &iy);
-		if (x == ix && y == iy)
-			return;
-	}
-	window_positions_record_move(&cfg, role, x, y);
 }
 
 void window_positions_register_hooks(void)

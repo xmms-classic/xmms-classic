@@ -67,15 +67,18 @@ static void immediate_first_drag(Display *d, Window w, const Box *start,
 
 static void test_immediate_first_drag_scales(void)
 {
+	static const gint targets[] = {
+		MAIN_IDX, EQ_IDX, PL_IDX, CVR_IDX
+	};
 	gint scale;
 
 	for (scale = 1; scale <= 3; scale++)
 	{
-		gint target;
+		guint target;
 
-		for (target = 0; target < 2; target++)
+		for (target = 0; target < G_N_ELEMENTS(targets); target++)
 		{
-			const gint index = target == 0 ? PL_IDX : CVR_IDX;
+			const gint index = targets[target];
 			gchar *root = g_dir_make_tmp(
 				"xmms-first-drag-XXXXXX", NULL);
 			gchar *dir = g_build_filename(root, "profile", NULL);
@@ -101,10 +104,55 @@ static void test_immediate_first_drag_scales(void)
 	}
 }
 
+static void test_stationary_press_does_not_move(void)
+{
+	static const gint targets[] = { PL_IDX, CVR_IDX };
+	gint scale;
+
+	for (scale = 1; scale <= 3; scale++)
+	{
+		guint target;
+
+		for (target = 0; target < G_N_ELEMENTS(targets); target++)
+		{
+			const gint index = targets[target];
+			gchar *root = g_dir_make_tmp(
+				"xmms-first-press-XXXXXX", NULL);
+			gchar *dir = g_build_filename(root, "profile", NULL);
+			gchar *cfg_text = first_drag_config(scale);
+			Display *d = open_display();
+			Window wins[4];
+			Box start, held, released;
+			GPid child;
+
+			write_user_config(dir, cfg_text);
+			g_free(cfg_text);
+			child = spawn_player(root, dir);
+			find_windows(d, wins);
+			wait_stable(d, wins[index], &start);
+			motion(d, start.x + 60, start.y + 6);
+			button(d, TRUE);
+			g_usleep(300000);
+			wait_stable(d, wins[index], &held);
+			g_assert_true(same_box(&held, &start));
+			button(d, FALSE);
+			wait_stable(d, wins[index], &released);
+			g_assert_true(same_box(&released, &start));
+			quit_cleanly(child);
+			XCloseDisplay(d);
+			test_remove_tree(root);
+			g_free(root);
+			g_free(dir);
+		}
+	}
+}
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
 	g_test_add_func("/first-drag/after-startup-scales",
 			test_immediate_first_drag_scales);
+	g_test_add_func("/first-drag/stationary-press-scales",
+			test_stationary_press_does_not_move);
 	return g_test_run();
 }

@@ -706,7 +706,11 @@ void dock_move_cancel(GtkWidget *w, gpointer data)
 
 gboolean dock_is_moving(GtkWidget *w)
 {
-	return w && move.owner == w;
+	GList *node;
+	for (node = move.moving; node; node = node->next)
+		if (((DockedWindow *) node->data)->w == w)
+			return TRUE;
+	return w != NULL && move.owner == w;
 }
 
 static void dock_unmap(GtkWidget *w, gpointer data)
