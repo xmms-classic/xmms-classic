@@ -1491,6 +1491,7 @@ if not get_option('coverviewerxp').disabled()
     files(
       'test-cvr-default-e2e.c',
       'test-spawn-common.c',
+      'test-xvfb-spawn.c',
       '../libxmms/configfile.c',
       '../libxmms/ctrlproto.c',
       '../libxmms/xmmsctrl.c',
@@ -1539,6 +1540,7 @@ if not get_option('coverviewerxp').disabled()
       'test-cvr-upgrade-e2e-common.c',
       'test-cvr-upgrade-e2e-scale.c',
       'test-spawn-common.c',
+      'test-xvfb-spawn.c',
       '../libxmms/configfile.c',
       '../libxmms/ctrlproto.c',
       '../libxmms/xmmsctrl.c',
@@ -1586,6 +1588,7 @@ if not get_option('coverviewerxp').disabled()
       'test-cvr-default-layout-e2e.c',
       'test-cvr-default-layout-e2e-scale1.c',
       'test-spawn-common.c',
+      'test-xvfb-spawn.c',
       '../libxmms/configfile.c',
       '../libxmms/ctrlproto.c',
       '../libxmms/xmmsctrl.c',
@@ -1656,6 +1659,7 @@ exe = executable(
     'test-prefs-launch.c',
     'prefs-fake-server.c',
     'test-spawn-common.c',
+    'test-xvfb-spawn.c',
     'test-x11-capture.c',
     '../libxmms/ctrlproto.c',
     '../libxmms/xmmsctrl.c',
@@ -1683,6 +1687,7 @@ exe = executable(
   files(
     'test-prefs-trace.c',
     'test-spawn-common.c',
+    'test-xvfb-spawn.c',
     'test-x11-capture.c',
     '../libxmms/ctrlproto.c',
     '../libxmms/xmmsctrl.c',
@@ -2019,6 +2024,7 @@ exe = executable(
     'test-vis-launch.c',
     'test-vis-server.c',
     'test-spawn-common.c',
+    'test-xvfb-spawn.c',
     'test-x11-capture.c',
     '../libxmms/ctrlproto.c',
   ),
@@ -2044,6 +2050,7 @@ exe = executable(
     'test-vis-host-toggle.c',
     'test-vis-server.c',
     'test-spawn-common.c',
+    'test-xvfb-spawn.c',
     'test-x11-capture.c',
     '../xmms/vis_host_lifecycle.c',
     '../libxmms/trace.c',
@@ -2110,6 +2117,7 @@ exe = executable(
     'test-vis-opengl.c',
     'test-vis-server.c',
     'test-spawn-common.c',
+    'test-xvfb-spawn.c',
     'test-x11-capture.c',
     '../libxmms/ctrlproto.c',
   ),
@@ -2158,6 +2166,7 @@ if gl_dep.found()
     files(
       'test-opengl-resize.c',
       'test-spawn-common.c',
+      'test-xvfb-spawn.c',
       'test-x11-capture.c',
     ),
     include_directories: test_include_dirs,
@@ -2311,6 +2320,7 @@ exe = executable(
     'test-vis-christmas-tree.c',
     'test-vis-server.c',
     'test-spawn-common.c',
+    'test-xvfb-spawn.c',
     'test-x11-capture.c',
     '../libxmms/ctrlproto.c',
     '../libxmms/visclient.c',
@@ -2344,6 +2354,7 @@ exe = executable(
     'test-vis-christmas-tree-fallback.c',
     'test-vis-server.c',
     'test-spawn-common.c',
+    'test-xvfb-spawn.c',
     'test-x11-capture.c',
     '../libxmms/ctrlproto.c',
   ),
@@ -2414,6 +2425,7 @@ exe = executable(
     'test-vis-app-icon.c',
     'test-vis-server.c',
     'test-spawn-common.c',
+    'test-xvfb-spawn.c',
     '../libxmms/ctrlproto.c',
   ),
   include_directories: test_include_dirs,
@@ -2438,9 +2450,9 @@ test(
 
 exe = executable(
   'test-app-icon',
-  files('test-app-icon.c'),
+  files('test-app-icon.c', 'test-spawn-common.c', 'test-xvfb-spawn.c'),
   include_directories: test_include_dirs,
-  dependencies: common_deps + [x11_dep],
+  dependencies: common_deps + [x11_dep] + xtst_deps,
   c_args: test_common_c_args + ['-DXMMS_BINARY="' + xmms_binary + '"'],
   install: false,
 )
@@ -2458,6 +2470,7 @@ exe = executable(
     'test-golden-parity.c',
     'test-golden-capture.c',
     'test-spawn-common.c',
+    'test-xvfb-spawn.c',
     'test-x11-capture.c',
   ),
   include_directories: test_include_dirs,
@@ -2478,7 +2491,12 @@ test(
 
 exe = executable(
   'test-hidpi-startup',
-  files('test-hidpi-startup.c', 'test-spawn-common.c', 'test-x11-capture.c'),
+  files(
+    'test-hidpi-startup.c',
+    'test-spawn-common.c',
+    'test-xvfb-spawn.c',
+    'test-x11-capture.c',
+  ),
   include_directories: test_include_dirs,
   dependencies: common_deps + [x11_dep] + xtst_deps,
   c_args: test_common_c_args + ['-DXMMS_BINARY="' + xmms_binary + '"'],
@@ -2494,7 +2512,7 @@ test(
 
 exe = executable(
   'test-skinnedwin-layout',
-  files('test-skinnedwin-layout.c', 'test-spawn-common.c'),
+  files('test-skinnedwin-layout.c', 'test-spawn-common.c', 'test-xvfb-spawn.c'),
   include_directories: test_include_dirs,
   dependencies: common_deps + [x11_dep, xext_dep] + xtst_deps,
   c_args: test_common_c_args + ['-DXMMS_BINARY="' + xmms_binary + '"'],
@@ -2529,7 +2547,12 @@ test(
 
 exe = executable(
   'test-dock-resnap',
-  files('test-dock-resnap.c', 'test-spawn-common.c', 'test-x11-capture.c'),
+  files(
+    'test-dock-resnap.c',
+    'test-spawn-common.c',
+    'test-xvfb-spawn.c',
+    'test-x11-capture.c',
+  ),
   include_directories: test_include_dirs,
   dependencies: common_deps + [x11_dep] + xtst_deps,
   c_args: test_common_c_args + ['-DXMMS_BINARY="' + xmms_binary + '"'],
@@ -2545,7 +2568,12 @@ test(
 
 exe = executable(
   'test-playlist-wheel',
-  files('test-playlist-wheel.c', 'test-spawn-common.c', 'test-x11-capture.c'),
+  files(
+    'test-playlist-wheel.c',
+    'test-spawn-common.c',
+    'test-xvfb-spawn.c',
+    'test-x11-capture.c',
+  ),
   include_directories: test_include_dirs,
   dependencies: common_deps + [x11_dep] + xtst_deps,
   c_args: test_common_c_args + ['-DXMMS_BINARY="' + xmms_binary + '"'],
@@ -2560,7 +2588,7 @@ test(
 
 exe = executable(
   'test-jtf-search-ui',
-  files('test-jtf-search-ui.c', 'test-spawn-common.c'),
+  files('test-jtf-search-ui.c', 'test-spawn-common.c', 'test-xvfb-spawn.c'),
   include_directories: test_include_dirs,
   dependencies: common_deps + [x11_dep] + xtst_deps,
   c_args: test_common_c_args + ['-DXMMS_BINARY="' + xmms_binary + '"'],
@@ -2582,7 +2610,11 @@ test(
 if not get_option('coverviewerxp').disabled()
   cvr_resize_e2e_exe = executable(
     'test-coverviewerxp-resize',
-    files('test-coverviewerxp-resize.c', 'test-spawn-common.c'),
+    files(
+      'test-coverviewerxp-resize.c',
+      'test-spawn-common.c',
+      'test-xvfb-spawn.c',
+    ),
     include_directories: test_include_dirs,
     dependencies: common_deps + [x11_dep] + xtst_deps,
     c_args: test_common_c_args + ['-DXMMS_BINARY="' + xmms_binary + '"'],
@@ -2731,7 +2763,12 @@ test(
 
 exe = executable(
   'test-popup-interaction',
-  files('test-popup-interaction.c', 'test-spawn-common.c', 'test-x11-capture.c'),
+  files(
+    'test-popup-interaction.c',
+    'test-spawn-common.c',
+    'test-xvfb-spawn.c',
+    'test-x11-capture.c',
+  ),
   include_directories: test_include_dirs,
   dependencies: common_deps + [x11_dep] + xtst_deps,
   c_args: test_common_c_args + ffs_args,
@@ -2748,7 +2785,7 @@ test(
 
 exe = executable(
   'test-save-dialog',
-  files('test-save-dialog.c', 'test-spawn-common.c'),
+  files('test-save-dialog.c', 'test-spawn-common.c', 'test-xvfb-spawn.c'),
   include_directories: test_include_dirs,
   dependencies: common_deps + [x11_dep] + xtst_deps,
   c_args: test_common_c_args + ffs_args,
@@ -2815,6 +2852,37 @@ test(
   workdir: tests_build_dir,
   suite: ['unit', 'portability'],
   timeout: test_timeout,
+)
+
+test(
+  'test-runner-xvfb',
+  test_runner,
+  args: ['--', 'sh', tests_source_dir / 'test-runner-xvfb.sh'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['integration', 'ui'],
+  timeout: test_timeout,
+  is_parallel: false,
+)
+
+exe = executable(
+  'test-xvfb-lifecycle',
+  files('test-xvfb-lifecycle.c', 'test-spawn-common.c', 'test-xvfb-spawn.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [x11_dep] + xtst_deps + m_deps,
+  c_args: test_common_c_args,
+  install: false,
+)
+test(
+  'test-xvfb-lifecycle',
+  test_runner,
+  args: ['--', tests_build_dir / 'test-xvfb-lifecycle'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['integration', 'ui'],
+  depends: [exe],
+  timeout: test_timeout,
+  is_parallel: false,
 )
 
 test(
@@ -3888,7 +3956,12 @@ test(
 
 exe = executable(
   'test-blur-scope-render',
-  files('test-blur-scope-render.c', 'test-spawn-common.c', 'test-x11-capture.c'),
+  files(
+    'test-blur-scope-render.c',
+    'test-spawn-common.c',
+    'test-xvfb-spawn.c',
+    'test-x11-capture.c',
+  ),
   include_directories: test_include_dirs,
   dependencies: common_deps + [x11_dep] + xtst_deps + [gmodule_dep] + m_deps + [threads_dep],
   c_args: test_common_c_args + [

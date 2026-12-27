@@ -73,8 +73,10 @@ if [ "$#" -eq 0 ]; then
 fi
 
 xvfb_pid=
+watchdog_pid=
 tmpdir=
 runner_tmp=
+lock_fd_open=0
 lock_held=0
 lock_file="/tmp/xmms-classic-xvfb-$(id -u).lock"
 
@@ -82,16 +84,30 @@ release_lock()
 {
 	if [ "$lock_held" -eq 1 ]; then
 		flock -u 9 2>/dev/null || :
-		exec 9>&- 2>/dev/null || :
 		lock_held=0
 	fi
+	if [ "$lock_fd_open" -eq 1 ]; then
+		exec 9>&- 2>/dev/null || :
+		lock_fd_open=0
+	fi
+}
+
+kill_xvfb()
+{
+	kill "$xvfb_pid" 2>/dev/null || :
+	sleep 0.2
+	kill -9 "$xvfb_pid" 2>/dev/null || :
+	wait "$xvfb_pid" 2>/dev/null || :
+	xvfb_pid=
 }
 
 cleanup()
 {
 	if [ -n "$xvfb_pid" ]; then
-		kill "$xvfb_pid" 2>/dev/null || :
-		wait "$xvfb_pid" 2>/dev/null || :
+		kill_xvfb
+	fi
+	if [ -n "$watchdog_pid" ]; then
+		kill "$watchdog_pid" 2>/dev/null || :
 	fi
 	if [ -n "$tmpdir" ]; then
 		rm -rf "$tmpdir"
@@ -105,6 +121,24 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
+start_watchdog()
+{
+	# A runner killed without cleanup must not leave Xvfb or its
+	# temporary directories behind.
+	(
+		trap '' HUP INT TERM
+		while kill -0 "$$" 2>/dev/null; do
+			if ! kill -0 "$xvfb_pid" 2>/dev/null; then
+				exit 0
+			fi
+			sleep 1
+		done
+		kill "$xvfb_pid" 2>/dev/null || :
+		rm -rf "$tmpdir" "$runner_tmp" 2>/dev/null || :
+	) >/dev/null 2>&1 &
+	watchdog_pid=$!
+}
+
 if [ "$xvfb" -eq 1 ]; then
 	if ! command -v Xvfb >/dev/null 2>&1; then
 		echo "SKIP: Xvfb is not available" >&2
@@ -114,17 +148,17 @@ if [ "$xvfb" -eq 1 ]; then
 	attempt=1
 	while [ "$attempt" -le 3 ] && [ "$started" -eq 0 ]; do
 		tmpdir=$(mktemp -d "${TMPDIR:-/tmp}/xmms-meson-xvfb.XXXXXX") || exit 1
+		exec 9>>"$lock_file" || exit 1
+		lock_fd_open=1
 		if command -v flock >/dev/null 2>&1; then
-			exec 9>>"$lock_file" || exit 1
-			if ! flock 9; then
-				exec 9>&- || :
+			if ! flock -w 120 9; then
 				echo "run-test.sh: cannot lock Xvfb lock file" >&2
 				exit 1
 			fi
 			lock_held=1
 		fi
-		Xvfb -displayfd 3 -screen 0 "$geometry" -nolisten tcp \
-			3>"$tmpdir/display" >"$tmpdir/xvfb.log" 2>&1 &
+		Xvfb -noreset -displayfd 3 -screen 0 "$geometry" -nolisten tcp \
+			3>"$tmpdir/display" >"$tmpdir/xvfb.log" 2>&1 9>&- &
 		xvfb_pid=$!
 		attempts=0
 		while [ ! -s "$tmpdir/display" ]; do
@@ -179,11 +213,7 @@ if [ "$xvfb" -eq 1 ]; then
 				export GDK_BACKEND
 			fi
 		else
-			if [ -n "$xvfb_pid" ]; then
-				kill "$xvfb_pid" 2>/dev/null || :
-				wait "$xvfb_pid" 2>/dev/null || :
-				xvfb_pid=
-			fi
+			kill_xvfb
 			if [ -s "$tmpdir/xvfb.log" ]; then
 				cat "$tmpdir/xvfb.log" >&2 || :
 			fi
@@ -201,6 +231,9 @@ fi
 runner_tmp=$(mktemp -d "${TMPDIR:-/tmp}/xmms-test.XXXXXX") || exit 1
 TMPDIR=$runner_tmp
 export TMPDIR
+if [ -n "$xvfb_pid" ]; then
+	start_watchdog
+fi
 "$@"
 status=$?
 exit "$status"
