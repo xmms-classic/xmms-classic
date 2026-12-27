@@ -136,6 +136,43 @@ static void test_playlist_move_preserves_size(void)
 	g_free(config);
 }
 
+static gchar *make_neighbor_config(void)
+{
+	return g_strdup_printf(
+		"[xmms]\n"
+		"player_visible=TRUE\nplayer_x=20\nplayer_y=20\n"
+		"equalizer_visible=TRUE\n"
+		"equalizer_x=320\nequalizer_y=252\n"
+		"playlist_visible=TRUE\n"
+		"playlist_x=20\nplaylist_y=252\n"
+		"playlist_width=300\nplaylist_height=232\n"
+		"skin_scale=1.0\nskin_autoscale=FALSE\nskin_enlarge=FALSE\n"
+		"window_scale=1\nsave_window_position=TRUE\n"
+		"snap_windows=TRUE\nsnap_distance=10\n");
+}
+
+static void test_playlist_width_moves_right_neighbor(void)
+{
+	gchar *config = make_neighbor_config();
+	SnapFixture f;
+	TestWindowBox main_box = { 20, 20, 275, 116 };
+	TestWindowBox exact = { 20, 252, 300, 232 };
+	TestWindowBox resized = { 20, 252, 325, 232 };
+	TestWindowBox eq_before = { 320, 252, 275, 116 };
+	TestWindowBox eq_after = { 345, 252, 275, 116 };
+
+	snap_fixture_start(&f, config, FALSE);
+	snap_fixture_wait_box(f.display, f.playlist_win, &exact, WAIT_MS);
+	snap_fixture_wait_box(f.display, f.eq_win, &eq_before, WAIT_MS);
+	drag_playlist_grip(&f, 25, 0);
+	snap_fixture_wait_box(f.display, f.playlist_win, &resized, WAIT_MS);
+	snap_fixture_wait_box(f.display, f.eq_win, &eq_after, WAIT_MS);
+	snap_fixture_wait_box(f.display, f.main_win, &main_box, WAIT_MS);
+	g_assert_cmpint(test_unexpected_x_error, ==, 0);
+	snap_fixture_stop(&f);
+	g_free(config);
+}
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
@@ -147,5 +184,7 @@ int main(int argc, char **argv)
 			test_playlist_drag_beyond_snap_and_minimum);
 	g_test_add_func("/playlist-snap/move-preserves-size",
 			test_playlist_move_preserves_size);
+	g_test_add_func("/playlist-snap/width-moves-right-neighbor",
+			test_playlist_width_moves_right_neighbor);
 	return g_test_run();
 }

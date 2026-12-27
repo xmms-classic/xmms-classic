@@ -61,11 +61,18 @@ void cvr_resize_target_from(CvrState *st, gdouble x, gdouble y,
 
 static void apply_motion_target(CvrState *st, gdouble x, gdouble y)
 {
-	gint w, h;
+	gint w, h, old_w = st->cfg.window_width;
+	gint old_h = st->cfg.window_height;
+	gint scale = cvr_window_skin_scale(st);
 
 	cvr_resize_target_from(st, x, y, &w, &h);
-	if (w != st->cfg.window_width || h != st->cfg.window_height)
+	if (w != old_w || h != old_h)
+	{
 		cvr_window_apply_skin_size(st, w, h);
+		dock_snap_shift_neighbors(st->window, old_w * scale,
+					  old_h * scale, w * scale,
+					  h * scale);
+	}
 }
 
 void cvr_resize_motion(CvrState *st, gdouble x, gdouble y)

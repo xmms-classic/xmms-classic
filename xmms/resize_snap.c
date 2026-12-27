@@ -111,3 +111,69 @@ gint resize_snap_resolve_axis(const ResizeSnapRect *targets, guint n_targets,
 		size = spec->min_size;
 	return size;
 }
+
+static gboolean ranges_overlap(gint a_start, gint a_end,
+			       gint b_start, gint b_end)
+{
+	return a_start < b_end && b_start < a_end;
+}
+
+void resize_snap_shift_neighbors(const ResizeSnapRect *old_self,
+				 const ResizeSnapRect *new_self,
+				 const ResizeSnapRect *others,
+				 guint n_others,
+				 ResizeSnapShift *shifts)
+{
+	gint old_right, new_right, old_bottom, new_bottom;
+	guint i;
+
+	if (!old_self || !new_self || !shifts)
+		return;
+	old_right = old_self->x + old_self->width;
+	new_right = new_self->x + new_self->width;
+	old_bottom = old_self->y + old_self->height;
+	new_bottom = new_self->y + new_self->height;
+	for (i = 0; i < n_others; i++)
+	{
+		const ResizeSnapRect *o = &others[i];
+		gint support = new_bottom;
+		gboolean attached = FALSE;
+		guint j;
+
+		shifts[i] = (ResizeSnapShift) { 0, 0 };
+		if (!o || o->width <= 0 || o->height <= 0)
+			continue;
+		if (o->x >= old_right && new_right > o->x &&
+		    ranges_overlap(o->y, o->y + o->height,
+				   old_self->y, old_self->y + old_self->height))
+		{
+			shifts[i].dx = new_right - o->x;
+			continue;
+		}
+		if (!ranges_overlap(o->x, o->x + o->width,
+				    old_self->x, old_self->x + old_self->width) ||
+		    o->y < old_bottom)
+			continue;
+		if (o->y == old_bottom || new_bottom > o->y)
+			attached = TRUE;
+		for (j = 0; j < n_others; j++)
+		{
+			const ResizeSnapRect *p = &others[j];
+			gint p_bottom;
+
+			if (j == i || !p || p->width <= 0 || p->height <= 0)
+				continue;
+			p_bottom = p->y + p->height;
+			if (p_bottom > o->y ||
+			    !ranges_overlap(p->x, p->x + p->width,
+					    o->x, o->x + o->width))
+				continue;
+			if (p_bottom == o->y)
+				attached = TRUE;
+			if (p_bottom > support)
+				support = p_bottom;
+		}
+		if (attached)
+			shifts[i].dy = support - o->y;
+	}
+}

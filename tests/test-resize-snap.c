@@ -139,6 +139,100 @@ static void test_playlist_grid_and_workarea(void)
 		&(ResizeSnapAxis) { 275, 275, 25 }, TRUE), ==, 275);
 }
 
+static void test_spanning_playlist_follows_taller_column(void)
+{
+	ResizeSnapRect stack_main = { 20, 20, 275, 116 };
+	ResizeSnapRect stack_eq = { 20, 136, 275, 116 };
+	ResizeSnapRect playlist = { 20, 252, 550, 232 };
+	ResizeSnapRect others[] = {
+		stack_main, stack_eq, playlist
+	};
+	ResizeSnapShift shifts[G_N_ELEMENTS(others)];
+	ResizeSnapRect old_self = { 295, 20, 275, 232 };
+	ResizeSnapRect new_self = { 295, 20, 275, 259 };
+
+	resize_snap_shift_neighbors(&old_self, &new_self, others,
+				    G_N_ELEMENTS(others), shifts);
+	g_assert_cmpint(shifts[0].dx, ==, 0);
+	g_assert_cmpint(shifts[0].dy, ==, 0);
+	g_assert_cmpint(shifts[1].dx, ==, 0);
+	g_assert_cmpint(shifts[1].dy, ==, 0);
+	g_assert_cmpint(shifts[2].dx, ==, 0);
+	g_assert_cmpint(shifts[2].dy, ==, 27);
+
+	new_self.height = 232;
+	old_self = new_self;
+	new_self.height = 230;
+	resize_snap_shift_neighbors(&old_self, &new_self, others,
+				    G_N_ELEMENTS(others), shifts);
+	g_assert_cmpint(shifts[2].dy, ==, 0);
+
+	others[2].y = 279;
+	old_self.height = 259;
+	new_self.height = 230;
+	resize_snap_shift_neighbors(&old_self, &new_self, others,
+				    G_N_ELEMENTS(others), shifts);
+	g_assert_cmpint(shifts[2].dy, ==, -27);
+
+	others[2].y = 252;
+	old_self.height = 230;
+	new_self.height = 232;
+	resize_snap_shift_neighbors(&old_self, &new_self, others,
+				    G_N_ELEMENTS(others), shifts);
+	g_assert_cmpint(shifts[2].dy, ==, 0);
+}
+
+static void test_spanning_playlist_with_cover_left(void)
+{
+	ResizeSnapRect cover_left = { 20, 20, 275, 232 };
+	ResizeSnapRect stack_main = { 295, 20, 275, 116 };
+	ResizeSnapRect stack_eq = { 295, 136, 275, 116 };
+	ResizeSnapRect playlist = { 20, 252, 550, 232 };
+	ResizeSnapRect others[] = { stack_main, stack_eq, playlist };
+	ResizeSnapShift shifts[G_N_ELEMENTS(others)];
+	ResizeSnapRect old_self = cover_left;
+	ResizeSnapRect new_self = cover_left;
+
+	new_self.height = 259;
+	resize_snap_shift_neighbors(&old_self, &new_self, others,
+				    G_N_ELEMENTS(others), shifts);
+	g_assert_cmpint(shifts[0].dy, ==, 0);
+	g_assert_cmpint(shifts[1].dy, ==, 0);
+	g_assert_cmpint(shifts[2].dy, ==, 27);
+
+	new_self.height = 230;
+	old_self.height = 259;
+	others[2].y = 279;
+	resize_snap_shift_neighbors(&old_self, &new_self, others,
+				    G_N_ELEMENTS(others), shifts);
+	g_assert_cmpint(shifts[2].dy, ==, -27);
+}
+
+static void test_width_moves_right_neighbors_only(void)
+{
+	ResizeSnapRect neighbor = { 545, 20, 300, 232 };
+	ResizeSnapRect unrelated = { 20, 600, 275, 116 };
+	ResizeSnapRect others[] = { neighbor, unrelated };
+	ResizeSnapShift shifts[G_N_ELEMENTS(others)];
+	ResizeSnapRect old_self = { 295, 20, 250, 232 };
+	ResizeSnapRect new_self = { 295, 20, 275, 232 };
+
+	resize_snap_shift_neighbors(&old_self, &new_self, others,
+				    G_N_ELEMENTS(others), shifts);
+	g_assert_cmpint(shifts[0].dx, ==, 25);
+	g_assert_cmpint(shifts[0].dy, ==, 0);
+	g_assert_cmpint(shifts[1].dx, ==, 0);
+	g_assert_cmpint(shifts[1].dy, ==, 0);
+
+	others[0].x = 570;
+	old_self.width = 275;
+	new_self.width = 250;
+	resize_snap_shift_neighbors(&old_self, &new_self, others,
+				    G_N_ELEMENTS(others), shifts);
+	g_assert_cmpint(shifts[0].dx, ==, 0);
+	g_assert_cmpint(shifts[0].dy, ==, 0);
+}
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
@@ -152,5 +246,11 @@ int main(int argc, char **argv)
 			test_disabled_and_smooth_fallback);
 	g_test_add_func("/resize-snap/playlist-grid-workarea",
 			test_playlist_grid_and_workarea);
+	g_test_add_func("/resize-snap/spanning-playlist-taller",
+			test_spanning_playlist_follows_taller_column);
+	g_test_add_func("/resize-snap/spanning-playlist-cover-left",
+			test_spanning_playlist_with_cover_left);
+	g_test_add_func("/resize-snap/width-moves-right-neighbors",
+			test_width_moves_right_neighbors_only);
 	return g_test_run();
 }

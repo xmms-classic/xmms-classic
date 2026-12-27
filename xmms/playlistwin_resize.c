@@ -22,6 +22,7 @@ void playlistwin_resize_grip_begin(int width, int height)
 void playlistwin_resize_grip(int width, int height)
 {
 	gint scale = cfg.doublesize + 1;
+	gint old_w = cfg.playlist_width, old_h = cfg.playlist_height;
 	gint new_w, new_h;
 
 	dock_snap_resize(playlistwin, scale, grip_start_w, grip_start_h,
@@ -29,5 +30,11 @@ void playlistwin_resize_grip(int width, int height)
 			 &new_w, &new_h);
 	if (cfg.playlist_shaded)
 		new_h = cfg.playlist_height;
+	if (new_w == old_w && new_h == old_h)
+		return;
 	playlistwin_apply_size(new_w, new_h);
+	dock_snap_shift_neighbors(playlistwin, old_w * scale,
+				  (cfg.playlist_shaded ? 14 : old_h) * scale,
+				  new_w * scale,
+				  (cfg.playlist_shaded ? 14 : new_h) * scale);
 }
