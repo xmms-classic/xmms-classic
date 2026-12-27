@@ -250,7 +250,7 @@ On a fresh installation, the [layout code][layout] can stack the player and equa
 
 Dragging the corner of the cover panel uses a different sizing rule. The minimum height is 230 skin pixels and each step adds 29. The first two available heights are 230 and 259, so the listener can't reproduce the initial height of 232 by dragging.
 
-The [planned resizing rules][adr16] would let a dragged edge line up with a neighbor without changing the other dimension. The player would preserve the same layout across scale changes and restarts, including deliberate gaps between windows.
+The [planned resizing rules][adr16] would let a dragged edge line up with a neighbor without changing the other dimension. The [planned window restoration rules][adr17] would preserve the same layout across scale changes and restarts, including deliberate gaps between windows.
 
 ## 7. Handling requests over the control socket
 
@@ -471,6 +471,7 @@ The [test suite][testing] checks individual behaviors such as the order of comma
 [adr8]: https://github.com/xmms-classic/xmms-classic/blob/main/docs/adr/0008-baseline-relative-skin-scale.md
 [adr10]: https://github.com/xmms-classic/xmms-classic/blob/main/docs/adr/0010-coverviewerxp-as-in-process-general-plugin.md
 [adr16]: https://github.com/xmms-classic/xmms-classic/blob/main/docs/adr/0016-shared-window-layout.md
+[adr17]: https://github.com/xmms-classic/xmms-classic/blob/main/docs/adr/0017-window-position-restoration.md
 [skins]: https://github.com/xmms-classic/xmms-classic/blob/main/docs/architecture/skinned-windows.md
 [layout]: https://github.com/xmms-classic/xmms-classic/blob/main/xmms/skinnedwin_layout.c
 [reactorh]: https://github.com/xmms-classic/xmms-classic/blob/main/xmms/control_reactor.h

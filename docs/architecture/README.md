@@ -2,12 +2,15 @@
 
 This directory documents the internal architecture of XMMS Classic: UI, audio
 pipeline, plugins, external control, playlist/streaming side paths, and
-build/test layout. For the system-level view of processes, containers, threads,
+build/test layout. [XMMS Classic architecture](xmms-classic-architecture-v3.md)
+is the primary account of how the player works; it is published on the
+website. The other documents here are module-level references for working in
+the code. For the system-level view of processes, containers, threads,
 and dependency rules, start with [docs/ARCHITECTURE.md](../ARCHITECTURE.md).
 
 | Document | Contents |
 | --- | --- |
-| [XMMS Classic architecture](xmms-classic-architecture-v3.md) | Website article on how the player handles audio, window events and remote commands |
+| [XMMS Classic architecture](xmms-classic-architecture-v3.md) | Primary overview: how XMMS 1.2.11 worked, how XMMS Classic works today, what remains to implement |
 | [System overview](../ARCHITECTURE.md) | Processes, containers, threads, module boundaries, dependency rules. Start here for the system view |
 | [UI interaction](ui-interaction.md) | Windows, skinned widgets, core APIs, idle loop, remote control. Start here to follow the UI code |
 | [Skinned windows](skinned-windows.md) | Baseline vs enlarged sizing, GTK/X11 geometry, shapes, docking, playlist font scaling |
@@ -55,6 +58,7 @@ feeds Visualization and the built-in analyzer/scope.**
 
 | If you want to… | Read |
 | --- | --- |
+| Understand the whole player first | [XMMS Classic architecture](xmms-classic-architecture-v3.md) |
 | Get the system view first | [System overview](../ARCHITECTURE.md) |
 | Learn the desktop UI | [UI interaction](ui-interaction.md) → [processing pipeline](processing-pipeline.md) |
 | Write or debug a plugin | [Plugin system](plugin-system.md) → pipeline or [external control](external-control.md) for General |
