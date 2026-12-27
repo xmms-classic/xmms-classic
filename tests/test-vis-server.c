@@ -225,6 +225,37 @@ guint test_vis_server_request_count(TestVisServer *server)
 	return requests;
 }
 
+gboolean test_vis_server_wait_quiescent(TestVisServer *server,
+					guint quiet_ms, guint *count)
+{
+	gint64 deadline = g_get_monotonic_time() + 3 * G_TIME_SPAN_SECOND;
+	gint64 stable_since = g_get_monotonic_time();
+	guint last = test_vis_server_request_count(server);
+
+	while (g_get_monotonic_time() < deadline)
+	{
+		guint current;
+
+		g_usleep(10000);
+		current = test_vis_server_request_count(server);
+		if (current != last)
+		{
+			last = current;
+			stable_since = g_get_monotonic_time();
+		}
+		else if (g_get_monotonic_time() - stable_since >=
+			 (gint64) quiet_ms * 1000)
+		{
+			if (count)
+				*count = last;
+			return TRUE;
+		}
+	}
+	if (count)
+		*count = last;
+	return FALSE;
+}
+
 void test_vis_server_last_request(TestVisServer *server, guint16 *wants,
 				  guint16 *pcm_channels,
 				  guint16 *freq_channels)

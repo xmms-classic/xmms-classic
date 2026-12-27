@@ -32,6 +32,8 @@ void test_vis_server_set_frequency(TestVisServer *server, const gint16 *mono,
 void test_vis_server_set_hold(TestVisServer *server, gboolean hold);
 gboolean test_vis_server_is_holding(TestVisServer *server);
 guint test_vis_server_request_count(TestVisServer *server);
+gboolean test_vis_server_wait_quiescent(TestVisServer *server,
+					guint quiet_ms, guint *count);
 void test_vis_server_last_request(TestVisServer *server, guint16 *wants,
 				  guint16 *pcm_channels,
 				  guint16 *freq_channels);

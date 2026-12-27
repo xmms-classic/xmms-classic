@@ -412,8 +412,8 @@ static void test_christmas_santa_dj_vis_client(void)
 
 	XUnmapWindow(display, window);
 	XSync(display, False);
-	g_usleep(150000);
-	requests = test_vis_server_request_count(&server);
+	g_assert_true(test_vis_server_wait_quiescent(&server, 150,
+						     &requests));
 	ticks_hidden = vis_trace_count(path, "vis.pending-lock");
 	frames_hidden = vis_trace_count(path, "vis.gl.frame");
 	g_usleep(300000);

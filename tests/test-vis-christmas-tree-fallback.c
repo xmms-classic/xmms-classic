@@ -221,8 +221,7 @@ static void check_delayed_audio_and_hidden_suspension(Display *display,
 
 	XUnmapWindow(display, window);
 	XSync(display, False);
-	g_usleep(150000);
-	requests = test_vis_server_request_count(server);
+	g_assert_true(test_vis_server_wait_quiescent(server, 150, &requests));
 	if (trace_path)
 	{
 		ticks_hidden = vis_trace_count(trace_path, "vis.pending-lock");
