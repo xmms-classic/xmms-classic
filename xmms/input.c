@@ -282,6 +282,8 @@ void input_seek(int time)
 
 void input_stop(void)
 {
+	if (get_input_playing())
+		playlist_notify_playback_stopped();
 	if (ip_data->playing && get_current_input_plugin())
 	{
 		ip_data->playing = FALSE;

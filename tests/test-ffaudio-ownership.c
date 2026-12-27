@@ -155,6 +155,8 @@ void playlist_notify_playback_started(const char *filename)
 {
 	(void) filename;
 }
+void playlist_notify_playback_stopped(void) {}
+void playlist_notify_playback_ended(void) {}
 
 void playlist_set_info(gchar *title, gint length, gint rate, gint freq,
 		       gint nch)

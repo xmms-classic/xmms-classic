@@ -58,7 +58,12 @@ void input_play(char *filename)
 	(void) filename;
 	fake_input_playing = TRUE;
 }
-void input_stop(void) { fake_input_playing = FALSE; }
+void input_stop(void)
+{
+	if (fake_input_playing)
+		playlist_notify_playback_stopped();
+	fake_input_playing = FALSE;
+}
 int input_get_time(void)
 {
 	return fake_input_playing ? fake_input_time : -1;
@@ -194,11 +199,71 @@ static void test_notify_position_coalesces_and_rate_limits(void)
 	playlist_notify_set_position_clock(NULL);
 }
 
+typedef struct
+{
+	PlaylistNotifyTransitionKind kind;
+	guint64 playback_id;
+	gint playlist_pos;
+	gchar *filename;
+	gchar *title;
+	gint length;
+	gint rate;
+	gint freq;
+	gint nch;
+	gboolean playing;
+	gboolean on_main;
+}
+TransitionEvent;
+
+typedef struct
+{
+	TransitionEvent events[32];
+	gint count;
+}
+TransitionCapture;
+
+static GThread *transition_thread;
+
+static void transition_capture_free(TransitionCapture *capture)
+{
+	gint i;
+
+	for (i = 0; i < capture->count; i++)
+	{
+		g_free(capture->events[i].filename);
+		g_free(capture->events[i].title);
+	}
+	memset(capture, 0, sizeof *capture);
+}
+
+static void on_transition(const PlaylistNotifyTransition *transition,
+			  gpointer user_data)
+{
+	TransitionCapture *capture = user_data;
+	TransitionEvent *event;
+
+	if (!transition || capture->count >= 32)
+		return;
+	event = &capture->events[capture->count++];
+	event->kind = transition->kind;
+	event->playback_id = transition->playback_id;
+	event->playlist_pos = transition->playlist_pos;
+	event->filename = g_strdup(transition->filename);
+	event->title = g_strdup(transition->title);
+	event->length = transition->length;
+	event->rate = transition->rate;
+	event->freq = transition->freq;
+	event->nch = transition->nch;
+	event->playing = transition->playing;
+	event->on_main = g_thread_self() == transition_thread;
+}
+
 static void test_notify_listener_disconnect(void)
 {
 	MetaCapture metadata = {0};
 	PosCapture positions = {0};
-	guint meta_listener, pos_listener;
+	TransitionCapture transitions = {0};
+	guint meta_listener, pos_listener, transition_listener;
 
 	reset_state();
 	add_entry("/tmp/a.mp3", "A", 1000);
@@ -208,15 +273,141 @@ static void test_notify_listener_disconnect(void)
 							     &metadata);
 	pos_listener = playlist_notify_add_position_listener(on_position,
 							     &positions);
+	transition_listener = playlist_notify_add_transition_listener(
+		on_transition, &transitions);
 	playlist_notify_remove_metadata_listener(meta_listener);
 	playlist_notify_remove_position_listener(pos_listener);
+	playlist_notify_remove_transition_listener(transition_listener);
 
 	playlist_set_info("Gone", 1000, 128000, 44100, 2);
 	playlist_notify_playback_position(111);
+	playlist_notify_playback_stopped();
 	pump_for_ms(150);
 	g_assert_cmpint(metadata.count, ==, 0);
 	g_assert_cmpint(positions.count, ==, 0);
+	g_assert_cmpint(transitions.count, ==, 0);
 	meta_capture_free(&metadata);
+	transition_capture_free(&transitions);
+}
+
+static void test_notify_transitions_preserve_rapid_order(void)
+{
+	TransitionCapture capture = {0};
+	guint listener;
+
+	reset_state();
+	add_entry("/tmp/a.mp3", "Row A", 1000);
+	add_entry("/tmp/b.mp3", "Row B", 2000);
+	set_current_at(0);
+	listener = playlist_notify_add_transition_listener(on_transition,
+							   &capture);
+	playlist_notify_playback_start();
+	playlist_notify_playback_started("/tmp/a.mp3");
+	playlist_set_info("Title A", 1000, 128000, 44100, 2);
+	set_current_at(1);
+	playlist_notify_playback_start();
+	playlist_notify_playback_started("/tmp/b.mp3");
+	playlist_set_info("Title B", 2000, 192000, 48000, 1);
+	g_assert_cmpint(capture.count, ==, 0);
+	g_assert_true(pump_until_count(&capture.count, 2, 500));
+	pump_for_ms(20);
+	g_assert_cmpint(capture.count, ==, 2);
+	g_assert_cmpint(capture.events[0].kind, ==,
+			PLAYLIST_NOTIFY_TRANSITION_STARTED);
+	g_assert_cmpint(capture.events[1].kind, ==,
+			PLAYLIST_NOTIFY_TRANSITION_STARTED);
+	g_assert_true(capture.events[0].on_main);
+	g_assert_true(capture.events[1].on_main);
+	g_assert_cmpuint(capture.events[0].playback_id, !=, 0);
+	g_assert_cmpuint(capture.events[1].playback_id, !=,
+			 capture.events[0].playback_id);
+	g_assert_cmpint(capture.events[0].playlist_pos, ==, 0);
+	g_assert_cmpstr(capture.events[0].filename, ==, "/tmp/a.mp3");
+	g_assert_cmpstr(capture.events[0].title, ==, "Title A");
+	g_assert_cmpint(capture.events[0].length, ==, 1000);
+	g_assert_cmpint(capture.events[0].rate, ==, 128000);
+	g_assert_cmpint(capture.events[0].freq, ==, 44100);
+	g_assert_cmpint(capture.events[0].nch, ==, 2);
+	g_assert_true(capture.events[0].playing);
+	g_assert_cmpint(capture.events[1].playlist_pos, ==, 1);
+	g_assert_cmpstr(capture.events[1].filename, ==, "/tmp/b.mp3");
+	g_assert_cmpstr(capture.events[1].title, ==, "Title B");
+	g_assert_cmpint(capture.events[1].length, ==, 2000);
+	g_assert_cmpint(capture.events[1].rate, ==, 192000);
+	g_assert_cmpint(capture.events[1].freq, ==, 48000);
+	g_assert_cmpint(capture.events[1].nch, ==, 1);
+	g_assert_true(capture.events[1].playing);
+	playlist_notify_remove_transition_listener(listener);
+	transition_capture_free(&capture);
+}
+
+static void test_notify_transition_repeated_track(void)
+{
+	TransitionCapture capture = {0};
+	guint listener;
+
+	reset_state();
+	add_entry("/tmp/repeat.mp3", "Repeat", 1000);
+	set_current_at(0);
+	listener = playlist_notify_add_transition_listener(on_transition,
+							   &capture);
+	playlist_notify_playback_start();
+	playlist_notify_playback_started("/tmp/repeat.mp3");
+	g_assert_true(pump_until_count(&capture.count, 1, 500));
+	playlist_notify_playback_start();
+	playlist_notify_playback_started("/tmp/repeat.mp3");
+	g_assert_true(pump_until_count(&capture.count, 2, 500));
+	pump_for_ms(20);
+	g_assert_cmpint(capture.count, ==, 2);
+	g_assert_cmpuint(capture.events[0].playback_id, !=, 0);
+	g_assert_cmpuint(capture.events[1].playback_id, !=,
+			 capture.events[0].playback_id);
+	g_assert_cmpstr(capture.events[0].filename, ==, "/tmp/repeat.mp3");
+	g_assert_cmpstr(capture.events[1].filename, ==, "/tmp/repeat.mp3");
+	g_assert_cmpint(capture.events[0].playlist_pos, ==, 0);
+	g_assert_cmpint(capture.events[1].playlist_pos, ==, 0);
+	playlist_notify_remove_transition_listener(listener);
+	transition_capture_free(&capture);
+}
+
+static void test_notify_transition_stop_end_order(void)
+{
+	TransitionCapture capture = {0};
+	guint listener;
+
+	reset_state();
+	add_entry("/tmp/a.mp3", "First", 1000);
+	add_entry("/tmp/b.mp3", "Last", 2000);
+	set_current_at(1);
+	listener = playlist_notify_add_transition_listener(on_transition,
+							   &capture);
+	playlist_notify_playback_start();
+	playlist_notify_playback_started("/tmp/b.mp3");
+	g_assert_true(pump_until_count(&capture.count, 1, 500));
+	playlist_notify_playback_stopped();
+	set_current_at(0);
+	playlist_notify_playback_ended();
+	playlist_notify_clear();
+	g_assert_true(pump_until_count(&capture.count, 3, 500));
+	pump_for_ms(20);
+	g_assert_cmpint(capture.count, ==, 3);
+	g_assert_cmpint(capture.events[0].kind, ==,
+			PLAYLIST_NOTIFY_TRANSITION_STARTED);
+	g_assert_cmpint(capture.events[1].kind, ==,
+			PLAYLIST_NOTIFY_TRANSITION_STOPPED);
+	g_assert_cmpint(capture.events[2].kind, ==,
+			PLAYLIST_NOTIFY_TRANSITION_ENDED);
+	g_assert_cmpstr(capture.events[0].filename, ==, "/tmp/b.mp3");
+	g_assert_cmpstr(capture.events[1].filename, ==, "/tmp/b.mp3");
+	g_assert_cmpint(capture.events[1].playlist_pos, ==, 1);
+	g_assert_false(capture.events[1].playing);
+	g_assert_cmpstr(capture.events[2].filename, ==, "/tmp/a.mp3");
+	g_assert_cmpint(capture.events[2].playlist_pos, ==, 0);
+	g_assert_cmpstr(capture.events[2].title, ==, "First");
+	g_assert_false(capture.events[2].playing);
+	g_assert_true(capture.events[2].on_main);
+	playlist_notify_remove_transition_listener(listener);
+	transition_capture_free(&capture);
 }
 
 static void test_notify_preserves_action_transitions(void)
@@ -258,6 +449,7 @@ void playlist_model_notify_register_tests(GThread *main_thread)
 {
 	playlist_notify_init(pthread_self());
 	playlist_notify_test_set_main_thread(main_thread);
+	transition_thread = g_thread_self();
 	g_test_add_func("/playlist-model/notify-metadata-coalesces-on-main",
 			test_notify_metadata_coalesces_on_main);
 	g_test_add_func("/playlist-model/notify-repeated-track-identity",
@@ -270,6 +462,12 @@ void playlist_model_notify_register_tests(GThread *main_thread)
 			test_notify_position_coalesces_and_rate_limits);
 	g_test_add_func("/playlist-model/notify-listener-disconnect",
 			test_notify_listener_disconnect);
+	g_test_add_func("/playlist-model/notify-transitions-rapid-order",
+			test_notify_transitions_preserve_rapid_order);
+	g_test_add_func("/playlist-model/notify-transition-repeated-track",
+			test_notify_transition_repeated_track);
+	g_test_add_func("/playlist-model/notify-transition-stop-end-order",
+			test_notify_transition_stop_end_order);
 	g_test_add_func("/playlist-model/notify-action-transitions",
 			test_notify_preserves_action_transitions);
 }

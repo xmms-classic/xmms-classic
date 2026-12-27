@@ -50,6 +50,29 @@ typedef struct
 }
 PlaylistNotifyToken;
 
+typedef enum
+{
+	PLAYLIST_NOTIFY_TRANSITION_STARTED,
+	PLAYLIST_NOTIFY_TRANSITION_STOPPED,
+	PLAYLIST_NOTIFY_TRANSITION_ENDED
+}
+PlaylistNotifyTransitionKind;
+
+typedef struct
+{
+	PlaylistNotifyTransitionKind kind;
+	guint64 playback_id;
+	gint playlist_pos;
+	const gchar *filename;
+	const gchar *title;
+	gint length;
+	gint rate;
+	gint freq;
+	gint nch;
+	gboolean playing;
+}
+PlaylistNotifyTransition;
+
 /*
  * Identity of one playback session.  Input plugins capture it when playback
  * starts and pass it with every metadata and status callback, so a callback
@@ -67,6 +90,8 @@ typedef void (*PlaylistNotifyMetadataCallback)(
 	const PlaylistNotifyMetadata *metadata, gpointer user_data);
 typedef void (*PlaylistNotifyPositionCallback)(
 	const PlaylistNotifyPosition *position, gpointer user_data);
+typedef void (*PlaylistNotifyTransitionCallback)(
+	const PlaylistNotifyTransition *transition, gpointer user_data);
 typedef gint64 (*PlaylistNotifyClock)(void);
 
 #define PLAYLIST_NOTIFY_POSITION_INTERVAL_MS 100
@@ -81,6 +106,9 @@ void playlist_notify_remove_metadata_listener(guint id);
 guint playlist_notify_add_position_listener(
 	PlaylistNotifyPositionCallback callback, gpointer user_data);
 void playlist_notify_remove_position_listener(guint id);
+guint playlist_notify_add_transition_listener(
+	PlaylistNotifyTransitionCallback callback, gpointer user_data);
+void playlist_notify_remove_transition_listener(guint id);
 void playlist_notify_list(void);
 void playlist_notify_position(void);
 void playlist_notify_check_position(int pos);
@@ -107,6 +135,8 @@ guint playlist_notify_position_scheduled_delay_ms(void);
 void playlist_notify_playback_seek(void);
 void playlist_notify_playback_start(void);
 void playlist_notify_playback_started(const char *filename);
+void playlist_notify_playback_stopped(void);
+void playlist_notify_playback_ended(void);
 void playlist_notify_set_viewport(int first, int count);
 void playlist_notify_get_viewport(int *first, int *count);
 

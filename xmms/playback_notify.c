@@ -70,9 +70,17 @@ typedef struct
 }
 PositionListener;
 
+typedef struct
+{
+	ListenerBase base;
+	PlaylistNotifyTransitionCallback callback;
+}
+TransitionListener;
+
 static GSList *list_listeners;
 static GSList *metadata_listeners;
 static GSList *position_listeners;
+static GSList *transition_listeners;
 static guint next_listener_id = 1;
 static gint viewport_first, viewport_count;
 
@@ -162,6 +170,24 @@ void playlist_notify_remove_position_listener(guint id)
 	unregister_listener(&position_listeners, id);
 }
 
+guint playlist_notify_add_transition_listener(
+	PlaylistNotifyTransitionCallback callback, gpointer user_data)
+{
+	TransitionListener *listener;
+
+	if (!callback)
+		return 0;
+	listener = g_new0(TransitionListener, 1);
+	listener->callback = callback;
+	listener->base.user_data = user_data;
+	return register_listener(&transition_listeners, &listener->base);
+}
+
+void playlist_notify_remove_transition_listener(guint id)
+{
+	unregister_listener(&transition_listeners, id);
+}
+
 static GSList *copy_listeners_locked(GSList *source, gsize size)
 {
 	GSList *copy = NULL, *node;
@@ -223,6 +249,146 @@ void playback_notify_dispatch_position(
 		PositionListener *listener = node->data;
 
 		listener->callback(position, listener->base.user_data);
+	}
+	g_slist_free_full(listeners, g_free);
+}
+
+typedef struct
+{
+	PlaylistNotifyTransitionKind kind;
+	guint64 playback_id;
+	gint playlist_pos;
+	gchar *filename;
+	gchar *title;
+	gint length;
+	gint rate;
+	gint freq;
+	gint nch;
+	gboolean playing;
+}
+PendingTransition;
+
+static GMutex transition_mutex;
+static GQueue transition_queue = G_QUEUE_INIT;
+static guint transition_idle;
+static guint64 recorded_start_id;
+static gboolean recorded_start_valid;
+static PendingTransition *pending_start;
+
+static void pending_transition_free(PendingTransition *event)
+{
+	if (!event)
+		return;
+	g_free(event->filename);
+	g_free(event->title);
+	g_free(event);
+}
+
+static void pending_transition_set(PendingTransition *event,
+				   PlaylistNotifyTransitionKind kind,
+				   const PlaylistNotifyMetadata *metadata,
+				   gboolean playing)
+{
+	event->kind = kind;
+	event->playback_id = metadata->playback_id;
+	event->playlist_pos = metadata->playlist_pos;
+	event->filename = g_strdup(metadata->filename ? metadata->filename : "");
+	event->title = g_strdup(metadata->title ? metadata->title : "");
+	event->length = metadata->length;
+	event->rate = metadata->rate;
+	event->freq = metadata->freq;
+	event->nch = metadata->nch;
+	event->playing = playing;
+}
+
+static gboolean transition_idle_cb(gpointer data)
+{
+	GList *events, *node;
+
+	(void) data;
+	g_mutex_lock(&transition_mutex);
+	events = transition_queue.head;
+	g_queue_init(&transition_queue);
+	transition_idle = 0;
+	pending_start = NULL;
+	g_mutex_unlock(&transition_mutex);
+	for (node = events; node; node = g_list_next(node))
+	{
+		PendingTransition *event = node->data;
+		PlaylistNotifyTransition transition = {
+			.kind = event->kind,
+			.playback_id = event->playback_id,
+			.playlist_pos = event->playlist_pos,
+			.filename = event->filename,
+			.title = event->title,
+			.length = event->length,
+			.rate = event->rate,
+			.freq = event->freq,
+			.nch = event->nch,
+			.playing = event->playing,
+		};
+
+		playback_notify_dispatch_transition(&transition);
+		pending_transition_free(event);
+	}
+	g_list_free(events);
+	return G_SOURCE_REMOVE;
+}
+
+void playback_notify_record_transition(PlaylistNotifyTransitionKind kind,
+				       const PlaylistNotifyMetadata *metadata,
+				       gboolean playing)
+{
+	PendingTransition *event;
+
+	if (!metadata)
+		return;
+	g_mutex_lock(&transition_mutex);
+	if (kind == PLAYLIST_NOTIFY_TRANSITION_STARTED &&
+	    recorded_start_valid &&
+	    metadata->playback_id == recorded_start_id)
+	{
+		if (pending_start &&
+		    pending_start->playback_id == metadata->playback_id)
+		{
+			g_free(pending_start->filename);
+			g_free(pending_start->title);
+			pending_transition_set(pending_start, kind, metadata,
+					       playing);
+		}
+		g_mutex_unlock(&transition_mutex);
+		return;
+	}
+	event = g_new0(PendingTransition, 1);
+	pending_transition_set(event, kind, metadata, playing);
+	g_queue_push_tail(&transition_queue, event);
+	if (kind == PLAYLIST_NOTIFY_TRANSITION_STARTED)
+	{
+		recorded_start_id = metadata->playback_id;
+		recorded_start_valid = TRUE;
+		pending_start = event;
+	}
+	else
+		pending_start = NULL;
+	if (!transition_idle)
+		transition_idle = g_idle_add(transition_idle_cb, NULL);
+	g_mutex_unlock(&transition_mutex);
+}
+
+void playback_notify_dispatch_transition(
+	const PlaylistNotifyTransition *transition)
+{
+	GSList *listeners, *node;
+
+	g_mutex_lock(&listener_mutex);
+	listeners = copy_listeners_locked(transition_listeners,
+					  sizeof(TransitionListener));
+	g_mutex_unlock(&listener_mutex);
+	for (node = listeners; node; node = g_slist_next(node))
+	{
+		TransitionListener *listener = node->data;
+
+		listener->callback(transition, listener->base.user_data);
 	}
 	g_slist_free_full(listeners, g_free);
 }

@@ -35,6 +35,8 @@ void playlist_notify_song_info(int rate, int freq, int nch)
 }
 void playlist_notify_playback_start(void) {}
 void playlist_notify_playback_started(const char *filename) { (void) filename; }
+void playlist_notify_playback_stopped(void) {}
+void playlist_notify_playback_ended(void) {}
 void playlist_notify_set_viewport(int first, int count)
 {
 	(void) first; (void) count;

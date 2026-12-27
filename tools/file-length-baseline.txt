@@ -5,7 +5,6 @@
 # may shrink freely but may not grow past its admitted size. Prune an entry
 # in the same commit once its file drops to the limit or disappears from
 # the tree; stale entries fail the guard. Format: path<TAB>lines
-General/song_change/song_change.c	535
 Input/cdaudio/cdaudio.c	1166
 Input/cdaudio/cddb.c	990
 Input/cdaudio/configure.c	671

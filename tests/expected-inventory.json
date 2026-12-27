@@ -1297,7 +1297,10 @@
         "/ffaudio-playlist/rapid-transition-drops-stale-metadata",
         "/ffaudio-playlist/identity-persistent-worker-reuse",
         "/ffaudio-playlist/identity-http-helper-status",
-        "/ffaudio-playlist/legacy-callback-fallback"
+        "/ffaudio-playlist/legacy-callback-fallback",
+        "/ffaudio-playlist/song-change-formats",
+        "/ffaudio-playlist/song-change-rapid-fixtures",
+        "/ffaudio-playlist/song-change-repeated-stop-fixture"
       ]
     },
     "test-ffaudio-variations": {
@@ -2110,6 +2113,9 @@
         "/playlist-model/notify-seek-invalidates-stale",
         "/playlist-model/notify-position-rate-limited",
         "/playlist-model/notify-listener-disconnect",
+        "/playlist-model/notify-transitions-rapid-order",
+        "/playlist-model/notify-transition-repeated-track",
+        "/playlist-model/notify-transition-stop-end-order",
         "/playlist-model/notify-action-transitions",
         "/playlist-model/identity-persistent-worker-reuse",
         "/playlist-model/identity-first-callback-after-seek",

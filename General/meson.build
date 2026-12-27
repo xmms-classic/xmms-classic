@@ -95,7 +95,11 @@ endif
 if not get_option('song_change').disabled()
   song_change_plugin = shared_module(
     'song_change',
-    files('song_change/song_change.c'),
+    files(
+      'song_change/song_change.c',
+      'song_change/song_change_core.c',
+      'song_change/song_change_core.h',
+    ),
     include_directories: general_include_dirs,
     dependencies: [gtk_dep, threads_dep],
     c_args: general_c_args,
