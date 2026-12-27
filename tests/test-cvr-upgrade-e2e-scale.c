@@ -16,6 +16,7 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
 
+#include <X11/extensions/XTest.h>
 #include <glib.h>
 
 #include "test-cvr-upgrade-e2e.h"
@@ -23,7 +24,7 @@
 #include <unistd.h>
 #include <string.h>
 
-static void test_scale_change_rescales_cvr_position_not_skin_size(void)
+static void test_scale_change_keeps_absolute_position(void)
 {
 	gchar *root = g_dir_make_tmp("xmms-cvr-up-scale-XXXXXX", NULL);
 	gchar *user_dir = g_build_filename(root, "profile", NULL);
@@ -46,12 +47,10 @@ static void test_scale_change_rescales_cvr_position_not_skin_size(void)
 	g_assert_true(wait_cvr_size(display, 600, 580));
 	g_assert_true(wait_stable_set(display, FALSE, FALSE, TRUE, &got));
 
-	g_assert_cmpint(got.cvr_r.x, ==, 600);
-	g_assert_cmpint(got.cvr_r.y, ==, 480);
-	g_assert_cmpint(got.main_r.x, ==, 200);
-	g_assert_cmpint(got.main_r.y, ==, 240);
-	g_assert_cmpint(got.cvr_r.x - got.main_r.x, ==, 2 * (300 - 100));
-	g_assert_cmpint(got.cvr_r.y - got.main_r.y, ==, 2 * (240 - 120));
+	g_assert_cmpint(got.cvr_r.x, ==, 300);
+	g_assert_cmpint(got.cvr_r.y, ==, 240);
+	g_assert_cmpint(got.main_r.x, ==, 100);
+	g_assert_cmpint(got.main_r.y, ==, 120);
 	g_assert_cmpint(got.cvr_r.w, ==, 600);
 	g_assert_cmpint(got.cvr_r.h, ==, 580);
 
@@ -70,28 +69,13 @@ static void test_scale_change_rescales_cvr_position_not_skin_size(void)
 	g_free(user_dir);
 }
 
-static void test_upgrade_supersedes_rescaled_stale_coords_with_workarea(void)
+static void test_upgrade_keeps_valid_absolute_coords(void)
 {
 	gchar *root = g_dir_make_tmp("xmms-cvr-up-supersede-XXXXXX", NULL);
 	gchar *user_dir = g_build_filename(root, "profile", NULL);
 	Display *display = open_test_display();
-	Window root_win = DefaultRootWindow(display);
-	unsigned long desktop_val = 0;
-	unsigned long workarea_vals[4] = { 0, 60, 1280, 900 };
-	CvrUpgradeGeometryInput in;
-	CvrUpgradePlacement want;
 	WinSet got;
 	GPid child;
-
-	XChangeProperty(display, root_win,
-			XInternAtom(display, "_NET_CURRENT_DESKTOP", False),
-			XA_CARDINAL, 32, PropModeReplace,
-			(const unsigned char *) &desktop_val, 1);
-	XChangeProperty(display, root_win,
-			XInternAtom(display, "_NET_WORKAREA", False),
-			XA_CARDINAL, 32, PropModeReplace,
-			(const unsigned char *) workarea_vals, 4);
-	XSync(display, False);
 
 	write_user_config(user_dir,
 		"[xmms]\n"
@@ -108,34 +92,16 @@ static void test_upgrade_supersedes_rescaled_stale_coords_with_workarea(void)
 		g_assert_true(settled);
 	}
 
-	g_assert_cmpint(got.cvr_r.w, ==, 275 * 2);
-	g_assert_cmpint(got.cvr_r.h, ==, 232 * 2);
-
-	memset(&in, 0, sizeof (in));
-	in.workarea = (CvrUpgradeRect) { 0, 60, 1280, 900 };
-	in.main_rect = to_upgrade_rect(&got.main_r);
-	in.equalizer_rect = to_upgrade_rect(&got.eq_r);
-	in.playlist_rect = to_upgrade_rect(&got.pl_r);
-	in.main_visible = TRUE;
-	in.equalizer_visible = FALSE;
-	in.playlist_visible = FALSE;
-	in.cvr_width = got.cvr_r.w;
-	in.cvr_height = got.cvr_r.h;
-	want = cvr_upgrade_choose_placement(&in);
-	g_assert_true(want.place);
-	g_assert_cmpint(want.candidate, ==, 1);
-	g_assert_cmpint(got.cvr_r.x, ==, want.rect.x);
-	g_assert_cmpint(got.cvr_r.y, ==, want.rect.y);
-	g_assert_true(want.rect.y >= 60);
+	g_assert_cmpint(got.main_r.x, ==, 60);
+	g_assert_cmpint(got.main_r.y, ==, 120);
+	g_assert_cmpint(got.cvr_r.x, ==, 900);
+	g_assert_cmpint(got.cvr_r.y, ==, 700);
+	g_assert_cmpint(got.cvr_r.w, ==, 360 * 2);
+	g_assert_cmpint(got.cvr_r.h, ==, 360 * 2);
 
 	quit_cleanly(child);
-	check_cvr_saved_geometry(user_dir, got.cvr_r.x, got.cvr_r.y, 275, 232);
+	check_cvr_saved_geometry(user_dir, 900, 700, 360, 360);
 
-	XDeleteProperty(display, root_win,
-			XInternAtom(display, "_NET_CURRENT_DESKTOP", False));
-	XDeleteProperty(display, root_win,
-			XInternAtom(display, "_NET_WORKAREA", False));
-	XSync(display, False);
 	g_assert_cmpint(test_unexpected_x_error, ==, 0);
 	XCloseDisplay(display);
 	test_remove_tree(root);
@@ -173,7 +139,7 @@ static void test_interrupted_titlebar_move(void)
 
 	write_user_config(user_dir,
 		"[xmms]\nwindow_scale=1\nskin_autoscale=FALSE\nskin_scale=1.0\n"
-		"player_visible=TRUE\nplayer_x=50\nplayer_y=60\n"
+		"snap_windows=FALSE\nplayer_visible=TRUE\nplayer_x=50\nplayer_y=60\n"
 		"playlist_visible=FALSE\nequalizer_visible=FALSE\n"
 		"enabled_gplugins=libcoverviewerxp.so\n"
 		"[coverviewerxp]\ncoverviewerxp_default_applied=TRUE\n"
@@ -211,12 +177,76 @@ static void test_interrupted_titlebar_move(void)
 	g_assert_true(rects_equal(&released, &recovered));
 }
 
+static WinRect drag_titlebar_fast(Display *d, WinRect from, gint x, gint dx,
+				  gint dy)
+{
+	test_fake_pointer(d, from.x + x, from.y + 6);
+	XTestFakeButtonEvent(d, 1, True, CurrentTime);
+	XTestFakeMotionEvent(d, -1, from.x + x + dx, from.y + 6 + dy,
+			     CurrentTime);
+	XSync(d, False);
+	return settled_cover(d);
+}
+
+static void test_titlebar_drag_scales(void)
+{
+	gint scale;
+
+	for (scale = 1; scale <= 3; scale++)
+	{
+		gchar *root = g_dir_make_tmp("xmms-cvr-drag-XXXXXX", NULL);
+		gchar *user_dir = g_build_filename(root, "profile", NULL);
+		gchar *cfg_text = g_strdup_printf(
+			"[xmms]\n"
+			"window_scale=%d\nskin_autoscale=FALSE\n"
+			"skin_enlarge=FALSE\nskin_scale=%d.0\n"
+			"snap_windows=FALSE\nplayer_visible=TRUE\nplayer_x=50\nplayer_y=60\n"
+			"playlist_visible=FALSE\nequalizer_visible=FALSE\n"
+			"enabled_gplugins=libcoverviewerxp.so\n"
+			"[coverviewerxp]\ncoverviewerxp_default_applied=TRUE\n"
+			"window_x=300\nwindow_y=450\n"
+			"window_width=250\nwindow_height=230\n",
+			scale, scale);
+		Display *d = open_test_display();
+		WinSet got;
+		WinRect start, slow, fast, settled;
+		GPid child;
+
+		write_user_config(user_dir, cfg_text);
+		g_free(cfg_text);
+		child = spawn_player(root, user_dir);
+		g_assert_true(wait_stable_set_vis(d, TRUE, FALSE, FALSE, TRUE,
+						  &got));
+		start = got.cvr_r;
+		slow = drag_titlebar(d, start, 40, 40, 30);
+		g_assert_cmpint(slow.x, ==, start.x + 40);
+		g_assert_cmpint(slow.y, ==, start.y + 30);
+		test_fake_button(d, 1, FALSE);
+		settled = settled_cover(d);
+		g_assert_true(rects_equal(&slow, &settled));
+		fast = drag_titlebar_fast(d, slow, 60, -40, -30);
+		g_assert_cmpint(fast.x, ==, slow.x - 40);
+		g_assert_cmpint(fast.y, ==, slow.y - 30);
+		test_fake_button(d, 1, FALSE);
+		settled = settled_cover(d);
+		g_assert_true(rects_equal(&fast, &settled));
+		g_assert_cmpint(test_unexpected_x_error, ==, 0);
+		quit_cleanly(child);
+		XCloseDisplay(d);
+		test_remove_tree(root);
+		g_free(root);
+		g_free(user_dir);
+	}
+}
+
 void cvr_test_add_scale_cases(void)
 {
 	g_test_add_func("/cvr-upgrade-e2e/interrupted-titlebar-move",
 			test_interrupted_titlebar_move);
-	g_test_add_func("/cvr-upgrade-e2e/scale-change-rescales-position",
-			test_scale_change_rescales_cvr_position_not_skin_size);
-	g_test_add_func("/cvr-upgrade-e2e/placement-supersedes-rescaled-coords",
-			test_upgrade_supersedes_rescaled_stale_coords_with_workarea);
+	g_test_add_func("/cvr-upgrade-e2e/titlebar-drag-scales",
+			test_titlebar_drag_scales);
+	g_test_add_func("/cvr-upgrade-e2e/scale-change-keeps-absolute-position",
+			test_scale_change_keeps_absolute_position);
+	g_test_add_func("/cvr-upgrade-e2e/upgrade-keeps-valid-absolute-coords",
+			test_upgrade_keeps_valid_absolute_coords);
 }

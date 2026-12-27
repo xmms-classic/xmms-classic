@@ -188,7 +188,8 @@ do
 	expected=get_gplugin_info
 	if [ "$(basename "$path")" = "libcoverviewerxp.so" ]; then
 		expected=$(printf '%s\n' cvr_plugin_apply_window_geometry \
-			cvr_plugin_apply_window_size cvr_plugin_get_window \
+			cvr_plugin_apply_window_size cvr_plugin_get_drag_bar \
+			cvr_plugin_get_window cvr_plugin_get_window_geometry \
 			get_gplugin_info | LC_ALL=C sort -u)
 	fi
 	check_plugin_path "$path" "$expected" \

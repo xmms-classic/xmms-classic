@@ -19,6 +19,7 @@
  */
 
 #include "main_internal.h"
+#include "window_recovery_command.h"
 
 static void set_timer_mode_menu_cb(TimerMode mode);
 
@@ -218,6 +219,9 @@ void mainwin_general_menu_callback(gpointer cb_data, guint action, GtkWidget * w
 	case MAINWIN_GENERAL_SHOWEQWIN:
 		skinnedwin_show(equalizer_sw,
 				mainwin_menu_get_checked("gen-show-eq"));
+		break;
+	case MAINWIN_GENERAL_BRING_INTO_VIEW:
+		window_recovery_bring_into_view();
 		break;
 	case MAINWIN_GENERAL_PREV:
 		playlist_prev();

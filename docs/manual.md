@@ -1179,11 +1179,12 @@ Only a profile that was auto-enabled by the one-time upgrade migration gets
 one-time placement on that launch. Main player, equalizer, and playlist
 positions, sizes, and visibility are never moved, resized, or toggled by it.
 
-- CoverViewerXP is set once to `275x232` skin units and positioned from the
-  measured player windows after startup resnap and skin load, overwriting any
-  stale CoverViewerXP position or size from older runs. A leftover
-  `fullscreen=` key under `[coverviewerxp]` is ignored; fullscreen is a
-  session-only window mode and is never saved to config.
+- When saved CoverViewerXP geometry is missing or invalid, CoverViewerXP is
+  set once to `275x232` skin units and positioned from the measured player
+  windows after startup layout and skin load. Usable saved coordinates and
+  dimensions are left unchanged. A leftover `fullscreen=` key under
+  `[coverviewerxp]` is ignored; fullscreen is a session-only window mode and
+  is never saved to config.
 - Candidate positions are tried on the workarea of the monitor containing the
   main player, in this order:
   1. Immediately right of the top-row cluster and top-aligned with the main
@@ -1199,11 +1200,9 @@ positions, sizes, and visibility are never moved, resized, or toggled by it.
   XMMS picks the candidate with the largest on-screen workarea intersection
   and clamps CoverViewerXP inside that workarea, allowing overlap only as this
   last-resort fallback. The chosen position and size are saved, so the next
-  launch opens there without running upgrade placement again. On a later run
-  where the skin scale changed from `window_scale`, saved CoverViewerXP
-  `window_x`/`window_y` are rescaled along with the main window position; on the
-  upgrade placement launch itself, fresh measured placement supersedes the
-  rescaled coordinates.
+  launch opens there without running upgrade placement again. Otherwise
+  saved CoverViewerXP `window_x`/`window_y` stay absolute across skin scale,
+  DPI and restart changes.
 
 ###### Resizing by the grip
 

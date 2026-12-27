@@ -18,12 +18,15 @@
  * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
 #include "cvr_ui.h"
+#include "cvr_draw.h"
 #include "cvr_paths.h"
+#include "cvr_scale.h"
 
 #include "xmms/dock.h"
 #include "xmms/general.h"
 #include "xmms/plugin.h"
 #include "xmms/skin.h"
+#include "xmms/main.h"
 
 extern void save_config(void);
 
@@ -84,6 +87,25 @@ GtkWidget *cvr_plugin_get_window(void)
 	return state ? state->window : NULL;
 }
 
+gboolean cvr_plugin_get_window_geometry(gint *x, gint *y,
+				       gint *skin_w, gint *skin_h)
+{
+	gint wx = 0, wy = 0;
+
+	if (!state || !state->window)
+		return FALSE;
+	dock_get_widget_pos(state->window, &wx, &wy);
+	if (x)
+		*x = wx;
+	if (y)
+		*y = wy;
+	if (skin_w)
+		*skin_w = state->cfg.window_width;
+	if (skin_h)
+		*skin_h = state->cfg.window_height;
+	return TRUE;
+}
+
 void cvr_plugin_apply_window_size(gint skin_w, gint skin_h)
 {
 	if (!state)
@@ -99,9 +121,55 @@ void cvr_plugin_apply_window_geometry(gint x, gint y, gint skin_w, gint skin_h)
 		return;
 	cvr_plugin_apply_window_size(skin_w, skin_h);
 	dock_set_uposition(state->window, x, y);
-	state->cfg.window_x = x;
-	state->cfg.window_y = y;
+	if (cfg.cover_apply_recovery)
+	{
+		state->cfg.has_recovery = TRUE;
+		state->cfg.recovery_x = x;
+		state->cfg.recovery_y = y;
+	}
+	else
+	{
+		state->cfg.window_x = x;
+		state->cfg.window_y = y;
+		state->cfg.has_recovery = FALSE;
+		g_clear_pointer(&state->cfg.recovery_monitor, g_free);
+		state->cfg.recovery_relative = FALSE;
+	}
+	cvr_window_sync_main(state, x, y);
 	cvr_config_save(&state->cfg);
+}
+
+gboolean cvr_plugin_get_drag_bar(gint *left, gint *top, gint *width,
+				 gint *height, gint *scale)
+{
+	CvrLayout layout;
+	gint widget_w, widget_h, skin_w, skin_h, skin_scale, excl;
+	gdouble lscale;
+
+	if (!state || !state->window || !left || !top || !width ||
+	    !height || !scale)
+		return FALSE;
+	skin_scale = cvr_window_skin_scale(state);
+	lscale = cvr_window_lscale(state);
+	widget_w = gtk_widget_get_width(state->window);
+	widget_h = gtk_widget_get_height(state->window);
+	if (widget_w <= 0 || widget_h <= 0)
+	{
+		widget_w = state->cfg.window_width * skin_scale;
+		widget_h = state->cfg.window_height * skin_scale;
+	}
+	cvr_skin_size_from_widget(widget_w, widget_h, lscale, &skin_w,
+				  &skin_h);
+	cvr_layout_compute(state, skin_w, skin_h, &layout);
+	excl = layout.frame_right;
+	if (layout.title_h && state->cfg.lyrics_enabled)
+		excl += 20;
+	*left = 0;
+	*top = 0;
+	*width = MAX(0, skin_w - excl) * skin_scale;
+	*height = MAX(layout.frame_top + layout.title_h, 1) * skin_scale;
+	*scale = skin_scale;
+	return *width > 0 && *height > 0;
 }
 
 void cvr_request_disable(void)

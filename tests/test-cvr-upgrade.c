@@ -31,6 +31,9 @@
 #include <string.h>
 
 Config cfg;
+void skinnedwin_layout_sync(void)
+{
+}
 GList *disabled_iplugins;
 gboolean xmms_first_run = FALSE;
 gboolean playlist_font_scale_from_config = FALSE;
@@ -344,91 +347,6 @@ static void test_hidden_main_avoids_visible_windows(void)
 		       in.playlist_rect.y < p.rect.y + p.rect.height);
 }
 
-static void test_rescale_position_ratio(void)
-{
-	gint x = 600, y = 240;
-	gint mx = 100, my = 120;
-
-	g_assert_true(cvr_upgrade_rescale_position(&x, &y, 2.0));
-	g_assert_cmpint(x, ==, 1200);
-	g_assert_cmpint(y, ==, 480);
-
-	g_assert_true(cvr_upgrade_rescale_position(&mx, &my, 2.0));
-	g_assert_cmpint(mx, ==, 200);
-	g_assert_cmpint(my, ==, 240);
-	g_assert_cmpint(x - mx, ==, 2 * (600 - 100));
-	g_assert_cmpint(y - my, ==, 2 * (240 - 120));
-
-	x = -1;
-	y = 50;
-	g_assert_false(cvr_upgrade_rescale_position(&x, &y, 2.0));
-	g_assert_cmpint(x, ==, -1);
-	g_assert_cmpint(y, ==, 50);
-
-	x = 300;
-	y = 400;
-	g_assert_false(cvr_upgrade_rescale_position(&x, &y, 1.0));
-	g_assert_cmpint(x, ==, 300);
-	g_assert_cmpint(y, ==, 400);
-}
-
-static void test_rescale_config_cvr_window_xy(void)
-{
-	gchar *dir = g_dir_make_tmp("xmms-cvr-rescale-XXXXXX", NULL);
-	gchar *path;
-	ConfigFile *file;
-	gint value;
-
-	g_assert_nonnull(dir);
-	g_setenv("XMMS_USER_DIR", dir, TRUE);
-	path = g_build_filename(dir, "config", NULL);
-	{
-		gboolean written = g_file_set_contents(path,
-			"[xmms]\nplayer_x=100\nplayer_y=120\n"
-			"[coverviewerxp]\ncoverviewerxp_default_applied=TRUE\n"
-			"window_x=600\nwindow_y=240\nwindow_width=300\nwindow_height=290\n",
-			-1, NULL);
-
-		g_assert_true(written);
-	}
-
-	g_assert_true(cvr_upgrade_rescale_config_position(2.0));
-	g_assert_false(cvr_upgrade_rescale_config_position(1.0));
-
-	file = xmms_cfg_open_file(path);
-	g_assert_nonnull(file);
-	g_assert_true(xmms_cfg_read_int(file, CVR_DEFAULT_SECTION, "window_x", &value));
-	g_assert_cmpint(value, ==, 1200);
-	g_assert_true(xmms_cfg_read_int(file, CVR_DEFAULT_SECTION, "window_y", &value));
-	g_assert_cmpint(value, ==, 480);
-	g_assert_true(xmms_cfg_read_int(file, CVR_DEFAULT_SECTION, "window_width", &value));
-	g_assert_cmpint(value, ==, 300);
-	g_assert_true(xmms_cfg_read_int(file, CVR_DEFAULT_SECTION, "window_height", &value));
-	g_assert_cmpint(value, ==, 290);
-	g_assert_true(xmms_cfg_read_int(file, "xmms", "player_x", &value));
-	g_assert_cmpint(value, ==, 100);
-	xmms_cfg_free(file);
-
-	{
-		gboolean written = g_file_set_contents(path,
-			"[coverviewerxp]\nwindow_x=-1\nwindow_y=-1\n", -1, NULL);
-
-		g_assert_true(written);
-	}
-	g_assert_false(cvr_upgrade_rescale_config_position(2.0));
-	file = xmms_cfg_open_file(path);
-	g_assert_nonnull(file);
-	g_assert_true(xmms_cfg_read_int(file, CVR_DEFAULT_SECTION, "window_x", &value));
-	g_assert_cmpint(value, ==, -1);
-	xmms_cfg_free(file);
-
-	g_unsetenv("XMMS_USER_DIR");
-	g_unlink(path);
-	g_rmdir(dir);
-	g_free(path);
-	g_free(dir);
-}
-
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
@@ -450,9 +368,5 @@ int main(int argc, char **argv)
 			test_monitor_workarea_uses_main_window_monitor);
 	g_test_add_func("/cvr-upgrade/hidden-main-avoids-visible-windows",
 			test_hidden_main_avoids_visible_windows);
-	g_test_add_func("/cvr-upgrade/rescale-position-ratio",
-			test_rescale_position_ratio);
-	g_test_add_func("/cvr-upgrade/rescale-config-cvr-window-xy",
-			test_rescale_config_cvr_window_xy);
 	return g_test_run();
 }

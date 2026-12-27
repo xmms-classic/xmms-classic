@@ -21,13 +21,16 @@
 #include "cvr_frame.h"
 #include "cvr_scale.h"
 
+#include "xmms/dock_snap.h"
 #include "xmms/skin.h"
+#include "xmms/window_placement.h"
 
 void cvr_resize_begin(CvrState *st, gint start_w, gint start_h,
 		      gdouble x, gdouble y)
 {
 	if (!st)
 		return;
+	window_placement_cancel_pending();
 	g_clear_handle_id(&st->settle_source_id, g_source_remove);
 	st->resizing = TRUE;
 	st->resize_start_w = start_w;
@@ -39,24 +42,39 @@ void cvr_resize_begin(CvrState *st, gint start_w, gint start_h,
 void cvr_resize_target_from(CvrState *st, gdouble x, gdouble y,
 			    gint *w, gint *h)
 {
-	gdouble lscale;
+	static const ResizeSnapAxis width_axis = {
+		CVR_MIN_WIDTH, CVR_MIN_WIDTH, CVR_WIDTH_STEP
+	};
+	static const ResizeSnapAxis height_axis = {
+		CVR_MIN_HEIGHT, CVR_MIN_HEIGHT, CVR_HEIGHT_STEP
+	};
+	gdouble lscale, raw_w, raw_h;
 
 	if (!st || !w || !h)
 		return;
 	lscale = cvr_window_lscale(st);
-	cvr_frame_resize_from(st->resize_start_w, st->resize_start_h,
-			      (x - st->resize_start_x) / lscale,
-			      (y - st->resize_start_y) / lscale,
-			      skin != NULL, w, h);
+	raw_w = st->resize_start_w + (x - st->resize_start_x) / lscale;
+	raw_h = st->resize_start_h + (y - st->resize_start_y) / lscale;
+	dock_snap_resize(st->window, cvr_window_skin_scale(st),
+			 st->resize_start_w, st->resize_start_h,
+			 raw_w, raw_h, &width_axis, &height_axis,
+			 skin != NULL, w, h);
 }
 
 static void apply_motion_target(CvrState *st, gdouble x, gdouble y)
 {
-	gint w, h;
+	gint w, h, old_w = st->cfg.window_width;
+	gint old_h = st->cfg.window_height;
+	gint scale = cvr_window_skin_scale(st);
 
 	cvr_resize_target_from(st, x, y, &w, &h);
-	if (w != st->cfg.window_width || h != st->cfg.window_height)
+	if (w != old_w || h != old_h)
+	{
 		cvr_window_apply_skin_size(st, w, h);
+		dock_snap_shift_neighbors(st->window, old_w * scale,
+					  old_h * scale, w * scale,
+					  h * scale);
+	}
 }
 
 void cvr_resize_motion(CvrState *st, gdouble x, gdouble y)

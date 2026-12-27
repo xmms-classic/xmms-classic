@@ -21,6 +21,7 @@
 #include "main_internal.h"
 #include "cvr_first_run_layout.h"
 #include "cvr_upgrade_layout.h"
+#include "window_placement.h"
 #include "libxmms/trace.h"
 #include "vis_host_lifecycle.h"
 
@@ -84,6 +85,7 @@ void mainwin_set_enlarged(gboolean enlarged)
 
 	if (cfg.skin_baseline_scale >= XMMS_SKIN_MAX_SCALE)
 		return;
+	window_placement_cancel_pending();
 	cfg.skin_enlarge = enlarged;
 	scale = cfg.skin_baseline_scale + (enlarged ? 1 : 0);
 	if (!playlist_font_scale_from_config)
@@ -213,8 +215,7 @@ void mainwin_quit_cb(void)
 
 	xmms_quitting = TRUE;
 	xmms_trace_stage("shutdown.begin", NULL);
-	cvr_first_run_layout_cancel_startup();
-	cvr_upgrade_cancel_placement();
+	window_placement_cancel_pending();
 	input_stop();
 	gtk_widget_hide(equalizerwin);
 	gtk_widget_hide(playlistwin);

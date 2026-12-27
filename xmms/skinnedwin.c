@@ -17,6 +17,7 @@
  */
 #include "libxmms/trace_input.h"
 #include "xmms.h"
+#include "window_placement.h"
 
 struct _SkinnedWindow
 {
@@ -114,7 +115,7 @@ static void sw_create_shell(SkinnedWindow * sw)
 		gtk_window_set_transient_for(GTK_WINDOW(sw->window),
 					     GTK_WINDOW(mainwin));
 
-	if (spec->pos_x && *spec->pos_x != -1 && cfg.save_window_position)
+	if (spec->pos_x && spec->pos_y)
 		dock_set_uposition(sw->window, *spec->pos_x, *spec->pos_y);
 
 	util_set_default_window_size(GTK_WINDOW(sw->window),
@@ -195,13 +196,13 @@ void skinnedwin_real_show(SkinnedWindow * sw)
 		skinnedwin_set_shape_mask(sw);
 	}
 
-	if (!pposition_broken && *spec->pos_x != -1 &&
-	    cfg.save_window_position && cfg.show_wm_decorations)
+	if (!pposition_broken && spec->pos_x && spec->pos_y &&
+	    cfg.show_wm_decorations)
 		dock_set_uposition(sw->window, *spec->pos_x, *spec->pos_y);
 
 	gtk_widget_set_visible(sw->window, TRUE);
 
-	if (pposition_broken && *spec->pos_x != -1 && cfg.save_window_position)
+	if (pposition_broken && spec->pos_x && spec->pos_y)
 		dock_set_uposition(sw->window, *spec->pos_x, *spec->pos_y);
 
 	if (plan.resize)
@@ -240,6 +241,7 @@ void skinnedwin_set_shade(SkinnedWindow * sw, gboolean shaded)
 	if (*spec->shaded == shaded)
 		return;
 
+	window_placement_cancel_pending();
 	*spec->shaded = shaded;
 	new_h = (shaded ? spec->shade_height : spec->skin_height()) *
 		sw_scale(sw);
@@ -276,13 +278,9 @@ void skinnedwin_set_shape_mask(SkinnedWindow * sw)
 					    *spec->shaded));
 }
 
-void skinnedwin_record_position(SkinnedWindow * sw)
+const SkinnedWindowSpec *skinnedwin_spec(SkinnedWindow * sw)
 {
-	const SkinnedWindowSpec *spec = sw->spec;
-
-	if (!gtk_widget_get_visible(sw->window))
-		return;
-	widget_surface_root_origin(sw->window, spec->pos_x, spec->pos_y);
+	return sw->spec;
 }
 
 void skinnedwin_configure(SkinnedWindow * sw, WidgetEvent * event)
@@ -407,20 +405,35 @@ void skinnedwin_resize_surface(SkinnedWindow * sw, gint skin_w, gint skin_h)
 	widget_list_change_surface(*sw->spec->widgets, *sw->spec->surface);
 }
 
-void skinnedwin_set_scale(SkinnedWindow * sw, gint scale_minus_one)
+static void sw_set_scale_shell(SkinnedWindow * sw, gint scale_minus_one,
+			       gboolean move_docked)
 {
 	gint scale = scale_minus_one + 1;
 
+	window_placement_cancel_pending();
 	if (scale < 1)
 		scale = 1;
-
-	dock_resize(dock_window_list, sw->window, sw_skin_w(sw) * scale,
-		    sw_skin_h(sw) * scale);
+	if (move_docked)
+		dock_resize(dock_window_list, sw->window, sw_skin_w(sw) * scale,
+			    sw_skin_h(sw) * scale);
+	else
+		dock_resize_widget(sw->window, sw_skin_w(sw) * scale,
+				   sw_skin_h(sw) * scale);
 	util_set_default_window_size(GTK_WINDOW(sw->window),
 				     sw_skin_w(sw) * scale,
 				     sw_skin_h(sw) * scale);
 	skinnedwin_set_shape_mask(sw);
 	skinnedwin_draw(sw, TRUE);
+}
+
+void skinnedwin_set_scale(SkinnedWindow * sw, gint scale_minus_one)
+{
+	sw_set_scale_shell(sw, scale_minus_one, TRUE);
+}
+
+void skinnedwin_resize_scale(SkinnedWindow * sw, gint scale_minus_one)
+{
+	sw_set_scale_shell(sw, scale_minus_one, FALSE);
 }
 
 static gboolean sw_xevent(GdkDisplay * display, gpointer xevent_data,
@@ -470,5 +483,13 @@ void skinnedwin_xevent_init(void)
 GtkWidget *skinnedwin_window(SkinnedWindow * sw)
 {
 	return sw->window;
+}
+
+void dock_resize_widget(GtkWidget *widget, gint new_w, gint new_h)
+{
+	gint old_w, old_h;
+
+	dock_get_widget_size(widget, &old_w, &old_h);
+	dock_window_resize(widget, new_w, new_h, old_w, old_h);
 }
 

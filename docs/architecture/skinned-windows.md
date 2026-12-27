@@ -138,16 +138,20 @@ Enabling the preference rescales the equalizer to the player's current scale.
 `skinnedwin_set_scale_all(new_scale)` in `skinnedwin_layout.c` owns a runtime
 scale change. It performs these steps in order:
 
-1. Record the current positions and sizes of the main, equalizer, and playlist
-   windows while `cfg.doublesize` still has the old scale.
-2. Set `cfg.doublesize = new_scale - 1`.
-3. Resize the main window with `dock_resize()`, then set its GTK default size
-   with `util_set_default_window_size()`. Update its shape mask and repaint.
-4. If `eq_doublesize_linked` is set, apply the new scale to the equalizer.
-5. Apply the new scale to the playlist, which also reloads its font and
-   updates its hint sizing.
-6. Resnap the dock group from the old geometry to the new geometry so windows
-   that shared a dock edge stay flush.
+1. Record the current geometry of the main, equalizer, playlist, and active
+   CoverViewerXP windows while `cfg.doublesize` still has the old scale,
+   including hidden and shaded windows and the equalizer's actual scale.
+2. Compute the new dimensions at `new_scale` and scale exact edge-docked groups
+   around their top-left anchors with `window_geometry_scale_layout()`. A
+   detached window keeps its own top-left position; proximity alone never joins
+   a group.
+3. Set `cfg.doublesize = new_scale - 1` and resize each core window without
+   moving docked neighbors. Hidden and shaded states stay as they are.
+4. Apply the computed positions and sizes to all four windows, including the
+   CoverViewerXP window through its plugin geometry helper.
+5. Reuse an unedited scale-roundtrip snapshot when toggling back to an earlier
+   scale; a user edit discards the chain and the current layout becomes the new
+   shared arrangement.
 
 `skinnedwin_set_scale()` is the single-window form used for the equalizer and
 preferences updates. It resizes through `dock_resize()`, updates GTK's default
@@ -181,21 +185,25 @@ Run `just test` cases `skinnedwin-layout/enlarge-updates-shape-masks` and
 shape bounds and `WM_NORMAL_HINTS` min/max before and after toggling, including
 the return to the baseline size.
 
-### Position conversion and docking
+### Position restoration and docking
 
 Each skinned window's position lives in `cfg` (`player_x/y`, `playlist_x/y`,
-`equalizer_x/y`). `window_scale` records the scale used when those coordinates
-were saved. At startup, when `window_scale` differs from the current effective
-scale, `main.c` rescales the saved coordinates by
-`effective_scale / window_scale` before the windows are created. If the
-effective equalizer is linked to the player, its position is converted too.
+`equalizer_x/y`). Saved desktop coordinates stay absolute across skin scale,
+DPI and restart changes; `window_scale` records the scale at which a layout was
+saved so edge-docked groups can be reconstructed. At startup,
+`window_startup_prepare()` validates coordinate pairs and dimensions together,
+keeps valid layouts unchanged, scales exact edge-docked groups around their
+top-left anchor when the effective scale changes, and places only missing or
+malformed windows safely without moving valid windows. Legacy `-1` sentinel
+pairs migrate as unset, and an explicitly saved zero is a valid coordinate.
+When `save_window_positions` is disabled, the default layout is displayed on
+the primary monitor without overwriting saved geometry, including
+CoverViewerXP.
 
 `dock.c` tracks windows that are docked by edge adjacency and snap distance.
 When a scale change resizes windows, `skinnedwin_layout.c` compares old and new
 geometry and repositions docked followers so they remain flush to the same
-edge. At startup `skinnedwin_resnap_startup()` performs the same resnap for
-saved layouts after scale changes. Docking is UI chrome only and never affects
-playback.
+edge. Docking is UI chrome only and never affects playback.
 
 Windowshade uses the same geometry machinery with a height of
 `14 * effective_scale`. `skinnedwin_set_shade()` resizes through

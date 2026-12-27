@@ -25,7 +25,8 @@
 	"playlist_width=300\n" \
 	"playlist_height=232\n" \
 	"playlist_visible=TRUE\n" \
-	"equalizer_visible=TRUE\n"
+	"equalizer_visible=TRUE\n" \
+	"window_scale=1\n"
 
 #define SINGLE_CHAIN_CONFIG \
 	VERTICAL_CHAIN_CONFIG \
@@ -43,6 +44,7 @@
 	"playlist_width=300\n" \
 	"playlist_height=232\n" \
 	"skin_scale=3.0\n" \
+	"window_scale=1\n" \
 	"playlist_visible=TRUE\n" \
 	"equalizer_visible=TRUE\n"
 
