@@ -11,6 +11,12 @@
 
 static GtkWidget *test_window = NULL;
 static gint screen_width, screen_height;
+static gint screen_scale = 1;
+
+static gint root_coord(gint logical)
+{
+	return logical * screen_scale;
+}
 
 static void pump(void)
 {
@@ -115,6 +121,7 @@ static void surface_rect(GtkWidget * popover, GdkRectangle * rect)
 {
 	GdkSurface *surface = gtk_native_get_surface(GTK_NATIVE(popover));
 	GdkDisplay *display = gdk_surface_get_display(surface);
+	gint scale = MAX(gdk_surface_get_scale_factor(surface), 1);
 	Window root, child;
 	int ox = 0, oy = 0, x = 0, y = 0;
 	unsigned int width = 0, height = 0, border = 0, depth = 0;
@@ -126,10 +133,10 @@ static void surface_rect(GtkWidget * popover, GdkRectangle * rect)
 	g_assert_true(XGetGeometry(GDK_DISPLAY_XDISPLAY(display),
 		GDK_SURFACE_XID(surface), &root, &x, &y,
 		&width, &height, &border, &depth));
-	rect->x = ox;
-	rect->y = oy;
-	rect->width = (gint) width;
-	rect->height = (gint) height;
+	rect->x = ox / scale;
+	rect->y = oy / scale;
+	rect->width = (gint) width / scale;
+	rect->height = (gint) height / scale;
 }
 
 static void widget_rect(GtkWidget * widget, GdkRectangle * rect)
@@ -140,14 +147,16 @@ static void widget_rect(GtkWidget * widget, GdkRectangle * rect)
 	graphene_rect_t bounds;
 	Window root, child;
 	int ox = 0, oy = 0;
+	gint scale;
 
 	g_assert_true(XTranslateCoordinates(GDK_DISPLAY_XDISPLAY(display),
 		GDK_SURFACE_XID(surface),
 		gdk_x11_display_get_xrootwindow(display), 0, 0,
 		&ox, &oy, &child));
 	g_assert_true(gtk_widget_compute_bounds(widget, native, &bounds));
-	rect->x = ox + (gint) (bounds.origin.x + 0.5);
-	rect->y = oy + (gint) (bounds.origin.y + 0.5);
+	scale = MAX(gdk_surface_get_scale_factor(surface), 1);
+	rect->x = ox / scale + (gint) (bounds.origin.x + 0.5);
+	rect->y = oy / scale + (gint) (bounds.origin.y + 0.5);
 	rect->width = (gint) (bounds.size.width + 0.5);
 	rect->height = (gint) (bounds.size.height + 0.5);
 }
@@ -160,14 +169,15 @@ static void popover_content_rect(GtkWidget * popover, GdkRectangle * rect)
 	graphene_rect_t bounds;
 	Window root, child;
 	int ox = 0, oy = 0;
+	gint scale = MAX(gdk_surface_get_scale_factor(surface), 1);
 
 	g_assert_true(XTranslateCoordinates(GDK_DISPLAY_XDISPLAY(display),
 		GDK_SURFACE_XID(surface),
 		gdk_x11_display_get_xrootwindow(display), 0, 0,
 		&ox, &oy, &child));
 	g_assert_true(gtk_widget_compute_bounds(box, popover, &bounds));
-	rect->x = ox + (gint) (bounds.origin.x + 0.5);
-	rect->y = oy + (gint) (bounds.origin.y + 0.5);
+	rect->x = ox / scale + (gint) (bounds.origin.x + 0.5);
+	rect->y = oy / scale + (gint) (bounds.origin.y + 0.5);
 	rect->width = (gint) (bounds.size.width + 0.5);
 	rect->height = (gint) (bounds.size.height + 0.5);
 }
@@ -197,7 +207,8 @@ static void test_edge_placement(void)
 	GMenu *menu = make_edge_menu();
 
 	util_menu_popup_flyout(&root, G_MENU_MODEL(menu), test_window,
-			       NULL, screen_width - 10, 100);
+			       NULL, root_coord(screen_width - 10),
+			       root_coord(100));
 	pump();
 	trigger = find_button(root, "Submenu");
 	hover_button(trigger);
@@ -219,7 +230,8 @@ static void test_edge_placement(void)
 			<=, 2);
 
 	util_menu_popup_flyout(&root, G_MENU_MODEL(menu), test_window,
-			       NULL, 100, screen_height - 10);
+			       NULL, root_coord(100),
+			       root_coord(screen_height - 10));
 	pump();
 	trigger = find_button(root, "Submenu");
 	hover_button(trigger);
@@ -240,7 +252,7 @@ static void test_edge_placement(void)
 	g_assert_cmpint(surface.y + surface.height, <=, screen_height + 8);
 
 	util_menu_popup_flyout(&root, G_MENU_MODEL(menu), test_window,
-			       NULL, 10, 10);
+			       NULL, root_coord(10), root_coord(10));
 	pump();
 	trigger = find_button(root, "Submenu");
 	hover_button(trigger);
@@ -276,7 +288,8 @@ static void test_child_anchor_placement(void)
 	pump();
 	widget_rect(anchor, &anchor_rect);
 	util_menu_popup_flyout(&root, G_MENU_MODEL(menu), anchor, NULL,
-			       anchor_rect.x + 80, anchor_rect.y + 40);
+			       root_coord(anchor_rect.x + 80),
+			       root_coord(anchor_rect.y + 40));
 	pump();
 	trigger = find_button(root, "Submenu");
 	hover_button(trigger);
@@ -302,11 +315,14 @@ static void move_pointer(Display *display, GtkWidget *widget)
 	if (widget)
 	{
 		widget_rect(widget, &rect);
-		XTestFakeMotionEvent(display, -1, rect.x + rect.width / 2,
-				     rect.y + rect.height / 2, 0);
+		XTestFakeMotionEvent(display, -1,
+				     root_coord(rect.x + rect.width / 2),
+				     root_coord(rect.y + rect.height / 2), 0);
 	}
 	else
-		XTestFakeMotionEvent(display, -1, screen_width - 5, 5, 0);
+		XTestFakeMotionEvent(display, -1,
+				     root_coord(screen_width - 5),
+				     root_coord(5), 0);
 	XSync(display, False);
 	for (gint i = 0; i < 5; i++)
 		pump();
@@ -343,9 +359,11 @@ static void test_menu_dismissal(gconstpointer data)
 	{
 		if (flyout)
 			util_menu_popup_flyout(&root, G_MENU_MODEL(menu),
-				test_window, G_ACTION_GROUP(group), 100, 100);
+				test_window, G_ACTION_GROUP(group),
+				root_coord(100), root_coord(100));
 		else
-			util_menu_popup(menu, 100, 100);
+			util_menu_popup(menu, root_coord(100),
+					root_coord(100));
 		pump();
 		root = find_popover_with_label(test_window, "Options");
 		g_assert_nonnull(root);
@@ -400,7 +418,7 @@ static void test_pointer_leave_keeps_menu_open(void)
 	GtkWidget *root;
 
 	g_menu_append(menu, "Test item", "mw.test");
-	util_menu_popup(menu, 100, 100);
+	util_menu_popup(menu, root_coord(100), root_coord(100));
 	pump();
 	root = find_popover_with_label(test_window, "Test item");
 	g_assert_nonnull(root);
@@ -432,6 +450,7 @@ int main(int argc, char **argv)
 	gdk_monitor_get_geometry(monitor, &geometry);
 	screen_width = geometry.width;
 	screen_height = geometry.height;
+	screen_scale = MAX(gdk_monitor_get_scale_factor(monitor), 1);
 	g_object_unref(monitor);
 	test_window = gtk_window_new();
 	gtk_window_set_default_size(GTK_WINDOW(test_window), 275, 116);

@@ -98,6 +98,7 @@ xmms_classic_sources = files(
   'skinnedwin_chrome.c',
   'skinnedwin_layout.c',
   'widget.c',
+  'widget_coords.c',
   'sbutton.c',
   'pbutton.c',
   'tbutton.c',

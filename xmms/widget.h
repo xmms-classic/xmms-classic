@@ -73,6 +73,9 @@ void widget_connect_close(GtkWidget * widget, WidgetCloseCb cb, gpointer data);
 void widget_event_update_pointer(GtkWidget * widget, WidgetEvent * event);
 
 void widget_surface_root_origin(GtkWidget * widget, gint * x, gint * y);
+gint widget_surface_scale_factor(GtkWidget * widget);
+void widget_root_to_local(GtkWidget * widget, gdouble x_root, gdouble y_root,
+			  gdouble * x, gdouble * y);
 
 typedef struct _Widget
 {
