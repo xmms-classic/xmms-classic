@@ -30,6 +30,8 @@
 
 #include "ctrlproto.h"
 
+static const guint8 frame_magic[4] = { 'X', 'M', '2', 'F' };
+
 static guint16 get_le16(const guint8 *p)
 {
 	return (guint16) p[0] | ((guint16) p[1] << 8);

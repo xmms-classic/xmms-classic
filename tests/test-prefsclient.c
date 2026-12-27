@@ -180,6 +180,43 @@ static void test_config_round_trip(void)
 	g_assert_cmpstr(server.last_value, ==, "3");
 }
 
+static void test_config_preset_settings(void)
+{
+	FakeServer server;
+	gint session = new_session();
+	PrefsClient *client;
+	gchar *value = NULL;
+
+	server_start(&server, session);
+	client = prefs_client_new(session);
+	g_assert_true(prefs_client_config_get_string(client, "xmms",
+						"eqpreset_default_file",
+						&value));
+	g_assert_cmpstr(value, ==, "dir_default.preset");
+	g_free(value);
+	value = NULL;
+	g_assert_true(prefs_client_config_get_string(client, "xmms",
+						"eqpreset_extension",
+						&value));
+	g_assert_cmpstr(value, ==, "preset");
+	g_free(value);
+	value = NULL;
+	g_assert_false(prefs_client_config_get_string(client, "xmms",
+						     "no_such_key", &value));
+	g_assert_null(value);
+	g_assert_true(prefs_client_config_set_string(client, "xmms",
+						"eqpreset_default_file",
+						"custom.preset"));
+	g_assert_true(prefs_client_config_set_string(client, "xmms",
+						"eqpreset_extension", "eqp"));
+	prefs_client_free(client);
+	server_stop(&server);
+	g_assert_cmpint(server.config_get_calls, ==, 3);
+	g_assert_cmpint(server.config_set_calls, ==, 2);
+	g_assert_cmpstr(server.last_key, ==, "eqpreset_extension");
+	g_assert_cmpstr(server.last_value, ==, "eqp");
+}
+
 int main(int argc, char **argv)
 {
 	signal(SIGPIPE, SIG_IGN);
@@ -196,6 +233,8 @@ int main(int argc, char **argv)
 			test_repeated_enumeration);
 	g_test_add_func("/prefsclient/config-round-trip",
 			test_config_round_trip);
+	g_test_add_func("/prefsclient/config-preset-settings",
+			test_config_preset_settings);
 	g_test_add_func("/prefsclient/async-main-context",
 			test_async_main_context);
 	g_test_add_func("/prefsclient/async-timeout", test_async_timeout);
