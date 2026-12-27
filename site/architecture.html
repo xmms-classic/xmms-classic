@@ -132,10 +132,26 @@
 	<div class="flow"><span>Decode and apply supported EQ settings</span><span>Apply output effects and convert samples</span><span>Buffer samples</span><span>Write to a device or file</span></div>
 	<div class="clients"><span><strong>Audio samples</strong>Tell a visualizer what to draw</span><span><strong>Playback position</strong>Helps match the picture to the sound</span></div>
 </figure>
-<p>The exact order depends on the decoder. For example, the <code>ffaudio</code> plugin applies its volume adjustment and supported equalizer settings before it sends samples to the visualizer and output. Effects applied later by the output are audible but absent from the visualization.</p>
+<p>The exact order depends on the decoder. The <a href="https://github.com/xmms-classic/xmms-classic/blob/main/Input/ffaudio/plugin.c"><code>ffaudio</code> plugin</a> sets aside samples for visualization after adjusting the volume and before applying the equalizer. It sends those samples to the visualizer first, then calls <code>write_audio()</code> with the audio for playback. The listener hears the equalizer and output effects, but neither changes the visualization.</p>
 <h3>Playback controls and the GTK event loop</h3>
 <p>GTK runs a loop that handles clicks, redraws and scheduled work. XMMS Classic retains the 10 ms playback check from XMMS 1.2.11. Its <a href="https://github.com/xmms-classic/xmms-classic/blob/main/xmms/mainwin_idle.c">current implementation</a> checks the playback time, handles errors, detects the end of the track and processes waiting commands.</p>
 <p>The 10 ms interval determines when the function is eligible to run. If GTK is still processing another event, the playback check waits. The output thread can continue sending buffered samples to the sound card during that time. Starting the next track requires the GTK thread to run again.</p>
+<h3>How GTK detects the end of a track</h3>
+<p>The <code>ffaudio</code> decoder thread in XMMS Classic sets a flag in the plugin when it reaches the end of the file. It then waits for a seek or a stop. The output worker can still have music left to play.</p>
+<figure class="sequence">
+	<figcaption>Two playback checks after the last file read</figcaption>
+	<div aria-hidden="true"><strong>Decoder thread</strong><strong>ffaudio plugin</strong><strong>GTK thread</strong></div>
+	<ol>
+		<li class="message right col-2"><b>Decoder thread to ffaudio plugin: </b>Set end-of-file flag</li>
+		<li class="action col-1"><b>Decoder thread: </b>Wait for a command</li>
+		<li class="message left col-4"><b>GTK thread to ffaudio plugin: </b>Check playback time</li>
+		<li class="reply right col-4"><b>ffaudio plugin to GTK thread: </b>Still playing at 2:59</li>
+		<li class="message left col-4"><b>GTK thread to ffaudio plugin: </b>Check again</li>
+		<li class="reply right col-4"><b>ffaudio plugin to GTK thread: </b>Track finished (-1)</li>
+		<li class="action col-5"><b>GTK thread: </b>Start next track</li>
+	</ol>
+</figure>
+<p>Both playback checks run on the GTK thread. Its <code>input_get_time()</code> call reads the flag through the plugin's <code>get_time()</code> function without waking the decoder. While the output is still playing, the plugin returns the playback position in milliseconds. Once playback finishes, it returns <code>-1</code>. The <a href="https://github.com/xmms-classic/xmms-classic/blob/main/xmms/playlist_playback.c">playlist code</a> stops the old decoder and, if playback should continue, selects and starts the next track.</p>
 <h3>Applying equalizer settings</h3>
 <p>The slider, preset loader and remote controller call the <a href="https://github.com/xmms-classic/xmms-classic/blob/main/xmms/eq_state.c">same equalizer code</a>. It limits the value to the allowed range, rounds it to a valid step and stores it. It then calls <code>input_set_eq()</code> to update the decoder and redraws the control. The preset menu marks the preset that matches the current values.</p>
 </section>
@@ -158,8 +174,21 @@
 		</div>
 	</div>
 </figure>
-<p>The shared code stores samples in a <strong>ring buffer</strong>. When the read or write position reaches the end of the allocated memory, it wraps back to the beginning.</p>
-<p>A device may accept only part of a write. For example, if the output offers 4,096 bytes and the device accepts 1,024, the adapter reports 1,024. The shared code advances the read position by that amount, leaving 3,072 bytes for the next write. Advancing too far would drop samples. Advancing too little would repeat them.</p>
+<h3>How the decoder and output worker share a buffer</h3>
+<p>During buffered playback, the decoder thread runs the output effects and writes the resulting samples to a <strong>ring buffer</strong>, an area of memory it shares with the output worker. The decoder advances the write position and the worker advances the read position. Each position wraps back to the beginning when it reaches the end of the buffer.</p>
+<figure class="sequence">
+	<figcaption>A device accepts part of a block of audio</figcaption>
+	<div aria-hidden="true"><strong>Decoder thread</strong><strong>Ring buffer</strong><strong>Output worker</strong></div>
+	<ol>
+		<li class="message right col-2"><b>Decoder thread to Ring buffer: </b>Store 4,096 bytes</li>
+		<li class="message right col-4"><b>Ring buffer to Output worker: </b>4,096 bytes available</li>
+		<li class="action col-1"><b>Decoder thread: </b>Decode next block</li>
+		<li class="action col-5"><b>Output worker: </b>Write 1,024 bytes</li>
+		<li class="message left col-4"><b>Output worker to Ring buffer: </b>Advance by 1,024 bytes</li>
+		<li class="action col-3"><b>Ring buffer: </b>3,072 bytes left</li>
+	</ol>
+</figure>
+<p>In this example, the <a href="https://github.com/xmms-classic/xmms-classic/blob/main/Output/core/output_pump.c">output worker</a> offers the device 4,096 bytes, but the device accepts only 1,024. The worker advances the read position by that amount so the next write starts at the first byte the device hasn't accepted. Meanwhile, the decoder can fill the space the worker has freed.</p>
 <h3>Handling the end of a track, seeking and errors</h3>
 <p>The decoder can reach the end of a file while the output still has samples in its buffer. The player needs to distinguish normal completion from a change in playback position or a device failure.</p>
 <table><thead><tr><th scope="col">Event</th><th scope="col">What the output should do</th></tr></thead><tbody><tr><td>The track ends normally</td><td>Finish writing the buffered samples. The code calls this draining the buffer. Disk Writer can then finish the WAV file.</td></tr><tr><td>The listener jumps to another part of the song</td><td>Discard the old samples, or flush the buffer, so the listener hears the new position.</td></tr><tr><td>A device keeps accepting zero bytes</td><td>Report a failure so the player can stop waiting for a write that never finishes.</td></tr><tr><td>The playback clock reaches the end but the device still reports that it's playing</td><td>The AAC and <code>ffaudio</code> decoders also check the clock so a stuck status flag can't hold up the next track indefinitely.</td></tr></tbody></table>
@@ -227,8 +256,19 @@
 <table><thead><tr><th scope="col">What the player is waiting for</th><th scope="col">Limit</th></tr></thead><tbody><tr><td><a href="https://github.com/xmms-classic/xmms-classic/blob/main/xmms/control_reactor.h">Incoming requests</a></td><td>Up to 64 pending readers, 1 MiB of data per request and two seconds to finish an incomplete request</td></tr><tr><td><a href="https://github.com/xmms-classic/xmms-classic/blob/main/xmms/control_outbox.h">Outgoing replies</a></td><td>Up to 256 KiB waiting per connection, 1 MiB waiting in total and two seconds to finish sending</td></tr></tbody></table>
 <p>The outgoing limits count bytes still waiting to go out. A larger reply can pass through as the client reads it. A connection that a client keeps open to stay registered also has different rules from an unfinished request.</p>
 <h3>Command order and acknowledgements</h3>
-<p>Some commands get an acknowledgement as soon as the player puts them in a queue. Others get one only after the work finishes. A command that returns data may need no extra acknowledgement at all. Changing the timing would break programs that rely on the old behavior.</p>
-<p>For example, the command-line startup code can clear the playlist and then ask how many tracks remain. If the server acknowledges Clear before the edit takes effect, the count can include the old tracks. Waiting for GTK to complete the edit can also block startup if the GTK loop hasn't started yet. The current <a href="https://github.com/xmms-classic/xmms-classic/blob/main/xmms/control_dispatch.c">command handler</a> makes an exception for early startup.</p>
+<p>When a client sends Pause, the socket reader puts the command in a queue for the GTK thread. The reader sends one acknowledgement through the outbox. It confirms that the command entered the queue. GTK can apply Pause before or after the client receives that reply.</p>
+<figure class="sequence">
+	<figcaption>A remote client receives a reply before playback pauses</figcaption>
+	<div aria-hidden="true"><strong>Client</strong><strong>Socket reader</strong><strong>GTK thread</strong></div>
+	<ol>
+		<li class="message right col-2"><b>Client to Socket reader: </b>Send Pause</li>
+		<li class="queued right col-4"><b>Socket reader to GTK thread: </b>Queue Pause</li>
+		<li class="reply left col-2"><b>Socket reader to Client: </b>Command queued</li>
+		<li class="action col-5"><b>GTK thread: </b>Check the queue</li>
+		<li class="action col-5"><b>GTK thread: </b>Pause playback</li>
+	</ol>
+</figure>
+<p>Clear works differently. The command-line startup code can clear the playlist and then ask how many tracks remain. The player acknowledges Clear after the edit so the count reflects the change. Before GTK starts processing the queue, the <a href="https://github.com/xmms-classic/xmms-classic/blob/main/xmms/control_dispatch.c">command handler</a> lets the reader make the edit itself. Commands that return data can send a single reply without a separate acknowledgement.</p>
 <p>GTK can process the entire queue of waiting commands while holding a lock. During that time, mouse and keyboard events have to wait. Any change to how GTK schedules this work must preserve the <a href="https://github.com/xmms-classic/xmms-classic/blob/main/tests/test-ctrlserver-dispatch.c">order of replies</a>.</p>
 </section>
 <section id="8-matching-updates-to-the-current-track">
@@ -246,6 +286,22 @@
 <p>XMMS Classic also accepts calls through the older Input plugin interface, which has no playback ID parameter. In that case the player can check which track is current when it receives the call. It can't always tell which track the plugin was working on when it started. The <a href="https://github.com/xmms-classic/xmms-classic/blob/main/tests/test-playlist-identity.c">identity tests</a> cover the stronger checks available to plugins that supply the ID.</p>
 <h3>Playlist snapshots and notifications</h3>
 <p>The playlist keeps the list, queue, shuffle order and current entry together. A window can ask for a <strong>snapshot</strong>, a copy of the rows as they looked at one moment. It can draw those rows without holding the playlist lock. When the list changes, <a href="https://github.com/xmms-classic/xmms-classic/blob/main/xmms/playlist_notify.c">notifications</a> tell the window to refresh.</p>
+<h3>Filling in a missing title</h3>
+<p>As in XMMS 1.2.11, the <a href="https://github.com/xmms-classic/xmms-classic/blob/main/xmms/playlist_info.c">playlist information thread</a> in XMMS Classic copies a filename while it holds the playlist lock. It releases the lock before asking an Input plugin to read the file, so the listener can still edit the playlist.</p>
+<figure class="sequence">
+	<figcaption>Updating a playlist row after reading the file</figcaption>
+	<div aria-hidden="true"><strong>Playlist</strong><strong>Playlist worker</strong><strong>GTK thread</strong></div>
+	<ol>
+		<li class="message right col-2"><b>Playlist to Playlist worker: </b>Copy of filename</li>
+		<li class="action col-3"><b>Playlist worker: </b>Read file tags</li>
+		<li class="message left col-2"><b>Playlist worker to Playlist: </b>Check entry still exists</li>
+		<li class="message left col-2"><b>Playlist worker to Playlist: </b>Store title and length</li>
+		<li class="queued right col-4"><b>Playlist worker to GTK thread: </b>Queue a refresh</li>
+		<li class="action col-5"><b>GTK thread: </b>Redraw playlist</li>
+	</ol>
+</figure>
+<p>The thread takes the lock again before checking the entry. If the listener deleted the row, the thread discards the result. Otherwise it stores the new information, releases the lock and asks GTK to refresh the playlist.</p>
+<h3>Tracking every song change</h3>
 <p>A title label only needs the latest valid title. The Song Change plugin has a different requirement. It runs a command for each track change, so it needs every transition in order. It currently <a href="https://github.com/xmms-classic/xmms-classic/blob/main/docs/architecture/external-control.md">checks the playlist periodically</a> and can miss a track that starts and ends between checks.</p>
 </section>
 <section id="9-preferences-and-album-artwork">
@@ -294,7 +350,19 @@
 		</div>
 	</div>
 </figure>
-<p>A worker in <code>xmms-vis</code> repeatedly requests a <a href="https://github.com/xmms-classic/xmms-classic/blob/main/xmms/vis_frame.c">frame from the player</a>. It has space for one waiting reply. When a newer reply arrives, it replaces the previous one. When GTK is ready to draw, it picks up the latest reply. A slow visualizer can skip frames without building up a queue of old pictures.</p>
+<h3>When two frames arrive between redraws</h3>
+<p>A worker in <code>xmms-vis</code> repeatedly requests a <a href="https://github.com/xmms-classic/xmms-classic/blob/main/xmms/vis_frame.c">frame from the player</a> over the control socket. The worker and the GTK thread in <code>xmms-vis</code> share <a href="https://github.com/xmms-classic/xmms-classic/blob/main/vis/main.c">space for one frame</a>. If the worker receives frame B before GTK takes frame A, it replaces A with B.</p>
+<figure class="sequence">
+	<figcaption>The visualizer skips a frame</figcaption>
+	<div aria-hidden="true"><strong>Polling worker</strong><strong>Shared slot</strong><strong>GTK thread</strong></div>
+	<ol>
+		<li class="message right col-2"><b>Polling worker to Shared slot: </b>Store frame A</li>
+		<li class="message right col-2"><b>Polling worker to Shared slot: </b>Replace A with B</li>
+		<li class="message right col-4"><b>Shared slot to GTK thread: </b>Frame B</li>
+		<li class="action col-5"><b>GTK thread: </b>Draw frame B</li>
+	</ol>
+</figure>
+<p>The player continues sending audio to the device while the visualizer waits for its next redraw.</p>
 <p>The <a href="https://github.com/xmms-classic/xmms-classic/blob/main/docs/adr/0007-player-core-owns-the-vis-client-lifecycle.md">player starts and stops these programs</a>. Closing Preferences leaves them running. Closing a visualization normally removes it from the list to open next time. Quitting the entire player preserves that list so the same visualizations can return on restart.</p>
 </section>
 <section id="12-build-tools-and-plugin-compatibility">
