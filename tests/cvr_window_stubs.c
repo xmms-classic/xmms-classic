@@ -164,9 +164,8 @@ void cvr_test_key_reset(void)
 	key_cb_data = NULL;
 }
 
-void xmms_remote_play_pause(gint session)
+void local_action_play_pause(void)
 {
-	(void) session;
 }
 
 extern void __real_cvr_window_apply_default_size(CvrState *st);

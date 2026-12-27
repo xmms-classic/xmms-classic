@@ -18,7 +18,8 @@ Primary sources:
 | Server | [`xmms/controlsocket.c`](../../xmms/controlsocket.c), [`xmms/controlsocket_actions.c`](../../xmms/controlsocket_actions.c), [`xmms/control_reactor.c`](../../xmms/control_reactor.c) (poll loop, per-client input), [`xmms/control_outbox.c`](../../xmms/control_outbox.c) (queued replies), [`xmms/control_server.c`](../../xmms/control_server.c) (display-free handler), [`xmms/control_dispatch.c`](../../xmms/control_dispatch.c) (GTK-thread commands), [`xmms/control_backend.c`](../../xmms/control_backend.c) (core adapter), [`xmms/controlsocket.h`](../../xmms/controlsocket.h) |
 | Dock app | [`wmxmms/wmxmms.c`](../../wmxmms/wmxmms.c) |
 | General glue | [`xmms/general.c`](../../xmms/general.c), [`xmms/general.h`](../../xmms/general.h) |
-| Shipped General plugins | [`General/ir`](../../General/ir), [`General/joystick`](../../General/joystick), [`General/song_change`](../../General/song_change) |
+| Local notifications and actions | [`xmms/playlist_notify.c`](../../xmms/playlist_notify.c), [`xmms/playback_notify.c`](../../xmms/playback_notify.c), [`xmms/playlist_transition.c`](../../xmms/playlist_transition.c), [`xmms/local_actions.c`](../../xmms/local_actions.c) |
+| Shipped General plugins | [`General/ir`](../../General/ir), [`General/joystick`](../../General/joystick), [`General/song_change`](../../General/song_change), [`General/coverviewerxp`](../../General/coverviewerxp) |
 | Shared helpers | [`libxmms/`](../../libxmms) (`configfile`, `titlestring`, `formatter`, …) |
 
 ---
@@ -33,7 +34,7 @@ transport without embedding GTK chrome or linking the whole `xmms-classic` binar
 | Main skinned UI | `xmms-classic` | Direct C calls (`playlist_play`, `input_*`, …) |
 | **wmxmms** | separate | `xmms_remote_*` → control socket |
 | Scripts / tools | separate | same client API (or raw protocol) |
-| **General plugins** | inside `xmms-classic` | often `xmms_remote_*` with `xmms_session` |
+| **General plugins** | inside `xmms-classic` | main-thread plugins use local notifications and actions; background device loops use `xmms_remote_*` with `xmms_session` |
 | Vis plugins (optional) | inside `xmms-classic` | same session id if they need remote ops |
 
 Design rule: **prefer core APIs + thin socket handlers** so UI and remote
@@ -48,7 +49,8 @@ flowchart TB
         GEN[General plugins]
         UI --> CORE
         SOCK --> CORE
-        GEN -->|"xmms_remote_* via session"| SOCK
+        GEN -->|"xmms_remote_* from background threads"| SOCK
+        CORE -.->|"notifications"| GEN
     end
 
     subgraph OutOfProc["Other processes"]
@@ -262,39 +264,58 @@ GeneralPlugin {
 }
 ```
 
-No `mod_samples`, no `write_audio`. Anything “player-like” goes through
-`xmms_remote_*` (or, rarely, direct core calls if the plugin were linked that
-way—the shipped ones use the remote API).
+No `mod_samples`, no `write_audio`. Main-thread plugins consume local
+notifications and local actions. Background-thread plugins use `xmms_remote_*`
+so their calls marshal to the GTK thread.
 
 ### Shipped General plugins
 
 | Plugin | Directory | Role |
 | --- | --- | --- |
-| **IR** | `General/ir` | Read an infrared remote (Irman-style); map buttons to play/stop/seek/volume/playlist via `xmms_remote_*` |
-| **Joystick** | `General/joystick` | Game-device events → transport / volume style actions |
-| **Song Change** | `General/song_change` | On track change / after song / playlist end, run user shell commands; formats title/time via remote + `formatter` |
+| **IR** | `General/ir` | Read an infrared remote (Irman-style); a background thread maps buttons to play/stop/seek/volume/playlist via `xmms_remote_*` |
+| **Joystick** | `General/joystick` | A background thread maps game-device events to transport and volume actions via `xmms_remote_*` |
+| **Song Change** | `General/song_change` | On playback transition / after song / playlist end, run user shell commands using local metadata, position and transition listeners and `formatter` |
+| **CoverViewerXP** | `General/coverviewerxp` | Show cover art and lyrics using local metadata, position, playlist-list and playback-state notifications and local transport actions |
 
 ```mermaid
 flowchart TB
     subgraph GP["Enabled General plugin"]
-        INIT["init: open device / add timeout"]
-        EVT[hardware event or g_timeout]
-        REM["xmms_remote_* (session)"]
+        INIT["init: open device / subscribe"]
+        EVT["hardware event, playback transition or notification"]
+        LOCAL["local notification / action API"]
+        REM["xmms_remote_* (background-thread plugins)"]
         CFG["own keys in ~/.xmms/config"]
-        INIT --> EVT --> REM
+        INIT --> EVT
+        EVT --> LOCAL
+        EVT --> REM
         INIT --> CFG
     end
 
+    LOCAL --> CORE["core APIs (GTK thread)"]
     REM --> SOCK["control socket → core"]
 ```
 
-**Song Change** is a good minimal template: `g_timeout_add` polls playlist
-position through `xmms_remote_get_playlist_pos` / title / time, then
-`fork`/`exec`s a configured command line. It never touches Input/Output
-vtables.
+**Song Change** subscribes to ordered playback transitions plus metadata and
+position notifications, then `fork`/`exec`s a configured command line. It never
+polls the control socket and never touches Input/Output vtables.
 
-**IR / Joystick** show the other pattern: block or poll on a device fd, then
-issue the same remote commands a dock button would.
+**CoverViewerXP** receives track, position, playlist-list and playback-state
+notifications on the GTK thread and performs its transport buttons through the
+same local actions as the main window.
+
+**IR / Joystick** show the background-thread pattern: block or poll on a device
+fd, then issue the same remote commands a dock button would.
+
+### First-party self-socket audit
+
+Startup command-line edits, CoverViewerXP queries and actions, and Song Change
+transitions no longer wait on the player's own control socket. The remaining
+in-process self-calls are the background-thread device and visualization
+key handlers (`General/ir/ir.c`, `General/joystick/joy.c`,
+`Visualization/opengl_spectrum/window.c`) plus the startup probe of other
+sessions in `xmms/controlsocket.c`. Those paths rely on socket dispatch to
+reach the GTK thread and are not polling loops; converting them belongs with a
+future dispatch change.
 
 ---
 
@@ -319,7 +340,7 @@ flowchart TB
 | Does a General plugin hear PCM? | No |
 | Can wmxmms work without the main window visible? | Yes, if `xmms-classic` is running |
 | Should a new tray/media-key integration be Input or General? | **General** (or an external `libxmms` client) |
-| Should it call `playlist_play` directly? | Prefer **`xmms_remote_play`** from plugins/clients so locking/socket rules stay centralized |
+| Should it call `playlist_play` directly? | Main-thread in-process plugins can use local actions and notifications; external clients and background-thread plugins keep **`xmms_remote_*`** so calls marshal to the GTK thread |
 
 ---
 
@@ -328,9 +349,11 @@ flowchart TB
 1. **Out-of-process:** link `libxmms`, use `xmms_remote_*`, handle
    `is_running` / session id.  
 2. **In-process General plugin:** export `get_gplugin_info`, implement
-   `init`/`cleanup`, use `plugin->xmms_session` with `xmms_remote_*`.  
+   `init`/`cleanup`; on the GTK thread use local notifications and actions, or
+   use `plugin->xmms_session` with `xmms_remote_*` from a background thread.
 3. Do not start your own decode path; do not load Output plugins yourself.
-4. Keep GTK work on the GTK thread; use timeouts/idle like Song Change.  
+4. Keep GTK work on the GTK thread; subscribe to notifications or use
+   timeouts/idle for UI refresh.
 5. Persist settings with `xmms_cfg_*` (`libxmms/configfile`) under a private
    section name.
 

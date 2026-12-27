@@ -1,3 +1,20 @@
+/*  XMMS - Cross-platform multimedia player
+ *  Copyright (C) 2026  XMMS Classic contributors
+ *
+ *  This program is free software; you can redistribute it and/or modify
+ *  it under the terms of the GNU General Public License as published by
+ *  the Free Software Foundation; either version 2 of the License, or
+ *  (at your option) any later version.
+ *
+ *  This program is distributed in the hope that it will be useful,
+ *  but WITHOUT ANY WARRANTY; without even the implied warranty of
+ *  MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ *  GNU General Public License for more details.
+ *
+ *  You should have received a copy of the GNU General Public License
+ *  along with this program; if not, write to the Free Software
+ *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
+ */
 #include "song_change_core.h"
 #include "xmms/playlist_notify.h"
 #include "libxmms/formatter.h"
@@ -176,23 +193,24 @@ static void on_transition(const PlaylistNotifyTransition *transition,
 			return;
 		}
 		actions->active_track = TRUE;
-		actions->playing = TRUE;
+		actions->playing = transition->playing;
 		actions->after_done = FALSE;
 		actions->playback_id = transition->playback_id;
 		update_track(actions, transition);
-		run_command(actions, actions->cmd_line, &actions->track, TRUE);
+		run_command(actions, actions->cmd_line, &actions->track,
+			    transition->playing);
 		break;
 	case PLAYLIST_NOTIFY_TRANSITION_STOPPED:
 		if (!actions->active_track ||
 		    actions->playback_id == transition->playback_id)
 		{
 			actions->active_track = FALSE;
-			actions->playing = FALSE;
+			actions->playing = transition->playing;
 		}
 		break;
 	case PLAYLIST_NOTIFY_TRANSITION_ENDED:
 		actions->active_track = FALSE;
-		actions->playing = FALSE;
+		actions->playing = transition->playing;
 		if (actions->ended_valid &&
 		    actions->ended_id == transition->playback_id)
 			break;
@@ -200,7 +218,7 @@ static void on_transition(const PlaylistNotifyTransition *transition,
 		actions->ended_id = transition->playback_id;
 		update_track(actions, transition);
 		run_command(actions, actions->cmd_line_end, &actions->track,
-			    FALSE);
+			    transition->playing);
 		break;
 	}
 }

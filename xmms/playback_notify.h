@@ -25,6 +25,7 @@ void playback_notify_dispatch_metadata(
 	const PlaylistNotifyMetadata *metadata);
 void playback_notify_dispatch_position(
 	const PlaylistNotifyPosition *position);
+void playback_notify_dispatch_state(const PlaylistNotifyState *state);
 void playback_notify_dispatch_transition(
 	const PlaylistNotifyTransition *transition);
 void playback_notify_record_transition(PlaylistNotifyTransitionKind kind,

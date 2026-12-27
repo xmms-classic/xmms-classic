@@ -2,7 +2,7 @@
 #include <string.h>
 
 #include "cvr_notify_stub.h"
-#include "libxmms/xmmsctrl.h"
+#include "xmms/local_actions.h"
 #include "xmms/playlist.h"
 #include "xmms/playlist_notify.h"
 #include "xmms/widget.h"
@@ -40,45 +40,14 @@ void widget_surface_root_origin(GtkWidget *widget, gint *x, gint *y)
 		*y = 0;
 }
 
-void xmms_remote_play(gint session)
-{
-	(void) session;
-}
-
-void xmms_remote_pause(gint session)
-{
-	(void) session;
-}
-
-void xmms_remote_stop(gint session)
-{
-	(void) session;
-}
-
-void xmms_remote_eject(gint session)
-{
-	(void) session;
-}
-
-void xmms_remote_playlist_prev(gint session)
-{
-	(void) session;
-}
-
-void xmms_remote_playlist_next(gint session)
-{
-	(void) session;
-}
-
-void xmms_remote_toggle_repeat(gint session)
-{
-	(void) session;
-}
-
-void xmms_remote_toggle_shuffle(gint session)
-{
-	(void) session;
-}
+void local_action_play(void) {}
+void local_action_pause(void) {}
+void local_action_stop(void) {}
+void local_action_eject(void) {}
+void local_action_playlist_prev(void) {}
+void local_action_playlist_next(void) {}
+void local_action_toggle_repeat(void) {}
+void local_action_toggle_shuffle(void) {}
 
 typedef struct
 {
@@ -104,9 +73,18 @@ typedef struct
 }
 StubPositionListener;
 
+typedef struct
+{
+	guint id;
+	PlaylistNotifyStateCallback callback;
+	gpointer user_data;
+}
+StubStateListener;
+
 static GSList *stub_list_listeners;
 static GSList *stub_metadata_listeners;
 static GSList *stub_position_listeners;
+static GSList *stub_state_listeners;
 static guint stub_next_listener_id = 1;
 static gchar *stub_playlist_file;
 static gchar *stub_playlist_title;
@@ -221,6 +199,40 @@ void playlist_notify_remove_position_listener(guint id)
 	}
 }
 
+guint playlist_notify_add_state_listener(
+	PlaylistNotifyStateCallback callback, gpointer user_data)
+{
+	StubStateListener *listener;
+
+	if (!callback)
+		return 0;
+	listener = g_new0(StubStateListener, 1);
+	listener->id = stub_next_listener_id++;
+	listener->callback = callback;
+	listener->user_data = user_data;
+	stub_state_listeners = g_slist_append(stub_state_listeners, listener);
+	return listener->id;
+}
+
+void playlist_notify_remove_state_listener(guint id)
+{
+	GSList *node;
+
+	if (!id)
+		return;
+	for (node = stub_state_listeners; node; node = g_slist_next(node))
+	{
+		StubStateListener *listener = node->data;
+
+		if (listener->id != id)
+			continue;
+		stub_state_listeners =
+			g_slist_delete_link(stub_state_listeners, node);
+		g_free(listener);
+		break;
+	}
+}
+
 GPtrArray *playlist_snapshot_rows(void)
 {
 	GPtrArray *rows = g_ptr_array_new();
@@ -275,9 +287,11 @@ void cvr_test_notify_reset(void)
 	g_slist_free_full(stub_list_listeners, stub_listener_free);
 	g_slist_free_full(stub_metadata_listeners, stub_listener_free);
 	g_slist_free_full(stub_position_listeners, stub_listener_free);
+	g_slist_free_full(stub_state_listeners, stub_listener_free);
 	stub_list_listeners = NULL;
 	stub_metadata_listeners = NULL;
 	stub_position_listeners = NULL;
+	stub_state_listeners = NULL;
 	stub_next_listener_id = 1;
 	cvr_test_playlist_clear();
 }
@@ -295,6 +309,24 @@ guint cvr_test_listener_count_metadata(void)
 guint cvr_test_listener_count_position(void)
 {
 	return g_slist_length(stub_position_listeners);
+}
+
+guint cvr_test_listener_count_state(void)
+{
+	return g_slist_length(stub_state_listeners);
+}
+
+void cvr_test_emit_state(gboolean shuffle, gboolean repeat, gboolean advance)
+{
+	PlaylistNotifyState state = { shuffle, repeat, advance };
+	GSList *node;
+
+	for (node = stub_state_listeners; node; node = g_slist_next(node))
+	{
+		StubStateListener *listener = node->data;
+
+		listener->callback(&state, listener->user_data);
+	}
 }
 
 void cvr_test_emit_metadata(guint64 playback_id, const gchar *filename,

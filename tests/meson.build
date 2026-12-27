@@ -2610,6 +2610,7 @@ exe = executable(
     'test-cmdline-local.c',
     '../xmms/cmdline.c',
     '../xmms/cmdline_actions.c',
+    '../xmms/local_actions.c',
   ),
   include_directories: test_include_dirs,
   dependencies: common_deps,

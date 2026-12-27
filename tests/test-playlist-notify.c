@@ -7,6 +7,7 @@
 #include "xmms.h"
 #include "playlist_internal.h"
 #include "playlist_notify.h"
+#include "playlist_transition.h"
 #include "playlist-model-test.h"
 #include "playlist-notify-test.h"
 

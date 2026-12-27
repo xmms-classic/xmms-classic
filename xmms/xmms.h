@@ -55,6 +55,7 @@
 #include "pluginenum.h"
 #include "playlist.h"
 #include "playlist_notify.h"
+#include "playlist_transition.h"
 #include "controlsocket.h"
 #include "dock.h"
 #include "skinnedwin.h"

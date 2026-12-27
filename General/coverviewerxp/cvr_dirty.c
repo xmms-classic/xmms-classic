@@ -24,7 +24,6 @@
 
 #include <math.h>
 
-#include "xmms/main.h"
 #include "xmms/skin.h"
 
 gboolean cvr_clip_intersects(cairo_t *cr, gint x, gint y, gint w, gint h)
@@ -250,19 +249,6 @@ gboolean cvr_window_tick(gpointer data)
 					  cvr_window_lscale(st), &sw, &sh);
 		if (sw > 0 && cvr_title_advance(st, sw))
 			title_dirty = TRUE;
-	}
-	if (st->cfg.show_buttons)
-	{
-		if (cfg.shuffle != st->shuffle)
-		{
-			st->shuffle = cfg.shuffle;
-			redraw = TRUE;
-		}
-		if (cfg.repeat != st->repeat)
-		{
-			st->repeat = cfg.repeat;
-			redraw = TRUE;
-		}
 	}
 	{
 		guint count = st->covers ? st->covers->paths->len : 0;

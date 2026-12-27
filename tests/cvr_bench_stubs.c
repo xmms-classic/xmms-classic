@@ -7,7 +7,7 @@
  * (at your option) any later version.
  */
 #include <gtk/gtk.h>
-#include "libxmms/xmmsctrl.h"
+#include "xmms/local_actions.h"
 #include "xmms/widget.h"
 #include "xmms/skinnedwin.h"
 #include "xmms/skin.h"
@@ -89,51 +89,14 @@ void widget_surface_root_origin(GtkWidget *w, gint *x, gint *y)
 		*y = 0;
 }
 
-void xmms_remote_play(gint s)
-{
-	(void) s;
-}
-
-void xmms_remote_pause(gint s)
-{
-	(void) s;
-}
-
-void xmms_remote_stop(gint s)
-{
-	(void) s;
-}
-
-void xmms_remote_main_win_toggle(gint s, gboolean show)
-{
-	(void) s;
-	(void) show;
-}
-
-void xmms_remote_eject(gint s)
-{
-	(void) s;
-}
-
-void xmms_remote_playlist_prev(gint s)
-{
-	(void) s;
-}
-
-void xmms_remote_playlist_next(gint s)
-{
-	(void) s;
-}
-
-void xmms_remote_toggle_repeat(gint s)
-{
-	(void) s;
-}
-
-void xmms_remote_toggle_shuffle(gint s)
-{
-	(void) s;
-}
+void local_action_play(void) {}
+void local_action_pause(void) {}
+void local_action_stop(void) {}
+void local_action_eject(void) {}
+void local_action_playlist_prev(void) {}
+void local_action_playlist_next(void) {}
+void local_action_toggle_repeat(void) {}
+void local_action_toggle_shuffle(void) {}
 
 GdkRGBA *get_skin_color(SkinColorIndex si)
 {
@@ -158,11 +121,6 @@ void skin_draw_pixmap(cairo_t *cr, SkinIndex si, gint xs, gint ys,
 	(void) yd;
 	(void) w;
 	(void) h;
-}
-
-void xmms_remote_play_pause(gint s)
-{
-	(void) s;
 }
 
 void window_placement_cancel_pending(void)

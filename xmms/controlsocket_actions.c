@@ -21,8 +21,7 @@
 #include "control_backend.h"
 #include "controlsocket_internal.h"
 #include "mainwin_window.h"
-
-extern TButton *mainwin_repeat, *mainwin_shuffle;
+#include "local_actions.h"
 
 void run_deferred_command(PacketNode * pkt)
 {
@@ -66,9 +65,7 @@ void run_deferred_command(PacketNode * pkt)
 			playlist_delete_index(*((guint32 *) data));
 			break;
 		case CMD_PLAYLIST_CLEAR:
-			playlist_clear();
-			mainwin_clear_song_info();
-			mainwin_set_info_text();
+			local_action_playlist_clear();
 			break;
 		default:
 			break;
@@ -85,25 +82,16 @@ gboolean ctrlsocket_run_packet(PacketNode * pkt)
 	switch (pkt->hdr.command)
 	{
 		case CMD_PLAY:
-			if (get_input_paused())
-				input_pause();
-			else if (get_playlist_length())
-				playlist_play();
-			else
-				mainwin_eject_pushed();
+			local_action_play();
 			break;
 		case CMD_PAUSE:
-			input_pause();
+			local_action_pause();
 			break;
 		case CMD_STOP:
-			input_stop();
-			mainwin_clear_song_info();
+			local_action_stop();
 			break;
 		case CMD_PLAY_PAUSE:
-			if (get_input_playing())
-				input_pause();
-			else
-				playlist_play();
+			local_action_play_pause();
 			break;
 		case CMD_PLAYLIST_ADD:
 		case CMD_PLAYLIST_ADD_URL_STRING:
@@ -114,8 +102,7 @@ gboolean ctrlsocket_run_packet(PacketNode * pkt)
 			break;
 		case CMD_SET_PLAYLIST_POS:
 			num = *((guint32 *) data);
-			if (num < get_playlist_length())
-				playlist_set_position(num);
+			local_action_set_playlist_pos((gint) num);
 			break;
 		case CMD_JUMP_TO_TIME:
 			num = *((guint32 *) data);
@@ -155,42 +142,32 @@ gboolean ctrlsocket_run_packet(PacketNode * pkt)
 			prefs_client_show_about("remote");
 			break;
 		case CMD_EJECT:
-			mainwin_eject_pushed();
+			local_action_eject();
 			break;
 		case CMD_PLAYLIST_PREV:
-			playlist_prev();
+			local_action_playlist_prev();
 			break;
 		case CMD_PLAYLIST_NEXT:
-			playlist_next();
+			local_action_playlist_next();
 			break;
 		case CMD_TOGGLE_REPEAT:
-		{
-			gboolean toggled = !cfg.repeat;
-
-			mainwin_repeat_pushed(toggled);
-			tbutton_set_toggled(mainwin_repeat, toggled);
+			local_action_toggle_repeat();
 			break;
-		}
 		case CMD_TOGGLE_SHUFFLE:
-		{
-			gboolean toggled = !cfg.shuffle;
-
-			mainwin_shuffle_pushed(toggled);
-			tbutton_set_toggled(mainwin_shuffle, toggled);
+			local_action_toggle_shuffle();
 			break;
-		}
 		case CMD_TOGGLE_ADVANCE:
-			mainwin_advance_pushed(!cfg.no_playlist_advance);
+			local_action_toggle_advance();
 			break;
 		case CMD_MAIN_WIN_TOGGLE:
 			tbool = *((gboolean *) data);
-			mainwin_show(!!tbool);
+			local_action_main_win_toggle(!!tbool);
 			break;
 		case CMD_SHOW_ALL_WINDOWS:
-			mainwin_show_all_windows();
+			local_action_show_all_windows();
 			break;
 		case CMD_SHOW_SKINNED_WINDOWS:
-			mainwin_show_skinned_windows();
+			local_action_show_skinned_windows();
 			break;
 		case CMD_SET_EQ:
 			if(pkt->hdr.data_length >= 11 * sizeof(gfloat)) {
@@ -215,8 +192,7 @@ gboolean ctrlsocket_run_packet(PacketNode * pkt)
 			return TRUE;
 		case CMD_PLAYQUEUE_ADD:
 			num = *((guint32 *) data);
-			if (num < get_playlist_length())
-				playlist_queue_position(num);
+			local_action_playqueue_add((gint) num);
 			break;
 		case CMD_PLAYQUEUE_REMOVE:
 			num = *((guint32 *) data);

@@ -96,7 +96,6 @@ static CvrState *dialog_state_new(void)
 {
 	CvrState *st = g_new0(CvrState, 1);
 
-	st->session = -1;
 	st->active_line = -1;
 	st->settings_window = NULL;
 	st->about_window = NULL;

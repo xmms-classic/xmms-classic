@@ -158,6 +158,7 @@ xmms_classic_sources = files(
   'mainwin_idle.c',
   'cmdline.c',
   'cmdline_actions.c',
+  'local_actions.c',
   'gtk_mcp.c',
   'skinwin.c',
   'prefs_config.c',

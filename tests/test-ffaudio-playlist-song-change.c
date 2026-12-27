@@ -1,6 +1,7 @@
 #include "ffaudio-playlist-test.h"
 #include "playlist_internal.h"
 #include "playlist_notify.h"
+#include "playlist_transition.h"
 #include "General/song_change/song_change_core.h"
 
 #include <string.h>
@@ -37,16 +38,9 @@ static void drain_main(void)
 		;
 }
 
-static void pump_for_ms(gint ms)
+static void flush_main(void)
 {
-	gint64 deadline = g_get_monotonic_time() +
-		ms * G_TIME_SPAN_MILLISECOND;
-
-	while (g_get_monotonic_time() < deadline)
-	{
-		drain_main();
-		g_usleep(1000);
-	}
+	drain_main();
 	drain_main();
 }
 
@@ -130,7 +124,7 @@ static void test_song_change_formats(void)
 			"/tmp/a \\$b.mp3|01|5000|128000|44100|2|1");
 
 	playlist_set_info("Updated", 5000, 128000, 44100, 2);
-	pump_for_ms(30);
+	flush_main();
 	g_assert_cmpint(log.count, ==, 1);
 
 	playlist_notify_playback_position(4950);
@@ -140,11 +134,11 @@ static void test_song_change_formats(void)
 	fake_position_now_us +=
 		PLAYLIST_NOTIFY_POSITION_INTERVAL_MS * G_TIME_SPAN_MILLISECOND;
 	playlist_notify_playback_position(4990);
-	pump_for_ms(20);
+	flush_main();
 	g_assert_cmpint(log.count, ==, 2);
 
 	playlist_notify_playback_stopped();
-	pump_for_ms(20);
+	flush_main();
 	g_assert_cmpint(log.count, ==, 2);
 
 	playlist_notify_playback_ended();
@@ -152,7 +146,7 @@ static void test_song_change_formats(void)
 	g_assert_cmpstr(log.commands[2], ==,
 			"end:Updated|/tmp/a \\$b.mp3|01|5000|0|0|0|0");
 	playlist_notify_playback_ended();
-	pump_for_ms(20);
+	flush_main();
 	g_assert_cmpint(log.count, ==, 3);
 	playlist_notify_set_position_clock(NULL);
 	teardown_song_change(actions, &log);
@@ -185,7 +179,7 @@ static void test_song_change_rapid_fixtures(void)
 	playlist_play();
 	playlist_next();
 	g_assert_true(pump_actions(&log, 2, 5000));
-	pump_for_ms(20);
+	flush_main();
 	g_assert_cmpint(log.count, ==, 2);
 	expected = g_strdup_printf("start:%s|01|1", first);
 	g_assert_cmpstr(log.commands[0], ==, expected);
@@ -198,6 +192,47 @@ static void test_song_change_rapid_fixtures(void)
 	drain_main();
 	g_byte_array_unref(first_pcm);
 	g_byte_array_unref(second_pcm);
+}
+
+static void test_song_change_no_advance_end_fixture(void)
+{
+	g_autoptr(AudioFixtureContext) ctx =
+		audio_fixture_context_new("ffaudio-song-change-npa");
+	GByteArray *pcm;
+	InputPlugin *plugin;
+	SongChangeActions *actions;
+	ActionLog log = {0};
+	gchar *expected;
+	gchar *expected_end;
+
+	audio_fixture_begin_case(ctx, "sequence");
+	g_autofree gchar *track = encode_track(ctx, "npa.wav", 4800, 440,
+					       "NoAdvance", &pcm);
+	setup_host(&plugin);
+	actions = song_change_actions_new();
+	song_change_actions_set_commands(actions, "start:%f|%t|%p", "",
+					 "end:%f|%t|%p");
+	song_change_actions_set_recorder(actions, record_action, &log);
+	song_change_actions_start(actions);
+	add_entry(track);
+	cfg.no_playlist_advance = TRUE;
+	playlist_play();
+	g_assert_true(pump_actions(&log, 1, 5000));
+	playlist_eof_reached();
+	g_assert_true(pump_actions(&log, 2, 5000));
+	expected = g_strdup_printf("start:%s|01|1", track);
+	expected_end = g_strdup_printf("end:%s|01|0", track);
+	g_assert_cmpstr(log.commands[0], ==, expected);
+	g_assert_cmpstr(log.commands[1], ==, expected_end);
+	flush_main();
+	g_assert_cmpint(log.count, ==, 2);
+	g_free(expected_end);
+	g_free(expected);
+	cfg.no_playlist_advance = FALSE;
+	teardown_song_change(actions, &log);
+	teardown_host(plugin);
+	drain_main();
+	g_byte_array_unref(pcm);
 }
 
 static void test_song_change_repeated_stop_fixture(void)
@@ -226,7 +261,7 @@ static void test_song_change_repeated_stop_fixture(void)
 	expected = g_strdup_printf("start:%s|01|1", track);
 	g_assert_cmpstr(log.commands[0], ==, expected);
 	input_stop();
-	pump_for_ms(30);
+	flush_main();
 	g_assert_cmpint(log.count, ==, 1);
 	playlist_play();
 	g_assert_true(pump_actions(&log, 2, 5000));
@@ -235,7 +270,7 @@ static void test_song_change_repeated_stop_fixture(void)
 	g_assert_true(pump_actions(&log, 3, 5000));
 	expected_end = g_strdup_printf("end:%s|01|0", track);
 	g_assert_cmpstr(log.commands[2], ==, expected_end);
-	pump_for_ms(30);
+	flush_main();
 	g_assert_cmpint(log.count, ==, 3);
 	g_free(expected_end);
 	g_free(expected);
@@ -253,4 +288,6 @@ void playlist_ffaudio_song_change_register_tests(void)
 			test_song_change_rapid_fixtures);
 	g_test_add_func("/ffaudio-playlist/song-change-repeated-stop-fixture",
 			test_song_change_repeated_stop_fixture);
+	g_test_add_func("/ffaudio-playlist/song-change-no-advance-end",
+			test_song_change_no_advance_end_fixture);
 }

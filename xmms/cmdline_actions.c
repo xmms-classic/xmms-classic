@@ -20,15 +20,12 @@
 
 #include "main_internal.h"
 #include "cmdline_actions.h"
+#include "local_actions.h"
 
 void cmdline_playlist_clear(gboolean local, gint session)
 {
 	if (local)
-	{
-		playlist_clear();
-		mainwin_clear_song_info();
-		mainwin_set_info_text();
-	}
+		local_action_playlist_clear();
 	else
 		xmms_remote_playlist_clear(session);
 }
@@ -42,21 +39,16 @@ gint cmdline_playlist_length(gboolean local, gint session)
 
 void cmdline_playlist_add(gboolean local, gint session, GList *files)
 {
-	GList *node;
-
-	if (!local)
-	{
+	if (local)
+		local_action_playlist_add(files);
+	else
 		xmms_remote_playlist_add(session, files);
-		return;
-	}
-	for (node = files; node; node = g_list_next(node))
-		playlist_add_url_string(node->data);
 }
 
 void cmdline_playqueue_add(gboolean local, gint session, gint pos)
 {
 	if (local)
-		playlist_queue_position(pos);
+		local_action_playqueue_add(pos);
 	else
 		xmms_remote_playqueue_add(session, pos);
 }
@@ -64,33 +56,23 @@ void cmdline_playqueue_add(gboolean local, gint session, gint pos)
 void cmdline_set_playlist_pos(gboolean local, gint session, gint pos)
 {
 	if (local)
-	{
-		if (pos < get_playlist_length())
-			playlist_set_position(pos);
-	}
+		local_action_set_playlist_pos(pos);
 	else
 		xmms_remote_set_playlist_pos(session, pos);
 }
 
 void cmdline_play(gboolean local, gint session)
 {
-	if (!local)
-	{
-		xmms_remote_play(session);
-		return;
-	}
-	if (get_input_paused())
-		input_pause();
-	else if (get_playlist_length())
-		playlist_play();
+	if (local)
+		local_action_play();
 	else
-		mainwin_eject_pushed();
+		xmms_remote_play(session);
 }
 
 void cmdline_playlist_prev(gboolean local, gint session)
 {
 	if (local)
-		playlist_prev();
+		local_action_playlist_prev();
 	else
 		xmms_remote_playlist_prev(session);
 }
@@ -98,7 +80,7 @@ void cmdline_playlist_prev(gboolean local, gint session)
 void cmdline_pause(gboolean local, gint session)
 {
 	if (local)
-		input_pause();
+		local_action_pause();
 	else
 		xmms_remote_pause(session);
 }
@@ -106,10 +88,7 @@ void cmdline_pause(gboolean local, gint session)
 void cmdline_stop(gboolean local, gint session)
 {
 	if (local)
-	{
-		input_stop();
-		mainwin_clear_song_info();
-	}
+		local_action_stop();
 	else
 		xmms_remote_stop(session);
 }
@@ -117,40 +96,30 @@ void cmdline_stop(gboolean local, gint session)
 void cmdline_playlist_next(gboolean local, gint session)
 {
 	if (local)
-		playlist_next();
+		local_action_playlist_next();
 	else
 		xmms_remote_playlist_next(session);
 }
 
 void cmdline_play_pause(gboolean local, gint session)
 {
-	if (!local)
-	{
-		xmms_remote_play_pause(session);
-		return;
-	}
-	if (get_input_playing())
-		input_pause();
+	if (local)
+		local_action_play_pause();
 	else
-		playlist_play();
+		xmms_remote_play_pause(session);
 }
 
 gboolean cmdline_is_shuffle(gboolean local, gint session)
 {
 	if (local)
-		return cfg.shuffle;
+		return local_action_is_shuffle();
 	return xmms_remote_is_shuffle(session);
 }
 
 void cmdline_toggle_shuffle(gboolean local, gint session)
 {
 	if (local)
-	{
-		gboolean toggled = !cfg.shuffle;
-
-		mainwin_shuffle_pushed(toggled);
-		tbutton_set_toggled(mainwin_shuffle, toggled);
-	}
+		local_action_toggle_shuffle();
 	else
 		xmms_remote_toggle_shuffle(session);
 }
@@ -158,19 +127,14 @@ void cmdline_toggle_shuffle(gboolean local, gint session)
 gboolean cmdline_is_repeat(gboolean local, gint session)
 {
 	if (local)
-		return cfg.repeat;
+		return local_action_is_repeat();
 	return xmms_remote_is_repeat(session);
 }
 
 void cmdline_toggle_repeat(gboolean local, gint session)
 {
 	if (local)
-	{
-		gboolean toggled = !cfg.repeat;
-
-		mainwin_repeat_pushed(toggled);
-		tbutton_set_toggled(mainwin_repeat, toggled);
-	}
+		local_action_toggle_repeat();
 	else
 		xmms_remote_toggle_repeat(session);
 }
@@ -178,23 +142,22 @@ void cmdline_toggle_repeat(gboolean local, gint session)
 gboolean cmdline_is_advance(gboolean local, gint session)
 {
 	if (local)
-		return !cfg.no_playlist_advance;
+		return local_action_is_advance();
 	return xmms_remote_is_advance(session);
 }
 
 void cmdline_toggle_advance(gboolean local, gint session)
 {
 	if (local)
-		mainwin_advance_pushed(!cfg.no_playlist_advance);
+		local_action_toggle_advance();
 	else
 		xmms_remote_toggle_advance(session);
 }
 
-void cmdline_main_win_toggle(gboolean local, gint session,
-				    gboolean show)
+void cmdline_main_win_toggle(gboolean local, gint session, gboolean show)
 {
 	if (local)
-		mainwin_show(show);
+		local_action_main_win_toggle(show);
 	else
 		xmms_remote_main_win_toggle(session, show);
 }
@@ -202,7 +165,7 @@ void cmdline_main_win_toggle(gboolean local, gint session,
 void cmdline_show_all_windows(gboolean local, gint session)
 {
 	if (local)
-		mainwin_show_all_windows();
+		local_action_show_all_windows();
 	else
 		xmms_remote_show_all_windows(session);
 }
@@ -210,7 +173,7 @@ void cmdline_show_all_windows(gboolean local, gint session)
 void cmdline_show_skinned_windows(gboolean local, gint session)
 {
 	if (local)
-		mainwin_show_skinned_windows();
+		local_action_show_skinned_windows();
 	else
 		xmms_remote_show_skinned_windows(session);
 }
@@ -218,8 +181,7 @@ void cmdline_show_skinned_windows(gboolean local, gint session)
 void cmdline_quit(gboolean local, gint session)
 {
 	if (local)
-		mainwin_quit_cb();
+		local_action_quit();
 	else
 		xmms_remote_quit(session);
 }
-

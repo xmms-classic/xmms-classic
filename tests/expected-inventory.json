@@ -1329,7 +1329,8 @@
         "/ffaudio-playlist/legacy-callback-fallback",
         "/ffaudio-playlist/song-change-formats",
         "/ffaudio-playlist/song-change-rapid-fixtures",
-        "/ffaudio-playlist/song-change-repeated-stop-fixture"
+        "/ffaudio-playlist/song-change-repeated-stop-fixture",
+        "/ffaudio-playlist/song-change-no-advance-end"
       ]
     },
     "test-ffaudio-variations": {

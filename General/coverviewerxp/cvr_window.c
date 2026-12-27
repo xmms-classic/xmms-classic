@@ -27,10 +27,10 @@
 #include "cvr_scale.h"
 #include "cvr_title.h"
 
-#include "libxmms/xmmsctrl.h"
 #include "xmms/widget.h"
 #include "xmms/dock.h"
 #include "xmms/skin.h"
+#include "xmms/local_actions.h"
 #include "xmms/main.h"
 #include "xmms/window_placement.h"
 
@@ -294,8 +294,8 @@ static gboolean key_cb(GtkWidget *widget, WidgetEvent *event, gpointer data)
 			cvr_request_disable();
 		return TRUE;
 	case GDK_KEY_space:
-		if (st->session >= 0)
-			xmms_remote_play_pause(st->session);
+		(void) st;
+		local_action_play_pause();
 		return TRUE;
 	case GDK_KEY_b:
 	case GDK_KEY_B:

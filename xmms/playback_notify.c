@@ -73,6 +73,13 @@ PositionListener;
 typedef struct
 {
 	ListenerBase base;
+	PlaylistNotifyStateCallback callback;
+}
+StateListener;
+
+typedef struct
+{
+	ListenerBase base;
 	PlaylistNotifyTransitionCallback callback;
 }
 TransitionListener;
@@ -80,9 +87,14 @@ TransitionListener;
 static GSList *list_listeners;
 static GSList *metadata_listeners;
 static GSList *position_listeners;
+static GSList *state_listeners;
 static GSList *transition_listeners;
 static guint next_listener_id = 1;
 static gint viewport_first, viewport_count;
+
+static GMutex state_mutex;
+static PlaylistNotifyState pending_state;
+static guint state_idle;
 
 static guint register_listener(GSList **list, ListenerBase *base)
 {
@@ -170,6 +182,24 @@ void playlist_notify_remove_position_listener(guint id)
 	unregister_listener(&position_listeners, id);
 }
 
+guint playlist_notify_add_state_listener(
+	PlaylistNotifyStateCallback callback, gpointer user_data)
+{
+	StateListener *listener;
+
+	if (!callback)
+		return 0;
+	listener = g_new0(StateListener, 1);
+	listener->callback = callback;
+	listener->base.user_data = user_data;
+	return register_listener(&state_listeners, &listener->base);
+}
+
+void playlist_notify_remove_state_listener(guint id)
+{
+	unregister_listener(&state_listeners, id);
+}
+
 guint playlist_notify_add_transition_listener(
 	PlaylistNotifyTransitionCallback callback, gpointer user_data)
 {
@@ -251,6 +281,48 @@ void playback_notify_dispatch_position(
 		listener->callback(position, listener->base.user_data);
 	}
 	g_slist_free_full(listeners, g_free);
+}
+
+void playback_notify_dispatch_state(const PlaylistNotifyState *state)
+{
+	GSList *listeners, *node;
+
+	g_mutex_lock(&listener_mutex);
+	listeners = copy_listeners_locked(state_listeners,
+					  sizeof(StateListener));
+	g_mutex_unlock(&listener_mutex);
+	for (node = listeners; node; node = g_slist_next(node))
+	{
+		StateListener *listener = node->data;
+
+		listener->callback(state, listener->base.user_data);
+	}
+	g_slist_free_full(listeners, g_free);
+}
+
+static gboolean state_idle_cb(gpointer data)
+{
+	PlaylistNotifyState state;
+
+	(void) data;
+	g_mutex_lock(&state_mutex);
+	state = pending_state;
+	state_idle = 0;
+	g_mutex_unlock(&state_mutex);
+	playback_notify_dispatch_state(&state);
+	return G_SOURCE_REMOVE;
+}
+
+void playlist_notify_state(gboolean shuffle, gboolean repeat,
+			   gboolean advance)
+{
+	g_mutex_lock(&state_mutex);
+	pending_state.shuffle = shuffle;
+	pending_state.repeat = repeat;
+	pending_state.advance = advance;
+	if (!state_idle)
+		state_idle = g_idle_add(state_idle_cb, NULL);
+	g_mutex_unlock(&state_mutex);
 }
 
 typedef struct

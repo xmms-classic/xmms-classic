@@ -59,7 +59,6 @@ static void cvr_init(void)
 	gchar *lyrics;
 
 	state = cvr_state_new();
-	state->session = cvr.xmms_session;
 	cvr_ensure_dir(state->cfg.cover_directory);
 	lyrics = cvr_lyrics_directory();
 	cvr_ensure_dir(lyrics);

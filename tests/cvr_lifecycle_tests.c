@@ -47,7 +47,6 @@ static CvrState *lifecycle_state_new(gboolean fullscreen, gboolean auto_hide)
 	CvrState *st = g_new0(CvrState, 1);
 
 	cvr_test_notify_reset();
-	st->session = -1;
 	st->active_line = -1;
 	st->redraw_full_pending = TRUE;
 	cvr_config_init_defaults(&st->cfg);
@@ -62,6 +61,7 @@ static void lifecycle_state_free(CvrState *st)
 	g_assert_cmpuint(cvr_test_listener_count_metadata(), ==, 0);
 	g_assert_cmpuint(cvr_test_listener_count_position(), ==, 0);
 	g_assert_cmpuint(cvr_test_listener_count_list(), ==, 0);
+	g_assert_cmpuint(cvr_test_listener_count_state(), ==, 0);
 	cvr_state_free(st);
 	reset_lifecycle();
 }
@@ -88,6 +88,10 @@ static void test_close_request_disables(void)
 	CvrState *st = lifecycle_state_new(FALSE, FALSE);
 
 	cvr_window_create(st);
+	g_assert_cmpuint(cvr_test_listener_count_metadata(), ==, 1);
+	g_assert_cmpuint(cvr_test_listener_count_position(), ==, 1);
+	g_assert_cmpuint(cvr_test_listener_count_list(), ==, 1);
+	g_assert_cmpuint(cvr_test_listener_count_state(), ==, 1);
 	send_close_request(st);
 	g_assert_cmpuint(disable_calls, ==, 1);
 	/* Closing must never merely hide the window. */

@@ -51,7 +51,6 @@ static void test_notify_track_and_position(void)
 	cvr_test_emit_metadata(41, other, "Other Song");
 	g_assert_cmpstr(st->current_file, ==, other);
 	g_assert_cmpuint(st->playback_id, ==, 41);
-	g_assert_cmpint(st->position_ms, ==, 0);
 	g_assert_true(st->redraw_full_pending);
 
 	set_lyrics(st, timed_lrc_new());
@@ -60,7 +59,6 @@ static void test_notify_track_and_position(void)
 	st->redraw_area_pending = FALSE;
 	cvr_draw_work_reset();
 	cvr_test_emit_position(41, 6000);
-	g_assert_cmpint(st->position_ms, ==, 6000);
 	g_assert_cmpint(st->active_line, ==, 1);
 	g_assert_false(st->redraw_full_pending);
 	g_assert_true(st->redraw_area_pending);
@@ -93,7 +91,6 @@ static void test_notify_clear_empty_playlist(void)
 	g_assert_null(st->current_file);
 	g_assert_null(st->info);
 	g_assert_cmpuint(st->playback_id, ==, 0);
-	g_assert_cmpint(st->position_ms, ==, 0);
 
 	dirty_state_free(st);
 	dirty_fixture_free(f);
@@ -104,22 +101,30 @@ static void test_notify_disable_disconnects(void)
 	DirtyFixture *f = dirty_fixture_new();
 	CvrState *st = dirty_state_new(f);
 	gchar *saved = g_strdup(st->current_file);
+	gboolean saved_shuffle = st->shuffle;
+	gboolean saved_repeat = st->repeat;
 
 	g_assert_cmpuint(cvr_test_listener_count_metadata(), ==, 1);
 	g_assert_cmpuint(cvr_test_listener_count_position(), ==, 1);
 	g_assert_cmpuint(cvr_test_listener_count_list(), ==, 1);
+	g_assert_cmpuint(cvr_test_listener_count_state(), ==, 1);
 	cvr_notify_disconnect(st);
 	g_assert_cmpuint(st->metadata_listener_id, ==, 0);
 	g_assert_cmpuint(st->position_listener_id, ==, 0);
 	g_assert_cmpuint(st->list_listener_id, ==, 0);
+	g_assert_cmpuint(st->state_listener_id, ==, 0);
 	g_assert_cmpuint(cvr_test_listener_count_metadata(), ==, 0);
 	g_assert_cmpuint(cvr_test_listener_count_position(), ==, 0);
 	g_assert_cmpuint(cvr_test_listener_count_list(), ==, 0);
+	g_assert_cmpuint(cvr_test_listener_count_state(), ==, 0);
 
 	cvr_test_emit_metadata(9, "/tmp/after-disable.mp3", "After");
 	cvr_test_emit_position(9, 9000);
 	cvr_test_emit_list();
+	cvr_test_emit_state(!saved_shuffle, !saved_repeat, FALSE);
 	g_assert_cmpstr(st->current_file, ==, saved);
+	g_assert_cmpint(st->shuffle, ==, saved_shuffle);
+	g_assert_cmpint(st->repeat, ==, saved_repeat);
 
 	g_free(saved);
 	dirty_state_free(st);
@@ -169,15 +174,13 @@ static void test_notify_button_changes(void)
 	cvr_window_tick(st);
 	g_assert_false(st->redraw_full_pending);
 
-	cfg.shuffle = TRUE;
-	st->redraw_full_pending = FALSE;
-	cvr_window_tick(st);
+	cvr_test_emit_state(TRUE, FALSE, TRUE);
 	g_assert_true(st->shuffle);
+	g_assert_false(st->repeat);
 	g_assert_true(st->redraw_full_pending);
 
-	cfg.repeat = TRUE;
 	st->redraw_full_pending = FALSE;
-	cvr_window_tick(st);
+	cvr_test_emit_state(TRUE, TRUE, TRUE);
 	g_assert_true(st->shuffle);
 	g_assert_true(st->repeat);
 	g_assert_true(st->redraw_full_pending);

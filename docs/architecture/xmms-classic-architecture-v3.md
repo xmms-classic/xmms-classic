@@ -391,11 +391,11 @@ The thread takes the lock again before checking the entry. If the listener delet
 
 ### Tracking every song change
 
-A title label only needs the latest valid title. The Song Change plugin has a different requirement. It runs a command for each track change, so it needs every transition in order. It currently [checks the playlist periodically][external] and can miss a track that starts and ends between checks.
+A title label only needs the latest valid title. The Song Change plugin has a different requirement. It runs a command for each track change, so it needs every transition in order. XMMS Classic records each start, stop and end transition locally and queues them for Song Change in order, including a track that starts and ends before the previous update is handled. See [remote control][external] for the listener and action boundary.
 
 ## 9. Preferences and album artwork
 
-In XMMS Classic, Preferences and CoverViewerXP both request information from the player over the control socket. Preferences runs in `xmms-prefs` and has its own GTK thread. CoverViewerXP runs on the main player's GTK thread, so a delay in the panel can also delay playback controls.
+In XMMS Classic, Preferences requests information from the player over the control socket. Preferences runs in `xmms-prefs` and has its own GTK thread. CoverViewerXP runs on the main player's GTK thread and consumes local playback notifications, so its track, position and button updates do not query the socket.
 
 ### Reading and editing settings
 
@@ -413,7 +413,7 @@ CoverViewerXP keeps thumbnails, icons and parts of the skin in memory, along wit
 
 During a resize, the panel scales a smaller copy of the artwork. The [grip handler][grip] applies each new size as the mouse moves. Releasing the mouse restores full-quality scaling. For other kinds of resizing, the [panel waits 120 ms][settle] for the size to settle.
 
-The [panel's timer][cvrtick] still requests the filename, title and position over the socket every 250 ms. Because these are separate requests, a track change between replies can leave the panel with the title of one song and the filename of another.
+CoverViewerXP receives the current metadata, playlist-list changes, playback-state changes and rate-limited position updates through local notifications. The panel's timer handles title scrolling and slideshow timing, not socket requests, so title and position cannot come from different tracks.
 
 ## 10. Searching large playlists
 
@@ -482,22 +482,19 @@ Plugins also depend on libraries they use directly. A plugin built for XMMS 1.2.
 | --- | --- | --- |
 | Audio | ALSA and Disk Writer share the output code. The optional `ffaudio` plugin handles several formats. | Verify playback, seeking, tags and equalizer behavior for each format before replacing individual decoders. |
 | Skinned windows | The windows dock and scale. The cover panel resizes in fixed steps. | Let a dragged edge align with a neighboring window and preserve the layout across scale changes and restarts. |
-| Remote commands | The socket reader handles connections independently. GTK can process the entire command queue in one pass. | Remove requests the player sends to itself, then limit the work GTK does per pass. |
-| Track updates | Built-in decoders identify each playback. The cover panel and Song Change still poll the player. | Give the panel a consistent view of the current track and send Song Change every transition in order. |
+| Remote commands | The socket reader handles connections independently. GTK can process the entire command queue in one pass. Startup edits, cover panel updates and Song Change transitions are local. | Limit the work GTK does per pass. |
+| Track updates | Built-in decoders identify each playback. The cover panel receives metadata, position, list and state notifications; Song Change receives ordered transitions. | None in this area. |
 | Preferences | The settings window waits for replies on a worker and sends only changed fields. | Check related edits together, detect conflicts and save changes in order. |
 | Playlists | Jump to File searches a copy of the playlist on a worker. | Scan directories in the background and add files in small groups. |
 | Visualizations | Each `xmms-vis` process requests frames and keeps the latest reply. | Select frames by playback time and deliver them over a dedicated stream. |
 
 ## 14. Implementing the remaining changes
 
-The next step for remote commands is to let GTK return to window events between batches of commands. That requires changing how XMMS Classic handles startup and how two plugins get track information. Work on settings and visualizations can proceed separately.
+The next step for remote commands is to let GTK return to window events between batches of commands. Startup edits, cover panel updates and Song Change transitions now use local APIs. Work on settings and visualizations can proceed separately.
 
 ```mermaid
 flowchart TD
-    START["Apply startup edits locally"] --> DRAIN["Run a few commands per turn"]
-    COVER["Give the cover panel local updates"] --> DRAIN
-    SONG["Deliver every Song Change event"] --> DRAIN
-    DRAIN --> MUX["Overlap independent requests and preserve command order"]
+    DRAIN["Run a few commands per turn"] --> MUX["Overlap independent requests and preserve command order"]
     V2["Agree on supported commands"] --> MUX
     SNAP["Read related settings together"] --> APPLY["Check edits together"]
     SAVE["Save changes in order"] --> APPLY
@@ -511,11 +508,11 @@ flowchart TD
 
 ### Local playback updates and remote commands
 
-The main player would apply its own startup playlist edits directly. A command-line invocation that finds an existing player would still send commands to that player over the socket.
+The main player applies its own startup playlist edits directly. A command-line invocation that finds an existing player still sends commands to that player over the socket.
 
-CoverViewerXP would read the filename, title and playback position together from a local snapshot. A worker would [load the artwork][cvrcovers]. Before displaying it, GTK would check that the panel was still open and the playback ID still matched. Song Change would receive a notification for each track transition, even when the listener skipped several tracks in quick succession.
+CoverViewerXP reads the filename, title and playback position from local notifications. Before displaying updated artwork, GTK checks that the panel is still open and the playback ID still matches. Song Change receives a notification for each track transition, even when the listener skipped several tracks in quick succession.
 
-With those local requests removed, GTK could take a few commands from the queue, release the lock and run them in order. It could then process input and redraw windows before taking the next batch.
+With those local requests removed, GTK can take a few commands from the queue, release the lock and run them in order. It can then process input and redraw windows before taking the next batch.
 
 The next version of the control protocol could keep one connection open and give each request an ID. Client and server would agree on which features they support. Independent requests could overlap, while related ones, such as Clear followed by a playlist count, would still run in order. Existing clients would keep using the current protocol.
 
@@ -575,8 +572,6 @@ The [test suite][testing] checks individual behaviors such as the order of comma
 [prefasync]: https://github.com/xmms-classic/xmms-classic/blob/main/prefs/prefs_client_async.c
 [prefwindow]: https://github.com/xmms-classic/xmms-classic/blob/main/prefs/prefs_window_async.c
 [config]: https://github.com/xmms-classic/xmms-classic/blob/main/xmms/mainwin_config.c
-[cvrtick]: https://github.com/xmms-classic/xmms-classic/blob/main/General/coverviewerxp/cvr_dirty.c
-[cvrcovers]: https://github.com/xmms-classic/xmms-classic/blob/main/General/coverviewerxp/cvr_covers.c
 [grip]: https://github.com/xmms-classic/xmms-classic/blob/main/General/coverviewerxp/cvr_resize.c
 [settle]: https://github.com/xmms-classic/xmms-classic/blob/main/General/coverviewerxp/cvr_resize.c
 [jtfprepare]: https://github.com/xmms-classic/xmms-classic/blob/main/xmms/jtf_prepare.c

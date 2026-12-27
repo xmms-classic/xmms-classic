@@ -401,13 +401,11 @@ static void test_session_targeted_invocation_stays_remote(void)
 
 int main(int argc, char **argv)
 {
-	gchar template[] = "/tmp/xmms-cmdline-launch-XXXXXX";
+	const gchar *tmp = g_getenv("TMPDIR");
+	g_autofree gchar *template = g_build_filename(
+		tmp && *tmp ? tmp : "/tmp", "xmms-cmdline-launch-XXXXXX", NULL);
 
-	{
-		gchar *created = mkdtemp(template);
-
-		g_assert_nonnull(created);
-	}
+	g_assert_nonnull(g_mkdtemp(template));
 	runtime_root = g_strdup(template);
 	g_setenv("HOME", runtime_root, TRUE);
 	g_setenv("TMPDIR", runtime_root, TRUE);
