@@ -475,7 +475,8 @@
         "/cvr-upgrade-e2e/placement-supersedes-rescaled-coords",
         "/cvr-upgrade-e2e/right-blocked-below-playlist",
         "/cvr-upgrade-e2e/seeded-fullscreen-flag-ignored",
-        "/cvr-upgrade-e2e/scale-change-rescales-position"
+        "/cvr-upgrade-e2e/scale-change-rescales-position",
+        "/cvr-upgrade-e2e/titlebar-drag-scales"
       ]
     },
     "test-cvr-default-e2e": {
@@ -862,8 +863,12 @@
       ],
       "policy": "required",
       "required_cases": [
+        "/dock-move/away-from-edge",
         "/dock-move/click-cancellation",
-        "/dock-move/interrupted"
+        "/dock-move/fast-slow-first-motion",
+        "/dock-move/interrupted",
+        "/dock-move/interrupted-offsets",
+        "/dock-move/press-grab-point-coincident-motion"
       ]
     },
     "test-dock-resnap": {
@@ -2633,6 +2638,16 @@
         "/visclient/empty-frame",
         "/visclient/poll-wants",
         "/visclient/title"
+      ]
+    },
+    "test-window-drag": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/window-drag/detached-playlist-scales"
       ]
     },
     "test-xentry": {

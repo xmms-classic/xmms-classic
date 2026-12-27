@@ -2544,6 +2544,26 @@ test(
 )
 
 exe = executable(
+  'test-window-drag',
+  files('test-window-drag.c', 'test-spawn-common.c', 'test-x11-capture.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [x11_dep] + xtst_deps,
+  c_args: test_common_c_args + ['-DXMMS_BINARY="' + xmms_binary + '"'],
+  install: false,
+)
+test(
+  'test-window-drag',
+  test_runner,
+  args: ['--', tests_build_dir / 'test-window-drag'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['ui', 'integration'],
+  depends: [exe, xmms_classic],
+  timeout: test_timeout,
+  is_parallel: false,
+)
+
+exe = executable(
   'test-playlist-wheel',
   files('test-playlist-wheel.c', 'test-spawn-common.c', 'test-x11-capture.c'),
   include_directories: test_include_dirs,
