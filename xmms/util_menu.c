@@ -95,16 +95,17 @@ static GtkWidget *util_menu_popup_parent(guint x_root, guint y_root)
 	for (node = windows; node; node = node->next)
 	{
 		GtkWidget *window = node->data;
-		gint wx, wy;
+		gint wx, wy, scale;
 
 		if (!gtk_widget_get_visible(window))
 			continue;
 		if (!fallback)
 			fallback = window;
+		scale = widget_surface_scale_factor(window);
 		widget_surface_root_origin(window, &wx, &wy);
 		if (x_root >= (guint) MAX(wx, 0) && y_root >= (guint) MAX(wy, 0) &&
-		    x_root < wx + gtk_widget_get_width(window) &&
-		    y_root < wy + gtk_widget_get_height(window))
+		    x_root < wx + gtk_widget_get_width(window) * scale &&
+		    y_root < wy + gtk_widget_get_height(window) * scale)
 		{
 			parent = window;
 			break;
@@ -134,11 +135,11 @@ void util_menu_present(GtkWidget *parent, GtkWidget *popover,
 		       guint x_root, guint y_root)
 {
 	GdkRectangle rect;
-	gint wx, wy;
+	gdouble local_x, local_y;
 
-	widget_surface_root_origin(parent, &wx, &wy);
-	rect.x = (gint) x_root - wx;
-	rect.y = (gint) y_root - wy;
+	widget_root_to_local(parent, x_root, y_root, &local_x, &local_y);
+	rect.x = (gint) local_x;
+	rect.y = (gint) local_y;
 	rect.width = 1;
 	rect.height = 1;
 	gtk_popover_set_pointing_to(GTK_POPOVER(popover), &rect);

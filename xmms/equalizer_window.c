@@ -100,16 +100,14 @@ static void equalizerwin_on_pushed(gboolean toggled)
 static void equalizerwin_presets_pushed(void)
 {
 	WidgetEvent event = { 0 };
-	gint x_root = 0, y_root = 0, origin_x = 0, origin_y = 0;
+	gdouble local_x, local_y;
 	GdkRectangle pointing;
 
 	widget_event_update_pointer(equalizerwin, &event);
-	x_root = (gint) event.x_root;
-	y_root = (gint) event.y_root;
-
-	widget_surface_root_origin(equalizerwin, &origin_x, &origin_y);
-	pointing.x = x_root - origin_x;
-	pointing.y = y_root - origin_y;
+	widget_root_to_local(equalizerwin, event.x_root, event.y_root,
+			     &local_x, &local_y);
+	pointing.x = (gint) local_x;
+	pointing.y = (gint) local_y;
 	pointing.width = 1;
 	pointing.height = 1;
 	eqpresets_ui_popup(&pointing);
