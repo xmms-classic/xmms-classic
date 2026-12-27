@@ -87,9 +87,11 @@ published releases remain immutable.
 
 ```text
 pull requests -> release gates in the pinned ci-noble image
+              -> package rehearsal for packaging changes
               -> merge to main
              -> release/VERSION preparation PR (version bump, changelog)
              -> release gates on a pristine export of the commit
+             -> package rehearsal on the release branch (DEB, AppImage, snap)
              -> merge, then annotated vVERSION tag on main
              -> manual dispatch of "Linux packages and release" on the tag
              -> Ubuntu 24.04 LTS amd64 DEB build (lintian, tests)
@@ -166,8 +168,9 @@ verifies a staged install, and checks build cleanup and source integrity. Set
 builds; the archive helper writes deterministic tar and gzip output so repeated
 archives are byte-identical.
 
-Optional, but recommended before tagging: rehearse the package builds and
-validate the built packages on real audio hardware.
+Recommended before tagging: rehearse the package builds locally and validate
+the built packages on real audio hardware. CI rehearses the same build paths
+in the package rehearsal gate described below.
 `tools/build-deb.sh` requires `lintian` (`sudo apt install lintian`), which the
 release workflow otherwise runs only after the tag exists, and the snap recipe
 needs `snapcraft`:
@@ -212,9 +215,51 @@ container with podman or docker elsewhere. `tools/check-snap.sh` verifies the
 packed squashfs, metadata, portable paths, plugins, fonts, desktop entry, and
 staged smoke checks.
 
+### The pre-tag package rehearsal gate
+
+The three package build paths run in CI before any tag exists. The
+"Package rehearsal" workflow
+([`.github/workflows/package-rehearsal.yml`](../.github/workflows/package-rehearsal.yml))
+builds and checks the two DEBs in the pinned ci-noble image and the AppImage
+and the snap on `ubuntu-24.04`, using the same `tools/build-deb.sh`,
+`tools/build-appimage.sh`, `tools/build-snap.sh`, `tools/check-appimage.sh`,
+and `tools/check-snap.sh` commands as the release workflow below. It runs on
+every pull request that changes a packaging surface and on every push to a
+`release/*` branch. Any ref can be rehearsed on demand before it is tagged:
+
+```sh
+gh workflow run package-rehearsal.yml --ref "$BRANCH"
+```
+
+The workflow is strictly non-publishing. Its token is read-only, no step
+creates a tag or release, and nothing is uploaded; a green run is the
+evidence. Beyond building all three formats, it asserts that the packaged
+DEB changelog carries the release commit date and that no archive member
+carries a 1970 timestamp. Those checks cover the source-date breakage the
+0.2.0 release run hit inside the pinned image, and the manual rehearsal
+recorded in [release-rehearsal.md](release-rehearsal.md) covers the same
+ground by hand.
+
+A release candidate cannot reach tagging with an untested package recipe.
+Tag only a commit with a green Package rehearsal run covering the DEB,
+AppImage, and snap jobs. If no run exists for the commit, dispatch one with
+the command above and wait for it before creating the tag. The recipe
+contracts themselves are pinned by `tests/test-package-gate.sh` in the
+`packaging` test suite: required build dependencies on every recipe surface,
+the snap `override-build` wiring, source-date handling in the DEB path, and
+the rehearsal's non-publishing wiring.
+
 ## 3. Merge, tag, and dispatch
 
-Merge the preparation pull request, then tag `main`:
+Merge the preparation pull request, then tag `main`. The package rehearsal
+gate must be green for the commit being tagged. If the merge produced a new
+commit after the last rehearsal run, rehearse it first and wait for the run:
+
+```sh
+gh workflow run package-rehearsal.yml --ref main
+```
+
+Then create and push the annotated tag:
 
 ```sh
 git switch main && git pull --ff-only
@@ -369,7 +414,11 @@ the recipe is [`snap/snapcraft.yaml`](../snap/snapcraft.yaml), with
 [`tools/build-snap.sh`](../tools) and [`tools/check-snap.sh`](../tools) for
 local packing and gating (ADR 0008). The AppImage builders are
 [`tools/build-appimage.sh`](../tools) and
-[`tools/check-appimage.sh`](../tools). Release tooling lives in
+[`tools/check-appimage.sh`](../tools). The pre-tag rehearsal is
+[`.github/workflows/package-rehearsal.yml`](../.github/workflows/package-rehearsal.yml),
+with its recipe contracts in
+[`tests/test-package-gate.sh`](../tests/test-package-gate.sh). Release
+tooling lives in
 [`tools/`](../tools) (`check-release-version.sh`, `extract-release-notes.sh`,
 `build-deb.sh`, `build-appimage.sh`) and is covered by
 [`tests/test-release-tools.sh`](../tests/test-release-tools.sh) and

@@ -1925,6 +1925,12 @@
       ],
       "policy": "required"
     },
+    "test-package-gate": {
+      "suites": [
+        "packaging"
+      ],
+      "policy": "required"
+    },
     "test-package-recipes": {
       "suites": [
         "packaging"

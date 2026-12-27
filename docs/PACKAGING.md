@@ -161,6 +161,31 @@ and drops staged glibc only in the throwaway extraction, runs the smoke checks
 the host display unset, and verifies staged removal. The
 smoke helper prints `ok -`/`not ok -` lines and exits nonzero on failures.
 
+## Pre-tag rehearsal and recipe contracts
+
+The release workflow is not the first place the package recipes run. The
+"Package rehearsal" workflow
+([`.github/workflows/package-rehearsal.yml`](../.github/workflows/package-rehearsal.yml))
+builds and checks the DEBs, the AppImage, and the snap with the same
+`tools/build-*.sh` and `tools/check-*.sh` commands whenever a pull request
+changes a packaging surface and on every push to a `release/*` branch. It is
+non-publishing: no tag, no release, no uploads. `gh workflow run
+package-rehearsal.yml --ref <ref>` runs the same rehearsal as a dry run on
+any ref.
+
+`tests/test-package-gate.sh` pins the recipe contracts in the `packaging`
+test suite: required build dependencies (`libxtst-dev`, `build-essential`)
+on every recipe surface, the snap `override-build` working directory,
+source-date handling in the DEB path, and the rehearsal's non-publishing
+wiring. Run it with:
+
+```sh
+just test test-package-gate
+```
+
+The release process treats a green package rehearsal as a gate before
+tagging; see [releases.md](releases.md).
+
 ## User configuration directories
 
 Player settings live in `config` inside the XMMS user directory:

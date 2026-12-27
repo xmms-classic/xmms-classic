@@ -1,0 +1,283 @@
+name: Package rehearsal
+
+# Non-publishing rehearsal of the release package build paths. The
+# tag-triggered "Linux packages and release" workflow is the only place the
+# DEB, AppImage and snap recipes used to run, so recipe breakage (missing
+# libxtst-dev, a snap override-build working directory, the DEB source-date
+# fallback) surfaced only after a release tag existed. This workflow runs the
+# same build commands before any tag exists:
+#
+#   - packaging changes run it on every pull request (paths below)
+#   - release/** branches run it on every push
+#   - any ref can be rehearsed before tagging with
+#       gh workflow run package-rehearsal.yml --ref <ref> [-f version=X.Y.Z]
+#
+# It never creates a tag or release and never uploads anything: the workflow
+# token is read-only (contents: read, plus packages: read for the pinned
+# image) and no step publishes. tests/test-package-gate.sh pins the build
+# paths, the source-date wiring and the non-publishing guarantee.
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/package-rehearsal.yml'
+      - '.github/workflows/release-linux-packages.yml'
+      - 'packaging/**'
+      - 'snap/**'
+      - 'tools/build-appimage.sh'
+      - 'tools/build-deb.sh'
+      - 'tools/build-snap.sh'
+      - 'tools/check-appimage.sh'
+      - 'tools/check-snap.sh'
+      - 'tools/ci-apt.sh'
+      - 'tools/package.sh'
+      - 'tools/package-smoke.sh'
+      - 'tools/source-archive.sh'
+  push:
+    branches:
+      - 'release/**'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to build (defaults to the VERSION file)
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  packages: read
+
+concurrency:
+  group: package-rehearsal-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  source-date:
+    name: Source-date epoch (runner)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      source-date-epoch: ${{ steps.validate.outputs.source_date_epoch }}
+    steps:
+      - name: Check out the tree under test
+        # actions/checkout v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Read the commit timestamp on the runner
+        id: validate
+        shell: bash
+        run: |
+          set -euo pipefail
+          # The pinned ci-noble image has no git. The release workflow reads
+          # the commit timestamp in validate-release on the runner and passes
+          # it to build-package; rehearse the same cross-job wiring here.
+          echo "source_date_epoch=$(git show -s --format=%ct "${GITHUB_SHA}")" \
+            >> "$GITHUB_OUTPUT"
+          test "$(git show -s --format=%ct "${GITHUB_SHA}")" -gt 315532800
+
+  deb:
+    name: DEB rehearsal (ci-noble)
+    needs: [source-date]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    # The job runs inside the private ci-noble image, so the job token must be
+    # able to read the package before any step can log in.
+    permissions:
+      contents: read
+      packages: read
+    container:
+      image: ghcr.io/xmms-classic/xmms-classic/ci-noble@sha256:7dc77834c54234b00e33c7ae78ce3d486748527ca25d9c6e8023c8526a96ad15
+      options: --init --security-opt seccomp=unconfined
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ github.token }}
+    env:
+      DEBIAN_FRONTEND: noninteractive
+      LC_ALL: C.UTF-8
+      SOURCE_DATE_EPOCH: ${{ needs.source-date.outputs.source-date-epoch }}
+
+    steps:
+      - name: Check out the tree under test
+        # actions/checkout v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Resolve the rehearsal version
+        shell: bash
+        env:
+          VERSION_INPUT: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          version=${VERSION_INPUT:-$(cat VERSION)}
+          tools/check-release-version.sh "${version}"
+          echo "VERSION=${version}" >> "$GITHUB_ENV"
+
+      - name: Ensure Meson is available in the pinned image
+        timeout-minutes: 5
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v meson >/dev/null 2>&1 || ! command -v ninja >/dev/null 2>&1; then
+            # Pinned-image job runs as root in a container: ci-apt.sh
+            # skips sudo there and still sets Acquire timeouts.
+            sh tools/ci-apt.sh install meson ninja-build
+          fi
+
+      - name: Build the source archive and both DEBs
+        shell: bash
+        run: |
+          set -euo pipefail
+          sh tools/source-archive.sh create "${GITHUB_WORKSPACE}/xmms-${VERSION}.tar.gz"
+          mkdir -p release-artifacts/raw
+          sh tools/build-deb.sh "${VERSION}" \
+            "${GITHUB_WORKSPACE}/xmms-${VERSION}.tar.gz" \
+            "${GITHUB_WORKSPACE}/release-artifacts/raw" \
+            "${GITHUB_WORKSPACE}/packaging"
+
+      - name: Inspect the DEBs and assert the release commit date
+        shell: bash
+        run: |
+          set -euo pipefail
+          expected_date=$(date --date="@$SOURCE_DATE_EPOCH" --rfc-email)
+          for package in release-artifacts/raw/*.deb; do
+            dpkg-deb --field "${package}" Package Version Architecture
+          done
+          runtime=$(find release-artifacts/raw -maxdepth 1 \
+            -name 'xmms-classic_*.deb' -type f -print)
+          test -n "${runtime}"
+          if ! dpkg-deb --fsys-tarfile "${runtime}" |
+            tar -xO ./usr/share/doc/xmms-classic/changelog.Debian.gz |
+            gzip -dc | grep -F "  ${expected_date}" >/dev/null; then
+            echo "::error::packaged changelog date is not ${expected_date} (SOURCE_DATE_EPOCH=${SOURCE_DATE_EPOCH})"
+            exit 1
+          fi
+          if tar --full-time -tvf "${GITHUB_WORKSPACE}/xmms-${VERSION}.tar.gz" |
+            grep -q '1970-01-01'; then
+            echo '::error::source archive contains 1970-01-01 timestamps (epoch-0 fallback)'
+            exit 1
+          fi
+
+  appimage:
+    name: AppImage rehearsal (ubuntu-24.04)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      DEBIAN_FRONTEND: noninteractive
+      LC_ALL: C.UTF-8
+    steps:
+      - name: Check out the tree under test
+        # actions/checkout v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Resolve the rehearsal version
+        shell: bash
+        env:
+          VERSION_INPUT: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          version=${VERSION_INPUT:-$(cat VERSION)}
+          tools/check-release-version.sh "${version}"
+          echo "VERSION=${version}" >> "$GITHUB_ENV"
+
+      - name: Install AppImage build dependencies
+        timeout-minutes: 10
+        shell: bash
+        run: |
+          set -euo pipefail
+          sh tools/ci-apt.sh install \
+            adwaita-icon-theme \
+            binutils \
+            build-essential \
+            ca-certificates \
+            curl \
+            desktop-file-utils \
+            file \
+            ffmpeg \
+            fonts-dejavu-core \
+            gettext \
+            libasound2-dev \
+            libasound2-plugins \
+            libavcodec-dev \
+            libavformat-dev \
+            libavutil-dev \
+            libegl-dev \
+            libgl-dev \
+            libglib2.0-bin \
+            libgtk-4-dev \
+            libmikmod-dev \
+            libpulse0 \
+            libsm-dev \
+            libswresample-dev \
+            libvorbis-dev \
+            libwayland-dev \
+            libx11-dev \
+            libxext-dev \
+            libxtst-dev \
+            libxxf86vm-dev \
+            librsvg2-common \
+            meson \
+            ninja-build \
+            pkg-config \
+            shared-mime-info \
+            unzip \
+            xauth \
+            xfonts-base \
+            xfonts-utils \
+            xvfb \
+            zlib1g-dev
+
+      - name: Build clean source archive and AppImage
+        shell: bash
+        run: |
+          set -euo pipefail
+          sh tools/source-archive.sh create "${GITHUB_WORKSPACE}/xmms-${VERSION}.tar.gz"
+          tools/build-appimage.sh "${VERSION}" \
+            "${GITHUB_WORKSPACE}/xmms-${VERSION}.tar.gz" \
+            "${GITHUB_WORKSPACE}/appimage-artifacts" \
+            "${GITHUB_WORKSPACE}"
+
+      - name: Check the AppImage payload
+        shell: bash
+        run: |
+          set -euo pipefail
+          tools/check-appimage.sh "${GITHUB_WORKSPACE}" \
+            "${GITHUB_WORKSPACE}/appimage-artifacts"
+
+  snap:
+    name: Snap rehearsal (ubuntu-24.04)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      LC_ALL: C.UTF-8
+    steps:
+      - name: Check out the tree under test
+        # actions/checkout v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Resolve the rehearsal version
+        shell: bash
+        env:
+          VERSION_INPUT: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          version=${VERSION_INPUT:-$(cat VERSION)}
+          tools/check-release-version.sh "${version}"
+          echo "VERSION=${version}" >> "$GITHUB_ENV"
+
+      - name: Install snapcraft
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo snap install snapcraft --classic --channel=9.x/stable
+          snapcraft --version
+
+      - name: Pack the strict snap
+        shell: bash
+        run: |
+          set -euo pipefail
+          tools/build-snap.sh "${GITHUB_WORKSPACE}" "${GITHUB_WORKSPACE}/snap-artifacts"
+
+      - name: Check the snap payload
+        shell: bash
+        run: |
+          set -euo pipefail
+          tools/check-snap.sh "${GITHUB_WORKSPACE}" "${GITHUB_WORKSPACE}/snap-artifacts"
