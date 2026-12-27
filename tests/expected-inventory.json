@@ -421,6 +421,35 @@
       ],
       "policy": "required"
     },
+    "test-cmdline-launch": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/cmdline-launch/enqueue-and-play-at-tail",
+        "/cmdline-launch/open-and-play-without-self-socket",
+        "/cmdline-launch/queue-startup-file",
+        "/cmdline-launch/session-targeted-stays-remote"
+      ]
+    },
+    "test-cmdline-local": {
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/cmdline/local-enqueue-and-play-position-order",
+        "/cmdline/local-open-clears-adds-and-plays",
+        "/cmdline/local-play-when-paused-resumes",
+        "/cmdline/local-playback-controls-and-windows",
+        "/cmdline/local-queue-marks-added-positions",
+        "/cmdline/local-toggles-use-local-actions",
+        "/cmdline/remote-default-session-zero",
+        "/cmdline/session-targeted-invocation-stays-remote"
+      ]
+    },
     "test-cvr-default": {
       "suites": [
         "unit"

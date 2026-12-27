@@ -302,6 +302,14 @@ fixture_output_plugin = shared_module(
   c_args: test_common_c_args,
   install: false,
 )
+cmdline_pacing_output = shared_module(
+  'fixture-pacing-output',
+  files('fixture-pacing-output-plugin.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args,
+  install: false,
+)
 fixture_lifecycle_plugin = shared_module(
   'fixture-lifecycle',
   files('fixture-lifecycle-plugin.c'),
@@ -426,6 +434,15 @@ test_spawn_objects = static_library(
   files('test-spawn-common.c', 'test-xvfb-spawn.c'),
   include_directories: test_include_dirs,
   dependencies: common_deps + [x11_dep] + xtst_deps,
+  c_args: test_common_c_args,
+  install: false,
+)
+
+cmdline_deny_socket = shared_library(
+  'cmdline-deny-self-socket',
+  files('cmdline-deny-self-socket.c'),
+  include_directories: test_include_dirs,
+  dependencies: dl_deps,
   c_args: test_common_c_args,
   install: false,
 )
@@ -2361,6 +2378,31 @@ test(
 )
 
 exe = executable(
+  'test-cmdline-launch',
+  files('test-cmdline-launch.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [x11_dep] + xtst_deps + [threads_dep] + m_deps,
+  link_with: [libxmms, test_spawn_objects],
+  c_args: test_common_c_args + have_config + [
+    '-DXMMS_BINARY="' + xmms_binary + '"',
+    '-DCMDLINE_DENY_SOCKET_LIB="' + cmdline_deny_socket.full_path() + '"',
+    '-DCMDLINE_PACING_OUTPUT="' + cmdline_pacing_output.full_path() + '"',
+  ],
+  install: false,
+)
+test(
+  'test-cmdline-launch',
+  test_runner,
+  args: ['--', tests_build_dir / 'test-cmdline-launch'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['integration', 'ui'],
+  depends: [exe, xmms_classic, cmdline_deny_socket, cmdline_pacing_output],
+  timeout: test_timeout,
+  is_parallel: false,
+)
+
+exe = executable(
   'test-prefs-trace',
   files(
     'test-prefs-trace.c',
@@ -2554,6 +2596,29 @@ test(
   env: test_env,
   workdir: tests_build_dir,
   suite: ['integration'],
+  depends: [exe],
+  timeout: test_timeout,
+)
+
+exe = executable(
+  'test-cmdline-local',
+  files(
+    'test-cmdline-local.c',
+    '../xmms/cmdline.c',
+    '../xmms/cmdline_actions.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args + have_config,
+  install: false,
+)
+test(
+  'test-cmdline-local',
+  test_runner,
+  args: ['--', tests_build_dir / 'test-cmdline-local'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['unit'],
   depends: [exe],
   timeout: test_timeout,
 )

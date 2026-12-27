@@ -19,6 +19,7 @@
  */
 
 #include "main_internal.h"
+#include "cmdline_actions.h"
 
 enum
 {
@@ -197,6 +198,7 @@ void parse_cmd_line(int argc, char **argv, struct cmdlineopt *opt)
 
 void handle_cmd_line_options(struct cmdlineopt *opt, gboolean remote)
 {
+	gboolean local = !remote && opt->session == -1;
 	int i;
 
 	if (opt->session == -1)
@@ -213,10 +215,10 @@ void handle_cmd_line_options(struct cmdlineopt *opt, gboolean remote)
 		int pos = 0;
 
 		if ((opt->enqueue && opt->play) || (opt->queue && !opt->play))
-			pos = xmms_remote_get_playlist_length (opt->session);
+			pos = cmdline_playlist_length(local, opt->session);
 		if (!opt->enqueue && !opt->queue)
-			xmms_remote_playlist_clear(opt->session);
-		xmms_remote_playlist_add(opt->session, opt->filenames);
+			cmdline_playlist_clear(local, opt->session);
+		cmdline_playlist_add(local, opt->session, opt->filenames);
 		node = opt->filenames;
 		while (node)
 		{
@@ -225,41 +227,41 @@ void handle_cmd_line_options(struct cmdlineopt *opt, gboolean remote)
 		}
 		g_list_free(opt->filenames);
 		if (opt->queue && !opt->play &&
-		    xmms_remote_get_playlist_length (opt->session) > pos) {
-			for(i=pos;i<xmms_remote_get_playlist_length(opt->session);i++)
-				xmms_remote_playqueue_add(opt->session, i);
+		    cmdline_playlist_length(local, opt->session) > pos) {
+			for(i=pos;i<cmdline_playlist_length(local, opt->session);i++)
+				cmdline_playqueue_add(local, opt->session, i);
 		}
 		if (opt->enqueue && opt->play &&
-		    xmms_remote_get_playlist_length (opt->session) > pos)
-			xmms_remote_set_playlist_pos (opt->session, pos);
+		    cmdline_playlist_length(local, opt->session) > pos)
+			cmdline_set_playlist_pos(local, opt->session, pos);
 		if (!opt->enqueue && !opt->queue)
-			xmms_remote_play(opt->session);
+			cmdline_play(local, opt->session);
 	}
 	if (opt->rew)
-		xmms_remote_playlist_prev(opt->session);
+		cmdline_playlist_prev(local, opt->session);
 	if (opt->play)
-		xmms_remote_play(opt->session);
+		cmdline_play(local, opt->session);
 	if (opt->pause)
-		xmms_remote_pause(opt->session);
+		cmdline_pause(local, opt->session);
 	if (opt->stop)
-		xmms_remote_stop(opt->session);
+		cmdline_stop(local, opt->session);
 	if (opt->fwd)
-		xmms_remote_playlist_next(opt->session);
+		cmdline_playlist_next(local, opt->session);
 	if (opt->play_pause)
-		xmms_remote_play_pause(opt->session);
+		cmdline_play_pause(local, opt->session);
 	if (opt->toggle_shuffle)
 	{
 		if (opt->shuffle)
 		{
 			if (g_strcasecmp(opt->shuffle, "on") == 0)
 			{
-				if(!xmms_remote_is_shuffle(opt->session))
-		 			xmms_remote_toggle_shuffle(opt->session);
+				if (!cmdline_is_shuffle(local, opt->session))
+					cmdline_toggle_shuffle(local, opt->session);
 			}
 			else if (g_strcasecmp(opt->shuffle, "off") == 0)
 			{
-				if(xmms_remote_is_shuffle(opt->session))
-		 			xmms_remote_toggle_shuffle(opt->session);
+				if (cmdline_is_shuffle(local, opt->session))
+					cmdline_toggle_shuffle(local, opt->session);
 			}
 			else
 				fprintf(stderr, _("Value '%s' not understood, "
@@ -267,9 +269,7 @@ void handle_cmd_line_options(struct cmdlineopt *opt, gboolean remote)
 						  "'off'.\n"), opt->shuffle);
 		}
 		else
-		{
-			xmms_remote_toggle_shuffle(opt->session);
-		}
+			cmdline_toggle_shuffle(local, opt->session);
 	}
 	if (opt->toggle_repeat)
 	{
@@ -277,13 +277,13 @@ void handle_cmd_line_options(struct cmdlineopt *opt, gboolean remote)
 		{
 			if (g_strcasecmp(opt->repeat, "on") == 0)
 			{
-				if(!xmms_remote_is_repeat(opt->session))
-		 			xmms_remote_toggle_repeat(opt->session);
+				if (!cmdline_is_repeat(local, opt->session))
+					cmdline_toggle_repeat(local, opt->session);
 			}
 			else if (g_strcasecmp(opt->repeat, "off") == 0)
 			{
-				if(xmms_remote_is_repeat(opt->session))
-		 			xmms_remote_toggle_repeat(opt->session);
+				if (cmdline_is_repeat(local, opt->session))
+					cmdline_toggle_repeat(local, opt->session);
 			}
 			else
 				fprintf(stderr, _("Value '%s' not understood, "
@@ -291,9 +291,7 @@ void handle_cmd_line_options(struct cmdlineopt *opt, gboolean remote)
 						  "'off'.\n"), opt->repeat);
 		}
 		else
-		{
-			xmms_remote_toggle_repeat(opt->session);
-		}
+			cmdline_toggle_repeat(local, opt->session);
 	}
 	if (opt->toggle_advance)
 	{
@@ -301,28 +299,26 @@ void handle_cmd_line_options(struct cmdlineopt *opt, gboolean remote)
 		{
 			if (g_strcasecmp(opt->advance, "on") == 0)
 			{
-				if(!xmms_remote_is_advance(opt->session))
-		 			xmms_remote_toggle_advance(opt->session);
+				if (!cmdline_is_advance(local, opt->session))
+					cmdline_toggle_advance(local, opt->session);
 			}
 			else if (g_strcasecmp(opt->advance, "off") == 0)
 			{
-				if(xmms_remote_is_advance(opt->session))
-		 			xmms_remote_toggle_advance(opt->session);
+				if (cmdline_is_advance(local, opt->session))
+					cmdline_toggle_advance(local, opt->session);
 			}
 			else
 				fprintf(stderr, _("Value '%s' not understood, must be either 'on' or 'off'.\n"), opt->advance);
 		}
 		else
-		{
-			xmms_remote_toggle_advance(opt->session);
-		}
+			cmdline_toggle_advance(local, opt->session);
 	}
 	if (opt->mainwin)
-		xmms_remote_main_win_toggle(opt->session, TRUE);
+		cmdline_main_win_toggle(local, opt->session, TRUE);
 	if (opt->show_all_windows)
-		xmms_remote_show_all_windows(opt->session);
+		cmdline_show_all_windows(local, opt->session);
 	if (opt->show_skinned_windows)
-		xmms_remote_show_skinned_windows(opt->session);
+		cmdline_show_skinned_windows(local, opt->session);
 	if (opt->quit)
-		xmms_remote_quit(opt->session);
+		cmdline_quit(local, opt->session);
 }
