@@ -338,6 +338,11 @@ void cvr_window_create(CvrState *st)
 	st->area = gtk_drawing_area_new();
 	gtk_window_set_title(GTK_WINDOW(st->window), "CoverViewerXP");
 	gtk_window_set_decorated(GTK_WINDOW(st->window), FALSE);
+	if (cfg.cover_size_override)
+	{
+		st->cfg.window_width = cfg.cover_override_width;
+		st->cfg.window_height = cfg.cover_override_height;
+	}
 	cvr_window_apply_default_size(st);
 	gtk_widget_set_hexpand(st->area, TRUE);
 	gtk_widget_set_vexpand(st->area, TRUE);
@@ -346,8 +351,12 @@ void cvr_window_create(CvrState *st)
 				       st, NULL);
 	gtk_window_set_child(GTK_WINDOW(st->window), st->area);
 	mainwin_register_panel(st->window);
-	if (st->cfg.window_x >= 0 && st->cfg.window_y >= 0)
-		dock_set_uposition(st->window, st->cfg.window_x, st->cfg.window_y);
+	if (cfg.cover_position_override)
+		dock_set_uposition(st->window, cfg.cover_override_x,
+				   cfg.cover_override_y);
+	else if (st->cfg.geometry_valid)
+		dock_set_uposition(st->window, st->cfg.window_x,
+				   st->cfg.window_y);
 	g_signal_connect(st->window, "close-request", G_CALLBACK(close_cb), st);
 	g_signal_connect(st->area, "resize",
 			 G_CALLBACK(area_resize_cb), st);

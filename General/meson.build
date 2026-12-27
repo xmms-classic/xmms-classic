@@ -168,6 +168,7 @@ if not get_option('coverviewerxp').disabled()
       'coverviewerxp/cvr_dialogs.c',
       'coverviewerxp/cvr_manager.c',
       'coverviewerxp/cvr_editor.c',
+      '../xmms/window_geometry.c',
     ),
     include_directories: coverviewerxp_include_dirs,
     dependencies: [gtk_dep, threads_dep, audio_tags_dep],

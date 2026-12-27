@@ -442,8 +442,6 @@
         "/cvr-upgrade/left-of-main-when-right-and-below-blocked",
         "/cvr-upgrade/monitor-workarea-from-main-monitor",
         "/cvr-upgrade/non-primary-monitor-workarea-origin",
-        "/cvr-upgrade/rescale-config-cvr-window-xy",
-        "/cvr-upgrade/rescale-position-ratio",
         "/cvr-upgrade/right-of-eq-when-eq-beside-main",
         "/cvr-upgrade/right-of-main-when-eq-below-or-hidden"
       ]
@@ -472,11 +470,11 @@
         "/cvr-upgrade-e2e/eq-beside-main-right-of-eq",
         "/cvr-upgrade-e2e/hidden-main-places-and-sizes-cvr",
         "/cvr-upgrade-e2e/interrupted-titlebar-move",
-        "/cvr-upgrade-e2e/placement-supersedes-rescaled-coords",
         "/cvr-upgrade-e2e/right-blocked-below-playlist",
-        "/cvr-upgrade-e2e/seeded-fullscreen-flag-ignored",
-        "/cvr-upgrade-e2e/scale-change-rescales-position",
-        "/cvr-upgrade-e2e/titlebar-drag-scales"
+        "/cvr-upgrade-e2e/scale-change-keeps-absolute-position",
+        "/cvr-upgrade-e2e/titlebar-drag-scales",
+        "/cvr-upgrade-e2e/upgrade-keeps-valid-absolute-coords",
+        "/cvr-upgrade-e2e/upgrade-preserves-usable-geometry"
       ]
     },
     "test-cvr-default-e2e": {
@@ -2311,7 +2309,11 @@
       ],
       "policy": "required",
       "required_cases": [
+        "/skinnedwin-layout/absolute-positions-survive-scale",
         "/skinnedwin-layout/enlarge-updates-shape-masks",
+        "/skinnedwin-layout/explicit-zero-origin-preserved",
+        "/skinnedwin-layout/historical-unset-migrates",
+        "/skinnedwin-layout/malformed-player-safe-placement",
         "/skinnedwin-layout/saved-1x-positions-stay-flush",
         "/skinnedwin-layout/shade-toggle-keeps-device-size"
       ]
@@ -2730,6 +2732,41 @@
         "/vorbis-comments/remove-all",
         "/vorbis-comments/preserve-audio",
         "/vorbis-comments/replaygain-validation"
+      ]
+    },
+    "test-window-geometry": {
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/window-geometry/safe-placement",
+        "/window-geometry/scale-groups",
+        "/window-geometry/validation-states",
+        "/window-geometry/write-preserves-disabled"
+      ]
+    },
+    "test-window-positions": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        },
+        {
+          "reason": "test-window-positions: SKIP (coverviewerxp plugin not built)",
+          "absent_artifacts": [
+            "plugins/General/libcoverviewerxp.so",
+            "General/libcoverviewerxp.so"
+          ]
+        }
+      ],
+      "required_cases": [
+        "/window-positions/disabled-save-default-layout"
       ]
     }
   }

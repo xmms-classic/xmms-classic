@@ -181,21 +181,25 @@ Run `just test` cases `skinnedwin-layout/enlarge-updates-shape-masks` and
 shape bounds and `WM_NORMAL_HINTS` min/max before and after toggling, including
 the return to the baseline size.
 
-### Position conversion and docking
+### Position restoration and docking
 
 Each skinned window's position lives in `cfg` (`player_x/y`, `playlist_x/y`,
-`equalizer_x/y`). `window_scale` records the scale used when those coordinates
-were saved. At startup, when `window_scale` differs from the current effective
-scale, `main.c` rescales the saved coordinates by
-`effective_scale / window_scale` before the windows are created. If the
-effective equalizer is linked to the player, its position is converted too.
+`equalizer_x/y`). Saved desktop coordinates stay absolute across skin scale,
+DPI and restart changes; `window_scale` records the scale at which a layout was
+saved so edge-docked groups can be reconstructed. At startup,
+`window_startup_prepare()` validates coordinate pairs and dimensions together,
+keeps valid layouts unchanged, scales exact edge-docked groups around their
+top-left anchor when the effective scale changes, and places only missing or
+malformed windows safely without moving valid windows. Legacy `-1` sentinel
+pairs migrate as unset, and an explicitly saved zero is a valid coordinate.
+When `save_window_positions` is disabled, the default layout is displayed on
+the primary monitor without overwriting saved geometry, including
+CoverViewerXP.
 
 `dock.c` tracks windows that are docked by edge adjacency and snap distance.
 When a scale change resizes windows, `skinnedwin_layout.c` compares old and new
 geometry and repositions docked followers so they remain flush to the same
-edge. At startup `skinnedwin_resnap_startup()` performs the same resnap for
-saved layouts after scale changes. Docking is UI chrome only and never affects
-playback.
+edge. Docking is UI chrome only and never affects playback.
 
 Windowshade uses the same geometry machinery with a height of
 `14 * effective_scale`. `skinnedwin_set_shade()` resizes through

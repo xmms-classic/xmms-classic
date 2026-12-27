@@ -215,9 +215,12 @@ void cvr_window_save_config(CvrState *st)
 		gint x, y;
 
 		cvr_window_capture_default_size(st);
-		widget_surface_root_origin(st->window, &x, &y);
-		st->cfg.window_x = x;
-		st->cfg.window_y = y;
+		if (cfg.save_window_position)
+		{
+			widget_surface_root_origin(st->window, &x, &y);
+			st->cfg.window_x = x;
+			st->cfg.window_y = y;
+		}
 	}
 	cvr_config_save(&st->cfg);
 }
