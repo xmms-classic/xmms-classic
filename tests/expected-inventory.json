@@ -2835,11 +2835,38 @@
       ],
       "policy": "required",
       "required_cases": [
+        "/window-geometry/positions-disabled-preserves",
+        "/window-geometry/positions-roundtrip-recovery",
         "/window-geometry/safe-placement",
         "/window-geometry/scale-groups",
         "/window-geometry/scale-layout-exact-contacts",
         "/window-geometry/validation-states",
         "/window-geometry/write-preserves-disabled"
+      ]
+    },
+    "test-window-recovery-behavior-e2e": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        },
+        {
+          "reason": "test-window-recovery-behavior-e2e: SKIP (coverviewerxp plugin not built)",
+          "absent_artifacts": [
+            "plugins/General/libcoverviewerxp.so",
+            "General/libcoverviewerxp.so"
+          ]
+        }
+      ],
+      "required_cases": [
+        "/window-recovery-behavior/move-records-intended",
+        "/window-recovery-behavior/offscreen-drag-command-restart",
+        "/window-recovery-behavior/resize-preserves-intended"
       ]
     },
     "test-window-recovery-e2e": {
@@ -2863,7 +2890,8 @@
       ],
       "required_cases": [
         "/window-recovery-e2e/moves-docked-group",
-        "/window-recovery-e2e/recovers-inaccessible"
+        "/window-recovery-e2e/recovers-inaccessible",
+        "/window-recovery-e2e/startup-restores-intended"
       ]
     },
     "test-window-recovery": {
@@ -2872,12 +2900,15 @@
       ],
       "policy": "required",
       "required_cases": [
+        "/window-recovery/accessible-clears-recovery",
         "/window-recovery/accessible-threshold-controls",
         "/window-recovery/avoids-overlap-and-docking",
         "/window-recovery/detached-minimal-move",
         "/window-recovery/docked-group-translates",
         "/window-recovery/nearest-workarea",
-        "/window-recovery/oversized-player-priority"
+        "/window-recovery/oversized-player-priority",
+        "/window-recovery/saved-recovery-survives-restart",
+        "/window-recovery/unusable-saved-recomputes-group"
       ]
     },
     "test-window-positions": {

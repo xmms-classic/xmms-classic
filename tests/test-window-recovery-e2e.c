@@ -213,10 +213,10 @@ static void test_bring_into_view_recovers_inaccessible(void)
 	wait_settled_boxes(display, wins, before);
 	g_assert_cmpint(before[MAIN_IDX].x, ==, 50);
 	g_assert_cmpint(before[EQ_IDX].x, ==, 500);
-	g_assert_cmpint(before[PL_IDX].x, ==, 1400);
+	g_assert_cmpint(before[PL_IDX].x, ==, 1248);
 	g_assert_cmpint(before[PL_IDX].width, ==, 400);
 	g_assert_cmpint(before[PL_IDX].height, ==, 260);
-	g_assert_cmpint(before[CVR_IDX].x, ==, -500);
+	g_assert_cmpint(before[CVR_IDX].x, ==, -229);
 	g_assert_cmpint(before[CVR_IDX].width, ==, 300);
 	g_assert_cmpint(before[CVR_IDX].height, ==, 250);
 
@@ -237,6 +237,26 @@ static void test_bring_into_view_recovers_inaccessible(void)
 	g_assert_cmpint(after[CVR_IDX].y, ==, 300);
 
 	quit_cleanly(child);
+	{
+		gchar *path = g_build_filename(home, ".xmms", "config", NULL);
+		ConfigFile *file = xmms_cfg_open_file(path);
+		gint value = 0;
+
+		g_assert_nonnull(file);
+		g_assert_true(xmms_cfg_read_int(file, "xmms", "playlist_x", &value));
+		g_assert_cmpint(value, ==, 1400);
+		g_assert_true(xmms_cfg_read_int(file, "xmms",
+						"playlist_recovery_x", &value));
+		g_assert_cmpint(value, ==, 1248);
+		g_assert_true(xmms_cfg_read_int(file, "coverviewerxp",
+						"window_x", &value));
+		g_assert_cmpint(value, ==, -500);
+		g_assert_true(xmms_cfg_read_int(file, "coverviewerxp",
+						"window_recovery_x", &value));
+		g_assert_cmpint(value, ==, -229);
+		xmms_cfg_free(file);
+		g_free(path);
+	}
 	g_assert_cmpint(test_unexpected_x_error, ==, 0);
 	XCloseDisplay(display);
 	test_remove_tree(home);
@@ -282,8 +302,8 @@ static void test_bring_into_view_moves_docked_group(void)
 			g_assert_cmpuint(wins[i], !=, None);
 		}
 		wait_settled_boxes(display, wins, before);
-		g_assert_cmpint(before[MAIN_IDX].y, ==, -80);
-		g_assert_cmpint(before[EQ_IDX].y, ==, 36);
+		g_assert_cmpint(before[MAIN_IDX].y, ==, -7);
+		g_assert_cmpint(before[EQ_IDX].y, ==, 109);
 		trigger_bring_into_view(display, wins[MAIN_IDX]);
 		wait_settled_boxes(display, wins, after);
 		g_assert_cmpint(after[MAIN_IDX].x, ==, 50);
@@ -302,6 +322,77 @@ static void test_bring_into_view_moves_docked_group(void)
 	g_free(home);
 }
 
+static void test_startup_restores_intended_and_keeps_saved_recovery(void)
+{
+	gchar *home = g_dir_make_tmp("xmms-window-recovery-restore-XXXXXX", NULL);
+	const gchar *content =
+		"[xmms]\n"
+		"enabled_gplugins=libcoverviewerxp.so\n"
+		"save_window_positions=TRUE\n"
+		"snap_windows=FALSE\n"
+		"player_x=50\nplayer_y=60\nplayer_visible=TRUE\n"
+		"player_recovery_x=900\nplayer_recovery_y=900\n"
+		"equalizer_x=500\nequalizer_y=60\nequalizer_visible=TRUE\n"
+		"playlist_x=1400\nplaylist_y=400\n"
+		"playlist_recovery_x=100\nplaylist_recovery_y=120\n"
+		"playlist_width=400\nplaylist_height=260\n"
+		"playlist_visible=TRUE\n"
+		"skin_scale=1.0\nskin_autoscale=FALSE\n"
+		"skin_enlarge=FALSE\nwindow_scale=1\n"
+		"[coverviewerxp]\n"
+		"coverviewerxp_default_applied=TRUE\n"
+		"window_x=650\nwindow_y=300\n"
+		"window_width=300\nwindow_height=250\n";
+	Display *display = XOpenDisplay(g_getenv("DISPLAY"));
+	Window wins[4];
+	Box boxes[4];
+	GPid child;
+	gint i;
+
+	g_assert_nonnull(home);
+	g_assert_nonnull(display);
+	XSetErrorHandler(test_record_x_error);
+	test_reset_x_error();
+	write_config(home, content);
+	child = spawn_player(home);
+	for (i = 0; i < 4; i++)
+	{
+		wins[i] = test_wait_for_window_attempts(display, titles[i],
+							250);
+		g_assert_cmpuint(wins[i], !=, None);
+	}
+	wait_settled_boxes(display, wins, boxes);
+	g_assert_cmpint(boxes[MAIN_IDX].x, ==, 50);
+	g_assert_cmpint(boxes[MAIN_IDX].y, ==, 60);
+	g_assert_cmpint(boxes[PL_IDX].x, ==, 100);
+	g_assert_cmpint(boxes[PL_IDX].y, ==, 120);
+	g_assert_cmpint(boxes[PL_IDX].width, ==, 400);
+	g_assert_cmpint(boxes[PL_IDX].height, ==, 260);
+	quit_cleanly(child);
+	{
+		gchar *path = g_build_filename(home, ".xmms", "config", NULL);
+		ConfigFile *file = xmms_cfg_open_file(path);
+		gint value = 0;
+
+		g_assert_nonnull(file);
+		g_assert_false(xmms_cfg_read_int(file, "xmms",
+						 "player_recovery_x", &value));
+		g_assert_true(xmms_cfg_read_int(file, "xmms", "player_x", &value));
+		g_assert_cmpint(value, ==, 50);
+		g_assert_true(xmms_cfg_read_int(file, "xmms",
+						"playlist_recovery_x", &value));
+		g_assert_cmpint(value, ==, 100);
+		g_assert_true(xmms_cfg_read_int(file, "xmms", "playlist_x", &value));
+		g_assert_cmpint(value, ==, 1400);
+		xmms_cfg_free(file);
+		g_free(path);
+	}
+	g_assert_cmpint(test_unexpected_x_error, ==, 0);
+	XCloseDisplay(display);
+	test_remove_tree(home);
+	g_free(home);
+}
+
 int main(int argc, char **argv)
 {
 	g_unsetenv("XMMS_SOCKET_ABSTRACT");
@@ -312,5 +403,7 @@ int main(int argc, char **argv)
 			test_bring_into_view_recovers_inaccessible);
 	g_test_add_func("/window-recovery-e2e/moves-docked-group",
 			test_bring_into_view_moves_docked_group);
+	g_test_add_func("/window-recovery-e2e/startup-restores-intended",
+			test_startup_restores_intended_and_keeps_saved_recovery);
 	return g_test_run();
 }

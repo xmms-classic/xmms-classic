@@ -26,6 +26,7 @@
 #include "xmms/general.h"
 #include "xmms/plugin.h"
 #include "xmms/skin.h"
+#include "xmms/main.h"
 
 extern void save_config(void);
 
@@ -120,8 +121,21 @@ void cvr_plugin_apply_window_geometry(gint x, gint y, gint skin_w, gint skin_h)
 		return;
 	cvr_plugin_apply_window_size(skin_w, skin_h);
 	dock_set_uposition(state->window, x, y);
-	state->cfg.window_x = x;
-	state->cfg.window_y = y;
+	if (cfg.cover_apply_recovery)
+	{
+		state->cfg.has_recovery = TRUE;
+		state->cfg.recovery_x = x;
+		state->cfg.recovery_y = y;
+	}
+	else
+	{
+		state->cfg.window_x = x;
+		state->cfg.window_y = y;
+		state->cfg.has_recovery = FALSE;
+		g_clear_pointer(&state->cfg.recovery_monitor, g_free);
+		state->cfg.recovery_relative = FALSE;
+	}
+	cvr_window_sync_main(state, x, y);
 	cvr_config_save(&state->cfg);
 }
 

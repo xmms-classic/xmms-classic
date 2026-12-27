@@ -19,6 +19,9 @@
 #ifndef XMMS_WINDOW_RECOVERY_COMMAND_H
 #define XMMS_WINDOW_RECOVERY_COMMAND_H
 
+#include <glib.h>
+
 void window_recovery_bring_into_view(void);
+gboolean window_recovery_refresh_live(void);
 
 #endif

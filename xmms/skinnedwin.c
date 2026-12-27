@@ -276,14 +276,9 @@ void skinnedwin_set_shape_mask(SkinnedWindow * sw)
 					    *spec->shaded));
 }
 
-void skinnedwin_record_position(SkinnedWindow * sw)
+const SkinnedWindowSpec *skinnedwin_spec(SkinnedWindow * sw)
 {
-	const SkinnedWindowSpec *spec = sw->spec;
-
-	if (!cfg.save_window_position ||
-	    !gtk_widget_get_visible(sw->window))
-		return;
-	widget_surface_root_origin(sw->window, spec->pos_x, spec->pos_y);
+	return sw->spec;
 }
 
 void skinnedwin_configure(SkinnedWindow * sw, WidgetEvent * event)

@@ -55,10 +55,19 @@ WindowRecoveryInput;
 
 typedef struct
 {
+	gboolean has_recovery;
+	gint x, y;
+}
+WindowRecoverySaved;
+
+typedef struct
+{
 	WindowRect rect;
 	WindowRect intended;
 	gboolean accessible_before;
 	gboolean moved;
+	gboolean has_recovery;
+	WindowRect recovery;
 }
 WindowRecoveryResult;
 
@@ -67,5 +76,8 @@ gboolean window_recovery_window_accessible(const WindowRecoveryWindow *window,
 					   gint workarea_count);
 void window_recovery_plan(const WindowRecoveryInput *input,
 			  WindowRecoveryResult *results);
+void window_recovery_decide(const WindowRecoveryInput *input,
+			    const WindowRecoverySaved *saved,
+			    WindowRecoveryResult *results);
 
 #endif

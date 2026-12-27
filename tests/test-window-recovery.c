@@ -201,6 +201,68 @@ static void test_nearest_available_workarea(void)
 	g_assert_cmpint(results[1].rect.y, ==, 100);
 }
 
+static void test_saved_recovery_survives_restart(void)
+{
+	WindowRect wa = { 0, 0, 1280, 1024 };
+	WindowRecoveryWindow windows[2];
+	WindowRecoverySaved saved[2] = { { 0 } };
+	WindowRecoveryResult results[2];
+	WindowRecoveryInput in = { &wa, 1, windows, 2 };
+
+	windows[0] = make_main(-230, 100, 1);
+	windows[1] = make_main(500, 100, 1);
+	saved[0] = (WindowRecoverySaved) { TRUE, 100, 300 };
+	window_recovery_decide(&in, saved, results);
+	g_assert_true(results[0].moved);
+	g_assert_true(results[0].has_recovery);
+	g_assert_cmpint(results[0].rect.x, ==, 100);
+	g_assert_cmpint(results[0].rect.y, ==, 300);
+	g_assert_cmpint(results[0].intended.x, ==, -230);
+	g_assert_false(results[1].has_recovery);
+	g_assert_cmpint(results[1].rect.x, ==, 500);
+}
+
+static void test_accessible_intended_clears_recovery(void)
+{
+	WindowRect wa = { 0, 0, 1280, 1024 };
+	WindowRecoveryWindow windows[1];
+	WindowRecoverySaved saved[1] = { { TRUE, 100, 300 } };
+	WindowRecoveryResult results[1];
+	WindowRecoveryInput in = { &wa, 1, windows, 1 };
+
+	windows[0] = make_main(50, 100, 1);
+	window_recovery_decide(&in, saved, results);
+	g_assert_false(results[0].moved);
+	g_assert_false(results[0].has_recovery);
+	g_assert_cmpint(results[0].rect.x, ==, 50);
+	g_assert_cmpint(results[0].rect.y, ==, 100);
+}
+
+static void test_unusable_saved_recovery_recomputes_group(void)
+{
+	WindowRect wa = { 0, 0, 1280, 1024 };
+	WindowRecoveryWindow windows[2];
+	WindowRecoverySaved saved[2] = {
+		{ TRUE, -900, -900 },
+		{ TRUE, -900, -784 },
+	};
+	WindowRecoveryResult results[2];
+	WindowRecoveryInput in = { &wa, 1, windows, 2 };
+
+	windows[0] = make_window(100, -80, 275, 116,
+				 WINDOW_RECOVERY_ROLE_PLAYER);
+	windows[1] = make_window(100, 36, 275, 116,
+				 WINDOW_RECOVERY_ROLE_EQUALIZER);
+	window_recovery_decide(&in, saved, results);
+	g_assert_true(results[0].moved);
+	g_assert_true(results[1].moved);
+	g_assert_true(results[0].has_recovery);
+	g_assert_true(results[1].has_recovery);
+	g_assert_cmpint(results[0].rect.y, ==, -7);
+	g_assert_cmpint(results[1].rect.y, ==, 109);
+	g_assert_cmpint(results[1].recovery.y - results[0].recovery.y, ==, 116);
+}
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
@@ -216,5 +278,11 @@ int main(int argc, char **argv)
 			test_oversized_group_prioritizes_player);
 	g_test_add_func("/window-recovery/nearest-workarea",
 			test_nearest_available_workarea);
+	g_test_add_func("/window-recovery/saved-recovery-survives-restart",
+			test_saved_recovery_survives_restart);
+	g_test_add_func("/window-recovery/accessible-clears-recovery",
+			test_accessible_intended_clears_recovery);
+	g_test_add_func("/window-recovery/unusable-saved-recomputes-group",
+			test_unusable_saved_recovery_recomputes_group);
 	return g_test_run();
 }

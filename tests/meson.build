@@ -694,6 +694,7 @@ cvr_plugin_sources = files(
   '../General/coverviewerxp/cvr_title.c',
   '../General/coverviewerxp/cvr_thumb.c',
   '../General/coverviewerxp/cvr_state.c',
+  '../General/coverviewerxp/cvr_positions.c',
   '../General/coverviewerxp/cvr_resize.c',
   '../xmms/resize_snap.c',
 )
@@ -1409,6 +1410,7 @@ exe = executable(
   files(
     'test-cvr-default-config.c',
     '../xmms/mainwin_config.c',
+    '../xmms/window_positions_config.c',
     '../xmms/cvr_default.c',
     '../xmms/window_geometry.c',
     '../libxmms/configfile.c',
@@ -1464,6 +1466,7 @@ exe = executable(
   files(
     'test-cvr-upgrade.c',
     '../xmms/mainwin_config.c',
+    '../xmms/window_positions_config.c',
     '../xmms/cvr_default.c',
     '../xmms/window_geometry.c',
     '../libxmms/configfile.c',
@@ -1493,6 +1496,7 @@ exe = executable(
   files(
     'test-window-geometry.c',
     '../xmms/window_geometry.c',
+    '../xmms/window_positions_config.c',
     '../libxmms/configfile.c',
     '../libxmms/trace.c',
   ),
@@ -1730,6 +1734,51 @@ if not get_option('coverviewerxp').disabled()
     timeout: test_timeout,
     is_parallel: false,
   )
+  exe = executable(
+    'test-window-recovery-behavior-e2e',
+    files(
+      'test-window-recovery-behavior-e2e.c',
+      'test-spawn-common.c',
+      '../libxmms/configfile.c',
+      '../libxmms/ctrlproto.c',
+      '../libxmms/xmmsctrl.c',
+      '../libxmms/xmmsctrl_commands.c',
+      '../libxmms/xmmsctrl_internal.c',
+      '../xmms/cvr_default.c',
+    ),
+    include_directories: test_include_dirs,
+    dependencies: common_deps + [x11_dep] + xtst_deps + m_deps,
+    c_args: test_common_c_args + have_config + [
+      '-DXMMS_BINARY="' + xmms_binary + '"',
+    ],
+    install: false,
+  )
+  test(
+    'test-window-recovery-behavior-e2e',
+    test_runner,
+    args: [
+      '--xvfb',
+      '--require',
+      cvr_plugin_path,
+      '--skip-message',
+      'test-window-recovery-behavior-e2e: SKIP (coverviewerxp plugin not built)',
+      '--',
+      tests_build_dir / 'test-window-recovery-behavior-e2e',
+    ],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: [
+      'ui',
+      'integration',
+    ],
+    depends: [
+      exe,
+      xmms_classic,
+      coverviewerxp_stage,
+    ],
+    timeout: test_timeout,
+    is_parallel: false,
+  )
 
   exe = executable(
     'test-scale-seams',
@@ -1826,6 +1875,7 @@ else
     'test-cvr-default-layout-e2e',
     'test-scale-seams',
     'test-window-recovery-e2e',
+    'test-window-recovery-behavior-e2e',
     'test-window-positions',
   ]
     test(
