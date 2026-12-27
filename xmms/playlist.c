@@ -79,11 +79,13 @@ void playlist_clear(void)
 {
 	GList *node;
 	PlaylistEntry *entry;
+	gboolean had_entries;
 
 	if (get_input_playing())
 		input_stop();
 
 	PL_LOCK();
+	had_entries = playlist != NULL;
 	if (playlist)
 	{
 		node = playlist;
@@ -109,6 +111,8 @@ void playlist_clear(void)
 	}
 
 	PL_UNLOCK();
+	if (had_entries)
+		playlist_persist_mark_dirty();
 	playlist_generate_shuffle_list();
 	playlist_notify_list();
 }
@@ -163,6 +167,7 @@ void playlist_delete_node(GList *node, gboolean *set_info_text, gboolean *restar
 	playlist = g_list_remove_link(playlist, node);
 	g_free(entry);
 	g_list_free_1(node);
+	playlist_persist_mark_dirty();
 }
 
 gboolean playlist_move_selected_up(void)
@@ -183,6 +188,8 @@ gboolean playlist_move_selected_up(void)
 		}
 	}
 	PL_UNLOCK();
+	if (moved)
+		playlist_persist_mark_dirty();
 
 	return moved;
 }
@@ -207,6 +214,8 @@ gboolean playlist_move_selected_down(void)
 		}
 	}
 	PL_UNLOCK();
+	if (moved)
+		playlist_persist_mark_dirty();
 
 	return moved;
 }
@@ -331,6 +340,7 @@ void __playlist_ins_with_info(char *filename, long pos, char* title, int len)
 	playlist = g_list_insert(playlist, entry, pos);
 	PL_UNLOCK();
 
+	playlist_persist_mark_dirty();
 	playlist_request_info_scan();
 }
 

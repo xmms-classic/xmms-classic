@@ -231,8 +231,6 @@ static gboolean flush_prefs(gpointer data)
 		toggle_wm_decorations();
 		prefs_decorations_changed = FALSE;
 	}
-	/* save_config also serializes the playlist; the span is the
-	 * whole save, not only the settings file write. */
 	xmms_trace_stage("config.disk-write.begin", NULL);
 	disk_started = g_get_monotonic_time();
 	save_config();
@@ -340,6 +338,8 @@ gboolean prefs_config_set(const gchar *section, const gchar *key,
 
 	if (old_decorations != cfg.show_wm_decorations)
 		prefs_decorations_changed = TRUE;
+	if (g_strcmp0(entry->key, "use_pl_metadata") == 0)
+		playlist_persist_format_changed();
 	schedule_flush();
 	return TRUE;
 }
