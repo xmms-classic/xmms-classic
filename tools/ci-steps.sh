@@ -5,6 +5,7 @@
 #
 #   ci-steps.sh encoding-guard             # ci.yml text encoding guard
 #   ci-steps.sh history-page               # pages.yml generated history page
+#   ci-steps.sh architecture-page          # pages.yml generated architecture page
 #   ci-steps.sh comment-ratio-guard [TREE] # ci.yml comment ratio guard
 #   ci-steps.sh file-length-guard [TREE]   # ci.yml file length guard
 #   ci-steps.sh lint                       # pinned-image C lint
@@ -39,6 +40,7 @@ usage: tools/ci-steps.sh <step> [args]
 steps:
   encoding-guard
   history-page
+  architecture-page
   comment-ratio-guard [TREE]
   file-length-guard [TREE]
   lint
@@ -85,6 +87,11 @@ cmd_encoding_guard()
 cmd_history_page()
 {
 	python3 tools/build-history-page.py --check
+}
+
+cmd_architecture_page()
+{
+	python3 tools/build-architecture-page.py --check
 }
 
 cmd_comment_ratio_guard()
@@ -202,6 +209,9 @@ case $step in
 		;;
 	history-page)
 		cmd_history_page "$@"
+		;;
+	architecture-page)
+		cmd_architecture_page "$@"
 		;;
 	comment-ratio-guard)
 		cmd_comment_ratio_guard "$@"

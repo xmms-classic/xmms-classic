@@ -9,18 +9,24 @@ on:
       - "site/**"
       - "tools/build-site.sh"
       - "tools/build-history-page.py"
+      - "tools/build-architecture-page.py"
       - "docs/history/**"
       - "docs/images/**"
       - "packaging/icons/**"
+      - "xmms-classic-architecture-v3.md"
+      - "xmms-classic-architecture-beads.md"
   pull_request:
     paths:
       - ".github/workflows/pages.yml"
       - "site/**"
       - "tools/build-site.sh"
       - "tools/build-history-page.py"
+      - "tools/build-architecture-page.py"
       - "docs/history/**"
       - "docs/images/**"
       - "packaging/icons/**"
+      - "xmms-classic-architecture-v3.md"
+      - "xmms-classic-architecture-beads.md"
   workflow_dispatch:
 
 permissions:
@@ -42,6 +48,9 @@ jobs:
 
       - name: Check the generated history page
         run: sh tools/ci-steps.sh history-page
+
+      - name: Check the generated architecture page
+        run: sh tools/ci-steps.sh architecture-page
 
       - name: Assemble the website
         shell: bash
