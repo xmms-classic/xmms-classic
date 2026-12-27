@@ -5,6 +5,8 @@ xmms_vis = executable(
   files(
     'main.c',
     'frame_poll.c',
+    'vis_app.h',
+    'vis_render.c',
     'vis_host.c',
     'vis_gl.c',
     'vis_window.c',

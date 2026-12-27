@@ -90,14 +90,19 @@ static void update_meters(ChristmasAudioAnalysis *analysis, const gint16 *bins,
 	}
 }
 
-void christmas_audio_analysis_update(ChristmasAudioAnalysis *analysis,
-				     const gint16 *freq_bins,
-				     guint bin_count,
-				     gboolean frame_valid,
-				     gdouble delta_seconds)
+typedef enum
+{
+	AUDIO_STEP_FRAME,
+	AUDIO_STEP_IDLE,
+	AUDIO_STEP_ADVANCE
+} AudioStep;
+
+static void analysis_step(ChristmasAudioAnalysis *analysis,
+			  const gint16 *freq_bins, guint bin_count,
+			  AudioStep step, gdouble delta_seconds)
 {
 	gfloat dt;
-	gboolean has_frame;
+	gboolean has_frame = step == AUDIO_STEP_FRAME;
 	gfloat raw_bass;
 	gfloat raw_mid;
 	gfloat raw_treble;
@@ -107,11 +112,8 @@ void christmas_audio_analysis_update(ChristmasAudioAnalysis *analysis,
 	gfloat idle_twinkle;
 	gfloat target;
 
-	if (!analysis)
-		return;
 	dt = (gfloat) CLAMP(delta_seconds, 0.0, (gdouble) MAX_STEP_SECONDS);
 	analysis->time += dt;
-	has_frame = frame_valid && freq_bins && bin_count > 0;
 	update_meters(analysis, freq_bins, has_frame ? bin_count : 0, dt);
 	if (has_frame)
 	{
@@ -139,7 +141,7 @@ void christmas_audio_analysis_update(ChristmasAudioAnalysis *analysis,
 			flux = 0.0f;
 		analysis->previous_weighted = weighted;
 	}
-	else
+	else if (step == AUDIO_STEP_IDLE)
 	{
 		analysis->previous_weighted = 0.0f;
 	}
@@ -171,7 +173,9 @@ void christmas_audio_analysis_update(ChristmasAudioAnalysis *analysis,
 				     0.05f, 0.24f);
 	analysis->energy = 0.45f * analysis->bass + 0.35f * analysis->mid +
 			   0.20f * analysis->treble;
-	analysis->idle = !has_frame || weighted < SILENCE_LEVEL;
+	if (step != AUDIO_STEP_ADVANCE)
+		analysis->idle =
+			step == AUDIO_STEP_IDLE || weighted < SILENCE_LEVEL;
 	analysis->idle_mix = smooth_to(analysis->idle_mix,
 				       analysis->idle ? 1.0f : 0.0f,
 				       dt, 0.35f, 0.25f);
@@ -190,4 +194,28 @@ void christmas_audio_analysis_update(ChristmasAudioAnalysis *analysis,
 	analysis->light_twinkle = smooth_to(analysis->light_twinkle,
 					    clamp01(target), dt,
 					    0.08f, 0.22f);
+}
+
+void christmas_audio_analysis_update(ChristmasAudioAnalysis *analysis,
+				     const gint16 *freq_bins,
+				     guint bin_count,
+				     gboolean frame_valid,
+				     gdouble delta_seconds)
+{
+	gboolean has_frame;
+
+	if (!analysis)
+		return;
+	has_frame = frame_valid && freq_bins && bin_count > 0;
+	analysis_step(analysis, freq_bins, bin_count,
+		      has_frame ? AUDIO_STEP_FRAME : AUDIO_STEP_IDLE,
+		      delta_seconds);
+}
+
+void christmas_audio_analysis_advance(ChristmasAudioAnalysis *analysis,
+				      gdouble delta_seconds)
+{
+	if (!analysis)
+		return;
+	analysis_step(analysis, NULL, 0, AUDIO_STEP_ADVANCE, delta_seconds);
 }

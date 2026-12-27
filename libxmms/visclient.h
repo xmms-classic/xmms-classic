@@ -26,6 +26,7 @@ G_BEGIN_DECLS
 #define XMMS_VIS_CLIENT_WANT_PCM	(1 << 0)
 #define XMMS_VIS_CLIENT_WANT_FREQ	(1 << 1)
 #define XMMS_VIS_CLIENT_FRAME_VALID	(1 << 0)
+#define XMMS_VIS_CLIENT_FRAME_STALE	(1 << 1)
 
 typedef struct
 {
@@ -40,6 +41,7 @@ typedef struct
 	gboolean gl_available;
 	gboolean (*make_gl_current)(gpointer user_data);
 	void (*request_keep_awake)(gpointer user_data, gboolean enabled);
+	gint64 (*get_frame_time)(gpointer user_data);
 }
 XmmsVisClientHost;
 
