@@ -45,6 +45,8 @@ void window_recovery_plan(const WindowRecoveryInput *input,
 				&input->windows[i], 0, 0, input->workareas,
 				input->workarea_count);
 		results[i].moved = FALSE;
+		results[i].has_recovery = FALSE;
+		results[i].recovery = results[i].rect;
 	}
 	if (n <= 0 || !input->workareas || input->workarea_count <= 0)
 		return;
@@ -163,4 +165,105 @@ void window_recovery_plan(const WindowRecoveryInput *input,
 	g_free(priority);
 	g_free(order);
 	g_free(obstacles);
+}
+
+void window_recovery_decide(const WindowRecoveryInput *input,
+			    const WindowRecoverySaved *saved,
+			    WindowRecoveryResult *results)
+{
+	gint *parent;
+	gint n, i, j;
+
+	window_recovery_plan(input, results);
+	n = input->count;
+	if (n <= 0)
+		return;
+	parent = g_new(gint, n);
+	for (i = 0; i < n; i++)
+		parent[i] = i;
+	for (i = 0; i < n; i++)
+	{
+		if (!input->windows[i].present)
+			continue;
+		for (j = i + 1; j < n; j++)
+		{
+			gint ri = i, rj = j;
+
+			if (!input->windows[j].present ||
+			    !window_recovery_rects_touch(
+				    &input->windows[i].rect,
+				    &input->windows[j].rect))
+				continue;
+			while (parent[ri] != ri)
+				ri = parent[ri];
+			while (parent[rj] != rj)
+				rj = parent[rj];
+			if (ri != rj)
+				parent[rj] = ri;
+		}
+	}
+	for (i = 0; i < n; i++)
+	{
+		gint root = i;
+
+		while (parent[root] != root)
+			root = parent[root];
+		parent[i] = root;
+	}
+	for (i = 0; i < n; i++)
+	{
+		gboolean any_moved = FALSE, all_saved = TRUE;
+		gint group;
+
+		if (!input->windows[i].present || parent[i] != i)
+			continue;
+		group = i;
+		for (j = 0; j < n; j++)
+		{
+			const WindowRecoveryWindow *win = &input->windows[j];
+			gint dx, dy;
+
+			if (!win->present || parent[j] != group)
+				continue;
+			if (results[j].moved)
+			{
+				any_moved = TRUE;
+				if (!saved || !saved[j].has_recovery)
+					all_saved = FALSE;
+				else
+				{
+					dx = saved[j].x - win->rect.x;
+					dy = saved[j].y - win->rect.y;
+					if (!window_recovery_accessible_at(
+						    win, dx, dy,
+						    input->workareas,
+						    input->workarea_count))
+						all_saved = FALSE;
+				}
+			}
+		}
+		if (!any_moved)
+			continue;
+		for (j = 0; j < n; j++)
+		{
+			if (!input->windows[j].present ||
+			    parent[j] != group)
+				continue;
+			if (!results[j].moved)
+				continue;
+			if (all_saved)
+			{
+				results[j].rect.x = saved[j].x;
+				results[j].rect.y = saved[j].y;
+			}
+			results[j].has_recovery = TRUE;
+			results[j].recovery = results[j].rect;
+			results[j].moved =
+				results[j].rect.x !=
+					input->windows[j].rect.x ||
+				results[j].rect.y !=
+					input->windows[j].rect.y;
+		}
+	}
+	g_free(parent);
 }

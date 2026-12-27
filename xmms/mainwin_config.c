@@ -136,6 +136,7 @@ void read_config(void)
 	if (cfgfile)
 	{
 		window_geometry_read_config(cfgfile, &cfg);
+		window_positions_read_config(cfgfile, &cfg);
 		xmms_cfg_read_boolean(cfgfile, "xmms", "allow_multiple_instances", &cfg.allow_multiple_instances);
 		xmms_cfg_read_boolean(cfgfile, "xmms", "use_realtime", &cfg.use_realtime);
 		xmms_cfg_read_boolean(cfgfile, "xmms", "always_show_cb", &cfg.always_show_cb);
@@ -365,6 +366,7 @@ void save_config(void)
 	xmms_cfg_write_boolean(cfgfile, "xmms", "smooth_title_scroll", cfg.smooth_title_scroll);
 	xmms_cfg_write_boolean(cfgfile, "xmms", "use_backslash_as_dir_delimiter", cfg.use_backslash_as_dir_delimiter);
 	window_geometry_write_config(cfgfile, &cfg);
+	window_positions_write_config(cfgfile, &cfg);
 	xmms_cfg_write_boolean(cfgfile, "xmms", "player_shaded", cfg.player_shaded);
 	xmms_cfg_write_boolean(cfgfile, "xmms", "player_visible", cfg.player_visible);
 	xmms_cfg_write_boolean(cfgfile, "xmms", "shuffle", cfg.shuffle);

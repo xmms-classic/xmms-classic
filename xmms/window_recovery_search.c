@@ -254,10 +254,10 @@ static gboolean better_offset(const OffsetScore *a, const OffsetScore *b)
 		return FALSE;
 	if (!b->valid)
 		return TRUE;
-	if (a->touch != b->touch)
-		return !a->touch;
 	if (a->overlap != b->overlap)
 		return !a->overlap;
+	if (a->touch != b->touch)
+		return !a->touch;
 	if (a->dist2 != b->dist2)
 		return a->dist2 < b->dist2;
 	if (a->dy != b->dy)
@@ -275,10 +275,10 @@ static gboolean better_fallback(const FallbackScore *a, const FallbackScore *b)
 		return a->player_ok > b->player_ok;
 	if (a->accessible_count != b->accessible_count)
 		return a->accessible_count > b->accessible_count;
-	if (a->score.touch != b->score.touch)
-		return !a->score.touch;
 	if (a->score.overlap != b->score.overlap)
 		return !a->score.overlap;
+	if (a->score.touch != b->score.touch)
+		return !a->score.touch;
 	if (a->score.dist2 != b->score.dist2)
 		return a->score.dist2 < b->score.dist2;
 	if (a->score.dy != b->score.dy)

@@ -23,6 +23,7 @@
 #include "xmms/skinnedwin.h"
 #include "xmms/vis.h"
 #include "window_geometry.h"
+#include "window_positions.h"
 
 typedef enum
 {
@@ -34,6 +35,13 @@ typedef struct Config
 {
 	gint player_x, player_y, equalizer_x, equalizer_y;
 	gint playlist_x, playlist_y, playlist_width, playlist_height;
+	gint player_display_x, player_display_y;
+	gint equalizer_display_x, equalizer_display_y;
+	gint playlist_display_x, playlist_display_y;
+	gint cover_display_x, cover_display_y;
+	gboolean cover_display_valid;
+	gboolean cover_apply_recovery;
+	WindowPositionMeta position_meta[WINDOW_POSITION_ROLE_COUNT];
 	guint snap_distance;
 	gint window_scale;
 	gboolean use_realtime, shuffle, repeat, autoscroll;

@@ -16,6 +16,17 @@ typedef struct
 	gint window_height;
 	gint window_x;
 	gint window_y;
+	gboolean has_recovery;
+	gint recovery_x;
+	gint recovery_y;
+	gchar *monitor;
+	gboolean relative;
+	gint rel_x;
+	gint rel_y;
+	gchar *recovery_monitor;
+	gboolean recovery_relative;
+	gint recovery_rel_x;
+	gint recovery_rel_y;
 	gint slideshow_interval_ms;
 	gboolean preserve_ratio;
 	gboolean slideshow;

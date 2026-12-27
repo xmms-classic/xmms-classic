@@ -18,67 +18,22 @@
 
 #include "main_internal.h"
 #include "cvr_layout_common.h"
+#include "window_positions.h"
 #include "window_recovery.h"
 #include "window_recovery_command.h"
+#include "window_recovery_monitor.h"
 #include <string.h>
 
 typedef struct
 {
 	GtkWidget *widget;
 	WindowRecoveryWindow win;
-	gint core_index;
+	gint role;
+	gint width, height;
+	gint fallback_w, fallback_h;
+	gboolean has_drag;
 }
 RecoveryEntry;
-
-static void append_workarea(GArray *areas, GdkMonitor *monitor)
-{
-	GdkRectangle geometry = { 0, 0, 0, 0 };
-	GdkRectangle workarea = { 0, 0, 0, 0 };
-
-	if (!monitor)
-		return;
-	gdk_monitor_get_geometry(monitor, &geometry);
-	if (GDK_IS_X11_MONITOR(monitor))
-		gdk_x11_monitor_get_workarea(monitor, &workarea);
-	if (workarea.width <= 0 || workarea.height <= 0)
-		workarea = geometry;
-	if (workarea.width > 0 && workarea.height > 0)
-	{
-		WindowRect rect = {
-			workarea.x, workarea.y, workarea.width, workarea.height
-		};
-
-		g_array_append_val(areas, rect);
-	}
-}
-
-static GArray *collect_workareas(void)
-{
-	GArray *areas = g_array_new(FALSE, FALSE, sizeof (WindowRect));
-	GdkDisplay *display = gdk_display_get_default();
-
-	if (display)
-	{
-		GListModel *monitors = gdk_display_get_monitors(display);
-		guint n = monitors ? g_list_model_get_n_items(monitors) : 0;
-		guint i;
-
-		for (i = 0; i < n; i++)
-		{
-			GdkMonitor *monitor = g_list_model_get_item(monitors, i);
-
-			append_workarea(areas, monitor);
-			g_clear_object(&monitor);
-		}
-	}
-	if (areas->len == 0)
-	{
-		WindowRect fallback = { 0, 0, 1280, 1024 };
-
-		g_array_append_val(areas, fallback);
-	}
-	return areas;
-}
 
 static gboolean measure_widget(GtkWidget *widget, gint fallback_w,
 			       gint fallback_h, WindowRect *rect)
@@ -100,131 +55,261 @@ static gboolean measure_widget(GtkWidget *widget, gint fallback_w,
 	return rect->width > 0 && rect->height > 0;
 }
 
+static void intended_xy(WindowRecoveryRole role, gint *x, gint *y)
+{
+	if (role == WINDOW_RECOVERY_ROLE_EQUALIZER)
+	{
+		*x = cfg.equalizer_x;
+		*y = cfg.equalizer_y;
+	}
+	else if (role == WINDOW_RECOVERY_ROLE_PLAYLIST)
+	{
+		*x = cfg.playlist_x;
+		*y = cfg.playlist_y;
+	}
+	else if (role == WINDOW_RECOVERY_ROLE_COVER)
+	{
+		*x = cfg.cover_x;
+		*y = cfg.cover_y;
+	}
+	else
+	{
+		*x = cfg.player_x;
+		*y = cfg.player_y;
+	}
+}
+
 static void add_core_entry(RecoveryEntry *entries, gint *count,
 			   GtkWidget *widget, WindowRecoveryRole role,
-			   gint core_index, gint scale, gint fallback_w,
-			   gint fallback_h, gint drag_left, gint drag_right)
+			   gint scale, gint fallback_skin_w,
+			   gint fallback_skin_h, gint drag_left,
+			   gint drag_right)
 {
 	RecoveryEntry *entry = &entries[*count];
 	WindowRecoveryWindow *win = &entry->win;
-	gint title_h = 14 * scale;
-	gint drag_x = drag_left * scale;
-	gint drag_w;
+	WindowRect live;
+	gint ix, iy, title_h = 14 * scale, drag_w;
 
-	if (!measure_widget(widget, fallback_w, fallback_h, &win->rect))
+	if (!measure_widget(widget, fallback_skin_w * scale,
+			    fallback_skin_h * scale, &live))
 		return;
-	drag_w = MAX(0, win->rect.width - (drag_left + drag_right) * scale);
+	intended_xy(role, &ix, &iy);
+	drag_w = MAX(0, live.width - (drag_left + drag_right) * scale);
 	win->role = role;
 	win->present = TRUE;
+	win->rect = (WindowRect) { ix, iy, live.width, live.height };
 	win->drag_region = (WindowRect) {
-		win->rect.x + drag_x, win->rect.y, drag_w, title_h
+		ix + drag_left * scale, iy, drag_w, title_h
 	};
 	win->titlebar_height = title_h;
 	win->scale = scale;
 	entry->widget = widget;
-	entry->core_index = core_index;
+	entry->role = role;
+	entry->width = live.width;
+	entry->height = live.height;
+	entry->fallback_w = fallback_skin_w * scale;
+	entry->fallback_h = fallback_skin_h * scale;
 	(*count)++;
 }
 
-static void add_cover_entry(RecoveryEntry *entries, gint *count)
+static void add_cover_entry(RecoveryEntry *entries, gint *count,
+			    CvrLayoutPlugin *cvr)
 {
-	CvrLayoutPlugin cvr;
-	GtkWidget *widget;
-	WindowRect rect;
-	gint scale, left = 0, top = 0, width = 0, height = 0, bar_scale = 1;
 	RecoveryEntry *entry;
+	WindowRecoveryWindow *win;
+	WindowRect live;
+	gint scale = MAX(cfg.doublesize + 1, 1);
+	gint left = 0, top = 0, width = 0, height = 0, bar_scale = 1;
+	GtkWidget *widget;
+	gint ix, iy;
 
-	if (!cvr_layout_resolve_plugin(&cvr) ||
-	    !cvr_layout_plugin_active(cvr.plugin))
+	if (!cvr || !cvr->get_window)
 		return;
-	widget = cvr.get_window ? cvr.get_window() : NULL;
-	scale = MAX(cfg.doublesize + 1, 1);
+	widget = cvr->get_window();
 	if (!measure_widget(widget, cfg.cover_width * scale,
-			    cfg.cover_height * scale, &rect))
+			    cfg.cover_height * scale, &live))
 		return;
-	if (cvr.get_drag_bar)
-		cvr.get_drag_bar(&left, &top, &width, &height, &bar_scale);
+	if (cvr->get_drag_bar)
+		cvr->get_drag_bar(&left, &top, &width, &height, &bar_scale);
 	if (width <= 0 || height <= 0)
 	{
 		left = 0;
 		top = 0;
-		width = MAX(0, rect.width - 39 * scale);
+		width = MAX(0, live.width - 39 * scale);
 		height = 40 * scale;
 		bar_scale = scale;
 	}
+	if (cfg.cover_geometry_state == WINDOW_GEOMETRY_VALID)
+	{
+		ix = cfg.cover_x;
+		iy = cfg.cover_y;
+	}
+	else
+	{
+		ix = live.x;
+		iy = live.y;
+	}
 	entry = &entries[*count];
+	win = &entry->win;
 	entry->widget = widget;
-	entry->core_index = -1;
-	entry->win.rect = rect;
-	entry->win.role = WINDOW_RECOVERY_ROLE_COVER;
-	entry->win.present = TRUE;
-	entry->win.drag_region = (WindowRect) {
-		rect.x + left, rect.y + top, width, height
+	entry->role = WINDOW_RECOVERY_ROLE_COVER;
+	entry->width = live.width;
+	entry->height = live.height;
+	entry->fallback_w = cfg.cover_width * scale;
+	entry->fallback_h = cfg.cover_height * scale;
+	entry->has_drag = TRUE;
+	win->rect = (WindowRect) { ix, iy, live.width, live.height };
+	win->role = WINDOW_RECOVERY_ROLE_COVER;
+	win->present = TRUE;
+	win->drag_region = (WindowRect) {
+		ix + left, iy + top, width, height
 	};
-	entry->win.titlebar_height = height;
-	entry->win.scale = bar_scale;
+	win->titlebar_height = height;
+	win->scale = bar_scale;
 	(*count)++;
 }
 
-static void apply_entry(RecoveryEntry *entry, const WindowRecoveryResult *res)
+static void fill_saved(const RecoveryEntry *entries, gint count,
+		       WindowRecoverySaved *saved)
 {
-	dock_set_uposition(entry->widget, res->rect.x, res->rect.y);
-	if (entry->core_index == 0)
+	gint i;
+
+	for (i = 0; i < count; i++)
 	{
-		cfg.player_x = res->rect.x;
-		cfg.player_y = res->rect.y;
-	}
-	else if (entry->core_index == 1)
-	{
-		cfg.equalizer_x = res->rect.x;
-		cfg.equalizer_y = res->rect.y;
-	}
-	else if (entry->core_index == 2)
-	{
-		cfg.playlist_x = res->rect.x;
-		cfg.playlist_y = res->rect.y;
+		const WindowPositionMeta *meta =
+			&cfg.position_meta[entries[i].role];
+
+		saved[i].has_recovery = meta->recovery_present;
+		saved[i].x = meta->recovery_x;
+		saved[i].y = meta->recovery_y;
 	}
 }
 
-void window_recovery_bring_into_view(void)
+static gboolean same_recovery(const WindowRecoveryResult *res, gint role)
+{
+	const WindowPositionMeta *meta = &cfg.position_meta[role];
+
+	return meta->recovery_present == res->has_recovery &&
+		(!res->has_recovery ||
+		 (meta->recovery_x == res->recovery.x &&
+		  meta->recovery_y == res->recovery.y));
+}
+
+static gboolean apply_core(const RecoveryEntry *entry,
+			   const WindowRecoveryResult *res)
+{
+	gint x, y;
+	gboolean changed = FALSE;
+
+	dock_get_widget_pos(entry->widget, &x, &y);
+	if (x != res->rect.x || y != res->rect.y)
+	{
+		dock_set_uposition(entry->widget, res->rect.x, res->rect.y);
+		changed = TRUE;
+	}
+	if (!same_recovery(res, entry->role))
+		changed = TRUE;
+	if (res->has_recovery)
+		window_positions_record_recovery(&cfg, entry->role,
+						 res->recovery.x,
+						 res->recovery.y);
+	else
+	{
+		window_positions_clear_recovery(&cfg, entry->role);
+		window_positions_set_display(&cfg, entry->role,
+					     res->rect.x, res->rect.y);
+	}
+	return changed;
+}
+
+static void apply_cover(const RecoveryEntry *entry,
+			const WindowRecoveryResult *res, CvrLayoutPlugin *cvr)
+{
+	gint scale = MAX(cfg.doublesize + 1, 1);
+	gint skin_w = MAX(1, (gint) rint((gdouble) entry->width / scale));
+	gint skin_h = MAX(1, (gint) rint((gdouble) entry->height / scale));
+
+	if (res->has_recovery)
+		window_positions_record_recovery(&cfg,
+						 WINDOW_RECOVERY_ROLE_COVER,
+						 res->recovery.x,
+						 res->recovery.y);
+	else
+	{
+		window_positions_clear_recovery(&cfg,
+						WINDOW_RECOVERY_ROLE_COVER);
+		window_positions_set_display(&cfg,
+					     WINDOW_RECOVERY_ROLE_COVER,
+					     res->rect.x, res->rect.y);
+	}
+	cfg.cover_apply_recovery = res->has_recovery;
+	cvr->apply_geometry(res->rect.x, res->rect.y, skin_w, skin_h);
+	cfg.cover_apply_recovery = FALSE;
+}
+
+gboolean window_recovery_refresh_live(void)
 {
 	RecoveryEntry entries[4];
 	WindowRecoveryWindow windows[4];
+	WindowRecoverySaved saved[4];
 	WindowRecoveryInput input;
 	WindowRecoveryResult results[4];
+	CvrLayoutPlugin cvr, *cvr_ptr = NULL;
 	GArray *workareas;
 	gint gscale = MAX(cfg.doublesize + 1, 1);
 	gint eqscale = MAX(EQUALIZER_SCALE + 1, 1);
 	gint count = 0, i;
+	gboolean changed = FALSE;
 
 	if (!mainwin || !main_sw)
-		return;
+		return FALSE;
 	memset(entries, 0, sizeof (entries));
+	memset(&cvr, 0, sizeof (cvr));
+	window_positions_resolve_intended(&cfg);
+	window_positions_resolve_recoveries(&cfg);
+	if (cvr_layout_resolve_plugin(&cvr) &&
+	    cvr_layout_plugin_active(cvr.plugin))
+		cvr_ptr = &cvr;
 	add_core_entry(entries, &count, mainwin, WINDOW_RECOVERY_ROLE_PLAYER,
-		       0, gscale, 275 * gscale,
-		       (cfg.player_shaded ? 14 : 116) * gscale, 15, 31);
+		       gscale, 275, cfg.player_shaded ? 14 : 116, 15, 31);
 	add_core_entry(entries, &count, equalizerwin,
-		       WINDOW_RECOVERY_ROLE_EQUALIZER, 1, eqscale,
-		       275 * eqscale,
-		       (cfg.equalizer_shaded ? 14 : 116) * eqscale, 0, 21);
+		       WINDOW_RECOVERY_ROLE_EQUALIZER, eqscale, 275,
+		       cfg.equalizer_shaded ? 14 : 116, 0, 21);
 	add_core_entry(entries, &count, playlistwin,
-		       WINDOW_RECOVERY_ROLE_PLAYLIST, 2, gscale,
-		       cfg.playlist_width * gscale,
-		       (cfg.playlist_shaded ? 14 : cfg.playlist_height) * gscale,
-		       0, 21);
-	add_cover_entry(entries, &count);
+		       WINDOW_RECOVERY_ROLE_PLAYLIST, gscale,
+		       cfg.playlist_width,
+		       cfg.playlist_shaded ? 14 : cfg.playlist_height, 0, 21);
+	if (cvr_ptr)
+		add_cover_entry(entries, &count, cvr_ptr);
 	if (count == 0)
-		return;
+		return FALSE;
 	for (i = 0; i < count; i++)
 		windows[i] = entries[i].win;
-	workareas = collect_workareas();
+	fill_saved(entries, count, saved);
+	workareas = window_recovery_collect_workareas();
 	input.workareas = (const WindowRect *) workareas->data;
 	input.workarea_count = (gint) workareas->len;
 	input.windows = windows;
 	input.count = count;
-	window_recovery_plan(&input, results);
+	window_recovery_decide(&input, saved, results);
 	for (i = 0; i < count; i++)
-		if (results[i].moved)
-			apply_entry(&entries[i], &results[i]);
+	{
+		if (entries[i].role == WINDOW_RECOVERY_ROLE_COVER)
+		{
+			if (!same_recovery(&results[i], entries[i].role) ||
+			    results[i].moved)
+				changed = TRUE;
+			apply_cover(&entries[i], &results[i], cvr_ptr);
+		}
+		else if (apply_core(&entries[i], &results[i]))
+			changed = TRUE;
+	}
 	g_array_free(workareas, TRUE);
+	return changed;
+}
+
+void window_recovery_bring_into_view(void)
+{
+	if (window_recovery_refresh_live())
+		save_config();
 }

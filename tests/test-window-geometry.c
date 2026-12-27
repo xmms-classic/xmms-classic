@@ -249,6 +249,80 @@ static void test_geometry_safe_placement_avoids_valid_windows(void)
 	g_assert_cmpint(placed.y, ==, 252);
 }
 
+static void test_positions_roundtrip_recovery_and_monitor(void)
+{
+	ConfigFile *file = xmms_cfg_new();
+	Config write_cfg, read_cfg;
+	gint value = 0;
+
+	memset(&write_cfg, 0, sizeof (write_cfg));
+	write_cfg.save_window_position = TRUE;
+	write_cfg.player_x = 50;
+	write_cfg.player_y = 60;
+	write_cfg.position_meta[WINDOW_RECOVERY_ROLE_PLAYER] =
+		(WindowPositionMeta) {
+		.recovery_present = TRUE,
+		.recovery_x = 900, .recovery_y = 700,
+		.monitor = g_strdup("DP-1"),
+		.relative = TRUE, .rel_x = 10, .rel_y = 20,
+		.hint_x = 50, .hint_y = 60, .hint_valid = TRUE,
+		.recovery_monitor = g_strdup("HDMI-1"),
+		.recovery_relative = TRUE,
+		.recovery_rel_x = 30, .recovery_rel_y = 40,
+		.recovery_hint_x = 900, .recovery_hint_y = 700,
+		.recovery_hint_valid = TRUE
+	};
+	window_positions_write_config(file, &write_cfg);
+	g_assert_true(xmms_cfg_read_int(file, "xmms", "player_recovery_x",
+					&value));
+	g_assert_cmpint(value, ==, 900);
+	g_assert_true(xmms_cfg_read_int(file, "xmms", "player_recovery_y",
+					&value));
+	g_assert_cmpint(value, ==, 700);
+	g_assert_true(xmms_cfg_read_int(file, "xmms", "player_rel_x", &value));
+	g_assert_cmpint(value, ==, 10);
+	memset(&read_cfg, 0, sizeof (read_cfg));
+	read_cfg.player_x = 11;
+	read_cfg.player_y = 22;
+	window_positions_read_config(file, &read_cfg);
+	g_assert_true(read_cfg.position_meta[0].recovery_present);
+	g_assert_cmpint(read_cfg.position_meta[0].recovery_x, ==, 900);
+	g_assert_cmpint(read_cfg.position_meta[0].recovery_y, ==, 700);
+	g_assert_cmpstr(read_cfg.position_meta[0].monitor, ==, "DP-1");
+	g_assert_true(read_cfg.position_meta[0].relative);
+	g_assert_cmpint(read_cfg.position_meta[0].rel_y, ==, 20);
+	g_assert_cmpstr(read_cfg.position_meta[0].recovery_monitor, ==,
+			"HDMI-1");
+	g_assert_cmpint(read_cfg.position_meta[0].recovery_rel_x, ==, 30);
+	g_assert_cmpint(read_cfg.player_display_x, ==, 11);
+	g_assert_cmpint(read_cfg.player_display_y, ==, 22);
+	window_positions_meta_clear(&write_cfg.position_meta[0]);
+	xmms_cfg_free(file);
+}
+
+static void test_positions_write_preserves_when_saving_disabled(void)
+{
+	ConfigFile *file = xmms_cfg_new();
+	Config config;
+	gint value = 0;
+
+	memset(&config, 0, sizeof (config));
+	xmms_cfg_write_int(file, "xmms", "player_recovery_x", 777);
+	xmms_cfg_write_int(file, "xmms", "player_recovery_y", 888);
+	config.save_window_position = FALSE;
+	config.position_meta[0].recovery_present = TRUE;
+	config.position_meta[0].recovery_x = 100;
+	config.position_meta[0].recovery_y = 200;
+	window_positions_write_config(file, &config);
+	g_assert_true(xmms_cfg_read_int(file, "xmms", "player_recovery_x",
+					&value));
+	g_assert_cmpint(value, ==, 777);
+	g_assert_true(xmms_cfg_read_int(file, "xmms", "player_recovery_y",
+					&value));
+	g_assert_cmpint(value, ==, 888);
+	xmms_cfg_free(file);
+}
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
@@ -262,5 +336,9 @@ int main(int argc, char **argv)
 			test_geometry_scale_layout_exact_contacts);
 	g_test_add_func("/window-geometry/safe-placement",
 			test_geometry_safe_placement_avoids_valid_windows);
+	g_test_add_func("/window-geometry/positions-roundtrip-recovery",
+			test_positions_roundtrip_recovery_and_monitor);
+	g_test_add_func("/window-geometry/positions-disabled-preserves",
+			test_positions_write_preserves_when_saving_disabled);
 	return g_test_run();
 }

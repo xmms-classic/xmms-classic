@@ -576,9 +576,40 @@ typedef struct
 	gint last_x, last_y;
 } DockMove;
 
-static DockMove move;
+typedef void (*DockMoveEndCb)(GtkWidget *w, gboolean cancelled);
 
-static void cancel_move(void) { g_list_free_full(move.moving, g_free); move = (DockMove) { 0 }; }
+static DockMove move;
+static DockMoveEndCb move_end_cb;
+
+void dock_set_move_end_callback(DockMoveEndCb cb)
+{
+	move_end_cb = cb;
+}
+
+static void clear_move(void)
+{
+	g_list_free_full(move.moving, g_free);
+	move = (DockMove) { 0 };
+}
+
+static void cancel_move(void)
+{
+	GtkWidget *owner = move.owner;
+
+	if (!owner)
+	{
+		clear_move();
+		return;
+	}
+	clear_move();
+	if (move_end_cb)
+		move_end_cb(owner, TRUE);
+}
+
+void dock_cancel_move(void)
+{
+	cancel_move();
+}
 
 static gboolean root_pos(GtkWidget *w, WidgetEvent *event, gint *x, gint *y)
 {
@@ -586,20 +617,26 @@ static gboolean root_pos(GtkWidget *w, WidgetEvent *event, gint *x, gint *y)
 	int root_x, root_y, win_x, win_y;
 	unsigned int mask;
 
-	if (event && (event->x_root != 0 || event->y_root != 0)) {
-		*x = (gint) event->x_root; *y = (gint) event->y_root;
+	if (event && (event->x_root != 0 || event->y_root != 0))
+	{
+		*x = (gint) event->x_root;
+		*y = (gint) event->y_root;
 		return TRUE;
 	}
-	if (!XQueryPointer(dock_display(), dock_window_xid(w), &root, &child, &root_x, &root_y, &win_x, &win_y, &mask))
+	if (!XQueryPointer(dock_display(), dock_window_xid(w), &root,
+			   &child, &root_x, &root_y, &win_x, &win_y, &mask))
 		return FALSE;
-	*x = root_x; *y = root_y;
+	*x = root_x;
+	*y = root_y;
 	return TRUE;
 }
 
-void dock_move_press(GList *window_list, GtkWidget *w, WidgetEvent *event, gboolean move_list)
+void dock_move_press(GList *window_list, GtkWidget *w, WidgetEvent *event,
+		     gboolean move_list)
 {
 	Window xwin = dock_window_xid(w);
 	gint wx, wy, px, py;
+
 	cancel_move();
 	if (cfg.show_wm_decorations || xwin == None)
 		return;
@@ -609,13 +646,16 @@ void dock_move_press(GList *window_list, GtkWidget *w, WidgetEvent *event, gbool
 		return;
 	move.owner = w;
 	move.windows = window_list;
-	move.offset_x = px - wx; move.offset_y = py - wy;
-	move.last_x = wx; move.last_y = wy;
+	move.offset_x = px - wx;
+	move.offset_y = py - wy;
+	move.last_x = wx;
+	move.last_y = wy;
 	if (move_list)
 		move.moving = get_docked_list(NULL, window_list, w, 0, 0);
 	else
 	{
 		DockedWindow *dwin = g_new0(DockedWindow, 1);
+
 		dwin->w = w;
 		move.moving = g_list_append(NULL, dwin);
 	}
@@ -624,9 +664,11 @@ void dock_move_press(GList *window_list, GtkWidget *w, WidgetEvent *event, gbool
 void dock_move_motion(GtkWidget *w, WidgetEvent *event)
 {
 	gint offset_x, offset_y, x, y, dx, dy, root_x, root_y;
+
 	if (!dock_is_moving(w))
 		return;
-	if (!(event->state & GDK_BUTTON1_MASK)) {
+	if (!(event->state & GDK_BUTTON1_MASK))
+	{
 		cancel_move();
 		return;
 	}
@@ -636,15 +678,33 @@ void dock_move_motion(GtkWidget *w, WidgetEvent *event)
 	y = root_y - move.offset_y;
 	dx = x - move.last_x;
 	dy = y - move.last_y;
-	calc_snap_offset(move.moving, move.windows, x, y, &offset_x, &offset_y, dx, dy);
+	calc_snap_offset(move.moving, move.windows, x, y, &offset_x, &offset_y,
+			 dx, dy);
 	move.last_x = x;
 	move.last_y = y;
 	docked_list_move(move.moving, x + offset_x, y + offset_y);
 }
 
-void dock_move_release(GtkWidget *w) { if (dock_is_moving(w)) cancel_move(); }
+void dock_move_release(GtkWidget *w)
+{
+	GtkWidget *owner;
 
-void dock_move_cancel(GtkWidget *w, gpointer data) { (void) data; dock_move_release(w); }gboolean dock_is_moving(GtkWidget *w)
+	if (!dock_is_moving(w))
+		return;
+	owner = move.owner;
+	clear_move();
+	if (move_end_cb)
+		move_end_cb(owner, FALSE);
+}
+
+void dock_move_cancel(GtkWidget *w, gpointer data)
+{
+	(void) data;
+	(void) w;
+	cancel_move();
+}
+
+gboolean dock_is_moving(GtkWidget *w)
 {
 	return w && move.owner == w;
 }
@@ -654,7 +714,8 @@ static void dock_unmap(GtkWidget *w, gpointer data)
 	DockedWindow participant = { .w = w };
 
 	(void) data;
-	if (g_list_find_custom(move.moving, &participant, (GCompareFunc) docked_list_compare))
+	if (g_list_find_custom(move.moving, &participant,
+			       (GCompareFunc) docked_list_compare))
 		cancel_move();
 }
 
@@ -698,69 +759,4 @@ void dock_set_uposition(GtkWidget *w, gint x, gint y)
 		XMoveWindow(dock_display(), xwin, x, y);
 	else
 		g_signal_connect(w, "map", G_CALLBACK(dock_move_on_map), NULL);
-}
-
-#ifdef G_WORDS_BIGENDIAN
-#define DOCK_A1_SET(row, x)	(((row)[(x) >> 3] >> (7 - ((x) & 7))) & 1)
-#else
-#define DOCK_A1_SET(row, x)	(((row)[(x) >> 3] >> ((x) & 7)) & 1)
-#endif
-
-void dock_apply_shape_mask(GtkWidget *w, cairo_surface_t *mask)
-{
-	Display *dpy = dock_display();
-	Window xwin = dock_window_xid(w);
-	GArray *rects;
-	guchar *data;
-	gint width, height, stride, x, y, i;
-
-	if (w == NULL || xwin == None || !mask)
-		return;
-
-	cairo_surface_flush(mask);
-	data = cairo_image_surface_get_data(mask);
-	stride = cairo_image_surface_get_stride(mask);
-	width = cairo_image_surface_get_width(mask);
-	height = cairo_image_surface_get_height(mask);
-	if (!data || width <= 0 || height <= 0)
-		return;
-
-	rects = g_array_new(FALSE, FALSE, sizeof(XRectangle));
-	for (y = 0; y < height; y++)
-	{
-		const guchar *row = data + y * stride;
-
-		x = 0;
-		while (x < width)
-		{
-			gint start;
-
-			while (x < width && !DOCK_A1_SET(row, x))
-				x++;
-			start = x;
-			while (x < width && DOCK_A1_SET(row, x))
-				x++;
-			if (x > start)
-			{
-				XRectangle rect;
-
-				rect.x = start;
-				rect.y = y;
-				rect.width = x - start;
-				rect.height = 1;
-				g_array_append_val(rects, rect);
-			}
-		}
-	}
-
-	for (i = 0; i < (gint) rects->len; i += 8192)
-	{
-		XShapeCombineRectangles(dpy, xwin, ShapeBounding, 0, 0,
-					 (XRectangle *) rects->data + i,
-					 MIN(8192, (gint) rects->len - i),
-					 i ? ShapeUnion : ShapeSet,
-					 Unsorted);
-	}
-
-	g_array_free(rects, TRUE);
 }

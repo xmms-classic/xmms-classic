@@ -111,6 +111,8 @@ void cvr_window_next_cover(CvrState *st, gint delta);
 void cvr_window_toggle_lyrics(CvrState *st);
 void cvr_window_scroll_lyrics(CvrState *st, gint delta);
 void cvr_window_save_config(CvrState *st);
+void cvr_window_commit_move(CvrState *st);
+void cvr_window_sync_main(CvrState *st, gint x, gint y);
 gint cvr_window_skin_scale(CvrState *st);
 gdouble cvr_window_lscale(CvrState *st);
 void cvr_window_apply_skin_size(CvrState *st, gint skin_w, gint skin_h);

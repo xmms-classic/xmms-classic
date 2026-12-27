@@ -189,7 +189,7 @@ static void release_cb(GtkWidget *widget, WidgetEvent *event, gpointer data)
 	if (st->window && dock_is_moving(st->window))
 	{
 		dock_move_release(st->window);
-		XMMS_TRACE_WAIT("cover.save", cvr_window_save_config(st));
+		XMMS_TRACE_WAIT("cover.save", cvr_window_commit_move(st));
 		return;
 	}
 	cvr_skin_size_from_widget(gtk_widget_get_width(widget),
@@ -351,9 +351,24 @@ void cvr_window_create(CvrState *st)
 				       st, NULL);
 	gtk_window_set_child(GTK_WINDOW(st->window), st->area);
 	mainwin_register_panel(st->window);
+	if (cfg.save_window_position && cfg.cover_display_valid)
+	{
+		WindowPositionMeta *meta =
+			&cfg.position_meta[WINDOW_RECOVERY_ROLE_COVER];
+
+		st->cfg.has_recovery = meta->recovery_present;
+		if (meta->recovery_present)
+		{
+			st->cfg.recovery_x = meta->recovery_x;
+			st->cfg.recovery_y = meta->recovery_y;
+		}
+	}
 	if (cfg.cover_position_override)
 		dock_set_uposition(st->window, cfg.cover_override_x,
 				   cfg.cover_override_y);
+	else if (cfg.cover_display_valid)
+		dock_set_uposition(st->window, cfg.cover_display_x,
+				   cfg.cover_display_y);
 	else if (st->cfg.geometry_valid)
 		dock_set_uposition(st->window, st->cfg.window_x,
 				   st->cfg.window_y);

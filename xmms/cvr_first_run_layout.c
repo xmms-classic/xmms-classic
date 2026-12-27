@@ -123,6 +123,12 @@ void cvr_first_run_layout_initial(gint scale)
 	cfg.playlist_y = layout.playlist_rect.y;
 	cfg.playlist_width = XMMS_FIRST_RUN_PLAYLIST_WIDTH;
 	cfg.playlist_visible = TRUE;
+	cfg.player_display_x = cfg.player_x;
+	cfg.player_display_y = cfg.player_y;
+	cfg.equalizer_display_x = cfg.equalizer_x;
+	cfg.equalizer_display_y = cfg.equalizer_y;
+	cfg.playlist_display_x = cfg.playlist_x;
+	cfg.playlist_display_y = cfg.playlist_y;
 }
 
 static gboolean measure_four(GdkRectangle *main_r, GdkRectangle *eq_r,
@@ -165,6 +171,10 @@ static void apply_alignment(const CvrDefaultSeams *seams)
 	cfg.equalizer_y = seams->equalizer_rect.y;
 	cfg.playlist_x = seams->playlist_rect.x;
 	cfg.playlist_y = seams->playlist_rect.y;
+	cfg.equalizer_display_x = cfg.equalizer_x;
+	cfg.equalizer_display_y = cfg.equalizer_y;
+	cfg.playlist_display_x = cfg.playlist_x;
+	cfg.playlist_display_y = cfg.playlist_y;
 	place_cvr(seams->cvr_pixel_rect.x, seams->cvr_pixel_rect.y,
 		  seams->cvr_skin_width, seams->cvr_skin_height);
 }
@@ -185,6 +195,12 @@ static void finish_layout(void)
 		cfg.equalizer_y = eq_r.y;
 		cfg.playlist_x = pl_r.x;
 		cfg.playlist_y = pl_r.y;
+		cfg.player_display_x = main_r.x;
+		cfg.player_display_y = main_r.y;
+		cfg.equalizer_display_x = eq_r.x;
+		cfg.equalizer_display_y = eq_r.y;
+		cfg.playlist_display_x = pl_r.x;
+		cfg.playlist_display_y = pl_r.y;
 		place_cvr(cvr_r.x, cvr_r.y, skin_w, skin_h);
 	}
 	save_config();

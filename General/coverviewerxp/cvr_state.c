@@ -35,6 +35,34 @@
 #include "xmms/widget.h"
 #include "xmms/util_scale.h"
 #include "xmms/main.h"
+void cvr_window_save_config(CvrState *st)
+{
+	if (!st)
+		return;
+	if (st->window && gtk_widget_get_mapped(st->window))
+	{
+		gint x, y;
+
+		cvr_window_capture_default_size(st);
+		if (cfg.save_window_position)
+		{
+			widget_surface_root_origin(st->window, &x, &y);
+			if (st->cfg.has_recovery)
+			{
+				st->cfg.recovery_x = x;
+				st->cfg.recovery_y = y;
+			}
+			else
+			{
+				st->cfg.window_x = x;
+				st->cfg.window_y = y;
+			}
+			cvr_window_sync_main(st, x, y);
+		}
+	}
+	cvr_config_save(&st->cfg);
+}
+
 
 CvrState *cvr_state_new(void)
 {
@@ -206,25 +234,6 @@ void cvr_window_capture_default_size(CvrState *st)
 		st->cfg.window_width = MAX(1, (gint) (width / lscale + 0.5));
 	if (height > 0)
 		st->cfg.window_height = MAX(1, (gint) (height / lscale + 0.5));
-}
-
-void cvr_window_save_config(CvrState *st)
-{
-	if (!st)
-		return;
-	if (st->window && gtk_widget_get_mapped(st->window))
-	{
-		gint x, y;
-
-		cvr_window_capture_default_size(st);
-		if (cfg.save_window_position)
-		{
-			widget_surface_root_origin(st->window, &x, &y);
-			st->cfg.window_x = x;
-			st->cfg.window_y = y;
-		}
-	}
-	cvr_config_save(&st->cfg);
 }
 
 void cvr_window_reload_cover(CvrState *st)

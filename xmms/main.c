@@ -22,6 +22,8 @@
 #include "cvr_default.h"
 #include "cvr_first_run_layout.h"
 #include "cvr_upgrade_layout.h"
+#include "window_positions.h"
+#include "window_recovery_monitor.h"
 #include "window_startup.h"
 #include "vis_host_lifecycle.h"
 #include "vis_host_plugins.h"
@@ -269,6 +271,7 @@ int main(int argc, char **argv)
 	if (!playlist_font_scale_from_config)
 		cfg.playlist_font_scale =
 			util_playlist_font_scale_for_skin_scale(cfg.doublesize + 1);
+	window_positions_register_hooks();
 	if (xmms_first_run)
 		cvr_first_run_layout_initial(cfg.doublesize + 1);
 	else
@@ -299,7 +302,7 @@ int main(int argc, char **argv)
 
 	gtk_widget_show(mainwin);
 	if (pposition_broken)
-		dock_set_uposition(mainwin, cfg.player_x, cfg.player_y);
+		dock_set_uposition(mainwin, cfg.player_display_x, cfg.player_display_y);
 
 	if (!cfg.player_visible && (cfg.playlist_visible || cfg.equalizer_visible))
 		skinnedwin_real_hide(main_sw);
@@ -313,6 +316,7 @@ int main(int argc, char **argv)
 	skinnedwin_draw(main_sw, TRUE);
 	cvr_upgrade_schedule_placement();
 	cvr_first_run_layout_schedule_startup();
+	window_recovery_monitor_init();
 
 	mainwin_timeout_tag = g_timeout_add(10, idle_func, NULL);
 	playlist_start_get_info_thread();
