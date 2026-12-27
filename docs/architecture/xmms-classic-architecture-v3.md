@@ -405,7 +405,7 @@ Preferences remembers the values it loaded and [sends only the changes][prefwind
 
 ### Applying and saving settings
 
-The player can apply a setting in memory before saving it to disk. If the player exits unexpectedly between those steps, the change is lost on restart. In XMMS Classic, [saving the configuration][config] also writes the playlist. A later save can still overwrite changes to the two equalizer preset file settings.
+The player can apply a setting in memory before saving it to disk. If the player exits unexpectedly between those steps, the change is lost on restart. XMMS Classic [saves the configuration][config] and the default playlist separately: unrelated settings saves do not walk or rewrite the playlist, while playlist edits and a change to the metadata format schedule an ordered background save. A later save can still overwrite changes to the two equalizer preset file settings.
 
 ### Redrawing the cover panel
 

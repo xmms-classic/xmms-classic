@@ -89,6 +89,7 @@ void playlist_set_info_identity(PlaybackIdentity identity, char *title,
 {
 	PlaylistNotifyToken token;
 	char *repaired;
+	gboolean changed = FALSE;
 
 	PL_LOCK();
 	if (!playlist_notify_identity_token_current(identity, &token))
@@ -98,13 +99,21 @@ void playlist_set_info_identity(PlaybackIdentity identity, char *title,
 	}
 	if (playlist_current_locked())
 	{
+		PlaylistEntry *entry = playlist_current_locked();
+		gchar *new_title;
+
 		repaired = xmms_charset_repair_double_utf8(title);
-		g_free(playlist_current_locked()->title);
-		playlist_current_locked()->title = g_strdup(repaired ? repaired : title);
+		new_title = g_strdup(repaired ? repaired : title);
 		g_free(repaired);
-		playlist_current_locked()->length = length;
+		changed = g_strcmp0(entry->title, new_title) != 0 ||
+			entry->length != length;
+		g_free(entry->title);
+		entry->title = new_title;
+		entry->length = length;
 	}
 	PL_UNLOCK();
+	if (changed && cfg.use_pl_metadata)
+		playlist_persist_mark_dirty();
 	playlist_notify_song_info_for(token, rate, freq, nch);
 }
 

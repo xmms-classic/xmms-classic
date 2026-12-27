@@ -17,10 +17,16 @@ PButton *playlistwin_shade, *playlistwin_close;
 gboolean mainwin_focus, equalizerwin_focus, playlistwin_focus;
 
 static gint save_calls;
+static gint playlist_format_calls;
 
 void save_config(void)
 {
 	save_calls++;
+}
+
+void playlist_persist_format_changed(void)
+{
+	playlist_format_calls++;
 }
 
 void mainwin_recreate(void)
@@ -105,6 +111,7 @@ static void reset_state(void)
 	g_free(cfg.gentitle_format);
 	memset(&cfg, 0, sizeof (cfg));
 	save_calls = 0;
+	playlist_format_calls = 0;
 }
 
 static void test_known_keys(void)
@@ -206,6 +213,43 @@ static void test_normalized_unchanged(void)
 	g_assert_cmpint(save_calls, ==, 3);
 }
 
+static void test_playlist_format_separate(void)
+{
+	reset_state();
+
+	g_assert_true(prefs_config_set("xmms", "dim_titlebar", "TRUE"));
+	prefs_config_flush();
+	g_assert_cmpint(save_calls, ==, 1);
+	g_assert_cmpint(playlist_format_calls, ==, 0);
+
+	g_assert_true(prefs_config_set("xmms", "playlist_font", "fixed"));
+	prefs_config_flush();
+	g_assert_cmpint(save_calls, ==, 2);
+	g_assert_cmpint(playlist_format_calls, ==, 0);
+
+	g_assert_true(prefs_config_set("xmms", "use_pl_metadata", "TRUE"));
+	prefs_config_flush();
+	g_assert_cmpint(save_calls, ==, 3);
+	g_assert_cmpint(playlist_format_calls, ==, 1);
+	g_assert_true(cfg.use_pl_metadata);
+
+	g_assert_true(prefs_config_set("xmms", "use_pl_metadata", "TRUE"));
+	prefs_config_flush();
+	g_assert_cmpint(save_calls, ==, 3);
+	g_assert_cmpint(playlist_format_calls, ==, 1);
+
+	g_assert_true(prefs_config_set("xmms", "use_pl_metadata", "FALSE"));
+	prefs_config_flush();
+	g_assert_cmpint(save_calls, ==, 4);
+	g_assert_cmpint(playlist_format_calls, ==, 2);
+	g_assert_false(cfg.use_pl_metadata);
+
+	g_assert_false(prefs_config_set("xmms", "use_pl_metadata", "maybe"));
+	prefs_config_flush();
+	g_assert_cmpint(save_calls, ==, 4);
+	g_assert_cmpint(playlist_format_calls, ==, 2);
+}
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
@@ -217,5 +261,7 @@ int main(int argc, char **argv)
 			test_integer_and_string_values);
 	g_test_add_func("/prefsconfig/normalized-unchanged",
 			test_normalized_unchanged);
+	g_test_add_func("/prefsconfig/playlist-format-separate",
+			test_playlist_format_separate);
 	return g_test_run();
 }

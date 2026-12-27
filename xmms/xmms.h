@@ -54,6 +54,7 @@
 #include "fullscreen.h"
 #include "pluginenum.h"
 #include "playlist.h"
+#include "playlist_persist.h"
 #include "playlist_notify.h"
 #include "playlist_transition.h"
 #include "controlsocket.h"
