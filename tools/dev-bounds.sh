@@ -50,3 +50,38 @@ bounded_log()
 	fi
 	return "$rc"
 }
+
+# bounded_log_tee <seconds> <operation> <logfile> <command...>
+# Same bound, log file and timeout semantics as bounded_log, but the output
+# also streams to the caller's stdout so an interactive command shows
+# progress while it runs. The bound still kills the whole tree at the limit.
+bounded_log_tee()
+{
+	secs=$1
+	op=$2
+	log=$3
+	shift 3
+
+	mkdir -p "$(dirname "$log")"
+	{
+		echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] start: $op (bound ${secs}s)"
+	} >> "$log"
+
+	_rc_file=$(mktemp "${TMPDIR:-/tmp}/xmms-bounded-rc.XXXXXX") || return 1
+	{
+		timeout -k "$XMMS_KILL_GRACE_SECS" "$secs" "$@" 2>&1
+		echo $? > "$_rc_file"
+	} | tee -- "$log"
+
+	rc=$(cat "$_rc_file")
+	rm -f "$_rc_file"
+	case $rc in
+		124 | 137) rc=124 ;;
+	esac
+	if [ "$rc" -eq 124 ]; then
+		echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] TIMEOUT after ${secs}s: $op" >> "$log"
+	else
+		echo "[$(date -u +%Y-%m-%dT%H:%M:%SZ)] exit $rc: $op" >> "$log"
+	fi
+	return "$rc"
+}
