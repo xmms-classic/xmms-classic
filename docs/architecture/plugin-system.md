@@ -247,9 +247,29 @@ sequenceDiagram
     PE->>SO: InputPlugin.init() for each
 ```
 
-Shutdown (`cleanup_plugins`) reverses this carefully: stop playback, call
-input/effect cleanups (pumping the GTK main loop between plugins), disable
-general/vis plugins, then `g_module_close` everything.
+Shutdown (`cleanup_plugins`) reverses this carefully: stop playback, cancel
+plugin dialog work, call input/effect cleanups (pumping the GTK main loop
+between plugins), disable general/vis plugins, then `g_module_close`
+everything.
+
+### Loading and unloading rules
+
+- Loading, vtable lookup and `g_module_close` stay on the player main thread.
+  The plugin vtable layouts and exported entry symbols do not change.
+- A plugin's `cleanup()` runs before its module closes. Any worker or pending
+  callback owned by that module must be cancelled and joined before
+  `g_module_close`, so it cannot call code that has been unloaded.
+- First-party plugin dialogs use the shared work limits in
+  [`libxmms/work.c`](../../libxmms/work.c): at most two active probes, eight
+  queued probes and an 8 ms callback budget. Slow device enumeration and file
+  probes run on those workers and return results to the owning main context.
+- Closing a dialog cancels its work and drops late results.
+  `cleanup_plugins()` destroys tracked plugin dialogs and calls
+  `xmms_work_shutdown_all()` before closing any module, rejecting callbacks
+  after unload.
+- Slow callback diagnostics are opt-in through `XMMS_TRACE=1`. Callback spans
+  record the shared stall classes (`warn`, `investigate`, `significant`,
+  `severe`) and stay silent when tracing is off.
 
 ---
 

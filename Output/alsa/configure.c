@@ -17,6 +17,8 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
 #include "alsa.h"
+#include "devices.h"
+#include "libxmms/work.h"
 #include <stdio.h>
 
 static GtkWidget *configure_win = NULL;
@@ -25,8 +27,12 @@ static GtkWidget *softvolume_toggle_button, *thread_buffer_time_spin;
 
 static GtkWidget *devices_entry, *devices_drop;
 static GtkWidget *mixer_devices_box, *mixer_devices_entry, *mixer_devices_drop;
+static GtkWidget *mixer_card_drop;
 static GPtrArray *device_ids = NULL;
 static GArray *card_ids = NULL;
+static XmmsWork *device_work;
+static XmmsWork *mixer_work;
+static gboolean updating_cards;
 
 static int current_mixer_card;
 
@@ -35,9 +41,8 @@ static int current_mixer_card;
 #define GET_TOGGLE(tb) gtk_check_button_get_active(GTK_CHECK_BUTTON(tb))
 #define GET_CHARS(edit) gtk_editable_get_chars(GTK_EDITABLE(edit), 0, -1)
 
-static void configure_win_destroyed(GtkWidget * widget, gpointer data)
+static void clear_lists(void)
 {
-	*(GtkWidget **) data = NULL;
 	if (device_ids)
 	{
 		g_ptr_array_free(device_ids, TRUE);
@@ -48,6 +53,28 @@ static void configure_win_destroyed(GtkWidget * widget, gpointer data)
 		g_array_free(card_ids, TRUE);
 		card_ids = NULL;
 	}
+}
+
+static void configure_win_destroyed(GtkWidget * widget, gpointer data)
+{
+	*(GtkWidget **) data = NULL;
+	if (device_work)
+	{
+		xmms_work_free(device_work);
+		device_work = NULL;
+	}
+	if (mixer_work)
+	{
+		xmms_work_free(mixer_work);
+		mixer_work = NULL;
+	}
+	clear_lists();
+	configure_win = NULL;
+	devices_entry = devices_drop = NULL;
+	mixer_devices_box = mixer_devices_entry = mixer_devices_drop = NULL;
+	mixer_card_drop = NULL;
+	buffer_time_spin = period_time_spin = NULL;
+	thread_buffer_time_spin = softvolume_toggle_button = NULL;
 }
 
 static void configure_win_ok_cb(GtkWidget * w, gpointer data)
@@ -84,187 +111,130 @@ void alsa_save_config(void)
 	xmms_cfg_free(cfgfile);
 }
 
-static int get_cards(GtkDropDown * dropdown, int active)
+static void free_card_list(gpointer data)
 {
-	int card = -1, err, set = 0, curr = -1;
-	GtkStringList *cards;
-	char *label;
+	alsa_card_list_free(data);
+}
 
+static void free_device_list(gpointer data)
+{
+	alsa_device_list_free(data);
+}
+
+static void free_mixer_list(gpointer data)
+{
+	alsa_mixer_list_free(data);
+}
+
+static gpointer probe_cards_run(gpointer data, GCancellable *cancel)
+{
+	return alsa_probe_cards(GPOINTER_TO_INT(data), cancel);
+}
+
+static gpointer probe_devices_run(gpointer data, GCancellable *cancel)
+{
+	(void) data;
+	return alsa_probe_devices(cancel);
+}
+
+static gpointer probe_mixer_run(gpointer data, GCancellable *cancel)
+{
+	return alsa_probe_mixer_devices(GPOINTER_TO_INT(data), cancel);
+}
+
+static void request_mixer_devices(int card);
+
+static void cards_done(gpointer result, gpointer data)
+{
+	AlsaCardList *list = result;
+	GtkStringList *model = gtk_string_list_new(NULL);
+	gint selected = list->selected;
+	guint i;
+
+	(void) data;
+	for (i = 0; i < list->labels->len; i++)
+		gtk_string_list_append(model,
+			g_ptr_array_index(list->labels, i));
 	if (card_ids)
 		g_array_free(card_ids, TRUE);
-	card_ids = g_array_new(FALSE, FALSE, sizeof (int));
-	cards = gtk_string_list_new(NULL);
-
-	if ((err = snd_card_next(&card)) != 0)
-		g_warning("snd_next_card() failed: %s", snd_strerror(-err));
-
-	while (card > -1)
+	card_ids = g_array_new(FALSE, FALSE, sizeof (gint));
+	for (i = 0; i < list->cards->len; i++)
+		g_array_append_val(card_ids, g_array_index(list->cards,
+							   gint, i));
+	if (selected < 0 && list->cards->len > 0)
+		selected = 0;
+	updating_cards = TRUE;
+	gtk_drop_down_set_model(GTK_DROP_DOWN(mixer_card_drop),
+				G_LIST_MODEL(model));
+	g_object_unref(model);
+	gtk_drop_down_set_selected(GTK_DROP_DOWN(mixer_card_drop),
+				   selected >= 0 ?
+				   (guint) selected :
+				   GTK_INVALID_LIST_POSITION);
+	updating_cards = FALSE;
+	if (selected >= 0 && selected < (gint) card_ids->len)
 	{
-		curr++;
-		if (card == active)
-			set = curr;
-		if ((err = snd_card_get_name(card, &label)) != 0)
-		{
-			g_warning("snd_carg_get_name() failed: %s",
-				  snd_strerror(-err));
-			break;
-		}
-		g_array_append_val(card_ids, card);
-		gtk_string_list_append(cards, label);
-		if ((err = snd_card_next(&card)) != 0)
-		{
-			g_warning("snd_next_card() failed: %s",
-				  snd_strerror(-err));
-			break;
-		}
+		current_mixer_card = g_array_index(card_ids, gint, selected);
+		request_mixer_devices(current_mixer_card);
 	}
-
-	gtk_drop_down_set_model(dropdown, G_LIST_MODEL(cards));
-	g_object_unref(cards);
-	return set;
 }
 
-static int get_mixer_devices(GtkDropDown * dropdown, int card)
+static void devices_done(gpointer result, gpointer data)
 {
-	GList *items = NULL, *node;
-	GtkStringList *list;
-	const char **strv;
-	guint old_n, i = 0, n;
-	int err;
-	snd_mixer_t *mixer;
-	snd_mixer_elem_t *current;
+	AlsaDeviceList *list = result;
+	GtkStringList *model = gtk_string_list_new(NULL);
+	guint i;
 
-	if ((err = alsa_get_mixer(&mixer, card)) < 0)
-		return err;
-
-	current = snd_mixer_first_elem(mixer);
-
-	while (current)
-	{
-		const char *sname = snd_mixer_selem_get_name(current);
-		if (snd_mixer_selem_is_active(current) &&
-		    snd_mixer_selem_has_playback_volume(current))
-			items = g_list_append(items, g_strdup(sname));
-		current = snd_mixer_elem_next(current);
-	}
-
-	list = GTK_STRING_LIST(gtk_drop_down_get_model(dropdown));
-	if (list)
-	{
-		old_n = g_list_model_get_n_items(G_LIST_MODEL(list));
-		n = g_list_length(items);
-		strv = g_new(const char *, n + 1);
-		for (node = items; node; node = node->next)
-			strv[i++] = node->data;
-		strv[i] = NULL;
-		gtk_string_list_splice(list, 0, old_n, strv);
-		g_free(strv);
-	}
-	g_list_free_full(items, g_free);
-
-	return 0;
-}
-
-static void get_devices_for_card(GtkStringList *list, int card)
-{
-	int pcm_device = -1, err;
-	snd_pcm_info_t *pcm_info;
-	snd_ctl_t *ctl;
-	char dev[64], *card_name;
-
-	sprintf(dev, "hw:%i", card);
-
-	if ((err = snd_ctl_open(&ctl, dev, 0)) < 0)
-	{
-		printf("snd_ctl_open() failed: %s", snd_strerror(-err));
-		return;
-	}
-
-	if ((err = snd_card_get_name(card, &card_name)) != 0)
-	{
-		g_warning("snd_card_get_name() failed: %s", snd_strerror(-err));
-		card_name = _("Unknown soundcard");
-	}
-
-	snd_pcm_info_alloca(&pcm_info);
-
-	for (;;)
-	{
-		char *device, *descr;
-		if ((err = snd_ctl_pcm_next_device(ctl, &pcm_device)) < 0)
-		{
-			g_warning("snd_ctl_pcm_next_device() failed: %s",
-				  snd_strerror(-err));
-			pcm_device = -1;
-		}
-		if (pcm_device < 0)
-			break;
-
-		snd_pcm_info_set_device(pcm_info, pcm_device);
-		snd_pcm_info_set_subdevice(pcm_info, 0);
-		snd_pcm_info_set_stream(pcm_info, SND_PCM_STREAM_PLAYBACK);
-
-		if ((err = snd_ctl_pcm_info(ctl, pcm_info)) < 0)
-		{
-			if (err != -ENOENT)
-				g_warning("get_devices_for_card(): "
-					  "snd_ctl_pcm_info() "
-					  "failed (%d:%d): %s.", card,
-					  pcm_device, snd_strerror(-err));
-			continue;
-		}
-
-		device = g_strdup_printf("hw:%d,%d", card, pcm_device);
-		descr = g_strconcat(card_name, ": ",
-				    snd_pcm_info_get_name(pcm_info),
-				    " (", device, ")", NULL);
-		gtk_string_list_append(list, descr);
-		g_ptr_array_add(device_ids, device);
-		g_free(descr);
-	}
-
-	snd_ctl_close(ctl);
-}
-
-static void get_devices(GtkDropDown * dropdown)
-{
-	GtkStringList *list;
-	int card = -1;
-	int err = 0;
-	char *descr, *device;
-
+	(void) data;
 	if (device_ids)
 		g_ptr_array_free(device_ids, TRUE);
 	device_ids = g_ptr_array_new_with_free_func(g_free);
-	list = gtk_string_list_new(NULL);
+	for (i = 0; i < list->labels->len; i++)
+		gtk_string_list_append(model,
+			g_ptr_array_index(list->labels, i));
+	for (i = 0; i < list->ids->len; i++)
+		g_ptr_array_add(device_ids,
+			g_strdup(g_ptr_array_index(list->ids, i)));
+	gtk_drop_down_set_model(GTK_DROP_DOWN(devices_drop),
+				G_LIST_MODEL(model));
+	g_object_unref(model);
+	gtk_drop_down_set_selected(GTK_DROP_DOWN(devices_drop),
+				   GTK_INVALID_LIST_POSITION);
+}
 
-	descr = g_strdup_printf(_("Default PCM device (%s)"), "default");
-	gtk_string_list_append(list, descr);
-	g_free(descr);
-	device = g_strdup("default");
-	g_ptr_array_add(device_ids, device);
+static void mixer_done(gpointer result, gpointer data)
+{
+	AlsaMixerList *list = result;
+	GtkStringList *model = gtk_string_list_new(NULL);
+	guint i;
 
-	if ((err = snd_card_next(&card)) != 0)
+	(void) data;
+	for (i = 0; i < list->names->len; i++)
+		gtk_string_list_append(model,
+			g_ptr_array_index(list->names, i));
+	gtk_drop_down_set_model(GTK_DROP_DOWN(mixer_devices_drop),
+				G_LIST_MODEL(model));
+	g_object_unref(model);
+}
+
+static void request_mixer_devices(int card)
+{
+	if (mixer_work)
 	{
-		g_warning("snd_next_card() failed: %s", snd_strerror(-err));
+		xmms_work_free(mixer_work);
+		mixer_work = NULL;
 	}
-	else
+	if (!mixer_devices_drop)
+		return;
+	mixer_work = xmms_work_new(NULL);
+	if (!xmms_work_submit(mixer_work, "dialog.alsa-mixer",
+			      probe_mixer_run, GINT_TO_POINTER(card),
+			      NULL, free_mixer_list, mixer_done, NULL,
+			      NULL, NULL))
 	{
-		while (card > -1)
-		{
-			get_devices_for_card(list, card);
-			if ((err = snd_card_next(&card)) != 0)
-			{
-				g_warning("snd_next_card() failed: %s",
-					  snd_strerror(-err));
-				break;
-			}
-		}
+		xmms_work_free(mixer_work);
+		mixer_work = NULL;
 	}
-
-	gtk_drop_down_set_model(dropdown, G_LIST_MODEL(list));
-	g_object_unref(list);
-	gtk_drop_down_set_selected(dropdown, GTK_INVALID_LIST_POSITION);
 }
 
 static void device_selected_cb(GtkDropDown * dropdown, GParamSpec * pspec,
@@ -272,6 +242,7 @@ static void device_selected_cb(GtkDropDown * dropdown, GParamSpec * pspec,
 {
 	guint index = gtk_drop_down_get_selected(dropdown);
 
+	(void) pspec;
 	if (index == GTK_INVALID_LIST_POSITION || !device_ids ||
 	    index >= device_ids->len)
 		return;
@@ -287,6 +258,7 @@ static void mixer_device_selected_cb(GtkDropDown * dropdown, GParamSpec * pspec,
 	GListModel *model = gtk_drop_down_get_model(dropdown);
 	gpointer item;
 
+	(void) pspec;
 	if (index == GTK_INVALID_LIST_POSITION)
 		return;
 	item = g_list_model_get_item(model, index);
@@ -300,11 +272,11 @@ static void mixer_device_selected_cb(GtkDropDown * dropdown, GParamSpec * pspec,
 
 static void mixer_card_cb(GtkWidget * widget, gpointer card)
 {
+	(void) widget;
 	if (current_mixer_card == GPOINTER_TO_INT(card))
 		return;
 	current_mixer_card = GPOINTER_TO_INT(card);
-	get_mixer_devices(GTK_DROP_DOWN(mixer_devices_drop),
-			  current_mixer_card);
+	request_mixer_devices(current_mixer_card);
 }
 
 static void mixer_card_selected_cb(GtkDropDown * dropdown, GParamSpec * pspec,
@@ -312,11 +284,13 @@ static void mixer_card_selected_cb(GtkDropDown * dropdown, GParamSpec * pspec,
 {
 	guint index = gtk_drop_down_get_selected(dropdown);
 
-	if (index == GTK_INVALID_LIST_POSITION || !card_ids ||
-	    index >= card_ids->len)
+	(void) pspec;
+	(void) data;
+	if (updating_cards || index == GTK_INVALID_LIST_POSITION ||
+	    !card_ids || index >= card_ids->len)
 		return;
 	mixer_card_cb(GTK_WIDGET(dropdown),
-		      GINT_TO_POINTER(g_array_index(card_ids, int, index)));
+		      GINT_TO_POINTER(g_array_index(card_ids, gint, index)));
 }
 
 static void softvolume_toggle_cb(GtkCheckButton * widget, gpointer data)
@@ -331,7 +305,7 @@ void alsa_configure(void)
 	GtkWidget *vbox, *notebook;
 	GtkWidget *dev_vbox, *adevice_frame, *adevice_box;
 	GtkWidget *devices_box;
-	GtkWidget *mixer_frame, *mixer_box, *mixer_table, *mixer_card_drop;
+	GtkWidget *mixer_frame, *mixer_box, *mixer_table;
 	GtkWidget *mixer_card_label, *mixer_device_label;
 	GtkWidget *advanced_vbox, *card_vbox;
 	GtkWidget *buffer_frame, *buffer_vbox, *buffer_table;
@@ -340,15 +314,15 @@ void alsa_configure(void)
 	GtkAdjustment *buffer_time_adj, *period_time_adj, *thread_buffer_time_adj;
 	GtkWidget *bbox, *ok, *cancel;
 
-	int mset;
-
 	if (configure_win)
 	{
 		gtk_window_present(GTK_WINDOW(configure_win));
 		return;
 	}
 
+	current_mixer_card = alsa_cfg.mixer_card;
 	configure_win = gtk_window_new();
+	xmms_work_track_window(configure_win);
 	g_signal_connect(configure_win, "destroy",
 			 G_CALLBACK(configure_win_destroyed), &configure_win);
 	gtk_window_set_title(GTK_WINDOW(configure_win),
@@ -392,7 +366,6 @@ void alsa_configure(void)
 	gtk_box_append(GTK_BOX(adevice_box), devices_box);
 	g_signal_connect(devices_drop, "notify::selected",
 			 G_CALLBACK(device_selected_cb), devices_entry);
-	get_devices(GTK_DROP_DOWN(devices_drop));
 	gtk_editable_set_text(GTK_EDITABLE(devices_entry),
 			      alsa_cfg.pcm_device);
 
@@ -422,8 +395,6 @@ void alsa_configure(void)
 	gtk_grid_attach(GTK_GRID(mixer_table), mixer_card_label, 0, 0, 1, 1);
 
 	mixer_card_drop = gtk_drop_down_new(NULL, NULL);
-	mset = get_cards(GTK_DROP_DOWN(mixer_card_drop),
-			 alsa_cfg.mixer_card);
 	gtk_widget_set_hexpand(mixer_card_drop, TRUE);
 	gtk_grid_attach(GTK_GRID(mixer_table), mixer_card_drop, 1, 0, 1, 1);
 
@@ -444,23 +415,35 @@ void alsa_configure(void)
 	g_signal_connect(mixer_devices_drop, "notify::selected",
 			 G_CALLBACK(mixer_device_selected_cb),
 			 mixer_devices_entry);
-	get_mixer_devices(GTK_DROP_DOWN(mixer_devices_drop),
-			  alsa_cfg.mixer_card);
 	gtk_editable_set_text(GTK_EDITABLE(mixer_devices_entry),
 			      alsa_cfg.mixer_device);
 
 	g_signal_connect(mixer_card_drop, "notify::selected",
 			 G_CALLBACK(mixer_card_selected_cb), NULL);
-	gtk_drop_down_set_selected(GTK_DROP_DOWN(mixer_card_drop), mset);
-	if (card_ids && mset < card_ids->len)
-		mixer_card_cb(GTK_WIDGET(mixer_card_drop),
-			      GINT_TO_POINTER(g_array_index(card_ids, int,
-							    mset)));
 
 	g_signal_connect(softvolume_toggle_button, "toggled",
 			 G_CALLBACK(softvolume_toggle_cb), mixer_card_drop);
 	gtk_check_button_set_active(GTK_CHECK_BUTTON(softvolume_toggle_button),
 				     alsa_cfg.soft_volume);
+
+	device_work = xmms_work_new(NULL);
+	if (!xmms_work_submit(device_work, "dialog.alsa-cards",
+			      probe_cards_run,
+			      GINT_TO_POINTER(current_mixer_card),
+			      NULL, free_card_list, cards_done, NULL,
+			      NULL, NULL))
+	{
+		xmms_work_free(device_work);
+		device_work = NULL;
+	}
+	if (device_work && !xmms_work_submit(device_work,
+			      "dialog.alsa-devices", probe_devices_run, NULL,
+			      NULL, free_device_list, devices_done, NULL,
+			      NULL, NULL))
+	{
+		xmms_work_free(device_work);
+		device_work = NULL;
+	}
 
 	gtk_notebook_append_page(GTK_NOTEBOOK(notebook), dev_vbox,
 				 gtk_label_new(_("Device settings")));

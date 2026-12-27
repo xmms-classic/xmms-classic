@@ -1295,6 +1295,26 @@ test(
 )
 
 exe = executable(
+  'test-plugin-dialog',
+  files('test-plugin-dialog.c', 'test-plugin-dialog-trace.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  link_with: libxmms,
+  c_args: test_common_c_args,
+  install: false,
+)
+test(
+  'test-plugin-dialog',
+  test_runner,
+  args: ['--xvfb', '--', tests_build_dir / 'test-plugin-dialog'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['ui', 'integration'],
+  depends: [exe],
+  timeout: test_timeout,
+)
+
+exe = executable(
   'test-prefsclient',
   files(
     'test-prefsclient.c',
@@ -2469,6 +2489,7 @@ exe = executable(
     'test-ctrlserver-order.c',
     'test-ctrlserver-wake.c',
     'test-ctrlserver-dispatch.c',
+    'test-ctrlserver-callback.c',
     '../libxmms/ctrlproto.c',
     '../xmms/control_server.c',
     '../xmms/control_registry.c',
@@ -2480,6 +2501,7 @@ exe = executable(
   include_directories: test_include_dirs,
   dependencies: common_deps,
   c_args: test_common_c_args + have_config,
+  link_with: libxmms,
   install: false,
 )
 test(
@@ -2499,6 +2521,7 @@ exe = executable(
   include_directories: test_include_dirs,
   dependencies: common_deps,
   c_args: test_common_c_args + have_config,
+  link_with: libxmms,
   install: false,
 )
 test(
@@ -2523,6 +2546,7 @@ exe = executable(
   include_directories: test_include_dirs,
   dependencies: common_deps,
   c_args: test_common_c_args + have_config,
+  link_with: libxmms,
   install: false,
 )
 test(
@@ -2566,6 +2590,7 @@ exe = executable(
   include_directories: test_include_dirs,
   dependencies: common_deps + [threads_dep] + m_deps,
   c_args: test_common_c_args + have_config,
+  link_with: libxmms,
   install: false,
 )
 test(
@@ -2593,6 +2618,7 @@ exe = executable(
   include_directories: test_include_dirs,
   dependencies: common_deps + [threads_dep] + m_deps,
   c_args: test_common_c_args + have_config,
+  link_with: libxmms,
   install: false,
 )
 test(
@@ -3718,6 +3744,7 @@ exe = executable(
   files('test-pluginenum.c', '../xmms/pluginenum.c'),
   include_directories: test_include_dirs,
   dependencies: common_deps + [gmodule_dep],
+  link_with: libxmms,
   c_args: test_common_c_args + ffs_args + [
     '-DBUILD_PLUGIN_DIR="' + test_plugins_dir + '"',
     '-DDEV_PLUGIN_DIR="' + (test_plugins_dir / 'plugins') + '"',

@@ -18,6 +18,7 @@ static gint async_configure_starts;
 static gint async_commit_starts;
 static gint error_calls;
 static gchar *last_error;
+static GThread *error_thread;
 static gint current_index;
 
 static void reset_async_fakes(void)
@@ -56,6 +57,7 @@ static void reset_async_fakes(void)
 	async_configure_starts = 0;
 	async_commit_starts = 0;
 	error_calls = 0;
+	error_thread = NULL;
 	g_free(last_error);
 	last_error = NULL;
 }
@@ -109,6 +111,7 @@ static void fake_commit_async(gint index, PrefPluginAsyncDone done,
 static void fake_error(const gchar *message)
 {
 	error_calls++;
+	error_thread = g_thread_self();
 	g_free(last_error);
 	last_error = g_strdup(message);
 }
@@ -339,5 +342,81 @@ void test_async_commit_state(void)
 	g_assert_cmpint(result.calls, ==, 3);
 	g_assert_true(result.last_ok);
 	g_assert_cmpint(async_commit_starts, ==, 2);
+	reset_async_fakes();
+}
+
+typedef struct
+{
+	PendingRequest *request;
+	gboolean ok;
+}
+DeferredDone;
+
+static gboolean deliver_action_on_main(gpointer data)
+{
+	DeferredDone *deferred = data;
+	PendingRequest *req = deferred->request;
+
+	pending_actions = g_list_remove(pending_actions, req);
+	req->done(deferred->ok, deferred->ok ? NULL : "late failure",
+		  req->data);
+	g_clear_object(&req->cancel);
+	g_free(req);
+	g_free(deferred);
+	return G_SOURCE_REMOVE;
+}
+
+void test_async_teardown_and_context(void)
+{
+	PrefPluginOps ops = make_async_ops(PREF_CONTAINER_LIST, FALSE);
+	PrefPluginPage *page;
+	GtkWidget *window;
+	GtkWidget *list;
+	GCancellable *cancel1;
+	GCancellable *cancel2;
+	PendingRequest *req;
+	DeferredDone *deferred;
+
+	reset_fakes();
+	reset_async_fakes();
+	page = prefplugin_page_new(&ops);
+	window = gtk_window_new();
+	gtk_window_set_child(GTK_WINDOW(window),
+			     prefplugin_page_widget(page));
+	list = find_widget(prefplugin_page_widget(page), GTK_TYPE_LIST_BOX);
+	gtk_list_box_select_row(GTK_LIST_BOX(list),
+				gtk_list_box_get_row_at_index(
+					GTK_LIST_BOX(list), 0));
+	prefplugin_page_configure_selected(page);
+	g_assert_cmpint(async_configure_starts, ==, 1);
+	req = pending_actions->data;
+	deferred = g_new0(DeferredDone, 1);
+	deferred->request = req;
+	deferred->ok = FALSE;
+	g_main_context_invoke(NULL, deliver_action_on_main, deferred);
+	while (error_calls == 0)
+		g_main_context_iteration(NULL, TRUE);
+	g_assert_cmpint(error_calls, ==, 1);
+	GThread *current = g_thread_self();
+	g_assert_true(error_thread == current);
+	g_assert_cmpstr(last_error, ==, "late failure");
+
+	gtk_check_button_set_active(
+		GTK_CHECK_BUTTON(row_check(list, 0)), TRUE);
+	g_assert_cmpint(async_enable_starts, ==, 1);
+	gtk_list_box_select_row(GTK_LIST_BOX(list),
+				gtk_list_box_get_row_at_index(
+					GTK_LIST_BOX(list), 1));
+	prefplugin_page_configure_selected(page);
+	g_assert_cmpint(async_configure_starts, ==, 2);
+	g_assert_cmpint(g_list_length(pending_actions), ==, 2);
+	cancel1 = ((PendingRequest *) pending_actions->data)->cancel;
+	cancel2 = ((PendingRequest *) pending_actions->next->data)->cancel;
+	gtk_window_destroy(GTK_WINDOW(window));
+	g_assert_true(g_cancellable_is_cancelled(cancel1));
+	g_assert_true(g_cancellable_is_cancelled(cancel2));
+	complete_action(FALSE);
+	complete_action(FALSE);
+	g_assert_cmpint(error_calls, ==, 1);
 	reset_async_fakes();
 }

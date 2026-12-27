@@ -325,10 +325,12 @@ if have_headers.get('linux/cdrom.h', false)
       'cdaudio/cddb.c',
       'cdaudio/cdinfo.c',
       'cdaudio/configure.c',
+      'cdaudio/drive_probe.c',
       'cdaudio/http.c',
     ),
     include_directories: input_include_dirs,
     dependencies: [gtk_dep],
+    link_with: libxmms,
     c_args: input_c_args,
     link_args: input_plugin_link_args + (
       input_plugin_elf ? ['-Wl,-soname,libcdaudio.so'] : []),
