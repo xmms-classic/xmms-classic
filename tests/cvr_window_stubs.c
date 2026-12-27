@@ -5,6 +5,8 @@
 #include "cvr_draw_work.h"
 #include "xmms/widget.h"
 #include "xmms/dock.h"
+#include "xmms/dock_snap.h"
+#include "xmms/main.h"
 #include "libxmms/xmmsctrl.h"
 
 GList *dock_window_list;
@@ -87,6 +89,33 @@ gboolean dock_is_moving(GtkWidget *w)
 {
 	(void) w;
 	return FALSE;
+}
+
+void dock_snap_resize(GtkWidget *widget, gint scale,
+		      gint start_w, gint start_h,
+		      gdouble raw_w, gdouble raw_h,
+		      const ResizeSnapAxis *xspec,
+		      const ResizeSnapAxis *yspec,
+		      gboolean stepped,
+		      gint *out_w, gint *out_h)
+{
+	gint snap_distance = (gint) cfg.snap_distance;
+
+	(void) widget;
+	if (out_w)
+	{
+		*out_w = resize_snap_resolve_axis(
+			NULL, 0, cfg.snap_windows, snap_distance,
+			RESIZE_SNAP_AXIS_WIDTH, scale, 0, raw_w, start_w,
+			xspec, stepped);
+	}
+	if (out_h)
+	{
+		*out_h = resize_snap_resolve_axis(
+			NULL, 0, cfg.snap_windows, snap_distance,
+			RESIZE_SNAP_AXIS_HEIGHT, scale, 0, raw_h, start_h,
+			yspec, stepped);
+	}
 }
 
 void widget_connect_click_full(GtkWidget *widget, WidgetEventCb press,

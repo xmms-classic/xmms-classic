@@ -13,9 +13,37 @@
 #include "xmms/skin.h"
 #include "xmms/util_scale.h"
 #include "xmms/vis.h"
+#include "xmms/dock_snap.h"
 #include "xmms/main.h"
 
 Config cfg = { .save_window_position = TRUE };
+
+void dock_snap_resize(GtkWidget *widget, gint scale,
+		      gint start_w, gint start_h,
+		      gdouble raw_w, gdouble raw_h,
+		      const ResizeSnapAxis *xspec,
+		      const ResizeSnapAxis *yspec,
+		      gboolean stepped,
+		      gint *out_w, gint *out_h)
+{
+	gint snap_distance = (gint) cfg.snap_distance;
+
+	(void) widget;
+	if (out_w)
+	{
+		*out_w = resize_snap_resolve_axis(
+			NULL, 0, cfg.snap_windows, snap_distance,
+			RESIZE_SNAP_AXIS_WIDTH, scale, 0, raw_w, start_w,
+			xspec, stepped);
+	}
+	if (out_h)
+	{
+		*out_h = resize_snap_resolve_axis(
+			NULL, 0, cfg.snap_windows, snap_distance,
+			RESIZE_SNAP_AXIS_HEIGHT, scale, 0, raw_h, start_h,
+			yspec, stepped);
+	}
+}
 Skin *skin = NULL;
 
 gint util_to_logical(gint device_px)

@@ -695,6 +695,7 @@ cvr_plugin_sources = files(
   '../General/coverviewerxp/cvr_thumb.c',
   '../General/coverviewerxp/cvr_state.c',
   '../General/coverviewerxp/cvr_resize.c',
+  '../xmms/resize_snap.c',
 )
 cvr_test_deps = common_deps + audio_tags_dep + m_deps
 cvr_test_c_args = test_common_c_args + have_config + [
@@ -2605,6 +2606,25 @@ test(
 )
 
 exe = executable(
+  'test-resize-snap',
+  files('test-resize-snap.c', '../xmms/resize_snap.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args,
+  install: false,
+)
+test(
+  'test-resize-snap',
+  test_runner,
+  args: ['--', tests_build_dir / 'test-resize-snap'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['unit'],
+  depends: [exe],
+  timeout: test_timeout,
+)
+
+exe = executable(
   'test-dock-resnap',
   files('test-dock-resnap.c', 'test-spawn-common.c', 'test-x11-capture.c'),
   include_directories: test_include_dirs,
@@ -2639,6 +2659,88 @@ test(
   timeout: test_timeout,
   is_parallel: false,
 )
+
+exe = executable(
+  'test-playlist-snap',
+  files(
+    'test-playlist-snap.c',
+    'resize-snap-fixture.c',
+    'test-spawn-common.c',
+    'test-x11-capture.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [x11_dep] + xtst_deps,
+  c_args: test_common_c_args + ['-DXMMS_BINARY="' + xmms_binary + '"'],
+  install: false,
+)
+test(
+  'test-playlist-snap',
+  test_runner,
+  args: [
+    '--xvfb',
+    '--geometry',
+    '1280x1024x24',
+    '--',
+    tests_build_dir / 'test-playlist-snap',
+  ],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['ui', 'integration'],
+  depends: [exe, xmms_classic],
+  timeout: test_timeout,
+  is_parallel: false,
+)
+
+if not get_option('coverviewerxp').disabled()
+  cvr_snap_e2e_exe = executable(
+    'test-coverviewerxp-snap',
+    files(
+      'test-coverviewerxp-snap.c',
+      'resize-snap-fixture.c',
+      'test-spawn-common.c',
+      'test-x11-capture.c',
+    ),
+    include_directories: test_include_dirs,
+    dependencies: common_deps + [x11_dep] + xtst_deps,
+    c_args: test_common_c_args + ['-DXMMS_BINARY="' + xmms_binary + '"'],
+    install: false,
+  )
+  cvr_snap_plugin_path = dev_plugin_dirs['General'] / 'libcoverviewerxp.so'
+  test(
+    'test-coverviewerxp-snap',
+    test_runner,
+    args: [
+      '--xvfb',
+      '--geometry',
+      '1920x1600x24',
+      '--require',
+      cvr_snap_plugin_path,
+      '--skip-message',
+      'test-coverviewerxp-snap: SKIP (coverviewerxp plugin not built)',
+      '--',
+      tests_build_dir / 'test-coverviewerxp-snap',
+    ],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: ['ui', 'integration'],
+    depends: [cvr_snap_e2e_exe, xmms_classic, coverviewerxp_stage],
+    timeout: test_timeout,
+    is_parallel: false,
+  )
+else
+  test(
+    'test-coverviewerxp-snap',
+    test_runner,
+    args: [
+      '--skip',
+      'test-coverviewerxp-snap: SKIP (coverviewerxp plugin not built)',
+    ],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: ['ui', 'integration'],
+    timeout: test_timeout,
+  )
+endif
 
 exe = executable(
   'test-playlist-wheel',
