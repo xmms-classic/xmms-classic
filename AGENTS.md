@@ -142,7 +142,7 @@ Do not read docs at session start. Load only the one that matches the task, and 
 
 - Quick start: `README.md`
 - Build options, installation, and source archives: `docs/BUILDING.md`
-- Tests, suites, and skip policy: `docs/TESTING.md`
+- Tests, suites, skip policy, and test isolation: `docs/TESTING.md`
 - Packages and staged smoke checks: `docs/PACKAGING.md`
 - Releases and publishing: `docs/releases.md`
 - Completed Autotools-to-Meson migration history and rollback: `docs/BUILD-MIGRATION.md`, `docs/adr/0011-meson-and-ninja.md`

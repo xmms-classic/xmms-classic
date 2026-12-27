@@ -228,6 +228,12 @@ if [ "$xvfb" -eq 1 ]; then
 	fi
 fi
 
+# Environment isolation: tests manage these user-path overrides
+# themselves, setting their own values beneath the private HOME they
+# create. Clear inherited overrides so caller values cannot shadow
+# them; HOME passes through untouched.
+unset XMMS_USER_DIR XMMS_CONFIG XDG_CONFIG_HOME XDG_DATA_HOME XDG_CACHE_HOME
+
 runner_tmp=$(mktemp -d "${TMPDIR:-/tmp}/xmms-test.XXXXXX") || exit 1
 TMPDIR=$runner_tmp
 export TMPDIR

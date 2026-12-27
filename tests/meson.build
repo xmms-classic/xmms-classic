@@ -2872,6 +2872,16 @@ exe = executable(
   install: false,
 )
 test(
+  'test-runner-env',
+  test_runner,
+  args: ['--', 'sh', tests_source_dir / 'test-runner-env.sh'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['unit', 'portability'],
+  timeout: test_timeout,
+)
+
+test(
   'test-runner-temp',
   test_runner,
   args: ['--', 'sh', tests_source_dir / 'test-runner-temp.sh'],

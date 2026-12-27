@@ -2284,6 +2284,13 @@
       ],
       "policy": "required"
     },
+    "test-runner-env": {
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required"
+    },
     "test-runner-temp": {
       "suites": [
         "portability",
