@@ -23,6 +23,7 @@
 #include "General/coverviewerxp/cvr_ui.h"
 #include "cvr_draw_tests.h"
 #include "cvr_draw_work.h"
+#include "cvr_notify_stub.h"
 #include "cvr_stub_skin.h"
 
 #define W 300
@@ -208,16 +209,12 @@ static void test_lyric_tick_queues_changed_rows(void)
 	GdkRectangle sr, wr, cover, index_r;
 	gint line_h;
 
-	st->session = 7;
 	st->lyrics_visible = TRUE;
 	st->cfg.lyrics_enabled = TRUE;
 	st->cfg.show_index = TRUE;
 	st->lrc = timed_lrc_new(15);
 	st->active_line = 0;
 	st->lyrics_scroll = 0;
-	cvr_test_remote_set_track(st->current_file, 1, 0);
-	cvr_test_remote_set_time(1000, FALSE);
-	cvr_test_remote_set_shuffle_repeat(st->shuffle, st->repeat);
 	cvr_stub_set_title("Short");
 	cvr_draw_work_set_widget_size(W, H);
 	cvr_layout_compute(st, W, H, &l);
@@ -230,6 +227,7 @@ static void test_lyric_tick_queues_changed_rows(void)
 	st->redraw_full_pending = FALSE;
 	st->redraw_area_pending = FALSE;
 	cvr_draw_work_reset();
+	cvr_test_emit_position(1, 1000);
 	cvr_window_tick(st);
 	g_assert_cmpint(st->active_line, ==, 1);
 	g_assert_cmpint(st->lyrics_scroll, ==, 0);
@@ -244,8 +242,7 @@ static void test_lyric_tick_queues_changed_rows(void)
 	st->lyrics_scroll = 6;
 	st->active_line = 6;
 	st->redraw_area_pending = FALSE;
-	cvr_test_remote_set_time(2000, FALSE);
-	cvr_draw_work_reset();
+	cvr_test_emit_position(1, 2000);
 	cvr_window_tick(st);
 	g_assert_cmpint(st->active_line, ==, 2);
 	g_assert_cmpint(st->lyrics_scroll, ==, 2);
@@ -257,8 +254,8 @@ static void test_lyric_tick_queues_changed_rows(void)
 	cvr_stub_set_title("A Very Long Track Title That Must Scroll Past The Band");
 	st->active_line = 1;
 	st->redraw_area_pending = FALSE;
-	cvr_test_remote_set_time(3000, FALSE);
 	cvr_draw_work_reset();
+	cvr_test_emit_position(1, 3000);
 	cvr_window_tick(st);
 	g_assert_false(st->redraw_full_pending);
 	g_assert_true(st->redraw_area_pending);
@@ -279,7 +276,6 @@ static void test_lyric_tick_queues_changed_rows(void)
 
 	cvr_lrc_free(st->lrc);
 	st->lrc = NULL;
-	st->session = -1;
 	dirty_state_free(st);
 	dirty_fixture_free(f);
 }

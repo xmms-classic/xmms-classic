@@ -14,30 +14,6 @@ GList *dock_window_list;
 static WidgetEventReturnCb key_cb_saved;
 static gpointer key_cb_data;
 
-static gchar *remote_file;
-static gint remote_len, remote_pos, remote_pos_ms;
-static gboolean remote_playing, remote_shuffle, remote_repeat;
-
-void cvr_test_remote_set_track(const gchar *file, gint length, gint pos)
-{
-	g_free(remote_file);
-	remote_file = g_strdup(file);
-	remote_len = length;
-	remote_pos = pos;
-}
-
-void cvr_test_remote_set_time(gint position_ms, gboolean playing)
-{
-	remote_pos_ms = position_ms;
-	remote_playing = playing;
-}
-
-void cvr_test_remote_set_shuffle_repeat(gboolean shuffle, gboolean repeat)
-{
-	remote_shuffle = shuffle;
-	remote_repeat = repeat;
-}
-
 void cvr_menu_popup(CvrState *st, gdouble x, gdouble y)
 {
 	(void) st;
@@ -186,56 +162,6 @@ void cvr_test_key_reset(void)
 {
 	key_cb_saved = NULL;
 	key_cb_data = NULL;
-}
-
-gboolean xmms_remote_is_playing(gint session)
-{
-	(void) session;
-	return remote_playing;
-}
-
-gint xmms_remote_get_playlist_pos(gint session)
-{
-	(void) session;
-	return remote_pos;
-}
-
-gint xmms_remote_get_playlist_length(gint session)
-{
-	(void) session;
-	return remote_len;
-}
-
-gint xmms_remote_get_output_time(gint session)
-{
-	(void) session;
-	return remote_pos_ms;
-}
-
-gchar *xmms_remote_get_playlist_file(gint session, gint pos)
-{
-	(void) session;
-	(void) pos;
-	return g_strdup(remote_file);
-}
-
-gchar *xmms_remote_get_playlist_title(gint session, gint pos)
-{
-	(void) session;
-	(void) pos;
-	return g_strdup("remote title");
-}
-
-gboolean xmms_remote_is_repeat(gint session)
-{
-	(void) session;
-	return remote_repeat;
-}
-
-gboolean xmms_remote_is_shuffle(gint session)
-{
-	(void) session;
-	return remote_shuffle;
 }
 
 void xmms_remote_play_pause(gint session)

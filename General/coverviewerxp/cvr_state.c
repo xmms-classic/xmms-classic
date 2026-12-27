@@ -72,6 +72,8 @@ CvrState *cvr_state_new(void)
 	st->session = -1;
 	st->active_line = -1;
 	st->redraw_full_pending = TRUE;
+	st->shuffle = cfg.shuffle;
+	st->repeat = cfg.repeat;
 	cvr_config_load(&st->cfg);
 	return st;
 }

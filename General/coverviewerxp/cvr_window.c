@@ -22,6 +22,7 @@
 #include "cvr_draw.h"
 #include "cvr_dirty.h"
 #include "cvr_frame.h"
+#include "cvr_notify.h"
 #include "cvr_resize.h"
 #include "cvr_scale.h"
 #include "cvr_title.h"
@@ -394,6 +395,7 @@ void cvr_window_create(CvrState *st)
 	gtk_window_present(GTK_WINDOW(st->window));
 	st->last_skin_id = skin ? skin_get_id() : 0;
 	st->tick_tag = g_timeout_add(250, cvr_window_tick, st);
+	cvr_notify_connect(st);
 }
 
 void cvr_window_destroy(CvrState *st)
@@ -401,6 +403,7 @@ void cvr_window_destroy(CvrState *st)
 	if (!st)
 		return;
 	st->closing = TRUE;
+	cvr_notify_disconnect(st);
 	cvr_resize_cancel(st);
 	if (st->tick_tag)
 	{
