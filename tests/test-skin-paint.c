@@ -300,6 +300,18 @@ static guint trace_stage_count(const gchar *path, gsize offset,
 	return count;
 }
 
+static gboolean wait_for_trace_stage(const gchar *path, const gchar *stage,
+				     guint target)
+{
+	for (guint attempt = 0; attempt < WAIT_ATTEMPTS; attempt++)
+	{
+		if (trace_stage_count(path, 0, stage) >= target)
+			return TRUE;
+		g_usleep(WAIT_DELAY_US);
+	}
+	return FALSE;
+}
+
 static void test_hidden_playback_restores_pixels(void)
 {
 	gchar *track = g_build_filename(runtime_root, "tone.wav", NULL);
@@ -312,7 +324,7 @@ static void test_hidden_playback_restores_pixels(void)
 	GPid child;
 	Window main, playlist, eq;
 	gsize offset;
-	guint draws, paints, ticks;
+	guint tick_ends, draws, paints, ticks;
 
 	child = spawn_player(ref_home, NULL, FALSE);
 	g_assert_true(wait_for_running());
@@ -337,11 +349,15 @@ static void test_hidden_playback_restores_pixels(void)
 	send_alt_key(main, XK_w);
 	g_assert_true(wait_for_window_gone("XMMS"));
 
-	g_usleep(200000);
+	tick_ends = trace_stage_count(trace_path, 0, "player.tick.end");
+	g_assert_true(wait_for_trace_stage(trace_path, "player.tick.end",
+					   tick_ends + 2));
 	offset = trace_size(trace_path);
 	xmms_remote_play(0);
 	g_assert_true(wait_for_playback_eof(hid_out));
-	g_usleep(300000);
+	tick_ends = trace_stage_count(trace_path, 0, "player.tick.end");
+	g_assert_true(wait_for_trace_stage(trace_path, "player.tick.end",
+					   tick_ends + 1));
 	draws = trace_stage_count(trace_path, offset, "input.draw");
 	paints = trace_stage_count(trace_path, offset, "input.paint");
 	ticks = trace_stage_count(trace_path, offset, "player.tick.begin");

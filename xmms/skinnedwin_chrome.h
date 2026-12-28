@@ -37,7 +37,6 @@ SkinnedShowPlan;
 
 gboolean skinnedwin_chrome_transient(SkinnedRole role);
 gboolean skinnedwin_chrome_draw_on_recreate(SkinnedRole role);
-gboolean skinnedwin_chrome_draw_requires_visible(SkinnedRole role);
 gboolean skinnedwin_chrome_shape_on_configure(SkinnedRole role);
 gboolean skinnedwin_chrome_shape_requires_visible(SkinnedRole role);
 gboolean skinnedwin_chrome_raise_requires_visible(SkinnedRole role);

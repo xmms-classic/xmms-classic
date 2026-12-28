@@ -20,7 +20,6 @@ typedef struct
 {
 	gboolean transient;
 	gboolean draw_on_recreate;
-	gboolean draw_requires_visible;
 	gboolean shape_on_configure;
 	gboolean shape_requires_visible;
 	gboolean raise_requires_visible;
@@ -36,7 +35,6 @@ SkinnedWindowChrome;
 static const SkinnedWindowChrome player_chrome = {
 	.transient = FALSE,
 	.draw_on_recreate = TRUE,
-	.draw_requires_visible = TRUE,
 	.shape_on_configure = TRUE,
 	.shape_requires_visible = TRUE,
 	.raise_requires_visible = FALSE,
@@ -51,7 +49,6 @@ static const SkinnedWindowChrome player_chrome = {
 static const SkinnedWindowChrome playlist_chrome = {
 	.transient = TRUE,
 	.draw_on_recreate = FALSE,
-	.draw_requires_visible = FALSE,
 	.shape_on_configure = FALSE,
 	.shape_requires_visible = FALSE,
 	.raise_requires_visible = TRUE,
@@ -66,7 +63,6 @@ static const SkinnedWindowChrome playlist_chrome = {
 static const SkinnedWindowChrome equalizer_chrome = {
 	.transient = TRUE,
 	.draw_on_recreate = FALSE,
-	.draw_requires_visible = FALSE,
 	.shape_on_configure = FALSE,
 	.shape_requires_visible = FALSE,
 	.raise_requires_visible = TRUE,
@@ -81,7 +77,6 @@ static const SkinnedWindowChrome equalizer_chrome = {
 static const SkinnedWindowChrome neutral_chrome = {
 	.transient = FALSE,
 	.draw_on_recreate = FALSE,
-	.draw_requires_visible = FALSE,
 	.shape_on_configure = FALSE,
 	.shape_requires_visible = FALSE,
 	.raise_requires_visible = FALSE,
@@ -117,11 +112,6 @@ gboolean skinnedwin_chrome_transient(SkinnedRole role)
 gboolean skinnedwin_chrome_draw_on_recreate(SkinnedRole role)
 {
 	return chrome_for_role(role)->draw_on_recreate;
-}
-
-gboolean skinnedwin_chrome_draw_requires_visible(SkinnedRole role)
-{
-	return chrome_for_role(role)->draw_requires_visible;
 }
 
 gboolean skinnedwin_chrome_shape_on_configure(SkinnedRole role)

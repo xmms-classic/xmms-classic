@@ -66,19 +66,16 @@ static void test_shell_placement(void)
 
 static void test_visibility_gates(void)
 {
-	g_assert_true(skinnedwin_chrome_draw_requires_visible
-		      (SKINNED_ROLE_PLAYER));
 	g_assert_true(skinnedwin_chrome_shape_requires_visible
 		      (SKINNED_ROLE_PLAYER));
+	g_assert_false(skinnedwin_chrome_shape_requires_visible
+		       (SKINNED_ROLE_PLAYLIST));
+	g_assert_false(skinnedwin_chrome_shape_requires_visible
+		       (SKINNED_ROLE_EQUALIZER));
 	g_assert_false(skinnedwin_chrome_raise_requires_visible
 		       (SKINNED_ROLE_PLAYER));
-
-	g_assert_false(skinnedwin_chrome_draw_requires_visible
-		       (SKINNED_ROLE_PLAYLIST));
 	g_assert_true(skinnedwin_chrome_raise_requires_visible
 		      (SKINNED_ROLE_PLAYLIST));
-	g_assert_false(skinnedwin_chrome_draw_requires_visible
-		       (SKINNED_ROLE_EQUALIZER));
 	g_assert_true(skinnedwin_chrome_raise_requires_visible
 		      (SKINNED_ROLE_EQUALIZER));
 }
@@ -89,8 +86,6 @@ static void test_none_role_is_neutral(void)
 		skinnedwin_chrome_show_plan(SKINNED_ROLE_NONE, TRUE);
 
 	g_assert_false(skinnedwin_chrome_transient(SKINNED_ROLE_NONE));
-	g_assert_false(skinnedwin_chrome_draw_requires_visible
-		       (SKINNED_ROLE_NONE));
 	g_assert_false(skinnedwin_chrome_shape_requires_visible
 		       (SKINNED_ROLE_NONE));
 	g_assert_false(skinnedwin_chrome_raise_requires_visible
