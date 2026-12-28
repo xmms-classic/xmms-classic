@@ -91,6 +91,10 @@ void prefs_client_async_failure_snapshot(PrefsClient *client,
 					 gpointer data,
 					 PrefsClientError code,
 					 const gchar *text);
+void prefs_client_async_apply_result(PrefsClient *client, GPtrArray *results,
+				     const GError *error,
+				     PrefsClientConfigApplyFunc callback,
+				     gpointer data);
 gboolean prefs_client_send_status(PrefsClient *client, guint16 command,
 				    const void *argument, guint32 length);
 GPtrArray *prefs_client_parse_plugin_list(gconstpointer reply,

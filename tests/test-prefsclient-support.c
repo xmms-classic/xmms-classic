@@ -396,6 +396,10 @@ void server_stop(FakeServer *server)
 	close(server->listen_fd);
 	g_unlink(server->path);
 	g_free(server->path);
+	g_free(server->last_apply_key);
+	g_free(server->last_apply_baseline);
+	g_free(server->last_apply_value);
+	g_free(server->apply_current);
 	g_mutex_clear(&server->lock);
 }
 

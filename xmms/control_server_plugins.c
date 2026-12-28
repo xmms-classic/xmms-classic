@@ -430,3 +430,33 @@ GByteArray *xmms_ctrl_handle_output_select_identity(
 	}
 	return xmms_ctrl_status_payload(ok);
 }
+
+GByteArray *xmms_ctrl_handle_vis_frame(const XmmsCtrlBackend *backend,
+				    gconstpointer data, guint32 length)
+{
+	XmmsCtrlVisRequest request;
+	XmmsCtrlVisTitleFrame reply = { 0 };
+	GByteArray *payload = g_byte_array_new();
+
+	if (!xmms_ctrl_read_fixed(data, length, &request, sizeof (request)))
+	{
+		g_byte_array_append(payload, (const guint8 *) &reply.frame,
+				    sizeof (reply.frame));
+		return payload;
+	}
+	reply.frame.wants = request.wants;
+	reply.frame.pcm_channels = request.pcm_channels;
+	reply.frame.freq_channels = request.freq_channels;
+	if (backend && backend->vis_frame)
+		backend->vis_frame(backend->user_data, &request, &reply.frame);
+	if (request.title_revision && backend && backend->vis_title)
+		reply.title_revision = backend->vis_title(request.title_revision,
+							 reply.title, sizeof (reply.title));
+	if (reply.title_revision && reply.title_revision != request.title_revision)
+		g_byte_array_append(payload, (const guint8 *) &reply,
+				    sizeof (reply));
+	else
+		g_byte_array_append(payload, (const guint8 *) &reply.frame,
+				    sizeof (reply.frame));
+	return payload;
+}
