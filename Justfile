@@ -136,7 +136,7 @@ coverage *tests:
 warning-policy *args:
     @sh tools/dev-just.sh warning-policy "$@"
 
-# Run mandatory Cppcheck plus available changed-code formatting and analysis checks.
+# Run mandatory Cppcheck plus available changed-code checks (--verbose shows tool hints).
 lint *args:
     @python3 tools/run-quality.py lint "$@"
 
