@@ -4,53 +4,26 @@ description: "Implement the result of /to-spec and /to-tickets in XMMS Classic u
 disable-model-invocation: true
 ---
 
-You have been provided a spec with tickets. In XMMS Classic the durable tracker
-is Beads (`bd`). Read tickets with the narrowed `bd show` pattern in
-`docs/agents/issue-tracker.md` and load only the fields the work needs. If no
-spec or ticket set exists, stop and ask the user to provide it (or use the
-project's Beads workflow to create it).
+Coordinate one integration branch and one PR to `main` for the whole spec.
+Delegate as soon as you know which tickets are ready, the constraints they
+share and who owns each file. Leave implementation discovery to the subagents.
+When reviewing session usage, compare parent context at first delegation
+with the 20–40k token target. Delegate earlier when ready. Exceed the target
+if a blocker or ownership conflict requires more investigation.
 
-The goal is the entire spec implemented on a single integration branch, with
-every ticket resolved the way Beads closes work. For a batch of related tasks,
-the target is one integration PR to `main`, not one PR per ticket, so full CI
-runs once for the integrated result.
+## Assign ready tickets
 
-The tickets are not a list of steps. They are a task graph with blocking
-relationships. There is always a frontier of tickets whose blockers are closed.
+1. Only the parent writes Beads. Run `bd dolt pull` before tracker work.
+   Use `bd show <id> --short` for a summary or the narrowed fields in
+   `docs/agents/issue-tracker.md` for ticket IDs, status and blocking edges.
+   Read just enough of the spec and acceptance criteria to identify shared
+   constraints and file ownership. Check comments only for unresolved decisions.
+   If the spec or tickets are missing, stop and ask for them.
 
-## XMMS Classic rules
-
-- Work in fresh Git worktrees under the main checkout's `.worktrees/<slug>`
-  directory. One branch and worktree per implementer subagent.
-- The project is Meson-only. Do not restore or maintain Autotools
-  compatibility.
-- Follow `AGENTS.md`, `docs/STANDARDS.md`, and `docs/parallel-development.md`.
-  Use `graft` for architecture questions and `graft ask`/`grep` rather than
-  crawling the tree.
-- Parent session owns Beads: run `bd dolt pull` before tracker work, claim
-  tickets with `bd update <id> --claim`, add comments with `bd comment`, close
-  with `bd close`, and run `bd dolt push` after tracker changes. Child
-  subagents must not mutate Beads or commit `.beads` files.
-- Default to three active implementer subagents at a time, matching the
-  repository's three-worktree parallel target. Lower to two when tickets share
-  files, tests, or other integration hotspots, and allow the user to override
-  the limit. Launch the next implementer whenever a slot frees. Subagents run
-  in the background where the harness supports it.
-- Keep commits conventional and run written text through `unslop` before
-  committing or posting.
-- Every ticket gets focused local checks chosen by `just checks-for-diff`:
-  `just test <name>` or `just smoke` for player code, standalone tests for
-  agent tooling, and proofreading plus the encoding guard for docs. Full CI
-  belongs to the integration PR unless the user asks for an earlier run. Verification
-  reports separate tested revision, local commands and results, skipped tools
-  with reasons, and pinned CI image, run, and job evidence; see
-  `docs/agents/verification-reports.md`.
-
-## Steps
-
-1. Read the spec and ticket graph from Beads. Inspect dependencies, comments,
-   acceptance criteria, and overlapping files. Order dependent work correctly
-   and keep unrelated work out of this integration batch.
+   Skip source and test surveys. If ownership is unclear, run
+   `graft ask "<question>" --source` once to settle it. Assign one owner per shared
+   file or serialize conflicting edits. Don't delay an independent ticket
+   while investigating another.
 
 2. Check for an existing integration branch with
    `git branch -r --list 'origin/integration/xmms-classic-*'`. Reuse the
@@ -59,21 +32,26 @@ relationships. There is always a frontier of tickets whose blockers are closed.
    from `main`. If a ticket depends on another ticket, start it only after the
    blocker is integrated.
 
-3. Use a fresh implementer subagent for each ready frontier ticket. Create its
-   worktree from the integration branch. Prompt it with context pointers to
-   the bead (`bd show <id>`), spec, and relevant files rather than duplicating
-   the whole spec. Tell it to:
-   - work only in its assigned worktree and branch;
-   - confirm the worktree is based on the current integration branch tip,
-     resetting its branch onto it before starting if needed;
-   - build the ticket test-first with focused tests (the `tdd` skill is
-     available when useful);
-   - not touch Beads, other worktrees, or the main checkout;
-   - not open a PR to `main`; push its branch to `origin` and report branch,
-     commit, a summary of changed paths and risk, checks, conflicts, and
-     blockers instead of whole files or full diffs;
-   - merge the current integration branch tip into its branch before reporting
-     done when that branch has advanced.
+3. Claim each ready ticket with `bd update <id> --claim`. Create a fresh
+   branch and worktree under `.worktrees/<slug>` from the integration tip.
+   Launch a fresh implementer subagent per ticket in the background. Run up
+   to three at once, two for shared tests or integration risks. Respect any
+   limit the user sets. Pass the absolute worktree path, branch, integration
+   tip, bead ID, pointers to the spec and files, ownership boundaries and
+   shared constraints. Omit full documents and diffs. Tell each implementer to:
+   - confirm the base and work only in its assigned worktree and branch;
+   - read its ticket and acceptance criteria with narrowed `bd --readonly show` fields;
+     never write Beads, commit `.beads` files or open a PR;
+   - follow `AGENTS.md`, `docs/STANDARDS.md` and `docs/parallel-development.md`;
+     use `graft ask "<question>" --source` first for structure, behavior and
+     change impact. Finish discovery before editing;
+   - work test-first with Meson only. Use `just checks-for-diff` and follow
+     `AGENTS.md` for focused checks, `unslop` and Conventional Commits;
+   - merge any newer integration tip, rerun affected checks, push to `origin`
+     and report branch, commit, changed paths, risks, checks and blockers.
+     Follow `docs/agents/verification-reports.md` for evidence.
+
+## Integrate and review
 
 4. As each implementer completes, integrate its work into the integration
    branch. Keep parent review small: read `git diff --stat` first, then only
@@ -85,14 +63,8 @@ relationships. There is always a frontier of tickets whose blockers are closed.
    dissolved child worktree and branch after integration. Do not stack child
    PRs on each other.
 
-5. When the integration branch advances and changes the frontier, launch more
-   implementer subagents for the newly ready tickets, still respecting the
-   concurrency limit. Example prompt shape:
-   `Implement bead xmms-classic-<id> in worktree <absolute path> on branch
-   <branch>, based on <integration branch>. Read the bead with bd show, follow
-   AGENTS.md, work Meson-only, run focused tests, commit conventionally, push
-   your branch, and report commit, summarized changed paths and risks, checks,
-   and blockers. Do not edit Beads or open a PR to main.`
+5. Fill free slots as soon as tickets are ready. Recheck blocking edges after
+   each integration and repeat step 3 for newly unblocked work.
 
 6. Once all tickets are complete on the integration branch, run the project's
    `code-review` skill over the integrated diff and address findings. Start a
@@ -113,8 +85,8 @@ relationships. There is always a frontier of tickets whose blockers are closed.
    the required CI gate once, fix failures on the integration branch, and merge
    when green.
 
-8. After merge, close every ticket in Beads with a comment linking the
-   integration PR and merge commit, push Beads state, and remove all remaining
+8. After merge, post one batch comment linking the integration PR and merge
+   commit, close the completed tickets, push Beads state and remove all remaining
    implementer worktrees and batch branches. Use
    `python3 tools/cleanup-merged-worktree.py --bead <id> <branch>` (preview
    with `--dry-run`) per merged branch to remove its worktree, delete local and
