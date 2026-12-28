@@ -107,7 +107,9 @@ XmmsCtrlServeResult ctrlsocket_handle_registration(PacketNode *pkt,
 
 /* The backend controlsocket.c passes to xmms_ctrl_process_packet(). */
 const XmmsCtrlBackend *ctrlsocket_backend(void) { return &test_backend; }
-void ctrlsocket_backend_init(void) {}
+void ctrlsocket_backend_init(XmmsCtrlOutbox *outbox) { (void) outbox; }
+void ctrlsocket_backend_shutdown_notify(void) {}
+void ctrlsocket_backend_client_closed(gint fd) { (void) fd; }
 void ctrlsocket_backend_shutdown(void) {}
 void ctrlsocket_backend_reap(void) {}
 

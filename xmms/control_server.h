@@ -46,6 +46,11 @@ typedef struct
 			      const XmmsCtrlVisRequest *request,
 			      XmmsCtrlVisFrame *frame);
 	guint16 (*vis_title)(guint16 revision, gchar *dest, gsize size);
+	gboolean (*subscribe)(gpointer user_data, gint fd,
+			      guint32 interests, GByteArray **reply);
+	gboolean (*unsubscribe)(gpointer user_data, gint fd);
+	gboolean (*playback_snapshot)(gpointer user_data,
+				      GByteArray **reply);
 }
 XmmsCtrlBackend;
 

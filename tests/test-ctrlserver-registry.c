@@ -414,6 +414,8 @@ static void test_registration_retained_through_dispatch(void)
 }
 
 void register_ctrlserver_v2_tests(void);
+void register_ctrlserver_subscription_tests(void);
+void register_ctrlsubscription_client_tests(void);
 
 int main(int argc, char **argv)
 {
@@ -437,5 +439,7 @@ int main(int argc, char **argv)
 	g_test_add_func("/ctrlserver/registration-retained",
 			test_registration_retained_through_dispatch);
 	register_ctrlserver_v2_tests();
+	register_ctrlserver_subscription_tests();
+	register_ctrlsubscription_client_tests();
 	return g_test_run();
 }

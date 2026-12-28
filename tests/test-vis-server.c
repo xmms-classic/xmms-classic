@@ -64,6 +64,13 @@ static void handle_request(TestVisServer *server, gint fd)
 		close(fd);
 		return;
 	}
+	if (header.command == CMD_PING)
+	{
+		g_free(data);
+		xmms_ctrl_send_ack(fd);
+		close(fd);
+		return;
+	}
 	if (header.command == CMD_VIS_FRAME &&
 	    header.data_length >= sizeof (request))
 	{

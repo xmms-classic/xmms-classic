@@ -25,8 +25,10 @@ gboolean xmms_ctrl_server_handles(guint16 command)
 {
 	if (command >= CMD_PLUGIN_LIST && command <= CMD_CLIENT_UNREGISTER)
 		return TRUE;
-	return command >= CMD_PLUGIN_LIST_IDENTITIES &&
-	       command <= CMD_OUTPUT_SELECT_IDENTITY;
+	if (command >= CMD_PLUGIN_LIST_IDENTITIES &&
+	    command <= CMD_OUTPUT_SELECT_IDENTITY)
+		return TRUE;
+	return xmms_ctrl_subscription_command(command);
 }
 
 gboolean xmms_ctrl_registration_command(guint16 command)
@@ -126,6 +128,42 @@ static GByteArray *handle_vis_frame(const XmmsCtrlBackend *backend,
 	return payload;
 }
 
+static XmmsCtrlServeResult handle_subscribe(const XmmsCtrlBackend *backend,
+					    gint fd, gconstpointer data,
+					    guint32 length, GByteArray **reply)
+{
+	XmmsCtrlSubscribeRequest request;
+
+	if (!backend || !backend->subscribe || !reply ||
+	    !xmms_ctrl_v2_subscribe_request_decode(data, length, &request) ||
+	    !backend->subscribe(backend->user_data, fd, request.interests,
+				reply))
+		return XMMS_CTRL_SERVE_ERROR;
+	return XMMS_CTRL_SERVE_KEEP_OPEN;
+}
+
+static XmmsCtrlServeResult handle_unsubscribe(const XmmsCtrlBackend *backend,
+					      gint fd, gconstpointer data,
+					      guint32 length)
+{
+	(void) data;
+	if (length != 0 || !backend || !backend->unsubscribe ||
+	    !backend->unsubscribe(backend->user_data, fd))
+		return XMMS_CTRL_SERVE_ERROR;
+	return XMMS_CTRL_SERVE_KEEP_OPEN;
+}
+
+static XmmsCtrlServeResult handle_playback_snapshot(
+	const XmmsCtrlBackend *backend, gconstpointer data, guint32 length,
+	GByteArray **reply)
+{
+	(void) data;
+	if (length != 0 || !backend || !backend->playback_snapshot || !reply ||
+	    !backend->playback_snapshot(backend->user_data, reply))
+		return XMMS_CTRL_SERVE_ERROR;
+	return XMMS_CTRL_SERVE_KEEP_OPEN;
+}
+
 static XmmsCtrlServeResult handle_registration(XmmsCtrlRegistry *registry,
 					       gint fd,
 					       gconstpointer data,
@@ -213,6 +251,12 @@ XmmsCtrlServeResult xmms_ctrl_process_packet(const XmmsCtrlBackend *backend,
 		return handle_registration(registry, fd, data, length, TRUE, reply);
 	case CMD_CLIENT_UNREGISTER:
 		return handle_registration(registry, fd, data, length, FALSE, reply);
+	case CMD_SUBSCRIBE:
+		return handle_subscribe(backend, fd, data, length, reply);
+	case CMD_UNSUBSCRIBE:
+		return handle_unsubscribe(backend, fd, data, length);
+	case CMD_PLAYBACK_SNAPSHOT:
+		return handle_playback_snapshot(backend, data, length, reply);
 	default:
 		return XMMS_CTRL_SERVE_ERROR;
 	}

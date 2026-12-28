@@ -467,9 +467,11 @@ static void test_v2_reply_truncated(void)
 	v2_close_pair(sv);
 }
 
+void register_ctrlproto_v2_subscription_tests(void);
 void register_ctrlproto_v2_tests(void);
 void register_ctrlproto_v2_tests(void)
 {
+	register_ctrlproto_v2_subscription_tests();
 	g_test_add_func("/ctrlproto/v2-layout-is-frozen",
 			test_v2_layout_is_frozen);
 	g_test_add_func("/ctrlproto/v2-hello-wire", test_v2_hello_wire);

@@ -85,6 +85,8 @@ xmms_classic_sources = files(
   'control_server_plugins.c',
   'control_registry.c',
   'control_reactor.c',
+  'control_reactor_v2.c',
+  'control_subscriptions.c',
   'control_outbox.c',
   'control_reply.c',
   'control_backend.c',

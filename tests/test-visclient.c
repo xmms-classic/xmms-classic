@@ -92,6 +92,37 @@ static void test_title(void)
 	test_vis_server_stop(&server);
 }
 
+static void test_legacy_fallback_and_replacement_poll(void)
+{
+	TestVisServer server;
+	XmmsCtrlSubscription *subscription;
+	XmmsCtrlSubscriptionEvent event;
+	XmmsCtrlVisFrame frame;
+	gint session = new_session();
+
+	test_vis_server_start(&server, session);
+	test_vis_server_set_valid(&server, TRUE);
+	subscription = xmms_ctrl_subscription_new(
+		session, XMMS_CTRL_SUBSCRIBE_PLAYBACK);
+	g_assert_nonnull(subscription);
+	g_assert_true(xmms_ctrl_subscription_next(subscription, &event, 2000));
+	g_assert_cmpint(event.kind, ==,
+			XMMS_CTRL_SUBSCRIPTION_EVENT_LEGACY);
+	g_assert_false(xmms_ctrl_subscription_next(subscription, &event, 100));
+	xmms_ctrl_subscription_free(subscription);
+	g_assert_true(vis_frame_poll(session, XMMS_CTRL_VIS_WANT_PCM, 1, 1,
+				     &frame));
+	test_vis_server_stop(&server);
+
+	test_vis_server_start(&server, session);
+	test_vis_server_set_valid(&server, TRUE);
+	g_assert_true(vis_frame_poll(session, XMMS_CTRL_VIS_WANT_FREQ, 1, 1,
+				     &frame));
+	g_assert_true(vis_frame_poll(session, XMMS_CTRL_VIS_WANT_FREQ, 1, 1,
+				     &frame));
+	test_vis_server_stop(&server);
+}
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
@@ -101,5 +132,7 @@ int main(int argc, char **argv)
 	g_test_add_func("/visclient/empty-frame",
 			test_empty_frame_is_a_successful_reply);
 	g_test_add_func("/visclient/core-gone", test_missing_core_fails_the_poll);
+	g_test_add_func("/visclient/legacy-fallback-replacement-poll",
+			test_legacy_fallback_and_replacement_poll);
 	return g_test_run();
 }
