@@ -1,6 +1,6 @@
 ---
 name: pr
-description: "Use when writing a PR body for XMMS Classic."
+description: Write an XMMS pull request body.
 metadata:
   credits:
     skill: show-me

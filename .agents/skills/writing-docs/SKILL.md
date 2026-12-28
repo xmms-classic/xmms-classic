@@ -1,6 +1,6 @@
 ---
 name: writing-docs
-description: "Use when writing or revising a ./docs document or the site page generated from it, or checking one against the project's writing rules."
+description: Write or check docs/ content and generated site pages.
 ---
 
 # Writing ./docs documents

@@ -1,6 +1,6 @@
 ---
 name: code-review
-description: "Review XMMS Classic changes since a fixed point on two axes: Standards and Beads Spec."
+description: Review changes against XMMS standards and the Beads spec.
 ---
 
 Review the diff between `HEAD` and a fixed point the user supplies:

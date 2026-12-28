@@ -1,7 +1,8 @@
 ---
 name: desktop-gnome
-description: >
-  Use when the user asks about GNOME apps, libadwaita, GNOME Shell extensions, GLib/GIO, GSettings schemas, GNOME Builder, Flatpak packaging or the GNOME HIG. Produces GNOME-integrated apps and extensions. Not for general GTK widget programming (use desktop-gtk) or Qt/KDE (use desktop-qt).
+description: GNOME apps, libadwaita, Shell extensions, GSettings and Flatpak.
+metadata:
+  opencode/autoinvoke: false
 version: "2.0.0"
 author: "j4flmao"
 license: "MIT"
