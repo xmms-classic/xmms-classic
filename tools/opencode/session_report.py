@@ -29,6 +29,7 @@ import argparse
 import hashlib
 import json
 import re
+import shlex
 import sys
 from collections import Counter
 from pathlib import Path
@@ -171,11 +172,43 @@ def output_source(name, args: dict) -> str:
     return "other"
 
 
+def shell_read_paths(command: str) -> list[str]:
+    """Recognize literal cat and sed ranges, including simple read-only chains."""
+    if not re.match(r"\s*(cat|sed)\s", command) or any(c in command for c in "$`\n<>"):
+        return []
+    lexer = shlex.shlex(command, posix=True, punctuation_chars=True)
+    lexer.whitespace_split = True
+    try:
+        tokens = list(lexer)
+    except ValueError:
+        return []
+    paths, words = [], []
+    if tokens and tokens[-1] != ";":
+        tokens.append(";")
+    for token in tokens:
+        if token not in (";", "&&"):
+            words.append(token)
+            continue
+        if words[:1] == ["cat"]:
+            files = words[1:]
+        elif (words[:2] == ["sed", "-n"] and len(words) > 3
+              and re.fullmatch(r"\d+(,\d+)?p", words[2])):
+            files = words[3:]
+        else:
+            return []
+        if any(re.search(r"[*?\[|&();]", path) for path in files):
+            return []
+        paths.extend(path for path in files if path and not path.startswith("-"))
+        words = []
+    return paths
+
+
 class Efficiency:
     def __init__(self, complete: bool):
         self.complete = complete
         self.prompts = []
         self.calls = Counter()
+        self.programs = Counter()
         self.known = Counter()
         self.characters = Counter()
         self.before = None
@@ -210,7 +243,16 @@ class Efficiency:
         if texts is not None:
             self.known[source] += 1
             self.characters[source] += sum(map(len, texts))
-        if name == "read":
+        if name == "shell":
+            command = args.get("command")
+            if visible(command):
+                program = command.split(maxsplit=1)[0]
+                if program in ("bd", "graft"):
+                    self.programs[program] += 1
+                self.targets["read_paths"].update(shell_read_paths(command))
+            else:
+                self.hidden_targets.add("read_paths")
+        elif name == "read":
             path = args.get("path")
             if visible(path):
                 self.targets["read_paths"][path] += 1
@@ -246,8 +288,8 @@ class Efficiency:
                 "latest": self.prompts[-1] if self.prompts else None,
                 "measured_steps": len(measured),
             },
-            "graft_calls": self.calls["graft"] if commands_known else None,
-            "beads_calls": self.calls["beads"] if commands_known else None,
+            "graft_calls": self.programs["graft"] if commands_known else None,
+            "beads_calls": self.programs["bd"] if commands_known else None,
             "delegation_calls": self.calls["subagent"] if self.complete else None,
             "before_first_delegation": self.before,
             "repeated_targets": self.overlap(),

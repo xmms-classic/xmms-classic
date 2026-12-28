@@ -231,20 +231,33 @@ class EfficiencyTest(unittest.TestCase):
         self.assertIsNone(evidence["before_first_delegation"])
         self.assertIsNone(evidence["delegation_calls"])
 
-    def test_rank_aggregated_sources_and_exclude_compound_commands(self):
+    def test_first_command_counts_even_when_output_belongs_to_a_pipeline(self):
         calls = [completed_shell("bd show one | cat", "a" * 30),
                  completed_shell("graft map && echo ok", "b" * 30)]
         calls.extend(tool(name, {"status": "completed", "content": [{"text": "visible"}]})
                      for name in ("skill", "execute", "webfetch"))
         self.export["messages"].append(turn(0, 0, *calls))
         evidence = session_report.analyze_export(self.export)["efficiency"]
-        self.assertEqual(evidence["graft_calls"], 1)
-        self.assertEqual(evidence["beads_calls"], 1)
+        self.assertEqual(evidence["graft_calls"], 2)
+        self.assertEqual(evidence["beads_calls"], 2)
         sources = evidence["tool_output"]["top_sources"]
         self.assertEqual(len(sources), 5)
         self.assertEqual(sources[0], {
             "source": "shell", "calls": 3, "characters": 80, "estimated_tokens": 20,
         })
+
+    def test_shared_shell_read_targets_do_not_disclose_commands(self):
+        self.export["messages"].append(turn(100, 0,
+            completed_shell("bd --readonly show ticket --json | jq -c '.[]'", "result"),
+            completed_shell("cat private.c; sed -n '2,35p' 'secret name.c'", "data")))
+        child = {"info": {"id": "ses_child", "parentID": "ses_parent"},
+                 "messages": [turn(100, 0, completed_shell("cat 'secret name.c'", "body"),
+                                   completed_shell("echo 'cat private.c'", "body"))]}
+        report = session_report.analyze_export(self.export, [child])
+        self.assertEqual(report["efficiency"]["beads_calls"], 2)
+        self.assertEqual(report["efficiency"]["repeated_targets"]["read_paths"], 1)
+        self.assertEqual(report["child_attempts"][0]["overlap"]["read_paths"], 1)
+        self.assertNotIn("secret name", json.dumps(report) + session_report.format_text(report))
 
     def test_each_child_has_separate_totals_and_overlap(self):
         search = tool("grep", {"status": "completed", "input": {"pattern": "private"},

@@ -43,15 +43,17 @@ JSON. Missing measurements appear as `null` in JSON and `unavailable` in text.
   length. The report shows how many calls have readable text. Missing,
   redacted or non-text results leave the total unknown. The ranking still
   covers readable calls. Commands, file names and result text stay private.
-- **Graft and Beads calls** count simple shell commands starting with `graft`
-  or `bd`. Wrappers and compound commands stay under `shell`. Hidden commands
-  make both counts unknown.
+- **Graft and Beads calls** count shell calls starting with `graft` or `bd`,
+  including `bd show` piped to `jq`. Compound output stays under `shell`.
+  Hidden commands make both counts unknown.
 - **Before first delegation** compares the first prompt with the prompt for
   the first `subagent` call. Growth can be negative after compaction. Only
   earlier assistant messages contribute tool calls and estimated tool tokens.
   A completion notification alone gives no launch time.
-- **Repeated targets** count calls after the first to the same `read` path
-  or the same `grep` or `glob` tool with identical arguments. Different line
+- **Repeated targets** count mentions after the first of the same `read` path
+  or literal path in simple `cat` and `sed -n` range commands, including
+  chains joined by `;` or `&&`. Searches match `grep` or `glob` tool calls
+  with identical arguments. Different line
   ranges, revisions and retries can share a path. Use the reread counts below
   to check for identical results.
 
