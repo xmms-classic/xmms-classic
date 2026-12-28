@@ -23,7 +23,10 @@ log endpoint returns the full log. Record which command produced the evidence.
 Wait for workflow runs with the compact helper instead of `gh pr checks
 --watch` or `gh run watch`, which either miss active runs or stream the whole
 job tree on every refresh. The helper prints one line per run whenever a status
-or conclusion changes and exits non-zero when any run fails:
+or conclusion changes and exits non-zero when any run fails. On failure it
+prints each failed job's name, ID, and conclusion with a
+`gh run view <run> --job <id> --log` hint, or a run-level log hint when the job
+query fails:
 
 ```sh
 tools/ci-wait.sh --pr <n>   # runs of a pull request head commit
