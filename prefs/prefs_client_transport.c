@@ -349,6 +349,7 @@ PrefsClientRawResult *prefs_client_execute_request(PrefsClient *client, const Pr
 	     !write_all_io(client, user, fd, spec->argument, spec->length,
 			   deadline, &result->error)))
 		goto out;
+	result->sent = TRUE;
 	if (xmms_trace_enabled())
 	{
 		gchar detail[32];

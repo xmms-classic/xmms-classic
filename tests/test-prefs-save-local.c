@@ -66,7 +66,7 @@ PrefsClient *connect_client(void)
 	g_free(server.missing_key);
 	server.missing_key = NULL;
 	g_mutex_unlock(&server.lock);
-	reset_messages();
+	reset_messages(); reset_reconcile_server_state();
 	prefs_fake_server_seed(&server);
 	client = prefs_client_new(test_session);
 	g_assert_true(prefs_client_register(client, "preferences"));
@@ -493,6 +493,7 @@ int main(int argc, char **argv)
 			test_options_conflict_refreshes_ui);
 	g_test_add_func("/prefs-save/equalizer-conflict-refresh",
 			test_equalizer_conflict_refreshes_ui);
+	register_prefs_save_reconcile_tests();
 	g_test_run();
 	prefs_fake_server_stop(&server);
 	return 0;

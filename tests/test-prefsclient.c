@@ -430,6 +430,7 @@ static void test_config_apply_conflict(void)
 }
 
 void register_prefsclient_batch_tests(void);
+void register_prefsclient_reconcile_tests(void);
 
 int main(int argc, char **argv)
 {
@@ -476,5 +477,6 @@ int main(int argc, char **argv)
 	g_test_add_func("/prefsclient/config-apply-conflict",
 			test_config_apply_conflict);
 	register_prefsclient_batch_tests();
+	register_prefsclient_reconcile_tests();
 	return g_test_run();
 }

@@ -491,8 +491,12 @@ void input_update_vis(int time)
 	gint16 data[2][VIS_FRAME_PCM_SAMPLES];
 	gint nch = 0, length = 0;
 
-	if (vis_frame_select_copy(time, data, &nch, &length))
+	if (vis_frame_select(time) &&
+	    vis_frame_selected(data, &nch, &length))
+	{
+		vis_frame_prepare_requested();
 		vis_send_data(data, nch, length);
+	}
 	else
 		vis_send_data(NULL, 0, 0);
 }

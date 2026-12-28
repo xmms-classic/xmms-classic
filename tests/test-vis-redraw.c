@@ -1,8 +1,18 @@
 #include "vis-trace-check.h"
 #include <glib.h>
 #include "xmms.h"
+#include "visualization.h"
+#include "vis_frame.h"
 
 Config cfg;
+Vis *active_vis;
+SVis *mainwin_svis;
+extern struct VisPluginData *vp_data;
+
+gboolean get_input_playing(void)
+{
+	return TRUE;
+}
 
 /* Production vis_draw()/svis_draw() look this up through the skin. */
 void get_skin_viscolor(guchar vis_color[24][3])
@@ -111,6 +121,60 @@ static void test_widget_dirty_notifies_owner(void)
 	g_free(widget);
 }
 
+static gint freq_calls;
+static gint16 seen_freq[2][VIS_FRAME_FREQ_BINS];
+
+static void capture_freq(gint16 data[2][VIS_FRAME_FREQ_BINS])
+{
+	memcpy(seen_freq, data, sizeof (seen_freq));
+	freq_calls++;
+}
+
+static void test_classic_and_legacy_share_frequency(void)
+{
+	VisPlugin plugin = {
+		.num_freq_chs_wanted = 1,
+		.render_freq = capture_freq,
+	};
+	gint16 source[2][VIS_FRAME_PCM_SAMPLES];
+	gint16 pcm[2][VIS_FRAME_PCM_SAMPLES];
+	gint16 freq[2][VIS_FRAME_FREQ_BINS];
+	GList *node;
+	guint before;
+	gint i;
+
+	init_cfg();
+	cfg.vis_type = VIS_OFF;
+	cfg.player_shaded = FALSE;
+	node = g_list_append(NULL, &plugin);
+	vp_data = g_new0(struct VisPluginData, 1);
+	vp_data->enabled_list = node;
+	for (i = 0; i < VIS_FRAME_PCM_SAMPLES; i++)
+	{
+		source[0][i] = (i & 1) ? 12000 : -12000;
+		source[1][i] = source[0][i];
+	}
+	vis_frame_clear();
+	vis_frame_push(100, source, 2, VIS_FRAME_PCM_SAMPLES);
+	g_assert_true(vis_frame_select(100));
+	before = vis_trace_count(path, "\"stage\":\"vis.transform\"");
+	vis_send_data(source, 2, VIS_FRAME_PCM_SAMPLES);
+	g_assert_cmpint(freq_calls, ==, 1);
+	g_assert_cmpuint(vis_trace_count(path,
+					"\"stage\":\"vis.transform\"") - before,
+			 ==, 1);
+	g_assert_true(vis_frame_select_compute(100, FALSE, 0, TRUE, 1,
+					       pcm, freq));
+	g_assert_cmpuint(vis_trace_count(path,
+					"\"stage\":\"vis.transform\"") - before,
+			 ==, 1);
+	g_assert_cmpmem(seen_freq, sizeof (seen_freq), freq, sizeof (freq));
+	g_list_free(node);
+	g_free(vp_data);
+	vp_data = NULL;
+	vis_frame_clear();
+}
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
@@ -123,6 +187,8 @@ int main(int argc, char **argv)
 			test_svis_marks_redraw);
 	g_test_add_func("/vis/widget-dirty-notifies-owner",
 			test_widget_dirty_notifies_owner);
+	g_test_add_func("/vis/classic-legacy-share-frequency",
+			test_classic_and_legacy_share_frequency);
 	int result = g_test_run();
 	g_unlink(path);
 	g_free(path);

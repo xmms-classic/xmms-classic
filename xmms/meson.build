@@ -65,6 +65,8 @@ xmms_classic_sources = files(
   'general.c',
   'visualization.c',
   'vis_frame.c',
+  'vis_format.c',
+  'vis_frame_request.c',
   'fullscreen.c',
   'pluginenum.c',
   'outputplugin.c',

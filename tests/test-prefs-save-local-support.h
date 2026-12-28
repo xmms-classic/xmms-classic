@@ -22,6 +22,7 @@ extern gint request_target;
 extern gint enable_target;
 
 void reset_messages(void);
+void reset_reconcile_server_state(void);
 void track_destroy(GtkWidget *widget, gpointer data);
 PrefsClient *connect_client(void);
 GtkWidget *find_button(GtkWidget *root, const char *label);
@@ -50,5 +51,6 @@ void test_initial_load_guards_and_cancels(void);
 void test_startup_failure_shows_error_keeps_page_insensitive(void);
 void test_options_conflict_refreshes_ui(void);
 void test_equalizer_conflict_refreshes_ui(void);
+void register_prefs_save_reconcile_tests(void);
 
 #endif
