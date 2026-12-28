@@ -29,6 +29,13 @@ typedef struct
 ConfigSnapshot;
 
 static ConfigPersistWriter *config_writer;
+static ConfigSaveObserver config_observer;
+static gpointer config_observer_data;
+static gboolean config_save_failing;
+static guint config_failure_serial;
+static gint config_notify_scheduled;
+
+static void config_save_writer_notify(gpointer data);
 
 static void config_snapshot_free(gpointer data)
 {
@@ -133,13 +140,112 @@ static gchar *config_snapshot_serialize(gpointer data, gsize *length)
 	return g_string_free(out, FALSE);
 }
 
+static gboolean config_save_deliver(gpointer data)
+{
+	ConfigSaveObserver observer;
+	gpointer observer_data;
+	gchar *error;
+	gboolean ok;
+
+	(void) data;
+	g_atomic_int_set(&config_notify_scheduled, 0);
+	if (!config_writer)
+		return G_SOURCE_REMOVE;
+	ok = config_persist_writer_last_ok(config_writer);
+	error = config_persist_writer_dup_error(config_writer);
+	observer = config_observer;
+	observer_data = config_observer_data;
+	if (!ok && error)
+	{
+		if (!config_save_failing)
+		{
+			config_save_failing = TRUE;
+			config_failure_serial++;
+		}
+		if (observer)
+			observer(TRUE, error, config_failure_serial,
+				 observer_data);
+	}
+	else if (ok && config_save_failing)
+	{
+		config_save_failing = FALSE;
+		if (observer)
+			observer(FALSE, NULL, config_failure_serial,
+				 observer_data);
+	}
+	g_free(error);
+	return G_SOURCE_REMOVE;
+}
+
+static void config_save_writer_notify(gpointer data)
+{
+	(void) data;
+	if (g_atomic_int_compare_and_exchange(&config_notify_scheduled,
+					      0, 1))
+		g_idle_add(config_save_deliver, NULL);
+}
+
 static ConfigPersistWriter *config_writer_get(void)
 {
 	if (!config_writer)
+	{
 		config_writer = config_persist_writer_new(
 			config_persist_default_file_ops(), NULL,
 			config_snapshot_serialize, config_snapshot_free);
+		config_persist_writer_set_notify(config_writer,
+						 config_save_writer_notify,
+						 NULL);
+	}
 	return config_writer;
+}
+
+void config_save_set_observer(ConfigSaveObserver observer, gpointer data)
+{
+	gchar *error;
+
+	config_observer = observer;
+	config_observer_data = data;
+	if (!observer || !config_writer ||
+	    config_persist_writer_last_ok(config_writer))
+		return;
+	error = config_persist_writer_dup_error(config_writer);
+	if (!error)
+		return;
+	if (!config_save_failing)
+	{
+		config_save_failing = TRUE;
+		config_failure_serial++;
+	}
+	observer(TRUE, error, config_failure_serial, data);
+	g_free(error);
+}
+
+void config_save_retry(void)
+{
+	if (config_writer)
+		config_persist_writer_retry(config_writer);
+}
+
+ConfigSaveState config_save_state(void)
+{
+	if (!config_writer)
+		return CONFIG_SAVE_SAVED;
+	if (!config_persist_writer_last_ok(config_writer))
+		return CONFIG_SAVE_FAILED;
+	if (config_persist_writer_pending(config_writer))
+		return CONFIG_SAVE_PENDING;
+	return CONFIG_SAVE_SAVED;
+}
+
+gchar *config_save_dup_error(void)
+{
+	return config_writer ? config_persist_writer_dup_error(config_writer) :
+		NULL;
+}
+
+guint config_save_failure_serial(void)
+{
+	return config_failure_serial;
 }
 
 gboolean config_save_flush(void)
