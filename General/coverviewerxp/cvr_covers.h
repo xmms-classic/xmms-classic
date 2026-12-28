@@ -21,6 +21,8 @@ CvrCoverList *cvr_covers_find(const CvrTrackInfo *info,
 void cvr_cover_list_free(CvrCoverList *list);
 GdkPixbuf *cvr_pixbuf_from_file(const gchar *path);
 GdkPixbuf *cvr_pixbuf_from_bytes(GBytes *bytes);
+GdkPixbuf *cvr_pixbuf_from_file_bounded(const gchar *path, gint max_edge);
+GdkPixbuf *cvr_pixbuf_from_bytes_bounded(GBytes *bytes, gint max_edge);
 gchar *cvr_cover_add_from_file(const CvrConfig *cfg, const CvrTrackInfo *info,
 			       const gchar *source_path, GError **error);
 gboolean cvr_cover_remove(const gchar *path, GError **error);

@@ -207,11 +207,11 @@ static GdkPixbuf *prepare_cover(const gchar *path, GBytes *embedded,
 	GdkPixbuf *pixbuf = NULL;
 
 	if (path && *path)
-		pixbuf = cvr_pixbuf_from_file(path);
+		pixbuf = cvr_pixbuf_from_file_bounded(path, max_edge);
 	if (!pixbuf && embedded)
-		pixbuf = cvr_pixbuf_from_bytes(embedded);
+		pixbuf = cvr_pixbuf_from_bytes_bounded(embedded, max_edge);
 	if (!pixbuf && empty_picture && *empty_picture)
-		pixbuf = cvr_pixbuf_from_file(empty_picture);
+		pixbuf = cvr_pixbuf_from_file_bounded(empty_picture, max_edge);
 	return bound_pixbuf(pixbuf, max_edge);
 }
 
