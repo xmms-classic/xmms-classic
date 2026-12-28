@@ -25,11 +25,6 @@
 #include "libxmms/xentry.h"
 #include "libxmms/trace.h"
 
-#pragma weak vis_frame_push
-#pragma weak vis_frame_clear
-#pragma weak vis_frame_select
-#pragma weak vis_frame_selected
-
 struct InputPluginData *ip_data;
 
 gchar *input_info_text = NULL;
@@ -189,8 +184,7 @@ void input_add_vis_pcm(int time, AFormat fmt, int nch, int length, void *ptr)
 		max /= 2;
 	max = CLAMP(max, 0, VIS_FRAME_PCM_SAMPLES);
 	convert_to_s16_ne(fmt, ptr, data[0], data[1], nch, max);
-	if (vis_frame_push)
-		vis_frame_push(time, data, nch, max);
+	vis_frame_push(time, data, nch, max);
 }
 
 gboolean input_check_file(gchar * filename)
@@ -248,12 +242,10 @@ void input_seek(int time)
 {
 	if (ip_data->playing && get_current_input_plugin())
 	{
-		if (vis_frame_clear)
-			vis_frame_clear();
+		vis_frame_clear();
 		playlist_notify_playback_seek();
 		get_current_input_plugin()->seek(time);
-		if (vis_frame_clear)
-			vis_frame_clear();
+		vis_frame_clear();
 	}
 }
 
@@ -271,8 +263,7 @@ void input_stop(void)
 			get_current_input_plugin()->stop();
 	}
 	ip_data->playing = FALSE;
-	if (vis_frame_clear)
-		vis_frame_clear();
+	vis_frame_clear();
 	ip_data->paused = FALSE;
 	playlist_notify_info_text_discard();
 	if (input_info_text)
@@ -500,9 +491,7 @@ void input_update_vis(int time)
 	gint16 data[2][VIS_FRAME_PCM_SAMPLES];
 	gint nch = 0, length = 0;
 
-	if (vis_frame_select && vis_frame_selected &&
-	    vis_frame_select(time) &&
-	    vis_frame_selected(data, &nch, &length))
+	if (vis_frame_select_copy(time, data, &nch, &length))
 		vis_send_data(data, nch, length);
 	else
 		vis_send_data(NULL, 0, 0);

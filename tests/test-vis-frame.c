@@ -247,6 +247,112 @@ static void test_ring_holds_due_frame_while_paused(void)
 	g_assert_cmpint(pcm[0][0], ==, 7);
 }
 
+typedef struct
+{
+	gint time_ms;
+	gint16 marker;
+	gint iterations;
+	gboolean compute;
+	gboolean ok;
+} SelectThread;
+
+static gpointer select_thread(gpointer data)
+{
+	SelectThread *thread = data;
+	gint i;
+
+	for (i = 0; i < thread->iterations; i++)
+	{
+		gint16 pcm[2][VIS_FRAME_PCM_SAMPLES];
+		gint16 freq[2][VIS_FRAME_FREQ_BINS] = {{ 0 }};
+		gint nch = 0, length = 0;
+		gboolean found;
+
+		if (thread->compute)
+			found = vis_frame_select_compute(
+				thread->time_ms, TRUE, 2, FALSE, 0,
+				pcm, freq);
+		else
+			found = vis_frame_select_copy(
+				thread->time_ms, pcm, &nch, &length);
+		if (!found ||
+		    pcm[0][0] != thread->marker ||
+		    pcm[1][0] != thread->marker + 1 ||
+		    (!thread->compute &&
+		     (nch != 2 || length != 400)))
+		{
+			thread->ok = FALSE;
+			return NULL;
+		}
+	}
+	return NULL;
+}
+
+static void test_select_copy_uses_caller_buffers(void)
+{
+	gint16 source[2][VIS_FRAME_PCM_SAMPLES];
+	gint16 pcm[2][VIS_FRAME_PCM_SAMPLES];
+	gint nch = -1, length = -1;
+
+	vis_frame_clear();
+	fill_marker(source, 10);
+	vis_frame_push(100, source, 2, 400);
+	fill_marker(source, 20);
+	vis_frame_push(200, source, 1, 300);
+
+	g_assert_true(vis_frame_select_copy(150, pcm, &nch, &length));
+	g_assert_cmpint(pcm[0][0], ==, 10);
+	g_assert_cmpint(pcm[1][0], ==, 11);
+	g_assert_cmpint(nch, ==, 2);
+	g_assert_cmpint(length, ==, 400);
+	g_assert_true(vis_frame_select_copy(200, pcm, &nch, &length));
+	g_assert_cmpint(pcm[0][0], ==, 20);
+	g_assert_cmpint(nch, ==, 1);
+	g_assert_cmpint(length, ==, 300);
+	g_assert_false(vis_frame_select_copy(50, pcm, &nch, &length));
+	g_assert_cmpint(nch, ==, 0);
+	g_assert_cmpint(length, ==, 0);
+
+	g_assert_true(vis_frame_select(100));
+	g_assert_true(vis_frame_select_copy(200, pcm, &nch, &length));
+	g_assert_true(vis_frame_selected(NULL, &nch, &length));
+	g_assert_cmpint(nch, ==, 2);
+	g_assert_cmpint(length, ==, 400);
+}
+
+static void test_concurrent_selects_are_atomic(void)
+{
+	enum { THREADS = 4, ITERATIONS = 2000 };
+	gint16 source[2][VIS_FRAME_PCM_SAMPLES];
+	SelectThread threads[THREADS];
+	GThread *handles[THREADS];
+	gint i;
+
+	vis_frame_clear();
+	fill_marker(source, 10);
+	vis_frame_push(100, source, 2, 400);
+	fill_marker(source, 20);
+	vis_frame_push(200, source, 2, 400);
+	for (i = 0; i < THREADS; i++)
+	{
+		threads[i] = (SelectThread) {
+			.time_ms = (i & 1) ? 200 : 100,
+			.marker = (i & 1) ? 20 : 10,
+			.iterations = ITERATIONS,
+			.compute = i >= 2,
+			.ok = TRUE,
+		};
+		handles[i] = g_thread_new("select", select_thread,
+					  &threads[i]);
+	}
+	for (i = 0; i < THREADS; i++)
+	{
+		g_thread_join(handles[i]);
+		g_assert_true(threads[i].ok);
+	}
+	vis_frame_clear();
+}
+
 static void test_title_revision(void)
 {
 	gchar title[64];
@@ -290,6 +396,10 @@ int main(int argc, char **argv)
 			test_ring_clears_on_seek);
 	g_test_add_func("/vis-frame/ring-pause-hold",
 			test_ring_holds_due_frame_while_paused);
+	g_test_add_func("/vis-frame/select-copy",
+			test_select_copy_uses_caller_buffers);
+	g_test_add_func("/vis-frame/select-concurrent",
+			test_concurrent_selects_are_atomic);
 	int result = g_test_run();
 	g_unlink(path);
 	g_free(path);
