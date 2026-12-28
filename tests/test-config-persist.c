@@ -12,6 +12,7 @@
 #include <glib/gstdio.h>
 #include <string.h>
 #include <sys/stat.h>
+#include <unistd.h>
 
 #include "xmms/config_persist.h"
 
@@ -249,6 +250,95 @@ static void test_fail_temp(void)
 	run_failure_case(FAIL_TEMP, "temp:", "keep\n");
 }
 
+static void test_fail_stat(void)
+{
+	run_failure_case(FAIL_STAT, "stat:", "keep\n");
+}
+
+static gboolean fail_serialize;
+
+static gchar *serialize_or_fail(gpointer data, gsize *length)
+{
+	if (fail_serialize)
+		return NULL;
+	return test_serialize(data, length);
+}
+
+static void test_serialize_failure(void)
+{
+	gchar *dir = make_dir();
+	gchar *target = g_build_filename(dir, "config", NULL);
+	WritableAdapter adapter;
+	SerializeTracker tracker;
+	ConfigPersistWriter *writer;
+	gchar *error;
+
+	writable_init(&adapter);
+	tracker_init(&tracker);
+	gboolean keep_written = g_file_set_contents(target, "keep\n", -1, NULL);
+
+	g_assert_true(keep_written);
+	writer = config_persist_writer_new(&adapter.ops, &adapter,
+					   serialize_or_fail, test_free_snapshot);
+	fail_serialize = TRUE;
+	config_persist_writer_submit(writer, target,
+				     snapshot_new(&tracker, "next\n"));
+	g_assert_false(config_persist_writer_flush(writer));
+	g_assert_false(config_persist_writer_last_ok(writer));
+	g_assert_true(config_persist_writer_pending(writer));
+	error = config_persist_writer_dup_error(writer);
+	g_assert_nonnull(error);
+	g_assert_nonnull(strstr(error, "serialize:"));
+	g_free(error);
+	g_assert_cmpstr(read_text(target), ==, "keep\n");
+	fail_serialize = FALSE;
+	g_assert_true(config_persist_writer_flush(writer));
+	g_assert_cmpstr(read_text(target), ==, "next\n");
+	config_persist_writer_free(writer);
+	tracker_clear(&tracker);
+	writable_clear(&adapter);
+	g_free(target);
+	remove_tree(dir);
+	g_free(dir);
+}
+
+static void test_symlink_target_preserved(void)
+{
+	gchar *dir = make_dir();
+	gchar *real = g_build_filename(dir, "real-config", NULL);
+	gchar *link = g_build_filename(dir, "config", NULL);
+	WritableAdapter adapter;
+	SerializeTracker tracker;
+	ConfigPersistWriter *writer;
+
+	writable_init(&adapter);
+	tracker_init(&tracker);
+	gboolean real_written = g_file_set_contents(real, "old\n", -1, NULL);
+
+	g_assert_true(real_written);
+	gint linked = symlink("real-config", link);
+
+	g_assert_cmpint(linked, ==, 0);
+	writer = make_writer(&adapter.ops, &adapter, &tracker);
+	config_persist_writer_submit(writer, link,
+				     snapshot_new(&tracker, "new\n"));
+	g_assert_true(config_persist_writer_flush(writer));
+	gboolean is_symlink = g_file_test(link, G_FILE_TEST_IS_SYMLINK);
+
+	g_assert_true(is_symlink);
+	g_assert_cmpstr(read_text(real), ==, "new\n");
+	g_assert_cmpstr(read_text(link), ==, "new\n");
+	config_persist_writer_free(writer);
+	tracker_clear(&tracker);
+	writable_clear(&adapter);
+	g_remove(link);
+	g_remove(real);
+	remove_tree(dir);
+	g_free(real);
+	g_free(link);
+	g_free(dir);
+}
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
@@ -269,5 +359,10 @@ int main(int argc, char **argv)
 	g_test_add_func("/config-persist/fail-parent-sync",
 			test_fail_parent_sync);
 	g_test_add_func("/config-persist/fail-temp", test_fail_temp);
+	g_test_add_func("/config-persist/fail-stat", test_fail_stat);
+	g_test_add_func("/config-persist/serialize-failure",
+			test_serialize_failure);
+	g_test_add_func("/config-persist/symlink-target",
+			test_symlink_target_preserved);
 	return g_test_run();
 }

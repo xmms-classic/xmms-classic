@@ -459,6 +459,7 @@
       "required_cases": [
         "/cvr-default/fresh-config-defaults-and-first-save",
         "/cvr-default/marker-true-no-resurrection-absent-key",
+        "/cvr-default/output-plugin-basename",
         "/cvr-default/pure-plugin-list-matching",
         "/cvr-default/separate-user-dirs-independent",
         "/cvr-default/upgrade-already-enabled-untouched",
@@ -623,11 +624,14 @@
         "/config-persist/fail-parent-sync",
         "/config-persist/fail-permission",
         "/config-persist/fail-rename",
+        "/config-persist/fail-stat",
         "/config-persist/fail-temp",
         "/config-persist/fail-write",
         "/config-persist/off-thread-serialize",
         "/config-persist/ordered-delayed-write",
-        "/config-persist/partial-writes"
+        "/config-persist/partial-writes",
+        "/config-persist/serialize-failure",
+        "/config-persist/symlink-target"
       ]
     },
     "test-comment-guard": {
@@ -818,6 +822,7 @@
         "/ctrlproto/v2-client-reconciles-add",
         "/ctrlproto/v2-client-reconciles-next-applied",
         "/ctrlproto/v2-client-reconciles-next-not-applied",
+        "/ctrlproto/v2-client-reconciles-queued-action",
         "/ctrlproto/v2-frame-round-trip",
         "/ctrlproto/v2-hello-wire",
         "/ctrlproto/v2-instance-ids-are-fresh",
@@ -878,6 +883,7 @@
         "/ctrlserver/slow-reader-healthy-ping",
         "/ctrlserver/slow-reader-over-bound",
         "/ctrlserver/startup-plugin-no-self-wait",
+        "/ctrlserver/v2-backend-refusal-rejected",
         "/ctrlserver/v2-dependent-operations-ordered",
         "/ctrlserver/v2-independent-query-fair",
         "/ctrlserver/v2-rejected-action",
@@ -2129,8 +2135,9 @@
       "policy": "required",
       "required_cases": [
         "/outputplugin/finds-alsa-from-development-root",
-        "/outputplugin/resolve-default-falls-back-to-alsa",
-        "/outputplugin/resolve-default-keeps-existing"
+        "/outputplugin/resolve-default-keeps-existing",
+        "/outputplugin/resolve-default-preserves-missing",
+        "/outputplugin/resolve-default-unset-uses-alsa"
       ]
     },
     "test-package-commands": {

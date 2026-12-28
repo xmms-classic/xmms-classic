@@ -176,11 +176,13 @@ typedef struct
 	volatile gint pos;
 	volatile gint length;
 	volatile gint actions;
-	gboolean apply_next;
-	gboolean drop_next_reply;
-	gboolean reject_add;
-	gboolean apply_add;
-	gboolean drop_add_reply;
+	volatile gint apply_next;
+	volatile gint drop_next_reply;
+	volatile gint reject_add;
+	volatile gint apply_add;
+	volatile gint drop_add_reply;
+	volatile gint delay_next_until_sync;
+	volatile gint pending_next;
 	volatile gint stop;
 	GThread *thread;
 } ScriptedServer;
@@ -206,37 +208,62 @@ static void scripted_reply(ScriptedServer *server,
 	}
 	if (req->command == CMD_PLAYLIST_NEXT)
 	{
+		gboolean apply = g_atomic_int_get(&server->apply_next);
+		gboolean drop = g_atomic_int_get(&server->drop_next_reply);
+		gboolean delay = g_atomic_int_get(
+			&server->delay_next_until_sync);
+
 		g_atomic_int_inc(&server->actions);
-		if (server->drop_next_reply)
+		if (delay)
 		{
-			server->drop_next_reply = FALSE;
-			if (server->apply_next)
+			g_atomic_int_set(&server->pending_next, 1);
+			return;
+		}
+		if (drop)
+		{
+			g_atomic_int_set(&server->drop_next_reply, 0);
+			if (apply)
 				g_atomic_int_inc(&server->pos);
 			return;
 		}
-		if (server->apply_next)
+		if (apply)
 			g_atomic_int_inc(&server->pos);
+		send_reply(server->fd, req->request_id, req->command, 0,
+			   NULL, 0);
+		return;
+	}
+	if (req->command == CMD_SYNC)
+	{
+		if (g_atomic_int_get(&server->pending_next))
+		{
+			g_atomic_int_set(&server->pending_next, 0);
+			if (g_atomic_int_get(&server->apply_next))
+				g_atomic_int_inc(&server->pos);
+		}
 		send_reply(server->fd, req->request_id, req->command, 0,
 			   NULL, 0);
 		return;
 	}
 	if (req->command == CMD_PLAYLIST_ADD_URL_STRING)
 	{
+		gboolean apply = g_atomic_int_get(&server->apply_add);
+		gboolean drop = g_atomic_int_get(&server->drop_add_reply);
+
 		g_atomic_int_inc(&server->actions);
-		if (server->reject_add)
+		if (g_atomic_int_get(&server->reject_add))
 		{
 			send_reply(server->fd, req->request_id, req->command,
 				   XMMS_CTRL_V2_FLAG_REJECTED, NULL, 0);
 			return;
 		}
-		if (server->drop_add_reply)
+		if (drop)
 		{
-			server->drop_add_reply = FALSE;
-			if (server->apply_add)
+			g_atomic_int_set(&server->drop_add_reply, 0);
+			if (apply)
 				g_atomic_int_inc(&server->length);
 			return;
 		}
-		if (server->apply_add)
+		if (apply)
 			g_atomic_int_inc(&server->length);
 		send_reply(server->fd, req->request_id, req->command, 0,
 			   NULL, 0);
@@ -304,8 +331,8 @@ static void test_client_reconciles_next_applied(void)
 
 	start_scripted(&server, sv);
 	g_atomic_int_set(&server.pos, 3);
-	server.apply_next = TRUE;
-	server.drop_next_reply = TRUE;
+	g_atomic_int_set(&server.apply_next, 1);
+	g_atomic_int_set(&server.drop_next_reply, 1);
 	client = xmms_ctrl_v2_client_new(sv[0]);
 	g_assert_cmpint(xmms_ctrl_v2_client_next(
 		client, &applied, &reconciled, 80), ==,
@@ -328,7 +355,7 @@ static void test_client_reconciles_next_not_applied(void)
 
 	start_scripted(&server, sv);
 	g_atomic_int_set(&server.pos, 3);
-	server.drop_next_reply = TRUE;
+	g_atomic_int_set(&server.drop_next_reply, 1);
 	client = xmms_ctrl_v2_client_new(sv[0]);
 	g_assert_cmpint(xmms_ctrl_v2_client_next(
 		client, &applied, &reconciled, 80), ==,
@@ -338,7 +365,7 @@ static void test_client_reconciles_next_not_applied(void)
 	expect_atomic(&server.actions, 1);
 	expect_atomic(&server.pos, 3);
 
-	server.apply_next = TRUE;
+	g_atomic_int_set(&server.apply_next, 1);
 	g_assert_cmpint(xmms_ctrl_v2_client_next(
 		client, &applied, &reconciled, 200), ==,
 		XMMS_CTRL_V2_OUTCOME_OK);
@@ -360,8 +387,8 @@ static void test_client_reconciles_add(void)
 
 	start_scripted(&server, sv);
 	g_atomic_int_set(&server.length, 5);
-	server.apply_add = TRUE;
-	server.drop_add_reply = TRUE;
+	g_atomic_int_set(&server.apply_add, 1);
+	g_atomic_int_set(&server.drop_add_reply, 1);
 	client = xmms_ctrl_v2_client_new(sv[0]);
 	g_assert_cmpint(xmms_ctrl_v2_client_add(
 		client, "track.mp3", &applied, &reconciled, 80), ==,
@@ -370,6 +397,30 @@ static void test_client_reconciles_add(void)
 	g_assert_true(reconciled);
 	expect_atomic(&server.actions, 1);
 	expect_atomic(&server.length, 6);
+	xmms_ctrl_v2_client_free(client);
+	stop_scripted(&server, sv);
+}
+
+static void test_client_reconciles_after_queued_action(void)
+{
+	ScriptedServer server;
+	XmmsCtrlV2Client *client;
+	gboolean applied = FALSE;
+	gboolean reconciled = FALSE;
+	gint sv[2];
+
+	start_scripted(&server, sv);
+	g_atomic_int_set(&server.pos, 3);
+	g_atomic_int_set(&server.apply_next, 1);
+	g_atomic_int_set(&server.delay_next_until_sync, 1);
+	client = xmms_ctrl_v2_client_new(sv[0]);
+	g_assert_cmpint(xmms_ctrl_v2_client_next(
+		client, &applied, &reconciled, 60), ==,
+		XMMS_CTRL_V2_OUTCOME_UNKNOWN);
+	g_assert_true(applied);
+	g_assert_true(reconciled);
+	expect_atomic(&server.actions, 1);
+	expect_atomic(&server.pos, 4);
 	xmms_ctrl_v2_client_free(client);
 	stop_scripted(&server, sv);
 }
@@ -385,7 +436,7 @@ static void test_client_add_rejected(void)
 
 	start_scripted(&server, sv);
 	g_atomic_int_set(&server.length, 5);
-	server.reject_add = TRUE;
+	g_atomic_int_set(&server.reject_add, 1);
 	client = xmms_ctrl_v2_client_new(sv[0]);
 	g_assert_cmpint(xmms_ctrl_v2_client_add(
 		client, "track.mp3", &applied, &reconciled, 200), ==,
@@ -416,6 +467,8 @@ void register_ctrlproto_v2_client_tests(void)
 			test_client_reconciles_next_not_applied);
 	g_test_add_func("/ctrlproto/v2-client-reconciles-add",
 			test_client_reconciles_add);
+	g_test_add_func("/ctrlproto/v2-client-reconciles-queued-action",
+			test_client_reconciles_after_queued_action);
 	g_test_add_func("/ctrlproto/v2-client-add-rejected",
 			test_client_add_rejected);
 }

@@ -295,7 +295,11 @@ static void test_plugin_v2_capability(void)
 {
 	WakeHarness harness;
 	XmmsCtrlV2HelloReply reply = { 0 };
+	XmmsCtrlV2Client *client;
+	XmmsCtrlV2Reply v2_reply = { { 0 }, NULL };
+	XmmsCtrlCategoryRequest category = { XMMS_CTRL_PLUGIN_VIS, 0 };
 	gint fd;
+	guint32 id = 0;
 
 	wake_start(&harness);
 	fd = wake_connect(&harness);
@@ -307,6 +311,51 @@ static void test_plugin_v2_capability(void)
 			 XMMS_CTRL_V2_CAP_PING |
 			 XMMS_CTRL_V2_CAP_PLUGIN_IDENTITIES);
 	close(fd);
+
+	fd = wake_connect(&harness);
+	memset(&reply, 0, sizeof (reply));
+	g_assert_cmpint(xmms_ctrl_v2_handshake(fd, 2, 2,
+					       XMMS_CTRL_V2_CAP_PING,
+					       &reply, 2000), ==,
+			XMMS_CTRL_V2_HANDSHAKE_OK);
+	client = xmms_ctrl_v2_client_new(fd);
+	g_assert_true(xmms_ctrl_v2_client_send_request(
+		client, CMD_PLUGIN_LIST_IDENTITIES, &category,
+		sizeof (category), &id));
+	g_assert_cmpint(xmms_ctrl_v2_client_wait_reply(
+		client, id, CMD_PLUGIN_LIST_IDENTITIES, &v2_reply, 1000), ==,
+		XMMS_CTRL_V2_OUTCOME_REJECTED);
+	g_free(v2_reply.data);
+	v2_reply.data = NULL;
+	xmms_ctrl_v2_client_free(client);
+
+	fd = wake_connect(&harness);
+	memset(&reply, 0, sizeof (reply));
+	g_assert_cmpint(xmms_ctrl_v2_handshake(
+		fd, 2, 2, XMMS_CTRL_V2_CAP_PING |
+		XMMS_CTRL_V2_CAP_PLUGIN_IDENTITIES, &reply, 2000), ==,
+		XMMS_CTRL_V2_HANDSHAKE_OK);
+	client = xmms_ctrl_v2_client_new(fd);
+	g_assert_true(xmms_ctrl_v2_client_send_request(
+		client, CMD_PLUGIN_LIST_IDENTITIES, &category,
+		sizeof (category), &id));
+	g_assert_true(wake_wait(&harness, WAKE_COUNT_SERVED, 1, 2000));
+	ctrl_dispatch_drain(xmms_ctrl_reactor_outbox(harness.reactor),
+			    &wake_ops);
+	g_assert_cmpint(xmms_ctrl_v2_client_wait_reply(
+		client, id, CMD_PLUGIN_LIST_IDENTITIES, &v2_reply, 1000), ==,
+		XMMS_CTRL_V2_OUTCOME_OK);
+	g_free(v2_reply.data);
+	xmms_ctrl_v2_client_free(client);
+
+	{
+		gint v1_fd = wake_connect(&harness);
+
+		send_request(v1_fd, CMD_PLUGIN_LIST_IDENTITIES, &category,
+			     sizeof (category));
+		g_assert_true(ctrl_test_wait_for_peer_close(v1_fd, 2000));
+		close(v1_fd);
+	}
 	wake_stop(&harness);
 }
 

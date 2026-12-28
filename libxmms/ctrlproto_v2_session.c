@@ -344,6 +344,9 @@ static XmmsCtrlV2Outcome reconciled_action(XmmsCtrlV2Client *client,
 	}
 	if (outcome != XMMS_CTRL_V2_OUTCOME_UNKNOWN)
 		return outcome;
+	if (xmms_ctrl_v2_client_sync(client, timeout_ms) !=
+	    XMMS_CTRL_V2_OUTCOME_OK)
+		return XMMS_CTRL_V2_OUTCOME_UNKNOWN;
 	outcome = query_gint(client, query_command, &after, timeout_ms);
 	if (outcome == XMMS_CTRL_V2_OUTCOME_OK)
 	{

@@ -60,10 +60,23 @@ static void test_resolve_default_keeps_an_existing_plugin(void)
 	g_free(dir);
 }
 
-static void test_resolve_default_falls_back_to_alsa(void)
+static void test_resolve_default_preserves_missing_plugin(void)
 {
 	gchar *actual = output_plugin_resolve_default("/nonexistent/libOSS.so",
 						      "Output");
+	gchar *expected = g_strdup("/nonexistent/libOSS.so");
+
+	g_assert_cmpstr(actual, ==, expected);
+	g_free(actual);
+	g_free(expected);
+	actual = output_plugin_resolve_default("libOSS.so", "Output");
+	g_assert_cmpstr(actual, ==, "libOSS.so");
+	g_free(actual);
+}
+
+static void test_resolve_default_without_selection_uses_alsa(void)
+{
+	gchar *actual = output_plugin_resolve_default(NULL, "Output");
 	gchar *expected = output_plugin_find_alsa("Output");
 
 	g_assert_cmpstr(actual, ==, expected);
@@ -78,8 +91,10 @@ int main(int argc, char **argv)
 			test_finds_alsa_from_the_development_root);
 	g_test_add_func("/outputplugin/resolve-default-keeps-existing",
 			test_resolve_default_keeps_an_existing_plugin);
-	g_test_add_func("/outputplugin/resolve-default-falls-back-to-alsa",
-			test_resolve_default_falls_back_to_alsa);
+	g_test_add_func("/outputplugin/resolve-default-preserves-missing",
+			test_resolve_default_preserves_missing_plugin);
+	g_test_add_func("/outputplugin/resolve-default-unset-uses-alsa",
+			test_resolve_default_without_selection_uses_alsa);
 
 	return g_test_run();
 }

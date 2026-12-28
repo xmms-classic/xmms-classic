@@ -231,7 +231,6 @@ typedef struct
 {
 	ConfigPersistFileOps ops;
 	FailPoint fail_point;
-	gint fail_errno;
 }
 FailingAdapter;
 
@@ -354,7 +353,6 @@ static void failing_init(FailingAdapter *adapter)
 	adapter->ops.rename_path = failing_rename_path;
 	adapter->ops.fsync_parent = failing_fsync_parent;
 	adapter->fail_point = FAIL_NONE;
-	adapter->fail_errno = 0;
 }
 
 static gchar *make_dir(void)

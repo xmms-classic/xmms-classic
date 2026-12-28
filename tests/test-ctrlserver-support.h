@@ -18,6 +18,8 @@ typedef struct
 	guint16 set_category;
 	gchar *set_identity;
 	gboolean set_enabled;
+	gboolean refuse_config_set;
+	gboolean refuse_set_enabled;
 	gboolean configure_called;
 	gboolean about_called;
 	gchar *configure_identity;
@@ -42,7 +44,7 @@ static inline gboolean fake_set_plugin_enabled(gpointer user_data,
 	g_free(fake->set_identity);
 	fake->set_identity = g_strdup(identity);
 	fake->set_enabled = enabled;
-	return TRUE;
+	return !fake->refuse_set_enabled;
 }
 
 static inline gboolean fake_plugin_configure(gpointer user_data,
@@ -111,7 +113,7 @@ static inline gboolean fake_config_set(gpointer user_data,
 	fake->enabled_section = g_strdup(section);
 	fake->enabled_key = g_strdup(key);
 	fake->stored_value = g_strdup(value);
-	return TRUE;
+	return !fake->refuse_config_set;
 }
 
 static inline gboolean fake_vis_frame(gpointer user_data,

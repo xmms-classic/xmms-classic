@@ -15,8 +15,16 @@
 
 typedef struct
 {
+	gchar *section;
+	gchar *key;
+}
+ConfigRemoval;
+
+typedef struct
+{
 	gchar *filename;
 	ConfigFile *cfgfile;
+	GList *removals;
 }
 ConfigSnapshot;
 
@@ -25,19 +33,72 @@ static ConfigPersistWriter *config_writer;
 static void config_snapshot_free(gpointer data)
 {
 	ConfigSnapshot *snapshot = data;
+	GList *node;
 
 	xmms_cfg_free(snapshot->cfgfile);
+	for (node = snapshot->removals; node; node = g_list_next(node))
+	{
+		ConfigRemoval *removal = node->data;
+
+		g_free(removal->section);
+		g_free(removal->key);
+		g_free(removal);
+	}
+	g_list_free(snapshot->removals);
 	g_free(snapshot->filename);
 	g_free(snapshot);
+}
+
+static void snapshot_remove(ConfigSnapshot *snapshot, ConfigFile *cfgfile,
+			    const gchar *section, const gchar *key)
+{
+	ConfigRemoval *removal = g_new0(ConfigRemoval, 1);
+
+	removal->section = g_strdup(section);
+	removal->key = g_strdup(key);
+	snapshot->removals = g_list_append(snapshot->removals, removal);
+	xmms_cfg_remove_key(cfgfile, (gchar *) section, (gchar *) key);
+}
+
+static void snapshot_merge(ConfigFile *merged, const ConfigSnapshot *snapshot)
+{
+	GList *node;
+
+	for (node = snapshot->removals; node; node = g_list_next(node))
+	{
+		ConfigRemoval *removal = node->data;
+
+		xmms_cfg_remove_key(merged, removal->section, removal->key);
+	}
+	for (node = snapshot->cfgfile->sections; node;
+	     node = g_list_next(node))
+	{
+		ConfigSection *section = node->data;
+		GList *line_node;
+
+		for (line_node = section->lines; line_node;
+		     line_node = g_list_next(line_node))
+		{
+			ConfigLine *line = line_node->data;
+
+			xmms_cfg_write_string(merged, section->name,
+					      line->key, line->value);
+		}
+	}
 }
 
 static gchar *config_snapshot_serialize(gpointer data, gsize *length)
 {
 	ConfigSnapshot *snapshot = data;
-	GString *out = g_string_new(NULL);
+	ConfigFile *merged = xmms_cfg_open_file(snapshot->filename);
+	GString *out;
 	GList *section_node, *line_node;
 
-	for (section_node = snapshot->cfgfile->sections; section_node;
+	if (!merged)
+		merged = xmms_cfg_new();
+	snapshot_merge(merged, snapshot);
+	out = g_string_new(NULL);
+	for (section_node = merged->sections; section_node;
 	     section_node = g_list_next(section_node))
 	{
 		ConfigSection *section = section_node->data;
@@ -55,6 +116,7 @@ static gchar *config_snapshot_serialize(gpointer data, gsize *length)
 		}
 		g_string_append_c(out, '\n');
 	}
+	xmms_cfg_free(merged);
 	if (length)
 		*length = out->len;
 	return g_string_free(out, FALSE);
@@ -73,24 +135,6 @@ gboolean config_save_flush(void)
 {
 	return config_writer ? config_persist_writer_flush(config_writer) :
 		TRUE;
-}
-
-gboolean config_save_pending(void)
-{
-	return config_writer &&
-		config_persist_writer_pending(config_writer);
-}
-
-gboolean config_save_last_ok(void)
-{
-	return !config_writer ||
-		config_persist_writer_last_ok(config_writer);
-}
-
-gchar *config_save_dup_error(void)
-{
-	return config_writer ?
-		config_persist_writer_dup_error(config_writer) : NULL;
 }
 
 void save_config(void)
@@ -121,9 +165,10 @@ void save_config(void)
 	else
 		cfg.disabled_iplugins = g_strdup("");
 	filename = xmms_user_path("config");
-	cfgfile = xmms_cfg_open_file(filename);
-	if (!cfgfile)
-		cfgfile = xmms_cfg_new();
+	snapshot = g_new0(ConfigSnapshot, 1);
+	snapshot->filename = filename;
+	snapshot->cfgfile = xmms_cfg_new();
+	cfgfile = snapshot->cfgfile;
 	xmms_cfg_write_boolean(cfgfile, "xmms", "allow_multiple_instances", cfg.allow_multiple_instances);
 	xmms_cfg_write_boolean(cfgfile, "xmms", "use_realtime", cfg.use_realtime);
 	xmms_cfg_write_boolean(cfgfile, "xmms", "always_show_cb", cfg.always_show_cb);
@@ -173,7 +218,8 @@ void save_config(void)
 	if (playlist_font_scale_from_config)
 		xmms_cfg_write_int(cfgfile, "xmms", "playlist_font_scale", cfg.playlist_font_scale);
 	else
-		xmms_cfg_remove_key(cfgfile, "xmms", "playlist_font_scale");
+		snapshot_remove(snapshot, cfgfile, "xmms",
+				"playlist_font_scale");
 	xmms_cfg_write_boolean(cfgfile, "xmms", "use_fontsets", cfg.use_fontsets);
 	xmms_cfg_write_boolean(cfgfile, "xmms", "mainwin_use_xfont", cfg.mainwin_use_xfont);
 	xmms_cfg_write_string(cfgfile, "xmms", "mainwin_font", cfg.mainwin_font);
@@ -207,11 +253,12 @@ void save_config(void)
 	if (skin->path)
 		xmms_cfg_write_string(cfgfile, "xmms", "skin", skin->path);
 	else
-		xmms_cfg_remove_key(cfgfile, "xmms", "skin");
+		snapshot_remove(snapshot, cfgfile, "xmms", "skin");
 	if (get_current_output_plugin())
-		xmms_cfg_write_string(cfgfile, "xmms", "output_plugin", get_current_output_plugin()->filename);
+		xmms_cfg_write_string(cfgfile, "xmms", "output_plugin",
+				      g_basename(get_current_output_plugin()->filename));
 	else
-		xmms_cfg_remove_key(cfgfile, "xmms", "output_plugin");
+		snapshot_remove(snapshot, cfgfile, "xmms", "output_plugin");
 
 	str = general_stringify_enabled_list();
 	if (str)
@@ -220,7 +267,8 @@ void save_config(void)
 		g_free(str);
 	}
 	else
-		xmms_cfg_remove_key(cfgfile, "xmms", "enabled_gplugins");
+		snapshot_remove(snapshot, cfgfile, "xmms",
+				"enabled_gplugins");
 
 	str = vis_stringify_enabled_list();
 	if (str)
@@ -229,7 +277,8 @@ void save_config(void)
 		g_free(str);
 	}
 	else
-		xmms_cfg_remove_key(cfgfile, "xmms", "enabled_vplugins");
+		snapshot_remove(snapshot, cfgfile, "xmms",
+				"enabled_vplugins");
 
 	str = effect_stringify_enabled_list();
 	if (str)
@@ -238,7 +287,8 @@ void save_config(void)
 		g_free(str);
 	}
 	else
-		xmms_cfg_remove_key(cfgfile, "xmms", "enabled_eplugins");
+		snapshot_remove(snapshot, cfgfile, "xmms",
+				"enabled_eplugins");
 
 	xmms_cfg_write_string(cfgfile, "xmms", "disabled_iplugins", cfg.disabled_iplugins);
 	if (cfg.filesel_path)
@@ -257,9 +307,6 @@ void save_config(void)
 		xmms_cfg_write_boolean(cfgfile, CVR_DEFAULT_SECTION,
 				       CVR_DEFAULT_MARKER_KEY, TRUE);
 
-	snapshot = g_new0(ConfigSnapshot, 1);
-	snapshot->filename = filename;
-	snapshot->cfgfile = cfgfile;
 	config_persist_writer_submit(config_writer_get(), snapshot->filename,
 				      snapshot);
 }

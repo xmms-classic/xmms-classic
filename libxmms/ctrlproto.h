@@ -86,8 +86,15 @@ enum
 	CMD_PLUGIN_SET_ENABLED_IDENTITY,
 	CMD_PLUGIN_CONFIGURE_IDENTITY,
 	CMD_PLUGIN_ABOUT_IDENTITY,
-	CMD_OUTPUT_SELECT_IDENTITY
+	CMD_OUTPUT_SELECT_IDENTITY,
+	CMD_SYNC
 };
+
+static inline gboolean xmms_ctrl_plugin_identity_command(guint32 command)
+{
+	return command >= CMD_PLUGIN_LIST_IDENTITIES &&
+	       command <= CMD_OUTPUT_SELECT_IDENTITY;
+}
 
 /* Plugin categories mirror the preference pages. New values are
  * appended only: the wire protocol is additive (ADR 0006). */
@@ -414,5 +421,7 @@ XmmsCtrlV2Outcome xmms_ctrl_v2_client_add(XmmsCtrlV2Client *client,
 					  gboolean *applied,
 					  gboolean *reconciled,
 					  gint timeout_ms);
+XmmsCtrlV2Outcome xmms_ctrl_v2_client_sync(XmmsCtrlV2Client *client,
+					   gint timeout_ms);
 
 #endif

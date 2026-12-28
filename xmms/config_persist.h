@@ -29,6 +29,10 @@ struct ConfigPersistFileOps
 				const gchar *to);
 	gboolean (*fsync_parent)(gpointer data, const gchar *filename);
 	void (*remove_path)(gpointer data, const gchar *path);
+	gboolean (*resolve_target)(gpointer data, const gchar *filename,
+				   gchar **resolved);
+	void (*lock)(gpointer data);
+	void (*unlock)(gpointer data);
 };
 
 const ConfigPersistFileOps *config_persist_default_file_ops(void);

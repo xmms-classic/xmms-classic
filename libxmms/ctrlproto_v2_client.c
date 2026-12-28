@@ -1,4 +1,5 @@
 /*  XMMS - Cross-platform multimedia player
+ *  Copyright (C) 2026 XMMS Classic contributors
  *  Copyright (C) 1998-2004  Peter Alm, Mikael Alm, Olle Hallnas,
  *                           Thomas Nilsson and 4Front Technologies
  *  Copyright (C) 1999-2004  Haavard Kvaalen
@@ -92,4 +93,16 @@ XmmsCtrlV2HandshakeResult xmms_ctrl_v2_handshake(gint fd, guint16 min_version,
 	if (decoded.status == XMMS_CTRL_V2_HELLO_UNSUPPORTED_VERSION)
 		return XMMS_CTRL_V2_HANDSHAKE_UNSUPPORTED;
 	return XMMS_CTRL_V2_HANDSHAKE_ERROR;
+}
+
+XmmsCtrlV2Outcome xmms_ctrl_v2_client_sync(XmmsCtrlV2Client *client,
+					   gint timeout_ms)
+{
+	XmmsCtrlV2Reply reply = { { 0 }, NULL };
+	XmmsCtrlV2Outcome outcome;
+
+	outcome = xmms_ctrl_v2_client_request(client, CMD_SYNC, NULL, 0,
+					      &reply, timeout_ms);
+	g_free(reply.data);
+	return outcome;
 }

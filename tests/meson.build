@@ -1382,7 +1382,12 @@ test(
 
 exe = executable(
   'test-config-persist',
-  files('test-config-persist.c', '../xmms/config_persist.c'),
+  files(
+    'test-config-persist.c',
+    '../xmms/config_persist.c',
+    '../xmms/config_persist_file.c',
+    '../libxmms/configfile.c',
+  ),
   include_directories: test_include_dirs,
   dependencies: common_deps + [threads_dep] + m_deps,
   c_args: test_common_c_args + have_config,
@@ -1545,6 +1550,7 @@ exe = executable(
     '../xmms/mainwin_config.c',
     '../xmms/config_save.c',
     '../xmms/config_persist.c',
+    '../xmms/config_persist_file.c',
     '../xmms/window_positions_config.c',
     '../xmms/cvr_default.c',
     '../xmms/window_geometry.c',

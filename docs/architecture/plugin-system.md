@@ -208,18 +208,20 @@ flowchart LR
 
 | Type | How “active” is chosen | Persisted as |
 | --- | --- | --- |
-| Output | User preference / first available; basename match on `cfg.outputplugin` | single filename |
+| Output | User preference / first available; basename match on `cfg.outputplugin` | single module basename |
 | Input | First `is_our_file` hit among non-disabled | disabled list (comma-separated basenames) |
 | Effect | Explicit enable checkboxes | `cfg.enabled_eplugins` |
 | Vis | Explicit enable checkboxes | `cfg.enabled_vplugins` |
 | General | Explicit enable checkboxes | `cfg.enabled_gplugins` |
 
-The persisted plugin names are module basenames. Control clients address a
-plugin by that same stable basename through the identity-bearing commands, so
-reordering enumeration or restarting with a different load order does not
-retarget an operation. Duplicate, ambiguous or absent basenames fail instead
-of falling back to another plugin, while legacy numeric indices are resolved
-to the selected module's basename and then checked the same way.
+The persisted plugin names are module basenames, including the output
+selection. Control clients address a plugin by that same stable basename
+through the identity-bearing commands, so reordering enumeration or restarting
+with a different load order does not retarget an operation. Duplicate,
+ambiguous or absent basenames fail instead of falling back to another plugin,
+including a configured output module that is no longer installed; legacy
+numeric indices are resolved to the selected module's basename and then
+checked the same way.
 
 Effects and visualization are always mediated by **enabled lists**. The
 effect side additionally exposes a compatibility facade:

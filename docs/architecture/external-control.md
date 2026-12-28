@@ -149,9 +149,11 @@ stalling the server.
 The control-client commands (`CMD_PLUGIN_LIST`, `CMD_PLUGIN_SET_ENABLED`,
 `CMD_PLUGIN_CONFIGURE`, `CMD_PLUGIN_ABOUT`, `CMD_OUTPUT_SELECT`,
 `CMD_CONFIG_GET`, `CMD_CONFIG_SET`, `CMD_VIS_FRAME`) are handled by
-[`control_server.c`](../../xmms/control_server.c), a display-free command
-handler, through the core adapter in
-[`control_backend.c`](../../xmms/control_backend.c). Plugin and frame
+[`control_server.c`](../../xmms/control_server.c) and
+[`control_server_plugins.c`](../../xmms/control_server_plugins.c), display-free
+command handlers, through the core adapter in
+[`control_backend.c`](../../xmms/control_backend.c) and
+[`control_plugins.c`](../../xmms/control_plugins.c). Plugin and frame
 commands run on the main thread; `CMD_VIS_FRAME` returns one stateless
 frame using the same math as in-process vis plugins
 ([`vis_frame.c`](../../xmms/vis_frame.c)).
@@ -257,7 +259,10 @@ NUL-terminated identity, or just the identity for output selection. Unknown,
 empty and duplicate identities are rejected rather than resolved to another
 plugin. Legacy index commands resolve the index to the identity in the
 current enumeration at the v1 seam and fail when that index or its identity is
-absent or ambiguous; they never redirect to a different plugin.
+absent or ambiguous; they never redirect to a different plugin. The
+identity commands require the negotiated
+`XMMS_CTRL_V2_CAP_PLUGIN_IDENTITIES` capability (or an in-process v2 dispatch
+test); v1 connections and v2 peers without it receive a rejection.
 
 The 16-byte instance identity is generated when the core's control reactor
 starts, from random UUID bytes. Every v2 connection to one running core sees
@@ -281,9 +286,9 @@ while dependent work waits for the owner. Playlist edits, transport, window and
 extended commands share the owner FIFO queue, so dependent operations run in
 arrival order. Every reply frame carries the request ID and command number of
 its request, and the connection stays open. The reply header flags bit 0 is
-`XMMS_CTRL_V2_FLAG_REJECTED`; it marks an action the server refused, while zero
-means the request completed. An unknown command receives a rejected reply and
-leaves the connection usable.
+`XMMS_CTRL_V2_FLAG_REJECTED`; it marks an action the server refused (including
+a status reply with `ok == 0`), while zero means the request completed. An
+unknown command receives a rejected reply and leaves the connection usable.
 
 The v2 client connection in
 [`libxmms/ctrlproto_v2_session.c`](../../libxmms/ctrlproto_v2_session.c)
@@ -291,8 +296,11 @@ matches overlapping replies by request ID, stashing replies that arrive out of
 order. It classifies each request as completed (`OK`), explicitly refused
 (`REJECTED`), not sent because the connection failed (`DISCONNECTED`), or sent
 without a matching reply (`UNKNOWN`). For `UNKNOWN` side-effecting operations
-such as Next or Add, the client queries playlist position or length before
-deciding whether the action applied and before any retry.
+such as Next or Add, the client first sends `CMD_SYNC` (79), which queues
+behind dependent owner work and replies when it has run, then queries playlist
+position or length before deciding whether the action applied and before any
+retry. The barrier keeps an inline getter from overtaking a still-queued
+action while independent queries remain fast.
 
 The wire codec lives in
 [`libxmms/ctrlproto_v2.c`](../../libxmms/ctrlproto_v2.c), the client
@@ -338,9 +346,10 @@ window in its own process and prefers a native Wayland backend:
   command it falls back to `CMD_PLUGIN_LIST` and the legacy index commands
 - it reads and writes preference keys with `CMD_CONFIG_GET` /
   `CMD_CONFIG_SET`; the core applies and persists them
-- Configure and About send `CMD_PLUGIN_CONFIGURE` / `CMD_PLUGIN_ABOUT`;
-  the dialogs open from the core process because the plugins are loaded
-  there
+- Configure and About send `CMD_PLUGIN_CONFIGURE_IDENTITY` /
+  `CMD_PLUGIN_ABOUT_IDENTITY` (falling back to `CMD_PLUGIN_CONFIGURE` /
+  `CMD_PLUGIN_ABOUT` when identities are unavailable); the dialogs open from
+  the core process because the plugins are loaded there
 - the player menu and `CMD_SHOW_PREFS_BOX` / `CMD_SHOW_ABOUT_BOX` spawn it
   through [`prefs_launch.c`](../../xmms/prefs_launch.c); direct launch takes
   the usual session id (`-s` / `--session`) and `--about` for the About

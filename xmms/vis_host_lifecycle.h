@@ -49,5 +49,6 @@ void vis_host_lifecycle_restore(const GList *registry);
 void vis_host_lifecycle_set_spawn_func(VisHostSpawnFunc func);
 void vis_host_lifecycle_set_kill_func(VisHostKillFunc func);
 void vis_host_lifecycle_set_exit_report_func(VisHostExitReportFunc func);
+void vis_host_lifecycle_set_config_flush_func(gboolean (*func)(void));
 
 #endif

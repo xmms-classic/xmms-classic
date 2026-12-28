@@ -44,6 +44,7 @@ static gboolean core_config_set(gpointer data, const gchar *section,
 	(void) data;
 	if (prefs_config_known(section, key))
 		return prefs_config_set(section, key, value);
+	config_save_flush();
 	cfgfile = xmms_cfg_open_default_file();
 	xmms_cfg_write_string(cfgfile, (gchar *) section, (gchar *) key,
 			      (gchar *) value);

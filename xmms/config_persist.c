@@ -13,7 +13,6 @@
 #include <fcntl.h>
 #include <stdio.h>
 #include <string.h>
-#include <sys/stat.h>
 #include <unistd.h>
 
 typedef struct
@@ -42,131 +41,13 @@ struct ConfigPersistWriter
 	gchar *last_error;
 };
 
-static gboolean default_target_mode(gpointer data, const gchar *filename,
-				    guint *mode)
-{
-	struct stat st;
-
-	(void) data;
-	if (stat(filename, &st) == 0)
-	{
-		*mode = S_ISREG(st.st_mode) ? (st.st_mode & 07777) : 0644;
-		return TRUE;
-	}
-	if (errno == ENOENT)
-	{
-		*mode = 0644;
-		return TRUE;
-	}
-	return FALSE;
-}
-
-static gint default_create_temp(gpointer data, const gchar *filename,
-				gchar **temp_path)
-{
-	gchar *temp;
-	gint fd;
-
-	(void) data;
-	temp = g_strdup_printf("%s.XXXXXX", filename);
-	fd = g_mkstemp_full(temp, O_WRONLY | O_CLOEXEC, 0600);
-	if (fd < 0)
-	{
-		gint saved = errno;
-
-		g_free(temp);
-		errno = saved;
-		return -1;
-	}
-	*temp_path = temp;
-	return fd;
-}
-
-static gboolean default_chmod_fd(gpointer data, gint fd, guint mode)
-{
-	(void) data;
-	return fchmod(fd, (mode_t) mode) == 0;
-}
-
-static gssize default_write_fd(gpointer data, gint fd, const gchar *buffer,
-			       gsize length)
-{
-	(void) data;
-	return write(fd, buffer, length);
-}
-
-static gboolean default_fsync_fd(gpointer data, gint fd)
-{
-	(void) data;
-	return fsync(fd) == 0;
-}
-
-static gboolean default_close_fd(gpointer data, gint fd)
-{
-	(void) data;
-	return close(fd) == 0;
-}
-
-static gboolean default_rename_path(gpointer data, const gchar *from,
-				    const gchar *to)
-{
-	(void) data;
-	return rename(from, to) == 0;
-}
-
-static gboolean default_fsync_parent(gpointer data, const gchar *filename)
-{
-	gchar *dir;
-	gint fd;
-	gint saved;
-	gboolean ok;
-
-	(void) data;
-	dir = g_path_get_dirname(filename);
-	fd = open(dir, O_RDONLY | O_CLOEXEC);
-	g_free(dir);
-	if (fd < 0)
-		return FALSE;
-	ok = fsync(fd) == 0;
-	saved = errno;
-	if (close(fd) != 0 && ok)
-	{
-		ok = FALSE;
-		saved = errno;
-	}
-	errno = saved;
-	return ok;
-}
-
-static void default_remove_path(gpointer data, const gchar *path)
-{
-	(void) data;
-	unlink(path);
-}
-
-static const ConfigPersistFileOps default_ops = {
-	.target_mode = default_target_mode,
-	.create_temp = default_create_temp,
-	.chmod_fd = default_chmod_fd,
-	.write_fd = default_write_fd,
-	.fsync_fd = default_fsync_fd,
-	.close_fd = default_close_fd,
-	.rename_path = default_rename_path,
-	.fsync_parent = default_fsync_parent,
-	.remove_path = default_remove_path,
-};
-
-const ConfigPersistFileOps *config_persist_default_file_ops(void)
-{
-	return &default_ops;
-}
-
 static gboolean persist_write_atomic(ConfigPersistWriter *writer,
 				     const gchar *filename,
 				     const gchar *buffer, gsize length,
 				     gchar **error)
 {
 	guint mode = 0644;
+	gchar *target = NULL;
 	gchar *temp = NULL;
 	gint fd = -1;
 	const gchar *cursor = buffer;
@@ -175,13 +56,26 @@ static gboolean persist_write_atomic(ConfigPersistWriter *writer,
 	gint failed_errno = 0;
 	gboolean renamed = FALSE;
 
-	if (!writer->ops->target_mode(writer->ops_data, filename, &mode))
+	if (writer->ops->resolve_target)
+	{
+		if (!writer->ops->resolve_target(writer->ops_data, filename,
+						 &target))
+		{
+			failed_op = "resolve";
+			failed_errno = errno;
+			target = NULL;
+			goto fail;
+		}
+	}
+	else
+		target = g_strdup(filename);
+	if (!writer->ops->target_mode(writer->ops_data, target, &mode))
 	{
 		failed_op = "stat";
 		failed_errno = errno;
 		goto fail;
 	}
-	fd = writer->ops->create_temp(writer->ops_data, filename, &temp);
+	fd = writer->ops->create_temp(writer->ops_data, target, &temp);
 	if (fd < 0)
 	{
 		failed_op = "temp";
@@ -230,20 +124,21 @@ static gboolean persist_write_atomic(ConfigPersistWriter *writer,
 		goto fail;
 	}
 	fd = -1;
-	if (!writer->ops->rename_path(writer->ops_data, temp, filename))
+	if (!writer->ops->rename_path(writer->ops_data, temp, target))
 	{
 		failed_op = "rename";
 		failed_errno = errno;
 		goto fail;
 	}
 	renamed = TRUE;
-	if (!writer->ops->fsync_parent(writer->ops_data, filename))
+	if (!writer->ops->fsync_parent(writer->ops_data, target))
 	{
 		failed_op = "fsync-parent";
 		failed_errno = errno;
 		goto fail;
 	}
 	g_free(temp);
+	g_free(target);
 	return TRUE;
 
 fail:
@@ -255,6 +150,7 @@ fail:
 		*error = g_strdup_printf("%s: %s", failed_op,
 					 g_strerror(failed_errno));
 	g_free(temp);
+	g_free(target);
 	errno = failed_errno;
 	return FALSE;
 }
@@ -295,6 +191,8 @@ static gpointer persist_worker(gpointer data)
 		writer->writing = TRUE;
 		g_mutex_unlock(&writer->lock);
 
+		if (writer->ops->lock)
+			writer->ops->lock(writer->ops_data);
 		buffer = writer->serialize(job->snapshot, &length);
 		if (!buffer)
 		{
@@ -308,6 +206,8 @@ static gpointer persist_worker(gpointer data)
 						  buffer, length, &error);
 			g_free(buffer);
 		}
+		if (writer->ops->unlock)
+			writer->ops->unlock(writer->ops_data);
 
 		g_mutex_lock(&writer->lock);
 		writer->writing = FALSE;

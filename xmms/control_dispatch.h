@@ -12,7 +12,7 @@ typedef void (*CtrlDispatchQuitFunc)(gpointer user_data);
 
 typedef struct
 {
-	/* TRUE when the inline reply consumed and freed the request. */
+	/* TRUE when the inline reply consumed the request; caller frees pkt. */
 	gboolean (*reply_inline)(PacketNode *pkt, XmmsCtrlOutbox *outbox);
 	XmmsCtrlServeResult (*serve_extended)(PacketNode *pkt,
 					      GByteArray **reply);

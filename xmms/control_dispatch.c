@@ -108,11 +108,53 @@ void ctrl_dispatch_unbind_owner(void)
 	ctrl_dispatch_bind_owner(NULL, NULL, NULL, NULL, NULL);
 }
 
+static gboolean v2_status_command(guint32 command)
+{
+	switch (command)
+	{
+	case CMD_PLUGIN_SET_ENABLED:
+	case CMD_PLUGIN_SET_ENABLED_IDENTITY:
+	case CMD_PLUGIN_CONFIGURE:
+	case CMD_PLUGIN_CONFIGURE_IDENTITY:
+	case CMD_PLUGIN_ABOUT:
+	case CMD_PLUGIN_ABOUT_IDENTITY:
+	case CMD_OUTPUT_SELECT:
+	case CMD_OUTPUT_SELECT_IDENTITY:
+	case CMD_CONFIG_SET:
+	case CMD_CLIENT_REGISTER:
+	case CMD_CLIENT_UNREGISTER:
+		return TRUE;
+	default:
+		return FALSE;
+	}
+}
+
+static gboolean v2_status_rejected(guint32 command, GByteArray *reply)
+{
+	XmmsCtrlStatus status;
+
+	if (!v2_status_command(command))
+		return FALSE;
+	if (!reply || reply->len < sizeof (status))
+		return TRUE;
+	memcpy(&status, reply->data, sizeof (status));
+	return status.ok == 0;
+}
+
 static gboolean run_packet_node(PacketNode *pkt, XmmsCtrlOutbox *outbox,
 				const CtrlDispatchOps *ops)
 {
 	gboolean quit_requested = FALSE;
 
+	if (pkt->v2 && pkt->v2_command == CMD_SYNC)
+	{
+		GByteArray *reply = g_byte_array_new();
+
+		xmms_ctrl_packet_finish_reply(pkt, outbox, reply, FALSE,
+					      TRUE);
+		xmms_ctrl_packet_free(pkt);
+		return FALSE;
+	}
 	if (xmms_ctrl_server_handles(pkt->hdr.command))
 	{
 		GByteArray *reply = NULL;
@@ -127,6 +169,8 @@ static gboolean run_packet_node(PacketNode *pkt, XmmsCtrlOutbox *outbox,
 				pkt->rejected = TRUE;
 			if (!reply)
 				reply = g_byte_array_new();
+			if (v2_status_rejected(pkt->v2_command, reply))
+				pkt->rejected = TRUE;
 			xmms_ctrl_packet_finish_reply(pkt, outbox, reply,
 						      FALSE, TRUE);
 			xmms_ctrl_packet_free(pkt);
@@ -277,6 +321,12 @@ void ctrl_dispatch_handle(gint fd, const ClientPktHeader *hdr, gpointer data,
 	pkt->hdr = *hdr;
 	pkt->data = data;
 	pkt->fd = fd;
+	if (xmms_ctrl_plugin_identity_command(hdr->command))
+	{
+		close(fd);
+		xmms_ctrl_packet_free(pkt);
+		return;
+	}
 	if (xmms_ctrl_server_handles(hdr->command))
 	{
 		if (xmms_ctrl_registration_command(pkt->hdr.command))
@@ -360,8 +410,7 @@ void ctrl_dispatch_handle(gint fd, const ClientPktHeader *hdr, gpointer data,
 static gboolean v2_command_is_known(guint32 command)
 {
 	return command < CMD_V2_HELLO ||
-	       (command >= CMD_PLUGIN_LIST_IDENTITIES &&
-		command <= CMD_OUTPUT_SELECT_IDENTITY);
+	       (command >= CMD_PLUGIN_LIST_IDENTITIES && command <= CMD_SYNC);
 }
 
 void ctrl_dispatch_handle_v2(gint fd, const XmmsCtrlV2FrameHeader *hdr,

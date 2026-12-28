@@ -35,7 +35,7 @@ gchar *output_plugin_resolve_default(const gchar *configured,
 {
 	gchar *alsa;
 
-	if (configured && g_file_test(configured, G_FILE_TEST_EXISTS))
+	if (configured && configured[0])
 		return g_strdup(configured);
 
 	alsa = output_plugin_find_alsa(output_plugin_dir);
