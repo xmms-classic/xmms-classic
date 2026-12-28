@@ -3787,6 +3787,32 @@ test(
 )
 
 exe = executable(
+  'test-skin-paint',
+  files(
+    'test-skin-paint.c',
+    'test-x11-capture.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [x11_dep, xtst_deps, threads_dep] + m_deps,
+  link_with: [libxmms, test_spawn_objects],
+  c_args: test_common_c_args + have_config + [
+    '-DXMMS_BINARY="' + xmms_binary + '"',
+  ],
+  install: false,
+)
+test(
+  'test-skin-paint',
+  test_runner,
+  args: ['--', tests_build_dir / 'test-skin-paint'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['ui', 'pixel', 'integration'],
+  depends: [exe, xmms_classic, wav_stage, disk_writer_plugin],
+  timeout: test_timeout,
+  is_parallel: false,
+)
+
+exe = executable(
   'test-jtf-search-ui',
   files('test-jtf-search-ui.c'),
   include_directories: test_include_dirs,

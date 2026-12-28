@@ -83,6 +83,34 @@ static void test_svis_marks_redraw(void)
 	cairo_surface_destroy(parent);
 }
 
+static guint dirty_notifications;
+
+static void count_dirty(void *widget)
+{
+	(void) widget;
+	dirty_notifications++;
+}
+
+static void test_widget_dirty_notifies_owner(void)
+{
+	GList *wlist = NULL;
+	Widget *widget = g_new0(Widget, 1);
+
+	add_widget(&wlist, widget);
+	dirty_notifications = 0;
+	widget_set_dirty_notify(count_dirty);
+	widget->redraw = FALSE;
+	draw_widget(widget);
+	g_assert_true(widget->redraw);
+	g_assert_cmpuint(dirty_notifications, ==, 1);
+	clear_widget_list_redraw(wlist);
+	g_assert_false(widget->redraw);
+	widget_set_dirty_notify(NULL);
+	g_list_free(wlist);
+	pthread_mutex_destroy(&widget->mutex);
+	g_free(widget);
+}
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
@@ -93,6 +121,8 @@ int main(int argc, char **argv)
 			test_vis_marks_redraw);
 	g_test_add_func("/vis/shaded-analyzer-marks-redraw",
 			test_svis_marks_redraw);
+	g_test_add_func("/vis/widget-dirty-notifies-owner",
+			test_widget_dirty_notifies_owner);
 	int result = g_test_run();
 	g_unlink(path);
 	g_free(path);

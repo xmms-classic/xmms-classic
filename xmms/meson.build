@@ -99,6 +99,7 @@ xmms_classic_sources = files(
   'dock_snap.c',
   'resize_snap.c',
   'skinnedwin.c',
+  'skinnedwin_paint.c',
   'skinnedwin_position.c',
   'skinnedwin_chrome.c',
   'skinnedwin_layout.c',
