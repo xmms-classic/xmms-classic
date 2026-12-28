@@ -57,24 +57,64 @@ void ffaudio_song_info(char *path, char **title, int *length)
 	ff_input_close(input);
 }
 
-void ffaudio_file_info_box(char *path)
+typedef struct
 {
 	FfInput *input;
-	CodecFileInfo info = { .duration_ms = -1, .bitrate_bps = -1 };
+} FfFileInfoResult;
 
+static gpointer ffaudio_file_info_probe(gpointer data, GCancellable *cancel)
+{
+	const char *path = data;
+	FfInput *input;
+	FfFileInfoResult *result;
+
+	if (g_cancellable_is_cancelled(cancel))
+		return NULL;
 	if (ff_input_open(path, &ffaudio_policy, NULL, &input) < 0)
+		return NULL;
+	if (g_cancellable_is_cancelled(cancel))
 	{
-		codec_file_info_box(path, &info);
-		return;
+		ff_input_close(input);
+		return NULL;
 	}
-	info = (CodecFileInfo) {
-		.tags = &input->tags,
-		.duration_ms = input->duration_ms,
-		.bitrate_bps = input->bitrate_bps,
-		.sample_rate = input->sample_rate,
-		.channels = input->channels,
+	result = g_new0(FfFileInfoResult, 1);
+	result->input = input;
+	return result;
+}
+
+static void ffaudio_file_info_apply(gpointer data, CodecFileInfo *info)
+{
+	FfFileInfoResult *result = data;
+
+	if (!result || !result->input)
+		return;
+	*info = (CodecFileInfo) {
+		.tags = &result->input->tags,
+		.duration_ms = result->input->duration_ms,
+		.bitrate_bps = result->input->bitrate_bps,
+		.sample_rate = result->input->sample_rate,
+		.channels = result->input->channels,
 	};
-	codec_file_info_box(path, &info);
-	ff_input_close(input);
+}
+
+static void ffaudio_file_info_free(gpointer data)
+{
+	FfFileInfoResult *result = data;
+
+	if (!result)
+		return;
+	if (result->input)
+		ff_input_close(result->input);
+	g_free(result);
+}
+
+void ffaudio_file_info_box(char *path)
+{
+	const CodecFileInfo pending = { .duration_ms = -1, .bitrate_bps = -1 };
+
+	codec_file_info_box_async(path, ffaudio_file_info_probe,
+				  g_strdup(path), g_free,
+				  ffaudio_file_info_apply,
+				  ffaudio_file_info_free, &pending);
 }
 

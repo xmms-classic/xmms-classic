@@ -19,6 +19,7 @@
  */
 #include "xmms.h"
 #include "libxmms/xmms_paths.h"
+#include "libxmms/work.h"
 
 #include <gmodule.h>
 
@@ -368,6 +369,7 @@ void cleanup_plugins(void)
 
 	if (get_input_playing())
 		input_stop();
+	xmms_work_shutdown_all();
 
 	g_list_free(disabled_iplugins);
 	node = ip_data->input_list;

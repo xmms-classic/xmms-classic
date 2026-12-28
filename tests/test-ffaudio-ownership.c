@@ -328,6 +328,7 @@ static void assert_file_info_owner(const char *path, gboolean ffaudio)
 	if (ffaudio)
 	{
 		g_assert_nonnull(shared);
+		input_harness_wait_file_info(shared);
 		GtkWidget *title = find_named(shared, "file-info-title");
 
 		g_assert_nonnull(title);

@@ -5,6 +5,7 @@
 #include <gdk/gdkkeysyms.h>
 
 #include "libxmms/util.h"
+#include "libxmms/work.h"
 #include <xmms/i18n.h>
 
 #include "file-info.h"
@@ -16,6 +17,21 @@ static GtkWidget *track_value, *year_value, *genre_value;
 static GtkWidget *composer_value, *comment_value;
 static GtkWidget *duration_value, *bitrate_value, *rate_value;
 static GtkWidget *channel_value;
+static XmmsWork *probe_work;
+
+typedef struct
+{
+	CodecFileInfoProbe probe;
+	gpointer data;
+	GDestroyNotify data_free;
+} ProbeJob;
+
+typedef struct
+{
+	XmmsWork *work;
+	gchar *filename;
+	CodecFileInfoApply apply;
+} ProbeRequest;
 
 static void set_value(GtkWidget *label, const char *text)
 {
@@ -52,11 +68,29 @@ static GtkWidget *new_grid(GtkWidget *frame)
 	return grid;
 }
 
+static void set_busy(gboolean busy)
+{
+	if (window)
+		g_object_set_data(G_OBJECT(window), "file-info-busy",
+				  busy ? GINT_TO_POINTER(1) : NULL);
+}
+
 static void window_destroyed(GtkWidget *widget, gpointer data)
 {
 	(void) widget;
 	(void) data;
+	if (probe_work)
+	{
+		xmms_work_free(probe_work);
+		probe_work = NULL;
+	}
 	window = NULL;
+	filename_value = artist_value = title_value = NULL;
+	album_artist_value = album_value = disc_value = NULL;
+	track_value = year_value = genre_value = NULL;
+	composer_value = comment_value = NULL;
+	duration_value = bitrate_value = rate_value = NULL;
+	channel_value = NULL;
 }
 
 static gboolean escape_close(GtkEventControllerKey *controller, guint keyval,
@@ -81,6 +115,7 @@ static void build_window(void)
 	gtk_window_set_resizable(GTK_WINDOW(window), FALSE);
 	gtk_widget_set_name(window, "file-info");
 	g_signal_connect(window, "destroy", G_CALLBACK(window_destroyed), NULL);
+	xmms_work_track_window(window);
 	keys = gtk_event_controller_key_new();
 	g_signal_connect(keys, "key-pressed", G_CALLBACK(escape_close), window);
 	gtk_widget_add_controller(window, keys);
@@ -147,7 +182,7 @@ static void build_window(void)
 	xmms_box_pack_start(GTK_BOX(button_box), button, TRUE, 0);
 }
 
-void codec_file_info_box(const char *filename, const CodecFileInfo *info)
+static void apply_info(const char *filename, const CodecFileInfo *info)
 {
 	const InputTags *tags = info ? info->tags : NULL;
 	g_autofree gchar *text = NULL;
@@ -222,4 +257,107 @@ void codec_file_info_box(const char *filename, const CodecFileInfo *info)
 	text = g_strdup_printf(_("File Info - %s"), base);
 	gtk_window_set_title(GTK_WINDOW(window), text);
 	gtk_window_present(GTK_WINDOW(window));
+}
+
+void codec_file_info_box(const char *filename, const CodecFileInfo *info)
+{
+	if (probe_work)
+	{
+		xmms_work_free(probe_work);
+		probe_work = NULL;
+	}
+	apply_info(filename, info);
+	set_busy(FALSE);
+}
+
+static gpointer probe_job_run(gpointer data, GCancellable *cancel)
+{
+	ProbeJob *job = data;
+
+	return job->probe(job->data, cancel);
+}
+
+static void probe_job_free(gpointer data)
+{
+	ProbeJob *job = data;
+
+	if (!job)
+		return;
+	if (job->data_free)
+		job->data_free(job->data);
+	g_free(job);
+}
+
+static void probe_request_free(gpointer data)
+{
+	ProbeRequest *request = data;
+
+	if (!request)
+		return;
+	g_free(request->filename);
+	g_free(request);
+}
+
+static void probe_done(gpointer result, gpointer data)
+{
+	ProbeRequest *request = data;
+	XmmsWork *work = request->work;
+	CodecFileInfo info = { .duration_ms = -1, .bitrate_bps = -1 };
+
+	if (window && request->apply)
+	{
+		request->apply(result, &info);
+		apply_info(request->filename, &info);
+	}
+	if (probe_work == work)
+	{
+		probe_work = NULL;
+		set_busy(FALSE);
+		xmms_work_free(work);
+	}
+}
+
+void codec_file_info_box_async(const char *filename,
+			       CodecFileInfoProbe probe, gpointer data,
+			       GDestroyNotify data_free,
+			       CodecFileInfoApply apply,
+			       CodecFileInfoResultFree result_free,
+			       const CodecFileInfo *pending)
+{
+	ProbeRequest *request;
+	ProbeJob *job;
+	XmmsWork *work;
+
+	if (!probe)
+	{
+		codec_file_info_box(filename, pending);
+		return;
+	}
+	if (probe_work)
+	{
+		xmms_work_free(probe_work);
+		probe_work = NULL;
+	}
+	apply_info(filename, pending);
+	set_busy(TRUE);
+	work = xmms_work_new(NULL);
+	request = g_new0(ProbeRequest, 1);
+	request->work = work;
+	request->filename = g_strdup(filename ? filename : "");
+	request->apply = apply;
+	job = g_new0(ProbeJob, 1);
+	job->probe = probe;
+	job->data = data;
+	job->data_free = data_free;
+	if (!xmms_work_submit(work, "dialog.file-probe", probe_job_run, job,
+			      probe_job_free, result_free, probe_done, request,
+			      probe_request_free, NULL))
+	{
+		probe_job_free(job);
+		probe_request_free(request);
+		set_busy(FALSE);
+		xmms_work_free(work);
+		return;
+	}
+	probe_work = work;
 }
