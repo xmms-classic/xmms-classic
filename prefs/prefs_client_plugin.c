@@ -1,6 +1,6 @@
 #include "prefs_client_private.h"
 
-static GPtrArray *parse_plugin_list(gconstpointer reply, guint32 reply_length,
+GPtrArray *prefs_client_parse_plugin_list(gconstpointer reply, guint32 reply_length,
 				    GError **error)
 {
 	GPtrArray *plugins;
@@ -48,7 +48,7 @@ static GPtrArray *parse_plugin_list(gconstpointer reply, guint32 reply_length,
 	return plugins;
 }
 
-static GPtrArray *parse_plugin_list_identities(gconstpointer reply,
+GPtrArray *prefs_client_parse_plugin_list_identities(gconstpointer reply,
 					       guint32 reply_length,
 					       GError **error)
 {
@@ -126,7 +126,7 @@ static GPtrArray *list_plugins_stable(PrefsClient *client, guint16 category)
 				      NULL, NULL, NULL, &reply,
 				      &reply_length, NULL))
 	{
-		plugins = parse_plugin_list_identities(reply, reply_length,
+		plugins = prefs_client_parse_plugin_list_identities(reply, reply_length,
 						       &error);
 		g_clear_error(&error);
 		g_free(reply);
@@ -148,7 +148,7 @@ GPtrArray *prefs_client_list_plugins(PrefsClient *client, guint16 category)
 			  sizeof (request_data), NULL, NULL, NULL,
 			  &reply, &reply_length, NULL))
 		return NULL;
-	plugins = parse_plugin_list(reply, reply_length, NULL);
+	plugins = prefs_client_parse_plugin_list(reply, reply_length, NULL);
 	g_free(reply);
 	return plugins;
 }
@@ -178,7 +178,7 @@ static void list_ready(PrefsClient *client, PrefsClientRawResult *result, gpoint
 	{
 		if (!result->error)
 		{
-			plugins = parse_plugin_list_identities(
+			plugins = prefs_client_parse_plugin_list_identities(
 				result->reply, result->reply_length, &error);
 			g_clear_error(&error);
 			if (plugins)
@@ -209,8 +209,8 @@ static void list_ready(PrefsClient *client, PrefsClientRawResult *result, gpoint
 	if (result->error)
 		error = result->error;
 	else
-		plugins = parse_plugin_list(result->reply, result->reply_length,
-					     &error);
+		plugins = prefs_client_parse_plugin_list(result->reply, result->reply_length,
+						     &error);
 	context->callback(client, plugins, error, context->data);
 	if (plugins)
 		g_ptr_array_unref(plugins);

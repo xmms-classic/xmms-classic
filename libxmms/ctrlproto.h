@@ -40,6 +40,8 @@
 #define XMMS_CTRL_V2_CAP_SUBSCRIPTIONS	(1u << 2)
 #define XMMS_CTRL_V2_FLAG_REJECTED	(1u << 0)
 #define XMMS_CTRL_PLUGIN_IDENTITIES_MAGIC	0x584d5049u
+#define XMMS_CTRL_CONFIG_SNAPSHOT_MAGIC	0x584d4353u
+#define XMMS_CTRL_PLUGIN_BATCH_MAX	64u
 
 typedef struct
 {
@@ -94,13 +96,22 @@ enum
 	CMD_PLAYBACK_SNAPSHOT,
 	CMD_PLAYBACK_STATE,
 	CMD_PLAYBACK_POSITION,
-	CMD_SHUTDOWN_EVENT
+	CMD_SHUTDOWN_EVENT,
+	CMD_CONFIG_SNAPSHOT,
+	CMD_PLUGIN_LIST_BATCH_IDENTITIES
 };
 
 static inline gboolean xmms_ctrl_plugin_identity_command(guint32 command)
 {
-	return command >= CMD_PLUGIN_LIST_IDENTITIES &&
-	       command <= CMD_OUTPUT_SELECT_IDENTITY;
+	return (command >= CMD_PLUGIN_LIST_IDENTITIES &&
+		command <= CMD_OUTPUT_SELECT_IDENTITY) ||
+	       command == CMD_PLUGIN_LIST_BATCH_IDENTITIES;
+}
+
+static inline gboolean xmms_ctrl_batch_command(guint32 command)
+{
+	return command == CMD_CONFIG_SNAPSHOT ||
+	       command == CMD_PLUGIN_LIST_BATCH_IDENTITIES;
 }
 
 static inline gboolean xmms_ctrl_subscription_command(guint32 command)
@@ -213,6 +224,15 @@ typedef struct
 	guint16 reserved;
 }
 XmmsCtrlConfigReply;
+
+typedef struct
+{
+	guint32 key_length;
+	guint32 value_length;
+	guint32 found;
+	guint32 reserved;
+}
+XmmsCtrlConfigSnapshotEntry;
 
 typedef struct
 {

@@ -373,6 +373,25 @@ it through `save_config()`, so the core stays the only writer of
 `~/.xmms/config`. Unknown keys (plugin-private sections) still read and
 write the config file directly.
 
+`CMD_CONFIG_SNAPSHOT` (86) returns one reply containing the values for
+every requested `xmms` key. The request begins with the
+`XMMS_CTRL_CONFIG_SNAPSHOT_MAGIC` word and a count, followed by
+NUL-terminated section and key pairs. The reply begins with the same
+magic and count, followed by fixed 16-byte entries (`key_length`,
+`value_length`, `found`, reserved) and NUL-terminated key and value
+strings. Requests are bounded by the normal payload limit and answer on
+the owner thread, so the values form one coherent snapshot regardless of
+how many fields Preferences holds.
+
+`CMD_PLUGIN_LIST_BATCH_IDENTITIES` (87) takes a non-empty array of up to
+`XMMS_CTRL_PLUGIN_BATCH_MAX` `XmmsCtrlCategoryRequest` records and returns
+all of their plugin identity entries in one reply using the existing
+`XMMS_CTRL_PLUGIN_IDENTITIES_MAGIC` layout. It is additive at the v1
+seam and requires `XMMS_CTRL_V2_CAP_PLUGIN_IDENTITIES` on v2
+connections. Preferences requests all six categories together and falls
+back to the one-shot per-key and per-category commands when an older core
+does not understand the batch commands.
+
 `CMD_SHOW_SKINNED_WINDOWS` shows and presents the player, playlist, and
 equalizer windows. `CMD_SHOW_ALL_WINDOWS` also presents other visible core
 toplevels and sends `SIGUSR1` to running vis hosts and registered Preferences
@@ -392,7 +411,10 @@ window in its own process and prefers a native Wayland backend:
 - `--about` shows the About window in the same Wayland-first process under
   the separate `about` identity, so it can coexist with Preferences while
   still refusing duplicate About windows
-- it fetches plugin lists with `CMD_PLUGIN_LIST_IDENTITIES`, toggles them with
+- it loads one `CMD_CONFIG_SNAPSHOT` and one
+  `CMD_PLUGIN_LIST_BATCH_IDENTITIES` reply when available, falling back to
+  the per-key and per-category commands on older cores; it fetches plugin
+  lists with `CMD_PLUGIN_LIST_IDENTITIES`, toggles them with
   `CMD_PLUGIN_SET_ENABLED_IDENTITY`, and selects output with
   `CMD_OUTPUT_SELECT_IDENTITY`; when an older core rejects the identity list
   command it falls back to `CMD_PLUGIN_LIST` and the legacy index commands

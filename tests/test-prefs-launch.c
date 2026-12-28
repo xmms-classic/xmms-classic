@@ -167,12 +167,12 @@ static void send_wm_close(Display *display, Window window)
 	XSync(display, False);
 }
 
-static gboolean config_get_started(PrefsFakeServer *fake)
+static gboolean config_snapshot_started(PrefsFakeServer *fake)
 {
 	gboolean started;
 
 	g_mutex_lock(&fake->lock);
-	started = fake->config_get_started > 0;
+	started = fake->config_snapshot_started > 0;
 	g_mutex_unlock(&fake->lock);
 	return started;
 }
@@ -207,14 +207,14 @@ static void test_slow_peer_window_and_close(void)
 	log_path = g_build_filename(runtime_directory, "prefs-slow.log", NULL);
 	prefs_fake_server_start(&fake, 1);
 	prefs_fake_server_seed(&fake);
-	prefs_fake_server_set_delay(&fake, CMD_CONFIG_GET, 1800);
+	prefs_fake_server_set_delay(&fake, CMD_CONFIG_SNAPSHOT, 1800);
 	test_spawn_on_display(display_name, arguments, NULL, NULL, NULL, NULL,
 			      log_path, &prefs);
 	deadline = g_get_monotonic_time() + 2 * G_TIME_SPAN_SECOND;
-	while (!config_get_started(&fake) &&
+	while (!config_snapshot_started(&fake) &&
 	       g_get_monotonic_time() < deadline)
 		g_usleep(5000);
-	g_assert_true(config_get_started(&fake));
+	g_assert_true(config_snapshot_started(&fake));
 	window = wait_for_window(display, "Preferences");
 	g_assert_cmpuint(window, !=, None);
 	g_assert_cmpint(config_get_calls(&fake), ==, 0);
@@ -412,6 +412,8 @@ static void test_failed_save_recovery(void)
 	test_terminate_child(xvfb);
 }
 
+void register_prefs_batch_launch_tests(const gchar *runtime_directory);
+
 int main(int argc, char **argv)
 {
 	gchar template[] = "/tmp/xmms-prefs-launch-XXXXXX";
@@ -429,6 +431,7 @@ int main(int argc, char **argv)
 			test_slow_peer_window_and_close);
 	g_test_add_func("/prefslaunch/failed-save-recovery",
 			test_failed_save_recovery);
+	register_prefs_batch_launch_tests(runtime_directory);
 	{
 		gint result = g_test_run();
 

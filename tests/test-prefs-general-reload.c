@@ -43,6 +43,36 @@ GPtrArray *prefs_client_list_plugins(PrefsClient *client, guint16 category)
 	return NULL;
 }
 
+void prefs_client_list_plugins_batch_async(PrefsClient *client,
+					   const guint16 *categories,
+					   guint n_categories,
+					   GCancellable *cancel,
+					   PrefsClientListFunc callback,
+					   gpointer data)
+{
+	GPtrArray *arr;
+	guint i;
+
+	(void) client;
+	(void) cancel;
+	arr = g_ptr_array_new_with_free_func(prefs_plugin_entry_free);
+	for (i = 0; i < n_categories; i++)
+	{
+		PrefsPluginEntry *e = g_new0(PrefsPluginEntry, 1);
+
+		reload_queries++;
+		e->index = 0;
+		e->category = categories[i];
+		e->flags = plugins[0].enabled ?
+			XMMS_CTRL_PLUGIN_ENABLED : 0;
+		e->description = g_strdup(
+			"CoverViewerXP [libcoverviewerxp.so]");
+		g_ptr_array_add(arr, e);
+	}
+	callback(NULL, arr, NULL, data);
+	g_ptr_array_unref(arr);
+}
+
 void prefs_client_list_plugins_async(PrefsClient *client, guint16 category,
 				     GCancellable *cancel,
 				     PrefsClientListFunc callback,

@@ -9,6 +9,7 @@ void register_ctrlserver_wake_tests(void);
 void register_ctrlserver_callback_tests(void);
 void register_ctrlserver_v2_overlap_tests(void);
 void register_ctrlserver_plugin_id_tests(void);
+void register_ctrlserver_batch_tests(void);
 
 static void test_new_command_numbers_are_frozen(void)
 {
@@ -26,6 +27,8 @@ static void test_new_command_numbers_are_frozen(void)
 	g_assert_cmpint(CMD_SHOW_ALL_WINDOWS, ==, 71);
 	g_assert_cmpint(CMD_SHOW_SKINNED_WINDOWS, ==, 72);
 	g_assert_cmpint(CMD_V2_HELLO, ==, 73);
+	g_assert_cmpint(CMD_CONFIG_SNAPSHOT, ==, 86);
+	g_assert_cmpint(CMD_PLUGIN_LIST_BATCH_IDENTITIES, ==, 87);
 }
 
 /* The vis-client category rides the existing plugin commands
@@ -50,6 +53,7 @@ static void test_new_payload_layout_is_frozen(void)
 	g_assert_cmpuint(sizeof(XmmsCtrlOutputSelect), ==, 4);
 	g_assert_cmpuint(sizeof(XmmsCtrlStatus), ==, 4);
 	g_assert_cmpuint(sizeof(XmmsCtrlConfigReply), ==, 4);
+	g_assert_cmpuint(sizeof(XmmsCtrlConfigSnapshotEntry), ==, 16);
 	g_assert_cmpuint(sizeof(XmmsCtrlVisRequest), ==, 8);
 	g_assert_cmpuint(sizeof(XmmsCtrlVisFrame), ==, 3080);
 }
@@ -491,5 +495,6 @@ int main(int argc, char **argv)
 	register_ctrlserver_callback_tests();
 	register_ctrlserver_v2_overlap_tests();
 	register_ctrlserver_plugin_id_tests();
+	register_ctrlserver_batch_tests();
 	return g_test_run();
 }

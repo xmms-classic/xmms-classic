@@ -88,6 +88,8 @@ static void handle_request(PrefsFakeServer *fake, gint fd)
 		fake->request_started++;
 		if (header.command == CMD_CONFIG_GET)
 			fake->config_get_started++;
+		if (header.command == CMD_CONFIG_SNAPSHOT)
+			fake->config_snapshot_started++;
 		if (fake->hold_once && fake->hold_command == header.command)
 		{
 			fake->hold_once = FALSE;
@@ -119,6 +121,8 @@ static void handle_request(PrefsFakeServer *fake, gint fd)
 		}
 	}
 	g_mutex_lock(&fake->lock);
+	if (!prefs_fake_server_handle_batch(fake, fd, header.command, data,
+					     header.data_length))
 	switch (header.command)
 	{
 	case CMD_CLIENT_REGISTER:
@@ -184,6 +188,8 @@ static void handle_request(PrefsFakeServer *fake, gint fd)
 			const gchar *value;
 
 			fake->config_get_calls++;
+			if (strcmp(key, "mouse_wheel_change") == 0)
+				fake->mouse_get_calls++;
 			if (fake->missing_key &&
 			    strcmp(fake->missing_key, key) == 0)
 			{
@@ -325,6 +331,7 @@ void prefs_fake_server_stop(PrefsFakeServer *fake)
 	g_free(fake->missing_key);
 	g_free(fake->last_set_key);
 	g_free(fake->last_set_value);
+	g_free(fake->last_identity);
 	g_cond_clear(&fake->cond);
 	g_mutex_clear(&fake->lock);
 	g_hash_table_destroy(fake->values);

@@ -13,6 +13,9 @@ GtkWidget *prefs_options_fonts_page(PrefsOptions *options);
 GtkWidget *prefs_options_title_page(PrefsOptions *options);
 void prefs_options_read_async(PrefsOptions *options, GCancellable *cancellable,
 			      PrefsClientResultFunc callback, gpointer data);
+void prefs_options_collect_keys(PrefsOptions *options, GPtrArray *keys);
+gboolean prefs_options_apply_snapshot(PrefsOptions *options,
+				      GHashTable *values, GError **error);
 void prefs_options_write_async(PrefsOptions *options, GCancellable *cancellable,
 			       PrefsClientResultFunc callback, gpointer data);
 

@@ -405,7 +405,7 @@ static gboolean v2_command_is_known(guint32 command)
 {
 	return command < CMD_V2_HELLO ||
 	       (command >= CMD_PLUGIN_LIST_IDENTITIES &&
-		command <= CMD_PLAYBACK_SNAPSHOT);
+		command <= CMD_PLUGIN_LIST_BATCH_IDENTITIES);
 }
 
 void ctrl_dispatch_handle_v2(gint fd, const XmmsCtrlV2FrameHeader *hdr,
