@@ -29,6 +29,8 @@ typedef struct
 	gint mouse_snapshot_reads;
 	gint mouse_get_calls;
 	gint config_set_calls;
+	gint config_apply_calls;
+	gint config_apply_edits;
 	gint enable_calls;
 	gint configure_calls;
 	gint about_calls;
@@ -42,6 +44,10 @@ typedef struct
 	gchar *last_section;
 	gchar *last_key;
 	gchar *last_value;
+	gchar *last_apply_key;
+	gchar *last_apply_baseline;
+	gchar *last_apply_value;
+	gchar *apply_current;
 	guint16 last_category;
 	guint16 last_index;
 	gchar *last_identity;
@@ -50,6 +56,8 @@ typedef struct
 	gboolean legacy_batch;
 	gboolean reverse_lists;
 	gboolean malformed_snapshot;
+	gboolean refuse_apply;
+	gboolean apply_conflict;
 	pthread_t thread;
 	GMutex lock;
 	GCond cond;

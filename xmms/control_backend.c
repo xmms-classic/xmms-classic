@@ -54,6 +54,26 @@ static gboolean core_config_set(gpointer data, const gchar *section,
 	return written;
 }
 
+static gboolean core_config_apply(gpointer data,
+				  const XmmsCtrlConfigEdit *edits,
+				  guint n_edits, guint8 *statuses)
+{
+	PrefsConfigEdit converted[XMMS_CONFIG_APPLY_MAX];
+	guint i;
+
+	(void) data;
+	if (!edits || !statuses || n_edits > XMMS_CONFIG_APPLY_MAX)
+		return FALSE;
+	for (i = 0; i < n_edits; i++)
+	{
+		converted[i].section = edits[i].section;
+		converted[i].key = edits[i].key;
+		converted[i].baseline = edits[i].baseline;
+		converted[i].value = edits[i].value;
+	}
+	return prefs_config_apply(converted, n_edits, statuses);
+}
+
 static gboolean core_vis_frame(gpointer data,
 			       const XmmsCtrlVisRequest *request,
 			       XmmsCtrlVisFrame *frame)
@@ -74,7 +94,9 @@ static gboolean core_vis_frame(gpointer data,
 	}
 	frame->pcm_channels = want_pcm ? pcm_channels : 0;
 	frame->freq_channels = want_freq ? freq_channels : 0;
-	if (!get_input_playing() || !vis_frame_available())
+	if (!get_input_playing() ||
+	    !vis_frame_select(input_get_time()) ||
+	    !vis_frame_available())
 	{
 		frame->flags = 0;
 		return FALSE;
@@ -203,6 +225,7 @@ static const XmmsCtrlBackend core_backend = {
 	.select_output = core_select_output,
 	.config_get = core_config_get,
 	.config_set = core_config_set,
+	.config_apply = core_config_apply,
 	.vis_frame = core_vis_frame,
 	.vis_title = vis_frame_read_title,
 	.subscribe = core_subscribe,

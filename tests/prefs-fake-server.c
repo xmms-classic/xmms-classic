@@ -342,6 +342,9 @@ void prefs_fake_server_stop(PrefsFakeServer *fake)
 	g_free(fake->missing_key);
 	g_free(fake->last_set_key);
 	g_free(fake->last_set_value);
+	g_free(fake->last_apply_key);
+	g_free(fake->last_apply_baseline);
+	g_free(fake->last_apply_value);
 	g_free(fake->last_identity);
 	g_cond_clear(&fake->cond);
 	g_mutex_clear(&fake->lock);

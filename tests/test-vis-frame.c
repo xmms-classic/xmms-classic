@@ -123,6 +123,130 @@ static void test_mono_source_feeds_both_stereo_rows(void)
 	g_assert_cmpmem(pcm[1], sizeof (source[0]), source[0], sizeof (source[0]));
 }
 
+static void fill_marker(gint16 data[2][VIS_FRAME_PCM_SAMPLES], gint16 value)
+{
+	gint i;
+
+	for (i = 0; i < VIS_FRAME_PCM_SAMPLES; i++)
+	{
+		data[0][i] = value;
+		data[1][i] = (gint16) (value + 1);
+	}
+}
+
+static void select_marker(gint time_ms,
+			  gint16 pcm[2][VIS_FRAME_PCM_SAMPLES])
+{
+	gint16 freq[2][VIS_FRAME_FREQ_BINS];
+
+	g_assert_true(vis_frame_select(time_ms));
+	g_assert_true(vis_frame_available());
+	vis_frame_compute(TRUE, 2, FALSE, 0, pcm, freq);
+}
+
+static void test_ring_selects_newest_due_frame(void)
+{
+	gint16 source[2][VIS_FRAME_PCM_SAMPLES];
+	gint16 pcm[2][VIS_FRAME_PCM_SAMPLES];
+	gint16 freq[2][VIS_FRAME_FREQ_BINS];
+	gint nch = 0, length = 0;
+
+	vis_frame_clear();
+	fill_marker(source, 10);
+	vis_frame_push(100, source, 2, 400);
+	fill_marker(source, 20);
+	vis_frame_push(110, source, 2, 300);
+	fill_marker(source, 30);
+	vis_frame_push(120, source, 2, 200);
+	fill_marker(source, 40);
+	vis_frame_push(130, source, 2, 100);
+
+	select_marker(115, pcm);
+	g_assert_cmpint(pcm[0][0], ==, 20);
+	g_assert_cmpint(pcm[1][0], ==, 21);
+	select_marker(110, pcm);
+	g_assert_cmpint(pcm[0][0], ==, 20);
+	select_marker(100, pcm);
+	g_assert_cmpint(pcm[0][0], ==, 10);
+	vis_frame_selected(pcm, &nch, &length);
+	g_assert_cmpint(nch, ==, 2);
+	g_assert_cmpint(length, ==, 400);
+	g_assert_false(vis_frame_select(99));
+	g_assert_false(vis_frame_available());
+	vis_frame_compute(TRUE, 2, FALSE, 0, pcm, freq);
+	g_assert_cmpint(pcm[0][0], ==, 0);
+}
+
+static void test_ring_bounds_and_slow_renderer(void)
+{
+	gint16 source[2][VIS_FRAME_PCM_SAMPLES];
+	gint16 pcm[2][VIS_FRAME_PCM_SAMPLES];
+	gint16 freq[2][VIS_FRAME_FREQ_BINS];
+	gint i;
+	gint last_time = VIS_FRAME_RING_CAPACITY * 10;
+
+	vis_frame_clear();
+	for (i = 0; i <= VIS_FRAME_RING_CAPACITY; i++)
+	{
+		fill_marker(source, (gint16) (i + 1));
+		vis_frame_push(i * 10, source, 2, VIS_FRAME_PCM_SAMPLES);
+	}
+	g_assert_false(vis_frame_select(0));
+	g_assert_false(vis_frame_available());
+	select_marker(last_time, pcm);
+	g_assert_cmpint(pcm[0][0], ==, VIS_FRAME_RING_CAPACITY + 1);
+	g_assert_true(vis_frame_select(10));
+	g_assert_true(vis_frame_available());
+	vis_frame_compute(TRUE, 2, FALSE, 0, pcm, freq);
+	g_assert_cmpint(pcm[0][0], ==, 2);
+}
+
+static void test_ring_clears_on_seek(void)
+{
+	gint16 source[2][VIS_FRAME_PCM_SAMPLES];
+	gint16 pcm[2][VIS_FRAME_PCM_SAMPLES];
+
+	vis_frame_clear();
+	fill_marker(source, 5);
+	vis_frame_push(100, source, 2, 512);
+	fill_marker(source, 6);
+	vis_frame_push(110, source, 2, 512);
+	select_marker(110, pcm);
+	g_assert_cmpint(pcm[0][0], ==, 6);
+
+	vis_frame_clear();
+	g_assert_false(vis_frame_available());
+	g_assert_false(vis_frame_select(110));
+	fill_marker(source, 9);
+	vis_frame_push(500, source, 2, 512);
+	fill_marker(source, 10);
+	vis_frame_push(510, source, 2, 512);
+	select_marker(510, pcm);
+	g_assert_cmpint(pcm[0][0], ==, 10);
+	g_assert_false(vis_frame_select(105));
+}
+
+static void test_ring_holds_due_frame_while_paused(void)
+{
+	gint16 source[2][VIS_FRAME_PCM_SAMPLES];
+	gint16 pcm[2][VIS_FRAME_PCM_SAMPLES];
+
+	vis_frame_clear();
+	fill_marker(source, 3);
+	vis_frame_push(200, source, 2, 512);
+	fill_marker(source, 4);
+	vis_frame_push(210, source, 2, 512);
+	select_marker(205, pcm);
+	g_assert_cmpint(pcm[0][0], ==, 3);
+
+	fill_marker(source, 7);
+	vis_frame_push(220, source, 2, 512);
+	select_marker(205, pcm);
+	g_assert_cmpint(pcm[0][0], ==, 3);
+	select_marker(405, pcm);
+	g_assert_cmpint(pcm[0][0], ==, 7);
+}
+
 static void test_title_revision(void)
 {
 	gchar title[64];
@@ -158,6 +282,14 @@ int main(int argc, char **argv)
 			test_freq_mirrors_mono_and_stereo_for_identical_channels);
 	g_test_add_func("/vis-frame/mono-source",
 			test_mono_source_feeds_both_stereo_rows);
+	g_test_add_func("/vis-frame/ring-select-due",
+			test_ring_selects_newest_due_frame);
+	g_test_add_func("/vis-frame/ring-bounds-slow",
+			test_ring_bounds_and_slow_renderer);
+	g_test_add_func("/vis-frame/ring-seek-clear",
+			test_ring_clears_on_seek);
+	g_test_add_func("/vis-frame/ring-pause-hold",
+			test_ring_holds_due_frame_while_paused);
 	int result = g_test_run();
 	g_unlink(path);
 	g_free(path);

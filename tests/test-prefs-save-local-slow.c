@@ -100,7 +100,7 @@ void test_slow_apply_close_cancels_late_reply(void)
 	QuiesceState state;
 
 	set_entry(stack_page(window, "fonts"), 0, "changed-font");
-	prefs_fake_server_hold_next(&server, CMD_CONFIG_SET);
+	prefs_fake_server_hold_next(&server, CMD_CONFIG_APPLY);
 	click(window, "OK");
 	request_target = before + 1;
 	g_assert_true(pump_until(request_started_reached, NULL));

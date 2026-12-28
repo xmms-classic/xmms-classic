@@ -307,6 +307,100 @@ static void handle_plugin_identities(FakeServer *server, gint fd,
 	g_byte_array_free(payload, TRUE);
 }
 
+static void handle_config_apply(FakeServer *server, gint fd,
+				gconstpointer data, guint32 length)
+{
+	const guint8 *bytes = data;
+	GByteArray *payload;
+	guint32 magic;
+	guint32 count = 0;
+	guint32 offset = XMMS_CTRL_CONFIG_APPLY_HEADER_SIZE;
+	guint32 i;
+
+	server->config_apply_calls++;
+	if (!data || length < offset ||
+	    !xmms_ctrl_config_snapshot_header_decode(bytes, offset, &magic,
+						     &count) ||
+	    magic != XMMS_CTRL_CONFIG_APPLY_MAGIC ||
+	    count > XMMS_CTRL_CONFIG_APPLY_MAX)
+	{
+		send_status(fd, FALSE);
+		return;
+	}
+	payload = g_byte_array_new();
+	append_snapshot_header(payload, XMMS_CTRL_CONFIG_APPLY_MAGIC, count);
+	for (i = 0; i < count; i++)
+	{
+		guint32 section_len, key_len, baseline_len, value_len;
+		const gchar *section, *key, *baseline, *value, *current;
+		XmmsCtrlConfigApplyEntry entry;
+		guint8 encoded[XMMS_CTRL_CONFIG_APPLY_ENTRY_SIZE];
+		guint32 status = XMMS_CTRL_CONFIG_APPLY_OK;
+
+		if (length - offset < XMMS_CTRL_CONFIG_APPLY_EDIT_SIZE ||
+		    !xmms_ctrl_config_apply_edit_decode(bytes + offset,
+			    XMMS_CTRL_CONFIG_APPLY_EDIT_SIZE, &section_len,
+			    &key_len, &baseline_len, &value_len))
+			break;
+		offset += XMMS_CTRL_CONFIG_APPLY_EDIT_SIZE;
+		if (!section_len || !key_len || !baseline_len || !value_len ||
+		    section_len > length - offset)
+			break;
+		section = (const gchar *) bytes + offset;
+		offset += section_len;
+		if (key_len > length - offset)
+			break;
+		key = (const gchar *) bytes + offset;
+		offset += key_len;
+		if (baseline_len > length - offset)
+			break;
+		baseline = (const gchar *) bytes + offset;
+		offset += baseline_len;
+		if (value_len > length - offset)
+			break;
+		value = (const gchar *) bytes + offset;
+		offset += value_len;
+		if (section[section_len - 1] != '\0' ||
+		    key[key_len - 1] != '\0' ||
+		    baseline[baseline_len - 1] != '\0' ||
+		    value[value_len - 1] != '\0')
+			break;
+		server->config_apply_edits++;
+		g_free(server->last_apply_key);
+		g_free(server->last_apply_baseline);
+		g_free(server->last_apply_value);
+		server->last_apply_key = g_strdup(key);
+		server->last_apply_baseline = g_strdup(baseline);
+		server->last_apply_value = g_strdup(value);
+		if (server->apply_conflict && i == 0)
+		{
+			status = XMMS_CTRL_CONFIG_APPLY_CONFLICT;
+			current = server->apply_current ?
+				server->apply_current : "server-value";
+		}
+		else
+			current = value;
+		entry.status = status;
+		entry.reserved = 0;
+		entry.key_length = (guint32) strlen(key) + 1;
+		entry.value_length = (guint32) strlen(current) + 1;
+		xmms_ctrl_config_apply_entry_encode(&entry, encoded);
+		g_byte_array_append(payload, encoded, sizeof (encoded));
+		g_byte_array_append(payload, (const guint8 *) key,
+				    entry.key_length);
+		g_byte_array_append(payload, (const guint8 *) current,
+				    entry.value_length);
+	}
+	if (offset != length || server->refuse_apply || server->legacy_batch)
+	{
+		g_byte_array_free(payload, TRUE);
+		send_status(fd, FALSE);
+		return;
+	}
+	xmms_ctrl_send_reply(fd, payload->data, payload->len);
+	g_byte_array_free(payload, TRUE);
+}
+
 gboolean test_fake_handle_batch_request(FakeServer *server, gint fd,
 					guint16 command, gpointer data,
 					guint32 length)
@@ -318,6 +412,9 @@ gboolean test_fake_handle_batch_request(FakeServer *server, gint fd,
 		return TRUE;
 	case CMD_CONFIG_SNAPSHOT:
 		handle_config_snapshot(server, fd, data, length);
+		return TRUE;
+	case CMD_CONFIG_APPLY:
+		handle_config_apply(server, fd, data, length);
 		return TRUE;
 	case CMD_PLUGIN_LIST_BATCH_IDENTITIES:
 		handle_plugin_batch(server, fd, data, length);

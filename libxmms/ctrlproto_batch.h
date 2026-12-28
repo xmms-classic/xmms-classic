@@ -15,6 +15,20 @@
 #define XMMS_CTRL_PLUGIN_IDENTITY_ENTRY_SIZE	12
 #define XMMS_CTRL_CONFIG_SNAPSHOT_HEADER_SIZE	8
 #define XMMS_CTRL_CONFIG_SNAPSHOT_ENTRY_SIZE	16
+#define XMMS_CTRL_CONFIG_APPLY_HEADER_SIZE	8
+#define XMMS_CTRL_CONFIG_APPLY_EDIT_SIZE	16
+#define XMMS_CTRL_CONFIG_APPLY_ENTRY_SIZE	16
+#define XMMS_CTRL_CONFIG_APPLY_OK		0u
+#define XMMS_CTRL_CONFIG_APPLY_CONFLICT	1u
+
+typedef struct
+{
+	guint32 status;
+	guint32 reserved;
+	guint32 key_length;
+	guint32 value_length;
+}
+XmmsCtrlConfigApplyEntry;
 #define XMMS_CTRL_PLUGIN_ENTRY_SIZE	8
 #define XMMS_CTRL_PLUGIN_STATE_SIZE	8
 #define XMMS_CTRL_PLUGIN_REF_SIZE	4
@@ -116,6 +130,55 @@ static inline gboolean xmms_ctrl_config_snapshot_entry_decode(
 	entry->value_length = xmms_ctrl_wire_get_le32(in + 4);
 	entry->found = xmms_ctrl_wire_get_le32(in + 8);
 	entry->reserved = xmms_ctrl_wire_get_le32(in + 12);
+	return TRUE;
+}
+
+static inline void xmms_ctrl_config_apply_edit_encode(
+	guint32 section_length, guint32 key_length,
+	guint32 baseline_length, guint32 value_length,
+	guint8 out[XMMS_CTRL_CONFIG_APPLY_EDIT_SIZE])
+{
+	xmms_ctrl_wire_put_le32(out, section_length);
+	xmms_ctrl_wire_put_le32(out + 4, key_length);
+	xmms_ctrl_wire_put_le32(out + 8, baseline_length);
+	xmms_ctrl_wire_put_le32(out + 12, value_length);
+}
+
+static inline gboolean xmms_ctrl_config_apply_edit_decode(
+	const guint8 *in, gsize length, guint32 *section_length,
+	guint32 *key_length, guint32 *baseline_length,
+	guint32 *value_length)
+{
+	if (!in || length != XMMS_CTRL_CONFIG_APPLY_EDIT_SIZE ||
+	    !section_length || !key_length || !baseline_length ||
+	    !value_length)
+		return FALSE;
+	*section_length = xmms_ctrl_wire_get_le32(in);
+	*key_length = xmms_ctrl_wire_get_le32(in + 4);
+	*baseline_length = xmms_ctrl_wire_get_le32(in + 8);
+	*value_length = xmms_ctrl_wire_get_le32(in + 12);
+	return TRUE;
+}
+
+static inline void xmms_ctrl_config_apply_entry_encode(
+	const XmmsCtrlConfigApplyEntry *entry,
+	guint8 out[XMMS_CTRL_CONFIG_APPLY_ENTRY_SIZE])
+{
+	xmms_ctrl_wire_put_le32(out, entry->status);
+	xmms_ctrl_wire_put_le32(out + 4, entry->reserved);
+	xmms_ctrl_wire_put_le32(out + 8, entry->key_length);
+	xmms_ctrl_wire_put_le32(out + 12, entry->value_length);
+}
+
+static inline gboolean xmms_ctrl_config_apply_entry_decode(
+	const guint8 *in, gsize length, XmmsCtrlConfigApplyEntry *entry)
+{
+	if (!in || !entry || length != XMMS_CTRL_CONFIG_APPLY_ENTRY_SIZE)
+		return FALSE;
+	entry->status = xmms_ctrl_wire_get_le32(in);
+	entry->reserved = xmms_ctrl_wire_get_le32(in + 4);
+	entry->key_length = xmms_ctrl_wire_get_le32(in + 8);
+	entry->value_length = xmms_ctrl_wire_get_le32(in + 12);
 	return TRUE;
 }
 

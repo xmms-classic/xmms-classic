@@ -41,7 +41,9 @@
 #define XMMS_CTRL_V2_FLAG_REJECTED	(1u << 0)
 #define XMMS_CTRL_PLUGIN_IDENTITIES_MAGIC	0x584d5049u
 #define XMMS_CTRL_CONFIG_SNAPSHOT_MAGIC	0x584d4353u
+#define XMMS_CTRL_CONFIG_APPLY_MAGIC	0x584d4341u
 #define XMMS_CTRL_PLUGIN_BATCH_MAX	64u
+#define XMMS_CTRL_CONFIG_APPLY_MAX	64u
 #define XMMS_CTRL_V2_MAX_STASHED_EVENTS	64u
 
 typedef struct
@@ -99,7 +101,8 @@ enum
 	CMD_PLAYBACK_POSITION,
 	CMD_SHUTDOWN_EVENT,
 	CMD_CONFIG_SNAPSHOT,
-	CMD_PLUGIN_LIST_BATCH_IDENTITIES
+	CMD_PLUGIN_LIST_BATCH_IDENTITIES,
+	CMD_CONFIG_APPLY
 };
 
 static inline gboolean xmms_ctrl_plugin_identity_command(guint32 command)
@@ -112,7 +115,8 @@ static inline gboolean xmms_ctrl_plugin_identity_command(guint32 command)
 static inline gboolean xmms_ctrl_batch_command(guint32 command)
 {
 	return command == CMD_CONFIG_SNAPSHOT ||
-	       command == CMD_PLUGIN_LIST_BATCH_IDENTITIES;
+	       command == CMD_PLUGIN_LIST_BATCH_IDENTITIES ||
+	       command == CMD_CONFIG_APPLY;
 }
 
 static inline gboolean xmms_ctrl_subscription_command(guint32 command)
