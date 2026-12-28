@@ -36,6 +36,10 @@ typedef void (*PrefsClientRegisterFunc)(PrefsClient *client,
 					const GError *error, gpointer data);
 typedef void (*PrefsClientListFunc)(PrefsClient *client, GPtrArray *plugins,
 				    const GError *error, gpointer data);
+typedef void (*PrefsClientConfigSnapshotFunc)(PrefsClient *client,
+					      GHashTable *values,
+					      const GError *error,
+					      gpointer data);
 typedef void (*PrefsClientActionFunc)(PrefsClient *client,
 				      const GError *error, gpointer data);
 typedef void (*PrefsClientStringFunc)(PrefsClient *client, const gchar *value,
@@ -62,6 +66,12 @@ void prefs_client_list_plugins_async(PrefsClient *client, guint16 category,
 				     GCancellable *cancellable,
 				     PrefsClientListFunc callback,
 				     gpointer data);
+void prefs_client_list_plugins_batch_async(PrefsClient *client,
+					   const guint16 *categories,
+					   guint n_categories,
+					   GCancellable *cancellable,
+					   PrefsClientListFunc callback,
+					   gpointer data);
 void prefs_plugin_entry_free(gpointer entry);
 gboolean prefs_client_set_plugin_enabled(PrefsClient *client, guint16 category,
 					 guint16 index, gboolean enabled);
@@ -125,6 +135,13 @@ void prefs_client_config_get_string_async(PrefsClient *client,
 					  GCancellable *cancellable,
 					  PrefsClientStringFunc callback,
 					  gpointer data);
+void prefs_client_config_snapshot_async(PrefsClient *client,
+					const gchar *section,
+					const gchar *const *keys,
+					guint n_keys,
+					GCancellable *cancellable,
+					PrefsClientConfigSnapshotFunc callback,
+					gpointer data);
 void prefs_client_config_baseline_set(PrefsClient *client,
 				      const gchar *section,
 				      const gchar *key,

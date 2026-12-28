@@ -303,6 +303,8 @@ static void test_config_preset_settings(void)
 	g_assert_cmpstr(server.last_value, ==, "eqp");
 }
 
+void register_prefsclient_batch_tests(void);
+
 int main(int argc, char **argv)
 {
 	signal(SIGPIPE, SIG_IGN);
@@ -341,5 +343,6 @@ int main(int argc, char **argv)
 			test_async_plugin_identities);
 	g_test_add_func("/prefsclient/async-baseline-skip",
 			test_async_baseline_skip);
+	register_prefsclient_batch_tests();
 	return g_test_run();
 }

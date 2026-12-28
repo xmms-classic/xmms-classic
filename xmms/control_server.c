@@ -28,6 +28,8 @@ gboolean xmms_ctrl_server_handles(guint16 command)
 	if (command >= CMD_PLUGIN_LIST_IDENTITIES &&
 	    command <= CMD_OUTPUT_SELECT_IDENTITY)
 		return TRUE;
+	if (xmms_ctrl_batch_command(command))
+		return TRUE;
 	return xmms_ctrl_subscription_command(command);
 }
 
@@ -75,6 +77,83 @@ static GByteArray *handle_config_get(const XmmsCtrlBackend *backend,
 	reply = config_value_payload(found, value);
 	g_free(value);
 	return reply;
+}
+
+
+static GByteArray *config_snapshot_payload(guint32 count)
+{
+	GByteArray *payload = g_byte_array_new();
+	guint32 magic = XMMS_CTRL_CONFIG_SNAPSHOT_MAGIC;
+
+	g_byte_array_append(payload, (const guint8 *) &magic, sizeof (magic));
+	g_byte_array_append(payload, (const guint8 *) &count, sizeof (count));
+	return payload;
+}
+
+static gboolean validate_config_snapshot_request(gconstpointer data,
+						guint32 length, guint32 *count)
+{
+	guint32 magic;
+	guint32 offset = sizeof (magic) + sizeof (*count);
+	guint32 i;
+
+	if (!data || length < offset)
+		return FALSE;
+	memcpy(&magic, data, sizeof (magic));
+	memcpy(count, (const guint8 *) data + sizeof (magic), sizeof (*count));
+	if (magic != XMMS_CTRL_CONFIG_SNAPSHOT_MAGIC ||
+	    *count > XMMS_CTRL_MAX_PAYLOAD / 8)
+		return FALSE;
+	for (i = 0; i < *count; i++)
+	{
+		if (!xmms_ctrl_next_string(data, length, &offset) ||
+		    !xmms_ctrl_next_string(data, length, &offset))
+			return FALSE;
+	}
+	return offset == length;
+}
+
+static GByteArray *handle_config_snapshot(const XmmsCtrlBackend *backend,
+					  gconstpointer data, guint32 length)
+{
+	GByteArray *payload;
+	guint32 count = 0;
+	guint32 offset = sizeof (guint32) * 2;
+	guint32 i;
+
+	if (!validate_config_snapshot_request(data, length, &count))
+		return config_snapshot_payload(0);
+	payload = config_snapshot_payload(count);
+	for (i = 0; i < count; i++)
+	{
+		const gchar *section = xmms_ctrl_next_string(data, length, &offset);
+		const gchar *key = xmms_ctrl_next_string(data, length, &offset);
+		gchar *value = NULL;
+		gboolean found = FALSE;
+		XmmsCtrlConfigSnapshotEntry entry;
+
+		if (backend && backend->config_get)
+			found = backend->config_get(backend->user_data, section,
+					    key, &value) && value != NULL;
+		if (!found)
+		{
+			g_free(value);
+			value = NULL;
+		}
+		entry.key_length = (guint32) strlen(key) + 1;
+		entry.value_length = found ? (guint32) strlen(value) + 1 : 0;
+		entry.found = found ? 1 : 0;
+		entry.reserved = 0;
+		g_byte_array_append(payload, (const guint8 *) &entry,
+				    sizeof (entry));
+		g_byte_array_append(payload, (const guint8 *) key,
+				    entry.key_length);
+		if (found)
+			g_byte_array_append(payload, (const guint8 *) value,
+					    entry.value_length);
+		g_free(value);
+	}
+	return payload;
 }
 
 static GByteArray *handle_config_set(const XmmsCtrlBackend *backend,
@@ -243,6 +322,13 @@ XmmsCtrlServeResult xmms_ctrl_process_packet(const XmmsCtrlBackend *backend,
 		return XMMS_CTRL_SERVE_CLOSE;
 	case CMD_CONFIG_SET:
 		*reply = handle_config_set(backend, data, length);
+		return XMMS_CTRL_SERVE_CLOSE;
+	case CMD_CONFIG_SNAPSHOT:
+		*reply = handle_config_snapshot(backend, data, length);
+		return XMMS_CTRL_SERVE_CLOSE;
+	case CMD_PLUGIN_LIST_BATCH_IDENTITIES:
+		*reply = xmms_ctrl_handle_plugin_list_batch_identities(
+			backend, data, length);
 		return XMMS_CTRL_SERVE_CLOSE;
 	case CMD_VIS_FRAME:
 		*reply = handle_vis_frame(backend, data, length);

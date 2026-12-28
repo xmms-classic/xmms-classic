@@ -149,25 +149,14 @@ GByteArray *xmms_ctrl_handle_plugin_list(const XmmsCtrlBackend *backend,
 	return payload;
 }
 
-GByteArray *xmms_ctrl_handle_plugin_list_identities(
-	const XmmsCtrlBackend *backend, gconstpointer data, guint32 length)
+static void append_plugin_identity_entries(GByteArray *payload,
+					   GPtrArray *plugins,
+					   guint16 category, gboolean filter,
+					   guint32 *count)
 {
-	XmmsCtrlCategoryRequest request;
-	GByteArray *payload = g_byte_array_new();
-	GPtrArray *plugins = NULL;
-	guint32 magic = XMMS_CTRL_PLUGIN_IDENTITIES_MAGIC;
-	guint32 count = 0;
 	guint32 i;
 
-	if (xmms_ctrl_read_fixed(data, length, &request, sizeof (request)))
-	{
-		plugins = list_plugins(backend, request.category);
-		if (plugins)
-			count = plugins->len;
-	}
-	g_byte_array_append(payload, (const guint8 *) &magic, sizeof (magic));
-	g_byte_array_append(payload, (const guint8 *) &count, sizeof (count));
-	for (i = 0; i < count; i++)
+	for (i = 0; i < plugins->len; i++)
 	{
 		XmmsCtrlPluginInfo *info = g_ptr_array_index(plugins, i);
 		XmmsCtrlPluginIdentityEntry entry;
@@ -175,6 +164,8 @@ GByteArray *xmms_ctrl_handle_plugin_list_identities(
 		gsize identity_length = strlen(identity) + 1;
 		gsize description_length = strlen(info->description) + 1;
 
+		if (filter && info->category != category)
+			continue;
 		entry.index = info->index;
 		entry.category = info->category;
 		entry.flags = info->flags;
@@ -187,9 +178,68 @@ GByteArray *xmms_ctrl_handle_plugin_list_identities(
 				    entry.identity_length);
 		g_byte_array_append(payload, (const guint8 *) info->description,
 				    entry.description_length);
+		(*count)++;
 	}
+}
+
+GByteArray *xmms_ctrl_handle_plugin_list_identities(
+	const XmmsCtrlBackend *backend, gconstpointer data, guint32 length)
+{
+	XmmsCtrlCategoryRequest request;
+	GByteArray *payload = g_byte_array_new();
+	GPtrArray *plugins = NULL;
+	guint32 magic = XMMS_CTRL_PLUGIN_IDENTITIES_MAGIC;
+	guint32 count = 0;
+
+	g_byte_array_append(payload, (const guint8 *) &magic, sizeof (magic));
+	g_byte_array_append(payload, (const guint8 *) &count, sizeof (count));
+	if (xmms_ctrl_read_fixed(data, length, &request, sizeof (request)))
+	{
+		plugins = list_plugins(backend, request.category);
+		if (plugins)
+			append_plugin_identity_entries(payload, plugins,
+					       request.category, FALSE,
+					       &count);
+	}
+	memcpy(payload->data + sizeof (magic), &count, sizeof (count));
 	if (plugins)
 		g_ptr_array_unref(plugins);
+	return payload;
+}
+
+GByteArray *xmms_ctrl_handle_plugin_list_batch_identities(
+	const XmmsCtrlBackend *backend, gconstpointer data, guint32 length)
+{
+	GByteArray *payload = g_byte_array_new();
+	const XmmsCtrlCategoryRequest *requests = data;
+	guint32 magic = XMMS_CTRL_PLUGIN_IDENTITIES_MAGIC;
+	guint32 count = 0;
+	guint32 request_count;
+	guint32 i;
+
+	g_byte_array_append(payload, (const guint8 *) &magic, sizeof (magic));
+	g_byte_array_append(payload, (const guint8 *) &count, sizeof (count));
+	if (data && length > 0 &&
+	    length % sizeof (XmmsCtrlCategoryRequest) == 0)
+	{
+		request_count = length / sizeof (XmmsCtrlCategoryRequest);
+		if (request_count <= XMMS_CTRL_PLUGIN_BATCH_MAX)
+		{
+			for (i = 0; i < request_count; i++)
+			{
+				GPtrArray *plugins = list_plugins(
+					backend, requests[i].category);
+
+				if (!plugins)
+					continue;
+				append_plugin_identity_entries(payload, plugins,
+							       requests[i].category, TRUE,
+							       &count);
+				g_ptr_array_unref(plugins);
+			}
+		}
+	}
+	memcpy(payload->data + sizeof (magic), &count, sizeof (count));
 	return payload;
 }
 

@@ -21,7 +21,13 @@ typedef struct
 	gint register_calls;
 	gint register_refused;
 	gint list_calls;
+	gint batch_list_calls;
 	gint config_get_calls;
+	gint config_snapshot_calls;
+	gint snapshot_key_count;
+	gint duplicate_snapshot_keys;
+	gint mouse_snapshot_reads;
+	gint mouse_get_calls;
 	gint config_set_calls;
 	gint enable_calls;
 	gint configure_calls;
@@ -41,6 +47,7 @@ typedef struct
 	gchar *last_identity;
 	gboolean last_enabled;
 	gboolean legacy_lists;
+	gboolean legacy_batch;
 	gboolean reverse_lists;
 	pthread_t thread;
 	GMutex lock;

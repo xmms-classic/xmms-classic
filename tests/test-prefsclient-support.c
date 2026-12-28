@@ -67,6 +67,10 @@ static void record_identity(FakeServer *server, const gchar *identity)
 	server->last_identity = g_strdup(identity);
 }
 
+gboolean test_fake_handle_batch_request(FakeServer *server, gint fd,
+					guint16 command, gpointer data,
+					guint32 length);
+
 static void handle_request(FakeServer *server, gint fd)
 {
 	ClientPktHeader header;
@@ -115,6 +119,15 @@ static void handle_request(FakeServer *server, gint fd)
 		}
 	}
 	g_mutex_lock(&server->lock);
+	if (test_fake_handle_batch_request(server, fd, header.command, data,
+					   header.data_length))
+	{
+		g_mutex_unlock(&server->lock);
+		g_free(data);
+		if (!keep_open)
+			close(fd);
+		return;
+	}
 	switch (header.command)
 	{
 	case CMD_CLIENT_REGISTER:
@@ -213,6 +226,8 @@ static void handle_request(FakeServer *server, gint fd)
 			guint16 reply[2] = { 0, 0 };
 
 			server->config_get_calls++;
+			if (strcmp(key, "mouse_wheel_change") == 0)
+				server->mouse_get_calls++;
 			g_free(server->last_section);
 			g_free(server->last_key);
 			server->last_section = g_strdup(section);

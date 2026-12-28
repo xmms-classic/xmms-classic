@@ -16,6 +16,19 @@ static gint server_finished_requests(void)
 
 static gint finished_target;
 
+static gint snapshot_target;
+
+static gboolean snapshot_started_reached(gpointer data)
+{
+	gint started;
+	(void) data;
+
+	g_mutex_lock(&server.lock);
+	started = server.config_snapshot_started;
+	g_mutex_unlock(&server.lock);
+	return started >= snapshot_target;
+}
+
 static gboolean finished_reached(gpointer data)
 {
 	(void) data;
@@ -50,16 +63,19 @@ void test_slow_initial_reads_keep_gtk_usable(void)
 	gboolean destroyed = FALSE;
 	LoadState state = { FALSE, FALSE };
 	GtkWidget *apply;
-	gint before = server_request_started();
+	gint before;
 
-	prefs_fake_server_hold_next(&server, CMD_CONFIG_GET);
+	g_mutex_lock(&server.lock);
+	before = server.config_snapshot_started;
+	g_mutex_unlock(&server.lock);
+	prefs_fake_server_hold_next(&server, CMD_CONFIG_SNAPSHOT);
 	window = prefs_window_new(client);
 	g_assert_nonnull(window);
 	g_signal_connect(prefs_window_widget(window), "destroy",
 			 G_CALLBACK(track_destroy), &destroyed);
 	prefs_window_load_async(window, load_done, &state);
-	request_target = before + 1;
-	g_assert_true(pump_until(request_started_reached, NULL));
+	snapshot_target = before + 1;
+	g_assert_true(pump_until(snapshot_started_reached, NULL));
 	g_assert_false(state.done);
 	apply = find_button(prefs_window_widget(window), "Apply");
 	g_assert_nonnull(apply);
@@ -164,7 +180,7 @@ void test_slow_plugin_action_close_cancels(void)
 	gint before = server_request_started();
 
 	g_assert_nonnull(check);
-	prefs_fake_server_hold_next(&server, CMD_PLUGIN_SET_ENABLED);
+	prefs_fake_server_hold_next(&server, CMD_PLUGIN_SET_ENABLED_IDENTITY);
 	gtk_check_button_set_active(GTK_CHECK_BUTTON(check), FALSE);
 	request_target = before + 1;
 	g_assert_true(pump_until(request_started_reached, NULL));
