@@ -51,6 +51,7 @@ void input_harness_wait_flush(InputCapture *capture, int time,
 			      const char *event);
 
 GtkWidget *input_harness_file_info(const char *path);
+void input_harness_wait_file_info(GtkWidget *dialog);
 const gchar *input_harness_info_field(GtkWidget *dialog, const char *field);
 gboolean input_harness_info_readonly(GtkWidget *dialog);
 void input_harness_close_file_info(GtkWidget *dialog);

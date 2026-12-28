@@ -824,6 +824,7 @@
         "/ctrlserver/slow-peer-enqueue-ack",
         "/ctrlserver/slow-reader-deadline",
         "/ctrlserver/payload-layout",
+        "/ctrlserver/plugin-callback-slow-trace",
         "/ctrlserver/plugin-categories",
         "/ctrlserver/plugin-configure-about",
         "/ctrlserver/plugin-enable-select",
@@ -2218,6 +2219,27 @@
         "/playlist-wheel/text-follows-skin-scale"
       ]
     },
+    "test-plugin-dialog": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        }
+      ],
+      "required_cases": [
+        "/plugin-dialog/bounded-queue-rejects-overflow",
+        "/plugin-dialog/close-rejects-pending-and-late",
+        "/plugin-dialog/delayed-probes-keep-input",
+        "/plugin-dialog/slow-callback-trace-disabled",
+        "/plugin-dialog/slow-callback-trace-enabled",
+        "/plugin-dialog/unload-shutdown-rejects-callbacks"
+      ]
+    },
     "test-plugin-linkage": {
       "suites": [
         "audio",
@@ -2325,6 +2347,7 @@
         "/prefplugin-poll/async-bounded-refresh",
         "/prefplugin-poll/async-commit-state",
         "/prefplugin-poll/async-late-reply-destroy",
+        "/prefplugin-poll/async-teardown-context",
         "/prefplugin-poll/external-changes",
         "/prefplugin-poll/hidden-page",
         "/prefplugin-poll/preserves-selection",

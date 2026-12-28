@@ -26,13 +26,16 @@ libxmms_sources = files(
   'xentry.c',
   'xconvert.c',
   'charset.c',
+  'trace.c',
+  'work.c',
+  'work_dialog.c',
 )
 
 libxmms = both_libraries(
   'xmms',
   libxmms_sources,
   include_directories: [include_directories('..'), include_directories('.')],
-  dependencies: [gtk_dep, glib_dep, gmodule_dep, m_dep] + posix_extra_libs,
+  dependencies: [gtk_dep, glib_dep, gmodule_dep, threads_dep, m_dep] + posix_extra_libs,
   c_args: ['-DHAVE_CONFIG_H'],
   version: libxmms_version,
   soversion: libxmms_soversion,
