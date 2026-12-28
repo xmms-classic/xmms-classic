@@ -77,6 +77,32 @@ job_gate()
 	' "$srcdir/$file"
 }
 
+require_apt_timeouts()
+{
+	file=$1
+	min=$2
+	if awk -v min="$min" '
+		function finish() {
+			if (multi && (step == "" || step + 0 < min + 0 ||
+				(job_cap != "" && step + 0 > job_cap + 0))) {
+				print job
+				bad = 1
+			}
+			multi = 0
+		}
+		/^  [A-Za-z0-9_-]+:/ { finish(); job = $1; sub(/:$/, "", job); job_cap = "" }
+		/^    timeout-minutes:/ { job_cap = $2 }
+		/^      - / { finish(); step = "" }
+		/^        timeout-minutes:/ { step = $2 }
+		/ci-apt\.sh install[[:space:]]*\\$/ { multi = 1 }
+		END { finish(); exit bad }
+	' "$srcdir/$file" >/dev/null; then
+		ok "$file: multi-package apt install steps fit the job cap"
+	else
+		not_ok "$file: multi-package apt install steps have a timeout within the job cap"
+	fi
+}
+
 expect_classify()
 {
 	description=$1
@@ -280,6 +306,14 @@ expect_classify 'keeps mixed player and OpenCode changes on the heavy tier' true
 for workflow in ci release-gates; do
 	require_text ".github/workflows/$workflow.yml" 'git diff --name-only --no-renames' \
 		"$workflow classifies both sides of a rename"
+done
+for workflow in ci release-gates nightly package-rehearsal release-linux-packages; do
+	file=".github/workflows/$workflow.yml"
+	if [ -f "$srcdir/$file" ]; then
+		require_apt_timeouts "$file" 15
+	else
+		ok "$file: apt install timeouts (skipped: not shipped in this tree)"
+	fi
 done
 expect_classify 'keeps empty input on the heavy tier' true pull_request ''
 expect_classify 'keeps manual dispatches on the heavy tier' true \

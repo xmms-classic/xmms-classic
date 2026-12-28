@@ -158,7 +158,7 @@ jobs:
           exit 1
 
       - name: Install Meson and build dependencies
-        timeout-minutes: 10
+        timeout-minutes: 15
         run: |
           set -eu
           sh tools/ci-apt.sh install \
@@ -228,7 +228,7 @@ jobs:
           exit 1
 
       - name: Install Meson, Clang and build dependencies
-        timeout-minutes: 10
+        timeout-minutes: 15
         run: |
           set -eu
           sh tools/ci-apt.sh install \
