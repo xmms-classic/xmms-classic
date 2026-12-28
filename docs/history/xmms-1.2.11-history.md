@@ -1,6 +1,6 @@
 # The story of XMMS
 
-*The history of the original player, and how its final release is kept alive by an unrelated project today.*
+*The history of XMMS, from its origins in 1997 to its independent revival in 2026.*
 
 There was a time when a music collection on a Linux computer consisted of directories full of MP3 files and a few carefully assembled playlists. XMMS was particularly well suited to that arrangement. Open a playlist, press Play, and leave the player somewhere on the desktop. It took up remarkably little space.
 
