@@ -1,6 +1,6 @@
 ---
 name: tdd
-description: Test-driven development for XMMS Classic. Use when building features or fixing bugs test-first with Meson and just.
+description: Test-first XMMS features and bug fixes with Meson and just.
 ---
 
 # Test-driven development

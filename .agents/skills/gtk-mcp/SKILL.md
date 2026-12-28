@@ -1,6 +1,6 @@
 ---
 name: gtk-mcp
-description: Use when inspecting, testing or debugging a running GTK4 or libadwaita app from the shell with the gtk-mcp CLI - reading the widget tree, finding widgets, clicking buttons, filling entries, waiting for UI state, checking layout, CSS or accessibility, and capturing widget PNGs. Trigger when the user asks to look at, poke, verify or screenshot their GTK app's UI.
+description: Inspect, test, debug or screenshot a running GTK4 or libadwaita UI with gtk-mcp.
 license: "MIT"
 ---
 

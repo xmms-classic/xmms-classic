@@ -1,7 +1,6 @@
 ---
 name: desktop-gtk
-description: >
-  Use when the user asks about GTK 4 or GTK 3, GtkWidget, GtkBuilder or Blueprint UI files, GTK CSS, event controllers, GtkListView, gtk-rs or PyGObject apps. Produces GTK application code and UI definitions. Not for GNOME Shell extensions or libadwaita platform integration (use desktop-gnome).
+description: Build GTK 3/4 widgets, GtkBuilder or Blueprint UIs, CSS, controllers and lists.
 version: "2.0.0"
 author: "j4flmao"
 license: "MIT"

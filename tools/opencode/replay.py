@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Deterministic OpenCode replay for background handoff and repeated reads.
+"""Deterministic OpenCode replay for background handoff, repeated reads and skills.
 
 Runs isolated OpenCode sessions against a local mock OpenAI-compatible provider.
 No network, user configuration, credentials, or player build is touched.
@@ -31,6 +31,7 @@ SCENARIOS = (
     "background-failure",
     "independent-work",
     "guard-repeated-reads",
+    "skill-catalog",
     "upstream-polling",
 )
 
@@ -56,6 +57,7 @@ class MockProvider:
         self.steps = steps
         self.lock = threading.Lock()
         self.agent_requests: list[dict] = []
+        self.first_catalog = ""
         self.title_requests = 0
         self.errors: list[str] = []
         provider = self
@@ -76,6 +78,11 @@ class MockProvider:
                     return
                 with provider.lock:
                     index = len(provider.agent_requests)
+                    if index == 0:
+                        prompt = json.dumps(messages)
+                        provider.first_catalog = prompt.partition("<available_skills>")[2].partition(
+                            "</available_skills>"
+                        )[0]
                     request = {
                         "index": index,
                         "start": time.time(),
@@ -742,6 +749,45 @@ def scenario_guard(root: Path, opencode: str) -> dict:
     return case.result()
 
 
+def scenario_skill_catalog(root: Path, opencode: str) -> dict:
+    manual = ("report", "prototype", "wizard", "desktop-gnome")
+    steps = [tool_step("skill", {"id": name}) for name in manual]
+    case = Case("skill-catalog", root, opencode, [*steps, text_step("Done.")], plugin=True)
+    plugin = Path(".opencode/plugins/skill-catalog.js")
+    shutil.copyfile(REPO / plugin, case.project / plugin)
+    skills = Path(".agents/skills")
+    for name in ("desktop-gnome", "graft"):
+        shutil.copytree(REPO / skills / name, case.project / skills / name)
+    for name in ("prototype", "wizard", "research"):
+        folder = case.env.home / skills / name
+        folder.mkdir(parents=True)
+        (folder / "SKILL.md").write_text(
+            f"---\nname: {name}\ndescription: Fixture description for {name}\n---\nTest body.\n",
+            encoding="utf-8",
+        )
+    case.mock.start()
+    try:
+        result = case.run_standalone("Check skill discovery and explicit access.")
+    finally:
+        case.finish()
+    case.check(result.returncode == 0, "opencode run exits zero")
+    catalog = case.mock.first_catalog
+    case.check("<id>graft</id>" in catalog, "project skills remain visible")
+    case.check(
+        "<id>research</id>" in catalog and "Fixture description for research" not in catalog,
+        "shared descriptions change before the first model request",
+    )
+    for name in manual:
+        case.check(f"<id>{name}</id>" not in catalog, f"{name} stays out of the catalog")
+    loaded = [
+        e["part"]["state"]["input"]["id"] for e in case.cli_events
+        if e.get("type") == "tool_use" and e["part"].get("tool") == "skill"
+        and e["part"]["state"]["status"] == "completed"
+    ]
+    case.check(loaded == list(manual), "all four manual skills load by ID")
+    return case.result()
+
+
 def scenario_upstream_polling(root: Path, opencode: str) -> dict:
     steps = [
         tool_step("shell", {"command": "sleep 2.5; echo finished", "background": True}),
@@ -798,6 +844,7 @@ def main() -> int:
         "background-failure": scenario_background_failure,
         "independent-work": scenario_independent_work,
         "guard-repeated-reads": scenario_guard,
+        "skill-catalog": scenario_skill_catalog,
         "upstream-polling": scenario_upstream_polling,
     }
     results = []

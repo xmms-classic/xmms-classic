@@ -1,7 +1,6 @@
 ---
 name: firecrawl-search
-description: |
-  Web search with full page content. Use when no URL is known: finding sources, articles, or news. For papers use firecrawl-research-index; for library, API, error, or bug questions use firecrawl-developer-index.
+description: Search the public web for sources, articles or news when the URL is unknown.
 allowed-tools:
   - Bash(firecrawl *)
   - Bash(npx firecrawl-cli *)
