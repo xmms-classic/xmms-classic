@@ -7,8 +7,8 @@ v2.6.6 supported plugin hooks and stays outside the XMMS build and CI jobs.
 
 | Control | Supported in v2.6.6 | Use |
 | --- | --- | --- |
-| `ctx.tool.hook("execute.before")` | Yes | Inspect tool input, reject a repeated unchanged read by throwing |
-| `ctx.tool.hook("execute.after")` | Yes | Record completed successful results, failed calls, and state-changing tools |
+| `ctx.tool.hook("execute.before")` | Yes | Inspect tool input, reject a repeated unchanged read or verification command by throwing |
+| `ctx.tool.hook("execute.after")` | Yes | Record completed results, bound large verification output, and track state-changing tools |
 | `ctx.session.hook("prompt")` | Yes | Clear guard state for fresh user input |
 | `ctx.event.subscribe` | Yes | Observe `experimental.job.updated` and `session.synthetic` events; clear on background completion |
 | Suspend an active model turn | No supported hook | Runtime suspends only after the model ends its turn; see the upstream reproducer |
@@ -16,6 +16,12 @@ v2.6.6 supported plugin hooks and stays outside the XMMS build and CI jobs.
 `experimental.job.updated` also fires for foreground shell probes. The guard
 records a job as background only after seeing status `running`, so foreground
 `git status` and `git rev-parse` completions do not reset the limit.
+
+OpenCode 2.6.6 has no step hook and no streaming output limit. Output bounding
+runs in `execute.after`, which can replace `event.result` for a completed call.
+A tool call with status `error` cannot be rewritten this way. Nonzero shell
+exits arrive as completed results with `metadata.exit`, so their output is
+bounded and the exit status stays visible.
 
 ## Workflow selection and source reads
 
@@ -63,6 +69,41 @@ for `git rev-parse --short HEAD`, `git rev-parse HEAD`, `git status`, and
 - State is in memory per OpenCode server session. A restart starts a fresh
   generation.
 
+## Verification output and exact verification repeats
+
+The guard recognizes verification commands such as `just` build, test, smoke,
+lint, check, CI and profile recipes; `tools/ci-wait.sh`, `tools/dev-ci.sh`,
+`tools/check-scope.sh`, `tools/dev-just.sh`, `tools/package.sh check`,
+`tools/run-quality.py` lint-family subcommands, Python tests, pytest,
+`node --test`, Meson test or compile, Ninja and CTest. Wrappers such as env
+assignments, `env`, `timeout` and `sh`/`bash` scripts are inspected. Only pure
+chains joined by `&&`, `;` or newline are classified; pipelines, `||`,
+redirections and mixed side-effect commands pass through as mutations.
+
+- A successful unchanged verification command can run once per state
+  generation. The next identical command is rejected with the previous full
+  log path and the exact inspect command. A failed verification command,
+  including a nonzero shell exit or a failed CI wait, does not count and can be
+  retried. Changed arguments, workdirs or commands are distinct identities.
+- Successful verification clears read history so build-related reads can run
+  again, but keeps verification repeat state. Successful `write`, `edit`,
+  `patch` or mutating shell commands, fresh user input, background completion
+  and synthetic session events clear verification state. State is per-session.
+- Output over `XMMS_READ_GUARD_OUTPUT_LIMIT` (default 12000 characters; `0`
+  disables) is replaced with a bounded summary: exit status, captured log path,
+  exact `sed`/`grep`/`tail` inspect commands, output head and tail, and notable
+  omitted error lines. Full output is written mode `0600` under
+  `XMMS_READ_GUARD_OUTPUT_DIR` (default `$TMPDIR/xmms-guard-output`). Metadata is
+  preserved and augmented under `xmmsOutputGuard`; OpenCode's `truncated` flag
+  is untouched. Failed verification output is bounded the same way while
+  keeping its exit status and error lines.
+
+Limits: OpenCode already caps a shell tool result near 50k characters, so the
+captured log contains what the tool returned, not necessarily unlimited
+process output. Captured logs are not pruned automatically. Classification is
+conservative; unrecognized wrappers or commands are not bounded or repeat
+blocked.
+
 ## Replay command and observed trace
 
 Replay version: `opencode v2.6.6`.
@@ -70,6 +111,7 @@ Replay version: `opencode v2.6.6`.
 ```sh
 python3 tools/opencode/replay.py
 python3 tools/opencode/replay.py --scenario guard-repeated-reads
+python3 tools/opencode/replay.py --scenario verification-output
 python3 tools/opencode/replay.py --scenario workflow-discovery --json
 python3 -m unittest tools/opencode/test_session_report.py
 ```
@@ -115,6 +157,16 @@ Observed results:
   Failed shell calls were allowed twice. A successful write cleared the state,
   then HEAD, status, and PR reads succeeded again. Fresh user input cleared the
   state in the same session and permitted a new HEAD read.
+- `verification-output`: a temporary `just lint` recipe and failing `just test`
+  recipe ran with no plugin and with all plugins. The no-plugin control grew
+  each post-tool model request by 52,536 serialized message bytes and ended at
+  275,408 bytes. The guarded run replaced four large outputs with bounded
+  summaries, grew each post-tool request by 10,121 bytes, ended at 53,150 bytes
+  and blocked the second unchanged `just lint`. A successful write reopened
+  both failed test retries, and fresh input reopened `just lint`. The mock
+  shows 51,385-character shell results because OpenCode caps shell output
+  before the guard sees it. `post_tool_growth` is serialized message bytes on
+  this fixture, not a token measurement or a live-model prediction.
 - `upstream-polling`: no-guard run made 9 model requests, executed 6 polling
   calls plus the background launch, and resumed once on completion.
 

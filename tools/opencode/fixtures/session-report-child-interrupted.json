@@ -1,0 +1,23 @@
+{
+  "info": {
+    "id": "ses_child_interrupted",
+    "parentID": "ses_parent_demo",
+    "title": "Implement xmms-classic-demo1.1",
+    "tokens": {
+      "input": 50,
+      "output": 5,
+      "reasoning": 0,
+      "cache": {
+        "read": 0,
+        "write": 0
+      }
+    }
+  },
+  "messages": [
+    {
+      "id": "msg_user_ses_child_interrupted",
+      "type": "user",
+      "text": "Implement xmms-classic-demo1.1 in worktree."
+    }
+  ]
+}

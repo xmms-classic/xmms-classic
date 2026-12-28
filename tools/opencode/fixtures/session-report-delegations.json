@@ -1,0 +1,490 @@
+{
+  "info": {
+    "id": "ses_parent_demo",
+    "title": "Synthetic delegated session",
+    "tokens": {
+      "input": 5000,
+      "output": 80,
+      "reasoning": 0,
+      "cache": {
+        "read": 0,
+        "write": 0
+      }
+    }
+  },
+  "messages": [
+    {
+      "id": "msg_user_1",
+      "type": "user",
+      "time": {
+        "created": 1
+      },
+      "text": "Run the workflow."
+    },
+    {
+      "type": "assistant",
+      "tokens": {
+        "input": 100,
+        "cache": {
+          "read": 0,
+          "write": 0
+        },
+        "output": 10
+      },
+      "content": [
+        {
+          "type": "tool",
+          "id": "call_1",
+          "name": "shell",
+          "state": {
+            "status": "completed",
+            "input": {
+              "command": "graft ask 'where is x' --source"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "graft result"
+              }
+            ],
+            "metadata": {
+              "exit": 0
+            }
+          }
+        },
+        {
+          "type": "tool",
+          "id": "call_2",
+          "name": "read",
+          "state": {
+            "status": "completed",
+            "input": {
+              "path": "/sandbox/src/a.c"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "source line"
+              }
+            ],
+            "metadata": {}
+          }
+        }
+      ]
+    },
+    {
+      "type": "assistant",
+      "tokens": {
+        "input": 150,
+        "cache": {
+          "read": 0,
+          "write": 0
+        },
+        "output": 10
+      },
+      "content": [
+        {
+          "type": "tool",
+          "id": "call_3",
+          "name": "shell",
+          "state": {
+            "status": "completed",
+            "input": {
+              "command": "bd show xmms-classic-demo1.1 --short"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "ticket summary"
+              }
+            ],
+            "metadata": {
+              "exit": 0
+            }
+          }
+        },
+        {
+          "type": "tool",
+          "id": "call_4",
+          "name": "shell",
+          "state": {
+            "status": "completed",
+            "input": {
+              "command": "just lint"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "lint ok"
+              }
+            ],
+            "metadata": {
+              "exit": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "assistant",
+      "tokens": {
+        "input": 400,
+        "cache": {
+          "read": 0,
+          "write": 0
+        },
+        "output": 10
+      },
+      "content": [
+        {
+          "type": "tool",
+          "id": "call_5",
+          "name": "subagent",
+          "state": {
+            "status": "completed",
+            "input": {
+              "agent": "general",
+              "description": "Implement xmms-classic-demo1.1",
+              "prompt": "Implement xmms-classic-demo1.1 in worktree. Follow docs/STANDARDS.md."
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "implemented"
+              }
+            ],
+            "metadata": {}
+          }
+        }
+      ]
+    },
+    {
+      "type": "assistant",
+      "tokens": {
+        "input": 1200,
+        "cache": {
+          "read": 0,
+          "write": 0
+        },
+        "output": 10
+      },
+      "content": [
+        {
+          "type": "tool",
+          "id": "call_6",
+          "name": "subagent",
+          "state": {
+            "status": "error",
+            "input": {
+              "agent": "general",
+              "description": "Implement xmms-classic-demo1.1",
+              "prompt": "Implement xmms-classic-demo1.1 in worktree. Follow docs/STANDARDS.md."
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "interrupted"
+              }
+            ],
+            "error": {
+              "name": "InterruptedError",
+              "message": "child interrupted"
+            }
+          }
+        },
+        {
+          "type": "tool",
+          "id": "call_7",
+          "name": "subagent",
+          "state": {
+            "status": "completed",
+            "input": {
+              "agent": "general",
+              "description": "Standards review",
+              "prompt": "Review the diff against repository standards. Report Standards findings."
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "no findings"
+              }
+            ],
+            "metadata": {}
+          }
+        }
+      ]
+    },
+    {
+      "type": "assistant",
+      "tokens": {
+        "input": 2100,
+        "cache": {
+          "read": 0,
+          "write": 0
+        },
+        "output": 10
+      },
+      "content": [
+        {
+          "type": "tool",
+          "id": "call_8",
+          "name": "subagent",
+          "state": {
+            "status": "completed",
+            "input": {
+              "agent": "general",
+              "description": "Spec review",
+              "prompt": "Review the diff against the Beads spec and acceptance criteria. Report Spec findings."
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "no findings"
+              }
+            ],
+            "metadata": {}
+          }
+        },
+        {
+          "type": "tool",
+          "id": "call_9",
+          "name": "shell",
+          "state": {
+            "status": "completed",
+            "input": {
+              "command": "just lint"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "lint ok"
+              }
+            ],
+            "metadata": {
+              "exit": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "assistant",
+      "tokens": {
+        "input": 2600,
+        "cache": {
+          "read": 0,
+          "write": 0
+        },
+        "output": 10
+      },
+      "content": [
+        {
+          "type": "tool",
+          "id": "call_10",
+          "name": "subagent",
+          "state": {
+            "status": "completed",
+            "input": {
+              "agent": "general",
+              "description": "Standards follow-up",
+              "prompt": "Standards reviewer follow-up on the new revision. Confirm clearance."
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "clear"
+              }
+            ],
+            "metadata": {}
+          }
+        },
+        {
+          "type": "tool",
+          "id": "call_11",
+          "name": "shell",
+          "state": {
+            "status": "completed",
+            "input": {
+              "command": "just test foo"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "test ok"
+              }
+            ],
+            "metadata": {
+              "exit": 0
+            }
+          }
+        },
+        {
+          "type": "tool",
+          "id": "call_12",
+          "name": "shell",
+          "state": {
+            "status": "completed",
+            "input": {
+              "command": "just test bar"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "test ok"
+              }
+            ],
+            "metadata": {
+              "exit": 0
+            }
+          }
+        },
+        {
+          "type": "tool",
+          "id": "call_13",
+          "name": "shell",
+          "state": {
+            "status": "completed",
+            "input": {
+              "command": "tools/ci-wait.sh --pr 319"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "green"
+              }
+            ],
+            "metadata": {
+              "exit": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "assistant",
+      "tokens": {
+        "input": 3000,
+        "cache": {
+          "read": 0,
+          "write": 0
+        },
+        "output": 10
+      },
+      "content": [
+        {
+          "type": "tool",
+          "id": "call_14",
+          "name": "subagent",
+          "state": {
+            "status": "completed",
+            "input": {
+              "agent": "general",
+              "description": "Spec follow-up",
+              "prompt": "Beads Spec reviewer follow-up on the new revision. Confirm clearance."
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "clear"
+              }
+            ],
+            "metadata": {}
+          }
+        },
+        {
+          "type": "tool",
+          "id": "call_15",
+          "name": "shell",
+          "state": {
+            "status": "completed",
+            "input": {
+              "command": "tools/ci-wait.sh --pr 319"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "green"
+              }
+            ],
+            "metadata": {
+              "exit": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "type": "assistant",
+      "tokens": {
+        "input": 5000,
+        "cache": {
+          "read": 0,
+          "write": 0
+        },
+        "output": 10
+      },
+      "content": [
+        {
+          "type": "tool",
+          "id": "call_16",
+          "name": "shell",
+          "state": {
+            "status": "completed",
+            "input": {
+              "command": "just lint"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "lint ok again"
+              }
+            ],
+            "metadata": {
+              "exit": 0
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "msg_nested_standards",
+      "type": "synthetic",
+      "metadata": {
+        "source": "subagent",
+        "childID": "ses_child_standards",
+        "state": "completed"
+      },
+      "text": "<background-result>done</background-result>"
+    },
+    {
+      "id": "msg_nested_spec",
+      "type": "synthetic",
+      "metadata": {
+        "source": "subagent",
+        "childID": "ses_child_spec",
+        "state": "completed"
+      },
+      "text": "<background-result>done</background-result>"
+    },
+    {
+      "id": "msg_nested_interrupted",
+      "type": "synthetic",
+      "metadata": {
+        "source": "subagent",
+        "childID": "ses_child_interrupted",
+        "state": "error"
+      },
+      "text": "<background-result>interrupted</background-result>"
+    },
+    {
+      "id": "msg_nested_implementer",
+      "type": "synthetic",
+      "metadata": {
+        "source": "subagent",
+        "childID": "ses_child_implementer",
+        "state": "completed"
+      },
+      "text": "<background-result>done</background-result>"
+    }
+  ]
+}

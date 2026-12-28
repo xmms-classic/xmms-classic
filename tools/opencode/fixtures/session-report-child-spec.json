@@ -1,0 +1,56 @@
+{
+  "info": {
+    "id": "ses_child_spec",
+    "parentID": "ses_parent_demo",
+    "title": "Spec review",
+    "tokens": {
+      "input": 50,
+      "output": 5,
+      "reasoning": 0,
+      "cache": {
+        "read": 0,
+        "write": 0
+      }
+    }
+  },
+  "messages": [
+    {
+      "id": "msg_user_ses_child_spec",
+      "type": "user",
+      "text": "Review the diff against the Beads spec and acceptance criteria."
+    },
+    {
+      "type": "assistant",
+      "tokens": {
+        "input": 50,
+        "cache": {
+          "read": 0,
+          "write": 0
+        },
+        "output": 10
+      },
+      "content": [
+        {
+          "type": "tool",
+          "id": "call_ses_child_spec_0",
+          "name": "shell",
+          "state": {
+            "status": "completed",
+            "input": {
+              "command": "tools/ci-wait.sh --pr 319"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "green"
+              }
+            ],
+            "metadata": {
+              "exit": 0
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

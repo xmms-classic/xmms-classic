@@ -55,9 +55,10 @@ if a blocker or ownership conflict requires more investigation.
 
 4. As each implementer completes, integrate its work into the integration
    branch. Keep parent review small: read `git diff --stat` first, then only
-   targeted risky hunks, and check the reported risk and evidence; the
-   Standards and Spec reviewers in step 6 audit the complete diff. The parent
-   session may merge directly, or use a merger subagent for a complex
+   targeted risky hunks, and check the reported risk and evidence. Keep the
+   diff stat, changed-file list and risk notes for the compact review handoff
+   in step 6; the Standards and Spec reviewers audit the complete diff. The
+   parent session may merge directly, or use a merger subagent for a complex
    conflict. Resolve conflicts against the current integration state, rerun
    the ticket's focused checks, and push the integration branch. Remove the
    dissolved child worktree and branch after integration. Do not stack child
@@ -67,16 +68,28 @@ if a blocker or ownership conflict requires more investigation.
    each integration and repeat step 3 for newly unblocked work.
 
 6. Once all tickets are complete on the integration branch, run the project's
-   `code-review` skill over the integrated diff and address findings. Start a
-   fresh Standards reviewer and a fresh Beads Spec reviewer in parallel to
-   audit the complete diff, and save both session IDs with their axes and
-   reviewed revision.
-   Send each fix and its changed hunks to the same reviewer sessions with enough
-   context to check interactions; obtain one final clearance per axis on the last
-   revision. Any edit after clearance invalidates stale clearance. Follow the
-   review skill's recovery steps for a lost session instead of silently
+   `code-review` skill over the integrated diff and address findings. Build its
+   compact handoff upfront: reviewed revision, full `git diff --stat`,
+   changed-file list, risk hotspots or hunks, and prior findings or clearance
+   state. Start a fresh Standards reviewer and a fresh Beads Spec reviewer in
+   parallel on the complete diff, and save both session IDs with their axes and
+   reviewed revision. Send each fix only to the axis or axes affected by its
+   changed hunks, using the same reviewer sessions; record one explicit
+   clearance verdict per axis for the final revision. Any edit after clearance
+   invalidates stale clearance; affected axes re-clear the new revision while
+   unaffected axes keep their recorded clearance and reason. For a lost
+   or interrupted session, follow the review skill's recovery steps instead of
    starting another full round. Rebase or merge the latest `origin/main` if
    needed and run combined focused checks.
+
+   Measure review efficiency from session exports, for example with
+   `tools/opencode/session_report.py --child`. Compare parent context growth
+   after first delegation and across reviewer rounds per axis, plus reviewer
+   tool calls and graft use. Target one initial round plus targeted
+   affected-axis follow-ups, with parent growth driven by the compact handoff
+   rather than raw source and reviewers using graft-first narrow checks. Treat
+   new full rounds, fresh reviewer sessions after fixes, or parent growth
+   outpacing the handoff as regressions to diagnose before proceeding.
 
 7. Open one PR from the integration branch to `main` using the `pr` skill
    template (summary, evidence, merge danger), listing every bead and its
