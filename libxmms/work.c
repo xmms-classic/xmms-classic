@@ -391,7 +391,6 @@ void xmms_work_shutdown_all(void)
 		if (task->source)
 		{
 			g_source_destroy(task->source);
-			g_source_unref(task->source);
 			task->source = NULL;
 		}
 		deliveries = g_list_prepend(deliveries, task);
