@@ -74,7 +74,9 @@ static gboolean core_vis_frame(gpointer data,
 	}
 	frame->pcm_channels = want_pcm ? pcm_channels : 0;
 	frame->freq_channels = want_freq ? freq_channels : 0;
-	if (!get_input_playing() || !vis_frame_available())
+	if (!get_input_playing() ||
+	    !vis_frame_select(input_get_time()) ||
+	    !vis_frame_available())
 	{
 		frame->flags = 0;
 		return FALSE;

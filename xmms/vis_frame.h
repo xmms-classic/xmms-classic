@@ -6,8 +6,14 @@
 /* Frame math shared by in-process vis plugins and vis clients. */
 #define VIS_FRAME_PCM_SAMPLES 512
 #define VIS_FRAME_FREQ_BINS 256
+#define VIS_FRAME_RING_CAPACITY 2048
 
 void vis_frame_capture(const void *pcm_data, gint nch);
+void vis_frame_push(gint time_ms, const void *pcm_data, gint nch,
+		    gint length);
+gboolean vis_frame_select(gint time_ms);
+gboolean vis_frame_selected(gint16 pcm[2][VIS_FRAME_PCM_SAMPLES],
+			    gint *nch, gint *length);
 void vis_frame_clear(void);
 void vis_frame_set_title(const gchar *title);
 guint16 vis_frame_read_title(guint16 revision, gchar *dest, gsize size);
