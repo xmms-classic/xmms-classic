@@ -334,7 +334,12 @@ void prefs_fake_server_stop(PrefsFakeServer *fake)
 		close(fake->hold_fd);
 		fake->hold_fd = -1;
 	}
+	g_mutex_lock(&fake->lock);
 	fake->stop = TRUE;
+	fake->hold_released = TRUE;
+	fake->apply_reply_released = TRUE;
+	g_cond_broadcast(&fake->cond);
+	g_mutex_unlock(&fake->lock);
 	pthread_join(fake->thread, NULL);
 	close(fake->listen_fd);
 	g_unlink(fake->path);
@@ -374,6 +379,34 @@ void prefs_fake_server_release_hold(PrefsFakeServer *fake)
 	fake->hold_released = TRUE;
 	g_cond_broadcast(&fake->cond);
 	g_mutex_unlock(&fake->lock);
+}
+
+void prefs_fake_server_hold_apply_reply(PrefsFakeServer *fake)
+{
+	g_mutex_lock(&fake->lock);
+	fake->hold_apply_reply = TRUE;
+	fake->apply_reply_reached = FALSE;
+	fake->apply_reply_released = FALSE;
+	g_mutex_unlock(&fake->lock);
+}
+
+void prefs_fake_server_release_apply_reply(PrefsFakeServer *fake)
+{
+	g_mutex_lock(&fake->lock);
+	fake->apply_reply_released = TRUE;
+	fake->hold_apply_reply = FALSE;
+	g_cond_broadcast(&fake->cond);
+	g_mutex_unlock(&fake->lock);
+}
+
+gboolean prefs_fake_server_apply_reply_reached(PrefsFakeServer *fake)
+{
+	gboolean reached;
+
+	g_mutex_lock(&fake->lock);
+	reached = fake->apply_reply_reached;
+	g_mutex_unlock(&fake->lock);
+	return reached;
 }
 
 void prefs_fake_server_set_delay(PrefsFakeServer *fake, gint command,

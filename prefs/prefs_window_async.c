@@ -36,7 +36,13 @@ void prefs_window_show_error(const gchar *heading, const GError *error)
 
 static void apply_failed(const GError *error)
 {
-	prefs_window_show_error(_("Unable to apply preferences to the player."), error);
+	if (error && error->code == PREFS_CLIENT_ERROR_UNCERTAIN)
+		prefs_window_show_error(
+			_("Unable to confirm whether preferences were saved."),
+			error);
+	else
+		prefs_window_show_error(
+			_("Unable to apply preferences to the player."), error);
 }
 
 void prefs_window_set_content_sensitive(PrefsWindow *window, gboolean sensitive)
@@ -115,8 +121,11 @@ static void apply_config_done(PrefsClient *client, GPtrArray *results,
 		return;
 	}
 	if (error)
+	{
 		prefs_async_state_record(&context->state, error);
-	else
+		apply_commit_done(FALSE, context);
+		return;
+	}
 	{
 		gboolean conflicts =
 			prefs_options_apply_conflicts(window->options,

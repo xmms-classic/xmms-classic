@@ -11,6 +11,7 @@ typedef struct
 	guint32 reply_length;
 	gint fd;
 	gboolean skipped;
+	gboolean sent;
 	GError *error;
 } PrefsClientRawResult;
 
