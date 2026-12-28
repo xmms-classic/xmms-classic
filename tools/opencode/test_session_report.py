@@ -274,7 +274,9 @@ class EfficiencyTest(unittest.TestCase):
         self.assertNotIn("child_attempts", parent)
         report = session_report.analyze_export(self.export, children)
         first, second = report.pop("child_attempts")
+        child_summary = report.pop("child_delegations")
         self.assertEqual(report, parent)
+        self.assertEqual(child_summary["attempts"], 2)
         self.assertEqual(parent["efficiency"]["repeated_targets"], {"read_paths": 1, "searches": 0})
         self.assertEqual(first["overlap"], {"read_paths": 1, "searches": 1})
         self.assertEqual(second["overlap"], {"read_paths": 0, "searches": 0})
@@ -383,6 +385,215 @@ class SessionReportEdgeTest(unittest.TestCase):
         self.assertTrue(any("command_grouping" in item for item in report["unavailable"]))
         self.assertTrue(any("output_tokens" in item for item in report["unavailable"]))
         self.assertTrue(any("nested_sessions" in item for item in report["unavailable"]))
+
+class DelegationAndVerificationTest(unittest.TestCase):
+    def setUp(self):
+        fixtures = HERE / "fixtures"
+        self.parent_export = json.loads(
+            (fixtures / "session-report-delegations.json").read_text(encoding="utf-8")
+        )
+        self.child_exports = [
+            json.loads((fixtures / f"session-report-child-{name}.json").read_text(
+                encoding="utf-8"
+            ))
+            for name in ("standards", "spec", "interrupted", "implementer")
+        ]
+
+    def test_post_delegation_growth_and_top_steps(self):
+        evidence = session_report.analyze_export(self.export())["efficiency"]
+        self.assertEqual(evidence["before_first_delegation"], {
+            "tool_calls": 4, "prompt_tokens": 400, "growth_tokens": 300,
+            "estimated_tool_tokens": 11,
+        })
+        self.assertEqual(evidence["post_delegation"], {
+            "delegation_step": 3, "latest_step": 8,
+            "delegation_prompt_tokens": 400, "latest_prompt_tokens": 5000,
+            "growth_tokens": 4600, "peak_prompt_tokens": 5000,
+            "measured_steps_from_delegation": 6,
+        })
+        top = evidence["top_growth_steps"]
+        self.assertEqual(len(top), 5)
+        self.assertEqual(top[0], {
+            "step": 8, "prompt_tokens": 5000, "growth_tokens": 2000,
+            "tool_calls": 1, "sources": {"shell": 1},
+        })
+        self.assertEqual([row["step"] for row in top], [8, 5, 4, 6, 7])
+
+    def test_verification_commands_and_repeats(self):
+        evidence = session_report.analyze_export(self.export())["efficiency"]
+        self.assertEqual(evidence["graft_calls"], 1)
+        self.assertEqual(evidence["beads_calls"], 1)
+        self.assertEqual(evidence["delegation_calls"], 6)
+        self.assertEqual(evidence["verification"], {
+            "calls": 7,
+            "labels": {
+                "just lint": 3, "just test": 2, "tools/ci-wait.sh": 2,
+            },
+            "categories": {"ci_wait": 2, "lint": 3, "tests": 2},
+            "distinct_commands": 4,
+            "repeated_commands": 3,
+            "top_repeated_labels": [
+                {"label": "just lint", "calls": 3},
+                {"label": "just test", "calls": 2},
+                {"label": "tools/ci-wait.sh", "calls": 2},
+            ],
+        })
+
+    def test_parent_delegation_classification(self):
+        report = session_report.analyze_export(self.export())
+        delegations = report["delegations"]
+        self.assertEqual(delegations["summary"], {
+            "attempts": 6,
+            "roles": {"implementer": 2, "reviewer": 4, "other": 0, "unavailable": 0},
+            "reviewer_rounds": {"standards": 2, "spec": 2, "unknown": 0},
+            "outcomes": {"completed": 5, "interrupted": 1, "unavailable": 0},
+            "duplicate_ticket_attempts": 1,
+            "duplicate_title_attempts": 1,
+            "ticket_groups": [
+                {"ticket": "xmms-classic-demo1.1", "attempts": [1, 2]},
+            ],
+            "title_groups": [{"attempts": [1, 2]}],
+        })
+        attempts = delegations["attempts"]
+        self.assertEqual(
+            [row["outcome"] for row in attempts],
+            ["completed", "interrupted", "completed", "completed", "completed", "completed"],
+        )
+        self.assertEqual(
+            [row["axis"] for row in attempts],
+            [None, None, "standards", "spec", "standards", "spec"],
+        )
+        self.assertEqual(attempts[1]["duplicate_ticket_of"], 1)
+        self.assertEqual(attempts[1]["duplicate_title_of"], 1)
+        self.assertEqual(report["tool_outcomes"], {
+            "source": "tool state.status and shell state.metadata.exit",
+            "failures_available": True,
+            "exit_metadata": "available",
+            "shell_calls": 9,
+            "completed_shell_calls": 9,
+            "completed_shell_exits_known": 9,
+        })
+        self.assertEqual(report["unavailable"], [])
+        rendered = json.dumps(report) + session_report.format_text(report)
+        self.assertNotIn("Follow docs/STANDARDS.md", rendered)
+        self.assertNotIn("Review the diff", rendered)
+        text = session_report.format_text(report)
+        for snippet in (
+            "Post-delegation growth: step=3",
+            "Top growth steps: #8 +2000",
+            "Verification commands: calls=7",
+            "Tool outcome metadata: exit metadata=available",
+            "Parent delegations: 6 calls",
+            "Duplicate ticket attempts: 1, duplicate title attempts: 1",
+        ):
+            self.assertIn(snippet, text)
+
+    def test_child_attempts_stay_separate_and_classified(self):
+        parent = session_report.analyze_export(self.export())
+        report = session_report.analyze_export(self.export(), self.child_exports)
+        summary = report.pop("child_delegations")
+        attempts = report.pop("child_attempts")
+        self.assertEqual(report, parent)
+        self.assertEqual(summary, {
+            "attempts": 4,
+            "roles": {"implementer": 2, "reviewer": 2, "other": 0, "unavailable": 0},
+            "reviewer_rounds": {"standards": 1, "spec": 1, "unknown": 0},
+            "outcomes": {"completed": 3, "interrupted": 1, "unavailable": 0},
+            "duplicate_ticket_attempts": 1,
+            "duplicate_title_attempts": 1,
+            "ticket_groups": [
+                {"ticket": "xmms-classic-demo1.1", "attempts": [3, 4]},
+            ],
+            "title_groups": [{"attempts": [3, 4]}],
+        })
+        by_id = {row["session_id"]: row for row in attempts}
+        self.assertEqual(by_id["ses_child_standards"]["role"], "reviewer")
+        self.assertEqual(by_id["ses_child_standards"]["axis"], "standards")
+        self.assertEqual(by_id["ses_child_standards"]["verification_overlap"], {
+            "commands": 1, "labels": 2,
+        })
+        self.assertEqual(by_id["ses_child_spec"]["axis"], "spec")
+        self.assertEqual(by_id["ses_child_spec"]["verification_overlap"], {
+            "commands": 1, "labels": 1,
+        })
+        self.assertEqual(by_id["ses_child_interrupted"]["outcome"], "interrupted")
+        self.assertEqual(by_id["ses_child_interrupted"]["ticket"], "xmms-classic-demo1.1")
+        self.assertEqual(by_id["ses_child_implementer"]["outcome"], "completed")
+        self.assertEqual(by_id["ses_child_implementer"]["duplicate_ticket_of"], 3)
+        self.assertEqual(by_id["ses_child_implementer"]["duplicate_title_of"], 3)
+        result = session_report.analyze_export(self.export(), self.child_exports)
+        text = session_report.format_text(result)
+        self.assertIn("Child delegations: 4 calls", text)
+        self.assertNotIn("Review the diff against", text + json.dumps(result))
+        self.assertNotIn("Follow docs/STANDARDS.md", text + json.dumps(result))
+
+    def test_missing_exit_metadata_is_reported_unavailable(self):
+        export = self.export()
+        for message in export["messages"]:
+            if message.get("type") != "assistant":
+                continue
+            for part in message.get("content", []):
+                if (isinstance(part, dict) and part.get("type") == "tool"
+                        and part.get("id") == "call_3"):
+                    del part["state"]["metadata"]["exit"]
+        report = session_report.analyze_export(export)
+        self.assertIsNone(report["failed_calls"])
+        self.assertIsNone(report["successful_retries"])
+        self.assertEqual(report["tool_outcomes"]["exit_metadata"], "unavailable")
+        self.assertFalse(report["tool_outcomes"]["failures_available"])
+        self.assertEqual(report["tool_outcomes"]["completed_shell_exits_known"], 8)
+        self.assertTrue(any("exit_metadata" in item for item in report["unavailable"]))
+        text = session_report.format_text(report)
+        self.assertIn("Failed calls: unavailable", text)
+        self.assertIn("exit metadata=unavailable", text)
+
+    def test_redacted_subagent_inputs_mark_classification_unavailable(self):
+        export = self.export()
+        for message in export["messages"]:
+            if message.get("type") != "assistant":
+                continue
+            for part in message.get("content", []):
+                if (isinstance(part, dict) and part.get("type") == "tool"
+                        and part.get("id") == "call_5"):
+                    part["state"]["input"] = {"redacted": "tool-input:private"}
+        report = session_report.analyze_export(export)
+        summary = report["delegations"]["summary"]
+        self.assertEqual(summary["roles"]["unavailable"], 1)
+        self.assertIsNone(summary["duplicate_ticket_attempts"])
+        self.assertIsNone(summary["duplicate_title_attempts"])
+        self.assertIsNone(summary["ticket_groups"])
+        self.assertIsNone(summary["title_groups"])
+        rendered = json.dumps(report) + session_report.format_text(report)
+        self.assertNotIn("private", rendered)
+
+    def test_unknown_verification_argument_is_not_disclosed(self):
+        export = {
+            "info": {"id": "ses_verify", "tokens": {"output": 1}},
+            "messages": [turn(10, 0,
+                completed_shell("just secret-recipe private-name", "ok"),
+                completed_shell("CI=1 just lint", "ok"),
+                completed_shell("meson test", "ok"),
+                completed_shell("ninja -C build", "ok"),
+                completed_shell("python3 -m unittest test_private.py", "ok"),
+            )],
+        }
+        report = session_report.analyze_export(export)
+        verification = report["efficiency"]["verification"]
+        self.assertEqual(verification["labels"], {
+            "just": 1, "just lint": 1, "meson test": 1, "ninja": 1,
+            "python3 -m unittest": 1,
+        })
+        self.assertEqual(verification["categories"], {
+            "build": 1, "lint": 1, "other": 1, "tests": 2,
+        })
+        rendered = json.dumps(report) + session_report.format_text(report)
+        self.assertNotIn("secret-recipe", rendered)
+        self.assertNotIn("private-name", rendered)
+        self.assertNotIn("test_private", rendered)
+
+    def export(self):
+        return json.loads(json.dumps(self.parent_export))
+
 
 if __name__ == "__main__":
     unittest.main()

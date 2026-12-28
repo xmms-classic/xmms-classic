@@ -50,6 +50,26 @@ JSON. Missing measurements appear as `null` in JSON and `unavailable` in text.
   the first `subagent` call. Growth can be negative after compaction. Only
   earlier assistant messages contribute tool calls and estimated tool tokens.
   A completion notification alone gives no launch time.
+- **Post-delegation growth** reports the first delegation step, its prompt, the
+  latest parent prompt, growth from delegation to latest, the peak from that
+  step onward, and how many measured steps followed. **Top growth steps** ranks
+  per-step prompt deltas (step, prompt, delta, tool count and tool sources).
+  Missing prompt fields suppress deltas that would need them.
+- **Verification commands** count shell calls containing `just`,
+  `tools/ci-wait.sh`, `meson test`/`compile`, `ninja`, `pytest` or
+  `python3 -m unittest`. Reports include safe labels such as `just lint` and
+  `tools/ci-wait.sh`, categories (`tests`, `lint`, `build`, `ci_wait`,
+  `checks`, `other`), exact-command distinct and repeat counts, and repeated
+  labels. Unknown `just` recipes report only `just`; arguments and paths stay
+  private. Hidden shell commands make verification counts unavailable.
+- **Delegations** classify parent `subagent` calls without retaining prompts,
+  descriptions or titles. Detected roles are implementer, reviewer, other or
+  unavailable. Reviewer calls are split into Standards and Spec axes and
+  counted as rounds per axis. Outcomes classify completed, interrupted and
+  unavailable calls. Repeated ticket and duplicate-title non-reviewer attempts
+  are reported separately with attempt numbers; reviewer rounds do not count as
+  duplicates. Hidden inputs mark classification or duplicate counts
+  unavailable.
 - **Repeated targets** count mentions after the first of the same `read` path
   or literal path in simple `cat` and `sed -n` range commands, including
   chains joined by `;` or `&&`. Searches match `grep` or `glob` tool calls
@@ -59,10 +79,17 @@ JSON. Missing measurements appear as `null` in JSON and `unavailable` in text.
 
 Pass each direct child export once with `--child`. Each must have a distinct
 `info.id` and an `info.parentID` matching the parent. Each `child_attempts`
-entry reports its own usage and counts distinct read paths and searches shared
-with the parent. Matching uses the exported strings, so paths in different
-worktrees can differ. Shared targets suggest where to check for duplicate
-work. Parent totals exclude all child transcripts.
+entry reports its own usage, role, axis, ticket, outcome, duplicate references,
+and counts distinct read paths, searches, verification commands and
+verification labels shared with the parent. Matching uses the exported strings,
+so paths in different worktrees can differ. Shared targets suggest where to
+check for duplicate work. A separate `child_delegations` summary reports child
+reviewer rounds per axis, outcomes and duplicate attempts. Parent totals and
+`delegations` remain separate from child totals and summaries. Child outcome
+uses the parent synthetic notification `metadata.state` for that child ID when
+visible; otherwise it is unavailable. Child role and axis use visible
+`info.title` and the first user message text only for classification; no raw
+text is emitted.
 
 ## Report definitions
 
@@ -100,9 +127,24 @@ work. Parent totals exclude all child transcripts.
   parts, plain text without heading, list, table, or code fence, and at most 200
   visible characters. Mixed messages have both text and tool parts. A message
   with several parts counts once.
-- The `unavailable` list covers these original metrics. Redacted exports retain
-  structural counts but can hide command groups, rereads, status-only messages
-  and nested metadata.
+- Tool outcomes use only verified fields: `state.status` for tool calls and
+  `state.metadata.exit` for completed shell calls. This script reads session
+  exports; live API messages supply the same fields when present. When an
+  export omits or redacts exit metadata, `tool_outcomes.exit_metadata` is
+  `unavailable`,
+  `failed_calls` and `successful_retries` stay unavailable instead of assuming
+  success, and `unavailable` names the missing metadata. Completed shell call
+  and known exit counts are reported only when tool names and status structure
+  are visible.
+- Reviewer rounds count only calls classified as reviewers on the Standards or
+  Spec axis; unknown axes are reported under `reviewer_rounds.unknown`.
+  Duplicate ticket and title attempts exclude reviewer calls and show only
+  attempt numbers or strict `xmms-classic-...` ticket IDs, never raw prompt or
+  description text.
+- The `unavailable` list covers these original metrics and new availability
+  flags. Redacted exports retain structural counts but can hide command groups,
+  rereads, status-only messages, nested metadata, verification counts,
+  delegation classification and exit metadata.
 
 ## Deterministic fixture
 
@@ -122,6 +164,14 @@ export. The unit test checks:
 
 `tools/opencode/fixtures/session-report-redacted.json` is the minimal redacted
 export attached for missing-field coverage.
+
+`tools/opencode/fixtures/session-report-delegations.json` and the synthetic
+`session-report-child-*.json` exports cover post-delegation growth, top growth
+steps, verification labels and repeats, Standards and Spec reviewer rounds,
+interrupted and completed outcomes, duplicate ticket/title attempts, child
+summaries and parent/child verification overlap. The tests also cover missing
+exit metadata, hidden subagent inputs and unknown verification recipe
+arguments without exposing source text.
 
 `tools/opencode/test_session_report.py` builds synthetic V2 sessions for
 prompt growth, output estimates, incomplete counters and child comparisons.

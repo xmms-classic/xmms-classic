@@ -1,0 +1,76 @@
+{
+  "info": {
+    "id": "ses_child_standards",
+    "parentID": "ses_parent_demo",
+    "title": "Standards review",
+    "tokens": {
+      "input": 50,
+      "output": 5,
+      "reasoning": 0,
+      "cache": {
+        "read": 0,
+        "write": 0
+      }
+    }
+  },
+  "messages": [
+    {
+      "id": "msg_user_ses_child_standards",
+      "type": "user",
+      "text": "Review the diff against repository standards."
+    },
+    {
+      "type": "assistant",
+      "tokens": {
+        "input": 50,
+        "cache": {
+          "read": 0,
+          "write": 0
+        },
+        "output": 10
+      },
+      "content": [
+        {
+          "type": "tool",
+          "id": "call_ses_child_standards_0",
+          "name": "shell",
+          "state": {
+            "status": "completed",
+            "input": {
+              "command": "just lint"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "lint ok"
+              }
+            ],
+            "metadata": {
+              "exit": 0
+            }
+          }
+        },
+        {
+          "type": "tool",
+          "id": "call_ses_child_standards_1",
+          "name": "shell",
+          "state": {
+            "status": "completed",
+            "input": {
+              "command": "just test child"
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "test ok"
+              }
+            ],
+            "metadata": {
+              "exit": 0
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
