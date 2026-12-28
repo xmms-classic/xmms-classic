@@ -222,12 +222,10 @@ void mainwin_quit_cb(void)
 	gtk_widget_hide(mainwin);
 	g_source_remove(mainwin_timeout_tag);
 	util_set_cursor(NULL);
-	/* Disk completion is timed separately from the shutdown work
-	 * around it (the save itself is a plain file write; there is no
-	 * fsync or rename step to time). */
 	disk_started = g_get_monotonic_time();
 	xmms_trace_stage("config.disk-write.begin", NULL);
 	save_config();
+	config_save_flush();
 	xmms_trace_stage_waited("config.disk-write.end", disk_started);
 	playlist_persist_flush();
 	playlist_persist_stop();

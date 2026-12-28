@@ -1379,6 +1379,25 @@ test(
 )
 
 exe = executable(
+  'test-config-persist',
+  files('test-config-persist.c', '../xmms/config_persist.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [threads_dep] + m_deps,
+  c_args: test_common_c_args + have_config,
+  install: false,
+)
+test(
+  'test-config-persist',
+  test_runner,
+  args: ['--', tests_build_dir / 'test-config-persist'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['unit'],
+  depends: [exe],
+  timeout: test_timeout,
+)
+
+exe = executable(
   'test-prefsclient-baseline',
   files(
     'test-prefsclient-baseline.c',
@@ -1516,6 +1535,8 @@ exe = executable(
   files(
     'test-cvr-default-config.c',
     '../xmms/mainwin_config.c',
+    '../xmms/config_save.c',
+    '../xmms/config_persist.c',
     '../xmms/window_positions_config.c',
     '../xmms/cvr_default.c',
     '../xmms/window_geometry.c',
@@ -1526,7 +1547,7 @@ exe = executable(
     '../libxmms/trace.c',
   ),
   include_directories: test_include_dirs,
-  dependencies: common_deps + m_deps,
+  dependencies: common_deps + [threads_dep] + m_deps,
   c_args: test_common_c_args + have_config,
   install: false,
 )

@@ -611,6 +611,25 @@
         "/codec-file-info/adts"
       ]
     },
+    "test-config-persist": {
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/config-persist/atomic-permissions",
+        "/config-persist/fail-close",
+        "/config-persist/fail-fsync",
+        "/config-persist/fail-parent-sync",
+        "/config-persist/fail-permission",
+        "/config-persist/fail-rename",
+        "/config-persist/fail-temp",
+        "/config-persist/fail-write",
+        "/config-persist/off-thread-serialize",
+        "/config-persist/ordered-delayed-write",
+        "/config-persist/partial-writes"
+      ]
+    },
     "test-comment-guard": {
       "suites": [
         "portability",

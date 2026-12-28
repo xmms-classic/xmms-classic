@@ -187,6 +187,12 @@ static void teardown_fixture(gchar *dir)
 	mock_general_list = NULL;
 }
 
+static void save_config_now(void)
+{
+	save_config();
+	g_assert_true(config_save_flush());
+}
+
 static void test_pure_plugin_list_matching(void)
 {
 	gchar *dir;
@@ -243,7 +249,7 @@ static void test_fresh_config_defaults_and_first_save(void)
 	g_assert_true(value);
 
 	simulate_runtime_loader();
-	save_config();
+	save_config_now();
 	value = read_marker(dir, &present);
 	g_assert_true(present && value);
 	list = read_gplugin_key(dir);
@@ -281,7 +287,7 @@ static void test_upgrade_enables_once_and_saves_marker(void)
 
 	simulate_runtime_loader();
 	g_assert_true(cvr_default_take_save_pending() == FALSE);
-	save_config();
+	save_config_now();
 
 	value = read_marker(dir, &present);
 	g_assert_true(present && value);
@@ -313,7 +319,7 @@ static void test_upgrade_prior_closer_preserves_position_and_includes_cvr(void)
 	g_assert_true(cvr_default_plugin_listed(cfg.enabled_gplugins));
 	g_assert_true(cvr_default_take_save_pending());
 	simulate_runtime_loader();
-	save_config();
+	save_config_now();
 
 	value = read_marker(dir, &present);
 	g_assert_true(present && value);
@@ -353,7 +359,7 @@ static void test_upgrade_already_enabled_untouched_but_marked(void)
 	g_assert_true(cvr_default_take_save_pending());
 	g_assert_false(cvr_default_auto_enabled());
 	simulate_runtime_loader();
-	save_config();
+	save_config_now();
 
 	value = read_marker(dir, &present);
 	g_assert_true(present && value);
@@ -384,7 +390,7 @@ static void test_marker_true_never_resurrects_without_gplugin_key(void)
 	g_assert_null(cfg.enabled_gplugins);
 	g_assert_false(cvr_default_take_save_pending());
 	simulate_runtime_loader();
-	save_config();
+	save_config_now();
 
 	value = read_marker(dir, &present);
 	g_assert_true(present && value);
@@ -413,7 +419,7 @@ static void test_separate_user_dirs_migrate_independently(void)
 	read_config();
 	g_assert_true(cvr_default_take_save_pending());
 	simulate_runtime_loader();
-	save_config();
+	save_config_now();
 	value = read_marker(dir_a, &present);
 	g_assert_true(present && value);
 
@@ -426,7 +432,7 @@ static void test_separate_user_dirs_migrate_independently(void)
 	read_config();
 	g_assert_true(cvr_default_take_save_pending());
 	simulate_runtime_loader();
-	save_config();
+	save_config_now();
 	value = read_marker(dir_b, &present);
 	g_assert_true(present && value);
 
