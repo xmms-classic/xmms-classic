@@ -36,5 +36,6 @@ void test_async_poll_bounded_and_refresh(void);
 void test_async_poll_late_reply_after_destroy(void);
 void test_async_actions_and_failure(void);
 void test_async_commit_state(void);
+void test_async_teardown_and_context(void);
 
 #endif

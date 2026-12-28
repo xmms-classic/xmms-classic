@@ -17,6 +17,7 @@
 
 #include "control_server.h"
 #include "control_registry.h"
+#include "libxmms/trace.h"
 
 XmmsCtrlPluginInfo *xmms_ctrl_plugin_info_new(guint16 index, guint16 category,
 					      guint16 flags,
@@ -211,7 +212,9 @@ static GByteArray *handle_plugin_ref(const XmmsCtrlBackend *backend,
 {
 	XmmsCtrlPluginRef ref;
 	gboolean ok = FALSE;
+	const gchar *stage = configure ? "plugin.configure" : "plugin.about";
 
+	XMMS_TRACE_CALLBACK(stage);
 	if (backend && read_fixed(data, length, &ref, sizeof (ref)))
 	{
 		if (configure && backend->plugin_configure)

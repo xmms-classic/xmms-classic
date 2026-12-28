@@ -16,6 +16,7 @@ static const gchar *scenarios[] = {
 	"/trace/correlation-generated",
 	"/trace/new-correlation-unique",
 	"/trace/file-defaults-to-tmp",
+	"/trace/span-stall-classes",
 	"/trace/unwritable-file",
 };
 
@@ -182,6 +183,48 @@ static void file_defaults_to_tmp(void)
 	g_assert_cmpint(g_remove(path), ==, 0);
 }
 
+static void span_stall_classes(void)
+{
+	gchar *path;
+	gchar *contents;
+	gboolean read;
+
+	path = g_strdup_printf("%s%cspan.jsonl", private_dir,
+			       G_DIR_SEPARATOR);
+	g_setenv("XMMS_TRACE", "1", TRUE);
+	g_setenv("XMMS_TRACE_FILE", path, TRUE);
+	g_assert_true(xmms_trace_enabled());
+	xmms_trace_span_end_waited("test.span.ok", 0);
+	xmms_trace_span_end_waited("test.span.warn", 9000);
+	xmms_trace_span_end_waited("test.span.investigate", 20000);
+	xmms_trace_span_end_waited("test.span.significant", 60000);
+	xmms_trace_span_end_waited("test.span.severe", 110000);
+	read = g_file_get_contents(path, &contents, NULL, NULL);
+	g_assert_true(read);
+	g_assert_nonnull(strstr(contents,
+		"\"stage\":\"test.span.ok.end\""));
+	g_assert_nonnull(strstr(contents,
+		"waited_us=0,stall=ok"));
+	g_assert_nonnull(strstr(contents,
+		"\"stage\":\"test.span.warn.end\""));
+	g_assert_nonnull(strstr(contents,
+		"waited_us=9000,stall=warn"));
+	g_assert_nonnull(strstr(contents,
+		"\"stage\":\"test.span.investigate.end\""));
+	g_assert_nonnull(strstr(contents,
+		"waited_us=20000,stall=investigate"));
+	g_assert_nonnull(strstr(contents,
+		"\"stage\":\"test.span.significant.end\""));
+	g_assert_nonnull(strstr(contents,
+		"waited_us=60000,stall=significant"));
+	g_assert_nonnull(strstr(contents,
+		"\"stage\":\"test.span.severe.end\""));
+	g_assert_nonnull(strstr(contents,
+		"waited_us=110000,stall=severe"));
+	g_free(contents);
+	g_free(path);
+}
+
 static void unwritable_file_is_silent(void)
 {
 	gchar *dir_path;
@@ -222,6 +265,8 @@ static void run_scenario(gconstpointer data)
 		new_correlation_unique();
 	else if (strcmp(path, "/trace/file-defaults-to-tmp") == 0)
 		file_defaults_to_tmp();
+	else if (strcmp(path, "/trace/span-stall-classes") == 0)
+		span_stall_classes();
 	else if (strcmp(path, "/trace/unwritable-file") == 0)
 		unwritable_file_is_silent();
 }

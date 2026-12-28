@@ -2,7 +2,7 @@
 
 #include <glib.h>
 #include "../ffmpeg/probe.h"
-#include "../file-info.h"
+#include "../ffmpeg/file_info.h"
 #include "../input-tags.h"
 #include "config.h"
 #include "network.h"
@@ -59,22 +59,5 @@ void ffaudio_song_info(char *path, char **title, int *length)
 
 void ffaudio_file_info_box(char *path)
 {
-	FfInput *input;
-	CodecFileInfo info = { .duration_ms = -1, .bitrate_bps = -1 };
-
-	if (ff_input_open(path, &ffaudio_policy, NULL, &input) < 0)
-	{
-		codec_file_info_box(path, &info);
-		return;
-	}
-	info = (CodecFileInfo) {
-		.tags = &input->tags,
-		.duration_ms = input->duration_ms,
-		.bitrate_bps = input->bitrate_bps,
-		.sample_rate = input->sample_rate,
-		.channels = input->channels,
-	};
-	codec_file_info_box(path, &info);
-	ff_input_close(input);
+	ff_input_file_info_box_async(path, &ffaudio_policy);
 }
-

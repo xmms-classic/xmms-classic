@@ -1,7 +1,7 @@
 #include <gtk/gtk.h>
 #include "policy.h"
 #include "../ffmpeg/decoder.h"
-#include "../file-info.h"
+#include "../ffmpeg/file_info.h"
 #include "xmms/playlist.h"
 #include "xmms/playlist_notify.h"
 
@@ -49,20 +49,7 @@ static void aac_song_info(char *path, char **title, int *length)
 
 static void aac_file_info_box(char *path)
 {
-	FfInput *input;
-	CodecFileInfo info;
-
-	if (ff_input_open(path, &aac_policy, NULL, &input) < 0)
-		return;
-	info = (CodecFileInfo) {
-		.tags = &input->tags,
-		.duration_ms = input->duration_ms,
-		.bitrate_bps = input->bitrate_bps,
-		.sample_rate = input->sample_rate,
-		.channels = input->channels,
-	};
-	codec_file_info_box(path, &info);
-	ff_input_close(input);
+	ff_input_file_info_box_async(path, &aac_policy);
 }
 
 /* Serialize each visualization/write pair with pause and seek requests. */

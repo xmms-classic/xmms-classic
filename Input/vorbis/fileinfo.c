@@ -36,10 +36,12 @@
 
 #include "libxmms/util.h"
 #include "libxmms/charset.h"
+#include "libxmms/work.h"
 #include <xmms/i18n.h>
 
 #include "vorbis.h"
 #include "vcedit.h"
+#include "fileinfo_probe.h"
 #include <X11/Xlib.h>
 #include "xmms/widget.h"
 #include "xmms/util_dialog.h"
@@ -59,6 +61,7 @@ static gint close_files(vcedit_state *state);
 
 extern pthread_mutex_t vf_mutex;
 static GtkWidget *window = NULL;
+static XmmsWork *probe_work;
 
 static GtkWidget *title_entry, *album_entry, *performer_entry;
 static GtkWidget *tracknumber_entry, *date_entry;
@@ -123,15 +126,6 @@ static const gchar *vorbis_genres[] =
 	N_("Merengue"), N_("Salsa"), N_("Thrash Metal"),
 	N_("Anime"), N_("JPop"), N_("Synthpop")
 };
-
-static gchar* get_comment(vorbis_comment *vc, gchar *label)
-{
-	gchar *tag;
-	if (vc && (tag = vorbis_comment_query(vc, label, 0)) != NULL)
-		return xmms_charset_from_utf8(tag);
-	else
-		return g_strdup("");
-}
 
 static void set_comment(vorbis_comment *vc, const char *label,
                         const char *text)
@@ -405,29 +399,144 @@ static void label_set_text(GtkWidget * label, char *str, ...)
 	g_free(tempstr);
 }
 
+static void set_busy(gboolean busy)
+{
+	if (window)
+		g_object_set_data(G_OBJECT(window), "file-info-busy",
+				  busy ? GINT_TO_POINTER(1) : NULL);
+}
+
+static void cancel_probe(void)
+{
+	if (probe_work)
+	{
+		XmmsWork *work = probe_work;
+
+		probe_work = NULL;
+		xmms_work_free(work);
+	}
+}
+
 static void file_info_destroyed(GtkWidget * widget, gpointer data)
 {
+	cancel_probe();
 	*(GtkWidget **) data = NULL;
+}
+
+static void reset_file_info_fields(const gchar *filename)
+{
+	gchar *title = g_strdup_printf(_("File Info - %s"),
+				       g_basename(filename));
+
+	gtk_window_set_title(GTK_WINDOW(window), title);
+	g_free(title);
+	gtk_editable_set_text(GTK_EDITABLE(filename_entry), filename);
+	gtk_editable_set_position(GTK_EDITABLE(filename_entry), -1);
+	gtk_editable_set_text(GTK_EDITABLE(title_entry), "");
+	gtk_editable_set_text(GTK_EDITABLE(performer_entry), "");
+	gtk_editable_set_text(GTK_EDITABLE(album_entry), "");
+	gtk_editable_set_text(GTK_EDITABLE(user_comment_entry), "");
+	gtk_editable_set_text(GTK_EDITABLE(genre_combo), "");
+	gtk_editable_set_text(GTK_EDITABLE(tracknumber_entry), "");
+	gtk_editable_set_text(GTK_EDITABLE(date_entry), "");
+#ifdef ALL_VORBIS_TAGS
+	gtk_editable_set_text(GTK_EDITABLE(version_entry), "");
+	gtk_editable_set_text(GTK_EDITABLE(description_entry), "");
+	gtk_editable_set_text(GTK_EDITABLE(organization_entry), "");
+	gtk_editable_set_text(GTK_EDITABLE(copyright_entry), "");
+	gtk_editable_set_text(GTK_EDITABLE(isrc_entry), "");
+	gtk_editable_set_text(GTK_EDITABLE(location_entry), "");
+#endif
+	gtk_editable_set_text(GTK_EDITABLE(rg_track_entry), "");
+	gtk_editable_set_text(GTK_EDITABLE(rg_album_entry), "");
+	gtk_editable_set_text(GTK_EDITABLE(rg_track_peak_entry), "");
+	gtk_editable_set_text(GTK_EDITABLE(rg_album_peak_entry), "");
+	gtk_check_button_set_active(GTK_CHECK_BUTTON(rg_show_button), FALSE);
+	rg_show_cb(rg_show_button, NULL);
+}
+
+static void apply_vorbis_info(const VorbisFileInfoResult *info)
+{
+	label_set_text(bitrate_label, _("Nominal bitrate: %d kbps"),
+		       info->bitrate);
+	label_set_text(avgbitrate_label, _("Average bitrate: %.1f kbps"),
+		       ((float) info->avgbitrate) / 1000);
+	label_set_text(rate_label, _("Samplerate: %d Hz"), info->rate);
+	label_set_text(channel_label, _("Channels: %d"), info->channels);
+	label_set_text(length_label, _("Length: %d:%.2d"), info->minutes,
+		       info->seconds);
+	label_set_text(filesize_label, _("File size: %d B"), info->filesize);
+	label_set_text(vendor_label, _("Vendor: %s"), info->vendor);
+	gtk_editable_set_text(GTK_EDITABLE(title_entry), info->track_name);
+	gtk_editable_set_text(GTK_EDITABLE(performer_entry), info->performer);
+	gtk_editable_set_text(GTK_EDITABLE(album_entry), info->album_name);
+	gtk_editable_set_text(GTK_EDITABLE(user_comment_entry),
+			     info->user_comment);
+	gtk_editable_set_text(GTK_EDITABLE(genre_combo), info->genre);
+	gtk_editable_set_text(GTK_EDITABLE(tracknumber_entry),
+			     info->track_number);
+	gtk_editable_set_text(GTK_EDITABLE(date_entry), info->date);
+#ifdef ALL_VORBIS_TAGS
+	gtk_editable_set_text(GTK_EDITABLE(version_entry), info->version);
+	gtk_editable_set_text(GTK_EDITABLE(description_entry),
+			     info->description);
+	gtk_editable_set_text(GTK_EDITABLE(organization_entry),
+			     info->organization);
+	gtk_editable_set_text(GTK_EDITABLE(copyright_entry),
+			     info->copyright);
+	gtk_editable_set_text(GTK_EDITABLE(isrc_entry), info->isrc);
+	gtk_editable_set_text(GTK_EDITABLE(location_entry), info->location);
+#endif
+	gtk_editable_set_text(GTK_EDITABLE(rg_track_entry),
+			     info->rg_track_gain);
+	gtk_editable_set_text(GTK_EDITABLE(rg_album_entry),
+			     info->rg_album_gain);
+	gtk_editable_set_text(GTK_EDITABLE(rg_track_peak_entry),
+			     info->rg_track_peak);
+	gtk_editable_set_position(GTK_EDITABLE(rg_track_peak_entry), -1);
+	gtk_editable_set_text(GTK_EDITABLE(rg_album_peak_entry),
+			     info->rg_album_peak);
+	gtk_editable_set_position(GTK_EDITABLE(rg_album_peak_entry), -1);
+	if (*info->rg_track_gain == '\0' && *info->rg_album_gain == '\0' &&
+	    *info->rg_track_peak == '\0' && *info->rg_album_peak == '\0')
+	{
+		gtk_check_button_set_active(GTK_CHECK_BUTTON(rg_show_button),
+					    FALSE);
+		rg_show_cb(rg_show_button, NULL);
+	}
+	else
+		gtk_check_button_set_active(GTK_CHECK_BUTTON(rg_show_button),
+					    TRUE);
+}
+
+static gpointer file_info_run(gpointer data, GCancellable *cancel)
+{
+	return vorbis_file_info_probe(data, cancel);
+}
+
+static void file_info_done(gpointer result, gpointer data)
+{
+	XmmsWork *work = data;
+
+	if (window)
+	{
+		set_busy(FALSE);
+		if (result)
+			apply_vorbis_info(result);
+	}
+	if (probe_work == work)
+	{
+		probe_work = NULL;
+		xmms_work_free(work);
+	}
 }
 
 
 void vorbis_file_info_box(char *fn)
 {
-	char *track_name, *performer, *album_name, *date, *track_number;
-	char *genre, *user_comment, *tmp;
-	char *description, *version, *isrc, *copyright, *organization;
-	char *location, *vendor = "N/A";
-	char *rg_track_gain, *rg_album_gain, *rg_track_peak, *rg_album_peak;
+	XmmsWork *work;
 
-	int time, minutes, seconds, bitrate, avgbitrate, rate, channels;
-	int filesize, i;
-
-	OggVorbis_File vf;
-	vorbis_info *vi;
-	vorbis_comment *comment = NULL;
-	FILE *fh;
-	gboolean clear_vf = FALSE;
-
+	cancel_probe();
 	g_free(vte.filename);
 	vte.filename = g_strdup(fn);
 
@@ -439,6 +548,8 @@ void vorbis_file_info_box(char *fn)
 		GtkWidget *save_button, *remove_button;
 
 		window = gtk_window_new();
+		gtk_widget_set_name(window, "vorbis-file-info");
+		xmms_work_track_window(window);
 		gtk_window_set_resizable(GTK_WINDOW(window), FALSE);
 		g_signal_connect(window, "destroy",
 				 G_CALLBACK(file_info_destroyed), &window);
@@ -486,6 +597,7 @@ void vorbis_file_info_box(char *fn)
 		gtk_grid_attach(GTK_GRID(table), label, 0, 0, 1, 1);
 
 		title_entry = gtk_entry_new();
+		gtk_widget_set_name(title_entry, "vorbis-title");
 				gtk_widget_set_hexpand(title_entry, TRUE);
 		gtk_widget_set_vexpand(title_entry, TRUE);
 		gtk_widget_set_margin_start(title_entry, 0);
@@ -504,6 +616,7 @@ void vorbis_file_info_box(char *fn)
 		gtk_grid_attach(GTK_GRID(table), label, 0, 1, 1, 1);
 
 		performer_entry = gtk_entry_new();
+		gtk_widget_set_name(performer_entry, "vorbis-artist");
 				gtk_widget_set_hexpand(performer_entry, TRUE);
 		gtk_widget_set_vexpand(performer_entry, TRUE);
 		gtk_widget_set_margin_start(performer_entry, 0);
@@ -522,6 +635,7 @@ void vorbis_file_info_box(char *fn)
 		gtk_grid_attach(GTK_GRID(table), label, 0, 2, 1, 1);
 
 		album_entry = gtk_entry_new();
+		gtk_widget_set_name(album_entry, "vorbis-album");
 				gtk_widget_set_hexpand(album_entry, TRUE);
 		gtk_widget_set_vexpand(album_entry, TRUE);
 		gtk_widget_set_margin_start(album_entry, 0);
@@ -540,6 +654,7 @@ void vorbis_file_info_box(char *fn)
 		gtk_grid_attach(GTK_GRID(table), label, 0, 3, 1, 1);
 
 		user_comment_entry = gtk_entry_new();
+		gtk_widget_set_name(user_comment_entry, "vorbis-comment");
 				gtk_widget_set_hexpand(user_comment_entry, TRUE);
 		gtk_widget_set_vexpand(user_comment_entry, TRUE);
 		gtk_widget_set_margin_start(user_comment_entry, 0);
@@ -577,6 +692,7 @@ void vorbis_file_info_box(char *fn)
 		gtk_grid_attach(GTK_GRID(table), label, 2, 4, 1, 1);
 
 		tracknumber_entry = vorbis_fileinfo_entry_new(4);
+		gtk_widget_set_name(tracknumber_entry, "vorbis-track");
 		gtk_widget_set_size_request(tracknumber_entry, 20, -1);
 				gtk_widget_set_hexpand(tracknumber_entry, TRUE);
 		gtk_widget_set_vexpand(tracknumber_entry, TRUE);
@@ -917,146 +1033,28 @@ void vorbis_file_info_box(char *fn)
 	gtk_label_set_text(GTK_LABEL(length_label), "");
 	gtk_label_set_text(GTK_LABEL(filesize_label), "");
 	gtk_label_set_text(GTK_LABEL(vendor_label), "");
+	reset_file_info_fields(vte.filename);
 
-	if ((fh = fopen(vte.filename, "r")) != NULL)
+	if (!g_strncasecmp(vte.filename, "http://", 7))
 	{
-		pthread_mutex_lock(&vf_mutex);
+		set_busy(FALSE);
+		return;
+	}
+	set_busy(TRUE);
+	{
+		gchar *path = g_strdup(vte.filename);
 
-		if (ov_open(fh, &vf, NULL, 0) == 0)
+		work = xmms_work_new(NULL);
+		if (!xmms_work_submit(work, "dialog.vorbis-file-probe",
+				      file_info_run, path, g_free,
+				      vorbis_file_info_result_free,
+				      file_info_done, work, NULL, NULL))
 		{
-			comment = ov_comment(&vf, -1);
-			if (comment && comment->vendor)
-				vendor = comment->vendor;
-
-			if ((vi = ov_info(&vf, 0)) != NULL)
-			{
-				bitrate = vi->bitrate_nominal/1000;
-				avgbitrate = ov_bitrate(&vf, -1);
-				if (avgbitrate == OV_EINVAL ||
-				    avgbitrate == OV_FALSE)
-					avgbitrate = 0;
-				rate = vi->rate;
-				channels = vi->channels;
-				clear_vf = TRUE;
-			}
-			else
-			{
-				bitrate = 0;
-				avgbitrate = 0;
-				rate = 0;
-				channels = 0;
-			}
-
-			time = ov_time_total(&vf, -1);
-			minutes = time / 60;
-			seconds = time % 60;
-			fseek(fh, 0, SEEK_END);
-			filesize = ftell(fh);
-
-			label_set_text(bitrate_label, _("Nominal bitrate: %d kbps"), bitrate);
-			label_set_text(avgbitrate_label, _("Average bitrate: %.1f kbps"), ((float) avgbitrate) / 1000);
-			label_set_text(rate_label, _("Samplerate: %d Hz"), rate);
-			label_set_text(channel_label, _("Channels: %d"), channels);
-			label_set_text(length_label, _("Length: %d:%.2d"), minutes, seconds);
-			label_set_text(filesize_label, _("File size: %d B"), filesize);
-			label_set_text(vendor_label, _("Vendor: %s"), vendor);
+			g_free(path);
+			set_busy(FALSE);
+			xmms_work_free(work);
+			return;
 		}
-		else
-			fclose(fh);
 	}
-
-
-	track_name = get_comment(comment, "title");
-	performer = get_comment(comment, "artist");
-	album_name = get_comment(comment, "album");
-	track_number = get_comment(comment, "tracknumber");
-	genre = get_comment(comment, "genre");
-	date = get_comment(comment, "date");
-	user_comment = get_comment(comment, "comment");
-	location = get_comment(comment, "location");
-	description = get_comment(comment, "description");
-	version = get_comment(comment, "version");
-	isrc = get_comment(comment, "isrc");
-	organization = get_comment(comment, "organization");
-	copyright = get_comment(comment, "copyright");
-
-	rg_track_gain = get_comment(comment, "replaygain_track_gain");
-	if (*rg_track_gain == '\0')
-	{
-		g_free(rg_track_gain);
-		rg_track_gain = get_comment(comment, "rg_radio");
-	}
-	rg_album_gain = get_comment(comment, "replaygain_album_gain");
-	if (*rg_album_gain == '\0')
-	{
-		g_free(rg_album_gain);
-		rg_album_gain = get_comment(comment, "rg_audiophile");
-	}
-	rg_track_peak = get_comment(comment, "replaygain_track_peak");
-	if (*rg_track_peak == '\0')
-	{
-		g_free(rg_track_peak);
-		rg_track_peak = get_comment(comment, "rg_peak");
-	}
-	rg_album_peak = get_comment(comment, "replaygain_album_peak");
-
-	if (clear_vf)
-		ov_clear(&vf);
-	pthread_mutex_unlock(&vf_mutex);
-
-	gtk_editable_set_text(GTK_EDITABLE(title_entry), track_name);
-	gtk_editable_set_text(GTK_EDITABLE(performer_entry), performer);
-	gtk_editable_set_text(GTK_EDITABLE(album_entry), album_name);
-	gtk_editable_set_text(GTK_EDITABLE(user_comment_entry), user_comment);
-	gtk_editable_set_text(GTK_EDITABLE(genre_combo), genre);
-	gtk_editable_set_text(GTK_EDITABLE(tracknumber_entry), track_number);
-	gtk_editable_set_text(GTK_EDITABLE(date_entry), date);
-#ifdef ALL_VORBIS_TAGS
-	gtk_editable_set_text(GTK_EDITABLE(version_entry), version);
-	gtk_editable_set_text(GTK_EDITABLE(description_entry), description);
-	gtk_editable_set_text(GTK_EDITABLE(organization_entry), organization);
-	gtk_editable_set_text(GTK_EDITABLE(copyright_entry), copyright);
-	gtk_editable_set_text(GTK_EDITABLE(isrc_entry), isrc);
-	gtk_editable_set_text(GTK_EDITABLE(location_entry), location);
-#endif
-	gtk_editable_set_text(GTK_EDITABLE(filename_entry), vte.filename);
-	gtk_editable_set_position(GTK_EDITABLE(filename_entry), -1);
-
-	gtk_editable_set_text(GTK_EDITABLE(rg_track_entry), rg_track_gain);
-	gtk_editable_set_text(GTK_EDITABLE(rg_album_entry), rg_album_gain);
-	gtk_editable_set_text(GTK_EDITABLE(rg_track_peak_entry), rg_track_peak);
-	gtk_editable_set_position(GTK_EDITABLE(rg_track_peak_entry), -1);
-	gtk_editable_set_text(GTK_EDITABLE(rg_album_peak_entry), rg_album_peak);
-	gtk_editable_set_position(GTK_EDITABLE(rg_album_peak_entry), -1);
-
-	if (*rg_track_gain == '\0' && *rg_album_gain == '\0' && *rg_track_peak == '\0' && *rg_album_peak == '\0')
-	{
-		gtk_check_button_set_active(GTK_CHECK_BUTTON(rg_show_button), FALSE);
-		rg_show_cb(rg_show_button, NULL);
-	}
-	else
-		gtk_check_button_set_active(GTK_CHECK_BUTTON(rg_show_button), TRUE);
-
-	tmp = g_strdup_printf(_("File Info - %s"), g_basename(vte.filename));
-	gtk_window_set_title(GTK_WINDOW(window), tmp);
-	g_free(tmp);
-
-
-	g_free(track_name);
-	g_free(performer);
-	g_free(album_name);
-	g_free(track_number);
-	g_free(genre);
-	g_free(date);
-	g_free(user_comment);
-	g_free(location);
-	g_free(description);
-	g_free(version);
-	g_free(isrc);
-	g_free(organization);
-	g_free(copyright);
-	g_free(rg_track_gain);
-	g_free(rg_album_gain);
-	g_free(rg_track_peak);
-	g_free(rg_album_peak);
+	probe_work = work;
 }

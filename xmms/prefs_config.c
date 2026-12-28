@@ -23,6 +23,7 @@ typedef struct
 	const gchar *key;
 	PrefsValueType type;
 	gsize offset;
+	const gchar *fallback;
 } PrefsKey;
 
 static const PrefsKey prefs_keys[] = {
@@ -67,7 +68,13 @@ static const PrefsKey prefs_keys[] = {
 	{ "playlist_font", PREFS_STRING, offsetof(Config, playlist_font) },
 	{ "mainwin_font", PREFS_STRING, offsetof(Config, mainwin_font) },
 	{ "generic_title_format", PREFS_STRING,
-	  offsetof(Config, gentitle_format) }
+	  offsetof(Config, gentitle_format) },
+	{ "eqpreset_default_file", PREFS_STRING,
+	  offsetof(Config, eqpreset_default_file),
+	  XMMS_DEFAULT_EQPRESET_DEFAULT_FILE },
+	{ "eqpreset_extension", PREFS_STRING,
+	  offsetof(Config, eqpreset_extension),
+	  XMMS_DEFAULT_EQPRESET_EXTENSION }
 };
 
 static const PrefsKey *find_key(const gchar *section, const gchar *key)
@@ -145,7 +152,8 @@ gboolean prefs_config_get(const gchar *section, const gchar *key,
 		{
 			gchar *field = *(gchar **) field_address(entry);
 
-			*value = g_strdup(field ? field : "");
+			*value = g_strdup(field ? field :
+					  (entry->fallback ? entry->fallback : ""));
 			break;
 		}
 	}
@@ -315,8 +323,10 @@ gboolean prefs_config_set(const gchar *section, const gchar *key,
 	case PREFS_STRING:
 		{
 			gchar **field = field_address(entry);
+			const gchar *current = *field ? *field :
+				(entry->fallback ? entry->fallback : "");
 
-			changed = g_strcmp0(*field ? *field : "", value) != 0;
+			changed = g_strcmp0(current, value) != 0;
 			if (changed)
 			{
 				g_free(*field);

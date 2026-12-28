@@ -24,8 +24,18 @@
 #include <stddef.h>
 
 #define XMMS_PROTOCOL_VERSION		1
+#define XMMS_CTRL_PROTOCOL_VERSION_V2	2
 #define XMMS_CTRL_MAX_PAYLOAD		(1024u * 1024u)
 #define XMMS_CTRL_REQUEST_TIMEOUT_MS	2000
+#define XMMS_CTRL_V2_HEADER_SIZE	20
+#define XMMS_CTRL_V2_HELLO_REQUEST_SIZE	12
+#define XMMS_CTRL_V2_HELLO_REPLY_SIZE	32
+#define XMMS_CTRL_V2_PROBE_SIZE		16
+#define XMMS_CTRL_INSTANCE_ID_SIZE	16
+#define XMMS_CTRL_V2_MAX_PAYLOAD	XMMS_CTRL_MAX_PAYLOAD
+#define XMMS_CTRL_V2_PROTOCOL_MIN	2
+#define XMMS_CTRL_V2_PROTOCOL_MAX	2
+#define XMMS_CTRL_V2_CAP_PING		(1u << 0)
 
 typedef struct
 {
@@ -67,7 +77,8 @@ enum
 	CMD_PLUGIN_LIST, CMD_PLUGIN_SET_ENABLED, CMD_PLUGIN_CONFIGURE,
 	CMD_PLUGIN_ABOUT, CMD_OUTPUT_SELECT, CMD_CONFIG_GET, CMD_CONFIG_SET,
 	CMD_VIS_FRAME, CMD_CLIENT_REGISTER, CMD_CLIENT_UNREGISTER,
-	CMD_SHOW_ALL_WINDOWS, CMD_SHOW_SKINNED_WINDOWS
+	CMD_SHOW_ALL_WINDOWS, CMD_SHOW_SKINNED_WINDOWS,
+	CMD_V2_HELLO
 };
 
 /* Plugin categories mirror the preference pages. New values are
@@ -175,6 +186,61 @@ XmmsCtrlVisTitleFrame;
 
 typedef enum
 {
+	XMMS_CTRL_V2_FRAME_REQUEST = 1,
+	XMMS_CTRL_V2_FRAME_REPLY = 2,
+	XMMS_CTRL_V2_FRAME_EVENT = 3
+}
+XmmsCtrlV2FrameType;
+
+typedef enum
+{
+	XMMS_CTRL_V2_HELLO_OK = 0,
+	XMMS_CTRL_V2_HELLO_UNSUPPORTED_VERSION = 1
+}
+XmmsCtrlV2HelloStatus;
+
+typedef enum
+{
+	XMMS_CTRL_V2_HANDSHAKE_ERROR = 0,
+	XMMS_CTRL_V2_HANDSHAKE_OK = 1,
+	XMMS_CTRL_V2_HANDSHAKE_LEGACY = 2,
+	XMMS_CTRL_V2_HANDSHAKE_UNSUPPORTED = 3
+}
+XmmsCtrlV2HandshakeResult;
+
+typedef struct
+{
+	guint8 version;
+	guint8 type;
+	guint16 flags;
+	guint32 request_id;
+	guint32 command;
+	guint32 length;
+}
+XmmsCtrlV2FrameHeader;
+
+typedef struct
+{
+	guint16 min_version;
+	guint16 max_version;
+	guint32 capabilities;
+	guint32 reserved;
+}
+XmmsCtrlV2HelloRequest;
+
+typedef struct
+{
+	guint16 version;
+	guint16 status;
+	guint32 capabilities;
+	guint32 max_payload;
+	guint32 reserved;
+	guint8 instance_id[XMMS_CTRL_INSTANCE_ID_SIZE];
+}
+XmmsCtrlV2HelloReply;
+
+typedef enum
+{
 	XMMS_CTRL_READ_ERROR = -1,
 	XMMS_CTRL_READ_INCOMPLETE = 0,
 	XMMS_CTRL_READ_COMPLETE = 1
@@ -192,6 +258,17 @@ typedef struct
 }
 XmmsCtrlRequestReader;
 
+typedef struct
+{
+	guint8 header[XMMS_CTRL_V2_HEADER_SIZE];
+	guint32 header_used;
+	XmmsCtrlV2FrameHeader parsed;
+	gpointer payload;
+	guint32 payload_used;
+	gboolean header_ready;
+}
+XmmsCtrlV2Reader;
+
 int xmms_ctrl_read_all(int fd, void *buf, size_t count);
 int xmms_ctrl_write_all(int fd, const void *buf, size_t count);
 gboolean xmms_ctrl_send_request(int fd, guint16 command, const void *data, guint32 length);
@@ -208,5 +285,49 @@ void xmms_ctrl_request_reader_clear(XmmsCtrlRequestReader *reader);
 XmmsCtrlReadResult xmms_ctrl_request_reader_read(XmmsCtrlRequestReader *reader,
 						 gint fd, ClientPktHeader *hdr,
 						 gpointer *data);
+
+void xmms_ctrl_v2_header_encode(const XmmsCtrlV2FrameHeader *header,
+				guint8 out[XMMS_CTRL_V2_HEADER_SIZE]);
+gboolean xmms_ctrl_v2_header_decode(const guint8 in[XMMS_CTRL_V2_HEADER_SIZE],
+				    XmmsCtrlV2FrameHeader *header);
+void xmms_ctrl_v2_hello_request_encode(const XmmsCtrlV2HelloRequest *request,
+				       guint8 out[XMMS_CTRL_V2_HELLO_REQUEST_SIZE]);
+gboolean xmms_ctrl_v2_hello_request_decode(const guint8 *in, gsize length,
+					   XmmsCtrlV2HelloRequest *request);
+void xmms_ctrl_v2_hello_reply_encode(const XmmsCtrlV2HelloReply *reply,
+				     guint8 out[XMMS_CTRL_V2_HELLO_REPLY_SIZE]);
+gboolean xmms_ctrl_v2_hello_reply_decode(const guint8 *in, gsize length,
+					 XmmsCtrlV2HelloReply *reply);
+void xmms_ctrl_v2_probe_encode(const XmmsCtrlV2HelloRequest *request,
+			       guint8 out[XMMS_CTRL_V2_PROBE_SIZE]);
+gboolean xmms_ctrl_v2_probe_is_hello(const void *data, guint32 length);
+gboolean xmms_ctrl_v2_probe_decode(const void *data, guint32 length,
+				   XmmsCtrlV2HelloRequest *request);
+gboolean xmms_ctrl_v2_negotiate(const XmmsCtrlV2HelloRequest *request,
+				guint32 server_capabilities,
+				const guint8 instance_id[XMMS_CTRL_INSTANCE_ID_SIZE],
+				XmmsCtrlV2HelloReply *reply);
+void xmms_ctrl_v2_generate_instance_id(guint8 instance_id[XMMS_CTRL_INSTANCE_ID_SIZE]);
+gboolean xmms_ctrl_v2_frame_encode(const XmmsCtrlV2FrameHeader *header,
+				   const void *payload, guint32 length,
+				   GByteArray **frame);
+gboolean xmms_ctrl_v2_send_frame(gint fd, const XmmsCtrlV2FrameHeader *header,
+				 const void *payload, guint32 length);
+XmmsCtrlV2HandshakeResult xmms_ctrl_v2_handshake(gint fd, guint16 min_version,
+						 guint16 max_version,
+						 guint32 capabilities,
+						 XmmsCtrlV2HelloReply *reply,
+						 gint timeout_ms);
+gboolean xmms_ctrl_v2_send_ping(gint fd, guint32 request_id);
+gboolean xmms_ctrl_v2_recv_reply_timeout(gint fd, guint32 request_id,
+					 guint32 command, gpointer *data,
+					 guint32 *length, gint timeout_ms);
+void xmms_ctrl_v2_reader_init(XmmsCtrlV2Reader *reader);
+void xmms_ctrl_v2_reader_clear(XmmsCtrlV2Reader *reader);
+XmmsCtrlReadResult xmms_ctrl_v2_reader_read(XmmsCtrlV2Reader *reader,
+					    gint fd,
+					    XmmsCtrlV2FrameHeader *hdr,
+					    gpointer *data);
+gboolean xmms_ctrl_v2_reader_has_partial(const XmmsCtrlV2Reader *reader);
 
 #endif

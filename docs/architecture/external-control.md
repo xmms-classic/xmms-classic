@@ -162,6 +162,115 @@ identity is refused. The core reaps the identity when the connection closes,
 so a crashed client never locks the name out. Clients send every other
 command on fresh connections, per the connection-per-command model.
 
+### Control protocol v2
+
+XMMS Classic supports a persistent v2 connection on the same `AF_UNIX`
+stream socket, selected by an optional handshake. The v1 framing and
+connection-per-command behavior are unchanged: a v1 client keeps sending one
+request per connection and receives one `ServerPktHeader` reply.
+
+The v2 wire format is explicit and independent of C struct layout. Every v2
+integer is little-endian with a fixed width, and reserved fields are sent as
+zero and ignored on receive. Limits:
+
+| Limit | Value |
+| --- | --- |
+| Maximum payload in a v2 frame | `XMMS_CTRL_V2_MAX_PAYLOAD` = 1,048,576 bytes |
+| Incomplete v1 request or v2 frame deadline | `XMMS_CTRL_REQUEST_TIMEOUT_MS` = 2000 ms |
+| Idle negotiated v2 connection | Kept open; the deadline starts only when a partial frame arrives |
+
+A v2 frame starts with a 20-byte header:
+
+| Offset | Width | Field |
+| ---: | ---: | --- |
+| 0 | 4 | Magic bytes `XM2F` |
+| 4 | 1 | Frame version, `2` |
+| 5 | 1 | Type: `1` request, `2` reply, `3` reserved event |
+| 6 | 2 | Flags, zero |
+| 8 | 4 | Request ID chosen by the client |
+| 12 | 4 | Command number from `CMD_*` |
+| 16 | 4 | Payload length, at most `XMMS_CTRL_V2_MAX_PAYLOAD` |
+| 20 | payload | Command payload |
+
+The server closes a connection after a bad magic, unsupported frame version,
+wrong frame type, payload over the limit, truncated frame deadline, or
+protocol error.
+
+#### Probing older cores
+
+A client starts v2 negotiation by sending a v1 request frame with
+`ClientPktHeader { version = 1, command = CMD_PING (31), data_length = 16 }`
+and a 16-byte payload:
+
+| Offset | Width | Field |
+| ---: | ---: | --- |
+| 0 | 4 | Probe magic bytes `XM2H` |
+| 4 | 12 | Handshake request |
+
+A core without v2 support handles this as an ordinary `CMD_PING`: it replies
+with the v1 acknowledgement header (`version = 1`, `data_length = 0`) and
+closes the connection. The client recognizes that reply as legacy and
+reconnects for the v1 connection-per-command API. A v2 core recognizes the
+`XM2H` payload, answers with a v2 handshake reply frame and keeps the
+connection open in v2 mode. Payloads shorter, longer or without the magic are
+not v2 probes and keep their v1 handling.
+
+The 12-byte handshake request payload is:
+
+| Offset | Width | Field |
+| ---: | ---: | --- |
+| 0 | 2 | Minimum version the client accepts |
+| 2 | 2 | Maximum version the client accepts |
+| 4 | 4 | Capability bits the client requests |
+| 8 | 4 | Reserved, zero |
+
+The v2 server runs protocol versions 2 through 2
+(`XMMS_CTRL_V2_PROTOCOL_MIN` to `XMMS_CTRL_V2_PROTOCOL_MAX`). A range that
+includes version 2 and has `min_version <= max_version` negotiates version 2;
+any other range receives an unsupported-version reply and the connection
+closes. The reply is a v2 reply frame with request ID zero, command
+`CMD_V2_HELLO` (73), and a 32-byte payload:
+
+| Offset | Width | Field |
+| ---: | ---: | --- |
+| 0 | 2 | Negotiated version (`2`, or `0` when unsupported) |
+| 2 | 2 | Status: `0` ok, `1` unsupported version |
+| 4 | 4 | Negotiated capabilities (`server & client`) |
+| 8 | 4 | Server maximum payload |
+| 12 | 4 | Reserved, zero |
+| 16 | 16 | Per-start instance identity |
+
+Capability bits are advertised by the server and intersected with the bits
+the client requests; unknown bits are dropped. `XMMS_CTRL_V2_CAP_PING` (bit 0)
+means v2 ping is available. Clients must not use capabilities that were not
+negotiated.
+
+The 16-byte instance identity is generated when the core's control reactor
+starts, from random UUID bytes. Every v2 connection to one running core sees
+the same identity; a new core on the same session socket, including after a
+restart, gets a different identity. The identity is not persisted. Clients
+comparing it can tell that a session now belongs to a different core.
+
+#### v2 ping and persistent connections
+
+`CMD_PING` inside a v2 frame has no payload. The client sends a request frame
+with a client-chosen request ID; the server replies with a reply frame
+carrying the same request ID and command number and no payload. The server
+answers v2 ping on the socket reader thread without queueing GTK work. After a successful
+handshake the connection stays open for repeated requests and replies; only a
+failed frame, oversized frame, partial-frame timeout or peer close ends it.
+A handshake or ping does not carry over to another connection.
+
+The wire codec lives in
+[`libxmms/ctrlproto_v2.c`](../../libxmms/ctrlproto_v2.c), the client
+handshake in
+[`libxmms/ctrlproto_v2_client.c`](../../libxmms/ctrlproto_v2_client.c); the
+server keeps v2 connections and their instance identity in
+[`xmms/control_reactor.c`](../../xmms/control_reactor.c).
+`test-ctrlproto`, `test-ctrlsocket-address` and `test-ctrlserver-registry`
+cover wire layout, limits, unsupported versions, truncation, fresh identity,
+persistent ping and v1 peers in both directions.
+
 `CMD_CONFIG_GET` and `CMD_CONFIG_SET` serve the preferences client. For
 keys in [`prefs_config.c`](../../xmms/prefs_config.c), the core reads the
 live `Config` value, applies the change to the running player, and writes

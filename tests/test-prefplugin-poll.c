@@ -287,5 +287,7 @@ int main(int argc, char **argv)
 			test_async_actions_and_failure);
 	g_test_add_func("/prefplugin-poll/async-commit-state",
 			test_async_commit_state);
+	g_test_add_func("/prefplugin-poll/async-teardown-context",
+			test_async_teardown_and_context);
 	return g_test_run();
 }

@@ -18,6 +18,7 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
 #include "xmms.h"
+#include "libxmms/trace.h"
 
 struct OutputPluginData *op_data;
 
@@ -43,15 +44,19 @@ GList *get_output_list(void)
 void output_about(int i)
 {
 	OutputPlugin *out = (OutputPlugin *) g_list_nth(op_data->output_list, i)->data;
-	if (out && out->about)
-		out->about();
+	if (!out || !out->about)
+		return;
+	XMMS_TRACE_CALLBACK("plugin.about.output");
+	out->about();
 }
 
 void output_configure(int i)
 {
 	OutputPlugin *out = (OutputPlugin *) g_list_nth(op_data->output_list, i)->data;
-	if (out && out->configure)
-		out->configure();
+	if (!out || !out->configure)
+		return;
+	XMMS_TRACE_CALLBACK("plugin.configure.output");
+	out->configure();
 }
 
 void output_get_volume(int *l, int *r)

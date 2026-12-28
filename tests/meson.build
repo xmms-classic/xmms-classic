@@ -1295,6 +1295,46 @@ test(
 )
 
 exe = executable(
+  'test-file-info-async',
+  files('test-file-info-async.c', '../Input/file-info.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  link_with: libxmms,
+  c_args: test_common_c_args,
+  install: false,
+)
+test(
+  'test-file-info-async',
+  test_runner,
+  args: ['--xvfb', '--', tests_build_dir / 'test-file-info-async'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['ui', 'integration'],
+  depends: [exe],
+  timeout: test_timeout,
+)
+
+exe = executable(
+  'test-plugin-dialog',
+  files('test-plugin-dialog.c', 'test-plugin-dialog-trace.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  link_with: [libxmms, xmms_trace],
+  c_args: test_common_c_args,
+  install: false,
+)
+test(
+  'test-plugin-dialog',
+  test_runner,
+  args: ['--xvfb', '--', tests_build_dir / 'test-plugin-dialog'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['ui', 'integration'],
+  depends: [exe],
+  timeout: test_timeout,
+)
+
+exe = executable(
   'test-prefsclient',
   files(
     'test-prefsclient.c',
@@ -1307,6 +1347,8 @@ exe = executable(
     '../prefs/prefs_client_transport.c',
     '../libxmms/trace.c',
     '../libxmms/ctrlproto.c',
+    '../libxmms/ctrlproto_v2.c',
+    '../libxmms/ctrlproto_v2_client.c',
     '../libxmms/xmmsctrl.c',
     '../libxmms/xmmsctrl_commands.c',
     '../libxmms/xmmsctrl_internal.c',
@@ -1348,6 +1390,8 @@ exe = executable(
     '../prefs/prefs_client_transport.c',
     '../libxmms/trace.c',
     '../libxmms/ctrlproto.c',
+    '../libxmms/ctrlproto_v2.c',
+    '../libxmms/ctrlproto_v2_client.c',
     '../libxmms/xmmsctrl.c',
     '../libxmms/xmmsctrl_commands.c',
     '../libxmms/xmmsctrl_internal.c',
@@ -1393,6 +1437,8 @@ exe = executable(
     '../prefs/prefs_client_transport.c',
     '../libxmms/trace.c',
     '../libxmms/ctrlproto.c',
+    '../libxmms/ctrlproto_v2.c',
+    '../libxmms/ctrlproto_v2_client.c',
     '../libxmms/xmmsctrl.c',
     '../libxmms/xmmsctrl_commands.c',
     '../libxmms/xmmsctrl_internal.c',
@@ -1441,6 +1487,8 @@ exe = executable(
     '../prefs/prefs_client_transport.c',
     '../libxmms/trace.c',
     '../libxmms/ctrlproto.c',
+    '../libxmms/ctrlproto_v2.c',
+    '../libxmms/ctrlproto_v2_client.c',
     '../libxmms/xmmsctrl.c',
     '../libxmms/xmmsctrl_commands.c',
     '../libxmms/xmmsctrl_internal.c',
@@ -1652,6 +1700,8 @@ if not get_option('coverviewerxp').disabled()
       'test-cvr-default-e2e.c',
       '../libxmms/configfile.c',
       '../libxmms/ctrlproto.c',
+      '../libxmms/ctrlproto_v2.c',
+      '../libxmms/ctrlproto_v2_client.c',
       '../libxmms/xmmsctrl.c',
       '../libxmms/xmmsctrl_commands.c',
       '../libxmms/xmmsctrl_internal.c',
@@ -1700,6 +1750,8 @@ if not get_option('coverviewerxp').disabled()
       'test-cvr-upgrade-e2e-scale.c',
       '../libxmms/configfile.c',
       '../libxmms/ctrlproto.c',
+      '../libxmms/ctrlproto_v2.c',
+      '../libxmms/ctrlproto_v2_client.c',
       '../libxmms/xmmsctrl.c',
       '../libxmms/xmmsctrl_commands.c',
       '../libxmms/xmmsctrl_internal.c',
@@ -1747,6 +1799,8 @@ if not get_option('coverviewerxp').disabled()
       'test-cvr-default-layout-e2e-scale1.c',
       '../libxmms/configfile.c',
       '../libxmms/ctrlproto.c',
+      '../libxmms/ctrlproto_v2.c',
+      '../libxmms/ctrlproto_v2_client.c',
       '../libxmms/xmmsctrl.c',
       '../libxmms/xmmsctrl_commands.c',
       '../libxmms/xmmsctrl_internal.c',
@@ -1793,6 +1847,8 @@ if not get_option('coverviewerxp').disabled()
       'test-placement-cancel-e2e.c',
       '../libxmms/configfile.c',
       '../libxmms/ctrlproto.c',
+      '../libxmms/ctrlproto_v2.c',
+      '../libxmms/ctrlproto_v2_client.c',
       '../libxmms/xmmsctrl.c',
       '../libxmms/xmmsctrl_commands.c',
       '../libxmms/xmmsctrl_internal.c',
@@ -1838,6 +1894,8 @@ if not get_option('coverviewerxp').disabled()
       'test-first-drag-e2e.c',
       '../libxmms/configfile.c',
       '../libxmms/ctrlproto.c',
+      '../libxmms/ctrlproto_v2.c',
+      '../libxmms/ctrlproto_v2_client.c',
       '../libxmms/xmmsctrl.c',
       '../libxmms/xmmsctrl_commands.c',
       '../libxmms/xmmsctrl_internal.c',
@@ -1885,6 +1943,8 @@ if not get_option('coverviewerxp').disabled()
       'test-window-recovery-e2e.c',
       '../libxmms/configfile.c',
       '../libxmms/ctrlproto.c',
+      '../libxmms/ctrlproto_v2.c',
+      '../libxmms/ctrlproto_v2_client.c',
       '../libxmms/xmmsctrl.c',
       '../libxmms/xmmsctrl_commands.c',
       '../libxmms/xmmsctrl_internal.c',
@@ -1930,6 +1990,8 @@ if not get_option('coverviewerxp').disabled()
       'test-window-recovery-behavior-e2e.c',
       '../libxmms/configfile.c',
       '../libxmms/ctrlproto.c',
+      '../libxmms/ctrlproto_v2.c',
+      '../libxmms/ctrlproto_v2_client.c',
       '../libxmms/xmmsctrl.c',
       '../libxmms/xmmsctrl_commands.c',
       '../libxmms/xmmsctrl_internal.c',
@@ -2062,6 +2124,8 @@ if not get_option('coverviewerxp').disabled()
       'test-window-positions.c',
       '../libxmms/configfile.c',
       '../libxmms/ctrlproto.c',
+      '../libxmms/ctrlproto_v2.c',
+      '../libxmms/ctrlproto_v2_client.c',
       '../libxmms/xmmsctrl.c',
       '../libxmms/xmmsctrl_commands.c',
       '../libxmms/xmmsctrl_internal.c',
@@ -2110,6 +2174,8 @@ if not get_option('coverviewerxp').disabled()
       'test-window-startup-e2e.c',
       '../libxmms/configfile.c',
       '../libxmms/ctrlproto.c',
+      '../libxmms/ctrlproto_v2.c',
+      '../libxmms/ctrlproto_v2_client.c',
       '../libxmms/xmmsctrl.c',
       '../libxmms/xmmsctrl_commands.c',
       '../libxmms/xmmsctrl_internal.c',
@@ -2157,6 +2223,8 @@ if not get_option('coverviewerxp').disabled()
       'test-window-monitor-recovery-e2e.c',
       '../libxmms/configfile.c',
       '../libxmms/ctrlproto.c',
+      '../libxmms/ctrlproto_v2.c',
+      '../libxmms/ctrlproto_v2_client.c',
       '../libxmms/xmmsctrl.c',
       '../libxmms/xmmsctrl_commands.c',
       '../libxmms/xmmsctrl_internal.c',
@@ -2204,6 +2272,8 @@ if not get_option('coverviewerxp').disabled()
       'test-window-startup-scale-e2e.c',
       '../libxmms/configfile.c',
       '../libxmms/ctrlproto.c',
+      '../libxmms/ctrlproto_v2.c',
+      '../libxmms/ctrlproto_v2_client.c',
       '../libxmms/xmmsctrl.c',
       '../libxmms/xmmsctrl_commands.c',
       '../libxmms/xmmsctrl_internal.c',
@@ -2361,6 +2431,8 @@ exe = executable(
     'prefs-fake-server.c',
     'test-x11-capture.c',
     '../libxmms/ctrlproto.c',
+    '../libxmms/ctrlproto_v2.c',
+    '../libxmms/ctrlproto_v2_client.c',
     '../libxmms/xmmsctrl.c',
     '../libxmms/xmmsctrl_commands.c',
     '../libxmms/xmmsctrl_internal.c',
@@ -2379,6 +2451,46 @@ test(
   args: ['--', tests_build_dir / 'test-prefs-launch'],
   env: test_env, workdir: tests_build_dir, suite: ['integration', 'ui'],
   depends: [exe, xmms_classic, xmms_prefs], timeout: test_timeout,
+  is_parallel: false,
+)
+
+exe = executable(
+  'test-prefs-preset-live',
+  files(
+    'test-prefs-preset-live.c',
+    '../prefs/prefs_client.c',
+    '../prefs/prefs_client_async.c',
+    '../prefs/prefs_client_config.c',
+    '../prefs/prefs_client_plugin.c',
+    '../prefs/prefs_client_transport.c',
+    '../libxmms/trace.c',
+    '../libxmms/ctrlproto.c',
+    '../libxmms/ctrlproto_v2.c',
+    '../libxmms/ctrlproto_v2_client.c',
+    '../libxmms/xmmsctrl.c',
+    '../libxmms/xmmsctrl_commands.c',
+    '../libxmms/xmmsctrl_eq.c',
+    '../libxmms/xmmsctrl_internal.c',
+    '../libxmms/configfile.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [x11_dep] + xtst_deps + [threads_dep] + m_deps,
+  link_with: [test_spawn_objects],
+  c_args: test_common_c_args + have_config + [
+    '-DXMMS_BINARY="' + xmms_binary + '"',
+    '-DPRESET_PACING_OUTPUT="' + cmdline_pacing_output.full_path() + '"',
+  ],
+  install: false,
+)
+test(
+  'test-prefs-preset-live',
+  test_runner,
+  args: ['--xvfb', '--', tests_build_dir / 'test-prefs-preset-live'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['integration', 'ui'],
+  depends: [exe, xmms_classic, cmdline_pacing_output],
+  timeout: test_timeout,
   is_parallel: false,
 )
 
@@ -2413,6 +2525,8 @@ exe = executable(
     'test-prefs-trace.c',
     'test-x11-capture.c',
     '../libxmms/ctrlproto.c',
+    '../libxmms/ctrlproto_v2.c',
+    '../libxmms/ctrlproto_v2_client.c',
     '../libxmms/xmmsctrl.c',
     '../libxmms/xmmsctrl_commands.c',
     '../libxmms/xmmsctrl_internal.c',
@@ -2469,7 +2583,10 @@ exe = executable(
     'test-ctrlserver-order.c',
     'test-ctrlserver-wake.c',
     'test-ctrlserver-dispatch.c',
+    'test-ctrlserver-callback.c',
     '../libxmms/ctrlproto.c',
+    '../libxmms/ctrlproto_v2.c',
+    '../libxmms/ctrlproto_v2_client.c',
     '../xmms/control_server.c',
     '../xmms/control_registry.c',
     '../xmms/control_reactor.c',
@@ -2480,6 +2597,7 @@ exe = executable(
   include_directories: test_include_dirs,
   dependencies: common_deps,
   c_args: test_common_c_args + have_config,
+  link_with: [libxmms, xmms_trace],
   install: false,
 )
 test(
@@ -2493,12 +2611,15 @@ exe = executable(
   files(
     'test-ctrlserver-vis.c',
     '../libxmms/ctrlproto.c',
+    '../libxmms/ctrlproto_v2.c',
+    '../libxmms/ctrlproto_v2_client.c',
     '../xmms/control_server.c',
     '../xmms/control_registry.c',
   ),
   include_directories: test_include_dirs,
   dependencies: common_deps,
   c_args: test_common_c_args + have_config,
+  link_with: [libxmms, xmms_trace],
   install: false,
 )
 test(
@@ -2512,7 +2633,10 @@ exe = executable(
   files(
     'test-ctrlserver-registry.c',
     'test-ctrlserver-dispatch.c',
+    'test-ctrlserver-v2.c',
     '../libxmms/ctrlproto.c',
+    '../libxmms/ctrlproto_v2.c',
+    '../libxmms/ctrlproto_v2_client.c',
     '../xmms/control_server.c',
     '../xmms/control_registry.c',
     '../xmms/control_reactor.c',
@@ -2523,6 +2647,7 @@ exe = executable(
   include_directories: test_include_dirs,
   dependencies: common_deps,
   c_args: test_common_c_args + have_config,
+  link_with: [libxmms, xmms_trace],
   install: false,
 )
 test(
@@ -2554,7 +2679,11 @@ exe = executable(
   'test-ctrlsocket-address',
   files(
     'test-ctrlsocket-address.c',
+    'test-ctrlsocket-v2.c',
+    'test-ctrlsocket-v2-peer.c',
     '../libxmms/ctrlproto.c',
+    '../libxmms/ctrlproto_v2.c',
+    '../libxmms/ctrlproto_v2_client.c',
     '../libxmms/xmmsctrl.c',
     '../libxmms/xmmsctrl_commands.c',
     '../libxmms/xmmsctrl_internal.c',
@@ -2566,6 +2695,7 @@ exe = executable(
   include_directories: test_include_dirs,
   dependencies: common_deps + [threads_dep] + m_deps,
   c_args: test_common_c_args + have_config,
+  link_with: [libxmms, xmms_trace],
   install: false,
 )
 test(
@@ -2579,6 +2709,8 @@ exe = executable(
   files(
     'test-ctrlsocket.c',
     '../libxmms/ctrlproto.c',
+    '../libxmms/ctrlproto_v2.c',
+    '../libxmms/ctrlproto_v2_client.c',
     '../libxmms/xmmsctrl.c',
     '../libxmms/xmmsctrl_commands.c',
     '../libxmms/xmmsctrl_internal.c',
@@ -2593,6 +2725,7 @@ exe = executable(
   include_directories: test_include_dirs,
   dependencies: common_deps + [threads_dep] + m_deps,
   c_args: test_common_c_args + have_config,
+  link_with: [libxmms, xmms_trace],
   install: false,
 )
 test(
@@ -2638,6 +2771,8 @@ exe = executable(
     '../vis/frame_poll.c',
     '../libxmms/trace.c',
     '../libxmms/ctrlproto.c',
+    '../libxmms/ctrlproto_v2.c',
+    '../libxmms/ctrlproto_v2_client.c',
     '../libxmms/xmmsctrl.c',
     '../libxmms/xmmsctrl_commands.c',
     '../libxmms/xmmsctrl_internal.c',
@@ -2774,6 +2909,8 @@ exe = executable(
     'test-vis-server.c',
     'test-x11-capture.c',
     '../libxmms/ctrlproto.c',
+    '../libxmms/ctrlproto_v2.c',
+    '../libxmms/ctrlproto_v2_client.c',
   ),
   include_directories: test_include_dirs,
   dependencies: common_deps + [x11_dep] + xtst_deps + [threads_dep] + m_deps,
@@ -2802,6 +2939,8 @@ exe = executable(
     '../libxmms/trace.c',
     '../libxmms/configfile.c',
     '../libxmms/ctrlproto.c',
+    '../libxmms/ctrlproto_v2.c',
+    '../libxmms/ctrlproto_v2_client.c',
   ),
   include_directories: test_include_dirs,
   dependencies: common_deps + [x11_dep] + xtst_deps + [threads_dep] + m_deps,
@@ -2865,6 +3004,8 @@ exe = executable(
     'test-vis-server.c',
     'test-x11-capture.c',
     '../libxmms/ctrlproto.c',
+    '../libxmms/ctrlproto_v2.c',
+    '../libxmms/ctrlproto_v2_client.c',
   ),
   include_directories: test_include_dirs,
   dependencies: common_deps + [x11_dep] + xtst_deps + [threads_dep] + m_deps,
@@ -3065,6 +3206,8 @@ exe = executable(
     'test-vis-server.c',
     'test-x11-capture.c',
     '../libxmms/ctrlproto.c',
+    '../libxmms/ctrlproto_v2.c',
+    '../libxmms/ctrlproto_v2_client.c',
     '../libxmms/visclient.c',
     '../xmms/vis_host_plugins.c',
   ),
@@ -3098,6 +3241,8 @@ exe = executable(
     'test-vis-server.c',
     'test-x11-capture.c',
     '../libxmms/ctrlproto.c',
+    '../libxmms/ctrlproto_v2.c',
+    '../libxmms/ctrlproto_v2_client.c',
   ),
   include_directories: test_include_dirs,
   dependencies: common_deps + [x11_dep] + xtst_deps + [threads_dep] + m_deps,
@@ -3167,6 +3312,8 @@ exe = executable(
     'test-vis-app-icon.c',
     'test-vis-server.c',
     '../libxmms/ctrlproto.c',
+    '../libxmms/ctrlproto_v2.c',
+    '../libxmms/ctrlproto_v2_client.c',
   ),
   include_directories: test_include_dirs,
   dependencies: common_deps + [x11_dep] + xtst_deps + [threads_dep] + m_deps,
@@ -3718,6 +3865,7 @@ exe = executable(
   files('test-pluginenum.c', '../xmms/pluginenum.c'),
   include_directories: test_include_dirs,
   dependencies: common_deps + [gmodule_dep],
+  link_with: libxmms,
   c_args: test_common_c_args + ffs_args + [
     '-DBUILD_PLUGIN_DIR="' + test_plugins_dir + '"',
     '-DDEV_PLUGIN_DIR="' + (test_plugins_dir / 'plugins') + '"',
@@ -4053,7 +4201,7 @@ if have_ffaudio
     ) + audio_fixture_sources,
     include_directories: test_include_dirs,
     dependencies: common_deps + [x11_dep] + dl_deps + m_deps,
-    link_with: libxmms,
+    link_with: [libxmms, xmms_trace],
     c_args: test_common_c_args + ffs_args + [
       '-DFFAUDIO_MODULE="' + ffaudio_plugin.full_path() + '"',
     ],
@@ -4280,6 +4428,51 @@ else
 endif
 
 
+vorbis_fileinfo_suites = audio_standard_suites + ['integration', 'ui']
+if have_oggvorbis and have_ffmpeg
+  exe = executable(
+    'test-vorbis-fileinfo-async',
+    files(
+      'test-vorbis-fileinfo-async.c',
+      'file-info-dialog-test.c',
+      'input-harness.c',
+    ) + audio_fixture_sources,
+    include_directories: test_include_dirs,
+    dependencies: common_deps + dl_deps + m_deps,
+    link_with: libxmms,
+    export_dynamic: true,
+    c_args: test_common_c_args + [
+      '-DVORBIS_MODULE="' + vorbis_plugin.full_path() + '"',
+    ],
+    install: false,
+  )
+  test(
+    'test-vorbis-fileinfo-async',
+    test_runner,
+    args: ['--xvfb', '--', tests_build_dir / 'test-vorbis-fileinfo-async'],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: vorbis_fileinfo_suites,
+    depends: [exe, vorbis_plugin],
+    timeout: test_timeout,
+  )
+else
+  if have_ffmpeg
+    vorbis_fileinfo_skip = 'test-vorbis-fileinfo-async: SKIP (Vorbis plugin unavailable)'
+  else
+    vorbis_fileinfo_skip = 'test-vorbis-fileinfo-async: SKIP (FFmpeg unavailable)'
+  endif
+  test(
+    'test-vorbis-fileinfo-async',
+    test_runner,
+    args: ['--skip', vorbis_fileinfo_skip],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: vorbis_fileinfo_suites,
+    timeout: test_timeout,
+  )
+endif
+
 vorbis_comments_suites = audio_fast_suites + ['audio-corrupt', 'unit']
 if have_oggvorbis_comments and have_ffmpeg
   exe = executable(
@@ -4428,7 +4621,7 @@ if have_ffaudio
     ) + audio_fixture_sources,
     include_directories: test_include_dirs,
     dependencies: common_deps + dl_deps + gmodule_dep + m_deps,
-    link_with: libxmms,
+    link_with: [libxmms, xmms_trace],
     export_dynamic: true,
     c_args: test_common_c_args + ffs_args + [
       '-DFFAUDIO_MODULE="' + ffaudio_plugin.full_path() + '"',
@@ -4633,6 +4826,7 @@ exe = executable(
     '../Input/id3-edit.c',
     '../Input/id3v2-write.c',
     '../Input/mpg123/mpg123.c',
+    '../Input/mpg123/fileinfo_probe.c',
     '../Input/mpg123/id3.c',
     '../Input/mpg123/id3_frame.c',
     '../Input/mpg123/id3_frame_content.c',
@@ -4645,6 +4839,7 @@ exe = executable(
   ),
   include_directories: test_include_dirs,
   dependencies: common_deps + [zlib_dep, x11_dep, threads_dep] + m_deps,
+  link_with: libxmms,
   c_args: test_common_c_args + ffs_args,
   link_args: gc_args,
   install: false,
@@ -4656,6 +4851,33 @@ test(
   workdir: tests_build_dir,
   suite: audio_standard_suites + ['unit', 'ui'],
   depends: [exe],
+  timeout: test_timeout,
+)
+
+exe = executable(
+  'test-mpg123-fileinfo-async',
+  files(
+    'test-mpg123-fileinfo-async.c',
+    'file-info-dialog-test.c',
+    'input-harness.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + dl_deps + m_deps,
+  link_with: libxmms,
+  export_dynamic: true,
+  c_args: test_common_c_args + [
+    '-DMPG123_MODULE="' + mpg123_plugin.full_path() + '"',
+  ],
+  install: false,
+)
+test(
+  'test-mpg123-fileinfo-async',
+  test_runner,
+  args: ['--xvfb', '--', tests_build_dir / 'test-mpg123-fileinfo-async'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: audio_standard_suites + ['unit', 'ui'],
+  depends: [exe, mpg123_plugin],
   timeout: test_timeout,
 )
 
@@ -4808,7 +5030,13 @@ test(
 
 exe = executable(
   'test-ctrlproto',
-  files('test-ctrlproto.c', '../libxmms/ctrlproto.c'),
+  files(
+    'test-ctrlproto.c',
+    'test-ctrlproto-v2.c',
+    '../libxmms/ctrlproto.c',
+    '../libxmms/ctrlproto_v2.c',
+    '../libxmms/ctrlproto_v2_client.c',
+  ),
   include_directories: test_include_dirs,
   dependencies: common_deps,
   c_args: test_common_c_args + have_config,

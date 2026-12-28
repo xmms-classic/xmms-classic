@@ -315,9 +315,11 @@ void read_config(void)
 		cfg.outputplugin = plugin;
 	}
 	if (cfg.eqpreset_default_file == NULL)
-		cfg.eqpreset_default_file = g_strdup("dir_default.preset");
+		cfg.eqpreset_default_file =
+			g_strdup(XMMS_DEFAULT_EQPRESET_DEFAULT_FILE);
 	if (cfg.eqpreset_extension == NULL)
-		cfg.eqpreset_extension = g_strdup("preset");
+		cfg.eqpreset_extension =
+			g_strdup(XMMS_DEFAULT_EQPRESET_EXTENSION);
 
 	g_free(filename);
 }

@@ -278,6 +278,17 @@ gboolean xmms_ctrl_outbox_queue_ack(XmmsCtrlOutbox *outbox, gint fd,
 	return queue_frame(outbox, fd, frame, keep_open);
 }
 
+gboolean xmms_ctrl_outbox_queue_frame(XmmsCtrlOutbox *outbox, gint fd,
+				      const void *data, gsize length,
+				      gboolean keep_open)
+{
+	GByteArray *frame = g_byte_array_new();
+
+	if (data && length > 0)
+		g_byte_array_append(frame, (const guint8 *) data, length);
+	return queue_frame(outbox, fd, frame, keep_open);
+}
+
 guint xmms_ctrl_outbox_prepare_poll(XmmsCtrlOutbox *outbox,
 				    struct pollfd *pfds, guint offset,
 				    guint max)

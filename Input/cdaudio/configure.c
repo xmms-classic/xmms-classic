@@ -22,6 +22,8 @@
 #include "cdaudio.h"
 #include "libxmms/titlestring.h"
 #include "libxmms/util.h"
+#include "libxmms/work.h"
+#include "drive_probe.h"
 
 #include <errno.h>
 #include <string.h>
@@ -41,6 +43,7 @@ struct driveconfig {
 };
 
 static GList *drives;
+static XmmsWork *check_work;
 
 static GtkWidget *cdda_configure_win;
 static GtkWidget *cdi_name, *cdi_name_override;
@@ -56,6 +59,11 @@ static void cdda_configurewin_destroyed(GtkWidget * widget, gpointer data)
 {
 	GList *node;
 
+	if (check_work)
+	{
+		xmms_work_free(check_work);
+		check_work = NULL;
+	}
 	for (node = drives; node; node = node->next)
 		g_free(node->data);
 	g_list_free(drives);
@@ -242,114 +250,57 @@ static void configurewin_remove_page(GtkButton *w, gpointer data)
 }
 
 
-static void configurewin_check_drive(GtkButton *w, gpointer data)
+typedef struct
 {
-	struct driveconfig *drive = data;
+	gchar *device;
+	gchar *directory;
+} CheckJob;
+
+static gpointer check_run(gpointer data, GCancellable *cancel)
+{
+	CheckJob *job = data;
+
+	if (g_cancellable_is_cancelled(cancel))
+		return NULL;
+	return cdda_probe_drive(job->device, job->directory);
+}
+
+static void check_job_free(gpointer data)
+{
+	CheckJob *job = data;
+
+	if (!job)
+		return;
+	g_free(job->device);
+	g_free(job->directory);
+	g_free(job);
+}
+
+static void check_done(gpointer result, gpointer data)
+{
+	gchar *report = result;
 	GtkWidget *window, *vbox, *label, *bbox, *closeb;
-	const char *device, *directory;
-	int fd, dae_track = -1;
-	GString *str = g_string_new("");
-	struct stat stbuf;
 
-	device = gtk_editable_get_text(GTK_EDITABLE(drive->device));
-	directory = gtk_editable_get_text(GTK_EDITABLE(drive->directory));
-
-	if ((fd = open(device, CDOPENFLAGS)) < 0)
-		g_string_sprintfa(str, _("Failed to open device %s\n"
-					 "Error: %s\n\n"),
-				  device, strerror(errno));
-	else
+	(void) data;
+	if (check_work)
 	{
-		cdda_disc_toc_t toc;
-		if (!cdda_get_toc(&toc, device))
-			g_string_append(str,
-					_("Failed to read \"Table of Contents\""
-					  "\nMaybe no disc in the drive?\n\n"));
-		else
-		{
-			int i, data = 0;
-			g_string_sprintfa(str, _("Device %s OK.\n"
-						 "Disc has %d tracks"), device,
-					  toc.last_track - toc.first_track + 1);
-			for (i = toc.first_track; i <= toc.last_track; i++)
-				if (toc.track[i].flags.data_track)
-					data++;
-				else if (dae_track < 0)
-					dae_track = i;
-			if (data > 0)
-				g_string_sprintfa(str, _(" (%d data tracks)"),
-						  data);
-			g_string_sprintfa(str, _("\nTotal length: %d:%.2d\n"),
-					  toc.leadout.minute,
-					  toc.leadout.second);
-			if (dae_track == -1)
-				g_string_sprintfa(str,
-						  _("Digital audio extraction "
-						    "not tested as the disc has "
-						    "no audio tracks\n"));
-			else
-			{
-				int start, end, fr;
-				char buffer[CD_FRAMESIZE_RAW];
-				start = LBA(toc.track[dae_track]);
-
-				if (dae_track == toc.last_track)
-					end = LBA(toc.leadout);
-				else
-					end = LBA(toc.track[dae_track + 1]);
-				fr = read_audio_data(fd, start + (end - start) / 2,
-						     1, buffer);
-				if (fr > 0)
-					g_string_sprintfa(str,
-						_("Digital audio extraction "
-						  "test: OK\n\n"));
-				else
-					g_string_sprintfa(str,
-						_("Digital audio extraction "
-						  "test failed: %s\n\n"),
-						strerror(-fr));
-			}
-		}
-		close(fd);
+		xmms_work_free(check_work);
+		check_work = NULL;
 	}
-
-	if (stat(directory, &stbuf) < 0)
-	{
-		g_string_sprintfa(str, _("Failed to check directory %s\n"
-					 "Error: %s"),
-				  directory, strerror(errno));
-	}
-	else
-	{
-		if (!S_ISDIR(stbuf.st_mode))
-			g_string_sprintfa(str,
-				_("Error: %s exists, but is not a directory"),
-				directory);
-		else
-		{
-			if (!access(directory, R_OK))
-				g_string_sprintfa(str, _("Directory %s OK."),
-						  directory);
-			else
-				g_string_sprintfa(str,
-						  _("Directory %s exists, but "
-						    "you do not have permission "
-						    "to access it."),
-						  directory);
-		}
-
-	}
-
+	if (!report)
+		return;
 	window = gtk_window_new();
-	gtk_window_set_transient_for(GTK_WINDOW(window),
-			     GTK_WINDOW(cdda_configure_win));
+	xmms_work_track_window(window);
+	if (cdda_configure_win)
+		gtk_window_set_transient_for(GTK_WINDOW(window),
+					     GTK_WINDOW(cdda_configure_win));
 	vbox = gtk_box_new(GTK_ORIENTATION_VERTICAL, 10);
 	gtk_widget_set_margin_start(vbox, 10);
 	gtk_widget_set_margin_end(vbox, 10);
 	gtk_widget_set_margin_top(vbox, 10);
 	gtk_widget_set_margin_bottom(vbox, 10);
 	gtk_window_set_child(GTK_WINDOW(window), vbox);
-	label = gtk_label_new(str->str);
+	label = gtk_label_new(report);
 	gtk_label_set_justify(GTK_LABEL(label), GTK_JUSTIFY_LEFT);
 	xmms_box_pack_start(GTK_BOX(vbox), label, TRUE, 0);
 
@@ -362,10 +313,36 @@ static void configurewin_check_drive(GtkButton *w, gpointer data)
 				  G_CALLBACK(gtk_window_destroy), window);
 	xmms_box_pack_start(GTK_BOX(bbox), closeb, TRUE, 0);
 	gtk_window_set_default_widget(GTK_WINDOW(window), closeb);
-
-	g_string_free(str, TRUE);
-
 	gtk_window_present(GTK_WINDOW(window));
+}
+
+static void configurewin_check_drive(GtkButton *w, gpointer data)
+{
+	struct driveconfig *drive = data;
+	CheckJob *job;
+	XmmsWork *work;
+
+	(void) w;
+	if (check_work)
+	{
+		xmms_work_free(check_work);
+		check_work = NULL;
+	}
+	job = g_new0(CheckJob, 1);
+	job->device = g_strdup(gtk_editable_get_text(
+		GTK_EDITABLE(drive->device)));
+	job->directory = g_strdup(gtk_editable_get_text(
+		GTK_EDITABLE(drive->directory)));
+	work = xmms_work_new(NULL);
+	if (!xmms_work_submit(work, "dialog.cdda-check", check_run, job,
+			      check_job_free, g_free, check_done, NULL,
+			      NULL, NULL))
+	{
+		check_job_free(job);
+		xmms_work_free(work);
+		return;
+	}
+	check_work = work;
 }
 
 static GtkWidget* configurewin_add_drive(struct driveinfo *drive, void *nb)
