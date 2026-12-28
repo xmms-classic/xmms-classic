@@ -182,33 +182,119 @@ static GByteArray *handle_config_set(const XmmsCtrlBackend *backend,
 	return xmms_ctrl_status_payload(ok);
 }
 
-static GByteArray *handle_vis_frame(const XmmsCtrlBackend *backend,
-				    gconstpointer data, guint32 length)
+static gboolean next_apply_string(const guint8 *bytes, guint32 length,
+				  guint32 *offset, guint32 size,
+				  const gchar **out)
 {
-	XmmsCtrlVisRequest request;
-	XmmsCtrlVisTitleFrame reply = { 0 };
-	GByteArray *payload = g_byte_array_new();
+	const gchar *text;
 
-	if (!xmms_ctrl_read_fixed(data, length, &request, sizeof (request)))
+	if (!size || size > length - *offset)
+		return FALSE;
+	text = (const gchar *) bytes + *offset;
+	if (text[size - 1] != '\0')
+		return FALSE;
+	*offset += size;
+	*out = text;
+	return TRUE;
+}
+
+static gboolean parse_config_apply_request(gconstpointer data,
+					   guint32 length,
+					   XmmsCtrlConfigEdit *edits,
+					   guint32 *count)
+{
+	const guint8 *bytes = data;
+	guint32 magic;
+	guint32 offset = XMMS_CTRL_CONFIG_APPLY_HEADER_SIZE;
+	guint32 i;
+
+	if (!data || length < offset ||
+	    !xmms_ctrl_config_snapshot_header_decode(bytes, offset, &magic,
+						     count) ||
+	    magic != XMMS_CTRL_CONFIG_APPLY_MAGIC ||
+	    *count > XMMS_CTRL_CONFIG_APPLY_MAX)
+		return FALSE;
+	for (i = 0; i < *count; i++)
 	{
-		g_byte_array_append(payload, (const guint8 *) &reply.frame,
-				    sizeof (reply.frame));
-		return payload;
+		guint32 section_len, key_len, baseline_len, value_len;
+
+		if (length - offset < XMMS_CTRL_CONFIG_APPLY_EDIT_SIZE ||
+		    !xmms_ctrl_config_apply_edit_decode(bytes + offset,
+			    XMMS_CTRL_CONFIG_APPLY_EDIT_SIZE, &section_len,
+			    &key_len, &baseline_len, &value_len))
+			return FALSE;
+		offset += XMMS_CTRL_CONFIG_APPLY_EDIT_SIZE;
+		if (!next_apply_string(bytes, length, &offset, section_len,
+				       &edits[i].section) ||
+		    !next_apply_string(bytes, length, &offset, key_len,
+				       &edits[i].key) ||
+		    !next_apply_string(bytes, length, &offset, baseline_len,
+				       &edits[i].baseline) ||
+		    !next_apply_string(bytes, length, &offset, value_len,
+				       &edits[i].value))
+			return FALSE;
 	}
-	reply.frame.wants = request.wants;
-	reply.frame.pcm_channels = request.pcm_channels;
-	reply.frame.freq_channels = request.freq_channels;
-	if (backend && backend->vis_frame)
-		backend->vis_frame(backend->user_data, &request, &reply.frame);
-	if (request.title_revision && backend && backend->vis_title)
-		reply.title_revision = backend->vis_title(request.title_revision,
-							 reply.title, sizeof (reply.title));
-	if (reply.title_revision && reply.title_revision != request.title_revision)
-		g_byte_array_append(payload, (const guint8 *) &reply,
-				    sizeof (reply));
-	else
-		g_byte_array_append(payload, (const guint8 *) &reply.frame,
-				    sizeof (reply.frame));
+	return offset == length;
+}
+
+static GByteArray *handle_config_apply(const XmmsCtrlBackend *backend,
+				       gconstpointer data, guint32 length)
+{
+	XmmsCtrlConfigEdit edits[XMMS_CTRL_CONFIG_APPLY_MAX];
+	guint8 statuses[XMMS_CTRL_CONFIG_APPLY_MAX] = { 0 };
+	GByteArray *payload;
+	guint32 count = 0;
+	guint32 i;
+
+	if (!backend || !backend->config_apply ||
+	    !parse_config_apply_request(data, length, edits, &count))
+		return xmms_ctrl_status_payload(FALSE);
+	if (!backend->config_apply(backend->user_data, edits, count, statuses))
+		return xmms_ctrl_status_payload(FALSE);
+	payload = g_byte_array_new();
+	{
+		guint8 header[XMMS_CTRL_CONFIG_APPLY_HEADER_SIZE];
+
+		xmms_ctrl_config_snapshot_header_encode(
+			XMMS_CTRL_CONFIG_APPLY_MAGIC, count, header);
+		g_byte_array_append(payload, header, sizeof (header));
+	}
+	for (i = 0; i < count; i++)
+	{
+		XmmsCtrlConfigApplyEntry entry;
+		guint8 encoded[XMMS_CTRL_CONFIG_APPLY_ENTRY_SIZE];
+		gchar *current = NULL;
+		gboolean found = backend->config_get &&
+			backend->config_get(backend->user_data,
+					    edits[i].section, edits[i].key,
+					    &current) && current != NULL;
+
+		if (!found || !current)
+		{
+			g_free(current);
+			current = NULL;
+			found = FALSE;
+			entry.value_length = 0;
+		}
+		else
+			entry.value_length = (guint32) strlen(current) + 1;
+		entry.status = statuses[i];
+		entry.reserved = 0;
+		entry.key_length = (guint32) strlen(edits[i].key) + 1;
+		xmms_ctrl_config_apply_entry_encode(&entry, encoded);
+		g_byte_array_append(payload, encoded, sizeof (encoded));
+		g_byte_array_append(payload, (const guint8 *) edits[i].key,
+				    entry.key_length);
+		if (found)
+			g_byte_array_append(payload, (const guint8 *) current,
+					    entry.value_length);
+		g_free(current);
+		if (payload->len > XMMS_CTRL_MAX_PAYLOAD)
+		{
+			g_byte_array_free(payload, TRUE);
+			return xmms_ctrl_status_payload(FALSE);
+		}
+	}
 	return payload;
 }
 
@@ -333,12 +419,15 @@ XmmsCtrlServeResult xmms_ctrl_process_packet(const XmmsCtrlBackend *backend,
 	case CMD_CONFIG_SNAPSHOT:
 		*reply = handle_config_snapshot(backend, data, length);
 		return XMMS_CTRL_SERVE_CLOSE;
+	case CMD_CONFIG_APPLY:
+		*reply = handle_config_apply(backend, data, length);
+		return XMMS_CTRL_SERVE_CLOSE;
 	case CMD_PLUGIN_LIST_BATCH_IDENTITIES:
 		*reply = xmms_ctrl_handle_plugin_list_batch_identities(
 			backend, data, length);
 		return XMMS_CTRL_SERVE_CLOSE;
 	case CMD_VIS_FRAME:
-		*reply = handle_vis_frame(backend, data, length);
+		*reply = xmms_ctrl_handle_vis_frame(backend, data, length);
 		return XMMS_CTRL_SERVE_CLOSE;
 	case CMD_CLIENT_REGISTER:
 		return handle_registration(registry, fd, data, length, TRUE, reply);

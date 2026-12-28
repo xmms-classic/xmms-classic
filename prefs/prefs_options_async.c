@@ -35,14 +35,6 @@ typedef struct
 {
 	PrefsOptions *options;
 	PrefsAsyncState state;
-	GArray *bindings;
-	guint step;
-} OptionsContext;
-
-typedef struct
-{
-	PrefsOptions *options;
-	PrefsAsyncState state;
 } OptionsReadContext;
 
 static const OptionField option_fields[] = {
@@ -103,20 +95,6 @@ static GArray *options_bindings_new(PrefsOptions *options)
 		}
 	}
 	return bindings;
-}
-
-static const OptionBinding *options_current_binding(OptionsContext *context)
-{
-	if (context->step >= context->bindings->len)
-		return NULL;
-	return &g_array_index(context->bindings, OptionBinding, context->step);
-}
-
-static void options_context_free(OptionsContext *context)
-{
-	prefs_async_state_clear(&context->state);
-	g_array_free(context->bindings, TRUE);
-	g_free(context);
 }
 
 static void options_add_key(GPtrArray *keys, const gchar *key)
@@ -293,65 +271,17 @@ void prefs_options_read_async(PrefsOptions *options, GCancellable *cancellable,
 	g_ptr_array_free(keys, TRUE);
 }
 
-static void options_write_next(OptionsContext *context);
-
-static void options_write_finish(OptionsContext *context)
+static gchar *options_binding_value(PrefsOptions *options,
+				    const OptionBinding *binding)
 {
-	PrefsClientResultFunc done = context->state.done;
-	gpointer data = context->state.data;
-	GError *error = NULL;
-	gboolean ok;
+	const OptionField *field = binding->field;
+	GtkWidget *widget = option_widget(options, binding);
 
-	ok = prefs_async_state_take_result(&context->state, &error);
-	options_context_free(context);
-	done(ok, error, data);
-	g_clear_error(&error);
-}
-
-static void options_write_ready(PrefsClient *client, const GError *error,
-				gpointer data)
-{
-	OptionsContext *context = data;
-	(void) client;
-
-	if (prefs_async_state_cancelled(&context->state))
-	{
-		prefs_async_state_record(&context->state,
-					 prefs_async_cancelled_error());
-		options_write_finish(context);
-		return;
-	}
-	prefs_async_state_record(&context->state, error);
-	context->step++;
-	options_write_next(context);
-}
-
-static void options_write_next(OptionsContext *context)
-{
-	const OptionBinding *binding = options_current_binding(context);
-	const OptionField *field;
-	PrefsClient *client = context->options->client;
-	GtkWidget *widget;
-
-	if (!binding)
-	{
-		options_write_finish(context);
-		return;
-	}
-	field = binding->field;
-	widget = option_widget(context->options, binding);
 	if (field->kind == FIELD_BOOL_LIST)
-		prefs_client_config_set_bool_async(client, "xmms",
-			binding->info->key,
-			gtk_check_button_get_active(
-				GTK_CHECK_BUTTON(widget)),
-			context->state.cancel, options_write_ready, context);
-	else if (field->kind == FIELD_STRING)
-		prefs_client_config_set_string_async(client, "xmms",
-			field->key,
-			gtk_editable_get_text(GTK_EDITABLE(widget)),
-			context->state.cancel, options_write_ready, context);
-	else
+		return g_strdup(gtk_check_button_get_active(
+			GTK_CHECK_BUTTON(widget)) ? "TRUE" : "FALSE");
+	if (field->kind == FIELD_STRING)
+		return g_strdup(gtk_editable_get_text(GTK_EDITABLE(widget)));
 	{
 		gint value;
 
@@ -362,19 +292,109 @@ static void options_write_next(OptionsContext *context)
 			value = atoi(gtk_editable_get_text(
 				GTK_EDITABLE(widget)));
 		value = CLAMP(value, field->minimum, field->maximum);
-		prefs_client_config_set_int_async(client, "xmms",
-			field->key, value, context->state.cancel,
-			options_write_ready, context);
+		return g_strdup_printf("%d", value);
 	}
 }
 
-void prefs_options_write_async(PrefsOptions *options, GCancellable *cancellable,
-			       PrefsClientResultFunc callback, gpointer data)
+void prefs_options_collect_changes(PrefsOptions *options, GPtrArray *changes)
 {
-	OptionsContext *context = g_new0 (OptionsContext, 1);
+	GArray *bindings;
+	guint i;
 
-	context->options = options;
-	prefs_async_state_init(&context->state, cancellable, callback, data);
-	context->bindings = options_bindings_new(options);
-	options_write_next(context);
+	if (!options || !changes)
+		return;
+	bindings = options_bindings_new(options);
+	for (i = 0; i < bindings->len; i++)
+	{
+		const OptionBinding *binding = &g_array_index(
+			bindings, OptionBinding, i);
+		const gchar *key = binding->field->kind == FIELD_BOOL_LIST ?
+			binding->info->key : binding->field->key;
+		gchar *value = options_binding_value(options, binding);
+
+		g_ptr_array_add(changes, prefs_client_config_change_new(
+			"xmms", key, value));
+		g_free(value);
+	}
+	g_array_free(bindings, TRUE);
+}
+
+static gboolean apply_conflict_value(PrefsOptions *options,
+				     const OptionBinding *binding,
+				     const gchar *value)
+{
+	const OptionField *field = binding->field;
+	GtkWidget *widget = option_widget(options, binding);
+	gboolean changed = TRUE;
+
+	if (field->kind == FIELD_BOOL_LIST)
+	{
+		gboolean active = FALSE;
+
+		parse_bool_value(value, &active);
+		gtk_check_button_set_active(GTK_CHECK_BUTTON(widget), active);
+	}
+	else if (field->kind == FIELD_STRING)
+		gtk_editable_set_text(GTK_EDITABLE(widget), value);
+	else
+	{
+		gint clamped = CLAMP(atoi(value), field->minimum,
+				     field->maximum);
+
+		if (field->kind == FIELD_INT_SPIN)
+			gtk_spin_button_set_value(
+				GTK_SPIN_BUTTON(widget), clamped);
+		else
+		{
+			gchar *text = g_strdup_printf("%d", clamped);
+
+			gtk_editable_set_text(GTK_EDITABLE(widget), text);
+			g_free(text);
+		}
+	}
+	return changed;
+}
+
+gboolean prefs_options_apply_conflicts(PrefsOptions *options,
+				       GPtrArray *results)
+{
+	GArray *bindings;
+	guint i;
+	gboolean conflicts = FALSE;
+	gboolean was_opening;
+
+	if (!options || !results)
+		return FALSE;
+	bindings = options_bindings_new(options);
+	was_opening = options->is_opening;
+	options->is_opening = TRUE;
+	for (i = 0; i < results->len; i++)
+	{
+		PrefsClientConfigApplyResult *result =
+			g_ptr_array_index(results, i);
+		guint j;
+
+		if (!result || result->status != PREFS_CLIENT_APPLY_CONFLICT)
+			continue;
+		for (j = 0; j < bindings->len; j++)
+		{
+			const OptionBinding *binding = &g_array_index(
+				bindings, OptionBinding, j);
+			const gchar *key = binding->field->kind ==
+				FIELD_BOOL_LIST ? binding->info->key :
+				binding->field->key;
+
+			if (g_strcmp0(key, result->key) == 0 &&
+			    result->current)
+			{
+				apply_conflict_value(options, binding,
+						     result->current);
+				conflicts = TRUE;
+				break;
+			}
+		}
+	}
+	options->is_opening = was_opening;
+	g_array_free(bindings, TRUE);
+	return conflicts;
 }

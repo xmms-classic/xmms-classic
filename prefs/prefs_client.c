@@ -312,3 +312,27 @@ gint prefs_client_hold_fd(const PrefsClient *client)
 	g_mutex_unlock(&((PrefsClient *) client)->state_lock);
 	return fd;
 }
+
+PrefsClientConfigChange *prefs_client_config_change_new(const gchar *section,
+						       const gchar *key,
+						       const gchar *value)
+{
+	PrefsClientConfigChange *change = g_new0(PrefsClientConfigChange, 1);
+
+	change->section = g_strdup(section);
+	change->key = g_strdup(key);
+	change->value = g_strdup(value);
+	return change;
+}
+
+void prefs_client_config_change_free(gpointer data)
+{
+	PrefsClientConfigChange *change = data;
+
+	if (!change)
+		return;
+	g_free(change->section);
+	g_free(change->key);
+	g_free(change->value);
+	g_free(change);
+}

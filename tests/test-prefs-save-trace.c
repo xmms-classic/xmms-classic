@@ -213,7 +213,7 @@ static guint trace_config_set_events(const GString *lines)
 
 	needle = g_strdup_printf("\"stage\":\"ipc.request.done\","
 				 "\"detail\":\"cmd=%u ",
-				 (guint) CMD_CONFIG_SET);
+				 (guint) CMD_CONFIG_APPLY);
 	count = trace_count(lines, needle);
 	g_free(needle);
 	return count;

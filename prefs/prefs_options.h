@@ -17,7 +17,9 @@ void prefs_options_collect_keys(PrefsOptions *options, GPtrArray *keys);
 void prefs_options_set_opening(PrefsOptions *options, gboolean opening);
 gboolean prefs_options_apply_snapshot(PrefsOptions *options,
 				      GHashTable *values, GError **error);
-void prefs_options_write_async(PrefsOptions *options, GCancellable *cancellable,
-			       PrefsClientResultFunc callback, gpointer data);
+void prefs_options_collect_changes(PrefsOptions *options,
+				   GPtrArray *changes);
+gboolean prefs_options_apply_conflicts(PrefsOptions *options,
+				       GPtrArray *results);
 
 #endif

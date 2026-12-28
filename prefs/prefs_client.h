@@ -42,6 +42,31 @@ typedef void (*PrefsClientConfigSnapshotFunc)(PrefsClient *client,
 					      gpointer data);
 typedef void (*PrefsClientActionFunc)(PrefsClient *client,
 				      const GError *error, gpointer data);
+typedef struct
+{
+	gchar *section;
+	gchar *key;
+	gchar *value;
+}
+PrefsClientConfigChange;
+
+typedef struct
+{
+	gchar *section;
+	gchar *key;
+	gchar *value;
+	gchar *current;
+	guint status;
+}
+PrefsClientConfigApplyResult;
+
+#define PREFS_CLIENT_APPLY_OK 0u
+#define PREFS_CLIENT_APPLY_CONFLICT 1u
+
+typedef void (*PrefsClientConfigApplyFunc)(PrefsClient *client,
+					   GPtrArray *results,
+					   const GError *error,
+					   gpointer data);
 typedef void (*PrefsClientStringFunc)(PrefsClient *client, const gchar *value,
 				      const GError *error, gpointer data);
 typedef void (*PrefsClientBoolFunc)(PrefsClient *client, gboolean value,
@@ -127,6 +152,14 @@ void prefs_client_select_output_by_identity_async(
 	GCancellable *cancellable, PrefsClientActionFunc callback,
 	gpointer data);
 
+PrefsClientConfigChange *prefs_client_config_change_new(
+	const gchar *section, const gchar *key, const gchar *value);
+void prefs_client_config_change_free(gpointer data);
+void prefs_client_config_apply_async(PrefsClient *client,
+				     GPtrArray *changes,
+				     GCancellable *cancellable,
+				     PrefsClientConfigApplyFunc callback,
+				     gpointer data);
 gboolean prefs_client_config_get_string(PrefsClient *client,
 					const gchar *section,
 					const gchar *key, gchar **value);

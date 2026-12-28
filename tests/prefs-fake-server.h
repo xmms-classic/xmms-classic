@@ -33,6 +33,8 @@ typedef struct
 	gint config_get_calls;
 	gint config_set_calls;
 	gint config_changed_sets;
+	gint config_apply_calls;
+	gint config_apply_edits;
 	gint enable_calls;
 	gint configure_calls;
 	gint about_calls;
@@ -50,6 +52,9 @@ typedef struct
 	gchar *missing_key;
 	gchar *last_set_key;
 	gchar *last_set_value;
+	gchar *last_apply_key;
+	gchar *last_apply_baseline;
+	gchar *last_apply_value;
 	gchar *last_identity;
 	GHashTable *values;
 	pthread_t thread;
