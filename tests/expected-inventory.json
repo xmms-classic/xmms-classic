@@ -659,6 +659,13 @@
       ],
       "policy": "required",
       "required_cases": [
+        "/coverviewerxp/async-clear-empty-playlist",
+        "/coverviewerxp/async-cold-folder",
+        "/coverviewerxp/async-cover-decode-bounded",
+        "/coverviewerxp/async-load-keeps-prior-image",
+        "/coverviewerxp/async-rapid-skips-reject-stale",
+        "/coverviewerxp/async-selection-rejects-stale",
+        "/coverviewerxp/async-unload-while-loading",
         "/coverviewerxp/chrome-cache-interior-updates",
         "/coverviewerxp/chrome-cache-invalidate",
         "/coverviewerxp/chrome-cache-scaled-parity",
@@ -860,6 +867,7 @@
       "policy": "required",
       "required_cases": [
         "/ctrlserver/command-numbers",
+        "/ctrlserver/config-apply",
         "/ctrlserver/config-get",
         "/ctrlserver/config-get-missing",
         "/ctrlserver/config-preset-route",
@@ -1455,7 +1463,8 @@
         "/ffaudio-playlist/song-change-rapid-fixtures",
         "/ffaudio-playlist/song-change-repeated-stop-fixture",
         "/ffaudio-playlist/song-change-no-advance-end",
-        "/ffaudio-playlist/eof-during-idle-flood"
+        "/ffaudio-playlist/eof-during-idle-flood",
+        "/ffaudio-playlist/vis-feed-pause-decode-ahead"
       ]
     },
     "test-ffaudio-variations": {
@@ -2515,6 +2524,9 @@
       ],
       "policy": "required",
       "required_cases": [
+        "/prefsconfig/batch-invalid-no-partial",
+        "/prefsconfig/batch-merge-conflict-ack",
+        "/prefsconfig/batch-selective-effects",
         "/prefsconfig/boolean-round-trip",
         "/prefsconfig/integer-and-string",
         "/prefsconfig/known-keys",
@@ -2568,6 +2580,7 @@
       ],
       "policy": "required",
       "required_cases": [
+        "/prefsclient/async-apply-result-disconnected",
         "/prefsclient/async-baseline-skip",
         "/prefsclient/async-cancel",
         "/prefsclient/async-disconnect-duplicate",
@@ -2577,6 +2590,8 @@
         "/prefsclient/async-queued-cancel",
         "/prefsclient/async-queued-deadline",
         "/prefsclient/async-timeout",
+        "/prefsclient/config-apply-batch",
+        "/prefsclient/config-apply-conflict",
         "/prefsclient/config-preset-settings",
         "/prefsclient/config-round-trip",
         "/prefsclient/config-snapshot-batch",
@@ -2620,8 +2635,10 @@
       "policy": "required",
       "required_cases": [
         "/prefs-save/edit-revert",
+        "/prefs-save/equalizer-conflict-refresh",
         "/prefs-save/immediate-plugin-toggle",
         "/prefs-save/initial-load-guards-and-cancels",
+        "/prefs-save/options-conflict-refresh",
         "/prefs-save/output-failure",
         "/prefs-save/plugin-toggle-failure",
         "/prefs-save/preset-output",
@@ -2998,6 +3015,12 @@
         "/vis-frame/mono-pcm",
         "/vis-frame/mono-source",
         "/vis-frame/no-frame-zero",
+        "/vis-frame/ring-bounds-slow",
+        "/vis-frame/ring-pause-hold",
+        "/vis-frame/ring-seek-clear",
+        "/vis-frame/ring-select-due",
+        "/vis-frame/select-concurrent",
+        "/vis-frame/select-copy",
         "/vis-frame/stereo-pcm",
         "/vis-frame/title-revision"
       ]
