@@ -469,6 +469,8 @@ int main(int argc, char **argv)
 			test_async_plugin_identities);
 	g_test_add_func("/prefsclient/async-baseline-skip",
 			test_async_baseline_skip);
+	g_test_add_func("/prefsclient/async-apply-result-disconnected",
+			test_async_apply_result_disconnected);
 	g_test_add_func("/prefsclient/config-apply-batch",
 			test_config_apply_batch);
 	g_test_add_func("/prefsclient/config-apply-conflict",

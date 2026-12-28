@@ -412,7 +412,12 @@ magic and count, then 16-byte entries (`status` u32, `reserved` u32,
 `key_length` u32, `value_length` u32) followed by the key and its current value.
 Accepted changes are acknowledged in memory before the single scheduled save
 and only the affected player UI effects run. `CMD_CONFIG_SET` remains for
-single and plugin-private writes.
+single and plugin-private writes. There is deliberately no `CMD_CONFIG_SET`
+replay fallback when an older core rejects `CMD_CONFIG_APPLY`: replaying the
+batch one key at a time could apply only part of a validated batch or lose
+conflict atomicity. An older core rejects the batch and Preferences surfaces
+the apply failure; `CMD_CONFIG_SNAPSHOT` and the plugin-list batch command
+still fall back to their one-shot per-key and per-category commands.
 
 `CMD_PLUGIN_LIST_BATCH_IDENTITIES` (87) takes a non-empty array of up to
 `XMMS_CTRL_PLUGIN_BATCH_MAX` `XmmsCtrlCategoryRequest` records, each four
@@ -457,7 +462,9 @@ window in its own process and prefers a native Wayland backend:
   command it falls back to `CMD_PLUGIN_LIST` and the legacy index commands
 - it reads preference keys with `CMD_CONFIG_GET` and submits edited values in
   one `CMD_CONFIG_APPLY` batch with their baseline; the core validates,
-  merges, reports conflicts and persists accepted changes
+  merges, reports conflicts and persists accepted changes. Applying does not
+  fall back to `CMD_CONFIG_SET` on an older core: the batch is rejected and
+  Preferences reports the failure rather than replaying it partially
 - Configure and About send `CMD_PLUGIN_CONFIGURE_IDENTITY` /
   `CMD_PLUGIN_ABOUT_IDENTITY` (falling back to `CMD_PLUGIN_CONFIGURE` /
   `CMD_PLUGIN_ABOUT` when identities are unavailable); the dialogs open from

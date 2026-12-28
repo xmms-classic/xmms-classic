@@ -458,10 +458,7 @@ static void test_output_failure_keeps_pending(void)
 	prefs_client_free(client);
 }
 
-
-
 int main(int argc, char **argv)
-
 {
 	g_unsetenv("XMMS_SOCKET_ABSTRACT");
 	gtk_init();
@@ -492,6 +489,10 @@ int main(int argc, char **argv)
 			test_plugin_toggle_failure_is_explicit);
 	g_test_add_func("/prefs-save/slow-plugin-close",
 			test_slow_plugin_action_close_cancels);
+	g_test_add_func("/prefs-save/options-conflict-refresh",
+			test_options_conflict_refreshes_ui);
+	g_test_add_func("/prefs-save/equalizer-conflict-refresh",
+			test_equalizer_conflict_refreshes_ui);
 	g_test_run();
 	prefs_fake_server_stop(&server);
 	return 0;

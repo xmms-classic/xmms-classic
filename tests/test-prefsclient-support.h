@@ -79,5 +79,6 @@ void test_async_disconnect_vs_duplicate(void);
 void test_async_plugin_commands(void);
 void test_async_baseline_skip(void);
 void test_async_plugin_identities(void);
+void test_async_apply_result_disconnected(void);
 
 #endif
