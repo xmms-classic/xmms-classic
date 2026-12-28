@@ -580,11 +580,27 @@ require_log 'meson format -c meson.format tests/meson.build' \
 	'runs meson format on changed Meson files'
 require_log 'just --unstable --fmt --check' \
 	'runs just --fmt --check during lint'
-require_out "$out" 'meson format ok: tests/meson.build (lines 2)' \
+require_out "$out" 'meson format ok: tests/meson.build' \
 	'checks Meson formatting on changed lines'
+if printf '%s\n' "$out" |
+	grep -F 'meson format ok: tests/meson.build (lines' >/dev/null; then
+	not_ok "normal lint omits passing Meson format line ranges"
+else
+	ok "normal lint omits passing Meson format line ranges"
+fi
+: >"$STUB_LOG"
+rc=0
+out=$(run_q "$controlled_path" lint --verbose 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] &&
+	printf '%s\n' "$out" |
+	grep -F 'meson format ok: tests/meson.build (lines 2)' >/dev/null; then
+	ok "lint --verbose restores passing Meson format line ranges"
+else
+	not_ok "lint --verbose restores passing Meson format line ranges (rc $rc: $out)"
+fi
 rm "$repo/tools/new.sh" "$repo/tests/test-new.sh"
 
-# Missing optional tools are skipped with hints; Cppcheck still runs.
+# Missing optional tools are summarized once on normal runs; Cppcheck still runs.
 missingbin=$dir/missingbin
 mkdir -p "$missingbin"
 cp "$stubbin/cppcheck" "$missingbin/cppcheck"
@@ -597,21 +613,43 @@ if [ "$rc" -eq 0 ]; then
 else
 	not_ok "lint skips absent optional tools cleanly (rc $rc: $out)"
 fi
+if printf '%s\n' "$out" |
+	grep -F 'skipped optional tools (not installed): clang-format, clang-tidy, shellcheck, shfmt, actionlint, meson format, just' >/dev/null &&
+	printf '%s\n' "$out" | grep -F 'just doctor' >/dev/null &&
+	printf '%s\n' "$out" | grep -F -- '--verbose' >/dev/null &&
+	! printf '%s\n' "$out" | grep -F 'skip clang-format' >/dev/null &&
+	! printf '%s\n' "$out" | grep -F 'sudo apt install' >/dev/null; then
+	ok "lint collapses missing optional tools into one compact summary"
+else
+	not_ok "lint collapses missing optional tools into one compact summary (out: $out)"
+fi
+require_log 'cppcheck --quiet' 'keeps mandatory Cppcheck running while skipping optional tools'
+
+: >"$STUB_LOG"
+rc=0
+out=$(run_q "$missingbin:$realbin" lint --verbose 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] &&
+	printf '%s\n' "$out" | grep -F 'skip clang-format' >/dev/null &&
+	printf '%s\n' "$out" | grep -F 'sudo apt install clang-format' >/dev/null &&
+	printf '%s\n' "$out" | grep -F 'skip meson format' >/dev/null &&
+	printf '%s\n' "$out" | grep -F 'install just >= 1.22.0' >/dev/null &&
+	! printf '%s\n' "$out" |
+	grep -F 'skipped optional tools (not installed):' >/dev/null; then
+	ok "lint --verbose shows per-tool install hints instead of the summary"
+else
+	not_ok "lint --verbose shows per-tool install hints instead of the summary (rc $rc: $out)"
+fi
 for _skip in \
-	"skip clang-format" \
 	"skip clang-tidy" \
 	"skip shellcheck" \
 	"skip shfmt" \
-	"skip actionlint" \
-	"skip meson format" \
-	"skip just"; do
+	"skip actionlint"; do
 	if printf '%s\n' "$out" | grep -F "$_skip" >/dev/null; then
-		ok "reports $_skip"
+		ok "verbose lint reports $_skip"
 	else
-		not_ok "reports $_skip"
+		not_ok "verbose lint reports $_skip"
 	fi
 done
-require_log 'cppcheck --quiet' 'keeps mandatory Cppcheck running while skipping optional tools'
 
 # Present tools with an old version fail instead of skipping.
 export STUB_SHELLCHECK_VERSION=0.8.0
@@ -690,10 +728,12 @@ rc=0
 out=$(run_q "$controlled_path" lint 2>&1) || rc=$?
 unset STUB_MESON_DIFF_LINE
 if [ "$rc" -ne 0 ] &&
-	printf '%s\n' "$out" | grep -F 'meson format found formatting differences in changed lines' >/dev/null; then
-	ok "meson format rejects formatting differences on changed lines"
+	printf '%s\n' "$out" |
+	grep -F 'meson format found formatting differences in changed lines of tests/meson.build (lines 2)' >/dev/null &&
+	printf '%s\n' "$out" | grep -F '+y = 2 # changed' >/dev/null; then
+	ok "meson format rejects formatting differences on changed lines with ranges and diff"
 else
-	not_ok "meson format rejects formatting differences on changed lines (rc $rc)"
+	not_ok "meson format rejects formatting differences on changed lines with ranges and diff (rc $rc)"
 fi
 
 export STUB_ACTIONLINT_RC=1
@@ -874,6 +914,14 @@ if [ "$rc" -eq 0 ] &&
 else
 	not_ok "find-test-targets maps changed sources and ignores unmatched paths (rc $rc: $targets)"
 fi
+rc=0
+separated=$(cd "$scope_repo" && python3 tools/find-test-targets.py --separate \
+	tests/test-ctrlserver-order.c tests/unknown.c 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] && [ "$separated" = "direct: test-ctrlserver" ]; then
+	ok "find-test-targets --separate prints unique matches as direct targets"
+else
+	not_ok "find-test-targets --separate prints unique matches as direct targets (rc $rc: $separated)"
+fi
 git -C "$scope_repo" checkout -- tests/test-ctrlserver-order.c \
 	tests/test-playlist-notify-late.c tests/test-ffaudio-playlist-identity.c
 rc=0
@@ -1036,6 +1084,94 @@ check_parser_case tests/test-branch-disabled.c test-branch \
 	"find-test-targets maps disabled conditional branch sources"
 check_parser_case tests/test-multi-branch.c test-multi \
 	"find-test-targets handles multiple conditional test branches per target"
+
+rc=0
+out=$(python3 "$tools/find-test-targets.py" --root "$parser_fixture" \
+	--separate tests/test-alpha.c 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] && [ "$out" = "direct: test-alpha" ]; then
+	ok "find-test-targets --separate keeps direct targets on the direct line"
+else
+	not_ok "find-test-targets --separate keeps direct targets on the direct line (rc $rc: $out)"
+fi
+rc=0
+out=$(python3 "$tools/find-test-targets.py" --root "$parser_fixture" \
+	--separate tests/shared/foreach-helper.c 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] &&
+	[ "$out" = "shared: test-loop-one test-loop-two" ]; then
+	ok "find-test-targets --separate lists shared helper targets separately"
+else
+	not_ok "find-test-targets --separate lists shared helper targets separately (rc $rc: $out)"
+fi
+
+many_repo=$dir/many-scope-repo
+mkdir -p "$many_repo/tools" "$many_repo/tests/shared"
+cp "$tools/classify-changes.sh" "$many_repo/tools/classify-changes.sh"
+cp "$tools/check-scope.sh" "$many_repo/tools/check-scope.sh"
+cp "$tools/find-test-targets.py" "$many_repo/tools/find-test-targets.py"
+printf '/* shared helper */\n' >"$many_repo/tests/shared/helper.c"
+{
+	printf "test_runner = find_program('meson/run-test.sh')\n"
+	printf 'many_tests = [\n'
+	_many=1
+	while [ "$_many" -le 12 ]; do
+		printf "  'test-many-%s',\n" "$_many"
+		printf '/* fixture */\n' >"$many_repo/tests/test-many-$_many.c"
+		_many=$((_many + 1))
+	done
+	printf ']\n'
+	printf 'foreach name : many_tests\n'
+	printf '  exe = executable(\n'
+	printf '    name,\n'
+	printf "    files(name + '.c', 'shared/helper.c'),\n"
+	printf '    install: false,\n'
+	printf '  )\n'
+	printf '  test(\n'
+	printf '    name, test_runner,\n'
+	printf "    args: ['--', tests_build_dir / name],\n"
+	printf '  )\n'
+	printf 'endforeach\n'
+} >"$many_repo/tests/meson.build"
+git init -q -b main "$many_repo"
+git -C "$many_repo" add .
+git -C "$many_repo" -c user.name=Test -c user.email=test@example.com \
+	commit -q -m base
+git -C "$many_repo" update-ref refs/remotes/origin/main HEAD
+rc=0
+out=$(python3 "$tools/find-test-targets.py" --root "$many_repo" \
+	--separate tests/shared/helper.c 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] &&
+	printf '%s\n' "$out" | grep -F 'shared: test-many-1 ' >/dev/null &&
+	printf '%s\n' "$out" | grep -F 'test-many-12' >/dev/null &&
+	! printf '%s\n' "$out" | grep -F 'direct:' >/dev/null &&
+	[ "$(printf '%s\n' "$out" | awk '{count += NF} END {print count + 0}')" -eq 13 ]; then
+	ok "find-test-targets --separate groups many shared-file targets on one shared line"
+else
+	not_ok "find-test-targets --separate groups many shared-file targets on one shared line (rc $rc: $out)"
+fi
+
+printf 'changed\n' >>"$many_repo/tests/shared/helper.c"
+rc=0
+out=$(cd "$many_repo" && sh tools/check-scope.sh origin/main 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] &&
+	printf '%s\n' "$out" | grep -F 'Scope: player' >/dev/null &&
+	printf '%s\n' "$out" | grep -F 'Shared-file targets: 12 tests' >/dev/null &&
+	printf '%s\n' "$out" | grep -F 'just smoke' >/dev/null &&
+	! printf '%s\n' "$out" | grep -F 'just test test-many' >/dev/null &&
+	! printf '%s\n' "$out" | grep -F 'just test <name> (or just smoke' >/dev/null; then
+	ok "check-scope keeps many shared-file targets off the direct just test line"
+else
+	not_ok "check-scope keeps many shared-file targets off the direct just test line (rc $rc: $out)"
+fi
+printf 'changed\n' >>"$many_repo/tests/test-many-1.c"
+rc=0
+out=$(cd "$many_repo" && sh tools/check-scope.sh origin/main 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] &&
+	printf '%s\n' "$out" | grep -Fx '  just test test-many-1' >/dev/null &&
+	printf '%s\n' "$out" | grep -F 'Shared-file targets: 11 tests' >/dev/null; then
+	ok "check-scope separates direct targets from shared-file targets"
+else
+	not_ok "check-scope separates direct targets from shared-file targets (rc $rc: $out)"
+fi
 
 bad_meson=$dir/bad-tests-meson.build
 printf "executable('test-broken', files('test-broken.c'\n" >"$bad_meson"

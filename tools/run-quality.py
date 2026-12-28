@@ -7,8 +7,8 @@ source changed, while `just ci` and CI call run-c-lint.sh directly. clang-format
 clang-tidy, ShellCheck, shfmt and Meson formatting check only lines changed from
 a base ref (origin/main by default); actionlint checks all workflows and
 `just --fmt --check` checks the Justfile. Optional tools that are absent are
-skipped with an install hint; present tools must meet the pinned minimum version
-and pass.
+skipped with a compact summary (or per-tool install hints with --verbose);
+present tools must meet the pinned minimum version and pass.
 """
 from __future__ import annotations
 
@@ -64,8 +64,10 @@ def format_version(version: tuple[int, int, int]) -> str:
 
 
 class Quality:
-    def __init__(self) -> None:
+    def __init__(self, *, verbose: bool = False) -> None:
         self.failed = False
+        self.verbose = verbose
+        self._skipped: list[str] = []
         self._versions: dict[str, tuple[Path, tuple[int, int, int] | None] | None] = {}
 
     def info(self, message: str) -> None:
@@ -74,6 +76,21 @@ class Quality:
     def fail(self, message: str) -> None:
         print(f"quality: FAIL {message}", file=sys.stderr)
         self.failed = True
+
+    def skip_optional(self, name: str, purpose: str, hint: str) -> None:
+        if self.verbose:
+            self.info(f"skip {name} ({purpose}): not installed; {hint}")
+        elif name not in self._skipped:
+            self._skipped.append(name)
+
+    def report_skips(self) -> None:
+        if self.verbose or not self._skipped:
+            return
+        self.info(
+            "skipped optional tools (not installed): "
+            + ", ".join(self._skipped)
+            + "; run 'just doctor' for install hints or rerun with --verbose"
+        )
 
     def _detect(self, name: str) -> tuple[Path, tuple[int, int, int] | None] | None:
         if name in self._versions:
@@ -113,7 +130,7 @@ class Quality:
                     f"{name} is required for {purpose} but was not found; {pin.install}"
                 )
             else:
-                self.info(f"skip {name} ({purpose}): not installed; {pin.install}")
+                self.skip_optional(name, purpose, pin.install)
             return None
         path, version = detected
         if version is None:
@@ -600,7 +617,11 @@ def run_meson_format(
     quality: Quality, selection: dict[str, list[tuple[int, int]]]
 ) -> None:
     if shutil.which("meson") is None:
-        quality.info(f"skip meson format: not installed; {TOOL_PINS['meson'].install}")
+        quality.skip_optional(
+            "meson format",
+            "changed-code Meson formatting",
+            TOOL_PINS["meson"].install,
+        )
         return
     detected = quality._detect("meson")
     assert detected is not None
@@ -651,8 +672,10 @@ def run_meson_format(
                 f"(lines {format_ranges(ranges)}):\n"
                 + unified_diff(path, original, completed.stdout)
             )
-        else:
+        elif quality.verbose:
             quality.info(f"meson format ok: {path} (lines {format_ranges(ranges)})")
+        else:
+            quality.info(f"meson format ok: {path}")
 
 
 def run_just_format(quality: Quality) -> None:
@@ -715,7 +738,7 @@ def cmd_clang_tidy(args: argparse.Namespace) -> int:
 
 
 def cmd_lint(args: argparse.Namespace) -> int:
-    quality = Quality()
+    quality = Quality(verbose=args.verbose)
     selection = changed_selection(args)
     if args.all or any(is_c_file(path) for path in changed_paths(args)):
         run_cppcheck(quality)
@@ -728,6 +751,7 @@ def cmd_lint(args: argparse.Namespace) -> int:
     run_actionlint(quality)
     run_meson_format(quality, selection)
     run_just_format(quality)
+    quality.report_skips()
     return report_and_exit(quality)
 
 
@@ -769,6 +793,11 @@ def main() -> int:
         help="run the Cppcheck baseline when C changed and optional quality checks",
     )
     add_selection_args(lint_parser)
+    lint_parser.add_argument(
+        "--verbose",
+        action="store_true",
+        help="show per-tool skip hints and Meson format line ranges on passing checks",
+    )
     lint_parser.set_defaults(handler=cmd_lint)
     args = parser.parse_args()
     try:

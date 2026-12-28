@@ -3,7 +3,9 @@
 
 Reads repository-relative paths from arguments or stdin and prints one
 space-separated line of unique test names derived from tests/meson.build.
-Exit status is 0 even when no target matches, 2 on usage or IO errors.
+With --separate, prints direct matches and shared-file targets on separate
+prefixed lines instead. Exit status is 0 even when no target matches, 2 on
+usage or IO errors.
 """
 import argparse
 import itertools
@@ -412,19 +414,51 @@ def parse_tests_meson(path, root):
     return registered, path_to_tests
 
 
+def normalize_input_path(raw):
+    path = raw.strip().replace("\\", "/")
+    if path.startswith("./"):
+        path = path[2:]
+    return path
+
+
+def targets_for_path(path, registered, path_to_tests):
+    targets = set(path_to_tests.get(path, set()))
+    stem_target = None
+    if path.startswith("tests/"):
+        stem = Path(path).stem
+        if stem in registered:
+            stem_target = stem
+            targets.add(stem_target)
+    return targets, stem_target
+
+
+def classify_paths(paths, registered, path_to_tests):
+    direct = set()
+    shared = set()
+    for raw in paths:
+        path = normalize_input_path(raw)
+        if not path:
+            continue
+        targets, stem_target = targets_for_path(path, registered, path_to_tests)
+        if len(targets) == 1:
+            direct.update(targets)
+        elif len(targets) > 1:
+            if stem_target is not None:
+                direct.add(stem_target)
+                targets.discard(stem_target)
+            shared.update(targets)
+    shared.difference_update(direct)
+    return sorted(direct), sorted(shared)
+
+
 def match_paths(paths, registered, path_to_tests):
     targets = set()
     for raw in paths:
-        path = raw.strip().replace("\\", "/")
+        path = normalize_input_path(raw)
         if not path:
             continue
-        if path.startswith("./"):
-            path = path[2:]
-        targets.update(path_to_tests.get(path, set()))
-        if path.startswith("tests/"):
-            stem = Path(path).stem
-            if stem in registered:
-                targets.add(stem)
+        path_targets, _stem_target = targets_for_path(path, registered, path_to_tests)
+        targets.update(path_targets)
     return sorted(targets)
 
 
@@ -437,6 +471,11 @@ def main():
         help="repository root (default: this checkout)",
     )
     parser.add_argument("--tests-meson", type=Path)
+    parser.add_argument(
+        "--separate",
+        action="store_true",
+        help="print direct targets and shared-file targets on separate lines",
+    )
     parser.add_argument("paths", nargs="*")
     args = parser.parse_args()
 
@@ -451,6 +490,13 @@ def main():
     paths = args.paths
     if not paths:
         paths = [line for line in sys.stdin.read().splitlines() if line.strip()]
+    if args.separate:
+        direct, shared = classify_paths(paths, registered, path_to_tests)
+        if direct:
+            print("direct: " + " ".join(direct))
+        if shared:
+            print("shared: " + " ".join(shared))
+        return 0
     targets = match_paths(paths, registered, path_to_tests)
     if targets:
         print(" ".join(targets))
