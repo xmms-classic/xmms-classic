@@ -26,6 +26,12 @@ Vis *mainwin_vis;
 SVis *mainwin_svis;
 Vis *playlistwin_vis;
 
+gboolean xmms_trace_enabled(void) { return FALSE; }
+void xmms_trace_stage(const gchar *stage, const gchar *detail)
+{ (void) stage; (void) detail; }
+void xmms_trace_stage_waited(const gchar *stage, gint64 started)
+{ (void) stage; (void) started; }
+
 OutputPlugin *get_current_output_plugin(void)
 {
 	return input_harness_output_plugin();
@@ -420,6 +426,20 @@ static void test_aac_trailing(void)
 }
 
 
+static gboolean wait_for_paused_feed(InputCapture *audio)
+{
+	gint64 deadline = g_get_monotonic_time() + G_TIME_SPAN_SECOND;
+
+	while (g_get_monotonic_time() < deadline)
+	{
+		if (g_atomic_int_get(&audio->writes) > 0 ||
+		    audio->vis->len > 0 || audio->pcm->len > 0)
+			return TRUE;
+		g_usleep(1000);
+	}
+	return FALSE;
+}
+
 static void test_vis_feed_pause_and_decode_ahead(void)
 {
 	g_autoptr(AudioFixtureContext) ctx =
@@ -442,7 +462,7 @@ static void test_vis_feed_pause_and_decode_ahead(void)
 	plugin->pause(TRUE);
 	g_assert_true(audio.paused);
 	input_harness_set_capacity(&audio, 1 << 20);
-	g_usleep(100000);
+	g_assert_false(wait_for_paused_feed(&audio));
 	paused_len = audio.vis->len;
 	g_assert_cmpuint(paused_len, ==, 0);
 	g_assert_cmpuint(audio.pcm->len, ==, 0);
