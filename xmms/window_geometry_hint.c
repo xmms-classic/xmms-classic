@@ -114,11 +114,24 @@ void window_config_read_hint(ConfigFile *file, const gchar *section,
 	g_free(rkey);
 }
 
-void window_config_write_hint(ConfigFile *file, const gchar *section,
-			      const gchar *prefix, const gchar *suffix,
-			      const gchar *monitor, gboolean relative,
-			      gint rel_x, gint rel_y,
-			      gint hint_x, gint hint_y, gboolean hint_valid)
+static void remove_hint_key(ConfigFile *file, const gchar *section,
+			    const gchar *key, WindowConfigRemoveFunc remove,
+			    gpointer data)
+{
+	if (remove)
+		remove(section, key, data);
+	xmms_cfg_remove_key(file, (gchar *) section, (gchar *) key);
+}
+
+void window_config_write_hint_tracked(ConfigFile *file, const gchar *section,
+				      const gchar *prefix,
+				      const gchar *suffix,
+				      const gchar *monitor, gboolean relative,
+				      gint rel_x, gint rel_y,
+				      gint hint_x, gint hint_y,
+				      gboolean hint_valid,
+				      WindowConfigRemoveFunc remove,
+				      gpointer data)
 {
 	gchar *mk = hint_key(prefix, suffix, "monitor");
 	gchar *rk = hint_key(prefix, suffix, "relative");
@@ -138,12 +151,12 @@ void window_config_write_hint(ConfigFile *file, const gchar *section,
 	}
 	else
 	{
-		xmms_cfg_remove_key(file, (gchar *) section, mk);
-		xmms_cfg_remove_key(file, (gchar *) section, rk);
-		xmms_cfg_remove_key(file, (gchar *) section, xk);
-		xmms_cfg_remove_key(file, (gchar *) section, yk);
-		xmms_cfg_remove_key(file, (gchar *) section, hxk);
-		xmms_cfg_remove_key(file, (gchar *) section, hyk);
+		remove_hint_key(file, section, mk, remove, data);
+		remove_hint_key(file, section, rk, remove, data);
+		remove_hint_key(file, section, xk, remove, data);
+		remove_hint_key(file, section, yk, remove, data);
+		remove_hint_key(file, section, hxk, remove, data);
+		remove_hint_key(file, section, hyk, remove, data);
 	}
 	g_free(mk);
 	g_free(rk);
@@ -151,4 +164,15 @@ void window_config_write_hint(ConfigFile *file, const gchar *section,
 	g_free(yk);
 	g_free(hxk);
 	g_free(hyk);
+}
+
+void window_config_write_hint(ConfigFile *file, const gchar *section,
+			      const gchar *prefix, const gchar *suffix,
+			      const gchar *monitor, gboolean relative,
+			      gint rel_x, gint rel_y,
+			      gint hint_x, gint hint_y, gboolean hint_valid)
+{
+	window_config_write_hint_tracked(file, section, prefix, suffix,
+					 monitor, relative, rel_x, rel_y,
+					 hint_x, hint_y, hint_valid, NULL, NULL);
 }

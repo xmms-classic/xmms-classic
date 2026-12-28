@@ -58,9 +58,19 @@ static gboolean read_int_pair(ConfigFile *file, const gchar *section,
 	return TRUE;
 }
 
+static void remove_position_key(ConfigFile *file, const gchar *section,
+				const gchar *key,
+				WindowConfigRemoveFunc remove, gpointer data)
+{
+	if (remove)
+		remove(section, key, data);
+	xmms_cfg_remove_key(file, (gchar *) section, (gchar *) key);
+}
+
 static void write_optional_pair(ConfigFile *file, const gchar *section,
 				const gchar *kx, const gchar *ky,
-				gboolean present, gint x, gint y)
+				gboolean present, gint x, gint y,
+				WindowConfigRemoveFunc remove, gpointer data)
 {
 	if (present)
 	{
@@ -69,8 +79,8 @@ static void write_optional_pair(ConfigFile *file, const gchar *section,
 	}
 	else
 	{
-		xmms_cfg_remove_key(file, (gchar *) section, (gchar *) kx);
-		xmms_cfg_remove_key(file, (gchar *) section, (gchar *) ky);
+		remove_position_key(file, section, kx, remove, data);
+		remove_position_key(file, section, ky, remove, data);
 	}
 }
 
@@ -101,7 +111,8 @@ static void read_role(ConfigFile *file, const PositionKeys *keys,
 }
 
 static void write_role(ConfigFile *file, const PositionKeys *keys,
-		       const struct Config *cfg)
+		       const struct Config *cfg,
+		       WindowConfigRemoveFunc remove, gpointer data)
 {
 	const WindowPositionMeta *meta = &cfg->position_meta[keys->role];
 	gchar *rx = g_strdup_printf("%s_recovery_x", keys->prefix);
@@ -109,20 +120,22 @@ static void write_role(ConfigFile *file, const PositionKeys *keys,
 
 	write_optional_pair(file, keys->section, rx, ry,
 			    meta->recovery_present,
-			    meta->recovery_x, meta->recovery_y);
-	window_config_write_hint(file, keys->section, keys->prefix,
-				 "recovery", meta->recovery_monitor,
-				 meta->recovery_relative,
-				 meta->recovery_rel_x,
-				 meta->recovery_rel_y,
-				 meta->recovery_hint_x,
-				 meta->recovery_hint_y,
-				 meta->recovery_hint_valid);
-	window_config_write_hint(file, keys->section, keys->prefix, "",
-				 meta->monitor, meta->relative,
-				 meta->rel_x, meta->rel_y,
-				 meta->hint_x, meta->hint_y,
-				 meta->hint_valid);
+			    meta->recovery_x, meta->recovery_y,
+			    remove, data);
+	window_config_write_hint_tracked(file, keys->section, keys->prefix,
+					 "recovery", meta->recovery_monitor,
+					 meta->recovery_relative,
+					 meta->recovery_rel_x,
+					 meta->recovery_rel_y,
+					 meta->recovery_hint_x,
+					 meta->recovery_hint_y,
+					 meta->recovery_hint_valid,
+					 remove, data);
+	window_config_write_hint_tracked(file, keys->section, keys->prefix, "",
+					 meta->monitor, meta->relative,
+					 meta->rel_x, meta->rel_y,
+					 meta->hint_x, meta->hint_y,
+					 meta->hint_valid, remove, data);
 	g_free(rx);
 	g_free(ry);
 }
@@ -148,14 +161,22 @@ void window_positions_read_config(ConfigFile *file, struct Config *cfg)
 		WINDOW_GEOMETRY_VALID;
 }
 
-void window_positions_write_config(ConfigFile *file, const struct Config *cfg)
+void window_positions_write_config_tracked(ConfigFile *file,
+					   const struct Config *cfg,
+					   WindowConfigRemoveFunc remove,
+					   gpointer data)
 {
 	gint i;
 
 	if (!cfg->save_window_position)
 		return;
 	for (i = 0; i < 3; i++)
-		write_role(file, &core_keys[i], cfg);
+		write_role(file, &core_keys[i], cfg, remove, data);
+}
+
+void window_positions_write_config(ConfigFile *file, const struct Config *cfg)
+{
+	window_positions_write_config_tracked(file, cfg, NULL, NULL);
 }
 
 void window_positions_meta_clear(WindowPositionMeta *meta)

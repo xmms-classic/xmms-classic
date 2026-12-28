@@ -224,7 +224,16 @@ static void write_pair_named(ConfigFile *file, const gchar *role, gint scale,
 	g_free(ky);
 }
 
-static void remove_role(ConfigFile *file, const gchar *role, gint scale)
+static void remove_layout_key(ConfigFile *file, const gchar *key,
+			      WindowConfigRemoveFunc remove, gpointer data)
+{
+	if (remove)
+		remove("xmms", key, data);
+	xmms_cfg_remove_key(file, "xmms", key);
+}
+
+static void remove_role(ConfigFile *file, const gchar *role, gint scale,
+			WindowConfigRemoveFunc remove, gpointer data)
 {
 	static const gchar *kinds[4] = {
 		"x", "y", "display_x", "display_y"
@@ -235,11 +244,14 @@ static void remove_role(ConfigFile *file, const gchar *role, gint scale)
 	{
 		gchar *key = layout_key(role, scale, kinds[i]);
 
-		xmms_cfg_remove_key(file, "xmms", key);
+		remove_layout_key(file, key, remove, data);
 		g_free(key);
 	}
 }
-void window_layout_write_config(ConfigFile *file)
+
+void window_layout_write_config_tracked(ConfigFile *file,
+					WindowConfigRemoveFunc remove,
+					gpointer data)
 {
 	gint s, i;
 
@@ -250,10 +262,10 @@ void window_layout_write_config(ConfigFile *file)
 
 		if (!state->valid)
 		{
-			xmms_cfg_remove_key(file, "xmms", valid_key);
+			remove_layout_key(file, valid_key, remove, data);
 			g_free(valid_key);
 			for (i = 0; i < WINDOW_LAYOUT_ROLE_COUNT; i++)
-				remove_role(file, role_names[i], s);
+				remove_role(file, role_names[i], s, remove, data);
 			continue;
 		}
 		xmms_cfg_write_boolean(file, "xmms", valid_key, TRUE);
@@ -265,7 +277,7 @@ void window_layout_write_config(ConfigFile *file)
 
 			if (!slot->present)
 			{
-				remove_role(file, role, s);
+				remove_role(file, role, s, remove, data);
 				continue;
 			}
 			write_pair_named(file, role, s, "x", "y",
@@ -275,6 +287,11 @@ void window_layout_write_config(ConfigFile *file)
 					 slot->shown.x, slot->shown.y);
 		}
 	}
+}
+
+void window_layout_write_config(ConfigFile *file)
+{
+	window_layout_write_config_tracked(file, NULL, NULL);
 }
 
 gboolean window_layout_state_valid(gint scale)

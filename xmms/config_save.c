@@ -50,6 +50,17 @@ static void config_snapshot_free(gpointer data)
 }
 
 static void snapshot_remove(ConfigSnapshot *snapshot, ConfigFile *cfgfile,
+			    const gchar *section, const gchar *key);
+
+static void snapshot_note_removal(const gchar *section, const gchar *key,
+				  gpointer data)
+{
+	ConfigSnapshot *snapshot = data;
+
+	snapshot_remove(snapshot, snapshot->cfgfile, section, key);
+}
+
+static void snapshot_remove(ConfigSnapshot *snapshot, ConfigFile *cfgfile,
 			    const gchar *section, const gchar *key)
 {
 	ConfigRemoval *removal = g_new0(ConfigRemoval, 1);
@@ -187,9 +198,12 @@ void save_config(void)
 	xmms_cfg_write_boolean(cfgfile, "xmms", "smooth_title_scroll", cfg.smooth_title_scroll);
 	xmms_cfg_write_boolean(cfgfile, "xmms", "use_backslash_as_dir_delimiter", cfg.use_backslash_as_dir_delimiter);
 	window_geometry_write_config(cfgfile, &cfg);
-	window_positions_write_config(cfgfile, &cfg);
+	window_positions_write_config_tracked(cfgfile, &cfg,
+					      snapshot_note_removal, snapshot);
 	if (cfg.save_window_position)
-		window_layout_write_config(cfgfile);
+		window_layout_write_config_tracked(cfgfile,
+						    snapshot_note_removal,
+						    snapshot);
 	xmms_cfg_write_boolean(cfgfile, "xmms", "player_shaded", cfg.player_shaded);
 	xmms_cfg_write_boolean(cfgfile, "xmms", "player_visible", cfg.player_visible);
 	xmms_cfg_write_boolean(cfgfile, "xmms", "shuffle", cfg.shuffle);
