@@ -16,6 +16,11 @@ typedef struct
 	gchar *path;
 	gboolean stop;
 	gboolean refuse_sets;
+	gboolean drop_apply_reply;
+	gboolean drop_apply_changes;
+	gboolean hold_apply_reply;
+	gboolean apply_reply_reached;
+	gboolean apply_reply_released;
 	gboolean refuse_output;
 	gboolean refuse_enable;
 	gboolean legacy_batch;
@@ -74,6 +79,9 @@ void prefs_fake_server_set_delay(PrefsFakeServer *fake, gint command,
 				 gint delay_ms);
 void prefs_fake_server_hold_next(PrefsFakeServer *fake, gint command);
 void prefs_fake_server_release_hold(PrefsFakeServer *fake);
+void prefs_fake_server_hold_apply_reply(PrefsFakeServer *fake);
+void prefs_fake_server_release_apply_reply(PrefsFakeServer *fake);
+gboolean prefs_fake_server_apply_reply_reached(PrefsFakeServer *fake);
 gchar *prefs_fake_server_get_value(PrefsFakeServer *fake, const gchar *key);
 gboolean prefs_fake_server_handle_batch(PrefsFakeServer *fake, gint fd,
 					guint16 command, gpointer data,

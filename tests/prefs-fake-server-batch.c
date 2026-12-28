@@ -3,6 +3,7 @@
 #include "../libxmms/ctrlproto.h"
 
 #include <string.h>
+#include <sys/socket.h>
 
 static gboolean send_status(gint fd, gboolean ok)
 {
@@ -342,6 +343,7 @@ static gboolean handle_config_apply(PrefsFakeServer *fake, gint fd,
 	guint32 count = 0;
 	guint32 offset = XMMS_CTRL_CONFIG_APPLY_HEADER_SIZE;
 	guint32 i;
+	gboolean held = FALSE;
 
 	fake->config_apply_calls++;
 	if (fake->legacy_batch || !data || length < offset ||
@@ -413,12 +415,15 @@ static gboolean handle_config_apply(PrefsFakeServer *fake, gint fd,
 		else
 		{
 			current = value;
-			if (!previous || strcmp(previous, value) != 0)
-				fake->config_changed_sets++;
-			if (!fake->refuse_sets)
-				g_hash_table_replace(fake->values,
-						     g_strdup(key),
-						     g_strdup(value));
+			if (!fake->drop_apply_changes)
+			{
+				if (!previous || strcmp(previous, value) != 0)
+					fake->config_changed_sets++;
+				if (!fake->refuse_sets)
+					g_hash_table_replace(fake->values,
+							     g_strdup(key),
+							     g_strdup(value));
+			}
 		}
 		entry.status = status;
 		entry.reserved = 0;
@@ -431,10 +436,33 @@ static gboolean handle_config_apply(PrefsFakeServer *fake, gint fd,
 		g_byte_array_append(payload, (const guint8 *) current,
 				    entry.value_length);
 	}
+	if (fake->hold_apply_reply)
+	{
+		held = TRUE;
+		fake->apply_reply_reached = TRUE;
+		g_cond_broadcast(&fake->cond);
+		while (!fake->apply_reply_released && !fake->stop)
+			g_cond_wait(&fake->cond, &fake->lock);
+	}
 	if (offset != length || fake->refuse_sets)
 	{
 		g_byte_array_free(payload, TRUE);
 		return send_status(fd, FALSE);
+	}
+	if (fake->drop_apply_reply)
+	{
+		g_byte_array_free(payload, TRUE);
+		return TRUE;
+	}
+	if (held)
+	{
+		gchar byte;
+
+		if (recv(fd, &byte, 1, MSG_PEEK | MSG_DONTWAIT) == 0)
+		{
+			g_byte_array_free(payload, TRUE);
+			return TRUE;
+		}
 	}
 	xmms_ctrl_send_reply(fd, payload->data, payload->len);
 	g_byte_array_free(payload, TRUE);

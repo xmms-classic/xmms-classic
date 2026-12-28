@@ -417,7 +417,13 @@ replay fallback when an older core rejects `CMD_CONFIG_APPLY`: replaying the
 batch one key at a time could apply only part of a validated batch or lose
 conflict atomicity. An older core rejects the batch and Preferences surfaces
 the apply failure; `CMD_CONFIG_SNAPSHOT` and the plugin-list batch command
-still fall back to their one-shot per-key and per-category commands.
+still fall back to their one-shot per-key and per-category commands. If the
+batch was sent and its reply is lost, times out or is cancelled before the
+outcome is known, Preferences reads the edited keys back through
+`CMD_CONFIG_SNAPSHOT`, advances the saved edit baseline to the observed values
+and reports unresolved outcomes as uncertain without replaying the batch or
+committing pending output changes; retrying then skips settings already in
+place.
 
 `CMD_PLUGIN_LIST_BATCH_IDENTITIES` (87) takes a non-empty array of up to
 `XMMS_CTRL_PLUGIN_BATCH_MAX` `XmmsCtrlCategoryRequest` records, each four

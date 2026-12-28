@@ -2593,6 +2593,10 @@
         "/prefsclient/async-timeout",
         "/prefsclient/config-apply-batch",
         "/prefsclient/config-apply-conflict",
+        "/prefsclient/config-apply-reconcile-accepted",
+        "/prefsclient/config-apply-reconcile-cancel",
+        "/prefsclient/config-apply-reconcile-not-applied",
+        "/prefsclient/config-apply-reconcile-uncertain",
         "/prefsclient/config-preset-settings",
         "/prefsclient/config-round-trip",
         "/prefsclient/config-snapshot-batch",
@@ -2635,10 +2639,12 @@
       ],
       "policy": "required",
       "required_cases": [
+        "/prefs-save/close-after-acceptance-reconciles",
         "/prefs-save/edit-revert",
         "/prefs-save/equalizer-conflict-refresh",
         "/prefs-save/immediate-plugin-toggle",
         "/prefs-save/initial-load-guards-and-cancels",
+        "/prefs-save/lost-reply-reconciles",
         "/prefs-save/options-conflict-refresh",
         "/prefs-save/output-failure",
         "/prefs-save/plugin-toggle-failure",
@@ -2648,6 +2654,7 @@
         "/prefs-save/slow-initial-reads",
         "/prefs-save/slow-plugin-close",
         "/prefs-save/startup-failure-keeps-page-insensitive",
+        "/prefs-save/uncertain-reply-preserves-pending",
         "/prefs-save/unchanged-normalized"
       ]
     },
