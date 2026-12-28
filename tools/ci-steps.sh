@@ -8,6 +8,7 @@
 #   ci-steps.sh architecture-page          # pages.yml generated architecture page
 #   ci-steps.sh comment-ratio-guard [TREE] # ci.yml comment ratio guard
 #   ci-steps.sh file-length-guard [TREE]   # ci.yml file length guard
+#   ci-steps.sh tooling-tests              # agent-tooling contract tests
 #   ci-steps.sh lint                       # pinned-image C lint
 #   ci-steps.sh meson-setup <dir> [CC]     # release-gates/ci.yml Meson test
 #   ci-steps.sh meson-build <dir> [JOBS]
@@ -43,6 +44,7 @@ steps:
   architecture-page
   comment-ratio-guard [TREE]
   file-length-guard [TREE]
+  tooling-tests
   lint
   meson-setup <dir> [CC]
   meson-build <dir> [JOBS]
@@ -116,6 +118,18 @@ cmd_file_length_guard()
 			--baseline tools/file-length-baseline.txt
 	fi
 	tests/test-file-length-guard.sh "$root"
+}
+
+cmd_tooling_tests()
+{
+	[ "$#" -eq 0 ] || usage
+	sh tests/test-dev-just.sh "$root"
+	sh tests/test-dev-scheduler.sh "$root"
+	sh tests/test-verification-gates.sh "$root"
+	sh tests/test-quality-tools.sh "$root"
+	sh tests/test-ci-wait.sh "$root"
+	sh tests/test-dual-ci.sh "$root"
+	python3 -m unittest tools/opencode/test_session_report.py
 }
 
 cmd_lint()
@@ -218,6 +232,9 @@ case $step in
 		;;
 	file-length-guard)
 		cmd_file_length_guard "$@"
+		;;
+	tooling-tests)
+		cmd_tooling_tests "$@"
 		;;
 	lint)
 		cmd_lint "$@"

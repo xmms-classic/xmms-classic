@@ -363,8 +363,9 @@ sessions, never in CI assertions.
   changed-code formatting and analysis checks; optional tools that are missing
   are skipped with hints. `just checks-for-diff` reports the changed-path
   scope and matching local checks, including concrete registered test targets
-  for changed test and source files; docs and agent-tooling changes skip
-  player build gates.
+  for changed test and source files and matching standalone contract tests for
+  agent-tooling paths; docs changes skip player build gates, and agent-tooling
+  changes run the lightweight tooling contract tests in Release gates.
 - `just format`, `just format-check`, and `just clang-tidy` operate on changed
   lines against `origin/main` (or `--base`/`XMMS_QUALITY_BASE`).
 

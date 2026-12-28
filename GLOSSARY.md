@@ -325,3 +325,9 @@ _Avoid_: default group, root group
 The preset group the Winamp seed lands in. An ordinary group with no
 special status: it can be renamed, emptied or deleted like any other.
 _Avoid_: system group, classic group, built-in presets
+
+**Agent tooling**:
+Scripts, tests, skills, and local developer commands that help agents or
+developers inspect, check, or prepare changes without building, testing,
+packaging, or enforcing XMMS Classic itself.
+_Avoid_: tooling (unqualified), agent infrastructure

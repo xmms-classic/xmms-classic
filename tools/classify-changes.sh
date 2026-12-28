@@ -9,7 +9,9 @@
 # "docs", "agent-tooling", or "player" (the highest scope present).
 # Non-pull_request events always take the player tier, and an empty or blank
 # path list stays heavy so only positively identified non-player changes skip
-# the player jobs.
+# the player jobs. Agent tooling is an explicit list of local developer and
+# agent commands and their contract tests; shared CI, guard, release and
+# packaging scripts stay on the player tier.
 set -eu
 
 mode=ci
@@ -34,6 +36,28 @@ fi
 scope=docs
 saw_path=false
 
+is_agent_tooling()
+{
+	case $1 in
+		.opencode/* | tools/opencode/* | Justfile)
+			return 0
+			;;
+		tools/dev-*.sh | tools/worktree-profile.sh)
+			return 0
+			;;
+		tools/run-quality.py | tools/check-scope.sh | \
+			tools/find-test-targets.py | tools/ci-wait.sh | \
+			tools/test-skip-hints.py)
+			return 0
+			;;
+		tests/test-dev-*.sh | tests/test-quality-tools.sh | \
+			tests/test-ci-wait.sh | tests/test-verification-gates.sh)
+			return 0
+			;;
+	esac
+	return 1
+}
+
 classify_path()
 {
 	if [ "$saw_path" = false ]; then
@@ -41,16 +65,17 @@ classify_path()
 		saw_path=true
 	fi
 	case $1 in
-		.opencode/* | tools/opencode/*)
-			case $scope in
-				player) ;;
-				*) scope=agent-tooling ;;
-			esac
-			;;
 		docs/* | site/* | *.md | .agents/*)
 			;;
 		*)
-			scope=player
+			if is_agent_tooling "$1"; then
+				case $scope in
+					player) ;;
+					*) scope=agent-tooling ;;
+				esac
+			else
+				scope=player
+			fi
 			;;
 	esac
 }

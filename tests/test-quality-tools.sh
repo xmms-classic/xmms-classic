@@ -871,12 +871,52 @@ out=$(cd "$scope_repo" && sh tools/check-scope.sh origin/main 2>&1) || rc=$?
 if [ "$rc" -eq 0 ] &&
 	printf '%s\n' "$out" | grep -F 'Scope: agent-tooling' >/dev/null &&
 	printf '%s\n' "$out" | grep -F 'python3 tools/opencode/replay.py' >/dev/null &&
+	printf '%s\n' "$out" | grep -F 'python3 -m unittest tools/opencode/test_session_report.py' >/dev/null &&
 	! printf '%s\n' "$out" | grep -F 'just lint' >/dev/null; then
-	ok "check-scope reports agent-tooling checks without player lint"
+	ok "check-scope reports OpenCode tooling checks without player lint"
 else
-	not_ok "check-scope reports agent-tooling checks without player lint (rc $rc: $out)"
+	not_ok "check-scope reports OpenCode tooling checks without player lint (rc $rc: $out)"
 fi
 rm "$scope_repo/.opencode/plugin.js"
+
+printf '#!/bin/sh\n' >"$scope_repo/tools/dev-just.sh"
+rc=0
+out=$(cd "$scope_repo" && sh tools/check-scope.sh origin/main 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] &&
+	printf '%s\n' "$out" | grep -F 'Scope: agent-tooling' >/dev/null &&
+	printf '%s\n' "$out" | grep -F '  sh tests/test-dev-just.sh .' >/dev/null &&
+	! printf '%s\n' "$out" | grep -F 'python3 tools/opencode/replay.py' >/dev/null &&
+	! printf '%s\n' "$out" | grep -F 'just lint' >/dev/null; then
+	ok "check-scope maps local tooling paths to focused contract tests"
+else
+	not_ok "check-scope maps local tooling paths to focused contract tests (rc $rc: $out)"
+fi
+rm "$scope_repo/tools/dev-just.sh"
+
+printf '#!/bin/sh\n' >"$scope_repo/tools/ci-wait.sh"
+rc=0
+out=$(cd "$scope_repo" && sh tools/check-scope.sh origin/main 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] &&
+	printf '%s\n' "$out" | grep -F 'Scope: agent-tooling' >/dev/null &&
+	printf '%s\n' "$out" | grep -F '  sh tests/test-ci-wait.sh .' >/dev/null &&
+	! printf '%s\n' "$out" | grep -F 'sh tests/test-dev-just.sh .' >/dev/null; then
+	ok "check-scope selects only the matching tooling contract test"
+else
+	not_ok "check-scope selects only the matching tooling contract test (rc $rc: $out)"
+fi
+rm "$scope_repo/tools/ci-wait.sh"
+
+printf '#!/bin/sh\n' >"$scope_repo/tools/dev-extra.sh"
+rc=0
+out=$(cd "$scope_repo" && sh tools/check-scope.sh origin/main 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] &&
+	printf '%s\n' "$out" | grep -F 'Scope: agent-tooling' >/dev/null &&
+	printf '%s\n' "$out" | grep -F 'Run the standalone tests for the changed tooling' >/dev/null; then
+	ok "check-scope keeps a tooling fallback when no contract test matches"
+else
+	not_ok "check-scope keeps a tooling fallback when no contract test matches (rc $rc: $out)"
+fi
+rm "$scope_repo/tools/dev-extra.sh"
 
 printf 'int main(void) { return 1; }\n' >"$scope_repo/src/main.c"
 rc=0
