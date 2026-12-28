@@ -103,6 +103,11 @@ static void manager_rebuild(ManagerUi *ui)
 	}
 }
 
+static void manager_covers_changed(gpointer data)
+{
+	manager_rebuild(data);
+}
+
 static void selection_changed(GtkListBox *list, GtkListBoxRow *row,
 			      gpointer data)
 {
@@ -123,6 +128,8 @@ static void manager_destroyed(GtkWidget *widget, gpointer data)
 
 	(void) widget;
 	ui->st->manager_window = NULL;
+	ui->st->covers_changed = NULL;
+	ui->st->covers_changed_data = NULL;
 	g_clear_pointer(&ui->selected_path, g_free);
 }
 
@@ -154,7 +161,6 @@ static void add_finish(GObject *source, GAsyncResult *result, gpointer data)
 				manager_status(ui, "Cover added");
 				g_free(dest);
 				cvr_window_refresh_covers(ui->st);
-				manager_rebuild(ui);
 			}
 			else
 			{
@@ -205,7 +211,6 @@ static void delete_cb(GtkButton *button, gpointer data)
 	{
 		manager_status(ui, "Cover deleted");
 		cvr_window_refresh_covers(ui->st);
-		manager_rebuild(ui);
 	}
 	else
 	{
@@ -299,6 +304,8 @@ void cvr_manager_show(CvrState *st)
 	gtk_box_append(GTK_BOX(vbox), bbox);
 	gtk_window_set_child(GTK_WINDOW(ui->window), vbox);
 	st->manager_window = ui->window;
+	st->covers_changed = manager_covers_changed;
+	st->covers_changed_data = ui;
 	g_object_set_data_full(G_OBJECT(ui->window), "cvr-manager-ui", ui,
 			       g_free);
 	g_signal_connect(ui->window, "destroy", G_CALLBACK(manager_destroyed),

@@ -11,6 +11,7 @@
 #include <glib/gstdio.h>
 #include <gdk-pixbuf/gdk-pixbuf.h>
 
+#include "General/coverviewerxp/cvr_cache.h"
 #include "General/coverviewerxp/cvr_resize.h"
 #include "xmms/widget.h"
 #include "xmms/skinnedwin.h"
@@ -139,6 +140,7 @@ CvrState *dirty_state_new(DirtyFixture *f)
 	g_free(st->cfg.cover_directory);
 	st->cfg.cover_directory = g_strdup(f->album);
 	cvr_window_update_track(st, f->track, "Dirty Song");
+	cvr_load_wait(st);
 	g_free(st->current_file);
 	st->current_file = g_strdup(f->track);
 	g_assert_nonnull(st->covers);

@@ -83,7 +83,9 @@ void cvr_state_free(CvrState *st)
 	g_clear_pointer(&st->paint_backing, cairo_surface_destroy);
 	cvr_resize_cancel(st);
 	cvr_resize_clear_cache(st);
+	cvr_load_free(st);
 	g_free(st->current_file);
+	g_free(st->current_title);
 	cvr_track_info_free(st->info);
 	cvr_cover_list_free(st->covers);
 	g_clear_object(&st->cover_pixbuf);
@@ -237,95 +239,126 @@ void cvr_window_capture_default_size(CvrState *st)
 		st->cfg.window_height = MAX(1, (gint) (height / lscale + 0.5));
 }
 
-void cvr_window_reload_cover(CvrState *st)
+void cvr_window_set_cover_visibility(CvrState *st, guint count,
+				     gboolean has_embedded)
 {
-	GdkPixbuf *pixbuf = NULL;
-	guint count = st->covers ? st->covers->paths->len : 0;
+	if (!st || !st->window)
+		return;
+	if (st->cfg.auto_hide && count == 0 && !has_embedded)
+		gtk_widget_set_visible(st->window, FALSE);
+	else
+	{
+		gboolean was_visible = gtk_widget_get_visible(st->window);
 
-	g_clear_object(&st->scaled_cover);
-	g_clear_object(&st->cover_pixbuf);
+		gtk_widget_set_visible(st->window, TRUE);
+		if (!was_visible)
+			cvr_window_apply_default_size(st);
+	}
+}
+
+void cvr_window_apply_cover_pixbuf(CvrState *st, GdkPixbuf *pixbuf,
+				   guint count, gboolean has_embedded)
+{
+	if (!st)
+	{
+		g_clear_object(&pixbuf);
+		return;
+	}
 	cvr_resize_clear_cache(st);
+	g_clear_object(&st->scaled_cover);
 	st->scaled_w = 0;
 	st->scaled_h = 0;
-	if (count > 0)
-	{
-		if (st->cover_index >= count)
-			st->cover_index = 0;
-		pixbuf = cvr_pixbuf_from_file(
-			g_ptr_array_index(st->covers->paths, st->cover_index));
-	}
-	if (!pixbuf && st->info && st->info->cover)
-		pixbuf = cvr_pixbuf_from_bytes(st->info->cover);
-	if (!pixbuf && st->cfg.empty_picture)
-		pixbuf = cvr_pixbuf_from_file(st->cfg.empty_picture);
+	g_clear_object(&st->cover_pixbuf);
 	st->cover_pixbuf = pixbuf;
-	if (st->window)
-	{
-		if (st->cfg.auto_hide && count == 0 &&
-		    !(st->info && st->info->cover))
-			gtk_widget_set_visible(st->window, FALSE);
-		else
-		{
-			gboolean was_visible =
-				gtk_widget_get_visible(st->window);
+	cvr_window_set_cover_visibility(st, count, has_embedded);
+	cvr_window_redraw(st);
+}
 
-			gtk_widget_set_visible(st->window, TRUE);
-			if (!was_visible)
-				cvr_window_apply_default_size(st);
-		}
+static void clear_track_content(CvrState *st, gboolean clear_image)
+{
+	cvr_track_info_free(st->info);
+	st->info = NULL;
+	cvr_cover_list_free(st->covers);
+	st->covers = cvr_covers_find(NULL, NULL, NULL, NULL);
+	g_clear_pointer(&st->lyrics_path, g_free);
+	cvr_lrc_free(st->lrc);
+	st->lrc = NULL;
+	st->active_line = -1;
+	st->lyrics_scroll = 0;
+	st->cover_index = 0;
+	st->slide_elapsed_ms = 0;
+	cvr_thumb_cache_invalidate(st);
+	cvr_title_reset(st);
+	if (clear_image)
+	{
+		g_clear_object(&st->scaled_cover);
+		st->scaled_w = 0;
+		st->scaled_h = 0;
+		g_clear_object(&st->cover_pixbuf);
+		cvr_resize_clear_cache(st);
 	}
+}
+
+void cvr_window_reload_cover(CvrState *st)
+{
+	guint count = st->covers ? st->covers->paths->len : 0;
+	gboolean has_embedded = st->info && st->info->cover;
+
+	cvr_window_set_cover_visibility(st, count, has_embedded);
+	cvr_load_submit_cover(st);
 	cvr_window_redraw(st);
 }
 
 void cvr_window_reload_lyrics(CvrState *st)
 {
-	cvr_lrc_free(st->lrc);
-	st->lrc = NULL;
-	g_free(st->lyrics_path);
-	st->lyrics_path = NULL;
-	st->active_line = -1;
-	st->lyrics_scroll = 0;
-	if (st->info)
+	if (!st->info)
 	{
-		st->lyrics_path = cvr_lyrics_file_path(st->info->artist,
-						       st->info->title);
-		if (g_file_test(st->lyrics_path, G_FILE_TEST_IS_REGULAR))
-			st->lrc = cvr_lrc_parse_file(st->lyrics_path);
+		g_clear_pointer(&st->lyrics_path, g_free);
+		cvr_lrc_free(st->lrc);
+		st->lrc = NULL;
+		st->active_line = -1;
+		st->lyrics_scroll = 0;
+		cvr_window_redraw(st);
+		return;
 	}
+	cvr_load_submit_lyrics(st);
 	cvr_window_redraw(st);
 }
 
 void cvr_window_update_track(CvrState *st, const gchar *file,
 			     const gchar *title)
 {
+	gboolean has_track;
+
+	if (!st)
+		return;
 	g_free(st->current_file);
 	st->current_file = file ? g_strdup(file) : NULL;
-	cvr_track_info_free(st->info);
-	st->info = NULL;
-	if (file && *file)
-		st->info = cvr_track_info_from_file(file);
-	else if (title && *title)
-		st->info = cvr_track_info_from_title(title);
-	cvr_cover_list_free(st->covers);
-	st->covers = cvr_covers_find(st->info, file, st->cfg.cover_directory,
-				     st->cfg.cover_keywords);
-	cvr_thumb_cache_invalidate(st);
-	st->cover_index = 0;
-	st->slide_elapsed_ms = 0;
-	cvr_title_reset(st);
-	cvr_window_reload_cover(st);
-	cvr_window_reload_lyrics(st);
+	g_free(st->current_title);
+	st->current_title = title ? g_strdup(title) : NULL;
+	has_track = (file && *file) || (title && *title);
+	if (!has_track)
+	{
+		clear_track_content(st, TRUE);
+		cvr_window_set_cover_visibility(st, 0, FALSE);
+		cvr_window_redraw(st);
+		cvr_load_submit_cover(st);
+		return;
+	}
+	clear_track_content(st, FALSE);
+	cvr_load_submit_track(st);
+	cvr_window_redraw(st);
 }
 
 void cvr_window_refresh_covers(CvrState *st)
 {
-	cvr_cover_list_free(st->covers);
-	st->covers = cvr_covers_find(st->info, st->current_file, st->cfg.cover_directory, st->cfg.cover_keywords);
-	if (st->covers->paths->len == 0 || st->cover_index >= st->covers->paths->len)
-		st->cover_index = 0;
-	st->slide_elapsed_ms = 0;
-	cvr_thumb_cache_invalidate(st);
-	cvr_window_reload_cover(st);
+	if (!st)
+		return;
+	cvr_window_set_cover_visibility(
+		st, st->covers ? st->covers->paths->len : 0,
+		st->info && st->info->cover);
+	cvr_load_submit_covers(st, FALSE);
+	cvr_window_redraw(st);
 }
 
 void cvr_window_apply_config(CvrState *st)
@@ -338,11 +371,9 @@ void cvr_window_apply_config(CvrState *st)
 		g_free(lyrics_dir);
 	}
 	if (st->window)
-	{
 		cvr_window_apply_default_size(st);
-	}
-	cvr_window_refresh_covers(st);
-	cvr_window_reload_lyrics(st);
+	cvr_load_submit_covers(st, TRUE);
+	cvr_window_redraw(st);
 	cvr_window_save_config(st);
 }
 
