@@ -634,6 +634,18 @@
         "/config-persist/symlink-target"
       ]
     },
+    "test-config-persist-recovery": {
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/config-persist-recovery/auto-retry",
+        "/config-persist-recovery/backoff-delay",
+        "/config-persist-recovery/manual-retry",
+        "/config-persist-recovery/retry-latest-state"
+      ]
+    },
     "test-comment-guard": {
       "suites": [
         "portability",
@@ -2514,6 +2526,7 @@
       ],
       "policy": "required",
       "required_cases": [
+        "/prefslaunch/failed-save-recovery",
         "/prefslaunch/lifecycle",
         "/prefslaunch/slow-peer"
       ]

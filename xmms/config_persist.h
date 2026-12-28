@@ -41,14 +41,26 @@ typedef struct ConfigPersistWriter ConfigPersistWriter;
 typedef gchar *(*ConfigPersistSerializeFunc)(gpointer snapshot,
 					     gsize *length);
 typedef void (*ConfigPersistFreeFunc)(gpointer snapshot);
+typedef void (*ConfigPersistNotifyFunc)(gpointer data);
 
+#define CONFIG_PERSIST_RETRY_BASE_MS 250
+#define CONFIG_PERSIST_RETRY_MAX_MS 4000
+
+guint config_persist_backoff_delay_ms(guint base_ms, guint max_ms,
+				      guint attempt);
 ConfigPersistWriter *config_persist_writer_new(
 	const ConfigPersistFileOps *ops, gpointer ops_data,
 	ConfigPersistSerializeFunc serialize,
 	ConfigPersistFreeFunc free_snapshot);
 void config_persist_writer_free(ConfigPersistWriter *writer);
+void config_persist_writer_set_retry_policy(ConfigPersistWriter *writer,
+					    guint base_ms, guint max_ms);
+void config_persist_writer_set_notify(ConfigPersistWriter *writer,
+				      ConfigPersistNotifyFunc notify,
+				      gpointer data);
 void config_persist_writer_submit(ConfigPersistWriter *writer,
 				  const gchar *filename, gpointer snapshot);
+gboolean config_persist_writer_retry(ConfigPersistWriter *writer);
 gboolean config_persist_writer_flush(ConfigPersistWriter *writer);
 gboolean config_persist_writer_pending(ConfigPersistWriter *writer);
 gboolean config_persist_writer_writing(ConfigPersistWriter *writer);
