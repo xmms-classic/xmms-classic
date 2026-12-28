@@ -815,7 +815,7 @@ def discovery_fixture(case: Case, mode: str) -> None:
               }
             }""", encoding="utf-8"
         )
-    if mode == "denied":
+    if mode.endswith("-denied"):
         config = case.env.config / "opencode.json"
         settings = json.loads(config.read_text(encoding="utf-8"))
         settings["permissions"] = [
@@ -850,10 +850,11 @@ def scenario_discovery(root: Path, opencode: str) -> dict:
     requests = titles = 0
     modes = (
         ("plain-control", 0), ("structured-control", 1),
-        ("plain", 1), ("structured", 1), ("denied", 0), ("discussion", 0),
+        ("plain", 1), ("structured", 1), ("plain-denied", 0), ("structured-denied", 0),
+        ("discussion", 0),
     )
     for index, (mode, copies) in enumerate(modes):
-        script = steps if mode not in ("denied", "discussion") else steps[-1:]
+        script = steps if copies or mode == "plain-control" else steps[-1:]
         # Equal-length fixture paths keep serialized message sizes comparable.
         case = Case(mode, root / str(index), opencode, script, plugin=not mode.endswith("-control"))
         discovery_fixture(case, mode)
@@ -869,11 +870,14 @@ def scenario_discovery(root: Path, opencode: str) -> dict:
         titles += case.mock.title_requests
         returns.append(result.returncode)
         errors.extend(case.mock.errors)
-        case.check(result.returncode == 0 and len(rows) == len(script), "ran every scripted step")
-        case.check([r["workflow_copies"] for r in rows] == [copies] * len(script),
-                   f"{copies} workflow copies from the first request through the last")
-        case.check("<id>implement-spec</id>" not in case.mock.first_catalog,
-                   "workflow stays manual")
+        if mode.endswith("-denied"):
+            case.check(result.returncode == 1 and not rows, "denial stops model dispatch")
+        else:
+            case.check(result.returncode == 0 and len(rows) == len(script), "ran every scripted step")
+            case.check([r["workflow_copies"] for r in rows] == [copies] * len(script),
+                       f"{copies} workflow copies from the first request through the last")
+            case.check("<id>implement-spec</id>" not in case.mock.first_catalog,
+                       "workflow stays manual")
         if len(script) > 1:
             case.check(any(
                 e.get("type") == "tool_use" and e["part"].get("tool") == "read"
@@ -913,8 +917,16 @@ def scenario_worker_discovery(root: Path, opencode: str) -> dict:
     ]
     case = Case("worker-discovery", root, opencode, steps, plugin=True)
     discovery_fixture(case, "plain")
+    # Simulate an unindexed file without touching a developer's source graph.
+    stub = case.env.home / "graft"
+    stub.write_text("#!/bin/sh\necho 'File not indexed' >&2\nexit 1\n", encoding="utf-8")
+    stub.chmod(0o700)
+    case.env.env["PATH"] = f"{stub.parent}{os.pathsep}{case.env.env['PATH']}"
     case.mock.worker_steps = [
         tool_step("shell", {"command": "cat xmms/fixture.c; sed -n '1,400p' xmms/fixture.c"}),
+        tool_step("shell", {"command": "graft skeleton xmms/fixture.c"}),
+        tool_step("shell", {"command": "sed -n '1,300p' xmms/fixture.c"}),
+        tool_step("shell", {"command": "sed -n '51,350p' xmms/fixture.c"}),
         tool_step("read", {"path": "__PROJECT__/xmms/fixture.c", "offset": 425, "limit": 3}),
         text_step("Checked."),
     ]
@@ -925,8 +937,8 @@ def scenario_worker_discovery(root: Path, opencode: str) -> dict:
         case.finish()
     worker = [r for r in case.mock.agent_requests if r["worker"]]
     case.check(result.returncode == 0, "handoff exits zero")
-    case.check([r["source_lines"] for r in worker] == [0, 0, 3],
-               "worker avoids the chained dump and receives the requested three lines")
+    case.check([r["source_lines"] for r in worker] == [0, 0, 0, 300, 300, 303],
+               "worker skips the dump, falls back after graft, avoids overlap and reads three lines")
     case.check(all(r["workflow_copies"] == 0 for r in worker),
                "worker does not inherit the parent workflow")
     summary = case.result(traces=False)

@@ -17,7 +17,28 @@ v2.6.6 supported plugin hooks and stays outside the XMMS build and CI jobs.
 records a job as background only after seeing status `running`, so foreground
 `git status` and `git rev-parse` completions do not reset the limit.
 
-## Guard behavior and deterministic limit
+## Workflow selection and source reads
+
+For a leading `@implement-spec` ticket request, `workflow-routing.js` adds
+the project skill to the V2 prompt before the first model request. A selected
+skill already supplies that attachment. Both routes check `skill` permission.
+On OpenCode 2.6.6 a denial stops the request with CLI exit 1. A quoted example
+or an embedded mention leaves the prompt unchanged.
+
+The guard asks each session to use Graft before broad source discovery.
+It recognizes whole source files, requests over 160 lines, simple `cat` and
+`sed` chains and recursive searches. Use `graft ask "<question>" --source`
+for structure. A completed query attempt, including a failed lookup, permits
+fallback until the next user prompt. A known file range of up to 160 lines
+can be read directly. Documentation and metadata stay available.
+
+For an unchanged source file, the guard checks large ranges across shell and
+`read` calls. It suggests missing lines when at least 100 lines overlap and
+cover at least half the new range, or when an open-ended range overlaps by
+at least 100 lines. Ambiguous shell syntax and commands that may change state
+pass through unchanged. Each worker keeps its own history.
+
+## Exact repeats
 
 The guard tracks read-like calls: `read`, `grep`, `glob`, and simple shell probes
 for `git rev-parse --short HEAD`, `git rev-parse HEAD`, `git status`, and
@@ -34,9 +55,9 @@ for `git rev-parse --short HEAD`, `git rev-parse HEAD`, `git status`, and
   recorded as successful reads, so retrying a failed call is allowed.
 - Different targets: another path, pattern, command, or workdir is a different
   identity and is allowed.
-- Relevant changes: a successful `write`, `edit`, or `patch`, any successful
-  non-probe shell command, a changed file stat on `read`, or a background job
-  completion clears the session's read state.
+- Relevant changes: a successful `write`, `edit`, `patch` or potentially
+  mutating shell command, or a background job completion, clears the session's
+  read history. A changed file stat invalidates entries for that file.
 - Fresh input: the prompt hook, background completion notification, and
   synthetic session events clear read state.
 - State is in memory per OpenCode server session. A restart starts a fresh
@@ -71,8 +92,9 @@ tool sequence, so these counts cannot predict live model choices, token use or
 time to delegation.
 
 `worker-discovery` runs a general subagent inside the isolated server. The
-mock scripts a chained source dump, then a three-line read in that child.
-`worker_source_lines` counts source lines in the child's requests only.
+mock scripts a chained source dump, a Graft lookup that reports an unindexed
+file, two overlapping ranges and a three-line read. `worker_source_lines`
+counts source lines in the child's requests only.
 
 Observed results:
 

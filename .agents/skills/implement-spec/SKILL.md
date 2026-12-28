@@ -14,7 +14,7 @@ if a blocker or ownership conflict requires more investigation.
 ## Assign ready tickets
 
 1. Only the parent writes Beads. Run `bd dolt pull` before tracker work.
-   Use `bd show <id> --brief` or the narrowed fields in
+   Use `bd show <id> --short` for a summary or the narrowed fields in
    `docs/agents/issue-tracker.md` for ticket IDs, status and blocking edges.
    Read just enough of the spec and acceptance criteria to identify shared
    constraints and file ownership. Check comments only for unresolved decisions.
@@ -40,7 +40,7 @@ if a blocker or ownership conflict requires more investigation.
    tip, bead ID, pointers to the spec and files, ownership boundaries and
    shared constraints. Omit full documents and diffs. Tell each implementer to:
    - confirm the base and work only in its assigned worktree and branch;
-   - read its ticket and acceptance criteria with narrowed `bd show` fields;
+   - read its ticket and acceptance criteria with narrowed `bd --readonly show` fields;
      never write Beads, commit `.beads` files or open a PR;
    - follow `AGENTS.md`, `docs/STANDARDS.md` and `docs/parallel-development.md`;
      use `graft ask "<question>" --source` first for structure, behavior and
@@ -85,8 +85,8 @@ if a blocker or ownership conflict requires more investigation.
    the required CI gate once, fix failures on the integration branch, and merge
    when green.
 
-8. After merge, close every ticket in Beads with a comment linking the
-   integration PR and merge commit, push Beads state, and remove all remaining
+8. After merge, post one batch comment linking the integration PR and merge
+   commit, close the completed tickets, push Beads state and remove all remaining
    implementer worktrees and batch branches. Use
    `python3 tools/cleanup-merged-worktree.py --bead <id> <branch>` (preview
    with `--dry-run`) per merged branch to remove its worktree, delete local and
