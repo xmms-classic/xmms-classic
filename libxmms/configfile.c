@@ -151,6 +151,7 @@ ConfigFile * xmms_cfg_open_default_file(void)
 {
 	ConfigFile *ret;
 
+	if (cfg_write_hook) cfg_write_hook();
 	ret = xmms_cfg_open_file(xmms_cfg_get_default_filename());
 	if (!ret)
 		ret = xmms_cfg_new();
@@ -198,8 +199,7 @@ gboolean xmms_cfg_write_file(ConfigFile * cfg, gchar * filename)
 
 	if (!cfg || !filename)
 		return FALSE;
-	if (cfg_write_hook)
-		cfg_write_hook();
+	if (cfg_write_hook) cfg_write_hook();
 	xmms_cfg_lock_file();
 	ok = write_file_unlocked(cfg, filename);
 	xmms_cfg_unlock_file();

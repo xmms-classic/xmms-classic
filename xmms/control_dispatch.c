@@ -321,12 +321,6 @@ void ctrl_dispatch_handle(gint fd, const ClientPktHeader *hdr, gpointer data,
 	pkt->hdr = *hdr;
 	pkt->data = data;
 	pkt->fd = fd;
-	if (xmms_ctrl_plugin_identity_command(hdr->command))
-	{
-		close(fd);
-		xmms_ctrl_packet_free(pkt);
-		return;
-	}
 	if (xmms_ctrl_server_handles(hdr->command))
 	{
 		if (xmms_ctrl_registration_command(pkt->hdr.command))

@@ -306,36 +306,40 @@ static void test_symlink_target_preserved(void)
 {
 	gchar *dir = make_dir();
 	gchar *real = g_build_filename(dir, "real-config", NULL);
-	gchar *link = g_build_filename(dir, "config", NULL);
+	gchar *link = g_build_filename(dir, "link-config", NULL);
+	gchar *entry = g_build_filename(dir, "config", NULL);
 	WritableAdapter adapter;
 	SerializeTracker tracker;
 	ConfigPersistWriter *writer;
+	gboolean real_written;
+	gint linked;
 
 	writable_init(&adapter);
 	tracker_init(&tracker);
-	gboolean real_written = g_file_set_contents(real, "old\n", -1, NULL);
-
+	real_written = g_file_set_contents(real, "old\n", -1, NULL);
 	g_assert_true(real_written);
-	gint linked = symlink("real-config", link);
-
+	linked = symlink("real-config", link);
+	g_assert_cmpint(linked, ==, 0);
+	linked = symlink("link-config", entry);
 	g_assert_cmpint(linked, ==, 0);
 	writer = make_writer(&adapter.ops, &adapter, &tracker);
-	config_persist_writer_submit(writer, link,
+	config_persist_writer_submit(writer, entry,
 				     snapshot_new(&tracker, "new\n"));
 	g_assert_true(config_persist_writer_flush(writer));
-	gboolean is_symlink = g_file_test(link, G_FILE_TEST_IS_SYMLINK);
-
-	g_assert_true(is_symlink);
+	g_assert_true(g_file_test(entry, G_FILE_TEST_IS_SYMLINK));
+	g_assert_true(g_file_test(link, G_FILE_TEST_IS_SYMLINK));
 	g_assert_cmpstr(read_text(real), ==, "new\n");
-	g_assert_cmpstr(read_text(link), ==, "new\n");
+	g_assert_cmpstr(read_text(entry), ==, "new\n");
 	config_persist_writer_free(writer);
 	tracker_clear(&tracker);
 	writable_clear(&adapter);
+	g_remove(entry);
 	g_remove(link);
 	g_remove(real);
 	remove_tree(dir);
 	g_free(real);
 	g_free(link);
+	g_free(entry);
 	g_free(dir);
 }
 

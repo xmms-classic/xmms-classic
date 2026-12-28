@@ -48,11 +48,12 @@ typedef struct
 VisHostChild;
 
 static gint session_id;
-static gboolean shutting_down; static gboolean restoring;
+static gboolean shutting_down;
+static gboolean restoring;
 static GList *children;
-static VisHostSpawnFunc spawn_func; static VisHostKillFunc kill_func;
+static VisHostSpawnFunc spawn_func;
+static VisHostKillFunc kill_func;
 static VisHostExitReportFunc exit_report_func;
-static gboolean (*config_flush_func)(void);
 
 static GQuark vis_host_lifecycle_error_quark(void)
 {
@@ -126,7 +127,6 @@ static void persist_enabled_set(void)
 
 	if (restoring)
 		return;
-	if (config_flush_func) config_flush_func();
 	cfgfile = xmms_cfg_open_default_file();
 	list = stringify_enabled();
 	if (list)
@@ -496,5 +496,3 @@ void vis_host_lifecycle_set_exit_report_func(VisHostExitReportFunc func)
 {
 	exit_report_func = func;
 }
-
-void vis_host_lifecycle_set_config_flush_func(gboolean (*func)(void)) { config_flush_func = func; }

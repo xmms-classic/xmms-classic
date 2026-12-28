@@ -260,9 +260,9 @@ empty and duplicate identities are rejected rather than resolved to another
 plugin. Legacy index commands resolve the index to the identity in the
 current enumeration at the v1 seam and fail when that index or its identity is
 absent or ambiguous; they never redirect to a different plugin. The
-identity commands require the negotiated
-`XMMS_CTRL_V2_CAP_PLUGIN_IDENTITIES` capability (or an in-process v2 dispatch
-test); v1 connections and v2 peers without it receive a rejection.
+identity commands are additive v1 commands too; on a v2 connection they
+require the negotiated `XMMS_CTRL_V2_CAP_PLUGIN_IDENTITIES` capability, and a
+v2 peer without it receives a rejection.
 
 The 16-byte instance identity is generated when the core's control reactor
 starts, from random UUID bytes. Every v2 connection to one running core sees

@@ -17,7 +17,6 @@
 #include <sys/wait.h>
 
 #include "i18n.h"
-#include "main.h"
 #include "libxmms/util.h"
 #include "vis_host_lifecycle.h"
 #include "vis_host_plugins.h"
@@ -126,11 +125,9 @@ gboolean vis_host_control_about(const gchar *identity)
 void vis_host_control_init(void)
 {
 	vis_host_lifecycle_set_exit_report_func(report_vis_client_exit);
-	vis_host_lifecycle_set_config_flush_func(config_save_flush);
 }
 
 void vis_host_control_shutdown(void)
 {
 	vis_host_lifecycle_set_exit_report_func(NULL);
-	vis_host_lifecycle_set_config_flush_func(NULL);
 }

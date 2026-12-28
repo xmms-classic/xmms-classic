@@ -30,10 +30,24 @@ static gboolean default_target_mode(gpointer data, const gchar *filename,
 	}
 	if (errno == ENOENT)
 	{
-		mode_t mask = umask(0);
+		gchar *contents = NULL;
+		guint mask = 022;
 
-		umask(mask);
-		*mode = 0666 & ~(guint) mask;
+		if (g_file_get_contents("/proc/self/status", &contents,
+					NULL, NULL))
+		{
+			const gchar *line = strstr(contents, "Umask:");
+
+			if (line)
+			{
+				guint parsed = 0;
+
+				if (sscanf(line, "Umask:%o", &parsed) == 1)
+					mask = parsed;
+			}
+			g_free(contents);
+		}
+		*mode = 0666 & ~mask;
 		return TRUE;
 	}
 	return FALSE;
@@ -125,46 +139,57 @@ static void default_remove_path(gpointer data, const gchar *path)
 static gboolean default_resolve_target(gpointer data, const gchar *filename,
 				       gchar **resolved)
 {
-	struct stat st;
-	gsize size = 256;
-	gchar *link;
+	gchar *current = g_strdup(filename);
+	guint depth;
 
 	(void) data;
-	*resolved = NULL;
-	if (lstat(filename, &st) != 0 || !S_ISLNK(st.st_mode))
+	for (depth = 0; depth < 40; depth++)
 	{
-		*resolved = g_strdup(filename);
-		return TRUE;
-	}
-	link = g_malloc(size);
-	for (;;)
-	{
-		ssize_t got = readlink(filename, link, size - 1);
+		struct stat st;
+		gsize size = 256;
+		gchar *link;
+		gchar *next;
+		ssize_t got;
 
-		if (got < 0)
+		if (lstat(current, &st) != 0 || !S_ISLNK(st.st_mode))
 		{
-			g_free(link);
-			return FALSE;
+			*resolved = current;
+			return TRUE;
 		}
-		if ((gsize) got < size - 1)
+		link = g_malloc(size);
+		for (;;)
 		{
-			link[got] = '\0';
-			break;
+			got = readlink(current, link, size - 1);
+			if (got < 0)
+			{
+				g_free(link);
+				g_free(current);
+				return FALSE;
+			}
+			if ((gsize) got < size - 1)
+			{
+				link[got] = '\0';
+				break;
+			}
+			size *= 2;
+			link = g_realloc(link, size);
 		}
-		size *= 2;
-		link = g_realloc(link, size);
-	}
-	if (g_path_is_absolute(link))
-		*resolved = g_strdup(link);
-	else
-	{
-		gchar *dir = g_path_get_dirname(filename);
+		if (g_path_is_absolute(link))
+			next = g_strdup(link);
+		else
+		{
+			gchar *dir = g_path_get_dirname(current);
 
-		*resolved = g_build_filename(dir, link, NULL);
-		g_free(dir);
+			next = g_build_filename(dir, link, NULL);
+			g_free(dir);
+		}
+		g_free(link);
+		g_free(current);
+		current = next;
 	}
-	g_free(link);
-	return TRUE;
+	g_free(current);
+	errno = ELOOP;
+	return FALSE;
 }
 
 static void default_lock(gpointer data)
@@ -198,4 +223,3 @@ const ConfigPersistFileOps *config_persist_default_file_ops(void)
 {
 	return &default_ops;
 }
-

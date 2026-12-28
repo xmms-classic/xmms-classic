@@ -350,10 +350,19 @@ static void test_plugin_v2_capability(void)
 
 	{
 		gint v1_fd = wake_connect(&harness);
+		ServerPktHeader hdr;
+		gpointer reply = NULL;
+		guint32 magic;
 
 		send_request(v1_fd, CMD_PLUGIN_LIST_IDENTITIES, &category,
 			     sizeof (category));
-		g_assert_true(ctrl_test_wait_for_peer_close(v1_fd, 2000));
+		g_assert_true(wake_wait(&harness, WAKE_COUNT_SERVED, 2, 2000));
+		ctrl_dispatch_drain(xmms_ctrl_reactor_outbox(harness.reactor),
+				    &wake_ops);
+		recv_reply(v1_fd, &hdr, &reply);
+		memcpy(&magic, reply, sizeof (magic));
+		g_assert_cmpuint(magic, ==, XMMS_CTRL_PLUGIN_IDENTITIES_MAGIC);
+		g_free(reply);
 		close(v1_fd);
 	}
 	wake_stop(&harness);
