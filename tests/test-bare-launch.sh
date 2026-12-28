@@ -138,7 +138,8 @@ renderer_probe()
 		tries=$((tries - 1))
 	done
 
-	if grep -Fq "Using renderer '$expected'" "$log" 2>/dev/null; then
+	if grep 'Using renderer' "$log" 2>/dev/null |
+		grep -Fq "'$expected'"; then
 		ok "GSK renderer with $label is $expected"
 	else
 		not_ok "GSK renderer with $label is $expected"

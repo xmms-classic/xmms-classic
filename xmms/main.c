@@ -253,6 +253,8 @@ int main(int argc, char **argv)
 
 	/* Cairo avoids GL/Vulkan black bands on async X11 resize. */
 	g_setenv("GSK_RENDERER", "cairo", FALSE);
+	/* Inherited cairo would otherwise replace xmms-vis's GL default. */
+	g_setenv("XMMS_VIS_GSK_RENDERER", "gl", FALSE);
 	gdk_set_allowed_backends("x11");
 
 	if (!gtk_init_check())
