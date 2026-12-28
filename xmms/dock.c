@@ -74,7 +74,7 @@ static gint docked_list_compare(DockedWindow *a, DockedWindow *b)
 typedef struct
 {
 	gint raw, delta, offset, best;
-	gint min, max, position;
+	gint min, max, position, screen_start;
 	gboolean snapped;
 } DragAxis;
 
@@ -134,8 +134,8 @@ static void calc_snap_offset(GList *moving, GList *windows, DragAxis *x, DragAxi
 		gint nw, nh;
 
 		dock_get_widget_size(dw->w, &nw, &nh);
-		snap_candidate(x, -nx, FALSE);
-		snap_candidate(y, -ny, FALSE);
+		snap_candidate(x, x->screen_start - nx, FALSE);
+		snap_candidate(y, y->screen_start - ny, FALSE);
 		snap_candidate(x, screen_w - nx - nw, FALSE);
 		snap_candidate(y, screen_h - ny - nh, FALSE);
 		for (GList *target = windows; target; target = target->next)
@@ -169,42 +169,41 @@ static gboolean is_docked(gint a_x, gint a_y, gint a_w, gint a_h,
 
 static GList *get_docked_list(GList *dlist, GList *wlist, GtkWidget *w, gint init_off_x, gint init_off_y)
 {
-	GList *node;
-	DockedWindow *dwin, temp;
+	DockedWindow *dwin = g_new(DockedWindow, 1);
 	gint w_x, w_y, w_width, w_height;
-	gint t_x, t_y, t_width, t_height;
 
+	*dwin = (DockedWindow) { w, init_off_x, init_off_y };
+	dlist = g_list_append(dlist, dwin);
 	dock_get_widget_pos(w, &w_x, &w_y);
 	dock_get_widget_size(w, &w_width, &w_height);
-	if (!dlist)
+	for (GList *node = wlist; node; node = node->next)
 	{
-		DockedWindow *dwin = g_new0(DockedWindow, 1);
-		dwin->w = w;
-		dlist = g_list_append(dlist,dwin);
-	}
+		DockedWindow temp = { .w = node->data };
+		gint t_x, t_y, t_width, t_height;
 
-	for (node = wlist; node; node = g_list_next(node))
-	{
-		temp.w = node->data;
 		if (g_list_find_custom(dlist, &temp, (GCompareFunc)docked_list_compare))
 			continue;
-
-		dock_get_widget_pos(GTK_WIDGET(node->data), &t_x, &t_y);
-		dock_get_widget_size(GTK_WIDGET(node->data), &t_width, &t_height);
+		dock_get_widget_pos(temp.w, &t_x, &t_y);
+		dock_get_widget_size(temp.w, &t_width, &t_height);
 		if (is_docked(w_x, w_y, w_width, w_height, t_x, t_y, t_width, t_height))
-		{
-			dwin = g_malloc(sizeof(DockedWindow));
-			dwin->w = node->data;
-
-			dwin->offset_x = t_x - w_x + init_off_x;
-			dwin->offset_y = t_y - w_y + init_off_y;
-
-			dlist = g_list_append(dlist, dwin);
-
-			dlist = get_docked_list(dlist, wlist, dwin->w, dwin->offset_x, dwin->offset_y);
-		}
+			dlist = get_docked_list(dlist, wlist, temp.w,
+						init_off_x + t_x - w_x, init_off_y + t_y - w_y);
 	}
 	return dlist;
+}
+
+static gint drag_screen_top(GtkWidget *owner)
+{
+	GdkSurface *surface = gtk_native_get_surface(GTK_NATIVE(owner));
+	GdkMonitor *monitor = gdk_display_get_monitor_at_surface(
+		gdk_surface_get_display(surface), surface);
+	GdkRectangle geometry, area;
+
+	if (!GDK_IS_X11_MONITOR(monitor))
+		return 0;
+	gdk_monitor_get_geometry(monitor, &geometry);
+	gdk_x11_monitor_get_workarea(monitor, &area);
+	return geometry.y == 0 ? area.y * gdk_monitor_get_scale_factor(monitor) : 0;
 }
 
 static void drag_limits(GList *list, DragAxis *x, DragAxis *y)
@@ -229,11 +228,12 @@ static void drag_limits(GList *list, DragAxis *x, DragAxis *y)
 		bottom = MAX(bottom, dw->offset_y + height);
 	}
 	dock_screen_size(&width, &height);
+	y->screen_start = drag_screen_top(((DockedWindow *) list->data)->w);
 	/* Oversized groups can slide between their two flush positions. */
 	x->min = MIN(-left, width - right);
 	x->max = MAX(-left, width - right);
-	y->min = MIN(-top, height - bottom);
-	y->max = MAX(-top, height - bottom);
+	y->min = MIN(y->screen_start - top, height - bottom);
+	y->max = MAX(y->screen_start - top, height - bottom);
 }
 
 static void docked_list_move(GList *list, gint x, gint y)
