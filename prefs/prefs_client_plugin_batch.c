@@ -112,70 +112,6 @@ static void batch_ready(PrefsClient *client, PrefsClientRawResult *result,
 	batch_fallback_next(context);
 }
 
-typedef struct
-{
-	PrefsClient *client;
-	PrefsClientListFunc callback;
-	gpointer data;
-	PrefsClientError code;
-	const gchar *text;
-}
-BatchFailure;
-
-static void batch_failure_free(gpointer data)
-{
-	BatchFailure *failure = data;
-
-	prefs_client_unref(failure->client);
-	g_free(failure);
-}
-
-static void batch_failure_thread(GTask *task, gpointer source, gpointer data,
-				 GCancellable *cancellable)
-{
-	BatchFailure *failure = data;
-
-	(void) source;
-	(void) cancellable;
-	g_task_return_new_error(task, PREFS_CLIENT_ERROR, failure->code,
-				"%s", failure->text);
-}
-
-static void batch_failure_ready(GObject *source, GAsyncResult *result,
-				gpointer data)
-{
-	BatchFailure *failure = data;
-	GError *error = NULL;
-
-	(void) source;
-	if (!g_task_propagate_boolean(G_TASK(result), &error))
-		failure->callback(failure->client, NULL, error,
-				  failure->data);
-	else
-		failure->callback(failure->client, NULL, NULL,
-				  failure->data);
-	g_clear_error(&error);
-}
-
-static void batch_schedule_failure(PrefsClient *client,
-				   PrefsClientListFunc callback, gpointer data,
-				   PrefsClientError code, const gchar *text)
-{
-	BatchFailure *failure = g_new0(BatchFailure, 1);
-	GTask *task;
-
-	failure->client = prefs_client_ref(client);
-	failure->callback = callback;
-	failure->data = data;
-	failure->code = code;
-	failure->text = text;
-	task = g_task_new(NULL, NULL, batch_failure_ready, failure);
-	g_task_set_check_cancellable(task, FALSE);
-	g_task_set_task_data(task, failure, batch_failure_free);
-	g_task_run_in_thread(task, batch_failure_thread);
-	g_object_unref(task);
-}
-
 void prefs_client_list_plugins_batch_async(PrefsClient *client,
 					   const guint16 *categories,
 					   guint n_categories,
@@ -192,16 +128,16 @@ void prefs_client_list_plugins_batch_async(PrefsClient *client,
 	if (!categories || n_categories == 0 ||
 	    n_categories > XMMS_CTRL_PLUGIN_BATCH_MAX)
 	{
-		batch_schedule_failure(client, callback, data,
-				       PREFS_CLIENT_ERROR_REJECTED,
-				       "The player rejected the request.");
+		prefs_client_async_failure_list(client, callback, data,
+						PREFS_CLIENT_ERROR_REJECTED,
+						"The player rejected the request.");
 		return;
 	}
 	if (cancellable && g_cancellable_is_cancelled(cancellable))
 	{
-		batch_schedule_failure(client, callback, data,
-				       PREFS_CLIENT_ERROR_CANCELLED,
-				       "The request was cancelled.");
+		prefs_client_async_failure_list(client, callback, data,
+						PREFS_CLIENT_ERROR_CANCELLED,
+						"The request was cancelled.");
 		return;
 	}
 	context = g_new0 (BatchListContext, 1);
