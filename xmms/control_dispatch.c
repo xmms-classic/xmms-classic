@@ -317,6 +317,13 @@ void ctrl_dispatch_handle(gint fd, const ClientPktHeader *hdr, gpointer data,
 	GMainContext *wake = NULL;
 	guint wake_generation = 0;
 
+	if (!xmms_ctrl_v1_request_command(hdr->command))
+	{
+		if (fd >= 0)
+			close(fd);
+		g_free(data);
+		return;
+	}
 	pkt = g_malloc0(sizeof (*pkt));
 	pkt->hdr = *hdr;
 	pkt->data = data;
@@ -401,13 +408,6 @@ void ctrl_dispatch_handle(gint fd, const ClientPktHeader *hdr, gpointer data,
 	}
 }
 
-static gboolean v2_command_is_known(guint32 command)
-{
-	return command < CMD_V2_HELLO ||
-	       (command >= CMD_PLUGIN_LIST_IDENTITIES &&
-		command <= CMD_PLUGIN_LIST_BATCH_IDENTITIES);
-}
-
 void ctrl_dispatch_handle_v2(gint fd, const XmmsCtrlV2FrameHeader *hdr,
 			     gpointer data, XmmsCtrlOutbox *outbox,
 			     gboolean running, const CtrlDispatchOps *ops)
@@ -431,7 +431,7 @@ void ctrl_dispatch_handle_v2(gint fd, const XmmsCtrlV2FrameHeader *hdr,
 	pkt->v2 = TRUE;
 	pkt->request_id = hdr->request_id;
 	pkt->v2_command = hdr->command;
-	if (!v2_command_is_known(hdr->command))
+	if (!xmms_ctrl_v2_request_command(hdr->command))
 	{
 		pkt->rejected = TRUE;
 		xmms_ctrl_packet_finish_ack(pkt, outbox);

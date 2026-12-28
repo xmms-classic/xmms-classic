@@ -140,13 +140,24 @@ static void handle_request(PrefsFakeServer *fake, gint fd)
 	case CMD_PLUGIN_LIST:
 		{
 			GByteArray *payload = g_byte_array_new();
+			XmmsCtrlCategoryRequest request;
 			guint32 count;
-			guint16 category = ((guint16 *) data)[0];
+			guint16 category;
 			guint16 flags = PREFS_FAKE_PLUGIN_ENABLED |
 					PREFS_FAKE_PLUGIN_SELECTED |
 					PREFS_FAKE_PLUGIN_CONFIGURABLE |
 					PREFS_FAKE_PLUGIN_ABOUTABLE;
 
+			if (!data || header.data_length <
+				    XMMS_CTRL_CATEGORY_REQUEST_SIZE ||
+			    !xmms_ctrl_category_request_decode(
+				    data, XMMS_CTRL_CATEGORY_REQUEST_SIZE,
+				    &request))
+			{
+				send_status(fd, FALSE);
+				break;
+			}
+			category = request.category;
 			fake->list_calls++;
 			if (category == XMMS_CTRL_PLUGIN_OUTPUT)
 			{

@@ -224,18 +224,6 @@ static void init_context_free(InitContext *context)
 	g_free(context);
 }
 
-static PrefsPluginEntry *entry_copy(const PrefsPluginEntry *entry)
-{
-	PrefsPluginEntry *copy = g_new0(PrefsPluginEntry, 1);
-
-	copy->index = entry->index;
-	copy->category = entry->category;
-	copy->flags = entry->flags;
-	copy->identity = g_strdup(entry->identity);
-	copy->description = g_strdup(entry->description);
-	return copy;
-}
-
 static gint kind_for_category(guint16 category)
 {
 	switch (category)
@@ -280,7 +268,8 @@ static void init_ready(PrefsClient *client, GPtrArray *plugins,
 		gint kind = kind_for_category(entry->category);
 
 		if (kind >= 0)
-			g_ptr_array_add(groups[kind], entry_copy(entry));
+			g_ptr_array_add(groups[kind],
+					prefs_plugin_entry_copy(entry));
 	}
 	for (i = 0; i < G_N_ELEMENTS(groups); i++)
 		prefs_plugin_store_entries((PrefPluginKind) i, groups[i]);

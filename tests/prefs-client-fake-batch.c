@@ -7,6 +7,7 @@ static void append_identity(GByteArray *payload, guint16 index,
 			    const gchar *identity, const gchar *description)
 {
 	XmmsCtrlPluginIdentityEntry entry;
+	guint8 encoded[XMMS_CTRL_PLUGIN_IDENTITY_ENTRY_SIZE];
 	gsize identity_length = strlen(identity) + 1;
 	gsize description_length = strlen(description) + 1;
 
@@ -16,10 +17,40 @@ static void append_identity(GByteArray *payload, guint16 index,
 	entry.identity_length = (guint16) identity_length;
 	entry.description_length = (guint16) description_length;
 	entry.reserved = 0;
-	g_byte_array_append(payload, (const guint8 *) &entry, sizeof (entry));
+	xmms_ctrl_plugin_identity_entry_encode(&entry, encoded);
+	g_byte_array_append(payload, encoded, sizeof (encoded));
 	g_byte_array_append(payload, (const guint8 *) identity, identity_length);
 	g_byte_array_append(payload, (const guint8 *) description,
 			    description_length);
+}
+
+static void append_snapshot_header(GByteArray *payload, guint32 magic,
+				   guint32 count)
+{
+	guint8 header[XMMS_CTRL_CONFIG_SNAPSHOT_HEADER_SIZE];
+
+	xmms_ctrl_config_snapshot_header_encode(magic, count, header);
+	g_byte_array_append(payload, header, sizeof (header));
+}
+
+static void rewrite_snapshot_header(GByteArray *payload, guint32 magic,
+				    guint32 count)
+{
+	guint8 header[XMMS_CTRL_CONFIG_SNAPSHOT_HEADER_SIZE];
+
+	if (payload->len < sizeof (header))
+		return;
+	xmms_ctrl_config_snapshot_header_encode(magic, count, header);
+	memcpy(payload->data, header, sizeof (header));
+}
+
+static void append_identity_header(GByteArray *payload, guint32 count)
+{
+	guint8 header[XMMS_CTRL_CONFIG_SNAPSHOT_HEADER_SIZE];
+
+	xmms_ctrl_config_snapshot_header_encode(
+		XMMS_CTRL_PLUGIN_IDENTITIES_MAGIC, count, header);
+	g_byte_array_append(payload, header, sizeof (header));
 }
 
 static gboolean send_status(gint fd, gboolean ok)
@@ -54,7 +85,6 @@ static void handle_config_snapshot(FakeServer *server, gint fd,
 	guint32 i;
 	GPtrArray *keys;
 	GHashTable *seen;
-	guint32 reply_magic = XMMS_CTRL_CONFIG_SNAPSHOT_MAGIC;
 
 	if (server->legacy_batch)
 	{
@@ -63,15 +93,16 @@ static void handle_config_snapshot(FakeServer *server, gint fd,
 		return;
 	}
 	server->config_snapshot_calls++;
-	if (!data || length < sizeof (magic) + sizeof (count))
+	if (!data || length < XMMS_CTRL_CONFIG_SNAPSHOT_HEADER_SIZE ||
+	    !xmms_ctrl_config_snapshot_header_decode(
+		    data, XMMS_CTRL_CONFIG_SNAPSHOT_HEADER_SIZE, &magic,
+		    &count))
 	{
 		xmms_ctrl_send_reply(fd, NULL, 0);
 		g_byte_array_free(entries, TRUE);
 		return;
 	}
-	memcpy(&magic, data, sizeof (magic));
-	memcpy(&count, (const guint8 *) data + sizeof (magic), sizeof (count));
-	offset = sizeof (magic) + sizeof (count);
+	offset = XMMS_CTRL_CONFIG_SNAPSHOT_HEADER_SIZE;
 	if (magic != XMMS_CTRL_CONFIG_SNAPSHOT_MAGIC ||
 	    count > XMMS_CTRL_MAX_PAYLOAD / 8)
 	{
@@ -113,30 +144,39 @@ static void handle_config_snapshot(FakeServer *server, gint fd,
 	{
 		guint32 actual = keys->len;
 
-		g_byte_array_append(entries, (const guint8 *) &reply_magic,
-				    sizeof (reply_magic));
-		g_byte_array_append(entries, (const guint8 *) &actual,
-				    sizeof (actual));
+		append_snapshot_header(entries,
+				       XMMS_CTRL_CONFIG_SNAPSHOT_MAGIC,
+				       actual);
 		for (i = 0; i < actual; i++)
 		{
 			const gchar *key = g_ptr_array_index(keys, i);
 			gboolean found;
 			const gchar *value = fake_value(key, &found);
 			XmmsCtrlConfigSnapshotEntry entry;
+			guint8 encoded[XMMS_CTRL_CONFIG_SNAPSHOT_ENTRY_SIZE];
 
+			if (server->malformed_snapshot && i == 0)
+			{
+				value = "partial-bad";
+				found = TRUE;
+			}
 			entry.key_length = (guint32) strlen(key) + 1;
 			entry.value_length = found ?
 				(guint32) strlen(value) + 1 : 0;
 			entry.found = found ? 1 : 0;
 			entry.reserved = 0;
-			g_byte_array_append(entries, (const guint8 *) &entry,
-					    sizeof (entry));
+			xmms_ctrl_config_snapshot_entry_encode(&entry,
+							       encoded);
+			g_byte_array_append(entries, encoded,
+					    sizeof (encoded));
 			g_byte_array_append(entries, (const guint8 *) key,
 					    entry.key_length);
 			if (found)
 				g_byte_array_append(entries,
 						    (const guint8 *) value,
 						    entry.value_length);
+			if (server->malformed_snapshot)
+				break;
 		}
 		xmms_ctrl_send_reply(fd, entries->data, entries->len);
 	}
@@ -149,7 +189,6 @@ static void handle_plugin_batch(FakeServer *server, gint fd,
 				gconstpointer data, guint32 length)
 {
 	GByteArray *payload = g_byte_array_new();
-	guint32 magic = XMMS_CTRL_PLUGIN_IDENTITIES_MAGIC;
 	guint32 count = 0;
 	guint32 request_count;
 	guint32 i;
@@ -157,6 +196,7 @@ static void handle_plugin_batch(FakeServer *server, gint fd,
 			TEST_PLUGIN_SELECTED_FLAG |
 			TEST_PLUGIN_CONFIGURABLE_FLAG |
 			TEST_PLUGIN_ABOUTABLE_FLAG;
+	const guint8 *bytes = data;
 
 	if (server->legacy_batch || server->legacy_lists)
 	{
@@ -165,36 +205,29 @@ static void handle_plugin_batch(FakeServer *server, gint fd,
 		return;
 	}
 	server->batch_list_calls++;
+	append_snapshot_header(payload, XMMS_CTRL_PLUGIN_IDENTITIES_MAGIC, 0);
 	if (!data || length == 0 ||
-	    length % sizeof (XmmsCtrlCategoryRequest) != 0)
+	    length % XMMS_CTRL_CATEGORY_REQUEST_SIZE != 0)
 	{
-		g_byte_array_append(payload, (const guint8 *) &magic,
-				    sizeof (magic));
-		g_byte_array_append(payload, (const guint8 *) &count,
-				    sizeof (count));
 		xmms_ctrl_send_reply(fd, payload->data, payload->len);
 		g_byte_array_free(payload, TRUE);
 		return;
 	}
-	request_count = length / sizeof (XmmsCtrlCategoryRequest);
+	request_count = length / XMMS_CTRL_CATEGORY_REQUEST_SIZE;
 	if (request_count > XMMS_CTRL_PLUGIN_BATCH_MAX)
 	{
-		g_byte_array_append(payload, (const guint8 *) &magic,
-				    sizeof (magic));
-		g_byte_array_append(payload, (const guint8 *) &count,
-				    sizeof (count));
 		xmms_ctrl_send_reply(fd, payload->data, payload->len);
 		g_byte_array_free(payload, TRUE);
 		return;
 	}
-	g_byte_array_append(payload, (const guint8 *) &magic, sizeof (magic));
-	g_byte_array_append(payload, (const guint8 *) &count, sizeof (count));
 	for (i = 0; i < request_count; i++)
 	{
 		XmmsCtrlCategoryRequest request;
 
-		memcpy(&request, (const guint8 *) data +
-		       i * sizeof (XmmsCtrlCategoryRequest), sizeof (request));
+		if (!xmms_ctrl_category_request_decode(
+			    bytes + i * XMMS_CTRL_CATEGORY_REQUEST_SIZE,
+			    XMMS_CTRL_CATEGORY_REQUEST_SIZE, &request))
+			continue;
 		if (server->reverse_lists)
 		{
 			append_identity(payload, 0, request.category,
@@ -218,7 +251,58 @@ static void handle_plugin_batch(FakeServer *server, gint fd,
 		}
 		count += 2;
 	}
-	memcpy(payload->data + sizeof (magic), &count, sizeof (count));
+	rewrite_snapshot_header(payload, XMMS_CTRL_PLUGIN_IDENTITIES_MAGIC,
+				count);
+	xmms_ctrl_send_reply(fd, payload->data, payload->len);
+	g_byte_array_free(payload, TRUE);
+}
+
+static void handle_plugin_identities(FakeServer *server, gint fd,
+				      gconstpointer data, guint32 length)
+{
+	GByteArray *payload;
+	XmmsCtrlCategoryRequest request;
+	guint16 category;
+	gboolean reverse;
+
+	if (server->legacy_lists ||
+	    !data || length < XMMS_CTRL_CATEGORY_REQUEST_SIZE ||
+	    !xmms_ctrl_category_request_decode(
+		    data, XMMS_CTRL_CATEGORY_REQUEST_SIZE, &request))
+	{
+		send_status(fd, FALSE);
+		return;
+	}
+	category = request.category;
+	payload = g_byte_array_new();
+	server->list_calls++;
+	server->last_category = category;
+	reverse = server->reverse_lists;
+	append_identity_header(payload, 2);
+	if (reverse)
+	{
+		append_identity(payload, 0, category,
+				TEST_PLUGIN_SELECTED_FLAG |
+				(server->list_calls == 1 ?
+				 TEST_PLUGIN_ENABLED_FLAG : 0),
+				"second.so", "Second   [second.so]");
+		append_identity(payload, 1, category,
+				TEST_PLUGIN_CONFIGURABLE_FLAG |
+				TEST_PLUGIN_ABOUTABLE_FLAG,
+				"first.so", "First   [first.so]");
+	}
+	else
+	{
+		append_identity(payload, 0, category,
+				TEST_PLUGIN_CONFIGURABLE_FLAG |
+				TEST_PLUGIN_ABOUTABLE_FLAG,
+				"first.so", "First   [first.so]");
+		append_identity(payload, 1, category,
+				TEST_PLUGIN_SELECTED_FLAG |
+				(server->list_calls == 1 ?
+				 TEST_PLUGIN_ENABLED_FLAG : 0),
+				"second.so", "Second   [second.so]");
+	}
 	xmms_ctrl_send_reply(fd, payload->data, payload->len);
 	g_byte_array_free(payload, TRUE);
 }
@@ -229,6 +313,9 @@ gboolean test_fake_handle_batch_request(FakeServer *server, gint fd,
 {
 	switch (command)
 	{
+	case CMD_PLUGIN_LIST_IDENTITIES:
+		handle_plugin_identities(server, fd, data, length);
+		return TRUE;
 	case CMD_CONFIG_SNAPSHOT:
 		handle_config_snapshot(server, fd, data, length);
 		return TRUE;

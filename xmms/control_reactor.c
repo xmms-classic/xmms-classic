@@ -124,6 +124,45 @@ gint xmms_ctrl_reactor_pending(const XmmsCtrlReactor *reactor)
 	return reactor ? (gint) reactor->clients->len : 0;
 }
 
+gboolean xmms_ctrl_reactor_flush(XmmsCtrlReactor *reactor, gint timeout_ms)
+{
+	gint64 deadline;
+
+	if (!reactor)
+		return TRUE;
+	deadline = timeout_ms < 0 ? -1 :
+		g_get_monotonic_time() + (gint64) timeout_ms * 1000;
+	while (xmms_ctrl_outbox_pending_count(reactor->outbox) > 0)
+	{
+		gint64 now = g_get_monotonic_time();
+		gint64 next;
+		gint wait_ms = -1;
+
+		if (deadline >= 0)
+		{
+			gint64 left = deadline - now;
+
+			if (left <= 0)
+				break;
+			wait_ms = (gint) ((left + 999) / 1000);
+		}
+		next = xmms_ctrl_outbox_next_deadline(reactor->outbox);
+		if (next >= 0)
+		{
+			gint64 left = next - now;
+			gint remaining = left <= 0 ? 0 :
+				(gint) ((left + 999) / 1000);
+
+			if (wait_ms < 0 || remaining < wait_ms)
+				wait_ms = remaining;
+		}
+		if (xmms_ctrl_reactor_poll(reactor, -1, wait_ms, NULL,
+					   NULL) < 0 && errno != EINTR)
+			break;
+	}
+	return xmms_ctrl_outbox_pending_count(reactor->outbox) == 0;
+}
+
 static gint expire_clients(XmmsCtrlReactor *reactor, gint64 now_us)
 {
 	gint expired = 0;

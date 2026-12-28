@@ -23,6 +23,8 @@
 
 gboolean xmms_ctrl_server_handles(guint16 command)
 {
+	if (xmms_ctrl_event_command(command))
+		return FALSE;
 	if (command >= CMD_PLUGIN_LIST && command <= CMD_CLIENT_UNREGISTER)
 		return TRUE;
 	if (command >= CMD_PLUGIN_LIST_IDENTITIES &&
@@ -83,24 +85,26 @@ static GByteArray *handle_config_get(const XmmsCtrlBackend *backend,
 static GByteArray *config_snapshot_payload(guint32 count)
 {
 	GByteArray *payload = g_byte_array_new();
-	guint32 magic = XMMS_CTRL_CONFIG_SNAPSHOT_MAGIC;
+	guint8 header[XMMS_CTRL_CONFIG_SNAPSHOT_HEADER_SIZE];
 
-	g_byte_array_append(payload, (const guint8 *) &magic, sizeof (magic));
-	g_byte_array_append(payload, (const guint8 *) &count, sizeof (count));
+	xmms_ctrl_config_snapshot_header_encode(
+		XMMS_CTRL_CONFIG_SNAPSHOT_MAGIC, count, header);
+	g_byte_array_append(payload, header, sizeof (header));
 	return payload;
 }
 
 static gboolean validate_config_snapshot_request(gconstpointer data,
 						guint32 length, guint32 *count)
 {
+	const guint8 *bytes = data;
 	guint32 magic;
-	guint32 offset = sizeof (magic) + sizeof (*count);
+	guint32 offset = XMMS_CTRL_CONFIG_SNAPSHOT_HEADER_SIZE;
 	guint32 i;
 
-	if (!data || length < offset)
+	if (!data || length < offset ||
+	    !xmms_ctrl_config_snapshot_header_decode(bytes, offset, &magic,
+						     count))
 		return FALSE;
-	memcpy(&magic, data, sizeof (magic));
-	memcpy(count, (const guint8 *) data + sizeof (magic), sizeof (*count));
 	if (magic != XMMS_CTRL_CONFIG_SNAPSHOT_MAGIC ||
 	    *count > XMMS_CTRL_MAX_PAYLOAD / 8)
 		return FALSE;
@@ -118,7 +122,7 @@ static GByteArray *handle_config_snapshot(const XmmsCtrlBackend *backend,
 {
 	GByteArray *payload;
 	guint32 count = 0;
-	guint32 offset = sizeof (guint32) * 2;
+	guint32 offset = XMMS_CTRL_CONFIG_SNAPSHOT_HEADER_SIZE;
 	guint32 i;
 
 	if (!validate_config_snapshot_request(data, length, &count))
@@ -131,6 +135,7 @@ static GByteArray *handle_config_snapshot(const XmmsCtrlBackend *backend,
 		gchar *value = NULL;
 		gboolean found = FALSE;
 		XmmsCtrlConfigSnapshotEntry entry;
+		guint8 encoded[XMMS_CTRL_CONFIG_SNAPSHOT_ENTRY_SIZE];
 
 		if (backend && backend->config_get)
 			found = backend->config_get(backend->user_data, section,
@@ -144,8 +149,8 @@ static GByteArray *handle_config_snapshot(const XmmsCtrlBackend *backend,
 		entry.value_length = found ? (guint32) strlen(value) + 1 : 0;
 		entry.found = found ? 1 : 0;
 		entry.reserved = 0;
-		g_byte_array_append(payload, (const guint8 *) &entry,
-				    sizeof (entry));
+		xmms_ctrl_config_snapshot_entry_encode(&entry, encoded);
+		g_byte_array_append(payload, encoded, sizeof (encoded));
 		g_byte_array_append(payload, (const guint8 *) key,
 				    entry.key_length);
 		if (found)
@@ -213,7 +218,7 @@ static XmmsCtrlServeResult handle_subscribe(const XmmsCtrlBackend *backend,
 {
 	XmmsCtrlSubscribeRequest request;
 
-	if (!backend || !backend->subscribe || !reply ||
+	if (fd < 0 || !backend || !backend->subscribe || !reply ||
 	    !xmms_ctrl_v2_subscribe_request_decode(data, length, &request) ||
 	    !backend->subscribe(backend->user_data, fd, request.interests,
 				reply))
@@ -226,7 +231,7 @@ static XmmsCtrlServeResult handle_unsubscribe(const XmmsCtrlBackend *backend,
 					      guint32 length)
 {
 	(void) data;
-	if (length != 0 || !backend || !backend->unsubscribe ||
+	if (fd < 0 || length != 0 || !backend || !backend->unsubscribe ||
 	    !backend->unsubscribe(backend->user_data, fd))
 		return XMMS_CTRL_SERVE_ERROR;
 	return XMMS_CTRL_SERVE_KEEP_OPEN;
@@ -276,6 +281,8 @@ XmmsCtrlServeResult xmms_ctrl_process_packet(const XmmsCtrlBackend *backend,
 					     GByteArray **reply)
 {
 	*reply = NULL;
+	if (command == CMD_V2_HELLO || xmms_ctrl_event_command(command))
+		return XMMS_CTRL_SERVE_ERROR;
 	switch (command)
 	{
 	case CMD_PLUGIN_LIST:

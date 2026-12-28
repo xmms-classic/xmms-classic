@@ -226,28 +226,6 @@ void config_save_retry(void)
 		config_persist_writer_retry(config_writer);
 }
 
-ConfigSaveState config_save_state(void)
-{
-	if (!config_writer)
-		return CONFIG_SAVE_SAVED;
-	if (!config_persist_writer_last_ok(config_writer))
-		return CONFIG_SAVE_FAILED;
-	if (config_persist_writer_pending(config_writer))
-		return CONFIG_SAVE_PENDING;
-	return CONFIG_SAVE_SAVED;
-}
-
-gchar *config_save_dup_error(void)
-{
-	return config_writer ? config_persist_writer_dup_error(config_writer) :
-		NULL;
-}
-
-guint config_save_failure_serial(void)
-{
-	return config_failure_serial;
-}
-
 gboolean config_save_flush(void)
 {
 	return config_writer ? config_persist_writer_flush(config_writer) :

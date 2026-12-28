@@ -100,11 +100,17 @@ gchar *test_read_resource_manager(Display *display);
 void test_write_resource_manager(Display *display, const gchar *value);
 Window test_find_mapped_window(Display *display, Window window,
 			       const gchar *title);
+guint test_count_mapped_windows(Display *display, Window window,
+				const gchar *title);
 Window test_wait_for_window(Display *display, const gchar *title);
 Window test_wait_for_window_attempts(Display *display, const gchar *title,
 				     guint attempts);
 Window test_wait_for_window_launch(Display *display, const gchar *title,
 				   TestLaunch *launch, guint attempts);
+Window test_wait_for_window_gone_attempts(Display *display,
+					  const gchar *title,
+					  guint attempts);
+void test_send_wm_close(Display *display, Window window);
 void test_dump_log_tail(const gchar *path, const gchar *label);
 
 void test_fake_pointer(Display *display, gint x, gint y);

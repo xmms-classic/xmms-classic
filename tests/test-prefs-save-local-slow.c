@@ -196,3 +196,83 @@ void test_slow_plugin_action_close_cancels(void)
 	g_assert_cmpint(message_calls, ==, 0);
 	prefs_client_free(client);
 }
+
+static gboolean snapshot_started_ready(gpointer data)
+{
+	gboolean started;
+
+	(void) data;
+	g_mutex_lock(&server.lock);
+	started = server.config_snapshot_started > 0;
+	g_mutex_unlock(&server.lock);
+	return started;
+}
+
+void test_initial_load_guards_and_cancels(void)
+{
+	PrefsClient *client;
+	PrefsWindow *window;
+	LoadState state = { FALSE, FALSE };
+	GtkWidget *realtime;
+	GtkWidget *check;
+	gboolean destroyed = FALSE;
+
+	client = connect_client();
+	prefs_fake_server_set_delay(&server, CMD_CONFIG_SNAPSHOT, 150);
+	prefs_fake_server_set_value(&server, "smooth_title_scroll", "TRUE");
+	window = prefs_window_new(client);
+	g_signal_connect(prefs_window_widget(window), "destroy",
+			 G_CALLBACK(track_destroy), &destroyed);
+	realtime = find_check_button(stack_page(window, "options"),
+				     "Use realtime priority when available");
+	check = find_check_button(stack_page(window, "options"),
+				  "Smooth title scroll");
+	g_assert_nonnull(realtime);
+	g_assert_nonnull(check);
+	g_assert_false(gtk_check_button_get_active(GTK_CHECK_BUTTON(realtime)));
+	g_assert_false(gtk_check_button_get_active(GTK_CHECK_BUTTON(check)));
+	prefs_window_load_async(window, load_done, &state);
+	g_assert_true(pump_until(snapshot_started_ready, NULL));
+	gtk_check_button_set_active(GTK_CHECK_BUTTON(realtime), TRUE);
+	g_assert_cmpint(message_calls, ==, 0);
+	g_object_ref(check);
+	gtk_window_destroy(GTK_WINDOW(prefs_window_widget(window)));
+	g_assert_true(destroyed);
+	g_assert_true(pump_until(load_ready, &state));
+	g_assert_false(state.ok);
+	g_assert_false(gtk_check_button_get_active(GTK_CHECK_BUTTON(check)));
+	g_assert_cmpint(message_calls, ==, 0);
+	g_object_unref(check);
+	prefs_client_free(client);
+}
+
+void test_startup_failure_shows_error_keeps_page_insensitive(void)
+{
+	PrefsClient *client;
+	PrefsWindow *window;
+	LoadState state = { FALSE, FALSE };
+	GtkWidget *apply;
+	GtkWidget *ok;
+	gboolean destroyed = FALSE;
+
+	client = connect_client();
+	prefs_fake_server_mark_missing(&server, "playlist_font");
+	window = prefs_window_new(client);
+	g_signal_connect(prefs_window_widget(window), "destroy",
+			 G_CALLBACK(track_destroy), &destroyed);
+	prefs_window_load_async(window, load_done, &state);
+	g_assert_true(pump_until(load_ready, &state));
+	g_assert_false(state.ok);
+	g_assert_cmpint(message_calls, ==, 1);
+	g_assert_nonnull(last_message);
+	g_assert_nonnull(strstr(last_message, "Unable to read preferences"));
+	apply = find_button(prefs_window_widget(window), "Apply");
+	ok = find_button(prefs_window_widget(window), "OK");
+	g_assert_nonnull(apply);
+	g_assert_nonnull(ok);
+	g_assert_false(gtk_widget_get_sensitive(apply));
+	g_assert_false(gtk_widget_get_sensitive(ok));
+	gtk_window_destroy(GTK_WINDOW(prefs_window_widget(window)));
+	g_assert_true(destroyed);
+	prefs_client_free(client);
+}

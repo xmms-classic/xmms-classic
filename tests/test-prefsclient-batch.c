@@ -329,6 +329,110 @@ static void test_plugin_list_batch_legacy(void)
 	server_stop(&server);
 }
 
+static void test_config_snapshot_malformed_fallback(void)
+{
+	FakeServer server;
+	gint session = new_session();
+	PrefsClient *client;
+	BatchResult result;
+	const gchar *keys[] = { "leaked_key", "playlist_font" };
+	server_start(&server, session);
+	client = prefs_client_new(session);
+	server.malformed_snapshot = TRUE;
+	init_result(&result);
+	prefs_client_config_snapshot_async(client, "xmms", keys,
+					   G_N_ELEMENTS(keys), NULL,
+					   snapshot_done, &result);
+	pump_until(&result.done, 1, 1500);
+	g_assert_null(result.error);
+	assert_snapshot_missing(&result, "leaked_key");
+	assert_snapshot_value(&result, "playlist_font", "font-x");
+	g_assert_cmpint(server.config_snapshot_calls, ==, 1);
+	g_assert_cmpint(server.config_get_calls, ==, 2);
+	clear_result(&result);
+	prefs_client_free(client);
+	server_stop(&server);
+}
+static void test_config_snapshot_invalid_is_async(void)
+{
+	FakeServer server;
+	gint session = new_session();
+	PrefsClient *client;
+	BatchResult result;
+	GCancellable *cancel;
+	const gchar *keys[] = { "playlist_font" };
+	server_start(&server, session);
+	client = prefs_client_new(session);
+	init_result(&result);
+	prefs_client_config_snapshot_async(client, NULL, keys, 1, NULL,
+					   snapshot_done, &result);
+	{
+		gint done = g_atomic_int_get(&result.done);
+		g_assert_cmpint(done, ==, 0);
+	}
+	pump_until(&result.done, 1, 1000);
+	g_assert_nonnull(result.error);
+	g_assert_cmpint(result.error->code, ==, PREFS_CLIENT_ERROR_REJECTED);
+	clear_result(&result);
+	cancel = g_cancellable_new();
+	g_cancellable_cancel(cancel);
+	init_result(&result);
+	prefs_client_config_snapshot_async(client, "xmms", keys, 1, cancel,
+					   snapshot_done, &result);
+	{
+		gint done = g_atomic_int_get(&result.done);
+		g_assert_cmpint(done, ==, 0);
+	}
+	pump_until(&result.done, 1, 1000);
+	g_assert_nonnull(result.error);
+	g_assert_cmpint(result.error->code, ==, PREFS_CLIENT_ERROR_CANCELLED);
+	g_assert_cmpint(server.config_snapshot_calls, ==, 0);
+	g_assert_cmpint(server.config_get_calls, ==, 0);
+	clear_result(&result);
+	g_object_unref(cancel);
+	prefs_client_free(client);
+	server_stop(&server);
+}
+static void test_plugin_list_batch_invalid_is_async(void)
+{
+	FakeServer server;
+	gint session = new_session();
+	PrefsClient *client;
+	BatchResult result;
+	GCancellable *cancel;
+	guint16 two[] = { XMMS_CTRL_PLUGIN_INPUT };
+	server_start(&server, session);
+	client = prefs_client_new(session);
+	init_result(&result);
+	prefs_client_list_plugins_batch_async(client, NULL, 0, NULL,
+					      list_done, &result);
+	{
+		gint done = g_atomic_int_get(&result.done);
+		g_assert_cmpint(done, ==, 0);
+	}
+	pump_until(&result.done, 1, 1000);
+	g_assert_nonnull(result.error);
+	g_assert_cmpint(result.error->code, ==, PREFS_CLIENT_ERROR_REJECTED);
+	clear_result(&result);
+	cancel = g_cancellable_new();
+	g_cancellable_cancel(cancel);
+	init_result(&result);
+	prefs_client_list_plugins_batch_async(client, two, 1, cancel,
+					      list_done, &result);
+	{
+		gint done = g_atomic_int_get(&result.done);
+		g_assert_cmpint(done, ==, 0);
+	}
+	pump_until(&result.done, 1, 1000);
+	g_assert_nonnull(result.error);
+	g_assert_cmpint(result.error->code, ==, PREFS_CLIENT_ERROR_CANCELLED);
+	g_assert_cmpint(server.batch_list_calls, ==, 0);
+	g_assert_cmpint(server.list_calls, ==, 0);
+	clear_result(&result);
+	g_object_unref(cancel);
+	prefs_client_free(client);
+	server_stop(&server);
+}
 static void test_plugin_list_batch_cancel(void)
 {
 	FakeServer server;
@@ -337,7 +441,6 @@ static void test_plugin_list_batch_cancel(void)
 	BatchResult result;
 	GCancellable *cancel;
 	guint16 two[] = { XMMS_CTRL_PLUGIN_INPUT, XMMS_CTRL_PLUGIN_OUTPUT };
-
 	server_start(&server, session);
 	client = prefs_client_new(session);
 	server_hold_next(&server, CMD_PLUGIN_LIST_BATCH_IDENTITIES);
@@ -372,10 +475,16 @@ void register_prefsclient_batch_tests(void)
 			test_config_snapshot_timeout);
 	g_test_add_func("/prefsclient/config-snapshot-cancel",
 			test_config_snapshot_cancel);
+	g_test_add_func("/prefsclient/config-snapshot-malformed-fallback",
+			test_config_snapshot_malformed_fallback);
+	g_test_add_func("/prefsclient/config-snapshot-invalid-is-async",
+			test_config_snapshot_invalid_is_async);
 	g_test_add_func("/prefsclient/plugin-list-batch",
 			test_plugin_list_batch);
 	g_test_add_func("/prefsclient/plugin-list-batch-legacy",
 			test_plugin_list_batch_legacy);
+	g_test_add_func("/prefsclient/plugin-list-batch-invalid-is-async",
+			test_plugin_list_batch_invalid_is_async);
 	g_test_add_func("/prefsclient/plugin-list-batch-cancel",
 			test_plugin_list_batch_cancel);
 }

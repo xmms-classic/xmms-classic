@@ -106,3 +106,94 @@ XmmsCtrlV2Outcome xmms_ctrl_v2_client_sync(XmmsCtrlV2Client *client,
 	g_free(reply.data);
 	return outcome;
 }
+
+static XmmsCtrlV2Outcome query_gint(XmmsCtrlV2Client *client, guint32 command,
+				    gint *value, gint timeout_ms)
+{
+	XmmsCtrlV2Reply reply = { { 0 }, NULL };
+	XmmsCtrlV2Outcome outcome = xmms_ctrl_v2_client_request(
+		client, command, NULL, 0, &reply, timeout_ms);
+
+	if (outcome != XMMS_CTRL_V2_OUTCOME_OK ||
+	    reply.header.length < sizeof (gint) || !reply.data)
+	{
+		g_free(reply.data);
+		return outcome == XMMS_CTRL_V2_OUTCOME_OK ?
+			XMMS_CTRL_V2_OUTCOME_UNKNOWN : outcome;
+	}
+	memcpy(value, reply.data, sizeof (*value));
+	g_free(reply.data);
+	return XMMS_CTRL_V2_OUTCOME_OK;
+}
+
+static XmmsCtrlV2Outcome reconciled_action(XmmsCtrlV2Client *client,
+					   guint32 query_command,
+					   guint32 action_command,
+					   const void *payload,
+					   guint32 length,
+					   gboolean increase,
+					   gboolean *applied,
+					   gboolean *reconciled,
+					   gint timeout_ms)
+{
+	gint before = 0;
+	gint after = 0;
+	XmmsCtrlV2Reply reply = { { 0 }, NULL };
+	XmmsCtrlV2Outcome outcome;
+
+	if (applied)
+		*applied = FALSE;
+	if (reconciled)
+		*reconciled = FALSE;
+	outcome = query_gint(client, query_command, &before, timeout_ms);
+	if (outcome != XMMS_CTRL_V2_OUTCOME_OK)
+		return outcome;
+	outcome = xmms_ctrl_v2_client_request(client, action_command,
+					      payload, length, &reply,
+					      timeout_ms);
+	g_free(reply.data);
+	if (outcome == XMMS_CTRL_V2_OUTCOME_OK)
+	{
+		if (applied)
+			*applied = TRUE;
+		return outcome;
+	}
+	if (outcome != XMMS_CTRL_V2_OUTCOME_UNKNOWN)
+		return outcome;
+	if (xmms_ctrl_v2_client_sync(client, timeout_ms) !=
+	    XMMS_CTRL_V2_OUTCOME_OK)
+		return XMMS_CTRL_V2_OUTCOME_UNKNOWN;
+	outcome = query_gint(client, query_command, &after, timeout_ms);
+	if (outcome == XMMS_CTRL_V2_OUTCOME_OK)
+	{
+		if (reconciled)
+			*reconciled = TRUE;
+		if (applied)
+			*applied = increase ? after > before : after != before;
+	}
+	return XMMS_CTRL_V2_OUTCOME_UNKNOWN;
+}
+
+XmmsCtrlV2Outcome xmms_ctrl_v2_client_next(XmmsCtrlV2Client *client,
+					   gboolean *applied,
+					   gboolean *reconciled,
+					   gint timeout_ms)
+{
+	return reconciled_action(client, CMD_GET_PLAYLIST_POS,
+				 CMD_PLAYLIST_NEXT, NULL, 0, FALSE,
+				 applied, reconciled, timeout_ms);
+}
+
+XmmsCtrlV2Outcome xmms_ctrl_v2_client_add(XmmsCtrlV2Client *client,
+					  const gchar *url,
+					  gboolean *applied,
+					  gboolean *reconciled,
+					  gint timeout_ms)
+{
+	if (!url)
+		url = "";
+	return reconciled_action(client, CMD_GET_PLAYLIST_LENGTH,
+				 CMD_PLAYLIST_ADD_URL_STRING, url,
+				 (guint32) strlen(url) + 1, TRUE,
+				 applied, reconciled, timeout_ms);
+}

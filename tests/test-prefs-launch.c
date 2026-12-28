@@ -34,32 +34,13 @@ static Window wait_for_window(Display *display, const gchar *title)
 
 static gboolean child_exits(GPid child)
 {
-	guint attempt;
-
-	for (attempt = 0; attempt < PREF_WAIT_ATTEMPTS; attempt++)
-	{
-		if (!test_child_alive(child))
-			return TRUE;
-		g_usleep(PREF_WAIT_DELAY_US);
-	}
-	return FALSE;
+	return test_wait_child_exits(child);
 }
 
 static Window wait_for_window_gone(Display *display, const gchar *title)
 {
-	Window window = None;
-	guint attempt;
-
-	for (attempt = 0; attempt < PREF_WAIT_ATTEMPTS; attempt++)
-	{
-		window = test_find_mapped_window(display,
-						 DefaultRootWindow(display),
-						 title);
-		if (window == None)
-			break;
-		g_usleep(PREF_WAIT_DELAY_US);
-	}
-	return window;
+	return test_wait_for_window_gone_attempts(display, title,
+						  PREF_WAIT_ATTEMPTS);
 }
 
 static void test_preferences_client_lifecycle(void)
@@ -152,19 +133,7 @@ static void test_preferences_client_lifecycle(void)
 
 static void send_wm_close(Display *display, Window window)
 {
-	Atom protocols = XInternAtom(display, "WM_PROTOCOLS", False);
-	Atom delete_window = XInternAtom(display, "WM_DELETE_WINDOW", False);
-	XEvent event;
-
-	memset(&event, 0, sizeof (event));
-	event.xclient.type = ClientMessage;
-	event.xclient.window = window;
-	event.xclient.message_type = protocols;
-	event.xclient.format = 32;
-	event.xclient.data.l[0] = (long) delete_window;
-	event.xclient.data.l[1] = CurrentTime;
-	XSendEvent(display, window, False, NoEventMask, &event);
-	XSync(display, False);
+	test_send_wm_close(display, window);
 }
 
 static gboolean config_snapshot_started(PrefsFakeServer *fake)

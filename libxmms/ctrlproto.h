@@ -42,6 +42,7 @@
 #define XMMS_CTRL_PLUGIN_IDENTITIES_MAGIC	0x584d5049u
 #define XMMS_CTRL_CONFIG_SNAPSHOT_MAGIC	0x584d4353u
 #define XMMS_CTRL_PLUGIN_BATCH_MAX	64u
+#define XMMS_CTRL_V2_MAX_STASHED_EVENTS	64u
 
 typedef struct
 {
@@ -124,6 +125,28 @@ static inline gboolean xmms_ctrl_event_command(guint32 command)
 {
 	return command >= CMD_PLAYBACK_STATE &&
 	       command <= CMD_SHUTDOWN_EVENT;
+}
+
+static inline gboolean xmms_ctrl_v1_request_command(guint32 command)
+{
+	if (xmms_ctrl_event_command(command))
+		return FALSE;
+	if (command < CMD_V2_HELLO)
+		return TRUE;
+	return (command >= CMD_PLUGIN_LIST_IDENTITIES &&
+		command <= CMD_OUTPUT_SELECT_IDENTITY) ||
+	       xmms_ctrl_batch_command(command);
+}
+
+static inline gboolean xmms_ctrl_v2_request_command(guint32 command)
+{
+	if (xmms_ctrl_event_command(command))
+		return FALSE;
+	if (command < CMD_V2_HELLO)
+		return TRUE;
+	return (command >= CMD_PLUGIN_LIST_IDENTITIES &&
+		command <= CMD_PLAYBACK_SNAPSHOT) ||
+	       xmms_ctrl_batch_command(command);
 }
 
 /* Plugin categories mirror the preference pages. New values are
@@ -466,6 +489,7 @@ XmmsCtrlV2Outcome xmms_ctrl_v2_client_add(XmmsCtrlV2Client *client,
 					  gint timeout_ms);
 XmmsCtrlV2Outcome xmms_ctrl_v2_client_sync(XmmsCtrlV2Client *client,
 					   gint timeout_ms);
+#include "ctrlproto_batch.h"
 #include "ctrlproto_subscription.h"
 
 #endif

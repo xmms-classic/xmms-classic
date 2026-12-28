@@ -62,6 +62,7 @@ wmxmms/getopt1.c
 wmxmms/wmxmms.c
 xmms/bmp.c
 xmms/cmdline.c
+xmms/config_save_ui.c
 xmms/controlsocket.c
 xmms/dock.c
 xmms/effect.c

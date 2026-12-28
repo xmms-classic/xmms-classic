@@ -32,6 +32,7 @@ void xmms_ctrl_reactor_set_client_closed(XmmsCtrlReactor *reactor,
 					 XmmsCtrlClientClosedFunc callback,
 					 gpointer user_data);
 gint xmms_ctrl_reactor_pending(const XmmsCtrlReactor *reactor);
+gboolean xmms_ctrl_reactor_flush(XmmsCtrlReactor *reactor, gint timeout_ms);
 gint xmms_ctrl_reactor_poll(XmmsCtrlReactor *reactor, gint listen_fd,
 			    gint max_wait_ms,
 			    XmmsCtrlRequestHandler handler,

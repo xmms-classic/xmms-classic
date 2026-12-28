@@ -234,16 +234,3 @@ void xmms_ctrl_subscriptions_publish_shutdown(
 			 CMD_SHUTDOWN_EVENT, payload, sizeof (payload));
 	g_mutex_unlock(&subscriptions->lock);
 }
-
-guint xmms_ctrl_subscriptions_count(
-	XmmsCtrlSubscriptions *subscriptions)
-{
-	guint count;
-
-	if (!subscriptions)
-		return 0;
-	g_mutex_lock(&subscriptions->lock);
-	count = g_hash_table_size(subscriptions->interests_by_fd);
-	g_mutex_unlock(&subscriptions->lock);
-	return count;
-}

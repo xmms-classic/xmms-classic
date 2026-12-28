@@ -30,7 +30,5 @@ void xmms_ctrl_subscriptions_publish_position(
 	guint32 time_ms);
 void xmms_ctrl_subscriptions_publish_shutdown(
 	XmmsCtrlSubscriptions *subscriptions, guint32 reason);
-guint xmms_ctrl_subscriptions_count(
-	XmmsCtrlSubscriptions *subscriptions);
 
 #endif

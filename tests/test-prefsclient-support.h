@@ -49,6 +49,7 @@ typedef struct
 	gboolean legacy_lists;
 	gboolean legacy_batch;
 	gboolean reverse_lists;
+	gboolean malformed_snapshot;
 	pthread_t thread;
 	GMutex lock;
 	GCond cond;

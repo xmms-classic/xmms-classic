@@ -2936,6 +2936,38 @@ test(
 )
 
 exe = executable(
+  'test-wmxmms-playback',
+  files(
+    'test-wmxmms-playback.c',
+    '../wmxmms/playback_client.c',
+    '../libxmms/ctrlproto.c',
+    '../libxmms/ctrlproto_v2.c',
+    '../libxmms/ctrlproto_v2_client.c',
+    '../libxmms/ctrlproto_v2_session.c',
+    '../libxmms/ctrlproto_v2_reader.c',
+    '../libxmms/ctrlproto_v2_subscription.c',
+    '../libxmms/ctrlproto_v2_subscribe.c',
+    '../libxmms/xmmsctrl.c',
+    '../libxmms/xmmsctrl_commands.c',
+    '../libxmms/xmmsctrl_internal.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [threads_dep] + m_deps,
+  c_args: test_common_c_args + have_config,
+  install: false,
+)
+test(
+  'test-wmxmms-playback',
+  test_runner,
+  args: ['--', tests_build_dir / 'test-wmxmms-playback'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['integration', 'unit'],
+  depends: [exe],
+  timeout: test_timeout,
+)
+
+exe = executable(
   'test-vis-host-plugin',
   files(
     'test-vis-host-plugin.c',
@@ -5191,8 +5223,10 @@ exe = executable(
   'test-ctrlproto',
   files(
     'test-ctrlproto.c',
+    'test-ctrlproto-wire.c',
     'test-ctrlproto-v2.c',
     'test-ctrlproto-v2-client.c',
+    'test-ctrlproto-v2-stash.c',
     'test-ctrlproto-v2-subscription.c',
     '../libxmms/ctrlproto.c',
     '../libxmms/ctrlproto_v2.c',

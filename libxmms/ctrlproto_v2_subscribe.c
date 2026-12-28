@@ -295,11 +295,9 @@ static gboolean handle_event(XmmsCtrlSubscription *subscription,
 			return FALSE;
 		if (position.revision <= subscription->position_revision)
 			return FALSE;
-		if (subscription->have_snapshot &&
-		    subscription->playback_id != 0 &&
-		    position.playback_id != subscription->playback_id)
-			return FALSE;
-		if (position.revision != subscription->position_revision + 1)
+		if ((subscription->have_snapshot &&
+		     position.playback_id != subscription->playback_id) ||
+		    position.revision != subscription->position_revision + 1)
 		{
 			XmmsCtrlPlaybackSnapshot snapshot;
 

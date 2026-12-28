@@ -178,6 +178,7 @@ static void load_finish(LoadContext *context)
 	load_context_free(context);
 	window->loading = FALSE;
 	window->loaded = ok;
+	prefs_options_set_opening(window->options, FALSE);
 	if (xmms_trace_enabled())
 	{
 		g_snprintf(detail, sizeof (detail),
@@ -226,7 +227,13 @@ static void load_snapshot_done(PrefsClient *client, GHashTable *values,
 	gboolean ok = TRUE;
 	(void) client;
 
-	if (error)
+	if (prefs_async_state_cancelled(&context->state) ||
+	    window->destroyed)
+	{
+		prefs_async_state_record(&context->state,
+					 prefs_async_cancelled_error());
+	}
+	else if (error)
 		prefs_async_state_record(&context->state, error);
 	else
 	{
@@ -267,6 +274,7 @@ void prefs_window_load_async(PrefsWindow *window,
 	if (!window || window->loading || window->loaded || window->destroyed)
 		return;
 	window->loading = TRUE;
+	prefs_options_set_opening(window->options, TRUE);
 	context = g_new0 (LoadContext, 1);
 	context->window = window;
 	prefs_async_state_init(&context->state, window->load_cancel,
@@ -279,7 +287,7 @@ void prefs_window_load_async(PrefsWindow *window,
 		GPtrArray *keys = g_ptr_array_new();
 
 		prefs_options_collect_keys(window->options, keys);
-		prefs_equalizer_collect_keys(window->equalizer, keys);
+		prefs_equalizer_collect_keys(keys);
 		prefs_client_config_snapshot_async(
 			window->client, "xmms",
 			(const gchar *const *) keys->pdata, keys->len,

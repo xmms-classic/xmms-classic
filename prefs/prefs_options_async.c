@@ -153,6 +153,12 @@ void prefs_options_collect_keys(PrefsOptions *options, GPtrArray *keys)
 	}
 }
 
+void prefs_options_set_opening(PrefsOptions *options, gboolean opening)
+{
+	if (options)
+		options->is_opening = opening;
+}
+
 static gboolean parse_bool_value(const gchar *value, gboolean *out)
 {
 	if (!value)
@@ -169,9 +175,11 @@ gboolean prefs_options_apply_snapshot(PrefsOptions *options,
 	GArray *bindings;
 	guint i;
 	gboolean ok = TRUE;
+	gboolean was_opening;
 
 	if (!options)
 		return FALSE;
+	was_opening = options->is_opening;
 	options->is_opening = TRUE;
 	bindings = options_bindings_new(options);
 	for (i = 0; i < bindings->len; i++)
@@ -229,7 +237,7 @@ gboolean prefs_options_apply_snapshot(PrefsOptions *options,
 				options->client, "xmms", key, clamped);
 		}
 	}
-	options->is_opening = FALSE;
+	options->is_opening = was_opening;
 	g_array_free(bindings, TRUE);
 	return ok;
 }

@@ -3,6 +3,7 @@
 typedef enum
 {
 	SCRIPT_GAP,
+	SCRIPT_POSITION_GAP,
 	SCRIPT_RECONNECT,
 	SCRIPT_LEGACY,
 	SCRIPT_UNSUPPORTED
@@ -95,6 +96,46 @@ static void script_gap(gint fd, ScriptServer *server)
 	close(fd);
 }
 
+static void send_position_frame(gint fd, guint64 revision, guint64 playback_id,
+				guint32 time_ms)
+{
+	XmmsCtrlPlaybackPosition position = {
+		revision, playback_id, time_ms, 0
+	};
+	XmmsCtrlV2FrameHeader event = {
+		XMMS_CTRL_PROTOCOL_VERSION_V2, XMMS_CTRL_V2_FRAME_EVENT,
+		0, 0, CMD_PLAYBACK_POSITION, XMMS_CTRL_PLAYBACK_POSITION_SIZE
+	};
+	guint8 payload[XMMS_CTRL_PLAYBACK_POSITION_SIZE];
+
+	xmms_ctrl_v2_playback_position_encode(&position, payload);
+	g_assert_true(xmms_ctrl_v2_send_frame(fd, &event, payload,
+					      sizeof (payload)));
+}
+
+static void script_position_gap(gint fd, ScriptServer *server)
+{
+	XmmsCtrlV2Reader reader;
+	XmmsCtrlV2FrameHeader header;
+	gpointer data = NULL;
+
+	subscription_server_handshake(fd, server->instance_id,
+				      XMMS_CTRL_V2_CAP_PING |
+				      XMMS_CTRL_V2_CAP_SUBSCRIPTIONS);
+	xmms_ctrl_v2_reader_init(&reader);
+	script_handle_subscribe(fd, &reader, server, 1, "Before");
+	send_position_frame(fd, 3, 10, 900);
+	g_assert_true(subscription_read_request(fd, &reader, &header, &data));
+	g_assert_cmpuint(header.command, ==, CMD_PLAYBACK_SNAPSHOT);
+	g_free(data);
+	subscription_snapshot_send(fd, header.request_id, header.command,
+				   1, 3, 10, "Recovered Position");
+	send_position_frame(fd, 4, 10, 1000);
+	hold_until(fd, &server->stop);
+	xmms_ctrl_v2_reader_clear(&reader);
+	close(fd);
+}
+
 static void script_reconnect(gint fd, ScriptServer *server, gint pass)
 {
 	XmmsCtrlV2Reader reader;
@@ -130,6 +171,9 @@ static gpointer script_thread_main(gpointer data)
 		{
 		case SCRIPT_GAP:
 			script_gap(fd, server);
+			break;
+		case SCRIPT_POSITION_GAP:
+			script_position_gap(fd, server);
 			break;
 		case SCRIPT_RECONNECT:
 			script_reconnect(fd, server, 0);
@@ -266,11 +310,42 @@ static void test_legacy_and_unsupported_fallback(void)
 	script_stop(&server);
 }
 
+static void test_dropped_position_revision_resync(void)
+{
+	ScriptServer server;
+	XmmsCtrlSubscription *subscription;
+	XmmsCtrlSubscriptionEvent event;
+
+	script_start(&server, SCRIPT_POSITION_GAP);
+	subscription = xmms_ctrl_subscription_new(
+		server.session, XMMS_CTRL_SUBSCRIBE_POSITION);
+	g_assert_nonnull(subscription);
+	g_assert_true(xmms_ctrl_subscription_next(subscription, &event, 2000));
+	g_assert_cmpint(event.kind, ==,
+			XMMS_CTRL_SUBSCRIPTION_EVENT_SNAPSHOT);
+	g_assert_cmpuint(event.snapshot.playback_id, ==, 10);
+	g_assert_true(xmms_ctrl_subscription_next(subscription, &event, 2000));
+	g_assert_cmpint(event.kind, ==,
+			XMMS_CTRL_SUBSCRIPTION_EVENT_SNAPSHOT);
+	g_assert_true(event.resync);
+	g_assert_cmpuint(event.snapshot.position_revision, ==, 3);
+	g_assert_cmpstr(event.snapshot.title, ==, "Recovered Position");
+	g_assert_true(xmms_ctrl_subscription_next(subscription, &event, 2000));
+	g_assert_cmpint(event.kind, ==,
+			XMMS_CTRL_SUBSCRIPTION_EVENT_POSITION);
+	g_assert_cmpuint(event.position.revision, ==, 4);
+	g_assert_cmpuint(event.position.time_ms, ==, 1000);
+	xmms_ctrl_subscription_free(subscription);
+	script_stop(&server);
+}
+
 void register_ctrlsubscription_client_tests(void);
 void register_ctrlsubscription_client_tests(void)
 {
 	g_test_add_func("/ctrlserver/subscription-dropped-revision-resync",
 			test_dropped_revision_resync);
+	g_test_add_func("/ctrlserver/subscription-dropped-position-resync",
+			test_dropped_position_revision_resync);
 	g_test_add_func("/ctrlserver/subscription-reconnect-same-core",
 			test_reconnect_same_core);
 	g_test_add_func("/ctrlserver/subscription-legacy-and-unsupported",

@@ -73,6 +73,7 @@ void prefs_client_list_plugins_batch_async(PrefsClient *client,
 					   PrefsClientListFunc callback,
 					   gpointer data);
 void prefs_plugin_entry_free(gpointer entry);
+PrefsPluginEntry *prefs_plugin_entry_copy(const PrefsPluginEntry *entry);
 gboolean prefs_client_set_plugin_enabled(PrefsClient *client, guint16 category,
 					 guint16 index, gboolean enabled);
 void prefs_client_set_plugin_enabled_async(PrefsClient *client,

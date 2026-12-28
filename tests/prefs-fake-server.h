@@ -20,6 +20,7 @@ typedef struct
 	gboolean refuse_enable;
 	gboolean legacy_batch;
 	gboolean legacy_lists;
+	gboolean malformed_snapshot;
 	gint register_calls;
 	gint list_calls;
 	gint config_snapshot_calls;

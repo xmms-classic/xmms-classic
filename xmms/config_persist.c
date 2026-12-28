@@ -36,7 +36,6 @@ struct ConfigPersistWriter
 	GThread *thread;
 	ConfigPersistJob *queued;
 	guint64 generation;
-	guint64 active_generation;
 	guint64 completed_generation;
 	guint64 completed_seq;
 	gint64 retry_at;
@@ -234,7 +233,6 @@ static gpointer persist_worker(gpointer data)
 		writer->queued = NULL;
 		writer->retry_at = 0;
 		generation = job->generation;
-		writer->active_generation = generation;
 		writer->writing = TRUE;
 		g_mutex_unlock(&writer->lock);
 
@@ -258,7 +256,6 @@ static gpointer persist_worker(gpointer data)
 
 		g_mutex_lock(&writer->lock);
 		writer->writing = FALSE;
-		writer->active_generation = 0;
 		writer->completed_generation = generation;
 		writer->completed_seq++;
 		writer->last_ok = ok;

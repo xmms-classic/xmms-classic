@@ -6,17 +6,12 @@ GPtrArray *prefs_client_parse_plugin_list(gconstpointer reply, guint32 reply_len
 	GPtrArray *plugins;
 	const guint8 *bytes = reply;
 	guint32 count;
-	guint32 offset = sizeof (count);
+	guint32 offset = 4;
 	guint32 i;
 
-	if (!reply || reply_length < sizeof (count))
-	{
-		prefs_client_set_error(error, PREFS_CLIENT_ERROR_PROTOCOL,
-			  "The player sent an invalid reply.");
-		return NULL;
-	}
-	memcpy(&count, bytes, sizeof (count));
-	if (count > XMMS_CTRL_MAX_PAYLOAD / sizeof (XmmsCtrlPluginEntry))
+	if (!reply || reply_length < offset ||
+	    !xmms_ctrl_u32_decode(bytes, 4, &count) ||
+	    count > XMMS_CTRL_MAX_PAYLOAD / XMMS_CTRL_PLUGIN_ENTRY_SIZE)
 	{
 		prefs_client_set_error(error, PREFS_CLIENT_ERROR_PROTOCOL,
 			  "The player sent an invalid reply.");
@@ -28,10 +23,12 @@ GPtrArray *prefs_client_parse_plugin_list(gconstpointer reply, guint32 reply_len
 		XmmsCtrlPluginEntry wire;
 		PrefsPluginEntry *entry;
 
-		if (reply_length - offset < sizeof (wire))
+		if (reply_length - offset < XMMS_CTRL_PLUGIN_ENTRY_SIZE ||
+		    !xmms_ctrl_plugin_entry_decode(
+			    bytes + offset, XMMS_CTRL_PLUGIN_ENTRY_SIZE,
+			    &wire))
 			break;
-		memcpy(&wire, bytes + offset, sizeof (wire));
-		offset += sizeof (wire);
+		offset += XMMS_CTRL_PLUGIN_ENTRY_SIZE;
 		if (wire.description_length == 0 ||
 		    reply_length - offset < wire.description_length)
 			break;
@@ -56,17 +53,15 @@ GPtrArray *prefs_client_parse_plugin_list_identities(gconstpointer reply,
 	const guint8 *bytes = reply;
 	guint32 magic;
 	guint32 count;
-	guint32 offset = sizeof (magic) + sizeof (count);
+	guint32 offset = XMMS_CTRL_CONFIG_SNAPSHOT_HEADER_SIZE;
 	guint32 i;
 
-	if (!reply || reply_length < sizeof (magic) + sizeof (count))
-		goto invalid;
-	memcpy(&magic, bytes, sizeof (magic));
-	if (magic != XMMS_CTRL_PLUGIN_IDENTITIES_MAGIC)
-		goto invalid;
-	memcpy(&count, bytes + sizeof (magic), sizeof (count));
-	if (count > XMMS_CTRL_MAX_PAYLOAD /
-		    sizeof (XmmsCtrlPluginIdentityEntry))
+	if (!reply || reply_length < offset ||
+	    !xmms_ctrl_config_snapshot_header_decode(bytes, offset, &magic,
+						     &count) ||
+	    magic != XMMS_CTRL_PLUGIN_IDENTITIES_MAGIC ||
+	    count > XMMS_CTRL_MAX_PAYLOAD /
+		    XMMS_CTRL_PLUGIN_IDENTITY_ENTRY_SIZE)
 		goto invalid;
 	plugins = g_ptr_array_new_with_free_func(prefs_plugin_entry_free);
 	for (i = 0; i < count; i++)
@@ -74,10 +69,13 @@ GPtrArray *prefs_client_parse_plugin_list_identities(gconstpointer reply,
 		XmmsCtrlPluginIdentityEntry wire;
 		PrefsPluginEntry *entry;
 
-		if (reply_length - offset < sizeof (wire))
+		if (reply_length - offset <
+			    XMMS_CTRL_PLUGIN_IDENTITY_ENTRY_SIZE ||
+		    !xmms_ctrl_plugin_identity_entry_decode(
+			    bytes + offset,
+			    XMMS_CTRL_PLUGIN_IDENTITY_ENTRY_SIZE, &wire))
 			goto invalid_plugins;
-		memcpy(&wire, bytes + offset, sizeof (wire));
-		offset += sizeof (wire);
+		offset += XMMS_CTRL_PLUGIN_IDENTITY_ENTRY_SIZE;
 		if (wire.identity_length == 0 ||
 		    wire.description_length == 0 ||
 		    reply_length - offset < wire.identity_length)
@@ -104,6 +102,8 @@ GPtrArray *prefs_client_parse_plugin_list_identities(gconstpointer reply,
 		offset += wire.description_length;
 		g_ptr_array_add(plugins, entry);
 	}
+	if (offset != reply_length)
+		goto invalid_plugins;
 	return plugins;
 invalid_plugins:
 	g_ptr_array_unref(plugins);
@@ -113,16 +113,25 @@ invalid:
 	return NULL;
 }
 
+static void encode_category_request(guint16 category,
+				    guint8 out[XMMS_CTRL_CATEGORY_REQUEST_SIZE])
+{
+	XmmsCtrlCategoryRequest request = { category, 0 };
+
+	xmms_ctrl_category_request_encode(&request, out);
+}
+
 static GPtrArray *list_plugins_stable(PrefsClient *client, guint16 category)
 {
-	XmmsCtrlCategoryRequest request_data = { category, 0 };
+	guint8 request_data[XMMS_CTRL_CATEGORY_REQUEST_SIZE];
 	gpointer reply = NULL;
 	guint32 reply_length = 0;
 	GPtrArray *plugins = NULL;
 	GError *error = NULL;
 
+	encode_category_request(category, request_data);
 	if (prefs_client_sync_request(client, CMD_PLUGIN_LIST_IDENTITIES,
-				      &request_data, sizeof (request_data),
+				      request_data, sizeof (request_data),
 				      NULL, NULL, NULL, &reply,
 				      &reply_length, NULL))
 	{
@@ -136,7 +145,7 @@ static GPtrArray *list_plugins_stable(PrefsClient *client, guint16 category)
 
 GPtrArray *prefs_client_list_plugins(PrefsClient *client, guint16 category)
 {
-	XmmsCtrlCategoryRequest request_data = { category, 0 };
+	guint8 request_data[XMMS_CTRL_CATEGORY_REQUEST_SIZE];
 	gpointer reply = NULL;
 	guint32 reply_length = 0;
 	GPtrArray *plugins;
@@ -144,7 +153,8 @@ GPtrArray *prefs_client_list_plugins(PrefsClient *client, guint16 category)
 	plugins = list_plugins_stable(client, category);
 	if (plugins)
 		return plugins;
-	if (!prefs_client_sync_request(client, CMD_PLUGIN_LIST, &request_data,
+	encode_category_request(category, request_data);
+	if (!prefs_client_sync_request(client, CMD_PLUGIN_LIST, request_data,
 			  sizeof (request_data), NULL, NULL, NULL,
 			  &reply, &reply_length, NULL))
 		return NULL;
@@ -157,7 +167,7 @@ typedef struct
 {
 	PrefsClientListFunc callback;
 	gpointer data;
-	XmmsCtrlCategoryRequest request;
+	guint8 request[XMMS_CTRL_CATEGORY_REQUEST_SIZE];
 	gboolean legacy_stage;
 	GCancellable *cancellable;
 } ListContext;
@@ -201,7 +211,7 @@ static void list_ready(PrefsClient *client, PrefsClientRawResult *result, gpoint
 		}
 		context->legacy_stage = TRUE;
 		prefs_client_async_request(client, CMD_PLUGIN_LIST,
-			      &context->request, sizeof (context->request),
+			      context->request, sizeof (context->request),
 			      FALSE, NULL, NULL, NULL,
 			      context->cancellable, list_ready, context);
 		return;
@@ -229,12 +239,11 @@ void prefs_client_list_plugins_async(PrefsClient *client, guint16 category,
 	context = g_new0 (ListContext, 1);
 	context->callback = callback;
 	context->data = data;
-	context->request.category = category;
-	context->request.reserved = 0;
+	encode_category_request(category, context->request);
 	if (cancellable)
 		context->cancellable = g_object_ref(cancellable);
 	prefs_client_async_request(client, CMD_PLUGIN_LIST_IDENTITIES,
-		      &context->request, sizeof (context->request),
+		      context->request, sizeof (context->request),
 		      FALSE, NULL, NULL, NULL, cancellable, list_ready,
 		      context);
 }
@@ -248,6 +257,21 @@ void prefs_plugin_entry_free(gpointer data)
 	g_free(entry->identity);
 	g_free(entry->description);
 	g_free(entry);
+}
+
+PrefsPluginEntry *prefs_plugin_entry_copy(const PrefsPluginEntry *entry)
+{
+	PrefsPluginEntry *copy;
+
+	if (!entry)
+		return NULL;
+	copy = g_new0(PrefsPluginEntry, 1);
+	copy->index = entry->index;
+	copy->category = entry->category;
+	copy->flags = entry->flags;
+	copy->identity = g_strdup(entry->identity);
+	copy->description = g_strdup(entry->description);
+	return copy;
 }
 
 typedef struct
@@ -312,9 +336,11 @@ gboolean prefs_client_set_plugin_enabled(PrefsClient *client, guint16 category,
 					 guint16 index, gboolean enabled)
 {
 	XmmsCtrlPluginState state = { category, index, enabled ? 1 : 0, 0 };
+	guint8 encoded[XMMS_CTRL_PLUGIN_STATE_SIZE];
 
-	return prefs_client_send_status(client, CMD_PLUGIN_SET_ENABLED, &state,
-			   sizeof (state));
+	xmms_ctrl_plugin_state_encode(&state, encoded);
+	return prefs_client_send_status(client, CMD_PLUGIN_SET_ENABLED, encoded,
+					sizeof (encoded));
 }
 
 void prefs_client_set_plugin_enabled_async(PrefsClient *client,
@@ -325,9 +351,11 @@ void prefs_client_set_plugin_enabled_async(PrefsClient *client,
 					   gpointer data)
 {
 	XmmsCtrlPluginState state = { category, index, enabled ? 1 : 0, 0 };
+	guint8 encoded[XMMS_CTRL_PLUGIN_STATE_SIZE];
 
-	prefs_client_action_async(client, CMD_PLUGIN_SET_ENABLED, &state,
-				  sizeof (state), cancellable, callback, data,
+	xmms_ctrl_plugin_state_encode(&state, encoded);
+	prefs_client_action_async(client, CMD_PLUGIN_SET_ENABLED, encoded,
+				  sizeof (encoded), cancellable, callback, data,
 				  PREFS_CLIENT_ERROR_REJECTED,
 				  NULL, NULL, NULL);
 }
@@ -336,8 +364,11 @@ gboolean prefs_client_plugin_configure(PrefsClient *client, guint16 category,
 				       guint16 index)
 {
 	XmmsCtrlPluginRef ref = { category, index };
+	guint8 encoded[XMMS_CTRL_PLUGIN_REF_SIZE];
 
-	return prefs_client_send_status(client, CMD_PLUGIN_CONFIGURE, &ref, sizeof (ref));
+	xmms_ctrl_plugin_ref_encode(&ref, encoded);
+	return prefs_client_send_status(client, CMD_PLUGIN_CONFIGURE, encoded,
+					sizeof (encoded));
 }
 
 void prefs_client_plugin_configure_async(PrefsClient *client,
@@ -347,9 +378,11 @@ void prefs_client_plugin_configure_async(PrefsClient *client,
 					 gpointer data)
 {
 	XmmsCtrlPluginRef ref = { category, index };
+	guint8 encoded[XMMS_CTRL_PLUGIN_REF_SIZE];
 
-	prefs_client_action_async(client, CMD_PLUGIN_CONFIGURE, &ref,
-				  sizeof (ref), cancellable, callback, data,
+	xmms_ctrl_plugin_ref_encode(&ref, encoded);
+	prefs_client_action_async(client, CMD_PLUGIN_CONFIGURE, encoded,
+				  sizeof (encoded), cancellable, callback, data,
 				  PREFS_CLIENT_ERROR_REJECTED,
 				  NULL, NULL, NULL);
 }
@@ -358,8 +391,11 @@ gboolean prefs_client_plugin_about(PrefsClient *client, guint16 category,
 				   guint16 index)
 {
 	XmmsCtrlPluginRef ref = { category, index };
+	guint8 encoded[XMMS_CTRL_PLUGIN_REF_SIZE];
 
-	return prefs_client_send_status(client, CMD_PLUGIN_ABOUT, &ref, sizeof (ref));
+	xmms_ctrl_plugin_ref_encode(&ref, encoded);
+	return prefs_client_send_status(client, CMD_PLUGIN_ABOUT, encoded,
+					sizeof (encoded));
 }
 
 void prefs_client_plugin_about_async(PrefsClient *client, guint16 category,
@@ -369,9 +405,11 @@ void prefs_client_plugin_about_async(PrefsClient *client, guint16 category,
 				     gpointer data)
 {
 	XmmsCtrlPluginRef ref = { category, index };
+	guint8 encoded[XMMS_CTRL_PLUGIN_REF_SIZE];
 
-	prefs_client_action_async(client, CMD_PLUGIN_ABOUT, &ref, sizeof (ref),
-				  cancellable, callback, data,
+	xmms_ctrl_plugin_ref_encode(&ref, encoded);
+	prefs_client_action_async(client, CMD_PLUGIN_ABOUT, encoded,
+				  sizeof (encoded), cancellable, callback, data,
 				  PREFS_CLIENT_ERROR_REJECTED,
 				  NULL, NULL, NULL);
 }
@@ -379,8 +417,11 @@ void prefs_client_plugin_about_async(PrefsClient *client, guint16 category,
 gboolean prefs_client_select_output(PrefsClient *client, guint16 index)
 {
 	XmmsCtrlOutputSelect select = { index, 0 };
+	guint8 encoded[XMMS_CTRL_OUTPUT_SELECT_SIZE];
 
-	return prefs_client_send_status(client, CMD_OUTPUT_SELECT, &select, sizeof (select));
+	xmms_ctrl_output_select_encode(&select, encoded);
+	return prefs_client_send_status(client, CMD_OUTPUT_SELECT, encoded,
+					sizeof (encoded));
 }
 
 void prefs_client_select_output_async(PrefsClient *client, guint16 index,
@@ -389,9 +430,11 @@ void prefs_client_select_output_async(PrefsClient *client, guint16 index,
 				      gpointer data)
 {
 	XmmsCtrlOutputSelect select = { index, 0 };
+	guint8 encoded[XMMS_CTRL_OUTPUT_SELECT_SIZE];
 
-	prefs_client_action_async(client, CMD_OUTPUT_SELECT, &select,
-				  sizeof (select), cancellable, callback, data,
+	xmms_ctrl_output_select_encode(&select, encoded);
+	prefs_client_action_async(client, CMD_OUTPUT_SELECT, encoded,
+				  sizeof (encoded), cancellable, callback, data,
 				  PREFS_CLIENT_ERROR_REJECTED,
 				  NULL, NULL, NULL);
 }

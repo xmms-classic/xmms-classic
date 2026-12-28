@@ -39,28 +39,6 @@ static void fake_plugin_entry(GByteArray *payload, guint16 index,
 	g_byte_array_append(payload, (const guint8 *) description, length);
 }
 
-static void fake_plugin_identity_entry(GByteArray *payload, guint16 index,
-				       guint16 category, guint16 flags,
-				       const gchar *identity,
-				       const gchar *description)
-{
-	XmmsCtrlPluginIdentityEntry entry;
-	gsize identity_length = strlen(identity) + 1;
-	gsize description_length = strlen(description) + 1;
-
-	entry.index = index;
-	entry.category = category;
-	entry.flags = flags;
-	entry.identity_length = (guint16) identity_length;
-	entry.description_length = (guint16) description_length;
-	entry.reserved = 0;
-	g_byte_array_append(payload, (const guint8 *) &entry, sizeof (entry));
-	g_byte_array_append(payload, (const guint8 *) identity,
-			    identity_length);
-	g_byte_array_append(payload, (const guint8 *) description,
-			    description_length);
-}
-
 static void record_identity(FakeServer *server, const gchar *identity)
 {
 	g_free(server->last_identity);
@@ -144,61 +122,23 @@ static void handle_request(FakeServer *server, gint fd)
 			send_status(fd, FALSE);
 		}
 		break;
-	case CMD_PLUGIN_LIST_IDENTITIES:
+	case CMD_PLUGIN_LIST:
 		{
-			GByteArray *payload;
-			guint32 magic = XMMS_CTRL_PLUGIN_IDENTITIES_MAGIC;
+			GByteArray *payload = g_byte_array_new();
+			XmmsCtrlCategoryRequest request;
 			guint32 count = 2;
-			guint16 category = ((guint16 *) data)[0];
-			gboolean reverse;
+			guint16 category;
 
-			if (server->legacy_lists)
+			if (!data || header.data_length <
+				    XMMS_CTRL_CATEGORY_REQUEST_SIZE ||
+			    !xmms_ctrl_category_request_decode(
+				    data, XMMS_CTRL_CATEGORY_REQUEST_SIZE,
+				    &request))
 			{
 				send_status(fd, FALSE);
 				break;
 			}
-			payload = g_byte_array_new();
-			server->list_calls++;
-			server->last_category = category;
-			reverse = server->reverse_lists;
-			g_byte_array_append(payload, (const guint8 *) &magic,
-					    sizeof (magic));
-			g_byte_array_append(payload, (const guint8 *) &count,
-					    sizeof (count));
-			if (reverse)
-			{
-				fake_plugin_identity_entry(payload, 0, category,
-					(TEST_PLUGIN_SELECTED_FLAG |
-					 (server->list_calls == 1 ?
-					  TEST_PLUGIN_ENABLED_FLAG : 0)),
-					"second.so", "Second   [second.so]");
-				fake_plugin_identity_entry(payload, 1, category,
-					(TEST_PLUGIN_CONFIGURABLE_FLAG |
-					 TEST_PLUGIN_ABOUTABLE_FLAG),
-					"first.so", "First   [first.so]");
-			}
-			else
-			{
-				fake_plugin_identity_entry(payload, 0, category,
-					(TEST_PLUGIN_CONFIGURABLE_FLAG |
-					 TEST_PLUGIN_ABOUTABLE_FLAG),
-					"first.so", "First   [first.so]");
-				fake_plugin_identity_entry(payload, 1, category,
-					(TEST_PLUGIN_SELECTED_FLAG |
-					 (server->list_calls == 1 ?
-					  TEST_PLUGIN_ENABLED_FLAG : 0)),
-					"second.so", "Second   [second.so]");
-			}
-			xmms_ctrl_send_reply(fd, payload->data, payload->len);
-			g_byte_array_free(payload, TRUE);
-			break;
-		}
-	case CMD_PLUGIN_LIST:
-		{
-			GByteArray *payload = g_byte_array_new();
-			guint32 count = 2;
-			guint16 category = ((guint16 *) data)[0];
-
+			category = request.category;
 			server->list_calls++;
 			server->last_category = category;
 			g_byte_array_append(payload, (const guint8 *) &count,
@@ -319,28 +259,60 @@ static void handle_request(FakeServer *server, gint fd)
 		break;
 	case CMD_PLUGIN_SET_ENABLED_IDENTITY:
 		{
-			guint16 *state = data;
+			XmmsCtrlPluginIdentityState state;
 
+			if (!xmms_ctrl_plugin_identity_state_decode(
+				    data, XMMS_CTRL_PLUGIN_IDENTITY_STATE_SIZE,
+				    &state))
+			{
+				send_status(fd, FALSE);
+				break;
+			}
 			server->enable_calls++;
-			server->last_category = state[0];
-			server->last_enabled = state[1] != 0;
+			server->last_category = state.category;
+			server->last_enabled = state.enabled != 0;
 			record_identity(server,
-					(const gchar *) data + sizeof (guint16) * 2);
+				(const gchar *) data +
+				XMMS_CTRL_PLUGIN_IDENTITY_STATE_SIZE);
 			send_status(fd, TRUE);
 			break;
 		}
 	case CMD_PLUGIN_CONFIGURE_IDENTITY:
+	{
+		XmmsCtrlPluginIdentityRef ref;
+
+		if (!xmms_ctrl_plugin_identity_ref_decode(
+			    data, XMMS_CTRL_PLUGIN_IDENTITY_REF_SIZE, &ref))
+		{
+			send_status(fd, FALSE);
+			break;
+		}
 		server->configure_calls++;
-		server->last_category = ((guint16 *) data)[0];
-		record_identity(server, (const gchar *) data + sizeof (guint16) * 2);
+		server->last_category = ref.category;
+		record_identity(server,
+			(const gchar *) data +
+			XMMS_CTRL_PLUGIN_IDENTITY_REF_SIZE);
 		send_status(fd, TRUE);
 		break;
+	}
 	case CMD_PLUGIN_ABOUT_IDENTITY:
+	{
+		XmmsCtrlPluginIdentityRef ref;
+
+		if (!xmms_ctrl_plugin_identity_ref_decode(
+			    data, XMMS_CTRL_PLUGIN_IDENTITY_REF_SIZE, &ref))
+		{
+			send_status(fd, FALSE);
+			break;
+		}
 		server->about_calls++;
-		server->last_category = ((guint16 *) data)[0];
-		record_identity(server, (const gchar *) data + sizeof (guint16) * 2);
+		server->last_category = ref.category;
+		record_identity(server,
+			(const gchar *) data +
+			XMMS_CTRL_PLUGIN_IDENTITY_REF_SIZE);
 		send_status(fd, TRUE);
 		break;
+	}
 	case CMD_OUTPUT_SELECT:
 		server->output_calls++;
 		server->last_index = ((guint16 *) data)[0];
