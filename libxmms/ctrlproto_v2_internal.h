@@ -3,6 +3,9 @@
 
 #include <glib.h>
 
+gboolean xmms_ctrl_v2_recv_exact_timeout(gint fd, void *buffer, gsize count,
+					  gint timeout_ms);
+
 #define XMMS_CTRL_V2_FRAME_MAGIC "XM2F"
 #define XMMS_CTRL_V2_FRAME_MAGIC_SIZE 4
 

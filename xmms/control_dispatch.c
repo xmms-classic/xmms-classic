@@ -76,7 +76,7 @@ void ctrl_dispatch_reset(void)
 		PacketNode *pkt = node->data;
 
 		next = g_list_next(node);
-		if (pkt->fd >= 0)
+		if (pkt->fd >= 0 && !pkt->v2)
 			close(pkt->fd);
 		xmms_ctrl_packet_free(pkt);
 	}
@@ -120,6 +120,18 @@ static gboolean run_packet_node(PacketNode *pkt, XmmsCtrlOutbox *outbox,
 		gboolean keep_open;
 		gint queued_fd = pkt->fd;
 
+		if (pkt->v2)
+		{
+			result = ops->run_extended(pkt, &reply);
+			if (result == XMMS_CTRL_SERVE_ERROR)
+				pkt->rejected = TRUE;
+			if (!reply)
+				reply = g_byte_array_new();
+			xmms_ctrl_packet_finish_reply(pkt, outbox, reply,
+						      FALSE, TRUE);
+			xmms_ctrl_packet_free(pkt);
+			return FALSE;
+		}
 		pkt->fd = -1;
 		result = ops->run_extended(pkt, &reply);
 		keep_open = result == XMMS_CTRL_SERVE_KEEP_OPEN;
@@ -136,6 +148,15 @@ static gboolean run_packet_node(PacketNode *pkt, XmmsCtrlOutbox *outbox,
 	else
 	{
 		quit_requested = ops->run_packet(pkt);
+		if (pkt->v2)
+		{
+			GByteArray *reply = g_byte_array_new();
+
+			xmms_ctrl_packet_finish_reply(pkt, outbox, reply,
+						      FALSE, TRUE);
+			xmms_ctrl_packet_free(pkt);
+			return quit_requested;
+		}
 		if (pkt->fd >= 0)
 		{
 			gint queued_fd = pkt->fd;
@@ -252,12 +273,12 @@ void ctrl_dispatch_handle(gint fd, const ClientPktHeader *hdr, gpointer data,
 	GMainContext *wake = NULL;
 	guint wake_generation = 0;
 
+	pkt = g_malloc0(sizeof (*pkt));
+	pkt->hdr = *hdr;
+	pkt->data = data;
+	pkt->fd = fd;
 	if (xmms_ctrl_server_handles(hdr->command))
 	{
-		pkt = g_malloc0(sizeof (*pkt));
-		pkt->hdr = *hdr;
-		pkt->data = data;
-		pkt->fd = fd;
 		if (xmms_ctrl_registration_command(pkt->hdr.command))
 		{
 			GByteArray *reply = NULL;
@@ -267,8 +288,11 @@ void ctrl_dispatch_handle(gint fd, const ClientPktHeader *hdr, gpointer data,
 			result = ops->serve_extended(pkt, &reply);
 			keep_open = result == XMMS_CTRL_SERVE_KEEP_OPEN;
 			if (reply)
+			{
 				xmms_ctrl_packet_finish_reply(pkt, outbox, reply,
 							      FALSE, keep_open);
+				xmms_ctrl_packet_free(pkt);
+			}
 			else
 			{
 				if (!keep_open)
@@ -293,12 +317,11 @@ void ctrl_dispatch_handle(gint fd, const ClientPktHeader *hdr, gpointer data,
 		schedule_owner_wake(wake, wake_generation);
 		return;
 	}
-	if (ops->reply_inline(fd, hdr, data, outbox))
+	if (ops->reply_inline(pkt, outbox))
+	{
+		xmms_ctrl_packet_free(pkt);
 		return;
-	pkt = g_malloc0(sizeof (*pkt));
-	pkt->hdr = *hdr;
-	pkt->data = data;
-	pkt->fd = fd;
+	}
 	if (playlist_command(pkt->hdr.command))
 	{
 		gboolean ack_here = FALSE;
@@ -332,6 +355,61 @@ void ctrl_dispatch_handle(gint fd, const ClientPktHeader *hdr, gpointer data,
 		pthread_mutex_unlock(&packet_list_mutex);
 		schedule_owner_wake(wake, wake_generation);
 	}
+}
+
+static gboolean v2_command_is_known(guint32 command)
+{
+	return command < CMD_V2_HELLO;
+}
+
+void ctrl_dispatch_handle_v2(gint fd, const XmmsCtrlV2FrameHeader *hdr,
+			     gpointer data, XmmsCtrlOutbox *outbox,
+			     gboolean running, const CtrlDispatchOps *ops)
+{
+	PacketNode *pkt;
+	GMainContext *wake = NULL;
+	guint wake_generation = 0;
+
+	if (!hdr || !outbox || !ops)
+	{
+		g_free(data);
+		return;
+	}
+	pkt = g_malloc0(sizeof (*pkt));
+	pkt->hdr.version = XMMS_CTRL_PROTOCOL_VERSION_V2;
+	pkt->hdr.command = hdr->command <= G_MAXUINT16 ?
+		(guint16) hdr->command : G_MAXUINT16;
+	pkt->hdr.data_length = hdr->length;
+	pkt->data = data;
+	pkt->fd = fd;
+	pkt->v2 = TRUE;
+	pkt->request_id = hdr->request_id;
+	pkt->v2_command = hdr->command;
+	if (!v2_command_is_known(hdr->command))
+	{
+		pkt->rejected = TRUE;
+		xmms_ctrl_packet_finish_ack(pkt, outbox);
+		xmms_ctrl_packet_free(pkt);
+		return;
+	}
+	if (ops->reply_inline(pkt, outbox))
+	{
+		xmms_ctrl_packet_free(pkt);
+		return;
+	}
+	pthread_mutex_lock(&packet_list_mutex);
+	if (!running)
+	{
+		pthread_mutex_unlock(&packet_list_mutex);
+		pkt->rejected = TRUE;
+		xmms_ctrl_packet_finish_ack(pkt, outbox);
+		xmms_ctrl_packet_free(pkt);
+		return;
+	}
+	packet_list = g_list_append(packet_list, pkt);
+	wake = request_wake_locked(&wake_generation);
+	pthread_mutex_unlock(&packet_list_mutex);
+	schedule_owner_wake(wake, wake_generation);
 }
 
 gboolean ctrl_dispatch_drain(XmmsCtrlOutbox *outbox, const CtrlDispatchOps *ops)

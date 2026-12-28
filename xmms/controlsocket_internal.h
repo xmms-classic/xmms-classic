@@ -27,6 +27,10 @@ typedef struct
 	ClientPktHeader hdr;
 	gpointer data;
 	gint fd;
+	gboolean v2;
+	guint32 request_id;
+	guint32 v2_command;
+	gboolean rejected;
 }
 PacketNode;
 

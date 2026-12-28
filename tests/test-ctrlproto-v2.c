@@ -56,6 +56,7 @@ static void test_v2_layout_is_frozen(void)
 	g_assert_cmpuint(XMMS_CTRL_INSTANCE_ID_SIZE, ==, 16);
 	g_assert_cmpuint(XMMS_CTRL_V2_MAX_PAYLOAD, ==, XMMS_CTRL_MAX_PAYLOAD);
 	g_assert_cmpuint(XMMS_CTRL_V2_CAP_PING, ==, 1);
+	g_assert_cmpuint(XMMS_CTRL_V2_FLAG_REJECTED, ==, 1);
 	g_assert_cmpint(CMD_V2_HELLO, ==, 73);
 
 	xmms_ctrl_v2_header_encode(&header, bytes);
