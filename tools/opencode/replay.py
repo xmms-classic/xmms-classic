@@ -32,6 +32,7 @@ SCENARIOS = (
     "background-failure",
     "independent-work",
     "guard-repeated-reads",
+    "verification-output",
     "skill-catalog",
     "workflow-discovery",
     "worker-discovery",
@@ -262,6 +263,7 @@ class IsolatedEnvironment:
             for plugin in PLUGINS.glob("*.js"):
                 shutil.copyfile(plugin, plugins / plugin.name)
         self.trace_path = root / "guard-trace.jsonl"
+        self.output_dir = root / "guard-output"
         self.env = {"PATH": os.environ["PATH"]}
         self.env.update(
             HOME=str(self.home),
@@ -271,6 +273,7 @@ class IsolatedEnvironment:
             XDG_STATE_HOME=str(self.state),
             MOCK_API_KEY="replay",
             XMMS_READ_GUARD_TRACE=str(self.trace_path),
+            XMMS_READ_GUARD_OUTPUT_DIR=str(self.output_dir),
             OPENCODE_DISABLE_AUTOUPDATE="1",
         )
 
@@ -419,6 +422,8 @@ def summarize_trace(rows: list[dict], env: IsolatedEnvironment) -> list[str]:
                 extra = f" count={row.get('count')}"
             elif event == "blocked":
                 extra = f" previous={row.get('previous')}"
+            elif event == "bounded":
+                extra = f" log={sanitize(str(row.get('logPath', '')), env)}"
             lines.append(f"{label} {event} {row.get('tool')} {target}{extra}")
             continue
         lines.append(f"{label} {event} {sanitize(json.dumps(row, sort_keys=True), env)}")
@@ -762,6 +767,120 @@ def scenario_guard(root: Path, opencode: str) -> dict:
     return case.result()
 
 
+def scenario_verification_output(root: Path, opencode: str) -> dict:
+    """Compare raw and bounded output plus repeated verification commands."""
+    steps = [
+        tool_step("shell", {"command": "just lint"}),
+        tool_step("shell", {"command": "just lint"}),
+        tool_step("write", {"path": "__PROJECT__/fixture.txt", "content": "changed\n"}),
+        tool_step("shell", {"command": "just test"}),
+        tool_step("shell", {"command": "just test"}),
+        text_step("Verification guard complete."),
+        tool_step("shell", {"command": "just lint"}),
+        text_step("Fresh input verified."),
+    ]
+    justfile = (
+        "lint:\n"
+        "\t@i=0; while [ $i -lt 2400 ]; do "
+        "echo \"lint line $i: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"; "
+        "i=$((i+1)); done\n\n"
+        "test:\n"
+        "\t@i=0; while [ $i -lt 2000 ]; do "
+        "echo \"test line $i: yyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyyy\"; "
+        "i=$((i+1)); done\n"
+        "\t@echo \"FAIL playlist test: assertion failed in fixture\"\n"
+        "\t@exit 1\n"
+    )
+    results = {}
+    observed = {}
+    for mode, plugin in (("control", False), ("guarded", True)):
+        case = Case(f"verification-{mode}", root / mode, opencode, steps, plugin=plugin)
+        (case.project / "Justfile").write_text(justfile, encoding="utf-8")
+        case.mock.start()
+        try:
+            case.run_server(["replay verification", "fresh input"])
+        finally:
+            case.finish()
+        requests = [r for r in case.mock.agent_requests if not r["worker"]]
+        tool_uses = [e for e in case.cli_events if e.get("type") == "tool_use"]
+        shell_status = [
+            (e["part"]["state"].get("input", {}).get("command"), e["part"]["state"].get("status"))
+            for e in tool_uses if e["part"].get("tool") == "shell"
+        ]
+        delta = lambda index: requests[index]["message_bytes"] - requests[index - 1]["message_bytes"]
+        case.check(all(r.returncode == 0 for r in case.run_outputs), "both prompts exit zero")
+        case.check(len(requests) == len(steps), "one model request per scripted step")
+        bounded = [row for row in case.trace_rows if row.get("event") == "bounded"]
+        blocked = [row for row in case.trace_rows if row.get("event") == "blocked"]
+        if plugin:
+            case.check(
+                len(blocked) == 1
+                and "just lint" in str(blocked[0].get("target", ""))
+                and blocked[0].get("reason") == "repeat",
+                "second unchanged just lint is blocked",
+            )
+            case.check(
+                shell_status.count(("just lint", "error")) == 1
+                and shell_status.count(("just lint", "completed")) == 2,
+                "blocked lint fails while fresh-input lint runs",
+            )
+            case.check(
+                shell_status.count(("just test", "completed")) == 2,
+                "failed test retry runs twice after the write",
+            )
+            case.check(
+                len(bounded) == 4
+                and all(
+                    Path(row["logPath"]).is_file()
+                    and Path(row["logPath"]).stat().st_size > 45000
+                    for row in bounded
+                ),
+                "large lint and failed test output capture full logs",
+            )
+            case.check(
+                any(row.get("event") == "clear" and row.get("reason") == "write-success" for row in case.trace_rows)
+                and any(row.get("event") == "clear" and row.get("reason") == "fresh-input" for row in case.trace_rows),
+                "write and fresh input clear verification state",
+            )
+            case.check(
+                delta(1) < 15000 and delta(7) < 15000 and len(requests) >= 8,
+                "bounded tool results keep post-tool context growth small",
+            )
+        else:
+            case.check(not case.trace_rows, "control run loads no guard plugin")
+            case.check(
+                shell_status.count(("just lint", "completed")) == 3
+                and shell_status.count(("just test", "completed")) == 2,
+                "control run repeats every verification command",
+            )
+            case.check(
+                delta(1) > 45000 and delta(7) > 45000,
+                "control run loads full verification output into context",
+            )
+        results[mode] = case
+        observed[mode] = {
+            "agent_requests": len(requests),
+            "message_bytes": [r["message_bytes"] for r in requests],
+            "post_tool_growth": [delta(1), delta(7)] if len(requests) >= 8 else [],
+            "bounded_calls": len(bounded),
+            "blocked_calls": len(blocked),
+        }
+    checks = [(ok, f"{mode}: {label}") for mode, case in results.items() for ok, label in case.checks]
+    errors = [error for case in results.values() for error in case.mock.errors]
+    return {
+        "name": "verification-output",
+        "observed": observed,
+        "checks": checks,
+        "passed": all(ok for ok, _ in checks) and not errors,
+        "errors": errors,
+        "agent_requests": sum(len(case.mock.agent_requests) for case in results.values()),
+        "title_requests": sum(case.mock.title_requests for case in results.values()),
+        "returns": [r.returncode for case in results.values() for r in case.run_outputs],
+        "guard_trace": summarize_trace(results["guarded"].trace_rows, results["guarded"].env),
+        "cli_trace": summarize_cli(results["guarded"].cli_events, results["guarded"].env),
+    }
+
+
 def scenario_skill_catalog(root: Path, opencode: str) -> dict:
     manual = ("report", "prototype", "wizard", "desktop-gnome")
     steps = [tool_step("skill", {"id": name}) for name in manual]
@@ -1022,6 +1141,7 @@ def main() -> int:
         "background-failure": scenario_background_failure,
         "independent-work": scenario_independent_work,
         "guard-repeated-reads": scenario_guard,
+        "verification-output": scenario_verification_output,
         "skill-catalog": scenario_skill_catalog,
         "workflow-discovery": scenario_discovery,
         "worker-discovery": scenario_worker_discovery,
