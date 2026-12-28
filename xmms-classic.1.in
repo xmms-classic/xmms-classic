@@ -242,6 +242,12 @@ unpacking gzip and bzip2 compressed skins.  Default is \fItar\fP.
 .TP
 .B UNZIPCMD
 Command for decompressing zip files (skins).  Default is \fIunzip\fP.
+.TP
+.B GSK_RENDERER
+GTK scene graph renderer used by the player.  Default is \fIcairo\fP
+to avoid flicker during window resize; set it explicitly to override.
+Visualization windows default to \fIgl\fP unless \fBXMMS_VIS_GSK_RENDERER\fP
+or \fBGSK_RENDERER\fP is set in the environment.
 .SH OTHER INFO
 The webpage for XMMS is at http://www.xmms.org.  Here you can find
 info about XMMS, download the latest version, plugins, and skins.
