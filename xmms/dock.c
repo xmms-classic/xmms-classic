@@ -68,14 +68,13 @@ void dock_get_widget_pos(GtkWidget *w, gint *x,gint *y)
 
 static gint docked_list_compare(DockedWindow *a, DockedWindow *b)
 {
-	if (a->w == b->w)
-		return 0;
-	return 1;
+	return a->w != b->w;
 }
 
 typedef struct
 {
 	gint raw, delta, offset, best;
+	gint min, max, position;
 	gboolean snapped;
 } DragAxis;
 
@@ -84,7 +83,7 @@ static gint snap_result(DragAxis *axis)
 	axis->snapped = axis->best != G_MAXINT &&
 		(axis->delta || axis->best || axis->snapped);
 	axis->offset = axis->snapped ? axis->best : 0;
-	return axis->raw + axis->offset;
+	return CLAMP(axis->raw + axis->offset, axis->min, axis->max);
 }
 
 static gboolean snap_candidate(DragAxis *axis, gint gap, gboolean align)
@@ -208,26 +207,44 @@ static GList *get_docked_list(GList *dlist, GList *wlist, GtkWidget *w, gint ini
 	return dlist;
 }
 
-static void free_docked_list(GList *dlist)
+static void drag_limits(GList *list, DragAxis *x, DragAxis *y)
 {
-	GList *node;
+	gint width, height;
+	gint left = 0, top = 0, right = 0, bottom = 0;
 
-	for(node = dlist; node; node = g_list_next(node))
-		g_free(node->data);
-	g_list_free(dlist);
+	x->min = y->min = G_MININT;
+	x->max = y->max = G_MAXINT;
+	if (!list->next)
+		return;
+	for (GList *node = list; node; node = node->next)
+	{
+		DockedWindow *dw = node->data;
+
+		if (!gtk_widget_get_mapped(dw->w))
+			continue;
+		dock_get_widget_size(dw->w, &width, &height);
+		left = MIN(left, dw->offset_x);
+		top = MIN(top, dw->offset_y);
+		right = MAX(right, dw->offset_x + width);
+		bottom = MAX(bottom, dw->offset_y + height);
+	}
+	dock_screen_size(&width, &height);
+	/* Oversized groups can slide between their two flush positions. */
+	x->min = MIN(-left, width - right);
+	x->max = MAX(-left, width - right);
+	y->min = MIN(-top, height - bottom);
+	y->max = MAX(-top, height - bottom);
 }
 
 static void docked_list_move(GList *list, gint x, gint y)
 {
-	GList *node;
-	DockedWindow *dw;
-
-	for (node = list; node; node = g_list_next(node))
+	for (GList *node = list; node; node = node->next)
 	{
-		dw = node->data;
+		DockedWindow *dw = node->data;
+
 		dock_set_uposition(dw->w, x + dw->offset_x, y + dw->offset_y);
-		XFlush(dock_display());
 	}
+	XFlush(dock_display());
 }
 
 static GList *shade_move_list(GList *list, GtkWidget *widget, gint offset)
@@ -571,8 +588,6 @@ typedef struct
 	DragAxis x, y;
 } DockMove;
 
-typedef void (*DockMoveEndCb)(GtkWidget *w, gboolean cancelled);
-
 static DockMove move;
 static DockMoveEndCb move_end_cb;
 
@@ -591,13 +606,8 @@ static void cancel_move(void)
 {
 	GtkWidget *owner = move.owner;
 
-	if (!owner)
-	{
-		clear_move();
-		return;
-	}
 	clear_move();
-	if (move_end_cb)
+	if (owner && move_end_cb)
 		move_end_cb(owner, TRUE);
 }
 
@@ -643,17 +653,10 @@ void dock_move_press(GList *window_list, GtkWidget *w, WidgetEvent *event,
 	move.windows = window_list;
 	move.offset_x = px - wx;
 	move.offset_y = py - wy;
-	move.x.raw = wx;
-	move.y.raw = wy;
-	if (move_list)
-		move.moving = get_docked_list(NULL, window_list, w, 0, 0);
-	else
-	{
-		DockedWindow *dwin = g_new0(DockedWindow, 1);
-
-		dwin->w = w;
-		move.moving = g_list_append(NULL, dwin);
-	}
+	move.x.position = move.x.raw = wx;
+	move.y.position = move.y.raw = wy;
+	move.moving = get_docked_list(NULL, move_list ? window_list : NULL, w, 0, 0);
+	drag_limits(move.moving, &move.x, &move.y);
 }
 
 void dock_move_motion(GtkWidget *w, WidgetEvent *event)
@@ -681,6 +684,10 @@ void dock_move_motion(GtkWidget *w, WidgetEvent *event)
 	calc_snap_offset(move.moving, move.windows, &move.x, &move.y);
 	x = snap_result(&move.x);
 	y = snap_result(&move.y);
+	if (x == move.x.position && y == move.y.position)
+		return;
+	move.x.position = x;
+	move.y.position = y;
 	docked_list_move(move.moving, x, y);
 }
 
@@ -705,20 +712,16 @@ void dock_move_cancel(GtkWidget *w, gpointer data)
 
 gboolean dock_is_moving(GtkWidget *w)
 {
-	GList *node;
-	for (node = move.moving; node; node = node->next)
-		if (((DockedWindow *) node->data)->w == w)
-			return TRUE;
-	return w != NULL && move.owner == w;
+	DockedWindow participant = { .w = w };
+
+	return g_list_find_custom(move.moving, &participant,
+				  (GCompareFunc) docked_list_compare) != NULL;
 }
 
 static void dock_unmap(GtkWidget *w, gpointer data)
 {
-	DockedWindow participant = { .w = w };
-
 	(void) data;
-	if (g_list_find_custom(move.moving, &participant,
-			       (GCompareFunc) docked_list_compare))
+	if (dock_is_moving(w))
 		cancel_move();
 }
 
@@ -730,12 +733,10 @@ GList *dock_add_window(GList *list, GtkWidget *w)
 
 GList *dock_remove_window(GList *list, GtkWidget *w)
 {
-	GList *node;
-
-	if (w == move.owner) cancel_move();
-	for (node = move.moving; node; node = node->next)
-		if (((DockedWindow *) node->data)->w == w) { cancel_move(); break; }
-	g_signal_handlers_disconnect_by_func(w, dock_unmap, NULL); return g_list_remove(list, w);
+	if (dock_is_moving(w))
+		cancel_move();
+	g_signal_handlers_disconnect_by_func(w, dock_unmap, NULL);
+	return g_list_remove(list, w);
 }
 
 static void dock_move_on_map(GtkWidget *w, gpointer data)

@@ -1,5 +1,6 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
 #include <X11/Xlib.h>
+#include <X11/Xutil.h>
 #include <X11/extensions/XTest.h>
 #include <glib.h>
 
@@ -163,7 +164,56 @@ static void fast_drag(Display *display, Window window, TestWindowBox start,
 	g_assert_true(boxes_equal(&moved, result));
 }
 
+static void check_continuous_drag(Display *display, Window window,
+				  TestWindowBox start)
+{
+	XEvent event;
+	gint last = start.x;
+
+	XSelectInput(display, window, StructureNotifyMask);
+	fake_pointer(display, start.x + 100, start.y + 5);
+	fake_button(display, TRUE);
+	g_usleep(60000);
+	for (int pass = 0; pass < 2; pass++)
+	{
+		int step = pass ? -120 : 120;
+		int end = last + step * 2;
+
+		/* Queue both motions against the same window origin. */
+		XGrabServer(display);
+		fake_pointer(display, last + 100 + step, start.y + 5);
+		g_usleep(40000);
+		fake_pointer(display, end + 100, start.y + 5);
+		XUngrabServer(display);
+		XSync(display, False);
+		wait_settled_box(display, window);
+		while (XCheckTypedWindowEvent(display, window, ConfigureNotify, &event))
+		{
+			g_assert_cmpint(event.xconfigure.x, >=, MIN(last, end));
+			g_assert_cmpint(event.xconfigure.x, <=, MAX(last, end));
+			last = event.xconfigure.x;
+		}
+		g_assert_cmpint(last, ==, end);
+	}
+	fake_button(display, FALSE);
+}
+
 #ifndef TEST_COVER_ONLY
+static void check_playlist_track(Display *display, Window playlist, gint scale)
+{
+	XImage *image;
+
+	test_wait_for_stable_frame(display, playlist, &image);
+	g_assert_nonnull(image);
+	g_assert_cmpint(image->height, ==, 120 * scale);
+	/* The last four rows repeat the start of the preceding 29-row tile. */
+	for (int y = 78 * scale; y < 82 * scale; y++)
+		for (int x = image->width - 19 * scale; x < image->width; x++)
+			g_assert_cmphex(XGetPixel(image, x, y), ==,
+					XGetPixel(image, x, y - 29 * scale));
+	XDestroyImage(image);
+}
+
 static void test_detached_playlist_drag_scales(void)
 {
 	gint scale;
@@ -183,9 +233,12 @@ static void test_detached_playlist_drag_scales(void)
 							 "XMMS Playlist",
 							 WAIT_ATTEMPTS);
 		start = wait_settled_box(display, playlist);
+		check_playlist_track(display, playlist, scale);
 		slow_drag(display, playlist, start, 40, 30, &slow);
 		fast_drag(display, playlist, slow, -40, -30, &fast);
 		g_assert_true(boxes_equal(&start, &fast));
+		if (scale == 1)
+			check_continuous_drag(display, playlist, start);
 		g_assert_cmpint(test_unexpected_x_error, ==, 0);
 		test_terminate_child_attempts(child, WAIT_ATTEMPTS,
 					      WAIT_DELAY_US);
@@ -229,6 +282,8 @@ static void test_detached_cover_drag_scales(void)
 		slow_drag(display, cover, start, 40, 30, &slow);
 		fast_drag(display, cover, slow, -40, -30, &fast);
 		g_assert_true(boxes_equal(&start, &fast));
+		if (scale == 1)
+			check_continuous_drag(display, cover, start);
 		g_assert_cmpint(test_unexpected_x_error, ==, 0);
 		test_terminate_child_attempts(child, WAIT_ATTEMPTS,
 					      WAIT_DELAY_US);
