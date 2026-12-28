@@ -19,7 +19,7 @@ remain the direct interface: each profile configures `build/<profile>/` and
 | `just setup [profile]` | Configure `build/<profile>/` (`debug` default; also `release`, `debugoptimized`, `asan`, `ubsan`, `tsan`, `coverage`, `ci`). |
 | `just build [profile]` | Configure a missing profile, then build through the shared native slot, per-worktree lock, 10-minute bounds and profile logs. `XMMS_BUILD_JOBS` may lower the approved six-job cap. |
 | `just run [profile] [args...]` | Build, release the slot and lock, then launch `build/<profile>/xmms/xmms-classic` with the worktree's `XMMS_USER_DIR`/`TMPDIR` and `XMMS_SOCKET_ABSTRACT` cleared. |
-| `just test [test names...]` | Build the selected profile (`XMMS_PROFILE`, default `debug`) through the scheduler, then run focused Meson tests with `--no-rebuild` under bounds. With no names it runs the canonical `smoke` suite. |
+| `just test [--verbose] [test names...]` | Build the selected profile (`XMMS_PROFILE`, default `debug`) through the scheduler, then run focused Meson tests with `--no-rebuild` under bounds. With no names it runs the canonical `smoke` suite. Successful non-terminal runs print a compact summary; `--verbose` or `XMMS_VERBOSE=1` prints the full Meson output. |
 | `just test-suite <suite>` | Run one canonical Meson suite: `unit`, `integration`, `plugins`, `audio`, `ui`, `pixel`, `smoke`, `packaging`, or `portability`. Unknown suites are rejected. |
 | `just test-audio-library PATH [args...]` | Build the selected profile, then scan an explicit local music directory read-only through the built XMMS input plugins with a discard sink. It never follows symlinks, contacts network services or writes settings/playlists/reports; counts print only aggregate outcomes and local paths stay local. |
 | `just smoke` | Run the canonical ten-test smoke suite through the Meson test runner; GUI tests start their own Xvfb as needed. |
@@ -84,6 +84,16 @@ take an optional profile argument like `just run`. Test builds use the
 per-worktree lock and scheduler, while test runs and benchmarks use the
 approved focused-run bounds; debugger sessions are exempt, like manual
 playback.
+
+`just test`, `just test-suite`, and `just smoke` print a compact summary when
+standard output is not a terminal. The summary gives Ok, Fail, and Skipped
+counts, skipped or failed test names, skip hints for disabled opt-in
+features, and a short log path. Failures, terminal runs, `--verbose` on those
+test commands, and `XMMS_VERBOSE=1` print the full Meson table and bounded-run
+log. Use `just test --verbose test-xentry`, `just test-suite --verbose pr`, or
+`just smoke --verbose` to request the full output for one run.
+`XMMS_VERBOSE=1` applies to every test path that uses the bounded Meson runner,
+including focused sanitizer runs and coverage.
 
 Profiles are independent of the worktree development profile: selecting
 `release` keeps the same profile ID, settings, temporary directory and logs.
