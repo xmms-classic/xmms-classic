@@ -105,7 +105,6 @@ static void free_parsed_edits(ParsedEdit *parsed, guint count)
 static const PrefsKey *find_key(const gchar *section, const gchar *key)
 {
 	guint i;
-
 	if (g_strcmp0(section, "xmms") != 0 || !key)
 		return NULL;
 	for (i = 0; i < G_N_ELEMENTS(prefs_keys); i++)
@@ -141,7 +140,6 @@ static gboolean parse_boolean(const gchar *value, gboolean *out)
 static gboolean parse_integer(const gchar *value, gint64 *out)
 {
 	gchar *end = NULL;
-
 	if (!value || !*value)
 		return FALSE;
 	*out = g_ascii_strtoll(value, &end, 10);
@@ -304,6 +302,8 @@ static guint key_effects(const gchar *key)
 		return EFFECT_PLAYLIST_UPDATE | EFFECT_DRAW_PLAYLIST;
 	if (g_strcmp0(key, "generic_title_format") == 0)
 		return EFFECT_TITLE_TEXT | EFFECT_DRAW_MAIN;
+	if (g_strcmp0(key, "always_show_cb") == 0)
+		return EFFECT_DRAW_MAIN;
 	if (g_strcmp0(key, "show_wm_decorations") == 0)
 		return EFFECT_DECORATIONS;
 	return 0;

@@ -161,6 +161,10 @@ static void test_ring_selects_newest_due_frame(void)
 	fill_marker(source, 40);
 	vis_frame_push(130, source, 2, 100);
 
+	vis_frame_compute(TRUE, 2, FALSE, 0, pcm, freq);
+	g_assert_true(vis_frame_available());
+	g_assert_cmpint(pcm[0][0], ==, 40);
+
 	select_marker(115, pcm);
 	g_assert_cmpint(pcm[0][0], ==, 20);
 	g_assert_cmpint(pcm[1][0], ==, 21);

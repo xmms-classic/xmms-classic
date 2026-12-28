@@ -167,7 +167,6 @@ static void test_batch_invalid_no_partial(void)
 	PrefsConfigEdit edits[3];
 	guint8 statuses[3] = { 0 };
 	gchar *snap;
-
 	reset_state();
 	snap = current_value("snap_distance");
 	edits[0] = (PrefsConfigEdit){ "xmms", "dim_titlebar", "FALSE",
@@ -242,8 +241,9 @@ static void test_batch_selective_effects(void)
 {
 	static const gchar *playlist_keys[] = {
 		"show_numbers_in_pl", "convert_underscore",
-		"convert_%20", "use_fontsets"
+		"convert_%20", "use_fontsets", "always_show_cb"
 	};
+	static const guint playlist_draws[] = { 0, 0, 0, 0, 1 };
 	PrefsConfigEdit edits[2];
 	guint8 statuses[2] = { 0 };
 	gchar *snap;
@@ -290,13 +290,16 @@ static void test_batch_selective_effects(void)
 			"FALSE", "TRUE" };
 		g_assert_true(prefs_config_apply(edits, 1, statuses));
 		prefs_config_flush();
-		g_assert_cmpint(playlist_update_calls, ==, 1);
-		g_assert_cmpint(draw_playlist_calls, ==, 1);
-		g_assert_cmpint(draw_calls, ==, 0);
+		g_assert_cmpint(playlist_update_calls, ==,
+				playlist_draws[i] ? 0 : 1);
+		g_assert_cmpint(draw_playlist_calls, ==,
+				playlist_draws[i] ? 0 : 1);
+		g_assert_cmpint(draw_calls, ==, playlist_draws[i]);
 		g_assert_cmpint(playlist_font_calls, ==, 0);
 		g_assert_cmpint(scale_calls, ==, 0);
 		g_assert_cmpint(mainwin_recreate_calls, ==, 0);
 	}
+	g_assert_true(cfg.always_show_cb);
 	g_free(snap);
 }
 
@@ -314,9 +317,7 @@ static void test_known_keys(void)
 static void test_boolean_round_trip(void)
 {
 	gchar *value = NULL;
-
 	reset_state();
-
 	g_assert_true(prefs_config_get("xmms", "dim_titlebar", &value));
 	g_assert_cmpstr(value, ==, "FALSE");
 	g_free(value);
@@ -340,7 +341,6 @@ static void test_boolean_round_trip(void)
 static void test_integer_and_string_values(void)
 {
 	gchar *value = NULL;
-
 	reset_state();
 	g_assert_true(prefs_config_set("xmms", "snap_distance", "17"));
 	g_assert_cmpuint(cfg.snap_distance, ==, 17);

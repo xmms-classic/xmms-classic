@@ -119,6 +119,10 @@ void vis_frame_push(gint time_ms, const void *pcm_data, gint nch,
 	slot->nch = nch;
 	slot->length = CLAMP(length, 0, VIS_FRAME_PCM_SAMPLES);
 	memcpy(slot->pcm, pcm_data, sizeof (slot->pcm));
+	memcpy(frame_pcm, slot->pcm, sizeof (frame_pcm));
+	frame_nch = slot->nch;
+	frame_length = slot->length;
+	frame_valid = TRUE;
 	G_UNLOCK(frame_lock);
 	xmms_trace_stage_waited("vis.capture", start);
 }
