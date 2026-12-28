@@ -17,32 +17,27 @@ gboolean vis_frame_serve_request(gint time_ms,
 				 const XmmsCtrlVisRequest *request,
 				 XmmsCtrlVisFrame *frame)
 {
-	gboolean want_pcm;
-	gboolean want_freq;
-	gint pcm_channels;
-	gint freq_channels;
+	VisFormatRequest formats;
 
 	if (!request || !frame)
 		return FALSE;
-	want_pcm = (request->wants & XMMS_CTRL_VIS_WANT_PCM) != 0;
-	want_freq = (request->wants & XMMS_CTRL_VIS_WANT_FREQ) != 0;
-	pcm_channels = CLAMP(request->pcm_channels, 1, 2);
-	freq_channels = CLAMP(request->freq_channels, 1, 2);
-	if (!want_pcm && !want_freq)
+	formats.pcm = (request->wants & XMMS_CTRL_VIS_WANT_PCM) != 0;
+	formats.freq = (request->wants & XMMS_CTRL_VIS_WANT_FREQ) != 0;
+	formats.pcm_channels = CLAMP(request->pcm_channels, 1, 2);
+	formats.freq_channels = CLAMP(request->freq_channels, 1, 2);
+	if (!formats.pcm && !formats.freq)
 	{
 		frame->pcm_channels = 0;
 		frame->freq_channels = 0;
 		frame->flags = 0;
 		return FALSE;
 	}
-	frame->pcm_channels = want_pcm ? pcm_channels : 0;
-	frame->freq_channels = want_freq ? freq_channels : 0;
-	if (!vis_frame_read_prepared(time_ms, want_pcm, pcm_channels,
-				     want_freq, freq_channels, frame->pcm,
+	frame->pcm_channels = formats.pcm ? formats.pcm_channels : 0;
+	frame->freq_channels = formats.freq ? formats.freq_channels : 0;
+	if (!vis_frame_read_prepared(time_ms, &formats, frame->pcm,
 				     frame->freq))
 	{
-		vis_frame_request_formats(want_pcm, pcm_channels, want_freq,
-					  freq_channels);
+		vis_frame_request_formats(&formats);
 		frame->flags = 0;
 		return FALSE;
 	}
