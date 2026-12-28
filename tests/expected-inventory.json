@@ -2836,6 +2836,23 @@
         "/scale-seams/unlinked-equalizer-displayed-contacts"
       ]
     },
+    "test-skin-paint": {
+      "suites": [
+        "integration",
+        "pixel",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        }
+      ],
+      "required_cases": [
+        "/skin-paint/hidden-playback-restores-pixels"
+      ]
+    },
     "test-skinnedwin-chrome": {
       "suites": [
         "ui",
@@ -3190,7 +3207,8 @@
       "required_cases": [
         "/vis/classic-legacy-share-frequency",
         "/vis/main-analyzer-marks-redraw",
-        "/vis/shaded-analyzer-marks-redraw"
+        "/vis/shaded-analyzer-marks-redraw",
+        "/vis/widget-dirty-notifies-owner"
       ]
     },
     "test-visclient": {

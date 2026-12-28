@@ -17,14 +17,8 @@
  */
 #include "libxmms/trace_input.h"
 #include "xmms.h"
+#include "skinnedwin_internal.h"
 #include "window_placement.h"
-
-struct _SkinnedWindow
-{
-	const SkinnedWindowSpec *spec;
-	GtkWidget *window;
-	GtkWidget *area;
-};
 
 static GList *skinnedwin_windows = NULL;
 
@@ -41,33 +35,6 @@ SkinnedWindow *skinnedwin_by_role(SkinnedRole role)
 		node = node->next;
 	}
 	return NULL;
-}
-
-static gint sw_scale(SkinnedWindow * sw)
-{
-	gint scale = sw->spec->scale();
-
-	return scale > 0 ? scale : 1;
-}
-
-static gint sw_skin_w(SkinnedWindow * sw)
-{
-	return sw->spec->skin_width();
-}
-
-static gint sw_skin_h(SkinnedWindow * sw)
-{
-	return *sw->spec->shaded ? sw->spec->shade_height : sw->spec->skin_height();
-}
-
-gint skinnedwin_device_w(SkinnedWindow * sw)
-{
-	return sw_skin_w(sw) * sw_scale(sw);
-}
-
-gint skinnedwin_device_h(SkinnedWindow * sw)
-{
-	return sw_skin_h(sw) * sw_scale(sw);
 }
 
 static void sw_paint_cb(GtkDrawingArea * area, cairo_t * cr, gint width,
@@ -134,6 +101,7 @@ static void sw_create_shell(SkinnedWindow * sw)
 	if (spec->connect_events)
 		spec->connect_events(sw, sw->window, sw->area);
 	xmms_trace_watch(sw->window, spec->xclass);
+	skinnedwin_paint_init(sw);
 	skinnedwin_queue_redraw(sw);
 }
 
@@ -159,6 +127,7 @@ void skinnedwin_recreate(SkinnedWindow * sw)
 	gboolean was_visible;
 
 	was_visible = gtk_widget_get_visible(sw->window);
+	skinnedwin_paint_reset(sw);
 	dock_window_list = dock_remove_window(dock_window_list, sw->window);
 	gtk_window_destroy(GTK_WINDOW(sw->window));
 	sw->window = NULL;
@@ -292,70 +261,6 @@ void skinnedwin_configure(SkinnedWindow * sw, WidgetEvent * event)
 
 	if (skinnedwin_chrome_shape_on_configure(sw->spec->role))
 		skinnedwin_set_shape_mask(sw);
-}
-
-void skinnedwin_paint(SkinnedWindow * sw, cairo_t * cr)
-{
-	widget_surface_paint(cr, *sw->spec->surface,
-			     util_to_logical_scale(sw_scale(sw)));
-}
-
-void skinnedwin_queue_redraw(SkinnedWindow * sw)
-{
-	xmms_trace_stage("input.draw", sw->spec->xclass);
-	widget_queue_draw_area(sw->area, 0, 0, sw_skin_w(sw), sw_skin_h(sw),
-			       sw_scale(sw));
-}
-
-void skinnedwin_draw(SkinnedWindow * sw, gboolean force)
-{
-	const SkinnedWindowSpec *spec = sw->spec;
-	GList *wl, *wlist = *spec->widgets;
-	Widget *w;
-	gboolean redraw = FALSE;
-
-	if (skinnedwin_chrome_draw_requires_visible(sw->spec->role) &&
-	    !*spec->visible)
-		return;
-
-	XMMS_TRACE_WAIT("skin.lock", lock_widget_list(wlist));
-	if (force)
-	{
-		cairo_t *cr = cairo_create(*spec->surface);
-
-		if (spec->paint_bg)
-			spec->paint_bg(sw, cr);
-		cairo_destroy(cr);
-		draw_widget_list(wlist, &redraw, TRUE);
-	}
-	else
-		draw_widget_list(wlist, &redraw, FALSE);
-
-	if (force || redraw)
-	{
-		xmms_trace_stage("input.draw", spec->xclass);
-		if (force)
-			widget_queue_draw_area(sw->area, 0, 0, sw_skin_w(sw),
-					       sw_skin_h(sw), sw_scale(sw));
-		else
-		{
-			wl = wlist;
-			while (wl)
-			{
-				w = (Widget *) wl->data;
-				if (w->redraw && w->visible)
-				{
-					widget_queue_draw_area(sw->area,
-							       w->x, w->y,
-							       w->width, w->height,
-							       sw_scale(sw));
-					w->redraw = FALSE;
-				}
-				wl = wl->next;
-			}
-		}
-	}
-	unlock_widget_list(wlist);
 }
 
 void skinnedwin_raise(SkinnedWindow * sw)

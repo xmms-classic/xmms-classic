@@ -187,17 +187,13 @@ gint idle_func(gpointer data)
 	}
 
 
-	skinnedwin_draw(main_sw, mainwin_force_redraw);
-	if(!count)
+	if (!count)
 	{
 		read_volume(VOLSET_UPDATE);
 		count = 10;
 	}
 	else
 		count--;
-	mainwin_force_redraw = FALSE;
-	draw_playlist_window(FALSE);
-	skinnedwin_draw(equalizer_sw, FALSE);
 
 	if (mainwin_title_text)
 	{
@@ -208,6 +204,12 @@ gint idle_func(gpointer data)
 		mainwin_title_text = NULL;
 		pthread_mutex_unlock(&title_mutex);
 		playlistwin_update_list();
+	}
+
+	if (mainwin_force_redraw)
+	{
+		skinnedwin_draw(main_sw, TRUE);
+		mainwin_force_redraw = FALSE;
 	}
 
 	return TRUE;

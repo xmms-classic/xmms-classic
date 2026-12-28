@@ -51,13 +51,24 @@ void mainwin_view_set_time_numbers(gint minus, gint ten_min, gint min,
 	(void) minus; (void) ten_min; (void) min; (void) ten_sec; (void) sec;
 }
 
+static guint idle_draws, idle_playlist_draws, idle_volume_reads;
+
 void mainwin_update_song_info(void) {}
-void read_volume(gint when) { (void) when; }
+void read_volume(gint when)
+{
+	(void) when;
+	idle_volume_reads++;
+}
 void skinnedwin_draw(SkinnedWindow *window, gboolean force)
 {
 	(void) window; (void) force;
+	idle_draws++;
 }
-void draw_playlist_window(gboolean force) { (void) force; }
+void draw_playlist_window(gboolean force)
+{
+	(void) force;
+	idle_playlist_draws++;
+}
 void vis_playback_start(void) {}
 void vis_playback_stop(void) {}
 void vis_send_data(gint16 pcm_data[2][512], int nch, int length)
@@ -135,6 +146,9 @@ static void test_eof_advances_during_idle_flood(void)
 	setup_host(&plugin);
 	add_entry(first);
 	add_entry(second);
+	idle_draws = 0;
+	idle_playlist_draws = 0;
+	idle_volume_reads = 0;
 	memset(&idle_flood, 0, sizeof (idle_flood));
 	source = g_idle_source_new();
 	g_source_set_priority(source, G_PRIORITY_DEFAULT_IDLE);
@@ -152,7 +166,14 @@ static void test_eof_advances_during_idle_flood(void)
 	g_assert_cmpuint(opens_seen, ==, 2);
 	g_assert_true(reached_second);
 	g_assert_cmpuint(capture.opens, ==, 2);
+	g_assert_cmpuint(idle_draws, ==, 0);
+	g_assert_cmpuint(idle_playlist_draws, ==, 0);
+	g_assert_cmpuint(idle_volume_reads, >, 0);
 	g_source_remove(source_id);
+	mainwin_force_redraw = TRUE;
+	idle_func(NULL);
+	g_assert_cmpuint(idle_draws, ==, 1);
+	g_assert_false(mainwin_force_redraw);
 	teardown_host(plugin);
 	g_byte_array_unref(first_pcm);
 	g_byte_array_unref(second_pcm);

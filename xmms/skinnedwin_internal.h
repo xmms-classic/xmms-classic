@@ -20,12 +20,49 @@
 
 #include "skinnedwin.h"
 
+struct _SkinnedWindow
+{
+	const SkinnedWindowSpec *spec;
+	GtkWidget *window;
+	GtkWidget *area;
+	guint tick_id;
+	gboolean force_pending;
+	gboolean tick_again;
+};
+
+static inline gint sw_scale(SkinnedWindow * sw)
+{
+	gint scale = sw->spec->scale();
+
+	return scale > 0 ? scale : 1;
+}
+
+static inline gint sw_skin_w(SkinnedWindow * sw)
+{
+	return sw->spec->skin_width();
+}
+
+static inline gint sw_skin_h(SkinnedWindow * sw)
+{
+	return *sw->spec->shaded ? sw->spec->shade_height : sw->spec->skin_height();
+}
+
+static inline gint skinnedwin_device_w(SkinnedWindow * sw)
+{
+	return sw_skin_w(sw) * sw_scale(sw);
+}
+
+static inline gint skinnedwin_device_h(SkinnedWindow * sw)
+{
+	return sw_skin_h(sw) * sw_scale(sw);
+}
+
 SkinnedWindow *skinnedwin_by_role(SkinnedRole role);
 gint skinnedwin_skin_width(SkinnedWindow * sw);
 gint skinnedwin_skin_height(SkinnedWindow * sw);
-gint skinnedwin_device_w(SkinnedWindow * sw);
-gint skinnedwin_device_h(SkinnedWindow * sw);
 void skinnedwin_apply_scale(SkinnedWindow * sw);
 const SkinnedWindowSpec *skinnedwin_spec(SkinnedWindow * sw);
+void skinnedwin_paint_init(SkinnedWindow * sw);
+void skinnedwin_paint_reset(SkinnedWindow * sw);
 
 #endif

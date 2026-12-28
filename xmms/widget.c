@@ -17,6 +17,8 @@
  */
 #include "xmms.h"
 
+static WidgetDirtyNotify dirty_notify;
+void widget_set_dirty_notify(WidgetDirtyNotify notify) { dirty_notify = notify; }
 int inside_widget(gint x, gint y, void *p)
 {
 	Widget *w = (Widget *) p;
@@ -57,7 +59,7 @@ void draw_widget(void *p)
 	lock_widget(w);
 	w->redraw = TRUE;
 	unlock_widget(w);
-
+	if (dirty_notify) dirty_notify(p);
 }
 
 void add_widget(GList ** list, void *w)
