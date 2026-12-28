@@ -10,10 +10,13 @@ void reset_reconcile_server_state(void)
 {
 	g_mutex_lock(&server.lock);
 	server.drop_apply_reply = FALSE;
+	server.drop_apply_reply_body = FALSE;
 	server.drop_apply_changes = FALSE;
+	server.drop_apply_changes_from = 0;
 	server.hold_apply_reply = FALSE;
 	server.apply_reply_reached = FALSE;
 	server.apply_reply_released = FALSE;
+	server.apply_reply_closed = FALSE;
 	g_mutex_unlock(&server.lock);
 }
 
@@ -247,6 +250,95 @@ void test_close_after_acceptance_reconciles(void)
 	prefs_client_free(client);
 }
 
+static void test_truncated_reply_body_uncertain_preserves_pending(void)
+{
+	PrefsClient *client = connect_client();
+	PrefsWindow *window;
+	gboolean destroyed;
+	GtkWidget *entry;
+	gchar *value;
+	gint apply_before = server_apply_calls();
+	gint changed_before = server_changed_sets();
+
+	window = build_window(client, &destroyed);
+	set_entry(stack_page(window, "fonts"), 0, "truncated-font");
+	g_mutex_lock(&server.lock);
+	server.drop_apply_reply_body = TRUE;
+	g_mutex_unlock(&server.lock);
+	prefs_fake_server_mark_missing(&server, "playlist_font");
+	click(window, "Apply");
+	g_assert_true(pump_until(message_ready, NULL));
+	wait_apply(window);
+	g_assert_false(destroyed);
+	g_assert_cmpint(message_calls, ==, 1);
+	g_assert_nonnull(strstr(last_message, "Unable to confirm"));
+	g_assert_cmpint(server_apply_calls(), ==, apply_before + 1);
+	g_assert_cmpint(server_changed_sets(), ==, changed_before + 1);
+	entry = find_widget(stack_page(window, "fonts"), GTK_TYPE_ENTRY, 0);
+	g_assert_cmpstr(gtk_editable_get_text(GTK_EDITABLE(entry)), ==,
+			"truncated-font");
+	value = prefs_fake_server_get_value(&server, "playlist_font");
+	g_assert_cmpstr(value, ==, "truncated-font");
+	g_free(value);
+
+	g_mutex_lock(&server.lock);
+	server.drop_apply_reply_body = FALSE;
+	g_mutex_unlock(&server.lock);
+	prefs_fake_server_mark_missing(&server, NULL);
+	click(window, "Apply");
+	wait_apply(window);
+	g_assert_cmpint(message_calls, ==, 1);
+	g_assert_cmpint(server_apply_calls(), ==, apply_before + 2);
+	g_assert_cmpint(server_changed_sets(), ==, changed_before + 1);
+	click(window, "OK");
+	g_assert_true(pump_until(destroyed_ready, &destroyed));
+	g_assert_cmpint(server_changed_sets(), ==, changed_before + 1);
+	prefs_client_free(client);
+}
+
+static void test_dropped_connection_preserves_pending(void)
+{
+	PrefsClient *client = connect_client();
+	PrefsWindow *window;
+	gboolean destroyed;
+	GtkWidget *entry;
+	gchar *value;
+	gint apply_before = server_apply_calls();
+	gint changed_before = server_changed_sets();
+
+	window = build_window(client, &destroyed);
+	set_entry(stack_page(window, "fonts"), 0, "reconnected-font");
+	set_server_apply_mode(TRUE, TRUE);
+	click(window, "Apply");
+	g_assert_true(pump_until(message_ready, NULL));
+	wait_apply(window);
+	g_assert_false(destroyed);
+	g_assert_cmpint(message_calls, ==, 1);
+	g_assert_nonnull(strstr(last_message, "Unable to apply"));
+	g_assert_cmpint(server_apply_calls(), ==, apply_before + 1);
+	g_assert_cmpint(server_changed_sets(), ==, changed_before);
+	entry = find_widget(stack_page(window, "fonts"), GTK_TYPE_ENTRY, 0);
+	g_assert_cmpstr(gtk_editable_get_text(GTK_EDITABLE(entry)), ==,
+			"reconnected-font");
+	value = prefs_fake_server_get_value(&server, "playlist_font");
+	g_assert_cmpstr(value, ==, "fixed");
+	g_free(value);
+
+	set_server_apply_mode(FALSE, FALSE);
+	click(window, "Apply");
+	wait_apply(window);
+	g_assert_cmpint(message_calls, ==, 1);
+	g_assert_cmpint(server_apply_calls(), ==, apply_before + 2);
+	g_assert_cmpint(server_changed_sets(), ==, changed_before + 1);
+	value = prefs_fake_server_get_value(&server, "playlist_font");
+	g_assert_cmpstr(value, ==, "reconnected-font");
+	g_free(value);
+	click(window, "OK");
+	g_assert_true(pump_until(destroyed_ready, &destroyed));
+	g_assert_cmpint(server_changed_sets(), ==, changed_before + 1);
+	prefs_client_free(client);
+}
+
 void register_prefs_save_reconcile_tests(void)
 {
 	g_test_add_func("/prefs-save/lost-reply-reconciles",
@@ -255,4 +347,9 @@ void register_prefs_save_reconcile_tests(void)
 			test_uncertain_apply_reply_preserves_pending);
 	g_test_add_func("/prefs-save/close-after-acceptance-reconciles",
 			test_close_after_acceptance_reconciles);
+	g_test_add_func(
+		"/prefs-save/truncated-reply-body-preserves-pending",
+		test_truncated_reply_body_uncertain_preserves_pending);
+	g_test_add_func("/prefs-save/dropped-connection-preserves-pending",
+			test_dropped_connection_preserves_pending);
 }

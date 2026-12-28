@@ -387,6 +387,7 @@ void prefs_fake_server_hold_apply_reply(PrefsFakeServer *fake)
 	fake->hold_apply_reply = TRUE;
 	fake->apply_reply_reached = FALSE;
 	fake->apply_reply_released = FALSE;
+	fake->apply_reply_closed = FALSE;
 	g_mutex_unlock(&fake->lock);
 }
 
@@ -407,6 +408,16 @@ gboolean prefs_fake_server_apply_reply_reached(PrefsFakeServer *fake)
 	reached = fake->apply_reply_reached;
 	g_mutex_unlock(&fake->lock);
 	return reached;
+}
+
+gboolean prefs_fake_server_apply_reply_closed(PrefsFakeServer *fake)
+{
+	gboolean closed;
+
+	g_mutex_lock(&fake->lock);
+	closed = fake->apply_reply_closed;
+	g_mutex_unlock(&fake->lock);
+	return closed;
 }
 
 void prefs_fake_server_set_delay(PrefsFakeServer *fake, gint command,

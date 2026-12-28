@@ -478,5 +478,6 @@ int main(int argc, char **argv)
 			test_config_apply_conflict);
 	register_prefsclient_batch_tests();
 	register_prefsclient_reconcile_tests();
+	register_prefsclient_reconcile_fault_tests();
 	return g_test_run();
 }

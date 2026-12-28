@@ -12,7 +12,7 @@
 #include "libxmms/xmms_paths.h"
 #include "libxmms/xmmsctrl.h"
 #include "gtktheme.h"
-#include "prefs_client.h"
+#include "prefs_client_private.h"
 #include "prefs_plugin.h"
 #include "prefs_window.h"
 
@@ -26,6 +26,28 @@ static gboolean first_usable_recorded;
 static gboolean presented_recorded;
 static GMainLoop *startup_loop;
 static GError *register_error;
+static guint shutdown_watch;
+static gint64 shutdown_deadline;
+
+static gboolean requests_idle(const PrefsClient *client)
+{
+	return g_atomic_int_get(&client->pending_requests) == 0 &&
+	       g_atomic_int_get(&client->queued_requests) == 0;
+}
+
+static gboolean shutdown_poll(gpointer data)
+{
+	PrefsClient *client = data;
+
+	if (requests_idle(client) ||
+	    g_get_monotonic_time() >= shutdown_deadline)
+	{
+		shutdown_watch = 0;
+		g_main_loop_quit(main_loop);
+		return G_SOURCE_REMOVE;
+	}
+	return G_SOURCE_CONTINUE;
+}
 
 static void prefs_register_ready(PrefsClient *client, const GError *error,
 				 gpointer data)
@@ -112,10 +134,23 @@ static gboolean core_gone(gint fd, GIOCondition condition, gpointer data)
 
 static void window_destroyed(GtkWidget *widget, gpointer data)
 {
+	PrefsClient *client = data;
+	gint64 grace;
+
 	(void) widget;
-	(void) data;
 	present_widget = NULL;
-	g_main_loop_quit(main_loop);
+	if (requests_idle(client))
+	{
+		g_main_loop_quit(main_loop);
+		return;
+	}
+	if (shutdown_watch)
+		return;
+	grace = (gint64) prefs_client_get_timeout_ms(client) * 2 *
+		G_TIME_SPAN_MILLISECOND +
+		500 * G_TIME_SPAN_MILLISECOND;
+	shutdown_deadline = g_get_monotonic_time() + grace;
+	shutdown_watch = g_timeout_add(10, shutdown_poll, client);
 }
 
 int main(int argc, char **argv)
@@ -237,7 +272,7 @@ int main(int argc, char **argv)
 			 G_CALLBACK(prefs_window_mapped), NULL);
 	g_unix_signal_add(SIGUSR1, present_requested, NULL);
 	g_signal_connect(window_widget, "destroy",
-			 G_CALLBACK(window_destroyed), NULL);
+			 G_CALLBACK(window_destroyed), client);
 	core_watch = g_unix_fd_add(prefs_client_hold_fd(client),
 				   G_IO_IN | G_IO_HUP | G_IO_ERR,
 				   core_gone, NULL);
@@ -251,6 +286,11 @@ int main(int argc, char **argv)
 	{
 		g_source_remove(core_watch);
 		core_watch = 0;
+	}
+	if (shutdown_watch)
+	{
+		g_source_remove(shutdown_watch);
+		shutdown_watch = 0;
 	}
 	g_main_loop_unref(main_loop);
 	prefs_client_free(client);

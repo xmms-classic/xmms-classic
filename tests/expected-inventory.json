@@ -2555,6 +2555,7 @@
         "/prefslaunch/batched-load",
         "/prefslaunch/batched-startup-failure",
         "/prefslaunch/failed-save-recovery",
+        "/prefslaunch/interrupted-apply-reconcile",
         "/prefslaunch/lifecycle",
         "/prefslaunch/slow-peer"
       ]
@@ -2596,7 +2597,12 @@
         "/prefsclient/config-apply-conflict",
         "/prefsclient/config-apply-reconcile-accepted",
         "/prefsclient/config-apply-reconcile-cancel",
+        "/prefsclient/config-apply-reconcile-cancel-before-acceptance",
+        "/prefsclient/config-apply-reconcile-mixed-outcome",
         "/prefsclient/config-apply-reconcile-not-applied",
+        "/prefsclient/config-apply-reconcile-reconnect-pending",
+        "/prefsclient/config-apply-reconcile-truncated-body",
+        "/prefsclient/config-apply-reconcile-truncated-body-uncertain",
         "/prefsclient/config-apply-reconcile-uncertain",
         "/prefsclient/config-preset-settings",
         "/prefsclient/config-round-trip",
@@ -2641,6 +2647,7 @@
       "policy": "required",
       "required_cases": [
         "/prefs-save/close-after-acceptance-reconciles",
+        "/prefs-save/dropped-connection-preserves-pending",
         "/prefs-save/edit-revert",
         "/prefs-save/equalizer-conflict-refresh",
         "/prefs-save/immediate-plugin-toggle",
@@ -2655,6 +2662,7 @@
         "/prefs-save/slow-initial-reads",
         "/prefs-save/slow-plugin-close",
         "/prefs-save/startup-failure-keeps-page-insensitive",
+        "/prefs-save/truncated-reply-body-preserves-pending",
         "/prefs-save/uncertain-reply-preserves-pending",
         "/prefs-save/unchanged-normalized"
       ]
