@@ -314,6 +314,36 @@ Window test_find_mapped_window(Display *display, Window window,
 	return match;
 }
 
+guint test_count_mapped_windows(Display *display, Window window,
+				const gchar *title)
+{
+	Window root;
+	Window parent;
+	Window *children = NULL;
+	XWindowAttributes attributes;
+	guint child_count = 0;
+	guint count = 0;
+	guint i;
+	gchar *name = NULL;
+
+	if (XFetchName(display, window, &name) && name)
+	{
+		if (!strcmp(name, title) &&
+		    XGetWindowAttributes(display, window, &attributes) &&
+		    attributes.map_state == IsViewable)
+			count++;
+		XFree(name);
+	}
+	if (!XQueryTree(display, window, &root, &parent, &children,
+			&child_count))
+		return count;
+	for (i = 0; i < child_count; i++)
+		count += test_count_mapped_windows(display, children[i], title);
+	if (children)
+		XFree(children);
+	return count;
+}
+
 Window test_wait_for_window(Display *display, const gchar *title)
 {
 	return test_wait_for_window_attempts(display, title,
@@ -357,6 +387,42 @@ Window test_wait_for_window_launch(Display *display, const gchar *title,
 	}
 
 	return window;
+}
+
+Window test_wait_for_window_gone_attempts(Display *display,
+					  const gchar *title,
+					  guint attempts)
+{
+	Window window = None;
+	guint attempt;
+
+	for (attempt = 0; attempt < attempts; attempt++)
+	{
+		window = test_find_mapped_window(display,
+						 DefaultRootWindow(display),
+						 title);
+		if (window == None)
+			break;
+		g_usleep(WINDOW_WAIT_DELAY_US);
+	}
+	return window;
+}
+
+void test_send_wm_close(Display *display, Window window)
+{
+	Atom protocols = XInternAtom(display, "WM_PROTOCOLS", False);
+	Atom delete_window = XInternAtom(display, "WM_DELETE_WINDOW", False);
+	XEvent event;
+
+	memset(&event, 0, sizeof (event));
+	event.xclient.type = ClientMessage;
+	event.xclient.window = window;
+	event.xclient.message_type = protocols;
+	event.xclient.format = 32;
+	event.xclient.data.l[0] = (long) delete_window;
+	event.xclient.data.l[1] = CurrentTime;
+	XSendEvent(display, window, False, NoEventMask, &event);
+	XSync(display, False);
 }
 
 void test_dump_log_tail(const gchar *path, const gchar *label)

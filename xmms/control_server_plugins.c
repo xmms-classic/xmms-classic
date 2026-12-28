@@ -113,34 +113,46 @@ static guint16 clamped_length(gsize length)
 	return length > G_MAXUINT16 ? G_MAXUINT16 : (guint16) length;
 }
 
+static gboolean decode_category_request(gconstpointer data, guint32 length,
+					XmmsCtrlCategoryRequest *request)
+{
+	return data && length >= XMMS_CTRL_CATEGORY_REQUEST_SIZE &&
+	       xmms_ctrl_category_request_decode(data,
+						 XMMS_CTRL_CATEGORY_REQUEST_SIZE,
+						 request);
+}
+
 GByteArray *xmms_ctrl_handle_plugin_list(const XmmsCtrlBackend *backend,
 					 gconstpointer data, guint32 length)
 {
 	XmmsCtrlCategoryRequest request;
 	GByteArray *payload = g_byte_array_new();
 	GPtrArray *plugins = NULL;
+	guint8 count_bytes[4];
 	guint32 count = 0;
 	guint32 i;
 
-	if (xmms_ctrl_read_fixed(data, length, &request, sizeof (request)))
+	if (decode_category_request(data, length, &request))
 	{
 		plugins = list_plugins(backend, request.category);
 		if (plugins)
 			count = plugins->len;
 	}
-	g_byte_array_append(payload, (const guint8 *) &count, sizeof (count));
+	xmms_ctrl_u32_encode(count, count_bytes);
+	g_byte_array_append(payload, count_bytes, sizeof (count_bytes));
 	for (i = 0; i < count; i++)
 	{
 		XmmsCtrlPluginInfo *info = g_ptr_array_index(plugins, i);
 		XmmsCtrlPluginEntry entry;
+		guint8 encoded[XMMS_CTRL_PLUGIN_ENTRY_SIZE];
 		gsize description_length = strlen(info->description) + 1;
 
 		entry.index = info->index;
 		entry.category = info->category;
 		entry.flags = info->flags;
 		entry.description_length = clamped_length(description_length);
-		g_byte_array_append(payload, (const guint8 *) &entry,
-				    sizeof (entry));
+		xmms_ctrl_plugin_entry_encode(&entry, encoded);
+		g_byte_array_append(payload, encoded, sizeof (encoded));
 		g_byte_array_append(payload, (const guint8 *) info->description,
 				    entry.description_length);
 	}
@@ -160,6 +172,7 @@ static void append_plugin_identity_entries(GByteArray *payload,
 	{
 		XmmsCtrlPluginInfo *info = g_ptr_array_index(plugins, i);
 		XmmsCtrlPluginIdentityEntry entry;
+		guint8 encoded[XMMS_CTRL_PLUGIN_IDENTITY_ENTRY_SIZE];
 		const gchar *identity = info->identity ? info->identity : "";
 		gsize identity_length = strlen(identity) + 1;
 		gsize description_length = strlen(info->description) + 1;
@@ -172,8 +185,8 @@ static void append_plugin_identity_entries(GByteArray *payload,
 		entry.identity_length = clamped_length(identity_length);
 		entry.description_length = clamped_length(description_length);
 		entry.reserved = 0;
-		g_byte_array_append(payload, (const guint8 *) &entry,
-				    sizeof (entry));
+		xmms_ctrl_plugin_identity_entry_encode(&entry, encoded);
+		g_byte_array_append(payload, encoded, sizeof (encoded));
 		g_byte_array_append(payload, (const guint8 *) identity,
 				    entry.identity_length);
 		g_byte_array_append(payload, (const guint8 *) info->description,
@@ -182,18 +195,30 @@ static void append_plugin_identity_entries(GByteArray *payload,
 	}
 }
 
+static void write_identity_header(GByteArray *payload, guint32 count)
+{
+	guint8 header[XMMS_CTRL_CONFIG_SNAPSHOT_HEADER_SIZE];
+
+	if (payload->len < sizeof (header))
+		return;
+	xmms_ctrl_config_snapshot_header_encode(
+		XMMS_CTRL_PLUGIN_IDENTITIES_MAGIC, count, header);
+	memcpy(payload->data, header, sizeof (header));
+}
+
 GByteArray *xmms_ctrl_handle_plugin_list_identities(
 	const XmmsCtrlBackend *backend, gconstpointer data, guint32 length)
 {
 	XmmsCtrlCategoryRequest request;
 	GByteArray *payload = g_byte_array_new();
 	GPtrArray *plugins = NULL;
-	guint32 magic = XMMS_CTRL_PLUGIN_IDENTITIES_MAGIC;
+	guint8 header[XMMS_CTRL_CONFIG_SNAPSHOT_HEADER_SIZE];
 	guint32 count = 0;
 
-	g_byte_array_append(payload, (const guint8 *) &magic, sizeof (magic));
-	g_byte_array_append(payload, (const guint8 *) &count, sizeof (count));
-	if (xmms_ctrl_read_fixed(data, length, &request, sizeof (request)))
+	xmms_ctrl_config_snapshot_header_encode(
+		XMMS_CTRL_PLUGIN_IDENTITIES_MAGIC, 0, header);
+	g_byte_array_append(payload, header, sizeof (header));
+	if (decode_category_request(data, length, &request))
 	{
 		plugins = list_plugins(backend, request.category);
 		if (plugins)
@@ -201,7 +226,7 @@ GByteArray *xmms_ctrl_handle_plugin_list_identities(
 					       request.category, FALSE,
 					       &count);
 	}
-	memcpy(payload->data + sizeof (magic), &count, sizeof (count));
+	write_identity_header(payload, count);
 	if (plugins)
 		g_ptr_array_unref(plugins);
 	return payload;
@@ -210,36 +235,45 @@ GByteArray *xmms_ctrl_handle_plugin_list_identities(
 GByteArray *xmms_ctrl_handle_plugin_list_batch_identities(
 	const XmmsCtrlBackend *backend, gconstpointer data, guint32 length)
 {
+	const guint8 *bytes = data;
 	GByteArray *payload = g_byte_array_new();
-	const XmmsCtrlCategoryRequest *requests = data;
-	guint32 magic = XMMS_CTRL_PLUGIN_IDENTITIES_MAGIC;
+	guint8 header[XMMS_CTRL_CONFIG_SNAPSHOT_HEADER_SIZE];
 	guint32 count = 0;
 	guint32 request_count;
 	guint32 i;
 
-	g_byte_array_append(payload, (const guint8 *) &magic, sizeof (magic));
-	g_byte_array_append(payload, (const guint8 *) &count, sizeof (count));
-	if (data && length > 0 &&
-	    length % sizeof (XmmsCtrlCategoryRequest) == 0)
+	xmms_ctrl_config_snapshot_header_encode(
+		XMMS_CTRL_PLUGIN_IDENTITIES_MAGIC, 0, header);
+	g_byte_array_append(payload, header, sizeof (header));
+	if (bytes && length > 0 &&
+	    length % XMMS_CTRL_CATEGORY_REQUEST_SIZE == 0)
 	{
-		request_count = length / sizeof (XmmsCtrlCategoryRequest);
+		request_count = length / XMMS_CTRL_CATEGORY_REQUEST_SIZE;
 		if (request_count <= XMMS_CTRL_PLUGIN_BATCH_MAX)
 		{
 			for (i = 0; i < request_count; i++)
 			{
-				GPtrArray *plugins = list_plugins(
-					backend, requests[i].category);
+				XmmsCtrlCategoryRequest request;
+				GPtrArray *plugins;
 
+				if (!xmms_ctrl_category_request_decode(
+					    bytes + i *
+					    XMMS_CTRL_CATEGORY_REQUEST_SIZE,
+					    XMMS_CTRL_CATEGORY_REQUEST_SIZE,
+					    &request))
+					continue;
+				plugins = list_plugins(backend,
+						       request.category);
 				if (!plugins)
 					continue;
 				append_plugin_identity_entries(payload, plugins,
-							       requests[i].category, TRUE,
+							       request.category, TRUE,
 							       &count);
 				g_ptr_array_unref(plugins);
 			}
 		}
 	}
-	memcpy(payload->data + sizeof (magic), &count, sizeof (count));
+	write_identity_header(payload, count);
 	return payload;
 }
 
@@ -252,7 +286,9 @@ GByteArray *xmms_ctrl_handle_plugin_state(const XmmsCtrlBackend *backend,
 	gboolean ok = FALSE;
 
 	if (backend && backend->set_plugin_enabled &&
-	    xmms_ctrl_read_fixed(data, length, &state, sizeof (state)) &&
+	    data && length >= XMMS_CTRL_PLUGIN_STATE_SIZE &&
+	    xmms_ctrl_plugin_state_decode(data, XMMS_CTRL_PLUGIN_STATE_SIZE,
+					  &state) &&
 	    resolve_index(backend, state.category, state.index, &identity))
 	{
 		ok = backend->set_plugin_enabled(backend->user_data,
@@ -269,11 +305,13 @@ GByteArray *xmms_ctrl_handle_plugin_identity_state(
 	XmmsCtrlPluginIdentityState state;
 	const gchar *identity;
 	gchar *resolved = NULL;
-	guint32 offset = sizeof (state);
+	guint32 offset = XMMS_CTRL_PLUGIN_IDENTITY_STATE_SIZE;
 	gboolean ok = FALSE;
 
 	if (backend && backend->set_plugin_enabled &&
-	    xmms_ctrl_read_fixed(data, length, &state, sizeof (state)))
+	    data && length >= XMMS_CTRL_PLUGIN_IDENTITY_STATE_SIZE &&
+	    xmms_ctrl_plugin_identity_state_decode(
+		    data, XMMS_CTRL_PLUGIN_IDENTITY_STATE_SIZE, &state))
 	{
 		identity = xmms_ctrl_next_string(data, length, &offset);
 		if (identity && identity[0] && offset == length &&
@@ -300,7 +338,9 @@ GByteArray *xmms_ctrl_handle_plugin_ref(const XmmsCtrlBackend *backend,
 	const gchar *stage = configure ? "plugin.configure" : "plugin.about";
 
 	XMMS_TRACE_CALLBACK(stage);
-	if (backend && xmms_ctrl_read_fixed(data, length, &ref, sizeof (ref)) &&
+	if (backend && data && length >= XMMS_CTRL_PLUGIN_REF_SIZE &&
+	    xmms_ctrl_plugin_ref_decode(data, XMMS_CTRL_PLUGIN_REF_SIZE,
+					&ref) &&
 	    resolve_index(backend, ref.category, ref.index, &identity))
 	{
 		if (configure && backend->plugin_configure)
@@ -322,12 +362,14 @@ GByteArray *xmms_ctrl_handle_plugin_identity_ref(
 	XmmsCtrlPluginIdentityRef ref;
 	const gchar *identity;
 	gchar *resolved = NULL;
-	guint32 offset = sizeof (ref);
+	guint32 offset = XMMS_CTRL_PLUGIN_IDENTITY_REF_SIZE;
 	gboolean ok = FALSE;
 	const gchar *stage = configure ? "plugin.configure" : "plugin.about";
 
 	XMMS_TRACE_CALLBACK(stage);
-	if (xmms_ctrl_read_fixed(data, length, &ref, sizeof (ref)))
+	if (data && length >= XMMS_CTRL_PLUGIN_IDENTITY_REF_SIZE &&
+	    xmms_ctrl_plugin_identity_ref_decode(
+		    data, XMMS_CTRL_PLUGIN_IDENTITY_REF_SIZE, &ref))
 	{
 		identity = xmms_ctrl_next_string(data, length, &offset);
 		if (identity && identity[0] && offset == length &&
@@ -356,8 +398,10 @@ GByteArray *xmms_ctrl_handle_output_select(const XmmsCtrlBackend *backend,
 	gchar *identity = NULL;
 	gboolean ok = FALSE;
 
-	if (backend && backend->select_output &&
-	    xmms_ctrl_read_fixed(data, length, &select, sizeof (select)) &&
+	if (backend && backend->select_output && data &&
+	    length >= XMMS_CTRL_OUTPUT_SELECT_SIZE &&
+	    xmms_ctrl_output_select_decode(
+		    data, XMMS_CTRL_OUTPUT_SELECT_SIZE, &select) &&
 	    resolve_index(backend, XMMS_CTRL_PLUGIN_OUTPUT, select.index,
 			  &identity))
 	{

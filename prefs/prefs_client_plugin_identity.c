@@ -6,8 +6,10 @@ static GByteArray *identity_state_payload(guint16 category,
 {
 	GByteArray *payload = g_byte_array_new();
 	XmmsCtrlPluginIdentityState state = { category, enabled ? 1 : 0 };
+	guint8 encoded[XMMS_CTRL_PLUGIN_IDENTITY_STATE_SIZE];
 
-	g_byte_array_append(payload, (const guint8 *) &state, sizeof (state));
+	xmms_ctrl_plugin_identity_state_encode(&state, encoded);
+	g_byte_array_append(payload, encoded, sizeof (encoded));
 	prefs_client_append_string(payload, identity ? identity : "");
 	return payload;
 }
@@ -17,8 +19,10 @@ static GByteArray *identity_ref_payload(guint16 category,
 {
 	GByteArray *payload = g_byte_array_new();
 	XmmsCtrlPluginIdentityRef ref = { category, 0 };
+	guint8 encoded[XMMS_CTRL_PLUGIN_IDENTITY_REF_SIZE];
 
-	g_byte_array_append(payload, (const guint8 *) &ref, sizeof (ref));
+	xmms_ctrl_plugin_identity_ref_encode(&ref, encoded);
+	g_byte_array_append(payload, encoded, sizeof (encoded));
 	prefs_client_append_string(payload, identity ? identity : "");
 	return payload;
 }

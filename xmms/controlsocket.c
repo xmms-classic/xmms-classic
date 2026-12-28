@@ -379,14 +379,6 @@ void *ctrlsocket_func(void *arg)
 			g_warning("ctrlsocket_func(): Control socket poll failed: %s",
 				  strerror(errno));
 	}
-	{
-		XmmsCtrlOutbox *outbox = xmms_ctrl_reactor_outbox(ctrl_reactor);
-		gint tries;
-
-		for (tries = 0; tries < 20 &&
-		     xmms_ctrl_outbox_pending_count(outbox) > 0; tries++)
-			xmms_ctrl_reactor_poll(ctrl_reactor, -1, 0, NULL,
-					       NULL);
-	}
+	xmms_ctrl_reactor_flush(ctrl_reactor, XMMS_CTRL_FLUSH_TIMEOUT_MS);
 	pthread_exit(NULL);
 }

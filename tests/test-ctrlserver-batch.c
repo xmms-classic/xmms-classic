@@ -5,12 +5,12 @@
 static GByteArray *snapshot_request(const gchar *const *keys, guint n_keys)
 {
 	GByteArray *payload = g_byte_array_new();
-	guint32 magic = XMMS_CTRL_CONFIG_SNAPSHOT_MAGIC;
-	guint32 count = n_keys;
+	guint8 header[XMMS_CTRL_CONFIG_SNAPSHOT_HEADER_SIZE];
 	guint i;
 
-	g_byte_array_append(payload, (const guint8 *) &magic, sizeof (magic));
-	g_byte_array_append(payload, (const guint8 *) &count, sizeof (count));
+	xmms_ctrl_config_snapshot_header_encode(
+		XMMS_CTRL_CONFIG_SNAPSHOT_MAGIC, n_keys, header);
+	g_byte_array_append(payload, header, sizeof (header));
 	for (i = 0; i < n_keys; i++)
 	{
 		const gchar *section = "xmms";
@@ -21,6 +21,14 @@ static GByteArray *snapshot_request(const gchar *const *keys, guint n_keys)
 				    strlen(keys[i]) + 1);
 	}
 	return payload;
+}
+
+static gboolean decode_header(const gpointer reply, guint32 length,
+			      guint32 *magic, guint32 *count)
+{
+	return xmms_ctrl_config_snapshot_header_decode(
+		reply, length >= XMMS_CTRL_CONFIG_SNAPSHOT_HEADER_SIZE ?
+		XMMS_CTRL_CONFIG_SNAPSHOT_HEADER_SIZE : length, magic, count);
 }
 
 static void test_config_snapshot(void)
@@ -34,32 +42,46 @@ static void test_config_snapshot(void)
 	gpointer reply = NULL;
 	guint32 magic;
 	guint32 count;
-	guint32 offset = sizeof (magic) + sizeof (count);
+	guint32 offset = XMMS_CTRL_CONFIG_SNAPSHOT_HEADER_SIZE;
 	guint32 i;
 	int sv[2];
 
 	fake.stored_value = g_strdup("font-x");
 	g_assert_true(xmms_ctrl_server_handles(CMD_CONFIG_SNAPSHOT));
 	g_assert_cmpint(CMD_CONFIG_SNAPSHOT, ==, 86);
+	g_assert_cmpmem(request->data, 4, "SCMX", 4);
+	g_assert_cmpmem((const guint8 *) request->data + 4, 4,
+			"\x02\x00\x00\x00", 4);
 	open_pair(sv);
 	send_request(sv[0], CMD_CONFIG_SNAPSHOT, request->data, request->len);
 	g_assert_cmpint(xmms_ctrl_serve_one(&backend, registry, sv[1]), ==,
 			XMMS_CTRL_SERVE_CLOSE);
 	recv_reply(sv[0], &hdr, &reply);
 	g_assert_cmpuint(hdr.data_length, >, offset);
-	memcpy(&magic, reply, sizeof (magic));
-	memcpy(&count, (const guint8 *) reply + sizeof (magic),
-	       sizeof (count));
+	g_assert_cmpmem(reply, 4, "SCMX", 4);
+	g_assert_cmpmem((const guint8 *) reply + 4, 4,
+			"\x02\x00\x00\x00", 4);
+	g_assert_true(decode_header(reply, hdr.data_length, &magic, &count));
 	g_assert_cmpuint(magic, ==, XMMS_CTRL_CONFIG_SNAPSHOT_MAGIC);
 	g_assert_cmpuint(count, ==, 2);
+	g_assert_cmpmem((const guint8 *) reply + offset, 4,
+			"\x0e\x00\x00\x00", 4);
+	g_assert_cmpmem((const guint8 *) reply + offset + 4, 4,
+			"\x07\x00\x00\x00", 4);
+	g_assert_cmpmem((const guint8 *) reply + offset + 8, 8,
+			"\x01\x00\x00\x00\x00\x00\x00\x00", 8);
 	for (i = 0; i < count; i++)
 	{
 		XmmsCtrlConfigSnapshotEntry entry;
 		const gchar *key;
 		const gchar *value;
+		gboolean ok;
 
-		memcpy(&entry, (const guint8 *) reply + offset, sizeof (entry));
-		offset += sizeof (entry);
+		ok = xmms_ctrl_config_snapshot_entry_decode(
+			(const guint8 *) reply + offset,
+			XMMS_CTRL_CONFIG_SNAPSHOT_ENTRY_SIZE, &entry);
+		g_assert_true(ok);
+		offset += XMMS_CTRL_CONFIG_SNAPSHOT_ENTRY_SIZE;
 		g_assert_cmpuint(entry.found, ==, 1);
 		g_assert_cmpuint(entry.reserved, ==, 0);
 		key = (const gchar *) reply + offset;
@@ -93,6 +115,7 @@ static void test_config_snapshot_missing_and_invalid(void)
 	gpointer reply = NULL;
 	XmmsCtrlConfigSnapshotEntry entry;
 	guint32 count;
+	guint32 magic;
 	int sv[2];
 
 	open_pair(sv);
@@ -101,13 +124,19 @@ static void test_config_snapshot_missing_and_invalid(void)
 			XMMS_CTRL_SERVE_CLOSE);
 	recv_reply(sv[0], &hdr, &reply);
 	g_assert_cmpuint(hdr.data_length, ==,
-			 sizeof (guint32) * 2 + sizeof (entry) +
+			 XMMS_CTRL_CONFIG_SNAPSHOT_HEADER_SIZE +
+			 XMMS_CTRL_CONFIG_SNAPSHOT_ENTRY_SIZE +
 			 strlen("playlist_font") + 1);
-	memcpy(&count, (const guint8 *) reply + sizeof (guint32),
-	       sizeof (count));
+	g_assert_true(decode_header(reply, hdr.data_length, &magic, &count));
 	g_assert_cmpuint(count, ==, 1);
-	memcpy(&entry, (const guint8 *) reply + sizeof (guint32) * 2,
-	       sizeof (entry));
+	{
+		gboolean ok = xmms_ctrl_config_snapshot_entry_decode(
+			(const guint8 *) reply +
+			XMMS_CTRL_CONFIG_SNAPSHOT_HEADER_SIZE,
+			XMMS_CTRL_CONFIG_SNAPSHOT_ENTRY_SIZE, &entry);
+
+		g_assert_true(ok);
+	}
 	g_assert_cmpuint(entry.found, ==, 0);
 	g_assert_cmpuint(entry.value_length, ==, 0);
 	g_free(reply);
@@ -117,8 +146,7 @@ static void test_config_snapshot_missing_and_invalid(void)
 	g_assert_cmpint(xmms_ctrl_serve_one(&backend, registry, sv[1]), ==,
 			XMMS_CTRL_SERVE_CLOSE);
 	recv_reply(sv[0], &hdr, &reply);
-	memcpy(&count, (const guint8 *) reply + sizeof (guint32),
-	       sizeof (count));
+	g_assert_true(decode_header(reply, hdr.data_length, &magic, &count));
 	g_assert_cmpuint(count, ==, 0);
 	g_free(reply);
 	close_pair(sv);
@@ -131,15 +159,15 @@ static void test_plugin_list_batch(void)
 	FakeBackend fake = { 0 };
 	XmmsCtrlBackend backend = fake_backend(&fake);
 	XmmsCtrlRegistry *registry = xmms_ctrl_registry_new();
-	XmmsCtrlCategoryRequest requests[] = {
-		{ XMMS_CTRL_PLUGIN_VIS, 0 },
-		{ XMMS_CTRL_PLUGIN_GENERAL, 0 }
+	guint8 requests[XMMS_CTRL_CATEGORY_REQUEST_SIZE * 2] = {
+		0x03, 0x00, 0x00, 0x00,
+		0x02, 0x00, 0x00, 0x00
 	};
 	ServerPktHeader hdr;
 	gpointer reply = NULL;
 	guint32 magic;
 	guint32 count;
-	guint32 offset = sizeof (magic) + sizeof (count);
+	guint32 offset = XMMS_CTRL_CONFIG_SNAPSHOT_HEADER_SIZE;
 	XmmsCtrlPluginIdentityEntry entry;
 	guint32 i;
 	int sv[2];
@@ -164,16 +192,31 @@ static void test_plugin_list_batch(void)
 	g_assert_cmpint(xmms_ctrl_serve_one(&backend, registry, sv[1]), ==,
 			XMMS_CTRL_SERVE_CLOSE);
 	recv_reply(sv[0], &hdr, &reply);
-	memcpy(&magic, reply, sizeof (magic));
-	memcpy(&count, (const guint8 *) reply + sizeof (magic),
-	       sizeof (count));
+	g_assert_cmpmem(reply, 4, "IPMX", 4);
+	g_assert_cmpmem((const guint8 *) reply + 4, 4,
+			"\x02\x00\x00\x00", 4);
+	g_assert_true(decode_header(reply, hdr.data_length, &magic, &count));
 	g_assert_cmpuint(magic, ==, XMMS_CTRL_PLUGIN_IDENTITIES_MAGIC);
 	g_assert_cmpuint(count, ==, 2);
+	g_assert_cmpmem((const guint8 *) reply + offset, 4,
+			"\x00\x00\x03\x00", 4);
 	for (i = 0; i < count; i++)
 	{
-		memcpy(&entry, (const guint8 *) reply + offset, sizeof (entry));
-		offset += sizeof (entry);
-		g_assert_cmpuint(entry.category, ==, requests[i].category);
+		guint8 expected_category = requests[
+			i * XMMS_CTRL_CATEGORY_REQUEST_SIZE];
+
+		{
+			gboolean ok = xmms_ctrl_plugin_identity_entry_decode(
+				(const guint8 *) reply + offset,
+				XMMS_CTRL_PLUGIN_IDENTITY_ENTRY_SIZE, &entry);
+
+			g_assert_true(ok);
+		}
+		offset += XMMS_CTRL_PLUGIN_IDENTITY_ENTRY_SIZE;
+		g_assert_cmpuint(entry.category, ==, expected_category);
+		g_assert_cmpuint(entry.reserved, ==, 0);
+		g_assert_cmpuint(entry.identity_length, >, 0);
+		g_assert_cmpuint(entry.description_length, >, 0);
 		offset += entry.identity_length;
 		offset += entry.description_length;
 	}
@@ -190,8 +233,8 @@ static void test_plugin_list_batch(void)
 						    sv[1]), ==,
 				XMMS_CTRL_SERVE_CLOSE);
 		recv_reply(sv[0], &hdr, &reply);
-		memcpy(&count, (const guint8 *) reply + sizeof (magic),
-		       sizeof (count));
+		g_assert_true(decode_header(reply, hdr.data_length, &magic,
+					    &count));
 		g_assert_cmpuint(count, ==, 0);
 		g_free(reply);
 	}

@@ -107,48 +107,50 @@ static void snapshot_fallback_next(SnapshotContext *context)
 }
 
 static gboolean parse_config_snapshot(gconstpointer reply, guint32 length,
-				      GHashTable *values)
+				      GHashTable **out_values)
 {
 	const guint8 *bytes = reply;
 	guint32 magic;
 	guint32 count;
-	guint32 offset = sizeof (magic) + sizeof (count);
+	guint32 offset = XMMS_CTRL_CONFIG_SNAPSHOT_HEADER_SIZE;
 	guint32 i;
+	GHashTable *values;
 
-	if (!reply || length < offset)
+	if (!reply || length < offset ||
+	    !xmms_ctrl_config_snapshot_header_decode(bytes, offset, &magic,
+						     &count) ||
+	    magic != XMMS_CTRL_CONFIG_SNAPSHOT_MAGIC ||
+	    count > XMMS_CTRL_MAX_PAYLOAD /
+		    XMMS_CTRL_CONFIG_SNAPSHOT_ENTRY_SIZE)
 		return FALSE;
-	memcpy(&magic, bytes, sizeof (magic));
-	if (magic != XMMS_CTRL_CONFIG_SNAPSHOT_MAGIC)
-		return FALSE;
-	memcpy(&count, bytes + sizeof (magic), sizeof (count));
-	if (count > XMMS_CTRL_MAX_PAYLOAD /
-		    sizeof (XmmsCtrlConfigSnapshotEntry))
-		return FALSE;
+	values = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, g_free);
 	for (i = 0; i < count; i++)
 	{
 		XmmsCtrlConfigSnapshotEntry entry;
 		const gchar *key;
 		const gchar *value = NULL;
 
-		if (length - offset < sizeof (entry))
-			return FALSE;
-		memcpy(&entry, bytes + offset, sizeof (entry));
-		offset += sizeof (entry);
+		if (length - offset < XMMS_CTRL_CONFIG_SNAPSHOT_ENTRY_SIZE ||
+		    !xmms_ctrl_config_snapshot_entry_decode(
+			    bytes + offset,
+			    XMMS_CTRL_CONFIG_SNAPSHOT_ENTRY_SIZE, &entry))
+			goto invalid;
+		offset += XMMS_CTRL_CONFIG_SNAPSHOT_ENTRY_SIZE;
 		if (entry.found > 1 || entry.key_length == 0 ||
 		    entry.key_length > length - offset)
-			return FALSE;
+			goto invalid;
 		key = (const gchar *) bytes + offset;
 		if (key[entry.key_length - 1] != '\0')
-			return FALSE;
+			goto invalid;
 		offset += entry.key_length;
 		if (entry.found)
 		{
 			if (entry.value_length == 0 ||
 			    entry.value_length > length - offset)
-				return FALSE;
+				goto invalid;
 			value = (const gchar *) bytes + offset;
 			if (value[entry.value_length - 1] != '\0')
-				return FALSE;
+				goto invalid;
 			offset += entry.value_length;
 			g_hash_table_replace(
 				values,
@@ -156,21 +158,29 @@ static gboolean parse_config_snapshot(gconstpointer reply, guint32 length,
 				g_strndup(value, entry.value_length - 1));
 		}
 		else if (entry.value_length != 0)
-			return FALSE;
+			goto invalid;
 	}
-	return offset == length;
+	if (offset != length)
+		goto invalid;
+	*out_values = values;
+	return TRUE;
+invalid:
+	g_hash_table_unref(values);
+	return FALSE;
 }
 
 static void snapshot_ready(PrefsClient *client, PrefsClientRawResult *result,
 			   gpointer data)
 {
 	SnapshotContext *context = data;
+	GHashTable *parsed = NULL;
 
 	if (result->error)
 	{
 		if (result->error->code == PREFS_CLIENT_ERROR_PROTOCOL ||
 		    result->error->code == PREFS_CLIENT_ERROR_REJECTED)
 		{
+			g_hash_table_remove_all(context->values);
 			context->index = 0;
 			snapshot_fallback_next(context);
 			return;
@@ -179,12 +189,15 @@ static void snapshot_ready(PrefsClient *client, PrefsClientRawResult *result,
 		return;
 	}
 	if (!parse_config_snapshot(result->reply, result->reply_length,
-				   context->values))
+				   &parsed))
 	{
+		g_hash_table_remove_all(context->values);
 		context->index = 0;
 		snapshot_fallback_next(context);
 		return;
 	}
+	g_hash_table_unref(context->values);
+	context->values = parsed;
 	{
 		guint i;
 
@@ -202,6 +215,71 @@ static void snapshot_ready(PrefsClient *client, PrefsClientRawResult *result,
 	snapshot_finish(context, NULL);
 }
 
+typedef struct
+{
+	PrefsClient *client;
+	PrefsClientConfigSnapshotFunc callback;
+	gpointer data;
+	PrefsClientError code;
+	const gchar *text;
+}
+SnapshotFailure;
+
+static void snapshot_failure_free(gpointer data)
+{
+	SnapshotFailure *failure = data;
+
+	prefs_client_unref(failure->client);
+	g_free(failure);
+}
+
+static void snapshot_failure_thread(GTask *task, gpointer source,
+				    gpointer data, GCancellable *cancellable)
+{
+	SnapshotFailure *failure = data;
+
+	(void) source;
+	(void) cancellable;
+	g_task_return_new_error(task, PREFS_CLIENT_ERROR, failure->code,
+				"%s", failure->text);
+}
+
+static void snapshot_failure_ready(GObject *source, GAsyncResult *result,
+				   gpointer data)
+{
+	SnapshotFailure *failure = data;
+	GError *error = NULL;
+
+	(void) source;
+	if (!g_task_propagate_boolean(G_TASK(result), &error))
+		failure->callback(failure->client, NULL, error,
+				  failure->data);
+	else
+		failure->callback(failure->client, NULL, NULL,
+				  failure->data);
+	g_clear_error(&error);
+}
+
+static void snapshot_schedule_failure(PrefsClient *client,
+				      PrefsClientConfigSnapshotFunc callback,
+				      gpointer data, PrefsClientError code,
+				      const gchar *text)
+{
+	SnapshotFailure *failure = g_new0(SnapshotFailure, 1);
+	GTask *task;
+
+	failure->client = prefs_client_ref(client);
+	failure->callback = callback;
+	failure->data = data;
+	failure->code = code;
+	failure->text = text;
+	task = g_task_new(NULL, NULL, snapshot_failure_ready, failure);
+	g_task_set_check_cancellable(task, FALSE);
+	g_task_set_task_data(task, failure, snapshot_failure_free);
+	g_task_run_in_thread(task, snapshot_failure_thread);
+	g_object_unref(task);
+}
+
 void prefs_client_config_snapshot_async(PrefsClient *client,
 					const gchar *section,
 					const gchar *const *keys,
@@ -212,12 +290,25 @@ void prefs_client_config_snapshot_async(PrefsClient *client,
 {
 	SnapshotContext *context;
 	GByteArray *payload;
-	guint32 magic = XMMS_CTRL_CONFIG_SNAPSHOT_MAGIC;
-	guint32 count = n_keys;
+	guint8 header[XMMS_CTRL_CONFIG_SNAPSHOT_HEADER_SIZE];
 	guint i;
 
-	if (!client || !callback || !section || (n_keys > 0 && !keys))
+	if (!client || !callback)
 		return;
+	if (!section || (n_keys > 0 && !keys))
+	{
+		snapshot_schedule_failure(client, callback, data,
+					  PREFS_CLIENT_ERROR_REJECTED,
+					  "The player rejected the request.");
+		return;
+	}
+	if (cancellable && g_cancellable_is_cancelled(cancellable))
+	{
+		snapshot_schedule_failure(client, callback, data,
+					  PREFS_CLIENT_ERROR_CANCELLED,
+					  "The request was cancelled.");
+		return;
+	}
 	context = g_new0 (SnapshotContext, 1);
 	context->client = prefs_client_ref(client);
 	context->cancel = cancellable ? g_object_ref(cancellable) : NULL;
@@ -230,8 +321,9 @@ void prefs_client_config_snapshot_async(PrefsClient *client,
 	context->values = g_hash_table_new_full(g_str_hash, g_str_equal,
 						g_free, g_free);
 	payload = g_byte_array_new();
-	g_byte_array_append(payload, (const guint8 *) &magic, sizeof (magic));
-	g_byte_array_append(payload, (const guint8 *) &count, sizeof (count));
+	xmms_ctrl_config_snapshot_header_encode(
+		XMMS_CTRL_CONFIG_SNAPSHOT_MAGIC, n_keys, header);
+	g_byte_array_append(payload, header, sizeof (header));
 	for (i = 0; i < n_keys; i++)
 	{
 		prefs_client_append_string(payload, section);

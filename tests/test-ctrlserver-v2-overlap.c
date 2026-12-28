@@ -192,6 +192,38 @@ static void test_v2_rejects_unknown_command(void)
 	wake_stop(&harness);
 }
 
+static void test_v2_rejects_event_commands(void)
+{
+	WakeHarness harness;
+	XmmsCtrlV2Client *client;
+	gint fd;
+	guint32 ids[3] = { 0 };
+	guint32 version_id = 0;
+	guint i;
+	const guint32 commands[3] = {
+		CMD_PLAYBACK_STATE, CMD_PLAYBACK_POSITION,
+		CMD_SHUTDOWN_EVENT
+	};
+
+	wake_start(&harness);
+	fd = connect_v2(&harness);
+	client = xmms_ctrl_v2_client_new(fd);
+	for (i = 0; i < G_N_ELEMENTS(commands); i++)
+	{
+		g_assert_true(xmms_ctrl_v2_client_send_request(
+			client, commands[i], NULL, 0, &ids[i]));
+		g_assert_true(wake_wait(&harness, WAKE_COUNT_SERVED,
+					i + 1, 2000));
+		expect_empty_reply(client, ids[i], commands[i],
+				   XMMS_CTRL_V2_OUTCOME_REJECTED);
+	}
+	g_assert_true(xmms_ctrl_v2_client_send_request(
+		client, CMD_GET_VERSION, NULL, 0, &version_id));
+	expect_int_reply(client, version_id, CMD_GET_VERSION, 0x09a3);
+	xmms_ctrl_v2_client_free(client);
+	wake_stop(&harness);
+}
+
 static void test_v2_backend_refusal_is_rejected(void)
 {
 	const gchar request[] = "xmms\0hidden\0value";
@@ -236,6 +268,8 @@ void register_ctrlserver_v2_overlap_tests(void)
 			test_v2_rejected_action);
 	g_test_add_func("/ctrlserver/v2-rejects-unknown-command",
 			test_v2_rejects_unknown_command);
+	g_test_add_func("/ctrlserver/v2-rejects-event-commands",
+			test_v2_rejects_event_commands);
 	g_test_add_func("/ctrlserver/v2-backend-refusal-rejected",
 			test_v2_backend_refusal_is_rejected);
 }

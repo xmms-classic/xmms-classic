@@ -33,6 +33,7 @@ extern GdkPixbuf *pixmap, *launch_pixmap;
 extern gboolean xmms_running, single_click, song_title;
 extern char *xmms_cmd;
 void update_tooltip(void);
+void update_tooltip_snapshot(gint pos, const gchar *title);
 void redraw_window(void);
 void setup_window(GtkWidget *win);
 gboolean drag_data_received(GtkDropTarget *, const GValue *, gdouble, gdouble, gpointer);

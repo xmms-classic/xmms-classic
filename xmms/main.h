@@ -108,21 +108,12 @@ extern GMenu *mainwin_vis_menu, *mainwin_general_menu, *mainwin_options_menu;
 extern GList *dock_window_list;
 extern gboolean pposition_broken;
 
-typedef enum
-{
-	CONFIG_SAVE_SAVED, CONFIG_SAVE_PENDING, CONFIG_SAVE_FAILED
-}
-ConfigSaveState;
-
 typedef void (*ConfigSaveObserver)(gboolean failed, const gchar *error,
 				   guint serial, gpointer data);
 
 void save_config(void);
 gboolean config_save_flush(void);
 void config_save_retry(void);
-ConfigSaveState config_save_state(void);
-gchar *config_save_dup_error(void);
-guint config_save_failure_serial(void);
 void config_save_set_observer(ConfigSaveObserver observer, gpointer data);
 void gtk_mcp_init(void);
 

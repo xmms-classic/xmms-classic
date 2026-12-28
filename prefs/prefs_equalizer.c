@@ -111,11 +111,10 @@ typedef struct
 	PrefsAsyncState state;
 } EqualizerReadContext;
 
-void prefs_equalizer_collect_keys(PrefsEqualizer *equalizer, GPtrArray *keys)
+void prefs_equalizer_collect_keys(GPtrArray *keys)
 {
 	guint i;
 
-	(void) equalizer;
 	for (i = 0; i < G_N_ELEMENTS(equalizer_fields); i++)
 		g_ptr_array_add(keys, (gpointer) equalizer_fields[i].key);
 }
@@ -198,7 +197,7 @@ void prefs_equalizer_read_async(PrefsEqualizer *equalizer,
 	context->equalizer = equalizer;
 	prefs_async_state_init(&context->state, cancellable, callback, data);
 	keys = g_ptr_array_new();
-	prefs_equalizer_collect_keys(equalizer, keys);
+	prefs_equalizer_collect_keys(keys);
 	{
 		const gchar **key_values = g_new0(const gchar *, keys->len);
 

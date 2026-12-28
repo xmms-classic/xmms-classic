@@ -26,49 +26,18 @@ static Window wait_prefs_window(Display *display)
 
 static gboolean child_exits(GPid child)
 {
-	guint attempt;
-
-	for (attempt = 0; attempt < BATCH_WAIT_ATTEMPTS; attempt++)
-	{
-		if (!test_child_alive(child))
-			return TRUE;
-		g_usleep(BATCH_WAIT_DELAY_US);
-	}
-	return FALSE;
+	return test_wait_child_exits(child);
 }
 
 static Window wait_window_gone(Display *display, const gchar *title)
 {
-	Window window = None;
-	guint attempt;
-
-	for (attempt = 0; attempt < BATCH_WAIT_ATTEMPTS; attempt++)
-	{
-		window = test_find_mapped_window(display,
-						 DefaultRootWindow(display),
-						 title);
-		if (window == None)
-			break;
-		g_usleep(BATCH_WAIT_DELAY_US);
-	}
-	return window;
+	return test_wait_for_window_gone_attempts(display, title,
+						  BATCH_WAIT_ATTEMPTS);
 }
 
 static void send_wm_close(Display *display, Window window)
 {
-	Atom protocols = XInternAtom(display, "WM_PROTOCOLS", False);
-	Atom delete_window = XInternAtom(display, "WM_DELETE_WINDOW", False);
-	XEvent event;
-
-	memset(&event, 0, sizeof (event));
-	event.xclient.type = ClientMessage;
-	event.xclient.window = window;
-	event.xclient.message_type = protocols;
-	event.xclient.format = 32;
-	event.xclient.data.l[0] = (long) delete_window;
-	event.xclient.data.l[1] = CurrentTime;
-	XSendEvent(display, window, False, NoEventMask, &event);
-	XSync(display, False);
+	test_send_wm_close(display, window);
 }
 
 typedef gboolean (*FakePredicate)(PrefsFakeServer *fake);
@@ -257,6 +226,21 @@ static void test_batched_startup_failure(void)
 	config_gets = fake.config_get_calls;
 	g_mutex_unlock(&fake.lock);
 	g_assert_cmpint(config_gets, ==, 0);
+	{
+		guint attempt;
+
+		for (attempt = 0; attempt < BATCH_WAIT_ATTEMPTS; attempt++)
+		{
+			if (test_count_mapped_windows(
+				    display, DefaultRootWindow(display),
+				    "Preferences") >= 2)
+				break;
+			g_usleep(BATCH_WAIT_DELAY_US);
+		}
+		g_assert_cmpuint(test_count_mapped_windows(
+					 display, DefaultRootWindow(display),
+					 "Preferences"), >=, 2);
+	}
 	send_wm_close(display, window);
 	g_assert_true(child_exits(prefs));
 	g_spawn_close_pid(prefs);

@@ -36,6 +36,18 @@ void prefs_plugin_entry_free(gpointer data)
 	g_free(e);
 }
 
+PrefsPluginEntry *prefs_plugin_entry_copy(const PrefsPluginEntry *entry)
+{
+	PrefsPluginEntry *copy = g_new0(PrefsPluginEntry, 1);
+
+	copy->index = entry->index;
+	copy->category = entry->category;
+	copy->flags = entry->flags;
+	copy->identity = g_strdup(entry->identity);
+	copy->description = g_strdup(entry->description);
+	return copy;
+}
+
 GPtrArray *prefs_client_list_plugins(PrefsClient *client, guint16 category)
 {
 	(void) client;

@@ -346,7 +346,21 @@ If a different core now owns the session socket, it reports a replaced
 snapshot with a new generation so pending stale work is discarded. Intentional
 shutdown is reported in band and stops reconnection; legacy v1 cores and v2
 cores without the subscription capability report a fallback result so callers
-can keep using the one-shot v1 polling API.
+can keep using the one-shot v1 polling API. A position frame whose
+playback-session identity differs from the last snapshot, or whose revision
+skips ahead, requests an explicit snapshot instead of discarding later frames,
+so position-only subscribers and subscribers that missed playback state
+recover. The client side stash for events received while waiting for a reply
+is bounded: replaceable playback-state events coalesce to the newest snapshot
+and the queue keeps at most `XMMS_CTRL_V2_MAX_STASHED_EVENTS` events, dropping
+the oldest non-shutdown event first.
+
+wmxmms consumes this subscription for playback state, volume and seek
+position, including replacement snapshots and intentional exit, and falls
+back to its v1 polling path for legacy cores, unsupported cores, or while the
+subscription is not connected. The dock still uses the one-shot v1 commands
+for its own transport interactions and track length lookup because the
+playback snapshot does not carry track duration.
 
 The wire codec lives in
 [`libxmms/ctrlproto_v2.c`](../../libxmms/ctrlproto_v2.c) and
@@ -374,23 +388,29 @@ it through `save_config()`, so the core stays the only writer of
 write the config file directly.
 
 `CMD_CONFIG_SNAPSHOT` (86) returns one reply containing the values for
-every requested `xmms` key. The request begins with the
-`XMMS_CTRL_CONFIG_SNAPSHOT_MAGIC` word and a count, followed by
-NUL-terminated section and key pairs. The reply begins with the same
-magic and count, followed by fixed 16-byte entries (`key_length`,
-`value_length`, `found`, reserved) and NUL-terminated key and value
-strings. Requests are bounded by the normal payload limit and answer on
-the owner thread, so the values form one coherent snapshot regardless of
-how many fields Preferences holds.
+every requested `xmms` key. Every field is explicit fixed-width little-endian:
+the 8-byte request header is `magic` (u32, `XMMS_CTRL_CONFIG_SNAPSHOT_MAGIC`)
+and `count` (u32), followed by NUL-terminated section and key pairs. The reply
+header is the same 8 bytes, followed by 16-byte entries: `key_length` (u32),
+`value_length` (u32), `found` (u32, 0 or 1), `reserved` (u32, zero), then the
+NUL-terminated key and, when found, value strings. Requests are bounded by the
+normal payload limit and answer on the owner thread, so the values form one
+coherent snapshot regardless of how many fields Preferences holds.
 
 `CMD_PLUGIN_LIST_BATCH_IDENTITIES` (87) takes a non-empty array of up to
-`XMMS_CTRL_PLUGIN_BATCH_MAX` `XmmsCtrlCategoryRequest` records and returns
-all of their plugin identity entries in one reply using the existing
-`XMMS_CTRL_PLUGIN_IDENTITIES_MAGIC` layout. It is additive at the v1
-seam and requires `XMMS_CTRL_V2_CAP_PLUGIN_IDENTITIES` on v2
-connections. Preferences requests all six categories together and falls
-back to the one-shot per-key and per-category commands when an older core
-does not understand the batch commands.
+`XMMS_CTRL_PLUGIN_BATCH_MAX` `XmmsCtrlCategoryRequest` records, each four
+little-endian bytes: `category` (u16) and `reserved` (u16, zero). The reply
+uses the `XMMS_CTRL_PLUGIN_IDENTITIES_MAGIC` header (magic u32 and count u32,
+little-endian) followed by 12-byte little-endian identity entries: `index`
+(u16), `category` (u16), `flags` (u16), `identity_length` (u16),
+`description_length` (u16), `reserved` (u16, zero), then the NUL-terminated
+identity and description strings. The identity action requests are also
+explicit little-endian: a 4-byte `{category, enabled}` or `{category,
+reserved}` header followed by the NUL-terminated identity. It is additive at
+the v1 seam and requires `XMMS_CTRL_V2_CAP_PLUGIN_IDENTITIES` on v2
+connections. Preferences requests all six categories together and falls back
+to the one-shot per-key and per-category commands when an older core does not
+understand the batch commands.
 
 `CMD_SHOW_SKINNED_WINDOWS` shows and presents the player, playlist, and
 equalizer windows. `CMD_SHOW_ALL_WINDOWS` also presents other visible core
@@ -456,7 +476,9 @@ built against the thin client ABI in
 Meson project (the `wmxmms` subdirectory). It is a small dockapp that:
 
 - connects with `xmms_session` (CLI `-s` / `--session`, default `0`)
-- polls running/playing state, title, time, volume
+- follows playback state, title, time and volume through a v2 subscription with
+  replacement and intentional-exit handling, falling back to the legacy v1
+  polling path when the core is older or lacks the subscription capability
 - sends play/pause/stop/next/prev, seek, volume, window show/hide, open URL
 
 ```mermaid

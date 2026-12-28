@@ -1,4 +1,5 @@
 #include "test-ctrlserver-subscriptions.h"
+#include "test-ctrlserver-reactor.h"
 #include "../xmms/control_server.h"
 #include "../xmms/control_reactor.h"
 #include "../xmms/control_outbox.h"
@@ -314,9 +315,175 @@ static void test_intentional_exit(void)
 	hub_stop(&server);
 }
 
+typedef struct
+{
+	XmmsCtrlV2Client *client;
+	volatile gint shutdown_seen;
+	volatile gint events;
+}
+SlowReader;
+
+static gpointer slow_reader_main(gpointer data)
+{
+	SlowReader *reader = data;
+	XmmsCtrlV2Reply event = { { 0 }, NULL };
+	g_usleep(100000);
+	for (;;)
+	{
+		XmmsCtrlV2Outcome outcome =
+			xmms_ctrl_v2_client_next_event(reader->client,
+						       &event, 1000);
+		if (outcome != XMMS_CTRL_V2_OUTCOME_OK)
+			break;
+		g_atomic_int_inc(&reader->events);
+		if (event.header.command == CMD_SHUTDOWN_EVENT &&
+		    event.header.type == XMMS_CTRL_V2_FRAME_EVENT)
+		{
+			XmmsCtrlShutdownEvent shutdown;
+			g_assert_true(xmms_ctrl_v2_shutdown_event_decode(
+				event.data, event.header.length, &shutdown));
+			g_assert_cmpuint(shutdown.reason, ==,
+					 XMMS_CTRL_SHUTDOWN_INTENTIONAL);
+			g_atomic_int_set(&reader->shutdown_seen, 1);
+			g_free(event.data);
+			break;
+		}
+		g_free(event.data);
+	}
+	return NULL;
+}
+static void test_shutdown_reaches_slow_peer(void)
+{
+	HubServer server;
+	XmmsCtrlV2Client *client;
+	XmmsCtrlV2HelloReply hello = { 0 };
+	XmmsCtrlSubscribeRequest request = {
+		XMMS_CTRL_SUBSCRIBE_PLAYBACK, 0
+	};
+	guint8 payload[XMMS_CTRL_SUBSCRIBE_REQUEST_SIZE];
+	XmmsCtrlV2Reply reply = { { 0 }, NULL };
+	GThread *reader_thread;
+	SlowReader reader = { 0 };
+	gint fd;
+	gint small = 4096;
+	guint i;
+	hub_start(&server);
+	fd = ctrl_test_connect(&server.address);
+	ctrl_test_set_recv_timeout(fd, 2000);
+	{
+		gint rc = setsockopt(fd, SOL_SOCKET, SO_RCVBUF, &small,
+				     sizeof (small));
+		g_assert_cmpint(rc, ==, 0);
+	}
+	g_assert_cmpint(xmms_ctrl_v2_handshake(
+		fd, 2, 2, XMMS_CTRL_V2_CAP_PING |
+		XMMS_CTRL_V2_CAP_SUBSCRIPTIONS, &hello, 2000), ==,
+		XMMS_CTRL_V2_HANDSHAKE_OK);
+	client = xmms_ctrl_v2_client_new(fd);
+	xmms_ctrl_v2_subscribe_request_encode(&request, payload);
+	g_assert_cmpint(xmms_ctrl_v2_client_request(
+		client, CMD_SUBSCRIBE, payload, sizeof (payload), &reply,
+		2000), ==, XMMS_CTRL_V2_OUTCOME_OK);
+	g_free(reply.data);
+	g_atomic_int_set(&server.stop, 1);
+	g_thread_join(server.thread);
+	hub_set_state(&server, XMMS_CTRL_PLAYBACK_PLAYING, "Slow");
+	for (i = 0; i < 750; i++)
+		xmms_ctrl_subscriptions_publish_playback(server.subscriptions);
+	xmms_ctrl_subscriptions_publish_shutdown(server.subscriptions,
+						 XMMS_CTRL_SHUTDOWN_INTENTIONAL);
+	reader.client = client;
+	reader_thread = g_thread_new("slow-reader", slow_reader_main,
+				     &reader);
+	g_assert_true(xmms_ctrl_reactor_flush(server.reactor, 2000));
+	g_thread_join(reader_thread);
+	{
+		gint seen = g_atomic_int_get(&reader.shutdown_seen);
+		gint events = g_atomic_int_get(&reader.events);
+		g_assert_true(seen != 0);
+		g_assert_cmpint(events, >, 750);
+	}
+	g_assert_cmpuint(xmms_ctrl_outbox_pending_count(
+		server.outbox), ==, 0);
+	xmms_ctrl_v2_client_free(client);
+	close(server.listen_fd);
+	g_unlink(server.address.sun_path);
+	xmms_ctrl_reactor_free(server.reactor);
+	xmms_ctrl_subscriptions_free(server.subscriptions);
+	g_mutex_clear(&server.lock);
+}
+static void test_position_only_resyncs_after_playback_change(void)
+{
+	HubServer server;
+	XmmsCtrlSubscription *subscription;
+	XmmsCtrlSubscriptionEvent event;
+	hub_start(&server);
+	subscription = xmms_ctrl_subscription_new(
+		server.session, XMMS_CTRL_SUBSCRIBE_POSITION);
+	g_assert_true(xmms_ctrl_subscription_next(subscription, &event, 2000));
+	g_assert_cmpuint(event.snapshot.playback_id, ==, 77);
+	g_mutex_lock(&server.lock);
+	server.state.playback_id = 88;
+	server.state.title[0] = '\0';
+	g_strlcpy(server.state.title, "Position Changed",
+		  sizeof (server.state.title));
+	g_mutex_unlock(&server.lock);
+	xmms_ctrl_subscriptions_publish_position(server.subscriptions, 88, 500);
+	g_assert_true(xmms_ctrl_subscription_next(subscription, &event, 2000));
+	g_assert_cmpint(event.kind, ==,
+			XMMS_CTRL_SUBSCRIPTION_EVENT_SNAPSHOT);
+	g_assert_true(event.resync);
+	g_assert_cmpuint(event.snapshot.playback_id, ==, 88);
+	g_assert_cmpstr(event.snapshot.title, ==, "Position Changed");
+	xmms_ctrl_subscriptions_publish_position(server.subscriptions, 88, 900);
+	g_assert_true(xmms_ctrl_subscription_next(subscription, &event, 2000));
+	g_assert_cmpint(event.kind, ==,
+			XMMS_CTRL_SUBSCRIPTION_EVENT_POSITION);
+	g_assert_cmpuint(event.position.time_ms, ==, 900);
+	g_assert_cmpuint(event.position.playback_id, ==, 88);
+	xmms_ctrl_subscription_free(subscription);
+	hub_stop(&server);
+}
+static void test_missed_playback_state_resyncs_on_position(void)
+{
+	HubServer server;
+	XmmsCtrlSubscription *subscription;
+	XmmsCtrlSubscriptionEvent event;
+	hub_start(&server);
+	subscription = xmms_ctrl_subscription_new(
+		server.session, XMMS_CTRL_SUBSCRIBE_PLAYBACK |
+		XMMS_CTRL_SUBSCRIBE_POSITION);
+	g_assert_true(xmms_ctrl_subscription_next(subscription, &event, 2000));
+	g_assert_cmpuint(event.snapshot.playback_id, ==, 77);
+	g_mutex_lock(&server.lock);
+	server.state.playback_id = 99;
+	g_strlcpy(server.state.title, "No State Event",
+		  sizeof (server.state.title));
+	g_mutex_unlock(&server.lock);
+	xmms_ctrl_subscriptions_publish_position(server.subscriptions, 99, 700);
+	g_assert_true(xmms_ctrl_subscription_next(subscription, &event, 2000));
+	g_assert_cmpint(event.kind, ==,
+			XMMS_CTRL_SUBSCRIPTION_EVENT_SNAPSHOT);
+	g_assert_true(event.resync);
+	g_assert_cmpuint(event.snapshot.playback_id, ==, 99);
+	g_assert_cmpstr(event.snapshot.title, ==, "No State Event");
+	xmms_ctrl_subscriptions_publish_position(server.subscriptions, 99, 800);
+	g_assert_true(xmms_ctrl_subscription_next(subscription, &event, 2000));
+	g_assert_cmpint(event.kind, ==,
+			XMMS_CTRL_SUBSCRIPTION_EVENT_POSITION);
+	g_assert_cmpuint(event.position.time_ms, ==, 800);
+	xmms_ctrl_subscription_free(subscription);
+	hub_stop(&server);
+}
 void register_ctrlserver_subscription_tests(void);
 void register_ctrlserver_subscription_tests(void)
 {
+	g_test_add_func("/ctrlserver/subscription-shutdown-slow-peer",
+			test_shutdown_reaches_slow_peer);
+	g_test_add_func("/ctrlserver/subscription-position-only-resync",
+			test_position_only_resyncs_after_playback_change);
+	g_test_add_func("/ctrlserver/subscription-missed-state-resync",
+			test_missed_playback_state_resyncs_on_position);
 	g_test_add_func("/ctrlserver/subscription-revisioned-snapshot",
 			test_follow_revisioned_snapshot);
 	g_test_add_func("/ctrlserver/subscription-interest-filters",
