@@ -14,6 +14,7 @@
 #include "playback_notify.h"
 #include "vis_host_control.h"
 #include "vis_frame.h"
+#include "vis_frame_request.h"
 #include "prefs_config.h"
 #include "libxmms/configfile.h"
 #include "libxmms/trace.h"
@@ -95,15 +96,11 @@ static gboolean core_vis_frame(gpointer data,
 	frame->pcm_channels = want_pcm ? pcm_channels : 0;
 	frame->freq_channels = want_freq ? freq_channels : 0;
 	if (!get_input_playing() ||
-	    !vis_frame_select_compute(input_get_time(), want_pcm,
-				      pcm_channels, want_freq,
-				      freq_channels, frame->pcm,
-				      frame->freq))
+	    !vis_frame_serve_request(input_get_time(), request, frame))
 	{
 		frame->flags = 0;
 		return FALSE;
 	}
-	frame->flags = XMMS_CTRL_VIS_FRAME_VALID;
 	/* The served frame is the socket delivery half of the hosted
 	 * vis path; the client's own wait is traced on its side. */
 	xmms_trace_stage_waited("vis.socket-serve", started);
