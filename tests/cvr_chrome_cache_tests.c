@@ -70,6 +70,7 @@ static void test_chrome_cache_interior_updates(void)
 	g_assert_cmpuint(cvr_draw_work_get().chrome_paints, ==, 1);
 
 	cvr_window_set_cover(st, 2);
+	cvr_load_wait(st);
 	cvr_stub_skin_clear_draws();
 	cvr_draw_work_reset();
 	paint_plain(out, st, 400, 300);
@@ -82,6 +83,7 @@ static void test_chrome_cache_interior_updates(void)
 	       cairo_image_surface_get_stride(out));
 
 	cvr_window_next_cover(st, 1);
+	cvr_load_wait(st);
 	cvr_stub_skin_clear_draws();
 	cvr_draw_work_reset();
 	paint_plain(out, st, 400, 300);
@@ -127,6 +129,7 @@ static void test_chrome_cache_interior_updates(void)
 
 	st->cfg.slideshow = TRUE;
 	cvr_window_next_cover(st, 1);
+	cvr_load_wait(st);
 	cvr_stub_skin_clear_draws();
 	cvr_draw_work_reset();
 	paint_plain(out, st, 400, 300);
