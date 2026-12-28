@@ -1,4 +1,5 @@
 #include "test-prefsclient-support.h"
+#include "../prefs/prefs_client_private.h"
 
 #include <glib/gstdio.h>
 #include <string.h>
@@ -433,4 +434,67 @@ gint server_request_started(FakeServer *server)
 	started = server->request_started;
 	g_mutex_unlock(&server->lock);
 	return started;
+}
+
+typedef struct
+{
+	volatile gint done;
+	GPtrArray *results;
+	GError *error;
+} ApplyAsyncResult;
+static void apply_async_done(PrefsClient *client, GPtrArray *results,
+			     const GError *error, gpointer data)
+{
+	ApplyAsyncResult *result = data;
+	(void) client;
+	result->results = results ? g_ptr_array_ref(results) : NULL;
+	result->error = error ? g_error_copy(error) : NULL;
+	g_atomic_int_inc(&result->done);
+}
+
+static void wait_apply_async_done(volatile gint *done, gint target)
+{
+	gint64 deadline = g_get_monotonic_time() + G_TIME_SPAN_SECOND;
+	gint reached;
+	while (g_atomic_int_get(done) < target &&
+	       g_get_monotonic_time() < deadline)
+	{
+		while (g_main_context_iteration(NULL, FALSE))
+			;
+		g_usleep(1000);
+	}
+	reached = g_atomic_int_get(done);
+	g_assert_cmpint(reached, ==, target);
+}
+void test_async_apply_result_disconnected(void)
+{
+	FakeServer server;
+	gint session = new_session();
+	PrefsClient *client;
+	ApplyAsyncResult result = { 0 };
+	GError *error = NULL;
+	GPtrArray *empty;
+	server_start(&server, session);
+	client = prefs_client_new(session);
+	prefs_client_set_error(&error, PREFS_CLIENT_ERROR_DISCONNECTED,
+			       "The player disconnected.");
+	prefs_client_async_apply_result(client, NULL, error, apply_async_done,
+					&result);
+	wait_apply_async_done(&result.done, 1);
+	g_assert_nonnull(result.error);
+	g_assert_cmpint(result.error->code, ==, PREFS_CLIENT_ERROR_DISCONNECTED);
+	g_assert_null(result.results);
+	g_clear_error(&result.error);
+	empty = g_ptr_array_new();
+	prefs_client_async_apply_result(client, empty, NULL, apply_async_done,
+					&result);
+	wait_apply_async_done(&result.done, 2);
+	g_assert_null(result.error);
+	g_assert_nonnull(result.results);
+	g_assert_cmpuint(result.results->len, ==, 0);
+	g_clear_pointer(&result.results, g_ptr_array_unref);
+	g_ptr_array_unref(empty);
+	g_clear_error(&error);
+	prefs_client_free(client);
+	server_stop(&server);
 }

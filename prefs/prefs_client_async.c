@@ -128,6 +128,7 @@ typedef struct
 {
 	PrefsClient *client;
 	gpointer data;
+	gboolean success;
 	PrefsClientError code;
 	const gchar *text;
 	gchar *message;
@@ -159,7 +160,7 @@ static void failure_thread(GTask *task, gpointer source, gpointer data,
 
 	(void) source;
 	(void) cancellable;
-	if (failure->code == 0)
+	if (failure->success)
 		g_task_return_boolean(task, TRUE);
 	else
 		g_task_return_new_error(task, PREFS_CLIENT_ERROR, failure->code,
@@ -248,6 +249,8 @@ void prefs_client_async_apply_result(PrefsClient *client, GPtrArray *results,
 		failure->code = error->code;
 		failure->message = g_strdup(error->message);
 	}
+	else
+		failure->success = TRUE;
 	failure->results = results ? g_ptr_array_ref(results) : NULL;
 	schedule_failure(failure);
 }

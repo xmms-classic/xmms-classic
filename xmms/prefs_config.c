@@ -179,7 +179,6 @@ gboolean prefs_config_get(const gchar *section, const gchar *key,
 			  gchar **value)
 {
 	const PrefsKey *entry = find_key(section, key);
-
 	if (!entry || !value)
 		return FALSE;
 	*value = config_key_text(entry);
@@ -297,7 +296,11 @@ static guint key_effects(const gchar *key)
 	if (g_strcmp0(key, "playlist_font") == 0)
 		return EFFECT_PLAYLIST_FONT | EFFECT_PLAYLIST_UPDATE |
 		       EFFECT_DRAW_PLAYLIST;
-	if (g_strcmp0(key, "use_pl_metadata") == 0)
+	if (g_strcmp0(key, "use_pl_metadata") == 0 ||
+	    g_strcmp0(key, "show_numbers_in_pl") == 0 ||
+	    g_strcmp0(key, "convert_underscore") == 0 ||
+	    g_strcmp0(key, "convert_%20") == 0 ||
+	    g_strcmp0(key, "use_fontsets") == 0)
 		return EFFECT_PLAYLIST_UPDATE | EFFECT_DRAW_PLAYLIST;
 	if (g_strcmp0(key, "generic_title_format") == 0)
 		return EFFECT_TITLE_TEXT | EFFECT_DRAW_MAIN;
@@ -309,7 +312,6 @@ static guint key_effects(const gchar *key)
 static gboolean parse_edit(const PrefsConfigEdit *edit, ParsedEdit *parsed)
 {
 	const PrefsKey *entry;
-
 	memset(parsed, 0, sizeof (*parsed));
 	if (!edit || !edit->key || !edit->value || !edit->baseline ||
 	    !(entry = find_key(edit->section, edit->key)))
@@ -366,7 +368,6 @@ static gboolean parse_edit(const PrefsConfigEdit *edit, ParsedEdit *parsed)
 static void apply_parsed_edit(ParsedEdit *parsed)
 {
 	const PrefsKey *entry = parsed->entry;
-
 	switch (entry->type)
 	{
 	case PREFS_BOOL:

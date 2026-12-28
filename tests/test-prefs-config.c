@@ -240,9 +240,14 @@ static void test_batch_merge_conflict_and_acknowledge(void)
 
 static void test_batch_selective_effects(void)
 {
+	static const gchar *playlist_keys[] = {
+		"show_numbers_in_pl", "convert_underscore",
+		"convert_%20", "use_fontsets"
+	};
 	PrefsConfigEdit edits[2];
 	guint8 statuses[2] = { 0 };
 	gchar *snap;
+	guint i;
 
 	reset_state();
 	snap = current_value("snap_distance");
@@ -265,7 +270,6 @@ static void test_batch_selective_effects(void)
 	g_assert_cmpint(mainwin_recreate_calls, ==, 0);
 
 	reset_state();
-	save_calls = 0;
 	edits[0] = (PrefsConfigEdit){ "xmms", "snap_distance", snap, "40" };
 	g_assert_true(prefs_config_apply(edits, 1, statuses));
 	prefs_config_flush();
@@ -278,6 +282,21 @@ static void test_batch_selective_effects(void)
 	g_assert_cmpint(xfont_calls, ==, 0);
 	g_assert_cmpint(scale_calls, ==, 0);
 	g_assert_cmpint(mainwin_recreate_calls, ==, 0);
+
+	for (i = 0; i < G_N_ELEMENTS(playlist_keys); i++)
+	{
+		reset_state();
+		edits[0] = (PrefsConfigEdit){ "xmms", playlist_keys[i],
+			"FALSE", "TRUE" };
+		g_assert_true(prefs_config_apply(edits, 1, statuses));
+		prefs_config_flush();
+		g_assert_cmpint(playlist_update_calls, ==, 1);
+		g_assert_cmpint(draw_playlist_calls, ==, 1);
+		g_assert_cmpint(draw_calls, ==, 0);
+		g_assert_cmpint(playlist_font_calls, ==, 0);
+		g_assert_cmpint(scale_calls, ==, 0);
+		g_assert_cmpint(mainwin_recreate_calls, ==, 0);
+	}
 	g_free(snap);
 }
 
@@ -302,7 +321,6 @@ static void test_boolean_round_trip(void)
 	g_assert_cmpstr(value, ==, "FALSE");
 	g_free(value);
 	value = NULL;
-
 	g_assert_true(prefs_config_set("xmms", "dim_titlebar", "TRUE"));
 	g_assert_true(cfg.dim_titlebar);
 	prefs_config_flush();
@@ -324,7 +342,6 @@ static void test_integer_and_string_values(void)
 	gchar *value = NULL;
 
 	reset_state();
-
 	g_assert_true(prefs_config_set("xmms", "snap_distance", "17"));
 	g_assert_cmpuint(cfg.snap_distance, ==, 17);
 	prefs_config_flush();
@@ -333,7 +350,6 @@ static void test_integer_and_string_values(void)
 	g_assert_cmpstr(value, ==, "17");
 	g_free(value);
 	value = NULL;
-
 	g_assert_true(prefs_config_set("xmms", "playlist_font", "fixed"));
 	g_assert_cmpstr(cfg.playlist_font, ==, "fixed");
 	g_assert_true(prefs_config_get("xmms", "playlist_font", &value));
@@ -390,29 +406,24 @@ static void test_playlist_format_separate(void)
 	prefs_config_flush();
 	g_assert_cmpint(save_calls, ==, 1);
 	g_assert_cmpint(playlist_format_calls, ==, 0);
-
 	g_assert_true(prefs_config_set("xmms", "playlist_font", "fixed"));
 	prefs_config_flush();
 	g_assert_cmpint(save_calls, ==, 2);
 	g_assert_cmpint(playlist_format_calls, ==, 0);
-
 	g_assert_true(prefs_config_set("xmms", "use_pl_metadata", "TRUE"));
 	prefs_config_flush();
 	g_assert_cmpint(save_calls, ==, 3);
 	g_assert_cmpint(playlist_format_calls, ==, 1);
 	g_assert_true(cfg.use_pl_metadata);
-
 	g_assert_true(prefs_config_set("xmms", "use_pl_metadata", "TRUE"));
 	prefs_config_flush();
 	g_assert_cmpint(save_calls, ==, 3);
 	g_assert_cmpint(playlist_format_calls, ==, 1);
-
 	g_assert_true(prefs_config_set("xmms", "use_pl_metadata", "FALSE"));
 	prefs_config_flush();
 	g_assert_cmpint(save_calls, ==, 4);
 	g_assert_cmpint(playlist_format_calls, ==, 2);
 	g_assert_false(cfg.use_pl_metadata);
-
 	g_assert_false(prefs_config_set("xmms", "use_pl_metadata", "maybe"));
 	prefs_config_flush();
 	g_assert_cmpint(save_calls, ==, 4);
@@ -439,7 +450,6 @@ static void test_preset_settings_live(void)
 				       "preset"));
 	prefs_config_flush();
 	g_assert_cmpint(save_calls, ==, 0);
-
 	g_assert_true(prefs_config_set("xmms", "eqpreset_default_file",
 				       "custom.preset"));
 	g_assert_true(prefs_config_set("xmms", "eqpreset_extension", "eqp"));
@@ -449,7 +459,6 @@ static void test_preset_settings_live(void)
 	g_assert_cmpint(save_calls, ==, 1);
 	assert_config_string("eqpreset_default_file", "custom.preset");
 	assert_config_string("eqpreset_extension", "eqp");
-
 	g_assert_true(prefs_config_set("xmms", "eqpreset_default_file",
 				       "custom.preset"));
 	prefs_config_flush();
