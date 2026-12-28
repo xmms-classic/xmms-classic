@@ -98,6 +98,7 @@ static void drop_client(XmmsCtrlReactor *reactor, guint index)
 {
 	ReactorClient *client = g_ptr_array_index(reactor->clients, index);
 
+	xmms_ctrl_outbox_discard_fd(reactor->outbox, client->fd);
 	close(client->fd);
 	xmms_ctrl_request_reader_clear(&client->reader);
 	xmms_ctrl_v2_reader_clear(&client->v2_reader);

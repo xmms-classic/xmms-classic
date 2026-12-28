@@ -17,6 +17,7 @@ XmmsCtrlOutbox *xmms_ctrl_outbox_new_with_timeout(gsize max_pending,
 						  gsize max_total,
 						  gint64 timeout_ms);
 void xmms_ctrl_outbox_free(XmmsCtrlOutbox *outbox);
+void xmms_ctrl_outbox_discard_fd(XmmsCtrlOutbox *outbox, gint fd);
 
 gint xmms_ctrl_outbox_expire(XmmsCtrlOutbox *outbox);
 gint64 xmms_ctrl_outbox_next_deadline(XmmsCtrlOutbox *outbox);

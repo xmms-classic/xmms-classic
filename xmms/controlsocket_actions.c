@@ -203,6 +203,7 @@ gboolean ctrlsocket_run_packet(PacketNode * pkt)
 			playlist_clear_queue();
 			break;
 		default:
+			pkt->rejected = TRUE;
 			g_log(NULL, G_LOG_LEVEL_MESSAGE, "Unknown socket command received");
 			break;
 	}

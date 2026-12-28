@@ -21,6 +21,7 @@ libxmms_sources = files(
   'ctrlproto.c',
   'ctrlproto_v2.c',
   'ctrlproto_v2_client.c',
+  'ctrlproto_v2_session.c',
   'dirbrowser.c',
   'util.c',
   'formatter.c',

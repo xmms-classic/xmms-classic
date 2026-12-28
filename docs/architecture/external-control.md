@@ -261,15 +261,36 @@ handshake the connection stays open for repeated requests and replies; only a
 failed frame, oversized frame, partial-frame timeout or peer close ends it.
 A handshake or ping does not carry over to another connection.
 
+The server dispatches other v2 requests by command class. Independent read-only
+getters are answered on the reader thread, so an independent query returns
+while dependent work waits for the owner. Playlist edits, transport, window and
+extended commands share the owner FIFO queue, so dependent operations run in
+arrival order. Every reply frame carries the request ID and command number of
+its request, and the connection stays open. The reply header flags bit 0 is
+`XMMS_CTRL_V2_FLAG_REJECTED`; it marks an action the server refused, while zero
+means the request completed. An unknown command receives a rejected reply and
+leaves the connection usable.
+
+The v2 client connection in
+[`libxmms/ctrlproto_v2_session.c`](../../libxmms/ctrlproto_v2_session.c)
+matches overlapping replies by request ID, stashing replies that arrive out of
+order. It classifies each request as completed (`OK`), explicitly refused
+(`REJECTED`), not sent because the connection failed (`DISCONNECTED`), or sent
+without a matching reply (`UNKNOWN`). For `UNKNOWN` side-effecting operations
+such as Next or Add, the client queries playlist position or length before
+deciding whether the action applied and before any retry.
+
 The wire codec lives in
 [`libxmms/ctrlproto_v2.c`](../../libxmms/ctrlproto_v2.c), the client
 handshake in
 [`libxmms/ctrlproto_v2_client.c`](../../libxmms/ctrlproto_v2_client.c); the
 server keeps v2 connections and their instance identity in
 [`xmms/control_reactor.c`](../../xmms/control_reactor.c).
-`test-ctrlproto`, `test-ctrlsocket-address` and `test-ctrlserver-registry`
-cover wire layout, limits, unsupported versions, truncation, fresh identity,
-persistent ping and v1 peers in both directions.
+`test-ctrlproto`, `test-ctrlsocket-address`, `test-ctrlserver` and
+`test-ctrlserver-registry` cover wire layout, limits, unsupported versions,
+truncation, fresh identity, persistent ping, overlapping request IDs, dependent
+ordering, rejection and reconciliation, concurrent peers and v1 peers in both
+directions.
 
 `CMD_CONFIG_GET` and `CMD_CONFIG_SET` serve the preferences client. For
 keys in [`prefs_config.c`](../../xmms/prefs_config.c), the core reads the

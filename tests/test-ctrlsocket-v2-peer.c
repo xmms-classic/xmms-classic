@@ -156,6 +156,98 @@ static void run_limits_and_truncation(gboolean abstract_mode)
 	v2_server_stop(&server, &address, abstract_mode);
 }
 
+typedef struct
+{
+	gint session;
+	gboolean ok;
+}
+ConcurrentPeer;
+
+static void expect_reply_ok(XmmsCtrlV2Client *client, guint32 id,
+			    guint32 command, gboolean int_payload)
+{
+	XmmsCtrlV2Reply reply = { { 0 }, NULL };
+
+	g_assert_cmpint(xmms_ctrl_v2_client_wait_reply(
+		client, id, command, &reply, 2000), ==,
+		XMMS_CTRL_V2_OUTCOME_OK);
+	if (int_payload)
+	{
+		g_assert_nonnull(reply.data);
+		g_assert_cmpint(*(gint *) reply.data, ==, 0x09a3);
+	}
+	else
+		g_assert_null(reply.data);
+	g_free(reply.data);
+}
+
+static gpointer concurrent_peer_main(gpointer data)
+{
+	ConcurrentPeer *peer = data;
+	XmmsCtrlV2HelloReply hello = { 0 };
+	XmmsCtrlV2Client *client;
+	gint fd = v2_connect(peer->session);
+	guint32 version_id = 0;
+	guint32 ping1 = 0;
+	guint32 ping2 = 0;
+
+	if (xmms_ctrl_v2_handshake(fd, 2, 2, XMMS_CTRL_V2_CAP_PING,
+				   &hello, 2000) !=
+	    XMMS_CTRL_V2_HANDSHAKE_OK)
+	{
+		close(fd);
+		return NULL;
+	}
+	client = xmms_ctrl_v2_client_new(fd);
+	g_assert_true(xmms_ctrl_v2_client_send_request(
+		client, CMD_GET_VERSION, NULL, 0, &version_id));
+	g_assert_true(xmms_ctrl_v2_client_send_request(
+		client, CMD_PING, NULL, 0, &ping1));
+	g_assert_true(xmms_ctrl_v2_client_send_request(
+		client, CMD_PING, NULL, 0, &ping2));
+	expect_reply_ok(client, version_id, CMD_GET_VERSION, TRUE);
+	expect_reply_ok(client, ping1, CMD_PING, FALSE);
+	expect_reply_ok(client, ping2, CMD_PING, FALSE);
+	peer->ok = TRUE;
+	xmms_ctrl_v2_client_free(client);
+	return NULL;
+}
+
+static void run_concurrent_peers(gboolean abstract_mode)
+{
+	V2Server server;
+	struct sockaddr_un address;
+	ConcurrentPeer peers[2];
+	GThread *threads[2];
+	gint session = v2_session();
+	guint i;
+
+	v2_server_start(&server, session, &address, abstract_mode);
+	for (i = 0; i < G_N_ELEMENTS(peers); i++)
+	{
+		peers[i].session = session;
+		peers[i].ok = FALSE;
+		threads[i] = g_thread_new("v2-peer",
+					  concurrent_peer_main, &peers[i]);
+	}
+	for (i = 0; i < G_N_ELEMENTS(threads); i++)
+	{
+		g_thread_join(threads[i]);
+		g_assert_true(peers[i].ok);
+	}
+	v2_server_stop(&server, &address, abstract_mode);
+}
+
+static void test_filesystem_v2_concurrent_peers(void)
+{
+	run_concurrent_peers(FALSE);
+}
+
+static void test_abstract_v2_concurrent_peers(void)
+{
+	run_concurrent_peers(TRUE);
+}
+
 static void test_filesystem_v2_client_probes_v1_server(void)
 {
 	run_v2_client_probes_v1_server(FALSE);
@@ -187,4 +279,8 @@ void register_ctrlsocket_v2_peer_tests(void)
 			test_filesystem_v2_limits);
 	g_test_add_func("/ctrlsocket-address/abstract-v2-limits",
 			test_abstract_v2_limits);
+	g_test_add_func("/ctrlsocket-address/filesystem-v2-concurrent-peers",
+			test_filesystem_v2_concurrent_peers);
+	g_test_add_func("/ctrlsocket-address/abstract-v2-concurrent-peers",
+			test_abstract_v2_concurrent_peers);
 }

@@ -19,14 +19,11 @@
 
 static CtrlDispatchHarness *active;
 
-static gboolean dispatch_reply_inline(gint fd, const ClientPktHeader *hdr,
-				      gpointer data, XmmsCtrlOutbox *outbox)
+static gboolean dispatch_reply_inline(PacketNode *pkt, XmmsCtrlOutbox *outbox)
 {
 	/* Player-state replies are not under test; leave every command
 	 * to the legacy queue and acknowledgement decisions. */
-	(void) fd;
-	(void) hdr;
-	(void) data;
+	(void) pkt;
 	(void) outbox;
 	return FALSE;
 }

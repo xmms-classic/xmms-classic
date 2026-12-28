@@ -231,107 +231,96 @@ gboolean xmms_ctrl_v2_send_frame(gint fd, const XmmsCtrlV2FrameHeader *header,
 	return sent;
 }
 
-void xmms_ctrl_v2_reader_init(XmmsCtrlV2Reader *reader)
+gboolean xmms_ctrl_v2_recv_exact_timeout(gint fd, void *buffer, gsize count,
+				   gint timeout_ms)
 {
-	memset(reader, 0, sizeof (*reader));
-}
+	guint8 *out = buffer;
+	gsize used = 0;
+	gint64 deadline = timeout_ms < 0 ? -1 :
+		g_get_monotonic_time() + (gint64) timeout_ms * 1000;
 
-void xmms_ctrl_v2_reader_clear(XmmsCtrlV2Reader *reader)
-{
-	if (!reader)
-		return;
-	g_free(reader->payload);
-	memset(reader, 0, sizeof (*reader));
-}
-
-static XmmsCtrlReadResult v2_reader_read_some(gint fd, gpointer buffer,
-					     gsize wanted, gsize *used)
-{
-	while (*used < wanted)
+	while (used < count)
 	{
-		ssize_t got = recv(fd, (guint8 *) buffer + *used,
-				   wanted - *used, MSG_DONTWAIT);
+		ssize_t got = recv(fd, out + used, count - used, MSG_DONTWAIT);
+		struct pollfd pfd = { fd, POLLIN, 0 };
+		gint wait_ms = -1;
+		gint ready;
 
 		if (got > 0)
 		{
-			*used += (gsize) got;
+			used += (gsize) got;
 			continue;
 		}
 		if (got == 0)
-			return XMMS_CTRL_READ_ERROR;
+			return FALSE;
 		if (errno == EINTR)
 			continue;
-		if (errno == EAGAIN || errno == EWOULDBLOCK)
-			return XMMS_CTRL_READ_INCOMPLETE;
-		return XMMS_CTRL_READ_ERROR;
+		if (errno != EAGAIN && errno != EWOULDBLOCK)
+			return FALSE;
+		if (deadline >= 0)
+		{
+			gint64 left = deadline - g_get_monotonic_time();
+
+			if (left <= 0)
+				return FALSE;
+			wait_ms = (gint) ((left + 999) / 1000);
+		}
+		ready = poll(&pfd, 1, wait_ms);
+		if (ready < 0 && errno != EINTR)
+			return FALSE;
+		if (ready == 0)
+			return FALSE;
 	}
-	return XMMS_CTRL_READ_COMPLETE;
+	return TRUE;
 }
 
-XmmsCtrlReadResult xmms_ctrl_v2_reader_read(XmmsCtrlV2Reader *reader, gint fd,
-					    XmmsCtrlV2FrameHeader *hdr,
-					    gpointer *data)
+gboolean xmms_ctrl_v2_send_ping(gint fd, guint32 request_id)
 {
-	XmmsCtrlReadResult result;
+	XmmsCtrlV2FrameHeader header = {
+		XMMS_CTRL_PROTOCOL_VERSION_V2,
+		XMMS_CTRL_V2_FRAME_REQUEST, 0, request_id, CMD_PING, 0
+	};
 
-	*data = NULL;
-	if (!reader->header_ready)
-	{
-		gsize used = reader->header_used;
-
-		result = v2_reader_read_some(fd, reader->header,
-					     sizeof (reader->header), &used);
-		reader->header_used = (guint32) used;
-		if (result != XMMS_CTRL_READ_COMPLETE)
-		{
-			if (result == XMMS_CTRL_READ_ERROR)
-				xmms_ctrl_v2_reader_clear(reader);
-			return result;
-		}
-		if (!xmms_ctrl_v2_header_decode(reader->header,
-						&reader->parsed) ||
-		    reader->parsed.version !=
-				XMMS_CTRL_PROTOCOL_VERSION_V2 ||
-		    reader->parsed.type != XMMS_CTRL_V2_FRAME_REQUEST ||
-		    reader->parsed.length > XMMS_CTRL_V2_MAX_PAYLOAD)
-		{
-			xmms_ctrl_v2_reader_clear(reader);
-			return XMMS_CTRL_READ_ERROR;
-		}
-		reader->header_ready = TRUE;
-		if (reader->parsed.length > 0)
-		{
-			reader->payload =
-				g_try_malloc0(reader->parsed.length);
-			if (!reader->payload)
-			{
-				xmms_ctrl_v2_reader_clear(reader);
-				return XMMS_CTRL_READ_ERROR;
-			}
-		}
-	}
-	if (reader->parsed.length > 0)
-	{
-		gsize used = reader->payload_used;
-
-		result = v2_reader_read_some(fd, reader->payload,
-					     reader->parsed.length, &used);
-		reader->payload_used = (guint32) used;
-		if (result != XMMS_CTRL_READ_COMPLETE)
-		{
-			if (result == XMMS_CTRL_READ_ERROR)
-				xmms_ctrl_v2_reader_clear(reader);
-			return result;
-		}
-	}
-	*hdr = reader->parsed;
-	*data = reader->payload;
-	memset(reader, 0, sizeof (*reader));
-	return XMMS_CTRL_READ_COMPLETE;
+	return xmms_ctrl_v2_send_frame(fd, &header, NULL, 0);
 }
 
-gboolean xmms_ctrl_v2_reader_has_partial(const XmmsCtrlV2Reader *reader)
+gboolean xmms_ctrl_v2_recv_reply_timeout(gint fd, guint32 request_id,
+					 guint32 command, gpointer *data,
+					 guint32 *length, gint timeout_ms)
 {
-	return reader && (reader->header_used > 0 || reader->payload_used > 0 ||
-			  reader->header_ready);
+	XmmsCtrlV2FrameHeader header;
+	guint8 bytes[XMMS_CTRL_V2_HEADER_SIZE];
+	gpointer payload = NULL;
+
+	if (data)
+		*data = NULL;
+	if (length)
+		*length = 0;
+	if (!xmms_ctrl_v2_recv_exact_timeout(fd, bytes, sizeof (bytes), timeout_ms))
+		return FALSE;
+	if (!xmms_ctrl_v2_header_decode(bytes, &header) ||
+	    header.version != XMMS_CTRL_PROTOCOL_VERSION_V2 ||
+	    header.type != XMMS_CTRL_V2_FRAME_REPLY ||
+	    header.request_id != request_id || header.command != command ||
+	    header.length > XMMS_CTRL_V2_MAX_PAYLOAD)
+		return FALSE;
+	if (header.length > 0)
+	{
+		payload = g_try_malloc0(header.length);
+		if (!payload)
+			return FALSE;
+		if (!xmms_ctrl_v2_recv_exact_timeout(fd, payload, header.length,
+					timeout_ms))
+		{
+			g_free(payload);
+			return FALSE;
+		}
+	}
+	if (data)
+		*data = payload;
+	else
+		g_free(payload);
+	if (length)
+		*length = header.length;
+	return TRUE;
 }
