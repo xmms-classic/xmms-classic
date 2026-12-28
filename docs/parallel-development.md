@@ -133,14 +133,18 @@ Meson Clang build → headless tests ─────────────┘
 Clang gates PRs; GCC coverage comes from the nightly workflow
 (`nightly.yml`), which builds with GCC and runs the full test suite once
 a night, reporting failures as workflow runs rather than required PR
-checks. The summary requires all three jobs to pass
-for player and release changes. Only positively identified docs, site, or
-agent-tooling changes may take the fast path. The CI workflow uses the same
-shared classifier (`tools/classify-changes.sh`) to skip the FFmpeg, Meson, and
-release-gate workers for docs/site/agent-tooling pull requests while keeping
-the encoding, comment ratio, and file length guards unconditional. Run all
-heavy jobs for manual dispatch. Keep `Comment ratio guard` and `File length
-guard` required.
+checks. The summary requires the three heavy workers to pass for player and
+release changes. Only positively identified docs, site, or agent-tooling
+changes may take the fast path. The CI workflow uses the same shared classifier
+(`tools/classify-changes.sh`) to skip the FFmpeg, Meson, and release-gate
+workers for those pull requests while keeping the encoding, comment ratio, and
+file length guards unconditional. Docs and site-only changes pass the summary
+without workers. Agent-tooling changes are local Just commands, developer and
+agent tooling, and their contract tests; they run the lightweight `tooling`
+worker through `sh tools/ci-steps.sh tooling-tests`, and the summary requires
+that worker to pass. Shared CI, guard, release, and packaging scripts stay on
+the player tier. Run all heavy jobs for manual dispatch. Keep `Comment ratio
+guard` and `File length guard` required.
 
 Cancel obsolete runs for the same workflow and PR only. Three concurrent
 PRs can request twelve release workers. Let them queue when free capacity runs out.

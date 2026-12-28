@@ -1,8 +1,9 @@
 name: Release gates
 
 # One required check name, satisfied two ways:
-#   - docs/site-only and agent-tooling changes: the summary job acks without
-#     running worker jobs
+#   - docs/site-only changes: the summary job acks without running worker jobs
+#   - agent-tooling changes: a lightweight tooling contract-test worker runs,
+#     and the summary job acks when it passes
 #   - everything else: a C lint worker in the pinned ci-noble image, the
 #     Meson Clang build and offline source-archive verification on the
 #     runner host
@@ -53,6 +54,7 @@ jobs:
     timeout-minutes: 5
     outputs:
       code: ${{ steps.classify.outputs.code }}
+      scope: ${{ steps.classify.outputs.scope }}
     steps:
       - name: Check out the pull request merge commit
         # actions/checkout v7.0.1
@@ -71,8 +73,33 @@ jobs:
             files=$(git diff --name-only --no-renames "origin/${{ github.base_ref }}...HEAD")
             printf '%s\n' "$files"
           fi
-          code=$(printf '%s\n' "$files" | sh tools/classify-changes.sh "${{ github.event_name }}")
+          scope=$(printf '%s\n' "$files" | sh tools/classify-changes.sh --scope "${{ github.event_name }}")
+          case $scope in
+            player) code=true ;;
+            *) code=false ;;
+          esac
           echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "scope=$scope" >> "$GITHUB_OUTPUT"
+
+  tooling:
+    name: Tooling contract tests (ubuntu-24.04)
+    needs: triage
+    if: needs.triage.outputs.scope == 'agent-tooling'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Check out the tree under test
+        # actions/checkout v7.0.1
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: Install just
+        timeout-minutes: 5
+        run: |
+          set -eu
+          sh tools/ci-apt.sh install just
+
+      - name: Tooling contract tests
+        run: sh tools/ci-steps.sh tooling-tests
 
   build-test:
     name: C lint (noble pinned image)
@@ -257,7 +284,7 @@ jobs:
 
   gates:
     name: gates (noble pinned image)
-    needs: [triage, build-test, archive, meson]
+    needs: [triage, tooling, build-test, archive, meson]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -265,13 +292,22 @@ jobs:
       - name: Evaluate gates
         run: |
           set -eu
-          # Docs and agent-tooling changes pass without worker jobs (classifier fast path).
+          # Docs and agent-tooling changes take the fast path (classifier
+          # fast tier); agent tooling still runs its lightweight contract tests.
           if [ "${{ needs.triage.result }}" != success ]; then
             echo "::error::Pull request classification failed."
             exit 1
           fi
+          if [ "${{ needs.triage.outputs.scope }}" = "agent-tooling" ]; then
+            if [ "${{ needs.tooling.result }}" != success ]; then
+              echo "::error::Tooling contract tests failed; see the tooling job."
+              exit 1
+            fi
+            echo "Agent tooling only; tooling contract tests passed; heavy release gates not required."
+            exit 0
+          fi
           if [ "${{ needs.triage.outputs.code }}" = "false" ]; then
-            echo "Docs, site or agent tooling only; heavy release gates not required."
+            echo "Docs or site only; heavy release gates not required."
             exit 0
           fi
           echo "build-test: ${{ needs.build-test.result }}"

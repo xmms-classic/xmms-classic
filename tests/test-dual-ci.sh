@@ -163,8 +163,8 @@ require_text "$gates" 'meson-test "$BUILD_DIR" "$TEST_SELECTION"' \
 	'uses the event selection for the compiler worker'
 require_text "$gates" "inputs.force-fail == 'meson'" \
 	'keeps the manual Meson failure switch'
-require_text "$gates" 'needs: [triage, build-test, archive, meson]' \
-	'waits for the compiler worker, lint and archive'
+require_text "$gates" 'needs: [triage, tooling, build-test, archive, meson]' \
+	'waits for the tooling worker, compiler worker, lint and archive'
 require_text .github/workflows/nightly.yml 'meson-test' \
 	'keeps nightly GCC build and test coverage'
 if [ "$(grep -c '^      TEST_SELECTION:' "$srcdir/.github/workflows/release-gates.yml")" -eq 2 ]; then
@@ -177,11 +177,26 @@ require_text .github/workflows/release-gates.yml 'tools/ci-steps.sh' \
 	'shares the step commands with the release gates'
 require_text .github/workflows/release-gates.yml 'tools/classify-changes.sh' \
 	'shares the changed-path classifier with the release gates'
+require_text .github/workflows/release-gates.yml \
+	'scope: ${{ steps.classify.outputs.scope }}' \
+	'publishes the classified scope from triage'
+require_text .github/workflows/release-gates.yml \
+	"needs.triage.outputs.scope == 'agent-tooling'" \
+	'gates the tooling worker on agent-tooling scope'
+require_text .github/workflows/release-gates.yml \
+	'sh tools/ci-steps.sh tooling-tests' \
+	'runs the shared tooling contract tests'
+require_text .github/workflows/release-gates.yml \
+	'sh tools/ci-apt.sh install just' \
+	'installs just for the tooling contract tests'
+require_text .github/workflows/release-gates.yml \
+	'needs.tooling.result' \
+	'checks the tooling worker in the gates summary'
 
-# The shared classifier keeps docs, site, markdown, and agent-tooling pull
-# requests off the player heavy path: docs/*, site/*, *.md, .agents/*, .opencode/*
-# and tools/opencode/* are non-player; other paths, empty input and
-# non-pull_request events take the player tier.
+# The shared classifier keeps docs, site, markdown, and explicit agent-tooling
+# paths off the player heavy path. Local Just commands, developer and agent
+# tooling scripts, and their contract tests are agent tooling; shared CI,
+# guard, release and packaging paths stay on the player tier.
 expect_classify 'classifies docs-only paths as the fast tier' false \
 	pull_request 'docs/releases.md
 '
@@ -218,12 +233,40 @@ expect_classify 'keeps release tooling scripts on the heavy tier' true \
 expect_classify 'keeps workflow changes on the heavy tier' true \
 	pull_request '.github/workflows/ci.yml
 '
-expect_classify 'keeps quality tooling changes on the heavy tier' true \
-	pull_request 'tools/run-quality.py
-'
 expect_classify 'keeps pre-push hook changes on the heavy tier' true \
 	pull_request '.beads/hooks/pre-push
 '
+expect_classify 'keeps guard script changes on the heavy tier' true \
+	pull_request 'tools/check-file-length.py
+'
+expect_classify 'keeps release tooling changes on the heavy tier' true \
+	pull_request 'tools/prepare-release.sh
+'
+expect_classify 'keeps CI contract tests on the heavy tier' true \
+	pull_request 'tests/test-dual-ci.sh
+'
+for agent_path in \
+	Justfile \
+	tools/dev-just.sh \
+	tools/worktree-profile.sh \
+	tools/run-quality.py \
+	tools/check-scope.sh \
+	tools/find-test-targets.py \
+	tools/ci-wait.sh \
+	tools/test-skip-hints.py \
+	tests/test-dev-just.sh \
+	tests/test-dev-scheduler.sh \
+	tests/test-quality-tools.sh \
+	tests/test-ci-wait.sh \
+	tests/test-verification-gates.sh
+do
+	expect_classify "classifies $agent_path as agent tooling" false \
+		pull_request "$agent_path
+"
+	expect_scope "reports agent-tooling scope for $agent_path" agent-tooling \
+		pull_request "$agent_path
+"
+done
 expect_classify 'does not treat a docs-like prefix as docs' true \
 	pull_request 'docs-extra/file
 '
@@ -310,6 +353,7 @@ else
 fi
 
 for step in \
+	tooling-tests \
 	lint \
 	meson-setup \
 	meson-build \
@@ -318,6 +362,19 @@ for step in \
 do
 	require_text tools/ci-steps.sh "$step" "defines the $step step"
 done
+for tooling_test in \
+	tests/test-dev-just.sh \
+	tests/test-dev-scheduler.sh \
+	tests/test-verification-gates.sh \
+	tests/test-quality-tools.sh \
+	tests/test-ci-wait.sh \
+	tests/test-dual-ci.sh
+do
+	require_text tools/ci-steps.sh "$tooling_test" \
+		"runs $tooling_test in tooling-tests"
+done
+require_text tools/ci-steps.sh 'tools/opencode/test_session_report.py' \
+	'runs the OpenCode session report tests in tooling-tests'
 
 require_absent_text .github/workflows/release-gates.yml \
 	'meson (experimental)' \

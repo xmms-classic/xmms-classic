@@ -39,6 +39,59 @@ changed=$(printf '%s\n' "$tracked" "$untracked" | sed '/^$/d')
 scope=$(printf '%s\n' "$changed" |
 	sh "$script_dir/classify-changes.sh" --scope pull_request)
 printf 'Scope: %s\n' "$scope"
+
+tooling_checks=
+add_tooling_check()
+{
+	case "
+$tooling_checks
+" in
+		*"
+$1
+"*) ;;
+		*) tooling_checks="${tooling_checks}${tooling_checks:+
+}$1" ;;
+	esac
+}
+
+map_tooling_path()
+{
+	case $1 in
+		.opencode/* | tools/opencode/*)
+			add_tooling_check "python3 tools/opencode/replay.py"
+			add_tooling_check "python3 -m unittest tools/opencode/test_session_report.py"
+			;;
+		Justfile)
+			add_tooling_check "sh tests/test-dev-just.sh ."
+			add_tooling_check "sh tests/test-quality-tools.sh ."
+			add_tooling_check "sh tests/test-verification-gates.sh ."
+			add_tooling_check "sh tests/test-dual-ci.sh ."
+			;;
+		tools/dev-just.sh | tools/dev-meson.sh | tools/dev-doctor.sh | \
+			tools/dev-pinned.sh | tools/test-skip-hints.py | \
+			tests/test-dev-just.sh)
+			add_tooling_check "sh tests/test-dev-just.sh ."
+			;;
+		tools/dev-scheduler.sh | tools/dev-bounds.sh | \
+			tools/worktree-profile.sh | tests/test-dev-scheduler.sh)
+			add_tooling_check "sh tests/test-dev-scheduler.sh ."
+			;;
+		tools/dev-ci.sh)
+			add_tooling_check "sh tests/test-dual-ci.sh ."
+			;;
+		tools/run-quality.py | tools/check-scope.sh | \
+			tools/find-test-targets.py | tests/test-quality-tools.sh)
+			add_tooling_check "sh tests/test-quality-tools.sh ."
+			;;
+		tools/ci-wait.sh | tests/test-ci-wait.sh)
+			add_tooling_check "sh tests/test-ci-wait.sh ."
+			;;
+		tests/test-verification-gates.sh)
+			add_tooling_check "sh tests/test-verification-gates.sh ."
+			;;
+	esac
+}
+
 case $scope in
 	docs)
 		cat <<'CHECKS'
@@ -52,15 +105,24 @@ Proofread the changed text.
 CHECKS
 		;;
 	agent-tooling)
+		tooling_checks=
+		while IFS= read -r changed_path; do
+			[ -n "$changed_path" ] || continue
+			map_tooling_path "$changed_path"
+		done <<EOF
+$changed
+EOF
 		cat <<'CHECKS'
 Changed files are agent tooling; player build gates and whole-tree lint stay off.
 Recommended local checks:
   sh tools/ci-steps.sh encoding-guard
   git diff --check
-  python3 tools/opencode/replay.py
-  python3 -m unittest tools/opencode/test_session_report.py
-Run the standalone tests for the agent tooling you touched.
 CHECKS
+		if [ -n "$tooling_checks" ]; then
+			printf '%s\n' "$tooling_checks" | sed 's/^/  /'
+		else
+			printf '  Run the standalone tests for the changed tooling (see tests/ and docs/dev-profiles.md).\n'
+		fi
 		;;
 	player)
 		targets=
