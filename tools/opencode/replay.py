@@ -24,7 +24,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
-GUARD_PLUGIN = REPO / ".opencode" / "plugins" / "repeated-read-guard.js"
+PLUGINS = REPO / ".opencode" / "plugins"
 SCENARIOS = (
     "background-yield",
     "background-handoff",
@@ -32,6 +32,8 @@ SCENARIOS = (
     "independent-work",
     "guard-repeated-reads",
     "skill-catalog",
+    "workflow-discovery",
+    "worker-discovery",
     "upstream-polling",
 )
 
@@ -55,6 +57,8 @@ class MockProvider:
         self.port = port
         self.project = project
         self.steps = steps
+        self.worker_steps: list[dict] = []
+        self.worker_requests = 0
         self.lock = threading.Lock()
         self.agent_requests: list[dict] = []
         self.first_catalog = ""
@@ -78,23 +82,35 @@ class MockProvider:
                     return
                 with provider.lock:
                     index = len(provider.agent_requests)
+                    prompt = json.dumps(messages, ensure_ascii=False, separators=(",", ":"))
                     if index == 0:
-                        prompt = json.dumps(messages)
                         provider.first_catalog = prompt.partition("<available_skills>")[2].partition(
                             "</available_skills>"
                         )[0]
                     request = {
                         "index": index,
                         "start": time.time(),
-                        "last": messages[-1] if messages else None,
+                        "message_bytes": len(prompt.encode()),
+                        "workflow_copies": prompt.count("WORKFLOW_BODY_FIXTURE"),
+                        "source_lines": prompt.count("fixture_source_line_"),
                     }
+                    # Parent and worker requests may arrive in either order.
+                    worker = bool(provider.worker_steps) and any(
+                        m.get("role") == "user" and "REPLAY_WORKER" in str(m.get("content"))
+                        for m in messages
+                    )
+                    request["worker"] = worker
+                    steps = provider.worker_steps if worker else provider.steps
+                    position = provider.worker_requests if worker else index - provider.worker_requests
+                    if worker:
+                        provider.worker_requests += 1
                     provider.agent_requests.append(request)
                     step = (
-                        provider.steps[index]
-                        if index < len(provider.steps)
+                        steps[position]
+                        if position < len(steps)
                         else text_step("unexpected replay request")
                     )
-                    if index >= len(provider.steps):
+                    if position >= len(steps):
                         provider.errors.append(f"unscripted agent request {index + 1}")
                 if step.get("delay"):
                     time.sleep(step["delay"])
@@ -178,7 +194,7 @@ class MockProvider:
 
 
 def git_project(project: Path) -> None:
-    env = os.environ.copy()
+    env = {"PATH": os.environ["PATH"], "HOME": str(project.parent / "home")}
     env.update(
         GIT_AUTHOR_DATE="2026-01-01T00:00:00Z",
         GIT_COMMITTER_DATE="2026-01-01T00:00:00Z",
@@ -241,23 +257,20 @@ class IsolatedEnvironment:
         if with_plugin:
             plugins = project / ".opencode" / "plugins"
             plugins.mkdir(parents=True, exist_ok=True)
-            shutil.copyfile(GUARD_PLUGIN, plugins / "repeated-read-guard.js")
+            for plugin in PLUGINS.glob("*.js"):
+                shutil.copyfile(plugin, plugins / plugin.name)
         self.trace_path = root / "guard-trace.jsonl"
-        self.env = os.environ.copy()
+        self.env = {"PATH": os.environ["PATH"]}
         self.env.update(
             HOME=str(self.home),
             XDG_CONFIG_HOME=str(root / "config"),
-            XDG_DATA_HOME=str(root),
+            XDG_DATA_HOME=str(self.data),
             XDG_CACHE_HOME=str(self.cache),
             XDG_STATE_HOME=str(self.state),
             MOCK_API_KEY="replay",
             XMMS_READ_GUARD_TRACE=str(self.trace_path),
             OPENCODE_DISABLE_AUTOUPDATE="1",
         )
-        # XDG_DATA_HOME expects its own directory; keep the database local.
-        self.env["XDG_DATA_HOME"] = str(self.data)
-        self.env["XDG_CACHE_HOME"] = str(self.cache)
-        self.env["XDG_STATE_HOME"] = str(self.state)
 
 
 def run_process(
@@ -277,9 +290,7 @@ def run_process(
     except subprocess.TimeoutExpired:
         os.killpg(process.pid, signal.SIGTERM)
         stdout, stderr = process.communicate(timeout=5)
-        raise RuntimeError(
-            f"command timed out: {' '.join(command)}\nstdout:\n{stdout}\nstderr:\n{stderr}"
-        )
+        raise RuntimeError(f"replay command timed out after {timeout}s") from None
     return subprocess.CompletedProcess(command, process.returncode, stdout, stderr)
 
 
@@ -349,7 +360,7 @@ class ServerSession:
             if line.startswith("server listening"):
                 continue
         if not self.password:
-            raise RuntimeError(f"could not read server password: {line!r}")
+            raise RuntimeError("could not read server password")
         self.env.env["OPENCODE_PASSWORD"] = self.password
         return self
 
@@ -489,7 +500,7 @@ class Case:
         self.mock.stop()
         self.trace_rows = read_trace(self.env.trace_path)
 
-    def result(self) -> dict:
+    def result(self, *, traces: bool = True) -> dict:
         return {
             "name": self.name,
             "checks": self.checks,
@@ -498,8 +509,8 @@ class Case:
             "agent_requests": len(self.mock.agent_requests),
             "title_requests": self.mock.title_requests,
             "returns": [r.returncode for r in self.run_outputs],
-            "guard_trace": summarize_trace(self.trace_rows, self.env),
-            "cli_trace": summarize_cli(self.cli_events, self.env),
+            "guard_trace": summarize_trace(self.trace_rows, self.env) if traces else [],
+            "cli_trace": summarize_cli(self.cli_events, self.env) if traces else [],
         }
 
 
@@ -753,8 +764,6 @@ def scenario_skill_catalog(root: Path, opencode: str) -> dict:
     manual = ("report", "prototype", "wizard", "desktop-gnome")
     steps = [tool_step("skill", {"id": name}) for name in manual]
     case = Case("skill-catalog", root, opencode, [*steps, text_step("Done.")], plugin=True)
-    plugin = Path(".opencode/plugins/skill-catalog.js")
-    shutil.copyfile(REPO / plugin, case.project / plugin)
     skills = Path(".agents/skills")
     for name in ("desktop-gnome", "graft"):
         shutil.copytree(REPO / skills / name, case.project / skills / name)
@@ -786,6 +795,143 @@ def scenario_skill_catalog(root: Path, opencode: str) -> dict:
     ]
     case.check(loaded == list(manual), "all four manual skills load by ID")
     return case.result()
+
+
+def discovery_fixture(case: Case, mode: str) -> None:
+    plugins = case.project / ".opencode/plugins"
+    if not case.plugin:
+        # Keep the compact catalog identical in the control runs.
+        plugins.mkdir(parents=True)
+        shutil.copyfile(PLUGINS / "skill-catalog.js", plugins / "skill-catalog.js")
+    if mode.startswith("structured"):
+        # Simulate the selected skill a V2 client sends, without loading its body.
+        (plugins / "00-attachment.js").write_text(
+            """export default {
+              id: "replay.attachment",
+              async setup(ctx) {
+                await ctx.session.hook("prompt", ({ prompt }) => {
+                  prompt.skills = [{ id: "implement-spec", name: "implement-spec" }]
+                })
+              }
+            }""", encoding="utf-8"
+        )
+    if mode == "denied":
+        config = case.env.config / "opencode.json"
+        settings = json.loads(config.read_text(encoding="utf-8"))
+        settings["permissions"] = [
+            {"action": "skill", "resource": "implement-spec", "effect": "deny"}
+        ]
+        config.write_text(json.dumps(settings), encoding="utf-8")
+    skills = Path(".agents/skills")
+    for path in (REPO / skills).glob("*/SKILL.md"):
+        dest = case.project / path.relative_to(REPO)
+        dest.parent.mkdir(parents=True)
+        shutil.copyfile(path, dest)
+    with (case.project / skills / "implement-spec/SKILL.md").open("a", encoding="utf-8") as skill:
+        skill.write("\nWORKFLOW_BODY_FIXTURE\n")
+    source = case.project / "xmms/fixture.c"
+    source.parent.mkdir()
+    source.write_text(
+        "".join(f"int fixture_source_line_{i:03};\n" for i in range(450)), encoding="utf-8"
+    )
+
+
+def scenario_discovery(root: Path, opencode: str) -> dict:
+    """Compare the same scripted calls with the catalog alone and all plugins."""
+    prompt = "@implement-spec xmms-classic-demo1 xmms-classic-demo2 xmms-classic-demo3"
+    steps = [
+        tool_step("shell", {"command": "cat xmms/fixture.c; sed -n '1,400p' xmms/fixture.c"}),
+        tool_step("shell", {"command": "sed -n '100,420p' xmms/fixture.c"}),
+        tool_step("read", {"path": "__PROJECT__/xmms/fixture.c", "offset": 425, "limit": 3}),
+        text_step("Done."),
+    ]
+    checks, errors, returns = [], [], []
+    observed = {}
+    requests = titles = 0
+    modes = (
+        ("plain-control", 0), ("structured-control", 1),
+        ("plain", 1), ("structured", 1), ("denied", 0), ("discussion", 0),
+    )
+    for index, (mode, copies) in enumerate(modes):
+        script = steps if mode not in ("denied", "discussion") else steps[-1:]
+        # Equal-length fixture paths keep serialized message sizes comparable.
+        case = Case(mode, root / str(index), opencode, script, plugin=not mode.endswith("-control"))
+        discovery_fixture(case, mode)
+        case.mock.start()
+        try:
+            result = case.run_standalone(
+                "Explain the `@implement-spec` syntax." if mode == "discussion" else prompt
+            )
+        finally:
+            case.finish()
+        rows = case.mock.agent_requests
+        requests += len(rows)
+        titles += case.mock.title_requests
+        returns.append(result.returncode)
+        errors.extend(case.mock.errors)
+        case.check(result.returncode == 0 and len(rows) == len(script), "ran every scripted step")
+        case.check([r["workflow_copies"] for r in rows] == [copies] * len(script),
+                   f"{copies} workflow copies from the first request through the last")
+        case.check("<id>implement-spec</id>" not in case.mock.first_catalog,
+                   "workflow stays manual")
+        if len(script) > 1:
+            case.check(any(
+                e.get("type") == "tool_use" and e["part"].get("tool") == "read"
+                and e["part"]["state"]["status"] == "completed" for e in case.cli_events
+            ), "narrow read succeeds")
+        checks.extend((ok, f"{mode}: {label}") for ok, label in case.checks)
+        # Never include messages, fixture content, tool arguments or session IDs.
+        observed[mode] = {
+            key: [r[key] for r in rows] for key in ("message_bytes", "workflow_copies", "source_lines")
+        }
+    for mode in ("plain", "structured"):
+        control = observed[f"{mode}-control"]
+        guarded = observed[mode]
+        checks.append((
+            len(control["source_lines"]) == len(guarded["source_lines"]) == len(steps)
+            and control["source_lines"][-1] > 1000
+            and guarded["source_lines"][-1] < 500
+            and guarded["message_bytes"][-1] < control["message_bytes"][-1],
+            f"{mode}: fewer source lines and message bytes on the last request",
+        ))
+    return {
+        "name": "workflow-discovery", "observed": observed, "checks": checks,
+        "passed": all(ok for ok, _ in checks) and not errors, "errors": errors,
+        "agent_requests": requests, "title_requests": titles, "returns": returns,
+        "guard_trace": [], "cli_trace": [],
+    }
+
+
+def scenario_worker_discovery(root: Path, opencode: str) -> dict:
+    steps = [
+        tool_step("subagent", {
+            "agent": "general", "description": "Inspect synthetic source",
+            "prompt": "REPLAY_WORKER: Inspect the fixture.",
+        }),
+        text_step("Delegated."),
+        text_step("Done."),
+    ]
+    case = Case("worker-discovery", root, opencode, steps, plugin=True)
+    discovery_fixture(case, "plain")
+    case.mock.worker_steps = [
+        tool_step("shell", {"command": "cat xmms/fixture.c; sed -n '1,400p' xmms/fixture.c"}),
+        tool_step("read", {"path": "__PROJECT__/xmms/fixture.c", "offset": 425, "limit": 3}),
+        text_step("Checked."),
+    ]
+    case.mock.start()
+    try:
+        result = case.run_standalone("@implement-spec xmms-classic-demo1")
+    finally:
+        case.finish()
+    worker = [r for r in case.mock.agent_requests if r["worker"]]
+    case.check(result.returncode == 0, "handoff exits zero")
+    case.check([r["source_lines"] for r in worker] == [0, 0, 3],
+               "worker avoids the chained dump and receives the requested three lines")
+    case.check(all(r["workflow_copies"] == 0 for r in worker),
+               "worker does not inherit the parent workflow")
+    summary = case.result(traces=False)
+    summary["observed"] = {"worker_source_lines": [r["source_lines"] for r in worker]}
+    return summary
 
 
 def scenario_upstream_polling(root: Path, opencode: str) -> dict:
@@ -845,6 +991,8 @@ def main() -> int:
         "independent-work": scenario_independent_work,
         "guard-repeated-reads": scenario_guard,
         "skill-catalog": scenario_skill_catalog,
+        "workflow-discovery": scenario_discovery,
+        "worker-discovery": scenario_worker_discovery,
         "upstream-polling": scenario_upstream_polling,
     }
     results = []
@@ -874,6 +1022,8 @@ def main() -> int:
                 print(f"  [{'ok' if ok else 'FAIL'}] {description}")
             if result["errors"]:
                 print(f"  errors: {result['errors']}")
+            if "observed" in result:
+                print(f"  observed: {json.dumps(result['observed'])}")
             if result["guard_trace"]:
                 print("  guard trace:")
                 for line in result["guard_trace"]:

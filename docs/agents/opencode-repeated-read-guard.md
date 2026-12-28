@@ -49,13 +49,30 @@ Replay version: `opencode v2.6.6`.
 ```sh
 python3 tools/opencode/replay.py
 python3 tools/opencode/replay.py --scenario guard-repeated-reads
+python3 tools/opencode/replay.py --scenario workflow-discovery --json
 python3 -m unittest tools/opencode/test_session_report.py
 ```
 
-The replay creates isolated home/config/data/state directories, a temporary git
-project, a local mock OpenAI-compatible provider, and an optional copy of the
-guard plugin. It needs no network, credentials, or player build. The full
-captured output is attached at `docs/agents/opencode-replay-trace.txt`.
+The replay creates a temporary Git project with isolated home, configuration,
+data, cache and state directories. It scripts responses on a loopback provider.
+The default run removes these directories on exit.
+
+`workflow-discovery` sends the same synthetic ticket request as plain text
+and with a V2 skill attachment. A fixture hook supplies the attachment. Each
+control uses the compact catalog alone. The other runs load all project plugins.
+The mock counts copies of a marker in the workflow body on every request,
+including the first. It also tests a denied skill and a discussion of the syntax.
+
+Compare `observed` for `plain-control` and `plain`, or `structured-control`
+and `structured`. Each array has one value per model request. `source_lines`
+counts occurrences of synthetic source lines, including repeats. `message_bytes`
+measures the UTF-8 size of the serialized message array. The script fixes the
+tool sequence, so these counts cannot predict live model choices, token use or
+time to delegation.
+
+`worker-discovery` runs a general subagent inside the isolated server. The
+mock scripts a chained source dump, then a three-line read in that child.
+`worker_source_lines` counts source lines in the child's requests only.
 
 Observed results:
 
