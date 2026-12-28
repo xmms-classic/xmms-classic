@@ -22,9 +22,21 @@
 G_LOCK_DEFINE_STATIC(frame_lock);
 G_LOCK_DEFINE_STATIC(fft_lock);
 
+typedef struct
+{
+	gint time_ms;
+	gint nch;
+	gint length;
+	gint16 pcm[2][VIS_FRAME_PCM_SAMPLES];
+} VisFrameSlot;
+
 static gint16 frame_pcm[2][VIS_FRAME_PCM_SAMPLES];
 static gint frame_nch;
+static gint frame_length;
 static gboolean frame_valid;
+static VisFrameSlot frame_ring[VIS_FRAME_RING_CAPACITY];
+static guint ring_start;
+static guint ring_count;
 static gchar *frame_title;
 static guint16 title_revision = 1;
 
@@ -69,9 +81,101 @@ void vis_frame_capture(const void *pcm_data, gint nch)
 	G_LOCK(frame_lock);
 	memcpy(frame_pcm, pcm_data, sizeof (frame_pcm));
 	frame_nch = nch;
+	frame_length = VIS_FRAME_PCM_SAMPLES;
 	frame_valid = TRUE;
 	G_UNLOCK(frame_lock);
 	xmms_trace_stage_waited("vis.capture", start);
+}
+
+void vis_frame_push(gint time_ms, const void *pcm_data, gint nch,
+		    gint length)
+{
+	VisFrameSlot *slot;
+	gchar detail[32];
+	guint index;
+	gint64 start = 0;
+
+	if (!pcm_data || nch < 1)
+		return;
+	if (xmms_trace_enabled())
+	{
+		g_snprintf(detail, sizeof (detail), "nch=%d", nch);
+		xmms_trace_stage("vis.audio-arrival", detail);
+		start = g_get_monotonic_time();
+	}
+	G_LOCK(frame_lock);
+	if (ring_count == VIS_FRAME_RING_CAPACITY)
+	{
+		index = ring_start;
+		ring_start = (ring_start + 1) % VIS_FRAME_RING_CAPACITY;
+	}
+	else
+	{
+		index = (ring_start + ring_count) % VIS_FRAME_RING_CAPACITY;
+		ring_count++;
+	}
+	slot = &frame_ring[index];
+	slot->time_ms = time_ms;
+	slot->nch = nch;
+	slot->length = CLAMP(length, 0, VIS_FRAME_PCM_SAMPLES);
+	memcpy(slot->pcm, pcm_data, sizeof (slot->pcm));
+	G_UNLOCK(frame_lock);
+	xmms_trace_stage_waited("vis.capture", start);
+}
+
+gboolean vis_frame_select(gint time_ms)
+{
+	gint best = -1;
+	gint best_time = 0;
+	guint i;
+
+	G_LOCK(frame_lock);
+	for (i = 0; i < ring_count; i++)
+	{
+		guint index = (ring_start + i) % VIS_FRAME_RING_CAPACITY;
+
+		if (frame_ring[index].time_ms <= time_ms &&
+		    (best < 0 || frame_ring[index].time_ms >= best_time))
+		{
+			best = (gint) index;
+			best_time = frame_ring[index].time_ms;
+		}
+	}
+	if (best >= 0)
+	{
+		memcpy(frame_pcm, frame_ring[best].pcm, sizeof (frame_pcm));
+		frame_nch = frame_ring[best].nch;
+		frame_length = frame_ring[best].length;
+		frame_valid = TRUE;
+	}
+	else
+	{
+		frame_nch = 0;
+		frame_length = 0;
+		frame_valid = FALSE;
+	}
+	G_UNLOCK(frame_lock);
+	return best >= 0;
+}
+
+gboolean vis_frame_selected(gint16 pcm[2][VIS_FRAME_PCM_SAMPLES],
+			    gint *nch, gint *length)
+{
+	gboolean valid;
+
+	G_LOCK(frame_lock);
+	valid = frame_valid;
+	if (valid)
+	{
+		if (pcm)
+			memcpy(pcm, frame_pcm, sizeof (frame_pcm));
+		if (nch)
+			*nch = frame_nch;
+		if (length)
+			*length = frame_length;
+	}
+	G_UNLOCK(frame_lock);
+	return valid;
 }
 
 void vis_frame_clear(void)
@@ -79,6 +183,9 @@ void vis_frame_clear(void)
 	G_LOCK(frame_lock);
 	frame_valid = FALSE;
 	frame_nch = 0;
+	frame_length = 0;
+	ring_start = 0;
+	ring_count = 0;
 	G_UNLOCK(frame_lock);
 }
 

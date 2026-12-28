@@ -25,18 +25,12 @@
 #include "libxmms/xentry.h"
 #include "libxmms/trace.h"
 
-static pthread_mutex_t vis_mutex = PTHREAD_MUTEX_INITIALIZER;
-
-struct vis_node
-{
-	int time;
-	int nch;
-	int length;
-	gint16 data[2][512];
-};
+#pragma weak vis_frame_push
+#pragma weak vis_frame_clear
+#pragma weak vis_frame_select
+#pragma weak vis_frame_selected
 
 struct InputPluginData *ip_data;
-static GList *vis_list = NULL;
 
 gchar *input_info_text = NULL;
 extern PlayStatus *mainwin_playstatus;
@@ -59,21 +53,6 @@ void set_current_input_plugin(InputPlugin * ip)
 GList *get_input_list(void)
 {
 	return ip_data->input_list;
-}
-
-static void free_vis_data(void)
-{
-	GList *node;
-	pthread_mutex_lock(&vis_mutex);
-	node = vis_list;
-	while (node)
-	{
-		g_free(node->data);
-		node = g_list_next(node);
-	}
-	g_list_free(vis_list);
-	vis_list = NULL;
-	pthread_mutex_unlock(&vis_mutex);
 }
 
 static void convert_to_s16_ne(AFormat fmt, gpointer ptr, gint16 *left, gint16 *right,
@@ -199,24 +178,19 @@ InputVisType input_get_vis_type()
 }
 void input_add_vis_pcm(int time, AFormat fmt, int nch, int length, void *ptr)
 {
-	struct vis_node *vis_node;
+	gint16 data[2][VIS_FRAME_PCM_SAMPLES] = {{ 0 }};
 	int max;
+
+	if (nch < 1)
+		return;
 	max = length / nch;
 	if (fmt == FMT_U16_LE || fmt == FMT_U16_BE || fmt == FMT_U16_NE ||
 	    fmt == FMT_S16_LE || fmt == FMT_S16_BE || fmt == FMT_S16_NE)
 		max /= 2;
-	max = CLAMP(max, 0, 512);
-
-	vis_node = g_malloc0(sizeof(*vis_node));
-	vis_node->time = time;
-	vis_node->nch = nch;
-	vis_node->length = max;
-	convert_to_s16_ne(fmt,ptr,vis_node->data[0],vis_node->data[1],nch,max);
-	vis_frame_capture(vis_node->data, nch);
-
-	pthread_mutex_lock(&vis_mutex);
-	vis_list = g_list_append(vis_list, vis_node);
-	pthread_mutex_unlock(&vis_mutex);
+	max = CLAMP(max, 0, VIS_FRAME_PCM_SAMPLES);
+	convert_to_s16_ne(fmt, ptr, data[0], data[1], nch, max);
+	if (vis_frame_push)
+		vis_frame_push(time, data, nch, max);
 }
 
 gboolean input_check_file(gchar * filename)
@@ -274,9 +248,12 @@ void input_seek(int time)
 {
 	if (ip_data->playing && get_current_input_plugin())
 	{
-		free_vis_data();
+		if (vis_frame_clear)
+			vis_frame_clear();
 		playlist_notify_playback_seek();
 		get_current_input_plugin()->seek(time);
+		if (vis_frame_clear)
+			vis_frame_clear();
 	}
 }
 
@@ -294,7 +271,8 @@ void input_stop(void)
 			get_current_input_plugin()->stop();
 	}
 	ip_data->playing = FALSE;
-	free_vis_data();
+	if (vis_frame_clear)
+		vis_frame_clear();
 	ip_data->paused = FALSE;
 	playlist_notify_info_text_discard();
 	if (input_info_text)
@@ -519,36 +497,13 @@ gboolean get_input_paused(void)
 
 void input_update_vis(int time)
 {
-	GList *node;
-	struct vis_node *vis = NULL;
-	gboolean found = FALSE;
+	gint16 data[2][VIS_FRAME_PCM_SAMPLES];
+	gint nch = 0, length = 0;
 
-	pthread_mutex_lock(&vis_mutex);
-	node = vis_list;
-	while (g_list_next(node) && !found)
-	{
-		struct vis_node *visnext = node->next->data;
-		vis = node->data;
-
-		if (!(vis->time < time))
-			break;
-
-		vis_list = g_list_remove_link(vis_list, node);
-		g_list_free_1(node);
-		if (visnext->time >= time)
-		{
-			found = TRUE;
-			break;
-		}
-		g_free(vis);
-		node = vis_list;
-	}
-	pthread_mutex_unlock(&vis_mutex);
-	if (found)
-	{
-		vis_send_data(vis->data, vis->nch, vis->length);
-		g_free(vis);
-	}
+	if (vis_frame_select && vis_frame_selected &&
+	    vis_frame_select(time) &&
+	    vis_frame_selected(data, &nch, &length))
+		vis_send_data(data, nch, length);
 	else
 		vis_send_data(NULL, 0, 0);
 }
