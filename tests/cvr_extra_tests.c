@@ -447,7 +447,7 @@ static void test_async_cover_decode_bounded(void)
 						"png", NULL, NULL, NULL));
 	g_object_unref(src);
 	bytes = g_bytes_new_take(buffer, length);
-	decoded = cvr_pixbuf_from_bytes_bounded(bytes, 600);
+	decoded = cvr_pixbuf_from_bytes_bounded(bytes, 600, NULL);
 	g_assert_nonnull(decoded);
 	g_assert_cmpint(gdk_pixbuf_get_width(decoded), ==, 600);
 	g_assert_cmpint(gdk_pixbuf_get_height(decoded), ==, 400);
@@ -455,7 +455,7 @@ static void test_async_cover_decode_bounded(void)
 	g_object_unref(decoded);
 	g_bytes_unref(bytes);
 	bytes = g_bytes_new_static(huge_png, sizeof huge_png);
-	g_assert_null(cvr_pixbuf_from_bytes_bounded(bytes, 600));
+	g_assert_null(cvr_pixbuf_from_bytes_bounded(bytes, 600, NULL));
 	g_bytes_unref(bytes);
 
 	g_mkdir_with_parents(huge, 0700);

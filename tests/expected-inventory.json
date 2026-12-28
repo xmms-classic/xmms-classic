@@ -664,6 +664,7 @@
         "/coverviewerxp/async-cover-decode-bounded",
         "/coverviewerxp/async-load-keeps-prior-image",
         "/coverviewerxp/async-rapid-skips-reject-stale",
+        "/coverviewerxp/async-refresh-preserves-track",
         "/coverviewerxp/async-selection-rejects-stale",
         "/coverviewerxp/async-unload-while-loading",
         "/coverviewerxp/chrome-cache-interior-updates",

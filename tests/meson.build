@@ -739,6 +739,7 @@ cvr_plugin_sources = files(
   '../General/coverviewerxp/cvr_ogg.c',
   '../General/coverviewerxp/cvr_covers.c',
   '../General/coverviewerxp/cvr_cover_ops.c',
+  '../General/coverviewerxp/cvr_load.c',
   '../General/coverviewerxp/cvr_draw.c',
   '../General/coverviewerxp/cvr_dirty.c',
   '../General/coverviewerxp/cvr_cache.c',

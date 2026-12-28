@@ -149,6 +149,7 @@ if not get_option('coverviewerxp').disabled()
       'coverviewerxp/cvr_cache.c',
       'coverviewerxp/cvr_cache.h',
       'coverviewerxp/cvr_cover_ops.c',
+      'coverviewerxp/cvr_load.c',
       'coverviewerxp/cvr_draw.c',
       'coverviewerxp/cvr_dirty.c',
       'coverviewerxp/cvr_dirty.h',

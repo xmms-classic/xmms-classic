@@ -390,6 +390,51 @@ static void test_async_cold_folder(void)
 	dirty_fixture_free(f);
 }
 
+static void test_async_refresh_while_track_loads(void)
+{
+	DirtyFixture *f = dirty_fixture_new();
+	LoadGate gate;
+	gchar *dir_a = g_build_filename(f->root, "a", NULL);
+	gchar *dir_b = g_build_filename(f->root, "b", NULL);
+	gchar *track_b, *cover, *lyrics;
+	CvrState *st;
+	guint64 next_gen;
+
+	load_gate_init(&gate);
+	cover = make_cover(dir_a, "red.png", 0xff0000ffu, 64, 64);
+	g_free(cover);
+	cover = make_cover(dir_b, "blue.png", 0x0000ffffu, 64, 64);
+	g_free(cover);
+	track_b = write_track(dir_b, "Artist - Beta.mp3");
+	lyrics = write_lyrics(f, "Artist", "Beta", "[00:01.00]Beta line\n");
+	st = async_state_new(f, dir_a, "Artist - Alpha.mp3", "Artist - Alpha");
+	g_free(st->cfg.cover_directory);
+	st->cfg.cover_directory = g_strdup(dir_b);
+	next_gen = st->load_generation + 1;
+	load_gate_arm(&gate, next_gen);
+	cvr_load_set_test_hook(load_gate_hook, &gate);
+	cvr_window_update_track(st, track_b, "Artist - Beta");
+	load_gate_wait(&gate);
+	cvr_window_refresh_covers(st);
+	cvr_window_apply_config(st);
+	load_gate_release(&gate);
+	cvr_load_wait(st);
+	g_assert_nonnull(st->info);
+	g_assert_cmpstr(st->info->title, ==, "Beta");
+	g_assert_cmpuint(st->covers->paths->len, ==, 1);
+	g_assert_cmphex(pixbuf_pixel(st->cover_pixbuf), ==, 0x0000ffffu);
+	g_assert_nonnull(st->lrc);
+	g_assert_cmpstr(((CvrLrcLine *) g_ptr_array_index(
+		st->lrc->lines, 0))->text, ==, "Beta line");
+	cvr_state_free(st);
+	load_gate_clear(&gate);
+	g_free(lyrics);
+	g_free(track_b);
+	g_free(dir_a);
+	g_free(dir_b);
+	dirty_fixture_free(f);
+}
+
 void cvr_add_notify_tests(void)
 {
 	g_test_add_func("/coverviewerxp/notify-button-changes",
@@ -410,4 +455,6 @@ void cvr_add_notify_tests(void)
 			test_async_unload_while_loading);
 	g_test_add_func("/coverviewerxp/async-cold-folder",
 			test_async_cold_folder);
+	g_test_add_func("/coverviewerxp/async-refresh-preserves-track",
+			test_async_refresh_while_track_loads);
 }

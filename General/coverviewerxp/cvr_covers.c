@@ -314,7 +314,8 @@ static void bounded_size_prepared(GdkPixbufLoader *loader, gint width,
 	gdk_pixbuf_loader_set_size(loader, target_w, target_h);
 }
 
-static GdkPixbuf *load_bounded_stream(GInputStream *stream, gint max_edge)
+static GdkPixbuf *load_bounded_stream(GInputStream *stream, gint max_edge,
+				      GCancellable *cancel)
 {
 	GdkPixbufLoader *loader;
 	BoundedDecode state = { max_edge, FALSE };
@@ -328,7 +329,12 @@ static GdkPixbuf *load_bounded_stream(GInputStream *stream, gint max_edge)
 			 G_CALLBACK(bounded_size_prepared), &state);
 	while (!state.rejected)
 	{
-		n = g_input_stream_read(stream, buf, sizeof buf, NULL, NULL);
+		if (g_cancellable_is_cancelled(cancel))
+		{
+			ok = FALSE;
+			break;
+		}
+		n = g_input_stream_read(stream, buf, sizeof buf, cancel, NULL);
 		if (n <= 0)
 		{
 			if (n < 0)
@@ -354,7 +360,8 @@ static GdkPixbuf *load_bounded_stream(GInputStream *stream, gint max_edge)
 	return pixbuf;
 }
 
-GdkPixbuf *cvr_pixbuf_from_file_bounded(const gchar *path, gint max_edge)
+GdkPixbuf *cvr_pixbuf_from_file_bounded(const gchar *path, gint max_edge,
+					GCancellable *cancel)
 {
 	GFile *file;
 	GFileInputStream *stream;
@@ -363,16 +370,17 @@ GdkPixbuf *cvr_pixbuf_from_file_bounded(const gchar *path, gint max_edge)
 	if (!path || !*path)
 		return NULL;
 	file = g_file_new_for_path(path);
-	stream = g_file_read(file, NULL, NULL);
+	stream = g_file_read(file, cancel, NULL);
 	g_object_unref(file);
 	if (!stream)
 		return NULL;
-	pixbuf = load_bounded_stream(G_INPUT_STREAM(stream), max_edge);
+	pixbuf = load_bounded_stream(G_INPUT_STREAM(stream), max_edge, cancel);
 	g_object_unref(stream);
 	return pixbuf;
 }
 
-GdkPixbuf *cvr_pixbuf_from_bytes_bounded(GBytes *bytes, gint max_edge)
+GdkPixbuf *cvr_pixbuf_from_bytes_bounded(GBytes *bytes, gint max_edge,
+					 GCancellable *cancel)
 {
 	GInputStream *stream;
 	GdkPixbuf *pixbuf;
@@ -380,7 +388,7 @@ GdkPixbuf *cvr_pixbuf_from_bytes_bounded(GBytes *bytes, gint max_edge)
 	if (!bytes || g_bytes_get_size(bytes) == 0)
 		return NULL;
 	stream = g_memory_input_stream_new_from_bytes(bytes);
-	pixbuf = load_bounded_stream(stream, max_edge);
+	pixbuf = load_bounded_stream(stream, max_edge, cancel);
 	g_object_unref(stream);
 	return pixbuf;
 }

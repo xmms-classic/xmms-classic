@@ -202,16 +202,19 @@ static GdkPixbuf *bound_pixbuf(GdkPixbuf *pixbuf, gint max_edge)
 }
 
 static GdkPixbuf *prepare_cover(const gchar *path, GBytes *embedded,
-				const gchar *empty_picture, gint max_edge)
+				const gchar *empty_picture, gint max_edge,
+				GCancellable *cancel)
 {
 	GdkPixbuf *pixbuf = NULL;
 
 	if (path && *path)
-		pixbuf = cvr_pixbuf_from_file_bounded(path, max_edge);
+		pixbuf = cvr_pixbuf_from_file_bounded(path, max_edge, cancel);
 	if (!pixbuf && embedded)
-		pixbuf = cvr_pixbuf_from_bytes_bounded(embedded, max_edge);
+		pixbuf = cvr_pixbuf_from_bytes_bounded(embedded, max_edge,
+						       cancel);
 	if (!pixbuf && empty_picture && *empty_picture)
-		pixbuf = cvr_pixbuf_from_file_bounded(empty_picture, max_edge);
+		pixbuf = cvr_pixbuf_from_file_bounded(empty_picture, max_edge,
+						      cancel);
 	return bound_pixbuf(pixbuf, max_edge);
 }
 
@@ -275,7 +278,7 @@ CvrLoadResult *cvr_load_run_job(CvrLoadJob *job, GCancellable *cancel)
 			result->cover_pixbuf = prepare_cover(
 				cover_path_at(result->covers, 0),
 				info ? info->cover : NULL,
-				job->empty_picture, job->max_edge);
+				job->empty_picture, job->max_edge, cancel);
 		break;
 	}
 	case CVR_LOAD_COVERS:
@@ -297,7 +300,7 @@ CvrLoadResult *cvr_load_run_job(CvrLoadJob *job, GCancellable *cancel)
 				cover_path_at(result->covers,
 					      result->cover_index),
 				job->info ? job->info->cover : NULL,
-				job->empty_picture, job->max_edge);
+				job->empty_picture, job->max_edge, cancel);
 		break;
 	case CVR_LOAD_COVER:
 		result->cover_index = job->cover_index;
@@ -306,7 +309,7 @@ CvrLoadResult *cvr_load_run_job(CvrLoadJob *job, GCancellable *cancel)
 		if (!g_cancellable_is_cancelled(cancel))
 			result->cover_pixbuf = prepare_cover(
 				job->cover_path, job->embedded_cover,
-				job->empty_picture, job->max_edge);
+				job->empty_picture, job->max_edge, cancel);
 		break;
 	case CVR_LOAD_LYRICS:
 		prepare_lyrics(job->info, &result->lyrics_path, &result->lrc);
@@ -351,6 +354,7 @@ void cvr_load_apply_result(CvrState *st, CvrLoadResult *result)
 		result->cover_pixbuf = NULL;
 		if (st->covers_changed)
 			st->covers_changed(st->covers_changed_data);
+		cvr_load_run_deferred(st);
 		break;
 	case CVR_LOAD_COVERS:
 		cvr_cover_list_free(st->covers);
@@ -400,8 +404,8 @@ void cvr_load_wait(CvrState *st)
 		GMainContext *context = g_main_context_ref(loader->context);
 
 		g_mutex_lock(&loader->lock);
-		idle = !loader->running && !loader->pending &&
-		       loader->deliveries == 0;
+		idle = !loader->running && !loader->pending_track &&
+		       !loader->pending_aux && loader->deliveries == 0;
 		g_mutex_unlock(&loader->lock);
 		if (idle)
 		{
@@ -411,8 +415,8 @@ void cvr_load_wait(CvrState *st)
 		while (g_main_context_pending(context))
 			g_main_context_iteration(context, FALSE);
 		g_mutex_lock(&loader->lock);
-		idle = !loader->running && !loader->pending &&
-		       loader->deliveries == 0;
+		idle = !loader->running && !loader->pending_track &&
+		       !loader->pending_aux && loader->deliveries == 0;
 		wait_delivery = loader->deliveries > 0;
 		g_mutex_unlock(&loader->lock);
 		if (!idle)

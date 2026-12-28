@@ -78,9 +78,14 @@ struct CvrLoader
 	gboolean destroyed;
 	gboolean running;
 	gint deliveries;
-	CvrLoadJob *pending;
+	CvrLoadJob *pending_track;
+	CvrLoadJob *pending_aux;
 	GCancellable *active_cancel;
+	CvrLoadKind active_kind;
 	guint64 latest_generation;
+	guint64 latest_track_generation;
+	guint deferred_kinds;
+	gboolean deferred_reload_lyrics;
 };
 
 CvrTrackInfo *cvr_load_info_copy(const CvrTrackInfo *src);
@@ -89,6 +94,8 @@ void cvr_load_result_free(CvrLoadResult *result);
 CvrLoadResult *cvr_load_run_job(CvrLoadJob *job, GCancellable *cancel);
 void cvr_load_apply_result(CvrState *st, CvrLoadResult *result);
 void cvr_load_enqueue(CvrState *st, CvrLoadJob *job);
+void cvr_load_invalidate_track(CvrState *st);
+void cvr_load_run_deferred(CvrState *st);
 
 
 #endif

@@ -20,6 +20,7 @@
 #include "libxmms/trace.h"
 #include "cvr_ui.h"
 #include "cvr_cache.h"
+#include "cvr_load.h"
 #include "cvr_draw.h"
 #include "cvr_frame.h"
 #include "cvr_scale.h"
@@ -342,6 +343,7 @@ void cvr_window_update_track(CvrState *st, const gchar *file,
 		clear_track_content(st, TRUE);
 		cvr_window_set_cover_visibility(st, 0, FALSE);
 		cvr_window_redraw(st);
+		cvr_load_invalidate_track(st);
 		cvr_load_submit_cover(st);
 		return;
 	}
