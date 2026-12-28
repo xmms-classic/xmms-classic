@@ -18,6 +18,7 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
 #include "xmms.h"
+#include "libxmms/trace.h"
 
 struct EffectPluginData *ep_data;
 static pthread_mutex_t emutex = PTHREAD_MUTEX_INITIALIZER;
@@ -90,24 +91,22 @@ int effects_enabled(void)
 
 void effect_about(int i)
 {
-	GList *node = g_list_nth(ep_data->effect_list, i);
-	if (node)
-	{
-		EffectPlugin *effect = node->data;
-		if (effect && effect->about)
-			effect->about();
-	}
+	EffectPlugin *effect = g_list_nth_data(ep_data->effect_list, i);
+
+	if (!effect || !effect->about)
+		return;
+	XMMS_TRACE_CALLBACK("plugin.about.effect");
+	effect->about();
 }
 
 void effect_configure(int i)
 {
-	GList *node = g_list_nth(ep_data->effect_list, i);
-	if (node)
-	{
-		EffectPlugin *effect = node->data;
-		if (effect && effect->configure)
-			effect->configure();
-	}
+	EffectPlugin *effect = g_list_nth_data(ep_data->effect_list, i);
+
+	if (!effect || !effect->configure)
+		return;
+	XMMS_TRACE_CALLBACK("plugin.configure.effect");
+	effect->configure();
 }
 
 

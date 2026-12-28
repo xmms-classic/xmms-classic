@@ -28,7 +28,6 @@ libxmms_sources = files(
   'xentry.c',
   'xconvert.c',
   'charset.c',
-  'trace.c',
   'work.c',
   'work_dialog.c',
 )

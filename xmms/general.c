@@ -1,4 +1,5 @@
 #include "xmms.h"
+#include "libxmms/trace.h"
 
 #ifndef fixed
 #define fixed short
@@ -18,18 +19,22 @@ GList *get_general_enabled_list(void)
 
 void general_about(int i)
 {
-	GList *node = g_list_nth(gp_data->general_list, i);
+	GeneralPlugin *gp = g_list_nth_data(gp_data->general_list, i);
 
-	if (node && node->data && ((GeneralPlugin *) node->data)->about)
-		((GeneralPlugin *) node->data)->about();
+	if (!gp || !gp->about)
+		return;
+	XMMS_TRACE_CALLBACK("plugin.about.general");
+	gp->about();
 }
 
 void general_configure(int i)
 {
-	GList *node = g_list_nth(gp_data->general_list, i);
+	GeneralPlugin *gp = g_list_nth_data(gp_data->general_list, i);
 
-	if (node && node->data && ((GeneralPlugin *) node->data)->configure)
-		((GeneralPlugin *) node->data)->configure();
+	if (!gp || !gp->configure)
+		return;
+	XMMS_TRACE_CALLBACK("plugin.configure.general");
+	gp->configure();
 }
 
 void enable_general_plugin(int i, gboolean enable)

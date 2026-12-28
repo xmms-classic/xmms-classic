@@ -25,8 +25,10 @@
 #include <errno.h>
 #include <libxmms/xentry.h>
 #include <libxmms/util.h>
+#include "libxmms/work.h"
 #include <gdk/gdkkeysyms.h>
 #include "mpg123.h"
+#include "fileinfo_probe.h"
 #include "../id3-edit.h"
 #include <X11/Xlib.h>
 #include "xmms/widget.h"
@@ -66,21 +68,6 @@ static void set_entry_tag(GtkEntry * entry, char * tag, int length)
 static G_GNUC_UNUSED void get_entry_tag(GtkEntry * entry, char * tag, int length)
 {
 	strncpy(tag, gtk_editable_get_text(GTK_EDITABLE(entry)), length);
-}
-
-static struct id3v2tag_t *mpg123_file_info_get_id3v2(FILE *file)
-{
-	struct id3_tag *id3;
-	struct id3v2tag_t *tag;
-	if (!file)
-		return NULL;
-	fseek(file, 0, SEEK_SET);
-	id3 = id3_open_fp(file, 0);
-	if (!id3)
-		return NULL;
-	tag = mpg123_id3v2_get(id3);
-	id3_close(id3);
-	return tag;
 }
 
 static G_GNUC_UNUSED char *mpg123_file_info_get_id3v2_title(FILE *file)
@@ -275,9 +262,152 @@ static void genre_set_popdown(GtkWidget *combo, GList *genres)
 	g_object_unref(strings);
 }
 
+static XmmsWork *probe_work;
+
+typedef struct
+{
+	gchar *path;
+	gboolean disable_id3v2;
+} FileInfoJob;
+
+static void set_busy(gboolean busy)
+{
+	if (window)
+		g_object_set_data(G_OBJECT(window), "file-info-busy",
+				  busy ? GINT_TO_POINTER(1) : NULL);
+}
+
+static void cancel_probe(void)
+{
+	if (probe_work)
+	{
+		XmmsWork *work = probe_work;
+
+		probe_work = NULL;
+		xmms_work_free(work);
+	}
+}
+
 static void file_info_destroyed(GtkWidget * widget, gpointer data)
 {
+	cancel_probe();
 	*(GtkWidget **) data = NULL;
+}
+
+static gpointer file_info_run(gpointer data, GCancellable *cancel)
+{
+	FileInfoJob *job = data;
+
+	return mpg123_file_info_probe(job->path, job->disable_id3v2,
+				      cancel);
+}
+
+static void file_info_job_free(gpointer data)
+{
+	FileInfoJob *job = data;
+
+	if (!job)
+		return;
+	g_free(job->path);
+	g_free(job);
+}
+
+static void apply_file_info(Mpg123FileInfoResult *result)
+{
+	const char *emphasis[4];
+	const char *bool_label[2];
+	struct frame *frame;
+
+	emphasis[0] = _("None");
+	emphasis[1] = _("50/15 ms");
+	emphasis[2] = "";
+	emphasis[3] = _("CCITT J.17");
+	bool_label[0] = _("No");
+	bool_label[1] = _("Yes");
+	if (result->id3_found)
+	{
+		set_entry_tag(GTK_ENTRY(title_entry), result->tag.title, 30);
+		set_entry_tag(GTK_ENTRY(artist_entry), result->tag.artist, 30);
+		set_entry_tag(GTK_ENTRY(album_entry), result->tag.album, 30);
+		set_entry_tag(GTK_ENTRY(year_entry), result->tag.year, 4);
+		if (result->tag.u.v1_1.__zero == 0 &&
+		    result->tag.u.v1_1.track_number > 0)
+		{
+			set_entry_tag(GTK_ENTRY(comment_entry),
+				      result->tag.u.v1_1.comment, 28);
+			file_info_set_int(tracknum_entry,
+					  result->tag.u.v1_1.track_number);
+		}
+		else
+		{
+			set_entry_tag(GTK_ENTRY(comment_entry),
+				      result->tag.u.v1_0.comment, 30);
+			gtk_editable_set_text(GTK_EDITABLE(tracknum_entry), "");
+		}
+		genre_select_index(genre_find_index(genre_list,
+						    result->tag.genre));
+	}
+	if (result->id3v2)
+	{
+		file_info_set_text(title_entry, result->id3v2->title);
+		file_info_set_text(artist_entry, result->id3v2->artist);
+		file_info_set_text(album_entry, result->id3v2->album);
+		file_info_set_text(comment_entry, result->id3v2->comment);
+		file_info_set_int(year_entry, result->id3v2->year);
+		file_info_set_int(tracknum_entry,
+				  result->id3v2->track_number);
+		if (result->id3v2->genre)
+			genre_select_index(genre_find_name_index(
+				genre_list, result->id3v2->genre));
+	}
+	if (!result->frame_found)
+		return;
+	frame = &result->frame;
+	set_mpeg_level_label(frame->mpeg25, frame->lsf, frame->lay);
+	if (result->xing)
+	{
+		double tpf = mpg123_compute_tpf(frame);
+
+		label_set_text(mpeg_bitrate,
+			       _("Bitrate: Variable,\n"
+				 "avg. bitrate: %d kb/s"),
+			       (int)((result->xing_header.bytes * 8) /
+				     (tpf * result->xing_header.frames * 1000)));
+	}
+	else
+		label_set_text(mpeg_bitrate, _("Bitrate: %d kb/s"),
+			       tabsel_123[frame->lsf][frame->lay - 1]
+					 [frame->bitrate_index]);
+	label_set_text(mpeg_samplerate, _("Samplerate: %d Hz"),
+		       mpg123_freqs[frame->sampling_frequency]);
+	label_set_text(mpeg_flags, _("%s\nError protection: %s\n"
+				     "Copyright: %s\nOriginal: %s\n"
+				     "Emphasis: %s"),
+		       channel_mode_name(frame->mode),
+		       bool_label[frame->error_protection],
+		       bool_label[frame->copyright],
+		       bool_label[frame->original],
+		       emphasis[frame->emphasis]);
+	label_set_text(mpeg_fileinfo, _("%d frames\nFilesize: %lu B"),
+		       result->num_frames,
+		       (unsigned long) result->filesize);
+}
+
+static void file_info_done(gpointer result, gpointer data)
+{
+	XmmsWork *work = data;
+
+	if (window)
+	{
+		set_busy(FALSE);
+		if (result)
+			apply_file_info(result);
+	}
+	if (probe_work == work)
+	{
+		probe_work = NULL;
+		xmms_work_free(work);
+	}
 }
 
 static GtkWidget *file_info_entry_new(gint max_length)
@@ -302,19 +432,11 @@ static void file_info_grid_attach(GtkGrid * grid, GtkWidget * child,
 void mpg123_file_info_box(char *filename)
 {
 	int i;
-	struct id3v1tag_t tag;
-	FILE *fh;
 	char *tmp, *title;
-	const char *emphasis[4];
-	const char *bool_label[2];
+	FileInfoJob *job;
+	XmmsWork *work;
 
-	emphasis[0] = _("None");
-	emphasis[1] = _("50/15 ms");
-	emphasis[2] = "";
-	emphasis[3] = _("CCITT J.17");
-	bool_label[0] = _("No");
-	bool_label[1] = _("Yes");
-
+	cancel_probe();
 	if (!window)
 	{
 		GtkWidget *vbox, *hbox, *left_vbox, *table;
@@ -323,6 +445,8 @@ void mpg123_file_info_box(char *filename)
 		GtkWidget *bbox, *save, *remove_id3, *cancel;
 
 		window = gtk_window_new();
+		gtk_widget_set_name(window, "mpg123-file-info");
+		xmms_work_track_window(window);
 		gtk_window_set_resizable(GTK_WINDOW(window), FALSE);
 		g_signal_connect(window, "destroy",
 				 G_CALLBACK(file_info_destroyed), &window);
@@ -366,6 +490,7 @@ void mpg123_file_info_box(char *filename)
 		file_info_grid_attach(GTK_GRID(table), label, 0, 0, 1, 5, 5);
 
 		title_entry = gtk_entry_new();
+		gtk_widget_set_name(title_entry, "mpg123-title");
 		gtk_widget_set_hexpand(title_entry, TRUE);
 		gtk_widget_set_vexpand(title_entry, TRUE);
 		file_info_grid_attach(GTK_GRID(table), title_entry, 1, 0, 3, 0, 5);
@@ -375,6 +500,7 @@ void mpg123_file_info_box(char *filename)
 		file_info_grid_attach(GTK_GRID(table), label, 0, 1, 1, 5, 5);
 
 		artist_entry = file_info_entry_new(30);
+		gtk_widget_set_name(artist_entry, "mpg123-artist");
 		gtk_widget_set_hexpand(artist_entry, TRUE);
 		gtk_widget_set_vexpand(artist_entry, TRUE);
 		file_info_grid_attach(GTK_GRID(table), artist_entry, 1, 1, 3, 0, 5);
@@ -384,6 +510,7 @@ void mpg123_file_info_box(char *filename)
 		file_info_grid_attach(GTK_GRID(table), label, 0, 2, 1, 5, 5);
 
 		album_entry = file_info_entry_new(30);
+		gtk_widget_set_name(album_entry, "mpg123-album");
 		gtk_widget_set_hexpand(album_entry, TRUE);
 		gtk_widget_set_vexpand(album_entry, TRUE);
 		file_info_grid_attach(GTK_GRID(table), album_entry, 1, 2, 3, 0, 5);
@@ -393,6 +520,7 @@ void mpg123_file_info_box(char *filename)
 		file_info_grid_attach(GTK_GRID(table), label, 0, 3, 1, 5, 5);
 
 		comment_entry = file_info_entry_new(30);
+		gtk_widget_set_name(comment_entry, "mpg123-comment");
 		gtk_widget_set_hexpand(comment_entry, TRUE);
 		gtk_widget_set_vexpand(comment_entry, TRUE);
 		file_info_grid_attach(GTK_GRID(table), comment_entry, 1, 3, 3, 0, 5);
@@ -412,6 +540,7 @@ void mpg123_file_info_box(char *filename)
 		file_info_grid_attach(GTK_GRID(table), label, 2, 4, 1, 5, 5);
 
 		tracknum_entry = file_info_entry_new(3);
+		gtk_widget_set_name(tracknum_entry, "mpg123-track");
 		gtk_widget_set_size_request(tracknum_entry, 40, -1);
 		gtk_widget_set_hexpand(tracknum_entry, TRUE);
 		gtk_widget_set_vexpand(tracknum_entry, TRUE);
@@ -542,106 +671,26 @@ void mpg123_file_info_box(char *filename)
 
 	if (!strncasecmp(filename, "http://", 7))
 	{
+		set_busy(FALSE);
 		file_info_http(filename);
 		return;
 	}
 
 	gtk_widget_set_sensitive(id3_frame, TRUE);
-
-	if ((fh = fopen(current_filename, "rb")) != NULL)
+	set_busy(TRUE);
+	job = g_new0(FileInfoJob, 1);
+	job->path = g_strdup(current_filename);
+	job->disable_id3v2 = mpg123_cfg.disable_id3v2;
+	work = xmms_work_new(NULL);
+	if (!xmms_work_submit(work, "dialog.mpg123-file-probe",
+			      file_info_run, job, file_info_job_free,
+			      mpg123_file_info_result_free, file_info_done,
+			      work, NULL, NULL))
 	{
-		struct frame frm;
-		gboolean id3_found = FALSE;
-		struct id3v2tag_t *id3v2 = NULL;
-		guint8 *buf;
-		double tpf;
-		int pos;
-		xing_header_t xing_header;
-		guint32 num_frames;
-
-		if (!mpg123_cfg.disable_id3v2)
-			id3v2 = mpg123_file_info_get_id3v2(fh);
-
-		fseek(fh, -sizeof (tag), SEEK_END);
-		if (fread(&tag, 1, sizeof (tag), fh) == sizeof (tag))
-		{
-			if (!strncmp(tag.tag, "TAG", 3))
-			{
-				id3_found = TRUE;
-				set_entry_tag(GTK_ENTRY(title_entry), tag.title, 30);
-				set_entry_tag(GTK_ENTRY(artist_entry), tag.artist, 30);
-				set_entry_tag(GTK_ENTRY(album_entry), tag.album, 30);
-				set_entry_tag(GTK_ENTRY(year_entry), tag.year, 4);
-				if (tag.u.v1_1.__zero == 0 && tag.u.v1_1.track_number > 0)
-				{
-					set_entry_tag(GTK_ENTRY(comment_entry),
-						      tag.u.v1_1.comment, 28);
-					file_info_set_int(tracknum_entry,
-							  tag.u.v1_1.track_number);
-				}
-				else
-				{
-					set_entry_tag(GTK_ENTRY(comment_entry),
-						      tag.u.v1_0.comment, 30);
-					gtk_editable_set_text(GTK_EDITABLE(tracknum_entry), "");
-				}
-				genre_select_index(genre_find_index(genre_list, tag.genre));
-			}
-		}
-		if (id3v2)
-		{
-			file_info_set_text(title_entry, id3v2->title);
-			file_info_set_text(artist_entry, id3v2->artist);
-			file_info_set_text(album_entry, id3v2->album);
-			file_info_set_text(comment_entry, id3v2->comment);
-			file_info_set_int(year_entry, id3v2->year);
-			file_info_set_int(tracknum_entry, id3v2->track_number);
-			if (id3v2->genre)
-				genre_select_index(genre_find_name_index(
-					genre_list, id3v2->genre));
-			mpg123_id3v2_destroy(id3v2);
-		}
-		rewind(fh);
-
-		if (!mpg123_get_first_frame(fh, &frm, &buf))
-		{
-			fclose(fh);
-			return;
-		}
-
-		tpf = mpg123_compute_tpf(&frm);
-		set_mpeg_level_label(frm.mpeg25, frm.lsf, frm.lay);
-		pos = ftell(fh);
-		fseek(fh, 0, SEEK_END);
-		if (mpg123_get_xing_header(&xing_header, buf))
-		{
-			num_frames = xing_header.frames;
-			label_set_text(mpeg_bitrate,
-				       _("Bitrate: Variable,\n"
-					 "avg. bitrate: %d kb/s"),
-				       (int)((xing_header.bytes * 8) /
-					     (tpf * xing_header.frames * 1000)));
-		}
-		else
-		{
-			num_frames = ((ftell(fh) - pos - (id3_found ? 128 : 0)) /
-				      mpg123_compute_bpf(&frm)) + 1;
-			label_set_text(mpeg_bitrate,
-				       _("Bitrate: %d kb/s"),
-				       tabsel_123[frm.lsf][frm.lay - 1][frm.bitrate_index]);
-		}
-		label_set_text(mpeg_samplerate, _("Samplerate: %d Hz"),
-			       mpg123_freqs[frm.sampling_frequency]);
-		label_set_text(mpeg_flags, _("%s\nError protection: %s\n"
-					     "Copyright: %s\nOriginal: %s\n"
-					     "Emphasis: %s"),
-			       channel_mode_name(frm.mode),
-			       bool_label[frm.error_protection],
-			       bool_label[frm.copyright], bool_label[frm.original],
-			       emphasis[frm.emphasis]);
-		label_set_text(mpeg_fileinfo, _("%d frames\nFilesize: %lu B"),
-			       num_frames, ftell(fh));
-		g_free(buf);
-		fclose(fh);
+		file_info_job_free(job);
+		set_busy(FALSE);
+		xmms_work_free(work);
+		return;
 	}
+	probe_work = work;
 }

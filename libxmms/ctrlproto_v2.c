@@ -29,68 +29,43 @@
 #include <unistd.h>
 
 #include "ctrlproto.h"
+#include "ctrlproto_v2_internal.h"
 
-static const guint8 frame_magic[4] = { 'X', 'M', '2', 'F' };
 static const guint8 hello_magic[4] = { 'X', 'M', '2', 'H' };
-
-static guint16 get_le16(const guint8 *p)
-{
-	return (guint16) p[0] | ((guint16) p[1] << 8);
-}
-
-static guint32 get_le32(const guint8 *p)
-{
-	return (guint32) p[0] | ((guint32) p[1] << 8) |
-		((guint32) p[2] << 16) | ((guint32) p[3] << 24);
-}
-
-static void put_le16(guint8 *p, guint16 value)
-{
-	p[0] = (guint8) (value & 0xff);
-	p[1] = (guint8) ((value >> 8) & 0xff);
-}
-
-static void put_le32(guint8 *p, guint32 value)
-{
-	p[0] = (guint8) (value & 0xff);
-	p[1] = (guint8) ((value >> 8) & 0xff);
-	p[2] = (guint8) ((value >> 16) & 0xff);
-	p[3] = (guint8) ((value >> 24) & 0xff);
-}
 
 void xmms_ctrl_v2_header_encode(const XmmsCtrlV2FrameHeader *header,
 				guint8 out[XMMS_CTRL_V2_HEADER_SIZE])
 {
-	memcpy(out, frame_magic, sizeof (frame_magic));
+	memcpy(out, XMMS_CTRL_V2_FRAME_MAGIC, XMMS_CTRL_V2_FRAME_MAGIC_SIZE);
 	out[4] = header->version;
 	out[5] = header->type;
-	put_le16(out + 6, header->flags);
-	put_le32(out + 8, header->request_id);
-	put_le32(out + 12, header->command);
-	put_le32(out + 16, header->length);
+	xmms_ctrl_v2_put_le16(out + 6, header->flags);
+	xmms_ctrl_v2_put_le32(out + 8, header->request_id);
+	xmms_ctrl_v2_put_le32(out + 12, header->command);
+	xmms_ctrl_v2_put_le32(out + 16, header->length);
 }
 
 gboolean xmms_ctrl_v2_header_decode(const guint8 in[XMMS_CTRL_V2_HEADER_SIZE],
 				    XmmsCtrlV2FrameHeader *header)
 {
-	if (memcmp(in, frame_magic, sizeof (frame_magic)) != 0)
+	if (memcmp(in, XMMS_CTRL_V2_FRAME_MAGIC, XMMS_CTRL_V2_FRAME_MAGIC_SIZE) != 0)
 		return FALSE;
 	header->version = in[4];
 	header->type = in[5];
-	header->flags = get_le16(in + 6);
-	header->request_id = get_le32(in + 8);
-	header->command = get_le32(in + 12);
-	header->length = get_le32(in + 16);
+	header->flags = xmms_ctrl_v2_get_le16(in + 6);
+	header->request_id = xmms_ctrl_v2_get_le32(in + 8);
+	header->command = xmms_ctrl_v2_get_le32(in + 12);
+	header->length = xmms_ctrl_v2_get_le32(in + 16);
 	return TRUE;
 }
 
 void xmms_ctrl_v2_hello_request_encode(const XmmsCtrlV2HelloRequest *request,
 				       guint8 out[XMMS_CTRL_V2_HELLO_REQUEST_SIZE])
 {
-	put_le16(out, request->min_version);
-	put_le16(out + 2, request->max_version);
-	put_le32(out + 4, request->capabilities);
-	put_le32(out + 8, request->reserved);
+	xmms_ctrl_v2_put_le16(out, request->min_version);
+	xmms_ctrl_v2_put_le16(out + 2, request->max_version);
+	xmms_ctrl_v2_put_le32(out + 4, request->capabilities);
+	xmms_ctrl_v2_put_le32(out + 8, request->reserved);
 }
 
 gboolean xmms_ctrl_v2_hello_request_decode(const guint8 *in, gsize length,
@@ -98,21 +73,21 @@ gboolean xmms_ctrl_v2_hello_request_decode(const guint8 *in, gsize length,
 {
 	if (!in || length != XMMS_CTRL_V2_HELLO_REQUEST_SIZE)
 		return FALSE;
-	request->min_version = get_le16(in);
-	request->max_version = get_le16(in + 2);
-	request->capabilities = get_le32(in + 4);
-	request->reserved = get_le32(in + 8);
+	request->min_version = xmms_ctrl_v2_get_le16(in);
+	request->max_version = xmms_ctrl_v2_get_le16(in + 2);
+	request->capabilities = xmms_ctrl_v2_get_le32(in + 4);
+	request->reserved = xmms_ctrl_v2_get_le32(in + 8);
 	return TRUE;
 }
 
 void xmms_ctrl_v2_hello_reply_encode(const XmmsCtrlV2HelloReply *reply,
 				     guint8 out[XMMS_CTRL_V2_HELLO_REPLY_SIZE])
 {
-	put_le16(out, reply->version);
-	put_le16(out + 2, reply->status);
-	put_le32(out + 4, reply->capabilities);
-	put_le32(out + 8, reply->max_payload);
-	put_le32(out + 12, reply->reserved);
+	xmms_ctrl_v2_put_le16(out, reply->version);
+	xmms_ctrl_v2_put_le16(out + 2, reply->status);
+	xmms_ctrl_v2_put_le32(out + 4, reply->capabilities);
+	xmms_ctrl_v2_put_le32(out + 8, reply->max_payload);
+	xmms_ctrl_v2_put_le32(out + 12, reply->reserved);
 	memcpy(out + 16, reply->instance_id,
 	       XMMS_CTRL_INSTANCE_ID_SIZE);
 }
@@ -122,11 +97,11 @@ gboolean xmms_ctrl_v2_hello_reply_decode(const guint8 *in, gsize length,
 {
 	if (!in || length != XMMS_CTRL_V2_HELLO_REPLY_SIZE)
 		return FALSE;
-	reply->version = get_le16(in);
-	reply->status = get_le16(in + 2);
-	reply->capabilities = get_le32(in + 4);
-	reply->max_payload = get_le32(in + 8);
-	reply->reserved = get_le32(in + 12);
+	reply->version = xmms_ctrl_v2_get_le16(in);
+	reply->status = xmms_ctrl_v2_get_le16(in + 2);
+	reply->capabilities = xmms_ctrl_v2_get_le32(in + 4);
+	reply->max_payload = xmms_ctrl_v2_get_le32(in + 8);
+	reply->reserved = xmms_ctrl_v2_get_le32(in + 12);
 	memcpy(reply->instance_id, in + 16, XMMS_CTRL_INSTANCE_ID_SIZE);
 	return TRUE;
 }

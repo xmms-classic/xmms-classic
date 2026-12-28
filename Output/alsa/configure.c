@@ -30,7 +30,8 @@ static GtkWidget *mixer_devices_box, *mixer_devices_entry, *mixer_devices_drop;
 static GtkWidget *mixer_card_drop;
 static GPtrArray *device_ids = NULL;
 static GArray *card_ids = NULL;
-static XmmsWork *device_work;
+static XmmsWork *cards_work;
+static XmmsWork *devices_work;
 static XmmsWork *mixer_work;
 static gboolean updating_cards;
 
@@ -55,19 +56,22 @@ static void clear_lists(void)
 	}
 }
 
+static void release_work(XmmsWork **slot)
+{
+	XmmsWork *work = *slot;
+
+	if (!work)
+		return;
+	*slot = NULL;
+	xmms_work_free(work);
+}
+
 static void configure_win_destroyed(GtkWidget * widget, gpointer data)
 {
 	*(GtkWidget **) data = NULL;
-	if (device_work)
-	{
-		xmms_work_free(device_work);
-		device_work = NULL;
-	}
-	if (mixer_work)
-	{
-		xmms_work_free(mixer_work);
-		mixer_work = NULL;
-	}
+	release_work(&cards_work);
+	release_work(&devices_work);
+	release_work(&mixer_work);
 	clear_lists();
 	configure_win = NULL;
 	devices_entry = devices_drop = NULL;
@@ -147,11 +151,16 @@ static void request_mixer_devices(int card);
 static void cards_done(gpointer result, gpointer data)
 {
 	AlsaCardList *list = result;
-	GtkStringList *model = gtk_string_list_new(NULL);
-	gint selected = list->selected;
+	GtkStringList *model;
+	gint selected;
 	guint i;
 
 	(void) data;
+	release_work(&cards_work);
+	if (!list)
+		return;
+	model = gtk_string_list_new(NULL);
+	selected = list->selected;
 	for (i = 0; i < list->labels->len; i++)
 		gtk_string_list_append(model,
 			g_ptr_array_index(list->labels, i));
@@ -182,10 +191,14 @@ static void cards_done(gpointer result, gpointer data)
 static void devices_done(gpointer result, gpointer data)
 {
 	AlsaDeviceList *list = result;
-	GtkStringList *model = gtk_string_list_new(NULL);
+	GtkStringList *model;
 	guint i;
 
 	(void) data;
+	release_work(&devices_work);
+	if (!list)
+		return;
+	model = gtk_string_list_new(NULL);
 	if (device_ids)
 		g_ptr_array_free(device_ids, TRUE);
 	device_ids = g_ptr_array_new_with_free_func(g_free);
@@ -205,10 +218,14 @@ static void devices_done(gpointer result, gpointer data)
 static void mixer_done(gpointer result, gpointer data)
 {
 	AlsaMixerList *list = result;
-	GtkStringList *model = gtk_string_list_new(NULL);
+	GtkStringList *model;
 	guint i;
 
 	(void) data;
+	release_work(&mixer_work);
+	if (!list)
+		return;
+	model = gtk_string_list_new(NULL);
 	for (i = 0; i < list->names->len; i++)
 		gtk_string_list_append(model,
 			g_ptr_array_index(list->names, i));
@@ -219,11 +236,7 @@ static void mixer_done(gpointer result, gpointer data)
 
 static void request_mixer_devices(int card)
 {
-	if (mixer_work)
-	{
-		xmms_work_free(mixer_work);
-		mixer_work = NULL;
-	}
+	release_work(&mixer_work);
 	if (!mixer_devices_drop)
 		return;
 	mixer_work = xmms_work_new(NULL);
@@ -231,10 +244,7 @@ static void request_mixer_devices(int card)
 			      probe_mixer_run, GINT_TO_POINTER(card),
 			      NULL, free_mixer_list, mixer_done, NULL,
 			      NULL, NULL))
-	{
-		xmms_work_free(mixer_work);
-		mixer_work = NULL;
-	}
+		release_work(&mixer_work);
 }
 
 static void device_selected_cb(GtkDropDown * dropdown, GParamSpec * pspec,
@@ -426,24 +436,19 @@ void alsa_configure(void)
 	gtk_check_button_set_active(GTK_CHECK_BUTTON(softvolume_toggle_button),
 				     alsa_cfg.soft_volume);
 
-	device_work = xmms_work_new(NULL);
-	if (!xmms_work_submit(device_work, "dialog.alsa-cards",
+	cards_work = xmms_work_new(NULL);
+	if (!xmms_work_submit(cards_work, "dialog.alsa-cards",
 			      probe_cards_run,
 			      GINT_TO_POINTER(current_mixer_card),
 			      NULL, free_card_list, cards_done, NULL,
 			      NULL, NULL))
-	{
-		xmms_work_free(device_work);
-		device_work = NULL;
-	}
-	if (device_work && !xmms_work_submit(device_work,
-			      "dialog.alsa-devices", probe_devices_run, NULL,
-			      NULL, free_device_list, devices_done, NULL,
+		release_work(&cards_work);
+	devices_work = xmms_work_new(NULL);
+	if (!xmms_work_submit(devices_work, "dialog.alsa-devices",
+			      probe_devices_run, NULL, NULL,
+			      free_device_list, devices_done, NULL,
 			      NULL, NULL))
-	{
-		xmms_work_free(device_work);
-		device_work = NULL;
-	}
+		release_work(&devices_work);
 
 	gtk_notebook_append_page(GTK_NOTEBOOK(notebook), dev_vbox,
 				 gtk_label_new(_("Device settings")));

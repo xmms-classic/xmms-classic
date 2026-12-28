@@ -838,6 +838,7 @@
         "/ctrlserver/slow-reader-deadline",
         "/ctrlserver/payload-layout",
         "/ctrlserver/plugin-callback-slow-trace",
+        "/ctrlserver/plugin-callback-trace-disabled",
         "/ctrlserver/plugin-categories",
         "/ctrlserver/plugin-configure-about",
         "/ctrlserver/plugin-enable-select",
@@ -1900,6 +1901,25 @@
         "/mpg123-file-duration/headerless-vbr"
       ]
     },
+    "test-mpg123-fileinfo-async": {
+      "suites": [
+        "audio",
+        "audio-full",
+        "audio-standard",
+        "ui",
+        "unit"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        }
+      ],
+      "required_cases": [
+        "/mpg123-fileinfo/async-dialog"
+      ]
+    },
     "test-mpg123-fileinfo": {
       "suites": [
         "audio",
@@ -2248,6 +2268,25 @@
         "/playlist-wheel/text-follows-skin-scale"
       ]
     },
+    "test-file-info-async": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        }
+      ],
+      "required_cases": [
+        "/file-info-async/delayed-probe-main-context",
+        "/file-info-async/close-rejects-late-result",
+        "/file-info-async/unload-rejects-late-result",
+        "/file-info-async/done-frees-work"
+      ]
+    },
     "test-plugin-dialog": {
       "suites": [
         "integration",
@@ -2433,7 +2472,13 @@
         "integration",
         "ui"
       ],
-      "policy": "required",
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        }
+      ],
       "required_cases": [
         "/prefs-preset-live/settings-persist"
       ]
@@ -3147,6 +3192,38 @@
         "unit"
       ],
       "policy": "required"
+    },
+    "test-vorbis-fileinfo-async": {
+      "suites": [
+        "audio",
+        "audio-full",
+        "audio-standard",
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "test-vorbis-fileinfo-async: SKIP (FFmpeg unavailable)",
+          "absent_artifacts": [
+            "Input/libinput-ffmpeg.a"
+          ]
+        },
+        {
+          "reason": "test-vorbis-fileinfo-async: SKIP (Vorbis plugin unavailable)",
+          "absent_artifacts": [
+            "Input/libvorbis.so",
+            "plugins/Input/libvorbis.so"
+          ]
+        },
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        }
+      ],
+      "required_cases": [
+        "/vorbis-fileinfo/async-dialog"
+      ]
     },
     "test-vorbis-comments": {
       "suites": [

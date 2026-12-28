@@ -23,6 +23,7 @@
 #include "libxmms/titlestring.h"
 #include "libxmms/util.h"
 #include "libxmms/xentry.h"
+#include "libxmms/trace.h"
 
 static pthread_mutex_t vis_mutex = PTHREAD_MUTEX_INITIALIZER;
 
@@ -33,7 +34,6 @@ struct vis_node
 	int length;
 	gint16 data[2][512];
 };
-
 
 struct InputPluginData *ip_data;
 static GList *vis_list = NULL;
@@ -569,18 +569,18 @@ void input_set_info_text(gchar * text) { playlist_notify_info_text_set(text); }
 
 void input_about(gint index)
 {
-	InputPlugin *ip;
-
-	ip = g_list_nth(ip_data->input_list, index)->data;
-	if (ip && ip->about)
-		ip->about();
+	InputPlugin *ip = g_list_nth(ip_data->input_list, index)->data;
+	if (!ip || !ip->about)
+		return;
+	XMMS_TRACE_CALLBACK("plugin.about.input");
+	ip->about();
 }
 
 void input_configure(gint index)
 {
-	InputPlugin *ip;
-
-	ip = g_list_nth(ip_data->input_list, index)->data;
-	if (ip && ip->configure)
-		ip->configure();
+	InputPlugin *ip = g_list_nth(ip_data->input_list, index)->data;
+	if (!ip || !ip->configure)
+		return;
+	XMMS_TRACE_CALLBACK("plugin.configure.input");
+	ip->configure();
 }

@@ -67,18 +67,22 @@ void vis_disable_plugin(VisPlugin *vp)
 
 void vis_about(int i)
 {
-	GList *node = g_list_nth(vp_data->vis_list, i);
+	VisPlugin *vp = g_list_nth_data(vp_data->vis_list, i);
 
-	if (node && node->data && ((VisPlugin *) node->data)->about)
-		((VisPlugin *) node->data)->about();
+	if (!vp || !vp->about)
+		return;
+	XMMS_TRACE_CALLBACK("plugin.about.visualization");
+	vp->about();
 }
 
 void vis_configure(int i)
 {
-	GList *node = g_list_nth(vp_data->vis_list, i);
+	VisPlugin *vp = g_list_nth_data(vp_data->vis_list, i);
 
-	if (node && node->data && ((VisPlugin *) node->data)->configure)
-		((VisPlugin *) node->data)->configure();
+	if (!vp || !vp->configure)
+		return;
+	XMMS_TRACE_CALLBACK("plugin.configure.visualization");
+	vp->configure();
 }
 
 void vis_playback_start(void)
