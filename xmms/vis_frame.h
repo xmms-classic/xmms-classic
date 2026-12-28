@@ -8,6 +8,14 @@
 #define VIS_FRAME_FREQ_BINS 256
 #define VIS_FRAME_RING_CAPACITY 2048
 
+typedef struct
+{
+	gboolean pcm;
+	gint pcm_channels;
+	gboolean freq;
+	gint freq_channels;
+} VisFormatRequest;
+
 void vis_frame_capture(const void *pcm_data, gint nch);
 void vis_frame_push(gint time_ms, const void *pcm_data, gint nch,
 		    gint length);
@@ -17,19 +25,30 @@ gboolean vis_frame_selected(gint16 pcm[2][VIS_FRAME_PCM_SAMPLES],
 gboolean vis_frame_select_copy(gint time_ms,
 			       gint16 pcm[2][VIS_FRAME_PCM_SAMPLES],
 			       gint *nch, gint *length);
-gboolean vis_frame_select_compute(gint time_ms, gboolean want_pcm,
-				  gint pcm_channels, gboolean want_freq,
-				  gint freq_channels,
+gboolean vis_frame_select_compute(gint time_ms,
+				  const VisFormatRequest *request,
 				  gint16 pcm[2][VIS_FRAME_PCM_SAMPLES],
 				  gint16 freq[2][VIS_FRAME_FREQ_BINS]);
+gboolean vis_frame_read_prepared(gint time_ms,
+				 const VisFormatRequest *request,
+				 gint16 pcm[2][VIS_FRAME_PCM_SAMPLES],
+				 gint16 freq[2][VIS_FRAME_FREQ_BINS]);
+void vis_frame_request_formats(const VisFormatRequest *request);
+void vis_frame_prepare_requested(void);
 void vis_frame_clear(void);
 void vis_frame_set_title(const gchar *title);
 guint16 vis_frame_read_title(guint16 revision, gchar *dest, gsize size);
 gboolean vis_frame_available(void);
+guint64 vis_frame_selected_serial(void);
 void vis_frame_compute(gboolean want_pcm, gint pcm_channels,
 		       gboolean want_freq, gint freq_channels,
 		       gint16 pcm[2][VIS_FRAME_PCM_SAMPLES],
 		       gint16 freq[2][VIS_FRAME_FREQ_BINS]);
+void vis_frame_compute_frame(guint64 serial,
+			     gint16 raw[2][VIS_FRAME_PCM_SAMPLES],
+			     gint nch, const VisFormatRequest *request,
+			     gint16 pcm[2][VIS_FRAME_PCM_SAMPLES],
+			     gint16 freq[2][VIS_FRAME_FREQ_BINS]);
 
 void vis_calc_stereo_pcm(gint16 dest[2][VIS_FRAME_PCM_SAMPLES],
 			 gint16 src[2][VIS_FRAME_PCM_SAMPLES], gint nch);

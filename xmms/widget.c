@@ -17,6 +17,11 @@
  */
 #include "xmms.h"
 
+static WidgetDirtyNotify dirty_notify;
+static WidgetAttachNotify attach_notify;
+void widget_set_dirty_notify(WidgetDirtyNotify notify) { dirty_notify = notify; }
+void widget_set_attach_notify(WidgetAttachNotify notify) { attach_notify = notify; }
+
 int inside_widget(gint x, gint y, void *p)
 {
 	Widget *w = (Widget *) p;
@@ -57,13 +62,18 @@ void draw_widget(void *p)
 	lock_widget(w);
 	w->redraw = TRUE;
 	unlock_widget(w);
-
+	if (w->dirty_notify)
+		w->dirty_notify(p);
+	else if (dirty_notify)
+		dirty_notify(p);
 }
 
 void add_widget(GList ** list, void *w)
 {
 	(*list) = g_list_append(*list, w);
-	pthread_mutex_init(&((Widget *)w)->mutex,NULL);
+	pthread_mutex_init(&((Widget *) w)->mutex, NULL);
+	if (attach_notify)
+		attach_notify(list, w);
 }
 
 void handle_press_cb(GList * wlist, GtkWidget * widget, WidgetEvent * event)
@@ -104,7 +114,6 @@ void handle_motion_cb(GList * wlist, GtkWidget * widget, WidgetEvent * event)
 		wl = wl->next;
 	}
 }
-
 
 typedef struct
 {
@@ -187,7 +196,6 @@ static void widget_fill_event(WidgetEvent * event, GtkWidget * widget,
 	}
 }
 
-
 static void widget_click(GtkGestureClick *gesture, gint n_press, gdouble x,
 			 gdouble y, WidgetClickAdapter *adapter, WidgetEventType type)
 {
@@ -268,7 +276,6 @@ void widget_connect_click_full(GtkWidget *widget, WidgetEventCb press,
 	gtk_widget_add_controller(widget, GTK_EVENT_CONTROLLER(gesture));
 }
 
-
 static void widget_motion_motion(GtkEventControllerMotion * motion,
 				 gdouble x, gdouble y, gpointer data)
 {
@@ -318,7 +325,6 @@ void widget_connect_motion(GtkWidget * widget, WidgetEventCb cb, gpointer data)
 			 G_CALLBACK(widget_motion_motion), adapter);
 	gtk_widget_add_controller(widget, controller);
 }
-
 
 static gboolean widget_scroll_scroll(GtkEventControllerScroll * scroll,
 				     gdouble dx, gdouble dy, gpointer data)
@@ -370,7 +376,6 @@ void widget_connect_scroll(GtkWidget * widget, WidgetEventReturnCb cb,
 	gtk_widget_add_controller(widget, controller);
 }
 
-
 static gboolean widget_key_pressed(GtkEventControllerKey * key, guint keyval,
 				   guint keycode, GdkModifierType state,
 				   gpointer data)
@@ -413,7 +418,6 @@ void widget_connect_key(GtkWidget * widget, WidgetEventReturnCb cb,
 			 G_CALLBACK(widget_key_pressed), adapter);
 	gtk_widget_add_controller(widget, controller);
 }
-
 
 static void widget_focus_enter(GtkEventControllerFocus * focus, gpointer data)
 {
@@ -473,7 +477,6 @@ void widget_connect_focus(GtkWidget * widget, WidgetEventCb focus_in,
 	gtk_widget_add_controller(widget, controller);
 }
 
-
 static void widget_configure_resize(GtkDrawingArea * area, gint width,
 				    gint height, gpointer data)
 {
@@ -515,7 +518,6 @@ void widget_connect_configure(GtkWidget * area, WidgetEventReturnCb cb,
 			 adapter);
 }
 
-
 static gboolean widget_close_request(GtkWindow * window, gpointer data)
 {
 	WidgetCloseAdapter *adapter = data;
@@ -542,7 +544,6 @@ void widget_connect_close(GtkWidget * widget, WidgetCloseCb cb, gpointer data)
 	g_signal_connect(widget, "close-request",
 			 G_CALLBACK(widget_close_request), adapter);
 }
-
 
 void widget_event_update_pointer(GtkWidget * widget, WidgetEvent * event)
 {

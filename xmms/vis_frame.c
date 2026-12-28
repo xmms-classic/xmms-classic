@@ -17,16 +17,21 @@
 
 #include "libxmms/trace.h"
 #include "fft.h"
+#include "vis_format.h"
 #include "vis_frame.h"
+
+#define VIS_FRAME_REQUEST_TTL (2 * G_USEC_PER_SEC)
 
 G_LOCK_DEFINE_STATIC(frame_lock);
 G_LOCK_DEFINE_STATIC(fft_lock);
+G_LOCK_DEFINE_STATIC(request_lock);
 
 typedef struct
 {
 	gint time_ms;
 	gint nch;
 	gint length;
+	guint64 serial;
 	gint16 pcm[2][VIS_FRAME_PCM_SAMPLES];
 } VisFrameSlot;
 
@@ -34,11 +39,16 @@ static gint16 frame_pcm[2][VIS_FRAME_PCM_SAMPLES];
 static gint frame_nch;
 static gint frame_length;
 static gboolean frame_valid;
+static gboolean frame_explicit;
+static guint64 frame_serial;
+static guint64 serial_counter;
 static VisFrameSlot frame_ring[VIS_FRAME_RING_CAPACITY];
 static guint ring_start;
 static guint ring_count;
 static gchar *frame_title;
 static guint16 title_revision = 1;
+static guint requested_formats;
+static gint64 requested_at;
 
 void vis_frame_set_title(const gchar *title)
 {
@@ -83,6 +93,8 @@ void vis_frame_capture(const void *pcm_data, gint nch)
 	frame_nch = nch;
 	frame_length = VIS_FRAME_PCM_SAMPLES;
 	frame_valid = TRUE;
+	frame_explicit = TRUE;
+	frame_serial = ++serial_counter;
 	G_UNLOCK(frame_lock);
 	xmms_trace_stage_waited("vis.capture", start);
 }
@@ -118,18 +130,23 @@ void vis_frame_push(gint time_ms, const void *pcm_data, gint nch,
 	slot->time_ms = time_ms;
 	slot->nch = nch;
 	slot->length = CLAMP(length, 0, VIS_FRAME_PCM_SAMPLES);
+	slot->serial = ++serial_counter;
 	memcpy(slot->pcm, pcm_data, sizeof (slot->pcm));
-	memcpy(frame_pcm, slot->pcm, sizeof (frame_pcm));
-	frame_nch = slot->nch;
-	frame_length = slot->length;
-	frame_valid = TRUE;
+	if (!frame_explicit)
+	{
+		memcpy(frame_pcm, slot->pcm, sizeof (frame_pcm));
+		frame_nch = slot->nch;
+		frame_length = slot->length;
+		frame_valid = TRUE;
+		frame_serial = slot->serial;
+	}
 	G_UNLOCK(frame_lock);
 	xmms_trace_stage_waited("vis.capture", start);
 }
 
 static gboolean copy_frame_locked(gint time_ms,
 				  gint16 pcm[2][VIS_FRAME_PCM_SAMPLES],
-				  gint *nch, gint *length)
+				  gint *nch, gint *length, guint64 *serial)
 {
 	gint best = -1;
 	gint best_time = 0;
@@ -152,6 +169,8 @@ static gboolean copy_frame_locked(gint time_ms,
 			*nch = 0;
 		if (length)
 			*length = 0;
+		if (serial)
+			*serial = 0;
 		return FALSE;
 	}
 	if (pcm)
@@ -160,17 +179,22 @@ static gboolean copy_frame_locked(gint time_ms,
 		*nch = frame_ring[best].nch;
 	if (length)
 		*length = frame_ring[best].length;
+	if (serial)
+		*serial = frame_ring[best].serial;
 	return TRUE;
 }
 
 gboolean vis_frame_select(gint time_ms)
 {
 	gboolean found;
+	guint64 serial = 0;
 
 	G_LOCK(frame_lock);
 	found = copy_frame_locked(time_ms, frame_pcm, &frame_nch,
-				  &frame_length);
+				  &frame_length, &serial);
 	frame_valid = found;
+	frame_explicit = TRUE;
+	frame_serial = found ? serial : 0;
 	G_UNLOCK(frame_lock);
 	return found;
 }
@@ -182,7 +206,7 @@ gboolean vis_frame_select_copy(gint time_ms,
 	gboolean found;
 
 	G_LOCK(frame_lock);
-	found = copy_frame_locked(time_ms, pcm, nch, length);
+	found = copy_frame_locked(time_ms, pcm, nch, length, NULL);
 	G_UNLOCK(frame_lock);
 	return found;
 }
@@ -211,11 +235,14 @@ void vis_frame_clear(void)
 {
 	G_LOCK(frame_lock);
 	frame_valid = FALSE;
+	frame_explicit = FALSE;
+	frame_serial = 0;
 	frame_nch = 0;
 	frame_length = 0;
 	ring_start = 0;
 	ring_count = 0;
 	G_UNLOCK(frame_lock);
+	vis_format_clear();
 }
 
 gboolean vis_frame_available(void)
@@ -226,6 +253,17 @@ gboolean vis_frame_available(void)
 	valid = frame_valid;
 	G_UNLOCK(frame_lock);
 	return valid;
+}
+
+guint64 vis_frame_selected_serial(void)
+{
+	guint64 serial = 0;
+
+	G_LOCK(frame_lock);
+	if (frame_valid && frame_serial)
+		serial = frame_serial;
+	G_UNLOCK(frame_lock);
+	return serial;
 }
 
 void vis_calc_stereo_pcm(gint16 dest[2][VIS_FRAME_PCM_SAMPLES],
@@ -270,6 +308,7 @@ static void calc_freq(gint16 *dest, gint16 *src)
 		state = fft_init();
 	fft_perform(src, tmp_out, state);
 	G_UNLOCK(fft_lock);
+	xmms_trace_stage("vis.transform", NULL);
 	for (i = 0; i < VIS_FRAME_FREQ_BINS; i++)
 		dest[i] = ((gint) sqrt(tmp_out[i + 1])) >> 8;
 }
@@ -304,26 +343,41 @@ void vis_calc_stereo_freq(gint16 dest[2][VIS_FRAME_FREQ_BINS],
 		       VIS_FRAME_FREQ_BINS * sizeof (gint16));
 }
 
-static void compute_frame(gint16 frame[2][VIS_FRAME_PCM_SAMPLES], gint nch,
-			  gboolean want_pcm, gint pcm_channels,
-			  gboolean want_freq, gint freq_channels,
-			  gint16 pcm[2][VIS_FRAME_PCM_SAMPLES],
-			  gint16 freq[2][VIS_FRAME_FREQ_BINS])
+static gboolean selected_snapshot(gint16 pcm[2][VIS_FRAME_PCM_SAMPLES],
+				  gint *nch, guint64 *serial)
 {
-	if (want_pcm)
+	gboolean valid;
+
+	G_LOCK(frame_lock);
+	valid = frame_valid && frame_serial != 0;
+	if (valid)
 	{
-		if (pcm_channels == 1)
-			vis_calc_mono_pcm(pcm, frame, nch);
-		else
-			vis_calc_stereo_pcm(pcm, frame, nch);
+		memcpy(pcm, frame_pcm, sizeof (frame_pcm));
+		*nch = frame_nch;
+		*serial = frame_serial;
 	}
-	if (want_freq)
-	{
-		if (freq_channels == 1)
-			vis_calc_mono_freq(freq, frame, nch);
-		else
-			vis_calc_stereo_freq(freq, frame, nch);
-	}
+	G_UNLOCK(frame_lock);
+	return valid;
+}
+
+static void clear_format_buffers(gint16 pcm[2][VIS_FRAME_PCM_SAMPLES],
+				 gint16 freq[2][VIS_FRAME_FREQ_BINS])
+{
+	if (pcm)
+		memset(pcm, 0,
+		       sizeof (gint16) * 2 * VIS_FRAME_PCM_SAMPLES);
+	if (freq)
+		memset(freq, 0,
+		       sizeof (gint16) * 2 * VIS_FRAME_FREQ_BINS);
+}
+
+void vis_frame_compute_frame(guint64 serial,
+			     gint16 raw[2][VIS_FRAME_PCM_SAMPLES],
+			     gint nch, const VisFormatRequest *request,
+			     gint16 pcm[2][VIS_FRAME_PCM_SAMPLES],
+			     gint16 freq[2][VIS_FRAME_FREQ_BINS])
+{
+	vis_format_compute(serial, raw, nch, request, pcm, freq);
 }
 
 void vis_frame_compute(gboolean want_pcm, gint pcm_channels,
@@ -331,42 +385,92 @@ void vis_frame_compute(gboolean want_pcm, gint pcm_channels,
 		       gint16 pcm[2][VIS_FRAME_PCM_SAMPLES],
 		       gint16 freq[2][VIS_FRAME_FREQ_BINS])
 {
+	VisFormatRequest request = {
+		.pcm = want_pcm,
+		.pcm_channels = pcm_channels,
+		.freq = want_freq,
+		.freq_channels = freq_channels,
+	};
 	gint16 frame_copy[2][VIS_FRAME_PCM_SAMPLES];
 	gint nch = 0;
-	gboolean valid;
+	guint64 serial = 0;
 
-	memset(pcm, 0, sizeof (gint16) * 2 * VIS_FRAME_PCM_SAMPLES);
-	memset(freq, 0, sizeof (gint16) * 2 * VIS_FRAME_FREQ_BINS);
-	G_LOCK(frame_lock);
-	valid = frame_valid;
-	if (valid)
-	{
-		nch = frame_nch;
-		memcpy(frame_copy, frame_pcm, sizeof (frame_copy));
-	}
-	G_UNLOCK(frame_lock);
-	if (valid)
-		compute_frame(frame_copy, nch, want_pcm, pcm_channels,
-			      want_freq, freq_channels, pcm, freq);
+	if (!selected_snapshot(frame_copy, &nch, &serial))
+		clear_format_buffers(pcm, freq);
+	else
+		vis_format_compute(serial, frame_copy, nch, &request, pcm,
+				   freq);
 }
 
-gboolean vis_frame_select_compute(gint time_ms, gboolean want_pcm,
-				  gint pcm_channels, gboolean want_freq,
-				  gint freq_channels,
+gboolean vis_frame_select_compute(gint time_ms,
+				  const VisFormatRequest *request,
 				  gint16 pcm[2][VIS_FRAME_PCM_SAMPLES],
 				  gint16 freq[2][VIS_FRAME_FREQ_BINS])
 {
 	gint16 frame_copy[2][VIS_FRAME_PCM_SAMPLES];
 	gint nch = 0;
+	guint64 serial = 0;
 	gboolean found;
 
-	memset(pcm, 0, sizeof (gint16) * 2 * VIS_FRAME_PCM_SAMPLES);
-	memset(freq, 0, sizeof (gint16) * 2 * VIS_FRAME_FREQ_BINS);
 	G_LOCK(frame_lock);
-	found = copy_frame_locked(time_ms, frame_copy, &nch, NULL);
+	found = copy_frame_locked(time_ms, frame_copy, &nch, NULL, &serial);
 	G_UNLOCK(frame_lock);
 	if (found)
-		compute_frame(frame_copy, nch, want_pcm, pcm_channels,
-			      want_freq, freq_channels, pcm, freq);
+		vis_format_compute(serial, frame_copy, nch, request, pcm,
+				   freq);
+	else
+		clear_format_buffers(pcm, freq);
 	return found;
+}
+
+gboolean vis_frame_read_prepared(gint time_ms,
+				 const VisFormatRequest *request,
+				 gint16 pcm[2][VIS_FRAME_PCM_SAMPLES],
+				 gint16 freq[2][VIS_FRAME_FREQ_BINS])
+{
+	guint64 due_serial = 0;
+	gboolean found;
+
+	G_LOCK(frame_lock);
+	found = copy_frame_locked(time_ms, NULL, NULL, NULL, &due_serial);
+	G_UNLOCK(frame_lock);
+	if (!found || !due_serial)
+	{
+		clear_format_buffers(pcm, freq);
+		return FALSE;
+	}
+	return vis_format_read(due_serial, request, pcm, freq);
+}
+
+void vis_frame_request_formats(const VisFormatRequest *request)
+{
+	guint mask = vis_format_mask(request);
+
+	if (!mask)
+		return;
+	G_LOCK(request_lock);
+	requested_formats |= mask;
+	requested_at = g_get_monotonic_time();
+	G_UNLOCK(request_lock);
+}
+
+void vis_frame_prepare_requested(void)
+{
+	gint16 frame_copy[2][VIS_FRAME_PCM_SAMPLES];
+	gint nch = 0;
+	guint64 serial = 0;
+	gint64 now = g_get_monotonic_time();
+	guint mask;
+
+	G_LOCK(request_lock);
+	if (requested_formats &&
+	    now - requested_at > VIS_FRAME_REQUEST_TTL)
+		requested_formats = 0;
+	mask = requested_formats;
+	G_UNLOCK(request_lock);
+	if (!mask)
+		return;
+	if (!selected_snapshot(frame_copy, &nch, &serial))
+		return;
+	vis_format_prepare(serial, frame_copy, nch, mask);
 }

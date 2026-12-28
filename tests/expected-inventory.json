@@ -961,6 +961,7 @@
       "required_cases": [
         "/ctrlserver/vis-empty-frame",
         "/ctrlserver/vis-frame",
+        "/ctrlserver/vis-prepared-cache",
         "/ctrlserver/vis-title"
       ]
     },
@@ -2554,6 +2555,7 @@
         "/prefslaunch/batched-load",
         "/prefslaunch/batched-startup-failure",
         "/prefslaunch/failed-save-recovery",
+        "/prefslaunch/interrupted-apply-reconcile",
         "/prefslaunch/lifecycle",
         "/prefslaunch/slow-peer"
       ]
@@ -2593,6 +2595,15 @@
         "/prefsclient/async-timeout",
         "/prefsclient/config-apply-batch",
         "/prefsclient/config-apply-conflict",
+        "/prefsclient/config-apply-reconcile-accepted",
+        "/prefsclient/config-apply-reconcile-cancel",
+        "/prefsclient/config-apply-reconcile-cancel-before-acceptance",
+        "/prefsclient/config-apply-reconcile-mixed-outcome",
+        "/prefsclient/config-apply-reconcile-not-applied",
+        "/prefsclient/config-apply-reconcile-reconnect-pending",
+        "/prefsclient/config-apply-reconcile-truncated-body",
+        "/prefsclient/config-apply-reconcile-truncated-body-uncertain",
+        "/prefsclient/config-apply-reconcile-uncertain",
         "/prefsclient/config-preset-settings",
         "/prefsclient/config-round-trip",
         "/prefsclient/config-snapshot-batch",
@@ -2635,10 +2646,13 @@
       ],
       "policy": "required",
       "required_cases": [
+        "/prefs-save/close-after-acceptance-reconciles",
+        "/prefs-save/dropped-connection-preserves-pending",
         "/prefs-save/edit-revert",
         "/prefs-save/equalizer-conflict-refresh",
         "/prefs-save/immediate-plugin-toggle",
         "/prefs-save/initial-load-guards-and-cancels",
+        "/prefs-save/lost-reply-reconciles",
         "/prefs-save/options-conflict-refresh",
         "/prefs-save/output-failure",
         "/prefs-save/plugin-toggle-failure",
@@ -2648,6 +2662,8 @@
         "/prefs-save/slow-initial-reads",
         "/prefs-save/slow-plugin-close",
         "/prefs-save/startup-failure-keeps-page-insensitive",
+        "/prefs-save/truncated-reply-body-preserves-pending",
+        "/prefs-save/uncertain-reply-preserves-pending",
         "/prefs-save/unchanged-normalized"
       ]
     },
@@ -2826,6 +2842,23 @@
         "/scale-seams/matched-cover-size-roundtrips",
         "/scale-seams/shaded-window-survives-scale",
         "/scale-seams/unlinked-equalizer-displayed-contacts"
+      ]
+    },
+    "test-skin-paint": {
+      "suites": [
+        "integration",
+        "pixel",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        }
+      ],
+      "required_cases": [
+        "/skin-paint/hidden-playback-restores-pixels"
       ]
     },
     "test-skinnedwin-chrome": {
@@ -3016,12 +3049,14 @@
         "/vis-frame/mono-pcm",
         "/vis-frame/mono-source",
         "/vis-frame/no-frame-zero",
+        "/vis-frame/prepared-legacy-fetch",
         "/vis-frame/ring-bounds-slow",
         "/vis-frame/ring-pause-hold",
         "/vis-frame/ring-seek-clear",
         "/vis-frame/ring-select-due",
         "/vis-frame/select-concurrent",
         "/vis-frame/select-copy",
+        "/vis-frame/shared-format-cache",
         "/vis-frame/stereo-pcm",
         "/vis-frame/title-revision"
       ]
@@ -3178,8 +3213,12 @@
       ],
       "policy": "required",
       "required_cases": [
+        "/vis/classic-argument-no-frame",
+        "/vis/classic-argument-not-selected",
+        "/vis/classic-legacy-share-frequency",
         "/vis/main-analyzer-marks-redraw",
-        "/vis/shaded-analyzer-marks-redraw"
+        "/vis/shaded-analyzer-marks-redraw",
+        "/vis/widget-dirty-notifies-owner"
       ]
     },
     "test-visclient": {

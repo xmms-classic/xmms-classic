@@ -1,5 +1,101 @@
+#include "vis-trace-check.h"
 #include <string.h>
 #include "test-ctrlserver-support.h"
+#include "../xmms/vis_frame.h"
+#include "../xmms/vis_frame_request.h"
+
+static gchar *path;
+static gint legacy_time = 100;
+
+static guint transform_count(void)
+{
+	return vis_trace_count(path, "\"stage\":\"vis.transform\"");
+}
+
+static gboolean cached_vis_frame(gpointer data,
+				 const XmmsCtrlVisRequest *request,
+				 XmmsCtrlVisFrame *frame)
+{
+	(void) data;
+	return vis_frame_serve_request(legacy_time, request, frame);
+}
+
+static void fill_vis_source(gint16 source[2][VIS_FRAME_PCM_SAMPLES])
+{
+	gint i;
+
+	for (i = 0; i < VIS_FRAME_PCM_SAMPLES; i++)
+	{
+		source[0][i] = (i & 1) ? 12000 : -12000;
+		source[1][i] = (i & 1) ? -12000 : 12000;
+	}
+}
+
+static void request_vis_frame(const XmmsCtrlBackend *backend,
+			      const XmmsCtrlVisRequest *request,
+			      XmmsCtrlVisFrame *frame)
+{
+	struct timeval timeout = { 0, 500000 };
+	ServerPktHeader hdr;
+	gpointer reply = NULL;
+	int sv[2];
+	gint configured;
+
+	open_pair(sv);
+	configured = setsockopt(sv[0], SOL_SOCKET, SO_RCVTIMEO, &timeout,
+				sizeof (timeout));
+	g_assert_cmpint(configured, ==, 0);
+	send_request(sv[0], CMD_VIS_FRAME, request, sizeof (*request));
+	g_assert_cmpint(xmms_ctrl_serve_one(backend, NULL, sv[1]), ==,
+			XMMS_CTRL_SERVE_CLOSE);
+	recv_reply(sv[0], &hdr, &reply);
+	g_assert_cmpuint(hdr.data_length, ==, sizeof (*frame));
+	memcpy(frame, reply, sizeof (*frame));
+	g_free(reply);
+	close_pair(sv);
+}
+
+static void test_prepared_legacy_frame_and_socket_progress(void)
+{
+	XmmsCtrlVisRequest request = { XMMS_CTRL_VIS_WANT_FREQ, 1, 1, 0 };
+	XmmsCtrlVisFrame frame;
+	FakeBackend fake = { 0 };
+	XmmsCtrlBackend backend = fake_backend(&fake);
+	gint16 source[2][VIS_FRAME_PCM_SAMPLES];
+	guint before;
+
+	backend.vis_frame = cached_vis_frame;
+	vis_frame_clear();
+	fill_vis_source(source);
+	vis_frame_push(100, source, 2, VIS_FRAME_PCM_SAMPLES);
+	g_assert_true(vis_frame_select(100));
+	before = transform_count();
+	request_vis_frame(&backend, &request, &frame);
+	g_assert_cmpuint(frame.flags, ==, 0);
+	g_assert_cmpuint(frame.wants, ==, request.wants);
+	g_assert_cmpuint(frame.pcm_channels, ==, 0);
+	g_assert_cmpuint(frame.freq_channels, ==, 1);
+	g_assert_cmpuint(transform_count() - before, ==, 0);
+
+	vis_frame_prepare_requested();
+	g_assert_cmpuint(transform_count() - before, ==, 1);
+	request_vis_frame(&backend, &request, &frame);
+	g_assert_cmpuint(frame.flags, ==, XMMS_CTRL_VIS_FRAME_VALID);
+	g_assert_cmpuint(frame.freq_channels, ==, 1);
+	g_assert_cmpuint(transform_count() - before, ==, 1);
+
+	legacy_time = 110;
+	vis_frame_push(110, source, 2, VIS_FRAME_PCM_SAMPLES);
+	request_vis_frame(&backend, &request, &frame);
+	g_assert_cmpuint(frame.flags, ==, 0);
+	g_assert_cmpuint(transform_count() - before, ==, 1);
+	g_assert_true(vis_frame_select(110));
+	vis_frame_prepare_requested();
+	request_vis_frame(&backend, &request, &frame);
+	g_assert_cmpuint(transform_count() - before, ==, 2);
+	g_assert_cmpuint(frame.flags, ==, XMMS_CTRL_VIS_FRAME_VALID);
+	vis_frame_clear();
+}
 
 static void test_vis_frame_mirrors_wants(void)
 {
@@ -132,10 +228,19 @@ static void test_title_only_on_change(void)
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
+	g_autofree gchar *dir = g_dir_make_tmp("vis-trace-XXXXXX", NULL);
+	g_assert_nonnull(dir);
+	path = vis_trace_setup(dir, TRUE);
 	g_test_add_func("/ctrlserver/vis-title", test_title_only_on_change);
 	g_test_add_func("/ctrlserver/vis-frame",
 			test_vis_frame_mirrors_wants);
 	g_test_add_func("/ctrlserver/vis-empty-frame",
 			test_vis_empty_frame_is_defined);
-	return g_test_run();
+	g_test_add_func("/ctrlserver/vis-prepared-cache",
+			test_prepared_legacy_frame_and_socket_progress);
+	int result = g_test_run();
+	g_unlink(path);
+	g_free(path);
+	g_rmdir(dir);
+	return result;
 }

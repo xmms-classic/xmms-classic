@@ -349,6 +349,7 @@ PrefsClientRawResult *prefs_client_execute_request(PrefsClient *client, const Pr
 	     !write_all_io(client, user, fd, spec->argument, spec->length,
 			   deadline, &result->error)))
 		goto out;
+	result->sent = TRUE;
 	if (xmms_trace_enabled())
 	{
 		gchar detail[32];
@@ -369,15 +370,16 @@ PrefsClientRawResult *prefs_client_execute_request(PrefsClient *client, const Pr
 	if (reply_header.data_length > 0)
 	{
 		result->reply = g_try_malloc0(reply_header.data_length);
-		if (!result->reply ||
-		    !read_all_io(client, user, fd, result->reply,
-				 reply_header.data_length, deadline,
-				 &result->error))
+		if (!result->reply)
 		{
 			prefs_client_set_error(&result->error, PREFS_CLIENT_ERROR_PROTOCOL,
 				  "The player sent an invalid reply.");
 			goto out;
 		}
+		if (!read_all_io(client, user, fd, result->reply,
+				 reply_header.data_length, deadline,
+				 &result->error))
+			goto out;
 		result->reply_length = reply_header.data_length;
 	}
 	if (xmms_trace_enabled())
