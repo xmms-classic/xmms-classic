@@ -243,6 +243,11 @@ static gboolean apply_reply_reached(gpointer data)
 	return prefs_fake_server_apply_reply_reached(data);
 }
 
+static gboolean apply_reply_closed(gpointer data)
+{
+	return prefs_fake_server_apply_reply_closed(data);
+}
+
 static gboolean pump_until(gboolean (*predicate)(gpointer), gpointer data)
 {
 	gint64 deadline = g_get_monotonic_time() + 2 * G_TIME_SPAN_SECOND;
@@ -278,7 +283,7 @@ static void test_apply_reconcile_cancel_after_acceptance(void)
 					reconcile_done, &result);
 	g_assert_true(pump_until(apply_reply_reached, &fake));
 	g_cancellable_cancel(cancel);
-	g_usleep(50000);
+	g_assert_true(pump_until(apply_reply_closed, &fake));
 	prefs_fake_server_release_apply_reply(&fake);
 	wait_reconcile(&result);
 	g_assert_null(result.error);

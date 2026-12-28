@@ -164,8 +164,9 @@ static void apply_reconcile_ready(PrefsClient *client, GHashTable *values,
 {
 	ApplyContext *context = data;
 	guint i;
-	gboolean unapplied = FALSE;
-	(void) client;
+	gboolean any_unapplied = FALSE;
+	gboolean any_observed = FALSE;
+	GError *partial = NULL;
 
 	if (error || !values)
 	{
@@ -187,15 +188,36 @@ static void apply_reconcile_ready(PrefsClient *client, GHashTable *values,
 			return;
 		}
 		if (g_strcmp0(observed, baseline) == 0)
-			unapplied = TRUE;
+		{
+			any_unapplied = TRUE;
+			prefs_client_config_baseline_set(client, edit->section,
+							 edit->key,
+							 baseline);
+		}
+		else
+		{
+			any_observed = TRUE;
+			prefs_client_config_baseline_set(client, edit->section,
+							 edit->key,
+							 observed);
+		}
 		status = g_strcmp0(observed, edit->value) == 0 ?
 			PREFS_CLIENT_APPLY_OK : PREFS_CLIENT_APPLY_CONFLICT;
 		result = apply_result_new(edit, status, observed);
 		g_ptr_array_add(context->results, result);
 	}
-	if (unapplied)
+	if (any_unapplied)
 	{
-		apply_reconcile_not_applied(context);
+		if (!any_observed)
+		{
+			apply_reconcile_not_applied(context);
+			return;
+		}
+		prefs_client_set_error(&partial, PREFS_CLIENT_ERROR_UNCERTAIN,
+			"Some changes were saved and others were not confirmed. "
+			"Retry to apply the remaining settings.");
+		apply_finish(context, partial);
+		g_clear_error(&partial);
 		return;
 	}
 	apply_finish(context, NULL);

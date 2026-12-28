@@ -419,11 +419,16 @@ conflict atomicity. An older core rejects the batch and Preferences surfaces
 the apply failure; `CMD_CONFIG_SNAPSHOT` and the plugin-list batch command
 still fall back to their one-shot per-key and per-category commands. If the
 batch was sent and its reply is lost, times out or is cancelled before the
-outcome is known, Preferences reads the edited keys back through
-`CMD_CONFIG_SNAPSHOT`, advances the saved edit baseline to the observed values
-and reports unresolved outcomes as uncertain without replaying the batch or
-committing pending output changes; retrying then skips settings already in
-place.
+outcome is known, including a reply header whose body is truncated or lost,
+Preferences reads the edited keys back through `CMD_CONFIG_SNAPSHOT`. That
+reconciliation only covers a batch whose edits are all in one section and use
+unique keys; other batches report an uncertain outcome without changing the
+baseline. For a reconcilable batch, settings observed at the new value advance
+their baseline, settings still at their old baseline keep the old baseline so
+a retry sends only the remaining edits, and settings that cannot be read are
+reported as uncertain. Mixed outcomes report an uncertain outcome without
+rolling back or replaying settings already observed, and pending output changes
+are not committed; retrying then skips settings already in place.
 
 `CMD_PLUGIN_LIST_BATCH_IDENTITIES` (87) takes a non-empty array of up to
 `XMMS_CTRL_PLUGIN_BATCH_MAX` `XmmsCtrlCategoryRequest` records, each four

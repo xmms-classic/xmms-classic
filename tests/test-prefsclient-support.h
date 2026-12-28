@@ -80,5 +80,6 @@ void test_async_plugin_commands(void);
 void test_async_baseline_skip(void);
 void test_async_plugin_identities(void);
 void test_async_apply_result_disconnected(void);
+void register_prefsclient_reconcile_fault_tests(void);
 
 #endif
