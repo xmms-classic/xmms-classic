@@ -30,6 +30,7 @@ import hashlib
 import json
 import re
 import sys
+from collections import Counter
 from pathlib import Path
 
 GROUP_ORDER = ("head_reads", "status_variants", "pr_body_reads", "pr_title_reads")
@@ -78,6 +79,10 @@ def is_redacted(value) -> bool:
     return isinstance(value, str) and value.startswith("[redacted:")
 
 
+def visible(value) -> bool:
+    return isinstance(value, str) and bool(value.strip()) and not is_redacted(value)
+
+
 def shell_group(command: str) -> str | None:
     if has_control_operator(command):
         return None
@@ -98,21 +103,17 @@ def read_group(path: str) -> str | None:
     return None
 
 
-def result_digest(state: dict) -> tuple[str | None, bool]:
+def result_texts(state: dict) -> list[str] | None:
     content = state.get("content")
     if not isinstance(content, list) or not content:
-        return None, True
+        return None
     texts = []
     for part in content:
-        if not isinstance(part, dict):
-            return None, True
-        text = part.get("text")
+        text = fields(part).get("text")
         if not isinstance(text, str) or is_redacted(text):
-            return None, True
+            return None
         texts.append(text)
-    metadata = state.get("metadata")
-    exit_code = metadata.get("exit") if isinstance(metadata, dict) else None
-    return hashlib.sha256(json.dumps([texts, exit_code]).encode()).hexdigest(), False
+    return texts
 
 
 def status_only_text(texts: list[str]) -> bool:
@@ -131,8 +132,169 @@ def status_only_text(texts: list[str]) -> bool:
     return True
 
 
-def analyze_export(export: dict) -> dict:
-    info = export.get("info") if isinstance(export.get("info"), dict) else {}
+def fields(value) -> dict:
+    return value if isinstance(value, dict) and not is_redacted(value) else {}
+
+
+def count(value) -> int | None:
+    return value if type(value) is int and value >= 0 else None
+
+
+def token_counts(record: dict) -> dict:
+    tokens = fields(record.get("tokens"))
+    cache = fields(tokens.get("cache"))
+    return {
+        "fresh_input": count(tokens.get("input")),
+        "cache_read": count(cache.get("read")),
+        "cache_write": count(cache.get("write")),
+        "output": count(tokens.get("output")),
+        "reasoning": count(tokens.get("reasoning")),
+    }
+
+
+def estimate(characters: int) -> int:
+    return (characters + 3) // 4
+
+
+def output_source(name, args: dict) -> str:
+    if name == "shell":
+        command = args.get("command")
+        if not visible(command):
+            return "unknown"
+        if not has_control_operator(command):
+            program = command.split(maxsplit=1)[0]
+            return {"graft": "graft", "bd": "beads"}.get(program, "shell")
+        return "shell"
+    if name in ("read", "grep", "glob", "skill", "subagent", "webfetch", "websearch",
+                "patch", "execute"):
+        return name
+    return "other"
+
+
+class Efficiency:
+    def __init__(self, complete: bool):
+        self.complete = complete
+        self.prompts = []
+        self.calls = Counter()
+        self.known = Counter()
+        self.characters = Counter()
+        self.before = None
+        self.targets = {"read_paths": Counter(), "searches": Counter()}
+        self.hidden_targets = set()
+
+    def estimated_output(self):
+        if self.complete and self.calls == self.known:
+            return estimate(sum(self.characters.values()))
+        return None
+
+    def step(self, message: dict, tools: list[dict]):
+        tokens = token_counts(message)
+        parts = [tokens[key] for key in ("fresh_input", "cache_read", "cache_write")]
+        prompt = sum(parts) if None not in parts else None
+        self.prompts.append(prompt)
+        if (self.complete and self.before is None
+                and any(tool.get("name") == "subagent" for tool in tools)):
+            first = self.prompts[0]
+            self.before = {
+                "tool_calls": sum(self.calls.values()),
+                "prompt_tokens": prompt,
+                "growth_tokens": prompt - first if None not in (prompt, first) else None,
+                "estimated_tool_tokens": self.estimated_output(),
+            }
+
+    def tool(self, name, args: dict, texts: list[str] | None):
+        if not visible(name):
+            self.complete = False
+        source = output_source(name, args)
+        self.calls[source] += 1
+        if texts is not None:
+            self.known[source] += 1
+            self.characters[source] += sum(map(len, texts))
+        if name == "read":
+            path = args.get("path")
+            if visible(path):
+                self.targets["read_paths"][path] += 1
+            else:
+                self.hidden_targets.add("read_paths")
+        elif name in ("grep", "glob"):
+            if not isinstance(args.get("pattern"), str) or any(map(is_redacted, args.values())):
+                self.hidden_targets.add("searches")
+            else:
+                self.targets["searches"][name, json.dumps(args, sort_keys=True)] += 1
+
+    def overlap(self, child: Efficiency | None = None) -> dict:
+        result = {}
+        for key, targets in self.targets.items():
+            if not self.complete or key in self.hidden_targets:
+                result[key] = None
+            elif child is None:
+                result[key] = sum(targets.values()) - len(targets)
+            elif not child.complete or key in child.hidden_targets:
+                result[key] = None
+            else:
+                result[key] = len(targets.keys() & child.targets[key].keys())
+        return result
+
+    def report(self, totals: dict) -> dict:
+        measured = [size for size in self.prompts if size is not None]
+        commands_known = self.complete and not self.calls["unknown"]
+        return {
+            "cumulative_tokens": totals,
+            "prompt_tokens": {
+                "first": self.prompts[0] if self.prompts else None,
+                "peak": max(measured, default=None),
+                "latest": self.prompts[-1] if self.prompts else None,
+                "measured_steps": len(measured),
+            },
+            "graft_calls": self.calls["graft"] if commands_known else None,
+            "beads_calls": self.calls["beads"] if commands_known else None,
+            "delegation_calls": self.calls["subagent"] if self.complete else None,
+            "before_first_delegation": self.before,
+            "repeated_targets": self.overlap(),
+            "tool_output": {
+                "estimated_tokens": self.estimated_output(),
+                "known_calls": sum(self.known.values()),
+                "top_sources": [
+                    {"source": source, "calls": self.known[source],
+                     "characters": size, "estimated_tokens": estimate(size)}
+                    for source, size in self.characters.most_common(5)
+                ],
+            },
+        }
+
+
+def unpack(export: dict) -> dict:
+    export = fields(export)
+    if "messages" not in export and "info" not in export:
+        return fields(export.get("data"))
+    return export
+
+
+def analyze_export(export: dict, children=()) -> dict:
+    result, parent = analyze_session(unpack(export))
+    parent_id = result["session_id"]
+    seen = {parent_id}
+    for child in children:
+        child = unpack(child)
+        info = fields(child.get("info"))
+        child_id = info.get("id")
+        if (not parent_id or info.get("parentID") != parent_id
+                or not visible(child_id) or child_id in seen):
+            raise ValueError("--child requires a distinct session with matching info.parentID")
+        seen.add(child_id)
+        report, evidence = analyze_session(child)
+        result.setdefault("child_attempts", []).append({
+            "session_id": child_id,
+            "tool_calls": report["tool_calls"],
+            "efficiency": report["efficiency"],
+            "overlap": parent.overlap(evidence),
+        })
+    return result
+
+
+def analyze_session(export: dict) -> tuple[dict, Efficiency]:
+    info = fields(export.get("info"))
+    efficiency = Efficiency(isinstance(export.get("messages"), list))
     messages = export.get("messages") if isinstance(export.get("messages"), list) else []
     unavailable: set[str] = set()
     if not isinstance(export.get("info"), dict):
@@ -181,7 +343,8 @@ def analyze_export(export: dict) -> dict:
     nested_metadata_available = True
 
     for message in messages:
-        if not isinstance(message, dict):
+        if not visible(fields(message).get("type")):
+            efficiency.complete = False
             unavailable.add("message entry missing")
             continue
         kind = message.get("type")
@@ -202,13 +365,15 @@ def analyze_export(export: dict) -> dict:
         assistant_messages += 1
         content = message.get("content")
         if not isinstance(content, list):
+            efficiency.complete = False
             unavailable.add("assistant message content missing")
             content = []
         tools = []
         texts = []
         message_text_parts = 0
         for part in content:
-            if not isinstance(part, dict):
+            if not visible(fields(part).get("type")):
+                efficiency.complete = False
                 continue
             part_type = part.get("type")
             if part_type == "tool":
@@ -231,13 +396,16 @@ def analyze_export(export: dict) -> dict:
             else:
                 narrative_only_messages += 1
 
+        efficiency.step(message, tools)
         for tool in tools:
             tool_calls += 1
             name = tool.get("name")
-            state = tool.get("state") if isinstance(tool.get("state"), dict) else {}
-            state_input = state.get("input") if isinstance(state.get("input"), dict) else {}
+            state = fields(tool.get("state"))
+            state_input = fields(state.get("input"))
+            output = result_texts(state)
+            efficiency.tool(name, state_input, output)
             status = state.get("status")
-            metadata = state.get("metadata") if isinstance(state.get("metadata"), dict) else {}
+            metadata = fields(state.get("metadata"))
             if status not in ("completed", "error"):
                 failure_status_available = False
             if name == "shell" and status == "completed":
@@ -254,36 +422,35 @@ def analyze_export(export: dict) -> dict:
             target_key = None
             if name == "shell":
                 command = state_input.get("command")
-                if not isinstance(command, str) or is_redacted(command):
+                workdir = state_input.get("workdir", "")
+                if (not visible(command)
+                        or not isinstance(workdir, str) or is_redacted(workdir)):
                     command_grouping_available = False
                 else:
                     group = shell_group(command)
                     target_key = (
                         "shell",
                         normalize_command(command),
-                        state_input.get("workdir", ""),
+                        workdir,
                     )
             elif name == "read":
                 path = state_input.get("path")
-                if not isinstance(path, str) or is_redacted(path):
+                bounds = (state_input.get("offset"), state_input.get("limit"))
+                if (not visible(path)
+                        or any(n is not None and count(n) is None for n in bounds)):
                     command_grouping_available = False
                 else:
                     group = read_group(path)
-                    target_key = (
-                        "read",
-                        path,
-                        state_input.get("offset"),
-                        state_input.get("limit"),
-                    )
+                    target_key = ("read", path, *bounds)
             if group:
                 groups[group]["total"] += 1
 
             digest = None
-            digest_missing = False
             if not failed:
-                digest, digest_missing = result_digest(state)
-                if digest_missing:
+                if output is None:
                     identity_available = False
+                else:
+                    digest = hashlib.sha256(json.dumps([output, exit_code]).encode()).hexdigest()
 
             if failed:
                 failed_calls += 1
@@ -336,10 +503,9 @@ def analyze_export(export: dict) -> dict:
     if not nested_metadata_available:
         unavailable.add("nested_sessions: synthetic metadata missing or redacted")
 
-    tokens = info.get("tokens") if isinstance(info.get("tokens"), dict) else {}
-    output_tokens = tokens.get("output")
-    if not isinstance(output_tokens, int) or isinstance(output_tokens, bool):
-        output_tokens = None
+    totals = token_counts(info)
+    output_tokens = totals["output"]
+    if output_tokens is None:
         unavailable.add("output_tokens: info.tokens.output missing")
 
     for name in GROUP_ORDER:
@@ -366,13 +532,14 @@ def analyze_export(export: dict) -> dict:
     )
 
     result = {
-        "session_id": info.get("id"),
+        "session_id": info.get("id") if visible(info.get("id")) else None,
         "boundary": "top-level export only; nested child transcripts excluded",
         "assistant_messages": assistant_messages,
         "tool_calls": tool_calls,
         "text_parts": text_parts,
         "output_tokens": output_tokens,
         "output_tokens_source": "info.tokens.output",
+        "efficiency": efficiency.report(totals),
         "groups": groups,
         "group_total": group_total,
         "group_share_percent": group_share,
@@ -400,13 +567,46 @@ def analyze_export(export: dict) -> dict:
         },
         "unavailable": sorted(unavailable),
     }
-    return result
+    return result, efficiency
+
+
+def value(item):
+    return "unavailable" if item is None else str(item)
+
+
+def format_efficiency(evidence: dict) -> list[str]:
+    prompt = evidence["prompt_tokens"]
+    totals = evidence["cumulative_tokens"]
+    output = evidence["tool_output"]
+    sources = ", ".join(
+        f"{row['source']}={row['estimated_tokens']}" for row in output["top_sources"]
+    )
+    repeats = evidence["repeated_targets"]
+    lines = [
+        f"Measured prompt tokens ({prompt['measured_steps']} steps): "
+        f"first={value(prompt['first'])}, peak={value(prompt['peak'])}, "
+        f"latest={value(prompt['latest'])}",
+        "Cumulative tokens (info.tokens): "
+        + ", ".join(f"{key}={value(n)}" for key, n in totals.items()),
+        f"Estimated tool output: {value(output['estimated_tokens'])} tokens "
+        f"({output['known_calls']} calls with text; top sources: {sources or 'unavailable'})",
+        f"Calls: graft={value(evidence['graft_calls'])}, Beads={value(evidence['beads_calls'])}, "
+        f"subagent={value(evidence['delegation_calls'])}",
+        f"Repeated targets: read paths={value(repeats['read_paths'])}, "
+        f"searches={value(repeats['searches'])}",
+    ]
+    before = evidence["before_first_delegation"]
+    if before:
+        lines.append(
+            f"Before first delegation: calls={value(before['tool_calls'])}, "
+            f"prompt tokens={value(before['prompt_tokens'])}, "
+            f"growth={value(before['growth_tokens'])}, "
+            f"estimated tool tokens={value(before['estimated_tool_tokens'])}"
+        )
+    return lines
 
 
 def format_text(result: dict) -> str:
-    def value(item):
-        return "unavailable" if item is None else str(item)
-
     lines = [
         f"Session report: {result['session_id'] or 'unavailable'}",
         f"Boundary: {result['boundary']}",
@@ -414,6 +614,7 @@ def format_text(result: dict) -> str:
         f"Tool calls: {value(result['tool_calls'])}",
         f"Text parts: {value(result['text_parts'])}",
         f"Output tokens: {value(result['output_tokens'])} ({result['output_tokens_source']})",
+        *format_efficiency(result["efficiency"]),
         "Command groups:",
     ]
     for name in GROUP_ORDER:
@@ -447,12 +648,22 @@ def format_text(result: dict) -> str:
             + (", ".join(result["unavailable"]) if result["unavailable"] else "none"),
         ]
     )
+    for attempt in result.get("child_attempts", []):
+        overlap = attempt["overlap"]
+        lines.append(
+            f"Child {attempt['session_id']} ({attempt['tool_calls']} calls), "
+            f"shared with parent: read paths={value(overlap['read_paths'])}, "
+            f"searches={value(overlap['searches'])}"
+        )
+        lines.extend("  " + line for line in format_efficiency(attempt["efficiency"]))
     return "\n".join(lines)
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("export", nargs="?", default="-", help="session export JSON or -")
+    parser.add_argument("--child", type=Path, action="append", default=[],
+                        help="compare a direct child export (repeat for separate attempts)")
     parser.add_argument("--json", action="store_true", help="emit JSON")
     args = parser.parse_args()
     try:
@@ -460,10 +671,11 @@ def main() -> int:
             data = json.load(sys.stdin)
         else:
             data = json.loads(Path(args.export).read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as error:
+        children = (json.loads(path.read_text(encoding="utf-8")) for path in args.child)
+        result = analyze_export(data, children)
+    except (OSError, ValueError) as error:
         print(f"session_report: {error}", file=sys.stderr)
         return 2
-    result = analyze_export(data)
     if args.json:
         print(json.dumps(result, indent=2, sort_keys=True))
     else:
