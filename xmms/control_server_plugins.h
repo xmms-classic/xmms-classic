@@ -7,6 +7,8 @@ GByteArray *xmms_ctrl_handle_plugin_list(const XmmsCtrlBackend *backend,
 					 gconstpointer data, guint32 length);
 GByteArray *xmms_ctrl_handle_plugin_list_identities(
 	const XmmsCtrlBackend *backend, gconstpointer data, guint32 length);
+GByteArray *xmms_ctrl_handle_plugin_list_batch_identities(
+	const XmmsCtrlBackend *backend, gconstpointer data, guint32 length);
 GByteArray *xmms_ctrl_handle_plugin_state(const XmmsCtrlBackend *backend,
 					  gconstpointer data,
 					  guint32 length);

@@ -256,8 +256,35 @@ static void test_slow_peer_enqueue_ack(void)
 	g_ptr_array_unref(harness.fake.plugins);
 }
 
+static void test_v1_rejects_v2_only_commands(void)
+{
+	const guint16 commands[] = {
+		CMD_SYNC, CMD_SUBSCRIBE, CMD_UNSUBSCRIBE,
+		CMD_PLAYBACK_SNAPSHOT, CMD_PLAYBACK_STATE,
+		CMD_PLAYBACK_POSITION, CMD_SHUTDOWN_EVENT
+	};
+	CtrlDispatchHarness harness;
+	guint i;
+
+	ctrl_dispatch_harness_start(&harness);
+	for (i = 0; i < G_N_ELEMENTS(commands); i++)
+	{
+		gint fd = ctrl_test_connect(&harness.address);
+
+		ctrl_test_set_recv_timeout(fd, 2000);
+		send_request(fd, commands[i], NULL, 0);
+		g_assert_true(ctrl_test_wait_for_peer_close(fd, 2000));
+		close(fd);
+	}
+	g_assert_cmpuint(ctrl_dispatch_harness_actions(&harness), ==, 0);
+	g_assert_cmpuint(outbox_pending_count(&harness), ==, 0);
+	ctrl_dispatch_harness_stop(&harness);
+}
+
 void register_ctrlserver_order_tests(void)
 {
+	g_test_add_func("/ctrlserver/v1-rejects-v2-only-commands",
+			test_v1_rejects_v2_only_commands);
 	g_test_add_func("/ctrlserver/enqueue-ack-order",
 			test_enqueue_ack_order);
 	g_test_add_func("/ctrlserver/no-duplicate-ack",

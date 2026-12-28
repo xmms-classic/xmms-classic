@@ -91,7 +91,7 @@ GtkWidget *find_button(GtkWidget *root, const char *label)
 	return NULL;
 }
 
-static GtkWidget *find_check_button(GtkWidget *root, const char *label)
+GtkWidget *find_check_button(GtkWidget *root, const char *label)
 {
 	GtkWidget *child;
 
@@ -459,6 +459,7 @@ static void test_output_failure_keeps_pending(void)
 }
 
 
+
 int main(int argc, char **argv)
 
 {
@@ -479,6 +480,10 @@ int main(int argc, char **argv)
 			test_plugin_toggle_is_immediate);
 	g_test_add_func("/prefs-save/output-failure",
 			test_output_failure_keeps_pending);
+	g_test_add_func("/prefs-save/initial-load-guards-and-cancels",
+			test_initial_load_guards_and_cancels);
+	g_test_add_func("/prefs-save/startup-failure-keeps-page-insensitive",
+			test_startup_failure_shows_error_keeps_page_insensitive);
 	g_test_add_func("/prefs-save/slow-initial-reads",
 			test_slow_initial_reads_keep_gtk_usable);
 	g_test_add_func("/prefs-save/slow-apply-close",

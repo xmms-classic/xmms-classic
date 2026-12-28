@@ -29,17 +29,42 @@ struct ConfigPersistWriter
 	gpointer ops_data;
 	ConfigPersistSerializeFunc serialize;
 	ConfigPersistFreeFunc free_snapshot;
+	ConfigPersistNotifyFunc notify;
+	gpointer notify_data;
 	GMutex lock;
 	GCond cond;
 	GThread *thread;
 	ConfigPersistJob *queued;
 	guint64 generation;
+	guint64 completed_generation;
+	guint64 completed_seq;
+	gint64 retry_at;
+	guint retry_attempt;
+	guint retry_base_ms;
+	guint retry_max_ms;
 	gboolean writing;
-	gboolean blocked;
 	gboolean stop;
 	gboolean last_ok;
 	gchar *last_error;
 };
+
+guint config_persist_backoff_delay_ms(guint base_ms, guint max_ms,
+				      guint attempt)
+{
+	guint64 delay;
+
+	if (base_ms == 0)
+		base_ms = 1;
+	if (max_ms < base_ms)
+		max_ms = base_ms;
+	delay = base_ms;
+	while (attempt > 0 && delay < max_ms)
+	{
+		delay *= 2;
+		attempt--;
+	}
+	return (guint) MIN(delay, (guint64) max_ms);
+}
 
 static gboolean persist_write_atomic(ConfigPersistWriter *writer,
 				     const gchar *filename,
@@ -174,19 +199,39 @@ static gpointer persist_worker(gpointer data)
 	for (;;)
 	{
 		ConfigPersistJob *job;
+		ConfigPersistNotifyFunc notify;
+		gpointer notify_data;
 		guint64 generation;
 		gchar *buffer;
 		gchar *error = NULL;
 		gsize length = 0;
 		gboolean ok;
 
-		while (!writer->stop &&
-		       (!writer->queued || writer->blocked))
-			g_cond_wait(&writer->cond, &writer->lock);
+		while (!writer->stop)
+		{
+			gint64 now;
+
+			if (!writer->queued)
+			{
+				g_cond_wait(&writer->cond, &writer->lock);
+				continue;
+			}
+			if (writer->retry_at == 0)
+				break;
+			now = g_get_monotonic_time();
+			if (now >= writer->retry_at)
+			{
+				writer->retry_at = 0;
+				break;
+			}
+			g_cond_wait_until(&writer->cond, &writer->lock,
+					  writer->retry_at);
+		}
 		if (writer->stop)
 			break;
 		job = writer->queued;
 		writer->queued = NULL;
+		writer->retry_at = 0;
 		generation = job->generation;
 		writer->writing = TRUE;
 		g_mutex_unlock(&writer->lock);
@@ -211,24 +256,41 @@ static gpointer persist_worker(gpointer data)
 
 		g_mutex_lock(&writer->lock);
 		writer->writing = FALSE;
+		writer->completed_generation = generation;
+		writer->completed_seq++;
 		writer->last_ok = ok;
 		g_free(writer->last_error);
 		writer->last_error = error;
 		if (ok)
 		{
 			persist_job_free(writer, job);
+			writer->retry_attempt = 0;
+			writer->retry_at = 0;
 		}
 		else if (writer->generation == generation &&
 			 !writer->queued)
 		{
+			guint delay = config_persist_backoff_delay_ms(
+				writer->retry_base_ms, writer->retry_max_ms,
+				writer->retry_attempt);
+
 			writer->queued = job;
-			writer->blocked = TRUE;
+			if (writer->retry_attempt < 31)
+				writer->retry_attempt++;
+			writer->retry_at = g_get_monotonic_time() +
+				(gint64) delay * 1000;
 		}
 		else
 		{
 			persist_job_free(writer, job);
 		}
+		notify = writer->notify;
+		notify_data = writer->notify_data;
 		g_cond_broadcast(&writer->cond);
+		g_mutex_unlock(&writer->lock);
+		if (notify)
+			notify(notify_data);
+		g_mutex_lock(&writer->lock);
 	}
 	g_mutex_unlock(&writer->lock);
 	return NULL;
@@ -249,6 +311,8 @@ ConfigPersistWriter *config_persist_writer_new(
 	writer->serialize = serialize;
 	writer->free_snapshot = free_snapshot;
 	writer->last_ok = TRUE;
+	writer->retry_base_ms = CONFIG_PERSIST_RETRY_BASE_MS;
+	writer->retry_max_ms = CONFIG_PERSIST_RETRY_MAX_MS;
 	g_mutex_init(&writer->lock);
 	g_cond_init(&writer->cond);
 	writer->thread = g_thread_new("config-persist", persist_worker,
@@ -272,6 +336,31 @@ void config_persist_writer_free(ConfigPersistWriter *writer)
 	g_free(writer);
 }
 
+void config_persist_writer_set_retry_policy(ConfigPersistWriter *writer,
+					    guint base_ms, guint max_ms)
+{
+	g_return_if_fail(writer != NULL);
+	if (base_ms == 0)
+		base_ms = 1;
+	if (max_ms < base_ms)
+		max_ms = base_ms;
+	g_mutex_lock(&writer->lock);
+	writer->retry_base_ms = base_ms;
+	writer->retry_max_ms = max_ms;
+	g_mutex_unlock(&writer->lock);
+}
+
+void config_persist_writer_set_notify(ConfigPersistWriter *writer,
+				      ConfigPersistNotifyFunc notify,
+				      gpointer data)
+{
+	g_return_if_fail(writer != NULL);
+	g_mutex_lock(&writer->lock);
+	writer->notify = notify;
+	writer->notify_data = data;
+	g_mutex_unlock(&writer->lock);
+}
+
 void config_persist_writer_submit(ConfigPersistWriter *writer,
 				  const gchar *filename, gpointer snapshot)
 {
@@ -284,23 +373,61 @@ void config_persist_writer_submit(ConfigPersistWriter *writer,
 	job->snapshot = snapshot;
 	g_mutex_lock(&writer->lock);
 	job->generation = ++writer->generation;
-	persist_job_free(writer, writer->queued);
+	if (writer->queued)
+	{
+		if (writer->queued->generation > writer->completed_generation)
+			writer->completed_generation =
+				writer->queued->generation;
+		persist_job_free(writer, writer->queued);
+	}
 	writer->queued = job;
-	writer->blocked = FALSE;
+	writer->retry_at = 0;
+	writer->retry_attempt = 0;
 	g_cond_broadcast(&writer->cond);
 	g_mutex_unlock(&writer->lock);
+}
+
+gboolean config_persist_writer_retry(ConfigPersistWriter *writer)
+{
+	gboolean queued;
+
+	g_return_val_if_fail(writer != NULL, FALSE);
+	g_mutex_lock(&writer->lock);
+	queued = writer->queued != NULL;
+	if (queued)
+	{
+		writer->retry_at = 0;
+		writer->retry_attempt = 0;
+		g_cond_broadcast(&writer->cond);
+	}
+	g_mutex_unlock(&writer->lock);
+	return queued;
 }
 
 gboolean config_persist_writer_flush(ConfigPersistWriter *writer)
 {
 	gboolean ok;
+	guint64 target;
+	guint64 start_seq;
 
 	g_return_val_if_fail(writer != NULL, FALSE);
 	g_mutex_lock(&writer->lock);
-	if (writer->queued && writer->blocked)
-		writer->blocked = FALSE;
+	if (!writer->writing && !writer->queued)
+	{
+		ok = writer->last_ok;
+		g_mutex_unlock(&writer->lock);
+		return ok;
+	}
+	if (writer->queued)
+	{
+		writer->retry_at = 0;
+		writer->retry_attempt = 0;
+	}
+	target = writer->generation;
+	start_seq = writer->completed_seq;
 	g_cond_broadcast(&writer->cond);
-	while (writer->writing || (writer->queued && !writer->blocked))
+	while (!(writer->completed_seq > start_seq &&
+		 writer->completed_generation >= target))
 		g_cond_wait(&writer->cond, &writer->lock);
 	ok = writer->last_ok;
 	g_mutex_unlock(&writer->lock);

@@ -20,6 +20,12 @@ static inline guint32 xmms_ctrl_v2_get_le32(const guint8 *p)
 		((guint32) p[2] << 16) | ((guint32) p[3] << 24);
 }
 
+static inline guint64 xmms_ctrl_v2_get_le64(const guint8 *p)
+{
+	return (guint64) xmms_ctrl_v2_get_le32(p) |
+		((guint64) xmms_ctrl_v2_get_le32(p + 4) << 32);
+}
+
 static inline void xmms_ctrl_v2_put_le16(guint8 *p, guint16 value)
 {
 	p[0] = (guint8) (value & 0xff);
@@ -32,6 +38,12 @@ static inline void xmms_ctrl_v2_put_le32(guint8 *p, guint32 value)
 	p[1] = (guint8) ((value >> 8) & 0xff);
 	p[2] = (guint8) ((value >> 16) & 0xff);
 	p[3] = (guint8) ((value >> 24) & 0xff);
+}
+
+static inline void xmms_ctrl_v2_put_le64(guint8 *p, guint64 value)
+{
+	xmms_ctrl_v2_put_le32(p, (guint32) (value & 0xffffffffu));
+	xmms_ctrl_v2_put_le32(p + 4, (guint32) (value >> 32));
 }
 
 #endif

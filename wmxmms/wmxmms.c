@@ -40,6 +40,7 @@
 int timeout_tag = 0;
 
 void init(void);
+int timeout_func(gpointer data);
 
 GtkWidget *window, *icon_win;
 GtkWidget *window_area, *icon_area;
@@ -64,7 +65,7 @@ widget_xid(GtkWidget *w)
 	return GDK_SURFACE_XID(gtk_native_get_surface(GTK_NATIVE(w)));
 }
 
-static void
+void
 apply_shape(GtkWidget *w, GdkPixbuf *src)
 {
 	Display *dpy;
@@ -135,7 +136,7 @@ apply_shape(GtkWidget *w, GdkPixbuf *src)
 	XDestroyImage(image);
 }
 
-static void
+void
 set_window_hints(GtkWidget *w, gboolean position)
 {
 	XSizeHints hints;
@@ -158,7 +159,7 @@ set_window_hints(GtkWidget *w, gboolean position)
 	XSetWMNormalHints(dpy, xid, &hints);
 }
 
-static void
+void
 set_class_hint(GtkWidget *w)
 {
 	XClassHint class_hint;
@@ -166,120 +167,6 @@ set_class_hint(GtkWidget *w)
 	class_hint.res_name = "wmxmms";
 	class_hint.res_class = "Wmxmms";
 	XSetClassHint(widget_display(w), widget_xid(w), &class_hint);
-}
-
-static gboolean window_hints_set = FALSE;
-
-int timeout_func(gpointer data)
-{
-	XMMS_TRACE_CALLBACK("dock.poll");
-	int new_pos, pos;
-	gboolean playing, running;
-
-	if (!window_hints_set && gtk_widget_get_mapped(window))
-	{
-		set_class_hint(window);
-		set_class_hint(icon_win);
-		set_window_hints(icon_win, TRUE);
-		set_window_hints(window, has_geometry);
-		window_hints_set = TRUE;
-	}
-
-	XMMS_TRACE_WAIT("dock.ipc.is_running",
-			running = xmms_remote_is_running(xmms_session));
-
-	if (running)
-	{
-		if (!xmms_running)
-		{
-			apply_shape(icon_win, pixmap);
-			apply_shape(window, pixmap);
-			xmms_running = running;
-			redraw_window();
-		}
-		if (!volslider_dragging)
-		{
-			int vl, vr;
-			XMMS_TRACE_WAIT("dock.ipc.get_volume",
-					xmms_remote_get_volume(xmms_session, &vl, &vr));
-
-			new_pos = ((vl > vr ? vl : vr) * 40) / 100;
-
-			if (new_pos < 0)
-				new_pos = 0;
-			if (new_pos > VOLSLIDER_HEIGHT)
-				new_pos = VOLSLIDER_HEIGHT;
-
-			if (volslider_pos != new_pos)
-			{
-				volslider_pos = new_pos;
-				redraw_window();
-			}
-		}
-
-		update_tooltip();
-
-		XMMS_TRACE_WAIT("dock.ipc.is_playing",
-				playing = xmms_remote_is_playing(xmms_session));
-		if (!playing && seekslider_visible)
-		{
-			seekslider_visible = FALSE;
-			seekslider_dragging = FALSE;
-			seekslider_pos = -1;
-			redraw_window();
-		}
-		else if (playing)
-		{
-			int len, p;
-			XMMS_TRACE_WAIT("dock.ipc.get_playlist_pos",
-					p = xmms_remote_get_playlist_pos(xmms_session));
-			XMMS_TRACE_WAIT("dock.ipc.get_playlist_time",
-					len = xmms_remote_get_playlist_time(xmms_session, p));
-			if (len == -1)
-			{
-				seekslider_visible = FALSE;
-				seekslider_dragging = FALSE;
-				seekslider_pos = -1;
-				redraw_window();
-			}
-			else if (!seekslider_dragging)
-			{
-				seekslider_visible = TRUE;
-				XMMS_TRACE_WAIT("dock.ipc.get_output_time",
-						pos = xmms_remote_get_output_time(xmms_session));
-				if (len != 0)
-					new_pos = (pos * SEEKSLIDER_MAX) / len;
-				else
-					new_pos = 0;
-				if (new_pos < 0)
-					new_pos = 0;
-				if (new_pos > SEEKSLIDER_MAX)
-					new_pos = SEEKSLIDER_MAX;
-				if (seekslider_pos != new_pos)
-				{
-					seekslider_pos = new_pos;
-					redraw_window();
-				}
-			}
-		}
-	}
-	else
-	{
-		if (xmms_running)
-		{
-			if (song_title)
-			{
-				gtk_widget_set_tooltip_text(window_area, NULL);
-				gtk_widget_set_tooltip_text(icon_area, NULL);
-			}
-			apply_shape(icon_win, launch_pixmap);
-			apply_shape(window, launch_pixmap);
-			xmms_running = FALSE;
-			redraw_window();
-		}
-	}
-
-	return TRUE;
 }
 
 gboolean drag_data_received(GtkDropTarget *target, const GValue *value, gdouble x, gdouble y, gpointer data)

@@ -10,6 +10,8 @@
 #include "xmms.h"
 #include "control_backend.h"
 #include "control_plugins.h"
+#include "control_subscriptions.h"
+#include "playback_notify.h"
 #include "vis_host_control.h"
 #include "vis_frame.h"
 #include "prefs_config.h"
@@ -86,6 +88,112 @@ static gboolean core_vis_frame(gpointer data,
 	return TRUE;
 }
 
+static XmmsCtrlRegistry *ctrl_registry;
+static XmmsCtrlSubscriptions *ctrl_subscriptions;
+static guint metadata_listener;
+static guint position_listener;
+static guint state_listener;
+static guint transition_listener;
+
+static gboolean core_playback_snapshot(gpointer data,
+				       XmmsCtrlPlaybackSnapshot *snapshot)
+{
+	gint volume_left = 0;
+	gint volume_right = 0;
+	gint pos;
+	gint time_ms;
+	gchar *title = NULL;
+
+	(void) data;
+	memset(snapshot, 0, sizeof (*snapshot));
+	snapshot->playback_id = playlist_notify_playback_id();
+	pos = get_playlist_position();
+	snapshot->playlist_pos = pos > 0 ? (guint32) pos : 0;
+	snapshot->playlist_length = get_playlist_length() > 0 ?
+		(guint32) get_playlist_length() : 0;
+	if (get_input_playing())
+		snapshot->state = get_input_paused() ?
+			XMMS_CTRL_PLAYBACK_PAUSED :
+			XMMS_CTRL_PLAYBACK_PLAYING;
+	else
+		snapshot->state = XMMS_CTRL_PLAYBACK_STOPPED;
+	time_ms = input_get_time();
+	snapshot->time_ms = time_ms > 0 ? (guint32) time_ms : 0;
+	if (cfg.repeat)
+		snapshot->flags |= XMMS_CTRL_PLAYBACK_FLAG_REPEAT;
+	if (cfg.shuffle)
+		snapshot->flags |= XMMS_CTRL_PLAYBACK_FLAG_SHUFFLE;
+	if (!cfg.no_playlist_advance)
+		snapshot->flags |= XMMS_CTRL_PLAYBACK_FLAG_ADVANCE;
+	input_get_volume(&volume_left, &volume_right);
+	snapshot->volume_left = CLAMP(volume_left, 0, 100);
+	snapshot->volume_right = CLAMP(volume_right, 0, 100);
+	if (pos >= 0 && pos < get_playlist_length())
+	{
+		title = playlist_get_songtitle(pos);
+		if (title)
+			g_strlcpy(snapshot->title, title,
+				  sizeof (snapshot->title));
+		g_free(title);
+	}
+	return TRUE;
+}
+
+static void core_subscription_metadata(const PlaylistNotifyMetadata *metadata,
+				       gpointer data)
+{
+	(void) metadata;
+	(void) data;
+	xmms_ctrl_subscriptions_publish_playback(ctrl_subscriptions);
+}
+
+static void core_subscription_position(const PlaylistNotifyPosition *position,
+				       gpointer data)
+{
+	(void) data;
+	if (position)
+		xmms_ctrl_subscriptions_publish_position(ctrl_subscriptions,
+							 position->playback_id,
+							 (guint32) MAX(position->time_ms, 0));
+}
+
+static void core_subscription_state(const PlaylistNotifyState *state,
+				    gpointer data)
+{
+	(void) state;
+	(void) data;
+	xmms_ctrl_subscriptions_publish_playback(ctrl_subscriptions);
+}
+
+static void core_subscription_transition(
+	const PlaylistNotifyTransition *transition, gpointer data)
+{
+	(void) transition;
+	(void) data;
+	xmms_ctrl_subscriptions_publish_playback(ctrl_subscriptions);
+}
+
+static gboolean core_subscribe(gpointer data, gint fd, guint32 interests,
+			       GByteArray **reply)
+{
+	(void) data;
+	return xmms_ctrl_subscriptions_subscribe(ctrl_subscriptions, fd,
+						 interests, reply);
+}
+
+static gboolean core_unsubscribe(gpointer data, gint fd)
+{
+	(void) data;
+	xmms_ctrl_subscriptions_unsubscribe(ctrl_subscriptions, fd);
+	return TRUE;
+}
+
+static gboolean core_playback_snapshot_reply(gpointer data, GByteArray **reply)
+{
+	(void) data;
+	return xmms_ctrl_subscriptions_snapshot(ctrl_subscriptions, reply);
+}
+
 static const XmmsCtrlBackend core_backend = {
 	.user_data = NULL,
 	.list_plugins = core_plugin_list,
@@ -97,23 +205,56 @@ static const XmmsCtrlBackend core_backend = {
 	.config_set = core_config_set,
 	.vis_frame = core_vis_frame,
 	.vis_title = vis_frame_read_title,
+	.subscribe = core_subscribe,
+	.unsubscribe = core_unsubscribe,
+	.playback_snapshot = core_playback_snapshot_reply,
 };
-
-static XmmsCtrlRegistry *ctrl_registry;
 
 const XmmsCtrlBackend *ctrlsocket_backend(void)
 {
 	return &core_backend;
 }
 
-void ctrlsocket_backend_init(void)
+void ctrlsocket_backend_init(XmmsCtrlOutbox *outbox)
 {
 	ctrl_registry = xmms_ctrl_registry_new();
+	ctrl_subscriptions = xmms_ctrl_subscriptions_new(outbox);
+	xmms_ctrl_subscriptions_set_provider(ctrl_subscriptions,
+					     core_playback_snapshot, NULL);
+	metadata_listener = playlist_notify_add_metadata_listener(
+		core_subscription_metadata, NULL);
+	position_listener = playlist_notify_add_position_listener(
+		core_subscription_position, NULL);
+	state_listener = playlist_notify_add_state_listener(
+		core_subscription_state, NULL);
+	transition_listener = playlist_notify_add_transition_listener(
+		core_subscription_transition, NULL);
 	vis_host_control_init();
+}
+
+void ctrlsocket_backend_shutdown_notify(void)
+{
+	xmms_ctrl_subscriptions_publish_shutdown(ctrl_subscriptions,
+						 XMMS_CTRL_SHUTDOWN_INTENTIONAL);
+}
+
+void ctrlsocket_backend_client_closed(gint fd)
+{
+	xmms_ctrl_subscriptions_remove_fd(ctrl_subscriptions, fd);
 }
 
 void ctrlsocket_backend_shutdown(void)
 {
+	playlist_notify_remove_metadata_listener(metadata_listener);
+	playlist_notify_remove_position_listener(position_listener);
+	playlist_notify_remove_state_listener(state_listener);
+	playlist_notify_remove_transition_listener(transition_listener);
+	metadata_listener = 0;
+	position_listener = 0;
+	state_listener = 0;
+	transition_listener = 0;
+	xmms_ctrl_subscriptions_free(ctrl_subscriptions);
+	ctrl_subscriptions = NULL;
 	xmms_ctrl_registry_free(ctrl_registry);
 	ctrl_registry = NULL;
 	vis_host_control_shutdown();

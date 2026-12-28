@@ -2,6 +2,7 @@
 
 #include <stddef.h>
 #include <stdlib.h>
+#include <string.h>
 
 #include "libxmms/util.h"
 #include "prefs_config.h"
@@ -37,6 +38,12 @@ typedef struct
 	GArray *bindings;
 	guint step;
 } OptionsContext;
+
+typedef struct
+{
+	PrefsOptions *options;
+	PrefsAsyncState state;
+} OptionsReadContext;
 
 static const OptionField option_fields[] = {
 	{ "playlist_font", FIELD_STRING,
@@ -112,132 +119,178 @@ static void options_context_free(OptionsContext *context)
 	g_free(context);
 }
 
-static void options_read_next(OptionsContext *context);
+static void options_add_key(GPtrArray *keys, const gchar *key)
+{
+	guint i;
 
-static void options_read_finish(OptionsContext *context, const GError *error)
+	if (!key || !key[0])
+		return;
+	for (i = 0; i < keys->len; i++)
+	{
+		if (g_strcmp0(g_ptr_array_index(keys, i), key) == 0)
+			return;
+	}
+	g_ptr_array_add(keys, (gpointer) key);
+}
+
+void prefs_options_collect_keys(PrefsOptions *options, GPtrArray *keys)
+{
+	GList *node;
+	guint i;
+
+	if (!options || !keys)
+		return;
+	for (i = 0; i < G_N_ELEMENTS(option_fields); i++)
+	{
+		if (option_fields[i].kind != FIELD_BOOL_LIST)
+			options_add_key(keys, option_fields[i].key);
+	}
+	for (node = options->option_list; node; node = node->next)
+	{
+		struct option_info *info = node->data;
+
+		options_add_key(keys, info->key);
+	}
+}
+
+void prefs_options_set_opening(PrefsOptions *options, gboolean opening)
+{
+	if (options)
+		options->is_opening = opening;
+}
+
+static gboolean parse_bool_value(const gchar *value, gboolean *out)
+{
+	if (!value)
+		return FALSE;
+	*out = g_ascii_strcasecmp(value, "TRUE") == 0 ||
+	       g_ascii_strcasecmp(value, "YES") == 0 ||
+	       g_strcmp0(value, "1") == 0;
+	return TRUE;
+}
+
+gboolean prefs_options_apply_snapshot(PrefsOptions *options,
+				      GHashTable *values, GError **error)
+{
+	GArray *bindings;
+	guint i;
+	gboolean ok = TRUE;
+	gboolean was_opening;
+
+	if (!options)
+		return FALSE;
+	was_opening = options->is_opening;
+	options->is_opening = TRUE;
+	bindings = options_bindings_new(options);
+	for (i = 0; i < bindings->len; i++)
+	{
+		const OptionBinding *binding = &g_array_index(
+			bindings, OptionBinding, i);
+		const OptionField *field = binding->field;
+		const gchar *key = field->kind == FIELD_BOOL_LIST ?
+			binding->info->key : field->key;
+		const gchar *value = values ?
+			g_hash_table_lookup(values, key) : NULL;
+		GtkWidget *widget;
+
+		if (!value)
+		{
+			g_set_error_literal(error, PREFS_CLIENT_ERROR,
+					    PREFS_CLIENT_ERROR_NOT_FOUND,
+					    "The setting is not present.");
+			ok = FALSE;
+			break;
+		}
+		widget = option_widget(options, binding);
+		if (field->kind == FIELD_BOOL_LIST)
+		{
+			gboolean active = FALSE;
+
+			parse_bool_value(value, &active);
+			gtk_check_button_set_active(GTK_CHECK_BUTTON(widget),
+						    active);
+			prefs_client_config_baseline_set_bool(
+				options->client, "xmms", key, active);
+		}
+		else if (field->kind == FIELD_STRING)
+		{
+			gtk_editable_set_text(GTK_EDITABLE(widget), value);
+			prefs_client_config_baseline_set(options->client, "xmms",
+							 key, value);
+		}
+		else
+		{
+			gint clamped = CLAMP(atoi(value), field->minimum,
+					     field->maximum);
+
+			if (field->kind == FIELD_INT_SPIN)
+				gtk_spin_button_set_value(
+					GTK_SPIN_BUTTON(widget), clamped);
+			else
+			{
+				gchar *text = g_strdup_printf("%d", clamped);
+
+				gtk_editable_set_text(GTK_EDITABLE(widget), text);
+				g_free(text);
+			}
+			prefs_client_config_baseline_set_int(
+				options->client, "xmms", key, clamped);
+		}
+	}
+	options->is_opening = was_opening;
+	g_array_free(bindings, TRUE);
+	return ok;
+}
+
+static void options_read_finish(OptionsReadContext *context,
+				const GError *error)
 {
 	PrefsClientResultFunc done = context->state.done;
 	gpointer data = context->state.data;
 
 	context->options->is_opening = FALSE;
-	options_context_free(context);
+	prefs_async_state_clear(&context->state);
+	g_free(context);
 	done(error == NULL, error, data);
 }
 
-static void options_text_ready(PrefsClient *client, const gchar *value,
-			       const GError *error, gpointer data)
+static void options_snapshot_ready(PrefsClient *client, GHashTable *values,
+				   const GError *error, gpointer data)
 {
-	OptionsContext *context = data;
+	OptionsReadContext *context = data;
 	const GError *failure;
-	const OptionBinding *binding;
+	GError *apply_error = NULL;
 	(void) client;
 
 	failure = prefs_async_state_failure(&context->state, error);
-	if (failure)
-	{
-		options_read_finish(context, failure);
-		return;
-	}
-	binding = options_current_binding(context);
-	gtk_editable_set_text(GTK_EDITABLE(option_widget(context->options,
-							 binding)),
-			      value ? value : "");
-	context->step++;
-	options_read_next(context);
-}
-
-static void options_int_ready(PrefsClient *client, gint value,
-			      const GError *error, gpointer data)
-{
-	OptionsContext *context = data;
-	const GError *failure;
-	const OptionBinding *binding;
-	const OptionField *field;
-	GtkWidget *widget;
-	gint clamped;
-	(void) client;
-
-	failure = prefs_async_state_failure(&context->state, error);
-	if (failure)
-	{
-		options_read_finish(context, failure);
-		return;
-	}
-	binding = options_current_binding(context);
-	field = binding->field;
-	widget = option_widget(context->options, binding);
-	clamped = CLAMP(value, field->minimum, field->maximum);
-	if (field->kind == FIELD_INT_SPIN)
-		gtk_spin_button_set_value(GTK_SPIN_BUTTON(widget), clamped);
-	else
-	{
-		gchar *text = g_strdup_printf("%d", clamped);
-
-		gtk_editable_set_text(GTK_EDITABLE(widget), text);
-		g_free(text);
-	}
-	prefs_client_config_baseline_set_int(context->options->client, "xmms",
-					     field->key, clamped);
-	context->step++;
-	options_read_next(context);
-}
-
-static void options_bool_ready(PrefsClient *client, gboolean value,
-			       const GError *error, gpointer data)
-{
-	OptionsContext *context = data;
-	const GError *failure;
-	const OptionBinding *binding;
-	(void) client;
-
-	failure = prefs_async_state_failure(&context->state, error);
-	if (failure)
-	{
-		options_read_finish(context, failure);
-		return;
-	}
-	binding = options_current_binding(context);
-	gtk_check_button_set_active(GTK_CHECK_BUTTON(binding->info->button),
-				    value);
-	context->step++;
-	options_read_next(context);
-}
-
-static void options_read_next(OptionsContext *context)
-{
-	const OptionBinding *binding = options_current_binding(context);
-	const OptionField *field;
-
-	if (!binding)
-	{
-		options_read_finish(context, NULL);
-		return;
-	}
-	field = binding->field;
-	if (field->kind == FIELD_BOOL_LIST)
-		prefs_client_config_get_bool_value_async(context->options->client,
-			"xmms", binding->info->key, context->state.cancel,
-			options_bool_ready, context);
-	else if (field->kind == FIELD_STRING)
-		prefs_client_config_get_string_async(context->options->client,
-			"xmms", field->key, context->state.cancel,
-			options_text_ready, context);
-	else
-		prefs_client_config_get_int_value_async(context->options->client,
-			"xmms", field->key, context->state.cancel,
-			options_int_ready, context);
+	if (!failure &&
+	    !prefs_options_apply_snapshot(context->options, values,
+					  &apply_error))
+		failure = prefs_async_state_failure(&context->state,
+						    apply_error);
+	options_read_finish(context, failure);
+	g_clear_error(&apply_error);
 }
 
 void prefs_options_read_async(PrefsOptions *options, GCancellable *cancellable,
 			      PrefsClientResultFunc callback, gpointer data)
 {
-	OptionsContext *context = g_new0 (OptionsContext, 1);
+	OptionsReadContext *context;
+	GPtrArray *keys;
 
+	if (!options || !callback)
+		return;
+	context = g_new0(OptionsReadContext, 1);
 	context->options = options;
 	prefs_async_state_init(&context->state, cancellable, callback, data);
-	context->bindings = options_bindings_new(options);
+	keys = g_ptr_array_new();
+	prefs_options_collect_keys(options, keys);
 	options->is_opening = TRUE;
-	options_read_next(context);
+	prefs_client_config_snapshot_async(options->client, "xmms",
+					   (const gchar *const *) keys->pdata,
+					   keys->len, cancellable,
+					   options_snapshot_ready, context);
+	g_ptr_array_free(keys, TRUE);
 }
 
 static void options_write_next(OptionsContext *context);

@@ -4,6 +4,8 @@ wmxmms = executable(
   files(
     'getopt.c',
     'getopt1.c',
+    'playback_client.c',
+    'timeout.c',
     'wmxmms.c',
     'dock.c',
   ),

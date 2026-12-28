@@ -634,6 +634,18 @@
         "/config-persist/symlink-target"
       ]
     },
+    "test-config-persist-recovery": {
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/config-persist-recovery/auto-retry",
+        "/config-persist-recovery/backoff-delay",
+        "/config-persist-recovery/manual-retry",
+        "/config-persist-recovery/retry-latest-state"
+      ]
+    },
     "test-comment-guard": {
       "suites": [
         "portability",
@@ -801,6 +813,7 @@
       "required_cases": [
         "/ctrlproto/ack-is-empty-reply",
         "/ctrlproto/append-reply-frame",
+        "/ctrlproto/batch-wire-layout",
         "/ctrlproto/enqueue-then-completion-acks",
         "/ctrlproto/extended-reply-no-trailing-ack",
         "/ctrlproto/incremental-reader-oversized-payload",
@@ -817,6 +830,7 @@
         "/ctrlproto/truncated-header-is-rejected",
         "/ctrlproto/truncated-payload-is-rejected",
         "/ctrlproto/v2-client-add-rejected",
+        "/ctrlproto/v2-client-bounds-event-stash",
         "/ctrlproto/v2-client-matches-replies-by-id",
         "/ctrlproto/v2-client-outcomes",
         "/ctrlproto/v2-client-reconciles-add",
@@ -835,7 +849,8 @@
         "/ctrlproto/v2-reader-rejects-wrong-type",
         "/ctrlproto/v2-reader-truncated-header",
         "/ctrlproto/v2-reader-truncated-payload",
-        "/ctrlproto/v2-reply-truncated"
+        "/ctrlproto/v2-reply-truncated",
+        "/ctrlproto/v2-subscription-wire"
       ]
     },
     "test-ctrlserver": {
@@ -849,6 +864,8 @@
         "/ctrlserver/config-get-missing",
         "/ctrlserver/config-preset-route",
         "/ctrlserver/config-set",
+        "/ctrlserver/config-snapshot",
+        "/ctrlserver/config-snapshot-missing",
         "/ctrlserver/dispatch-bounded-yield",
         "/ctrlserver/dispatch-lock-released",
         "/ctrlserver/enqueue-ack-order",
@@ -866,6 +883,7 @@
         "/ctrlserver/playlist-before-drain-completion",
         "/ctrlserver/playlist-completion-ack-order",
         "/ctrlserver/plugin-ambiguous-identity",
+        "/ctrlserver/plugin-batch-identities",
         "/ctrlserver/plugin-callback-slow-trace",
         "/ctrlserver/plugin-callback-trace-disabled",
         "/ctrlserver/plugin-categories",
@@ -887,7 +905,9 @@
         "/ctrlserver/v2-dependent-operations-ordered",
         "/ctrlserver/v2-independent-query-fair",
         "/ctrlserver/v2-rejected-action",
+        "/ctrlserver/v2-rejects-event-commands",
         "/ctrlserver/v2-rejects-unknown-command",
+        "/ctrlserver/v1-rejects-v2-only-commands",
         "/ctrlserver/vis-client-category",
         "/ctrlserver/wake-owner-context"
       ]
@@ -906,6 +926,17 @@
         "/ctrlserver/registration-retained",
         "/ctrlserver/registration-status-overflow",
         "/ctrlserver/registration-unexpected-data",
+        "/ctrlserver/subscription-dropped-position-resync",
+        "/ctrlserver/subscription-dropped-revision-resync",
+        "/ctrlserver/subscription-intentional-exit",
+        "/ctrlserver/subscription-interest-filters",
+        "/ctrlserver/subscription-legacy-and-unsupported",
+        "/ctrlserver/subscription-missed-state-resync",
+        "/ctrlserver/subscription-position-only-resync",
+        "/ctrlserver/subscription-reconnect-same-core",
+        "/ctrlserver/subscription-replacement-core",
+        "/ctrlserver/subscription-revisioned-snapshot",
+        "/ctrlserver/subscription-shutdown-slow-peer",
         "/ctrlserver/unregister",
         "/ctrlserver/v2-handshake-ping",
         "/ctrlserver/v2-rejects-oversized-frame",
@@ -2506,6 +2537,10 @@
       ],
       "policy": "required",
       "required_cases": [
+        "/prefslaunch/batched-legacy-fallback",
+        "/prefslaunch/batched-load",
+        "/prefslaunch/batched-startup-failure",
+        "/prefslaunch/failed-save-recovery",
         "/prefslaunch/lifecycle",
         "/prefslaunch/slow-peer"
       ]
@@ -2544,9 +2579,20 @@
         "/prefsclient/async-timeout",
         "/prefsclient/config-preset-settings",
         "/prefsclient/config-round-trip",
+        "/prefsclient/config-snapshot-batch",
+        "/prefsclient/config-snapshot-cancel",
+        "/prefsclient/config-snapshot-invalid-is-async",
+        "/prefsclient/config-snapshot-legacy-fallback",
+        "/prefsclient/config-snapshot-malformed-fallback",
+        "/prefsclient/config-snapshot-missing",
+        "/prefsclient/config-snapshot-timeout",
         "/prefsclient/plugin-commands",
         "/prefsclient/plugin-legacy-fallback",
         "/prefsclient/plugin-list",
+        "/prefsclient/plugin-list-batch",
+        "/prefsclient/plugin-list-batch-cancel",
+        "/prefsclient/plugin-list-batch-invalid-is-async",
+        "/prefsclient/plugin-list-batch-legacy",
         "/prefsclient/plugin-stable-identities",
         "/prefsclient/registration",
         "/prefsclient/repeated-enumeration",
@@ -2575,6 +2621,7 @@
       "required_cases": [
         "/prefs-save/edit-revert",
         "/prefs-save/immediate-plugin-toggle",
+        "/prefs-save/initial-load-guards-and-cancels",
         "/prefs-save/output-failure",
         "/prefs-save/plugin-toggle-failure",
         "/prefs-save/preset-output",
@@ -2582,6 +2629,7 @@
         "/prefs-save/slow-apply-close",
         "/prefs-save/slow-initial-reads",
         "/prefs-save/slow-plugin-close",
+        "/prefs-save/startup-failure-keeps-page-insensitive",
         "/prefs-save/unchanged-normalized"
       ]
     },
@@ -3118,6 +3166,7 @@
       "required_cases": [
         "/visclient/core-gone",
         "/visclient/empty-frame",
+        "/visclient/legacy-fallback-replacement-poll",
         "/visclient/poll-wants",
         "/visclient/title"
       ]
@@ -3430,6 +3479,19 @@
         "/window-monitor-recovery/new-placement-supersedes",
         "/window-monitor-recovery/preserves-intended-all-scales",
         "/window-monitor-recovery/scale-toggle-recovery"
+      ]
+    },
+    "test-wmxmms-playback": {
+      "suites": [
+        "integration",
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/wmxmms/playback-intentional-exit",
+        "/wmxmms/playback-replacement-core",
+        "/wmxmms/playback-subscribed-updates",
+        "/wmxmms/playback-v1-and-unsupported-fallback"
       ]
     },
     "test-window-positions": {

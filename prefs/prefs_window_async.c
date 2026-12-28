@@ -178,6 +178,7 @@ static void load_finish(LoadContext *context)
 	load_context_free(context);
 	window->loading = FALSE;
 	window->loaded = ok;
+	prefs_options_set_opening(window->options, FALSE);
 	if (xmms_trace_enabled())
 	{
 		g_snprintf(detail, sizeof (detail),
@@ -217,6 +218,37 @@ static void load_component_done(gboolean ok, const GError *error,
 		load_finish(context);
 }
 
+static void load_snapshot_done(PrefsClient *client, GHashTable *values,
+			       const GError *error, gpointer data)
+{
+	LoadContext *context = data;
+	PrefsWindow *window = context->window;
+	GError *apply_error = NULL;
+	gboolean ok = TRUE;
+	(void) client;
+
+	if (prefs_async_state_cancelled(&context->state) ||
+	    window->destroyed)
+	{
+		prefs_async_state_record(&context->state,
+					 prefs_async_cancelled_error());
+	}
+	else if (error)
+		prefs_async_state_record(&context->state, error);
+	else
+	{
+		ok = prefs_options_apply_snapshot(window->options, values,
+						  &apply_error);
+		prefs_async_state_record_failure(&context->state, ok,
+						 apply_error);
+		prefs_equalizer_apply_snapshot(window->equalizer, values);
+		g_clear_error(&apply_error);
+	}
+	context->pending--;
+	if (context->pending == 0)
+		load_finish(context);
+}
+
 static void load_plugin_done(gboolean ok, const GError *error, gpointer data)
 {
 	LoadContext *context = data;
@@ -242,16 +274,24 @@ void prefs_window_load_async(PrefsWindow *window,
 	if (!window || window->loading || window->loaded || window->destroyed)
 		return;
 	window->loading = TRUE;
+	prefs_options_set_opening(window->options, TRUE);
 	context = g_new0 (LoadContext, 1);
 	context->window = window;
 	prefs_async_state_init(&context->state, window->load_cancel,
 			       callback, data);
-	context->pending = 3;
+	context->pending = 2;
 	context->started = g_get_monotonic_time();
 	prefs_plugin_init_async(window->client, window->load_cancel,
 				load_plugin_done, context);
-	prefs_options_read_async(window->options, window->load_cancel,
-				 load_component_done, context);
-	prefs_equalizer_read_async(window->equalizer, window->load_cancel,
-				   load_component_done, context);
+	{
+		GPtrArray *keys = g_ptr_array_new();
+
+		prefs_options_collect_keys(window->options, keys);
+		prefs_equalizer_collect_keys(keys);
+		prefs_client_config_snapshot_async(
+			window->client, "xmms",
+			(const gchar *const *) keys->pdata, keys->len,
+			window->load_cancel, load_snapshot_done, context);
+		g_ptr_array_free(keys, TRUE);
+	}
 }

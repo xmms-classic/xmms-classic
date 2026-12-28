@@ -215,11 +215,8 @@ typedef struct
 {
 	PrefsClientResultFunc done;
 	gpointer data;
-	PrefPluginKind kind;
 	GCancellable *cancel;
 } InitContext;
-
-static void init_next(InitContext *context);
 
 static void init_context_free(InitContext *context)
 {
@@ -227,10 +224,33 @@ static void init_context_free(InitContext *context)
 	g_free(context);
 }
 
+static gint kind_for_category(guint16 category)
+{
+	switch (category)
+	{
+	case XMMS_CTRL_PLUGIN_INPUT:
+		return PREF_PLUGIN_INPUT;
+	case XMMS_CTRL_PLUGIN_OUTPUT:
+		return PREF_PLUGIN_OUTPUT;
+	case XMMS_CTRL_PLUGIN_GENERAL:
+		return PREF_PLUGIN_GENERAL;
+	case XMMS_CTRL_PLUGIN_VIS:
+		return PREF_PLUGIN_VIS;
+	case XMMS_CTRL_PLUGIN_EFFECT:
+		return PREF_PLUGIN_EFFECT;
+	case XMMS_CTRL_PLUGIN_VIS_CLIENT:
+		return PREF_PLUGIN_VIS_CLIENT;
+	default:
+		return -1;
+	}
+}
+
 static void init_ready(PrefsClient *client, GPtrArray *plugins,
 		       const GError *error, gpointer data)
 {
 	InitContext *context = data;
+	GPtrArray *groups[6];
+	guint i;
 	(void) client;
 
 	if (error)
@@ -239,42 +259,46 @@ static void init_ready(PrefsClient *client, GPtrArray *plugins,
 		init_context_free(context);
 		return;
 	}
-	prefs_plugin_store_entries(context->kind, g_ptr_array_ref(plugins));
-	if (context->kind == PREF_PLUGIN_VIS_CLIENT)
+	for (i = 0; i < G_N_ELEMENTS(groups); i++)
+		groups[i] = g_ptr_array_new_with_free_func(
+			prefs_plugin_entry_free);
+	for (i = 0; plugins && i < plugins->len; i++)
 	{
-		context->done(TRUE, NULL, context->data);
-		init_context_free(context);
-		return;
-	}
-	context->kind++;
-	init_next(context);
-}
+		PrefsPluginEntry *entry = g_ptr_array_index(plugins, i);
+		gint kind = kind_for_category(entry->category);
 
-static void init_next(InitContext *context)
-{
-	prefs_client_list_plugins_async(plugin_client,
-					plugin_category(context->kind),
-					context->cancel, init_ready,
-					context);
+		if (kind >= 0)
+			g_ptr_array_add(groups[kind],
+					prefs_plugin_entry_copy(entry));
+	}
+	for (i = 0; i < G_N_ELEMENTS(groups); i++)
+		prefs_plugin_store_entries((PrefPluginKind) i, groups[i]);
+	context->done(TRUE, NULL, context->data);
+	init_context_free(context);
 }
 
 void prefs_plugin_init_async(PrefsClient *client, GCancellable *cancellable,
 			     PrefsClientResultFunc callback, gpointer data)
 {
 	InitContext *context;
+	guint16 categories[6];
 	PrefPluginKind kind;
 
 	if (!client || !callback)
 		return;
 	plugin_client = client;
 	for (kind = PREF_PLUGIN_INPUT; kind <= PREF_PLUGIN_VIS_CLIENT; kind++)
+	{
 		clear_entries(kind);
+		categories[kind] = plugin_category(kind);
+	}
 	context = g_new0 (InitContext, 1);
 	context->done = callback;
 	context->data = data;
-	context->kind = PREF_PLUGIN_INPUT;
 	context->cancel = cancellable ? g_object_ref(cancellable) : NULL;
-	init_next(context);
+	prefs_client_list_plugins_batch_async(client, categories,
+					      G_N_ELEMENTS(categories),
+					      cancellable, init_ready, context);
 }
 
 GList *prefs_plugin_list(PrefPluginKind kind)

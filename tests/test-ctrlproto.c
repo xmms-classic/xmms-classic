@@ -401,7 +401,9 @@ static void test_extended_reply_has_no_trailing_ack(void)
 	close_pair(sv);
 }
 
+void register_ctrlproto_wire_tests(void);
 void register_ctrlproto_v2_tests(void);
+void register_ctrlproto_v2_stash_tests(void);
 void register_ctrlproto_v2_client_tests(void);
 
 int main(int argc, char **argv)
@@ -436,7 +438,9 @@ int main(int argc, char **argv)
 			test_request_deadline_rejects_partial_payload);
 	g_test_add_func("/ctrlproto/append-reply-frame",
 			test_append_reply_matches_wire_frames);
+	register_ctrlproto_wire_tests();
 	register_ctrlproto_v2_tests();
 	register_ctrlproto_v2_client_tests();
+	register_ctrlproto_v2_stash_tests();
 	return g_test_run();
 }

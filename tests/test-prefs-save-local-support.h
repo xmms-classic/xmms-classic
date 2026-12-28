@@ -25,6 +25,7 @@ void reset_messages(void);
 void track_destroy(GtkWidget *widget, gpointer data);
 PrefsClient *connect_client(void);
 GtkWidget *find_button(GtkWidget *root, const char *label);
+GtkWidget *find_check_button(GtkWidget *root, const char *label);
 GtkWidget *find_widget(GtkWidget *root, GType type, guint index);
 GtkWidget *stack_page(PrefsWindow *window, const gchar *name);
 void load_done(gboolean ok, const GError *error, gpointer data);
@@ -45,5 +46,7 @@ void test_slow_initial_reads_keep_gtk_usable(void);
 void test_slow_apply_close_cancels_late_reply(void);
 void test_plugin_toggle_failure_is_explicit(void);
 void test_slow_plugin_action_close_cancels(void);
+void test_initial_load_guards_and_cancels(void);
+void test_startup_failure_shows_error_keeps_page_insensitive(void);
 
 #endif

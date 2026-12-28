@@ -413,6 +413,27 @@ void update_tooltip(void)
 		pl_pos = new_pos;
 	}
 }
+void update_tooltip_snapshot(gint pos, const gchar *title)
+{
+	static gint shown_pos = -2;
+	static gchar *shown_title;
+	gchar *tip = NULL;
+	const gchar *safe_title = title ? title : "";
+
+	if (!song_title)
+		return;
+	if (pos == shown_pos && g_strcmp0(safe_title, shown_title) == 0)
+		return;
+	if (safe_title[0])
+		tip = g_strdup_printf("%d. %s", pos + 1, safe_title);
+	gtk_widget_set_tooltip_text(window_area, tip);
+	gtk_widget_set_tooltip_text(icon_area, tip);
+	g_free(tip);
+	g_free(shown_title);
+	shown_title = g_strdup(safe_title);
+	shown_pos = pos;
+}
+
 void
 setup_window(GtkWidget *win)
 {

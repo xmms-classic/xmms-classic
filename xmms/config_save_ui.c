@@ -1,0 +1,166 @@
+/*
+ * XMMS - Cross-platform multimedia player
+ * Copyright (C) 2026 XMMS Classic contributors
+ *
+ * This program is free software; you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation; either version 2 of the License, or
+ * (at your option) any later version.
+ */
+#include "main_internal.h"
+#include "config_save_ui.h"
+#include "libxmms/xmms_paths.h"
+
+static GtkWidget *error_window;
+static GtkWidget *error_label;
+static guint shown_serial;
+static guint dismissed_serial;
+static gboolean have_dismissed;
+static gboolean dismiss_on_close = TRUE;
+
+static void update_error_text(const gchar *error)
+{
+	gchar *path = xmms_user_path("config");
+	gchar *text = g_strdup_printf(
+		_("XMMS could not save its configuration to:\n%s\n\n%s\n\n"
+		  "Your changes remain active in this session. XMMS will "
+		  "retry automatically; choose Retry to try again now."),
+		path, error);
+
+	gtk_label_set_text(GTK_LABEL(error_label), text);
+	g_free(path);
+	g_free(text);
+}
+
+static void close_error_window(void)
+{
+	GtkWidget *window = error_window;
+
+	if (!window)
+		return;
+	error_window = NULL;
+	error_label = NULL;
+	dismiss_on_close = FALSE;
+	gtk_window_destroy(GTK_WINDOW(window));
+	dismiss_on_close = TRUE;
+}
+
+static void dismiss_current(void)
+{
+	if (shown_serial)
+	{
+		dismissed_serial = shown_serial;
+		have_dismissed = TRUE;
+	}
+	close_error_window();
+}
+
+static void retry_clicked(GtkWidget *widget, gpointer data)
+{
+	(void) widget;
+	(void) data;
+	config_save_retry();
+}
+
+static void dismiss_clicked(GtkWidget *widget, gpointer data)
+{
+	(void) widget;
+	(void) data;
+	dismiss_current();
+}
+
+static gboolean error_close_requested(GtkWindow *window, gpointer data)
+{
+	(void) window;
+	(void) data;
+	if (dismiss_on_close && shown_serial)
+	{
+		dismissed_serial = shown_serial;
+		have_dismissed = TRUE;
+	}
+	return FALSE;
+}
+
+static void error_window_destroyed(GtkWidget *widget, gpointer data)
+{
+	(void) widget;
+	(void) data;
+	error_window = NULL;
+	error_label = NULL;
+}
+
+static void create_error_window(void)
+{
+	GtkWidget *box, *buttons, *retry, *dismiss;
+
+	error_window = gtk_window_new();
+	gtk_window_set_title(GTK_WINDOW(error_window),
+			     _("Unable to save configuration"));
+	if (mainwin)
+		gtk_window_set_transient_for(GTK_WINDOW(error_window),
+					     GTK_WINDOW(mainwin));
+	gtk_window_set_modal(GTK_WINDOW(error_window), FALSE);
+	gtk_window_set_resizable(GTK_WINDOW(error_window), FALSE);
+	g_signal_connect(error_window, "close-request",
+			 G_CALLBACK(error_close_requested), NULL);
+	g_signal_connect(error_window, "destroy",
+			 G_CALLBACK(error_window_destroyed), NULL);
+	box = gtk_box_new(GTK_ORIENTATION_VERTICAL, 12);
+	gtk_widget_set_margin_start(box, 12);
+	gtk_widget_set_margin_end(box, 12);
+	gtk_widget_set_margin_top(box, 12);
+	gtk_widget_set_margin_bottom(box, 12);
+	gtk_window_set_child(GTK_WINDOW(error_window), box);
+	error_label = gtk_label_new("");
+	gtk_label_set_wrap(GTK_LABEL(error_label), TRUE);
+	gtk_label_set_max_width_chars(GTK_LABEL(error_label), 60);
+	gtk_label_set_xalign(GTK_LABEL(error_label), 0.0f);
+	gtk_box_append(GTK_BOX(box), error_label);
+	buttons = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
+	gtk_widget_set_halign(buttons, GTK_ALIGN_END);
+	gtk_box_append(GTK_BOX(box), buttons);
+	retry = gtk_button_new_with_label(_("Retry"));
+	g_signal_connect(retry, "clicked", G_CALLBACK(retry_clicked), NULL);
+	gtk_box_append(GTK_BOX(buttons), retry);
+	dismiss = gtk_button_new_with_label(_("Dismiss"));
+	g_signal_connect(dismiss, "clicked", G_CALLBACK(dismiss_clicked),
+			 NULL);
+	gtk_box_append(GTK_BOX(buttons), dismiss);
+	gtk_window_set_default_widget(GTK_WINDOW(error_window), retry);
+}
+
+static void config_save_ui_observer(gboolean failed, const gchar *error,
+				    guint serial, gpointer data)
+{
+	(void) data;
+	if (!failed)
+	{
+		have_dismissed = FALSE;
+		dismissed_serial = 0;
+		shown_serial = 0;
+		close_error_window();
+		return;
+	}
+	if (!mainwin || xmms_quitting)
+		return;
+	if (have_dismissed && dismissed_serial == serial)
+		return;
+	if (!error_window)
+	{
+		create_error_window();
+		shown_serial = serial;
+		update_error_text(error);
+		gtk_window_present(GTK_WINDOW(error_window));
+	}
+	else if (shown_serial != serial)
+	{
+		shown_serial = serial;
+		update_error_text(error);
+		gtk_window_present(GTK_WINDOW(error_window));
+	}
+}
+
+void config_save_ui_init(void)
+{
+	config_save_set_observer(config_save_ui_observer, NULL);
+}

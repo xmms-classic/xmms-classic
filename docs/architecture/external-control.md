@@ -245,8 +245,10 @@ closes. The reply is a v2 reply frame with request ID zero, command
 Capability bits are advertised by the server and intersected with the bits
 the client requests; unknown bits are dropped. `XMMS_CTRL_V2_CAP_PING` (bit 0)
 means v2 ping is available. `XMMS_CTRL_V2_CAP_PLUGIN_IDENTITIES` (bit 1) means
-the identity-bearing plugin commands are available. Clients must not use
-capabilities that were not negotiated.
+the identity-bearing plugin commands are available.
+`XMMS_CTRL_V2_CAP_SUBSCRIPTIONS` (bit 2) means interest-based event delivery
+and revisioned snapshots are available. Clients must not use capabilities that
+were not negotiated.
 
 Plugin entries carry transient numeric indices for legacy clients. The
 identity-bearing commands `CMD_PLUGIN_LIST_IDENTITIES` (74),
@@ -302,17 +304,81 @@ position or length before deciding whether the action applied and before any
 retry. The barrier keeps an inline getter from overtaking a still-queued
 action while independent queries remain fast.
 
+#### v2 subscriptions and recovery
+
+After negotiating `XMMS_CTRL_V2_CAP_SUBSCRIPTIONS`, a v2 client can subscribe
+by interest without a snapshot-to-notification gap. `CMD_SUBSCRIBE` (80) takes
+an 8-byte little-endian request (interest bits and zero reserved). The defined
+interests are `XMMS_CTRL_SUBSCRIBE_PLAYBACK` (bit 0) and
+`XMMS_CTRL_SUBSCRIBE_POSITION` (bit 1); at least one valid bit is required.
+The reply is the current 312-byte playback snapshot. `CMD_UNSUBSCRIBE` (81)
+removes the connection's interest, and `CMD_PLAYBACK_SNAPSHOT` (82) returns a
+fresh snapshot for explicit resynchronization.
+
+The snapshot payload is fixed-width little-endian and carries the playback
+revision, position revision, playback-session identity, playlist position and
+length, playback state (stopped, playing or paused), time, repeat/shuffle/
+advance flags, volume pair, zero reserved word and a NUL-terminated title
+within 256 bytes. The server serializes registering the interest and reading
+the snapshot with later publishes on the core owner, so an update cannot slip
+between the snapshot and the first event.
+
+Subsequent server frames are v2 `EVENT` frames with request ID zero:
+
+| Command | Meaning |
+| --- | --- |
+| `CMD_PLAYBACK_STATE` (83) | Full snapshot with the next playback revision |
+| `CMD_PLAYBACK_POSITION` (84) | 24-byte position update with its own revision, playback-session identity and time |
+| `CMD_SHUTDOWN_EVENT` (85) | 8-byte shutdown reason, currently `XMMS_CTRL_SHUTDOWN_INTENTIONAL` (1) |
+
+Only connections whose interest includes the stream receive it. Playback state
+is replaceable and coalesced on the owner; position updates use the existing
+playback notification rate limit. A client tracks each stream's revision: a
+gap triggers `CMD_PLAYBACK_SNAPSHOT` and emits a resynchronized snapshot instead
+of applying stale state, and position updates for a retired playback identity
+are discarded.
+
+The subscription client in
+[`libxmms/ctrlproto_v2_subscribe.c`](../../libxmms/ctrlproto_v2_subscribe.c)
+tracks the per-start instance identity from the handshake. On temporary
+connection loss it reconnects and resynchronizes against the same instance.
+If a different core now owns the session socket, it reports a replaced
+snapshot with a new generation so pending stale work is discarded. Intentional
+shutdown is reported in band and stops reconnection; legacy v1 cores and v2
+cores without the subscription capability report a fallback result so callers
+can keep using the one-shot v1 polling API. A position frame whose
+playback-session identity differs from the last snapshot, or whose revision
+skips ahead, requests an explicit snapshot instead of discarding later frames,
+so position-only subscribers and subscribers that missed playback state
+recover. The client side stash for events received while waiting for a reply
+is bounded: replaceable playback-state events coalesce to the newest snapshot
+and the queue keeps at most `XMMS_CTRL_V2_MAX_STASHED_EVENTS` events, dropping
+the oldest non-shutdown event first.
+
+wmxmms consumes this subscription for playback state, volume and seek
+position, including replacement snapshots and intentional exit, and falls
+back to its v1 polling path for legacy cores, unsupported cores, or while the
+subscription is not connected. The dock still uses the one-shot v1 commands
+for its own transport interactions and track length lookup because the
+playback snapshot does not carry track duration.
+
 The wire codec lives in
-[`libxmms/ctrlproto_v2.c`](../../libxmms/ctrlproto_v2.c), the client
-handshake in
-[`libxmms/ctrlproto_v2_client.c`](../../libxmms/ctrlproto_v2_client.c); the
-server keeps v2 connections and their instance identity in
-[`xmms/control_reactor.c`](../../xmms/control_reactor.c).
-`test-ctrlproto`, `test-ctrlsocket-address`, `test-ctrlserver` and
-`test-ctrlserver-registry` cover wire layout, limits, unsupported versions,
-truncation, fresh identity, persistent ping, overlapping request IDs, dependent
-ordering, rejection and reconciliation, concurrent peers and v1 peers in both
-directions.
+[`libxmms/ctrlproto_v2.c`](../../libxmms/ctrlproto_v2.c) and
+[`libxmms/ctrlproto_v2_subscription.c`](../../libxmms/ctrlproto_v2_subscription.c),
+the client handshake and request session in
+[`libxmms/ctrlproto_v2_client.c`](../../libxmms/ctrlproto_v2_client.c) and
+[`libxmms/ctrlproto_v2_session.c`](../../libxmms/ctrlproto_v2_session.c), and
+the server keeps v2 connections and their instance identity in
+[`xmms/control_reactor.c`](../../xmms/control_reactor.c) with subscription
+state in
+[`xmms/control_subscriptions.c`](../../xmms/control_subscriptions.c).
+`test-ctrlproto`, `test-ctrlsocket-address`, `test-ctrlserver`,
+`test-ctrlserver-registry` and `test-visclient` cover wire layout, limits,
+unsupported versions, truncation, fresh identity, persistent ping, overlapping
+request IDs, dependent ordering, rejection and reconciliation, interest
+filters, revisioned snapshots, dropped-revision resynchronization, temporary
+reconnect, replacement cores, intentional exit, legacy fallback, concurrent
+peers and v1 peers in both directions.
 
 `CMD_CONFIG_GET` and `CMD_CONFIG_SET` serve the preferences client. For
 keys in [`prefs_config.c`](../../xmms/prefs_config.c), the core reads the
@@ -320,6 +386,31 @@ live `Config` value, applies the change to the running player, and writes
 it through `save_config()`, so the core stays the only writer of
 `~/.xmms/config`. Unknown keys (plugin-private sections) still read and
 write the config file directly.
+
+`CMD_CONFIG_SNAPSHOT` (86) returns one reply containing the values for
+every requested `xmms` key. Every field is explicit fixed-width little-endian:
+the 8-byte request header is `magic` (u32, `XMMS_CTRL_CONFIG_SNAPSHOT_MAGIC`)
+and `count` (u32), followed by NUL-terminated section and key pairs. The reply
+header is the same 8 bytes, followed by 16-byte entries: `key_length` (u32),
+`value_length` (u32), `found` (u32, 0 or 1), `reserved` (u32, zero), then the
+NUL-terminated key and, when found, value strings. Requests are bounded by the
+normal payload limit and answer on the owner thread, so the values form one
+coherent snapshot regardless of how many fields Preferences holds.
+
+`CMD_PLUGIN_LIST_BATCH_IDENTITIES` (87) takes a non-empty array of up to
+`XMMS_CTRL_PLUGIN_BATCH_MAX` `XmmsCtrlCategoryRequest` records, each four
+little-endian bytes: `category` (u16) and `reserved` (u16, zero). The reply
+uses the `XMMS_CTRL_PLUGIN_IDENTITIES_MAGIC` header (magic u32 and count u32,
+little-endian) followed by 12-byte little-endian identity entries: `index`
+(u16), `category` (u16), `flags` (u16), `identity_length` (u16),
+`description_length` (u16), `reserved` (u16, zero), then the NUL-terminated
+identity and description strings. The identity action requests are also
+explicit little-endian: a 4-byte `{category, enabled}` or `{category,
+reserved}` header followed by the NUL-terminated identity. It is additive at
+the v1 seam and requires `XMMS_CTRL_V2_CAP_PLUGIN_IDENTITIES` on v2
+connections. Preferences requests all six categories together and falls back
+to the one-shot per-key and per-category commands when an older core does not
+understand the batch commands.
 
 `CMD_SHOW_SKINNED_WINDOWS` shows and presents the player, playlist, and
 equalizer windows. `CMD_SHOW_ALL_WINDOWS` also presents other visible core
@@ -340,7 +431,10 @@ window in its own process and prefers a native Wayland backend:
 - `--about` shows the About window in the same Wayland-first process under
   the separate `about` identity, so it can coexist with Preferences while
   still refusing duplicate About windows
-- it fetches plugin lists with `CMD_PLUGIN_LIST_IDENTITIES`, toggles them with
+- it loads one `CMD_CONFIG_SNAPSHOT` and one
+  `CMD_PLUGIN_LIST_BATCH_IDENTITIES` reply when available, falling back to
+  the per-key and per-category commands on older cores; it fetches plugin
+  lists with `CMD_PLUGIN_LIST_IDENTITIES`, toggles them with
   `CMD_PLUGIN_SET_ENABLED_IDENTITY`, and selects output with
   `CMD_OUTPUT_SELECT_IDENTITY`; when an older core rejects the identity list
   command it falls back to `CMD_PLUGIN_LIST` and the legacy index commands
@@ -368,7 +462,8 @@ built against the thin client ABI in
 - it loads one module, calls `init()` with the host handle, and gives it the
   declared window size
 - it polls `CMD_VIS_FRAME` at the plugin's refresh interval and calls
-  `render()` with the ready PCM and frequency buffers
+  `render()` with the ready PCM and frequency buffers; stateless v1 polling
+  remains the fallback when the core has no v2 subscription capability
 - an empty frame is passed to `render()` as an idle state
 - when the core disappears, the next poll fails, the host quits, and the
   window closes; no orphan visualizer lingers
@@ -381,7 +476,9 @@ built against the thin client ABI in
 Meson project (the `wmxmms` subdirectory). It is a small dockapp that:
 
 - connects with `xmms_session` (CLI `-s` / `--session`, default `0`)
-- polls running/playing state, title, time, volume
+- follows playback state, title, time and volume through a v2 subscription with
+  replacement and intentional-exit handling, falling back to the legacy v1
+  polling path when the core is older or lacks the subscription capability
 - sends play/pause/stop/next/prev, seek, volume, window show/hide, open URL
 
 ```mermaid

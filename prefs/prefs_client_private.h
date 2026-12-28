@@ -82,8 +82,23 @@ void prefs_client_async_request(PrefsClient *client, guint16 command,
 				GCancellable *cancellable,
 				PrefsClientRawCallback callback,
 				gpointer data);
+void prefs_client_async_failure_list(PrefsClient *client,
+				     PrefsClientListFunc callback,
+				     gpointer data, PrefsClientError code,
+				     const gchar *text);
+void prefs_client_async_failure_snapshot(PrefsClient *client,
+					 PrefsClientConfigSnapshotFunc callback,
+					 gpointer data,
+					 PrefsClientError code,
+					 const gchar *text);
 gboolean prefs_client_send_status(PrefsClient *client, guint16 command,
 				    const void *argument, guint32 length);
+GPtrArray *prefs_client_parse_plugin_list(gconstpointer reply,
+					   guint32 reply_length,
+					   GError **error);
+GPtrArray *prefs_client_parse_plugin_list_identities(gconstpointer reply,
+						      guint32 reply_length,
+						      GError **error);
 gboolean prefs_client_sync_request(PrefsClient *client, guint16 command,
 				   const void *argument, guint32 length,
 				   const gchar *baseline_section,

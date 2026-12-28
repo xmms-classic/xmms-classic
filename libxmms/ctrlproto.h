@@ -37,8 +37,12 @@
 #define XMMS_CTRL_V2_PROTOCOL_MAX	2
 #define XMMS_CTRL_V2_CAP_PING		(1u << 0)
 #define XMMS_CTRL_V2_CAP_PLUGIN_IDENTITIES	(1u << 1)
+#define XMMS_CTRL_V2_CAP_SUBSCRIPTIONS	(1u << 2)
 #define XMMS_CTRL_V2_FLAG_REJECTED	(1u << 0)
 #define XMMS_CTRL_PLUGIN_IDENTITIES_MAGIC	0x584d5049u
+#define XMMS_CTRL_CONFIG_SNAPSHOT_MAGIC	0x584d4353u
+#define XMMS_CTRL_PLUGIN_BATCH_MAX	64u
+#define XMMS_CTRL_V2_MAX_STASHED_EVENTS	64u
 
 typedef struct
 {
@@ -87,13 +91,62 @@ enum
 	CMD_PLUGIN_CONFIGURE_IDENTITY,
 	CMD_PLUGIN_ABOUT_IDENTITY,
 	CMD_OUTPUT_SELECT_IDENTITY,
-	CMD_SYNC
+	CMD_SYNC,
+	CMD_SUBSCRIBE,
+	CMD_UNSUBSCRIBE,
+	CMD_PLAYBACK_SNAPSHOT,
+	CMD_PLAYBACK_STATE,
+	CMD_PLAYBACK_POSITION,
+	CMD_SHUTDOWN_EVENT,
+	CMD_CONFIG_SNAPSHOT,
+	CMD_PLUGIN_LIST_BATCH_IDENTITIES
 };
 
 static inline gboolean xmms_ctrl_plugin_identity_command(guint32 command)
 {
-	return command >= CMD_PLUGIN_LIST_IDENTITIES &&
-	       command <= CMD_OUTPUT_SELECT_IDENTITY;
+	return (command >= CMD_PLUGIN_LIST_IDENTITIES &&
+		command <= CMD_OUTPUT_SELECT_IDENTITY) ||
+	       command == CMD_PLUGIN_LIST_BATCH_IDENTITIES;
+}
+
+static inline gboolean xmms_ctrl_batch_command(guint32 command)
+{
+	return command == CMD_CONFIG_SNAPSHOT ||
+	       command == CMD_PLUGIN_LIST_BATCH_IDENTITIES;
+}
+
+static inline gboolean xmms_ctrl_subscription_command(guint32 command)
+{
+	return command >= CMD_SUBSCRIBE &&
+	       command <= CMD_PLAYBACK_SNAPSHOT;
+}
+
+static inline gboolean xmms_ctrl_event_command(guint32 command)
+{
+	return command >= CMD_PLAYBACK_STATE &&
+	       command <= CMD_SHUTDOWN_EVENT;
+}
+
+static inline gboolean xmms_ctrl_v1_request_command(guint32 command)
+{
+	if (xmms_ctrl_event_command(command))
+		return FALSE;
+	if (command < CMD_V2_HELLO)
+		return TRUE;
+	return (command >= CMD_PLUGIN_LIST_IDENTITIES &&
+		command <= CMD_OUTPUT_SELECT_IDENTITY) ||
+	       xmms_ctrl_batch_command(command);
+}
+
+static inline gboolean xmms_ctrl_v2_request_command(guint32 command)
+{
+	if (xmms_ctrl_event_command(command))
+		return FALSE;
+	if (command < CMD_V2_HELLO)
+		return TRUE;
+	return (command >= CMD_PLUGIN_LIST_IDENTITIES &&
+		command <= CMD_PLAYBACK_SNAPSHOT) ||
+	       xmms_ctrl_batch_command(command);
 }
 
 /* Plugin categories mirror the preference pages. New values are
@@ -194,6 +247,15 @@ typedef struct
 	guint16 reserved;
 }
 XmmsCtrlConfigReply;
+
+typedef struct
+{
+	guint32 key_length;
+	guint32 value_length;
+	guint32 found;
+	guint32 reserved;
+}
+XmmsCtrlConfigSnapshotEntry;
 
 typedef struct
 {
@@ -391,6 +453,10 @@ XmmsCtrlReadResult xmms_ctrl_v2_reader_read_type(XmmsCtrlV2Reader *reader,
 						 guint8 expected_type,
 						 XmmsCtrlV2FrameHeader *hdr,
 						 gpointer *data);
+XmmsCtrlReadResult xmms_ctrl_v2_reader_read_any(XmmsCtrlV2Reader *reader,
+						gint fd,
+						XmmsCtrlV2FrameHeader *hdr,
+						gpointer *data);
 gboolean xmms_ctrl_v2_reader_has_partial(const XmmsCtrlV2Reader *reader);
 
 XmmsCtrlV2Client *xmms_ctrl_v2_client_new(gint fd);
@@ -423,5 +489,7 @@ XmmsCtrlV2Outcome xmms_ctrl_v2_client_add(XmmsCtrlV2Client *client,
 					  gint timeout_ms);
 XmmsCtrlV2Outcome xmms_ctrl_v2_client_sync(XmmsCtrlV2Client *client,
 					   gint timeout_ms);
+#include "ctrlproto_batch.h"
+#include "ctrlproto_subscription.h"
 
 #endif

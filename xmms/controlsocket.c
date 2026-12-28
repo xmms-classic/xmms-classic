@@ -34,6 +34,7 @@ static XmmsCtrlReactor *ctrl_reactor;
 
 static void *ctrlsocket_func(void *);
 static void bind_owner_context(void);
+static void ctrlsocket_client_closed(gint fd, gpointer user_data);
 static void ctrlsocket_handle_v2(gint fd, const XmmsCtrlV2FrameHeader *hdr,
 				 gpointer data, gpointer user_data);
 static pthread_t ctrlsocket_thread;
@@ -76,8 +77,12 @@ gboolean setup_ctrlsocket(void)
 				session_id = i;
 				going = TRUE;
 				ctrl_dispatch_reset();
-				ctrlsocket_backend_init();
 				ctrl_reactor = xmms_ctrl_reactor_new(XMMS_CTRL_REQUEST_TIMEOUT_MS);
+				ctrlsocket_backend_init(
+					xmms_ctrl_reactor_outbox(ctrl_reactor));
+				xmms_ctrl_reactor_set_client_closed(
+					ctrl_reactor, ctrlsocket_client_closed,
+					NULL);
 				xmms_ctrl_reactor_set_v2_handler(
 					ctrl_reactor, ctrlsocket_handle_v2,
 					xmms_ctrl_reactor_outbox(ctrl_reactor));
@@ -116,6 +121,7 @@ void cleanup_ctrlsocket(void)
 {
 	if (ctrl_fd)
 	{
+		ctrlsocket_backend_shutdown_notify();
 		pthread_mutex_lock(&start_mutex);
 		going = FALSE;
 		pthread_cond_signal(&start_cond);
@@ -303,6 +309,12 @@ static void ctrl_quit_cb(gpointer data)
 	mainwin_quit_cb();
 }
 
+static void ctrlsocket_client_closed(gint fd, gpointer user_data)
+{
+	(void) user_data;
+	ctrlsocket_backend_client_closed(fd);
+}
+
 static void bind_owner_context(void)
 {
 	GMainContext *context;
@@ -367,5 +379,6 @@ void *ctrlsocket_func(void *arg)
 			g_warning("ctrlsocket_func(): Control socket poll failed: %s",
 				  strerror(errno));
 	}
+	xmms_ctrl_reactor_flush(ctrl_reactor, XMMS_CTRL_FLUSH_TIMEOUT_MS);
 	pthread_exit(NULL);
 }

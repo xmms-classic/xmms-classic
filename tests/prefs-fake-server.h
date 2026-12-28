@@ -18,12 +18,24 @@ typedef struct
 	gboolean refuse_sets;
 	gboolean refuse_output;
 	gboolean refuse_enable;
+	gboolean legacy_batch;
+	gboolean legacy_lists;
+	gboolean malformed_snapshot;
 	gint register_calls;
 	gint list_calls;
+	gint config_snapshot_calls;
+	gint config_snapshot_started;
+	gint plugin_batch_calls;
+	gint snapshot_key_count;
+	gint duplicate_snapshot_keys;
+	gint mouse_snapshot_reads;
+	gint mouse_get_calls;
 	gint config_get_calls;
 	gint config_set_calls;
 	gint config_changed_sets;
 	gint enable_calls;
+	gint configure_calls;
+	gint about_calls;
 	gint output_select_calls;
 	gint request_started;
 	gint finished_requests;
@@ -38,6 +50,7 @@ typedef struct
 	gchar *missing_key;
 	gchar *last_set_key;
 	gchar *last_set_value;
+	gchar *last_identity;
 	GHashTable *values;
 	pthread_t thread;
 	GMutex lock;
@@ -57,5 +70,8 @@ void prefs_fake_server_set_delay(PrefsFakeServer *fake, gint command,
 void prefs_fake_server_hold_next(PrefsFakeServer *fake, gint command);
 void prefs_fake_server_release_hold(PrefsFakeServer *fake);
 gchar *prefs_fake_server_get_value(PrefsFakeServer *fake, const gchar *key);
+gboolean prefs_fake_server_handle_batch(PrefsFakeServer *fake, gint fd,
+					guint16 command, gpointer data,
+					guint32 length);
 
 #endif

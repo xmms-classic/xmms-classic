@@ -23,10 +23,16 @@
 
 gboolean xmms_ctrl_server_handles(guint16 command)
 {
+	if (xmms_ctrl_event_command(command))
+		return FALSE;
 	if (command >= CMD_PLUGIN_LIST && command <= CMD_CLIENT_UNREGISTER)
 		return TRUE;
-	return command >= CMD_PLUGIN_LIST_IDENTITIES &&
-	       command <= CMD_OUTPUT_SELECT_IDENTITY;
+	if (command >= CMD_PLUGIN_LIST_IDENTITIES &&
+	    command <= CMD_OUTPUT_SELECT_IDENTITY)
+		return TRUE;
+	if (xmms_ctrl_batch_command(command))
+		return TRUE;
+	return xmms_ctrl_subscription_command(command);
 }
 
 gboolean xmms_ctrl_registration_command(guint16 command)
@@ -73,6 +79,86 @@ static GByteArray *handle_config_get(const XmmsCtrlBackend *backend,
 	reply = config_value_payload(found, value);
 	g_free(value);
 	return reply;
+}
+
+
+static GByteArray *config_snapshot_payload(guint32 count)
+{
+	GByteArray *payload = g_byte_array_new();
+	guint8 header[XMMS_CTRL_CONFIG_SNAPSHOT_HEADER_SIZE];
+
+	xmms_ctrl_config_snapshot_header_encode(
+		XMMS_CTRL_CONFIG_SNAPSHOT_MAGIC, count, header);
+	g_byte_array_append(payload, header, sizeof (header));
+	return payload;
+}
+
+static gboolean validate_config_snapshot_request(gconstpointer data,
+						guint32 length, guint32 *count)
+{
+	const guint8 *bytes = data;
+	guint32 magic;
+	guint32 offset = XMMS_CTRL_CONFIG_SNAPSHOT_HEADER_SIZE;
+	guint32 i;
+
+	if (!data || length < offset ||
+	    !xmms_ctrl_config_snapshot_header_decode(bytes, offset, &magic,
+						     count))
+		return FALSE;
+	if (magic != XMMS_CTRL_CONFIG_SNAPSHOT_MAGIC ||
+	    *count > XMMS_CTRL_MAX_PAYLOAD / 8)
+		return FALSE;
+	for (i = 0; i < *count; i++)
+	{
+		if (!xmms_ctrl_next_string(data, length, &offset) ||
+		    !xmms_ctrl_next_string(data, length, &offset))
+			return FALSE;
+	}
+	return offset == length;
+}
+
+static GByteArray *handle_config_snapshot(const XmmsCtrlBackend *backend,
+					  gconstpointer data, guint32 length)
+{
+	GByteArray *payload;
+	guint32 count = 0;
+	guint32 offset = XMMS_CTRL_CONFIG_SNAPSHOT_HEADER_SIZE;
+	guint32 i;
+
+	if (!validate_config_snapshot_request(data, length, &count))
+		return config_snapshot_payload(0);
+	payload = config_snapshot_payload(count);
+	for (i = 0; i < count; i++)
+	{
+		const gchar *section = xmms_ctrl_next_string(data, length, &offset);
+		const gchar *key = xmms_ctrl_next_string(data, length, &offset);
+		gchar *value = NULL;
+		gboolean found = FALSE;
+		XmmsCtrlConfigSnapshotEntry entry;
+		guint8 encoded[XMMS_CTRL_CONFIG_SNAPSHOT_ENTRY_SIZE];
+
+		if (backend && backend->config_get)
+			found = backend->config_get(backend->user_data, section,
+					    key, &value) && value != NULL;
+		if (!found)
+		{
+			g_free(value);
+			value = NULL;
+		}
+		entry.key_length = (guint32) strlen(key) + 1;
+		entry.value_length = found ? (guint32) strlen(value) + 1 : 0;
+		entry.found = found ? 1 : 0;
+		entry.reserved = 0;
+		xmms_ctrl_config_snapshot_entry_encode(&entry, encoded);
+		g_byte_array_append(payload, encoded, sizeof (encoded));
+		g_byte_array_append(payload, (const guint8 *) key,
+				    entry.key_length);
+		if (found)
+			g_byte_array_append(payload, (const guint8 *) value,
+					    entry.value_length);
+		g_free(value);
+	}
+	return payload;
 }
 
 static GByteArray *handle_config_set(const XmmsCtrlBackend *backend,
@@ -126,6 +212,42 @@ static GByteArray *handle_vis_frame(const XmmsCtrlBackend *backend,
 	return payload;
 }
 
+static XmmsCtrlServeResult handle_subscribe(const XmmsCtrlBackend *backend,
+					    gint fd, gconstpointer data,
+					    guint32 length, GByteArray **reply)
+{
+	XmmsCtrlSubscribeRequest request;
+
+	if (fd < 0 || !backend || !backend->subscribe || !reply ||
+	    !xmms_ctrl_v2_subscribe_request_decode(data, length, &request) ||
+	    !backend->subscribe(backend->user_data, fd, request.interests,
+				reply))
+		return XMMS_CTRL_SERVE_ERROR;
+	return XMMS_CTRL_SERVE_KEEP_OPEN;
+}
+
+static XmmsCtrlServeResult handle_unsubscribe(const XmmsCtrlBackend *backend,
+					      gint fd, gconstpointer data,
+					      guint32 length)
+{
+	(void) data;
+	if (fd < 0 || length != 0 || !backend || !backend->unsubscribe ||
+	    !backend->unsubscribe(backend->user_data, fd))
+		return XMMS_CTRL_SERVE_ERROR;
+	return XMMS_CTRL_SERVE_KEEP_OPEN;
+}
+
+static XmmsCtrlServeResult handle_playback_snapshot(
+	const XmmsCtrlBackend *backend, gconstpointer data, guint32 length,
+	GByteArray **reply)
+{
+	(void) data;
+	if (length != 0 || !backend || !backend->playback_snapshot || !reply ||
+	    !backend->playback_snapshot(backend->user_data, reply))
+		return XMMS_CTRL_SERVE_ERROR;
+	return XMMS_CTRL_SERVE_KEEP_OPEN;
+}
+
 static XmmsCtrlServeResult handle_registration(XmmsCtrlRegistry *registry,
 					       gint fd,
 					       gconstpointer data,
@@ -159,6 +281,8 @@ XmmsCtrlServeResult xmms_ctrl_process_packet(const XmmsCtrlBackend *backend,
 					     GByteArray **reply)
 {
 	*reply = NULL;
+	if (command == CMD_V2_HELLO || xmms_ctrl_event_command(command))
+		return XMMS_CTRL_SERVE_ERROR;
 	switch (command)
 	{
 	case CMD_PLUGIN_LIST:
@@ -206,6 +330,13 @@ XmmsCtrlServeResult xmms_ctrl_process_packet(const XmmsCtrlBackend *backend,
 	case CMD_CONFIG_SET:
 		*reply = handle_config_set(backend, data, length);
 		return XMMS_CTRL_SERVE_CLOSE;
+	case CMD_CONFIG_SNAPSHOT:
+		*reply = handle_config_snapshot(backend, data, length);
+		return XMMS_CTRL_SERVE_CLOSE;
+	case CMD_PLUGIN_LIST_BATCH_IDENTITIES:
+		*reply = xmms_ctrl_handle_plugin_list_batch_identities(
+			backend, data, length);
+		return XMMS_CTRL_SERVE_CLOSE;
 	case CMD_VIS_FRAME:
 		*reply = handle_vis_frame(backend, data, length);
 		return XMMS_CTRL_SERVE_CLOSE;
@@ -213,6 +344,12 @@ XmmsCtrlServeResult xmms_ctrl_process_packet(const XmmsCtrlBackend *backend,
 		return handle_registration(registry, fd, data, length, TRUE, reply);
 	case CMD_CLIENT_UNREGISTER:
 		return handle_registration(registry, fd, data, length, FALSE, reply);
+	case CMD_SUBSCRIBE:
+		return handle_subscribe(backend, fd, data, length, reply);
+	case CMD_UNSUBSCRIBE:
+		return handle_unsubscribe(backend, fd, data, length);
+	case CMD_PLAYBACK_SNAPSHOT:
+		return handle_playback_snapshot(backend, data, length, reply);
 	default:
 		return XMMS_CTRL_SERVE_ERROR;
 	}

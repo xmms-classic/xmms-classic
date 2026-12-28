@@ -19,6 +19,7 @@
  */
 
 #include "main_internal.h"
+#include "config_save_ui.h"
 #include "cvr_default.h"
 #include "cvr_first_run_layout.h"
 #include "cvr_upgrade_layout.h"
@@ -299,6 +300,7 @@ int main(int argc, char **argv)
 	else
 		window_startup_prepare(cfg.doublesize + 1);
 	mainwin_create();
+	config_save_ui_init();
 
 	init_plugins();
 	vis_host_plugins_scan();
