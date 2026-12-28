@@ -1,6 +1,6 @@
 # The story of XMMS
 
-*From X11Amp in 1997 to XMMS Classic in 2026.*
+*The history of the original player, and how its final release is kept alive by an unrelated project today.*
 
 There was a time when a music collection on a Linux computer consisted of directories full of MP3 files and a few carefully assembled playlists. XMMS was particularly well suited to that arrangement. Open a playlist, press Play, and leave the player somewhere on the desktop. It took up remarkably little space.
 
