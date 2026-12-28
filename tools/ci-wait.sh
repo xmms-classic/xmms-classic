@@ -52,6 +52,34 @@ die_usage()
 	exit 2
 }
 
+print_failed_job_logs()
+{
+	run_id=$1
+	jobs_jq='.jobs[] | select(.conclusion != "success" and .conclusion != "neutral" and .conclusion != "skipped") | [.databaseId, (.conclusion // "-"), .name] | @tsv'
+	if ! jobs_raw=$("$gh_cmd" run view "$run_id" --repo "$repo" \
+		--json jobs --jq "$jobs_jq" 2>/dev/null); then
+		printf 'ci-wait: could not list failed jobs for run %s\n' "$run_id"
+		printf 'ci-wait: logs: gh run view %s --repo %s --log\n' \
+			"$run_id" "$repo"
+		return 0
+	fi
+	found=false
+	while IFS=$tab read -r job_id job_conclusion job_name; do
+		[ -n "$job_id" ] || continue
+		found=true
+		printf 'ci-wait: failed job %s %s: %s\n' \
+			"$job_id" "$job_name" "$job_conclusion"
+		printf 'ci-wait: logs: gh run view %s --repo %s --job %s --log\n' \
+			"$run_id" "$repo" "$job_id"
+	done <<EOF
+$jobs_raw
+EOF
+	if [ "$found" = false ]; then
+		printf 'ci-wait: logs: gh run view %s --repo %s --log\n' \
+			"$run_id" "$repo"
+	fi
+}
+
 repo=${GH_REPO:-xmms-classic/xmms-classic}
 gh_cmd=${XMMS_CI_WAIT_GH:-gh}
 tab=$(printf '\t')
@@ -163,6 +191,7 @@ while :; do
 	block=
 	pending=0
 	failed=0
+	failed_ids=
 	count=0
 	while IFS=$tab read -r rid rstatus rconclusion rname; do
 		[ -n "$rid" ] || continue
@@ -172,7 +201,10 @@ while :; do
 		if [ "$rstatus" = completed ]; then
 			case $rconclusion in
 			success | neutral | skipped) ;;
-			*) failed=$((failed + 1)) ;;
+			*)
+				failed=$((failed + 1))
+				failed_ids="$failed_ids $rid"
+				;;
 			esac
 		else
 			pending=$((pending + 1))
@@ -197,6 +229,9 @@ EOF
 			exit 0
 		fi
 		printf 'ci-wait: %d of %d runs failed\n' "$failed" "$count"
+		for failed_run in $failed_ids; do
+			print_failed_job_logs "$failed_run"
+		done
 		exit 1
 	fi
 

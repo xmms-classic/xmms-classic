@@ -96,33 +96,65 @@ api | pr)
 	printf '%s\n' "0123456789abcdef0123456789abcdef01234567"
 	;;
 run)
-	count=0
-	test ! -f "$STUB_DIR/count" || count=$(cat "$STUB_DIR/count")
-	count=$((count + 1))
-	printf '%s\n' "$count" >"$STUB_DIR/count"
-	mode=$(cat "$STUB_DIR/mode")
-	case $mode in
-	done)
-		printf '101\tcompleted\tsuccess\tCI\n'
-		;;
-	success)
-		if test "$count" -lt 3; then
-			printf '101\tin_progress\t-\tCI\n'
-		else
+	subcommand=$1
+	shift
+	case $subcommand in
+	list)
+		count=0
+		test ! -f "$STUB_DIR/count" || count=$(cat "$STUB_DIR/count")
+		count=$((count + 1))
+		printf '%s\n' "$count" >"$STUB_DIR/count"
+		mode=$(cat "$STUB_DIR/mode")
+		case $mode in
+		done)
 			printf '101\tcompleted\tsuccess\tCI\n'
-		fi
+			;;
+		success)
+			if test "$count" -lt 3; then
+				printf '101\tin_progress\t-\tCI\n'
+			else
+				printf '101\tcompleted\tsuccess\tCI\n'
+			fi
+			;;
+		failure)
+			printf '101\tcompleted\tfailure\tCI\n'
+			printf '102\tcompleted\tsuccess\tRelease gates\n'
+			;;
+		pending)
+			printf '101\tin_progress\t-\tCI\n'
+			;;
+		empty)
+			;;
+		*)
+			printf 'gh stub: unknown mode %s\n' "$mode" >&2
+			exit 1
+			;;
+		esac
 		;;
-	failure)
-		printf '101\tcompleted\tfailure\tCI\n'
-		printf '102\tcompleted\tsuccess\tRelease gates\n'
-		;;
-	pending)
-		printf '101\tin_progress\t-\tCI\n'
-		;;
-	empty)
+	view)
+		run_id=$1
+		jobs_mode=ok
+		test ! -f "$STUB_DIR/jobs_mode" ||
+			jobs_mode=$(cat "$STUB_DIR/jobs_mode")
+		case $jobs_mode in
+		ok)
+			if test "$run_id" = 101; then
+				printf '501\tfailure\tBuild and test\n'
+				printf '502\tfailure\tC lint\n'
+			fi
+			;;
+		error)
+			printf 'gh stub: job query failed\n' >&2
+			exit 1
+			;;
+		*)
+			printf 'gh stub: unknown jobs mode %s\n' "$jobs_mode" >&2
+			exit 1
+			;;
+		esac
 		;;
 	*)
-		printf 'gh stub: unknown mode %s\n' "$mode" >&2
+		printf 'gh stub: unknown run subcommand %s\n' "$subcommand" >&2
 		exit 1
 		;;
 	esac
@@ -139,7 +171,12 @@ realbin=$PATH
 set_mode()
 {
 	printf '%s\n' "$1" >"$dir/mode"
-	rm -f "$dir/count"
+	rm -f "$dir/count" "$dir/jobs_mode"
+}
+
+set_jobs_mode()
+{
+	printf '%s\n' "$1" >"$dir/jobs_mode"
 }
 
 run_waiter()
@@ -156,6 +193,15 @@ require_out()
 		ok "$2"
 	else
 		not_ok "$2 (missing output: $1)"
+	fi
+}
+
+require_no_out()
+{
+	if printf '%s\n' "$wait_out" | grep -F -- "$1" >/dev/null; then
+		not_ok "$2 (unexpected output: $1)"
+	else
+		ok "$2"
 	fi
 }
 
@@ -184,6 +230,12 @@ if printf '%s\n' "$wait_out" | grep -v '^ci-wait: ' >/dev/null; then
 else
 	ok "prints only compact ci-wait lines"
 fi
+require_no_out 'failed job' \
+	'does not print failed job details when runs pass'
+require_no_out 'logs:' \
+	'does not print log hints when runs pass'
+require_no_log 'gh run view ' \
+	'does not query job details when runs pass'
 require_log '--repo xmms-classic/xmms-classic --commit' \
 	'defaults to the xmms-classic repository'
 
@@ -201,6 +253,34 @@ require_out 'ci-wait: run 102 Release gates: completed/success' \
 	'prints the passing run conclusion'
 require_out 'ci-wait: 1 of 2 runs failed' \
 	'prints the failure summary'
+require_out 'ci-wait: failed job 501 Build and test: failure' \
+	'prints the first failed job name, ID, and conclusion'
+require_out 'ci-wait: failed job 502 C lint: failure' \
+	'prints every failed job name, ID, and conclusion'
+require_out 'ci-wait: logs: gh run view 101 --repo xmms-classic/xmms-classic --job 501 --log' \
+	'prints a log-retrieval hint for each failed job'
+require_log 'gh run view 101 --repo xmms-classic/xmms-classic --json jobs' \
+	'queries failed jobs with gh run view --json jobs'
+require_no_log 'gh run view 102' \
+	'queries job details only for failed runs'
+
+# Job query failure: keep the failure exit and fall back to a run-level hint.
+set_mode failure
+set_jobs_mode error
+run_waiter main
+if test "$wait_status" -eq 1; then
+	ok "exits 1 when the failed-job query errors"
+else
+	not_ok "exits 1 when the failed-job query errors (status $wait_status)"
+fi
+require_out 'ci-wait: 1 of 2 runs failed' \
+	'prints the failure summary after a job query error'
+require_out 'ci-wait: could not list failed jobs for run 101' \
+	'reports a failed job query'
+require_out 'ci-wait: logs: gh run view 101 --repo xmms-classic/xmms-classic --log' \
+	'falls back to a run-level log hint after a job query error'
+require_no_out 'ci-wait: failed job' \
+	'prints no failed job details after a job query error'
 
 # No runs: fail clearly instead of waiting forever.
 set_mode empty

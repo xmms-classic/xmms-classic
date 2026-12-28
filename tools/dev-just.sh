@@ -39,6 +39,7 @@ diagnostic_smoke_tests='test-xentry test-util-header test-xmms-paths
 	test-jtf-search test-eq-state test-vis-frame'
 
 wt_locked=
+test_verbose=0
 
 release_worktree_lock()
 {
@@ -321,6 +322,117 @@ cmd_distclean()
 	fi
 }
 
+test_verbose_enabled()
+{
+	if [ "${test_verbose:-0}" = 1 ]; then
+		return 0
+	fi
+	case ${XMMS_VERBOSE:-} in
+		''|0|false|no|off)
+			return 1
+			;;
+	esac
+	return 0
+}
+
+short_path()
+{
+	_short_input=$1
+	case $_short_input in
+		"$root"/*)
+			printf '%s\n' "${_short_input#"$root"/}"
+			;;
+		"${HOME:-/nonexistent}"/*)
+			printf '~/%s\n' \
+				"${_short_input#"${HOME:-/nonexistent}"/}"
+			;;
+		*)
+			printf '%s\n' "$_short_input"
+			;;
+	esac
+}
+
+summarize_test_log()
+{
+	_sum_log=$1
+	_sum_op=$2
+	awk -v op="$_sum_op" '
+		function add_name(kind, name, key) {
+			key = kind SUBSEP name
+			if (key in seen) {
+				return
+			}
+			seen[key] = 1
+			if (kind == "skip") {
+				skip_names = skip_names " " name
+			} else {
+				fail_names = fail_names " " name
+			}
+		}
+		{
+			line = $0
+			sub(/^[ \t]+/, "", line)
+			if (line ~ /^Ok:[ \t]+[0-9]+/) {
+				split(line, fields, /[ \t]+/)
+				ok += fields[2]
+				found = 1
+			} else if (line ~ /^Fail:[ \t]+[0-9]+/) {
+				split(line, fields, /[ \t]+/)
+				fail += fields[2]
+				found = 1
+			} else if (line ~ /^Skipped:[ \t]+[0-9]+/) {
+				split(line, fields, /[ \t]+/)
+				skipped += fields[2]
+				found = 1
+			} else if (line ~ /^[0-9]+\/[0-9]+[ \t]+/) {
+				split(line, fields, /[ \t]+/)
+				if (fields[3] == "SKIP") {
+					add_name("skip", fields[2])
+				} else if (fields[3] == "FAIL" ||
+					fields[3] == "TIMEOUT") {
+					add_name("fail", fields[2])
+				}
+			}
+		}
+		END {
+			if (!found) {
+				exit 1
+			}
+			printf "dev-just: %s passed: Ok: %d, Fail: %d, Skipped: %d\n", \
+				op, ok, fail, skipped
+			if (skip_names != "") {
+				print "dev-just: skipped:" skip_names
+			}
+			if (fail_names != "") {
+				print "dev-just: failed:" fail_names
+			}
+		}
+	' "$_sum_log"
+}
+
+print_test_log_locations()
+{
+	_ptl_log=$1
+	awk -v root="$root/" '
+		/^Full log written to / {
+			path = substr($0, length("Full log written to ") + 1)
+			if (index(path, root) == 1) {
+				path = substr(path, length(root) + 1)
+			}
+			if (!(path in seen)) {
+				seen[path] = 1
+				print "dev-just: log: " path
+			}
+			found = 1
+		}
+		END {
+			if (!found) {
+				exit 1
+			}
+		}
+	' "$_ptl_log"
+}
+
 run_built_profile_tests()
 {
 	_rbt_profile=$1
@@ -339,7 +451,14 @@ run_built_profile_tests()
 			--print-errorlogs "$@"
 	fi
 	if bounded_log "$XMMS_FOCUSED_RUN_SECS" "$_rbt_op" "$_rbt_log" "$@"; then
-		cat "$_rbt_log"
+		_rbt_compact=0
+		if test_verbose_enabled || [ -t 1 ]; then
+			cat "$_rbt_log"
+		elif summarize_test_log "$_rbt_log" "$_rbt_op"; then
+			_rbt_compact=1
+		else
+			cat "$_rbt_log"
+		fi
 		if grep -Eq 'Skipped:[[:space:]]+[1-9]' "$_rbt_log"; then
 			_skip_log="$root/build/$_rbt_profile/meson-logs/testlog.json"
 			if [ "$_rbt_selection" = pr ]; then
@@ -352,7 +471,14 @@ run_built_profile_tests()
 					"build/$_rbt_profile" "$_skip_log" || :
 			fi
 		fi
-		echo "dev-just: $_rbt_op passed (log: $_rbt_log)"
+		if [ "$_rbt_compact" = 1 ]; then
+			if ! print_test_log_locations "$_rbt_log"; then
+				printf 'dev-just: log: %s\n' \
+					"$(short_path "$_rbt_log")"
+			fi
+		else
+			echo "dev-just: $_rbt_op passed (log: $_rbt_log)"
+		fi
 	else
 		_rbt_rc=$?
 		cat "$_rbt_log" >&2
@@ -377,16 +503,39 @@ run_profile_tests()
 
 cmd_test()
 {
+	test_verbose=0
 	_profile=${XMMS_PROFILE:-debug}
 	dev_meson_require_profile "$_profile" || exit 2
-	if [ "$#" -gt 0 ] && [ "$1" = -- ]; then
+	_test_names=
+	_test_options=1
+	while [ "$#" -gt 0 ]; do
+		if [ "$_test_options" = 1 ]; then
+			case $1 in
+				--verbose)
+					test_verbose=1
+					shift
+					continue
+					;;
+				--)
+					_test_options=0
+					shift
+					continue
+					;;
+			esac
+		fi
+		_test_names="$_test_names
+$1"
 		shift
-	fi
-	if [ "$#" -eq 0 ]; then
+	done
+	if [ -z "$_test_names" ]; then
 		echo "dev-just: no test names given; running the canonical smoke suite"
 		run_profile_tests "$_profile" 'just-test' \
 			'smoke suite' --suite smoke
 	else
+		set -f
+		# shellcheck disable=SC2086
+		set -- $_test_names
+		set +f
 		run_profile_tests "$_profile" 'just-test' \
 			'focused tests' "$@"
 	fi
@@ -421,11 +570,39 @@ cmd_test_audio_library()
 
 cmd_test_suite()
 {
-	if [ "$#" -ne 1 ]; then
+	test_verbose=0
+	_suite=
+	_suite_options=1
+	while [ "$#" -gt 0 ]; do
+		if [ "$_suite_options" = 1 ]; then
+			case $1 in
+				--verbose)
+					test_verbose=1
+					shift
+					continue
+					;;
+				--)
+					_suite_options=0
+					shift
+					continue
+					;;
+				--*)
+					echo "dev-just: unknown test-suite option '$1'" >&2
+					exit 2
+					;;
+			esac
+		fi
+		if [ -n "$_suite" ]; then
+			echo "dev-just: test-suite takes exactly one suite name" >&2
+			exit 2
+		fi
+		_suite=$1
+		shift
+	done
+	if [ -z "$_suite" ]; then
 		echo "dev-just: test-suite takes exactly one suite name" >&2
 		exit 2
 	fi
-	_suite=$1
 	_profile=${XMMS_PROFILE:-debug}
 	dev_meson_require_profile "$_profile" || exit 2
 	case $_suite in
@@ -448,10 +625,26 @@ cmd_test_suite()
 
 cmd_smoke()
 {
-	if [ "$#" -ne 0 ]; then
-		echo "dev-just: smoke takes no arguments" >&2
-		exit 2
-	fi
+	test_verbose=0
+	while [ "$#" -gt 0 ]; do
+		case $1 in
+			--verbose)
+				test_verbose=1
+				shift
+				;;
+			--)
+				shift
+				if [ "$#" -ne 0 ]; then
+					echo "dev-just: smoke takes no arguments" >&2
+					exit 2
+				fi
+				;;
+			*)
+				echo "dev-just: smoke takes no arguments" >&2
+				exit 2
+				;;
+		esac
+	done
 	_profile=${XMMS_PROFILE:-debug}
 	dev_meson_require_profile "$_profile" || exit 2
 	run_profile_tests "$_profile" 'just-smoke' \

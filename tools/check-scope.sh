@@ -64,12 +64,17 @@ CHECKS
 		;;
 	player)
 		targets=
+		shared=
 		if command -v python3 >/dev/null 2>&1 &&
 			[ -f "$script_dir/find-test-targets.py" ]; then
-			if ! targets=$(printf '%s\n' "$changed" |
-				python3 "$script_dir/find-test-targets.py" --root "$root"); then
+			if mapped=$(printf '%s\n' "$changed" |
+				python3 "$script_dir/find-test-targets.py" --root "$root" --separate); then
+				targets=$(printf '%s\n' "$mapped" | sed -n 's/^direct: //p')
+				shared=$(printf '%s\n' "$mapped" | sed -n 's/^shared: //p')
+			else
 				echo "check-scope: warning: test target mapping failed; showing fallback guidance" >&2
 				targets=
+				shared=
 			fi
 		fi
 		cat <<'CHECKS'
@@ -78,8 +83,22 @@ Recommended local checks:
 CHECKS
 		if [ -n "$targets" ]; then
 			printf '  just test %s\n' "$targets"
+		elif [ -n "$shared" ]; then
+			printf '  No direct test target matched; shared-file targets need manual selection.\n'
 		else
 			printf '  just test <name> (or just smoke when no focused test fits)\n'
+		fi
+		if [ -n "$shared" ]; then
+			shared_count=$(
+				printf '%s\n' "$shared" | awk '{count += NF} END {print count + 0}'
+			)
+			if [ "$shared_count" -le 8 ]; then
+				printf '  Shared-file targets (choose relevant tests or run `just smoke`):\n'
+				printf '    %s\n' "$shared"
+			else
+				printf '  Shared-file targets: %s tests (choose relevant tests with `just test <name>` or run `just smoke`)\n' \
+					"$shared_count"
+			fi
 		fi
 		cat <<'CHECKS'
   just lint (includes Cppcheck when C sources or headers change)

@@ -19,13 +19,13 @@ remain the direct interface: each profile configures `build/<profile>/` and
 | `just setup [profile]` | Configure `build/<profile>/` (`debug` default; also `release`, `debugoptimized`, `asan`, `ubsan`, `tsan`, `coverage`, `ci`). |
 | `just build [profile]` | Configure a missing profile, then build through the shared native slot, per-worktree lock, 10-minute bounds and profile logs. `XMMS_BUILD_JOBS` may lower the approved six-job cap. |
 | `just run [profile] [args...]` | Build, release the slot and lock, then launch `build/<profile>/xmms/xmms-classic` with the worktree's `XMMS_USER_DIR`/`TMPDIR` and `XMMS_SOCKET_ABSTRACT` cleared. |
-| `just test [test names...]` | Build the selected profile (`XMMS_PROFILE`, default `debug`) through the scheduler, then run focused Meson tests with `--no-rebuild` under bounds. With no names it runs the canonical `smoke` suite. |
+| `just test [--verbose] [test names...]` | Build the selected profile (`XMMS_PROFILE`, default `debug`) through the scheduler, then run focused Meson tests with `--no-rebuild` under bounds. With no names it runs the canonical `smoke` suite. Successful non-terminal runs print a compact summary; `--verbose` or `XMMS_VERBOSE=1` prints the full Meson output. |
 | `just test-suite <suite>` | Run one canonical Meson suite: `unit`, `integration`, `plugins`, `audio`, `ui`, `pixel`, `smoke`, `packaging`, or `portability`. Unknown suites are rejected. |
 | `just test-audio-library PATH [args...]` | Build the selected profile, then scan an explicit local music directory read-only through the built XMMS input plugins with a discard sink. It never follows symlinks, contacts network services or writes settings/playlists/reports; counts print only aggregate outcomes and local paths stay local. |
 | `just smoke` | Run the canonical ten-test smoke suite through the Meson test runner; GUI tests start their own Xvfb as needed. |
 | `just check` | Run the local verification gate in order: build `debug`, focused sanity tests, `just lint`, and the `smoke` suite. Compose existing recipes, fail fast, and print each step. |
 | `just ci` | Run the full required verification with the same commands GitHub Actions runs (shared `tools/ci-steps.sh` steps): the ci.yml encoding, comment-ratio and file-length guards; C lint; the offline source archive verification; the Meson dual build with GCC and Clang (an absent Clang is an honest skip, never an install); and the FFmpeg-enabled (8.x locally, 6.1 or 8.x in CI) and FFmpeg-minimal build checks that fail unexpected skips. Runs natively under the shared native slot and the approved gate bound, keeps credentials and publishing in the workflows. |
-| `just checks-for-diff [base]` | Report the changed-path scope against `base` (default `origin/main`) and print the matching local checks using the shared classifier rules. For player changes it maps changed test and source paths through `tools/find-test-targets.py` to a concrete `just test <targets>` command, falling back to generic test guidance when no registered target matches. |
+| `just checks-for-diff [base]` | Report the changed-path scope against `base` (default `origin/main`) and print the matching local checks using the shared classifier rules. For player changes it maps changed test and source paths through `tools/find-test-targets.py` to direct `just test <targets>` candidates; shared-file targets that map to multiple tests are listed separately or summarized with a reminder to choose relevant tests or run `just smoke`. Falls back to generic test guidance when no registered target matches. |
 | `just deep-check` | Run the extended gate in order: ASan, UBSan, coverage, the controlled warning policy for available GCC/Clang compilers, TSan, and Valgrind; optional TSan/Valgrind skips exit zero honestly. |
 | `just test-audio-hardware [args...]` | Opt-in release validation on real ALSA and PipeWire-backed ALSA audio with packaged builds. It plays sound, records device/backend versions and unavailable checks, writes a sanitized report under `dist/reports/`, and is never run by automated CI. See [audio-hardware-validation.md](audio-hardware-validation.md). |
 | `just test-radio-live URL [args...]` | Separately opt-in live station validation with an explicit URL: verifies real station metadata, cancellation, backend availability and the sanitized report. Never run by automated CI. |
@@ -85,6 +85,16 @@ per-worktree lock and scheduler, while test runs and benchmarks use the
 approved focused-run bounds; debugger sessions are exempt, like manual
 playback.
 
+`just test`, `just test-suite`, and `just smoke` print a compact summary when
+standard output is not a terminal. The summary gives Ok, Fail, and Skipped
+counts, skipped or failed test names, skip hints for disabled opt-in
+features, and a short log path. Failures, terminal runs, `--verbose` on those
+test commands, and `XMMS_VERBOSE=1` print the full Meson table and bounded-run
+log. Use `just test --verbose test-xentry`, `just test-suite --verbose pr`, or
+`just smoke --verbose` to request the full output for one run.
+`XMMS_VERBOSE=1` applies to every test path that uses the bounded Meson runner,
+including focused sanitizer runs and coverage.
+
 Profiles are independent of the worktree development profile: selecting
 `release` keeps the same profile ID, settings, temporary directory and logs.
 When `ccache` is installed it uses the shared XDG cache (override with
@@ -98,7 +108,10 @@ reviewed `tools/cppcheck-suppressions.txt` baseline whenever changed paths
 include C sources, then runs the incremental quality checks in
 `tools/run-quality.py`. When no C source changed it reports
 `cppcheck skipped: no changed C sources`; `just lint --all`, `just ci`, and CI
-still run the whole-tree baseline. Use `just checks-for-diff` to choose local
+still run the whole-tree baseline. Normal runs summarize absent optional tools
+in one line and point to `just doctor` or `just lint --verbose` for per-tool
+install hints. Passing Meson formatting checks print only the file path; add
+`--verbose` to restore line ranges. Use `just checks-for-diff` to choose local
 checks for docs, agent tooling, or player changes. `.clang-format` matches
 `.editorconfig`: tabs, eight-column tab width, Linux-style braces, and no
 forced line wrapping. `.clang-tidy` enables the bug-prone and clang-analyzer
@@ -110,16 +123,20 @@ newly added files are checked in full; renames inspect the new path and only
 lines that changed. `--all` checks every tracked and untracked file instead.
 clang-format and clang-tidy receive only changed line ranges; ShellCheck, shfmt
 and `meson format` ignore findings outside changed lines so legacy files are
-not mass-formatted. actionlint checks all `.github/workflows/*.yml` files and
+not mass-formatted. `meson format` failures keep the changed line ranges and
+diff. actionlint checks all `.github/workflows/*.yml` files and
 `just --fmt --check` checks the Justfile. clang-tidy uses the selected Meson
 profile's `build/<profile>/compile_commands.json`; when it is missing, run
 `just setup <profile>` or select a configured profile with `XMMS_PROFILE`.
 
-Optional tools that are absent are skipped with an install hint, and nothing is
-installed automatically. A present tool with an older version fails with the
-required minimum and tested version; a present tool with findings fails the
-gate. Explicit `just format`, `just format-check`, and `just clang-tidy`
-commands require their tool rather than skipping it.
+Optional tools that are absent are skipped and nothing is installed
+automatically; normal `just lint` runs print one summary of the skipped tools
+with `just doctor` and `--verbose` pointers, while `just lint --verbose` prints
+a per-tool install hint. A present tool with an older version fails with the
+required minimum and tested version (an older Meson without `meson format`
+still skips with an explanation); a present tool with findings fails the gate.
+Explicit `just format`, `just format-check`, and `just clang-tidy` commands
+require their tool rather than skipping it.
 
 | Tool | Minimum | Tested | Notes |
 | --- | --- | --- | --- |

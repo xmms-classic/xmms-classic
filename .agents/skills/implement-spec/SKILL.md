@@ -5,9 +5,10 @@ disable-model-invocation: true
 ---
 
 You have been provided a spec with tickets. In XMMS Classic the durable tracker
-is Beads (`bd`); read tickets with `bd show <id> --json`. If no spec or ticket
-set exists, stop and ask the user to provide it (or use the project's Beads
-workflow to create it).
+is Beads (`bd`). Read tickets with the narrowed `bd show` pattern in
+`docs/agents/issue-tracker.md` and load only the fields the work needs. If no
+spec or ticket set exists, stop and ask the user to provide it (or use the
+project's Beads workflow to create it).
 
 The goal is the entire spec implemented on a single integration branch, with
 every ticket resolved the way Beads closes work. For a batch of related tasks,
@@ -69,16 +70,20 @@ relationships. There is always a frontier of tickets whose blockers are closed.
      available when useful);
    - not touch Beads, other worktrees, or the main checkout;
    - not open a PR to `main`; push its branch to `origin` and report branch,
-     commit, checks, conflicts, and blockers;
+     commit, a summary of changed paths and risk, checks, conflicts, and
+     blockers instead of whole files or full diffs;
    - merge the current integration branch tip into its branch before reporting
      done when that branch has advanced.
 
-4. As each implementer completes, review the diff and check evidence, then
-   integrate its work into the integration branch. The parent session may
-   merge directly, or use a merger subagent for a complex conflict. Resolve
-   conflicts against the current integration state, rerun the ticket's focused
-   checks, and push the integration branch. Remove the dissolved child
-   worktree and branch after integration. Do not stack child PRs on each other.
+4. As each implementer completes, integrate its work into the integration
+   branch. Keep parent review small: read `git diff --stat` first, then only
+   targeted risky hunks, and check the reported risk and evidence; the
+   Standards and Spec reviewers in step 6 audit the complete diff. The parent
+   session may merge directly, or use a merger subagent for a complex
+   conflict. Resolve conflicts against the current integration state, rerun
+   the ticket's focused checks, and push the integration branch. Remove the
+   dissolved child worktree and branch after integration. Do not stack child
+   PRs on each other.
 
 5. When the integration branch advances and changes the frontier, launch more
    implementer subagents for the newly ready tickets, still respecting the
@@ -86,13 +91,14 @@ relationships. There is always a frontier of tickets whose blockers are closed.
    `Implement bead xmms-classic-<id> in worktree <absolute path> on branch
    <branch>, based on <integration branch>. Read the bead with bd show, follow
    AGENTS.md, work Meson-only, run focused tests, commit conventionally, push
-   your branch, and report commit/checks/blockers. Do not edit Beads or open a
-   PR to main.`
+   your branch, and report commit, summarized changed paths and risks, checks,
+   and blockers. Do not edit Beads or open a PR to main.`
 
 6. Once all tickets are complete on the integration branch, run the project's
    `code-review` skill over the integrated diff and address findings. Start a
-   fresh Standards reviewer and a fresh Beads Spec reviewer in parallel for the
-   initial diff, and save both session IDs with their axes and reviewed revision.
+   fresh Standards reviewer and a fresh Beads Spec reviewer in parallel to
+   audit the complete diff, and save both session IDs with their axes and
+   reviewed revision.
    Send each fix and its changed hunks to the same reviewer sessions with enough
    context to check interactions; obtain one final clearance per axis on the last
    revision. Any edit after clearance invalidates stale clearance. Follow the

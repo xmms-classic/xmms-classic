@@ -67,9 +67,9 @@ require_text Justfile 'run *args:' 'exposes run in the Justfile'
 require_text Justfile 'clean profile="debug":' 'exposes clean in the Justfile'
 require_text Justfile 'distclean:' 'exposes distclean in the Justfile'
 require_text Justfile 'test *tests:' 'exposes test in the Justfile'
-require_text Justfile 'test-suite suite:' 'exposes test-suite in the Justfile'
+require_text Justfile 'test-suite suite *args:' 'exposes test-suite in the Justfile'
 require_text Justfile 'test-audio-library root *args:' 'exposes test-audio-library in the Justfile'
-require_text Justfile 'smoke:' 'exposes smoke in the Justfile'
+require_text Justfile 'smoke *args:' 'exposes smoke in the Justfile'
 require_text Justfile 'test-audio:' 'exposes test-audio in the Justfile'
 require_text Justfile '@sh tools/dev-just.sh test-suite audio-standard' \
 	'runs the standard local audio suite'
@@ -145,6 +145,14 @@ require_text tools/dev-just.sh 'nothing was installed' \
 	'reports missing gtk-mcp without installing anything'
 require_text tools/dev-just.sh 'test-skip-hints.py' \
 	'prints re-enable hints after skipped focused tests'
+require_text tools/dev-just.sh 'XMMS_VERBOSE' \
+	'accepts XMMS_VERBOSE for full test output'
+require_text tools/dev-just.sh '--verbose' \
+	'accepts --verbose for full test output'
+require_text tools/dev-just.sh '[ -t 1 ]' \
+	'keeps full test output on a terminal'
+require_text docs/dev-profiles.md 'XMMS_VERBOSE=1' \
+	'documents verbose test output in dev profiles'
 require_text tools/test-skip-hints.py 'meson configure' \
 	'formats the exact re-enable command'
 require_text tools/test-skip-hints.py 'ffaudio' \
@@ -466,6 +474,9 @@ if [ "$have_just" -eq 0 ]; then
 	ok "concurrent just builds on one worktree wait for the build lock (skipped: just or required host tools not available)"
 	ok "just test builds and runs focused tests (skipped: just or required host tools not available)"
 	ok "just test supports multiple test names and smoke default (skipped: just or required host tools not available)"
+	ok "XMMS_VERBOSE=1 prints full test output (skipped: just or required host tools not available)"
+	ok "--verbose prints full test output without reaching meson test (skipped: just or required host tools not available)"
+	ok "test failures keep full Meson diagnostics (skipped: just or required host tools not available)"
 	ok "just test prints a re-enable hint for skipped opt-in tests (skipped: just or required host tools not available)"
 	ok "just test-suite runs canonical suites and rejects unknown ones (skipped: just or required host tools not available)"
 	ok "just audio recipes run their Meson suites (skipped: just or required host tools not available)"
@@ -570,29 +581,93 @@ PLAYER
 		fi
 		;;
 	test)
+		shift
 		bdir=$PWD/build/debug
 		logbase=testlog
-		prev=
-		for a in "$@"; do
-			if [ "$prev" = -C ]; then
-				bdir=$a
-			fi
-			if [ "$prev" = --logbase ]; then
-				logbase=$a
-			fi
-			prev=$a
+		names=
+		while [ "$#" -gt 0 ]; do
+			case $1 in
+				-C)
+					bdir=$2
+					shift 2
+					;;
+				--logbase)
+					logbase=$2
+					shift 2
+					;;
+				--suite|--no-suite)
+					shift 2
+					;;
+				--no-rebuild|--print-errorlogs)
+					shift
+					;;
+				-*)
+					shift
+					;;
+				*)
+					names="$names $1"
+					shift
+					;;
+			esac
 		done
+		mkdir -p "$bdir/meson-logs"
+		: > "$bdir/meson-logs/$logbase.txt"
+		if [ "${STUB_TEST_FAIL:-0}" = 1 ]; then
+			cat > "$bdir/meson-logs/$logbase.txt" <<'LOG'
+1/2 test-xentry OK 0.01s
+2/2 test-failing FAIL 0.01s exit status 1
+
+Summary of Failures:
+
+2/2 test-failing FAIL 0.01s exit status 1
+
+Ok: 1
+Fail: 1
+Skipped: 0
+LOG
+			printf '1/2 test-xentry OK 0.01s\n'
+			printf '2/2 test-failing FAIL 0.01s exit status 1\n'
+			printf '\nSummary of Failures:\n\n'
+			printf 'stub test failure output\n'
+			printf '2/2 test-failing FAIL 0.01s exit status 1\n'
+			printf '\nOk: 1\nFail: 1\nSkipped: 0\n'
+			printf 'Full log written to %s/meson-logs/%s.txt\n' \
+				"$bdir" "$logbase"
+			exit 1
+		fi
 		if [ -n "${STUB_TEST_SKIP_FFAUDIO:-}" ]; then
-			mkdir -p "$bdir/meson-info" "$bdir/meson-logs"
+			mkdir -p "$bdir/meson-info"
 			printf '[{"name": "ffaudio", "value": "disabled"}, {"name": "aac", "value": "auto"}]\n' \
 				> "$bdir/meson-info/intro-buildoptions.json"
 			printf '{"name": "test-ffaudio", "result": "SKIP", "stderr": "test-ffaudio: SKIP (ffaudio plugin omitted)\\n"}\n' \
 				> "$bdir/meson-logs/$logbase.json"
-			printf 'Skipped:           1\n'
+			printf '1/2 test-xentry OK 0.01s\n'
+			printf '2/2 test-ffaudio SKIP 0.01s exit status 77\n'
+			printf '\nOk: 1\nFail: 0\nSkipped: 1\n'
+			printf 'Full log written to %s/meson-logs/%s.txt\n' \
+				"$bdir" "$logbase"
 		elif [ -n "${STUB_TEST_SKIP_SUMMARY:-}" ]; then
-			printf 'Skipped:           1\n'
+			printf '1/2 test-xentry OK 0.01s\n'
+			printf '2/2 test-ffaudio SKIP 0.01s exit status 77\n'
+			printf '\nOk: 1\nFail: 0\nSkipped: 1\n'
+			printf 'Full log written to %s/meson-logs/%s.txt\n' \
+				"$bdir" "$logbase"
 		else
-			printf 'Meson test summary (stub)\n'
+			# shellcheck disable=SC2086
+			set -- $names
+			if [ "$#" -eq 0 ]; then
+				set -- test-xentry
+			fi
+			total=$#
+			index=0
+			for name in "$@"; do
+				index=$((index + 1))
+				printf '%d/%d %s OK              0.01s\n' \
+					"$index" "$total" "$name"
+			done
+			printf '\nOk: %d\nFail: 0\nSkipped: 0\n' "$total"
+			printf 'Full log written to %s/meson-logs/%s.txt\n' \
+				"$bdir" "$logbase"
 		fi
 		;;
 esac
@@ -1032,7 +1107,10 @@ EOF
 		grep -q '^meson setup .*build/debug .* -Dgtk-mcp=disabled --buildtype=debug$' "$STUB_LOG" &&
 		grep -q '^meson compile -C .*build/debug -j 6$' "$STUB_LOG" &&
 		grep -q '^meson test -C .*build/debug --no-rebuild --print-errorlogs test-xentry$' "$STUB_LOG" &&
-		printf '%s\n' "$out" | grep -q 'Meson test summary (stub)'; then
+		printf '%s\n' "$out" | grep -q 'passed: Ok: 1, Fail: 0, Skipped: 0' &&
+		printf '%s\n' "$out" | grep -q '^dev-just: log: build/debug/meson-logs/testlog.txt$' &&
+		! printf '%s\n' "$out" | grep -q '^1/1 test-xentry OK' &&
+		! printf '%s\n' "$out" | grep -q 'Full log written to'; then
 		ok "just test builds and runs focused tests"
 	else
 		not_ok "just test builds and runs focused tests (rc $rc)"
@@ -1048,10 +1126,65 @@ EOF
 	if [ "$rc" -eq 0 ] && [ "$rc_noargs" -eq 0 ] &&
 		grep -q -- '^meson test -C .*build/debug --no-rebuild --print-errorlogs test-xentry test-eq-state$' "$STUB_LOG" &&
 		grep -q -- '^meson test -C .*build/debug --no-rebuild --print-errorlogs --suite smoke$' "$STUB_LOG" &&
-		printf '%s\n' "$out_noargs" | grep -q 'no test names given'; then
+		printf '%s\n' "$out" | grep -q 'passed: Ok: 2, Fail: 0, Skipped: 0' &&
+		printf '%s\n' "$out_noargs" | grep -q 'no test names given' &&
+		printf '%s\n' "$out_noargs" | grep -q 'passed: Ok: 1, Fail: 0, Skipped: 0'; then
 		ok "just test supports multiple test names and smoke default"
 	else
 		not_ok "just test supports multiple test names and smoke default (rc $rc/$rc_noargs)"
+	fi
+
+	: > "$STUB_LOG"
+	rc=0
+	out=$(XMMS_VERBOSE=1 run_just_in "$repo_t" "$fakebin" "$data_t" \
+		"$cache_t" "$sched_t" test test-xentry 2>&1) || rc=$?
+	if [ "$rc" -eq 0 ] &&
+		printf '%s\n' "$out" | grep -q '^1/1 test-xentry OK' &&
+		printf '%s\n' "$out" | grep -q 'start: meson test' &&
+		printf '%s\n' "$out" | grep -q "Full log written to $repo_t/build/debug/meson-logs/testlog.txt" &&
+		! printf '%s\n' "$out" | grep -q 'passed: Ok:'; then
+		ok "XMMS_VERBOSE=1 prints full test output"
+	else
+		not_ok "XMMS_VERBOSE=1 prints full test output (rc $rc)"
+	fi
+
+	: > "$STUB_LOG"
+	rc=0
+	out=$(run_just_in "$repo_t" "$fakebin" "$data_t" "$cache_t" "$sched_t" \
+		test --verbose test-xentry 2>&1) || rc=$?
+	rc_suite=0
+	out_suite=$(run_just_in "$repo_t" "$fakebin" "$data_t" "$cache_t" \
+		"$sched_t" test-suite --verbose unit 2>&1) || rc_suite=$?
+	rc_smoke=0
+	out_smoke=$(run_just_in "$repo_t" "$fakebin" "$data_t" "$cache_t" \
+		"$sched_t" smoke --verbose 2>&1) || rc_smoke=$?
+	if [ "$rc" -eq 0 ] && [ "$rc_suite" -eq 0 ] && [ "$rc_smoke" -eq 0 ] &&
+		grep -q '^meson test -C .*build/debug --no-rebuild --print-errorlogs test-xentry$' "$STUB_LOG" &&
+		grep -q '^meson test -C .*build/debug --no-rebuild --print-errorlogs --suite unit$' "$STUB_LOG" &&
+		grep -q '^meson test -C .*build/debug --no-rebuild --print-errorlogs --suite smoke$' "$STUB_LOG" &&
+		! grep -q -- '--verbose' "$STUB_LOG" &&
+		printf '%s\n' "$out" | grep -q '^1/1 test-xentry OK' &&
+		printf '%s\n' "$out_suite" | grep -q '^1/1 test-xentry OK' &&
+		printf '%s\n' "$out_smoke" | grep -q '^1/1 test-xentry OK'; then
+		ok "--verbose prints full test output without reaching meson test"
+	else
+		not_ok "--verbose prints full test output without reaching meson test (rc $rc/$rc_suite/$rc_smoke)"
+	fi
+
+	: > "$STUB_LOG"
+	rc=0
+	out=$(STUB_TEST_FAIL=1 run_just_in "$repo_t" "$fakebin" "$data_t" \
+		"$cache_t" "$sched_t" test test-xentry 2>&1) || rc=$?
+	if [ "$rc" -ne 0 ] &&
+		printf '%s\n' "$out" | grep -q '^2/2 test-failing FAIL' &&
+		printf '%s\n' "$out" | grep -q '^stub test failure output$' &&
+		printf '%s\n' "$out" | grep -q '^Summary of Failures:$' &&
+		printf '%s\n' "$out" | grep -q "Full log written to $repo_t/build/debug/meson-logs/testlog.txt" &&
+		printf '%s\n' "$out" | grep -q 'dev-just: meson test (focused tests, profile: debug) failed; see ' &&
+		! printf '%s\n' "$out" | grep -q 'passed: Ok:'; then
+		ok "test failures keep full Meson diagnostics"
+	else
+		not_ok "test failures keep full Meson diagnostics (rc $rc)"
 	fi
 
 	if [ -n "$REAL_PYTHON" ]; then
@@ -1060,8 +1193,12 @@ EOF
 		out=$(STUB_TEST_SKIP_FFAUDIO=1 run_just_in "$repo_t" "$fakebin" \
 			"$data_t" "$cache_t" "$sched_t" test test-ffaudio 2>&1) || rc=$?
 		if [ "$rc" -eq 0 ] &&
+			printf '%s\n' "$out" | grep -q 'passed: Ok: 1, Fail: 0, Skipped: 1' &&
+			printf '%s\n' "$out" | grep -q '^dev-just: skipped: test-ffaudio$' &&
+			printf '%s\n' "$out" | grep -q '^dev-just: log: build/debug/meson-logs/testlog.txt$' &&
 			printf '%s\n' "$out" | grep -q 'opt-in features disabled in build/debug' &&
-			printf '%s\n' "$out" | grep -q 'meson configure build/debug -Dffaudio=enabled'; then
+			printf '%s\n' "$out" | grep -q 'meson configure build/debug -Dffaudio=enabled' &&
+			! printf '%s\n' "$out" | grep -q '^2/2 test-ffaudio SKIP'; then
 			ok "just test prints a re-enable hint for skipped opt-in tests"
 		else
 			not_ok "just test prints a re-enable hint for skipped opt-in tests (rc $rc)"
@@ -1071,6 +1208,8 @@ EOF
 		out=$(STUB_TEST_SKIP_FFAUDIO=1 run_just_in "$repo_t" "$fakebin" \
 			"$data_t" "$cache_t" "$sched_t" test-suite full 2>&1) || rc=$?
 		if [ "$rc" -eq 0 ] &&
+			printf '%s\n' "$out" | grep -q 'passed: Ok: 1, Fail: 0, Skipped: 1' &&
+			printf '%s\n' "$out" | grep -q '^dev-just: skipped: test-ffaudio$' &&
 			printf '%s\n' "$out" | grep -q 'opt-in features disabled in build/debug' &&
 			printf '%s\n' "$out" | grep -q 'meson configure build/debug -Dffaudio=enabled'; then
 			ok "just test-suite full prints skip hints from its testlog"
@@ -1084,7 +1223,12 @@ EOF
 		if [ "$rc" -eq 0 ] &&
 			[ -f "$repo_t/build/debug/meson-logs/pr-non-audio.json" ] &&
 			[ -f "$repo_t/build/debug/meson-logs/pr-audio-fast.json" ] &&
-			printf '%s\n' "$out" | grep -q 'opt-in features disabled in build/debug'; then
+			printf '%s\n' "$out" | grep -q 'passed: Ok: 2, Fail: 0, Skipped: 2' &&
+			printf '%s\n' "$out" | grep -q '^dev-just: skipped: test-ffaudio$' &&
+			printf '%s\n' "$out" | grep -q '^dev-just: log: build/debug/meson-logs/pr-non-audio.txt$' &&
+			printf '%s\n' "$out" | grep -q '^dev-just: log: build/debug/meson-logs/pr-audio-fast.txt$' &&
+			printf '%s\n' "$out" | grep -q 'opt-in features disabled in build/debug' &&
+			! printf '%s\n' "$out" | grep -q 'Full log written to'; then
 			ok "just test-suite pr prints skip hints from its pr-* logs"
 		else
 			not_ok "just test-suite pr prints skip hints from its pr-* logs (rc $rc)"
