@@ -343,6 +343,53 @@ static void test_async_unload_while_loading(void)
 }
 
 
+static void test_async_cold_folder(void)
+{
+	DirtyFixture *f = dirty_fixture_new();
+	LoadGate gate;
+	gchar *warm = g_build_filename(f->root, "warm", NULL);
+	gchar *tracks = g_build_filename(f->root, "tracks", NULL);
+	gchar *cold = g_build_filename(f->root, "cold", NULL);
+	gchar *track_b, *track_c, *cover;
+	CvrState *st;
+
+	load_gate_init(&gate);
+	cover = make_cover(warm, "red.png", 0xff0000ffu, 64, 64);
+	g_free(cover);
+	st = async_state_new(f, warm, "Artist - Alpha.mp3", "Artist - Alpha");
+	g_assert_cmphex(pixbuf_pixel(st->cover_pixbuf), ==, 0xff0000ffu);
+	track_b = write_track(tracks, "Artist - Beta.mp3");
+	track_c = write_track(tracks, "Artist - Gamma.mp3");
+	g_free(st->cfg.cover_directory);
+	st->cfg.cover_directory = g_strdup(cold);
+	load_gate_arm(&gate, st->load_generation + 1);
+	cvr_load_set_test_hook(load_gate_hook, &gate);
+	cvr_window_update_track(st, track_b, "Artist - Beta");
+	load_gate_wait(&gate);
+	g_assert_cmphex(pixbuf_pixel(st->cover_pixbuf), ==, 0xff0000ffu);
+	load_gate_release(&gate);
+	cvr_load_wait(st);
+	g_assert_cmpstr(st->info->title, ==, "Beta");
+	g_assert_cmpuint(st->covers->paths->len, ==, 0);
+	g_assert_null(st->cover_pixbuf);
+	g_assert_cmpuint(st->loaded_generation, ==, st->load_generation);
+	g_mkdir_with_parents(cold, 0700);
+	cvr_window_update_track(st, track_c, "Artist - Gamma");
+	cvr_load_wait(st);
+	g_assert_cmpstr(st->info->title, ==, "Gamma");
+	g_assert_cmpuint(st->covers->paths->len, ==, 0);
+	g_assert_null(st->cover_pixbuf);
+	g_assert_cmpuint(st->loaded_generation, ==, st->load_generation);
+	cvr_state_free(st);
+	load_gate_clear(&gate);
+	g_free(track_b);
+	g_free(track_c);
+	g_free(warm);
+	g_free(tracks);
+	g_free(cold);
+	dirty_fixture_free(f);
+}
+
 void cvr_add_notify_tests(void)
 {
 	g_test_add_func("/coverviewerxp/notify-button-changes",
@@ -361,4 +408,6 @@ void cvr_add_notify_tests(void)
 			test_async_clear_empty_playlist);
 	g_test_add_func("/coverviewerxp/async-unload-while-loading",
 			test_async_unload_while_loading);
+	g_test_add_func("/coverviewerxp/async-cold-folder",
+			test_async_cold_folder);
 }
