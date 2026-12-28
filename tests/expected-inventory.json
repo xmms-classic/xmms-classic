@@ -3213,6 +3213,8 @@
       ],
       "policy": "required",
       "required_cases": [
+        "/vis/classic-argument-no-frame",
+        "/vis/classic-argument-not-selected",
         "/vis/classic-legacy-share-frequency",
         "/vis/main-analyzer-marks-redraw",
         "/vis/shaded-analyzer-marks-redraw",
