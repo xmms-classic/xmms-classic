@@ -1,6 +1,5 @@
 #include "work.h"
 
-#include "trace.h"
 #include "work_internal.h"
 
 #include <string.h>
@@ -122,8 +121,6 @@ static gpointer work_thread(gpointer data)
 		XmmsWork *work;
 		gpointer result = NULL;
 		gboolean drop;
-		gboolean traced;
-		gint64 started = 0;
 
 		g_mutex_lock(&pool_lock);
 		while (!pool_shutdown && pool_queue.length == 0)
@@ -144,18 +141,13 @@ static gpointer work_thread(gpointer data)
 		g_mutex_unlock(&pool_lock);
 
 		if (!drop)
-		{
-			traced = xmms_trace_enabled();
-			if (traced)
-				started = xmms_trace_span_begin(task->name, NULL);
 			result = task->run(task->run_data, task->cancel);
-			if (started)
-				xmms_trace_span_end(task->name, started);
-		}
 
 		g_mutex_lock(&pool_lock);
 		pool_active_tasks = g_list_remove(pool_active_tasks, task);
 		task->active_link = NULL;
+		pool_active--;
+		work->active--;
 		drop = drop || pool_shutdown || work->closed ||
 		       g_cancellable_is_cancelled(task->cancel);
 		if (!drop)
@@ -169,33 +161,17 @@ static gpointer work_thread(gpointer data)
 			task->source = source;
 			g_source_attach(source, work->context);
 			g_source_unref(source);
+			g_cond_broadcast(&pool_cond);
+			g_mutex_unlock(&pool_lock);
 		}
 		else
 		{
-			work_ref_locked(work);
-		}
-		g_mutex_unlock(&pool_lock);
-
-		if (drop)
-		{
+			g_cond_broadcast(&pool_cond);
+			g_mutex_unlock(&pool_lock);
 			if (result && task->result_free)
 				task->result_free(result);
 			task->result = NULL;
 			task_cleanup(task);
-			g_mutex_lock(&pool_lock);
-			work->active--;
-			pool_active--;
-			work_unref_locked(work);
-			g_cond_broadcast(&pool_cond);
-			g_mutex_unlock(&pool_lock);
-		}
-		else
-		{
-			g_mutex_lock(&pool_lock);
-			work->active--;
-			pool_active--;
-			g_cond_broadcast(&pool_cond);
-			g_mutex_unlock(&pool_lock);
 		}
 	}
 	return NULL;
@@ -414,20 +390,4 @@ void xmms_work_shutdown_all(void)
 	g_mutex_lock(&pool_lock);
 	pool_shutdown = FALSE;
 	g_mutex_unlock(&pool_lock);
-}
-
-gint64 xmms_work_callback_begin(const gchar *name)
-{
-	return xmms_trace_span_begin(name, NULL);
-}
-
-void xmms_work_callback_end(const gchar *name, gint64 started)
-{
-	if (started)
-		xmms_trace_span_end(name, started);
-}
-
-const gchar *xmms_work_slow_class(gint64 waited_us)
-{
-	return xmms_trace_stall_class(waited_us);
 }

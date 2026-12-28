@@ -29,19 +29,8 @@
 #include <unistd.h>
 
 #include "ctrlproto.h"
+#include "ctrlproto_v2_internal.h"
 
-static const guint8 frame_magic[4] = { 'X', 'M', '2', 'F' };
-
-static guint16 get_le16(const guint8 *p)
-{
-	return (guint16) p[0] | ((guint16) p[1] << 8);
-}
-
-static guint32 get_le32(const guint8 *p)
-{
-	return (guint32) p[0] | ((guint32) p[1] << 8) |
-		((guint32) p[2] << 16) | ((guint32) p[3] << 24);
-}
 
 static gboolean recv_exact_timeout(gint fd, void *buffer, gsize count,
 				   gint timeout_ms)
@@ -110,15 +99,15 @@ XmmsCtrlV2HandshakeResult xmms_ctrl_v2_handshake(gint fd, guint16 min_version,
 		return XMMS_CTRL_V2_HANDSHAKE_ERROR;
 	if (!recv_exact_timeout(fd, first, sizeof (first), timeout_ms))
 		return XMMS_CTRL_V2_HANDSHAKE_ERROR;
-	if (memcmp(first, frame_magic, sizeof (frame_magic)) != 0)
+	if (memcmp(first, XMMS_CTRL_V2_FRAME_MAGIC, XMMS_CTRL_V2_FRAME_MAGIC_SIZE) != 0)
 	{
 		memset(&v1_header, 0, sizeof (v1_header));
-		v1_header.version = get_le16(first);
+		v1_header.version = xmms_ctrl_v2_get_le16(first);
 		if (!recv_exact_timeout(fd, header_bytes + 4,
 					sizeof (ServerPktHeader) - 4,
 					timeout_ms))
 			return XMMS_CTRL_V2_HANDSHAKE_ERROR;
-		v1_header.data_length = get_le32(header_bytes + 4);
+		v1_header.data_length = xmms_ctrl_v2_get_le32(header_bytes + 4);
 		if (v1_header.version == XMMS_PROTOCOL_VERSION &&
 		    v1_header.data_length == 0)
 			return XMMS_CTRL_V2_HANDSHAKE_LEGACY;

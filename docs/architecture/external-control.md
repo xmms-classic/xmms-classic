@@ -261,9 +261,11 @@ handshake the connection stays open for repeated requests and replies; only a
 failed frame, oversized frame, partial-frame timeout or peer close ends it.
 A handshake or ping does not carry over to another connection.
 
-The wire codec and client handshake live in
-[`libxmms/ctrlproto_v2.c`](../../libxmms/ctrlproto_v2.c); the server keeps v2
-connections and their instance identity in
+The wire codec lives in
+[`libxmms/ctrlproto_v2.c`](../../libxmms/ctrlproto_v2.c), the client
+handshake in
+[`libxmms/ctrlproto_v2_client.c`](../../libxmms/ctrlproto_v2_client.c); the
+server keeps v2 connections and their instance identity in
 [`xmms/control_reactor.c`](../../xmms/control_reactor.c).
 `test-ctrlproto`, `test-ctrlsocket-address` and `test-ctrlserver-registry`
 cover wire layout, limits, unsupported versions, truncation, fresh identity,

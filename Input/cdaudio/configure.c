@@ -282,6 +282,11 @@ static void check_done(gpointer result, gpointer data)
 	GtkWidget *window, *vbox, *label, *bbox, *closeb;
 
 	(void) data;
+	if (check_work)
+	{
+		xmms_work_free(check_work);
+		check_work = NULL;
+	}
 	if (!report)
 		return;
 	window = gtk_window_new();

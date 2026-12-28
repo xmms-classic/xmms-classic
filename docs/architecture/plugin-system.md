@@ -260,16 +260,18 @@ everything.
   callback owned by that module must be cancelled and joined before
   `g_module_close`, so it cannot call code that has been unloaded.
 - First-party plugin dialogs use the shared work limits in
-  [`libxmms/work.c`](../../libxmms/work.c): at most two active probes, eight
-  queued probes and an 8 ms callback budget. Slow device enumeration and file
-  probes run on those workers and return results to the owning main context.
+  [`libxmms/work.c`](../../libxmms/work.c): at most two active probes and eight
+  queued probes. Slow device enumeration and file probes run on those workers
+  and return results to the owning main context.
 - Closing a dialog cancels its work and drops late results.
   `cleanup_plugins()` destroys tracked plugin dialogs and calls
   `xmms_work_shutdown_all()` before closing any module, rejecting callbacks
   after unload.
-- Slow callback diagnostics are opt-in through `XMMS_TRACE=1`. Callback spans
-  record the shared stall classes (`warn`, `investigate`, `significant`,
-  `severe`) and stay silent when tracing is off.
+- Slow callback diagnostics are opt-in through `XMMS_TRACE=1`. The plugin
+  configure and about wrappers and the control-server plugin commands record
+  spans, including the shared stall classes (`warn`, `investigate`,
+  `significant`, `severe`), so slow callbacks can be diagnosed without an
+  enforced runtime budget. Tracing stays silent when off.
 
 ---
 

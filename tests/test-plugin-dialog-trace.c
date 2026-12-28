@@ -42,6 +42,11 @@ static gboolean wait_for_marker(TaskMarker *marker, gint timeout_ms)
 	return marker_ran(marker);
 }
 
+static void traced_callback(const gchar *stage)
+{
+	XMMS_TRACE_CALLBACK(stage);
+}
+
 static void slow_callback_child(gboolean enabled)
 {
 	const gchar *trace_path = g_getenv("XMMS_TRACE_FILE");
@@ -50,25 +55,18 @@ static void slow_callback_child(gboolean enabled)
 	g_assert_nonnull(trace_path);
 	if (!enabled)
 	{
-		gint64 started;
-
 		g_assert_false(xmms_trace_enabled());
-		started = xmms_work_callback_begin("plugin.callback.disabled");
-		g_usleep(20000);
-		xmms_work_callback_end("plugin.callback.disabled", started);
-		gboolean exists = g_file_test(trace_path,
-					      G_FILE_TEST_EXISTS);
+		traced_callback("plugin.callback.disabled");
+		gboolean exists = g_file_test(trace_path, G_FILE_TEST_EXISTS);
+
 		g_assert_false(exists);
 		return;
 	}
 	{
-		gint64 started = xmms_work_callback_begin(
-			"plugin.callback.slow");
 		XmmsWork *work = xmms_work_new(NULL);
 		TaskMarker marker = { 0 };
 
-		g_usleep(20000);
-		xmms_work_callback_end("plugin.callback.slow", started);
+		traced_callback("plugin.callback.slow");
 		g_assert_true(xmms_work_submit(work, "dialog.slow-task",
 			marker_run, &marker, NULL, NULL, NULL, NULL, NULL,
 			NULL));
@@ -79,11 +77,18 @@ static void slow_callback_child(gboolean enabled)
 	gboolean read = g_file_get_contents(trace_path, &contents, NULL,
 					    NULL);
 	g_assert_true(read);
-	g_assert_nonnull(strstr(contents,
-		"\"stage\":\"plugin.callback.slow.end\""));
-	g_assert_nonnull(strstr(contents, "stall=investigate"));
-	g_assert_nonnull(strstr(contents,
-		"\"stage\":\"dialog.slow-task.end\""));
+	{
+		const gchar *begin = strstr(contents,
+			"\"stage\":\"plugin.callback.slow.begin\"");
+		const gchar *end = strstr(contents,
+			"\"stage\":\"plugin.callback.slow.end\"");
+
+		g_assert_nonnull(begin);
+		g_assert_nonnull(end);
+		g_assert_true(begin < end);
+	}
+	g_assert_nonnull(strstr(contents, "stall="));
+	g_assert_null(strstr(contents, "dialog.slow-task"));
 	g_free(contents);
 }
 
@@ -116,7 +121,6 @@ static void test_slow_callback_trace_disabled(void)
 	g_test_trap_subprocess(NULL, 0, 0);
 	g_test_trap_assert_passed();
 }
-
 
 void register_plugin_dialog_trace_tests(const gchar *trace_path)
 {

@@ -395,9 +395,6 @@ static GtkWidget *find_file_info(void)
 	return dialog;
 }
 
-/* File Info runs on the thread that invokes the plugin callback, so tests
- * call these on the thread that ran gtk_init(). The dialog stays alive until
- * input_harness_close_file_info(). */
 void input_harness_wait_file_info(GtkWidget *dialog)
 {
 	gint64 deadline = g_get_monotonic_time() + 5 * G_TIME_SPAN_SECOND;
@@ -415,6 +412,9 @@ void input_harness_wait_file_info(GtkWidget *dialog)
 	g_assert_null(busy);
 }
 
+/* File Info runs on the thread that invokes the plugin callback, so tests
+ * call these on the thread that ran gtk_init(). The dialog stays alive until
+ * input_harness_close_file_info(). */
 GtkWidget *input_harness_file_info(const char *path)
 {
 	g_assert_nonnull(plugin);

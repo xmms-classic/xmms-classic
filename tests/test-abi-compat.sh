@@ -91,11 +91,22 @@ check_required_plugin()
 	fi
 }
 
+check_no_trace()
+{
+	if nm -D --defined-only "$1" 2>/dev/null |
+		awk 'NF >= 3 { print $3 }' | grep -q '^xmms_trace_'; then
+		not_ok "$1 exports private xmms_trace symbols"
+	else
+		ok "$1 does not export private xmms_trace symbols"
+	fi
+}
+
 check_libxmms()
 {
 	if lib=$(find_libxmms); then
 		ok "libxmms shared library exists"
 		check_no_ffmpeg "$lib"
+		check_no_trace "$lib"
 		soname=$(readelf -d "$lib" 2>/dev/null |
 			sed -n 's/.*(SONAME).*\[\(.*\)\].*/\1/p' | head -n 1)
 		if [ "$soname" = "libxmms.so.1" ]; then

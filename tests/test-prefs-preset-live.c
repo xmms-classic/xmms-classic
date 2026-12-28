@@ -440,7 +440,6 @@ int main(int argc, char **argv)
 	g_autofree gchar *template = g_build_filename(
 		tmp && *tmp ? tmp : "/tmp", "xmms-prefs-preset-live-XXXXXX",
 		NULL);
-	GPid xvfb = 0;
 	gint result;
 
 	g_assert_nonnull(g_mkdtemp(template));
@@ -459,12 +458,11 @@ int main(int argc, char **argv)
 		g_assert_true(written);
 	}
 	g_test_init(&argc, &argv, NULL);
-	g_assert_true(test_start_xvfb("1280x1024x24", &xvfb,
-				      &display_name));
+	display_name = g_strdup(g_getenv("DISPLAY"));
+	g_assert_nonnull(display_name);
 	g_test_add_func("/prefs-preset-live/settings-persist",
 			test_preset_settings_live_and_persist);
 	result = g_test_run();
-	test_terminate_child(xvfb);
 	g_free(alsa_config);
 	g_free(display_name);
 	test_remove_tree(runtime_root);

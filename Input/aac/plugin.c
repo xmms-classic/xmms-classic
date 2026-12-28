@@ -1,7 +1,7 @@
 #include <gtk/gtk.h>
 #include "policy.h"
 #include "../ffmpeg/decoder.h"
-#include "../file-info.h"
+#include "../ffmpeg/file_info.h"
 #include "xmms/playlist.h"
 #include "xmms/playlist_notify.h"
 
@@ -47,64 +47,9 @@ static void aac_song_info(char *path, char **title, int *length)
 	ff_input_close(input);
 }
 
-typedef struct
-{
-	FfInput *input;
-} AacFileInfoResult;
-
-static gpointer aac_file_info_probe(gpointer data, GCancellable *cancel)
-{
-	const char *path = data;
-	FfInput *input;
-	AacFileInfoResult *result;
-
-	if (g_cancellable_is_cancelled(cancel))
-		return NULL;
-	if (ff_input_open(path, &aac_policy, NULL, &input) < 0)
-		return NULL;
-	if (g_cancellable_is_cancelled(cancel))
-	{
-		ff_input_close(input);
-		return NULL;
-	}
-	result = g_new0(AacFileInfoResult, 1);
-	result->input = input;
-	return result;
-}
-
-static void aac_file_info_apply(gpointer data, CodecFileInfo *info)
-{
-	AacFileInfoResult *result = data;
-
-	if (!result || !result->input)
-		return;
-	*info = (CodecFileInfo) {
-		.tags = &result->input->tags,
-		.duration_ms = result->input->duration_ms,
-		.bitrate_bps = result->input->bitrate_bps,
-		.sample_rate = result->input->sample_rate,
-		.channels = result->input->channels,
-	};
-}
-
-static void aac_file_info_free(gpointer data)
-{
-	AacFileInfoResult *result = data;
-
-	if (!result)
-		return;
-	if (result->input)
-		ff_input_close(result->input);
-	g_free(result);
-}
-
 static void aac_file_info_box(char *path)
 {
-	const CodecFileInfo pending = { .duration_ms = -1, .bitrate_bps = -1 };
-
-	codec_file_info_box_async(path, aac_file_info_probe, g_strdup(path),
-				  g_free, aac_file_info_apply,
-				  aac_file_info_free, &pending);
+	ff_input_file_info_box_async(path, &aac_policy);
 }
 
 /* Serialize each visualization/write pair with pause and seek requests. */

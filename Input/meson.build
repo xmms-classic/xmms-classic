@@ -109,6 +109,7 @@ if have_ffmpeg
     'input-ffmpeg',
     files(
       'ffmpeg/probe.c',
+      'ffmpeg/file_info.c',
       'ffmpeg/local.c',
       'ffmpeg/decoder.c',
       'ffmpeg/log.c',
@@ -276,6 +277,7 @@ mpg123_plugin = shared_module(
     'mpg123/tabinit.c',
     'mpg123/configure.c',
     'mpg123/fileinfo.c',
+    'mpg123/fileinfo_probe.c',
     'id3-edit.c',
     'id3v2-write.c',
     'mpg123/decode_2to1.c',
@@ -358,6 +360,7 @@ if have_oggvorbis
       'vorbis/configure.c',
       'vorbis/http.c',
       'vorbis/fileinfo.c',
+      'vorbis/fileinfo_probe.c',
     ),
     include_directories: input_include_dirs,
     dependencies: [
@@ -368,6 +371,7 @@ if have_oggvorbis
       vorbisfile_dep,
       vorbis_comments_dep,
     ],
+    link_with: libxmms,
     c_args: input_c_args,
     link_args: input_plugin_link_args + (
       input_plugin_elf ? ['-Wl,-soname,libvorbis.so'] : []),

@@ -1295,11 +1295,31 @@ test(
 )
 
 exe = executable(
+  'test-file-info-async',
+  files('test-file-info-async.c', '../Input/file-info.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  link_with: libxmms,
+  c_args: test_common_c_args,
+  install: false,
+)
+test(
+  'test-file-info-async',
+  test_runner,
+  args: ['--xvfb', '--', tests_build_dir / 'test-file-info-async'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['ui', 'integration'],
+  depends: [exe],
+  timeout: test_timeout,
+)
+
+exe = executable(
   'test-plugin-dialog',
   files('test-plugin-dialog.c', 'test-plugin-dialog-trace.c'),
   include_directories: test_include_dirs,
   dependencies: common_deps,
-  link_with: libxmms,
+  link_with: [libxmms, xmms_trace],
   c_args: test_common_c_args,
   install: false,
 )
@@ -2465,7 +2485,7 @@ exe = executable(
 test(
   'test-prefs-preset-live',
   test_runner,
-  args: ['--', tests_build_dir / 'test-prefs-preset-live'],
+  args: ['--xvfb', '--', tests_build_dir / 'test-prefs-preset-live'],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['integration', 'ui'],
@@ -2577,7 +2597,7 @@ exe = executable(
   include_directories: test_include_dirs,
   dependencies: common_deps,
   c_args: test_common_c_args + have_config,
-  link_with: libxmms,
+  link_with: [libxmms, xmms_trace],
   install: false,
 )
 test(
@@ -2599,7 +2619,7 @@ exe = executable(
   include_directories: test_include_dirs,
   dependencies: common_deps,
   c_args: test_common_c_args + have_config,
-  link_with: libxmms,
+  link_with: [libxmms, xmms_trace],
   install: false,
 )
 test(
@@ -2627,7 +2647,7 @@ exe = executable(
   include_directories: test_include_dirs,
   dependencies: common_deps,
   c_args: test_common_c_args + have_config,
-  link_with: libxmms,
+  link_with: [libxmms, xmms_trace],
   install: false,
 )
 test(
@@ -2675,7 +2695,7 @@ exe = executable(
   include_directories: test_include_dirs,
   dependencies: common_deps + [threads_dep] + m_deps,
   c_args: test_common_c_args + have_config,
-  link_with: libxmms,
+  link_with: [libxmms, xmms_trace],
   install: false,
 )
 test(
@@ -2705,7 +2725,7 @@ exe = executable(
   include_directories: test_include_dirs,
   dependencies: common_deps + [threads_dep] + m_deps,
   c_args: test_common_c_args + have_config,
-  link_with: libxmms,
+  link_with: [libxmms, xmms_trace],
   install: false,
 )
 test(
@@ -4181,7 +4201,7 @@ if have_ffaudio
     ) + audio_fixture_sources,
     include_directories: test_include_dirs,
     dependencies: common_deps + [x11_dep] + dl_deps + m_deps,
-    link_with: libxmms,
+    link_with: [libxmms, xmms_trace],
     c_args: test_common_c_args + ffs_args + [
       '-DFFAUDIO_MODULE="' + ffaudio_plugin.full_path() + '"',
     ],
@@ -4408,6 +4428,47 @@ else
 endif
 
 
+vorbis_fileinfo_suites = audio_standard_suites + ['integration', 'ui']
+if have_oggvorbis and have_ffmpeg
+  exe = executable(
+    'test-vorbis-fileinfo-async',
+    files('test-vorbis-fileinfo-async.c', 'input-harness.c') + audio_fixture_sources,
+    include_directories: test_include_dirs,
+    dependencies: common_deps + dl_deps + m_deps,
+    link_with: libxmms,
+    export_dynamic: true,
+    c_args: test_common_c_args + [
+      '-DVORBIS_MODULE="' + vorbis_plugin.full_path() + '"',
+    ],
+    install: false,
+  )
+  test(
+    'test-vorbis-fileinfo-async',
+    test_runner,
+    args: ['--xvfb', '--', tests_build_dir / 'test-vorbis-fileinfo-async'],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: vorbis_fileinfo_suites,
+    depends: [exe, vorbis_plugin],
+    timeout: test_timeout,
+  )
+else
+  if have_ffmpeg
+    vorbis_fileinfo_skip = 'test-vorbis-fileinfo-async: SKIP (Vorbis plugin unavailable)'
+  else
+    vorbis_fileinfo_skip = 'test-vorbis-fileinfo-async: SKIP (FFmpeg unavailable)'
+  endif
+  test(
+    'test-vorbis-fileinfo-async',
+    test_runner,
+    args: ['--skip', vorbis_fileinfo_skip],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: vorbis_fileinfo_suites,
+    timeout: test_timeout,
+  )
+endif
+
 vorbis_comments_suites = audio_fast_suites + ['audio-corrupt', 'unit']
 if have_oggvorbis_comments and have_ffmpeg
   exe = executable(
@@ -4556,7 +4617,7 @@ if have_ffaudio
     ) + audio_fixture_sources,
     include_directories: test_include_dirs,
     dependencies: common_deps + dl_deps + gmodule_dep + m_deps,
-    link_with: libxmms,
+    link_with: [libxmms, xmms_trace],
     export_dynamic: true,
     c_args: test_common_c_args + ffs_args + [
       '-DFFAUDIO_MODULE="' + ffaudio_plugin.full_path() + '"',
@@ -4761,6 +4822,7 @@ exe = executable(
     '../Input/id3-edit.c',
     '../Input/id3v2-write.c',
     '../Input/mpg123/mpg123.c',
+    '../Input/mpg123/fileinfo_probe.c',
     '../Input/mpg123/id3.c',
     '../Input/mpg123/id3_frame.c',
     '../Input/mpg123/id3_frame_content.c',
@@ -4773,6 +4835,7 @@ exe = executable(
   ),
   include_directories: test_include_dirs,
   dependencies: common_deps + [zlib_dep, x11_dep, threads_dep] + m_deps,
+  link_with: libxmms,
   c_args: test_common_c_args + ffs_args,
   link_args: gc_args,
   install: false,
@@ -4784,6 +4847,29 @@ test(
   workdir: tests_build_dir,
   suite: audio_standard_suites + ['unit', 'ui'],
   depends: [exe],
+  timeout: test_timeout,
+)
+
+exe = executable(
+  'test-mpg123-fileinfo-async',
+  files('test-mpg123-fileinfo-async.c', 'input-harness.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + dl_deps + m_deps,
+  link_with: libxmms,
+  export_dynamic: true,
+  c_args: test_common_c_args + [
+    '-DMPG123_MODULE="' + mpg123_plugin.full_path() + '"',
+  ],
+  install: false,
+)
+test(
+  'test-mpg123-fileinfo-async',
+  test_runner,
+  args: ['--xvfb', '--', tests_build_dir / 'test-mpg123-fileinfo-async'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: audio_standard_suites + ['unit', 'ui'],
+  depends: [exe, mpg123_plugin],
   timeout: test_timeout,
 )
 

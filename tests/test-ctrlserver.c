@@ -23,6 +23,7 @@ static void test_new_command_numbers_are_frozen(void)
 	g_assert_cmpint(CMD_CLIENT_UNREGISTER, ==, 70);
 	g_assert_cmpint(CMD_SHOW_ALL_WINDOWS, ==, 71);
 	g_assert_cmpint(CMD_SHOW_SKINNED_WINDOWS, ==, 72);
+	g_assert_cmpint(CMD_V2_HELLO, ==, 73);
 }
 
 /* The vis-client category rides the existing plugin commands
