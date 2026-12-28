@@ -126,9 +126,17 @@ void playlistwin_update_sinfo(void)
 	g_free(info);
 }
 
+static void draw_frame_band(cairo_t *cr, int sx, int sy, int x, int end,
+			    int y, int height)
+{
+	for (; x < end; x += 25)
+		skin_draw_pixmap(cr, SKIN_PLEDIT, sx, sy, x, y,
+				 MIN(25, end - x), height);
+}
+
 void playlistwin_draw_frame(void)
 {
-	int w, h, y, i, c;
+	int w, h, y, end;
 	SkinIndex src;
 	cairo_t *cr;
 
@@ -140,9 +148,7 @@ void playlistwin_draw_frame(void)
 	if (cfg.playlist_shaded)
 	{
 		skin_draw_pixmap(cr, src, 72, 42, 0, 0, 25, 14);
-		c = (w - 75) / 25;
-		for (i = 0; i < c; i++)
-			skin_draw_pixmap(cr, src, 72, 57, (i * 25) + 25, 0, 25, 14);
+		draw_frame_band(cr, 72, 57, 25, w - 50, 0, 14);
 		skin_draw_pixmap(cr, src, 99, (!playlistwin_focus && cfg.dim_titlebar) ? 57 : 42, w - 50, 0, 50, 14);
 	}
 	else
@@ -152,35 +158,27 @@ void playlistwin_draw_frame(void)
 		else
 			y = 21;
 		skin_draw_pixmap(cr, src, 0, y, 0, 0, 25, 20);
-		c = (w - 150) / 25;
-		for (i = 0; i < c / 2; i++)
-		{
-			skin_draw_pixmap(cr, src, 127, y, (i * 25) + 25, 0, 25, 20);
-			skin_draw_pixmap(cr, src, 127, y, (i * 25) + (w / 2) + 50, 0, 25, 20);
-		}
-		if (c & 1)
-		{
-			skin_draw_pixmap(cr, src, 127, y, ((c / 2) * 25) + 25, 0, 12, 20);
-			skin_draw_pixmap(cr, src, 127, y, (w / 2) + ((c / 2) * 25) + 50, 0, 13, 20);
-		}
+		draw_frame_band(cr, 127, y, 25, w / 2 - 50, 0, 20);
+		draw_frame_band(cr, 127, y, w / 2 + 50, w - 25, 0, 20);
 
 		skin_draw_pixmap(cr, src, 26, y, (w / 2) - 50, 0, 100, 20);
 		skin_draw_pixmap(cr, src, 153, y, w - 25, 0, 25, 20);
 
-		for (i = 0; i < (h - 58) / 29; i++)
+		for (y = 20; y < h - 38; y += 29)
 		{
-			skin_draw_pixmap(cr, src, 0, 42, 0, (i * 29) + 20, 12, 29);
-			skin_draw_pixmap(cr, src, 32, 42, w - 19, (i * 29) + 20, 19, 29);
+			int rows = MIN(29, h - 38 - y);
+
+			skin_draw_pixmap(cr, src, 0, 42, 0, y, 12, rows);
+			skin_draw_pixmap(cr, src, 32, 42, w - 19, y, 19, rows);
 		}
 		skin_draw_pixmap(cr, src, 0, 72, 0, h - 38, 125, 38);
-		c = (w - 275) / 25;
-		if (c >= 3)
+		end = w - 150;
+		if (w >= 350)
 		{
-			c -= 3;
+			end -= 75;
 			skin_draw_pixmap(cr, src, 205, 0, w - 225, h - 38, 75, 38);
 		}
-		for (i = 0; i < c; i++)
-			skin_draw_pixmap(cr, src, 179, 0, (i * 25) + 125, h - 38, 25, 38);
+		draw_frame_band(cr, 179, 0, 125, end, h - 38, 38);
 		skin_draw_pixmap(cr, src, 126, 72, w - 150, h - 38, 150, 38);
 	}
 

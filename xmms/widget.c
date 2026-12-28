@@ -147,8 +147,8 @@ WidgetCloseAdapter;
 static void widget_root_coords(GtkWidget * widget, gdouble x, gdouble y,
 			       gdouble * rx, gdouble * ry)
 {
-	GtkNative *native;
-	GdkSurface *surface;
+	GtkNative *native = gtk_widget_get_native(widget);
+	GdkSurface *surface = native ? gtk_native_get_surface(native) : NULL;
 	GdkDisplay *display;
 	Window child;
 	int ix, iy, ox = 0, oy = 0;
@@ -156,10 +156,6 @@ static void widget_root_coords(GtkWidget * widget, gdouble x, gdouble y,
 	*rx = x;
 	*ry = y;
 
-	native = gtk_widget_get_native(widget);
-	if (!native)
-		return;
-	surface = gtk_native_get_surface(native);
 	if (!surface || !GDK_IS_X11_SURFACE(surface))
 		return;
 
@@ -185,8 +181,9 @@ static void widget_fill_event(WidgetEvent * event, GtkWidget * widget,
 		event->time = gdk_event_get_time(gev);
 		event->state = gdk_event_get_modifier_state(gev);
 		gdk_event_get_position(gev, &event->x, &event->y);
-		widget_root_coords(widget, event->x, event->y,
-				   &event->x_root, &event->y_root);
+		if (type != WIDGET_EVENT_MOTION)
+			widget_root_coords(widget, event->x, event->y,
+					   &event->x_root, &event->y_root);
 	}
 }
 
@@ -276,20 +273,29 @@ static void widget_motion_motion(GtkEventControllerMotion * motion,
 				 gdouble x, gdouble y, gpointer data)
 {
 	WidgetSimpleAdapter *adapter = data;
-	GtkWidget *widget;
+	GtkEventController *controller = GTK_EVENT_CONTROLLER(motion);
+	GtkWidget *widget = gtk_event_controller_get_widget(controller);
+	GdkDisplay *display = gtk_widget_get_display(widget);
+	Window root, child;
+	int rx, ry, wx, wy;
+	unsigned int mask;
 	WidgetEvent event;
 
-	if (!adapter->cb)
-		return;
-
-	widget = gtk_event_controller_get_widget(GTK_EVENT_CONTROLLER(motion));
-	widget_fill_event(&event, widget,
-			  gtk_event_controller_get_current_event(GTK_EVENT_CONTROLLER(motion)),
+	widget_fill_event(&event, widget, gtk_event_controller_get_current_event(controller),
 			  WIDGET_EVENT_MOTION);
 	event.x = x;
 	event.y = y;
-	widget_root_coords(widget, x, y, &event.x_root, &event.y_root);
-
+	/* Queued local coordinates may predate the last window move. */
+	if ((event.state & GDK_BUTTON1_MASK) && GDK_IS_X11_DISPLAY(display) &&
+	    XQueryPointer(GDK_DISPLAY_XDISPLAY(display),
+			  gdk_x11_display_get_xrootwindow(display),
+			  &root, &child, &rx, &ry, &wx, &wy, &mask))
+	{
+		event.x_root = rx;
+		event.y_root = ry;
+	}
+	else
+		widget_root_coords(widget, x, y, &event.x_root, &event.y_root);
 	adapter->cb(widget, &event, adapter->data);
 }
 
@@ -540,17 +546,13 @@ void widget_connect_close(GtkWidget * widget, WidgetCloseCb cb, gpointer data)
 
 void widget_event_update_pointer(GtkWidget * widget, WidgetEvent * event)
 {
-	GtkNative *native;
-	GdkSurface *surface;
+	GtkNative *native = gtk_widget_get_native(widget);
+	GdkSurface *surface = native ? gtk_native_get_surface(native) : NULL;
 	GdkSeat *seat;
 	GdkDevice *pointer;
 	GdkModifierType mask;
 	gdouble x, y;
 
-	native = gtk_widget_get_native(widget);
-	if (!native)
-		return;
-	surface = gtk_native_get_surface(native);
 	if (!surface)
 		return;
 	seat = gdk_display_get_default_seat(gdk_surface_get_display(surface));

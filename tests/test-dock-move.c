@@ -176,6 +176,58 @@ static void test_moving_away_from_edge_does_not_snap_back(void)
 	g_list_free(windows);
 }
 
+static void test_group_at_screen_edges(void)
+{
+	GtkWidget *player = gtk_window_new(), *left = gtk_window_new();
+	GtkWidget *below = gtk_window_new();
+	GList *windows = dock_add_window(NULL, player);
+	WidgetEvent press = press_event(1, 350, 210);
+	Screen *screen = DefaultScreenOfDisplay(test_display());
+	gint w = WidthOfScreen(screen), h = HeightOfScreen(screen);
+	const gint path[][4] = {
+		{ w - 20, h - 20, w - 200, h - 200 },
+		{ w - 1, h - 1, w - 200, h - 200 },
+		{ 350, h - 1, 300, h - 200 },
+		{ 1, h - 1, 200, h - 200 },
+		{ 1, 1, 200, 0 },
+		{ w - 1, 1, w - 200, 0 },
+		{ 350, 210, 300, 200 }
+	};
+
+	windows = dock_add_window(windows, left);
+	windows = dock_add_window(windows, below);
+	map_test_window(player, 300, 200);
+	map_test_window(left, 100, 200);
+	map_test_window(below, 300, 300);
+	cfg.snap_distance = 10;
+	for (int snap = 0; snap <= 1; snap++)
+	{
+		cfg.snap_windows = snap;
+		dock_move_press(windows, player, &press, TRUE);
+		for (guint i = 0; i < G_N_ELEMENTS(path); i++)
+		{
+			WidgetEvent motion = motion_event(path[i][0], path[i][1]);
+			gint x, y;
+
+			dock_move_motion(player, &motion);
+			widget_position(player, &x, &y);
+			g_assert_cmpint(x, ==, path[i][2]);
+			g_assert_cmpint(y, ==, path[i][3]);
+			widget_position(left, &x, &y);
+			g_assert_cmpint(x, ==, path[i][2] - 200);
+			g_assert_cmpint(y, ==, path[i][3]);
+			widget_position(below, &x, &y);
+			g_assert_cmpint(x, ==, path[i][2]);
+			g_assert_cmpint(y, ==, path[i][3] + 100);
+		}
+		dock_move_release(player);
+	}
+	gtk_window_destroy(GTK_WINDOW(player));
+	gtk_window_destroy(GTK_WINDOW(left));
+	gtk_window_destroy(GTK_WINDOW(below));
+	g_list_free(windows);
+}
+
 static void test_drag_across_neighbor(void)
 {
 	GtkWidget *window = gtk_window_new(), *neighbor = gtk_window_new();
@@ -418,6 +470,7 @@ int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
 	gtk_init();
+	g_test_add_func("/dock-move/group-at-screen-edges", test_group_at_screen_edges);
 	g_test_add_func("/dock-move/click-cancellation", test_click_cancellation);
 	g_test_add_func("/dock-move/press-grab-point-coincident-motion",
 			test_press_grab_point_survives_coincident_motion);
