@@ -401,6 +401,8 @@ static void test_extended_reply_has_no_trailing_ack(void)
 	close_pair(sv);
 }
 
+void register_ctrlproto_v2_tests(void);
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
@@ -433,5 +435,6 @@ int main(int argc, char **argv)
 			test_request_deadline_rejects_partial_payload);
 	g_test_add_func("/ctrlproto/append-reply-frame",
 			test_append_reply_matches_wire_frames);
+	register_ctrlproto_v2_tests();
 	return g_test_run();
 }

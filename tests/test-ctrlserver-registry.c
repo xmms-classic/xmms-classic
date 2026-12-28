@@ -413,6 +413,8 @@ static void test_registration_retained_through_dispatch(void)
 	signal(SIGUSR1, SIG_DFL);
 }
 
+void register_ctrlserver_v2_tests(void);
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
@@ -434,5 +436,6 @@ int main(int argc, char **argv)
 			test_registration_status_overflow_keeps_connection);
 	g_test_add_func("/ctrlserver/registration-retained",
 			test_registration_retained_through_dispatch);
+	register_ctrlserver_v2_tests();
 	return g_test_run();
 }

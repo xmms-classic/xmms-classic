@@ -14,6 +14,8 @@ typedef struct
 {
 	gint fd;
 	XmmsCtrlRequestReader reader;
+	XmmsCtrlV2Reader v2_reader;
+	gboolean v2;
 	gint64 deadline_us;
 }
 ReactorClient;
@@ -23,6 +25,9 @@ struct XmmsCtrlReactor
 	GPtrArray *clients;
 	XmmsCtrlOutbox *outbox;
 	gint request_timeout_ms;
+	guint8 instance_id[XMMS_CTRL_INSTANCE_ID_SIZE];
+	XmmsCtrlV2RequestHandler v2_handler;
+	gpointer v2_user_data;
 };
 
 static XmmsCtrlReactor *reactor_alloc(gint request_timeout_ms)
@@ -32,6 +37,7 @@ static XmmsCtrlReactor *reactor_alloc(gint request_timeout_ms)
 	reactor->clients = g_ptr_array_new();
 	reactor->request_timeout_ms = request_timeout_ms > 0 ?
 		request_timeout_ms : XMMS_CTRL_REQUEST_TIMEOUT_MS;
+	xmms_ctrl_v2_generate_instance_id(reactor->instance_id);
 	return reactor;
 }
 
@@ -66,12 +72,35 @@ XmmsCtrlOutbox *xmms_ctrl_reactor_outbox(XmmsCtrlReactor *reactor)
 	return reactor ? reactor->outbox : NULL;
 }
 
+void xmms_ctrl_reactor_instance_id(const XmmsCtrlReactor *reactor,
+				   guint8 instance_id[XMMS_CTRL_INSTANCE_ID_SIZE])
+{
+	if (!instance_id)
+		return;
+	if (reactor)
+		memcpy(instance_id, reactor->instance_id,
+		       XMMS_CTRL_INSTANCE_ID_SIZE);
+	else
+		memset(instance_id, 0, XMMS_CTRL_INSTANCE_ID_SIZE);
+}
+
+void xmms_ctrl_reactor_set_v2_handler(XmmsCtrlReactor *reactor,
+				      XmmsCtrlV2RequestHandler handler,
+				      gpointer user_data)
+{
+	if (!reactor)
+		return;
+	reactor->v2_handler = handler;
+	reactor->v2_user_data = user_data;
+}
+
 static void drop_client(XmmsCtrlReactor *reactor, guint index)
 {
 	ReactorClient *client = g_ptr_array_index(reactor->clients, index);
 
 	close(client->fd);
 	xmms_ctrl_request_reader_clear(&client->reader);
+	xmms_ctrl_v2_reader_clear(&client->v2_reader);
 	g_free(client);
 	g_ptr_array_remove_index(reactor->clients, index);
 }
@@ -88,6 +117,7 @@ void xmms_ctrl_reactor_free(XmmsCtrlReactor *reactor)
 
 		close(client->fd);
 		xmms_ctrl_request_reader_clear(&client->reader);
+		xmms_ctrl_v2_reader_clear(&client->v2_reader);
 		g_free(client);
 	}
 	g_ptr_array_free(reactor->clients, TRUE);
@@ -111,13 +141,55 @@ static gint expire_clients(XmmsCtrlReactor *reactor, gint64 now_us)
 
 		i--;
 		client = g_ptr_array_index(reactor->clients, i);
-		if (client->deadline_us <= now_us)
+		if (client->deadline_us > 0 && client->deadline_us <= now_us)
 		{
 			drop_client(reactor, i);
 			expired++;
 		}
 	}
 	return expired;
+}
+
+static void queue_v2_reply(XmmsCtrlReactor *reactor, gint fd,
+			   guint32 request_id, guint32 command,
+			   const void *payload, guint32 length,
+			   gboolean keep_open)
+{
+	XmmsCtrlV2FrameHeader header = {
+		XMMS_CTRL_PROTOCOL_VERSION_V2, XMMS_CTRL_V2_FRAME_REPLY,
+		0, request_id, command, length
+	};
+	GByteArray *frame = NULL;
+
+	if (!xmms_ctrl_v2_frame_encode(&header, payload, length, &frame))
+		return;
+	xmms_ctrl_outbox_queue_frame(reactor->outbox, fd, frame->data,
+				     frame->len, keep_open);
+	g_byte_array_free(frame, TRUE);
+}
+
+static gboolean handle_v2_probe(XmmsCtrlReactor *reactor,
+				ReactorClient *client,
+				const XmmsCtrlV2HelloRequest *request)
+{
+	XmmsCtrlV2HelloReply reply;
+	guint8 payload[XMMS_CTRL_V2_HELLO_REPLY_SIZE];
+
+	xmms_ctrl_v2_negotiate(request, XMMS_CTRL_V2_CAP_PING,
+			       reactor->instance_id, &reply);
+	xmms_ctrl_v2_hello_reply_encode(&reply, payload);
+	if (reply.status == XMMS_CTRL_V2_HELLO_OK)
+	{
+		queue_v2_reply(reactor, client->fd, 0, CMD_V2_HELLO,
+			       payload, sizeof (payload), TRUE);
+		client->v2 = TRUE;
+		xmms_ctrl_v2_reader_init(&client->v2_reader);
+		client->deadline_us = 0;
+		return TRUE;
+	}
+	queue_v2_reply(reactor, client->fd, 0, CMD_V2_HELLO,
+		       payload, sizeof (payload), FALSE);
+	return FALSE;
 }
 
 gint xmms_ctrl_reactor_poll(XmmsCtrlReactor *reactor, gint listen_fd,
@@ -171,15 +243,19 @@ gint xmms_ctrl_reactor_poll(XmmsCtrlReactor *reactor, gint listen_fd,
 		client = g_ptr_array_index(reactor->clients, i);
 		pfds[base + i].fd = client->fd;
 		pfds[base + i].events = POLLIN;
-		left = client->deadline_us - now_us;
-		if (left <= 0)
-			wait_ms = 0;
-		else
+		if (client->deadline_us > 0)
 		{
-			gint remaining_ms = (gint) ((left + 999) / 1000);
+			left = client->deadline_us - now_us;
+			if (left <= 0)
+				wait_ms = 0;
+			else
+			{
+				gint remaining_ms =
+					(gint) ((left + 999) / 1000);
 
-			if (wait_ms < 0 || remaining_ms < wait_ms)
-				wait_ms = remaining_ms;
+				if (wait_ms < 0 || remaining_ms < wait_ms)
+					wait_ms = remaining_ms;
+			}
 		}
 	}
 	if (nout > 0)
@@ -254,27 +330,111 @@ gint xmms_ctrl_reactor_poll(XmmsCtrlReactor *reactor, gint listen_fd,
 		if (pfds[base + i].revents == 0)
 			continue;
 		data = NULL;
+		if (client->v2)
+		{
+			XmmsCtrlV2FrameHeader v2_hdr;
+
+			result = xmms_ctrl_v2_reader_read(&client->v2_reader,
+							  client->fd,
+							  &v2_hdr, &data);
+			if (result == XMMS_CTRL_READ_COMPLETE)
+			{
+				client->deadline_us = 0;
+				if (v2_hdr.command == CMD_PING)
+				{
+					queue_v2_reply(reactor, client->fd,
+						       v2_hdr.request_id,
+						       CMD_PING, NULL, 0,
+						       TRUE);
+					g_free(data);
+				}
+				else if (reactor->v2_handler)
+					reactor->v2_handler(client->fd, &v2_hdr,
+							    data,
+							    reactor->v2_user_data);
+				else
+				{
+					g_free(data);
+					drop_client(reactor, i);
+				}
+				events++;
+			}
+			else if (result == XMMS_CTRL_READ_ERROR)
+			{
+				drop_client(reactor, i);
+				events++;
+			}
+			else if (xmms_ctrl_v2_reader_has_partial(
+					 &client->v2_reader))
+			{
+				gint64 now = g_get_monotonic_time();
+				gint64 limit = (gint64) reactor->request_timeout_ms *
+					1000;
+
+				if (client->deadline_us == 0)
+					client->deadline_us = now + limit;
+				if (now >= client->deadline_us)
+				{
+					drop_client(reactor, i);
+					events++;
+				}
+			}
+			continue;
+		}
 		result = xmms_ctrl_request_reader_read(&client->reader,
 						       client->fd, &hdr,
 						       &data);
 		if (result == XMMS_CTRL_READ_COMPLETE)
 		{
-			gint fd = client->fd;
-
-			xmms_ctrl_request_reader_clear(&client->reader);
-			g_free(client);
-			g_ptr_array_remove_index(reactor->clients, i);
-			if (handler)
-				handler(fd, &hdr, data, user_data);
-			else
+			if (hdr.command == CMD_PING &&
+			    xmms_ctrl_v2_probe_is_hello(data, hdr.data_length))
 			{
-				close(fd);
+				XmmsCtrlV2HelloRequest probe;
+				gboolean keep;
+				gboolean valid = xmms_ctrl_v2_probe_decode(
+					data, hdr.data_length, &probe);
+
+				if (!valid)
+				{
+					g_free(data);
+					xmms_ctrl_request_reader_clear(
+						&client->reader);
+					drop_client(reactor, i);
+					events++;
+					continue;
+				}
+				keep = handle_v2_probe(reactor, client,
+						       &probe);
 				g_free(data);
+				xmms_ctrl_request_reader_clear(&client->reader);
+				if (!keep)
+				{
+					g_free(client);
+					g_ptr_array_remove_index(
+						reactor->clients, i);
+				}
+				events++;
+				continue;
 			}
-			events++;
+			{
+				gint fd = client->fd;
+
+				xmms_ctrl_request_reader_clear(&client->reader);
+				g_free(client);
+				g_ptr_array_remove_index(reactor->clients, i);
+				if (handler)
+					handler(fd, &hdr, data, user_data);
+				else
+				{
+					close(fd);
+					g_free(data);
+				}
+				events++;
+			}
 		}
 		else if (result == XMMS_CTRL_READ_ERROR ||
-			 g_get_monotonic_time() >= client->deadline_us)
+			 (client->deadline_us > 0 &&
+			  g_get_monotonic_time() >= client->deadline_us))
 		{
 			drop_client(reactor, i);
 			events++;
