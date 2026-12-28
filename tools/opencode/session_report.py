@@ -21,6 +21,14 @@ Definitions:
   no tool parts, plain text (no heading, list, table, or code fence), and at
   most 200 visible characters. A mixed message has both text and tool parts;
   each message counts once regardless of part count.
+- Prompt growth reports the change from each measured assistant step to the
+  next and from the first delegation to the latest parent step. Verification
+  counts cover just, tools/ci-wait.sh, Meson, Ninja and Python test commands.
+- Delegations classify visible subagent prompts by reviewer axis, role, outcome
+  and repeated ticket/title attempts without retaining prompt text. Child
+  exports keep their own summary and are never merged into parent totals.
+- Failed calls and exit metadata are reported only from visible tool status and
+  shell exit fields; missing export metadata stays unavailable.
 - Redacted or missing fields are reported as unavailable instead of guessed.
 """
 from __future__ import annotations
@@ -43,6 +51,19 @@ GROUP_LABELS = {
 }
 PR_BODY_RE = re.compile(r"(?:^|[-_.])pr\.md$", re.IGNORECASE)
 PR_TITLE_RE = re.compile(r"(?:^|[-_.])pr-title\.txt$", re.IGNORECASE)
+TICKET_RE = re.compile(r"\bxmms-classic-[a-z0-9]+(?:\.[a-z0-9]+)*\b", re.IGNORECASE)
+REVIEW_RE = re.compile(r"\b(?:review|reviewer|reviewing|audit|clearance|findings)\b", re.IGNORECASE)
+IMPLEMENT_RE = re.compile(r"\b(?:implement|implementer|implementing)\b", re.IGNORECASE)
+INTERRUPTED_STATUSES = {"error", "aborted", "cancelled", "canceled", "interrupted", "timeout"}
+VERIFICATION_RECIPES = {
+    "lint": "lint",
+    "test": "tests",
+    "smoke": "tests",
+    "build": "build",
+    "setup": "build",
+    "doctor": "build",
+    "checks-for-diff": "checks",
+}
 
 
 def normalize_command(command: str) -> str:
@@ -203,6 +224,215 @@ def shell_read_paths(command: str) -> list[str]:
     return paths
 
 
+def shell_segments(command: str) -> list[list[str]]:
+    try:
+        lexer = shlex.shlex(command, posix=True, punctuation_chars=";&|")
+        lexer.whitespace_split = True
+        tokens = list(lexer)
+    except ValueError:
+        return []
+    segments, words = [], []
+    for token in tokens:
+        if token and set(token) <= set(";&|"):
+            if words:
+                segments.append(words)
+                words = []
+        else:
+            words.append(token)
+    if words:
+        segments.append(words)
+    return segments
+
+
+def verification_commands(command: str) -> list[tuple[str, str]]:
+    """Return safe verification labels and categories found in a shell command."""
+    found = []
+    for words in shell_segments(command):
+        while words and re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*=.*", words[0]):
+            words = words[1:]
+        if not words:
+            continue
+        first = words[0]
+        base = Path(first).name
+        rest = words[1:]
+        if first == "just":
+            recipe = next((word for word in rest if not word.startswith("-")), "")
+            category = VERIFICATION_RECIPES.get(recipe, "other")
+            label = f"just {recipe}" if recipe in VERIFICATION_RECIPES else "just"
+            found.append((label, category))
+        elif base == "ci-wait.sh" or first.endswith("tools/ci-wait.sh"):
+            found.append(("tools/ci-wait.sh", "ci_wait"))
+        elif first in ("sh", "bash") and any(
+            word.endswith("tools/ci-wait.sh") or Path(word).name == "ci-wait.sh"
+            for word in rest
+        ):
+            found.append(("tools/ci-wait.sh", "ci_wait"))
+        elif first == "meson" and rest:
+            if rest[0] == "test":
+                found.append(("meson test", "tests"))
+            elif rest[0] in ("compile", "setup", "dist"):
+                found.append((f"meson {rest[0]}", "build"))
+        elif base == "ninja":
+            found.append(("ninja", "build"))
+        elif first == "pytest":
+            found.append(("pytest", "tests"))
+        elif (first in ("python", "python3") and "-m" in rest
+              and rest.index("-m") + 1 < len(rest)
+              and rest[rest.index("-m") + 1] == "unittest"):
+            found.append(("python3 -m unittest", "tests"))
+    return found
+
+
+def outcome_from_status(status) -> str:
+    if not visible(status):
+        return "unavailable"
+    normalized = status.lower()
+    if normalized == "completed":
+        return "completed"
+    if normalized in INTERRUPTED_STATUSES:
+        return "interrupted"
+    return "unavailable"
+
+
+def review_axis(description: str, prompt: str) -> str:
+    d_standards = bool(re.search(r"\bstandards?\b", description))
+    d_spec = bool(re.search(r"\bspec\b", description))
+    p_standards = bool(re.search(
+        r"\bstandards?\s+(?:reviewer|axis|findings|sources)\b|docs/standards\.md",
+        prompt,
+    ))
+    p_spec = bool(re.search(
+        r"\b(?:beads\s+)?spec\s+(?:reviewer|axis|findings)\b|originating beads",
+        prompt,
+    ))
+    if d_standards != d_spec:
+        return "standards" if d_standards else "spec"
+    if p_standards != p_spec:
+        return "standards" if p_standards else "spec"
+    standards_reviewer = "standards reviewer" in prompt
+    spec_reviewer = "spec reviewer" in prompt or "beads spec reviewer" in prompt
+    if standards_reviewer != spec_reviewer:
+        return "standards" if standards_reviewer else "spec"
+    return "unknown"
+
+
+def classify_delegation(description, prompt, *, input_visible=True) -> dict:
+    d_visible = visible(description)
+    p_visible = visible(prompt)
+    title_available = bool(input_visible and d_visible and description.strip())
+    ticket_available = bool(input_visible and p_visible)
+    if not input_visible or not (d_visible or p_visible):
+        return {
+            "role": "unavailable", "axis": None, "ticket": None,
+            "title_key": None, "ticket_available": False,
+            "title_available": False,
+        }
+    d = description.lower() if d_visible else ""
+    p = prompt.lower() if p_visible else ""
+    tickets = sorted({
+        match.group(0).lower() for match in TICKET_RE.finditer(f"{d}\n{p}")
+    })
+    ticket = tickets[0] if len(tickets) == 1 else (",".join(tickets) if tickets else None)
+    title_key = hashlib.sha256(d.strip().encode()).hexdigest()[:16] if title_available else None
+    review_like = bool(REVIEW_RE.search(d)) or bool(REVIEW_RE.search(p[:2000]))
+    implement_like = bool(IMPLEMENT_RE.search(d)) or bool(
+        re.search(r"(?:^|\n)\s*implement\b", p[:1000])
+    )
+    if IMPLEMENT_RE.search(d) and not REVIEW_RE.search(d):
+        role, axis = "implementer", None
+    elif REVIEW_RE.search(d) or (review_like and not implement_like):
+        role, axis = "reviewer", review_axis(d, p)
+    elif implement_like:
+        role, axis = "implementer", None
+    elif ticket and re.search(r"\bticket\b", d):
+        role, axis = "implementer", None
+    else:
+        role, axis = "other", None
+    return {
+        "role": role, "axis": axis, "ticket": ticket,
+        "title_key": title_key, "ticket_available": ticket_available,
+        "title_available": title_available,
+    }
+
+
+def summarize_delegations(attempts: list[dict]) -> tuple[list[dict], dict]:
+    roles = Counter(attempt["role"] for attempt in attempts)
+    axes = Counter(
+        attempt["axis"] if attempt["axis"] in ("standards", "spec") else "unknown"
+        for attempt in attempts if attempt["role"] == "reviewer"
+    )
+    outcomes = Counter(attempt["outcome"] for attempt in attempts)
+    eligible = [attempt for attempt in attempts if attempt["role"] != "reviewer"]
+    ticket_complete = all(attempt["ticket_available"] for attempt in eligible)
+    title_complete = all(attempt["title_available"] for attempt in eligible)
+    ticket_groups = None
+    title_groups = None
+    ticket_duplicates, title_duplicates = {}, {}
+    if ticket_complete:
+        by_ticket = {}
+        for attempt in eligible:
+            if attempt["ticket"]:
+                by_ticket.setdefault(attempt["ticket"], []).append(attempt)
+        ticket_groups = [
+            {"ticket": ticket, "attempts": [a["attempt"] for a in group]}
+            for ticket, group in sorted(by_ticket.items())
+            if len(group) > 1
+        ]
+        for group in ticket_groups:
+            for attempt_number in group["attempts"][1:]:
+                ticket_duplicates[attempt_number] = group["attempts"][0]
+    if title_complete:
+        by_title = {}
+        for attempt in eligible:
+            if attempt["title_key"]:
+                by_title.setdefault(attempt["title_key"], []).append(attempt)
+        title_groups = [
+            {"attempts": [a["attempt"] for a in group]}
+            for _, group in sorted(by_title.items(), key=lambda item: item[1][0]["attempt"])
+            if len(group) > 1
+        ]
+        for group in title_groups:
+            for attempt_number in group["attempts"][1:]:
+                title_duplicates[attempt_number] = group["attempts"][0]
+    entries = []
+    for attempt in attempts:
+        entry = {
+            "attempt": attempt["attempt"],
+            "role": attempt["role"],
+            "axis": attempt["axis"],
+            "ticket": attempt["ticket"],
+            "outcome": attempt["outcome"],
+            "duplicate_ticket_of": (
+                ticket_duplicates.get(attempt["attempt"]) if ticket_complete else None
+            ),
+            "duplicate_title_of": (
+                title_duplicates.get(attempt["attempt"]) if title_complete else None
+            ),
+        }
+        entries.append(entry)
+    summary = {
+        "attempts": len(attempts),
+        "roles": {
+            name: roles[name] for name in ("implementer", "reviewer", "other", "unavailable")
+        },
+        "reviewer_rounds": {
+            name: axes[name] for name in ("standards", "spec", "unknown")
+        },
+        "outcomes": {
+            name: outcomes[name] for name in ("completed", "interrupted", "unavailable")
+        },
+        "duplicate_ticket_attempts": (
+            len(ticket_duplicates) if ticket_complete else None
+        ),
+        "duplicate_title_attempts": (
+            len(title_duplicates) if title_complete else None
+        ),
+        "ticket_groups": ticket_groups,
+        "title_groups": title_groups,
+    }
+    return entries, summary
+
+
 class Efficiency:
     def __init__(self, complete: bool):
         self.complete = complete
@@ -212,21 +442,41 @@ class Efficiency:
         self.known = Counter()
         self.characters = Counter()
         self.before = None
+        self.delegation_step = None
+        self.step_tools = []
+        self.step_sources = []
         self.targets = {"read_paths": Counter(), "searches": Counter()}
         self.hidden_targets = set()
+        self.verification_calls = 0
+        self.verification_labels = Counter()
+        self.verification_categories = Counter()
+        self.verification_commands = Counter()
+        self.child_states: dict[str, str] = {}
 
     def estimated_output(self):
         if self.complete and self.calls == self.known:
             return estimate(sum(self.characters.values()))
         return None
 
+    def commands_known(self) -> bool:
+        return self.complete and not self.calls["unknown"]
+
     def step(self, message: dict, tools: list[dict]):
         tokens = token_counts(message)
         parts = [tokens[key] for key in ("fresh_input", "cache_read", "cache_write")]
         prompt = sum(parts) if None not in parts else None
         self.prompts.append(prompt)
-        if (self.complete and self.before is None
-                and any(tool.get("name") == "subagent" for tool in tools)):
+        sources = Counter()
+        for tool in tools:
+            name = tool.get("name")
+            state_input = fields(fields(tool.get("state")).get("input"))
+            sources[output_source(name, state_input)] += 1
+        self.step_tools.append(len(tools))
+        self.step_sources.append(sources)
+        has_subagent = any(tool.get("name") == "subagent" for tool in tools)
+        if self.complete and self.delegation_step is None and has_subagent:
+            self.delegation_step = len(self.prompts) - 1
+        if self.complete and self.before is None and has_subagent:
             first = self.prompts[0]
             self.before = {
                 "tool_calls": sum(self.calls.values()),
@@ -250,6 +500,13 @@ class Efficiency:
                 if program in ("bd", "graft"):
                     self.programs[program] += 1
                 self.targets["read_paths"].update(shell_read_paths(command))
+                found = verification_commands(command)
+                if found:
+                    self.verification_calls += 1
+                    self.verification_commands[normalize_command(command)] += 1
+                    for label, category in found:
+                        self.verification_labels[label] += 1
+                        self.verification_categories[category] += 1
             else:
                 self.hidden_targets.add("read_paths")
         elif name == "read":
@@ -277,9 +534,85 @@ class Efficiency:
                 result[key] = len(targets.keys() & child.targets[key].keys())
         return result
 
+    def post_delegation(self) -> dict | None:
+        if not self.complete or self.delegation_step is None:
+            return None
+        delegation = self.prompts[self.delegation_step]
+        latest = self.prompts[-1] if self.prompts else None
+        measured = [
+            size for size in self.prompts[self.delegation_step:]
+            if size is not None
+        ]
+        return {
+            "delegation_step": self.delegation_step + 1,
+            "latest_step": len(self.prompts),
+            "delegation_prompt_tokens": delegation,
+            "latest_prompt_tokens": latest,
+            "growth_tokens": (
+                latest - delegation if None not in (delegation, latest) else None
+            ),
+            "peak_prompt_tokens": max(measured, default=None),
+            "measured_steps_from_delegation": len(measured),
+        }
+
+    def top_growth_steps(self, limit: int = 5) -> list[dict] | None:
+        if not self.complete:
+            return None
+        rows = []
+        for index in range(1, len(self.prompts)):
+            current, previous = self.prompts[index], self.prompts[index - 1]
+            if current is None or previous is None:
+                continue
+            rows.append({
+                "step": index + 1,
+                "prompt_tokens": current,
+                "growth_tokens": current - previous,
+                "tool_calls": self.step_tools[index],
+                "sources": dict(sorted(self.step_sources[index].items())),
+            })
+        rows.sort(key=lambda row: (-row["growth_tokens"], row["step"]))
+        return rows[:limit]
+
+    def verification_report(self) -> dict:
+        if not self.commands_known():
+            return {
+                "calls": None,
+                "labels": None,
+                "categories": None,
+                "distinct_commands": None,
+                "repeated_commands": None,
+                "top_repeated_labels": None,
+            }
+        return {
+            "calls": self.verification_calls,
+            "labels": dict(sorted(self.verification_labels.items())),
+            "categories": dict(sorted(self.verification_categories.items())),
+            "distinct_commands": len(self.verification_commands),
+            "repeated_commands": sum(
+                size - 1 for size in self.verification_commands.values()
+            ),
+            "top_repeated_labels": [
+                {"label": label, "calls": calls}
+                for label, calls in self.verification_labels.most_common()
+                if calls > 1
+            ],
+        }
+
+    def verification_overlap(self, child: "Efficiency") -> dict:
+        if not self.commands_known() or not child.commands_known():
+            return {"commands": None, "labels": None}
+        return {
+            "commands": len(
+                self.verification_commands.keys() & child.verification_commands.keys()
+            ),
+            "labels": len(
+                self.verification_labels.keys() & child.verification_labels.keys()
+            ),
+        }
+
     def report(self, totals: dict) -> dict:
         measured = [size for size in self.prompts if size is not None]
-        commands_known = self.complete and not self.calls["unknown"]
+        commands_known = self.commands_known()
         return {
             "cumulative_tokens": totals,
             "prompt_tokens": {
@@ -292,6 +625,9 @@ class Efficiency:
             "beads_calls": self.programs["bd"] if commands_known else None,
             "delegation_calls": self.calls["subagent"] if self.complete else None,
             "before_first_delegation": self.before,
+            "post_delegation": self.post_delegation(),
+            "top_growth_steps": self.top_growth_steps(),
+            "verification": self.verification_report(),
             "repeated_targets": self.overlap(),
             "tool_output": {
                 "estimated_tokens": self.estimated_output(),
@@ -312,10 +648,33 @@ def unpack(export: dict) -> dict:
     return export
 
 
+def child_prompt_text(child: dict) -> str | None:
+    messages = child.get("messages")
+    if not isinstance(messages, list):
+        return None
+    for message in messages:
+        if fields(message).get("type") != "user":
+            continue
+        text = message.get("text")
+        if visible(text):
+            return text
+        content = message.get("content")
+        if isinstance(content, list):
+            parts = [
+                part.get("text") for part in content
+                if fields(part).get("type") == "text" and visible(part.get("text"))
+            ]
+            if parts:
+                return "".join(parts)
+        break
+    return None
+
+
 def analyze_export(export: dict, children=()) -> dict:
     result, parent = analyze_session(unpack(export))
     parent_id = result["session_id"]
     seen = {parent_id}
+    child_rows = []
     for child in children:
         child = unpack(child)
         info = fields(child.get("info"))
@@ -325,12 +684,45 @@ def analyze_export(export: dict, children=()) -> dict:
             raise ValueError("--child requires a distinct session with matching info.parentID")
         seen.add(child_id)
         report, evidence = analyze_session(child)
-        result.setdefault("child_attempts", []).append({
+        title = info.get("title")
+        classification = classify_delegation(title, child_prompt_text(child))
+        outcome = outcome_from_status(
+            parent.child_states.get(child_id) if isinstance(child_id, str) else None
+        )
+        attempt = {
+            "attempt": len(child_rows) + 1,
+            "role": classification["role"],
+            "axis": classification["axis"],
+            "ticket": classification["ticket"],
+            "outcome": outcome,
+            "title_key": classification["title_key"],
+            "ticket_available": classification["ticket_available"],
+            "title_available": classification["title_available"],
+        }
+        child_rows.append({
+            "attempt": attempt,
             "session_id": child_id,
             "tool_calls": report["tool_calls"],
             "efficiency": report["efficiency"],
             "overlap": parent.overlap(evidence),
+            "verification_overlap": parent.verification_overlap(evidence),
         })
+    if child_rows:
+        entries, summary = summarize_delegations([row["attempt"] for row in child_rows])
+        for row, entry in zip(child_rows, entries):
+            row["classification"] = entry
+        result["child_attempts"] = [
+            {
+                "session_id": row["session_id"],
+                "tool_calls": row["tool_calls"],
+                "efficiency": row["efficiency"],
+                "overlap": row["overlap"],
+                "verification_overlap": row["verification_overlap"],
+                **row["classification"],
+            }
+            for row in child_rows
+        ]
+        result["child_delegations"] = summary
     return result
 
 
@@ -383,6 +775,12 @@ def analyze_session(export: dict) -> tuple[dict, Efficiency]:
     nested_children: set[str] = set()
     nested_notifications = 0
     nested_metadata_available = True
+    subagent_attempts = []
+    shell_calls = 0
+    completed_shell_calls = 0
+    completed_shell_exit_known = 0
+    exit_metadata_available = True
+    tool_names_visible = True
 
     for message in messages:
         if not visible(fields(message).get("type")):
@@ -399,6 +797,9 @@ def analyze_session(export: dict) -> tuple[dict, Efficiency]:
                 if isinstance(child, str) and child and not is_redacted(child):
                     nested_children.add(child)
                     nested_notifications += 1
+                    state = metadata.get("state")
+                    if visible(state):
+                        efficiency.child_states[child] = state
                 else:
                     nested_metadata_available = False
             continue
@@ -442,19 +843,44 @@ def analyze_session(export: dict) -> tuple[dict, Efficiency]:
         for tool in tools:
             tool_calls += 1
             name = tool.get("name")
+            if not visible(name):
+                tool_names_visible = False
             state = fields(tool.get("state"))
             state_input = fields(state.get("input"))
             output = result_texts(state)
             efficiency.tool(name, state_input, output)
             status = state.get("status")
             metadata = fields(state.get("metadata"))
+            if name == "subagent":
+                input_value = state.get("input")
+                input_visible = (
+                    isinstance(input_value, dict) and not is_redacted(input_value)
+                )
+                classification = classify_delegation(
+                    state_input.get("description"), state_input.get("prompt"),
+                    input_visible=input_visible,
+                )
+                subagent_attempts.append({
+                    "attempt": len(subagent_attempts) + 1,
+                    "outcome": outcome_from_status(status),
+                    **classification,
+                })
             if status not in ("completed", "error"):
                 failure_status_available = False
-            if name == "shell" and status == "completed":
-                if is_redacted(state.get("metadata")) or not isinstance(
-                    metadata.get("exit"), int
-                ):
-                    failure_status_available = False
+            if name == "shell":
+                shell_calls += 1
+                if status == "completed":
+                    completed_shell_calls += 1
+                    exit_known = (
+                        not is_redacted(state.get("metadata"))
+                        and isinstance(metadata.get("exit"), int)
+                        and not isinstance(metadata.get("exit"), bool)
+                    )
+                    if exit_known:
+                        completed_shell_exit_known += 1
+                    else:
+                        exit_metadata_available = False
+                        failure_status_available = False
             exit_code = metadata.get("exit")
             failed = status != "completed" or (
                 isinstance(exit_code, int) and not isinstance(exit_code, bool) and exit_code != 0
@@ -540,6 +966,8 @@ def analyze_session(export: dict) -> tuple[dict, Efficiency]:
         unavailable.add("reread_identity: tool result missing or redacted")
     if not failure_status_available:
         unavailable.add("call_failures: tool status or exit metadata missing or redacted")
+    if not exit_metadata_available:
+        unavailable.add("exit_metadata: shell state.metadata.exit missing or redacted")
     if not status_text_available:
         unavailable.add("status_only: assistant text missing or redacted")
     if not nested_metadata_available:
@@ -572,6 +1000,8 @@ def analyze_session(export: dict) -> tuple[dict, Efficiency]:
     group_share = (
         round(group_total * 100 / tool_calls) if group_total is not None and tool_calls else None
     )
+    delegation_entries, delegation_summary = summarize_delegations(subagent_attempts)
+    structure_known = tool_names_visible and efficiency.complete
 
     result = {
         "session_id": info.get("id") if visible(info.get("id")) else None,
@@ -588,6 +1018,22 @@ def analyze_session(export: dict) -> tuple[dict, Efficiency]:
         "rereads": rereads if identity_available else None,
         "repeated_commands": repeated_commands if identity_available else None,
         "failed_calls": failed_calls if failure_status_available else None,
+        "tool_outcomes": {
+            "source": "tool state.status and shell state.metadata.exit",
+            "failures_available": failure_status_available,
+            "exit_metadata": (
+                "available" if exit_metadata_available else "unavailable"
+            ) if structure_known else "unavailable",
+            "shell_calls": shell_calls if structure_known else None,
+            "completed_shell_calls": completed_shell_calls if structure_known else None,
+            "completed_shell_exits_known": (
+                completed_shell_exit_known if structure_known else None
+            ),
+        },
+        "delegations": {
+            "summary": delegation_summary,
+            "attempts": delegation_entries,
+        },
         "successful_retries": successful_retries
         if failure_status_available and command_grouping_available
         else None,
@@ -645,6 +1091,87 @@ def format_efficiency(evidence: dict) -> list[str]:
             f"growth={value(before['growth_tokens'])}, "
             f"estimated tool tokens={value(before['estimated_tool_tokens'])}"
         )
+    after = evidence.get("post_delegation")
+    if after:
+        lines.append(
+            f"Post-delegation growth: step={value(after['delegation_step'])}, "
+            f"delegation prompt={value(after['delegation_prompt_tokens'])}, "
+            f"latest prompt={value(after['latest_prompt_tokens'])}, "
+            f"growth={value(after['growth_tokens'])}, "
+            f"peak={value(after['peak_prompt_tokens'])}, "
+            f"measured steps from delegation={value(after['measured_steps_from_delegation'])}"
+        )
+    else:
+        lines.append(f"Post-delegation growth: {value(after)}")
+    top_steps = evidence.get("top_growth_steps")
+    if top_steps is None:
+        lines.append("Top growth steps: unavailable")
+    elif top_steps:
+        rendered = []
+        for row in top_steps:
+            source_text = ",".join(
+                f"{name}={count}" for name, count in row["sources"].items()
+            )
+            rendered.append(
+                f"#{row['step']} {row['growth_tokens']:+d} "
+                f"(prompt={row['prompt_tokens']}, tools={row['tool_calls']}"
+                + (f", sources={source_text}" if source_text else "") + ")"
+            )
+        lines.append("Top growth steps: " + "; ".join(rendered))
+    else:
+        lines.append("Top growth steps: none")
+    verification = evidence.get("verification", {})
+    labels = verification.get("labels")
+    label_text = (
+        ", ".join(f"{label}={calls}" for label, calls in labels.items())
+        if labels else "unavailable"
+    )
+    lines.append(
+        f"Verification commands: calls={value(verification.get('calls'))}, "
+        f"distinct={value(verification.get('distinct_commands'))}, "
+        f"repeated={value(verification.get('repeated_commands'))}, labels={label_text}"
+    )
+    repeated_verification = verification.get("top_repeated_labels")
+    if repeated_verification:
+        lines.append(
+            "Repeated verification labels: "
+            + ", ".join(
+                f"{row['label']}={row['calls']}" for row in repeated_verification
+            )
+        )
+    return lines
+
+
+def format_delegation_summary(summary: dict, label: str = "Delegations") -> list[str]:
+    roles = ", ".join(f"{key}={val}" for key, val in summary["roles"].items())
+    rounds = ", ".join(
+        f"{key}={val}" for key, val in summary["reviewer_rounds"].items()
+    )
+    outcomes = ", ".join(f"{key}={val}" for key, val in summary["outcomes"].items())
+    lines = [
+        f"{label}: {summary['attempts']} calls; roles: {roles}; "
+        f"reviewer rounds: {rounds}; outcomes: {outcomes}",
+        f"Duplicate ticket attempts: {value(summary['duplicate_ticket_attempts'])}, "
+        f"duplicate title attempts: {value(summary['duplicate_title_attempts'])}",
+    ]
+    if summary["ticket_groups"] is not None:
+        lines.append(
+            "Duplicate ticket groups: "
+            + (
+                ", ".join(
+                    f"{group['ticket']} " + str(group["attempts"])
+                    for group in summary["ticket_groups"]
+                ) or "none"
+            )
+        )
+    if summary["title_groups"] is not None:
+        lines.append(
+            "Duplicate title groups: "
+            + (
+                ", ".join(str(group["attempts"]) for group in summary["title_groups"])
+                or "none"
+            )
+        )
     return lines
 
 
@@ -686,16 +1213,43 @@ def format_text(result: dict) -> str:
             f"Nested sessions referenced: {value(result['nested']['referenced_sessions'])} "
             f"(notifications: {value(result['nested']['notifications'])}, "
             f"transcripts included: {result['nested']['transcripts_included']})",
-            "Unavailable: "
-            + (", ".join(result["unavailable"]) if result["unavailable"] else "none"),
+            f"Tool outcome metadata: exit metadata={result['tool_outcomes']['exit_metadata']}, "
+            f"failures available={result['tool_outcomes']['failures_available']}, "
+            f"completed shell exits known="
+            f"{value(result['tool_outcomes']['completed_shell_exits_known'])}/"
+            f"{value(result['tool_outcomes']['completed_shell_calls'])}",
         ]
     )
+    lines.extend(
+        format_delegation_summary(result["delegations"]["summary"], "Parent delegations")
+    )
+    for attempt in result["delegations"]["attempts"]:
+        lines.append(
+            f"  Parent attempt {attempt['attempt']}: role={attempt['role']}, "
+            f"axis={value(attempt['axis'])}, ticket={value(attempt['ticket'])}, "
+            f"outcome={attempt['outcome']}, "
+            f"duplicate_ticket_of={value(attempt['duplicate_ticket_of'])}, "
+            f"duplicate_title_of={value(attempt['duplicate_title_of'])}"
+        )
+    lines.append(
+        "Unavailable: "
+        + (", ".join(result["unavailable"]) if result["unavailable"] else "none")
+    )
+    if "child_delegations" in result:
+        lines.extend(
+            format_delegation_summary(result["child_delegations"], "Child delegations")
+        )
     for attempt in result.get("child_attempts", []):
         overlap = attempt["overlap"]
+        verification_overlap = attempt["verification_overlap"]
         lines.append(
             f"Child {attempt['session_id']} ({attempt['tool_calls']} calls), "
+            f"role={attempt['role']}, axis={value(attempt['axis'])}, "
+            f"ticket={value(attempt['ticket'])}, outcome={attempt['outcome']}, "
             f"shared with parent: read paths={value(overlap['read_paths'])}, "
-            f"searches={value(overlap['searches'])}"
+            f"searches={value(overlap['searches'])}, verification commands="
+            f"{value(verification_overlap['commands'])}, verification labels="
+            f"{value(verification_overlap['labels'])}"
         )
         lines.extend("  " + line for line in format_efficiency(attempt["efficiency"]))
     return "\n".join(lines)
