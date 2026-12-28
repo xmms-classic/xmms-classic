@@ -186,11 +186,6 @@ void enable_vis_plugin(int i, gboolean enable)
 	(void) i;
 	(void) enable;
 }
-void vis_frame_capture(const void *pcm_data, gint nch)
-{
-	(void) pcm_data;
-	(void) nch;
-}
 gboolean util_dialog_keypress_cb(GtkWidget *w, WidgetEvent *event,
 				 gpointer data)
 {

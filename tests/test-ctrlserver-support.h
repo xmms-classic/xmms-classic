@@ -19,6 +19,14 @@ typedef struct
 	gchar *set_identity;
 	gboolean set_enabled;
 	gboolean refuse_config_set;
+	gboolean refuse_config_apply;
+	gboolean conflict_config_apply;
+	gboolean config_apply_called;
+	guint apply_count;
+	gchar *apply_section;
+	gchar *apply_key;
+	gchar *apply_baseline;
+	gchar *apply_value;
 	gboolean refuse_set_enabled;
 	gboolean configure_called;
 	gboolean about_called;
@@ -116,6 +124,43 @@ static inline gboolean fake_config_set(gpointer user_data,
 	return !fake->refuse_config_set;
 }
 
+static inline gboolean fake_config_apply(gpointer user_data,
+					 const XmmsCtrlConfigEdit *edits,
+					 guint n_edits, guint8 *statuses)
+{
+	FakeBackend *fake = user_data;
+	guint i;
+
+	(void) statuses;
+	fake->config_apply_called = TRUE;
+	fake->apply_count = n_edits;
+	if (n_edits > 0)
+	{
+		const XmmsCtrlConfigEdit *edit = &edits[n_edits - 1];
+
+		g_free(fake->apply_section);
+		g_free(fake->apply_key);
+		g_free(fake->apply_baseline);
+		g_free(fake->apply_value);
+		fake->apply_section = g_strdup(edit->section);
+		fake->apply_key = g_strdup(edit->key);
+		fake->apply_baseline = g_strdup(edit->baseline);
+		fake->apply_value = g_strdup(edit->value);
+	}
+	if (fake->refuse_config_apply)
+		return FALSE;
+	for (i = 0; i < n_edits; i++)
+		statuses[i] = (fake->conflict_config_apply && i == 0) ?
+			XMMS_CTRL_CONFIG_APPLY_CONFLICT :
+			XMMS_CTRL_CONFIG_APPLY_OK;
+	if (!fake->conflict_config_apply && n_edits > 0)
+	{
+		g_free(fake->stored_value);
+		fake->stored_value = g_strdup(edits[n_edits - 1].value);
+	}
+	return TRUE;
+}
+
 static inline gboolean fake_vis_frame(gpointer user_data,
 				      const XmmsCtrlVisRequest *request,
 				      XmmsCtrlVisFrame *frame)
@@ -174,6 +219,7 @@ static inline XmmsCtrlBackend fake_backend(FakeBackend *fake)
 		.select_output = fake_select_output,
 		.config_get = fake_config_get,
 		.config_set = fake_config_set,
+		.config_apply = fake_config_apply,
 		.vis_frame = fake_vis_frame,
 	};
 

@@ -26,6 +26,12 @@ Vis *mainwin_vis;
 SVis *mainwin_svis;
 Vis *playlistwin_vis;
 
+gboolean xmms_trace_enabled(void) { return FALSE; }
+void xmms_trace_stage(const gchar *stage, const gchar *detail)
+{ (void) stage; (void) detail; }
+void xmms_trace_stage_waited(const gchar *stage, gint64 started)
+{ (void) stage; (void) started; }
+
 OutputPlugin *get_current_output_plugin(void)
 {
 	return input_harness_output_plugin();
@@ -420,6 +426,59 @@ static void test_aac_trailing(void)
 }
 
 
+static gboolean wait_for_paused_feed(InputCapture *audio)
+{
+	gint64 deadline = g_get_monotonic_time() + G_TIME_SPAN_SECOND;
+
+	while (g_get_monotonic_time() < deadline)
+	{
+		if (g_atomic_int_get(&audio->writes) > 0 ||
+		    audio->vis->len > 0 || audio->pcm->len > 0)
+			return TRUE;
+		g_usleep(1000);
+	}
+	return FALSE;
+}
+
+static void test_vis_feed_pause_and_decode_ahead(void)
+{
+	g_autoptr(AudioFixtureContext) ctx =
+		audio_fixture_context_new("ffaudio-playlist-vis-feed");
+	GByteArray *expected_pcm;
+	InputCapture audio;
+	InputPlugin *plugin;
+	guint paused_len;
+
+	audio_fixture_begin_case(ctx, "vis-feed");
+	g_autofree gchar *track = encode_track(ctx, "feed.wav",
+					      48000, 440, "Feed",
+					      &expected_pcm);
+	plugin = input_harness_open(FFAUDIO_MODULE, &audio);
+	input_harness_set_capacity(&audio, 0);
+	input_harness_set_output_clock(&audio, 100);
+	input_harness_set_written_clock(&audio, 500);
+	plugin->play_file(track);
+	input_harness_wait_for(&audio.polls, 1, "decoder blocked on output");
+	plugin->pause(TRUE);
+	g_assert_true(audio.paused);
+	input_harness_set_capacity(&audio, 1 << 20);
+	g_assert_false(wait_for_paused_feed(&audio));
+	paused_len = audio.vis->len;
+	g_assert_cmpuint(paused_len, ==, 0);
+	g_assert_cmpuint(audio.pcm->len, ==, 0);
+
+	plugin->pause(FALSE);
+	g_assert_false(audio.paused);
+	input_harness_wait_for(&audio.writes, 1, "resume feed");
+	g_assert_cmpint(audio.vis_time, ==, 500);
+	g_assert_cmpint(audio.vis_time, >, 100);
+	g_assert_cmpuint(audio.vis->len, ==, audio.pcm->len);
+	g_assert_cmpuint(audio.vis->len, >, 0);
+	plugin->stop();
+	input_harness_close();
+	g_byte_array_unref(expected_pcm);
+}
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, G_TEST_OPTION_ISOLATE_DIRS, NULL);
@@ -429,6 +488,8 @@ int main(int argc, char **argv)
 	g_test_add_func("/ffaudio-playlist/stuck-output-advances-once",
 			test_stuck_output_advances_once);
 	g_test_add_func("/ffaudio-playlist/aac-trailing", test_aac_trailing);
+	g_test_add_func("/ffaudio-playlist/vis-feed-pause-decode-ahead",
+			test_vis_feed_pause_and_decode_ahead);
 	playlist_ffaudio_notify_register_tests();
 	playlist_ffaudio_identity_register_tests();
 	playlist_ffaudio_song_change_register_tests();

@@ -397,6 +397,28 @@ NUL-terminated key and, when found, value strings. Requests are bounded by the
 normal payload limit and answer on the owner thread, so the values form one
 coherent snapshot regardless of how many fields Preferences holds.
 
+`CMD_CONFIG_APPLY` (88) submits up to `XMMS_CTRL_CONFIG_APPLY_MAX` ordinary
+setting edits with the baseline each edit was based on. The 8-byte request
+header is `magic` (u32, `XMMS_CTRL_CONFIG_APPLY_MAGIC`) and `count` (u32),
+followed by 16-byte edit headers (`section_length`, `key_length`,
+`baseline_length`, `value_length`, all little-endian u32 and including the
+NUL) and the four NUL-terminated strings. The core validates every edit before
+touching live state: an invalid, duplicate or unknown edit rejects the whole
+batch with a zero status and no partial changes. A valid batch compares each
+baseline with the current live value, merges edits whose setting is unchanged
+or already equals the requested value, and reports a per-setting conflict
+without overwriting the newer value. The success reply starts with the same
+magic and count, then 16-byte entries (`status` u32, `reserved` u32,
+`key_length` u32, `value_length` u32) followed by the key and its current value.
+Accepted changes are acknowledged in memory before the single scheduled save
+and only the affected player UI effects run. `CMD_CONFIG_SET` remains for
+single and plugin-private writes. There is deliberately no `CMD_CONFIG_SET`
+replay fallback when an older core rejects `CMD_CONFIG_APPLY`: replaying the
+batch one key at a time could apply only part of a validated batch or lose
+conflict atomicity. An older core rejects the batch and Preferences surfaces
+the apply failure; `CMD_CONFIG_SNAPSHOT` and the plugin-list batch command
+still fall back to their one-shot per-key and per-category commands.
+
 `CMD_PLUGIN_LIST_BATCH_IDENTITIES` (87) takes a non-empty array of up to
 `XMMS_CTRL_PLUGIN_BATCH_MAX` `XmmsCtrlCategoryRequest` records, each four
 little-endian bytes: `category` (u16) and `reserved` (u16, zero). The reply
@@ -438,8 +460,11 @@ window in its own process and prefers a native Wayland backend:
   `CMD_PLUGIN_SET_ENABLED_IDENTITY`, and selects output with
   `CMD_OUTPUT_SELECT_IDENTITY`; when an older core rejects the identity list
   command it falls back to `CMD_PLUGIN_LIST` and the legacy index commands
-- it reads and writes preference keys with `CMD_CONFIG_GET` /
-  `CMD_CONFIG_SET`; the core applies and persists them
+- it reads preference keys with `CMD_CONFIG_GET` and submits edited values in
+  one `CMD_CONFIG_APPLY` batch with their baseline; the core validates,
+  merges, reports conflicts and persists accepted changes. Applying does not
+  fall back to `CMD_CONFIG_SET` on an older core: the batch is rejected and
+  Preferences reports the failure rather than replaying it partially
 - Configure and About send `CMD_PLUGIN_CONFIGURE_IDENTITY` /
   `CMD_PLUGIN_ABOUT_IDENTITY` (falling back to `CMD_PLUGIN_CONFIGURE` /
   `CMD_PLUGIN_ABOUT` when identities are unavailable); the dialogs open from

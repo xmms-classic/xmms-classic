@@ -303,6 +303,132 @@ static void test_config_preset_settings(void)
 	g_assert_cmpstr(server.last_value, ==, "eqp");
 }
 
+typedef struct
+{
+	volatile gint done;
+	GPtrArray *results;
+	GError *error;
+} ApplyResult;
+
+static void apply_done(PrefsClient *client, GPtrArray *results,
+		       const GError *error, gpointer data)
+{
+	ApplyResult *result = data;
+	(void) client;
+	result->results = results ? g_ptr_array_ref(results) : NULL;
+	result->error = error ? g_error_copy(error) : NULL;
+	g_atomic_int_inc(&result->done);
+}
+
+static void apply_result_clear(ApplyResult *result)
+{
+	g_clear_pointer(&result->results, g_ptr_array_unref);
+	g_clear_error(&result->error);
+}
+
+static GPtrArray *new_changes(void)
+{
+	return g_ptr_array_new_with_free_func(
+		prefs_client_config_change_free);
+}
+
+static void wait_apply_done(ApplyResult *result)
+{
+	while (g_atomic_int_get(&result->done) < 1)
+	{
+		while (g_main_context_iteration(NULL, FALSE))
+			;
+		g_usleep(1000);
+	}
+}
+
+static void run_apply(PrefsClient *client, GPtrArray *changes,
+		      ApplyResult *result)
+{
+	prefs_client_config_apply_async(client, changes, NULL, apply_done,
+					result);
+	wait_apply_done(result);
+}
+
+static void test_config_apply_batch(void)
+{
+	FakeServer server;
+	gint session = new_session();
+	PrefsClient *client;
+	GPtrArray *changes;
+	ApplyResult result = { 0 };
+	PrefsClientConfigApplyResult *item;
+
+	server_start(&server, session);
+	client = prefs_client_new(session);
+	prefs_client_config_baseline_set(client, "xmms", "playlist_font",
+					 "font-x");
+	prefs_client_config_baseline_set(client, "xmms", "snap_distance",
+					 "17");
+	changes = new_changes();
+	g_ptr_array_add(changes, prefs_client_config_change_new(
+		"xmms", "playlist_font", "new-font"));
+	g_ptr_array_add(changes, prefs_client_config_change_new(
+		"xmms", "snap_distance", "17"));
+	run_apply(client, changes, &result);
+	g_assert_null(result.error);
+	g_assert_cmpint(server.config_apply_calls, ==, 1);
+	g_assert_cmpint(server.config_apply_edits, ==, 1);
+	g_assert_cmpstr(server.last_apply_key, ==, "playlist_font");
+	g_assert_cmpstr(server.last_apply_baseline, ==, "font-x");
+	g_assert_cmpstr(server.last_apply_value, ==, "new-font");
+	g_assert_cmpuint(result.results->len, ==, 1);
+	item = g_ptr_array_index(result.results, 0);
+	g_assert_cmpuint(item->status, ==, PREFS_CLIENT_APPLY_OK);
+	g_assert_cmpstr(item->current, ==, "new-font");
+	apply_result_clear(&result);
+	memset(&result, 0, sizeof (result));
+	run_apply(client, changes, &result);
+	g_assert_null(result.error);
+	g_assert_cmpint(server.config_apply_calls, ==, 1);
+	g_assert_cmpuint(result.results->len, ==, 0);
+	apply_result_clear(&result);
+	g_ptr_array_unref(changes);
+	prefs_client_free(client);
+	server_stop(&server);
+}
+
+static void test_config_apply_conflict(void)
+{
+	FakeServer server;
+	gint session = new_session();
+	PrefsClient *client;
+	GPtrArray *changes;
+	ApplyResult result = { 0 };
+	PrefsClientConfigApplyResult *item;
+
+	server_start(&server, session);
+	server.apply_conflict = TRUE;
+	server.apply_current = g_strdup("core-font");
+	client = prefs_client_new(session);
+	prefs_client_config_baseline_set(client, "xmms", "playlist_font",
+					 "font-x");
+	changes = new_changes();
+	g_ptr_array_add(changes, prefs_client_config_change_new(
+		"xmms", "playlist_font", "mine"));
+	run_apply(client, changes, &result);
+	g_assert_null(result.error);
+	item = g_ptr_array_index(result.results, 0);
+	g_assert_cmpuint(item->status, ==, PREFS_CLIENT_APPLY_CONFLICT);
+	g_assert_cmpstr(item->current, ==, "core-font");
+	g_assert_cmpstr(server.last_apply_baseline, ==, "font-x");
+	apply_result_clear(&result);
+	memset(&result, 0, sizeof (result));
+	server.apply_conflict = FALSE;
+	run_apply(client, changes, &result);
+	g_assert_null(result.error);
+	g_assert_cmpstr(server.last_apply_baseline, ==, "core-font");
+	apply_result_clear(&result);
+	g_ptr_array_unref(changes);
+	prefs_client_free(client);
+	server_stop(&server);
+}
+
 void register_prefsclient_batch_tests(void);
 
 int main(int argc, char **argv)
@@ -343,6 +469,12 @@ int main(int argc, char **argv)
 			test_async_plugin_identities);
 	g_test_add_func("/prefsclient/async-baseline-skip",
 			test_async_baseline_skip);
+	g_test_add_func("/prefsclient/async-apply-result-disconnected",
+			test_async_apply_result_disconnected);
+	g_test_add_func("/prefsclient/config-apply-batch",
+			test_config_apply_batch);
+	g_test_add_func("/prefsclient/config-apply-conflict",
+			test_config_apply_conflict);
 	register_prefsclient_batch_tests();
 	return g_test_run();
 }

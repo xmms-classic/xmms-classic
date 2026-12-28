@@ -20,6 +20,7 @@
 #include "cvr_covers.h"
 
 #include <string.h>
+#include <gio/gio.h>
 
 static gboolean has_suffix_nocase(const gchar *name, const gchar *suffix)
 {
@@ -277,5 +278,117 @@ GdkPixbuf *cvr_pixbuf_from_bytes(GBytes *bytes)
 	if (pixbuf)
 		g_object_ref(pixbuf);
 	g_object_unref(loader);
+	return pixbuf;
+}
+
+#define CVR_DECODE_MAX_PIXELS (32 * 1024 * 1024)
+#define CVR_DECODE_CHUNK 4096
+
+typedef struct
+{
+	gint max_edge;
+	gboolean rejected;
+} BoundedDecode;
+
+static void bounded_size_prepared(GdkPixbufLoader *loader, gint width,
+				  gint height, gpointer data)
+{
+	BoundedDecode *state = data;
+	gint target_w, target_h;
+	gdouble scale;
+
+	if (width <= 0 || height <= 0 ||
+	    (gint64) width * height > CVR_DECODE_MAX_PIXELS)
+	{
+		state->rejected = TRUE;
+		gdk_pixbuf_loader_set_size(loader, 1, 1);
+		return;
+	}
+	if (state->max_edge <= 0 ||
+	    (width <= state->max_edge && height <= state->max_edge))
+		return;
+	scale = MIN((gdouble) state->max_edge / width,
+		    (gdouble) state->max_edge / height);
+	target_w = MAX(1, (gint) (width * scale + 0.5));
+	target_h = MAX(1, (gint) (height * scale + 0.5));
+	gdk_pixbuf_loader_set_size(loader, target_w, target_h);
+}
+
+static GdkPixbuf *load_bounded_stream(GInputStream *stream, gint max_edge,
+				      GCancellable *cancel)
+{
+	GdkPixbufLoader *loader;
+	BoundedDecode state = { max_edge, FALSE };
+	GdkPixbuf *pixbuf = NULL, *loaded;
+	guchar buf[CVR_DECODE_CHUNK];
+	gssize n;
+	gboolean ok = TRUE;
+
+	loader = gdk_pixbuf_loader_new();
+	g_signal_connect(loader, "size-prepared",
+			 G_CALLBACK(bounded_size_prepared), &state);
+	while (!state.rejected)
+	{
+		if (g_cancellable_is_cancelled(cancel))
+		{
+			ok = FALSE;
+			break;
+		}
+		n = g_input_stream_read(stream, buf, sizeof buf, cancel, NULL);
+		if (n <= 0)
+		{
+			if (n < 0)
+				ok = FALSE;
+			break;
+		}
+		if (!gdk_pixbuf_loader_write(loader, buf, (gsize) n, NULL))
+		{
+			ok = FALSE;
+			break;
+		}
+	}
+	if (!gdk_pixbuf_loader_close(loader, NULL))
+		ok = FALSE;
+	if (ok && !state.rejected)
+	{
+		loaded = gdk_pixbuf_loader_get_pixbuf(loader);
+		if (loaded && gdk_pixbuf_get_width(loaded) > 0 &&
+		    gdk_pixbuf_get_height(loaded) > 0)
+			pixbuf = g_object_ref(loaded);
+	}
+	g_object_unref(loader);
+	return pixbuf;
+}
+
+GdkPixbuf *cvr_pixbuf_from_file_bounded(const gchar *path, gint max_edge,
+					GCancellable *cancel)
+{
+	GFile *file;
+	GFileInputStream *stream;
+	GdkPixbuf *pixbuf;
+
+	if (!path || !*path)
+		return NULL;
+	file = g_file_new_for_path(path);
+	stream = g_file_read(file, cancel, NULL);
+	g_object_unref(file);
+	if (!stream)
+		return NULL;
+	pixbuf = load_bounded_stream(G_INPUT_STREAM(stream), max_edge, cancel);
+	g_object_unref(stream);
+	return pixbuf;
+}
+
+GdkPixbuf *cvr_pixbuf_from_bytes_bounded(GBytes *bytes, gint max_edge,
+					 GCancellable *cancel)
+{
+	GInputStream *stream;
+	GdkPixbuf *pixbuf;
+
+	if (!bytes || g_bytes_get_size(bytes) == 0)
+		return NULL;
+	stream = g_memory_input_stream_new_from_bytes(bytes);
+	pixbuf = load_bounded_stream(stream, max_edge, cancel);
+	g_object_unref(stream);
 	return pixbuf;
 }

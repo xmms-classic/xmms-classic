@@ -9,10 +9,13 @@
 #include <glib.h>
 #include <cairo.h>
 
+#include "General/coverviewerxp/cvr_covers.h"
 #include "General/coverviewerxp/cvr_draw.h"
 #include "General/coverviewerxp/cvr_thumb.h"
 #include "General/coverviewerxp/cvr_title.h"
 #include "General/coverviewerxp/cvr_ui.h"
+#include "cvr_async_tests.h"
+#include "cvr_draw_work.h"
 #include "cvr_extra_tests.h"
 #include "cvr_stub_skin.h"
 #include "cvr_test_paint.h"
@@ -295,6 +298,182 @@ static void test_title_clips_before_lyrics_icon(void)
 	g_free(st);
 }
 
+static void test_async_rapid_skips_reject_stale(void)
+{
+	DirtyFixture *f = dirty_fixture_new();
+	LoadGate gate;
+	gchar *dir_a = g_build_filename(f->root, "a", NULL);
+	gchar *dir_b = g_build_filename(f->root, "b", NULL);
+	gchar *dir_c = g_build_filename(f->root, "c", NULL);
+	gchar *track_a;
+	gchar *track_b;
+	gchar *track_c;
+	gchar *cover;
+	CvrState *st;
+
+	load_gate_init(&gate);
+	cover = make_cover(dir_a, "01-red.png", 0xff0000ffu, 64, 64);
+	g_free(cover);
+	cover = make_cover(dir_b, "02-blue.png", 0x0000ffffu, 64, 64);
+	g_free(cover);
+	cover = make_cover(dir_c, "03-green.png", 0x00ff00ffu, 64, 64);
+	g_free(cover);
+	track_a = write_track(dir_a, "Artist - Alpha.mp3");
+	track_b = write_track(dir_b, "Artist - Beta.mp3");
+	track_c = write_track(dir_c, "Artist - Gamma.mp3");
+	st = async_state_new(f, dir_a, "Artist - Alpha.mp3", "Artist - Alpha");
+	g_assert_cmphex(pixbuf_pixel(st->cover_pixbuf), ==, 0xff0000ffu);
+	load_gate_arm(&gate, st->load_generation + 1);
+	cvr_load_set_test_hook(load_gate_hook, &gate);
+	g_free(st->cfg.cover_directory);
+	st->cfg.cover_directory = g_strdup(dir_b);
+	cvr_window_update_track(st, track_b, "Artist - Beta");
+	load_gate_wait(&gate);
+	g_free(st->cfg.cover_directory);
+	st->cfg.cover_directory = g_strdup(dir_a);
+	cvr_window_update_track(st, track_a, "Artist - Alpha");
+	load_gate_arm(&gate, st->load_generation);
+	load_gate_release(&gate);
+	load_gate_wait(&gate);
+	g_assert_null(st->info);
+	g_assert_cmpuint(st->loaded_generation, ==, 1);
+	g_assert_cmphex(pixbuf_pixel(st->cover_pixbuf), ==, 0xff0000ffu);
+	load_gate_release(&gate);
+	cvr_load_wait(st);
+	g_assert_cmpstr(st->info->title, ==, "Alpha");
+	g_assert_cmphex(pixbuf_pixel(st->cover_pixbuf), ==, 0xff0000ffu);
+	g_assert_cmpuint(st->loaded_generation, ==, st->load_generation);
+	g_assert_cmpuint(st->load_generation, ==, 3);
+	g_free(st->cfg.cover_directory);
+	st->cfg.cover_directory = g_strdup(dir_b);
+	cvr_window_update_track(st, track_b, "Artist - Beta");
+	g_free(st->cfg.cover_directory);
+	st->cfg.cover_directory = g_strdup(dir_c);
+	cvr_window_update_track(st, track_c, "Artist - Gamma");
+	cvr_load_wait(st);
+	g_assert_cmpstr(st->info->title, ==, "Gamma");
+	g_assert_cmphex(pixbuf_pixel(st->cover_pixbuf), ==, 0x00ff00ffu);
+	g_assert_cmpuint(st->loaded_generation, ==, st->load_generation);
+	cvr_state_free(st);
+	load_gate_clear(&gate);
+	g_free(track_a);
+	g_free(track_b);
+	g_free(track_c);
+	g_free(dir_a);
+	g_free(dir_b);
+	g_free(dir_c);
+	dirty_fixture_free(f);
+}
+
+static void test_async_selection_rejects_stale(void)
+{
+	DirtyFixture *f = dirty_fixture_new();
+	LoadGate gate;
+	gchar *dir = g_build_filename(f->root, "covers", NULL);
+	gchar *cover;
+	gchar *track;
+	CvrState *st;
+	guint64 initial_gen;
+
+	load_gate_init(&gate);
+	cover = make_cover(dir, "01-red.png", 0xff0000ffu, 64, 64);
+	g_free(cover);
+	cover = make_cover(dir, "02-blue.png", 0x0000ffffu, 64, 64);
+	g_free(cover);
+	track = write_track(dir, "Artist - Song.mp3");
+	st = async_state_new(f, dir, "Artist - Song.mp3", "Artist - Song");
+	g_assert_cmpuint(st->covers->paths->len, ==, 2);
+	g_assert_cmpuint(st->cover_index, ==, 0);
+	g_assert_cmphex(pixbuf_pixel(st->cover_pixbuf), ==, 0xff0000ffu);
+	initial_gen = st->loaded_generation;
+	load_gate_arm(&gate, st->load_generation + 1);
+	cvr_load_set_test_hook(load_gate_hook, &gate);
+	cvr_window_set_cover(st, 1);
+	load_gate_wait(&gate);
+	cvr_window_set_cover(st, 0);
+	load_gate_arm(&gate, st->load_generation);
+	load_gate_release(&gate);
+	load_gate_wait(&gate);
+	g_assert_cmpuint(st->cover_index, ==, 0);
+	g_assert_cmpuint(st->loaded_generation, ==, initial_gen);
+	g_assert_cmphex(pixbuf_pixel(st->cover_pixbuf), ==, 0xff0000ffu);
+	load_gate_release(&gate);
+	cvr_load_wait(st);
+	g_assert_cmphex(pixbuf_pixel(st->cover_pixbuf), ==, 0xff0000ffu);
+	g_assert_cmpuint(st->loaded_generation, ==, st->load_generation);
+	cvr_state_free(st);
+	load_gate_clear(&gate);
+	g_free(track);
+	g_free(dir);
+	dirty_fixture_free(f);
+}
+
+static void test_async_cover_decode_bounded(void)
+{
+	DirtyFixture *f = dirty_fixture_new();
+	gchar *dir = g_build_filename(f->root, "large", NULL);
+	gchar *huge = g_build_filename(f->root, "huge", NULL);
+	gchar *huge_path;
+	const guint8 huge_png[] = {
+		0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
+		0x00, 0x00, 0x00, 0x0d, 0x49, 0x48, 0x44, 0x52,
+		0x00, 0x00, 0x9c, 0x40, 0x00, 0x00, 0x9c, 0x40,
+		0x08, 0x06, 0x00, 0x00, 0x00, 0x51, 0x0c, 0x0e,
+		0x05, 0x00, 0x06, 0x2f, 0x83, 0x49, 0x44, 0x41,
+		0x54, 0x78,
+	};
+	gchar *cover;
+	GdkPixbuf *src, *decoded;
+	gchar *buffer = NULL;
+	gsize length = 0;
+	GBytes *bytes;
+	gboolean written;
+	CvrState *st;
+
+	cvr_draw_work_reset();
+	cover = make_cover(dir, "big.png", 0xff0000ffu, 1200, 800);
+	g_free(cover);
+	st = async_state_new(f, dir, "Artist - Song.mp3", "Artist - Song");
+	g_assert_cmphex(pixbuf_pixel(st->cover_pixbuf), ==, 0xff0000ffu);
+	g_assert_cmpint(gdk_pixbuf_get_width(st->cover_pixbuf), ==, 600);
+	g_assert_cmpint(gdk_pixbuf_get_height(st->cover_pixbuf), ==, 400);
+	g_assert_cmpuint(cvr_draw_work_get().scale_ops, ==, 0);
+	cvr_state_free(st);
+
+	src = gdk_pixbuf_new(GDK_COLORSPACE_RGB, TRUE, 8, 1200, 800);
+	g_assert_nonnull(src);
+	gdk_pixbuf_fill(src, 0x00ff00ffu);
+	g_assert_true(gdk_pixbuf_save_to_bufferv(src, &buffer, &length,
+						"png", NULL, NULL, NULL));
+	g_object_unref(src);
+	bytes = g_bytes_new_take(buffer, length);
+	decoded = cvr_pixbuf_from_bytes_bounded(bytes, 600, NULL);
+	g_assert_nonnull(decoded);
+	g_assert_cmpint(gdk_pixbuf_get_width(decoded), ==, 600);
+	g_assert_cmpint(gdk_pixbuf_get_height(decoded), ==, 400);
+	g_assert_cmphex(pixbuf_pixel(decoded), ==, 0x00ff00ffu);
+	g_object_unref(decoded);
+	g_bytes_unref(bytes);
+	bytes = g_bytes_new_static(huge_png, sizeof huge_png);
+	g_assert_null(cvr_pixbuf_from_bytes_bounded(bytes, 600, NULL));
+	g_bytes_unref(bytes);
+
+	g_mkdir_with_parents(huge, 0700);
+	huge_path = g_build_filename(huge, "huge.png", NULL);
+	written = g_file_set_contents(huge_path, (const gchar *) huge_png,
+				      sizeof huge_png, NULL);
+	g_assert_true(written);
+	g_free(huge_path);
+	st = async_state_new(f, huge, "Artist - Huge.mp3", "Artist - Huge");
+	g_assert_cmpuint(st->covers->paths->len, ==, 1);
+	g_assert_null(st->cover_pixbuf);
+	g_assert_cmpuint(st->loaded_generation, ==, st->load_generation);
+	cvr_state_free(st);
+	g_free(dir);
+	g_free(huge);
+	dirty_fixture_free(f);
+}
+
 void cvr_add_extra_tests(void)
 {
 	g_test_add_func("/coverviewerxp/lyrics-thumb-geometry",
@@ -309,4 +488,10 @@ void cvr_add_extra_tests(void)
 			test_skinned_body_fills_frame);
 	g_test_add_func("/coverviewerxp/title-clips-before-icon",
 			test_title_clips_before_lyrics_icon);
+	g_test_add_func("/coverviewerxp/async-rapid-skips-reject-stale",
+			test_async_rapid_skips_reject_stale);
+	g_test_add_func("/coverviewerxp/async-selection-rejects-stale",
+			test_async_selection_rejects_stale);
+	g_test_add_func("/coverviewerxp/async-cover-decode-bounded",
+			test_async_cover_decode_bounded);
 }

@@ -27,6 +27,15 @@ XmmsCtrlPluginInfo;
 
 typedef struct
 {
+	const gchar *section;
+	const gchar *key;
+	const gchar *baseline;
+	const gchar *value;
+}
+XmmsCtrlConfigEdit;
+
+typedef struct
+{
 	gpointer user_data;
 
 	/* Returned array and its contents are released by the caller. */
@@ -42,6 +51,9 @@ typedef struct
 			       const gchar *key, gchar **value);
 	gboolean (*config_set)(gpointer user_data, const gchar *section,
 			       const gchar *key, const gchar *value);
+	gboolean (*config_apply)(gpointer user_data,
+				 const XmmsCtrlConfigEdit *edits,
+				 guint n_edits, guint8 *statuses);
 	gboolean (*vis_frame)(gpointer user_data,
 			      const XmmsCtrlVisRequest *request,
 			      XmmsCtrlVisFrame *frame);

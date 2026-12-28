@@ -54,43 +54,7 @@ static void apply_context_free(ApplyContext *context)
 	g_free(context);
 }
 
-static void apply_equalizer_done(gboolean ok, const GError *error,
-				 gpointer data);
-static void apply_commit_done(gboolean ok, gpointer data);
-
-static void apply_options_done(gboolean ok, const GError *error,
-			       gpointer data)
-{
-	ApplyContext *context = data;
-	PrefsWindow *window = context->window;
-
-	if (prefs_async_state_cancelled(&context->state))
-	{
-		apply_context_free(context);
-		return;
-	}
-	prefs_async_state_record_failure(&context->state, ok, error);
-	prefplugin_page_commit_async(window->output_page,
-				     apply_commit_done, context);
-}
-
 static void apply_commit_done(gboolean ok, gpointer data)
-{
-	ApplyContext *context = data;
-	PrefsWindow *window = context->window;
-
-	if (prefs_async_state_cancelled(&context->state))
-	{
-		apply_context_free(context);
-		return;
-	}
-	prefs_async_state_record_failure(&context->state, ok, NULL);
-	prefs_equalizer_write_async(window->equalizer, context->state.cancel,
-				    apply_equalizer_done, context);
-}
-
-static void apply_equalizer_done(gboolean ok, const GError *error,
-				 gpointer data)
 {
 	ApplyContext *context = data;
 	PrefsWindow *window = context->window;
@@ -106,7 +70,7 @@ static void apply_equalizer_done(gboolean ok, const GError *error,
 		apply_context_free(context);
 		return;
 	}
-	prefs_async_state_record_failure(&context->state, ok, error);
+	prefs_async_state_record_failure(&context->state, ok, NULL);
 	succeeded = prefs_async_state_take_result(&context->state,
 						  &apply_error);
 	close_after = context->close_after;
@@ -137,12 +101,55 @@ static void apply_equalizer_done(gboolean ok, const GError *error,
 		gtk_window_destroy(GTK_WINDOW(window->window));
 }
 
+static void apply_config_done(PrefsClient *client, GPtrArray *results,
+			      const GError *error, gpointer data)
+{
+	ApplyContext *context = data;
+	PrefsWindow *window = context->window;
+	GError *conflict_error = NULL;
+	(void) client;
+
+	if (prefs_async_state_cancelled(&context->state))
+	{
+		apply_context_free(context);
+		return;
+	}
+	if (error)
+		prefs_async_state_record(&context->state, error);
+	else
+	{
+		gboolean conflicts =
+			prefs_options_apply_conflicts(window->options,
+						      results);
+
+		conflicts |= prefs_equalizer_apply_conflicts(
+			window->equalizer, results);
+		if (conflicts)
+		{
+			g_set_error_literal(&conflict_error,
+				PREFS_CLIENT_ERROR, PREFS_CLIENT_ERROR_REJECTED,
+				"Some settings were changed in the player.");
+			prefs_async_state_record(&context->state,
+						 conflict_error);
+			g_clear_error(&conflict_error);
+		}
+		prefs_equalizer_commit_widgets(window->equalizer);
+	}
+	prefplugin_page_commit_async(window->output_page,
+				     apply_commit_done, context);
+}
+
 void prefs_window_start_apply(PrefsWindow *window, gboolean close_after)
 {
 	ApplyContext *context;
+	GPtrArray *changes = g_ptr_array_new_with_free_func(
+		prefs_client_config_change_free);
 
 	if (window->destroyed || window->loading || window->applying)
+	{
+		g_ptr_array_unref(changes);
 		return;
+	}
 	window->applying = TRUE;
 	prefs_window_set_content_sensitive(window, FALSE);
 	g_clear_object(&window->apply_cancel);
@@ -154,8 +161,12 @@ void prefs_window_start_apply(PrefsWindow *window, gboolean close_after)
 	context->close_after = close_after;
 	context->started = g_get_monotonic_time();
 	xmms_trace_stage("prefs.apply.begin", NULL);
-	prefs_options_write_async(window->options, window->apply_cancel,
-				  apply_options_done, context);
+	prefs_options_collect_changes(window->options, changes);
+	prefs_equalizer_collect_changes(window->equalizer, changes);
+	prefs_client_config_apply_async(window->client, changes,
+					window->apply_cancel,
+					apply_config_done, context);
+	g_ptr_array_unref(changes);
 }
 
 static void load_context_free(LoadContext *context)

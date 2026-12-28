@@ -48,5 +48,7 @@ void test_plugin_toggle_failure_is_explicit(void);
 void test_slow_plugin_action_close_cancels(void);
 void test_initial_load_guards_and_cancels(void);
 void test_startup_failure_shows_error_keeps_page_insensitive(void);
+void test_options_conflict_refreshes_ui(void);
+void test_equalizer_conflict_refreshes_ui(void);
 
 #endif

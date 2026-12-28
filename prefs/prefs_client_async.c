@@ -120,20 +120,25 @@ void prefs_client_async_request(PrefsClient *client, guint16 command,
 typedef enum
 {
 	FAILURE_LIST,
-	FAILURE_SNAPSHOT
+	FAILURE_SNAPSHOT,
+	FAILURE_APPLY
 } FailureKind;
 
 typedef struct
 {
 	PrefsClient *client;
 	gpointer data;
+	gboolean success;
 	PrefsClientError code;
 	const gchar *text;
+	gchar *message;
 	FailureKind kind;
+	GPtrArray *results;
 	union
 	{
 		PrefsClientListFunc list;
 		PrefsClientConfigSnapshotFunc snapshot;
+		PrefsClientConfigApplyFunc apply;
 	} callback;
 } Failure;
 
@@ -142,6 +147,9 @@ static void failure_free(gpointer data)
 	Failure *failure = data;
 
 	prefs_client_unref(failure->client);
+	if (failure->results)
+		g_ptr_array_unref(failure->results);
+	g_free(failure->message);
 	g_free(failure);
 }
 
@@ -152,8 +160,12 @@ static void failure_thread(GTask *task, gpointer source, gpointer data,
 
 	(void) source;
 	(void) cancellable;
-	g_task_return_new_error(task, PREFS_CLIENT_ERROR, failure->code,
-				"%s", failure->text);
+	if (failure->success)
+		g_task_return_boolean(task, TRUE);
+	else
+		g_task_return_new_error(task, PREFS_CLIENT_ERROR, failure->code,
+					"%s", failure->message ?
+					failure->message : failure->text);
 }
 
 static void failure_ready(GObject *source, GAsyncResult *result,
@@ -167,9 +179,13 @@ static void failure_ready(GObject *source, GAsyncResult *result,
 	if (failure->kind == FAILURE_LIST)
 		failure->callback.list(failure->client, NULL, error,
 				       failure->data);
-	else
+	else if (failure->kind == FAILURE_SNAPSHOT)
 		failure->callback.snapshot(failure->client, NULL, error,
 					   failure->data);
+	else
+		failure->callback.apply(failure->client,
+					error ? NULL : failure->results,
+					error, failure->data);
 	g_clear_error(&error);
 }
 
@@ -214,5 +230,27 @@ void prefs_client_async_failure_snapshot(PrefsClient *client,
 	failure->code = code;
 	failure->text = text;
 	failure->kind = FAILURE_SNAPSHOT;
+	schedule_failure(failure);
+}
+
+void prefs_client_async_apply_result(PrefsClient *client, GPtrArray *results,
+				     const GError *error,
+				     PrefsClientConfigApplyFunc callback,
+				     gpointer data)
+{
+	Failure *failure = g_new0(Failure, 1);
+
+	failure->client = prefs_client_ref(client);
+	failure->callback.apply = callback;
+	failure->data = data;
+	failure->kind = FAILURE_APPLY;
+	if (error)
+	{
+		failure->code = error->code;
+		failure->message = g_strdup(error->message);
+	}
+	else
+		failure->success = TRUE;
+	failure->results = results ? g_ptr_array_ref(results) : NULL;
 	schedule_failure(failure);
 }

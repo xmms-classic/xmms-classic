@@ -29,6 +29,12 @@ typedef struct
 	GtkWidget *area;
 	guint tick_tag;
 	gchar *current_file;
+	gchar *current_title;
+	guint64 load_generation;
+	guint64 loaded_generation;
+	gpointer loader;
+	void (*covers_changed)(gpointer data);
+	gpointer covers_changed_data;
 	CvrTrackInfo *info;
 	CvrCoverList *covers;
 	guint cover_index;
@@ -103,6 +109,10 @@ void cvr_window_destroy(CvrState *st);
 void cvr_window_update_track(CvrState *st, const gchar *file,
 			     const gchar *title);
 void cvr_window_reload_cover(CvrState *st);
+void cvr_window_set_cover_visibility(CvrState *st, guint count,
+				     gboolean has_embedded);
+void cvr_window_apply_cover_pixbuf(CvrState *st, GdkPixbuf *pixbuf,
+				   guint count, gboolean has_embedded);
 void cvr_window_refresh_covers(CvrState *st);
 void cvr_window_reload_lyrics(CvrState *st);
 void cvr_window_apply_config(CvrState *st);

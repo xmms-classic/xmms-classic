@@ -225,6 +225,7 @@ static CvrState *chrome_state_new(const ChromeFixture *f)
 	g_free(st->cfg.cover_directory);
 	st->cfg.cover_directory = g_strdup(f->album);
 	cvr_window_update_track(st, f->track, "song");
+	cvr_load_wait(st);
 	g_assert_nonnull(st->covers);
 	g_assert_cmpuint(st->covers->paths->len, ==, 4);
 	return st;

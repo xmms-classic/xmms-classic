@@ -25,5 +25,7 @@ GByteArray *xmms_ctrl_handle_output_select(const XmmsCtrlBackend *backend,
 					   guint32 length);
 GByteArray *xmms_ctrl_handle_output_select_identity(
 	const XmmsCtrlBackend *backend, gconstpointer data, guint32 length);
+GByteArray *xmms_ctrl_handle_vis_frame(const XmmsCtrlBackend *backend,
+				       gconstpointer data, guint32 length);
 
 #endif

@@ -22,9 +22,21 @@
 G_LOCK_DEFINE_STATIC(frame_lock);
 G_LOCK_DEFINE_STATIC(fft_lock);
 
+typedef struct
+{
+	gint time_ms;
+	gint nch;
+	gint length;
+	gint16 pcm[2][VIS_FRAME_PCM_SAMPLES];
+} VisFrameSlot;
+
 static gint16 frame_pcm[2][VIS_FRAME_PCM_SAMPLES];
 static gint frame_nch;
+static gint frame_length;
 static gboolean frame_valid;
+static VisFrameSlot frame_ring[VIS_FRAME_RING_CAPACITY];
+static guint ring_start;
+static guint ring_count;
 static gchar *frame_title;
 static guint16 title_revision = 1;
 
@@ -69,9 +81,130 @@ void vis_frame_capture(const void *pcm_data, gint nch)
 	G_LOCK(frame_lock);
 	memcpy(frame_pcm, pcm_data, sizeof (frame_pcm));
 	frame_nch = nch;
+	frame_length = VIS_FRAME_PCM_SAMPLES;
 	frame_valid = TRUE;
 	G_UNLOCK(frame_lock);
 	xmms_trace_stage_waited("vis.capture", start);
+}
+
+void vis_frame_push(gint time_ms, const void *pcm_data, gint nch,
+		    gint length)
+{
+	VisFrameSlot *slot;
+	gchar detail[32];
+	guint index;
+	gint64 start = 0;
+
+	if (!pcm_data || nch < 1)
+		return;
+	if (xmms_trace_enabled())
+	{
+		g_snprintf(detail, sizeof (detail), "nch=%d", nch);
+		xmms_trace_stage("vis.audio-arrival", detail);
+		start = g_get_monotonic_time();
+	}
+	G_LOCK(frame_lock);
+	if (ring_count == VIS_FRAME_RING_CAPACITY)
+	{
+		index = ring_start;
+		ring_start = (ring_start + 1) % VIS_FRAME_RING_CAPACITY;
+	}
+	else
+	{
+		index = (ring_start + ring_count) % VIS_FRAME_RING_CAPACITY;
+		ring_count++;
+	}
+	slot = &frame_ring[index];
+	slot->time_ms = time_ms;
+	slot->nch = nch;
+	slot->length = CLAMP(length, 0, VIS_FRAME_PCM_SAMPLES);
+	memcpy(slot->pcm, pcm_data, sizeof (slot->pcm));
+	memcpy(frame_pcm, slot->pcm, sizeof (frame_pcm));
+	frame_nch = slot->nch;
+	frame_length = slot->length;
+	frame_valid = TRUE;
+	G_UNLOCK(frame_lock);
+	xmms_trace_stage_waited("vis.capture", start);
+}
+
+static gboolean copy_frame_locked(gint time_ms,
+				  gint16 pcm[2][VIS_FRAME_PCM_SAMPLES],
+				  gint *nch, gint *length)
+{
+	gint best = -1;
+	gint best_time = 0;
+	guint i;
+
+	for (i = 0; i < ring_count; i++)
+	{
+		guint index = (ring_start + i) % VIS_FRAME_RING_CAPACITY;
+
+		if (frame_ring[index].time_ms <= time_ms &&
+		    (best < 0 || frame_ring[index].time_ms >= best_time))
+		{
+			best = (gint) index;
+			best_time = frame_ring[index].time_ms;
+		}
+	}
+	if (best < 0)
+	{
+		if (nch)
+			*nch = 0;
+		if (length)
+			*length = 0;
+		return FALSE;
+	}
+	if (pcm)
+		memcpy(pcm, frame_ring[best].pcm, sizeof (frame_pcm));
+	if (nch)
+		*nch = frame_ring[best].nch;
+	if (length)
+		*length = frame_ring[best].length;
+	return TRUE;
+}
+
+gboolean vis_frame_select(gint time_ms)
+{
+	gboolean found;
+
+	G_LOCK(frame_lock);
+	found = copy_frame_locked(time_ms, frame_pcm, &frame_nch,
+				  &frame_length);
+	frame_valid = found;
+	G_UNLOCK(frame_lock);
+	return found;
+}
+
+gboolean vis_frame_select_copy(gint time_ms,
+			       gint16 pcm[2][VIS_FRAME_PCM_SAMPLES],
+			       gint *nch, gint *length)
+{
+	gboolean found;
+
+	G_LOCK(frame_lock);
+	found = copy_frame_locked(time_ms, pcm, nch, length);
+	G_UNLOCK(frame_lock);
+	return found;
+}
+
+gboolean vis_frame_selected(gint16 pcm[2][VIS_FRAME_PCM_SAMPLES],
+			    gint *nch, gint *length)
+{
+	gboolean valid;
+
+	G_LOCK(frame_lock);
+	valid = frame_valid;
+	if (valid)
+	{
+		if (pcm)
+			memcpy(pcm, frame_pcm, sizeof (frame_pcm));
+		if (nch)
+			*nch = frame_nch;
+		if (length)
+			*length = frame_length;
+	}
+	G_UNLOCK(frame_lock);
+	return valid;
 }
 
 void vis_frame_clear(void)
@@ -79,6 +212,9 @@ void vis_frame_clear(void)
 	G_LOCK(frame_lock);
 	frame_valid = FALSE;
 	frame_nch = 0;
+	frame_length = 0;
+	ring_start = 0;
+	ring_count = 0;
 	G_UNLOCK(frame_lock);
 }
 
@@ -168,37 +304,69 @@ void vis_calc_stereo_freq(gint16 dest[2][VIS_FRAME_FREQ_BINS],
 		       VIS_FRAME_FREQ_BINS * sizeof (gint16));
 }
 
+static void compute_frame(gint16 frame[2][VIS_FRAME_PCM_SAMPLES], gint nch,
+			  gboolean want_pcm, gint pcm_channels,
+			  gboolean want_freq, gint freq_channels,
+			  gint16 pcm[2][VIS_FRAME_PCM_SAMPLES],
+			  gint16 freq[2][VIS_FRAME_FREQ_BINS])
+{
+	if (want_pcm)
+	{
+		if (pcm_channels == 1)
+			vis_calc_mono_pcm(pcm, frame, nch);
+		else
+			vis_calc_stereo_pcm(pcm, frame, nch);
+	}
+	if (want_freq)
+	{
+		if (freq_channels == 1)
+			vis_calc_mono_freq(freq, frame, nch);
+		else
+			vis_calc_stereo_freq(freq, frame, nch);
+	}
+}
+
 void vis_frame_compute(gboolean want_pcm, gint pcm_channels,
 		       gboolean want_freq, gint freq_channels,
 		       gint16 pcm[2][VIS_FRAME_PCM_SAMPLES],
 		       gint16 freq[2][VIS_FRAME_FREQ_BINS])
 {
 	gint16 frame_copy[2][VIS_FRAME_PCM_SAMPLES];
-	gint nch;
+	gint nch = 0;
 	gboolean valid;
 
-	memset(pcm, 0, 2 * VIS_FRAME_PCM_SAMPLES * sizeof (gint16));
-	memset(freq, 0, 2 * VIS_FRAME_FREQ_BINS * sizeof (gint16));
+	memset(pcm, 0, sizeof (gint16) * 2 * VIS_FRAME_PCM_SAMPLES);
+	memset(freq, 0, sizeof (gint16) * 2 * VIS_FRAME_FREQ_BINS);
 	G_LOCK(frame_lock);
 	valid = frame_valid;
-	nch = frame_nch;
 	if (valid)
+	{
+		nch = frame_nch;
 		memcpy(frame_copy, frame_pcm, sizeof (frame_copy));
+	}
 	G_UNLOCK(frame_lock);
-	if (!valid)
-		return;
-	if (want_pcm)
-	{
-		if (pcm_channels == 1)
-			vis_calc_mono_pcm(pcm, frame_copy, nch);
-		else
-			vis_calc_stereo_pcm(pcm, frame_copy, nch);
-	}
-	if (want_freq)
-	{
-		if (freq_channels == 1)
-			vis_calc_mono_freq(freq, frame_copy, nch);
-		else
-			vis_calc_stereo_freq(freq, frame_copy, nch);
-	}
+	if (valid)
+		compute_frame(frame_copy, nch, want_pcm, pcm_channels,
+			      want_freq, freq_channels, pcm, freq);
+}
+
+gboolean vis_frame_select_compute(gint time_ms, gboolean want_pcm,
+				  gint pcm_channels, gboolean want_freq,
+				  gint freq_channels,
+				  gint16 pcm[2][VIS_FRAME_PCM_SAMPLES],
+				  gint16 freq[2][VIS_FRAME_FREQ_BINS])
+{
+	gint16 frame_copy[2][VIS_FRAME_PCM_SAMPLES];
+	gint nch = 0;
+	gboolean found;
+
+	memset(pcm, 0, sizeof (gint16) * 2 * VIS_FRAME_PCM_SAMPLES);
+	memset(freq, 0, sizeof (gint16) * 2 * VIS_FRAME_FREQ_BINS);
+	G_LOCK(frame_lock);
+	found = copy_frame_locked(time_ms, frame_copy, &nch, NULL);
+	G_UNLOCK(frame_lock);
+	if (found)
+		compute_frame(frame_copy, nch, want_pcm, pcm_channels,
+			      want_freq, freq_channels, pcm, freq);
+	return found;
 }

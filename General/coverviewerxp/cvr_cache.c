@@ -22,6 +22,8 @@
 #include "cvr_covers.h"
 #include "cvr_frame.h"
 #include "cvr_paths.h"
+#include "cvr_title.h"
+#include "cvr_load.h"
 
 #include "xmms/skin.h"
 
@@ -175,4 +177,259 @@ void cvr_cache_chrome_paint(CvrState *st, cairo_t *cr, gint width, gint height,
 	cairo_pattern_set_filter(cairo_get_source(cr), CAIRO_FILTER_NEAREST);
 	cairo_paint(cr);
 	cairo_restore(cr);
+}
+
+static GdkPixbuf *bound_pixbuf(GdkPixbuf *pixbuf, gint max_edge)
+{
+	gint width, height, tw, th;
+	gdouble scale;
+	GdkPixbuf *small;
+
+	if (!pixbuf || max_edge <= 0)
+		return pixbuf;
+	width = gdk_pixbuf_get_width(pixbuf);
+	height = gdk_pixbuf_get_height(pixbuf);
+	if (width <= max_edge && height <= max_edge)
+		return pixbuf;
+	scale = MIN((gdouble) max_edge / width, (gdouble) max_edge / height);
+	tw = MAX(1, (gint) (width * scale + 0.5));
+	th = MAX(1, (gint) (height * scale + 0.5));
+	small = gdk_pixbuf_scale_simple(pixbuf, tw, th, GDK_INTERP_BILINEAR);
+	if (!small)
+		return pixbuf;
+	g_object_unref(pixbuf);
+	return small;
+}
+
+static GdkPixbuf *prepare_cover(const gchar *path, GBytes *embedded,
+				const gchar *empty_picture, gint max_edge,
+				GCancellable *cancel)
+{
+	GdkPixbuf *pixbuf = NULL;
+
+	if (path && *path)
+		pixbuf = cvr_pixbuf_from_file_bounded(path, max_edge, cancel);
+	if (!pixbuf && embedded)
+		pixbuf = cvr_pixbuf_from_bytes_bounded(embedded, max_edge,
+						       cancel);
+	if (!pixbuf && empty_picture && *empty_picture)
+		pixbuf = cvr_pixbuf_from_file_bounded(empty_picture, max_edge,
+						      cancel);
+	return bound_pixbuf(pixbuf, max_edge);
+}
+
+static void prepare_lyrics(const CvrTrackInfo *info, gchar **path,
+			   CvrLrc **lrc)
+{
+	*path = NULL;
+	*lrc = NULL;
+	if (!info)
+		return;
+	*path = cvr_lyrics_file_path(info->artist, info->title);
+	if (g_file_test(*path, G_FILE_TEST_IS_REGULAR))
+		*lrc = cvr_lrc_parse_file(*path);
+}
+
+static guint cover_index_clamp(const CvrCoverList *covers, guint index)
+{
+	guint count = covers && covers->paths ? covers->paths->len : 0;
+
+	if (count == 0)
+		return 0;
+	return index < count ? index : 0;
+}
+
+static const gchar *cover_path_at(const CvrCoverList *covers, guint index)
+{
+	if (!covers || !covers->paths || index >= covers->paths->len)
+		return NULL;
+	return g_ptr_array_index(covers->paths, index);
+}
+
+CvrLoadResult *cvr_load_run_job(CvrLoadJob *job, GCancellable *cancel)
+{
+	CvrLoadResult *result;
+
+	if (g_cancellable_is_cancelled(cancel))
+		return NULL;
+	result = g_new0(CvrLoadResult, 1);
+	result->kind = job->kind;
+	result->generation = job->generation;
+	switch (job->kind)
+	{
+	case CVR_LOAD_TRACK:
+	{
+		CvrTrackInfo *info = NULL;
+
+		if (job->file && *job->file)
+			info = cvr_track_info_from_file(job->file);
+		else if (job->title && *job->title)
+			info = cvr_track_info_from_title(job->title);
+		result->info = info;
+		result->covers = cvr_covers_find(info, job->file,
+						 job->cover_dir,
+						 job->keywords);
+		result->cover_index = 0;
+		result->cover_count = result->covers->paths->len;
+		result->has_embedded = info && info->cover;
+		prepare_lyrics(info, &result->lyrics_path, &result->lrc);
+		result->lyrics_loaded = TRUE;
+		if (!g_cancellable_is_cancelled(cancel))
+			result->cover_pixbuf = prepare_cover(
+				cover_path_at(result->covers, 0),
+				info ? info->cover : NULL,
+				job->empty_picture, job->max_edge, cancel);
+		break;
+	}
+	case CVR_LOAD_COVERS:
+		result->covers = cvr_covers_find(job->info, job->file,
+						 job->cover_dir,
+						 job->keywords);
+		result->cover_index = cover_index_clamp(result->covers,
+							job->cover_index);
+		result->cover_count = result->covers->paths->len;
+		result->has_embedded = job->info && job->info->cover;
+		if (job->reload_lyrics)
+		{
+			prepare_lyrics(job->info, &result->lyrics_path,
+				       &result->lrc);
+			result->lyrics_loaded = TRUE;
+		}
+		if (!g_cancellable_is_cancelled(cancel))
+			result->cover_pixbuf = prepare_cover(
+				cover_path_at(result->covers,
+					      result->cover_index),
+				job->info ? job->info->cover : NULL,
+				job->empty_picture, job->max_edge, cancel);
+		break;
+	case CVR_LOAD_COVER:
+		result->cover_index = job->cover_index;
+		result->cover_count = job->cover_count;
+		result->has_embedded = job->has_embedded;
+		if (!g_cancellable_is_cancelled(cancel))
+			result->cover_pixbuf = prepare_cover(
+				job->cover_path, job->embedded_cover,
+				job->empty_picture, job->max_edge, cancel);
+		break;
+	case CVR_LOAD_LYRICS:
+		prepare_lyrics(job->info, &result->lyrics_path, &result->lrc);
+		result->lyrics_loaded = TRUE;
+		break;
+	}
+	return result;
+}
+
+static void apply_lyrics(CvrState *st, gchar *path, CvrLrc *lrc)
+{
+	cvr_lrc_free(st->lrc);
+	st->lrc = lrc;
+	g_free(st->lyrics_path);
+	st->lyrics_path = path;
+	st->active_line = -1;
+	st->lyrics_scroll = 0;
+}
+
+void cvr_load_apply_result(CvrState *st, CvrLoadResult *result)
+{
+	st->loaded_generation = result->generation;
+	switch (result->kind)
+	{
+	case CVR_LOAD_TRACK:
+		cvr_track_info_free(st->info);
+		st->info = result->info;
+		result->info = NULL;
+		cvr_cover_list_free(st->covers);
+		st->covers = result->covers;
+		result->covers = NULL;
+		st->cover_index = result->cover_index;
+		st->slide_elapsed_ms = 0;
+		cvr_thumb_cache_invalidate(st);
+		cvr_title_reset(st);
+		apply_lyrics(st, result->lyrics_path, result->lrc);
+		result->lyrics_path = NULL;
+		result->lrc = NULL;
+		cvr_window_apply_cover_pixbuf(st, result->cover_pixbuf,
+					      result->cover_count,
+					      result->has_embedded);
+		result->cover_pixbuf = NULL;
+		if (st->covers_changed)
+			st->covers_changed(st->covers_changed_data);
+		cvr_load_run_deferred(st);
+		break;
+	case CVR_LOAD_COVERS:
+		cvr_cover_list_free(st->covers);
+		st->covers = result->covers;
+		result->covers = NULL;
+		st->cover_index = result->cover_index;
+		st->slide_elapsed_ms = 0;
+		cvr_thumb_cache_invalidate(st);
+		if (result->lyrics_loaded)
+		{
+			apply_lyrics(st, result->lyrics_path, result->lrc);
+			result->lyrics_path = NULL;
+			result->lrc = NULL;
+		}
+		cvr_window_apply_cover_pixbuf(st, result->cover_pixbuf,
+					      result->cover_count,
+					      result->has_embedded);
+		result->cover_pixbuf = NULL;
+		if (st->covers_changed)
+			st->covers_changed(st->covers_changed_data);
+		break;
+	case CVR_LOAD_COVER:
+		cvr_window_apply_cover_pixbuf(st, result->cover_pixbuf,
+					      result->cover_count,
+					      result->has_embedded);
+		result->cover_pixbuf = NULL;
+		break;
+	case CVR_LOAD_LYRICS:
+		apply_lyrics(st, result->lyrics_path, result->lrc);
+		result->lyrics_path = NULL;
+		result->lrc = NULL;
+		cvr_window_redraw(st);
+		break;
+	}
+}
+
+
+void cvr_load_wait(CvrState *st)
+{
+	CvrLoader *loader = st ? st->loader : NULL;
+
+	if (!loader)
+		return;
+	for (;;)
+	{
+		gboolean idle, wait_delivery;
+		GMainContext *context = g_main_context_ref(loader->context);
+
+		g_mutex_lock(&loader->lock);
+		idle = !loader->running && !loader->pending_track &&
+		       !loader->pending_aux && loader->deliveries == 0 &&
+		       loader->deferred_kinds == 0;
+		g_mutex_unlock(&loader->lock);
+		if (idle)
+		{
+			g_main_context_unref(context);
+			break;
+		}
+		while (g_main_context_pending(context))
+			g_main_context_iteration(context, FALSE);
+		g_mutex_lock(&loader->lock);
+		idle = !loader->running && !loader->pending_track &&
+		       !loader->pending_aux && loader->deliveries == 0 &&
+		       loader->deferred_kinds == 0;
+		wait_delivery = loader->deliveries > 0;
+		g_mutex_unlock(&loader->lock);
+		if (!idle)
+		{
+			if (wait_delivery)
+				g_main_context_iteration(context, TRUE);
+			else
+				g_usleep(1000);
+		}
+		g_main_context_unref(context);
+		if (idle)
+			break;
+	}
 }

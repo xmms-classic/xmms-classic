@@ -12,6 +12,7 @@
 #include <gdk-pixbuf/gdk-pixbuf.h>
 
 #include "General/coverviewerxp/cvr_draw.h"
+#include "General/coverviewerxp/cvr_cache.h"
 #include "General/coverviewerxp/cvr_ui.h"
 #include "cvr_draw_tests.h"
 #include "cvr_draw_work.h"
@@ -161,6 +162,7 @@ static CvrState *cache_state_new(const CacheFixture *f)
 	st->lyrics_visible = TRUE;
 	replace_str(&st->cfg.cover_directory, f->album1);
 	cvr_window_update_track(st, f->track1, "song");
+	cvr_load_wait(st);
 	g_assert_nonnull(st->covers);
 	g_assert_cmpuint(st->covers->paths->len, ==, 4);
 	return st;
@@ -300,6 +302,7 @@ static void test_thumb_selection_keeps_cache(void)
 			st->cfg.slideshow = TRUE;
 			cvr_window_next_cover(st, 1);
 		}
+		cvr_load_wait(st);
 		cvr_draw_work_reset();
 		paint_now(st, cr, CW, CH, 1.0);
 		g_assert_cmpuint(cvr_draw_work_get().image_loads, ==, 0);
@@ -310,6 +313,7 @@ static void test_thumb_selection_keeps_cache(void)
 	hit = cvr_draw_hit(st, l.index_rects[3].x + 5, l.index_rects[3].y + 5, CW, CH);
 	g_assert_cmpint(hit.kind, ==, CVR_HIT_INDEX);
 	cvr_window_set_cover(st, hit.index);
+	cvr_load_wait(st);
 	cvr_draw_work_reset();
 	paint_now(st, cr, CW, CH, 1.0);
 	g_assert_cmpuint(cvr_draw_work_get().image_loads, ==, 0);
@@ -333,11 +337,13 @@ static void test_thumb_invalidate_track(void)
 	g_assert_cmpuint(cvr_draw_work_get().image_loads, ==, 0);
 	g_assert_cmpuint(thumb_pixel(cr, st, 0, CW, CH), ==, 0xffff0000u);
 	cvr_window_update_track(st, f->track2, "tune");
+	cvr_load_wait(st);
 	cvr_draw_work_reset();
 	paint_now(st, cr, CW, CH, 1.0);
 	g_assert_cmpuint(cvr_draw_work_get().image_loads, >, 0);
 	g_assert_cmpuint(thumb_pixel(cr, st, 0, CW, CH), ==, 0xffff00ffu);
 	cvr_window_update_track(st, f->track1, "song");
+	cvr_load_wait(st);
 	cvr_draw_work_reset();
 	paint_now(st, cr, CW, CH, 1.0);
 	g_assert_cmpuint(cvr_draw_work_get().image_loads, >, 0);
@@ -358,6 +364,7 @@ static void test_thumb_invalidate_config(void)
 	save_solid(path_a, 0xff00ffffu, 64);
 	replace_str(&st->cfg.cover_directory, f->covers2);
 	cvr_window_apply_config(st);
+	cvr_load_wait(st);
 	cvr_draw_work_reset();
 	paint_now(st, cr, CW, CH, 1.0);
 	g_assert_cmpuint(cvr_draw_work_get().image_loads, >, 0);
@@ -379,6 +386,7 @@ static void test_thumb_invalidate_manager(void)
 	save_solid(path_a, 0xff00ffffu, 64);
 	save_solid(added, 0xff8000ffu, 64);
 	cvr_window_refresh_covers(st);
+	cvr_load_wait(st);
 	g_assert_cmpuint(st->covers->paths->len, ==, 5);
 	cvr_draw_work_reset();
 	paint_now(st, cr, CW, CH, 1.0);
@@ -390,6 +398,7 @@ static void test_thumb_invalidate_manager(void)
 	g_assert_cmpuint(cvr_draw_work_get().image_loads, ==, 0);
 	g_assert_true(g_remove(added) == 0);
 	cvr_window_refresh_covers(st);
+	cvr_load_wait(st);
 	g_assert_cmpuint(st->covers->paths->len, ==, 4);
 	cvr_draw_work_reset();
 	paint_now(st, cr, CW, CH, 1.0);
@@ -425,6 +434,7 @@ static void test_thumb_negative_and_bound(void)
 	};
 	write_text(broken, "garbage");
 	cvr_window_refresh_covers(st);
+	cvr_load_wait(st);
 	g_assert_cmpuint(st->covers->paths->len, ==, 5);
 	paint_now(st, cr, 700, CH, 1.0);
 	cvr_draw_work_reset();
@@ -433,11 +443,13 @@ static void test_thumb_negative_and_bound(void)
 	g_assert_cmpuint(cvr_draw_work_get().image_loads, ==, 0);
 	save_solid(broken, 0x00ffffffu, 64);
 	cvr_window_refresh_covers(st);
+	cvr_load_wait(st);
 	cvr_draw_work_reset();
 	paint_now(st, cr, 700, CH, 1.0);
 	g_assert_cmpuint(cvr_draw_work_get().image_loads, >, 0);
 	g_assert_cmpuint(thumb_pixel(cr, st, 4, 700, CH), ==, 0xff00ffffu);
 	cvr_window_refresh_covers(st);
+	cvr_load_wait(st);
 	for (gint i = 0; i < 11; i++)
 	{
 		gchar *name = g_strdup_printf("missing-%d.png", i);
@@ -454,6 +466,7 @@ static void test_thumb_negative_and_bound(void)
 		g_assert_cmpuint(cache_size, <=, 128);
 	}
 	cvr_window_refresh_covers(st);
+	cvr_load_wait(st);
 	paint_now(st, cr, 700, CH, 1.0);
 	guint count_1x = g_hash_table_size(st->thumb_cache);
 	g_assert_cmpuint(count_1x, >, 0);

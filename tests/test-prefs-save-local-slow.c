@@ -100,7 +100,7 @@ void test_slow_apply_close_cancels_late_reply(void)
 	QuiesceState state;
 
 	set_entry(stack_page(window, "fonts"), 0, "changed-font");
-	prefs_fake_server_hold_next(&server, CMD_CONFIG_SET);
+	prefs_fake_server_hold_next(&server, CMD_CONFIG_APPLY);
 	click(window, "OK");
 	request_target = before + 1;
 	g_assert_true(pump_until(request_started_reached, NULL));
@@ -273,6 +273,85 @@ void test_startup_failure_shows_error_keeps_page_insensitive(void)
 	g_assert_false(gtk_widget_get_sensitive(apply));
 	g_assert_false(gtk_widget_get_sensitive(ok));
 	gtk_window_destroy(GTK_WINDOW(prefs_window_widget(window)));
+	g_assert_true(destroyed);
+	prefs_client_free(client);
+}
+
+void test_options_conflict_refreshes_ui(void)
+{
+	PrefsClient *client = connect_client();
+	PrefsWindow *window;
+	gboolean destroyed;
+	GtkWidget *entry;
+	gchar *value;
+	gint apply_calls;
+
+	window = build_window(client, &destroyed);
+	entry = find_widget(stack_page(window, "fonts"), GTK_TYPE_ENTRY, 0);
+	set_entry(stack_page(window, "fonts"), 0, "mine-font");
+	prefs_fake_server_set_value(&server, "playlist_font", "core-font");
+	apply_calls = server.config_apply_calls;
+	click(window, "Apply");
+	wait_apply(window);
+	g_assert_false(destroyed);
+	g_assert_cmpstr(gtk_editable_get_text(GTK_EDITABLE(entry)), ==,
+			"core-font");
+	g_assert_cmpstr(server.last_apply_key, ==, "playlist_font");
+	g_assert_cmpstr(server.last_apply_baseline, ==, "fixed");
+	g_assert_cmpstr(server.last_apply_value, ==, "mine-font");
+	g_assert_cmpint(message_calls, ==, 1);
+	g_assert_nonnull(last_message);
+	g_assert_nonnull(strstr(last_message,
+				 "Some settings were changed in the player."));
+	value = prefs_fake_server_get_value(&server, "playlist_font");
+	g_assert_cmpstr(value, ==, "core-font");
+	g_free(value);
+	g_assert_cmpint(server.config_apply_calls, ==, apply_calls + 1);
+	click(window, "Apply");
+	wait_apply(window);
+	g_assert_cmpint(server.config_apply_calls, ==, apply_calls + 1);
+	click(window, "Cancel");
+	g_assert_true(destroyed);
+	prefs_client_free(client);
+}
+
+void test_equalizer_conflict_refreshes_ui(void)
+{
+	PrefsClient *client = connect_client();
+	PrefsWindow *window;
+	gboolean destroyed;
+	GtkWidget *entry;
+	gchar *value;
+	gint apply_calls;
+
+	window = build_window(client, &destroyed);
+	entry = find_widget(stack_page(window, "equalizer"),
+			    GTK_TYPE_ENTRY, 0);
+	set_entry(stack_page(window, "equalizer"), 0, "mine.preset");
+	prefs_fake_server_set_value(&server, "eqpreset_default_file",
+				    "core.preset");
+	apply_calls = server.config_apply_calls;
+	click(window, "Apply");
+	wait_apply(window);
+	g_assert_false(destroyed);
+	g_assert_cmpstr(gtk_editable_get_text(GTK_EDITABLE(entry)), ==,
+			"core.preset");
+	g_assert_cmpstr(server.last_apply_key, ==, "eqpreset_default_file");
+	g_assert_cmpstr(server.last_apply_baseline, ==,
+			"dir_default.preset");
+	g_assert_cmpstr(server.last_apply_value, ==, "mine.preset");
+	g_assert_cmpint(message_calls, ==, 1);
+	g_assert_nonnull(last_message);
+	g_assert_nonnull(strstr(last_message,
+				 "Some settings were changed in the player."));
+	value = prefs_fake_server_get_value(&server, "eqpreset_default_file");
+	g_assert_cmpstr(value, ==, "core.preset");
+	g_free(value);
+	g_assert_cmpint(server.config_apply_calls, ==, apply_calls + 1);
+	click(window, "Apply");
+	wait_apply(window);
+	g_assert_cmpint(server.config_apply_calls, ==, apply_calls + 1);
+	click(window, "Cancel");
 	g_assert_true(destroyed);
 	prefs_client_free(client);
 }

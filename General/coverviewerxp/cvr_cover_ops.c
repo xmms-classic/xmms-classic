@@ -19,6 +19,7 @@
  */
 #include "cvr_covers.h"
 #include "cvr_paths.h"
+#include "cvr_load.h"
 
 #include <glib/gstdio.h>
 #include <string.h>
