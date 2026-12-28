@@ -37,16 +37,16 @@ test *tests:
     @sh tools/dev-just.sh test "$@"
 
 # Run a canonical suite, named audio selection, or shared pr/full selection.
-test-suite suite:
-    @sh tools/dev-just.sh test-suite "$1"
+test-suite suite *args:
+    @sh tools/dev-just.sh test-suite "$@"
 
 # Validate an explicit local music directory read-only through built decoders.
 test-audio-library root *args:
     @sh tools/dev-just.sh test-audio-library "$@"
 
 # Run the canonical smoke suite through the Meson build.
-smoke:
-    @sh tools/dev-just.sh smoke
+smoke *args:
+    @sh tools/dev-just.sh smoke "$@"
 
 # Run the standard deterministic local audio tests.
 test-audio:
