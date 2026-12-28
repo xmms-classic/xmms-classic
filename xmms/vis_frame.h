@@ -22,6 +22,14 @@ gboolean vis_frame_select_compute(gint time_ms, gboolean want_pcm,
 				  gint freq_channels,
 				  gint16 pcm[2][VIS_FRAME_PCM_SAMPLES],
 				  gint16 freq[2][VIS_FRAME_FREQ_BINS]);
+gboolean vis_frame_read_prepared(gint time_ms, gboolean want_pcm,
+				 gint pcm_channels, gboolean want_freq,
+				 gint freq_channels,
+				 gint16 pcm[2][VIS_FRAME_PCM_SAMPLES],
+				 gint16 freq[2][VIS_FRAME_FREQ_BINS]);
+void vis_frame_request_formats(gboolean want_pcm, gint pcm_channels,
+			       gboolean want_freq, gint freq_channels);
+void vis_frame_prepare_requested(void);
 void vis_frame_clear(void);
 void vis_frame_set_title(const gchar *title);
 guint16 vis_frame_read_title(guint16 revision, gchar *dest, gsize size);

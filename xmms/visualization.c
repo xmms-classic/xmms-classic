@@ -216,6 +216,7 @@ void vis_send_data(gint16 pcm_data[2][512], int nch, int length)
 	gboolean mono_freq_calced = FALSE, stereo_freq_calced = FALSE;
 	gint16 mono_pcm[2][512], stereo_pcm[2][512];
 	gboolean mono_pcm_calced = FALSE, stereo_pcm_calced = FALSE;
+	gint16 unused_pcm[2][512], unused_freq[2][256];
 	gint8 intern_vis_data[512];
 	gint i;
 	gint plugin_index = 0;
@@ -250,7 +251,8 @@ void vis_send_data(gint16 pcm_data[2][512], int nch, int length)
 			{
 				if (!mono_pcm_calced)
 				{
-					vis_calc_mono_pcm(mono_pcm, pcm_data, nch);
+					vis_frame_compute(TRUE, 1, FALSE, 0,
+							  mono_pcm, unused_freq);
 					mono_pcm_calced = TRUE;
 				}
 				started = xmms_trace_enabled() ? g_get_monotonic_time() : 0;
@@ -261,7 +263,9 @@ void vis_send_data(gint16 pcm_data[2][512], int nch, int length)
 			{
 				if (!stereo_pcm_calced)
 				{
-					vis_calc_stereo_pcm(stereo_pcm, pcm_data, nch);
+					vis_frame_compute(TRUE, 2, FALSE, 0,
+							  stereo_pcm,
+							  unused_freq);
 					stereo_pcm_calced = TRUE;
 				}
 				started = xmms_trace_enabled() ? g_get_monotonic_time() : 0;
@@ -275,7 +279,9 @@ void vis_send_data(gint16 pcm_data[2][512], int nch, int length)
 			{
 				if (!mono_freq_calced)
 				{
-					vis_calc_mono_freq(mono_freq, pcm_data, nch);
+					vis_frame_compute(FALSE, 0, TRUE, 1,
+							  unused_pcm,
+							  mono_freq);
 					mono_freq_calced = TRUE;
 				}
 				started = xmms_trace_enabled() ? g_get_monotonic_time() : 0;
@@ -286,7 +292,9 @@ void vis_send_data(gint16 pcm_data[2][512], int nch, int length)
 			{
 				if (!stereo_freq_calced)
 				{
-					vis_calc_stereo_freq(stereo_freq, pcm_data, nch);
+					vis_frame_compute(FALSE, 0, TRUE, 2,
+							  unused_pcm,
+							  stereo_freq);
 					stereo_freq_calced = TRUE;
 				}
 				started = xmms_trace_enabled() ? g_get_monotonic_time() : 0;
@@ -308,7 +316,11 @@ void vis_send_data(gint16 pcm_data[2][512], int nch, int length)
 			gint vu ,val;
 
 			if (!stereo_pcm_calced)
-				vis_calc_stereo_pcm(stereo_pcm, pcm_data, nch);
+			{
+				vis_frame_compute(TRUE, 2, FALSE, 0,
+						  stereo_pcm, unused_freq);
+				stereo_pcm_calced = TRUE;
+			}
 			vu = 0;
 			for (i = 0; i < 512; i++)
 			{
@@ -351,7 +363,11 @@ void vis_send_data(gint16 pcm_data[2][512], int nch, int length)
 			gint j, y, max;
 
 			if (!mono_freq_calced)
-				vis_calc_mono_freq(mono_freq, pcm_data, nch);
+			{
+				vis_frame_compute(FALSE, 0, TRUE, 1,
+						  unused_pcm, mono_freq);
+				mono_freq_calced = TRUE;
+			}
 
 			memset(intern_vis_data, 0, 75);
 
@@ -390,7 +406,11 @@ void vis_send_data(gint16 pcm_data[2][512], int nch, int length)
 		gint pos, step;
 
 		if (!mono_pcm_calced)
-			vis_calc_mono_pcm(mono_pcm, pcm_data, nch);
+		{
+			vis_frame_compute(TRUE, 1, FALSE, 0, mono_pcm,
+					  unused_freq);
+			mono_pcm_calced = TRUE;
+		}
 
 		step = (length << 8) / 74;
 		for (i = 0, pos = 0; i < 75; i++, pos += step)

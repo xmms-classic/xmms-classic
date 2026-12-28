@@ -357,6 +357,90 @@ static void test_concurrent_selects_are_atomic(void)
 	vis_frame_clear();
 }
 
+static guint transform_count(void)
+{
+	return vis_trace_count(path, "\"stage\":\"vis.transform\"");
+}
+
+static void test_shared_format_cache(void)
+{
+	gint16 source[2][VIS_FRAME_PCM_SAMPLES];
+	gint16 pcm[2][VIS_FRAME_PCM_SAMPLES];
+	gint16 freq[2][VIS_FRAME_FREQ_BINS];
+	guint before;
+
+	vis_frame_clear();
+	fill_sine(source);
+	vis_frame_push(100, source, 2, VIS_FRAME_PCM_SAMPLES);
+	g_assert_true(vis_frame_select(100));
+	before = transform_count();
+	vis_frame_compute(FALSE, 0, TRUE, 1, pcm, freq);
+	g_assert_cmpuint(transform_count() - before, ==, 1);
+	vis_frame_compute(FALSE, 0, TRUE, 1, pcm, freq);
+	g_assert_true(vis_frame_select_compute(100, FALSE, 0, TRUE, 1,
+					       pcm, freq));
+	g_assert_cmpuint(transform_count() - before, ==, 1);
+	vis_frame_compute(FALSE, 0, TRUE, 2, pcm, freq);
+	g_assert_true(vis_frame_select_compute(100, FALSE, 0, TRUE, 2,
+					       pcm, freq));
+	g_assert_cmpuint(transform_count() - before, ==, 3);
+	before = vis_trace_count(path, "format=pcm-stereo");
+	vis_frame_compute(TRUE, 2, FALSE, 0, pcm, freq);
+	g_assert_true(vis_frame_select_compute(100, TRUE, 2, FALSE, 0,
+					       pcm, freq));
+	g_assert_cmpuint(vis_trace_count(path, "format=pcm-stereo") - before,
+			 ==, 1);
+	fill_stereo(source);
+	vis_frame_push(110, source, 2, VIS_FRAME_PCM_SAMPLES);
+	g_assert_true(vis_frame_select(110));
+	before = transform_count();
+	vis_frame_compute(FALSE, 0, TRUE, 1, pcm, freq);
+	g_assert_cmpuint(transform_count() - before, ==, 1);
+	g_assert_true(vis_frame_select_compute(100, FALSE, 0, TRUE, 1,
+					       pcm, freq));
+	g_assert_cmpuint(transform_count() - before, ==, 1);
+}
+
+static void test_prepared_legacy_fetch_and_invalidation(void)
+{
+	gint16 source[2][VIS_FRAME_PCM_SAMPLES];
+	gint16 pcm[2][VIS_FRAME_PCM_SAMPLES];
+	gint16 freq[2][VIS_FRAME_FREQ_BINS];
+	guint before;
+
+	vis_frame_clear();
+	fill_sine(source);
+	vis_frame_push(100, source, 2, VIS_FRAME_PCM_SAMPLES);
+	g_assert_true(vis_frame_select(100));
+	before = transform_count();
+	g_assert_false(vis_frame_read_prepared(100, FALSE, 0, TRUE, 1,
+					      pcm, freq));
+	g_assert_cmpint(freq[0][0], ==, 0);
+	g_assert_cmpuint(transform_count() - before, ==, 0);
+	vis_frame_request_formats(FALSE, 0, TRUE, 1);
+	vis_frame_prepare_requested();
+	g_assert_cmpuint(transform_count() - before, ==, 1);
+	g_assert_true(vis_frame_read_prepared(100, FALSE, 0, TRUE, 1,
+					      pcm, freq));
+	g_assert_true(vis_frame_select_compute(100, FALSE, 0, TRUE, 1,
+					       pcm, freq));
+	g_assert_cmpuint(transform_count() - before, ==, 1);
+	vis_frame_push(110, source, 2, VIS_FRAME_PCM_SAMPLES);
+	g_assert_false(vis_frame_read_prepared(110, FALSE, 0, TRUE, 1,
+					       pcm, freq));
+	g_assert_true(vis_frame_select(110));
+	vis_frame_prepare_requested();
+	g_assert_cmpuint(transform_count() - before, ==, 2);
+	g_assert_true(vis_frame_read_prepared(110, FALSE, 0, TRUE, 1,
+					      pcm, freq));
+	vis_frame_clear();
+	fill_sine(source);
+	vis_frame_push(110, source, 2, VIS_FRAME_PCM_SAMPLES);
+	g_assert_true(vis_frame_select(110));
+	g_assert_false(vis_frame_read_prepared(110, FALSE, 0, TRUE, 1,
+					       pcm, freq));
+}
+
 static void test_title_revision(void)
 {
 	gchar title[64];
@@ -404,6 +488,10 @@ int main(int argc, char **argv)
 			test_select_copy_uses_caller_buffers);
 	g_test_add_func("/vis-frame/select-concurrent",
 			test_concurrent_selects_are_atomic);
+	g_test_add_func("/vis-frame/shared-format-cache",
+			test_shared_format_cache);
+	g_test_add_func("/vis-frame/prepared-legacy-fetch",
+			test_prepared_legacy_fetch_and_invalidation);
 	int result = g_test_run();
 	g_unlink(path);
 	g_free(path);
