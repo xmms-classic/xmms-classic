@@ -1,4 +1,5 @@
 /* SPDX-License-Identifier: GPL-2.0-or-later */
+#include <X11/Xatom.h>
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
 #include <X11/extensions/XTest.h>
@@ -45,10 +46,31 @@ static TestWindowBox wait_settled_box(Display *display, Window window)
 	return current;
 }
 
+static GPid spawn_config(const gchar *root, const gchar *text, const gchar *gdk_scale)
+{
+	const gchar *arguments[] = { (const gchar *) XMMS_BINARY, NULL };
+	gchar **environment;
+	GPid child = 0;
+
+	test_write_config(root, text);
+	environment = g_get_environ();
+	environment = g_environ_setenv(environment, "HOME", root, TRUE);
+	environment = g_environ_setenv(environment, "TMPDIR", root, TRUE);
+	if (gdk_scale)
+		environment = g_environ_setenv(environment, "GDK_SCALE", gdk_scale, TRUE);
+	environment = g_environ_setenv(environment, "GDK_BACKEND", "x11",
+				       TRUE);
+	environment = g_environ_unsetenv(environment, "WAYLAND_DISPLAY");
+	test_spawn_with_env(arguments, environment, NULL, NULL, &child);
+	g_strfreev(environment);
+	return child;
+}
+
 static GPid spawn_at_scale(const gchar *root, gint scale,
 			   gboolean cover_only)
 {
 	GString *config = g_string_new(NULL);
+	GPid child;
 
 	g_string_append_printf(config,
 		"[xmms]\n"
@@ -75,24 +97,8 @@ static GPid spawn_at_scale(const gchar *root, gint scale,
 			"auto_hide=FALSE\n"
 			"window_x=20\nwindow_y=20\n"
 			"window_width=250\nwindow_height=230\n");
-	const gchar *arguments[] = { (const gchar *) XMMS_BINARY, NULL };
-	gchar **environment;
-	GPid child = 0;
-
-	{
-		gchar *text = g_string_free(config, FALSE);
-
-		test_write_config(root, text);
-		g_free(text);
-	}
-	environment = g_get_environ();
-	environment = g_environ_setenv(environment, "HOME", root, TRUE);
-	environment = g_environ_setenv(environment, "TMPDIR", root, TRUE);
-	environment = g_environ_setenv(environment, "GDK_BACKEND", "x11",
-				       TRUE);
-	environment = g_environ_unsetenv(environment, "WAYLAND_DISPLAY");
-	test_spawn_with_env(arguments, environment, NULL, NULL, &child);
-	g_strfreev(environment);
+	child = spawn_config(root, config->str, NULL);
+	g_string_free(config, TRUE);
 	return child;
 }
 
@@ -251,6 +257,93 @@ static void test_detached_playlist_drag_scales(void)
 #endif
 
 #ifdef TEST_COVER_ONLY
+static void reserve_top_bar(Display *display, int height)
+{
+	Window root = DefaultRootWindow(display);
+	Window wm = XCreateSimpleWindow(display, root, 0, 0, 1, 1, 0, 0, 0);
+	Atom check = XInternAtom(display, "_NET_SUPPORTING_WM_CHECK", False);
+	Atom supported = XInternAtom(display, "_NET_SUPPORTED", False);
+	Atom area = XInternAtom(display, "_NET_WORKAREA", False);
+	Screen *screen = DefaultScreenOfDisplay(display);
+	long rect[] = {
+		0, height, WidthOfScreen(screen), HeightOfScreen(screen) - height
+	};
+
+	XChangeProperty(display, wm, check, XA_WINDOW, 32, PropModeReplace,
+			(unsigned char *) &wm, 1);
+	XChangeProperty(display, root, check, XA_WINDOW, 32, PropModeReplace,
+			(unsigned char *) &wm, 1);
+	XChangeProperty(display, root, supported, XA_ATOM, 32, PropModeReplace,
+			(unsigned char *) &area, 1);
+	XChangeProperty(display, root, area, XA_CARDINAL, 32, PropModeReplace,
+			(unsigned char *) rect, 4);
+	XSync(display, False);
+}
+
+static void test_group_at_top_bar(void)
+{
+	const char *titles[] = {
+		"XMMS", "XMMS Equalizer", "CoverViewerXP", "XMMS Playlist"
+	};
+	const TestWindowBox boxes[] = {
+		{ 100, 200, 550, 232 }, { 100, 432, 550, 232 },
+		{ 650, 200, 550, 464 }, { 100, 664, 1100, 290 }
+	};
+	Window windows[G_N_ELEMENTS(boxes)];
+	TestWindowBox actual[G_N_ELEMENTS(boxes)];
+	/* Pointer y and player y: snap, push past the bar, then return. */
+	const int path[][2] = {
+		{ 80, 64 }, { 76, 64 }, { 20, 64 }, { 1, 64 }, { 212, 200 }
+	};
+	gchar *root = g_dir_make_tmp("xmms-top-bar-XXXXXX", NULL);
+	Display *display = XOpenDisplay(NULL);
+	GPid child;
+
+	g_assert_nonnull(display);
+	reserve_top_bar(display, 64);
+	child = spawn_config(root,
+		"[xmms]\nwindow_scale=2\nskin_autoscale=FALSE\nskin_scale=2.0\n"
+		"snap_windows=TRUE\nsnap_distance=10\nsave_window_position=TRUE\n"
+		"player_visible=TRUE\nplayer_x=100\nplayer_y=200\n"
+		"equalizer_visible=TRUE\nequalizer_x=100\nequalizer_y=432\n"
+		"playlist_visible=TRUE\nplaylist_x=100\nplaylist_y=664\n"
+		"playlist_width=550\nplaylist_height=145\n"
+		"enabled_gplugins=libcoverviewerxp.so\n[coverviewerxp]\n"
+		"coverviewerxp_default_applied=TRUE\nauto_hide=FALSE\n"
+		"window_x=650\nwindow_y=200\nwindow_width=275\nwindow_height=232\n", "2");
+	for (guint i = 0; i < G_N_ELEMENTS(windows); i++)
+	{
+		windows[i] = test_wait_for_window_attempts(display, titles[i], WAIT_ATTEMPTS);
+		g_assert_cmpuint(windows[i], !=, None);
+	}
+	g_assert_true(test_wait_for_stable_boxes(display, windows, G_N_ELEMENTS(windows),
+						 actual, 4, WAIT_ATTEMPTS));
+	for (guint i = 0; i < G_N_ELEMENTS(windows); i++)
+		g_assert_true(boxes_equal(&actual[i], &boxes[i]));
+	fake_pointer(display, 300, 212);
+	g_usleep(60000);
+	fake_button(display, TRUE);
+	g_usleep(60000);
+	for (guint j = 0; j < G_N_ELEMENTS(path); j++)
+	{
+		int dy = path[j][1] - boxes[0].y;
+
+		fake_pointer(display, 300, path[j][0]);
+		g_assert_true(test_wait_for_stable_boxes(display, windows, G_N_ELEMENTS(windows),
+							 actual, 4, WAIT_ATTEMPTS));
+		for (guint i = 0; i < G_N_ELEMENTS(windows); i++)
+		{
+			g_assert_cmpint(actual[i].y, ==, boxes[i].y + dy);
+			g_assert_cmpint(actual[i].x, ==, boxes[i].x);
+		}
+	}
+	fake_button(display, FALSE);
+	test_terminate_child_attempts(child, WAIT_ATTEMPTS, WAIT_DELAY_US);
+	XCloseDisplay(display);
+	test_remove_tree(root);
+	g_free(root);
+}
+
 static void test_detached_cover_drag_scales(void)
 {
 	gint scale;
@@ -303,13 +396,18 @@ int main(int argc, char **argv)
 
 	g_test_init(&argc, &argv, NULL);
 #ifndef TEST_COVER_ONLY
+	const char *geometry = "1280x1024x24";
+
 	g_test_add_func("/window-drag/detached-playlist-scales",
 			test_detached_playlist_drag_scales);
 #else
+	const char *geometry = "2560x2048x24";
+
 	g_test_add_func("/cover-drag/detached-cover-scales",
 			test_detached_cover_drag_scales);
+	g_test_add_func("/cover-drag/group-at-top-bar", test_group_at_top_bar);
 #endif
-	if (!test_start_xvfb("1280x1024x24", &xvfb_pid, &xvfb_display))
+	if (!test_start_xvfb(geometry, &xvfb_pid, &xvfb_display))
 	{
 		g_print("SKIP: Xvfb is not available\n");
 		return 77;
