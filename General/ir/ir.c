@@ -65,7 +65,7 @@ static void cleanup(void)
 void irapp_read_config(void)
 {
 	ConfigFile *cfgfile;
-	gchar *filename, buttontext[20];
+	gchar buttontext[20];
 	gint i;
 
 	ircfg.device = g_strdup("/dev/ttyS1");
@@ -92,8 +92,7 @@ void irapp_read_config(void)
 	ircfg.button_playlist = g_strdup("");
 	ircfg.button_plus100 = g_strdup("");
 
-	filename = xmms_user_path("config");
-	cfgfile = xmms_cfg_open_file(filename);
+	cfgfile = xmms_cfg_open_default_file();
 	if (cfgfile)
 	{
 		xmms_cfg_read_string(cfgfile, "irman", "device", &ircfg.device);
@@ -125,19 +124,15 @@ void irapp_read_config(void)
 		xmms_cfg_read_string(cfgfile, "irman", "button_plus100", &ircfg.button_plus100);
 		xmms_cfg_free(cfgfile);
 	}
-	g_free(filename);
 }
 
 void irapp_save_config(void)
 {
 	ConfigFile *cfgfile;
-	gchar *filename, buttontext[20];
+	gchar buttontext[20];
 	gint i;
 
-	filename = xmms_user_path("config");
-	cfgfile = xmms_cfg_open_file(filename);
-	if (!cfgfile)
-		cfgfile = xmms_cfg_new();
+	cfgfile = xmms_cfg_open_default_file();
 	xmms_cfg_write_string(cfgfile, "irman", "device", ircfg.device);
 	xmms_cfg_write_int(cfgfile, "irman", "codelen", ircfg.codelen);
 	for (i = 0; i < 10; i++)
@@ -166,9 +161,8 @@ void irapp_save_config(void)
 	xmms_cfg_write_string(cfgfile, "irman", "button_playlist", ircfg.button_playlist);
 	xmms_cfg_write_string(cfgfile, "irman", "button_plus100", ircfg.button_plus100);
 
-	xmms_cfg_write_file(cfgfile, filename);
+	xmms_cfg_write_default_file(cfgfile);
 	xmms_cfg_free(cfgfile);
-	g_free(filename);
 }
 
 void irapp_init_port(gchar * ir_port)

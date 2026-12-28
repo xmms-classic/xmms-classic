@@ -7,6 +7,8 @@ void register_ctrlserver_flow_tests(void);
 void register_ctrlserver_order_tests(void);
 void register_ctrlserver_wake_tests(void);
 void register_ctrlserver_callback_tests(void);
+void register_ctrlserver_v2_overlap_tests(void);
+void register_ctrlserver_plugin_id_tests(void);
 
 static void test_new_command_numbers_are_frozen(void)
 {
@@ -71,10 +73,12 @@ static void test_plugin_list_round_trip(void)
 			xmms_ctrl_plugin_info_new(0, XMMS_CTRL_PLUGIN_VIS,
 						  XMMS_CTRL_PLUGIN_ENABLED |
 						  XMMS_CTRL_PLUGIN_CONFIGURABLE,
+						  "libspectrum.so",
 						  "Spectrum   [libspectrum.so]"));
 	g_ptr_array_add(fake.plugins,
 			xmms_ctrl_plugin_info_new(1, XMMS_CTRL_PLUGIN_VIS,
 						  XMMS_CTRL_PLUGIN_ABOUTABLE,
+						  "libscope.so",
 						  "Scope   [libscope.so]"));
 	backend = fake_backend(&fake);
 	registry = xmms_ctrl_registry_new();
@@ -279,6 +283,10 @@ static void test_plugin_enable_and_select(void)
 	gpointer reply = NULL;
 	int sv[2];
 
+	fake_add_plugin(&fake, 3, XMMS_CTRL_PLUGIN_VIS, 0, "vis3.so",
+			"Third   [vis3.so]");
+	fake_add_plugin(&fake, 2, XMMS_CTRL_PLUGIN_OUTPUT, 0, "out2.so",
+			"Output   [out2.so]");
 	backend = fake_backend(&fake);
 	registry = xmms_ctrl_registry_new();
 
@@ -291,7 +299,7 @@ static void test_plugin_enable_and_select(void)
 	g_assert_cmpuint(status.ok, ==, 1);
 	g_assert_true(fake.set_called);
 	g_assert_cmpuint(fake.set_category, ==, XMMS_CTRL_PLUGIN_VIS);
-	g_assert_cmpuint(fake.set_index, ==, 3);
+	g_assert_cmpstr(fake.set_identity, ==, "vis3.so");
 	g_assert_true(fake.set_enabled);
 	g_free(reply);
 	reply = NULL;
@@ -303,11 +311,14 @@ static void test_plugin_enable_and_select(void)
 	memcpy(&status, reply, sizeof (status));
 	g_assert_cmpuint(status.ok, ==, 1);
 	g_assert_true(fake.select_called);
-	g_assert_cmpuint(fake.output_index, ==, 2);
+	g_assert_cmpstr(fake.output_identity, ==, "out2.so");
 	g_free(reply);
 
 	close_pair(sv);
 	xmms_ctrl_registry_free(registry);
+	g_free(fake.set_identity);
+	g_free(fake.output_identity);
+	g_ptr_array_unref(fake.plugins);
 }
 
 static void test_plugin_configure_and_about(void)
@@ -321,6 +332,8 @@ static void test_plugin_configure_and_about(void)
 	gpointer reply = NULL;
 	int sv[2];
 
+	fake_add_plugin(&fake, 1, XMMS_CTRL_PLUGIN_GENERAL, 0,
+			"general1.so", "General   [general1.so]");
 	backend = fake_backend(&fake);
 	registry = xmms_ctrl_registry_new();
 
@@ -333,7 +346,7 @@ static void test_plugin_configure_and_about(void)
 	g_assert_cmpuint(status.ok, ==, 1);
 	g_assert_true(fake.configure_called);
 	g_assert_cmpuint(fake.set_category, ==, XMMS_CTRL_PLUGIN_GENERAL);
-	g_assert_cmpuint(fake.set_index, ==, 1);
+	g_assert_cmpstr(fake.configure_identity, ==, "general1.so");
 	g_free(reply);
 	reply = NULL;
 
@@ -344,10 +357,14 @@ static void test_plugin_configure_and_about(void)
 	memcpy(&status, reply, sizeof (status));
 	g_assert_cmpuint(status.ok, ==, 1);
 	g_assert_true(fake.about_called);
+	g_assert_cmpstr(fake.about_identity, ==, "general1.so");
 	g_free(reply);
 
 	close_pair(sv);
 	xmms_ctrl_registry_free(registry);
+	g_free(fake.configure_identity);
+	g_free(fake.about_identity);
+	g_ptr_array_unref(fake.plugins);
 }
 
 static void test_existing_commands_are_not_extended(void)
@@ -379,7 +396,7 @@ static void test_vis_client_category_round_trip(void)
 	fake.plugins = g_ptr_array_new_with_free_func(xmms_ctrl_plugin_info_free);
 	g_ptr_array_add(fake.plugins,
 			xmms_ctrl_plugin_info_new(0, XMMS_CTRL_PLUGIN_VIS_CLIENT,
-						  0,
+						  0, "libopengl_spectrum_vis.so",
 						  "Spectrum   [libopengl_spectrum_vis.so]"));
 	backend = fake_backend(&fake);
 	registry = xmms_ctrl_registry_new();
@@ -472,5 +489,7 @@ int main(int argc, char **argv)
 	register_ctrlserver_order_tests();
 	register_ctrlserver_wake_tests();
 	register_ctrlserver_callback_tests();
+	register_ctrlserver_v2_overlap_tests();
+	register_ctrlserver_plugin_id_tests();
 	return g_test_run();
 }

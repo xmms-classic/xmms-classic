@@ -20,6 +20,7 @@ typedef struct
 	guint16 index;
 	guint16 category;
 	guint16 flags;
+	gchar *identity;
 	gchar *description;
 }
 XmmsCtrlPluginInfo;
@@ -31,12 +32,12 @@ typedef struct
 	/* Returned array and its contents are released by the caller. */
 	GPtrArray *(*list_plugins)(gpointer user_data, guint16 category);
 	gboolean (*set_plugin_enabled)(gpointer user_data, guint16 category,
-				       guint16 index, gboolean enabled);
+				       const gchar *identity, gboolean enabled);
 	gboolean (*plugin_configure)(gpointer user_data, guint16 category,
-				     guint16 index);
+				     const gchar *identity);
 	gboolean (*plugin_about)(gpointer user_data, guint16 category,
-				 guint16 index);
-	gboolean (*select_output)(gpointer user_data, guint16 index);
+				 const gchar *identity);
+	gboolean (*select_output)(gpointer user_data, const gchar *identity);
 	gboolean (*config_get)(gpointer user_data, const gchar *section,
 			       const gchar *key, gchar **value);
 	gboolean (*config_set)(gpointer user_data, const gchar *section,
@@ -52,6 +53,7 @@ typedef struct XmmsCtrlRegistry XmmsCtrlRegistry;
 
 XmmsCtrlPluginInfo *xmms_ctrl_plugin_info_new(guint16 index, guint16 category,
 					      guint16 flags,
+					      const gchar *identity,
 					      const gchar *description);
 void xmms_ctrl_plugin_info_free(gpointer info);
 

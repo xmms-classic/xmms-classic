@@ -16,6 +16,7 @@ typedef struct
 	XmmsCtrlRequestReader reader;
 	XmmsCtrlV2Reader v2_reader;
 	gboolean v2;
+	guint32 capabilities;
 	gint64 deadline_us;
 }
 ReactorClient;
@@ -98,6 +99,7 @@ static void drop_client(XmmsCtrlReactor *reactor, guint index)
 {
 	ReactorClient *client = g_ptr_array_index(reactor->clients, index);
 
+	xmms_ctrl_outbox_discard_fd(reactor->outbox, client->fd);
 	close(client->fd);
 	xmms_ctrl_request_reader_clear(&client->reader);
 	xmms_ctrl_v2_reader_clear(&client->v2_reader);
@@ -150,14 +152,14 @@ static gint expire_clients(XmmsCtrlReactor *reactor, gint64 now_us)
 	return expired;
 }
 
-static void queue_v2_reply(XmmsCtrlReactor *reactor, gint fd,
-			   guint32 request_id, guint32 command,
-			   const void *payload, guint32 length,
-			   gboolean keep_open)
+static void queue_v2_reply_flags(XmmsCtrlReactor *reactor, gint fd,
+				 guint16 flags, guint32 request_id,
+				 guint32 command, const void *payload,
+				 guint32 length, gboolean keep_open)
 {
 	XmmsCtrlV2FrameHeader header = {
 		XMMS_CTRL_PROTOCOL_VERSION_V2, XMMS_CTRL_V2_FRAME_REPLY,
-		0, request_id, command, length
+		flags, request_id, command, length
 	};
 	GByteArray *frame = NULL;
 
@@ -168,6 +170,15 @@ static void queue_v2_reply(XmmsCtrlReactor *reactor, gint fd,
 	g_byte_array_free(frame, TRUE);
 }
 
+static void queue_v2_reply(XmmsCtrlReactor *reactor, gint fd,
+			   guint32 request_id, guint32 command,
+			   const void *payload, guint32 length,
+			   gboolean keep_open)
+{
+	queue_v2_reply_flags(reactor, fd, 0, request_id, command, payload,
+			     length, keep_open);
+}
+
 static gboolean handle_v2_probe(XmmsCtrlReactor *reactor,
 				ReactorClient *client,
 				const XmmsCtrlV2HelloRequest *request)
@@ -175,7 +186,8 @@ static gboolean handle_v2_probe(XmmsCtrlReactor *reactor,
 	XmmsCtrlV2HelloReply reply;
 	guint8 payload[XMMS_CTRL_V2_HELLO_REPLY_SIZE];
 
-	xmms_ctrl_v2_negotiate(request, XMMS_CTRL_V2_CAP_PING,
+	xmms_ctrl_v2_negotiate(request, XMMS_CTRL_V2_CAP_PING |
+			       XMMS_CTRL_V2_CAP_PLUGIN_IDENTITIES,
 			       reactor->instance_id, &reply);
 	xmms_ctrl_v2_hello_reply_encode(&reply, payload);
 	if (reply.status == XMMS_CTRL_V2_HELLO_OK)
@@ -183,6 +195,7 @@ static gboolean handle_v2_probe(XmmsCtrlReactor *reactor,
 		queue_v2_reply(reactor, client->fd, 0, CMD_V2_HELLO,
 			       payload, sizeof (payload), TRUE);
 		client->v2 = TRUE;
+		client->capabilities = reply.capabilities;
 		xmms_ctrl_v2_reader_init(&client->v2_reader);
 		client->deadline_us = 0;
 		return TRUE;
@@ -346,6 +359,19 @@ gint xmms_ctrl_reactor_poll(XmmsCtrlReactor *reactor, gint listen_fd,
 						       v2_hdr.request_id,
 						       CMD_PING, NULL, 0,
 						       TRUE);
+					g_free(data);
+				}
+				else if (xmms_ctrl_plugin_identity_command(
+						 v2_hdr.command) &&
+					 !(client->capabilities &
+					   XMMS_CTRL_V2_CAP_PLUGIN_IDENTITIES))
+				{
+					queue_v2_reply_flags(
+						reactor, client->fd,
+						XMMS_CTRL_V2_FLAG_REJECTED,
+						v2_hdr.request_id,
+						v2_hdr.command, NULL, 0,
+						TRUE);
 					g_free(data);
 				}
 				else if (reactor->v2_handler)

@@ -38,7 +38,10 @@ typedef struct
 	gchar *last_value;
 	guint16 last_category;
 	guint16 last_index;
+	gchar *last_identity;
 	gboolean last_enabled;
+	gboolean legacy_lists;
+	gboolean reverse_lists;
 	pthread_t thread;
 	GMutex lock;
 	GCond cond;
@@ -59,5 +62,6 @@ void test_async_queued_deadline(void);
 void test_async_disconnect_vs_duplicate(void);
 void test_async_plugin_commands(void);
 void test_async_baseline_skip(void);
+void test_async_plugin_identities(void);
 
 #endif

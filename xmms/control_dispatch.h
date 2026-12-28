@@ -12,9 +12,8 @@ typedef void (*CtrlDispatchQuitFunc)(gpointer user_data);
 
 typedef struct
 {
-	/* TRUE when the inline reply consumed the request. */
-	gboolean (*reply_inline)(gint fd, const ClientPktHeader *hdr,
-				gpointer data, XmmsCtrlOutbox *outbox);
+	/* TRUE when the inline reply consumed the request; caller frees pkt. */
+	gboolean (*reply_inline)(PacketNode *pkt, XmmsCtrlOutbox *outbox);
 	XmmsCtrlServeResult (*serve_extended)(PacketNode *pkt,
 					      GByteArray **reply);
 	XmmsCtrlServeResult (*run_extended)(PacketNode *pkt,
@@ -32,6 +31,9 @@ void ctrl_dispatch_unbind_owner(void);
 void ctrl_dispatch_handle(gint fd, const ClientPktHeader *hdr, gpointer data,
 			  XmmsCtrlOutbox *outbox, gboolean running,
 			  const CtrlDispatchOps *ops);
+void ctrl_dispatch_handle_v2(gint fd, const XmmsCtrlV2FrameHeader *hdr,
+			     gpointer data, XmmsCtrlOutbox *outbox,
+			     gboolean running, const CtrlDispatchOps *ops);
 
 gboolean ctrl_dispatch_drain(XmmsCtrlOutbox *outbox,
 			     const CtrlDispatchOps *ops);

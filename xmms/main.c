@@ -189,6 +189,11 @@ static gint startup_skin_scale(void)
 	return CLAMP(cfg.doublesize + 1, 1, XMMS_SKIN_MAX_SCALE);
 }
 
+static void flush_config_before_write(void)
+{
+	config_save_flush();
+}
+
 int main(int argc, char **argv)
 {
 	gint scale;
@@ -228,6 +233,7 @@ int main(int argc, char **argv)
 	}
 
 	read_config();
+	xmms_cfg_set_write_hook(flush_config_before_write);
 	saved_window_scale = cfg.window_scale;
 
 #if defined(HAVE_SCHED_H) && defined(HAVE_SCHED_SETSCHEDULER) && \

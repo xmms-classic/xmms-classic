@@ -149,9 +149,11 @@ stalling the server.
 The control-client commands (`CMD_PLUGIN_LIST`, `CMD_PLUGIN_SET_ENABLED`,
 `CMD_PLUGIN_CONFIGURE`, `CMD_PLUGIN_ABOUT`, `CMD_OUTPUT_SELECT`,
 `CMD_CONFIG_GET`, `CMD_CONFIG_SET`, `CMD_VIS_FRAME`) are handled by
-[`control_server.c`](../../xmms/control_server.c), a display-free command
-handler, through the core adapter in
-[`control_backend.c`](../../xmms/control_backend.c). Plugin and frame
+[`control_server.c`](../../xmms/control_server.c) and
+[`control_server_plugins.c`](../../xmms/control_server_plugins.c), display-free
+command handlers, through the core adapter in
+[`control_backend.c`](../../xmms/control_backend.c) and
+[`control_plugins.c`](../../xmms/control_plugins.c). Plugin and frame
 commands run on the main thread; `CMD_VIS_FRAME` returns one stateless
 frame using the same math as in-process vis plugins
 ([`vis_frame.c`](../../xmms/vis_frame.c)).
@@ -242,8 +244,25 @@ closes. The reply is a v2 reply frame with request ID zero, command
 
 Capability bits are advertised by the server and intersected with the bits
 the client requests; unknown bits are dropped. `XMMS_CTRL_V2_CAP_PING` (bit 0)
-means v2 ping is available. Clients must not use capabilities that were not
-negotiated.
+means v2 ping is available. `XMMS_CTRL_V2_CAP_PLUGIN_IDENTITIES` (bit 1) means
+the identity-bearing plugin commands are available. Clients must not use
+capabilities that were not negotiated.
+
+Plugin entries carry transient numeric indices for legacy clients. The
+identity-bearing commands `CMD_PLUGIN_LIST_IDENTITIES` (74),
+`CMD_PLUGIN_SET_ENABLED_IDENTITY` (75), `CMD_PLUGIN_CONFIGURE_IDENTITY` (76),
+`CMD_PLUGIN_ABOUT_IDENTITY` (77) and `CMD_OUTPUT_SELECT_IDENTITY` (78) address a
+plugin by its stable module basename instead. Its list reply returns the
+legacy entry fields plus an explicit NUL-terminated identity string; the
+action payloads start with the legacy fixed fields followed by a
+NUL-terminated identity, or just the identity for output selection. Unknown,
+empty and duplicate identities are rejected rather than resolved to another
+plugin. Legacy index commands resolve the index to the identity in the
+current enumeration at the v1 seam and fail when that index or its identity is
+absent or ambiguous; they never redirect to a different plugin. The
+identity commands are additive v1 commands too; on a v2 connection they
+require the negotiated `XMMS_CTRL_V2_CAP_PLUGIN_IDENTITIES` capability, and a
+v2 peer without it receives a rejection.
 
 The 16-byte instance identity is generated when the core's control reactor
 starts, from random UUID bytes. Every v2 connection to one running core sees
@@ -261,15 +280,39 @@ handshake the connection stays open for repeated requests and replies; only a
 failed frame, oversized frame, partial-frame timeout or peer close ends it.
 A handshake or ping does not carry over to another connection.
 
+The server dispatches other v2 requests by command class. Independent read-only
+getters are answered on the reader thread, so an independent query returns
+while dependent work waits for the owner. Playlist edits, transport, window and
+extended commands share the owner FIFO queue, so dependent operations run in
+arrival order. Every reply frame carries the request ID and command number of
+its request, and the connection stays open. The reply header flags bit 0 is
+`XMMS_CTRL_V2_FLAG_REJECTED`; it marks an action the server refused (including
+a status reply with `ok == 0`), while zero means the request completed. An
+unknown command receives a rejected reply and leaves the connection usable.
+
+The v2 client connection in
+[`libxmms/ctrlproto_v2_session.c`](../../libxmms/ctrlproto_v2_session.c)
+matches overlapping replies by request ID, stashing replies that arrive out of
+order. It classifies each request as completed (`OK`), explicitly refused
+(`REJECTED`), not sent because the connection failed (`DISCONNECTED`), or sent
+without a matching reply (`UNKNOWN`). For `UNKNOWN` side-effecting operations
+such as Next or Add, the client first sends `CMD_SYNC` (79), which queues
+behind dependent owner work and replies when it has run, then queries playlist
+position or length before deciding whether the action applied and before any
+retry. The barrier keeps an inline getter from overtaking a still-queued
+action while independent queries remain fast.
+
 The wire codec lives in
 [`libxmms/ctrlproto_v2.c`](../../libxmms/ctrlproto_v2.c), the client
 handshake in
 [`libxmms/ctrlproto_v2_client.c`](../../libxmms/ctrlproto_v2_client.c); the
 server keeps v2 connections and their instance identity in
 [`xmms/control_reactor.c`](../../xmms/control_reactor.c).
-`test-ctrlproto`, `test-ctrlsocket-address` and `test-ctrlserver-registry`
-cover wire layout, limits, unsupported versions, truncation, fresh identity,
-persistent ping and v1 peers in both directions.
+`test-ctrlproto`, `test-ctrlsocket-address`, `test-ctrlserver` and
+`test-ctrlserver-registry` cover wire layout, limits, unsupported versions,
+truncation, fresh identity, persistent ping, overlapping request IDs, dependent
+ordering, rejection and reconciliation, concurrent peers and v1 peers in both
+directions.
 
 `CMD_CONFIG_GET` and `CMD_CONFIG_SET` serve the preferences client. For
 keys in [`prefs_config.c`](../../xmms/prefs_config.c), the core reads the
@@ -297,13 +340,16 @@ window in its own process and prefers a native Wayland backend:
 - `--about` shows the About window in the same Wayland-first process under
   the separate `about` identity, so it can coexist with Preferences while
   still refusing duplicate About windows
-- it fetches plugin lists with `CMD_PLUGIN_LIST`, toggles them with
-  `CMD_PLUGIN_SET_ENABLED`, and selects output with `CMD_OUTPUT_SELECT`
+- it fetches plugin lists with `CMD_PLUGIN_LIST_IDENTITIES`, toggles them with
+  `CMD_PLUGIN_SET_ENABLED_IDENTITY`, and selects output with
+  `CMD_OUTPUT_SELECT_IDENTITY`; when an older core rejects the identity list
+  command it falls back to `CMD_PLUGIN_LIST` and the legacy index commands
 - it reads and writes preference keys with `CMD_CONFIG_GET` /
   `CMD_CONFIG_SET`; the core applies and persists them
-- Configure and About send `CMD_PLUGIN_CONFIGURE` / `CMD_PLUGIN_ABOUT`;
-  the dialogs open from the core process because the plugins are loaded
-  there
+- Configure and About send `CMD_PLUGIN_CONFIGURE_IDENTITY` /
+  `CMD_PLUGIN_ABOUT_IDENTITY` (falling back to `CMD_PLUGIN_CONFIGURE` /
+  `CMD_PLUGIN_ABOUT` when identities are unavailable); the dialogs open from
+  the core process because the plugins are loaded there
 - the player menu and `CMD_SHOW_PREFS_BOX` / `CMD_SHOW_ABOUT_BOX` spawn it
   through [`prefs_launch.c`](../../xmms/prefs_launch.c); direct launch takes
   the usual session id (`-s` / `--session`) and `--about` for the About

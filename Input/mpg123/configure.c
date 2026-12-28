@@ -34,7 +34,6 @@ static void mpg123_widget_destroyed(GtkWidget * widget, gpointer data)
 static void mpg123_configurewin_ok(GtkWidget * widget, gpointer data)
 {
 	ConfigFile *cfg;
-	gchar *filename;
 
 	if (gtk_check_button_get_active(GTK_CHECK_BUTTON(decode_res_16)))
 		mpg123_cfg.resolution = 16;
@@ -97,10 +96,7 @@ static void mpg123_configurewin_ok(GtkWidget * widget, gpointer data)
 	g_free(mpg123_cfg.id3_format);
 	mpg123_cfg.id3_format = g_strdup(gtk_editable_get_text(GTK_EDITABLE(title_id3_entry)));
 
-	filename = xmms_user_path("config");
-	cfg = xmms_cfg_open_file(filename);
-	if (!cfg)
-		cfg = xmms_cfg_new();
+	cfg = xmms_cfg_open_default_file();
 	xmms_cfg_write_int(cfg, "MPG123", "resolution", mpg123_cfg.resolution);
 	xmms_cfg_write_int(cfg, "MPG123", "channels", mpg123_cfg.channels);
 	xmms_cfg_write_int(cfg, "MPG123", "downsample", mpg123_cfg.downsample);
@@ -126,9 +122,8 @@ static void mpg123_configurewin_ok(GtkWidget * widget, gpointer data)
 	xmms_cfg_write_boolean(cfg, "MPG123", "disable_id3v2", mpg123_cfg.disable_id3v2);
 	xmms_cfg_write_string(cfg, "MPG123", "id3_format", mpg123_cfg.id3_format);
 	xmms_cfg_write_int(cfg, "MPG123", "detect_by", mpg123_cfg.detect_by);
-	xmms_cfg_write_file(cfg, filename);
+	xmms_cfg_write_default_file(cfg);
 	xmms_cfg_free(cfg);
-	g_free(filename);
 	gtk_window_destroy(GTK_WINDOW(mpg123_configurewin));
 }
 

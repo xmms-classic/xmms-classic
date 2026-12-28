@@ -34,6 +34,8 @@ static XmmsCtrlReactor *ctrl_reactor;
 
 static void *ctrlsocket_func(void *);
 static void bind_owner_context(void);
+static void ctrlsocket_handle_v2(gint fd, const XmmsCtrlV2FrameHeader *hdr,
+				 gpointer data, gpointer user_data);
 static pthread_t ctrlsocket_thread;
 static gboolean going = TRUE, started = FALSE;
 
@@ -76,6 +78,9 @@ gboolean setup_ctrlsocket(void)
 				ctrl_dispatch_reset();
 				ctrlsocket_backend_init();
 				ctrl_reactor = xmms_ctrl_reactor_new(XMMS_CTRL_REQUEST_TIMEOUT_MS);
+				xmms_ctrl_reactor_set_v2_handler(
+					ctrl_reactor, ctrlsocket_handle_v2,
+					xmms_ctrl_reactor_outbox(ctrl_reactor));
 				bind_owner_context();
 
 				pthread_create(&ctrlsocket_thread, NULL, ctrlsocket_func, NULL);
@@ -136,18 +141,14 @@ void start_ctrlsocket(void)
 	pthread_mutex_unlock(&start_mutex);
 }
 
-static gboolean ctrlsocket_reply_inline(gint fd, const ClientPktHeader *hdr,
-					gpointer data, XmmsCtrlOutbox *outbox)
+static gboolean ctrlsocket_reply_inline(PacketNode *pkt,
+					XmmsCtrlOutbox *outbox)
 {
-	PacketNode *pkt = g_malloc0(sizeof (PacketNode));
 	guint32 v[2], info[3];
 	gint b, i;
 	gfloat fval[11];
 
-	pkt->hdr = *hdr;
-	pkt->data = data;
-	pkt->fd = fd;
-	switch (hdr->command)
+	switch (pkt->hdr.command)
 	{
 		case CMD_GET_VERSION:
 			xmms_ctrl_packet_finish_gint(pkt, outbox, 0x09a3);
@@ -277,7 +278,6 @@ static gboolean ctrlsocket_reply_inline(gint fd, const ClientPktHeader *hdr,
 			xmms_ctrl_packet_finish_gint(pkt, outbox, playlist_get_playlist_position_from_playqueue_position(i));
 			break;
 		default:
-			g_free(pkt);
 			return FALSE;
 	}
 	return TRUE;
@@ -289,6 +289,13 @@ static const CtrlDispatchOps ctrl_dispatch_ops = {
 	.run_extended = ctrlsocket_run_extended,
 	.run_packet = ctrlsocket_run_packet,
 };
+
+static void ctrlsocket_handle_v2(gint fd, const XmmsCtrlV2FrameHeader *hdr,
+				 gpointer data, gpointer user_data)
+{
+	ctrl_dispatch_handle_v2(fd, hdr, data, user_data, going,
+				&ctrl_dispatch_ops);
+}
 
 static void ctrl_quit_cb(gpointer data)
 {
@@ -326,7 +333,10 @@ static void ctrlsocket_serve_request(gint fd, const ClientPktHeader *hdr,
 					 pkt->hdr.command, pkt->data,
 					 pkt->hdr.data_length, &reply);
 		if (reply)
+		{
 			xmms_ctrl_packet_finish_reply(pkt, outbox, reply, FALSE, FALSE);
+			xmms_ctrl_packet_free(pkt);
+		}
 		else
 		{
 			close(pkt->fd);

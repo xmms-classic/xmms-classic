@@ -36,6 +36,9 @@
 #define XMMS_CTRL_V2_PROTOCOL_MIN	2
 #define XMMS_CTRL_V2_PROTOCOL_MAX	2
 #define XMMS_CTRL_V2_CAP_PING		(1u << 0)
+#define XMMS_CTRL_V2_CAP_PLUGIN_IDENTITIES	(1u << 1)
+#define XMMS_CTRL_V2_FLAG_REJECTED	(1u << 0)
+#define XMMS_CTRL_PLUGIN_IDENTITIES_MAGIC	0x584d5049u
 
 typedef struct
 {
@@ -78,8 +81,20 @@ enum
 	CMD_PLUGIN_ABOUT, CMD_OUTPUT_SELECT, CMD_CONFIG_GET, CMD_CONFIG_SET,
 	CMD_VIS_FRAME, CMD_CLIENT_REGISTER, CMD_CLIENT_UNREGISTER,
 	CMD_SHOW_ALL_WINDOWS, CMD_SHOW_SKINNED_WINDOWS,
-	CMD_V2_HELLO
+	CMD_V2_HELLO,
+	CMD_PLUGIN_LIST_IDENTITIES,
+	CMD_PLUGIN_SET_ENABLED_IDENTITY,
+	CMD_PLUGIN_CONFIGURE_IDENTITY,
+	CMD_PLUGIN_ABOUT_IDENTITY,
+	CMD_OUTPUT_SELECT_IDENTITY,
+	CMD_SYNC
 };
+
+static inline gboolean xmms_ctrl_plugin_identity_command(guint32 command)
+{
+	return command >= CMD_PLUGIN_LIST_IDENTITIES &&
+	       command <= CMD_OUTPUT_SELECT_IDENTITY;
+}
 
 /* Plugin categories mirror the preference pages. New values are
  * appended only: the wire protocol is additive (ADR 0006). */
@@ -110,6 +125,31 @@ typedef struct
 	guint16 description_length;
 }
 XmmsCtrlPluginEntry;
+
+typedef struct
+{
+	guint16 index;
+	guint16 category;
+	guint16 flags;
+	guint16 identity_length;
+	guint16 description_length;
+	guint16 reserved;
+}
+XmmsCtrlPluginIdentityEntry;
+
+typedef struct
+{
+	guint16 category;
+	guint16 enabled;
+}
+XmmsCtrlPluginIdentityState;
+
+typedef struct
+{
+	guint16 category;
+	guint16 reserved;
+}
+XmmsCtrlPluginIdentityRef;
 
 typedef struct
 {
@@ -269,6 +309,24 @@ typedef struct
 }
 XmmsCtrlV2Reader;
 
+typedef enum
+{
+	XMMS_CTRL_V2_OUTCOME_OK = 0,
+	XMMS_CTRL_V2_OUTCOME_REJECTED,
+	XMMS_CTRL_V2_OUTCOME_DISCONNECTED,
+	XMMS_CTRL_V2_OUTCOME_UNKNOWN
+}
+XmmsCtrlV2Outcome;
+
+typedef struct
+{
+	XmmsCtrlV2FrameHeader header;
+	gpointer data;
+}
+XmmsCtrlV2Reply;
+
+typedef struct XmmsCtrlV2Client XmmsCtrlV2Client;
+
 int xmms_ctrl_read_all(int fd, void *buf, size_t count);
 int xmms_ctrl_write_all(int fd, const void *buf, size_t count);
 gboolean xmms_ctrl_send_request(int fd, guint16 command, const void *data, guint32 length);
@@ -328,6 +386,42 @@ XmmsCtrlReadResult xmms_ctrl_v2_reader_read(XmmsCtrlV2Reader *reader,
 					    gint fd,
 					    XmmsCtrlV2FrameHeader *hdr,
 					    gpointer *data);
+XmmsCtrlReadResult xmms_ctrl_v2_reader_read_type(XmmsCtrlV2Reader *reader,
+						 gint fd,
+						 guint8 expected_type,
+						 XmmsCtrlV2FrameHeader *hdr,
+						 gpointer *data);
 gboolean xmms_ctrl_v2_reader_has_partial(const XmmsCtrlV2Reader *reader);
+
+XmmsCtrlV2Client *xmms_ctrl_v2_client_new(gint fd);
+void xmms_ctrl_v2_client_free(XmmsCtrlV2Client *client);
+gboolean xmms_ctrl_v2_client_is_open(const XmmsCtrlV2Client *client);
+gboolean xmms_ctrl_v2_client_send_request(XmmsCtrlV2Client *client,
+					  guint32 command,
+					  const void *payload,
+					  guint32 length,
+					  guint32 *request_id);
+XmmsCtrlV2Outcome xmms_ctrl_v2_client_wait_reply(XmmsCtrlV2Client *client,
+						 guint32 request_id,
+						 guint32 command,
+						 XmmsCtrlV2Reply *reply,
+						 gint timeout_ms);
+XmmsCtrlV2Outcome xmms_ctrl_v2_client_request(XmmsCtrlV2Client *client,
+					      guint32 command,
+					      const void *payload,
+					      guint32 length,
+					      XmmsCtrlV2Reply *reply,
+					      gint timeout_ms);
+XmmsCtrlV2Outcome xmms_ctrl_v2_client_next(XmmsCtrlV2Client *client,
+					   gboolean *applied,
+					   gboolean *reconciled,
+					   gint timeout_ms);
+XmmsCtrlV2Outcome xmms_ctrl_v2_client_add(XmmsCtrlV2Client *client,
+					  const gchar *url,
+					  gboolean *applied,
+					  gboolean *reconciled,
+					  gint timeout_ms);
+XmmsCtrlV2Outcome xmms_ctrl_v2_client_sync(XmmsCtrlV2Client *client,
+					   gint timeout_ms);
 
 #endif

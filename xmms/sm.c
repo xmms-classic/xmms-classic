@@ -34,7 +34,7 @@ static void sm_save_yourself(SmcConn c, SmPointer p, int save_type, Bool shutdow
 			     int interact_style, Bool fast)
 {
 	save_config();
-	SmcSaveYourselfDone(c, TRUE);
+	SmcSaveYourselfDone(c, config_save_flush());
 }
 
 static void sm_shutdown_cancelled(SmcConn c, SmPointer a)

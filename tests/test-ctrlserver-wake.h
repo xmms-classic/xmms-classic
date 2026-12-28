@@ -34,6 +34,7 @@ typedef struct
 	gboolean entered;
 	guint16 self_command;
 	gboolean self_ok;
+	gboolean reject_next;
 	gint action_delay_ms;
 	guint served;
 	guint actions;
@@ -49,19 +50,22 @@ WakeHarness;
 static WakeHarness *active;
 static gint wake_connect(WakeHarness *harness);
 
-static gboolean wake_reply_inline(gint fd, const ClientPktHeader *hdr,
-				  gpointer data, XmmsCtrlOutbox *outbox)
+static gboolean wake_reply_inline(PacketNode *pkt, XmmsCtrlOutbox *outbox)
 {
 	WakeHarness *harness = active;
 
-	if (hdr->command != CMD_PING)
+	if (pkt->hdr.command == CMD_GET_VERSION)
+	{
+		xmms_ctrl_packet_finish_gint(pkt, outbox, 0x09a3);
+		return TRUE;
+	}
+	if (pkt->hdr.command != CMD_PING)
 		return FALSE;
-	g_free(data);
 	g_mutex_lock(&harness->lock);
 	harness->inline_queries++;
 	g_cond_broadcast(&harness->cond);
 	g_mutex_unlock(&harness->lock);
-	xmms_ctrl_outbox_queue_ack(outbox, fd, FALSE);
+	xmms_ctrl_packet_finish_ack(pkt, outbox);
 	return TRUE;
 }
 
@@ -80,8 +84,12 @@ static gboolean wake_run_packet(PacketNode *pkt)
 	WakeHarness *harness = active;
 	gint delay;
 	guint16 self_command;
+	gboolean reject;
 
 	g_mutex_lock(&harness->lock);
+	reject = harness->reject_next;
+	harness->reject_next = FALSE;
+	pkt->rejected = reject;
 	harness->action_thread = g_thread_self();
 	while (harness->block_actions)
 	{
@@ -145,6 +153,14 @@ static const CtrlDispatchOps wake_ops = {
 	.run_packet = wake_run_packet,
 };
 
+static void wake_record_served(WakeHarness *harness)
+{
+	g_mutex_lock(&harness->lock);
+	harness->served++;
+	g_cond_broadcast(&harness->cond);
+	g_mutex_unlock(&harness->lock);
+}
+
 static void wake_handle_request(gint fd, const ClientPktHeader *hdr,
 				gpointer data, gpointer user_data)
 {
@@ -153,10 +169,18 @@ static void wake_handle_request(gint fd, const ClientPktHeader *hdr,
 	ctrl_dispatch_handle(fd, hdr, data,
 			     xmms_ctrl_reactor_outbox(harness->reactor), TRUE,
 			     &wake_ops);
-	g_mutex_lock(&harness->lock);
-	harness->served++;
-	g_cond_broadcast(&harness->cond);
-	g_mutex_unlock(&harness->lock);
+	wake_record_served(harness);
+}
+
+static void wake_handle_v2(gint fd, const XmmsCtrlV2FrameHeader *hdr,
+			   gpointer data, gpointer user_data)
+{
+	WakeHarness *harness = user_data;
+
+	ctrl_dispatch_handle_v2(fd, hdr, data,
+				xmms_ctrl_reactor_outbox(harness->reactor),
+				TRUE, &wake_ops);
+	wake_record_served(harness);
 }
 
 static gpointer wake_reader_main(gpointer data)
@@ -179,6 +203,8 @@ static void wake_start(WakeHarness *harness)
 	harness->backend = fake_backend(&harness->fake);
 	harness->registry = xmms_ctrl_registry_new();
 	harness->reactor = xmms_ctrl_reactor_new(5000);
+	xmms_ctrl_reactor_set_v2_handler(harness->reactor, wake_handle_v2,
+					 harness);
 	harness->listen_fd = ctrl_test_listen(&harness->address);
 	harness->context = g_main_context_new();
 	active = harness;

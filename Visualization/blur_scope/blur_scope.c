@@ -83,20 +83,18 @@ static void inline draw_pixel_8(guchar *buffer,gint x, gint y, guchar c)
 void bscope_read_config(void)
 {
 	ConfigFile *cfg;
-	gchar *filename;
 
 	if(!config_read)
 	{
 		bscope_cfg.color = 0xFF3F7F;
-		filename = xmms_user_path("config");
-		cfg = xmms_cfg_open_file(filename);
+		cfg = xmms_cfg_open_default_file();
 
 		if (cfg)
 		{
 			xmms_cfg_read_int(cfg, "BlurScope", "color", &bscope_cfg.color);
 			xmms_cfg_free(cfg);
-		}
-		g_free(filename);
+		} else
+			xmms_cfg_free(cfg);
 		config_read = TRUE;
 	}
 }

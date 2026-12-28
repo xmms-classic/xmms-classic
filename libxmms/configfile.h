@@ -52,6 +52,9 @@ gboolean xmms_cfg_write_file(ConfigFile * cfg, gchar * filename);
 void xmms_cfg_free(ConfigFile * cfg);
 ConfigFile *xmms_cfg_open_default_file(void);
 gboolean xmms_cfg_write_default_file(ConfigFile * cfg);
+void xmms_cfg_lock_file(void);
+void xmms_cfg_unlock_file(void);
+void xmms_cfg_set_write_hook(void (*hook)(void));
 
 gboolean xmms_cfg_read_string(ConfigFile * cfg, gchar * section, gchar * key, gchar ** value);
 gboolean xmms_cfg_read_int(ConfigFile * cfg, gchar * section, gchar * key, gint * value);

@@ -41,6 +41,7 @@ gchar *plugin_dir_list[] = { NULL, NULL };
 Skin *skin;
 
 static gchar *mock_general_list;
+static OutputPlugin *mock_output_plugin;
 
 gchar *output_plugin_resolve_default(const gchar *configured,
 				     const gchar *output_plugin_dir)
@@ -51,7 +52,7 @@ gchar *output_plugin_resolve_default(const gchar *configured,
 
 OutputPlugin *get_current_output_plugin(void)
 {
-	return NULL;
+	return mock_output_plugin;
 }
 
 gchar *general_stringify_enabled_list(void)
@@ -139,6 +140,7 @@ static void setup_fixture(void)
 	g_setenv("XMMS_USER_DIR", dir, TRUE);
 	g_free(mock_general_list);
 	mock_general_list = NULL;
+	mock_output_plugin = NULL;
 	xmms_first_run = FALSE;
 	cvr_default_state_reset();
 	if (skin)
@@ -185,6 +187,13 @@ static void teardown_fixture(gchar *dir)
 	g_unsetenv("XMMS_USER_DIR");
 	g_free(mock_general_list);
 	mock_general_list = NULL;
+	mock_output_plugin = NULL;
+}
+
+static void save_config_now(void)
+{
+	save_config();
+	g_assert_true(config_save_flush());
 }
 
 static void test_pure_plugin_list_matching(void)
@@ -243,7 +252,7 @@ static void test_fresh_config_defaults_and_first_save(void)
 	g_assert_true(value);
 
 	simulate_runtime_loader();
-	save_config();
+	save_config_now();
 	value = read_marker(dir, &present);
 	g_assert_true(present && value);
 	list = read_gplugin_key(dir);
@@ -258,6 +267,29 @@ static void test_fresh_config_defaults_and_first_save(void)
 							&online);
 	g_assert_false(online_present && online);
 	xmms_cfg_free(file);
+	teardown_fixture(dir);
+}
+
+static void test_output_plugin_saved_as_basename(void)
+{
+	OutputPlugin plugin = { 0 };
+	ConfigFile *file;
+	gchar *value = NULL;
+	gchar *dir;
+
+	setup_fixture();
+	dir = current_user_dir();
+	read_config();
+	plugin.filename = "/nonexistent/plugins/Output/libOSS.so";
+	mock_output_plugin = &plugin;
+	save_config_now();
+	file = open_user_config(dir);
+	g_assert_true(xmms_cfg_read_string(file, "xmms", "output_plugin",
+					   &value));
+	g_assert_cmpstr(value, ==, "libOSS.so");
+	g_free(value);
+	xmms_cfg_free(file);
+	mock_output_plugin = NULL;
 	teardown_fixture(dir);
 }
 
@@ -281,7 +313,7 @@ static void test_upgrade_enables_once_and_saves_marker(void)
 
 	simulate_runtime_loader();
 	g_assert_true(cvr_default_take_save_pending() == FALSE);
-	save_config();
+	save_config_now();
 
 	value = read_marker(dir, &present);
 	g_assert_true(present && value);
@@ -313,7 +345,7 @@ static void test_upgrade_prior_closer_preserves_position_and_includes_cvr(void)
 	g_assert_true(cvr_default_plugin_listed(cfg.enabled_gplugins));
 	g_assert_true(cvr_default_take_save_pending());
 	simulate_runtime_loader();
-	save_config();
+	save_config_now();
 
 	value = read_marker(dir, &present);
 	g_assert_true(present && value);
@@ -353,7 +385,7 @@ static void test_upgrade_already_enabled_untouched_but_marked(void)
 	g_assert_true(cvr_default_take_save_pending());
 	g_assert_false(cvr_default_auto_enabled());
 	simulate_runtime_loader();
-	save_config();
+	save_config_now();
 
 	value = read_marker(dir, &present);
 	g_assert_true(present && value);
@@ -384,7 +416,7 @@ static void test_marker_true_never_resurrects_without_gplugin_key(void)
 	g_assert_null(cfg.enabled_gplugins);
 	g_assert_false(cvr_default_take_save_pending());
 	simulate_runtime_loader();
-	save_config();
+	save_config_now();
 
 	value = read_marker(dir, &present);
 	g_assert_true(present && value);
@@ -413,7 +445,7 @@ static void test_separate_user_dirs_migrate_independently(void)
 	read_config();
 	g_assert_true(cvr_default_take_save_pending());
 	simulate_runtime_loader();
-	save_config();
+	save_config_now();
 	value = read_marker(dir_a, &present);
 	g_assert_true(present && value);
 
@@ -426,7 +458,7 @@ static void test_separate_user_dirs_migrate_independently(void)
 	read_config();
 	g_assert_true(cvr_default_take_save_pending());
 	simulate_runtime_loader();
-	save_config();
+	save_config_now();
 	value = read_marker(dir_b, &present);
 	g_assert_true(present && value);
 
@@ -446,6 +478,8 @@ int main(int argc, char **argv)
 			test_pure_plugin_list_matching);
 	g_test_add_func("/cvr-default/fresh-config-defaults-and-first-save",
 			test_fresh_config_defaults_and_first_save);
+	g_test_add_func("/cvr-default/output-plugin-basename",
+			test_output_plugin_saved_as_basename);
 	g_test_add_func("/cvr-default/upgrade-enables-once-and-saves-marker",
 			test_upgrade_enables_once_and_saves_marker);
 	g_test_add_func("/cvr-default/upgrade-prior-closer-included",

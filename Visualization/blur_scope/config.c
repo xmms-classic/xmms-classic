@@ -31,18 +31,13 @@ static void color_changed(GtkWidget *w, gpointer data)
 static void configure_ok(GtkWidget *w, gpointer data)
 {
 	ConfigFile *cfg;
-	gchar *filename;
 
 
-	filename = xmms_user_path("config");
-	cfg = xmms_cfg_open_file(filename);
-	if (!cfg)
-		cfg = xmms_cfg_new();
+	cfg = xmms_cfg_open_default_file();
 	color_changed(NULL, NULL);
 	xmms_cfg_write_int(cfg, "BlurScope", "color", bscope_cfg.color);
-	xmms_cfg_write_file(cfg, filename);
+	xmms_cfg_write_default_file(cfg);
 	xmms_cfg_free(cfg);
-	g_free(filename);
 	gtk_window_destroy(GTK_WINDOW(configure_win));
 }
 

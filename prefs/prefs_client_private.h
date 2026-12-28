@@ -82,6 +82,8 @@ void prefs_client_async_request(PrefsClient *client, guint16 command,
 				GCancellable *cancellable,
 				PrefsClientRawCallback callback,
 				gpointer data);
+gboolean prefs_client_send_status(PrefsClient *client, guint16 command,
+				    const void *argument, guint32 length);
 gboolean prefs_client_sync_request(PrefsClient *client, guint16 command,
 				   const void *argument, guint32 length,
 				   const gchar *baseline_section,

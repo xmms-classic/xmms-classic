@@ -47,6 +47,10 @@ struct Config;
 
 void window_positions_read_config(ConfigFile *file, struct Config *cfg);
 void window_positions_write_config(ConfigFile *file, const struct Config *cfg);
+void window_positions_write_config_tracked(ConfigFile *file,
+					   const struct Config *cfg,
+					   WindowConfigRemoveFunc remove,
+					   gpointer data);
 void window_positions_meta_clear(WindowPositionMeta *meta);
 void window_positions_set_display(struct Config *cfg,
 				  WindowRecoveryRole role, gint x, gint y);

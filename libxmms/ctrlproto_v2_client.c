@@ -1,4 +1,5 @@
 /*  XMMS - Cross-platform multimedia player
+ *  Copyright (C) 2026 XMMS Classic contributors
  *  Copyright (C) 1998-2004  Peter Alm, Mikael Alm, Olle Hallnas,
  *                           Thomas Nilsson and 4Front Technologies
  *  Copyright (C) 1999-2004  Haavard Kvaalen
@@ -31,50 +32,6 @@
 #include "ctrlproto.h"
 #include "ctrlproto_v2_internal.h"
 
-
-static gboolean recv_exact_timeout(gint fd, void *buffer, gsize count,
-				   gint timeout_ms)
-{
-	guint8 *out = buffer;
-	gsize used = 0;
-	gint64 deadline = timeout_ms < 0 ? -1 :
-		g_get_monotonic_time() + (gint64) timeout_ms * 1000;
-
-	while (used < count)
-	{
-		ssize_t got = recv(fd, out + used, count - used, MSG_DONTWAIT);
-		struct pollfd pfd = { fd, POLLIN, 0 };
-		gint wait_ms = -1;
-		gint ready;
-
-		if (got > 0)
-		{
-			used += (gsize) got;
-			continue;
-		}
-		if (got == 0)
-			return FALSE;
-		if (errno == EINTR)
-			continue;
-		if (errno != EAGAIN && errno != EWOULDBLOCK)
-			return FALSE;
-		if (deadline >= 0)
-		{
-			gint64 left = deadline - g_get_monotonic_time();
-
-			if (left <= 0)
-				return FALSE;
-			wait_ms = (gint) ((left + 999) / 1000);
-		}
-		ready = poll(&pfd, 1, wait_ms);
-		if (ready < 0 && errno != EINTR)
-			return FALSE;
-		if (ready == 0)
-			return FALSE;
-	}
-	return TRUE;
-}
-
 XmmsCtrlV2HandshakeResult xmms_ctrl_v2_handshake(gint fd, guint16 min_version,
 						 guint16 max_version,
 						 guint32 capabilities,
@@ -97,13 +54,13 @@ XmmsCtrlV2HandshakeResult xmms_ctrl_v2_handshake(gint fd, guint16 min_version,
 	xmms_ctrl_v2_probe_encode(&request, probe);
 	if (!xmms_ctrl_send_request(fd, CMD_PING, probe, sizeof (probe)))
 		return XMMS_CTRL_V2_HANDSHAKE_ERROR;
-	if (!recv_exact_timeout(fd, first, sizeof (first), timeout_ms))
+	if (!xmms_ctrl_v2_recv_exact_timeout(fd, first, sizeof (first), timeout_ms))
 		return XMMS_CTRL_V2_HANDSHAKE_ERROR;
 	if (memcmp(first, XMMS_CTRL_V2_FRAME_MAGIC, XMMS_CTRL_V2_FRAME_MAGIC_SIZE) != 0)
 	{
 		memset(&v1_header, 0, sizeof (v1_header));
 		v1_header.version = xmms_ctrl_v2_get_le16(first);
-		if (!recv_exact_timeout(fd, header_bytes + 4,
+		if (!xmms_ctrl_v2_recv_exact_timeout(fd, header_bytes + 4,
 					sizeof (ServerPktHeader) - 4,
 					timeout_ms))
 			return XMMS_CTRL_V2_HANDSHAKE_ERROR;
@@ -114,7 +71,7 @@ XmmsCtrlV2HandshakeResult xmms_ctrl_v2_handshake(gint fd, guint16 min_version,
 		return XMMS_CTRL_V2_HANDSHAKE_ERROR;
 	}
 	memcpy(header_bytes, first, sizeof (first));
-	if (!recv_exact_timeout(fd, header_bytes + 4,
+	if (!xmms_ctrl_v2_recv_exact_timeout(fd, header_bytes + 4,
 				sizeof (header_bytes) - 4, timeout_ms))
 		return XMMS_CTRL_V2_HANDSHAKE_ERROR;
 	if (!xmms_ctrl_v2_header_decode(header_bytes, &header) ||
@@ -123,7 +80,7 @@ XmmsCtrlV2HandshakeResult xmms_ctrl_v2_handshake(gint fd, guint16 min_version,
 	    header.request_id != 0 || header.command != CMD_V2_HELLO ||
 	    header.length != XMMS_CTRL_V2_HELLO_REPLY_SIZE)
 		return XMMS_CTRL_V2_HANDSHAKE_ERROR;
-	if (!recv_exact_timeout(fd, payload, sizeof (payload), timeout_ms))
+	if (!xmms_ctrl_v2_recv_exact_timeout(fd, payload, sizeof (payload), timeout_ms))
 		return XMMS_CTRL_V2_HANDSHAKE_ERROR;
 	if (!xmms_ctrl_v2_hello_reply_decode(payload, sizeof (payload),
 					     &decoded))
@@ -138,53 +95,14 @@ XmmsCtrlV2HandshakeResult xmms_ctrl_v2_handshake(gint fd, guint16 min_version,
 	return XMMS_CTRL_V2_HANDSHAKE_ERROR;
 }
 
-gboolean xmms_ctrl_v2_send_ping(gint fd, guint32 request_id)
+XmmsCtrlV2Outcome xmms_ctrl_v2_client_sync(XmmsCtrlV2Client *client,
+					   gint timeout_ms)
 {
-	XmmsCtrlV2FrameHeader header = {
-		XMMS_CTRL_PROTOCOL_VERSION_V2,
-		XMMS_CTRL_V2_FRAME_REQUEST, 0, request_id, CMD_PING, 0
-	};
+	XmmsCtrlV2Reply reply = { { 0 }, NULL };
+	XmmsCtrlV2Outcome outcome;
 
-	return xmms_ctrl_v2_send_frame(fd, &header, NULL, 0);
-}
-
-gboolean xmms_ctrl_v2_recv_reply_timeout(gint fd, guint32 request_id,
-					 guint32 command, gpointer *data,
-					 guint32 *length, gint timeout_ms)
-{
-	XmmsCtrlV2FrameHeader header;
-	guint8 bytes[XMMS_CTRL_V2_HEADER_SIZE];
-	gpointer payload = NULL;
-
-	if (data)
-		*data = NULL;
-	if (length)
-		*length = 0;
-	if (!recv_exact_timeout(fd, bytes, sizeof (bytes), timeout_ms))
-		return FALSE;
-	if (!xmms_ctrl_v2_header_decode(bytes, &header) ||
-	    header.version != XMMS_CTRL_PROTOCOL_VERSION_V2 ||
-	    header.type != XMMS_CTRL_V2_FRAME_REPLY ||
-	    header.request_id != request_id || header.command != command ||
-	    header.length > XMMS_CTRL_V2_MAX_PAYLOAD)
-		return FALSE;
-	if (header.length > 0)
-	{
-		payload = g_try_malloc0(header.length);
-		if (!payload)
-			return FALSE;
-		if (!recv_exact_timeout(fd, payload, header.length,
-					timeout_ms))
-		{
-			g_free(payload);
-			return FALSE;
-		}
-	}
-	if (data)
-		*data = payload;
-	else
-		g_free(payload);
-	if (length)
-		*length = header.length;
-	return TRUE;
+	outcome = xmms_ctrl_v2_client_request(client, CMD_SYNC, NULL, 0,
+					      &reply, timeout_ms);
+	g_free(reply.data);
+	return outcome;
 }

@@ -82,19 +82,17 @@ VisPlugin *get_vplugin_info(void)
 void oglspectrum_read_config(void)
 {
 	ConfigFile *cfg;
-	gchar *filename;
 
 	oglspectrum_cfg.tdfx_mode = FALSE;
 
-	filename = xmms_user_path("config");
-	cfg = xmms_cfg_open_file(filename);
+	cfg = xmms_cfg_open_default_file();
 
 	if (cfg)
 	{
 		xmms_cfg_read_boolean(cfg, "OpenGL Spectrum", "tdfx_fullscreen", &oglspectrum_cfg.tdfx_mode);
 		xmms_cfg_free(cfg);
-	}
-	g_free(filename);
+	} else
+		xmms_cfg_free(cfg);
 }
 
 static void oglspectrum_init(void)

@@ -16,11 +16,15 @@ typedef struct
 	gchar *stored_value;
 	gboolean set_called;
 	guint16 set_category;
-	guint16 set_index;
+	gchar *set_identity;
 	gboolean set_enabled;
+	gboolean refuse_config_set;
+	gboolean refuse_set_enabled;
 	gboolean configure_called;
 	gboolean about_called;
-	guint16 output_index;
+	gchar *configure_identity;
+	gchar *about_identity;
+	gchar *output_identity;
 	gboolean select_called;
 	XmmsCtrlVisRequest vis_request;
 	XmmsCtrlVisFrame vis_frame;
@@ -29,46 +33,53 @@ typedef struct
 FakeBackend;
 
 static inline gboolean fake_set_plugin_enabled(gpointer user_data,
-					       guint16 category, guint16 index,
+					       guint16 category,
+					       const gchar *identity,
 					       gboolean enabled)
 {
 	FakeBackend *fake = user_data;
 
 	fake->set_called = TRUE;
 	fake->set_category = category;
-	fake->set_index = index;
+	g_free(fake->set_identity);
+	fake->set_identity = g_strdup(identity);
 	fake->set_enabled = enabled;
-	return TRUE;
+	return !fake->refuse_set_enabled;
 }
 
 static inline gboolean fake_plugin_configure(gpointer user_data,
-					     guint16 category, guint16 index)
+					     guint16 category,
+					     const gchar *identity)
 {
 	FakeBackend *fake = user_data;
 
 	fake->configure_called = TRUE;
 	fake->set_category = category;
-	fake->set_index = index;
+	g_free(fake->configure_identity);
+	fake->configure_identity = g_strdup(identity);
 	return TRUE;
 }
 
 static inline gboolean fake_plugin_about(gpointer user_data, guint16 category,
-					 guint16 index)
+					 const gchar *identity)
 {
 	FakeBackend *fake = user_data;
 
 	fake->about_called = TRUE;
 	fake->set_category = category;
-	fake->set_index = index;
+	g_free(fake->about_identity);
+	fake->about_identity = g_strdup(identity);
 	return TRUE;
 }
 
-static inline gboolean fake_select_output(gpointer user_data, guint16 index)
+static inline gboolean fake_select_output(gpointer user_data,
+					  const gchar *identity)
 {
 	FakeBackend *fake = user_data;
 
 	fake->select_called = TRUE;
-	fake->output_index = index;
+	g_free(fake->output_identity);
+	fake->output_identity = g_strdup(identity);
 	return TRUE;
 }
 
@@ -102,7 +113,7 @@ static inline gboolean fake_config_set(gpointer user_data,
 	fake->enabled_section = g_strdup(section);
 	fake->enabled_key = g_strdup(key);
 	fake->stored_value = g_strdup(value);
-	return TRUE;
+	return !fake->refuse_config_set;
 }
 
 static inline gboolean fake_vis_frame(gpointer user_data,
@@ -128,7 +139,28 @@ static inline GPtrArray *fake_list_plugins(gpointer user_data,
 	FakeBackend *fake = user_data;
 
 	fake->last_category = category;
+	if (!fake->plugins)
+		fake->plugins = g_ptr_array_new_with_free_func(
+			xmms_ctrl_plugin_info_free);
 	return g_ptr_array_ref(fake->plugins);
+}
+
+static inline XmmsCtrlPluginInfo *fake_add_plugin(FakeBackend *fake,
+						  guint16 index,
+						  guint16 category,
+						  guint16 flags,
+						  const gchar *identity,
+						  const gchar *description)
+{
+	XmmsCtrlPluginInfo *info;
+
+	if (!fake->plugins)
+		fake->plugins = g_ptr_array_new_with_free_func(
+			xmms_ctrl_plugin_info_free);
+	info = xmms_ctrl_plugin_info_new(index, category, flags, identity,
+					 description);
+	g_ptr_array_add(fake->plugins, info);
+	return info;
 }
 
 static inline XmmsCtrlBackend fake_backend(FakeBackend *fake)

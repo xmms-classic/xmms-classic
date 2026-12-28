@@ -561,7 +561,6 @@ static void mikmod_widget_destroyed(GtkWidget * widget, gpointer data)
 static void config_ok(GtkWidget * widget, gpointer data)
 {
 	ConfigFile *cfg;
-	gchar *filename;
 
 	if (gtk_check_button_get_active(GTK_CHECK_BUTTON(Res_8)))
 		mikmod_cfg.force8bit = 1;
@@ -590,10 +589,7 @@ static void config_ok(GtkWidget * widget, gpointer data)
 	mikmod_cfg.def_pansep = (guchar)gtk_adjustment_get_value(GTK_ADJUSTMENT(pansep_adj));
 	md_pansep = mikmod_cfg.def_pansep;
 
-	filename = xmms_user_path("config");
-	cfg = xmms_cfg_open_file(filename);
-	if (!cfg)
-		cfg = xmms_cfg_new();
+	cfg = xmms_cfg_open_default_file();
 
 	xmms_cfg_write_int(cfg, "MIKMOD", "mixing_freq", mikmod_cfg.mixing_freq);
 	xmms_cfg_write_int(cfg, "MIKMOD", "volumefadeout", mikmod_cfg.volumefadeout);
@@ -604,9 +600,8 @@ static void config_ok(GtkWidget * widget, gpointer data)
 	xmms_cfg_write_int(cfg, "MIKMOD", "interpolation", mikmod_cfg.interpolation);
 	xmms_cfg_write_int(cfg, "MIKMOD", "panning_separation", mikmod_cfg.def_pansep);
 
-	xmms_cfg_write_file(cfg, filename);
+	xmms_cfg_write_default_file(cfg);
 	xmms_cfg_free(cfg);
-	g_free(filename);
 	gtk_window_destroy(GTK_WINDOW(mikmod_conf_window));
 }
 

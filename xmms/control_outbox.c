@@ -13,6 +13,7 @@
 typedef struct
 {
 	gint fd;
+	gint source_fd;
 	GByteArray *buffer;
 	gsize inflight;
 	gint64 deadline_us;
@@ -22,6 +23,7 @@ typedef struct
 struct XmmsCtrlOutbox
 {
 	GHashTable *conns;
+	GHashTable *sources;
 	GMutex lock;
 	gsize max_pending;
 	gsize max_total;
@@ -54,6 +56,7 @@ XmmsCtrlOutbox *xmms_ctrl_outbox_new_with_timeout(gsize max_pending,
 	XmmsCtrlOutbox *outbox = g_new0(XmmsCtrlOutbox, 1);
 
 	outbox->conns = g_hash_table_new(g_direct_hash, g_direct_equal);
+	outbox->sources = g_hash_table_new(g_direct_hash, g_direct_equal);
 	g_mutex_init(&outbox->lock);
 	outbox->max_pending = max_pending;
 	outbox->max_total = max_total;
@@ -70,13 +73,20 @@ static void conn_free(OutConn *conn)
 	g_free(conn);
 }
 
+static void forget_conn_locked(XmmsCtrlOutbox *outbox, OutConn *conn)
+{
+	g_hash_table_remove(outbox->conns, fd_key(conn->fd));
+	if (conn->source_fd >= 0)
+		g_hash_table_remove(outbox->sources, fd_key(conn->source_fd));
+}
+
 static OutConn *take_conn_locked(XmmsCtrlOutbox *outbox, gint fd)
 {
 	OutConn *conn = g_hash_table_lookup(outbox->conns, fd_key(fd));
 
 	if (!conn)
 		return NULL;
-	g_hash_table_remove(outbox->conns, fd_key(fd));
+	forget_conn_locked(outbox, conn);
 	outbox->pending_bytes -= conn->buffer->len + conn->inflight;
 	return conn;
 }
@@ -100,8 +110,26 @@ void xmms_ctrl_outbox_free(XmmsCtrlOutbox *outbox)
 	outbox->pending_bytes = 0;
 	g_mutex_unlock(&outbox->lock);
 	g_hash_table_destroy(outbox->conns);
+	g_hash_table_destroy(outbox->sources);
 	g_mutex_clear(&outbox->lock);
 	g_free(outbox);
+}
+
+void xmms_ctrl_outbox_discard_fd(XmmsCtrlOutbox *outbox, gint fd)
+{
+	OutConn *conn;
+
+	if (!outbox)
+		return;
+	g_mutex_lock(&outbox->lock);
+	conn = g_hash_table_lookup(outbox->sources, fd_key(fd));
+	if (conn)
+	{
+		forget_conn_locked(outbox, conn);
+		outbox->pending_bytes -= conn->buffer->len + conn->inflight;
+	}
+	g_mutex_unlock(&outbox->lock);
+	conn_free(conn);
 }
 
 guint xmms_ctrl_outbox_pending_count(XmmsCtrlOutbox *outbox)
@@ -151,6 +179,9 @@ gint xmms_ctrl_outbox_expire(XmmsCtrlOutbox *outbox)
 			continue;
 		if (!conn->broken && conn->deadline_us > now_us)
 			continue;
+		if (conn->source_fd >= 0)
+			g_hash_table_remove(outbox->sources,
+					    fd_key(conn->source_fd));
 		g_hash_table_iter_remove(&iter);
 		outbox->pending_bytes -= conn->buffer->len + conn->inflight;
 		dead = g_list_prepend(dead, conn);
@@ -204,6 +235,8 @@ static gboolean queue_frame(XmmsCtrlOutbox *outbox, gint fd,
 
 	g_mutex_lock(&outbox->lock);
 	conn = g_hash_table_lookup(outbox->conns, fd_key(fd));
+	if (!conn && keep_open)
+		conn = g_hash_table_lookup(outbox->sources, fd_key(fd));
 	if (conn)
 	{
 		gsize queued;
@@ -246,9 +279,12 @@ static gboolean queue_frame(XmmsCtrlOutbox *outbox, gint fd,
 		}
 		conn = g_new0(OutConn, 1);
 		conn->fd = target_fd;
+		conn->source_fd = keep_open ? fd : -1;
 		conn->buffer = g_byte_array_new();
 		conn->deadline_us = g_get_monotonic_time() + outbox->timeout_us;
 		g_hash_table_insert(outbox->conns, fd_key(target_fd), conn);
+		if (keep_open)
+			g_hash_table_insert(outbox->sources, fd_key(fd), conn);
 	}
 	g_byte_array_append(conn->buffer, frame->data, frame->len);
 	outbox->pending_bytes += frame_len;
@@ -330,7 +366,7 @@ static OutConn *take_broken_locked(XmmsCtrlOutbox *outbox, OutConn *conn)
 		return NULL;
 	outbox->pending_bytes -= conn->inflight;
 	conn->inflight = 0;
-	g_hash_table_remove(outbox->conns, fd_key(conn->fd));
+	forget_conn_locked(outbox, conn);
 	return conn;
 }
 
@@ -397,7 +433,7 @@ static void flush_fd(XmmsCtrlOutbox *outbox, gint fd)
 			}
 			if (conn->buffer->len == 0)
 			{
-				g_hash_table_remove(outbox->conns, fd_key(fd));
+				forget_conn_locked(outbox, conn);
 				g_mutex_unlock(&outbox->lock);
 				conn_free(conn);
 				return;

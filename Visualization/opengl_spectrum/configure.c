@@ -21,18 +21,13 @@ static void configure_destroyed(GtkWidget * widget, gpointer data)
 static void configure_ok(GtkWidget *w, gpointer data)
 {
 	ConfigFile *cfg;
-	gchar *filename;
 
 	oglspectrum_cfg.tdfx_mode = gtk_check_button_get_active(GTK_CHECK_BUTTON(options_3dfx_fullscreen));
 
-	filename = xmms_user_path("config");
-	cfg = xmms_cfg_open_file(filename);
-	if (!cfg)
-		cfg = xmms_cfg_new();
+	cfg = xmms_cfg_open_default_file();
 	xmms_cfg_write_boolean(cfg, "OpenGL Spectrum", "tdfx_fullscreen", oglspectrum_cfg.tdfx_mode);
-	xmms_cfg_write_file(cfg, filename);
+	xmms_cfg_write_default_file(cfg);
 	xmms_cfg_free(cfg);
-	g_free(filename);
 
 	gtk_window_destroy(GTK_WINDOW(configure_win));
 }

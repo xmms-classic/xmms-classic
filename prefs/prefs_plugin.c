@@ -146,10 +146,15 @@ void prefs_plugin_set_enabled_async(gint index, gboolean enabled,
 	context->update_entry = TRUE;
 	context->index = index;
 	context->enabled = enabled;
-	prefs_client_set_plugin_enabled_async(plugin_client,
-					      plugin_category(kind),
-					      entry->index, enabled,
-					      cancel, action_ready, context);
+	if (entry->identity && entry->identity[0])
+		prefs_client_set_plugin_enabled_by_identity_async(
+			plugin_client, plugin_category(kind), entry->identity,
+			enabled, cancel, action_ready, context);
+	else
+		prefs_client_set_plugin_enabled_async(plugin_client,
+						      plugin_category(kind),
+						      entry->index, enabled,
+						      cancel, action_ready, context);
 }
 
 void prefs_plugin_configure_async(gint index, PrefPluginAsyncDone done,
@@ -168,10 +173,15 @@ void prefs_plugin_configure_async(gint index, PrefPluginAsyncDone done,
 	context->kind = kind;
 	context->done = done;
 	context->data = data;
-	prefs_client_plugin_configure_async(plugin_client,
-					    plugin_category(kind),
-					    entry->index, cancel,
-					    action_ready, context);
+	if (entry->identity && entry->identity[0])
+		prefs_client_plugin_configure_by_identity_async(
+			plugin_client, plugin_category(kind), entry->identity,
+			cancel, action_ready, context);
+	else
+		prefs_client_plugin_configure_async(plugin_client,
+						    plugin_category(kind),
+						    entry->index, cancel,
+						    action_ready, context);
 }
 
 void prefs_plugin_about_async(gint index, PrefPluginAsyncDone done,
@@ -190,10 +200,15 @@ void prefs_plugin_about_async(gint index, PrefPluginAsyncDone done,
 	context->kind = kind;
 	context->done = done;
 	context->data = data;
-	prefs_client_plugin_about_async(plugin_client,
-					plugin_category(kind),
-					entry->index, cancel,
-					action_ready, context);
+	if (entry->identity && entry->identity[0])
+		prefs_client_plugin_about_by_identity_async(
+			plugin_client, plugin_category(kind), entry->identity,
+			cancel, action_ready, context);
+	else
+		prefs_client_plugin_about_async(plugin_client,
+						plugin_category(kind),
+						entry->index, cancel,
+						action_ready, context);
 }
 
 typedef struct

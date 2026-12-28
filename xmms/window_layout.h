@@ -42,6 +42,9 @@ void window_layout_fit_workareas(WindowRect *rects, const gboolean *present,
 void window_layout_reset(void);
 void window_layout_read_config(ConfigFile *file);
 void window_layout_write_config(ConfigFile *file);
+void window_layout_write_config_tracked(ConfigFile *file,
+					WindowConfigRemoveFunc remove,
+					gpointer data);
 gboolean window_layout_load_shown(gint scale, WindowRect rects[4],
 				  gboolean present[4]);
 void window_layout_apply_sizes(gint scale, const WindowRect rects[4],

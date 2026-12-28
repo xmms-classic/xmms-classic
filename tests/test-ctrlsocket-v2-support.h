@@ -122,6 +122,45 @@ static inline void v2_server_handle(gint fd, const ClientPktHeader *hdr,
 	close(fd);
 }
 
+static inline void v2_server_handle_v2(gint fd,
+				       const XmmsCtrlV2FrameHeader *hdr,
+				       gpointer data, gpointer user_data)
+{
+	V2Server *server = user_data;
+	XmmsCtrlOutbox *outbox =
+		xmms_ctrl_reactor_outbox(server->reactor);
+	XmmsCtrlV2FrameHeader reply = {
+		XMMS_CTRL_PROTOCOL_VERSION_V2, XMMS_CTRL_V2_FRAME_REPLY,
+		0, hdr->request_id, hdr->command, 0
+	};
+	GByteArray *frame = NULL;
+	gint version = 0x09a3;
+
+	if (hdr->command == CMD_GET_VERSION)
+	{
+		if (xmms_ctrl_v2_frame_encode(&reply, &version,
+					      sizeof (version), &frame))
+		{
+			xmms_ctrl_outbox_queue_frame(outbox, fd,
+						     frame->data, frame->len,
+						     TRUE);
+			g_byte_array_free(frame, TRUE);
+		}
+	}
+	else
+	{
+		reply.flags = XMMS_CTRL_V2_FLAG_REJECTED;
+		if (xmms_ctrl_v2_frame_encode(&reply, NULL, 0, &frame))
+		{
+			xmms_ctrl_outbox_queue_frame(outbox, fd,
+						     frame->data, frame->len,
+						     TRUE);
+			g_byte_array_free(frame, TRUE);
+		}
+	}
+	g_free(data);
+}
+
 static inline gpointer v2_server_main(gpointer data)
 {
 	V2Server *server = data;
@@ -140,6 +179,8 @@ static inline void v2_server_start(V2Server *server, gint session,
 	v2_use_mode(abstract_mode);
 	server->listen_fd = v2_listen(session, address);
 	server->reactor = xmms_ctrl_reactor_new(500);
+	xmms_ctrl_reactor_set_v2_handler(server->reactor,
+					 v2_server_handle_v2, server);
 	server->thread = g_thread_new("v2-server", v2_server_main,
 				      server);
 }

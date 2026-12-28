@@ -141,7 +141,8 @@ void init_plugins(void)
 	}
 
 	op_data->output_list = g_list_sort(op_data->output_list, outputlist_compare_func);
-	if (!op_data->current_output_plugin && g_list_length(op_data->output_list))
+	if ((!cfg.outputplugin || !cfg.outputplugin[0]) &&
+	    !op_data->current_output_plugin && g_list_length(op_data->output_list))
 		op_data->current_output_plugin = op_data->output_list->data;
 	ip_data->input_list = g_list_sort(ip_data->input_list, inputlist_compare_func);
 	ep_data->effect_list = g_list_sort(ep_data->effect_list, effectlist_compare_func);
@@ -173,7 +174,8 @@ void init_plugins(void)
 	while (node)
 	{
 		OutputPlugin *op = node->data;
-		if (!strcmp(g_basename(cfg.outputplugin),
+		if (cfg.outputplugin && cfg.outputplugin[0] &&
+		    !strcmp(g_basename(cfg.outputplugin),
 			    g_basename(op->filename)))
 			op_data->current_output_plugin = op;
 		if (op->init)

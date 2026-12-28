@@ -146,6 +146,92 @@ static void test_repeated_enumeration(void)
 			 XMMS_CTRL_PLUGIN_VIS_CLIENT);
 }
 
+
+static void test_plugin_stable_identities(void)
+{
+	FakeServer server;
+	gint session = new_session();
+	PrefsClient *client;
+	GPtrArray *plugins;
+	PrefsPluginEntry *entry;
+
+	server_start(&server, session);
+	client = prefs_client_new(session);
+	plugins = prefs_client_list_plugins(client, XMMS_CTRL_PLUGIN_INPUT);
+	g_assert_nonnull(plugins);
+	g_assert_cmpuint(plugins->len, ==, 2);
+	entry = g_ptr_array_index(plugins, 0);
+	g_assert_cmpstr(entry->identity, ==, "first.so");
+	entry = g_ptr_array_index(plugins, 1);
+	g_assert_cmpstr(entry->identity, ==, "second.so");
+	g_ptr_array_unref(plugins);
+	g_assert_true(prefs_client_set_plugin_enabled_by_identity(
+		client, XMMS_CTRL_PLUGIN_INPUT, "second.so", FALSE));
+	g_assert_cmpstr(server.last_identity, ==, "second.so");
+	g_assert_false(server.last_enabled);
+	g_assert_true(prefs_client_plugin_configure_by_identity(
+		client, XMMS_CTRL_PLUGIN_INPUT, "second.so"));
+	g_assert_cmpstr(server.last_identity, ==, "second.so");
+	g_assert_true(prefs_client_plugin_about_by_identity(
+		client, XMMS_CTRL_PLUGIN_INPUT, "second.so"));
+	g_assert_true(prefs_client_select_output_by_identity(
+		client, "second.so"));
+	g_assert_cmpstr(server.last_identity, ==, "second.so");
+	prefs_client_free(client);
+	server_stop(&server);
+
+	server_start(&server, session);
+	server.reverse_lists = TRUE;
+	client = prefs_client_new(session);
+	plugins = prefs_client_list_plugins(client, XMMS_CTRL_PLUGIN_OUTPUT);
+	g_assert_nonnull(plugins);
+	g_assert_cmpuint(plugins->len, ==, 2);
+	entry = g_ptr_array_index(plugins, 0);
+	g_assert_cmpuint(entry->index, ==, 0);
+	g_assert_cmpstr(entry->identity, ==, "second.so");
+	entry = g_ptr_array_index(plugins, 1);
+	g_assert_cmpuint(entry->index, ==, 1);
+	g_assert_cmpstr(entry->identity, ==, "first.so");
+	g_ptr_array_unref(plugins);
+	g_assert_true(prefs_client_select_output_by_identity(
+		client, "first.so"));
+	g_assert_cmpstr(server.last_identity, ==, "first.so");
+	prefs_client_free(client);
+	server_stop(&server);
+}
+
+static void test_plugin_legacy_fallback(void)
+{
+	FakeServer server;
+	gint session = new_session();
+	PrefsClient *client;
+	GPtrArray *plugins;
+	PrefsPluginEntry *entry;
+
+	server_start(&server, session);
+	server.legacy_lists = TRUE;
+	client = prefs_client_new(session);
+	plugins = prefs_client_list_plugins(client, XMMS_CTRL_PLUGIN_INPUT);
+	g_assert_nonnull(plugins);
+	g_assert_cmpuint(plugins->len, ==, 2);
+	entry = g_ptr_array_index(plugins, 0);
+	g_assert_null(entry->identity);
+	g_assert_cmpuint(entry->index, ==, 0);
+	entry = g_ptr_array_index(plugins, 1);
+	g_assert_null(entry->identity);
+	g_assert_cmpuint(entry->index, ==, 1);
+	g_ptr_array_unref(plugins);
+	g_assert_true(prefs_client_set_plugin_enabled(
+		client, XMMS_CTRL_PLUGIN_VIS, 3, FALSE));
+	g_assert_true(prefs_client_plugin_configure(
+		client, XMMS_CTRL_PLUGIN_INPUT, 2));
+	g_assert_true(prefs_client_select_output(client, 5));
+	prefs_client_free(client);
+	server_stop(&server);
+	g_assert_cmpint(server.list_calls, ==, 1);
+	g_assert_cmpuint(server.last_index, ==, 5);
+}
+
 static void test_config_round_trip(void)
 {
 	FakeServer server;
@@ -227,6 +313,10 @@ int main(int argc, char **argv)
 	g_test_add_func("/prefsclient/registration", test_registration);
 	g_test_add_func("/prefsclient/plugin-list", test_plugin_list);
 	g_test_add_func("/prefsclient/plugin-commands", test_plugin_commands);
+	g_test_add_func("/prefsclient/plugin-stable-identities",
+			test_plugin_stable_identities);
+	g_test_add_func("/prefsclient/plugin-legacy-fallback",
+			test_plugin_legacy_fallback);
 	g_test_add_func("/prefsclient/vis-client-category",
 			test_vis_client_category);
 	g_test_add_func("/prefsclient/repeated-enumeration",
@@ -247,6 +337,8 @@ int main(int argc, char **argv)
 			test_async_disconnect_vs_duplicate);
 	g_test_add_func("/prefsclient/async-plugin-commands",
 			test_async_plugin_commands);
+	g_test_add_func("/prefsclient/async-plugin-identities",
+			test_async_plugin_identities);
 	g_test_add_func("/prefsclient/async-baseline-skip",
 			test_async_baseline_skip);
 	return g_test_run();

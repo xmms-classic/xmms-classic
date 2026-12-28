@@ -35,6 +35,35 @@ static ConfigLine *xmms_cfg_create_string(ConfigSection * section, char * key, c
 static ConfigSection *xmms_cfg_find_section(ConfigFile * cfg, char * name);
 static ConfigLine *xmms_cfg_find_string(ConfigSection * section, char * key);
 
+static GRecMutex cfg_file_lock;
+static gsize cfg_file_lock_ready;
+static void (*cfg_write_hook)(void);
+
+static void ensure_file_lock(void)
+{
+	if (g_once_init_enter(&cfg_file_lock_ready))
+	{
+		g_rec_mutex_init(&cfg_file_lock);
+		g_once_init_leave(&cfg_file_lock_ready, 1);
+	}
+}
+
+void xmms_cfg_set_write_hook(void (*hook)(void))
+{
+	cfg_write_hook = hook;
+}
+
+void xmms_cfg_lock_file(void)
+{
+	ensure_file_lock();
+	g_rec_mutex_lock(&cfg_file_lock);
+}
+
+void xmms_cfg_unlock_file(void)
+{
+	g_rec_mutex_unlock(&cfg_file_lock);
+}
+
 ConfigFile *xmms_cfg_new(void)
 {
 	ConfigFile *cfg;
@@ -44,7 +73,7 @@ ConfigFile *xmms_cfg_new(void)
 	return cfg;
 }
 
-ConfigFile *xmms_cfg_open_file(gchar * filename)
+static ConfigFile *open_file_unlocked(gchar * filename)
 {
 	ConfigFile *cfg;
 
@@ -100,6 +129,16 @@ ConfigFile *xmms_cfg_open_file(gchar * filename)
 	return cfg;
 }
 
+ConfigFile *xmms_cfg_open_file(gchar * filename)
+{
+	ConfigFile *cfg;
+
+	xmms_cfg_lock_file();
+	cfg = open_file_unlocked(filename);
+	xmms_cfg_unlock_file();
+	return cfg;
+}
+
 gchar * xmms_cfg_get_default_filename(void)
 {
 	static char *filename = NULL;
@@ -112,13 +151,14 @@ ConfigFile * xmms_cfg_open_default_file(void)
 {
 	ConfigFile *ret;
 
+	if (cfg_write_hook) cfg_write_hook();
 	ret = xmms_cfg_open_file(xmms_cfg_get_default_filename());
 	if (!ret)
 		ret = xmms_cfg_new();
 	return ret;
 }
 
-gboolean xmms_cfg_write_file(ConfigFile * cfg, gchar * filename)
+static gboolean write_file_unlocked(ConfigFile * cfg, gchar * filename)
 {
 	FILE *file;
 	GList *section_list, *line_list;
@@ -151,6 +191,19 @@ gboolean xmms_cfg_write_file(ConfigFile * cfg, gchar * filename)
 	}
 	fclose(file);
 	return TRUE;
+}
+
+gboolean xmms_cfg_write_file(ConfigFile * cfg, gchar * filename)
+{
+	gboolean ok;
+
+	if (!cfg || !filename)
+		return FALSE;
+	if (cfg_write_hook) cfg_write_hook();
+	xmms_cfg_lock_file();
+	ok = write_file_unlocked(cfg, filename);
+	xmms_cfg_unlock_file();
+	return ok;
 }
 
 gboolean xmms_cfg_write_default_file(ConfigFile * cfg)
