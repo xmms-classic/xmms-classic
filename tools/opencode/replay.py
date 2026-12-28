@@ -25,6 +25,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 PLUGINS = REPO / ".opencode" / "plugins"
+TICKET = "xmms-classic-demo1: check lines 425-427. Own only xmms/fixture.c. Use graft first."
 SCENARIOS = (
     "background-yield",
     "background-handoff",
@@ -100,6 +101,7 @@ class MockProvider:
                         for m in messages
                     )
                     request["worker"] = worker
+                    request["handoff"] = worker and TICKET in prompt
                     steps = provider.worker_steps if worker else provider.steps
                     position = provider.worker_requests if worker else index - provider.worker_requests
                     if worker:
@@ -810,6 +812,7 @@ def discovery_fixture(case: Case, mode: str) -> None:
               id: "replay.attachment",
               async setup(ctx) {
                 await ctx.session.hook("prompt", ({ prompt }) => {
+                  if (!prompt.text.startsWith("@implement-spec")) return
                   prompt.skills = [{ id: "implement-spec", name: "implement-spec" }]
                 })
               }
@@ -830,6 +833,7 @@ def discovery_fixture(case: Case, mode: str) -> None:
     with (case.project / skills / "implement-spec/SKILL.md").open("a", encoding="utf-8") as skill:
         skill.write("\nWORKFLOW_BODY_FIXTURE\n")
     source = case.project / "xmms/fixture.c"
+    (case.project / "ticket.md").write_text(TICKET, encoding="utf-8")
     source.parent.mkdir()
     source.write_text(
         "".join(f"int fixture_source_line_{i:03};\n" for i in range(450)), encoding="utf-8"
@@ -840,11 +844,18 @@ def scenario_discovery(root: Path, opencode: str) -> dict:
     """Compare the same scripted calls with the catalog alone and all plugins."""
     prompt = "@implement-spec xmms-classic-demo1 xmms-classic-demo2 xmms-classic-demo3"
     steps = [
+        tool_step("read", {"path": "__PROJECT__/ticket.md"}),
         tool_step("shell", {"command": "cat xmms/fixture.c; sed -n '1,400p' xmms/fixture.c"}),
         tool_step("shell", {"command": "sed -n '100,420p' xmms/fixture.c"}),
         tool_step("read", {"path": "__PROJECT__/xmms/fixture.c", "offset": 425, "limit": 3}),
+        tool_step("subagent", {
+            "agent": "general", "description": "Check synthetic ticket",
+            "prompt": f"REPLAY_WORKER: {TICKET}",
+        }),
+        text_step("Delegated."),
         text_step("Done."),
     ]
+    delegation = next(i for i, step in enumerate(steps) if step.get("tool") == "subagent")
     checks, errors, returns = [], [], []
     observed = {}
     requests = titles = 0
@@ -858,6 +869,8 @@ def scenario_discovery(root: Path, opencode: str) -> dict:
         # Equal-length fixture paths keep serialized message sizes comparable.
         case = Case(mode, root / str(index), opencode, script, plugin=not mode.endswith("-control"))
         discovery_fixture(case, mode)
+        if len(script) > 1:
+            case.mock.worker_steps = [text_step("Checked.")]
         case.mock.start()
         try:
             result = case.run_standalone(
@@ -865,38 +878,45 @@ def scenario_discovery(root: Path, opencode: str) -> dict:
             )
         finally:
             case.finish()
-        rows = case.mock.agent_requests
-        requests += len(rows)
+        rows = [r for r in case.mock.agent_requests if not r["worker"]]
+        workers = [r for r in case.mock.agent_requests if r["worker"]]
+        requests += len(case.mock.agent_requests)
         titles += case.mock.title_requests
         returns.append(result.returncode)
         errors.extend(case.mock.errors)
         if mode.endswith("-denied"):
-            case.check(result.returncode == 1 and not rows, "denial stops model dispatch")
+            case.check(result.returncode == 1 and not case.mock.agent_requests, "denial stops model dispatch")
         else:
-            case.check(result.returncode == 0 and len(rows) == len(script), "ran every scripted step")
-            case.check([r["workflow_copies"] for r in rows] == [copies] * len(script),
+            # A quick worker can complete before the parent yields.
+            minimum = len(script) - int(bool(workers))
+            case.check(result.returncode == 0 and len(rows) >= minimum, "ran through completion")
+            case.check(rows and all(r["workflow_copies"] == copies for r in rows),
                        f"{copies} workflow copies from the first request through the last")
             case.check("<id>implement-spec</id>" not in case.mock.first_catalog,
                        "workflow stays manual")
         if len(script) > 1:
-            case.check(any(
-                e.get("type") == "tool_use" and e["part"].get("tool") == "read"
-                and e["part"]["state"]["status"] == "completed" for e in case.cli_events
-            ), "narrow read succeeds")
+            case.check(len(workers) == 1 and workers[0]["handoff"]
+                       and not workers[0]["workflow_copies"] and not workers[0]["source_lines"],
+                       "worker receives ticket, ownership and constraints without parent source")
+            case.check(len(rows) > delegation and
+                       rows[delegation]["source_lines"] - rows[delegation - 1]["source_lines"] == 3,
+                       "narrow read supplies three lines before delegation")
         checks.extend((ok, f"{mode}: {label}") for ok, label in case.checks)
         # Never include messages, fixture content, tool arguments or session IDs.
         observed[mode] = {
             key: [r[key] for r in rows] for key in ("message_bytes", "workflow_copies", "source_lines")
         }
+        if len(rows) > delegation:
+            observed[mode]["delegation_bytes"] = rows[delegation]["message_bytes"]
     for mode in ("plain", "structured"):
         control = observed[f"{mode}-control"]
         guarded = observed[mode]
         checks.append((
-            len(control["source_lines"]) == len(guarded["source_lines"]) == len(steps)
-            and control["source_lines"][-1] > 1000
-            and guarded["source_lines"][-1] < 500
-            and guarded["message_bytes"][-1] < control["message_bytes"][-1],
-            f"{mode}: fewer source lines and message bytes on the last request",
+            min(len(control["source_lines"]), len(guarded["source_lines"])) > delegation
+            and control["source_lines"][delegation] > 1000
+            and guarded["source_lines"][delegation] == 3
+            and guarded["delegation_bytes"] < control["delegation_bytes"],
+            f"{mode}: fewer source lines and message bytes at delegation",
         ))
     return {
         "name": "workflow-discovery", "observed": observed, "checks": checks,

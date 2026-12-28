@@ -91,6 +91,23 @@ function sedRange([name, option, script, ...files]) {
   return { first: Number(range[1]), last, files };
 }
 
+function lineRange([name, ...args]) {
+  if (name !== "head" && name !== "tail") return;
+  let count = "10";
+  if (args[0] === "-n" || args[0] === "--lines") {
+    args.shift();
+    count = args.shift();
+  } else if (args[0]?.startsWith("-")) {
+    count = /^(?:-n|--lines=|-)(\+?\d+)$/.exec(args.shift())?.[1];
+  }
+  if (!/^\+?\d+$/.test(count) || args.some((a) => a.startsWith("-"))) return;
+  if (name === "tail" && count.startsWith("+")) {
+    return { first: Math.max(1, Number(count)), last: Infinity, files: args };
+  }
+  // A suffix has no known start without reading the file.
+  return { first: 1, last: Number(count), files: args, suffix: name === "tail" };
+}
+
 function graftQuery([verb, ...args]) {
   return verb === "map" || (/^(ask|grep|skeleton|callers)$/.test(verb) &&
     args.some((arg) => arg.trim() && !arg.startsWith("-")));
@@ -126,6 +143,13 @@ function shellRead(root, input) {
       metadata = true;
       continue;
     }
+    if ((name === "bd" && args[0] === "--readonly") ||
+        (name === "git" && args[0] === "diff" &&
+         args.slice(1).every((arg) => /^(?:--stat|--name-only|--check|--cached|--staged)$/.test(arg)))) {
+      if (parts.length > 1 && !(parts.length === 2 && operator === "|" &&
+          parts[1].words[0] === "jq")) return;
+      return { target: "probe" };
+    }
     if (["echo", "pwd", "true"].includes(name) ||
         (name === "printf" && !args.some((arg) => arg.startsWith("-v")))) continue;
     if (["grep", "rg", "find", "ls"].includes(name) || (name === "git" && args[0] === "grep")) {
@@ -135,7 +159,8 @@ function shellRead(root, input) {
       continue;
     }
     if (["head", "tail", "wc"].includes(name) && parts[i - 1]?.operator === "|") continue;
-    const range = sedRange(words);
+    const range = sedRange(words) ?? lineRange(words);
+    if (range?.suffix) filtered = true;
     if (!range && name !== "cat" && name !== "nl") return;
     let { first = 1, last = Infinity } = range ?? {};
     if (operator === "|") {
@@ -163,7 +188,8 @@ function shellRead(root, input) {
   if (!spans.length && !search) return metadata ? { key, target: "metadata" } : { target: "probe" };
   const broad = search || spans.reduce((n, s) => n + s.last - s.first + 1, 0) > NARROW;
   // A filter or a conditional may discard part of the requested source.
-  const partial = filtered || parts.some(({ operator }) => operator === "||");
+  const partial = filtered || parts.some(({ operator }, i) => operator === "||" ||
+    (operator === "&&" && parts.slice(i + 1).some((p) => /^(;|\n)$/.test(p.operator))));
   return { key, target: "source", broad, spans, partial };
 }
 
@@ -223,6 +249,10 @@ function overlaps(next, old) {
 function checkHistory(state, call, tool) {
   let previous = 0;
   let overlap;
+  if (!call.partial && call.spans?.some((next, i) =>
+    call.spans.slice(0, i).some((old) => overlaps(next, old)))) {
+    return { reason: "overlap", message: "Large overlap in one command. Request the shared lines once." };
+  }
   const check = (entry) => {
     if (entry.key === call.key) {
       previous += entry.count ?? 1;

@@ -65,6 +65,9 @@ test("redirects broad source discovery in the coordinator and each worker indepe
     "sed -ne '1,350p' xmms/play.c",
     "nl -ba xmms/play.c | sed -n '10,510p'",
     "cat xmms/play.c | head -n 400",
+    "head -n 500 xmms/play.c",
+    "tail -n +1 xmms/play.c",
+    "tail -300 xmms/play.c",
     "grep -rn 'start' xmms",
     "grep -n start xmms/*.c",
     "rg --files -g '*.c' | head",
@@ -112,6 +115,8 @@ test("known targets, metadata, docs, diagnostics and unrelated paths stay availa
     "sed -n '30,45p' xmms/play.c",
     "grep -n 'start;stop' xmms/play.c",
     "cat xmms/play.c | head -30",
+    "head -n 25 xmms/play.c",
+    "tail -25 xmms/play.c",
     "nl -ba xmms/play.c | sed -n '20,50p'",
     "cat build/debug/meson-logs/testlog.txt",
     "cat ../another/project.c",
@@ -206,6 +211,26 @@ test("pending, failed and truncated reads never poison later requests", async (t
   read(1, 300, "xmms/next.c");
   lateShell();
   assert.throws(() => read(1, 300, "xmms/next.c"), repeat);
+});
+
+test("successful chains can skip conditional source reads", async (t) => {
+  const { shell, read } = await fixture(t);
+  shell(ask);
+  shell("grep -q absent README.md && cat xmms/play.c; true");
+  read(1, 300);
+});
+
+test("read-only metadata preserves history and chains cannot repeat large ranges", async (t) => {
+  const { shell } = await fixture(t);
+  shell(ask);
+  assert.throws(() => shell("cat xmms/play.c; sed -n '1,400p' xmms/play.c"), overlap);
+  shell("head -n 300 xmms/play.c");
+  for (const command of ["bd --readonly show ticket --short",
+    "bd --readonly show ticket --json | jq -c '.[]'", "git diff --stat"]) {
+    shell(command);
+    assert.throws(() => shell("sed -n '50,350p' xmms/play.c"), overlap);
+  }
+  shell("tail -n +301 xmms/play.c");
 });
 
 test("file changes and successful mutations allow a fresh read", async (t) => {

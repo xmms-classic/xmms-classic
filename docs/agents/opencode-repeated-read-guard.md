@@ -26,8 +26,8 @@ On OpenCode 2.6.6 a denial stops the request with CLI exit 1. A quoted example
 or an embedded mention leaves the prompt unchanged.
 
 The guard asks each session to use Graft before broad source discovery.
-It recognizes whole source files, requests over 160 lines, simple `cat` and
-`sed` chains and recursive searches. Use `graft ask "<question>" --source`
+It recognizes whole source files, requests over 160 lines, simple `cat`,
+`sed`, `head` and `tail` commands and recursive searches. Use `graft ask "<question>" --source`
 for structure. A completed query attempt, including a failed lookup, permits
 fallback until the next user prompt. A known file range of up to 160 lines
 can be read directly. Documentation and metadata stay available.
@@ -85,11 +85,13 @@ The mock counts copies of a marker in the workflow body on every request,
 including the first. It also tests a denied skill and a discussion of the syntax.
 
 Compare `observed` for `plain-control` and `plain`, or `structured-control`
-and `structured`. Each array has one value per model request. `source_lines`
+and `structured`. Each array has one value per parent request. `source_lines`
 counts occurrences of synthetic source lines, including repeats. `message_bytes`
-measures the UTF-8 size of the serialized message array. The script fixes the
-tool sequence, so these counts cannot predict live model choices, token use or
-time to delegation.
+measures the UTF-8 size of the serialized message array. `delegation_bytes`
+is that size when the parent calls `subagent`. The mock checks that the child
+gets the ticket, file ownership and discovery constraint without the parent's
+source output. The script fixes the handoff and tool sequence, so these counts
+cannot predict live model choices, token use or time to delegation.
 
 `worker-discovery` runs a general subagent inside the isolated server. The
 mock scripts a chained source dump, a Graft lookup that reports an unindexed

@@ -55,6 +55,9 @@ test("discussion, literals and unrelated skills leave the prompt and registry al
     "Implement the spec.",
     "What does @implement-spec do?",
     "@implement-spec is missing from the catalog.",
+    "@implement-spec: why does it fail?",
+    "Use @implement-spec as a literal in the docs.",
+    "@implement-spec\nWhat does this mean?",
     "Explain how to use @implement-spec",
     "See below:\n@implement-spec xmms-classic-1234",
     "team@implement-spec", "@implement-spec-extra", "@implement-spec.md",
@@ -106,4 +109,11 @@ test("permission rejection stops both plain and structured requests", async () =
   const attached = { text: "Start", skills: [{ id, name: id }] };
   await assert.rejects(admit(attached), /denied/);
   assert.deepEqual(attached.skills, [{ id, name: id }]);
+});
+
+test("an explicit attachment still needs permission when another skill shadows the project", async () => {
+  const { admit } = await fixture([{ id, path: "/elsewhere/SKILL.md" }], () => {
+    throw new Error("denied");
+  });
+  await assert.rejects(admit({ text: "Start", skills: [{ id }] }), /denied/);
 });
