@@ -83,3 +83,33 @@ stateless polling in the v1 protocol, so the core keeps no per-client
 frame subscriptions. A later subscription protocol can replace that
 polling while preserving the process, display and configuration
 ownership above.
+
+## Amendment: v2 interest subscriptions
+
+The rejection of persistent server-push subscriptions above is
+superseded for the v2 protocol. A persistent v2 connection may subscribe
+by interest after capability negotiation (`XMMS_CTRL_V2_CAP_SUBSCRIPTIONS`
+bit 2). The first subscription reply and the snapshot command carry a
+revisioned playback snapshot with playback-session identity, state,
+track position, volume, repeat/shuffle/advance and title. The snapshot
+registration and later notifications are serialized on the core owner,
+so a subscriber cannot miss an update between snapshot and first event.
+
+Playback state and position are separate interest streams with
+independent revisions. Replaceable state notifications coalesce on the
+owner path, position updates stay bounded by the existing rate limit,
+and an interest filter prevents unrelated streams from consuming a
+client's connection. A subscriber detects a dropped revision and asks
+for a fresh snapshot rather than applying a stale gap. The client also
+tracks the per-start core instance identity: after a temporary loss it
+reconnects and resynchronizes against the same core, while a different
+core claiming the same session number invalidates stale snapshot,
+position and pending work with a new generation. An in-band shutdown
+event distinguishes intentional core exit from a temporary connection
+loss, so the client does not reconnect to an exited instance.
+
+The v1 stateless frame and title polling remains supported unchanged as
+the fallback for older cores and existing clients. New event consumers,
+including playback followers, use v2 subscriptions; a v2 event stream
+still preserves the process, display, configuration and plugin
+ownership above.

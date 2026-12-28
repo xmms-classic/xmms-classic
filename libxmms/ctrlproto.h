@@ -37,6 +37,7 @@
 #define XMMS_CTRL_V2_PROTOCOL_MAX	2
 #define XMMS_CTRL_V2_CAP_PING		(1u << 0)
 #define XMMS_CTRL_V2_CAP_PLUGIN_IDENTITIES	(1u << 1)
+#define XMMS_CTRL_V2_CAP_SUBSCRIPTIONS	(1u << 2)
 #define XMMS_CTRL_V2_FLAG_REJECTED	(1u << 0)
 #define XMMS_CTRL_PLUGIN_IDENTITIES_MAGIC	0x584d5049u
 
@@ -87,13 +88,31 @@ enum
 	CMD_PLUGIN_CONFIGURE_IDENTITY,
 	CMD_PLUGIN_ABOUT_IDENTITY,
 	CMD_OUTPUT_SELECT_IDENTITY,
-	CMD_SYNC
+	CMD_SYNC,
+	CMD_SUBSCRIBE,
+	CMD_UNSUBSCRIBE,
+	CMD_PLAYBACK_SNAPSHOT,
+	CMD_PLAYBACK_STATE,
+	CMD_PLAYBACK_POSITION,
+	CMD_SHUTDOWN_EVENT
 };
 
 static inline gboolean xmms_ctrl_plugin_identity_command(guint32 command)
 {
 	return command >= CMD_PLUGIN_LIST_IDENTITIES &&
 	       command <= CMD_OUTPUT_SELECT_IDENTITY;
+}
+
+static inline gboolean xmms_ctrl_subscription_command(guint32 command)
+{
+	return command >= CMD_SUBSCRIBE &&
+	       command <= CMD_PLAYBACK_SNAPSHOT;
+}
+
+static inline gboolean xmms_ctrl_event_command(guint32 command)
+{
+	return command >= CMD_PLAYBACK_STATE &&
+	       command <= CMD_SHUTDOWN_EVENT;
 }
 
 /* Plugin categories mirror the preference pages. New values are
@@ -391,6 +410,10 @@ XmmsCtrlReadResult xmms_ctrl_v2_reader_read_type(XmmsCtrlV2Reader *reader,
 						 guint8 expected_type,
 						 XmmsCtrlV2FrameHeader *hdr,
 						 gpointer *data);
+XmmsCtrlReadResult xmms_ctrl_v2_reader_read_any(XmmsCtrlV2Reader *reader,
+						gint fd,
+						XmmsCtrlV2FrameHeader *hdr,
+						gpointer *data);
 gboolean xmms_ctrl_v2_reader_has_partial(const XmmsCtrlV2Reader *reader);
 
 XmmsCtrlV2Client *xmms_ctrl_v2_client_new(gint fd);
@@ -423,5 +446,6 @@ XmmsCtrlV2Outcome xmms_ctrl_v2_client_add(XmmsCtrlV2Client *client,
 					  gint timeout_ms);
 XmmsCtrlV2Outcome xmms_ctrl_v2_client_sync(XmmsCtrlV2Client *client,
 					   gint timeout_ms);
+#include "ctrlproto_subscription.h"
 
 #endif

@@ -245,8 +245,10 @@ closes. The reply is a v2 reply frame with request ID zero, command
 Capability bits are advertised by the server and intersected with the bits
 the client requests; unknown bits are dropped. `XMMS_CTRL_V2_CAP_PING` (bit 0)
 means v2 ping is available. `XMMS_CTRL_V2_CAP_PLUGIN_IDENTITIES` (bit 1) means
-the identity-bearing plugin commands are available. Clients must not use
-capabilities that were not negotiated.
+the identity-bearing plugin commands are available.
+`XMMS_CTRL_V2_CAP_SUBSCRIPTIONS` (bit 2) means interest-based event delivery
+and revisioned snapshots are available. Clients must not use capabilities that
+were not negotiated.
 
 Plugin entries carry transient numeric indices for legacy clients. The
 identity-bearing commands `CMD_PLUGIN_LIST_IDENTITIES` (74),
@@ -302,17 +304,67 @@ position or length before deciding whether the action applied and before any
 retry. The barrier keeps an inline getter from overtaking a still-queued
 action while independent queries remain fast.
 
+#### v2 subscriptions and recovery
+
+After negotiating `XMMS_CTRL_V2_CAP_SUBSCRIPTIONS`, a v2 client can subscribe
+by interest without a snapshot-to-notification gap. `CMD_SUBSCRIBE` (80) takes
+an 8-byte little-endian request (interest bits and zero reserved). The defined
+interests are `XMMS_CTRL_SUBSCRIBE_PLAYBACK` (bit 0) and
+`XMMS_CTRL_SUBSCRIBE_POSITION` (bit 1); at least one valid bit is required.
+The reply is the current 312-byte playback snapshot. `CMD_UNSUBSCRIBE` (81)
+removes the connection's interest, and `CMD_PLAYBACK_SNAPSHOT` (82) returns a
+fresh snapshot for explicit resynchronization.
+
+The snapshot payload is fixed-width little-endian and carries the playback
+revision, position revision, playback-session identity, playlist position and
+length, playback state (stopped, playing or paused), time, repeat/shuffle/
+advance flags, volume pair, zero reserved word and a NUL-terminated title
+within 256 bytes. The server serializes registering the interest and reading
+the snapshot with later publishes on the core owner, so an update cannot slip
+between the snapshot and the first event.
+
+Subsequent server frames are v2 `EVENT` frames with request ID zero:
+
+| Command | Meaning |
+| --- | --- |
+| `CMD_PLAYBACK_STATE` (83) | Full snapshot with the next playback revision |
+| `CMD_PLAYBACK_POSITION` (84) | 24-byte position update with its own revision, playback-session identity and time |
+| `CMD_SHUTDOWN_EVENT` (85) | 8-byte shutdown reason, currently `XMMS_CTRL_SHUTDOWN_INTENTIONAL` (1) |
+
+Only connections whose interest includes the stream receive it. Playback state
+is replaceable and coalesced on the owner; position updates use the existing
+playback notification rate limit. A client tracks each stream's revision: a
+gap triggers `CMD_PLAYBACK_SNAPSHOT` and emits a resynchronized snapshot instead
+of applying stale state, and position updates for a retired playback identity
+are discarded.
+
+The subscription client in
+[`libxmms/ctrlproto_v2_subscribe.c`](../../libxmms/ctrlproto_v2_subscribe.c)
+tracks the per-start instance identity from the handshake. On temporary
+connection loss it reconnects and resynchronizes against the same instance.
+If a different core now owns the session socket, it reports a replaced
+snapshot with a new generation so pending stale work is discarded. Intentional
+shutdown is reported in band and stops reconnection; legacy v1 cores and v2
+cores without the subscription capability report a fallback result so callers
+can keep using the one-shot v1 polling API.
+
 The wire codec lives in
-[`libxmms/ctrlproto_v2.c`](../../libxmms/ctrlproto_v2.c), the client
-handshake in
-[`libxmms/ctrlproto_v2_client.c`](../../libxmms/ctrlproto_v2_client.c); the
-server keeps v2 connections and their instance identity in
-[`xmms/control_reactor.c`](../../xmms/control_reactor.c).
-`test-ctrlproto`, `test-ctrlsocket-address`, `test-ctrlserver` and
-`test-ctrlserver-registry` cover wire layout, limits, unsupported versions,
-truncation, fresh identity, persistent ping, overlapping request IDs, dependent
-ordering, rejection and reconciliation, concurrent peers and v1 peers in both
-directions.
+[`libxmms/ctrlproto_v2.c`](../../libxmms/ctrlproto_v2.c) and
+[`libxmms/ctrlproto_v2_subscription.c`](../../libxmms/ctrlproto_v2_subscription.c),
+the client handshake and request session in
+[`libxmms/ctrlproto_v2_client.c`](../../libxmms/ctrlproto_v2_client.c) and
+[`libxmms/ctrlproto_v2_session.c`](../../libxmms/ctrlproto_v2_session.c), and
+the server keeps v2 connections and their instance identity in
+[`xmms/control_reactor.c`](../../xmms/control_reactor.c) with subscription
+state in
+[`xmms/control_subscriptions.c`](../../xmms/control_subscriptions.c).
+`test-ctrlproto`, `test-ctrlsocket-address`, `test-ctrlserver`,
+`test-ctrlserver-registry` and `test-visclient` cover wire layout, limits,
+unsupported versions, truncation, fresh identity, persistent ping, overlapping
+request IDs, dependent ordering, rejection and reconciliation, interest
+filters, revisioned snapshots, dropped-revision resynchronization, temporary
+reconnect, replacement cores, intentional exit, legacy fallback, concurrent
+peers and v1 peers in both directions.
 
 `CMD_CONFIG_GET` and `CMD_CONFIG_SET` serve the preferences client. For
 keys in [`prefs_config.c`](../../xmms/prefs_config.c), the core reads the
@@ -368,7 +420,8 @@ built against the thin client ABI in
 - it loads one module, calls `init()` with the host handle, and gives it the
   declared window size
 - it polls `CMD_VIS_FRAME` at the plugin's refresh interval and calls
-  `render()` with the ready PCM and frequency buffers
+  `render()` with the ready PCM and frequency buffers; stateless v1 polling
+  remains the fallback when the core has no v2 subscription capability
 - an empty frame is passed to `render()` as an idle state
 - when the core disappears, the next poll fails, the host quits, and the
   window closes; no orphan visualizer lingers

@@ -4,9 +4,13 @@
 #include "control_server.h"
 #include "controlsocket_internal.h"
 
+#include "control_outbox.h"
+
 const XmmsCtrlBackend *ctrlsocket_backend(void);
-void ctrlsocket_backend_init(void);
+void ctrlsocket_backend_init(XmmsCtrlOutbox *outbox);
 void ctrlsocket_backend_shutdown(void);
+void ctrlsocket_backend_shutdown_notify(void);
+void ctrlsocket_backend_client_closed(gint fd);
 void ctrlsocket_backend_reap(void);
 gboolean ctrlsocket_client_registered(const gchar *identity);
 gboolean ctrlsocket_client_signal(const gchar *identity, gint signo);

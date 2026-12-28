@@ -38,6 +38,7 @@ struct XmmsCtrlV2Client
 	guint32 next_id;
 	XmmsCtrlV2Reader reader;
 	GHashTable *replies;
+	GQueue events;
 };
 
 static void stashed_reply_free(gpointer data)
@@ -91,7 +92,16 @@ XmmsCtrlV2Client *xmms_ctrl_v2_client_new(gint fd)
 	xmms_ctrl_v2_reader_init(&client->reader);
 	client->replies = g_hash_table_new_full(g_direct_hash, g_direct_equal,
 						NULL, stashed_reply_free);
+	g_queue_init(&client->events);
 	return client;
+}
+
+static void client_clear_events(XmmsCtrlV2Client *client)
+{
+	XmmsCtrlV2Reply *event;
+
+	while ((event = g_queue_pop_head(&client->events)) != NULL)
+		stashed_reply_free(event);
 }
 
 void xmms_ctrl_v2_client_free(XmmsCtrlV2Client *client)
@@ -102,6 +112,7 @@ void xmms_ctrl_v2_client_free(XmmsCtrlV2Client *client)
 		close(client->fd);
 	xmms_ctrl_v2_reader_clear(&client->reader);
 	g_hash_table_destroy(client->replies);
+	client_clear_events(client);
 	g_free(client);
 }
 
@@ -182,6 +193,55 @@ static gboolean take_stashed_reply(XmmsCtrlV2Client *client, guint32 request_id,
 	return TRUE;
 }
 
+static void stash_event(XmmsCtrlV2Client *client,
+			const XmmsCtrlV2FrameHeader *header, gpointer data)
+{
+	XmmsCtrlV2Reply *event = g_new0(XmmsCtrlV2Reply, 1);
+
+	event->header = *header;
+	event->data = data;
+	g_queue_push_tail(&client->events, event);
+}
+
+static void stash_reply(XmmsCtrlV2Client *client,
+			const XmmsCtrlV2FrameHeader *header, gpointer data)
+{
+	XmmsCtrlV2Reply *stashed = g_new0(XmmsCtrlV2Reply, 1);
+
+	stashed->header = *header;
+	stashed->data = data;
+	g_hash_table_replace(client->replies,
+			     GUINT_TO_POINTER(header->request_id), stashed);
+}
+
+static gint poll_client_fd(XmmsCtrlV2Client *client, gint64 deadline,
+			   gint *wait_ms)
+{
+	struct pollfd pfd = { client->fd, POLLIN, 0 };
+	gint ready;
+
+	*wait_ms = -1;
+	if (deadline >= 0)
+	{
+		gint64 left = deadline - g_get_monotonic_time();
+
+		if (left <= 0)
+			return 0;
+		*wait_ms = (gint) ((left + 999) / 1000);
+	}
+	do
+	{
+		ready = poll(&pfd, 1, *wait_ms);
+	}
+	while (ready < 0 && errno == EINTR);
+	if (ready > 0 && (pfd.revents & POLLNVAL))
+	{
+		client_mark_closed(client);
+		return -1;
+	}
+	return ready;
+}
+
 XmmsCtrlV2Outcome xmms_ctrl_v2_client_wait_reply(XmmsCtrlV2Client *client,
 						 guint32 request_id,
 						 guint32 command,
@@ -216,43 +276,32 @@ XmmsCtrlV2Outcome xmms_ctrl_v2_client_wait_reply(XmmsCtrlV2Client *client,
 		if (!client->open || client->fd < 0)
 			return XMMS_CTRL_V2_OUTCOME_UNKNOWN;
 		{
-			struct pollfd pfd = { client->fd, POLLIN, 0 };
 			gint wait_ms = -1;
-			gint ready;
+			gint ready = poll_client_fd(client, deadline, &wait_ms);
 
-			if (deadline >= 0)
-			{
-				gint64 left = deadline - g_get_monotonic_time();
-
-				if (left <= 0)
-					return XMMS_CTRL_V2_OUTCOME_UNKNOWN;
-				wait_ms = (gint) ((left + 999) / 1000);
-			}
-			do
-			{
-				ready = poll(&pfd, 1, wait_ms);
-			}
-			while (ready < 0 && errno == EINTR);
-			if (ready <= 0)
+			if (ready < 0)
+				return XMMS_CTRL_V2_OUTCOME_DISCONNECTED;
+			if (ready == 0)
 				return XMMS_CTRL_V2_OUTCOME_UNKNOWN;
-			if (pfd.revents & POLLNVAL)
-			{
-				client_mark_closed(client);
-				return XMMS_CTRL_V2_OUTCOME_UNKNOWN;
-			}
 		}
 		{
-			XmmsCtrlReadResult result = xmms_ctrl_v2_reader_read_type(
-				&client->reader, client->fd,
-				XMMS_CTRL_V2_FRAME_REPLY, &header, &data);
+			XmmsCtrlReadResult result =
+				xmms_ctrl_v2_reader_read_any(
+					&client->reader, client->fd,
+					&header, &data);
 
 			if (result == XMMS_CTRL_READ_ERROR)
 			{
 				client_mark_closed(client);
-				return XMMS_CTRL_V2_OUTCOME_UNKNOWN;
+				return XMMS_CTRL_V2_OUTCOME_DISCONNECTED;
 			}
 			if (result == XMMS_CTRL_READ_INCOMPLETE)
 				continue;
+			if (header.type == XMMS_CTRL_V2_FRAME_EVENT)
+			{
+				stash_event(client, &header, data);
+				continue;
+			}
 			if (header.request_id == request_id)
 			{
 				if (header.command != command)
@@ -262,15 +311,77 @@ XmmsCtrlV2Outcome xmms_ctrl_v2_client_wait_reply(XmmsCtrlV2Client *client,
 				}
 				return finish_reply(&header, data, reply);
 			}
-			{
-				XmmsCtrlV2Reply *stashed = g_new0(XmmsCtrlV2Reply, 1);
+			stash_reply(client, &header, data);
+		}
+	}
+}
 
-				stashed->header = header;
-				stashed->data = data;
-				g_hash_table_replace(client->replies,
-						     GUINT_TO_POINTER(header.request_id),
-						     stashed);
+XmmsCtrlV2Outcome xmms_ctrl_v2_client_next_event(XmmsCtrlV2Client *client,
+						 XmmsCtrlV2Reply *event,
+						 gint timeout_ms)
+{
+	gint64 deadline = timeout_ms < 0 ? -1 :
+		g_get_monotonic_time() + (gint64) timeout_ms * 1000;
+
+	if (event)
+	{
+		memset(&event->header, 0, sizeof (event->header));
+		event->data = NULL;
+	}
+	if (!client)
+		return XMMS_CTRL_V2_OUTCOME_DISCONNECTED;
+	for (;;)
+	{
+		XmmsCtrlV2Reply *queued = g_queue_pop_head(&client->events);
+		XmmsCtrlV2FrameHeader header;
+		gpointer data = NULL;
+
+		if (queued)
+		{
+			if (event)
+				*event = *queued;
+			else
+				g_free(queued->data);
+			g_free(queued);
+			return XMMS_CTRL_V2_OUTCOME_OK;
+		}
+		if (!client->open || client->fd < 0)
+			return XMMS_CTRL_V2_OUTCOME_DISCONNECTED;
+		{
+			gint wait_ms = -1;
+			gint ready = poll_client_fd(client, deadline, &wait_ms);
+
+			if (ready < 0)
+				return XMMS_CTRL_V2_OUTCOME_DISCONNECTED;
+			if (ready == 0)
+				return XMMS_CTRL_V2_OUTCOME_UNKNOWN;
+		}
+		{
+			XmmsCtrlReadResult result =
+				xmms_ctrl_v2_reader_read_any(
+					&client->reader, client->fd,
+					&header, &data);
+
+			if (result == XMMS_CTRL_READ_ERROR)
+			{
+				client_mark_closed(client);
+				return XMMS_CTRL_V2_OUTCOME_DISCONNECTED;
 			}
+			if (result == XMMS_CTRL_READ_INCOMPLETE)
+				continue;
+			if (header.type == XMMS_CTRL_V2_FRAME_EVENT)
+			{
+				if (event)
+				{
+					memset(event, 0, sizeof (*event));
+					event->header = header;
+					event->data = data;
+				}
+				else
+					g_free(data);
+				return XMMS_CTRL_V2_OUTCOME_OK;
+			}
+			stash_reply(client, &header, data);
 		}
 	}
 }
@@ -380,120 +491,4 @@ XmmsCtrlV2Outcome xmms_ctrl_v2_client_add(XmmsCtrlV2Client *client,
 				 CMD_PLAYLIST_ADD_URL_STRING, url,
 				 (guint32) strlen(url) + 1, TRUE,
 				 applied, reconciled, timeout_ms);
-}
-
-void xmms_ctrl_v2_reader_init(XmmsCtrlV2Reader *reader)
-{
-	memset(reader, 0, sizeof (*reader));
-}
-
-void xmms_ctrl_v2_reader_clear(XmmsCtrlV2Reader *reader)
-{
-	if (!reader)
-		return;
-	g_free(reader->payload);
-	memset(reader, 0, sizeof (*reader));
-}
-
-static XmmsCtrlReadResult v2_reader_read_some(gint fd, gpointer buffer,
-					     gsize wanted, gsize *used)
-{
-	while (*used < wanted)
-	{
-		ssize_t got = recv(fd, (guint8 *) buffer + *used,
-				   wanted - *used, MSG_DONTWAIT);
-
-		if (got > 0)
-		{
-			*used += (gsize) got;
-			continue;
-		}
-		if (got == 0)
-			return XMMS_CTRL_READ_ERROR;
-		if (errno == EINTR)
-			continue;
-		if (errno == EAGAIN || errno == EWOULDBLOCK)
-			return XMMS_CTRL_READ_INCOMPLETE;
-		return XMMS_CTRL_READ_ERROR;
-	}
-	return XMMS_CTRL_READ_COMPLETE;
-}
-
-XmmsCtrlReadResult xmms_ctrl_v2_reader_read_type(XmmsCtrlV2Reader *reader,
-						 gint fd,
-						 guint8 expected_type,
-						 XmmsCtrlV2FrameHeader *hdr,
-						 gpointer *data)
-{
-	XmmsCtrlReadResult result;
-
-	*data = NULL;
-	if (!reader->header_ready)
-	{
-		gsize used = reader->header_used;
-
-		result = v2_reader_read_some(fd, reader->header,
-					     sizeof (reader->header), &used);
-		reader->header_used = (guint32) used;
-		if (result != XMMS_CTRL_READ_COMPLETE)
-		{
-			if (result == XMMS_CTRL_READ_ERROR)
-				xmms_ctrl_v2_reader_clear(reader);
-			return result;
-		}
-		if (!xmms_ctrl_v2_header_decode(reader->header,
-						&reader->parsed) ||
-		    reader->parsed.version !=
-				XMMS_CTRL_PROTOCOL_VERSION_V2 ||
-		    reader->parsed.type != expected_type ||
-		    reader->parsed.length > XMMS_CTRL_V2_MAX_PAYLOAD)
-		{
-			xmms_ctrl_v2_reader_clear(reader);
-			return XMMS_CTRL_READ_ERROR;
-		}
-		reader->header_ready = TRUE;
-		if (reader->parsed.length > 0)
-		{
-			reader->payload =
-				g_try_malloc0(reader->parsed.length);
-			if (!reader->payload)
-			{
-				xmms_ctrl_v2_reader_clear(reader);
-				return XMMS_CTRL_READ_ERROR;
-			}
-		}
-	}
-	if (reader->parsed.length > 0)
-	{
-		gsize used = reader->payload_used;
-
-		result = v2_reader_read_some(fd, reader->payload,
-					     reader->parsed.length, &used);
-		reader->payload_used = (guint32) used;
-		if (result != XMMS_CTRL_READ_COMPLETE)
-		{
-			if (result == XMMS_CTRL_READ_ERROR)
-				xmms_ctrl_v2_reader_clear(reader);
-			return result;
-		}
-	}
-	*hdr = reader->parsed;
-	*data = reader->payload;
-	memset(reader, 0, sizeof (*reader));
-	return XMMS_CTRL_READ_COMPLETE;
-}
-
-XmmsCtrlReadResult xmms_ctrl_v2_reader_read(XmmsCtrlV2Reader *reader, gint fd,
-					    XmmsCtrlV2FrameHeader *hdr,
-					    gpointer *data)
-{
-	return xmms_ctrl_v2_reader_read_type(reader, fd,
-					     XMMS_CTRL_V2_FRAME_REQUEST,
-					     hdr, data);
-}
-
-gboolean xmms_ctrl_v2_reader_has_partial(const XmmsCtrlV2Reader *reader)
-{
-	return reader && (reader->header_used > 0 || reader->payload_used > 0 ||
-			  reader->header_ready);
 }
