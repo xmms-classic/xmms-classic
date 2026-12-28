@@ -261,8 +261,9 @@ everything.
   `g_module_close`, so it cannot call code that has been unloaded.
 - First-party plugin dialogs use the shared work limits in
   [`libxmms/work.c`](../../libxmms/work.c): at most two active probes and eight
-  queued probes. Slow device enumeration and file probes run on those workers
-  and return results to the owning main context.
+  queued probes. Slow device enumeration and file probes run on those workers,
+  emit opt-in trace spans for their work, and return results to the owning
+  main context.
 - Closing a dialog cancels its work and drops late results.
   `cleanup_plugins()` destroys tracked plugin dialogs and calls
   `xmms_work_shutdown_all()` before closing any module, rejecting callbacks

@@ -28,6 +28,8 @@
 #include "vis_host_lifecycle.h"
 #include "vis_host_plugins.h"
 #include "libxmms/xmms_paths.h"
+#include "libxmms/trace.h"
+#include "libxmms/work.h"
 #include "gtktheme.h"
 #include <errno.h>
 
@@ -159,6 +161,19 @@ static void mainwin_screen_size(gint * width, gint * height)
 	g_object_unref(monitor);
 }
 
+static gint64 work_trace_begin(const gchar *stage, gpointer data)
+{
+	(void) data;
+	return xmms_trace_span_begin(stage, NULL);
+}
+
+static void work_trace_end(const gchar *stage, gint64 started,
+			   gpointer data)
+{
+	(void) data;
+	xmms_trace_span_end(stage, started);
+}
+
 static gint startup_skin_scale(void)
 {
 	if (cfg.skin_scale >= 1.0)
@@ -240,6 +255,7 @@ int main(int argc, char **argv)
 	}
 
 	gtktheme_install();
+	xmms_work_set_trace(work_trace_begin, work_trace_end, NULL);
 
 	playlist_notify_init(pthread_self());
 

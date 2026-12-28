@@ -14,6 +14,7 @@ void xmms_trace_stage(const gchar *stage, const gchar *detail);
 void xmms_trace_stage_waited(const gchar *stage, gint64 started);
 gint64 xmms_trace_span_begin(const gchar *stage, const gchar *detail);
 void xmms_trace_span_end(const gchar *stage, gint64 started);
+void xmms_trace_span_end_waited(const gchar *stage, gint64 waited_us);
 const gchar *xmms_trace_stall_class(gint64 waited_us);
 
 typedef struct

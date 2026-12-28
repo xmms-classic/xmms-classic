@@ -4,47 +4,25 @@
 
 #include "libxmms/work.h"
 #include "libxmms/trace.h"
+#include "work-test-support.h"
 
 static gchar *slow_trace_path;
-
-typedef struct
-{
-	gint ran;
-} TaskMarker;
-
-static gpointer marker_run(gpointer data, GCancellable *cancel)
-{
-	TaskMarker *marker = data;
-
-	(void) cancel;
-	g_atomic_int_set(&marker->ran, TRUE);
-	return NULL;
-}
-
-static gboolean marker_ran(gpointer data)
-{
-	return g_atomic_int_get(&((TaskMarker *) data)->ran) != 0;
-}
-
-static gboolean wait_for_marker(TaskMarker *marker, gint timeout_ms)
-{
-	gint64 deadline = g_get_monotonic_time() +
-		(gint64) timeout_ms * 1000;
-
-	while (g_get_monotonic_time() < deadline)
-	{
-		while (g_main_context_iteration(NULL, FALSE))
-			;
-		if (marker_ran(marker))
-			return TRUE;
-		g_usleep(2000);
-	}
-	return marker_ran(marker);
-}
 
 static void traced_callback(const gchar *stage)
 {
 	XMMS_TRACE_CALLBACK(stage);
+}
+
+static gint64 work_trace_begin(const gchar *stage, gpointer data)
+{
+	(void) data;
+	return xmms_trace_span_begin(stage, NULL);
+}
+
+static void work_trace_end(const gchar *stage, gint64 started, gpointer data)
+{
+	(void) data;
+	xmms_trace_span_end(stage, started);
 }
 
 static void slow_callback_child(gboolean enabled)
@@ -64,15 +42,21 @@ static void slow_callback_child(gboolean enabled)
 	}
 	{
 		XmmsWork *work = xmms_work_new(NULL);
-		TaskMarker marker = { 0 };
+		XmmsWorkTestMarker marker = { 0 };
 
+		xmms_work_set_trace(work_trace_begin, work_trace_end, NULL);
 		traced_callback("plugin.callback.slow");
+		xmms_trace_span_begin("plugin.callback.slow-classified",
+				      NULL);
+		xmms_trace_span_end_waited("plugin.callback.slow-classified",
+					   20000);
 		g_assert_true(xmms_work_submit(work, "dialog.slow-task",
-			marker_run, &marker, NULL, NULL, NULL, NULL, NULL,
-			NULL));
-		g_assert_true(wait_for_marker(&marker, 2000));
+			xmms_work_test_marker_run, &marker, NULL, NULL, NULL,
+			NULL, NULL, NULL));
+		g_assert_true(xmms_work_test_marker_wait(&marker, 2000));
 		xmms_work_free(work);
 		xmms_work_shutdown_all();
+		xmms_work_set_trace(NULL, NULL, NULL);
 	}
 	gboolean read = g_file_get_contents(trace_path, &contents, NULL,
 					    NULL);
@@ -82,13 +66,23 @@ static void slow_callback_child(gboolean enabled)
 			"\"stage\":\"plugin.callback.slow.begin\"");
 		const gchar *end = strstr(contents,
 			"\"stage\":\"plugin.callback.slow.end\"");
+		const gchar *work_begin = strstr(contents,
+			"\"stage\":\"dialog.slow-task.begin\"");
+		const gchar *work_end = strstr(contents,
+			"\"stage\":\"dialog.slow-task.end\"");
 
 		g_assert_nonnull(begin);
 		g_assert_nonnull(end);
 		g_assert_true(begin < end);
+		g_assert_nonnull(work_begin);
+		g_assert_nonnull(work_end);
+		g_assert_true(work_begin < work_end);
 	}
+	g_assert_nonnull(strstr(contents,
+		"\"stage\":\"plugin.callback.slow-classified.end\""));
+	g_assert_nonnull(strstr(contents,
+		"waited_us=20000,stall=investigate"));
 	g_assert_nonnull(strstr(contents, "stall="));
-	g_assert_null(strstr(contents, "dialog.slow-task"));
 	g_free(contents);
 }
 

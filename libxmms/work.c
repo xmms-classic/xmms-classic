@@ -42,6 +42,9 @@ static GThread *pool_threads[XMMS_WORK_MAX_ACTIVE];
 static guint pool_thread_count;
 static guint pool_active;
 static gboolean pool_shutdown;
+static XmmsWorkTraceBegin trace_begin;
+static XmmsWorkTraceEnd trace_end;
+static gpointer trace_data;
 
 static void work_ref_locked(XmmsWork *work)
 {
@@ -121,6 +124,10 @@ static gpointer work_thread(gpointer data)
 		XmmsWork *work;
 		gpointer result = NULL;
 		gboolean drop;
+		XmmsWorkTraceBegin begin;
+		XmmsWorkTraceEnd end;
+		gpointer user_data;
+		gint64 span = 0;
 
 		g_mutex_lock(&pool_lock);
 		while (!pool_shutdown && pool_queue.length == 0)
@@ -138,10 +145,19 @@ static gpointer work_thread(gpointer data)
 		task->active_link = pool_active_tasks = g_list_prepend(
 			pool_active_tasks, task);
 		drop = work->closed || g_cancellable_is_cancelled(task->cancel);
+		begin = trace_begin;
+		end = trace_end;
+		user_data = trace_data;
 		g_mutex_unlock(&pool_lock);
 
 		if (!drop)
+		{
+			if (begin)
+				span = begin(task->name, user_data);
 			result = task->run(task->run_data, task->cancel);
+			if (span && end)
+				end(task->name, span, user_data);
+		}
 
 		g_mutex_lock(&pool_lock);
 		pool_active_tasks = g_list_remove(pool_active_tasks, task);
@@ -333,6 +349,16 @@ guint xmms_work_queued(XmmsWork *work)
 	queued = work ? work->queued : 0;
 	g_mutex_unlock(&pool_lock);
 	return queued;
+}
+
+void xmms_work_set_trace(XmmsWorkTraceBegin begin, XmmsWorkTraceEnd end,
+			 gpointer data)
+{
+	g_mutex_lock(&pool_lock);
+	trace_begin = begin;
+	trace_end = end;
+	trace_data = data;
+	g_mutex_unlock(&pool_lock);
 }
 
 void xmms_work_shutdown_all(void)

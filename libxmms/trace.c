@@ -227,19 +227,24 @@ gint64 xmms_trace_span_begin(const gchar *stage, const gchar *detail)
 	return g_get_monotonic_time();
 }
 
-void xmms_trace_span_end(const gchar *stage, gint64 started)
+void xmms_trace_span_end_waited(const gchar *stage, gint64 waited_us)
 {
 	gchar *end;
 	gchar detail[96];
-	gint64 waited;
 
-	if (!started)
+	if (!stage || !xmms_trace_enabled())
 		return;
-	waited = g_get_monotonic_time() - started;
 	g_snprintf(detail, sizeof (detail),
-		   "waited_us=%lld,stall=%s", (long long) waited,
-		   xmms_trace_stall_class(waited));
+		   "waited_us=%lld,stall=%s", (long long) waited_us,
+		   xmms_trace_stall_class(waited_us));
 	end = g_strconcat(stage, ".end", NULL);
 	xmms_trace_stage(end, detail);
 	g_free(end);
+}
+
+void xmms_trace_span_end(const gchar *stage, gint64 started)
+{
+	if (!started)
+		return;
+	xmms_trace_span_end_waited(stage, g_get_monotonic_time() - started);
 }

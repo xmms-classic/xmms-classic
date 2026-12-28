@@ -4432,7 +4432,11 @@ vorbis_fileinfo_suites = audio_standard_suites + ['integration', 'ui']
 if have_oggvorbis and have_ffmpeg
   exe = executable(
     'test-vorbis-fileinfo-async',
-    files('test-vorbis-fileinfo-async.c', 'input-harness.c') + audio_fixture_sources,
+    files(
+      'test-vorbis-fileinfo-async.c',
+      'file-info-dialog-test.c',
+      'input-harness.c',
+    ) + audio_fixture_sources,
     include_directories: test_include_dirs,
     dependencies: common_deps + dl_deps + m_deps,
     link_with: libxmms,
@@ -4852,7 +4856,11 @@ test(
 
 exe = executable(
   'test-mpg123-fileinfo-async',
-  files('test-mpg123-fileinfo-async.c', 'input-harness.c'),
+  files(
+    'test-mpg123-fileinfo-async.c',
+    'file-info-dialog-test.c',
+    'input-harness.c',
+  ),
   include_directories: test_include_dirs,
   dependencies: common_deps + dl_deps + m_deps,
   link_with: libxmms,

@@ -14,6 +14,7 @@
 
 #include "libxmms/work.h"
 #include "libxmms/trace.h"
+#include "work-test-support.h"
 
 typedef struct
 {
@@ -241,30 +242,10 @@ static void test_delayed_probes_keep_input(void)
 	xmms_work_shutdown_all();
 }
 
-typedef struct
-{
-	gint ran;
-}
-TaskMarker;
-
-static gpointer marker_run(gpointer data, GCancellable *cancel)
-{
-	TaskMarker *marker = data;
-
-	(void) cancel;
-	g_atomic_int_set(&marker->ran, TRUE);
-	return NULL;
-}
-
-static gboolean marker_ran(gpointer data)
-{
-	return g_atomic_int_get(&((TaskMarker *) data)->ran) != 0;
-}
-
 static void test_bounded_queue_rejects_overflow(void)
 {
 	DelayedProbe first, second;
-	TaskMarker *markers;
+	XmmsWorkTestMarker *markers;
 	XmmsWork *work = xmms_work_new(NULL);
 	guint i;
 
@@ -278,20 +259,20 @@ static void test_bounded_queue_rejects_overflow(void)
 	g_assert_true(submitted);
 	g_assert_true(probe_wait(&first, &first.entered, 2000));
 	g_assert_true(probe_wait(&second, &second.entered, 2000));
-	markers = g_new0(TaskMarker, XMMS_WORK_MAX_QUEUED + 1);
+	markers = g_new0(XmmsWorkTestMarker, XMMS_WORK_MAX_QUEUED + 1);
 	for (i = 0; i < XMMS_WORK_MAX_QUEUED; i++)
 	{
 		gboolean accepted = xmms_work_submit(work, "dialog.queued",
-			marker_run, &markers[i], NULL, NULL, NULL, NULL,
-			NULL, NULL);
+			xmms_work_test_marker_run, &markers[i], NULL, NULL,
+			NULL, NULL, NULL, NULL);
 		g_assert_true(accepted);
 	}
 	g_assert_cmpuint(xmms_work_queued(work), ==, XMMS_WORK_MAX_QUEUED);
 	g_assert_false(xmms_work_submit(work, "dialog.overflow",
-		marker_run, &markers[XMMS_WORK_MAX_QUEUED], NULL, NULL,
-		NULL, NULL, NULL, NULL));
+		xmms_work_test_marker_run, &markers[XMMS_WORK_MAX_QUEUED],
+		NULL, NULL, NULL, NULL, NULL, NULL));
 	for (i = 0; i < XMMS_WORK_MAX_QUEUED; i++)
-		g_assert_false(marker_ran(&markers[i]));
+		g_assert_false(xmms_work_test_marker_ran(&markers[i]));
 
 	probe_set(&first, &first.release, TRUE);
 	probe_set(&second, &second.release, TRUE);
@@ -305,7 +286,7 @@ static void test_bounded_queue_rejects_overflow(void)
 			all_ran = TRUE;
 			for (i = 0; i < XMMS_WORK_MAX_QUEUED; i++)
 				all_ran = all_ran &&
-					marker_ran(&markers[i]);
+					xmms_work_test_marker_ran(&markers[i]);
 			pump_main(8);
 			g_usleep(2000);
 		}
@@ -315,12 +296,12 @@ static void test_bounded_queue_rejects_overflow(void)
 	g_assert_cmpuint(xmms_work_queued(work), ==, 0);
 	{
 		gboolean accepted = xmms_work_submit(work,
-			"dialog.after-release", marker_run,
+			"dialog.after-release", xmms_work_test_marker_run,
 			&markers[XMMS_WORK_MAX_QUEUED], NULL, NULL, NULL,
 			NULL, NULL, NULL);
 		g_assert_true(accepted);
 	}
-	g_assert_true(wait_for(marker_ran,
+	g_assert_true(wait_for(xmms_work_test_marker_ran,
 		&markers[XMMS_WORK_MAX_QUEUED], 2000));
 	probe_clear(&first);
 	probe_clear(&second);
@@ -401,7 +382,7 @@ static void test_unload_shutdown_rejects_callbacks(void)
 	ProbeDone done = { g_thread_self(), FALSE, FALSE, 0 };
 	DialogFixture fixture = { 0 };
 	GtkWidget *window = gtk_window_new();
-	TaskMarker reused_marker = { 0 };
+	XmmsWorkTestMarker reused_marker = { 0 };
 
 	probe_init(&probe, 3);
 	fixture.work = xmms_work_new(NULL);
@@ -429,10 +410,11 @@ static void test_unload_shutdown_rejects_callbacks(void)
 		XmmsWork *reused = xmms_work_new(NULL);
 
 		gboolean accepted = xmms_work_submit(reused,
-			"dialog.reused", marker_run, &reused_marker, NULL,
-			NULL, NULL, NULL, NULL, NULL);
+			"dialog.reused", xmms_work_test_marker_run,
+			&reused_marker, NULL, NULL, NULL, NULL, NULL, NULL);
 		g_assert_true(accepted);
-		g_assert_true(wait_for(marker_ran, &reused_marker, 2000));
+		g_assert_true(wait_for(xmms_work_test_marker_ran,
+			&reused_marker, 2000));
 		xmms_work_free(reused);
 	}
 	xmms_work_shutdown_all();

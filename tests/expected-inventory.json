@@ -2780,6 +2780,7 @@
         "/trace/enabled-writes-jsonl",
         "/trace/file-defaults-to-tmp",
         "/trace/new-correlation-unique",
+        "/trace/span-stall-classes",
         "/trace/unwritable-file"
       ]
     },

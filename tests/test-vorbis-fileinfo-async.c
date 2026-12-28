@@ -5,86 +5,13 @@
 #include <gtk/gtk.h>
 
 #include "audio-fixture.h"
+#include "file-info-dialog-test.h"
 #include "input-harness.h"
 #include "libxmms/work.h"
 
 #ifndef VORBIS_MODULE
 #define VORBIS_MODULE "libvorbis.so"
 #endif
-
-void widget_connect_key(GtkWidget *widget, gpointer cb, gpointer data)
-{
-	(void) widget;
-	(void) cb;
-	(void) data;
-}
-
-gboolean util_dialog_keypress_cb(GtkWidget *widget, gpointer event,
-				 gpointer data)
-{
-	(void) widget;
-	(void) event;
-	(void) data;
-	return FALSE;
-}
-
-static GtkWidget *find_named(GtkWidget *root, const char *name)
-{
-	GtkWidget *child;
-
-	if (g_strcmp0(gtk_widget_get_name(root), name) == 0)
-		return root;
-	for (child = gtk_widget_get_first_child(root); child;
-	     child = gtk_widget_get_next_sibling(child))
-	{
-		GtkWidget *found = find_named(child, name);
-
-		if (found)
-			return found;
-	}
-	return NULL;
-}
-
-static GtkWidget *find_info_window(void)
-{
-	GList *windows = gtk_window_list_toplevels();
-	GtkWidget *dialog = NULL;
-
-	for (GList *node = windows; node; node = node->next)
-		if (g_strcmp0(gtk_widget_get_name(GTK_WIDGET(node->data)),
-			      "vorbis-file-info") == 0)
-		{
-			dialog = GTK_WIDGET(node->data);
-			break;
-		}
-	g_list_free(windows);
-	return dialog;
-}
-
-static const gchar *entry_text(GtkWidget *dialog, const char *name)
-{
-	GtkWidget *entry = find_named(dialog, name);
-
-	g_assert_nonnull(entry);
-	g_assert_true(GTK_IS_EDITABLE(entry));
-	return gtk_editable_get_text(GTK_EDITABLE(entry));
-}
-
-static gboolean wait_file_info_idle(GtkWidget *dialog)
-{
-	gint64 deadline = g_get_monotonic_time() + 5 * G_TIME_SPAN_SECOND;
-
-	while (dialog && g_object_get_data(G_OBJECT(dialog),
-					   "file-info-busy") &&
-	       g_get_monotonic_time() < deadline)
-	{
-		while (g_main_context_iteration(NULL, FALSE))
-			;
-		g_usleep(1000);
-	}
-	return dialog &&
-		!g_object_get_data(G_OBJECT(dialog), "file-info-busy");
-}
 
 static void test_file_info_box_is_async(void)
 {
@@ -111,47 +38,49 @@ static void test_file_info_box_is_async(void)
 	g_assert_nonnull(plugin->file_info_box);
 
 	plugin->file_info_box(path);
-	dialog = find_info_window();
+	dialog = file_info_test_find_window("vorbis-file-info");
 	g_assert_nonnull(dialog);
 	gpointer busy = g_object_get_data(G_OBJECT(dialog), "file-info-busy");
 
 	g_assert_nonnull(busy);
-	g_assert_cmpstr(entry_text(dialog, "vorbis-title"), !=,
-			"AsyncTitle");
-	g_assert_cmpstr(entry_text(dialog, "vorbis-artist"), ==, "");
-	g_assert_true(wait_file_info_idle(dialog));
-	g_assert_cmpstr(entry_text(dialog, "vorbis-title"), ==,
-			"AsyncTitle");
-	g_assert_cmpstr(entry_text(dialog, "vorbis-artist"), ==,
-			"AsyncArtist");
-	g_assert_cmpstr(entry_text(dialog, "vorbis-album"), ==,
-			"AsyncAlbum");
-	g_assert_cmpstr(entry_text(dialog, "vorbis-track"), ==, "7");
-	g_assert_cmpstr(entry_text(dialog, "vorbis-comment"), ==,
-			"AsyncComment");
+	g_assert_cmpstr(file_info_test_entry_text(dialog, "vorbis-title"),
+			!=, "AsyncTitle");
+	g_assert_cmpstr(file_info_test_entry_text(dialog, "vorbis-artist"),
+			==, "");
+	g_assert_true(file_info_test_wait_idle(dialog));
+	g_assert_cmpstr(file_info_test_entry_text(dialog, "vorbis-title"),
+			==, "AsyncTitle");
+	g_assert_cmpstr(file_info_test_entry_text(dialog, "vorbis-artist"),
+			==, "AsyncArtist");
+	g_assert_cmpstr(file_info_test_entry_text(dialog, "vorbis-album"),
+			==, "AsyncAlbum");
+	g_assert_cmpstr(file_info_test_entry_text(dialog, "vorbis-track"),
+			==, "7");
+	g_assert_cmpstr(file_info_test_entry_text(dialog, "vorbis-comment"),
+			==, "AsyncComment");
 	gtk_window_destroy(GTK_WINDOW(dialog));
-	g_assert_null(find_info_window());
+	g_assert_null(file_info_test_find_window("vorbis-file-info"));
 
 	plugin->file_info_box(path);
-	dialog = find_info_window();
+	dialog = file_info_test_find_window("vorbis-file-info");
 	g_assert_nonnull(dialog);
 	busy = g_object_get_data(G_OBJECT(dialog), "file-info-busy");
 	g_assert_nonnull(busy);
 	gtk_window_destroy(GTK_WINDOW(dialog));
-	g_assert_null(find_info_window());
+	g_assert_null(file_info_test_find_window("vorbis-file-info"));
 	while (g_main_context_iteration(NULL, FALSE))
 		;
 	xmms_work_shutdown_all();
-	g_assert_null(find_info_window());
+	g_assert_null(file_info_test_find_window("vorbis-file-info"));
 
 	plugin->file_info_box(path);
-	dialog = find_info_window();
+	dialog = file_info_test_find_window("vorbis-file-info");
 	g_assert_nonnull(dialog);
-	g_assert_true(wait_file_info_idle(dialog));
-	g_assert_cmpstr(entry_text(dialog, "vorbis-artist"), ==,
-			"AsyncArtist");
+	g_assert_true(file_info_test_wait_idle(dialog));
+	g_assert_cmpstr(file_info_test_entry_text(dialog, "vorbis-artist"),
+			==, "AsyncArtist");
 	gtk_window_destroy(GTK_WINDOW(dialog));
-	g_assert_null(find_info_window());
+	g_assert_null(file_info_test_find_window("vorbis-file-info"));
 	input_harness_close();
 	g_free(path);
 }
