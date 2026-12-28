@@ -115,6 +115,191 @@ class SessionReportFixtureTest(unittest.TestCase):
             self.assertIn(snippet, text)
 
 
+def turn(fresh, cached, *parts):
+    return {
+        "type": "assistant",
+        "tokens": {"input": fresh, "cache": {"read": cached, "write": 5}, "output": 8},
+        "content": list(parts),
+    }
+
+
+class EfficiencyTest(unittest.TestCase):
+    def setUp(self):
+        self.export = {
+            "info": {
+                "id": "ses_parent",
+                "tokens": {
+                    "input": 300, "cache": {"read": 800, "write": 15},
+                    "output": 24, "reasoning": 2,
+                },
+            },
+            "messages": [
+                turn(100, 0, completed_shell("graft ask topic --source", "x" * 40)),
+                turn(150, 500, completed_read("private.c", "y" * 9),
+                     completed_shell("bd show example", "abc")),
+                turn(50, 300, completed_shell("echo bd", "z" * 20),
+                     tool("subagent", {"status": "completed", "input": {"prompt": "private"},
+                                       "content": [{"type": "text", "text": "done"}]})),
+            ],
+        }
+
+    def test_v2_prompt_snapshots_and_session_totals(self):
+        report = session_report.analyze_export({"data": self.export})
+        evidence = report["efficiency"]
+        self.assertEqual(evidence["prompt_tokens"], {
+            "first": 105, "peak": 655, "latest": 355, "measured_steps": 3,
+        })
+        self.assertEqual(evidence["cumulative_tokens"], {
+            "fresh_input": 300, "cache_read": 800, "cache_write": 15,
+            "output": 24, "reasoning": 2,
+        })
+        self.assertEqual(report["output_tokens"], 24)
+        self.assertIn("Measured prompt tokens", session_report.format_text(report))
+
+    def test_incomplete_steps_do_not_borrow_totals_or_assume_cache_zero(self):
+        del self.export["messages"][0]["tokens"]["cache"]["write"]
+        self.export["messages"][2]["tokens"] = {"input": 10, "cache": None}
+        self.export["info"]["tokens"] = {"input": False, "output": -1, "cache": []}
+        report = session_report.analyze_export(self.export)
+        evidence = report["efficiency"]
+        self.assertEqual(evidence["prompt_tokens"], {
+            "first": None, "peak": 655, "latest": None, "measured_steps": 1,
+        })
+        self.assertTrue(all(v is None for v in evidence["cumulative_tokens"].values()))
+        self.assertIsNone(report["output_tokens"])
+
+    def test_sources_and_growth_stop_before_parallel_siblings(self):
+        report = session_report.analyze_export(self.export)
+        evidence = report["efficiency"]
+        self.assertEqual(evidence["before_first_delegation"], {
+            "tool_calls": 3, "prompt_tokens": 355, "growth_tokens": 250,
+            "estimated_tool_tokens": 13,
+        })
+        self.assertEqual(evidence["delegation_calls"], 1)
+        self.assertEqual(evidence["graft_calls"], 1)
+        self.assertEqual(evidence["beads_calls"], 1)
+        output = evidence["tool_output"]
+        self.assertEqual(output["estimated_tokens"], 19)
+        self.assertEqual(output["known_calls"], 5)
+        self.assertEqual(output["top_sources"][0], {
+            "source": "graft", "calls": 1, "characters": 40, "estimated_tokens": 10,
+        })
+        self.assertIn("Estimated tool output", session_report.format_text(report))
+        self.assertNotIn("private", json.dumps(report) + session_report.format_text(report))
+
+    def test_unknown_and_redacted_values(self):
+        redacted = {"redacted": "private"}
+        self.export["messages"][0]["content"][0]["state"]["input"] = redacted
+        self.export["messages"][1]["content"][0]["state"]["input"]["offset"] = redacted
+        self.export["messages"][1]["content"][0]["state"]["content"] = redacted
+        self.export["messages"].append(turn(0, 0, completed_shell("echo graft", "a")))
+        self.export["messages"][-1]["content"][0]["name"] = "private"
+        report = session_report.analyze_export(self.export)
+        evidence = report["efficiency"]
+        self.assertIsNone(evidence["graft_calls"])
+        self.assertIsNone(evidence["beads_calls"])
+        self.assertIsNone(evidence["before_first_delegation"]["estimated_tool_tokens"])
+        self.assertIsNone(evidence["tool_output"]["estimated_tokens"])
+        self.assertEqual(evidence["tool_output"]["known_calls"], 5)
+        self.assertNotIn("private", json.dumps(report) + session_report.format_text(report))
+
+    def test_no_growth_from_notification_or_missing_step(self):
+        self.export["messages"].pop()
+        self.export["messages"].append({
+            "type": "synthetic", "metadata": {"source": "subagent", "childID": "ses_1"},
+        })
+        evidence = session_report.analyze_export(self.export)["efficiency"]
+        self.assertIsNone(evidence["before_first_delegation"])
+        self.assertEqual(evidence["delegation_calls"], 0)
+        self.export["messages"].append({"type": "assistant", "content": [tool("subagent", {})]})
+        before = session_report.analyze_export(self.export)["efficiency"]["before_first_delegation"]
+        self.assertIsNone(before["growth_tokens"])
+        self.assertIsNone(before["prompt_tokens"])
+
+    def test_missing_message_list_is_not_an_empty_session(self):
+        for data in (None, [], {}, {"messages": None}, {"messages": [{"type": "assistant"}]}):
+            report = session_report.analyze_export(data)
+            evidence = report["efficiency"]
+            self.assertIsNone(evidence["tool_output"]["estimated_tokens"])
+            self.assertIsNone(evidence["delegation_calls"])
+            self.assertIsNone(evidence["beads_calls"])
+            self.assertIn("unavailable", session_report.format_text(report))
+
+    def test_hidden_tools_cannot_establish_first_delegation(self):
+        self.export["messages"].insert(0, {"type": "assistant", "content": [None]})
+        evidence = session_report.analyze_export(self.export)["efficiency"]
+        self.assertIsNone(evidence["before_first_delegation"])
+        self.assertIsNone(evidence["delegation_calls"])
+
+    def test_first_command_counts_even_when_output_belongs_to_a_pipeline(self):
+        calls = [completed_shell("bd show one | cat", "a" * 30),
+                 completed_shell("graft map && echo ok", "b" * 30)]
+        calls.extend(tool(name, {"status": "completed", "content": [{"text": "visible"}]})
+                     for name in ("skill", "execute", "webfetch"))
+        self.export["messages"].append(turn(0, 0, *calls))
+        evidence = session_report.analyze_export(self.export)["efficiency"]
+        self.assertEqual(evidence["graft_calls"], 2)
+        self.assertEqual(evidence["beads_calls"], 2)
+        sources = evidence["tool_output"]["top_sources"]
+        self.assertEqual(len(sources), 5)
+        self.assertEqual(sources[0], {
+            "source": "shell", "calls": 3, "characters": 80, "estimated_tokens": 20,
+        })
+
+    def test_shared_shell_read_targets_do_not_disclose_commands(self):
+        self.export["messages"].append(turn(100, 0,
+            completed_shell("bd --readonly show ticket --json | jq -c '.[]'", "result"),
+            completed_shell("cat private.c; sed -n '2,35p' 'secret name.c'", "data")))
+        child = {"info": {"id": "ses_child", "parentID": "ses_parent"},
+                 "messages": [turn(100, 0, completed_shell("cat 'secret name.c'", "body"),
+                                   completed_shell("echo 'cat private.c'", "body"))]}
+        report = session_report.analyze_export(self.export, [child])
+        self.assertEqual(report["efficiency"]["beads_calls"], 2)
+        self.assertEqual(report["efficiency"]["repeated_targets"]["read_paths"], 1)
+        self.assertEqual(report["child_attempts"][0]["overlap"]["read_paths"], 1)
+        self.assertNotIn("secret name", json.dumps(report) + session_report.format_text(report))
+
+    def test_each_child_has_separate_totals_and_overlap(self):
+        search = tool("grep", {"status": "completed", "input": {"pattern": "private"},
+                               "content": [{"type": "text", "text": "match"}]})
+        self.export["messages"].append(turn(100, 0, search, completed_read("private.c", "new")))
+        children = [
+            {"info": {"id": "ses_one", "parentID": "ses_parent", "tokens": {"output": 50}},
+             "messages": [turn(2000, 0, search, completed_read("private.c", "other"))]},
+            {"info": {"id": "ses_two", "parentID": "ses_parent", "tokens": {"output": 12}},
+             "messages": [turn(100, 0, completed_read("different.c", "other"))]},
+        ]
+        self.export["children"] = children
+        parent = session_report.analyze_export(self.export)
+        self.assertNotIn("child_attempts", parent)
+        report = session_report.analyze_export(self.export, children)
+        first, second = report.pop("child_attempts")
+        self.assertEqual(report, parent)
+        self.assertEqual(parent["efficiency"]["repeated_targets"], {"read_paths": 1, "searches": 0})
+        self.assertEqual(first["overlap"], {"read_paths": 1, "searches": 1})
+        self.assertEqual(second["overlap"], {"read_paths": 0, "searches": 0})
+        self.assertEqual(first["efficiency"]["cumulative_tokens"]["output"], 50)
+        self.assertEqual(second["efficiency"]["cumulative_tokens"]["output"], 12)
+        self.assertEqual(report["output_tokens"], 24)
+        result = session_report.analyze_export(self.export, children)
+        text = session_report.format_text(result)
+        self.assertIn("Child ses_one", text)
+        self.assertIn("Child ses_two", text)
+        self.assertNotIn("private", text + json.dumps(result))
+
+    def test_children_require_a_unique_direct_link_and_visible_targets(self):
+        child = {"info": {"id": "ses_child", "parentID": "ses_parent"},
+                 "messages": [turn(0, 0, tool("read", {"input": {"redacted": "input"}}))]}
+        report = session_report.analyze_export(self.export, [{"data": child}])
+        self.assertIsNone(report["child_attempts"][0]["overlap"]["read_paths"])
+        with self.assertRaises(ValueError):
+            session_report.analyze_export(self.export, [child, child])
+        for parent in ("ses_other", None, "[redacted:session]"):
+            child["info"]["parentID"] = parent
+            with self.assertRaises(ValueError):
+                session_report.analyze_export(self.export, [child])
+
+
 class SessionReportEdgeTest(unittest.TestCase):
     def test_targets_revisions_retries_and_part_counting(self):
         messages = [

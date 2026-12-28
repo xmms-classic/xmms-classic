@@ -17,7 +17,28 @@ v2.6.6 supported plugin hooks and stays outside the XMMS build and CI jobs.
 records a job as background only after seeing status `running`, so foreground
 `git status` and `git rev-parse` completions do not reset the limit.
 
-## Guard behavior and deterministic limit
+## Workflow selection and source reads
+
+For a leading `@implement-spec` ticket request, `workflow-routing.js` adds
+the project skill to the V2 prompt before the first model request. A selected
+skill already supplies that attachment. Both routes check `skill` permission.
+On OpenCode 2.6.6 a denial stops the request with CLI exit 1. A quoted example
+or an embedded mention leaves the prompt unchanged.
+
+The guard asks each session to use Graft before broad source discovery.
+It recognizes whole source files, requests over 160 lines, simple `cat`,
+`sed`, `head` and `tail` commands and recursive searches. Use `graft ask "<question>" --source`
+for structure. A completed query attempt, including a failed lookup, permits
+fallback until the next user prompt. A known file range of up to 160 lines
+can be read directly. Documentation and metadata stay available.
+
+For an unchanged source file, the guard checks large ranges across shell and
+`read` calls. It suggests missing lines when at least 100 lines overlap and
+cover at least half the new range, or when an open-ended range overlaps by
+at least 100 lines. Ambiguous shell syntax and commands that may change state
+pass through unchanged. Each worker keeps its own history.
+
+## Exact repeats
 
 The guard tracks read-like calls: `read`, `grep`, `glob`, and simple shell probes
 for `git rev-parse --short HEAD`, `git rev-parse HEAD`, `git status`, and
@@ -34,9 +55,9 @@ for `git rev-parse --short HEAD`, `git rev-parse HEAD`, `git status`, and
   recorded as successful reads, so retrying a failed call is allowed.
 - Different targets: another path, pattern, command, or workdir is a different
   identity and is allowed.
-- Relevant changes: a successful `write`, `edit`, or `patch`, any successful
-  non-probe shell command, a changed file stat on `read`, or a background job
-  completion clears the session's read state.
+- Relevant changes: a successful `write`, `edit`, `patch` or potentially
+  mutating shell command, or a background job completion, clears the session's
+  read history. A changed file stat invalidates entries for that file.
 - Fresh input: the prompt hook, background completion notification, and
   synthetic session events clear read state.
 - State is in memory per OpenCode server session. A restart starts a fresh
@@ -49,13 +70,33 @@ Replay version: `opencode v2.6.6`.
 ```sh
 python3 tools/opencode/replay.py
 python3 tools/opencode/replay.py --scenario guard-repeated-reads
+python3 tools/opencode/replay.py --scenario workflow-discovery --json
 python3 -m unittest tools/opencode/test_session_report.py
 ```
 
-The replay creates isolated home/config/data/state directories, a temporary git
-project, a local mock OpenAI-compatible provider, and an optional copy of the
-guard plugin. It needs no network, credentials, or player build. The full
-captured output is attached at `docs/agents/opencode-replay-trace.txt`.
+The replay creates a temporary Git project with isolated home, configuration,
+data, cache and state directories. It scripts responses on a loopback provider.
+The default run removes these directories on exit.
+
+`workflow-discovery` sends the same synthetic ticket request as plain text
+and with a V2 skill attachment. A fixture hook supplies the attachment. Each
+control uses the compact catalog alone. The other runs load all project plugins.
+The mock counts copies of a marker in the workflow body on every request,
+including the first. It also tests a denied skill and a discussion of the syntax.
+
+Compare `observed` for `plain-control` and `plain`, or `structured-control`
+and `structured`. Each array has one value per parent request. `source_lines`
+counts occurrences of synthetic source lines, including repeats. `message_bytes`
+measures the UTF-8 size of the serialized message array. `delegation_bytes`
+is that size when the parent calls `subagent`. The mock checks that the child
+gets the ticket, file ownership and discovery constraint without the parent's
+source output. The script fixes the handoff and tool sequence, so these counts
+cannot predict live model choices, token use or time to delegation.
+
+`worker-discovery` runs a general subagent inside the isolated server. The
+mock scripts a chained source dump, a Graft lookup that reports an unindexed
+file, two overlapping ranges and a three-line read. `worker_source_lines`
+counts source lines in the child's requests only.
 
 Observed results:
 

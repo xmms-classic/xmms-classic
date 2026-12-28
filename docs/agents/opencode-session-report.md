@@ -12,6 +12,8 @@ opencode session export <session-id> > /tmp/opencode/session.json
 python3 tools/opencode/session_report.py /tmp/opencode/session.json
 python3 tools/opencode/session_report.py --json /tmp/opencode/session.json
 python3 tools/opencode/session_report.py < /tmp/opencode/session.json
+python3 tools/opencode/session_report.py /tmp/opencode/session.json \
+  --child /tmp/opencode/first.json --child /tmp/opencode/retry.json
 python3 -m unittest tools/opencode/test_session_report.py
 ```
 
@@ -19,6 +21,48 @@ python3 -m unittest tools/opencode/test_session_report.py
 outputs, and metadata. Keep raw exports local and do not commit them. Use
 `--sanitize` only when sharing a minimal redacted export. The report flags
 redacted or missing fields as unavailable instead of guessing.
+
+## Reading the efficiency report
+
+The report accepts V2 exports with `info` and `messages` at the top level or
+inside the API's `data` object. Each session has its own `efficiency` block in
+JSON. Missing measurements appear as `null` in JSON and `unavailable` in text.
+
+- **Measured prompt tokens** show context occupancy at the start of a model
+  step. Each assistant message needs `tokens.input`, `tokens.cache.read` and
+  `tokens.cache.write`. Their sum includes cached context. The report shows
+  the first and latest steps, the peak among measured steps and the number
+  measured. A missing endpoint stays unknown. The export supplies no window
+  limit for a percentage.
+- **Cumulative tokens** come from `info.tokens`. Fresh input (`input`), cache
+  reads, cache writes, output and reasoning each have their own counter.
+  Reusing a prompt over several steps can make these totals much larger than
+  the context window.
+- **Estimated tool output** uses one token per four characters, rounded up
+  after summing visible tool results. The five largest sources rank by text
+  length. The report shows how many calls have readable text. Missing,
+  redacted or non-text results leave the total unknown. The ranking still
+  covers readable calls. Commands, file names and result text stay private.
+- **Graft and Beads calls** count shell calls starting with `graft` or `bd`,
+  including `bd show` piped to `jq`. Compound output stays under `shell`.
+  Hidden commands make both counts unknown.
+- **Before first delegation** compares the first prompt with the prompt for
+  the first `subagent` call. Growth can be negative after compaction. Only
+  earlier assistant messages contribute tool calls and estimated tool tokens.
+  A completion notification alone gives no launch time.
+- **Repeated targets** count mentions after the first of the same `read` path
+  or literal path in simple `cat` and `sed -n` range commands, including
+  chains joined by `;` or `&&`. Searches match `grep` or `glob` tool calls
+  with identical arguments. Different line
+  ranges, revisions and retries can share a path. Use the reread counts below
+  to check for identical results.
+
+Pass each direct child export once with `--child`. Each must have a distinct
+`info.id` and an `info.parentID` matching the parent. Each `child_attempts`
+entry reports its own usage and counts distinct read paths and searches shared
+with the parent. Matching uses the exported strings, so paths in different
+worktrees can differ. Shared targets suggest where to check for duplicate
+work. Parent totals exclude all child transcripts.
 
 ## Report definitions
 
@@ -56,9 +100,9 @@ redacted or missing fields as unavailable instead of guessing.
   parts, plain text without heading, list, table, or code fence, and at most 200
   visible characters. Mixed messages have both text and tool parts. A message
   with several parts counts once.
-- Unavailable fields are listed explicitly. Structural counts remain possible
-  when content is redacted; command grouping, rereads, status-only messages, and
-  nested metadata become unavailable.
+- The `unavailable` list covers these original metrics. Redacted exports retain
+  structural counts but can hide command groups, rereads, status-only messages
+  and nested metadata.
 
 ## Deterministic fixture
 
@@ -78,6 +122,9 @@ export. The unit test checks:
 
 `tools/opencode/fixtures/session-report-redacted.json` is the minimal redacted
 export attached for missing-field coverage.
+
+`tools/opencode/test_session_report.py` builds synthetic V2 sessions for
+prompt growth, output estimates, incomplete counters and child comparisons.
 
 ## Verification against an available export
 
@@ -100,9 +147,5 @@ Exported session `ses_d59a1c0d6ffdaMkMvMngCzN9R7` showed:
   references, failed calls, and retries are marked unavailable because inputs,
   outputs, text, and metadata are redacted.
 
-No upstream field request is required for raw v2.6.6 exports; all fields used for
-the measurement totals are present. If maintainers want sanitized reports
-without raw content, the upstream request would add an opt-in non-sensitive
-aggregate summary or structural metadata to sanitized exports. The attached
-redacted fixture and test define the missing-field behavior: preserve structural
-counts and flag content-dependent counts unavailable.
+This earlier verification covered the original metrics. The representative
+fixture has session totals but lacks per-message prompt measurements.
