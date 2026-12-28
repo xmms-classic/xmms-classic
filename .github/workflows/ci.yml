@@ -99,7 +99,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
       - name: Install Meson and FFmpeg build dependencies
-        timeout-minutes: 10
+        timeout-minutes: 15
         shell: bash
         run: |
           set -euo pipefail
@@ -155,7 +155,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
 
       - name: Install Meson and minimal build dependencies
-        timeout-minutes: 10
+        timeout-minutes: 15
         shell: bash
         run: |
           set -euo pipefail
@@ -212,10 +212,11 @@ jobs:
       - name: Install Meson and build dependencies
         # xmms-classic-tyg: run 51744828544 stalled >19 min inside plain
         # apt-get update (a stuck mirror with no transfer timeout) and
-        # never reached a failure, so only the 25-minute job cap stopped
-        # it. ci-apt.sh sets Acquire timeouts and retries, and this step
-        # cap fails the job minutes into a hang instead of at the cap.
-        timeout-minutes: 10
+        # never reached a failure, so only the job cap stopped it.
+        # ci-apt.sh sets Acquire timeouts and retries; the step cap
+        # leaves room for a slow mirror while still failing a hang
+        # before the job cap.
+        timeout-minutes: 15
         shell: bash
         run: |
           set -euo pipefail
