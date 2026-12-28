@@ -103,6 +103,56 @@ else
 	child=
 fi
 
+# 3. Main player defaults GSK_RENDERER to cairo (like the Snap and AppImage
+# launchers, avoiding GL/Vulkan black bands on async X11 resize), while an
+# explicit GSK_RENDERER from the caller still wins.
+renderer_probe()
+{
+	slug=$1
+	label=$2
+	expected=$3
+	renderer_env=$4
+	probe_home="$home/renderer-$slug"
+	log="$probe_home/renderer.log"
+	mkdir -p "$probe_home"
+
+	if test "$renderer_env" = unset; then
+		env -u GSK_RENDERER -u LD_LIBRARY_PATH -u GDK_BACKEND \
+			GSK_DEBUG=renderer LIBGL_ALWAYS_SOFTWARE=1 \
+			HOME="$probe_home" TMPDIR="$probe_home" "$xmms" >"$log" 2>&1 &
+	else
+		env -u LD_LIBRARY_PATH -u GDK_BACKEND \
+			GSK_RENDERER="$renderer_env" \
+			GSK_DEBUG=renderer LIBGL_ALWAYS_SOFTWARE=1 \
+			HOME="$probe_home" TMPDIR="$probe_home" "$xmms" >"$log" 2>&1 &
+	fi
+	child=$!
+
+	tries=100
+	while test "$tries" -gt 0; do
+		if grep -q 'Using renderer' "$log" 2>/dev/null ||
+			! kill -0 "$child" 2>/dev/null; then
+			break
+		fi
+		sleep 0.1
+		tries=$((tries - 1))
+	done
+
+	if grep -Fq "Using renderer '$expected'" "$log" 2>/dev/null; then
+		ok "GSK renderer with $label is $expected"
+	else
+		not_ok "GSK renderer with $label is $expected"
+		grep 'Using renderer' "$log" >&2 2>/dev/null || :
+	fi
+
+	kill "$child" 2>/dev/null || :
+	wait "$child" 2>/dev/null || :
+	child=
+}
+
+renderer_probe unset "GSK_RENDERER unset" "GskCairoRenderer" "unset"
+renderer_probe gl-override "GSK_RENDERER=gl" "GskGLRenderer" "gl"
+
 if test "$failures" -ne 0; then
 	echo "$failures bare launch checks failed" >&2
 	exit 1

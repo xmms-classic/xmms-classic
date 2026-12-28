@@ -251,6 +251,8 @@ int main(int argc, char **argv)
 	}
 #endif
 
+	/* Cairo avoids GL/Vulkan black bands on async X11 resize. */
+	g_setenv("GSK_RENDERER", "cairo", FALSE);
 	gdk_set_allowed_backends("x11");
 
 	if (!gtk_init_check())
