@@ -326,8 +326,15 @@ static void test_symlink_target_preserved(void)
 	config_persist_writer_submit(writer, entry,
 				     snapshot_new(&tracker, "new\n"));
 	g_assert_true(config_persist_writer_flush(writer));
-	g_assert_true(g_file_test(entry, G_FILE_TEST_IS_SYMLINK));
-	g_assert_true(g_file_test(link, G_FILE_TEST_IS_SYMLINK));
+	{
+		gboolean entry_is_link = g_file_test(entry,
+						     G_FILE_TEST_IS_SYMLINK);
+		gboolean link_is_link = g_file_test(link,
+						    G_FILE_TEST_IS_SYMLINK);
+
+		g_assert_true(entry_is_link);
+		g_assert_true(link_is_link);
+	}
 	g_assert_cmpstr(read_text(real), ==, "new\n");
 	g_assert_cmpstr(read_text(entry), ==, "new\n");
 	config_persist_writer_free(writer);
