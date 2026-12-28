@@ -1,13 +1,25 @@
-import { appendFileSync, statSync } from "node:fs";
+import { appendFileSync, mkdirSync, statSync, writeFileSync } from "node:fs";
 import { createHash } from "node:crypto";
-import { basename, relative, resolve } from "node:path";
+import { tmpdir } from "node:os";
+import { basename, join, relative, resolve } from "node:path";
 
+// Environment:
+//   XMMS_READ_GUARD_LIMIT: allowed unchanged repeats per identity (default 1).
+//   XMMS_READ_GUARD_OUTPUT_LIMIT: max chars for verification output before a
+//     bounded summary + captured log (default 12000; 0 disables).
+//   XMMS_READ_GUARD_OUTPUT_DIR: captured verification log directory
+//     (default $TMPDIR/xmms-guard-output).
+//   XMMS_READ_GUARD_TRACE: optional JSONL trace file.
 const LIMIT = readLimit();
+const OUTPUT_LIMIT = readOutputLimit();
 const TRACE_PATH = process.env.XMMS_READ_GUARD_TRACE || "";
 const NARROW = 160;
 const SOURCE = /\.(?:[ch]|cc|cpp|hpp|py|[cm]?js|ts|sh|rs|vala|blp|ui)$/i;
 const METADATA = /\.(?:md|txt|jsonc?|ya?ml|log|toml|ini|po|pot|xml)$/i;
 const WILDCARD = /[*?\[]/;
+const VERIFY_RECIPE = /^(?:build|test(?:-[a-z0-9-]+)?|smoke|lint|check|ci|checks-for-diff|deep-check|format-check|clang-tidy|warning-policy|asan|ubsan|tsan|valgrind|coverage|package-check|release-check|pinned|bench-build)$/;
+const ERROR_LINE = /error|fail|warning|assert|fatal|panic|dirty|timed? ?out|not ok/i;
+let logSequence = 0;
 
 function identity(...fields) {
   return createHash("sha256").update(JSON.stringify(fields)).digest("hex");
@@ -16,6 +28,14 @@ function identity(...fields) {
 function readLimit() {
   const raw = Number.parseInt(process.env.XMMS_READ_GUARD_LIMIT || "1", 10);
   return Number.isFinite(raw) && raw > 0 ? raw : 1;
+}
+
+function readOutputLimit() {
+  const raw = process.env.XMMS_READ_GUARD_OUTPUT_LIMIT;
+  if (raw === undefined || raw === "") return 12000;
+  const value = Number.parseInt(raw, 10);
+  if (value === 0) return 0;
+  return Number.isFinite(value) && value > 0 ? value : 12000;
 }
 
 function trace(sessionID, event, details = {}) {
@@ -28,6 +48,152 @@ function trace(sessionID, event, details = {}) {
   } catch {
     // Tracing is optional and must never affect tool execution.
   }
+}
+
+function quoteShell(value) {
+  return `'${String(value).replace(/'/g, "'\\''")}'`;
+}
+
+function outputDirectory() {
+  return process.env.XMMS_READ_GUARD_OUTPUT_DIR || join(tmpdir(), "xmms-guard-output");
+}
+
+function shortHash(value, length = 12) {
+  return createHash("sha256").update(String(value)).digest("hex").slice(0, length);
+}
+
+function captureOutput(sessionID, command, text) {
+  try {
+    const dir = outputDirectory();
+    mkdirSync(dir, { recursive: true });
+    const path = join(
+      dir,
+      `${shortHash(sessionID)}-${shortHash(command, 8)}-${Date.now()}-${++logSequence}.log`,
+    );
+    writeFileSync(path, text, { encoding: "utf8", mode: 0o600 });
+    return path;
+  } catch {
+    return null;
+  }
+}
+
+function headSlice(text, budget) {
+  if (budget <= 0) return "";
+  if (text.length <= budget) return text;
+  let value = text.slice(0, budget);
+  const newline = value.lastIndexOf("\n");
+  if (newline > budget * 0.6) value = value.slice(0, newline + 1);
+  return value;
+}
+
+function tailSlice(text, budget) {
+  if (budget <= 0) return "";
+  if (text.length <= budget) return text;
+  let value = text.slice(text.length - budget);
+  const newline = value.indexOf("\n");
+  if (newline >= 0 && newline < budget * 0.4) value = value.slice(newline + 1);
+  return value;
+}
+
+function summarizeOutput(text, { command, exit, sessionID }) {
+  const logPath = captureOutput(sessionID, command, text);
+  const label = command.length > 240 ? `${command.slice(0, 237)}...` : command;
+  const pathHint = logPath ? quoteShell(logPath) : "";
+  const header = [
+    `[xmms output guard] Large verification output (${text.length} chars) for: ${label}`,
+    typeof exit === "number" ? `Exit status: ${exit}.` : "",
+    logPath ? `Full log: ${logPath}` : "Full log capture failed; showing a bounded summary.",
+    logPath
+      ? `Inspect: sed -n '1,160p' ${pathHint} ; ` +
+        `grep -n -E 'error|fail|FAILED|warning|assert' ${pathHint} | head -80 ; ` +
+        `tail -n 100 ${pathHint}`
+      : "",
+  ].filter(Boolean).join("\n");
+  const bodyBudget = Math.max(0, OUTPUT_LIMIT - header.length - 160);
+  const headBudget = Math.floor(bodyBudget * 0.45);
+  const tailBudget = Math.floor(bodyBudget * 0.35);
+  const notableBudget = bodyBudget - headBudget - tailBudget;
+  const head = headSlice(text, headBudget);
+  const tail = tailSlice(text, Math.min(tailBudget, Math.max(0, text.length - head.length)));
+  const middle = text.slice(head.length, text.length - tail.length);
+  const notable = [];
+  let notableLength = 0;
+  if (middle && notableBudget > 0) {
+    for (const line of middle.split("\n")) {
+      const trimmed = line.trim();
+      if (!trimmed || !ERROR_LINE.test(trimmed)) continue;
+      const clipped = trimmed.length > 240 ? `${trimmed.slice(0, 237)}...` : trimmed;
+      if (notableLength + clipped.length + 1 > notableBudget) break;
+      notable.push(clipped);
+      notableLength += clipped.length + 1;
+    }
+  }
+  const sections = [header];
+  if (head) sections.push("--- output head ---", head);
+  if (notable.length) sections.push("--- notable omitted lines ---", notable.join("\n"));
+  if (tail) sections.push("--- output tail ---", tail);
+  sections.push(
+    `[xmms output guard] Omitted ${text.length - head.length - tail.length} chars from the middle. ` +
+    `Read the captured log instead of rerunning.`,
+  );
+  let summary = sections.join("\n");
+  if (summary.length > OUTPUT_LIMIT + 512) {
+    summary = summary.slice(0, OUTPUT_LIMIT) +
+      `\n[xmms output guard] Summary clipped; full log: ${logPath ?? "unavailable"}`;
+  }
+  return { text: summary, logPath, originalChars: text.length };
+}
+
+function boundVerificationOutput(event, call) {
+  if (!OUTPUT_LIMIT || !event?.result || typeof event.result !== "object") return null;
+  const result = event.result;
+  const items = Array.isArray(result.content) ? result.content : [];
+  const textItems = items.filter((item) => item?.type === "text" && typeof item.text === "string");
+  const contentText = textItems.map((item) => item.text).join("\n");
+  const outputText = typeof result.output === "string" ? result.output : null;
+  const contentLarge = contentText.length > OUTPUT_LIMIT;
+  const outputLarge = Boolean(outputText && outputText.length > OUTPUT_LIMIT);
+  if (!contentLarge && !outputLarge) return null;
+  const fullText = contentText.length >= (outputText?.length ?? 0) && contentLarge
+    ? contentText : outputText;
+  const summary = summarizeOutput(fullText, {
+    command: call.target ?? call.command ?? "verification command",
+    exit: result.metadata?.exit,
+    sessionID: event.sessionID,
+  });
+  const largest = Math.max(contentText.length, outputText?.length ?? 0);
+  if (summary.text.length >= largest) return null;
+  let content = result.content;
+  if (contentLarge) {
+    let inserted = false;
+    content = [];
+    for (const item of items) {
+      if (item?.type === "text" && typeof item.text === "string") {
+        if (!inserted) {
+          content.push({ ...item, text: summary.text });
+          inserted = true;
+        }
+      } else {
+        content.push(item);
+      }
+    }
+  }
+  const next = {
+    ...result,
+    ...(contentLarge ? { content } : {}),
+    ...(outputLarge ? { output: summary.text } : {}),
+    metadata: {
+      ...(result.metadata ?? {}),
+      xmmsOutputGuard: {
+        limit: OUTPUT_LIMIT,
+        originalChars: summary.originalChars,
+        shownChars: summary.text.length,
+        logPath: summary.logPath,
+      },
+    },
+  };
+  event.result = next;
+  return summary.logPath;
 }
 
 function inScope(root, path) {
@@ -61,6 +227,131 @@ function splitShell(command) {
 function probe(command) {
   return /^git\s+(?:rev-parse\s+(?:--short\s+)?HEAD$|status(?:\s|$))/.test(command) ||
     /^gh\s+pr\s+(?:view|list)(?:\s|$)/.test(command);
+}
+
+function unwrapWords(words) {
+  let i = 0;
+  while (i < words.length && /^[A-Za-z_][A-Za-z0-9_]*=/.test(words[i])) i++;
+  if (i < words.length && basename(words[i]) === "env") {
+    i++;
+    while (i < words.length && (words[i].startsWith("-") || /^[A-Za-z_][A-Za-z0-9_]*=/.test(words[i]))) i++;
+  }
+  if (i < words.length && basename(words[i]) === "timeout") {
+    let j = i + 1;
+    while (j < words.length && words[j].startsWith("-")) j++;
+    if (j < words.length && /^\d+(?:\.\d+)?[smhd]?$/.test(words[j])) {
+      i = j + 1;
+    }
+  }
+  return words.slice(i);
+}
+
+function scriptCommand(words) {
+  const [name, ...args] = words;
+  const cmd = basename(name);
+  if (["sh", "bash", "dash"].includes(cmd)) {
+    let i = 0;
+    while (i < args.length && /^-[A-Za-z]+$/.test(args[i]) && !/c/.test(args[i])) i++;
+    if (i < args.length && !args[i].startsWith("-")) {
+      return { cmd: basename(args[i]), args: args.slice(i + 1), path: args[i] };
+    }
+  }
+  return { cmd, args, path: name };
+}
+
+function justRecipe(args) {
+  let i = 0;
+  while (i < args.length && args[i].startsWith("-")) {
+    const flag = args[i];
+    if (flag === "--") { i++; break; }
+    if (/^--(?:quiet|verbose|dry-run|no-dotenv)$/.test(flag) || /^-[qvnd]+$/.test(flag)) {
+      i++;
+      continue;
+    }
+    return null;
+  }
+  return VERIFY_RECIPE.test(args[i] ?? "") ? args[i] : null;
+}
+
+function isVerificationPart(rawWords) {
+  const words = unwrapWords(rawWords);
+  if (!words.length) return false;
+  const { cmd, args, path } = scriptCommand(words);
+  if (cmd === "just") return Boolean(justRecipe(args));
+  if (cmd === "ci-wait.sh" || /(?:^|\/)tools\/ci-wait\.sh$/.test(path)) {
+    return !args.some((arg) => /^(?:-h|--help)$/.test(arg));
+  }
+  if (cmd === "dev-ci.sh" || /(?:^|\/)tools\/dev-ci\.sh$/.test(path)) return true;
+  if (cmd === "check-scope.sh" || /(?:^|\/)tools\/check-scope\.sh$/.test(path)) return true;
+  if (cmd === "dev-just.sh" || /(?:^|\/)tools\/dev-just\.sh$/.test(path)) {
+    return VERIFY_RECIPE.test(args.find((arg) => !arg.startsWith("-")) ?? "");
+  }
+  if (cmd === "package.sh" || /(?:^|\/)tools\/package\.sh$/.test(path)) {
+    return args[0] === "check";
+  }
+  if (cmd === "run-quality.py" || /(?:^|\/)run-quality\.py$/.test(path)) {
+    const sub = args.find((arg) => !arg.startsWith("-"));
+    return /^(?:lint|format-check|clang-tidy)$/.test(sub ?? "");
+  }
+  if (cmd === "python" || cmd === "python3") {
+    let i = 0;
+    while (i < args.length && args[i].startsWith("-")) {
+      if (args[i] === "-m") {
+        return /^(?:unittest|pytest)$/.test(args[i + 1] ?? "");
+      }
+      if (args[i] === "-c") return false;
+      i++;
+    }
+    const script = args[i];
+    const rest = args.slice(i + 1);
+    if (script && /(?:^|\/)run-quality\.py$/.test(script)) {
+      const sub = rest.find((arg) => !arg.startsWith("-"));
+      return /^(?:lint|format-check|clang-tidy)$/.test(sub ?? "");
+    }
+    return Boolean(script && /(?:^|\/)test_[^/]+\.py$/.test(script));
+  }
+  if (cmd === "pytest") return true;
+  if (cmd === "node") {
+    return args.includes("--test") && !args.some((arg) => /^(?:-e|--eval|-p|--print)$/.test(arg));
+  }
+  if (cmd === "meson") return /^(?:test|compile)$/.test(args.find((arg) => !arg.startsWith("-")) ?? "");
+  if (cmd === "ninja") {
+    return !args.some((arg) => arg === "-t" || arg === "--tool" || arg === "clean");
+  }
+  if (cmd === "ctest") return true;
+  return false;
+}
+
+function isPurePart(words) {
+  const [rawName, ...args] = unwrapWords(words);
+  if (!rawName) return false;
+  const name = basename(rawName);
+  return ["echo", "pwd", "true"].includes(name) ||
+    (name === "printf" && !args.some((arg) => arg.startsWith("-v")));
+}
+
+function verification(root, input) {
+  const command = input.command?.trim();
+  if (!command) return;
+  const parts = splitShell(command);
+  if (!parts.length) return;
+  let cwd = resolve(root, input.workdir ?? ".");
+  let found = false;
+  for (const [i, { words, operator }] of parts.entries()) {
+    if (operator !== undefined && !["&&", ";", "\n"].includes(operator)) return;
+    if (words[0] === "cd" && words.length === 2 && operator === "&&" && i < parts.length - 1) {
+      cwd = resolve(cwd, words[1]);
+      continue;
+    }
+    if (isVerificationPart(words)) {
+      found = true;
+      continue;
+    }
+    if (isPurePart(words)) continue;
+    return;
+  }
+  if (!found) return;
+  return { key: identity("verify", cwd, command), target: command, verify: true };
 }
 
 function recursiveSearch(name, args, root, cwd) {
@@ -195,7 +486,11 @@ function shellRead(root, input) {
 
 function describe(root, { tool, input }) {
   if (!input || typeof input !== "object") return;
-  if (tool === "shell") return shellRead(root, input) ?? { mutation: true };
+  if (tool === "shell") {
+    const read = shellRead(root, input);
+    if (read) return read;
+    return verification(root, input) ?? { mutation: true };
+  }
   if (!["read", "grep", "glob"].includes(tool)) return;
   const path = resolve(root, input.path ?? ".");
   if (tool === "read" && input.path) {
@@ -296,8 +591,16 @@ export default {
       if (!state) return;
       state.seen.clear();
       state.calls.clear();
+      state.verify.clear();
       if (reason === "fresh-input") sessions.delete(sessionID);
       trace(sessionID, "clear", { reason });
+    }
+
+    function clearReadHistory(state) {
+      state.seen.clear();
+      for (const [id, entry] of state.calls) {
+        if (!entry.verify) state.calls.delete(id);
+      }
     }
 
     await ctx.tool.hook("execute.before", (event) => {
@@ -305,7 +608,9 @@ export default {
       if (!call) return;
       const { sessionID, tool } = event;
       if (!sessions.has(sessionID)) {
-        sessions.set(sessionID, { seen: new Map(), calls: new Map(), graft: false });
+        sessions.set(sessionID, {
+          seen: new Map(), calls: new Map(), verify: new Map(), graft: false,
+        });
       }
       const state = sessions.get(sessionID);
       const target = call.target;
@@ -319,9 +624,30 @@ export default {
           }
         }
       }
-      const block = call.broad && !state.graft
+      let block = call.broad && !state.graft
         ? { reason: "graft-first", message: guidance(call) }
-        : call.key && checkHistory(state, call, tool);
+        : undefined;
+      if (!block && call.verify) {
+        const done = state.verify.get(call.key);
+        let pending = 0;
+        for (const entry of state.calls.values()) {
+          if (entry.key === call.key) pending += 1;
+        }
+        const previous = (done?.count ?? 0) + pending;
+        if (previous >= LIMIT) {
+          const hint = done?.logPath
+            ? ` Previous full log: ${done.logPath} (inspect: sed -n '1,160p' ${quoteShell(done.logPath)}).`
+            : " Reuse the previous result.";
+          block = {
+            reason: "repeat",
+            previous,
+            message: "Repeated unchanged verification command blocked." + hint +
+              " Edit files, change the command, or wait for fresh user input before rerunning.",
+          };
+        }
+      } else if (!block && call.key) {
+        block = checkHistory(state, call, tool);
+      }
       if (block) {
         trace(sessionID, "blocked", { tool, target, reason: block.reason, previous: block.previous });
         throw new Error(block.message);
@@ -337,6 +663,21 @@ export default {
       state.calls.delete(event.id);
       // A missing CLI, an unindexed file and a weak result all need fallback.
       if (call?.graft) state.graft = true;
+      let logPath = null;
+      if (call?.verify && event.status === "completed") {
+        try {
+          logPath = boundVerificationOutput(event, call);
+        } catch {
+          // Output bounding is best effort and must never fail the tool.
+        }
+        if (logPath) {
+          trace(event.sessionID, "bounded", {
+            tool: event.tool,
+            target: call.target,
+            logPath,
+          });
+        }
+      }
       const exit = event.result?.metadata?.exit;
       const failed =
         event.status !== "completed" || (typeof exit === "number" && exit !== 0);
@@ -344,6 +685,21 @@ export default {
         trace(event.sessionID, "failed", {
           tool: event.tool,
           target: call?.target,
+        });
+        return;
+      }
+      if (call?.verify) {
+        const previous = state.verify.get(call.key)?.count ?? 0;
+        state.verify.set(call.key, {
+          ...call,
+          count: previous + 1,
+          logPath: logPath ?? state.verify.get(call.key)?.logPath,
+        });
+        clearReadHistory(state);
+        trace(event.sessionID, "success", {
+          tool: event.tool,
+          target: call.target,
+          count: previous + 1,
         });
         return;
       }
