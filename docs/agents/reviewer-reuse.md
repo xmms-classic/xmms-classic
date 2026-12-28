@@ -8,6 +8,37 @@ shape of the requests matches `.agents/skills/code-review/SKILL.md` and
 Recorded fields for every request: session ID, axis, reviewed revision, request
 type, and verdict or finding IDs.
 
+## Compact handoff template
+
+Send this with each initial or recovery brief before the reviewer runs any
+command. Keep the other axis's verdict out of the initial handoff.
+
+```text
+Standards handoff. Fixed point 0000000, reviewed revision 1111111
+(full: 1111111111111111111111111111111111111111).
+Commits:
+1111111 fix(playlist): guard stale track on reload
+
+Diff stat:
+ docs/agents/reviewer-reuse.md | 40 +++++++++
+ tools/opencode/session_report.py | 120 ++++++++++++++++++++----
+ 2 files changed, 140 insertions(+), 20 deletions(-)
+
+Changed files:
+M docs/agents/reviewer-reuse.md
+M tools/opencode/session_report.py
+
+Risk hotspots:
+- tools/opencode/session_report.py:200-260 - parent and child token aggregation
+- docs/agents/reviewer-reuse.md:1-40 - clearance and recovery wording
+
+Prior state: fresh initial review; no findings.
+Commands: git diff 0000000...1111111; git log 0000000..1111111 --oneline.
+Read the complete diff. Use graft ask "<question>" --source for structure and
+narrow ranges for missing context; docs, new or missing paths may use targeted
+grep or range reads. Do not re-read whole source files.
+```
+
 ## Clean diff
 
 Initial revision `1111111111111111111111111111111111111111` on top of fixed point
@@ -21,18 +52,18 @@ Initial revision `1111111111111111111111111111111111111111` on top of fixed poin
 Initial requests, sent in parallel:
 
 ```text
-Standards initial review. Fixed point 0000000. Head 1111111. Run
-git diff 0000000...1111111 and git log 0000000..1111111 --oneline.
-Review against AGENTS.md, docs/STANDARDS.md and the relevant standards docs.
+Standards initial review. Use the handoff above for 0000000...1111111.
+Review the complete diff against AGENTS.md, docs/STANDARDS.md and the relevant
+standards docs. Use graft first for structural context and narrow ranges only.
 Cite per-file or hunk violations and judgement-call smells. Report findings only.
 ```
 
 ```text
-Beads Spec initial review. Fixed point 0000000. Head 1111111. Run
-git diff 0000000...1111111 and git log 0000000..1111111 --oneline.
+Beads Spec initial review. Use the handoff above for 0000000...1111111.
 Read the bead with bd show <id> --json. Check missing or partial requirements,
 scope creep, and wrong implementations that look complete. Quote the spec line.
-Report findings only.
+Inspect the complete diff and use graft or narrow ranges for context. Report
+findings only.
 ```
 
 No fix is needed. The initial verdicts are the final clearance on `1111111`.
@@ -98,17 +129,36 @@ are STD-1 and STD-2. Check the full diff and the changed hunks with enough
 context for interactions. Reply clear on ccccccc or list remaining findings.
 ```
 
-A later edit `dddddddddddddddddddddddddddddddddddddddd` invalidates both stale
-clearances. The same sessions receive `git diff ccccccc..ddddddd` with the
-affected findings and context, and each must clear `ddddddd` explicitly before
-merge.
+A later edit `dddddddddddddddddddddddddddddddddddddddd` changes only comments in
+the changed hunks. The old clearance is stale for the affected axis, Standards.
+Send the Standards session `git diff ccccccc..ddddddd` and require explicit
+clearance on `ddddddd`. Record Spec's clearance on `ccccccc` as unaffected by a
+comment-only edit with that reason. If the edit changed behavior or acceptance
+criteria, Spec is also affected and both axes re-clear.
+
+## Lost or interrupted reviewer session
+
+Suppose the Standards session is lost with `STD-1` still open. Export its
+transcript to recover its findings, verdict, and reviewed revision. If it is
+genuinely unavailable, start one clearly named recovery session for Standards,
+seeded with the compact handoff for the current revision, the `STD-1` status,
+the earlier reviewed revision, and the changed hunks. Ask it to resolve `STD-1`
+and report Standards regressions only. Do not start a new Spec session or
+another full initial round. Start a fresh full round only when evidence shows
+the earlier findings or verdict cannot be trusted, and record that evidence.
 
 ## Verification against the skills
 
-- `.agents/skills/code-review/SKILL.md` starts fresh initial sessions, requires
-  session IDs with axes and reviewed revisions, targets fixes and final
-  clearance to the same sessions, and marks post-clearance edits stale.
-- `.agents/skills/implement-spec/SKILL.md` step 6 points the batch workflow at
-  the same two-axis session reuse and final clearance rule.
+- `.agents/skills/code-review/SKILL.md` sends a compact handoff upfront, starts
+  fresh initial sessions on the complete diff, requires graft-first structural
+  checks with narrow ranges and docs/new/missing-path fallback, targets fixes
+  and final clearance to the same sessions, re-runs only affected axes, and
+  marks post-clearance edits stale for affected axes.
+- Its recovery section resumes or seeds a single-axis recovery session from
+  recorded findings and handoff, and requires recorded evidence before a fresh
+  full round.
+- `.agents/skills/implement-spec/SKILL.md` step 6 builds the compact handoff,
+  points the batch workflow at the same two-axis session reuse and clearance
+  rule, and sets a measured parent-growth and review-round efficiency target.
 - Both walks keep initial judgments independent and keep each reviewer
   responsible for only its axis through the last fix.
