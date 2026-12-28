@@ -215,71 +215,6 @@ static void snapshot_ready(PrefsClient *client, PrefsClientRawResult *result,
 	snapshot_finish(context, NULL);
 }
 
-typedef struct
-{
-	PrefsClient *client;
-	PrefsClientConfigSnapshotFunc callback;
-	gpointer data;
-	PrefsClientError code;
-	const gchar *text;
-}
-SnapshotFailure;
-
-static void snapshot_failure_free(gpointer data)
-{
-	SnapshotFailure *failure = data;
-
-	prefs_client_unref(failure->client);
-	g_free(failure);
-}
-
-static void snapshot_failure_thread(GTask *task, gpointer source,
-				    gpointer data, GCancellable *cancellable)
-{
-	SnapshotFailure *failure = data;
-
-	(void) source;
-	(void) cancellable;
-	g_task_return_new_error(task, PREFS_CLIENT_ERROR, failure->code,
-				"%s", failure->text);
-}
-
-static void snapshot_failure_ready(GObject *source, GAsyncResult *result,
-				   gpointer data)
-{
-	SnapshotFailure *failure = data;
-	GError *error = NULL;
-
-	(void) source;
-	if (!g_task_propagate_boolean(G_TASK(result), &error))
-		failure->callback(failure->client, NULL, error,
-				  failure->data);
-	else
-		failure->callback(failure->client, NULL, NULL,
-				  failure->data);
-	g_clear_error(&error);
-}
-
-static void snapshot_schedule_failure(PrefsClient *client,
-				      PrefsClientConfigSnapshotFunc callback,
-				      gpointer data, PrefsClientError code,
-				      const gchar *text)
-{
-	SnapshotFailure *failure = g_new0(SnapshotFailure, 1);
-	GTask *task;
-
-	failure->client = prefs_client_ref(client);
-	failure->callback = callback;
-	failure->data = data;
-	failure->code = code;
-	failure->text = text;
-	task = g_task_new(NULL, NULL, snapshot_failure_ready, failure);
-	g_task_set_check_cancellable(task, FALSE);
-	g_task_set_task_data(task, failure, snapshot_failure_free);
-	g_task_run_in_thread(task, snapshot_failure_thread);
-	g_object_unref(task);
-}
-
 void prefs_client_config_snapshot_async(PrefsClient *client,
 					const gchar *section,
 					const gchar *const *keys,
@@ -297,16 +232,18 @@ void prefs_client_config_snapshot_async(PrefsClient *client,
 		return;
 	if (!section || (n_keys > 0 && !keys))
 	{
-		snapshot_schedule_failure(client, callback, data,
-					  PREFS_CLIENT_ERROR_REJECTED,
-					  "The player rejected the request.");
+		prefs_client_async_failure_snapshot(
+			client, callback, data,
+			PREFS_CLIENT_ERROR_REJECTED,
+			"The player rejected the request.");
 		return;
 	}
 	if (cancellable && g_cancellable_is_cancelled(cancellable))
 	{
-		snapshot_schedule_failure(client, callback, data,
-					  PREFS_CLIENT_ERROR_CANCELLED,
-					  "The request was cancelled.");
+		prefs_client_async_failure_snapshot(
+			client, callback, data,
+			PREFS_CLIENT_ERROR_CANCELLED,
+			"The request was cancelled.");
 		return;
 	}
 	context = g_new0 (SnapshotContext, 1);
