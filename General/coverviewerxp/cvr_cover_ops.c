@@ -342,21 +342,32 @@ static gboolean deliver_load_result(gpointer data)
 	gboolean apply = FALSE;
 
 	g_mutex_lock(&loader->lock);
-	loader->deliveries--;
 	if (!loader->destroyed && loader->st && delivery->result &&
 	    delivery->result->generation == loader->latest_generation)
 	{
 		st = loader->st;
 		apply = TRUE;
 	}
-	g_cond_broadcast(&loader->cond);
 	g_mutex_unlock(&loader->lock);
 	if (apply)
 		cvr_load_apply_result(st, delivery->result);
 	cvr_load_result_free(delivery->result);
+	g_mutex_lock(&loader->lock);
+	loader->deliveries--;
+	g_cond_broadcast(&loader->cond);
+	g_mutex_unlock(&loader->lock);
 	g_free(delivery);
 	loader_unref(loader);
 	return G_SOURCE_REMOVE;
+}
+
+static void queue_load_delivery(CvrLoader *loader, CvrLoadDelivery *delivery)
+{
+	GSource *source = g_idle_source_new();
+
+	g_source_set_callback(source, deliver_load_result, delivery, NULL);
+	g_source_attach(source, loader->context);
+	g_source_unref(source);
 }
 
 static gpointer load_worker(gpointer data)
@@ -416,10 +427,7 @@ static gpointer load_worker(gpointer data)
 		g_clear_object(&cancel);
 		cvr_load_job_free(job);
 		if (delivery)
-			g_main_context_invoke_full(loader->context,
-						   G_PRIORITY_DEFAULT_IDLE,
-						   deliver_load_result,
-						   delivery, NULL);
+			queue_load_delivery(loader, delivery);
 		else
 			cvr_load_result_free(result);
 	}
