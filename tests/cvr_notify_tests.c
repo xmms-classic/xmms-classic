@@ -264,13 +264,12 @@ static void test_async_clear_empty_playlist(void)
 	gchar *dir_a = g_build_filename(f->root, "a", NULL);
 	gchar *dir_b = g_build_filename(f->root, "b", NULL);
 	gchar *track_b;
-	gchar *cover;
+	gchar *cover, *placeholder;
 	CvrState *st;
 	guint64 next_gen;
 
 	load_gate_init(&gate);
-	cover = make_cover(dir_a, "red.png", 0xff0000ffu, 64, 64);
-	g_free(cover);
+	placeholder = make_cover(dir_a, "red.png", 0xff0000ffu, 64, 64);
 	cover = make_cover(dir_b, "blue.png", 0x0000ffffu, 64, 64);
 	g_free(cover);
 	track_b = write_track(dir_b, "Artist - Other.mp3");
@@ -283,6 +282,8 @@ static void test_async_clear_empty_playlist(void)
 	cvr_load_set_test_hook(load_gate_hook, &gate);
 	cvr_window_update_track(st, track_b, "Artist - Other");
 	load_gate_wait(&gate);
+	g_free(st->cfg.empty_picture);
+	st->cfg.empty_picture = g_strdup(placeholder);
 	cvr_window_update_track(st, NULL, NULL);
 	g_assert_null(st->current_file);
 	g_assert_null(st->info);
@@ -295,10 +296,11 @@ static void test_async_clear_empty_playlist(void)
 	g_assert_null(st->info);
 	g_assert_cmpuint(st->covers->paths->len, ==, 0);
 	g_assert_null(st->lrc);
-	g_assert_null(st->cover_pixbuf);
+	g_assert_cmphex(pixbuf_pixel(st->cover_pixbuf), ==, 0xff0000ffu);
 	g_assert_cmpuint(st->loaded_generation, !=, next_gen);
 	cvr_state_free(st);
 	load_gate_clear(&gate);
+	g_free(placeholder);
 	g_free(track_b);
 	g_free(dir_a);
 	g_free(dir_b);
@@ -396,6 +398,7 @@ static void test_async_refresh_while_track_loads(void)
 	LoadGate gate;
 	gchar *dir_a = g_build_filename(f->root, "a", NULL);
 	gchar *dir_b = g_build_filename(f->root, "b", NULL);
+	gchar *dir_c = g_build_filename(f->root, "c", NULL);
 	gchar *track_b, *cover, *lyrics;
 	CvrState *st;
 	guint64 next_gen;
@@ -404,6 +407,9 @@ static void test_async_refresh_while_track_loads(void)
 	cover = make_cover(dir_a, "red.png", 0xff0000ffu, 64, 64);
 	g_free(cover);
 	cover = make_cover(dir_b, "blue.png", 0x0000ffffu, 64, 64);
+	g_free(cover);
+	cover = make_cover(dir_c, "Artist - Beta green.png", 0x00ff00ffu,
+			   64, 64);
 	g_free(cover);
 	track_b = write_track(dir_b, "Artist - Beta.mp3");
 	lyrics = write_lyrics(f, "Artist", "Beta", "[00:01.00]Beta line\n");
@@ -415,23 +421,41 @@ static void test_async_refresh_while_track_loads(void)
 	cvr_load_set_test_hook(load_gate_hook, &gate);
 	cvr_window_update_track(st, track_b, "Artist - Beta");
 	load_gate_wait(&gate);
+	g_free(st->cfg.cover_directory);
+	st->cfg.cover_directory = g_strdup(dir_c);
 	cvr_window_refresh_covers(st);
+	cvr_window_reload_cover(st);
 	cvr_window_apply_config(st);
 	load_gate_release(&gate);
 	cvr_load_wait(st);
 	g_assert_nonnull(st->info);
 	g_assert_cmpstr(st->info->title, ==, "Beta");
-	g_assert_cmpuint(st->covers->paths->len, ==, 1);
+	g_assert_cmpuint(st->covers->paths->len, ==, 2);
 	g_assert_cmphex(pixbuf_pixel(st->cover_pixbuf), ==, 0x0000ffffu);
 	g_assert_nonnull(st->lrc);
 	g_assert_cmpstr(((CvrLrcLine *) g_ptr_array_index(
 		st->lrc->lines, 0))->text, ==, "Beta line");
 	cvr_state_free(st);
 	load_gate_clear(&gate);
+	st = async_state_new(f, dir_a, "Artist - Alpha.mp3", "Artist - Alpha");
+	g_free(st->cfg.cover_directory);
+	st->cfg.cover_directory = g_strdup(dir_b);
+	cvr_window_update_track(st, track_b, "Artist - Beta");
+	load_wait_worker_idle(st);
+	g_assert_null(st->info);
+	g_free(st->cfg.cover_directory);
+	st->cfg.cover_directory = g_strdup(dir_c);
+	cvr_window_refresh_covers(st);
+	cvr_load_wait(st);
+	g_assert_nonnull(st->info);
+	g_assert_cmpstr(st->info->title, ==, "Beta");
+	g_assert_cmpuint(st->covers->paths->len, ==, 2);
+	cvr_state_free(st);
 	g_free(lyrics);
 	g_free(track_b);
 	g_free(dir_a);
 	g_free(dir_b);
+	g_free(dir_c);
 	dirty_fixture_free(f);
 }
 

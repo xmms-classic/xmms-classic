@@ -86,6 +86,7 @@ struct CvrLoader
 	guint64 latest_track_generation;
 	guint deferred_kinds;
 	gboolean deferred_reload_lyrics;
+	gboolean track_busy;
 };
 
 CvrTrackInfo *cvr_load_info_copy(const CvrTrackInfo *src);

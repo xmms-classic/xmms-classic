@@ -405,7 +405,8 @@ void cvr_load_wait(CvrState *st)
 
 		g_mutex_lock(&loader->lock);
 		idle = !loader->running && !loader->pending_track &&
-		       !loader->pending_aux && loader->deliveries == 0;
+		       !loader->pending_aux && loader->deliveries == 0 &&
+		       loader->deferred_kinds == 0;
 		g_mutex_unlock(&loader->lock);
 		if (idle)
 		{
@@ -416,7 +417,8 @@ void cvr_load_wait(CvrState *st)
 			g_main_context_iteration(context, FALSE);
 		g_mutex_lock(&loader->lock);
 		idle = !loader->running && !loader->pending_track &&
-		       !loader->pending_aux && loader->deliveries == 0;
+		       !loader->pending_aux && loader->deliveries == 0 &&
+		       loader->deferred_kinds == 0;
 		wait_delivery = loader->deliveries > 0;
 		g_mutex_unlock(&loader->lock);
 		if (!idle)

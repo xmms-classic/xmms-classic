@@ -24,6 +24,7 @@
 #include <gdk-pixbuf/gdk-pixbuf.h>
 
 #include "General/coverviewerxp/cvr_cache.h"
+#include "General/coverviewerxp/cvr_load.h"
 #include "General/coverviewerxp/cvr_paths.h"
 #include "General/coverviewerxp/cvr_ui.h"
 #include "cvr_dirty_fixture.h"
@@ -102,6 +103,18 @@ static void load_gate_clear(LoadGate *gate)
 	cvr_load_set_test_hook(NULL, NULL);
 	g_mutex_clear(&gate->lock);
 	g_cond_clear(&gate->cond);
+}
+
+static void load_wait_worker_idle(CvrState *st)
+{
+	CvrLoader *loader = st ? st->loader : NULL;
+
+	if (!loader)
+		return;
+	g_mutex_lock(&loader->lock);
+	while (loader->running || loader->pending_track || loader->pending_aux)
+		g_cond_wait(&loader->cond, &loader->lock);
+	g_mutex_unlock(&loader->lock);
 }
 
 static void save_cover_file(const gchar *path, guint32 rgba, gint width,

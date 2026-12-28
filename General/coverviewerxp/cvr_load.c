@@ -214,6 +214,8 @@ static gboolean deliver_load_result(gpointer data)
 	{
 		st = loader->st;
 		apply = TRUE;
+		if (delivery->result->kind == CVR_LOAD_TRACK)
+			loader->track_busy = FALSE;
 	}
 	g_mutex_unlock(&loader->lock);
 	if (apply)
@@ -342,6 +344,9 @@ void cvr_load_enqueue(CvrState *st, CvrLoadJob *job)
 	if (job->kind == CVR_LOAD_TRACK)
 	{
 		loader->latest_track_generation = generation;
+		loader->track_busy = TRUE;
+		loader->deferred_kinds = 0;
+		loader->deferred_reload_lyrics = FALSE;
 		if (loader->active_cancel)
 			g_cancellable_cancel(loader->active_cancel);
 		cvr_load_job_free(loader->pending_track);
@@ -349,9 +354,7 @@ void cvr_load_enqueue(CvrState *st, CvrLoadJob *job)
 		loader->pending_aux = NULL;
 		loader->pending_track = job;
 	}
-	else if ((loader->running &&
-		  loader->active_kind == CVR_LOAD_TRACK) ||
-		 loader->pending_track)
+	else if (loader->track_busy)
 	{
 		loader->deferred_kinds |= 1u << job->kind;
 		if (job->kind == CVR_LOAD_COVERS && job->reload_lyrics)
@@ -377,6 +380,7 @@ void cvr_load_invalidate_track(CvrState *st)
 		return;
 	g_mutex_lock(&loader->lock);
 	loader->latest_track_generation = ++st->load_generation;
+	loader->track_busy = FALSE;
 	loader->deferred_kinds = 0;
 	loader->deferred_reload_lyrics = FALSE;
 	cvr_load_job_free(loader->pending_track);
@@ -402,11 +406,13 @@ void cvr_load_run_deferred(CvrState *st)
 	loader->deferred_kinds = 0;
 	loader->deferred_reload_lyrics = FALSE;
 	g_mutex_unlock(&loader->lock);
-	if (kinds & (1u << CVR_LOAD_COVERS))
+	if (kinds & ((1u << CVR_LOAD_COVERS) | (1u << CVR_LOAD_COVER)))
+	{
+		if (kinds & (1u << CVR_LOAD_LYRICS))
+			reload = TRUE;
 		cvr_load_submit_covers(st, reload);
-	if (kinds & (1u << CVR_LOAD_COVER))
-		cvr_load_submit_cover(st);
-	if (kinds & (1u << CVR_LOAD_LYRICS))
+	}
+	else if (kinds & (1u << CVR_LOAD_LYRICS))
 		cvr_load_submit_lyrics(st);
 }
 
