@@ -32,16 +32,17 @@ G_LOCK_DEFINE_STATIC(format_lock);
 static VisFormatEntry format_cache[VIS_FORMAT_CACHE_SIZE];
 static guint64 format_clock;
 
-guint vis_format_mask(gboolean want_pcm, gint pcm_channels,
-		      gboolean want_freq, gint freq_channels)
+guint vis_format_mask(const VisFormatRequest *request)
 {
 	guint mask = 0;
 
-	if (want_pcm)
-		mask |= pcm_channels == 1 ? VIS_FORMAT_PCM_MONO :
+	if (!request)
+		return 0;
+	if (request->pcm)
+		mask |= request->pcm_channels == 1 ? VIS_FORMAT_PCM_MONO :
 			VIS_FORMAT_PCM_STEREO;
-	if (want_freq)
-		mask |= freq_channels == 1 ? VIS_FORMAT_FREQ_MONO :
+	if (request->freq)
+		mask |= request->freq_channels == 1 ? VIS_FORMAT_FREQ_MONO :
 			VIS_FORMAT_FREQ_STEREO;
 	return mask;
 }
@@ -143,11 +144,12 @@ static void copy_formats_locked(const VisFormatEntry *entry, guint mask,
 
 void vis_format_compute(guint64 serial,
 			gint16 raw[2][VIS_FRAME_PCM_SAMPLES], gint nch,
-			guint mask,
+			const VisFormatRequest *request,
 			gint16 pcm[2][VIS_FRAME_PCM_SAMPLES],
 			gint16 freq[2][VIS_FRAME_FREQ_BINS])
 {
 	VisFormatEntry *entry;
+	guint mask = vis_format_mask(request);
 
 	if (pcm)
 		memset(pcm, 0,
@@ -155,8 +157,16 @@ void vis_format_compute(guint64 serial,
 	if (freq)
 		memset(freq, 0,
 		       sizeof (gint16) * 2 * VIS_FRAME_FREQ_BINS);
-	if (!serial || !mask)
+	if (!mask)
 		return;
+	if (!serial)
+	{
+		VisFormatEntry uncached = { 0 };
+
+		compute_mask_locked(&uncached, raw, nch, mask);
+		copy_formats_locked(&uncached, mask, pcm, freq);
+		return;
+	}
 	G_LOCK(format_lock);
 	entry = entry_locked(serial);
 	compute_mask_locked(entry, raw, nch, mask);
@@ -180,12 +190,14 @@ void vis_format_prepare(guint64 serial,
 	G_UNLOCK(format_lock);
 }
 
-gboolean vis_format_read(guint64 serial, guint mask,
+gboolean vis_format_read(guint64 serial,
+			 const VisFormatRequest *request,
 			 gint16 pcm[2][VIS_FRAME_PCM_SAMPLES],
 			 gint16 freq[2][VIS_FRAME_FREQ_BINS])
 {
 	VisFormatEntry *entry;
 	gboolean ready = FALSE;
+	guint mask = vis_format_mask(request);
 
 	if (pcm)
 		memset(pcm, 0,

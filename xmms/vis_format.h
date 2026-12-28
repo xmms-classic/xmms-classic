@@ -12,17 +12,17 @@
 #define VIS_FORMAT_PCM_BOTH (VIS_FORMAT_PCM_MONO | VIS_FORMAT_PCM_STEREO)
 #define VIS_FORMAT_FREQ_BOTH (VIS_FORMAT_FREQ_MONO | VIS_FORMAT_FREQ_STEREO)
 
-guint vis_format_mask(gboolean want_pcm, gint pcm_channels,
-		      gboolean want_freq, gint freq_channels);
+guint vis_format_mask(const VisFormatRequest *request);
 void vis_format_compute(guint64 serial,
 			gint16 raw[2][VIS_FRAME_PCM_SAMPLES], gint nch,
-			guint mask,
+			const VisFormatRequest *request,
 			gint16 pcm[2][VIS_FRAME_PCM_SAMPLES],
 			gint16 freq[2][VIS_FRAME_FREQ_BINS]);
 void vis_format_prepare(guint64 serial,
 			gint16 raw[2][VIS_FRAME_PCM_SAMPLES], gint nch,
 			guint mask);
-gboolean vis_format_read(guint64 serial, guint mask,
+gboolean vis_format_read(guint64 serial,
+			 const VisFormatRequest *request,
 			 gint16 pcm[2][VIS_FRAME_PCM_SAMPLES],
 			 gint16 freq[2][VIS_FRAME_FREQ_BINS]);
 void vis_format_clear(void);

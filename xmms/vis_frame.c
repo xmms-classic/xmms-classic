@@ -39,6 +39,7 @@ static gint16 frame_pcm[2][VIS_FRAME_PCM_SAMPLES];
 static gint frame_nch;
 static gint frame_length;
 static gboolean frame_valid;
+static gboolean frame_explicit;
 static guint64 frame_serial;
 static guint64 serial_counter;
 static VisFrameSlot frame_ring[VIS_FRAME_RING_CAPACITY];
@@ -92,6 +93,7 @@ void vis_frame_capture(const void *pcm_data, gint nch)
 	frame_nch = nch;
 	frame_length = VIS_FRAME_PCM_SAMPLES;
 	frame_valid = TRUE;
+	frame_explicit = TRUE;
 	frame_serial = ++serial_counter;
 	G_UNLOCK(frame_lock);
 	xmms_trace_stage_waited("vis.capture", start);
@@ -130,11 +132,14 @@ void vis_frame_push(gint time_ms, const void *pcm_data, gint nch,
 	slot->length = CLAMP(length, 0, VIS_FRAME_PCM_SAMPLES);
 	slot->serial = ++serial_counter;
 	memcpy(slot->pcm, pcm_data, sizeof (slot->pcm));
-	memcpy(frame_pcm, slot->pcm, sizeof (frame_pcm));
-	frame_nch = slot->nch;
-	frame_length = slot->length;
-	frame_valid = TRUE;
-	frame_serial = slot->serial;
+	if (!frame_explicit)
+	{
+		memcpy(frame_pcm, slot->pcm, sizeof (frame_pcm));
+		frame_nch = slot->nch;
+		frame_length = slot->length;
+		frame_valid = TRUE;
+		frame_serial = slot->serial;
+	}
 	G_UNLOCK(frame_lock);
 	xmms_trace_stage_waited("vis.capture", start);
 }
@@ -188,6 +193,7 @@ gboolean vis_frame_select(gint time_ms)
 	found = copy_frame_locked(time_ms, frame_pcm, &frame_nch,
 				  &frame_length, &serial);
 	frame_valid = found;
+	frame_explicit = TRUE;
 	frame_serial = found ? serial : 0;
 	G_UNLOCK(frame_lock);
 	return found;
@@ -229,6 +235,7 @@ void vis_frame_clear(void)
 {
 	G_LOCK(frame_lock);
 	frame_valid = FALSE;
+	frame_explicit = FALSE;
 	frame_serial = 0;
 	frame_nch = 0;
 	frame_length = 0;
@@ -246,6 +253,17 @@ gboolean vis_frame_available(void)
 	valid = frame_valid;
 	G_UNLOCK(frame_lock);
 	return valid;
+}
+
+guint64 vis_frame_selected_serial(void)
+{
+	guint64 serial = 0;
+
+	G_LOCK(frame_lock);
+	if (frame_valid && frame_serial)
+		serial = frame_serial;
+	G_UNLOCK(frame_lock);
+	return serial;
 }
 
 void vis_calc_stereo_pcm(gint16 dest[2][VIS_FRAME_PCM_SAMPLES],
@@ -342,91 +360,91 @@ static gboolean selected_snapshot(gint16 pcm[2][VIS_FRAME_PCM_SAMPLES],
 	return valid;
 }
 
-void vis_frame_compute(gboolean want_pcm, gint pcm_channels,
-		       gboolean want_freq, gint freq_channels,
-		       gint16 pcm[2][VIS_FRAME_PCM_SAMPLES],
-		       gint16 freq[2][VIS_FRAME_FREQ_BINS])
+static void clear_format_buffers(gint16 pcm[2][VIS_FRAME_PCM_SAMPLES],
+				 gint16 freq[2][VIS_FRAME_FREQ_BINS])
 {
-	gint16 frame_copy[2][VIS_FRAME_PCM_SAMPLES];
-	gint nch = 0;
-	guint64 serial = 0;
-	guint mask;
-
 	if (pcm)
 		memset(pcm, 0,
 		       sizeof (gint16) * 2 * VIS_FRAME_PCM_SAMPLES);
 	if (freq)
 		memset(freq, 0,
 		       sizeof (gint16) * 2 * VIS_FRAME_FREQ_BINS);
-	if (!selected_snapshot(frame_copy, &nch, &serial))
-		return;
-	mask = vis_format_mask(want_pcm, pcm_channels, want_freq,
-			       freq_channels);
-	vis_format_compute(serial, frame_copy, nch, mask, pcm, freq);
 }
 
-gboolean vis_frame_select_compute(gint time_ms, gboolean want_pcm,
-				  gint pcm_channels, gboolean want_freq,
-				  gint freq_channels,
+void vis_frame_compute_frame(guint64 serial,
+			     gint16 raw[2][VIS_FRAME_PCM_SAMPLES],
+			     gint nch, const VisFormatRequest *request,
+			     gint16 pcm[2][VIS_FRAME_PCM_SAMPLES],
+			     gint16 freq[2][VIS_FRAME_FREQ_BINS])
+{
+	vis_format_compute(serial, raw, nch, request, pcm, freq);
+}
+
+void vis_frame_compute(gboolean want_pcm, gint pcm_channels,
+		       gboolean want_freq, gint freq_channels,
+		       gint16 pcm[2][VIS_FRAME_PCM_SAMPLES],
+		       gint16 freq[2][VIS_FRAME_FREQ_BINS])
+{
+	VisFormatRequest request = {
+		.pcm = want_pcm,
+		.pcm_channels = pcm_channels,
+		.freq = want_freq,
+		.freq_channels = freq_channels,
+	};
+	gint16 frame_copy[2][VIS_FRAME_PCM_SAMPLES];
+	gint nch = 0;
+	guint64 serial = 0;
+
+	if (!selected_snapshot(frame_copy, &nch, &serial))
+		clear_format_buffers(pcm, freq);
+	else
+		vis_format_compute(serial, frame_copy, nch, &request, pcm,
+				   freq);
+}
+
+gboolean vis_frame_select_compute(gint time_ms,
+				  const VisFormatRequest *request,
 				  gint16 pcm[2][VIS_FRAME_PCM_SAMPLES],
 				  gint16 freq[2][VIS_FRAME_FREQ_BINS])
 {
 	gint16 frame_copy[2][VIS_FRAME_PCM_SAMPLES];
 	gint nch = 0;
 	guint64 serial = 0;
-	guint mask;
 	gboolean found;
 
-	if (pcm)
-		memset(pcm, 0,
-		       sizeof (gint16) * 2 * VIS_FRAME_PCM_SAMPLES);
-	if (freq)
-		memset(freq, 0,
-		       sizeof (gint16) * 2 * VIS_FRAME_FREQ_BINS);
 	G_LOCK(frame_lock);
 	found = copy_frame_locked(time_ms, frame_copy, &nch, NULL, &serial);
 	G_UNLOCK(frame_lock);
 	if (found)
-	{
-		mask = vis_format_mask(want_pcm, pcm_channels, want_freq,
-				       freq_channels);
-		vis_format_compute(serial, frame_copy, nch, mask, pcm,
+		vis_format_compute(serial, frame_copy, nch, request, pcm,
 				   freq);
-	}
+	else
+		clear_format_buffers(pcm, freq);
 	return found;
 }
 
-gboolean vis_frame_read_prepared(gint time_ms, gboolean want_pcm,
-				 gint pcm_channels, gboolean want_freq,
-				 gint freq_channels,
+gboolean vis_frame_read_prepared(gint time_ms,
+				 const VisFormatRequest *request,
 				 gint16 pcm[2][VIS_FRAME_PCM_SAMPLES],
 				 gint16 freq[2][VIS_FRAME_FREQ_BINS])
 {
 	guint64 due_serial = 0;
 	gboolean found;
-	guint mask;
 
-	if (pcm)
-		memset(pcm, 0,
-		       sizeof (gint16) * 2 * VIS_FRAME_PCM_SAMPLES);
-	if (freq)
-		memset(freq, 0,
-		       sizeof (gint16) * 2 * VIS_FRAME_FREQ_BINS);
 	G_LOCK(frame_lock);
 	found = copy_frame_locked(time_ms, NULL, NULL, NULL, &due_serial);
 	G_UNLOCK(frame_lock);
 	if (!found || !due_serial)
+	{
+		clear_format_buffers(pcm, freq);
 		return FALSE;
-	mask = vis_format_mask(want_pcm, pcm_channels, want_freq,
-			       freq_channels);
-	return vis_format_read(due_serial, mask, pcm, freq);
+	}
+	return vis_format_read(due_serial, request, pcm, freq);
 }
 
-void vis_frame_request_formats(gboolean want_pcm, gint pcm_channels,
-			       gboolean want_freq, gint freq_channels)
+void vis_frame_request_formats(const VisFormatRequest *request)
 {
-	guint mask = vis_format_mask(want_pcm, pcm_channels, want_freq,
-				     freq_channels);
+	guint mask = vis_format_mask(request);
 
 	if (!mask)
 		return;
