@@ -121,15 +121,49 @@ unchanged.
 _Avoid_: cover grid, snapped layout
 
 **Edge-docked**:
-The state of two windows whose touching edges coincide exactly, with no gap
-and no overlap between their window rectangles. Edge-docked windows move and
-shade together as a group.
+The state of two skinned windows that share a length of edge with no gap
+or overlap. A single shared corner does not count.
 _Avoid_: overlapping snap, visually flush
 
 **Edge-docked group**:
-A set of windows connected by exact edge contacts, directly or through
-other windows in the set.
+A set of visible skinned windows connected by shared edges, directly or
+through other visible windows. Dragging the player moves its group;
+dragging another member moves that window independently.
 _Avoid_: snapped panels
+
+**Detached window**:
+A skinned window with no edge-docked neighbors.
+_Avoid_: floating panel
+
+**Grab point**:
+The point on a skinned window where the user began a drag. Its position
+within the window stays fixed even when a boundary stops the window.
+_Avoid_: current pointer position
+
+**Desktop reservation**:
+An area the desktop environment sets aside for its own use, such as a
+taskbar or dock. A reservation can cover all or part of a monitor edge.
+_Avoid_: panel space, screen margin
+
+**Desktop work area**:
+The space on a monitor available to application windows after accounting
+for desktop reservations.
+_Avoid_: screen size, desktop bounds
+
+**Oversized group**:
+An edge-docked group whose windows cannot all fit within the available
+desktop work areas at their current sizes and relative positions.
+_Avoid_: oversized layout
+
+**Boundary override**:
+Permission to cross desktop work area boundaries for one move or resize
+gesture, requested by holding Shift when the gesture begins.
+_Avoid_: disabling snapping
+
+**Move snapping**:
+Alignment of a moving skinned window or edge-docked group with a nearby
+window edge or desktop work area boundary.
+_Avoid_: docking, drag limit
 
 **Resize snapping**:
 Alignment of a dragged window edge with a nearby window edge or the
