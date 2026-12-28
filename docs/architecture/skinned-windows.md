@@ -14,6 +14,7 @@ Primary sources:
 | Area | Files |
 | --- | --- |
 | Shared shell, surface, masks, scale application | [`xmms/skinnedwin.c`](../../xmms/skinnedwin.c), [`xmms/skinnedwin.h`](../../xmms/skinnedwin.h), [`xmms/skinnedwin_layout.c`](../../xmms/skinnedwin_layout.c) |
+| Dirty paint scheduling | [`xmms/skinnedwin_paint.c`](../../xmms/skinnedwin_paint.c) |
 | Role-specific chrome rules | [`xmms/skinnedwin_chrome.c`](../../xmms/skinnedwin_chrome.c) |
 | Player window | [`xmms/mainwin_create.c`](../../xmms/mainwin_create.c), [`xmms/mainwin_view.c`](../../xmms/mainwin_view.c), [`xmms/mainwin_controls.c`](../../xmms/mainwin_controls.c), [`xmms/mainwin_window.c`](../../xmms/mainwin_window.c) |
 | Playlist window | [`xmms/playlistwin.c`](../../xmms/playlistwin.c), [`xmms/playlistwin_content.c`](../../xmms/playlistwin_content.c), [`xmms/playlistwin_input.c`](../../xmms/playlistwin_input.c) |
@@ -234,6 +235,14 @@ uses `cfg.playlist_width` x `cfg.playlist_height` and calls
 the surface and rebinds the widget list to it. Playlist resize steps are
 quantized to 25 px in width and 29 px in height in skin units, so every device
 size remains an integer multiple of the skin scale.
+
+Widget dirty marks schedule a frame-clock tick on the owning skinned window.
+The attach hook set by `skinnedwin_paint_init()` assigns each widget's owner
+and dirty callback when it is added to the window list. The tick draws dirty
+widgets and stops when the list is clean; it does not schedule a redraw while
+the list has no dirty widgets. Hidden or unmapped windows for all roles do not
+draw or keep tick callbacks active. They retain dirty state and repaint
+completely on map.
 
 ### Shape masks
 

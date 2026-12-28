@@ -19,6 +19,54 @@
 #include "xmms.h"
 #include "skinnedwin_internal.h"
 
+typedef struct
+{
+	GList **list;
+	SkinnedWindow *sw;
+}
+SkinnedWidgetList;
+
+static GList *widget_lists;
+static void sw_widget_dirty(void *widget);
+
+static void sw_attach_widget(GList ** list, void *widget)
+{
+	Widget *w = widget;
+	GList *node;
+
+	for (node = widget_lists; node; node = node->next)
+	{
+		SkinnedWidgetList *entry = node->data;
+
+		if (entry->list == list)
+		{
+			w->owner = entry->sw;
+			w->dirty_notify = sw_widget_dirty;
+			return;
+		}
+	}
+}
+
+static void sw_register_widget_list(SkinnedWindow * sw)
+{
+	GList *node;
+	SkinnedWidgetList *entry;
+
+	for (node = widget_lists; node; node = node->next)
+	{
+		entry = node->data;
+		if (entry->list == sw->spec->widgets)
+		{
+			entry->sw = sw;
+			return;
+		}
+	}
+	entry = g_new0(SkinnedWidgetList, 1);
+	entry->list = sw->spec->widgets;
+	entry->sw = sw;
+	widget_lists = g_list_append(widget_lists, entry);
+}
+
 static gboolean sw_window_visible(SkinnedWindow * sw)
 {
 	return sw->window && sw->area && gtk_widget_get_visible(sw->window);
@@ -111,7 +159,8 @@ static void sw_unmap_cb(GtkWidget * widget, gpointer data)
 
 void skinnedwin_paint_init(SkinnedWindow * sw)
 {
-	widget_set_dirty_notify(sw_widget_dirty);
+	sw_register_widget_list(sw);
+	widget_set_attach_notify(sw_attach_widget);
 	g_signal_connect(sw->window, "map", G_CALLBACK(sw_map_cb), sw);
 	g_signal_connect(sw->window, "unmap", G_CALLBACK(sw_unmap_cb), sw);
 }
@@ -155,8 +204,6 @@ void skinnedwin_draw(SkinnedWindow * sw, gboolean force)
 	}
 
 	XMMS_TRACE_WAIT("skin.lock", lock_widget_list(wlist));
-	for (wl = wlist; wl; wl = wl->next)
-		((Widget *) wl->data)->owner = sw;
 	if (force)
 	{
 		cairo_t *cr = cairo_create(*spec->surface);
