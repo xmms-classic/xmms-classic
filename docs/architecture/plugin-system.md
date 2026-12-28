@@ -214,6 +214,13 @@ flowchart LR
 | Vis | Explicit enable checkboxes | `cfg.enabled_vplugins` |
 | General | Explicit enable checkboxes | `cfg.enabled_gplugins` |
 
+The persisted plugin names are module basenames. Control clients address a
+plugin by that same stable basename through the identity-bearing commands, so
+reordering enumeration or restarting with a different load order does not
+retarget an operation. Duplicate, ambiguous or absent basenames fail instead
+of falling back to another plugin, while legacy numeric indices are resolved
+to the selected module's basename and then checked the same way.
+
 Effects and visualization are always mediated by **enabled lists**. The
 effect side additionally exposes a compatibility facade:
 

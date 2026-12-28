@@ -15,8 +15,8 @@
 void vis_host_control_init(void);
 void vis_host_control_shutdown(void);
 
-gboolean vis_host_control_set_enabled(guint16 index, gboolean enabled);
-gboolean vis_host_control_configure(guint16 index);
-gboolean vis_host_control_about(guint16 index);
+gboolean vis_host_control_set_enabled(const gchar *identity, gboolean enabled);
+gboolean vis_host_control_configure(const gchar *identity);
+gboolean vis_host_control_about(const gchar *identity);
 
 #endif

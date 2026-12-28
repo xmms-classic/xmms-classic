@@ -138,3 +138,26 @@ GList *vis_host_plugins_list(void)
 {
 	return entries;
 }
+
+VisHostPluginEntry *vis_host_plugins_find_identity(const gchar *identity)
+{
+	GList *node;
+	VisHostPluginEntry *found = NULL;
+	guint matches = 0;
+
+	if (!identity || !identity[0])
+		return NULL;
+	for (node = entries; node; node = node->next)
+	{
+		VisHostPluginEntry *entry = node->data;
+		const gchar *slash = strrchr(entry->path, '/');
+		const gchar *base = slash ? slash + 1 : entry->path;
+
+		if (strcmp(base, identity) == 0)
+		{
+			found = entry;
+			matches++;
+		}
+	}
+	return matches == 1 ? found : NULL;
+}

@@ -407,3 +407,72 @@ void test_async_baseline_skip(void)
 	prefs_client_free(client);
 	server_stop(&server);
 }
+
+void test_async_plugin_identities(void)
+{
+	FakeServer server;
+	gint session = new_session();
+	PrefsClient *client;
+	AsyncResult result;
+
+	server_start(&server, session);
+	client = prefs_client_new(session);
+	init_result(&result);
+	prefs_client_list_plugins_async(client, XMMS_CTRL_PLUGIN_INPUT,
+				       NULL, async_list_done, &result);
+	pump_until(&result.done, 1, 1000);
+	g_assert_null(result.error);
+	g_assert_cmpstr(result.value, ==, "2");
+	clear_result(&result);
+	init_result(&result);
+	prefs_client_set_plugin_enabled_by_identity_async(
+		client, XMMS_CTRL_PLUGIN_VIS, "vis.so", TRUE, NULL,
+		async_action_done, &result);
+	pump_until(&result.done, 1, 1000);
+	g_assert_null(result.error);
+	g_assert_cmpstr(server.last_identity, ==, "vis.so");
+	clear_result(&result);
+	init_result(&result);
+	prefs_client_plugin_configure_by_identity_async(
+		client, XMMS_CTRL_PLUGIN_INPUT, "input.so", NULL,
+		async_action_done, &result);
+	pump_until(&result.done, 1, 1000);
+	g_assert_null(result.error);
+	g_assert_cmpstr(server.last_identity, ==, "input.so");
+	clear_result(&result);
+	init_result(&result);
+	prefs_client_plugin_about_by_identity_async(
+		client, XMMS_CTRL_PLUGIN_GENERAL, "general.so", NULL,
+		async_action_done, &result);
+	pump_until(&result.done, 1, 1000);
+	g_assert_null(result.error);
+	g_assert_cmpstr(server.last_identity, ==, "general.so");
+	clear_result(&result);
+	init_result(&result);
+	prefs_client_select_output_by_identity_async(
+		client, "output.so", NULL, async_action_done, &result);
+	pump_until(&result.done, 1, 1000);
+	g_assert_null(result.error);
+	g_assert_cmpstr(server.last_identity, ==, "output.so");
+	clear_result(&result);
+	prefs_client_free(client);
+	server_stop(&server);
+	g_assert_cmpint(server.enable_calls, ==, 1);
+	g_assert_cmpint(server.configure_calls, ==, 1);
+	g_assert_cmpint(server.about_calls, ==, 1);
+	g_assert_cmpint(server.output_calls, ==, 1);
+
+	server_start(&server, session);
+	server.legacy_lists = TRUE;
+	client = prefs_client_new(session);
+	init_result(&result);
+	prefs_client_list_plugins_async(client, XMMS_CTRL_PLUGIN_INPUT,
+				       NULL, async_list_done, &result);
+	pump_until(&result.done, 1, 1000);
+	g_assert_null(result.error);
+	g_assert_cmpstr(result.value, ==, "2");
+	clear_result(&result);
+	prefs_client_free(client);
+	server_stop(&server);
+	g_assert_cmpint(server.list_calls, ==, 1);
+}

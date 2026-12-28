@@ -26,6 +26,7 @@ typedef struct
 	guint16 index;
 	guint16 category;
 	guint16 flags;
+	gchar *identity;
 	gchar *description;
 } PrefsPluginEntry;
 
@@ -84,11 +85,36 @@ void prefs_client_plugin_about_async(PrefsClient *client, guint16 category,
 				     GCancellable *cancellable,
 				     PrefsClientActionFunc callback,
 				     gpointer data);
+gboolean prefs_client_set_plugin_enabled_by_identity(
+	PrefsClient *client, guint16 category, const gchar *identity,
+	gboolean enabled);
+void prefs_client_set_plugin_enabled_by_identity_async(
+	PrefsClient *client, guint16 category, const gchar *identity,
+	gboolean enabled, GCancellable *cancellable,
+	PrefsClientActionFunc callback, gpointer data);
+gboolean prefs_client_plugin_configure_by_identity(
+	PrefsClient *client, guint16 category, const gchar *identity);
+void prefs_client_plugin_configure_by_identity_async(
+	PrefsClient *client, guint16 category, const gchar *identity,
+	GCancellable *cancellable, PrefsClientActionFunc callback,
+	gpointer data);
+gboolean prefs_client_plugin_about_by_identity(
+	PrefsClient *client, guint16 category, const gchar *identity);
+void prefs_client_plugin_about_by_identity_async(
+	PrefsClient *client, guint16 category, const gchar *identity,
+	GCancellable *cancellable, PrefsClientActionFunc callback,
+	gpointer data);
 gboolean prefs_client_select_output(PrefsClient *client, guint16 index);
 void prefs_client_select_output_async(PrefsClient *client, guint16 index,
 				      GCancellable *cancellable,
 				      PrefsClientActionFunc callback,
 				      gpointer data);
+gboolean prefs_client_select_output_by_identity(PrefsClient *client,
+						const gchar *identity);
+void prefs_client_select_output_by_identity_async(
+	PrefsClient *client, const gchar *identity,
+	GCancellable *cancellable, PrefsClientActionFunc callback,
+	gpointer data);
 
 gboolean prefs_client_config_get_string(PrefsClient *client,
 					const gchar *section,

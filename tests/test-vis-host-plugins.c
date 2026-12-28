@@ -114,6 +114,36 @@ static void test_scans_development_root_over_system_install(void)
 				"system/VisClient/libsystem.so"));
 }
 
+
+static void test_stable_identities_across_rescan(void)
+{
+	VisHostPluginEntry *entry;
+	gchar *alpha_path;
+
+	g_setenv("XMMS_PLUGIN_DIR", SCAN_SYSTEM_DIR, TRUE);
+	g_unsetenv("XMMS_DEV_PLUGIN_DIR");
+	vis_host_plugins_scan();
+	entry = vis_host_plugins_find_identity("libalpha.so");
+	g_assert_nonnull(entry);
+	g_assert_nonnull(strstr(entry->path,
+				"plugins/VisClient/libalpha.so"));
+	entry = vis_host_plugins_find_identity("libsystem.so");
+	g_assert_nonnull(entry);
+	g_assert_nonnull(strstr(entry->path,
+				"system/VisClient/libsystem.so"));
+	g_assert_null(vis_host_plugins_find_identity("libmissing.so"));
+	g_assert_null(vis_host_plugins_find_identity(""));
+	g_assert_null(vis_host_plugins_find_identity(NULL));
+	alpha_path = g_strdup(vis_host_plugins_find_identity(
+		"libalpha.so")->path);
+
+	vis_host_plugins_scan();
+	entry = vis_host_plugins_find_identity("libalpha.so");
+	g_assert_nonnull(entry);
+	g_assert_cmpstr(entry->path, ==, alpha_path);
+	g_free(alpha_path);
+}
+
 /* Runs second: installs a module into ~/.xmms/Plugins/VisClient and
  * expects it listed alongside the development-root modules. */
 static void test_scans_the_user_plugin_directory(void)
@@ -154,6 +184,8 @@ int main(int argc, char **argv)
 	g_test_init(&argc, &argv, NULL);
 	g_test_add_func("/vis-host-plugins/development-root-over-system",
 			test_scans_development_root_over_system_install);
+	g_test_add_func("/vis-host-plugins/stable-identities",
+			test_stable_identities_across_rescan);
 	g_test_add_func("/vis-host-plugins/user-directory",
 			test_scans_the_user_plugin_directory);
 	if (g_test_run() == 0)

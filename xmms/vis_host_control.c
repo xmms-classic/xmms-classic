@@ -65,13 +65,13 @@ static void report_vis_client_exit(const gchar *module_path, gint status)
 	g_free(text);
 }
 
-gboolean vis_host_control_set_enabled(guint16 index, gboolean enabled)
+gboolean vis_host_control_set_enabled(const gchar *identity, gboolean enabled)
 {
 	VisHostPluginEntry *entry;
 	GError *error = NULL;
 	gchar *text;
 
-	entry = g_list_nth_data(vis_host_plugins_list(), index);
+	entry = vis_host_plugins_find_identity(identity);
 	if (!entry)
 		return FALSE;
 	if (enabled == vis_host_lifecycle_enabled(entry->path))
@@ -92,13 +92,13 @@ gboolean vis_host_control_set_enabled(guint16 index, gboolean enabled)
 	return TRUE;
 }
 
-static gboolean show_plugin_dialog(guint16 index, gboolean about)
+static gboolean show_plugin_dialog(const gchar *identity, gboolean about)
 {
 	VisHostPluginEntry *entry;
 	GError *error = NULL;
 	gchar *text;
 
-	entry = g_list_nth_data(vis_host_plugins_list(), index);
+	entry = vis_host_plugins_find_identity(identity);
 	if (!entry || (about ? !entry->aboutable : !entry->configurable))
 		return FALSE;
 	if (vis_host_lifecycle_show_dialog(entry->path, about, &error))
@@ -112,14 +112,14 @@ static gboolean show_plugin_dialog(guint16 index, gboolean about)
 	return FALSE;
 }
 
-gboolean vis_host_control_configure(guint16 index)
+gboolean vis_host_control_configure(const gchar *identity)
 {
-	return show_plugin_dialog(index, FALSE);
+	return show_plugin_dialog(identity, FALSE);
 }
 
-gboolean vis_host_control_about(guint16 index)
+gboolean vis_host_control_about(const gchar *identity)
 {
-	return show_plugin_dialog(index, TRUE);
+	return show_plugin_dialog(identity, TRUE);
 }
 
 void vis_host_control_init(void)

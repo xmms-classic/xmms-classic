@@ -31,6 +31,7 @@ gint prefs_client_hold_fd(const PrefsClient *c) { (void)c; return -1; }
 void prefs_plugin_entry_free(gpointer data)
 {
 	PrefsPluginEntry *e = data;
+	g_free(e ? e->identity : NULL);
 	g_free(e ? e->description : NULL);
 	g_free(e);
 }
@@ -91,6 +92,36 @@ void prefs_client_select_output_async(PrefsClient *c, guint16 idx,
 				      GCancellable *cancel,
 				      PrefsClientActionFunc cb, gpointer data)
 { (void)c; (void)idx; (void)cancel; cb(c, NULL, data); }
+
+
+gboolean prefs_client_set_plugin_enabled_by_identity(
+	PrefsClient *c, guint16 cat, const gchar *id, gboolean on)
+{ (void)c; (void)cat; (void)id; (void)on; return TRUE; }
+void prefs_client_set_plugin_enabled_by_identity_async(
+	PrefsClient *c, guint16 cat, const gchar *id, gboolean on,
+	GCancellable *cancel, PrefsClientActionFunc cb, gpointer data)
+{ (void)c; (void)cat; (void)id; (void)on; (void)cancel; cb(c, NULL, data); }
+gboolean prefs_client_plugin_configure_by_identity(
+	PrefsClient *c, guint16 cat, const gchar *id)
+{ (void)c; (void)cat; (void)id; return TRUE; }
+void prefs_client_plugin_configure_by_identity_async(
+	PrefsClient *c, guint16 cat, const gchar *id,
+	GCancellable *cancel, PrefsClientActionFunc cb, gpointer data)
+{ (void)c; (void)cat; (void)id; (void)cancel; cb(c, NULL, data); }
+gboolean prefs_client_plugin_about_by_identity(
+	PrefsClient *c, guint16 cat, const gchar *id)
+{ (void)c; (void)cat; (void)id; return TRUE; }
+void prefs_client_plugin_about_by_identity_async(
+	PrefsClient *c, guint16 cat, const gchar *id,
+	GCancellable *cancel, PrefsClientActionFunc cb, gpointer data)
+{ (void)c; (void)cat; (void)id; (void)cancel; cb(c, NULL, data); }
+gboolean prefs_client_select_output_by_identity(
+	PrefsClient *c, const gchar *id)
+{ (void)c; (void)id; return TRUE; }
+void prefs_client_select_output_by_identity_async(
+	PrefsClient *c, const gchar *id, GCancellable *cancel,
+	PrefsClientActionFunc cb, gpointer data)
+{ (void)c; (void)id; (void)cancel; cb(c, NULL, data); }
 
 GtkWidget *xmms_show_message(gchar *title, gchar *text, gchar *button_text,
 			     gboolean modal, GCallback button_action,

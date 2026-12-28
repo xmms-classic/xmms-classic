@@ -9,7 +9,7 @@ static void add_fake_plugin(FakeBackend *fake, guint16 index, gsize length)
 	memset(description, 'a' + (index % 26), length);
 	g_ptr_array_add(fake->plugins,
 			xmms_ctrl_plugin_info_new(index, XMMS_CTRL_PLUGIN_VIS,
-						  0, description));
+						  0, "vis.so", description));
 	g_free(description);
 }
 

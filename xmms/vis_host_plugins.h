@@ -31,5 +31,6 @@ void vis_host_plugins_scan(void);
 
 /* The registry, sorted by description. Owned by the registry. */
 GList *vis_host_plugins_list(void);
+VisHostPluginEntry *vis_host_plugins_find_identity(const gchar *identity);
 
 #endif
