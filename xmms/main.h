@@ -109,6 +109,10 @@ extern GList *dock_window_list;
 extern gboolean pposition_broken;
 
 void save_config(void);
+gboolean config_save_flush(void);
+gboolean config_save_pending(void);
+gboolean config_save_last_ok(void);
+gchar *config_save_dup_error(void);
 void gtk_mcp_init(void);
 
 void mainwin_quit_cb(void);
