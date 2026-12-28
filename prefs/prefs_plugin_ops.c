@@ -120,9 +120,14 @@ static void output_commit_async(gint index, PrefPluginAsyncDone done,
 	context->index = index;
 	context->done = done;
 	context->data = data;
-	prefs_client_select_output_async(plugin_client, entry->index,
-					 cancel, output_commit_ready,
-					 context);
+	if (entry->identity && entry->identity[0])
+		prefs_client_select_output_by_identity_async(
+			plugin_client, entry->identity, cancel,
+			output_commit_ready, context);
+	else
+		prefs_client_select_output_async(plugin_client, entry->index,
+						 cancel, output_commit_ready,
+						 context);
 }
 
 static void plugin_error(const gchar *message)

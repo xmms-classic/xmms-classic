@@ -176,7 +176,8 @@ static gboolean handle_v2_probe(XmmsCtrlReactor *reactor,
 	XmmsCtrlV2HelloReply reply;
 	guint8 payload[XMMS_CTRL_V2_HELLO_REPLY_SIZE];
 
-	xmms_ctrl_v2_negotiate(request, XMMS_CTRL_V2_CAP_PING,
+	xmms_ctrl_v2_negotiate(request, XMMS_CTRL_V2_CAP_PING |
+			       XMMS_CTRL_V2_CAP_PLUGIN_IDENTITIES,
 			       reactor->instance_id, &reply);
 	xmms_ctrl_v2_hello_reply_encode(&reply, payload);
 	if (reply.status == XMMS_CTRL_V2_HELLO_OK)

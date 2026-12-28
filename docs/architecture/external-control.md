@@ -242,8 +242,22 @@ closes. The reply is a v2 reply frame with request ID zero, command
 
 Capability bits are advertised by the server and intersected with the bits
 the client requests; unknown bits are dropped. `XMMS_CTRL_V2_CAP_PING` (bit 0)
-means v2 ping is available. Clients must not use capabilities that were not
-negotiated.
+means v2 ping is available. `XMMS_CTRL_V2_CAP_PLUGIN_IDENTITIES` (bit 1) means
+the identity-bearing plugin commands are available. Clients must not use
+capabilities that were not negotiated.
+
+Plugin entries carry transient numeric indices for legacy clients. The
+identity-bearing commands `CMD_PLUGIN_LIST_IDENTITIES` (74),
+`CMD_PLUGIN_SET_ENABLED_IDENTITY` (75), `CMD_PLUGIN_CONFIGURE_IDENTITY` (76),
+`CMD_PLUGIN_ABOUT_IDENTITY` (77) and `CMD_OUTPUT_SELECT_IDENTITY` (78) address a
+plugin by its stable module basename instead. Its list reply returns the
+legacy entry fields plus an explicit NUL-terminated identity string; the
+action payloads start with the legacy fixed fields followed by a
+NUL-terminated identity, or just the identity for output selection. Unknown,
+empty and duplicate identities are rejected rather than resolved to another
+plugin. Legacy index commands resolve the index to the identity in the
+current enumeration at the v1 seam and fail when that index or its identity is
+absent or ambiguous; they never redirect to a different plugin.
 
 The 16-byte instance identity is generated when the core's control reactor
 starts, from random UUID bytes. Every v2 connection to one running core sees
@@ -318,8 +332,10 @@ window in its own process and prefers a native Wayland backend:
 - `--about` shows the About window in the same Wayland-first process under
   the separate `about` identity, so it can coexist with Preferences while
   still refusing duplicate About windows
-- it fetches plugin lists with `CMD_PLUGIN_LIST`, toggles them with
-  `CMD_PLUGIN_SET_ENABLED`, and selects output with `CMD_OUTPUT_SELECT`
+- it fetches plugin lists with `CMD_PLUGIN_LIST_IDENTITIES`, toggles them with
+  `CMD_PLUGIN_SET_ENABLED_IDENTITY`, and selects output with
+  `CMD_OUTPUT_SELECT_IDENTITY`; when an older core rejects the identity list
+  command it falls back to `CMD_PLUGIN_LIST` and the legacy index commands
 - it reads and writes preference keys with `CMD_CONFIG_GET` /
   `CMD_CONFIG_SET`; the core applies and persists them
 - Configure and About send `CMD_PLUGIN_CONFIGURE` / `CMD_PLUGIN_ABOUT`;

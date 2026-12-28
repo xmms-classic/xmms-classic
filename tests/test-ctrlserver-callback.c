@@ -4,25 +4,27 @@
 #include "test-ctrlserver-support.h"
 
 static gboolean slow_configure(gpointer data, guint16 category,
-			       guint16 index)
+			       const gchar *identity)
 {
 	(void) data;
 	(void) category;
-	(void) index;
+	(void) identity;
 	return TRUE;
 }
 
-static gboolean slow_about(gpointer data, guint16 category, guint16 index)
+static gboolean slow_about(gpointer data, guint16 category,
+			   const gchar *identity)
 {
 	(void) data;
 	(void) category;
-	(void) index;
+	(void) identity;
 	return TRUE;
 }
 
 static void run_plugin_callbacks(void)
 {
-	XmmsCtrlBackend backend = { 0 };
+	FakeBackend fake = { 0 };
+	XmmsCtrlBackend backend;
 	XmmsCtrlRegistry *registry = xmms_ctrl_registry_new();
 	XmmsCtrlPluginRef ref = { XMMS_CTRL_PLUGIN_GENERAL, 0 };
 	ServerPktHeader hdr;
@@ -30,6 +32,9 @@ static void run_plugin_callbacks(void)
 	gpointer reply = NULL;
 	int sv[2];
 
+	fake_add_plugin(&fake, 0, XMMS_CTRL_PLUGIN_GENERAL, 0,
+			"general.so", "General   [general.so]");
+	backend = fake_backend(&fake);
 	backend.plugin_configure = slow_configure;
 	backend.plugin_about = slow_about;
 	open_pair(sv);
@@ -50,6 +55,7 @@ static void run_plugin_callbacks(void)
 	g_free(reply);
 	close_pair(sv);
 	xmms_ctrl_registry_free(registry);
+	g_ptr_array_unref(fake.plugins);
 }
 
 static void test_plugin_callback_slow_trace(void)

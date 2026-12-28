@@ -12,6 +12,7 @@ xmms_prefs = executable(
     'prefs_client_async.c',
     'prefs_client_config.c',
     'prefs_client_plugin.c',
+    'prefs_client_plugin_identity.c',
     'prefs_client_transport.c',
     'prefs_equalizer.c',
     'prefs_font.c',
