@@ -1,21 +1,6 @@
 # Contributors
 
-## Modern contributors
-
-| Contributor | GitHub profile | Contributions to XMMS Classic |
-| --- | --- | --- |
-| Tuomo Tuunanen | <https://github.com/tuunanet> | GTK 4 port and Santa DJ Visualization |
-
 ## Legacy contributors
-
-### Ports, plugins and presets
-
-| Contributors | Contribution |
-| --- | --- |
-| Oleg Pudeyev ([@p](https://github.com/p)) | GTK 2 port of XMMS |
-| Eric "Caligari" Villani | Original author of the CoverViewerXP plugin (2003-2004) |
-| camico; aweil@corest.com | CoverViewerXP plugin |
-| Dave King (Dlk) | Converted the Winamp equalizer presets to XMMS format in 2006. XMMS Classic uses these presets by default. |
 
 ### Original XMMS (1997-2007)
 
@@ -75,6 +60,15 @@ Development began in 1997 and ended with the release of XMMS 1.2.11 in 2007.
 - Dave Yearke
 - Stephan K. Zitz
 
+### Ports, plugins and presets
+
+| Contributors | Contribution |
+| --- | --- |
+| Oleg Pudeyev ([@p](https://github.com/p)) | GTK 2 port of XMMS |
+| Eric "Caligari" Villani | Original author of the CoverViewerXP plugin (2003-2004) |
+| camico; aweil@corest.com | CoverViewerXP plugin |
+| Dave King (Dlk) | Converted the Winamp equalizer presets to XMMS format in 2006. XMMS Classic uses these presets by default. |
+
 ## Third-party plugin sources
 
 The `ffaudio` input plugin uses code from the Audacious team. The original
@@ -87,3 +81,9 @@ plugin authors were:
 The files in `Input/ffaudio/third_party/audacious/` are unmodified copies
 from Audacious Plugins 3.2.4. See [CONTRIBUTING.md](CONTRIBUTING.md#third-party-plugin-sources)
 for the source record and licenses.
+
+## Modern contributors
+
+| Contributor | GitHub profile | Contributions to XMMS Classic |
+| --- | --- | --- |
+| Tuomo Tuunanen | <https://github.com/tuunanet> | GTK 4 port and Santa DJ Visualization |
