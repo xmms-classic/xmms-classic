@@ -786,6 +786,7 @@ cvr_plugin_sources = files(
   '../General/coverviewerxp/cvr_positions.c',
   '../General/coverviewerxp/cvr_resize.c',
   '../xmms/resize_snap.c',
+  '../xmms/instance_identity.c',
 )
 cvr_test_deps = common_deps + audio_tags_dep + m_deps
 cvr_test_c_args = test_common_c_args + have_config + [
@@ -1212,6 +1213,7 @@ exe = executable(
     '../xmms/window_layout.c',
     '../xmms/window_layout_fit.c',
     '../libxmms/trace.c',
+    '../xmms/instance_identity.c',
   ),
   include_directories: test_include_dirs,
   dependencies: common_deps + [threads_dep] + m_deps,
@@ -1757,6 +1759,7 @@ exe = executable(
     '../xmms/window_layout_fit.c',
     '../libxmms/configfile.c',
     '../libxmms/trace.c',
+    '../xmms/instance_identity.c',
   ),
   include_directories: test_include_dirs,
   dependencies: common_deps + [threads_dep] + m_deps,
@@ -1821,6 +1824,7 @@ exe = executable(
     '../xmms/window_layout_fit.c',
     '../libxmms/configfile.c',
     '../libxmms/trace.c',
+    '../xmms/instance_identity.c',
   ),
   include_directories: test_include_dirs,
   dependencies: common_deps + [threads_dep] + m_deps,
@@ -1851,6 +1855,7 @@ exe = executable(
     '../xmms/window_positions_config.c',
     '../libxmms/configfile.c',
     '../libxmms/trace.c',
+    '../xmms/instance_identity.c',
   ),
   include_directories: test_include_dirs,
   dependencies: common_deps + m_deps,
@@ -1881,6 +1886,7 @@ exe = executable(
     '../xmms/window_geometry_hint.c',
     '../libxmms/configfile.c',
     '../libxmms/trace.c',
+    '../xmms/instance_identity.c',
   ),
   include_directories: test_include_dirs,
   dependencies: common_deps + m_deps,
@@ -1910,6 +1916,7 @@ exe = executable(
     '../xmms/window_geometry.c',
     '../libxmms/configfile.c',
     '../libxmms/trace.c',
+    '../xmms/instance_identity.c',
   ),
   include_directories: test_include_dirs,
   dependencies: common_deps + m_deps,
@@ -2857,6 +2864,29 @@ exe = executable(
   ],
   install: false,
 )
+exe = executable(
+  'test-two-core-launch',
+  files('test-two-core-launch.c', 'test-two-core-launch-support.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [x11_dep] + [threads_dep] + m_deps,
+  link_with: [libxmms, test_spawn_objects],
+  c_args: test_common_c_args + have_config + [
+    '-DXMMS_BINARY="' + xmms_binary + '"',
+  ],
+  install: false,
+)
+test(
+  'test-two-core-launch',
+  test_runner,
+  args: ['--', tests_build_dir / 'test-two-core-launch'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['integration', 'ui'],
+  depends: [exe, xmms_classic],
+  timeout: test_timeout,
+  is_parallel: false,
+)
+
 test(
   'test-prefs-trace',
   test_runner,
@@ -4173,6 +4203,7 @@ exe = executable(
     '../xmms/bitmapfont.c',
     '../libxmms/charset.c',
     '../xmms/util_config.c',
+    '../xmms/instance_identity.c',
   ),
   include_directories: test_include_dirs,
   dependencies: common_deps + [zlib_dep, x11_dep] + m_deps,
@@ -4683,6 +4714,7 @@ if have_ffaudio
       '../xmms/playlist_transition.c',
       '../xmms/playback_notify.c',
       '../libxmms/charset.c',
+      '../xmms/instance_identity.c',
     ) + audio_fixture_sources,
     include_directories: test_include_dirs,
     dependencies: common_deps + [x11_dep] + dl_deps + m_deps,
@@ -5468,6 +5500,7 @@ exe = executable(
     '../xmms/playback_notify.c',
     '../libxmms/charset.c',
     '../xmms/util_config.c',
+    '../xmms/instance_identity.c',
   ),
   include_directories: test_include_dirs,
   dependencies: common_deps,
@@ -5497,6 +5530,7 @@ exe = executable(
     '../xmms/playlist_api.c',
     '../libxmms/charset.c',
     '../xmms/util_config.c',
+    '../xmms/instance_identity.c',
   ),
   include_directories: test_include_dirs,
   dependencies: common_deps,

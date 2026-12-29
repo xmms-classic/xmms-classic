@@ -49,6 +49,7 @@ xmms_classic_sources = files(
   'bmp.c',
   'skin.c',
   'util_config.c',
+  'instance_identity.c',
   'util_text.c',
   'util_font.c',
   'util_scale.c',

@@ -2397,6 +2397,8 @@
         "/playlist-model/persist-failure-keeps-pending",
         "/playlist-model/persist-failure-keeps-valid",
         "/playlist-model/persist-metadata-format",
+        "/playlist-model/persist-secondary-failure",
+        "/playlist-model/persist-secondary-separate",
         "/playlist-model/queue-helpers",
         "/playlist-model/randomize-shape",
         "/playlist-model/save-concurrent-mutation",
@@ -3024,6 +3026,17 @@
         "/text/leaves-other-text-untouched"
       ]
     },
+    "test-two-core-launch": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/two-core-launch/save-restart-both-orders",
+        "/two-core-launch/separate-window-placement"
+      ]
+    },
     "test-trace": {
       "suites": [
         "unit"
@@ -3538,6 +3551,7 @@
       ],
       "policy": "required",
       "required_cases": [
+        "/window-geometry/instance-sections-isolated",
         "/window-geometry/positions-disabled-preserves",
         "/window-geometry/positions-roundtrip-recovery",
         "/window-geometry/safe-placement",

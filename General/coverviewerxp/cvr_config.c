@@ -23,6 +23,7 @@
 #include "libxmms/configfile.h"
 #include "xmms/main.h"
 #include "window_geometry.h"
+#include "instance_identity.h"
 
 void cvr_config_clear(CvrConfig *cfg)
 {
@@ -116,8 +117,9 @@ void cvr_config_load(CvrConfig *cfg)
 	cfg->font = read_string(file, "font", cfg->font);
 	{
 		WindowGeometry geom;
+		const gchar *section = instance_identity_cover_section();
 
-		window_geometry_parse(file, (gchar *) CVR_CFG_SECTION,
+		window_geometry_parse(file, (gchar *) section,
 				      "window_x", "window_y",
 				      "window_width", "window_height",
 				      360, 360, 240, 220, &geom);
@@ -143,10 +145,10 @@ void cvr_config_load(CvrConfig *cfg)
 			gint rx = 0, ry = 0;
 
 			if (xmms_cfg_read_int(file,
-					      (gchar *) CVR_CFG_SECTION,
+					      (gchar *) section,
 					      "window_recovery_x", &rx) &&
 			    xmms_cfg_read_int(file,
-					      (gchar *) CVR_CFG_SECTION,
+					      (gchar *) section,
 					      "window_recovery_y", &ry))
 			{
 				cfg->has_recovery = TRUE;
@@ -154,12 +156,12 @@ void cvr_config_load(CvrConfig *cfg)
 				cfg->recovery_y = ry;
 			}
 		}
-		window_config_read_hint(file, CVR_CFG_SECTION, "window", "",
+		window_config_read_hint(file, section, "window", "",
 					&cfg->monitor, &cfg->relative,
 					&cfg->rel_x, &cfg->rel_y,
 					&cfg->hint_x, &cfg->hint_y,
 					&cfg->hint_valid);
-		window_config_read_hint(file, CVR_CFG_SECTION, "window",
+		window_config_read_hint(file, section, "window",
 					"recovery",
 					&cfg->recovery_monitor,
 					&cfg->recovery_relative,
@@ -208,6 +210,7 @@ void cvr_config_save(const CvrConfig *config)
 			      (gchar *) config->font);
 	if (cfg.save_window_position)
 	{
+		const gchar *section = instance_identity_cover_section();
 		const WindowPositionMeta *meta =
 			&cfg.position_meta[WINDOW_RECOVERY_ROLE_COVER];
 		gboolean view = cfg.enlarge_view_active;
@@ -220,29 +223,29 @@ void cvr_config_save(const CvrConfig *config)
 		gint rx = view ? meta->recovery_x : config->recovery_x;
 		gint ry = view ? meta->recovery_y : config->recovery_y;
 
-		xmms_cfg_write_int(file, (gchar *) CVR_CFG_SECTION,
+		xmms_cfg_write_int(file, (gchar *) section,
 				   "window_width", ww);
-		xmms_cfg_write_int(file, (gchar *) CVR_CFG_SECTION,
+		xmms_cfg_write_int(file, (gchar *) section,
 				   "window_height", wh);
-		xmms_cfg_write_int(file, (gchar *) CVR_CFG_SECTION,
+		xmms_cfg_write_int(file, (gchar *) section,
 				   "window_x", wx);
-		xmms_cfg_write_int(file, (gchar *) CVR_CFG_SECTION,
+		xmms_cfg_write_int(file, (gchar *) section,
 				   "window_y", wy);
 		if (has_rec)
 		{
-			xmms_cfg_write_int(file, (gchar *) CVR_CFG_SECTION,
+			xmms_cfg_write_int(file, (gchar *) section,
 					   "window_recovery_x", rx);
-			xmms_cfg_write_int(file, (gchar *) CVR_CFG_SECTION,
+			xmms_cfg_write_int(file, (gchar *) section,
 					   "window_recovery_y", ry);
 		}
 		else
 		{
-			xmms_cfg_remove_key(file, (gchar *) CVR_CFG_SECTION,
+			xmms_cfg_remove_key(file, (gchar *) section,
 					    "window_recovery_x");
-			xmms_cfg_remove_key(file, (gchar *) CVR_CFG_SECTION,
+			xmms_cfg_remove_key(file, (gchar *) section,
 					    "window_recovery_y");
 		}
-		window_config_write_hint(file, CVR_CFG_SECTION, "window", "",
+		window_config_write_hint(file, section, "window", "",
 					 view ? meta->monitor : config->monitor,
 					 view ? meta->relative : config->relative,
 					 view ? meta->rel_x : config->rel_x,
@@ -250,7 +253,7 @@ void cvr_config_save(const CvrConfig *config)
 					 view ? meta->hint_x : config->hint_x,
 					 view ? meta->hint_y : config->hint_y,
 					 view ? meta->hint_valid : config->hint_valid);
-		window_config_write_hint(file, CVR_CFG_SECTION, "window",
+		window_config_write_hint(file, section, "window",
 					 "recovery",
 					 has_rec ? (view ? meta->recovery_monitor :
 						    config->recovery_monitor) : NULL,
@@ -264,17 +267,18 @@ void cvr_config_save(const CvrConfig *config)
 	}
 	else
 	{
+		const gchar *section = instance_identity_cover_section();
 		gboolean resized = cfg.cover_size_override &&
 			(config->window_width != cfg.cover_override_width ||
 			 config->window_height != cfg.cover_override_height);
 
 		if (config->dims_present || resized)
 		{
-			xmms_cfg_write_int(file, (gchar *) CVR_CFG_SECTION,
+			xmms_cfg_write_int(file, (gchar *) section,
 					   "window_width", resized ?
 					   config->window_width :
 					   config->saved_window_width);
-			xmms_cfg_write_int(file, (gchar *) CVR_CFG_SECTION,
+			xmms_cfg_write_int(file, (gchar *) section,
 					   "window_height", resized ?
 					   config->window_height :
 					   config->saved_window_height);

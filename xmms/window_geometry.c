@@ -18,6 +18,7 @@
 
 #include "xmms.h"
 #include "window_geometry.h"
+#include "instance_identity.h"
 #include <errno.h>
 #include <limits.h>
 #include <math.h>
@@ -145,9 +146,11 @@ gboolean window_geometry_usable(const WindowGeometry *geom)
 
 void window_geometry_read_config(ConfigFile *file, struct Config *cfg)
 {
+	const gchar *core = instance_identity_config_section();
+	const gchar *cover = instance_identity_cover_section();
 	WindowGeometry geom;
 
-	window_geometry_parse(file, "xmms", "player_x", "player_y",
+	window_geometry_parse(file, (gchar *) core, "player_x", "player_y",
 			      NULL, NULL, 0, 0, 0, 0, &geom);
 	cfg->player_geometry_state = geom.state;
 	if (geom.state == WINDOW_GEOMETRY_VALID)
@@ -155,7 +158,8 @@ void window_geometry_read_config(ConfigFile *file, struct Config *cfg)
 		cfg->player_x = geom.x;
 		cfg->player_y = geom.y;
 	}
-	window_geometry_parse(file, "xmms", "equalizer_x", "equalizer_y",
+	window_geometry_parse(file, (gchar *) core, "equalizer_x",
+			      "equalizer_y",
 			      NULL, NULL, 0, 0, 0, 0, &geom);
 	cfg->equalizer_geometry_state = geom.state;
 	if (geom.state == WINDOW_GEOMETRY_VALID)
@@ -163,7 +167,8 @@ void window_geometry_read_config(ConfigFile *file, struct Config *cfg)
 		cfg->equalizer_x = geom.x;
 		cfg->equalizer_y = geom.y;
 	}
-	window_geometry_parse(file, "xmms", "playlist_x", "playlist_y",
+	window_geometry_parse(file, (gchar *) core, "playlist_x",
+			      "playlist_y",
 			      "playlist_width", "playlist_height",
 			      300, 232, 275, 116, &geom);
 	cfg->playlist_geometry_state = geom.state;
@@ -177,7 +182,8 @@ void window_geometry_read_config(ConfigFile *file, struct Config *cfg)
 		cfg->playlist_x = geom.x;
 		cfg->playlist_y = geom.y;
 	}
-	window_geometry_parse(file, "coverviewerxp", "window_x", "window_y",
+	window_geometry_parse(file, (gchar *) cover, "window_x",
+			      "window_y",
 			      "window_width", "window_height",
 			      360, 360, 240, 220, &geom);
 	cfg->cover_geometry_state = geom.state;
@@ -198,25 +204,30 @@ void window_geometry_read_config(ConfigFile *file, struct Config *cfg)
 
 void window_geometry_write_config(ConfigFile *file, const struct Config *cfg)
 {
+	const gchar *section = instance_identity_config_section();
 	gint width = cfg->saved_playlist_width;
 	gint height = cfg->saved_playlist_height;
 	gboolean resized;
 
 	if (cfg->save_window_position)
 	{
-		xmms_cfg_write_int(file, "xmms", "player_x", cfg->player_x);
-		xmms_cfg_write_int(file, "xmms", "player_y", cfg->player_y);
-		xmms_cfg_write_int(file, "xmms", "playlist_x", cfg->playlist_x);
-		xmms_cfg_write_int(file, "xmms", "playlist_y", cfg->playlist_y);
-		xmms_cfg_write_int(file, "xmms", "playlist_width",
+		xmms_cfg_write_int(file, (gchar *) section, "player_x",
+				   cfg->player_x);
+		xmms_cfg_write_int(file, (gchar *) section, "player_y",
+				   cfg->player_y);
+		xmms_cfg_write_int(file, (gchar *) section, "playlist_x",
+				   cfg->playlist_x);
+		xmms_cfg_write_int(file, (gchar *) section, "playlist_y",
+				   cfg->playlist_y);
+		xmms_cfg_write_int(file, (gchar *) section, "playlist_width",
 				   cfg->enlarge_view_active ?
 				   cfg->enlarge_saved_pl_w : cfg->playlist_width);
-		xmms_cfg_write_int(file, "xmms", "playlist_height",
+		xmms_cfg_write_int(file, (gchar *) section, "playlist_height",
 				   cfg->enlarge_view_active ?
 				   cfg->enlarge_saved_pl_h : cfg->playlist_height);
-		xmms_cfg_write_int(file, "xmms", "equalizer_x",
+		xmms_cfg_write_int(file, (gchar *) section, "equalizer_x",
 				   cfg->equalizer_x);
-		xmms_cfg_write_int(file, "xmms", "equalizer_y",
+		xmms_cfg_write_int(file, (gchar *) section, "equalizer_y",
 				   cfg->equalizer_y);
 		return;
 	}
@@ -230,8 +241,10 @@ void window_geometry_write_config(ConfigFile *file, const struct Config *cfg)
 	}
 	if (cfg->saved_playlist_dims_present || resized)
 	{
-		xmms_cfg_write_int(file, "xmms", "playlist_width", width);
-		xmms_cfg_write_int(file, "xmms", "playlist_height", height);
+		xmms_cfg_write_int(file, (gchar *) section, "playlist_width",
+				   width);
+		xmms_cfg_write_int(file, (gchar *) section, "playlist_height",
+				   height);
 	}
 }
 
