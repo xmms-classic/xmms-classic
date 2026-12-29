@@ -68,6 +68,13 @@
       ],
       "policy": "required"
     },
+    "test-architecture-guard": {
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required"
+    },
     "test-alsa-mixer-probe": {
       "suites": [
         "audio",

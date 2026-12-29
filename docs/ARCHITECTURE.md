@@ -221,6 +221,12 @@ flowchart TB
    other filename; the HTTP client and metadata parsing live inside the plugin
    that claims it.
 
+[`tools/check-architecture.py`](../tools/check-architecture.py) checks
+first-party self-IPC, blocked GUI waits, callback context and named queue
+bounds in CI. Its reviewed exceptions live in
+[`tools/architecture-exceptions.tsv`](../tools/architecture-exceptions.tsv);
+see [build-and-test.md](architecture/build-and-test.md#architecture-guard).
+
 ---
 
 ## 6. Inside the player (C4 level 3)
