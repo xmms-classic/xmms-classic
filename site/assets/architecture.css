@@ -1,7 +1,13 @@
 /* Architecture article only. Keep shared site styling in style.css. */
-.architecture { max-width: 64rem; }
-.architecture .intro { max-width: 78ch; }
-.architecture section > p { max-width: 78ch; }
+@media (min-width: 48rem) {
+  .architecture .contents { grid-template-columns: auto auto auto; }
+}
+/* Keep the shared article column and give diagrams and tables equal room on both sides. */
+@media (min-width: 56rem) {
+  .architecture :is(.architecture-diagram, .architecture-table) {
+    margin-inline: calc((100% - min(88vw, 64rem)) / 2);
+  }
+}
 .architecture .architecture-diagram { padding: 0; background: transparent; border: 0; }
 .architecture-diagram img { display: block; width: 100%; height: auto; border: 1px solid #374b5b; border-radius: 8px; }
 .architecture .architecture-diagram figcaption { margin: .75rem 0 0; font-weight: normal; font-size: .92rem; color: var(--muted, #b6c9d6); }
