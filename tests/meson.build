@@ -4609,6 +4609,7 @@ if have_ffaudio
       'test-ffaudio-replaygain-legacy.c',
       'test-ffaudio-eq.c',
       'test-ffaudio-eq-native.c',
+      'test-ffaudio-eq-band.c',
       'test-ffaudio-config.c',
       '../Input/mpg123/equalizer.c',
       'test-ffaudio-policy.c',
@@ -4626,6 +4627,7 @@ if have_ffaudio
     export_dynamic: true,
     c_args: test_common_c_args + [
       '-DFFAUDIO_MODULE="' + ffaudio_plugin.full_path() + '"',
+      '-DMPG123_MODULE="' + mpg123_plugin.full_path() + '"',
       '-DAAC_MODULE="' + (have_aac ? aac_plugin.full_path() : '') + '"',
     ] + (have_oggvorbis ? [
       '-DHAVE_VORBIS_PLUGIN=1',
@@ -4640,7 +4642,7 @@ if have_ffaudio
     env: test_env,
     workdir: tests_build_dir,
     suite: audio_fast_suites + ['audio-corrupt', 'audio-output', 'integration'],
-    depends: [exe, ffaudio_stage] + (have_aac ? [aac_stage] : []),
+    depends: [exe, ffaudio_stage, mpg123_plugin] + (have_aac ? [aac_stage] : []),
     timeout: test_timeout,
   )
 else

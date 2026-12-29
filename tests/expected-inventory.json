@@ -1420,6 +1420,8 @@
         "/ffaudio/eq/legacy-callback-parity",
         "/mpg123/eq/native-response",
         "/mpg123/eq/legacy-frequency",
+        "/ffaudio/eq/band-output",
+        "/mpg123/eq/band-output",
         "/ffaudio/vorbis/equalizer-mono-bypass",
         "/ffaudio/vorbis/variations",
         "/ffaudio/vorbis/replaygain-fields-validation",
