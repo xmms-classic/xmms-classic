@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 565" role="img" aria-labelledby="title desc"><title id="title">XMMS Classic — audio and visualization data paths</title><desc id="desc">An input plugin selects and decodes a source, with plugin-dependent DSP. The shipped output adapters share processing and buffering. A visualization tap and the audible clock determine the frames sent to visualizers; dedicated streaming remains target work.</desc><defs><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#8acaff"/></marker><marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#7be2c0"/></marker><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#ffd18b"/></marker></defs><style>text{font-family:system-ui,-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif} .title{font-size:24px;font-weight:700}.head{font-size:18px;font-weight:700}.body{font-size:15px}.small{font-size:14px}.label{font-size:14px;font-weight:600}</style>
+<rect x="0" y="0" width="920" height="565" rx="0" fill="#111b24" stroke="#111b24" stroke-width="1.5"/>
+<text x="460" y="30" class="label" fill="#7be2c0" text-anchor="middle">AUDIO DATA PLANE</text>
+<rect x="32" y="50" width="236" height="77" rx="8" fill="#172631" stroke="#7be2c0" stroke-width="1.5"/>
+<text x="150.0" y="76" class="head" fill="#eaf3fa" text-anchor="middle">File / stream</text>
+<text x="150.0" y="98" class="body" fill="#b6c9d6" text-anchor="middle">Encoded audio</text>
+<rect x="342" y="50" width="236" height="77" rx="8" fill="#172631" stroke="#7be2c0" stroke-width="1.5"/>
+<text x="460.0" y="76" class="head" fill="#eaf3fa" text-anchor="middle">Input plugin</text>
+<text x="460.0" y="98" class="body" fill="#b6c9d6" text-anchor="middle">Decode · optional EQ / gain</text>
+<rect x="652" y="50" width="236" height="77" rx="8" fill="#172631" stroke="#7be2c0" stroke-width="1.5"/>
+<text x="770.0" y="76" class="head" fill="#eaf3fa" text-anchor="middle">PCM output interface</text>
+<text x="770.0" y="98" class="body" fill="#b6c9d6" text-anchor="middle">write_audio()</text>
+<path d="M 268 88 L 342 88" fill="none" stroke="#7be2c0" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#g)"/>
+<path d="M 578 88 L 652 88" fill="none" stroke="#7be2c0" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#g)"/>
+<rect x="32" y="165" width="856" height="205" rx="12" fill="#13212b" stroke="#587385" stroke-width="1.5" stroke-dasharray="7 5"/>
+<text x="48" y="193" class="head" fill="#eaf3fa" text-anchor="start">Shared output core</text>
+<text x="48" y="214" class="small" fill="#b6c9d6" text-anchor="start">Used by shipped ALSA and Disk Writer outputs</text>
+<rect x="52" y="231" width="235" height="77" rx="8" fill="#172631" stroke="#7be2c0" stroke-width="1.5"/>
+<text x="169.5" y="257" class="head" fill="#eaf3fa" text-anchor="middle">Effect / conversion</text>
+<text x="169.5" y="279" class="body" fill="#b6c9d6" text-anchor="middle">Producer-side processing</text>
+<rect x="343" y="231" width="235" height="77" rx="8" fill="#172631" stroke="#7be2c0" stroke-width="1.5"/>
+<text x="460.5" y="257" class="head" fill="#eaf3fa" text-anchor="middle">Ring buffer</text>
+<text x="460.5" y="279" class="body" fill="#b6c9d6" text-anchor="middle">Producer / consumer</text>
+<rect x="633" y="231" width="235" height="77" rx="8" fill="#172631" stroke="#7be2c0" stroke-width="1.5"/>
+<text x="750.5" y="257" class="head" fill="#eaf3fa" text-anchor="middle">Output worker</text>
+<text x="750.5" y="279" class="body" fill="#b6c9d6" text-anchor="middle">Drain · partial writes</text>
+<path d="M 770 127 L 770 148 L 370 148 L 370 222 L 168 222 L 168 231" fill="none" stroke="#7be2c0" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#g)"/>
+<path d="M 287 270 L 343 270" fill="none" stroke="#7be2c0" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#g)"/>
+<path d="M 578 270 L 633 270" fill="none" stroke="#7be2c0" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#g)"/>
+<rect x="633" y="389" width="235" height="77" rx="8" fill="#172631" stroke="#7be2c0" stroke-width="1.5"/>
+<text x="750.5" y="415" class="head" fill="#eaf3fa" text-anchor="middle">ALSA / Disk Writer</text>
+<text x="750.5" y="437" class="body" fill="#b6c9d6" text-anchor="middle">Device / WAV file</text>
+<path d="M 750 308 L 750 389" fill="none" stroke="#7be2c0" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#g)"/>
+<rect x="32" y="389" width="235" height="77" rx="8" fill="#172631" stroke="#ffd18b" stroke-width="1.5"/>
+<text x="149.5" y="415" class="head" fill="#eaf3fa" text-anchor="middle">Visualization history</text>
+<text x="149.5" y="437" class="body" fill="#b6c9d6" text-anchor="middle">Timestamped PCM / FFT</text>
+<rect x="342" y="389" width="235" height="77" rx="8" fill="#172631" stroke="#ffd18b" stroke-width="1.5"/>
+<text x="459.5" y="415" class="head" fill="#eaf3fa" text-anchor="middle">Frame selection</text>
+<text x="459.5" y="437" class="body" fill="#b6c9d6" text-anchor="middle">Choose audible frame</text>
+<path d="M 460 127 L 460 139 L 16 139 L 16 427 L 32 427" fill="none" stroke="#ffd18b" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#a)" stroke-dasharray="6 5"/>
+<path d="M 267 427 L 342 427" fill="none" stroke="#ffd18b" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#a)" stroke-dasharray="6 5"/>
+<path d="M 633 427 L 577 427" fill="none" stroke="#ffd18b" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#a)" stroke-dasharray="6 5"/>
+<text x="605" y="414" class="label" fill="#ffd18b" text-anchor="middle">Clock</text>
+<rect x="342" y="488" width="235" height="64" rx="8" fill="#172631" stroke="#ffd18b" stroke-width="1.5"/>
+<text x="459.5" y="514" class="head" fill="#eaf3fa" text-anchor="middle">Visualizer / analyzer</text>
+<text x="459.5" y="536" class="body" fill="#b6c9d6" text-anchor="middle">Display clock</text>
+<path d="M 460 466 L 460 488" fill="none" stroke="#ffd18b" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#a)" stroke-dasharray="6 5"/>
+<text x="32" y="505" class="small" fill="#ffd18b" text-anchor="start">Amber dashed: target timing model</text>
+<text x="32" y="527" class="small" fill="#b6c9d6" text-anchor="start">Tap position varies by decoder.</text>
+</svg>

@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 820" role="img" aria-labelledby="title desc"><title id="title">XMMS Classic — target process and component model</title><desc id="desc">The main player retains GTK4 skinned windows, authoritative state, classic plugins and audio workers. Separate Preferences and visualization hosts use IPC. Background jobs, notifications and bounded dispatch isolate expensive work. Dedicated visualization streaming and transactional preferences are target capabilities.</desc><defs><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#8acaff"/></marker><marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#7be2c0"/></marker><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#ffd18b"/></marker></defs><style>text{font-family:system-ui,-apple-system,BlinkMacSystemFont,Segoe UI,sans-serif} .title{font-size:24px;font-weight:700}.head{font-size:18px;font-weight:700}.body{font-size:15px}.small{font-size:14px}.label{font-size:14px;font-weight:600}</style>
+<rect x="0" y="0" width="920" height="820" rx="0" fill="#111b24" stroke="#111b24" stroke-width="1.5"/>
+<rect x="24" y="22" width="272" height="87" rx="8" fill="#172631" stroke="#8acaff" stroke-width="1.5"/>
+<text x="160.0" y="48" class="head" fill="#eaf3fa" text-anchor="middle">xmms-prefs</text>
+<text x="160.0" y="70" class="body" fill="#b6c9d6" text-anchor="middle">GTK4 · Wayland-first</text>
+<text x="160.0" y="89" class="body" fill="#b6c9d6" text-anchor="middle">Async settings client</text>
+<rect x="324" y="22" width="272" height="87" rx="8" fill="#172631" stroke="#8acaff" stroke-width="1.5"/>
+<text x="460.0" y="48" class="head" fill="#eaf3fa" text-anchor="middle">External clients</text>
+<text x="460.0" y="70" class="body" fill="#b6c9d6" text-anchor="middle">CLI · wmxmms · libxmms</text>
+<text x="460.0" y="89" class="body" fill="#b6c9d6" text-anchor="middle">Legacy v1 / persistent v2</text>
+<rect x="624" y="22" width="272" height="87" rx="8" fill="#172631" stroke="#ffd18b" stroke-width="1.5"/>
+<text x="760.0" y="48" class="head" fill="#eaf3fa" text-anchor="middle">xmms-vis × N</text>
+<text x="760.0" y="70" class="body" fill="#b6c9d6" text-anchor="middle">GTK4 · Wayland-first</text>
+<text x="760.0" y="89" class="body" fill="#b6c9d6" text-anchor="middle">One hosted visualizer</text>
+<rect x="22" y="172" width="876" height="574" rx="12" fill="#13212b" stroke="#587385" stroke-width="1.5" stroke-dasharray="7 5"/>
+<text x="38" y="200" class="head" fill="#eaf3fa" text-anchor="start">xmms-classic process</text>
+<text x="38" y="221" class="small" fill="#b6c9d6" text-anchor="start">GTK4 · X11 / XWayland for docked skinned windows</text>
+<rect x="45" y="239" width="545" height="76" rx="8" fill="#172631" stroke="#8acaff" stroke-width="1.5"/>
+<text x="317.5" y="265" class="head" fill="#eaf3fa" text-anchor="middle">IPC reactor + outbox</text>
+<text x="317.5" y="287" class="body" fill="#b6c9d6" text-anchor="middle">Nonblocking per-client I/O · request routing · replies</text>
+<rect x="625" y="239" width="250" height="76" rx="8" fill="#172631" stroke="#ffd18b" stroke-width="1.5"/>
+<text x="750.0" y="265" class="head" fill="#eaf3fa" text-anchor="middle">Visualization delivery</text>
+<text x="750.0" y="287" class="body" fill="#b6c9d6" text-anchor="middle">Timestamped frames</text>
+<text x="750.0" y="306" class="body" fill="#b6c9d6" text-anchor="middle">Dedicated stream — target</text>
+<rect x="45" y="365" width="250" height="87" rx="8" fill="#172631" stroke="#8acaff" stroke-width="1.5"/>
+<text x="170.0" y="391" class="head" fill="#eaf3fa" text-anchor="middle">Owner dispatch</text>
+<text x="170.0" y="413" class="body" fill="#b6c9d6" text-anchor="middle">Ordered, bounded batches</text>
+<text x="170.0" y="432" class="body" fill="#b6c9d6" text-anchor="middle">GTK main context</text>
+<rect x="340" y="365" width="250" height="87" rx="8" fill="#172631" stroke="#8acaff" stroke-width="1.5"/>
+<text x="465.0" y="391" class="head" fill="#eaf3fa" text-anchor="middle">Player UI</text>
+<text x="465.0" y="413" class="body" fill="#b6c9d6" text-anchor="middle">Main · EQ · playlist</text>
+<text x="465.0" y="432" class="body" fill="#b6c9d6" text-anchor="middle">CoverViewerXP · dialogs</text>
+<rect x="625" y="365" width="250" height="87" rx="8" fill="#172631" stroke="#8acaff" stroke-width="1.5"/>
+<text x="750.0" y="391" class="head" fill="#eaf3fa" text-anchor="middle">Background jobs</text>
+<text x="750.0" y="413" class="body" fill="#b6c9d6" text-anchor="middle">Tags · search · artwork</text>
+<text x="750.0" y="432" class="body" fill="#b6c9d6" text-anchor="middle">Discovery — target</text>
+<rect x="45" y="502" width="545" height="85" rx="8" fill="#172631" stroke="#8acaff" stroke-width="1.5"/>
+<text x="317.5" y="528" class="head" fill="#eaf3fa" text-anchor="middle">Authoritative core state</text>
+<text x="317.5" y="550" class="body" fill="#b6c9d6" text-anchor="middle">Playlist · playback identity · config · plugin lifecycle</text>
+<text x="317.5" y="569" class="body" fill="#b6c9d6" text-anchor="middle">Local actions + state / transition notifications</text>
+<rect x="625" y="502" width="250" height="85" rx="8" fill="#172631" stroke="#8acaff" stroke-width="1.5"/>
+<text x="750.0" y="528" class="head" fill="#eaf3fa" text-anchor="middle">Persistence</text>
+<text x="750.0" y="550" class="body" fill="#b6c9d6" text-anchor="middle">Ordered snapshot writes</text>
+<text x="750.0" y="569" class="body" fill="#b6c9d6" text-anchor="middle">Settings transactions — target</text>
+<rect x="45" y="630" width="545" height="87" rx="8" fill="#172631" stroke="#7be2c0" stroke-width="1.5"/>
+<text x="317.5" y="656" class="head" fill="#eaf3fa" text-anchor="middle">In-process plugin / audio path</text>
+<text x="317.5" y="678" class="body" fill="#b6c9d6" text-anchor="middle">Input → effects / shared output core → sink</text>
+<text x="317.5" y="697" class="body" fill="#b6c9d6" text-anchor="middle">Classic ABI · plugin-dependent worker threads</text>
+<rect x="625" y="630" width="250" height="87" rx="8" fill="#172631" stroke="#ffd18b" stroke-width="1.5"/>
+<text x="750.0" y="656" class="head" fill="#eaf3fa" text-anchor="middle">PCM / FFT history</text>
+<text x="750.0" y="678" class="body" fill="#b6c9d6" text-anchor="middle">Select by audible time</text>
+<text x="750.0" y="697" class="body" fill="#b6c9d6" text-anchor="middle">Shared frame cache — target</text>
+<path d="M 275 109 L 275 125 L 390 125 L 390 239" fill="none" stroke="#8acaff" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#b)" marker-start="url(#b)"/>
+<path d="M 460 109 L 460 239" fill="none" stroke="#8acaff" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#b)" marker-start="url(#b)"/>
+<path d="M 760 109 L 760 239" fill="none" stroke="#ffd18b" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#a)" marker-start="url(#a)" stroke-dasharray="6 5"/>
+<path d="M 650 109 L 650 124 L 550 124 L 550 239" fill="none" stroke="#8acaff" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#b)" marker-start="url(#b)"/>
+<text x="314" y="151" class="label" fill="#8acaff" text-anchor="middle">Unix socket</text>
+<text x="814" y="151" class="label" fill="#ffd18b" text-anchor="middle">Frame stream</text>
+<path d="M 170 315 L 170 365" fill="none" stroke="#8acaff" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#b)"/>
+<path d="M 170 452 L 170 502" fill="none" stroke="#8acaff" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#b)"/>
+<path d="M 465 452 L 465 502" fill="none" stroke="#8acaff" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#b)" marker-start="url(#b)"/>
+<path d="M 590 408 L 625 408" fill="none" stroke="#8acaff" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#b)" marker-start="url(#b)"/>
+<path d="M 750 452 L 750 475 L 560 475 L 560 502" fill="none" stroke="#8acaff" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#b)" marker-start="url(#b)"/>
+<path d="M 590 544 L 625 544" fill="none" stroke="#8acaff" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#b)"/>
+<path d="M 318 587 L 318 630" fill="none" stroke="#8acaff" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#b)"/>
+<path d="M 590 674 L 625 674" fill="none" stroke="#ffd18b" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#a)" stroke-dasharray="6 5"/>
+<path d="M 875 674 L 889 674 L 889 277 L 875 277" fill="none" stroke="#ffd18b" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#a)" stroke-dasharray="6 5"/>
+<rect x="45" y="767" width="545" height="42" rx="8" fill="#172631" stroke="#7be2c0" stroke-width="1.5"/>
+<text x="317.5" y="793" class="head" fill="#eaf3fa" text-anchor="middle">Audio device / WAV file</text>
+<path d="M 318 717 L 318 767" fill="none" stroke="#7be2c0" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#g)"/>
+<text x="625" y="782" class="small" fill="#ffd18b" text-anchor="start">Dashed amber: target frame path</text>
+<text x="625" y="803" class="small" fill="#b6c9d6" text-anchor="start">Boxes are logical components, not processes.</text>
+</svg>
