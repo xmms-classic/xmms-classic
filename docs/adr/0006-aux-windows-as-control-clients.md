@@ -113,3 +113,29 @@ the fallback for older cores and existing clients. New event consumers,
 including playback followers, use v2 subscriptions; a v2 event stream
 still preserves the process, display, configuration and plugin
 ownership above.
+
+## Amendment: v2 visualization frame stream
+
+The rejection of server-push frame delivery is superseded for the v2
+protocol. After negotiation, a client that requests
+`XMMS_CTRL_V2_CAP_VIS_STREAM` opens a dedicated connection and sends
+`CMD_VIS_STREAM` with its channel wants and refresh interval. The core
+serves the first frame in the reply and pushes later frames as
+`CMD_VIS_STREAM_FRAME` events, scheduled from the control reactor's own
+frame deadlines rather than from command requests. Stream writes bypass
+the command outbox, so a stalled renderer holds at most one in-flight
+frame and one newest replacement per stream and cannot fill the command
+queues or delay other control clients. The vis client keeps the same
+latest-frame mailbox: a slow window replaces its pending frame instead
+of building a backlog.
+
+Each stream frame carries the playback identity, audible timestamp and
+frame serial so the server and client discard stale samples. Title
+changes ride the frame only when their revision changes. A lost stream
+connection reconnects and resynchronizes; a different core instance
+advances the client generation, resets freshness state and re-requests
+the title. The v1 `CMD_VIS_FRAME` stateless poll and v2 cores without the
+capability bit remain supported as the fallback for older cores and
+existing clients. This exception changes only frame transport: the
+process, display and configuration ownership above, and the player-owned
+vis client lifecycle in ADR 0007, stay unchanged.

@@ -365,6 +365,18 @@ gint xmms_ctrl_reactor_poll(XmmsCtrlReactor *reactor, gint listen_fd,
 						TRUE);
 					g_free(data);
 				}
+				else if (v2_hdr.command == CMD_VIS_STREAM &&
+					 !(client->capabilities &
+					   XMMS_CTRL_V2_CAP_VIS_STREAM))
+				{
+					xmms_ctrl_reactor_queue_v2_reply_flags(
+						reactor, client->fd,
+						XMMS_CTRL_V2_FLAG_REJECTED,
+						v2_hdr.request_id,
+						v2_hdr.command, NULL, 0,
+						TRUE);
+					g_free(data);
+				}
 				else if (reactor->v2_handler)
 					reactor->v2_handler(client->fd, &v2_hdr,
 							    data,

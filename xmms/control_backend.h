@@ -11,6 +11,10 @@ void ctrlsocket_backend_init(XmmsCtrlOutbox *outbox);
 void ctrlsocket_backend_shutdown(void);
 void ctrlsocket_backend_shutdown_notify(void);
 void ctrlsocket_backend_client_closed(gint fd);
+gboolean ctrlsocket_vis_stream_subscribe(
+	gint fd, guint32 request_id, const XmmsCtrlVisStreamRequest *request);
+void ctrlsocket_vis_stream_tick(void);
+gint ctrlsocket_vis_stream_wait_ms(void);
 void ctrlsocket_backend_reap(void);
 gboolean ctrlsocket_client_registered(const gchar *identity);
 gboolean ctrlsocket_client_signal(const gchar *identity, gint signo);

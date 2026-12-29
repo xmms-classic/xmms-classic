@@ -154,7 +154,7 @@ XMMS Classic keeps the in-process `VisPlugin` ABI and adds the separate [vis-hos
 
 The core pushes decoded PCM into a fixed 2,048-slot timestamped ring (`vis_frame.c`) with no per-chunk heap allocation. Seek, stop and playback start clear the ring so frames from an earlier position cannot be selected. To choose a frame, the core takes playback time from `input_get_time()` and selects the newest frame timestamped at or before that audible time. Frequency transforms (fast Fourier transform, FFT) and format conversions are computed once for the selected frame and cached by frame serial, shared between in-process visualizers and socket frame requests.
 
-Delivery still uses two compatibility paths. For in-process plugins, `idle_func()` passes `input_get_time()` into `input_update_vis()`, and plugins receive untimestamped PCM or frequency arrays on the 10 ms timer. For `xmms-vis`, a worker polls `CMD_VIS_FRAME` over the control socket; the server serves an audible-time-selected frame from the shared cache, and the worker writes the reply into one pending slot.
+Delivery uses two compatibility paths. For in-process plugins, `idle_func()` passes `input_get_time()` into `input_update_vis()`, and plugins receive untimestamped PCM or frequency arrays on the 10 ms timer. For `xmms-vis`, a worker prefers the dedicated v2 `CMD_VIS_STREAM` stream: the core schedules latest-frame events from its reactor deadlines, bounded per connection, and the worker writes each frame into one pending slot. Older cores and cores without the stream capability fall back to stateless `CMD_VIS_FRAME` polling, which serves the same audible-time-selected frame from the shared cache.
 
 ### When two frames arrive between redraws
 
@@ -188,9 +188,7 @@ Santa DJ already animates by elapsed frame time, but fullscreen and keep-awake h
 
 ### Dedicated visualization delivery
 
-Audible-time selection and shared FFT caching are implemented, so the remaining visualization transport change is moving hosted frames off repeated `CMD_VIS_FRAME` polling onto a dedicated stream independent of command traffic. A visualizer that falls behind would still take the newest eligible frame rather than queue old frames, and delivery would avoid command backlog delays.
-
-Server-push frames change an explicit decision in [ADR 0006](https://github.com/xmms-classic/xmms-classic/blob/main/docs/adr/0006-aux-windows-as-control-clients.md), which currently rejects persistent server-push vis subscriptions. Adopting a dedicated stream must amend that polling decision while retaining ADR 0006's process, display and configuration ownership and ADR 0007's player-owned client lifecycle.
+Audible-time selection, shared FFT caching and the dedicated v2 visualization stream are implemented. Hosted frames bypass repeated `CMD_VIS_FRAME` polling on capable cores, the latest frame replaces older pending frames with bounded buffering, and stream writes stay independent of the command outbox. Stale serials and timestamps, title revisions, reconnection and core replacement are handled by both stream ends; legacy polling remains the fallback. The exception is recorded in [ADR 0006](https://github.com/xmms-classic/xmms-classic/blob/main/docs/adr/0006-aux-windows-as-control-clients.md) without changing process, display or configuration ownership or ADR 0007's player-owned client lifecycle.
 
 ### Remaining decoder and streaming migration
 
