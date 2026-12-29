@@ -14,9 +14,30 @@
  *  along with this program; if not, write to the Free Software
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
+#include <gdk/x11/gdkx.h>
 #include <gtk/gtk.h>
+#include <X11/Xlib.h>
 
 #include "widget.h"
+
+void widget_surface_root_origin(GtkWidget * widget, gint * x, gint * y)
+{
+	GtkNative *native = gtk_widget_get_native(widget);
+	GdkSurface *surface = native ? gtk_native_get_surface(native) : NULL;
+	gint ox = 0, oy = 0;
+
+	if (surface && GDK_IS_X11_SURFACE(surface))
+	{
+		GdkDisplay *display = gdk_surface_get_display(surface);
+		Window child;
+
+		XTranslateCoordinates(GDK_DISPLAY_XDISPLAY(display),
+				      GDK_SURFACE_XID(surface),
+				      gdk_x11_display_get_xrootwindow(display),
+				      0, 0, &ox, &oy, &child);
+	}
+	*x = ox; *y = oy;
+}
 
 gint widget_surface_scale_factor(GtkWidget * widget)
 {

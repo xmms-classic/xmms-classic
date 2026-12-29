@@ -204,6 +204,45 @@ static void check_continuous_drag(Display *display, Window window,
 	fake_button(display, FALSE);
 }
 
+static Window map_partial_obstacle(Display *display, TestWindowBox box)
+{
+	XSetWindowAttributes attrs = {
+		.override_redirect = True,
+		.background_pixel = 0x808080,
+	};
+	Window obstacle;
+
+	obstacle = XCreateWindow(display, DefaultRootWindow(display),
+				 box.x + box.width / 2, box.y,
+				 box.width / 2, box.height, 0,
+				 CopyFromParent, InputOutput, CopyFromParent,
+				 CWOverrideRedirect | CWBackPixel, &attrs);
+	XMapRaised(display, obstacle);
+	XSync(display, False);
+	return obstacle;
+}
+
+static void covered_drag(Display *display, Window window, TestWindowBox start,
+			 gint dx, gint dy)
+{
+	TestWindowBox want = start, moved;
+	Window obstacle;
+
+	want.x += dx;
+	want.y += dy;
+	fake_pointer(display, start.x + 100, start.y + 5);
+	fake_button(display, TRUE);
+	g_usleep(60000);
+	obstacle = map_partial_obstacle(display, start);
+	fake_pointer(display, start.x + 100 + dx, start.y + 5 + dy);
+	(void) wait_for_box(display, window, &want);
+	XDestroyWindow(display, obstacle);
+	XSync(display, False);
+	fake_button(display, FALSE);
+	moved = wait_settled_box(display, window);
+	g_assert_true(boxes_equal(&moved, &want));
+}
+
 #ifndef TEST_COVER_ONLY
 static void check_playlist_track(Display *display, Window playlist, gint scale)
 {
@@ -245,6 +284,7 @@ static void test_detached_playlist_drag_scales(void)
 		g_assert_true(boxes_equal(&start, &fast));
 		if (scale == 1)
 			check_continuous_drag(display, playlist, start);
+		covered_drag(display, playlist, start, 40, 30);
 		g_assert_cmpint(test_unexpected_x_error, ==, 0);
 		test_terminate_child_attempts(child, WAIT_ATTEMPTS,
 					      WAIT_DELAY_US);

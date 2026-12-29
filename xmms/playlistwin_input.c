@@ -82,7 +82,10 @@ void playlistwin_release(GtkWidget * widget, WidgetEvent * event, gpointer callb
 void playlistwin_motion(GtkWidget * widget, WidgetEvent * event, gpointer callback_data)
 {
 	if (playlist_popup_open())
+	{
+		playlist_popup_track(event->x, event->y);
 		return;
+	}
 
 	event->x /= util_to_logical_scale(cfg.doublesize + 1);
 	event->y /= util_to_logical_scale(cfg.doublesize + 1);
