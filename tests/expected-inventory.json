@@ -1201,6 +1201,21 @@
         "/eq-winamp-defaults/missing-file"
       ]
     },
+    "test-eq-store-migration": {
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/eq-store-migration/config-interrupted-backup",
+        "/eq-store-migration/config-legacy-restart",
+        "/eq-store-migration/config-partial-future",
+        "/eq-store-migration/external-only-on-save",
+        "/eq-store-migration/preset-concurrent-newer",
+        "/eq-store-migration/preset-interrupted-save",
+        "/eq-store-migration/preset-legacy-restart"
+      ]
+    },
     "test-equalizer-presets": {
       "suites": [
         "unit"

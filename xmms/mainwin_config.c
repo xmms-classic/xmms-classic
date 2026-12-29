@@ -20,7 +20,8 @@
 
 #include "main_internal.h"
 #include "cvr_default.h"
-#include "eq_gain.h"
+#include "config_eq.h"
+#include "eq_store_format.h"
 #include "window_layout.h"
 #include "libxmms/xmms_paths.h"
 
@@ -56,22 +57,25 @@ static void write_first_run_config(const gchar *filename)
 			      CVR_DEFAULT_PLUGIN_BASENAME);
 	xmms_cfg_write_boolean(cfgfile, CVR_DEFAULT_SECTION,
 			       CVR_DEFAULT_MARKER_KEY, TRUE);
+	xmms_cfg_write_string(cfgfile, "xmms", EQ_GAIN_FORMAT_CONFIG_KEY,
+			      EQ_GAIN_FORMAT_DB_V1_VALUE);
 	xmms_cfg_write_file(cfgfile, filename);
 	xmms_cfg_free(cfgfile);
 }
 
-static gfloat read_legacy_gain(ConfigFile *cfgfile, const gchar *key)
+static gfloat read_config_gain(ConfigFile *cfgfile, const gchar *key,
+			       gboolean legacy)
 {
-	gfloat legacy, db = 0.0f;
+	gfloat db = 0.0f;
+	EqGainValueResult result;
 
-	if (!xmms_cfg_read_float(cfgfile, "xmms", (gchar *) key, &legacy))
-		return 0.0f;
-	if (!eq_gain_legacy_to_db(legacy, &db))
+	result = eq_store_read_gain(cfgfile, "xmms", key, legacy, &db);
+	if (result == EQ_GAIN_VALUE_INVALID)
 	{
 		g_warning("Ignoring invalid equalizer setting %s", key);
 		return 0.0f;
 	}
-	return db;
+	return result == EQ_GAIN_VALUE_VALID ? db : 0.0f;
 }
 
 void read_config(void)
@@ -81,8 +85,10 @@ void read_config(void)
 	gint i, length;
 	gboolean doublesize_flag = FALSE;
 	gboolean cvr_default_applied = FALSE;
+	gboolean config_needs_eq_migration = FALSE;
 
 	cvr_default_state_reset();
+	config_eq_state_reset();
 	window_layout_reset();
 	memset(&cfg, 0, sizeof (Config));
 	cfg.autoscroll = TRUE;
@@ -211,16 +217,39 @@ void read_config(void)
 		xmms_cfg_read_boolean(cfgfile, "xmms", "equalizer_shaded", &cfg.equalizer_shaded);
 		xmms_cfg_read_boolean(cfgfile, "xmms", "equalizer_autoload", &cfg.equalizer_autoload);
 		xmms_cfg_read_boolean(cfgfile, "xmms", "easy_move", &cfg.easy_move);
-		/* Compatibility: legacy config units until ad8q.2. */
-		cfg.equalizer_preamp =
-			read_legacy_gain(cfgfile, "equalizer_preamp");
-		for (i = 0; i < 10; i++)
 		{
-			gchar eqtext[18];
+			EqGainFormat format;
+			gchar *unknown = NULL;
+			gboolean legacy;
+			gint b;
 
-			sprintf(eqtext, "equalizer_band%d", i);
-			cfg.equalizer_bands[i] =
-				read_legacy_gain(cfgfile, eqtext);
+			format = eq_store_format_read(cfgfile, "xmms",
+						      EQ_GAIN_FORMAT_CONFIG_KEY,
+						      &unknown);
+			if (format == EQ_GAIN_FORMAT_UNKNOWN)
+				g_warning("Ignoring unsupported equalizer "
+					  "gain format '%s'",
+					  unknown ? unknown : "");
+			g_free(unknown);
+			legacy = format == EQ_GAIN_FORMAT_ABSENT;
+			if (format != EQ_GAIN_FORMAT_UNKNOWN)
+			{
+				cfg.equalizer_preamp = read_config_gain(
+					cfgfile, "equalizer_preamp", legacy);
+				for (b = 0; b < 10; b++)
+				{
+					gchar eqtext[18];
+
+					g_snprintf(eqtext, sizeof (eqtext),
+						   "equalizer_band%d", b);
+					cfg.equalizer_bands[b] = read_config_gain(
+						cfgfile, eqtext, legacy);
+				}
+			}
+			config_eq_note_loaded(format, cfg.equalizer_preamp,
+					      cfg.equalizer_bands);
+			if (format == EQ_GAIN_FORMAT_ABSENT)
+				config_needs_eq_migration = TRUE;
 		}
 		xmms_cfg_read_string(cfgfile, "xmms", "eqpreset_default_file", &cfg.eqpreset_default_file);
 		xmms_cfg_read_string(cfgfile, "xmms", "eqpreset_extension", &cfg.eqpreset_extension);
@@ -269,6 +298,9 @@ void read_config(void)
 		cfg.enabled_gplugins = g_strdup(CVR_DEFAULT_PLUGIN_BASENAME);
 		xmms_first_run = TRUE;
 		write_first_run_config(filename);
+		config_eq_note_loaded(EQ_GAIN_FORMAT_DB_V1,
+				      cfg.equalizer_preamp,
+				      cfg.equalizer_bands);
 	}
 	{
 		CvrDefaultDecision decision =
@@ -339,6 +371,8 @@ void read_config(void)
 		cfg.eqpreset_extension =
 			g_strdup(XMMS_DEFAULT_EQPRESET_EXTENSION);
 
+	if (config_needs_eq_migration)
+		config_save_schedule_eq_migration();
 	g_free(filename);
 }
 

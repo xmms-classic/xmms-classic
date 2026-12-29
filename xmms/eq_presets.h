@@ -52,6 +52,7 @@ void eqp_store_save(EqPresetStore * store, gboolean automatic,
 void eqp_store_delete(EqPresetStore * store, gboolean automatic,
 		      const gchar * name);
 void eqp_store_commit(EqPresetStore * store);
+gboolean eqp_store_flush(EqPresetStore * store);
 void eqp_store_rename(EqPresetStore * store, gboolean automatic,
 		      const gchar * old, const gchar * name);
 void eqp_store_set_group(EqPresetStore * store, const gchar * name,

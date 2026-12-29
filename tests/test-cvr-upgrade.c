@@ -31,6 +31,9 @@
 #include <string.h>
 
 Config cfg;
+void config_save_schedule_eq_migration(void)
+{
+}
 void skinnedwin_layout_sync(void)
 {
 }

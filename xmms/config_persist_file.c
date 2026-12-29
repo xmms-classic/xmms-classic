@@ -14,6 +14,7 @@
 #include <fcntl.h>
 #include <stdio.h>
 #include <string.h>
+#include <sys/file.h>
 #include <sys/stat.h>
 #include <unistd.h>
 
@@ -204,6 +205,37 @@ static void default_unlock(gpointer data)
 	xmms_cfg_unlock_file();
 }
 
+static _Thread_local gint lock_dir_fd = -1;
+
+static void default_lock_target(gpointer data, const gchar *filename)
+{
+	gchar *dir;
+
+	(void) data;
+	dir = g_path_get_dirname(filename);
+	lock_dir_fd = open(dir, O_RDONLY | O_CLOEXEC);
+	g_free(dir);
+	if (lock_dir_fd >= 0 && flock(lock_dir_fd, LOCK_EX) != 0)
+	{
+		close(lock_dir_fd);
+		lock_dir_fd = -1;
+	}
+	xmms_cfg_lock_file();
+}
+
+static void default_unlock_target(gpointer data, const gchar *filename)
+{
+	(void) data;
+	(void) filename;
+	xmms_cfg_unlock_file();
+	if (lock_dir_fd >= 0)
+	{
+		flock(lock_dir_fd, LOCK_UN);
+		close(lock_dir_fd);
+		lock_dir_fd = -1;
+	}
+}
+
 static const ConfigPersistFileOps default_ops = {
 	.target_mode = default_target_mode,
 	.create_temp = default_create_temp,
@@ -217,6 +249,8 @@ static const ConfigPersistFileOps default_ops = {
 	.resolve_target = default_resolve_target,
 	.lock = default_lock,
 	.unlock = default_unlock,
+	.lock_target = default_lock_target,
+	.unlock_target = default_unlock_target,
 };
 
 const ConfigPersistFileOps *config_persist_default_file_ops(void)

@@ -24,7 +24,10 @@
 
 #include "libxmms/configfile.h"
 #include "libxmms/xmms_paths.h"
+#include "eq_gain.h"
 #include "eq_presets.h"
+#include "eq_presets_internal.h"
+#include "eq_store_format.h"
 
 static void eqp_free_preset(EqPreset * preset)
 {
@@ -33,12 +36,12 @@ static void eqp_free_preset(EqPreset * preset)
 	g_free(preset);
 }
 
-static void eqp_free_presets(GList * list)
+void eqp_free_presets(GList * list)
 {
 	g_list_free_full(list, (GDestroyNotify) eqp_free_preset);
 }
 
-static EqPreset *eqp_find_preset(GList * list, const gchar * name)
+EqPreset *eqp_find_preset(GList * list, const gchar * name)
 {
 	GList *node;
 
@@ -52,292 +55,23 @@ static EqPreset *eqp_find_preset(GList * list, const gchar * name)
 	return NULL;
 }
 
-static gboolean eqp_user_file_exists(const gchar * fname)
+GList *eqp_copy_presets(const GList * list)
 {
-	gchar *filename;
-	gboolean exists;
+	GList *copy = NULL;
+	const GList *node;
 
-	filename = xmms_user_path(fname);
-	exists = g_file_test(filename, G_FILE_TEST_IS_REGULAR);
-	g_free(filename);
-
-	return exists;
-}
-
-/* Grouped=1 in [Presets] marks a file written by group-aware code:
- * the one-time seed migration already ran for it. */
-static gboolean eqp_file_is_grouped(const gchar * fname)
-{
-	gchar *filename, *grouped = NULL;
-	ConfigFile *cfgfile;
-	gboolean marked;
-
-	filename = xmms_user_path(fname);
-	cfgfile = xmms_cfg_open_file(filename);
-	g_free(filename);
-	if (!cfgfile)
-		return FALSE;
-	marked = xmms_cfg_read_string(cfgfile, "Presets", "Grouped",
-				       &grouped);
-	g_free(grouped);
-	xmms_cfg_free(cfgfile);
-
-	return marked;
-}
-
-static GList *eqp_read_preset_file(const gchar * fname)
-{
-	gchar *filename, *name;
-	ConfigFile *cfgfile;
-	GList *list = NULL;
-	gint i, p = 0;
-	EqPreset *preset;
-
-	filename = xmms_user_path(fname);
-	if ((cfgfile = xmms_cfg_open_file(filename)) == NULL)
+	for (node = list; node; node = g_list_next(node))
 	{
-		g_free(filename);
-		return NULL;
+		const EqPreset *src = node->data;
+		EqPreset *dst = g_new0(EqPreset, 1);
+
+		dst->name = g_strdup(src->name);
+		dst->group = g_strdup(src->group);
+		dst->preamp = src->preamp;
+		memcpy(dst->bands, src->bands, sizeof (dst->bands));
+		copy = g_list_prepend(copy, dst);
 	}
-	g_free(filename);
-
-	for (;;)
-	{
-		gchar section[21];
-
-		g_snprintf(section, sizeof (section), "Preset%d", p++);
-		if (xmms_cfg_read_string(cfgfile, "Presets", section, &name))
-		{
-			preset = g_malloc0(sizeof (EqPreset));
-			preset->name = name;
-			xmms_cfg_read_float(cfgfile, name, "Preamp",
-					    &preset->preamp);
-			for (i = 0; i < EQP_BANDS; i++)
-			{
-				gchar band[7];
-
-				g_snprintf(band, sizeof (band), "Band%d", i);
-				xmms_cfg_read_float(cfgfile, name, band,
-						    &preset->bands[i]);
-			}
-			xmms_cfg_read_string(cfgfile, name, "Group",
-					     &preset->group);
-			list = g_list_prepend(list, preset);
-		}
-		else
-			break;
-	}
-	list = g_list_reverse(list);
-	xmms_cfg_free(cfgfile);
-	return list;
-}
-
-void eqp_write_preset_file(GList * list, const gchar * fname)
-{
-	gchar *filename, *tmp;
-	gint i, p;
-	EqPreset *preset;
-	ConfigFile *cfgfile;
-	GList *node;
-
-	cfgfile = xmms_cfg_new();
-	p = 0;
-	node = list;
-	while (node)
-	{
-		preset = node->data;
-		tmp = g_strdup_printf("Preset%d", p++);
-		xmms_cfg_write_string(cfgfile, "Presets", tmp, preset->name);
-		g_free(tmp);
-		xmms_cfg_write_float(cfgfile, preset->name, "Preamp",
-				     preset->preamp);
-		if (preset->group)
-			xmms_cfg_write_string(cfgfile, preset->name, "Group",
-					      preset->group);
-		for (i = 0; i < EQP_BANDS; i++)
-		{
-			tmp = g_strdup_printf("Band%d\n", i);
-			xmms_cfg_write_float(cfgfile, preset->name, tmp,
-					     preset->bands[i]);
-			g_free(tmp);
-		}
-		node = g_list_next(node);
-	}
-	xmms_cfg_write_string(cfgfile, "Presets", "Grouped", "1");
-	filename = xmms_user_path(fname);
-	xmms_cfg_write_file(cfgfile, filename);
-	xmms_cfg_free(cfgfile);
-	g_free(filename);
-}
-
-static GList *eqp_delete_group(GList * list, const gchar * name,
-			       const gchar * fname)
-{
-	EqPreset *preset;
-	GList *node;
-
-	if ((preset = eqp_find_preset(list, name)) &&
-	    (node = g_list_find(list, preset)))
-	{
-		list = g_list_remove_link(list, node);
-		g_free(preset->name);
-		g_free(preset);
-		g_list_free_1(node);
-
-		eqp_write_preset_file(list, fname);
-	}
-
-	return list;
-}
-
-static GList *eqp_save_group(GList * list, const gchar * name,
-			     const gchar * fname, gfloat preamp,
-			     const gfloat bands[EQP_BANDS])
-{
-	gint i;
-	EqPreset *preset;
-
-	if (!(preset = eqp_find_preset(list, name)))
-	{
-		preset = g_malloc0(sizeof (EqPreset));
-		preset->name = g_strdup(name);
-		list = g_list_append(list, preset);
-	}
-
-	preset->preamp = preamp;
-	for (i = 0; i < EQP_BANDS; i++)
-		preset->bands[i] = bands[i];
-
-	eqp_write_preset_file(list, fname);
-
-	return list;
-}
-
-struct EqPresetStore
-{
-	GList *presets;
-	GList *auto_presets;
-};
-
-EqPresetStore *eqp_store_new(void)
-{
-	return g_new0(EqPresetStore, 1);
-}
-
-void eqp_store_free(EqPresetStore * store)
-{
-	if (!store)
-		return;
-
-	eqp_free_presets(store->presets);
-	eqp_free_presets(store->auto_presets);
-	g_free(store);
-}
-
-void eqp_store_load(EqPresetStore * store)
-{
-	g_return_if_fail(store != NULL);
-
-	eqp_free_presets(store->presets);
-	eqp_free_presets(store->auto_presets);
-	store->presets = eqp_read_preset_file("eq.preset");
-	if (!store->presets && !eqp_user_file_exists("eq.preset"))
-		store->presets = eqp_winamp_presets();
-	else if (!eqp_file_is_grouped("eq.preset"))
-		eqp_apply_seed_groups(store->presets);
-	store->auto_presets = eqp_read_preset_file("eq.auto_preset");
-}
-
-const GList *eqp_store_list(const EqPresetStore * store, gboolean automatic)
-{
-	g_return_val_if_fail(store != NULL, NULL);
-
-	return automatic ? store->auto_presets : store->presets;
-}
-
-GList *eqp_store_presets(const EqPresetStore * store)
-{
-	g_return_val_if_fail(store != NULL, NULL);
-
-	return store->presets;
-}
-
-EqPreset *eqp_store_find(const EqPresetStore * store, gboolean automatic,
-			 const gchar * name)
-{
-	if (!store)
-		return NULL;
-
-	return eqp_find_preset(automatic ? store->auto_presets : store->presets,
-			       name);
-}
-
-void eqp_store_commit(EqPresetStore * store)
-{
-	g_return_if_fail(store != NULL);
-
-	eqp_write_preset_file(store->presets, "eq.preset");
-}
-
-void eqp_store_save(EqPresetStore * store, gboolean automatic,
-		    const gchar * name, gfloat preamp,
-		    const gfloat bands[EQP_BANDS])
-{
-	g_return_if_fail(store != NULL);
-
-	if (automatic)
-		store->auto_presets = eqp_save_group(store->auto_presets, name,
-						    "eq.auto_preset", preamp,
-						    bands);
-	else
-		store->presets = eqp_save_group(store->presets, name, "eq.preset",
-					       preamp, bands);
-}
-
-void eqp_store_delete(EqPresetStore * store, gboolean automatic,
-		      const gchar * name)
-{
-	g_return_if_fail(store != NULL);
-
-	if (automatic)
-		store->auto_presets = eqp_delete_group(store->auto_presets,
-						      name, "eq.auto_preset");
-	else
-		store->presets = eqp_delete_group(store->presets, name,
-						 "eq.preset");
-}
-
-void eqp_store_rename(EqPresetStore * store, gboolean automatic,
-		      const gchar * old, const gchar * name)
-{
-	GList **listp;
-	EqPreset *preset;
-
-	g_return_if_fail(store != NULL);
-	g_return_if_fail(old != NULL);
-	g_return_if_fail(name != NULL && name[0]);
-
-	listp = automatic ? &store->auto_presets : &store->presets;
-
-	if (!(preset = eqp_find_preset(*listp, old)) ||
-	    eqp_find_preset(*listp, name))
-		return;
-
-	g_free(preset->name);
-	preset->name = g_strdup(name);
-	if (automatic)
-		eqp_write_preset_file(*listp, "eq.auto_preset");
-	else
-		eqp_store_commit(store);
-}
-
-void eqp_store_import_winamp(EqPresetStore * store, FILE * file)
-{
-	g_return_if_fail(store != NULL);
-
-	store->presets = g_list_concat(store->presets,
-				       eqp_import_winamp_eqf(file));
-	eqp_store_commit(store);
+	return g_list_reverse(copy);
 }
 
 gboolean eqp_write_winamp_eqf(const gchar * path, gfloat preamp,
@@ -367,42 +101,77 @@ gboolean eqp_write_winamp_eqf(const gchar * path, gfloat preamp,
 gboolean eqp_read_xmms_preset(ConfigFile * cfg, gfloat * preamp,
 			      gfloat bands[EQP_BANDS])
 {
-	gfloat val;
+	EqGainFormat format;
+	gchar *unknown = NULL;
+	gboolean legacy;
+	gboolean any = FALSE;
+	gfloat tmp_preamp;
+	gfloat tmp_bands[EQP_BANDS];
 	gint i;
-	gboolean read = FALSE;
 
-	if (xmms_cfg_read_float(cfg, "Equalizer preset", "Preamp", &val))
+	format = eq_store_format_read(cfg, "Equalizer preset",
+				      EQ_GAIN_FORMAT_PRESET_KEY, &unknown);
+	if (format == EQ_GAIN_FORMAT_UNKNOWN)
 	{
-		*preamp = val;
-		read = TRUE;
+		g_warning("Ignoring unsupported equalizer preset gain "
+			  "format '%s'", unknown ? unknown : "");
+		g_free(unknown);
+		return FALSE;
+	}
+	g_free(unknown);
+	legacy = format == EQ_GAIN_FORMAT_ABSENT;
+	tmp_preamp = preamp ? *preamp : 0.0f;
+	memcpy(tmp_bands, bands, sizeof (tmp_bands));
+	if (preamp)
+	{
+		EqGainValueResult result = eq_store_read_gain(
+			cfg, "Equalizer preset", "Preamp", legacy,
+			&tmp_preamp);
+
+		if (result == EQ_GAIN_VALUE_INVALID)
+		{
+			g_warning("Ignoring invalid equalizer preset Preamp");
+			return FALSE;
+		}
+		if (result == EQ_GAIN_VALUE_VALID)
+			any = TRUE;
 	}
 	for (i = 0; i < EQP_BANDS; i++)
 	{
-		gchar tmp[7];
+		gchar key[8];
+		EqGainValueResult result;
 
-		g_snprintf(tmp, sizeof (tmp), "Band%d", i);
-		if (xmms_cfg_read_float(cfg, "Equalizer preset", tmp, &val))
+		g_snprintf(key, sizeof (key), "Band%d", i);
+		result = eq_store_read_gain(cfg, "Equalizer preset", key,
+					    legacy, &tmp_bands[i]);
+		if (result == EQ_GAIN_VALUE_INVALID)
 		{
-			bands[i] = val;
-			read = TRUE;
+			g_warning("Ignoring invalid equalizer preset %s",
+				  key);
+			return FALSE;
 		}
+		if (result == EQ_GAIN_VALUE_VALID)
+			any = TRUE;
 	}
-
-	return read;
+	if (!any)
+		return FALSE;
+	if (preamp)
+		*preamp = tmp_preamp;
+	memcpy(bands, tmp_bands, sizeof (tmp_bands));
+	return TRUE;
 }
 
 gboolean eqp_read_xmms_preset_file(const gchar * path, gfloat * preamp,
 				   gfloat bands[EQP_BANDS])
 {
 	ConfigFile *cfgfile;
+	gboolean ok;
 
 	if ((cfgfile = xmms_cfg_open_file((gchar *) path)) == NULL)
 		return FALSE;
-
-	eqp_read_xmms_preset(cfgfile, preamp, bands);
+	ok = eqp_read_xmms_preset(cfgfile, preamp, bands);
 	xmms_cfg_free(cfgfile);
-
-	return TRUE;
+	return ok;
 }
 
 gboolean eqp_write_xmms_preset(const gchar * path, gfloat preamp,
@@ -410,20 +179,28 @@ gboolean eqp_write_xmms_preset(const gchar * path, gfloat preamp,
 {
 	ConfigFile *cfgfile;
 	gboolean ok;
+	gchar *error = NULL;
 	gint i;
 
 	cfgfile = xmms_cfg_new();
-	xmms_cfg_write_float(cfgfile, "Equalizer preset", "Preamp", preamp);
+	xmms_cfg_write_string(cfgfile, "Equalizer preset",
+			      EQ_GAIN_FORMAT_PRESET_KEY,
+			      EQ_GAIN_FORMAT_DB_V1_VALUE);
+	eq_store_write_gain(cfgfile, "Equalizer preset", "Preamp", preamp);
 	for (i = 0; i < EQP_BANDS; i++)
 	{
-		gchar tmp[7];
+		gchar tmp[8];
 
 		g_snprintf(tmp, sizeof (tmp), "Band%d", i);
-		xmms_cfg_write_float(cfgfile, "Equalizer preset", tmp, bands[i]);
+		eq_store_write_gain(cfgfile, "Equalizer preset", tmp,
+				    bands[i]);
 	}
-	ok = xmms_cfg_write_file(cfgfile, (gchar *) path);
+	ok = eq_store_write_config_atomic(cfgfile, path, &error);
+	if (!ok)
+		g_warning("Unable to write equalizer preset %s: %s", path,
+			  error ? error : "write failed");
+	g_free(error);
 	xmms_cfg_free(cfgfile);
-
 	return ok;
 }
 
@@ -462,10 +239,10 @@ gboolean eqp_store_load_auto(const EqPresetStore * store, const gchar * filename
 			gint i;
 
 			base = g_path_get_basename(filename);
-			preset = eqp_find_preset(store->auto_presets, base);
+			preset = eqp_store_find(store, TRUE, base);
 			if (!preset)
-				preset = eqp_find_preset(store->presets,
-							 "Default");
+				preset = eqp_store_find(store, FALSE,
+							"Default");
 			g_free(base);
 
 			if (preset)

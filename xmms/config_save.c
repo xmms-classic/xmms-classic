@@ -9,7 +9,7 @@
  */
 #include "main_internal.h"
 #include "cvr_default.h"
-#include "eq_gain.h"
+#include "config_eq.h"
 #include "window_layout.h"
 #include "config_persist.h"
 #include "libxmms/xmms_paths.h"
@@ -26,6 +26,7 @@ typedef struct
 	gchar *filename;
 	ConfigFile *cfgfile;
 	GList *removals;
+	ConfigEqSnapshot eq;
 }
 ConfigSnapshot;
 
@@ -38,21 +39,12 @@ static gint config_notify_scheduled;
 
 static void config_save_writer_notify(gpointer data);
 
-static void write_legacy_gain(ConfigFile *cfgfile, const gchar *key,
-			      gfloat db)
-{
-	gfloat legacy = 0.0f;
-
-	/* Compatibility: legacy config units until ad8q.2. */
-	eq_gain_db_to_legacy(db, &legacy);
-	xmms_cfg_write_float(cfgfile, "xmms", (gchar *) key, legacy);
-}
-
 static void config_snapshot_free(gpointer data)
 {
 	ConfigSnapshot *snapshot = data;
 	GList *node;
 
+	config_eq_snapshot_clear(&snapshot->eq);
 	xmms_cfg_free(snapshot->cfgfile);
 	for (node = snapshot->removals; node; node = g_list_next(node))
 	{
@@ -120,12 +112,19 @@ static gchar *config_snapshot_serialize(gpointer data, gsize *length)
 {
 	ConfigSnapshot *snapshot = data;
 	ConfigFile *merged = xmms_cfg_open_file(snapshot->filename);
+	gboolean existed = merged != NULL;
 	GString *out;
 	GList *section_node, *line_node;
 
 	if (!merged)
 		merged = xmms_cfg_new();
 	snapshot_merge(merged, snapshot);
+	if (!config_eq_snapshot_apply(&snapshot->eq, snapshot->filename,
+				      existed, merged))
+	{
+		xmms_cfg_free(merged);
+		return NULL;
+	}
 	out = g_string_new(NULL);
 	for (section_node = merged->sections; section_node;
 	     section_node = g_list_next(section_node))
@@ -196,6 +195,23 @@ static void config_save_writer_notify(gpointer data)
 		g_idle_add(config_save_deliver, NULL);
 }
 
+static void config_snapshot_complete(gpointer data, gpointer snapshot_data,
+				     gboolean ok, const gchar *error)
+{
+	ConfigSnapshot *snapshot = snapshot_data;
+
+	(void) data;
+	(void) error;
+	config_eq_snapshot_complete(&snapshot->eq, ok);
+}
+
+static gchar *config_snapshot_error_detail(gpointer data)
+{
+	ConfigSnapshot *snapshot = data;
+
+	return config_eq_snapshot_error_detail(&snapshot->eq);
+}
+
 static ConfigPersistWriter *config_writer_get(void)
 {
 	if (!config_writer)
@@ -206,8 +222,25 @@ static ConfigPersistWriter *config_writer_get(void)
 		config_persist_writer_set_notify(config_writer,
 						 config_save_writer_notify,
 						 NULL);
+		config_persist_writer_set_complete(config_writer,
+						   config_snapshot_complete,
+						   NULL);
+		config_persist_writer_set_error_detail(config_writer,
+						       config_snapshot_error_detail);
 	}
 	return config_writer;
+}
+
+void config_save_schedule_eq_migration(void)
+{
+	ConfigSnapshot *snapshot = g_new0(ConfigSnapshot, 1);
+
+	snapshot->filename = xmms_user_path("config");
+	snapshot->cfgfile = xmms_cfg_new();
+	config_eq_snapshot_migration(&snapshot->eq, cfg.equalizer_preamp,
+				     cfg.equalizer_bands);
+	config_persist_writer_submit(config_writer_get(), snapshot->filename,
+				      snapshot);
 }
 
 void config_save_set_observer(ConfigSaveObserver observer, gpointer data)
@@ -346,7 +379,6 @@ void save_config(void)
 	xmms_cfg_write_boolean(cfgfile, "xmms", "use_eplugins", cfg.use_eplugins);
 	xmms_cfg_write_boolean(cfgfile, "xmms", "always_on_top", cfg.always_on_top);
 	xmms_cfg_write_boolean(cfgfile, "xmms", "sticky", cfg.sticky);
-	write_legacy_gain(cfgfile, "equalizer_preamp", cfg.equalizer_preamp);
 	xmms_cfg_write_boolean(cfgfile, "xmms", "random_skin_on_play", cfg.random_skin_on_play);
 	xmms_cfg_write_boolean(cfgfile, "xmms", "pause_between_songs", cfg.pause_between_songs);
 	xmms_cfg_write_int(cfgfile, "xmms", "pause_between_songs_time", cfg.pause_between_songs_time);
@@ -354,12 +386,6 @@ void save_config(void)
 	xmms_cfg_write_boolean(cfgfile, "xmms", "show_wm_decorations", cfg.show_wm_decorations);
 	xmms_cfg_write_string(cfgfile, "xmms", "eqpreset_default_file", cfg.eqpreset_default_file);
 	xmms_cfg_write_string(cfgfile, "xmms", "eqpreset_extension", cfg.eqpreset_extension);
-	for (i = 0; i < 10; i++)
-	{
-		str = g_strdup_printf("equalizer_band%d", i);
-		write_legacy_gain(cfgfile, str, cfg.equalizer_bands[i]);
-		g_free(str);
-	}
 	if (skin->path)
 		xmms_cfg_write_string(cfgfile, "xmms", "skin", skin->path);
 	else
@@ -417,6 +443,8 @@ void save_config(void)
 		xmms_cfg_write_boolean(cfgfile, CVR_DEFAULT_SECTION,
 				       CVR_DEFAULT_MARKER_KEY, TRUE);
 
+	config_eq_snapshot_prepare(&snapshot->eq, cfg.equalizer_preamp,
+				   cfg.equalizer_bands);
 	config_persist_writer_submit(config_writer_get(), snapshot->filename,
 				      snapshot);
 }

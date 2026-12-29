@@ -77,13 +77,13 @@ static void values(gfloat bands[EQP_BANDS])
 	gint i;
 
 	for (i = 0; i < EQP_BANDS; i++)
-		bands[i] = 20.0f - i * 4.0f;
+		bands[i] = 12.0f - i * 2.4f;
 }
 
 static void test_group_aware_save_writes_marker(void)
 {
 	EqPresetStore *store;
-	gchar *content, *marker, *sections;
+	gchar *content, *marker, *format, *sections;
 	gfloat bands[EQP_BANDS];
 
 	values(bands);
@@ -95,10 +95,13 @@ static void test_group_aware_save_writes_marker(void)
 	content = read_preset_file();
 	g_assert_nonnull(content);
 	marker = strstr(content, "Grouped=1");
+	format = strstr(content, "GainFormat=db-v1");
 	sections = strstr(content, "[Rock]");
 	g_assert_nonnull(marker);
+	g_assert_nonnull(format);
 	g_assert_nonnull(sections);
 	g_assert_true(marker < sections);
+	g_assert_true(format < sections);
 	g_free(content);
 }
 
@@ -234,6 +237,12 @@ static void cleanup_home(void)
 
 	remove_preset_file();
 	path = preset_path("eq.auto_preset");
+	g_remove(path);
+	g_free(path);
+	path = preset_path("eq.preset.pre-db-v1.bak");
+	g_remove(path);
+	g_free(path);
+	path = preset_path("eq.auto_preset.pre-db-v1.bak");
 	g_remove(path);
 	g_free(path);
 	path = g_build_filename(test_home, ".xmms", NULL);

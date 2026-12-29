@@ -414,12 +414,19 @@ eq_objects = static_library(
   'test-eq-preset-objects',
   files(
     '../xmms/eq_presets.c',
+    '../xmms/eq_presets_store.c',
+    '../xmms/eq_presets_store_io.c',
     '../xmms/eq_presets_group.c',
     '../xmms/eq_presets_winamp.c',
+    '../xmms/eq_gain.c',
+    '../xmms/eq_store_format.c',
+    '../xmms/config_eq.c',
+    '../xmms/config_persist.c',
+    '../xmms/config_persist_file.c',
     '../libxmms/configfile.c',
   ),
   include_directories: test_include_dirs,
-  dependencies: common_deps,
+  dependencies: common_deps + [threads_dep] + m_deps,
   c_args: test_common_c_args,
   install: false,
 )
@@ -1166,7 +1173,7 @@ foreach name : eq_tests
     name,
     files(name + '.c'),
     include_directories: test_include_dirs,
-    dependencies: common_deps,
+    dependencies: common_deps + [threads_dep] + m_deps,
     c_args: test_common_c_args,
     link_with: [eq_objects],
     install: false,
@@ -1177,6 +1184,39 @@ foreach name : eq_tests
     env: test_env, workdir: tests_build_dir, suite: ['unit'], depends: [exe], timeout: test_timeout,
   )
 endforeach
+
+exe = executable(
+  'test-eq-store-migration',
+  files(
+    'test-eq-store-migration.c',
+    'test-eq-store-migration-presets.c',
+    'eq-store-migration-support.c',
+    '../xmms/mainwin_config.c',
+    '../xmms/config_save.c',
+    '../xmms/window_positions_config.c',
+    '../xmms/cvr_default.c',
+    '../xmms/window_geometry.c',
+    '../xmms/window_geometry_hint.c',
+    '../xmms/window_layout.c',
+    '../xmms/window_layout_fit.c',
+    '../libxmms/trace.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [threads_dep] + m_deps,
+  c_args: test_common_c_args + have_config,
+  link_with: [eq_objects],
+  install: false,
+)
+test(
+  'test-eq-store-migration',
+  test_runner,
+  args: ['--', tests_build_dir / 'test-eq-store-migration'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['unit'],
+  depends: [exe],
+  timeout: test_timeout,
+)
 
 exe = executable(
   'test-equalizer-window',
@@ -1454,6 +1494,9 @@ exe = executable(
     'test-config-persist.c',
     '../xmms/config_persist.c',
     '../xmms/config_persist_file.c',
+    '../xmms/config_eq.c',
+    '../xmms/eq_store_format.c',
+    '../xmms/eq_gain.c',
     '../libxmms/configfile.c',
   ),
   include_directories: test_include_dirs,
@@ -1660,6 +1703,8 @@ exe = executable(
     'test-cvr-default-config.c',
     '../xmms/mainwin_config.c',
     '../xmms/config_save.c',
+    '../xmms/config_eq.c',
+    '../xmms/eq_store_format.c',
     '../xmms/eq_gain.c',
     '../xmms/config_persist.c',
     '../xmms/config_persist_file.c',
@@ -1722,6 +1767,8 @@ exe = executable(
   files(
     'test-cvr-upgrade.c',
     '../xmms/mainwin_config.c',
+    '../xmms/config_eq.c',
+    '../xmms/eq_store_format.c',
     '../xmms/eq_gain.c',
     '../xmms/window_positions_config.c',
     '../xmms/cvr_default.c',

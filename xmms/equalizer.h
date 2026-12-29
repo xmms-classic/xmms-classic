@@ -33,6 +33,7 @@ void equalizerwin_create(void);
 void equalizerwin_recreate(void);
 void equalizerwin_show(gboolean show);
 void equalizerwin_load_auto_preset(gchar * filename);
+void equalizerwin_flush_presets(void);
 void equalizerwin_set_volume_slider(gint percent);
 void equalizerwin_set_balance_slider(gint percent);
 void equalizerwin_set_preamp(gfloat preamp);
