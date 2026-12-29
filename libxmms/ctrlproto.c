@@ -27,6 +27,7 @@
 #include <string.h>
 #include <sys/socket.h>
 #include "ctrlproto.h"
+#include "ctrlproto_client.h"
 
 #ifdef HAVE_UNISTD_H
 #include <unistd.h>

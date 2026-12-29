@@ -14,6 +14,7 @@
 
 #include <glib.h>
 #include "libxmms/ctrlproto.h"
+#include "libxmms/ctrlproto_client.h"
 #include "control_outbox.h"
 
 typedef struct
@@ -81,6 +82,11 @@ void xmms_ctrl_registry_set_outbox(XmmsCtrlRegistry *registry,
 				   XmmsCtrlOutbox *outbox);
 gboolean xmms_ctrl_registry_holds(XmmsCtrlRegistry *registry,
 				  const gchar *identity);
+gboolean xmms_ctrl_registry_register_deferred(XmmsCtrlRegistry *registry,
+					      gint fd,
+					      const gchar *identity,
+					      guint32 capabilities);
+void xmms_ctrl_registry_publish(XmmsCtrlRegistry *registry, gint fd);
 gboolean xmms_ctrl_registry_capabilities(XmmsCtrlRegistry *registry,
 					 const gchar *identity,
 					 guint32 *capabilities);

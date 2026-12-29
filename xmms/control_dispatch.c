@@ -174,6 +174,9 @@ static gboolean run_packet_node(PacketNode *pkt, XmmsCtrlOutbox *outbox,
 				pkt->rejected = TRUE;
 			xmms_ctrl_packet_finish_reply(pkt, outbox, reply,
 						      FALSE, TRUE);
+			if (pkt->hdr.command == CMD_CLIENT_REGISTER &&
+			    ops->registration_replied)
+				ops->registration_replied(queued_fd);
 			xmms_ctrl_packet_free(pkt);
 			return FALSE;
 		}
@@ -186,6 +189,9 @@ static gboolean run_packet_node(PacketNode *pkt, XmmsCtrlOutbox *outbox,
 						     reply->data, reply->len,
 						     FALSE, keep_open);
 			g_byte_array_free(reply, TRUE);
+			if (pkt->hdr.command == CMD_CLIENT_REGISTER &&
+			    ops->registration_replied)
+				ops->registration_replied(queued_fd);
 		}
 		else if (!keep_open)
 			close(queued_fd);
@@ -341,8 +347,13 @@ void ctrl_dispatch_handle(gint fd, const ClientPktHeader *hdr, gpointer data,
 			keep_open = result == XMMS_CTRL_SERVE_KEEP_OPEN;
 			if (reply)
 			{
+				gint queued_fd = pkt->fd;
+
 				xmms_ctrl_packet_finish_reply(pkt, outbox, reply,
 							      FALSE, keep_open);
+				if (pkt->hdr.command == CMD_CLIENT_REGISTER &&
+				    ops->registration_replied)
+					ops->registration_replied(queued_fd);
 				xmms_ctrl_packet_free(pkt);
 			}
 			else

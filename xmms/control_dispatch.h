@@ -19,6 +19,7 @@ typedef struct
 	XmmsCtrlServeResult (*run_extended)(PacketNode *pkt,
 					    GByteArray **reply);
 	gboolean (*run_packet)(PacketNode *pkt);
+	void (*registration_replied)(gint fd);
 } CtrlDispatchOps;
 
 void ctrl_dispatch_reset(void);

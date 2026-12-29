@@ -8,6 +8,7 @@
 #include "config.h"
 #include "i18n.h"
 #include "libxmms/prefs_identity.h"
+#include "libxmms/ctrlproto_client.h"
 #include "libxmms/trace.h"
 #include "libxmms/xmms_paths.h"
 #include "libxmms/xmmsctrl.h"

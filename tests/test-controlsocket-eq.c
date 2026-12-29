@@ -125,6 +125,7 @@ XmmsCtrlServeResult ctrlsocket_handle_registration(PacketNode *pkt,
 	*reply = g_byte_array_new();
 	return XMMS_CTRL_SERVE_CLOSE;
 }
+void ctrlsocket_registration_replied(gint fd) { (void) fd; }
 
 static gfloat legacy_of(gfloat db)
 {

@@ -16,9 +16,28 @@ typedef struct
 }
 RegistryClient;
 
+typedef struct
+{
+	gint fd;
+	guint32 capabilities;
+	gchar *identity;
+}
+PendingClient;
+
+static void pending_client_free(gpointer data)
+{
+	PendingClient *client = data;
+
+	if (!client)
+		return;
+	g_free(client->identity);
+	g_free(client);
+}
+
 struct XmmsCtrlRegistry
 {
 	GHashTable *by_identity;
+	GHashTable *pending;
 	GMutex lock;
 	XmmsCtrlOutbox *outbox;
 };
@@ -29,6 +48,9 @@ XmmsCtrlRegistry *xmms_ctrl_registry_new(void)
 
 	registry->by_identity = g_hash_table_new_full(g_str_hash, g_str_equal,
 						      g_free, g_free);
+	registry->pending = g_hash_table_new_full(g_direct_hash,
+						  g_direct_equal, NULL,
+						  pending_client_free);
 	g_mutex_init(&registry->lock);
 	return registry;
 }
@@ -59,6 +81,16 @@ static void registry_close_all(gpointer key, gpointer value, gpointer data)
 	close(client->fd);
 }
 
+static void registry_close_pending(gpointer key, gpointer value, gpointer data)
+{
+	XmmsCtrlRegistry *registry = data;
+	PendingClient *client = value;
+
+	(void) key;
+	registry_discard_outbox(registry, client->fd);
+	close(client->fd);
+}
+
 void xmms_ctrl_registry_free(XmmsCtrlRegistry *registry)
 {
 	if (!registry)
@@ -66,7 +98,10 @@ void xmms_ctrl_registry_free(XmmsCtrlRegistry *registry)
 	g_mutex_lock(&registry->lock);
 	g_hash_table_foreach(registry->by_identity, registry_close_all,
 			     registry);
+	g_hash_table_foreach(registry->pending, registry_close_pending,
+			     registry);
 	g_hash_table_destroy(registry->by_identity);
+	g_hash_table_destroy(registry->pending);
 	g_mutex_unlock(&registry->lock);
 	g_mutex_clear(&registry->lock);
 	g_free(registry);
@@ -213,6 +248,23 @@ guint xmms_ctrl_registry_broadcast(XmmsCtrlRegistry *registry,
 	return sent;
 }
 
+static gboolean identity_pending_locked(XmmsCtrlRegistry *registry,
+					const gchar *identity)
+{
+	GHashTableIter iter;
+	gpointer value;
+
+	g_hash_table_iter_init(&iter, registry->pending);
+	while (g_hash_table_iter_next(&iter, NULL, &value))
+	{
+		PendingClient *client = value;
+
+		if (!strcmp(client->identity, identity))
+			return TRUE;
+	}
+	return FALSE;
+}
+
 gboolean xmms_ctrl_registry_register_capabilities(XmmsCtrlRegistry *registry,
 						  gint fd,
 						  const gchar *identity,
@@ -223,7 +275,8 @@ gboolean xmms_ctrl_registry_register_capabilities(XmmsCtrlRegistry *registry,
 	if (!registry || !identity || !*identity)
 		return FALSE;
 	g_mutex_lock(&registry->lock);
-	if (!g_hash_table_contains(registry->by_identity, identity))
+	if (!g_hash_table_contains(registry->by_identity, identity) &&
+	    !identity_pending_locked(registry, identity))
 	{
 		RegistryClient *client = g_new0(RegistryClient, 1);
 
@@ -235,6 +288,60 @@ gboolean xmms_ctrl_registry_register_capabilities(XmmsCtrlRegistry *registry,
 	}
 	g_mutex_unlock(&registry->lock);
 	return accepted;
+}
+
+gboolean xmms_ctrl_registry_register_deferred(XmmsCtrlRegistry *registry,
+					      gint fd,
+					      const gchar *identity,
+					      guint32 capabilities)
+{
+	gboolean accepted = FALSE;
+
+	if (!registry || !identity || !*identity)
+		return FALSE;
+	g_mutex_lock(&registry->lock);
+	if (!g_hash_table_contains(registry->by_identity, identity) &&
+	    !identity_pending_locked(registry, identity))
+	{
+		PendingClient *client = g_new0(PendingClient, 1);
+
+		client->fd = fd;
+		client->capabilities = capabilities;
+		client->identity = g_strdup(identity);
+		g_hash_table_replace(registry->pending,
+				     GINT_TO_POINTER(fd), client);
+		accepted = TRUE;
+	}
+	g_mutex_unlock(&registry->lock);
+	return accepted;
+}
+
+void xmms_ctrl_registry_publish(XmmsCtrlRegistry *registry, gint fd)
+{
+	PendingClient *pending;
+
+	if (!registry)
+		return;
+	g_mutex_lock(&registry->lock);
+	pending = g_hash_table_lookup(registry->pending,
+				      GINT_TO_POINTER(fd));
+	if (pending)
+	{
+		if (!g_hash_table_contains(registry->by_identity,
+					   pending->identity))
+		{
+			RegistryClient *client = g_new0(RegistryClient, 1);
+
+			client->fd = pending->fd;
+			client->capabilities = pending->capabilities;
+			g_hash_table_insert(registry->by_identity,
+					    pending->identity, client);
+			pending->identity = NULL;
+		}
+		g_hash_table_remove(registry->pending,
+				    GINT_TO_POINTER(fd));
+	}
+	g_mutex_unlock(&registry->lock);
 }
 
 gboolean xmms_ctrl_registry_register(XmmsCtrlRegistry *registry, gint fd,
@@ -296,6 +403,18 @@ void xmms_ctrl_registry_reap(XmmsCtrlRegistry *registry)
 	while (g_hash_table_iter_next(&iter, &key, &value))
 	{
 		RegistryClient *client = value;
+
+		if (!registry_fd_alive(client->fd))
+		{
+			registry_discard_outbox(registry, client->fd);
+			close(client->fd);
+			g_hash_table_iter_remove(&iter);
+		}
+	}
+	g_hash_table_iter_init(&iter, registry->pending);
+	while (g_hash_table_iter_next(&iter, &key, &value))
+	{
+		PendingClient *client = value;
 
 		if (!registry_fd_alive(client->fd))
 		{

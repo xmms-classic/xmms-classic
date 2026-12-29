@@ -150,6 +150,7 @@ static void test_present_pages_and_single_spawn(void)
 	g_assert_cmpuint(wait_present_window_gone(display, "Preferences"), ==,
 			 None);
 	g_assert_cmpuint(wait_present_window_gone(display, "XMMS"), ==, None);
+	test_terminate_child(core);
 	g_assert_cmpint(test_unexpected_x_error, ==, 0);
 
 	XCloseDisplay(display);

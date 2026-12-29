@@ -104,6 +104,7 @@ XmmsCtrlServeResult ctrlsocket_handle_registration(PacketNode *pkt,
 	g_byte_array_append(*reply, (const guint8 *) "registered", 10);
 	return XMMS_CTRL_SERVE_KEEP_OPEN;
 }
+void ctrlsocket_registration_replied(gint fd) { (void) fd; }
 
 /* The backend controlsocket.c passes to xmms_ctrl_process_packet(). */
 const XmmsCtrlBackend *ctrlsocket_backend(void) { return &test_backend; }

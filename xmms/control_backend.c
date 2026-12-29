@@ -326,6 +326,12 @@ gboolean ctrlsocket_client_registered(const gchar *identity)
 	return xmms_ctrl_registry_holds(ctrl_registry, identity);
 }
 
+void ctrlsocket_registration_replied(gint fd)
+{
+	if (ctrl_registry)
+		xmms_ctrl_registry_publish(ctrl_registry, fd);
+}
+
 gboolean ctrlsocket_client_signal(const gchar *identity, gint signo)
 {
 	if (!ctrl_registry)

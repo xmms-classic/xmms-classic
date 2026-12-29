@@ -16,6 +16,7 @@ gboolean ctrlsocket_client_registered(const gchar *identity);
 gboolean ctrlsocket_client_signal(const gchar *identity, gint signo);
 gboolean ctrlsocket_client_present(const gchar *identity, const gchar *page);
 gboolean ctrlsocket_client_inband(const gchar *identity);
+void ctrlsocket_registration_replied(gint fd);
 XmmsCtrlServeResult ctrlsocket_handle_registration(PacketNode *pkt,
 						   GByteArray **reply);
 XmmsCtrlServeResult ctrlsocket_run_extended(PacketNode *pkt,

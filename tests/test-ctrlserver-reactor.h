@@ -152,6 +152,8 @@ static inline void ctrl_test_handle_request(gint fd, const ClientPktHeader *hdr,
 						     reply->len, FALSE,
 						     keep_open);
 			g_byte_array_free(reply, TRUE);
+			if (command == CMD_CLIENT_REGISTER)
+				xmms_ctrl_registry_publish(state->registry, fd);
 		}
 		else if (!keep_open)
 			close(fd);

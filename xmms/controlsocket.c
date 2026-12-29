@@ -310,6 +310,7 @@ static const CtrlDispatchOps ctrl_dispatch_ops = {
 	.serve_extended = ctrlsocket_handle_registration,
 	.run_extended = ctrlsocket_run_extended,
 	.run_packet = ctrlsocket_run_packet,
+	.registration_replied = ctrlsocket_registration_replied,
 };
 
 static void ctrlsocket_handle_v2(gint fd, const XmmsCtrlV2FrameHeader *hdr,

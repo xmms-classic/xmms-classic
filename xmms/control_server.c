@@ -353,7 +353,7 @@ static XmmsCtrlServeResult handle_registration(XmmsCtrlRegistry *registry,
 	if (identity && offset == length)
 	{
 		if (register_client)
-			accepted = xmms_ctrl_registry_register_capabilities(
+			accepted = xmms_ctrl_registry_register_deferred(
 				registry, fd, identity,
 				xmms_ctrl_client_capabilities_parse(tokens));
 		else
@@ -473,6 +473,8 @@ XmmsCtrlServeResult xmms_ctrl_handle_packet(const XmmsCtrlBackend *backend,
 		if (!sent && !xmms_ctrl_registration_command(command))
 			result = XMMS_CTRL_SERVE_ERROR;
 	}
+	if (command == CMD_CLIENT_REGISTER)
+		xmms_ctrl_registry_publish(registry, fd);
 	return result;
 }
 

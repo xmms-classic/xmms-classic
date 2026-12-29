@@ -30,6 +30,7 @@ static void test_save_and_restart_both_orders(void)
 	const gchar *primary_later[] = { p2 };
 	const gchar *secondary_later[] = { s2 };
 	GPid primary, secondary;
+	GPid first_spawn, second_spawn;
 
 	two_core_write_config(settings,
 		"[xmms]\n"
@@ -108,15 +109,15 @@ static void test_save_and_restart_both_orders(void)
 	two_core_assert_playlist_files(settings, primary_later, 1,
 			      secondary_later, 1);
 
-	secondary = two_core_spawn(&harness, settings);
+	first_spawn = two_core_spawn(&harness, settings);
 	two_core_wait_session(0, TRUE);
-	primary = two_core_spawn(&harness, settings);
+	second_spawn = two_core_spawn(&harness, settings);
 	two_core_wait_session(1, TRUE);
 	two_core_wait_playlist(0, primary_later, 1);
 	two_core_wait_playlist(1, secondary_later, 1);
-	two_core_quit_player(1, primary);
+	two_core_quit_player(1, second_spawn);
 	two_core_wait_session(0, TRUE);
-	two_core_quit_player(0, secondary);
+	two_core_quit_player(0, first_spawn);
 	two_core_wait_session(0, FALSE);
 	two_core_wait_session(1, FALSE);
 
