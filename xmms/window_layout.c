@@ -17,6 +17,7 @@
  */
 
 #include "window_layout.h"
+#include "instance_identity.h"
 #include "util_scale.h"
 #include <string.h>
 
@@ -206,16 +207,18 @@ static void read_pair_named(ConfigFile *file, const gchar *role, gint scale,
 			    const gchar *xkind, const gchar *ykind,
 			    gint *x, gint *y, gboolean *ok)
 {
+	const gchar *section = instance_identity_config_section();
 	gchar *kx = layout_key(role, scale, xkind);
 	gchar *ky = layout_key(role, scale, ykind);
 
-	*ok = xmms_cfg_read_int(file, "xmms", kx, x) &&
-		xmms_cfg_read_int(file, "xmms", ky, y);
+	*ok = xmms_cfg_read_int(file, (gchar *) section, kx, x) &&
+		xmms_cfg_read_int(file, (gchar *) section, ky, y);
 	g_free(kx);
 	g_free(ky);
 }
 void window_layout_read_config(ConfigFile *file)
 {
+	const gchar *section = instance_identity_config_section();
 	gint s, i;
 
 	window_layout_reset();
@@ -224,8 +227,8 @@ void window_layout_read_config(ConfigFile *file)
 		gchar *valid_key = g_strdup_printf("layout_valid_%d", s);
 		gboolean valid = FALSE;
 
-		if (!xmms_cfg_read_boolean(file, "xmms", valid_key, &valid) ||
-		    !valid)
+		if (!xmms_cfg_read_boolean(file, (gchar *) section,
+					   valid_key, &valid) || !valid)
 		{
 			g_free(valid_key);
 			continue;
@@ -260,11 +263,12 @@ static void write_pair_named(ConfigFile *file, const gchar *role, gint scale,
 			     const gchar *xkind, const gchar *ykind,
 			     gint x, gint y)
 {
+	const gchar *section = instance_identity_config_section();
 	gchar *kx = layout_key(role, scale, xkind);
 	gchar *ky = layout_key(role, scale, ykind);
 
-	xmms_cfg_write_int(file, "xmms", kx, x);
-	xmms_cfg_write_int(file, "xmms", ky, y);
+	xmms_cfg_write_int(file, (gchar *) section, kx, x);
+	xmms_cfg_write_int(file, (gchar *) section, ky, y);
 	g_free(kx);
 	g_free(ky);
 }
@@ -272,9 +276,11 @@ static void write_pair_named(ConfigFile *file, const gchar *role, gint scale,
 static void remove_layout_key(ConfigFile *file, const gchar *key,
 			      WindowConfigRemoveFunc remove, gpointer data)
 {
+	const gchar *section = instance_identity_config_section();
+
 	if (remove)
-		remove("xmms", key, data);
-	xmms_cfg_remove_key(file, "xmms", key);
+		remove(section, key, data);
+	xmms_cfg_remove_key(file, (gchar *) section, key);
 }
 
 static void remove_role(ConfigFile *file, const gchar *role, gint scale,
@@ -298,6 +304,7 @@ void window_layout_write_config_tracked(ConfigFile *file,
 					WindowConfigRemoveFunc remove,
 					gpointer data)
 {
+	const gchar *section = instance_identity_config_section();
 	gint s, i;
 
 	for (s = 1; s <= XMMS_SKIN_MAX_SCALE; s++)
@@ -313,7 +320,7 @@ void window_layout_write_config_tracked(ConfigFile *file,
 				remove_role(file, role_names[i], s, remove, data);
 			continue;
 		}
-		xmms_cfg_write_boolean(file, "xmms", valid_key, TRUE);
+		xmms_cfg_write_boolean(file, (gchar *) section, valid_key, TRUE);
 		g_free(valid_key);
 		for (i = 0; i < WINDOW_LAYOUT_ROLE_COUNT; i++)
 		{

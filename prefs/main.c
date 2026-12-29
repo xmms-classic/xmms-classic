@@ -8,6 +8,7 @@
 #include "config.h"
 #include "i18n.h"
 #include "libxmms/prefs_identity.h"
+#include "libxmms/ctrlproto_client.h"
 #include "libxmms/trace.h"
 #include "libxmms/xmms_paths.h"
 #include "libxmms/xmmsctrl.h"
@@ -21,7 +22,10 @@ static gboolean show_vis_page = FALSE;
 static gboolean show_about = FALSE;
 static guint core_watch = 0;
 static GMainLoop *main_loop;
+static PrefsWindow *prefs_window;
 static GtkWidget *present_widget;
+static XmmsCtrlV2Reader hold_reader;
+static gboolean orderly_shutdown;
 static gboolean first_usable_recorded;
 static gboolean presented_recorded;
 static GMainLoop *startup_loop;
@@ -99,37 +103,109 @@ static void prefs_window_mapped(GtkWidget *widget, gpointer data)
 					     NULL, NULL);
 }
 
+static void present_main_window(void)
+{
+	if (!present_widget)
+		return;
+	gtk_window_unminimize(GTK_WINDOW(present_widget));
+	gtk_window_present(GTK_WINDOW(present_widget));
+}
+
 static gboolean present_requested(gpointer data)
 {
 	(void) data;
-	if (present_widget)
-	{
-		gtk_window_unminimize(GTK_WINDOW(present_widget));
-		gtk_window_present(GTK_WINDOW(present_widget));
-	}
+	present_main_window();
 	return G_SOURCE_CONTINUE;
 }
 
-static gboolean core_gone(gint fd, GIOCondition condition, gpointer data)
+static void handle_client_event(const XmmsCtrlV2FrameHeader *header,
+				gpointer data)
 {
-	gchar byte;
-	ssize_t got;
+	if (header->type != XMMS_CTRL_V2_FRAME_EVENT ||
+	    header->request_id != 0)
+		return;
+	if (header->command == CMD_CLIENT_PRESENT)
+	{
+		const gchar *page = "";
+		gchar detail[80];
 
+		if (data && header->length > 0 &&
+		    ((const gchar *) data)[header->length - 1] == '\0')
+			page = data;
+		if (prefs_window && *page)
+			prefs_window_show_page(prefs_window, page);
+		if (xmms_trace_enabled())
+		{
+			g_snprintf(detail, sizeof (detail), "page=%s",
+				   *page ? page : "current");
+			xmms_trace_stage("prefs.present-request", detail);
+		}
+		present_main_window();
+	}
+	else if (header->command == CMD_SHUTDOWN_EVENT)
+	{
+		XmmsCtrlShutdownEvent event;
+
+		if (!xmms_ctrl_v2_shutdown_event_decode(
+			    data, header->length, &event) ||
+		    event.reason != XMMS_CTRL_SHUTDOWN_INTENTIONAL)
+			return;
+		xmms_trace_stage("prefs.shutdown-request", NULL);
+		orderly_shutdown = TRUE;
+		if (present_widget)
+			gtk_window_destroy(GTK_WINDOW(present_widget));
+		else if (main_loop)
+			g_main_loop_quit(main_loop);
+	}
+}
+
+static void core_disconnected(void)
+{
+	if (orderly_shutdown)
+		return;
+	if (main_loop)
+		g_main_loop_quit(main_loop);
+}
+
+static gboolean hold_fd_ready(gint fd, GIOCondition condition,
+			      gpointer data)
+{
+	(void) condition;
 	(void) data;
-	if (condition & (G_IO_HUP | G_IO_ERR | G_IO_NVAL))
+	for (;;)
 	{
+		XmmsCtrlV2FrameHeader header;
+		gpointer payload = NULL;
+		XmmsCtrlReadResult result;
+
+		result = xmms_ctrl_v2_reader_read_any(&hold_reader, fd,
+						      &header, &payload);
+		if (result == XMMS_CTRL_READ_COMPLETE)
+		{
+			handle_client_event(&header, payload);
+			g_free(payload);
+			continue;
+		}
+		if (result == XMMS_CTRL_READ_INCOMPLETE)
+			return G_SOURCE_CONTINUE;
 		core_watch = 0;
-		g_main_loop_quit(main_loop);
+		core_disconnected();
 		return G_SOURCE_REMOVE;
 	}
-	got = recv(fd, &byte, sizeof (byte), MSG_PEEK | MSG_DONTWAIT);
-	if (got <= 0)
-	{
-		core_watch = 0;
-		g_main_loop_quit(main_loop);
-		return G_SOURCE_REMOVE;
-	}
-	return G_SOURCE_CONTINUE;
+}
+
+static void request_existing_window(PrefsClient *client)
+{
+	const gchar *page = show_about ? XMMS_PREFS_PAGE_ABOUT :
+		show_vis_page ? XMMS_PREFS_PAGE_VIS :
+		XMMS_PREFS_PAGE_DEFAULT;
+	GByteArray *payload = g_byte_array_new();
+
+	prefs_client_append_string(payload, XMMS_PREFS_IDENTITY);
+	prefs_client_append_string(payload, page);
+	prefs_client_send_status(client, CMD_CLIENT_SHOW, payload->data,
+				 payload->len);
+	g_byte_array_free(payload, TRUE);
 }
 
 static void window_destroyed(GtkWidget *widget, gpointer data)
@@ -223,8 +299,10 @@ int main(int argc, char **argv)
 	{
 		gint64 started = g_get_monotonic_time();
 
-		prefs_client_register_async(client, XMMS_PREFS_IDENTITY, NULL,
-					    prefs_register_ready, NULL);
+		prefs_client_register_capabilities_async(
+			client, XMMS_PREFS_IDENTITY,
+			XMMS_CTRL_CLIENT_CAP_INBAND_TOKEN, NULL,
+			prefs_register_ready, NULL);
 		startup_loop = g_main_loop_new(NULL, FALSE);
 		g_main_loop_run(startup_loop);
 		g_main_loop_unref(startup_loop);
@@ -239,6 +317,7 @@ int main(int argc, char **argv)
 			       _("Preferences are already open for session %d.\n"),
 			       session_id);
 			g_clear_error(&register_error);
+			request_existing_window(client);
 			prefs_client_free(client);
 			xmms_trace_stage("prefs.exit", "reason=already-open");
 			return 0;
@@ -266,8 +345,10 @@ int main(int argc, char **argv)
 		prefs_window_show_about_page(window);
 	else if (show_vis_page)
 		prefs_window_show_vis_page(window);
+	prefs_window = window;
 	window_widget = prefs_window_widget(window);
 	present_widget = window_widget;
+	xmms_ctrl_v2_reader_init(&hold_reader);
 	g_signal_connect(window_widget, "map",
 			 G_CALLBACK(prefs_window_mapped), NULL);
 	g_unix_signal_add(SIGUSR1, present_requested, NULL);
@@ -275,7 +356,7 @@ int main(int argc, char **argv)
 			 G_CALLBACK(window_destroyed), client);
 	core_watch = g_unix_fd_add(prefs_client_hold_fd(client),
 				   G_IO_IN | G_IO_HUP | G_IO_ERR,
-				   core_gone, NULL);
+				   hold_fd_ready, NULL);
 	prefs_window_load_async(window, NULL, NULL);
 	gtk_window_present(GTK_WINDOW(window_widget));
 	xmms_trace_stage("prefs.present-requested", NULL);
@@ -292,6 +373,8 @@ int main(int argc, char **argv)
 		g_source_remove(shutdown_watch);
 		shutdown_watch = 0;
 	}
+	xmms_ctrl_v2_reader_clear(&hold_reader);
+	prefs_window = NULL;
 	g_main_loop_unref(main_loop);
 	prefs_client_free(client);
 	return 0;

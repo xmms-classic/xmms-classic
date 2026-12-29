@@ -25,6 +25,7 @@
 
 void make_xmms_dir(void);
 void read_config(void);
+void read_instance_window_placement(void);
 void config_save_schedule_eq_migration(void);
 
 

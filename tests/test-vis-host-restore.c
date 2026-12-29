@@ -56,26 +56,6 @@ static void record_spawn(const gchar *module_path, gint session_id)
 	g_ptr_array_add(spawned_paths, g_strdup(module_path));
 }
 
-static void reap_child(GPid pid)
-{
-	gint status = 0;
-	guint attempt;
-
-	kill(pid, SIGTERM);
-	for (attempt = 0; attempt < 12; attempt++)
-	{
-		if (waitpid(pid, &status, WNOHANG) == pid)
-			break;
-		g_usleep(20000);
-	}
-	if (waitpid(pid, &status, WNOHANG) != pid)
-	{
-		kill(pid, SIGKILL);
-		waitpid(pid, &status, 0);
-	}
-	g_spawn_close_pid(pid);
-}
-
 /* Spawns a harmless process so the lifecycle's bookkeeping rests on a
  * real child, like the toggle path does. */
 static gboolean fake_spawn(const gchar *host_path, gint session_id,
@@ -236,7 +216,6 @@ static void test_restore_launches_the_persisted_set(void)
 	reset_environment();
 	write_enabled_set("libalpha.so,libzulu.so");
 	vis_host_lifecycle_set_spawn_func(fake_spawn);
-	vis_host_lifecycle_set_kill_func(reap_child);
 	vis_host_lifecycle_init(42);
 
 	vis_host_lifecycle_restore(registry);
@@ -266,7 +245,6 @@ static void test_restore_launches_only_the_enabled_set(void)
 	reset_environment();
 	write_enabled_set("libalpha.so");
 	vis_host_lifecycle_set_spawn_func(fake_spawn);
-	vis_host_lifecycle_set_kill_func(reap_child);
 	vis_host_lifecycle_init(7);
 
 	vis_host_lifecycle_restore(registry);
@@ -292,7 +270,6 @@ static void test_restore_skips_and_logs_a_failed_launch(void)
 	reset_environment();
 	write_enabled_set("libalpha.so,libzulu.so");
 	vis_host_lifecycle_set_spawn_func(spawn_failing_zulu);
-	vis_host_lifecycle_set_kill_func(reap_child);
 	vis_host_lifecycle_init(5);
 
 	g_test_expect_message(NULL, G_LOG_LEVEL_WARNING, "*libzulu.so*");
@@ -321,7 +298,6 @@ static void test_restore_skips_a_module_that_is_not_installed(void)
 	reset_environment();
 	write_enabled_set("libghost.so,libalpha.so");
 	vis_host_lifecycle_set_spawn_func(fake_spawn);
-	vis_host_lifecycle_set_kill_func(reap_child);
 	vis_host_lifecycle_init(11);
 
 	g_test_expect_message(NULL, G_LOG_LEVEL_WARNING, "*libghost.so*");
@@ -343,7 +319,6 @@ static void test_restore_without_a_persisted_set_launches_nothing(void)
 
 	reset_environment();
 	vis_host_lifecycle_set_spawn_func(fake_spawn);
-	vis_host_lifecycle_set_kill_func(reap_child);
 	vis_host_lifecycle_init(3);
 
 	vis_host_lifecycle_restore(registry);
@@ -365,7 +340,6 @@ static void test_restart_after_a_hand_closed_window_launches_nothing(void)
 	reset_environment();
 	write_enabled_set("libalpha.so");
 	vis_host_lifecycle_set_spawn_func(fake_spawn_exit);
-	vis_host_lifecycle_set_kill_func(reap_child);
 	vis_host_lifecycle_init(21);
 
 	/* Phase 1: the remembered plugin does launch, then exits on its

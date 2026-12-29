@@ -17,12 +17,12 @@
  */
 
 #include "main.h"
+#include "instance_identity.h"
 #include <string.h>
 
 typedef struct
 {
 	WindowRecoveryRole role;
-	const gchar *section;
 	const gchar *prefix;
 	const gchar *x_key;
 	const gchar *y_key;
@@ -30,17 +30,23 @@ typedef struct
 PositionKeys;
 
 static const PositionKeys core_keys[3] = {
-	{ WINDOW_RECOVERY_ROLE_PLAYER, "xmms", "player", "player_x", "player_y" },
-	{ WINDOW_RECOVERY_ROLE_EQUALIZER, "xmms", "equalizer",
+	{ WINDOW_RECOVERY_ROLE_PLAYER, "player", "player_x", "player_y" },
+	{ WINDOW_RECOVERY_ROLE_EQUALIZER, "equalizer",
 	  "equalizer_x", "equalizer_y" },
-	{ WINDOW_RECOVERY_ROLE_PLAYLIST, "xmms", "playlist",
+	{ WINDOW_RECOVERY_ROLE_PLAYLIST, "playlist",
 	  "playlist_x", "playlist_y" },
 };
 
 static const PositionKeys cover_keys = {
-	WINDOW_RECOVERY_ROLE_COVER, "coverviewerxp", "window",
-	"window_x", "window_y"
+	WINDOW_RECOVERY_ROLE_COVER, "window", "window_x", "window_y"
 };
+
+static const gchar *position_section(WindowRecoveryRole role)
+{
+	if (role == WINDOW_RECOVERY_ROLE_COVER)
+		return instance_identity_cover_section();
+	return instance_identity_config_section();
+}
 
 static gboolean read_int_pair(ConfigFile *file, const gchar *section,
 			      const gchar *kx, const gchar *ky,
@@ -87,21 +93,22 @@ static void write_optional_pair(ConfigFile *file, const gchar *section,
 static void read_role(ConfigFile *file, const PositionKeys *keys,
 		      struct Config *cfg)
 {
+	const gchar *section = position_section(keys->role);
 	WindowPositionMeta *meta = &cfg->position_meta[keys->role];
 	gchar *rx = g_strdup_printf("%s_recovery_x", keys->prefix);
 	gchar *ry = g_strdup_printf("%s_recovery_y", keys->prefix);
 
-	meta->recovery_present = read_int_pair(file, keys->section, rx, ry,
+	meta->recovery_present = read_int_pair(file, section, rx, ry,
 					       &meta->recovery_x,
 					       &meta->recovery_y);
-	window_config_read_hint(file, keys->section, keys->prefix,
+	window_config_read_hint(file, section, keys->prefix,
 				"recovery", &meta->recovery_monitor,
 				&meta->recovery_relative,
 				&meta->recovery_rel_x, &meta->recovery_rel_y,
 				&meta->recovery_hint_x,
 				&meta->recovery_hint_y,
 				&meta->recovery_hint_valid);
-	window_config_read_hint(file, keys->section, keys->prefix, "",
+	window_config_read_hint(file, section, keys->prefix, "",
 				&meta->monitor, &meta->relative,
 				&meta->rel_x, &meta->rel_y,
 				&meta->hint_x, &meta->hint_y,
@@ -114,15 +121,16 @@ static void write_role(ConfigFile *file, const PositionKeys *keys,
 		       const struct Config *cfg,
 		       WindowConfigRemoveFunc remove, gpointer data)
 {
+	const gchar *section = position_section(keys->role);
 	const WindowPositionMeta *meta = &cfg->position_meta[keys->role];
 	gchar *rx = g_strdup_printf("%s_recovery_x", keys->prefix);
 	gchar *ry = g_strdup_printf("%s_recovery_y", keys->prefix);
 
-	write_optional_pair(file, keys->section, rx, ry,
+	write_optional_pair(file, section, rx, ry,
 			    meta->recovery_present,
 			    meta->recovery_x, meta->recovery_y,
 			    remove, data);
-	window_config_write_hint_tracked(file, keys->section, keys->prefix,
+	window_config_write_hint_tracked(file, section, keys->prefix,
 					 "recovery", meta->recovery_monitor,
 					 meta->recovery_relative,
 					 meta->recovery_rel_x,
@@ -131,7 +139,7 @@ static void write_role(ConfigFile *file, const PositionKeys *keys,
 					 meta->recovery_hint_y,
 					 meta->recovery_hint_valid,
 					 remove, data);
-	window_config_write_hint_tracked(file, keys->section, keys->prefix, "",
+	window_config_write_hint_tracked(file, section, keys->prefix, "",
 					 meta->monitor, meta->relative,
 					 meta->rel_x, meta->rel_y,
 					 meta->hint_x, meta->hint_y,

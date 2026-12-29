@@ -27,6 +27,7 @@
 #include <string.h>
 #include <sys/socket.h>
 #include "ctrlproto.h"
+#include "ctrlproto_client.h"
 
 #ifdef HAVE_UNISTD_H
 #include <unistd.h>
@@ -74,6 +75,23 @@ static gboolean ctrl_write_frame(int fd, const void *header, size_t header_lengt
 	if (data && length > 0)
 		return xmms_ctrl_write_all(fd, data, length) >= 0;
 	return TRUE;
+}
+
+guint32 xmms_ctrl_client_capabilities_parse(const gchar *tokens)
+{
+	guint32 capabilities = 0;
+	gchar **parts;
+
+	if (!tokens || !*tokens)
+		return 0;
+	parts = g_strsplit_set(tokens, ", ", -1);
+	for (guint i = 0; parts && parts[i]; i++)
+	{
+		if (strcmp(parts[i], XMMS_CTRL_CLIENT_CAP_INBAND_TOKEN) == 0)
+			capabilities |= XMMS_CTRL_CLIENT_CAP_INBAND;
+	}
+	g_strfreev(parts);
+	return capabilities;
 }
 
 gboolean xmms_ctrl_send_request(int fd, guint16 command, const void *data, guint32 length)

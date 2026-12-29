@@ -165,11 +165,13 @@ commands run on the main thread; `CMD_VIS_FRAME` returns one stateless
 frame using the same math as in-process vis plugins
 ([`vis_frame.c`](../../xmms/vis_frame.c)).
 
-`CMD_CLIENT_REGISTER` takes an identity string and keeps that connection
-open and idle for the client's lifetime; a second registration of the same
-identity is refused. The core reaps the identity when the connection closes,
-so a crashed client never locks the name out. Clients send every other
-command on fresh connections, per the connection-per-command model.
+`CMD_CLIENT_REGISTER` takes an identity string and optionally a
+NUL-terminated comma-separated capability string (`inband` advertises
+client-targeted events), and keeps that connection open and idle for the
+client's lifetime; a second registration of the same identity is refused.
+The core reaps the identity when the connection closes, so a crashed client
+never locks the name out. Clients send every other command on fresh
+connections, per the connection-per-command model.
 
 ### Control protocol v2
 
@@ -454,23 +456,34 @@ understand the batch commands.
 
 `CMD_SHOW_SKINNED_WINDOWS` shows and presents the player, playlist, and
 equalizer windows. `CMD_SHOW_ALL_WINDOWS` also presents other visible core
-toplevels and sends `SIGUSR1` to running vis hosts and registered Preferences
-and About clients; those clients install a signal source that calls
-`gtk_window_present()` on their main window. Registered client PIDs come from
-`SO_PEERCRED` on the held registration socket, and vis host PIDs come from the
-lifecycle manager.
+toplevels, sends `SIGUSR1` to running vis hosts, and presents registered
+Preferences clients in band: a v2 `CMD_CLIENT_PRESENT` event on the held
+registration socket carries the requested page (`default`, `vis`, `about`, or
+an empty string to keep the current page). Registration without the `inband`
+capability keeps the legacy `SIGUSR1` fallback. The core sends an in-band
+`CMD_SHUTDOWN_EVENT` with the intentional reason to registered in-band clients
+during orderly exit and closes the registration socket as the OS fallback.
+Registered client PIDs come from `SO_PEERCRED` on the held registration
+socket, and vis host PIDs come from the lifecycle manager. A client can ask
+the core to present a registered client with `CMD_CLIENT_SHOW` (identity and
+page strings); a second helper launch uses it before exiting, so reopening
+Preferences, About, or the visualization page never creates a duplicate
+window.
 
 ### `xmms-prefs`, the preferences control client
 
 [`prefs/`](../../prefs) builds `xmms-prefs`, which runs the preferences
 window in its own process and prefers a native Wayland backend:
 
-- it registers the `preferences` identity and stays connected while its
-  window exists; a second launch is refused and the core does not spawn a
-  duplicate
-- `--about` shows the About window in the same Wayland-first process under
-  the separate `about` identity, so it can coexist with Preferences while
-  still refusing duplicate About windows
+- it registers the `preferences` identity with the `inband` capability and
+  stays connected while its window exists; a second launch is refused, asks
+  the core to present the existing helper on its requested page, and exits
+  without creating a duplicate window. The core coalesces concurrent show
+  requests while a launch is pending and spawns one helper; an older core
+  rejects the capability string and the helper retries plain registration
+- `--about` and `--vis` select the About or Visualization page when the
+  helper starts, and in-band presentation switches the page of the existing
+  helper instead of spawning another window
 - it loads one `CMD_CONFIG_SNAPSHOT` and one
   `CMD_PLUGIN_LIST_BATCH_IDENTITIES` reply when available, falling back to
   the per-key and per-category commands on older cores; it fetches plugin

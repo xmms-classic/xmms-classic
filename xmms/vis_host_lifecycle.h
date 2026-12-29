@@ -24,7 +24,6 @@ typedef gboolean (*VisHostSpawnFunc)(const gchar *host_path,
 				     gint session_id,
 				     const gchar *module_path,
 				     GPid *pid_out, GError **error);
-typedef void (*VisHostKillFunc)(GPid pid);
 /* Reports a host that exited inside the startup grace window. */
 typedef void (*VisHostExitReportFunc)(const gchar *module_path,
 				      gint wait_status);
@@ -47,7 +46,6 @@ void vis_host_lifecycle_present_windows(void);
 void vis_host_lifecycle_restore(const GList *registry);
 
 void vis_host_lifecycle_set_spawn_func(VisHostSpawnFunc func);
-void vis_host_lifecycle_set_kill_func(VisHostKillFunc func);
 void vis_host_lifecycle_set_exit_report_func(VisHostExitReportFunc func);
 
 #endif

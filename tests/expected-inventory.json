@@ -928,6 +928,8 @@
       ],
       "policy": "required",
       "required_cases": [
+        "/ctrlserver/client-show-inband",
+        "/ctrlserver/client-show-legacy",
         "/ctrlserver/empty-identity",
         "/ctrlserver/partial-registration-deadline",
         "/ctrlserver/registration",
@@ -936,6 +938,7 @@
         "/ctrlserver/registration-retained",
         "/ctrlserver/registration-status-overflow",
         "/ctrlserver/registration-unexpected-data",
+        "/ctrlserver/shutdown-broadcast",
         "/ctrlserver/subscription-dropped-position-resync",
         "/ctrlserver/subscription-dropped-revision-resync",
         "/ctrlserver/subscription-intentional-exit",
@@ -2396,6 +2399,8 @@
         "/playlist-model/persist-failure-keeps-pending",
         "/playlist-model/persist-failure-keeps-valid",
         "/playlist-model/persist-metadata-format",
+        "/playlist-model/persist-secondary-failure",
+        "/playlist-model/persist-secondary-separate",
         "/playlist-model/queue-helpers",
         "/playlist-model/randomize-shape",
         "/playlist-model/save-concurrent-mutation",
@@ -2664,7 +2669,9 @@
         "/prefslaunch/batched-startup-failure",
         "/prefslaunch/failed-save-recovery",
         "/prefslaunch/interrupted-apply-reconcile",
+        "/prefslaunch/legacy-show-all",
         "/prefslaunch/lifecycle",
+        "/prefslaunch/present-pages-single-spawn",
         "/prefslaunch/slow-peer"
       ]
     },
@@ -3021,6 +3028,17 @@
         "/text/leaves-other-text-untouched"
       ]
     },
+    "test-two-core-launch": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/two-core-launch/save-restart-both-orders",
+        "/two-core-launch/separate-window-placement"
+      ]
+    },
     "test-trace": {
       "suites": [
         "unit"
@@ -3178,6 +3196,7 @@
       "required_cases": [
         "/vis-host-early-exit/disable-bounded",
         "/vis-host-early-exit/interactive-reports-once",
+        "/vis-host-early-exit/rapid-toggle-keeps-new-host",
         "/vis-host-early-exit/restore-silent",
         "/vis-host-early-exit/shutdown-bounded",
         "/vis-host-early-exit/shutdown-silent",
@@ -3197,6 +3216,7 @@
         "/vis-host-lifecycle/enable-failure-reports",
         "/vis-host-lifecycle/enable-is-idempotent",
         "/vis-host-lifecycle/enable-spawns-and-persists",
+        "/vis-host-lifecycle/rapid-disable-enable-keeps-new-host",
         "/vis-host-lifecycle/shutdown-reaps-and-keeps-set"
       ]
     },
@@ -3259,6 +3279,7 @@
       ],
       "policy": "required",
       "required_cases": [
+        "/vis-host-toggle/rapid-toggle-keeps-new-host",
         "/vis-host-toggle/toggle-lifecycle"
       ]
     },
@@ -3532,6 +3553,7 @@
       ],
       "policy": "required",
       "required_cases": [
+        "/window-geometry/instance-sections-isolated",
         "/window-geometry/positions-disabled-preserves",
         "/window-geometry/positions-roundtrip-recovery",
         "/window-geometry/safe-placement",

@@ -16,6 +16,7 @@
  *  the Free Software Foundation; either version 2 of the License, or
  *  (at your option) any later version.
  */
+#include <errno.h>
 #include <glib.h>
 #include <glib/gstdio.h>
 #include <signal.h>
@@ -43,37 +44,13 @@ static gchar *last_module_path;
 static GPid last_pid;
 static GPid alpha_pid;
 static GPid zulu_pid;
-static gint kill_calls;
-static GPid last_killed_pid;
+static GPid spawned_pids[8];
+static gint spawned_count;
 
-/* The kill-hook harness: SIGTERM, then SIGKILL after the same short
- * grace the manager allows. */
-static void test_reap_child(GPid pid)
+static void record_spawn_pid(GPid pid)
 {
-	gint status = 0;
-	guint attempt;
-
-	kill(pid, SIGTERM);
-	for (attempt = 0; attempt < 12; attempt++)
-	{
-		if (waitpid(pid, &status, WNOHANG) == pid)
-			break;
-		g_usleep(20000);
-	}
-	if (waitpid(pid, &status, WNOHANG) != pid)
-	{
-		kill(pid, SIGKILL);
-		waitpid(pid, &status, 0);
-	}
-	g_spawn_close_pid(pid);
-}
-
-/* Records the termination request, then performs the real reap. */
-static void test_record_and_reap_child(GPid pid)
-{
-	kill_calls++;
-	last_killed_pid = pid;
-	test_reap_child(pid);
+	if (spawned_count < (gint) G_N_ELEMENTS(spawned_pids))
+		spawned_pids[spawned_count++] = pid;
 }
 
 /* Spawns a real, harmless process to assert through the kernel. */
@@ -102,6 +79,7 @@ static gboolean fake_spawn(const gchar *host_path, gint session_id,
 	}
 	g_free(sleeper);
 	last_pid = *pid_out;
+	record_spawn_pid(*pid_out);
 	if (!strcmp(module_path, MODULE_ALPHA))
 		alpha_pid = *pid_out;
 	if (!strcmp(module_path, MODULE_ZULU))
@@ -127,6 +105,7 @@ static gboolean fake_spawn_exit(const gchar *host_path, gint session_id,
 		return FALSE;
 	}
 	g_free(sleeper);
+	record_spawn_pid(*pid_out);
 	return TRUE;
 }
 
@@ -156,23 +135,20 @@ static gboolean fake_spawn_stubborn(const gchar *host_path, gint session_id,
 	}
 	g_free(sleeper);
 	last_pid = *pid_out;
+	record_spawn_pid(*pid_out);
 	alpha_pid = *pid_out;
 	return TRUE;
 }
 
 static gboolean pid_is_alive(GPid pid)
 {
-	gint status = 0;
-
-	return waitpid(pid, &status, WNOHANG) == 0;
+	return pid > 0 && kill(pid, 0) == 0;
 }
 
-/* The manager (or this harness) has already reaped it. */
-static gboolean pid_is_reaped(GPid pid)
+/* kill(pid, 0) skips zombies, so this waits for the child watch to reap. */
+static gboolean pid_is_gone(GPid pid)
 {
-	gint status = 0;
-
-	return waitpid(pid, &status, WNOHANG) == -1;
+	return pid > 0 && kill(pid, 0) == -1 && errno == ESRCH;
 }
 
 static gchar *config_contents(void)
@@ -209,6 +185,19 @@ static gboolean alpha_disabled(gpointer data)
 	return !vis_host_lifecycle_enabled(MODULE_ALPHA);
 }
 
+static gboolean pump_until_gone(GPid pid)
+{
+	gint64 deadline = g_get_monotonic_time() + 5 * G_TIME_SPAN_SECOND;
+
+	while (!pid_is_gone(pid))
+	{
+		if (g_get_monotonic_time() > deadline)
+			return FALSE;
+		g_main_context_iteration(NULL, TRUE);
+	}
+	return TRUE;
+}
+
 static void reset_environment(void)
 {
 	gchar *dir = g_build_filename(scratch_home, ".xmms", NULL);
@@ -218,12 +207,11 @@ static void reset_environment(void)
 	g_free(dir);
 
 	spawn_calls = 0;
-	kill_calls = 0;
+	spawned_count = 0;
 	last_session = 0;
 	last_pid = 0;
 	alpha_pid = 0;
 	zulu_pid = 0;
-	last_killed_pid = 0;
 	g_free(last_host_path);
 	g_free(last_module_path);
 	last_host_path = NULL;
@@ -241,10 +229,46 @@ static void test_disable_escalates_when_the_child_lingers(void)
 	g_assert_true(vis_host_lifecycle_enable(MODULE_ALPHA, &error));
 	g_assert_true(pid_is_alive(alpha_pid));
 
-	/* The real termination has to end a child that shrugs off
-	 * SIGTERM. */
+	/* Disable requests SIGTERM and returns before the grace expires;
+	 * the stubborn child stays alive until the timeout escalates to
+	 * SIGKILL while the main loop runs. */
 	g_assert_true(vis_host_lifecycle_disable(MODULE_ALPHA));
-	g_assert_true(pid_is_reaped(alpha_pid));
+	g_assert_true(pid_is_alive(alpha_pid));
+	g_assert_true(pump_until_gone(alpha_pid));
+}
+
+static void test_rapid_disable_enable_keeps_new_host(void)
+{
+	GError *error = NULL;
+	gchar *contents;
+	GPid old_pid;
+	GPid new_pid;
+
+	reset_environment();
+	vis_host_lifecycle_set_spawn_func(fake_spawn);
+	vis_host_lifecycle_init(14);
+
+	g_assert_true(vis_host_lifecycle_enable(MODULE_ALPHA, &error));
+	old_pid = alpha_pid;
+	g_assert_true(vis_host_lifecycle_disable(MODULE_ALPHA));
+	g_assert_true(vis_host_lifecycle_enable(MODULE_ALPHA, &error));
+	g_assert_cmpint(spawned_count, ==, 2);
+	new_pid = spawned_pids[1];
+	g_assert_cmpint(new_pid, !=, old_pid);
+	g_assert_true(vis_host_lifecycle_enabled(MODULE_ALPHA));
+
+	/* The old child's exit belongs to the stopping host and must not
+	 * clear the newly enabled one. */
+	g_assert_true(pump_until_gone(old_pid));
+	g_assert_true(vis_host_lifecycle_enabled(MODULE_ALPHA));
+	g_assert_true(pid_is_alive(new_pid));
+	contents = config_contents();
+	g_assert_nonnull(strstr(contents,
+				"enabled_vis_host_plugins=libalpha.so"));
+	g_free(contents);
+
+	vis_host_lifecycle_shutdown();
+	g_assert_true(pid_is_gone(new_pid));
 }
 
 static void test_child_exit_disables_and_persists(void)
@@ -254,7 +278,6 @@ static void test_child_exit_disables_and_persists(void)
 
 	reset_environment();
 	vis_host_lifecycle_set_spawn_func(fake_spawn_exit);
-	vis_host_lifecycle_set_kill_func(test_record_and_reap_child);
 	vis_host_lifecycle_init(9);
 
 	g_assert_true(vis_host_lifecycle_enable(MODULE_ALPHA, &error));
@@ -285,8 +308,8 @@ static void test_shutdown_reaps_every_child_and_keeps_the_set(void)
 	g_assert_true(vis_host_lifecycle_enable(MODULE_ZULU, &error));
 
 	vis_host_lifecycle_shutdown();
-	g_assert_true(pid_is_reaped(alpha_pid));
-	g_assert_true(pid_is_reaped(zulu_pid));
+	g_assert_true(pid_is_gone(alpha_pid));
+	g_assert_true(pid_is_gone(zulu_pid));
 	g_assert_false(vis_host_lifecycle_enabled(MODULE_ALPHA));
 	g_assert_false(vis_host_lifecycle_enabled(MODULE_ZULU));
 
@@ -352,7 +375,6 @@ static void test_disable_terminates_one_child_and_keeps_the_rest(void)
 
 	reset_environment();
 	vis_host_lifecycle_set_spawn_func(fake_spawn);
-	vis_host_lifecycle_set_kill_func(test_record_and_reap_child);
 	vis_host_lifecycle_init(7);
 
 	g_assert_true(vis_host_lifecycle_enable(MODULE_ALPHA, &error));
@@ -365,8 +387,6 @@ static void test_disable_terminates_one_child_and_keeps_the_rest(void)
 	g_free(contents);
 
 	g_assert_true(vis_host_lifecycle_disable(MODULE_ALPHA));
-	g_assert_cmpint(kill_calls, ==, 1);
-	g_assert_cmpuint(last_killed_pid, ==, alpha_pid);
 	g_assert_false(vis_host_lifecycle_enabled(MODULE_ALPHA));
 	g_assert_true(vis_host_lifecycle_enabled(MODULE_ZULU));
 	g_assert_true(pid_is_alive(zulu_pid));
@@ -375,11 +395,17 @@ static void test_disable_terminates_one_child_and_keeps_the_rest(void)
 				"enabled_vis_host_plugins=libzulu.so"));
 	g_free(contents);
 
-	/* Disabling something not running is a clean no-op. */
+	/* Disabling something not running is a clean no-op, even while the
+	 * stopped child is still being reaped. */
 	g_assert_false(vis_host_lifecycle_disable(MODULE_ALPHA));
+	g_assert_true(pump_until_gone(alpha_pid));
+	contents = config_contents();
+	g_assert_nonnull(strstr(contents,
+				"enabled_vis_host_plugins=libzulu.so"));
+	g_free(contents);
 
 	vis_host_lifecycle_shutdown();
-	g_assert_true(pid_is_reaped(zulu_pid));
+	g_assert_true(pid_is_gone(zulu_pid));
 }
 
 static void test_enable_spawns_one_host_and_persists(void)
@@ -389,7 +415,6 @@ static void test_enable_spawns_one_host_and_persists(void)
 
 	reset_environment();
 	vis_host_lifecycle_set_spawn_func(fake_spawn);
-	vis_host_lifecycle_set_kill_func(test_reap_child);
 	vis_host_lifecycle_init(42);
 
 	g_assert_true(vis_host_lifecycle_enable(MODULE_ALPHA, &error));
@@ -431,6 +456,8 @@ int main(int argc, char **argv)
 			test_child_exit_disables_and_persists);
 	g_test_add_func("/vis-host-lifecycle/disable-escalates",
 			test_disable_escalates_when_the_child_lingers);
+	g_test_add_func("/vis-host-lifecycle/rapid-disable-enable-keeps-new-host",
+			test_rapid_disable_enable_keeps_new_host);
 	g_test_add_func("/vis-host-lifecycle/shutdown-reaps-and-keeps-set",
 			test_shutdown_reaps_every_child_and_keeps_the_set);
 	g_test_add_func("/vis-host-lifecycle/enable-failure-reports",

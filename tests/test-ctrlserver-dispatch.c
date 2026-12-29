@@ -36,6 +36,11 @@ static XmmsCtrlServeResult dispatch_extended(PacketNode *pkt,
 					pkt->hdr.data_length, reply);
 }
 
+static void dispatch_registration_replied(gint fd)
+{
+	xmms_ctrl_registry_publish(active->registry, fd);
+}
+
 static void dispatch_record_action(PacketNode *pkt)
 {
 	g_mutex_lock(&active->lock);
@@ -67,6 +72,7 @@ static const CtrlDispatchOps dispatch_ops = {
 	.serve_extended = dispatch_extended,
 	.run_extended = dispatch_extended,
 	.run_packet = dispatch_run_packet,
+	.registration_replied = dispatch_registration_replied,
 };
 
 static void dispatch_handle_request(gint fd, const ClientPktHeader *hdr,

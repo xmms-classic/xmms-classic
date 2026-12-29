@@ -13,6 +13,7 @@
 #include "window_layout.h"
 #include "config_persist.h"
 #include "libxmms/xmms_paths.h"
+#include "instance_identity.h"
 
 typedef struct
 {
@@ -344,7 +345,9 @@ void save_config(void)
 	xmms_cfg_write_boolean(cfgfile, "xmms", "use_fontsets", cfg.use_fontsets);
 	xmms_cfg_write_boolean(cfgfile, "xmms", "mainwin_use_xfont", cfg.mainwin_use_xfont);
 	xmms_cfg_write_string(cfgfile, "xmms", "mainwin_font", cfg.mainwin_font);
-	xmms_cfg_write_int(cfgfile, "xmms", "playlist_position", get_playlist_position());
+	xmms_cfg_write_int(cfgfile,
+			   (gchar *) instance_identity_config_section(),
+			   "playlist_position", get_playlist_position());
 	xmms_cfg_write_int(cfgfile, "xmms", "snap_distance", cfg.snap_distance);
 	if (cfg.save_window_position)
 		xmms_cfg_write_int(cfgfile, "xmms", "window_scale",

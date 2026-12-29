@@ -84,6 +84,10 @@ void prefs_client_register_async(PrefsClient *client, const gchar *identity,
 				 GCancellable *cancellable,
 				 PrefsClientRegisterFunc callback,
 				 gpointer data);
+void prefs_client_register_capabilities_async(
+	PrefsClient *client, const gchar *identity,
+	const gchar *capabilities, GCancellable *cancellable,
+	PrefsClientRegisterFunc callback, gpointer data);
 gboolean prefs_client_connected(const PrefsClient *client);
 gint prefs_client_hold_fd(const PrefsClient *client);
 

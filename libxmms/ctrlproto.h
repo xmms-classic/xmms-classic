@@ -102,7 +102,8 @@ enum
 	CMD_SHUTDOWN_EVENT,
 	CMD_CONFIG_SNAPSHOT,
 	CMD_PLUGIN_LIST_BATCH_IDENTITIES,
-	CMD_CONFIG_APPLY
+	CMD_CONFIG_APPLY,
+	CMD_CLIENT_PRESENT, CMD_CLIENT_SHOW
 };
 
 static inline gboolean xmms_ctrl_plugin_identity_command(guint32 command)
@@ -139,7 +140,7 @@ static inline gboolean xmms_ctrl_v1_request_command(guint32 command)
 		return TRUE;
 	return (command >= CMD_PLUGIN_LIST_IDENTITIES &&
 		command <= CMD_OUTPUT_SELECT_IDENTITY) ||
-	       xmms_ctrl_batch_command(command);
+	       xmms_ctrl_batch_command(command) || command == CMD_CLIENT_SHOW;
 }
 
 static inline gboolean xmms_ctrl_v2_request_command(guint32 command)
@@ -150,7 +151,7 @@ static inline gboolean xmms_ctrl_v2_request_command(guint32 command)
 		return TRUE;
 	return (command >= CMD_PLUGIN_LIST_IDENTITIES &&
 		command <= CMD_PLAYBACK_SNAPSHOT) ||
-	       xmms_ctrl_batch_command(command);
+	       xmms_ctrl_batch_command(command) || command == CMD_CLIENT_SHOW;
 }
 
 /* Plugin categories mirror the preference pages. New values are

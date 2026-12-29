@@ -14,6 +14,8 @@
 
 #include <glib.h>
 #include "libxmms/ctrlproto.h"
+#include "libxmms/ctrlproto_client.h"
+#include "control_outbox.h"
 
 typedef struct
 {
@@ -76,10 +78,35 @@ void xmms_ctrl_plugin_info_free(gpointer info);
 
 XmmsCtrlRegistry *xmms_ctrl_registry_new(void);
 void xmms_ctrl_registry_free(XmmsCtrlRegistry *registry);
+void xmms_ctrl_registry_set_outbox(XmmsCtrlRegistry *registry,
+				   XmmsCtrlOutbox *outbox);
 gboolean xmms_ctrl_registry_holds(XmmsCtrlRegistry *registry,
 				  const gchar *identity);
+gboolean xmms_ctrl_registry_register_deferred(XmmsCtrlRegistry *registry,
+					      gint fd,
+					      const gchar *identity,
+					      guint32 capabilities);
+void xmms_ctrl_registry_publish(XmmsCtrlRegistry *registry, gint fd);
+gboolean xmms_ctrl_registry_publish_and_reply(XmmsCtrlRegistry *registry,
+					      gint fd, const void *data,
+					      guint32 length);
+gboolean xmms_ctrl_registry_capabilities(XmmsCtrlRegistry *registry,
+					 const gchar *identity,
+					 guint32 *capabilities);
 gboolean xmms_ctrl_registry_signal(XmmsCtrlRegistry *registry,
 				   const gchar *identity, gint signo);
+gboolean xmms_ctrl_registry_send(XmmsCtrlRegistry *registry,
+				 const gchar *identity,
+				 guint32 required_capabilities,
+				 const void *frame, gsize length);
+gboolean xmms_ctrl_registry_send_event(XmmsCtrlRegistry *registry,
+				       const gchar *identity, guint32 command,
+				       const void *payload, guint32 length);
+gboolean xmms_ctrl_registry_show_client(XmmsCtrlRegistry *registry,
+					gconstpointer data, guint32 length);
+guint xmms_ctrl_registry_broadcast(XmmsCtrlRegistry *registry,
+				   guint32 required_capabilities,
+				   const void *frame, gsize length);
 void xmms_ctrl_registry_reap(XmmsCtrlRegistry *registry);
 
 gboolean xmms_ctrl_server_handles(guint16 command);

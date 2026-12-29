@@ -16,6 +16,7 @@
 #include "xmms.h"
 #include "playlist_internal.h"
 #include "playlist-model-test.h"
+#include "instance_identity.h"
 
 static void remove_tree(const gchar *path)
 {
@@ -46,6 +47,7 @@ static gchar *begin_persist(void)
 
 	playlist_persist_stop();
 	reset_state();
+	instance_identity_set_session(0);
 	dir = g_dir_make_tmp("xmms-playlist-persist-XXXXXX", NULL);
 	g_assert_nonnull(dir);
 	g_setenv("XMMS_USER_DIR", dir, TRUE);
@@ -58,14 +60,15 @@ static void finish_persist(gchar *dir)
 	playlist_persist_test_set_hook(NULL);
 	playlist_persist_stop();
 	reset_state();
+	instance_identity_set_session(0);
 	remove_tree(dir);
 	g_free(dir);
 	g_unsetenv("XMMS_USER_DIR");
 }
 
-static gchar *read_default_playlist(const gchar *dir)
+static gchar *read_playlist_file(const gchar *dir, const gchar *name)
 {
-	gchar *path = g_build_filename(dir, "xmms.m3u", NULL);
+	gchar *path = g_build_filename(dir, name, NULL);
 	gchar *contents = NULL;
 	gboolean ok;
 
@@ -73,6 +76,11 @@ static gchar *read_default_playlist(const gchar *dir)
 	g_assert_true(ok);
 	g_free(path);
 	return contents;
+}
+
+static gchar *read_default_playlist(const gchar *dir)
+{
+	return read_playlist_file(dir, "xmms.m3u");
 }
 
 static void test_persist_content_changes(void)
@@ -300,6 +308,97 @@ static void test_persist_failure_preserves_last_valid(void)
 	finish_persist(dir);
 }
 
+static void test_persist_secondary_has_separate_file(void)
+{
+	gchar *dir = begin_persist();
+	gchar *text;
+	gchar *path;
+	gchar *expected;
+
+	expected = g_build_filename(dir, "xmms.m3u", NULL);
+	path = instance_identity_playlist_path();
+	g_assert_cmpstr(path, ==, expected);
+	g_free(path);
+	g_free(expected);
+	__playlist_ins_with_info("/tmp/primary.mp3", -1, NULL, -1);
+	g_assert_true(playlist_persist_flush());
+	text = read_default_playlist(dir);
+	g_assert_cmpstr(text, ==, "/tmp/primary.mp3\n");
+	g_free(text);
+
+	playlist_persist_stop();
+	reset_state();
+	instance_identity_set_session(1);
+	playlist_persist_start();
+	__playlist_ins_with_info("/tmp/secondary.mp3", -1, NULL, -1);
+	g_assert_true(playlist_persist_flush());
+	text = read_playlist_file(dir, "xmms.1.m3u");
+	g_assert_cmpstr(text, ==, "/tmp/secondary.mp3\n");
+	g_free(text);
+	text = read_default_playlist(dir);
+	g_assert_cmpstr(text, ==, "/tmp/primary.mp3\n");
+	g_free(text);
+	path = g_build_filename(dir, "xmms.1.m3u", NULL);
+	expected = instance_identity_playlist_path();
+	g_assert_cmpstr(expected, ==, path);
+	g_free(expected);
+	g_free(path);
+
+	playlist_persist_stop();
+	reset_state();
+	instance_identity_set_session(0);
+	playlist_persist_start();
+	path = instance_identity_playlist_path();
+	g_assert_true(playlist_load(path));
+	g_free(path);
+	g_assert_cmpint(get_playlist_length(), ==, 1);
+	text = playlist_get_filename(0);
+	g_assert_cmpstr(text, ==, "/tmp/primary.mp3");
+	g_free(text);
+	playlist_clear();
+	playlist_persist_stop();
+	reset_state();
+	instance_identity_set_session(1);
+	playlist_persist_start();
+	path = instance_identity_playlist_path();
+	g_assert_true(playlist_load(path));
+	g_free(path);
+	g_assert_cmpint(get_playlist_length(), ==, 1);
+	text = playlist_get_filename(0);
+	g_assert_cmpstr(text, ==, "/tmp/secondary.mp3");
+	g_free(text);
+	playlist_clear();
+	finish_persist(dir);
+}
+
+static void test_persist_secondary_failure_leaves_primary(void)
+{
+	gchar *dir = begin_persist();
+	gchar *secondary = g_build_filename(dir, "xmms.1.m3u", NULL);
+	gchar *text;
+
+	__playlist_ins_with_info("/tmp/primary.mp3", -1, NULL, -1);
+	g_assert_true(playlist_persist_flush());
+	playlist_persist_stop();
+	reset_state();
+	instance_identity_set_session(1);
+	g_assert_cmpint(g_mkdir(secondary, 0700), ==, 0);
+	playlist_persist_start();
+	__playlist_ins_with_info("/tmp/secondary.mp3", -1, NULL, -1);
+	g_assert_false(playlist_persist_flush());
+	{
+		gboolean is_dir = g_file_test(secondary, G_FILE_TEST_IS_DIR);
+
+		g_assert_true(is_dir);
+	}
+	text = read_default_playlist(dir);
+	g_assert_cmpstr(text, ==, "/tmp/primary.mp3\n");
+	g_free(text);
+	g_assert_cmpint(g_rmdir(secondary), ==, 0);
+	g_free(secondary);
+	finish_persist(dir);
+}
+
 static void test_explicit_save_preserves_last_valid(void)
 {
 	gchar *dir = g_dir_make_tmp("xmms-playlist-save-XXXXXX", NULL);
@@ -353,4 +452,8 @@ void playlist_model_persist_register_tests(void)
 			test_persist_failure_preserves_last_valid);
 	g_test_add_func("/playlist-model/save-preserves-last-valid",
 			test_explicit_save_preserves_last_valid);
+	g_test_add_func("/playlist-model/persist-secondary-separate",
+			test_persist_secondary_has_separate_file);
+	g_test_add_func("/playlist-model/persist-secondary-failure",
+			test_persist_secondary_failure_leaves_primary);
 }

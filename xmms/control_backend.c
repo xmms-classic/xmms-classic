@@ -238,6 +238,7 @@ const XmmsCtrlBackend *ctrlsocket_backend(void)
 void ctrlsocket_backend_init(XmmsCtrlOutbox *outbox)
 {
 	ctrl_registry = xmms_ctrl_registry_new();
+	xmms_ctrl_registry_set_outbox(ctrl_registry, outbox);
 	ctrl_subscriptions = xmms_ctrl_subscriptions_new(outbox);
 	xmms_ctrl_subscriptions_set_provider(ctrl_subscriptions,
 					     core_playback_snapshot, NULL);
@@ -252,10 +253,41 @@ void ctrlsocket_backend_init(XmmsCtrlOutbox *outbox)
 	vis_host_control_init();
 }
 
+static GByteArray *client_event_frame(guint32 command, const void *payload,
+				      guint32 length)
+{
+	XmmsCtrlV2FrameHeader header = {
+		XMMS_CTRL_PROTOCOL_VERSION_V2, XMMS_CTRL_V2_FRAME_EVENT,
+		0, 0, command, length
+	};
+	GByteArray *frame = NULL;
+
+	if (!xmms_ctrl_v2_frame_encode(&header, payload, length, &frame))
+		return NULL;
+	return frame;
+}
+
 void ctrlsocket_backend_shutdown_notify(void)
 {
+	XmmsCtrlShutdownEvent event = { XMMS_CTRL_SHUTDOWN_INTENTIONAL, 0 };
+	guint8 payload[XMMS_CTRL_SHUTDOWN_EVENT_SIZE];
+	GByteArray *frame;
+
 	xmms_ctrl_subscriptions_publish_shutdown(ctrl_subscriptions,
-						 XMMS_CTRL_SHUTDOWN_INTENTIONAL);
+						 event.reason);
+	if (!ctrl_registry)
+		return;
+	xmms_ctrl_registry_reap(ctrl_registry);
+	xmms_ctrl_v2_shutdown_event_encode(&event, payload);
+	frame = client_event_frame(CMD_SHUTDOWN_EVENT, payload,
+				   sizeof (payload));
+	if (frame)
+	{
+		xmms_ctrl_registry_broadcast(ctrl_registry,
+					     XMMS_CTRL_CLIENT_CAP_INBAND,
+					     frame->data, frame->len);
+		g_byte_array_free(frame, TRUE);
+	}
 }
 
 void ctrlsocket_backend_client_closed(gint fd)
@@ -275,6 +307,7 @@ void ctrlsocket_backend_shutdown(void)
 	transition_listener = 0;
 	xmms_ctrl_subscriptions_free(ctrl_subscriptions);
 	ctrl_subscriptions = NULL;
+	xmms_ctrl_registry_set_outbox(ctrl_registry, NULL);
 	xmms_ctrl_registry_free(ctrl_registry);
 	ctrl_registry = NULL;
 	vis_host_control_shutdown();
@@ -293,12 +326,50 @@ gboolean ctrlsocket_client_registered(const gchar *identity)
 	return xmms_ctrl_registry_holds(ctrl_registry, identity);
 }
 
+void ctrlsocket_registration_replied(gint fd)
+{
+	if (ctrl_registry)
+		xmms_ctrl_registry_publish(ctrl_registry, fd);
+}
+
 gboolean ctrlsocket_client_signal(const gchar *identity, gint signo)
 {
 	if (!ctrl_registry)
 		return FALSE;
 	xmms_ctrl_registry_reap(ctrl_registry);
 	return xmms_ctrl_registry_signal(ctrl_registry, identity, signo);
+}
+
+gboolean ctrlsocket_client_inband(const gchar *identity)
+{
+	guint32 capabilities = 0;
+
+	if (!ctrl_registry)
+		return FALSE;
+	xmms_ctrl_registry_reap(ctrl_registry);
+	return xmms_ctrl_registry_capabilities(ctrl_registry, identity,
+					       &capabilities) &&
+	       (capabilities & XMMS_CTRL_CLIENT_CAP_INBAND) != 0;
+}
+
+gboolean ctrlsocket_client_present(const gchar *identity, const gchar *page)
+{
+	const gchar *target = page ? page : "";
+	GByteArray *frame;
+	gboolean sent;
+
+	if (!ctrl_registry)
+		return FALSE;
+	xmms_ctrl_registry_reap(ctrl_registry);
+	frame = client_event_frame(CMD_CLIENT_PRESENT, target,
+				   (guint32) strlen(target) + 1);
+	if (!frame)
+		return FALSE;
+	sent = xmms_ctrl_registry_send(ctrl_registry, identity,
+				       XMMS_CTRL_CLIENT_CAP_INBAND, frame->data,
+				       frame->len);
+	g_byte_array_free(frame, TRUE);
+	return sent;
 }
 
 static XmmsCtrlServeResult dispatch(PacketNode *pkt, GByteArray **reply)
