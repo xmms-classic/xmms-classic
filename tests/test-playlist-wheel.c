@@ -361,7 +361,7 @@ static void assert_toggle_pitch(const gchar *config, gint expect_pitch_low,
 
 	send_ctrl_d(display, main_window);
 	g_assert_true(test_wait_for_window_geometry(display, playlist_window,
-						    600, 464, &width, &height,
+						    1100, 464, &width, &height,
 						    SUITE_WAIT_ATTEMPTS));
 	test_wait_for_stable_region(display, playlist_window, PLAYLIST_LIST_Y,
 				    WHEEL_SETTLE_ATTEMPTS, &settled);

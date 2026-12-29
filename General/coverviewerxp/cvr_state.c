@@ -40,6 +40,11 @@ void cvr_window_save_config(CvrState *st)
 {
 	if (!st)
 		return;
+	if (cfg.enlarge_view_active)
+	{
+		cvr_config_save(&st->cfg);
+		return;
+	}
 	if (st->window && gtk_widget_get_mapped(st->window))
 	{
 		gint x, y;

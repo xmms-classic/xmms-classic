@@ -362,7 +362,7 @@ static void test_enlarge_updates_shape_masks(void)
 	g_assert_cmpint(eq_box.width, ==, 550);
 	assert_size_hints(f.display, f.main_window, 550, 232);
 	assert_size_hints(f.display, f.eq_window, 550, 232);
-	assert_size_hints(f.display, f.playlist_window, 600, 464);
+	assert_size_hints(f.display, f.playlist_window, 1100, 464);
 	g_assert_cmpint(shape_width(f.display, f.main_window), ==, 550);
 	g_assert_cmpint(shape_width(f.display, f.eq_window), ==, 550);
 

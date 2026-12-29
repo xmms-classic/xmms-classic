@@ -64,3 +64,50 @@ discard the user's latest arrangement when switching back.
 [ADR 0017](0017-window-position-restoration.md) defines the saved intended
 position separately from a temporary recovery position when the desktop
 cannot show the arrangement.
+
+## Amendment 2026-12-29: Default window layout on entry to enlarged windows
+
+Tracked in `xmms-classic-vswz`. This amendment supersedes the cross-scale
+arrangement rule in "Scale changes and restarts" for transitions into
+enlarged windows. Users want Ctrl+D to gather scattered windows into a
+known, edge-docked arrangement every time instead of restoring an earlier
+custom enlarged layout. Resize snapping is unchanged.
+
+### Entry into enlarged windows
+
+Every in-session transition from baseline into enlarged windows (Ctrl+D,
+the Options menu item, or the menu-row button) applies the Default window
+layout at the enlarged skin scale: main player above the equalizer on the
+left, CoverViewerXP (`275x232` skin units) to their right, playlist editor
+(`550x232` skin units) below both columns. The block is centered in the
+primary monitor's desktop work area and adjacent slot edges touch.
+
+- Visibility, CoverViewerXP plugin enablement, and windowshade state do not
+  change. Only visible windows take part in work-area group fitting, and a
+  hidden window's slot stays open. A shaded window keeps its `14`-unit
+  shaded height, and an unlinked equalizer stays at 1x at its fixed slot,
+  leaving a gap rather than shifting other slots. A window shown during an
+  enlarged session is placed in its default slot relative to the main
+  player's current position.
+- Work-area fitting moves touching groups of visible windows as a unit and
+  keeps an oversized group's upper-left corner accessible without resizing
+  windows.
+- This is a temporary view. It does not replace the saved baseline
+  positions, playlist or CoverViewerXP sizes, Intended positions, hints, or
+  recovery fields. Moving or resizing windows during the temporary view
+  updates display coordinates only.
+- Leaving enlarged windows after an in-session entry restores the exact
+  pre-entry positions and playlist and CoverViewerXP sizes. Window recovery
+  still keeps windows reachable if a monitor change made a position
+  inaccessible. `Shared window layout` now names this persistent baseline
+  arrangement.
+
+### Restarts while enlarged
+
+Quitting during the temporary view saves the baseline positions and sizes,
+writes `window_scale` at the baseline scale, and omits the temporary enlarged
+scale's cached `layout_*` positions. Starting the player with `skin_enlarge`
+already enabled uses the normal startup placement and recovery rules; it
+does not apply the Default window layout reset at launch. A later exit to
+baseline in that process, which has no pre-entry snapshot, scales current
+positions down by the scale ratio and fits them into work areas.

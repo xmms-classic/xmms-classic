@@ -94,6 +94,10 @@ typedef struct Config
 	gint cover_override_x, cover_override_y;
 	gint cover_override_width, cover_override_height;
 	gboolean cover_size_override;
+	gboolean enlarge_view_active;
+	WindowRect enlarge_saved_rect[4];
+	gint enlarge_saved_pl_w, enlarge_saved_pl_h;
+	gint enlarge_saved_cover_w, enlarge_saved_cover_h;
 }
 Config;
 

@@ -27,11 +27,13 @@ void cvr_window_sync_main(CvrState *st, gint x, gint y)
 	if (!st || !cfg.save_window_position)
 		return;
 	meta = &cfg.position_meta[WINDOW_RECOVERY_ROLE_COVER];
-	cfg.cover_x = st->cfg.window_x;
-	cfg.cover_y = st->cfg.window_y;
 	cfg.cover_display_x = x;
 	cfg.cover_display_y = y;
 	cfg.cover_display_valid = TRUE;
+	if (cfg.enlarge_view_active)
+		return;
+	cfg.cover_x = st->cfg.window_x;
+	cfg.cover_y = st->cfg.window_y;
 	meta->recovery_present = st->cfg.has_recovery;
 	meta->recovery_x = st->cfg.recovery_x;
 	meta->recovery_y = st->cfg.recovery_y;

@@ -40,6 +40,10 @@ void window_layout_fit_workareas(WindowRect *rects, const gboolean *present,
 				 gint count, const WindowRect *group_rects,
 				 const WindowRect *workareas);
 void window_layout_reset(void);
+void window_layout_forget_scale(gint scale);
+void window_layout_default_slots(gint scale, const WindowRect *workarea,
+				 const gboolean *visible,
+				 WindowRect out_rects[4]);
 void window_layout_read_config(ConfigFile *file);
 void window_layout_write_config(ConfigFile *file);
 void window_layout_write_config_tracked(ConfigFile *file,

@@ -285,6 +285,24 @@ static void assert_flush_triple_stack(const TestWindowBox *main_box,
 	g_assert_cmpint(playlist_box->height, ==, 696);
 }
 
+static void assert_default_enlarged_stack(const TestWindowBox *main_box,
+					  const TestWindowBox *eq_box,
+					  const TestWindowBox *playlist_box,
+					  gint scale)
+{
+	g_assert_cmpint(main_box->x, !=, 20);
+	g_assert_cmpint(main_box->width, ==, 275 * scale);
+	g_assert_cmpint(main_box->height, ==, 116 * scale);
+	g_assert_cmpint(eq_box->x, ==, main_box->x);
+	g_assert_cmpint(eq_box->y, ==, main_box->y + main_box->height);
+	g_assert_cmpint(eq_box->width, ==, 275 * scale);
+	g_assert_cmpint(eq_box->height, ==, 116 * scale);
+	g_assert_cmpint(playlist_box->x, ==, main_box->x);
+	g_assert_cmpint(playlist_box->y, ==, eq_box->y + eq_box->height);
+	g_assert_cmpint(playlist_box->width, ==, 550 * scale);
+	g_assert_cmpint(playlist_box->height, ==, 232 * scale);
+}
+
 static void test_autoscaled_start_is_flush(void)
 {
 	TestWindowBox main_box, eq_box, playlist_box;
@@ -320,7 +338,7 @@ static void test_enlarge_toggle_from_single_baseline_stays_flush(void)
 				playlist_window, &main_box, &eq_box,
 				&playlist_box);
 	g_assert_cmpint(test_unexpected_x_error, ==, 0);
-	assert_flush_doubled_stack(&main_box, &eq_box, &playlist_box);
+	assert_default_enlarged_stack(&main_box, &eq_box, &playlist_box, 2);
 
 	send_ctrl_d(display, main_window);
 	wait_for_settled_layout(display, main_window, eq_window,
@@ -357,7 +375,7 @@ static void test_enlarge_toggle_from_double_baseline_stays_flush(void)
 				playlist_window, &main_box, &eq_box,
 				&playlist_box);
 	g_assert_cmpint(test_unexpected_x_error, ==, 0);
-	assert_flush_triple_stack(&main_box, &eq_box, &playlist_box);
+	assert_default_enlarged_stack(&main_box, &eq_box, &playlist_box, 3);
 
 	send_ctrl_d(display, main_window);
 	wait_for_settled_layout(display, main_window, eq_window,

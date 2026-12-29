@@ -152,6 +152,51 @@ void window_layout_reset(void)
 {
 	memset(layout_states, 0, sizeof (layout_states));
 }
+
+void window_layout_forget_scale(gint scale)
+{
+	if (scale < 1 || scale > XMMS_SKIN_MAX_SCALE)
+		return;
+	memset(&layout_states[scale], 0, sizeof (layout_states[scale]));
+}
+
+void window_layout_default_slots(gint scale, const WindowRect *workarea,
+				 const gboolean *visible,
+				 WindowRect out_rects[4])
+{
+	gboolean all_visible[WINDOW_LAYOUT_ROLE_COUNT];
+	WindowRect fallback;
+	const WindowRect *wa = workarea;
+	gint s = MAX(scale, 1);
+	gint block_w = 550 * s, block_h = 464 * s;
+	gint x, y, i;
+
+	if (!wa)
+	{
+		fallback = (WindowRect) { 0, 0, block_w, block_h };
+		wa = &fallback;
+	}
+	if (!visible)
+	{
+		for (i = 0; i < WINDOW_LAYOUT_ROLE_COUNT; i++)
+			all_visible[i] = TRUE;
+		visible = all_visible;
+	}
+	x = CLAMP(wa->x + (wa->width - block_w) / 2, wa->x,
+		  MAX(wa->x, wa->x + wa->width - block_w));
+	y = CLAMP(wa->y + (wa->height - block_h) / 2, wa->y,
+		  MAX(wa->y, wa->y + wa->height - block_h));
+	out_rects[WINDOW_LAYOUT_ROLE_PLAYER] =
+		(WindowRect) { x, y, 275 * s, 116 * s };
+	out_rects[WINDOW_LAYOUT_ROLE_EQUALIZER] =
+		(WindowRect) { x, y + 116 * s, 275 * s, 116 * s };
+	out_rects[WINDOW_LAYOUT_ROLE_PLAYLIST] =
+		(WindowRect) { x, y + 232 * s, 550 * s, 232 * s };
+	out_rects[WINDOW_LAYOUT_ROLE_COVER] =
+		(WindowRect) { x + 275 * s, y, 275 * s, 232 * s };
+	window_layout_fit_workarea(out_rects, visible,
+				   WINDOW_LAYOUT_ROLE_COUNT, out_rects, wa);
+}
 static gchar *layout_key(const gchar *role, gint scale, const gchar *kind)
 {
 	return g_strdup_printf("layout_%s_%d_%s", role, scale, kind);

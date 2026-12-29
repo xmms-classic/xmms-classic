@@ -186,6 +186,7 @@ void skinnedwin_real_show(SkinnedWindow * sw)
 	*spec->visible = TRUE;
 	if (spec->shown)
 		spec->shown(sw);
+	skinnedwin_layout_place_shown(sw);
 }
 
 void skinnedwin_real_hide(SkinnedWindow * sw)
