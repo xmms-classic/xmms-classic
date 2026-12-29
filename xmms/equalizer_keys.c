@@ -18,10 +18,11 @@
  */
 #include "xmms.h"
 
+#include "eq_state.h"
 #include "equalizer_internal.h"
 
-#define EQ_SLIDER_DOWN(slider)	eqslider_nudge(slider, -1.6f)
-#define EQ_SLIDER_UP(slider)	eqslider_nudge(slider, 1.6f)
+#define EQ_SLIDER_DOWN(slider)	eqslider_nudge(slider, -EQ_SLIDER_STEP_DB)
+#define EQ_SLIDER_UP(slider)	eqslider_nudge(slider, EQ_SLIDER_STEP_DB)
 
 gboolean equalizerwin_keypress(GtkWidget * w, WidgetEvent * event,
 			       gpointer data)

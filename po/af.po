@@ -3547,49 +3547,59 @@ msgstr "Gebruik eksterne rekenaar"
 msgid "Value '%s' not understood, must be either 'on' or 'off'.\n"
 msgstr ""
 
-#: xmms/eq_slider.c:80
-msgid "PREAMP"
-msgstr "VOORVERSTERKER"
+#: xmms/eq_display.c:29
+msgid "31.25HZ"
+msgstr ""
 
-#: xmms/eq_slider.c:80
-msgid "60HZ"
-msgstr "60HZ"
+#: xmms/eq_display.c:29
+msgid "62.5HZ"
+msgstr ""
 
-#: xmms/eq_slider.c:80
-msgid "170HZ"
-msgstr "170HZ"
+#: xmms/eq_display.c:29
+msgid "125HZ"
+msgstr ""
 
-#: xmms/eq_slider.c:81
-msgid "310HZ"
-msgstr "310HZ"
+#: xmms/eq_display.c:29
+msgid "250HZ"
+msgstr ""
 
-#: xmms/eq_slider.c:81
-msgid "600HZ"
-msgstr "600HZ"
+#: xmms/eq_display.c:30
+msgid "500HZ"
+msgstr ""
 
-#: xmms/eq_slider.c:81
+#: xmms/eq_display.c:30
 msgid "1KHZ"
 msgstr "1KHZ"
 
-#: xmms/eq_slider.c:82
-msgid "3KHZ"
-msgstr "3KHZ"
+#: xmms/eq_display.c:30
+msgid "2KHZ"
+msgstr ""
 
-#: xmms/eq_slider.c:82
-msgid "6KHZ"
-msgstr "6KHZ"
+#: xmms/eq_display.c:30
+msgid "4KHZ"
+msgstr ""
 
-#: xmms/eq_slider.c:82
-msgid "12KHZ"
-msgstr "12KHZ"
+#: xmms/eq_display.c:31
+msgid "8KHZ"
+msgstr ""
 
-#: xmms/eq_slider.c:83
-msgid "14KHZ"
-msgstr "14KHZ"
-
-#: xmms/eq_slider.c:83
+#: xmms/eq_display.c:31
 msgid "16KHZ"
 msgstr "16KHZ"
+
+#: xmms/eq_display.c:54
+msgid "PREAMP"
+msgstr "VOORVERSTERKER"
+
+#: xmms/eq_display.c:70
+#, c-format
+msgid "EQ UNAVAILABLE: %s: %+.1f DB"
+msgstr ""
+
+#: xmms/eq_display.c:72
+#, c-format
+msgid "EQ: %s: %+.1f DB"
+msgstr ""
 
 #: xmms/eq_presets_ui.c:73
 #, fuzzy

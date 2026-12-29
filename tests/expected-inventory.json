@@ -1159,6 +1159,20 @@
         "/eq-presets-popup/hidpi-anchor"
       ]
     },
+    "test-eq-display": {
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/eq-display/default-skin-markings",
+        "/eq-display/feedback-labels",
+        "/eq-display/frequency-formatting",
+        "/eq-display/graph-mapping",
+        "/eq-display/nominal-frequencies",
+        "/eq-display/translations"
+      ]
+    },
     "test-eq-state": {
       "suites": [
         "smoke",
@@ -1212,7 +1226,11 @@
       ],
       "policy": "required",
       "required_cases": [
-        "/equalizer-window/slider-mapping"
+        "/equalizer-window/feedback-input-states",
+        "/equalizer-window/keyboard-input",
+        "/equalizer-window/pointer-drag",
+        "/equalizer-window/slider-mapping",
+        "/equalizer-window/wheel-input"
       ]
     },
     "test-ffaudio": {
@@ -1925,6 +1943,7 @@
         }
       ],
       "required_cases": [
+        "/keyboard-shortcuts/equalizer-keys-adjust-gain",
         "/keyboard-shortcuts/global-shortcuts-work-from-equalizer",
         "/keyboard-shortcuts/global-shortcuts-work-from-playlist",
         "/keyboard-shortcuts/input-fair-during-control-flood",

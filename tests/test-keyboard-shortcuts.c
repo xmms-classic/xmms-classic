@@ -220,6 +220,30 @@ static gboolean config_has_key(const gchar *runtime_directory,
 	return found;
 }
 
+static gboolean config_read_float(const gchar *runtime_directory,
+				  const gchar *key, gdouble * value)
+{
+	gchar *config_path;
+	gchar *contents = NULL;
+	gchar *needle;
+	gchar *start;
+	gboolean found = FALSE;
+
+	config_path = g_build_filename(runtime_directory, ".xmms", "config",
+				       NULL);
+	needle = g_strconcat(key, "=", NULL);
+	if (g_file_get_contents(config_path, &contents, NULL, NULL) &&
+	    (start = strstr(contents, needle)) != NULL)
+	{
+		*value = g_ascii_strtod(start + strlen(needle), NULL);
+		found = TRUE;
+	}
+	g_free(needle);
+	g_free(contents);
+	g_free(config_path);
+	return found;
+}
+
 static void stop_child(GPid child, gint *status, gboolean *exited)
 {
 	if (*exited)
@@ -364,6 +388,50 @@ static void test_global_shortcuts_work_from_equalizer(void)
 	g_free(runtime_directory);
 }
 
+static void test_equalizer_keys_adjust_gain(void)
+{
+	gchar *runtime_directory;
+	GError *error = NULL;
+	GPid child;
+	Display *display;
+	Window equalizer_window;
+	gboolean exited = FALSE;
+	gint status = 0;
+	gdouble band0 = 0.0, preamp = 0.0;
+	const gdouble legacy_per_db = 1.660964047443681;
+
+	runtime_directory = g_dir_make_tmp("xmms-keyboard-shortcuts-XXXXXX",
+					   &error);
+	g_assert_no_error(error);
+	g_assert_nonnull(runtime_directory);
+
+	child = spawn_xmms(runtime_directory, FALSE);
+	display = XOpenDisplay(NULL);
+	g_assert_nonnull(display);
+	XSetErrorHandler(record_x_error);
+	equalizer_window = wait_for_window(display, "XMMS Equalizer");
+	g_assert_cmpuint(equalizer_window, !=, None);
+
+	send_key(display, equalizer_window, XK_1, 0);
+	send_key(display, equalizer_window, XK_grave, 0);
+	send_key(display, equalizer_window, XK_q, ControlMask);
+	exited = wait_for_child(child, &status);
+	stop_child(child, &status, &exited);
+	g_spawn_close_pid(child);
+	XCloseDisplay(display);
+
+	g_assert_cmpint(unexpected_x_error, ==, 0);
+	g_assert_true(exited);
+	g_assert_true(config_read_float(runtime_directory,
+					"equalizer_band0", &band0));
+	g_assert_true(config_read_float(runtime_directory,
+					"equalizer_preamp", &preamp));
+	g_assert_cmpfloat_with_epsilon(band0, 0.96 * legacy_per_db, 1e-3);
+	g_assert_cmpfloat_with_epsilon(preamp, 0.96 * legacy_per_db, 1e-3);
+	remove_tree(runtime_directory);
+	g_free(runtime_directory);
+}
+
 #include "keyboard-shortcuts-control-test.h"
 
 int main(int argc, char **argv)
@@ -375,6 +443,8 @@ int main(int argc, char **argv)
 			test_global_shortcuts_work_from_playlist);
 	g_test_add_func("/keyboard-shortcuts/global-shortcuts-work-from-equalizer",
 			test_global_shortcuts_work_from_equalizer);
+	g_test_add_func("/keyboard-shortcuts/equalizer-keys-adjust-gain",
+			test_equalizer_keys_adjust_gain);
 	g_test_add_func("/keyboard-shortcuts/input-fair-during-control-flood",
 			test_input_stays_fair_during_control_flood);
 

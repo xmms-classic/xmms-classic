@@ -17,6 +17,28 @@
  */
 #include "xmms.h"
 
+#include "eq_gain.h"
+
+gint eq_graph_preamp_y(gfloat preamp)
+{
+	gint y;
+
+	if (!isfinite(preamp))
+		preamp = 0.0f;
+	y = 9 - (gint) round(((gdouble) preamp / EQ_GAIN_DB_MAX) * 9.0);
+	return CLAMP(y, 0, 18);
+}
+
+gint eq_graph_band_y(gfloat db)
+{
+	gint y;
+
+	if (!isfinite(db))
+		db = 0.0f;
+	y = 9 - (gint) round(((gdouble) db / EQ_GAIN_DB_MAX) * 9.0);
+	return CLAMP(y, 0, 18);
+}
+
 void init_spline(gfloat * x, gfloat * y, gint n, gfloat * y2)
 {
 	gint i, k;
@@ -82,7 +104,7 @@ void eqgraph_draw(Widget * w)
 			 eg->eg_widget.width, eg->eg_widget.height);
 	skin_draw_pixmap(cr, SKIN_EQMAIN,
 			 0, 314, eg->eg_widget.x,
-			 eg->eg_widget.y + 9 + ((cfg.equalizer_preamp * 9) / 20),
+			 eg->eg_widget.y + eq_graph_preamp_y(cfg.equalizer_preamp),
 			 eg->eg_widget.width, 1);
 
 	skin_get_eq_spline_colors(&cols);
@@ -90,11 +112,7 @@ void eqgraph_draw(Widget * w)
 	__init_spline(x, cfg.equalizer_bands, 10, yf);
 	for (i = 0; i < 109; i++)
 	{
-		y = 9 - (gint) ((eval_spline(x, cfg.equalizer_bands, yf, 10, i) * 9.0) / 20.0);
-		if (y < 0)
-			y = 0;
-		if (y > 18)
-			y = 18;
+		y = eq_graph_band_y(eval_spline(x, cfg.equalizer_bands, yf, 10, i));
 		if (!i)
 			py = y;
 		if (y < py)

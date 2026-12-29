@@ -45,18 +45,18 @@ gint eq_value_to_position(gfloat value)
 
 	if (isnan(value))
 		value = 0.0f;
-	else if (value > 20.0f)
-		value = 20.0f;
-	else if (value < -20.0f)
-		value = -20.0f;
+	else if (value > EQ_GAIN_DB_MAX)
+		value = EQ_GAIN_DB_MAX;
+	else if (value < EQ_GAIN_DB_MIN)
+		value = EQ_GAIN_DB_MIN;
 
-	position = 25 - (gint) round((gdouble) value * 25.0 / 20.0);
+	position = 25 - (gint) round((gdouble) value / 0.48);
 	return eq_position_clamp(position);
 }
 
 gfloat eq_position_to_value(gint position)
 {
-	return 20.0 - (((gfloat) position * 20.0) / 25.0);
+	return (gfloat) (EQ_GAIN_DB_MAX - ((gdouble) position * 0.48));
 }
 
 static gfloat eq_state_legacy_gain(gfloat db)

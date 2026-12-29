@@ -320,8 +320,20 @@ static void test_position_mapping_roundtrips(void)
 	g_assert_cmpint(eq_position_clamp(51), ==, 50);
 	g_assert_cmpint(eq_position_clamp(23), ==, 23);
 	g_assert_cmpint(eq_position_clamp(24), ==, 25);
+	g_assert_cmpint(eq_position_clamp(25), ==, 25);
 	g_assert_cmpint(eq_position_clamp(26), ==, 25);
 	g_assert_cmpint(eq_position_clamp(27), ==, 27);
+
+	g_assert_cmpfloat_with_epsilon(eq_position_to_value(0), 12.0f, 1e-5);
+	g_assert_cmpfloat_with_epsilon(eq_position_to_value(25), 0.0f, 1e-5);
+	g_assert_cmpfloat_with_epsilon(eq_position_to_value(50), -12.0f, 1e-5);
+	g_assert_cmpfloat_with_epsilon(eq_position_to_value(1), 11.52f, 1e-5);
+	g_assert_cmpint(eq_value_to_position(100.0f), ==, 0);
+	g_assert_cmpint(eq_value_to_position(-100.0f), ==, 50);
+	g_assert_cmpint(eq_value_to_position(0.73f), ==, 23);
+	g_assert_cmpint(eq_value_to_position(-0.73f), ==, 27);
+	g_assert_cmpint(eq_value_to_position(0.24f), ==, 25);
+	g_assert_cmpint(eq_value_to_position(0.48f), ==, 25);
 
 	for (position = 0; position <= 50; position++)
 	{

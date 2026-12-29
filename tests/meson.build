@@ -1182,9 +1182,11 @@ exe = executable(
   'test-equalizer-window',
   files(
     'test-equalizer-window.c',
+    '../xmms/eq_display.c',
     '../xmms/eq_slider.c',
     '../xmms/eq_state.c',
     '../xmms/eq_gain.c',
+    '../xmms/equalizer_keys.c',
   ),
   include_directories: test_include_dirs,
   dependencies: common_deps + [x11_dep] + m_deps,
@@ -1215,6 +1217,33 @@ test(
   'test-eq-state', test_runner,
   args: ['--', tests_build_dir / 'test-eq-state'],
   env: test_env, workdir: tests_build_dir, suite: ['unit', 'smoke'], depends: [exe], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-eq-display',
+  files(
+    'test-eq-display.c',
+    '../xmms/eq_display.c',
+    '../xmms/eq_gain.c',
+    '../xmms/eq_graph.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + m_deps,
+  c_args: test_common_c_args + ffs_args + [
+    '-DEQ_TEST_SOURCE_DIR="' + source_root + '"',
+  ],
+  link_args: gc_args,
+  install: false,
+)
+test(
+  'test-eq-display',
+  test_runner,
+  args: ['--', tests_build_dir / 'test-eq-display'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['unit'],
+  depends: [exe],
+  timeout: test_timeout,
 )
 
 exe = executable(

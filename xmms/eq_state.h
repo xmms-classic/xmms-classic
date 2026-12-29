@@ -23,6 +23,8 @@
 
 #define EQ_STATE_BANDS 10
 #define EQ_STATE_PREAMP (-1)
+#define EQ_SLIDER_DB_PER_PIXEL 0.48
+#define EQ_SLIDER_STEP_DB 0.96
 
 typedef void (*EqStateChangedFunc) (gpointer data);
 
