@@ -47,8 +47,13 @@ CI has not run for this branch.
   generation reset.
 - `test-ctrlserver-vis`: explicit little-endian request and frame wire
   layout, capability negotiation, title-only-on-revision frames, server stale
-  sample rejection, stalled renderer bounded pending bytes, independent
-  control outbox progress, repeated frame replacement and unsubscribe.
+  sample rejection, stalled renderer bounded pending bytes and skipped
+  sampling while the replacement slot is full, independent control outbox
+  progress, repeated frame replacement and unsubscribe.
+- `test-ctrlsocket`: the production control reactor and socket dispatch accept
+  a stream connection, keep serving a normal control connection while the
+  stream peer is backpressured, and drop a stream connection that sends a
+  non-stream v2 command.
 - `test-vis-christmas-tree`: Santa DJ host now uses the stream path with
   hold, idle frames, suspend/remap and reconnect checks; the fallback test
   keeps exercising legacy polling.
@@ -60,8 +65,8 @@ CI has not run for this branch.
 
 - The stream and command transports share the reactor thread, so a very slow
   provider can still delay polling; frame writes are non-blocking and bounded.
-- Stream connections are expected to carry only `CMD_VIS_STREAM`; a client
-  mixing other v2 requests on the same connection could interleave outbox
-  replies with stream frames.
+- Stream connections are stream-only. A non-stream v2 request on a subscribed
+  connection drops that connection rather than risking interleaved bytes.
 - A stalled stream connection retains one in-flight frame plus one newest
-  replacement; it does not grow, but the client must reconnect to resume.
+  replacement and skips sampling while the replacement slot is full. It does
+  not grow, but the client must reconnect to resume.

@@ -27,6 +27,14 @@ hover delay expiry and leave cancellation.
 
 ## Trace observations
 
+The related report `xmms-classic-bjh` recorded lag and an undraggable cover
+when another application obscured the other XMMS panels, and a panel split
+that reproduced under Xvfb with Openbox and Fluxbox while 80-pixel drags
+completed even before the grouping fix. The workload below exercises the
+partial-coverage drag path corresponding to the `cover.move.partial` and
+`cover.move.hidden` stages; the desktop session, compositor and renderer
+from that report still need a manual check on the original Ubuntu host.
+
 The desktop-input workload was run on the development host before and after
 the change. The host was shared with other work, so the absolute latencies
 are noisy; the values below are local trace observations, not a quiet-machine
