@@ -144,6 +144,8 @@ require_text tests/meson.build "'test-comment-guard'" \
 	'registers the comment ratio contract test with Meson'
 require_text tests/meson.build "'test-file-length-guard'" \
 	'registers the file length contract test with Meson'
+require_text tests/meson.build "'test-architecture-guard'" \
+	'registers the architecture contract test with Meson'
 require_text tests/meson.build 'test_common_c_args' \
 	'passes common test compile arguments through Meson'
 if [ -f .beads/hooks/pre-push ]; then
@@ -158,15 +160,21 @@ require_text docs/architecture/build-and-test.md 'check-comment-ratio.py' \
 	'documents the comment ratio guard'
 require_text docs/architecture/build-and-test.md 'check-file-length.py' \
 	'documents the file length guard'
+require_text docs/architecture/build-and-test.md 'check-architecture.py' \
+	'documents the architecture guard'
 if [ -f .github/workflows/ci.yml ]; then
 	require_text .github/workflows/ci.yml 'comment-ratio-guard' \
 		'enforces the comment ratio in CI'
 	require_text .github/workflows/ci.yml 'file-length-guard' \
 		'enforces the file length limit in CI'
+	require_text .github/workflows/ci.yml 'architecture-guard' \
+		'enforces architecture rules in CI'
 	require_text tools/ci-steps.sh 'check-comment-ratio.py' \
 		'shares the comment ratio checker with just ci'
 	require_text tools/ci-steps.sh 'check-file-length.py' \
 		'shares the file length checker with just ci'
+	require_text tools/ci-steps.sh 'check-architecture.py' \
+		'shares the architecture checker with just ci'
 fi
 require_text tools/build-deb.sh 'tools/package-smoke.sh' \
 	'runs the shared package smoke checks'

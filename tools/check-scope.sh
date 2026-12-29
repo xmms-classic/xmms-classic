@@ -165,6 +165,7 @@ CHECKS
 		cat <<'CHECKS'
   just lint (includes Cppcheck when C sources or headers change)
   sh tools/ci-steps.sh encoding-guard
+  sh tools/ci-steps.sh architecture-guard
 CHECKS
 		;;
 esac
