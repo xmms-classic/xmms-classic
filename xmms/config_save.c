@@ -250,6 +250,46 @@ void config_save_retry(void)
 		config_persist_writer_retry(config_writer);
 }
 
+void config_save_begin_shutdown(void)
+{
+	if (config_writer)
+		config_persist_writer_shutdown_begin(config_writer);
+}
+
+gboolean config_save_shutdown_pending(void)
+{
+	return config_writer ?
+		config_persist_writer_pending(config_writer) : FALSE;
+}
+
+gboolean config_save_shutdown_ok(void)
+{
+	return config_writer ?
+		config_persist_writer_last_ok(config_writer) : TRUE;
+}
+
+gchar *config_save_shutdown_error(void)
+{
+	return config_writer ?
+		config_persist_writer_dup_error(config_writer) : NULL;
+}
+
+void config_save_shutdown_retry(void)
+{
+	if (config_writer)
+		config_persist_writer_retry(config_writer);
+}
+
+void config_save_shutdown_cleanup(void)
+{
+	if (!config_writer)
+		return;
+	config_persist_writer_free(config_writer);
+	config_writer = NULL;
+	config_save_failing = FALSE;
+	config_failure_serial = 0;
+}
+
 gboolean config_save_flush(void)
 {
 	return config_writer ? config_persist_writer_flush(config_writer) :

@@ -38,6 +38,7 @@ static gboolean persist_blocked;
 static gboolean persist_write_requested;
 static gboolean persist_writing;
 static gboolean persist_last_ok = TRUE;
+static gchar *persist_error;
 static gboolean persist_metadata;
 static guint64 persist_generation;
 G_LOCK_DEFINE_STATIC(persist_file_lock);
@@ -252,6 +253,7 @@ static gpointer persist_worker(gpointer data)
 		guint64 generation;
 		gboolean metadata;
 		gboolean ok;
+		gint saved_errno;
 
 		while (!persist_stop && !persist_dirty)
 			g_cond_wait(&persist_cond, &persist_lock);
@@ -291,9 +293,14 @@ static gpointer persist_worker(gpointer data)
 		persist_writing = TRUE;
 		g_mutex_unlock(&persist_lock);
 		ok = persist_save_default(generation, metadata);
+		saved_errno = errno;
 		g_mutex_lock(&persist_lock);
 		persist_writing = FALSE;
 		persist_last_ok = ok;
+		g_free(persist_error);
+		persist_error = ok ? NULL :
+			g_strdup_printf("playlist: %s",
+					g_strerror(saved_errno));
 		if (ok)
 		{
 			if (persist_generation == generation)
@@ -319,6 +326,8 @@ void playlist_persist_start(void)
 		persist_write_requested = FALSE;
 		persist_writing = FALSE;
 		persist_last_ok = TRUE;
+		g_free(persist_error);
+		persist_error = NULL;
 		persist_metadata = cfg.use_pl_metadata;
 		persist_generation = 0;
 		persist_running = TRUE;
@@ -418,4 +427,55 @@ gboolean playlist_persist_flush(void)
 	ok = persist_last_ok;
 	g_mutex_unlock(&persist_lock);
 	return ok;
+}
+
+void playlist_persist_begin_shutdown(void)
+{
+	persist_ensure_lock();
+	g_mutex_lock(&persist_lock);
+	if (persist_running)
+	{
+		persist_blocked = FALSE;
+		persist_write_requested = TRUE;
+		g_cond_broadcast(&persist_cond);
+	}
+	g_mutex_unlock(&persist_lock);
+}
+
+gboolean playlist_persist_shutdown_pending(void)
+{
+	gboolean pending;
+
+	persist_ensure_lock();
+	g_mutex_lock(&persist_lock);
+	pending = persist_running &&
+		(persist_writing || (persist_dirty && !persist_blocked));
+	g_mutex_unlock(&persist_lock);
+	return pending;
+}
+
+gchar *playlist_persist_shutdown_error(void)
+{
+	gchar *error = NULL;
+
+	persist_ensure_lock();
+	g_mutex_lock(&persist_lock);
+	if (persist_running && !persist_last_ok)
+		error = persist_error ? g_strdup(persist_error) :
+			g_strdup("playlist: save failed");
+	g_mutex_unlock(&persist_lock);
+	return error;
+}
+
+void playlist_persist_shutdown_retry(void)
+{
+	persist_ensure_lock();
+	g_mutex_lock(&persist_lock);
+	if (persist_running)
+	{
+		persist_blocked = FALSE;
+		persist_write_requested = TRUE;
+		g_cond_broadcast(&persist_cond);
+	}
+	g_mutex_unlock(&persist_lock);
 }

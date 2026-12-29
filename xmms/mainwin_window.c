@@ -19,10 +19,12 @@
  */
 
 #include "main_internal.h"
+#include "config_save_ui.h"
 #include "cvr_first_run_layout.h"
 #include "cvr_upgrade_layout.h"
 #include "window_placement.h"
 #include "libxmms/trace.h"
+#include "libxmms/work_internal.h"
 #include "vis_host_lifecycle.h"
 
 void mainwin_set_always_on_top(gboolean always)
@@ -208,28 +210,71 @@ void mainwin_shade_toggle(void)
 	mainwin_set_shade(!cfg.player_shaded);
 }
 
-void mainwin_quit_cb(void)
+enum
 {
-	gint64 disk_started;
+	SHUTDOWN_IDLE,
+	SHUTDOWN_DRAINING,
+	SHUTDOWN_WAITING,
+	SHUTDOWN_FINISHING
+};
+
+static gint shutdown_state = SHUTDOWN_IDLE;
+static guint shutdown_tick_id;
+static gint64 shutdown_disk_started;
+
+static gboolean shutdown_tick(gpointer data);
+
+static gchar *shutdown_collect_errors(void)
+{
+	GString *errors = NULL;
+	gchar *config_error = NULL;
+	gchar *preset_error = NULL;
+	gchar *playlist_error = NULL;
+
+	if (!config_save_shutdown_ok())
+	{
+		config_error = config_save_shutdown_error();
+		errors = g_string_new("Configuration:\n");
+		g_string_append(errors, config_error ? config_error :
+				"Failed to save configuration");
+		g_string_append(errors, "\n\n");
+		g_free(config_error);
+	}
+	preset_error = equalizerwin_shutdown_error();
+	if (preset_error)
+	{
+		if (!errors)
+			errors = g_string_new("");
+		g_string_append_printf(errors, "Equalizer presets:\n%s\n\n",
+				       preset_error);
+		g_free(preset_error);
+	}
+	playlist_error = playlist_persist_shutdown_error();
+	if (playlist_error)
+	{
+		if (!errors)
+			errors = g_string_new("");
+		g_string_append_printf(errors, "Playlist:\n%s\n\n",
+				       playlist_error);
+		g_free(playlist_error);
+	}
+	return errors ? g_string_free(errors, FALSE) : NULL;
+}
+
+static void shutdown_finish(void)
+{
 	gint64 started;
 
-	xmms_quitting = TRUE;
-	xmms_trace_stage("shutdown.begin", NULL);
-	window_placement_cancel_pending();
-	input_stop();
-	gtk_widget_hide(equalizerwin);
-	gtk_widget_hide(playlistwin);
-	gtk_widget_hide(mainwin);
-	g_source_remove(mainwin_timeout_tag);
-	util_set_cursor(NULL);
-	disk_started = g_get_monotonic_time();
-	xmms_trace_stage("config.disk-write.begin", NULL);
-	save_config();
-	if (!config_save_flush())
-		g_warning("Failed to save configuration");
-	equalizerwin_flush_presets();
-	xmms_trace_stage_waited("config.disk-write.end", disk_started);
-	playlist_persist_flush();
+	if (shutdown_state == SHUTDOWN_FINISHING)
+		return;
+	shutdown_state = SHUTDOWN_FINISHING;
+	if (shutdown_tick_id)
+	{
+		g_source_remove(shutdown_tick_id);
+		shutdown_tick_id = 0;
+	}
+	xmms_trace_stage_waited("config.disk-write.end",
+				shutdown_disk_started);
 	playlist_persist_stop();
 	started = g_get_monotonic_time();
 	vis_host_lifecycle_shutdown();
@@ -237,9 +282,100 @@ void mainwin_quit_cb(void)
 	playlist_stop_get_info_thread();
 	playlist_clear();
 	cleanup_plugins();
+	config_save_shutdown_cleanup();
 	sm_cleanup();
 	xmms_trace_stage_waited("shutdown.teardown", started);
 	exit(0);
+}
+
+static void shutdown_retry_clicked(gpointer data)
+{
+	(void) data;
+	if (shutdown_state != SHUTDOWN_WAITING)
+		return;
+	shutdown_state = SHUTDOWN_DRAINING;
+	config_save_shutdown_retry();
+	equalizerwin_shutdown_retry();
+	playlist_persist_shutdown_retry();
+	shutdown_tick_id = g_timeout_add(10, shutdown_tick, NULL);
+}
+
+static void shutdown_exit_clicked(gpointer data)
+{
+	(void) data;
+	shutdown_finish();
+}
+
+static gboolean shutdown_tick(gpointer data)
+{
+	gchar *errors;
+
+	(void) data;
+	shutdown_tick_id = 0;
+	if (shutdown_state != SHUTDOWN_DRAINING)
+		return G_SOURCE_REMOVE;
+	if (config_save_shutdown_pending() ||
+	    equalizerwin_shutdown_pending() ||
+	    playlist_persist_shutdown_pending() ||
+	    vis_host_lifecycle_shutdown_pending())
+	{
+		shutdown_tick_id = g_timeout_add(10, shutdown_tick, NULL);
+		return G_SOURCE_REMOVE;
+	}
+	errors = shutdown_collect_errors();
+	if (errors)
+	{
+		gchar *message;
+
+		shutdown_state = SHUTDOWN_WAITING;
+		message = g_strdup_printf(
+			_("XMMS could not save some settings before exiting:\n\n"
+			  "%s\nChoose Retry to try again, or Exit Anyway to "
+			  "close. The last valid saved files remain on disk."),
+			errors);
+		g_free(errors);
+		config_save_ui_show_shutdown_error(message,
+						   shutdown_retry_clicked,
+						   shutdown_exit_clicked,
+						   NULL);
+		g_free(message);
+		return G_SOURCE_REMOVE;
+	}
+	shutdown_finish();
+	return G_SOURCE_REMOVE;
+}
+
+void mainwin_quit_cb(void)
+{
+	if (shutdown_state != SHUTDOWN_IDLE)
+		return;
+	shutdown_state = SHUTDOWN_DRAINING;
+	xmms_quitting = TRUE;
+	xmms_trace_stage("shutdown.begin", NULL);
+	ctrlsocket_begin_shutdown();
+	window_placement_cancel_pending();
+	input_stop();
+	xmms_work_shutdown_windows();
+	if (equalizerwin)
+		gtk_widget_hide(equalizerwin);
+	if (playlistwin)
+		gtk_widget_hide(playlistwin);
+	if (mainwin)
+		gtk_widget_hide(mainwin);
+	if (mainwin_timeout_tag)
+	{
+		g_source_remove(mainwin_timeout_tag);
+		mainwin_timeout_tag = 0;
+	}
+	util_set_cursor(NULL);
+	shutdown_disk_started = g_get_monotonic_time();
+	xmms_trace_stage("config.disk-write.begin", NULL);
+	save_config();
+	config_save_begin_shutdown();
+	equalizerwin_shutdown_begin();
+	playlist_persist_begin_shutdown();
+	vis_host_lifecycle_shutdown_begin();
+	shutdown_tick_id = g_timeout_add(10, shutdown_tick, NULL);
 }
 
 void mainwin_destroy(GtkWidget * widget, gpointer data)

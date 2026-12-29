@@ -23,6 +23,7 @@
 #include "libxmms/ctrlproto.h"
 
 gboolean setup_ctrlsocket(void);
+void ctrlsocket_begin_shutdown(void);
 void cleanup_ctrlsocket(void);
 void start_ctrlsocket(void);
 gint ctrlsocket_get_session_id(void);

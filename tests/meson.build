@@ -428,7 +428,10 @@ eq_objects = static_library(
   ),
   include_directories: test_include_dirs,
   dependencies: common_deps + [threads_dep] + m_deps,
-  c_args: test_common_c_args,
+  c_args: test_common_c_args + [
+    '-DXMMS_EQ_STORE_TEST_HOOK',
+    '-DXMMS_CONFIG_PERSIST_TEST_HOOK',
+  ],
   install: false,
 )
 menu_objects = static_library(
@@ -1232,7 +1235,10 @@ exe = executable(
   ),
   include_directories: test_include_dirs,
   dependencies: common_deps + [threads_dep] + m_deps,
-  c_args: test_common_c_args + have_config,
+  c_args: test_common_c_args + have_config + [
+    '-DXMMS_EQ_STORE_TEST_HOOK',
+    '-DXMMS_CONFIG_PERSIST_TEST_HOOK',
+  ],
   link_with: [eq_objects],
   install: false,
 )
@@ -2756,6 +2762,7 @@ exe = executable(
     'test-prefs-launch.c',
     'test-prefs-launch-batch.c',
     'test-prefs-launch-present.c',
+    'test-prefs-launch-shutdown.c',
     'prefs-fake-server.c',
     'prefs-fake-server-batch.c',
     'prefs-fake-server-apply.c',

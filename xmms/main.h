@@ -118,6 +118,12 @@ typedef void (*ConfigSaveObserver)(gboolean failed, const gchar *error,
 void save_config(void);
 gboolean config_save_flush(void);
 void config_save_retry(void);
+void config_save_begin_shutdown(void);
+gboolean config_save_shutdown_pending(void);
+gboolean config_save_shutdown_ok(void);
+gchar *config_save_shutdown_error(void);
+void config_save_shutdown_retry(void);
+void config_save_shutdown_cleanup(void);
 void config_save_set_observer(ConfigSaveObserver observer, gpointer data);
 void gtk_mcp_init(void);
 

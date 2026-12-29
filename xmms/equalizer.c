@@ -196,3 +196,27 @@ void equalizerwin_flush_presets(void)
 	if (equalizer_presets && !eqp_store_flush(equalizer_presets))
 		g_warning("Failed to save equalizer preset stores");
 }
+
+void equalizerwin_shutdown_begin(void)
+{
+	if (equalizer_presets)
+		eqp_store_shutdown_begin(equalizer_presets);
+}
+
+gboolean equalizerwin_shutdown_pending(void)
+{
+	return equalizer_presets ?
+		eqp_store_shutdown_pending(equalizer_presets) : FALSE;
+}
+
+gchar *equalizerwin_shutdown_error(void)
+{
+	return equalizer_presets ?
+		eqp_store_shutdown_error(equalizer_presets) : NULL;
+}
+
+void equalizerwin_shutdown_retry(void)
+{
+	if (equalizer_presets)
+		eqp_store_shutdown_retry(equalizer_presets);
+}
