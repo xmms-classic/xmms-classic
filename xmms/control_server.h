@@ -87,6 +87,9 @@ gboolean xmms_ctrl_registry_register_deferred(XmmsCtrlRegistry *registry,
 					      const gchar *identity,
 					      guint32 capabilities);
 void xmms_ctrl_registry_publish(XmmsCtrlRegistry *registry, gint fd);
+gboolean xmms_ctrl_registry_publish_and_reply(XmmsCtrlRegistry *registry,
+					      gint fd, const void *data,
+					      guint32 length);
 gboolean xmms_ctrl_registry_capabilities(XmmsCtrlRegistry *registry,
 					 const gchar *identity,
 					 guint32 *capabilities);

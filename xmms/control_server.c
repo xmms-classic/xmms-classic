@@ -467,14 +467,16 @@ XmmsCtrlServeResult xmms_ctrl_handle_packet(const XmmsCtrlBackend *backend,
 					  length, &reply);
 	if (reply)
 	{
-		gboolean sent = xmms_ctrl_send_reply(fd, reply->data, reply->len);
+		gboolean sent = command == CMD_CLIENT_REGISTER ?
+			xmms_ctrl_registry_publish_and_reply(registry, fd,
+							     reply->data,
+							     reply->len) :
+			xmms_ctrl_send_reply(fd, reply->data, reply->len);
 
 		g_byte_array_free(reply, TRUE);
 		if (!sent && !xmms_ctrl_registration_command(command))
 			result = XMMS_CTRL_SERVE_ERROR;
 	}
-	if (command == CMD_CLIENT_REGISTER)
-		xmms_ctrl_registry_publish(registry, fd);
 	return result;
 }
 
