@@ -619,6 +619,7 @@
       "policy": "required",
       "required_cases": [
         "/config-persist/atomic-permissions",
+        "/config-persist/eq-config-migration-backup",
         "/config-persist/fail-close",
         "/config-persist/fail-fsync",
         "/config-persist/fail-parent-sync",
@@ -1142,6 +1143,12 @@
           "case": "/eq-presets/incomplete-file-neutralizes-missing-fields",
           "reason": "malloc does not honour M_PERTURB"
         }
+      ],
+      "required_cases": [
+        "/eq-presets-incomplete/auto-load-fallback",
+        "/eq-presets-incomplete/damaged-store-recovers",
+        "/eq-presets-incomplete/future-store-preserved",
+        "/eq-presets-incomplete/standalone-partial-invalid"
       ]
     },
     "test-eq-presets-isolation": {
@@ -1184,6 +1191,7 @@
       "required_cases": [
         "/eq-state/conversion-contract",
         "/eq-state/entry-points-agree",
+        "/eq-state/gain-write-locale-independent",
         "/eq-state/position-mapping-roundtrips",
         "/eq-state/rejects-non-finite",
         "/eq-state/save-load-preserves-precision",
@@ -1230,9 +1238,11 @@
       "required_cases": [
         "/eq-store-migration/config-interrupted-backup",
         "/eq-store-migration/config-legacy-restart",
+        "/eq-store-migration/config-non-editing-save-twice",
         "/eq-store-migration/config-partial-future",
         "/eq-store-migration/external-only-on-save",
         "/eq-store-migration/preset-concurrent-newer",
+        "/eq-store-migration/preset-gap-recovery",
         "/eq-store-migration/preset-interrupted-save",
         "/eq-store-migration/preset-legacy-restart"
       ]
@@ -1912,6 +1922,7 @@
         "/input-eq-db/installed-layout",
         "/input-eq-db/mismatch-fallback",
         "/input-eq-db/native-host",
+        "/input-eq-db/native-setter-reject",
         "/input-eq-db/new-host-legacy-module",
         "/input-eq-db/old-host-legacy-callback"
       ]
@@ -3755,6 +3766,33 @@
         "/enlarge-wm-layout/ctrl-d-works-from-cover-window",
         "/enlarge-wm-layout/gdk-scale2-entry-and-restore",
         "/enlarge-wm-layout/rapid-toggles-converge"
+      ]
+    },
+    "test-installed-headers": {
+      "suites": [
+        "integration",
+        "portability"
+      ],
+      "policy": "required"
+    },
+    "test-config-eq": {
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/config-eq/conflict-keeps-saved-curve",
+        "/config-eq/lock-target-failure",
+        "/config-eq/non-editing-preserves-newer"
+      ]
+    },
+    "test-eq-preset-export": {
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/eq-preset-export/async"
       ]
     }
   }

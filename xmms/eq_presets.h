@@ -73,7 +73,6 @@ gboolean eqp_track_is_local(const gchar * track);
 void eqp_store_import_winamp(EqPresetStore * store, FILE * file);
 GList *eqp_winamp_presets(void);
 void eqp_apply_seed_groups(GList * presets);
-void eqp_write_preset_file(GList * list, const gchar * fname);
 gboolean eqp_store_load_auto(const EqPresetStore * store, const gchar * filename,
 			     const gchar * extension, const gchar * default_file,
 			     gfloat * preamp, gfloat bands[EQP_BANDS]);
@@ -89,5 +88,13 @@ gboolean eqp_read_xmms_preset_file(const gchar * path, gfloat * preamp,
 				   gfloat bands[EQP_BANDS]);
 gboolean eqp_write_xmms_preset(const gchar * path, gfloat preamp,
 			       const gfloat bands[EQP_BANDS]);
+typedef void (*EqPresetExportDone)(gboolean ok, const gchar * path,
+				   gpointer data);
+void eqp_write_xmms_preset_async(const gchar * path, gfloat preamp,
+				 const gfloat bands[EQP_BANDS],
+				 EqPresetExportDone done, gpointer data);
+void eqp_write_winamp_eqf_async(const gchar * path, gfloat preamp,
+				const gfloat bands[EQP_BANDS],
+				EqPresetExportDone done, gpointer data);
 
 #endif

@@ -41,10 +41,10 @@ This table describes XMMS Classic before the migration, at
 | Preset stores | `xmms/eq_presets_store.c`, `eq_presets_store_io.c`, `eq_presets_store_internal.h`, `eq_presets.c`, `eq_presets_files.c` | Async manual and automatic stores, queued snapshots, migration backups, unknown-format protection, damaged-record recovery, memory-only external presets. |
 | Winamp codec and seed | `xmms/eq_presets_winamp.c`, `eq_presets_group.c` | Shared validated EQF codec, exhaustive byte round trip, 17 fresh-store seed curves from verified Winamp bytes, historical Dave King group matching kept separate. |
 | State and presentation | `xmms/eq_state.c`, `eq_slider.c`, `equalizer_keys.c`, `eq_graph.c`, `eq_display.c`, `eq_display.h`, `defskin/eqmain.xpm`, `po/*.po` | Full-precision native state, 50-pixel/0.48 dB slider, 0.96 dB steps, signed one-decimal feedback, decoder or nominal frequency labels, unavailable indication, updated graph and default skin markings. |
-| Input dispatch | `xmms/input.c`, `input.h`, `input_eq_db.c`, `input_eq_db.h`, `Input/input_plugin.map`, `Input/mpg123/eq_db.c`, `Input/ffaudio/eq_db.c` | Optional `get_iplugin_eq_db_v1` lookup with validation, clamp before dispatch, permanent legacy `InputPlugin.set_eq` fallback, unchanged `InputPlugin` layout. |
+| Input dispatch | `xmms/plugin.h`, `input.c`, `input.h`, `input_eq_db.c`, `input_eq_db.h`, `Input/input_plugin.map`, `Input/mpg123/eq_db.c`, `Input/ffaudio/eq_db.c` | Public `get_iplugin_eq_db_v1` contract in the installed `xmms/plugin.h`; optional lookup with synchronized frequency-snapshot validation, clamp before dispatch, setter failure propagation, permanent legacy `InputPlugin.set_eq` fallback and unchanged `InputPlugin` layout. |
 | Decoders | `Input/mpg123/equalizer.c`, `eq_db.c`, `mpg123.c`; `Input/ffaudio/equalizer.c`, `equalizer.h`, `eq_db.c`, `plugin.c` | Native dB processing in mpg123 and FFmpeg; mpg123 reports sample-rate-dependent bin frequencies; FFmpeg uses nominal frequencies and per-channel filter history. |
 | Remote control | `xmms/controlsocket.c`, `controlsocket_actions.c`, `libxmms/xmmsctrl_eq.c`, `ctrlproto.h` | Unchanged wire commands and client signatures in legacy units; finite values clamp; any non-finite gain rejects the whole update. |
-| Tests and harnesses | `tests/test-eq-*`, `test-input-eq-db`, `test-controlsocket-eq`, `test-equalizer-*`, `test-ffaudio-eq*`, `test-keyboard-shortcuts`, `test-abi-compat.sh`, `tests/fixture-eq-plugin.c`, `tests/eq-store-migration-support.c`, `tools/bench-input.py` | Cover conversion, migration, concurrency, Winamp bytes, plugin dispatch, decoder responses, UI interaction, golden pixels and benchmarks. |
+| Tests and harnesses | `tests/test-eq-*`, `test-input-eq-db`, `test-controlsocket-eq`, `test-equalizer-*`, `test-ffaudio-eq*`, `test-installed-headers.sh`, `test-keyboard-shortcuts`, `test-abi-compat.sh`, `tests/fixture-eq-plugin.c`, `tests/eq-store-migration-support.c`, `tools/bench-input.py` | Cover conversion, migration, concurrency, Winamp bytes, plugin dispatch, decoder responses, UI interaction, golden pixels and benchmarks. |
 
 ## Contracts
 
@@ -93,10 +93,11 @@ Missing gains default to zero in `config` and preset stores. A partial
 standalone preset changes only the controls present and leaves the rest
 unchanged; a preset with any invalid gain is rejected. Empty or invalid
 auto-load files are skipped so loading continues to the next candidate. A
-damaged preset store recovers its valid records in memory, logs each ignored
-record, does not migrate automatically, and does not create a backup on load.
-External preset files are converted in memory; only an explicit save replaces
-one.
+damaged preset store recovers its valid records in memory, marks missing index
+slots damaged, logs each ignored record, does not migrate automatically, and
+does not create a backup on load. External preset files are converted in memory;
+only an explicit save replaces one, and those exports write off the GTK thread
+and report failure asynchronously.
 
 ### Winamp codec and seed
 
@@ -124,16 +125,21 @@ comparison for preset selection remains the separate 0.001 dB check.
 ### Input extension and compatibility
 
 The host looks up an optional `get_iplugin_eq_db_v1` symbol on the loaded input
-module. A returned `XmmsInputEqDbV1` is accepted only when its magic, version,
-structure size and plugin descriptor match, its setter is present, and all ten
-band frequencies are finite and positive. Otherwise the host falls back to
+module. The extension descriptor and symbol are declared in the installed
+`xmms/plugin.h` header. A returned `XmmsInputEqDbV1` is accepted only when its
+magic, version, structure size and plugin descriptor match, its setter is
+present, and its `get_band_hz` callback returns ten finite positive band
+frequencies through a synchronized snapshot. Otherwise the host falls back to
 `InputPlugin.set_eq` in legacy units. Bundled mpg123 and ffaudio export the
 extension and keep `set_eq` for older hosts; `InputPlugin` layout, its
-`set_eq` offset, installed headers and existing exported symbols are unchanged.
-Other inputs still export only `get_iplugin_info`.
+`set_eq` offset and existing exported symbols are unchanged. The installed
+`xmms/plugin.h` keeps the existing declarations and adds the optional extension
+types and lookup signature. Other inputs still export only `get_iplugin_info`.
+A staged-install test compiles a sample extension and consumer against the
+installed headers.
 
 Native dB updates clamp finite gains to ±12 dB and reject any NaN or infinity
-before calling the input. The legacy `set_eq` path converts clamped dB values
+before calling the input, and propagate a false return from the native setter. The legacy `set_eq` path converts clamped dB values
 to legacy units. The older control socket commands keep their wire signatures,
 packet ordering and acknowledgements. `CMD_SET_EQ`,
 `CMD_SET_EQ_PREAMP` and `CMD_SET_EQ_BAND` convert legacy floats, clamp finite
@@ -149,7 +155,8 @@ band positions with a cubic spline and converts each fixed spectral bin to a
 gain of `10^(dB/20)`. Its reference bins are 0, 4, 8, 16, 26, 78, 157, 313,
 366 and 418; bins above 418 reuse bin 417. While playing, the reported band
 frequency is `bin × sample_rate / 1152` (half that spacing for band 0), or the
-nominal octave frequency when no rate is known. Only Layer III uses this path.
+nominal octave frequency when no rate is known; the host reads it through a
+synchronized snapshot callback. Only Layer III uses this path.
 
 The FFmpeg input applies preamp as `10^(dB/20)` and cascades ten Q=1 peaking
 filters at 31.25, 62.5, 125, 250, 500, 1000, 2000, 4000, 8000 and 16000 Hz,
@@ -229,6 +236,43 @@ passed through XMMS 1.2.10's sliders, which collapsed 11 nonzero bands to zero.
 For example, the original Pop band at index 5 is byte 34, about −0.9524 dB. An
 existing zero stays zero during migration. The available library's exact file
 lineage is unverified.
+
+## Implementation and verification order
+
+1. Pin the source comparison, inventory and compatibility rules above.
+2. Test the shared conversion contract and the state interface in
+   `test-eq-state`. A migrated finite gain must agree within 0.0001 dB
+   before clamping. Preserve float precision across save and reload.
+3. Exercise versioned readers, asynchronous backup and replacement,
+   failure recovery and two writers sharing a temporary profile. Cover
+   `test-config-persist`, `test-equalizer-presets`, `test-eq-preset-incomplete`,
+   `test-eq-preset-helpers` and `test-eq-preset-groups`.
+4. Verify native and legacy plugin dispatch, export allowlists and
+   control socket ordering with old and new peers. Keep both directions
+   of each compatibility boundary covered.
+5. Switch the state and both decoders together once their adapters are
+   available. Use low-amplitude signals to measure unity, 3.981072× and
+   0.251189× at 0, +12 and −12 dB. Test combined gains and clipping
+   separately. Each saturated legacy control loses up to 0.0412 dB.
+6. Isolate FFmpeg filter history per channel in a separate change. In
+   `test-ffaudio-eq`, inject a 0.5 impulse on each side of a 48 kHz stereo
+   stream with a 1 kHz boost of 6.0206 dB. The other side must stay silent
+   across buffer boundaries. Check mono, bypass and ReplayGain interaction
+   in `test-ffaudio-vorbis`. Compare responses at the same physical
+   frequencies and multiple sample rates before any decoder retirement.
+7. Exercise all 64 Winamp bytes, malformed later records, single and bulk
+   handling and all 17 seed curves in `test-equalizer-presets` and
+   `test-eq-winamp-defaults`. Check attribution and licensing before
+   incorporating data.
+8. Verify keyboard, wheel, pointer, snapping, precise programmatic changes,
+   decoder feedback and translations in `test-equalizer-window` and
+   `test-keyboard-shortcuts`.
+9. Review `test-golden-parity` at 1×, 2× and 3× for normal and shaded
+   windows. Include non-flat curves and third-party skins. Confirm only
+   intended markings change in the flat baseline.
+10. Run the Meson integration checks and compare equivalent benchmark
+    workloads. Publish migration, restore and downgrade guidance with the
+    updated manual, public contracts and changelog.
 
 ## Verification evidence
 

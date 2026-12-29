@@ -322,21 +322,3 @@ void eqp_store_import_winamp(EqPresetStore * store, FILE * file)
 	store->presets = g_list_concat(store->presets, imported);
 	store_submit(store, FALSE, FALSE);
 }
-
-void eqp_write_preset_file(GList * list, const gchar * fname)
-{
-	ConfigFile *cfgfile;
-	gchar *filename;
-	gchar *error = NULL;
-	gboolean ok;
-
-	cfgfile = eqp_store_build_config(list);
-	filename = xmms_user_path(fname);
-	ok = eq_store_write_config_atomic(cfgfile, filename, &error);
-	if (!ok)
-		g_warning("Unable to write equalizer preset store %s: %s",
-			  filename, error ? error : "write failed");
-	g_free(error);
-	g_free(filename);
-	xmms_cfg_free(cfgfile);
-}

@@ -19,17 +19,7 @@
 
 #include <glib.h>
 
-#define EQ_DISPLAY_BANDS 10
-
-typedef struct
-{
-	gboolean playing;
-	gboolean available;
-	gboolean native;
-	gboolean has_frequencies;
-	gdouble frequencies[EQ_DISPLAY_BANDS];
-}
-InputEqInfo;
+#include "input.h"
 
 extern const gdouble eq_display_nominal_hz[EQ_DISPLAY_BANDS];
 

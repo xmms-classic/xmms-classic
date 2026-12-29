@@ -15,22 +15,36 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
 #include <math.h>
+#include <string.h>
 
 #include <gmodule.h>
 
 #include "eq_gain.h"
 #include "input_eq_db.h"
 
-static gboolean valid_frequencies(const XmmsInputEqDbV1 *ext)
+gboolean input_eq_db_band_hz(const XmmsInputEqDbV1 *ext,
+			     double out[XMMS_INPUT_EQ_DB_BANDS])
 {
+	double hz[XMMS_INPUT_EQ_DB_BANDS];
 	guint i;
 
-	if (!ext->band_hz || ext->band_count != XMMS_INPUT_EQ_DB_BANDS)
+	if (!ext || !out || !ext->get_band_hz ||
+	    ext->band_count != XMMS_INPUT_EQ_DB_BANDS)
 		return FALSE;
-	for (i = 0; i < ext->band_count; i++)
-		if (!isfinite(ext->band_hz[i]) || ext->band_hz[i] <= 0.0)
+	if (!ext->get_band_hz(hz))
+		return FALSE;
+	for (i = 0; i < XMMS_INPUT_EQ_DB_BANDS; i++)
+		if (!isfinite(hz[i]) || hz[i] <= 0.0)
 			return FALSE;
+	memcpy(out, hz, sizeof (hz));
 	return TRUE;
+}
+
+static gboolean valid_frequencies(const XmmsInputEqDbV1 *ext)
+{
+	double ignored[XMMS_INPUT_EQ_DB_BANDS];
+
+	return input_eq_db_band_hz(ext, ignored);
 }
 
 const XmmsInputEqDbV1 *input_eq_db_lookup(InputPlugin *plugin)
@@ -71,10 +85,7 @@ gboolean input_plugin_set_eq_db(InputPlugin *plugin, int on, gfloat preamp_db,
 			return FALSE;
 	ext = input_eq_db_lookup(plugin);
 	if (ext)
-	{
-		ext->set_eq_db(on, preamp, bands);
-		return TRUE;
-	}
+		return ext->set_eq_db(on, preamp, bands);
 	if (!plugin->set_eq)
 		return FALSE;
 	if (!eq_gain_db_to_legacy(preamp, &legacy_preamp))

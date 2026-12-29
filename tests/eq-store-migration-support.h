@@ -30,5 +30,6 @@ void test_preset_migration_restart_and_backup(void);
 void test_preset_concurrent_migration_preserves_newer(void);
 void test_preset_interrupted_save_recovers(void);
 void test_external_preset_changes_only_on_save(void);
+void test_preset_gap_recovers_and_blocks_auto_migration(void);
 
 #endif

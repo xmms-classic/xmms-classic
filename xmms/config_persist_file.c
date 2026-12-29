@@ -207,20 +207,39 @@ static void default_unlock(gpointer data)
 
 static _Thread_local gint lock_dir_fd = -1;
 
-static void default_lock_target(gpointer data, const gchar *filename)
+static gboolean default_lock_target(gpointer data, const gchar *filename,
+				    gchar **error)
 {
 	gchar *dir;
+	gint fd;
+	gint saved;
 
 	(void) data;
 	dir = g_path_get_dirname(filename);
-	lock_dir_fd = open(dir, O_RDONLY | O_CLOEXEC);
+	fd = open(dir, O_RDONLY | O_CLOEXEC);
 	g_free(dir);
-	if (lock_dir_fd >= 0 && flock(lock_dir_fd, LOCK_EX) != 0)
+	if (fd < 0)
 	{
-		close(lock_dir_fd);
-		lock_dir_fd = -1;
+		saved = errno;
+		if (error)
+			*error = g_strdup_printf("lock-target: %s",
+						 g_strerror(saved));
+		errno = saved;
+		return FALSE;
 	}
+	if (flock(fd, LOCK_EX) != 0)
+	{
+		saved = errno;
+		close(fd);
+		if (error)
+			*error = g_strdup_printf("lock-target: %s",
+						 g_strerror(saved));
+		errno = saved;
+		return FALSE;
+	}
+	lock_dir_fd = fd;
 	xmms_cfg_lock_file();
+	return TRUE;
 }
 
 static void default_unlock_target(gpointer data, const gchar *filename)
@@ -234,6 +253,120 @@ static void default_unlock_target(gpointer data, const gchar *filename)
 		close(lock_dir_fd);
 		lock_dir_fd = -1;
 	}
+}
+
+gboolean config_persist_write_atomic(const ConfigPersistFileOps *ops,
+				     gpointer ops_data,
+				     const gchar *filename,
+				     const gchar *buffer, gsize length,
+				     gchar **error)
+{
+	guint mode = 0644;
+	gchar *target = NULL;
+	gchar *temp = NULL;
+	gint fd = -1;
+	const gchar *cursor = buffer;
+	gsize remaining = length;
+	const gchar *failed_op = NULL;
+	gint failed_errno = 0;
+	gboolean renamed = FALSE;
+
+	if (error)
+		*error = NULL;
+	if (ops->resolve_target)
+	{
+		if (!ops->resolve_target(ops_data, filename, &target))
+		{
+			failed_op = "resolve";
+			failed_errno = errno;
+			target = NULL;
+			goto fail;
+		}
+	}
+	else
+		target = g_strdup(filename);
+	if (!ops->target_mode(ops_data, target, &mode))
+	{
+		failed_op = "stat";
+		failed_errno = errno;
+		goto fail;
+	}
+	fd = ops->create_temp(ops_data, target, &temp);
+	if (fd < 0)
+	{
+		failed_op = "temp";
+		failed_errno = errno;
+		goto fail;
+	}
+	if (!ops->chmod_fd(ops_data, fd, mode))
+	{
+		failed_op = "chmod";
+		failed_errno = errno;
+		goto fail;
+	}
+	while (remaining > 0)
+	{
+		gssize written = ops->write_fd(ops_data, fd, cursor, remaining);
+
+		if (written < 0)
+		{
+			if (errno == EINTR)
+				continue;
+			failed_op = "write";
+			failed_errno = errno;
+			goto fail;
+		}
+		if (written == 0)
+		{
+			failed_op = "write";
+			failed_errno = EIO;
+			goto fail;
+		}
+		cursor += written;
+		remaining -= (gsize) written;
+	}
+	if (!ops->fsync_fd(ops_data, fd))
+	{
+		failed_op = "fsync";
+		failed_errno = errno;
+		goto fail;
+	}
+	if (!ops->close_fd(ops_data, fd))
+	{
+		fd = -1;
+		failed_op = "close";
+		failed_errno = errno;
+		goto fail;
+	}
+	fd = -1;
+	if (!ops->rename_path(ops_data, temp, target))
+	{
+		failed_op = "rename";
+		failed_errno = errno;
+		goto fail;
+	}
+	renamed = TRUE;
+	if (!ops->fsync_parent(ops_data, target))
+	{
+		failed_op = "fsync-parent";
+		failed_errno = errno;
+		goto fail;
+	}
+	g_free(temp);
+	g_free(target);
+	return TRUE;
+fail:
+	if (fd >= 0)
+		ops->close_fd(ops_data, fd);
+	if (temp && !renamed)
+		ops->remove_path(ops_data, temp);
+	if (error)
+		*error = g_strdup_printf("%s: %s", failed_op,
+					 g_strerror(failed_errno));
+	g_free(temp);
+	g_free(target);
+	errno = failed_errno;
+	return FALSE;
 }
 
 static const ConfigPersistFileOps default_ops = {

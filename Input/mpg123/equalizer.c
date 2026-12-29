@@ -9,18 +9,22 @@ static const double mpg123_eq_nominal_hz[10] = {
 	31.25, 62.5, 125, 250, 500, 1000, 2000, 4000, 8000, 16000
 };
 
-double mpg123_eq_band_hz[10] = {
+static double mpg123_eq_band_hz[10] = {
 	31.25, 62.5, 125, 250, 500, 1000, 2000, 4000, 8000, 16000
 };
+
+G_LOCK_DEFINE_STATIC(mpg123_eq_band_hz_lock);
 
 void mpg123_eq_set_rate(int rate)
 {
 	double spacing;
 
+	G_LOCK(mpg123_eq_band_hz_lock);
 	if (rate <= 0)
 	{
 		for (int i = 0; i < 10; i++)
 			mpg123_eq_band_hz[i] = mpg123_eq_nominal_hz[i];
+		G_UNLOCK(mpg123_eq_band_hz_lock);
 		return;
 	}
 	spacing = (double) rate / 1152.0;
@@ -31,6 +35,16 @@ void mpg123_eq_set_rate(int rate)
 		mpg123_eq_band_hz[i] = bin > 0 ? bin * spacing :
 			spacing * 0.5;
 	}
+	G_UNLOCK(mpg123_eq_band_hz_lock);
+}
+
+void mpg123_eq_get_band_hz(double *out)
+{
+	if (!out)
+		return;
+	G_LOCK(mpg123_eq_band_hz_lock);
+	memcpy(out, mpg123_eq_band_hz, sizeof (mpg123_eq_band_hz));
+	G_UNLOCK(mpg123_eq_band_hz_lock);
 }
 
 static void init_spline(float *x, float *y, int n, float *y2)
@@ -81,7 +95,7 @@ static float eval_spline(float xa[], float ya[], float y2a[], int n, float x)
 		* (h * h) / 6.0);
 }
 
-void mpg123_set_eq_db(int on, float preamp_db, const float *bands_db)
+gboolean mpg123_set_eq_db(int on, float preamp_db, const float *bands_db)
 {
 	float x[] =
 	{0, 1, 2, 3, 4, 5, 6, 7, 8, 9}, yf[10], val, band[10];
@@ -91,13 +105,13 @@ void mpg123_set_eq_db(int on, float preamp_db, const float *bands_db)
 	if (!on)
 	{
 		mpg123_info->eq_active = FALSE;
-		return;
+		return TRUE;
 	}
 	if (!bands_db || !eq_gain_clamp_db(preamp_db, &preamp))
-		return;
+		return FALSE;
 	for (i = 0; i < 10; i++)
 		if (!eq_gain_clamp_db(bands_db[i], &bands[i]))
-			return;
+			return FALSE;
 	mpg123_info->eq_active = TRUE;
 	for (i = 0; i < 10; i++)
 		band[i] = bands[i] + preamp;
@@ -116,6 +130,7 @@ void mpg123_set_eq_db(int on, float preamp_db, const float *bands_db)
 	for (i = mpg123_eq_bands[9]; i < 576; i++)
 		mpg123_info->eq_mul[i] =
 			mpg123_info->eq_mul[mpg123_eq_bands[9] - 1];
+	return TRUE;
 }
 
 void mpg123_set_eq(int on, float preamp, float *b)

@@ -372,7 +372,12 @@ static void test_mpg123_native_response(void)
 	memcpy(saved, info.eq_mul, sizeof saved);
 	mpg123_set_eq_db(TRUE, 40.0f, overrange);
 	g_assert_cmpmem(saved, sizeof saved, info.eq_mul, sizeof saved);
-	mpg123_set_eq_db(FALSE, 0.0f, bands);
+	float invalid[10] = { 0 };
+
+	invalid[4] = NAN;
+	g_assert_false(mpg123_set_eq_db(TRUE, NAN, bands));
+	g_assert_false(mpg123_set_eq_db(TRUE, 0.0f, invalid));
+	g_assert_true(mpg123_set_eq_db(FALSE, 0.0f, bands));
 	g_assert_false(info.eq_active);
 }
 
@@ -407,28 +412,31 @@ static void test_mpg123_legacy_and_frequency(void)
 	g_test_message("mpg123 legacy saturation: db %.4f lost %.4f dB",
 		       db, lost_db);
 
-	mpg123_eq_set_rate(44100);
+	double hz[10];
 	double ratio = 96000.0 / 44100.0;
 	double ref[10];
 
+	mpg123_eq_set_rate(44100);
+	mpg123_eq_get_band_hz(hz);
 	for (int i = 1; i < 10; i++)
-		assert_ratio(mpg123_eq_band_hz[i],
-			     eq_bins[i] * 44100.0 / 1152.0, 1e-9);
+		assert_ratio(hz[i], eq_bins[i] * 44100.0 / 1152.0, 1e-9);
 	mpg123_eq_set_rate(96000);
+	mpg123_eq_get_band_hz(hz);
 	for (int i = 0; i < 10; i++)
 	{
-		ref[i] = mpg123_eq_band_hz[i];
-		g_assert_cmpfloat(mpg123_eq_band_hz[i], >, 0.0);
+		ref[i] = hz[i];
+		g_assert_cmpfloat(hz[i], >, 0.0);
 		if (i > 0)
-			g_assert_cmpfloat(mpg123_eq_band_hz[i], >,
-					  mpg123_eq_band_hz[i - 1]);
+			g_assert_cmpfloat(hz[i], >, hz[i - 1]);
 	}
 	mpg123_eq_set_rate(44100);
+	mpg123_eq_get_band_hz(hz);
 	for (int i = 0; i < 10; i++)
-		assert_ratio(mpg123_eq_band_hz[i] * ratio, ref[i], 1e-6);
+		assert_ratio(hz[i] * ratio, ref[i], 1e-6);
 	mpg123_eq_set_rate(0);
+	mpg123_eq_get_band_hz(hz);
 	for (int i = 0; i < 10; i++)
-		assert_ratio(mpg123_eq_band_hz[i], nominal_hz[i], 1e-9);
+		assert_ratio(hz[i], nominal_hz[i], 1e-9);
 }
 
 void ffaudio_register_eq_native_tests(void)

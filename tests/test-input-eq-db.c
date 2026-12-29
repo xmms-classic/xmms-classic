@@ -37,7 +37,9 @@ enum
 	FIXTURE_EQ_BAD_BAND_COUNT,
 	FIXTURE_EQ_NULL_BAND_HZ,
 	FIXTURE_EQ_BAD_BAND_HZ,
+	FIXTURE_EQ_BAND_HZ_FAILS,
 	FIXTURE_EQ_NULL_EXTENSION,
+	FIXTURE_EQ_SETTER_REJECT,
 };
 
 typedef struct
@@ -149,6 +151,7 @@ static void test_native_host(void)
 	};
 	gfloat recorded[XMMS_INPUT_EQ_DB_BANDS];
 	gfloat invalid[XMMS_INPUT_EQ_DB_BANDS];
+	double hz[XMMS_INPUT_EQ_DB_BANDS];
 	guint i;
 
 	fixture_reset(&loaded);
@@ -160,9 +163,10 @@ static void test_native_host(void)
 	g_assert_true(ext->plugin == loaded.plugin);
 	g_assert_nonnull(ext->set_eq_db);
 	g_assert_cmpuint(ext->band_count, ==, XMMS_INPUT_EQ_DB_BANDS);
-	g_assert_nonnull(ext->band_hz);
+	g_assert_nonnull(ext->get_band_hz);
+	g_assert_true(input_eq_db_band_hz(ext, hz));
 	for (i = 0; i < ext->band_count; i++)
-		g_assert_cmpfloat(ext->band_hz[i], >, 0.0);
+		g_assert_cmpfloat(hz[i], >, 0.0);
 
 	g_assert_true(input_plugin_set_eq_db(loaded.plugin, TRUE, 30.0f,
 					     native_bands));
@@ -291,10 +295,32 @@ static void test_mismatched_extension_falls_back(void)
 	close_plugin(&loaded);
 }
 
+static void test_native_setter_rejection(void)
+{
+	LoadedPlugin loaded = load_plugin(FIXTURE_EQ_MODULE);
+	const gfloat bands[XMMS_INPUT_EQ_DB_BANDS] = { 0 };
+
+	fixture_reset(&loaded);
+	fixture_set_mode(&loaded, FIXTURE_EQ_SETTER_REJECT);
+	g_assert_nonnull(input_eq_db_lookup(loaded.plugin));
+	g_assert_false(input_plugin_set_eq_db(loaded.plugin, TRUE, 1.5f,
+					      bands));
+	g_assert_cmpint(fixture_call_count(&loaded,
+					   "fixture_eq_native_calls"), ==, 1);
+	g_assert_cmpint(fixture_call_count(&loaded,
+					   "fixture_eq_legacy_calls"), ==, 0);
+	fixture_reset(&loaded);
+	fixture_set_mode(&loaded, FIXTURE_EQ_VALID);
+	close_plugin(&loaded);
+}
+
 static void test_bundled_mpg123_extension(void)
 {
 	LoadedPlugin loaded = load_plugin(MPG123_MODULE);
 	const XmmsInputEqDbV1 *ext = input_eq_db_lookup(loaded.plugin);
+	double hz[XMMS_INPUT_EQ_DB_BANDS];
+	gfloat zeros[XMMS_INPUT_EQ_DB_BANDS] = { 0 };
+	gfloat invalid[XMMS_INPUT_EQ_DB_BANDS] = { 0 };
 	guint i;
 
 	g_assert_nonnull(ext);
@@ -303,16 +329,20 @@ static void test_bundled_mpg123_extension(void)
 	g_assert_cmpuint(ext->struct_size, ==, sizeof (XmmsInputEqDbV1));
 	g_assert_true(ext->plugin == loaded.plugin);
 	g_assert_nonnull(ext->set_eq_db);
+	g_assert_nonnull(ext->get_band_hz);
 	g_assert_nonnull(loaded.plugin->set_eq);
 	g_assert_cmpuint(ext->band_count, ==, XMMS_INPUT_EQ_DB_BANDS);
+	g_assert_true(input_eq_db_band_hz(ext, hz));
 	for (i = 0; i < ext->band_count; i++)
 	{
-		g_assert_true(isfinite(ext->band_hz[i]));
-		g_assert_cmpfloat(ext->band_hz[i], >, 0.0);
+		g_assert_true(isfinite(hz[i]));
+		g_assert_cmpfloat(hz[i], >, 0.0);
 		if (i > 0)
-			g_assert_cmpfloat(ext->band_hz[i], >,
-					  ext->band_hz[i - 1]);
+			g_assert_cmpfloat(hz[i], >, hz[i - 1]);
 	}
+	invalid[3] = NAN;
+	g_assert_false(ext->set_eq_db(TRUE, NAN, zeros));
+	g_assert_false(ext->set_eq_db(TRUE, 0.0f, invalid));
 	close_plugin(&loaded);
 }
 
@@ -328,6 +358,8 @@ int main(int argc, char **argv)
 			test_new_host_with_legacy_module);
 	g_test_add_func("/input-eq-db/mismatch-fallback",
 			test_mismatched_extension_falls_back);
+	g_test_add_func("/input-eq-db/native-setter-reject",
+			test_native_setter_rejection);
 	g_test_add_func("/input-eq-db/bundled-mpg123",
 			test_bundled_mpg123_extension);
 	return g_test_run();

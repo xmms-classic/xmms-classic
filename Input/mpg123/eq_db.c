@@ -20,7 +20,14 @@
 static gboolean mpg123_eq_db_set(int on, gfloat preamp_db,
 				 const gfloat *bands_db)
 {
-	mpg123_set_eq_db(on, preamp_db, bands_db);
+	return mpg123_set_eq_db(on, preamp_db, bands_db);
+}
+
+static gboolean mpg123_eq_db_get_band_hz(double *out)
+{
+	if (!out)
+		return FALSE;
+	mpg123_eq_get_band_hz(out);
 	return TRUE;
 }
 
@@ -30,7 +37,7 @@ static const XmmsInputEqDbV1 mpg123_eq_db = {
 	.struct_size = sizeof (XmmsInputEqDbV1),
 	.plugin = &mpg123_ip,
 	.set_eq_db = mpg123_eq_db_set,
-	.band_hz = mpg123_eq_band_hz,
+	.get_band_hz = mpg123_eq_db_get_band_hz,
 	.band_count = XMMS_INPUT_EQ_DB_BANDS,
 };
 

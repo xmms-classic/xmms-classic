@@ -195,6 +195,47 @@ static void test_config_interrupted_backup_recovers(void)
 	teardown_profile(dir);
 }
 
+static void test_config_non_editing_save_twice_preserves(void)
+{
+	gchar *dir = setup_profile("config-non-editing");
+	gchar *path = profile_path(dir, "config");
+	ConfigFile *file;
+	gfloat preamp = 0.0f;
+	gint snap = 0;
+	guint i;
+
+	write_text(path, "[xmms]\n"
+		   "equalizer_gain_format=db-v1\n"
+		   "equalizer_preamp=0\n"
+		   "snap_distance=17\n");
+	read_config();
+	write_text(path, "[xmms]\n"
+		   "equalizer_gain_format=db-v1\n"
+		   "equalizer_preamp=5\n"
+		   "snap_distance=17\n");
+	for (i = 0; i < 2; i++)
+	{
+		save_config();
+		g_assert_true(config_save_flush());
+		file = xmms_cfg_open_file(path);
+		g_assert_nonnull(file);
+		g_assert_true(marker_is(file, "xmms",
+					EQ_GAIN_FORMAT_CONFIG_KEY,
+					EQ_GAIN_FORMAT_DB_V1_VALUE));
+		g_assert_true(xmms_cfg_read_float(file, "xmms",
+						  "equalizer_preamp",
+						  &preamp));
+		g_assert_cmpfloat(preamp, ==, 5.0f);
+		g_assert_true(xmms_cfg_read_int(file, "xmms", "snap_distance",
+						&snap));
+		g_assert_cmpint(snap, ==, 17);
+		xmms_cfg_free(file);
+	}
+	g_assert_cmpfloat(cfg.equalizer_preamp, ==, 0.0f);
+	g_free(path);
+	teardown_profile(dir);
+}
+
 int main(int argc, char **argv)
 {
 	GError *error = NULL;
@@ -211,6 +252,8 @@ int main(int argc, char **argv)
 			test_config_partial_and_future);
 	g_test_add_func("/eq-store-migration/config-interrupted-backup",
 			test_config_interrupted_backup_recovers);
+	g_test_add_func("/eq-store-migration/config-non-editing-save-twice",
+			test_config_non_editing_save_twice_preserves);
 	g_test_add_func("/eq-store-migration/preset-legacy-restart",
 			test_preset_migration_restart_and_backup);
 	g_test_add_func("/eq-store-migration/preset-concurrent-newer",
@@ -219,6 +262,8 @@ int main(int argc, char **argv)
 			test_preset_interrupted_save_recovers);
 	g_test_add_func("/eq-store-migration/external-only-on-save",
 			test_external_preset_changes_only_on_save);
+	g_test_add_func("/eq-store-migration/preset-gap-recovery",
+			test_preset_gap_recovers_and_blocks_auto_migration);
 	ret = g_test_run();
 	remove_tree(runtime_root);
 	g_free(runtime_root);

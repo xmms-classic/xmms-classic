@@ -727,6 +727,16 @@ test(
   timeout: test_timeout,
 )
 test(
+  'test-installed-headers',
+  test_runner,
+  args: ['--', tests_source_dir / 'test-installed-headers.sh', build_root],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['integration', 'portability'],
+  depends: [libxmms],
+  timeout: test_timeout,
+)
+test(
   'test-pixel-baselines',
   test_runner,
   args: ['--', tests_source_dir / 'test-pixel-baselines.sh', baseline_dir],
@@ -1163,6 +1173,7 @@ test(
 
 eq_tests = [
   'test-equalizer-presets',
+  'test-eq-preset-export',
   'test-eq-preset-incomplete',
   'test-eq-winamp-defaults',
   'test-eq-winamp-codec',
@@ -1247,10 +1258,13 @@ exe = executable(
     'test-eq-state.c',
     '../xmms/eq_state.c',
     '../xmms/eq_gain.c',
+    '../xmms/eq_store_format.c',
+    '../xmms/config_persist.c',
+    '../xmms/config_persist_file.c',
     '../libxmms/configfile.c',
   ),
   include_directories: test_include_dirs,
-  dependencies: common_deps + m_deps,
+  dependencies: common_deps + [threads_dep] + m_deps,
   c_args: test_common_c_args,
   install: false,
 )
@@ -1515,6 +1529,32 @@ test(
   depends: [exe],
   timeout: test_timeout,
 )
+exe = executable(
+  'test-config-eq',
+  files(
+    'test-config-eq.c',
+    '../xmms/config_persist.c',
+    '../xmms/config_persist_file.c',
+    '../xmms/config_eq.c',
+    '../xmms/eq_store_format.c',
+    '../xmms/eq_gain.c',
+    '../libxmms/configfile.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [threads_dep] + m_deps,
+  c_args: test_common_c_args + have_config,
+  install: false,
+)
+test(
+  'test-config-eq',
+  test_runner,
+  args: ['--', tests_build_dir / 'test-config-eq'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['unit'],
+  depends: [exe],
+  timeout: test_timeout,
+)
 
 exe = executable(
   'test-config-persist-recovery',
@@ -1770,6 +1810,8 @@ exe = executable(
     '../xmms/mainwin_config.c',
     '../xmms/config_eq.c',
     '../xmms/eq_store_format.c',
+    '../xmms/config_persist.c',
+    '../xmms/config_persist_file.c',
     '../xmms/eq_gain.c',
     '../xmms/window_positions_config.c',
     '../xmms/cvr_default.c',
@@ -1781,7 +1823,7 @@ exe = executable(
     '../libxmms/trace.c',
   ),
   include_directories: test_include_dirs,
-  dependencies: common_deps + m_deps,
+  dependencies: common_deps + [threads_dep] + m_deps,
   c_args: test_common_c_args + have_config,
   install: false,
 )

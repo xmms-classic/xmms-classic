@@ -65,116 +65,6 @@ guint config_persist_backoff_delay_ms(guint base_ms, guint max_ms,
 	}
 	return (guint) MIN(delay, (guint64) max_ms);
 }
-static gboolean persist_write_atomic(ConfigPersistWriter *writer,
-				     const gchar *filename,
-				     const gchar *buffer, gsize length,
-				     gchar **error)
-{
-	guint mode = 0644;
-	gchar *target = NULL;
-	gchar *temp = NULL;
-	gint fd = -1;
-	const gchar *cursor = buffer;
-	gsize remaining = length;
-	const gchar *failed_op = NULL;
-	gint failed_errno = 0;
-	gboolean renamed = FALSE;
-	if (writer->ops->resolve_target)
-	{
-		if (!writer->ops->resolve_target(writer->ops_data, filename,
-						 &target))
-		{
-			failed_op = "resolve";
-			failed_errno = errno;
-			target = NULL;
-			goto fail;
-		}
-	}
-	else
-		target = g_strdup(filename);
-	if (!writer->ops->target_mode(writer->ops_data, target, &mode))
-	{
-		failed_op = "stat";
-		failed_errno = errno;
-		goto fail;
-	}
-	fd = writer->ops->create_temp(writer->ops_data, target, &temp);
-	if (fd < 0)
-	{
-		failed_op = "temp";
-		failed_errno = errno;
-		goto fail;
-	}
-	if (!writer->ops->chmod_fd(writer->ops_data, fd, mode))
-	{
-		failed_op = "chmod";
-		failed_errno = errno;
-		goto fail;
-	}
-	while (remaining > 0)
-	{
-		gssize written = writer->ops->write_fd(writer->ops_data, fd,
-						       cursor, remaining);
-		if (written < 0)
-		{
-			if (errno == EINTR)
-				continue;
-			failed_op = "write";
-			failed_errno = errno;
-			goto fail;
-		}
-		if (written == 0)
-		{
-			failed_op = "write";
-			failed_errno = EIO;
-			goto fail;
-		}
-		cursor += written;
-		remaining -= (gsize) written;
-	}
-	if (!writer->ops->fsync_fd(writer->ops_data, fd))
-	{
-		failed_op = "fsync";
-		failed_errno = errno;
-		goto fail;
-	}
-	if (!writer->ops->close_fd(writer->ops_data, fd))
-	{
-		fd = -1;
-		failed_op = "close";
-		failed_errno = errno;
-		goto fail;
-	}
-	fd = -1;
-	if (!writer->ops->rename_path(writer->ops_data, temp, target))
-	{
-		failed_op = "rename";
-		failed_errno = errno;
-		goto fail;
-	}
-	renamed = TRUE;
-	if (!writer->ops->fsync_parent(writer->ops_data, target))
-	{
-		failed_op = "fsync-parent";
-		failed_errno = errno;
-		goto fail;
-	}
-	g_free(temp);
-	g_free(target);
-	return TRUE;
-fail:
-	if (fd >= 0)
-		writer->ops->close_fd(writer->ops_data, fd);
-	if (temp && !renamed)
-		writer->ops->remove_path(writer->ops_data, temp);
-	if (error)
-		*error = g_strdup_printf("%s: %s", failed_op,
-					 g_strerror(failed_errno));
-	g_free(temp);
-	g_free(target);
-	errno = failed_errno;
-	return FALSE;
-}
 static void persist_job_free(ConfigPersistWriter *writer,
 			     ConfigPersistJob *job)
 {
@@ -199,6 +89,7 @@ static gpointer persist_worker(gpointer data)
 		gchar *error = NULL;
 		gsize length = 0;
 		gboolean ok;
+		gboolean locked;
 		while (!writer->stop)
 		{
 			gint64 now;
@@ -226,32 +117,57 @@ static gpointer persist_worker(gpointer data)
 		generation = job->generation;
 		writer->writing = TRUE;
 		g_mutex_unlock(&writer->lock);
+		locked = TRUE;
 		if (writer->ops->lock_target)
-			writer->ops->lock_target(writer->ops_data,
-						 job->filename);
+		{
+			gchar *lock_error = NULL;
+
+			locked = writer->ops->lock_target(writer->ops_data,
+							  job->filename,
+							  &lock_error);
+			if (!locked)
+			{
+				error = lock_error ? lock_error :
+					g_strdup("lock-target: failed");
+				errno = EIO;
+			}
+		}
 		else if (writer->ops->lock)
 			writer->ops->lock(writer->ops_data);
-		buffer = writer->serialize(job->snapshot, &length);
-		if (!buffer)
+		if (locked)
 		{
-			gchar *detail = writer->error_detail ?
-				writer->error_detail(job->snapshot) : NULL;
-			ok = FALSE;
-			error = detail ? detail :
-				g_strdup("serialize: failed");
-			errno = EIO;
+			buffer = writer->serialize(job->snapshot, &length);
+			if (!buffer)
+			{
+				gchar *detail = writer->error_detail ?
+					writer->error_detail(job->snapshot) :
+					NULL;
+
+				ok = FALSE;
+				error = detail ? detail :
+					g_strdup("serialize: failed");
+				errno = EIO;
+			}
+			else
+			{
+				ok = config_persist_write_atomic(
+					writer->ops, writer->ops_data,
+					job->filename, buffer, length,
+					&error);
+				g_free(buffer);
+			}
+			if (writer->ops->lock_target)
+			{
+				if (writer->ops->unlock_target)
+					writer->ops->unlock_target(
+						writer->ops_data,
+						job->filename);
+			}
+			else if (writer->ops->unlock)
+				writer->ops->unlock(writer->ops_data);
 		}
 		else
-		{
-			ok = persist_write_atomic(writer, job->filename,
-						  buffer, length, &error);
-			g_free(buffer);
-		}
-		if (writer->ops->unlock_target)
-			writer->ops->unlock_target(writer->ops_data,
-						   job->filename);
-		else if (writer->ops->unlock)
-			writer->ops->unlock(writer->ops_data);
+			ok = FALSE;
 		if (writer->complete)
 			writer->complete(writer->complete_data, job->snapshot,
 					 ok, error);

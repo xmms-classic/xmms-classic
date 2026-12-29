@@ -63,6 +63,17 @@ static gboolean ffaudio_eq_db_set(int on, gfloat preamp_db,
 	return ffaudio_plugin_set_eq_db(on, preamp_db, bands_db);
 }
 
+static gboolean ffaudio_eq_db_get_band_hz(double *out)
+{
+	guint i;
+
+	if (!out)
+		return FALSE;
+	for (i = 0; i < FFAUDIO_EQ_BANDS; i++)
+		out[i] = ffaudio_eq_band_hz[i];
+	return TRUE;
+}
+
 static XmmsInputEqDbV1 ffaudio_eq_db;
 static gsize ffaudio_eq_db_once;
 
@@ -80,7 +91,7 @@ const XmmsInputEqDbV1 *get_iplugin_eq_db_v1(InputPlugin *plugin)
 			.struct_size = sizeof (XmmsInputEqDbV1),
 			.plugin = descriptor,
 			.set_eq_db = ffaudio_eq_db_set,
-			.band_hz = ffaudio_eq_band_hz,
+			.get_band_hz = ffaudio_eq_db_get_band_hz,
 			.band_count = FFAUDIO_EQ_BANDS,
 		};
 		g_once_init_leave(&ffaudio_eq_db_once, 1);

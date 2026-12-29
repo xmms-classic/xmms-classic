@@ -113,8 +113,7 @@ static gchar *config_snapshot_serialize(gpointer data, gsize *length)
 	ConfigSnapshot *snapshot = data;
 	ConfigFile *merged = xmms_cfg_open_file(snapshot->filename);
 	gboolean existed = merged != NULL;
-	GString *out;
-	GList *section_node, *line_node;
+	gchar *buffer;
 
 	if (!merged)
 		merged = xmms_cfg_new();
@@ -125,29 +124,9 @@ static gchar *config_snapshot_serialize(gpointer data, gsize *length)
 		xmms_cfg_free(merged);
 		return NULL;
 	}
-	out = g_string_new(NULL);
-	for (section_node = merged->sections; section_node;
-	     section_node = g_list_next(section_node))
-	{
-		ConfigSection *section = section_node->data;
-
-		if (!section->lines)
-			continue;
-		g_string_append_printf(out, "[%s]\n", section->name);
-		for (line_node = section->lines; line_node;
-		     line_node = g_list_next(line_node))
-		{
-			ConfigLine *line = line_node->data;
-
-			g_string_append_printf(out, "%s=%s\n", line->key,
-					       line->value);
-		}
-		g_string_append_c(out, '\n');
-	}
+	buffer = eq_store_config_serialize(merged, length);
 	xmms_cfg_free(merged);
-	if (length)
-		*length = out->len;
-	return g_string_free(out, FALSE);
+	return buffer;
 }
 
 static gboolean config_save_deliver(gpointer data)

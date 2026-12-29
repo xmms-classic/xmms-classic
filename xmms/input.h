@@ -18,7 +18,21 @@
 #ifndef INPUT_H
 #define INPUT_H
 
-#include "eq_display.h"
+#include <glib.h>
+
+#include "plugin.h"
+
+#define EQ_DISPLAY_BANDS 10
+
+typedef struct
+{
+	gboolean playing;
+	gboolean available;
+	gboolean native;
+	gboolean has_frequencies;
+	gdouble frequencies[EQ_DISPLAY_BANDS];
+}
+InputEqInfo;
 
 struct InputPluginData
 {

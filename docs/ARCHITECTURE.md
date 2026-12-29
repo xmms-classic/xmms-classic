@@ -414,8 +414,9 @@ flowchart LR
 Two details matter for readers of the code:
 
 - **The equalizer is input-side.** The host prefers the optional
-  `get_iplugin_eq_db_v1` extension with native dB gains and falls back to
-  `InputPlugin.set_eq` in legacy units. It does not go through the Effect
+  `get_iplugin_eq_db_v1` extension declared in the installed `xmms/plugin.h`
+  with native dB gains and a synchronized frequency snapshot, and falls back
+  to `InputPlugin.set_eq` in legacy units. It does not go through the Effect
   chain, so only decoders that implement equalization filter audio.
 - **Effects and conversion run on the producer side.** The adapter's
   `OutputCoreEffectOps.process` is called from `output_core_write()` on the

@@ -19,28 +19,9 @@
 
 #include "xmms/plugin.h"
 
-#define XMMS_INPUT_EQ_DB_BANDS 10
-#define XMMS_INPUT_EQ_DB_V1_MAGIC 0x45514442u
-#define XMMS_INPUT_EQ_DB_V1_VERSION 1u
-
-typedef struct _XmmsInputEqDbV1 XmmsInputEqDbV1;
-typedef gboolean (*XmmsInputEqDbSetter)(int on, gfloat preamp_db,
-					const gfloat *bands_db);
-
-struct _XmmsInputEqDbV1
-{
-	guint32 magic;
-	guint32 version;
-	guint32 struct_size;
-	InputPlugin *plugin;
-	XmmsInputEqDbSetter set_eq_db;
-	const double *band_hz;
-	guint band_count;
-};
-
-typedef const XmmsInputEqDbV1 *(*XmmsGetInputEqDbV1Func)(InputPlugin *plugin);
-
 const XmmsInputEqDbV1 *input_eq_db_lookup(InputPlugin *plugin);
+gboolean input_eq_db_band_hz(const XmmsInputEqDbV1 *ext,
+			     double out[XMMS_INPUT_EQ_DB_BANDS]);
 gboolean input_plugin_set_eq_db(InputPlugin *plugin, int on, gfloat preamp_db,
 				const gfloat *bands_db);
 

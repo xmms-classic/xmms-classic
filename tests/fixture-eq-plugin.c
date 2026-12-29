@@ -13,7 +13,9 @@ enum
 	FIXTURE_EQ_BAD_BAND_COUNT,
 	FIXTURE_EQ_NULL_BAND_HZ,
 	FIXTURE_EQ_BAD_BAND_HZ,
+	FIXTURE_EQ_BAND_HZ_FAILS,
 	FIXTURE_EQ_NULL_EXTENSION,
+	FIXTURE_EQ_SETTER_REJECT,
 };
 
 static InputPlugin plugin;
@@ -53,7 +55,31 @@ static gboolean native_set_eq(int on, gfloat preamp, const gfloat *bands)
 	native_on = on;
 	native_preamp = preamp;
 	memcpy(native_bands, bands, sizeof native_bands);
+	return mode != FIXTURE_EQ_SETTER_REJECT;
+}
+
+static gboolean good_band_hz(double *out)
+{
+	guint i;
+
+	for (i = 0; i < XMMS_INPUT_EQ_DB_BANDS; i++)
+		out[i] = band_hz[i];
 	return TRUE;
+}
+
+static gboolean bad_band_hz_get(double *out)
+{
+	guint i;
+
+	for (i = 0; i < XMMS_INPUT_EQ_DB_BANDS; i++)
+		out[i] = bad_band_hz[i];
+	return TRUE;
+}
+
+static gboolean failing_band_hz(double *out)
+{
+	(void) out;
+	return FALSE;
 }
 #endif
 
@@ -103,7 +129,7 @@ const XmmsInputEqDbV1 *get_iplugin_eq_db_v1(InputPlugin *descriptor)
 		.struct_size = sizeof (XmmsInputEqDbV1),
 		.plugin = descriptor,
 		.set_eq_db = native_set_eq,
-		.band_hz = band_hz,
+		.get_band_hz = good_band_hz,
 		.band_count = XMMS_INPUT_EQ_DB_BANDS,
 	};
 	switch (mode)
@@ -127,10 +153,13 @@ const XmmsInputEqDbV1 *get_iplugin_eq_db_v1(InputPlugin *descriptor)
 		extension.band_count--;
 		break;
 	case FIXTURE_EQ_NULL_BAND_HZ:
-		extension.band_hz = NULL;
+		extension.get_band_hz = NULL;
 		break;
 	case FIXTURE_EQ_BAD_BAND_HZ:
-		extension.band_hz = bad_band_hz;
+		extension.get_band_hz = bad_band_hz_get;
+		break;
+	case FIXTURE_EQ_BAND_HZ_FAILS:
+		extension.get_band_hz = failing_band_hz;
 		break;
 	default:
 		break;

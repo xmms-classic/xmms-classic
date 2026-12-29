@@ -15,6 +15,7 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
 
+#include <locale.h>
 #include <math.h>
 #include <string.h>
 
@@ -23,6 +24,7 @@
 #include "../xmms/xmms.h"
 #include "../xmms/eq_gain.h"
 #include "../xmms/eq_state.h"
+#include "../xmms/eq_store_format.h"
 #include "../libxmms/configfile.h"
 
 Config cfg;
@@ -283,7 +285,7 @@ static void test_save_load_preserves_precision(void)
 	{
 		g_assert_true(eq_gain_legacy_to_db(legacy[i], &values[i]));
 		g_snprintf(key, sizeof (key), "gain%u", i);
-		xmms_cfg_write_float(out, "equalizer", key, values[i]);
+		eq_store_write_gain(out, "equalizer", key, values[i]);
 	}
 	path = g_build_filename(dir, "config", NULL);
 	g_assert_true(xmms_cfg_write_file(out, path));
@@ -338,6 +340,38 @@ static void test_position_mapping_roundtrips(void)
 	}
 }
 
+static void test_gain_write_locale_independent(void)
+{
+	static const gchar *const locales[] = {
+		"de_DE.UTF-8", "fr_FR.UTF-8", "de_DE", "fr_FR"
+	};
+	ConfigFile *cfg = xmms_cfg_new();
+	gchar *saved = g_strdup(setlocale(LC_NUMERIC, NULL));
+	gchar *value = NULL;
+	gboolean found = FALSE;
+	guint i;
+
+	for (i = 0; i < G_N_ELEMENTS(locales); i++)
+		if (setlocale(LC_NUMERIC, locales[i]))
+		{
+			found = TRUE;
+			break;
+		}
+	if (found)
+	{
+		eq_store_write_gain(cfg, "equalizer", "gain", 3.5f);
+		g_assert_true(xmms_cfg_read_string(cfg, "equalizer", "gain",
+						   &value));
+		g_assert_cmpstr(value, ==, "3.5");
+		g_free(value);
+	}
+	else
+		g_test_message("no decimal-comma locale installed");
+	setlocale(LC_NUMERIC, saved);
+	g_free(saved);
+	xmms_cfg_free(cfg);
+}
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
@@ -362,6 +396,8 @@ int main(int argc, char **argv)
 			test_set_preamp_commits_config_and_playback);
 	g_test_add_func("/eq-state/set-values-commits-once",
 			test_set_values_commits_once);
+	g_test_add_func("/eq-state/gain-write-locale-independent",
+			test_gain_write_locale_independent);
 
 	return g_test_run();
 }

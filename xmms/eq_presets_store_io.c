@@ -78,11 +78,55 @@ static void convert_legacy_presets(GList * list)
 	}
 }
 
+typedef struct
+{
+	gint index;
+	gchar *name;
+}
+PresetRef;
+
+static gboolean preset_key_index(const gchar * key, gint * index)
+{
+	const gchar *cursor;
+	gchar *end = NULL;
+	gint64 value;
+
+	if (!g_str_has_prefix(key, "Preset"))
+		return FALSE;
+	cursor = key + 6;
+	if (!g_ascii_isdigit(*cursor))
+		return FALSE;
+	value = g_ascii_strtoll(cursor, &end, 10);
+	if (!end || *end || value < 0 || value > G_MAXINT)
+		return FALSE;
+	*index = (gint) value;
+	return TRUE;
+}
+
+static gint preset_ref_compare(gconstpointer a, gconstpointer b)
+{
+	const PresetRef *ra = *(const PresetRef * const *) a;
+	const PresetRef *rb = *(const PresetRef * const *) b;
+
+	return ra->index < rb->index ? -1 : (ra->index > rb->index ? 1 : 0);
+}
+
+static void preset_ref_free(gpointer data)
+{
+	PresetRef *ref = data;
+
+	g_free(ref->name);
+	g_free(ref);
+}
+
 gboolean eqp_store_parse_config(ConfigFile * cfgfile, gboolean manual,
 				EqPresetParsed * out)
 {
 	gboolean legacy;
-	gint p = 0;
+	GList *section_node;
+	GPtrArray *refs;
+	guint r;
+	gint expected = 0;
 
 	memset(out, 0, sizeof (*out));
 	out->grouped = xmms_cfg_read_string(cfgfile, "Presets", "Grouped",
@@ -95,21 +139,52 @@ gboolean eqp_store_parse_config(ConfigFile * cfgfile, gboolean manual,
 	if (out->format == EQ_GAIN_FORMAT_UNKNOWN)
 		return TRUE;
 	legacy = out->format == EQ_GAIN_FORMAT_ABSENT;
-	for (;;)
+	refs = g_ptr_array_new_with_free_func(preset_ref_free);
+	for (section_node = cfgfile->sections; section_node;
+	     section_node = g_list_next(section_node))
 	{
-		gchar section[21];
-		gchar *name = NULL;
+		ConfigSection *section = section_node->data;
+		GList *line_node;
+
+		if (g_strcmp0(section->name, "Presets") != 0)
+			continue;
+		for (line_node = section->lines; line_node;
+		     line_node = g_list_next(line_node))
+		{
+			ConfigLine *line = line_node->data;
+			PresetRef *ref;
+			gint index;
+
+			if (!preset_key_index(line->key, &index))
+				continue;
+			ref = g_new0(PresetRef, 1);
+			ref->index = index;
+			ref->name = g_strdup(line->value ? line->value : "");
+			g_ptr_array_add(refs, ref);
+		}
+		break;
+	}
+	g_ptr_array_sort(refs, preset_ref_compare);
+	for (r = 0; r < refs->len; r++)
+	{
+		PresetRef *ref = g_ptr_array_index(refs, r);
 		EqPreset *preset;
+		const gchar *name = ref->name;
 		gboolean valid = TRUE;
 		gint i;
 
-		g_snprintf(section, sizeof (section), "Preset%d", p++);
-		if (!xmms_cfg_read_string(cfgfile, "Presets", section, &name))
-			break;
+		if (ref->index != expected)
+		{
+			g_warning("Equalizer preset store is missing "
+				  "Preset%d", expected);
+			out->damaged = TRUE;
+		}
+		expected = ref->index + 1;
 		preset = g_new0(EqPreset, 1);
-		preset->name = name;
-		xmms_cfg_read_string(cfgfile, name, "Group", &preset->group);
-		if (!read_record_gain(cfgfile, name, "Preamp", legacy,
+		preset->name = g_strdup(name);
+		xmms_cfg_read_string(cfgfile, preset->name, "Group",
+				     &preset->group);
+		if (!read_record_gain(cfgfile, preset->name, "Preamp", legacy,
 				      &preset->preamp))
 			valid = FALSE;
 		for (i = 0; i < EQP_BANDS; i++)
@@ -117,8 +192,8 @@ gboolean eqp_store_parse_config(ConfigFile * cfgfile, gboolean manual,
 			gchar band[8];
 
 			g_snprintf(band, sizeof (band), "Band%d", i);
-			if (!read_record_gain(cfgfile, name, band, legacy,
-					      &preset->bands[i]))
+			if (!read_record_gain(cfgfile, preset->name, band,
+					      legacy, &preset->bands[i]))
 				valid = FALSE;
 		}
 		if (!valid)
@@ -133,6 +208,7 @@ gboolean eqp_store_parse_config(ConfigFile * cfgfile, gboolean manual,
 		}
 		out->presets = g_list_prepend(out->presets, preset);
 	}
+	g_ptr_array_free(refs, TRUE);
 	out->presets = g_list_reverse(out->presets);
 	if (legacy)
 	{

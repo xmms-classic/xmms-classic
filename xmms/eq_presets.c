@@ -18,6 +18,7 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
 #include <glib.h>
+#include <gio/gio.h>
 #include <math.h>
 #include <stdio.h>
 #include <string.h>
@@ -93,9 +94,7 @@ gboolean eqp_curve_matches(gfloat preamp_a,
 gboolean eqp_write_winamp_eqf(const gchar * path, gfloat preamp,
 			      const gfloat bands[EQP_BANDS])
 {
-	gchar name[257] = { 0 };
-	FILE *file;
-	gboolean ok = TRUE;
+	guchar buffer[31 + 257 + 11] = { 0 };
 	guchar values[11];
 	gint i;
 
@@ -104,20 +103,11 @@ gboolean eqp_write_winamp_eqf(const gchar * path, gfloat preamp,
 	for (i = 0; i < EQP_BANDS; i++)
 		if (!eqp_eqf_encode_db(bands[i], &values[i]))
 			return FALSE;
-	if ((file = fopen(path, "wb")) == NULL)
-		return FALSE;
-	memcpy(name, "Entry1", 6);
-	if (fwrite("Winamp EQ library file v1.1\x1a!--", 1, 31, file) !=
-	    31)
-		ok = FALSE;
-	if (ok && fwrite(name, 1, sizeof (name), file) != sizeof (name))
-		ok = FALSE;
-	if (ok && fwrite(values, 1, sizeof (values), file) !=
-	    sizeof (values))
-		ok = FALSE;
-	if (fclose(file) != 0)
-		ok = FALSE;
-	return ok;
+	memcpy(buffer, "Winamp EQ library file v1.1\x1a!--", 31);
+	memcpy(buffer + 31, "Entry1", 6);
+	memcpy(buffer + 31 + 257, values, sizeof (values));
+	return eq_store_write_file_atomic(path, (const gchar *) buffer,
+					  sizeof (buffer), NULL);
 }
 
 gboolean eqp_read_xmms_preset(ConfigFile * cfg, gfloat * preamp,
@@ -224,6 +214,91 @@ gboolean eqp_write_xmms_preset(const gchar * path, gfloat preamp,
 	g_free(error);
 	xmms_cfg_free(cfgfile);
 	return ok;
+}
+
+typedef struct
+{
+	gchar *path;
+	gfloat preamp;
+	gfloat bands[EQP_BANDS];
+	gboolean eqf;
+	EqPresetExportDone done;
+	gpointer data;
+}
+EqPresetExport;
+
+static void eqp_export_free(gpointer data)
+{
+	EqPresetExport *export = data;
+
+	g_free(export->path);
+	g_free(export);
+}
+
+static void eqp_export_thread(GTask * task, gpointer source,
+			      gpointer data, GCancellable * cancellable)
+{
+	EqPresetExport *export = data;
+	gboolean ok;
+
+	(void) source;
+	(void) cancellable;
+	if (export->eqf)
+		ok = eqp_write_winamp_eqf(export->path, export->preamp,
+					  export->bands);
+	else
+		ok = eqp_write_xmms_preset(export->path, export->preamp,
+					   export->bands);
+	g_task_return_boolean(task, ok);
+}
+
+static void eqp_export_deliver(GObject * source, GAsyncResult * result,
+			       gpointer data)
+{
+	GTask *task = G_TASK(result);
+	EqPresetExport *export = g_task_get_task_data(task);
+	GError *error = NULL;
+	gboolean ok;
+
+	(void) source;
+	(void) data;
+	ok = g_task_propagate_boolean(task, &error);
+	g_clear_error(&error);
+	if (export->done)
+		export->done(ok, export->path, export->data);
+}
+
+static void eqp_export_async(gboolean eqf, const gchar * path, gfloat preamp,
+			     const gfloat bands[EQP_BANDS],
+			     EqPresetExportDone done, gpointer data)
+{
+	EqPresetExport *export = g_new0(EqPresetExport, 1);
+	GTask *task;
+
+	export->path = g_strdup(path);
+	export->preamp = preamp;
+	memcpy(export->bands, bands, sizeof (export->bands));
+	export->eqf = eqf;
+	export->done = done;
+	export->data = data;
+	task = g_task_new(NULL, NULL, eqp_export_deliver, NULL);
+	g_task_set_task_data(task, export, eqp_export_free);
+	g_task_run_in_thread(task, eqp_export_thread);
+	g_object_unref(task);
+}
+
+void eqp_write_xmms_preset_async(const gchar * path, gfloat preamp,
+				 const gfloat bands[EQP_BANDS],
+				 EqPresetExportDone done, gpointer data)
+{
+	eqp_export_async(FALSE, path, preamp, bands, done, data);
+}
+
+void eqp_write_winamp_eqf_async(const gchar * path, gfloat preamp,
+				const gfloat bands[EQP_BANDS],
+				EqPresetExportDone done, gpointer data)
+{
+	eqp_export_async(TRUE, path, preamp, bands, done, data);
 }
 
 gboolean eqp_store_load_auto(const EqPresetStore * store, const gchar * filename,

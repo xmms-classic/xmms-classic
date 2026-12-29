@@ -33,11 +33,17 @@ struct ConfigPersistFileOps
 				   gchar **resolved);
 	void (*lock)(gpointer data);
 	void (*unlock)(gpointer data);
-	void (*lock_target)(gpointer data, const gchar *filename);
+	gboolean (*lock_target)(gpointer data, const gchar *filename,
+				gchar **error);
 	void (*unlock_target)(gpointer data, const gchar *filename);
 };
 
 const ConfigPersistFileOps *config_persist_default_file_ops(void);
+gboolean config_persist_write_atomic(const ConfigPersistFileOps *ops,
+				     gpointer ops_data,
+				     const gchar *filename,
+				     const gchar *buffer, gsize length,
+				     gchar **error);
 
 typedef struct ConfigPersistWriter ConfigPersistWriter;
 typedef gchar *(*ConfigPersistSerializeFunc)(gpointer snapshot,

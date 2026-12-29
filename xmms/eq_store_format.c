@@ -7,13 +7,9 @@
  *  (at your option) any later version.
  */
 #include <errno.h>
-#include <fcntl.h>
 #include <math.h>
-#include <stdio.h>
-#include <string.h>
-#include <sys/stat.h>
-#include <unistd.h>
 
+#include "config_persist.h"
 #include "eq_gain.h"
 #include "eq_store_format.h"
 
@@ -86,7 +82,10 @@ EqGainValueResult eq_store_read_gain(ConfigFile * cfg, const gchar * section,
 void eq_store_write_gain(ConfigFile * cfg, const gchar * section,
 			 const gchar * key, gfloat db)
 {
-	xmms_cfg_write_float(cfg, (gchar *) section, (gchar *) key, db);
+	gchar value[G_ASCII_DTOSTR_BUF_SIZE] = { 0 };
+
+	g_ascii_formatd(value, sizeof (value), "%.9g", (gdouble) db);
+	xmms_cfg_write_string(cfg, (gchar *) section, (gchar *) key, value);
 }
 
 gchar *eq_store_backup_path(const gchar * filename)
@@ -94,123 +93,13 @@ gchar *eq_store_backup_path(const gchar * filename)
 	return g_strconcat(filename, EQ_STORE_BACKUP_SUFFIX, NULL);
 }
 
-static gboolean store_parent_sync(const gchar * filename, gchar ** error)
-{
-	gchar *dir = g_path_get_dirname(filename);
-	gint fd = open(dir, O_RDONLY | O_CLOEXEC);
-	gboolean ok;
-	gint saved;
-
-	g_free(dir);
-	if (fd < 0)
-	{
-		if (error)
-			*error = g_strdup_printf("fsync-parent: %s",
-						 g_strerror(errno));
-		return FALSE;
-	}
-	ok = fsync(fd) == 0;
-	saved = errno;
-	close(fd);
-	if (!ok && error)
-		*error = g_strdup_printf("fsync-parent: %s",
-					 g_strerror(saved));
-	return ok;
-}
-
 gboolean eq_store_write_file_atomic(const gchar * filename,
 				    const gchar * contents, gsize length,
 				    gchar ** error)
 {
-	guint mode = 0644;
-	struct stat st;
-	gchar *temp;
-	gint fd;
-	const gchar *cursor = contents;
-	gsize remaining = length;
-	gboolean renamed = FALSE;
-	const gchar *failed_op = NULL;
-	gint failed_errno = 0;
-
-	if (error)
-		*error = NULL;
-	if (stat(filename, &st) == 0)
-		mode = S_ISREG(st.st_mode) ? (st.st_mode & 07777) : 0644;
-	temp = g_strdup_printf("%s.XXXXXX", filename);
-	fd = g_mkstemp_full(temp, O_WRONLY | O_CLOEXEC, 0600);
-	if (fd < 0)
-	{
-		failed_op = "temp";
-		failed_errno = errno;
-		goto fail;
-	}
-	if (fchmod(fd, (mode_t) mode) != 0)
-	{
-		failed_op = "chmod";
-		failed_errno = errno;
-		goto fail;
-	}
-	while (remaining > 0)
-	{
-		gssize written = write(fd, cursor, remaining);
-
-		if (written < 0)
-		{
-			if (errno == EINTR)
-				continue;
-			failed_op = "write";
-			failed_errno = errno;
-			goto fail;
-		}
-		if (written == 0)
-		{
-			failed_op = "write";
-			failed_errno = EIO;
-			goto fail;
-		}
-		cursor += written;
-		remaining -= (gsize) written;
-	}
-	if (fsync(fd) != 0)
-	{
-		failed_op = "fsync";
-		failed_errno = errno;
-		goto fail;
-	}
-	if (close(fd) != 0)
-	{
-		fd = -1;
-		failed_op = "close";
-		failed_errno = errno;
-		goto fail;
-	}
-	fd = -1;
-	if (rename(temp, filename) != 0)
-	{
-		failed_op = "rename";
-		failed_errno = errno;
-		goto fail;
-	}
-	renamed = TRUE;
-	if (!store_parent_sync(filename, error))
-	{
-		g_free(temp);
-		return FALSE;
-	}
-	g_free(temp);
-	return TRUE;
-
-fail:
-	if (fd >= 0)
-		close(fd);
-	if (!renamed)
-		unlink(temp);
-	if (error)
-		*error = g_strdup_printf("%s: %s", failed_op,
-					 g_strerror(failed_errno));
-	g_free(temp);
-	errno = failed_errno;
-	return FALSE;
+	return config_persist_write_atomic(
+		config_persist_default_file_ops(), NULL, filename,
+		contents, length, error);
 }
 
 gchar *eq_store_config_serialize(ConfigFile * cfg, gsize * length)

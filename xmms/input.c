@@ -19,6 +19,7 @@
  */
 #include "xmms.h"
 #include "fft.h"
+#include "input_eq_db.h"
 #include "vis_frame.h"
 #include "libxmms/titlestring.h"
 #include "libxmms/util.h"
@@ -305,8 +306,17 @@ void input_set_eq(int on, float preamp, float *bands)
 			get_current_input_plugin()->set_eq(on, preamp, bands);
 }
 
+gboolean input_set_eq_db(int on, float preamp, const float *bands)
+{
+	if (!ip_data->playing)
+		return FALSE;
+	return input_plugin_set_eq_db(get_current_input_plugin(), on, preamp,
+				      bands);
+}
+
 void input_get_eq_info(InputEqInfo * info)
 {
+	const XmmsInputEqDbV1 *ext;
 	InputPlugin *ip;
 
 	g_return_if_fail(info != NULL);
@@ -315,7 +325,15 @@ void input_get_eq_info(InputEqInfo * info)
 	ip = get_current_input_plugin();
 	if (!info->playing || !ip)
 		return;
-	if (ip->set_eq)
+	ext = input_eq_db_lookup(ip);
+	if (ext)
+	{
+		info->available = TRUE;
+		info->native = TRUE;
+		info->has_frequencies =
+			input_eq_db_band_hz(ext, info->frequencies);
+	}
+	else if (ip->set_eq)
 		info->available = TRUE;
 }
 

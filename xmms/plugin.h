@@ -103,6 +103,29 @@ typedef struct
 }
 InputPlugin;
 
+#define XMMS_INPUT_EQ_DB_BANDS 10
+#define XMMS_INPUT_EQ_DB_V1_MAGIC 0x45514442u
+#define XMMS_INPUT_EQ_DB_V1_VERSION 1u
+
+typedef struct _XmmsInputEqDbV1 XmmsInputEqDbV1;
+typedef gboolean (*XmmsInputEqDbSetter)(int on, gfloat preamp_db,
+					const gfloat *bands_db);
+typedef gboolean (*XmmsInputEqDbBandHz)(double *out);
+
+struct _XmmsInputEqDbV1
+{
+	guint32 magic;
+	guint32 version;
+	guint32 struct_size;
+	InputPlugin *plugin;
+	XmmsInputEqDbSetter set_eq_db;
+	XmmsInputEqDbBandHz get_band_hz;
+	guint band_count;
+};
+
+typedef const XmmsInputEqDbV1 *(*XmmsGetInputEqDbV1Func)(InputPlugin *plugin);
+const XmmsInputEqDbV1 *get_iplugin_eq_db_v1(InputPlugin *plugin);
+
 gchar *xmms_get_gentitle_format(void);
 
 EffectPlugin *get_current_effect_plugin(void);

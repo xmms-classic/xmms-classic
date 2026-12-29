@@ -172,17 +172,14 @@ void config_eq_snapshot_prepare(ConfigEqSnapshot * snapshot, gfloat preamp,
 	snapshot->enabled = !snapshot->blocked;
 	snapshot->desired_preamp = preamp;
 	memcpy(snapshot->desired_bands, bands, sizeof (snapshot->desired_bands));
-	snapshot->unchanged = !snapshot->baseline_valid ||
-		gains_equal(preamp, bands, snapshot->baseline_preamp,
-			    snapshot->baseline_bands);
-	if (snapshot->enabled)
-	{
-		G_LOCK(config_eq_state);
-		state.own_valid = TRUE;
-		state.own_preamp = preamp;
-		memcpy(state.own_bands, bands, sizeof (state.own_bands));
-		G_UNLOCK(config_eq_state);
-	}
+	if (snapshot->own_valid)
+		snapshot->unchanged = gains_equal(preamp, bands,
+						  snapshot->own_preamp,
+						  snapshot->own_bands);
+	else
+		snapshot->unchanged = !snapshot->baseline_valid ||
+			gains_equal(preamp, bands, snapshot->baseline_preamp,
+				    snapshot->baseline_bands);
 }
 
 void config_eq_snapshot_migration(ConfigEqSnapshot * snapshot, gfloat preamp,
@@ -308,43 +305,15 @@ gboolean config_eq_snapshot_apply(ConfigEqSnapshot * snapshot,
 		g_free(current.unknown);
 		return TRUE;
 	}
-	if (snapshot->baseline_valid && snapshot->baseline_legacy)
+	if (snapshot->baseline_valid &&
+	    (snapshot->unchanged || desired_is_baseline))
 	{
-		if (snapshot->unchanged)
-		{
-			set_committed(snapshot, current.preamp, current.bands);
-			g_free(current.unknown);
-			return TRUE;
-		}
-		if (current_is_baseline || current_is_own)
-		{
-			write_section_gains(merged, snapshot->desired_preamp,
-					    snapshot->desired_bands);
-			set_committed(snapshot, snapshot->desired_preamp,
-				      snapshot->desired_bands);
-			g_free(current.unknown);
-			return TRUE;
-		}
+		set_committed(snapshot, current.preamp, current.bands);
+		g_free(current.unknown);
+		return TRUE;
 	}
-	else if (snapshot->baseline_valid)
-	{
-		if (current_is_baseline || current_is_own)
-		{
-			write_section_gains(merged, snapshot->desired_preamp,
-					    snapshot->desired_bands);
-			set_committed(snapshot, snapshot->desired_preamp,
-				      snapshot->desired_bands);
-			g_free(current.unknown);
-			return TRUE;
-		}
-		if (snapshot->unchanged || desired_is_baseline)
-		{
-			set_committed(snapshot, current.preamp, current.bands);
-			g_free(current.unknown);
-			return TRUE;
-		}
-	}
-	else
+	if (!snapshot->baseline_valid || current_is_baseline ||
+	    current_is_own)
 	{
 		write_section_gains(merged, snapshot->desired_preamp,
 				    snapshot->desired_bands);
@@ -370,6 +339,10 @@ void config_eq_snapshot_complete(ConfigEqSnapshot * snapshot, gboolean ok)
 	state.baseline_preamp = snapshot->committed_preamp;
 	memcpy(state.baseline_bands, snapshot->committed_bands,
 	       sizeof (state.baseline_bands));
+	state.own_valid = TRUE;
+	state.own_preamp = snapshot->desired_preamp;
+	memcpy(state.own_bands, snapshot->desired_bands,
+	       sizeof (state.own_bands));
 	state.blocked = FALSE;
 	G_UNLOCK(config_eq_state);
 }

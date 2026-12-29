@@ -207,13 +207,20 @@ static void saveas_pending_free(SaveasPending * pending)
 	g_free(pending);
 }
 
-static void saveas_write_file(const gchar * path, gfloat preamp,
-			      const gfloat bands[EQP_BANDS])
+static void saveas_write_done(gboolean ok, const gchar * path,
+			      gpointer data)
 {
-	if (!eqp_write_xmms_preset(path, preamp, bands))
+	(void) data;
+	if (!ok)
 		eqpresets_show_alert(dialog_ctx.parent,
 				     _("Unable to write equalizer preset."),
 				     path);
+}
+static void saveas_write_file(const gchar * path, gfloat preamp,
+			      const gfloat bands[EQP_BANDS])
+{
+	eqp_write_xmms_preset_async(path, preamp, bands, saveas_write_done,
+				    NULL);
 	if (saveas_window)
 		gtk_window_destroy(GTK_WINDOW(saveas_window));
 }

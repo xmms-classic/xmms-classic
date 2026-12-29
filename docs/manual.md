@@ -520,8 +520,9 @@ replace pending writes, and a pending failure is reported when XMMS closes.
 When a file carries an unknown format marker, such as `future-v2`, XMMS warns,
 leaves the affected gains and marker untouched, and still saves unrelated
 settings. A preset store with an unknown marker is not rewritten automatically.
-A damaged preset store keeps its valid entries in memory, ignores damaged
-records, and is not migrated automatically.
+A damaged preset store keeps its valid entries in memory, including entries
+after a missing index slot, ignores damaged records, and is not migrated
+automatically.
 
 Standalone `.preset` files are converted in memory when loaded; only an explicit
 save replaces one. A partial standalone preset changes only the controls it
@@ -544,7 +545,8 @@ save are not backed up automatically, so keep copies before overwriting them.
 The legacy control-socket and input-plugin APIs keep their old units and are
 clamped to ±12 dB, so a remote client that writes +20 reads back about
 +19.9316. The input plugin structure layout and existing exports are unchanged;
-the bundled MP3 and FFmpeg plugins add the optional native decibel extension.
+the bundled MP3 and FFmpeg plugins add the optional native decibel extension
+declared in the installed `xmms/plugin.h` header.
 
 ### 3.4 Menu
 

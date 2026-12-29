@@ -270,6 +270,7 @@ static void test_eq_db_extension(void)
 	InputPlugin *plugin;
 	const XmmsInputEqDbV1 *ext;
 	gfloat zeros[FFAUDIO_EQ_BANDS] = { 0 };
+	double hz[FFAUDIO_EQ_BANDS];
 	guint i;
 
 	g_assert_nonnull(module);
@@ -285,11 +286,12 @@ static void test_eq_db_extension(void)
 	g_assert_cmpuint(ext->struct_size, ==, sizeof (XmmsInputEqDbV1));
 	g_assert_true(ext->plugin == plugin);
 	g_assert_nonnull(ext->set_eq_db);
+	g_assert_nonnull(ext->get_band_hz);
 	g_assert_nonnull(plugin->set_eq);
 	g_assert_cmpuint(ext->band_count, ==, FFAUDIO_EQ_BANDS);
+	g_assert_true(ext->get_band_hz(hz));
 	for (i = 0; i < FFAUDIO_EQ_BANDS; i++)
-		g_assert_cmpfloat(ext->band_hz[i], ==,
-				  ffaudio_eq_band_hz[i]);
+		g_assert_cmpfloat(hz[i], ==, ffaudio_eq_band_hz[i]);
 	g_assert_true(input_plugin_set_eq_db(plugin, FALSE, 0.0f, zeros));
 	plugin->set_eq(FALSE, 0.0f, zeros);
 	plugin->handle = NULL;

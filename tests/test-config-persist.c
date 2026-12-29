@@ -432,6 +432,7 @@ static void test_config_eq_migration_backup_conflict(void)
 	g_free(dir);
 }
 
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);

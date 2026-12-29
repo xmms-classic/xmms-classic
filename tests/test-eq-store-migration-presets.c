@@ -208,3 +208,59 @@ void test_external_preset_changes_only_on_save(void)
 	g_free(path);
 	teardown_profile(dir);
 }
+
+void test_preset_gap_recovers_and_blocks_auto_migration(void)
+{
+	gchar *dir = setup_profile("preset-gap");
+	gchar *path = profile_path(dir, "eq.preset");
+	gchar *backup = backup_path(path);
+	gchar *content;
+	EqPresetStore *store;
+	EqPreset *preset;
+	gfloat expected = 0.0f, bands[EQP_BANDS] = { 0 };
+	const gchar *original = "[Presets]\n"
+		"Preset0=First\n"
+		"Preset2=Later\n"
+		"\n"
+		"[First]\nPreamp=10\n\n"
+		"[Later]\nBand0=-10\n";
+
+	g_assert_true(eq_gain_legacy_to_db(10.0, &expected));
+	write_text(path, original);
+	g_test_expect_message(NULL, G_LOG_LEVEL_WARNING,
+			      "*missing Preset1*");
+	store = eqp_store_new();
+	eqp_store_load(store);
+	g_test_assert_expected_messages();
+	g_assert_true(eqp_store_flush(store));
+	preset = eqp_store_find(store, FALSE, "First");
+	g_assert_nonnull(preset);
+	g_assert_cmpfloat_with_epsilon(preset->preamp, expected, 1e-5f);
+	preset = eqp_store_find(store, FALSE, "Later");
+	g_assert_nonnull(preset);
+	g_assert_cmpfloat_with_epsilon(preset->bands[0], -expected, 1e-5f);
+	content = read_text(path);
+	g_assert_cmpstr(content, ==, original);
+	g_free(content);
+	{
+		gboolean exists = g_file_test(backup, G_FILE_TEST_EXISTS);
+
+		g_assert_false(exists);
+	}
+	eqp_store_save(store, FALSE, "New", 1.5f, bands);
+	g_assert_true(eqp_store_flush(store));
+	preset = eqp_store_find(store, FALSE, "New");
+	g_assert_nonnull(preset);
+	g_assert_cmpfloat(preset->preamp, ==, 1.5f);
+	content = read_text(path);
+	g_assert_nonnull(strstr(content, "GainFormat=db-v1"));
+	g_assert_nonnull(strstr(content, "Preset2=New"));
+	g_free(content);
+	content = read_text(backup);
+	g_assert_cmpstr(content, ==, original);
+	g_free(content);
+	eqp_store_free(store);
+	g_free(backup);
+	g_free(path);
+	teardown_profile(dir);
+}

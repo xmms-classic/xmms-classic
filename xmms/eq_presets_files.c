@@ -140,12 +140,21 @@ static gboolean has_eqf_suffix(const gchar * filename)
 		g_ascii_strcasecmp(filename + length - 4, ".eqf") == 0;
 }
 
+static void export_filesel_done(gboolean ok, const gchar * path,
+				 gpointer data)
+{
+	(void) data;
+	if (!ok)
+		eqpresets_show_alert(files_ctx.parent,
+				     _("Unable to write equalizer preset."),
+				     path);
+}
+
 static void export_filesel_response(GObject * source, GAsyncResult * result,
 				    gpointer data)
 {
 	gchar *filename;
 	gfloat preamp, bands[EQP_BANDS];
-	gboolean ok;
 
 	(void) data;
 
@@ -158,14 +167,13 @@ static void export_filesel_response(GObject * source, GAsyncResult * result,
 		if (files_ctx.capture)
 			files_ctx.capture(&preamp, &bands[0]);
 		if (has_eqf_suffix(filename))
-			ok = eqp_write_winamp_eqf(filename, preamp, bands);
+			eqp_write_winamp_eqf_async(filename, preamp, bands,
+						   export_filesel_done,
+						   NULL);
 		else
-			ok = eqp_write_xmms_preset(filename, preamp, bands);
-
-		if (!ok)
-			eqpresets_show_alert(files_ctx.parent,
-					     _("Unable to write equalizer "
-					       "preset."), filename);
+			eqp_write_xmms_preset_async(filename, preamp, bands,
+						    export_filesel_done,
+						    NULL);
 		g_free(filename);
 	}
 	g_object_unref(source);
