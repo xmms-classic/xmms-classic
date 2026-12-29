@@ -42,7 +42,10 @@
 #define XMMS_CTRL_PLUGIN_IDENTITIES_MAGIC	0x584d5049u
 #define XMMS_CTRL_CONFIG_SNAPSHOT_MAGIC	0x584d4353u
 #define XMMS_CTRL_CONFIG_APPLY_MAGIC	0x584d4341u
+#define XMMS_CTRL_CLIENT_CAP_INBAND	(1u << 0)
+#define XMMS_CTRL_CLIENT_CAP_INBAND_TOKEN "inband"
 #define XMMS_CTRL_PLUGIN_BATCH_MAX	64u
+#define XMMS_CTRL_CONFIG_APPLY_MAX	64u
 #define XMMS_CTRL_CONFIG_APPLY_MAX	64u
 #define XMMS_CTRL_V2_MAX_STASHED_EVENTS	64u
 
@@ -102,7 +105,7 @@ enum
 	CMD_SHUTDOWN_EVENT,
 	CMD_CONFIG_SNAPSHOT,
 	CMD_PLUGIN_LIST_BATCH_IDENTITIES,
-	CMD_CONFIG_APPLY
+	CMD_CONFIG_APPLY, CMD_CLIENT_PRESENT, CMD_CLIENT_SHOW
 };
 
 static inline gboolean xmms_ctrl_plugin_identity_command(guint32 command)
@@ -139,7 +142,7 @@ static inline gboolean xmms_ctrl_v1_request_command(guint32 command)
 		return TRUE;
 	return (command >= CMD_PLUGIN_LIST_IDENTITIES &&
 		command <= CMD_OUTPUT_SELECT_IDENTITY) ||
-	       xmms_ctrl_batch_command(command);
+	       xmms_ctrl_batch_command(command) || command == CMD_CLIENT_SHOW;
 }
 
 static inline gboolean xmms_ctrl_v2_request_command(guint32 command)
@@ -150,7 +153,7 @@ static inline gboolean xmms_ctrl_v2_request_command(guint32 command)
 		return TRUE;
 	return (command >= CMD_PLUGIN_LIST_IDENTITIES &&
 		command <= CMD_PLAYBACK_SNAPSHOT) ||
-	       xmms_ctrl_batch_command(command);
+	       xmms_ctrl_batch_command(command) || command == CMD_CLIENT_SHOW;
 }
 
 /* Plugin categories mirror the preference pages. New values are
@@ -390,15 +393,14 @@ typedef struct
 	gpointer data;
 }
 XmmsCtrlV2Reply;
-
 typedef struct XmmsCtrlV2Client XmmsCtrlV2Client;
-
 int xmms_ctrl_read_all(int fd, void *buf, size_t count);
 int xmms_ctrl_write_all(int fd, const void *buf, size_t count);
 gboolean xmms_ctrl_send_request(int fd, guint16 command, const void *data, guint32 length);
 gboolean xmms_ctrl_send_reply(int fd, const void *data, guint32 length);
 gboolean xmms_ctrl_send_ack(int fd);
 void xmms_ctrl_append_reply(GByteArray *buffer, const void *data, guint32 length);
+guint32 xmms_ctrl_client_capabilities_parse(const gchar *tokens);
 gboolean xmms_ctrl_recv_request(int fd, ClientPktHeader *hdr, gpointer *data);
 gboolean xmms_ctrl_recv_request_timeout(int fd, ClientPktHeader *hdr,
 					gpointer *data, gint timeout_ms);
@@ -409,7 +411,6 @@ void xmms_ctrl_request_reader_clear(XmmsCtrlRequestReader *reader);
 XmmsCtrlReadResult xmms_ctrl_request_reader_read(XmmsCtrlRequestReader *reader,
 						 gint fd, ClientPktHeader *hdr,
 						 gpointer *data);
-
 void xmms_ctrl_v2_header_encode(const XmmsCtrlV2FrameHeader *header,
 				guint8 out[XMMS_CTRL_V2_HEADER_SIZE]);
 gboolean xmms_ctrl_v2_header_decode(const guint8 in[XMMS_CTRL_V2_HEADER_SIZE],

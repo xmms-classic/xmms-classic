@@ -32,7 +32,8 @@ gboolean xmms_ctrl_server_handles(guint16 command)
 		return TRUE;
 	if (xmms_ctrl_batch_command(command))
 		return TRUE;
-	return xmms_ctrl_subscription_command(command);
+	return command == CMD_CLIENT_SHOW ||
+	       xmms_ctrl_subscription_command(command);
 }
 
 gboolean xmms_ctrl_registration_command(guint16 command)
@@ -343,13 +344,18 @@ static XmmsCtrlServeResult handle_registration(XmmsCtrlRegistry *registry,
 {
 	const gchar *identity;
 	guint32 offset = 0;
+	const gchar *tokens = NULL;
 	gboolean accepted = FALSE;
 
 	identity = xmms_ctrl_next_string(data, length, &offset);
+	if (register_client && identity && offset < length)
+		tokens = xmms_ctrl_next_string(data, length, &offset);
 	if (identity && offset == length)
 	{
 		if (register_client)
-			accepted = xmms_ctrl_registry_register(registry, fd, identity);
+			accepted = xmms_ctrl_registry_register_capabilities(
+				registry, fd, identity,
+				xmms_ctrl_client_capabilities_parse(tokens));
 		else
 			accepted = xmms_ctrl_registry_unregister(registry, fd, identity);
 	}
@@ -433,6 +439,10 @@ XmmsCtrlServeResult xmms_ctrl_process_packet(const XmmsCtrlBackend *backend,
 		return handle_registration(registry, fd, data, length, TRUE, reply);
 	case CMD_CLIENT_UNREGISTER:
 		return handle_registration(registry, fd, data, length, FALSE, reply);
+	case CMD_CLIENT_SHOW:
+		*reply = xmms_ctrl_status_payload(
+			xmms_ctrl_registry_show_client(registry, data, length));
+		return XMMS_CTRL_SERVE_CLOSE;
 	case CMD_SUBSCRIBE:
 		return handle_subscribe(backend, fd, data, length, reply);
 	case CMD_UNSUBSCRIBE:

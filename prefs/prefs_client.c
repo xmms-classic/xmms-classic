@@ -164,8 +164,34 @@ typedef struct
 {
 	PrefsClientRegisterFunc callback;
 	gpointer data;
+	gchar *identity;
+	gchar *capabilities;
+	GCancellable *cancellable;
 	gint64 started;
+	gboolean retried_plain;
 } RegisterContext;
+
+static void register_ready(PrefsClient *client, PrefsClientRawResult *result,
+			   gpointer data);
+
+static void start_register_request(PrefsClient *client,
+				   RegisterContext *context,
+				   gboolean with_capabilities)
+{
+	GByteArray *payload = g_byte_array_new();
+
+	g_byte_array_append(payload, (const guint8 *) context->identity,
+			    strlen(context->identity) + 1);
+	if (with_capabilities && context->capabilities)
+		g_byte_array_append(payload,
+				    (const guint8 *) context->capabilities,
+				    strlen(context->capabilities) + 1);
+	prefs_client_async_request(client, CMD_CLIENT_REGISTER, payload->data,
+				   payload->len, TRUE, NULL, NULL, NULL,
+				   context->cancellable, register_ready,
+				   context);
+	g_byte_array_free(payload, TRUE);
+}
 
 static void register_ready(PrefsClient *client, PrefsClientRawResult *result,
 			   gpointer data)
@@ -180,6 +206,14 @@ static void register_ready(PrefsClient *client, PrefsClientRawResult *result,
 		accepted = prefs_client_parse_status(result->reply, result->reply_length,
 					&error,
 					PREFS_CLIENT_ERROR_DUPLICATE);
+	if (!result->error && !accepted && context->capabilities &&
+	    !context->retried_plain)
+	{
+		g_clear_error(&error);
+		context->retried_plain = TRUE;
+		start_register_request(client, context, FALSE);
+		return;
+	}
 	if (!error && accepted)
 	{
 		g_mutex_lock(&client->state_lock);
@@ -212,13 +246,16 @@ static void register_ready(PrefsClient *client, PrefsClientRawResult *result,
 		xmms_trace_stage("ipc.register", detail);
 	}
 	context->callback(client, error, context->data);
+	g_clear_object(&context->cancellable);
+	g_free(context->identity);
+	g_free(context->capabilities);
 	g_free(context);
 }
 
-void prefs_client_register_async(PrefsClient *client, const gchar *identity,
-				 GCancellable *cancellable,
-				 PrefsClientRegisterFunc callback,
-				 gpointer data)
+void prefs_client_register_capabilities_async(
+	PrefsClient *client, const gchar *identity,
+	const gchar *capabilities, GCancellable *cancellable,
+	PrefsClientRegisterFunc callback, gpointer data)
 {
 	RegisterContext *context;
 
@@ -227,6 +264,9 @@ void prefs_client_register_async(PrefsClient *client, const gchar *identity,
 	context = g_new0 (RegisterContext, 1);
 	context->callback = callback;
 	context->data = data;
+	context->identity = g_strdup(identity);
+	context->capabilities = g_strdup(capabilities);
+	context->cancellable = cancellable ? g_object_ref(cancellable) : NULL;
 	context->started = g_get_monotonic_time();
 	if (!identity || client->hold_fd >= 0)
 	{
@@ -248,12 +288,22 @@ void prefs_client_register_async(PrefsClient *client, const gchar *identity,
 		}
 		context->callback(client, error, context->data);
 		g_clear_error(&error);
+		g_clear_object(&context->cancellable);
+		g_free(context->identity);
+		g_free(context->capabilities);
 		g_free(context);
 		return;
 	}
-	prefs_client_async_request(client, CMD_CLIENT_REGISTER, identity,
-		      strlen(identity) + 1, TRUE, NULL, NULL, NULL,
-		      cancellable, register_ready, context);
+	start_register_request(client, context, TRUE);
+}
+
+void prefs_client_register_async(PrefsClient *client, const gchar *identity,
+				 GCancellable *cancellable,
+				 PrefsClientRegisterFunc callback,
+				 gpointer data)
+{
+	prefs_client_register_capabilities_async(client, identity, NULL,
+						  cancellable, callback, data);
 }
 
 gboolean prefs_client_register(PrefsClient *client, const gchar *identity)

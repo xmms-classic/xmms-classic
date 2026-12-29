@@ -10,6 +10,7 @@
 #include "prefplugin.h"
 #include "libxmms/trace.h"
 #include "libxmms/util.h"
+#include "libxmms/prefs_identity.h"
 #include "i18n.h"
 
 static void prefs_window_ok_clicked(GtkWidget *widget, gpointer data)
@@ -335,5 +336,19 @@ void prefs_window_show_vis_page(PrefsWindow *window)
 void prefs_window_show_about_page(PrefsWindow *window)
 {
 	gtk_stack_set_visible_child_name(GTK_STACK(window->stack), "about");
+	sync_polling(window);
+}
+
+void prefs_window_show_page(PrefsWindow *window, const gchar *page)
+{
+	const gchar *name = page;
+
+	if (!window || !page || !*page)
+		return;
+	if (g_strcmp0(page, XMMS_PREFS_PAGE_DEFAULT) == 0)
+		name = "audio";
+	if (!gtk_stack_get_child_by_name(GTK_STACK(window->stack), name))
+		return;
+	gtk_stack_set_visible_child_name(GTK_STACK(window->stack), name);
 	sync_polling(window);
 }
