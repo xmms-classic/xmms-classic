@@ -368,7 +368,7 @@ these events in XMMS Classic:
 
 | Event sequence | Where the work changes threads |
 | --- | --- |
-| [End of a track](architecture/xmms-classic-architecture-v3.md#how-gtk-detects-the-end-of-a-track) | The decoder sets the end-of-file flag. GTK calls `input_get_time()` and advances the playlist when playback finishes. |
+| [End of a track](architecture/xmms-classic-architecture-v3.md#how-gtk-detects-the-end-of-a-track) | The decoder sets an end-of-file flag. GTK polls `input_get_time()`, which reports finish once buffered output drains, and advances the playlist. |
 | [Partial device write](architecture/xmms-classic-architecture-v3.md#how-the-decoder-and-output-worker-share-a-buffer) | The decoder fills the ring. The output worker writes from it and updates the read position. |
 | [Remote Pause](architecture/xmms-classic-architecture-v3.md#command-order-and-acknowledgements) | The socket reader acknowledges `CMD_PAUSE` once queued. GTK runs `input_pause()` when it processes the queue. |
 | [Missing title](architecture/xmms-classic-architecture-v3.md#filling-in-a-missing-title) | The get-info thread checks the entry after reading the file and posts a refresh for GTK. |

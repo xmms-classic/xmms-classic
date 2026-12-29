@@ -3,16 +3,14 @@
 .architecture .intro { max-width: 78ch; }
 .architecture section > p { max-width: 78ch; }
 .architecture .architecture-diagram { padding: 0; background: transparent; border: 0; }
-.architecture-diagram > a { display: block; }
 .architecture-diagram img { display: block; width: 100%; height: auto; border: 1px solid #374b5b; border-radius: 8px; }
 .architecture .architecture-diagram figcaption { margin: .75rem 0 0; font-weight: normal; font-size: .92rem; color: var(--muted, #b6c9d6); }
-.architecture .architecture-table { overflow-x: auto; }
-.architecture .architecture-table:focus-visible { outline: 2px solid #8acaff; }
-.architecture .architecture-table table { min-width: 32rem; }
+.architecture .architecture-table { overflow-x: auto; margin-block: 1.5rem; }
+.architecture .architecture-table table { margin-block: 0; min-width: 28rem; }
 .architecture .architecture-table th, .architecture .architecture-table td { padding: .8rem .6rem; }
 .architecture .architecture-table tbody th { font-weight: 600; }
 @media (max-width: 40rem) {
   .architecture .architecture-diagram { overflow-x: auto; }
   .architecture .architecture-diagram img { min-width: 38rem; }
-  .architecture .architecture-diagram figcaption { max-width: 90vw; }
+  .architecture .architecture-diagram figcaption { max-width: 100%; }
 }

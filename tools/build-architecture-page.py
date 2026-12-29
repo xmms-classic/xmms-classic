@@ -43,12 +43,17 @@ def cells(line):
     return [cell.strip() for cell in line.strip().strip('|').split('|')]
 
 
+def slug(text):
+    return re.sub(r'[^a-z0-9]+', '-', text.lower()).strip('-')
+
+
 def render_page(source):
     blocks = re.split(r'\n\s*\n', source.strip())
     if not blocks or not blocks[0].startswith('# '):
         raise ValueError('Expected an article title')
     heading = blocks.pop(0)[2:]
     toc, content = [], []
+    anchors = set()
     section = False
     i = 0
     while i < len(blocks):
@@ -57,14 +62,20 @@ def render_page(source):
             if section:
                 content.append('</section>')
             name = block[3:]
-            anchor = re.sub(r'[^a-z0-9]+', '-', name.lower()).strip('-')
-            if any(a == anchor for a, _ in toc):
+            anchor = slug(name)
+            if anchor in anchors:
                 raise ValueError(f'Duplicate heading: {anchor}')
+            anchors.add(anchor)
             toc.append((anchor, name))
             content.append(f'<section id="{anchor}"><h2>{inline(name)}</h2>')
             section = True
         elif block.startswith('### '):
-            content.append(f'<h3>{inline(block[4:])}</h3>')
+            name = block[4:]
+            anchor = slug(name)
+            if anchor in anchors:
+                raise ValueError(f'Duplicate heading: {anchor}')
+            anchors.add(anchor)
+            content.append(f'<h3 id="{anchor}">{inline(name)}</h3>')
         elif (match := IMAGE.fullmatch(block)):
             alt, path = match.groups()
             if not (ROOT / 'site' / path).is_file():
@@ -73,7 +84,7 @@ def render_page(source):
                 raise ValueError(f'Diagram requires caption: {path}')
             i += 1
             caption = blocks[i][1:-1]
-            content.append(f'<figure class="architecture-diagram"><a href="{path}"><img src="{path}" alt="{html.escape(alt, quote=True)}"></a><figcaption>{inline(caption)} <a href="{path}">Open SVG</a></figcaption></figure>')
+            content.append(f'<figure class="architecture-diagram"><img src="{path}" alt="{html.escape(alt, quote=True)}"><figcaption>{inline(caption)} <a href="{path}">Open SVG</a></figcaption></figure>')
         elif block.startswith('|'):
             rows = [cells(line) for line in block.splitlines()]
             if len(rows) < 3 or not all(re.fullmatch(r':?-{3,}:?', item) for item in rows[1]):
@@ -82,7 +93,7 @@ def render_page(source):
                 raise ValueError('Inconsistent table columns')
             header = ''.join(f'<th scope="col">{inline(cell)}</th>' for cell in rows[0])
             body = ''.join('<tr>' + f'<th scope="row">{inline(row[0])}</th>' + ''.join(f'<td>{inline(cell)}</td>' for cell in row[1:]) + '</tr>' for row in rows[2:])
-            content.append(f'<div class="architecture-table" tabindex="0"><table><thead><tr>{header}</tr></thead><tbody>{body}</tbody></table></div>')
+            content.append(f'<div class="architecture-table"><table><thead><tr>{header}</tr></thead><tbody>{body}</tbody></table></div>')
         else:
             if block.startswith(('#', '!', '```', '<', '- ')):
                 raise ValueError(f'Unsupported Markdown block: {block[:70]}')
