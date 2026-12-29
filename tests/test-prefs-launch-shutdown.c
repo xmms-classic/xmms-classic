@@ -99,6 +99,23 @@ static gchar *profile_file(const gchar *dir, const gchar *name)
 	return g_build_filename(dir, name, NULL);
 }
 
+static gboolean wait_for_input_focus(Display *display, Window window)
+{
+	guint attempt;
+
+	for (attempt = 0; attempt < WINDOW_WAIT_ATTEMPTS; attempt++)
+	{
+		Window focus = None;
+		int revert = RevertToNone;
+
+		XGetInputFocus(display, &focus, &revert);
+		if (focus == window)
+			return TRUE;
+		g_usleep(WINDOW_WAIT_DELAY_US);
+	}
+	return FALSE;
+}
+
 static void send_key_to_window(Display *display, Window window,
 			       KeySym keysym)
 {
@@ -107,7 +124,7 @@ static void send_key_to_window(Display *display, Window window,
 	g_assert_cmpuint(code, !=, 0);
 	XSetInputFocus(display, window, RevertToParent, CurrentTime);
 	XSync(display, False);
-	g_usleep(50000);
+	g_assert_true(wait_for_input_focus(display, window));
 	g_assert_true(XTestFakeKeyEvent(display, code, True, CurrentTime));
 	g_assert_true(XTestFakeKeyEvent(display, code, False, CurrentTime));
 	XSync(display, False);
@@ -166,6 +183,8 @@ static void test_failed_shutdown_save_reports_and_recovers(void)
 	gchar *backup_path = g_strconcat(config_path, ".pre-db-v1.bak", NULL);
 	gchar *log_path = g_build_filename(shutdown_runtime,
 					   "xmms-shutdown-failed.log", NULL);
+	gchar *trace_path = g_build_filename(shutdown_runtime,
+					     "xmms-shutdown-failed.trace", NULL);
 	gchar *display_name = NULL;
 	Display *display;
 	GPid xvfb = 0;
@@ -190,10 +209,15 @@ static void test_failed_shutdown_save_reports_and_recovers(void)
 	display = XOpenDisplay(display_name);
 	g_assert_nonnull(display);
 	XSetErrorHandler(test_record_x_error);
+	g_setenv("XMMS_TRACE", "1", TRUE);
+	g_setenv("XMMS_TRACE_FILE", trace_path, TRUE);
 	test_spawn_on_display(display_name, args, "XMMS_USER_DIR", profile,
 			      NULL, NULL, log_path, &core);
+	g_unsetenv("XMMS_TRACE");
+	g_unsetenv("XMMS_TRACE_FILE");
 	g_assert_cmpuint(test_wait_for_window(display, "XMMS"), !=, None);
-	g_usleep(300000);
+	g_assert_true(wait_for_file_text(trace_path,
+					 "\"stage\":\"player.tick.end\""));
 	write_profile_config(profile, legacy);
 	g_assert_cmpint(g_mkdir(backup_path, 0700), ==, 0);
 	xmms_remote_quit(0);
@@ -227,6 +251,7 @@ static void test_failed_shutdown_save_reports_and_recovers(void)
 	g_assert_cmpint(test_unexpected_x_error, ==, 0);
 	XCloseDisplay(display);
 	g_free(log_path);
+	g_free(trace_path);
 	g_free(display_name);
 	test_terminate_child(xvfb);
 	g_free(backup_path);

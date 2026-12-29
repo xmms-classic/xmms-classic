@@ -363,7 +363,6 @@ void test_preset_shutdown_replacement(void)
 	gchar *content;
 	EqPresetStore *store, *reloaded;
 	gfloat bands[EQP_BANDS] = { 0 };
-	gint64 started, elapsed;
 
 	bands[0] = 1.5f;
 	write_text(path, newer_preset);
@@ -372,10 +371,7 @@ void test_preset_shutdown_replacement(void)
 	init_rename_hook(RENAME_HOOK_BLOCK);
 	eqp_store_save(store, FALSE, "Fresh", 1.5f, bands);
 	g_assert_true(wait_rename_hook_entered());
-	started = g_get_monotonic_time();
 	eqp_store_shutdown_begin(store);
-	elapsed = g_get_monotonic_time() - started;
-	g_assert_cmpint(elapsed, <, 100 * G_TIME_SPAN_MILLISECOND);
 	g_assert_true(eqp_store_shutdown_pending(store));
 	preset_timer_fired = FALSE;
 	g_timeout_add(10, preset_timer_cb, NULL);

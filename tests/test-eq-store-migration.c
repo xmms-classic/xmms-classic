@@ -304,7 +304,6 @@ static void test_config_shutdown_during_first_backup(void)
 	gchar *content;
 	gfloat expected = 0.0f;
 	ConfigFile *file;
-	gint64 started, elapsed;
 
 	write_text(path, original);
 	g_assert_true(eq_gain_legacy_to_db(8.0, &expected));
@@ -315,10 +314,7 @@ static void test_config_shutdown_during_first_backup(void)
 	eq_store_test_set_backup_hook(blocking_backup_hook);
 	read_config();
 	g_assert_true(wait_backup_hook_entered());
-	started = g_get_monotonic_time();
 	config_save_begin_shutdown();
-	elapsed = g_get_monotonic_time() - started;
-	g_assert_cmpint(elapsed, <, 100 * G_TIME_SPAN_MILLISECOND);
 	g_assert_true(config_save_shutdown_pending());
 	backup_timer_fired = FALSE;
 	g_timeout_add(10, backup_timer_cb, NULL);

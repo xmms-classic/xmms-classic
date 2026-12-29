@@ -82,6 +82,19 @@ class ArchitectureGuardTests(unittest.TestCase):
             )
         }
         self.assert_fails(files, ["self-ipc", "xmms_remote_play"])
+        self.assert_passes(
+            {
+                "xmms/demo.c": (
+                    "void demo_play(void)\n"
+                    "{\n"
+                    "#if 0\n"
+                    "\txmms_remote_play(0);\n"
+                    "#endif\n"
+                    "\t/* xmms_remote_stop(0); */\n"
+                    "}\n"
+                )
+            }
+        )
         exceptions = (
             "self-ipc\txmms/demo.c\txmms_remote_*\tdemo_play\tfixture reason\n"
         )
@@ -234,6 +247,74 @@ class ArchitectureGuardTests(unittest.TestCase):
             "}\n"
         )
         self.assert_fails(negative, ["queue-capacity", "work-pool"])
+        commented = dict(positive)
+        commented["libxmms/work.h"] = (
+            "#define XMMS_WORK_MAX_QUEUED 8\n"
+            "/* #define XMMS_WORK_MAX_ACTIVE 2 */\n"
+        )
+        self.assert_fails(commented, ["queue-capacity", "work-pool"])
+        commented = dict(positive)
+        commented["libxmms/work.c"] = (
+            "void submit(void)\n"
+            "{\n"
+            "\t/* if (pool_queue.length >= XMMS_WORK_MAX_QUEUED)\n"
+            "\t\treturn; */\n"
+            "\tensure_workers();\n"
+            "\tpool_queue_push();\n"
+            "}\n"
+            "void ensure_workers(void)\n"
+            "{\n"
+            "\twhile (pool_thread_count < XMMS_WORK_MAX_ACTIVE)\n"
+            "\t\tspawn();\n"
+            "}\n"
+        )
+        self.assert_fails(commented, ["queue-capacity", "work-pool"])
+        disabled = dict(positive)
+        disabled["libxmms/work.h"] = (
+            "#if 0\n"
+            "#define XMMS_WORK_MAX_QUEUED 8\n"
+            "#define XMMS_WORK_MAX_ACTIVE 2\n"
+            "#endif\n"
+        )
+        self.assert_fails(disabled, ["queue-capacity", "work-pool"])
+        disabled = dict(positive)
+        disabled["libxmms/work.c"] = (
+            "void submit(void)\n"
+            "{\n"
+            "#if 0\n"
+            "\tif (pool_queue.length >= XMMS_WORK_MAX_QUEUED)\n"
+            "\t\treturn;\n"
+            "#endif\n"
+            "\tensure_workers();\n"
+            "\tpool_queue_push();\n"
+            "}\n"
+            "void ensure_workers(void)\n"
+            "{\n"
+            "\twhile (pool_thread_count < XMMS_WORK_MAX_ACTIVE)\n"
+            "\t\tspawn();\n"
+            "}\n"
+        )
+        self.assert_fails(disabled, ["queue-capacity", "work-pool"])
+        reenabled = dict(positive)
+        reenabled["libxmms/work.c"] = (
+            "void submit(void)\n"
+            "{\n"
+            "#if 0\n"
+            "\tif (pool_queue.length >= XMMS_WORK_MAX_QUEUED)\n"
+            "\t\treturn;\n"
+            "#else\n"
+            "\tif (pool_queue.length >= XMMS_WORK_MAX_QUEUED)\n"
+            "\t\treturn;\n"
+            "#endif\n"
+            "\tensure_workers();\n"
+            "}\n"
+            "void ensure_workers(void)\n"
+            "{\n"
+            "\twhile (pool_thread_count < XMMS_WORK_MAX_ACTIVE)\n"
+            "\t\tspawn();\n"
+            "}\n"
+        )
+        self.assert_passes(reenabled)
         self.assert_fails(
             {
                 "xmms/control_outbox.h": (
