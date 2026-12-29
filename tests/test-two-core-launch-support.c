@@ -9,6 +9,7 @@
 #include "test-two-core-launch-support.h"
 #include "../libxmms/xmmsctrl.h"
 #include "../libxmms/configfile.h"
+#include <signal.h>
 #include <sys/wait.h>
 
 #ifndef XMMS_BINARY
@@ -381,6 +382,8 @@ void two_core_init(TwoCoreHarness *harness, int argc, char **argv)
 		tmp && *tmp ? tmp : "/tmp", "xmms-two-core-XXXXXX", NULL);
 	gboolean written;
 
+	signal(SIGPIPE, SIG_IGN);
+	g_log_set_always_fatal(G_LOG_LEVEL_ERROR | G_LOG_LEVEL_CRITICAL);
 	memset(harness, 0, sizeof (*harness));
 	g_assert_nonnull(g_mkdtemp(template));
 	harness->runtime_root = g_strdup(template);

@@ -321,7 +321,7 @@ static void test_shared_settings_sync_and_collision(void)
 	two_core_wait_config(1, "snap_distance", "30");
 	two_core_config_set(1, "xmms", "dim_titlebar", "TRUE");
 	two_core_wait_config(0, "dim_titlebar", "TRUE");
-	g_assert_true(xmms_remote_is_playing(0));
+	wait_playing(0);
 
 	two_core_config_set(0, "xmms", "snap_distance", "35");
 	two_core_wait_config(1, "snap_distance", "35");
@@ -336,7 +336,7 @@ static void test_shared_settings_sync_and_collision(void)
 		g_assert_cmpstr(value, ==, "35");
 		g_free(value);
 	}
-	g_assert_true(xmms_remote_is_playing(0));
+	wait_playing(0);
 
 	two_core_quit_player(0, primary);
 	two_core_quit_player(1, secondary);

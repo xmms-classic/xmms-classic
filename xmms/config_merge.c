@@ -356,7 +356,9 @@ void config_merge_plan_apply(ConfigMergePlan *plan, ConfigFile *merged,
 					       change->desired) ||
 			     journal_has_value(journal, change->section,
 					       change->key,
-					       change->baseline)))
+					       change->baseline) ||
+			     (!journal && !current && !change->baseline &&
+			      change->desired)))
 			{
 				if (change->desired)
 					xmms_cfg_write_string(
