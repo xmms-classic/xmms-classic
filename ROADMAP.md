@@ -1,128 +1,110 @@
-# Roadmap
+# XMMS Classic roadmap
 
-This roadmap tracks XMMS Classic from its origin through released milestones,
-work in progress, and planned work that has not started. It reflects the Beads
-tracker snapshot from 2026-12-29 (392 closed, 106 open, 5 in progress, 27
-blocked). Query live status with `bd stats` and `bd list --type epic`.
+XMMS Classic keeps the Winamp 2.x skins, plugins and saved settings of
+XMMS 1.2.11 working on modern Linux. The current priorities are
+[responsive controls](#keep-playback-and-controls-responsive),
+[window placement](#keep-docked-windows-within-reach) and
+[broader audio support](#expand-playback-through-ffaudio).
 
-## Origin and foundations (2007 to early December 2026)
+## Release status
 
-XMMS Classic is a preservation fork of XMMS 1.2.11, the final upstream release
-from 2007. The fork began on 2026-12-04 with the goal of running the WinAmp 2.x
-skinned player on current Linux systems without keeping the GTK1 toolkit.
+**[v0.2.0](https://github.com/xmms-classic/xmms-classic/releases/tag/v0.2.0)**
+is the latest release (26 December 2026). It includes Debian, AppImage and
+Snap packages, embedded cover art support and the opt-in FFmpeg input plugin
+`ffaudio`. See the [changelog](CHANGELOG.md) for the full release history.
 
-Foundational decisions recorded in `docs/adr/` set the direction:
+**On `main`, awaiting release:**
 
-- Replace GTK1 with GTK4 and GLib2 while keeping the X11 backend (XWayland on
-  Wayland) because skinned panels use Xlib directly.
-- Keep the classic plugin ABI and `~/.xmms` state layout, with auxiliary
-  windows acting as control clients (ADR 0006) and the player core owning the
-  output pipeline and visualization lifecycle (ADRs 0004 and 0007).
-- Support Linux x86_64 first (ADR 0005) and treat CoverViewerXP as an in-process
-  general plugin (ADR 0010).
+- **Equalizer.** The preamp and ten bands now use −12 to +12 dB throughout
+  the player, `mpg123` and `ffaudio`. The default skin shows the corrected
+  scale. Importing and exporting Winamp EQF files preserves all 64 gain
+  levels. FFmpeg filters the two stereo channels independently. Older
+  plugins and remote controls keep their historical units.
+- **Preferences and cover art.** The player saves preference changes in
+  the background and offers a retry on failure. CoverViewerXP loads
+  artwork and lyrics without blocking the player.
+- **Window layout.** Enlarging the windows with `Ctrl+D` uses the default
+  layout. Switching back restores your previous arrangement.
 
-## Completed milestones
+> **Before switching back to v0.2.0:** Stop the player and
+> [restore the `.pre-db-v1.bak` copies](docs/architecture/equalizer-migration.md#limitations-and-rollback)
+> that `main` creates when it converts your equalizer settings and presets.
+> Older versions read the new gains in the wrong units.
 
-### GTK4 port and early releases: v0.1.0 to v0.1.10 (2026-12-16 to 2026-12-21)
+## Current priorities
 
-- Ported the player, plugins, and About/configure dialogs from GTK2/GTK1 to
-  GTK4 (epics `pzb`, `6iz`, and follow-up `fuq` removing GTK2 scaffolding).
-- Made CoverViewerXP enabled by default with a default window layout, and
-  reworked its drawing, resizing, and menus (`1b8`, `2nz`, `dny`).
-- Delivered the first eleven tagged releases, starting with `v0.1.0` on
-  2026-12-16.
+### Keep playback and controls responsive
 
-### Consolidation, Meson cutover, and v0.2.0 (2026-12-21 to 2026-12-27)
+- Keep scrolling, searching and dragging responsive while importing large
+  playlists, resizing cover art or switching a visualization to fullscreen.
+- Let multiple players share preferences without losing edits. Give each
+  instance its own saved playlist and keep volume and pause controls on
+  the output that is actually playing.
+- Finish pending saves and stop visualizers without freezing the player.
+  Test these interactions together during playback, measuring input delays,
+  dropped frames and audio interruptions.
 
-- Added equalizer preset groups (`3gi`), kept skinned windows aligned through
-  resizing and scale changes (`oz5`), and deepened architecture seams (`gp9`).
-- Added parallel worktree builds and containerized checks (`bli`), and paid
-  down the 500-line file baseline (`ug0`).
-- Migrated the build from Autotools to Meson and Ninja through cutover and
-  parity validation (`9bj.1` through `9bj.11`, ADR 0011), including GModule
-  plugin loading and a compatible plugin SDK.
-- Added a dedicated FFmpeg input plugin for AAC and ALAC in M4A and audio-only
-  MP4 files, plus ADTS AAC files.
-- Adapted the Audacious 3.2.4 `ffaudio` core into an opt-in input plugin.
-  Verified MP3 equalization, Vorbis ReplayGain, embedded artwork for
-  CoverViewerXP and cancellation of HTTP and HTTPS playback.
-- Released `v0.2.0` on 2026-12-27, followed by release and test harness
-  hardening from its retrospective (`92ru`).
+### Keep docked windows within reach
 
-## Where we are now (post-v0.2.0, late December 2026)
+Apply the [window placement rules](docs/adr/0018-desktop-reservations-and-group-boundaries.md)
+to taskbars, docks and launchers on every monitor edge. Dragging the player
+should move its visible group together. Dragging a companion window should
+still detach it. Holding `Shift` at the start of a drag should let you
+move past the usual limits.
 
-Active work spans window responsiveness, native equalizer gain, and the
-moving of general playback to `ffaudio`:
+### Expand playback through `ffaudio`
 
-- **Window responsiveness (`krf`, P1 epic):** Tracing, local playback state
-  updates (`krf.3`), control-socket slow-reader isolation (`krf.4` tasks), and
-  parts of Preferences, control-client v2, visualization, and Santa DJ work
-  have merged. Many parent items remain open while integration and remaining
-  child tasks finish, including bounded Preferences exchanges, non-blocking
-  saves and exit, per-instance playlists/outputs, CoverViewerXP thumbnail
-  bounds, and CI architecture guards (`krf.13`).
-- **Native decibel equalizer (`ad8q`, P2 epic, ADR 0019):** Design and migration
-  inventory are recorded and PRs for parts of the migration have started
-  merging. Shared gain helpers (`ad8q.1`), config and preset migration
-  (`ad8q.2`), plugin and control-socket compatibility (`ad8q.3`), mpg123 and
-  FFmpeg gain processing (`ad8q.4`), Winamp EQF interoperability (`ad8q.5`),
-  UI mapping (`ad8q.6`), and final verification (`ad8q.7`) are still open or
-  in progress.
-- **Desktop reservations and group boundaries (`5z5s`, P1, ADR 0018):** ADR 0018
-  is accepted and merged; implementation of work-area geometry, group boundary
-  rules, and collision recovery has not started.
-- **CI stability (`dj1`, P2):** Xvfb display-loss fix landed; remaining GUI
-  launch flake follow-ups (such as `aec`) are open.
+`ffaudio` remains **opt-in**. The AAC, WAV, Vorbis and `mpg123` plugins
+are still available. MikMod, CD audio and tone generation will keep their
+own plugins.
 
-### Moving playback to ffaudio
-
-XMMS Classic plans to use [one FFmpeg input plugin](docs/adr/0012-unified-ffaudio-input.md)
-for general audio playback. `ffaudio` is still **opt-in**. The AAC, WAV,
-Vorbis and `mpg123` plugins remain available. MikMod, CD audio and tone
-generation will keep their own plugins.
-
-| Status | Formats and scope |
+| Status in `ffaudio` | Audio formats |
 | --- | --- |
-| Verified in `ffaudio` | Mono or stereo files: supported WAV variants, native FLAC, MP3, Ogg Vorbis, AAC and ALAC in MP4/M4A, and ADTS AAC. See the [exact format limits](docs/ffaudio-migration.md#current-ffaudio-format-limits). |
-| Planned additions | Ogg Opus, WMA in ASF and Monkey's Audio (APE) will use `ffaudio`. |
-| Under consideration | Test AIFF, WavPack, Musepack SV7 and SV8, AC-3 and E-AC-3 against the FFmpeg builds that ship with XMMS Classic. |
-| Compatibility checks | Verify MPEG audio Layers I and II and MPEG audio in WAV before retiring `mpg123`. |
+| [Verified local playback](docs/ffaudio-migration.md#current-ffaudio-format-limits) (mono or stereo) | Selected WAV variants, native FLAC, MP3, Ogg Vorbis, AAC and ALAC in MP4/M4A, and ADTS AAC. |
+| Planned additions | Ogg Opus, WMA in ASF and Monkey's Audio (APE). |
+| Under evaluation | AIFF, WavPack, Musepack SV7 and SV8, AC-3 and E-AC-3. |
+| Compatibility checks before retiring `mpg123` | MPEG audio Layers I and II, and MPEG audio in WAV. |
 
 Each [container and codec combination](docs/adr/0013-ffaudio-format-support.md)
-needs independent tests and published limits. Upgrading FFmpeg alone does
-not expand the list. Work is underway to compare startup time, seeking, CPU
-and memory use, and radio latency against the existing plugins.
+needs its own playback tests. Reading tags or artwork alone does not
+establish playback support.
 
-#### Decoder migration and release checks
+#### Before switching to `ffaudio` by default
 
-- Verify live Icecast and Shoutcast playback over HTTP and HTTPS, including
-  track title updates, reconnects and shutdown. The
-  [transport tests](docs/adr/0015-ffaudio-network-transport.md) already cover
-  cancellation.
-- Check timing and metadata on malformed files, use shared tags for
-  CoverViewerXP display and lyrics matching, and run stress and sanitizer
-  tests. Verify codec availability and licensing in native builds, Debian
-  packages, Snap and AppImage.
-- Review AAC, WAV, Vorbis and then `mpg123` for retirement individually.
-  Each replacement must preserve audio quality, controls, settings and tag
-  editing where applicable, meet performance targets and allow rollback.
-  For `mpg123`, compare equalizer response and variable-bitrate seeking too.
-- Require system FFmpeg in standard builds once it replaces the primary
-  decoders. Repeat playback and radio checks on the release packages and
-  publish the supported formats, migration steps and rollback instructions.
+Each [decoder replacement](docs/adr/0012-unified-ffaudio-input.md) needs a
+separate review and a way to switch back. The remaining checks include:
 
-## Planned, not yet started
+1. Compare sound quality, seeking, controls, saved settings and tag editing
+   with each existing plugin. For MP3, compare the equalizers at the same
+   frequencies and sample rates. The two decoders still use different filters.
+2. Complete the [decoder benchmarks](docs/ffaudio-benchmarks.md) and agree
+   on limits for startup, seeking, CPU, memory and radio latency.
+3. Verify Icecast and Shoutcast over HTTP and HTTPS, including title
+   changes, reconnects and stopping a stalled stream.
+4. Test malformed files and interrupted playback. Check codec availability,
+   licensing and playback in native builds, Debian packages, Snap and AppImage.
 
-- **Design and packaging research (`9oa`, P2):** Ten open research
-  tasks covering Snap runtimes, plugin discovery, skin previews, native Wayland
-  options for skinned panels, shared gain processing, metadata scanning, and
-  radio transport.
-- **Build and platform follow-ups (`9bj.12`, `9bj.14`, P3):** Flatpak milestone,
-  experimental Windows UCRT64 build, portable plugin exports, Snap runtime
-  warning cleanup, release linker/signing policy, and `-Dwerror` policy.
-- **Desktop and plugin features:** JESS visualization migration to a vis-host
-  client (`7n2`, P2) and opt-in LRCLIB lyrics with Lyricsfile storage in
-  CoverViewerXP (`a4q`, P3).
-- **Smaller bugs and cleanup:** GTK GL renderer playlist resize coverage
-  (`v3rs`), CoverViewerXP popover and dock-resnap test flakes (`2m7z`,
-  `xpcb`), and post-About-move cleanup (`c6w`).
+Standard builds will require system FFmpeg once primary playback depends on it.
+
+## Other planned work
+
+- **Visualizations:** bring the JESS visualization to the
+  [visualization host](docs/vis-host-plugins.md).
+- **Lyrics:** offer opt-in LRCLIB searches in CoverViewerXP. Save new
+  lyrics in Lyricsfile format and keep existing `.lrc` files editable.
+- **Reliability:** address intermittent launch and layout test failures
+  and verify playlist resizing with GTK's OpenGL renderer.
+- **Distribution:** add Flatpak packaging, investigate Snap runtime
+  warnings and define how maintainers sign releases.
+
+## Open questions
+
+- Can the skinned windows move from XWayland to native Wayland while
+  preserving docking and placement?
+- Would shared audio processing improve consistency across decoders while
+  preserving external plugins and visualization timing?
+- How should the player discover plugins, preview skins and refresh
+  metadata for large libraries and radio streams?
+- What would portable plugin exports and an experimental Windows build
+  require? [Linux x86-64](docs/adr/0005-supported-platform-linux-x86_64.md)
+  remains the supported platform.
