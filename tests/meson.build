@@ -524,7 +524,7 @@ test(
   test_runner,
   args: [
     '--',
-    python3,
+    python3.full_path(),
     tests_source_dir / 'test-architecture-guard.py',
     source_root,
   ],
