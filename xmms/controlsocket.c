@@ -28,6 +28,8 @@
 #include "libxmms/xmmsctrl.h"
 #include "libxmms/xmmsctrl_internal.h"
 
+#include <sys/socket.h>
+
 static gint session_id = 0;
 static gint ctrl_fd = 0;
 static gchar *socket_name;
@@ -45,6 +47,7 @@ static gfloat ctrlsocket_legacy_gain(gfloat db)
 static void *ctrlsocket_func(void *);
 static void bind_owner_context(void);
 static void ctrlsocket_client_closed(gint fd, gpointer user_data);
+static gboolean ctrlsocket_stream_active(gint fd, gpointer user_data);
 static void ctrlsocket_handle_v2(gint fd, const XmmsCtrlV2FrameHeader *hdr,
 				 gpointer data, gpointer user_data);
 static pthread_t ctrlsocket_thread;
@@ -98,6 +101,9 @@ gboolean setup_ctrlsocket(void)
 				xmms_ctrl_reactor_set_v2_handler(
 					ctrl_reactor, ctrlsocket_handle_v2,
 					xmms_ctrl_reactor_outbox(ctrl_reactor));
+				xmms_ctrl_reactor_set_stream_active(
+					ctrl_reactor,
+					ctrlsocket_stream_active, NULL);
 				bind_owner_context();
 
 				pthread_create(&ctrlsocket_thread, NULL, ctrlsocket_func, NULL);
@@ -351,6 +357,14 @@ static void ctrlsocket_handle_v2(gint fd, const XmmsCtrlV2FrameHeader *hdr,
 	XmmsCtrlVisStreamRequest request;
 	XmmsCtrlOutbox *outbox = user_data;
 
+	if (ctrlsocket_vis_stream_is_active(fd) &&
+	    hdr->command != CMD_VIS_STREAM)
+	{
+		ctrlsocket_backend_client_closed(fd);
+		shutdown(fd, SHUT_RDWR);
+		g_free(data);
+		return;
+	}
 	if (hdr->command == CMD_VIS_STREAM)
 	{
 		if (xmms_ctrl_v2_vis_stream_request_decode(data, hdr->length,
@@ -373,6 +387,12 @@ static void ctrl_quit_cb(gpointer data)
 {
 	(void) data;
 	mainwin_quit_cb();
+}
+
+static gboolean ctrlsocket_stream_active(gint fd, gpointer user_data)
+{
+	(void) user_data;
+	return ctrlsocket_vis_stream_is_active(fd);
 }
 
 static void ctrlsocket_client_closed(gint fd, gpointer user_data)

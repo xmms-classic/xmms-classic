@@ -13,6 +13,7 @@ void ctrlsocket_backend_shutdown_notify(void);
 void ctrlsocket_backend_client_closed(gint fd);
 gboolean ctrlsocket_vis_stream_subscribe(
 	gint fd, guint32 request_id, const XmmsCtrlVisStreamRequest *request);
+gboolean ctrlsocket_vis_stream_is_active(gint fd);
 void ctrlsocket_vis_stream_tick(void);
 gint ctrlsocket_vis_stream_wait_ms(void);
 void ctrlsocket_backend_reap(void);

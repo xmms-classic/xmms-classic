@@ -22,6 +22,8 @@ struct XmmsCtrlReactor
 	guint8 instance_id[XMMS_CTRL_INSTANCE_ID_SIZE];
 	XmmsCtrlV2RequestHandler v2_handler;
 	gpointer v2_user_data;
+	XmmsCtrlStreamActiveFunc stream_active;
+	gpointer stream_active_data;
 	XmmsCtrlClientClosedFunc client_closed;
 	gpointer client_closed_data;
 };

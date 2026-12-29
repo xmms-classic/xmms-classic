@@ -7,6 +7,8 @@
 #include <gio/gio.h>
 
 #define CVR_THUMB_CACHE_MAX 128
+#define CVR_THUMB_SOURCE_MAX 64
+#define CVR_THUMB_SOURCE_EDGE 64
 #define CVR_MANAGER_THUMB 48
 
 GdkPixbuf *cvr_cache_thumb(CvrState *st, const gchar *path, gint width, gint height);

@@ -376,6 +376,7 @@ static void test_hover_delay_and_leave_cancel(void)
 	GSimpleActionGroup *group = make_action_group();
 	GMenu *menu = g_menu_new(), *branch = g_menu_new();
 	GtkEventController *motion;
+	UtilFlyoutLevel *level;
 
 	g_menu_append(branch, "Hover Leaf", "mw.test");
 	g_menu_append_submenu(menu, "Hover", G_MENU_MODEL(branch));
@@ -386,22 +387,19 @@ static void test_hover_delay_and_leave_cancel(void)
 	g_assert_nonnull(trigger);
 	motion = find_controller(trigger, GTK_TYPE_EVENT_CONTROLLER_MOTION);
 	g_assert_nonnull(motion);
+	level = g_object_get_data(G_OBJECT(root), "xmms-flyout-level");
+	g_assert_nonnull(level);
 
 	g_signal_emit_by_name(motion, "enter", 0.0, 0.0);
-	g_usleep(100 * 1000);
-	while (g_main_context_iteration(NULL, FALSE))
-		;
+	g_assert_cmpuint(level->hover_tag, !=, 0);
 	g_assert_null(find_popover_with_label(test_window, "Hover Leaf"));
 	g_signal_emit_by_name(motion, "leave");
-	g_usleep((UTIL_MENU_HOVER_DELAY_MS + 50) * 1000);
+	g_assert_cmpuint(level->hover_tag, ==, 0);
 	while (g_main_context_iteration(NULL, FALSE))
 		;
 	g_assert_null(find_popover_with_label(test_window, "Hover Leaf"));
 
-	g_signal_emit_by_name(motion, "enter", 0.0, 0.0);
-	g_usleep((UTIL_MENU_HOVER_DELAY_MS + 50) * 1000);
-	while (g_main_context_iteration(NULL, FALSE))
-		;
+	hover_button(trigger);
 	g_assert_nonnull(find_popover_with_label(test_window, "Hover Leaf"));
 	gtk_widget_unparent(root);
 	g_object_unref(branch);

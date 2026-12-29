@@ -729,7 +729,7 @@
         "/coverviewerxp/resize-area-lag-during-drag",
         "/coverviewerxp/resize-benchmark",
         "/coverviewerxp/resize-cancel-and-free-sources",
-    "/coverviewerxp/resize-churn-preserves-thumbs",
+        "/coverviewerxp/resize-churn-preserves-thumbs",
         "/coverviewerxp/resize-endings-stop-motion-until-next-begin",
         "/coverviewerxp/resize-intermediate-cover-change",
         "/coverviewerxp/resize-intermediate-prereduced",
@@ -774,6 +774,21 @@
         "/coverviewerxp-settings/entry-activate-and-focus-out",
         "/coverviewerxp-settings/interval-applies-immediately",
         "/coverviewerxp-settings/labels-and-close-only"
+      ]
+    },
+    "test-cvr-manager": {
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        }
+      ],
+      "required_cases": [
+        "/coverviewerxp/manager-thumbnails-shared"
       ]
     },
     "test-cvr-menu-popover": {
@@ -996,6 +1011,9 @@
         "/ctrlserver/vis-empty-frame",
         "/ctrlserver/vis-frame",
         "/ctrlserver/vis-prepared-cache",
+        "/ctrlserver/vis-stream-stalled-control",
+        "/ctrlserver/vis-stream-title-stale",
+        "/ctrlserver/vis-stream-wire",
         "/ctrlserver/vis-title"
       ]
     },
@@ -1020,7 +1038,9 @@
         "/controlsocket/inline-reply",
         "/controlsocket/playlist-completion-acks",
         "/controlsocket/registration-and-extended-drain",
-        "/controlsocket/vis-frame-served-without-drain"
+        "/controlsocket/vis-frame-served-without-drain",
+        "/controlsocket/vis-stream-isolation",
+        "/controlsocket/vis-stream-rejects-mixed-commands"
       ]
     },
     "test-ctrlsocket-address": {
@@ -2073,6 +2093,7 @@
       ],
       "required_cases": [
         "/menu-flyout/accessibility",
+        "/menu-flyout/hover-delay-leave-cancel",
         "/menu-flyout/keyboard-navigation",
         "/menu-flyout/main-menu-state",
         "/menu-flyout/multi-level-hover"
@@ -2572,6 +2593,7 @@
       ],
       "policy": "required",
       "required_cases": [
+        "/popup-interaction/highlight-and-select-scale2",
         "/popup-interaction/highlight-and-select-with-wm",
         "/popup-interaction/highlight-and-select-wm-less"
       ]
@@ -3408,6 +3430,9 @@
         "/visclient/empty-frame",
         "/visclient/legacy-fallback-replacement-poll",
         "/visclient/poll-wants",
+        "/visclient/stream-delivery-title-legacy",
+        "/visclient/stream-legacy-unsupported",
+        "/visclient/stream-stale-reconnect",
         "/visclient/title"
       ]
     },

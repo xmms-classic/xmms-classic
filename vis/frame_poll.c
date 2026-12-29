@@ -147,16 +147,9 @@ gboolean vis_frame_stream_is_connected(const VisFrameStream *stream)
 static gboolean sample_is_stale(const VisFrameStream *stream,
 				const XmmsCtrlVisStreamFrame *sample)
 {
-	if (!stream->have_last || !sample->serial)
-		return FALSE;
-	if (stream->last_serial &&
-	    sample->serial < stream->last_serial)
-		return TRUE;
-	if (sample->serial == stream->last_serial &&
-	    sample->playback_id == stream->last_playback_id &&
-	    sample->time_ms < stream->last_time_ms)
-		return TRUE;
-	return FALSE;
+	return xmms_ctrl_vis_stream_sample_is_stale(
+		stream->have_last, stream->last_serial,
+		stream->last_playback_id, stream->last_time_ms, sample);
 }
 
 static gboolean accept_sample(VisFrameStream *stream,

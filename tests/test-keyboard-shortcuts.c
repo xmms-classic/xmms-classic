@@ -12,6 +12,7 @@
 #include <unistd.h>
 
 #include "libxmms/ctrlproto.h"
+#include "test-x11-obstacle.h"
 
 #ifndef XMMS_BINARY
 #define XMMS_BINARY "../xmms/xmms-classic"
@@ -123,25 +124,15 @@ static void send_key(Display *display, Window window, KeySym keysym,
 static Window map_partial_obstacle(Display *display, Window target)
 {
 	XWindowAttributes attrs;
-	XSetWindowAttributes set = {
-		.override_redirect = True,
-		.background_pixel = 0x808080,
-	};
-	Window child, obstacle;
+	Window child;
 	gint x, y;
 
 	g_assert_true(XGetWindowAttributes(display, target, &attrs));
 	g_assert_true(XTranslateCoordinates(display, target,
 					   DefaultRootWindow(display), 0, 0,
 					   &x, &y, &child));
-	obstacle = XCreateWindow(display, DefaultRootWindow(display),
-				 x + attrs.width / 2, y,
-				 attrs.width / 2, attrs.height / 2, 0,
-				 CopyFromParent, InputOutput, CopyFromParent,
-				 CWOverrideRedirect | CWBackPixel, &set);
-	XMapRaised(display, obstacle);
-	XSync(display, False);
-	return obstacle;
+	return test_map_x11_obstacle(display, x + attrs.width / 2, y,
+				     attrs.width / 2, attrs.height / 2);
 }
 
 static gboolean wait_for_child(GPid child, gint *status)

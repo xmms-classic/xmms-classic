@@ -74,6 +74,16 @@ void xmms_ctrl_reactor_set_v2_handler(XmmsCtrlReactor *reactor,
 	reactor->v2_user_data = user_data;
 }
 
+void xmms_ctrl_reactor_set_stream_active(XmmsCtrlReactor *reactor,
+					 XmmsCtrlStreamActiveFunc callback,
+					 gpointer user_data)
+{
+	if (!reactor)
+		return;
+	reactor->stream_active = callback;
+	reactor->stream_active_data = user_data;
+}
+
 void xmms_ctrl_reactor_set_client_closed(XmmsCtrlReactor *reactor,
 					 XmmsCtrlClientClosedFunc callback,
 					 gpointer user_data)
@@ -331,6 +341,17 @@ gint xmms_ctrl_reactor_poll(XmmsCtrlReactor *reactor, gint listen_fd,
 			if (result == XMMS_CTRL_READ_COMPLETE)
 			{
 				client->deadline_us = 0;
+				if (reactor->stream_active &&
+				    reactor->stream_active(
+					    client->fd,
+					    reactor->stream_active_data) &&
+				    v2_hdr.command != CMD_VIS_STREAM)
+				{
+					g_free(data);
+					drop_client(reactor, i);
+					events++;
+					continue;
+				}
 				if (v2_hdr.command == CMD_PING)
 				{
 					xmms_ctrl_reactor_queue_v2_reply_flags(

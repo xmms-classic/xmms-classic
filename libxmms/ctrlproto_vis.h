@@ -11,6 +11,7 @@
 
 #include <glib.h>
 
+/* Visualization frames use the in-process VisPlugin data model. */
 #define XMMS_CTRL_VIS_PCM_SAMPLES	512
 #define XMMS_CTRL_VIS_FREQ_BINS		256
 #define XMMS_CTRL_VIS_WANT_PCM		(1 << 0)
@@ -29,6 +30,7 @@ typedef struct
 	guint16 wants;
 	guint16 pcm_channels;
 	guint16 freq_channels;
+	/* Zero keeps the audio-only reply. Start at one to receive changes. */
 	guint16 title_revision;
 }
 XmmsCtrlVisRequest;
@@ -74,6 +76,22 @@ typedef struct
 	gchar title[XMMS_CTRL_VIS_STREAM_TITLE_MAX];
 }
 XmmsCtrlVisStreamFrame;
+
+static inline gboolean xmms_ctrl_vis_stream_sample_is_stale(
+	gboolean have_last, guint64 last_serial,
+	guint64 last_playback_id, guint32 last_time_ms,
+	const XmmsCtrlVisStreamFrame *sample)
+{
+	if (!have_last || !sample->serial)
+		return FALSE;
+	if (last_serial && sample->serial < last_serial)
+		return TRUE;
+	if (sample->serial == last_serial &&
+	    sample->playback_id == last_playback_id &&
+	    sample->time_ms < last_time_ms)
+		return TRUE;
+	return FALSE;
+}
 
 void xmms_ctrl_v2_vis_stream_request_encode(
 	const XmmsCtrlVisStreamRequest *request,

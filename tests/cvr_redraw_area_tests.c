@@ -226,8 +226,10 @@ static void test_thumbnail_large_bounded(void)
 	work = cvr_draw_work_get();
 	g_assert_cmpuint(work.scale_ops, ==, 1);
 	g_assert_cmpint(work.last_scale_src_w, >, 0);
-	g_assert_cmpint(work.last_scale_src_w, <=, 30);
-	g_assert_cmpint(work.last_scale_src_h, <=, 30);
+	g_assert_cmpint(work.last_scale_src_w, <=, CVR_THUMB_SOURCE_EDGE);
+	g_assert_cmpint(work.last_scale_src_h, <=, CVR_THUMB_SOURCE_EDGE);
+	cache_count = g_hash_table_size(st->thumb_source_cache);
+	g_assert_cmpuint(cache_count, ==, 1);
 
 	cvr_draw_work_reset();
 	g_assert_true(cvr_cache_thumb(st, large, 30, 28) == small);
@@ -241,8 +243,10 @@ static void test_thumbnail_large_bounded(void)
 	g_assert_cmpuint(pixbuf_rgba(manager), ==, 0xff3366ffu);
 	work = cvr_draw_work_get();
 	g_assert_cmpuint(work.scale_ops, ==, 1);
-	g_assert_cmpint(work.last_scale_src_w, <=, 48);
-	g_assert_cmpint(work.last_scale_src_h, <=, 48);
+	g_assert_cmpint(work.last_scale_src_w, <=, CVR_THUMB_SOURCE_EDGE);
+	g_assert_cmpint(work.last_scale_src_h, <=, CVR_THUMB_SOURCE_EDGE);
+	cache_count = g_hash_table_size(st->thumb_source_cache);
+	g_assert_cmpuint(cache_count, ==, 1);
 	cache_count = g_hash_table_size(st->thumb_cache);
 	g_assert_cmpuint(cache_count, ==, 2);
 
@@ -251,6 +255,7 @@ static void test_thumbnail_large_bounded(void)
 	g_assert_cmpuint(cvr_draw_work_get().scale_ops, ==, 0);
 	cvr_thumb_cache_invalidate(st);
 	g_assert_null(st->thumb_cache);
+	g_assert_null(st->thumb_source_cache);
 	g_free(large);
 	dirty_state_free(st);
 	dirty_fixture_free(f);

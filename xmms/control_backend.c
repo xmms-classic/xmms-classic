@@ -15,6 +15,7 @@
 #include "vis_host_control.h"
 #include "vis_frame.h"
 #include "vis_frame_request.h"
+#include "vis_stream_hub.h"
 #include "prefs_config.h"
 #include "libxmms/configfile.h"
 #include "libxmms/trace.h"
@@ -339,6 +340,11 @@ gboolean ctrlsocket_vis_stream_subscribe(
 {
 	return vis_stream_hub_subscribe(vis_stream, fd, request_id, request,
 					g_get_monotonic_time());
+}
+
+gboolean ctrlsocket_vis_stream_is_active(gint fd)
+{
+	return vis_stream_hub_has_client(vis_stream, fd);
 }
 
 void ctrlsocket_vis_stream_tick(void)

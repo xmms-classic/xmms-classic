@@ -145,25 +145,18 @@ static void handle_request(TestVisServer *server, gint fd)
 			g_usleep(2000);
 		}
 		fill_frame(server, &frame, &request);
+		guint16 revision = frame.flags ? 2 : 3;
+		if (request.title_revision && request.title_revision != revision)
 		{
-			guint16 revision = frame.flags ? 2 : 3;
+			XmmsCtrlVisTitleFrame update = { frame, revision, "" };
 
-			if (request.title_revision &&
-			    request.title_revision != revision)
-			{
-				XmmsCtrlVisTitleFrame update = {
-					frame, revision, ""
-				};
-
-				if (frame.flags)
-					g_strlcpy(update.title,
-						  "Northern Lights",
-						  sizeof (update.title));
-				xmms_ctrl_send_reply(fd, &update, sizeof (update));
-			}
-			else
-				xmms_ctrl_send_reply(fd, &frame, sizeof (frame));
+			if (frame.flags)
+				g_strlcpy(update.title, "Northern Lights",
+					  sizeof (update.title));
+			xmms_ctrl_send_reply(fd, &update, sizeof (update));
 		}
+		else
+			xmms_ctrl_send_reply(fd, &frame, sizeof (frame));
 	}
 	g_free(data);
 	close(fd);
@@ -195,6 +188,8 @@ void test_vis_server_start(TestVisServer *server, gint session)
 	struct sockaddr_un address;
 	guint i;
 
+	/* Binds the filesystem path; spawned xmms-vis binaries inherit
+	 * this environment, keeping both endpoints in the same mode. */
 	g_unsetenv("XMMS_SOCKET_ABSTRACT");
 	memset(server, 0, sizeof (*server));
 	server->listen_fd = -1;

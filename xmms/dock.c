@@ -124,7 +124,6 @@ static void snap_edge(DragAxis *x, DragAxis *y, gint dx, gint dy,
 static void calc_snap_offset(GList *moving, GList *targets, DragAxis *x, DragAxis *y)
 {
 	gint screen_w, screen_h;
-
 	if (!cfg.snap_windows || !cfg.snap_distance)
 		return;
 	dock_screen_size(&screen_w, &screen_h);
@@ -137,8 +136,7 @@ static void calc_snap_offset(GList *moving, GList *targets, DragAxis *x, DragAxi
 		snap_candidate(y, y->screen_start - ny, FALSE);
 		snap_candidate(x, screen_w - nx - nw, FALSE);
 		snap_candidate(y, screen_h - ny - nh, FALSE);
-		for (GList *target_node = targets; target_node;
-		     target_node = target_node->next)
+		for (GList *target_node = targets; target_node; target_node = target_node->next)
 		{
 			DockedWindow *target = target_node->data;
 			snap_edge(x, y, target->offset_x - nx, target->offset_y - ny,
@@ -204,7 +202,8 @@ static gint drag_screen_top(GtkWidget *owner)
 
 static void drag_limits(GList *list, DragAxis *x, DragAxis *y)
 {
-	gint width, height, left = 0, top = 0, right = 0, bottom = 0;
+	gint width, height;
+	gint left = 0, top = 0, right = 0, bottom = 0;
 
 	x->min = y->min = G_MININT;
 	x->max = y->max = G_MAXINT;
@@ -243,7 +242,8 @@ static void docked_list_move(GList *list, gint x, gint y)
 
 static GList *shade_move_list(GList *list, GtkWidget *widget, gint offset)
 {
-	gint x, y, w, h; GList *node;
+	gint x, y, w, h;
+	GList *node;
 	DockedWindow *dw;
 
 	dock_get_widget_pos(widget, &x, &y);
@@ -414,11 +414,12 @@ void dock_shade(GList *window_list, GtkWidget *widget, gint new_h)
 
 static GList *resize_move_list(GList *list, GtkWidget *widget, gint offset_x, gint offset_y)
 {
-	gint x, y, w, h; GList *node;
+	gint x, y, w, h;
+	GList *node;
 	DockedWindow *dw;
 
-	dock_get_widget_pos(widget,&x,&y);
-	dock_get_widget_size(widget, &w,&h);
+	dock_get_widget_pos(widget, &x, &y);
+	dock_get_widget_size(widget, &w, &h);
 
 	for(node = list; node;)
 	{
@@ -631,7 +632,6 @@ void dock_move_press(GList *window_list, GtkWidget *w, WidgetEvent *event,
 {
 	Window xwin = dock_window_xid(w);
 	gint wx, wy, px, py;
-
 	cancel_move();
 	if (cfg.show_wm_decorations || xwin == None)
 		return;
@@ -647,8 +647,8 @@ void dock_move_press(GList *window_list, GtkWidget *w, WidgetEvent *event,
 	move.moving = get_docked_list(NULL, move_list ? window_list : NULL, w, 0, 0);
 	for (GList *node = window_list; node; node = node->next)
 	{
-		GtkWidget *target_window = node->data; DockedWindow *target;
-
+		GtkWidget *target_window = node->data;
+		DockedWindow *target;
 		if (!gtk_widget_get_mapped(target_window) || dock_is_moving(target_window))
 			continue;
 		target = g_new(DockedWindow, 1);
@@ -663,7 +663,6 @@ void dock_move_press(GList *window_list, GtkWidget *w, WidgetEvent *event,
 void dock_move_motion(GtkWidget *w, WidgetEvent *event)
 {
 	gint x, y, root_x, root_y;
-
 	if (!dock_is_moving(w))
 		return;
 	if (!(event->state & GDK_BUTTON1_MASK))
@@ -673,7 +672,8 @@ void dock_move_motion(GtkWidget *w, WidgetEvent *event)
 	}
 	if (!root_pos(w, event, &root_x, &root_y))
 		return;
-	x = root_x - move.offset_x; y = root_y - move.offset_y;
+	x = root_x - move.offset_x;
+	y = root_y - move.offset_y;
 	if (x == move.x.raw && y == move.y.raw)
 		return;
 	move.x.delta = x - move.x.raw;

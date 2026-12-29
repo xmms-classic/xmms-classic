@@ -7,6 +7,7 @@
 
 #include "test-spawn-common.h"
 #include "test-x11-capture.h"
+#include "test-x11-obstacle.h"
 
 #ifndef XMMS_BINARY
 #define XMMS_BINARY "../xmms/xmms-classic"
@@ -206,20 +207,8 @@ static void check_continuous_drag(Display *display, Window window,
 
 static Window map_partial_obstacle(Display *display, TestWindowBox box)
 {
-	XSetWindowAttributes attrs = {
-		.override_redirect = True,
-		.background_pixel = 0x808080,
-	};
-	Window obstacle;
-
-	obstacle = XCreateWindow(display, DefaultRootWindow(display),
-				 box.x + box.width / 2, box.y,
-				 box.width / 2, box.height, 0,
-				 CopyFromParent, InputOutput, CopyFromParent,
-				 CWOverrideRedirect | CWBackPixel, &attrs);
-	XMapRaised(display, obstacle);
-	XSync(display, False);
-	return obstacle;
+	return test_map_x11_obstacle(display, box.x + box.width / 2, box.y,
+				     box.width / 2, box.height);
 }
 
 static void covered_drag(Display *display, Window window, TestWindowBox start,

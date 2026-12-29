@@ -1,3 +1,5 @@
+#include <errno.h>
+#include <poll.h>
 #include <string.h>
 #include <sys/socket.h>
 #include <sys/time.h>
@@ -9,7 +11,9 @@
 #include "control_backend.h"
 #include "control_dispatch.h"
 #include "controlsocket_internal.h"
+#include "libxmms/ctrlproto.h"
 #include "libxmms/xmmsctrl_internal.h"
+#include "../xmms/vis_stream_hub.h"
 
 #include "test-ctrlserver-support.h"
 
@@ -108,20 +112,6 @@ void ctrlsocket_registration_replied(gint fd) { (void) fd; }
 
 /* The backend controlsocket.c passes to xmms_ctrl_process_packet(). */
 const XmmsCtrlBackend *ctrlsocket_backend(void) { return &test_backend; }
-void ctrlsocket_backend_init(XmmsCtrlOutbox *outbox) { (void) outbox; }
-void ctrlsocket_backend_shutdown_notify(void) {}
-void ctrlsocket_backend_client_closed(gint fd) { (void) fd; }
-gboolean ctrlsocket_vis_stream_subscribe(
-	gint fd, guint32 request_id, const XmmsCtrlVisStreamRequest *request)
-{
-	(void) fd; (void) request_id; (void) request;
-	return FALSE;
-}
-void ctrlsocket_vis_stream_tick(void) {}
-gint ctrlsocket_vis_stream_wait_ms(void) { return -1; }
-void ctrlsocket_backend_shutdown(void) {}
-void ctrlsocket_backend_reap(void) {}
-
 static void socket_up(void)
 {
 	cfg.allow_multiple_instances = TRUE;
@@ -392,6 +382,8 @@ static void test_playlist_completion_acks(void)
 	socket_down();
 }
 
+#include "test-ctrlsocket-stream.h"
+
 int main(int argc, char **argv)
 {
 	gchar *instance = g_strdup_printf("test-%d", getpid());
@@ -414,5 +406,9 @@ int main(int argc, char **argv)
 			test_registration_and_extended_drain);
 	g_test_add_func("/controlsocket/playlist-completion-acks",
 			test_playlist_completion_acks);
+	g_test_add_func("/controlsocket/vis-stream-isolation",
+			test_vis_stream_isolation);
+	g_test_add_func("/controlsocket/vis-stream-rejects-mixed-commands",
+			test_vis_stream_rejects_mixed_commands);
 	return g_test_run();
 }

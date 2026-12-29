@@ -116,6 +116,7 @@ gboolean ctrlsocket_vis_stream_subscribe(
 	return FALSE;
 }
 void ctrlsocket_vis_stream_tick(void) {}
+gboolean ctrlsocket_vis_stream_is_active(gint fd) { (void) fd; return FALSE; }
 gint ctrlsocket_vis_stream_wait_ms(void) { return -1; }
 void ctrlsocket_backend_shutdown(void) {}
 void ctrlsocket_backend_reap(void) {}

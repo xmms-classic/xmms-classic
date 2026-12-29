@@ -14,6 +14,7 @@ typedef void (*XmmsCtrlV2RequestHandler)(gint fd,
 					 const XmmsCtrlV2FrameHeader *hdr,
 					 gpointer data, gpointer user_data);
 typedef void (*XmmsCtrlClientClosedFunc)(gint fd, gpointer user_data);
+typedef gboolean (*XmmsCtrlStreamActiveFunc)(gint fd, gpointer user_data);
 
 XmmsCtrlReactor *xmms_ctrl_reactor_new(gint request_timeout_ms);
 XmmsCtrlReactor *xmms_ctrl_reactor_new_with_limits(gint request_timeout_ms,
@@ -28,6 +29,9 @@ void xmms_ctrl_reactor_instance_id(const XmmsCtrlReactor *reactor,
 void xmms_ctrl_reactor_set_v2_handler(XmmsCtrlReactor *reactor,
 				      XmmsCtrlV2RequestHandler handler,
 				      gpointer user_data);
+void xmms_ctrl_reactor_set_stream_active(
+	XmmsCtrlReactor *reactor, XmmsCtrlStreamActiveFunc callback,
+	gpointer user_data);
 void xmms_ctrl_reactor_set_client_closed(XmmsCtrlReactor *reactor,
 					 XmmsCtrlClientClosedFunc callback,
 					 gpointer user_data);
