@@ -239,6 +239,7 @@ static void request_show(const gchar *origin, const gchar *page)
 	}
 	if (prefs_client_registered())
 	{
+		xmms_trace_stage("core.prefs-already-open", NULL);
 		present_registered(page);
 		return;
 	}

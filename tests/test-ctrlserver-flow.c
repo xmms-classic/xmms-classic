@@ -147,8 +147,6 @@ static void test_reply_ack_order_and_single_extended_reply(void)
 	ServerPktHeader hdr;
 	gpointer reply = NULL;
 	gint value;
-	gchar byte;
-	gssize got;
 	gint fd;
 
 	fake.stored_value = g_strdup("libALSA.so");
@@ -168,8 +166,7 @@ static void test_reply_ack_order_and_single_extended_reply(void)
 	recv_reply(fd, &hdr, &reply);
 	g_assert_cmpuint(hdr.data_length, ==, 0);
 	g_assert_null(reply);
-	got = recv(fd, &byte, 1, MSG_DONTWAIT);
-	g_assert_cmpint(got, ==, 0);
+	g_assert_true(ctrl_test_wait_for_peer_close(fd, 2000));
 	close(fd);
 
 	fd = ctrl_test_connect(&address);
@@ -188,8 +185,7 @@ static void test_reply_ack_order_and_single_extended_reply(void)
 	}
 	g_free(reply);
 	reply = NULL;
-	got = recv(fd, &byte, 1, MSG_DONTWAIT);
-	g_assert_cmpint(got, ==, 0);
+	g_assert_true(ctrl_test_wait_for_peer_close(fd, 2000));
 	close(fd);
 
 	ctrl_test_reader_stop(&state, &address, thread);
