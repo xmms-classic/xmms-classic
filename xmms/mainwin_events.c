@@ -45,7 +45,6 @@ void mainwin_motion(GtkWidget * widget, WidgetEvent * event, gpointer callback_d
 	}
 	else
 	{
-		widget_event_update_pointer(widget, event);
 		event->x /= util_to_logical_scale(cfg.doublesize + 1);
 		event->y /= util_to_logical_scale(cfg.doublesize + 1);
 		handle_motion_cb(mainwin_wlist, widget, event);

@@ -120,6 +120,30 @@ static void send_key(Display *display, Window window, KeySym keysym,
 	XSync(display, False);
 }
 
+static Window map_partial_obstacle(Display *display, Window target)
+{
+	XWindowAttributes attrs;
+	XSetWindowAttributes set = {
+		.override_redirect = True,
+		.background_pixel = 0x808080,
+	};
+	Window child, obstacle;
+	gint x, y;
+
+	g_assert_true(XGetWindowAttributes(display, target, &attrs));
+	g_assert_true(XTranslateCoordinates(display, target,
+					   DefaultRootWindow(display), 0, 0,
+					   &x, &y, &child));
+	obstacle = XCreateWindow(display, DefaultRootWindow(display),
+				 x + attrs.width / 2, y,
+				 attrs.width / 2, attrs.height / 2, 0,
+				 CopyFromParent, InputOutput, CopyFromParent,
+				 CWOverrideRedirect | CWBackPixel, &set);
+	XMapRaised(display, obstacle);
+	XSync(display, False);
+	return obstacle;
+}
+
 static gboolean wait_for_child(GPid child, gint *status)
 {
 	guint attempt;
@@ -303,7 +327,7 @@ static void test_global_shortcuts_work_from_playlist(void)
 	GError *error = NULL;
 	GPid child;
 	Display *display;
-	Window main_window, playlist_window;
+	Window main_window, playlist_window, obstacle;
 	gboolean hidden = FALSE, exited = FALSE;
 	gint status = 0;
 
@@ -320,6 +344,7 @@ static void test_global_shortcuts_work_from_playlist(void)
 	playlist_window = wait_for_window(display, "XMMS Playlist");
 	g_assert_cmpuint(main_window, !=, None);
 	g_assert_cmpuint(playlist_window, !=, None);
+	obstacle = map_partial_obstacle(display, playlist_window);
 
 	send_key(display, playlist_window, XK_Down, 0);
 	send_key(display, playlist_window, XK_s, 0);
@@ -329,6 +354,7 @@ static void test_global_shortcuts_work_from_playlist(void)
 	exited = wait_for_child(child, &status);
 	stop_child(child, &status, &exited);
 	g_spawn_close_pid(child);
+	XDestroyWindow(display, obstacle);
 	XCloseDisplay(display);
 
 	g_assert_cmpint(unexpected_x_error, ==, 0);
