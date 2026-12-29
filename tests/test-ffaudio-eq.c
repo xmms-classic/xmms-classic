@@ -1,9 +1,11 @@
 #include <math.h>
 #include <glib/gstdio.h>
+#include <gmodule.h>
 #include "audio-fixture-internal.h"
 #include "input-harness.h"
 #include "test-ffaudio-fixture.h"
 #include "Input/ffaudio/equalizer.h"
+#include "xmms/input_eq_db.h"
 #include "../Input/mpg123/mpg123.h"
 
 PlayerInfo *mpg123_info;
@@ -236,6 +238,39 @@ static void test_eq_presets_all(void)
 }
 
 
+static void test_eq_db_extension(void)
+{
+	GModule *module = g_module_open(FFAUDIO_MODULE, G_MODULE_BIND_LOCAL);
+	gpointer symbol = NULL;
+	InputPlugin *plugin;
+	const XmmsInputEqDbV1 *ext;
+	gfloat zeros[FFAUDIO_EQ_BANDS] = { 0 };
+	guint i;
+
+	g_assert_nonnull(module);
+	g_assert_true(g_module_symbol(module, "get_iplugin_info", &symbol));
+	g_assert_nonnull(symbol);
+	plugin = ((InputPlugin *(*)(void)) symbol)();
+	g_assert_nonnull(plugin);
+	plugin->handle = module;
+	ext = input_eq_db_lookup(plugin);
+	g_assert_nonnull(ext);
+	g_assert_cmpuint(ext->magic, ==, XMMS_INPUT_EQ_DB_V1_MAGIC);
+	g_assert_cmpuint(ext->version, ==, XMMS_INPUT_EQ_DB_V1_VERSION);
+	g_assert_cmpuint(ext->struct_size, ==, sizeof (XmmsInputEqDbV1));
+	g_assert_true(ext->plugin == plugin);
+	g_assert_nonnull(ext->set_eq_db);
+	g_assert_nonnull(plugin->set_eq);
+	g_assert_cmpuint(ext->band_count, ==, FFAUDIO_EQ_BANDS);
+	for (i = 0; i < FFAUDIO_EQ_BANDS; i++)
+		g_assert_cmpfloat(ext->band_hz[i], ==,
+				  ffaudio_eq_band_hz[i]);
+	g_assert_true(input_plugin_set_eq_db(plugin, FALSE, 0.0f, zeros));
+	plugin->set_eq(FALSE, 0.0f, zeros);
+	plugin->handle = NULL;
+	g_module_close(module);
+}
+
 void ffaudio_register_eq_tests(void)
 {
 	g_test_add_func("/ffaudio/mp3/eq-response", test_eq_response);
@@ -243,4 +278,5 @@ void ffaudio_register_eq_tests(void)
 	g_test_add_func("/ffaudio/mp3/eq-preset-rock", test_eq_preset_rock);
 	g_test_add_func("/ffaudio/mp3/eq-presets-all", test_eq_presets_all);
 	g_test_add_func("/ffaudio/mp3/eq-effect-chain", test_eq_effect_chain);
+	g_test_add_func("/ffaudio/eq-db-extension", test_eq_db_extension);
 }

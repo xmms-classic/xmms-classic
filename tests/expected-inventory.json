@@ -965,6 +965,17 @@
         "/ctrlserver/vis-title"
       ]
     },
+    "test-controlsocket-eq": {
+      "suites": [
+        "integration"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/controlsocket-eq/clamps-finite",
+        "/controlsocket-eq/rejects-nonfinite",
+        "/controlsocket-eq/roundtrip-order"
+      ]
+    },
     "test-ctrlsocket": {
       "suites": [
         "integration"
@@ -1335,6 +1346,7 @@
         "/ffaudio/mp3/eq-effect-chain",
         "/ffaudio/mp3/eq-preamp",
         "/ffaudio/mp3/eq-preset-rock",
+        "/ffaudio/eq-db-extension",
         "/ffaudio/mp3/eq-response",
         "/ffaudio/vorbis/variations",
         "/ffaudio/vorbis/replaygain-fields-validation",
@@ -1824,6 +1836,21 @@
         "/id3-edit/id3v1-when-v2-disabled",
         "/id3-edit/id3v23-round-trip",
         "/id3-edit/id3v24-round-trip"
+      ]
+    },
+    "test-input-eq-db": {
+      "suites": [
+        "integration",
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/input-eq-db/bundled-mpg123",
+        "/input-eq-db/installed-layout",
+        "/input-eq-db/mismatch-fallback",
+        "/input-eq-db/native-host",
+        "/input-eq-db/new-host-legacy-module",
+        "/input-eq-db/old-host-legacy-callback"
       ]
     },
     "test-input-plugin": {

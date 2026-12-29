@@ -488,3 +488,8 @@ InputPlugin *get_iplugin_info(void)
 {
 	return &plugin;
 }
+
+InputPlugin *ffaudio_eq_db_plugin(void)
+{
+	return &plugin;
+}

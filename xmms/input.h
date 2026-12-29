@@ -36,6 +36,7 @@ void input_stop(void);
 void input_pause(void);
 int input_get_time(void);
 void input_set_eq(int on, float preamp, float *bands);
+gboolean input_set_eq_db(int on, float preamp, const float *bands);
 void input_seek(int time);
 void input_get_song_info(gchar * filename, gchar ** title, gint * length);
 gboolean get_input_playing(void);

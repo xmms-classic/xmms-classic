@@ -270,7 +270,6 @@ static gboolean ctrlsocket_reply_inline(PacketNode *pkt,
 			xmms_ctrl_packet_finish_gboolean(pkt, outbox, !cfg.no_playlist_advance);
 			break;
 		case CMD_GET_EQ:
-			/* Compatibility: legacy socket units until ad8q.3. */
 			fval[0] = ctrlsocket_legacy_gain(
 				equalizerwin_get_preamp());
 			for(i = 0; i < 10; i++)

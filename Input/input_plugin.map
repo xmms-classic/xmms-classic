@@ -1,6 +1,7 @@
 {
   global:
     get_iplugin_info;
+    get_iplugin_eq_db_v1;
   local:
     *;
 };

@@ -186,6 +186,7 @@ if have_ffmpeg
       'ffaudio',
       files(
         'ffaudio/plugin.c',
+        'ffaudio/eq_db.c',
         'ffaudio/network.c',
         'ffaudio/metadata.c',
         'ffaudio/config.c',
@@ -194,6 +195,7 @@ if have_ffmpeg
         'ffaudio/equalizer.c',
         'ffaudio/replaygain.c',
         'file-info.c',
+        '../xmms/eq_gain.c',
       ),
       include_directories: input_include_dirs,
       dependencies: [
@@ -286,6 +288,8 @@ mpg123_plugin = shared_module(
     'mpg123/layer2.c',
     'mpg123/layer3.c',
     'mpg123/equalizer.c',
+    'mpg123/eq_db.c',
+    '../xmms/eq_gain.c',
     'mpg123/http.c',
     'mpg123/dxhead.c',
     'mpg123/id3.c',

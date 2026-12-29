@@ -294,6 +294,22 @@ fixture_input_plugin = shared_module(
   c_args: test_common_c_args,
   install: false,
 )
+fixture_eq_plugin = shared_module(
+  'fixture-eq',
+  files('fixture-eq-plugin.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args,
+  install: false,
+)
+fixture_eq_legacy_plugin = shared_module(
+  'fixture-eq-legacy',
+  files('fixture-eq-plugin.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args + ['-DFIXTURE_EQ_LEGACY_ONLY=1'],
+  install: false,
+)
 fixture_output_plugin = shared_module(
   'fixture-output',
   files('fixture-output-plugin.c'),
@@ -2963,6 +2979,50 @@ test(
 )
 
 exe = executable(
+  'test-controlsocket-eq',
+  files(
+    'test-controlsocket-eq.c',
+    '../libxmms/ctrlproto.c',
+    '../libxmms/ctrlproto_v2.c',
+    '../libxmms/ctrlproto_v2_client.c',
+    '../libxmms/ctrlproto_v2_session.c',
+    '../libxmms/ctrlproto_v2_reader.c',
+    '../libxmms/xmmsctrl.c',
+    '../libxmms/xmmsctrl_commands.c',
+    '../libxmms/xmmsctrl_eq.c',
+    '../libxmms/xmmsctrl_internal.c',
+    '../xmms/controlsocket.c',
+    '../xmms/controlsocket_actions.c',
+    '../xmms/eq_state.c',
+    '../xmms/eq_gain.c',
+    '../libxmms/ctrlproto_v2_subscription.c',
+    '../xmms/control_server.c',
+    '../xmms/control_server_plugins.c',
+    '../xmms/control_registry.c',
+    '../xmms/control_reactor.c',
+    '../xmms/control_reactor_v2.c',
+    '../xmms/control_outbox.c',
+    '../xmms/control_reply.c',
+    '../xmms/control_dispatch.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [threads_dep] + m_deps,
+  c_args: test_common_c_args + have_config,
+  link_with: [libxmms, xmms_trace],
+  install: false,
+)
+test(
+  'test-controlsocket-eq',
+  test_runner,
+  args: ['--', tests_build_dir / 'test-controlsocket-eq'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['integration'],
+  depends: [exe],
+  timeout: test_timeout,
+)
+
+exe = executable(
   'test-cmdline-local',
   files(
     'test-cmdline-local.c',
@@ -4437,9 +4497,11 @@ if have_ffaudio
       '../Input/ffaudio/config.c',
       '../Input/ffaudio/policy.c',
       '../Input/ffaudio/equalizer.c',
+      '../xmms/input_eq_db.c',
+      '../xmms/eq_gain.c',
     ) + audio_fixture_sources,
     include_directories: test_include_dirs,
-    dependencies: common_deps + [ffmpeg_input_dep] + dl_deps + m_deps,
+    dependencies: common_deps + [ffmpeg_input_dep, gmodule_dep] + dl_deps + m_deps,
     link_with: libxmms,
     export_dynamic: true,
     c_args: test_common_c_args + [
@@ -4915,6 +4977,8 @@ if have_ffaudio
       'test-ffaudio-fixture.c',
       'input-harness.c',
       '../xmms/input.c',
+      '../xmms/input_eq_db.c',
+      '../xmms/eq_gain.c',
       '../xmms/vis_frame.c',
       '../xmms/vis_format.c',
       '../xmms/fft.c',
@@ -5071,6 +5135,36 @@ test(
   workdir: tests_build_dir,
   suite: audio_fast_suites + ['integration'],
   depends: [exe, wav_plugin],
+  timeout: test_timeout,
+)
+
+exe = executable(
+  'test-input-eq-db',
+  files(
+    'test-input-eq-db.c',
+    '../xmms/input_eq_db.c',
+    '../xmms/eq_gain.c',
+    'input-harness.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [gmodule_dep] + dl_deps + m_deps,
+  link_with: libxmms,
+  export_dynamic: true,
+  c_args: test_common_c_args + [
+    '-DFIXTURE_EQ_MODULE="' + fixture_eq_plugin.full_path() + '"',
+    '-DFIXTURE_EQ_LEGACY_MODULE="' + fixture_eq_legacy_plugin.full_path() + '"',
+    '-DMPG123_MODULE="' + mpg123_plugin.full_path() + '"',
+  ],
+  install: false,
+)
+test(
+  'test-input-eq-db',
+  test_runner,
+  args: ['--', tests_build_dir / 'test-input-eq-db'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['unit', 'integration'],
+  depends: [exe, fixture_eq_plugin, fixture_eq_legacy_plugin, mpg123_plugin],
   timeout: test_timeout,
 )
 

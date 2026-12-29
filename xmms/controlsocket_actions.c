@@ -176,11 +176,15 @@ gboolean ctrlsocket_run_packet(PacketNode * pkt)
 				gboolean valid = TRUE;
 				gint j;
 
-				/* Compatibility: legacy socket units until ad8q.3. */
 				for (j = 0; j < 11; j++)
+				{
 					if (!eq_gain_legacy_to_db(values[j],
 								  &db[j]))
+					{
 						valid = FALSE;
+						break;
+					}
+				}
 				if (valid)
 					equalizerwin_set_values(db[0], &db[1]);
 				else

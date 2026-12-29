@@ -61,6 +61,7 @@ xmms_classic_sources = files(
   'output.c',
   'fft.c',
   'input.c',
+  'input_eq_db.c',
   'effect.c',
   'general.c',
   'visualization.c',
