@@ -5,6 +5,7 @@ typedef struct
 {
 	GtkWidget *w;
 	gint offset_x, offset_y;
+	gint width, height;
 } DockedWindow;
 
 static Display *dock_display(void)
@@ -120,10 +121,9 @@ static void snap_edge(DragAxis *x, DragAxis *y, gint dx, gint dy,
 	}
 }
 
-static void calc_snap_offset(GList *moving, GList *windows, DragAxis *x, DragAxis *y)
+static void calc_snap_offset(GList *moving, GList *targets, DragAxis *x, DragAxis *y)
 {
 	gint screen_w, screen_h;
-
 	if (!cfg.snap_windows || !cfg.snap_distance)
 		return;
 	dock_screen_size(&screen_w, &screen_h);
@@ -131,24 +131,18 @@ static void calc_snap_offset(GList *moving, GList *windows, DragAxis *x, DragAxi
 	{
 		DockedWindow *dw = node->data;
 		gint nx = x->raw + dw->offset_x, ny = y->raw + dw->offset_y;
-		gint nw, nh;
-
-		dock_get_widget_size(dw->w, &nw, &nh);
+		gint nw = dw->width, nh = dw->height;
 		snap_candidate(x, x->screen_start - nx, FALSE);
 		snap_candidate(y, y->screen_start - ny, FALSE);
 		snap_candidate(x, screen_w - nx - nw, FALSE);
 		snap_candidate(y, screen_h - ny - nh, FALSE);
-		for (GList *target = windows; target; target = target->next)
+		for (GList *target_node = targets; target_node; target_node = target_node->next)
 		{
-			GtkWidget *w = target->data;
-			gint sx, sy, sw, sh;
-
-			if (dock_is_moving(w) || !gtk_widget_get_mapped(w))
-				continue;
-			dock_get_widget_pos(w, &sx, &sy);
-			dock_get_widget_size(w, &sw, &sh);
-			snap_edge(x, y, sx - nx, sy - ny, nw, nh, sw, sh);
-			snap_edge(y, x, sy - ny, sx - nx, nh, nw, sh, sw);
+			DockedWindow *target = target_node->data;
+			snap_edge(x, y, target->offset_x - nx, target->offset_y - ny,
+				  nw, nh, target->width, target->height);
+			snap_edge(y, x, target->offset_y - ny, target->offset_x - nx,
+				  nh, nw, target->height, target->width);
 		}
 	}
 }
@@ -172,10 +166,10 @@ static GList *get_docked_list(GList *dlist, GList *wlist, GtkWidget *w, gint ini
 	DockedWindow *dwin = g_new(DockedWindow, 1);
 	gint w_x, w_y, w_width, w_height;
 
-	*dwin = (DockedWindow) { w, init_off_x, init_off_y };
 	dlist = g_list_append(dlist, dwin);
 	dock_get_widget_pos(w, &w_x, &w_y);
 	dock_get_widget_size(w, &w_width, &w_height);
+	*dwin = (DockedWindow) { w, init_off_x, init_off_y, w_width, w_height };
 	for (GList *node = wlist; node; node = node->next)
 	{
 		DockedWindow temp = { .w = node->data };
@@ -221,11 +215,10 @@ static void drag_limits(GList *list, DragAxis *x, DragAxis *y)
 
 		if (!gtk_widget_get_mapped(dw->w))
 			continue;
-		dock_get_widget_size(dw->w, &width, &height);
 		left = MIN(left, dw->offset_x);
 		top = MIN(top, dw->offset_y);
-		right = MAX(right, dw->offset_x + width);
-		bottom = MAX(bottom, dw->offset_y + height);
+		right = MAX(right, dw->offset_x + dw->width);
+		bottom = MAX(bottom, dw->offset_y + dw->height);
 	}
 	dock_screen_size(&width, &height);
 	y->screen_start = drag_screen_top(((DockedWindow *) list->data)->w);
@@ -421,12 +414,12 @@ void dock_shade(GList *window_list, GtkWidget *widget, gint new_h)
 
 static GList *resize_move_list(GList *list, GtkWidget *widget, gint offset_x, gint offset_y)
 {
-	gint x,y,w,h;
+	gint x, y, w, h;
 	GList *node;
 	DockedWindow *dw;
 
-	dock_get_widget_pos(widget,&x,&y);
-	dock_get_widget_size(widget, &w,&h);
+	dock_get_widget_pos(widget, &x, &y);
+	dock_get_widget_size(widget, &w, &h);
 
 	for(node = list; node;)
 	{
@@ -450,8 +443,7 @@ static GList *resize_move_list(GList *list, GtkWidget *widget, gint offset_x, gi
 
 static GList *resize_calc_offset(GList *list, GtkWidget *widget, gint offset_x, gint offset_y, gint *goffset_x, gint *goffset_y)
 {
-	gint x, y, w, h;
-	gint screen_w, screen_h;
+	gint x, y, w, h, screen_w, screen_h;
 	GList *node;
 	DockedWindow *dw;
 
@@ -489,10 +481,8 @@ static GList *resize_calc_offset(GList *list, GtkWidget *widget, gint offset_x, 
 
 void dock_resize(GList *window_list, GtkWidget *widget, gint new_w, gint new_h)
 {
-	gint x, y, w, h;
-	gint dx, dy, dwidth, dheight;
-	gint off_x, off_y;
-	gint screen_w, screen_h;
+	gint x, y, w, h, dx, dy, dwidth, dheight;
+	gint off_x, off_y, screen_w, screen_h;
 	GList *list, *dlist = NULL, *tlist = NULL, *mlist = NULL, *node;
 	DockedWindow *dw;
 
@@ -583,7 +573,7 @@ void dock_resize(GList *window_list, GtkWidget *widget, gint new_w, gint new_h)
 typedef struct
 {
 	GtkWidget *owner;
-	GList *windows, *moving;
+	GList *moving, *targets;
 	gint offset_x, offset_y;
 	DragAxis x, y;
 } DockMove;
@@ -599,6 +589,7 @@ void dock_set_move_end_callback(DockMoveEndCb cb)
 static void clear_move(void)
 {
 	g_list_free_full(move.moving, g_free);
+	g_list_free_full(move.targets, g_free);
 	move = (DockMove) { 0 };
 }
 
@@ -641,7 +632,6 @@ void dock_move_press(GList *window_list, GtkWidget *w, WidgetEvent *event,
 {
 	Window xwin = dock_window_xid(w);
 	gint wx, wy, px, py;
-
 	cancel_move();
 	if (cfg.show_wm_decorations || xwin == None)
 		return;
@@ -650,19 +640,29 @@ void dock_move_press(GList *window_list, GtkWidget *w, WidgetEvent *event,
 	if (!root_pos(w, event, &px, &py))
 		return;
 	move.owner = w;
-	move.windows = window_list;
 	move.offset_x = px - wx;
 	move.offset_y = py - wy;
 	move.x.position = move.x.raw = wx;
 	move.y.position = move.y.raw = wy;
 	move.moving = get_docked_list(NULL, move_list ? window_list : NULL, w, 0, 0);
+	for (GList *node = window_list; node; node = node->next)
+	{
+		GtkWidget *target_window = node->data;
+		DockedWindow *target;
+		if (!gtk_widget_get_mapped(target_window) || dock_is_moving(target_window))
+			continue;
+		target = g_new(DockedWindow, 1);
+		*target = (DockedWindow) { target_window };
+		dock_get_widget_pos(target_window, &target->offset_x, &target->offset_y);
+		dock_get_widget_size(target_window, &target->width, &target->height);
+		move.targets = g_list_append(move.targets, target);
+	}
 	drag_limits(move.moving, &move.x, &move.y);
 }
 
 void dock_move_motion(GtkWidget *w, WidgetEvent *event)
 {
 	gint x, y, root_x, root_y;
-
 	if (!dock_is_moving(w))
 		return;
 	if (!(event->state & GDK_BUTTON1_MASK))
@@ -681,7 +681,7 @@ void dock_move_motion(GtkWidget *w, WidgetEvent *event)
 	move.x.raw = x;
 	move.y.raw = y;
 	move.x.best = move.y.best = G_MAXINT;
-	calc_snap_offset(move.moving, move.windows, &move.x, &move.y);
+	calc_snap_offset(move.moving, move.targets, &move.x, &move.y);
 	x = snap_result(&move.x);
 	y = snap_result(&move.y);
 	if (x == move.x.position && y == move.y.position)

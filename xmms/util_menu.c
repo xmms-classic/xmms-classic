@@ -151,7 +151,7 @@ void util_menu_present(GtkWidget *parent, GtkWidget *popover,
 		g_object_set_data_full(G_OBJECT(popover), "menu-queued", queued, g_free);
 		*queued = g_get_monotonic_time();
 	}
-	g_idle_add_full(G_PRIORITY_DEFAULT_IDLE, util_menu_show_cb,
+	g_idle_add_full(G_PRIORITY_HIGH_IDLE, util_menu_show_cb,
 			g_object_ref(popover), g_object_unref);
 }
 

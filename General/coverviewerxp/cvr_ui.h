@@ -44,6 +44,9 @@ typedef struct
 	gint scaled_h;
 	gboolean scaled_ratio;
 	GHashTable *thumb_cache;
+	GQueue *thumb_cache_lru;
+	GHashTable *thumb_source_cache;
+	GQueue *thumb_source_cache_lru;
 	GdkPixbuf *lyrics_icon_yes;
 	GdkPixbuf *lyrics_icon_no;
 	gint lyrics_icon_px;

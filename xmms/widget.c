@@ -181,8 +181,8 @@ static void widget_root_coords(GtkWidget * widget, gdouble x, gdouble y,
 	}
 }
 
-static void widget_fill_event(WidgetEvent * event, GtkWidget * widget,
-			      GdkEvent * gev, WidgetEventType type)
+static void widget_fill_event(WidgetEvent * event, GdkEvent * gev,
+			      WidgetEventType type)
 {
 	*event = (WidgetEvent) { .type = type, .direction = GDK_SCROLL_SMOOTH };
 	if (gev)
@@ -190,9 +190,6 @@ static void widget_fill_event(WidgetEvent * event, GtkWidget * widget,
 		event->time = gdk_event_get_time(gev);
 		event->state = gdk_event_get_modifier_state(gev);
 		gdk_event_get_position(gev, &event->x, &event->y);
-		if (type != WIDGET_EVENT_MOTION)
-			widget_root_coords(widget, event->x, event->y,
-					   &event->x_root, &event->y_root);
 	}
 }
 
@@ -205,7 +202,7 @@ static void widget_click(GtkGestureClick *gesture, gint n_press, gdouble x,
 	WidgetEvent event;
 
 	if (!cb) return;
-	widget_fill_event(&event, widget, gtk_event_controller_get_current_event(controller), type);
+	widget_fill_event(&event, gtk_event_controller_get_current_event(controller), type);
 	event.x = x; event.y = y;
 	widget_root_coords(widget, x, y, &event.x_root, &event.y_root);
 	event.n_press = n_press;
@@ -282,27 +279,12 @@ static void widget_motion_motion(GtkEventControllerMotion * motion,
 	WidgetSimpleAdapter *adapter = data;
 	GtkEventController *controller = GTK_EVENT_CONTROLLER(motion);
 	GtkWidget *widget = gtk_event_controller_get_widget(controller);
-	GdkDisplay *display = gtk_widget_get_display(widget);
-	Window root, child;
-	int rx, ry, wx, wy;
-	unsigned int mask;
 	WidgetEvent event;
 
-	widget_fill_event(&event, widget, gtk_event_controller_get_current_event(controller),
+	widget_fill_event(&event, gtk_event_controller_get_current_event(controller),
 			  WIDGET_EVENT_MOTION);
 	event.x = x;
 	event.y = y;
-	/* Queued local coordinates may predate the last window move. */
-	if ((event.state & GDK_BUTTON1_MASK) && GDK_IS_X11_DISPLAY(display) &&
-	    XQueryPointer(GDK_DISPLAY_XDISPLAY(display),
-			  gdk_x11_display_get_xrootwindow(display),
-			  &root, &child, &rx, &ry, &wx, &wy, &mask))
-	{
-		event.x_root = rx;
-		event.y_root = ry;
-	}
-	else
-		widget_root_coords(widget, x, y, &event.x_root, &event.y_root);
 	adapter->cb(widget, &event, adapter->data);
 }
 
@@ -339,7 +321,7 @@ static gboolean widget_scroll_scroll(GtkEventControllerScroll * scroll,
 
 	widget = gtk_event_controller_get_widget(GTK_EVENT_CONTROLLER(scroll));
 	gev = gtk_event_controller_get_current_event(GTK_EVENT_CONTROLLER(scroll));
-	widget_fill_event(&event, widget, gev, WIDGET_EVENT_SCROLL);
+	widget_fill_event(&event, gev, WIDGET_EVENT_SCROLL);
 
 	if (gev)
 		event.direction = gdk_scroll_event_get_direction(gev);
@@ -389,7 +371,7 @@ static gboolean widget_key_pressed(GtkEventControllerKey * key, guint keyval,
 
 	(void) keycode;
 	widget = gtk_event_controller_get_widget(GTK_EVENT_CONTROLLER(key));
-	widget_fill_event(&event, widget,
+	widget_fill_event(&event,
 			  gtk_event_controller_get_current_event(GTK_EVENT_CONTROLLER(key)),
 			  WIDGET_EVENT_KEY);
 	event.keyval = keyval;
@@ -429,7 +411,7 @@ static void widget_focus_enter(GtkEventControllerFocus * focus, gpointer data)
 		return;
 
 	widget = gtk_event_controller_get_widget(GTK_EVENT_CONTROLLER(focus));
-	widget_fill_event(&event, widget,
+	widget_fill_event(&event,
 			  gtk_event_controller_get_current_event(GTK_EVENT_CONTROLLER(focus)),
 			  WIDGET_EVENT_FOCUS_IN);
 	adapter->focus_in(widget, &event, adapter->data);
@@ -445,7 +427,7 @@ static void widget_focus_leave(GtkEventControllerFocus * focus, gpointer data)
 		return;
 
 	widget = gtk_event_controller_get_widget(GTK_EVENT_CONTROLLER(focus));
-	widget_fill_event(&event, widget,
+	widget_fill_event(&event,
 			  gtk_event_controller_get_current_event(GTK_EVENT_CONTROLLER(focus)),
 			  WIDGET_EVENT_FOCUS_OUT);
 	adapter->focus_out(widget, &event, adapter->data);
@@ -493,7 +475,7 @@ static void widget_configure_resize(GtkDrawingArea * area, gint width,
 	if (root)
 		widget = GTK_WIDGET(root);
 
-	widget_fill_event(&event, widget, NULL, WIDGET_EVENT_CONFIGURE);
+	widget_fill_event(&event, NULL, WIDGET_EVENT_CONFIGURE);
 	event.width = width;
 	event.height = height;
 
@@ -568,15 +550,6 @@ void widget_event_update_pointer(GtkWidget * widget, WidgetEvent * event)
 	event->x = x;
 	event->y = y;
 	widget_root_coords(widget, x, y, &event->x_root, &event->y_root);
-}
-
-void widget_surface_root_origin(GtkWidget * widget, gint * x, gint * y)
-{
-	gdouble rx, ry;
-
-	widget_root_coords(widget, 0, 0, &rx, &ry);
-	*x = (gint) rx;
-	*y = (gint) ry;
 }
 
 void draw_widget_list(GList * wlist, gboolean * redraw, gboolean force)

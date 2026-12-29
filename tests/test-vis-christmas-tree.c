@@ -330,6 +330,7 @@ static void test_christmas_santa_dj_vis_client(void)
 		active_freq[i] = 24000;
 	g_autofree gchar *path = vis_trace_setup(runtime_directory, TRUE);
 	test_vis_server_start(&server, session);
+	test_vis_server_set_mode(&server, TEST_VIS_SERVER_STREAM);
 	test_vis_server_set_frequency(&server, active_freq,
 				      XMMS_CTRL_VIS_FREQ_BINS);
 	test_vis_server_set_valid(&server, TRUE);
@@ -437,6 +438,7 @@ static void test_christmas_santa_dj_vis_client(void)
 	test_vis_server_stop(&server);
 	g_assert_true(test_wait_child_exits(host));
 	g_spawn_close_pid(host);
+	vis_trace_check(path, "vis.stream-connected", "vis.client.socket-wait");
 	vis_trace_check(path, "vis.client.socket-wait", "vis.client.dispatch");
 	vis_trace_check(path, "vis.santa", "vis.client.first-frame");
 	vis_trace_check(path, "vis.title-changed", "vis.resize");

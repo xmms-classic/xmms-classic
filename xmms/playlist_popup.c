@@ -29,12 +29,12 @@ typedef struct
 	gint *sx, *sy;
 	gint barx, bary;
 	gint active, base;
+	gdouble offset_x, offset_y;
 	void (*handler) (gint item);
 }
 PlaylistPopup;
 
 static PlaylistPopup *popup = NULL;
-static guint popup_poll_tag = 0;
 
 gboolean playlist_popup_open(void)
 {
@@ -80,11 +80,6 @@ void playlist_popup_destroy(void)
 {
 	if (popup)
 	{
-		if (popup_poll_tag)
-		{
-			g_source_remove(popup_poll_tag);
-			popup_poll_tag = 0;
-		}
 		gtk_widget_remove_controller(playlistwin, popup->parent_events);
 		gtk_window_destroy(GTK_WINDOW(popup->window));
 		cairo_surface_destroy(popup->surface);
@@ -131,6 +126,12 @@ static void playlist_popup_motion(GtkWidget * widget, WidgetEvent * event, gpoin
 	playlist_popup_update(event->x, event->y);
 }
 
+void playlist_popup_track(gdouble x, gdouble y)
+{
+	if (popup)
+		playlist_popup_update(x - popup->offset_x, y - popup->offset_y);
+}
+
 static gboolean playlist_popup_cancel(GtkWindow *window, gpointer data)
 {
 	(void) window;
@@ -145,41 +146,12 @@ static void playlist_popup_release(GtkWidget * widget, WidgetEvent * event, gpoi
 	playlist_popup_destroy();
 }
 
-static gboolean playlist_popup_poll(gpointer data)
-{
-	GdkSurface *surface;
-	GdkSeat *seat;
-	GdkDevice *pointer;
-	GdkModifierType mask;
-	gdouble x, y;
-
-	if (!popup)
-	{
-		popup_poll_tag = 0;
-		return FALSE;
-	}
-
-	surface = gtk_native_get_surface(GTK_NATIVE(popup->window));
-	seat = surface ? gdk_display_get_default_seat(gdk_surface_get_display(surface)) : NULL;
-	pointer = seat ? gdk_seat_get_pointer(seat) : NULL;
-	if (!surface || !pointer ||
-	    !gdk_surface_get_device_position(surface, pointer, &x, &y, &mask))
-		return TRUE;
-
-	if (!(mask & GDK_BUTTON1_MASK))
-	{
-		playlist_popup_destroy();
-		return FALSE;
-	}
-
-	playlist_popup_update(x, y);
-	return TRUE;
-}
-
 void playlist_popup(gint x, gint y, gint num_items, gint * nx, gint * ny, gint * sx, gint * sy,
 		    gint barx, gint bary, gint base, void (*handler) (gint item))
 {
 	gint scale = cfg.doublesize + 1;
+	gint parent_x, parent_y;
+	gdouble device_scale;
 
 	if (popup)
 		playlist_popup_destroy();
@@ -198,6 +170,10 @@ void playlist_popup(gint x, gint y, gint num_items, gint * nx, gint * ny, gint *
 	popup->handler = handler;
 	popup->active = num_items - 1;
 	popup->base = base;
+	dock_get_widget_pos(playlistwin, &parent_x, &parent_y);
+	device_scale = MAX(widget_surface_scale_factor(playlistwin), 1);
+	popup->offset_x = (x - scale - parent_x) / device_scale;
+	popup->offset_y = (y - scale - parent_y) / device_scale;
 	popup->window = gtk_window_new();
 	gtk_window_set_decorated(GTK_WINDOW(popup->window), FALSE);
 	gtk_window_set_transient_for(GTK_WINDOW(popup->window),
@@ -244,5 +220,4 @@ void playlist_popup(gint x, gint y, gint num_items, gint * nx, gint * ny, gint *
 				     GDK_SURFACE_XID(surface));
 	}
 	playlist_popup_draw(popup);
-	popup_poll_tag = g_timeout_add(10, playlist_popup_poll, NULL);
 }

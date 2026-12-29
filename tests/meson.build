@@ -795,6 +795,7 @@ cvr_plugin_sources = files(
   '../General/coverviewerxp/cvr_draw.c',
   '../General/coverviewerxp/cvr_dirty.c',
   '../General/coverviewerxp/cvr_cache.c',
+  '../General/coverviewerxp/cvr_thumb_cache.c',
   '../General/coverviewerxp/cvr_scale.c',
   '../General/coverviewerxp/cvr_frame.c',
   '../General/coverviewerxp/cvr_controls.c',
@@ -976,6 +977,29 @@ test(
   workdir: tests_build_dir,
   suite: ['unit'],
   depends: [exe],
+  timeout: test_timeout,
+)
+
+cvr_manager_exe = executable(
+  'test-cvr-manager',
+  files(
+    'test-cvr-manager.c',
+    '../General/coverviewerxp/cvr_manager.c',
+    '../General/coverviewerxp/cvr_thumb_cache.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args,
+  install: false,
+)
+test(
+  'test-cvr-manager',
+  test_runner,
+  args: ['--xvfb', '--', tests_build_dir / 'test-cvr-manager'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['unit'],
+  depends: [cvr_manager_exe],
   timeout: test_timeout,
 )
 
@@ -3082,6 +3106,7 @@ exe = executable(
     '../xmms/control_registry.c',
     '../xmms/control_outbox.c',
     '../xmms/vis_frame_request.c',
+    '../xmms/vis_stream_hub.c',
     '../xmms/vis_frame.c',
     '../xmms/vis_format.c',
     '../xmms/fft.c',
@@ -3219,6 +3244,7 @@ exe = executable(
     '../xmms/control_reply.c',
     '../xmms/control_dispatch.c',
     '../xmms/control_dispatch_commands.c',
+    '../xmms/vis_stream_hub.c',
   ),
   include_directories: test_include_dirs,
   dependencies: common_deps + [threads_dep] + m_deps,

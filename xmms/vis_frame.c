@@ -423,10 +423,10 @@ gboolean vis_frame_select_compute(gint time_ms,
 	return found;
 }
 
-gboolean vis_frame_read_prepared(gint time_ms,
-				 const VisFormatRequest *request,
-				 gint16 pcm[2][VIS_FRAME_PCM_SAMPLES],
-				 gint16 freq[2][VIS_FRAME_FREQ_BINS])
+gboolean vis_frame_read_prepared_serial(
+	gint time_ms, const VisFormatRequest *request,
+	gint16 pcm[2][VIS_FRAME_PCM_SAMPLES],
+	gint16 freq[2][VIS_FRAME_FREQ_BINS], guint64 *serial)
 {
 	guint64 due_serial = 0;
 	gboolean found;
@@ -436,10 +436,29 @@ gboolean vis_frame_read_prepared(gint time_ms,
 	G_UNLOCK(frame_lock);
 	if (!found || !due_serial)
 	{
+		if (serial)
+			*serial = 0;
 		clear_format_buffers(pcm, freq);
 		return FALSE;
 	}
-	return vis_format_read(due_serial, request, pcm, freq);
+	if (!vis_format_read(due_serial, request, pcm, freq))
+	{
+		if (serial)
+			*serial = 0;
+		return FALSE;
+	}
+	if (serial)
+		*serial = due_serial;
+	return TRUE;
+}
+
+gboolean vis_frame_read_prepared(gint time_ms,
+				 const VisFormatRequest *request,
+				 gint16 pcm[2][VIS_FRAME_PCM_SAMPLES],
+				 gint16 freq[2][VIS_FRAME_FREQ_BINS])
+{
+	return vis_frame_read_prepared_serial(time_ms, request, pcm, freq,
+					      NULL);
 }
 
 void vis_frame_request_formats(const VisFormatRequest *request)

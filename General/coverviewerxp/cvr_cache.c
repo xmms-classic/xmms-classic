@@ -27,46 +27,6 @@
 
 #include "xmms/skin.h"
 
-static void thumb_unref(gpointer data)
-{
-	if (data)
-		g_object_unref(data);
-}
-
-GdkPixbuf *cvr_cache_thumb(CvrState *st, const gchar *path, gint width, gint height)
-{
-	gchar *key;
-	gpointer value = NULL;
-	GdkPixbuf *pix, *small = NULL;
-
-	if (!st || !path || !*path || width <= 0 || height <= 0)
-		return NULL;
-	if (!st->thumb_cache)
-		st->thumb_cache = g_hash_table_new_full(g_str_hash, g_str_equal, g_free, thumb_unref);
-	key = g_strdup_printf("%dx%d:%s", width, height, path);
-	if (g_hash_table_lookup_extended(st->thumb_cache, key, NULL, &value))
-	{
-		g_free(key);
-		return value;
-	}
-	pix = cvr_pixbuf_from_file(path);
-	if (pix)
-	{
-		small = gdk_pixbuf_scale_simple(pix, width, height, GDK_INTERP_BILINEAR);
-		g_object_unref(pix);
-	}
-	if (g_hash_table_size(st->thumb_cache) >= CVR_THUMB_CACHE_MAX)
-		g_hash_table_remove_all(st->thumb_cache);
-	g_hash_table_insert(st->thumb_cache, key, small);
-	return small;
-}
-
-void cvr_thumb_cache_invalidate(CvrState *st)
-{
-	if (st)
-		g_clear_pointer(&st->thumb_cache, g_hash_table_unref);
-}
-
 static GdkPixbuf *load_scaled_icon(const gchar *name, gint size)
 {
 	gchar *path = cvr_asset_path(name);

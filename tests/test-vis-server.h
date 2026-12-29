@@ -6,6 +6,14 @@
 
 #include "libxmms/ctrlproto.h"
 
+typedef enum
+{
+	TEST_VIS_SERVER_LEGACY = 0,
+	TEST_VIS_SERVER_V2 = 1,
+	TEST_VIS_SERVER_STREAM = 2
+}
+TestVisServerMode;
+
 typedef struct
 {
 	gint listen_fd;
@@ -21,6 +29,14 @@ typedef struct
 	gint16 freq[2][XMMS_CTRL_VIS_FREQ_BINS];
 	GMutex lock;
 	pthread_t thread;
+	gint mode;
+	guint8 instance_id[XMMS_CTRL_INSTANCE_ID_SIZE];
+	guint64 stream_serial;
+	guint32 stream_time_ms;
+	guint16 title_revision;
+	gchar stream_title[256];
+	gboolean manual_clock;
+	gboolean drop_stream;
 }
 TestVisServer;
 
@@ -37,5 +53,11 @@ gboolean test_vis_server_wait_quiescent(TestVisServer *server,
 void test_vis_server_last_request(TestVisServer *server, guint16 *wants,
 				  guint16 *pcm_channels,
 				  guint16 *freq_channels);
+void test_vis_server_set_mode(TestVisServer *server, TestVisServerMode mode);
+void test_vis_server_set_stream_clock(TestVisServer *server, gboolean manual,
+				      guint64 serial, guint32 time_ms);
+void test_vis_server_set_stream_title(TestVisServer *server,
+				      guint16 revision, const gchar *title);
+void test_vis_server_drop_stream(TestVisServer *server);
 
 #endif

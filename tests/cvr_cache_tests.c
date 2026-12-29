@@ -340,13 +340,13 @@ static void test_thumb_invalidate_track(void)
 	cvr_load_wait(st);
 	cvr_draw_work_reset();
 	paint_now(st, cr, CW, CH, 1.0);
-	g_assert_cmpuint(cvr_draw_work_get().image_loads, >, 0);
+	g_assert_cmpuint(cvr_draw_work_get().scale_ops, >, 0);
 	g_assert_cmpuint(thumb_pixel(cr, st, 0, CW, CH), ==, 0xffff00ffu);
 	cvr_window_update_track(st, f->track1, "song");
 	cvr_load_wait(st);
 	cvr_draw_work_reset();
 	paint_now(st, cr, CW, CH, 1.0);
-	g_assert_cmpuint(cvr_draw_work_get().image_loads, >, 0);
+	g_assert_cmpuint(cvr_draw_work_get().scale_ops, >, 0);
 	g_assert_cmpuint(thumb_pixel(cr, st, 0, CW, CH), ==, 0xffff00ffu);
 	g_free(path_a);
 	cairo_destroy(cr);
@@ -367,7 +367,7 @@ static void test_thumb_invalidate_config(void)
 	cvr_load_wait(st);
 	cvr_draw_work_reset();
 	paint_now(st, cr, CW, CH, 1.0);
-	g_assert_cmpuint(cvr_draw_work_get().image_loads, >, 0);
+	g_assert_cmpuint(cvr_draw_work_get().scale_ops, >, 0);
 	g_assert_cmpuint(thumb_pixel(cr, st, 0, CW, CH), ==, 0xffff00ffu);
 	g_free(path_a);
 	cairo_destroy(cr);
@@ -390,12 +390,12 @@ static void test_thumb_invalidate_manager(void)
 	g_assert_cmpuint(st->covers->paths->len, ==, 5);
 	cvr_draw_work_reset();
 	paint_now(st, cr, CW, CH, 1.0);
-	g_assert_cmpuint(cvr_draw_work_get().image_loads, >, 0);
+	g_assert_cmpuint(cvr_draw_work_get().scale_ops, >, 0);
 	g_assert_cmpuint(thumb_pixel(cr, st, 0, CW, CH), ==, 0xffff00ffu);
 	g_assert_cmpuint(thumb_pixel(cr, st, 4, CW, CH), ==, 0xffff8000u);
 	cvr_draw_work_reset();
 	paint_now(st, cr, CW, CH, 1.0);
-	g_assert_cmpuint(cvr_draw_work_get().image_loads, ==, 0);
+	g_assert_cmpuint(cvr_draw_work_get().scale_ops, ==, 0);
 	g_assert_true(g_remove(added) == 0);
 	cvr_window_refresh_covers(st);
 	cvr_load_wait(st);
@@ -440,13 +440,13 @@ static void test_thumb_negative_and_bound(void)
 	cvr_draw_work_reset();
 	for (gint i = 0; i < 4; i++)
 		paint_now(st, cr, 700, CH, 1.0);
-	g_assert_cmpuint(cvr_draw_work_get().image_loads, ==, 0);
+	g_assert_cmpuint(cvr_draw_work_get().scale_ops, ==, 0);
 	save_solid(broken, 0x00ffffffu, 64);
 	cvr_window_refresh_covers(st);
 	cvr_load_wait(st);
 	cvr_draw_work_reset();
 	paint_now(st, cr, 700, CH, 1.0);
-	g_assert_cmpuint(cvr_draw_work_get().image_loads, >, 0);
+	g_assert_cmpuint(cvr_draw_work_get().scale_ops, >, 0);
 	g_assert_cmpuint(thumb_pixel(cr, st, 4, 700, CH), ==, 0xff00ffffu);
 	cvr_window_refresh_covers(st);
 	cvr_load_wait(st);
@@ -473,7 +473,7 @@ static void test_thumb_negative_and_bound(void)
 	g_assert_true(cache_has_width(st->thumb_cache, 30));
 	cvr_draw_work_reset();
 	paint_now(st, cr, 700, CH, 2.0);
-	g_assert_cmpuint(cvr_draw_work_get().image_loads, >, 0);
+	g_assert_cmpuint(cvr_draw_work_get().scale_ops, >, 0);
 	guint count_2x = g_hash_table_size(st->thumb_cache);
 	g_assert_cmpuint(count_2x, ==, count_1x * 2);
 	g_assert_true(cache_has_width(st->thumb_cache, 60));

@@ -33,6 +33,10 @@ gboolean vis_frame_read_prepared(gint time_ms,
 				 const VisFormatRequest *request,
 				 gint16 pcm[2][VIS_FRAME_PCM_SAMPLES],
 				 gint16 freq[2][VIS_FRAME_FREQ_BINS]);
+gboolean vis_frame_read_prepared_serial(
+	gint time_ms, const VisFormatRequest *request,
+	gint16 pcm[2][VIS_FRAME_PCM_SAMPLES],
+	gint16 freq[2][VIS_FRAME_FREQ_BINS], guint64 *serial);
 void vis_frame_request_formats(const VisFormatRequest *request);
 void vis_frame_prepare_requested(void);
 void vis_frame_clear(void);

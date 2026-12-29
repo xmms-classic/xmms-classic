@@ -15,6 +15,7 @@
 #include "vis_host_control.h"
 #include "vis_frame.h"
 #include "vis_frame_request.h"
+#include "vis_stream_hub.h"
 #include "prefs_config.h"
 #include "libxmms/configfile.h"
 #include "libxmms/trace.h"
@@ -75,9 +76,9 @@ static gboolean core_config_apply(gpointer data,
 	return prefs_config_apply(converted, n_edits, statuses);
 }
 
-static gboolean core_vis_frame(gpointer data,
-			       const XmmsCtrlVisRequest *request,
-			       XmmsCtrlVisFrame *frame)
+static gboolean core_vis_frame_serial(gpointer data,
+				      const XmmsCtrlVisRequest *request,
+				      XmmsCtrlVisFrame *frame, guint64 *serial)
 {
 	gboolean want_pcm = (request->wants & XMMS_CTRL_VIS_WANT_PCM) != 0;
 	gboolean want_freq = (request->wants & XMMS_CTRL_VIS_WANT_FREQ) != 0;
@@ -86,6 +87,8 @@ static gboolean core_vis_frame(gpointer data,
 	gint64 started = xmms_trace_enabled() ? g_get_monotonic_time() : 0;
 
 	(void) data;
+	if (serial)
+		*serial = 0;
 	if (!want_pcm && !want_freq)
 	{
 		frame->pcm_channels = 0;
@@ -96,9 +99,12 @@ static gboolean core_vis_frame(gpointer data,
 	frame->pcm_channels = want_pcm ? pcm_channels : 0;
 	frame->freq_channels = want_freq ? freq_channels : 0;
 	if (!get_input_playing() ||
-	    !vis_frame_serve_request(input_get_time(), request, frame))
+	    !vis_frame_serve_request_serial(input_get_time(), request, frame,
+					    serial))
 	{
 		frame->flags = 0;
+		if (serial)
+			*serial = 0;
 		return FALSE;
 	}
 	/* The served frame is the socket delivery half of the hosted
@@ -107,8 +113,40 @@ static gboolean core_vis_frame(gpointer data,
 	return TRUE;
 }
 
+static gboolean core_vis_frame(gpointer data,
+			       const XmmsCtrlVisRequest *request,
+			       XmmsCtrlVisFrame *frame)
+{
+	return core_vis_frame_serial(data, request, frame, NULL);
+}
+
+static gboolean core_vis_stream_sample(gpointer data,
+				       const XmmsCtrlVisStreamRequest *request,
+				       XmmsCtrlVisStreamFrame *sample)
+{
+	XmmsCtrlVisRequest legacy = {
+		request->wants, request->pcm_channels, request->freq_channels,
+		request->title_revision
+	};
+	gint time_ms;
+	guint64 serial = 0;
+
+	(void) data;
+	time_ms = input_get_time();
+	sample->playback_id = playlist_notify_playback_id();
+	sample->time_ms = time_ms > 0 ? (guint32) time_ms : 0;
+	core_vis_frame_serial(NULL, &legacy, &sample->frame, &serial);
+	sample->serial = serial;
+	if (request->title_revision)
+		sample->title_revision = vis_frame_read_title(
+			request->title_revision, sample->title,
+			sizeof (sample->title));
+	return TRUE;
+}
+
 static XmmsCtrlRegistry *ctrl_registry;
 static XmmsCtrlSubscriptions *ctrl_subscriptions;
+static VisStreamHub *vis_stream;
 static guint metadata_listener;
 static guint position_listener;
 static guint state_listener;
@@ -239,6 +277,7 @@ void ctrlsocket_backend_init(XmmsCtrlOutbox *outbox)
 {
 	ctrl_registry = xmms_ctrl_registry_new();
 	xmms_ctrl_registry_set_outbox(ctrl_registry, outbox);
+	vis_stream = vis_stream_hub_new(core_vis_stream_sample, NULL);
 	ctrl_subscriptions = xmms_ctrl_subscriptions_new(outbox);
 	xmms_ctrl_subscriptions_set_provider(ctrl_subscriptions,
 					     core_playback_snapshot, NULL);
@@ -292,7 +331,30 @@ void ctrlsocket_backend_shutdown_notify(void)
 
 void ctrlsocket_backend_client_closed(gint fd)
 {
+	vis_stream_hub_unsubscribe(vis_stream, fd);
 	xmms_ctrl_subscriptions_remove_fd(ctrl_subscriptions, fd);
+}
+
+gboolean ctrlsocket_vis_stream_subscribe(
+	gint fd, guint32 request_id, const XmmsCtrlVisStreamRequest *request)
+{
+	return vis_stream_hub_subscribe(vis_stream, fd, request_id, request,
+					g_get_monotonic_time());
+}
+
+gboolean ctrlsocket_vis_stream_is_active(gint fd)
+{
+	return vis_stream_hub_has_client(vis_stream, fd);
+}
+
+void ctrlsocket_vis_stream_tick(void)
+{
+	vis_stream_hub_tick(vis_stream, g_get_monotonic_time());
+}
+
+gint ctrlsocket_vis_stream_wait_ms(void)
+{
+	return vis_stream_hub_wait_ms(vis_stream, g_get_monotonic_time());
 }
 
 void ctrlsocket_backend_shutdown(void)
@@ -307,6 +369,8 @@ void ctrlsocket_backend_shutdown(void)
 	transition_listener = 0;
 	xmms_ctrl_subscriptions_free(ctrl_subscriptions);
 	ctrl_subscriptions = NULL;
+	vis_stream_hub_free(vis_stream);
+	vis_stream = NULL;
 	xmms_ctrl_registry_set_outbox(ctrl_registry, NULL);
 	xmms_ctrl_registry_free(ctrl_registry);
 	ctrl_registry = NULL;

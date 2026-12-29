@@ -10,6 +10,7 @@
 
 #include "test-spawn-common.h"
 #include "test-x11-capture.h"
+#include "test-x11-obstacle.h"
 
 #ifndef XMMS_BINARY
 #define XMMS_BINARY "../xmms/xmms-classic"
@@ -91,7 +92,7 @@ static Window find_new_popup(Display *display, Window *before,
 }
 
 static Window wait_for_popup(Display *display, Window *before,
-			     guint before_count)
+			     guint before_count, gint scale)
 {
 	Window popup = None;
 	guint attempt;
@@ -99,7 +100,8 @@ static Window wait_for_popup(Display *display, Window *before,
 	for (attempt = 0; attempt < POPUP_WAIT_ATTEMPTS; attempt++)
 	{
 		popup = find_new_popup(display, before, before_count,
-				       SUB_POPUP_WIDTH, SUB_POPUP_HEIGHT);
+				       SUB_POPUP_WIDTH * scale,
+				       SUB_POPUP_HEIGHT * scale);
 		if (popup != None)
 			break;
 		g_usleep(WINDOW_WAIT_DELAY_US);
@@ -142,6 +144,12 @@ static void popup_root_origin(Display *display, Window popup, gint *x,
 		*x = *y = -1;
 }
 
+static Window map_obstacle(Display *display, gint x, gint y, gint width,
+			   gint height)
+{
+	return test_map_x11_obstacle(display, x, y, width, height);
+}
+
 static Display *open_input_display(const gchar *display_name)
 {
 	Display *display;
@@ -154,15 +162,18 @@ static Display *open_input_display(const gchar *display_name)
 
 static void launch_xmms(const gchar *display_name,
 			const gchar *runtime_directory,
-			const gchar *xmms_log, GPid *child_out,
+			const gchar *xmms_log, gint scale, GPid *child_out,
 			Window *playlist_out)
 {
 	const gchar *arguments[] = { XMMS_BINARY, NULL };
+	g_autofree gchar *config = g_strdup_printf(
+		CONFIG "skin_scale=%d.0\nwindow_scale=%d\nskin_enlarge=FALSE\n",
+		scale, scale);
 	GPid child = 0;
 	Display *display;
 	Window playlist_window;
 
-	test_write_config(runtime_directory, CONFIG);
+	test_write_config(runtime_directory, config);
 	test_write_playlist(runtime_directory, PLAYLIST_ENTRIES);
 
 	test_spawn_on_display(display_name, arguments, "HOME",
@@ -192,13 +203,13 @@ static void launch_xmms(const gchar *display_name,
  * action ran. Measurements are collected so one run reports the complete
  * picture instead of bailing at the first broken step. */
 static void run_popup_interaction(const gchar *test_label,
-				  gboolean with_window_manager)
+				  gboolean with_window_manager, gint scale)
 {
 	GPid xvfb_pid = 0, wm_pid = 0, child = 0;
 	gchar *display_name = NULL, *runtime_directory = NULL;
 	gchar *xmms_log = NULL;
 	Display *display = NULL;
-	Window playlist_window = None, popup = None;
+	Window playlist_window = None, popup = None, obstacle = None;
 	Window *before = NULL;
 	guint before_count = 0;
 	XWindowAttributes playlist_attributes;
@@ -234,7 +245,7 @@ static void run_popup_interaction(const gchar *test_label,
 		}
 	}
 
-	launch_xmms(display_name, runtime_directory, xmms_log, &child,
+	launch_xmms(display_name, runtime_directory, xmms_log, scale, &child,
 		    &playlist_window);
 	if (playlist_window == None)
 	{
@@ -254,10 +265,10 @@ static void run_popup_interaction(const gchar *test_label,
 	popup_root_origin(display, playlist_window, &wx, &wy);
 
 	/* Button centre and popup target, per playlistwin_press(). */
-	button_x = wx + SUB_BUTTON_LOGICAL_X;
-	button_y = wy + playlist_h - 20;
-	expect_x = wx + 40;
-	expect_y = wy + (playlist_h - SUB_POPUP_HEIGHT - 11) - 1;
+	button_x = wx + SUB_BUTTON_LOGICAL_X * scale;
+	button_y = wy + playlist_h - 20 * scale;
+	expect_x = wx + 40 * scale;
+	expect_y = wy + playlist_h - (SUB_POPUP_HEIGHT + 12) * scale;
 
 	root_children(display, &before, &before_count);
 
@@ -268,11 +279,11 @@ static void run_popup_interaction(const gchar *test_label,
 
 		test_fake_pointer(display, button_x, button_y);
 		test_fake_button(display, Button1, TRUE);
-		popup = wait_for_popup(display, before, before_count);
+		popup = wait_for_popup(display, before, before_count, scale);
 		g_assert_cmpuint(popup, !=, None);
 		popup_root_origin(display, popup, &popup_x, &popup_y);
-		test_fake_pointer(display, popup_x + 12,
-				  popup_y + SUB_ITEM1_LOGICAL_Y);
+		test_fake_pointer(display, popup_x + 12 * scale,
+				  popup_y + SUB_ITEM1_LOGICAL_Y * scale);
 		g_usleep(100000);
 		if (i == 0)
 		{
@@ -314,7 +325,7 @@ static void run_popup_interaction(const gchar *test_label,
 	g_test_message("%s: holding SUB at %d,%d", test_label, button_x,
 		       button_y);
 
-	popup = wait_for_popup(display, before, before_count);
+	popup = wait_for_popup(display, before, before_count, scale);
 	g_test_message("%s: popup window 0x%lx", test_label,
 		       (unsigned long) popup);
 	if (popup == None)
@@ -338,9 +349,13 @@ static void run_popup_interaction(const gchar *test_label,
 			failed = TRUE;
 		}
 
-		/* Drag the highlight to the second item. */
-		test_fake_pointer(display, popup_x + 12,
-			     popup_y + SUB_ITEM1_LOGICAL_Y);
+		/* Track off and back onto a partly covered popup. */
+		obstacle = map_obstacle(display, popup_x + 22 * scale, popup_y,
+					120, SUB_POPUP_HEIGHT * scale);
+		test_fake_pointer(display, wx + 10, wy + 10);
+		g_usleep(60000);
+		test_fake_pointer(display, popup_x + 12 * scale,
+				  popup_y + SUB_ITEM1_LOGICAL_Y * scale);
 		test_wait_for_stable_frame(display, popup, &popup_moved);
 		highlight_diffs = test_count_pixel_diffs(popup_initial,
 						    popup_moved);
@@ -352,6 +367,9 @@ static void run_popup_interaction(const gchar *test_label,
 				       test_label);
 			failed = TRUE;
 		}
+		XDestroyWindow(display, obstacle);
+		obstacle = None;
+		XSync(display, False);
 	}
 
 	/* Release on the item: SUB_ALL clears the playlist. */
@@ -407,6 +425,8 @@ static void run_popup_interaction(const gchar *test_label,
 	g_assert_false(failed);
 
 cleanup:
+	if (obstacle != None && display)
+		XDestroyWindow(display, obstacle);
 	if (popup_initial)
 		XDestroyImage(popup_initial);
 	if (popup_moved)
@@ -432,12 +452,17 @@ cleanup:
 
 static void test_popup_interaction_with_wm(void)
 {
-	run_popup_interaction("wm", TRUE);
+	run_popup_interaction("wm", TRUE, 1);
 }
 
 static void test_popup_interaction_wm_less(void)
 {
-	run_popup_interaction("wm-less", FALSE);
+	run_popup_interaction("wm-less", FALSE, 1);
+}
+
+static void test_popup_interaction_scale2(void)
+{
+	run_popup_interaction("scale2", FALSE, 2);
 }
 
 int main(int argc, char **argv)
@@ -449,6 +474,8 @@ int main(int argc, char **argv)
 			test_popup_interaction_with_wm);
 	g_test_add_func("/popup-interaction/highlight-and-select-wm-less",
 			test_popup_interaction_wm_less);
+	g_test_add_func("/popup-interaction/highlight-and-select-scale2",
+			test_popup_interaction_scale2);
 
 	return g_test_run();
 }
