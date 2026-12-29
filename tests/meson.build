@@ -2733,6 +2733,7 @@ exe = executable(
   files(
     'test-prefs-launch.c',
     'test-prefs-launch-batch.c',
+    'test-prefs-launch-present.c',
     'prefs-fake-server.c',
     'prefs-fake-server-batch.c',
     'prefs-fake-server-apply.c',
@@ -2944,6 +2945,7 @@ exe = executable(
     '../xmms/control_server.c',
     '../xmms/control_server_plugins.c',
     '../xmms/control_registry.c',
+    '../xmms/control_outbox.c',
     '../xmms/vis_frame_request.c',
     '../xmms/vis_frame.c',
     '../xmms/vis_format.c',
@@ -2966,6 +2968,7 @@ exe = executable(
   'test-ctrlserver-registry',
   files(
     'test-ctrlserver-registry.c',
+    'test-ctrlserver-registry-client.c',
     'test-ctrlserver-dispatch.c',
     'test-ctrlserver-v2.c',
     'test-ctrlserver-subscriptions.c',
