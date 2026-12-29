@@ -306,6 +306,26 @@ no Release yet; the documented exception that may be deleted or force-updated
 to reuse its version.
 _Avoid_: draft tag
 
+**Equalizer gain**:
+The boost or cut requested for the preamp or one frequency band, measured
+in decibels (dB) from −12 to +12. Zero dB leaves the level unchanged at
+that control.
+_Avoid_: slider position
+
+**Nominal band frequency**:
+The reference frequency that identifies an equalizer band. The frequency
+range affected during playback depends on the decoder and sample rate.
+_Avoid_: measured center frequency
+
+**Legacy XMMS unit**:
+The historical measure of equalizer gain in XMMS. Ten units double the
+amplitude, a gain of about 6.02 dB.
+_Avoid_: dB when quoting a legacy value
+
+**Equalizer curve**:
+The preamp gain and the gains of all ten frequency bands taken together.
+A curve can be active without having been saved as a preset.
+
 **Preset store**:
 The player's collection of equalizer presets and auto presets, kept in the
 user's `eq.preset` and `eq.auto_preset` files and seeded from Winamp presets
@@ -356,6 +376,11 @@ _Avoid_: category, folder, subdirectory
 Carrying no preset group; the state of every preset until the user moves
 it into a group.
 _Avoid_: default group, root group
+
+**Winamp seed**:
+The 17 starting curves from Dave King's conversion of Winamp presets.
+Once added to the preset store, each is an ordinary user-editable preset.
+_Avoid_: factory presets
 
 **Winamp group**:
 The preset group the Winamp seed lands in. An ordinary group with no
