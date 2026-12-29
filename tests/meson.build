@@ -294,6 +294,22 @@ fixture_input_plugin = shared_module(
   c_args: test_common_c_args,
   install: false,
 )
+fixture_eq_plugin = shared_module(
+  'fixture-eq',
+  files('fixture-eq-plugin.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args,
+  install: false,
+)
+fixture_eq_legacy_plugin = shared_module(
+  'fixture-eq-legacy',
+  files('fixture-eq-plugin.c'),
+  include_directories: test_include_dirs,
+  dependencies: common_deps,
+  c_args: test_common_c_args + ['-DFIXTURE_EQ_LEGACY_ONLY=1'],
+  install: false,
+)
 fixture_output_plugin = shared_module(
   'fixture-output',
   files('fixture-output-plugin.c'),
@@ -398,12 +414,19 @@ eq_objects = static_library(
   'test-eq-preset-objects',
   files(
     '../xmms/eq_presets.c',
+    '../xmms/eq_presets_store.c',
+    '../xmms/eq_presets_store_io.c',
     '../xmms/eq_presets_group.c',
     '../xmms/eq_presets_winamp.c',
+    '../xmms/eq_gain.c',
+    '../xmms/eq_store_format.c',
+    '../xmms/config_eq.c',
+    '../xmms/config_persist.c',
+    '../xmms/config_persist_file.c',
     '../libxmms/configfile.c',
   ),
   include_directories: test_include_dirs,
-  dependencies: common_deps,
+  dependencies: common_deps + [threads_dep] + m_deps,
   c_args: test_common_c_args,
   install: false,
 )
@@ -701,6 +724,16 @@ test(
   env: test_env, workdir: tests_build_dir,
   suite: audio_fast_suites + ['plugins', 'portability'],
   depends: [libxmms, xmms_classic] + (have_aac ? [aac_stage] : []) + (have_ffaudio ? [ffaudio_stage] : []),
+  timeout: test_timeout,
+)
+test(
+  'test-installed-headers',
+  test_runner,
+  args: ['--', tests_source_dir / 'test-installed-headers.sh', build_root],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['integration', 'portability'],
+  depends: [libxmms],
   timeout: test_timeout,
 )
 test(
@@ -1140,8 +1173,10 @@ test(
 
 eq_tests = [
   'test-equalizer-presets',
+  'test-eq-preset-export',
   'test-eq-preset-incomplete',
   'test-eq-winamp-defaults',
+  'test-eq-winamp-codec',
   'test-eq-preset-groups',
   'test-eq-preset-helpers',
 ]
@@ -1150,7 +1185,7 @@ foreach name : eq_tests
     name,
     files(name + '.c'),
     include_directories: test_include_dirs,
-    dependencies: common_deps,
+    dependencies: common_deps + [threads_dep] + m_deps,
     c_args: test_common_c_args,
     link_with: [eq_objects],
     install: false,
@@ -1163,8 +1198,48 @@ foreach name : eq_tests
 endforeach
 
 exe = executable(
+  'test-eq-store-migration',
+  files(
+    'test-eq-store-migration.c',
+    'test-eq-store-migration-presets.c',
+    'eq-store-migration-support.c',
+    '../xmms/mainwin_config.c',
+    '../xmms/config_save.c',
+    '../xmms/window_positions_config.c',
+    '../xmms/cvr_default.c',
+    '../xmms/window_geometry.c',
+    '../xmms/window_geometry_hint.c',
+    '../xmms/window_layout.c',
+    '../xmms/window_layout_fit.c',
+    '../libxmms/trace.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [threads_dep] + m_deps,
+  c_args: test_common_c_args + have_config,
+  link_with: [eq_objects],
+  install: false,
+)
+test(
+  'test-eq-store-migration',
+  test_runner,
+  args: ['--', tests_build_dir / 'test-eq-store-migration'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['unit'],
+  depends: [exe],
+  timeout: test_timeout,
+)
+
+exe = executable(
   'test-equalizer-window',
-  files('test-equalizer-window.c', '../xmms/eq_slider.c', '../xmms/eq_state.c'),
+  files(
+    'test-equalizer-window.c',
+    '../xmms/eq_display.c',
+    '../xmms/eq_slider.c',
+    '../xmms/eq_state.c',
+    '../xmms/eq_gain.c',
+    '../xmms/equalizer_keys.c',
+  ),
   include_directories: test_include_dirs,
   dependencies: common_deps + [x11_dep] + m_deps,
   c_args: test_common_c_args + ffs_args,
@@ -1179,9 +1254,17 @@ test(
 
 exe = executable(
   'test-eq-state',
-  files('test-eq-state.c', '../xmms/eq_state.c'),
+  files(
+    'test-eq-state.c',
+    '../xmms/eq_state.c',
+    '../xmms/eq_gain.c',
+    '../xmms/eq_store_format.c',
+    '../xmms/config_persist.c',
+    '../xmms/config_persist_file.c',
+    '../libxmms/configfile.c',
+  ),
   include_directories: test_include_dirs,
-  dependencies: common_deps + m_deps,
+  dependencies: common_deps + [threads_dep] + m_deps,
   c_args: test_common_c_args,
   install: false,
 )
@@ -1189,6 +1272,33 @@ test(
   'test-eq-state', test_runner,
   args: ['--', tests_build_dir / 'test-eq-state'],
   env: test_env, workdir: tests_build_dir, suite: ['unit', 'smoke'], depends: [exe], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-eq-display',
+  files(
+    'test-eq-display.c',
+    '../xmms/eq_display.c',
+    '../xmms/eq_gain.c',
+    '../xmms/eq_graph.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + m_deps,
+  c_args: test_common_c_args + ffs_args + [
+    '-DEQ_TEST_SOURCE_DIR="' + source_root + '"',
+  ],
+  link_args: gc_args,
+  install: false,
+)
+test(
+  'test-eq-display',
+  test_runner,
+  args: ['--', tests_build_dir / 'test-eq-display'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['unit'],
+  depends: [exe],
+  timeout: test_timeout,
 )
 
 exe = executable(
@@ -1399,6 +1509,9 @@ exe = executable(
     'test-config-persist.c',
     '../xmms/config_persist.c',
     '../xmms/config_persist_file.c',
+    '../xmms/config_eq.c',
+    '../xmms/eq_store_format.c',
+    '../xmms/eq_gain.c',
     '../libxmms/configfile.c',
   ),
   include_directories: test_include_dirs,
@@ -1410,6 +1523,32 @@ test(
   'test-config-persist',
   test_runner,
   args: ['--', tests_build_dir / 'test-config-persist'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['unit'],
+  depends: [exe],
+  timeout: test_timeout,
+)
+exe = executable(
+  'test-config-eq',
+  files(
+    'test-config-eq.c',
+    '../xmms/config_persist.c',
+    '../xmms/config_persist_file.c',
+    '../xmms/config_eq.c',
+    '../xmms/eq_store_format.c',
+    '../xmms/eq_gain.c',
+    '../libxmms/configfile.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [threads_dep] + m_deps,
+  c_args: test_common_c_args + have_config,
+  install: false,
+)
+test(
+  'test-config-eq',
+  test_runner,
+  args: ['--', tests_build_dir / 'test-config-eq'],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['unit'],
@@ -1605,6 +1744,9 @@ exe = executable(
     'test-cvr-default-config.c',
     '../xmms/mainwin_config.c',
     '../xmms/config_save.c',
+    '../xmms/config_eq.c',
+    '../xmms/eq_store_format.c',
+    '../xmms/eq_gain.c',
     '../xmms/config_persist.c',
     '../xmms/config_persist_file.c',
     '../xmms/window_positions_config.c',
@@ -1666,6 +1808,11 @@ exe = executable(
   files(
     'test-cvr-upgrade.c',
     '../xmms/mainwin_config.c',
+    '../xmms/config_eq.c',
+    '../xmms/eq_store_format.c',
+    '../xmms/config_persist.c',
+    '../xmms/config_persist_file.c',
+    '../xmms/eq_gain.c',
     '../xmms/window_positions_config.c',
     '../xmms/cvr_default.c',
     '../xmms/window_geometry.c',
@@ -1676,7 +1823,7 @@ exe = executable(
     '../libxmms/trace.c',
   ),
   include_directories: test_include_dirs,
-  dependencies: common_deps + m_deps,
+  dependencies: common_deps + [threads_dep] + m_deps,
   c_args: test_common_c_args + have_config,
   install: false,
 )
@@ -2922,6 +3069,7 @@ exe = executable(
     '../libxmms/xmmsctrl_commands.c',
     '../libxmms/xmmsctrl_internal.c',
     '../xmms/controlsocket.c',
+    '../xmms/eq_gain.c',
     '../libxmms/ctrlproto_v2_subscription.c',
     '../xmms/control_server.c',
     '../xmms/control_server_plugins.c',
@@ -2942,6 +3090,50 @@ test(
   'test-ctrlsocket',
   test_runner,
   args: ['--', tests_build_dir / 'test-ctrlsocket'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['integration'],
+  depends: [exe],
+  timeout: test_timeout,
+)
+
+exe = executable(
+  'test-controlsocket-eq',
+  files(
+    'test-controlsocket-eq.c',
+    '../libxmms/ctrlproto.c',
+    '../libxmms/ctrlproto_v2.c',
+    '../libxmms/ctrlproto_v2_client.c',
+    '../libxmms/ctrlproto_v2_session.c',
+    '../libxmms/ctrlproto_v2_reader.c',
+    '../libxmms/xmmsctrl.c',
+    '../libxmms/xmmsctrl_commands.c',
+    '../libxmms/xmmsctrl_eq.c',
+    '../libxmms/xmmsctrl_internal.c',
+    '../xmms/controlsocket.c',
+    '../xmms/controlsocket_actions.c',
+    '../xmms/eq_state.c',
+    '../xmms/eq_gain.c',
+    '../libxmms/ctrlproto_v2_subscription.c',
+    '../xmms/control_server.c',
+    '../xmms/control_server_plugins.c',
+    '../xmms/control_registry.c',
+    '../xmms/control_reactor.c',
+    '../xmms/control_reactor_v2.c',
+    '../xmms/control_outbox.c',
+    '../xmms/control_reply.c',
+    '../xmms/control_dispatch.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [threads_dep] + m_deps,
+  c_args: test_common_c_args + have_config,
+  link_with: [libxmms, xmms_trace],
+  install: false,
+)
+test(
+  'test-controlsocket-eq',
+  test_runner,
+  args: ['--', tests_build_dir / 'test-controlsocket-eq'],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['integration'],
@@ -4416,6 +4608,7 @@ if have_ffaudio
       'test-ffaudio-replaygain.c',
       'test-ffaudio-replaygain-legacy.c',
       'test-ffaudio-eq.c',
+      'test-ffaudio-eq-native.c',
       'test-ffaudio-config.c',
       '../Input/mpg123/equalizer.c',
       'test-ffaudio-policy.c',
@@ -4424,9 +4617,11 @@ if have_ffaudio
       '../Input/ffaudio/config.c',
       '../Input/ffaudio/policy.c',
       '../Input/ffaudio/equalizer.c',
+      '../xmms/input_eq_db.c',
+      '../xmms/eq_gain.c',
     ) + audio_fixture_sources,
     include_directories: test_include_dirs,
-    dependencies: common_deps + [ffmpeg_input_dep] + dl_deps + m_deps,
+    dependencies: common_deps + [ffmpeg_input_dep, gmodule_dep] + dl_deps + m_deps,
     link_with: libxmms,
     export_dynamic: true,
     c_args: test_common_c_args + [
@@ -4902,6 +5097,8 @@ if have_ffaudio
       'test-ffaudio-fixture.c',
       'input-harness.c',
       '../xmms/input.c',
+      '../xmms/input_eq_db.c',
+      '../xmms/eq_gain.c',
       '../xmms/vis_frame.c',
       '../xmms/vis_format.c',
       '../xmms/fft.c',
@@ -5058,6 +5255,36 @@ test(
   workdir: tests_build_dir,
   suite: audio_fast_suites + ['integration'],
   depends: [exe, wav_plugin],
+  timeout: test_timeout,
+)
+
+exe = executable(
+  'test-input-eq-db',
+  files(
+    'test-input-eq-db.c',
+    '../xmms/input_eq_db.c',
+    '../xmms/eq_gain.c',
+    'input-harness.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [gmodule_dep] + dl_deps + m_deps,
+  link_with: libxmms,
+  export_dynamic: true,
+  c_args: test_common_c_args + [
+    '-DFIXTURE_EQ_MODULE="' + fixture_eq_plugin.full_path() + '"',
+    '-DFIXTURE_EQ_LEGACY_MODULE="' + fixture_eq_legacy_plugin.full_path() + '"',
+    '-DMPG123_MODULE="' + mpg123_plugin.full_path() + '"',
+  ],
+  install: false,
+)
+test(
+  'test-input-eq-db',
+  test_runner,
+  args: ['--', tests_build_dir / 'test-input-eq-db'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['unit', 'integration'],
+  depends: [exe, fixture_eq_plugin, fixture_eq_legacy_plugin, mpg123_plugin],
   timeout: test_timeout,
 )
 

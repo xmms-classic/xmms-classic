@@ -52,6 +52,7 @@ void eqp_store_save(EqPresetStore * store, gboolean automatic,
 void eqp_store_delete(EqPresetStore * store, gboolean automatic,
 		      const gchar * name);
 void eqp_store_commit(EqPresetStore * store);
+gboolean eqp_store_flush(EqPresetStore * store);
 void eqp_store_rename(EqPresetStore * store, gboolean automatic,
 		      const gchar * old, const gchar * name);
 void eqp_store_set_group(EqPresetStore * store, const gchar * name,
@@ -61,6 +62,9 @@ gboolean eqp_store_rename_group(EqPresetStore * store, const gchar * old,
 void eqp_store_dissolve_group(EqPresetStore * store, const gchar * name);
 GList *eqp_store_groups(const EqPresetStore * store);
 gboolean eqp_group_matches(const EqPreset * preset, const gchar * group);
+gboolean eqp_curve_matches(gfloat preamp_a,
+			   const gfloat bands_a[EQP_BANDS], gfloat preamp_b,
+			   const gfloat bands_b[EQP_BANDS]);
 gchar *eqp_group_name_for_file(const gchar * path);
 gchar *eqp_track_preset_path(const gchar * track, const gchar * extension);
 gchar *eqp_directory_preset_path(const gchar * track,
@@ -69,7 +73,6 @@ gboolean eqp_track_is_local(const gchar * track);
 void eqp_store_import_winamp(EqPresetStore * store, FILE * file);
 GList *eqp_winamp_presets(void);
 void eqp_apply_seed_groups(GList * presets);
-void eqp_write_preset_file(GList * list, const gchar * fname);
 gboolean eqp_store_load_auto(const EqPresetStore * store, const gchar * filename,
 			     const gchar * extension, const gchar * default_file,
 			     gfloat * preamp, gfloat bands[EQP_BANDS]);
@@ -85,5 +88,13 @@ gboolean eqp_read_xmms_preset_file(const gchar * path, gfloat * preamp,
 				   gfloat bands[EQP_BANDS]);
 gboolean eqp_write_xmms_preset(const gchar * path, gfloat preamp,
 			       const gfloat bands[EQP_BANDS]);
+typedef void (*EqPresetExportDone)(gboolean ok, const gchar * path,
+				   gpointer data);
+void eqp_write_xmms_preset_async(const gchar * path, gfloat preamp,
+				 const gfloat bands[EQP_BANDS],
+				 EqPresetExportDone done, gpointer data);
+void eqp_write_winamp_eqf_async(const gchar * path, gfloat preamp,
+				const gfloat bands[EQP_BANDS],
+				EqPresetExportDone done, gpointer data);
 
 #endif

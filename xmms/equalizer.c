@@ -34,14 +34,16 @@ GList *equalizerwin_wlist = NULL;
 
 static EqPresetStore *equalizer_presets = NULL;
 
-static void equalizerwin_capture_values(gfloat * preamp,
-					gfloat bands[EQP_BANDS])
+static void equalizerwin_capture_db(gfloat * preamp,
+				    gfloat bands[EQP_BANDS])
 {
-	gint i;
+	equalizerwin_get_values(preamp, bands);
+}
 
-	*preamp = cfg.equalizer_preamp;
-	for (i = 0; i < EQP_BANDS; i++)
-		bands[i] = cfg.equalizer_bands[i];
+static void equalizerwin_apply_db(gfloat preamp,
+				  const gfloat bands[EQP_BANDS])
+{
+	equalizerwin_set_values(preamp, bands);
 }
 
 void equalizerwin_shade_toggle(void)
@@ -114,8 +116,8 @@ static void eq_connect_events(SkinnedWindow * sw, GtkWidget * window,
 	ui.store = equalizer_presets;
 	ui.anchor = area;
 	ui.parent = GTK_WINDOW(window);
-	ui.apply = equalizerwin_set_values;
-	ui.capture = equalizerwin_capture_values;
+	ui.apply = equalizerwin_apply_db;
+	ui.capture = equalizerwin_capture_db;
 	eqpresets_ui_attach(&ui);
 
 	widget_connect_close(window, equalizerwin_delete, NULL);
@@ -182,9 +184,15 @@ void equalizerwin_load_auto_preset(gchar * filename)
 
 	g_return_if_fail(filename != NULL);
 
-	equalizerwin_capture_values(&preamp, bands);
+	equalizerwin_capture_db(&preamp, bands);
 	if (eqp_store_load_auto(equalizer_presets, filename,
 				cfg.eqpreset_extension, cfg.eqpreset_default_file,
 				&preamp, bands))
-		equalizerwin_set_values(preamp, bands);
+		equalizerwin_apply_db(preamp, bands);
+}
+
+void equalizerwin_flush_presets(void)
+{
+	if (equalizer_presets && !eqp_store_flush(equalizer_presets))
+		g_warning("Failed to save equalizer preset stores");
 }

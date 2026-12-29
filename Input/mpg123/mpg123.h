@@ -85,6 +85,9 @@ typedef struct
 PlayerInfo;
 
 void mpg123_set_eq(int on, float preamp, float *band);
+gboolean mpg123_set_eq_db(int on, float preamp_db, const float *bands_db);
+void mpg123_eq_set_rate(int rate);
+void mpg123_eq_get_band_hz(double *out);
 void mpg123_file_info_box(char *);
 
 extern PlayerInfo *mpg123_info;

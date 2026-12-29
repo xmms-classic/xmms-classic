@@ -16,13 +16,13 @@ typedef struct
 	gboolean active;
 	int rate;
 	double preamp;
-	FfBiquad band[FFAUDIO_EQ_BANDS];
+	FfBiquad band[2][FFAUDIO_EQ_BANDS];
 } FfEqualizer;
 
 extern const double ffaudio_eq_band_hz[FFAUDIO_EQ_BANDS];
 
-void ff_equalizer_set(FfEqualizer *eq, gboolean active, float preamp,
-		      const float *bands, int rate);
+void ff_equalizer_set(FfEqualizer *eq, gboolean active, float preamp_db,
+		      const float *bands_db, int rate);
 
 void ff_equalizer_process(FfEqualizer *eq, float *samples, int frames,
 			  int channels);

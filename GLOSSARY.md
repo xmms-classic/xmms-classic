@@ -378,8 +378,9 @@ it into a group.
 _Avoid_: default group, root group
 
 **Winamp seed**:
-The 17 starting curves from Dave King's conversion of Winamp presets.
+The 17 starting curves decoded from the verified Winamp preset bytes.
 Once added to the preset store, each is an ordinary user-editable preset.
+Dave King's historical rounded curves are kept only for matching old groups.
 _Avoid_: factory presets
 
 **Winamp group**:

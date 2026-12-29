@@ -15,6 +15,9 @@
 #include <unistd.h>
 
 #include "xmms/config_persist.h"
+#include "xmms/config_eq.h"
+#include "xmms/eq_gain.h"
+#include "xmms/eq_store_format.h"
 
 #include "config-persist-test-support.h"
 
@@ -350,6 +353,86 @@ static void test_symlink_target_preserved(void)
 	g_free(dir);
 }
 
+
+static gboolean cfg_marker(ConfigFile *file, const gchar *expected)
+{
+	gchar *value = NULL;
+	gboolean ok = xmms_cfg_read_string(file, "xmms",
+					   EQ_GAIN_FORMAT_CONFIG_KEY, &value);
+	gboolean match = ok && g_strcmp0(value, expected) == 0;
+
+	g_free(value);
+	return match;
+}
+
+static void test_config_eq_migration_backup_conflict(void)
+{
+	gchar *dir = make_dir();
+	gchar *target = g_build_filename(dir, "config", NULL);
+	gchar *backup = g_strconcat(target, EQ_STORE_BACKUP_SUFFIX, NULL);
+	gchar *original = g_strdup("[xmms]\n"
+				   "equalizer_preamp=10\n"
+				   "snap_distance=17\n"
+				   "[unrelated]\nkeep=42\n");
+	gfloat db = 0.0f, bands[CONFIG_EQ_BANDS] = { 0 };
+	ConfigFile *file;
+	ConfigEqSnapshot snap;
+	gchar *text, *error = NULL;
+	gboolean ok;
+
+	ok = g_file_set_contents(target, original, -1, NULL);
+	g_assert_true(ok);
+	g_assert_true(eq_gain_legacy_to_db(10.0, &db));
+	config_eq_state_reset();
+	config_eq_note_loaded(EQ_GAIN_FORMAT_ABSENT, db, bands);
+	file = xmms_cfg_open_file(target);
+	g_assert_nonnull(file);
+	xmms_cfg_write_int(file, "other", "added", 5);
+	config_eq_snapshot_migration(&snap, db, bands);
+	g_assert_true(config_eq_snapshot_apply(&snap, target, TRUE, file));
+	{
+		gboolean is_regular = g_file_test(backup, G_FILE_TEST_IS_REGULAR);
+
+		g_assert_true(is_regular);
+	}
+	text = read_text(backup);
+	g_assert_cmpstr(text, ==, original);
+	g_free(text);
+	g_assert_true(cfg_marker(file, EQ_GAIN_FORMAT_DB_V1_VALUE));
+	config_eq_snapshot_complete(&snap, TRUE);
+	config_eq_snapshot_clear(&snap);
+	ok = eq_store_write_config_atomic(file, target, &error);
+	g_assert_true(ok);
+	g_free(error);
+	xmms_cfg_free(file);
+
+	file = xmms_cfg_open_file(target);
+	g_assert_nonnull(file);
+	eq_store_write_gain(file, "xmms", "equalizer_preamp", 5.5f);
+	config_eq_state_reset();
+	config_eq_note_loaded(EQ_GAIN_FORMAT_ABSENT, db, bands);
+	config_eq_snapshot_migration(&snap, db, bands);
+	g_assert_true(config_eq_snapshot_apply(&snap, target, TRUE, file));
+	config_eq_snapshot_clear(&snap);
+	{
+		gfloat value = 0.0f;
+
+		g_assert_true(xmms_cfg_read_float(file, "xmms",
+						  "equalizer_preamp", &value));
+		g_assert_cmpfloat(value, ==, 5.5f);
+	}
+	xmms_cfg_free(file);
+	text = read_text(backup);
+	g_assert_cmpstr(text, ==, original);
+	g_free(text);
+	g_free(original);
+	g_free(backup);
+	g_free(target);
+	remove_tree(dir);
+	g_free(dir);
+}
+
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
@@ -375,5 +458,7 @@ int main(int argc, char **argv)
 			test_serialize_failure);
 	g_test_add_func("/config-persist/symlink-target",
 			test_symlink_target_preserved);
+	g_test_add_func("/config-persist/eq-config-migration-backup",
+			test_config_eq_migration_backup_conflict);
 	return g_test_run();
 }

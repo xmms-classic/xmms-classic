@@ -77,13 +77,13 @@ static void values(gfloat bands[EQP_BANDS])
 	gint i;
 
 	for (i = 0; i < EQP_BANDS; i++)
-		bands[i] = 20.0f - i * 4.0f;
+		bands[i] = 12.0f - i * 2.4f;
 }
 
 static void test_group_aware_save_writes_marker(void)
 {
 	EqPresetStore *store;
-	gchar *content, *marker, *sections;
+	gchar *content, *marker, *format, *sections;
 	gfloat bands[EQP_BANDS];
 
 	values(bands);
@@ -95,10 +95,13 @@ static void test_group_aware_save_writes_marker(void)
 	content = read_preset_file();
 	g_assert_nonnull(content);
 	marker = strstr(content, "Grouped=1");
+	format = strstr(content, "GainFormat=db-v1");
 	sections = strstr(content, "[Rock]");
 	g_assert_nonnull(marker);
+	g_assert_nonnull(format);
 	g_assert_nonnull(sections);
 	g_assert_true(marker < sections);
+	g_assert_true(format < sections);
 	g_free(content);
 }
 
@@ -170,6 +173,21 @@ static void test_track_is_local_rejects_urls(void)
 	g_assert_false(eqp_track_is_local(NULL));
 }
 
+static void test_curve_matches_tolerance(void)
+{
+	gfloat a[EQP_BANDS] = { 0 }, b[EQP_BANDS] = { 0 };
+
+	g_assert_true(eqp_curve_matches(0.0f, a, 0.0009f, a));
+	g_assert_false(eqp_curve_matches(0.0f, a, 0.0011f, a));
+	g_assert_true(eqp_curve_matches(0.0f, a, 0.0f, b));
+	b[4] = 0.0009f;
+	g_assert_true(eqp_curve_matches(0.0f, a, 0.0f, b));
+	b[4] = 0.0011f;
+	g_assert_false(eqp_curve_matches(0.0f, a, 0.0f, b));
+	a[4] = 0.0f / 0.0f;
+	g_assert_false(eqp_curve_matches(0.0f, a, 0.0f, b));
+}
+
 static void test_group_matches(void)
 {
 	EqPreset preset;
@@ -236,6 +254,12 @@ static void cleanup_home(void)
 	path = preset_path("eq.auto_preset");
 	g_remove(path);
 	g_free(path);
+	path = preset_path("eq.preset.pre-db-v1.bak");
+	g_remove(path);
+	g_free(path);
+	path = preset_path("eq.auto_preset.pre-db-v1.bak");
+	g_remove(path);
+	g_free(path);
 	path = g_build_filename(test_home, ".xmms", NULL);
 	g_rmdir(path);
 	g_free(path);
@@ -287,6 +311,8 @@ int main(int argc, char **argv)
 			test_track_is_local_rejects_urls);
 	g_test_add_func("/eq-preset-helpers/group-matches",
 			test_group_matches);
+	g_test_add_func("/eq-preset-helpers/curve-matches-tolerance",
+			test_curve_matches_tolerance);
 	g_test_add_func("/eq-preset-helpers/group-aware-save-writes-marker",
 			test_group_aware_save_writes_marker);
 	g_test_add_func("/eq-preset-helpers/dissolved-winamp-stays-dissolved",

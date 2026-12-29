@@ -56,6 +56,11 @@ plugin_path()
 	return 1
 }
 
+symbols_expected()
+{
+	printf '%s\n' "$@" | LC_ALL=C sort -u
+}
+
 check_plugin_path()
 {
 	path=$1
@@ -167,12 +172,15 @@ if path=$(plugin_path Input libffaudio.so); then
 	if [ "${3:-auto}" = no ]; then
 		not_ok "libffaudio.so is discoverable with ffaudio disabled"
 	fi
-	check_plugin_path "$path" get_iplugin_info "Input/libffaudio.so"
+	check_plugin_path "$path" \
+		"$(symbols_expected get_iplugin_info get_iplugin_eq_db_v1)" \
+		"Input/libffaudio.so"
 elif [ "${3:-auto}" = yes ]; then
 	not_ok "ffaudio enabled but libffaudio.so is missing"
 fi
 
-check_required_plugin Input libmpg123.so get_iplugin_info
+check_required_plugin Input libmpg123.so \
+	"$(symbols_expected get_iplugin_info get_iplugin_eq_db_v1)"
 check_required_plugin Input libtonegen.so get_iplugin_info
 check_required_plugin Input libwav.so get_iplugin_info
 check_required_plugin Output libdisk_writer.so get_oplugin_info

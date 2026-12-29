@@ -19,6 +19,22 @@ for XMMS Classic.
 
 ## [Unreleased]
 
+### Changed
+- Equalizer preamp and band gain now use native decibels (−12 to +12 dB, with
+  zero at unity) instead of legacy XMMS units, and the default skin markings and
+  slider feedback show dB and frequency labels. Existing `config`, `eq.preset`
+  and `eq.auto_preset` files are converted once with a `.pre-db-v1.bak` backup;
+  unmarked files remain legacy units and `db-v1` files do not downgrade
+  automatically. Fresh preset stores seed 17 verified Winamp curves, and
+  Winamp EQF import/export validates every record with exact byte round trips.
+  See [the equalizer manual](docs/manual.md#33-equalizer) and
+  [the migration record](docs/architecture/equalizer-migration.md).
+- The control socket and `InputPlugin.set_eq` stay in legacy units, while the
+  installed `xmms/plugin.h` declares the optional `get_iplugin_eq_db_v1` native
+  extension used by the bundled MP3 and FFmpeg inputs. A conflicting edit keeps
+  the saved curve, damaged preset stores recover valid entries, and explicit
+  standalone preset exports run off the GTK thread.
+
 ## [0.2.0] - 2026-12-26
 
 ### Added

@@ -909,6 +909,7 @@ static void *decode_loop(void *arg)
 		mpg123_bitrate = tabsel_123[fr.lsf][fr.lay - 1][fr.bitrate_index];
 		disp_bitrate = mpg123_bitrate;
 		mpg123_frequency = mpg123_freqs[fr.sampling_frequency];
+		mpg123_eq_set_rate(mpg123_frequency);
 		mpg123_stereo = fr.stereo;
 		mpg123_layer = fr.lay;
 		mpg123_lsf = fr.lsf;
@@ -996,6 +997,7 @@ static void *decode_loop(void *arg)
 							temp_time = mpg123_ip.output->output_time();
 							mpg123_ip.output->close_audio();
 							mpg123_frequency = mpg123_freqs[fr.sampling_frequency];
+							mpg123_eq_set_rate(mpg123_frequency);
 							mpg123_stereo = fr.stereo;
 							if (!mpg123_ip.output->open_audio(mpg123_cfg.resolution == 16 ? FMT_S16_NE : FMT_U8,
 								mpg123_freqs[fr.sampling_frequency] >> mpg123_cfg.downsample,
@@ -1101,6 +1103,7 @@ static void stop(void)
 		g_free(mpg123_info);
 		mpg123_info = NULL;
 	}
+	mpg123_eq_set_rate(0);
 }
 
 static void seek(int time)

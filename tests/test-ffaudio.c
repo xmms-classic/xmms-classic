@@ -442,6 +442,7 @@ int main(int argc, char **argv)
 	ffaudio_register_replaygain_tests();
 	ffaudio_register_replaygain_legacy_tests();
 	ffaudio_register_eq_tests();
+	ffaudio_register_eq_native_tests();
 	ffaudio_register_policy_tests();
 	ffaudio_register_config_tests();
 	return g_test_run();

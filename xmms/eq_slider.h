@@ -22,6 +22,7 @@ typedef struct
 {
 	Widget es_widget;
 	gint es_position;
+	gfloat es_value;
 	gboolean es_isdragging;
 	gint es_drag_y;
 	gint es_band;
@@ -34,5 +35,11 @@ void eqslider_set_position(EqSlider * es, gfloat pos);
 gfloat eqslider_get_position(EqSlider * es);
 void eqslider_scroll(EqSlider * es, gint dir);
 void eqslider_nudge(EqSlider * es, gfloat delta);
+void eqslider_set_mainwin_text(EqSlider * es);
+void eqslider_button_press_cb(GtkWidget * w, WidgetEvent * event,
+			      gpointer data);
+void eqslider_motion_cb(GtkWidget * w, WidgetEvent * event, gpointer data);
+void eqslider_button_release_cb(GtkWidget * w, WidgetEvent * event,
+				gpointer data);
 
 #endif

@@ -3,20 +3,26 @@
 #include <math.h>
 #include <string.h>
 
+#include "xmms/eq_gain.h"
+
 const double ffaudio_eq_band_hz[FFAUDIO_EQ_BANDS] = {
 	31.25, 62.5, 125, 250, 500, 1000, 2000, 4000, 8000, 16000
 };
 
 #define FFAUDIO_EQ_Q 1.0
-#define FFAUDIO_EQ_DB_PER_STEP (20.0 * log10(2.0) / 10.0)
+
+static double clamp_db(double db)
+{
+	return CLAMP(db, EQ_GAIN_DB_MIN, EQ_GAIN_DB_MAX);
+}
 
 static void biquad_peaking(FfBiquad *b, double rate, double hz, double db)
 {
 	double w0 = 2.0 * M_PI * hz / rate;
 	double alpha = sin(w0) / (2.0 * FFAUDIO_EQ_Q);
-	double A = pow(10.0, db / 40.0);
+	double gain = pow(10.0, db / 20.0);
+	double A = sqrt(gain);
 	double cos_w0 = cos(w0);
-	double two_sqrt_A_alpha = 2.0 * sqrt(A) * alpha;
 	double a0 = 1.0 + alpha / A;
 
 	b->b0 = (1.0 + A * alpha) / a0;
@@ -27,29 +33,31 @@ static void biquad_peaking(FfBiquad *b, double rate, double hz, double db)
 	b->x1 = b->x2 = b->y1 = b->y2 = 0.0;
 }
 
-void ff_equalizer_set(FfEqualizer *eq, gboolean active, float preamp,
-		      const float *bands, int rate)
+void ff_equalizer_set(FfEqualizer *eq, gboolean active, float preamp_db,
+		      const float *bands_db, int rate)
 {
 	g_return_if_fail(eq != NULL);
-	g_return_if_fail(bands != NULL);
+	g_return_if_fail(bands_db != NULL);
 	g_return_if_fail(rate > 0);
 
 	eq->active = active;
 	if (!active)
 		return;
 	eq->rate = rate;
-	eq->preamp = pow(2.0, CLAMP((double) preamp, -20.0, 20.0) / 10.0);
+	eq->preamp = pow(10.0, clamp_db((double) preamp_db) / 20.0);
 	for (int i = 0; i < FFAUDIO_EQ_BANDS; i++)
 	{
-		double step = CLAMP((double) bands[i], -20.0, 20.0);
+		double db = clamp_db((double) bands_db[i]);
 
-			if (ffaudio_eq_band_hz[i] >= rate / 2.0)
+		if (db == 0.0 || ffaudio_eq_band_hz[i] >= rate / 2.0)
 		{
-			eq->band[i] = (FfBiquad){ .b0 = 1.0 };
+			for (int c = 0; c < 2; c++)
+				eq->band[c][i] = (FfBiquad){ .b0 = 1.0 };
 			continue;
 		}
-		biquad_peaking(&eq->band[i], rate, ffaudio_eq_band_hz[i],
-			       step * FFAUDIO_EQ_DB_PER_STEP);
+		for (int c = 0; c < 2; c++)
+			biquad_peaking(&eq->band[c][i], rate,
+				       ffaudio_eq_band_hz[i], db);
 	}
 }
 
@@ -81,7 +89,7 @@ void ff_equalizer_process(FfEqualizer *eq, float *samples, int frames,
 			double value = eq->preamp * samples[i * channels + c];
 
 			for (int band = 0; band < FFAUDIO_EQ_BANDS; band++)
-				value = biquad_tick(&eq->band[band], value);
+				value = biquad_tick(&eq->band[c][band], value);
 			samples[i * channels + c] = value;
 		}
 }

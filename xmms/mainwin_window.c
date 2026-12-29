@@ -227,6 +227,7 @@ void mainwin_quit_cb(void)
 	save_config();
 	if (!config_save_flush())
 		g_warning("Failed to save configuration");
+	equalizerwin_flush_presets();
 	xmms_trace_stage_waited("config.disk-write.end", disk_started);
 	playlist_persist_flush();
 	playlist_persist_stop();

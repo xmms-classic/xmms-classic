@@ -54,6 +54,7 @@ void ffaudio_rg_write(gboolean use_replaygain, int replaygain_mode,
 		      gboolean use_anticlip, gboolean use_booster);
 void ffaudio_rg_clear(void);
 void ffaudio_register_eq_tests(void);
+void ffaudio_register_eq_native_tests(void);
 void ffaudio_register_policy_tests(void);
 void ffaudio_register_config_tests(void);
 

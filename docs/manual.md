@@ -22,6 +22,8 @@
      - [3.1.1 Key bindings](#311-key-bindings)
    - [3.2 Playlist Editor](#32-playlist-editor)
    - [3.3 Equalizer](#33-equalizer)
+     - [3.3.1 Gain format, backup and recovery](#331-gain-format-backup-and-recovery)
+     - [3.3.2 Downgrading](#332-downgrading)
    - [3.4 Menu](#34-menu)
    - [3.5 Preferences](#35-preferences)
      - [3.5.1 Audio I/O Plugins](#351-audio-io-plugins)
@@ -390,14 +392,49 @@ That will bring up the Equalizer window. It looks like an equalizer on a stereo
 and behaves like one as well. Press the button labeled **ON** to enable the use
 of the equalizer; once you've turned it on you use it as a normal equalizer.
 
-EQ presets will be saved in `~/.xmms/config` when you close XMMS. You can also
-have your own presets for different songs using the "Preset" button. XMMS can
-also import/export from WinAmp's preset files.
+The preamp and ten band controls set gain in decibels (dB). Each control covers
+−12 dB to +12 dB, and zero dB leaves the level unchanged. The preamp applies
+its gain to the whole signal; each band boosts or cuts around its labelled
+frequency.
 
-If you have not saved any presets yet, XMMS loads a built-in set of Winamp
-presets (the classic presets converted by Dave King in 2006). Saving or
-importing presets writes them to `~/.xmms/eq.preset`, which then takes
-precedence over the built-in set.
+Dragging a slider moves the knob over 50 pixels at 0.48 dB per pixel. The knob
+position is rounded for display while the stored gain keeps its precision, and
+drag positions 24 through 26 snap to 0 dB. Clicking away from the knob keeps
+the pointer's grab offset. The mouse wheel and the equalizer keyboard keys
+change the stored gain by 0.96 dB per step. Moving a control shows signed gain
+feedback to one decimal place in the main window, for example
+`EQ: 1KHZ: +3.0 DB` or `EQ: PREAMP: -1.0 DB`. The graph draws the requested
+band curve and a separate preamp line.
+
+The frequency labels run from 31.25 Hz to 16 kHz in octave steps: 31.25, 62.5,
+125, 250 and 500 Hz, then 1, 2, 4, 8 and 16 kHz. These are nominal band
+frequencies. While a decoder with native equalizer support is playing and
+reports its own reference, feedback uses that reference instead: the MP3
+decoder's spectral bins depend on the sample rate, while FFmpeg uses the
+nominal octave centres. Stopped playback and legacy decoders use the nominal
+labels.
+
+If the playing input plugin does not implement equalization, moving a control
+still updates the saved curve, but feedback begins `EQ UNAVAILABLE:` and the
+audio passes through unchanged. Input plugins without equalization bypass it.
+When playback is stopped, feedback shows the nominal label without the
+unavailable warning. The equalizer remains input-side; see section 3.6.1.3 and
+section 3.6.1.7 for the decoding plugins that apply it.
+
+The current curve and active state are saved in `~/.xmms/config` when you close
+XMMS. Named presets are kept in `~/.xmms/eq.preset`, and auto-load presets in
+`~/.xmms/eq.auto_preset`. You can have your own presets for different songs
+using the "Preset" button. XMMS can also import and export Winamp preset files.
+
+If you have not saved any preset library yet, XMMS starts with 17 Winamp preset
+curves seeded from the verified Winamp 5.111 Build 143 library, in the Winamp
+group with their historical names. Once seeded, these are ordinary user
+presets: edits and deletions persist, and a deleted seed is not recreated.
+Saving or importing presets creates `~/.xmms/eq.preset`, which takes precedence
+over the fresh seed. An existing saved library, including an older Dave King
+conversion, is converted as user data and is not replaced by the new seed. The
+historical Dave King curves are used only to recognise and group older
+ungrouped presets that match its rounded values.
 
 If **Auto** is enabled, XMMS will try to load equalizer presets like this:
 
@@ -405,6 +442,9 @@ If **Auto** is enabled, XMMS will try to load equalizer presets like this:
 2. Look for a directory preset file in the same directory.
 3. Look for a preset saved with the "auto-load" feature.
 4. Finally, try to load the "default" preset.
+
+Empty or invalid auto-load preset files are skipped so that loading continues
+to the next candidate.
 
 The **preset** button will open up a menu with the following options:
 
@@ -441,6 +481,72 @@ The **preset** button will open up a menu with the following options:
 
 **Configure Equalizer** : Change the default names of directory based preset
 files.
+
+Winamp files are validated in full before anything changes: the header and
+every record must be valid, including all eleven gain bytes in every record.
+Loading a library applies only the first record, importing adds the whole
+collection, and exporting writes one record when the chosen name ends in
+`.eqf` in any letter case. Winamp byte 31 represents 0 dB; other bytes map
+linearly from +12 dB (byte 0) to −12 dB (byte 63). Export clamps to ±12 dB,
+encodes zero as byte 31, and rounds other gains to the nearest representable
+byte with ties away from zero.
+
+#### 3.3.1 Gain format, backup and recovery
+
+Current configuration and preset stores use decibels and carry explicit format
+markers: `equalizer_gain_format=db-v1` in the `[xmms]` section of `config`, and
+`GainFormat=db-v1` in the `[Presets]` section of `eq.preset` and
+`eq.auto_preset`. Standalone preset files use `GainFormat=db-v1` in their
+`[Equalizer preset]` section.
+
+A file without a marker is read as legacy XMMS units. Each value is multiplied
+by 20 × log10(2) / 10 (about 0.60206) and clamped to −12 to +12 dB. Saved gains
+keep full stored precision and are written with nine significant digits. A
+legacy value at the ±20 endpoint clamps to ±12 dB and loses about 0.0412 dB
+when converted back to legacy units.
+
+Before XMMS Classic first migrates an existing application-owned file
+(`config`, `eq.preset` or `eq.auto_preset`), it copies the original once to
+`<file>.pre-db-v1.bak`. The backup is created only when that path is absent and
+is never overwritten by later saves. Migrated files are replaced atomically.
+Writers sharing one profile coordinate through a file lock so a newer curve is
+not overwritten; a conflicting edit keeps the saved curve and logs a warning.
+If creating the backup or replacing the file fails, XMMS reports the error,
+leaves the original in place and keeps using the converted values in memory.
+The migration is retried later and can also be triggered on shutdown.
+
+Configuration and preset writes run off the GTK and audio threads. Newer edits
+replace pending writes, and a pending failure is reported when XMMS closes.
+When a file carries an unknown format marker, such as `future-v2`, XMMS warns,
+leaves the affected gains and marker untouched, and still saves unrelated
+settings. A preset store with an unknown marker is not rewritten automatically.
+A damaged preset store keeps its valid entries in memory, including entries
+after a missing index slot, ignores damaged records, and is not migrated
+automatically.
+
+Standalone `.preset` files are converted in memory when loaded; only an explicit
+save replaces one. A partial standalone preset changes only the controls it
+contains, while a preset containing an invalid gain is rejected. Invalid
+individual gains in `config` are ignored with a warning and treated as zero dB.
+
+#### 3.3.2 Downgrading
+
+Older XMMS Classic versions do not understand the `db-v1` marker and read the
+stored numbers as legacy XMMS units. A curve saved in decibels therefore sounds
+different in an older version and can be overwritten if that version saves its
+own configuration. The player does not convert files back automatically.
+
+To roll back to a pre-migration version, quit XMMS and restore the
+`.pre-db-v1.bak` copies over `config`, `eq.preset` and `eq.auto_preset` where
+backups exist. Remove files created after migration if they are not restored
+from a backup. External `.preset` files that were converted only on explicit
+save are not backed up automatically, so keep copies before overwriting them.
+
+The legacy control-socket and input-plugin APIs keep their old units and are
+clamped to ±12 dB, so a remote client that writes +20 reads back about
++19.9316. The input plugin structure layout and existing exports are unchanged;
+the bundled MP3 and FFmpeg plugins add the optional native decibel extension
+declared in the installed `xmms/plugin.h` header.
 
 ### 3.4 Menu
 
@@ -775,7 +881,8 @@ The main reason why this player exists today is mp3 files, so what could be
 better than a plugin that plays them?
 
 It's based off the mpg123 engine and handles MPEG Layer 1/2/3 files and VBR
-(variable bit rate) MP3 files.
+(variable bit rate) MP3 files. It applies the equalizer to Layer III audio and
+reports sample-rate-dependent frequency references for its spectral bins.
 
 The first configuration tab is just like the MikMod one, and again, if you have
 an older soundcard and the music is going half speed, change the 'Resolution'
@@ -888,9 +995,11 @@ the network. Its configuration window has three tabs:
 - **ReplayGain.** Clipping prevention, ReplayGain enable and track/album
   mode, and the 6 dB booster with limiting.
 
-The equalizer sliders and preamp stay in the classic Equalizer window; the
-plugin dialog does not replace them. Settings are saved in the `ffaudio`
-section of `~/.xmms/config`. Existing `vorbis` and `MPG123` plugin settings are
+The plugin applies the classic equalizer with independent filter history per
+channel and nominal octave frequency labels. The equalizer sliders and preamp
+stay in the classic Equalizer window; the plugin dialog does not replace them.
+Settings are saved in the `ffaudio` section of `~/.xmms/config`. Existing
+`vorbis` and `MPG123` plugin settings are
 copied into that section when keys are missing and are left untouched, so the
 legacy plugins and their settings remain available for rollback. Disabling
 this plugin in the Audio I/O preferences lets another enabled input plugin

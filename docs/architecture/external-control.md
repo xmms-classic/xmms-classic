@@ -131,6 +131,13 @@ sequenceDiagram
 | Commands | `CMD_PLAY`, `CMD_PAUSE`, playlist ops, volume, EQ, window toggles, `CMD_SHOW_ALL_WINDOWS`, `CMD_SHOW_SKINNED_WINDOWS`, quit, playqueue, … |
 | Threading | The **reader thread** accepts, parses, answers read-only getters and vis frames, and queues model or UI work; the **main-context owner dispatch** runs detached batches on the main/GTK thread without holding the queue lock and yields to input and painting after a measured budget |
 
+Equalizer commands keep their legacy XMMS-unit payloads and ordering even
+though the player stores native decibels. Finite legacy gains convert to dB
+and clamp at ±12 dB; any NaN or infinite gain rejects the whole equalizer
+update without changing the curve. `xmms_remote_get_eq` and the individual
+getters convert back to legacy units, so a legacy +20 reads back about
++19.9316.
+
 Read-only getters and vis frames are answered on the reader thread.
 Playlist edits, transport and window mutations, extended plugin or config
 commands, and quit are queued for the main thread and wake its main context.

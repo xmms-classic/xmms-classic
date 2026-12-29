@@ -24,6 +24,8 @@ typedef struct
 }
 EqGraph;
 
+gint eq_graph_preamp_y(gfloat preamp);
+gint eq_graph_band_y(gfloat db);
 EqGraph *create_eqgraph(GList ** wlist, cairo_surface_t * parent, gint x, gint y);
 
 #endif

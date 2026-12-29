@@ -19,6 +19,7 @@
 
 #include <glib/gstdio.h>
 
+#include "../xmms/eq_gain.h"
 #include "../xmms/eq_presets.h"
 
 static gchar *test_home;
@@ -30,10 +31,8 @@ static gchar *preset_path(const gchar * name)
 
 static void values(gfloat bands[EQP_BANDS])
 {
-	gint i;
-
-	for (i = 0; i < EQP_BANDS; i++)
-		bands[i] = 20.0f - i * 4.0f;
+	for (gint i = 0; i < EQP_BANDS; i++)
+		bands[i] = 10.0f - i * 2.0f;
 }
 
 static void test_preset_save_load_roundtrip(void)
@@ -49,6 +48,7 @@ static void test_preset_save_load_roundtrip(void)
 	values(bands);
 	store = eqp_store_new();
 	eqp_store_save(store, FALSE, "Rock", 0.0f, bands);
+	g_assert_true(eqp_store_flush(store));
 
 	path = preset_path("eq.preset");
 	ok = g_file_get_contents(path, &content, NULL, NULL);
@@ -57,14 +57,15 @@ static void test_preset_save_load_roundtrip(void)
 			"[Presets]\n"
 			"Preset0=Rock\n"
 			"Grouped=1\n"
+			"GainFormat=db-v1\n"
 			"\n"
 			"[Rock]\n"
 			"Preamp=0\n"
-			"Band0=20\n" "Band1=16\n"
-			"Band2=12\n" "Band3=8\n"
-			"Band4=4\n" "Band5=0\n"
-			"Band6=-4\n" "Band7=-8\n"
-			"Band8=-12\n" "Band9=-16\n"
+			"Band0=10\n" "Band1=8\n"
+			"Band2=6\n" "Band3=4\n"
+			"Band4=2\n" "Band5=0\n"
+			"Band6=-2\n" "Band7=-4\n"
+			"Band8=-6\n" "Band9=-8\n"
 			"\n");
 	g_free(content);
 
@@ -75,12 +76,11 @@ static void test_preset_save_load_roundtrip(void)
 	g_assert_cmpstr(preset->name, ==, "Rock");
 	g_assert_cmpfloat(preset->preamp, ==, 0.0f);
 	for (i = 0; i < EQP_BANDS; i++)
-		g_assert_cmpfloat(preset->bands[i], ==, 20.0f - i * 4);
+		g_assert_cmpfloat(preset->bands[i], ==, 10.0f - i * 2.0f);
 
 	g_free(path);
 	eqp_store_free(store);
 }
-
 static void test_preset_delete(void)
 {
 	EqPresetStore *store;
@@ -88,18 +88,20 @@ static void test_preset_delete(void)
 	gchar *path, *content;
 	gsize length;
 	gboolean ok;
-
 	values(bands);
 	store = eqp_store_new();
 	eqp_store_save(store, FALSE, "Rock", 0.0f, bands);
+	g_assert_true(eqp_store_flush(store));
 	eqp_store_delete(store, FALSE, "Rock");
+	g_assert_true(eqp_store_flush(store));
 	g_assert_null(eqp_store_list(store, FALSE));
 
 	path = preset_path("eq.preset");
 	ok = g_file_get_contents(path, &content, &length, NULL);
 	g_assert_true(ok);
-	/* Only the marker-carrying [Presets] section is left. */
-	g_assert_cmpstr(content, ==, "[Presets]\n" "Grouped=1\n" "\n");
+	g_assert_cmpstr(content, ==,
+			"[Presets]\n" "Grouped=1\n"
+			"GainFormat=db-v1\n" "\n");
 	g_free(content);
 
 	eqp_store_load(store);
@@ -108,7 +110,6 @@ static void test_preset_delete(void)
 	g_free(path);
 	eqp_store_free(store);
 }
-
 static void test_preset_update_and_append(void)
 {
 	EqPresetStore *store;
@@ -117,7 +118,6 @@ static void test_preset_update_and_append(void)
 	gchar *path, *content;
 	gboolean ok;
 	gint i;
-
 	values(bands);
 	for (i = 0; i < EQP_BANDS; i++)
 		updated[i] = 5.0f;
@@ -126,6 +126,7 @@ static void test_preset_update_and_append(void)
 	eqp_store_save(store, FALSE, "Rock", 0.0f, bands);
 	eqp_store_save(store, FALSE, "Jazz", 1.0f, bands);
 	eqp_store_save(store, FALSE, "rock", -1.0f, updated);
+	g_assert_true(eqp_store_flush(store));
 
 	path = preset_path("eq.preset");
 	ok = g_file_get_contents(path, &content, NULL, NULL);
@@ -145,22 +146,22 @@ static void test_preset_update_and_append(void)
 	g_free(path);
 	eqp_store_free(store);
 }
-
 static void test_delete_unknown_keeps_file(void)
 {
 	EqPresetStore *store;
 	gfloat bands[EQP_BANDS];
 	gchar *path, *before, *after;
 	gboolean ok;
-
 	values(bands);
 	store = eqp_store_new();
 	eqp_store_save(store, FALSE, "Rock", 0.0f, bands);
+	g_assert_true(eqp_store_flush(store));
 
 	path = preset_path("eq.preset");
 	ok = g_file_get_contents(path, &before, NULL, NULL);
 	g_assert_true(ok);
 	eqp_store_delete(store, FALSE, "Nope");
+	g_assert_true(eqp_store_flush(store));
 	ok = g_file_get_contents(path, &after, NULL, NULL);
 	g_assert_true(ok);
 	g_assert_cmpstr(after, ==, before);
@@ -170,7 +171,6 @@ static void test_delete_unknown_keeps_file(void)
 	g_free(path);
 	eqp_store_free(store);
 }
-
 static void test_write_xmms_preset_file(void)
 {
 	gchar *path, *content;
@@ -188,17 +188,18 @@ static void test_write_xmms_preset_file(void)
 	g_assert_true(ok);
 	g_assert_cmpstr(content, ==,
 			"[Equalizer preset]\n"
+			"GainFormat=db-v1\n"
 			"Preamp=0\n"
-			"Band0=20\n"
-			"Band1=16\n"
-			"Band2=12\n"
-			"Band3=8\n"
-			"Band4=4\n"
+			"Band0=10\n"
+			"Band1=8\n"
+			"Band2=6\n"
+			"Band3=4\n"
+			"Band4=2\n"
 			"Band5=0\n"
-			"Band6=-4\n"
-			"Band7=-8\n"
-			"Band8=-12\n"
-			"Band9=-16\n"
+			"Band6=-2\n"
+			"Band7=-4\n"
+			"Band8=-6\n"
+			"Band9=-8\n"
 			"\n");
 	g_free(content);
 
@@ -209,15 +210,14 @@ static void test_write_xmms_preset_file(void)
 	g_assert_true(ok);
 	g_assert_cmpfloat(read_preamp, ==, 0.0f);
 	for (i = 0; i < EQP_BANDS; i++)
-		g_assert_cmpfloat(read_bands[i], ==, 20.0f - i * 4);
+		g_assert_cmpfloat(read_bands[i], ==, 10.0f - i * 2.0f);
 
 	g_free(path);
 }
-
 static void test_read_xmms_preset_missing_keys(void)
 {
 	gchar *path, *content;
-	gfloat preamp, bands[EQP_BANDS];
+	gfloat preamp, bands[EQP_BANDS], expected;
 	gboolean ok;
 	gint i;
 
@@ -227,18 +227,18 @@ static void test_read_xmms_preset_missing_keys(void)
 	g_assert_true(ok);
 	g_free(content);
 
+	g_assert_true(eq_gain_legacy_to_db(7.0, &expected));
 	preamp = 25.0f;
 	for (i = 0; i < EQP_BANDS; i++)
 		bands[i] = 25.0f;
 	ok = eqp_read_xmms_preset_file(path, &preamp, bands);
 	g_assert_true(ok);
-	g_assert_cmpfloat(preamp, ==, 7.0f);
+	g_assert_cmpfloat(preamp, ==, expected);
 	for (i = 0; i < EQP_BANDS; i++)
 		g_assert_cmpfloat(bands[i], ==, 25.0f);
 
 	g_free(path);
 }
-
 static const gchar eqf_header[] = "Winamp EQ library file v1.1\x1a!--";
 
 static void test_winamp_eqf_import(void)
@@ -256,7 +256,7 @@ static void test_winamp_eqf_import(void)
 	memcpy(buffer + 31, "Imported", 8);
 	for (i = 0; i < 10; i++)
 		buffer[31 + 257 + i] = 32;
-	buffer[31 + 257 + 10] = 64;
+	buffer[31 + 257 + 10] = 31;
 
 	path = g_build_filename(test_home, "import.eqf", NULL);
 	ok = g_file_set_contents(path, buffer, sizeof (buffer), NULL);
@@ -270,9 +270,10 @@ static void test_winamp_eqf_import(void)
 	g_assert_cmpint(g_list_length(list), ==, 1);
 	preset = list->data;
 	g_assert_cmpstr(preset->name, ==, "Imported");
-	g_assert_cmpfloat(preset->preamp, ==, -20.0f);
+	g_assert_cmpfloat(preset->preamp, ==, 0.0f);
 	for (i = 0; i < 10; i++)
-		g_assert_cmpfloat(preset->bands[i], ==, 0.0f);
+		g_assert_cmpfloat_with_epsilon(preset->bands[i],
+					       -0.19047619f, 1e-6f);
 
 	g_free(preset->name);
 	g_free(preset);
@@ -280,7 +281,6 @@ static void test_winamp_eqf_import(void)
 	g_remove(path);
 	g_free(path);
 }
-
 static void test_winamp_eqf_export(void)
 {
 	static const guchar expect[11] =
@@ -292,7 +292,8 @@ static void test_winamp_eqf_export(void)
 	gint i;
 	gfloat bands[EQP_BANDS];
 
-	values(bands);
+	for (i = 0; i < EQP_BANDS; i++)
+		bands[i] = (31.5f - expect[i]) * 12.0f / 31.5f;
 
 	path = g_build_filename(test_home, "export.eqf", NULL);
 	ok = eqp_write_winamp_eqf(path, 0.0f, bands);
@@ -312,7 +313,6 @@ static void test_winamp_eqf_export(void)
 	g_remove(path);
 	g_free(path);
 }
-
 static void test_winamp_eqf_read(void)
 {
 	gchar *path;
@@ -324,8 +324,9 @@ static void test_winamp_eqf_read(void)
 
 	memset(buffer, 0, sizeof (buffer));
 	memcpy(buffer, eqf_header, 31);
+	memcpy(buffer + 31, "Read", 4);
 	for (i = 0; i < 10; i++)
-		buffer[31 + 257 + i] = 64;
+		buffer[31 + 257 + i] = 32;
 	buffer[31 + 257 + 10] = 32;
 
 	path = g_build_filename(test_home, "read.eqf", NULL);
@@ -337,15 +338,13 @@ static void test_winamp_eqf_read(void)
 	ok = eqp_read_winamp_eqf(file, &preamp, bands);
 	fclose(file);
 	g_assert_true(ok);
-	g_assert_cmpfloat(preamp, <, 0.0f);
-	g_assert_cmpfloat(preamp, >, -1.0f);
+	g_assert_cmpfloat_with_epsilon(preamp, -0.19047619f, 1e-6f);
 	for (i = 0; i < 10; i++)
-		g_assert_cmpfloat(bands[i], ==, -20.0f);
+		g_assert_cmpfloat_with_epsilon(bands[i], -0.19047619f, 1e-6f);
 
 	g_remove(path);
 	g_free(path);
 }
-
 static void test_auto_load_selection(void)
 {
 	EqPresetStore *store;
@@ -380,6 +379,7 @@ static void test_auto_load_selection(void)
 	g_remove(defaultfile);
 
 	eqp_store_save(store, TRUE, "song.mp3", 3.0f, bands);
+	g_assert_true(eqp_store_flush(store));
 	ok = eqp_store_load_auto(store, track, "preset", "default.preset",
 				 &read_preamp, read_bands);
 	g_assert_true(ok);
@@ -397,12 +397,14 @@ static void test_auto_load_selection(void)
 
 	eqp_store_delete(store, TRUE, "song.mp3");
 	eqp_store_save(store, FALSE, "Default", 4.0f, bands);
+	g_assert_true(eqp_store_flush(store));
 	ok = eqp_store_load_auto(store, track, "preset", "default.preset",
 				 &read_preamp, read_bands);
 	g_assert_true(ok);
 	g_assert_cmpfloat(read_preamp, ==, 4.0f);
 
 	eqp_store_delete(store, FALSE, "Default");
+	g_assert_true(eqp_store_flush(store));
 	ok = eqp_store_load_auto(store, track, "preset", "default.preset",
 				 &read_preamp, read_bands);
 	g_assert_false(ok);
@@ -417,10 +419,12 @@ static void test_auto_load_selection(void)
 static void cleanup_home(void)
 {
 	gchar *path;
-	static const gchar *const files[] = { "eq.preset", "eq.auto_preset",
-					      "preset.out", "partial.out",
-					      "import.eqf", "export.eqf",
-					      "read.eqf" };
+	static const gchar *const files[] = {
+		"eq.preset", "eq.auto_preset",
+		"eq.preset.pre-db-v1.bak",
+		"eq.auto_preset.pre-db-v1.bak",
+		"preset.out", "partial.out", "import.eqf", "export.eqf",
+		"read.eqf" };
 	gint i;
 
 	for (i = 0; i < (gint) G_N_ELEMENTS(files); i++)

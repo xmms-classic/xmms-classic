@@ -22,6 +22,7 @@
 #include <strings.h>
 
 #include "eq_presets.h"
+#include "eq_presets_internal.h"
 
 static void eqp_free_preset(EqPreset * preset)
 {
@@ -95,7 +96,7 @@ void eqp_apply_seed_groups(GList * list)
 		if (preset->group)
 			continue;
 		if (!seeds)
-			seeds = eqp_winamp_presets();
+			seeds = eqp_winamp_historical_presets();
 		for (seed = seeds; seed; seed = g_list_next(seed))
 		{
 			if (!eqp_seed_match(preset, seed->data))

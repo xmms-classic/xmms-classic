@@ -158,7 +158,7 @@ Both playback checks run on the GTK thread. Its `input_get_time()` call reads th
 
 ### Applying equalizer settings
 
-The slider, preset loader and remote controller call the [same equalizer code][eq]. It limits the value to the allowed range, rounds it to a valid step and stores it. It then calls `input_set_eq()` to update the decoder and redraws the control. The preset menu marks the preset that matches the current values.
+The slider, preset loader and remote controller call the [same equalizer code][eq]. It clamps the value to −12 to +12 dB, stores full decimal precision and rounds only the slider knob position for display. It then calls `input_set_eq_db()` to update the decoder through its native decibel extension or legacy callback and redraws the control. The preset menu marks the preset that matches the current values within 0.001 dB per control.
 
 ## 4. Shared audio output for ALSA and Disk Writer
 
@@ -405,7 +405,7 @@ Preferences remembers the values it loaded and [sends only the changes][prefwind
 
 ### Applying and saving settings
 
-The player can apply a setting in memory before saving it to disk. If the player exits unexpectedly between those steps, the change is lost on restart. XMMS Classic [saves the configuration][config] and the default playlist separately: unrelated settings saves do not walk or rewrite the playlist, while playlist edits and a change to the metadata format schedule an ordered background save. A later save can still overwrite changes to the two equalizer preset file settings.
+The player can apply a setting in memory before saving it to disk. If the player exits unexpectedly between those steps, the change is lost on restart. XMMS Classic [saves the configuration][config] and the default playlist separately: unrelated settings saves do not walk or rewrite the playlist, while playlist edits and a change to the metadata format schedule an ordered background save. Equalizer configuration and preset stores use ordered background writes with atomic replacement, a one-time `.pre-db-v1.bak` backup before legacy migration, and a shared profile lock that preserves newer curves.
 
 ### Redrawing the cover panel
 

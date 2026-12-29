@@ -33,15 +33,26 @@ struct ConfigPersistFileOps
 				   gchar **resolved);
 	void (*lock)(gpointer data);
 	void (*unlock)(gpointer data);
+	gboolean (*lock_target)(gpointer data, const gchar *filename,
+				gchar **error);
+	void (*unlock_target)(gpointer data, const gchar *filename);
 };
 
 const ConfigPersistFileOps *config_persist_default_file_ops(void);
+gboolean config_persist_write_atomic(const ConfigPersistFileOps *ops,
+				     gpointer ops_data,
+				     const gchar *filename,
+				     const gchar *buffer, gsize length,
+				     gchar **error);
 
 typedef struct ConfigPersistWriter ConfigPersistWriter;
 typedef gchar *(*ConfigPersistSerializeFunc)(gpointer snapshot,
 					     gsize *length);
 typedef void (*ConfigPersistFreeFunc)(gpointer snapshot);
 typedef void (*ConfigPersistNotifyFunc)(gpointer data);
+typedef void (*ConfigPersistCompleteFunc)(gpointer data, gpointer snapshot,
+					  gboolean ok, const gchar *error);
+typedef gchar *(*ConfigPersistErrorFunc)(gpointer snapshot);
 
 #define CONFIG_PERSIST_RETRY_BASE_MS 250
 #define CONFIG_PERSIST_RETRY_MAX_MS 4000
@@ -58,6 +69,11 @@ void config_persist_writer_set_retry_policy(ConfigPersistWriter *writer,
 void config_persist_writer_set_notify(ConfigPersistWriter *writer,
 				      ConfigPersistNotifyFunc notify,
 				      gpointer data);
+void config_persist_writer_set_complete(ConfigPersistWriter *writer,
+					ConfigPersistCompleteFunc complete,
+					gpointer data);
+void config_persist_writer_set_error_detail(ConfigPersistWriter *writer,
+					    ConfigPersistErrorFunc detail);
 void config_persist_writer_submit(ConfigPersistWriter *writer,
 				  const gchar *filename, gpointer snapshot);
 gboolean config_persist_writer_retry(ConfigPersistWriter *writer);

@@ -19,6 +19,7 @@
 
 #include <glib/gstdio.h>
 
+#include "../xmms/eq_gain.h"
 #include "../xmms/eq_presets.h"
 
 static gchar *test_home;
@@ -83,7 +84,7 @@ static void values(gfloat bands[EQP_BANDS])
 	gint i;
 
 	for (i = 0; i < EQP_BANDS; i++)
-		bands[i] = 20.0f - i * 4.0f;
+		bands[i] = 12.0f - i * 2.4f;
 }
 
 static const gchar rock_pop_curves[] =
@@ -141,17 +142,52 @@ static void test_classic_seed_curves_join_winamp_group(void)
 {
 	EqPresetStore *store;
 	EqPreset *preset;
+	gfloat expected;
 
+	g_assert_true(eq_gain_legacy_to_db(8.0, &expected));
 	g_assert_true(write_preset_file(rock_pop_curves));
 	store = eqp_store_new();
 	eqp_store_load(store);
 	preset = eqp_store_find(store, FALSE, "Rock");
 	g_assert_nonnull(preset);
 	assert_group(preset, "Winamp");
-	g_assert_cmpfloat(preset->bands[0], ==, 8.0f);
+	g_assert_cmpfloat(preset->bands[0], ==, expected);
 	preset = eqp_store_find(store, FALSE, "Pop");
 	g_assert_nonnull(preset);
 	assert_group(preset, "Winamp");
+	g_assert_cmpfloat(preset->bands[5], ==, 0.0f);
+	eqp_store_free(store);
+}
+
+static gchar *replace_text(const gchar * source, const gchar * from,
+			   const gchar * to)
+{
+	const gchar *hit = strstr(source, from);
+
+	g_assert_nonnull(hit);
+	return g_strdup_printf("%.*s%s%s", (gint) (hit - source), source, to,
+			       hit + strlen(from));
+}
+
+static void test_historical_tolerance_separate(void)
+{
+	EqPresetStore *store;
+	EqPreset *preset;
+	gchar *content, *next;
+	content = replace_text(rock_pop_curves, "Band0=8\n", "Band0=8.005\n");
+	next = replace_text(content, "Band0=-1.6\n", "Band0=-1.58\n");
+	g_free(content);
+	g_assert_true(write_preset_file(next));
+	g_free(next);
+	store = eqp_store_new();
+	eqp_store_load(store);
+	preset = eqp_store_find(store, FALSE, "Rock");
+	g_assert_nonnull(preset);
+	assert_group(preset, "Winamp");
+	preset = eqp_store_find(store, FALSE, "Pop");
+	g_assert_nonnull(preset);
+	assert_group(preset, NULL);
+	g_assert_cmpfloat_with_epsilon(preset->bands[0], (gfloat) (-1.58 * EQ_GAIN_DB_PER_LEGACY), 1e-5f);
 	eqp_store_free(store);
 }
 
@@ -160,7 +196,9 @@ static void test_tweaked_classic_stays_ungrouped(void)
 	gchar *content, *hit;
 	EqPresetStore *store;
 	EqPreset *preset;
+	gfloat expected;
 
+	g_assert_true(eq_gain_legacy_to_db(9.0, &expected));
 	content = g_strdup(rock_pop_curves);
 	hit = strstr(content, "Band0=8\n");
 	g_assert_nonnull(hit);
@@ -173,7 +211,7 @@ static void test_tweaked_classic_stays_ungrouped(void)
 	preset = eqp_store_find(store, FALSE, "Rock");
 	g_assert_nonnull(preset);
 	assert_group(preset, NULL);
-	g_assert_cmpfloat(preset->bands[0], ==, 9.0f);
+	g_assert_cmpfloat(preset->bands[0], ==, expected);
 	preset = eqp_store_find(store, FALSE, "Pop");
 	g_assert_nonnull(preset);
 	assert_group(preset, "Winamp");
@@ -209,6 +247,7 @@ static void test_group_survives_round_trip(void)
 	eqp_store_save(store, FALSE, "Rock", 1.0f, bands);
 	eqp_store_save(store, FALSE, "Jazz", 2.0f, bands);
 	eqp_store_set_group(store, "Rock", "Mine");
+	g_assert_true(eqp_store_flush(store));
 
 	content = read_preset_file();
 	g_assert_nonnull(content);
@@ -273,6 +312,7 @@ static void test_seed_lands_in_winamp_group(void)
 
 	values(bands);
 	eqp_store_save(store, FALSE, "Extra", 5.0f, bands);
+	g_assert_true(eqp_store_flush(store));
 	content = read_preset_file();
 	hit = content;
 	count = 0;
@@ -358,6 +398,7 @@ static void test_dissolve_group_ungroups_members(void)
 	assert_group(preset, NULL);
 	groups = eqp_store_groups(store);
 	g_assert_null(groups);
+	g_assert_true(eqp_store_flush(store));
 
 	content = read_preset_file();
 	g_assert_nonnull(content);
@@ -386,6 +427,12 @@ static void cleanup_home(void)
 
 	remove_preset_file();
 	path = preset_path("eq.auto_preset");
+	g_remove(path);
+	g_free(path);
+	path = preset_path("eq.preset.pre-db-v1.bak");
+	g_remove(path);
+	g_free(path);
+	path = preset_path("eq.auto_preset.pre-db-v1.bak");
 	g_remove(path);
 	g_free(path);
 	path = g_build_filename(test_home, ".xmms", NULL);
@@ -433,6 +480,8 @@ int main(int argc, char **argv)
 			test_seed_lands_in_winamp_group);
 	g_test_add_func("/eq-preset-groups/classic-seed-curves-join-winamp",
 			test_classic_seed_curves_join_winamp_group);
+	g_test_add_func("/eq-preset-groups/historical-tolerance-separate",
+			test_historical_tolerance_separate);
 	g_test_add_func("/eq-preset-groups/tweaked-classic-stays-ungrouped",
 			test_tweaked_classic_stays_ungrouped);
 	g_test_add_func("/eq-preset-groups/stored-group-wins",

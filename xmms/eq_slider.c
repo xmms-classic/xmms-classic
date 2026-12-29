@@ -17,39 +17,80 @@
  */
 #include "xmms.h"
 
+#include "eq_display.h"
 #include "eq_state.h"
 
-static void eqslider_commit(EqSlider * es)
-{
-	gfloat value = eq_position_to_value(es->es_position);
+static guint eqslider_info_timeout;
 
+static void eqslider_set_mainwin_text_transient(EqSlider * es);
+
+static gboolean eqslider_info_timeout_cb(gpointer data)
+{
+	(void) data;
+
+	eqslider_info_timeout = 0;
+	mainwin_release_info_text();
+	return G_SOURCE_REMOVE;
+}
+
+static void eqslider_cancel_info_timeout(void)
+{
+	if (eqslider_info_timeout)
+	{
+		g_source_remove(eqslider_info_timeout);
+		eqslider_info_timeout = 0;
+	}
+}
+
+static void eqslider_commit_value(EqSlider * es, gfloat value)
+{
+	gfloat clamped;
+
+	if (!eq_gain_clamp_db(value, &clamped))
+		return;
+	es->es_value = clamped;
+	es->es_position = eq_value_to_position(clamped);
 	if (es->es_band == EQ_STATE_PREAMP)
-		equalizerwin_set_preamp(value);
+		equalizerwin_set_preamp(clamped);
 	else
-		equalizerwin_set_band(es->es_band, value);
+		equalizerwin_set_band(es->es_band, clamped);
+}
+
+static void eqslider_commit_position(EqSlider * es, gint position)
+{
+	position = eq_position_clamp(position);
+	eqslider_commit_value(es, eq_position_to_value(position));
 }
 
 void eqslider_set_position(EqSlider * es, gfloat pos)
 {
-	es->es_position = eq_value_to_position(pos);
+	gfloat clamped;
+
+	if (!eq_gain_clamp_db(pos, &clamped))
+		clamped = 0.0f;
+	es->es_value = clamped;
+	es->es_position = eq_value_to_position(clamped);
 	draw_widget(es);
 }
 
 void eqslider_scroll(EqSlider * es, gint dir)
 {
-	es->es_position = eq_position_clamp(es->es_position + dir * 2);
-	eqslider_commit(es);
+	eqslider_commit_value(es, es->es_value -
+			      (gfloat) (dir * EQ_SLIDER_STEP_DB));
+	draw_widget(es);
+	eqslider_set_mainwin_text_transient(es);
 }
 
 void eqslider_nudge(EqSlider * es, gfloat delta)
 {
-	es->es_position = eq_value_to_position(eqslider_get_position(es) + delta);
-	eqslider_commit(es);
+	eqslider_commit_value(es, es->es_value + delta);
+	draw_widget(es);
+	eqslider_set_mainwin_text_transient(es);
 }
 
 gfloat eqslider_get_position(EqSlider * es)
 {
-	return eq_position_to_value(es->es_position);
+	return es->es_value;
 }
 
 void eqslider_draw(Widget * w)
@@ -74,21 +115,29 @@ void eqslider_draw(Widget * w)
 	cairo_destroy(cr);
 }
 
-void eqslider_set_mainwin_text(EqSlider * es)
+static void eqslider_report_info(EqSlider * es, gboolean transient)
 {
-	gint band = 0;
-	const gchar *bandname[11] = {N_("PREAMP"), N_("60HZ"), N_("170HZ"),
-				     N_("310HZ"), N_("600HZ"), N_("1KHZ"),
-				     N_("3KHZ"), N_("6KHZ"), N_("12KHZ"),
-				     N_("14KHZ"), N_("16KHZ")};
+	InputEqInfo info;
 	gchar *tmp;
 
-	if (es->es_widget.x > 21)
-		band = ((es->es_widget.x - 78) / 18) + 1;
-
-	tmp = g_strdup_printf("EQ: %s: %+.1f DB", _(bandname[band]), eqslider_get_position(es));
+	input_get_eq_info(&info);
+	tmp = eq_display_feedback(es->es_band, es->es_value, &info);
+	eqslider_cancel_info_timeout();
 	mainwin_lock_info_text(tmp);
 	g_free(tmp);
+	if (transient)
+		eqslider_info_timeout = g_timeout_add(
+			1000, eqslider_info_timeout_cb, NULL);
+}
+
+void eqslider_set_mainwin_text(EqSlider * es)
+{
+	eqslider_report_info(es, FALSE);
+}
+
+static void eqslider_set_mainwin_text_transient(EqSlider * es)
+{
+	eqslider_report_info(es, TRUE);
 }
 
 void eqslider_button_press_cb(GtkWidget * w, WidgetEvent * event, gpointer data)
@@ -101,28 +150,22 @@ void eqslider_button_press_cb(GtkWidget * w, WidgetEvent * event, gpointer data)
 		if (event->button == 1)
 		{
 			y = event->y - es->es_widget.y;
+			eqslider_cancel_info_timeout();
 			es->es_isdragging = TRUE;
 			if (y >= es->es_position && y < es->es_position + 11)
 				es->es_drag_y = y - es->es_position;
 			else
 			{
-				es->es_position = eq_position_clamp(y - 5);
 				es->es_drag_y = 5;
-				eqslider_commit(es);
+				eqslider_commit_position(es, y - 5);
 			}
-			eqslider_set_mainwin_text(es);
+			eqslider_report_info(es, FALSE);
 			draw_widget(es);
 		}
 		if (event->button == 4)
-		{
-			es->es_position = eq_position_clamp(es->es_position - 2);
-			eqslider_commit(es);
-		}
+			eqslider_scroll(es, -1);
 		if (event->button == 5)
-		{
-			es->es_position = eq_position_clamp(es->es_position + 2);
-			eqslider_commit(es);
-		}
+			eqslider_scroll(es, 1);
 	}
 }
 
@@ -134,9 +177,8 @@ void eqslider_motion_cb(GtkWidget * w, WidgetEvent * event, gpointer data)
 	y = event->y - es->es_widget.y;
 	if (es->es_isdragging)
 	{
-		es->es_position = eq_position_clamp(y - es->es_drag_y);
-		eqslider_commit(es);
-		eqslider_set_mainwin_text(es);
+		eqslider_commit_position(es, y - es->es_drag_y);
+		eqslider_report_info(es, FALSE);
 		draw_widget(es);
 	}
 }
@@ -148,6 +190,7 @@ void eqslider_button_release_cb(GtkWidget * w, WidgetEvent * event, gpointer dat
 	if (es->es_isdragging)
 	{
 		es->es_isdragging = FALSE;
+		eqslider_cancel_info_timeout();
 		mainwin_release_info_text();
 		draw_widget(es);
 	}

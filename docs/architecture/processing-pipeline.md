@@ -55,7 +55,7 @@ flowchart LR
     end
 
     PL -->|input_play filename| IP
-    EQ -->|set_eq| IP
+    EQ -->|input_set_eq_db| IP
     IP --> PCM
     PCM -->|add_vis_pcm| VQ
     PCM -->|write_audio| WR
@@ -71,7 +71,7 @@ flowchart LR
 | --- | --- | --- |
 | Source selection | Playlist / UI | Choose filename, start/stop/seek |
 | Decode | **Input** plugin | Open file/stream, decode to interleaved PCM, drive playback loop |
-| EQ (optional) | Input plugin `set_eq` | Applied inside the decoder when supported (e.g. mpg123) |
+| EQ (optional) | Input plugin `get_iplugin_eq_db_v1` or legacy `set_eq` | Applied inside the decoder in native dB when supported (mpg123 and FFmpeg); legacy callback receives converted units |
 | Vis tap | Core (`input_add_vis_pcm`) | Normalize PCM to `gint16[2][512]`, queue by output timestamp |
 | Buffering | `Output/core` in the output plugin | Ring buffer, prebuffer, written/output accounting, worker thread |
 | Effects | **Effect** plugins via pseudo-plugin, run by the output adapter | Producer-side `query_format` / `mod_samples` on the decode thread |
@@ -111,7 +111,7 @@ sequenceDiagram
             IP->>IN: add_vis_pcm(...)
         end
     end
-    PL->>IP: set_eq(on, preamp, bands)
+    PL->>IP: input_set_eq_db(on, preamp_db, bands_db)
     Note over UI,VIS: idle_func later calls<br/>vis_playback_start + input_update_vis
 ```
 
@@ -125,7 +125,8 @@ Key points from the code:
    get_current_output_plugin()` so the decoder always talks to the selected
    output through the `OutputPlugin` vtable.
 4. After play starts successfully, the playlist applies the **equalizer** via
-   `input_set_eq` → optional `InputPlugin.set_eq`.
+   `input_set_eq_db` → optional native extension or legacy
+   `InputPlugin.set_eq`.
 5. If no input plugin claims the file, XMMS still marks `playing = TRUE` so
    the idle loop will advance to the next playlist entry.
 
@@ -349,28 +350,34 @@ The graphic equalizer is **not** a generic Effect plugin. It is applied
 through the input plugin interface:
 
 ```text
-UI bands / preamp  →  input_set_eq()  →  InputPlugin.set_eq(on, preamp, bands)
+UI bands / preamp (dB)  →  input_set_eq_db()
+    → get_iplugin_eq_db_v1 native dB setter
+    → or legacy InputPlugin.set_eq(on, preamp, bands) converted to legacy units
 ```
 
 Implications:
 
-- Only inputs that implement `set_eq` actually filter audio (classically
-  mpg123). Others may ignore it.
+- Only inputs that implement native equalization or `set_eq` filter audio
+  (classically mpg123 and FFmpeg). Others bypass it and report EQ unavailable.
 - EQ state is pushed when a track starts (`playlist_play`) and when the user
   moves sliders (`equalizerwin_set_band` / `equalizerwin_set_preamp` →
-  `input_set_eq`).
+  `eq_state_emit` → `input_set_eq_db`). Stored gains are native decibels from
+  −12 to +12 dB; legacy callbacks and control-socket commands convert units.
 - Because EQ is decoder-side, it is **not** visible to the Effect chain and
   does not appear in the ALSA conversion path.
 
 ```mermaid
 flowchart LR
     EQW[Equalizer window]
-    CFG["cfg.equalizer_*"]
-    ISE[input_set_eq]
-    IP[InputPlugin.set_eq]
+    CFG["cfg.equalizer_preamp / bands (dB)"]
+    ISE[input_set_eq_db]
+    EXT[get_iplugin_eq_db_v1]
+    LEG[InputPlugin.set_eq legacy units]
     DEC[decoder / synthesis]
 
-    EQW --> CFG --> ISE --> IP --> DEC
+    EQW --> CFG --> ISE
+    ISE --> EXT --> DEC
+    ISE --> LEG --> DEC
 ```
 
 ---
@@ -512,7 +519,8 @@ Shipped plugins that participate in this story:
    directly against a codec or audio API; see
    [plugin-system.md](plugin-system.md).
 5. **EQ is a special case** hanging off Input, not Effect — a historical
-   WinAmp-era choice that still shapes where filtering can happen.
+   WinAmp-era choice that still shapes where filtering can happen. Inputs
+   without equalization bypass it and report unavailable EQ feedback.
 6. **General plugins** (remote control helpers, tray icons, etc.) attach via
    the control socket / UI and never see PCM.
 

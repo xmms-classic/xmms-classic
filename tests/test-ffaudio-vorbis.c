@@ -1,10 +1,12 @@
 #include <glib/gstdio.h>
 #include <math.h>
+#include <gmodule.h>
 #include <libxmms/configfile.h>
 #include "audio-fixture-internal.h"
 #include "input-harness.h"
 #include "test-ffaudio-fixture.h"
 #include "Input/ffaudio/equalizer.h"
+#include "xmms/input_eq_db.h"
 
 static void test_opus_rejected(void)
 {
@@ -146,7 +148,13 @@ static void test_equalizer_with_replaygain(void)
 
 	plugin = input_harness_open(FFAUDIO_MODULE, &boosted);
 	bands[4] = 6.0f;
-	plugin->set_eq(TRUE, 0.0f, bands);
+	GModule *module = g_module_open(FFAUDIO_MODULE, G_MODULE_BIND_LOCAL);
+
+	g_assert_nonnull(module);
+	plugin->handle = module;
+	g_assert_true(input_plugin_set_eq_db(plugin, TRUE, 0.0f, bands));
+	plugin->handle = NULL;
+	g_module_close(module);
 	plugin->play_file(path);
 	g_assert_cmpint(input_harness_wait_end(), ==, -1);
 	plugin->stop();
@@ -289,6 +297,64 @@ static void test_malformed_stream(void)
 	input_harness_close();
 }
 
+static void test_equalizer_mono_and_bypass(void)
+{
+	g_autoptr(AudioFixtureContext) ctx =
+		audio_fixture_context_new("ffaudio-vorbis-eq-mono");
+	GError *error = NULL;
+	const guint frames = 48000;
+	AudioFixturePcm spec = audio_fixture_tone_clip(48000, frames, 1, 440.0);
+
+	spec.channel[0].amplitude = 0.095;
+	audio_fixture_begin_case(ctx, "eq-mono");
+	g_autofree gchar *path = ffaudio_fixture_encode_vorbis(
+		ctx, &spec, "mono.ogg", NULL, &error);
+
+	g_assert_no_error(error);
+	g_assert_nonnull(path);
+	float zeros[FFAUDIO_EQ_BANDS] = { 0 };
+	InputCapture plain, bypass;
+	InputPlugin *plugin = input_harness_open(FFAUDIO_MODULE, &plain);
+
+	plugin->play_file(path);
+	g_assert_cmpint(input_harness_wait_end(), ==, -1);
+	plugin->stop();
+	g_autoptr(GByteArray) plain_pcm = g_byte_array_ref(plain.pcm);
+
+	input_harness_close();
+	plugin = input_harness_open(FFAUDIO_MODULE, &bypass);
+	plugin->set_eq(FALSE, 0.0f, zeros);
+	plugin->play_file(path);
+	g_assert_cmpint(input_harness_wait_end(), ==, -1);
+	plugin->stop();
+	g_autoptr(GByteArray) bypass_pcm = g_byte_array_ref(bypass.pcm);
+
+	input_harness_close();
+	g_assert_cmpuint(bypass_pcm->len, ==, plain_pcm->len);
+	g_assert_cmpmem(bypass_pcm->data, bypass_pcm->len,
+			plain_pcm->data, plain_pcm->len);
+	int base_peak = ffaudio_peak_of(plain_pcm);
+	InputCapture boosted;
+
+	plugin = input_harness_open(FFAUDIO_MODULE, &boosted);
+	ffaudio_rg_clear();
+	GModule *module = g_module_open(FFAUDIO_MODULE, G_MODULE_BIND_LOCAL);
+	g_assert_nonnull(module);
+	plugin->handle = module;
+	g_assert_true(input_plugin_set_eq_db(plugin, TRUE, 6.0206f, zeros));
+	plugin->handle = NULL;
+	g_module_close(module);
+	plugin->play_file(path);
+	g_assert_cmpint(input_harness_wait_end(), ==, -1);
+	plugin->stop();
+	int boosted_peak = ffaudio_peak_of(boosted.pcm);
+
+	g_test_message("mono eq: peak %d -> %d", base_peak, boosted_peak);
+	g_assert_cmpint(boosted_peak, >, base_peak * 1.8);
+	g_assert_cmpint(boosted_peak, <, base_peak * 2.2);
+	input_harness_close();
+}
+
 void ffaudio_register_vorbis_tests(void)
 {
 	g_test_add_func("/ffaudio/vorbis/opus-rejected", test_opus_rejected);
@@ -296,6 +362,8 @@ void ffaudio_register_vorbis_tests(void)
 			test_transport_and_shutdown);
 	g_test_add_func("/ffaudio/vorbis/equalizer-with-replaygain",
 			test_equalizer_with_replaygain);
+	g_test_add_func("/ffaudio/vorbis/equalizer-mono-bypass",
+			test_equalizer_mono_and_bypass);
 	g_test_add_func("/ffaudio/vorbis/variations", test_variations);
 	g_test_add_func("/ffaudio/vorbis/malformed-stream", test_malformed_stream);
 }
