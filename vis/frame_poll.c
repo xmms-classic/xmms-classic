@@ -271,9 +271,9 @@ static gint stream_connect(VisFrameStream *stream, gint timeout_ms,
 		gchar detail[96];
 
 		g_snprintf(detail, sizeof (detail),
-			   "generation=%" G_GUINT64_FORMAT " replaced=%d reconnected=%d",
-			   stream->generation, replaced ? 1 : 0,
-			   reconnected ? 1 : 0);
+			   "generation=%llu replaced=%d reconnected=%d",
+			   (unsigned long long) stream->generation,
+			   replaced ? 1 : 0, reconnected ? 1 : 0);
 		xmms_trace_stage("vis.stream-connected", detail);
 	}
 	if (accept_sample(stream, &sample, reconnected, replaced, event))
