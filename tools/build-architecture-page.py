@@ -115,7 +115,7 @@ def render_page(source):
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Player architecture | XMMS Classic</title>
-  <meta name="description" content="The architecture of XMMS 1.2.11 and the intended architecture of XMMS Classic: processes, plugins, control, audio and visualization.">
+  <meta name="description" content="The architecture of XMMS 1.2.11 and of XMMS Classic today, plus planned work: processes, plugins, control, audio and visualization.">
   <meta name="color-scheme" content="dark">
   <meta name="theme-color" content="#141414">
   <link rel="canonical" href="https://xmms-classic.github.io/architecture.html">

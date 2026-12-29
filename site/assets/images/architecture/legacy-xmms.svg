@@ -53,7 +53,7 @@
   <rect x="644" y="446" width="236" height="84" rx="8" fill="#172631" stroke="#7be2c0" stroke-width="1.5"/>
   <text x="762.0" y="471.0" class="head" fill="#eaf3fa" text-anchor="middle">Output plugin</text>
   <text x="762.0" y="494.0" class="body" fill="#b6c9d6" text-anchor="middle">Effects · output buffer</text>
-  <text x="762.0" y="514.0" class="body" fill="#b6c9d6" text-anchor="middle">Output worker thread</text>
+  <text x="762.0" y="514.0" class="body" fill="#b6c9d6" text-anchor="middle">Device thread or inline</text>
   <rect x="644" y="594" width="236" height="56" rx="8" fill="#172631" stroke="#7be2c0" stroke-width="1.5"/>
   <text x="762.0" y="628.0" class="head" fill="#eaf3fa" text-anchor="middle">Audio device / file</text>
   <path d="M 156 92 L 156 188" fill="none" stroke="#8acaff" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#b)" marker-start="url(#b)"/>

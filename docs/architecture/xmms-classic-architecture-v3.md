@@ -26,7 +26,7 @@ The [plugin header](https://github.com/xmms-classic/xmms-classic/blob/main/xmms/
 
 ### Playback checks and remote commands
 
-The GTK thread scheduled `idle_func()` every 10 ms. It queried `input_get_time()`, updated the time display, handled end of track and processed deferred socket commands. Decoder and output threads kept feeding buffered audio to the sound card while GTK was busy, but advancing to the next track still needed the GTK thread to run.
+The GTK thread scheduled `idle_func()` every 10 ms. It queried `input_get_time()`, updated the time display, handled end of track and processed deferred socket commands. Decoder threads, plus device output threads where a plugin used one, kept feeding buffered audio to the sound card while GTK was busy, but advancing to the next track still needed the GTK thread to run.
 
 External programs communicated over a Unix-domain socket. `wmxmms`, the Window Maker dock app, linked `libxmms` and called `xmms_remote_*()` functions that spoke this protocol. The socket reader handled one request at a time and queued commands that needed the GTK thread. Decoder title callbacks such as `playlist_set_info()` did not carry a playback identity, so a late title from an earlier play of the same file could overwrite the current title.
 
@@ -90,7 +90,7 @@ During playback the decoder thread converts samples and runs producer-side outpu
 
 ### One decoder for several formats
 
-The `ffaudio` Input plugin is opt-in and disabled by default in Meson. Built with FFmpeg support, it [allowlists formats](https://github.com/xmms-classic/xmms-classic/blob/main/Input/ffaudio/policy.c) after probing both container and codec: WAVE, native FLAC, MP3 (MPEG-1 Layer III), Ogg Vorbis, ADTS AAC, and AAC or ALAC in MP4 such as M4A. It produces signed 16-bit mono or stereo PCM at the source sample rate. Ogg Opus, Ogg FLAC and multichannel audio are outside this list.
+The `ffaudio` Input plugin is opt-in and disabled by default in Meson. Built with FFmpeg support, it [allowlists formats](https://github.com/xmms-classic/xmms-classic/blob/main/Input/ffaudio/policy.c) after probing both container and codec: WAVE, native FLAC, MP3 (Layer III), Ogg Vorbis, ADTS AAC, and AAC or ALAC in MP4 such as M4A. It produces signed 16-bit mono or stereo PCM at the source sample rate. Ogg Opus, Ogg FLAC and multichannel audio are outside this list.
 
 A shared [tag and artwork reader](https://github.com/xmms-classic/xmms-classic/blob/main/docs/audio-tags.md) reads metadata independently of which plugin plays the file. It can read an Opus title and embedded cover even when `ffaudio` declines to decode Opus. Before decoding embedded images it checks headers and accepts up to 4 MiB compressed and 4096 × 4096 pixels. MP3 and Vorbis tag writers leave audio bytes untouched.
 
@@ -142,7 +142,7 @@ Clients can subscribe by interest to playback state and position updates. A subs
 
 Ordinary edits are submitted together as one `CMD_CONFIG_APPLY` batch carrying baseline values. The core validates the whole batch before changing live state, merges unrelated concurrent changes, reports per-setting conflicts, applies only affected effects and acknowledges acceptance in memory before scheduling persistence. [Saving configuration](https://github.com/xmms-classic/xmms-classic/blob/main/xmms/config_persist.c) runs off GTK through one ordered writer using a same-directory temporary file, checked write and sync, and atomic replacement that preserves permissions. Newer edits stay pending while an older write finishes. Equalizer curve and preset stores also use ordered atomic background writes, with a one-time `.pre-db-v1.bak` backup before legacy migration.
 
-Playlist persistence is separate: a dedicated `playlist-persist` thread writes debounced snapshots only when playlist contents or metadata serialization format change. Changing an unrelated setting never walks or rewrites the playlist. If a settings save fails, applied values remain active in memory, the player keeps reporting the failure after Preferences closes, transient failures retry with bounded backoff and a manual retry path remains available without discarding newer edits.
+Playlist persistence is separate: a dedicated `playlist-persist` thread writes debounced snapshots only when playlist contents, stored track metadata (when playlist metadata persistence is enabled) or the metadata format change. Changing an unrelated setting never walks or rewrites the playlist. If a settings save fails, applied values remain active in memory, the player keeps reporting the failure after Preferences closes, transient failures retry with bounded backoff and a manual retry path remains available without discarding newer edits.
 
 ### Keeping visualizations in time with the music today
 
@@ -177,6 +177,10 @@ Multi-instance work is not finished. Planned changes merge concurrent edits to s
 ### Directory import and remaining interaction costs
 
 Playlist search already runs on a worker, but adding a large directory still needs an import path that separates background file discovery from ordered playlist commits. A worker would discover files while the core appends small ordered batches, yielding between batches to cancellation, manual edits, input and track changes and avoiding nested main-context dispatch. Further UI work targets dragging and menu input under load and tighter bounds on CoverViewerXP thumbnail and resize costs.
+
+### Santa DJ under load
+
+Santa DJ already animates by elapsed frame time, but fullscreen and keep-awake handling still need work. Planned changes remove periodic file reads from painting, make keep-awake acquisition and release asynchronous with cached preferences updated safely, and handle late desktop replies after rapid fullscreen changes or window close. Rendering should reduce optional Santa DJ work only under sustained frame pressure, preserve full-quality output under normal conditions and restore it on recovery on both direct OpenGL and fallback paths, without moving OpenGL calls off their owner context.
 
 ### Dedicated visualization delivery
 

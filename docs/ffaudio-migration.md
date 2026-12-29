@@ -88,7 +88,7 @@ pairs:
 | --- | --- | --- |
 | RIFF/WAVE (`wav`) | unsigned 8-bit PCM; signed little-endian 16/24/32-bit PCM; little-endian 32/64-bit float PCM; A-law; mu-law | `RIFF` and `WAVE` signature bytes; 256 KiB probe budget; at most two channels |
 | Native FLAC (`flac`) | FLAC | `fLaC` followed by a 34-byte STREAMINFO block; 4 MiB probe budget per demuxer open; at most two channels |
-| MPEG audio (`mp3`) | MPEG-1 Layer III | ID3v2 prefix or MPEG frame sync with a nonzero layer field; 4 MiB probe budget; at most two channels |
+| MPEG audio (`mp3`) | MPEG-1/2/2.5 Layer III | ID3v2 prefix or MPEG frame sync with a nonzero layer field; 4 MiB probe budget; at most two channels |
 | Ogg (`ogg`) | Vorbis | `OggS` capture pattern and page version 0; 256 KiB probe budget; at most two channels. Ogg Opus and Ogg FLAC share the signature and stay rejected |
 | MP4 family (`mov`) | AAC; ALAC | `ftyp` with major brand `M4A `, `M4B `, `M4V `, `mp41`, `mp42`, `isom`, `dash` or `iso[0-9]`; top-level `moov` and `mdat` plus a validated box tree; at most two channels |
 | ADTS (`aac`) | AAC | ADTS sync word with a valid layer, sample-rate index and frame length, at offset zero or after an ID3v2 tag of at most 32 KiB; 256 KiB probe budget; at most two channels |
