@@ -1,0 +1,41 @@
+# Reviewed architecture-guard exceptions (rule, path, symbol, function, reason).
+# Keep every entry narrow and prune it when the code stops needing it.
+self-ipc	xmms/cmdline_actions.c	xmms_remote_*	*	CLI forwarding to another session; local mode uses local_actions
+self-ipc	xmms/controlsocket.c	xmms_remote_is_running	*	startup probe for an existing session before claiming this socket
+self-ipc	General/ir/ir.c	xmms_remote_*	xmms_irapp_routine	background IR thread sends remote commands to the GTK owner
+self-ipc	General/joystick/joy.c	xmms_remote_*	xmms_joyapp_routine	background joystick thread sends remote commands to the GTK owner
+self-ipc	Visualization/opengl_spectrum/window.c	xmms_remote_*	draw_thread_func	OpenGL draw thread sends remote commands to the GTK owner
+gui-blocking	wmxmms/dock.c	system	button_press_cb	legacy X11 dock command launch in the client process
+gui-blocking	prefs/prefs_client_transport.c	g_cond_wait_until	prefs_client_acquire_request_slot	bounded request-slot wait on the client transport thread
+gui-blocking	General/coverviewerxp/cvr_cache.c	g_main_context_iteration	cvr_load_wait	CoverViewerXP loader thread drains its private main context
+gui-blocking	General/coverviewerxp/cvr_cache.c	g_usleep	cvr_load_wait	CoverViewerXP loader thread waits for its private main context
+gui-blocking	General/coverviewerxp/cvr_load.c	g_cond_wait	load_worker	async cover loader worker thread waits on its queue
+gui-blocking	General/coverviewerxp/cvr_load.c	g_thread_join	cvr_load_free	plugin teardown joins the async cover loader
+gui-blocking	General/ir/ir.c	pthread_join	cleanup	IR background thread teardown
+gui-blocking	General/joystick/joy.c	pthread_join	cleanup	joystick background thread teardown
+gui-blocking	vis/main.c	g_main_context_iteration	run_action_dialog	xmms-vis modal action dialog waits for its own response
+gui-blocking	vis/vis_render.c	g_cond_wait	wait_while_hidden	vis renderer worker thread waits while hidden
+gui-blocking	vis/vis_render.c	g_usleep	vis_render_poller_thread	vis renderer poller thread polls frames
+gui-blocking	vis/vis_render.c	g_thread_join	vis_render_stop_poller	vis renderer teardown joins the poller
+gui-blocking	xmms/config_persist.c	g_cond_wait	persist_worker	config persistence worker waits on its queue
+gui-blocking	xmms/config_persist.c	g_cond_wait_until	persist_worker	config persistence worker waits on its bounded queue
+gui-blocking	xmms/config_persist.c	g_thread_join	config_persist_writer_free	config writer teardown joins its worker
+gui-blocking	xmms/config_persist.c	g_cond_wait	config_persist_writer_flush	shutdown flush waits for the ordered config writer
+gui-blocking	xmms/control_reactor.c	g_usleep	xmms_ctrl_reactor_poll	socket reactor thread poll backoff
+gui-blocking	xmms/controlsocket.c	pthread_join	cleanup_ctrlsocket	shutdown joins the socket reader
+gui-blocking	xmms/controlsocket.c	pthread_cond_wait	ctrlsocket_func	socket reader startup handshake wait
+gui-blocking	xmms/fullscreen.c	xmms_usleep	xmms_fullscreen_enter	legacy X11 fullscreen pointer grab retry
+gui-blocking	xmms/jtf_prepare.c	g_cond_wait	prepare_worker	JTF prepare worker waits on its queue
+gui-blocking	xmms/jtf_prepare.c	g_thread_join	jtf_prepare_free	JTF prepare worker teardown
+gui-blocking	xmms/main.c	g_usleep	check_pposition	one-time startup X11 position probe before the GTK loop
+gui-blocking	xmms/playlist_info.c	xmms_usleep	playlist_get_info_func	playlist get-info worker paces out-of-process probes
+gui-blocking	xmms/playlist_info.c	pthread_join	playlist_stop_get_info_thread	get-info worker teardown
+gui-blocking	xmms/playlist_persist.c	g_cond_wait	persist_worker	playlist persistence worker waits on its queue
+gui-blocking	xmms/playlist_persist.c	g_cond_wait_until	persist_worker	playlist persistence worker waits on its bounded queue
+gui-blocking	xmms/playlist_persist.c	g_thread_join	playlist_persist_stop	persistence worker teardown
+gui-blocking	xmms/playlist_persist.c	g_cond_wait	playlist_persist_flush	shutdown flush waits for the playlist persistence worker
+gui-blocking	xmms/skin.c	system	skin_decompress_skin	legacy archive skin extraction on the UI thread
+gui-blocking	xmms/vis_host_lifecycle.c	g_usleep	vis_host_lifecycle_shutdown	bounded exit fallback waiting for vis child processes
+gui-blocking	xmms/vis_host_lifecycle.c	waitpid	vis_host_lifecycle_shutdown	final SIGKILL reap during player shutdown
+gui-blocking	Visualization/opengl_spectrum/window.c	g_usleep	draw_thread_func	OpenGL visualization draw thread frame pacing
+gui-blocking	Visualization/opengl_spectrum/window.c	pthread_join	oglspectrum_stop_display	OpenGL visualization draw thread teardown

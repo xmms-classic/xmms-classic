@@ -24,7 +24,7 @@ remain the direct interface: each profile configures `build/<profile>/` and
 | `just test-audio-library PATH [args...]` | Build the selected profile, then scan an explicit local music directory read-only through the built XMMS input plugins with a discard sink. It never follows symlinks, contacts network services or writes settings/playlists/reports; counts print only aggregate outcomes and local paths stay local. |
 | `just smoke` | Run the canonical ten-test smoke suite through the Meson test runner; GUI tests start their own Xvfb as needed. |
 | `just check` | Run the local verification gate in order: build `debug`, focused sanity tests, `just lint`, and the `smoke` suite. Compose existing recipes, fail fast, and print each step. |
-| `just ci` | Run the full required verification with the same commands GitHub Actions runs (shared `tools/ci-steps.sh` steps): the ci.yml encoding, comment-ratio and file-length guards; C lint; the offline source archive verification; the Meson dual build with GCC and Clang (an absent Clang is an honest skip, never an install); and the FFmpeg-enabled (8.x locally, 6.1 or 8.x in CI) and FFmpeg-minimal build checks that fail unexpected skips. Runs natively under the shared native slot and the approved gate bound, keeps credentials and publishing in the workflows. |
+| `just ci` | Run the full required verification with the same commands GitHub Actions runs (shared `tools/ci-steps.sh` steps): the ci.yml encoding, comment-ratio, file-length and architecture guards; C lint; the offline source archive verification; the Meson dual build with GCC and Clang (an absent Clang is an honest skip, never an install); and the FFmpeg-enabled (8.x locally, 6.1 or 8.x in CI) and FFmpeg-minimal build checks that fail unexpected skips. Runs natively under the shared native slot and the approved gate bound, keeps credentials and publishing in the workflows. |
 | `just checks-for-diff [base]` | Report the changed-path scope against `base` (default `origin/main`) and print the matching local checks using the shared classifier rules. For player changes it maps changed test and source paths through `tools/find-test-targets.py` to direct `just test <targets>` candidates; shared-file targets that map to multiple tests are listed separately or summarized with a reminder to choose relevant tests or run `just smoke`. For agent-tooling changes it prints the matching standalone contract tests, and for docs changes it prints the documentation checks. Falls back to generic test guidance when no registered target matches. |
 | `just deep-check` | Run the extended gate in order: ASan, UBSan, coverage, the controlled warning policy for available GCC/Clang compilers, TSan, and Valgrind; optional TSan/Valgrind skips exit zero honestly. |
 | `just test-audio-hardware [args...]` | Opt-in release validation on real ALSA and PipeWire-backed ALSA audio with packaged builds. It plays sound, records device/backend versions and unavailable checks, writes a sanitized report under `dist/reports/`, and is never run by automated CI. See [audio-hardware-validation.md](audio-hardware-validation.md). |
@@ -221,8 +221,8 @@ invocation is unchanged and still uses the usual `~/.xmms` profile.
 
 ## Source archive and package checks
 
-`just ci` runs the encoding, comment-ratio and file-length guards, C lint, the
-Meson GCC/Clang build and test trees, and the offline source archive
+`just ci` runs the encoding, comment-ratio, file-length and architecture
+guards, C lint, the Meson GCC/Clang build and test trees, and the offline source archive
 verification (`tools/source-archive.sh`), using the same `tools/ci-steps.sh`
 steps as GitHub Actions. `just dist` builds and verifies the archive locally;
 `just package <format>` builds and gates each maintained package format in

@@ -19,6 +19,7 @@ Primary sources:
 | C lint | [`tools/run-c-lint.sh`](../../tools/run-c-lint.sh), [`tools/cppcheck-suppressions.txt`](../../tools/cppcheck-suppressions.txt) |
 | Comment ratio guard | [`tools/check-comment-ratio.py`](../../tools/check-comment-ratio.py), [`.beads/hooks/pre-push`](../../.beads/hooks/pre-push) |
 | File length guard | [`tools/check-file-length.py`](../../tools/check-file-length.py), [`tools/file-length-baseline.txt`](../../tools/file-length-baseline.txt) |
+| Architecture guard | [`tools/check-architecture.py`](../../tools/check-architecture.py), [`tools/architecture-exceptions.tsv`](../../tools/architecture-exceptions.tsv) |
 | Developer scheduler | [`tools/dev-just.sh`](../../tools/dev-just.sh), [`tools/dev-meson.sh`](../../tools/dev-meson.sh), [`tools/dev-scheduler.sh`](../../tools/dev-scheduler.sh), [`tools/dev-bounds.sh`](../../tools/dev-bounds.sh) |
 | Packaging | [`packaging/debian/`](../../packaging/debian), [`snap/snapcraft.yaml`](../../snap/snapcraft.yaml), [`tools/package.sh`](../../tools/package.sh) |
 | CI | [`.github/workflows/ci.yml`](../../.github/workflows/ci.yml), [`.github/workflows/release-gates.yml`](../../.github/workflows/release-gates.yml) |
@@ -314,6 +315,31 @@ over the limit when the guard landed are grandfathered in
 [`tools/file-length-baseline.txt`](../../tools/file-length-baseline.txt); the
 recorded count is a growth cap. Audit any tree with
 `python3 tools/check-file-length.py --baseline tools/file-length-baseline.txt [--tree COMMIT]`.
+
+### Architecture guard
+
+[`tools/check-architecture.py`](../../tools/check-architecture.py) enforces the
+deterministic architecture rules in normal CI through
+`sh tools/ci-steps.sh architecture-guard` and the unconditional CI job. It
+checks four source rules without timing thresholds:
+
+- **Self-IPC:** in-process player and plugin sources do not call
+  `xmms_remote_*`.
+- **Blocked GUI operations:** GUI-process sources do not call synchronous
+  sleeps, condition waits, thread joins or blocking child waits unless a
+  reviewed exception marks a non-owner worker or shutdown path.
+- **Callback context:** cross-context dispatch attaches callbacks to its
+  explicit `GMainContext`, and context-owning modules avoid default-context
+  helpers.
+- **Queue capacity:** work-pool, control-reactor, outbox, vis-frame and wire
+  queue constants and admission checks stay present.
+
+Reviewed existing exceptions live in
+[`tools/architecture-exceptions.tsv`](../../tools/architecture-exceptions.tsv)
+as narrow rule, path, symbol, function and reason rows; stale rows fail so the
+list only shrinks. `tests/test-architecture-guard.py` covers accepted and
+rejected fixtures for every rule, including stale exceptions. Timing-sensitive
+performance checks stay in opt-in measurements, not this guard.
 
 ---
 

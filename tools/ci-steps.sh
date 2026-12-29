@@ -8,6 +8,7 @@
 #   ci-steps.sh architecture-page          # pages.yml generated architecture page
 #   ci-steps.sh comment-ratio-guard [TREE] # ci.yml comment ratio guard
 #   ci-steps.sh file-length-guard [TREE]   # ci.yml file length guard
+#   ci-steps.sh architecture-guard         # ci.yml architecture guard
 #   ci-steps.sh tooling-tests              # agent-tooling contract tests
 #   ci-steps.sh lint                       # pinned-image C lint
 #   ci-steps.sh meson-setup <dir> [CC]     # release-gates/ci.yml Meson test
@@ -44,6 +45,7 @@ steps:
   architecture-page
   comment-ratio-guard [TREE]
   file-length-guard [TREE]
+  architecture-guard
   tooling-tests
   lint
   meson-setup <dir> [CC]
@@ -118,6 +120,13 @@ cmd_file_length_guard()
 			--baseline tools/file-length-baseline.txt
 	fi
 	tests/test-file-length-guard.sh "$root"
+}
+
+cmd_architecture_guard()
+{
+	[ "$#" -eq 0 ] || usage
+	python3 tools/check-architecture.py --quiet
+	python3 tests/test-architecture-guard.py "$root"
 }
 
 cmd_tooling_tests()
@@ -232,6 +241,9 @@ case $step in
 		;;
 	file-length-guard)
 		cmd_file_length_guard "$@"
+		;;
+	architecture-guard)
+		cmd_architecture_guard "$@"
 		;;
 	tooling-tests)
 		cmd_tooling_tests "$@"

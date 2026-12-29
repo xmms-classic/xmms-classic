@@ -359,6 +359,11 @@ sessions, never in CI assertions.
 - `tools/check-comment-ratio.py` and `tools/check-file-length.py` enforce the
   repository comment and file-length rules; their contract tests run in the
   suites and in `just ci`.
+- `tools/check-architecture.py` and its contract test
+  `tests/test-architecture-guard.py` enforce self-IPC, blocked GUI operations,
+  callback context and queue capacity deterministically in normal CI. Narrow
+  reviewed exceptions live in `tools/architecture-exceptions.tsv`; timing
+  thresholds stay out of ordinary CI.
 - `just lint` runs mandatory Cppcheck when C sources changed plus
   changed-code formatting and analysis checks; optional tools that are missing
   are skipped with hints. `just checks-for-diff` reports the changed-path

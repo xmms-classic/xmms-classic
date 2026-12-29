@@ -2,6 +2,7 @@
 
 test_runner = find_program('meson/run-test.sh')
 sh = find_program('sh')
+python3 = find_program('python3')
 ffmpeg_cli = find_program('ffmpeg', required: have_ffmpeg)
 
 source_root = meson.project_source_root()
@@ -512,6 +513,20 @@ test(
   test_runner,
   args: ['--', tests_source_dir / 'test-comment-guard.sh', source_root],
   env: test_env, workdir: tests_build_dir,
+  suite: ['unit', 'portability'],
+  timeout: test_timeout,
+)
+test(
+  'test-architecture-guard',
+  test_runner,
+  args: [
+    '--',
+    python3,
+    tests_source_dir / 'test-architecture-guard.py',
+    source_root,
+  ],
+  env: test_env,
+  workdir: tests_build_dir,
   suite: ['unit', 'portability'],
   timeout: test_timeout,
 )
