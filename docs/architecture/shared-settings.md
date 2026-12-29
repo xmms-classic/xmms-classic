@@ -34,8 +34,9 @@ current `config` file, and applies the plan to that fresh file:
 
 - a dirty key whose current value still matches its baseline takes the desired
   value or removal;
-- a clean key keeps the current value unless it differs from the desired value
-  and is not already recorded as an accepted value in `config.sync`;
+- a clean key keeps the current accepted value from disk; it restores the
+  in-memory value only when `config.sync` still records the desired or baseline
+  value as the last accepted shared write, rejecting an unaccepted direct edit;
 - a dirty key whose current value changed from its baseline keeps the saved
   value, logs a warning, and records a conflict in `ConfigMergeResult`.
 
@@ -47,15 +48,17 @@ successful completion.
 
 ## Accepted-write journal and peer sync
 
-After a successful config write, `config_journal_build()` collects dirty
-`[xmms]` keys and the values written to the file. If the payload is non-empty,
-`config_journal_write()` replaces `~/.xmms/config.sync` atomically. The
-journal records accepted shared preference writes so another instance does
-not restore a stale clean baseline over a newer accepted value.
+After a successful config write, `config_journal_build()` serializes the
+merged configuration snapshot and `config_journal_write()` replaces
+`~/.xmms/config.sync` atomically; a no-dirty save refreshes or removes the
+journal. The journal records accepted shared writes so another instance does
+not restore a stale clean baseline over a newer accepted value and can tell
+an unaccepted direct config edit apart from an accepted peer write.
 
 `settings_sync_start()` watches the user directory for `config.sync` and its
 temporary siblings. A change loads the journal on a worker thread and applies
-each `xmms` key on the main context through `prefs_config_sync_value()`. Known
+each `xmms` key on the main context through `prefs_config_sync_value()`.
+Other sections stay in the journal for merge acceptance checks only. Known
 Preferences keys update live `Config` state and apply their runtime effects
 unless the instance has a local pending edit, a pending config write for that
 key, or a modified baseline. The accepted value also updates the merge

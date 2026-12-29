@@ -136,6 +136,7 @@ xmms_classic_sources = files(
   'mainwin_config.c',
   'config_save.c',
   'config_merge.c',
+  'config_merge_state.c',
   'config_journal.c',
   'config_eq.c',
   'settings_sync.c',

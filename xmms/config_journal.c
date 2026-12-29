@@ -29,8 +29,6 @@ gchar *config_journal_build(ConfigMergePlan *plan, ConfigFile *merged,
 			ConfigSection *section = section_node->data;
 			GList *line_node;
 
-			if (g_strcmp0(section->name, "xmms") != 0)
-				continue;
 			for (line_node = section->lines; line_node;
 			     line_node = g_list_next(line_node))
 			{
