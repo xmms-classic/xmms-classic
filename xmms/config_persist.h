@@ -58,9 +58,10 @@ typedef void (*ConfigPersistNotifyFunc)(gpointer data);
 typedef void (*ConfigPersistCompleteFunc)(gpointer data, gpointer snapshot,
 					  gboolean ok, const gchar *error);
 typedef gchar *(*ConfigPersistErrorFunc)(gpointer snapshot);
-typedef void (*ConfigPersistPostWriteFunc)(gpointer data,
-					   const gchar *filename,
-					   gpointer snapshot, gboolean ok);
+typedef gboolean (*ConfigPersistPostWriteFunc)(gpointer data,
+					       const gchar *filename,
+					       gpointer snapshot, gboolean ok,
+					       gchar **error);
 
 #define CONFIG_PERSIST_RETRY_BASE_MS 250
 #define CONFIG_PERSIST_RETRY_MAX_MS 4000

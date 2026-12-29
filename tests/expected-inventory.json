@@ -663,8 +663,11 @@
       "policy": "required",
       "required_cases": [
         "/config-sync/eq-curve-group",
+        "/config-sync/eq-migration-stale-snapshot",
         "/config-sync/eq-migration-two-processes",
+        "/config-sync/external-edit-repeated-saves",
         "/config-sync/independent-edits-merge",
+        "/config-sync/journal-write-failure",
         "/config-sync/same-key-conflict",
         "/config-sync/stale-snapshot"
       ]

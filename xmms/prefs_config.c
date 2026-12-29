@@ -4,6 +4,7 @@
 #include "playlistwin_internal.h"
 #include "prefs_config.h"
 #include "prefs_effects.h"
+#include "config_save.h"
 #include "libxmms/trace.h"
 
 #include <stddef.h>
@@ -12,41 +13,6 @@
 static guint prefs_flush_id;
 static gboolean prefs_dirty;
 static guint prefs_effect_mask;
-static GHashTable *prefs_local_pending;
-
-static gchar *pending_identity(const gchar *section, const gchar *key)
-{
-	return g_strdup_printf("%s\x1f%s", section, key);
-}
-
-static void pending_mark(const gchar *section, const gchar *key)
-{
-	if (!prefs_local_pending)
-		prefs_local_pending = g_hash_table_new_full(g_str_hash,
-							    g_str_equal, g_free,
-							    NULL);
-	g_hash_table_add(prefs_local_pending,
-			 pending_identity(section, key));
-}
-
-static gboolean pending_has(const gchar *section, const gchar *key)
-{
-	gboolean found = FALSE;
-	gchar *identity;
-
-	if (!prefs_local_pending)
-		return FALSE;
-	identity = pending_identity(section, key);
-	found = g_hash_table_contains(prefs_local_pending, identity);
-	g_free(identity);
-	return found;
-}
-
-static void pending_clear(void)
-{
-	if (prefs_local_pending)
-		g_hash_table_remove_all(prefs_local_pending);
-}
 
 typedef enum
 {
@@ -221,7 +187,6 @@ static gboolean flush_prefs(gpointer data)
 	xmms_trace_stage("config.disk-write.begin", NULL);
 	disk_started = g_get_monotonic_time();
 	save_config();
-	pending_clear();
 	xmms_trace_stage_waited("config.disk-write.end", disk_started);
 	xmms_trace_stage_waited("config.flush.end", started);
 	return G_SOURCE_REMOVE;
@@ -361,7 +326,7 @@ gboolean prefs_config_apply(const PrefsConfigEdit *edits, guint n_edits,
 		if (changed)
 		{
 			apply_parsed_edit(&parsed[i]);
-			pending_mark(edits[i].section, key);
+			config_save_note_local(edits[i].section, key);
 			effects |= prefs_effects_key_mask(key);
 			any_changed = TRUE;
 			if (g_strcmp0(key, "use_pl_metadata") == 0)
@@ -442,7 +407,6 @@ gboolean prefs_config_sync_value(const gchar *section, const gchar *key,
 		return FALSE;
 	current = config_key_text(entry);
 	if (g_strcmp0(current, parsed.canonical) == 0 ||
-	    pending_has(section, key) ||
 	    config_save_key_pending(section, key) ||
 	    config_save_key_modified(section, key, current))
 	{

@@ -30,3 +30,9 @@ void config_save_note_external(const gchar *section, const gchar *key,
 	(void) key;
 	(void) value;
 }
+
+void config_save_note_local(const gchar *section, const gchar *key)
+{
+	(void) section;
+	(void) key;
+}

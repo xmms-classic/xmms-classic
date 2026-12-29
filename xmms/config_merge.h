@@ -41,6 +41,15 @@ ConfigMergePlan;
 
 typedef struct
 {
+	gchar *section;
+	gchar *key;
+	gchar *desired;
+	gchar *saved;
+}
+ConfigMergeConflict;
+
+typedef struct
+{
 	GPtrArray *updates;
 	GPtrArray *conflicts;
 }
@@ -58,6 +67,9 @@ ConfigMergePlan *config_merge_plan_capture(ConfigMergeState *state,
 					   const GPtrArray *removals);
 void config_merge_plan_free(ConfigMergePlan *plan);
 void config_merge_result_free(ConfigMergeResult *result);
+void config_merge_conflict_free(gpointer data);
+void config_merge_change_free(gpointer data);
+void config_merge_update_free(gpointer data);
 void config_merge_plan_apply(ConfigMergePlan *plan, ConfigFile *merged,
 			     const gchar *journal_filename,
 			     ConfigMergeResult **result);
@@ -67,6 +79,11 @@ void config_merge_state_commit(ConfigMergeState *state,
 void config_merge_state_note_external(ConfigMergeState *state,
 				      const gchar *section, const gchar *key,
 				      const gchar *value);
+void config_merge_state_note_default(ConfigMergeState *state,
+				     const gchar *section, const gchar *key,
+				     const gchar *value);
+void config_merge_state_note_local(ConfigMergeState *state,
+				   const gchar *section, const gchar *key);
 gboolean config_merge_state_has_baseline(ConfigMergeState *state,
 					 const gchar *section,
 					 const gchar *key);
