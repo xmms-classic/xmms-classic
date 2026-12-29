@@ -326,7 +326,7 @@ request. [CONTRIBUTING.md](CONTRIBUTING.md) covers the remaining conventions.
 
 ## Related projects
 
-Three independent projects cover the same ground with different goals. None
+Five independent projects cover the same ground with different goals. None
 is affiliated with this repository.
 
 - [XMMS Resuscitated](https://gitlab.com/cschalle/xmms-resuscitated) rebuilds
@@ -335,6 +335,10 @@ is affiliated with this repository.
   reimplementation of Winamp 2.9x for Wayland and PipeWire.
 - [Popamp](https://github.com/popamp/popamp) is a Rust Winamp-style player
   with vector skins, classic `.wsz` support and sandboxed plug-ins.
+- [Linamp](https://github.com/sayoojkkarun/linamp) is a Rust Winamp-style
+  player for Linux with classic `.wsz` skins.
+- [Ferramp](https://github.com/404-persona/ferramp) is a Rust Winamp 2
+  recreation for Linux, Windows and macOS with classic skins and plug-ins.
 
 ## Lineage and credits
 
