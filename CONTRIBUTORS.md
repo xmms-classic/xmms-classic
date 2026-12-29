@@ -24,7 +24,8 @@ Development began in 1997 and ended with the release of XMMS 1.2.11 in 2007.
 | Contributors | Contribution |
 | --- | --- |
 | Peter Alm | Main programming |
-| Haavard Kvaalen; Derrik Pates ([@demonfoo](https://github.com/demonfoo)) | Additional programming |
+| Håvard Kvålen (Haavard Kvaalen, [@havardk](https://github.com/havardk)) | Additional programming |
+| Derrik Pates ([@demonfoo](https://github.com/demonfoo)) | Additional programming |
 | Leonard "Blayde" Tan | Default skin |
 | Robin Sylvestre | Equalizer and playlist for the default skin |
 | Thomas Nilsson | New titles and cleanup for the default skin, homepage and graphics |
@@ -37,11 +38,11 @@ Development began in 1997 and ended with the release of XMMS 1.2.11 in 2007.
 - Jorn Baayen ([@jbaayen](https://github.com/jbaayen))
 - James M. Cape
 - Anders Carlsson: effect plugins
-- Chun-Chung Chen: X font patch
+- Chun-Chung Chen ([@chnchg](https://github.com/chnchg)): X font patch
 - Tim Ferguson: joystick plugin
 - Ben Gertzfield
-- Vesa Halttunen
-- Matti Hamalainen
+- Vesa Halttunen ([@Vesuri](https://github.com/Vesuri))
+- Matti Hämäläinen ([@ccrtnsp](https://github.com/ccrtnsp))
 - Logan Hanks
 - Eric L. Hernes: FreeBSD patches
 - Ville Herva
@@ -51,22 +52,22 @@ Development began in 1997 and ended with the release of XMMS 1.2.11 in 2007.
 - David Jacoby
 - Osamu Kayasono: 3DNow!
 - Lyle B Kempler
-- J. Nick Koston: MikMod plugin
-- Aaron Lehmann
+- J. Nick Koston ([@bdraco](https://github.com/bdraco)): MikMod plugin
+- Aaron Lehmann ([@aaronlehmann](https://github.com/aaronlehmann))
 - Johan Levin: echo and stereo plugins
 - Eric Lindvall
-- Colin Marquardt
+- Colin Marquardt ([@cmarqu](https://github.com/cmarqu))
 - Willem Monsuwe
 - Heikki Orsila
 - Gian-Carlo Pascutto ([@gcp](https://github.com/gcp))
 - John Riddoch: Solaris plugin
-- Josip Rodin
+- Josip Rodin ([@shallot](https://github.com/shallot))
 - Pablo Saratxaga: internationalization
 - Carl van Schaik: Pro Logic plugin
 - Joerg Schuler
 - Charles Sielski: IRman plugin
 - Espen Skoglund
-- Matthieu Sozeau: ALSA plugin
+- Matthieu Sozeau ([@mattam82](https://github.com/mattam82)): ALSA plugin
 - Kimura Takuhiro: 3DNow!
 - Zinx Verituse
 - Ryan Weaver: RPMs and other work
@@ -77,9 +78,11 @@ Development began in 1997 and ended with the release of XMMS 1.2.11 in 2007.
 ## Third-party plugin sources
 
 The `ffaudio` input plugin uses code from the Audacious team. The original
-plugin authors were William Pitcock ([@nenolod](https://github.com/nenolod))
-and Matti Hämäläinen in 2009, and John Lindgren
-([@jlindgren90](https://github.com/jlindgren90)) in 2011.
+plugin authors were:
+
+- William Pitcock ([@nenolod](https://github.com/nenolod)), 2009
+- Matti Hämäläinen ([@ccrtnsp](https://github.com/ccrtnsp)), 2009
+- John Lindgren ([@jlindgren90](https://github.com/jlindgren90)), 2011
 
 The files in `Input/ffaudio/third_party/audacious/` are unmodified copies
 from Audacious Plugins 3.2.4. See [CONTRIBUTING.md](CONTRIBUTING.md#third-party-plugin-sources)
