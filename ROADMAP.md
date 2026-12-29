@@ -113,7 +113,7 @@ and memory use, and radio latency against the existing plugins.
 
 ## Planned, not yet started
 
-- **Audacious design and packaging research (`9oa`, P2):** Ten open research
+- **Design and packaging research (`9oa`, P2):** Ten open research
   tasks covering Snap runtimes, plugin discovery, skin previews, native Wayland
   options for skinned panels, shared gain processing, metadata scanning, and
   radio transport.
