@@ -309,27 +309,12 @@ void eqp_store_rename(EqPresetStore * store, gboolean automatic,
 
 void eqp_store_import_winamp(EqPresetStore * store, FILE * file)
 {
-	GList *imported;
-	GList *node;
-	gboolean valid = TRUE;
+	GList *imported = NULL;
 
 	g_return_if_fail(store != NULL);
-	imported = eqp_import_winamp_eqf(file);
-	for (node = imported; node && valid; node = g_list_next(node))
-	{
-		EqPreset *preset = node->data;
-		gint i;
-
-		if (!isfinite(preset->preamp))
-			valid = FALSE;
-		for (i = 0; i < EQP_BANDS && valid; i++)
-			if (!isfinite(preset->bands[i]))
-				valid = FALSE;
-	}
-	if (!valid)
+	if (!eqp_parse_winamp_eqf(file, &imported))
 	{
 		g_warning("Ignoring invalid Winamp equalizer preset file");
-		eqp_free_presets(imported);
 		return;
 	}
 	if (!imported)

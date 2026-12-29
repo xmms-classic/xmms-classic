@@ -256,7 +256,7 @@ static void test_winamp_eqf_import(void)
 	memcpy(buffer + 31, "Imported", 8);
 	for (i = 0; i < 10; i++)
 		buffer[31 + 257 + i] = 32;
-	buffer[31 + 257 + 10] = 64;
+	buffer[31 + 257 + 10] = 31;
 
 	path = g_build_filename(test_home, "import.eqf", NULL);
 	ok = g_file_set_contents(path, buffer, sizeof (buffer), NULL);
@@ -270,9 +270,10 @@ static void test_winamp_eqf_import(void)
 	g_assert_cmpint(g_list_length(list), ==, 1);
 	preset = list->data;
 	g_assert_cmpstr(preset->name, ==, "Imported");
-	g_assert_cmpfloat(preset->preamp, ==, -20.0f);
+	g_assert_cmpfloat(preset->preamp, ==, 0.0f);
 	for (i = 0; i < 10; i++)
-		g_assert_cmpfloat(preset->bands[i], ==, 0.0f);
+		g_assert_cmpfloat_with_epsilon(preset->bands[i],
+					       -0.19047619f, 1e-6f);
 
 	g_free(preset->name);
 	g_free(preset);
@@ -292,7 +293,7 @@ static void test_winamp_eqf_export(void)
 	gfloat bands[EQP_BANDS];
 
 	for (i = 0; i < EQP_BANDS; i++)
-		bands[i] = 20.0f - i * 4.0f;
+		bands[i] = (31.5f - expect[i]) * 12.0f / 31.5f;
 
 	path = g_build_filename(test_home, "export.eqf", NULL);
 	ok = eqp_write_winamp_eqf(path, 0.0f, bands);
@@ -323,8 +324,9 @@ static void test_winamp_eqf_read(void)
 
 	memset(buffer, 0, sizeof (buffer));
 	memcpy(buffer, eqf_header, 31);
+	memcpy(buffer + 31, "Read", 4);
 	for (i = 0; i < 10; i++)
-		buffer[31 + 257 + i] = 64;
+		buffer[31 + 257 + i] = 32;
 	buffer[31 + 257 + 10] = 32;
 
 	path = g_build_filename(test_home, "read.eqf", NULL);
@@ -336,10 +338,9 @@ static void test_winamp_eqf_read(void)
 	ok = eqp_read_winamp_eqf(file, &preamp, bands);
 	fclose(file);
 	g_assert_true(ok);
-	g_assert_cmpfloat(preamp, <, 0.0f);
-	g_assert_cmpfloat(preamp, >, -1.0f);
+	g_assert_cmpfloat_with_epsilon(preamp, -0.19047619f, 1e-6f);
 	for (i = 0; i < 10; i++)
-		g_assert_cmpfloat(bands[i], ==, -20.0f);
+		g_assert_cmpfloat_with_epsilon(bands[i], -0.19047619f, 1e-6f);
 
 	g_remove(path);
 	g_free(path);

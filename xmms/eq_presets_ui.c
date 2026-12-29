@@ -172,30 +172,20 @@ gchar *eqpresets_matching_preset(const EqPresetStore * store,
 						  gfloat bands[EQP_BANDS]))
 {
 	gfloat preamp, bands[EQP_BANDS];
-	gint preamp_pos, band_pos[EQP_BANDS];
 	GList *order, *node;
 	gchar *name = NULL;
-	gint i;
 
 	if (!capture)
 		return g_strdup("");
 	capture(&preamp, &bands[0]);
-	preamp_pos = eq_value_to_position(preamp);
-	for (i = 0; i < EQP_BANDS; i++)
-		band_pos[i] = eq_value_to_position(bands[i]);
 
 	order = eqpresets_menu_order(store);
 	for (node = order; node; node = g_list_next(node))
 	{
 		EqPreset *preset = node->data;
 
-		if (eq_value_to_position(preset->preamp) != preamp_pos)
-			continue;
-		for (i = 0; i < EQP_BANDS; i++)
-			if (eq_value_to_position(preset->bands[i]) !=
-			    band_pos[i])
-				break;
-		if (i == EQP_BANDS)
+		if (eqp_curve_matches(preset->preamp, preset->bands,
+				      preamp, bands))
 		{
 			name = g_strdup(preset->name);
 			break;

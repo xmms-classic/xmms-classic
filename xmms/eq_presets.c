@@ -18,6 +18,7 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
 #include <glib.h>
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 #include <strings.h>
@@ -74,28 +75,49 @@ GList *eqp_copy_presets(const GList * list)
 	return g_list_reverse(copy);
 }
 
+gboolean eqp_curve_matches(gfloat preamp_a,
+			   const gfloat bands_a[EQP_BANDS], gfloat preamp_b,
+			   const gfloat bands_b[EQP_BANDS])
+{
+	gint i;
+
+	if (!(fabs((gdouble) preamp_a - (gdouble) preamp_b) <= 0.001))
+		return FALSE;
+	for (i = 0; i < EQP_BANDS; i++)
+		if (!(fabs((gdouble) bands_a[i] -
+			   (gdouble) bands_b[i]) <= 0.001))
+			return FALSE;
+	return TRUE;
+}
+
 gboolean eqp_write_winamp_eqf(const gchar * path, gfloat preamp,
 			      const gfloat bands[EQP_BANDS])
 {
-	gchar name[257];
+	gchar name[257] = { 0 };
 	FILE *file;
-	gint i;
+	gboolean ok = TRUE;
 	guchar values[11];
+	gint i;
 
+	if (!eqp_eqf_encode_db(preamp, &values[10]))
+		return FALSE;
+	for (i = 0; i < EQP_BANDS; i++)
+		if (!eqp_eqf_encode_db(bands[i], &values[i]))
+			return FALSE;
 	if ((file = fopen(path, "wb")) == NULL)
 		return FALSE;
-
-	fwrite("Winamp EQ library file v1.1\x1a!--", 1, 31, file);
-	memset(name, 0, sizeof (name));
-	strcpy(name, "Entry1");
-	fwrite(name, 1, 257, file);
-	for (i = 0; i < EQP_BANDS; i++)
-		values[i] = 63 - (((bands[i] + 20) * 63) / 40);
-	values[10] = 63 - (((preamp + 20) * 63) / 40);
-	fwrite(values, 1, 11, file);
-	fclose(file);
-
-	return TRUE;
+	memcpy(name, "Entry1", 6);
+	if (fwrite("Winamp EQ library file v1.1\x1a!--", 1, 31, file) !=
+	    31)
+		ok = FALSE;
+	if (ok && fwrite(name, 1, sizeof (name), file) != sizeof (name))
+		ok = FALSE;
+	if (ok && fwrite(values, 1, sizeof (values), file) !=
+	    sizeof (values))
+		ok = FALSE;
+	if (fclose(file) != 0)
+		ok = FALSE;
+	return ok;
 }
 
 gboolean eqp_read_xmms_preset(ConfigFile * cfg, gfloat * preamp,

@@ -173,6 +173,21 @@ static void test_track_is_local_rejects_urls(void)
 	g_assert_false(eqp_track_is_local(NULL));
 }
 
+static void test_curve_matches_tolerance(void)
+{
+	gfloat a[EQP_BANDS] = { 0 }, b[EQP_BANDS] = { 0 };
+
+	g_assert_true(eqp_curve_matches(0.0f, a, 0.0009f, a));
+	g_assert_false(eqp_curve_matches(0.0f, a, 0.0011f, a));
+	g_assert_true(eqp_curve_matches(0.0f, a, 0.0f, b));
+	b[4] = 0.0009f;
+	g_assert_true(eqp_curve_matches(0.0f, a, 0.0f, b));
+	b[4] = 0.0011f;
+	g_assert_false(eqp_curve_matches(0.0f, a, 0.0f, b));
+	a[4] = 0.0f / 0.0f;
+	g_assert_false(eqp_curve_matches(0.0f, a, 0.0f, b));
+}
+
 static void test_group_matches(void)
 {
 	EqPreset preset;
@@ -296,6 +311,8 @@ int main(int argc, char **argv)
 			test_track_is_local_rejects_urls);
 	g_test_add_func("/eq-preset-helpers/group-matches",
 			test_group_matches);
+	g_test_add_func("/eq-preset-helpers/curve-matches-tolerance",
+			test_curve_matches_tolerance);
 	g_test_add_func("/eq-preset-helpers/group-aware-save-writes-marker",
 			test_group_aware_save_writes_marker);
 	g_test_add_func("/eq-preset-helpers/dissolved-winamp-stays-dissolved",

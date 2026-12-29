@@ -62,6 +62,9 @@ gboolean eqp_store_rename_group(EqPresetStore * store, const gchar * old,
 void eqp_store_dissolve_group(EqPresetStore * store, const gchar * name);
 GList *eqp_store_groups(const EqPresetStore * store);
 gboolean eqp_group_matches(const EqPreset * preset, const gchar * group);
+gboolean eqp_curve_matches(gfloat preamp_a,
+			   const gfloat bands_a[EQP_BANDS], gfloat preamp_b,
+			   const gfloat bands_b[EQP_BANDS]);
 gchar *eqp_group_name_for_file(const gchar * path);
 gchar *eqp_track_preset_path(const gchar * track, const gchar * extension);
 gchar *eqp_directory_preset_path(const gchar * track,

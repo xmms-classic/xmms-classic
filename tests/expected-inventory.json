@@ -1108,6 +1108,7 @@
         "/eq-preset-groups/classic-seed-curves-join-winamp",
         "/eq-preset-groups/dissolve-group",
         "/eq-preset-groups/group-survives-round-trip",
+        "/eq-preset-groups/historical-tolerance-separate",
         "/eq-preset-groups/rename-group",
         "/eq-preset-groups/seed-winamp-group",
         "/eq-preset-groups/stored-group-wins",
@@ -1120,6 +1121,7 @@
       ],
       "policy": "required",
       "required_cases": [
+        "/eq-preset-helpers/curve-matches-tolerance",
         "/eq-preset-helpers/directory-preset-path",
         "/eq-preset-helpers/dissolved-winamp-stays-dissolved",
         "/eq-preset-helpers/group-aware-save-writes-marker",
@@ -1198,7 +1200,26 @@
       ],
       "policy": "required",
       "required_cases": [
+        "/eq-winamp-defaults/deleted-not-reseeded",
+        "/eq-winamp-defaults/edited-preserved",
+        "/eq-winamp-defaults/existing-store-preserved",
+        "/eq-winamp-defaults/fresh-store-persists",
+        "/eq-winamp-defaults/legacy-user-data",
         "/eq-winamp-defaults/missing-file"
+      ]
+    },
+    "test-eq-winamp-codec": {
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/eq-winamp-codec/all-byte-values",
+        "/eq-winamp-codec/export-encodes-every-byte",
+        "/eq-winamp-codec/invalid-files-rejected",
+        "/eq-winamp-codec/public-all-byte-values",
+        "/eq-winamp-codec/store-import-atomic",
+        "/eq-winamp-codec/valid-single-and-bulk"
       ]
     },
     "test-eq-store-migration": {

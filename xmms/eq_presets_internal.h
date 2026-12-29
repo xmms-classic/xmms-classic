@@ -14,5 +14,9 @@
 EqPreset *eqp_find_preset(GList * list, const gchar * name);
 void eqp_free_presets(GList * list);
 GList *eqp_copy_presets(const GList * list);
+GList *eqp_winamp_historical_presets(void);
+gfloat eqp_eqf_decode_byte(guchar value);
+gboolean eqp_eqf_encode_db(gfloat db, guchar *out);
+gboolean eqp_parse_winamp_eqf(FILE *file, GList **presets);
 
 #endif

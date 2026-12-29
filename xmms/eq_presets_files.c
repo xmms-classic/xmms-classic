@@ -14,6 +14,8 @@
  *  along with this program; if not, write to the Free Software
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
+#include <string.h>
+
 #include "xmms.h"
 
 #include "eq_presets_dialog.h"
@@ -127,6 +129,17 @@ void eqpresets_files_import(GtkWidget * widget, gpointer data)
 			     import_filesel_response, NULL);
 }
 
+static gboolean has_eqf_suffix(const gchar * filename)
+{
+	gsize length;
+
+	if (!filename)
+		return FALSE;
+	length = strlen(filename);
+	return length >= 4 &&
+		g_ascii_strcasecmp(filename + length - 4, ".eqf") == 0;
+}
+
 static void export_filesel_response(GObject * source, GAsyncResult * result,
 				    gpointer data)
 {
@@ -144,7 +157,7 @@ static void export_filesel_response(GObject * source, GAsyncResult * result,
 	{
 		if (files_ctx.capture)
 			files_ctx.capture(&preamp, &bands[0]);
-		if (g_str_has_suffix(filename, ".eqf"))
+		if (has_eqf_suffix(filename))
 			ok = eqp_write_winamp_eqf(filename, preamp, bands);
 		else
 			ok = eqp_write_xmms_preset(filename, preamp, bands);

@@ -134,13 +134,11 @@ gboolean eqp_store_parse_config(ConfigFile * cfgfile, gboolean manual,
 		out->presets = g_list_prepend(out->presets, preset);
 	}
 	out->presets = g_list_reverse(out->presets);
-	if (manual && !out->grouped && out->presets)
-		eqp_apply_seed_groups(out->presets);
 	if (legacy)
 	{
-		convert_legacy_presets(out->presets);
 		if (manual && !out->grouped && out->presets)
 			eqp_apply_seed_groups(out->presets);
+		convert_legacy_presets(out->presets);
 	}
 	return TRUE;
 }

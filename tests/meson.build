@@ -1165,6 +1165,7 @@ eq_tests = [
   'test-equalizer-presets',
   'test-eq-preset-incomplete',
   'test-eq-winamp-defaults',
+  'test-eq-winamp-codec',
   'test-eq-preset-groups',
   'test-eq-preset-helpers',
 ]
