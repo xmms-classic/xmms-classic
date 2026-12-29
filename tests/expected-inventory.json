@@ -3636,6 +3636,31 @@
         "/window-startup/malformed-dimensions-recover-safely",
         "/window-startup/negative-coordinates-preserved"
       ]
+    },
+    "test-enlarge-wm-layout": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        },
+        {
+          "reason": "test-scale-seams: SKIP (coverviewerxp plugin not built)",
+          "absent_artifacts": [
+            "plugins/General/libcoverviewerxp.so",
+            "General/libcoverviewerxp.so"
+          ]
+        }
+      ],
+      "required_cases": [
+        "/enlarge-wm-layout/ctrl-d-works-from-cover-window",
+        "/enlarge-wm-layout/gdk-scale2-entry-and-restore",
+        "/enlarge-wm-layout/rapid-toggles-converge"
+      ]
     }
   }
 }

@@ -21,9 +21,11 @@
 #include "cvr_upgrade_layout.h"
 #include "window_placement.h"
 #include "window_recovery_monitor.h"
+#include "skinnedwin_align.h"
 
 void window_placement_cancel_pending(void)
 {
+	skinnedwin_align_cancel();
 	cvr_first_run_layout_cancel_startup();
 	cvr_upgrade_cancel_placement();
 	window_recovery_cancel_pending();

@@ -65,6 +65,7 @@ void mainwin_register_panel(GtkWidget *panel)
 	dock_window_list = dock_add_window(dock_window_list, panel);
 	g_object_set_data(G_OBJECT(panel), "xmms-player-panel", GINT_TO_POINTER(1));
 	g_signal_connect(panel, "notify::is-active", G_CALLBACK(panel_active), NULL);
+	mainwin_install_accelerators(panel);
 	sync_panel_parent(panel);
 }
 
