@@ -394,9 +394,10 @@ keys in [`prefs_config.c`](../../xmms/prefs_config.c), the core reads the
 live `Config` value, applies the change to the running player, and writes
 it through `save_config()`. Preferences never writes `~/.xmms/config`
 directly: the core validates edits, merges accepted shared-setting writes
-against its baseline, journals accepted `xmms` writes to `config.sync` so
-other instances can refresh their live values, and reports same-setting
-conflicts without overwriting newer saved changes. Unknown keys
+against its baseline, journals the accepted merged config snapshot to
+`config.sync` so other instances can apply `xmms` updates live and check
+merge acceptance across sections, and reports same-setting conflicts without
+overwriting newer saved changes. Unknown keys
 (plugin-private sections) still read and write the config file directly.
 See [shared-settings.md](shared-settings.md).
 

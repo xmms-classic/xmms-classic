@@ -34,6 +34,11 @@ Config cfg;
 void skinnedwin_layout_sync(void)
 {
 }
+gboolean input_set_eq_db(int on, float preamp, const float *bands)
+{
+	(void) on; (void) preamp; (void) bands;
+	return TRUE;
+}
 GList *disabled_iplugins;
 gboolean xmms_first_run = FALSE;
 gboolean playlist_font_scale_from_config = FALSE;

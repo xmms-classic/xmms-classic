@@ -69,6 +69,7 @@ thresholds:
 in the explicit flush API used by shutdown and teardown paths. Removing the
 main-window write hook removes the ordinary plugin/preferences file-write
 caller from the GTK thread, but non-shutdown equalizer preset load/free paths
-outside this change's ownership can still call the explicit flush API.
-Making that API asynchronous or moving those callers off the GTK thread needs
-coordinated changes in `xmms/config_persist.*` and preset-store code.
+and `sm_save_yourself` in `xmms/sm.c` outside this change's ownership can
+still call the explicit flush API. Making that API asynchronous or moving
+those callers off the GTK thread needs coordinated changes in
+`xmms/config_persist.*`, preset-store code and session-manager save code.

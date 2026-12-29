@@ -1,9 +1,9 @@
 # Shared settings
 
 Multiple player instances can run against the same `~/.xmms/config`. Each
-instance keeps live `Config` state in memory, writes only changed keys, and
-merges independent changes from other instances instead of replacing the
-whole file. Window placement, the active output and playback stay independent
+instance keeps live `Config` state in memory, merges only keys changed
+relative to its baseline into the shared file, and keeps independent changes
+from other instances instead of replacing the whole file. Window placement, the active output and playback stay independent
 per instance; the shared `[xmms]` preference keys are the coordinated surface.
 
 Primary sources: [`config_save.c`](../../xmms/config_save.c),
