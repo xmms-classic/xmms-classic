@@ -160,10 +160,12 @@ The control-client commands (`CMD_PLUGIN_LIST`, `CMD_PLUGIN_SET_ENABLED`,
 [`control_server_plugins.c`](../../xmms/control_server_plugins.c), display-free
 command handlers, through the core adapter in
 [`control_backend.c`](../../xmms/control_backend.c) and
-[`control_plugins.c`](../../xmms/control_plugins.c). Plugin and frame
-commands run on the main thread; `CMD_VIS_FRAME` returns one stateless
-frame using the same math as in-process vis plugins
-([`vis_frame.c`](../../xmms/vis_frame.c)).
+[`control_plugins.c`](../../xmms/control_plugins.c). Plugin commands run on
+the main thread; `CMD_VIS_FRAME` returns one stateless frame using the same
+math as in-process vis plugins ([`vis_frame.c`](../../xmms/vis_frame.c)).
+The v2 `CMD_VIS_STREAM` path is scheduled by the reactor independently of
+command traffic and writes its latest-frame slots directly without the
+command outbox.
 
 `CMD_CLIENT_REGISTER` takes an identity string and optionally a
 NUL-terminated comma-separated capability string (`inband` advertises
@@ -256,8 +258,9 @@ the client requests; unknown bits are dropped. `XMMS_CTRL_V2_CAP_PING` (bit 0)
 means v2 ping is available. `XMMS_CTRL_V2_CAP_PLUGIN_IDENTITIES` (bit 1) means
 the identity-bearing plugin commands are available.
 `XMMS_CTRL_V2_CAP_SUBSCRIPTIONS` (bit 2) means interest-based event delivery
-and revisioned snapshots are available. Clients must not use capabilities that
-were not negotiated.
+and revisioned snapshots are available. `XMMS_CTRL_V2_CAP_VIS_STREAM` (bit 3)
+means the dedicated visualization frame stream is available. Clients must not
+use capabilities that were not negotiated.
 
 Plugin entries carry transient numeric indices for legacy clients. The
 identity-bearing commands `CMD_PLUGIN_LIST_IDENTITIES` (74),
@@ -388,6 +391,34 @@ request IDs, dependent ordering, rejection and reconciliation, interest
 filters, revisioned snapshots, dropped-revision resynchronization, temporary
 reconnect, replacement cores, intentional exit, legacy fallback, concurrent
 peers and v1 peers in both directions.
+
+#### v2 visualization stream
+
+After negotiating `XMMS_CTRL_V2_CAP_VIS_STREAM`, a client opens a dedicated
+v2 connection and sends `CMD_VIS_STREAM` (91) with a 12-byte little-endian
+request: `wants` (u16), `pcm_channels` (u16), `freq_channels` (u16),
+`title_revision` (u16), `refresh_ms` (u16, clamped to 10–1000, default 50)
+and a zero reserved word. The reply carries the first frame in the
+`CMD_VIS_STREAM` payload. The core then sends `CMD_VIS_STREAM_FRAME` (92)
+v2 event frames at the requested cadence. Event payloads are a 32-byte
+little-endian header (`playback_id` u64, `serial` u64, `time_ms` u32,
+`wants`, `pcm_channels`, `freq_channels`, `flags`, `title_revision`,
+`stream_flags` all u16), 3,072 bytes of little-endian PCM and frequency
+samples, and an optional NUL-terminated title when the stream title flag is
+set. Title bytes are included only when the title revision changes.
+
+The stream is scheduled from the reactor's frame deadlines, not from command
+requests. Each connection holds at most one in-flight frame and one newest
+replacement; a stalled renderer therefore stays bounded and cannot fill the
+command outbox or delay other clients. Samples older than the last queued
+serial, or with a regressed timestamp for the same serial and playback
+identity, are dropped by the server; the client applies the same check.
+Reconnection to the same core keeps the generation and resynchronizes the
+title revision, while a different core instance advances the generation,
+resets freshness state and requests the title again. Idle frames have the
+valid flag clear. The v1 `CMD_VIS_FRAME` poll remains the fallback for older
+cores and old clients, and a v2 core without the capability bit rejects the
+stream command.
 
 `CMD_CONFIG_GET` and `CMD_CONFIG_SET` serve the preferences client. For
 keys in [`prefs_config.c`](../../xmms/prefs_config.c), the core reads the
@@ -524,11 +555,14 @@ built against the thin client ABI in
 
 - it loads one module, calls `init()` with the host handle, and gives it the
   declared window size
-- it polls `CMD_VIS_FRAME` at the plugin's refresh interval and calls
-  `render()` with the ready PCM and frequency buffers; stateless v1 polling
-  remains the fallback when the core has no v2 subscription capability
-- an empty frame is passed to `render()` as an idle state
-- when the core disappears, the next poll fails, the host quits, and the
+- it subscribes to `CMD_VIS_STREAM` at the plugin's refresh interval and
+  calls `render()` with the ready PCM and frequency buffers; stateless v1
+  `CMD_VIS_FRAME` polling remains the fallback for older cores and cores
+  without the stream capability
+- an empty frame is passed to `render()` as an idle state; stale serials and
+  timestamps are discarded, and a reconnected or replaced core resynchronizes
+  the stream
+- when the core disappears, the stream or poll fails, the host quits, and the
   window closes; no orphan visualizer lingers
 
 ---

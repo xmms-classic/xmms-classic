@@ -114,10 +114,16 @@ gpointer vis_render_poller_thread(gpointer data)
 	gint64 last_success = g_get_monotonic_time();
 	XmmsCtrlVisRequest request = { info->wants, info->pcm_channels,
 				       info->freq_channels, 0 };
+	VisFrameStream *stream;
+	gboolean legacy = FALSE;
 
 	if (info->size >= G_STRUCT_OFFSET(XmmsVisClient, title_changed) +
 			  sizeof (info->title_changed) && info->title_changed)
 		request.title_revision = 1;
+	stream = vis_frame_stream_new(app->session_id, &request,
+				      app->refresh_ms);
+	if (!stream)
+		legacy = TRUE;
 
 	while (!g_atomic_int_get(&app->poller_stop))
 	{
@@ -127,9 +133,73 @@ gpointer vis_render_poller_thread(gpointer data)
 
 		if (!g_atomic_int_get(&app->visible))
 		{
+			if (stream)
+			{
+				vis_frame_stream_free(stream);
+				stream = NULL;
+			}
 			if (wait_while_hidden(app))
 				break;
 			last_success = g_get_monotonic_time();
+			if (!legacy)
+			{
+				stream = vis_frame_stream_new(
+					app->session_id, &request,
+					app->refresh_ms);
+				if (!stream)
+					legacy = TRUE;
+			}
+			continue;
+		}
+		if (!legacy && stream)
+		{
+			VisFrameStreamEvent event;
+			gboolean got = vis_frame_stream_next(stream, &event, 50);
+
+			if (got && (event.kind == VIS_FRAME_STREAM_LEGACY ||
+				    event.kind == VIS_FRAME_STREAM_UNSUPPORTED))
+			{
+				legacy = TRUE;
+				vis_frame_stream_free(stream);
+				stream = NULL;
+				continue;
+			}
+			if (got && event.kind == VIS_FRAME_STREAM_FRAME)
+			{
+				gboolean replaced;
+
+				last_success = g_get_monotonic_time();
+				if (event.has_title)
+					request.title_revision =
+						event.title_revision;
+				g_mutex_lock(&app->lock);
+				replaced = app->has_pending;
+				app->pending = event.frame;
+				if (event.has_title)
+				{
+					g_free(app->pending_title);
+					app->pending_title =
+						g_strdup(event.title);
+				}
+				app->has_pending = TRUE;
+				g_mutex_unlock(&app->lock);
+				if (replaced)
+					xmms_trace_stage("vis.replaced", NULL);
+				continue;
+			}
+			if (!got)
+			{
+				if (!vis_frame_stream_is_connected(stream))
+					g_usleep((gulong) MIN(app->refresh_ms, 50) *
+						 1000);
+				if (g_get_monotonic_time() - last_success >
+				    POLL_GRACE_US)
+				{
+					g_atomic_int_set(&app->core_lost, TRUE);
+					break;
+				}
+			}
+			continue;
 		}
 		ok = vis_frame_poll_title(app->session_id, &request, &wire,
 					  &changed);
@@ -158,6 +228,8 @@ gpointer vis_render_poller_thread(gpointer data)
 		}
 		g_usleep((gulong) app->refresh_ms * 1000);
 	}
+	if (stream)
+		vis_frame_stream_free(stream);
 	return NULL;
 }
 

@@ -3,8 +3,9 @@
 `xmms-vis` is the generic vis client host. It runs in its own process,
 prefers a native Wayland display, and renders vis host plugins built against
 the thin ABI in [`libxmms/visclient.h`](../../libxmms/visclient.h). The player
-core keeps computing frames; the vis client asks for one frame at a time and
-draws it.
+core keeps computing frames; the vis client prefers a dedicated v2 frame
+stream and falls back to one frame at a time over the v1 poll when the core
+does not offer it.
 
 This keeps a graphics-driver crash in a vis host plugin out of the playback
 process, and it lets visualization windows run native under Wayland while the
@@ -20,16 +21,25 @@ sequenceDiagram
     participant V as xmms-vis
     participant S as control socket
     participant C as player core
-    V->>S: CMD_VIS_FRAME (wants, pcm channels, freq channels)
+    V->>S: v2 handshake (VIS_STREAM) + CMD_VIS_STREAM
     S->>C: vis_frame_compute()
     C-->>S: ready PCM / frequency buffers
-    S-->>V: XmmsCtrlVisFrame
+    S-->>V: XmmsCtrlVisStreamFrame reply
+    loop every refresh_ms
+        S->>C: sample latest eligible frame
+        S-->>V: CMD_VIS_STREAM_FRAME event (newest replacement)
+    end
     V->>V: plugin render()
-    V->>S: next poll (refresh_ms later)
 ```
 
-- One command is one connection, like every other control-client command.
-- The poll is stateless: the client controls its own tick rate and can slow
+- The v2 stream is a dedicated persistent connection. The core schedules
+  frame events independently of command traffic and keeps at most one
+  in-flight frame plus one newest replacement per stream; it never fills the
+  command outbox for a stalled renderer. A client generation tracks the core
+  instance, and stale serial/timestamp samples are discarded on both sides.
+- Legacy cores and v2 cores without `XMMS_CTRL_V2_CAP_VIS_STREAM` use the
+  v1 stateless poll: one command is one connection, like every other
+  control-client command. The client controls its own tick rate and can slow
   down on a loaded machine.
 - Connect, read, and write have a one-second timeout. A stalled core cannot
   freeze the client window.
@@ -49,8 +59,8 @@ clock. Between fresh replies it replays the last reply with
 animation without treating stale audio as a new arrival. The optional
 `get_frame_time` host callback reports a monotonic presentation clock in
 microseconds built from frame-clock deltas and paused while hidden. Hiding,
-minimizing, or unmapping the window suspends polling and rendering; remapping
-resumes from the previous presentation state and polls again.
+minimizing, or unmapping the window suspends the stream or polling and stops
+rendering; remapping resumes from the previous presentation state.
 
 ## 2. ABI summary
 
@@ -104,9 +114,10 @@ No toolkit type appears in the ABI. The pixel buffer is a plain byte array.
 
 `wants` is a bitmask of `XMMS_VIS_CLIENT_WANT_PCM` and
 `XMMS_VIS_CLIENT_WANT_FREQ`; `pcm_channels` and `freq_channels` are 1 or 2.
-The host forwards those values in every `CMD_VIS_FRAME` request, so the core
-computes only the data the visualizer asked for. The reply echoes the wants
-and channels alongside the buffers.
+The host forwards those values in its `CMD_VIS_STREAM` subscription, or in
+every `CMD_VIS_FRAME` request on older cores, so the core computes only the
+data the visualizer asked for. Replies echo the wants and channels alongside
+the buffers.
 
 ## 4. Host lifecycle
 
@@ -118,13 +129,15 @@ and channels alongside the buffers.
    running until its windows close, and exit without polling the core.
 2. Create and realize the window with the plugin title and optional
    `icon_path` window icon, then call `init()` with the host handle.
-3. Poll `CMD_VIS_FRAME` on a worker thread every `refresh_ms` (the
-   visualizer's request, overridden by `--interval`, default 50 ms, clamped to
-   10–1000 ms) while the window is visible, and keep the latest reply in a
-   one-slot mailbox. The drawing area's frame clock renders every visible
-   frame, passing a fresh reply when one arrived or replaying the last reply
-   with `XMMS_VIS_CLIENT_FRAME_STALE` set between polls. Hiding or minimizing
-   the window suspends polling and rendering; remapping resumes cleanly. The
+3. Subscribe to the v2 `CMD_VIS_STREAM` stream on a worker thread while the
+   window is visible, at `refresh_ms` (the visualizer's request, overridden by
+   `--interval`, default 50 ms, clamped to 10–1000 ms), and keep the latest
+   frame in a one-slot mailbox. Fall back to `CMD_VIS_FRAME` polling when the
+   core is legacy or lacks the stream capability. The drawing area's frame
+   clock renders every visible frame, passing a fresh frame when one arrived
+   or replaying the last frame with `XMMS_VIS_CLIENT_FRAME_STALE` set between
+   updates. Hiding or minimizing the window closes the stream or suspends
+   polling and stops rendering; remapping resumes cleanly. The
    host uses a `GtkGLArea` when GL is available and falls back to a
    `GtkPicture` otherwise.
    For visualization windows, `XMMS_VIS_GSK_RENDERER` takes precedence over
@@ -134,9 +147,9 @@ and channels alongside the buffers.
    diagnostics.
    An empty frame clears the host surface before `render()`, so a visualizer
    that ignores the flag cannot leave a stale frame on screen.
-4. On poll failure, retry for three seconds; if the core is still
-   unreachable, quit the main loop. Otherwise close the window and unload the
-   module.
+4. On stream disconnection or poll failure, reconnect and retry for three
+   seconds; if the core is still unreachable, quit the main loop. Otherwise
+   close the window and unload the module.
 
 The host owns the window, so fullscreen is a host concern: `F11` or
 `Alt+Enter` toggles `gtk_window_fullscreen()`, and `Escape` leaves fullscreen.

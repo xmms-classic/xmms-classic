@@ -3,6 +3,7 @@
 #include "test-ctrlserver-support.h"
 #include "../xmms/vis_frame.h"
 #include "../xmms/vis_frame_request.h"
+#include "test-ctrlserver-vis-stream.h"
 
 static gchar *path;
 static gint legacy_time = 100;
@@ -238,6 +239,12 @@ int main(int argc, char **argv)
 			test_vis_empty_frame_is_defined);
 	g_test_add_func("/ctrlserver/vis-prepared-cache",
 			test_prepared_legacy_frame_and_socket_progress);
+	g_test_add_func("/ctrlserver/vis-stream-wire",
+			test_vis_stream_wire_layout);
+	g_test_add_func("/ctrlserver/vis-stream-title-stale",
+			test_vis_stream_hub_title_and_stale);
+	g_test_add_func("/ctrlserver/vis-stream-stalled-control",
+			test_vis_stream_hub_stalled_and_control);
 	int result = g_test_run();
 	g_unlink(path);
 	g_free(path);

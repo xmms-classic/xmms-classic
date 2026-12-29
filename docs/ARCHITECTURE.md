@@ -324,9 +324,9 @@ overwriting newer saved values. Plugin-private sections still use direct
 [shared-settings.md](architecture/shared-settings.md).
 
 Vis host plugins are out of process too. `xmms-vis` loads a vis host plugin
-built against the thin client ABI, polls ready frames over the control
-socket, and draws them in its own Wayland-first window; see
-[vis-client-abi.md](architecture/vis-client-abi.md).
+built against the thin client ABI, consumes the dedicated v2 vis frame stream
+with v1 polling as the fallback, and draws frames in its own Wayland-first
+window; see [vis-client-abi.md](architecture/vis-client-abi.md).
 
 ---
 
@@ -369,7 +369,7 @@ flowchart TB
 | Thread | Created by | Work | May touch |
 | --- | --- | --- | --- |
 | **GTK main** | `main()` | GTK events, drawing, playlist model, config, applying control commands | Everything on the UI side |
-| **Control socket reader** | `setup_ctrlsocket()` | Accept clients, parse frames, answer read-only getters and `CMD_VIS_FRAME`, queue model/UI work and wake the main context | Socket buffers, the packet queue, read-only core queries under their locks, the vis frame buffer and FFT state under their locks |
+| **Control socket reader** | `setup_ctrlsocket()` | Accept clients, parse frames, answer read-only getters and `CMD_VIS_FRAME`, schedule v2 `CMD_VIS_STREAM` frames, queue model/UI work and wake the main context | Socket buffers, the packet queue, vis stream slots, read-only core queries under their locks, the vis frame buffer and FFT state under their locks |
 | **Playlist get-info** | `playlist_start_get_info_thread()` | Probe missing titles and lengths | Copies filenames under `PL_LOCK`, then probes without it |
 | **Playlist persist** | `playlist_persist_start()` | Debounce dirty playlist changes and atomically write the default `xmms.m3u` snapshot | Copies entries under `PL_LOCK`, then formats and writes outside it |
 | **Input decode** | Each Input plugin's `play_file()` | Decode, tap vis, capture the frame, wait for `buffer_free()`, call `write_audio()` | The plugin's own state, the vis queue and frame buffer, the output ring, metadata callbacks |
