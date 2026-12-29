@@ -23,6 +23,7 @@
 #include "window_geometry.h"
 #include "window_startup.h"
 #include "playlistwin.h"
+#include "skinnedwin_align.h"
 #include <math.h>
 #include <string.h>
 
@@ -354,6 +355,7 @@ static void sw_enter_enlarged_view(gint new_scale, SkinnedWindow *main_sw,
 	}
 	if (have_cvr && cvr.apply_geometry)
 		cvr.apply_geometry(slots[3].x, slots[3].y, 275, 232);
+	skinnedwin_align_start(slots, TRUE, TRUE);
 }
 
 void skinnedwin_layout_place_shown(SkinnedWindow * sw)
@@ -419,6 +421,7 @@ void skinnedwin_set_scale_all(gint new_scale)
 		window_layout_forget_scale(old_scale);
 		playlistwin_apply_size(pl_w, pl_h);
 		sw_apply_layout(new_scale, saved, all_present, cw, ch);
+		skinnedwin_align_start(saved, FALSE, FALSE);
 		return;
 	}
 	sw_capture_layout(old_scale, rects, present, &cover_skin_w,
@@ -445,6 +448,7 @@ void skinnedwin_set_scale_all(gint new_scale)
 				  new_w, new_h, cover_skin_w, cover_skin_h);
 	sw_apply_layout(new_scale, out, out_present, cover_skin_w,
 			cover_skin_h);
+	skinnedwin_align_start(out, FALSE, cfg.enlarge_view_active);
 }
 
 void skinnedwin_layout_sync(void)
