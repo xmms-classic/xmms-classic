@@ -26,6 +26,24 @@
 
 static gchar *test_home;
 
+static void reset_user_files(void)
+{
+	static const gchar *const files[] = {
+		"eq.preset", "eq.auto_preset",
+		"eq.preset.pre-db-v1.bak",
+		"eq.auto_preset.pre-db-v1.bak", "partial.preset"
+	};
+	gchar *path;
+	gint i;
+
+	for (i = 0; i < (gint) G_N_ELEMENTS(files); i++)
+	{
+		path = g_build_filename(test_home, ".xmms", files[i], NULL);
+		g_remove(path);
+		g_free(path);
+	}
+}
+
 static gboolean allocations_are_perturbed(void)
 {
 	guchar *probe = g_malloc(sizeof (EqPreset));
@@ -62,6 +80,7 @@ static void test_incomplete_preset_file_neutralizes_missing_fields(void)
 	gfloat auto_bands[EQP_BANDS] = { 0 };
 	gboolean ok;
 
+	reset_user_files();
 	auto_bands[9] = 1.0f;
 
 	if (!allocations_are_perturbed())
@@ -138,6 +157,7 @@ static void test_damaged_store_recovers_and_blocks_automatic_write(void)
 	gboolean exists;
 	gint i;
 
+	reset_user_files();
 	g_assert_true(eq_gain_legacy_to_db(5.0, &expected));
 	write_user_file("eq.preset",
 			"[Presets]\nPreset0=Good\nPreset1=Bad\n\n"
@@ -178,6 +198,7 @@ static void test_future_store_is_preserved(void)
 	EqPresetStore *store;
 	gchar *before, *after, *path;
 
+	reset_user_files();
 	write_user_file("eq.preset",
 			"[Presets]\nPreset0=Future\nGainFormat=db-v2\n\n"
 			"[Future]\nPreamp=1\nBand0=2\n");
@@ -212,6 +233,7 @@ static void test_standalone_partial_and_invalid(void)
 	gchar *path;
 	gint i;
 
+	reset_user_files();
 	for (i = 0; i < EQP_BANDS; i++)
 		bands[i] = -3.0f;
 	path = g_build_filename(test_home, ".xmms", "partial.preset", NULL);
@@ -264,6 +286,7 @@ static void test_auto_load_continues_after_empty_or_invalid(void)
 	gboolean ok;
 	gint i;
 
+	reset_user_files();
 	for (i = 0; i < EQP_BANDS; i++)
 	{
 		bands[i] = 1.0f + i * 0.5f;
