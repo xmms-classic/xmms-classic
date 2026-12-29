@@ -398,7 +398,6 @@ static void test_equalizer_keys_adjust_gain(void)
 	gboolean exited = FALSE;
 	gint status = 0;
 	gdouble band0 = 0.0, preamp = 0.0;
-	const gdouble legacy_per_db = 1.660964047443681;
 
 	runtime_directory = g_dir_make_tmp("xmms-keyboard-shortcuts-XXXXXX",
 					   &error);
@@ -426,8 +425,8 @@ static void test_equalizer_keys_adjust_gain(void)
 					"equalizer_band0", &band0));
 	g_assert_true(config_read_float(runtime_directory,
 					"equalizer_preamp", &preamp));
-	g_assert_cmpfloat_with_epsilon(band0, 0.96 * legacy_per_db, 1e-3);
-	g_assert_cmpfloat_with_epsilon(preamp, 0.96 * legacy_per_db, 1e-3);
+	g_assert_cmpfloat_with_epsilon(band0, 0.96, 1e-3);
+	g_assert_cmpfloat_with_epsilon(preamp, 0.96, 1e-3);
 	remove_tree(runtime_directory);
 	g_free(runtime_directory);
 }

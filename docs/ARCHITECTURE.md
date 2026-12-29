@@ -146,13 +146,13 @@ local notifications and actions instead.
 | Main window | `mainwin_window.c`, `mainwin_view.c`, `mainwin_controls.c`, `mainwin_events.c`, `mainwin_menu*.c`, `mainwin_idle.c` |
 | Playlist model | `playlist.c`, `playlist_playback.c`, `playlist_load.c`, `playlist_sort.c`, `playlist_info.c`, `playlist_api.c`, `playlist_persist.c`, `playlist_notify.c`, `playback_notify.c`, `playlist_transition.c` |
 | Playlist window | `playlistwin.c`, `playlistwin_content.c`, `playlistwin_input.c`, `playlistwin_dialogs.c`, `playlistwin_menu.c`, `playlistwin_delete.c` |
-| Equalizer | `equalizer.c`, `equalizer_window.c`, `equalizer_keys.c`, `eq_state.c`, `eq_presets*.c` |
+| Equalizer | `equalizer.c`, `equalizer_window.c`, `equalizer_keys.c`, `eq_state.c`, `eq_gain.c`, `eq_display.c`, `eq_graph.c`, `eq_slider.c`, `eq_store_format.c`, `eq_presets*.c`, `eq_presets_store*.c` |
 | Skinned windows | `skinnedwin.c`, `skinnedwin_chrome.c`, `skinnedwin_layout.c`, `dock.c` |
 | Widget kit | `widget.c`, `pbutton.c`, `tbutton.c`, `sbutton.c`, `hslider.c`, `textbox.c`, `svis.c`, `menurow.c`, `playstatus.c`, `number.c` |
 | Skin pipeline | `skin.c`, `bmp.c`, `bitmapfont.c`, `defskin/` |
 | Playback glue | `input.c`, `output.c`, `effect.c`, `visualization.c`, `vis_frame.c`, `general.c`, `outputplugin.c`, `pluginenum.c` |
 | Control plane | `controlsocket.c`, `controlsocket_actions.c`, `control_dispatch.c` (queued owner dispatch), `control_server.c` (display-free command handler), `control_backend.c` (core adapter) |
-| Configuration | `mainwin_config.c`, `util_config.c`, `main.h` (`Config cfg`) |
+| Configuration | `mainwin_config.c`, `config_eq.c`, `config_save.c`, `config_persist*.c`, `util_config.c`, `main.h` (`Config cfg`) |
 
 ---
 
@@ -401,7 +401,7 @@ thread only; audio threads never block on UI; slow I/O happens outside
 flowchart LR
     PL["Playlist entry"] -->|"playlist_play"| IN["input_play<br/>first is_our_file() wins"]
     IN -->|"play_file"| DEC["Input decode thread"]
-    EQ["Equalizer"] -->|"input_set_eq"| DEC
+    EQ["Equalizer"] -->|"input_set_eq_db"| DEC
     DEC -->|"add_vis_pcm<br/>written_time"| VQ["vis queue"]
     DEC -->|"write_audio"| W["Output adapter<br/>alsa / disk_writer"]
     W -->|"Output/core write"| FX["Effect chain<br/>query_format · mod_samples"]
@@ -413,8 +413,10 @@ flowchart LR
 
 Two details matter for readers of the code:
 
-- **The equalizer is input-side.** It goes through `InputPlugin.set_eq`, not
-  through the Effect chain, so only decoders that implement it filter audio.
+- **The equalizer is input-side.** The host prefers the optional
+  `get_iplugin_eq_db_v1` extension with native dB gains and falls back to
+  `InputPlugin.set_eq` in legacy units. It does not go through the Effect
+  chain, so only decoders that implement equalization filter audio.
 - **Effects and conversion run on the producer side.** The adapter's
   `OutputCoreEffectOps.process` is called from `output_core_write()` on the
   decode thread, before samples enter the ring. The worker applies pending
@@ -524,7 +526,7 @@ fills in, so it does not link against the `xmms-classic` executable.
 | --- | --- |
 | `~/.xmms/config` | Key/value `ConfigFile` data: `cfg` fields, plugin enable lists and basenames, window state |
 | `~/.xmms/xmms.m3u` | Default playlist, loaded at startup, saved by the debounced background writer and flushed on exit |
-| `~/.xmms/eq.preset`, `~/.xmms/eq.auto_preset` | User and automatic equalizer presets |
+| `~/.xmms/eq.preset`, `~/.xmms/eq.auto_preset` | User and automatic equalizer presets; `config` and these stores carry `db-v1` gain markers and one-time `.pre-db-v1.bak` backups after migration |
 | `~/.xmms/Skins/` | User skins (directory or archive export) |
 | `~/.xmms/Plugins/` | User plugin `.so` files; legacy subdirectories are still scanned |
 | `~/.xmms/Covers/` | CoverViewerXP cover images; `XMMS_USER_DIR` overrides the location |
@@ -591,7 +593,7 @@ live in [build-and-test.md](architecture/build-and-test.md).
 | Trace a click to playback | [UI interaction](architecture/ui-interaction.md) |
 | Work on skinned window sizing, double size, shapes, or docking | [Skinned windows](architecture/skinned-windows.md), [ADR-0008](adr/0008-baseline-relative-skin-scale.md) |
 | Change decode, effects, buffering, or device output | [Processing pipeline](architecture/processing-pipeline.md), [ADR-0004](adr/0004-output-core-owns-the-pipeline.md) |
-| Plan the equalizer gain migration | [ADR-0019](adr/0019-equalizer-gain-in-decibels.md) |
+| Understand equalizer gain migration and its implementation record | [Equalizer migration](architecture/equalizer-migration.md), [ADR-0019](adr/0019-equalizer-gain-in-decibels.md) |
 | Add or debug a plugin | [Plugin system](architecture/plugin-system.md) |
 | Control the player from another process | [External control](architecture/external-control.md) |
 | Write or run a vis host plugin | [Vis client ABI](architecture/vis-client-abi.md), [ADR-0009](adr/0009-vis-host-plugin-layout.md) |

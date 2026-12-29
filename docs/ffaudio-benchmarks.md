@@ -34,8 +34,10 @@ python3 tools/bench-input.py footprint \
 `build/debug/plugins/Input`); repeat it or
 pass `--module NAME=PATH`. `--processing eq` repeats with the plugin's
 `set_eq` callback when it exists (`--processing both` runs both). Legacy
-WAV, AAC and Vorbis input plugins do not expose input processing; mpg123
-applies its ten-band EQ.
+WAV, AAC and Vorbis input plugins do not expose input processing; mpg123 and
+the FFmpeg `ffaudio` plugin apply their ten-band EQ through that callback.
+After the decibel migration the callback still takes legacy units and converts
+internally, so historical trial units remain comparable.
 
 `footprint` measures module bytes, the `ldd` dependency closure, the owning
 DPKG packages and their installed sizes, an optional staged tree, and an

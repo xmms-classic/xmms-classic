@@ -34,6 +34,11 @@ build against main and measures Preferences open and window toggling
 with the tracer off. [Raw pairs](2026-12-26-disabled-overhead.txt)
 include a partial earlier run.
 
+[Equalizer decibel migration](2026-12-29-equalizer-db.md) compares mpg123
+with and without equalization against the historical input benchmark after
+the native dB migration; its seek workload is recorded as missing coverage
+because the shared input harness asserts during seek warm-up.
+
 ## Running a trace
 
 Set `XMMS_TRACE=1` and `XMMS_TRACE_FILE=<path>`. Processes the core spawns

@@ -137,9 +137,17 @@ is_our_file → play_file → (decode thread)
 | `is_our_file` | Probe; first match wins |
 | `play_file` / `stop` / `pause` / `seek` | Transport |
 | `get_time` | ms position, or `-1` EOF / `-2` output failure |
-| `set_eq` | Optional decoder-side equalizer |
+| `set_eq` | Optional decoder-side equalizer in legacy XMMS units |
 | `get_song_info` / `file_info_box` / `scan_dir` | Metadata & browsing |
 | `output` | Filled by core; decoder’s only link to the sink |
+
+Input modules may additionally export the optional `get_iplugin_eq_db_v1`
+symbol. It returns an `XmmsInputEqDbV1` descriptor for the module's
+`InputPlugin` with a native decibel setter and ten band frequencies. The host
+validates the descriptor's magic, version, size, plugin pointer, setter and
+frequencies before use, and otherwise falls back to `InputPlugin.set_eq`.
+Bundled mpg123 and ffaudio export the extension and keep `set_eq` for older
+hosts; the installed vtable layout is unchanged.
 
 ### OutputPlugin — buffer & device
 

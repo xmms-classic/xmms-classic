@@ -21,7 +21,7 @@ Primary sources:
 | Playlist window | [`xmms/playlistwin.c`](../../xmms/playlistwin.c) and `playlistwin_content.c`, `playlistwin_input.c`, `playlistwin_dialogs.c`, `playlistwin_menu.c`, `playlistwin_delete.c` |
 | Playlist model | [`xmms/playlist.c`](../../xmms/playlist.c) and `playlist_playback.c`, `playlist_load.c`, `playlist_sort.c`, `playlist_info.c`, `playlist_api.c` |
 | Model to view updates | [`xmms/playlist_notify.c`](../../xmms/playlist_notify.c) |
-| Equalizer window | [`xmms/equalizer.c`](../../xmms/equalizer.c) and `equalizer_window.c`, `equalizer_keys.c`, `eq_state.c`, `eq_presets*.c`, `eq_configure.c` |
+| Equalizer window | [`xmms/equalizer.c`](../../xmms/equalizer.c) and `equalizer_window.c`, `equalizer_keys.c`, `eq_state.c`, `eq_gain.c`, `eq_display.c`, `eq_slider.c`, `eq_graph.c`, `eq_store_format.c`, `eq_presets*.c`, `eq_presets_store*.c`, `eq_configure.c` |
 | Preferences | [`prefs/prefs_window.c`](../../prefs/prefs_window.c), `prefs/prefs_plugin.c`, `prefs/prefs_options.c`, `prefs/prefs_about.c`, `prefs/prefs_client.c`, [`xmms/prefs_config.c`](../../xmms/prefs_config.c), [`xmms/prefs_launch.c`](../../xmms/prefs_launch.c) |
 | Skins | [`xmms/skin.c`](../../xmms/skin.c) |
 | Window docking | [`xmms/dock.c`](../../xmms/dock.c) |
@@ -266,7 +266,7 @@ flowchart LR
     UI --> OUT["output_* / set_current_output_plugin"]
     UI --> FX["enable_effect_plugin / …"]
     UI --> VIS["enable_vis_plugin / vis_*"]
-    UI --> EQAPI["input_set_eq via equalizerwin_*"]
+    UI --> EQAPI["input_set_eq_db via equalizerwin_*"]
     UI --> SK[load_skin / reload_skin]
     UI --> CFG[cfg fields + save_config]
 
@@ -287,7 +287,7 @@ flowchart LR
 | Next / previous | `playlist_next()` / `prev()` | playlist position + play |
 | Seek | slider → `input_seek(ms)` | Input `seek` + output `flush` |
 | Volume / balance | `input_set_volume(l, r)` | Input override **or** Output volume |
-| Change EQ band | `equalizerwin_set_band()` / `set_preamp()` → `input_set_eq` | Input `set_eq` if implemented |
+| Change EQ band | `equalizerwin_set_band()` / `set_preamp()` → `input_set_eq_db` | Native dB extension or legacy Input `set_eq` if implemented |
 | Change output plugin | prefs → `set_current_output_plugin` | next `open_audio` uses new vtable |
 | Enable effect/vis | prefs checkboxes | `enable_*_plugin` |
 | Show song title | `mainwin_set_info_text` / playlist info | filled by Input via `set_info` |
@@ -365,14 +365,14 @@ sequenceDiagram
     participant ES as eq_slider
     participant EQ as equalizerwin_set_band / set_preamp
     participant CFG as cfg.equalizer_*
-    participant IN as input_set_eq
-    participant IP as InputPlugin.set_eq
+    participant IN as input_set_eq_db
+    participant IP as InputPlugin extension or set_eq
 
     U->>ES: drag band / preamp
     ES->>EQ: equalizerwin_set_band() / set_preamp()
-    EQ->>CFG: write clamped, snapped value
-    EQ->>IN: input_set_eq(on, preamp, bands)
-    IN->>IP: set_eq if non-NULL
+    EQ->>CFG: write clamped dB value
+    EQ->>IN: input_set_eq_db(on, preamp_db, bands_db)
+    IN->>IP: native dB setter or legacy set_eq
 ```
 
 Important for newcomers: **EQ is not an Effect plugin.** It is a main-window
