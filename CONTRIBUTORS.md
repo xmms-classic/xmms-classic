@@ -86,4 +86,4 @@ for the source record and licenses.
 
 | Contributor | GitHub profile | Contributions to XMMS Classic |
 | --- | --- | --- |
-| Tuomo Tuunanen | <https://github.com/tuunanet> | GTK 4 port and Santa DJ Visualization |
+| Tuomo Tuunanen | ([@tuunanet](https://github.com/tuunanet)) | GTK 4 port and Santa DJ Visualization |
