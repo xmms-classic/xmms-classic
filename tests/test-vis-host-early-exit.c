@@ -17,6 +17,7 @@
  *  the Free Software Foundation; either version 2 of the License, or
  *  (at your option) any later version.
  */
+#include <errno.h>
 #include <glib.h>
 #include <glib/gstdio.h>
 #include <signal.h>
@@ -34,6 +35,7 @@
 /* The manager's own wait is 250 ms; anything near two seconds means the
  * old 100 x 20 ms loop survived. */
 #define BOUNDED_WAIT_US (2 * G_TIME_SPAN_SECOND)
+#define PROMPT_RETURN_US (150 * G_TIME_SPAN_MILLISECOND)
 
 static gchar *scratch_home;
 static gchar *config_path;
@@ -45,6 +47,8 @@ static gint spawn_calls;
 static GPid alpha_pid;
 static GPid zulu_pid;
 static GPid beta_pid;
+static GPid spawned_pids[8];
+static gint spawned_count;
 
 static void record_report(const gchar *module_path, gint status)
 {
@@ -70,6 +74,8 @@ static gboolean spawn_sleeper(const gchar *module_path, GPid *pid_out,
 	g_free(sleeper);
 	if (!spawned)
 		return FALSE;
+	if (spawned_count < (gint) G_N_ELEMENTS(spawned_pids))
+		spawned_pids[spawned_count++] = *pid_out;
 	if (!strcmp(module_path, MODULE_ALPHA))
 		alpha_pid = *pid_out;
 	if (!strcmp(module_path, MODULE_ZULU))
@@ -101,6 +107,19 @@ static gboolean fake_spawn(const gchar *host_path, gint session_id,
 	return spawn_sleeper(module_path, pid_out, "30", NULL);
 }
 
+/* The first child exits immediately; a later toggle gets a live host. */
+static gboolean fake_spawn_first_exit(const gchar *host_path,
+				      gint session_id,
+				      const gchar *module_path, GPid *pid_out,
+				      GError **error)
+{
+	(void) host_path;
+	(void) session_id;
+	(void) error;
+	return spawn_sleeper(module_path, pid_out,
+			     spawn_calls == 0 ? "0" : "30", NULL);
+}
+
 /* SIG_IGN survives execve: only SIGKILL ends this child. */
 static void ignore_sigterm_in_child(gpointer data)
 {
@@ -119,11 +138,22 @@ static gboolean fake_spawn_stubborn(const gchar *host_path, gint session_id,
 			     ignore_sigterm_in_child);
 }
 
-static gboolean pid_is_reaped(GPid pid)
+static gboolean pid_is_gone(GPid pid)
 {
-	gint status = 0;
+	return pid > 0 && kill(pid, 0) == -1 && errno == ESRCH;
+}
 
-	return waitpid(pid, &status, WNOHANG) == -1;
+static gboolean pump_until_gone(GPid pid)
+{
+	gint64 deadline = g_get_monotonic_time() + 5 * G_TIME_SPAN_SECOND;
+
+	while (!pid_is_gone(pid))
+	{
+		if (g_get_monotonic_time() > deadline)
+			return FALSE;
+		g_main_context_iteration(NULL, TRUE);
+	}
+	return TRUE;
 }
 
 static void write_enabled_set(const gchar *value)
@@ -177,11 +207,11 @@ static void reset_environment(void)
 	report_path = NULL;
 	report_status = 0;
 	spawn_calls = 0;
+	spawned_count = 0;
 	alpha_pid = 0;
 	zulu_pid = 0;
 	beta_pid = 0;
 	vis_host_lifecycle_set_spawn_func(fake_spawn);
-	vis_host_lifecycle_set_kill_func(NULL);
 	vis_host_lifecycle_set_exit_report_func(record_report);
 }
 
@@ -250,7 +280,7 @@ static void test_user_disable_does_not_report(void)
 	g_assert_true(vis_host_lifecycle_enable(MODULE_ALPHA, &error));
 	g_assert_true(vis_host_lifecycle_disable(MODULE_ALPHA));
 	g_assert_cmpint(report_calls, ==, 0);
-	g_assert_true(pid_is_reaped(alpha_pid));
+	g_assert_true(pump_until_gone(alpha_pid));
 }
 
 static void test_shutdown_does_not_report(void)
@@ -264,7 +294,7 @@ static void test_shutdown_does_not_report(void)
 	vis_host_lifecycle_shutdown();
 
 	g_assert_cmpint(report_calls, ==, 0);
-	g_assert_true(pid_is_reaped(alpha_pid));
+	g_assert_true(pid_is_gone(alpha_pid));
 }
 
 static void test_disable_of_a_stubborn_child_is_bounded(void)
@@ -282,8 +312,43 @@ static void test_disable_of_a_stubborn_child_is_bounded(void)
 	started = g_get_monotonic_time();
 	g_assert_true(vis_host_lifecycle_disable(MODULE_ALPHA));
 	elapsed = g_get_monotonic_time() - started;
+	g_assert_cmpint(elapsed, <, PROMPT_RETURN_US);
+	g_assert_true(pump_until_gone(alpha_pid));
+	elapsed = g_get_monotonic_time() - started;
 	g_assert_cmpint(elapsed, <, BOUNDED_WAIT_US);
-	g_assert_true(pid_is_reaped(alpha_pid));
+}
+
+static void test_rapid_toggle_after_early_exit_keeps_new_host(void)
+{
+	GError *error = NULL;
+	GPid old_pid;
+	GPid new_pid;
+	gchar *value;
+
+	reset_environment();
+	vis_host_lifecycle_set_spawn_func(fake_spawn_first_exit);
+	vis_host_lifecycle_init(37);
+
+	g_assert_true(vis_host_lifecycle_enable(MODULE_ALPHA, &error));
+	old_pid = spawned_pids[0];
+	g_assert_true(vis_host_lifecycle_disable(MODULE_ALPHA));
+	g_assert_true(vis_host_lifecycle_enable(MODULE_ALPHA, &error));
+	g_assert_cmpint(spawn_calls, ==, 2);
+	new_pid = spawned_pids[1];
+	g_assert_cmpint(new_pid, !=, old_pid);
+
+	/* The early exit is observed after the toggle; it must stay silent
+	 * and leave the new host enabled. */
+	g_assert_true(pump_until_gone(old_pid));
+	g_assert_cmpint(report_calls, ==, 0);
+	g_assert_true(vis_host_lifecycle_enabled(MODULE_ALPHA));
+	value = read_enabled_set();
+	g_assert_cmpstr(value, ==, "libalpha.so");
+	g_free(value);
+
+	vis_host_lifecycle_shutdown();
+	g_assert_true(pid_is_gone(new_pid));
+	g_assert_cmpint(report_calls, ==, 0);
 }
 
 static void test_shutdown_of_many_stubborn_children_shares_one_wait(void)
@@ -299,15 +364,16 @@ static void test_shutdown_of_many_stubborn_children_shares_one_wait(void)
 	g_assert_true(vis_host_lifecycle_enable(MODULE_ALPHA, &error));
 	g_assert_true(vis_host_lifecycle_enable(MODULE_ZULU, &error));
 	g_assert_true(vis_host_lifecycle_enable(MODULE_BETA, &error));
+	g_assert_true(vis_host_lifecycle_disable(MODULE_ALPHA));
 
 	started = g_get_monotonic_time();
 	vis_host_lifecycle_shutdown();
 	elapsed = g_get_monotonic_time() - started;
 	g_assert_cmpint(elapsed, <, BOUNDED_WAIT_US);
 
-	g_assert_true(pid_is_reaped(alpha_pid));
-	g_assert_true(pid_is_reaped(zulu_pid));
-	g_assert_true(pid_is_reaped(beta_pid));
+	g_assert_true(pid_is_gone(alpha_pid));
+	g_assert_true(pid_is_gone(zulu_pid));
+	g_assert_true(pid_is_gone(beta_pid));
 }
 
 static void remove_scratch_home(void)
@@ -341,6 +407,8 @@ int main(int argc, char **argv)
 			test_shutdown_does_not_report);
 	g_test_add_func("/vis-host-early-exit/disable-bounded",
 			test_disable_of_a_stubborn_child_is_bounded);
+	g_test_add_func("/vis-host-early-exit/rapid-toggle-keeps-new-host",
+			test_rapid_toggle_after_early_exit_keeps_new_host);
 	g_test_add_func("/vis-host-early-exit/shutdown-bounded",
 			test_shutdown_of_many_stubborn_children_shares_one_wait);
 
