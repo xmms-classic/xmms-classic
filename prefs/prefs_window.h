@@ -13,5 +13,6 @@ void prefs_window_load_async(PrefsWindow *window,
 GtkWidget *prefs_window_widget(PrefsWindow *window);
 void prefs_window_show_vis_page(PrefsWindow *window);
 void prefs_window_show_about_page(PrefsWindow *window);
+void prefs_window_show_page(PrefsWindow *window, const gchar *page);
 
 #endif

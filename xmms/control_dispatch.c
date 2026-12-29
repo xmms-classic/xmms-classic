@@ -123,6 +123,7 @@ static gboolean v2_status_command(guint32 command)
 	case CMD_CONFIG_SET:
 	case CMD_CLIENT_REGISTER:
 	case CMD_CLIENT_UNREGISTER:
+	case CMD_CLIENT_SHOW:
 		return TRUE;
 	default:
 		return FALSE;

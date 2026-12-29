@@ -928,6 +928,8 @@
       ],
       "policy": "required",
       "required_cases": [
+        "/ctrlserver/client-show-inband",
+        "/ctrlserver/client-show-legacy",
         "/ctrlserver/empty-identity",
         "/ctrlserver/partial-registration-deadline",
         "/ctrlserver/registration",
@@ -936,6 +938,7 @@
         "/ctrlserver/registration-retained",
         "/ctrlserver/registration-status-overflow",
         "/ctrlserver/registration-unexpected-data",
+        "/ctrlserver/shutdown-broadcast",
         "/ctrlserver/subscription-dropped-position-resync",
         "/ctrlserver/subscription-dropped-revision-resync",
         "/ctrlserver/subscription-intentional-exit",
@@ -2662,7 +2665,9 @@
         "/prefslaunch/batched-startup-failure",
         "/prefslaunch/failed-save-recovery",
         "/prefslaunch/interrupted-apply-reconcile",
+        "/prefslaunch/legacy-show-all",
         "/prefslaunch/lifecycle",
+        "/prefslaunch/present-pages-single-spawn",
         "/prefslaunch/slow-peer"
       ]
     },
