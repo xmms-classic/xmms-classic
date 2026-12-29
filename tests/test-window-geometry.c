@@ -20,6 +20,7 @@
 #include <string.h>
 #include "xmms/main.h"
 #include "window_geometry.h"
+#include "instance_identity.h"
 
 static void test_geometry_validation_states(void)
 {
@@ -323,6 +324,90 @@ static void test_positions_write_preserves_when_saving_disabled(void)
 	xmms_cfg_free(file);
 }
 
+static void test_instance_sections_isolated(void)
+{
+	ConfigFile *file = xmms_cfg_new();
+	Config primary, secondary, read;
+	gint value = 0;
+
+	memset(&primary, 0, sizeof (primary));
+	primary.save_window_position = TRUE;
+	primary.player_x = 10;
+	primary.player_y = 20;
+	primary.playlist_x = 30;
+	primary.playlist_y = 40;
+	primary.playlist_width = 400;
+	primary.playlist_height = 240;
+	primary.equalizer_x = 50;
+	primary.equalizer_y = 60;
+	instance_identity_set_session(0);
+	window_geometry_write_config(file, &primary);
+	window_positions_write_config(file, &primary);
+	xmms_cfg_write_int(file, "coverviewerxp", "window_x", 70);
+	xmms_cfg_write_int(file, "coverviewerxp", "window_y", 80);
+
+	memset(&secondary, 0, sizeof (secondary));
+	secondary.save_window_position = TRUE;
+	secondary.player_x = 510;
+	secondary.player_y = 520;
+	secondary.playlist_x = 530;
+	secondary.playlist_y = 540;
+	secondary.playlist_width = 550;
+	secondary.playlist_height = 300;
+	secondary.equalizer_x = 560;
+	secondary.equalizer_y = 570;
+	instance_identity_set_session(1);
+	g_assert_cmpstr(instance_identity_config_section(), ==,
+			"xmms.session.1");
+	g_assert_cmpstr(instance_identity_cover_section(), ==,
+			"coverviewerxp.session.1");
+	window_geometry_write_config(file, &secondary);
+	window_positions_write_config(file, &secondary);
+	xmms_cfg_write_int(file, "coverviewerxp.session.1", "window_x", 580);
+	xmms_cfg_write_int(file, "coverviewerxp.session.1", "window_y", 590);
+
+	g_assert_true(xmms_cfg_read_int(file, "xmms", "player_x", &value));
+	g_assert_cmpint(value, ==, 10);
+	g_assert_true(xmms_cfg_read_int(file, "xmms", "playlist_width",
+					&value));
+	g_assert_cmpint(value, ==, 400);
+	g_assert_true(xmms_cfg_read_int(file, "coverviewerxp", "window_x",
+					&value));
+	g_assert_cmpint(value, ==, 70);
+	g_assert_true(xmms_cfg_read_int(file, "xmms.session.1", "player_x",
+					&value));
+	g_assert_cmpint(value, ==, 510);
+	g_assert_true(xmms_cfg_read_int(file, "xmms.session.1",
+					"playlist_height", &value));
+	g_assert_cmpint(value, ==, 300);
+	g_assert_true(xmms_cfg_read_int(file, "coverviewerxp.session.1",
+					"window_x", &value));
+	g_assert_cmpint(value, ==, 580);
+
+	memset(&read, 0, sizeof (read));
+	window_geometry_read_config(file, &read);
+	window_positions_read_config(file, &read);
+	g_assert_cmpint(read.player_x, ==, 510);
+	g_assert_cmpint(read.player_y, ==, 520);
+	g_assert_cmpint(read.playlist_width, ==, 550);
+	g_assert_cmpint(read.playlist_height, ==, 300);
+	g_assert_cmpint(read.equalizer_x, ==, 560);
+	g_assert_cmpint(read.cover_x, ==, 580);
+	g_assert_cmpint(read.cover_y, ==, 590);
+
+	instance_identity_set_session(0);
+	memset(&read, 0, sizeof (read));
+	window_geometry_read_config(file, &read);
+	window_positions_read_config(file, &read);
+	g_assert_cmpint(read.player_x, ==, 10);
+	g_assert_cmpint(read.player_y, ==, 20);
+	g_assert_cmpint(read.playlist_width, ==, 400);
+	g_assert_cmpint(read.equalizer_y, ==, 60);
+	g_assert_cmpint(read.cover_x, ==, 70);
+	g_assert_cmpint(read.cover_y, ==, 80);
+	xmms_cfg_free(file);
+}
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
@@ -340,5 +425,7 @@ int main(int argc, char **argv)
 			test_positions_roundtrip_recovery_and_monitor);
 	g_test_add_func("/window-geometry/positions-disabled-preserves",
 			test_positions_write_preserves_when_saving_disabled);
+	g_test_add_func("/window-geometry/instance-sections-isolated",
+			test_instance_sections_isolated);
 	return g_test_run();
 }

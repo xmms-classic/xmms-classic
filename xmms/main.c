@@ -24,6 +24,7 @@
 #include "cvr_first_run_layout.h"
 #include "cvr_upgrade_layout.h"
 #include "window_positions.h"
+#include "instance_identity.h"
 #include "window_recovery_monitor.h"
 #include "window_startup.h"
 #include "vis_host_lifecycle.h"
@@ -280,6 +281,9 @@ int main(int argc, char **argv)
 	if (options.quit)
 		return 0;
 
+	instance_identity_set_session(ctrlsocket_get_session_id());
+	read_instance_window_placement();
+
 	gtk_mcp_init();
 	check_wm_hints();
 	check_pposition();
@@ -318,7 +322,7 @@ int main(int argc, char **argv)
 	create_popups();
 	read_volume(VOLSET_STARTUP);
 
-	filename = xmms_user_path("xmms.m3u");
+	filename = instance_identity_playlist_path();
 	playlist_load(filename);
 	g_free(filename);
 	playlist_set_position(cfg.playlist_position);

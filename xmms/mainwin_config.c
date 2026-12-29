@@ -24,6 +24,7 @@
 #include "eq_store_format.h"
 #include "window_layout.h"
 #include "libxmms/xmms_paths.h"
+#include "instance_identity.h"
 
 void make_xmms_dir(void)
 {
@@ -78,6 +79,46 @@ static gfloat read_config_gain(ConfigFile *cfgfile, const gchar *key,
 	return result == EQ_GAIN_VALUE_VALID ? db : 0.0f;
 }
 
+static void reset_window_placement(Config *c)
+{
+	c->player_x = 20;
+	c->player_y = 20;
+	c->playlist_x = 295;
+	c->playlist_y = 20;
+	c->playlist_width = 300;
+	c->playlist_height = 232;
+	c->equalizer_x = 20;
+	c->equalizer_y = 136;
+	c->cover_x = -1;
+	c->cover_y = -1;
+	c->cover_width = 360;
+	c->cover_height = 360;
+}
+
+void read_instance_window_placement(void)
+{
+	ConfigFile *cfgfile;
+	gchar *filename;
+
+	if (instance_identity_is_primary())
+		return;
+	reset_window_placement(&cfg);
+	cfg.playlist_position = 0;
+	window_layout_reset();
+	filename = xmms_user_path("config");
+	cfgfile = xmms_cfg_open_file(filename);
+	if (!cfgfile)
+		cfgfile = xmms_cfg_new();
+	window_geometry_read_config(cfgfile, &cfg);
+	window_positions_read_config(cfgfile, &cfg);
+	window_layout_read_config(cfgfile);
+	xmms_cfg_read_int(cfgfile,
+			  (gchar *) instance_identity_config_section(),
+			  "playlist_position", &cfg.playlist_position);
+	xmms_cfg_free(cfgfile);
+	g_free(filename);
+}
+
 void read_config(void)
 {
 	ConfigFile *cfgfile;
@@ -92,8 +133,6 @@ void read_config(void)
 	window_layout_reset();
 	memset(&cfg, 0, sizeof (Config));
 	cfg.autoscroll = TRUE;
-	cfg.player_x = 20;
-	cfg.player_y = 20;
 	cfg.always_on_top = FALSE;
 	cfg.sticky = FALSE;
 	cfg.always_show_cb = TRUE;
@@ -117,21 +156,12 @@ void read_config(void)
 	cfg.mainwin_use_xfont = FALSE;
 	cfg.use_pl_metadata = TRUE;
 
-	cfg.playlist_x = 295;
-	cfg.playlist_y = 20;
-	cfg.playlist_width = 300;
-	cfg.playlist_height = 232;
 	cfg.playlist_transparent = FALSE;
 
 	cfg.filesel_path = NULL;
 	cfg.playlist_path = NULL;
 
-	cfg.equalizer_x = 20;
-	cfg.equalizer_y = 136;
-	cfg.cover_x = -1;
-	cfg.cover_y = -1;
-	cfg.cover_width = 360;
-	cfg.cover_height = 360;
+	reset_window_placement(&cfg);
 
 	cfg.snap_distance = 10;
 	cfg.window_scale = 0;

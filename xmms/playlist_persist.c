@@ -9,6 +9,7 @@
 #include "xmms.h"
 #include "playlist_internal.h"
 #include "playlist_persist.h"
+#include "instance_identity.h"
 #include "libxmms/xmms_paths.h"
 
 #include <errno.h>
@@ -235,7 +236,7 @@ static gboolean persist_save_default(guint64 generation, gboolean metadata)
 		return TRUE;
 	}
 	g_mutex_unlock(&persist_lock);
-	filename = xmms_user_path("xmms.m3u");
+	filename = instance_identity_playlist_path();
 	ok = persist_write_playlist(filename, FALSE, metadata, generation);
 	g_free(filename);
 	G_UNLOCK(persist_file_lock);
