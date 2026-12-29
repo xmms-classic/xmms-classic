@@ -326,13 +326,15 @@ request. [CONTRIBUTING.md](CONTRIBUTING.md) covers the remaining conventions.
 
 ## Related projects
 
-Two independent projects cover the same ground with different goals. Neither
+Three independent projects cover the same ground with different goals. None
 is affiliated with this repository.
 
 - [XMMS Resuscitated](https://gitlab.com/cschalle/xmms-resuscitated) rebuilds
   XMMS on GTK 4 and GStreamer and ships as a Flatpak.
 - [xubamp](https://github.com/hec-ovi/xubamp) is a from-scratch Rust
   reimplementation of Winamp 2.9x for Wayland and PipeWire.
+- [Popamp](https://github.com/popamp/popamp) is a Rust Winamp-style player
+  with vector skins, classic `.wsz` support and sandboxed plug-ins.
 
 ## Lineage and credits
 
