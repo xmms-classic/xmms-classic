@@ -8,6 +8,7 @@
 #include "network.h"
 #include "policy.h"
 #include "replaygain.h"
+#include "eq_db.h"
 #include "../ffmpeg/decoder.h"
 #include "../ffmpeg/stream.h"
 #include "xmms/playlist.h"
@@ -41,14 +42,14 @@ static gint16 ffaudio_vis_buffer[512 * 2];
 static gint16 ffaudio_out_buffer[512 * 2];
 static float ffaudio_eq_buffer[512 * 2];
 
-static void ffaudio_set_eq(int on, float preamp, float *bands)
+void ffaudio_store_eq(int on, gfloat preamp_db, const gfloat *bands_db)
 {
 	g_mutex_lock(&eq_lock);
 	eq_on = on;
 	if (on)
 	{
-		eq_preamp = preamp;
-		memcpy(eq_bands, bands, sizeof eq_bands);
+		eq_preamp = preamp_db;
+		memcpy(eq_bands, bands_db, sizeof eq_bands);
 	}
 	eq_generation++;
 	g_mutex_unlock(&eq_lock);
@@ -481,7 +482,7 @@ static InputPlugin plugin = {
 	.pause = ffaudio_pause,
 	.seek = ffaudio_seek,
 	.get_time = ffaudio_time,
-	.set_eq = ffaudio_set_eq,
+	.set_eq = ffaudio_eq_set_legacy,
 };
 
 InputPlugin *get_iplugin_info(void)

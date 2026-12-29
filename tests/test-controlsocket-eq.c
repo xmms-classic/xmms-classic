@@ -96,12 +96,13 @@ void local_action_main_win_toggle(gboolean show) { (void) show; }
 void local_action_show_all_windows(void) {}
 void local_action_show_skinned_windows(void) {}
 
-void input_set_eq(int on, float preamp, float *bands)
+gboolean input_set_eq_db(int on, float preamp, const float *bands)
 {
 	eq_calls++;
 	eq_on = on;
 	eq_preamp = preamp;
 	memcpy(eq_bands, bands, sizeof eq_bands);
+	return TRUE;
 }
 
 const XmmsCtrlBackend *ctrlsocket_backend(void) { return &test_backend; }
@@ -227,10 +228,10 @@ static void test_roundtrip_order(void)
 	assert_state(db_of(legacy_preamp), expected);
 	g_assert_cmpint(eq_calls, >, 0);
 	g_assert_cmpint(eq_on, ==, TRUE);
-	g_assert_cmpfloat_with_epsilon(eq_preamp, legacy_preamp, 1e-4);
+	g_assert_cmpfloat_with_epsilon(eq_preamp, db_of(legacy_preamp), 1e-4);
 	for (i = 0; i < 10; i++)
-		g_assert_cmpfloat_with_epsilon(eq_bands[i], legacy_bands[i],
-					       1e-4);
+		g_assert_cmpfloat_with_epsilon(eq_bands[i],
+					       db_of(legacy_bands[i]), 1e-4);
 
 	xmms_remote_set_eq_preamp(0, -7.0f);
 	pump_owner();
@@ -316,10 +317,9 @@ static void test_clamps_finite(void)
 	pump_owner();
 	assert_state(12.0f, expected);
 	g_assert_cmpfloat_with_epsilon(cfg.equalizer_preamp, 12.0f, 1e-5);
-	g_assert_cmpfloat_with_epsilon(eq_preamp, legacy_of(12.0f), 1e-4);
+	g_assert_cmpfloat_with_epsilon(eq_preamp, 12.0f, 1e-4);
 	for (i = 0; i < 10; i++)
-		g_assert_cmpfloat_with_epsilon(eq_bands[i],
-					       legacy_of(expected[i]), 1e-4);
+		g_assert_cmpfloat_with_epsilon(eq_bands[i], expected[i], 1e-4);
 
 	xmms_remote_get_eq(0, &preamp, &got);
 	g_assert_nonnull(got);

@@ -28,11 +28,12 @@ void draw_widget(void *w)
 	(void) w;
 }
 
-void input_set_eq(int on, float preamp, float *bands)
+gboolean input_set_eq_db(int on, float preamp, const float *bands)
 {
 	(void) on;
 	(void) preamp;
 	(void) bands;
+	return TRUE;
 }
 
 void input_get_eq_info(InputEqInfo * info)

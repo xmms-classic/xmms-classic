@@ -32,7 +32,7 @@ static gint eq_on;
 static gfloat eq_preamp;
 static gfloat eq_bands[EQ_STATE_BANDS];
 
-void input_set_eq(int on, float preamp, float *bands)
+gboolean input_set_eq_db(int on, float preamp, const float *bands)
 {
 	gint i;
 
@@ -41,6 +41,7 @@ void input_set_eq(int on, float preamp, float *bands)
 	eq_preamp = preamp;
 	for (i = 0; i < EQ_STATE_BANDS; i++)
 		eq_bands[i] = bands[i];
+	return TRUE;
 }
 
 static void reset_state(void)
@@ -53,14 +54,6 @@ static void reset_state(void)
 	eq_preamp = 0.0f;
 	for (i = 0; i < EQ_STATE_BANDS; i++)
 		eq_bands[i] = 0.0f;
-}
-
-static gfloat legacy_of(gfloat db)
-{
-	gfloat legacy = 0.0f;
-
-	g_assert_true(eq_gain_db_to_legacy(db, &legacy));
-	return legacy;
 }
 
 static void test_conversion_contract(void)
@@ -120,7 +113,7 @@ static void test_set_band_commits_config_and_playback(void)
 	g_assert_cmpint(eq_calls, ==, 1);
 	g_assert_cmpint(eq_on, ==, TRUE);
 	g_assert_cmpfloat(eq_preamp, ==, 0.0f);
-	g_assert_cmpfloat_with_epsilon(eq_bands[4], legacy_of(db), 1e-5);
+	g_assert_cmpfloat(eq_bands[4], ==, db);
 }
 
 static void test_set_band_clamps_and_preserves_precision(void)
@@ -166,10 +159,9 @@ static void test_set_preamp_commits_config_and_playback(void)
 	g_assert_cmpfloat_with_epsilon(cfg.equalizer_preamp, -6.4f, 1e-5);
 	g_assert_cmpint(eq_calls, ==, 1);
 	g_assert_cmpint(eq_on, ==, TRUE);
-	g_assert_cmpfloat_with_epsilon(eq_preamp, legacy_of(-6.4f), 1e-5);
+	g_assert_cmpfloat_with_epsilon(eq_preamp, -6.4f, 1e-5);
 	for (i = 0; i < EQ_STATE_BANDS; i++)
-		g_assert_cmpfloat_with_epsilon(eq_bands[i],
-					       legacy_of(i - 5.0f), 1e-5);
+		g_assert_cmpfloat_with_epsilon(eq_bands[i], i - 5.0f, 1e-5);
 }
 
 static void test_set_values_commits_once(void)
@@ -192,11 +184,11 @@ static void test_set_values_commits_once(void)
 
 	g_assert_cmpint(eq_calls, ==, 1);
 	g_assert_cmpfloat(cfg.equalizer_preamp, ==, 8.0f);
-	g_assert_cmpfloat(eq_preamp, ==, legacy_of(8.0f));
+	g_assert_cmpfloat(eq_preamp, ==, 8.0f);
 	for (i = 0; i < EQ_STATE_BANDS; i++)
 	{
 		g_assert_cmpfloat(cfg.equalizer_bands[i], ==, wanted[i]);
-		g_assert_cmpfloat(eq_bands[i], ==, legacy_of(wanted[i]));
+		g_assert_cmpfloat(eq_bands[i], ==, wanted[i]);
 	}
 	equalizerwin_get_values(&got_preamp, got_bands);
 	g_assert_cmpfloat(got_preamp, ==, cfg.equalizer_preamp);
@@ -268,8 +260,8 @@ static void test_set_active_commits_config_and_playback(void)
 	g_assert_cmpint(cfg.equalizer_active, ==, TRUE);
 	g_assert_cmpint(eq_calls, ==, 1);
 	g_assert_cmpint(eq_on, ==, TRUE);
-	g_assert_cmpfloat(eq_preamp, ==, legacy_of(2.4f));
-	g_assert_cmpfloat(eq_bands[0], ==, legacy_of(-3.2f));
+	g_assert_cmpfloat(eq_preamp, ==, 2.4f);
+	g_assert_cmpfloat(eq_bands[0], ==, -3.2f);
 }
 
 static void test_save_load_preserves_precision(void)

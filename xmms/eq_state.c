@@ -59,26 +59,10 @@ gfloat eq_position_to_value(gint position)
 	return (gfloat) (EQ_GAIN_DB_MAX - ((gdouble) position * 0.48));
 }
 
-static gfloat eq_state_legacy_gain(gfloat db)
-{
-	gfloat legacy = 0.0f;
-
-	if (!eq_gain_db_to_legacy(db, &legacy))
-		return 0.0f;
-	return legacy;
-}
-
 static void eq_state_push(void)
 {
-	gfloat preamp;
-	gfloat bands[EQ_STATE_BANDS];
-	gint i;
-
-	/* Compatibility: legacy InputPlugin.set_eq until ad8q.5. */
-	preamp = eq_state_legacy_gain(cfg.equalizer_preamp);
-	for (i = 0; i < EQ_STATE_BANDS; i++)
-		bands[i] = eq_state_legacy_gain(cfg.equalizer_bands[i]);
-	input_set_eq(cfg.equalizer_active, preamp, bands);
+	input_set_eq_db(cfg.equalizer_active, cfg.equalizer_preamp,
+			cfg.equalizer_bands);
 }
 
 static void eq_state_emit(void)

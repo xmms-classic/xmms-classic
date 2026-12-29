@@ -4518,6 +4518,7 @@ if have_ffaudio
       'test-ffaudio-replaygain.c',
       'test-ffaudio-replaygain-legacy.c',
       'test-ffaudio-eq.c',
+      'test-ffaudio-eq-native.c',
       'test-ffaudio-config.c',
       '../Input/mpg123/equalizer.c',
       'test-ffaudio-policy.c',
