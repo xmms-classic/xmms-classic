@@ -100,10 +100,27 @@ static gboolean default_close_fd(gpointer data, gint fd)
 	return close(fd) == 0;
 }
 
+#ifdef XMMS_CONFIG_PERSIST_TEST_HOOK
+static ConfigPersistTestHook config_persist_test_hook;
+
+void config_persist_test_set_hook(ConfigPersistTestHook hook)
+{
+	config_persist_test_hook = hook;
+}
+#endif
+
 static gboolean default_rename_path(gpointer data, const gchar *from,
 				    const gchar *to)
 {
 	(void) data;
+#ifdef XMMS_CONFIG_PERSIST_TEST_HOOK
+	if (config_persist_test_hook &&
+	    !config_persist_test_hook("rename", to))
+	{
+		errno = EIO;
+		return FALSE;
+	}
+#endif
 	return rename(from, to) == 0;
 }
 

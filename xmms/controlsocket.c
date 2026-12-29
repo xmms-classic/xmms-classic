@@ -49,6 +49,7 @@ static void ctrlsocket_handle_v2(gint fd, const XmmsCtrlV2FrameHeader *hdr,
 				 gpointer data, gpointer user_data);
 static pthread_t ctrlsocket_thread;
 static gboolean going = TRUE, started = FALSE;
+static gboolean shutdown_notified;
 
 static pthread_mutex_t start_mutex = PTHREAD_MUTEX_INITIALIZER;
 static pthread_cond_t start_cond = PTHREAD_COND_INITIALIZER;
@@ -86,6 +87,7 @@ gboolean setup_ctrlsocket(void)
 			{
 				session_id = i;
 				going = TRUE;
+				shutdown_notified = FALSE;
 				ctrl_dispatch_reset();
 				ctrl_reactor = xmms_ctrl_reactor_new(XMMS_CTRL_REQUEST_TIMEOUT_MS);
 				ctrlsocket_backend_init(
@@ -127,11 +129,23 @@ gint ctrlsocket_get_session_id(void)
 {
 	return session_id;
 }
+void ctrlsocket_begin_shutdown(void)
+{
+	if (!ctrl_fd)
+		return;
+	if (!shutdown_notified)
+	{
+		ctrlsocket_backend_shutdown_notify();
+		shutdown_notified = TRUE;
+	}
+	ctrl_dispatch_quiesce();
+}
+
 void cleanup_ctrlsocket(void)
 {
 	if (ctrl_fd)
 	{
-		ctrlsocket_backend_shutdown_notify();
+		ctrlsocket_begin_shutdown();
 		pthread_mutex_lock(&start_mutex);
 		going = FALSE;
 		pthread_cond_signal(&start_cond);
@@ -350,6 +364,12 @@ static void ctrlsocket_serve_request(gint fd, const ClientPktHeader *hdr,
 {
 	XmmsCtrlOutbox *outbox = user_data;
 
+	if (ctrl_dispatch_quiesced())
+	{
+		close(fd);
+		g_free(data);
+		return;
+	}
 	if (hdr->command == CMD_VIS_FRAME)
 	{
 		PacketNode *pkt = g_malloc0(sizeof (PacketNode));

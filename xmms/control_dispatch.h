@@ -23,6 +23,8 @@ typedef struct
 } CtrlDispatchOps;
 
 void ctrl_dispatch_reset(void);
+void ctrl_dispatch_quiesce(void);
+gboolean ctrl_dispatch_quiesced(void);
 
 void ctrl_dispatch_bind_owner(GMainContext *context, XmmsCtrlOutbox *outbox,
 			      const CtrlDispatchOps *ops,

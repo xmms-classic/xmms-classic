@@ -187,6 +187,75 @@ gboolean eqp_store_flush(EqPresetStore * store)
 	return manual && automatic;
 }
 
+void eqp_store_shutdown_begin(EqPresetStore * store)
+{
+	if (!store)
+		return;
+	if (store->manual_file.writer)
+		config_persist_writer_shutdown_begin(store->manual_file.writer);
+	if (store->automatic_file.writer)
+		config_persist_writer_shutdown_begin(
+			store->automatic_file.writer);
+}
+
+gboolean eqp_store_shutdown_pending(const EqPresetStore * store)
+{
+	if (!store)
+		return FALSE;
+	if (store->manual_file.writer &&
+	    config_persist_writer_pending(store->manual_file.writer))
+		return TRUE;
+	return store->automatic_file.writer &&
+		config_persist_writer_pending(store->automatic_file.writer);
+}
+
+static gchar *store_file_error(const EqPresetFile * file)
+{
+	gchar *error;
+
+	if (!file->writer || config_persist_writer_last_ok(file->writer))
+		return NULL;
+	error = config_persist_writer_dup_error(file->writer);
+	if (error)
+	{
+		gchar *text = g_strdup_printf("%s: %s", file->rel, error);
+
+		g_free(error);
+		return text;
+	}
+	return g_strdup_printf("%s: save failed", file->rel);
+}
+
+gchar *eqp_store_shutdown_error(const EqPresetStore * store)
+{
+	gchar *manual;
+	gchar *automatic;
+	gchar *combined;
+
+	if (!store)
+		return NULL;
+	manual = store_file_error(&store->manual_file);
+	automatic = store_file_error(&store->automatic_file);
+	if (!manual)
+		return automatic;
+	if (!automatic)
+		return manual;
+	combined = g_strdup_printf("%s; %s", manual, automatic);
+	g_free(manual);
+	g_free(automatic);
+	return combined;
+}
+
+void eqp_store_shutdown_retry(EqPresetStore * store)
+{
+	if (!store)
+		return;
+	if (store->manual_file.writer)
+		config_persist_writer_retry(store->manual_file.writer);
+	if (store->automatic_file.writer)
+		config_persist_writer_retry(store->automatic_file.writer);
+}
+
 EqPresetStore *eqp_store_new(void)
 {
 	EqPresetStore *store = g_new0(EqPresetStore, 1);

@@ -144,6 +144,15 @@ gboolean eq_store_write_config_atomic(ConfigFile * cfg,
 	return ok;
 }
 
+#ifdef XMMS_EQ_STORE_TEST_HOOK
+static EqStoreBackupHook eq_store_backup_hook;
+
+void eq_store_test_set_backup_hook(EqStoreBackupHook hook)
+{
+	eq_store_backup_hook = hook;
+}
+#endif
+
 gboolean eq_store_ensure_backup(const gchar * filename, gchar ** error)
 {
 	gchar *backup;
@@ -180,6 +189,17 @@ gboolean eq_store_ensure_backup(const gchar * filename, gchar ** error)
 		g_free(backup);
 		return FALSE;
 	}
+#ifdef XMMS_EQ_STORE_TEST_HOOK
+	if (eq_store_backup_hook && !eq_store_backup_hook(filename))
+	{
+		if (error)
+			*error = g_strdup("backup: injected failure");
+		g_free(contents);
+		g_free(backup);
+		errno = EIO;
+		return FALSE;
+	}
+#endif
 	ok = eq_store_write_file_atomic(backup, contents, length, error);
 	if (!ok && error && *error)
 	{

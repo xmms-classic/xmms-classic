@@ -18,6 +18,10 @@ void playlist_persist_mark_dirty(void);
 void playlist_persist_format_changed(void);
 gboolean playlist_persist_metadata_enabled(void);
 gboolean playlist_persist_flush(void);
+void playlist_persist_begin_shutdown(void);
+gboolean playlist_persist_shutdown_pending(void);
+gchar *playlist_persist_shutdown_error(void);
+void playlist_persist_shutdown_retry(void);
 gboolean playlist_persist_write(const gchar *filename, gboolean is_pls);
 
 #ifdef XMMS_PLAYLIST_PERSIST_TEST_HOOK

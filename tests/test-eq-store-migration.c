@@ -236,6 +236,177 @@ static void test_config_non_editing_save_twice_preserves(void)
 	teardown_profile(dir);
 }
 
+static GMutex backup_hook_lock;
+static GCond backup_hook_cond;
+static gboolean backup_hook_entered;
+static gboolean backup_hook_release;
+
+static gboolean blocking_backup_hook(const gchar *filename)
+{
+	(void) filename;
+	g_mutex_lock(&backup_hook_lock);
+	backup_hook_entered = TRUE;
+	g_cond_broadcast(&backup_hook_cond);
+	while (!backup_hook_release)
+		g_cond_wait(&backup_hook_cond, &backup_hook_lock);
+	g_mutex_unlock(&backup_hook_lock);
+	return TRUE;
+}
+
+static gboolean wait_backup_hook_entered(void)
+{
+	gint64 deadline = g_get_monotonic_time() + 5 * G_TIME_SPAN_SECOND;
+	gboolean entered;
+
+	g_mutex_lock(&backup_hook_lock);
+	while (!backup_hook_entered &&
+	       g_get_monotonic_time() < deadline)
+		g_cond_wait_until(&backup_hook_cond, &backup_hook_lock,
+				  deadline);
+	entered = backup_hook_entered;
+	g_mutex_unlock(&backup_hook_lock);
+	return entered;
+}
+
+static void release_backup_hook(void)
+{
+	g_mutex_lock(&backup_hook_lock);
+	backup_hook_release = TRUE;
+	g_cond_broadcast(&backup_hook_cond);
+	g_mutex_unlock(&backup_hook_lock);
+}
+
+static gboolean wait_config_shutdown_idle(void)
+{
+	gint64 deadline = g_get_monotonic_time() + 5 * G_TIME_SPAN_SECOND;
+
+	while (config_save_shutdown_pending() &&
+	       g_get_monotonic_time() < deadline)
+		g_usleep(1000);
+	return !config_save_shutdown_pending();
+}
+
+static gboolean backup_timer_fired;
+
+static gboolean backup_timer_cb(gpointer data)
+{
+	(void) data;
+	backup_timer_fired = TRUE;
+	return G_SOURCE_REMOVE;
+}
+
+static void test_config_shutdown_during_first_backup(void)
+{
+	gchar *dir = setup_profile("config-shutdown-backup");
+	gchar *path = profile_path(dir, "config");
+	gchar *backup = backup_path(path);
+	gchar *original = g_strdup("[xmms]\nequalizer_preamp=8\n");
+	gchar *content;
+	gfloat expected = 0.0f;
+	ConfigFile *file;
+	gint64 started, elapsed;
+
+	write_text(path, original);
+	g_assert_true(eq_gain_legacy_to_db(8.0, &expected));
+	g_mutex_init(&backup_hook_lock);
+	g_cond_init(&backup_hook_cond);
+	backup_hook_entered = FALSE;
+	backup_hook_release = FALSE;
+	eq_store_test_set_backup_hook(blocking_backup_hook);
+	read_config();
+	g_assert_true(wait_backup_hook_entered());
+	started = g_get_monotonic_time();
+	config_save_begin_shutdown();
+	elapsed = g_get_monotonic_time() - started;
+	g_assert_cmpint(elapsed, <, 100 * G_TIME_SPAN_MILLISECOND);
+	g_assert_true(config_save_shutdown_pending());
+	backup_timer_fired = FALSE;
+	g_timeout_add(10, backup_timer_cb, NULL);
+	while (!backup_timer_fired)
+		g_main_context_iteration(NULL, TRUE);
+	g_assert_true(config_save_shutdown_pending());
+	{
+		gchar *untouched = read_text(path);
+
+		g_assert_cmpstr(untouched, ==, original);
+		g_free(untouched);
+	}
+	release_backup_hook();
+	g_assert_true(wait_config_shutdown_idle());
+	g_assert_true(config_save_shutdown_ok());
+	g_assert_null(config_save_shutdown_error());
+	file = xmms_cfg_open_file(path);
+	g_assert_true(marker_is(file, "xmms",
+				EQ_GAIN_FORMAT_CONFIG_KEY,
+				EQ_GAIN_FORMAT_DB_V1_VALUE));
+	xmms_cfg_free(file);
+	content = read_text(backup);
+	g_assert_cmpstr(content, ==, original);
+	g_free(content);
+	eq_store_test_set_backup_hook(NULL);
+	config_save_shutdown_cleanup();
+	g_mutex_clear(&backup_hook_lock);
+	g_cond_clear(&backup_hook_cond);
+	read_config();
+	g_assert_cmpfloat_with_epsilon(cfg.equalizer_preamp, expected, 1e-5f);
+	content = read_text(backup);
+	g_assert_cmpstr(content, ==, original);
+	g_free(content);
+	g_free(original);
+	g_free(backup);
+	g_free(path);
+	teardown_profile(dir);
+}
+
+static void test_config_shutdown_backup_failure_recovers(void)
+{
+	gchar *dir = setup_profile("config-shutdown-failure");
+	gchar *path = profile_path(dir, "config");
+	gchar *backup = backup_path(path);
+	gchar *original = g_strdup("[xmms]\nequalizer_preamp=8\n");
+	gchar *content, *error;
+	gfloat expected = 0.0f;
+	ConfigFile *file;
+
+	write_text(path, original);
+	g_assert_cmpint(g_mkdir(backup, 0700), ==, 0);
+	g_assert_true(eq_gain_legacy_to_db(8.0, &expected));
+	read_config();
+	config_save_begin_shutdown();
+	g_assert_true(wait_config_shutdown_idle());
+	g_assert_false(config_save_shutdown_ok());
+	error = config_save_shutdown_error();
+	g_assert_nonnull(error);
+	g_assert_nonnull(strstr(error, "backup"));
+	g_free(error);
+	content = read_text(path);
+	g_assert_cmpstr(content, ==, original);
+	g_free(content);
+	g_assert_cmpint(g_rmdir(backup), ==, 0);
+	config_save_shutdown_retry();
+	g_assert_true(wait_config_shutdown_idle());
+	g_assert_true(config_save_shutdown_ok());
+	g_assert_null(config_save_shutdown_error());
+	file = xmms_cfg_open_file(path);
+	g_assert_true(marker_is(file, "xmms",
+				EQ_GAIN_FORMAT_CONFIG_KEY,
+				EQ_GAIN_FORMAT_DB_V1_VALUE));
+	xmms_cfg_free(file);
+	content = read_text(backup);
+	g_assert_cmpstr(content, ==, original);
+	g_free(content);
+	config_save_shutdown_cleanup();
+	read_config();
+	g_assert_cmpfloat_with_epsilon(cfg.equalizer_preamp, expected, 1e-5f);
+	content = read_text(backup);
+	g_assert_cmpstr(content, ==, original);
+	g_free(content);
+	g_free(original);
+	g_free(backup);
+	g_free(path);
+	teardown_profile(dir);
+}
+
 int main(int argc, char **argv)
 {
 	GError *error = NULL;
@@ -264,6 +435,14 @@ int main(int argc, char **argv)
 			test_external_preset_changes_only_on_save);
 	g_test_add_func("/eq-store-migration/preset-gap-recovery",
 			test_preset_gap_recovers_and_blocks_auto_migration);
+	g_test_add_func("/eq-store-migration/config-shutdown-backup",
+			test_config_shutdown_during_first_backup);
+	g_test_add_func("/eq-store-migration/config-shutdown-backup-failure",
+			test_config_shutdown_backup_failure_recovers);
+	g_test_add_func("/eq-store-migration/preset-shutdown-replacement",
+			test_preset_shutdown_replacement);
+	g_test_add_func("/eq-store-migration/preset-shutdown-failure",
+			test_preset_shutdown_failure_keeps_valid_file);
 	ret = g_test_run();
 	remove_tree(runtime_root);
 	g_free(runtime_root);

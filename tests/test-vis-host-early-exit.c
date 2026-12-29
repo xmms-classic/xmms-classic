@@ -359,6 +359,46 @@ static void test_shutdown_of_many_stubborn_children_shares_one_wait(void)
 	g_assert_true(pid_is_gone(beta_pid));
 }
 
+static gboolean shutdown_loop_tick_fired;
+
+static gboolean shutdown_loop_tick(gpointer data)
+{
+	(void) data;
+	shutdown_loop_tick_fired = TRUE;
+	return G_SOURCE_REMOVE;
+}
+
+static void test_shutdown_begin_keeps_main_loop_responsive(void)
+{
+	GError *error = NULL;
+	gint64 started, elapsed;
+	gint64 deadline;
+
+	reset_environment();
+	vis_host_lifecycle_set_spawn_func(fake_spawn_stubborn);
+	vis_host_lifecycle_init(38);
+	g_assert_true(vis_host_lifecycle_enable(MODULE_ALPHA, &error));
+	g_assert_false(pid_is_gone(alpha_pid));
+	shutdown_loop_tick_fired = FALSE;
+	g_timeout_add(20, shutdown_loop_tick, NULL);
+	started = g_get_monotonic_time();
+	vis_host_lifecycle_shutdown_begin();
+	elapsed = g_get_monotonic_time() - started;
+	g_assert_cmpint(elapsed, <, 100 * G_TIME_SPAN_MILLISECOND);
+	g_assert_true(vis_host_lifecycle_shutdown_pending());
+	g_assert_false(pid_is_gone(alpha_pid));
+	deadline = g_get_monotonic_time() + 5 * G_TIME_SPAN_SECOND;
+	while ((!shutdown_loop_tick_fired || !pid_is_gone(alpha_pid)) &&
+	       g_get_monotonic_time() < deadline)
+		g_main_context_iteration(NULL, TRUE);
+	g_assert_true(shutdown_loop_tick_fired);
+	g_assert_true(pid_is_gone(alpha_pid));
+	g_assert_false(vis_host_lifecycle_shutdown_pending());
+	g_assert_cmpint(report_calls, ==, 0);
+	g_assert_false(vis_host_lifecycle_enabled(MODULE_ALPHA));
+	vis_host_lifecycle_shutdown();
+}
+
 static void remove_scratch_home(void)
 {
 	gchar *dir = g_build_filename(scratch_home, ".xmms", NULL);
@@ -394,6 +434,8 @@ int main(int argc, char **argv)
 			test_rapid_toggle_after_early_exit_keeps_new_host);
 	g_test_add_func("/vis-host-early-exit/shutdown-bounded",
 			test_shutdown_of_many_stubborn_children_shares_one_wait);
+	g_test_add_func("/vis-host-early-exit/shutdown-begin-keeps-loop-responsive",
+			test_shutdown_begin_keeps_main_loop_responsive);
 
 	result = g_test_run();
 	g_free(report_path);

@@ -644,7 +644,9 @@
         "/config-persist-recovery/auto-retry",
         "/config-persist-recovery/backoff-delay",
         "/config-persist-recovery/manual-retry",
-        "/config-persist-recovery/retry-latest-state"
+        "/config-persist-recovery/retry-latest-state",
+        "/config-persist-recovery/shutdown-delayed-write",
+        "/config-persist-recovery/shutdown-failure-retry"
       ]
     },
     "test-comment-guard": {
@@ -1243,11 +1245,15 @@
         "/eq-store-migration/config-legacy-restart",
         "/eq-store-migration/config-non-editing-save-twice",
         "/eq-store-migration/config-partial-future",
+        "/eq-store-migration/config-shutdown-backup",
+        "/eq-store-migration/config-shutdown-backup-failure",
         "/eq-store-migration/external-only-on-save",
         "/eq-store-migration/preset-concurrent-newer",
         "/eq-store-migration/preset-gap-recovery",
         "/eq-store-migration/preset-interrupted-save",
-        "/eq-store-migration/preset-legacy-restart"
+        "/eq-store-migration/preset-legacy-restart",
+        "/eq-store-migration/preset-shutdown-failure",
+        "/eq-store-migration/preset-shutdown-replacement"
       ]
     },
     "test-equalizer-presets": {
@@ -2672,6 +2678,8 @@
         "/prefslaunch/legacy-show-all",
         "/prefslaunch/lifecycle",
         "/prefslaunch/present-pages-single-spawn",
+        "/prefslaunch/shutdown-clean-restart",
+        "/prefslaunch/shutdown-failed-save-report",
         "/prefslaunch/slow-peer"
       ]
     },
@@ -3198,6 +3206,7 @@
         "/vis-host-early-exit/interactive-reports-once",
         "/vis-host-early-exit/rapid-toggle-keeps-new-host",
         "/vis-host-early-exit/restore-silent",
+        "/vis-host-early-exit/shutdown-begin-keeps-loop-responsive",
         "/vis-host-early-exit/shutdown-bounded",
         "/vis-host-early-exit/shutdown-silent",
         "/vis-host-early-exit/user-disable-silent"

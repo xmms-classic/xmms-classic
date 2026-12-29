@@ -53,6 +53,7 @@ static gint session_id;
 static gboolean shutting_down;
 static gboolean restoring;
 static GList *children;
+static guint shutdown_escalate_id;
 static VisHostSpawnFunc spawn_func;
 static VisHostExitReportFunc exit_report_func;
 
@@ -63,12 +64,9 @@ static GQuark vis_host_lifecycle_error_quark(void)
 
 static const gchar *module_basename(const gchar *path)
 {
-	const gchar *slash;
+	const gchar *slash = path ? strrchr(path, '/') : NULL;
 
-	if (!path)
-		return "";
-	slash = strrchr(path, '/');
-	return slash ? slash + 1 : path;
+	return slash ? slash + 1 : (path ? path : "");
 }
 
 static VisHostChild *child_with_path(const gchar *module_path)
@@ -79,8 +77,7 @@ static VisHostChild *child_with_path(const gchar *module_path)
 	{
 		VisHostChild *child = node->data;
 
-		if (!child->stopping &&
-		    !strcmp(child->module_path, module_path))
+		if (!child->stopping && !strcmp(child->module_path, module_path))
 			return child;
 	}
 	return NULL;
@@ -113,8 +110,7 @@ static gchar *stringify_enabled(void)
 		else
 		{
 			g_string_append_c(list, ',');
-			g_string_append(list,
-					module_basename(child->module_path));
+			g_string_append(list, module_basename(child->module_path));
 		}
 	}
 	return list ? g_string_free(list, FALSE) : NULL;
@@ -135,13 +131,11 @@ static void persist_enabled_set(void)
 	list = stringify_enabled();
 	if (list)
 	{
-		xmms_cfg_write_string(cfgfile, "xmms",
-				      "enabled_vis_host_plugins", list);
+		xmms_cfg_write_string(cfgfile, "xmms", "enabled_vis_host_plugins", list);
 		g_free(list);
 	}
 	else
-		xmms_cfg_remove_key(cfgfile, "xmms",
-				    "enabled_vis_host_plugins");
+		xmms_cfg_remove_key(cfgfile, "xmms", "enabled_vis_host_plugins");
 	xmms_cfg_write_default_file(cfgfile);
 	xmms_cfg_free(cfgfile);
 }
@@ -159,6 +153,11 @@ static void child_exited_cb(GPid pid, gint status, gpointer data)
 	}
 	g_spawn_close_pid(pid);
 	children = g_list_remove(children, child);
+	if (shutting_down && !children && shutdown_escalate_id)
+	{
+		g_source_remove(shutdown_escalate_id);
+		shutdown_escalate_id = 0;
+	}
 	/* An active window is gone for any reason, so the enabled set
 	 * follows reality — except while the core itself is going away. */
 	report = !child->stopping && exit_report_func &&
@@ -182,6 +181,17 @@ static gboolean escalate_cb(gpointer data)
 	return G_SOURCE_REMOVE;
 }
 
+static gboolean shutdown_escalate_cb(gpointer data)
+{
+	GList *node;
+	(void) data;
+	shutdown_escalate_id = 0;
+	for (node = children; node; node = node->next)
+		if (!((VisHostChild *) node->data)->reaped)
+			kill(((VisHostChild *) node->data)->pid, SIGKILL);
+	return G_SOURCE_REMOVE;
+}
+
 /* A traced spawn joins the client to this trace file and correlation. */
 static gchar **spawn_environment(void)
 {
@@ -193,11 +203,8 @@ static gchar **spawn_environment(void)
 	correlation = xmms_trace_new_correlation();
 	environment = g_get_environ();
 	environment = g_environ_setenv(environment, "XMMS_TRACE", "1", TRUE);
-	environment = g_environ_setenv(environment, "XMMS_TRACE_FILE",
-				       xmms_trace_file(), TRUE);
-	environment = g_environ_setenv(environment,
-				       "XMMS_TRACE_CORRELATION",
-				       correlation, TRUE);
+	environment = g_environ_setenv(environment, "XMMS_TRACE_FILE", xmms_trace_file(), TRUE);
+	environment = g_environ_setenv(environment, "XMMS_TRACE_CORRELATION", correlation, TRUE);
 	xmms_trace_stage("core.vis-spawn", correlation);
 	g_free(correlation);
 	return environment;
@@ -208,15 +215,11 @@ static gboolean spawn_host(const gchar *host_path, gint host_session,
 			   GError **error)
 {
 	gchar *session_text = g_strdup_printf("%d", host_session);
-	const gchar *argv[] = { host_path, "--session", session_text,
-				"--plugin", module_path, NULL };
+	const gchar *argv[] = { host_path, "--session", session_text, "--plugin", module_path, NULL };
 	gchar **environment = spawn_environment();
 	gboolean spawned;
 
-	spawned = g_spawn_async(NULL, (gchar **) argv, environment,
-				G_SPAWN_DO_NOT_REAP_CHILD |
-				G_SPAWN_SEARCH_PATH,
-				NULL, NULL, pid_out, error);
+	spawned = g_spawn_async(NULL, (gchar **) argv, environment, G_SPAWN_DO_NOT_REAP_CHILD | G_SPAWN_SEARCH_PATH, NULL, NULL, pid_out, error);
 	g_strfreev(environment);
 	g_free(session_text);
 	return spawned;
@@ -245,6 +248,34 @@ void vis_host_lifecycle_init(gint new_session_id)
 	restoring = FALSE;
 }
 
+void vis_host_lifecycle_shutdown_begin(void)
+{
+	GList *node;
+	if (shutting_down)
+		return;
+	shutting_down = TRUE;
+	for (node = children; node; node = node->next)
+	{
+		VisHostChild *child = node->data;
+
+		if (child->escalate_id)
+		{
+			g_source_remove(child->escalate_id);
+			child->escalate_id = 0;
+		}
+		child->stopping = TRUE;
+		if (!child->reaped)
+			kill(child->pid, SIGTERM);
+	}
+	if (children && !shutdown_escalate_id)
+		shutdown_escalate_id = g_timeout_add(TERMINATE_GRACE_US / 1000, shutdown_escalate_cb, NULL);
+}
+
+gboolean vis_host_lifecycle_shutdown_pending(void)
+{
+	return children != NULL;
+}
+
 /* Exit is the final fallback: signal every child before a single shared
  * bounded wait, then force and reap whatever still remains. */
 void vis_host_lifecycle_shutdown(void)
@@ -252,16 +283,14 @@ void vis_host_lifecycle_shutdown(void)
 	GList *node;
 	gint64 deadline;
 
-	shutting_down = TRUE;
-	for (node = children; node; node = node->next)
+	vis_host_lifecycle_shutdown_begin();
+	if (shutdown_escalate_id)
 	{
-		VisHostChild *child = node->data;
-
-		detach_watch(child);
-		if (!child->reaped)
-			kill(child->pid, SIGTERM);
+		g_source_remove(shutdown_escalate_id);
+		shutdown_escalate_id = 0;
 	}
-
+	for (node = children; node; node = node->next)
+		detach_watch(node->data);
 	deadline = g_get_monotonic_time() + TERMINATE_GRACE_US;
 	while (g_get_monotonic_time() < deadline)
 	{
@@ -274,8 +303,7 @@ void vis_host_lifecycle_shutdown(void)
 
 			if (child->reaped)
 				continue;
-			if (waitpid(child->pid, &status, WNOHANG) ==
-			    child->pid)
+			if (waitpid(child->pid, &status, WNOHANG) == child->pid)
 				child->reaped = TRUE;
 			else
 				lingering = TRUE;
@@ -284,7 +312,6 @@ void vis_host_lifecycle_shutdown(void)
 			break;
 		g_usleep(TERMINATE_POLL_US);
 	}
-
 	for (node = children; node; node = node->next)
 	{
 		VisHostChild *child = node->data;
@@ -309,14 +336,18 @@ gboolean vis_host_lifecycle_enable(const gchar *module_path, GError **error)
 	GPid pid = 0;
 
 	g_return_val_if_fail(module_path != NULL, FALSE);
+	if (shutting_down)
+	{
+		g_set_error(error, VIS_HOST_LIFECYCLE_ERROR, 0, "player is shutting down");
+		return FALSE;
+	}
 	if (child_with_path(module_path))
 		return TRUE;
 
 	host_path = resolve_host_binary();
 	if (!host_path)
 	{
-		g_set_error(error, VIS_HOST_LIFECYCLE_ERROR, 0,
-			    "unable to find the xmms-vis binary");
+		g_set_error(error, VIS_HOST_LIFECYCLE_ERROR, 0, "unable to find the xmms-vis binary");
 		return FALSE;
 	}
 	if (!spawn(host_path, session_id, module_path, &pid, error))
@@ -364,13 +395,11 @@ void vis_host_lifecycle_restore(const GList *registry)
 	gint i;
 
 	cfgfile = xmms_cfg_open_default_file();
-	if (!xmms_cfg_read_string(cfgfile, "xmms",
-				  "enabled_vis_host_plugins", &list))
+	if (!xmms_cfg_read_string(cfgfile, "xmms", "enabled_vis_host_plugins", &list))
 		list = NULL;
 	xmms_cfg_free(cfgfile);
 	if (!list)
 		return;
-
 	names = g_strsplit(list, ",", -1);
 	g_free(list);
 	restoring = TRUE;
@@ -385,14 +414,12 @@ void vis_host_lifecycle_restore(const GList *registry)
 		entry = find_entry(registry, name);
 		if (!entry)
 		{
-			g_warning("vis host plugin %s is not installed",
-				  name);
+			g_warning("vis host plugin %s is not installed", name);
 			continue;
 		}
 		if (!vis_host_lifecycle_enable(entry->path, &error))
 		{
-			g_warning("vis host plugin %s (%s): %s",
-				  entry->description, name, error->message);
+			g_warning("vis host plugin %s (%s): %s", entry->description, name, error->message);
 			g_error_free(error);
 		}
 	}
@@ -449,8 +476,7 @@ gboolean vis_host_lifecycle_show_dialog(const gchar *module_path,
 	host_path = resolve_host_binary();
 	if (!host_path)
 	{
-		g_set_error(error, VIS_HOST_LIFECYCLE_ERROR, 0,
-			    "unable to find the xmms-vis binary");
+		g_set_error(error, VIS_HOST_LIFECYCLE_ERROR, 0, "unable to find the xmms-vis binary");
 		return FALSE;
 	}
 	argv[0] = host_path;
@@ -458,8 +484,7 @@ gboolean vis_host_lifecycle_show_dialog(const gchar *module_path,
 	argv[2] = module_path;
 	argv[3] = action;
 	argv[4] = NULL;
-	spawned = g_spawn_async(NULL, (gchar **) argv, NULL,
-				G_SPAWN_SEARCH_PATH, NULL, NULL, NULL, error);
+	spawned = g_spawn_async(NULL, (gchar **) argv, NULL, G_SPAWN_SEARCH_PATH, NULL, NULL, NULL, error);
 	g_free(host_path);
 	return spawned;
 }
