@@ -2,9 +2,9 @@
 
 ## Modern contributors
 
-| Contributor | Contributions to XMMS Classic |
-| --- | --- |
-| Tuomo Tuunanen | GTK 4 port and Santa DJ Visualization |
+| Contributor | GitHub profile | Contributions to XMMS Classic |
+| --- | --- | --- |
+| Tuomo Tuunanen | <https://github.com/tuunanet> | GTK 4 port and Santa DJ Visualization |
 
 ## Legacy contributors
 
