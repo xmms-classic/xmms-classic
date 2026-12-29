@@ -110,6 +110,25 @@ static void test_eq_preamp(void)
 	assert_legacy_response(&eq, rock, 3.0f, 4.0);
 }
 
+static void test_eq_channel_isolation(void)
+{
+	FfEqualizer eq;
+	float bands[FFAUDIO_EQ_BANDS] = { 0 };
+	float *samples = g_new0(float, 512 * 2);
+
+	/* A 1 kHz boost at legacy +10 (6.02 dB) must not leak from a left
+	 * impulse into the silent right channel across buffer boundaries. */
+	bands[5] = 10.0f;
+	ff_equalizer_set(&eq, TRUE, 0.0f, bands, 48000);
+	samples[0] = 0.5f;
+	ff_equalizer_process(&eq, samples, 256, 2);
+	ff_equalizer_process(&eq, samples + 256 * 2, 256, 2);
+	g_assert_cmpfloat(fabsf(samples[0]), >, 0.0f);
+	for (int i = 0; i < 512; i++)
+		g_assert_cmpfloat(samples[i * 2 + 1], ==, 0.0f);
+	g_free(samples);
+}
+
 static void test_eq_preset_rock(void)
 {
 	static const float rock[FFAUDIO_EQ_BANDS] = {
@@ -275,6 +294,8 @@ void ffaudio_register_eq_tests(void)
 {
 	g_test_add_func("/ffaudio/mp3/eq-response", test_eq_response);
 	g_test_add_func("/ffaudio/mp3/eq-preamp", test_eq_preamp);
+	g_test_add_func("/ffaudio/mp3/eq-channel-isolation",
+			test_eq_channel_isolation);
 	g_test_add_func("/ffaudio/mp3/eq-preset-rock", test_eq_preset_rock);
 	g_test_add_func("/ffaudio/mp3/eq-presets-all", test_eq_presets_all);
 	g_test_add_func("/ffaudio/mp3/eq-effect-chain", test_eq_effect_chain);

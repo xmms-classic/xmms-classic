@@ -16,7 +16,7 @@ typedef struct
 	gboolean active;
 	int rate;
 	double preamp;
-	FfBiquad band[FFAUDIO_EQ_BANDS];
+	FfBiquad band[2][FFAUDIO_EQ_BANDS];
 } FfEqualizer;
 
 extern const double ffaudio_eq_band_hz[FFAUDIO_EQ_BANDS];
