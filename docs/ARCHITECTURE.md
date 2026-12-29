@@ -315,8 +315,9 @@ plugin state over the control socket, and `--about` shows the About window.
 The core validates and applies Preferences edits and persists accepted shared
 settings through its ordered merge writer. Multiple player instances may
 persist the shared file: each write re-reads the file, merges independent
-changes against its loaded baseline, journals accepted `xmms` writes to
-`config.sync` for peer sync, and reports same-setting conflicts without
+changes against its loaded baseline, journals the accepted merged config
+snapshot to `config.sync` (peers apply only `xmms` keys live), and reports
+same-setting conflicts without
 overwriting newer saved values. Plugin-private sections still use direct
 `libxmms` config-file access; see
 [external-control.md](architecture/external-control.md) and
@@ -556,7 +557,7 @@ fills in, so it does not link against the `xmms-classic` executable.
 | Path | Contents |
 | --- | --- |
 | `~/.xmms/config` | Key/value `ConfigFile` data: `cfg` fields, plugin enable lists and basenames, window state; instances merge accepted shared-setting writes against their loaded baseline |
-| `~/.xmms/config.sync` | Accepted shared `xmms` preference writes journaled after a successful config replacement; other instances watch and load it to refresh live settings and baselines |
+| `~/.xmms/config.sync` | Full accepted merged configuration snapshot journaled after a successful config replacement; other instances watch it to apply `xmms` preference updates live and use all sections for merge acceptance checks |
 | `~/.xmms/xmms.m3u` | Default playlist, loaded at startup, saved by the debounced background writer and flushed on exit |
 | `~/.xmms/eq.preset`, `~/.xmms/eq.auto_preset` | User and automatic equalizer presets; `config` and these stores carry `db-v1` gain markers and one-time `.pre-db-v1.bak` backups after migration |
 | `~/.xmms/Skins/` | User skins (directory or archive export) |

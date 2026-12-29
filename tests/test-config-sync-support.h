@@ -115,13 +115,24 @@ static void assert_journal_bool(const gchar *path, const gchar *key,
 }
 
 static GPtrArray *observer_conflicts;
+static guint save_failure_notices;
 
-static void conflict_observer(gboolean failed, const gchar *error,
-			      guint serial, gpointer data)
+static void save_failure_observer(gboolean failed, const gchar *error,
+				  guint serial, gpointer data)
+{
+	(void) error;
+	(void) serial;
+	(void) data;
+	if (failed)
+		save_failure_notices++;
+}
+
+static void conflict_observer(const gchar *error, guint serial,
+			      gpointer data)
 {
 	(void) serial;
 	(void) data;
-	if (failed && error)
+	if (error)
 	{
 		if (!observer_conflicts)
 			observer_conflicts = g_ptr_array_new_with_free_func(

@@ -40,6 +40,7 @@ void config_merge_state_commit(ConfigMergeState *state,
 			result->conflicts, i);
 		gchar *identity = merge_identity(conflict->section,
 						 conflict->key);
+		gchar *rejected_key = NULL;
 		guint64 *pending = g_hash_table_lookup(state->pending,
 						       identity);
 
@@ -49,6 +50,7 @@ void config_merge_state_commit(ConfigMergeState *state,
 			continue;
 		}
 		g_hash_table_remove(state->pending, identity);
+		rejected_key = g_strdup(identity);
 		if (conflict->saved)
 			g_hash_table_replace(state->baseline, identity,
 					     g_strdup(conflict->saved));
@@ -57,7 +59,7 @@ void config_merge_state_commit(ConfigMergeState *state,
 			g_hash_table_remove(state->baseline, identity);
 			g_free(identity);
 		}
-		g_hash_table_replace(state->rejected, g_strdup(identity),
+		g_hash_table_replace(state->rejected, rejected_key,
 				     g_strdup(rejected_value(conflict->desired)));
 	}
 	g_mutex_unlock(&state->lock);

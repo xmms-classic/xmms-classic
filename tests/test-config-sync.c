@@ -96,7 +96,9 @@ static void test_same_key_conflict_keeps_saved(void)
 	write_text(path, initial_config);
 	read_config();
 	clear_observer_conflicts();
-	config_save_set_observer(conflict_observer, NULL);
+	save_failure_notices = 0;
+	config_save_set_observer(save_failure_observer, NULL);
+	config_save_set_conflict_observer(conflict_observer, NULL);
 	cfg.snap_distance = 40;
 	set_int_value(path, "snap_distance", 25);
 	g_test_expect_message(NULL, G_LOG_LEVEL_WARNING,
@@ -108,13 +110,53 @@ static void test_same_key_conflict_keeps_saved(void)
 	g_assert_true(observer_saw_conflict(
 		"Shared setting conflict for xmms.snap_distance"));
 	g_assert_true(observer_saw_conflict("saved value 25"));
+	g_assert_cmpuint(save_failure_notices, ==, 0);
 	clear_observer_conflicts();
+	config_save_set_conflict_observer(NULL, NULL);
 	config_save_set_observer(NULL, NULL);
 
 	save_config();
 	g_assert_true(config_save_flush());
 	assert_config_int(path, "snap_distance", 25);
 	assert_config_int(path, "snap_distance", 25);
+
+	g_free(path);
+	teardown_profile(dir);
+
+	dir = setup_profile("merge-conflict-removed");
+	path = profile_path(dir, "config");
+	write_text(path, initial_config);
+	read_config();
+	cfg.snap_distance = 40;
+	clear_observer_conflicts();
+	config_save_set_conflict_observer(conflict_observer, NULL);
+	{
+		ConfigFile *disk = xmms_cfg_open_file(path);
+
+		g_assert_nonnull(disk);
+		xmms_cfg_remove_key(disk, "xmms", "snap_distance");
+		g_assert_true(xmms_cfg_write_file(disk, path));
+		xmms_cfg_free(disk);
+	}
+	g_test_expect_message(NULL, G_LOG_LEVEL_WARNING,
+			      "*Shared setting conflict for xmms.snap_distance*");
+	save_config();
+	g_assert_true(config_save_flush());
+	g_test_assert_expected_messages();
+	g_assert_true(observer_saw_conflict("saved value (removed)"));
+
+	save_config();
+	g_assert_true(config_save_flush());
+	{
+		ConfigFile *disk = xmms_cfg_open_file(path);
+		gint value = 0;
+
+		g_assert_nonnull(disk);
+		g_assert_false(xmms_cfg_read_int(disk, "xmms",
+						 "snap_distance", &value));
+		xmms_cfg_free(disk);
+	}
+	config_save_set_conflict_observer(NULL, NULL);
 
 	g_free(path);
 	teardown_profile(dir);
@@ -244,7 +286,7 @@ static void run_child(gint ready_fd, gint which)
 
 	g_log_set_always_fatal((GLogLevelFlags) 0);
 	clear_observer_conflicts();
-	config_save_set_observer(conflict_observer, NULL);
+	config_save_set_conflict_observer(conflict_observer, NULL);
 	read_config();
 	if (which == 0)
 	{

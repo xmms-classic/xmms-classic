@@ -6,6 +6,7 @@
 #include <unistd.h>
 
 #include "control_dispatch.h"
+#include "control_dispatch_commands.h"
 
 /*
  * Queue and acknowledgement decisions for the control socket. The
@@ -28,22 +29,7 @@ static CtrlDispatchQuitFunc owner_quit;
 static gpointer owner_quit_data;
 static guint owner_generation;
 static gboolean wake_pending;
-gint xmms_ctrl_dispatch_quiesced;
-
-static gboolean playlist_command(guint16 command)
-{
-	switch (command)
-	{
-		case CMD_PLAYLIST_ADD:
-		case CMD_PLAYLIST_ADD_URL_STRING:
-		case CMD_PLAYLIST_INS_URL_STRING:
-		case CMD_PLAYLIST_DELETE:
-		case CMD_PLAYLIST_CLEAR:
-			return TRUE;
-		default:
-			return FALSE;
-	}
-}
+static gint dispatch_quiesced;
 
 static void bump_generation_locked(void)
 {
@@ -84,6 +70,17 @@ void ctrl_dispatch_reset(void)
 	g_list_free(freed);
 }
 
+void ctrl_dispatch_quiesce(void)
+{
+	g_atomic_int_set(&dispatch_quiesced, 1);
+	ctrl_dispatch_reset();
+}
+
+gboolean ctrl_dispatch_quiesced(void)
+{
+	return g_atomic_int_get(&dispatch_quiesced);
+}
+
 void ctrl_dispatch_bind_owner(GMainContext *context, XmmsCtrlOutbox *outbox,
 			      const CtrlDispatchOps *ops,
 			      CtrlDispatchQuitFunc quit, gpointer quit_data)
@@ -97,7 +94,7 @@ void ctrl_dispatch_bind_owner(GMainContext *context, XmmsCtrlOutbox *outbox,
 	owner_ops = ops;
 	owner_quit = quit;
 	owner_quit_data = quit_data;
-	g_atomic_int_set(&xmms_ctrl_dispatch_quiesced, 0);
+	g_atomic_int_set(&dispatch_quiesced, 0);
 	bump_generation_locked();
 	wake_pending = FALSE;
 	pthread_mutex_unlock(&packet_list_mutex);
@@ -396,7 +393,7 @@ void ctrl_dispatch_handle(gint fd, const ClientPktHeader *hdr, gpointer data,
 		xmms_ctrl_packet_free(pkt);
 		return;
 	}
-	if (playlist_command(pkt->hdr.command))
+	if (ctrl_dispatch_playlist_command(pkt->hdr.command))
 	{
 		gboolean ack_here = FALSE;
 
@@ -444,7 +441,8 @@ void ctrl_dispatch_handle_v2(gint fd, const XmmsCtrlV2FrameHeader *hdr,
 	}
 	if (ctrl_dispatch_quiesced())
 	{
-		if (fd >= 0) close(fd);
+		if (fd >= 0)
+			close(fd);
 		g_free(data);
 		return;
 	}

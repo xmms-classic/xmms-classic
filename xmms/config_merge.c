@@ -15,6 +15,68 @@ void config_merge_conflict_free(gpointer data)
 	g_free(conflict);
 }
 
+ConfigMergeKey *config_merge_key_new(const gchar *section, const gchar *key)
+{
+	ConfigMergeKey *entry = g_new0(ConfigMergeKey, 1);
+
+	entry->section = g_strdup(section);
+	entry->key = g_strdup(key);
+	return entry;
+}
+
+void config_merge_key_free(gpointer data)
+{
+	ConfigMergeKey *entry = data;
+
+	if (!entry)
+		return;
+	g_free(entry->section);
+	g_free(entry->key);
+	g_free(entry);
+}
+
+void config_merge_result_free(ConfigMergeResult *result)
+{
+	if (!result)
+		return;
+	g_ptr_array_free(result->updates, TRUE);
+	g_ptr_array_free(result->conflicts, TRUE);
+	g_free(result);
+}
+
+void config_merge_change_free(gpointer data)
+{
+	ConfigMergeChange *change = data;
+
+	if (!change)
+		return;
+	g_free(change->section);
+	g_free(change->key);
+	g_free(change->baseline);
+	g_free(change->desired);
+	g_free(change);
+}
+
+void config_merge_update_free(gpointer data)
+{
+	ConfigMergeUpdate *update = data;
+
+	if (!update)
+		return;
+	g_free(update->section);
+	g_free(update->key);
+	g_free(update->value);
+	g_free(update);
+}
+
+void config_merge_plan_free(ConfigMergePlan *plan)
+{
+	if (!plan)
+		return;
+	g_ptr_array_free(plan->changes, TRUE);
+	g_free(plan);
+}
+
 ConfigMergeState *config_merge_state_new(void)
 {
 	ConfigMergeState *state = g_new0(ConfigMergeState, 1);

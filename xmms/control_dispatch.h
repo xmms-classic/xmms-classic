@@ -23,16 +23,8 @@ typedef struct
 } CtrlDispatchOps;
 
 void ctrl_dispatch_reset(void);
-extern gint xmms_ctrl_dispatch_quiesced;
-static inline void ctrl_dispatch_quiesce(void)
-{
-	g_atomic_int_set(&xmms_ctrl_dispatch_quiesced, 1);
-	ctrl_dispatch_reset();
-}
-static inline gboolean ctrl_dispatch_quiesced(void)
-{
-	return g_atomic_int_get(&xmms_ctrl_dispatch_quiesced);
-}
+void ctrl_dispatch_quiesce(void);
+gboolean ctrl_dispatch_quiesced(void);
 
 void ctrl_dispatch_bind_owner(GMainContext *context, XmmsCtrlOutbox *outbox,
 			      const CtrlDispatchOps *ops,

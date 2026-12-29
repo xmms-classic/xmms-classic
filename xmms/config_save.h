@@ -30,8 +30,6 @@ typedef struct
 ConfigConflictNotice;
 
 void config_save_note_local(const gchar *section, const gchar *key);
-gchar **config_save_take_conflicts(void);
-gboolean config_save_has_conflicts(void);
 void config_snapshot_fill(ConfigFile *cfgfile, ConfigSnapshot *snapshot,
 			  gboolean live);
 void config_snapshot_free(gpointer data);
@@ -43,6 +41,5 @@ gchar *config_snapshot_error_detail(gpointer data);
 void config_snapshot_record_conflicts(const ConfigMergeResult *result,
 				      const ConfigEqSnapshot *eq);
 GPtrArray *config_conflicts_take_messages(void);
-gboolean config_conflicts_pending(void);
 
 #endif

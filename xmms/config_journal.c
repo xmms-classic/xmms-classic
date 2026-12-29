@@ -11,6 +11,7 @@
 #include <string.h>
 
 #include "config_persist.h"
+#include "equalizer.h"
 #include "eq_store_format.h"
 
 gchar *config_journal_build(ConfigMergePlan *plan, ConfigFile *merged,
@@ -349,36 +350,6 @@ gchar *config_snapshot_error_detail(gpointer data)
 	return config_eq_snapshot_error_detail(&snapshot->eq);
 }
 
-ConfigMergeKey *config_merge_key_new(const gchar *section, const gchar *key)
-{
-	ConfigMergeKey *entry = g_new0(ConfigMergeKey, 1);
-
-	entry->section = g_strdup(section);
-	entry->key = g_strdup(key);
-	return entry;
-}
-
-void config_merge_key_free(gpointer data)
-{
-	ConfigMergeKey *entry = data;
-
-	if (!entry)
-		return;
-	g_free(entry->section);
-	g_free(entry->key);
-	g_free(entry);
-}
-
-void config_merge_result_free(ConfigMergeResult *result)
-{
-	if (!result)
-		return;
-	g_ptr_array_free(result->updates, TRUE);
-	g_ptr_array_free(result->conflicts, TRUE);
-	g_free(result);
-}
-
-
 G_LOCK_DEFINE_STATIC(config_conflicts);
 static GPtrArray *config_conflict_notices;
 
@@ -434,16 +405,6 @@ void config_snapshot_record_conflicts(const ConfigMergeResult *result,
 			TRUE, eq);
 }
 
-gboolean config_conflicts_pending(void)
-{
-	gboolean pending;
-
-	G_LOCK(config_conflicts);
-	pending = config_conflict_notices && config_conflict_notices->len > 0;
-	G_UNLOCK(config_conflicts);
-	return pending;
-}
-
 GPtrArray *config_conflicts_take_messages(void)
 {
 	GPtrArray *notices;
@@ -460,11 +421,7 @@ GPtrArray *config_conflicts_take_messages(void)
 
 		g_ptr_array_add(messages, g_strdup(notice->message));
 		if (notice->eq)
-		{
-			cfg.equalizer_preamp = notice->preamp;
-			memcpy(cfg.equalizer_bands, notice->bands,
-			       sizeof (cfg.equalizer_bands));
-		}
+			equalizerwin_set_values(notice->preamp, notice->bands);
 	}
 	if (notices)
 		g_ptr_array_free(notices, TRUE);
