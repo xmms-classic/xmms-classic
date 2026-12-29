@@ -383,7 +383,6 @@ void two_core_init(TwoCoreHarness *harness, int argc, char **argv)
 	gboolean written;
 
 	signal(SIGPIPE, SIG_IGN);
-	g_log_set_always_fatal(G_LOG_LEVEL_ERROR | G_LOG_LEVEL_CRITICAL);
 	memset(harness, 0, sizeof (*harness));
 	g_assert_nonnull(g_mkdtemp(template));
 	harness->runtime_root = g_strdup(template);
@@ -400,6 +399,7 @@ void two_core_init(TwoCoreHarness *harness, int argc, char **argv)
 		"ctl.!default {\n\ttype null\n}\n", -1, NULL);
 	g_assert_true(written);
 	g_test_init(&argc, &argv, NULL);
+	g_log_set_always_fatal(G_LOG_LEVEL_ERROR | G_LOG_LEVEL_CRITICAL);
 	g_assert_true(test_start_xvfb("1280x1024x24", &harness->xvfb_pid,
 				      &harness->display_name));
 }
