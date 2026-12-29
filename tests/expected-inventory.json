@@ -3176,6 +3176,7 @@
       "required_cases": [
         "/vis-host-early-exit/disable-bounded",
         "/vis-host-early-exit/interactive-reports-once",
+        "/vis-host-early-exit/rapid-toggle-keeps-new-host",
         "/vis-host-early-exit/restore-silent",
         "/vis-host-early-exit/shutdown-bounded",
         "/vis-host-early-exit/shutdown-silent",
@@ -3195,6 +3196,7 @@
         "/vis-host-lifecycle/enable-failure-reports",
         "/vis-host-lifecycle/enable-is-idempotent",
         "/vis-host-lifecycle/enable-spawns-and-persists",
+        "/vis-host-lifecycle/rapid-disable-enable-keeps-new-host",
         "/vis-host-lifecycle/shutdown-reaps-and-keeps-set"
       ]
     },
@@ -3257,6 +3259,7 @@
       ],
       "policy": "required",
       "required_cases": [
+        "/vis-host-toggle/rapid-toggle-keeps-new-host",
         "/vis-host-toggle/toggle-lifecycle"
       ]
     },

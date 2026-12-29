@@ -165,6 +165,61 @@ static void test_toggle_launches_and_closes_windows(void)
 	test_terminate_child(xvfb);
 }
 
+static void test_rapid_toggle_keeps_new_host(void)
+{
+	TestVisServer server;
+	gint session = 6000 + (gint) (getpid() % 1000);
+	gchar *display_name = NULL;
+	gchar *alpha_path;
+	Display *display;
+	GPid xvfb = 0;
+	gint64 deadline;
+	gchar *contents;
+
+	alpha_path = g_build_filename(g_get_current_dir(), ALPHA_MODULE,
+				      NULL);
+	g_assert_true(test_start_xvfb("1280x1024x24", &xvfb, &display_name));
+	display = XOpenDisplay(display_name);
+	g_assert_nonnull(display);
+	XSetErrorHandler(test_record_x_error);
+	test_vis_server_start(&server, session);
+	g_setenv("DISPLAY", display_name, TRUE);
+	g_setenv("GDK_BACKEND", "x11", TRUE);
+	g_setenv("GSK_RENDERER", "cairo", TRUE);
+	vis_host_lifecycle_init(session);
+
+	g_assert_true(vis_host_lifecycle_enable(alpha_path, NULL));
+	wait_for_window_state(display, "Alpha fixture", TRUE);
+	g_assert_true(vis_host_lifecycle_disable(alpha_path));
+	g_assert_true(vis_host_lifecycle_enable(alpha_path, NULL));
+	g_assert_true(vis_host_lifecycle_enabled(alpha_path));
+
+	/* Let the old host exit and its child watch run; the new host
+	 * keeps ownership, the window and the persisted set. */
+	deadline = g_get_monotonic_time() + 600 * G_TIME_SPAN_MILLISECOND;
+	while (g_get_monotonic_time() < deadline)
+	{
+		while (g_main_context_iteration(NULL, FALSE))
+			;
+		g_usleep(10000);
+	}
+	g_assert_true(vis_host_lifecycle_enabled(alpha_path));
+	wait_for_window_state(display, "Alpha fixture", TRUE);
+	contents = config_contents();
+	g_assert_nonnull(contents);
+	g_assert_nonnull(strstr(contents,
+				"enabled_vis_host_plugins=libalpha.so"));
+	g_free(contents);
+
+	vis_host_lifecycle_shutdown();
+	test_vis_server_stop(&server);
+	g_assert_cmpint(test_unexpected_x_error, ==, 0);
+	XCloseDisplay(display);
+	g_free(alpha_path);
+	g_free(display_name);
+	test_terminate_child(xvfb);
+}
+
 int main(int argc, char **argv)
 {
 	gint result;
@@ -182,6 +237,8 @@ int main(int argc, char **argv)
 	g_test_init(&argc, &argv, NULL);
 	g_test_add_func("/vis-host-toggle/toggle-lifecycle",
 			test_toggle_launches_and_closes_windows);
+	g_test_add_func("/vis-host-toggle/rapid-toggle-keeps-new-host",
+			test_rapid_toggle_keeps_new_host);
 
 	result = g_test_run();
 	g_free(config_path);
