@@ -32,6 +32,7 @@ Meson 1.10.1, GTK 4, isolated test-runner profiles, displays and sockets.
 | Working-tree file length and comment ratio for changed C/H files | `python3 tools/check-file-length.py $(git status --porcelain | awk '{print $2}' | grep -E '\.(c|h)$')`; `python3 tools/check-comment-ratio.py $(git status --porcelain | awk '{print $2}' | grep -E '\.(c|h)$')` | Passed; all within limits and under 5% comments |
 | Change scope | `just checks-for-diff 258fcb6` | Reported player scope and the focused control/visualization tests plus lint and guards |
 | Encoding guard | `sh tools/ci-steps.sh encoding-guard` | Passed |
+| Focused rerun after merging integration tip `d9860bc` (merge `0d9adf8`) | Same 15-test focused command; `python3 tools/check-architecture.py --quiet`; `sh tools/ci-steps.sh encoding-guard` | Passed; `Ok: 15, Fail: 0, Skipped: 0` |
 
 Skipped local tools reported by `just lint`: `clang-format`, `clang-tidy`,
 `shellcheck`, `shfmt` and `actionlint` are not installed on the host. Pinned
