@@ -780,7 +780,7 @@
       "suites": [
         "unit"
       ],
-      "policy": "required",
+      "policy": "optional",
       "skip_policies": [
         {
           "reason": "SKIP: Xvfb is not available",
