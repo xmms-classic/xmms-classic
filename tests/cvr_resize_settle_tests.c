@@ -10,13 +10,17 @@
 #include <cairo.h>
 #include <gdk-pixbuf/gdk-pixbuf.h>
 
+#include "General/coverviewerxp/cvr_cache.h"
+#include "General/coverviewerxp/cvr_dirty.h"
 #include "General/coverviewerxp/cvr_draw.h"
 #include "General/coverviewerxp/cvr_resize.h"
+#include "General/coverviewerxp/cvr_scale.h"
 #include "General/coverviewerxp/cvr_ui.h"
 #include "xmms/widget.h"
 #include "xmms/skinnedwin.h"
 #include "xmms/vis.h"
 #include "xmms/main.h"
+#include "cvr_dirty_fixture.h"
 #include "cvr_draw_work.h"
 #include "cvr_stub_skin.h"
 
@@ -370,6 +374,118 @@ static void test_resize_non_grip_settle_debounce(void)
 	settle_state_free(st);
 }
 
+static void paint_scaled_clipped(cairo_surface_t *surface, CvrState *st,
+				 gint width, gint height)
+{
+	cairo_t *cr = cairo_create(surface);
+
+	cairo_rectangle(cr, 0, 0, width, height);
+	cairo_clip(cr);
+	cvr_draw_paint_scaled(st, cr, width, height, 1.0, 1.0);
+	g_assert_cmpint(cairo_status(cr), ==, CAIRO_STATUS_SUCCESS);
+	cairo_destroy(cr);
+	cairo_surface_flush(surface);
+}
+
+static void assert_surface_region_equal(cairo_surface_t *a,
+					cairo_surface_t *b, gint width,
+					gint height)
+{
+	const guint8 *pa = cairo_image_surface_get_data(a);
+	const guint8 *pb = cairo_image_surface_get_data(b);
+	gint sa = cairo_image_surface_get_stride(a);
+	gint sb = cairo_image_surface_get_stride(b);
+
+	for (gint y = 0; y < height; y++)
+		for (gint x = 0; x < width; x++)
+			g_assert_cmphex(((const guint32 *) (pa + y * sa))[x],
+					==,
+					((const guint32 *) (pb + y * sb))[x]);
+}
+
+static void test_resize_churn_preserves_thumbs_and_settle(void)
+{
+	DirtyFixture *f = dirty_fixture_new();
+	CvrState *st = dirty_state_new(f);
+	const gint start_w = 300, start_h = 230;
+	gint pw, ph, end_w, end_h;
+	guint cache_size, cache_now;
+	cairo_surface_t *out, *ref;
+	CvrDrawWork work;
+
+	cvr_draw_work_set_widget_size(start_w, start_h);
+	out = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 800, 700);
+	ref = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 800, 700);
+	cvr_window_redraw(st);
+	paint_scaled_clipped(out, st, start_w, start_h);
+	g_assert_true(st->paint_backing_valid);
+	cache_size = g_hash_table_size(st->thumb_cache);
+	g_assert_cmpuint(cache_size, ==, 3);
+
+	cvr_resize_begin(st, start_w, start_h, 100.0, 100.0);
+	for (gint i = 1; i <= 16; i++)
+	{
+		cvr_resize_motion(st, 100.0 + i * 5.0, 100.0 + i * 4.0);
+		end_w = st->cfg.window_width;
+		end_h = st->cfg.window_height;
+		cvr_draw_work_set_widget_size(end_w, end_h);
+		cvr_draw_work_reset();
+		paint_scaled_clipped(out, st, end_w, end_h);
+		g_assert_true(st->paint_backing_valid);
+		cache_now = g_hash_table_size(st->thumb_cache);
+		g_assert_cmpuint(cache_now, ==, cache_size);
+		g_assert_cmpuint(cvr_draw_work_get().index_thumb_paints, ==, 3);
+	}
+	cvr_draw_work_reset();
+	cvr_resize_release(st, 100.0 + 16 * 5.0, 100.0 + 16 * 4.0);
+	work = cvr_draw_work_get();
+	g_assert_cmpuint(work.scale_ops, ==, 1);
+	g_assert_cmpint(work.last_scale_interp, ==, GDK_INTERP_BILINEAR);
+	end_w = st->cfg.window_width;
+	end_h = st->cfg.window_height;
+	g_assert_false(cvr_resize_is_active(st));
+	cvr_cover_physical_size(st, end_w, end_h, 1.0, &pw, &ph);
+	g_assert_nonnull(st->scaled_cover);
+	g_assert_cmpint(st->scaled_w, ==, pw);
+	g_assert_cmpint(st->scaled_h, ==, ph);
+	g_assert_cmpint(gdk_pixbuf_get_width(st->scaled_cover), ==, pw);
+	g_assert_cmpint(gdk_pixbuf_get_height(st->scaled_cover), ==, ph);
+
+	cvr_draw_work_set_widget_size(end_w, end_h);
+	cvr_draw_work_reset();
+	paint_scaled_clipped(out, st, end_w, end_h);
+	g_assert_cmpuint(cvr_draw_work_get().scale_ops, ==, 0);
+	cache_now = g_hash_table_size(st->thumb_cache);
+	g_assert_cmpuint(cache_now, ==, cache_size);
+	st->title_scroll = 9;
+	cvr_queue_title_redraw(st);
+	g_assert_true(st->redraw_area_pending);
+	cvr_draw_work_reset();
+	paint_scaled_clipped(out, st, end_w, end_h);
+	g_assert_cmpuint(cvr_draw_work_get().scale_ops, ==, 0);
+	g_assert_cmpuint(cvr_draw_work_get().index_thumb_paints, ==, 0);
+	cache_now = g_hash_table_size(st->thumb_cache);
+	g_assert_cmpuint(cache_now, ==, cache_size);
+	cairo_surface_destroy(ref);
+	ref = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 800, 700);
+	cvr_window_redraw(st);
+	paint_scaled_clipped(ref, st, end_w, end_h);
+	assert_surface_region_equal(out, ref, end_w, end_h);
+
+	cairo_surface_destroy(out);
+	out = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 800, 700);
+	cvr_draw_work_reset();
+	paint_scaled_clipped(out, st, end_w, end_h);
+	g_assert_cmpuint(cvr_draw_work_get().scale_ops, ==, 0);
+	cache_now = g_hash_table_size(st->thumb_cache);
+	g_assert_cmpuint(cache_now, ==, cache_size);
+	assert_surface_region_equal(out, ref, end_w, end_h);
+	cairo_surface_destroy(out);
+	cairo_surface_destroy(ref);
+	dirty_state_free(st);
+	dirty_fixture_free(f);
+}
+
 void cvr_add_resize_settle_tests(void)
 {
 	g_test_add_func("/coverviewerxp/resize-release-stale-alloc-target", test_release_target_ignores_stale_alloc);
@@ -378,4 +494,6 @@ void cvr_add_resize_settle_tests(void)
 	g_test_add_func("/coverviewerxp/resize-abort-saves-geometry-once", test_resize_abort_saves_geometry_once);
 	g_test_add_func("/coverviewerxp/resize-endings-stop-motion-until-next-begin", test_resize_endings_stop_motion_until_next_begin);
 	g_test_add_func("/coverviewerxp/resize-non-grip-settle-debounce", test_resize_non_grip_settle_debounce);
+	g_test_add_func("/coverviewerxp/resize-churn-preserves-thumbs",
+			test_resize_churn_preserves_thumbs_and_settle);
 }
