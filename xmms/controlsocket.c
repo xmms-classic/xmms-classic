@@ -129,6 +129,7 @@ gint ctrlsocket_get_session_id(void)
 {
 	return session_id;
 }
+
 void ctrlsocket_begin_shutdown(void)
 {
 	if (!ctrl_fd)

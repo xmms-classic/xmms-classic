@@ -17,6 +17,7 @@ and dependency rules, start with [docs/ARCHITECTURE.md](../ARCHITECTURE.md).
 | [Processing pipeline](processing-pipeline.md) | End-to-end PCM path, plugin roles, threading, visualization side-channel |
 | [Plugin system](plugin-system.md) | Discovery, loading, vtables, enable/disable lifecycle |
 | [External control](external-control.md) | libxmms, wmxmms, General plugins, control socket clients |
+| [Shared settings](shared-settings.md) | Multi-instance config merge, baselines, `config.sync` journal and conflicts |
 | [Vis client ABI](vis-client-abi.md) | `xmms-vis` host, frame polling, thin ABI, vis host plugin layout and assets |
 | [Vis host plugin developer guide](../vis-host-plugins.md) | Building, rendering, packaging, and testing a vis host plugin with the OpenGL Spectrum and Santa DJ examples |
 | [Playlist and streaming](playlist-and-streaming.md) | Get-info thread, lazy metadata, HTTP/Icecast inside Input plugins |

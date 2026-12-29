@@ -258,6 +258,59 @@ def strip_c(text):
     return "".join(out)
 
 
+DIRECTIVE = re.compile(
+    r"^[ \t]*#[ \t]*(if|ifdef|ifndef|elif|else|endif)\b(.*)$"
+)
+
+
+def disabled_line(line):
+    return re.sub(r"[^\n]", " ", line)
+
+
+def strip_disabled(text):
+    """Blank preprocessor regions disabled by #if 0, keeping newlines."""
+    out = []
+    stack = []
+    for line in text.splitlines(keepends=True):
+        match = DIRECTIVE.match(line)
+        active = not any(entry["disabled"] for entry in stack)
+        if match:
+            kind = match.group(1)
+            expr = match.group(2).strip()
+            if kind in ("if", "ifdef", "ifndef"):
+                is_zero = kind == "if" and re.fullmatch(
+                    r"\(?\s*0\s*\)?", expr
+                ) is not None
+                stack.append(
+                    {
+                        "parent": not active,
+                        "if0": is_zero,
+                        "disabled": not active or is_zero,
+                    }
+                )
+            elif kind == "elif":
+                if stack:
+                    entry = stack[-1]
+                    is_zero = re.fullmatch(r"\(?\s*0\s*\)?", expr) is not None
+                    entry["disabled"] = entry["parent"] or is_zero
+            elif kind == "else":
+                if stack:
+                    entry = stack[-1]
+                    entry["disabled"] = entry["parent"]
+            elif kind == "endif":
+                if stack:
+                    stack.pop()
+            out.append(line if active else disabled_line(line))
+            continue
+        enabled = not any(entry["disabled"] for entry in stack)
+        out.append(line if enabled else disabled_line(line))
+    return "".join(out)
+
+
+def strip_source(text):
+    return strip_disabled(strip_c(text))
+
+
 def find_functions(stripped):
     """Return (name, start, end) spans for top-level C function bodies."""
     functions = []
@@ -409,7 +462,7 @@ def iter_sources(root):
 
 def check_file(rel, text):
     top = rel.split("/", 1)[0]
-    stripped = strip_c(text)
+    stripped = strip_source(text)
     violations = []
     for symbol, function, line, args in find_calls(stripped):
         if top in SELF_IPC_DIRS and symbol.startswith("xmms_remote_"):
@@ -518,7 +571,9 @@ def check_queue_contracts(root):
     }:
         candidate = root / path
         if candidate.is_file():
-            texts[path] = candidate.read_text(encoding="utf-8", errors="replace")
+            texts[path] = strip_source(
+                candidate.read_text(encoding="utf-8", errors="replace")
+            )
     violations = []
     for contract in QUEUE_CONTRACTS:
         if not any(path in texts for path in contract["files"]):

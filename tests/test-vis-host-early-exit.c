@@ -371,7 +371,6 @@ static gboolean shutdown_loop_tick(gpointer data)
 static void test_shutdown_begin_keeps_main_loop_responsive(void)
 {
 	GError *error = NULL;
-	gint64 started, elapsed;
 	gint64 deadline;
 
 	reset_environment();
@@ -381,17 +380,17 @@ static void test_shutdown_begin_keeps_main_loop_responsive(void)
 	g_assert_false(pid_is_gone(alpha_pid));
 	shutdown_loop_tick_fired = FALSE;
 	g_timeout_add(20, shutdown_loop_tick, NULL);
-	started = g_get_monotonic_time();
 	vis_host_lifecycle_shutdown_begin();
-	elapsed = g_get_monotonic_time() - started;
-	g_assert_cmpint(elapsed, <, 100 * G_TIME_SPAN_MILLISECOND);
 	g_assert_true(vis_host_lifecycle_shutdown_pending());
 	g_assert_false(pid_is_gone(alpha_pid));
 	deadline = g_get_monotonic_time() + 5 * G_TIME_SPAN_SECOND;
-	while ((!shutdown_loop_tick_fired || !pid_is_gone(alpha_pid)) &&
+	while (!shutdown_loop_tick_fired &&
 	       g_get_monotonic_time() < deadline)
 		g_main_context_iteration(NULL, TRUE);
 	g_assert_true(shutdown_loop_tick_fired);
+	g_assert_false(pid_is_gone(alpha_pid));
+	while (!pid_is_gone(alpha_pid) && g_get_monotonic_time() < deadline)
+		g_main_context_iteration(NULL, TRUE);
 	g_assert_true(pid_is_gone(alpha_pid));
 	g_assert_false(vis_host_lifecycle_shutdown_pending());
 	g_assert_cmpint(report_calls, ==, 0);

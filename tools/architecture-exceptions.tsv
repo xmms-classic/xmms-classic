@@ -1,6 +1,26 @@
 # Reviewed architecture-guard exceptions (rule, path, symbol, function, reason).
 # Keep every entry narrow and prune it when the code stops needing it.
-self-ipc	xmms/cmdline_actions.c	xmms_remote_*	*	CLI forwarding to another session; local mode uses local_actions
+self-ipc	xmms/cmdline_actions.c	xmms_remote_playlist_clear	cmdline_playlist_clear	CLI forwarding to another session; local mode uses local_actions
+self-ipc	xmms/cmdline_actions.c	xmms_remote_get_playlist_length	cmdline_playlist_length	CLI forwarding to another session; local mode uses local_actions
+self-ipc	xmms/cmdline_actions.c	xmms_remote_playlist_add	cmdline_playlist_add	CLI forwarding to another session; local mode uses local_actions
+self-ipc	xmms/cmdline_actions.c	xmms_remote_playqueue_add	cmdline_playqueue_add	CLI forwarding to another session; local mode uses local_actions
+self-ipc	xmms/cmdline_actions.c	xmms_remote_set_playlist_pos	cmdline_set_playlist_pos	CLI forwarding to another session; local mode uses local_actions
+self-ipc	xmms/cmdline_actions.c	xmms_remote_play	cmdline_play	CLI forwarding to another session; local mode uses local_actions
+self-ipc	xmms/cmdline_actions.c	xmms_remote_playlist_prev	cmdline_playlist_prev	CLI forwarding to another session; local mode uses local_actions
+self-ipc	xmms/cmdline_actions.c	xmms_remote_pause	cmdline_pause	CLI forwarding to another session; local mode uses local_actions
+self-ipc	xmms/cmdline_actions.c	xmms_remote_stop	cmdline_stop	CLI forwarding to another session; local mode uses local_actions
+self-ipc	xmms/cmdline_actions.c	xmms_remote_playlist_next	cmdline_playlist_next	CLI forwarding to another session; local mode uses local_actions
+self-ipc	xmms/cmdline_actions.c	xmms_remote_play_pause	cmdline_play_pause	CLI forwarding to another session; local mode uses local_actions
+self-ipc	xmms/cmdline_actions.c	xmms_remote_is_shuffle	cmdline_is_shuffle	CLI forwarding to another session; local mode uses local_actions
+self-ipc	xmms/cmdline_actions.c	xmms_remote_toggle_shuffle	cmdline_toggle_shuffle	CLI forwarding to another session; local mode uses local_actions
+self-ipc	xmms/cmdline_actions.c	xmms_remote_is_repeat	cmdline_is_repeat	CLI forwarding to another session; local mode uses local_actions
+self-ipc	xmms/cmdline_actions.c	xmms_remote_toggle_repeat	cmdline_toggle_repeat	CLI forwarding to another session; local mode uses local_actions
+self-ipc	xmms/cmdline_actions.c	xmms_remote_is_advance	cmdline_is_advance	CLI forwarding to another session; local mode uses local_actions
+self-ipc	xmms/cmdline_actions.c	xmms_remote_toggle_advance	cmdline_toggle_advance	CLI forwarding to another session; local mode uses local_actions
+self-ipc	xmms/cmdline_actions.c	xmms_remote_main_win_toggle	cmdline_main_win_toggle	CLI forwarding to another session; local mode uses local_actions
+self-ipc	xmms/cmdline_actions.c	xmms_remote_show_all_windows	cmdline_show_all_windows	CLI forwarding to another session; local mode uses local_actions
+self-ipc	xmms/cmdline_actions.c	xmms_remote_show_skinned_windows	cmdline_show_skinned_windows	CLI forwarding to another session; local mode uses local_actions
+self-ipc	xmms/cmdline_actions.c	xmms_remote_quit	cmdline_quit	CLI forwarding to another session; local mode uses local_actions
 self-ipc	xmms/controlsocket.c	xmms_remote_is_running	*	startup probe for an existing session before claiming this socket
 self-ipc	General/ir/ir.c	xmms_remote_*	xmms_irapp_routine	background IR thread sends remote commands to the GTK owner
 self-ipc	General/joystick/joy.c	xmms_remote_*	xmms_joyapp_routine	background joystick thread sends remote commands to the GTK owner
@@ -20,7 +40,7 @@ gui-blocking	vis/vis_render.c	g_thread_join	vis_render_stop_poller	vis renderer 
 gui-blocking	xmms/config_persist.c	g_cond_wait	persist_worker	config persistence worker waits on its queue
 gui-blocking	xmms/config_persist.c	g_cond_wait_until	persist_worker	config persistence worker waits on its bounded queue
 gui-blocking	xmms/config_persist.c	g_thread_join	config_persist_writer_free	config writer teardown joins its worker
-gui-blocking	xmms/config_persist.c	g_cond_wait	config_persist_writer_flush	shutdown flush waits for the ordered config writer
+gui-blocking	xmms/config_persist.c	g_cond_wait	config_persist_writer_flush	explicit shutdown or teardown flush waits for the ordered config writer
 gui-blocking	xmms/control_reactor.c	g_usleep	xmms_ctrl_reactor_poll	socket reactor thread poll backoff
 gui-blocking	xmms/controlsocket.c	pthread_join	cleanup_ctrlsocket	shutdown joins the socket reader
 gui-blocking	xmms/controlsocket.c	pthread_cond_wait	ctrlsocket_func	socket reader startup handshake wait

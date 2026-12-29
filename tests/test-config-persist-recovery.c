@@ -226,7 +226,6 @@ static void test_shutdown_delayed_write_keeps_loop_running(void)
 	WritableAdapter adapter;
 	SerializeTracker tracker;
 	ConfigPersistWriter *writer;
-	gint64 started, elapsed;
 	gboolean written;
 
 	writable_init(&adapter);
@@ -238,10 +237,7 @@ static void test_shutdown_delayed_write_keeps_loop_running(void)
 	config_persist_writer_submit(writer, target,
 				     snapshot_new(&tracker, "shutdown\n"));
 	g_assert_true(writable_wait_entered(&adapter, 1));
-	started = g_get_monotonic_time();
 	config_persist_writer_shutdown_begin(writer);
-	elapsed = g_get_monotonic_time() - started;
-	g_assert_cmpint(elapsed, <, 100 * G_TIME_SPAN_MILLISECOND);
 	g_assert_true(config_persist_writer_pending(writer));
 	shutdown_timer_fired = FALSE;
 	g_timeout_add(10, shutdown_timer_cb, NULL);

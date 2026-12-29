@@ -332,7 +332,8 @@ checks four source rules without timing thresholds:
   explicit `GMainContext`, and context-owning modules avoid default-context
   helpers.
 - **Queue capacity:** work-pool, control-reactor, outbox, vis-frame and wire
-  queue constants and admission checks stay present.
+  queue constants and admission checks stay present. All rules inspect source
+  with comments, literals and `#if 0` disabled blocks stripped.
 
 Reviewed existing exceptions live in
 [`tools/architecture-exceptions.tsv`](../../tools/architecture-exceptions.tsv)
