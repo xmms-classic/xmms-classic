@@ -208,22 +208,32 @@ void cvr_config_save(const CvrConfig *config)
 			      (gchar *) config->font);
 	if (cfg.save_window_position)
 	{
+		const WindowPositionMeta *meta =
+			&cfg.position_meta[WINDOW_RECOVERY_ROLE_COVER];
+		gboolean view = cfg.enlarge_view_active;
+		gboolean has_rec = view ? meta->recovery_present :
+			config->has_recovery;
+		gint ww = view ? cfg.enlarge_saved_cover_w : config->window_width;
+		gint wh = view ? cfg.enlarge_saved_cover_h : config->window_height;
+		gint wx = view ? cfg.cover_x : config->window_x;
+		gint wy = view ? cfg.cover_y : config->window_y;
+		gint rx = view ? meta->recovery_x : config->recovery_x;
+		gint ry = view ? meta->recovery_y : config->recovery_y;
+
 		xmms_cfg_write_int(file, (gchar *) CVR_CFG_SECTION,
-				   "window_width", config->window_width);
+				   "window_width", ww);
 		xmms_cfg_write_int(file, (gchar *) CVR_CFG_SECTION,
-				   "window_height", config->window_height);
+				   "window_height", wh);
 		xmms_cfg_write_int(file, (gchar *) CVR_CFG_SECTION,
-				   "window_x", config->window_x);
+				   "window_x", wx);
 		xmms_cfg_write_int(file, (gchar *) CVR_CFG_SECTION,
-				   "window_y", config->window_y);
-		if (config->has_recovery)
+				   "window_y", wy);
+		if (has_rec)
 		{
 			xmms_cfg_write_int(file, (gchar *) CVR_CFG_SECTION,
-					   "window_recovery_x",
-					   config->recovery_x);
+					   "window_recovery_x", rx);
 			xmms_cfg_write_int(file, (gchar *) CVR_CFG_SECTION,
-					   "window_recovery_y",
-					   config->recovery_y);
+					   "window_recovery_y", ry);
 		}
 		else
 		{
@@ -233,21 +243,24 @@ void cvr_config_save(const CvrConfig *config)
 					    "window_recovery_y");
 		}
 		window_config_write_hint(file, CVR_CFG_SECTION, "window", "",
-					 config->monitor, config->relative,
-					 config->rel_x, config->rel_y,
-					 config->hint_x, config->hint_y,
-					 config->hint_valid);
+					 view ? meta->monitor : config->monitor,
+					 view ? meta->relative : config->relative,
+					 view ? meta->rel_x : config->rel_x,
+					 view ? meta->rel_y : config->rel_y,
+					 view ? meta->hint_x : config->hint_x,
+					 view ? meta->hint_y : config->hint_y,
+					 view ? meta->hint_valid : config->hint_valid);
 		window_config_write_hint(file, CVR_CFG_SECTION, "window",
 					 "recovery",
-					 config->has_recovery ?
-					 config->recovery_monitor : NULL,
-					 config->has_recovery &&
-					 config->recovery_relative,
-					 config->recovery_rel_x,
-					 config->recovery_rel_y,
-					 config->recovery_hint_x,
-					 config->recovery_hint_y,
-					 config->recovery_hint_valid);
+					 has_rec ? (view ? meta->recovery_monitor :
+						    config->recovery_monitor) : NULL,
+					 has_rec && (view ? meta->recovery_relative :
+						     config->recovery_relative),
+					 view ? meta->recovery_rel_x : config->recovery_rel_x,
+					 view ? meta->recovery_rel_y : config->recovery_rel_y,
+					 view ? meta->recovery_hint_x : config->recovery_hint_x,
+					 view ? meta->recovery_hint_y : config->recovery_hint_y,
+					 view ? meta->recovery_hint_valid : config->recovery_hint_valid);
 	}
 	else
 	{

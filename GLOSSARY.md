@@ -111,13 +111,14 @@ do not belong in it.
 _Avoid_: transport menu, popup button list
 
 **Default window layout**:
-The first-run arrangement with the main player above the equalizer on the
-left, CoverViewerXP (initially `275x232` skin units) to their right, and the
-playlist editor (`playlist_width=550`, first-run `playlist_height=232`) below
-both columns. All adjacent windows in it are edge-docked. It applies on first
-run only; upgrade auto-enablement instead uses one-time adjacent placement
-that leaves main, equalizer, and playlist positions, sizes, and visibility
-unchanged.
+The edge-docked arrangement with the main player above the equalizer on the
+left, CoverViewerXP (`275x232` skin units) to their right, and the playlist
+editor (`550x232` skin units) below both columns, centered in the primary
+monitor's desktop work area. It applies on first run and on each entry into
+enlarged windows, where visible windows take their default slots without
+visibility changes and the prior baseline arrangement is restored on exit.
+Upgrade auto-enablement instead uses one-time adjacent placement that leaves
+main, equalizer, and playlist positions, sizes, and visibility unchanged.
 _Avoid_: cover grid, snapped layout
 
 **Edge-docked**:
@@ -171,8 +172,9 @@ boundary of the desktop work area.
 _Avoid_: resize step
 
 **Shared window layout**:
-The user's arrangement of skinned windows across baseline scale, enlarged
-windows and application restarts.
+The user's baseline-scale arrangement of skinned windows across application
+restarts. It is preserved while enlarged windows shows the Default window
+layout and restored when an in-session enlargement ends.
 _Avoid_: per-scale layout
 
 **Intended position**:

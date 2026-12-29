@@ -279,6 +279,8 @@ void window_positions_record_configure(struct Config *cfg,
 	if (!cfg->save_window_position)
 		return;
 	window_positions_set_display(cfg, role, x, y);
+	if (cfg->enlarge_view_active)
+		return;
 	if (meta->recovery_present)
 	{
 		if (!moving)
@@ -302,6 +304,8 @@ void window_positions_record_move(struct Config *cfg,
 	if (!cfg->save_window_position)
 		return;
 	window_positions_set_display(cfg, role, x, y);
+	if (cfg->enlarge_view_active)
+		return;
 	set_role_intended(cfg, role, x, y);
 	clear_recovery_fields(meta);
 	update_hint(meta, FALSE, x, y);

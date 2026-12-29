@@ -2778,9 +2778,9 @@
       "required_cases": [
         "/scale-layout/detached-window-shifts-independently",
         "/scale-layout/edge-group-shifts-and-restores",
-        "/scale-layout/move-enlarged-replaces-original",
+        "/scale-layout/move-enlarged-restores-baseline",
         "/scale-layout/oversized-group-allows-overflow",
-        "/scale-layout/resize-enlarged-keeps-adjustment",
+        "/scale-layout/resize-enlarged-restores-size",
         "/scale-layout/restart-enlarged-restores-baseline",
         "/scale-layout/shaded-restart-restores-baseline"
       ]
@@ -3439,9 +3439,13 @@
       ],
       "policy": "required",
       "required_cases": [
+        "/window-layout/default-slots-clamp-small-workarea",
+        "/window-layout/default-slots-first-run-geometry",
+        "/window-layout/default-slots-keep-hidden-slot",
         "/window-layout/fit-oversized-keeps-upper-left",
         "/window-layout/fit-shifts-groups-minimally",
         "/window-layout/fit-uses-group-workarea",
+        "/window-layout/forget-scale-drops-cached-target",
         "/window-layout/move-at-enlarged-replaces-original",
         "/window-layout/persists-desired-and-shown",
         "/window-layout/resize-keeps-adjustment-temporary",

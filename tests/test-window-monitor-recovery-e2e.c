@@ -38,20 +38,31 @@ static void expected_small(RegBox out[REG_COUNT])
 	out[REG_CVR] = (RegBox) { 40, 580, 250, 230 };
 }
 
+static void check_recovery_int(const gchar *home, const gchar *section,
+			       const gchar *key, gint expected)
+{
+	gint value = 0;
+
+	if (!reg_read_int(home, section, key, &value) || value != expected)
+		g_test_message("key %s.%s value=%d expected=%d", section, key,
+			       value, expected);
+	reg_assert_int(home, section, key, expected);
+}
+
 static void assert_recovered_intent(const gchar *home)
 {
-	reg_assert_int(home, "xmms", "player_x", 950);
-	reg_assert_int(home, "xmms", "player_y", 764);
-	reg_assert_int(home, "xmms", "player_recovery_x", 753);
-	reg_assert_int(home, "xmms", "player_recovery_y", 477);
-	reg_assert_int(home, "xmms", "equalizer_x", 950);
-	reg_assert_int(home, "xmms", "equalizer_y", 880);
-	reg_assert_int(home, "xmms", "equalizer_recovery_x", 753);
-	reg_assert_int(home, "xmms", "equalizer_recovery_y", 593);
-	reg_assert_int(home, "coverviewerxp", "window_x", 40);
-	reg_assert_int(home, "coverviewerxp", "window_y", 700);
-	reg_assert_int(home, "coverviewerxp", "window_recovery_x", 40);
-	reg_assert_int(home, "coverviewerxp", "window_recovery_y", 580);
+	check_recovery_int(home, "xmms", "player_x", 950);
+	check_recovery_int(home, "xmms", "player_y", 764);
+	check_recovery_int(home, "xmms", "player_recovery_x", 753);
+	check_recovery_int(home, "xmms", "player_recovery_y", 477);
+	check_recovery_int(home, "xmms", "equalizer_x", 950);
+	check_recovery_int(home, "xmms", "equalizer_y", 880);
+	check_recovery_int(home, "xmms", "equalizer_recovery_x", 753);
+	check_recovery_int(home, "xmms", "equalizer_recovery_y", 593);
+	check_recovery_int(home, "coverviewerxp", "window_x", 40);
+	check_recovery_int(home, "coverviewerxp", "window_y", 700);
+	check_recovery_int(home, "coverviewerxp", "window_recovery_x", 40);
+	check_recovery_int(home, "coverviewerxp", "window_recovery_y", 580);
 }
 
 static void assert_restored_intent(const gchar *home)
@@ -323,22 +334,7 @@ static void test_scale_toggle_during_recovery_preserves_intended(void)
 	send_ctrl_d(small, wins[REG_MAIN]);
 	reg_wait_stable(small, wins, stable);
 	reg_quit(child);
-	reg_assert_int(home, "xmms", "player_x", 950);
-	reg_assert_int(home, "xmms", "player_y", 764);
-	reg_assert_int(home, "xmms", "equalizer_x", 950);
-	reg_assert_int(home, "xmms", "equalizer_y", 996);
-	reg_assert_int(home, "coverviewerxp", "window_x", 40);
-	reg_assert_int(home, "coverviewerxp", "window_y", 700);
-	{
-		gint value = 0;
-
-		g_assert_true(reg_read_int(home, "xmms",
-					   "player_recovery_x", &value));
-		g_assert_true(reg_read_int(home, "xmms",
-					   "equalizer_recovery_x", &value));
-		g_assert_true(reg_read_int(home, "coverviewerxp",
-					   "window_recovery_x", &value));
-	}
+	assert_recovered_intent(home);
 
 	child = reg_spawn(home, small_name);
 	reg_find_windows(small, wins);

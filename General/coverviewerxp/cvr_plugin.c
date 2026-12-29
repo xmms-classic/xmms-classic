@@ -120,6 +120,11 @@ void cvr_plugin_apply_window_geometry(gint x, gint y, gint skin_w, gint skin_h)
 		return;
 	cvr_plugin_apply_window_size(skin_w, skin_h);
 	dock_set_uposition(state->window, x, y);
+	if (cfg.enlarge_view_active)
+	{
+		cvr_window_sync_main(state, x, y);
+		return;
+	}
 	if (cfg.cover_apply_recovery)
 	{
 		state->cfg.has_recovery = TRUE;

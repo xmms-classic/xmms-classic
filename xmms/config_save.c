@@ -325,7 +325,8 @@ void save_config(void)
 	xmms_cfg_write_int(cfgfile, "xmms", "snap_distance", cfg.snap_distance);
 	if (cfg.save_window_position)
 		xmms_cfg_write_int(cfgfile, "xmms", "window_scale",
-				   cfg.doublesize + 1);
+				   cfg.enlarge_view_active ?
+				   cfg.skin_baseline_scale : cfg.doublesize + 1);
 	xmms_cfg_write_boolean(cfgfile, "xmms", "equalizer_visible", cfg.equalizer_visible);
 	xmms_cfg_write_boolean(cfgfile, "xmms", "equalizer_shaded", cfg.equalizer_shaded);
 	xmms_cfg_write_boolean(cfgfile, "xmms", "equalizer_active", cfg.equalizer_active);

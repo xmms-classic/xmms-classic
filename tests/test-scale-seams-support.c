@@ -160,6 +160,23 @@ void expected_layout(const Layout *l, gint scale, Box out[4])
 				       TRUE };
 }
 
+void expected_enlarged_default(gint scale, gboolean eq_linked,
+			       gboolean pl_shaded, Box out[4])
+{
+	gint s = scale > 0 ? scale : 1;
+	gint eq_s = eq_linked ? s : 1;
+	gint x = (2560 - 550 * s) / 2;
+	gint y = (1440 - 464 * s) / 2;
+
+	memset(out, 0, sizeof (Box) * 4);
+	out[MAIN_BOX] = (Box) { x, y, 275 * s, 116 * s, TRUE };
+	out[EQ_BOX] = (Box) { x, y + 116 * s, 275 * eq_s, 116 * eq_s, TRUE };
+	out[CVR_BOX] = (Box) { x + 275 * s, y, 275 * s, 232 * s, TRUE };
+	out[PL_BOX] = (Box) {
+		x, y + 232 * s, 550 * s, (pl_shaded ? 14 : 232) * s, TRUE
+	};
+}
+
 gchar *layout_config(const Layout *l)
 {
 	Box r[4];
@@ -321,9 +338,14 @@ static void send_ctrl_d(Display *display, Window window)
 	XSync(display, False);
 }
 
-void toggle_scale(Fixture *f, const Box want[4])
+void send_scale_toggle_key(Fixture *f)
 {
 	send_ctrl_d(f->display, f->wins[MAIN_BOX]);
+}
+
+void toggle_scale(Fixture *f, const Box want[4])
+{
+	send_scale_toggle_key(f);
 	wait_boxes(f, want);
 }
 

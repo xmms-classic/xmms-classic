@@ -37,7 +37,7 @@ static void run_combo(gboolean main_top, gboolean cover_right)
 		matched.cover_h = 232;
 		expected_layout(&l, scale, before);
 		expected_layout(&matched, scale, matched_boxes);
-		expected_layout(&matched, target, target_boxes);
+		expected_enlarged_default(target, TRUE, FALSE, target_boxes);
 		start_fixture(&f, layout_config(&l), TRUE);
 		wait_boxes(&f, before);
 		drag_grip(&f, &before[CVR_BOX], scale);

@@ -218,6 +218,88 @@ static void test_layout_persists_desired_and_shown(void)
 	xmms_cfg_free(file);
 }
 
+static void assert_slot(const WindowRect *got, gint x, gint y,
+			gint w, gint h)
+{
+	g_assert_cmpint(got->x, ==, x);
+	g_assert_cmpint(got->y, ==, y);
+	g_assert_cmpint(got->width, ==, w);
+	g_assert_cmpint(got->height, ==, h);
+}
+
+static void test_default_slots_match_first_run_geometry(void)
+{
+	WindowRect workarea = { 100, 50, 2000, 1400 };
+	WindowRect r[4];
+	gboolean all[4] = { TRUE, TRUE, TRUE, TRUE };
+
+	window_layout_default_slots(1, &workarea, all, r);
+	assert_slot(&r[WINDOW_LAYOUT_ROLE_PLAYER], 825, 518, 275, 116);
+	assert_slot(&r[WINDOW_LAYOUT_ROLE_EQUALIZER], 825, 634, 275, 116);
+	assert_slot(&r[WINDOW_LAYOUT_ROLE_PLAYLIST], 825, 750, 550, 232);
+	assert_slot(&r[WINDOW_LAYOUT_ROLE_COVER], 1100, 518, 275, 232);
+
+	window_layout_default_slots(2, &workarea, all, r);
+	assert_slot(&r[WINDOW_LAYOUT_ROLE_PLAYER], 550, 286, 550, 232);
+	assert_slot(&r[WINDOW_LAYOUT_ROLE_EQUALIZER], 550, 518, 550, 232);
+	assert_slot(&r[WINDOW_LAYOUT_ROLE_PLAYLIST], 550, 750, 1100, 464);
+	assert_slot(&r[WINDOW_LAYOUT_ROLE_COVER], 1100, 286, 550, 464);
+
+	window_layout_default_slots(3, &workarea, all, r);
+	assert_slot(&r[WINDOW_LAYOUT_ROLE_PLAYER], 275, 54, 825, 348);
+	assert_slot(&r[WINDOW_LAYOUT_ROLE_EQUALIZER], 275, 402, 825, 348);
+	assert_slot(&r[WINDOW_LAYOUT_ROLE_PLAYLIST], 275, 750, 1650, 696);
+	assert_slot(&r[WINDOW_LAYOUT_ROLE_COVER], 1100, 54, 825, 696);
+}
+
+static void test_default_slots_clamp_small_workarea(void)
+{
+	WindowRect workarea = { 50, 30, 800, 600 };
+	WindowRect r[4];
+	gboolean all[4] = { TRUE, TRUE, TRUE, TRUE };
+
+	window_layout_default_slots(2, &workarea, all, r);
+	assert_slot(&r[WINDOW_LAYOUT_ROLE_PLAYER], 50, 30, 550, 232);
+	assert_slot(&r[WINDOW_LAYOUT_ROLE_EQUALIZER], 50, 262, 550, 232);
+	assert_slot(&r[WINDOW_LAYOUT_ROLE_PLAYLIST], 50, 494, 1100, 464);
+	assert_slot(&r[WINDOW_LAYOUT_ROLE_COVER], 600, 30, 550, 464);
+}
+
+static void test_default_slots_keep_hidden_slot_open(void)
+{
+	WindowRect workarea = { 100, 50, 2000, 1400 };
+	WindowRect r[4];
+	gboolean visible[4] = { TRUE, FALSE, TRUE, TRUE };
+
+	window_layout_default_slots(2, &workarea, visible, r);
+	assert_slot(&r[WINDOW_LAYOUT_ROLE_PLAYER], 550, 286, 550, 232);
+	assert_slot(&r[WINDOW_LAYOUT_ROLE_EQUALIZER], 550, 518, 550, 232);
+	assert_slot(&r[WINDOW_LAYOUT_ROLE_PLAYLIST], 550, 750, 1100, 464);
+	assert_slot(&r[WINDOW_LAYOUT_ROLE_COVER], 1100, 286, 550, 464);
+}
+
+static void test_forget_scale_drops_cached_target(void)
+{
+	WindowRect workarea = { 0, 0, 2000, 1400 };
+	WindowRect old[4], shown[4];
+	gboolean present[4], out_present[4];
+	gint w2[4] = { 550, 550, 1100, 550 };
+	gint h2[4] = { 232, 232, 464, 464 };
+
+	window_layout_reset();
+	base_scale_one(old, present);
+	present[3] = TRUE;
+	old[3] = (WindowRect) { 800, 100, 275, 232 };
+	window_layout_sync(1, old, present);
+	window_layout_plan_scale(1, 2, old, present, w2, h2, &workarea,
+				 shown, out_present);
+	g_assert_true(window_layout_state_valid(2));
+	window_layout_forget_scale(2);
+	g_assert_false(window_layout_state_valid(2));
+	g_assert_false(window_layout_load_shown(2, shown, out_present));
+	g_assert_true(window_layout_state_valid(1));
+}
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
@@ -235,5 +317,13 @@ int main(int argc, char **argv)
 			test_resize_keeps_temporary_adjustment_temporary);
 	g_test_add_func("/window-layout/persists-desired-and-shown",
 			test_layout_persists_desired_and_shown);
+	g_test_add_func("/window-layout/default-slots-first-run-geometry",
+			test_default_slots_match_first_run_geometry);
+	g_test_add_func("/window-layout/default-slots-clamp-small-workarea",
+			test_default_slots_clamp_small_workarea);
+	g_test_add_func("/window-layout/default-slots-keep-hidden-slot",
+			test_default_slots_keep_hidden_slot_open);
+	g_test_add_func("/window-layout/forget-scale-drops-cached-target",
+			test_forget_scale_drops_cached_target);
 	return g_test_run();
 }

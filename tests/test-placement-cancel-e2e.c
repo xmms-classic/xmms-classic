@@ -182,8 +182,8 @@ static void test_upgrade_scale_cancels_placement(void)
 	}
 	g_assert_cmpint(main_box.w, ==, 550);
 	wait_stable(d, wins[CVR_IDX], &cvr_scaled);
-	g_assert_cmpint(cvr_scaled.w, ==, 720);
-	g_assert_cmpint(cvr_scaled.h, ==, 720);
+	g_assert_cmpint(cvr_scaled.w, ==, 550);
+	g_assert_cmpint(cvr_scaled.h, ==, 464);
 	g_usleep(700000);
 	wait_stable(d, wins[CVR_IDX], &cvr_final);
 	g_assert_true(same_box(&cvr_final, &cvr_scaled));

@@ -33,6 +33,7 @@ void playlistwin_set_toprow(gint top);
 void playlistwin_create(void);
 void playlistwin_recreate(void);
 void playlistwin_set_scale(void);
+void playlistwin_apply_size(int nw, int nh);
 void draw_playlist_window(gboolean force);
 void playlistwin_hide_timer(void);
 void playlistwin_set_time(gint time, gint length, TimerMode mode);

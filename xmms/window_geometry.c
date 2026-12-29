@@ -209,9 +209,11 @@ void window_geometry_write_config(ConfigFile *file, const struct Config *cfg)
 		xmms_cfg_write_int(file, "xmms", "playlist_x", cfg->playlist_x);
 		xmms_cfg_write_int(file, "xmms", "playlist_y", cfg->playlist_y);
 		xmms_cfg_write_int(file, "xmms", "playlist_width",
-				   cfg->playlist_width);
+				   cfg->enlarge_view_active ?
+				   cfg->enlarge_saved_pl_w : cfg->playlist_width);
 		xmms_cfg_write_int(file, "xmms", "playlist_height",
-				   cfg->playlist_height);
+				   cfg->enlarge_view_active ?
+				   cfg->enlarge_saved_pl_h : cfg->playlist_height);
 		xmms_cfg_write_int(file, "xmms", "equalizer_x",
 				   cfg->equalizer_x);
 		xmms_cfg_write_int(file, "xmms", "equalizer_y",

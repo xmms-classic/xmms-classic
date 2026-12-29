@@ -51,6 +51,8 @@ void measure_window(Display *display, Window window, Box *box);
 void assert_boxes(Fixture *f, const Box want[4]);
 void wait_boxes(Fixture *f, const Box want[4]);
 void expected_layout(const Layout *l, gint scale, Box out[4]);
+void expected_enlarged_default(gint scale, gboolean eq_linked,
+			       gboolean pl_shaded, Box out[4]);
 gchar *layout_config(const Layout *l);
 gchar *shaded_config(void);
 gchar *unlinked_config(void);
@@ -59,6 +61,7 @@ void restart_fixture(Fixture *f, gboolean cover);
 void quit_fixture(Fixture *f);
 void stop_fixture(Fixture *f);
 void toggle_scale(Fixture *f, const Box want[4]);
+void send_scale_toggle_key(Fixture *f);
 void click_main_button(Fixture *f, const Box *main_box,
 		       gint logical_x, gint logical_y);
 void write_track_with_cover(Fixture *f, gchar **wav_out);

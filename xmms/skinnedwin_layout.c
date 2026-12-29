@@ -22,6 +22,7 @@
 #include "window_positions.h"
 #include "window_geometry.h"
 #include "window_startup.h"
+#include "playlistwin.h"
 #include <math.h>
 #include <string.h>
 
@@ -289,6 +290,99 @@ static void sw_scale_recovered_intent(gint old_scale, gint new_scale,
 	}
 }
 
+static void sw_capture_baseline_snapshot(SkinnedWindow *main_sw,
+					 SkinnedWindow *eq_sw,
+					 SkinnedWindow *pl_sw)
+{
+	CvrLayoutPlugin cvr;
+	gint cw = 0, ch = 0;
+
+	sw_core_old_rect(main_sw, &cfg.enlarge_saved_rect[0]);
+	sw_core_old_rect(eq_sw, &cfg.enlarge_saved_rect[1]);
+	sw_core_old_rect(pl_sw, &cfg.enlarge_saved_rect[2]);
+	cfg.enlarge_saved_pl_w = cfg.playlist_width;
+	cfg.enlarge_saved_pl_h = cfg.playlist_height;
+	if (cvr_layout_resolve_plugin(&cvr) &&
+	    sw_cover_old_rect(&cvr, MAX(cfg.doublesize + 1, 1),
+			      &cfg.enlarge_saved_rect[3], &cw, &ch))
+	{
+		cfg.enlarge_saved_cover_w = cw;
+		cfg.enlarge_saved_cover_h = ch;
+		return;
+	}
+	cfg.enlarge_saved_rect[3] = (WindowRect) {
+		cfg.cover_x, cfg.cover_y,
+		MAX(cfg.cover_width, 1) * MAX(cfg.doublesize + 1, 1),
+		MAX(cfg.cover_height, 1) * MAX(cfg.doublesize + 1, 1)
+	};
+	cfg.enlarge_saved_cover_w = MAX(cfg.cover_width, 1);
+	cfg.enlarge_saved_cover_h = MAX(cfg.cover_height, 1);
+}
+
+static void sw_enter_enlarged_view(gint new_scale, SkinnedWindow *main_sw,
+				  SkinnedWindow *eq_sw, SkinnedWindow *pl_sw)
+{
+	CvrLayoutPlugin cvr;
+	WindowRect slots[4], wa = window_startup_workarea(NULL);
+	gboolean visible[4];
+	gboolean have_cvr = cvr_layout_resolve_plugin(&cvr) &&
+		cvr.get_window && cvr.get_window();
+	gint i;
+
+	sw_capture_baseline_snapshot(main_sw, eq_sw, pl_sw);
+	cfg.enlarge_view_active = TRUE;
+	window_layout_forget_scale(new_scale);
+	cfg.doublesize = new_scale - 1;
+	playlistwin_apply_size(550, 232);
+	skinnedwin_resize_scale(main_sw, cfg.doublesize);
+	if (cfg.eq_doublesize_linked)
+		skinnedwin_apply_scale(eq_sw);
+	skinnedwin_apply_scale(pl_sw);
+
+	visible[0] = gtk_widget_get_visible(skinnedwin_window(main_sw));
+	visible[1] = gtk_widget_get_visible(skinnedwin_window(eq_sw));
+	visible[2] = gtk_widget_get_visible(skinnedwin_window(pl_sw));
+	visible[3] = have_cvr && gtk_widget_get_visible(cvr.get_window());
+	window_layout_default_slots(new_scale, &wa, visible, slots);
+	for (i = 0; i < 3; i++)
+	{
+		SkinnedWindow *sw = i == 0 ? main_sw : (i == 1 ? eq_sw : pl_sw);
+
+		dock_set_uposition(skinnedwin_window(sw), slots[i].x, slots[i].y);
+		window_positions_set_display(&cfg, (WindowRecoveryRole) i,
+					     slots[i].x, slots[i].y);
+	}
+	if (have_cvr && cvr.apply_geometry)
+		cvr.apply_geometry(slots[3].x, slots[3].y, 275, 232);
+}
+
+void skinnedwin_layout_place_shown(SkinnedWindow * sw)
+{
+	SkinnedRole role = sw->spec->role;
+	SkinnedWindow *main_sw = skinnedwin_by_role(SKINNED_ROLE_PLAYER);
+	WindowRect pos;
+	gint mx, my, s = MAX(cfg.doublesize + 1, 1), idx;
+
+	if (!cfg.enlarge_view_active || !main_sw ||
+	    !gtk_widget_get_visible(skinnedwin_window(sw)))
+		return;
+	dock_get_widget_pos(skinnedwin_window(main_sw), &mx, &my);
+	if (role == SKINNED_ROLE_EQUALIZER)
+	{
+		pos = (WindowRect) { mx, my + 116 * s, 0, 0 };
+		idx = 1;
+	}
+	else if (role == SKINNED_ROLE_PLAYLIST)
+	{
+		pos = (WindowRect) { mx, my + 232 * s, 0, 0 };
+		idx = 2;
+	}
+	else
+		return;
+	dock_set_uposition(skinnedwin_window(sw), pos.x, pos.y);
+	window_positions_set_display(&cfg, (WindowRecoveryRole) idx, pos.x, pos.y);
+}
+
 void skinnedwin_set_scale_all(gint new_scale)
 {
 	SkinnedWindow *main_sw = skinnedwin_by_role(SKINNED_ROLE_PLAYER);
@@ -298,6 +392,7 @@ void skinnedwin_set_scale_all(gint new_scale)
 	gboolean present[4], out_present[4];
 	gint new_w[4], new_h[4], old_scale, eq_scale;
 	gint cover_skin_w = 0, cover_skin_h = 0;
+	gint i;
 
 	if (!main_sw || !eq_sw || !pl_sw)
 		return;
@@ -305,6 +400,27 @@ void skinnedwin_set_scale_all(gint new_scale)
 	new_scale = CLAMP(new_scale, 1, XMMS_SKIN_MAX_SCALE);
 	if (new_scale == old_scale)
 		return;
+	if (new_scale > old_scale)
+	{
+		sw_enter_enlarged_view(new_scale, main_sw, eq_sw, pl_sw);
+		return;
+	}
+	if (cfg.enlarge_view_active)
+	{
+		WindowRect saved[4];
+		gboolean all_present[4] = { TRUE, TRUE, TRUE, TRUE };
+		gint pl_w = cfg.enlarge_saved_pl_w;
+		gint pl_h = cfg.enlarge_saved_pl_h;
+		gint cw = cfg.enlarge_saved_cover_w;
+		gint ch = cfg.enlarge_saved_cover_h;
+
+		memcpy(saved, cfg.enlarge_saved_rect, sizeof (saved));
+		cfg.enlarge_view_active = FALSE;
+		window_layout_forget_scale(old_scale);
+		playlistwin_apply_size(pl_w, pl_h);
+		sw_apply_layout(new_scale, saved, all_present, cw, ch);
+		return;
+	}
 	sw_capture_layout(old_scale, rects, present, &cover_skin_w,
 			  &cover_skin_h, FALSE);
 	eq_scale = cfg.eq_doublesize_linked ? new_scale : 1;
@@ -316,14 +432,16 @@ void skinnedwin_set_scale_all(gint new_scale)
 	new_h[2] = skinnedwin_skin_height(pl_sw) * new_scale;
 	new_w[3] = cover_skin_w * new_scale;
 	new_h[3] = cover_skin_h * new_scale;
-	for (gint i = 0; i < 4; i++)
+	for (i = 0; i < 4; i++)
 		workareas[i] = window_startup_workarea(
 			present[i] ? &rects[i] :
 			(present[0] ? &rects[0] : NULL));
-	window_layout_plan_scale_areas(old_scale, new_scale, rects, present,
-				       new_w, new_h, workareas, out,
-				       out_present);
-	sw_scale_recovered_intent(old_scale, new_scale, rects, present,
+	window_geometry_scale_layout(rects, new_w, new_h, present, 4,
+				     (gdouble) new_scale / old_scale);
+	memcpy(out, rects, sizeof (out));
+	memcpy(out_present, present, sizeof (out_present));
+	window_layout_fit_workareas(out, out_present, 4, rects, workareas);
+	sw_scale_recovered_intent(old_scale, new_scale, out, present,
 				  new_w, new_h, cover_skin_w, cover_skin_h);
 	sw_apply_layout(new_scale, out, out_present, cover_skin_w,
 			cover_skin_h);
@@ -335,7 +453,8 @@ void skinnedwin_layout_sync(void)
 	gboolean present[4], recovered[4];
 	gint scale, cover_skin_w = 0, cover_skin_h = 0;
 
-	if (!mainwin || !skinnedwin_by_role(SKINNED_ROLE_PLAYER))
+	if (!mainwin || !skinnedwin_by_role(SKINNED_ROLE_PLAYER) ||
+	    cfg.enlarge_view_active)
 		return;
 	scale = MAX(cfg.doublesize + 1, 1);
 	if (!window_layout_state_valid(scale))

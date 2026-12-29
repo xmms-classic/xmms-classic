@@ -22,6 +22,14 @@
 #include "test-scale-seams-support.h"
 #include "test-spawn-common.h"
 
+static void default_boxes(gint scale, gboolean eq_linked,
+			  gboolean cover, Box out[4])
+{
+	expected_enlarged_default(scale, eq_linked, FALSE, out);
+	if (!cover)
+		out[CVR_BOX] = (Box) { 0, 0, 0, 0, FALSE };
+}
+
 static void run_roundtrip(const Layout *l, gint new_scale)
 {
 	Fixture f;
@@ -29,7 +37,7 @@ static void run_roundtrip(const Layout *l, gint new_scale)
 
 	start_fixture(&f, layout_config(l), l->cover_enabled);
 	expected_layout(l, l->scale, old_boxes);
-	expected_layout(l, new_scale, new_boxes);
+	default_boxes(new_scale, l->eq_linked, l->cover_enabled, new_boxes);
 	wait_boxes(&f, old_boxes);
 	toggle_scale(&f, new_boxes);
 	g_assert_cmpint(test_unexpected_x_error, ==, 0);
@@ -74,22 +82,8 @@ static void test_detached_cover_5px_gap_stays_independent(void)
 {
 	Layout l = { 1, 40, 40, TRUE, TRUE, TRUE, TRUE, TRUE, FALSE,
 		     FALSE, 275, 232, 5, 275 };
-	Fixture f;
-	Box old_boxes[4], new_boxes[4], box;
 
-	start_fixture(&f, layout_config(&l), TRUE);
-	expected_layout(&l, 1, old_boxes);
-	expected_layout(&l, 2, new_boxes);
-	new_boxes[CVR_BOX].x = old_boxes[CVR_BOX].x;
-	new_boxes[CVR_BOX].y = old_boxes[CVR_BOX].y;
-	wait_boxes(&f, old_boxes);
-	measure_window(f.display, f.wins[CVR_BOX], &box);
-	g_assert_cmpint(box.x, ==, old_boxes[MAIN_BOX].x +
-			old_boxes[MAIN_BOX].width + 5);
-	toggle_scale(&f, new_boxes);
-	toggle_scale(&f, old_boxes);
-	g_assert_cmpint(test_unexpected_x_error, ==, 0);
-	stop_fixture(&f);
+	run_roundtrip(&l, 2);
 }
 
 static void test_hidden_core_windows_rejoin_current_scale(void)
@@ -97,28 +91,25 @@ static void test_hidden_core_windows_rejoin_current_scale(void)
 	Layout l = { 1, 40, 40, TRUE, TRUE, TRUE, TRUE, TRUE, FALSE,
 		     FALSE, 275, 232, 0 };
 	Fixture f;
-	Box old_boxes[4], new_boxes[4], hidden[4];
+	Box old_boxes[4], def_boxes[4], hidden1[4], hidden2[4];
 
 	start_fixture(&f, layout_config(&l), TRUE);
 	expected_layout(&l, 1, old_boxes);
-	expected_layout(&l, 2, new_boxes);
+	default_boxes(2, TRUE, TRUE, def_boxes);
 	wait_boxes(&f, old_boxes);
 	click_main_button(&f, &old_boxes[MAIN_BOX], 230, 64);
 	click_main_button(&f, &old_boxes[MAIN_BOX], 253, 64);
-	memcpy(hidden, old_boxes, sizeof (hidden));
-	hidden[EQ_BOX].viewable = FALSE;
-	hidden[PL_BOX].viewable = FALSE;
-	wait_boxes(&f, hidden);
-	hidden[MAIN_BOX] = new_boxes[MAIN_BOX];
-	hidden[CVR_BOX] = new_boxes[CVR_BOX];
-	hidden[EQ_BOX] = new_boxes[EQ_BOX];
-	hidden[EQ_BOX].viewable = FALSE;
-	hidden[PL_BOX] = new_boxes[PL_BOX];
-	hidden[PL_BOX].viewable = FALSE;
-	toggle_scale(&f, hidden);
-	click_main_button(&f, &new_boxes[MAIN_BOX], 230, 64);
-	click_main_button(&f, &new_boxes[MAIN_BOX], 253, 64);
-	wait_boxes(&f, new_boxes);
+	memcpy(hidden1, old_boxes, sizeof (hidden1));
+	hidden1[EQ_BOX].viewable = FALSE;
+	hidden1[PL_BOX].viewable = FALSE;
+	wait_boxes(&f, hidden1);
+	memcpy(hidden2, def_boxes, sizeof (hidden2));
+	hidden2[EQ_BOX].viewable = FALSE;
+	hidden2[PL_BOX].viewable = FALSE;
+	toggle_scale(&f, hidden2);
+	click_main_button(&f, &def_boxes[MAIN_BOX], 230, 64);
+	click_main_button(&f, &def_boxes[MAIN_BOX], 253, 64);
+	wait_boxes(&f, def_boxes);
 	toggle_scale(&f, old_boxes);
 	g_assert_cmpint(test_unexpected_x_error, ==, 0);
 	stop_fixture(&f);
@@ -129,22 +120,21 @@ static void test_hidden_cover_without_track_rejoins_current_scale(void)
 	Layout l = { 1, 40, 40, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE,
 		     FALSE, 275, 232, 0 };
 	Fixture f;
-	Box old_boxes[4], new_boxes[4], hidden[4];
+	Box old_boxes[4], def_boxes[4], hidden[4];
 	gchar *wav = NULL;
 
 	start_fixture(&f, layout_config(&l), FALSE);
 	expected_layout(&l, 1, old_boxes);
-	expected_layout(&l, 2, new_boxes);
+	default_boxes(2, TRUE, TRUE, def_boxes);
 	memcpy(hidden, old_boxes, sizeof (hidden));
 	hidden[CVR_BOX] = (Box) { 0, 0, 0, 0, FALSE };
 	wait_boxes(&f, hidden);
-	hidden[MAIN_BOX] = new_boxes[MAIN_BOX];
-	hidden[EQ_BOX] = new_boxes[EQ_BOX];
-	hidden[PL_BOX] = new_boxes[PL_BOX];
+	memcpy(hidden, def_boxes, sizeof (hidden));
+	hidden[CVR_BOX] = (Box) { 0, 0, 0, 0, FALSE };
 	toggle_scale(&f, hidden);
 	write_track_with_cover(&f, &wav);
 	run_control_helper(&f, wav);
-	wait_boxes(&f, new_boxes);
+	wait_boxes(&f, def_boxes);
 	toggle_scale(&f, old_boxes);
 	g_assert_cmpint(test_unexpected_x_error, ==, 0);
 	g_free(wav);
@@ -160,31 +150,20 @@ static void test_shaded_window_survives_scale_and_restores(void)
 		{ 0, 0, 0, 0, FALSE },
 		{ 40, 170, 300, 232, TRUE },
 	};
-	Box at2[4] = {
-		{ 40, 40, 550, 28, TRUE },
-		{ 40, 68, 550, 232, TRUE },
-		{ 0, 0, 0, 0, FALSE },
-		{ 40, 300, 600, 464, TRUE },
-	};
-	Box unshaded2[4] = {
-		{ 40, 40, 550, 232, TRUE },
-		{ 40, 272, 550, 232, TRUE },
-		{ 0, 0, 0, 0, FALSE },
-		{ 40, 504, 600, 464, TRUE },
-	};
-	Box unshaded1[4] = {
-		{ 40, 40, 275, 116, TRUE },
-		{ 40, 156, 275, 116, TRUE },
-		{ 0, 0, 0, 0, FALSE },
-		{ 40, 272, 300, 232, TRUE },
-	};
+	Box at2[4], unshaded2[4], back1[4];
 
 	start_fixture(&f, shaded_config(), FALSE);
 	wait_boxes(&f, at1);
+	default_boxes(2, TRUE, FALSE, at2);
+	at2[MAIN_BOX].height = 28;
+	memcpy(unshaded2, at2, sizeof (unshaded2));
+	unshaded2[MAIN_BOX].height = 232;
+	memcpy(back1, at1, sizeof (back1));
+	back1[MAIN_BOX].height = 116;
 	toggle_scale(&f, at2);
 	click_main_button(&f, &at2[MAIN_BOX], 258, 7);
 	wait_boxes(&f, unshaded2);
-	toggle_scale(&f, unshaded1);
+	toggle_scale(&f, back1);
 	g_assert_cmpint(test_unexpected_x_error, ==, 0);
 	stop_fixture(&f);
 }
@@ -198,13 +177,9 @@ static void test_unlinked_equalizer_keeps_displayed_contacts(void)
 		{ 0, 0, 0, 0, FALSE },
 		{ 40, 272, 300, 232, TRUE },
 	};
-	Box new_boxes[4] = {
-		{ 40, 40, 550, 232, TRUE },
-		{ 40, 272, 275, 116, TRUE },
-		{ 0, 0, 0, 0, FALSE },
-		{ 40, 388, 600, 464, TRUE },
-	};
+	Box new_boxes[4];
 
+	default_boxes(2, FALSE, FALSE, new_boxes);
 	start_fixture(&f, unlinked_config(), FALSE);
 	wait_boxes(&f, old_boxes);
 	toggle_scale(&f, new_boxes);
@@ -217,17 +192,8 @@ static void test_matched_cover_size_roundtrips(void)
 {
 	Layout l = { 1, 40, 40, TRUE, TRUE, TRUE, TRUE, TRUE, FALSE,
 		     FALSE, 300, 232, 0 };
-	Box old_boxes[4], new_boxes[4];
-	Fixture f;
 
-	start_fixture(&f, layout_config(&l), TRUE);
-	expected_layout(&l, 1, old_boxes);
-	expected_layout(&l, 2, new_boxes);
-	wait_boxes(&f, old_boxes);
-	toggle_scale(&f, new_boxes);
-	toggle_scale(&f, old_boxes);
-	g_assert_cmpint(test_unexpected_x_error, ==, 0);
-	stop_fixture(&f);
+	run_roundtrip(&l, 2);
 }
 
 static void test_hundred_toggles_without_drift(void)
@@ -240,7 +206,7 @@ static void test_hundred_toggles_without_drift(void)
 
 	start_fixture(&f, layout_config(&l), TRUE);
 	expected_layout(&l, 1, old_boxes);
-	expected_layout(&l, 2, new_boxes);
+	default_boxes(2, TRUE, TRUE, new_boxes);
 	wait_boxes(&f, old_boxes);
 	for (i = 0; i < 100; i++)
 		toggle_scale(&f, (i % 2 == 0) ? new_boxes : old_boxes);

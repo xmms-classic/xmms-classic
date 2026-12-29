@@ -60,6 +60,91 @@ static gchar *boxes_config(const Box b[4], gint scale, gboolean cover,
 	return g_string_free(s, FALSE);
 }
 
+static void default_boxes(gint scale, gboolean cover, Box out[4])
+{
+	expected_enlarged_default(scale, TRUE, FALSE, out);
+	if (!cover)
+		out[CVR_BOX] = (Box) { 0, 0, 0, 0, FALSE };
+}
+
+static gchar *read_config_value(const gchar *runtime_dir,
+				const gchar *section, const gchar *key)
+{
+	gchar *path = g_build_filename(runtime_dir, ".xmms", "config", NULL);
+	gchar *text = NULL, **lines = NULL, *result = NULL;
+	gchar *prefix;
+	gboolean in_section = FALSE;
+	guint i;
+
+	{
+		gboolean read_ok = g_file_get_contents(path, &text, NULL, NULL);
+
+		g_assert_true(read_ok);
+	}
+	g_free(path);
+	prefix = g_strdup_printf("%s=", key);
+	lines = g_strsplit(text, "\n", -1);
+	for (i = 0; lines[i]; i++)
+	{
+		gchar *line = g_strstrip(lines[i]);
+
+		if (*line == '[')
+		{
+			in_section = g_strcmp0(line, section) == 0;
+			continue;
+		}
+		if (in_section && g_str_has_prefix(line, prefix))
+		{
+			result = g_strdup(line + strlen(prefix));
+			break;
+		}
+	}
+	g_strfreev(lines);
+	g_free(prefix);
+	g_free(text);
+	return result;
+}
+
+static void assert_config_int(Fixture *f, const gchar *section,
+			      const gchar *key, gint expected)
+{
+	gchar *value = read_config_value(f->runtime_dir, section, key);
+	gchar *end = NULL;
+	glong got;
+
+	g_assert_nonnull(value);
+	got = g_ascii_strtoll(value, &end, 10);
+	g_assert_true(end && *end == '\0');
+	g_assert_cmpint(got, ==, expected);
+	g_free(value);
+}
+
+static void assert_config_true(Fixture *f, const gchar *section,
+			       const gchar *key)
+{
+	gchar *value = read_config_value(f->runtime_dir, section, key);
+
+	g_assert_cmpstr(value, ==, "TRUE");
+	g_free(value);
+}
+
+static void wait_main_wh(Fixture *f, gint w, gint h)
+{
+	Box box;
+	gint i;
+
+	for (i = 0; i < 250; i++)
+	{
+		measure_window(f->display, f->wins[MAIN_BOX], &box);
+		if (box.width == w && box.height == h && box.viewable)
+			return;
+		g_usleep(20000);
+	}
+	measure_window(f->display, f->wins[MAIN_BOX], &box);
+	g_assert_cmpint(box.width, ==, w);
+	g_assert_cmpint(box.height, ==, h);
+}
+
 static void test_edge_group_shifts_and_restores(void)
 {
 	Box old_boxes[4] = {
@@ -68,15 +153,11 @@ static void test_edge_group_shifts_and_restores(void)
 		{ 0, 0, 0, 0, FALSE },
 		{ 2250, 1132, 300, 232, TRUE },
 	};
-	Box new_boxes[4] = {
-		{ 1960, 512, 550, 232, TRUE },
-		{ 1960, 744, 550, 232, TRUE },
-		{ 0, 0, 0, 0, FALSE },
-		{ 1960, 976, 600, 464, TRUE },
-	};
+	Box new_boxes[4];
 	gchar *config = boxes_config(old_boxes, 1, FALSE, FALSE);
 	Fixture f;
 
+	default_boxes(2, FALSE, new_boxes);
 	start_fixture(&f, config, FALSE);
 	g_free(config);
 	wait_boxes(&f, old_boxes);
@@ -93,15 +174,11 @@ static void test_oversized_group_allows_overflow(void)
 		{ 0, 0, 0, 0, FALSE },
 		{ 100, 332, 275, 550, TRUE },
 	};
-	Box new_boxes[4] = {
-		{ 100, 100, 550, 232, TRUE },
-		{ 100, 332, 550, 232, TRUE },
-		{ 0, 0, 0, 0, FALSE },
-		{ 100, 564, 550, 1100, TRUE },
-	};
+	Box new_boxes[4];
 	gchar *config = boxes_config(old_boxes, 1, FALSE, FALSE);
 	Fixture f;
 
+	default_boxes(2, FALSE, new_boxes);
 	start_fixture(&f, config, FALSE);
 	g_free(config);
 	wait_boxes(&f, old_boxes);
@@ -118,15 +195,11 @@ static void test_detached_window_shifts_independently(void)
 		{ 0, 0, 0, 0, FALSE },
 		{ 2200, 1000, 300, 232, TRUE },
 	};
-	Box new_boxes[4] = {
-		{ 100, 100, 550, 232, TRUE },
-		{ 100, 332, 550, 232, TRUE },
-		{ 0, 0, 0, 0, FALSE },
-		{ 1960, 976, 600, 464, TRUE },
-	};
+	Box new_boxes[4];
 	gchar *config = boxes_config(old_boxes, 1, FALSE, FALSE);
 	Fixture f;
 
+	default_boxes(2, FALSE, new_boxes);
 	start_fixture(&f, config, FALSE);
 	g_free(config);
 	wait_boxes(&f, old_boxes);
@@ -137,28 +210,38 @@ static void test_detached_window_shifts_independently(void)
 
 static void test_restart_while_enlarged_restores_baseline(void)
 {
-	Layout l = { 1, 2000, 950, TRUE, TRUE, TRUE, TRUE, TRUE, FALSE,
-		     FALSE, 275, 232, 0 };
-	Box old_boxes[4], new_boxes[4];
+	Layout l = { 1, 300, 200, TRUE, TRUE, TRUE, TRUE, TRUE, FALSE,
+		     FALSE, 300, 232, 0, 575 };
+	Box old_boxes[4], def_boxes[4];
 	Fixture f;
 
-	start_fixture(&f, layout_config(&l), TRUE);
 	expected_layout(&l, 1, old_boxes);
-	expected_layout(&l, 2, new_boxes);
-	new_boxes[MAIN_BOX].x -= 540;
-	new_boxes[MAIN_BOX].y -= 438;
-	new_boxes[EQ_BOX].x -= 540;
-	new_boxes[EQ_BOX].y -= 438;
-	new_boxes[PL_BOX].x -= 540;
-	new_boxes[PL_BOX].y -= 438;
-	new_boxes[CVR_BOX].x -= 540;
-	new_boxes[CVR_BOX].y -= 438;
+	default_boxes(2, TRUE, def_boxes);
+	start_fixture(&f, layout_config(&l), TRUE);
 	wait_boxes(&f, old_boxes);
-	toggle_scale(&f, new_boxes);
+	toggle_scale(&f, def_boxes);
 	quit_fixture(&f);
+
+	assert_config_int(&f, "[xmms]", "player_x", old_boxes[MAIN_BOX].x);
+	assert_config_int(&f, "[xmms]", "player_y", old_boxes[MAIN_BOX].y);
+	assert_config_int(&f, "[xmms]", "equalizer_x", old_boxes[EQ_BOX].x);
+	assert_config_int(&f, "[xmms]", "playlist_x", old_boxes[PL_BOX].x);
+	assert_config_int(&f, "[xmms]", "playlist_y", old_boxes[PL_BOX].y);
+	assert_config_int(&f, "[xmms]", "playlist_width", 575);
+	assert_config_int(&f, "[xmms]", "window_scale", 1);
+	assert_config_true(&f, "[xmms]", "skin_enlarge");
+	assert_config_int(&f, "[coverviewerxp]", "window_x",
+			  old_boxes[CVR_BOX].x);
+	assert_config_int(&f, "[coverviewerxp]", "window_y",
+			  old_boxes[CVR_BOX].y);
+	assert_config_int(&f, "[coverviewerxp]", "window_width", 300);
+	assert_config_int(&f, "[coverviewerxp]", "window_height", 232);
+
 	restart_fixture(&f, TRUE);
-	wait_boxes(&f, new_boxes);
-	toggle_scale(&f, old_boxes);
+	wait_main_wh(&f, 550, 232);
+	send_scale_toggle_key(&f);
+	wait_main_wh(&f, 275, 116);
+	toggle_scale(&f, def_boxes);
 	stop_fixture(&f);
 }
 
@@ -170,23 +253,26 @@ static void test_shaded_restart_restores_baseline(void)
 		{ 0, 0, 0, 0, FALSE },
 		{ 40, 1130, 300, 232, TRUE },
 	};
-	Box new_boxes[4] = {
-		{ 40, 716, 550, 28, TRUE },
-		{ 40, 744, 550, 232, TRUE },
-		{ 0, 0, 0, 0, FALSE },
-		{ 40, 976, 600, 464, TRUE },
-	};
+	Box new_boxes[4];
 	gchar *config = boxes_config(old_boxes, 1, FALSE, TRUE);
 	Fixture f;
 
+	default_boxes(2, FALSE, new_boxes);
+	new_boxes[MAIN_BOX].height = 28;
 	start_fixture(&f, config, FALSE);
 	g_free(config);
 	wait_boxes(&f, old_boxes);
 	toggle_scale(&f, new_boxes);
 	quit_fixture(&f);
+	assert_config_int(&f, "[xmms]", "player_x", 40);
+	assert_config_int(&f, "[xmms]", "player_y", 1000);
+	assert_config_int(&f, "[xmms]", "playlist_width", 300);
+	assert_config_int(&f, "[xmms]", "window_scale", 1);
+
 	restart_fixture(&f, FALSE);
-	wait_boxes(&f, new_boxes);
-	toggle_scale(&f, old_boxes);
+	wait_main_wh(&f, 550, 28);
+	send_scale_toggle_key(&f);
+	wait_main_wh(&f, 275, 14);
 	stop_fixture(&f);
 }
 
@@ -201,7 +287,7 @@ static void drag_pointer(Fixture *f, const Box *box, gint dx, gint dy)
 	test_fake_button(f->display, 1, FALSE);
 }
 
-static void test_move_while_enlarged_replaces_original(void)
+static void test_move_while_enlarged_restores_baseline(void)
 {
 	Box old_boxes[4] = {
 		{ 100, 100, 275, 116, TRUE },
@@ -209,70 +295,44 @@ static void test_move_while_enlarged_replaces_original(void)
 		{ 0, 0, 0, 0, FALSE },
 		{ 100, 332, 300, 232, TRUE },
 	};
-	Box enlarged[4] = {
-		{ 100, 100, 550, 232, TRUE },
-		{ 100, 332, 550, 232, TRUE },
-		{ 0, 0, 0, 0, FALSE },
-		{ 100, 564, 600, 464, TRUE },
-	};
-	Box moved[4] = {
-		{ 200, 150, 550, 232, TRUE },
-		{ 200, 382, 550, 232, TRUE },
-		{ 0, 0, 0, 0, FALSE },
-		{ 200, 614, 600, 464, TRUE },
-	};
-	Box baseline[4] = {
-		{ 200, 150, 275, 116, TRUE },
-		{ 200, 266, 275, 116, TRUE },
-		{ 0, 0, 0, 0, FALSE },
-		{ 200, 382, 300, 232, TRUE },
-	};
+	Box enlarged[4], moved[4];
 	gchar *config = boxes_config(old_boxes, 1, FALSE, FALSE);
 	Fixture f;
+	gint i;
 
+	default_boxes(2, FALSE, enlarged);
+	memcpy(moved, enlarged, sizeof (moved));
+	for (i = 0; i < 4; i++)
+		if (moved[i].viewable)
+		{
+			moved[i].x += 100;
+			moved[i].y += 50;
+		}
 	start_fixture(&f, config, FALSE);
 	g_free(config);
 	wait_boxes(&f, old_boxes);
 	toggle_scale(&f, enlarged);
 	drag_pointer(&f, &enlarged[MAIN_BOX], 100, 50);
 	wait_boxes(&f, moved);
-	quit_fixture(&f);
-	restart_fixture(&f, FALSE);
-	wait_boxes(&f, moved);
-	toggle_scale(&f, baseline);
+	toggle_scale(&f, old_boxes);
 	stop_fixture(&f);
 }
 
-static void test_resize_while_enlarged_keeps_adjustment_temporary(void)
+static void test_resize_while_enlarged_restores_baseline_size(void)
 {
 	Box old_boxes[4] = {
 		{ 100, 100, 275, 116, TRUE },
 		{ 100, 216, 275, 116, TRUE },
 		{ 0, 0, 0, 0, FALSE },
-		{ 2200, 1000, 300, 232, TRUE },
+		{ 100, 332, 300, 232, TRUE },
 	};
-	Box enlarged[4] = {
-		{ 100, 100, 550, 232, TRUE },
-		{ 100, 332, 550, 232, TRUE },
-		{ 0, 0, 0, 0, FALSE },
-		{ 1960, 976, 600, 464, TRUE },
-	};
-	Box resized[4] = {
-		{ 100, 100, 550, 232, TRUE },
-		{ 100, 332, 550, 232, TRUE },
-		{ 0, 0, 0, 0, FALSE },
-		{ 1960, 976, 550, 464, TRUE },
-	};
-	Box baseline[4] = {
-		{ 100, 100, 275, 116, TRUE },
-		{ 100, 216, 275, 116, TRUE },
-		{ 0, 0, 0, 0, FALSE },
-		{ 2200, 1000, 275, 232, TRUE },
-	};
+	Box enlarged[4];
 	gchar *config = boxes_config(old_boxes, 1, FALSE, FALSE);
 	Fixture f;
 	Box box;
+	gint i;
 
+	default_boxes(2, FALSE, enlarged);
 	start_fixture(&f, config, FALSE);
 	g_free(config);
 	wait_boxes(&f, old_boxes);
@@ -283,15 +343,19 @@ static void test_resize_while_enlarged_keeps_adjustment_temporary(void)
 	g_usleep(80000);
 	test_fake_button(f.display, 1, TRUE);
 	g_usleep(80000);
-	test_fake_pointer(f.display, box.x + box.width - 12 - 50,
+	test_fake_pointer(f.display, box.x + box.width - 12 - 100,
 			  box.y + box.height - 12);
 	g_usleep(150000);
 	test_fake_button(f.display, 1, FALSE);
-	wait_boxes(&f, resized);
-	quit_fixture(&f);
-	restart_fixture(&f, FALSE);
-	wait_boxes(&f, resized);
-	toggle_scale(&f, baseline);
+	for (i = 0; i < 100; i++)
+	{
+		measure_window(f.display, f.wins[PL_BOX], &box);
+		if (box.width != enlarged[PL_BOX].width)
+			break;
+		g_usleep(20000);
+	}
+	g_assert_cmpint(box.width, !=, enlarged[PL_BOX].width);
+	toggle_scale(&f, old_boxes);
 	stop_fixture(&f);
 }
 
@@ -311,9 +375,9 @@ int main(int argc, char **argv)
 			test_restart_while_enlarged_restores_baseline);
 	g_test_add_func("/scale-layout/shaded-restart-restores-baseline",
 			test_shaded_restart_restores_baseline);
-	g_test_add_func("/scale-layout/move-enlarged-replaces-original",
-			test_move_while_enlarged_replaces_original);
-	g_test_add_func("/scale-layout/resize-enlarged-keeps-adjustment",
-			test_resize_while_enlarged_keeps_adjustment_temporary);
+	g_test_add_func("/scale-layout/move-enlarged-restores-baseline",
+			test_move_while_enlarged_restores_baseline);
+	g_test_add_func("/scale-layout/resize-enlarged-restores-size",
+			test_resize_while_enlarged_restores_baseline_size);
 	return g_test_run();
 }
