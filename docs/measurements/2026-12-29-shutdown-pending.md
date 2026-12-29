@@ -24,16 +24,17 @@ backup and rename paths without changing production behavior.
 
 ## Local checks
 
-Tested revision: working tree on branch `krf-7.4-exit-pending`, based on
-`034872e0a4f1d7d10efd4d71b36aff4851b6fd2b`
-(`integration/xmms-classic-krf`). Host environment: Ubuntu 24.04, GCC,
-Meson 1.10.1, GTK 4, isolated `tests/meson/run-test.sh` profiles, private
-displays and sockets.
+Tested revision: `03c741f` on branch `krf-7.4-exit-pending`, merged with
+`integration/xmms-classic-krf` tip `3448833` (merge `d165b8d`). Host
+environment: Ubuntu 24.04, GCC, Meson 1.10.1, GTK 4, isolated
+`tests/meson/run-test.sh` profiles, private displays and sockets.
 
 | Check | Command | Result |
 | --- | --- | --- |
 | Focused shutdown, persistence, equalizer, visualizer, control and inventory tests | `just test test-config-persist test-config-persist-recovery test-eq-store-migration test-vis-host-early-exit test-vis-host-lifecycle test-vis-host-restore test-vis-host-toggle test-prefs-launch test-prefs-config test-plugin-dialog test-pluginenum test-equalizer-presets test-eq-preset-incomplete test-eq-winamp-codec test-eq-preset-groups test-cvr-default test-cvr-upgrade test-cmdline-local test-ctrlsocket test-ctrlserver test-ctrlserver-registry test-inventory` | Passed; `Ok: 22, Fail: 0, Skipped: 0` |
 | Final changed shutdown and equalizer tests after lint fixes | `just test test-config-persist-recovery test-eq-store-migration test-vis-host-early-exit test-prefs-launch` | Passed; `Ok: 4, Fail: 0, Skipped: 0` |
+| Shutdown, equalizer, visualizer, inventory and architecture tests after merging integration | `just test test-config-persist-recovery test-eq-store-migration test-vis-host-early-exit test-prefs-launch test-inventory test-architecture-guard` | Passed; `Ok: 6, Fail: 0, Skipped: 0` |
+| Full focused set rerun after merging integration | Same 22-test command above | Passed; `Ok: 22, Fail: 0, Skipped: 0` |
 | C lint and changed-code quality | `just lint` | Passed; Cppcheck 2.21.0 baseline and changed-code Meson/just formatting ok |
 | Guard checks | `sh tools/ci-steps.sh file-length-guard`; `sh tools/ci-steps.sh comment-ratio-guard`; `sh tools/ci-steps.sh encoding-guard` | Passed |
 | Change scope | `just checks-for-diff` | Reported player scope and recommended focused tests and `just lint` |
