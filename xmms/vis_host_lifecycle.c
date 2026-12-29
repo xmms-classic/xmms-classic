@@ -41,8 +41,10 @@ typedef struct
 	gchar *module_path;
 	GPid pid;
 	guint watch_id;
+	guint escalate_id;
 	gint64 spawned_at;
 	gboolean interactive;
+	gboolean stopping;
 	gboolean reaped;
 }
 VisHostChild;
@@ -52,7 +54,6 @@ static gboolean shutting_down;
 static gboolean restoring;
 static GList *children;
 static VisHostSpawnFunc spawn_func;
-static VisHostKillFunc kill_func;
 static VisHostExitReportFunc exit_report_func;
 
 static GQuark vis_host_lifecycle_error_quark(void)
@@ -78,7 +79,8 @@ static VisHostChild *child_with_path(const gchar *module_path)
 	{
 		VisHostChild *child = node->data;
 
-		if (!strcmp(child->module_path, module_path))
+		if (!child->stopping &&
+		    !strcmp(child->module_path, module_path))
 			return child;
 	}
 	return NULL;
@@ -104,6 +106,8 @@ static gchar *stringify_enabled(void)
 	{
 		VisHostChild *child = node->data;
 
+		if (child->stopping)
+			continue;
 		if (!list)
 			list = g_string_new(module_basename(child->module_path));
 		else
@@ -148,18 +152,34 @@ static void child_exited_cb(GPid pid, gint status, gpointer data)
 	gboolean report;
 
 	child->watch_id = 0;
+	if (child->escalate_id)
+	{
+		g_source_remove(child->escalate_id);
+		child->escalate_id = 0;
+	}
 	g_spawn_close_pid(pid);
 	children = g_list_remove(children, child);
-	/* The window is gone for any reason, so the enabled set follows
-	 * reality — except while the core itself is going away. */
-	report = exit_report_func && child->interactive && !shutting_down &&
+	/* An active window is gone for any reason, so the enabled set
+	 * follows reality — except while the core itself is going away. */
+	report = !child->stopping && exit_report_func &&
+		 child->interactive && !shutting_down &&
 		 g_get_monotonic_time() - child->spawned_at <
 			 STARTUP_GRACE_US;
-	if (!shutting_down)
+	if (!shutting_down && !child->stopping)
 		persist_enabled_set();
 	if (report)
 		exit_report_func(child->module_path, status);
 	child_free(child);
+}
+
+/* Only a child that ignored SIGTERM for the whole grace gets SIGKILL. */
+static gboolean escalate_cb(gpointer data)
+{
+	VisHostChild *child = data;
+
+	child->escalate_id = 0;
+	kill(child->pid, SIGKILL);
+	return G_SOURCE_REMOVE;
 }
 
 /* A traced spawn joins the client to this trace file and correlation. */
@@ -202,31 +222,6 @@ static gboolean spawn_host(const gchar *host_path, gint host_session,
 	return spawned;
 }
 
-static gboolean reap_within(GPid pid, gint64 deadline)
-{
-	gint status;
-
-	while (g_get_monotonic_time() < deadline)
-	{
-		if (waitpid(pid, &status, WNOHANG) == pid)
-			return TRUE;
-		g_usleep(TERMINATE_POLL_US);
-	}
-	return waitpid(pid, &status, WNOHANG) == pid;
-}
-
-/* Terminate politely, then force if the child lingers. */
-static void terminate_host(GPid pid)
-{
-	gint status;
-
-	kill(pid, SIGTERM);
-	if (reap_within(pid, g_get_monotonic_time() + TERMINATE_GRACE_US))
-		return;
-	kill(pid, SIGKILL);
-	waitpid(pid, &status, 0);
-}
-
 static void detach_watch(VisHostChild *child)
 {
 	if (child->watch_id)
@@ -234,21 +229,37 @@ static void detach_watch(VisHostChild *child)
 		g_source_remove(child->watch_id);
 		child->watch_id = 0;
 	}
+	if (child->escalate_id)
+	{
+		g_source_remove(child->escalate_id);
+		child->escalate_id = 0;
+	}
 }
 
-/* Shutdown signals every child before waiting once, so N hung clients
- * do not multiply the stall. */
-static void terminate_all_hosts(void)
+void vis_host_lifecycle_init(gint new_session_id)
+{
+	if (children)
+		vis_host_lifecycle_shutdown();
+	session_id = new_session_id;
+	shutting_down = FALSE;
+	restoring = FALSE;
+}
+
+/* Exit is the final fallback: signal every child before a single shared
+ * bounded wait, then force and reap whatever still remains. */
+void vis_host_lifecycle_shutdown(void)
 {
 	GList *node;
 	gint64 deadline;
 
+	shutting_down = TRUE;
 	for (node = children; node; node = node->next)
 	{
 		VisHostChild *child = node->data;
 
 		detach_watch(child);
-		kill(child->pid, SIGTERM);
+		if (!child->reaped)
+			kill(child->pid, SIGTERM);
 	}
 
 	deadline = g_get_monotonic_time() + TERMINATE_GRACE_US;
@@ -288,41 +299,6 @@ static void terminate_all_hosts(void)
 	}
 	g_list_free_full(children, (GDestroyNotify) child_free);
 	children = NULL;
-}
-
-static void forget_child(VisHostChild *child)
-{
-	VisHostKillFunc terminate = kill_func ? kill_func : terminate_host;
-
-	detach_watch(child);
-	terminate(child->pid);
-	g_spawn_close_pid(child->pid);
-	children = g_list_remove(children, child);
-	child_free(child);
-	if (!shutting_down)
-		persist_enabled_set();
-}
-
-void vis_host_lifecycle_init(gint new_session_id)
-{
-	g_list_free_full(children, (GDestroyNotify) child_free);
-	children = NULL;
-	session_id = new_session_id;
-	shutting_down = FALSE;
-	restoring = FALSE;
-}
-
-void vis_host_lifecycle_shutdown(void)
-{
-	shutting_down = TRUE;
-	if (kill_func)
-	{
-		/* The injected hook owns the whole per-child teardown. */
-		while (children)
-			forget_child(children->data);
-		return;
-	}
-	terminate_all_hosts();
 }
 
 gboolean vis_host_lifecycle_enable(const gchar *module_path, GError **error)
@@ -432,7 +408,13 @@ gboolean vis_host_lifecycle_disable(const gchar *module_path)
 	child = child_with_path(module_path);
 	if (!child)
 		return FALSE;
-	forget_child(child);
+	/* Request orderly shutdown now; the child watch reaps it and the
+	 * escalation timeout forces only a child that lingers. */
+	child->stopping = TRUE;
+	kill(child->pid, SIGTERM);
+	child->escalate_id = g_timeout_add(TERMINATE_GRACE_US / 1000,
+					   escalate_cb, child);
+	persist_enabled_set();
 	return TRUE;
 }
 
@@ -485,11 +467,6 @@ gboolean vis_host_lifecycle_show_dialog(const gchar *module_path,
 void vis_host_lifecycle_set_spawn_func(VisHostSpawnFunc func)
 {
 	spawn_func = func;
-}
-
-void vis_host_lifecycle_set_kill_func(VisHostKillFunc func)
-{
-	kill_func = func;
 }
 
 void vis_host_lifecycle_set_exit_report_func(VisHostExitReportFunc func)
