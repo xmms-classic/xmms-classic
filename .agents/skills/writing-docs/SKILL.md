@@ -94,9 +94,13 @@ An architecture or technical article answers three questions in order:
   never the repository root.
 - Before reorganizing sources, spell out what the change does to the existing
   generated files and the published pages.
-- Diagrams are hand-authored static HTML/CSS figures inside the renderer: no
-  JavaScript, no third-party embeds. Keep them. Labels live in both the
-  Mermaid block and the renderer's figure table; edit both.
+- Diagrams must stay static with no JavaScript or third-party embeds. The
+  primary architecture article (`xmms-classic-architecture-v3.md`) embeds
+  hand-authored SVGs from `site/assets/images/architecture/` and links them
+  in its captions; edit those SVGs directly and keep their labels consistent
+  with the prose. Other articles that render Mermaid in the page generator
+  use hand-authored HTML/CSS figures or a figure table: keep labels in both
+  the Mermaid block and the renderer.
 - When two documents cover the same ground, name one the primary narrative
   and demote the rest to module references carrying source paths, invariants
   and tests. Fix contradictions against the code. Delete only after

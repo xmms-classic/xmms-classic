@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 660" role="img" aria-labelledby="title desc">
+  <title id="title">XMMS Classic — audio and visualization data paths</title>
+  <desc id="desc">Input plugin decodes source and passes PCM through write_audio to the shared output core ring and worker. A decoder PCM tap feeds the implemented PCM ring and audible-time frame selector shared by in-process plugins and polling xmms-vis hosts. Dedicated streaming remains planned.</desc>
+  <defs>
+    <marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#8acaff"/></marker>
+    <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#7be2c0"/></marker>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M 0 0 L 10 5 L 0 10 z" fill="#ffd18b"/></marker>
+  </defs>
+  <style>
+    text { font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    .head { font-size: 18px; font-weight: 700; }
+    .body { font-size: 15px; }
+    .small { font-size: 14px; }
+    .label { font-size: 14px; font-weight: 600; }
+  </style>
+  <rect x="0" y="0" width="920" height="660" fill="#111b24"/>
+  <text x="460" y="30" class="label" fill="#7be2c0" text-anchor="middle">AUDIO DATA PLANE</text>
+  <rect x="32" y="50" width="236" height="78" rx="8" fill="#172631" stroke="#7be2c0" stroke-width="1.5"/>
+  <text x="150.0" y="82.0" class="head" fill="#eaf3fa" text-anchor="middle">File / stream</text>
+  <text x="150.0" y="107.0" class="body" fill="#b6c9d6" text-anchor="middle">Encoded audio</text>
+  <rect x="342" y="50" width="236" height="78" rx="8" fill="#172631" stroke="#7be2c0" stroke-width="1.5"/>
+  <text x="460.0" y="82.0" class="head" fill="#eaf3fa" text-anchor="middle">Input plugin</text>
+  <text x="460.0" y="107.0" class="body" fill="#b6c9d6" text-anchor="middle">Decode · gain · EQ</text>
+  <rect x="652" y="50" width="236" height="78" rx="8" fill="#172631" stroke="#7be2c0" stroke-width="1.5"/>
+  <text x="770.0" y="82.0" class="head" fill="#eaf3fa" text-anchor="middle">PCM output interface</text>
+  <text x="770.0" y="107.0" class="body" fill="#b6c9d6" text-anchor="middle">write_audio()</text>
+  <path d="M 268 89 L 342 89" fill="none" stroke="#7be2c0" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#g)"/>
+  <path d="M 578 89 L 652 89" fill="none" stroke="#7be2c0" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#g)"/>
+  <rect x="32" y="166" width="856" height="218" rx="12" fill="#13212b" stroke="#587385" stroke-width="1.5" stroke-dasharray="7 5"/>
+  <text x="48" y="194" class="head" fill="#eaf3fa" text-anchor="start">Shared output core</text>
+  <text x="48" y="215" class="small" fill="#b6c9d6" text-anchor="start">Implemented · used by ALSA and Disk Writer adapters</text>
+  <rect x="52" y="264" width="235" height="78" rx="8" fill="#172631" stroke="#7be2c0" stroke-width="1.5"/>
+  <text x="169.5" y="296.0" class="head" fill="#eaf3fa" text-anchor="middle">Effect / conversion</text>
+  <text x="169.5" y="321.0" class="body" fill="#b6c9d6" text-anchor="middle">Producer-side stage</text>
+  <rect x="343" y="264" width="235" height="78" rx="8" fill="#172631" stroke="#7be2c0" stroke-width="1.5"/>
+  <text x="460.5" y="296.0" class="head" fill="#eaf3fa" text-anchor="middle">Ring buffer</text>
+  <text x="460.5" y="321.0" class="body" fill="#b6c9d6" text-anchor="middle">Shared byte ring</text>
+  <rect x="634" y="264" width="235" height="78" rx="8" fill="#172631" stroke="#7be2c0" stroke-width="1.5"/>
+  <text x="751.5" y="296.0" class="head" fill="#eaf3fa" text-anchor="middle">Output worker</text>
+  <text x="751.5" y="321.0" class="body" fill="#b6c9d6" text-anchor="middle">Sink writes · partial writes</text>
+  <path d="M 770 128 L 770 238 L 170 238 L 170 264" fill="none" stroke="#7be2c0" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#g)"/>
+  <path d="M 287 303 L 343 303" fill="none" stroke="#7be2c0" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#g)"/>
+  <path d="M 578 303 L 634 303" fill="none" stroke="#7be2c0" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#g)"/>
+  <rect x="634" y="414" width="235" height="78" rx="8" fill="#172631" stroke="#7be2c0" stroke-width="1.5"/>
+  <text x="751.5" y="446.0" class="head" fill="#eaf3fa" text-anchor="middle">ALSA / Disk Writer</text>
+  <text x="751.5" y="471.0" class="body" fill="#b6c9d6" text-anchor="middle">Device / WAV file</text>
+  <path d="M 751 342 L 751 414" fill="none" stroke="#7be2c0" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#g)"/>
+  <rect x="32" y="414" width="235" height="78" rx="8" fill="#172631" stroke="#ffd18b" stroke-width="1.5"/>
+  <text x="149.5" y="446.0" class="head" fill="#eaf3fa" text-anchor="middle">PCM ring buffer</text>
+  <text x="149.5" y="471.0" class="body" fill="#b6c9d6" text-anchor="middle">2048 timestamped slots</text>
+  <rect x="343" y="414" width="235" height="78" rx="8" fill="#172631" stroke="#ffd18b" stroke-width="1.5"/>
+  <text x="460.5" y="446.0" class="head" fill="#eaf3fa" text-anchor="middle">Frame selection</text>
+  <text x="460.5" y="471.0" class="body" fill="#b6c9d6" text-anchor="middle">Newest frame by clock</text>
+  <path d="M 634 453 L 578 453" fill="none" stroke="#ffd18b" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#a)"/>
+  <text x="606" y="444" class="label" fill="#ffd18b" text-anchor="middle">Clock</text>
+  <path d="M 267 453 L 343 453" fill="none" stroke="#ffd18b" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#a)"/>
+  <path d="M 380 128 L 380 156 L 16 156 L 16 453 L 32 453" fill="none" stroke="#ffd18b" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#a)"/>
+  <text x="392" y="148" class="label" fill="#ffd18b" text-anchor="start">Decoder PCM tap</text>
+  <rect x="32" y="528" width="270" height="72" rx="8" fill="#172631" stroke="#ffd18b" stroke-width="1.5"/>
+  <text x="167.0" y="557.0" class="head" fill="#eaf3fa" text-anchor="middle">In-process VisPlugin</text>
+  <text x="167.0" y="582.0" class="body" fill="#b6c9d6" text-anchor="middle">Untimestamped PCM / FFT</text>
+  <rect x="342" y="528" width="270" height="72" rx="8" fill="#172631" stroke="#ffd18b" stroke-width="1.5"/>
+  <text x="477.0" y="557.0" class="head" fill="#eaf3fa" text-anchor="middle">xmms-vis polling</text>
+  <text x="477.0" y="582.0" class="body" fill="#b6c9d6" text-anchor="middle">Latest slot on frame clock</text>
+  <rect x="652" y="528" width="235" height="72" rx="8" fill="#172631" stroke="#ffd18b" stroke-width="1.5" stroke-dasharray="6 5"/>
+  <text x="769.5" y="557.0" class="head" fill="#eaf3fa" text-anchor="middle">Dedicated stream</text>
+  <text x="769.5" y="582.0" class="body" fill="#b6c9d6" text-anchor="middle">Planned frame delivery</text>
+  <path d="M 460 492 L 460 510" fill="none" stroke="#ffd18b" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M 167 510 L 520 510" fill="none" stroke="#ffd18b" stroke-width="2.2" stroke-linejoin="round"/>
+  <path d="M 167 510 L 167 528" fill="none" stroke="#ffd18b" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#a)"/>
+  <path d="M 477 510 L 477 528" fill="none" stroke="#ffd18b" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#a)"/>
+  <path d="M 520 510 L 769 510 L 769 528" fill="none" stroke="#ffd18b" stroke-width="2.2" stroke-linejoin="round" marker-end="url(#a)" stroke-dasharray="6 5"/>
+  <text x="32" y="626" class="small" fill="#ffd18b" text-anchor="start">Amber solid: implemented tap, PCM ring and delivery</text>
+  <text x="32" y="647" class="small" fill="#ffd18b" text-anchor="start">Amber dashed: planned stream · tap is pre-EQ for ffaudio</text>
+</svg>

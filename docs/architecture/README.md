@@ -23,8 +23,10 @@ and dependency rules, start with [docs/ARCHITECTURE.md](../ARCHITECTURE.md).
 | [Build and test](build-and-test.md) | Meson layout, `meson test`/`just test`, packaging, CI |
 | [Skins](skins.md) | Hard requirements for WinAmp 2 / XMMS skin files (artists + developers) |
 
-Diagrams use [Mermaid](https://mermaid.js.org/) and render on GitHub and most
-Markdown previewers.
+Module references use [Mermaid](https://mermaid.js.org/) diagrams, which render on
+GitHub and most Markdown previewers. The primary overview embeds static SVG figures
+from `site/assets/images/architecture/` so the Markdown and website show the same
+diagrams.
 
 ## Quick map of the tree
 
