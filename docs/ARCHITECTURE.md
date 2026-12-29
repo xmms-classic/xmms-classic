@@ -152,7 +152,7 @@ local notifications and actions instead.
 | Skin pipeline | `skin.c`, `bmp.c`, `bitmapfont.c`, `defskin/` |
 | Playback glue | `input.c`, `output.c`, `effect.c`, `visualization.c`, `vis_frame.c`, `general.c`, `outputplugin.c`, `pluginenum.c` |
 | Control plane | `controlsocket.c`, `controlsocket_actions.c`, `control_dispatch.c` (queued owner dispatch), `control_server.c` (display-free command handler), `control_backend.c` (core adapter) |
-| Configuration | `mainwin_config.c`, `config_eq.c`, `config_save.c`, `config_persist*.c`, `util_config.c`, `main.h` (`Config cfg`) |
+| Configuration | `mainwin_config.c`, `config_eq.c`, `config_save.c`, `config_persist*.c`, `config_merge.c`, `config_journal.c`, `settings_sync.c`, `util_config.c`, `main.h` (`Config cfg`) |
 
 ---
 
@@ -220,6 +220,13 @@ flowchart TB
 7. **Streaming belongs to Input plugins.** The core treats `http://` like any
    other filename; the HTTP client and metadata parsing live inside the plugin
    that claims it.
+
+[`tools/check-architecture.py`](../tools/check-architecture.py) checks
+first-party self-IPC, blocked GUI waits, callback context and named queue
+bounds in CI, ignoring comments and `#if 0` disabled regions. Its reviewed
+exceptions live in
+[`tools/architecture-exceptions.tsv`](../tools/architecture-exceptions.tsv);
+see [build-and-test.md](architecture/build-and-test.md#architecture-guard).
 
 ---
 
@@ -299,14 +306,22 @@ flowchart TB
 | Visualization glue | Vis queue, FFT, built-in analyzers, enabled Vis list | Vis vtables, windows |
 | General glue | Enabled General list and lifecycle | General vtables |
 | Control socket | Client sessions, wire framing, deferred replies | Core façades, windows |
-| Config | `Config cfg` and `~/.xmms/config` persistence | All of the above |
+| Config | `Config cfg` and `~/.xmms/config` persistence with shared-setting merge/journal sync | All of the above; `settings_sync.c` peers via `config.sync` |
 | Plugin host | Loading, classification, enable/disable, cleanup | Every vtable list |
 
 The preferences and about windows are not in this process. `xmms-prefs` is a
 Wayland-first control client: its default mode reads and mutates config and
 plugin state over the control socket, and `--about` shows the About window.
-The core stays the only writer of `~/.xmms/config`; see
-[external-control.md](architecture/external-control.md).
+The core validates and applies Preferences edits and persists accepted shared
+settings through its ordered merge writer. Multiple player instances may
+persist the shared file: each write re-reads the file, merges independent
+changes against its loaded baseline, journals the accepted merged config
+snapshot to `config.sync` (peers apply only `xmms` keys live), and reports
+same-setting conflicts without
+overwriting newer saved values. Plugin-private sections still use direct
+`libxmms` config-file access; see
+[external-control.md](architecture/external-control.md) and
+[shared-settings.md](architecture/shared-settings.md).
 
 Vis host plugins are out of process too. `xmms-vis` loads a vis host plugin
 built against the thin client ABI, polls ready frames over the control
@@ -468,12 +483,28 @@ sequenceDiagram
 
 ### Shutdown
 
-`mainwin_quit_cb()` stops playback, hides the windows, removes the idle
-timeout, saves `~/.xmms/config`, flushes and stops the playlist-persist
-worker, joins the control-socket and get-info threads, clears the playlist,
-calls plugin cleanups while pumping the GTK loop, and then exits. Plugin
-`cleanup()` hooks must therefore be safe when called from the main thread
-with no audio running.
+`mainwin_quit_cb()` starts a main-loop shutdown state machine. It sets the
+quitting flag, stops settings sync and new control work, notifies v2 clients
+in band, hides the windows, removes the idle timeout, stops playback and
+cancels queued control commands and window placement. It then submits the
+final configuration save and begins shutdown for the configuration,
+equalizer-preset, playlist and visualizer-host services without blocking the
+GTK loop.
+
+`shutdown_tick()` polls every 10 ms until those services report no pending
+work. Configuration and preset writers finish their latest snapshot with
+retries disabled in shutdown mode; a failed final attempt remains unresolved
+with its error retained. Visualizer hosts receive SIGTERM with a bounded
+250 ms escalation deadline, after which lingering children receive SIGKILL.
+When pending work finishes, unresolved persistence errors open a window that
+lists every failed save and offers Retry and Exit Anyway, with Exit Anyway as
+the default; the last valid files remain in place. Retry re-arms
+all three writers and returns to draining. Exit Anyway runs the final bounded
+teardown synchronously: the visualizer host fallback reap, control-socket
+thread join, get-info thread stop, playlist clear, plugin cleanups, config
+cleanup and session-manager cleanup, then exits. Plugin `cleanup()` hooks
+must therefore be safe when called from the main thread with no audio
+running.
 
 ---
 
@@ -525,7 +556,8 @@ fills in, so it does not link against the `xmms-classic` executable.
 
 | Path | Contents |
 | --- | --- |
-| `~/.xmms/config` | Key/value `ConfigFile` data: `cfg` fields, plugin enable lists and basenames, window state |
+| `~/.xmms/config` | Key/value `ConfigFile` data: `cfg` fields, plugin enable lists and basenames, window state; instances merge accepted shared-setting writes against their loaded baseline |
+| `~/.xmms/config.sync` | Full accepted merged configuration snapshot journaled after a successful config replacement; other instances watch it to apply `xmms` preference updates live and use all sections for merge acceptance checks |
 | `~/.xmms/xmms.m3u` | Default playlist, loaded at startup, saved by the debounced background writer and flushed on exit |
 | `~/.xmms/eq.preset`, `~/.xmms/eq.auto_preset` | User and automatic equalizer presets; `config` and these stores carry `db-v1` gain markers and one-time `.pre-db-v1.bak` backups after migration |
 | `~/.xmms/Skins/` | User skins (directory or archive export) |

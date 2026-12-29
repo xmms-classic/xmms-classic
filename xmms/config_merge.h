@@ -1,0 +1,98 @@
+#ifndef XMMS_CONFIG_MERGE_H
+#define XMMS_CONFIG_MERGE_H
+
+#include <glib.h>
+
+#include "libxmms/configfile.h"
+
+typedef struct
+{
+	gchar *section;
+	gchar *key;
+}
+ConfigMergeKey;
+
+typedef struct
+{
+	gchar *section;
+	gchar *key;
+	gchar *baseline;
+	gchar *desired;
+	gboolean dirty;
+}
+ConfigMergeChange;
+
+typedef struct
+{
+	gchar *section;
+	gchar *key;
+	gchar *value;
+}
+ConfigMergeUpdate;
+
+typedef struct ConfigMergeState ConfigMergeState;
+
+typedef struct
+{
+	guint64 generation;
+	GPtrArray *changes;
+}
+ConfigMergePlan;
+
+typedef struct
+{
+	gchar *section;
+	gchar *key;
+	gchar *desired;
+	gchar *saved;
+}
+ConfigMergeConflict;
+
+typedef struct
+{
+	GPtrArray *updates;
+	GPtrArray *conflicts;
+}
+ConfigMergeResult;
+
+ConfigMergeKey *config_merge_key_new(const gchar *section, const gchar *key);
+void config_merge_key_free(gpointer data);
+
+ConfigMergeState *config_merge_state_new(void);
+void config_merge_state_free(ConfigMergeState *state);
+void config_merge_state_clear(ConfigMergeState *state);
+void config_merge_state_reset_file(ConfigMergeState *state, ConfigFile *file);
+ConfigMergePlan *config_merge_plan_capture(ConfigMergeState *state,
+					   ConfigFile *desired,
+					   const GPtrArray *removals);
+void config_merge_plan_free(ConfigMergePlan *plan);
+void config_merge_result_free(ConfigMergeResult *result);
+void config_merge_conflict_free(gpointer data);
+void config_merge_change_free(gpointer data);
+void config_merge_update_free(gpointer data);
+void config_merge_plan_apply(ConfigMergePlan *plan, ConfigFile *merged,
+			     const gchar *journal_filename,
+			     ConfigMergeResult **result);
+void config_merge_state_commit(ConfigMergeState *state,
+			       const ConfigMergePlan *plan,
+			       const ConfigMergeResult *result);
+void config_merge_state_note_external(ConfigMergeState *state,
+				      const gchar *section, const gchar *key,
+				      const gchar *value);
+void config_merge_state_note_default(ConfigMergeState *state,
+				     const gchar *section, const gchar *key,
+				     const gchar *value);
+void config_merge_state_note_local(ConfigMergeState *state,
+				   const gchar *section, const gchar *key);
+gboolean config_merge_state_has_baseline(ConfigMergeState *state,
+					 const gchar *section,
+					 const gchar *key);
+gboolean config_merge_state_key_pending(ConfigMergeState *state,
+					const gchar *section,
+					const gchar *key);
+gboolean config_merge_state_key_modified(ConfigMergeState *state,
+					 const gchar *section,
+					 const gchar *key,
+					 const gchar *current);
+
+#endif

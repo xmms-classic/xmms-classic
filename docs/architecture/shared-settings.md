@@ -1,0 +1,74 @@
+# Shared settings
+
+Multiple player instances can run against the same `~/.xmms/config`. Each
+instance keeps live `Config` state in memory, merges only keys changed
+relative to its baseline into the shared file, and keeps independent changes
+from other instances instead of replacing the whole file. Window placement, the active output and playback stay independent
+per instance; the shared `[xmms]` preference keys are the coordinated surface.
+
+Primary sources: [`config_save.c`](../../xmms/config_save.c),
+[`config_merge.c`](../../xmms/config_merge.c),
+[`config_journal.c`](../../xmms/config_journal.c),
+[`settings_sync.c`](../../xmms/settings_sync.c),
+[`prefs_config.c`](../../xmms/prefs_config.c), and
+[`config_persist.c`](../../xmms/config_persist.c).
+
+## Baseline and save plan
+
+At startup `read_config()` loads `config` and records the loaded section/key
+values as the merge baseline; `prefs_config_save_baseline()` records the
+known Preferences keys after startup initialization. Preferences edits arrive
+through `CMD_CONFIG_APPLY`, are validated as one batch, compared with their
+per-edit baselines and live values, and either merged, reported unchanged or
+reported as a per-setting conflict. Changed edits schedule a save.
+
+`save_config()` builds a desired snapshot and a removal list, then
+`config_merge_plan_capture()` marks each key dirty when it is absent from the
+baseline or its desired value differs from the baseline. The ordered writer
+replaces queued snapshots with the newest one.
+
+## Worker merge and conflicts
+
+The persistence worker takes the profile directory `flock`, re-reads the
+current `config` file, and applies the plan to that fresh file:
+
+- a dirty key whose current value still matches its baseline takes the desired
+  value or removal;
+- a clean key keeps the current accepted value from disk; it restores the
+  in-memory value only when `config.sync` still records the desired or baseline
+  value as the last accepted shared write, rejecting an unaccepted direct edit;
+- a dirty key whose current value changed from its baseline keeps the saved
+  value, logs a warning, and records a conflict in `ConfigMergeResult`.
+
+The merged `ConfigFile` is serialized to a temporary file, fsynced and renamed
+over `config`, so the last valid file remains on failure. Independent edits
+from different instances merge; two instances editing the same key do not
+silently overwrite the newer saved value. The merge baseline is updated on
+successful completion.
+
+## Accepted-write journal and peer sync
+
+After a successful config write, `config_journal_build()` serializes the
+merged configuration snapshot and `config_journal_write()` replaces
+`~/.xmms/config.sync` atomically; a no-dirty save refreshes or removes the
+journal. The journal records accepted shared writes so another instance does
+not restore a stale clean baseline over a newer accepted value and can tell
+an unaccepted direct config edit apart from an accepted peer write.
+
+`settings_sync_start()` watches the user directory for `config.sync` and its
+temporary siblings. A change loads the journal on a worker thread and applies
+each `xmms` key on the main context through `prefs_config_sync_value()`.
+Other sections stay in the journal for merge acceptance checks only. Known
+Preferences keys update live `Config` state and apply their runtime effects
+unless the instance has a local pending edit, a pending config write for that
+key, or a modified baseline. The accepted value also updates the merge
+baseline. `settings_sync_stop()` removes the watch during shutdown.
+
+## Boundaries
+
+Preferences never writes `config` directly: the core validates edits, applies
+accepted changes in memory, and persists through the merge writer and
+journal. Unknown keys in plugin-private sections still use `libxmms`
+config-file read/write helpers directly. The journal and watcher cover the
+shared Preferences settings; per-instance placement, active output and
+secondary playlists remain owned by their own storage.

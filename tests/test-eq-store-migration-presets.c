@@ -16,6 +16,7 @@
 #include "xmms/eq_gain.h"
 #include "xmms/eq_presets.h"
 #include "xmms/eq_store_format.h"
+#include "xmms/config_persist.h"
 #include "libxmms/xmms_paths.h"
 #include "eq-store-migration-support.h"
 
@@ -261,6 +262,183 @@ void test_preset_gap_recovers_and_blocks_auto_migration(void)
 	g_free(content);
 	eqp_store_free(store);
 	g_free(backup);
+	g_free(path);
+	teardown_profile(dir);
+}
+
+typedef enum
+{
+	RENAME_HOOK_PASS,
+	RENAME_HOOK_BLOCK,
+	RENAME_HOOK_FAIL
+}
+RenameHookMode;
+
+static GMutex rename_hook_lock;
+static GCond rename_hook_cond;
+static RenameHookMode rename_hook_mode;
+static gboolean rename_hook_entered;
+static gboolean rename_hook_release;
+
+static gboolean rename_hook(const gchar *phase, const gchar *filename)
+{
+	if (strcmp(phase, "rename") != 0 ||
+	    !g_str_has_suffix(filename, "/eq.preset"))
+		return TRUE;
+	g_mutex_lock(&rename_hook_lock);
+	if (rename_hook_mode == RENAME_HOOK_BLOCK)
+	{
+		rename_hook_entered = TRUE;
+		g_cond_broadcast(&rename_hook_cond);
+		while (!rename_hook_release)
+			g_cond_wait(&rename_hook_cond, &rename_hook_lock);
+	}
+	g_mutex_unlock(&rename_hook_lock);
+	return rename_hook_mode != RENAME_HOOK_FAIL;
+}
+
+static void init_rename_hook(RenameHookMode mode)
+{
+	g_mutex_init(&rename_hook_lock);
+	g_cond_init(&rename_hook_cond);
+	rename_hook_mode = mode;
+	rename_hook_entered = FALSE;
+	rename_hook_release = FALSE;
+	config_persist_test_set_hook(rename_hook);
+}
+
+static void clear_rename_hook(void)
+{
+	config_persist_test_set_hook(NULL);
+	g_mutex_clear(&rename_hook_lock);
+	g_cond_clear(&rename_hook_cond);
+}
+
+static gboolean wait_rename_hook_entered(void)
+{
+	gint64 deadline = g_get_monotonic_time() + 5 * G_TIME_SPAN_SECOND;
+	gboolean entered;
+
+	g_mutex_lock(&rename_hook_lock);
+	while (!rename_hook_entered &&
+	       g_get_monotonic_time() < deadline)
+		g_cond_wait_until(&rename_hook_cond, &rename_hook_lock,
+				  deadline);
+	entered = rename_hook_entered;
+	g_mutex_unlock(&rename_hook_lock);
+	return entered;
+}
+
+static void release_rename_hook(void)
+{
+	g_mutex_lock(&rename_hook_lock);
+	rename_hook_release = TRUE;
+	g_cond_broadcast(&rename_hook_cond);
+	g_mutex_unlock(&rename_hook_lock);
+}
+
+static gboolean wait_store_idle(EqPresetStore *store)
+{
+	gint64 deadline = g_get_monotonic_time() + 5 * G_TIME_SPAN_SECOND;
+
+	while (eqp_store_shutdown_pending(store) &&
+	       g_get_monotonic_time() < deadline)
+		g_usleep(1000);
+	return !eqp_store_shutdown_pending(store);
+}
+
+static gboolean preset_timer_fired;
+
+static gboolean preset_timer_cb(gpointer data)
+{
+	(void) data;
+	preset_timer_fired = TRUE;
+	return G_SOURCE_REMOVE;
+}
+
+void test_preset_shutdown_replacement(void)
+{
+	gchar *dir = setup_profile("preset-shutdown-replace");
+	gchar *path = profile_path(dir, "eq.preset");
+	gchar *content;
+	EqPresetStore *store, *reloaded;
+	gfloat bands[EQP_BANDS] = { 0 };
+
+	bands[0] = 1.5f;
+	write_text(path, newer_preset);
+	store = eqp_store_new();
+	eqp_store_load(store);
+	init_rename_hook(RENAME_HOOK_BLOCK);
+	eqp_store_save(store, FALSE, "Fresh", 1.5f, bands);
+	g_assert_true(wait_rename_hook_entered());
+	eqp_store_shutdown_begin(store);
+	g_assert_true(eqp_store_shutdown_pending(store));
+	preset_timer_fired = FALSE;
+	g_timeout_add(10, preset_timer_cb, NULL);
+	while (!preset_timer_fired)
+		g_main_context_iteration(NULL, TRUE);
+	g_assert_true(eqp_store_shutdown_pending(store));
+	content = read_text(path);
+	g_assert_cmpstr(content, ==, newer_preset);
+	g_free(content);
+	release_rename_hook();
+	g_assert_true(wait_store_idle(store));
+	g_assert_null(eqp_store_shutdown_error(store));
+	content = read_text(path);
+	g_assert_nonnull(strstr(content, "Preset1=Fresh"));
+	g_assert_nonnull(strstr(content, "GainFormat=db-v1"));
+	g_free(content);
+	eqp_store_free(store);
+	clear_rename_hook();
+	reloaded = eqp_store_new();
+	eqp_store_load(reloaded);
+	g_assert_nonnull(eqp_store_find(reloaded, FALSE, "Fresh"));
+	eqp_store_free(reloaded);
+	g_free(path);
+	teardown_profile(dir);
+}
+
+void test_preset_shutdown_failure_keeps_valid_file(void)
+{
+	gchar *dir = setup_profile("preset-shutdown-fail");
+	gchar *path = profile_path(dir, "eq.preset");
+	gchar *content, *error;
+	EqPresetStore *store, *reloaded;
+	gfloat bands[EQP_BANDS] = { 0 };
+
+	bands[0] = 2.5f;
+	write_text(path, newer_preset);
+	store = eqp_store_new();
+	eqp_store_load(store);
+	init_rename_hook(RENAME_HOOK_FAIL);
+	g_test_expect_message(NULL, G_LOG_LEVEL_WARNING,
+			      "*Failed to save equalizer preset store*");
+	eqp_store_save(store, FALSE, "Fresh", 2.5f, bands);
+	eqp_store_shutdown_begin(store);
+	g_assert_true(wait_store_idle(store));
+	g_test_assert_expected_messages();
+	g_assert_false(eqp_store_shutdown_pending(store));
+	error = eqp_store_shutdown_error(store);
+	g_assert_nonnull(error);
+	g_assert_nonnull(strstr(error, "eq.preset"));
+	g_assert_nonnull(strstr(error, "rename:"));
+	g_free(error);
+	content = read_text(path);
+	g_assert_cmpstr(content, ==, newer_preset);
+	g_free(content);
+	rename_hook_mode = RENAME_HOOK_PASS;
+	eqp_store_shutdown_retry(store);
+	g_assert_true(wait_store_idle(store));
+	g_assert_null(eqp_store_shutdown_error(store));
+	content = read_text(path);
+	g_assert_nonnull(strstr(content, "Preset1=Fresh"));
+	g_free(content);
+	eqp_store_free(store);
+	clear_rename_hook();
+	reloaded = eqp_store_new();
+	eqp_store_load(reloaded);
+	g_assert_nonnull(eqp_store_find(reloaded, FALSE, "Fresh"));
+	eqp_store_free(reloaded);
 	g_free(path);
 	teardown_profile(dir);
 }

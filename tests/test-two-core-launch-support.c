@@ -9,6 +9,7 @@
 #include "test-two-core-launch-support.h"
 #include "../libxmms/xmmsctrl.h"
 #include "../libxmms/configfile.h"
+#include <signal.h>
 #include <sys/wait.h>
 
 #ifndef XMMS_BINARY
@@ -35,9 +36,9 @@ static void append_le32(GByteArray *wav, guint32 value)
 	g_byte_array_append(wav, bytes, sizeof bytes);
 }
 
-gchar *two_core_write_wav(TwoCoreHarness *harness, const gchar *name)
+static gchar *write_wav_bytes(TwoCoreHarness *harness, const gchar *name,
+			      guint data_bytes)
 {
-	const guint data_bytes = 8000u;
 	GByteArray *wav = g_byte_array_new();
 	gchar *path = g_build_filename(harness->runtime_root, name, NULL);
 	guint8 *silence = g_malloc0(data_bytes);
@@ -62,6 +63,16 @@ gchar *two_core_write_wav(TwoCoreHarness *harness, const gchar *name)
 	g_assert_true(written);
 	g_byte_array_free(wav, TRUE);
 	return path;
+}
+
+gchar *two_core_write_wav(TwoCoreHarness *harness, const gchar *name)
+{
+	return write_wav_bytes(harness, name, 8000u);
+}
+
+gchar *two_core_write_long_wav(TwoCoreHarness *harness, const gchar *name)
+{
+	return write_wav_bytes(harness, name, 80000u);
 }
 
 gchar *two_core_new_settings(TwoCoreHarness *harness)
@@ -371,6 +382,7 @@ void two_core_init(TwoCoreHarness *harness, int argc, char **argv)
 		tmp && *tmp ? tmp : "/tmp", "xmms-two-core-XXXXXX", NULL);
 	gboolean written;
 
+	signal(SIGPIPE, SIG_IGN);
 	memset(harness, 0, sizeof (*harness));
 	g_assert_nonnull(g_mkdtemp(template));
 	harness->runtime_root = g_strdup(template);
@@ -387,6 +399,7 @@ void two_core_init(TwoCoreHarness *harness, int argc, char **argv)
 		"ctl.!default {\n\ttype null\n}\n", -1, NULL);
 	g_assert_true(written);
 	g_test_init(&argc, &argv, NULL);
+	g_log_set_always_fatal(G_LOG_LEVEL_ERROR | G_LOG_LEVEL_CRITICAL);
 	g_assert_true(test_start_xvfb("1280x1024x24", &harness->xvfb_pid,
 				      &harness->display_name));
 }

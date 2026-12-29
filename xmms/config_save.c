@@ -12,90 +12,72 @@
 #include "config_eq.h"
 #include "window_layout.h"
 #include "config_persist.h"
+#include "config_merge.h"
+#include "config_journal.h"
 #include "libxmms/xmms_paths.h"
 #include "instance_identity.h"
-
-typedef struct
-{
-	gchar *section;
-	gchar *key;
-}
-ConfigRemoval;
-
-typedef struct
-{
-	gchar *filename;
-	ConfigFile *cfgfile;
-	GList *removals;
-	ConfigEqSnapshot eq;
-}
-ConfigSnapshot;
+#include "config_save.h"
 
 static ConfigPersistWriter *config_writer;
+static ConfigMergeState *config_merge;
 static ConfigSaveObserver config_observer;
 static gpointer config_observer_data;
+static ConfigConflictObserver config_conflict_observer;
+static gpointer config_conflict_observer_data;
 static gboolean config_save_failing;
 static guint config_failure_serial;
+static guint config_conflict_serial;
 static gint config_notify_scheduled;
+
+static GPtrArray *config_conflicts_process(void)
+{
+	GPtrArray *messages = config_conflicts_take_messages();
+	guint i;
+
+	if (messages->len)
+	{
+		GString *joined = g_string_new(NULL);
+		ConfigConflictObserver observer = config_conflict_observer;
+		gpointer observer_data = config_conflict_observer_data;
+		guint serial;
+
+		for (i = 0; i < messages->len; i++)
+		{
+			if (i)
+				g_string_append_c(joined, '\n');
+			g_string_append(joined, g_ptr_array_index(messages, i));
+		}
+		serial = ++config_conflict_serial;
+		if (observer)
+			observer(joined->str, serial, observer_data);
+		g_string_free(joined, TRUE);
+	}
+	return messages;
+}
 
 static void config_save_writer_notify(gpointer data);
 
-static void config_snapshot_free(gpointer data)
+static ConfigMergeState *config_merge_get(void)
 {
-	ConfigSnapshot *snapshot = data;
-	GList *node;
-
-	config_eq_snapshot_clear(&snapshot->eq);
-	xmms_cfg_free(snapshot->cfgfile);
-	for (node = snapshot->removals; node; node = g_list_next(node))
-	{
-		ConfigRemoval *removal = node->data;
-
-		g_free(removal->section);
-		g_free(removal->key);
-		g_free(removal);
-	}
-	g_list_free(snapshot->removals);
-	g_free(snapshot->filename);
-	g_free(snapshot);
+	if (!config_merge)
+		config_merge = config_merge_state_new();
+	return config_merge;
 }
 
-static void snapshot_remove(ConfigSnapshot *snapshot, ConfigFile *cfgfile,
-			    const gchar *section, const gchar *key);
-
-static void snapshot_note_removal(const gchar *section, const gchar *key,
-				  gpointer data)
+void config_save_note_loaded(ConfigFile *cfgfile)
 {
-	ConfigSnapshot *snapshot = data;
+	ConfigMergeState *state = config_merge_get();
+	ConfigSnapshot defaults = { 0 };
+	GList *section_node;
+	guint i;
 
-	snapshot_remove(snapshot, snapshot->cfgfile, section, key);
-}
-
-static void snapshot_remove(ConfigSnapshot *snapshot, ConfigFile *cfgfile,
-			    const gchar *section, const gchar *key)
-{
-	ConfigRemoval *removal = g_new0(ConfigRemoval, 1);
-
-	removal->section = g_strdup(section);
-	removal->key = g_strdup(key);
-	snapshot->removals = g_list_append(snapshot->removals, removal);
-	xmms_cfg_remove_key(cfgfile, (gchar *) section, (gchar *) key);
-}
-
-static void snapshot_merge(ConfigFile *merged, const ConfigSnapshot *snapshot)
-{
-	GList *node;
-
-	for (node = snapshot->removals; node; node = g_list_next(node))
+	config_merge_state_reset_file(state, cfgfile);
+	defaults.cfgfile = xmms_cfg_new();
+	config_snapshot_fill(defaults.cfgfile, &defaults, FALSE);
+	for (section_node = defaults.cfgfile->sections; section_node;
+	     section_node = g_list_next(section_node))
 	{
-		ConfigRemoval *removal = node->data;
-
-		xmms_cfg_remove_key(merged, removal->section, removal->key);
-	}
-	for (node = snapshot->cfgfile->sections; node;
-	     node = g_list_next(node))
-	{
-		ConfigSection *section = node->data;
+		ConfigSection *section = section_node->data;
 		GList *line_node;
 
 		for (line_node = section->lines; line_node;
@@ -103,31 +85,50 @@ static void snapshot_merge(ConfigFile *merged, const ConfigSnapshot *snapshot)
 		{
 			ConfigLine *line = line_node->data;
 
-			xmms_cfg_write_string(merged, section->name,
-					      line->key, line->value);
+			config_merge_state_note_default(state, section->name,
+							line->key,
+							line->value);
 		}
 	}
+	for (i = 0; defaults.removals && i < defaults.removals->len; i++)
+	{
+		ConfigMergeKey *key = g_ptr_array_index(defaults.removals, i);
+
+		config_merge_state_note_default(state, key->section, key->key,
+						NULL);
+	}
+	if (defaults.removals)
+		g_ptr_array_free(defaults.removals, TRUE);
+	xmms_cfg_free(defaults.cfgfile);
 }
 
-static gchar *config_snapshot_serialize(gpointer data, gsize *length)
+gboolean config_save_key_loaded(const gchar *section, const gchar *key)
 {
-	ConfigSnapshot *snapshot = data;
-	ConfigFile *merged = xmms_cfg_open_file(snapshot->filename);
-	gboolean existed = merged != NULL;
-	gchar *buffer;
+	return config_merge_state_has_baseline(config_merge, section, key);
+}
 
-	if (!merged)
-		merged = xmms_cfg_new();
-	snapshot_merge(merged, snapshot);
-	if (!config_eq_snapshot_apply(&snapshot->eq, snapshot->filename,
-				      existed, merged))
-	{
-		xmms_cfg_free(merged);
-		return NULL;
-	}
-	buffer = eq_store_config_serialize(merged, length);
-	xmms_cfg_free(merged);
-	return buffer;
+gboolean config_save_key_pending(const gchar *section, const gchar *key)
+{
+	return config_merge_state_key_pending(config_merge, section, key);
+}
+
+gboolean config_save_key_modified(const gchar *section, const gchar *key,
+				  const gchar *current)
+{
+	return config_merge_state_key_modified(config_merge, section, key,
+					       current);
+}
+
+void config_save_note_external(const gchar *section, const gchar *key,
+			       const gchar *value)
+{
+	config_merge_state_note_external(config_merge_get(), section, key,
+					 value);
+}
+
+void config_save_note_local(const gchar *section, const gchar *key)
+{
+	config_merge_state_note_local(config_merge_get(), section, key);
 }
 
 static gboolean config_save_deliver(gpointer data)
@@ -164,6 +165,12 @@ static gboolean config_save_deliver(gpointer data)
 				 observer_data);
 	}
 	g_free(error);
+	{
+		GPtrArray *messages = config_conflicts_process();
+
+		if (messages)
+			g_ptr_array_free(messages, TRUE);
+	}
 	return G_SOURCE_REMOVE;
 }
 
@@ -182,14 +189,16 @@ static void config_snapshot_complete(gpointer data, gpointer snapshot_data,
 
 	(void) data;
 	(void) error;
-	config_eq_snapshot_complete(&snapshot->eq, ok);
-}
-
-static gchar *config_snapshot_error_detail(gpointer data)
-{
-	ConfigSnapshot *snapshot = data;
-
-	return config_eq_snapshot_error_detail(&snapshot->eq);
+	if (ok)
+	{
+		config_merge_state_commit(config_merge, snapshot->plan,
+					  snapshot->result);
+		config_eq_snapshot_complete(&snapshot->eq, TRUE);
+		config_snapshot_record_conflicts(snapshot->result,
+						 &snapshot->eq);
+	}
+	else
+		config_eq_snapshot_complete(&snapshot->eq, FALSE);
 }
 
 static ConfigPersistWriter *config_writer_get(void)
@@ -207,6 +216,9 @@ static ConfigPersistWriter *config_writer_get(void)
 						   NULL);
 		config_persist_writer_set_error_detail(config_writer,
 						       config_snapshot_error_detail);
+		config_persist_writer_set_post_write(config_writer,
+						     config_snapshot_post_write,
+						     NULL);
 	}
 	return config_writer;
 }
@@ -244,24 +256,83 @@ void config_save_set_observer(ConfigSaveObserver observer, gpointer data)
 	g_free(error);
 }
 
+void config_save_set_conflict_observer(ConfigConflictObserver observer,
+				       gpointer data)
+{
+	config_conflict_observer = observer;
+	config_conflict_observer_data = data;
+}
+
 void config_save_retry(void)
 {
 	if (config_writer)
 		config_persist_writer_retry(config_writer);
 }
 
+void config_save_begin_shutdown(void)
+{
+	if (config_writer)
+		config_persist_writer_shutdown_begin(config_writer);
+}
+
+gboolean config_save_shutdown_pending(void)
+{
+	return config_writer ?
+		config_persist_writer_pending(config_writer) : FALSE;
+}
+
+gboolean config_save_shutdown_ok(void)
+{
+	return config_writer ?
+		config_persist_writer_last_ok(config_writer) : TRUE;
+}
+
+gchar *config_save_shutdown_error(void)
+{
+	return config_writer ?
+		config_persist_writer_dup_error(config_writer) : NULL;
+}
+
+void config_save_shutdown_retry(void)
+{
+	if (config_writer)
+		config_persist_writer_retry(config_writer);
+}
+
+void config_save_shutdown_cleanup(void)
+{
+	if (!config_writer)
+		return;
+	config_persist_writer_free(config_writer);
+	config_writer = NULL;
+	config_merge_state_free(config_merge);
+	config_merge = NULL;
+	config_save_failing = FALSE;
+	config_failure_serial = 0;
+	{
+		GPtrArray *messages = config_conflicts_take_messages();
+
+		if (messages)
+			g_ptr_array_free(messages, TRUE);
+	}
+}
+
 gboolean config_save_flush(void)
 {
-	return config_writer ? config_persist_writer_flush(config_writer) :
-		TRUE;
+	gboolean ok = config_writer ?
+		config_persist_writer_flush(config_writer) : TRUE;
+	GPtrArray *messages = config_conflicts_process();
+
+	if (messages)
+		g_ptr_array_free(messages, TRUE);
+	return ok;
 }
 
 void save_config(void)
 {
-	GList *d_iplist, *node;
+	GList *d_iplist;
 	gchar *temp;
-	gchar *filename, *str;
-	gint i;
+	gchar *filename;
 	ConfigFile *cfgfile;
 	ConfigSnapshot *snapshot;
 	if (cfg.save_window_position)
@@ -288,145 +359,11 @@ void save_config(void)
 	snapshot->filename = filename;
 	snapshot->cfgfile = xmms_cfg_new();
 	cfgfile = snapshot->cfgfile;
-	xmms_cfg_write_boolean(cfgfile, "xmms", "allow_multiple_instances", cfg.allow_multiple_instances);
-	xmms_cfg_write_boolean(cfgfile, "xmms", "use_realtime", cfg.use_realtime);
-	xmms_cfg_write_boolean(cfgfile, "xmms", "always_show_cb", cfg.always_show_cb);
-	xmms_cfg_write_boolean(cfgfile, "xmms", "convert_underscore", cfg.convert_underscore);
-	xmms_cfg_write_boolean(cfgfile, "xmms", "convert_%20", cfg.convert_twenty);
-	xmms_cfg_write_boolean(cfgfile, "xmms", "show_numbers_in_pl", cfg.show_numbers_in_pl);
-	xmms_cfg_write_boolean(cfgfile, "xmms", "snap_windows", cfg.snap_windows);
-	xmms_cfg_write_boolean(cfgfile, "xmms", "save_window_positions", cfg.save_window_position);
-	xmms_cfg_write_boolean(cfgfile, "xmms", "dim_titlebar", cfg.dim_titlebar);
-	xmms_cfg_write_boolean(cfgfile, "xmms", "use_pl_metadata", cfg.use_pl_metadata);
-	xmms_cfg_write_boolean(cfgfile, "xmms", "get_info_on_load", cfg.get_info_on_load);
-	xmms_cfg_write_boolean(cfgfile, "xmms", "get_info_on_demand", cfg.get_info_on_demand);
-	xmms_cfg_write_boolean(cfgfile, "xmms", "eq_doublesize_linked", cfg.eq_doublesize_linked);
-	xmms_cfg_write_boolean(cfgfile, "xmms", "no_playlist_advance", cfg.no_playlist_advance);
-	xmms_cfg_write_boolean(cfgfile, "xmms", "sort_jump_to_file", cfg.sort_jump_to_file);
-	xmms_cfg_write_boolean(cfgfile, "xmms", "smooth_title_scroll", cfg.smooth_title_scroll);
-	xmms_cfg_write_boolean(cfgfile, "xmms", "use_backslash_as_dir_delimiter", cfg.use_backslash_as_dir_delimiter);
-	window_geometry_write_config(cfgfile, &cfg);
-	window_positions_write_config_tracked(cfgfile, &cfg,
-					      snapshot_note_removal, snapshot);
-	if (cfg.save_window_position)
-		window_layout_write_config_tracked(cfgfile,
-						    snapshot_note_removal,
-						    snapshot);
-	xmms_cfg_write_boolean(cfgfile, "xmms", "player_shaded", cfg.player_shaded);
-	xmms_cfg_write_boolean(cfgfile, "xmms", "player_visible", cfg.player_visible);
-	xmms_cfg_write_boolean(cfgfile, "xmms", "shuffle", cfg.shuffle);
-	xmms_cfg_write_boolean(cfgfile, "xmms", "repeat", cfg.repeat);
-	xmms_cfg_write_boolean(cfgfile, "xmms", "doublesize",
-			       cfg.skin_baseline_scale > 1);
-	xmms_cfg_write_boolean(cfgfile, "xmms", "skin_autoscale", cfg.skin_autoscale);
-	xmms_cfg_write_boolean(cfgfile, "xmms", "skin_enlarge", cfg.skin_enlarge);
-	xmms_cfg_write_float(cfgfile, "xmms", "skin_scale", cfg.skin_scale);
-	xmms_cfg_write_boolean(cfgfile, "xmms", "autoscroll_songname", cfg.autoscroll);
-	xmms_cfg_write_int(cfgfile, "xmms", "timer_mode", cfg.timer_mode);
-	xmms_cfg_write_boolean(cfgfile, "xmms", "timer_minutes_only", cfg.timer_minutes_only);
-	xmms_cfg_write_int(cfgfile, "xmms", "vis_type", cfg.vis_type);
-	xmms_cfg_write_int(cfgfile, "xmms", "analyzer_mode", cfg.analyzer_mode);
-	xmms_cfg_write_int(cfgfile, "xmms", "analyzer_type", cfg.analyzer_type);
-	xmms_cfg_write_boolean(cfgfile, "xmms", "analyzer_peaks", cfg.analyzer_peaks);
-	xmms_cfg_write_int(cfgfile, "xmms", "scope_mode", cfg.scope_mode);
-	xmms_cfg_write_int(cfgfile, "xmms", "vu_mode", cfg.vu_mode);
-	xmms_cfg_write_int(cfgfile, "xmms", "vis_refresh_rate", cfg.vis_refresh);
-	xmms_cfg_write_int(cfgfile, "xmms", "analyzer_falloff", cfg.analyzer_falloff);
-	xmms_cfg_write_int(cfgfile, "xmms", "peaks_falloff", cfg.peaks_falloff);
-	xmms_cfg_write_boolean(cfgfile, "xmms", "playlist_shaded", cfg.playlist_shaded);
-	xmms_cfg_write_boolean(cfgfile, "xmms", "playlist_visible", cfg.playlist_visible);
-	xmms_cfg_write_boolean(cfgfile, "xmms", "playlist_transparent", cfg.playlist_transparent);
-	xmms_cfg_write_string(cfgfile, "xmms", "playlist_font", cfg.playlist_font);
-	if (playlist_font_scale_from_config)
-		xmms_cfg_write_int(cfgfile, "xmms", "playlist_font_scale", cfg.playlist_font_scale);
-	else
-		snapshot_remove(snapshot, cfgfile, "xmms",
-				"playlist_font_scale");
-	xmms_cfg_write_boolean(cfgfile, "xmms", "use_fontsets", cfg.use_fontsets);
-	xmms_cfg_write_boolean(cfgfile, "xmms", "mainwin_use_xfont", cfg.mainwin_use_xfont);
-	xmms_cfg_write_string(cfgfile, "xmms", "mainwin_font", cfg.mainwin_font);
-	xmms_cfg_write_int(cfgfile,
-			   (gchar *) instance_identity_config_section(),
-			   "playlist_position", get_playlist_position());
-	xmms_cfg_write_int(cfgfile, "xmms", "snap_distance", cfg.snap_distance);
-	if (cfg.save_window_position)
-		xmms_cfg_write_int(cfgfile, "xmms", "window_scale",
-				   cfg.enlarge_view_active ?
-				   cfg.skin_baseline_scale : cfg.doublesize + 1);
-	xmms_cfg_write_boolean(cfgfile, "xmms", "equalizer_visible", cfg.equalizer_visible);
-	xmms_cfg_write_boolean(cfgfile, "xmms", "equalizer_shaded", cfg.equalizer_shaded);
-	xmms_cfg_write_boolean(cfgfile, "xmms", "equalizer_active", cfg.equalizer_active);
-	xmms_cfg_write_boolean(cfgfile, "xmms", "equalizer_autoload", cfg.equalizer_autoload);
-	xmms_cfg_write_boolean(cfgfile, "xmms", "easy_move", cfg.easy_move);
-	xmms_cfg_write_boolean(cfgfile, "xmms", "use_eplugins", cfg.use_eplugins);
-	xmms_cfg_write_boolean(cfgfile, "xmms", "always_on_top", cfg.always_on_top);
-	xmms_cfg_write_boolean(cfgfile, "xmms", "sticky", cfg.sticky);
-	xmms_cfg_write_boolean(cfgfile, "xmms", "random_skin_on_play", cfg.random_skin_on_play);
-	xmms_cfg_write_boolean(cfgfile, "xmms", "pause_between_songs", cfg.pause_between_songs);
-	xmms_cfg_write_int(cfgfile, "xmms", "pause_between_songs_time", cfg.pause_between_songs_time);
-	xmms_cfg_write_int(cfgfile, "xmms", "mouse_wheel_change", cfg.mouse_change);
-	xmms_cfg_write_boolean(cfgfile, "xmms", "show_wm_decorations", cfg.show_wm_decorations);
-	xmms_cfg_write_string(cfgfile, "xmms", "eqpreset_default_file", cfg.eqpreset_default_file);
-	xmms_cfg_write_string(cfgfile, "xmms", "eqpreset_extension", cfg.eqpreset_extension);
-	if (skin->path)
-		xmms_cfg_write_string(cfgfile, "xmms", "skin", skin->path);
-	else
-		snapshot_remove(snapshot, cfgfile, "xmms", "skin");
-	if (get_current_output_plugin())
-		xmms_cfg_write_string(cfgfile, "xmms", "output_plugin",
-				      g_basename(get_current_output_plugin()->filename));
-	else
-		snapshot_remove(snapshot, cfgfile, "xmms", "output_plugin");
-
-	str = general_stringify_enabled_list();
-	if (str)
-	{
-		xmms_cfg_write_string(cfgfile, "xmms", "enabled_gplugins", str);
-		g_free(str);
-	}
-	else
-		snapshot_remove(snapshot, cfgfile, "xmms",
-				"enabled_gplugins");
-
-	str = vis_stringify_enabled_list();
-	if (str)
-	{
-		xmms_cfg_write_string(cfgfile, "xmms", "enabled_vplugins", str);
-		g_free(str);
-	}
-	else
-		snapshot_remove(snapshot, cfgfile, "xmms",
-				"enabled_vplugins");
-
-	str = effect_stringify_enabled_list();
-	if (str)
-	{
-		xmms_cfg_write_string(cfgfile, "xmms", "enabled_eplugins", str);
-		g_free(str);
-	}
-	else
-		snapshot_remove(snapshot, cfgfile, "xmms",
-				"enabled_eplugins");
-
-	xmms_cfg_write_string(cfgfile, "xmms", "disabled_iplugins", cfg.disabled_iplugins);
-	if (cfg.filesel_path)
-		xmms_cfg_write_string(cfgfile, "xmms", "filesel_path", cfg.filesel_path);
-	if (cfg.playlist_path)
-		xmms_cfg_write_string(cfgfile, "xmms", "playlist_path", cfg.playlist_path);
-	xmms_cfg_write_int(cfgfile, "xmms", "url_history_length", g_list_length(cfg.url_history));
-	for (node = cfg.url_history, i = 1; node; node = g_list_next(node), i++)
-	{
-		str = g_strdup_printf("url_history%d", i);
-		xmms_cfg_write_string(cfgfile, "xmms", str, node->data);
-		g_free(str);
-	}
-	xmms_cfg_write_string(cfgfile, "xmms", "generic_title_format", cfg.gentitle_format);
-	if (cvr_default_marker_applied())
-		xmms_cfg_write_boolean(cfgfile, CVR_DEFAULT_SECTION,
-				       CVR_DEFAULT_MARKER_KEY, TRUE);
-
+	config_snapshot_fill(cfgfile, snapshot, TRUE);
 	config_eq_snapshot_prepare(&snapshot->eq, cfg.equalizer_preamp,
 				   cfg.equalizer_bands);
+	snapshot->plan = config_merge_plan_capture(
+		config_merge_get(), snapshot->cfgfile, snapshot->removals);
 	config_persist_writer_submit(config_writer_get(), snapshot->filename,
 				      snapshot);
 }

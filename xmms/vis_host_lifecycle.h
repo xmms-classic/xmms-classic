@@ -31,6 +31,8 @@ typedef void (*VisHostExitReportFunc)(const gchar *module_path,
 void vis_host_lifecycle_init(gint session_id);
 
 void vis_host_lifecycle_shutdown(void);
+void vis_host_lifecycle_shutdown_begin(void);
+gboolean vis_host_lifecycle_shutdown_pending(void);
 
 gboolean vis_host_lifecycle_enable(const gchar *module_path,
 				   GError **error);

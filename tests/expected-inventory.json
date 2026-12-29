@@ -68,6 +68,13 @@
       ],
       "policy": "required"
     },
+    "test-architecture-guard": {
+      "suites": [
+        "portability",
+        "unit"
+      ],
+      "policy": "required"
+    },
     "test-alsa-mixer-probe": {
       "suites": [
         "audio",
@@ -644,7 +651,25 @@
         "/config-persist-recovery/auto-retry",
         "/config-persist-recovery/backoff-delay",
         "/config-persist-recovery/manual-retry",
-        "/config-persist-recovery/retry-latest-state"
+        "/config-persist-recovery/retry-latest-state",
+        "/config-persist-recovery/shutdown-delayed-write",
+        "/config-persist-recovery/shutdown-failure-retry"
+      ]
+    },
+    "test-config-sync": {
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/config-sync/eq-curve-group",
+        "/config-sync/eq-migration-stale-snapshot",
+        "/config-sync/eq-migration-two-processes",
+        "/config-sync/external-edit-repeated-saves",
+        "/config-sync/independent-edits-merge",
+        "/config-sync/journal-write-failure",
+        "/config-sync/same-key-conflict",
+        "/config-sync/stale-snapshot"
       ]
     },
     "test-comment-guard": {
@@ -1243,11 +1268,15 @@
         "/eq-store-migration/config-legacy-restart",
         "/eq-store-migration/config-non-editing-save-twice",
         "/eq-store-migration/config-partial-future",
+        "/eq-store-migration/config-shutdown-backup",
+        "/eq-store-migration/config-shutdown-backup-failure",
         "/eq-store-migration/external-only-on-save",
         "/eq-store-migration/preset-concurrent-newer",
         "/eq-store-migration/preset-gap-recovery",
         "/eq-store-migration/preset-interrupted-save",
-        "/eq-store-migration/preset-legacy-restart"
+        "/eq-store-migration/preset-legacy-restart",
+        "/eq-store-migration/preset-shutdown-failure",
+        "/eq-store-migration/preset-shutdown-replacement"
       ]
     },
     "test-equalizer-presets": {
@@ -2650,6 +2679,15 @@
         "/prefsconfig/preset-settings-live"
       ]
     },
+    "test-prefs-config-sync": {
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/prefsconfig/sync-external-protects-local"
+      ]
+    },
     "test-prefs-isolation": {
       "suites": [
         "portability",
@@ -2672,6 +2710,8 @@
         "/prefslaunch/legacy-show-all",
         "/prefslaunch/lifecycle",
         "/prefslaunch/present-pages-single-spawn",
+        "/prefslaunch/shutdown-clean-restart",
+        "/prefslaunch/shutdown-failed-save-report",
         "/prefslaunch/slow-peer"
       ]
     },
@@ -3035,8 +3075,10 @@
       ],
       "policy": "required",
       "required_cases": [
+        "/two-core-launch/first-run-eq-migration",
         "/two-core-launch/save-restart-both-orders",
-        "/two-core-launch/separate-window-placement"
+        "/two-core-launch/separate-window-placement",
+        "/two-core-launch/shared-settings-sync"
       ]
     },
     "test-trace": {
@@ -3198,6 +3240,7 @@
         "/vis-host-early-exit/interactive-reports-once",
         "/vis-host-early-exit/rapid-toggle-keeps-new-host",
         "/vis-host-early-exit/restore-silent",
+        "/vis-host-early-exit/shutdown-begin-keeps-loop-responsive",
         "/vis-host-early-exit/shutdown-bounded",
         "/vis-host-early-exit/shutdown-silent",
         "/vis-host-early-exit/user-disable-silent"

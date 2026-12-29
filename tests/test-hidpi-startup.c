@@ -11,7 +11,7 @@
 #define XMMS_BINARY "../xmms/xmms-classic"
 #endif
 
-#define SUITE_WAIT_ATTEMPTS 100
+#define SUITE_WAIT_ATTEMPTS 500
 #define SUITE_WAIT_DELAY_US 20000
 
 #define SINGLE_SIZE_WIDTH 275

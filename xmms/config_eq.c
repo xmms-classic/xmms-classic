@@ -30,6 +30,9 @@ static struct
 	gboolean own_valid;
 	gfloat own_preamp;
 	gfloat own_bands[CONFIG_EQ_BANDS];
+	gboolean rejected_valid;
+	gfloat rejected_preamp;
+	gfloat rejected_bands[CONFIG_EQ_BANDS];
 	gboolean blocked;
 }
 state;
@@ -161,6 +164,10 @@ static void copy_state(ConfigEqSnapshot * snapshot)
 	snapshot->own_preamp = state.own_preamp;
 	memcpy(snapshot->own_bands, state.own_bands,
 	       sizeof (snapshot->own_bands));
+	snapshot->rejected_valid = state.rejected_valid;
+	snapshot->rejected_preamp = state.rejected_preamp;
+	memcpy(snapshot->rejected_bands, state.rejected_bands,
+	       sizeof (snapshot->rejected_bands));
 	snapshot->blocked = state.blocked;
 	G_UNLOCK(config_eq_state);
 }
@@ -172,7 +179,11 @@ void config_eq_snapshot_prepare(ConfigEqSnapshot * snapshot, gfloat preamp,
 	snapshot->enabled = !snapshot->blocked;
 	snapshot->desired_preamp = preamp;
 	memcpy(snapshot->desired_bands, bands, sizeof (snapshot->desired_bands));
-	if (snapshot->own_valid)
+	if (snapshot->rejected_valid &&
+	    gains_equal(preamp, bands, snapshot->rejected_preamp,
+			snapshot->rejected_bands))
+		snapshot->unchanged = TRUE;
+	else if (snapshot->own_valid)
 		snapshot->unchanged = gains_equal(preamp, bands,
 						  snapshot->own_preamp,
 						  snapshot->own_bands);
@@ -215,6 +226,8 @@ gboolean config_eq_snapshot_apply(ConfigEqSnapshot * snapshot,
 	g_free(snapshot->serialize_error);
 	snapshot->serialize_error = NULL;
 	snapshot->committed_valid = FALSE;
+	snapshot->conflict = FALSE;
+	snapshot->stale = FALSE;
 	if (!snapshot->enabled)
 		return TRUE;
 	read_current(merged, &current);
@@ -253,7 +266,15 @@ gboolean config_eq_snapshot_apply(ConfigEqSnapshot * snapshot,
 			}
 		}
 		else
+		{
+			snapshot->stale = TRUE;
+			if (!snapshot->baseline_valid ||
+			    !gains_equal(current.preamp, current.bands,
+					 snapshot->baseline_preamp,
+					 snapshot->baseline_bands))
+				snapshot->conflict = TRUE;
 			set_committed(snapshot, current.preamp, current.bands);
+		}
 		g_free(current.unknown);
 		return ok;
 	}
@@ -323,6 +344,8 @@ gboolean config_eq_snapshot_apply(ConfigEqSnapshot * snapshot,
 		return TRUE;
 	}
 	g_warning("Equalizer gain conflict; keeping the saved curve");
+	snapshot->conflict = TRUE;
+	snapshot->stale = TRUE;
 	set_committed(snapshot, current.preamp, current.bands);
 	g_free(current.unknown);
 	return TRUE;
@@ -340,9 +363,23 @@ void config_eq_snapshot_complete(ConfigEqSnapshot * snapshot, gboolean ok)
 	memcpy(state.baseline_bands, snapshot->committed_bands,
 	       sizeof (state.baseline_bands));
 	state.own_valid = TRUE;
-	state.own_preamp = snapshot->desired_preamp;
-	memcpy(state.own_bands, snapshot->desired_bands,
-	       sizeof (state.own_bands));
+	state.rejected_valid = FALSE;
+	if (snapshot->conflict)
+	{
+		state.own_preamp = snapshot->committed_preamp;
+		memcpy(state.own_bands, snapshot->committed_bands,
+		       sizeof (state.own_bands));
+		state.rejected_valid = TRUE;
+		state.rejected_preamp = snapshot->desired_preamp;
+		memcpy(state.rejected_bands, snapshot->desired_bands,
+		       sizeof (state.rejected_bands));
+	}
+	else
+	{
+		state.own_preamp = snapshot->desired_preamp;
+		memcpy(state.own_bands, snapshot->desired_bands,
+		       sizeof (state.own_bands));
+	}
 	state.blocked = FALSE;
 	G_UNLOCK(config_eq_state);
 }

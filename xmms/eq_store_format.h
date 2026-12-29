@@ -47,6 +47,10 @@ void eq_store_write_gain(ConfigFile * cfg, const gchar * section,
 			 const gchar * key, gfloat db);
 gchar *eq_store_backup_path(const gchar * filename);
 gboolean eq_store_ensure_backup(const gchar * filename, gchar ** error);
+#ifdef XMMS_EQ_STORE_TEST_HOOK
+typedef gboolean (*EqStoreBackupHook)(const gchar * filename);
+void eq_store_test_set_backup_hook(EqStoreBackupHook hook);
+#endif
 gboolean eq_store_write_file_atomic(const gchar * filename,
 				    const gchar * contents, gsize length,
 				    gchar ** error);

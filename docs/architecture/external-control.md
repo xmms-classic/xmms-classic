@@ -392,9 +392,14 @@ peers and v1 peers in both directions.
 `CMD_CONFIG_GET` and `CMD_CONFIG_SET` serve the preferences client. For
 keys in [`prefs_config.c`](../../xmms/prefs_config.c), the core reads the
 live `Config` value, applies the change to the running player, and writes
-it through `save_config()`, so the core stays the only writer of
-`~/.xmms/config`. Unknown keys (plugin-private sections) still read and
-write the config file directly.
+it through `save_config()`. Preferences never writes `~/.xmms/config`
+directly: the core validates edits, merges accepted shared-setting writes
+against its baseline, journals the accepted merged config snapshot to
+`config.sync` so other instances can apply `xmms` updates live and check
+merge acceptance across sections, and reports same-setting conflicts without
+overwriting newer saved changes. Unknown keys
+(plugin-private sections) still read and write the config file directly.
+See [shared-settings.md](shared-settings.md).
 
 `CMD_CONFIG_SNAPSHOT` (86) returns one reply containing the values for
 every requested `xmms` key. Every field is explicit fixed-width little-endian:
@@ -416,7 +421,9 @@ touching live state: an invalid, duplicate or unknown edit rejects the whole
 batch with a zero status and no partial changes. A valid batch compares each
 baseline with the current live value, merges edits whose setting is unchanged
 or already equals the requested value, and reports a per-setting conflict
-without overwriting the newer value. The success reply starts with the same
+without overwriting the newer value; accepted edits are persisted through
+the shared-setting merge and journal described in
+[shared-settings.md](shared-settings.md). The success reply starts with the same
 magic and count, then 16-byte entries (`status` u32, `reserved` u32,
 `key_length` u32, `value_length` u32) followed by the key and its current value.
 Accepted changes are acknowledged in memory before the single scheduled save

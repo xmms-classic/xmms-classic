@@ -39,6 +39,11 @@ struct ConfigPersistFileOps
 };
 
 const ConfigPersistFileOps *config_persist_default_file_ops(void);
+#ifdef XMMS_CONFIG_PERSIST_TEST_HOOK
+typedef gboolean (*ConfigPersistTestHook)(const gchar *phase,
+					  const gchar *filename);
+void config_persist_test_set_hook(ConfigPersistTestHook hook);
+#endif
 gboolean config_persist_write_atomic(const ConfigPersistFileOps *ops,
 				     gpointer ops_data,
 				     const gchar *filename,
@@ -53,6 +58,10 @@ typedef void (*ConfigPersistNotifyFunc)(gpointer data);
 typedef void (*ConfigPersistCompleteFunc)(gpointer data, gpointer snapshot,
 					  gboolean ok, const gchar *error);
 typedef gchar *(*ConfigPersistErrorFunc)(gpointer snapshot);
+typedef gboolean (*ConfigPersistPostWriteFunc)(gpointer data,
+					       const gchar *filename,
+					       gpointer snapshot, gboolean ok,
+					       gchar **error);
 
 #define CONFIG_PERSIST_RETRY_BASE_MS 250
 #define CONFIG_PERSIST_RETRY_MAX_MS 4000
@@ -74,8 +83,12 @@ void config_persist_writer_set_complete(ConfigPersistWriter *writer,
 					gpointer data);
 void config_persist_writer_set_error_detail(ConfigPersistWriter *writer,
 					    ConfigPersistErrorFunc detail);
+void config_persist_writer_set_post_write(ConfigPersistWriter *writer,
+					  ConfigPersistPostWriteFunc post,
+					  gpointer data);
 void config_persist_writer_submit(ConfigPersistWriter *writer,
 				  const gchar *filename, gpointer snapshot);
+void config_persist_writer_shutdown_begin(ConfigPersistWriter *writer);
 gboolean config_persist_writer_retry(ConfigPersistWriter *writer);
 gboolean config_persist_writer_flush(ConfigPersistWriter *writer);
 gboolean config_persist_writer_pending(ConfigPersistWriter *writer);

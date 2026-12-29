@@ -245,6 +245,32 @@ void vis_host_lifecycle_init(gint new_session_id)
 	restoring = FALSE;
 }
 
+void vis_host_lifecycle_shutdown_begin(void)
+{
+	GList *node;
+
+	if (shutting_down)
+		return;
+	shutting_down = TRUE;
+	for (node = children; node; node = node->next)
+	{
+		VisHostChild *child = node->data;
+
+		child->stopping = TRUE;
+		if (child->reaped)
+			continue;
+		kill(child->pid, SIGTERM);
+		if (!child->escalate_id)
+			child->escalate_id = g_timeout_add(TERMINATE_GRACE_US / 1000,
+							   escalate_cb, child);
+	}
+}
+
+gboolean vis_host_lifecycle_shutdown_pending(void)
+{
+	return children != NULL;
+}
+
 /* Exit is the final fallback: signal every child before a single shared
  * bounded wait, then force and reap whatever still remains. */
 void vis_host_lifecycle_shutdown(void)
@@ -252,16 +278,9 @@ void vis_host_lifecycle_shutdown(void)
 	GList *node;
 	gint64 deadline;
 
-	shutting_down = TRUE;
+	vis_host_lifecycle_shutdown_begin();
 	for (node = children; node; node = node->next)
-	{
-		VisHostChild *child = node->data;
-
-		detach_watch(child);
-		if (!child->reaped)
-			kill(child->pid, SIGTERM);
-	}
-
+		detach_watch(node->data);
 	deadline = g_get_monotonic_time() + TERMINATE_GRACE_US;
 	while (g_get_monotonic_time() < deadline)
 	{
@@ -309,6 +328,12 @@ gboolean vis_host_lifecycle_enable(const gchar *module_path, GError **error)
 	GPid pid = 0;
 
 	g_return_val_if_fail(module_path != NULL, FALSE);
+	if (shutting_down)
+	{
+		g_set_error(error, VIS_HOST_LIFECYCLE_ERROR, 0,
+			    "player is shutting down");
+		return FALSE;
+	}
 	if (child_with_path(module_path))
 		return TRUE;
 

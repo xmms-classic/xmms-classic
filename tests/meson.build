@@ -2,6 +2,7 @@
 
 test_runner = find_program('meson/run-test.sh')
 sh = find_program('sh')
+python3 = find_program('python3')
 ffmpeg_cli = find_program('ffmpeg', required: have_ffmpeg)
 
 source_root = meson.project_source_root()
@@ -427,7 +428,10 @@ eq_objects = static_library(
   ),
   include_directories: test_include_dirs,
   dependencies: common_deps + [threads_dep] + m_deps,
-  c_args: test_common_c_args,
+  c_args: test_common_c_args + [
+    '-DXMMS_EQ_STORE_TEST_HOOK',
+    '-DXMMS_CONFIG_PERSIST_TEST_HOOK',
+  ],
   install: false,
 )
 menu_objects = static_library(
@@ -512,6 +516,20 @@ test(
   test_runner,
   args: ['--', tests_source_dir / 'test-comment-guard.sh', source_root],
   env: test_env, workdir: tests_build_dir,
+  suite: ['unit', 'portability'],
+  timeout: test_timeout,
+)
+test(
+  'test-architecture-guard',
+  test_runner,
+  args: [
+    '--',
+    python3.full_path(),
+    tests_source_dir / 'test-architecture-guard.py',
+    source_root,
+  ],
+  env: test_env,
+  workdir: tests_build_dir,
   suite: ['unit', 'portability'],
   timeout: test_timeout,
 )
@@ -1206,6 +1224,10 @@ exe = executable(
     'eq-store-migration-support.c',
     '../xmms/mainwin_config.c',
     '../xmms/config_save.c',
+    '../xmms/config_merge.c',
+    '../xmms/config_merge_state.c',
+    '../xmms/config_journal.c',
+    '../xmms/eq_state.c',
     '../xmms/window_positions_config.c',
     '../xmms/cvr_default.c',
     '../xmms/window_geometry.c',
@@ -1217,7 +1239,10 @@ exe = executable(
   ),
   include_directories: test_include_dirs,
   dependencies: common_deps + [threads_dep] + m_deps,
-  c_args: test_common_c_args + have_config,
+  c_args: test_common_c_args + have_config + [
+    '-DXMMS_EQ_STORE_TEST_HOOK',
+    '-DXMMS_CONFIG_PERSIST_TEST_HOOK',
+  ],
   link_with: [eq_objects],
   install: false,
 )
@@ -1225,6 +1250,46 @@ test(
   'test-eq-store-migration',
   test_runner,
   args: ['--', tests_build_dir / 'test-eq-store-migration'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['unit'],
+  depends: [exe],
+  timeout: test_timeout,
+)
+
+exe = executable(
+  'test-config-sync',
+  files(
+    'test-config-sync.c',
+    'eq-store-migration-support.c',
+    '../xmms/mainwin_config.c',
+    '../xmms/config_save.c',
+    '../xmms/config_merge.c',
+    '../xmms/config_merge_state.c',
+    '../xmms/config_journal.c',
+    '../xmms/eq_state.c',
+    '../xmms/window_positions_config.c',
+    '../xmms/cvr_default.c',
+    '../xmms/window_geometry.c',
+    '../xmms/window_geometry_hint.c',
+    '../xmms/window_layout.c',
+    '../xmms/window_layout_fit.c',
+    '../libxmms/trace.c',
+    '../xmms/instance_identity.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [threads_dep] + m_deps,
+  c_args: test_common_c_args + have_config + [
+    '-DXMMS_EQ_STORE_TEST_HOOK',
+    '-DXMMS_CONFIG_PERSIST_TEST_HOOK',
+  ],
+  link_with: [eq_objects],
+  install: false,
+)
+test(
+  'test-config-sync',
+  test_runner,
+  args: ['--', tests_build_dir / 'test-config-sync'],
   env: test_env,
   workdir: tests_build_dir,
   suite: ['unit'],
@@ -1493,7 +1558,13 @@ test(
 
 exe = executable(
   'test-prefs-config',
-  files('test-prefs-config.c', '../xmms/prefs_config.c', '../libxmms/trace.c'),
+  files(
+    'test-prefs-config.c',
+    'test-prefs-config-config-stubs.c',
+    '../xmms/prefs_config.c',
+    '../xmms/prefs_effects.c',
+    '../libxmms/trace.c',
+  ),
   include_directories: test_include_dirs,
   dependencies: common_deps + m_deps,
   c_args: test_common_c_args + have_config,
@@ -1503,6 +1574,30 @@ test(
   'test-prefs-config', test_runner,
   args: ['--', tests_build_dir / 'test-prefs-config'],
   env: test_env, workdir: tests_build_dir, suite: ['unit'], depends: [exe], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-prefs-config-sync',
+  files(
+    'test-prefs-config-sync.c',
+    '../xmms/prefs_config.c',
+    '../xmms/prefs_effects.c',
+    '../libxmms/trace.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + m_deps,
+  c_args: test_common_c_args + have_config,
+  install: false,
+)
+test(
+  'test-prefs-config-sync',
+  test_runner,
+  args: ['--', tests_build_dir / 'test-prefs-config-sync'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['unit'],
+  depends: [exe],
+  timeout: test_timeout,
 )
 
 exe = executable(
@@ -1746,6 +1841,10 @@ exe = executable(
     'test-cvr-default-config.c',
     '../xmms/mainwin_config.c',
     '../xmms/config_save.c',
+    '../xmms/config_merge.c',
+    '../xmms/config_merge_state.c',
+    '../xmms/config_journal.c',
+    '../xmms/eq_state.c',
     '../xmms/config_eq.c',
     '../xmms/eq_store_format.c',
     '../xmms/eq_gain.c',
@@ -2741,6 +2840,7 @@ exe = executable(
     'test-prefs-launch.c',
     'test-prefs-launch-batch.c',
     'test-prefs-launch-present.c',
+    'test-prefs-launch-shutdown.c',
     'prefs-fake-server.c',
     'prefs-fake-server-batch.c',
     'prefs-fake-server-apply.c',
@@ -2866,7 +2966,11 @@ exe = executable(
 )
 exe = executable(
   'test-two-core-launch',
-  files('test-two-core-launch.c', 'test-two-core-launch-support.c'),
+  files(
+    'test-two-core-launch.c',
+    'test-two-core-launch-support.c',
+    'test-two-core-config-support.c',
+  ),
   include_directories: test_include_dirs,
   dependencies: common_deps + [x11_dep] + [threads_dep] + m_deps,
   link_with: [libxmms, test_spawn_objects],
@@ -2949,6 +3053,7 @@ exe = executable(
     '../xmms/control_outbox.c',
     '../xmms/control_reply.c',
     '../xmms/control_dispatch.c',
+    '../xmms/control_dispatch_commands.c',
   ),
   include_directories: test_include_dirs,
   dependencies: common_deps,
@@ -3022,6 +3127,7 @@ exe = executable(
     '../xmms/control_outbox.c',
     '../xmms/control_reply.c',
     '../xmms/control_dispatch.c',
+    '../xmms/control_dispatch_commands.c',
   ),
   include_directories: test_include_dirs,
   dependencies: common_deps + m_deps,
@@ -3112,6 +3218,7 @@ exe = executable(
     '../xmms/control_outbox.c',
     '../xmms/control_reply.c',
     '../xmms/control_dispatch.c',
+    '../xmms/control_dispatch_commands.c',
   ),
   include_directories: test_include_dirs,
   dependencies: common_deps + [threads_dep] + m_deps,
@@ -3156,6 +3263,7 @@ exe = executable(
     '../xmms/control_outbox.c',
     '../xmms/control_reply.c',
     '../xmms/control_dispatch.c',
+    '../xmms/control_dispatch_commands.c',
   ),
   include_directories: test_include_dirs,
   dependencies: common_deps + [threads_dep] + m_deps,

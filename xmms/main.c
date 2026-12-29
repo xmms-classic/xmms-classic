@@ -27,6 +27,8 @@
 #include "instance_identity.h"
 #include "window_recovery_monitor.h"
 #include "window_startup.h"
+#include "settings_sync.h"
+#include "prefs_config.h"
 #include "vis_host_lifecycle.h"
 #include "vis_host_plugins.h"
 #include "libxmms/xmms_paths.h"
@@ -191,11 +193,6 @@ static gint startup_skin_scale(void)
 	return CLAMP(cfg.doublesize + 1, 1, XMMS_SKIN_MAX_SCALE);
 }
 
-static void flush_config_before_write(void)
-{
-	config_save_flush();
-}
-
 int main(int argc, char **argv)
 {
 	gint scale;
@@ -235,7 +232,7 @@ int main(int argc, char **argv)
 	}
 
 	read_config();
-	xmms_cfg_set_write_hook(flush_config_before_write);
+	prefs_config_save_baseline();
 	saved_window_scale = cfg.window_scale;
 
 #if defined(HAVE_SCHED_H) && defined(HAVE_SCHED_SETSCHEDULER) && \
@@ -331,6 +328,7 @@ int main(int argc, char **argv)
 		save_config();
 	handle_cmd_line_options(&options, FALSE);
 	start_ctrlsocket();
+	settings_sync_start();
 	mainwin_set_info_text();
 
 	gtk_widget_show(mainwin);
