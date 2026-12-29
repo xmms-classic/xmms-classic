@@ -12,26 +12,26 @@
 #include "config_eq.h"
 #include "window_layout.h"
 #include "config_persist.h"
+#include "config_merge.h"
+#include "config_journal.h"
 #include "libxmms/xmms_paths.h"
 #include "instance_identity.h"
 
 typedef struct
 {
-	gchar *section;
-	gchar *key;
-}
-ConfigRemoval;
-
-typedef struct
-{
 	gchar *filename;
 	ConfigFile *cfgfile;
-	GList *removals;
+	GPtrArray *removals;
 	ConfigEqSnapshot eq;
+	ConfigMergePlan *plan;
+	ConfigMergeResult *result;
+	gchar *sync_payload;
+	gsize sync_length;
 }
 ConfigSnapshot;
 
 static ConfigPersistWriter *config_writer;
+static ConfigMergeState *config_merge;
 static ConfigSaveObserver config_observer;
 static gpointer config_observer_data;
 static gboolean config_save_failing;
@@ -40,22 +40,49 @@ static gint config_notify_scheduled;
 
 static void config_save_writer_notify(gpointer data);
 
+static ConfigMergeState *config_merge_get(void)
+{
+	if (!config_merge)
+		config_merge = config_merge_state_new();
+	return config_merge;
+}
+
+void config_save_note_loaded(ConfigFile *cfgfile)
+{
+	config_merge_state_reset_file(config_merge_get(), cfgfile);
+}
+gboolean config_save_key_loaded(const gchar *section, const gchar *key)
+{
+	return config_merge_state_has_baseline(config_merge, section, key);
+}
+gboolean config_save_key_pending(const gchar *section, const gchar *key)
+{
+	return config_merge_state_key_pending(config_merge, section, key);
+}
+gboolean config_save_key_modified(const gchar *section, const gchar *key,
+				  const gchar *current)
+{
+	return config_merge_state_key_modified(config_merge, section, key,
+					       current);
+}
+void config_save_note_external(const gchar *section, const gchar *key,
+			       const gchar *value)
+{
+	config_merge_state_note_external(config_merge_get(), section, key,
+					 value);
+}
+
 static void config_snapshot_free(gpointer data)
 {
 	ConfigSnapshot *snapshot = data;
-	GList *node;
 
 	config_eq_snapshot_clear(&snapshot->eq);
+	config_merge_plan_free(snapshot->plan);
+	config_merge_result_free(snapshot->result);
+	g_free(snapshot->sync_payload);
 	xmms_cfg_free(snapshot->cfgfile);
-	for (node = snapshot->removals; node; node = g_list_next(node))
-	{
-		ConfigRemoval *removal = node->data;
-
-		g_free(removal->section);
-		g_free(removal->key);
-		g_free(removal);
-	}
-	g_list_free(snapshot->removals);
+	if (snapshot->removals)
+		g_ptr_array_free(snapshot->removals, TRUE);
 	g_free(snapshot->filename);
 	g_free(snapshot);
 }
@@ -74,39 +101,12 @@ static void snapshot_note_removal(const gchar *section, const gchar *key,
 static void snapshot_remove(ConfigSnapshot *snapshot, ConfigFile *cfgfile,
 			    const gchar *section, const gchar *key)
 {
-	ConfigRemoval *removal = g_new0(ConfigRemoval, 1);
-
-	removal->section = g_strdup(section);
-	removal->key = g_strdup(key);
-	snapshot->removals = g_list_append(snapshot->removals, removal);
+	if (!snapshot->removals)
+		snapshot->removals = g_ptr_array_new_with_free_func(
+			config_merge_key_free);
+	g_ptr_array_add(snapshot->removals,
+			config_merge_key_new(section, key));
 	xmms_cfg_remove_key(cfgfile, (gchar *) section, (gchar *) key);
-}
-
-static void snapshot_merge(ConfigFile *merged, const ConfigSnapshot *snapshot)
-{
-	GList *node;
-
-	for (node = snapshot->removals; node; node = g_list_next(node))
-	{
-		ConfigRemoval *removal = node->data;
-
-		xmms_cfg_remove_key(merged, removal->section, removal->key);
-	}
-	for (node = snapshot->cfgfile->sections; node;
-	     node = g_list_next(node))
-	{
-		ConfigSection *section = node->data;
-		GList *line_node;
-
-		for (line_node = section->lines; line_node;
-		     line_node = g_list_next(line_node))
-		{
-			ConfigLine *line = line_node->data;
-
-			xmms_cfg_write_string(merged, section->name,
-					      line->key, line->value);
-		}
-	}
 }
 
 static gchar *config_snapshot_serialize(gpointer data, gsize *length)
@@ -118,16 +118,32 @@ static gchar *config_snapshot_serialize(gpointer data, gsize *length)
 
 	if (!merged)
 		merged = xmms_cfg_new();
-	snapshot_merge(merged, snapshot);
+	if (snapshot->plan)
+		config_merge_plan_apply(snapshot->plan, merged,
+					snapshot->filename, &snapshot->result);
 	if (!config_eq_snapshot_apply(&snapshot->eq, snapshot->filename,
 				      existed, merged))
 	{
 		xmms_cfg_free(merged);
 		return NULL;
 	}
+	g_free(snapshot->sync_payload);
+	snapshot->sync_payload = config_journal_build(
+		snapshot->plan, merged, &snapshot->sync_length);
 	buffer = eq_store_config_serialize(merged, length);
 	xmms_cfg_free(merged);
 	return buffer;
+}
+
+static void config_snapshot_post_write(gpointer data, const gchar *filename,
+				       gpointer snapshot_data, gboolean ok)
+{
+	ConfigSnapshot *snapshot = snapshot_data;
+
+	(void) data;
+	if (ok)
+		config_journal_write(filename, snapshot->sync_payload,
+				     snapshot->sync_length);
 }
 
 static gboolean config_save_deliver(gpointer data)
@@ -182,6 +198,9 @@ static void config_snapshot_complete(gpointer data, gpointer snapshot_data,
 
 	(void) data;
 	(void) error;
+	if (ok)
+		config_merge_state_commit(config_merge, snapshot->plan,
+					  snapshot->result);
 	config_eq_snapshot_complete(&snapshot->eq, ok);
 }
 
@@ -207,6 +226,9 @@ static ConfigPersistWriter *config_writer_get(void)
 						   NULL);
 		config_persist_writer_set_error_detail(config_writer,
 						       config_snapshot_error_detail);
+		config_persist_writer_set_post_write(config_writer,
+						     config_snapshot_post_write,
+						     NULL);
 	}
 	return config_writer;
 }
@@ -286,6 +308,8 @@ void config_save_shutdown_cleanup(void)
 		return;
 	config_persist_writer_free(config_writer);
 	config_writer = NULL;
+	config_merge_state_free(config_merge);
+	config_merge = NULL;
 	config_save_failing = FALSE;
 	config_failure_serial = 0;
 }
@@ -467,6 +491,8 @@ void save_config(void)
 
 	config_eq_snapshot_prepare(&snapshot->eq, cfg.equalizer_preamp,
 				   cfg.equalizer_bands);
+	snapshot->plan = config_merge_plan_capture(
+		config_merge_get(), snapshot->cfgfile, snapshot->removals);
 	config_persist_writer_submit(config_writer_get(), snapshot->filename,
 				      snapshot);
 }

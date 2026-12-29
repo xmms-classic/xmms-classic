@@ -27,6 +27,8 @@
 #include "instance_identity.h"
 #include "window_recovery_monitor.h"
 #include "window_startup.h"
+#include "settings_sync.h"
+#include "prefs_config.h"
 #include "vis_host_lifecycle.h"
 #include "vis_host_plugins.h"
 #include "libxmms/xmms_paths.h"
@@ -235,6 +237,7 @@ int main(int argc, char **argv)
 	}
 
 	read_config();
+	prefs_config_save_baseline();
 	xmms_cfg_set_write_hook(flush_config_before_write);
 	saved_window_scale = cfg.window_scale;
 
@@ -331,6 +334,7 @@ int main(int argc, char **argv)
 		save_config();
 	handle_cmd_line_options(&options, FALSE);
 	start_ctrlsocket();
+	settings_sync_start();
 	mainwin_set_info_text();
 
 	gtk_widget_show(mainwin);

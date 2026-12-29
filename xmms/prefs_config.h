@@ -29,6 +29,9 @@ gboolean prefs_config_set(const gchar *section, const gchar *key,
 			  const gchar *value);
 gboolean prefs_config_apply(const PrefsConfigEdit *edits, guint n_edits,
 			    guint8 *statuses);
+gboolean prefs_config_sync_value(const gchar *section, const gchar *key,
+				 const gchar *value);
+void prefs_config_save_baseline(void);
 void prefs_config_flush(void);
 
 #endif

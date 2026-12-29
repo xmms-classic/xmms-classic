@@ -49,5 +49,15 @@ gboolean two_core_wait_windows(TwoCoreHarness *harness,
 			       guint expected_count);
 void two_core_assert_config_int(const gchar *settings, const gchar *section,
 				const gchar *key, gint expected);
+void two_core_config_set(gint session, const gchar *section, const gchar *key,
+			 const gchar *value);
+gchar *two_core_config_get(gint session, const gchar *section,
+			   const gchar *key);
+guint32 two_core_config_apply(gint session, const gchar *section,
+			      const gchar *key, const gchar *baseline,
+			      const gchar *value, gchar **current_out);
+void two_core_wait_config(gint session, const gchar *key,
+			  const gchar *expected);
+gchar *two_core_write_long_wav(TwoCoreHarness *harness, const gchar *name);
 
 #endif

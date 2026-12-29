@@ -34,6 +34,10 @@ Config cfg;
 void config_save_schedule_eq_migration(void)
 {
 }
+void config_save_note_loaded(ConfigFile *cfgfile)
+{
+	(void) cfgfile;
+}
 void skinnedwin_layout_sync(void)
 {
 }

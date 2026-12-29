@@ -35,9 +35,9 @@ static void append_le32(GByteArray *wav, guint32 value)
 	g_byte_array_append(wav, bytes, sizeof bytes);
 }
 
-gchar *two_core_write_wav(TwoCoreHarness *harness, const gchar *name)
+static gchar *write_wav_bytes(TwoCoreHarness *harness, const gchar *name,
+			      guint data_bytes)
 {
-	const guint data_bytes = 8000u;
 	GByteArray *wav = g_byte_array_new();
 	gchar *path = g_build_filename(harness->runtime_root, name, NULL);
 	guint8 *silence = g_malloc0(data_bytes);
@@ -62,6 +62,16 @@ gchar *two_core_write_wav(TwoCoreHarness *harness, const gchar *name)
 	g_assert_true(written);
 	g_byte_array_free(wav, TRUE);
 	return path;
+}
+
+gchar *two_core_write_wav(TwoCoreHarness *harness, const gchar *name)
+{
+	return write_wav_bytes(harness, name, 8000u);
+}
+
+gchar *two_core_write_long_wav(TwoCoreHarness *harness, const gchar *name)
+{
+	return write_wav_bytes(harness, name, 80000u);
 }
 
 gchar *two_core_new_settings(TwoCoreHarness *harness)

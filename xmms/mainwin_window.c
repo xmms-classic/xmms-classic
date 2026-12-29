@@ -26,6 +26,7 @@
 #include "libxmms/trace.h"
 #include "libxmms/work_internal.h"
 #include "vis_host_lifecycle.h"
+#include "settings_sync.h"
 
 void mainwin_set_always_on_top(gboolean always)
 {
@@ -352,6 +353,7 @@ void mainwin_quit_cb(void)
 	shutdown_state = SHUTDOWN_DRAINING;
 	xmms_quitting = TRUE;
 	xmms_trace_stage("shutdown.begin", NULL);
+	settings_sync_stop();
 	ctrlsocket_begin_shutdown();
 	window_placement_cancel_pending();
 	input_stop();

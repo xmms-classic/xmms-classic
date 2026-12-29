@@ -22,6 +22,7 @@
 
 #include "xmms/skinnedwin.h"
 #include "xmms/vis.h"
+#include "libxmms/configfile.h"
 #include "window_geometry.h"
 #include "window_positions.h"
 
@@ -116,6 +117,13 @@ typedef void (*ConfigSaveObserver)(gboolean failed, const gchar *error,
 				   guint serial, gpointer data);
 
 void save_config(void);
+void config_save_note_loaded(ConfigFile *cfgfile);
+gboolean config_save_key_loaded(const gchar *section, const gchar *key);
+gboolean config_save_key_pending(const gchar *section, const gchar *key);
+gboolean config_save_key_modified(const gchar *section, const gchar *key,
+				  const gchar *current);
+void config_save_note_external(const gchar *section, const gchar *key,
+			       const gchar *value);
 gboolean config_save_flush(void);
 void config_save_retry(void);
 void config_save_begin_shutdown(void);
