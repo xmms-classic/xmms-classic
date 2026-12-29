@@ -313,11 +313,12 @@ void read_config(void)
 			}
 		}
 		xmms_cfg_read_string(cfgfile, "xmms", "generic_title_format", &cfg.gentitle_format);
-
+		config_save_note_loaded(cfgfile);
 		xmms_cfg_free(cfgfile);
 	}
 	else
 	{
+		config_save_note_loaded(NULL);
 		cfg.doublesize = 0;
 		cfg.skin_autoscale = TRUE;
 		cfg.skin_enlarge = TRUE;

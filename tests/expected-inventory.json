@@ -656,6 +656,19 @@
         "/config-persist-recovery/shutdown-failure-retry"
       ]
     },
+    "test-config-sync": {
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/config-sync/eq-curve-group",
+        "/config-sync/eq-migration-two-processes",
+        "/config-sync/independent-edits-merge",
+        "/config-sync/same-key-conflict",
+        "/config-sync/stale-snapshot"
+      ]
+    },
     "test-comment-guard": {
       "suites": [
         "portability",
@@ -2663,6 +2676,15 @@
         "/prefsconfig/preset-settings-live"
       ]
     },
+    "test-prefs-config-sync": {
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/prefsconfig/sync-external-protects-local"
+      ]
+    },
     "test-prefs-isolation": {
       "suites": [
         "portability",
@@ -3050,8 +3072,10 @@
       ],
       "policy": "required",
       "required_cases": [
+        "/two-core-launch/first-run-eq-migration",
         "/two-core-launch/save-restart-both-orders",
-        "/two-core-launch/separate-window-placement"
+        "/two-core-launch/separate-window-placement",
+        "/two-core-launch/shared-settings-sync"
       ]
     },
     "test-trace": {

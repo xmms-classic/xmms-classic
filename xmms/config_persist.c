@@ -33,6 +33,8 @@ struct ConfigPersistWriter
 	ConfigPersistCompleteFunc complete;
 	gpointer complete_data;
 	ConfigPersistErrorFunc error_detail;
+	ConfigPersistPostWriteFunc post_write;
+	gpointer post_write_data;
 	GMutex lock;
 	GCond cond;
 	GThread *thread;
@@ -163,6 +165,10 @@ static gpointer persist_worker(gpointer data)
 					&error);
 				g_free(buffer);
 			}
+			if (ok && writer->post_write)
+				writer->post_write(writer->post_write_data,
+						   job->filename,
+						   job->snapshot, TRUE);
 			if (writer->ops->lock_target)
 			{
 				if (writer->ops->unlock_target)
@@ -308,6 +314,17 @@ void config_persist_writer_set_error_detail(ConfigPersistWriter *writer,
 	g_return_if_fail(writer != NULL);
 	g_mutex_lock(&writer->lock);
 	writer->error_detail = detail;
+	g_mutex_unlock(&writer->lock);
+}
+
+void config_persist_writer_set_post_write(ConfigPersistWriter *writer,
+					  ConfigPersistPostWriteFunc post,
+					  gpointer data)
+{
+	g_return_if_fail(writer != NULL);
+	g_mutex_lock(&writer->lock);
+	writer->post_write = post;
+	writer->post_write_data = data;
 	g_mutex_unlock(&writer->lock);
 }
 

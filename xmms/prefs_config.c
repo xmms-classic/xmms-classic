@@ -3,32 +3,50 @@
 #include "equalizer_internal.h"
 #include "playlistwin_internal.h"
 #include "prefs_config.h"
+#include "prefs_effects.h"
 #include "libxmms/trace.h"
 
 #include <stddef.h>
 #include <string.h>
 
-extern PButton *equalizerwin_close;
-
 static guint prefs_flush_id;
 static gboolean prefs_dirty;
 static guint prefs_effect_mask;
+static GHashTable *prefs_local_pending;
 
-enum
+static gchar *pending_identity(const gchar *section, const gchar *key)
 {
-	EFFECT_TITLEBAR = 1u << 0,
-	EFFECT_SCALE = 1u << 1,
-	EFFECT_INFO_SCAN = 1u << 2,
-	EFFECT_SCROLL = 1u << 3,
-	EFFECT_XFONT = 1u << 4,
-	EFFECT_PLAYLIST_FONT = 1u << 5,
-	EFFECT_PLAYLIST_UPDATE = 1u << 6,
-	EFFECT_TITLE_TEXT = 1u << 7,
-	EFFECT_DRAW_MAIN = 1u << 8,
-	EFFECT_DRAW_PLAYLIST = 1u << 9,
-	EFFECT_DRAW_EQUALIZER = 1u << 10,
-	EFFECT_DECORATIONS = 1u << 11
-};
+	return g_strdup_printf("%s\x1f%s", section, key);
+}
+
+static void pending_mark(const gchar *section, const gchar *key)
+{
+	if (!prefs_local_pending)
+		prefs_local_pending = g_hash_table_new_full(g_str_hash,
+							    g_str_equal, g_free,
+							    NULL);
+	g_hash_table_add(prefs_local_pending,
+			 pending_identity(section, key));
+}
+
+static gboolean pending_has(const gchar *section, const gchar *key)
+{
+	gboolean found = FALSE;
+	gchar *identity;
+
+	if (!prefs_local_pending)
+		return FALSE;
+	identity = pending_identity(section, key);
+	found = g_hash_table_contains(prefs_local_pending, identity);
+	g_free(identity);
+	return found;
+}
+
+static void pending_clear(void)
+{
+	if (prefs_local_pending)
+		g_hash_table_remove_all(prefs_local_pending);
+}
 
 typedef enum
 {
@@ -183,67 +201,6 @@ gboolean prefs_config_get(const gchar *section, const gchar *key,
 	return TRUE;
 }
 
-static void toggle_wm_decorations(void)
-{
-	mainwin_recreate();
-	equalizerwin_recreate();
-	playlistwin_recreate();
-	hint_set_always(cfg.always_on_top);
-	hint_set_sticky(cfg.sticky);
-	hint_set_skip_winlist(equalizerwin);
-	hint_set_skip_winlist(playlistwin);
-}
-
-static void apply_titlebar_dim(void)
-{
-	gboolean dim = cfg.dim_titlebar;
-	gboolean main_on = !dim || mainwin_focus, eq_on = !dim || equalizerwin_focus;
-	gboolean pl_on = !dim || playlistwin_focus;
-
-	mainwin_menubtn->pb_allow_draw = main_on;
-	mainwin_minimize->pb_allow_draw = main_on;
-	mainwin_shade->pb_allow_draw = main_on;
-	mainwin_close->pb_allow_draw = main_on;
-	equalizerwin_close->pb_allow_draw = eq_on;
-	playlistwin_shade->pb_allow_draw = pl_on;
-	playlistwin_close->pb_allow_draw = pl_on;
-}
-
-static void apply_effects(guint mask)
-{
-	if (!mainwin_info || !main_sw || !equalizer_sw)
-		return;
-	if (mask & EFFECT_TITLEBAR)
-		apply_titlebar_dim();
-	if (mask & EFFECT_SCALE)
-		skinnedwin_set_scale(equalizer_sw, EQUALIZER_SCALE);
-	if (mask & EFFECT_INFO_SCAN)
-		playlist_start_get_info_scan();
-	if ((mask & EFFECT_SCROLL) && mainwin_info->tb_timeout_tag)
-	{
-		textbox_set_scroll(mainwin_info, FALSE);
-		textbox_set_scroll(mainwin_info, TRUE);
-	}
-	if (mask & EFFECT_XFONT)
-		textbox_set_xfont(mainwin_info, cfg.mainwin_use_xfont,
-				  cfg.mainwin_font);
-	if (mask & EFFECT_PLAYLIST_FONT)
-		playlist_list_set_font(cfg.playlist_font,
-				       cfg.playlist_font_scale);
-	if (mask & EFFECT_PLAYLIST_UPDATE)
-		playlistwin_update_list();
-	if (mask & EFFECT_TITLE_TEXT)
-		mainwin_set_info_text();
-	if (mask & EFFECT_DRAW_MAIN)
-		skinnedwin_draw(main_sw, TRUE);
-	if (mask & EFFECT_DRAW_PLAYLIST)
-		draw_playlist_window(TRUE);
-	if (mask & EFFECT_DRAW_EQUALIZER)
-		skinnedwin_draw(equalizer_sw, TRUE);
-	if (mask & EFFECT_DECORATIONS)
-		toggle_wm_decorations();
-}
-
 static gboolean flush_prefs(gpointer data)
 {
 	gint64 started;
@@ -260,10 +217,11 @@ static gboolean flush_prefs(gpointer data)
 	started = g_get_monotonic_time();
 	xmms_trace_stage("config.flush.begin", NULL);
 	if (mask)
-		apply_effects(mask);
+		prefs_effects_apply(mask);
 	xmms_trace_stage("config.disk-write.begin", NULL);
 	disk_started = g_get_monotonic_time();
 	save_config();
+	pending_clear();
 	xmms_trace_stage_waited("config.disk-write.end", disk_started);
 	xmms_trace_stage_waited("config.flush.end", started);
 	return G_SOURCE_REMOVE;
@@ -275,38 +233,6 @@ static void schedule_flush(void)
 	if (prefs_flush_id)
 		g_source_remove(prefs_flush_id);
 	prefs_flush_id = g_timeout_add(75, flush_prefs, NULL);
-}
-
-static guint key_effects(const gchar *key)
-{
-	if (g_strcmp0(key, "dim_titlebar") == 0)
-		return EFFECT_TITLEBAR | EFFECT_DRAW_MAIN |
-		       EFFECT_DRAW_PLAYLIST | EFFECT_DRAW_EQUALIZER;
-	if (g_strcmp0(key, "eq_doublesize_linked") == 0)
-		return EFFECT_SCALE | EFFECT_DRAW_EQUALIZER;
-	if (g_strcmp0(key, "get_info_on_load") == 0)
-		return EFFECT_INFO_SCAN;
-	if (g_strcmp0(key, "smooth_title_scroll") == 0)
-		return EFFECT_SCROLL;
-	if (g_strcmp0(key, "mainwin_use_xfont") == 0 ||
-	    g_strcmp0(key, "mainwin_font") == 0)
-		return EFFECT_XFONT | EFFECT_DRAW_MAIN;
-	if (g_strcmp0(key, "playlist_font") == 0)
-		return EFFECT_PLAYLIST_FONT | EFFECT_PLAYLIST_UPDATE |
-		       EFFECT_DRAW_PLAYLIST;
-	if (g_strcmp0(key, "use_pl_metadata") == 0 ||
-	    g_strcmp0(key, "show_numbers_in_pl") == 0 ||
-	    g_strcmp0(key, "convert_underscore") == 0 ||
-	    g_strcmp0(key, "convert_%20") == 0 ||
-	    g_strcmp0(key, "use_fontsets") == 0)
-		return EFFECT_PLAYLIST_UPDATE | EFFECT_DRAW_PLAYLIST;
-	if (g_strcmp0(key, "generic_title_format") == 0)
-		return EFFECT_TITLE_TEXT | EFFECT_DRAW_MAIN;
-	if (g_strcmp0(key, "always_show_cb") == 0)
-		return EFFECT_DRAW_MAIN;
-	if (g_strcmp0(key, "show_wm_decorations") == 0)
-		return EFFECT_DECORATIONS;
-	return 0;
 }
 
 static gboolean parse_edit(const PrefsConfigEdit *edit, ParsedEdit *parsed)
@@ -435,7 +361,8 @@ gboolean prefs_config_apply(const PrefsConfigEdit *edits, guint n_edits,
 		if (changed)
 		{
 			apply_parsed_edit(&parsed[i]);
-			effects |= key_effects(key);
+			pending_mark(edits[i].section, key);
+			effects |= prefs_effects_key_mask(key);
 			any_changed = TRUE;
 			if (g_strcmp0(key, "use_pl_metadata") == 0)
 				playlist_persist_format_changed();
@@ -497,4 +424,58 @@ void prefs_config_flush(void)
 		prefs_flush_id = 0;
 	}
 	flush_prefs(NULL);
+}
+
+gboolean prefs_config_sync_value(const gchar *section, const gchar *key,
+				 const gchar *value)
+{
+	PrefsConfigEdit edit;
+	ParsedEdit parsed;
+	const PrefsKey *entry;
+	gchar *current;
+	guint mask;
+
+	if (!value || !(entry = find_key(section, key)))
+		return TRUE;
+	edit = (PrefsConfigEdit){ section, key, "", value };
+	if (!parse_edit(&edit, &parsed))
+		return FALSE;
+	current = config_key_text(entry);
+	if (g_strcmp0(current, parsed.canonical) == 0 ||
+	    pending_has(section, key) ||
+	    config_save_key_pending(section, key) ||
+	    config_save_key_modified(section, key, current))
+	{
+		g_free(current);
+		g_free(parsed.canonical);
+		g_free(parsed.string);
+		return TRUE;
+	}
+	g_free(current);
+	apply_parsed_edit(&parsed);
+	mask = prefs_effects_key_mask(key);
+	if (g_strcmp0(key, "use_pl_metadata") == 0)
+		playlist_persist_format_changed();
+	config_save_note_external(section, key, parsed.canonical);
+	if (mask)
+		prefs_effects_apply(mask);
+	g_free(parsed.canonical);
+	g_free(parsed.string);
+	return TRUE;
+}
+
+void prefs_config_save_baseline(void)
+{
+	guint i;
+
+	for (i = 0; i < G_N_ELEMENTS(prefs_keys); i++)
+	{
+		gchar *text;
+
+		if (!config_save_key_loaded("xmms", prefs_keys[i].key))
+			continue;
+		text = config_key_text(&prefs_keys[i]);
+		config_save_note_external("xmms", prefs_keys[i].key, text);
+		g_free(text);
+	}
 }
