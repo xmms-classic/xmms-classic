@@ -18,6 +18,7 @@
  * Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
 #include "cvr_ui.h"
+#include "cvr_cache.h"
 
 #include <string.h>
 
@@ -65,26 +66,22 @@ static void manager_rebuild(ManagerUi *ui)
 		GtkWidget *box = gtk_box_new(GTK_ORIENTATION_HORIZONTAL, 8);
 		gchar *base = g_path_get_basename(path);
 		GtkWidget *label = gtk_label_new(base);
-		GdkPixbuf *pixbuf = cvr_pixbuf_from_file(path);
+		GdkPixbuf *small = cvr_cache_thumb(ui->st, path,
+						   CVR_MANAGER_THUMB,
+						   CVR_MANAGER_THUMB);
 		GtkWidget *image = NULL;
 
 		g_free(base);
 
-		if (pixbuf)
+		if (small)
 		{
-			GdkPixbuf *small = gdk_pixbuf_scale_simple(
-				pixbuf, 48, 48, GDK_INTERP_BILINEAR);
-			if (small)
-			{
-				GdkTexture *texture =
-					gdk_texture_new_for_pixbuf(small);
-				image = gtk_image_new_from_paintable(
-					GDK_PAINTABLE(texture));
-				gtk_image_set_pixel_size(GTK_IMAGE(image), 48);
-				g_object_unref(texture);
-				g_object_unref(small);
-			}
-			g_object_unref(pixbuf);
+			GdkTexture *texture = gdk_texture_new_for_pixbuf(small);
+
+			image = gtk_image_new_from_paintable(
+				GDK_PAINTABLE(texture));
+			gtk_image_set_pixel_size(GTK_IMAGE(image),
+						 CVR_MANAGER_THUMB);
+			g_object_unref(texture);
 		}
 		if (!image)
 			image = gtk_image_new_from_icon_name("image-missing");
