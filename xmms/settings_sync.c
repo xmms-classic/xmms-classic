@@ -91,8 +91,8 @@ static gboolean sync_name_matches(GFile *file)
 		return FALSE;
 	name = g_file_get_basename(file);
 	matches = g_strcmp0(name, sync_basename) == 0 ||
-		g_str_has_prefix(name, sync_basename) &&
-		name[strlen(sync_basename)] == '.';
+		(g_str_has_prefix(name, sync_basename) &&
+		 name[strlen(sync_basename)] == '.');
 	g_free(name);
 	return matches;
 }
@@ -146,7 +146,6 @@ void settings_sync_start(void)
 			 G_CALLBACK(sync_monitor_changed), NULL);
 	sync_running = FALSE;
 	sync_again = FALSE;
-	sync_schedule();
 }
 
 void settings_sync_stop(void)

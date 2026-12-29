@@ -29,11 +29,16 @@ typedef struct
 	gboolean own_valid;
 	gfloat own_preamp;
 	gfloat own_bands[CONFIG_EQ_BANDS];
+	gboolean rejected_valid;
+	gfloat rejected_preamp;
+	gfloat rejected_bands[CONFIG_EQ_BANDS];
 	gfloat desired_preamp;
 	gfloat desired_bands[CONFIG_EQ_BANDS];
 	gboolean committed_valid;
 	gfloat committed_preamp;
 	gfloat committed_bands[CONFIG_EQ_BANDS];
+	gboolean conflict;
+	gboolean stale;
 	gchar *serialize_error;
 }
 ConfigEqSnapshot;

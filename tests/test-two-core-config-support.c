@@ -150,4 +150,3 @@ void two_core_wait_config(gint session, const gchar *key,
 		g_free(value);
 	}
 }
-

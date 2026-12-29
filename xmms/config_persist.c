@@ -166,9 +166,21 @@ static gpointer persist_worker(gpointer data)
 				g_free(buffer);
 			}
 			if (ok && writer->post_write)
-				writer->post_write(writer->post_write_data,
-						   job->filename,
-						   job->snapshot, TRUE);
+			{
+				gchar *post_error = NULL;
+
+				if (!writer->post_write(
+					    writer->post_write_data,
+					    job->filename, job->snapshot,
+					    TRUE, &post_error))
+				{
+					ok = FALSE;
+					g_free(error);
+					error = post_error ? post_error :
+						g_strdup("post-write: failed");
+					errno = EIO;
+				}
+			}
 			if (writer->ops->lock_target)
 			{
 				if (writer->ops->unlock_target)

@@ -8,7 +8,7 @@
 
 gchar *config_journal_build(ConfigMergePlan *plan, ConfigFile *merged,
 			    gsize *length);
-void config_journal_write(const gchar *filename, const gchar *payload,
-			  gsize length);
+gboolean config_journal_write(const gchar *filename, const gchar *payload,
+			      gsize length, gchar **error);
 
 #endif

@@ -19,6 +19,7 @@ gboolean mainwin_focus, equalizerwin_focus, playlistwin_focus;
 static gint save_calls;
 static gint playlist_format_calls;
 static gboolean external_pending;
+static gchar *local_pending_key;
 static gboolean external_modified;
 static gchar *external_section;
 static gchar *external_key;
@@ -120,7 +121,8 @@ gboolean config_save_key_pending(const gchar *section, const gchar *key)
 {
 	(void) section;
 	(void) key;
-	return external_pending;
+	return external_pending ||
+		(local_pending_key && g_strcmp0(key, local_pending_key) == 0);
 }
 
 gboolean config_save_key_modified(const gchar *section, const gchar *key,
@@ -150,6 +152,7 @@ static void test_sync_external_protects_local(void)
 	save_calls = 0;
 	playlist_format_calls = 0;
 	external_pending = FALSE;
+	g_clear_pointer(&local_pending_key, g_free);
 	external_modified = FALSE;
 
 	g_assert_true(prefs_config_set("xmms", "dim_titlebar", "TRUE"));
@@ -169,6 +172,10 @@ static void test_sync_external_protects_local(void)
 
 	prefs_config_flush();
 	g_assert_cmpint(save_calls, ==, 1);
+	g_assert_cmpstr(local_pending_key, ==, "dim_titlebar");
+	g_assert_true(prefs_config_sync_value("xmms", "dim_titlebar", "FALSE"));
+	g_assert_true(cfg.dim_titlebar);
+	g_clear_pointer(&local_pending_key, g_free);
 	g_assert_true(prefs_config_sync_value("xmms", "dim_titlebar", "FALSE"));
 	g_assert_false(cfg.dim_titlebar);
 
@@ -196,6 +203,7 @@ static void test_sync_external_protects_local(void)
 	g_clear_pointer(&external_section, g_free);
 	g_clear_pointer(&external_key, g_free);
 	g_clear_pointer(&external_value, g_free);
+	g_clear_pointer(&local_pending_key, g_free);
 }
 
 int main(int argc, char **argv)
@@ -207,4 +215,11 @@ int main(int argc, char **argv)
 	g_test_add_func("/prefsconfig/sync-external-protects-local",
 			test_sync_external_protects_local);
 	return g_test_run();
+}
+
+void config_save_note_local(const gchar *section, const gchar *key)
+{
+	(void) section;
+	g_free(local_pending_key);
+	local_pending_key = g_strdup(key);
 }

@@ -291,11 +291,29 @@ static void test_shared_settings_sync_and_collision(void)
 		"coverviewerxp_default_applied=TRUE\n");
 	two_core_write_playlist(settings, "xmms.m3u", track);
 	two_core_write_playlist(settings, "xmms.1.m3u", track);
+	{
+		gchar *sync = g_build_filename(settings, "config.sync", NULL);
+		gboolean written = g_file_set_contents(
+			sync, "[xmms]\nsnap_distance=99\ndim_titlebar=TRUE\n",
+			-1, NULL);
+
+		g_assert_true(written);
+		g_free(sync);
+	}
 	primary = two_core_spawn(&harness, settings);
 	two_core_wait_session(0, TRUE);
 	secondary = two_core_spawn(&harness, settings);
 	two_core_wait_session(1, TRUE);
 	two_core_wait_playlist(0, tracks, 1);
+	{
+		gchar *initial = two_core_config_get(0, "xmms", "snap_distance");
+		gchar *dim = two_core_config_get(0, "xmms", "dim_titlebar");
+
+		g_assert_cmpstr(initial, ==, "10");
+		g_assert_cmpstr(dim, ==, "FALSE");
+		g_free(initial);
+		g_free(dim);
+	}
 	xmms_remote_play(0);
 	wait_playing(0);
 
@@ -363,18 +381,18 @@ static void test_first_run_eq_migration_shared_profile(void)
 	two_core_wait_session(0, TRUE);
 	secondary = two_core_spawn(&harness, settings);
 	two_core_wait_session(1, TRUE);
+	two_core_config_set(0, "xmms", "snap_distance", "25");
+	two_core_wait_config(1, "snap_distance", "25");
+	two_core_config_set(1, "xmms", "dim_titlebar", "TRUE");
+	two_core_wait_config(0, "dim_titlebar", "TRUE");
 	two_core_wait_file_contains(settings, "config",
 				    "equalizer_gain_format=db-v1");
 	backup = read_profile_file(settings, "config.pre-db-v1.bak");
 	g_assert_cmpstr(backup, ==, initial);
 	g_free(backup);
 
-	two_core_config_set(0, "xmms", "snap_distance", "25");
-	two_core_wait_config(1, "snap_distance", "25");
-	two_core_config_set(1, "xmms", "dim_titlebar", "TRUE");
-	two_core_wait_config(0, "dim_titlebar", "TRUE");
-
-	g_usleep(200000);
+	wait_config_float(settings, "equalizer_preamp",
+			  10.0f * 0.6020599913279624f);
 	expected = 3.010299956639812f;
 	xmms_remote_set_eq_preamp(0, 5.0f);
 	wait_remote_eq_legacy(0, 5.0f);
@@ -383,7 +401,7 @@ static void test_first_run_eq_migration_shared_profile(void)
 	xmms_remote_set_eq_preamp(1, 8.0f);
 	wait_remote_eq_legacy(1, 8.0f);
 	two_core_config_set(1, "xmms", "pause_between_songs_time", "3");
-	g_usleep(300000);
+	two_core_wait_file_contains(settings, "config", "pause_between_songs_time=3");
 	xmms_remote_quit(1);
 	two_core_wait_session(1, FALSE);
 	{
