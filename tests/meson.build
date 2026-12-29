@@ -2224,6 +2224,49 @@ if not get_option('coverviewerxp').disabled()
   )
 
   exe = executable(
+    'test-enlarge-wm-layout',
+    files(
+      'test-enlarge-wm-layout.c',
+    ),
+    include_directories: test_include_dirs,
+    dependencies: common_deps + [x11_dep] + xtst_deps,
+    link_with: [test_spawn_objects],
+    c_args: test_common_c_args + [
+      '-DXMMS_BINARY="' + xmms_binary + '"',
+    ],
+    install: false,
+  )
+  test(
+    'test-enlarge-wm-layout',
+    test_runner,
+    args: [
+      '--xvfb',
+      '--geometry',
+      '6144x3456x24',
+      '--require',
+      cvr_plugin_path,
+      '--skip-message',
+      'test-enlarge-wm-layout: SKIP (coverviewerxp plugin not built)',
+      '--',
+      tests_build_dir / 'test-enlarge-wm-layout',
+    ],
+    env: test_env,
+    workdir: tests_build_dir,
+    suite: [
+      'ui',
+      'integration',
+    ],
+    depends: [
+      exe,
+      mini_wm,
+      xmms_classic,
+      coverviewerxp_stage,
+    ],
+    timeout: test_timeout,
+    is_parallel: false,
+  )
+
+  exe = executable(
     'test-window-positions',
     files(
       'test-window-positions.c',
@@ -2511,6 +2554,7 @@ else
     'test-scale-manual-match',
     'test-scale-seams',
     'test-scale-layout-restart',
+    'test-enlarge-wm-layout',
     'test-window-monitor-recovery-e2e',
     'test-window-recovery-e2e',
     'test-window-recovery-behavior-e2e',
