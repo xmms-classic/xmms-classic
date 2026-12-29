@@ -111,6 +111,14 @@ const XmmsCtrlBackend *ctrlsocket_backend(void) { return &test_backend; }
 void ctrlsocket_backend_init(XmmsCtrlOutbox *outbox) { (void) outbox; }
 void ctrlsocket_backend_shutdown_notify(void) {}
 void ctrlsocket_backend_client_closed(gint fd) { (void) fd; }
+gboolean ctrlsocket_vis_stream_subscribe(
+	gint fd, guint32 request_id, const XmmsCtrlVisStreamRequest *request)
+{
+	(void) fd; (void) request_id; (void) request;
+	return FALSE;
+}
+void ctrlsocket_vis_stream_tick(void) {}
+gint ctrlsocket_vis_stream_wait_ms(void) { return -1; }
 void ctrlsocket_backend_shutdown(void) {}
 void ctrlsocket_backend_reap(void) {}
 

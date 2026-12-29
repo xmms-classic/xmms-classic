@@ -38,6 +38,7 @@
 #define XMMS_CTRL_V2_CAP_PING		(1u << 0)
 #define XMMS_CTRL_V2_CAP_PLUGIN_IDENTITIES	(1u << 1)
 #define XMMS_CTRL_V2_CAP_SUBSCRIPTIONS	(1u << 2)
+#define XMMS_CTRL_V2_CAP_VIS_STREAM	(1u << 3)
 #define XMMS_CTRL_V2_FLAG_REJECTED	(1u << 0)
 #define XMMS_CTRL_PLUGIN_IDENTITIES_MAGIC	0x584d5049u
 #define XMMS_CTRL_CONFIG_SNAPSHOT_MAGIC	0x584d4353u
@@ -103,7 +104,8 @@ enum
 	CMD_CONFIG_SNAPSHOT,
 	CMD_PLUGIN_LIST_BATCH_IDENTITIES,
 	CMD_CONFIG_APPLY,
-	CMD_CLIENT_PRESENT, CMD_CLIENT_SHOW
+	CMD_CLIENT_PRESENT, CMD_CLIENT_SHOW,
+	CMD_VIS_STREAM, CMD_VIS_STREAM_FRAME
 };
 
 static inline gboolean xmms_ctrl_plugin_identity_command(guint32 command)
@@ -128,8 +130,9 @@ static inline gboolean xmms_ctrl_subscription_command(guint32 command)
 
 static inline gboolean xmms_ctrl_event_command(guint32 command)
 {
-	return command >= CMD_PLAYBACK_STATE &&
-	       command <= CMD_SHUTDOWN_EVENT;
+	return (command >= CMD_PLAYBACK_STATE &&
+		command <= CMD_SHUTDOWN_EVENT) ||
+	       command == CMD_VIS_STREAM_FRAME;
 }
 
 static inline gboolean xmms_ctrl_v1_request_command(guint32 command)
@@ -151,7 +154,8 @@ static inline gboolean xmms_ctrl_v2_request_command(guint32 command)
 		return TRUE;
 	return (command >= CMD_PLUGIN_LIST_IDENTITIES &&
 		command <= CMD_PLAYBACK_SNAPSHOT) ||
-	       xmms_ctrl_batch_command(command) || command == CMD_CLIENT_SHOW;
+	       xmms_ctrl_batch_command(command) || command == CMD_CLIENT_SHOW ||
+	       command == CMD_VIS_STREAM;
 }
 
 /* Plugin categories mirror the preference pages. New values are
@@ -168,12 +172,7 @@ enum
 #define XMMS_CTRL_PLUGIN_CONFIGURABLE	(1 << 2)
 #define XMMS_CTRL_PLUGIN_ABOUTABLE	(1 << 3)
 
-/* Visualization frames use the in-process VisPlugin data model. */
-#define XMMS_CTRL_VIS_PCM_SAMPLES	512
-#define XMMS_CTRL_VIS_FREQ_BINS		256
-#define XMMS_CTRL_VIS_WANT_PCM		(1 << 0)
-#define XMMS_CTRL_VIS_WANT_FREQ		(1 << 1)
-#define XMMS_CTRL_VIS_FRAME_VALID	(1 << 0)
+#include "ctrlproto_vis.h"
 
 typedef struct
 {
@@ -261,35 +260,6 @@ typedef struct
 	guint32 reserved;
 }
 XmmsCtrlConfigSnapshotEntry;
-
-typedef struct
-{
-	guint16 wants;
-	guint16 pcm_channels;
-	guint16 freq_channels;
-	/* Zero keeps the audio-only reply. Start at one to receive changes. */
-	guint16 title_revision;
-}
-XmmsCtrlVisRequest;
-
-typedef struct
-{
-	guint16 wants;
-	guint16 pcm_channels;
-	guint16 freq_channels;
-	guint16 flags;
-	gint16 pcm[2][XMMS_CTRL_VIS_PCM_SAMPLES];
-	gint16 freq[2][XMMS_CTRL_VIS_FREQ_BINS];
-}
-XmmsCtrlVisFrame;
-
-typedef struct
-{
-	XmmsCtrlVisFrame frame;
-	guint16 title_revision;
-	gchar title[1024];
-}
-XmmsCtrlVisTitleFrame;
 
 typedef enum
 {

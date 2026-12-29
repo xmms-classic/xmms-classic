@@ -2,7 +2,7 @@
 
 Vis host plugins are visualizers that run inside `xmms-vis`, a separate vis
 client process, rather than inside the player core. The host owns the native
-Wayland/X11 window, the GL context, fullscreen keys, frame polling, and the
+Wayland/X11 window, the GL context, fullscreen keys, frame delivery, and the
 process lifecycle. A plugin implements a small descriptor and callbacks from
 [`libxmms/visclient.h`](../libxmms/visclient.h), then draws with direct GL,
 offscreen EGL, or a CPU fallback.
@@ -24,7 +24,9 @@ relevant pieces from the worked examples.
 modules, persists the enabled set, and spawns `xmms-vis -s <session> -p
 <module>` when a listener enables a visualizer in Preferences. The core
 reaps the child when the visualizer is disabled or the player exits
-([ADR-0007](adr/0007-player-core-owns-the-vis-client-lifecycle.md)).
+([ADR-0007](adr/0007-player-core-owns-the-vis-client-lifecycle.md)). Frames
+arrive over the v2 visualization stream when the core offers it, with the
+v1 `CMD_VIS_FRAME` poll as the fallback.
 
 Inside `xmms-vis`:
 
@@ -33,14 +35,15 @@ Inside `xmms-vis`:
 2. It creates and realizes its GTK window with the plugin title and icon, using
    a `GtkGLArea` when GL is available and a `GtkPicture` otherwise.
 3. It calls `init(host)` with a capability-checked `XmmsVisClientHost`.
-4. A poller thread fetches `CMD_VIS_FRAME` replies from the player core every
-   `refresh_ms` (clamped to 10 to 1000 ms; `--interval` overrides it) while the
-   window is visible. Hiding or minimizing the window suspends polling and
-   rendering; remapping resumes cleanly.
+4. A worker thread consumes the v2 `CMD_VIS_STREAM` stream, or polls
+   `CMD_VIS_FRAME` on older cores, every `refresh_ms` (clamped to 10 to
+   1000 ms; `--interval` overrides it) while the window is visible. Hiding or
+   minimizing the window closes the stream or suspends polling and rendering;
+   remapping resumes cleanly.
 5. A frame clock calls `render_gl(frame)` when direct GL is available, or
    `render(frame)` with the buffer presentation path, on every visible frame.
-   A fresh reply arrives once per poll; between polls the host replays the
-   last reply with `XMMS_VIS_CLIENT_FRAME_STALE` set.
+   A fresh frame arrives at the stream cadence; between updates the host
+   replays the last frame with `XMMS_VIS_CLIENT_FRAME_STALE` set.
 6. On exit or a lost core it calls `cleanup()` and unloads the module.
 
 `F11` or `Alt+Enter` toggles compositor fullscreen and `Escape` leaves

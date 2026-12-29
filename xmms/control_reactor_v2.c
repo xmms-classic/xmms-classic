@@ -41,7 +41,8 @@ gboolean xmms_ctrl_reactor_handle_v2_probe(
 
 	xmms_ctrl_v2_negotiate(request, XMMS_CTRL_V2_CAP_PING |
 			       XMMS_CTRL_V2_CAP_PLUGIN_IDENTITIES |
-			       XMMS_CTRL_V2_CAP_SUBSCRIPTIONS,
+			       XMMS_CTRL_V2_CAP_SUBSCRIPTIONS |
+			       XMMS_CTRL_V2_CAP_VIS_STREAM,
 			       reactor->instance_id, &reply);
 	xmms_ctrl_v2_hello_reply_encode(&reply, payload);
 	if (reply.status == XMMS_CTRL_V2_HELLO_OK)

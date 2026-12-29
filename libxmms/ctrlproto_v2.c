@@ -324,3 +324,158 @@ gboolean xmms_ctrl_v2_recv_reply_timeout(gint fd, guint32 request_id,
 		*length = header.length;
 	return TRUE;
 }
+
+void xmms_ctrl_v2_vis_stream_request_encode(
+	const XmmsCtrlVisStreamRequest *request,
+	guint8 out[XMMS_CTRL_VIS_STREAM_REQUEST_SIZE])
+{
+	xmms_ctrl_v2_put_le16(out, request->wants);
+	xmms_ctrl_v2_put_le16(out + 2, request->pcm_channels);
+	xmms_ctrl_v2_put_le16(out + 4, request->freq_channels);
+	xmms_ctrl_v2_put_le16(out + 6, request->title_revision);
+	xmms_ctrl_v2_put_le16(out + 8, request->refresh_ms);
+	xmms_ctrl_v2_put_le16(out + 10, request->reserved);
+}
+
+gboolean xmms_ctrl_v2_vis_stream_request_decode(
+	const guint8 *in, gsize length, XmmsCtrlVisStreamRequest *request)
+{
+	if (!in || !request || length != XMMS_CTRL_VIS_STREAM_REQUEST_SIZE)
+		return FALSE;
+	request->wants = xmms_ctrl_v2_get_le16(in);
+	request->pcm_channels = xmms_ctrl_v2_get_le16(in + 2);
+	request->freq_channels = xmms_ctrl_v2_get_le16(in + 4);
+	request->title_revision = xmms_ctrl_v2_get_le16(in + 6);
+	request->refresh_ms = xmms_ctrl_v2_get_le16(in + 8);
+	request->reserved = xmms_ctrl_v2_get_le16(in + 10);
+	return TRUE;
+}
+
+static void encode_vis_samples(const XmmsCtrlVisFrame *frame, guint8 *out)
+{
+	guint i;
+
+	for (i = 0; i < 2; i++)
+	{
+		guint j;
+
+		for (j = 0; j < XMMS_CTRL_VIS_PCM_SAMPLES; j++)
+		{
+			xmms_ctrl_v2_put_le16(out, (guint16) frame->pcm[i][j]);
+			out += 2;
+		}
+	}
+	for (i = 0; i < 2; i++)
+	{
+		guint j;
+
+		for (j = 0; j < XMMS_CTRL_VIS_FREQ_BINS; j++)
+		{
+			xmms_ctrl_v2_put_le16(out, (guint16) frame->freq[i][j]);
+			out += 2;
+		}
+	}
+}
+
+static void decode_vis_samples(const guint8 *in, XmmsCtrlVisFrame *frame)
+{
+	guint i;
+
+	for (i = 0; i < 2; i++)
+	{
+		guint j;
+
+		for (j = 0; j < XMMS_CTRL_VIS_PCM_SAMPLES; j++)
+		{
+			frame->pcm[i][j] = (gint16) xmms_ctrl_v2_get_le16(in);
+			in += 2;
+		}
+	}
+	for (i = 0; i < 2; i++)
+	{
+		guint j;
+
+		for (j = 0; j < XMMS_CTRL_VIS_FREQ_BINS; j++)
+		{
+			frame->freq[i][j] = (gint16) xmms_ctrl_v2_get_le16(in);
+			in += 2;
+		}
+	}
+}
+
+gboolean xmms_ctrl_v2_vis_stream_frame_encode(
+	const XmmsCtrlVisStreamFrame *frame, GByteArray **out)
+{
+	guint8 header[32];
+	guint8 samples[3072];
+	guint16 stream_flags;
+	gsize title_length = 0;
+
+	if (out)
+		*out = NULL;
+	if (!frame || !out ||
+	    (frame->stream_flags & ~XMMS_CTRL_VIS_STREAM_FLAG_TITLE) != 0)
+		return FALSE;
+	stream_flags = frame->stream_flags & XMMS_CTRL_VIS_STREAM_FLAG_TITLE;
+	if (stream_flags & XMMS_CTRL_VIS_STREAM_FLAG_TITLE)
+	{
+		const gchar *end = memchr(frame->title, '\0',
+					  XMMS_CTRL_VIS_STREAM_TITLE_MAX);
+
+		if (!end)
+			return FALSE;
+		title_length = (gsize) (end - frame->title) + 1;
+	}
+	xmms_ctrl_v2_put_le64(header, frame->playback_id);
+	xmms_ctrl_v2_put_le64(header + 8, frame->serial);
+	xmms_ctrl_v2_put_le32(header + 16, frame->time_ms);
+	xmms_ctrl_v2_put_le16(header + 20, frame->frame.wants);
+	xmms_ctrl_v2_put_le16(header + 22, frame->frame.pcm_channels);
+	xmms_ctrl_v2_put_le16(header + 24, frame->frame.freq_channels);
+	xmms_ctrl_v2_put_le16(header + 26, frame->frame.flags);
+	xmms_ctrl_v2_put_le16(header + 28, frame->title_revision);
+	xmms_ctrl_v2_put_le16(header + 30, stream_flags);
+	encode_vis_samples(&frame->frame, samples);
+	*out = g_byte_array_new();
+	g_byte_array_append(*out, header, sizeof (header));
+	g_byte_array_append(*out, samples, sizeof (samples));
+	if (title_length)
+		g_byte_array_append(*out, (const guint8 *) frame->title,
+				    title_length);
+	return TRUE;
+}
+
+gboolean xmms_ctrl_v2_vis_stream_frame_decode(
+	const guint8 *in, gsize length, XmmsCtrlVisStreamFrame *frame)
+{
+	if (!in || !frame ||
+	    length < XMMS_CTRL_VIS_STREAM_FRAME_BASE_SIZE)
+		return FALSE;
+	memset(frame, 0, sizeof (*frame));
+	frame->playback_id = xmms_ctrl_v2_get_le64(in);
+	frame->serial = xmms_ctrl_v2_get_le64(in + 8);
+	frame->time_ms = xmms_ctrl_v2_get_le32(in + 16);
+	frame->frame.wants = xmms_ctrl_v2_get_le16(in + 20);
+	frame->frame.pcm_channels = xmms_ctrl_v2_get_le16(in + 22);
+	frame->frame.freq_channels = xmms_ctrl_v2_get_le16(in + 24);
+	frame->frame.flags = xmms_ctrl_v2_get_le16(in + 26);
+	frame->title_revision = xmms_ctrl_v2_get_le16(in + 28);
+	frame->stream_flags = xmms_ctrl_v2_get_le16(in + 30);
+	if ((frame->stream_flags & ~XMMS_CTRL_VIS_STREAM_FLAG_TITLE) != 0)
+		return FALSE;
+	decode_vis_samples(in + 32, &frame->frame);
+	if (frame->stream_flags & XMMS_CTRL_VIS_STREAM_FLAG_TITLE)
+	{
+		gsize title_length = length - XMMS_CTRL_VIS_STREAM_FRAME_BASE_SIZE;
+
+		if (title_length == 0 ||
+		    title_length > XMMS_CTRL_VIS_STREAM_TITLE_MAX ||
+		    in[length - 1] != '\0')
+			return FALSE;
+		memcpy(frame->title,
+		       in + XMMS_CTRL_VIS_STREAM_FRAME_BASE_SIZE, title_length);
+	}
+	else if (length != XMMS_CTRL_VIS_STREAM_FRAME_BASE_SIZE)
+		return FALSE;
+	return TRUE;
+}

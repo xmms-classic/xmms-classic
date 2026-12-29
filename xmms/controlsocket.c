@@ -328,10 +328,44 @@ static const CtrlDispatchOps ctrl_dispatch_ops = {
 	.registration_replied = ctrlsocket_registration_replied,
 };
 
+static void ctrlsocket_reject_v2(XmmsCtrlOutbox *outbox, gint fd,
+				 const XmmsCtrlV2FrameHeader *hdr)
+{
+	XmmsCtrlV2FrameHeader reply = {
+		XMMS_CTRL_PROTOCOL_VERSION_V2, XMMS_CTRL_V2_FRAME_REPLY,
+		XMMS_CTRL_V2_FLAG_REJECTED, hdr->request_id, hdr->command, 0
+	};
+	GByteArray *frame = NULL;
+
+	if (xmms_ctrl_v2_frame_encode(&reply, NULL, 0, &frame))
+	{
+		xmms_ctrl_outbox_queue_frame(outbox, fd, frame->data,
+					     frame->len, TRUE);
+		g_byte_array_free(frame, TRUE);
+	}
+}
+
 static void ctrlsocket_handle_v2(gint fd, const XmmsCtrlV2FrameHeader *hdr,
 				 gpointer data, gpointer user_data)
 {
-	ctrl_dispatch_handle_v2(fd, hdr, data, user_data, going,
+	XmmsCtrlVisStreamRequest request;
+	XmmsCtrlOutbox *outbox = user_data;
+
+	if (hdr->command == CMD_VIS_STREAM)
+	{
+		if (xmms_ctrl_v2_vis_stream_request_decode(data, hdr->length,
+							   &request) &&
+		    ctrlsocket_vis_stream_subscribe(fd, hdr->request_id,
+						    &request))
+		{
+			g_free(data);
+			return;
+		}
+		ctrlsocket_reject_v2(outbox, fd, hdr);
+		g_free(data);
+		return;
+	}
+	ctrl_dispatch_handle_v2(fd, hdr, data, outbox, going,
 				&ctrl_dispatch_ops);
 }
 
@@ -411,8 +445,15 @@ void *ctrlsocket_func(void *arg)
 
 	while (going)
 	{
+		gint wait_ms = 50;
+		gint stream_wait_ms;
+
 		ctrlsocket_backend_reap();
-		result = xmms_ctrl_reactor_poll(ctrl_reactor, ctrl_fd, 50, ctrlsocket_serve_request, xmms_ctrl_reactor_outbox(ctrl_reactor));
+		stream_wait_ms = ctrlsocket_vis_stream_wait_ms();
+		if (stream_wait_ms >= 0 && stream_wait_ms < wait_ms)
+			wait_ms = stream_wait_ms;
+		result = xmms_ctrl_reactor_poll(ctrl_reactor, ctrl_fd, wait_ms, ctrlsocket_serve_request, xmms_ctrl_reactor_outbox(ctrl_reactor));
+		ctrlsocket_vis_stream_tick();
 		if (result < 0 && errno != EINTR)
 			g_warning("ctrlsocket_func(): Control socket poll failed: %s",
 				  strerror(errno));
