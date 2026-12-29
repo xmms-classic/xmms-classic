@@ -1164,7 +1164,12 @@ endforeach
 
 exe = executable(
   'test-equalizer-window',
-  files('test-equalizer-window.c', '../xmms/eq_slider.c', '../xmms/eq_state.c'),
+  files(
+    'test-equalizer-window.c',
+    '../xmms/eq_slider.c',
+    '../xmms/eq_state.c',
+    '../xmms/eq_gain.c',
+  ),
   include_directories: test_include_dirs,
   dependencies: common_deps + [x11_dep] + m_deps,
   c_args: test_common_c_args + ffs_args,
@@ -1179,7 +1184,12 @@ test(
 
 exe = executable(
   'test-eq-state',
-  files('test-eq-state.c', '../xmms/eq_state.c'),
+  files(
+    'test-eq-state.c',
+    '../xmms/eq_state.c',
+    '../xmms/eq_gain.c',
+    '../libxmms/configfile.c',
+  ),
   include_directories: test_include_dirs,
   dependencies: common_deps + m_deps,
   c_args: test_common_c_args,
@@ -1605,6 +1615,7 @@ exe = executable(
     'test-cvr-default-config.c',
     '../xmms/mainwin_config.c',
     '../xmms/config_save.c',
+    '../xmms/eq_gain.c',
     '../xmms/config_persist.c',
     '../xmms/config_persist_file.c',
     '../xmms/window_positions_config.c',
@@ -1666,6 +1677,7 @@ exe = executable(
   files(
     'test-cvr-upgrade.c',
     '../xmms/mainwin_config.c',
+    '../xmms/eq_gain.c',
     '../xmms/window_positions_config.c',
     '../xmms/cvr_default.c',
     '../xmms/window_geometry.c',
@@ -2922,6 +2934,7 @@ exe = executable(
     '../libxmms/xmmsctrl_commands.c',
     '../libxmms/xmmsctrl_internal.c',
     '../xmms/controlsocket.c',
+    '../xmms/eq_gain.c',
     '../libxmms/ctrlproto_v2_subscription.c',
     '../xmms/control_server.c',
     '../xmms/control_server_plugins.c',

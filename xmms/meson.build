@@ -122,6 +122,7 @@ xmms_classic_sources = files(
   'playlist_list.c',
   'playlist_slider.c',
   'playlist_popup.c',
+  'eq_gain.c',
   'eq_graph.c',
   'eq_slider.c',
   'eq_state.c',

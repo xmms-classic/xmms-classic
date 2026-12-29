@@ -20,6 +20,7 @@
 
 #include "main_internal.h"
 #include "cvr_default.h"
+#include "eq_gain.h"
 #include "window_layout.h"
 #include "libxmms/xmms_paths.h"
 
@@ -57,6 +58,20 @@ static void write_first_run_config(const gchar *filename)
 			       CVR_DEFAULT_MARKER_KEY, TRUE);
 	xmms_cfg_write_file(cfgfile, filename);
 	xmms_cfg_free(cfgfile);
+}
+
+static gfloat read_legacy_gain(ConfigFile *cfgfile, const gchar *key)
+{
+	gfloat legacy, db = 0.0f;
+
+	if (!xmms_cfg_read_float(cfgfile, "xmms", (gchar *) key, &legacy))
+		return 0.0f;
+	if (!eq_gain_legacy_to_db(legacy, &db))
+	{
+		g_warning("Ignoring invalid equalizer setting %s", key);
+		return 0.0f;
+	}
+	return db;
 }
 
 void read_config(void)
@@ -196,13 +211,16 @@ void read_config(void)
 		xmms_cfg_read_boolean(cfgfile, "xmms", "equalizer_shaded", &cfg.equalizer_shaded);
 		xmms_cfg_read_boolean(cfgfile, "xmms", "equalizer_autoload", &cfg.equalizer_autoload);
 		xmms_cfg_read_boolean(cfgfile, "xmms", "easy_move", &cfg.easy_move);
-		xmms_cfg_read_float(cfgfile, "xmms", "equalizer_preamp", &cfg.equalizer_preamp);
+		/* Compatibility: legacy config units until ad8q.2. */
+		cfg.equalizer_preamp =
+			read_legacy_gain(cfgfile, "equalizer_preamp");
 		for (i = 0; i < 10; i++)
 		{
 			gchar eqtext[18];
 
 			sprintf(eqtext, "equalizer_band%d", i);
-			xmms_cfg_read_float(cfgfile, "xmms", eqtext, &cfg.equalizer_bands[i]);
+			cfg.equalizer_bands[i] =
+				read_legacy_gain(cfgfile, eqtext);
 		}
 		xmms_cfg_read_string(cfgfile, "xmms", "eqpreset_default_file", &cfg.eqpreset_default_file);
 		xmms_cfg_read_string(cfgfile, "xmms", "eqpreset_extension", &cfg.eqpreset_extension);

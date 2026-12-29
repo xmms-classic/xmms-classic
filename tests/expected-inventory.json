@@ -1155,9 +1155,13 @@
       ],
       "policy": "required",
       "required_cases": [
+        "/eq-state/conversion-contract",
+        "/eq-state/entry-points-agree",
         "/eq-state/position-mapping-roundtrips",
+        "/eq-state/rejects-non-finite",
+        "/eq-state/save-load-preserves-precision",
         "/eq-state/set-active-commits",
-        "/eq-state/set-band-clamps-and-snaps",
+        "/eq-state/set-band-clamps-and-preserves-precision",
         "/eq-state/set-band-commits",
         "/eq-state/set-preamp-commits",
         "/eq-state/set-values-commits-once"

@@ -9,6 +9,7 @@
  */
 #include "main_internal.h"
 #include "cvr_default.h"
+#include "eq_gain.h"
 #include "window_layout.h"
 #include "config_persist.h"
 #include "libxmms/xmms_paths.h"
@@ -36,6 +37,16 @@ static guint config_failure_serial;
 static gint config_notify_scheduled;
 
 static void config_save_writer_notify(gpointer data);
+
+static void write_legacy_gain(ConfigFile *cfgfile, const gchar *key,
+			      gfloat db)
+{
+	gfloat legacy = 0.0f;
+
+	/* Compatibility: legacy config units until ad8q.2. */
+	eq_gain_db_to_legacy(db, &legacy);
+	xmms_cfg_write_float(cfgfile, "xmms", (gchar *) key, legacy);
+}
 
 static void config_snapshot_free(gpointer data)
 {
@@ -335,7 +346,7 @@ void save_config(void)
 	xmms_cfg_write_boolean(cfgfile, "xmms", "use_eplugins", cfg.use_eplugins);
 	xmms_cfg_write_boolean(cfgfile, "xmms", "always_on_top", cfg.always_on_top);
 	xmms_cfg_write_boolean(cfgfile, "xmms", "sticky", cfg.sticky);
-	xmms_cfg_write_float(cfgfile, "xmms", "equalizer_preamp", cfg.equalizer_preamp);
+	write_legacy_gain(cfgfile, "equalizer_preamp", cfg.equalizer_preamp);
 	xmms_cfg_write_boolean(cfgfile, "xmms", "random_skin_on_play", cfg.random_skin_on_play);
 	xmms_cfg_write_boolean(cfgfile, "xmms", "pause_between_songs", cfg.pause_between_songs);
 	xmms_cfg_write_int(cfgfile, "xmms", "pause_between_songs_time", cfg.pause_between_songs_time);
@@ -346,7 +357,7 @@ void save_config(void)
 	for (i = 0; i < 10; i++)
 	{
 		str = g_strdup_printf("equalizer_band%d", i);
-		xmms_cfg_write_float(cfgfile, "xmms", str, cfg.equalizer_bands[i]);
+		write_legacy_gain(cfgfile, str, cfg.equalizer_bands[i]);
 		g_free(str);
 	}
 	if (skin->path)

@@ -20,6 +20,7 @@
 #include "xmms.h"
 #include "mainwin_menu.h"
 
+#include "eq_gain.h"
 #include "eq_presets.h"
 #include "eq_presets_ui.h"
 #include "equalizer_internal.h"
@@ -34,14 +35,33 @@ GList *equalizerwin_wlist = NULL;
 
 static EqPresetStore *equalizer_presets = NULL;
 
-static void equalizerwin_capture_values(gfloat * preamp,
+/* Compatibility: legacy preset units until ad8q.2. */
+static void equalizerwin_capture_legacy(gfloat * preamp,
 					gfloat bands[EQP_BANDS])
 {
+	gfloat db_preamp, db_bands[EQP_BANDS];
 	gint i;
 
-	*preamp = cfg.equalizer_preamp;
+	equalizerwin_get_values(&db_preamp, db_bands);
+	if (!eq_gain_db_to_legacy(db_preamp, preamp))
+		*preamp = 0.0f;
 	for (i = 0; i < EQP_BANDS; i++)
-		bands[i] = cfg.equalizer_bands[i];
+		if (!eq_gain_db_to_legacy(db_bands[i], &bands[i]))
+			bands[i] = 0.0f;
+}
+
+static void equalizerwin_apply_legacy(gfloat preamp,
+				      const gfloat bands[EQP_BANDS])
+{
+	gfloat db_preamp, db_bands[EQP_BANDS];
+	gint i;
+
+	if (!eq_gain_legacy_to_db(preamp, &db_preamp))
+		db_preamp = 0.0f;
+	for (i = 0; i < EQP_BANDS; i++)
+		if (!eq_gain_legacy_to_db(bands[i], &db_bands[i]))
+			db_bands[i] = 0.0f;
+	equalizerwin_set_values(db_preamp, db_bands);
 }
 
 void equalizerwin_shade_toggle(void)
@@ -114,8 +134,8 @@ static void eq_connect_events(SkinnedWindow * sw, GtkWidget * window,
 	ui.store = equalizer_presets;
 	ui.anchor = area;
 	ui.parent = GTK_WINDOW(window);
-	ui.apply = equalizerwin_set_values;
-	ui.capture = equalizerwin_capture_values;
+	ui.apply = equalizerwin_apply_legacy;
+	ui.capture = equalizerwin_capture_legacy;
 	eqpresets_ui_attach(&ui);
 
 	widget_connect_close(window, equalizerwin_delete, NULL);
@@ -182,9 +202,9 @@ void equalizerwin_load_auto_preset(gchar * filename)
 
 	g_return_if_fail(filename != NULL);
 
-	equalizerwin_capture_values(&preamp, bands);
+	equalizerwin_capture_legacy(&preamp, bands);
 	if (eqp_store_load_auto(equalizer_presets, filename,
 				cfg.eqpreset_extension, cfg.eqpreset_default_file,
 				&preamp, bands))
-		equalizerwin_set_values(preamp, bands);
+		equalizerwin_apply_legacy(preamp, bands);
 }

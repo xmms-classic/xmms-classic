@@ -19,6 +19,8 @@
 
 #include <glib.h>
 
+#include "eq_gain.h"
+
 #define EQ_STATE_BANDS 10
 #define EQ_STATE_PREAMP (-1)
 

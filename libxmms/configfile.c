@@ -366,7 +366,7 @@ void xmms_cfg_write_float(ConfigFile * cfg, gchar * section, gchar * key, gfloat
 
 	locale = g_strdup(setlocale(LC_NUMERIC, NULL));
 	setlocale(LC_NUMERIC, "C");
-	strvalue = g_strdup_printf("%g", value);
+	strvalue = g_strdup_printf("%.9g", value);
 	setlocale(LC_NUMERIC, locale);
 	xmms_cfg_write_string(cfg, section, key, strvalue);
 	g_free(locale);

@@ -24,6 +24,7 @@
 #include "control_reactor.h"
 #include "control_reply.h"
 #include "control_server.h"
+#include "eq_gain.h"
 #include "libxmms/xmmsctrl.h"
 #include "libxmms/xmmsctrl_internal.h"
 
@@ -31,6 +32,15 @@ static gint session_id = 0;
 static gint ctrl_fd = 0;
 static gchar *socket_name;
 static XmmsCtrlReactor *ctrl_reactor;
+
+static gfloat ctrlsocket_legacy_gain(gfloat db)
+{
+	gfloat legacy = 0.0f;
+
+	if (!eq_gain_db_to_legacy(db, &legacy))
+		return 0.0f;
+	return legacy;
+}
 
 static void *ctrlsocket_func(void *);
 static void bind_owner_context(void);
@@ -260,17 +270,24 @@ static gboolean ctrlsocket_reply_inline(PacketNode *pkt,
 			xmms_ctrl_packet_finish_gboolean(pkt, outbox, !cfg.no_playlist_advance);
 			break;
 		case CMD_GET_EQ:
-			fval[0] = equalizerwin_get_preamp();
+			/* Compatibility: legacy socket units until ad8q.3. */
+			fval[0] = ctrlsocket_legacy_gain(
+				equalizerwin_get_preamp());
 			for(i = 0; i < 10; i++)
-				fval[i + 1] = equalizerwin_get_band(i);
+				fval[i + 1] = ctrlsocket_legacy_gain(
+					equalizerwin_get_band(i));
 			xmms_ctrl_packet_finish_bytes(pkt, outbox, fval, 11 * sizeof(gfloat));
 			break;
 		case CMD_GET_EQ_PREAMP:
-			xmms_ctrl_packet_finish_gfloat(pkt, outbox, equalizerwin_get_preamp());
+			xmms_ctrl_packet_finish_gfloat(pkt, outbox,
+				ctrlsocket_legacy_gain(
+					equalizerwin_get_preamp()));
 			break;
 		case CMD_GET_EQ_BAND:
 			i = *((guint32 *) pkt->data);
-			xmms_ctrl_packet_finish_gfloat(pkt, outbox, equalizerwin_get_band(i));
+			xmms_ctrl_packet_finish_gfloat(pkt, outbox,
+				ctrlsocket_legacy_gain(
+					equalizerwin_get_band(i)));
 			break;
 		case CMD_GET_PLAYQUEUE_LENGTH:
 			xmms_ctrl_packet_finish_gint(pkt, outbox, get_playlist_queue_length());

@@ -20,6 +20,7 @@
 #include "xmms.h"
 #include "control_backend.h"
 #include "controlsocket_internal.h"
+#include "eq_gain.h"
 #include "mainwin_window.h"
 #include "local_actions.h"
 
@@ -77,7 +78,7 @@ gboolean ctrlsocket_run_packet(PacketNode * pkt)
 	gpointer data = pkt->data;
 	guint32 v[2], i, num;
 	gboolean tbool;
-	gfloat f;
+	gfloat f, db[11];
 
 	switch (pkt->hdr.command)
 	{
@@ -172,20 +173,36 @@ gboolean ctrlsocket_run_packet(PacketNode * pkt)
 		case CMD_SET_EQ:
 			if(pkt->hdr.data_length >= 11 * sizeof(gfloat)) {
 				gfloat *values = (gfloat *) data;
+				gboolean valid = TRUE;
+				gint j;
 
-				equalizerwin_set_values(values[0], &values[1]);
+				/* Compatibility: legacy socket units until ad8q.3. */
+				for (j = 0; j < 11; j++)
+					if (!eq_gain_legacy_to_db(values[j],
+								  &db[j]))
+						valid = FALSE;
+				if (valid)
+					equalizerwin_set_values(db[0], &db[1]);
+				else
+					pkt->rejected = TRUE;
 			}
 			break;
 		case CMD_SET_EQ_PREAMP:
 			f = *((gfloat *) data);
-			equalizerwin_set_preamp(f);
+			if (eq_gain_legacy_to_db(f, &db[0]))
+				equalizerwin_set_preamp(db[0]);
+			else
+				pkt->rejected = TRUE;
 			break;
 		case CMD_SET_EQ_BAND:
 			if(pkt->hdr.data_length >= sizeof(gint) + sizeof(gfloat))
 			{
 				i = *((gint *) data);
 				memcpy(&f, (gchar *) data + sizeof(gint), sizeof(f));
-				equalizerwin_set_band(i, f);
+				if (eq_gain_legacy_to_db(f, &db[0]))
+					equalizerwin_set_band(i, db[0]);
+				else
+					pkt->rejected = TRUE;
 			}
 			break;
 		case CMD_QUIT:

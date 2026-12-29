@@ -42,5 +42,6 @@ void equalizerwin_set_active(gboolean active);
 void equalizerwin_apply_state(void);
 gfloat equalizerwin_get_preamp(void);
 gfloat equalizerwin_get_band(gint band);
+void equalizerwin_get_values(gfloat * preamp, gfloat bands[10]);
 
 #endif

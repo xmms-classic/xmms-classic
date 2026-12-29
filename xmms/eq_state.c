@@ -59,15 +59,26 @@ gfloat eq_position_to_value(gint position)
 	return 20.0 - (((gfloat) position * 20.0) / 25.0);
 }
 
-static gfloat eq_state_normalize(gfloat value)
+static gfloat eq_state_legacy_gain(gfloat db)
 {
-	return eq_position_to_value(eq_value_to_position(value));
+	gfloat legacy = 0.0f;
+
+	if (!eq_gain_db_to_legacy(db, &legacy))
+		return 0.0f;
+	return legacy;
 }
 
 static void eq_state_push(void)
 {
-	input_set_eq(cfg.equalizer_active, cfg.equalizer_preamp,
-		     cfg.equalizer_bands);
+	gfloat preamp;
+	gfloat bands[EQ_STATE_BANDS];
+	gint i;
+
+	/* Compatibility: legacy InputPlugin.set_eq until ad8q.5. */
+	preamp = eq_state_legacy_gain(cfg.equalizer_preamp);
+	for (i = 0; i < EQ_STATE_BANDS; i++)
+		bands[i] = eq_state_legacy_gain(cfg.equalizer_bands[i]);
+	input_set_eq(cfg.equalizer_active, preamp, bands);
 }
 
 static void eq_state_emit(void)
@@ -79,26 +90,40 @@ static void eq_state_emit(void)
 
 void equalizerwin_set_preamp(gfloat preamp)
 {
-	cfg.equalizer_preamp = eq_state_normalize(preamp);
+	gfloat clamped;
+
+	if (!eq_gain_clamp_db(preamp, &clamped))
+		return;
+	cfg.equalizer_preamp = clamped;
 	eq_state_emit();
 }
 
 void equalizerwin_set_band(gint band, gfloat value)
 {
-	g_return_if_fail(band >= 0 && band < EQ_STATE_BANDS);
+	gfloat clamped;
 
-	cfg.equalizer_bands[band] = eq_state_normalize(value);
+	g_return_if_fail(band >= 0 && band < EQ_STATE_BANDS);
+	if (!eq_gain_clamp_db(value, &clamped))
+		return;
+	cfg.equalizer_bands[band] = clamped;
 	eq_state_emit();
 }
 
 void equalizerwin_set_values(gfloat preamp,
 			     const gfloat bands[EQ_STATE_BANDS])
 {
+	gfloat clamped_preamp;
+	gfloat clamped_bands[EQ_STATE_BANDS];
 	gint i;
 
-	cfg.equalizer_preamp = eq_state_normalize(preamp);
+	if (!eq_gain_clamp_db(preamp, &clamped_preamp))
+		return;
 	for (i = 0; i < EQ_STATE_BANDS; i++)
-		cfg.equalizer_bands[i] = eq_state_normalize(bands[i]);
+		if (!eq_gain_clamp_db(bands[i], &clamped_bands[i]))
+			return;
+	cfg.equalizer_preamp = clamped_preamp;
+	for (i = 0; i < EQ_STATE_BANDS; i++)
+		cfg.equalizer_bands[i] = clamped_bands[i];
 	eq_state_emit();
 }
 
@@ -123,4 +148,15 @@ gfloat equalizerwin_get_band(gint band)
 	g_return_val_if_fail(band >= 0 && band < EQ_STATE_BANDS, 0.0f);
 
 	return cfg.equalizer_bands[band];
+}
+
+void equalizerwin_get_values(gfloat *preamp, gfloat bands[EQ_STATE_BANDS])
+{
+	gint i;
+
+	if (preamp)
+		*preamp = cfg.equalizer_preamp;
+	if (bands)
+		for (i = 0; i < EQ_STATE_BANDS; i++)
+			bands[i] = cfg.equalizer_bands[i];
 }
