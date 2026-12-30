@@ -70,6 +70,7 @@ typedef struct
 
 int test_record_x_error(Display *display, XErrorEvent *event);
 void test_reset_x_error(void);
+void test_set_phase(const gchar *phase);
 gboolean test_start_xvfb(const gchar *geometry, GPid *xvfb_pid,
 			 gchar **display_name);
 gboolean test_start_xvfb_with_pdeathsig(const gchar *geometry,
