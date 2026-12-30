@@ -12,6 +12,7 @@
 
 #include "test-scale-seams-support.h"
 #include "test-spawn-common.h"
+#include "ui-case-set.h"
 
 static gchar *read_config_value(const gchar *runtime_dir,
 				const gchar *key)
@@ -218,6 +219,7 @@ void register_scale_layout_fresh_tests(void)
 {
 	g_test_add_func("/scale-layout/fresh-profile-restart-enlarge",
 			test_fresh_profile_restart_and_enlarge);
-	g_test_add_func("/scale-layout/fresh-profile-autoscale-restart",
-			test_fresh_profile_autoscale_restart);
+	if (!ui_case_set_representative())
+		g_test_add_func("/scale-layout/fresh-profile-autoscale-restart",
+				test_fresh_profile_autoscale_restart);
 }

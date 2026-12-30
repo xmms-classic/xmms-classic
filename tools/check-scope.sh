@@ -14,31 +14,82 @@ root=$(git rev-parse --show-toplevel 2>/dev/null) || {
 	exit 2
 }
 base=${1:-${XMMS_CHECK_SCOPE_BASE:-origin/main}}
+base_ok=true
 if ! git -C "$root" rev-parse --verify --quiet "$base^{commit}" >/dev/null; then
 	if [ "$base" = origin/main ] &&
 		git -C "$root" rev-parse --verify --quiet 'main^{commit}' >/dev/null; then
 		base=main
 	else
-		echo "check-scope: base ref '$base' not found" >&2
-		exit 2
+		echo "check-scope: warning: base ref '$base' not found; using conservative player fallback" >&2
+		base_ok=false
 	fi
 fi
 
-merge_base=$(git -C "$root" merge-base "$base" HEAD) || {
-	echo "check-scope: cannot find a merge base against '$base'" >&2
-	exit 2
-}
-tracked=$(git -C "$root" diff --name-only --no-renames "$merge_base" --)
-untracked=$(git -C "$root" ls-files --others --exclude-standard)
-if [ -z "$tracked$untracked" ]; then
-	printf 'check-scope: no changed files against %s\n' "$base"
-	exit 0
+if [ "$base_ok" = true ]; then
+	if ! merge_base=$(git -C "$root" merge-base "$base" HEAD 2>/dev/null); then
+		echo "check-scope: warning: cannot find a merge base against '$base'; using conservative player fallback" >&2
+		base_ok=false
+	fi
+fi
+changed=
+if [ "$base_ok" = true ]; then
+	tracked=$(git -C "$root" diff --name-only --no-renames "$merge_base" --)
+	untracked=$(git -C "$root" ls-files --others --exclude-standard)
+	if [ -z "$tracked$untracked" ]; then
+		printf 'check-scope: no changed files against %s\n' "$base"
+		exit 0
+	fi
+	changed=$(printf '%s\n' "$tracked" "$untracked" | sed '/^$/d')
 fi
 
-changed=$(printf '%s\n' "$tracked" "$untracked" | sed '/^$/d')
-scope=$(printf '%s\n' "$changed" |
-	sh "$script_dir/classify-changes.sh" --scope pull_request)
+if [ -n "$changed" ]; then
+	explain=$(printf '%s\n' "$changed" |
+		sh "$script_dir/classify-changes.sh" --explain pull_request)
+else
+	explain=$(sh "$script_dir/classify-changes.sh" --explain pull_request </dev/null)
+fi
+scope=$(printf '%s\n' "$explain" | sed -n 's/^scope: //p')
+areas=$(printf '%s\n' "$explain" | sed -n 's/^areas: //p')
 printf 'Scope: %s\n' "$scope"
+
+print_area_explain()
+{
+	printf '%s\n' "$explain" | while IFS= read -r line; do
+		case $line in
+			areas:*)
+				printf 'Affected areas: %s\n' "${line#areas: }"
+				;;
+			reason:*)
+				_reason=${line#reason: }
+				case $_reason in
+					docs:* | agent-tooling:*) ;;
+					*) printf '  %s\n' "$_reason" ;;
+				esac
+				;;
+			fallback:*)
+				printf 'Fallback: %s (conservative: all areas)\n' "${line#fallback: }"
+				;;
+		esac
+	done
+}
+
+print_selection_plan()
+{
+	if [ -z "$areas" ] ||
+		[ ! -f "$script_dir/meson-test-selection.sh" ] ||
+		[ ! -f "$root/tests/expected-inventory.json" ]; then
+		return 0
+	fi
+	_plan_rc=0
+	_plan=$(sh "$script_dir/meson-test-selection.sh" --plan "$areas" 2>&1) ||
+		_plan_rc=$?
+	if [ "$_plan_rc" -eq 0 ]; then
+		printf 'Matching local and CI test selection (XMMS_CHANGE_AREAS=%s):\n' "$areas"
+		printf '%s\n' "$_plan" | sed 's/^/  /'
+	else
+		echo "check-scope: warning: area selection plan failed; showing fallback guidance" >&2
+	fi
+}
 
 tooling_checks=
 add_tooling_check()
@@ -86,6 +137,22 @@ map_tooling_path()
 		tools/ci-wait.sh | tests/test-ci-wait.sh)
 			add_tooling_check "sh tests/test-ci-wait.sh ."
 			;;
+		tools/preflight.sh | tests/test-preflight.sh)
+			add_tooling_check "sh tests/test-preflight.sh ."
+			;;
+		tools/test-report.py | tests/test-result-report.sh)
+			add_tooling_check "sh tests/test-result-report.sh ."
+			;;
+		tools/verification-metrics.py | tests/test-verification-metrics.sh)
+			add_tooling_check "sh tests/test-verification-metrics.sh ."
+			;;
+		tools/nightly-report.py | tests/test-nightly-report.sh)
+			add_tooling_check "sh tests/test-nightly-report.sh ."
+			;;
+		tools/nightly-status.sh | tools/nightly-stress.sh | \
+			tests/test-nightly-workflow.sh)
+			add_tooling_check "sh tests/test-nightly-workflow.sh ."
+			;;
 		tests/test-verification-gates.sh)
 			add_tooling_check "sh tests/test-verification-gates.sh ."
 			;;
@@ -125,6 +192,8 @@ CHECKS
 		fi
 		;;
 	player)
+		print_area_explain
+		print_selection_plan
 		targets=
 		shared=
 		if command -v python3 >/dev/null 2>&1 &&

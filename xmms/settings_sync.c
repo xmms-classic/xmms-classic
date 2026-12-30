@@ -1,4 +1,5 @@
 #include <gio/gio.h>
+#include <glib/gstdio.h>
 #include <string.h>
 
 #include "libxmms/configfile.h"
@@ -16,16 +17,59 @@ static gboolean sync_again;
 
 static void sync_loaded(GObject *source, GAsyncResult *result, gpointer data);
 
+typedef struct
+{
+	ConfigFile *file;
+	GStatBuf stat;
+	gboolean stat_valid;
+} SyncSnapshot;
+
+static gboolean sync_stat_equal(const GStatBuf *a, const GStatBuf *b)
+{
+	return a->st_dev == b->st_dev &&
+		a->st_ino == b->st_ino &&
+		a->st_mode == b->st_mode &&
+		a->st_size == b->st_size &&
+		a->st_mtim.tv_sec == b->st_mtim.tv_sec &&
+		a->st_mtim.tv_nsec == b->st_mtim.tv_nsec &&
+		a->st_ctim.tv_sec == b->st_ctim.tv_sec &&
+		a->st_ctim.tv_nsec == b->st_ctim.tv_nsec;
+}
+
+static void sync_snapshot_free(SyncSnapshot *snapshot)
+{
+	if (!snapshot)
+		return;
+	if (snapshot->file)
+		xmms_cfg_free(snapshot->file);
+	g_free(snapshot);
+}
+
 static void sync_load_thread(GTask *task, gpointer source, gpointer data,
 			     GCancellable *cancellable)
 {
 	const gchar *path = data;
-	ConfigFile *file;
+	SyncSnapshot *snapshot = g_new0(SyncSnapshot, 1);
+	GStatBuf before, after;
 
 	(void) source;
 	(void) cancellable;
-	file = xmms_cfg_open_file((gchar *) path);
-	g_task_return_pointer(task, file, NULL);
+	if (g_stat(path, &before) == 0)
+	{
+		snapshot->file = xmms_cfg_open_file((gchar *) path);
+		if (snapshot->file && g_stat(path, &after) == 0 &&
+		    sync_stat_equal(&before, &after))
+		{
+			snapshot->stat = after;
+			snapshot->stat_valid = TRUE;
+		}
+		else if (snapshot->file)
+		{
+			xmms_cfg_free(snapshot->file);
+			snapshot->file = NULL;
+		}
+	}
+	g_task_return_pointer(task, snapshot, NULL);
 }
 
 static void sync_schedule(void)
@@ -48,16 +92,25 @@ static void sync_schedule(void)
 
 static void sync_loaded(GObject *source, GAsyncResult *result, gpointer data)
 {
-	ConfigFile *file;
+	SyncSnapshot *snapshot = g_task_propagate_pointer(G_TASK(result), NULL);
+	ConfigFile *file = snapshot ? snapshot->file : NULL;
+	GStatBuf current;
 	GHashTable *orders;
 	GList *section_node;
+	gboolean fresh = FALSE;
+	gboolean retry = FALSE;
 
 	(void) source;
 	(void) data;
-	file = g_task_propagate_pointer(G_TASK(result), NULL);
 	sync_running = FALSE;
-	orders = config_edit_order_journal_read(file);
-	if (file && sync_monitor)
+	if (file && snapshot->stat_valid &&
+	    g_stat(sync_path, &current) == 0 &&
+	    sync_stat_equal(&snapshot->stat, &current))
+		fresh = TRUE;
+	else if (file && g_stat(sync_path, &current) == 0)
+		retry = TRUE;
+	orders = config_edit_order_journal_read(fresh ? file : NULL);
+	if (fresh && sync_monitor)
 	{
 		for (section_node = file->sections; section_node;
 		     section_node = g_list_next(section_node))
@@ -75,6 +128,9 @@ static void sync_loaded(GObject *source, GAsyncResult *result, gpointer data)
 					config_edit_order_table_get(
 						orders, "xmms", line->key);
 
+				if (order && config_save_order_stale(
+					    "xmms", line->key, order))
+					continue;
 				if (order)
 					config_save_observe_order(
 						"xmms", line->key, order);
@@ -84,9 +140,8 @@ static void sync_loaded(GObject *source, GAsyncResult *result, gpointer data)
 		}
 	}
 	g_hash_table_destroy(orders);
-	if (file)
-		xmms_cfg_free(file);
-	if (sync_again && sync_monitor)
+	sync_snapshot_free(snapshot);
+	if ((sync_again || retry) && sync_monitor)
 	{
 		sync_again = FALSE;
 		sync_schedule();

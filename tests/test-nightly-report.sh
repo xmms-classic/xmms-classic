@@ -1,0 +1,337 @@
+#!/bin/sh
+# Contract tests for tools/nightly-report.py: selected versus executed cases,
+# last good revision, moved UI and quarantine cases, required checks, visible
+# failures with evidence/owner/tracking and verification-metrics integration.
+set -eu
+
+srcdir=$(CDPATH='' cd -- "${1:-.}" && pwd -P)
+report=$srcdir/tools/nightly-report.py
+inventory=$srcdir/tests/expected-inventory.json
+metrics=$srcdir/tools/verification-metrics.py
+failures=0
+
+ok()
+{
+	echo "ok - $1"
+}
+
+not_ok()
+{
+	echo "not ok - $1" >&2
+	failures=$((failures + 1))
+}
+
+require_out()
+{
+	if printf '%s\n' "$1" | grep -Fq -- "$2"; then
+		ok "$3"
+		return 0
+	fi
+	not_ok "$3 (missing: $2)"
+	printf '%s\n' "$1" >&2
+	return 1
+}
+
+if ! command -v python3 >/dev/null 2>&1; then
+	ok "reports selected versus executed cases and last good revision (skipped: python3 not available)"
+	ok "reports moved cases actually executed (skipped: python3 not available)"
+	ok "reports a simulated missing check visibly (skipped: python3 not available)"
+	ok "reports a failed check and test with evidence, owner and tracking (skipped: python3 not available)"
+	ok "reports a missing moved case and missing selected test (skipped: python3 not available)"
+	ok "feeds nightly failures to verification-metrics (skipped: python3 not available)"
+	exit "$failures"
+fi
+
+if test ! -f "$report"; then
+	not_ok "includes tools/nightly-report.py"
+	exit 1
+fi
+ok "includes tools/nightly-report.py"
+
+dir=$(mktemp -d "${TMPDIR:-/tmp}/xmms-nightly-report.XXXXXX")
+trap 'rm -rf "$dir"' EXIT HUP INT TERM
+
+write_fixture()
+{
+	target=$1
+	drop=$2
+	if [ -n "$drop" ]; then
+		extra=$drop
+	else
+		extra=
+	fi
+	python3 - "$inventory" "$target" "$extra" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+inventory = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+root = Path(sys.argv[2])
+effect = sys.argv[3]
+tests = inventory["tests"]
+if root.exists():
+    import shutil
+    shutil.rmtree(root)
+root.mkdir(parents=True)
+artifacts = root / "artifacts"
+
+def tap_cases(name, cases, skip_last=False, fail_case=None):
+    lines = []
+    dropped = False
+    for number, case in enumerate(cases, 1):
+        if (effect == "drop-moved-case" and name == "test-first-drag-e2e"
+                and case == "/first-drag/stationary-press-scales"
+                and not dropped):
+            dropped = True
+            continue
+        if fail_case == case:
+            lines.append(f"not ok {number} {case}")
+        else:
+            lines.append(f"ok {number} {case}")
+    if skip_last and cases:
+        lines[-1] = lines[-1] + " # SKIP simulated optional skip"
+    return "\n".join(lines) + ("\n" if lines else "")
+
+def entries(names):
+    out = []
+    for name in names:
+        data = tests[name]
+        cases = data.get("required_cases", [])
+        out.append({
+            "name": name,
+            "result": "OK",
+            "stdout": tap_cases(name, cases),
+            "stderr": "",
+            "duration": 1.0,
+        })
+    return out
+
+all_tests = sorted(tests)
+full_log = entries(all_tests)
+if effect == "missing-test":
+    full_log = [entry for entry in full_log if entry["name"] != "test-ctrlproto"]
+if effect == "fail-test":
+    for entry in full_log:
+        if entry["name"] == "test-aac":
+            entry["result"] = "FAIL"
+            entry["stdout"] = "not ok 1 /aac/disabled\n"
+            entry["stderr"] = "ERROR: simulated AAC regression\n"
+            break
+if effect == "missing-case":
+    for entry in full_log:
+        if entry["name"] == "test-window-geometry":
+            lines = entry["stdout"].splitlines()
+            entry["stdout"] = "\n".join(lines[:-1]) + "\n"
+            break
+
+def write(path, entries_list):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8") as stream:
+        for item in entries_list:
+            stream.write(json.dumps(item) + "\n")
+
+write(artifacts / "nightly-verification-logs" / "results" / "testlog.json", full_log)
+write(artifacts / "nightly-clang-verification-logs" / "results" / "testlog.json", full_log)
+write(
+    artifacts / "nightly-archive-verification-logs" / "20260101T000000Z-1"
+    / "meson-logs" / "testlog.json",
+    full_log,
+)
+audio_fast = sorted(
+    name for name, data in tests.items() if "audio-fast" in data.get("suites", [])
+)
+for series, name in (("6.1", "ffmpeg-6-1"), ("8", "ffmpeg-8")):
+    write(
+        artifacts / f"nightly-{name}-logs" / "ffmpeg-enabled.json",
+        entries(audio_fast),
+    )
+minimal_check = next(
+    check for check in inventory["nightly"]["checks"]
+    if check["id"] == "minimal"
+)
+write(
+    artifacts / "nightly-minimal-logs" / "ffmpeg-minimal.json",
+    entries(minimal_check.get("selection_tests", ["test-abi-compat"])),
+)
+
+for check in inventory["nightly"]["checks"]:
+    cid = check["id"]
+    status = "success"
+    if effect == "missing-check" and cid == "stress":
+        continue
+    if effect == "failed-check" and cid == "ffmpeg-6-1":
+        status = "failure"
+    status_dir = artifacts / f"nightly-status-{cid}"
+    status_dir.mkdir(parents=True, exist_ok=True)
+    (status_dir / "check.json").write_text(
+        json.dumps({
+            "id": cid,
+            "status": status,
+            "job": check["job"],
+            "artifact": check.get("artifact"),
+            "evidence": check.get("results_path", ""),
+        }),
+        encoding="utf-8",
+    )
+PY
+}
+
+write_fixture "$dir/good" ""
+rc=0
+out=$(python3 "$report" --inventory "$inventory" \
+	--artifacts "$dir/good/artifacts" \
+	--revision 1111111111111111111111111111111111111111 \
+	--last-good-revision 2222222222222222222222222222222222222222 \
+	--last-good-source "previous successful nightly run" \
+	--json-output "$dir/good/report.json" 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] &&
+	require_out "$out" 'status: PASS' 'reports a green nightly run' &&
+	require_out "$out" 'revision: 1111111111111111111111111111111111111111' 'shows tested revision' &&
+	require_out "$out" 'last good revision: 2222222222222222222222222222222222222222' 'shows last good revision' &&
+	require_out "$out" 'selected tests: 225' 'shows selected test count' &&
+	require_out "$out" 'executed tests: 225' 'shows executed test count' &&
+	require_out "$out" 'selected cases:' 'shows selected case count' &&
+	require_out "$out" 'executed cases:' 'shows executed case count' &&
+	require_out "$out" 'moved cases verified:' 'shows moved case verification' &&
+	require_out "$out" 'checks passed: 7/7' 'shows required checks'; then
+	ok "reports selected versus executed cases and last good revision"
+	ok "reports moved cases actually executed"
+else
+	not_ok "reports selected versus executed cases and last good revision (rc $rc)"
+	not_ok "reports moved cases actually executed (rc $rc)"
+	printf '%s\n' "$out" >&2
+fi
+
+write_fixture "$dir/missing-check" "missing-check"
+rc=0
+out=$(python3 "$report" --inventory "$inventory" \
+	--artifacts "$dir/missing-check/artifacts" \
+	--revision 1111111111111111111111111111111111111111 \
+	--last-good-revision 2222222222222222222222222222222222222222 2>&1) || rc=$?
+if [ "$rc" -ne 0 ] &&
+	require_out "$out" 'status: FAIL' 'fails a simulated missing check' &&
+	require_out "$out" 'kind: missing-check' 'reports missing-check evidence type' &&
+	require_out "$out" 'check: stress' 'names the missing stress check' &&
+	require_out "$out" 'status: MISSING' 'marks the check missing' &&
+	require_out "$out" 'evidence:' 'shows evidence for the missing check' &&
+	require_out "$out" 'owner: Tuomo Tuunanen' 'shows a failure owner' &&
+	require_out "$out" 'tracking: beads:xmms-classic-9fbp.6' 'shows a tracking path' &&
+	require_out "$out" 'local reproduction: sh tools/nightly-stress.sh' \
+		'shows the local reproduction command'; then
+	ok "reports a simulated missing check visibly"
+else
+	not_ok "reports a simulated missing check visibly (rc $rc)"
+	printf '%s\n' "$out" >&2
+fi
+
+write_fixture "$dir/failed-check" "failed-check"
+rc=0
+out=$(python3 "$report" --inventory "$inventory" \
+	--artifacts "$dir/failed-check/artifacts" \
+	--revision 1111111111111111111111111111111111111111 \
+	--last-good-revision 2222222222222222222222222222222222222222 \
+	--json-output "$dir/failed-check/nightly-report.json" 2>&1) || rc=$?
+if [ "$rc" -ne 0 ] &&
+	require_out "$out" 'kind: check-failure' 'reports a failed compatibility check' &&
+	require_out "$out" 'check: ffmpeg-6-1' 'names the failed compatibility check' &&
+	require_out "$out" 'status: FAILURE' 'keeps the failed job status visible' &&
+	require_out "$out" 'evidence:' 'shows evidence for a failed check' &&
+	require_out "$out" 'owner: Tuomo Tuunanen' 'shows an owner for the failed check' &&
+	require_out "$out" 'tracking: beads:xmms-classic-9fbp.6' 'shows a tracking path for the failed check' &&
+	require_out "$out" 'local reproduction: sh tools/ffmpeg-build-check.sh enabled' \
+		'shows compatibility local reproduction'; then
+	ok "reports a failed check and test with evidence, owner and tracking"
+else
+	not_ok "reports a failed check and test with evidence, owner and tracking (rc $rc)"
+	printf '%s\n' "$out" >&2
+fi
+
+write_fixture "$dir/fail-test" "fail-test"
+rc=0
+out=$(python3 "$report" --inventory "$inventory" \
+	--artifacts "$dir/fail-test/artifacts" \
+	--revision 1111111111111111111111111111111111111111 \
+	--last-good-revision 2222222222222222222222222222222222222222 2>&1) || rc=$?
+if [ "$rc" -ne 0 ] &&
+	require_out "$out" 'kind: test-failure' 'reports a failed full-suite test' &&
+	require_out "$out" 'test: test-aac' 'names the failed test' &&
+	require_out "$out" 'evidence:' 'shows testlog evidence' &&
+	require_out "$out" 'owner:' 'shows an owner for the test failure' &&
+	require_out "$out" 'tracking:' 'shows a tracking path for the test failure'; then
+	ok "reports a test failure visibly with evidence, owner and tracking"
+else
+	not_ok "reports a test failure visibly with evidence, owner and tracking (rc $rc)"
+	printf '%s\n' "$out" >&2
+fi
+
+write_fixture "$dir/drop-moved" "drop-moved-case"
+rc=0
+out=$(python3 "$report" --inventory "$inventory" \
+	--artifacts "$dir/drop-moved/artifacts" \
+	--revision 1111111111111111111111111111111111111111 \
+	--last-good-revision 2222222222222222222222222222222222222222 2>&1) || rc=$?
+if [ "$rc" -ne 0 ] &&
+	require_out "$out" 'kind: moved-case-missing' 'reports an unexecuted moved case' &&
+	require_out "$out" 'test: test-first-drag-e2e' 'names the moved case test' &&
+	require_out "$out" 'case: /first-drag/stationary-press-scales' \
+		'names the missing moved case' &&
+	require_out "$out" 'tracking: beads:xmms-classic-9fbp.10' \
+		'uses the quarantine tracking path for the moved case'; then
+	ok "reports a missing moved case"
+else
+	not_ok "reports a missing moved case (rc $rc)"
+	printf '%s\n' "$out" >&2
+fi
+
+write_fixture "$dir/missing-case" "missing-case"
+rc=0
+out=$(python3 "$report" --inventory "$inventory" \
+	--artifacts "$dir/missing-case/artifacts" \
+	--revision 1111111111111111111111111111111111111111 \
+	--last-good-revision 2222222222222222222222222222222222222222 2>&1) || rc=$?
+if [ "$rc" -ne 0 ] &&
+	require_out "$out" 'kind: missing-case' 'reports a missing required case' &&
+	require_out "$out" 'test: test-window-geometry' 'names the case test' &&
+	require_out "$out" 'expected:' 'shows expected case evidence'; then
+	ok "reports a missing required case"
+else
+	not_ok "reports a missing required case (rc $rc)"
+	printf '%s\n' "$out" >&2
+fi
+
+write_fixture "$dir/missing-test" "missing-test"
+rc=0
+out=$(python3 "$report" --inventory "$inventory" \
+	--artifacts "$dir/missing-test/artifacts" \
+	--revision 1111111111111111111111111111111111111111 \
+	--last-good-revision 2222222222222222222222222222222222222222 2>&1) || rc=$?
+if [ "$rc" -ne 0 ] &&
+	require_out "$out" 'kind: missing-test' 'reports a missing selected test' &&
+	require_out "$out" 'test: test-ctrlproto' 'names the missing selected test'; then
+	ok "reports a missing moved case and missing selected test"
+else
+	not_ok "reports a missing moved case and missing selected test (rc $rc)"
+	printf '%s\n' "$out" >&2
+fi
+
+rc=0
+out=$(python3 "$metrics" --required-workflow "Release gates" \
+	--nightly-report "$dir/failed-check/nightly-report.json" \
+	--quarantine "$inventory" 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] &&
+	require_out "$out" 'overnight regressions: known' \
+		'feeds nightly report failures into verification-metrics' &&
+	require_out "$out" 'quarantine: active' 'reads the tracked quarantine manifest' &&
+	require_out "$out" 'test-first-drag-e2e case=* expires=2027-01-13 status=active issue=xmms-classic-9fbp.10' \
+		'lists the active quarantined test with its issue and expiry' &&
+	require_out "$out" 'ffmpeg-6-1' 'lists the failed nightly check'; then
+	ok "feeds nightly failures to verification-metrics"
+else
+	not_ok "feeds nightly failures to verification-metrics (rc $rc)"
+	printf '%s\n' "$out" >&2
+fi
+
+if [ "$failures" -ne 0 ]; then
+	echo "$failures nightly report checks failed" >&2
+	exit 1
+fi

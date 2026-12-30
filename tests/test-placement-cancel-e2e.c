@@ -17,6 +17,7 @@
  */
 
 #include "test-placement-cancel-support.h"
+#include "ui-case-set.h"
 
 static void test_first_run_drag_cancels_pending_layout(void)
 {
@@ -310,21 +311,25 @@ int main(int argc, char **argv)
 	g_unsetenv("WAYLAND_DISPLAY");
 	g_setenv("GDK_BACKEND", "x11", TRUE);
 	g_test_init(&argc, &argv, NULL);
+	g_test_message("ui-case-set=%s", ui_case_set_name());
 	g_test_add_func("/placement-cancel/first-run-drag",
 			test_first_run_drag_cancels_pending_layout);
 	g_test_add_func("/placement-cancel/upgrade-drag",
 			test_upgrade_drag_cancels_placement);
-	g_test_add_func("/placement-cancel/upgrade-resize",
-			test_upgrade_resize_cancels_placement);
-	g_test_add_func("/placement-cancel/upgrade-shade",
-			test_upgrade_shade_cancels_placement);
-	g_test_add_func("/placement-cancel/upgrade-scale",
-			test_upgrade_scale_cancels_placement);
-	g_test_add_func("/placement-cancel/upgrade-fullscreen",
-			test_upgrade_fullscreen_cancels_placement);
-	g_test_add_func("/placement-cancel/upgrade-playback",
-			test_upgrade_playback_does_not_cancel);
-	g_test_add_func("/placement-cancel/upgrade-maximize",
-			test_upgrade_maximize_cancels_placement);
+	if (!ui_case_set_representative())
+	{
+		g_test_add_func("/placement-cancel/upgrade-resize",
+				test_upgrade_resize_cancels_placement);
+		g_test_add_func("/placement-cancel/upgrade-shade",
+				test_upgrade_shade_cancels_placement);
+		g_test_add_func("/placement-cancel/upgrade-scale",
+				test_upgrade_scale_cancels_placement);
+		g_test_add_func("/placement-cancel/upgrade-fullscreen",
+				test_upgrade_fullscreen_cancels_placement);
+		g_test_add_func("/placement-cancel/upgrade-playback",
+				test_upgrade_playback_does_not_cancel);
+		g_test_add_func("/placement-cancel/upgrade-maximize",
+				test_upgrade_maximize_cancels_placement);
+	}
 	return g_test_run();
 }

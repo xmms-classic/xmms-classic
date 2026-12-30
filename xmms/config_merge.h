@@ -101,6 +101,9 @@ gboolean config_merge_state_update_get(ConfigMergeState *state,
 void config_merge_state_observe_order(ConfigMergeState *state,
 				      const gchar *section, const gchar *key,
 				      const ConfigEditOrder *order);
+gboolean config_merge_state_order_stale(ConfigMergeState *state,
+					const gchar *section, const gchar *key,
+					const ConfigEditOrder *order);
 ConfigEditOrder *config_merge_state_next_order(ConfigMergeState *state);
 void config_merge_state_note_equalizer(ConfigMergeState *state, gfloat preamp,
 				       const gfloat bands[10]);

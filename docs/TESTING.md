@@ -1,6 +1,6 @@
 # Testing XMMS Classic
 
-For the planned division of local, PR, nightly and release checks, see the
+For the division of local, PR, nightly and release checks, see the
 [testing strategy](testing-strategy.md). The commands below describe the
 current implementation.
 
@@ -30,7 +30,8 @@ just test-audio-full                # all offline audio tests, including bounded
 just test-audio-corrupt             # generated damage and malformed metadata
 just test-audio-output              # output timing/failure simulation without a sound server
 just smoke
-just check                          # build, focused tests, lint, smoke
+just preflight                      # deterministic offline final-revision preflight
+just check                          # build, lint, smoke
 meson test -C build/debug --print-errorlogs
 meson test -C build/debug --suite plugins
 ```
@@ -41,6 +42,17 @@ Focused Just tests build the selected profile (`XMMS_PROFILE`, default
 start their own Xvfb display through `tests/meson/run-test.sh` and do not need
 an outer `xvfb-run`. Tests that need X11 or Xvfb report an explicit skip when
 the display helper is unavailable.
+
+`just preflight` runs the deterministic offline final-revision check on the
+incremental `build/preflight/` profile: static guards, lint, an AAC/ffaudio
+enabled build, the shared PR selection (34 core tests plus the 20-test
+`audio-fast` suite) and the offline packaging contract suite, for 63 selected
+tests and their required TAP cases. It rejects missing prerequisites, failed
+checks, omitted cases and required or unexpected skips, while allowing
+documented optional feature skips only when the matching feature artifact is
+absent. It leaves user profiles untouched and keeps stress, live services and
+hardware outside the run. See [dev-profiles.md](dev-profiles.md) for the
+focused, routine and final-revision workflow.
 
 ## Audio selections
 
@@ -119,44 +131,214 @@ suite, not the extended stress suite planned in xmms-classic-tqz.34.
 
 ### Required PR and manual selections
 
-The Clang PR job and `just test-suite pr` use
+The Clang PR job, nightly selection check and `just test-suite pr` use
 [`tools/meson-test-selection.sh`](../tools/meson-test-selection.sh).
-The first pass runs the explicit stable core: the smoke suite's ten checks,
-configuration and preferences persistence, window geometry and recovery,
-and golden pixel parity. The second runs `audio-fast`, including real host
-playlist recovery. It deliberately excludes `test-c-lint` because the
-dedicated C lint worker runs that scan once. Inspect the selection without
-running it:
+The PR selection is recorded once in `tests/expected-inventory.json`: an
+explicit stable core and the `audio-fast` suite. The core maps the critical
+player behaviours to reliable checks:
+
+| Critical behaviour | PR checks |
+|---|---|
+| Start/stop, child cleanup and control client | `test-bare-launch`, `test-cmdline-launch`, `test-ctrlproto`, `test-ctrlsocket-address`, `test-ctrlsocket` |
+| Preferences and persistence | `test-config-sync`, `test-config-persist`, `test-config-persist-recovery`, `test-prefsclient`, `test-prefsclient-baseline` |
+| Playback, media policy and required cases | `audio-fast`, including the enabled policy and exact-case checks |
+| Golden comparisons | `test-golden-parity`, `test-pixel-baselines`, reference media comparisons in `audio-fast` |
+| Playlist recovery | `test-playlist-model`, `test-ffaudio-playlist` |
+| Representative UI | `test-window-geometry`, `test-window-layout`, `test-window-recovery`, `test-golden-parity` and the representative UI checks in the mapping below |
+| Core smoke helpers | The ten `smoke` suite tests |
+
+The first pass runs the explicit core; the second runs `audio-fast`, including
+real host playlist recovery. The PR selection deliberately excludes
+`test-c-lint` because the dedicated C lint worker runs that scan once, and
+defers the rest of the inventory to full and nightly runs. Inspect and compare
+the PR and full selections without running tests:
 
 ```sh
-sh tools/meson-test-selection.sh build/debug pr --list
+sh tools/meson-test-selection.sh build/ci pr --list
+```
+
+The report prints the PR core, PR suite, full and deferred test lists plus the
+behaviour mapping and UI representative/full case sets. Suite membership and
+the full/deferred lists come from Meson's registered tests, while the inventory
+keeps independent suite, required-case, behaviour, quarantine and documented
+skip expectations; a mismatch fails the report. It also fails if a mapped test
+or UI case is missing from the selection, if a test is missing from the
+inventory or Meson registration, or if the PR selection is not a subset of
+the full selection. CI runs the same report in the release-gates Meson worker
+and nightly job.
+
+Pull-request changes also select targeted tests for the affected areas:
+`window`, `audio`, `plugins`, `packaging`, `ci` and `build`.
+`tools/classify-changes.sh --areas` maps changed paths to those areas and
+falls back to all areas for unknown player paths, empty input and
+non-pull-request events; docs and isolated agent-tooling paths select none.
+`tests/expected-inventory.json` maps each area under `pr.areas` to targeted
+tests, which are added to the explicit PR core only when that area changes.
+The base core, `audio-fast` suite and full selection stay unchanged.
+
+CI triage prints the classifier's `--explain` reasons and deferred areas, and
+passes the selected areas through `XMMS_CHANGE_AREAS` to the same selection
+helper. `just checks-for-diff` prints the matching local areas, path reasons,
+selection plan and deferred tests through `tools/check-scope.sh`. Inspect a
+plan without building or running tests:
+
+```sh
+sh tools/meson-test-selection.sh --plan window audio
+sh tools/classify-changes.sh --explain pull_request xmms/mainwin.c
+```
+
+The strict result check rejects an omitted selected area test. To roll back
+the targeted additions, remove `XMMS_CHANGE_AREAS` from the release-gates
+Meson job or remove the `pr.areas` mapping; the existing base PR selection
+and full/nightly coverage remain.
+
+### Representative UI schedule
+
+Window and interaction checks that repeat work across scales, windows or
+large matrices are split by schedule. The original tests keep their complete
+matrices in the full and nightly selections. New `<source>-representative`
+Meson registrations reuse the same test executables with
+`XMMS_UI_CASE_SET=representative`; unset keeps the complete matrix, so a
+focused `just test` run remains unrestricted. The representative registrations
+and `test-window-recovery-e2e` (three cases with no scale matrix; its
+representative alias was removed) are the split UI e2e entries in the PR core.
+`test-enlarge-wm-layout` and `test-scale-layout-restart` were restored to
+required PR coverage as full executables after their verified fixes, so they
+have no representative alias. All GUI tests still use their private runner
+profiles, displays and `is_parallel: false`; no test parallelism was added.
+
+| Behaviour | PR representative cases | Nightly full matrix |
+|---|---|---|
+| First run | `fresh-scale1-seams-and-relaunch`, `first-run-drag`, `fresh-profile-restart-enlarge`, `legacy-unset-migrates-cleanly` | All scale 2/3 fresh cases, all eight placement-cancel cases and scales 1-3 of window startup |
+| First drag | `first-drag-e2e-representative` at scale 1 (after-startup and stationary press), `placement-cancel-e2e-representative` | `test-first-drag-e2e` at scales 1-3 and all eight placement-cancel cases |
+| Enlargement and baseline restoration | Full `test-scale-layout-restart` (12 cases, 19 launches) restored to PR, including explicit override, shaded restart, resize, legacy opt-out and triple toggle | Same 12 `test-scale-layout-restart` cases |
+| Restart | `existing-session-preserves-coordinates`, `fresh-scale1-seams-and-relaunch`, `fresh-profile-restart-enlarge`, `restart-enlarged-restores-baseline`, `startup-restores-intended` | All window startup cases at scales 1-3, all scale layout cases, all CVRLayout cases and all window recovery cases |
+| Group movement | `group-move-follows-edge-docked`, `moves-docked-group`, `edge-group-shifts-and-restores`, `resize-moves-spanning-playlist` | All CoverViewerXP snap cases at scales 1-3 and all scale layout/group cases |
+| Recovery | `recovers-inaccessible`, `malformed-coordinates-recover-safely` | All window recovery, window recovery behaviour, monitor recovery and malformed/legacy startup cases |
+| CoverViewerXP snap and resize | 8 snap cases at scale 1 (14 launches), 2 resize cases with 16 stepped motions (2 launches) | All 12 snap cases at scales 1-3 (44 launches), 2 resize cases with 160 stepped motions (2 launches) |
+| Jump to File 100k UI search | Representative 1,000-entry case (1 launch) | Full 100,000-entry case (1 launch) |
+
+The complete mapping, representative cases, full cases and matrix counts are
+recorded in `tests/expected-inventory.json` under `ui_case_sets` and printed
+by `sh tools/meson-test-selection.sh <build-dir> pr --list`.
+`test-enlarge-wm-layout` and `test-scale-layout-restart` were restored to
+required PR coverage after the verified `xmms-classic-9fbp.19` and
+`xmms-classic-9fbp.18` fixes removed their quarantine entries and
+`pr-deferred` markers. The two checks still deferred by
+`xmms-classic-9fbp.17` (`test-first-drag-e2e` and `test-scale-seams`) keep
+their `pr-deferred` suite, dated quarantine entries until 2027-01-13 UTC, and
+nightly/full coverage; the first-drag representative alias is a separate PR
+entry and does not replace the deferred full test. Nightly
+`--check-deferred` requires every UI full matrix source to execute all
+`full_cases` without skips and still reports `pr-deferred` windows 2/2.
+`tests/test-ui-schedule.sh` guards the mapping, deferral markers, case
+parity and selection checks. To roll back the split, restore the previous `pr`
+core list in `tests/expected-inventory.json` (or remove the representative
+test names and `test-ui-schedule` from it) and reload Meson; the full
+selection and the env helper's unset default are unchanged.
+
+`XMMS_PR_REQUIRE_RESULTS=1` enables strict PR result verification after a
+successful PR run (the release-gates Meson worker sets it). It rejects omitted
+PR tests, omitted required TAP cases, failed tests, unexpected test or case
+skips, duplicate or malformed TAP cases and unlisted exact cases. Without the
+variable, local profiles keep printing documented optional feature skips.
+Verify saved logs explicitly with:
+
+```sh
+sh tools/meson-test-selection.sh build/ci pr --check-results
 ```
 
 Other suites run locally for relevant changes and in `just test-suite full`.
 Developers and agents must run affected checks before submitting UI, audio,
 window or shared changes. `just test-suite ui` runs the complete UI suite.
-`just test-suite pr-deferred` groups four known intermittent window checks
-for focused investigation and local coverage:
+`just test-suite pr-deferred` groups two known intermittent window checks
+for focused investigation and local coverage. Each one has a dated entry in
+the top-level `quarantine.entries` mapping in `tests/expected-inventory.json`;
+see [Temporary test quarantine](#temporary-test-quarantine).
 
 | Changed behaviour | Local command | Investigation |
 |---|---|---|
 | Scaling, docking and seam alignment | `just test test-scale-seams` | `xmms-classic-9fbp.9` |
-| Enlargement and layout restoration on restart | `just test test-scale-layout-restart` | `xmms-classic-9fbp.18` |
-| Repeated enlarge toggles | `just test test-enlarge-wm-layout` | `xmms-classic-9fbp.19` |
 | Initial placement and drag handling | `just test test-first-drag-e2e` | `xmms-classic-9fbp.10` |
+
+Nightly runs the full selection with GCC and then runs:
+
+```sh
+sh tools/meson-test-selection.sh build/ci full --check-deferred
+```
+
+That check proves every test deferred from the PR selection appears in the
+full results; both `pr-deferred` window scenarios must execute and pass
+without skips, while other deferred tests may only skip with a documented
+optional-feature policy. Classification keeps only positively identified
+docs/site and agent-tooling changes off the player tier; unclassified or
+shared changes (shared C libraries, `tests/meson.build`, the expected
+inventory, CI and packaging scripts) take the broader player fallback and run
+the PR selection. To roll back the selection contract, restore the previous
+`pr` mapping in `tests/expected-inventory.json`; the helper, local commands
+and workflows read that one mapping.
+
+### Temporary test quarantine
+
+Quarantine is separate from optional-feature skips. A quarantined test keeps
+its `pr-deferred` marker and stays in the full and nightly selections; its
+exemption from required PR coverage is recorded in the top-level `quarantine`
+mapping's `entries` list in `tests/expected-inventory.json`. Optional-feature
+tests continue to
+use their documented `skip_policies`, and a quarantined test that skips in the
+full selection still fails deferred coverage.
+
+Each quarantine entry must name the test, a non-empty `owner`, defect `issue`,
+UTC `expires` date (`YYYY-MM-DD`, active through that date), `evidence` with at
+least one observed failure in `observed_failures`, an `assessment` of the
+change, equivalent `protection` for critical behaviours, and a local
+reproduction `local_command`. A passing retry cannot create or justify an
+entry: evidence must cite an observed failure, and unsupported evidence fields
+are rejected. Active entries are excluded from required PR core and suite
+invocations and run in a separate `meson test --logbase pr-quarantine`
+invocation. Their pass, fail and skip results are printed and kept in
+`meson-logs/pr-quarantine.json`; a failure does not fail the required PR
+result, while a missing quarantine result does fail strict PR result checking.
+Full and nightly runs still execute the tests, and `--check-deferred` requires
+active quarantined tests to execute without skips. Expired entries are
+rejected and the tests return to the required PR selection, restoring blocking
+coverage. Removing an entry after a verified fix restores the test to the PR
+core through its `pr-deferred` marker; restore or remove that marker and update
+`pr.core` as needed. To roll back quarantine reporting, remove the `quarantine`
+entries and restore the affected tests to `pr.core`; the existing selection
+helper and full/nightly coverage remain.
+
+Inspect and validate quarantine metadata without running tests:
+
+```sh
+sh tools/meson-test-selection.sh --check-quarantine
+sh tools/meson-test-selection.sh build/ci pr --report-quarantine
+sh tools/meson-test-selection.sh build/ci full --report-quarantine
+```
+
+`XMMS_QUARANTINE_NOW=YYYY-MM-DD` overrides the UTC clock for deterministic
+expiry checks. Release gates run `--report-quarantine` after the test step even
+when it fails, and nightly runs `--report-quarantine` after deferred coverage.
 
 The Clang worker uses ccache with a restored Actions cache. Cached objects
 do not replace compilation and tests still run on the clean checkout.
 
 The PR archive job runs only when build, installation, packaging, archive or
 workflow inputs change. It checks extraction, offline compilation, installed
-files, the staged player's `--version`, cleanup and checksums, leaving player
-tests to Clang. Nightly and manual release gates run it even without a
-packaging diff. Run `XMMS_ARCHIVE_TEST_SELECTION=pr just dist` for packaging
-changes. Use `just dist` to exercise the full suite from the extracted
-archive when changing test resources or investigating archive-only failures.
+files, the staged player and `xmms-config` `--version` smoke checks, cleanup
+and checksums, leaving player tests to Clang. Nightly and manual release gates
+run it even without a packaging diff and keep the full extracted-source suite.
+Run `XMMS_ARCHIVE_TEST_SELECTION=pr just dist` for packaging changes. Use
+`just dist` to exercise the full suite from the extracted archive when
+changing test resources or investigating archive-only failures.
+`tools/source-archive.sh` logs extraction, setup, build, tests and install
+phases and preserves logs and the failure report under
+`XMMS_ARCHIVE_LOG_DIR` (default `build/archive-verification-logs`) before
+workspace cleanup; CI uploads them as artifacts.
 
-`ci.yml` keeps smoke and fast audio checks. Required enabled builds reject
+`ci.yml` keeps the FFmpeg 6.1/8 enabled checks, the minimal-feature build and
+the FFmpeg 6.1 incremental rebuild check; required player smoke and fast audio
+coverage runs in the release-gates Clang worker. Required enabled builds reject
 unexpected audio test and case skips. DEB, AppImage and snap rehearsals run
 for packaging changes, release branches, nightly and manual dispatch. The
 DEB rehearsal uses `DEB_BUILD_OPTIONS=nocheck`; player tests run in Clang and
@@ -198,16 +380,47 @@ test-runner-xvfb test-runner-env test-dual-ci test-source-archive` passed
 printed its `not ok` lines, child exit status, phase and trace through
 `run-test.sh --xvfb`.
 
+`tools/test-report.py` reads Meson JSON, TAP, `run-test.sh` diagnostics and
+raw CI logs. Failure reports include the case, build/profile, display, load or
+concurrency, elapsed time, evidence path, closest reproduction command and
+isolated-run differences. Previous attempts stay visible after a retry, partial
+logs show active work, and incomplete logs or missing required results fail the
+check. `tools/source-archive.sh` and `tools/ci-steps.sh` distinguish phases,
+preserve failed results and write reports before cleanup; `run-test.sh` emits
+structured `FAILURE` diagnostics with the same context.
+
+`tools/verification-metrics.py` reads local result logs, reports and phase
+records, GitHub run/attempt/job metadata, nightly reports and quarantine
+manifests. It reports player-only median and p95 time to required results,
+queue time, time to green with retries, first failures, cancellations, slow
+tests and overnight regressions separately, without summing parallel worker
+durations. Missing data stays explicit:
+
+```sh
+python3 tools/verification-metrics.py --local-dir build/ci/verification-logs
+python3 tools/verification-metrics.py \
+    --baseline docs/measurements/2026-12-30-verification-metrics-baseline.json
+```
+
+Quarantine entries live in `tests/expected-inventory.json` under
+`quarantine.entries` with owner, issue, expiry, intermittency evidence,
+change assessment, equivalent protection and local reproduction command.
+Active entries still run separately on PRs and report failures; expired or
+unsupported entries fail validation and return tests to required PR coverage.
+
 ### Runner timeouts and stuck-test diagnostics
 
 `tests/meson/run-test.sh` runs each command in its own session/process group
 and polls it until exit or its 170-second default runner deadline, ten seconds
 below the usual 180-second Meson timeout. This covers non-Xvfb tests too,
-including tests that start their own Xvfb display. Registrations with a longer
-Meson budget pass a matching `--timeout`, such as `290` for 300-second tests
-and `230` for `test-profile-coexistence`; `--timeout SECONDS` overrides the
-deadline (`0` disables it), and the deadline includes Xvfb lock and startup
-setup. On timeout the runner prints `run-test.sh: TIMEOUT:
+including tests that start their own Xvfb display. `tests/meson.build` defines
+the long and extended Meson budgets with their matching runner deadlines once
+(`test_timeout_long`/`test_timeout_long_args`, `290` for 300-second tests, and
+`test_timeout_extended`/`test_timeout_extended_args`, `230` for
+`test-profile-coexistence`). Registrations pass the command directly; the
+runner still accepts `--` as an optional separator. `--timeout SECONDS`
+overrides the deadline (`0` disables it), and the deadline includes Xvfb lock
+and startup setup. On timeout the runner prints `run-test.sh: TIMEOUT:
 command=... phase=... elapsed=... limit=... processes=...`, sends TERM then
 KILL to the test's root, session and token-tracked descendants, reaps it,
 releases the Xvfb lock and removes private temporary paths. A watchdog enforces
@@ -271,6 +484,32 @@ selection also included non-audio tests. Its measured 219.56 s runtime is
 recorded here rather than enforced as a new threshold. The baseline run passed all 99 non-audio and 15
 fast-audio tests. Full-selection list verification also matched all 128
 unrestricted tests.
+
+On 2026-12-30, warm local GCC 15.3.0 and Meson 1.10.1 runs on an enabled
+debugoptimized build measured the previous 37-test PR selection at 67.22 s and
+the updated 43-test selection at 63.51 s with `--num-processes 4`. The updated
+selection passed 23 core and 19 fast-audio tests; the host lacked Ogg Vorbis
+development files, so one documented optional feature test skipped. The
+release-gates Clang run installs that dependency and sets
+`XMMS_PR_REQUIRE_RESULTS=1`, which rejects that skip.
+
+On 2026-12-30, a warm local GCC 15.3.0 / Meson 1.10.1 debugoptimized
+`build/ci` run compared the nine affected UI full matrices with their
+representative registrations using `--num-processes 1` and the runner's
+private profiles and Xvfb displays. All nine passed on the first attempt in
+each schedule. The full run took 218.22 s and launched 130 player processes;
+the representative run took 81.93 s and launched 44. For the five initial
+targets (window startup, first drag, snap, resize and 100k search), the same
+comparison was 165.92 s / 95 launches versus 57.09 s / 29 launches. The
+per-test serial times were: startup 45.81 s to 10.20 s, first drag 27.48 s to
+10.19 s, snap 55.95 s to 17.32 s, resize 18.33 s to 17.32 s, search 18.35 s
+to 2.06 s, placement/upgrade 15.30 s to 5.11 s, CVRLayout 12.24 s to 6.13 s,
+scale layout/restart 19.37 s to 8.17 s, and recovery 5.11 s to 5.12 s
+(unchanged three cases). The complete matrices remain in full and nightly
+runs; the split changes PR selection only. `test-ui-schedule` and the
+selection contract tests passed; the local strict PR audio run had one
+documented host Vorbis-comment skip and one transient `test-codec-file-info`
+SIGSEGV that passed immediately on rerun.
 
 The default `build/debug` profile disables opt-in ffaudio. Its runs skip
 `test-ffaudio`, `test-ffaudio-configure`, `test-ffaudio-file-info`,
@@ -515,6 +754,106 @@ just warning-policy
 
 These use isolated profiles under `build/<profile>/`; details, suppression
 files and report locations are in [diagnostics.md](diagnostics.md).
+
+## Nightly coverage report
+
+The [nightly workflow](../.github/workflows/nightly.yml) keeps the existing
+GCC full test run and adds comprehensive development coverage without
+becoming release automation:
+
+- GCC full selection on Ubuntu 24.04 (`Nightly Meson build`), including the
+  deferred UI matrices, audio full/corrupt/output suites and the 100k UI
+  search. The existing `--check-deferred` and `--report-quarantine` checks
+  remain.
+- Clang full selection with the shared compiler cache (`Nightly Clang full
+  suite`), covering the compiler compatibility matrix.
+- FFmpeg 6.1 enabled on Ubuntu 24.04 and FFmpeg 8 enabled on Ubuntu 26.04
+  (`Nightly FFmpeg * enabled`) plus the minimal-dependency build without
+  optional FFmpeg, ALSA, OpenGL, MikMod or Vorbis plugins
+  (`Nightly minimal dependencies`).
+- The offline source archive on Ubuntu 24.04 (`Nightly offline archive`).
+- Bounded ASan and UBSan smoke stress checks (`Nightly stress and
+  sanitizers`). Extended audio corruption, repetition and leak matrices stay
+  coordinated with `xmms-classic-tqz.34` and extend this job when available.
+- Package rehearsals continue in their separate nightly workflow.
+
+Every nightly check records a short-lived status artifact named
+`nightly-status-<id>` with the real GitHub job status. The `Nightly coverage
+report` job runs with `if: always()` after all checks, downloads the `nightly-*`
+artifacts, and runs `tools/nightly-report.py` with the inventory metadata in
+[`tests/expected-inventory.json`](../tests/expected-inventory.json). All
+nightly artifacts expire after 7 days, the workflow permissions stay
+read-only (`actions: read` only looks up the last successful nightly run), and
+no step publishes a release, package or store artifact.
+
+The report prints and uploads `nightly-coverage-report` (JSON, Markdown and
+text) and appends the Markdown to the run summary. It shows selected versus
+executed tests and cases (selected versus executed) for each full or
+compatibility selection, the last
+good revision from the previous successful nightly run (`unknown` when none
+exists), all moved cases and whether each actually ran, and the check status
+table. A simulated missing check, a failed job, a skipped or missing test or
+case, or a moved case that did not execute produces a visible failure with its
+evidence path, owner, tracking path (`beads:<issue>`) and local reproduction
+command. The report step exits non-zero when anything is missing or failed.
+Owners and tracking paths come from the inventory `nightly.checks` metadata
+and the active `quarantine` entries.
+
+Inspect or replay the report locally against saved logs:
+
+```sh
+python3 tools/nightly-report.py \
+  --inventory tests/expected-inventory.json \
+  --results build/ci/meson-logs/testlog.json \
+  --revision "$(git rev-parse HEAD)" \
+  --last-good-revision <previous-green-sha>
+sh tests/test-nightly-report.sh .
+sh tests/test-nightly-workflow.sh .
+```
+
+`sh tests/test-nightly-report.sh .` simulates a healthy run, a missing check,
+a failed compatibility job, a failed test, a missing required case, a missing
+selected test and an unexecuted moved case, and checks that
+`tools/verification-metrics.py` can consume the report as nightly evidence.
+
+<a id="nightly-coverage-and-restoring-pr-coverage"></a>
+### Restoring PR coverage and rollback
+
+Verify that moved cases run in every full selection through the report and
+`sh tools/meson-test-selection.sh build/ci full --check-deferred`. If nightly
+execution is missing (a required check has no status artifact or reports
+failure/cancelled/skipped), treat the coverage gap as a failure rather than
+silencing it and restore PR coverage for the affected case: use the report's
+owner and tracking path, restore the affected
+case to required PR coverage by removing its `pr-deferred` marker and dated
+`quarantine` entry, or add the full-matrix source test or failing case to the
+PR representative `required_cases` and `pr.core` mapping in
+`tests/expected-inventory.json`. Run
+`sh tools/meson-test-selection.sh --check-quarantine`,
+`sh tests/test-ui-schedule.sh .`, and the strict PR result check with
+`XMMS_PR_REQUIRE_RESULTS=1`, then dispatch
+`gh workflow run nightly.yml --ref <branch>` to confirm nightly execution.
+
+When a regression escapes to nightly, compare the report and
+`tools/verification-metrics.py --nightly-report` with the last good revision,
+add the failing test or case to required PR coverage as above, and keep the
+nightly full matrix running. Temporary deferral needs the existing quarantine
+evidence with an owner, defect issue, expiry, assessment, protection and local
+reproduction command; a passing retry is not evidence. Keep the failing case
+in nightly and restore PR blocking when the fix lands.
+
+Before this batch, nightly ran the GCC full suite, archive verification and a
+Clang cache warm without a unified coverage report, compatibility/dependency
+or bounded stress jobs. After it, those matrices run nightly and the report
+proves moved cases executed. Retained coverage is the GCC full suite, archive
+and quarantine/deferred checks plus the new Clang, FFmpeg 6.1/8, minimal and
+stress checks. Rollback is limited to removing the added jobs and
+`nightly-coverage-report` step from `.github/workflows/nightly.yml`, the
+`nightly` metadata in `tests/expected-inventory.json`, and
+`tools/nightly-report.py`, `tools/nightly-status.sh`,
+`tools/nightly-stress.sh` and `tests/test-nightly-*.sh`; the existing GCC
+full, archive, Clang cache, quarantine and deferred-selection behaviour remain
+intact, and PR selection is unchanged.
 
 ## Real audio hardware and live radio
 

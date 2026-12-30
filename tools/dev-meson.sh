@@ -240,6 +240,12 @@ dev_meson_cmd_distclean()
 		printf 'dev-meson: removed build/mcp\n'
 		_dm_removed=$((_dm_removed + 1))
 	fi
+	_dm_preflight_dir=$root/build/preflight
+	if [ -d "$_dm_preflight_dir" ] || [ -L "$_dm_preflight_dir" ]; then
+		rm -rf -- "$_dm_preflight_dir" || return $?
+		printf 'dev-meson: removed build/preflight\n'
+		_dm_removed=$((_dm_removed + 1))
+	fi
 	if [ -d "$root/build" ]; then
 		rmdir "$root/build" 2>/dev/null || :
 	fi

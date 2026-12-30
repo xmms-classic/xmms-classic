@@ -44,9 +44,13 @@ $2"
 		shift
 		break
 		;;
-	*)
+	-*)
 		echo "run-test.sh: unknown option: $1" >&2
 		exit 2
+		;;
+	*)
+		# The first non-option begins the test command; `--` stays accepted.
+		break
 		;;
 	esac
 done
@@ -104,6 +108,8 @@ test_started_at=0
 test_token=
 lock_file="/tmp/xmms-classic-xvfb-$(id -u).lock"
 command_label=$(printf '%s ' "$@" | cut -c1-300)
+result_kind=
+result_status=
 
 fail_environment()
 {
@@ -329,14 +335,77 @@ current_phase()
 	printf 'unknown'
 }
 
+current_load()
+{
+	if [ -r /proc/loadavg ]; then
+		cut -d' ' -f1-3 /proc/loadavg 2>/dev/null || printf 'unknown'
+	else
+		printf 'unknown'
+	fi
+}
+
+runner_profile()
+{
+	if [ -n "${XMMS_PROFILE:-}" ]; then
+		printf '%s' "$XMMS_PROFILE"
+	elif [ -n "${MESON_BUILD_ROOT:-}" ]; then
+		basename "$MESON_BUILD_ROOT"
+	else
+		basename "$(dirname "$PWD")"
+	fi
+}
+
+log_diagnostic()
+{
+	_kind=$1
+	_status_field=$2
+	result_kind=$_kind
+	result_status=$3
+	_now=$(date +%s)
+	_elapsed=$((_now - test_started_at))
+	printf 'run-test.sh: %s: %scommand=%s phase=%s elapsed=%ss limit=%ss display=%s profile=%s load=%s processes=%s\n' \
+		"$_kind" "$_status_field" "$command_label" "$(current_phase)" \
+		"$_elapsed" "$runner_timeout" \
+		"${DISPLAY:-none}" "$(runner_profile)" "$(current_load)" \
+		"$(process_summary "$test_pid")" >&2
+}
+
 log_stuck()
 {
 	_kind=$1
-	_now=$(date +%s)
-	_elapsed=$((_now - test_started_at))
-	printf 'run-test.sh: %s: command=%s phase=%s elapsed=%ss limit=%ss processes=%s\n' \
-		"$_kind" "$command_label" "$(current_phase)" \
-		"$_elapsed" "$runner_timeout" "$(process_summary "$test_pid")" >&2
+	case $_kind in
+	TIMEOUT) _status=124 ;;
+	SIGINT) _status=130 ;;
+	SIGTERM) _status=143 ;;
+	*) _status=1 ;;
+	esac
+	log_diagnostic "$_kind" "" "$_status"
+}
+
+log_failure()
+{
+	log_diagnostic FAILURE "status=$1 " "$1"
+}
+
+preserve_runner_evidence()
+{
+	[ -n "${XMMS_TEST_EVIDENCE_DIR:-}" ] || return 0
+	case "${result_kind:-}" in
+	'' | OK | SKIP) return 0 ;;
+	esac
+	mkdir -p "$XMMS_TEST_EVIDENCE_DIR" 2>/dev/null || return 0
+	_ev=$XMMS_TEST_EVIDENCE_DIR/runner-$$.log
+	{
+		printf 'command=%s\nphase=%s\nresult=%s\nstatus=%s\nelapsed=%ss\nlimit=%ss\ndisplay=%s\nprofile=%s\nload=%s\n' \
+			"$command_label" "$(current_phase)" "${result_kind:-unknown}" \
+			"${result_status:-unknown}" \
+			"$(($(date +%s) - test_started_at))" "$runner_timeout" \
+			"${DISPLAY:-none}" "$(runner_profile)" "$(current_load)"
+		if [ -n "$tmpdir" ] && [ -s "$tmpdir/xvfb.log" ]; then
+			printf '%s\n' '--- xvfb.log ---'
+			cat "$tmpdir/xvfb.log" 2>/dev/null || :
+		fi
+	} > "$_ev" 2>/dev/null || :
 }
 
 setup_timeout_expired()
@@ -382,6 +451,7 @@ cleanup()
 		kill -9 "$watchdog_pid" 2>/dev/null || :
 		wait "$watchdog_pid" 2>/dev/null || :
 	fi
+	preserve_runner_evidence
 	if [ -n "$tmpdir" ]; then
 		rm -rf "$tmpdir"
 	fi
@@ -406,6 +476,20 @@ watchdog_cleanup_paths()
 	fi
 }
 
+watchdog_recover()
+{
+	_pid=$(cat "$test_pid_file" 2>/dev/null || :)
+	_token=$(cat "$token_file" 2>/dev/null || :)
+	_now=$(date +%s)
+	printf 'run-test.sh: WATCHDOG: command=%s phase=%s elapsed=%ss limit=%ss display=%s profile=%s load=%s processes=%s\n' \
+		"$command_label" "$(current_phase)" \
+		"$((_now - test_started_at))" "$runner_timeout" \
+		"${DISPLAY:-none}" "$(runner_profile)" "$(current_load)" \
+		"$(process_summary "$_pid" "$_token")" >&2
+	terminate_test_tree "$_pid" "$_token"
+	watchdog_cleanup_paths
+}
+
 start_watchdog()
 {
 	(
@@ -419,16 +503,7 @@ start_watchdog()
 				''|*[!0-9]*) ;;
 				*)
 					if [ "$_now" -ge "$_deadline" ]; then
-						_pid=$(cat "$test_pid_file" 2>/dev/null || :)
-						_token=$(cat "$token_file" 2>/dev/null || :)
-						printf 'run-test.sh: WATCHDOG: command=%s phase=%s elapsed=%ss limit=%ss processes=%s\n' \
-							"$command_label" \
-							"$(current_phase)" \
-							"$((_now - test_started_at))" \
-							"$runner_timeout" \
-							"$(process_summary "$_pid" "$_token")" >&2
-						terminate_test_tree "$_pid" "$_token"
-						watchdog_cleanup_paths
+						watchdog_recover
 						kill -9 "$$" 2>/dev/null || :
 						exit 0
 					fi
@@ -437,15 +512,7 @@ start_watchdog()
 			fi
 			sleep 1
 		done
-		_pid=$(cat "$test_pid_file" 2>/dev/null || :)
-		_token=$(cat "$token_file" 2>/dev/null || :)
-		_now=$(date +%s)
-		printf 'run-test.sh: WATCHDOG: command=%s phase=%s elapsed=%ss limit=%ss processes=%s\n' \
-			"$command_label" "$(current_phase)" \
-			"$((_now - test_started_at))" "$runner_timeout" \
-			"$(process_summary "$_pid" "$_token")" >&2
-		terminate_test_tree "$_pid" "$_token"
-		watchdog_cleanup_paths
+		watchdog_recover
 	) >/dev/null &
 	watchdog_pid=$!
 }
@@ -617,9 +684,21 @@ if [ "$timed_out" -eq 1 ]; then
 fi
 status=0
 wait "$test_pid" 2>/dev/null || status=$?
-terminate_test_tree "$test_pid"
-test_pid=
 if [ "$timed_out" -eq 1 ]; then
+	result_kind=TIMEOUT
+	result_status=124
+	terminate_test_tree "$test_pid"
+	test_pid=
 	exit 124
 fi
+result_status=$status
+if [ "$status" -eq 77 ]; then
+	result_kind=SKIP
+elif [ "$status" -ne 0 ]; then
+	log_failure "$status"
+else
+	result_kind=OK
+fi
+terminate_test_tree "$test_pid"
+test_pid=
 exit "$status"

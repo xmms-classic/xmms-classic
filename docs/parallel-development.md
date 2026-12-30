@@ -11,17 +11,21 @@ Use one branch and Git worktree per feature.
 The implemented commands, bounds and state layout are documented in
 [docs/dev-profiles.md](dev-profiles.md).
 
-| When | Proposed command | What happens |
+| When | Command | What happens |
 | --- | --- | --- |
 | Trying a change | `just run` | Bring the Meson native build up to date and launch `build/debug/xmms/xmms-classic` with this worktree's development profile. |
-| Checking a specific change | `just test test-xentry` | Build and run the named test in the selected profile. |
-| No focused test fits | `just test` | Run a short, documented smoke suite in the same environment. |
+| Checking a specific change | `just test <name>` | Build and run the affected named test in the selected profile; repeat only affected checks while iterating (under 5 seconds warm). |
+| Routine local check | `just smoke` | Run the canonical ten-test smoke suite in the same environment (under 30 seconds warm). |
+| Final revision before pushing | `just preflight` | Incremental `build/preflight/` build with AAC/ffaudio enabled, static guards, lint, PR selection and offline packaging checks; rejects missing prerequisites, failed checks and required or unexpected skips (target under 5 minutes warm). |
 | Reproducing a CI failure | `just ci` | Run the full gate locally on demand. |
 
 Configure a profile with `just build` or `meson setup build/debug`.
-A configured tree should need only an incremental build. Before
-pushing code, run the focused tests or smoke suite and fix failures. Open a
-draft PR as soon as full feedback would help. Keep the non-player shortcut.
+A configured tree should need only an incremental build. While iterating,
+run `just test <name>` for the affected tests or `just smoke` when no focused
+test fits, and fix failures. After the last code change, run `just preflight`
+once on the final revision; do not repeat the whole preflight for each edit.
+Open a draft PR as soon as full feedback would help. Keep the non-player
+shortcut.
 
 Remove automatic builds from Git hooks, preserving tracker hooks. After a
 checkout, amend, merge or rebase, a direct launch may run stale code and

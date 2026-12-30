@@ -219,6 +219,9 @@ if [ "${1:-}" = --version ]; then
 	exit 0
 fi
 printf 'cppcheck %s\n' "$*" >> "${STUB_LOG:-/dev/null}"
+if [ -n "${STUB_CPPCHECK_DIAG:-}" ]; then
+	printf '%s\n' "$STUB_CPPCHECK_DIAG"
+fi
 if [ "${STUB_CPPCHECK_FAIL:-0}" -ne 0 ]; then
 	printf 'stub cppcheck diagnostic\n' >&2
 	exit "$STUB_CPPCHECK_FAIL"
@@ -794,16 +797,32 @@ else
 	not_ok "lint skips whole-tree Cppcheck when no C source changed (rc $rc: $out)"
 fi
 
-# --all still exercises whole-tree Cppcheck on tracked C sources.
+# --all still exercises whole-tree Cppcheck on tracked C sources once under
+# the pinned 2.13.0 profile, using the captured diagnostics for both new
+# diagnostics and stale suppression validation.
 : >"$STUB_LOG"
 rc=0
 out=$(run_q "$controlled_path" lint --all 2>&1) || rc=$?
 if [ "$rc" -eq 0 ] &&
 	grep -F 'cppcheck --quiet' "$STUB_LOG" >/dev/null &&
+	[ "$(grep -c '^cppcheck ' "$STUB_LOG")" -eq 1 ] &&
 	printf '%s\n' "$out" | grep -F 'cppcheck baseline passed' >/dev/null; then
-	ok "lint --all keeps the whole-tree Cppcheck baseline"
+	ok "lint --all keeps the whole-tree Cppcheck baseline in one pinned scan"
 else
-	not_ok "lint --all keeps the whole-tree Cppcheck baseline (rc $rc: $out)"
+	not_ok "lint --all keeps the whole-tree Cppcheck baseline in one pinned scan (rc $rc: $out)"
+fi
+
+: >"$STUB_LOG"
+rc=0
+out=$(STUB_CPPCHECK_DIAG='xmms/base.c:4:5: warning: Stub new diagnostic [uninitvar]' \
+	run_q "$controlled_path" lint --all 2>&1) || rc=$?
+if [ "$rc" -ne 0 ] &&
+	printf '%s\n' "$out" |
+	grep -F "new Cppcheck diagnostic 'uninitvar:xmms/base.c:4'" >/dev/null &&
+	[ "$(grep -c '^cppcheck ' "$STUB_LOG")" -eq 1 ]; then
+	ok "pinned lint rejects an unsuppressed diagnostic from its single scan"
+else
+	not_ok "pinned lint rejects an unsuppressed diagnostic from its single scan (rc $rc: $out)"
 fi
 
 # Shared local scope selector reports docs, agent tooling, and player checks.
@@ -818,12 +837,22 @@ fi
 
 scope_repo=$dir/scope-repo
 mkdir -p "$scope_repo/tools" "$scope_repo/docs" "$scope_repo/.opencode" \
-	"$scope_repo/src" "$scope_repo/tests"
+	"$scope_repo/src" "$scope_repo/tests" "$scope_repo/xmms" \
+	"$scope_repo/Input/ffmpeg" "$scope_repo/Effect/echo_plugin" \
+	"$scope_repo/packaging/debian" "$scope_repo/.github/workflows"
 cp "$tools/classify-changes.sh" "$scope_repo/tools/classify-changes.sh"
 cp "$tools/check-scope.sh" "$scope_repo/tools/check-scope.sh"
 cp "$tools/find-test-targets.py" "$scope_repo/tools/find-test-targets.py"
+cp "$tools/meson-test-selection.sh" "$scope_repo/tools/meson-test-selection.sh"
+cp "$srcdir/tests/expected-inventory.json" "$scope_repo/tests/expected-inventory.json"
 printf 'base\n' >"$scope_repo/README.md"
 printf 'int main(void) { return 0; }\n' >"$scope_repo/src/main.c"
+printf 'base\n' >"$scope_repo/xmms/mainwin.c"
+printf 'base\n' >"$scope_repo/Input/ffmpeg/probe.c"
+printf 'base\n' >"$scope_repo/Effect/echo_plugin/echo.c"
+printf 'base\n' >"$scope_repo/packaging/debian/rules"
+printf 'base\n' >"$scope_repo/.github/workflows/release-gates.yml"
+printf 'base\n' >"$scope_repo/meson.build"
 printf 'base\n' >"$scope_repo/tests/test-ctrlserver-order.c"
 printf 'base\n' >"$scope_repo/tests/test-playlist-notify-late.c"
 printf 'base\n' >"$scope_repo/tests/test-ffaudio-playlist-identity.c"
@@ -1020,6 +1049,110 @@ if (cd "$scope_repo" && sh tools/check-scope.sh upstream) | grep -qx 'Scope: pla
 	ok "classifies a staged move from C to docs as a player change"
 else
 	not_ok "classifies a staged move from C to docs as a player change"
+fi
+
+scope_reset()
+{
+	git -C "$scope_repo" reset -q --hard origin/main
+	git -C "$scope_repo" clean -qfd
+}
+
+scope_reset
+printf 'changed\n' >>"$scope_repo/xmms/mainwin.c"
+rc=0
+out=$(cd "$scope_repo" && sh tools/check-scope.sh origin/main 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] &&
+	printf '%s\n' "$out" | grep -F 'Affected areas: window' >/dev/null &&
+	printf '%s\n' "$out" | grep -F '  window: xmms/mainwin.c' >/dev/null &&
+	printf '%s\n' "$out" | grep -F 'Matching local and CI test selection (XMMS_CHANGE_AREAS=window)' >/dev/null &&
+	printf '%s\n' "$out" | grep -F 'test-window-positions' >/dev/null &&
+	printf '%s\n' "$out" | grep -F 'deferred area tests' >/dev/null &&
+	printf '%s\n' "$out" | grep -F 'just pinned lint' >/dev/null; then
+	ok "check-scope reports affected areas, reasons, matching selection and deferrals"
+else
+	not_ok "check-scope reports affected areas, reasons, matching selection and deferrals (rc $rc: $out)"
+fi
+scope_reset
+
+printf 'changed\n' >>"$scope_repo/xmms/mainwin.c"
+printf 'changed\n' >>"$scope_repo/Input/ffmpeg/probe.c"
+rc=0
+out=$(cd "$scope_repo" && sh tools/check-scope.sh origin/main 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] &&
+	printf '%s\n' "$out" | grep -F 'Affected areas: window audio' >/dev/null &&
+	printf '%s\n' "$out" | grep -F '  window: xmms/mainwin.c' >/dev/null &&
+	printf '%s\n' "$out" | grep -F '  audio: Input/ffmpeg/probe.c' >/dev/null &&
+	printf '%s\n' "$out" | grep -F 'test-window-positions' >/dev/null &&
+	printf '%s\n' "$out" | grep -F 'test-output-core' >/dev/null; then
+	ok "check-scope unions mixture areas in local and CI selection"
+else
+	not_ok "check-scope unions mixture areas in local and CI selection (rc $rc: $out)"
+fi
+scope_reset
+
+git -C "$scope_repo" mv Input/ffmpeg/probe.c Effect/echo_plugin/renamed.c
+rc=0
+out=$(cd "$scope_repo" && sh tools/check-scope.sh origin/main 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] &&
+	printf '%s\n' "$out" | grep -F 'Affected areas: audio plugins' >/dev/null &&
+	printf '%s\n' "$out" | grep -F '  audio: Input/ffmpeg/probe.c' >/dev/null &&
+	printf '%s\n' "$out" | grep -F '  plugins: Effect/echo_plugin/renamed.c' >/dev/null; then
+	ok "check-scope classifies both sides of a rename conservatively"
+else
+	not_ok "check-scope classifies both sides of a rename conservatively (rc $rc: $out)"
+fi
+scope_reset
+
+git -C "$scope_repo" rm -q xmms/mainwin.c
+rc=0
+out=$(cd "$scope_repo" && sh tools/check-scope.sh origin/main 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] &&
+	printf '%s\n' "$out" | grep -F 'Affected areas: window' >/dev/null &&
+	printf '%s\n' "$out" | grep -F '  window: xmms/mainwin.c' >/dev/null; then
+	ok "check-scope classifies a deletion by its removed path"
+else
+	not_ok "check-scope classifies a deletion by its removed path (rc $rc: $out)"
+fi
+scope_reset
+
+printf 'new\n' >"$scope_repo/packaging/debian/untracked-rule"
+rc=0
+out=$(cd "$scope_repo" && sh tools/check-scope.sh origin/main 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] &&
+	printf '%s\n' "$out" | grep -F 'Affected areas: packaging' >/dev/null &&
+	printf '%s\n' "$out" | grep -F '  packaging: packaging/debian/untracked-rule' >/dev/null &&
+	printf '%s\n' "$out" | grep -F 'test-package-recipes' >/dev/null; then
+	ok "check-scope classifies untracked local files"
+else
+	not_ok "check-scope classifies untracked local files (rc $rc: $out)"
+fi
+scope_reset
+
+mkdir -p "$scope_repo/unknown"
+printf 'new\n' >"$scope_repo/unknown/file.bin"
+rc=0
+out=$(cd "$scope_repo" && sh tools/check-scope.sh origin/main 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] &&
+	printf '%s\n' "$out" | grep -F 'Affected areas: window audio plugins packaging ci build' >/dev/null &&
+	printf '%s\n' "$out" | grep -F 'Fallback: unknown/file.bin (conservative: all areas)' >/dev/null &&
+	printf '%s\n' "$out" | grep -F 'test-window-positions' >/dev/null &&
+	printf '%s\n' "$out" | grep -F 'test-output-core' >/dev/null; then
+	ok "check-scope uses all areas as a conservative fallback for unknown paths"
+else
+	not_ok "check-scope uses all areas as a conservative fallback for unknown paths (rc $rc: $out)"
+fi
+scope_reset
+
+rc=0
+out=$(cd "$scope_repo" && sh tools/check-scope.sh no-such-base 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] &&
+	printf '%s\n' "$out" | grep -F 'check-scope: warning: base ref' >/dev/null &&
+	printf '%s\n' "$out" | grep -F 'Scope: player' >/dev/null &&
+	printf '%s\n' "$out" | grep -F 'Affected areas: window audio plugins packaging ci build' >/dev/null &&
+	printf '%s\n' "$out" | grep -F 'just pinned lint' >/dev/null; then
+	ok "check-scope uses a conservative player fallback when the base is unavailable"
+else
+	not_ok "check-scope uses a conservative player fallback when the base is unavailable (rc $rc: $out)"
 fi
 
 parser_fixture=$dir/parser-fixture

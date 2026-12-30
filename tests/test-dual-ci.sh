@@ -148,6 +148,105 @@ expect_scope()
 	fi
 }
 
+all_areas='window audio plugins packaging ci build'
+
+expect_areas()
+{
+	description=$1
+	expected=$2
+	event=$3
+	input=$4
+	actual=$(printf '%s\n' "$input" |
+		sh "$srcdir/tools/classify-changes.sh" --areas "$event") || actual="error"
+	if [ "$actual" = "$expected" ]; then
+		ok "$description"
+	else
+		not_ok "$description (got $actual, expected $expected)"
+	fi
+}
+
+expect_explain()
+{
+	description=$1
+	expected_substring=$2
+	event=$3
+	input=$4
+	actual=$(printf '%s\n' "$input" |
+		sh "$srcdir/tools/classify-changes.sh" --explain "$event") || actual="error"
+	if printf '%s\n' "$actual" | grep -F -- "$expected_substring" >/dev/null; then
+		ok "$description"
+	else
+		not_ok "$description (missing '$expected_substring' in: $actual)"
+	fi
+}
+
+expect_plan_contains()
+{
+	description=$1
+	areas=$2
+	expected=$3
+	actual=$(sh "$srcdir/tools/meson-test-selection.sh" --plan "$areas" 2>&1) ||
+		actual="error"
+	if printf '%s\n' "$actual" | grep -F -- "$expected" >/dev/null; then
+		ok "$description"
+	else
+		not_ok "$description (missing '$expected')"
+	fi
+}
+
+extract_gates_summary()
+{
+	awk '
+		/^  gates:/ { in_gates = 1; next }
+		in_gates && /^  [A-Za-z0-9_-]+:/ { exit }
+		in_gates && /^      - name: Evaluate gates/ { in_step = 1; next }
+		in_gates && in_step && /^        run: \|/ { in_run = 1; next }
+		in_gates && in_run && /^          / {
+			sub(/^          /, "")
+			print
+			next
+		}
+		in_gates && in_run && !/^          / { exit }
+	' "$srcdir/.github/workflows/release-gates.yml"
+}
+
+expect_summary()
+{
+	description=$1
+	expected=$2
+	tri_res=$3
+	tri_scope=$4
+	code=$5
+	packages=$6
+	tool_res=$7
+	lint_res=$8
+	archive_res=$9
+	meson_res=${10}
+	rendered=$(extract_gates_summary | sed \
+		-e "s|\${{ needs.triage.result }}|$tri_res|g" \
+		-e "s|\${{ needs.triage.outputs.scope }}|$tri_scope|g" \
+		-e "s|\${{ needs.triage.outputs.code }}|$code|g" \
+		-e "s|\${{ needs.triage.outputs.packages }}|$packages|g" \
+		-e "s|\${{ needs.tooling.result }}|$tool_res|g" \
+		-e "s|\${{ needs.build-test.result }}|$lint_res|g" \
+		-e "s|\${{ needs.archive.result }}|$archive_res|g" \
+		-e "s|\${{ needs.meson.result }}|$meson_res|g")
+	rc=0
+	out=$(printf '%s\n' "$rendered" | sh 2>&1) || rc=$?
+	matched=false
+	if [ "$expected" = pass ] && [ "$rc" -eq 0 ]; then
+		matched=true
+	elif [ "$expected" = fail ] && [ "$rc" -ne 0 ]; then
+		matched=true
+	fi
+	if [ "$matched" = true ]; then
+		ok "$description"
+	else
+		not_ok "$description (rc $rc)"
+		printf '%s\n' "$out" >&2
+	fi
+}
+
 for file in \
 	Justfile \
 	tools/check-scope.sh \
@@ -233,6 +332,29 @@ require_text .github/workflows/release-gates.yml \
 require_text .github/workflows/release-gates.yml \
 	'needs.tooling.result' \
 	'checks the tooling worker in the gates summary'
+require_text .github/workflows/release-gates.yml \
+	'Archive verification failed; see the archive job.' \
+	'reports archive failures in the required summary'
+expect_summary 'accepts a valid staged archive summary' pass \
+	success player true true success success success success
+expect_summary 'fails the required summary when archive validation fails' fail \
+	success player true true success success failure success
+expect_summary 'accepts a player change with archive deferred' pass \
+	success player true false success success skipped success
+expect_summary 'rejects an unexpected archive failure when deferred' fail \
+	success player true false success success failure success
+expect_summary 'rejects a skipped required archive check' fail \
+	success player true true success success skipped success
+expect_summary 'accepts an agent-tooling fast path' pass \
+	success agent-tooling false false success skipped skipped skipped
+expect_summary 'rejects a missing tooling worker result' fail \
+	success agent-tooling false false '' skipped skipped skipped
+expect_summary 'rejects a missing C lint worker result' fail \
+	success player true false success '' skipped success
+expect_summary 'rejects a missing Meson worker result' fail \
+	success player true false success success skipped ''
+expect_summary 'rejects a missing required archive result' fail \
+	success player true true success success '' success
 
 # The shared classifier keeps docs, site, markdown, and explicit agent-tooling
 # paths off the player heavy path. Local Just commands, developer and agent
@@ -370,6 +492,114 @@ expect_packages 'runs archive for workflow changes' true \
 	pull_request '.github/workflows/release-gates.yml'
 expect_packages 'keeps manual dispatches on archive and package paths' true \
 	workflow_dispatch ''
+
+# Affected-area classification feeds targeted additions to the player PR core.
+# Docs and agent tooling stay off the player tier and select no areas.
+expect_areas 'classifies window source changes' window \
+	pull_request 'xmms/mainwin.c'
+expect_areas 'classifies CoverViewerXP changes as window' window \
+	pull_request 'General/coverviewerxp/cvr_window.c'
+expect_areas 'classifies audio input changes' audio \
+	pull_request 'Input/ffmpeg/probe.c'
+expect_areas 'classifies audio output changes' audio \
+	pull_request 'Output/core/output_core.c'
+expect_areas 'classifies plugin changes' plugins \
+	pull_request 'Effect/echo_plugin/echo.c'
+expect_areas 'classifies visualization plugin changes' plugins \
+	pull_request 'vis/plugins/christmas_santa_dj/christmas_santa_dj.c'
+expect_areas 'classifies packaging changes' packaging \
+	pull_request 'packaging/debian/rules'
+expect_areas 'classifies CI workflow changes' ci \
+	pull_request '.github/workflows/release-gates.yml'
+expect_areas 'classifies build definition changes' build \
+	pull_request 'meson.build'
+expect_areas 'classifies mixed area changes in canonical order' \
+	'window audio plugins packaging ci build' \
+	pull_request 'meson.build
+packaging/debian/rules
+xmms/mainwin.c
+Input/ffmpeg/probe.c
+Effect/echo_plugin/echo.c
+.github/workflows/release-gates.yml'
+expect_areas 'classifies renamed old and new paths conservatively' \
+	'audio plugins' \
+	pull_request 'Input/ffmpeg/probe.c
+Effect/renamed/probe.c'
+expect_areas 'classifies deleted paths by their changed path' \
+	plugins pull_request 'Effect/removed/plugin.c'
+expect_areas 'uses all areas as a conservative fallback for unknown paths' \
+	"$all_areas" pull_request 'unknown/file.bin'
+expect_areas 'accepts --areas with paths as arguments' window \
+	pull_request 'xmms/mainwin.c'
+expect_areas 'selects no areas for docs-only changes' '' \
+	pull_request 'docs/releases.md'
+expect_areas 'selects no areas for agent-tooling changes' '' \
+	pull_request 'tools/opencode/session_report.py'
+expect_areas 'selects all areas for manual dispatches' "$all_areas" \
+	workflow_dispatch 'docs/releases.md'
+if [ "$(sh "$srcdir/tools/classify-changes.sh" --areas pull_request xmms/mainwin.c)" = window ]; then
+	ok 'accepts --areas with changed paths as arguments'
+else
+	not_ok 'accepts --areas with changed paths as arguments'
+fi
+if [ -z "$(printf '' | sh "$srcdir/tools/classify-changes.sh" --areas pull_request)" ]; then
+	not_ok 'uses all areas as a conservative fallback for empty input'
+else
+	empty_areas=$(printf '' | sh "$srcdir/tools/classify-changes.sh" --areas pull_request)
+	if [ "$empty_areas" = "$all_areas" ]; then
+		ok 'uses all areas as a conservative fallback for empty input'
+	else
+		not_ok "uses all areas as a conservative fallback for empty input (got $empty_areas)"
+	fi
+fi
+expect_explain 'explains window selection reasons and deferrals' \
+	'reason: window: xmms/mainwin.c' \
+	pull_request 'xmms/mainwin.c'
+expect_explain 'lists deferred areas for a focused change' \
+	'deferred-areas: audio plugins packaging ci build' \
+	pull_request 'xmms/mainwin.c'
+expect_explain 'marks unknown paths with a conservative fallback' \
+	'fallback: unknown/file.bin' \
+	pull_request 'unknown/file.bin'
+
+# Local and CI plans use the same inventory area mapping.
+expect_plan_contains 'plan selects window area tests' window \
+	'meson-test-selection: plan areas (1): window'
+expect_plan_contains 'plan adds targeted window tests' window \
+	'meson-test-selection: added area tests (8 tests):'
+expect_plan_contains 'plan includes the window test in the PR core' window \
+	'test-window-positions'
+expect_plan_contains 'plan lists deferred area tests' window \
+	'meson-test-selection: deferred area tests'
+expect_plan_contains 'plan defers audio area tests for a window change' window \
+	'audio (11 tests):'
+expect_plan_contains 'plan unions mixture areas' 'window audio' \
+	'meson-test-selection: plan areas (2): window audio'
+expect_plan_contains 'plan mixture selects audio tests' 'window audio' \
+	'test-output-core'
+expect_plan_contains 'plan mixture keeps window tests' 'window audio' \
+	'test-window-positions'
+expect_plan_contains 'plan falls back to all areas for unknown names' bogus \
+	'meson-test-selection: plan areas (6): window audio plugins packaging ci build'
+expect_plan_contains 'plan fallback warns about unknown areas' bogus \
+	'unknown change area'
+expect_plan_contains 'plan with no areas keeps the base PR selection' '' \
+	'meson-test-selection: added area tests (0 tests)'
+expect_plan_contains 'plan prints area reasons' window \
+	'meson-test-selection: reason: window --'
+
+require_text .github/workflows/release-gates.yml \
+	'areas: ${{ steps.classify.outputs.areas }}' \
+	'publishes classified areas from triage'
+require_text .github/workflows/release-gates.yml \
+	'XMMS_CHANGE_AREAS: ${{ needs.triage.outputs.areas }}' \
+	'passes triage areas to the Meson selection'
+require_text .github/workflows/release-gates.yml \
+	'classify-changes.sh --explain' \
+	'prints classification reasons in CI triage'
+require_text .github/workflows/release-gates.yml \
+	'ghcr.io/xmms-classic/xmms-classic/ci-noble@sha256:' \
+	'keeps the pinned noble image for release gates'
 require_text .github/workflows/release-gates.yml \
 	"needs.triage.outputs.packages == 'true'" \
 	'gates the archive worker on packaging inputs'
@@ -394,9 +624,11 @@ if [ -f .github/workflows/ci.yml ]; then
 		'shares the step commands with ci.yml'
 	require_text .github/workflows/ci.yml 'tools/classify-changes.sh' \
 		'shares the changed-path classifier with ci.yml'
-	require_text .github/workflows/ci.yml 'meson-test build/ci audio-fast' \
-		'runs the shared fast audio selection on pull requests'
-	for job in ffmpeg-enabled ffmpeg-minimal meson; do
+	require_text .github/workflows/ci.yml 'meson-rebuild build/ffmpeg-enabled' \
+		'keeps the incremental rebuild check in the consolidated enabled job'
+	require_absent_text .github/workflows/ci.yml 'meson-test build/ci audio-fast' \
+		'does not repeat the enabled fast audio suite in a duplicate CI job'
+	for job in ffmpeg-enabled ffmpeg-minimal; do
 		if [ "$(job_gate .github/workflows/ci.yml "$job")" = gated ]; then
 			ok "gates the heavy CI job $job on the classifier"
 		else
@@ -413,8 +645,9 @@ if [ -f .github/workflows/ci.yml ]; then
 else
 	ok "shares the step commands with ci.yml (skipped: not shipped in this tree)"
 	ok "shares the changed-path classifier with ci.yml (skipped: not shipped in this tree)"
-	ok "runs the shared fast audio selection on pull requests (skipped: not shipped in this tree)"
-	for job in ffmpeg-enabled ffmpeg-minimal meson; do
+	ok "keeps the incremental rebuild check in the consolidated enabled job (skipped: not shipped in this tree)"
+	ok "does not repeat the enabled fast audio suite in a duplicate CI job (skipped: not shipped in this tree)"
+	for job in ffmpeg-enabled ffmpeg-minimal; do
 		ok "gates the heavy CI job $job on the classifier (skipped: not shipped in this tree)"
 	done
 	for job in encoding comment-ratio file-length; do
@@ -475,15 +708,146 @@ rc=0
 PATH="$dir/bin:$PATH" MESON_STUB_LOG="$dir/pr.log" \
 	sh "$srcdir/tools/meson-test-selection.sh" build/test pr --no-rebuild \
 	> "$dir/pr.out" 2>&1 || rc=$?
-if [ "$rc" -eq 0 ] && [ "$(wc -l < "$dir/pr.log")" -eq 2 ] &&
+if [ "$rc" -eq 0 ] && [ "$(wc -l < "$dir/pr.log")" -eq 3 ] &&
 	grep -Fq 'test -C build/test --no-rebuild test-charset-repair test-ctrlproto' "$dir/pr.log" &&
 	grep -Fq 'test-golden-parity test-prefsclient test-prefsclient-baseline' "$dir/pr.log" &&
 	! grep -q 'test-c-lint' "$dir/pr.log" &&
 	grep -Fxq 'test -C build/test --no-rebuild --suite audio-fast --print-errorlogs --logbase pr-audio-fast' "$dir/pr.log" &&
+	grep -Fq -- '--logbase pr-quarantine' "$dir/pr.log" &&
+	grep -Fq 'test-enlarge-wm-layout' "$dir/pr.log" &&
 	grep -Fq 'meson-test-selection: pr core' "$dir/pr.out"; then
-	ok 'PR selection runs an explicit core and separate fast-audio invocation'
+	ok 'PR selection runs an explicit core, separate fast-audio and separate quarantine invocation'
 else
 	not_ok "PR selection runs an explicit core and separate fast-audio invocation (rc $rc)"
+fi
+
+: > "$dir/window.log"
+rc=0
+PATH="$dir/bin:$PATH" MESON_STUB_LOG="$dir/window.log" \
+	XMMS_CHANGE_AREAS=window \
+	sh "$srcdir/tools/meson-test-selection.sh" build/test pr --no-rebuild \
+	> "$dir/window.out" 2>&1 || rc=$?
+if [ "$rc" -eq 0 ] && [ "$(wc -l < "$dir/window.log")" -eq 3 ] &&
+	grep -Fq 'test-charset-repair' "$dir/window.log" &&
+	grep -Fq 'test-window-positions' "$dir/window.log" &&
+	! grep -Fq 'test-output-core' "$dir/window.log" &&
+	grep -Fxq 'test -C build/test --no-rebuild --suite audio-fast --print-errorlogs --logbase pr-audio-fast' "$dir/window.log" &&
+	grep -Fq -- '--logbase pr-quarantine' "$dir/window.log"; then
+	ok 'window changes add targeted tests to the PR core without unrelated areas'
+else
+	not_ok "window changes add targeted tests to the PR core without unrelated areas (rc $rc)"
+fi
+
+mkdir -p "$dir/areacheck/meson-logs"
+python3 - "$srcdir/tests/expected-inventory.json" \
+	"$dir/areacheck/meson-logs" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+inventory = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+logs = Path(sys.argv[2])
+tests = inventory["tests"]
+pr = inventory["pr"]
+areas = pr["areas"]
+core = list(pr["core"])
+area_tests = sorted(
+    name for name in areas["window"].get("tests", []) if name not in core
+)
+for name in area_tests:
+    core.append(name)
+suite_tests = sorted(
+    name
+    for name, entry in tests.items()
+    if any(suite in entry.get("suites", []) for suite in pr["suites"])
+)
+
+def entry(name):
+    cases = tests[name].get("required_cases", [])
+    return {
+        "name": name,
+        "result": "OK",
+        "stdout": "".join(f"ok {i} {case}\n" for i, case in enumerate(cases, 1)),
+        "stderr": "",
+    }
+
+quarantine_tests = sorted(
+    item["test"] for item in inventory.get("quarantine", {}).get("entries", [])
+)
+for filename, names in (
+    ("pr-core.json", core),
+    ("pr-audio-fast.json", suite_tests),
+    ("pr-quarantine.json", quarantine_tests),
+):
+    with (logs / filename).open("w", encoding="utf-8") as stream:
+        for name in names:
+            stream.write(json.dumps(entry(name)) + "\n")
+PY
+rc=0
+out=$(XMMS_CHANGE_AREAS=window sh "$srcdir/tools/meson-test-selection.sh" \
+	"$dir/areacheck" pr --check-results 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] && printf '%s\n' "$out" | grep -q 'PR results OK'; then
+	ok 'strict PR result check accepts selected area tests'
+else
+	not_ok "strict PR result check accepts selected area tests (rc $rc)"
+	printf '%s\n' "$out" >&2
+fi
+python3 - "$dir/areacheck/meson-logs/pr-core.json" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+path = Path(sys.argv[1])
+lines = [
+    line for line in path.read_text(encoding="utf-8").splitlines()
+    if json.loads(line).get("name") != "test-window-positions"
+]
+path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+PY
+rc=0
+out=$(XMMS_CHANGE_AREAS=window sh "$srcdir/tools/meson-test-selection.sh" \
+	"$dir/areacheck" pr --check-results 2>&1) || rc=$?
+if [ "$rc" -ne 0 ] &&
+	printf '%s\n' "$out" | grep -q 'omitted required PR core test result: test-window-positions'; then
+	ok 'strict PR result check rejects a missing selected area result'
+else
+	not_ok "strict PR result check rejects a missing selected area result (rc $rc)"
+	printf '%s\n' "$out" >&2
+fi
+
+mkdir -p "$dir/list-build/meson-info"
+python3 - "$srcdir/tests/expected-inventory.json" \
+	"$dir/list-build/meson-info/intro-tests.json" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+inventory = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+entries = [
+    {
+        "name": name,
+        "suite": ["xmms-classic:" + suite for suite in entry["suites"]],
+    }
+    for name, entry in inventory["tests"].items()
+]
+Path(sys.argv[2]).write_text(json.dumps(entries), encoding="utf-8")
+PY
+rc=0
+out=$(XMMS_CHANGE_AREAS=window sh "$srcdir/tools/meson-test-selection.sh" \
+	"$dir/list-build" pr --list 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] &&
+	printf '%s\n' "$out" | grep -Fq 'change areas (selected: window; deferred: audio plugins packaging ci build):' &&
+	printf '%s\n' "$out" | grep -Fq 'reason: window --' &&
+	printf '%s\n' "$out" | grep -Fq 'added area tests (8 tests):' &&
+	printf '%s\n' "$out" | grep -Fq 'deferred area tests' &&
+	printf '%s\n' "$out" | grep -Fq 'pr core (42 tests):' &&
+	printf '%s\n' "$out" | grep -Fq 'comparison OK' &&
+	printf '%s\n' "$out" | grep -Fq 'test-window-positions' &&
+	printf '%s\n' "$out" | grep -Fq 'test-output-core'; then
+	ok 'CI selection report matches the local area plan with reasons and deferrals'
+else
+	not_ok "CI selection report matches the local area plan with reasons and deferrals (rc $rc)"
+	printf '%s\n' "$out" >&2
 fi
 
 rc=0
@@ -521,6 +885,22 @@ if PATH="$dir/failbin:$PATH" sh "$srcdir/tools/meson-test-selection.sh" \
 	not_ok 'a required PR test failure stops the selection'
 else
 	ok 'a required PR test failure stops the selection'
+fi
+
+mkdir -p "$dir/build/drag/meson-logs"
+printf '%s\n' \
+	'{"name":"test-first-drag-e2e","stdout":"not ok - first drag assertion failed\n","stderr":"drag diagnostic marker: stationary-press\n","result":"FAIL"}' \
+	> "$dir/build/drag/meson-logs/testlog.json"
+rc=0
+PATH="$dir/failbin:$PATH" sh "$srcdir/tools/meson-test-selection.sh" \
+	"$dir/build/drag" full --no-rebuild > "$dir/drag-fail.out" 2>&1 || rc=$?
+if [ "$rc" -ne 0 ] &&
+	grep -Fq 'not ok - first drag assertion failed' "$dir/drag-fail.out" &&
+	grep -Fq 'drag diagnostic marker: stationary-press' "$dir/drag-fail.out"; then
+	ok 'a failing drag assertion still fails its selected player check with diagnostics'
+else
+	not_ok "a failing drag assertion still fails its selected player check with diagnostics (rc $rc)"
+	cat "$dir/drag-fail.out" >&2
 fi
 
 if [ "$failures" -eq 0 ]; then

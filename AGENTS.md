@@ -62,14 +62,20 @@ multiple sources apply. See `docs/RESEARCH.md`.
    raise caps. Remove entries when files reach 500 lines or fewer or leave
    the tree. Near the cap, split or refactor without deleting comments.
    Run `sh tools/ci-steps.sh` with `file-length-guard` or `comment-ratio-guard`.
-2. Run `just checks-for-diff` before pushing. See `docs/dev-profiles.md`.
-   - Player: `just test <name>` or `just smoke`. Add `just lint` for C changes;
-     run `just pinned lint` before pushing C changes because host Cppcheck can
-     differ from the pinned 2.13.0 gate.
+2. While iterating, run focused `just test <name>` (under 5 seconds warm) or
+   routine `just smoke` (under 30 seconds warm); repeat only affected checks.
+   Run `just checks-for-diff` before pushing and see `docs/dev-profiles.md`.
+   - Player: before pushing the final revision, run `just preflight` after your
+     last code change. It runs static guards, lint, an incremental build with
+     AAC and ffaudio enabled, the shared PR selection and offline packaging
+     checks, rejecting missing prerequisites, failed checks and required or
+     unexpected skips. Add `just pinned lint` before pushing C changes because
+     host Cppcheck can differ from the pinned 2.13.0 gate.
    - Docs: proofread and run `sh tools/ci-steps.sh encoding-guard`.
    - Agent tooling: run its standalone tests only.
 3. Use Conventional Commits. Rebase onto the latest integration branch or
-   `origin/main` as appropriate. Rerun selected checks.
+   `origin/main` as appropriate. Rerun only the affected checks, then rerun
+   `just preflight` on the final revision if code changed.
 4. `git push -u origin <branch>`. Use `--force-with-lease` after rebasing a
    published branch. Use the `pr` skill's template for the batch PR.
 5. Run `gh pr merge --merge <pr>`. Never use `--delete-branch`.

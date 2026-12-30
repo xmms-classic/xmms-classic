@@ -17,9 +17,10 @@
  */
 
 #include <glib.h>
-#include <string.h>
+#include <unistd.h>
 
 #include "test-scale-seams-support.h"
+#include "test-sync-gate-support.h"
 #include "test-spawn-common.h"
 
 static void default_boxes(gint scale, gboolean eq_linked,
@@ -215,6 +216,37 @@ static void test_hundred_toggles_without_drift(void)
 	stop_fixture(&f);
 }
 
+static void test_stale_sync_snapshot_does_not_drop_toggle(void)
+{
+	Layout l = { 1, 40, 40, TRUE, TRUE, TRUE, TRUE, TRUE, FALSE,
+		     FALSE, 275, 232, 0 };
+	Fixture f;
+	Box old_boxes[4], new_boxes[4];
+	gchar *fifo1, *fifo2, *stale;
+	gint writer1, writer2;
+
+	start_fixture(&f, layout_config(&l), TRUE);
+	expected_layout(&l, 1, old_boxes);
+	default_boxes(2, TRUE, TRUE, new_boxes);
+	wait_boxes(&f, old_boxes);
+	install_sync_gate(&f, "gate1", &fifo1);
+	writer1 = open_sync_gate_writer(fifo1);
+	g_assert_cmpint(writer1, >=, 0);
+	install_sync_gate(&f, "gate2", &fifo2);
+	stale = sync_gate_payload(TRUE);
+	write_sync_gate(writer1, stale);
+	close(writer1);
+	g_free(stale);
+	writer2 = open_sync_gate_writer(fifo2);
+	g_assert_cmpint(writer2, >=, 0);
+	toggle_scale(&f, new_boxes);
+	close(writer2);
+	g_free(fifo1);
+	g_free(fifo2);
+	g_assert_cmpint(test_unexpected_x_error, ==, 0);
+	stop_fixture(&f);
+}
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
@@ -243,5 +275,7 @@ int main(int argc, char **argv)
 			test_matched_cover_size_roundtrips);
 	g_test_add_func("/scale-seams/hundred-toggles-without-drift",
 			test_hundred_toggles_without_drift);
+	g_test_add_func("/scale-seams/stale-sync-snapshot-keeps-toggle",
+			test_stale_sync_snapshot_does_not_drop_toggle);
 	return g_test_run();
 }

@@ -16,9 +16,11 @@
  *  Foundation, Inc., 59 Temple Place - Suite 330, Boston, MA 02111-1307, USA.
  */
 #include <glib.h>
-#include <string.h>
+#include <glib/gstdio.h>
+#include <unistd.h>
 
 #include "test-scale-seams-support.h"
+#include "test-sync-gate-support.h"
 #include "test-spawn-common.h"
 
 static gchar *policy_config(const Box boxes[4], gint boxes_scale,
@@ -110,7 +112,8 @@ static void test_explicit_override_enlarge_and_restore(void)
 	Layout l = { 2, 300, 200, TRUE, TRUE, TRUE, TRUE, TRUE, FALSE,
 		     FALSE, 300, 232, 0, 575 };
 	Box old_boxes[4], enlarged[4];
-	gchar *config;
+	gchar *config, *fifo1, *fifo2, *stale;
+	gint writer1, writer2;
 	Fixture f;
 
 	expected_layout(&l, 2, old_boxes);
@@ -121,9 +124,35 @@ static void test_explicit_override_enlarge_and_restore(void)
 	start_fixture(&f, config, TRUE);
 	g_free(config);
 	wait_boxes(&f, old_boxes);
+	install_sync_gate(&f, "gate1", &fifo1);
+	writer1 = open_sync_gate_writer(fifo1);
+	g_assert_cmpint(writer1, >=, 0);
 	toggle_scale(&f, enlarged);
 	toggle_scale(&f, old_boxes);
+	install_sync_gate(&f, "gate2", &fifo2);
+	stale = sync_gate_payload(TRUE);
+	write_sync_gate(writer1, stale);
+	close(writer1);
+	g_free(stale);
+	writer2 = open_sync_gate_writer(fifo2);
+	g_assert_cmpint(writer2, >=, 0);
+	{
+		gchar *sync_path = g_build_filename(f.runtime_dir, ".xmms",
+						    "config.sync", NULL);
+
+		g_remove(sync_path);
+		g_free(sync_path);
+	}
+	close(writer2);
+	g_free(fifo1);
+	g_free(fifo2);
 	quit_fixture(&f);
+	assert_saved_string(&f, "skin_scale", "1.5");
+	assert_saved_string(&f, "skin_autoscale", "TRUE");
+	assert_saved_string(&f, "skin_enlarge", "FALSE");
+	assert_saved_string(&f, "window_scale", "2");
+	restart_fixture(&f, TRUE);
+	wait_boxes(&f, old_boxes);
 	assert_saved_string(&f, "skin_scale", "1.5");
 	assert_saved_string(&f, "skin_autoscale", "TRUE");
 	assert_saved_string(&f, "skin_enlarge", "FALSE");
@@ -186,11 +215,17 @@ static void test_triple_baseline_toggle_is_ignored(void)
 	stop_fixture(&f);
 }
 
-void register_scale_layout_policy_tests(void);
-void register_scale_layout_policy_tests(void)
+void register_scale_layout_policy_representative_tests(void);
+void register_scale_layout_policy_representative_tests(void)
 {
 	g_test_add_func("/scale-layout/explicit-override-enlarge-restore",
 			test_explicit_override_enlarge_and_restore);
+}
+
+void register_scale_layout_policy_tests(void);
+void register_scale_layout_policy_tests(void)
+{
+	register_scale_layout_policy_representative_tests();
 	g_test_add_func("/scale-layout/legacy-opt-out-enlarge-restore",
 			test_legacy_opt_out_baseline_and_restore);
 	g_test_add_func("/scale-layout/triple-baseline-toggle-ignored",

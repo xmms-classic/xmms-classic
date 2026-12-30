@@ -866,14 +866,12 @@ cmd_check()
 		exit 2
 	fi
 	gate_name=check
-	gate_total=4
+	gate_total=3
 	gate_step 1 'build (debug profile)' \
 		run_just_recipe debug build debug || exit $?
-	gate_step 2 'focused tests (debug profile)' \
-		run_just_recipe debug test test-xentry test-util-header test-xmms-paths || exit $?
-	gate_step 3 'lint (Cppcheck and changed-code checks)' \
+	gate_step 2 'lint (Cppcheck and changed-code checks)' \
 		run_just_recipe '' lint || exit $?
-	gate_step 4 'smoke suite (debug profile)' \
+	gate_step 3 'smoke suite (debug profile)' \
 		run_just_recipe debug smoke || exit $?
 	echo "dev-just: check passed"
 }

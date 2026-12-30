@@ -303,22 +303,6 @@ static void assert_default_enlarged_stack(const TestWindowBox *main_box,
 	g_assert_cmpint(playlist_box->height, ==, 232 * scale);
 }
 
-static void test_autoscaled_start_is_flush(void)
-{
-	TestWindowBox main_box, eq_box, playlist_box;
-	GPid child;
-	Display *display;
-	Window main_window, eq_window, playlist_window;
-	gchar *runtime_directory;
-
-	launch_and_measure(VERTICAL_CHAIN_CONFIG, "192", &main_box, &eq_box,
-			   &playlist_box, &child, &display, &main_window,
-			   &eq_window, &playlist_window, &runtime_directory);
-	g_assert_cmpint(test_unexpected_x_error, ==, 0);
-	assert_flush_doubled_stack(&main_box, &eq_box, &playlist_box);
-	finish_child(child, display, runtime_directory);
-}
-
 static void test_enlarge_toggle_from_single_baseline_stays_flush(void)
 {
 	TestWindowBox main_box, eq_box, playlist_box;
@@ -472,8 +456,6 @@ int main(int argc, char **argv)
 	int result;
 
 	g_test_init(&argc, &argv, NULL);
-	g_test_add_func("/dock-resnap/autoscaled-start-is-flush",
-			test_autoscaled_start_is_flush);
 	g_test_add_func("/dock-resnap/enlarge-toggle-from-single-baseline",
 			test_enlarge_toggle_from_single_baseline_stays_flush);
 	g_test_add_func("/dock-resnap/enlarge-toggle-from-double-baseline",

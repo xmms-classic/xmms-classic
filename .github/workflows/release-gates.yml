@@ -56,6 +56,7 @@ jobs:
       code: ${{ steps.classify.outputs.code }}
       scope: ${{ steps.classify.outputs.scope }}
       packages: ${{ steps.classify.outputs.packages }}
+      areas: ${{ steps.classify.outputs.areas }}
     steps:
       - name: Check out the pull request merge commit
         # actions/checkout v7.0.1
@@ -80,9 +81,13 @@ jobs:
             *) code=false ;;
           esac
           packages=$(printf '%s\n' "$files" | sh tools/classify-changes.sh --packages "${{ github.event_name }}")
+          explain=$(printf '%s\n' "$files" | sh tools/classify-changes.sh --explain "${{ github.event_name }}")
+          printf '%s\n' "$explain"
+          areas=$(printf '%s\n' "$files" | sh tools/classify-changes.sh --areas "${{ github.event_name }}")
           echo "code=$code" >> "$GITHUB_OUTPUT"
           echo "scope=$scope" >> "$GITHUB_OUTPUT"
           echo "packages=$packages" >> "$GITHUB_OUTPUT"
+          echo "areas=$areas" >> "$GITHUB_OUTPUT"
 
   tooling:
     name: Tooling contract tests (ubuntu-24.04)
@@ -148,6 +153,7 @@ jobs:
     env:
       LC_ALL: C.UTF-8
       TEST_SELECTION: ${{ github.event_name == 'pull_request' && 'pr' || 'full' }}
+      XMMS_ARCHIVE_LOG_DIR: ${{ github.workspace }}/archive-verification-logs
     steps:
       - name: Check out the tree under test
         # actions/checkout v7.0.1
@@ -207,6 +213,16 @@ jobs:
           set -eu
           XMMS_ARCHIVE_TEST_SELECTION="$TEST_SELECTION" sh tools/source-archive.sh
 
+      - name: Upload archive verification logs
+        if: always()
+        # actions/upload-artifact v7.0.1
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: archive-verification-logs
+          path: archive-verification-logs
+          if-no-files-found: ignore
+          retention-days: 7
+
   meson:
     name: "Meson build with Clang (ubuntu-24.04)"
     needs: triage
@@ -218,6 +234,8 @@ jobs:
       BUILD_DIR: build/ci-clang
       LC_ALL: C.UTF-8
       TEST_SELECTION: ${{ github.event_name == 'pull_request' && 'pr' || 'full' }}
+      XMMS_CHANGE_AREAS: ${{ needs.triage.outputs.areas }}
+      XMMS_PR_REQUIRE_RESULTS: '1'
       XMMS_CI_CCACHE: '1'
       CCACHE_DIR: ${{ github.workspace }}/.ccache
       CCACHE_BASEDIR: ${{ github.workspace }}
@@ -291,6 +309,10 @@ jobs:
         timeout-minutes: 5
         run: sh tools/ci-steps.sh meson-setup "$BUILD_DIR" "$COMPILER"
 
+      - name: Compare PR and full test selections
+        timeout-minutes: 5
+        run: sh tools/meson-test-selection.sh "$BUILD_DIR" "$TEST_SELECTION" --list
+
       - name: Build
         timeout-minutes: 15
         run: |
@@ -300,6 +322,21 @@ jobs:
       - name: Test suite
         timeout-minutes: 20
         run: sh tools/ci-steps.sh meson-test "$BUILD_DIR" "$TEST_SELECTION"
+
+      - name: Report quarantined tests
+        if: always()
+        timeout-minutes: 5
+        run: sh tools/meson-test-selection.sh "$BUILD_DIR" "$TEST_SELECTION" --report-quarantine
+
+      - name: Upload Clang verification logs
+        if: always()
+        # actions/upload-artifact v7.0.1
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: clang-verification-logs
+          path: build/ci-clang/verification-logs
+          if-no-files-found: ignore
+          retention-days: 7
 
   gates:
     name: gates (noble pinned image)
@@ -334,7 +371,10 @@ jobs:
           echo "meson build: ${{ needs.meson.result }}"
           archive_ok=true
           if [ "${{ needs.triage.outputs.packages }}" = true ]; then
-            [ "${{ needs.archive.result }}" = success ] || archive_ok=false
+            if [ "${{ needs.archive.result }}" != success ]; then
+              echo "::error::Archive verification failed; see the archive job."
+              archive_ok=false
+            fi
           else
             echo "Archive verification deferred to packaging changes and nightly."
             if [ "${{ needs.archive.result }}" != success ] && [ "${{ needs.archive.result }}" != skipped ]; then

@@ -63,17 +63,12 @@ for dir in "$srcdir"/vis/plugins/*/third_party "$srcdir"/Input/*/third_party; do
 	fi
 done
 
-strict_error_exit=--error-exitcode=1
-rc=0
-run_cppcheck "$suppressions" "$strict_error_exit" "$@" || rc=$?
-if [ "$rc" -ne 0 ]; then
-	exit "$rc"
-fi
-
 if [ "$version" = "Cppcheck 2.13.0" ]; then
 	diagnostics=$(mktemp)
 	trap 'rm -f "$diagnostics"' EXIT HUP INT TERM
 	rc=0
+	# One scan without suppressions feeds both the new-diagnostic gate and
+	# the stale-suppression policy check in check-cppcheck-suppressions.py.
 	run_cppcheck /dev/null --error-exitcode=0 "$@" \
 		>"$diagnostics" 2>&1 || rc=$?
 	if [ "$rc" -ne 0 ]; then
@@ -81,5 +76,11 @@ if [ "$version" = "Cppcheck 2.13.0" ]; then
 		exit "$rc"
 	fi
 	python3 "$checker" --root "$srcdir" --suppressions "$suppressions" \
-		--diagnostics "$diagnostics"
+		--diagnostics "$diagnostics" --reject-unsuppressed
+else
+	rc=0
+	run_cppcheck "$suppressions" --error-exitcode=1 "$@" || rc=$?
+	if [ "$rc" -ne 0 ]; then
+		exit "$rc"
+	fi
 fi

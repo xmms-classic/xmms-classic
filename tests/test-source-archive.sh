@@ -5,7 +5,7 @@
 # skip only when the required host tools are unavailable.
 set -eu
 
-unset XMMS_ARCHIVE_TEST_SELECTION
+unset XMMS_ARCHIVE_TEST_SELECTION XMMS_ARCHIVE_LOG_DIR
 srcdir=$(CDPATH='' cd -- "${1:-.}" && pwd -P)
 tools=$srcdir/tools
 failures=0
@@ -70,6 +70,7 @@ for file in \
 	meson.build \
 	tools/source-archive.sh \
 	tools/meson-test-selection.sh \
+	tools/test-report.py \
 	tests/test-source-archive.sh \
 	docs/releases.md \
 	docs/dev-profiles.md \
@@ -100,6 +101,18 @@ require_text tools/source-archive.sh 'XMMS_ARCHIVE_TEST_SELECTION' \
 	'accepts the event-dependent archive test selection'
 require_text tools/source-archive.sh 'meson install' \
 	'verifies a staged install'
+require_text tools/source-archive.sh 'staged xmms-classic --version' \
+	'checks the staged player smoke test'
+require_text tools/source-archive.sh 'staged xmms-config --version' \
+	'checks the staged helper smoke test'
+require_text tools/source-archive.sh 'meson_options.txt' \
+	'verifies required archive build inputs'
+require_text tools/source-archive.sh 'tools/meson-test-selection.sh' \
+	'verifies the archive includes the full verification selector'
+require_text tools/source-archive.sh 'PR packaging checks only' \
+	'keeps PR archive verification free of player tests'
+require_text tools/source-archive.sh 'GIT_CEILING_DIRECTORIES' \
+	'blocks Git discovery during archive verification'
 require_text tools/source-archive.sh 'rm -rf build' \
 	'checks build directory cleanup'
 require_text tools/source-archive.sh 'hash_manifest' \
@@ -108,6 +121,14 @@ require_text tools/source-archive.sh '.git' \
 	'rejects Git metadata in archives'
 require_text tools/source-archive.sh 'sha256sum' \
 	'reports archive and binary checksums'
+require_text tools/source-archive.sh 'phase_begin' \
+	'reports extraction, setup, build, tests and install phases'
+require_text tools/source-archive.sh 'preserve_verify_logs' \
+	'preserves verification logs before workspace cleanup'
+require_text tools/source-archive.sh 'tools/test-report.py' \
+	'reports archive test failures with the shared result reporter'
+require_text tools/source-archive.sh 'logs preserved in' \
+	'prints the preserved evidence location'
 require_text .github/workflows/release-gates.yml 'tools/source-archive.sh' \
 	'runs offline archive verification in release gates'
 require_text .github/workflows/release-gates.yml 'gates (noble pinned image)' \
@@ -130,15 +151,26 @@ if ! command -v tar >/dev/null 2>&1 ||
 	! command -v meson >/dev/null 2>&1 ||
 	! command -v ninja >/dev/null 2>&1; then
 	ok "source archive verification passes a clean fixture (skipped: host tools not available)"
+	ok "full archive verification rejects a failing drag test (skipped: host tools not available)"
 	ok "source archive verification accepts the PR selection (skipped: host tools not available)"
+	ok "PR archive rejects a missing installed resource (skipped: host tools not available)"
+	ok "PR archive rejects a wrong staged player version (skipped: host tools not available)"
+	ok "PR archive rejects a wrong staged helper version (skipped: host tools not available)"
+	ok "source archive reports offline setup failures in the setup phase (skipped: host tools not available)"
+	ok "source archive reports compile failures in the build phase (skipped: host tools not available)"
+	ok "source archive verification runs without Git (skipped: host tools not available)"
+	ok "source archive verification rejects changed source contents (skipped: host tools not available)"
 	ok "source archive verification rejects Git metadata (skipped: host tools not available)"
 	ok "source archive verification rejects an incomplete archive (skipped: host tools not available)"
+	ok "source archive verification rejects a missing verification tool (skipped: host tools not available)"
 	ok "source archive verification rejects leftover build files (skipped: host tools not available)"
 	exit "$failures"
 fi
 
 dir=$(mktemp -d "${TMPDIR:-/tmp}/xmms-source-archive-test.XXXXXX")
 trap 'rm -rf "$dir"' EXIT HUP INT TERM
+XMMS_ARCHIVE_LOG_DIR=$dir/archive-logs
+export XMMS_ARCHIVE_LOG_DIR
 
 write_fixture()
 {
@@ -188,8 +220,9 @@ EOF
 	: > "$root/tools/check-cppcheck-suppressions.py"
 	: > "$root/tools/cppcheck-suppressions.txt"
 	cp "$tools/meson-test-selection.sh" "$root/tools/meson-test-selection.sh"
+	cp "$tools/test-report.py" "$root/tools/test-report.py"
 	chmod +x "$root/tools/run-c-lint.sh" "$root/tools/source-archive.sh" \
-		"$root/tools/meson-test-selection.sh"
+		"$root/tools/meson-test-selection.sh" "$root/tools/test-report.py"
 	printf 'int main(void) { return 0; }\n' > "$root/xmms/player.c"
 	printf 'int main(void) { return 0; }\n' > "$root/wmxmms/wmxmms.c"
 	printf 'int main(void) { return 0; }\n' > "$root/prefs/prefs.c"
@@ -207,10 +240,19 @@ EOF
 echo "xmms-classic 0.1.0"
 EOF
 	chmod +x "$root/fixture-install/usr/bin/xmms-classic"
-	for name in xmms-config wmxmms xmms-prefs xmms-vis; do
+	printf '#!/bin/sh\necho "0.1.0"\n' > "$root/fixture-install/usr/bin/xmms-config"
+	chmod +x "$root/fixture-install/usr/bin/xmms-config"
+	for name in wmxmms xmms-prefs xmms-vis; do
 		printf '#!/bin/sh\nexit 0\n' > "$root/fixture-install/usr/bin/$name"
 		chmod +x "$root/fixture-install/usr/bin/$name"
 	done
+	cat > "$root/drag-failure.sh" <<'EOF'
+#!/bin/sh
+echo 'not ok - first drag assertion failed'
+echo 'drag diagnostic marker: stationary-press' >&2
+exit 1
+EOF
+	chmod +x "$root/drag-failure.sh"
 	printf 'header\n' > "$root/fixture-install/usr/include/xmms/plugin.h"
 	printf 'header\n' > "$root/fixture-install/usr/include/xmms/xmmsctrl.h"
 	printf 'lib\n' > "$root/fixture-install/usr/lib/libxmms.so.1.3.1"
@@ -247,6 +289,11 @@ if [ "$rc" -eq 0 ] &&
 	printf '%s\n' "$out" | grep -q 'required tests passed (full selection)' &&
 	printf '%s\n' "$out" | grep -q 'xmms-classic sha256' &&
 	printf '%s\n' "$out" | grep -q 'staged install verified' &&
+	printf '%s\n' "$out" | grep -q 'phase=extraction status=done' &&
+	printf '%s\n' "$out" | grep -q 'phase=setup status=done' &&
+	printf '%s\n' "$out" | grep -q 'phase=build status=done' &&
+	printf '%s\n' "$out" | grep -q 'phase=install status=done' &&
+	printf '%s\n' "$out" | grep -q 'logs preserved in' &&
 	printf '%s\n' "$out" | grep -q 'build cleanup restored source integrity' &&
 	printf '%s\n' "$out" | grep -q 'archive good.tar.gz sha256' &&
 	printf '%s\n' "$out" | grep -q 'verify OK (xmms-0.1.0)'; then
@@ -256,26 +303,156 @@ else
 	printf '%s\n' "$out" >&2
 fi
 
-# An unrelated player failure must not mask the staged install checks.
-printf "test('player-failure', find_program('false'))\n" >> "$good/xmms-0.1.0/meson.build"
+# An unrelated drag assertion must not abort PR archive validation, and it
+# must still fail the full extracted-source check with its diagnostics.
+rm -rf "$dir/archive-logs"
+printf "test('test-first-drag-e2e', find_program('drag-failure.sh'))\n" \
+	>> "$good/xmms-0.1.0/meson.build"
 archive_fixture "$good/xmms-0.1.0" "$dir/pr.tar.gz"
 rc=0
 out=$(sh "$tools/source-archive.sh" verify "$dir/pr.tar.gz" 2>&1) || rc=$?
-if [ "$rc" -ne 0 ] && printf '%s\n' "$out" | grep -q 'required tests failed'; then
-	ok 'full archive verification rejects a failing player test'
+preserved_check=$(find "$dir/archive-logs" -name check.log | head -n 1)
+preserved_report=$(find "$dir/archive-logs" -name report.txt | head -n 1)
+if [ "$rc" -ne 0 ] &&
+	printf '%s\n' "$out" | grep -q 'required tests failed' &&
+	printf '%s\n' "$out" | grep -q 'FAILURE: phase=tests' &&
+	printf '%s\n' "$out" | grep -q 'logs preserved in' &&
+	printf '%s\n' "$out" | grep -Fq 'not ok - first drag assertion failed' &&
+	printf '%s\n' "$out" | grep -Fq 'drag diagnostic marker: stationary-press' &&
+	printf '%s\n' "$out" | grep -q 'kind: assertion' &&
+	printf '%s\n' "$out" | grep -q 'reproduction: XMMS_ARCHIVE_TEST_SELECTION=full just dist' &&
+	printf '%s\n' "$out" | grep -q 'profile: debugoptimized' &&
+	printf '%s\n' "$out" | grep -q 'isolated-run:' &&
+	[ -n "$preserved_check" ] &&
+	grep -Fq 'not ok - first drag assertion failed' "$preserved_check" &&
+	[ -n "$preserved_report" ] &&
+	grep -Fq 'kind: assertion' "$preserved_report"; then
+	ok 'full archive verification rejects a failing drag test with preserved diagnostics'
 else
-	not_ok 'full archive verification rejects a failing player test'
+	not_ok 'full archive verification rejects a failing drag test with preserved diagnostics'
+	printf '%s\n' "$out" >&2
 fi
+rm -rf "$dir/archive-logs"
 
 rc=0
 out=$(XMMS_ARCHIVE_TEST_SELECTION=pr \
 	sh "$tools/source-archive.sh" verify "$dir/pr.tar.gz" 2>&1) || rc=$?
 if [ "$rc" -eq 0 ] &&
 	printf '%s\n' "$out" | grep -q 'staged install verified' &&
-	printf '%s\n' "$out" | grep -q 'build cleanup restored source integrity'; then
-	ok "source archive verification accepts the PR selection"
+	printf '%s\n' "$out" | grep -q 'build cleanup restored source integrity' &&
+	! printf '%s\n' "$out" | grep -q 'required tests failed'; then
+	ok "source archive verification accepts the PR selection despite a drag failure"
 else
-	not_ok "source archive verification accepts the PR selection (rc $rc)"
+	not_ok "source archive verification accepts the PR selection despite a drag failure (rc $rc)"
+	printf '%s\n' "$out" >&2
+fi
+
+nogit=$dir/nogit
+mkdir -p "$nogit"
+cat > "$nogit/git" <<'EOF'
+#!/bin/sh
+echo "source-archive test: unexpected Git invocation" >&2
+exit 127
+EOF
+chmod +x "$nogit/git"
+rc=0
+out=$(PATH="$nogit:$PATH" XMMS_ARCHIVE_TEST_SELECTION=pr \
+	sh "$tools/source-archive.sh" verify "$good_archive" 2>&1) || rc=$?
+if [ "$rc" -eq 0 ] &&
+	printf '%s\n' "$out" | grep -q 'staged install verified'; then
+	ok 'source archive verification runs without Git'
+else
+	not_ok "source archive verification runs without Git (rc $rc)"
+	printf '%s\n' "$out" >&2
+fi
+
+bad_player=$dir/bad-player
+write_fixture "$bad_player/xmms-0.1.0"
+printf '#!/bin/sh\necho "xmms-classic 9.9.9"\n' \
+	> "$bad_player/xmms-0.1.0/fixture-install/usr/bin/xmms-classic"
+archive_fixture "$bad_player/xmms-0.1.0" "$dir/bad-player.tar.gz"
+rc=0
+out=$(XMMS_ARCHIVE_TEST_SELECTION=pr \
+	sh "$tools/source-archive.sh" verify "$dir/bad-player.tar.gz" 2>&1) || rc=$?
+if [ "$rc" -ne 0 ] &&
+	printf '%s\n' "$out" | grep -q 'staged xmms-classic reported' &&
+	printf '%s\n' "$out" | grep -q 'FAILURE: phase=install' &&
+	printf '%s\n' "$out" | grep -q 'logs preserved in'; then
+	ok 'PR archive rejects a wrong staged player version during install'
+else
+	not_ok "PR archive rejects a wrong staged player version (rc $rc)"
+	printf '%s\n' "$out" >&2
+fi
+
+bad_config=$dir/bad-config
+write_fixture "$bad_config/xmms-0.1.0"
+printf '#!/bin/sh\necho "9.9.9"\n' \
+	> "$bad_config/xmms-0.1.0/fixture-install/usr/bin/xmms-config"
+archive_fixture "$bad_config/xmms-0.1.0" "$dir/bad-config.tar.gz"
+rc=0
+out=$(XMMS_ARCHIVE_TEST_SELECTION=pr \
+	sh "$tools/source-archive.sh" verify "$dir/bad-config.tar.gz" 2>&1) || rc=$?
+if [ "$rc" -ne 0 ] &&
+	printf '%s\n' "$out" | grep -q 'staged xmms-config reported'; then
+	ok 'PR archive rejects a wrong staged helper version'
+else
+	not_ok "PR archive rejects a wrong staged helper version (rc $rc)"
+	printf '%s\n' "$out" >&2
+fi
+
+bad_setup=$dir/bad-setup
+write_fixture "$bad_setup/xmms-0.1.0"
+printf "run_command('false', check: true)\n" \
+	>> "$bad_setup/xmms-0.1.0/meson.build"
+archive_fixture "$bad_setup/xmms-0.1.0" "$dir/bad-setup.tar.gz"
+rc=0
+out=$(XMMS_ARCHIVE_TEST_SELECTION=pr XMMS_ARCHIVE_LOG_DIR="$dir/setup-logs" \
+	sh "$tools/source-archive.sh" verify "$dir/bad-setup.tar.gz" 2>&1) || rc=$?
+preserved_configure=$(find "$dir/setup-logs" -name configure.log | head -n 1)
+if [ "$rc" -ne 0 ] &&
+	printf '%s\n' "$out" | grep -q 'offline Meson setup failed' &&
+	printf '%s\n' "$out" | grep -q 'FAILURE: phase=setup' &&
+	printf '%s\n' "$out" | grep -q 'logs preserved in' &&
+	[ -n "$preserved_configure" ]; then
+	ok 'source archive reports offline setup failures in the setup phase'
+else
+	not_ok "source archive reports offline setup failures in the setup phase (rc $rc)"
+	printf '%s\n' "$out" >&2
+fi
+
+bad_build=$dir/bad-build
+write_fixture "$bad_build/xmms-0.1.0"
+printf 'this is not valid C\n' > "$bad_build/xmms-0.1.0/xmms/player.c"
+archive_fixture "$bad_build/xmms-0.1.0" "$dir/bad-build.tar.gz"
+rc=0
+out=$(XMMS_ARCHIVE_TEST_SELECTION=pr XMMS_ARCHIVE_LOG_DIR="$dir/build-logs" \
+	sh "$tools/source-archive.sh" verify "$dir/bad-build.tar.gz" 2>&1) || rc=$?
+preserved_build=$(find "$dir/build-logs" -name build.log | head -n 1)
+if [ "$rc" -ne 0 ] &&
+	printf '%s\n' "$out" | grep -q 'build failed' &&
+	printf '%s\n' "$out" | grep -q 'FAILURE: phase=build' &&
+	printf '%s\n' "$out" | grep -q 'logs preserved in' &&
+	[ -n "$preserved_build" ] &&
+	grep -qi 'error' "$preserved_build"; then
+	ok 'source archive reports compile failures in the build phase'
+else
+	not_ok "source archive reports compile failures in the build phase (rc $rc)"
+	printf '%s\n' "$out" >&2
+fi
+
+tampered=$dir/tampered
+write_fixture "$tampered/xmms-0.1.0"
+printf "run_command('sh', '-c', 'echo //tampered >> xmms/player.c', check: true)\n" \
+	>> "$tampered/xmms-0.1.0/meson.build"
+archive_fixture "$tampered/xmms-0.1.0" "$dir/tampered.tar.gz"
+rc=0
+out=$(XMMS_ARCHIVE_TEST_SELECTION=pr \
+	sh "$tools/source-archive.sh" verify "$dir/tampered.tar.gz" 2>&1) || rc=$?
+if [ "$rc" -ne 0 ] &&
+	printf '%s\n' "$out" | grep -q 'source files changed during archive verification'; then
+	ok 'source archive verification rejects changed source contents'
+else
+	not_ok "source archive verification rejects changed source contents (rc $rc)"
 	printf '%s\n' "$out" >&2
 fi
 
@@ -313,10 +490,28 @@ incomplete_archive=$dir/incomplete.tar.gz
 archive_fixture "$incomplete/xmms-0.1.0" "$incomplete_archive"
 rc=0
 out=$(sh "$tools/source-archive.sh" verify "$incomplete_archive" 2>&1) || rc=$?
-if [ "$rc" -ne 0 ] && printf '%s\n' "$out" | grep -q 'missing meson.build'; then
-	ok "source archive verification rejects an incomplete archive"
+if [ "$rc" -ne 0 ] &&
+	printf '%s\n' "$out" | grep -q 'missing meson.build' &&
+	printf '%s\n' "$out" | grep -q 'FAILURE: phase=extraction' &&
+	printf '%s\n' "$out" | grep -q 'logs preserved in'; then
+	ok "source archive verification rejects an incomplete archive in the extraction phase"
 else
 	not_ok "source archive verification rejects an incomplete archive (rc $rc)"
+	printf '%s\n' "$out" >&2
+fi
+
+missing_tool=$dir/missing-tool
+write_fixture "$missing_tool/xmms-0.1.0"
+rm "$missing_tool/xmms-0.1.0/tools/meson-test-selection.sh"
+missing_tool_archive=$dir/missing-tool.tar.gz
+archive_fixture "$missing_tool/xmms-0.1.0" "$missing_tool_archive"
+rc=0
+out=$(sh "$tools/source-archive.sh" verify "$missing_tool_archive" 2>&1) || rc=$?
+if [ "$rc" -ne 0 ] &&
+	printf '%s\n' "$out" | grep -q 'missing tools/meson-test-selection.sh'; then
+	ok 'source archive verification rejects a missing verification tool'
+else
+	not_ok "source archive verification rejects a missing verification tool (rc $rc)"
 	printf '%s\n' "$out" >&2
 fi
 

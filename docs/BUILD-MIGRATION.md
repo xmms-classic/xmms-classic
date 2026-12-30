@@ -100,7 +100,7 @@ Build as GNU C17 with GCC by default. Verify GCC and Clang in CI. Expose the sel
 
 | Command | Scope |
 | --- | --- |
-| `just check` | Build, focused checks, lint, and smoke tests |
+| `just check` | Build, lint, and smoke tests |
 | `just ci` | Full required tests, formatting checks, analysis, and distribution verification |
 | `just deep-check` | Scheduled or on-demand sanitizers, coverage, and extended diagnostics |
 

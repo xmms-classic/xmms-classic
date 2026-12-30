@@ -80,9 +80,13 @@ require_text tools/dev-just.sh 'UndefinedBehaviorSanitizer smoke suite' \
 require_text tools/dev-just.sh 'coverage unit suite and reports' 'runs coverage in deep-check'
 require_text tools/dev-just.sh 'ThreadSanitizer smoke suite' 'offers TSan in deep-check'
 require_text tools/dev-just.sh 'Valgrind memcheck smoke suite' 'offers Valgrind in deep-check'
-require_text tools/dev-just.sh 'focused tests (debug profile)' 'runs focused tests in check'
 require_text tools/dev-just.sh 'lint (Cppcheck and changed-code checks)' 'runs lint in check'
 require_text tools/dev-just.sh 'smoke suite (debug profile)' 'runs smoke in check'
+if ! grep -F 'focused tests (debug profile)' "$tools/dev-just.sh" >/dev/null; then
+	ok 'does not repeat focused smoke tests as a separate check step'
+else
+	not_ok 'does not repeat focused smoke tests as a separate check step'
+fi
 
 require_text meson.build 'warning_level=1' 'keeps warning_level=1'
 require_text meson.build "'-Wpointer-arith'" 'keeps the legacy pointer-arith warning'
@@ -162,6 +166,20 @@ require_text tests/meson.build "'test-verification-gates'" \
 	'registers the verification contract test with Meson'
 require_text tests/meson.build 'test-verification-gates.sh' \
 	'runs the verification contract test from Meson'
+require_text tests/meson.build "test_timeout_long_args = ['--timeout', '290']" \
+	'centralizes long Meson/runner timeout pairing'
+require_text tests/meson.build "test_timeout_extended_args = ['--timeout', '230']" \
+	'centralizes extended Meson/runner timeout pairing'
+if [ "$(grep -c "'--timeout'" "$srcdir/tests/meson.build")" -eq 2 ]; then
+	ok 'test registrations reuse the shared timeout definitions'
+else
+	not_ok 'test registrations reuse the shared timeout definitions'
+fi
+if ! grep -q "'--'" "$srcdir/tests/meson.build"; then
+	ok 'test registrations pass commands without redundant separators'
+else
+	not_ok 'test registrations pass commands without redundant separators'
+fi
 require_text tests/expected-inventory.json '"test-verification-gates"' \
 	'records the verification contract test in the expected inventory'
 
@@ -170,8 +188,9 @@ if ! command -v just >/dev/null 2>&1 ||
 	! command -v flock >/dev/null 2>&1 ||
 	! command -v timeout >/dev/null 2>&1 ||
 	! command -v python3 >/dev/null 2>&1; then
-	ok "just check runs build, focused tests, lint, and smoke in order (skipped: host tools not available)"
+	ok "just check runs build, lint, and smoke in order without repeating focused smoke tests (skipped: host tools not available)"
 	ok "just check propagates step failures and stops early (skipped: host tools not available)"
+	ok "just check propagates a smoke failure after build and lint (skipped: host tools not available)"
 	ok "just deep-check runs sanitizers, coverage, warning policy, tsan, and valgrind (skipped: host tools not available)"
 	ok "just deep-check propagates failures and keeps optional skips honest (skipped: host tools not available)"
 	ok "warning-policy skips a missing compiler without failing (skipped: host tools not available)"
@@ -418,21 +437,20 @@ rc=0
 out=$(run_just_in "$repo_check" "$fakebin" "$data_check" "$cache_check" \
 	"$sched_check" check 2>&1) || rc=$?
 first_compile=$(line_of '^meson compile -C .*build/debug -j 6$')
-focused_line=$(line_of '^meson test -C .*build/debug --no-rebuild --print-errorlogs test-xentry test-util-header test-xmms-paths$')
 lint_line=$(line_of '^python3 .*run-quality.py lint$')
 smoke_line=$(line_of '^meson test -C .*build/debug --no-rebuild --print-errorlogs --suite smoke$')
 if [ "$rc" -eq 0 ] &&
-	[ -n "$first_compile" ] && [ -n "$focused_line" ] &&
-	[ -n "$lint_line" ] && [ -n "$smoke_line" ] &&
-	[ "$first_compile" -lt "$focused_line" ] &&
-	[ "$focused_line" -lt "$lint_line" ] &&
+	[ -n "$first_compile" ] && [ -n "$lint_line" ] && [ -n "$smoke_line" ] &&
+	[ "$first_compile" -lt "$lint_line" ] &&
 	[ "$lint_line" -lt "$smoke_line" ] &&
-	printf '%s\n' "$out" | grep -q 'dev-just: check: step 1/4: build (debug profile)' &&
-	printf '%s\n' "$out" | grep -q 'dev-just: check: step 4/4 passed: smoke suite (debug profile)' &&
-	printf '%s\n' "$out" | grep -q 'dev-just: check passed'; then
-	ok "just check runs build, focused tests, lint, and smoke in order"
+	printf '%s\n' "$out" | grep -q 'dev-just: check: step 1/3: build (debug profile)' &&
+	printf '%s\n' "$out" | grep -q 'dev-just: check: step 3/3 passed: smoke suite (debug profile)' &&
+	printf '%s\n' "$out" | grep -q 'dev-just: check passed' &&
+	[ "$(grep -c '^meson test ' "$STUB_LOG")" -eq 1 ] &&
+	! grep -q 'test-xentry test-util-header test-xmms-paths' "$STUB_LOG"; then
+	ok "just check runs build, lint, and smoke in order without repeating focused smoke tests"
 else
-	not_ok "just check runs build, focused tests, lint, and smoke in order (rc $rc)"
+	not_ok "just check runs build, lint, and smoke in order without repeating focused smoke tests (rc $rc)"
 fi
 
 : >"$STUB_LOG"
@@ -440,7 +458,7 @@ rc=0
 out=$(STUB_FAIL=compile run_just_in "$repo_check" "$fakebin" "$data_check" \
 	"$cache_check" "$sched_check" check 2>&1) || rc=$?
 if [ "$rc" -ne 0 ] &&
-	printf '%s\n' "$out" | grep -q 'check failed at step 1/4' &&
+	printf '%s\n' "$out" | grep -q 'check failed at step 1/3' &&
 	! grep -q '^meson test ' "$STUB_LOG" &&
 	! grep -q 'run-quality.py' "$STUB_LOG"; then
 	ok "just check fails fast when the build step fails"
@@ -453,12 +471,26 @@ rc=0
 out=$(STUB_LINT_RC=3 run_just_in "$repo_check" "$fakebin" "$data_check" \
 	"$cache_check" "$sched_check" check 2>&1) || rc=$?
 if [ "$rc" -ne 0 ] &&
-	printf '%s\n' "$out" | grep -q 'check failed at step 3/4' &&
-	grep -q -- '--print-errorlogs test-xentry test-util-header test-xmms-paths' "$STUB_LOG" &&
+	printf '%s\n' "$out" | grep -q 'check failed at step 2/3' &&
+	grep -q '^meson compile -C .*build/debug -j 6$' "$STUB_LOG" &&
 	! grep -q -- '--suite smoke' "$STUB_LOG"; then
 	ok "just check propagates lint failure and stops before smoke"
 else
 	not_ok "just check propagates lint failure and stops before smoke (rc $rc)"
+fi
+
+: >"$STUB_LOG"
+rc=0
+out=$(STUB_FAIL=smoke run_just_in "$repo_check" "$fakebin" "$data_check" \
+	"$cache_check" "$sched_check" check 2>&1) || rc=$?
+if [ "$rc" -ne 0 ] &&
+	printf '%s\n' "$out" | grep -q 'check failed at step 3/3' &&
+	grep -q '^meson compile -C .*build/debug -j 6$' "$STUB_LOG" &&
+	grep -q '^python3 .*run-quality.py lint$' "$STUB_LOG" &&
+	! printf '%s\n' "$out" | grep -q 'check passed'; then
+	ok "just check propagates a smoke failure after build and lint"
+else
+	not_ok "just check propagates a smoke failure after build and lint (rc $rc)"
 fi
 
 repo_deep=$dir/repo-deep
@@ -641,6 +673,457 @@ if [ "$rc" -eq 0 ] &&
 	ok "audio flag comparison skips a missing compiler honestly"
 else
 	not_ok "audio flag comparison skips a missing compiler honestly (rc $rc)"
+fi
+
+require_text .github/workflows/release-gates.yml \
+	'sh tools/meson-test-selection.sh "$BUILD_DIR" "$TEST_SELECTION" --list' \
+	'compares PR and full selections in the release-gates Meson worker'
+require_text .github/workflows/release-gates.yml \
+	"XMMS_PR_REQUIRE_RESULTS: '1'" \
+	'enforces strict PR result checks in the release-gates Meson worker'
+require_text .github/workflows/nightly.yml \
+	'sh tools/ci-steps.sh meson-test build/ci full' \
+	'keeps the nightly full test selection explicit'
+require_text .github/workflows/nightly.yml \
+	'sh tools/meson-test-selection.sh build/ci full --check-deferred' \
+	'verifies deferred PR scenarios run in the nightly full selection'
+
+if [ -f "$tools/meson-test-selection.sh" ] && [ -f "$srcdir/tests/expected-inventory.json" ]; then
+	sel_build=$dir/selection-build
+	mkdir -p "$sel_build/meson-info" "$sel_build/meson-logs"
+	"$python_bin" - "$srcdir/tests/expected-inventory.json" \
+		"$sel_build/meson-info/intro-tests.json" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+inventory = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+entries = [
+    {
+        "name": name,
+        "suite": ["xmms-classic:" + suite for suite in entry["suites"]],
+    }
+    for name, entry in inventory["tests"].items()
+]
+Path(sys.argv[2]).write_text(json.dumps(entries), encoding="utf-8")
+PY
+	counts=$("$python_bin" - "$srcdir/tests/expected-inventory.json" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+inventory = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+tests = inventory["tests"]
+pr = inventory["pr"]
+core = len(pr["core"])
+suite = len(set(
+    name for name, entry in tests.items()
+    if any(item in entry.get("suites", []) for item in pr["suites"])
+))
+full = len(tests)
+deferred = full - core - suite
+windows = len(inventory.get("quarantine", {}).get("entries", []))
+ui_sets = len(inventory.get("ui_case_sets", {}).get("sets", {}))
+print(core, suite, core + suite, full, deferred, windows, ui_sets)
+PY
+)
+	old_ifs=$IFS
+	IFS=' '
+	set -- $counts
+	IFS=$old_ifs
+	exp_core=$1
+	exp_suite=$2
+	exp_total=$3
+	exp_full=$4
+	exp_deferred=$5
+	exp_windows=$6
+	exp_ui_sets=$7
+
+	rc=0
+	out=$(PATH="$realbin" sh "$tools/meson-test-selection.sh" \
+		"$sel_build" pr --list 2>&1) || rc=$?
+	if [ "$rc" -eq 0 ] &&
+		printf '%s\n' "$out" | grep -q "pr core ($exp_core tests)" &&
+		printf '%s\n' "$out" | grep -q "pr suites ($exp_suite tests)" &&
+		printf '%s\n' "$out" | grep -q "pr total ($exp_total tests)" &&
+		printf '%s\n' "$out" | grep -q "full ($exp_full tests)" &&
+		printf '%s\n' "$out" | grep -q "deferred from PR ($exp_deferred tests)" &&
+		printf '%s\n' "$out" | grep -q 'launch-and-control: test-bare-launch' &&
+		printf '%s\n' "$out" | grep -q 'comparison OK: PR selection is a subset of full'; then
+		ok 'selection report prints and compares the PR and full selections'
+	else
+		not_ok "selection report prints and compares the PR and full selections (rc $rc)"
+		printf '%s\n' "$out" >&2
+	fi
+
+	for registration_case in suite-mismatch missing-test extra-test; do
+		bad_build=$dir/registration-$registration_case
+		mkdir -p "$bad_build/meson-info"
+		cp "$sel_build/meson-info/intro-tests.json" \
+			"$bad_build/meson-info/intro-tests.json"
+		"$python_bin" - "$bad_build/meson-info/intro-tests.json" \
+			"$registration_case" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+path = Path(sys.argv[1])
+case = sys.argv[2]
+entries = json.loads(path.read_text(encoding="utf-8"))
+if case == "suite-mismatch":
+    for entry in entries:
+        if entry["name"] == "test-ffaudio":
+            entry["suite"] = [
+                item for item in entry["suite"] if not item.endswith(":audio-fast")
+            ]
+elif case == "missing-test":
+    entries = [entry for entry in entries if entry["name"] != "test-charset-repair"]
+else:
+    entries.append({
+        "name": "test-registration-extra",
+        "suite": ["xmms-classic:unit"],
+    })
+path.write_text(json.dumps(entries), encoding="utf-8")
+PY
+		rc=0
+		out=$(PATH="$realbin" sh "$tools/meson-test-selection.sh" \
+			"$bad_build" pr --list 2>&1) || rc=$?
+		case $registration_case in
+			suite-mismatch)
+				expected_error='inventory suites for test-ffaudio do not match Meson registration'
+				ok_label='selection report rejects registered suites that differ from inventory'
+				;;
+			missing-test)
+				expected_error='inventory test is not registered in Meson: test-charset-repair'
+				ok_label='selection report rejects an inventory test missing from Meson registration'
+				;;
+			extra-test)
+				expected_error='registered Meson test is not in the inventory: test-registration-extra'
+				ok_label='selection report rejects an extra Meson registration missing from inventory'
+				;;
+		esac
+		if [ "$rc" -ne 0 ] &&
+			printf '%s\n' "$out" | grep -q "$expected_error"; then
+			ok "$ok_label"
+		else
+			not_ok "$ok_label (rc $rc)"
+			printf '%s\n' "$out" >&2
+		fi
+	done
+
+	write_pr_logs()
+	{
+		target=$1
+		mode=${2:-ok}
+		mkdir -p "$target/meson-logs" "$target/meson-info"
+		if [ "$target" != "$sel_build" ]; then
+			cp "$sel_build/meson-info/intro-tests.json" \
+				"$target/meson-info/intro-tests.json"
+		fi
+		"$python_bin" - "$srcdir/tests/expected-inventory.json" \
+			"$target/meson-logs" "$mode" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+inventory = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+logs = Path(sys.argv[2])
+mode = sys.argv[3]
+tests = inventory["tests"]
+pr = inventory["pr"]
+core = pr["core"]
+suite_tests = sorted(
+    name
+    for name, entry in tests.items()
+    if any(suite in entry["suites"] for suite in pr["suites"])
+)
+
+def entry(name, drop_case=False, skip=False, extra_case=False):
+    if skip:
+        return {
+            "name": name,
+            "result": "SKIP",
+            "stdout": "",
+            "stderr": "unexpected skip: test dependency missing\n",
+        }
+    cases = tests[name].get("required_cases", [])
+    lines = []
+    dropped = False
+    for number, case in enumerate(cases, 1):
+        if drop_case and not dropped:
+            dropped = True
+            continue
+        lines.append(f"ok {number} {case}")
+    if extra_case:
+        lines.append("ok 999 /ffaudio/policy/unlisted")
+    return {
+        "name": name,
+        "result": "OK",
+        "stdout": ("\n".join(lines) + "\n") if lines else "",
+        "stderr": "",
+    }
+
+quarantine_tests = sorted(
+    item["test"] for item in inventory.get("quarantine", {}).get("entries", [])
+)
+for filename, names in (
+    ("pr-core.json", core),
+    ("pr-audio-fast.json", suite_tests),
+    ("pr-quarantine.json", quarantine_tests),
+):
+    with (logs / filename).open("w", encoding="utf-8") as stream:
+        for index, name in enumerate(names):
+            drop = mode == "missing-case" and filename == "pr-core.json" and index == 0
+            skip = mode == "skip" and filename == "pr-core.json" and index == 0
+            extra = mode == "extra-case" and filename == "pr-audio-fast.json" and name == "test-ffaudio"
+            stream.write(json.dumps(entry(name, drop, skip, extra)) + "\n")
+PY
+	}
+
+	write_pr_logs "$sel_build"
+	rc=0
+	out=$(PATH="$realbin" sh "$tools/meson-test-selection.sh" \
+		"$sel_build" pr --check-results 2>&1) || rc=$?
+	if [ "$rc" -eq 0 ] &&
+		printf '%s\n' "$out" | grep -q "PR results OK: $exp_core core tests, $exp_suite fast-audio tests" &&
+		printf '%s\n' "$out" | grep -q 'no skips'; then
+		ok 'strict PR result check accepts complete required results'
+	else
+		not_ok "strict PR result check accepts complete required results (rc $rc)"
+		printf '%s\n' "$out" >&2
+	fi
+
+	missing_case_build=$dir/selection-missing-case
+	write_pr_logs "$missing_case_build" missing-case
+	rc=0
+	out=$(PATH="$realbin" sh "$tools/meson-test-selection.sh" \
+		"$missing_case_build" pr --check-results 2>&1) || rc=$?
+	if [ "$rc" -ne 0 ] &&
+		printf '%s\n' "$out" | grep -q 'omitted required TAP case'; then
+		ok 'strict PR result check rejects an omitted required case'
+	else
+		not_ok "strict PR result check rejects an omitted required case (rc $rc)"
+		printf '%s\n' "$out" >&2
+	fi
+
+	extra_case_build=$dir/selection-extra-case
+	write_pr_logs "$extra_case_build" extra-case
+	rc=0
+	out=$(PATH="$realbin" sh "$tools/meson-test-selection.sh" \
+		"$extra_case_build" pr --check-results 2>&1) || rc=$?
+	if [ "$rc" -ne 0 ] &&
+		printf '%s\n' "$out" | grep -q 'unlisted executed TAP case /ffaudio/policy/unlisted'; then
+		ok 'strict PR result check rejects an extra unlisted exact case'
+	else
+		not_ok "strict PR result check rejects an extra unlisted exact case (rc $rc)"
+		printf '%s\n' "$out" >&2
+	fi
+
+	extra_test_build=$dir/selection-extra-test
+	write_pr_logs "$extra_test_build"
+	printf '%s\n' '{"name":"test-extra-result","result":"OK","stdout":"","stderr":""}' \
+		>> "$extra_test_build/meson-logs/pr-core.json"
+	rc=0
+	out=$(PATH="$realbin" sh "$tools/meson-test-selection.sh" \
+		"$extra_test_build" pr --check-results 2>&1) || rc=$?
+	if [ "$rc" -ne 0 ] &&
+		printf '%s\n' "$out" | grep -q 'unexpected PR core test result: test-extra-result'; then
+		ok 'strict PR result check rejects an extra result outside the selection'
+	else
+		not_ok "strict PR result check rejects an extra result outside the selection (rc $rc)"
+		printf '%s\n' "$out" >&2
+	fi
+
+	skip_build=$dir/selection-skip
+	write_pr_logs "$skip_build" skip
+	rc=0
+	out=$(PATH="$realbin" sh "$tools/meson-test-selection.sh" \
+		"$skip_build" pr --check-results 2>&1) || rc=$?
+	if [ "$rc" -ne 0 ] &&
+		printf '%s\n' "$out" | grep -q 'unexpected skip for test-charset-repair'; then
+		ok 'strict PR result check rejects an unexpected skip'
+	else
+		not_ok "strict PR result check rejects an unexpected skip (rc $rc)"
+		printf '%s\n' "$out" >&2
+	fi
+
+	write_full_log()
+	{
+		target=$1
+		mode=${2:-ok}
+		mkdir -p "$target/meson-logs" "$target/meson-info"
+		if [ "$target" != "$sel_build" ]; then
+			cp "$sel_build/meson-info/intro-tests.json" \
+				"$target/meson-info/intro-tests.json"
+		fi
+		"$python_bin" - "$srcdir/tests/expected-inventory.json" \
+			"$target/meson-logs/testlog.json" "$mode" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+inventory = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+path = Path(sys.argv[2])
+mode = sys.argv[3]
+tests = inventory["tests"]
+with path.open("w", encoding="utf-8") as stream:
+    for name, entry_data in tests.items():
+        if mode == "missing-window" and name == "test-scale-seams":
+            continue
+        if mode == "skipped-window" and name == "test-first-drag-e2e":
+            entry = {
+                "name": name,
+                "result": "SKIP",
+                "stdout": "",
+                "stderr": "test-first-drag-e2e: SKIP (coverviewerxp plugin not built)\n",
+            }
+        elif mode == "documented-skip" and name == "test-alsa-mixer-probe":
+            reason = next(
+                item["reason"]
+                for item in entry_data["skip_policies"]
+                if "ALSA development files not available" in item["reason"]
+            )
+            entry = {
+                "name": name,
+                "result": "SKIP",
+                "stdout": "",
+                "stderr": reason + "\n",
+            }
+        else:
+            cases = entry_data.get("required_cases", [])
+            lines = [
+                f"ok {number} {case}"
+                for number, case in enumerate(cases, 1)
+            ]
+            entry = {
+                "name": name,
+                "result": "OK",
+                "stdout": ("\n".join(lines) + "\n") if lines else "",
+                "stderr": "",
+            }
+        stream.write(json.dumps(entry) + "\n")
+PY
+	}
+
+	full_build=$dir/selection-full
+	write_full_log "$full_build"
+	rc=0
+	out=$(PATH="$realbin" sh "$tools/meson-test-selection.sh" \
+		"$full_build" full --check-deferred 2>&1) || rc=$?
+	if [ "$rc" -eq 0 ] &&
+		printf '%s\n' "$out" | grep -q "deferred coverage OK: $exp_deferred deferred tests" &&
+		printf '%s\n' "$out" | grep -q "pr-deferred windows $exp_windows/$exp_windows OK" &&
+		printf '%s\n' "$out" | grep -q "ui full matrices $exp_ui_sets/$exp_ui_sets OK"; then
+		ok 'deferred coverage check proves the PR-deferred scenarios execute in full'
+	else
+		not_ok "deferred coverage check proves the PR-deferred scenarios execute in full (rc $rc)"
+		printf '%s\n' "$out" >&2
+	fi
+
+	documented_skip_build=$dir/selection-documented-skip
+	write_full_log "$documented_skip_build" documented-skip
+	rc=0
+	out=$(PATH="$realbin" sh "$tools/meson-test-selection.sh" \
+		"$documented_skip_build" full --check-deferred 2>&1) || rc=$?
+	if [ "$rc" -eq 0 ] &&
+		printf '%s\n' "$out" | grep -q '1 documented optional skips'; then
+		ok 'deferred coverage accepts a documented optional feature skip'
+	else
+		not_ok "deferred coverage accepts a documented optional feature skip (rc $rc)"
+		printf '%s\n' "$out" >&2
+	fi
+
+	missing_window_build=$dir/selection-missing-window
+	write_full_log "$missing_window_build" missing-window
+	rc=0
+	out=$(PATH="$realbin" sh "$tools/meson-test-selection.sh" \
+		"$missing_window_build" full --check-deferred 2>&1) || rc=$?
+	if [ "$rc" -ne 0 ] &&
+		printf '%s\n' "$out" | grep -q 'deferred test did not execute: test-scale-seams'; then
+		ok 'deferred coverage check rejects a deferred scenario that did not run'
+	else
+		not_ok "deferred coverage check rejects a deferred scenario that did not run (rc $rc)"
+		printf '%s\n' "$out" >&2
+	fi
+
+	skipped_window_build=$dir/selection-skipped-window
+	write_full_log "$skipped_window_build" skipped-window
+	rc=0
+	out=$(PATH="$realbin" sh "$tools/meson-test-selection.sh" \
+		"$skipped_window_build" full --check-deferred 2>&1) || rc=$?
+	if [ "$rc" -ne 0 ] &&
+		printf '%s\n' "$out" | grep -q 'unexpected skip for test-first-drag-e2e'; then
+		ok 'deferred coverage check rejects a skipped PR-deferred scenario'
+	else
+		not_ok "deferred coverage check rejects a skipped PR-deferred scenario (rc $rc)"
+		printf '%s\n' "$out" >&2
+	fi
+
+	unmapped_root=$dir/selection-unmapped
+	mkdir -p "$unmapped_root/tools" "$unmapped_root/tests"
+	cp "$tools/meson-test-selection.sh" "$unmapped_root/tools/meson-test-selection.sh"
+	"$python_bin" - "$srcdir/tests/expected-inventory.json" \
+		"$unmapped_root/tests/expected-inventory.json" <<'PY'
+import json
+import sys
+from pathlib import Path
+
+data = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
+data["pr"]["core"].remove("test-bare-launch")
+Path(sys.argv[2]).write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+PY
+	rc=0
+	out=$(PATH="$realbin" sh "$unmapped_root/tools/meson-test-selection.sh" \
+		"$sel_build" pr --list 2>&1) || rc=$?
+	if [ "$rc" -ne 0 ] &&
+		printf '%s\n' "$out" | grep -q 'maps unselected test: test-bare-launch'; then
+		ok 'selection report rejects a mapped behaviour missing from the selection'
+	else
+		not_ok "selection report rejects a mapped behaviour missing from the selection (rc $rc)"
+		printf '%s\n' "$out" >&2
+	fi
+
+	fail_selection_bin=$dir/selection-fail-bin
+	mkdir -p "$fail_selection_bin"
+	printf '%s\n' '#!/bin/sh' 'exit 1' > "$fail_selection_bin/meson"
+	chmod +x "$fail_selection_bin/meson"
+	rc=0
+	out=$(PATH="$fail_selection_bin:$realbin" sh "$tools/meson-test-selection.sh" \
+		"$sel_build" pr --no-rebuild 2>&1) || rc=$?
+	if [ "$rc" -ne 0 ] &&
+		printf '%s\n' "$out" | grep -q 'meson-test-selection: pr core' &&
+		! printf '%s\n' "$out" | grep -q 'pr audio-fast'; then
+		ok 'a failing PR selection worker stops the remaining selection'
+	else
+		not_ok "a failing PR selection worker stops the remaining selection (rc $rc)"
+		printf '%s\n' "$out" >&2
+	fi
+
+	for fallback_path in unknown/file.bin libxmms/configfile.c \
+		tests/meson.build tools/classify-changes.sh \
+		tests/expected-inventory.json
+	do
+		rc=0
+		scope=$(PATH="$realbin" sh "$tools/classify-changes.sh" --scope \
+			pull_request "$fallback_path" 2>&1) || rc=$?
+		code=$(PATH="$realbin" sh "$tools/classify-changes.sh" \
+			pull_request "$fallback_path" 2>&1) || rc=$?
+		if [ "$rc" -eq 0 ] && [ "$scope" = player ] && [ "$code" = true ]; then
+			ok "shared or unclassified path $fallback_path takes the player fallback"
+		else
+			not_ok "shared or unclassified path $fallback_path takes the player fallback (scope=$scope code=$code rc=$rc)"
+		fi
+	done
+else
+	ok 'selection report prints and compares the PR and full selections (skipped: selection tools not available)'
+	ok 'strict PR result check accepts complete required results (skipped: selection tools not available)'
+	ok 'strict PR result check rejects an omitted required case (skipped: selection tools not available)'
+	ok 'strict PR result check rejects an unexpected skip (skipped: selection tools not available)'
+	ok 'deferred coverage check proves the PR-deferred scenarios execute in full (skipped: selection tools not available)'
+	ok 'deferred coverage check rejects a deferred scenario that did not run (skipped: selection tools not available)'
+	ok 'deferred coverage check rejects a skipped PR-deferred scenario (skipped: selection tools not available)'
+	ok 'selection report rejects a mapped behaviour missing from the selection (skipped: selection tools not available)'
+	ok 'a failing PR selection worker stops the remaining selection (skipped: selection tools not available)'
 fi
 
 if test "$failures" -ne 0; then
