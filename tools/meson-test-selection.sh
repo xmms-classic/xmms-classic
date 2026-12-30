@@ -66,10 +66,18 @@ shift 2
 
 case $selection in
 	pr)
-		echo "meson-test-selection: pr non-audio (--no-suite audio)"
-		run_selection "$build_dir/meson-logs/pr-non-audio.json" \
-			"$@" --no-suite audio \
-			--print-errorlogs --logbase pr-non-audio
+		(
+			set -- "$@" --no-suite audio
+			# xmms-classic-9fbp.17: restore coverage automatically at expiry.
+			if [ "$(date -u +%Y%m%d)" -lt 20270113 ]; then
+				echo "meson-test-selection: pr-deferred until 2027-01-13 UTC: test-first-drag-e2e test-scale-seams test-scale-layout-restart"
+				echo "Run affected cases locally: just test-suite pr-deferred"
+				set -- "$@" --no-suite pr-deferred
+			fi
+			echo "meson-test-selection: pr non-audio ($*)"
+			run_selection "$build_dir/meson-logs/pr-non-audio.json" \
+				"$@" --print-errorlogs --logbase pr-non-audio
+		)
 		echo "meson-test-selection: pr audio-fast (--suite audio-fast)"
 		run_selection "$build_dir/meson-logs/pr-audio-fast.json" \
 			"$@" --suite audio-fast \

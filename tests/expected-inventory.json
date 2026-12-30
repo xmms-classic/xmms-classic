@@ -1872,6 +1872,7 @@
     "test-first-drag-e2e": {
       "suites": [
         "integration",
+        "pr-deferred",
         "ui"
       ],
       "policy": "optional",
@@ -3113,6 +3114,7 @@
     "test-scale-layout-restart": {
       "suites": [
         "integration",
+        "pr-deferred",
         "ui"
       ],
       "policy": "optional",
@@ -3173,6 +3175,7 @@
     "test-scale-seams": {
       "suites": [
         "integration",
+        "pr-deferred",
         "ui"
       ],
       "policy": "optional",

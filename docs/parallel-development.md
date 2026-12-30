@@ -131,7 +131,10 @@ source archive → offline verify (no Git) ───────┼→ gates (no
 Meson Clang build → headless tests ─────────────┘
 ```
 
-Clang gates PRs; GCC coverage comes from the nightly workflow
+Clang runs the [PR player selection](TESTING.md#required-pr-and-manual-selections).
+The PR archive worker verifies the offline build, staged installation and
+source integrity. Manual release gates also test the extracted player.
+GCC coverage comes from the nightly workflow
 (`nightly.yml`), which builds with GCC and runs the full test suite once
 a night, reporting failures as workflow runs rather than required PR
 checks. The summary requires the three heavy workers to pass for player and

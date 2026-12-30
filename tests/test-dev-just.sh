@@ -1328,7 +1328,7 @@ EOF
 			test-suite "$selection" 2>&1) || rc=$?
 		selected=0
 		if [ "$selection" = pr ]; then
-			grep -q -- '^meson test -C .*build/debug --no-rebuild --no-suite audio --print-errorlogs --logbase pr-non-audio$' "$STUB_LOG" &&
+			grep -Eq -- '^meson test -C .*build/debug --no-rebuild --no-suite audio( --no-suite pr-deferred)? --print-errorlogs --logbase pr-non-audio$' "$STUB_LOG" &&
 				grep -q -- '^meson test -C .*build/debug --no-rebuild --suite audio-fast --print-errorlogs --logbase pr-audio-fast$' "$STUB_LOG" || selected=$?
 		else
 			grep -q -- '^meson test -C .*build/debug --no-rebuild --print-errorlogs$' "$STUB_LOG" &&

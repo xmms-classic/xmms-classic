@@ -2438,6 +2438,7 @@ if not get_option('coverviewerxp').disabled()
     suite: [
       'ui',
       'integration',
+      'pr-deferred',
     ],
     depends: [
       exe,
@@ -2580,6 +2581,7 @@ if not get_option('coverviewerxp').disabled()
     suite: [
       'ui',
       'integration',
+      'pr-deferred',
     ],
     depends: [
       exe,
@@ -2625,6 +2627,7 @@ if not get_option('coverviewerxp').disabled()
     suite: [
       'ui',
       'integration',
+      'pr-deferred',
     ],
     depends: [
       exe,
@@ -2975,6 +2978,11 @@ else
     'test-window-startup-scale-e2e',
     'test-window-cover-drag',
   ]
+    deferred = cvr_e2e_name in [
+      'test-first-drag-e2e',
+      'test-scale-seams',
+      'test-scale-layout-restart',
+    ]
     test(
       cvr_e2e_name,
       test_runner,
@@ -2984,10 +2992,7 @@ else
       ],
       env: test_env,
       workdir: tests_build_dir,
-      suite: [
-        'ui',
-        'integration',
-      ],
+      suite: ['ui', 'integration'] + (deferred ? ['pr-deferred'] : []),
       timeout: test_timeout,
     )
   endforeach

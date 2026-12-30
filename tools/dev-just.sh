@@ -698,10 +698,10 @@ cmd_test_suite()
 				--selection "$_suite"
 			return
 			;;
-		unit|integration|plugins|audio|audio-fast|audio-standard|audio-full|audio-corrupt|audio-output|ui|pixel|smoke|packaging|portability)
+		unit|integration|plugins|audio|audio-fast|audio-standard|audio-full|audio-corrupt|audio-output|ui|pixel|smoke|packaging|portability|pr-deferred)
 			;;
 		*)
-			echo "dev-just: unknown test suite '$_suite'; expected one of: pr, full, unit, integration, plugins, audio, audio-fast, audio-standard, audio-full, audio-corrupt, audio-output, ui, pixel, smoke, packaging, portability" >&2
+			echo "dev-just: unknown test suite '$_suite'; expected one of: pr, full, unit, integration, plugins, audio, audio-fast, audio-standard, audio-full, audio-corrupt, audio-output, ui, pixel, smoke, packaging, portability, pr-deferred" >&2
 			exit 2
 			;;
 	esac
