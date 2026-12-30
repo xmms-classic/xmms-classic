@@ -506,6 +506,7 @@ if [ "$have_just" -eq 0 ]; then
 	ok "just run-mcp reuses a persistent MCP profile separate from manual playback and inherited environment (skipped: just or required host tools not available)"
 	ok "MCP profiles stay separate across worktrees and reset only the selected one (skipped: just or required host tools not available)"
 	ok "active MCP and development profiles are protected from reset and deletion (skipped: just or required host tools not available)"
+	ok "worktree profile identity persists across rebuilds and is fresh per worktree or replacement checkout (skipped: just or required host tools not available)"
 	ok "MCP isolation failure stops before launching or touching fallback settings (skipped: just or required host tools not available)"
 	ok "just setup-mcp fails actionably when gtk-mcp is unavailable (skipped: just or required host tools not available)"
 	ok "normal profiles disable gtk-mcp and reject MCP-enabled directories (skipped: just or required host tools not available)"
@@ -1719,6 +1720,46 @@ EOF
 		ok "active MCP and development profiles are protected from reset and deletion"
 	else
 		not_ok "active MCP and development profiles are protected from reset and deletion (rc $rc_active_reset/$rc_active_delete/$rc_reset_live/$rc_dev_delete)"
+	fi
+
+	# Worktree profile identity survives rebuilds, stays distinct across
+	# worktrees, and is fresh after a checkout is replaced at the same path.
+	profile_git=$dir/profile-git-base
+	mkdir -p "$profile_git"
+	git init -q -b main "$profile_git"
+	printf 'base\n' > "$profile_git/README"
+	git -C "$profile_git" add README
+	git -C "$profile_git" -c user.name=Test -c user.email=test@example.com \
+		commit -q -m initial
+	profile_wt="$dir/wt with spaces"
+	git -C "$profile_git" worktree add -q -b profile-wt "$profile_wt"
+	profile_data_w=$dir/data-profile-wt
+	profile_cache_w=$dir/cache-profile-wt
+	profile_id_w1=$(cd "$profile_wt" && XDG_DATA_HOME="$profile_data_w" \
+		XDG_CACHE_HOME="$profile_cache_w" \
+		sh "$tools/worktree-profile.sh" ensure | sed -n 's/^id=//p')
+	profile_id_w2=$(cd "$profile_wt" && XDG_DATA_HOME="$profile_data_w" \
+		XDG_CACHE_HOME="$profile_cache_w" \
+		sh "$tools/worktree-profile.sh" ensure | sed -n 's/^id=//p')
+	profile_wt_other="$dir/wt-other"
+	git -C "$profile_git" worktree add -q -b profile-wt-other \
+		"$profile_wt_other"
+	profile_id_other=$(cd "$profile_wt_other" && \
+		XDG_DATA_HOME="$profile_data_w" XDG_CACHE_HOME="$profile_cache_w" \
+		sh "$tools/worktree-profile.sh" ensure | sed -n 's/^id=//p')
+	git -C "$profile_git" worktree remove --force "$profile_wt"
+	git -C "$profile_git" worktree add -q -b profile-wt-replacement \
+		"$profile_wt"
+	profile_id_replacement=$(cd "$profile_wt" && \
+		XDG_DATA_HOME="$profile_data_w" XDG_CACHE_HOME="$profile_cache_w" \
+		sh "$tools/worktree-profile.sh" ensure | sed -n 's/^id=//p')
+	if [ -n "$profile_id_w1" ] && [ "$profile_id_w1" = "$profile_id_w2" ] &&
+		[ "$profile_id_w1" != "$profile_id_other" ] &&
+		[ "$profile_id_w1" != "$profile_id_replacement" ] &&
+		[ -n "$profile_id_replacement" ]; then
+		ok "worktree profile identity persists across rebuilds and is fresh per worktree or replacement checkout"
+	else
+		not_ok "worktree profile identity persists across rebuilds and is fresh per worktree or replacement checkout (ids '$profile_id_w1' '$profile_id_w2' '$profile_id_other' '$profile_id_replacement')"
 	fi
 
 	# An unusable profile root stops inspection launches before they can

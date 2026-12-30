@@ -57,7 +57,10 @@ just package deb|appimage|snap|all
 
 Profiles live under `build/<profile>/` and share the worktree development
 profile described in [dev-profiles.md](dev-profiles.md). `XMMS_PROFILE`
-selects the profile for test/debug commands. `just clean [profile]` cleans one
+selects the profile for test/debug commands. Direct starts of an uninstalled
+`build/<profile>/xmms/xmms-classic` or its client binaries, including IDE and
+debugger sessions, resolve the same worktree profile; installed, packaged
+and portable binaries keep `~/.xmms`. `just clean [profile]` cleans one
 profile; `just distclean` removes known profile directories under `build/`.
 
 `just pinned` uses `podman` to run lint (`sh tools/ci-steps.sh lint`) or
