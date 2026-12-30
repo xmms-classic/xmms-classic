@@ -100,7 +100,7 @@ static gboolean emit_portal_response(gpointer data)
 		g_error_free(error);
 	}
 	service->response_source = 0;
-	g_atomic_int_set(&service->response_sent, 1);
+	g_atomic_int_inc(&service->response_sent);
 	return G_SOURCE_REMOVE;
 }
 

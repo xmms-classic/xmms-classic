@@ -3707,6 +3707,7 @@ exe = executable(
     'test-vis-keep-awake.c',
     'vis-mock-service.c',
     '../vis/vis_keep_awake.c',
+    '../vis/vis_keep_awake_dbus.c',
   ),
   include_directories: test_include_dirs,
   dependencies: common_deps + [gio_dep],
@@ -3717,6 +3718,35 @@ test(
   'test-vis-keep-awake', test_runner,
   args: ['--', tests_build_dir / 'test-vis-keep-awake'],
   env: test_env, workdir: tests_build_dir, suite: ['integration'], depends: [exe], timeout: test_timeout,
+)
+
+exe = executable(
+  'test-vis-window-keep-awake',
+  files(
+    'test-vis-window-keep-awake.c',
+    'vis-mock-service.c',
+    '../vis/vis_window.c',
+    '../vis/vis_window_style.c',
+    '../vis/vis_window_icon.c',
+    '../vis/vis_gl.c',
+    '../vis/vis_keep_awake.c',
+    '../vis/vis_keep_awake_dbus.c',
+    '../libxmms/trace.c',
+  ),
+  include_directories: test_include_dirs,
+  dependencies: common_deps + [gio_dep, epoxy_dep, x11_dep, m_deps],
+  c_args: test_common_c_args + have_config,
+  install: false,
+)
+test(
+  'test-vis-window-keep-awake',
+  test_runner,
+  args: ['--xvfb', '--', tests_build_dir / 'test-vis-window-keep-awake'],
+  env: test_env,
+  workdir: tests_build_dir,
+  suite: ['integration', 'ui'],
+  depends: [exe, mini_wm],
+  timeout: test_timeout,
 )
 
 exe = executable(

@@ -13,6 +13,8 @@ xmms_vis = executable(
     'vis_window_icon.c',
     'vis_window_style.c',
     'vis_keep_awake.c',
+    'vis_keep_awake_dbus.c',
+    'vis_keep_awake_internal.h',
   ),
   include_directories: [
     include_directories('..', '../xmms', '../libxmms', '.'),
