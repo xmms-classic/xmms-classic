@@ -312,8 +312,7 @@ ConfigMergePlan *config_merge_plan_capture(ConfigMergeState *state,
 							 line->key));
 			add_change(state, plan, section->name, line->key,
 				   baseline, line->value, dirty, order);
-			g_hash_table_add(seen, g_strdup(identity));
-			g_free(identity);
+			g_hash_table_add(seen, identity);
 		}
 	}
 	for (i = 0; removals && i < removals->len; i++)
@@ -352,8 +351,7 @@ ConfigMergePlan *config_merge_plan_capture(ConfigMergeState *state,
 			if (pending && *pending == MERGE_LOCAL_PENDING)
 				g_hash_table_remove(state->pending, identity);
 		}
-		g_hash_table_add(seen, g_strdup(identity));
-		g_free(identity);
+		g_hash_table_add(seen, identity);
 	}
 	{
 		GHashTableIter iter;

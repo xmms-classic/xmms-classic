@@ -113,8 +113,9 @@ gchar *config_edit_order_to_string(const ConfigEditOrder *order)
 {
 	if (!order)
 		return NULL;
-	return g_strdup_printf("%" G_GUINT64_FORMAT ":%s",
-			       order->timestamp, order->session);
+	return g_strdup_printf("%llu:%s",
+			       (unsigned long long) order->timestamp,
+			       order->session);
 }
 
 ConfigEditOrder *config_edit_order_from_string(const gchar *text)
