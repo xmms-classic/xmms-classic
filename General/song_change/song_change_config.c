@@ -36,7 +36,6 @@ static void build_config(ConfigFile *file, const gchar *command,
 void song_change_config_load(gchar **command, gchar **after, gchar **end)
 {
 	ConfigFile *cfgfile;
-	GeneralConfigUpdate update;
 
 	g_free(*command);
 	g_free(*after);
@@ -61,10 +60,6 @@ void song_change_config_load(gchar **command, gchar **after, gchar **end)
 		*after = g_strdup("");
 	if (!*end)
 		*end = g_strdup("");
-	general_config_update_init(&update);
-	build_config(update.file, *command, *after, *end);
-	general_config_state_note_defaults(&config_state, update.file);
-	general_config_update_clear(&update);
 }
 
 gboolean song_change_config_save(const gchar *command, const gchar *after,

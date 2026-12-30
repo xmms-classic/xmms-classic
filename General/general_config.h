@@ -39,8 +39,6 @@ ConfigFile *general_config_open_default(void);
 void general_config_state_reset(GeneralConfigState *state);
 void general_config_state_note_file(GeneralConfigState *state,
 				    ConfigFile *file);
-void general_config_state_note_defaults(GeneralConfigState *state,
-					ConfigFile *file);
 void general_config_update_init(GeneralConfigUpdate *update);
 void general_config_update_clear(GeneralConfigUpdate *update);
 void general_config_update_remove(GeneralConfigUpdate *update,

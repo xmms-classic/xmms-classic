@@ -275,8 +275,15 @@ ConfigMergePlan *config_merge_plan_capture(ConfigMergeState *state,
 			ConfigLine *line = line_node->data;
 			gchar *identity = merge_identity(section->name,
 							 line->key);
-			const gchar *baseline = g_hash_table_lookup(
-				state->baseline, identity);
+			const gchar *baseline;
+
+			if (g_hash_table_contains(state->sparse, identity))
+			{
+				g_free(identity);
+				continue;
+			}
+			baseline = g_hash_table_lookup(state->baseline,
+						       identity);
 			const gchar *default_value = g_hash_table_lookup(
 				state->defaults, identity);
 			const gchar *rejected = g_hash_table_lookup(
@@ -320,8 +327,14 @@ ConfigMergePlan *config_merge_plan_capture(ConfigMergeState *state,
 		ConfigMergeKey *key = g_ptr_array_index((GPtrArray *) removals,
 							i);
 		gchar *identity = merge_identity(key->section, key->key);
-		const gchar *baseline = g_hash_table_lookup(state->baseline,
-							    identity);
+		const gchar *baseline;
+
+		if (g_hash_table_contains(state->sparse, identity))
+		{
+			g_free(identity);
+			continue;
+		}
+		baseline = g_hash_table_lookup(state->baseline, identity);
 		const gchar *rejected = g_hash_table_lookup(state->rejected,
 							    identity);
 		ConfigEditOrder *order;

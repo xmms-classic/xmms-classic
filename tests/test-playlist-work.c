@@ -8,7 +8,7 @@ typedef struct
 	GCond cond;
 	gint entered;
 	gint exited;
-	gboolean release;
+	gint release_count;
 	gint counter;
 	gint bulk_seq;
 	gint normal_seq;
@@ -23,8 +23,9 @@ static gpointer block_run(gpointer data, GCancellable *cancel)
 	g_mutex_lock(&state->lock);
 	state->entered++;
 	g_cond_broadcast(&state->cond);
-	while (!state->release)
+	while (state->release_count == 0)
 		g_cond_wait(&state->cond, &state->lock);
+	state->release_count--;
 	state->exited++;
 	g_cond_broadcast(&state->cond);
 	g_mutex_unlock(&state->lock);
@@ -95,20 +96,21 @@ static void test_work_bulk_queue_priority(void)
 		g_assert_true(submitted);
 	}
 	g_mutex_lock(&state.lock);
-	state.release = TRUE;
+	state.release_count = 1;
 	g_cond_broadcast(&state.cond);
-	g_mutex_unlock(&state.lock);
-
-	g_mutex_lock(&state.lock);
 	deadline = g_get_monotonic_time() + 2 * G_TIME_SPAN_SECOND;
-	while ((state.exited < 2 || state.bulk_seq < 0 ||
-		state.normal_seq < 0) &&
+	while ((state.bulk_seq < 0 || state.normal_seq < 0) &&
 	       g_get_monotonic_time() < deadline)
 		g_cond_wait_until(&state.cond, &state.lock, deadline);
-	g_assert_cmpint(state.exited, ==, 2);
 	g_assert_cmpint(state.normal_seq, >=, 0);
 	g_assert_cmpint(state.bulk_seq, >=, 0);
 	g_assert_cmpint(state.normal_seq, <, state.bulk_seq);
+	state.release_count = 1;
+	g_cond_broadcast(&state.cond);
+	deadline = g_get_monotonic_time() + 2 * G_TIME_SPAN_SECOND;
+	while (state.exited < 2 && g_get_monotonic_time() < deadline)
+		g_cond_wait_until(&state.cond, &state.lock, deadline);
+	g_assert_cmpint(state.exited, ==, 2);
 	g_mutex_unlock(&state.lock);
 	xmms_work_free(work);
 	g_mutex_clear(&state.lock);

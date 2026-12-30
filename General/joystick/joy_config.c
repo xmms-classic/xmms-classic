@@ -63,7 +63,6 @@ static void build_buttoncmd(ConfigFile *cfile)
 void joyapp_read_config(void)
 {
 	ConfigFile *cfile;
-	GeneralConfigUpdate update;
 
 	joy_cfg.device_1 = g_strdup("/dev/js0");
 	joy_cfg.device_2 = g_strdup("/dev/js1");
@@ -82,10 +81,6 @@ void joyapp_read_config(void)
 	xmms_cfg_read_int(cfile, "joystick", "alt_left", &joy_cfg.alt_left);
 	xmms_cfg_read_int(cfile, "joystick", "alt_right", &joy_cfg.alt_right);
 	xmms_cfg_free(cfile);
-	general_config_update_init(&update);
-	build_config(update.file);
-	general_config_state_note_defaults(&config_state, update.file);
-	general_config_update_clear(&update);
 }
 
 void joyapp_read_buttoncmd(void)
@@ -93,7 +88,6 @@ void joyapp_read_buttoncmd(void)
 	ConfigFile *cfile;
 	gchar *button;
 	int i;
-	GeneralConfigUpdate update;
 
 	cfile = general_config_open_default();
 	for (i = 0; i < joy_cfg.num_buttons; i++)
@@ -105,10 +99,6 @@ void joyapp_read_buttoncmd(void)
 		g_free(button);
 	}
 	xmms_cfg_free(cfile);
-	general_config_update_init(&update);
-	build_buttoncmd(update.file);
-	general_config_state_note_defaults(&config_state, update.file);
-	general_config_update_clear(&update);
 }
 
 void joyapp_save_buttoncmd(void)

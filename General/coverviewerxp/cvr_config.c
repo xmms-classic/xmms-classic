@@ -198,15 +198,6 @@ void cvr_config_load(CvrConfig *cfg)
 	xmms_cfg_free(file);
 	if (cfg->slideshow_interval_ms < 250)
 		cfg->slideshow_interval_ms = 3000;
-	{
-		GeneralConfigUpdate update;
-
-		general_config_update_init(&update);
-		cvr_config_build(cfg, &update);
-		general_config_state_note_defaults(&config_state,
-						   update.file);
-		general_config_update_clear(&update);
-	}
 }
 
 static void cvr_config_remove(const gchar *section, const gchar *key,

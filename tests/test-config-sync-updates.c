@@ -176,6 +176,25 @@ static void test_paused_plugin_write_merges_player_save(void)
 	end_updates_test(dir, path);
 }
 
+static void test_plugin_update_overrides_existing_snapshot_key(void)
+{
+	gchar *dir;
+	gchar *path;
+	XmmsCfgChange changes[] = {
+		{ "xmms", "dim_titlebar", "TRUE" },
+		{ "xmms", "snap_distance", "25" }
+	};
+
+	begin_updates_test("plugin-existing-key", &dir, &path);
+	g_assert_true(xmms_cfg_apply_default_changes(changes, 2));
+	g_assert_true(config_save_flush());
+	assert_config_value(path, "xmms", "dim_titlebar", "TRUE");
+	assert_config_int(path, "snap_distance", 25);
+	assert_config_value(path, "plugin", "keep", "old");
+	assert_config_value(path, "plugin", "remove_me", "yes");
+	end_updates_test(dir, path);
+}
+
 static void test_removals_and_later_same_key_edit(void)
 {
 	gchar *dir;
@@ -381,6 +400,8 @@ void register_config_sync_update_tests(void)
 {
 	g_test_add_func("/config-sync/plugin-pause-interleave",
 			test_paused_plugin_write_merges_player_save);
+	g_test_add_func("/config-sync/plugin-existing-key",
+			test_plugin_update_overrides_existing_snapshot_key);
 	g_test_add_func("/config-sync/plugin-removal-order",
 			test_removals_and_later_same_key_edit);
 	g_test_add_func("/config-sync/plugin-same-key-order",

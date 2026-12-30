@@ -22,6 +22,7 @@
 #include "config_save.h"
 #include "config_save_ui.h"
 #include "cvr_first_run_layout.h"
+#include "cvr_layout_common.h"
 #include "cvr_upgrade_layout.h"
 #include "window_placement.h"
 #include "libxmms/trace.h"
@@ -355,6 +356,34 @@ void mainwin_quit_cb(void)
 	if (shutdown_state != SHUTDOWN_IDLE)
 		return;
 	shutdown_state = SHUTDOWN_DRAINING;
+	{
+		CvrLayoutPlugin cvr;
+		gint x = 0, y = 0, skin_w = 0, skin_h = 0;
+
+		if (cvr_layout_resolve_plugin(&cvr) &&
+		    cvr.get_geometry &&
+		    cvr.get_geometry(&x, &y, &skin_w, &skin_h))
+		{
+			WindowPositionMeta *meta =
+				&cfg.position_meta[
+					WINDOW_RECOVERY_ROLE_COVER];
+			gboolean enlarged = cfg.enlarge_view_active;
+			gboolean recovered = meta->recovery_present;
+
+			if (enlarged)
+			{
+				x = recovered ? meta->recovery_x :
+					cfg.cover_x;
+				y = recovered ? meta->recovery_y :
+					cfg.cover_y;
+			}
+			cfg.enlarge_view_active = FALSE;
+			cfg.cover_apply_recovery = recovered;
+			cvr.apply_geometry(x, y, skin_w, skin_h);
+			cfg.cover_apply_recovery = FALSE;
+			cfg.enlarge_view_active = enlarged;
+		}
+	}
 	xmms_quitting = TRUE;
 	xmms_trace_stage("shutdown.begin", NULL);
 	settings_sync_stop();

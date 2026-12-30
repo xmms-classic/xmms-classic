@@ -99,38 +99,6 @@ void general_config_state_note_file(GeneralConfigState *state,
 	}
 }
 
-void general_config_state_note_defaults(GeneralConfigState *state,
-					ConfigFile *file)
-{
-	GList *section_node;
-
-	if (!state || !file)
-		return;
-	for (section_node = file->sections; section_node;
-	     section_node = g_list_next(section_node))
-	{
-		ConfigSection *section = section_node->data;
-		GList *line_node;
-
-		for (line_node = section->lines; line_node;
-		     line_node = g_list_next(line_node))
-		{
-			ConfigLine *line = line_node->data;
-			gchar *identity = config_identity(section->name,
-							  line->key);
-			gpointer old_value;
-
-			if (!g_hash_table_lookup_extended(state_values(state),
-							  identity, NULL,
-							  &old_value))
-				g_hash_table_replace(state->values, identity,
-						     g_strdup(line->value));
-			else
-				g_free(identity);
-		}
-	}
-}
-
 void general_config_update_init(GeneralConfigUpdate *update)
 {
 	update->file = xmms_cfg_new();

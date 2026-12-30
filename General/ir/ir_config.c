@@ -79,7 +79,6 @@ void irapp_read_config(void)
 	ConfigFile *cfgfile;
 	gchar buttontext[20];
 	gint i;
-	GeneralConfigUpdate update;
 
 	ircfg.device = g_strdup("/dev/ttyS1");
 	ircfg.codelen = 6;
@@ -158,10 +157,6 @@ void irapp_read_config(void)
 	}
 	else
 		general_config_state_reset(&config_state);
-	general_config_update_init(&update);
-	build_config(update.file);
-	general_config_state_note_defaults(&config_state, update.file);
-	general_config_update_clear(&update);
 }
 
 void irapp_save_config(void)
