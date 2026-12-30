@@ -27,6 +27,9 @@ Options:
       --pr NUMBER       Wait for the head commit of pull request NUMBER
       --timeout SEC     Give up after SEC seconds (default 3600)
       --interval SEC    Poll every SEC seconds (default 30)
+      --retries N       Retry transient gh failures N times (default 3)
+      --retry-delay SEC Initial retry delay in seconds, doubling up to 30
+                        (default 2)
       --repo OWNER/REPO Repository to query
                         (default $GH_REPO or xmms-classic/xmms-classic)
       --gh COMMAND      gh command to run (default $XMMS_CI_WAIT_GH or gh)
@@ -35,7 +38,8 @@ Options:
 A run passes on conclusion success, neutral, or skipped; every other
 conclusion counts as a failure. Exit status is 0 when all runs pass, 1 when
 any run fails, and 2 on no runs before the timeout, a timeout with runs still
-in progress, or an error.
+in progress, or an error. Transient network and TLS errors are retried with
+bounded backoff; permanent errors fail immediately.
 EOF
 }
 
@@ -52,17 +56,63 @@ die_usage()
 	exit 2
 }
 
+is_transient_error()
+{
+	printf '%s\n' "$1" | grep -Eiq \
+		'(TLS handshake timeout|tls: handshake|i/o timeout|Client\.Timeout exceeded|context deadline exceeded|connection (timed out|reset|refused|closed)|unexpected EOF|(^|[^[:alnum:]_])EOF([^[:alnum:]_]|$)|http2: client connection lost|transport connection broken|network is unreachable|no route to host|broken pipe|temporary failure in name resolution|server misbehaving|error connecting to [^ ]*github|(^|[^0-9])(429|502|503|504)([^0-9]|$)|bad gateway|service unavailable|gateway timeout|too many requests|temporarily unavailable|try again)'
+}
+
+gh_retry()
+{
+	gh_retry_label=$1
+	shift
+	gh_try=0
+	gh_delay=$retry_delay
+	while :; do
+		if gh_out=$("$@" 2>"$gh_err_file"); then
+			return 0
+		else
+			gh_status=$?
+		fi
+		gh_err=$(cat "$gh_err_file" 2>/dev/null || :)
+		gh_err_summary=$(printf '%s\n' "$gh_err" | sed -n '1p')
+		[ -n "$gh_err_summary" ] ||
+			gh_err_summary='no error output'
+		if ! is_transient_error "$gh_err"; then
+			printf 'ci-wait: %s failed (not retrying): %s\n' \
+				"$gh_retry_label" "$gh_err_summary"
+			return "$gh_status"
+		fi
+		if [ "$gh_try" -ge "$retries" ]; then
+			printf 'ci-wait: %s failed after %d retries: %s\n' \
+				"$gh_retry_label" "$retries" "$gh_err_summary"
+			return "$gh_status"
+		fi
+		gh_try=$((gh_try + 1))
+		printf 'ci-wait: %s: transient error, retry %d/%d in %ds: %s\n' \
+			"$gh_retry_label" "$gh_try" "$retries" "$gh_delay" \
+			"$gh_err_summary"
+		sleep "$gh_delay"
+		if [ "$gh_delay" -lt 30 ]; then
+			gh_delay=$((gh_delay * 2))
+			[ "$gh_delay" -le 30 ] || gh_delay=30
+		fi
+	done
+}
+
 print_failed_job_logs()
 {
 	run_id=$1
 	jobs_jq='.jobs[] | select(.conclusion != "success" and .conclusion != "neutral" and .conclusion != "skipped") | [.databaseId, (.conclusion // "-"), .name] | @tsv'
-	if ! jobs_raw=$("$gh_cmd" run view "$run_id" --repo "$repo" \
-		--json jobs --jq "$jobs_jq" 2>/dev/null); then
+	if ! gh_retry "list failed jobs for run $run_id" \
+		"$gh_cmd" run view "$run_id" --repo "$repo" \
+		--json jobs --jq "$jobs_jq"; then
 		printf 'ci-wait: could not list failed jobs for run %s\n' "$run_id"
 		printf 'ci-wait: logs: gh run view %s --repo %s --log\n' \
 			"$run_id" "$repo"
 		return 0
 	fi
+	jobs_raw=$gh_out
 	found=false
 	while IFS=$tab read -r job_id job_conclusion job_name; do
 		[ -n "$job_id" ] || continue
@@ -88,6 +138,8 @@ event=
 pr=
 timeout=3600
 interval=30
+retries=3
+retry_delay=2
 ref=
 
 while [ "$#" -gt 0 ]; do
@@ -115,6 +167,16 @@ while [ "$#" -gt 0 ]; do
 	--interval)
 		[ "$#" -ge 2 ] || die_usage "missing argument for $1"
 		interval=$2
+		shift 2
+		;;
+	--retries)
+		[ "$#" -ge 2 ] || die_usage "missing argument for $1"
+		retries=$2
+		shift 2
+		;;
+	--retry-delay)
+		[ "$#" -ge 2 ] || die_usage "missing argument for $1"
+		retry_delay=$2
 		shift 2
 		;;
 	--repo)
@@ -147,7 +209,7 @@ while [ "$#" -gt 0 ]; do
 done
 [ "$#" -eq 0 ] || die_usage "unexpected argument: $1"
 
-for number in "$timeout" "$interval"; do
+for number in "$timeout" "$interval" "$retries" "$retry_delay"; do
 	case $number in
 	'' | *[!0-9]*) die_usage "expected a number, got: $number" ;;
 	esac
@@ -162,14 +224,22 @@ elif [ -z "$ref" ]; then
 	die_usage "give a <ref> or --pr NUMBER"
 fi
 
+tmpdir=$(mktemp -d "${TMPDIR:-/tmp}/xmms-ci-wait.XXXXXX") ||
+	die "cannot create temporary directory"
+gh_err_file=$tmpdir/gh.err
+trap 'rm -rf "$tmpdir"' EXIT HUP INT TERM
+
 # Resolve the target commit so only runs of the current head are awaited.
 if [ -n "$pr" ]; then
-	sha=$("$gh_cmd" pr view "$pr" --repo "$repo" \
-		--json headRefOid --jq .headRefOid) ||
+	gh_retry "resolve pull request $pr" "$gh_cmd" pr view "$pr" \
+		--repo "$repo" --json headRefOid --jq .headRefOid ||
 		die "cannot resolve pull request $pr in $repo"
+	sha=$gh_out
 else
-	sha=$("$gh_cmd" api "repos/$repo/commits/$ref" --jq .sha) ||
+	gh_retry "resolve ref $ref" "$gh_cmd" api "repos/$repo/commits/$ref" \
+		--jq .sha ||
 		die "cannot resolve ref $ref in $repo"
+	sha=$gh_out
 fi
 [ -n "$sha" ] || die "target commit resolved empty"
 
@@ -186,7 +256,8 @@ while :; do
 		--jq 'sort_by(.databaseId)[] | [.databaseId, .status, (.conclusion // "-"), .name] | @tsv'
 	[ -z "$workflow" ] || set -- "$@" --workflow "$workflow"
 	[ -z "$event" ] || set -- "$@" --event "$event"
-	raw=$("$gh_cmd" "$@") || die "gh run list failed"
+	gh_retry "gh run list" "$gh_cmd" "$@" || die "gh run list failed"
+	raw=$gh_out
 
 	block=
 	pending=0

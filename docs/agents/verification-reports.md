@@ -34,7 +34,11 @@ tools/ci-wait.sh v0.2.0 --event workflow_dispatch \
     --workflow release-linux-packages.yml   # tag or dispatch runs
 ```
 
-`tools/ci-wait.sh --help` lists the timeout, filter, and repository options.
+The helper retries transient network and TLS failures during PR or ref
+resolution, run listing, and failed-job listing with bounded backoff, and
+prints a diagnostic if retries are exhausted. Permanent gh failures are not
+retried. `tools/ci-wait.sh --help` lists the timeout, retry, filter, and
+repository options.
 
 ## Report template
 

@@ -2,7 +2,8 @@
 # Contract tests for tools/ci-wait.sh, the compact GitHub Actions run waiter
 # (xmms-classic-633c). Static wiring checks always run; dynamic scenarios
 # stub `gh` on PATH and cover all-success completion, a failing run, compact
-# output shape, and the timeout and no-runs paths.
+# output shape, the timeout and no-runs paths, and transient gh failure
+# retries with permanent-failure passthrough.
 set -eu
 
 srcdir=$(CDPATH='' cd -- "${1:-.}" && pwd -P)
@@ -89,10 +90,27 @@ export STUB_DIR
 cat >"$stubbin/gh" <<'EOF'
 #!/bin/sh
 printf 'gh %s\n' "$*" >>"$STUB_LOG"
+maybe_fail()
+{
+	fail_file=$STUB_DIR/fail_$1
+	test -f "$fail_file" || return 0
+	fail_spec=$(cat "$fail_file")
+	fail_left=${fail_spec%% *}
+	fail_kind=${fail_spec#* }
+	test "$fail_left" -gt 0 || return 0
+	printf '%s %s\n' "$((fail_left - 1))" "$fail_kind" >"$fail_file"
+	if test "$fail_kind" = transient; then
+		printf 'Post "https://api.github.com/graphql": net/http: TLS handshake timeout\n' >&2
+	else
+		printf 'gh: HTTP 404: Not Found\n' >&2
+	fi
+	exit 1
+}
 command=$1
 shift
 case $command in
 api | pr)
+	maybe_fail "$command"
 	printf '%s\n' "0123456789abcdef0123456789abcdef01234567"
 	;;
 run)
@@ -100,6 +118,7 @@ run)
 	shift
 	case $subcommand in
 	list)
+		maybe_fail list
 		count=0
 		test ! -f "$STUB_DIR/count" || count=$(cat "$STUB_DIR/count")
 		count=$((count + 1))
@@ -132,6 +151,7 @@ run)
 		esac
 		;;
 	view)
+		maybe_fail jobs
 		run_id=$1
 		jobs_mode=ok
 		test ! -f "$STUB_DIR/jobs_mode" ||
@@ -171,12 +191,36 @@ realbin=$PATH
 set_mode()
 {
 	printf '%s\n' "$1" >"$dir/mode"
-	rm -f "$dir/count" "$dir/jobs_mode"
+	rm -f "$dir/count" "$dir/jobs_mode" "$dir"/fail_*
 }
 
 set_jobs_mode()
 {
 	printf '%s\n' "$1" >"$dir/jobs_mode"
+}
+
+set_fail()
+{
+	printf '%s %s\n' "$2" "$3" >"$dir/fail_$1"
+}
+
+require_log_count()
+{
+	actual=$(grep -c -F -- "$1" "$STUB_LOG" || true)
+	if test "$actual" -eq "$2"; then
+		ok "$3"
+	else
+		not_ok "$3 (expected $2 calls, saw $actual)"
+	fi
+}
+
+require_status()
+{
+	if test "$wait_status" -eq "$1"; then
+		ok "$2"
+	else
+		not_ok "$2 (status $wait_status)"
+	fi
 }
 
 run_waiter()
@@ -328,6 +372,111 @@ require_no_log 'gh api ' \
 	'does not resolve a ref in pull request mode'
 require_log '--event pull_request' \
 	'defaults pull request runs to the pull_request event'
+
+# Transient TLS failures retry and recover without losing CI status.
+: >"$STUB_LOG"
+set_mode done
+set_fail pr 2 transient
+run_waiter --pr 123 --retries 2 --retry-delay 0
+require_status 0 "recovers from transient PR resolution failures"
+require_out 'resolve pull request 123: transient error, retry 1/2 in 0s' \
+	'reports the first transient PR resolution retry'
+require_out 'resolve pull request 123: transient error, retry 2/2 in 0s' \
+	'reports the second transient PR resolution retry'
+require_out 'ci-wait: all 1 runs completed successfully' \
+	'completes after a transient PR resolution failure'
+require_log_count 'gh pr view 123' 3 \
+	'retries pull request resolution until it succeeds'
+
+: >"$STUB_LOG"
+set_mode done
+set_fail api 1 transient
+run_waiter main --retries 1 --retry-delay 0
+require_status 0 "recovers from a transient ref resolution failure"
+require_out 'resolve ref main: transient error, retry 1/1 in 0s' \
+	'reports a transient ref resolution retry'
+require_log_count 'gh api repos/xmms-classic/xmms-classic/commits/main' 2 \
+	'retries ref resolution until it succeeds'
+
+: >"$STUB_LOG"
+set_mode done
+set_fail list 2 transient
+run_waiter main --retries 2 --retry-delay 0
+require_status 0 "recovers from transient run list failures"
+require_out 'gh run list: transient error, retry 2/2 in 0s' \
+	'reports a transient run list retry'
+require_out 'ci-wait: run 101 CI: completed/success' \
+	'prints the CI status after run list recovery'
+require_log_count 'gh run list --repo' 3 \
+	'retries gh run list until it succeeds'
+
+: >"$STUB_LOG"
+set_mode failure
+set_fail jobs 1 transient
+run_waiter main --retries 1 --retry-delay 0
+require_status 1 "keeps the failure exit after a transient job query retry"
+require_out 'list failed jobs for run 101: transient error, retry 1/1 in 0s' \
+	'reports a transient job query retry'
+require_out 'ci-wait: failed job 501 Build and test: failure' \
+	'still prints failed jobs after transient job query recovery'
+require_log_count 'gh run view 101 --repo xmms-classic/xmms-classic --json jobs' 2 \
+	'retries failed job listing until it succeeds'
+
+# Exhausted transient retries fail with a clear diagnostic and exit 2.
+: >"$STUB_LOG"
+set_mode done
+set_fail list 9 transient
+run_waiter main --retries 2 --retry-delay 0
+require_status 2 "exits 2 when transient run list failures exhaust retries"
+require_out 'gh run list failed after 2 retries: Post "https://api.github.com/graphql": net/http: TLS handshake timeout' \
+	'reports the exhausted retry diagnostic with the TLS error'
+require_out 'ci-wait: gh run list failed' \
+	'keeps the run list failure diagnostic'
+require_log_count 'gh run list --repo' 3 \
+	'stops transient run list retries at the configured bound'
+
+: >"$STUB_LOG"
+set_mode done
+set_fail pr 9 transient
+run_waiter --pr 123 --retries 1 --retry-delay 0
+require_status 2 "exits 2 when transient PR resolution failures exhaust retries"
+require_out 'resolve pull request 123 failed after 1 retries: Post "https://api.github.com/graphql": net/http: TLS handshake timeout' \
+	'reports the exhausted PR resolution diagnostic'
+require_log_count 'gh pr view 123' 2 \
+	'stops transient PR resolution retries at the configured bound'
+
+# Permanent failures fail immediately without retrying.
+: >"$STUB_LOG"
+set_mode done
+set_fail list 9 permanent
+run_waiter main --retries 2 --retry-delay 0
+require_status 2 "exits 2 on permanent run list failures"
+require_out 'gh run list failed (not retrying): gh: HTTP 404: Not Found' \
+	'reports a permanent run list failure without retrying'
+require_no_out 'transient error' \
+	'does not retry a permanent run list failure'
+require_log_count 'gh run list --repo' 1 \
+	'makes only one attempt for a permanent run list failure'
+
+: >"$STUB_LOG"
+set_mode done
+set_fail pr 9 permanent
+run_waiter --pr 123 --retries 2 --retry-delay 0
+require_status 2 "exits 2 on permanent PR resolution failures"
+require_out 'resolve pull request 123 failed (not retrying): gh: HTTP 404: Not Found' \
+	'reports a permanent PR resolution failure without retrying'
+require_log_count 'gh pr view 123' 1 \
+	'makes only one attempt for a permanent PR resolution failure'
+
+: >"$STUB_LOG"
+set_mode failure
+set_fail jobs 9 permanent
+run_waiter main --retries 2 --retry-delay 0
+require_status 1 "keeps the failure exit on a permanent job query failure"
+require_out 'list failed jobs for run 101 failed (not retrying): gh: HTTP 404: Not Found' \
+	'reports a permanent job query failure without retrying'
+require_log_count 'gh run view 101 --repo xmms-classic/xmms-classic --json jobs' 1 \
+	'makes only one attempt for a permanent job query failure'
 
 if test "$failures" -eq 0; then
 	echo "all ci-wait contract tests passed"
