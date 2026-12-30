@@ -17,8 +17,78 @@ script_dir=$(CDPATH='' cd -- "$(dirname "$0")" && pwd -P)
 source_root=$(CDPATH='' cd -- "$script_dir/.." && pwd -P)
 test_selection=${XMMS_ARCHIVE_TEST_SELECTION:-full}
 
+verify_started_at=
+verify_phase=extraction
+verify_phase_started=
+verify_tmp=
+verify_run_dir=
+verify_src=
+verify_jobs=
+
+phase_begin()
+{
+	verify_phase=$1
+	verify_phase_started=$(date +%s)
+	printf 'source-archive: phase=%s status=start\n' "$1"
+}
+
+phase_done()
+{
+	_now=$(date +%s)
+	_elapsed=$((_now - ${verify_phase_started:-$_now}))
+	printf 'source-archive: phase=%s status=done elapsed=%ss\n' "$1" "$_elapsed"
+}
+
+preserve_verify_logs()
+{
+	[ -n "${verify_run_dir:-}" ] || return 0
+	[ -n "${verify_tmp:-}" ] && [ -d "$verify_tmp" ] || return 0
+	mkdir -p "$verify_run_dir" 2>/dev/null || return 0
+	for _log in "$verify_tmp"/*.log; do
+		[ -f "$_log" ] || continue
+		cp "$_log" "$verify_run_dir/" 2>/dev/null || :
+	done
+	if [ -n "${verify_src:-}" ] &&
+		[ -d "$verify_src/build/meson-logs" ]; then
+		mkdir -p "$verify_run_dir/meson-logs" 2>/dev/null || :
+		for _json in "$verify_src/build/meson-logs/"*.json; do
+			[ -f "$_json" ] || continue
+			cp "$_json" "$verify_run_dir/meson-logs/" 2>/dev/null || :
+		done
+	fi
+}
+
+report_verify_tests()
+{
+	_check_log=$1
+	[ -f "$source_root/tools/test-report.py" ] || return 0
+	[ -f "$_check_log" ] || return 0
+	python3 "$source_root/tools/test-report.py" \
+		--label "offline archive verification ($test_selection)" \
+		--phase tests \
+		--build "archive debugoptimized" \
+		--profile debugoptimized \
+		--display "headless archive verify; tests use private Xvfb" \
+		--concurrency "${verify_jobs:-unknown} build jobs" \
+		--evidence "$verify_run_dir/$(basename "$_check_log")" \
+		--repro "XMMS_ARCHIVE_TEST_SELECTION=$test_selection just dist" \
+		--isolated-diff "isolated focused rerun uses the debug profile and one case without archive build/install concurrency; a pass does not erase this failure" \
+		--raw-log "archive check=$_check_log" \
+		> "$verify_run_dir/report.txt" 2>&1 || :
+	cat "$verify_run_dir/report.txt" >&2 2>/dev/null || :
+}
+
 die()
 {
+	preserve_verify_logs || :
+	if [ -n "${verify_run_dir:-}" ] && [ -d "$verify_run_dir" ]; then
+		_now=$(date +%s)
+		_elapsed=$((_now - ${verify_started_at:-$_now}))
+		printf 'source-archive: FAILURE: phase=%s build="archive debugoptimized" profile=debugoptimized display="headless archive verify; tests use private Xvfb" concurrency="%s build jobs" elapsed=%ss evidence=%s repro="XMMS_ARCHIVE_TEST_SELECTION=%s just dist" reason="%s"\n' \
+			"${verify_phase:-unknown}" "${verify_jobs:-unknown}" \
+			"$_elapsed" "$verify_run_dir" "$test_selection" "$*" >&2
+		printf 'source-archive: logs preserved in %s\n' "$verify_run_dir" >&2
+	fi
 	echo "source-archive: error: $*" >&2
 	exit 1
 }
@@ -192,8 +262,21 @@ verify_archive()
 	verify_archive_path=$(CDPATH='' cd -- "$(dirname "$verify_input")" && pwd -P)/$(basename "$verify_input")
 
 	verify_tmp=$(mktemp -d "${TMPDIR:-/tmp}/xmms-source-verify.XXXXXX")
-	trap 'rm -rf "$verify_tmp"' EXIT HUP INT TERM
+	verify_started_at=$(date +%s)
+	verify_phase=extraction
+	verify_log_root=${XMMS_ARCHIVE_LOG_DIR:-$source_root/build/archive-verification-logs}
+	verify_run_dir=$verify_log_root/$(date +%Y%m%dT%H%M%SZ)-$$
+	verify_cleanup()
+	{
+		preserve_verify_logs || :
+		if [ -n "${verify_tmp:-}" ]; then
+			rm -rf "$verify_tmp"
+			verify_tmp=
+		fi
+	}
+	trap verify_cleanup EXIT HUP INT TERM
 
+	phase_begin extraction
 	gzip -t "$verify_archive_path" || die "not a gzip archive: $verify_archive_path"
 	tar -tzf "$verify_archive_path" > "$verify_tmp/entries" || \
 		die "cannot list archive: $verify_archive_path"
@@ -221,6 +304,7 @@ verify_archive()
 
 	for verify_file in meson.build meson_options.txt VERSION Justfile \
 		tools/source-archive.sh tools/meson-test-selection.sh \
+		tools/test-report.py \
 		tools/run-c-lint.sh tools/check-cppcheck-suppressions.py \
 		tools/cppcheck-suppressions.txt; do
 		[ -f "$verify_src/$verify_file" ] || \
@@ -236,6 +320,7 @@ verify_archive()
 
 	record_manifest "$verify_src" > "$verify_tmp/manifest.before"
 	hash_manifest "$verify_src" > "$verify_tmp/hashes.before"
+	phase_done extraction
 
 	unset GIT_DIR GIT_WORK_TREE GIT_WORK_DIR 2>/dev/null || :
 	GIT_CEILING_DIRECTORIES=$verify_tmp
@@ -256,6 +341,7 @@ verify_archive()
 	case $verify_jobs in
 		'' | *[!0-9]* | 0) die "XMMS_DIST_JOBS must be a positive integer" ;;
 	esac
+	phase_begin setup
 	(
 		cd "$verify_src" || exit 1
 		meson setup build --prefix=/usr --libdir=lib --buildtype=debugoptimized \
@@ -265,7 +351,9 @@ verify_archive()
 		die "offline Meson setup failed"
 	}
 	printf 'source-archive: configured %s offline\n' "$verify_top"
+	phase_done setup
 
+	phase_begin build
 	(
 		cd "$verify_src" || exit 1
 		meson compile -C build -j"$verify_jobs"
@@ -274,20 +362,27 @@ verify_archive()
 		die "build failed"
 	}
 	printf 'source-archive: built with %s jobs\n' "$verify_jobs"
+	phase_done build
 
 	if [ "$test_selection" = full ]; then
+		phase_begin tests
 		(
 			cd "$verify_src" || exit 1
 			sh tools/meson-test-selection.sh build "$test_selection"
 		) > "$verify_tmp/check.log" 2>&1 || {
 			show_log "$verify_tmp/check.log"
+			preserve_verify_logs || :
+			report_verify_tests "$verify_tmp/check.log"
 			die "required tests failed"
 		}
 		printf 'source-archive: required tests passed (full selection)\n'
+		phase_done tests
 	else
+		printf 'source-archive: phase=tests status=skipped selection=pr\n'
 		printf 'source-archive: PR packaging checks only; player tests run separately\n'
 	fi
 
+	phase_begin install
 	print_binary_hash xmms-classic "$verify_src/build/xmms/xmms-classic"
 	print_binary_hash wmxmms "$verify_src/build/wmxmms/wmxmms"
 	print_binary_hash xmms-prefs "$verify_src/build/prefs/xmms-prefs"
@@ -357,7 +452,9 @@ verify_archive()
 	[ "$verify_config_version_output" = "$verify_version" ] || \
 		die "staged xmms-config reported '$verify_config_version_output'"
 	printf 'source-archive: staged install verified\n'
+	phase_done install
 
+	phase_begin cleanup
 	(
 		cd "$verify_src" || exit 1
 		rm -rf build
@@ -376,12 +473,20 @@ verify_archive()
 		die "source files changed during archive verification"
 	fi
 	printf 'source-archive: build cleanup restored source integrity\n'
+	phase_done cleanup
 
 	verify_sha=$(sha256sum "$verify_archive_path" | awk '{print $1}')
 	printf 'source-archive: archive %s sha256 %s\n' \
 		"$(basename "$verify_archive_path")" "$verify_sha"
 	printf 'source-archive: verify OK (%s)\n' "$verify_top"
-	rm -rf "$verify_tmp"
+	preserve_verify_logs || :
+	if [ -d "$verify_run_dir" ]; then
+		printf 'source-archive: logs preserved in %s\n' "$verify_run_dir"
+	fi
+	if [ -n "${verify_tmp:-}" ]; then
+		rm -rf "$verify_tmp"
+		verify_tmp=
+	fi
 	trap - EXIT HUP INT TERM
 }
 
