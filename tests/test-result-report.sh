@@ -69,8 +69,11 @@ rc=0
 out=$(python3 "$report" --results "$dir/drag.json" --build-dir "$dir/build/ci-clang" \
 	--phase tests --label "PR Clang attempt 1" \
 	--repro "just test test-first-drag-e2e" \
-	--isolated-diff "focused debug run starts one test without archive build load" 2>&1) || rc=$?
+	--isolated-diff "focused debug run starts one test without archive build load" \
+	--json-output "$dir/drag-report.json" 2>&1) || rc=$?
 if [ "$rc" -ne 0 ] &&
+	[ -f "$dir/drag-report.json" ] &&
+	grep -Fq '"status": "FAIL"' "$dir/drag-report.json" &&
 	require_out "$out" 'kind: assertion' 'classifies drag failure' &&
 	require_out "$out" 'case: /first-drag/after-startup-scales' 'shows TAP case' &&
 	require_out "$out" 'test: test-first-drag-e2e' 'shows test name' &&
