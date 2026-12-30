@@ -316,9 +316,10 @@ The core validates and applies Preferences edits and persists accepted shared
 settings through its ordered merge writer. Multiple player instances may
 persist the shared file: each write re-reads the file, merges independent
 changes against its loaded baseline, journals the accepted merged config
-snapshot to `config.sync` (peers apply only `xmms` keys live), and reports
-same-setting conflicts without
-overwriting newer saved values. Plugin-private sections still use direct
+snapshot to `config.sync` (peers apply only `xmms` keys live), and resolves
+same-setting conflicts without overwriting newer saved values, leaving only
+opt-in debug diagnostics. Save and journal failures remain visible errors with
+Retry. Plugin-private sections still use direct
 `libxmms` config-file access; see
 [external-control.md](architecture/external-control.md) and
 [shared-settings.md](architecture/shared-settings.md).

@@ -2,11 +2,58 @@
 
 #include <string.h>
 
+#include "instance_identity.h"
+
+void merge_local_order_free(gpointer data)
+{
+	MergeLocalOrder *local = data;
+
+	if (!local)
+		return;
+	config_edit_order_free(local->order);
+	g_free(local->desired);
+	g_free(local);
+}
+
+ConfigEditOrder *merge_state_next_order_locked(ConfigMergeState *state)
+{
+	gint64 now = g_get_real_time();
+	guint64 timestamp = now > 0 ? (guint64) now : 0;
+	gchar session_text[32];
+	ConfigEditOrder *order;
+
+	if (timestamp <= state->clock)
+		timestamp = state->clock + 1;
+	state->clock = timestamp;
+	g_snprintf(session_text, sizeof (session_text), "%d",
+		   instance_identity_session());
+	order = config_edit_order_new(timestamp, session_text);
+	return order;
+}
+
+void merge_state_observe_order_locked(ConfigMergeState *state,
+				      const gchar *identity,
+				      const ConfigEditOrder *order)
+{
+	guint64 timestamp;
+
+	if (!state || !identity || !order)
+		return;
+	config_edit_order_table_put_identity_max(state->orders, identity,
+						 order);
+	timestamp = config_edit_order_timestamp(order);
+	if (timestamp > state->clock)
+		state->clock = timestamp;
+}
+
 void config_merge_state_commit(ConfigMergeState *state,
 			       const ConfigMergePlan *plan,
 			       const ConfigMergeResult *result)
 {
 	guint i;
+	GHashTableIter iter;
+	gpointer key;
+	gpointer value;
 
 	if (!state || !plan || !result)
 		return;
@@ -25,6 +72,7 @@ void config_merge_state_commit(ConfigMergeState *state,
 			continue;
 		}
 		g_hash_table_remove(state->pending, identity);
+		g_hash_table_remove(state->local_orders, identity);
 		if (update->value)
 			g_hash_table_replace(state->baseline, identity,
 					     g_strdup(update->value));
@@ -50,6 +98,7 @@ void config_merge_state_commit(ConfigMergeState *state,
 			continue;
 		}
 		g_hash_table_remove(state->pending, identity);
+		g_hash_table_remove(state->local_orders, identity);
 		rejected_key = g_strdup(identity);
 		if (conflict->saved)
 			g_hash_table_replace(state->baseline, identity,
@@ -62,7 +111,28 @@ void config_merge_state_commit(ConfigMergeState *state,
 		g_hash_table_replace(state->rejected, rejected_key,
 				     g_strdup(rejected_value(conflict->desired)));
 	}
+	if (result->orders)
+	{
+		g_hash_table_iter_init(&iter, result->orders);
+		while (g_hash_table_iter_next(&iter, &key, &value))
+			merge_state_observe_order_locked(state, key, value);
+	}
 	g_mutex_unlock(&state->lock);
+}
+
+void config_merge_state_observe_order(ConfigMergeState *state,
+				      const gchar *section, const gchar *key,
+				      const ConfigEditOrder *order)
+{
+	gchar *identity;
+
+	if (!state || !order)
+		return;
+	identity = merge_identity(section, key);
+	g_mutex_lock(&state->lock);
+	merge_state_observe_order_locked(state, identity, order);
+	g_mutex_unlock(&state->lock);
+	g_free(identity);
 }
 
 void config_merge_state_note_external(ConfigMergeState *state,
@@ -109,12 +179,16 @@ void config_merge_state_note_local(ConfigMergeState *state,
 				   const gchar *section, const gchar *key)
 {
 	gchar *identity;
+	MergeLocalOrder *local;
 
 	if (!state)
 		return;
 	identity = merge_identity(section, key);
 	g_mutex_lock(&state->lock);
+	local = g_new0(MergeLocalOrder, 1);
+	local->order = merge_state_next_order_locked(state);
 	pending_mark_locked(state, identity, MERGE_LOCAL_PENDING);
+	g_hash_table_replace(state->local_orders, g_strdup(identity), local);
 	g_mutex_unlock(&state->lock);
 	g_free(identity);
 }

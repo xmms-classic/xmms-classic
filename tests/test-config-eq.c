@@ -99,10 +99,7 @@ static void test_config_eq_conflict_keeps_saved_curve(void)
 	file = xmms_cfg_open_file(target);
 	g_assert_nonnull(file);
 	config_eq_snapshot_prepare(&snap, 3.0f, bands);
-	g_test_expect_message(NULL, G_LOG_LEVEL_WARNING,
-			      "*Equalizer gain conflict*");
 	g_assert_true(config_eq_snapshot_apply(&snap, target, TRUE, file));
-	g_test_assert_expected_messages();
 	g_assert_cmpfloat(config_preamp(target), ==, 5.0f);
 	config_eq_snapshot_clear(&snap);
 	xmms_cfg_free(file);

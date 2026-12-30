@@ -433,6 +433,8 @@ static void test_config_eq_migration_backup_conflict(void)
 }
 
 
+void register_config_persist_order_tests(void);
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
@@ -460,5 +462,6 @@ int main(int argc, char **argv)
 			test_symlink_target_preserved);
 	g_test_add_func("/config-persist/eq-config-migration-backup",
 			test_config_eq_migration_backup_conflict);
+	register_config_persist_order_tests();
 	return g_test_run();
 }

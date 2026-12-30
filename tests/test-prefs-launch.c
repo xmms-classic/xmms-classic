@@ -382,6 +382,7 @@ static void test_failed_save_recovery(void)
 }
 
 void register_prefs_batch_launch_tests(const gchar *runtime_directory);
+void register_prefs_conflict_launch_tests(const gchar *runtime_directory);
 void register_prefs_present_launch_tests(const gchar *runtime_directory);
 void register_prefs_shutdown_launch_tests(const gchar *runtime_directory);
 
@@ -402,6 +403,7 @@ int main(int argc, char **argv)
 			test_slow_peer_window_and_close);
 	g_test_add_func("/prefslaunch/failed-save-recovery",
 			test_failed_save_recovery);
+	register_prefs_conflict_launch_tests(runtime_directory);
 	register_prefs_batch_launch_tests(runtime_directory);
 	register_prefs_present_launch_tests(runtime_directory);
 	register_prefs_shutdown_launch_tests(runtime_directory);

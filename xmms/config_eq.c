@@ -272,7 +272,11 @@ gboolean config_eq_snapshot_apply(ConfigEqSnapshot * snapshot,
 			    !gains_equal(current.preamp, current.bands,
 					 snapshot->baseline_preamp,
 					 snapshot->baseline_bands))
+			{
 				snapshot->conflict = TRUE;
+				g_debug("Equalizer gain conflict; keeping the "
+					"saved curve");
+			}
 			set_committed(snapshot, current.preamp, current.bands);
 		}
 		g_free(current.unknown);
@@ -343,7 +347,7 @@ gboolean config_eq_snapshot_apply(ConfigEqSnapshot * snapshot,
 		g_free(current.unknown);
 		return TRUE;
 	}
-	g_warning("Equalizer gain conflict; keeping the saved curve");
+	g_debug("Equalizer gain conflict; keeping the saved curve");
 	snapshot->conflict = TRUE;
 	snapshot->stale = TRUE;
 	set_committed(snapshot, current.preamp, current.bands);

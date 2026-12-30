@@ -25,7 +25,8 @@ treated as missing: XMMS preserves it, refuses to replace it through the
 writer, and reports the read error. Preferences edits arrive through
 `CMD_CONFIG_APPLY`, are validated as one batch, compared with their
 per-edit baselines and live values, and either merged, reported unchanged or
-reported as a per-setting conflict. Changed edits schedule a save.
+reported as a per-setting apply conflict to the Preferences client. Changed
+edits schedule a save.
 
 `save_config()` builds a desired snapshot and a removal list, then
 `config_merge_plan_capture()` marks each key dirty when it is absent from the
@@ -42,14 +43,66 @@ current `config` file, and applies the plan to that fresh file:
 - a clean key keeps the current accepted value from disk; it restores the
   in-memory value only when `config.sync` still records the desired or baseline
   value as the last accepted shared write, rejecting an unaccepted direct edit;
-- a dirty key whose current value changed from its baseline keeps the saved
-  value, logs a warning, and records a conflict in `ConfigMergeResult`.
+- a dirty key whose current value changed from its baseline resolves the
+  change with the edit order below when both values have accepted orders;
+  otherwise it keeps the saved value, emits a `g_debug` diagnostic naming the
+  section, key and saved value, and records a conflict in `ConfigMergeResult`.
 
 The merged `ConfigFile` is serialized to a temporary file, fsynced and renamed
 over `config`, so the last valid file remains on failure. Independent edits
-from different instances merge; two instances editing the same key do not
-silently overwrite the newer saved value. The merge baseline is updated on
-successful completion.
+from different instances merge. The merge baseline is updated on successful
+completion.
+
+## Edit order and recovery
+
+Each deliberate shared edit receives an order when the player accepts it, not
+when a save starts. The order is a 64-bit hybrid wall-clock timestamp in
+microseconds and the player session identifier. A player advances its clock
+past any order it has issued or observed, so an edit accepted after observing
+another edit is later even if the wall clock has not advanced. Orders compare
+by timestamp and then by session identifier: numeric session identifiers
+compare numerically, other identifiers compare bytewise. If both fields are
+equal, the saved value wins. This deterministic tie rule keeps the merge
+idempotent.
+
+Save snapshots carry the order fixed at acceptance for each dirty key. Retries,
+coalesced snapshots, unchanged fields, peer updates and shutdown saves reuse an
+existing order or add none. Returning a key to an earlier value or removing it
+creates a new edited value and receives a new order.
+
+The journal stores the merged configuration plus an `[xmms-config-order]`
+section. Each line key is the hex-encoded section and key separated by `.` and
+each value is `<timestamp>:<session>`. An order line for a key absent from the
+snapshot is an ordered removal. Order lines survive journal writes only while
+the journal value still matches their key, so an external edit or a manual edit
+while stopped drops stale metadata instead of inheriting it.
+
+When the merge worker applies a dirty key whose disk value changed from its
+baseline, it compares the local order with the order recorded for the current
+disk value. A newer local value or removal wins and updates the journal order.
+A newer or equal saved order stays; the local edit is recorded as an ordered
+loss without a conflict notice so a later shutdown save cannot replay it. A
+disk value without a matching journal order, including a missing journal, an
+old journal without metadata, or an external edit during playback, keeps the
+saved value, records a conflict and emits the quiet `g_debug` diagnostic. Old
+profiles remain readable, and the next successful write adds the metadata
+section.
+
+## Successful merges, diagnostics and failures
+
+A successful merge is quiet: conflict diagnostics are `g_debug` messages
+visible only with opt-in logging such as `G_MESSAGES_DEBUG=all`, and no
+warning, dialog, toast or status message is shown. Conflict reporting is
+separate from reconciliation: after an accepted equalizer curve wins a
+collision, the main loop applies that committed curve to live state so a later
+save cannot replay the losing snapshot.
+
+Real persistence failures remain actionable. A failed config or `config.sync`
+journal write stays pending, retries with bounded backoff, keeps applied
+values active in memory and reports the error through the save observer.
+While running, the player shows the error with Retry and Dismiss; while
+quitting, it shows Retry and Exit Anyway with the failure detail. Manual retry
+writes the latest pending snapshot rather than an older failed one.
 
 ## Accepted-write journal and peer sync
 

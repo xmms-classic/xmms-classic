@@ -4,6 +4,7 @@
 #include <glib.h>
 
 #include "libxmms/configfile.h"
+#include "config_order.h"
 
 typedef struct
 {
@@ -19,6 +20,7 @@ typedef struct
 	gchar *baseline;
 	gchar *desired;
 	gboolean dirty;
+	ConfigEditOrder *order;
 }
 ConfigMergeChange;
 
@@ -45,6 +47,7 @@ typedef struct
 	gchar *key;
 	gchar *desired;
 	gchar *saved;
+	gboolean ordered;
 }
 ConfigMergeConflict;
 
@@ -52,6 +55,7 @@ typedef struct
 {
 	GPtrArray *updates;
 	GPtrArray *conflicts;
+	GHashTable *orders;
 }
 ConfigMergeResult;
 
@@ -84,6 +88,9 @@ void config_merge_state_note_default(ConfigMergeState *state,
 				     const gchar *value);
 void config_merge_state_note_local(ConfigMergeState *state,
 				   const gchar *section, const gchar *key);
+void config_merge_state_observe_order(ConfigMergeState *state,
+				      const gchar *section, const gchar *key,
+				      const ConfigEditOrder *order);
 gboolean config_merge_state_has_baseline(ConfigMergeState *state,
 					 const gchar *section,
 					 const gchar *key);

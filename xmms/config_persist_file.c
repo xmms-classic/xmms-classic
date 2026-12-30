@@ -107,6 +107,14 @@ void config_persist_test_set_hook(ConfigPersistTestHook hook)
 {
 	config_persist_test_hook = hook;
 }
+
+gboolean config_persist_test_run_hook(const gchar *phase,
+				      const gchar *filename)
+{
+	if (!config_persist_test_hook)
+		return TRUE;
+	return config_persist_test_hook(phase, filename);
+}
 #endif
 
 static gboolean default_rename_path(gpointer data, const gchar *from,

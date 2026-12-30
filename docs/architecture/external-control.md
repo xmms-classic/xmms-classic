@@ -444,8 +444,9 @@ it through `save_config()`. Preferences never writes `~/.xmms/config`
 directly: the core validates edits, merges accepted shared-setting writes
 against its baseline, journals the accepted merged config snapshot to
 `config.sync` so other instances can apply `xmms` updates live and check
-merge acceptance across sections, and reports same-setting conflicts without
-overwriting newer saved changes. Unknown keys
+merge acceptance across sections, and keeps newer saved changes on same-setting
+merge conflicts with only opt-in debug diagnostics. Save and journal failures
+remain visible errors with Retry. Unknown keys
 (plugin-private sections) still read and write the config file directly.
 See [shared-settings.md](shared-settings.md).
 

@@ -43,6 +43,8 @@ const ConfigPersistFileOps *config_persist_default_file_ops(void);
 typedef gboolean (*ConfigPersistTestHook)(const gchar *phase,
 					  const gchar *filename);
 void config_persist_test_set_hook(ConfigPersistTestHook hook);
+gboolean config_persist_test_run_hook(const gchar *phase,
+				      const gchar *filename);
 #endif
 gboolean config_persist_write_atomic(const ConfigPersistFileOps *ops,
 				     gpointer ops_data,

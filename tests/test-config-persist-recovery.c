@@ -76,6 +76,8 @@ static void test_backoff_delay(void)
 			 ==, 4000);
 	g_assert_cmpuint(config_persist_backoff_delay_ms(250, 4000, 20),
 			 ==, 4000);
+	g_assert_cmpuint(config_persist_backoff_delay_ms(250, 4000, 31),
+			 ==, 4000);
 	g_assert_cmpuint(config_persist_backoff_delay_ms(10, 10, 5), ==, 10);
 }
 
@@ -296,6 +298,78 @@ static void test_shutdown_failure_reports_and_retries(void)
 	g_free(dir);
 }
 
+static gboolean post_write_failing;
+static guint post_write_failures;
+
+static gboolean failing_post_write(gpointer data, const gchar *filename,
+				   gpointer snapshot, gboolean ok,
+				   gchar **error)
+{
+	(void) data;
+	(void) filename;
+	(void) snapshot;
+	if (!ok)
+		return TRUE;
+	if (post_write_failing)
+	{
+		post_write_failures++;
+		*error = g_strdup("journal-write: simulated failure");
+		return FALSE;
+	}
+	return TRUE;
+}
+
+static void test_post_write_failure_latest_pending(void)
+{
+	gchar *dir = make_dir();
+	gchar *target = g_build_filename(dir, "config", NULL);
+	WritableAdapter adapter;
+	SerializeTracker tracker;
+	ConfigPersistWriter *writer;
+	NotifyLog log;
+	gchar *error;
+	gboolean written;
+
+	writable_init(&adapter);
+	tracker_init(&tracker);
+	written = g_file_set_contents(target, "base\n", -1, NULL);
+	g_assert_true(written);
+	post_write_failing = TRUE;
+	post_write_failures = 0;
+	writer = make_writer(&adapter.ops, &adapter, &tracker);
+	config_persist_writer_set_retry_policy(writer, 60000, 60000);
+	config_persist_writer_set_post_write(writer, failing_post_write, NULL);
+	notify_log_init(&log, writer);
+	config_persist_writer_set_notify(writer, notify_log_cb, &log);
+	config_persist_writer_submit(writer, target,
+				     snapshot_new(&tracker, "one\n"));
+	g_assert_false(config_persist_writer_flush(writer));
+	g_assert_true(config_persist_writer_pending(writer));
+	g_assert_false(config_persist_writer_last_ok(writer));
+	error = config_persist_writer_dup_error(writer);
+	g_assert_nonnull(error);
+	g_assert_nonnull(strstr(error, "journal-write"));
+	g_free(error);
+	config_persist_writer_submit(writer, target,
+				     snapshot_new(&tracker, "two\n"));
+	g_assert_false(config_persist_writer_flush(writer));
+	g_assert_cmpuint(post_write_failures, ==, 2);
+	post_write_failing = FALSE;
+	g_assert_true(config_persist_writer_retry(writer));
+	g_assert_true(config_persist_writer_flush(writer));
+	g_assert_false(config_persist_writer_pending(writer));
+	g_assert_true(config_persist_writer_last_ok(writer));
+	g_assert_null(config_persist_writer_dup_error(writer));
+	g_assert_cmpstr(read_text(target), ==, "two\n");
+	config_persist_writer_free(writer);
+	notify_log_clear(&log);
+	tracker_clear(&tracker);
+	writable_clear(&adapter);
+	g_free(target);
+	remove_tree(dir);
+	g_free(dir);
+}
+
 int main(int argc, char **argv)
 {
 	g_test_init(&argc, &argv, NULL);
@@ -307,6 +381,8 @@ int main(int argc, char **argv)
 			test_retry_latest_state);
 	g_test_add_func("/config-persist-recovery/manual-retry",
 			test_manual_retry);
+	g_test_add_func("/config-persist-recovery/post-write-failure-latest",
+			test_post_write_failure_latest_pending);
 	g_test_add_func("/config-persist-recovery/shutdown-delayed-write",
 			test_shutdown_delayed_write_keeps_loop_running);
 	g_test_add_func("/config-persist-recovery/shutdown-failure-retry",
