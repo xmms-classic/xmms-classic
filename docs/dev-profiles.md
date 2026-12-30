@@ -227,15 +227,25 @@ back when the MCP profile cannot be created or validated.
 
 The player core and the control clients it spawns inherit `XMMS_USER_DIR`
 and `TMPDIR`, so a worktree's player, its preferences client and its vis
-clients share one private profile and one private control socket. Manual
-`wmxmms`, `xmms-prefs`, `xmms-vis` or debugger launches must export the same
-variables, printed by `tools/worktree-profile.sh ensure`. Control clients for
-an inspection player use the MCP paths printed by
-`tools/worktree-profile.sh mcp-ensure` instead; `just run-mcp` unsets
-`XMMS_SOCKET_ABSTRACT` and `XMMS_CONFIG` so it cannot fall back to an
-installed player's settings or shared abstract socket. Direct
-`build/debug/xmms/xmms-classic` invocation is unchanged and still uses the
-usual `~/.xmms` profile.
+clients share one private profile and one private control socket. Direct
+uninstalled launches of `build/<profile>/xmms/xmms-classic`,
+`prefs/xmms-prefs`, `vis/xmms-vis` or `wmxmms/wmxmms` resolve the same
+persistent worktree profile before reading settings or sending commands, so
+IDE and debugger starts agree with `just run` across build variants. A
+replacement checkout at the same path gets a fresh profile ID. Installed
+and packaged binaries, including portable builds, keep the normal
+`~/.xmms` profile and default forwarding.
+
+Explicit `XMMS_USER_DIR` or `XMMS_CONFIG` values are preserved and skip
+automatic worktree resolution, as does the `XMMS_TEST_ISOLATION=1` marker
+the Meson test environment sets. `just run`, debugger launches and MCP
+launches already set that explicit environment. For an inspection player,
+use the MCP paths printed by `tools/worktree-profile.sh mcp-ensure`;
+`just run-mcp` unsets `XMMS_SOCKET_ABSTRACT` and `XMMS_CONFIG` so it cannot
+fall back to an installed player's settings or shared abstract socket. If
+the worktree profile cannot be created, validated or written, the direct
+launch exits with a diagnostic before reading the user's settings or
+opening or contacting a control socket.
 
 ## Source archive and package checks
 

@@ -66,6 +66,10 @@ register()
 	dir=$data_root/$id
 	mkdir -p "$dir/user" "$dir/tmp" "$dir/logs" "$dir/runs" "$cache_root/$id" || \
 		fail "cannot create profile directories under $data_root (check XDG_DATA_HOME and XDG_CACHE_HOME)"
+	[ ! -L "$dir/user" ] && [ ! -L "$dir/tmp" ] &&
+		[ -d "$dir/user" ] && [ -d "$dir/tmp" ] &&
+		[ -w "$dir/user" ] && [ -w "$dir/tmp" ] || \
+		fail "profile directories are not usable: $dir"
 	# Keep the original registration date; everything else reflects the
 	# last seen state of this registration. Atomic replace, so concurrent
 	# ensure calls (just run and test together) cannot corrupt it.

@@ -436,6 +436,7 @@ xmms_defines = [
   '-DDATA_DIR="' + xmms_datadir + '"',
   '-DPLUGIN_DIR="' + plugindir + '"',
   '-DBUILD_PLUGIN_DIR="' + meson.project_build_root() + '"',
+  '-DXMMS_BUILD_DIR="' + meson.project_build_root() + '"',
   '-DDEV_PLUGIN_DIR="' + dev_plugin_dir + '"',
   '-DXMMS_SOURCE_DIR="' + meson.project_source_root() + '"',
   '-DPLUGINSUBS=' + plugin_subdirs_arg,

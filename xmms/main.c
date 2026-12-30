@@ -32,6 +32,7 @@
 #include "vis_host_lifecycle.h"
 #include "vis_host_plugins.h"
 #include "libxmms/xmms_paths.h"
+#include "libxmms/xmms_worktree_profile.h"
 #include "libxmms/trace.h"
 #include "libxmms/work.h"
 #include "gtktheme.h"
@@ -205,6 +206,19 @@ int main(int argc, char **argv)
 	{
 		g_printerr("Cannot drop privileges: %s\n", g_strerror(errno));
 		return 1;
+	}
+	{
+		GError *profile_error = NULL;
+
+		if (!xmms_worktree_profile_apply(argc > 0 ? argv[0] : NULL,
+						 &profile_error))
+		{
+			g_printerr("%s: %s\n",
+				   argc > 0 ? argv[0] : "xmms-classic",
+				   profile_error->message);
+			g_clear_error(&profile_error);
+			return 1;
+		}
 	}
 
 #ifdef ENABLE_NLS

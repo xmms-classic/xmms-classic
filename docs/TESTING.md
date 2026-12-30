@@ -368,6 +368,10 @@ failure or termination. Before the test runs it clears inherited
 `XMMS_USER_DIR`, `XMMS_CONFIG`, `XMMS_DATA_DIR`, `XMMS_PLUGIN_DIR`,
 `XMMS_LOCALE_DIR`, `XMMS_SOCKET_ABSTRACT`, `SNAP_INSTANCE_NAME`,
 `XDG_CONFIG_HOME`, `XDG_DATA_HOME`, `XDG_CACHE_HOME` and `XDG_STATE_HOME`.
+The Meson test environment also sets `XMMS_TEST_ISOLATION=1`, so direct
+launches of build-tree binaries stay in the test profile instead of
+resolving the worktree development profile; a test that exercises worktree
+resolution unsets that marker for its child.
 Settings and XDG paths therefore resolve beneath the private `HOME`, and
 control sockets use filesystem paths beneath the private `TMPDIR` instead
 of the caller's installed profile. Unrelated environment values pass

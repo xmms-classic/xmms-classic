@@ -9,6 +9,7 @@
 #include "libxmms/trace.h"
 #include "gtktheme.h"
 #include "libxmms/xmms_paths.h"
+#include "libxmms/xmms_worktree_profile.h"
 #include "libxmms/xmmsctrl.h"
 #include "vis_app.h"
 #include "vis_host.h"
@@ -168,6 +169,19 @@ int main(int argc, char **argv)
 		{ NULL, 0, 0, 0, NULL, NULL, NULL }
 	};
 
+	{
+		GError *profile_error = NULL;
+
+		if (!xmms_worktree_profile_apply(argc > 0 ? argv[0] : NULL,
+						 &profile_error))
+		{
+			g_printerr("%s: %s\n",
+				   argc > 0 ? argv[0] : "xmms-vis",
+				   profile_error->message);
+			g_clear_error(&profile_error);
+			return 1;
+		}
+	}
 	setlocale(LC_ALL, "");
 	bindtextdomain(PACKAGE, XMMS_LOCALE_DIR);
 	textdomain(PACKAGE);
