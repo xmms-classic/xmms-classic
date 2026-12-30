@@ -216,14 +216,14 @@ static void scale1_send_ctrl_d(Display *d, Window main_w)
 	XSync(d, False);
 }
 
-static gboolean scale1_saved_ok(const gchar *home, const Box b[4])
+static gboolean scale1_saved_matches(const gchar *path, const Box b[4])
 {
-	gchar *path = g_build_filename(home, ".xmms", "config", NULL);
-	ConfigFile *file = xmms_cfg_open_file(path);
+	ConfigFile *file = xmms_cfg_open_file((gchar *) path);
 	gboolean flag = FALSE, ok = FALSE;
 	gint v = 0;
 
-	g_assert_nonnull(file);
+	if (!file)
+		return FALSE;
 	if (xmms_cfg_read_boolean(file, CVR_DEFAULT_SECTION,
 				  CVR_DEFAULT_MARKER_KEY, &flag) && flag &&
 	    xmms_cfg_read_int(file, CVR_DEFAULT_SECTION, "window_width", &v) &&
@@ -242,6 +242,30 @@ static gboolean scale1_saved_ok(const gchar *home, const Box b[4])
 	    xmms_cfg_read_boolean(file, "xmms", "skin_enlarge", &flag))
 		ok = !flag;
 	xmms_cfg_free(file);
+	return ok;
+}
+
+static void scale1_dump_config(const gchar *path)
+{
+	gchar *contents = NULL;
+	gboolean read = g_file_get_contents(path, &contents, NULL, NULL);
+
+	g_test_message("config path: %s readable=%d\n%s", path, read,
+		       read ? contents : "");
+	g_free(contents);
+}
+
+static gboolean scale1_saved_ok(const gchar *home, const Box b[4])
+{
+	gchar *path = g_build_filename(home, ".xmms", "config", NULL);
+	gint64 deadline = g_get_monotonic_time() + 5 * G_TIME_SPAN_SECOND;
+	gboolean ok = FALSE;
+
+	while (!(ok = scale1_saved_matches(path, b)) &&
+	       g_get_monotonic_time() < deadline)
+		g_usleep(20000);
+	if (!ok)
+		scale1_dump_config(path);
 	g_free(path);
 	return ok;
 }
