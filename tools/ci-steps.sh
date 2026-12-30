@@ -140,6 +140,8 @@ cmd_tooling_tests()
 	sh tests/test-dual-ci.sh "$root"
 	sh tests/test-result-report.sh "$root"
 	sh tests/test-verification-metrics.sh "$root"
+	sh tests/test-nightly-report.sh "$root"
+	sh tests/test-nightly-workflow.sh "$root"
 	python3 -m unittest tools/opencode/test_session_report.py
 }
 
