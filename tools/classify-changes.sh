@@ -11,12 +11,16 @@
 # path list stays heavy so only positively identified non-player changes skip
 # the player jobs. Agent tooling is an explicit list of local developer and
 # agent commands and their contract tests; shared CI, guard, release and
-# packaging scripts stay on the player tier.
+# packaging scripts stay on the player tier. With --packages it prints true
+# when a PR changes build, installation, packaging or archive inputs.
 set -eu
 
 mode=ci
 if [ "${1:-}" = --scope ]; then
 	mode=scope
+	shift
+elif [ "${1:-}" = --packages ]; then
+	mode=packages
 	shift
 fi
 event=${1:-pull_request}
@@ -25,16 +29,33 @@ if [ "$#" -gt 0 ]; then
 fi
 
 if [ "$event" != "pull_request" ]; then
-	if [ "$mode" = scope ]; then
-		echo player
-	else
-		echo true
-	fi
+	case $mode in
+		scope) echo player ;;
+		*) echo true ;;
+	esac
 	exit 0
 fi
 
 scope=docs
 saw_path=false
+packaging=false
+
+is_packaging()
+{
+	case $1 in
+		packaging/* | snap/* | meson.build | */meson.build | */*/meson.build | \
+			meson_options.txt | .github/workflows/*.yml | \
+			tools/build-*.sh | tools/check-appimage.sh | tools/check-snap.sh | \
+			tools/package*.sh | tools/source-archive.sh | tools/ci-*.sh | \
+			tools/classify-changes.sh | tools/meson-test-selection.sh | \
+			tests/test-source-archive.sh | tests/test-package-*.sh | \
+			tests/test-dual-ci.sh | tests/test-verification-gates.sh | \
+			tests/meson.build)
+			return 0
+			;;
+	esac
+	return 1
+}
 
 is_agent_tooling()
 {
@@ -63,6 +84,9 @@ classify_path()
 	if [ "$saw_path" = false ]; then
 		scope=docs
 		saw_path=true
+	fi
+	if is_packaging "$1"; then
+		packaging=true
 	fi
 	case $1 in
 		docs/* | site/* | *.md | .agents/*)
@@ -96,6 +120,8 @@ if [ "$mode" = scope ]; then
 	else
 		printf '%s\n' "$scope"
 	fi
+elif [ "$mode" = packages ]; then
+	printf '%s\n' "$packaging"
 elif [ "$saw_path" = true ] && [ "$scope" != player ]; then
 	echo false
 else

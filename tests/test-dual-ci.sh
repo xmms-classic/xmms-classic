@@ -118,6 +118,21 @@ expect_classify()
 	fi
 }
 
+expect_packages()
+{
+	description=$1
+	expected=$2
+	event=$3
+	input=$4
+	actual=$(printf '%s\n' "$input" |
+		sh "$srcdir/tools/classify-changes.sh" --packages "$event") || actual="error"
+	if [ "$actual" = "$expected" ]; then
+		ok "$description"
+	else
+		not_ok "$description (got $actual, expected $expected)"
+	fi
+}
+
 expect_scope()
 {
 	description=$1
@@ -345,6 +360,27 @@ if [ "$(sh "$srcdir/tools/classify-changes.sh" --scope pull_request docs/a.md to
 else
 	not_ok 'accepts --scope with changed paths as arguments'
 fi
+expect_packages 'skips archive for player-only changes' false \
+	pull_request 'xmms/main.c'
+expect_packages 'runs archive for packaging changes' true \
+	pull_request 'packaging/debian/rules'
+expect_packages 'runs archive for build definition changes' true \
+	pull_request 'tests/meson.build'
+expect_packages 'runs archive for workflow changes' true \
+	pull_request '.github/workflows/release-gates.yml'
+expect_packages 'keeps manual dispatches on archive and package paths' true \
+	workflow_dispatch ''
+require_text .github/workflows/release-gates.yml \
+	"needs.triage.outputs.packages == 'true'" \
+	'gates the archive worker on packaging inputs'
+require_text .github/workflows/nightly.yml 'tools/source-archive.sh dist' \
+	'retains offline archive verification nightly'
+require_text .github/workflows/package-rehearsal.yml 'cron:' \
+	'retains package rehearsal coverage nightly'
+require_text .github/workflows/release-gates.yml 'actions/cache' \
+	'caches Clang compilation between runs'
+require_text .github/workflows/release-gates.yml 'XMMS_CI_CCACHE' \
+	'enables compiler caching for the Clang worker'
 # The ${{ }} below is a GitHub Actions template literal, not a shell
 # expression; it is matched verbatim.
 # shellcheck disable=SC2016
@@ -434,36 +470,20 @@ cat > "$dir/bin/meson" <<'EOF'
 printf '%s\n' "$*" >> "$MESON_STUB_LOG"
 EOF
 chmod +x "$dir/bin/meson"
-cat > "$dir/bin/date" <<'EOF'
-#!/bin/sh
-echo "$TEST_DAY"
-EOF
-chmod +x "$dir/bin/date"
-
 rc=0
 : > "$dir/pr.log"
-PATH="$dir/bin:$PATH" TEST_DAY=20270112 MESON_STUB_LOG="$dir/pr.log" \
+PATH="$dir/bin:$PATH" MESON_STUB_LOG="$dir/pr.log" \
 	sh "$srcdir/tools/meson-test-selection.sh" build/test pr --no-rebuild \
 	> "$dir/pr.out" 2>&1 || rc=$?
 if [ "$rc" -eq 0 ] && [ "$(wc -l < "$dir/pr.log")" -eq 2 ] &&
-	grep -Fxq 'test -C build/test --no-rebuild --no-suite audio --no-suite pr-deferred --no-suite ui --print-errorlogs --logbase pr-non-audio' "$dir/pr.log" &&
+	grep -Fq 'test -C build/test --no-rebuild test-charset-repair test-ctrlproto' "$dir/pr.log" &&
+	grep -Fq 'test-golden-parity test-prefsclient test-prefsclient-baseline' "$dir/pr.log" &&
+	! grep -q 'test-c-lint' "$dir/pr.log" &&
 	grep -Fxq 'test -C build/test --no-rebuild --suite audio-fast --print-errorlogs --logbase pr-audio-fast' "$dir/pr.log" &&
-	grep -Fq 'pr-deferred' "$dir/pr.out"; then
-	ok 'PR selection runs separate non-audio and fast-audio invocations'
+	grep -Fq 'meson-test-selection: pr core' "$dir/pr.out"; then
+	ok 'PR selection runs an explicit core and separate fast-audio invocation'
 else
-	not_ok "PR selection runs separate non-audio and fast-audio invocations (rc $rc)"
-fi
-
-rc=0
-PATH="$dir/bin:$PATH" TEST_DAY=20270113 MESON_STUB_LOG="$dir/expiry.log" \
-	sh "$srcdir/tools/meson-test-selection.sh" build/test pr --no-rebuild \
-	> "$dir/expiry.out" 2>&1 || rc=$?
-if [ "$rc" -eq 0 ] &&
-	grep -Fxq 'test -C build/test --no-rebuild --no-suite audio --print-errorlogs --logbase pr-non-audio' "$dir/expiry.log" &&
-	! grep -q 'pr-deferred' "$dir/expiry.log"; then
-	ok 'PR selection restores UI and deferred tests at expiry'
-else
-	not_ok 'PR selection restores deferred tests at expiry'
+	not_ok "PR selection runs an explicit core and separate fast-audio invocation (rc $rc)"
 fi
 
 rc=0

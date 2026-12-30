@@ -151,6 +151,10 @@ cmd_meson_setup()
 	[ "$#" -ge 1 ] && [ "$#" -le 2 ] || usage
 	_mdir=$1
 	_mcc=${2:-}
+	if [ -n "$_mcc" ] && [ "${XMMS_CI_CCACHE:-0}" = 1 ] &&
+		command -v ccache >/dev/null 2>&1; then
+		_mcc="ccache $_mcc"
+	fi
 	# Offline setup with the options both workflows used inline; a
 	# rerun reconfigures the same tree with the same compiler instead
 	# of failing on an already-configured directory.
