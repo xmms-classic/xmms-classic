@@ -28,6 +28,7 @@ static gboolean config_save_failing;
 static guint config_failure_serial;
 static guint config_conflict_serial;
 static gint config_notify_scheduled;
+static gchar *config_startup_error;
 
 static GPtrArray *config_conflicts_process(void)
 {
@@ -71,6 +72,8 @@ void config_save_note_loaded(ConfigFile *cfgfile)
 	GList *section_node;
 	guint i;
 
+	g_free(config_startup_error);
+	config_startup_error = NULL;
 	config_merge_state_reset_file(state, cfgfile);
 	defaults.cfgfile = xmms_cfg_new();
 	config_snapshot_fill(defaults.cfgfile, &defaults, FALSE);
@@ -138,6 +141,21 @@ void config_save_observe_order(const gchar *section, const gchar *key,
 					 order);
 }
 
+void config_save_note_startup_error(const gchar *error)
+{
+	g_free(config_startup_error);
+	config_startup_error = error ? g_strdup(error) : NULL;
+	if (!config_startup_error || !config_observer)
+		return;
+	if (!config_save_failing)
+	{
+		config_save_failing = TRUE;
+		config_failure_serial++;
+	}
+	config_observer(TRUE, config_startup_error, config_failure_serial,
+			config_observer_data);
+}
+
 static gboolean config_save_deliver(gpointer data)
 {
 	ConfigSaveObserver observer;
@@ -198,6 +216,8 @@ static void config_snapshot_complete(gpointer data, gpointer snapshot_data,
 	(void) error;
 	if (ok)
 	{
+		g_free(config_startup_error);
+		config_startup_error = NULL;
 		config_merge_state_commit(config_merge, snapshot->plan,
 					  snapshot->result);
 		config_eq_snapshot_complete(&snapshot->eq, TRUE);
@@ -248,8 +268,20 @@ void config_save_set_observer(ConfigSaveObserver observer, gpointer data)
 
 	config_observer = observer;
 	config_observer_data = data;
-	if (!observer || !config_writer ||
-	    config_persist_writer_last_ok(config_writer))
+	if (!observer)
+		return;
+	if (config_startup_error)
+	{
+		if (!config_save_failing)
+		{
+			config_save_failing = TRUE;
+			config_failure_serial++;
+		}
+		observer(TRUE, config_startup_error, config_failure_serial,
+			 data);
+		return;
+	}
+	if (!config_writer || config_persist_writer_last_ok(config_writer))
 		return;
 	error = config_persist_writer_dup_error(config_writer);
 	if (!error)
@@ -272,6 +304,8 @@ void config_save_set_conflict_observer(ConfigConflictObserver observer,
 
 void config_save_retry(void)
 {
+	if (config_startup_error)
+		save_config();
 	if (config_writer)
 		config_persist_writer_retry(config_writer);
 }
@@ -290,18 +324,28 @@ gboolean config_save_shutdown_pending(void)
 
 gboolean config_save_shutdown_ok(void)
 {
+	if (config_startup_error)
+		return FALSE;
 	return config_writer ?
 		config_persist_writer_last_ok(config_writer) : TRUE;
 }
 
 gchar *config_save_shutdown_error(void)
 {
+	if (config_startup_error)
+		return g_strdup(config_startup_error);
 	return config_writer ?
 		config_persist_writer_dup_error(config_writer) : NULL;
 }
 
 void config_save_shutdown_retry(void)
 {
+	if (config_startup_error)
+	{
+		save_config();
+		if (config_writer)
+			config_persist_writer_shutdown_begin(config_writer);
+	}
 	if (config_writer)
 		config_persist_writer_retry(config_writer);
 }
@@ -314,6 +358,8 @@ void config_save_shutdown_cleanup(void)
 	config_writer = NULL;
 	config_merge_state_free(config_merge);
 	config_merge = NULL;
+	g_free(config_startup_error);
+	config_startup_error = NULL;
 	config_save_failing = FALSE;
 	config_failure_serial = 0;
 	{

@@ -38,6 +38,10 @@ void config_save_note_loaded(ConfigFile *cfgfile)
 {
 	(void) cfgfile;
 }
+void config_save_note_startup_error(const gchar *error)
+{
+	(void) error;
+}
 void skinnedwin_layout_sync(void)
 {
 }
