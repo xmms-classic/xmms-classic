@@ -1285,6 +1285,7 @@ exe = executable(
   'test-config-sync',
   files(
     'test-config-sync.c',
+    'test-config-sync-startup.c',
     'eq-store-migration-support.c',
     '../xmms/mainwin_config.c',
     '../xmms/config_save.c',

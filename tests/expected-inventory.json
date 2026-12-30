@@ -666,6 +666,7 @@
         "/config-sync/eq-migration-stale-snapshot",
         "/config-sync/eq-migration-two-processes",
         "/config-sync/external-edit-repeated-saves",
+        "/config-sync/first-run-autoscale-layout-save",
         "/config-sync/independent-edits-merge",
         "/config-sync/journal-write-failure",
         "/config-sync/same-key-conflict",
