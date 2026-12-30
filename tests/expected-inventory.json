@@ -2915,6 +2915,23 @@
         "/prefstrace/interaction"
       ]
     },
+    "test-profile-coexistence": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        },
+        {
+          "reason": "SKIP: git is not available",
+          "missing_command": "git"
+        }
+      ]
+    },
     "test-quality-tools": {
       "suites": [
         "portability",
