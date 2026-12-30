@@ -670,6 +670,9 @@
         "/config-sync/first-run-autoscale-layout-save",
         "/config-sync/first-run-failed-write-not-baseline",
         "/config-sync/first-run-normal-scale-manual-enlarge",
+        "/config-sync/general-coverviewerxp-failure",
+        "/config-sync/general-coverviewerxp-interleave",
+        "/config-sync/general-plugins-roundtrip",
         "/config-sync/independent-edits-merge",
         "/config-sync/input-cdaudio-save",
         "/config-sync/input-ffaudio-migration",
@@ -1915,6 +1918,19 @@
         "/font/scaled-playlist-font-loads-smaller"
       ]
     },
+    "test-general-config": {
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/general-config/coverviewerxp-roundtrip",
+        "/general-config/coverviewerxp-unchanged-save",
+        "/general-config/infrared-roundtrip",
+        "/general-config/joystick-roundtrip",
+        "/general-config/song-change-roundtrip"
+      ]
+    },
     "test-golden-parity": {
       "suites": [
         "integration",
@@ -2585,6 +2601,72 @@
         "/plugin-dialog/slow-callback-trace-disabled",
         "/plugin-dialog/slow-callback-trace-enabled",
         "/plugin-dialog/unload-shutdown-rejects-callbacks"
+      ]
+    },
+    "test-plugin-config-saves": {
+      "suites": [
+        "plugins",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        }
+      ],
+      "required_cases": [
+        "/plugin-config/output-disk-writer",
+        "/plugin-config/effect-echo",
+        "/plugin-config/effect-stereo",
+        "/plugin-config/visualization-blur-scope",
+        "/plugin-config/public-entry-points"
+      ]
+    },
+    "test-plugin-config-saves-alsa": {
+      "suites": [
+        "plugins",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "test-plugin-config-saves-alsa: SKIP (ALSA output plugin not built)",
+          "absent_artifacts": [
+            "plugins/Output/libALSA.so",
+            "Output/alsa/libALSA.so"
+          ]
+        },
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        }
+      ],
+      "required_cases": [
+        "/plugin-config/output-alsa"
+      ]
+    },
+    "test-plugin-config-saves-opengl": {
+      "suites": [
+        "plugins",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "test-plugin-config-saves-opengl: SKIP (in-process OpenGL plugin not built)",
+          "absent_artifacts": [
+            "plugins/Visualization/libogl_spectrum.so",
+            "Visualization/libogl_spectrum.so"
+          ]
+        },
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        }
+      ],
+      "required_cases": [
+        "/plugin-config/visualization-opengl-spectrum"
       ]
     },
     "test-plugin-linkage": {
