@@ -114,6 +114,13 @@ including playback followers, use v2 subscriptions; a v2 event stream
 still preserves the process, display, configuration and plugin
 ownership above.
 
+A plugin-state interest (`XMMS_CTRL_SUBSCRIBE_PLUGINS`, bit 2) follows
+enabled and selected plugin flags across all categories, including vis
+client lifecycle changes from the core (ADR 0007). Snapshots and events
+share one revision; a gap requests a fresh snapshot. Preferences disables
+normal plugin-page polling while subscribed and keeps it for legacy or
+unsupported cores.
+
 ## Amendment: v2 visualization frame stream
 
 The rejection of server-push frame delivery is superseded for the v2

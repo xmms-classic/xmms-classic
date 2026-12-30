@@ -143,6 +143,12 @@ void prefs_vis_page_set_visible(PrefsVisPage *page, gboolean visible)
 	prefplugin_page_set_visible(page->client, visible);
 }
 
+void prefs_vis_page_set_poll_enabled(PrefsVisPage *page, gboolean enabled)
+{
+	prefplugin_page_set_poll_enabled(page->vis, enabled);
+	prefplugin_page_set_poll_enabled(page->client, enabled);
+}
+
 void prefs_vis_page_refresh(PrefsVisPage *page)
 {
 	prefplugin_page_refresh(page->vis);

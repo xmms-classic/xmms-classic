@@ -31,6 +31,7 @@ gui-blocking	wmxmms/async_client.c	g_cond_wait	query_worker	background track-len
 gui-blocking	wmxmms/async_client.c	g_usleep	state_worker	background state worker paces legacy fallback polling
 gui-blocking	wmxmms/async_client.c	g_thread_join	wmx_async_client_free	dock teardown joins its background workers
 gui-blocking	prefs/prefs_client_transport.c	g_cond_wait_until	prefs_client_acquire_request_slot	bounded request-slot wait on the client transport thread
+gui-blocking	prefs/prefs_plugin_watch.c	g_thread_join	prefs_plugin_watch_free	bounded teardown joins the plugin watch thread
 gui-blocking	General/coverviewerxp/cvr_cache.c	g_main_context_iteration	cvr_load_wait	CoverViewerXP loader thread drains its private main context
 gui-blocking	General/coverviewerxp/cvr_cache.c	g_usleep	cvr_load_wait	CoverViewerXP loader thread waits for its private main context
 gui-blocking	General/coverviewerxp/cvr_load.c	g_cond_wait	load_worker	async cover loader worker thread waits on its queue

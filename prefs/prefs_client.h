@@ -77,6 +77,7 @@ typedef void (*PrefsClientIntFunc)(PrefsClient *client, gint value,
 
 PrefsClient *prefs_client_new(gint session);
 void prefs_client_free(PrefsClient *client);
+gint prefs_client_get_session(const PrefsClient *client);
 void prefs_client_set_timeout_ms(PrefsClient *client, guint timeout_ms);
 guint prefs_client_get_timeout_ms(const PrefsClient *client);
 gboolean prefs_client_register(PrefsClient *client, const gchar *identity);

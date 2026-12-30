@@ -315,6 +315,7 @@ PrefPluginPage *prefplugin_page_new(const PrefPluginOps *ops)
 	page->selected = -1;
 	page->baseline = -2;
 	page->poll_interval_ms = DEFAULT_POLL_INTERVAL_MS;
+	page->poll_enabled = TRUE;
 	page->life_cancel = g_cancellable_new();
 	page->frame = gtk_frame_new(_(ops->frame_title));
 	g_signal_connect(page->frame, "destroy", G_CALLBACK(page_destroyed), page);

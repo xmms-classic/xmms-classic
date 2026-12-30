@@ -79,6 +79,12 @@ static void handle_request(PrefsFakeServer *fake, gint fd)
 		close(fd);
 		return;
 	}
+	if (prefs_fake_server_handle_v2_probe(fd, header.command, data,
+					      header.data_length))
+	{
+		g_free(data);
+		return;
+	}
 	{
 		gboolean delayed = FALSE;
 		gboolean held = FALSE;

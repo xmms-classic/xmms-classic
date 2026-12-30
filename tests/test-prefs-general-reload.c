@@ -77,6 +77,7 @@ void prefs_client_list_plugins_batch_async(PrefsClient *client,
 		e->category = categories[i];
 		e->flags = plugins[0].enabled ?
 			XMMS_CTRL_PLUGIN_ENABLED : 0;
+		e->identity = g_strdup("libcoverviewerxp.so");
 		e->description = g_strdup(
 			"CoverViewerXP [libcoverviewerxp.so]");
 		g_ptr_array_add(arr, e);
@@ -101,6 +102,7 @@ void prefs_client_list_plugins_async(PrefsClient *client, guint16 category,
 	e->index = 0;
 	e->category = category;
 	e->flags = plugins[0].enabled ? XMMS_CTRL_PLUGIN_ENABLED : 0;
+	e->identity = g_strdup("libcoverviewerxp.so");
 	e->description = g_strdup("CoverViewerXP [libcoverviewerxp.so]");
 	g_ptr_array_add(arr, e);
 	callback(NULL, arr, NULL, data);
@@ -238,6 +240,66 @@ int main(void)
 	prefplugin_page_set_visible(page, FALSE);
 	g_assert_false(gtk_check_button_get_active(GTK_CHECK_BUTTON(check)));
 	g_assert_true(reload_queries > 1);
+
+	{
+		XmmsCtrlPluginStateItem item = {
+			XMMS_CTRL_PLUGIN_GENERAL, 0, "libcoverviewerxp.so"
+		};
+		GPtrArray *items = g_ptr_array_new();
+		XmmsCtrlPluginStateSnapshot state = { 1, items };
+		gint queries;
+
+		plugins[0].enabled = TRUE;
+		{
+			gboolean loaded = FALSE;
+
+			prefs_plugin_init_async(client, NULL, init_done,
+						&loaded);
+			while (!loaded)
+				g_main_context_iteration(NULL, TRUE);
+		}
+		queries = reload_queries;
+		prefplugin_page_refresh(page);
+		check = find_widget(GTK_WIDGET(
+			gtk_list_box_get_row_at_index(GTK_LIST_BOX(list), 0)),
+			GTK_TYPE_CHECK_BUTTON);
+		g_assert_true(gtk_check_button_get_active(
+			GTK_CHECK_BUTTON(check)));
+		prefplugin_page_set_poll_enabled(page, FALSE);
+		prefplugin_page_set_poll_interval(page, 20);
+		prefplugin_page_set_visible(page, TRUE);
+		g_ptr_array_add(items, &item);
+		g_assert_true(prefs_plugin_apply_state(&state));
+		prefplugin_page_refresh(page);
+		check = find_widget(GTK_WIDGET(
+			gtk_list_box_get_row_at_index(GTK_LIST_BOX(list), 0)),
+			GTK_TYPE_CHECK_BUTTON);
+		g_assert_false(gtk_check_button_get_active(
+			GTK_CHECK_BUTTON(check)));
+		deadline = g_get_monotonic_time() + 50 * G_TIME_SPAN_MILLISECOND;
+		while (g_get_monotonic_time() < deadline)
+			g_main_context_iteration(NULL, FALSE);
+		g_assert_cmpint(reload_queries, ==, queries);
+
+		item.flags = XMMS_CTRL_PLUGIN_ENABLED;
+		g_assert_true(prefs_plugin_apply_state(&state));
+		prefplugin_page_refresh(page);
+		check = find_widget(GTK_WIDGET(
+			gtk_list_box_get_row_at_index(GTK_LIST_BOX(list), 0)),
+			GTK_TYPE_CHECK_BUTTON);
+		g_assert_true(gtk_check_button_get_active(
+			GTK_CHECK_BUTTON(check)));
+
+		plugins[0].enabled = FALSE;
+		prefplugin_page_set_poll_enabled(page, TRUE);
+		deadline = g_get_monotonic_time() + G_TIME_SPAN_SECOND * 3;
+		while (reload_queries == queries &&
+		       g_get_monotonic_time() < deadline)
+			g_main_context_iteration(NULL, FALSE);
+		prefplugin_page_set_visible(page, FALSE);
+		g_assert_true(reload_queries > queries);
+		g_ptr_array_free(items, TRUE);
+	}
 	g_print("test-prefs-general-reload: OK\n");
 	return 0;
 }

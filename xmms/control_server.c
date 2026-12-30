@@ -33,6 +33,7 @@ gboolean xmms_ctrl_server_handles(guint16 command)
 	if (xmms_ctrl_batch_command(command))
 		return TRUE;
 	return command == CMD_CLIENT_SHOW ||
+	       command == CMD_PLUGIN_STATE_SNAPSHOT ||
 	       xmms_ctrl_subscription_command(command);
 }
 
@@ -449,6 +450,8 @@ XmmsCtrlServeResult xmms_ctrl_process_packet(const XmmsCtrlBackend *backend,
 		return handle_unsubscribe(backend, fd, data, length);
 	case CMD_PLAYBACK_SNAPSHOT:
 		return handle_playback_snapshot(backend, data, length, reply);
+	case CMD_PLUGIN_STATE_SNAPSHOT:
+		return xmms_ctrl_handle_plugin_snapshot(backend, data, length, reply);
 	default:
 		return XMMS_CTRL_SERVE_ERROR;
 	}

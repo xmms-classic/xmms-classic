@@ -977,6 +977,7 @@
         "/ctrlserver/client-show-legacy",
         "/ctrlserver/empty-identity",
         "/ctrlserver/partial-registration-deadline",
+        "/ctrlserver/plugin-state-snapshot",
         "/ctrlserver/registration",
         "/ctrlserver/registration-lifetime-slow",
         "/ctrlserver/registration-payload-limit",
@@ -2675,6 +2676,8 @@
         "/prefplugin-poll/async-teardown-context",
         "/prefplugin-poll/external-changes",
         "/prefplugin-poll/hidden-page",
+        "/prefplugin-poll/notification-dropdown",
+        "/prefplugin-poll/notification-refresh",
         "/prefplugin-poll/preserves-selection",
         "/prefplugin-poll/toggle"
       ]
@@ -2743,6 +2746,20 @@
         "/prefslaunch/shutdown-clean-restart",
         "/prefslaunch/shutdown-failed-save-report",
         "/prefslaunch/slow-peer"
+      ]
+    },
+    "test-prefs-plugin-watch": {
+      "suites": [
+        "integration",
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/prefs-plugin-watch/legacy-fallback",
+        "/prefs-plugin-watch/old-v2-fallback",
+        "/prefs-plugin-watch/revision-gap-resync",
+        "/prefs-plugin-watch/stream-and-state",
+        "/prefs-plugin-watch/unsupported-fallback"
       ]
     },
     "test-prefs-preset-live": {
@@ -3352,6 +3369,7 @@
       ],
       "policy": "required",
       "required_cases": [
+        "/vis-host-toggle/lifecycle-notifications",
         "/vis-host-toggle/rapid-toggle-keeps-new-host",
         "/vis-host-toggle/toggle-lifecycle"
       ]

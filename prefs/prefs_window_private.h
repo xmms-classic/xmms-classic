@@ -6,6 +6,7 @@
 #include "prefs_equalizer.h"
 #include "prefs_options.h"
 #include "prefs_plugin.h"
+#include "prefs_plugin_watch.h"
 #include "prefs_vis.h"
 #include "prefplugin.h"
 
@@ -24,11 +25,13 @@ struct PrefsWindow
 	PrefsVisPage *vis_page;
 	PrefsOptions *options;
 	PrefsEqualizer *equalizer;
+	PrefsPluginWatch *plugin_watch;
 	GCancellable *load_cancel;
 	GCancellable *apply_cancel;
 	gboolean loading;
 	gboolean loaded;
 	gboolean applying;
+	gboolean plugin_watch_subscribed;
 	gboolean destroyed;
 };
 

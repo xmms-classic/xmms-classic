@@ -99,6 +99,7 @@ xmms_classic_sources = files(
   'control_plugins.c',
   'vis_host_plugins.c',
   'vis_host_lifecycle.c',
+  'vis_host_spawn.c',
   'vis_host_control.c',
   'dock.c',
   'dock_shape.c',

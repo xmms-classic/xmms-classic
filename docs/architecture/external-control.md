@@ -352,6 +352,17 @@ gap triggers `CMD_PLAYBACK_SNAPSHOT` and emits a resynchronized snapshot instead
 of applying stale state, and position updates for a retired playback identity
 are discarded.
 
+The plugin-state interest bit `XMMS_CTRL_SUBSCRIBE_PLUGINS` uses the same
+subscription connection after `XMMS_CTRL_V2_CAP_PLUGIN_STATE` (bit 4) is
+negotiated. `CMD_PLUGIN_STATE_SNAPSHOT` returns a revisioned payload with the
+enabled and selected flags of every plugin category, including vis client
+lifecycle changes published by the core. Later changes arrive as
+`CMD_PLUGIN_STATE` event frames; a revision gap requests a fresh snapshot and
+emits a resynchronized plugin snapshot. Preferences disables normal plugin-page
+polling while subscribed and preserves selection and pending edits across
+updates; legacy or v2 cores without the capability report fallback and keep
+polling.
+
 The subscription client in
 [`libxmms/ctrlproto_v2_subscribe.c`](../../libxmms/ctrlproto_v2_subscribe.c)
 tracks the per-start instance identity from the handshake. On temporary
@@ -535,6 +546,11 @@ window in its own process and prefers a native Wayland backend:
   `CMD_PLUGIN_SET_ENABLED_IDENTITY`, and selects output with
   `CMD_OUTPUT_SELECT_IDENTITY`; when an older core rejects the identity list
   command it falls back to `CMD_PLUGIN_LIST` and the legacy index commands
+- after the initial load it follows enabled and selected plugin flags on a
+  v2 plugin-state subscription; notifications refresh the pages in place
+  while preserving selection and pending edits, revision gaps and reconnects
+  resynchronize from a fresh snapshot, and legacy or unsupported cores keep
+  the plugin-page polling fallback
 - it reads preference keys with `CMD_CONFIG_GET` and submits edited values in
   one `CMD_CONFIG_APPLY` batch with their baseline; the core validates,
   merges, reports conflicts and persists accepted changes. Applying does not
