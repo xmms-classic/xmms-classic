@@ -188,17 +188,80 @@ static void check_skin_label(gint x0, gint y0, gint w, const gchar * text)
 		}
 }
 
+static const gchar *const skin_db_font[128][5] = {
+	['0'] = { ".##.", "#..#", "#..#", "#..#", ".##." },
+	['1'] = { ".#.", "##.", ".#.", ".#.", "###" },
+	['2'] = { "##.", "..#", "###", "#..", "###" },
+	['+'] = { "...", ".#.", "###", ".#.", "..." },
+	['-'] = { "...", "...", "###", "...", "..." },
+	['A'] = { ".#.", "#.#", "###", "#.#", "#.#" },
+	['E'] = { "###", "#..", "##.", "#..", "###" },
+	['M'] = { "#.#", "###", "###", "#.#", "#.#" },
+	['P'] = { "##.", "#.#", "##.", "#..", "#.." },
+	['R'] = { "##.", "#.#", "##.", "#.#", "#.#" },
+	['d'] = { "..#", "..#", "###", "#.#", "###" },
+	['b'] = { "#..", "#..", "###", "#.#", "###" },
+	[' '] = { "", "", "", "", "" },
+};
+
+static void expect_skin_text(gchar *expected, gint stride, gint origin_x,
+			     gint origin_y, gint text_x, gint text_y,
+			     const gchar *text, gint advance)
+{
+	gint x = text_x, i, dx, dy;
+
+	for (i = 0; text[i]; i++)
+	{
+		gint w = (gint) strlen(skin_db_font[(guchar) text[i]][0]);
+		gint step = advance > 0 ? advance : (w ? w + 2 : 3);
+
+		for (dy = 0; dy < 5; dy++)
+			for (dx = 0; dx < w; dx++)
+				if (skin_db_font[(guchar) text[i]][dy][dx] == '#')
+					expected[(text_y - origin_y + dy) * stride +
+						 (x - origin_x + dx)] = '#';
+		x += step;
+	}
+}
+
+static void check_skin_expected(gint box_x, gint box_y, gint w, gint h,
+				const gchar *expected, gint stride)
+{
+	gint sheet_w, sheet_h, nc, cpp, x, y, parsed;
+	const gchar * const *rows;
+
+	parsed = sscanf(skin_eqmain[0], "%d %d %d %d",
+			&sheet_w, &sheet_h, &nc, &cpp);
+	g_assert_cmpint(parsed, ==, 4);
+	g_assert_cmpint(sheet_w, ==, 275);
+	g_assert_cmpint(sheet_h, ==, 315);
+	g_assert_cmpint(cpp, ==, 2);
+	rows = (const gchar * const *) (skin_eqmain + 1 + nc);
+	for (y = 0; y < h; y++)
+		for (x = 0; x < w; x++)
+			g_assert_cmpint(xpm_pixel_is_white(rows, cpp, nc,
+							    box_x + x, box_y + y),
+					==, expected[y * stride + x] == '#' ? 1 : 0);
+}
+
 static void test_default_skin_markings(void)
 {
 	static const gchar *const bands[10] = {
 		"31", "63", "125", "250", "500",
 		"1K", "2K", "4K", "8K", "16K"
 	};
+	gchar labels[68 * 34] = { 0 };
+	gchar preamp[7 * 32] = { 0 };
 	gint i;
 
-	check_skin_label(42, 64, 29, "+12db");
-	check_skin_label(42, 94, 29, "+0 db");
-	check_skin_label(14, 101, 31, "-12db");
+	expect_skin_text(labels, 34, 40, 33, 45, 36, "+12db", 0);
+	expect_skin_text(labels, 34, 40, 33, 45, 65, "+0 db", 0);
+	expect_skin_text(labels, 34, 40, 33, 45, 95, "-12db", 0);
+	check_skin_expected(40, 33, 34, 68, labels, 34);
+
+	expect_skin_text(preamp, 32, 14, 101, 18, 102, "PREAMP", 4);
+	check_skin_expected(14, 101, 32, 7, preamp, 32);
+
 	for (i = 0; i < 10; i++)
 		check_skin_label(78 + i * 18, 101, 15, bands[i]);
 }
