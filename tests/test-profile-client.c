@@ -70,24 +70,21 @@ static int config_set(gint session, const gchar *section, const gchar *key,
 
 static int playlist_set(gint session, char **files, int count)
 {
-	GPtrArray *list = g_ptr_array_new();
-	char **argv_list;
-	int i;
 	int result = 1;
 
 	if (count <= 0 || !xmms_remote_is_running(session))
 		return 1;
-	for (i = 0; i < count; i++)
-		g_ptr_array_add(list, files[i]);
-	argv_list = g_new0(char *, count + 1);
-	for (i = 0; i < count; i++)
-		argv_list[i] = g_ptr_array_index(list, i);
 	xmms_remote_playlist_clear(session);
-	xmms_remote_playlist(session, argv_list, count, TRUE);
-	if (xmms_remote_get_playlist_length(session) == count)
-		result = 0;
-	g_free(argv_list);
-	g_ptr_array_free(list, TRUE);
+	xmms_remote_playlist(session, files, count, TRUE);
+	for (guint attempt = 0; attempt < 500; attempt++)
+	{
+		if (xmms_remote_get_playlist_length(session) == count)
+		{
+			result = 0;
+			break;
+		}
+		g_usleep(20000);
+	}
 	return result;
 }
 
