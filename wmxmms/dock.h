@@ -1,6 +1,8 @@
 #ifndef WMXMMS_DOCK_H
 #define WMXMMS_DOCK_H
 #include "libxmms/trace_input.h"
+typedef struct WmxAsyncClient WmxAsyncClient;
+extern WmxAsyncClient *wmx_client;
 typedef struct
 {
 	int x, y, width, height, pressed_x, pressed_y, normal_x, normal_y;
@@ -32,7 +34,6 @@ extern GtkWidget *window, *window_area, *icon_area;
 extern GdkPixbuf *pixmap, *launch_pixmap;
 extern gboolean xmms_running, single_click, song_title;
 extern char *xmms_cmd;
-void update_tooltip(void);
 void update_tooltip_snapshot(gint pos, const gchar *title);
 void redraw_window(void);
 void setup_window(GtkWidget *win);

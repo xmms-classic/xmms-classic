@@ -26,6 +26,10 @@ self-ipc	General/ir/ir.c	xmms_remote_*	xmms_irapp_routine	background IR thread s
 self-ipc	General/joystick/joy.c	xmms_remote_*	xmms_joyapp_routine	background joystick thread sends remote commands to the GTK owner
 self-ipc	Visualization/opengl_spectrum/window.c	xmms_remote_*	draw_thread_func	OpenGL draw thread sends remote commands to the GTK owner
 gui-blocking	wmxmms/dock.c	system	button_press_cb	legacy X11 dock command launch in the client process
+gui-blocking	wmxmms/async_client.c	g_cond_wait	command_worker	background command worker waits for queued playback commands
+gui-blocking	wmxmms/async_client.c	g_cond_wait	query_worker	background track-length worker waits for queued queries
+gui-blocking	wmxmms/async_client.c	g_usleep	state_worker	background state worker paces legacy fallback polling
+gui-blocking	wmxmms/async_client.c	g_thread_join	wmx_async_client_free	dock teardown joins its background workers
 gui-blocking	prefs/prefs_client_transport.c	g_cond_wait_until	prefs_client_acquire_request_slot	bounded request-slot wait on the client transport thread
 gui-blocking	General/coverviewerxp/cvr_cache.c	g_main_context_iteration	cvr_load_wait	CoverViewerXP loader thread drains its private main context
 gui-blocking	General/coverviewerxp/cvr_cache.c	g_usleep	cvr_load_wait	CoverViewerXP loader thread waits for its private main context

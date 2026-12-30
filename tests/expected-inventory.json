@@ -3764,6 +3764,31 @@
         "/wmxmms/playback-v1-and-unsupported-fallback"
       ]
     },
+    "test-wmxmms-async": {
+      "suites": [
+        "integration",
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/wmxmms/async-core-gone",
+        "/wmxmms/async-playlist-and-window-commands",
+        "/wmxmms/async-position-while-volume-delayed",
+        "/wmxmms/async-subscribed-volume-coalesce-order",
+        "/wmxmms/async-v1-fallback"
+      ]
+    },
+    "test-wmxmms-dock": {
+      "suites": [
+        "integration",
+        "ui"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/wmxmms-dock/legacy-fallback",
+        "/wmxmms-dock/slow-subscribed"
+      ]
+    },
     "test-window-positions": {
       "suites": [
         "integration",
