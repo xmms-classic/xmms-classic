@@ -451,9 +451,9 @@ against its baseline, journals the accepted merged config snapshot to
 `config.sync` so other instances can apply `xmms` updates live and check
 merge acceptance across sections, and keeps newer saved changes on same-setting
 merge conflicts with only opt-in debug diagnostics. Save and journal failures
-remain visible errors with Retry. Unknown keys
-(plugin-private sections) still read and write the config file directly.
-See [shared-settings.md](shared-settings.md).
+remain visible errors with Retry. Bundled plugin-private sections submit
+sparse updates through the same writer, preserving unknown entries and newer
+values; see [shared-settings.md](shared-settings.md).
 
 `CMD_CONFIG_SNAPSHOT` (86) returns one reply containing the values for
 every requested `xmms` key. Every field is explicit fixed-width little-endian:

@@ -670,6 +670,9 @@
         "/config-sync/first-run-autoscale-layout-save",
         "/config-sync/first-run-failed-write-not-baseline",
         "/config-sync/first-run-normal-scale-manual-enlarge",
+        "/config-sync/general-coverviewerxp-failure",
+        "/config-sync/general-coverviewerxp-interleave",
+        "/config-sync/general-plugins-roundtrip",
         "/config-sync/independent-edits-merge",
         "/config-sync/input-cdaudio-save",
         "/config-sync/input-ffaudio-migration",
@@ -1913,6 +1916,19 @@
         "/font/scale-keeps-dashed-encoding",
         "/font/scale-wildcard-is-null",
         "/font/scaled-playlist-font-loads-smaller"
+      ]
+    },
+    "test-general-config": {
+      "suites": [
+        "unit"
+      ],
+      "policy": "required",
+      "required_cases": [
+        "/general-config/coverviewerxp-roundtrip",
+        "/general-config/coverviewerxp-unchanged-save",
+        "/general-config/infrared-roundtrip",
+        "/general-config/joystick-roundtrip",
+        "/general-config/song-change-roundtrip"
       ]
     },
     "test-golden-parity": {

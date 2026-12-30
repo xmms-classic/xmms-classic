@@ -12,6 +12,7 @@
 #include "xmms/main.h"
 
 Config cfg = { .save_window_position = TRUE };
+gboolean xmms_quitting;
 
 gint util_to_logical(gint device_px)
 {
