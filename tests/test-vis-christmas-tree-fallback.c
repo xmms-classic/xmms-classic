@@ -16,6 +16,7 @@
 #include "test-spawn-common.h"
 #include "test-vis-server.h"
 #include "test-x11-capture.h"
+#include "vis-christmas-pressure.h"
 #include "libxmms/ctrlproto.h"
 
 #ifndef VIS_BINARY
@@ -271,6 +272,8 @@ static void run_host_case(Display *display, const gchar *display_name,
 	gchar *session_text = g_strdup_printf("%d", session);
 	gchar *log_path = g_build_filename(runtime_directory, "xmms-vis.log",
 					   NULL);
+	gchar *control_path = g_strdup_printf("%s/frame-times-%d",
+					      runtime_directory, session);
 	const gchar *arguments[] = {
 		VIS_BINARY, "-s", session_text, "-p",
 		VIS_CHRISTMAS_TREE_MODULE, NULL
@@ -281,8 +284,11 @@ static void run_host_case(Display *display, const gchar *display_name,
 	g_autofree gchar *path = vis_trace_setup(runtime_directory, resize);
 	test_vis_server_start(&server, session);
 	test_vis_server_set_valid(&server, TRUE);
+	g_unlink(control_path);
+	g_setenv(VIS_TEST_FRAME_TIMES_ENV, control_path, TRUE);
 	test_spawn_on_display(display_name, arguments, "GDK_BACKEND", "x11",
 			      "XMMS_DATA_DIR", data_root, log_path, &host);
+	g_unsetenv(VIS_TEST_FRAME_TIMES_ENV);
 	window = test_wait_for_window_attempts(display,
 					       "Santa DJ Visualization",
 					       VIS_WAIT_ATTEMPTS);
@@ -305,6 +311,9 @@ static void run_host_case(Display *display, const gchar *display_name,
 	}
 	check_delayed_audio_and_hidden_suspension(display, window, &server,
 						  FALSE, resize ? path : NULL);
+	if (resize)
+		vis_pressure_exercise(display, window, &server, path,
+				      control_path, FALSE);
 	g_assert_true(test_child_alive(host));
 	test_vis_server_stop(&server);
 	g_assert_true(test_wait_child_exits(host));
@@ -323,6 +332,7 @@ static void run_host_case(Display *display, const gchar *display_name,
 			 ==, None);
 	g_assert_cmpint(test_unexpected_x_error, ==, 0);
 	g_free(log_path);
+	g_free(control_path);
 	g_free(session_text);
 }
 
@@ -381,6 +391,7 @@ static void test_christmas_santa_dj_offscreen_fallback(void)
 	gint session = 7600 + (gint) (getpid() % 400);
 	gchar *session_text;
 	gchar *log_path;
+	gchar *control_path;
 	gchar *display_name = NULL;
 	gchar *runtime_directory;
 	Display *display;
@@ -401,9 +412,13 @@ static void test_christmas_santa_dj_offscreen_fallback(void)
 
 	session_text = g_strdup_printf("%d", session);
 	test_vis_server_start(&server, session);
+	test_vis_server_set_mode(&server, TEST_VIS_SERVER_STREAM);
 	test_vis_server_set_valid(&server, TRUE);
 	g_autofree gchar *path = vis_trace_setup(runtime_directory, TRUE);
 	log_path = g_build_filename(runtime_directory, "xmms-vis.log", NULL);
+	control_path = g_build_filename(runtime_directory, "frame-times", NULL);
+	g_unlink(control_path);
+	g_setenv(VIS_TEST_FRAME_TIMES_ENV, control_path, TRUE);
 	{
 		const gchar *arguments[] = {
 			VIS_BINARY, "-s", session_text, "-p",
@@ -415,6 +430,7 @@ static void test_christmas_santa_dj_offscreen_fallback(void)
 				      "XMMS_VIS_DISABLE_GL", "1",
 				      log_path, &host);
 	}
+	g_unsetenv(VIS_TEST_FRAME_TIMES_ENV);
 	window = test_wait_for_window_attempts(display,
 					       "Santa DJ Visualization",
 					       VIS_WAIT_ATTEMPTS);
@@ -425,6 +441,8 @@ static void test_christmas_santa_dj_offscreen_fallback(void)
 	XResizeWindow(display, window, 1024, 768);
 	XSync(display, False);
 	g_assert_true(wait_for_model_scene(display, window));
+	vis_pressure_exercise(display, window, &server, path, control_path,
+			      TRUE);
 	g_assert_true(test_child_alive(host));
 	test_vis_server_stop(&server);
 	g_assert_true(test_wait_child_exits(host));
@@ -436,7 +454,6 @@ static void test_christmas_santa_dj_offscreen_fallback(void)
 	g_assert_nonnull(strstr(trace, "\"stage\":\"vis.santa.quality\""));
 	g_assert_nonnull(strstr(trace, "\"detail\":\"full\""));
 	g_assert_nonnull(strstr(trace, "\"stage\":\"vis.gl.ticker-upload\""));
-	g_assert_null(strstr(trace, "\"detail\":\"reduced\""));
 	g_free(trace);
 	g_assert_cmpuint(test_find_mapped_window(display,
 						 DefaultRootWindow(display),
@@ -446,6 +463,7 @@ static void test_christmas_santa_dj_offscreen_fallback(void)
 	XCloseDisplay(display);
 	g_free(session_text);
 	g_free(log_path);
+	g_free(control_path);
 	g_free(display_name);
 	test_terminate_child(xvfb);
 	test_remove_tree(runtime_directory);

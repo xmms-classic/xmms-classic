@@ -18,6 +18,7 @@ typedef enum
 
 #define CHRISTMAS_QUALITY_ENTER_FRAMES 12u
 #define CHRISTMAS_QUALITY_RECOVER_FRAMES 30u
+#define CHRISTMAS_QUALITY_RESUME_GAP_US G_GINT64_CONSTANT(250000)
 
 typedef struct
 {
@@ -30,7 +31,8 @@ typedef struct
 void christmas_render_quality_init(ChristmasRenderQualityState *state,
 				   guint refresh_ms);
 ChristmasRenderQuality christmas_render_quality_update(
-	ChristmasRenderQualityState *state, gint64 frame_us);
+	ChristmasRenderQualityState *state, gint64 callback_us,
+	gint64 interval_us);
 guint christmas_render_quality_count(ChristmasRenderQuality quality,
 				     guint full_count);
 gboolean christmas_render_quality_allow_title_upload(

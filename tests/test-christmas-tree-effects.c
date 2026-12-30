@@ -254,25 +254,63 @@ static void test_render_quality_pressure(void)
 	christmas_render_quality_init(&state, 16);
 	g_assert_cmpint(state.budget_us, ==, 16000);
 	for (i = 0; i < CHRISTMAS_QUALITY_ENTER_FRAMES - 1; i++)
-		g_assert_cmpint(christmas_render_quality_update(&state, 20000),
+		g_assert_cmpint(christmas_render_quality_update(
+					&state, 20000, 16000),
 				==, CHRISTMAS_QUALITY_FULL);
-	g_assert_cmpint(christmas_render_quality_update(&state, 8000), ==,
-			CHRISTMAS_QUALITY_FULL);
+	g_assert_cmpint(christmas_render_quality_update(&state, 8000, 16000),
+			==, CHRISTMAS_QUALITY_FULL);
 	for (i = 0; i < CHRISTMAS_QUALITY_ENTER_FRAMES - 1; i++)
-		g_assert_cmpint(christmas_render_quality_update(&state, 20000),
+		g_assert_cmpint(christmas_render_quality_update(
+					&state, 20000, 16000),
 				==, CHRISTMAS_QUALITY_FULL);
-	g_assert_cmpint(christmas_render_quality_update(&state, 20000), ==,
-			CHRISTMAS_QUALITY_REDUCED);
+	g_assert_cmpint(christmas_render_quality_update(&state, 20000, 16000),
+			==, CHRISTMAS_QUALITY_REDUCED);
 	for (i = 0; i < CHRISTMAS_QUALITY_RECOVER_FRAMES - 1; i++)
-		g_assert_cmpint(christmas_render_quality_update(&state, 8000),
+		g_assert_cmpint(christmas_render_quality_update(
+					&state, 8000, 16000),
 				==, CHRISTMAS_QUALITY_REDUCED);
-	g_assert_cmpint(christmas_render_quality_update(&state, 12001), ==,
-			CHRISTMAS_QUALITY_REDUCED);
+	g_assert_cmpint(christmas_render_quality_update(&state, 12001, 16000),
+			==, CHRISTMAS_QUALITY_REDUCED);
 	for (i = 0; i < CHRISTMAS_QUALITY_RECOVER_FRAMES - 1; i++)
-		g_assert_cmpint(christmas_render_quality_update(&state, 8000),
+		g_assert_cmpint(christmas_render_quality_update(
+					&state, 8000, 16000),
 				==, CHRISTMAS_QUALITY_REDUCED);
-	g_assert_cmpint(christmas_render_quality_update(&state, 8000), ==,
+	g_assert_cmpint(christmas_render_quality_update(&state, 8000, 16000),
+			==, CHRISTMAS_QUALITY_FULL);
+
+	christmas_render_quality_init(&state, 16);
+	g_assert_cmpint(christmas_render_quality_update(&state, 8000, -1), ==,
 			CHRISTMAS_QUALITY_FULL);
+	for (i = 0; i < CHRISTMAS_QUALITY_ENTER_FRAMES; i++)
+		g_assert_cmpint(christmas_render_quality_update(
+					&state, 8000, 16667),
+				==, CHRISTMAS_QUALITY_FULL);
+	g_assert_cmpint(christmas_render_quality_update(&state, 8000, 22000),
+			==, CHRISTMAS_QUALITY_FULL);
+	for (i = 0; i < CHRISTMAS_QUALITY_ENTER_FRAMES - 1; i++)
+		g_assert_cmpint(christmas_render_quality_update(
+					&state, 8000, 40000),
+				==, CHRISTMAS_QUALITY_FULL);
+	g_assert_cmpint(christmas_render_quality_update(&state, 8000, 40000),
+			==, CHRISTMAS_QUALITY_REDUCED);
+	for (i = 0; i < CHRISTMAS_QUALITY_RECOVER_FRAMES - 1; i++)
+		g_assert_cmpint(christmas_render_quality_update(
+					&state, 8000, 16667),
+				==, CHRISTMAS_QUALITY_REDUCED);
+	g_assert_cmpint(christmas_render_quality_update(&state, 8000, 16667),
+			==, CHRISTMAS_QUALITY_FULL);
+
+	christmas_render_quality_init(&state, 16);
+	for (i = 0; i < CHRISTMAS_QUALITY_ENTER_FRAMES - 1; i++)
+		christmas_render_quality_update(&state, 8000, 40000);
+	g_assert_cmpint(christmas_render_quality_update(&state, 8000, 300000),
+			==, CHRISTMAS_QUALITY_FULL);
+	g_assert_cmpint(state.slow_frames, ==, 0);
+	for (i = 0; i < CHRISTMAS_QUALITY_ENTER_FRAMES - 1; i++)
+		g_assert_cmpint(christmas_render_quality_update(
+					&state, 8000, 40000),
+				==, CHRISTMAS_QUALITY_FULL);
+
 	g_assert_cmpuint(christmas_render_quality_count(
 				 CHRISTMAS_QUALITY_FULL, 220), ==, 220);
 	g_assert_cmpuint(christmas_render_quality_count(

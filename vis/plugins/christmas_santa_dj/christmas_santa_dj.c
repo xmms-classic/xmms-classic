@@ -48,11 +48,12 @@ static guint8 *placeholder_pixels;
 static guint placeholder_width;
 static guint placeholder_height;
 static gint64 last_render;
+static gboolean have_frame_time;
+static gchar *test_frame_times_path;
 static gboolean keep_awake_known;
 static gboolean keep_awake_requested;
 static ChristmasRenderQualityState render_quality;
 static ChristmasRenderQuality traced_quality;
-static gint64 last_frame_us;
 
 static gchar *model_path(void)
 {
@@ -131,18 +132,43 @@ static void sync_keep_awake(void)
 		send_keep_awake(enabled);
 }
 
-static ChristmasRenderQuality update_render_quality(void)
+static gboolean read_test_frame_times(gint64 *callback_us,
+				      gint64 *interval_us)
 {
-	ChristmasRenderQuality quality = christmas_render_quality_update(
-		&render_quality, last_frame_us);
+	g_autofree gchar *contents = NULL;
+	gchar *cursor;
+	gchar *end = NULL;
+	gint64 callback;
+	gint64 interval;
 
+	if (!test_frame_times_path ||
+	    !g_file_get_contents(test_frame_times_path, &contents, NULL, NULL))
+		return FALSE;
+	callback = g_ascii_strtoll(contents, &end, 10);
+	if (end == contents)
+		return FALSE;
+	cursor = end;
+	interval = g_ascii_strtoll(cursor, &end, 10);
+	if (end == cursor)
+		return FALSE;
+	*callback_us = callback;
+	*interval_us = interval;
+	return TRUE;
+}
+
+static void finish_render_quality(gint64 callback_us, gint64 interval_us)
+{
+	ChristmasRenderQuality quality;
+
+	read_test_frame_times(&callback_us, &interval_us);
+	quality = christmas_render_quality_update(&render_quality, callback_us,
+						  interval_us);
 	if (quality != traced_quality)
 	{
 		traced_quality = quality;
 		xmms_trace_stage("vis.santa.quality",
 				 christmas_render_quality_name(quality));
 	}
-	return quality;
 }
 
 static void current_size(guint *width, guint *height)
@@ -163,16 +189,18 @@ static void current_size(guint *width, guint *height)
 	*height = CLAMP(target_height, 1, MAX_RENDER_HEIGHT);
 }
 
-static void update_analysis(const XmmsVisClientFrame *frame)
+static gint64 update_analysis(const XmmsVisClientFrame *frame)
 {
 	gboolean valid;
 	gboolean stale;
 	gint64 now = host_frame_time();
+	gint64 interval_us = have_frame_time ? now - last_render : -1;
 	gdouble seconds = (now - last_render) / 1000000.0;
 
 	if (seconds < 0.0)
 		seconds = 0.0;
 	last_render = now;
+	have_frame_time = TRUE;
 	valid = frame &&
 		(frame->flags & XMMS_VIS_CLIENT_FRAME_VALID) &&
 		frame->freq[0] && frame->freq_bins;
@@ -183,6 +211,7 @@ static void update_analysis(const XmmsVisClientFrame *frame)
 		christmas_audio_analysis_update(
 			&analysis, valid ? frame->freq[0] : NULL,
 			valid ? frame->freq_bins : 0, valid, seconds);
+	return interval_us;
 }
 
 static void present_pixels(const guint8 *pixels, guint width, guint height)
@@ -234,6 +263,15 @@ static gboolean christmas_init(XmmsVisClientHost *client_host)
 	santa_dj_preferences_init();
 	christmas_audio_analysis_init(&analysis);
 	last_render = host_frame_time();
+	have_frame_time = FALSE;
+	g_free(test_frame_times_path);
+	{
+		const gchar *test_path =
+			g_getenv("XMMS_SANTA_DJ_TEST_FRAME_TIMES");
+
+		test_frame_times_path = test_path && *test_path ?
+			g_strdup(test_path) : NULL;
+	}
 	keep_awake_known = FALSE;
 	keep_awake_requested = FALSE;
 	present_warned = FALSE;
@@ -274,7 +312,6 @@ static gboolean christmas_init(XmmsVisClientHost *client_host)
 			 mode == RENDER_OFFSCREEN_EGL ? "egl" : "placeholder");
 	christmas_render_quality_init(&render_quality, DEFAULT_REFRESH_MS);
 	traced_quality = CHRISTMAS_QUALITY_FULL;
-	last_frame_us = 0;
 	xmms_trace_stage("vis.santa.quality", "full");
 	sync_keep_awake();
 	return TRUE;
@@ -310,7 +347,8 @@ static void christmas_cleanup(void)
 	keep_awake_requested = FALSE;
 	christmas_render_quality_init(&render_quality, DEFAULT_REFRESH_MS);
 	traced_quality = CHRISTMAS_QUALITY_FULL;
-	last_frame_us = 0;
+	have_frame_time = FALSE;
+	g_clear_pointer(&test_frame_times_path, g_free);
 	santa_dj_preferences_shutdown();
 	christmas_audio_analysis_init(&analysis);
 }
@@ -320,18 +358,20 @@ static void christmas_render(const XmmsVisClientFrame *frame)
 	guint width;
 	guint height;
 	gint64 frame_started;
+	gint64 interval_us;
 	ChristmasRenderQuality quality;
 
 	if (!host)
 		return;
-	quality = update_render_quality();
 	sync_keep_awake();
-	update_analysis(frame);
+	interval_us = update_analysis(frame);
+	quality = render_quality.quality;
 	frame_started = g_get_monotonic_time();
 	if (mode != RENDER_OFFSCREEN_EGL)
 	{
 		render_placeholder_buffer(quality);
-		last_frame_us = g_get_monotonic_time() - frame_started;
+		finish_render_quality(g_get_monotonic_time() - frame_started,
+				      interval_us);
 		return;
 	}
 	width = offscreen.width;
@@ -353,30 +393,34 @@ static void christmas_render(const XmmsVisClientFrame *frame)
 		g_warning("Santa DJ: offscreen readback failed; "
 			  "using CPU placeholder");
 		render_placeholder_buffer(quality);
-		last_frame_us = g_get_monotonic_time() - frame_started;
+		finish_render_quality(g_get_monotonic_time() - frame_started,
+				      interval_us);
 		return;
 	}
 	xmms_trace_stage_waited("vis.egl.read", start);
 	present_pixels(offscreen.pixels, offscreen.width, offscreen.height);
-	last_frame_us = g_get_monotonic_time() - frame_started;
+	finish_render_quality(g_get_monotonic_time() - frame_started,
+			      interval_us);
 }
 
 static void christmas_render_gl(const XmmsVisClientFrame *frame)
 {
 	gint64 frame_started;
+	gint64 interval_us;
 	ChristmasRenderQuality quality;
 
 	if (!host)
 		return;
-	quality = update_render_quality();
 	sync_keep_awake();
-	update_analysis(frame);
+	interval_us = update_analysis(frame);
+	quality = render_quality.quality;
 	frame_started = g_get_monotonic_time();
 	if (model)
 		christmas_direct_gl_render(model, &analysis, quality);
 	else
 		christmas_placeholder_gl_render(&analysis, quality);
-	last_frame_us = g_get_monotonic_time() - frame_started;
+	finish_render_quality(g_get_monotonic_time() - frame_started,
+			      interval_us);
 }
 
 static void title_changed(const gchar *title)
