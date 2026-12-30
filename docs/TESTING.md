@@ -216,10 +216,11 @@ The complete mapping, representative cases, full cases and matrix counts are
 recorded in `tests/expected-inventory.json` under `ui_case_sets` and printed
 by `sh tools/meson-test-selection.sh <build-dir> pr --list`. The four checks
 temporarily deferred from PRs by `xmms-classic-9fbp.17` keep their
-`pr-deferred` suite and nightly/full coverage; their representative aliases
-are separate PR entries and do not replace the deferred full tests. Nightly
-`--check-deferred` requires every UI full matrix source to execute all
-`full_cases` without skips and still reports `pr-deferred` windows 4/4.
+`pr-deferred` suite, dated quarantine entries until 2027-01-13 UTC, and
+nightly/full coverage; their representative aliases are separate PR entries
+and do not replace the deferred full tests. Nightly `--check-deferred` requires
+every UI full matrix source to execute all `full_cases` without skips and
+still reports `pr-deferred` windows 4/4.
 `tests/test-ui-schedule.sh` guards the mapping, deferral markers, case
 parity and selection checks. To roll back the split, restore the previous `pr`
 core list in `tests/expected-inventory.json` (or remove the representative
@@ -241,7 +242,9 @@ Other suites run locally for relevant changes and in `just test-suite full`.
 Developers and agents must run affected checks before submitting UI, audio,
 window or shared changes. `just test-suite ui` runs the complete UI suite.
 `just test-suite pr-deferred` groups four known intermittent window checks
-for focused investigation and local coverage:
+for focused investigation and local coverage. Each one has a dated entry in
+the top-level `quarantine` list in `tests/expected-inventory.json`; see
+[Temporary test quarantine](#temporary-test-quarantine).
 
 | Changed behaviour | Local command | Investigation |
 |---|---|---|
@@ -266,6 +269,47 @@ inventory, CI and packaging scripts) take the broader player fallback and run
 the PR selection. To roll back the selection contract, restore the previous
 `pr` mapping in `tests/expected-inventory.json`; the helper, local commands
 and workflows read that one mapping.
+
+### Temporary test quarantine
+
+Quarantine is separate from optional-feature skips. A quarantined test keeps
+its `pr-deferred` marker and stays in the full and nightly selections; its
+exemption from required PR coverage is recorded in the top-level `quarantine`
+entries of `tests/expected-inventory.json`. Optional-feature tests continue to
+use their documented `skip_policies`, and a quarantined test that skips in the
+full selection still fails deferred coverage.
+
+Each quarantine entry must name the test, a non-empty `owner`, defect `issue`,
+UTC `expires` date (`YYYY-MM-DD`, active through that date), `evidence` with at
+least one observed failure in `observed_failures`, an `assessment` of the
+change, equivalent `protection` for critical behaviours, and a local
+reproduction `local_command`. A passing retry cannot create or justify an
+entry: evidence must cite an observed failure, and unsupported evidence fields
+are rejected. Active entries are excluded from required PR core and suite
+invocations and run in a separate `meson test --logbase pr-quarantine`
+invocation. Their pass, fail and skip results are printed and kept in
+`meson-logs/pr-quarantine.json`; a failure does not fail the required PR
+result, while a missing quarantine result does fail strict PR result checking.
+Full and nightly runs still execute the tests, and `--check-deferred` requires
+active quarantined tests to execute without skips. Expired entries are
+rejected and the tests return to the required PR selection, restoring blocking
+coverage. Removing an entry after a verified fix restores the test to the PR
+core through its `pr-deferred` marker; restore or remove that marker and update
+`pr.core` as needed. To roll back quarantine reporting, remove the `quarantine`
+entries and restore the affected tests to `pr.core`; the existing selection
+helper and full/nightly coverage remain.
+
+Inspect and validate quarantine metadata without running tests:
+
+```sh
+sh tools/meson-test-selection.sh --check-quarantine
+sh tools/meson-test-selection.sh build/ci pr --report-quarantine
+sh tools/meson-test-selection.sh build/ci full --report-quarantine
+```
+
+`XMMS_QUARANTINE_NOW=YYYY-MM-DD` overrides the UTC clock for deterministic
+expiry checks. Release gates run `--report-quarantine` after the test step even
+when it fails, and nightly runs `--report-quarantine` after deferred coverage.
 
 The Clang worker uses ccache with a restored Actions cache. Cached objects
 do not replace compilation and tests still run on the clean checkout.

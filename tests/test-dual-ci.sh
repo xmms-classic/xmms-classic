@@ -708,13 +708,15 @@ rc=0
 PATH="$dir/bin:$PATH" MESON_STUB_LOG="$dir/pr.log" \
 	sh "$srcdir/tools/meson-test-selection.sh" build/test pr --no-rebuild \
 	> "$dir/pr.out" 2>&1 || rc=$?
-if [ "$rc" -eq 0 ] && [ "$(wc -l < "$dir/pr.log")" -eq 2 ] &&
+if [ "$rc" -eq 0 ] && [ "$(wc -l < "$dir/pr.log")" -eq 3 ] &&
 	grep -Fq 'test -C build/test --no-rebuild test-charset-repair test-ctrlproto' "$dir/pr.log" &&
 	grep -Fq 'test-golden-parity test-prefsclient test-prefsclient-baseline' "$dir/pr.log" &&
 	! grep -q 'test-c-lint' "$dir/pr.log" &&
 	grep -Fxq 'test -C build/test --no-rebuild --suite audio-fast --print-errorlogs --logbase pr-audio-fast' "$dir/pr.log" &&
+	grep -Fq -- '--logbase pr-quarantine' "$dir/pr.log" &&
+	grep -Fq 'test-enlarge-wm-layout' "$dir/pr.log" &&
 	grep -Fq 'meson-test-selection: pr core' "$dir/pr.out"; then
-	ok 'PR selection runs an explicit core and separate fast-audio invocation'
+	ok 'PR selection runs an explicit core, separate fast-audio and separate quarantine invocation'
 else
 	not_ok "PR selection runs an explicit core and separate fast-audio invocation (rc $rc)"
 fi
@@ -725,11 +727,12 @@ PATH="$dir/bin:$PATH" MESON_STUB_LOG="$dir/window.log" \
 	XMMS_CHANGE_AREAS=window \
 	sh "$srcdir/tools/meson-test-selection.sh" build/test pr --no-rebuild \
 	> "$dir/window.out" 2>&1 || rc=$?
-if [ "$rc" -eq 0 ] && [ "$(wc -l < "$dir/window.log")" -eq 2 ] &&
+if [ "$rc" -eq 0 ] && [ "$(wc -l < "$dir/window.log")" -eq 3 ] &&
 	grep -Fq 'test-charset-repair' "$dir/window.log" &&
 	grep -Fq 'test-window-positions' "$dir/window.log" &&
 	! grep -Fq 'test-output-core' "$dir/window.log" &&
-	grep -Fxq 'test -C build/test --no-rebuild --suite audio-fast --print-errorlogs --logbase pr-audio-fast' "$dir/window.log"; then
+	grep -Fxq 'test -C build/test --no-rebuild --suite audio-fast --print-errorlogs --logbase pr-audio-fast' "$dir/window.log" &&
+	grep -Fq -- '--logbase pr-quarantine' "$dir/window.log"; then
 	ok 'window changes add targeted tests to the PR core without unrelated areas'
 else
 	not_ok "window changes add targeted tests to the PR core without unrelated areas (rc $rc)"
@@ -768,9 +771,13 @@ def entry(name):
         "stderr": "",
     }
 
+quarantine_tests = sorted(
+    item["test"] for item in inventory.get("quarantine", {}).get("entries", [])
+)
 for filename, names in (
     ("pr-core.json", core),
     ("pr-audio-fast.json", suite_tests),
+    ("pr-quarantine.json", quarantine_tests),
 ):
     with (logs / filename).open("w", encoding="utf-8") as stream:
         for name in names:

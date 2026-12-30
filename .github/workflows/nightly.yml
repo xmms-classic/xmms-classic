@@ -142,6 +142,11 @@ jobs:
           set -eu
           sh tools/meson-test-selection.sh build/ci full --check-deferred
 
+      - name: Report quarantined tests
+        if: always()
+        timeout-minutes: 5
+        run: sh tools/meson-test-selection.sh build/ci full --report-quarantine
+
       - name: Stage the installed tree
         timeout-minutes: 10
         shell: bash

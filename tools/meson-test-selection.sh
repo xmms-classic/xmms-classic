@@ -8,6 +8,8 @@ usage()
 	echo "       meson-test-selection.sh <build-dir> <pr|full> --list" >&2
 	echo "       meson-test-selection.sh <build-dir> pr --check-results" >&2
 	echo "       meson-test-selection.sh <build-dir> full --check-deferred" >&2
+	echo "       meson-test-selection.sh <build-dir> <pr|full> --report-quarantine" >&2
+	echo "       meson-test-selection.sh --check-quarantine" >&2
 	echo "       meson-test-selection.sh --plan [areas]" >&2
 	exit 2
 }
@@ -66,6 +68,7 @@ import re
 import shutil
 import sys
 import textwrap
+from datetime import date, datetime, timezone
 from pathlib import Path
 
 ROOT = Path(sys.argv[1])
@@ -107,7 +110,227 @@ def load_inventory(required=True):
         data = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
         raise SystemExit(f"meson-test-selection: cannot read {path}: {exc}")
-    return data.get("tests"), data.get("pr"), data.get("ui_case_sets")
+    return data.get("tests"), data.get("pr"), data.get("ui_case_sets"), data
+
+
+def current_utc_date():
+    raw = (os.environ.get("XMMS_QUARANTINE_NOW") or "").strip()
+    if not raw:
+        return datetime.now(timezone.utc).date()
+    if len(raw) == 10:
+        return date.fromisoformat(raw)
+    if raw.endswith("Z"):
+        raw = raw[:-1] + "+00:00"
+    parsed = datetime.fromisoformat(raw)
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.astimezone(timezone.utc).date()
+
+
+QUARANTINE_FIELDS = (
+    "test",
+    "owner",
+    "issue",
+    "expires",
+    "evidence",
+    "assessment",
+    "protection",
+    "local_command",
+)
+
+
+def analyze_quarantine(data, tests, pr, errors):
+    report = {
+        "active": [],
+        "restored": [],
+        "today": None,
+    }
+    try:
+        report["today"] = current_utc_date()
+    except ValueError as exc:
+        fail(errors, f"invalid XMMS_QUARANTINE_NOW or quarantine clock: {exc}")
+    today = report["today"]
+    quarantine = data.get("quarantine", {"entries": []})
+    entries = []
+    if not isinstance(quarantine, dict):
+        fail(errors, "expected inventory quarantine mapping is not an object")
+    else:
+        unknown = sorted(set(quarantine) - {"entries"})
+        for key in unknown:
+            fail(errors, f"quarantine mapping has unsupported field: {key}")
+        entries = quarantine.get("entries", [])
+        if not isinstance(entries, list):
+            fail(errors, "quarantine entries is not a list")
+            entries = []
+    base_required = set()
+    if isinstance(pr, dict):
+        core = pr.get("core", [])
+        if isinstance(core, list):
+            base_required.update(name for name in core if isinstance(name, str))
+        suites = pr.get("suites", [])
+        if isinstance(suites, list):
+            for name, entry in tests.items():
+                if any(suite in entry.get("suites", []) for suite in suites):
+                    base_required.add(name)
+    pr_deferred = sorted(
+        name
+        for name, entry in tests.items()
+        if "pr-deferred" in entry.get("suites", [])
+    )
+    seen = set()
+    active_by_test = {}
+    for index, entry in enumerate(entries):
+        label = f"#{index + 1}"
+        before = len(errors)
+        if not isinstance(entry, dict):
+            fail(errors, f"quarantine entry {label} is not an object")
+            continue
+        test = entry.get("test")
+        if isinstance(test, str) and test.strip():
+            label = test
+        for key in sorted(set(entry) - set(QUARANTINE_FIELDS)):
+            fail(
+                errors,
+                f"quarantine entry for {label} has unsupported field: {key}",
+            )
+        for key in QUARANTINE_FIELDS:
+            if key not in entry:
+                fail(errors, f"quarantine entry for {label} is missing {key}")
+        if not isinstance(test, str) or not test.strip():
+            fail(errors, f"quarantine entry {label} has no valid test name")
+        elif test not in tests:
+            fail(errors, f"quarantine test is not in the inventory: {test}")
+        else:
+            if test in seen:
+                fail(errors, f"duplicate quarantine entry for {test}")
+            seen.add(test)
+            suites = tests[test].get("suites", [])
+            if "pr-deferred" not in suites:
+                fail(
+                    errors,
+                    f"quarantine test {test} is not marked pr-deferred",
+                )
+            if test in base_required:
+                fail(
+                    errors,
+                    f"quarantine entry for {test} conflicts with required PR selection",
+                )
+        for field, description in (
+            ("owner", "an owner"),
+            ("assessment", "an assessment of the change"),
+            ("protection", "equivalent protection for critical behaviours"),
+            ("local_command", "a local reproduction command"),
+        ):
+            if field not in entry:
+                continue
+            value = entry.get(field)
+            if not isinstance(value, str) or not value.strip():
+                fail(errors, f"quarantine entry for {label} requires {description}")
+        if "issue" in entry:
+            issue = entry.get("issue")
+            if not isinstance(issue, str) or not issue.strip():
+                fail(errors, f"quarantine entry for {label} requires a defect issue")
+        expires = None
+        if "expires" in entry:
+            raw_expires = entry.get("expires")
+            if not isinstance(raw_expires, str) or len(raw_expires) != 10:
+                fail(
+                    errors,
+                    f"quarantine entry for {label} has invalid expiry "
+                    f"{raw_expires!r}; expected YYYY-MM-DD UTC",
+                )
+            else:
+                try:
+                    expires = date.fromisoformat(raw_expires)
+                except ValueError:
+                    fail(
+                        errors,
+                        f"quarantine entry for {label} has invalid expiry "
+                        f"{raw_expires!r}; expected YYYY-MM-DD UTC",
+                    )
+                else:
+                    if today is not None and expires < today:
+                        fail(
+                            errors,
+                            f"expired quarantine entry for {label} "
+                            f"(expired {raw_expires}; owner={entry.get('owner')}; "
+                            f"issue={entry.get('issue')})",
+                        )
+                        expires = None
+        if "evidence" in entry:
+            evidence = entry.get("evidence")
+            if not isinstance(evidence, dict):
+                fail(
+                    errors,
+                    f"quarantine entry for {label} requires intermittency "
+                    "evidence with observed_failures",
+                )
+            else:
+                for key in sorted(set(evidence) - {"observed_failures"}):
+                    fail(
+                        errors,
+                        f"quarantine entry for {label} has unsupported evidence "
+                        f"field: {key}; a passing retry cannot quarantine a case",
+                    )
+                failures = evidence.get("observed_failures")
+                if (
+                    not isinstance(failures, list)
+                    or not failures
+                    or any(
+                        not isinstance(item, str) or not item.strip()
+                        for item in failures
+                    )
+                ):
+                    fail(
+                        errors,
+                        f"quarantine entry for {label} requires observed failure "
+                        "evidence (a passing retry cannot quarantine a case)",
+                    )
+        if (
+            len(errors) == before
+            and isinstance(test, str)
+            and test in tests
+            and expires is not None
+        ):
+            active_by_test[test] = entry
+    for name in pr_deferred:
+        if name in active_by_test:
+            report["active"].append(active_by_test[name])
+        else:
+            report["restored"].append(name)
+    return report
+
+
+def print_quarantine_report(report):
+    active = report["active"]
+    restored = report["restored"]
+    print(
+        f"meson-test-selection: quarantine ({len(active)} active, "
+        f"{len(restored)} restored to required PR):"
+    )
+    for entry in active:
+        print(
+            f"  {entry['test']}: owner={entry['owner']}; issue={entry['issue']}; "
+            f"expires={entry['expires']}"
+        )
+        print(
+            "    failure evidence: "
+            + "; ".join(entry["evidence"]["observed_failures"])
+        )
+        print(f"    assessment: {entry['assessment']}")
+        print(f"    protection: {entry['protection']}")
+        print(f"    local: {entry['local_command']}")
+    for name in restored:
+        print(f"  restored to required PR: {name}")
+
+
+def add_restored_to_core(final_core, suite_tests, report):
+    selected = set(final_core) | set(suite_tests)
+    for name in report["restored"]:
+        if name not in selected:
+            final_core.append(name)
+            selected.add(name)
+    return final_core
 
 
 def compute_pr_selection(tests, pr):
@@ -317,7 +540,8 @@ def print_area_details(selected, added, deferred_area_tests, mapping, plan=False
             print(f"    {line}")
 
 
-def validate_ui_case_sets(tests, pr, ui_sets, errors):
+def validate_ui_case_sets(tests, pr, ui_sets, errors, restored=None):
+    restored = restored or set()
     if not isinstance(ui_sets, dict):
         fail(errors, "expected inventory has no ui_case_sets mapping")
         return {}
@@ -349,7 +573,7 @@ def validate_ui_case_sets(tests, pr, ui_sets, errors):
             continue
         if rep_name not in selected:
             fail(errors, f"ui representative test is not selected for PR: {rep_name}")
-        if source in selected:
+        if source in selected and source not in restored:
             fail(errors, f"ui full matrix source is selected for PR: {source}")
         rep_cases = spec.get("representative_cases")
         full_cases = spec.get("full_cases")
@@ -505,8 +729,9 @@ def format_names(names, width=100):
 
 
 def command_core():
-    tests, pr, _ui_sets = load_inventory()
+    tests, pr, _ui_sets, data = load_inventory()
     core, suite_tests, _behaviours, errors = compute_pr_selection(tests, pr)
+    qreport = analyze_quarantine(data, tests, pr, errors)
     final_core, _selected, _added, _deferred, _mapping = apply_area_selection(
         tests,
         pr,
@@ -515,6 +740,7 @@ def command_core():
         os.environ.get("XMMS_CHANGE_AREAS", ""),
         errors,
     )
+    final_core = add_restored_to_core(final_core, suite_tests, qreport)
     if errors:
         for message in errors:
             print(f"meson-test-selection: error: {message}", file=sys.stderr)
@@ -523,12 +749,47 @@ def command_core():
     return 0
 
 
+def command_quarantine():
+    tests, pr, _ui_sets, data = load_inventory()
+    errors = []
+    qreport = analyze_quarantine(data, tests, pr, errors)
+    if errors:
+        for message in errors:
+            print(f"meson-test-selection: error: {message}", file=sys.stderr)
+        return 1
+    print(" ".join(entry["test"] for entry in qreport["active"]))
+    return 0
+
+
+def command_check_quarantine():
+    tests, pr, _ui_sets, data = load_inventory()
+    errors = []
+    qreport = analyze_quarantine(data, tests, pr, errors)
+    print_quarantine_report(qreport)
+    if errors:
+        for message in errors:
+            print(f"meson-test-selection: error: {message}", file=sys.stderr)
+        print(
+            f"meson-test-selection: quarantine check FAILED with "
+            f"{len(errors)} problem{'' if len(errors) == 1 else 's'}",
+            file=sys.stderr,
+        )
+        return 1
+    print(
+        f"meson-test-selection: quarantine OK: {len(qreport['active'])} active, "
+        f"{len(qreport['restored'])} restored to required PR"
+    )
+    return 0
+
+
 def command_plan(raw_areas):
-    tests, pr, _ui_case_sets = load_inventory()
+    tests, pr, _ui_case_sets, data = load_inventory()
     core, suite_tests, _behaviours, errors = compute_pr_selection(tests, pr)
+    qreport = analyze_quarantine(data, tests, pr, errors)
     final_core, selected, added, deferred_area, mapping = apply_area_selection(
         tests, pr, core, suite_tests, raw_areas, errors
     )
+    final_core = add_restored_to_core(final_core, suite_tests, qreport)
     if errors:
         for message in errors:
             print(f"meson-test-selection: error: {message}", file=sys.stderr)
@@ -539,6 +800,7 @@ def command_plan(raw_areas):
         )
         return 1
     print_area_details(selected, added, deferred_area, mapping, plan=True)
+    print_quarantine_report(qreport)
     print(f"meson-test-selection: pr core ({len(final_core)} tests):")
     for line in format_names(final_core):
         print(f"  {line}")
@@ -559,8 +821,9 @@ def command_plan(raw_areas):
 
 
 def command_report():
-    tests, pr, ui_case_sets = load_inventory()
+    tests, pr, ui_case_sets, data = load_inventory()
     core, suite_tests, behaviours, errors = compute_pr_selection(tests, pr)
+    qreport = analyze_quarantine(data, tests, pr, errors)
     final_core, selected, added, deferred_area, mapping = apply_area_selection(
         tests,
         pr,
@@ -569,7 +832,10 @@ def command_report():
         os.environ.get("XMMS_CHANGE_AREAS", ""),
         errors,
     )
-    ui_sets = validate_ui_case_sets(tests, pr, ui_case_sets, errors)
+    final_core = add_restored_to_core(final_core, suite_tests, qreport)
+    ui_sets = validate_ui_case_sets(
+        tests, pr, ui_case_sets, errors, set(qreport["restored"])
+    )
     registered = load_registered(BUILD_DIR)
     full = sorted(registered)
     full_set = set(full)
@@ -592,6 +858,7 @@ def command_report():
         )
         return 1
     print_area_details(selected, added, deferred_area, mapping)
+    print_quarantine_report(qreport)
     print(f"meson-test-selection: pr core ({len(final_core)} tests):")
     for line in format_names(final_core):
         print(f"  {line}")
@@ -641,8 +908,9 @@ def command_report():
 
 
 def command_check_pr():
-    tests, pr, _ui_case_sets = load_inventory()
+    tests, pr, _ui_case_sets, data = load_inventory()
     core, suite_tests, _behaviours, errors = compute_pr_selection(tests, pr)
+    qreport = analyze_quarantine(data, tests, pr, errors)
     final_core, selected, added, _deferred, _mapping = apply_area_selection(
         tests,
         pr,
@@ -651,6 +919,7 @@ def command_check_pr():
         os.environ.get("XMMS_CHANGE_AREAS", ""),
         errors,
     )
+    final_core = add_restored_to_core(final_core, suite_tests, qreport)
     logs = BUILD_DIR / "meson-logs"
     core_results, core_errors = load_results(logs / "pr-core.json")
     audio_results, audio_errors = load_results(logs / "pr-audio-fast.json")
@@ -675,6 +944,34 @@ def command_check_pr():
         if name in audio_results:
             check_ok_entry(name, audio_results[name], tests.get(name, {}), errors)
             required_cases += len(tests.get(name, {}).get("required_cases", []))
+    active_quarantine = [entry["test"] for entry in qreport["active"]]
+    quarantine_counts = {"OK": 0, "FAIL": 0, "SKIP": 0, "OTHER": 0}
+    if active_quarantine:
+        quarantine_results, quarantine_errors = load_results(
+            logs / "pr-quarantine.json"
+        )
+        errors.extend(quarantine_errors)
+        if not quarantine_errors:
+            for name in active_quarantine:
+                if name not in quarantine_results:
+                    fail(errors, f"quarantine test did not execute: {name}")
+            for name in sorted(set(quarantine_results) - set(active_quarantine)):
+                fail(errors, f"unexpected quarantine test result: {name}")
+            for name in active_quarantine:
+                if name not in quarantine_results:
+                    continue
+                status = str(quarantine_results[name].get("result", ""))
+                if status in ("OK", "FAIL", "SKIP"):
+                    quarantine_counts[status] += 1
+                else:
+                    quarantine_counts["OTHER"] += 1
+            print(
+                f"meson-test-selection: quarantine results: "
+                f"{len(active_quarantine)} active, "
+                f"{quarantine_counts['OK']} passed, "
+                f"{quarantine_counts['FAIL']} failed, "
+                f"{quarantine_counts['SKIP']} skipped (non-blocking)"
+            )
     if errors:
         for message in errors:
             print(f"meson-test-selection: error: {message}", file=sys.stderr)
@@ -689,11 +986,61 @@ def command_check_pr():
         if selected
         else ""
     )
+    quarantine_note = (
+        f"; quarantine {len(active_quarantine)} reported "
+        f"({quarantine_counts['FAIL']} failed, "
+        f"{quarantine_counts['SKIP']} skipped)"
+        if active_quarantine
+        else ""
+    )
     print(
         f"meson-test-selection: PR results OK: {len(final_core)} core tests"
         f"{area_note}, {len(suite_tests)} fast-audio tests, {required_cases} "
-        f"required TAP cases, no skips"
+        f"required TAP cases, no skips{quarantine_note}"
     )
+    return 0
+
+
+def command_report_quarantine():
+    tests, pr, _ui_case_sets, data = load_inventory()
+    errors = []
+    qreport = analyze_quarantine(data, tests, pr, errors)
+    print_quarantine_report(qreport)
+    log_name = "pr-quarantine.json" if SELECTION == "pr" else "testlog.json"
+    log_path = BUILD_DIR / "meson-logs" / log_name
+    if qreport["active"]:
+        if not log_path.is_file():
+            print(
+                f"meson-test-selection: quarantine result log not found: "
+                f"{log_path}"
+            )
+        else:
+            results, result_errors = load_results(log_path)
+            errors.extend(result_errors)
+            for entry in qreport["active"]:
+                name = entry["test"]
+                result = results.get(name)
+                if result is None:
+                    print(f"  {name}: no result in {log_name}")
+                    continue
+                status = str(result.get("result", ""))
+                print(f"  {name}: {status}")
+                if status != "OK":
+                    detail = (
+                        (result.get("stderr") or "").strip()
+                        or (result.get("stdout") or "").strip()
+                    )
+                    for line in detail.splitlines()[-5:]:
+                        print(f"    {line}")
+    if errors:
+        for message in errors:
+            print(f"meson-test-selection: error: {message}", file=sys.stderr)
+        print(
+            f"meson-test-selection: quarantine report FAILED with "
+            f"{len(errors)} problem{'' if len(errors) == 1 else 's'}",
+            file=sys.stderr,
+        )
+        return 1
     return 0
 
 
@@ -705,8 +1052,9 @@ def artifact_exists(build_dir, artifacts):
 
 
 def command_check_deferred():
-    tests, pr, ui_case_sets = load_inventory()
+    tests, pr, ui_case_sets, data = load_inventory()
     _core, _suite, _behaviours, errors = compute_pr_selection(tests, pr)
+    qreport = analyze_quarantine(data, tests, pr, errors)
     final_core, _selected, _added, _deferred_area, _mapping = apply_area_selection(
         tests,
         pr,
@@ -715,13 +1063,17 @@ def command_check_deferred():
         os.environ.get("XMMS_CHANGE_AREAS", ""),
         errors,
     )
-    ui_sets = validate_ui_case_sets(tests, pr, ui_case_sets, errors)
+    final_core = add_restored_to_core(final_core, _suite, qreport)
+    ui_sets = validate_ui_case_sets(
+        tests, pr, ui_case_sets, errors, set(qreport["restored"])
+    )
     pr_set = set(final_core) | set(_suite)
     deferred = sorted(set(tests) - pr_set)
     deferred_set = set(deferred)
-    pr_deferred_tests = [
-        name for name in deferred if "pr-deferred" in tests[name].get("suites", [])
-    ]
+    active_quarantine = {
+        entry["test"]: entry for entry in qreport["active"]
+    }
+    pr_deferred_tests = sorted(active_quarantine)
     results, result_errors = load_results(
         BUILD_DIR / "meson-logs" / "testlog.json"
     )
@@ -737,7 +1089,7 @@ def command_check_deferred():
         baseline = tests[name]
         entry = results[name]
         status = str(entry.get("result", ""))
-        is_window = name in pr_deferred_tests
+        is_window = name in active_quarantine
         before = len(errors)
         if is_window:
             if check_ok_entry(
@@ -820,6 +1172,7 @@ def command_check_deferred():
             file=sys.stderr,
         )
         return 1
+    print_quarantine_report(qreport)
     print(
         f"meson-test-selection: deferred coverage OK: {len(deferred)} deferred "
         f"tests ({ok_count} executed OK, {skip_count} documented optional "
@@ -832,6 +1185,10 @@ def command_check_deferred():
 
 if COMMAND == "core":
     sys.exit(command_core())
+if COMMAND == "quarantine":
+    sys.exit(command_quarantine())
+if COMMAND == "check-quarantine":
+    sys.exit(command_check_quarantine())
 if COMMAND == "plan":
     sys.exit(command_plan(SELECTION))
 if COMMAND == "report":
@@ -840,6 +1197,8 @@ if COMMAND == "check-pr":
     sys.exit(command_check_pr())
 if COMMAND == "check-deferred":
     sys.exit(command_check_deferred())
+if COMMAND == "report-quarantine":
+    sys.exit(command_report_quarantine())
 print(f"meson-test-selection: unknown selection tool command {COMMAND!r}",
       file=sys.stderr)
 sys.exit(2)
@@ -863,6 +1222,12 @@ if [ "${1:-}" = --plan ]; then
 	shift
 	[ "$#" -le 1 ] || usage
 	selection_tool plan "${1:-${XMMS_CHANGE_AREAS:-}}"
+	exit $?
+fi
+
+if [ "${1:-}" = --check-quarantine ]; then
+	[ "$#" -eq 1 ] || usage
+	selection_tool check-quarantine
 	exit $?
 fi
 
@@ -896,6 +1261,11 @@ if [ "$#" -ge 1 ]; then
 			selection_tool check-deferred "$selection" "$build_dir"
 			exit 0
 			;;
+		--report-quarantine)
+			[ "$#" -eq 1 ] || usage
+			selection_tool report-quarantine "$selection" "$build_dir"
+			exit 0
+			;;
 	esac
 fi
 
@@ -912,6 +1282,20 @@ case $selection in
 		run_selection "$build_dir/meson-logs/pr-audio-fast.json" \
 			"$@" --suite audio-fast \
 			--print-errorlogs --logbase pr-audio-fast
+		quarantine_tests=$(selection_tool quarantine "$selection" "$build_dir")
+		if [ -n "$quarantine_tests" ]; then
+			echo "meson-test-selection: quarantine (separate, non-blocking)"
+			quarantine_status=0
+			# shellcheck disable=SC2086
+			run_selection "$build_dir/meson-logs/pr-quarantine.json" \
+				"$@" $quarantine_tests \
+				--print-errorlogs --logbase pr-quarantine ||
+				quarantine_status=$?
+			selection_tool report-quarantine "$selection" "$build_dir" || :
+			if [ "$quarantine_status" -ne 0 ]; then
+				echo "meson-test-selection: quarantine failures are reported separately; required PR failures remain blocking"
+			fi
+		fi
 		if [ "${XMMS_PR_REQUIRE_RESULTS:-0}" = 1 ]; then
 			selection_tool check-pr "$selection" "$build_dir"
 		fi
