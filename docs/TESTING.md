@@ -216,7 +216,8 @@ events after `XPending` in tests, or belong to standalone `mini-wm`. Blocking
 `XOpenDisplay` or `XSync` calls are bounded by the runner deadline and
 session/token cleanup. `test-runner-timeout` deterministically exercises a
 TERM-ignoring fake stuck test and child tree, leaked stdout children, processes
-that escape their process group or session, Xvfb timeout cleanup, setup lock
+that escape their process group or session (including a clean-environment
+session escape), Xvfb timeout cleanup, setup lock
 timeout, a TERM-ignoring Xvfb readiness probe with KILL escalation, lock and
 temporary-path cleanup, and SIGSTOP-frozen runner watchdog recovery with
 diagnostics. `test-runner-xvfb` covers normal, aborted and

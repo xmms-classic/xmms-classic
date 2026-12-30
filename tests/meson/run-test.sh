@@ -237,18 +237,50 @@ pid_alive()
 	return 0
 }
 
-signal_tree()
+pid_starttime()
+{
+	_pst_pid=$1
+	[ -n "$_pst_pid" ] || return 0
+	_pst_line=$(sed -n 's/^.*) //p' "/proc/$_pst_pid/stat" 2>/dev/null || :)
+	[ -n "$_pst_line" ] || return 0
+	printf '%s\n' "$_pst_line" | awk '{ print $20 }'
+}
+
+add_tree_records()
+{
+	_atr_root=$1
+	_atr_token=$2
+	_atr_ids=$(collect_tree_pids "$_atr_root" "$_atr_token")
+	if root_is_child "$_atr_root"; then
+		_atr_ids="$_atr_root $_atr_ids"
+	fi
+	for _atr_pid in $_atr_ids; do
+		_atr_start=$(pid_starttime "$_atr_pid")
+		[ -n "$_atr_start" ] || continue
+		_atr_rec="$_atr_pid:$_atr_start"
+		_seen=0
+		for _existing in $_records; do
+			if [ "$_existing" = "$_atr_rec" ]; then
+				_seen=1
+				break
+			fi
+		done
+		if [ "$_seen" -eq 0 ]; then
+			_records="${_records}${_atr_rec} "
+		fi
+	done
+}
+
+signal_tree_records()
 {
 	_sig=$1
-	_root=$2
-	_token=$3
-	if root_is_child "$_root"; then
-		kill "-$_sig" "$_root" 2>/dev/null || :
-	fi
-	_found=$(collect_tree_pids "$_root" "$_token")
-	if [ -n "$_found" ]; then
-		kill "-$_sig" $_found 2>/dev/null || :
-	fi
+	for _rec in $_records; do
+		_rp=${_rec%%:*}
+		_rs=${_rec#*:}
+		_rnow=$(pid_starttime "$_rp")
+		[ -n "$_rnow" ] && [ "$_rnow" = "$_rs" ] || continue
+		kill "-$_sig" "$_rp" 2>/dev/null || :
+	done
 }
 
 terminate_test_tree()
@@ -259,26 +291,30 @@ terminate_test_tree()
 		[ -r "$token_file" ]; then
 		_token=$(tr -d '\r\n' <"$token_file" 2>/dev/null || :)
 	fi
-	signal_tree TERM "$_root" "$_token"
+	_records=
+	add_tree_records "$_root" "$_token"
+	signal_tree_records TERM
 	_tries=0
 	while [ "$_tries" -lt 10 ]; do
+		add_tree_records "$_root" "$_token"
 		_alive=0
-		if root_is_child "$_root"; then
-			_alive=1
-		fi
-		if [ "$_alive" -eq 0 ]; then
-			for _pid in $(collect_tree_pids "$_root" "$_token"); do
-				if pid_alive "$_pid"; then
+		for _rec in $_records; do
+			_rp=${_rec%%:*}
+			_rs=${_rec#*:}
+			if pid_alive "$_rp"; then
+				_rnow=$(pid_starttime "$_rp")
+				if [ "$_rnow" = "$_rs" ]; then
 					_alive=1
 					break
 				fi
-			done
-		fi
+			fi
+		done
 		[ "$_alive" -eq 0 ] && break
 		sleep 0.1
 		_tries=$((_tries + 1))
 	done
-	signal_tree KILL "$_root" "$_token"
+	add_tree_records "$_root" "$_token"
+	signal_tree_records KILL
 }
 
 current_phase()

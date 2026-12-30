@@ -41,6 +41,11 @@ cat > "$base/escape.sh" <<'EOF'
 setsid sh -c 'echo $$ >> "$1"; exec sleep 30' sh "$1" &
 exit 0
 EOF
+cat > "$base/clean-env-escape.sh" <<'EOF'
+#!/bin/sh
+setsid env -i sh -c 'echo $$ > "$1"; trap "" TERM; exec /bin/sleep 30' sh "$1" &
+wait
+EOF
 cat > "$base/pgrp-escape.sh" <<'EOF'
 #!/bin/sh
 bash -c 'set -m; sleep 30 & echo $! >> "$1"' bash "$1" &
@@ -49,7 +54,7 @@ wait "$bash_pid"
 exit 0
 EOF
 chmod 600 "$base/stuck.sh" "$base/leak.sh" "$base/escape.sh"
-chmod 600 "$base/pgrp-escape.sh"
+chmod 600 "$base/clean-env-escape.sh" "$base/pgrp-escape.sh"
 
 display_alive()
 {
@@ -176,6 +181,17 @@ if ! run_bounded "$runner" --timeout 5 -- \
 fi
 assert_pids_dead "$base/escape.pids" "escaped-session test"
 assert_no_leftovers "escaped-session test"
+
+status=0
+run_bounded "$runner" --timeout 1 -- \
+	sh "$base/clean-env-escape.sh" "$base/clean-env-escape.pids" \
+	> "$base/clean-env-escape.out" 2> "$base/clean-env-escape.err" || status=$?
+if [ "$status" -ne 124 ]; then
+	echo "clean-environment escape test returned status $status instead of 124" >&2
+	exit 1
+fi
+assert_pids_dead "$base/clean-env-escape.pids" "clean-environment escape test"
+assert_no_leftovers "clean-environment escape test"
 
 if command -v bash >/dev/null 2>&1; then
 	if ! run_bounded "$runner" --timeout 5 -- \
