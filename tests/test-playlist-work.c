@@ -7,6 +7,7 @@ typedef struct
 	GMutex lock;
 	GCond cond;
 	gint entered;
+	gint exited;
 	gboolean release;
 	gint counter;
 	gint bulk_seq;
@@ -24,6 +25,8 @@ static gpointer block_run(gpointer data, GCancellable *cancel)
 	g_cond_broadcast(&state->cond);
 	while (!state->release)
 		g_cond_wait(&state->cond, &state->lock);
+	state->exited++;
+	g_cond_broadcast(&state->cond);
 	g_mutex_unlock(&state->lock);
 	return NULL;
 }
@@ -35,6 +38,7 @@ static gpointer mark_bulk_run(gpointer data, GCancellable *cancel)
 	(void) cancel;
 	g_mutex_lock(&state->lock);
 	state->bulk_seq = g_atomic_int_add(&state->counter, 1);
+	g_cond_broadcast(&state->cond);
 	g_mutex_unlock(&state->lock);
 	return NULL;
 }
@@ -46,6 +50,7 @@ static gpointer mark_normal_run(gpointer data, GCancellable *cancel)
 	(void) cancel;
 	g_mutex_lock(&state->lock);
 	state->normal_seq = g_atomic_int_add(&state->counter, 1);
+	g_cond_broadcast(&state->cond);
 	g_mutex_unlock(&state->lock);
 	return NULL;
 }
@@ -94,21 +99,13 @@ static void test_work_bulk_queue_priority(void)
 	g_cond_broadcast(&state.cond);
 	g_mutex_unlock(&state.lock);
 
-	deadline = g_get_monotonic_time() + 2 * G_TIME_SPAN_SECOND;
-	while (g_get_monotonic_time() < deadline)
-	{
-		g_main_context_iteration(NULL, FALSE);
-		g_mutex_lock(&state.lock);
-		if (state.bulk_seq >= 0 && state.normal_seq >= 0)
-		{
-			g_assert_cmpint(state.normal_seq, <, state.bulk_seq);
-			g_mutex_unlock(&state.lock);
-			break;
-		}
-		g_mutex_unlock(&state.lock);
-		g_usleep(1000);
-	}
 	g_mutex_lock(&state.lock);
+	deadline = g_get_monotonic_time() + 2 * G_TIME_SPAN_SECOND;
+	while ((state.exited < 2 || state.bulk_seq < 0 ||
+		state.normal_seq < 0) &&
+	       g_get_monotonic_time() < deadline)
+		g_cond_wait_until(&state.cond, &state.lock, deadline);
+	g_assert_cmpint(state.exited, ==, 2);
 	g_assert_cmpint(state.normal_seq, >=, 0);
 	g_assert_cmpint(state.bulk_seq, >=, 0);
 	g_assert_cmpint(state.normal_seq, <, state.bulk_seq);
