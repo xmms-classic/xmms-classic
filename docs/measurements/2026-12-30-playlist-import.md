@@ -20,17 +20,22 @@ behind default tasks and delivers at `G_PRIORITY_LOW`.
 
 ## Local checks
 
-Tested tree: branch `feat/krf-9-2-import-bulk` on top of integration
-`5eec5b81`. Environment: Ubuntu 24.04, GCC 15.3.0, Meson 1.10.1, Ninja 1.13.2,
-GTK 4.24.1, GLib 2.90.0, FFmpeg 8.x, Cppcheck 2.21.0, just 1.45.0. The debug
-profile was configured with `-Daac=enabled -Dffaudio=enabled`.
+Tested feature revision:
+`5b9cb9cbe5ec4811c2306a57a8c45dfbd63c06b9` on
+`5eec5b8174703db9e4f43505f5b3e1c878238518`; review-fix revision
+`a728276b86ed61d196d1f3db0ce935cca1a31e7a`. Final integrated tree tested:
+`7b3a3b4a6883f2a07955b0c78639256fa851282b`. Environment: Ubuntu 24.04, GCC
+15.3.0, Meson 1.10.1, Ninja 1.13.2, GTK 4.24.1, GLib 2.90.0, FFmpeg 8.x,
+Cppcheck 2.21.0, just 1.45.0. The debug profile was configured with
+`-Daac=enabled -Dffaudio=enabled`.
 
 | Check | Command | Result |
 | --- | --- | --- |
-| Playlist import batches, cancellation, edits/search, fixed position, failures, sync path, bulk worker queue | `just test test-playlist-model` | Passed; includes `/playlist-model/import-batches-ordered`, `import-cancel-on-clear`, `import-edits-and-search`, `import-fixed-position`, `import-failures-and-sync`, `work-bulk-queue-priority` |
-| Playback while importing and playback completion across imported entries | `just test test-ffaudio-playlist` | Passed; includes `/ffaudio-playlist/import-during-playback` |
+| Playlist import batches, cancellation, edits/search, fixed position anchors, deferred playback, failures, sync path, bulk worker queue | `just test test-playlist-model` | Passed; includes `/playlist-model/import-batches-ordered`, `import-cancel-on-clear`, `import-edits-and-search`, `import-fixed-position`, `import-fixed-anchor-edits`, `import-fixed-anchor-removed`, `import-eof-arms-deferred-play`, `import-stop-cancels-deferred`, `import-live-search`, `import-failures-and-sync`, `work-bulk-queue-priority` |
+| Playback while importing and playback completion across imported entries, including EOF before the first batch | `just test test-ffaudio-playlist` | Passed; includes `/ffaudio-playlist/import-during-playback` and `/ffaudio-playlist/import-eof-before-batch` |
 | Related playlist model targets | `just test test-playlist-font-scale test-playlist-identity` | Passed |
 | Work-module consumers | `just test test-plugin-dialog test-file-info-async` | Passed |
+| Final integrated focused checks | `just test test-playlist-model test-ffaudio-playlist test-vis-keep-awake test-vis-christmas-dialogs test-vis-window-keep-awake test-vis-christmas-tree test-christmas-tree-fallback test-christmas-tree-effects test-vis-christmas-tree-fallback test-vis-christmas-tree-isolation test-popup-interaction` | Passed, 11 tests, 0 failures, 0 skips |
 | C quality | `just lint` | Passed; Cppcheck 2.21.0 baseline and changed Meson/just formatting ok |
 | Guards | `sh tools/ci-steps.sh file-length-guard`; `sh tools/ci-steps.sh comment-ratio-guard`; `sh tools/ci-steps.sh encoding-guard`; `sh tools/ci-steps.sh architecture-guard` | Passed |
 
