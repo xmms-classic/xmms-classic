@@ -72,8 +72,8 @@ static GList *playlist_dir_find_files(char *path, GHashTable *htab,
 				      const gint *cancelled,
 				      GCancellable *cancellable)
 {
-	DIR *dir;
-	struct dirent *dirent;
+	GDir *dir;
+	const gchar *name;
 	struct stat statbuf;
 	char *temp;
 	GList *list = NULL, *ilist;
@@ -122,21 +122,21 @@ static GList *playlist_dir_find_files(char *path, GHashTable *htab,
 		return list;
 	}
 
-	if ((dir = opendir(path)) == NULL)
+	if ((dir = g_dir_open(path, 0, NULL)) == NULL)
 	{
 		g_free(temp);
 		return NULL;
 	}
 
-	while ((dirent = readdir(dir)) != NULL)
+	while ((name = g_dir_read_name(dir)) != NULL)
 	{
 		char *filename;
 
 		if (dir_cancelled(cancelled, cancellable))
 			break;
-		if (dirent->d_name[0] == '.')
+		if (name[0] == '.')
 			continue;
-		filename = g_strconcat(temp, dirent->d_name, NULL);
+		filename = g_strconcat(temp, name, NULL);
 		if (stat(filename, &statbuf) < 0)
 		{
 			g_free(filename);
@@ -158,7 +158,7 @@ static GList *playlist_dir_find_files(char *path, GHashTable *htab,
 		else
 			g_free(filename);
 	}
-	closedir(dir);
+	g_dir_close(dir);
 	g_free(temp);
 	if (dir_cancelled(cancelled, cancellable))
 	{

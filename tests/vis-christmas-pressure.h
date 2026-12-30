@@ -21,9 +21,9 @@ static void vis_pressure_write(const gchar *path, gint64 callback_us,
 			       gint64 interval_us)
 {
 	gchar *tmp = g_strconcat(path, ".tmp", NULL);
-	gchar *contents = g_strdup_printf(
-		"%" G_GINT64_FORMAT " %" G_GINT64_FORMAT "\n",
-		callback_us, interval_us);
+	gchar *contents = g_strdup_printf("%lld %lld\n",
+					  (long long) callback_us,
+					  (long long) interval_us);
 	gboolean written = g_file_set_contents(tmp, contents, -1, NULL);
 
 	g_assert_true(written);
