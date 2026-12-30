@@ -148,6 +148,59 @@ expect_scope()
 	fi
 }
 
+extract_gates_summary()
+{
+	awk '
+		/^  gates:/ { in_gates = 1; next }
+		in_gates && /^  [A-Za-z0-9_-]+:/ { exit }
+		in_gates && /^      - name: Evaluate gates/ { in_step = 1; next }
+		in_gates && in_step && /^        run: \|/ { in_run = 1; next }
+		in_gates && in_run && /^          / {
+			sub(/^          /, "")
+			print
+			next
+		}
+		in_gates && in_run && !/^          / { exit }
+	' "$srcdir/.github/workflows/release-gates.yml"
+}
+
+expect_summary()
+{
+	description=$1
+	expected=$2
+	tri_res=$3
+	tri_scope=$4
+	code=$5
+	packages=$6
+	tool_res=$7
+	lint_res=$8
+	archive_res=$9
+	meson_res=${10}
+	rendered=$(extract_gates_summary | sed \
+		-e "s|\${{ needs.triage.result }}|$tri_res|g" \
+		-e "s|\${{ needs.triage.outputs.scope }}|$tri_scope|g" \
+		-e "s|\${{ needs.triage.outputs.code }}|$code|g" \
+		-e "s|\${{ needs.triage.outputs.packages }}|$packages|g" \
+		-e "s|\${{ needs.tooling.result }}|$tool_res|g" \
+		-e "s|\${{ needs.build-test.result }}|$lint_res|g" \
+		-e "s|\${{ needs.archive.result }}|$archive_res|g" \
+		-e "s|\${{ needs.meson.result }}|$meson_res|g")
+	rc=0
+	out=$(printf '%s\n' "$rendered" | sh 2>&1) || rc=$?
+	matched=false
+	if [ "$expected" = pass ] && [ "$rc" -eq 0 ]; then
+		matched=true
+	elif [ "$expected" = fail ] && [ "$rc" -ne 0 ]; then
+		matched=true
+	fi
+	if [ "$matched" = true ]; then
+		ok "$description"
+	else
+		not_ok "$description (rc $rc)"
+		printf '%s\n' "$out" >&2
+	fi
+}
+
 for file in \
 	Justfile \
 	tools/check-scope.sh \
@@ -233,6 +286,21 @@ require_text .github/workflows/release-gates.yml \
 require_text .github/workflows/release-gates.yml \
 	'needs.tooling.result' \
 	'checks the tooling worker in the gates summary'
+require_text .github/workflows/release-gates.yml \
+	'Archive verification failed; see the archive job.' \
+	'reports archive failures in the required summary'
+expect_summary 'accepts a valid staged archive summary' pass \
+	success player true true success success success success
+expect_summary 'fails the required summary when archive validation fails' fail \
+	success player true true success success failure success
+expect_summary 'accepts a player change with archive deferred' pass \
+	success player true false success success skipped success
+expect_summary 'rejects an unexpected archive failure when deferred' fail \
+	success player true false success success failure success
+expect_summary 'rejects a skipped required archive check' fail \
+	success player true true success success skipped success
+expect_summary 'accepts an agent-tooling fast path' pass \
+	success agent-tooling false false success skipped skipped skipped
 
 # The shared classifier keeps docs, site, markdown, and explicit agent-tooling
 # paths off the player heavy path. Local Just commands, developer and agent
@@ -521,6 +589,22 @@ if PATH="$dir/failbin:$PATH" sh "$srcdir/tools/meson-test-selection.sh" \
 	not_ok 'a required PR test failure stops the selection'
 else
 	ok 'a required PR test failure stops the selection'
+fi
+
+mkdir -p "$dir/build/drag/meson-logs"
+printf '%s\n' \
+	'{"name":"test-first-drag-e2e","stdout":"not ok - first drag assertion failed\n","stderr":"drag diagnostic marker: stationary-press\n","result":"FAIL"}' \
+	> "$dir/build/drag/meson-logs/testlog.json"
+rc=0
+PATH="$dir/failbin:$PATH" sh "$srcdir/tools/meson-test-selection.sh" \
+	"$dir/build/drag" full --no-rebuild > "$dir/drag-fail.out" 2>&1 || rc=$?
+if [ "$rc" -ne 0 ] &&
+	grep -Fq 'not ok - first drag assertion failed' "$dir/drag-fail.out" &&
+	grep -Fq 'drag diagnostic marker: stationary-press' "$dir/drag-fail.out"; then
+	ok 'a failing drag assertion still fails its selected player check with diagnostics'
+else
+	not_ok "a failing drag assertion still fails its selected player check with diagnostics (rc $rc)"
+	cat "$dir/drag-fail.out" >&2
 fi
 
 if [ "$failures" -eq 0 ]; then

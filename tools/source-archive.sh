@@ -219,7 +219,8 @@ verify_archive()
 	[ -d "$verify_src" ] || die "archive top-level directory is missing"
 	[ ! -e "$verify_src/.git" ] || die "archive contains .git metadata"
 
-	for verify_file in meson.build VERSION Justfile tools/source-archive.sh \
+	for verify_file in meson.build meson_options.txt VERSION Justfile \
+		tools/source-archive.sh tools/meson-test-selection.sh \
 		tools/run-c-lint.sh tools/check-cppcheck-suppressions.py \
 		tools/cppcheck-suppressions.txt; do
 		[ -f "$verify_src/$verify_file" ] || \
@@ -351,6 +352,10 @@ verify_archive()
 		die "staged xmms-classic --version failed"
 	[ "$verify_version_output" = "xmms-classic $verify_version" ] || \
 		die "staged xmms-classic reported '$verify_version_output'"
+	verify_config_version_output="$("$verify_stage/usr/bin/xmms-config" --version)" || \
+		die "staged xmms-config --version failed"
+	[ "$verify_config_version_output" = "$verify_version" ] || \
+		die "staged xmms-config reported '$verify_config_version_output'"
 	printf 'source-archive: staged install verified\n'
 
 	(
