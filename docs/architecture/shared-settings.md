@@ -130,9 +130,11 @@ libxmms applies the same sparse change list to a freshly read default file
 under the config lock and replaces it atomically.
 
 Bundled Input writers (ffaudio save and legacy migration, CD audio, MikMod,
-mpg123 and Vorbis) submit only the keys they write or remove; shared
-Preferences keys continue to use `CMD_CONFIG_APPLY`. Other bundled plugin
-families keep their whole-profile saves until migrated.
+mpg123 and Vorbis), Output writers (ALSA and Disk Writer), Effect writers
+(Echo and Extra Stereo) and Visualization writers (Blur Scope and OpenGL
+Spectrum) submit only the keys they write or remove; shared Preferences keys
+continue to use `CMD_CONFIG_APPLY`. Other bundled plugin families keep their
+whole-profile saves until migrated.
 
 ## Successful merges, diagnostics and failures
 

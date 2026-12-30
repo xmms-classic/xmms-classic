@@ -2587,6 +2587,72 @@
         "/plugin-dialog/unload-shutdown-rejects-callbacks"
       ]
     },
+    "test-plugin-config-saves": {
+      "suites": [
+        "plugins",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        }
+      ],
+      "required_cases": [
+        "/plugin-config/output-disk-writer",
+        "/plugin-config/effect-echo",
+        "/plugin-config/effect-stereo",
+        "/plugin-config/visualization-blur-scope",
+        "/plugin-config/public-entry-points"
+      ]
+    },
+    "test-plugin-config-saves-alsa": {
+      "suites": [
+        "plugins",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "test-plugin-config-saves-alsa: SKIP (ALSA output plugin not built)",
+          "absent_artifacts": [
+            "plugins/Output/libALSA.so",
+            "Output/alsa/libALSA.so"
+          ]
+        },
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        }
+      ],
+      "required_cases": [
+        "/plugin-config/output-alsa"
+      ]
+    },
+    "test-plugin-config-saves-opengl": {
+      "suites": [
+        "plugins",
+        "ui"
+      ],
+      "policy": "optional",
+      "skip_policies": [
+        {
+          "reason": "test-plugin-config-saves-opengl: SKIP (in-process OpenGL plugin not built)",
+          "absent_artifacts": [
+            "plugins/Visualization/libogl_spectrum.so",
+            "Visualization/libogl_spectrum.so"
+          ]
+        },
+        {
+          "reason": "SKIP: Xvfb is not available",
+          "missing_command": "Xvfb"
+        }
+      ],
+      "required_cases": [
+        "/plugin-config/visualization-opengl-spectrum"
+      ]
+    },
     "test-plugin-linkage": {
       "suites": [
         "audio",
