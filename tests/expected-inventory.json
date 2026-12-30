@@ -12,6 +12,128 @@
     "test-xentry",
     "test-xmms-paths"
   ],
+  "nightly": {
+    "schema": 1,
+    "owner": "Tuomo Tuunanen",
+    "tracking_issue": "xmms-classic-9fbp.6",
+    "restore_pr_coverage": "docs/TESTING.md#nightly-coverage-and-restoring-pr-coverage",
+    "checks": [
+      {
+        "id": "meson",
+        "job": "Nightly Meson build (ubuntu-24.04)",
+        "coverage": "gcc-full",
+        "description": "GCC full selection: deferred UI matrices, audio full/corrupt/output, 100k UI search and packaging contracts",
+        "owner": "Tuomo Tuunanen",
+        "tracking_issue": "xmms-classic-9fbp.6",
+        "artifact": "nightly-verification-logs",
+        "results_path": "results/testlog.json",
+        "full_selection": true,
+        "local_repro": "sh tools/ci-steps.sh meson-test build/ci full"
+      },
+      {
+        "id": "clang",
+        "job": "Nightly Clang full suite (ubuntu-24.04)",
+        "coverage": "compatibility",
+        "description": "Clang full selection compatibility matrix with restored compiler cache",
+        "owner": "Tuomo Tuunanen",
+        "tracking_issue": "xmms-classic-9fbp.6",
+        "artifact": "nightly-clang-verification-logs",
+        "results_path": "results/testlog.json",
+        "full_selection": true,
+        "local_repro": "sh tools/ci-steps.sh meson-setup build/ci-clang clang && sh tools/ci-steps.sh meson-build build/ci-clang && sh tools/ci-steps.sh meson-test build/ci-clang full"
+      },
+      {
+        "id": "ffmpeg-6-1",
+        "job": "Nightly FFmpeg 6.1 enabled (ubuntu-24.04)",
+        "coverage": "compatibility",
+        "description": "FFmpeg 6.1 enabled build and strict audio-fast matrix",
+        "owner": "Tuomo Tuunanen",
+        "tracking_issue": "xmms-classic-9fbp.6",
+        "artifact": "nightly-ffmpeg-6-1-logs",
+        "results_path": "ffmpeg-enabled.json",
+        "selection_suite": "audio-fast",
+        "local_repro": "sh tools/ffmpeg-build-check.sh enabled build/ffmpeg-enabled 6.1"
+      },
+      {
+        "id": "ffmpeg-8",
+        "job": "Nightly FFmpeg 8 enabled (ubuntu-26.04)",
+        "coverage": "compatibility",
+        "description": "FFmpeg 8 enabled build and strict audio-fast matrix",
+        "owner": "Tuomo Tuunanen",
+        "tracking_issue": "xmms-classic-9fbp.6",
+        "artifact": "nightly-ffmpeg-8-logs",
+        "results_path": "ffmpeg-enabled.json",
+        "selection_suite": "audio-fast",
+        "local_repro": "sh tools/ffmpeg-build-check.sh enabled build/ffmpeg-enabled 8"
+      },
+      {
+        "id": "minimal",
+        "job": "Nightly minimal dependencies (ubuntu-24.04)",
+        "coverage": "dependencies",
+        "description": "Minimal build without optional FFmpeg, ALSA, OpenGL, MikMod or Vorbis dependencies",
+        "owner": "Tuomo Tuunanen",
+        "tracking_issue": "xmms-classic-9fbp.6",
+        "artifact": "nightly-minimal-logs",
+        "results_path": "ffmpeg-minimal.json",
+        "selection_tests": [
+          "test-ffmpeg-probe",
+          "test-ffmpeg-decoder",
+          "test-audio-fixtures",
+          "test-aac",
+          "test-ffaudio",
+          "test-ffaudio-playlist",
+          "test-ffaudio-variations",
+          "test-audio-tags",
+          "test-audio-artwork",
+          "test-abi-compat",
+          "test-plugin-linkage"
+        ],
+        "local_repro": "sh tools/ffmpeg-build-check.sh minimal build/ffmpeg-minimal"
+      },
+      {
+        "id": "archive",
+        "job": "Nightly offline archive (ubuntu-24.04)",
+        "coverage": "archive",
+        "description": "Offline source archive extraction, build, full suite, staged install, cleanup and checksums",
+        "owner": "Tuomo Tuunanen",
+        "tracking_issue": "xmms-classic-9fbp.6",
+        "artifact": "nightly-archive-verification-logs",
+        "results_path": "*/meson-logs/testlog.json",
+        "full_selection": true,
+        "local_repro": "sh tools/source-archive.sh dist"
+      },
+      {
+        "id": "stress",
+        "job": "Nightly stress and sanitizers (ubuntu-24.04)",
+        "coverage": "stress",
+        "description": "Bounded ASan and UBSan smoke stress checks; extended audio corruption, repetition and leak matrices stay coordinated with xmms-classic-tqz.34",
+        "owner": "Tuomo Tuunanen",
+        "tracking_issue": "xmms-classic-9fbp.6",
+        "artifact": "nightly-stress-logs",
+        "local_repro": "sh tools/nightly-stress.sh"
+      }
+    ],
+    "moved_cases": {
+      "deferred-ui": {
+        "description": "Full UI case matrices deferred from PR representative runs",
+        "owner": "Tuomo Tuunanen",
+        "tracking_issue": "xmms-classic-9fbp.6"
+      },
+      "quarantine": {
+        "description": "Dated pr-deferred window scenarios that must execute without skips",
+        "owner": "Tuomo Tuunanen",
+        "tracking_issue": "xmms-classic-9fbp.6"
+      }
+    },
+    "coordinated": [
+      {
+        "id": "extended-audio",
+        "description": "Extended audio stress, corruption, repetition and sanitizer matrices",
+        "owner": "Tuomo Tuunanen",
+        "tracking_issue": "xmms-classic-tqz.34"
+      }
+    ]
+  },
   "pr": {
     "core": [
       "test-charset-repair",
