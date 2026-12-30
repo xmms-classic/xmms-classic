@@ -334,7 +334,10 @@ jobs:
           echo "meson build: ${{ needs.meson.result }}"
           archive_ok=true
           if [ "${{ needs.triage.outputs.packages }}" = true ]; then
-            [ "${{ needs.archive.result }}" = success ] || archive_ok=false
+            if [ "${{ needs.archive.result }}" != success ]; then
+              echo "::error::Archive verification failed; see the archive job."
+              archive_ok=false
+            fi
           else
             echo "Archive verification deferred to packaging changes and nightly."
             if [ "${{ needs.archive.result }}" != success ] && [ "${{ needs.archive.result }}" != skipped ]; then
