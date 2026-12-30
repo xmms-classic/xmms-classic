@@ -86,9 +86,11 @@ the shuffle list, and notify the model once. Fixed-position imports resolve a
 stable anchor entry id under `PL_LOCK` so edits above the insertion point do
 not split batches; if the anchor is removed, the next batch continues after the
 previous inserted entry, falling back to the numeric position. `playlist_clear`
-cancels active and pending imports. A natural EOF while an import is active
-arms deferred playback for the first arriving batch, and explicit Stop cancels
-it.
+cancels active and pending imports. A natural EOF without repeat while an import
+is active and playlist advance is enabled arms deferred playback so the first
+arriving batch continues into its first newly imported entry. With
+`cfg.no_playlist_advance` set, EOF stops without arming deferred playback.
+Explicit Stop cancels deferred playback.
 
 The model does not call the playlist, main, or equalizer window APIs directly.
 Two non-event exceptions remain: `playlist_playback.c` calls the skin loader

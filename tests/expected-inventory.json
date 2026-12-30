@@ -1623,7 +1623,8 @@
         "/ffaudio-playlist/active-output-controls",
         "/ffaudio-playlist/open-failure-recovery",
         "/ffaudio-playlist/import-during-playback",
-        "/ffaudio-playlist/import-eof-before-batch"
+        "/ffaudio-playlist/import-eof-before-batch",
+        "/ffaudio-playlist/import-eof-no-advance"
       ]
     },
     "test-ffaudio-variations": {
@@ -2500,6 +2501,7 @@
         "/playlist-model/import-fixed-anchor-edits",
         "/playlist-model/import-fixed-anchor-removed",
         "/playlist-model/import-eof-arms-deferred-play",
+        "/playlist-model/import-eof-no-advance-stops",
         "/playlist-model/import-stop-cancels-deferred",
         "/playlist-model/import-live-search",
         "/playlist-model/work-bulk-queue-priority"
