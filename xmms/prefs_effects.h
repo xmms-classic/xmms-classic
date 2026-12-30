@@ -16,10 +16,13 @@ enum
 	PREFS_EFFECT_DRAW_MAIN = 1u << 8,
 	PREFS_EFFECT_DRAW_PLAYLIST = 1u << 9,
 	PREFS_EFFECT_DRAW_EQUALIZER = 1u << 10,
-	PREFS_EFFECT_DECORATIONS = 1u << 11
+	PREFS_EFFECT_DECORATIONS = 1u << 11,
+	PREFS_EFFECT_ENLARGE = 1u << 12,
+	PREFS_EFFECT_ENLARGE_MENU = 1u << 13
 };
 
 guint prefs_effects_key_mask(const gchar *key);
+guint prefs_effects_sync_key_mask(const gchar *key);
 void prefs_effects_apply(guint mask);
 
 #endif

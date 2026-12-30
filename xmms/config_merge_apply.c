@@ -13,15 +13,22 @@ static gchar *config_value_dup(ConfigFile *file, const gchar *section,
 	return NULL;
 }
 
-static void add_update(ConfigMergeResult *result,
-		       const ConfigMergeChange *change)
+static void add_update_value(ConfigMergeResult *result,
+			     const ConfigMergeChange *change,
+			     const gchar *value)
 {
 	ConfigMergeUpdate *update = g_new0(ConfigMergeUpdate, 1);
 
 	update->section = g_strdup(change->section);
 	update->key = g_strdup(change->key);
-	update->value = g_strdup(change->desired);
+	update->value = g_strdup(value);
 	g_ptr_array_add(result->updates, update);
+}
+
+static void add_update(ConfigMergeResult *result,
+		       const ConfigMergeChange *change)
+{
+	add_update_value(result, change, change->desired);
 }
 
 static void add_conflict(ConfigMergeResult *result,
@@ -162,6 +169,14 @@ void config_merge_plan_apply(ConfigMergePlan *plan, ConfigFile *merged,
 		gchar *current = config_value_dup(merged, change->section,
 						  change->key);
 
+		if (change->derived)
+		{
+			if (g_strcmp0(change->desired, current) != 0)
+				write_desired(merged, change);
+			add_update(result, change);
+			g_free(current);
+			continue;
+		}
 		if (!change->dirty)
 		{
 			if (g_strcmp0(change->desired, current) != 0 &&
@@ -186,9 +201,31 @@ void config_merge_plan_apply(ConfigMergePlan *plan, ConfigFile *merged,
 		}
 		else if (g_strcmp0(change->baseline, current) == 0)
 		{
-			write_desired(merged, change);
-			add_update(result, change);
-			accept_change(accepted_orders, change);
+			gchar *identity = merge_identity(change->section,
+							 change->key);
+			const ConfigEditOrder *saved_order = NULL;
+
+			if (journal_value_equal(journal, change->section,
+						change->key, current))
+				saved_order = config_edit_order_table_get_identity(
+					old_orders, identity);
+			g_free(identity);
+			if (saved_order &&
+			    (!change->order ||
+			     config_edit_order_compare(change->order,
+						       saved_order) <= 0))
+			{
+				g_debug("Shared setting %s.%s keeps the newer "
+					"ordered value",
+					change->section, change->key);
+				add_conflict(result, change, current, TRUE);
+			}
+			else
+			{
+				write_desired(merged, change);
+				add_update(result, change);
+				accept_change(accepted_orders, change);
+			}
 		}
 		else
 		{

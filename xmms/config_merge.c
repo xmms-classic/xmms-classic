@@ -15,6 +15,14 @@ void config_merge_conflict_free(gpointer data)
 	g_free(conflict);
 }
 
+gboolean config_merge_key_derived(const gchar *section, const gchar *key)
+{
+	if (g_strcmp0(section, "xmms") != 0)
+		return FALSE;
+	return g_strcmp0(key, "doublesize") == 0 ||
+		g_strcmp0(key, "window_scale") == 0;
+}
+
 ConfigMergeKey *config_merge_key_new(const gchar *section, const gchar *key)
 {
 	ConfigMergeKey *entry = g_new0(ConfigMergeKey, 1);
@@ -164,11 +172,12 @@ void config_merge_state_reset_file(ConfigMergeState *state, ConfigFile *file)
 static ConfigEditOrder *order_for_change_locked(ConfigMergeState *state,
 						const gchar *identity,
 						const gchar *desired,
-						gboolean dirty)
+						gboolean dirty,
+						gboolean derived)
 {
 	MergeLocalOrder *local;
 
-	if (!dirty)
+	if (!dirty || derived)
 	{
 		g_hash_table_remove(state->local_orders, identity);
 		return NULL;
@@ -214,6 +223,7 @@ static void add_change(ConfigMergeState *state, ConfigMergePlan *plan,
 	change->baseline = g_strdup(baseline);
 	change->desired = g_strdup(desired);
 	change->dirty = dirty;
+	change->derived = config_merge_key_derived(section, key);
 	change->order = order;
 	g_ptr_array_add(plan->changes, change);
 	if (dirty)
@@ -284,8 +294,10 @@ ConfigMergePlan *config_merge_plan_capture(ConfigMergeState *state,
 				else
 					dirty = TRUE;
 			}
-			order = order_for_change_locked(state, identity,
-							line->value, dirty);
+			order = order_for_change_locked(
+				state, identity, line->value, dirty,
+				config_merge_key_derived(section->name,
+							 line->key));
 			add_change(state, plan, section->name, line->key,
 				   baseline, line->value, dirty, order);
 			g_free(identity);
@@ -312,7 +324,9 @@ ConfigMergePlan *config_merge_plan_capture(ConfigMergeState *state,
 				g_hash_table_remove(state->rejected, identity);
 			dirty = baseline != NULL;
 		}
-		order = order_for_change_locked(state, identity, NULL, dirty);
+		order = order_for_change_locked(
+			state, identity, NULL, dirty,
+			config_merge_key_derived(key->section, key->key));
 		if (dirty || baseline)
 			add_change(state, plan, key->section, key->key,
 				   baseline, NULL, dirty, order);

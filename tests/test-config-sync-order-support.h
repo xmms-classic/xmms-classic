@@ -22,6 +22,8 @@ SyncChild order_spawn_child(gint slot, gboolean fail_once,
 			    gboolean block_first_save);
 void order_child_edit_snap(SyncChild *child, gint value);
 void order_child_edit_dim(SyncChild *child, gboolean value);
+void order_child_edit_enlarge(SyncChild *child, gboolean value);
+void order_child_sync_enlarge(SyncChild *child, gboolean value);
 gint order_child_save_flush(SyncChild *child);
 void order_child_save_start(SyncChild *child);
 void order_child_save_blocked_start(SyncChild *child);

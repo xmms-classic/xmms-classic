@@ -68,7 +68,17 @@ idempotent.
 Save snapshots carry the order fixed at acceptance for each dirty key. Retries,
 coalesced snapshots, unchanged fields, peer updates and shutdown saves reuse an
 existing order or add none. Returning a key to an earlier value or removing it
-creates a new edited value and receives a new order.
+creates a new edited value and receives a new order. A merge also compares the
+recorded order when the disk value equals the local baseline, so a newer peer
+edit that returns a key to that value keeps priority over an older delayed
+save.
+
+Scale-derived bookkeeping keys (`xmms.doublesize` and `xmms.window_scale`)
+follow the current baseline or effective scale instead. They apply their
+derived value without recording an order or reporting a conflict, while the
+deliberate `xmms.skin_enlarge` choice uses the ordinary ordered path. Peer
+synchronization updates the shared Enlarge choice and menu state without
+resizing another running player's windows.
 
 The journal stores the merged configuration plus an `[xmms-config-order]`
 section. Each line key is the hex-encoded section and key separated by `.` and

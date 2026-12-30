@@ -41,6 +41,7 @@ static const PrefsKey prefs_keys[] = {
 	{ "get_info_on_load", PREFS_BOOL, offsetof(Config, get_info_on_load) },
 	{ "get_info_on_demand", PREFS_BOOL, offsetof(Config, get_info_on_demand) },
 	{ "eq_doublesize_linked", PREFS_BOOL, offsetof(Config, eq_doublesize_linked) },
+	{ "skin_enlarge", PREFS_BOOL, offsetof(Config, skin_enlarge) },
 	{ "sort_jump_to_file", PREFS_BOOL, offsetof(Config, sort_jump_to_file) },
 	{ "use_pl_metadata", PREFS_BOOL, offsetof(Config, use_pl_metadata) },
 	{ "smooth_title_scroll", PREFS_BOOL, offsetof(Config, smooth_title_scroll) },
@@ -417,7 +418,7 @@ gboolean prefs_config_sync_value(const gchar *section, const gchar *key,
 	}
 	g_free(current);
 	apply_parsed_edit(&parsed);
-	mask = prefs_effects_key_mask(key);
+	mask = prefs_effects_sync_key_mask(key);
 	if (g_strcmp0(key, "use_pl_metadata") == 0)
 		playlist_persist_format_changed();
 	config_save_note_external(section, key, parsed.canonical);

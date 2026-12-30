@@ -685,7 +685,9 @@ Here you change most of XMMS's behavior and settings.
   CoverViewerXP to their right, and the playlist editor spanning below both
   columns. Existing configs are never rewritten with these fresh defaults,
   and subsequent runs restore saved positions rather than the first-run
-  layout.
+  layout. With players sharing one profile, saving Enlarge changes the shared
+  choice for the next launch without moving another running player's windows;
+  its later unrelated save or exit keeps the newer deliberate choice.
 - **Smooth title scroll** — Makes the title scroll go smoother.
 - **Snap window at [ ] pixels** — Tells XMMS how close you can position the
   three windows until they dock / snap together with each other.

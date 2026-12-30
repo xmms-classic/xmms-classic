@@ -20,6 +20,7 @@ typedef struct
 	gchar *baseline;
 	gchar *desired;
 	gboolean dirty;
+	gboolean derived;
 	ConfigEditOrder *order;
 }
 ConfigMergeChange;
@@ -59,6 +60,7 @@ typedef struct
 }
 ConfigMergeResult;
 
+gboolean config_merge_key_derived(const gchar *section, const gchar *key);
 ConfigMergeKey *config_merge_key_new(const gchar *section, const gchar *key);
 void config_merge_key_free(gpointer data);
 

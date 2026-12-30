@@ -19,6 +19,7 @@
  */
 
 #include "main_internal.h"
+#include "config_save.h"
 #include "config_save_ui.h"
 #include "cvr_first_run_layout.h"
 #include "cvr_upgrade_layout.h"
@@ -86,15 +87,18 @@ void mainwin_set_enlarged(gboolean enlarged)
 {
 	gint scale;
 
-	if (cfg.skin_baseline_scale >= XMMS_SKIN_MAX_SCALE)
+	if (cfg.skin_baseline_scale >= XMMS_SKIN_MAX_SCALE ||
+	    cfg.skin_enlarge == enlarged)
 		return;
 	window_placement_cancel_pending();
 	cfg.skin_enlarge = enlarged;
+	config_save_note_local("xmms", "skin_enlarge");
 	scale = cfg.skin_baseline_scale + (enlarged ? 1 : 0);
 	if (!playlist_font_scale_from_config)
 		cfg.playlist_font_scale =
 			util_playlist_font_scale_for_skin_scale(scale);
 	skinnedwin_set_scale_all(scale);
+	save_config();
 }
 
 void mainwin_set_shade(gboolean shaded)

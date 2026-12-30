@@ -673,6 +673,8 @@
         "/config-sync/independent-edits-merge",
         "/config-sync/journal-write-failure",
         "/config-sync/legacy-scale-restart-save",
+        "/config-sync/order-auto-scale-no-priority",
+        "/config-sync/order-enlarge-both-exit-orders",
         "/config-sync/same-key-conflict",
         "/config-sync/stale-snapshot",
         "/config-sync/unreadable-config-preserved"
@@ -2987,13 +2989,16 @@
       "required_cases": [
         "/scale-layout/detached-window-shifts-independently",
         "/scale-layout/edge-group-shifts-and-restores",
+        "/scale-layout/explicit-override-enlarge-restore",
         "/scale-layout/fresh-profile-autoscale-restart",
         "/scale-layout/fresh-profile-restart-enlarge",
+        "/scale-layout/legacy-opt-out-enlarge-restore",
         "/scale-layout/move-enlarged-restores-baseline",
         "/scale-layout/oversized-group-allows-overflow",
         "/scale-layout/resize-enlarged-restores-size",
         "/scale-layout/restart-enlarged-restores-baseline",
-        "/scale-layout/shaded-restart-restores-baseline"
+        "/scale-layout/shaded-restart-restores-baseline",
+        "/scale-layout/triple-baseline-toggle-ignored"
       ]
     },
     "test-scale-manual-match": {
@@ -3131,6 +3136,7 @@
       ],
       "policy": "required",
       "required_cases": [
+        "/two-core-launch/enlarge-shared-edits",
         "/two-core-launch/first-run-eq-migration",
         "/two-core-launch/save-restart-both-orders",
         "/two-core-launch/separate-window-placement",
