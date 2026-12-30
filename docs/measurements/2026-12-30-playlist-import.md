@@ -26,9 +26,10 @@ behind default tasks and delivers at `G_PRIORITY_LOW`.
 
 Tested feature revision:
 `5b9cb9cbe5ec4811c2306a57a8c45dfbd63c06b9` on
-`5eec5b8174703db9e4f43505f5b3e1c878238518`; review-fix revision
-`a728276b86ed61d196d1f3db0ce935cca1a31e7a`. Final integrated tree tested:
-`7b3a3b4a6883f2a07955b0c78639256fa851282b`. Environment: Ubuntu 24.04, GCC
+`5eec5b8174703db9e4f43505f5b3e1c878238518`; review-fix revisions
+`a728276b86ed61d196d1f3db0ce935cca1a31e7a` and
+`09af2b5486a3764572e25e39eea1cc3eb69fa920`. Final integrated tree tested:
+`56e23c7667fedff7eefc1d194cb11c407ba0941d`. Environment: Ubuntu 24.04, GCC
 15.3.0, Meson 1.10.1, Ninja 1.13.2, GTK 4.24.1, GLib 2.90.0, FFmpeg 8.x,
 Cppcheck 2.21.0, just 1.45.0. The debug profile was configured with
 `-Daac=enabled -Dffaudio=enabled`.

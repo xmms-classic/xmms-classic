@@ -29,7 +29,7 @@ owner.
   `9883c5953c68050b60adf08513fcf65b0a01b5e9` and
   `3a985229fad6ba27acf46f0eb6bb38a0fe39a65d`.
 - Final integrated tree tested:
-  `7b3a3b4a6883f2a07955b0c78639256fa851282b`.
+  `56e23c7667fedff7eefc1d194cb11c407ba0941d`.
 
 Environment: Ubuntu 24.04, GCC 15.3.0, Meson 1.10.1, Ninja 1.13.2, GTK 4.24.1,
 GLib 2.90.0, Cppcheck 2.21.0, just 1.45.0. The debug profile used
