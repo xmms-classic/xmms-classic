@@ -135,10 +135,10 @@ their desired settings with the profile they loaded and submit only changed
 keys or explicit removals. A delayed save with an unchanged stale profile
 therefore leaves newer shared values in place, while per-session cover
 placement still writes independently of shared CoverViewerXP preferences.
-Remaining bundled plugin migrations replace whole-profile
-`xmms_cfg_open_default_file()` and `xmms_cfg_write_default_file()` saves with
-the sparse update call, listing only keys the plugin intends to write or
-remove; shared Preferences keys continue to use `CMD_CONFIG_APPLY`.
+Bundled Input writers (ffaudio save and legacy migration, CD audio, MikMod,
+mpg123 and Vorbis) submit only the keys they write or remove. Other bundled
+plugin families keep their whole-profile saves until migrated; shared
+Preferences keys continue to use `CMD_CONFIG_APPLY`.
 
 ## Successful merges, diagnostics and failures
 

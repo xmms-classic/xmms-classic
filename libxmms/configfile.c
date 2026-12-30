@@ -58,7 +58,6 @@ void xmms_cfg_lock_file(void)
 	ensure_file_lock();
 	g_rec_mutex_lock(&cfg_file_lock);
 }
-
 void xmms_cfg_unlock_file(void)
 {
 	g_rec_mutex_unlock(&cfg_file_lock);
@@ -66,11 +65,7 @@ void xmms_cfg_unlock_file(void)
 
 ConfigFile *xmms_cfg_new(void)
 {
-	ConfigFile *cfg;
-
-	cfg = g_malloc0(sizeof (ConfigFile));
-
-	return cfg;
+	return g_malloc0(sizeof (ConfigFile));
 }
 
 static ConfigFile *open_file_unlocked(gchar * filename)
@@ -141,9 +136,14 @@ ConfigFile *xmms_cfg_open_file(gchar * filename)
 
 gchar * xmms_cfg_get_default_filename(void)
 {
-	static char *filename = NULL;
-	if (!filename)
+	static char *filename = NULL, *user_dir = NULL;
+	if (!filename || g_strcmp0(user_dir, g_getenv("XMMS_USER_DIR")) != 0)
+	{
+		g_free(filename);
+		g_free(user_dir);
+		user_dir = g_strdup(g_getenv("XMMS_USER_DIR"));
 		filename = xmms_user_path("config");
+	}
 	return filename;
 }
 
