@@ -461,6 +461,9 @@ int main(int argc, char **argv)
 	playlist_model_identity_register_tests();
 	playlist_model_persist_register_tests();
 	playlist_model_import_register_tests();
+	playlist_model_import_anchor_register_tests();
+	playlist_model_import_deferred_register_tests();
+	playlist_model_import_search_register_tests();
 	playlist_model_work_register_tests();
 	g_test_add_func("/playlist-model/save-m3u", test_save_m3u);
 	g_test_add_func("/playlist-model/save-pls", test_save_pls);

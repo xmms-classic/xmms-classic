@@ -74,7 +74,7 @@ static void test_work_bulk_queue_priority(void)
 	g_mutex_lock(&state.lock);
 	deadline = g_get_monotonic_time() + 2 * G_TIME_SPAN_SECOND;
 	while (state.entered < 2 && g_get_monotonic_time() < deadline)
-		g_cond_wait(&state.cond, &state.lock);
+		g_cond_wait_until(&state.cond, &state.lock, deadline);
 	g_assert_cmpint(state.entered, ==, 2);
 	g_mutex_unlock(&state.lock);
 
@@ -114,7 +114,6 @@ static void test_work_bulk_queue_priority(void)
 	g_assert_cmpint(state.normal_seq, <, state.bulk_seq);
 	g_mutex_unlock(&state.lock);
 	xmms_work_free(work);
-	xmms_work_shutdown_all();
 	g_mutex_clear(&state.lock);
 	g_cond_clear(&state.cond);
 }

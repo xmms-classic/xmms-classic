@@ -5,15 +5,10 @@
 #include "xmms.h"
 #include "playlist_internal.h"
 #include "playlist-model-test.h"
+#include "test-tree-support.h"
+#include "playlist-import-test-support.h"
 
-typedef struct
-{
-	GString *path;
-	gboolean mp3;
-}
-TreeFile;
-
-static void tree_file_free(gpointer data)
+void import_tree_file_free(gpointer data)
 {
 	TreeFile *file = data;
 
@@ -21,7 +16,7 @@ static void tree_file_free(gpointer data)
 	g_free(file);
 }
 
-static void write_tree_file(const gchar *root, const gchar *relative,
+void import_tree_write_file(const gchar *root, const gchar *relative,
 			    gboolean mp3, GPtrArray *files)
 {
 	gchar *path = g_build_filename(root, relative, NULL);
@@ -43,10 +38,10 @@ static void write_tree_file(const gchar *root, const gchar *relative,
 	g_free(path);
 }
 
-static gchar *make_tree(guint count, GPtrArray **files_out)
+gchar *import_tree_make(guint count, GPtrArray **files_out)
 {
 	GError *error = NULL;
-	GPtrArray *files = g_ptr_array_new_with_free_func(tree_file_free);
+	GPtrArray *files = g_ptr_array_new_with_free_func(import_tree_file_free);
 	gchar *root = g_dir_make_tmp("xmms-playlist-import-XXXXXX", &error);
 
 	g_assert_no_error(error);
@@ -57,12 +52,12 @@ static gchar *make_tree(guint count, GPtrArray **files_out)
 			(gchar) ('a' + i % 3), i,
 			i % 5 == 0 ? ".txt" : ".mp3");
 
-		write_tree_file(root, relative,
+		import_tree_write_file(root, relative,
 			g_str_has_suffix(relative, ".mp3"), files);
 		g_free(relative);
 	}
-	write_tree_file(root, "top.mp3", TRUE, files);
-	write_tree_file(root, "ignored.txt", FALSE, files);
+	import_tree_write_file(root, "top.mp3", TRUE, files);
+	import_tree_write_file(root, "ignored.txt", FALSE, files);
 	if (files_out)
 		*files_out = files;
 	else
@@ -70,28 +65,7 @@ static gchar *make_tree(guint count, GPtrArray **files_out)
 	return root;
 }
 
-static void remove_tree(const gchar *path)
-{
-	GDir *dir = g_dir_open(path, 0, NULL);
-	const gchar *name;
-
-	if (!dir)
-	{
-		g_unlink(path);
-		return;
-	}
-	while ((name = g_dir_read_name(dir)) != NULL)
-	{
-		gchar *child = g_build_filename(path, name, NULL);
-
-		remove_tree(child);
-		g_free(child);
-	}
-	g_dir_close(dir);
-	g_rmdir(path);
-}
-
-static GList *expected_paths(GPtrArray *files)
+GList *import_tree_expected_paths(GPtrArray *files)
 {
 	GList *expected = NULL;
 
@@ -106,7 +80,7 @@ static GList *expected_paths(GPtrArray *files)
 	return g_list_sort(expected, playlist_sort_str_by_path_cmpfunc);
 }
 
-static guint playlist_length(void)
+guint import_test_playlist_length(void)
 {
 	guint length;
 
@@ -116,7 +90,7 @@ static guint playlist_length(void)
 	return length;
 }
 
-static GList *playlist_filenames(void)
+GList *import_test_playlist_filenames(void)
 {
 	GList *names = NULL, *node;
 
@@ -131,9 +105,9 @@ static GList *playlist_filenames(void)
 	return g_list_reverse(names);
 }
 
-static void assert_paths(GList *expected)
+void import_test_assert_paths(GList *expected)
 {
-	GList *actual = playlist_filenames();
+	GList *actual = import_test_playlist_filenames();
 	GList *a = actual, *e = expected;
 
 	while (a && e)
@@ -147,7 +121,7 @@ static void assert_paths(GList *expected)
 	g_list_free_full(actual, g_free);
 }
 
-static gboolean pump_until_length(guint target, gint timeout_ms)
+gboolean import_test_pump_until_length(guint target, gint timeout_ms)
 {
 	gint64 deadline = g_get_monotonic_time() +
 		timeout_ms * G_TIME_SPAN_MILLISECOND;
@@ -156,12 +130,12 @@ static gboolean pump_until_length(guint target, gint timeout_ms)
 	{
 		gboolean dispatched = g_main_context_iteration(NULL, FALSE);
 
-		if (playlist_length() >= target)
+		if (import_test_playlist_length() >= target)
 			return TRUE;
 		if (!dispatched)
 			g_usleep(1000);
 	}
-	return playlist_length() >= target;
+	return import_test_playlist_length() >= target;
 }
 
 static void test_import_batches_ordered(void)
@@ -174,7 +148,7 @@ static void test_import_batches_ordered(void)
 	gint64 deadline;
 
 	reset_state();
-	root = make_tree(150, &files);
+	root = import_tree_make(150, &files);
 	{
 		gchar *loop = g_build_filename(root, "a", "loop", NULL);
 		gint rc = symlink(root, loop);
@@ -182,7 +156,7 @@ static void test_import_batches_ordered(void)
 		g_assert_cmpint(rc, ==, 0);
 		g_free(loop);
 	}
-	expected = expected_paths(files);
+	expected = import_tree_expected_paths(files);
 	total = g_list_length(expected);
 	g_assert_cmpuint(playlist_ins_dir(root, -1, TRUE), ==, 0);
 	deadline = g_get_monotonic_time() + 5 * G_TIME_SPAN_SECOND;
@@ -191,7 +165,7 @@ static void test_import_batches_ordered(void)
 		guint length;
 
 		g_main_context_iteration(NULL, FALSE);
-		length = playlist_length();
+		length = import_test_playlist_length();
 		if (length > previous)
 		{
 			guint step = length - previous;
@@ -209,11 +183,11 @@ static void test_import_batches_ordered(void)
 	}
 	g_assert_true(saw_partial);
 	g_assert_cmpuint(max_step, <=, 64);
-	g_assert_cmpuint(playlist_length(), ==, total);
-	assert_paths(expected);
+	g_assert_cmpuint(import_test_playlist_length(), ==, total);
+	import_test_assert_paths(expected);
 	g_list_free_full(expected, g_free);
 	g_ptr_array_free(files, TRUE);
-	remove_tree(root);
+	test_remove_tree(root);
 	g_free(root);
 	reset_state();
 }
@@ -226,7 +200,7 @@ static void test_import_cancel_on_clear(void)
 	gint64 deadline;
 
 	reset_state();
-	root = make_tree(200, &files);
+	root = import_tree_make(200, &files);
 	total = 0;
 	for (guint i = 0; i < files->len; i++)
 		total += ((TreeFile *) g_ptr_array_index(files, i))->mp3;
@@ -237,19 +211,19 @@ static void test_import_cancel_on_clear(void)
 		guint length;
 
 		g_main_context_iteration(NULL, FALSE);
-		length = playlist_length();
+		length = import_test_playlist_length();
 		if (length > 0 && length < total)
 			break;
 		g_usleep(1000);
 	}
-	g_assert_cmpuint(playlist_length(), >, 0);
-	g_assert_cmpuint(playlist_length(), <, total);
+	g_assert_cmpuint(import_test_playlist_length(), >, 0);
+	g_assert_cmpuint(import_test_playlist_length(), <, total);
 	playlist_clear();
 	deadline = g_get_monotonic_time() + 50 * G_TIME_SPAN_MILLISECOND;
 	while (g_get_monotonic_time() < deadline)
 	{
 		g_main_context_iteration(NULL, FALSE);
-		g_assert_cmpuint(playlist_length(), ==, 0);
+		g_assert_cmpuint(import_test_playlist_length(), ==, 0);
 		g_usleep(1000);
 	}
 	playlist_ins_dir(root, -1, TRUE);
@@ -258,11 +232,11 @@ static void test_import_cancel_on_clear(void)
 	while (g_get_monotonic_time() < deadline)
 	{
 		g_main_context_iteration(NULL, FALSE);
-		g_assert_cmpuint(playlist_length(), ==, 0);
+		g_assert_cmpuint(import_test_playlist_length(), ==, 0);
 		g_usleep(1000);
 	}
 	g_ptr_array_free(files, TRUE);
-	remove_tree(root);
+	test_remove_tree(root);
 	g_free(root);
 	reset_state();
 }
@@ -280,8 +254,8 @@ static void test_import_edits_and_search(void)
 
 	reset_state();
 	add_entry("/base/first.mp3", "base", -1);
-	root = make_tree(150, &files);
-	expected = expected_paths(files);
+	root = import_tree_make(150, &files);
+	expected = import_tree_expected_paths(files);
 	total = g_list_length(expected);
 	playlist_ins_dir(root, -1, TRUE);
 	g_cancellable_cancel(cancelled);
@@ -292,7 +266,7 @@ static void test_import_edits_and_search(void)
 		guint length;
 
 		g_main_context_iteration(NULL, FALSE);
-		length = playlist_length();
+		length = import_test_playlist_length();
 		rows = playlist_snapshot_rows_cancellable(NULL);
 		g_assert_nonnull(rows);
 		g_assert_cmpuint(rows->len, ==, length);
@@ -319,7 +293,7 @@ static void test_import_edits_and_search(void)
 			g_usleep(1000);
 	}
 	g_assert_true(deleted_set);
-	g_assert_cmpuint(playlist_length(), ==, total + 1);
+	g_assert_cmpuint(import_test_playlist_length(), ==, total + 1);
 	g_assert_cmpstr(playlist_get_filename(0), ==, "/manual/inserted.mp3");
 	g_assert_cmpstr(playlist_get_filename(1), ==, "/base/first.mp3");
 	e = expected;
@@ -338,7 +312,7 @@ static void test_import_edits_and_search(void)
 		e = next;
 	}
 	{
-		GList *actual = playlist_filenames();
+		GList *actual = import_test_playlist_filenames();
 		GList *head = actual;
 
 		g_assert_cmpstr(head->data, ==, "/manual/inserted.mp3");
@@ -365,7 +339,7 @@ static void test_import_edits_and_search(void)
 	g_object_unref(cancelled);
 	g_list_free_full(expected, g_free);
 	g_ptr_array_free(files, TRUE);
-	remove_tree(root);
+	test_remove_tree(root);
 	g_free(root);
 	reset_state();
 }
@@ -380,12 +354,12 @@ static void test_import_fixed_position(void)
 	reset_state();
 	add_entry("/base/one.mp3", "one", -1);
 	add_entry("/base/two.mp3", "two", -1);
-	root = make_tree(90, &files);
-	expected = expected_paths(files);
+	root = import_tree_make(90, &files);
+	expected = import_tree_expected_paths(files);
 	total = g_list_length(expected);
 	playlist_ins_dir(root, 1, TRUE);
-	g_assert_true(pump_until_length(total + 2, 5000));
-	actual = playlist_filenames();
+	g_assert_true(import_test_pump_until_length(total + 2, 5000));
+	actual = import_test_playlist_filenames();
 	g_assert_cmpstr(actual->data, ==, "/base/one.mp3");
 	{
 		const gchar *last = g_list_nth_data(actual, total + 1);
@@ -408,7 +382,7 @@ static void test_import_fixed_position(void)
 	g_list_free_full(actual, g_free);
 	g_list_free_full(expected, g_free);
 	g_ptr_array_free(files, TRUE);
-	remove_tree(root);
+	test_remove_tree(root);
 	g_free(root);
 	reset_state();
 }
@@ -430,16 +404,16 @@ static void test_import_failures_and_sync(void)
 		g_main_context_iteration(NULL, FALSE);
 		g_usleep(1000);
 	}
-	g_assert_cmpuint(playlist_length(), ==, 0);
+	g_assert_cmpuint(import_test_playlist_length(), ==, 0);
 
-	root = make_tree(5, &files);
+	root = import_tree_make(5, &files);
 	playlist_add_dir(root);
-	g_assert_true(pump_until_length(5, 5000));
+	g_assert_true(import_test_pump_until_length(5, 5000));
 	{
-		GList *actual = playlist_filenames();
+		GList *actual = import_test_playlist_filenames();
 		GList *want;
 
-		expected = expected_paths(files);
+		expected = import_tree_expected_paths(files);
 		want = expected;
 		for (GList *got = actual; got; got = g_list_next(got))
 		{
@@ -452,18 +426,18 @@ static void test_import_failures_and_sync(void)
 		g_list_free_full(expected, g_free);
 	}
 	g_ptr_array_free(files, TRUE);
-	remove_tree(root);
+	test_remove_tree(root);
 	g_free(root);
 	reset_state();
 
-	root = make_tree(5, &files);
-	expected = expected_paths(files);
+	root = import_tree_make(5, &files);
+	expected = import_tree_expected_paths(files);
 	g_assert_cmpuint(playlist_ins_dir(root, -1, FALSE), ==,
 			 g_list_length(expected));
-	assert_paths(expected);
+	import_test_assert_paths(expected);
 	g_list_free_full(expected, g_free);
 	g_ptr_array_free(files, TRUE);
-	remove_tree(root);
+	test_remove_tree(root);
 	g_free(root);
 	reset_state();
 }
