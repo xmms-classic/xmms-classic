@@ -34,7 +34,6 @@ static ConfigSection *xmms_cfg_create_section(ConfigFile * cfg, char * name);
 static ConfigLine *xmms_cfg_create_string(ConfigSection * section, char * key, char * value);
 static ConfigSection *xmms_cfg_find_section(ConfigFile * cfg, char * name);
 static ConfigLine *xmms_cfg_find_string(ConfigSection * section, char * key);
-
 static GRecMutex cfg_file_lock;
 static gsize cfg_file_lock_ready;
 static void (*cfg_write_hook)(void);
@@ -136,14 +135,15 @@ ConfigFile *xmms_cfg_open_file(gchar * filename)
 
 gchar * xmms_cfg_get_default_filename(void)
 {
-	static char *filename = NULL, *user_dir = NULL;
+	static char *filename = NULL, *user_dir = NULL; /* retain old filename */
+	xmms_cfg_lock_file();
 	if (!filename || g_strcmp0(user_dir, g_getenv("XMMS_USER_DIR")) != 0)
 	{
-		g_free(filename);
 		g_free(user_dir);
 		user_dir = g_strdup(g_getenv("XMMS_USER_DIR"));
 		filename = xmms_user_path("config");
 	}
+	xmms_cfg_unlock_file();
 	return filename;
 }
 

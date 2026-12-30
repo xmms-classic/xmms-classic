@@ -6,8 +6,6 @@
  *  the Free Software Foundation; either version 2 of the License, or
  *  (at your option) any later version.
  */
-#include <unistd.h>
-
 #include "test-config-sync-support.h"
 #include "xmms/util_scale.h"
 
@@ -194,16 +192,11 @@ static void test_unreadable_config_preserved(void)
 	gchar *path;
 	gchar *error;
 	gchar *contents;
+	gboolean is_dir;
 
-	if (geteuid() == 0)
-	{
-		g_test_skip("root can read a mode-000 configuration file");
-		return;
-	}
 	dir = setup_profile("unreadable-config");
 	path = profile_path(dir, "config");
-	write_text(path, unreadable_sentinel);
-	g_assert_cmpint(g_chmod(path, 0000), ==, 0);
+	g_assert_cmpint(g_mkdir(path, 0700), ==, 0);
 	begin_startup_test();
 	g_test_expect_message(NULL, G_LOG_LEVEL_WARNING,
 			      "*read-config: unable to read existing configuration*");
@@ -220,7 +213,10 @@ static void test_unreadable_config_preserved(void)
 	cfg.player_x = 77;
 	save_config();
 	g_assert_false(config_save_flush());
-	g_assert_cmpint(g_chmod(path, 0600), ==, 0);
+	is_dir = g_file_test(path, G_FILE_TEST_IS_DIR);
+	g_assert_true(is_dir);
+	g_assert_cmpint(g_rmdir(path), ==, 0);
+	write_text(path, unreadable_sentinel);
 	config_save_retry();
 	g_assert_true(config_save_flush());
 	contents = read_text(path);
@@ -307,8 +303,37 @@ static void test_legacy_scale_restart_save(void)
 	end_startup_test(dir, path);
 }
 
+static void test_default_filename_process_lifetime(void)
+{
+	gchar *dir_a = setup_profile("default-filename-a");
+	gchar *path_a = profile_path(dir_a, "config");
+	gchar *dir_b = setup_profile("default-filename-b");
+	gchar *path_b = profile_path(dir_b, "config");
+	gchar *first = xmms_cfg_get_default_filename();
+	gchar *second;
+	gchar *third;
+
+	g_assert_cmpstr(first, ==, path_b);
+	g_setenv("XMMS_USER_DIR", dir_a, TRUE);
+	second = xmms_cfg_get_default_filename();
+	g_assert_cmpstr(second, ==, path_a);
+	g_assert_true(xmms_cfg_get_default_filename() == second);
+	g_assert_cmpstr(first, ==, path_b);
+	g_setenv("XMMS_USER_DIR", dir_b, TRUE);
+	third = xmms_cfg_get_default_filename();
+	g_assert_cmpstr(third, ==, path_b);
+	g_assert_cmpstr(first, ==, path_b);
+	g_assert_cmpstr(second, ==, path_a);
+	g_free(path_b);
+	g_free(path_a);
+	teardown_profile(dir_b);
+	teardown_profile(dir_a);
+}
+
 void register_config_sync_startup_tests(void)
 {
+	g_test_add_func("/config-sync/default-filename-process-lifetime",
+			test_default_filename_process_lifetime);
 	g_test_add_func("/config-sync/first-run-autoscale-layout-save",
 			test_first_run_autoscale_layout_save);
 	g_test_add_func("/config-sync/first-run-normal-scale-manual-enlarge",

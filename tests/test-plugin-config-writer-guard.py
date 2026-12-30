@@ -26,9 +26,18 @@ def fixture(files):
     return tmp, root
 
 
-def run_checker(root, exceptions_text="", timeout=15):
+def run_checker(root, exceptions_text="", timeout=15, memory_limit_mb=None):
     exceptions = root / "exceptions.tsv"
     exceptions.write_text(exceptions_text, encoding="utf-8")
+    preexec = None
+    if memory_limit_mb is not None:
+        import resource
+
+        def limit():
+            limit_bytes = memory_limit_mb * 1024 * 1024
+            resource.setrlimit(resource.RLIMIT_AS, (limit_bytes, limit_bytes))
+
+        preexec = limit
     return subprocess.run(
         [
             sys.executable,
@@ -42,6 +51,7 @@ def run_checker(root, exceptions_text="", timeout=15):
         capture_output=True,
         text=True,
         timeout=timeout,
+        preexec_fn=preexec,
     )
 
 
@@ -154,6 +164,29 @@ class PluginConfigWriterGuardTests(unittest.TestCase):
                 )
             },
             ["shared-profile-write", "fopen"],
+        )
+        self.assert_fails(
+            {
+                "General/literal-alias.c": (
+                    "static void save(ConfigFile *cfg)\n"
+                    "{\n"
+                    "\tgchar *p = \"/tmp/.xmms/config\";\n"
+                    "\txmms_cfg_write_file(cfg, p);\n"
+                    "}\n"
+                )
+            },
+            ["shared-profile-write", "literal-alias.c"],
+        )
+        self.assert_passes(
+            {
+                "General/private-literal-alias.c": (
+                    "static void save(ConfigFile *cfg)\n"
+                    "{\n"
+                    "\tgchar *p = \"/tmp/private-plugin.dat\";\n"
+                    "\txmms_cfg_write_file(cfg, p);\n"
+                    "}\n"
+                )
+            }
         )
 
     def test_comments_disabled_code_and_reads_pass(self):
@@ -290,6 +323,29 @@ class PluginConfigWriterGuardTests(unittest.TestCase):
         self.assert_fails(
             files, ["unreviewed-config-write", "General/loop.c"]
         )
+
+    def test_alias_expansion_is_memory_bounded(self):
+        long_path = "/tmp/.xmms/config/" + "x" * 3900
+        assignments = "".join(
+            f'\tgchar *a = "{long_path}";\n' for _ in range(8)
+        )
+        expression = "+".join(["a"] * 2048)
+        files = {
+            "General/bomb.c": (
+                "static void save(ConfigFile *cfg)\n"
+                "{\n"
+                + assignments
+                + f"\txmms_cfg_write_file(cfg, {expression});\n"
+                + "}\n"
+            )
+        }
+        tmp, root = fixture(files)
+        try:
+            result = run_checker(root, timeout=5, memory_limit_mb=64)
+        finally:
+            tmp.cleanup()
+        self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+        self.assertIn("shared-profile-write", result.stdout)
 
 
 if __name__ == "__main__":

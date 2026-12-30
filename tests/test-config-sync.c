@@ -109,10 +109,20 @@ static void run_child(gint ready_fd, gint which)
 	gfloat preamp = 0.0f;
 	gfloat band0 = 0.0f;
 	ConfigFile *disk;
+	gchar *config_path = xmms_user_path("config");
+	gchar *dir = g_path_get_dirname(config_path);
+	gchar *guard_path = g_build_filename(dir, "readback.lock", NULL);
+	gint guard_fd = open(guard_path, O_CREAT | O_RDWR | O_CLOEXEC, 0600);
 
+	g_free(guard_path);
+	g_free(dir);
 	g_log_set_always_fatal((GLogLevelFlags) 0);
 	config_sync_clear_captured_debug();
 	read_config();
+	if (write(ready_fd, &ready, 1) != 1)
+		_exit(2);
+	if (guard_fd < 0 || flock(guard_fd, LOCK_EX) != 0)
+		_exit(5);
 	if (which == 0)
 	{
 		cfg.equalizer_preamp = 3.0f;
@@ -128,14 +138,12 @@ static void run_child(gint ready_fd, gint which)
 		cfg.show_numbers_in_pl = FALSE;
 	}
 	save_config();
-	if (write(ready_fd, &ready, 1) != 1)
-		_exit(2);
 	ok = config_save_flush();
 	if (!ok)
 		_exit(3);
 	if (config_sync_saw_captured_debug("Equalizer gain conflict"))
 		result = 'c';
-	disk = xmms_cfg_open_file(xmms_user_path("config"));
+	disk = xmms_cfg_open_file(config_path);
 	if (!disk || !xmms_cfg_read_float(disk, "xmms", "equalizer_preamp",
 					  &preamp) ||
 	    !xmms_cfg_read_float(disk, "xmms", "equalizer_band0", &band0) ||
@@ -144,6 +152,9 @@ static void run_child(gint ready_fd, gint which)
 		result = 'e';
 	if (disk)
 		xmms_cfg_free(disk);
+	flock(guard_fd, LOCK_UN);
+	close(guard_fd);
+	g_free(config_path);
 	if (write(ready_fd, &result, 1) != 1)
 		_exit(4);
 	_exit(0);

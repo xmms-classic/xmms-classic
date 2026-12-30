@@ -59,6 +59,8 @@ static void test_ffaudio_save_merge_removal_reopen(void)
 	gint release[2];
 
 	begin_input_test("input-ffaudio-save", &dir, &path);
+	ff_audio_config_migrate();
+	g_assert_true(config_save_flush());
 	begin_blocking_save(ack, release);
 	ff_audio_config_init(&config);
 	config.use_replaygain = TRUE;
@@ -76,6 +78,8 @@ static void test_ffaudio_save_merge_removal_reopen(void)
 	ff_audio_config_save(&config);
 	ff_audio_config_clear(&config);
 	finish_blocking_save(ack, release);
+	ff_audio_config_migrate();
+	g_assert_true(config_save_flush());
 	assert_value(path, "ffaudio", "use_replaygain", "TRUE");
 	assert_value(path, "ffaudio", "use_anticlip", "TRUE");
 	assert_value(path, "ffaudio", "http_buffer_size", "512");

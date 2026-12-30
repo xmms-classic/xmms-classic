@@ -18,6 +18,7 @@ typedef struct
 	gchar *serialize_error;
 	gchar *sync_payload;
 	gsize sync_length;
+	guint64 sequence;
 }
 ConfigSnapshot;
 
