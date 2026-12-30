@@ -2505,6 +2505,7 @@ if not get_option('coverviewerxp').disabled()
     'test-scale-layout-restart',
     files(
       'test-scale-layout-restart.c',
+      'test-scale-layout-restart-fresh.c',
       'test-scale-seams-support.c',
     ),
     include_directories: test_include_dirs,

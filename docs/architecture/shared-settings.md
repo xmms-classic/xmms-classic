@@ -17,8 +17,13 @@ Primary sources: [`config_save.c`](../../xmms/config_save.c),
 
 At startup `read_config()` loads `config` and records the loaded section/key
 values as the merge baseline; `prefs_config_save_baseline()` records the
-known Preferences keys after startup initialization. Preferences edits arrive
-through `CMD_CONFIG_APPLY`, are validated as one batch, compared with their
+known Preferences keys after startup initialization. A missing `config` file
+initializes starter settings and records their written values as the merge
+baseline only after that write succeeds. A failed starter write leaves the
+baseline empty and reports the error. An existing unreadable file is not
+treated as missing: XMMS preserves it, refuses to replace it through the
+writer, and reports the read error. Preferences edits arrive through
+`CMD_CONFIG_APPLY`, are validated as one batch, compared with their
 per-edit baselines and live values, and either merged, reported unchanged or
 reported as a per-setting conflict. Changed edits schedule a save.
 

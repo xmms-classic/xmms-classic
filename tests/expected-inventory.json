@@ -665,12 +665,17 @@
         "/config-sync/eq-curve-group",
         "/config-sync/eq-migration-stale-snapshot",
         "/config-sync/eq-migration-two-processes",
+        "/config-sync/explicit-scale-restart-save",
         "/config-sync/external-edit-repeated-saves",
         "/config-sync/first-run-autoscale-layout-save",
+        "/config-sync/first-run-failed-write-not-baseline",
+        "/config-sync/first-run-normal-scale-manual-enlarge",
         "/config-sync/independent-edits-merge",
         "/config-sync/journal-write-failure",
+        "/config-sync/legacy-scale-restart-save",
         "/config-sync/same-key-conflict",
-        "/config-sync/stale-snapshot"
+        "/config-sync/stale-snapshot",
+        "/config-sync/unreadable-config-preserved"
       ]
     },
     "test-comment-guard": {
@@ -2982,6 +2987,8 @@
       "required_cases": [
         "/scale-layout/detached-window-shifts-independently",
         "/scale-layout/edge-group-shifts-and-restores",
+        "/scale-layout/fresh-profile-autoscale-restart",
+        "/scale-layout/fresh-profile-restart-enlarge",
         "/scale-layout/move-enlarged-restores-baseline",
         "/scale-layout/oversized-group-allows-overflow",
         "/scale-layout/resize-enlarged-restores-size",

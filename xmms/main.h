@@ -120,6 +120,7 @@ typedef void (*ConfigConflictObserver)(const gchar *message, guint serial,
 
 void save_config(void);
 void config_save_note_loaded(ConfigFile *cfgfile);
+void config_save_note_startup_error(const gchar *error);
 gboolean config_save_key_loaded(const gchar *section, const gchar *key);
 gboolean config_save_key_pending(const gchar *section, const gchar *key);
 gboolean config_save_key_modified(const gchar *section, const gchar *key,
